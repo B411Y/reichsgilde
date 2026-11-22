@@ -126,6 +126,27 @@ static class ZeilenBauenTests
     static void Nahe(double erwartet, double wert, string was) =>
         Pruefe.Wahr(Math.Abs(erwartet - wert) < 1e-6, $"{was}: erwartet {erwartet}, war {wert}");
 
+    /// <summary>
+    /// Fester Ablauf für den Gleichheitstest: Wohnhaus an der Front über Kulissen, Umzug an die Südseite, die alten Stücke werden Lücken, fünf
+    /// Jahre weiter (wieder Kulissen) – der Fingerabdruck aller Plätze und Grundstücke (Zahlen bitgenau).
+    /// </summary>
+    public static string Ablauf()
+    {
+        var (sim, w) = Stadt();
+        var b = w.Bauen;
+        var k = Haus(w, "Haus Gleich", 10_000);
+        var (start, _) = Kulissenreihe(b, Seite(b, Lage.Kern), 8);
+        var befehl = new WohnhausBauen(0, 0, 0, 0) { Front = new Frontstelle(start.Kennung, 0) };
+        Pruefe.Wahr(w.Ausfuehren(k, befehl).Erfolg, "erstes Haus");
+        var schraeg = b.AnDieFront(new WohnhausBauen(0, -60, 110, 0))!;
+        Ticken(sim, Spielzeit.MinutenProTag + 300);
+        Pruefe.Wahr(w.Ausfuehren(k, schraeg).Erfolg, "zweites Haus an der schrägen Gasse");
+        Ticken(sim, Spielzeit.MinutenProTag + 300);
+        var zwischen = Fingerabdruck(b);
+        Ticken(sim, 5 * Spielzeit.MinutenProTag);
+        return zwischen + "--\n" + Fingerabdruck(b);
+    }
+
     // ── Tests ────────────────────────────────────────────────────────────────
 
     static void Start()
