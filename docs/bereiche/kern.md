@@ -286,3 +286,9 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Hinweis | Die Prüfregel `einwohnerplaetze` („Die Karte hat keine Einwohnerplätze …“, `Kartenpruefung.Einwohnerplaetze()`) ist gestrichen: Mit den Häuserzeilen hat keine Karte Einwohnerplätze, der Hinweis wäre falsch. Der Test in `KartenbauTests` prüft jetzt, dass keine Karte (neu, Köln, Greybox) den Hinweis bekommt. Die Kartenwerkstatt (`Kartenwerkstatt.Tafeln.cs`) fragt die Regel noch ab, sie läuft dort ins Leere (Aufräumen: oberflaeche). | 22.11.2026 |
+
+### Häuserzeilen PR 7: drei Personen je Hausplatz (Datenversion 97, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Einwohnerzahl | Nutzer: `buerger.jeHausplatz` 6 → 3, Datenversion 97. Gezählt nach dem ersten Takt (Zeilen-Branch 26b7abdcd + diese Änderung, Startwerte 1400, 7, 99): Köln 583–621 Einwohner (vorher 1.153–1.215) auf 206–215 Hausplätzen, Greybox 123–133 (vorher 216–229); in der Greybox gilt bei einem der drei Startwerte die alte Regel (25 je Haus), weil 2–4 Personen je Platz nicht an jeHaus × Häuser heranreichen. Für die Wirtschaft zählen wie bisher jeHaus × Häuser (Köln 223, Greybox 123) – keine Wirtschaftsmessung nötig. | 22.11.2026 |
