@@ -280,3 +280,9 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Spielstand | Format 4 (Nutzer: alte Spielstände nicht mehr spielbar): `Laden` und `Kopf` lesen zuerst das Format; vor Format 4 kommt `SpielstandFehler` „Spielstand zu alt: …“ statt eines Absturzes. Gespeichert werden nur die geänderten Parzellen mit allen ihren Stücken (`BauenStand.Zeilen`), am Grundstück die schräge Fläche (`Front`) und seine Stücke (`Parzellen`). Tests mit alten Ständen heben sie über `Speicherung.AltesFormatHeben` (nur für Tests). | 22.11.2026 |
 | Determinismus | Nur + − × ÷, `Math.Ceiling`, `Math.Round`, `DetMathe.Atan2`; Plätze in fester Reihenfolge (Parzelle wie die Fronten, dann entlang der Straße); Wörterbücher nur nachgeschlagen. Gleichheitstest: neue Zeile „zeilen“ (Bauen an der Front, Umzug, Lücken, fünf Jahre weiter). | 22.11.2026 |
 | Tests | Neu `ZeilenBauenTests` (8) und `SpielstandZuAltTests` (1). `BauenTests` und der festgehaltene Lauf „Hafen ruht“ laufen ohne Abschnitt „zeilen“ (sie prüfen das Bauen an sich bzw. einen Stand von vor den Zeilen); Tests mit Bauzeit 0 setzen auch die Abrisszeit auf 0; die Sollwerte alter Stände vergleichen mit „Format“ 3. | 22.11.2026 |
+
+### Häuserzeilen PR 4: Hinweis „einwohnerplaetze“ entfällt (Auftrag Teamleiter)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Hinweis | Die Prüfregel `einwohnerplaetze` („Die Karte hat keine Einwohnerplätze …“, `Kartenpruefung.Einwohnerplaetze()`) ist gestrichen: Mit den Häuserzeilen hat keine Karte Einwohnerplätze, der Hinweis wäre falsch. Der Test in `KartenbauTests` prüft jetzt, dass keine Karte (neu, Köln, Greybox) den Hinweis bekommt. Die Kartenwerkstatt (`Kartenwerkstatt.Tafeln.cs`) fragt die Regel noch ab, sie läuft dort ins Leere (Aufräumen: oberflaeche). | 22.11.2026 |

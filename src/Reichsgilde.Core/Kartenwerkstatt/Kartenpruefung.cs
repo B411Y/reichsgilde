@@ -347,7 +347,6 @@ public static class Kartenpruefung
             Wegenetz();
             yield return 0;
             Teil = "Einwohnerplätze";
-            Einwohnerplaetze();
             if (_r.Kapazitaet is { } schwere)
             {
                 // die Kapazität in ihren eigenen Häppchen (Kartenentwurf.KapazitaetSchritte; aus dem Zwischenspeicher sofort fertig)
@@ -358,16 +357,6 @@ public static class Kartenpruefung
                 }
                 _b.AddRange(_e.Kapazitaetsrechnung(schwere).Befunde);
             }
-        }
-
-        /// <summary>
-        /// Eine Karte ohne Einwohnerplätze ist erlaubt (Köln hat keine), aber im Spiel teilen sich dann alle Einwohnerhäuser einen Platz – ein
-        /// Hinweis, damit das beim Bauen einer neuen Stadt nicht übersehen wird.
-        /// </summary>
-        private void Einwohnerplaetze()
-        {
-            if (_e.Gebaeude.All(g => g.Art != Bausteinart.Einwohnerplatz))
-                Hinweis("einwohnerplaetze", "Die Karte hat keine Einwohnerplätze – im Spiel stehen dann alle Einwohnerhäuser an einem Platz.", null);
         }
 
         public List<Befund> Stelle(EntwurfGebaeude probe, EntwurfGebaeude? alt)
