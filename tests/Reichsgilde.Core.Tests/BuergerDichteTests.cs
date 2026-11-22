@@ -93,7 +93,9 @@ static class BuergerDichteTests
                 Pruefe.Gleich(ew.Daten.JeHaus * w.Konten.Count, stadt.Count(e => e.ZaehltFuerWirtschaft), karte);
                 Pruefe.Wahr(ew.Einwohner.Where(e => e.Herkunft != Herkunft.Stadt).All(e => e.ZaehltFuerWirtschaft), $"{karte}: Ratsherren und Kandidaten zählen");
                 var haeuserMit = stadt.Where(e => e.ZaehltFuerWirtschaft).Select(e => e.Wohnhaus).Distinct().Count();
-                Pruefe.Wahr(haeuserMit >= ew.Wohnhaeuser.Count(h => h.Art == Hausart.Wohnhaus) * 0.9, $"{karte}: Zählende in fast allen Häusern ({haeuserMit})");
+                // Seit jeHausplatz 3 (Datenversion 103) wohnen in einem Haus 2–4 Personen; gleichmäßig gemischt bleibt in manchem Haus zu zweit keiner der
+                // Zählenden (Köln rund 86 % der Häuser mit Zählenden, bei jeHausplatz 6 fast alle). Gehäuft am Anfang wären es nur rund 35 %.
+                Pruefe.Wahr(haeuserMit >= ew.Wohnhaeuser.Count(h => h.Art == Hausart.Wohnhaus) * 0.8, $"{karte}: Zählende in fast allen Häusern ({haeuserMit})");
                 // Nach Jahren mit Sterben und Zuzug bleibt die Zahl
                 for (var i = 0; i < 3 * Spielzeit.MinutenProTag; i++) sim.Tick();
                 Pruefe.Gleich(ew.Daten.JeHaus * w.Konten.Count, ew.Einwohner.Count(e => e.Herkunft == Herkunft.Stadt && e.ZaehltFuerWirtschaft), $"{karte} nach drei Jahren");
@@ -180,7 +182,9 @@ static class BuergerDichteTests
             foreach (var karte in new[] { "koeln", "greybox" })
             {
                 var (simA, a) = Partie(Daten(OhneNeues), karte, startwert: 4711);
-                var (simB, b2) = Partie(Daten(), karte, startwert: 4711);
+                // Die Probe braucht viele Einwohner, die nicht zählen. Die Greybox hat mit 2–4 Personen je Platz (jeHausplatz 3, Datenversion 103)
+                // kaum mehr als nach der alten Regel, bei diesem Startwert gilt dort sogar die alte Regel – darum dort jeHausplatz 6 wie bis Datenversion 102.
+                var (simB, b2) = Partie(Daten(b => { if (karte == "greybox") b["jeHausplatz"] = 6; }), karte, startwert: 4711);
                 Pruefe.Wahr(b2.Einwohnerschaft.Einwohner.Count > a.Einwohnerschaft.Einwohner.Count + 40, $"{karte}: mit Bürgerdichte mehr Einwohner");
                 var anders = 0;
                 for (var minute = 0; minute < 2 * Spielzeit.MinutenProTag; minute++)

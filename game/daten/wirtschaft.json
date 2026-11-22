@@ -1,5 +1,5 @@
 {
-  "version": 102,
+  "version": 103,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -2232,7 +2232,7 @@
   },
   "buerger": {
     "jeHaus": 25,
-    "jeHausplatz": 6,
+    "jeHausplatz": 3,
     "tagesplan": { "von": 8, "bis": 20, "rastDraussen": 0.7, "besorgungen": 0.5 },
     "torwache": { "jeTorTag": 2, "jeTorNacht": 1, "wechsel": 14, "nachtAb": 20, "weg": 15 },
     "hafenarbeit": { "rolle": "Tagelöhner", "traegerVon": 2, "traegerBis": 4, "stuecke": 18, "runde": 12 },
