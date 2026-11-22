@@ -65,7 +65,7 @@ static class ZufallsgegnerTests
         var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
             "tests", "Reichsgilde.Core.Tests", "Spielstaende", name);
         using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-        return new StreamReader(gz).ReadToEnd();
+        return Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd());
     }
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]

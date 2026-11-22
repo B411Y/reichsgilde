@@ -56,7 +56,7 @@ static class AlterSpielstandSollwertTests
             var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
                 "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
             using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-            var (sim, _) = Speicherung.Laden(new StreamReader(gz).ReadToEnd());
+            var (sim, _) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
             Pruefe.Gleich(55, sim.Wirtschaft!.Daten.Version);
             for (var jahr = 0; jahr < Sollwerte.Length; jahr++)
             {
@@ -71,6 +71,7 @@ static class AlterSpielstandSollwertTests
                 Spielstandfelder.Ohne(n, Spielstandfelder.NurLaden); // nur fürs Laden (Datenversion 75), durchgehend ohne Wirkung
                 Spielstandfelder.Ohne(n, Spielstandfelder.Erbgut); // Allele für den 3D-Kopf: die Simulation liest sie nie (Bart der Zwerginnen, 11.11.2026)
                 Spielstandfelder.Ohne(n, Spielstandfelder.Hauschronik); // die Hauschronik (Datenversion 83): die Simulation liest sie nie
+                n["Format"] = 3; // Format 5 (Häuserzeilen, 21.11.2026): nur die Nummer – die Sollwerte stammen aus Format 3
                 OhneGrundstuecksverwaltung(n); // nur noch Bauzonen (15.11.2026): Werkstätten auf Werkstattplätzen sind jetzt auch Grundstücke
                 Spielstandfelder.Ohne(n, Spielstandfelder.Kundschaft); // Eröffnungsjahre der Bankbetriebe (Datenversion 101): mit den alten Daten ohne Wirkung
                 Spielstandfelder.MitAltenKarrennamen(n); // Karrenarten ohne Ochsen (Datenversion 99): nur die Namen und das Format

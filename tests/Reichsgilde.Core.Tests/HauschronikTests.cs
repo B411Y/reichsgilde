@@ -160,7 +160,7 @@ static class HauschronikTests
             var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
                 "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
             using var gz = new System.IO.Compression.GZipStream(File.OpenRead(datei), System.IO.Compression.CompressionMode.Decompress);
-            var (greybox, _) = Speicherung.Laden(new StreamReader(gz).ReadToEnd());
+            var (greybox, _) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
             var gw = greybox.Wirtschaft!;
             Pruefe.Wahr(gw.Konten.Select(gw.Familien.Von).OfType<Familie>().Any(), "keine Familien im alten Spielstand");
             var wieder = JsonNode.Parse(Speicherung.Speichern(greybox))!;

@@ -486,7 +486,7 @@ static class GeheimnisMeldungTests
             var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
                 "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
             using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-            var (greybox, greyboxSpieler) = Speicherung.Laden(new StreamReader(gz).ReadToEnd());
+            var (greybox, greyboxSpieler) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
             JahrBeenden(greybox);
             var nachJahr = Speicherung.Speichern(greybox, greyboxSpieler, Zeitpunkt);
             Pruefe.Wahr(!nachJahr.Contains("\"GeheimnisArt\"", StringComparison.Ordinal), "Greybox 1406: kein Feld");

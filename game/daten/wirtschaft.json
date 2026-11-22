@@ -1,5 +1,5 @@
 {
-  "version": 101,
+  "version": 102,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -1475,6 +1475,13 @@
       { "breite": 16, "tiefe": 14, "bauzeitJahre": 2, "lagen": [ "kern", "mauerring" ], "nurNeubau": true }
     ],
     "leerstand": { "kauf": 0.5, "sanierung": 0.2, "abriss": 0.1, "abrissMindestens": 100, "abrissMinuten": 240 }
+  },
+  "zeilen": {
+    "abstand": 0.5, "zonenVorlauf": 3.5, "tiefe": 8, "schritt": 2,
+    "breiten": [ { "breite": 4, "gewicht": 1 }, { "breite": 6, "gewicht": 2 }, { "breite": 8, "gewicht": 2 } ],
+    "anteilFrei": 0.3, "mindestLuecke": 8, "einzelAbstand": 4, "knickKosinus": 0.866, "eckeKosinus": 0.423,
+    "mindestKulisse": 3, "mindestEinwohnerhaus": 4, "lueckeMindestJahre": 2, "lueckeHoechstJahre": 4,
+    "abriss": { "kulisse": 100, "einwohnerhaus": 200, "je": 4, "kern": 2.0, "mauerring": 1.5, "vorstadt": 1.0, "minuten": 240 }
   },
   "wegebau": {
     "tempo": { "Trampelpfad": 0.70, "Fahrweg": 0.85, "Kies": 0.95, "Pflaster": 1.00 },

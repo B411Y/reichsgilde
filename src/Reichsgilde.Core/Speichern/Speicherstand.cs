@@ -19,8 +19,13 @@ namespace Reichsgilde.Core.Speichern;
 /// <summary>Ein kompletter Spielstand.</summary>
 public sealed record Speicherstand
 {
-    public const int AktuellesFormat = 4; // 2: Spieltag 05–22 Uhr (1020 Minuten) statt 24 Stunden; 3: 04–23 Uhr (1140 Minuten, Uhrumstellung.cs);
-                                         // 4: Karrenarten Pferdekarren und Großer Pferdekarren statt Ochsen- und Pferdekarren (Karrenumbenennung.cs)
+    // 2: Spieltag 05–22 Uhr (1020 Minuten) statt 24 Stunden; 3: 04–23 Uhr (1140 Minuten, Uhrumstellung.cs);
+    // 4: Karrenarten Pferdekarren und Großer Pferdekarren statt Ochsen- und Pferdekarren (Karrenumbenennung.cs); 5: Häuserzeilen (Parzellen an den
+    // Straßenfronten, Datenversion 102) – ältere Formate lädt dieses Programm nicht mehr („Spielstand zu alt“, Nutzer 21.11.2026).
+    public const int AktuellesFormat = 5;
+
+    /// <summary>Ältestes Format, das noch geladen wird (Häuserzeilen: ältere Spielstände sind nicht mehr spielbar, Nutzer 21.11.2026).</summary>
+    public const int AeltestesFormat = 5;
 
     public int Format { get; init; } = AktuellesFormat;
 
