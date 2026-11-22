@@ -379,11 +379,6 @@ public partial class Kartenwerkstatt
                 knopf.Icon = KapazitaetsSymbol(istFehler ? Rot : Grau);
                 knopf.TooltipText = KapazitaetsBericht(b.Schwere);
             }
-            else if (b.Regel == "einwohnerplaetze")
-                knopf.TooltipText = "Einwohnerhäuser (die Häuser der Bürger der Stadt) stehen im Spiel auf Einwohnerplätzen\n"
-                    + "und auf Wohnhausplätzen, die am Start niemand bewohnt. Fehlen beide, stehen alle auf einem Platz.\n"
-                    + "Es fehlen Einwohnerplätze an den Gassen: in der Palette „Gebäude“ (Taste 7) unter „Einwohnerplätze“\n"
-                    + "(am Ring 8,5 × 8 m, in der Vorstadt 7,5 × 6,2 m), die Vorderseite zur Gasse. Klick wählt das Werkzeug.";
         }
         // Gilt die Kapazität und passt alles, steht sie trotzdem in der Liste (grün) – mit ihrem Bericht
         if (regeln.Kapazitaet is { } schwere && befunde.All(b => b.Regel != "kapazitaet"))
@@ -425,12 +420,6 @@ public partial class Kartenwerkstatt
         if (b.Regel == "kapazitaet")
         {
             KapazitaetUmschalten(b.Schwere);
-            return;
-        }
-        if (b.Regel == "einwohnerplaetze" && _entwurf.Katalog.Bausteine.FirstOrDefault(x => x.Art == Bausteinart.Einwohnerplatz) is { } platz)
-        {
-            KatalogWaehlen(platz.Kennung);
-            Melden($"Werkzeug „{platz.Anzeigename}“: an eine Gasse klicken, die Vorderseite (Pfeil) zur Gasse – Q/E dreht.");
             return;
         }
         if (b.Regel is "groesse" or "kamera" || b.Andere.Any(t => t is EntwurfKopf))
