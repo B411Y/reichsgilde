@@ -85,12 +85,21 @@ public sealed class ZeilenDaten
     private Frontvorgaben? _vorgaben;
 
     /// <summary>Die Vorgaben der Frontrechnung aus diesen Daten (einmal gebaut; gleiche Werte wie <see cref="Frontvorgaben.Standard"/> ergeben dieselben Fronten).</summary>
-    public Frontvorgaben Vorgaben() => _vorgaben ??= new Frontvorgaben
+    public Frontvorgaben Vorgaben() => _vorgaben ??= GleichDemStandard() ? Frontvorgaben.Standard : new Frontvorgaben
     {
         Abstand = Abstand, ZonenVorlauf = ZonenVorlauf, Tiefe = Tiefe, Schritt = Schritt,
         Breiten = Breiten.Select(b => (b.Breite, b.Gewicht)).ToList(),
         AnteilFrei = AnteilFrei, MindestLuecke = MindestLuecke, EinzelAbstand = EinzelAbstand, KnickKosinus = KnickKosinus, EckeKosinus = EckeKosinus,
     };
+
+    /// <summary>Stehen hier genau die Standardvorgaben? Dann teilt sich das Bauwesen die gemerkten <see cref="Stadtkarte.Fronten"/> der Karte.</summary>
+    private bool GleichDemStandard()
+    {
+        var s = Frontvorgaben.Standard;
+        return Abstand == s.Abstand && ZonenVorlauf == s.ZonenVorlauf && Tiefe == s.Tiefe && Schritt == s.Schritt && AnteilFrei == s.AnteilFrei
+               && MindestLuecke == s.MindestLuecke && EinzelAbstand == s.EinzelAbstand && KnickKosinus == s.KnickKosinus && EckeKosinus == s.EckeKosinus
+               && Breiten.Select(b => (b.Breite, b.Gewicht)).SequenceEqual(s.Breiten);
+    }
 
     internal void Pruefen(List<string> f)
     {

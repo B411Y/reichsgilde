@@ -567,6 +567,58 @@ public sealed record BauenStand
     /// <summary>Häuser, die den Platz von Wohnhaus und Werkstatt noch wählen (seit 15.11.2026; null: keins – auch in älteren Spielständen).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<StartwahlStand>? Startwahl { get; init; }
+
+    /// <summary>Die Belegung der Häuserzeilen (Format 4; null: das Bauwesen kennt keine Zeilen – ohne Abschnitt „zeilen“ in den Daten).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ZeilenStand? Zeilen { get; init; }
+}
+
+/// <summary>
+/// Die Häuserzeilen (<see cref="Reichsgilde.Core.Bauen.Bauwesen.Zeilenplaetze"/>): nur die Parzellen, deren Belegung sich seit dem Partiebeginn
+/// geändert hat – je Parzelle alle ihre Stücke (ein ganz überbautes hat keins). Der Rest folgt aus der Karte.
+/// </summary>
+public sealed record ZeilenStand
+{
+    public int NaechsterPlatz { get; init; } = 1;
+
+    /// <summary>Kennungen der geänderten Parzellen in der Reihenfolge der Fronten.</summary>
+    public List<string> Geaendert { get; init; } = new();
+
+    public List<ZeilenplatzStand> Plaetze { get; init; } = new();
+}
+
+/// <summary>Ein Stück einer Parzelle: Nummer, Parzelle, von/bis (Meter ab ihrer vorderen linken Ecke), Zustand, Lückenfrist (Spielminute).</summary>
+public sealed record ZeilenplatzStand
+{
+    public int Nummer { get; init; }
+    public string Parzelle { get; init; } = "";
+    public double Von { get; init; }
+    public double Bis { get; init; }
+    public Bauen.Zeilenzustand Zustand { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? FreiBis { get; init; }
+}
+
+/// <summary>Ein Stück einer Parzelle, auf dem ein Grundstück steht (<see cref="Reichsgilde.Core.Bauen.Parzellenstueck"/>).</summary>
+public sealed record ParzellenstueckStand
+{
+    public string Parzelle { get; init; } = "";
+    public double Von { get; init; }
+    public double Bis { get; init; }
+}
+
+/// <summary>Die schräge Fläche eines Hauses an der Front (<see cref="Reichsgilde.Core.Bauen.Rechteck"/>).</summary>
+public sealed record RechteckStand
+{
+    public double Ax { get; init; }
+    public double Az { get; init; }
+    public double Rx { get; init; }
+    public double Rz { get; init; }
+    public double Tx { get; init; }
+    public double Tz { get; init; }
+    public double Breite { get; init; }
+    public double Tiefe { get; init; }
 }
 
 /// <summary>Eine offene Startwahl (<see cref="Reichsgilde.Core.Bauen.Bauwesen.StartwahlVon"/>): das Haus (Kontonummer) und die Werkstatt seines Startberufs.</summary>
@@ -597,6 +649,14 @@ public sealed record GrundstueckStand
 
     /// <summary>Leerstand: seit dieser Spielminute (null: kein Leerstand – oder ein alter Spielstand, dann zählt er ab dem Laden).</summary>
     public long? LeerSeit { get; init; }
+
+    /// <summary>An der Front gebaut: die schräge Fläche (null: freie Form, achsparallel wie <see cref="X"/> … <see cref="Drehung"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RechteckStand? Front { get; init; }
+
+    /// <summary>Die Stücke der Häuserzeilen, auf denen es steht (null: keine) – sie werden beim Abriss wieder frei.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<ParzellenstueckStand>? Parzellen { get; init; }
 }
 
 /// <summary>Ein verkaufter Betrieb, der wieder frei ist (siehe <see cref="Stadtwirtschaft.FreieLiegenschaften"/>).</summary>

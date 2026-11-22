@@ -56,7 +56,7 @@ static class KiStandortTests
                     var ort = (WerkstattBauen)NachLuftlinie(w, k)[nr];
                     var ergebnis = w.Ausfuehren(k, ort);
                     Pruefe.Wahr(ergebnis.Erfolg, ergebnis.Meldung);
-                    for (var i = 0; i < w.Bauen.Daten!.Werkstatt.BauzeitJahre * Spielzeit.MinutenProTag + 60; i++) sim.Tick(); // bis die Werkstatt steht
+                    for (var i = 0; i < w.Bauen.Daten!.Werkstatt.BauzeitJahre * Spielzeit.MinutenProTag + (w.Bauen.Zeilendaten?.Abriss.Minuten ?? 0) + 60; i++) sim.Tick(); // bis die Werkstatt steht (samt Abriss weichender Kulissen)
                     var b = w.Betriebe.Single(x => x.Konto == k);
                     // zum selben Zeitpunkt: Der Belag der Wege ändert sich zum Jahreswechsel (Austritt), beide rechnen mit dem heutigen
                     foreach (var typ in w.Daten.Logistik.Karren.Keys)

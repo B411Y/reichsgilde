@@ -18,7 +18,23 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class BauenTests
 {
-    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Datenpfad.OhneAktionspunkte()));
+    // Ohne Häuserzeilen (Abschnitt „zeilen“, PR 2): Diese Tests prüfen das Bauen an sich; Kulissen, Abriss-Geld und Lücken prüft ZeilenBauenTests.
+    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(OhneZeilen(Datenpfad.OhneAktionspunkte())));
+
+    /// <summary>Die Daten ohne Abschnitt „zeilen“: Das Bauwesen kennt dann keine Häuserzeilen (gebaut wird wie vor PR 2).</summary>
+    public static string OhneZeilen(string json)
+    {
+        // In der Datei (eingerückt) nur den Abschnitt herausschneiden, damit andere Textersetzungen der Tests weiter passen
+        var anfang = json.IndexOf("  \"zeilen\": {", StringComparison.Ordinal);
+        if (anfang >= 0)
+        {
+            var ende = json.IndexOf("\n  },", anfang, StringComparison.Ordinal);
+            return json.Remove(anfang, ende + "\n  },".Length + 1 - anfang); // samt Zeilenende
+        }
+        var knoten = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+        knoten.AsObject().Remove("zeilen");
+        return knoten.ToJsonString();
+    }
 
     /// <summary>Der kleine Katalog der Testkarte: Markt, Wohnhausplatz 16 × 10, Werkstattplatz 16 × 14 und der Mauer-Baukasten.</summary>
     public const string KatalogJson = """

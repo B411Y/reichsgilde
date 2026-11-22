@@ -21,7 +21,8 @@ static class KiHafenStandortTests
     {
         const string werkstatt = "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 1,";
         if (!json.Contains(werkstatt)) throw new InvalidOperationException("Werkstatt-Maße in wirtschaft.json haben sich geändert – Test anpassen.");
-        return json.Replace(werkstatt, "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 0,");
+        return json.Replace(werkstatt, "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 0,")
+            .Replace("\"vorstadt\": 1.0, \"minuten\": 240", "\"vorstadt\": 1.0, \"minuten\": 0"); // Häuserzeilen: auch der Abriss weichender Kulissen sofort
     }
 
     static readonly Lazy<string> Json = new(() => Sofort(File.ReadAllText(Datenpfad.Wirtschaft())));

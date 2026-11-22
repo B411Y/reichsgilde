@@ -73,7 +73,8 @@ static class FahrwegeAmBauortTests
             var text = File.ReadAllText(Datenpfad.Wirtschaft());
             const string werkstatt = "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 1,";
             Pruefe.Wahr(text.Contains(werkstatt), "Werkstatt-Maße in wirtschaft.json haben sich geändert – Test anpassen.");
-            var (w, k, karte) = Partie("koeln", text.Replace(werkstatt, "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 0,"));
+            var (w, k, karte) = Partie("koeln", text.Replace(werkstatt, "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 0,")
+            .Replace("\"vorstadt\": 1.0, \"minuten\": 240", "\"vorstadt\": 1.0, \"minuten\": 0")); // Häuserzeilen: auch der Abriss weichender Kulissen sofort
             var orte = w.Bauen.Bauorte(k, new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0)).Cast<WerkstattBauen>()
                 .OrderBy(o => karte.MarktAbstandQuadrat(o.X, o.Z)).ToList();
             var ort = orte[orte.Count / 2];
