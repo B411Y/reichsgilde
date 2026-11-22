@@ -110,7 +110,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Torwache | Mit den vielen Einwohnern aus der Frontlänge waren in Köln Namen knapp; ein Wächter nimmt jetzt nach zehn Würfen lieber einen Namen, den kein anderer Wächter trägt (dieselben Würfe, sonst gleich). | 22.11.2026 |
 | Andockstellen | `Bauwesen.EinwohnerhausSetzen` (Kern, klein: auch freie Plätze, Frist weg). `Stadthaus` mit `Platz`, `SuchtPlatz` im `EinwohnerschaftStand` (nur geschrieben, wenn gesetzt; kein Feld in `Speicherstand.cs`, keine Datenversion). | 22.11.2026 |
 | Wirtschaft | Mit Zeilen ist die Wirtschaft nicht mehr bitgleich zu ohne Einwohnerhäuser: Ein Einwohnerhaus kostet Abriss 200 statt 100 je 4 m, und die KI baut an der Front. Erwartet; Prüfsummen des Gleichheitstests ändern sich. PR 7 misst. | 22.11.2026 |
-| Tests | Neu `BuergerZeilenTests` (7). `BuergerDichteTests` prüfen die Einwohnerplätze der Karte ohne Abschnitt `zeilen`; `KiStandortTests` „Gießerei am schnellsten Ort“ ohne `zeilen` (an der Front liegt schon der erste Ort günstig), die beiden anderen mit den Bauorten der KI. | 22.11.2026 |
+| Tests | Neu `BuergerZeilenTests` (7). `BuergerDichteTests` prüfen die Einwohnerplätze der Karte ohne Abschnitt `zeilen`; `KiStandortTests` „Gießerei am schnellsten Ort“ und `KiHafenStandortTests` ohne `zeilen` (an der Front liegt schon der erste Ort günstig), die beiden anderen mit den Bauorten der KI. | 22.11.2026 |
 
 ## Messungen
 
