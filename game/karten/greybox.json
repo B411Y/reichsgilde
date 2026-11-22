@@ -31,47 +31,7 @@
   {"kennung": "StelleWeide", "katalog": "weide", "name": "Weide", "punkt": [-70, 26], "drehung": 180},
   {"kennung": "StelleFeld", "katalog": "feld", "name": "Feld", "punkt": [-60, 62], "drehung": 178},
   {"kennung": "StelleWald", "katalog": "sammelwald", "name": "Wald", "punkt": [-68, -14], "drehung": 5.7},
-  {"kennung": "Kulisse1", "katalog": "kulisse_buergerhaus", "name": "Haus der Kulisse 1", "punkt": [10, -29.5], "drehung": 0},
-  {"kennung": "Kulisse2", "katalog": "kulisse_buergerhaus", "name": "Haus der Kulisse 2", "punkt": [-8, -32], "drehung": 180},
-  {"kennung": "Kulisse3", "katalog": "kulisse_buergerhaus", "name": "Haus der Kulisse 3", "punkt": [1, -32], "drehung": 180},
-  {"kennung": "Kulisse4", "katalog": "kulisse_buergerhaus", "name": "Haus der Kulisse 4", "punkt": [-32, -14], "drehung": 270},
-  {"kennung": "Ring17", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 17", "punkt": [12.75, 44.3], "drehung": 180},
-  {"kennung": "Ring31", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 31", "punkt": [-44.3, 19.25], "drehung": 90},
-  {"kennung": "Ring18", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 18", "punkt": [21.25, 44.3], "drehung": 180},
-  {"kennung": "Ring28", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 28", "punkt": [-44.3, -21.75], "drehung": 90},
-  {"kennung": "Ring32", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 32", "punkt": [-44.3, 27.75], "drehung": 90},
-  {"kennung": "Ring21", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 21", "punkt": [44.3, -29], "drehung": 270},
-  {"kennung": "Ring26", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 26", "punkt": [44.3, 29], "drehung": 270},
-  {"kennung": "Ring2", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 2", "punkt": [-29.75, -44.3], "drehung": 0},
-  {"kennung": "Ring12", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 12", "punkt": [-29.75, 44.3], "drehung": 180},
-  {"kennung": "Ring9", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 9", "punkt": [29.75, -44.3], "drehung": 0},
-  {"kennung": "Ring27", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 27", "punkt": [-44.3, -30.25], "drehung": 90},
-  {"kennung": "Ring1", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 1", "punkt": [-38.25, -44.3], "drehung": 0},
-  {"kennung": "Ring11", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 11", "punkt": [-38.25, 44.3], "drehung": 180},
-  {"kennung": "Ring10", "katalog": "einwohnerplatz_ring", "name": "Ringplatz 10", "punkt": [38.25, -44.3], "drehung": 0},
-  {"kennung": "Vorstadt1", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 1", "punkt": [58.6, -8.75], "drehung": 90},
-  {"kennung": "Vorstadt2", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 2", "punkt": [58.6, 8.75], "drehung": 90},
-  {"kennung": "Vorstadt3", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 3", "punkt": [69.4, -8.75], "drehung": 270},
-  {"kennung": "Vorstadt4", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 4", "punkt": [69.4, 8.75], "drehung": 270},
-  {"kennung": "Vorstadt5", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 5", "punkt": [58.6, -16.25], "drehung": 90},
-  {"kennung": "Vorstadt6", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 6", "punkt": [58.6, 16.25], "drehung": 90},
-  {"kennung": "Vorstadt7", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 7", "punkt": [69.4, -16.25], "drehung": 270},
-  {"kennung": "Vorstadt8", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 8", "punkt": [69.4, 16.25], "drehung": 270},
-  {"kennung": "Vorstadt9", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 9", "punkt": [58.6, -23.75], "drehung": 90},
-  {"kennung": "Vorstadt10", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 10", "punkt": [58.6, 23.75], "drehung": 90},
-  {"kennung": "Vorstadt11", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 11", "punkt": [69.4, -23.75], "drehung": 270},
-  {"kennung": "Vorstadt12", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 12", "punkt": [69.4, 23.75], "drehung": 270},
-  {"kennung": "Vorstadt13", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 13", "punkt": [58.6, -31.25], "drehung": 90},
-  {"kennung": "Vorstadt14", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 14", "punkt": [58.6, 31.25], "drehung": 90},
-  {"kennung": "Vorstadt15", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 15", "punkt": [69.4, -31.25], "drehung": 270},
-  {"kennung": "Vorstadt16", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 16", "punkt": [69.4, 31.25], "drehung": 270},
-  {"kennung": "Vorstadt17", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 17", "punkt": [58.6, -38.75], "drehung": 90},
-  {"kennung": "Vorstadt18", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 18", "punkt": [58.6, 38.75], "drehung": 90},
-  {"kennung": "Vorstadt19", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 19", "punkt": [69.4, -38.75], "drehung": 270},
-  {"kennung": "Vorstadt20", "katalog": "einwohnerplatz_vorstadt", "name": "Vorstadtplatz 20", "punkt": [69.4, 38.75], "drehung": 270},
-  {"kennung": "Hafen1", "katalog": "hafenplatz", "name": "Hafen am Grenzfluss", "punkt": [38, 140], "drehung": 180},
-  {"kennung": "Einwohnerplatz_in_der_Vorstadt1", "katalog": "einwohnerplatz_vorstadt", "name": "Uferplatz 1", "punkt": [43.6, 116], "drehung": 270},
-  {"kennung": "Einwohnerplatz_in_der_Vorstadt2", "katalog": "einwohnerplatz_vorstadt", "name": "Uferplatz 2", "punkt": [43.6, 124], "drehung": 270}
+  {"kennung": "Hafen1", "katalog": "hafenplatz", "name": "Hafen am Grenzfluss", "punkt": [38, 140], "drehung": 180}
  ],
  "mauern": [
   {
@@ -122,7 +82,12 @@
   {"name": "Weinmarktgässchen", "klasse": "gasse", "linie": [[-23, 22.5], [-13.8, 22.5], [-13.8, 6]], "gefahr": 1, "breite": 2.4}
  ],
  "bauzonen": [
-  {"kennung": "K1", "art": "kern", "flaeche": [[-36, -36], [-14, -36], [-14, -30], [-28, -30], [-28, -28], [-30, -28], [-30, -20], [-36, -20]], "berechnet": true},
+  {
+   "kennung": "K1",
+   "art": "kern",
+   "flaeche": [[-36, -36], [36, -36], [36, -4], [14, -4], [14, -14], [10, -14], [10, -28], [-12, -28], [-12, -30], [-28, -30], [-28, -28], [-30, -28], [-30, 2], [-36, 2]],
+   "berechnet": true
+  },
   {
    "kennung": "K2",
    "art": "kern",
@@ -130,12 +95,9 @@
    "berechnet": true
   },
   {"kennung": "K3", "art": "kern", "flaeche": [[-30, 10], [-16, 10], [-16, 20], [-30, 20]], "berechnet": true},
-  {"kennung": "K4", "art": "kern", "flaeche": [[10, -22], [16, -22], [16, -36], [36, -36], [36, -4], [14, -4], [14, -14], [10, -14]], "berechnet": true},
-  {"kennung": "M1", "art": "mauerring", "flaeche": [[-48, -14], [-40, -14], [-40, 2], [-48, 2]], "berechnet": true},
-  {"kennung": "M2", "art": "mauerring", "flaeche": [[-22, -48], [22, -48], [22, -40], [-22, -40]], "berechnet": true},
-  {"kennung": "M3", "art": "mauerring", "flaeche": [[-22, 40], [6, 40], [6, 48], [-22, 48]], "berechnet": true},
-  {"kennung": "M4", "art": "mauerring", "flaeche": [[40, -22], [48, -22], [48, -4], [40, -4]], "berechnet": true},
-  {"kennung": "M5", "art": "mauerring", "flaeche": [[40, 4], [48, 4], [48, 22], [40, 22]], "berechnet": true},
+  {"kennung": "M1", "art": "mauerring", "flaeche": [[-48, -48], [48, -48], [48, -4], [40, -4], [40, -40], [-40, -40], [-40, 2], [-48, 2]], "berechnet": true},
+  {"kennung": "M2", "art": "mauerring", "flaeche": [[-48, 10], [-40, 10], [-40, 40], [34, 40], [34, 48], [-48, 48]], "berechnet": true},
+  {"kennung": "M3", "art": "mauerring", "flaeche": [[40, 4], [48, 4], [48, 48], [42, 48], [42, 36], [40, 36]], "berechnet": true},
   {"kennung": "V1", "art": "vorstadt", "flaeche": [[-120, 10], [-104, 10], [-104, 24], [-102, 24], [-102, 36], [-104, 36], [-104, 38], [-120, 38]], "berechnet": true},
   {"kennung": "V2", "art": "vorstadt", "flaeche": [[-118, -14], [-88, -14], [-88, 2], [-118, 2]], "berechnet": true},
   {
@@ -185,16 +147,9 @@
   {"art": "vorstadt", "name": "am Weg zum Felsenhang", "flaeche": [[-58, -98], [-14, -98], [-14, -50], [-58, -50]]}
  ],
  "restflaechen": [
-  {"kennung": "R1", "art": "kern", "grund": "klein", "felder": 15, "flaeche": [[-36, -8], [-30, -8], [-30, 2], [-36, 2]]},
-  {"kennung": "R2", "art": "mauerring", "grund": "klein", "felder": 5, "flaeche": [[-48, -48], [-46, -48], [-46, -38], [-48, -38]]},
-  {"kennung": "R3", "art": "mauerring", "grund": "klein", "felder": 4, "flaeche": [[-48, 10], [-40, 10], [-40, 12], [-48, 12]]},
-  {"kennung": "R4", "art": "mauerring", "grund": "klein", "felder": 13, "flaeche": [[-48, 34], [-40, 34], [-40, 38], [-46, 38], [-46, 48], [-48, 48]]},
-  {"kennung": "R5", "art": "mauerring", "grund": "klein", "felder": 12, "flaeche": [[28, 40], [34, 40], [34, 48], [28, 48]]},
-  {"kennung": "R6", "art": "mauerring", "grund": "klein", "felder": 9, "flaeche": [[40, -38], [46, -38], [46, -48], [48, -48], [48, -36], [40, -36]]},
-  {"kennung": "R7", "art": "mauerring", "grund": "klein", "felder": 18, "flaeche": [[42, 36], [48, 36], [48, 48], [42, 48]]},
-  {"kennung": "R8", "art": "vorstadt", "grund": "klein", "felder": 4, "flaeche": [[-82, -14], [-80, -14], [-80, -6], [-82, -6]]},
-  {"kennung": "R9", "art": "vorstadt", "grund": "klein", "felder": 3, "flaeche": [[-80, -4], [-78, -4], [-78, 2], [-80, 2]]},
-  {"kennung": "R10", "art": "vorstadt", "grund": "klein", "felder": 11, "flaeche": [[-58, -98], [-46, -98], [-46, -96], [-50, -96], [-50, -94], [-56, -94], [-56, -92], [-58, -92]]}
+  {"kennung": "R1", "art": "vorstadt", "grund": "klein", "felder": 4, "flaeche": [[-82, -14], [-80, -14], [-80, -6], [-82, -6]]},
+  {"kennung": "R2", "art": "vorstadt", "grund": "klein", "felder": 3, "flaeche": [[-80, -4], [-78, -4], [-78, 2], [-80, 2]]},
+  {"kennung": "R3", "art": "vorstadt", "grund": "klein", "felder": 11, "flaeche": [[-58, -98], [-46, -98], [-46, -96], [-50, -96], [-50, -94], [-56, -94], [-56, -92], [-58, -92]]}
  ],
  "natur": {
   "flaechen": [
@@ -565,8 +520,8 @@
   {"art": "Werkstatt", "zone": "V1", "punkt": [-112, 17], "groesse": [16, 14], "drehung": 180},
   {"art": "Werkstatt", "zone": "V3", "punkt": [-88, 17], "groesse": [16, 14], "drehung": 180},
   {"art": "Wohnhaus", "zone": "V1", "punkt": [-107, 32], "groesse": [8, 10], "drehung": 90},
-  {"art": "Stadthof", "zone": "K4", "punkt": [28, -29], "groesse": [16, 14], "drehung": 180},
-  {"art": "Stadthof", "zone": "K4", "punkt": [29, -14], "groesse": [16, 14], "drehung": 90},
+  {"art": "Stadthof", "zone": "K1", "punkt": [28, -29], "groesse": [16, 14], "drehung": 180},
+  {"art": "Stadthof", "zone": "K1", "punkt": [29, -14], "groesse": [16, 14], "drehung": 90},
   {"art": "Wohnhaus", "zone": "V4", "punkt": [-71, -62], "groesse": [8, 10], "drehung": 90},
   {"art": "Werkstatt", "zone": "V6", "punkt": [-24, -59], "groesse": [16, 14], "drehung": 180},
   {"art": "Wohnhaus", "zone": "V6", "punkt": [-38, -57], "groesse": [8, 10], "drehung": 180},
