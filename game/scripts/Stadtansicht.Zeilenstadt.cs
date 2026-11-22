@@ -5,6 +5,7 @@ using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using KernRechteck = Reichsgilde.Core.Bauen.Rechteck;
 using Reichsgilde.Core.Buerger;
+using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
 
@@ -14,7 +15,8 @@ namespace Reichsgilde;
 ///   • Quelle: in der Partie die Fronten und Plätze des Kerns (<c>Bauwesen.ZeilenFronten</c>, <c>Zeilenplaetze</c>, Einwohner auf den Plätzen,
 ///     Grundstücke als Nachbarn); im Hauptmenü die Fronten der Karte mit der Startbelegung (alle bebauten Parzellen als Kulissen).
 ///   • Je Abschnitt der Front EIN Netz (Trim, Strohkanten, Fenster) und dazu die Fernstufe: ein Klotznetz (Körper und Satteldach je Haus,
-///     Eckenfarben, eine Fläche), ab <see cref="ZeilenFernAb"/> Metern Abstand statt des Netzes (Sichtweite des Knotens, ohne Überblendung).
+///     Eckenfarben, eine Fläche) statt des Netzes: mit der Spielkamera (orthogonal) ab dem Zoom <see cref="ZeilenFernZoom"/> für alle Zeilen,
+///     mit Ego- und freier Kamera (Perspektive) je Abschnitt ab <see cref="ZeilenFernAbstand"/> Metern (Sichtweite des Knotens, ohne Überblendung).
 ///   • Meldet der Kern <c>ZeilenGeaendert</c> (Neubau, Abriss, Lücke wieder Kulisse, Einzug), wird im nächsten Bild neu geplant und nur der
 ///     Abschnitt neu gebaut, dessen Häuser sich geändert haben (Vergleich der Pläne).
 ///   • Einwohnerhäuser bekommen ihre Haustür (Anker „einwohner:&lt;Nummer&gt;“, Knoten im Gassennetz) – die Passanten gehen dort hinein.
@@ -22,12 +24,21 @@ namespace Reichsgilde;
 /// </summary>
 public partial class Stadtansicht
 {
-    /// <summary>Ab so viel Metern Abstand zur Kamera steht statt der Zeile ihr Klotznetz (<c>--zeilenfern=&lt;m&gt;</c>, 0 = keine Fernstufe).</summary>
-    private static readonly float ZeilenFernAb =
-        float.TryParse(NeubauOption("--zeilenfern"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) && m >= 0 ? m : 140f;
+    /// <summary>
+    /// Ab diesem Zoom der Spielkamera (Bildhöhe in Metern) stehen alle Zeilen als Klotznetz (<c>--zeilenfern=&lt;zoom&gt;</c>, 0 = nie). Standard 110:
+    /// über der weitesten Stufe des Pixel-Looks (100), also nur ohne Pixel-Look ganz weit draußen (bis 140).
+    /// </summary>
+    private static readonly float ZeilenFernZoom =
+        float.TryParse(NeubauOption("--zeilenfern"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) && m >= 0 ? m : 110f;
+
+    /// <summary>Mit perspektivischer Kamera (Ego, freie Kamera): ab so viel Metern Abstand das Klotznetz eines Abschnitts.</summary>
+    private const float ZeilenFernAbstand = 140f;
 
     /// <summary>Spielraum beim Wechsel der Fernstufe (m), damit eine Zeile an der Grenze nicht hin und her springt.</summary>
     private const float ZeilenFernSpiel = 6f;
+
+    /// <summary>Zustand der Fernstufe: −1 unbekannt, 0 nah (orthogonal), 1 fern (orthogonal), 2 nach Abstand (Perspektive).</summary>
+    private int _zeilenFernModus = -1;
 
     private readonly Dictionary<string, string> _zeilenDach = new();
     private readonly Dictionary<string, List<(Vector2 Mitte, float Drehung, Vector2 Halb)>> _zeilenSperren = new();
@@ -36,6 +47,7 @@ public partial class Stadtansicht
     private Zeilenbelegung.Mischung? _zeilenMischung;
     private bool _zeilenStadt, _zeilenNeu;
     private StandardMaterial3D? _zeilenKlotzStoff;
+    private Node3D? _zeilenWurzel;
 
     /// <summary>Wird die Stadt mit Häuserzeilen gezeigt (dann keine Einwohnerplätze der Karte)?</summary>
     public bool ZeilenStadtAktiv => _zeilenStadt;
@@ -53,12 +65,62 @@ public partial class Stadtansicht
         return true;
     }
 
-    /// <summary>Jedes Bild (Stadtansicht.cs): nach einer Meldung des Kerns die geänderten Abschnitte neu bauen.</summary>
+    /// <summary>Jedes Bild (Stadtansicht.cs): nach einer Meldung des Kerns die geänderten Abschnitte neu bauen, die Fernstufe nachführen.</summary>
     private void ZeilenStadtPruefen()
     {
-        if (!_zeilenStadt || !_zeilenNeu) return;
-        _zeilenNeu = false;
-        ZeilenStadtAktualisieren();
+        if (!_zeilenStadt) return;
+        if (_zeilenNeu)
+        {
+            _zeilenNeu = false;
+            ZeilenStadtAktualisieren();
+        }
+        ZeilenFernstufePruefen();
+        ZeilenBauProbe();
+    }
+
+    /// <summary>
+    /// Nur für den Klicktest (Bild vorher/nachher): <c>--zeilenbau=&lt;x&gt;,&lt;z&gt;[,&lt;sekunden&gt;]</c> – nach so vielen Sekunden (Standard 20) baut der Spieler
+    /// mit dem gewöhnlichen Befehl ein Fachwerkhaus an der nächsten Front bei x, z (<c>Bauwesen.AnDieFront</c>; braucht Geld, z. B. <c>--vermoegen=30000</c>).
+    /// Der Kern meldet <c>ZeilenGeaendert</c>, die Zeile wird neu gebaut. Ergebnis als „[zeilen] Prüfhilfe …“ im Log.
+    /// </summary>
+    private void ZeilenBauProbe()
+    {
+        if (ZeilenBauOption is not { } text || _zeilenBauFertig || _simulation?.Wirtschaft is not { } w || _spielerKonto is null) return;
+        var teile = text.Split(',');
+        static double Zahl(string s) => double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var z) ? z : 0;
+        var sekunden = teile.Length >= 3 ? Zahl(teile[2]) : 20;
+        if ((Time.GetTicksMsec() - _zeilenBauStart) / 1000.0 < sekunden) return;
+        _zeilenBauFertig = true;
+        var befehl = w.Bauen.AnDieFront(new WohnhausBauen(0, Zahl(teile[0]), teile.Length >= 2 ? Zahl(teile[1]) : 0, 0));
+        if (befehl is null) { GD.Print("[zeilen] Prüfhilfe zeilenbau: keine Front in der Nähe"); return; }
+        var e = _simulation.Bote.SofortAusfuehren(_spielerKonto, befehl);
+        GD.Print($"[zeilen] Prüfhilfe zeilenbau bei {befehl.X:0.0}, {befehl.Z:0.0}: {(e.Erfolg ? "gebaut" : "abgelehnt")} – {e.Meldung}");
+    }
+
+    private static readonly string? ZeilenBauOption = NeubauOption("--zeilenbau");
+    private bool _zeilenBauFertig;
+    private readonly ulong _zeilenBauStart = Time.GetTicksMsec();
+
+    /// <summary>
+    /// Fernstufe: Die Spielkamera ist orthogonal (ihr Abstand sagt nichts) – dort entscheidet der Zoom für alle Zeilen zugleich. Mit Ego- oder freier
+    /// Kamera (Perspektive) entscheidet die Sichtweite je Abschnitt (Abstand zur Mitte seines Rahmens).
+    /// </summary>
+    private void ZeilenFernstufePruefen()
+    {
+        if (ZeilenFernZoom <= 0 || GetViewport().GetCamera3D() is not { } kamera) return;
+        var modus = kamera.Projection == Camera3D.ProjectionType.Orthogonal
+            ? (kamera.Size >= ZeilenFernZoom + (_zeilenFernModus == 1 ? -ZeilenFernSpiel : 0) ? 1 : 0)
+            : 2;
+        if (modus == _zeilenFernModus) return;
+        _zeilenFernModus = modus;
+        foreach (var (knoten, _) in _zeilenAbschnitte.Values)
+        {
+            if (knoten.GetNodeOrNull<MeshInstance3D>("Netz") is not { } nah || knoten.GetNodeOrNull<MeshInstance3D>("Klotz") is not { } fern) continue;
+            nah.Visible = modus != 1;
+            fern.Visible = modus != 0;
+            (nah.VisibilityRangeEnd, nah.VisibilityRangeEndMargin) = modus == 2 ? (ZeilenFernAbstand, ZeilenFernSpiel) : (0f, 0f);
+            (fern.VisibilityRangeBegin, fern.VisibilityRangeBeginMargin) = modus == 2 ? (ZeilenFernAbstand, ZeilenFernSpiel) : (0f, 0f);
+        }
     }
 
     private ZeilenQuelle? ZeilenQuelleLesen()
@@ -134,6 +196,7 @@ public partial class Stadtansicht
         _zeilenMischung ??= Zeilenbelegung.MischungFuer(q.Gewichte,
             Zeilenbelegung.Planen(q.Fronten, q.Stuecke, q.Grundstuecke, wege, new Zeilenbelegung.Mischung(q.Gewichte, 0), q.Vorgaben));
         var plan = Zeilenbelegung.Planen(q.Fronten, q.Stuecke, q.Grundstuecke, wege, _zeilenMischung, q.Vorgaben);
+        var planMs = uhr.Elapsed.TotalMilliseconds;
 
         var neu = new List<(string Abschnitt, List<Zeilenbelegung.Haus> Haeuser)>();
         foreach (var h in plan)
@@ -168,7 +231,7 @@ public partial class Stadtansicht
             _modellAnker.Remove("einwohner:" + n);
         }
         GD.Print($"[zeilen] Stadt: {plan.Count} Häuser in {neu.Count} Abschnitten ({plan.Count(h => h.Zeile)} in Zeilen, {plan.Count(h => h.Satz.StartsWith("halbling"))} Halblinge, "
-                 + $"Halblinge am Zeilenende {_zeilenMischung.HalblingAmEnde:0.00}), {gebaut} Abschnitte gebaut in {uhr.Elapsed.TotalMilliseconds:0} ms");
+                 + $"Halblinge am Zeilenende {_zeilenMischung.HalblingAmEnde:0.00}), {gebaut} Abschnitte gebaut, {uhr.Elapsed.TotalMilliseconds:0} ms (Planung {planMs:0} ms)");
     }
 
     private void ZeilenAbschnittEntfernen(string abschnitt)
@@ -190,7 +253,8 @@ public partial class Stadtansicht
     private Node3D ZeilenAbschnittBauen(string abschnitt, List<Zeilenbelegung.Haus> haeuser)
     {
         var knoten = new Node3D { Name = ("Zeile_" + abschnitt).ValidateNodeName() };
-        AddChild(knoten);
+        if (_zeilenWurzel is null) AddChild(_zeilenWurzel = new Node3D { Name = "Haeuserzeilen" }); // alle Zeilen unter einem Knoten (Zeichenanalyse: eine Gruppe)
+        _zeilenWurzel.AddChild(knoten);
         var sammler = new Dictionary<string, ZeilenSammler> { ["trim"] = new(), ["kante"] = new(), ["fenster"] = new() };
         int Varianten(string satz, string name)
         {
@@ -246,12 +310,11 @@ public partial class Stadtansicht
         }
         var nah = new MeshInstance3D { Name = "Netz", Mesh = netz };
         knoten.AddChild(nah);
-        if (ZeilenFernAb > 0)
+        if (ZeilenFernZoom > 0)
         {
-            (nah.VisibilityRangeEnd, nah.VisibilityRangeEndMargin) = (ZeilenFernAb, ZeilenFernSpiel);
-            var fern = new MeshInstance3D { Name = "Klotz", Mesh = klotz.Commit(), MaterialOverride = ZeilenKlotzStoff() };
-            (fern.VisibilityRangeBegin, fern.VisibilityRangeBeginMargin) = (ZeilenFernAb, ZeilenFernSpiel);
+            var fern = new MeshInstance3D { Name = "Klotz", Mesh = klotz.Commit(), MaterialOverride = ZeilenKlotzStoff(), Visible = false };
             knoten.AddChild(fern);
+            _zeilenFernModus = -1; // im nächsten Bild für den neuen Abschnitt setzen
         }
         if (sperren.Count > 0)
         {
