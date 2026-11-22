@@ -17,9 +17,14 @@ static class BuergerDichteTests
 {
     static readonly Lazy<string> Text = new(() => File.ReadAllText(Datenpfad.Wirtschaft()));
 
+    /// <summary>
+    /// Die Daten ohne Häuserzeilen: Diese Tests prüfen die Hausplätze aus den Einwohnerplätzen und Kulissen der Karte. Mit Zeilen kommen die
+    /// Hausplätze aus der Frontlänge (Häuserzeilen PR 3, <see cref="BuergerZeilenTests"/>).
+    /// </summary>
     static Wirtschaftsdaten Daten(Action<JsonObject>? aendern = null)
     {
         var json = JsonNode.Parse(Text.Value)!.AsObject();
+        json.Remove("zeilen");
         aendern?.Invoke(json["buerger"]!.AsObject());
         return Wirtschaftsdaten.AusJson(json.ToJsonString());
     }

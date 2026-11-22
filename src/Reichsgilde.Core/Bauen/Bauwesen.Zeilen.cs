@@ -487,13 +487,15 @@ public sealed partial class Bauwesen
     }
 
     /// <summary>
-    /// Für die Einwohner (Häuserzeilen PR 3) und Tests: Auf diesem Platz wohnt ein Einwohnerhaushalt (ja) bzw. wieder nicht (Kulisse). Nur
-    /// bebaute Plätze ab der Mindestbreite eines Einwohnerhauses; gibt zurück, ob es ging.
+    /// Für die Einwohner (Häuserzeilen PR 3) und Tests: Auf diesem Platz wohnt ein Einwohnerhaushalt (ja) bzw. wieder nicht (Kulisse). Ein
+    /// Haushalt darf auch auf einen freien Platz ziehen (Umzug, wenn keine Kulisse frei ist; eine Lücke verliert dann ihre Frist). Nur Plätze ab
+    /// der Mindestbreite eines Einwohnerhauses; gibt zurück, ob es ging.
     /// </summary>
     internal bool EinwohnerhausSetzen(int nummer, bool ja)
     {
-        if (Zeilenplatz(nummer) is not { } p || p.Zustand == Zeilenzustand.Frei) return false;
+        if (Zeilenplatz(nummer) is not { } p || (!ja && p.Zustand == Zeilenzustand.Frei)) return false;
         if (ja && p.Breite < Zeilendaten!.MindestEinwohnerhaus - 1e-6) return false;
+        p.FreiBis = null;
         p.Zustand = ja ? Zeilenzustand.Einwohnerhaus : Zeilenzustand.Kulisse;
         _geaendert.Add(p.Parzelle.Kennung);
         ZeilenGeaendert?.Invoke();
