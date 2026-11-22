@@ -425,6 +425,7 @@ public partial class Stadtansicht
             }
         if (_wirtschaft is not null)
             foreach (var p in _gebautePlaetze) liste.Add((new Vector2(p.Mitte.X, p.Mitte.Z), p.Drehung, p.Groesse / 2));
+        foreach (var zeile in _zeilenSperren.Values) liste.AddRange(zeile); // Häuser der Zeilen (Stadtansicht.Zeilenstadt.cs)
         return liste;
     }
 

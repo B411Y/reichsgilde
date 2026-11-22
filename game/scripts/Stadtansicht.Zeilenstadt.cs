@@ -1,0 +1,333 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
+using KernRechteck = Reichsgilde.Core.Bauen.Rechteck;
+using Reichsgilde.Core.Buerger;
+
+namespace Reichsgilde;
+
+/// <summary>
+/// Häuserzeilen im Spiel (Plan 3, PR 5) – ein Teil der <c>partial class Stadtansicht</c>. Die Kulissen und Einwohnerhäuser an den
+/// Straßenfronten stehen als Module der Zeilen (<see cref="Zeilenbelegung"/> plant, <c>Stadtansicht.Zeilen.cs</c> liefert Module und Material):
+///   • Quelle: in der Partie die Fronten und Plätze des Kerns (<c>Bauwesen.ZeilenFronten</c>, <c>Zeilenplaetze</c>, Einwohner auf den Plätzen,
+///     Grundstücke als Nachbarn); im Hauptmenü die Fronten der Karte mit der Startbelegung (alle bebauten Parzellen als Kulissen).
+///   • Je Abschnitt der Front EIN Netz (Trim, Strohkanten, Fenster) und dazu die Fernstufe: ein Klotznetz (Körper und Satteldach je Haus,
+///     Eckenfarben, eine Fläche), ab <see cref="ZeilenFernAb"/> Metern Abstand statt des Netzes (Sichtweite des Knotens, ohne Überblendung).
+///   • Meldet der Kern <c>ZeilenGeaendert</c> (Neubau, Abriss, Lücke wieder Kulisse, Einzug), wird im nächsten Bild neu geplant und nur der
+///     Abschnitt neu gebaut, dessen Häuser sich geändert haben (Vergleich der Pläne).
+///   • Einwohnerhäuser bekommen ihre Haustür (Anker „einwohner:&lt;Nummer&gt;“, Knoten im Gassennetz) – die Passanten gehen dort hinein.
+/// Spieler- und KI-Häuser bleiben eigene Neubau-Modelle (Stadtansicht.Bauen.cs); in der Zeile sind sie Nachbarn (Brandwand statt Seitenfenster).
+/// </summary>
+public partial class Stadtansicht
+{
+    /// <summary>Ab so viel Metern Abstand zur Kamera steht statt der Zeile ihr Klotznetz (<c>--zeilenfern=&lt;m&gt;</c>, 0 = keine Fernstufe).</summary>
+    private static readonly float ZeilenFernAb =
+        float.TryParse(NeubauOption("--zeilenfern"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) && m >= 0 ? m : 140f;
+
+    /// <summary>Spielraum beim Wechsel der Fernstufe (m), damit eine Zeile an der Grenze nicht hin und her springt.</summary>
+    private const float ZeilenFernSpiel = 6f;
+
+    private readonly Dictionary<string, string> _zeilenDach = new();
+    private readonly Dictionary<string, List<(Vector2 Mitte, float Drehung, Vector2 Halb)>> _zeilenSperren = new();
+    private readonly Dictionary<string, (Node3D Knoten, string Zeichen)> _zeilenAbschnitte = new();
+    private readonly HashSet<int> _zeilenEinwohner = new();
+    private Zeilenbelegung.Mischung? _zeilenMischung;
+    private bool _zeilenStadt, _zeilenNeu;
+    private StandardMaterial3D? _zeilenKlotzStoff;
+
+    /// <summary>Wird die Stadt mit Häuserzeilen gezeigt (dann keine Einwohnerplätze der Karte)?</summary>
+    public bool ZeilenStadtAktiv => _zeilenStadt;
+
+    private sealed record ZeilenQuelle(Stadtfronten Fronten, List<Zeilenbelegung.Stueck> Stuecke, List<KernRechteck> Grundstuecke,
+        List<(string Volk, double Gewicht)> Gewichte, Frontvorgaben Vorgaben);
+
+    /// <summary>Aus Wohnhäuser bauen: Gibt es Häuserzeilen, stehen die Häuser in ihnen (true), sonst bleibt es bei den Plätzen der Karte.</summary>
+    private bool ZeilenStadtBauen()
+    {
+        if (_karte is null || ZeilenQuelleLesen() is null) return false;
+        _zeilenStadt = true;
+        if (_simulation?.Wirtschaft is { } w) w.Bauen.ZeilenGeaendert += () => _zeilenNeu = true;
+        ZeilenStadtAktualisieren();
+        return true;
+    }
+
+    /// <summary>Jedes Bild (Stadtansicht.cs): nach einer Meldung des Kerns die geänderten Abschnitte neu bauen.</summary>
+    private void ZeilenStadtPruefen()
+    {
+        if (!_zeilenStadt || !_zeilenNeu) return;
+        _zeilenNeu = false;
+        ZeilenStadtAktualisieren();
+    }
+
+    private ZeilenQuelle? ZeilenQuelleLesen()
+    {
+        if (_karte is null) return null;
+        if (_simulation?.Wirtschaft is { } w)
+        {
+            if (!w.Bauen.ZeilenAktiv || w.Bauen.ZeilenFronten is not { } fronten) return null;
+            var stuecke = new List<Zeilenbelegung.Stueck>();
+            var einwohner = w.Einwohnerschaft;
+            foreach (var p in w.Bauen.Zeilenplaetze)
+            {
+                if (p.Zustand == Zeilenzustand.Frei) continue;
+                if (p.Zustand == Zeilenzustand.Einwohnerhaus && einwohner.IstAktiv && einwohner.HausAufPlatz(p.Nummer) is { } haus)
+                {
+                    var stufe = haus.Art switch { Hausart.Ratsherrenhaus => 3, Hausart.Buergerhaus => 2, _ => 1 };
+                    stuecke.Add(new(p.Parzelle.Kennung, p.Von, p.Bis, Zeilenbelegung.Art.Einwohnerhaus, VolkDerBewohner(einwohner.Bewohner(haus.Nummer)), stufe, haus.Nummer));
+                }
+                else stuecke.Add(new(p.Parzelle.Kennung, p.Von, p.Bis, Zeilenbelegung.Art.Kulisse));
+            }
+            var grund = new List<KernRechteck>();
+            foreach (var g in w.Bauen.Grundstuecke)
+            {
+                if (g.Zustand == Bauzustand.Bauplatz) continue;
+                grund.Add(g.Front ?? RechteckVon(w.Bauen.Flaeche(g)));
+            }
+            return new ZeilenQuelle(fronten, stuecke, grund, ZeilenGewichte(w.Daten.Buerger), w.Bauen.Zeilendaten!.Vorgaben());
+        }
+        // Hauptmenü: die Fronten der Karte mit der Startbelegung
+        if (_simulation is not null || _entwurf is not null || Datenvorrat.Lesekopie() is not { Zeilen: { } zd } daten) return null;
+        var v = zd.Vorgaben();
+        var f = _karte.FrontenMit(v);
+        var start = f.Parzellen.Where(p => !p.StartFrei).Select(p => new Zeilenbelegung.Stueck(p.Kennung, 0, p.Breite, Zeilenbelegung.Art.Kulisse)).ToList();
+        return new ZeilenQuelle(f, start, new List<KernRechteck>(), ZeilenGewichte(daten.Buerger), v);
+    }
+
+    /// <summary>Gewichte der Völker der gewöhnlichen Einwohner (Daten „buerger.voelker“); ohne Daten nur Menschen.</summary>
+    private static List<(string Volk, double Gewicht)> ZeilenGewichte(BuergerDaten? daten)
+    {
+        var liste = new List<(string, double)>();
+        foreach (var volk in new[] { Volk.Mensch, Volk.Zwerg, Volk.Elb, Volk.Halbling })
+            if (daten?.Voelker.TryGetValue(volk, out var g) == true && g > 0) liste.Add((volk.ToString().ToLowerInvariant(), g));
+        if (liste.Count == 0) liste.Add(("mensch", 1));
+        return liste;
+    }
+
+    /// <summary>Das Volk der meisten Bewohner (gleich viele: das erste in der Reihenfolge der Völker), null ohne Bewohner mit Haus der Zeilen.</summary>
+    private static string? VolkDerBewohner(IEnumerable<Einwohner> bewohner)
+    {
+        var zahl = new int[4];
+        foreach (var e in bewohner)
+            switch (e.Volk) { case Volk.Mensch: zahl[0]++; break; case Volk.Zwerg: zahl[1]++; break; case Volk.Elb: zahl[2]++; break; case Volk.Halbling: zahl[3]++; break; }
+        var beste = -1;
+        for (var i = 0; i < 4; i++) if (zahl[i] > 0 && (beste < 0 || zahl[i] > zahl[beste])) beste = i;
+        return beste < 0 ? null : Zeilenbelegung.Voelker[beste];
+    }
+
+    private static KernRechteck RechteckVon(Hausflaeche f)
+    {
+        var d = Mathf.DegToRad((float)f.DrehungGrad);
+        var (tx, tz) = (-(double)Mathf.Sin(d), -(double)Mathf.Cos(d)); // in die Tiefe = gegen die Vorderseite
+        var (rx, rz) = (-tz, tx);
+        return new KernRechteck(f.X - rx * f.Breite / 2 - tx * f.Tiefe / 2, f.Z - rz * f.Breite / 2 - tz * f.Tiefe / 2, rx, rz, tx, tz, f.Breite, f.Tiefe);
+    }
+
+    /// <summary>Plant alle Zeilen neu und baut die Abschnitte, deren Häuser sich geändert haben (beim ersten Mal alle).</summary>
+    private void ZeilenStadtAktualisieren()
+    {
+        if (ZeilenQuelleLesen() is not { } q) return;
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        var wege = _karte!.Wege;
+        // Die Völkermischung einmal je Partie (sonst wechselten Kulissen ihr Volk, wenn anderswo gebaut wird)
+        _zeilenMischung ??= Zeilenbelegung.MischungFuer(q.Gewichte,
+            Zeilenbelegung.Planen(q.Fronten, q.Stuecke, q.Grundstuecke, wege, new Zeilenbelegung.Mischung(q.Gewichte, 0), q.Vorgaben));
+        var plan = Zeilenbelegung.Planen(q.Fronten, q.Stuecke, q.Grundstuecke, wege, _zeilenMischung, q.Vorgaben);
+
+        var neu = new List<(string Abschnitt, List<Zeilenbelegung.Haus> Haeuser)>();
+        foreach (var h in plan)
+        {
+            if (neu.Count == 0 || neu[^1].Abschnitt != h.Abschnitt) neu.Add((h.Abschnitt, new List<Zeilenbelegung.Haus>()));
+            neu[^1].Haeuser.Add(h);
+        }
+        var gebaut = 0;
+        var bleiben = new HashSet<string>();
+        foreach (var (abschnitt, haeuser) in neu)
+        {
+            bleiben.Add(abschnitt);
+            var zeichen = string.Join(";", haeuser);
+            if (_zeilenAbschnitte.TryGetValue(abschnitt, out var alt) && alt.Zeichen == zeichen) continue;
+            ZeilenAbschnittEntfernen(abschnitt);
+            _zeilenAbschnitte[abschnitt] = (ZeilenAbschnittBauen(abschnitt, haeuser), zeichen);
+            gebaut++;
+        }
+        foreach (var abschnitt in _zeilenAbschnitte.Keys.Where(k => !bleiben.Contains(k)).ToList())
+        {
+            ZeilenAbschnittEntfernen(abschnitt);
+            _zeilenAbschnitte.Remove(abschnitt);
+            gebaut++;
+        }
+        // Einwohnerhäuser ohne Platz in den Zeilen: keine Tür mehr
+        var jetzt = plan.Where(h => h.Einwohnerhaus > 0).Select(h => h.Einwohnerhaus).ToHashSet();
+        foreach (var n in _zeilenEinwohner.Where(n => !jetzt.Contains(n)).ToList())
+        {
+            _zeilenEinwohner.Remove(n);
+            _haustueren.Remove(n);
+            _hausplaetze.Remove(n);
+            _modellAnker.Remove("einwohner:" + n);
+        }
+        GD.Print($"[zeilen] Stadt: {plan.Count} Häuser in {neu.Count} Abschnitten ({plan.Count(h => h.Zeile)} in Zeilen, {plan.Count(h => h.Satz.StartsWith("halbling"))} Halblinge, "
+                 + $"Halblinge am Zeilenende {_zeilenMischung.HalblingAmEnde:0.00}), {gebaut} Abschnitte gebaut in {uhr.Elapsed.TotalMilliseconds:0} ms");
+    }
+
+    private void ZeilenAbschnittEntfernen(string abschnitt)
+    {
+        if (!_zeilenAbschnitte.TryGetValue(abschnitt, out var alt)) return;
+        KnotenEntfernen(alt.Knoten);
+        EgoMauerTeileEntfernen($"Zeile {abschnitt} ");
+        if (_zeilenSperren.Remove(abschnitt, out var sperren)) GrasBereichNeu(SperrRahmen(sperren));
+    }
+
+    private static Rect2 SperrRahmen(List<(Vector2 Mitte, float Drehung, Vector2 Halb)> sperren)
+    {
+        var r = new Rect2(sperren[0].Mitte, Vector2.Zero);
+        foreach (var s in sperren) r = r.Expand(s.Mitte);
+        return r.Grow(8);
+    }
+
+    /// <summary>Baut einen Abschnitt: ein Netz aller Module, das Klotznetz der Fernstufe, Türen der Einwohnerhäuser, Sperrflächen.</summary>
+    private Node3D ZeilenAbschnittBauen(string abschnitt, List<Zeilenbelegung.Haus> haeuser)
+    {
+        var knoten = new Node3D { Name = ("Zeile_" + abschnitt).ValidateNodeName() };
+        AddChild(knoten);
+        var sammler = new Dictionary<string, ZeilenSammler> { ["trim"] = new(), ["kante"] = new(), ["fenster"] = new() };
+        int Varianten(string satz, string name)
+        {
+            if (ZeilenModule(satz) is not { } m) return 0;
+            var n = 0;
+            while (m.ContainsKey(Zeilenplan.VariantenName(name, n))) n++;
+            return n;
+        }
+        // Fester Schlüssel je Haus (Parzelle und Stelle), damit Farbe und Lochbild bleiben, wenn nebenan neu gebaut wird
+        static int Schluessel(Zeilenbelegung.Haus h) => (int)(Zeilenplan.Streuwert(h.Parzelle + "|" + Mathf.RoundToInt((float)h.Von * 10)) & 0x7fffffff);
+        var wahl = Zeilenplan.VariantenWahl("", haeuser.Select(h => (h.Satz, h.Modul, Schluessel(h))).ToList(), Varianten);
+        var sperren = new List<(Vector2, float, Vector2)>();
+        var klotz = new SurfaceTool();
+        klotz.Begin(Mesh.PrimitiveType.Triangles);
+        for (var i = 0; i < haeuser.Count; i++)
+        {
+            var h = haeuser[i];
+            if (ZeilenModule(h.Satz) is not { } module) continue;
+            var schluessel = Schluessel(h);
+            var (putz, akzent) = ZeilenFarben(h.Parzelle, schluessel, h.Satz);
+            var (volk, stufe) = ZeilenVolk(h.Satz);
+            var ebene = Steinebenen.Ebene(volk, stufe);
+            var aoEbene = Zeilenplan.AoEbene(h.Satz);
+            var (mx, mz) = h.Mitte;
+            var y = BodenHoehe((float)mx, (float)mz);
+            foreach (var l in Zeilenplan.Glied(h.Satz, h.Modul, (float)h.Ox, (float)h.Oz, (float)h.Ex, (float)h.Ez, (float)h.Tx, (float)h.Tz, i, h.NachbarLinks, h.NachbarRechts, h.EckGespiegelt))
+            {
+                var koerper = Zeilenplan.Breite(l.Modul) > 0;
+                var anzahl = Varianten(l.Satz, l.Modul);
+                var name = anzahl == 0 ? l.Modul
+                    : Zeilenplan.VariantenName(l.Modul, koerper ? wahl[i] : Zeilenplan.Variante("", schluessel, l.Modul + (l.Gespiegelt ? "|r" : "|l"), anzahl));
+                if (!module.TryGetValue(name, out var modul)) continue;
+                var lage = ZeilenLage(l, y);
+                foreach (var (felder, art) in modul.Flaechen)
+                    sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
+                if (!koerper) continue;
+                var gerade = ZeilenLage(l with { Gespiegelt = false }, y);
+                if (h.Einwohnerhaus > 0 && modul.Tuer is { } tuer) ZeilenTuerSetzen(knoten, h, gerade.Basis, lage * tuer);
+                var ein = Zeilenplan.StellungVon(l.Modul) == Zeilenplan.Stellung.Giebel ? Zeilenplan.Ein : 0f;
+                var halb = new Vector3(l.Breite / 2f - ein, 2f, Zeilenplan.Tiefe / 2f);
+                EgoMauerTeil(new Aabb(-halb, halb * 2f), gerade * new Transform3D(Basis.Identity, new Vector3(l.Breite / 2f, 2f, -Zeilenplan.Tiefe / 2f)), $"Zeile {abschnitt} Haus {i}");
+                sperren.Add((new Vector2((float)mx, (float)mz), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(l.Breite / 2f, Zeilenplan.Tiefe / 2f)));
+            }
+            ZeilenKlotz(klotz, h, y, putz);
+        }
+        var netz = new ArrayMesh { ResourceName = "Zeile_" + abschnitt };
+        foreach (var (art, s) in sammler)
+        {
+            if (s.Leer) continue;
+            var flaeche = netz.GetSurfaceCount();
+            s.Anhaengen(netz, art == "fenster");
+            netz.SurfaceSetMaterial(flaeche, art switch { "kante" => ZeilenStoff(true), "fenster" => FensterStoff(Fenstergruppe.Wohnen), _ => ZeilenStoff(false) });
+        }
+        var nah = new MeshInstance3D { Name = "Netz", Mesh = netz };
+        knoten.AddChild(nah);
+        if (ZeilenFernAb > 0)
+        {
+            (nah.VisibilityRangeEnd, nah.VisibilityRangeEndMargin) = (ZeilenFernAb, ZeilenFernSpiel);
+            var fern = new MeshInstance3D { Name = "Klotz", Mesh = klotz.Commit(), MaterialOverride = ZeilenKlotzStoff() };
+            (fern.VisibilityRangeBegin, fern.VisibilityRangeBeginMargin) = (ZeilenFernAb, ZeilenFernSpiel);
+            knoten.AddChild(fern);
+        }
+        if (sperren.Count > 0)
+        {
+            _zeilenSperren[abschnitt] = sperren;
+            GrasBereichNeu(SperrRahmen(sperren));
+        }
+        return knoten;
+    }
+
+    /// <summary>Die Haustür eines Einwohnerhauses: Anker (für Passanten und Diebe) und Knoten im Gassennetz vor der Tür.</summary>
+    private void ZeilenTuerSetzen(Node3D knoten, Zeilenbelegung.Haus h, Basis basis, Vector3 tuer)
+    {
+        var n = h.Einwohnerhaus;
+        var anker = new Node3D { Name = $"Tuer_einwohner_{n}", Transform = new Transform3D(basis, tuer) };
+        knoten.AddChild(anker);
+        var kennung = "einwohner:" + n;
+        _modellAnker[kennung] = (anker, null);
+        var drehung = Mathf.Atan2(-(float)h.Tx, -(float)h.Tz);
+        var (mx, mz) = h.Mitte;
+        var platz = new Hausplatz(new Vector3((float)mx, 0, (float)mz), drehung, new Vector2((float)h.Breite, Zeilenplan.Tiefe));
+        _hausplaetze[n] = platz;
+        _platzKennung[platz] = kennung;
+        _haustueren[n] = AnWegAnschliessen(new Vector3(tuer.X, 0, tuer.Z) + platz.Vorne * VorplatzBreite);
+        _zeilenEinwohner.Add(n);
+    }
+
+    /// <summary>Fernstufe: Körper (Traufhöhe des Satzes) und Satteldach mit dem First in die Tiefe (Giebel zur Straße), Wand in der Putzfarbe.</summary>
+    private void ZeilenKlotz(SurfaceTool st, Zeilenbelegung.Haus h, float y, Color putz)
+    {
+        if (Zeilenplan.SatzVon(h.Satz) is not { } satz) return;
+        var e = new Vector3((float)h.Ex, 0, (float)h.Ez);
+        var t = new Vector3((float)h.Tx, 0, (float)h.Tz);
+        var o = new Vector3((float)h.Ox, y, (float)h.Oz);
+        var b = (float)h.Breite;
+        var tief = Zeilenplan.Tiefe;
+        var hoch = satz.Traufhoehe;
+        var first = hoch + b / 2f * satz.NeigungGiebel;
+        var wand = putz.Darkened(0.12f);
+        var dach = (_zeilenDach.TryGetValue(h.Satz, out var art) ? art : "") switch
+        {
+            "Strohkante" => new Color(0.50f, 0.42f, 0.27f),
+            "Schieferkante" => new Color(0.23f, 0.24f, 0.28f),
+            _ => new Color(0.48f, 0.27f, 0.20f),
+        };
+        var up = Vector3.Up;
+        void Viereck(Vector3 a, Vector3 b2, Vector3 c, Vector3 d, Vector3 normale, Color farbe)
+        {
+            st.SetColor(farbe); st.SetNormal(normale);
+            foreach (var p in new[] { a, b2, c, a, c, d }) st.AddVertex(p);
+        }
+        void Dreieck(Vector3 a, Vector3 b2, Vector3 c, Vector3 normale, Color farbe)
+        {
+            st.SetColor(farbe); st.SetNormal(normale);
+            foreach (var p in new[] { a, b2, c }) st.AddVertex(p);
+        }
+        var v0 = o; var v1 = o + e * b; var v2 = v1 + t * tief; var v3 = o + t * tief;
+        var h0 = up * hoch;
+        Viereck(v0, v1, v1 + h0, v0 + h0, -t, wand);          // vorn
+        Viereck(v2, v3, v3 + h0, v2 + h0, t, wand);           // hinten
+        Viereck(v3, v0, v0 + h0, v3 + h0, -e, wand);          // links
+        Viereck(v1, v2, v2 + h0, v1 + h0, e, wand);           // rechts
+        var mitteVorn = o + e * (b / 2f) + up * first;
+        var mitteHinten = mitteVorn + t * tief;
+        Dreieck(v0 + h0, v1 + h0, mitteVorn, -t, wand);       // Giebel zur Straße
+        Dreieck(v2 + h0, v3 + h0, mitteHinten, t, wand);
+        var nl = (-e * satz.NeigungGiebel + up).Normalized();
+        var nr = (e * satz.NeigungGiebel + up).Normalized();
+        Viereck(v0 + h0, mitteVorn, mitteHinten, v3 + h0, nl, dach);
+        Viereck(mitteVorn, v1 + h0, v2 + h0, mitteHinten, nr, dach);
+    }
+
+    private StandardMaterial3D ZeilenKlotzStoff() => _zeilenKlotzStoff ??= new StandardMaterial3D
+    {
+        ResourceName = "Zeile Fernstufe",
+        VertexColorUseAsAlbedo = true,
+        Roughness = 1f,
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+    };
+}
