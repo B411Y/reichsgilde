@@ -54,7 +54,8 @@ static class GleichheitTests
         // mit 1401 gewöhnlich. Mit 1402 ist er streng (Kälte 0,953), der Rhein ist von 8 bis 20 Uhr zu – Ladepunkt Jahr 3, 12 Uhr mitten im Eis.
         // Startwert 1405 seit den Zufallsgegnern (17.11.2026): Mit gewürfelten KI-Häusern erfuhr bei 1402 in vier Jahren niemand ein Geheimnis
         // (das Skript verlangt Wissen). 1405 ist der nächste Startwert mit strengem Winter 1403 und Eis am Ladepunkt; dort gibt es Wissen.
-        new(1405, Schwierigkeit.Schwer, KiCharakter.Ausgewogen, "Schmied", "koeln", 4),
+        // Seit den Häuserzeilen (22.11.2026, andere Häuser und Startorte) erfährt bei 1405 in vier Jahren niemand etwas: fünf Jahre statt vier.
+        new(1405, Schwierigkeit.Schwer, KiCharakter.Ausgewogen, "Schmied", "koeln", 5),
     };
 
     /// <summary>
