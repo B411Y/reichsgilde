@@ -254,7 +254,7 @@ static class KartenbauTests
             Pruefe.Gleich("", Liste(e.Befunde));
             Pruefe.Gleich(0, e.Gebaeude.Count(g => g.Art is Bausteinart.Werkstattplatz or Bausteinart.Wohnhausplatz)); // seit 16.11.2026 (vorher vier und sechs)
             Pruefe.Gleich(8, Startortlos.Haeuser(e.ZuStadtkarte(), Daten.Value)); // dafür Platz für acht Häuser in den Bauzonen im Stadtinneren
-            Pruefe.Wahr(e.Gebaeude.Count(g => g.Art == Bausteinart.Einwohnerplatz) >= 10, "Einwohnerplätze");
+            Pruefe.Gleich(0, e.Gebaeude.Count(g => g.Art == Bausteinart.Einwohnerplatz), "keine Einwohnerplätze (Häuserzeilen)");
             Pruefe.Gleich(2, e.Mauern[0].Tore.Count);
             Pruefe.Gleich(0, e.Start.Haeuser.Count); // keine festen Häuser mehr (17.11.2026): die zwei früheren als Namen der Stadt
             Pruefe.Gleich("Ahlbeck, Brendel", string.Join(", ", e.Start.Hausnamen));
