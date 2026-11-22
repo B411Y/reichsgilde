@@ -168,6 +168,7 @@ public partial class BauRueckfrage : PanelContainer
             var startwahl = w.Bauen.StartwahlVon(_spieler); // Platzwahl am Start: kein Preis, keine Bauzeit (Bauwesen.Start.cs)
             knopf = startwahl is null ? "Bauen" : "Platz wählen";
             plan = string.Join("|", startwahl is null ? "neu" : "start", v.Gebaeude, v.Betrieb, Zahlenformat.Ganz(v.Kosten), Zahlenformat.Ganz(v.Anrechnung), verboten, Zahlenformat.Ganz(_spieler.Vermoegen), FertigText(v.BauzeitMinuten),
+                Zahlenformat.Ganz(v.Abriss), string.Join(",", v.Weichen.Select(p => p.Nummer)), v.Front is not null,
                 befehl is WerkstattBauen && Fahrweg?.Invoke() is var (f, _) ? $"{f.Hin}/{f.Zurueck}/{f.Markt}" : "");
             zeigen = startwahl is null ? () => NeubauZeigen(w, befehl, v, waehrung) : () => StartformZeigen(w, befehl, v, startwahl);
         }
@@ -207,18 +208,29 @@ public partial class BauRueckfrage : PanelContainer
         if (v.Betrieb is not null) Hauptmenue.Text(_inhalt, $"„{v.Betrieb}“", 16, Hell, zentriert: true);
         var f = w.Bauen.Flaeche(befehl); // ein schräger Wohnhausplatz: Maße und Eingang wie der Platz
         Hauptmenue.Text(_inhalt,
-            $"{Zahlenformat.Ganz(f.Breite)} × {Zahlenformat.Ganz(f.Tiefe)} m{(f.Tiefe > 9 ? " (mit 2 m Vorplatz)" : " (der Wohnhausplatz)")}, Eingang nach {Himmelsrichtung(Grundriss.DrehungZu(f.Vorne.X, f.Vorne.Z))}.",
+            $"{Zahlenformat.Ganz(f.Breite)} × {Zahlenformat.Ganz(f.Tiefe)} m{(f.Tiefe > 9 ? " (mit 2 m Vorplatz)" : " (der Wohnhausplatz)")}, Eingang nach {Himmelsrichtung(Grundriss.DrehungZu(f.Vorne.X, f.Vorne.Z))}" +
+            (v.Front is not null ? ", bündig an der Front der Zeile." : "."),
             13, Grau, umbruchBreite: Breite);
 
         var rechnung = Raster(_inhalt);
         Zeile(rechnung, werkstatt ? $"Preis (eine freie {v.Gebaeude} der Stufe 1)" : $"Hauswert ({v.Gebaeude})", Zahlenformat.Ganz(v.Preis));
         if (!werkstatt && v.Anrechnung > 0.5)
             Zeile(rechnung, "Euer altes Haus wird angerechnet", "−" + Zahlenformat.Ganz(v.Anrechnung));
+        if (v.Weichen.Count > 0)
+        {
+            var (links, rechts) = Zeile(rechnung, $"Abriss-Geld ({Stadtansicht.AbrissText(v.Weichen)})", "+" + Zahlenformat.Ganz(v.Abriss));
+            links.TooltipText = AbrissTipp(w, v);
+            links.MouseFilter = rechts.MouseFilter = MouseFilterEnum.Stop;
+            rechts.TooltipText = links.TooltipText;
+        }
         Zeile(rechnung, "= Kosten, fällig beim Baubeginn", $"{Zahlenformat.Ganz(v.Kosten)} {waehrung}", Gold, 17);
         if (werkstatt)
             Zeile(rechnung, "Dazu ein Jahr Unterhalt, bar vorhanden", Zahlenformat.Ganz(v.Unterhalt));
-        Zeile(rechnung, "Euer Vermögen", $"{Zahlenformat.Ganz(_spieler!.Vermoegen)} {waehrung}", Hell, 14);
-        Zeile(rechnung, "Bauzeit", $"{BauAnzeige.BauzeitText(v.BauzeitMinuten)} – fertig {FertigText(v.BauzeitMinuten)}", Hell, 14);
+        var reicht = _spieler!.Vermoegen + 0.5 >= v.Kosten + (werkstatt ? v.Unterhalt : 0);
+        Zeile(rechnung, "Euer Vermögen", $"{Zahlenformat.Ganz(_spieler.Vermoegen)} {waehrung}", reicht ? Hell : Rot, 14);
+        if (!reicht)
+            Zeile(rechnung, "Es fehlen", $"{Zahlenformat.Ganz(v.Kosten + (werkstatt ? v.Unterhalt : 0) - _spieler.Vermoegen)} {waehrung}", Rot, 14);
+        Zeile(rechnung, v.Weichen.Count > 0 ? "Bauzeit (mit Abriss)" : "Bauzeit", $"{BauAnzeige.BauzeitText(v.BauzeitMinuten)} – fertig {FertigText(v.BauzeitMinuten)}", Hell, 14);
         if (werkstatt && Fahrweg?.Invoke() is var (fahrweg, plaetze))
         {
             var (links, rechts) = Zeile(rechnung, "Fahrt zum Markt", FahrwegAnzeige.Kurz(fahrweg), Schriften.LesbareFarbe(Fahrzeitstufen.Stufe(fahrweg.Hin)), 14);
@@ -230,8 +242,25 @@ public partial class BauRueckfrage : PanelContainer
             ? "Während des Baus fallen keine Löhne und kein Unterhalt an. Danach öffnet die Werkstatt; Personal stellt ihr dann ein wie überall."
             : $"Bis zur Fertigstellung wohnt ihr im alten Haus. Danach zieht ihr um, das alte Haus wird abgerissen und zum Bauplatz. Unterhalt des neuen Hauses: {Zahlenformat.Ganz(v.Unterhalt)} {waehrung} im Jahr.",
             12, Grau, umbruchBreite: Breite);
+        if (v.Weichen.Any(p => p.Zustand == Zeilenzustand.Einwohnerhaus))
+            Hauptmenue.Text(_inhalt, "Der Haushalt eines Einwohnerhauses, das weicht, zieht in eine Kulisse oder auf eine freie Parzelle um. Häuser von Spielern und Gilden werden nie abgerissen.",
+                12, Grau, umbruchBreite: Breite);
         if (v.Verboten is { } grund)
             Hauptmenue.Text(_inhalt, $"✗ {grund}", 14, Rot, umbruchBreite: Breite);
+    }
+
+    /// <summary>Was das Abriss-Geld ausmacht: die weichenden Häuser nach Lage und die Preise (je angefangene 4 m, mal Lagefaktor).</summary>
+    private static string AbrissTipp(Stadtwirtschaft w, Bauvorschau v)
+    {
+        var a = w.Bauen.Zeilendaten?.Abriss;
+        if (a is null) return "";
+        var waehrung = w.Daten.Allgemein.Waehrung;
+        var zeilen = v.Weichen
+            .GroupBy(p => (p.Zustand, p.Parzelle.Lage))
+            .OrderBy(g => g.Key.Lage).ThenBy(g => g.Key.Zustand)
+            .Select(g => $"{(g.Key.Zustand == Zeilenzustand.Kulisse ? "Kulisse" : "Einwohnerhaus")}, {Stadtansicht.LageName(g.Key.Lage)}: {g.Count()}×");
+        return string.Join('\n', zeilen) + $"{'\n'}Kulisse {Zahlenformat.Ganz(a.Kulisse)}, Einwohnerhaus {Zahlenformat.Ganz(a.Einwohnerhaus)} {waehrung} je angefangene {Zahlenformat.Ganz(a.Je)} m Breite, " +
+            $"mal Lage: Kern {Zahlenformat.Knapp(a.Kern)}, Mauerring {Zahlenformat.Knapp(a.Mauerring)}, Vorstadt {Zahlenformat.Knapp(a.Vorstadt)}.";
     }
 
     /// <summary>

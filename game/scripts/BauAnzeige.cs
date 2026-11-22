@@ -197,7 +197,7 @@ public partial class BauAnzeige : PanelContainer
     private string PlatzwahlPlan(Stadtwirtschaft w, (string Name, Func<double, double, int, BauBefehl> Erzeuger, BauBefehl Beispiel) g) =>
         $"Platz|{Startwahl}|{g.Name}|{_stadt!.BauGrund}|{_stadt.BauAuftrag is not null}|{_stadt.BauDrehung}|{Zahlenformat.Ganz(_spieler!.Vermoegen)}|" +
         (_stadt.FahrwegSchilder.FirstOrDefault(s => s.Bester) is { } f ? $"{f.Hin}/{f.Zurueck}/{f.Markt}/{_stadt.FahrwegSchilder.Count}" : "") +
-        $"|{_stadt.FahrwegAmpeln.Count > 0}|{_stadt.BauzoneUnterMaus?.NurWerkstaetten == true}";
+        $"|{_stadt.FahrwegAmpeln.Count > 0}|{_stadt.BauzoneUnterMaus?.NurWerkstaetten == true}|{_stadt.BauAuftrag?.Front is not null}|{Zahlenformat.Ganz(_stadt.BauAbriss.Geld)}|{_stadt.BauAbriss.Weichen.Count}";
 
     /// <summary>Was gebaut werden kann: Wohnhaus-Stufen und Werkstätten der Stadt (Stufe 1), mit Vorschau und dem Grund, warum es nicht geht.</summary>
     private List<(string Gruppe, string Name, string Beruf, Func<double, double, int, BauBefehl> Erzeuger, Bauvorschau Vorschau, string? Verboten)> Gebaeude(Stadtwirtschaft w)
@@ -343,10 +343,14 @@ public partial class BauAnzeige : PanelContainer
             Hauptmenue.Text(_inhalt, "✗ " + grund, 15, Rot, umbruchBreite: Breite);
         else
             Hauptmenue.Text(_inhalt, "✔ Hier kann gebaut werden – Klick setzt das Gebäude.", 15, Gruen, umbruchBreite: Breite);
+        if (_stadt.BauAuftrag?.Front is not null)
+            Hauptmenue.Text(_inhalt, "An der Front der Zeile: Das Gebäude rastet bündig ein, die Straße bestimmt seine Drehung.", 13, Grau, umbruchBreite: Breite);
+        if (_stadt.BauAbriss.Weichen.Count > 0)
+            AbrissZeigen(w, _stadt.BauAbriss.Geld, _stadt.BauAbriss.Weichen, vorschau.Kosten);
         if (_stadt.BauGrund is null && _stadt.BauzoneUnterMaus is { NurWerkstaetten: true }) // rot nennt der Grund es schon
             Hauptmenue.Text(_inhalt, "Werkstatt-Bauplatz: Hier dürfen nur Werkstätten stehen.", 13, Grau, umbruchBreite: Breite).TooltipText = WerkstattTippText;
         FahrwegZeigen(g.Beispiel);
-        Hauptmenue.Text(_inhalt, "R dreht das Gebäude (Eingang zur Straße) · Q/E drehen die Kamera · Rechtsklick oder Esc: zurück zur Auswahl",
+        Hauptmenue.Text(_inhalt, "R dreht das Gebäude (nur ohne Zeile – an der Front stellt die Straße es) · Q/E drehen die Kamera · Rechtsklick oder Esc: zurück zur Auswahl",
             13, Grau, umbruchBreite: Breite);
 
         var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
@@ -356,6 +360,22 @@ public partial class BauAnzeige : PanelContainer
         drehen.CustomMinimumSize = new Vector2(120, 36);
         var zurueck = Hauptmenue.Knopf(knoepfe, "Zurück", Zurueck);
         zurueck.CustomMinimumSize = new Vector2(120, 36);
+    }
+
+    /// <summary>
+    /// Häuserzeilen: Was an der Stelle weicht (orange Marken in der Stadt), das Abriss-Geld, und ob das Geld für Bau und Abriss reicht. Der Kern
+    /// sagt es auch als Grund (rot); hier steht die Rechnung.
+    /// </summary>
+    private void AbrissZeigen(Stadtwirtschaft w, double abriss, IReadOnlyList<Zeilenplatz> weichen, double kosten)
+    {
+        var waehrung = w.Daten.Allgemein.Waehrung;
+        var gesamt = kosten + abriss;
+        var reicht = _spieler!.Vermoegen + 0.5 >= gesamt;
+        Hauptmenue.Text(_inhalt, $"Hier weichen: {Stadtansicht.AbrissText(weichen)}", 14, Gold, umbruchBreite: Breite);
+        Hauptmenue.Text(_inhalt,
+            $"Abriss-Geld {Zahlenformat.Ganz(abriss)} {waehrung}, mit dem Bau {Zahlenformat.Ganz(gesamt)} {waehrung} – " +
+            (reicht ? "euer Geld reicht." : $"euer Geld reicht nicht, es fehlen {Zahlenformat.Ganz(gesamt - _spieler.Vermoegen)} {waehrung}."),
+            14, reicht ? Gruen : Rot, umbruchBreite: Breite);
     }
 
     /// <summary>
@@ -384,7 +404,7 @@ public partial class BauAnzeige : PanelContainer
         if (_stadt.BauGrund is null && _stadt.BauzoneUnterMaus is { NurWerkstaetten: true }) // rot nennt der Grund es schon
             Hauptmenue.Text(_inhalt, "Werkstatt-Bauplatz: Hier dürfen nur Werkstätten stehen.", 13, Grau, umbruchBreite: Breite).TooltipText = WerkstattTippText;
         FahrwegZeigen(g.Beispiel);
-        Hauptmenue.Text(_inhalt, "R dreht das Gebäude (Eingang zur Straße) · Q/E drehen die Kamera", 13, Grau, umbruchBreite: Breite);
+        Hauptmenue.Text(_inhalt, "R dreht das Gebäude (nur ohne Zeile – an der Front stellt die Straße es) · Q/E drehen die Kamera", 13, Grau, umbruchBreite: Breite);
 
         var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         _inhalt.AddChild(knoepfe);
