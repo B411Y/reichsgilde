@@ -40,6 +40,15 @@ static class KiStandortTests
     static List<BauBefehl> NachLuftlinie(Stadtwirtschaft w, Konto k) =>
         w.Bauen.Bauorte(k, new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0)).OrderBy(o => w.Karte!.MarktAbstandQuadrat(o.X, o.Z)).ToList();
 
+    /// <summary>
+    /// Die Bauorte, unter denen die KI wählt (Häuserzeilen PR 3: an der Front, sonst auf dem freien Raster), nach Luftlinie zum nächsten Marktplatz.
+    /// </summary>
+    static List<BauBefehl> KiNachLuftlinie(Stadtwirtschaft w, KiRivale ki) =>
+        ki.KiBauorte(new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0), double.MaxValue).OrderBy(o => w.Karte!.MarktAbstandQuadrat(o.X, o.Z)).ToList();
+
+    /// <summary>Steht die Baustelle an diesem Bauort (an der Front schräg, sonst Grundriss)?</summary>
+    static bool Steht(Stadtwirtschaft w, BauBefehl o, Grundstueck g) => w.Bauen.RechteckVon(o) == Bauwesen.RechteckVon(g);
+
     static void Jahre(Simulation sim, int n)
     {
         for (var i = 0; i < n * Spielzeit.MinutenProTag; i++) sim.Tick();
@@ -66,7 +75,8 @@ static class KiStandortTests
 
         ("KI-Standort: In der Greybox baut die KI ihre Gießerei nicht am Luftlinien-ersten Bauort (131 Minuten), sondern am schnellsten der nächsten", () =>
         {
-            var (sim, w, _, _) = Partie("greybox");
+            // auf dem freien Raster (ohne Häuserzeilen): An der Front liegt schon der Luftlinien-erste Ort günstig (40 Minuten)
+            var (sim, w, _, _) = Partie("greybox", DatenMit(d => d.Remove("zeilen")));
             var stadt = w.KontoEroeffnen("Haus Stadt");
             foreach (var l in w.FreieLiegenschaften.ToList()) w.BetriebEroeffnen(l.Name, l.Art, stadt, "");
             var k = w.KontoEroeffnen("Haus Gold", startvermoegen: 15_000);
@@ -74,13 +84,13 @@ static class KiStandortTests
             k.WohnhausStufe = 1;
             w.Wohnen.HauswertAktualisieren(k);
             k.BerufLernen("Schmied");
-            var vorher = NachLuftlinie(w, k);
             var ki = w.KiAnmelden(k, new KiProfil(MaxBetriebe: 1));
+            var vorher = KiNachLuftlinie(w, ki);
             var zeiten = vorher.Take(KiRivale.StandortKandidaten).Select(o => ki.FahrzeitAmBauort((WerkstattBauen)o, "Handkarren")!.Value).Select(z => z.Hin + z.Zurueck).ToList();
             Pruefe.Wahr(zeiten[0] > 200, $"Luftlinien-erster: {zeiten[0]} Minuten hin und zurück");
             Jahre(sim, 1);
             var baustelle = w.Bauen.Grundstuecke.Single(g => g.Besitzer == k && g.Art == Grundstuecksart.Werkstatt);
-            var i = vorher.FindIndex(o => Math.Abs(o.X - baustelle.Grundriss.X) < 1e-9 && Math.Abs(o.Z - baustelle.Grundriss.Z) < 1e-9 && o.Drehung == baustelle.Grundriss.Drehung);
+            var i = vorher.FindIndex(o => Steht(w, o, baustelle));
             Pruefe.Wahr(i >= 0 && i < KiRivale.StandortKandidaten, $"unter den {KiRivale.StandortKandidaten} nächsten: #{i}");
             Pruefe.Gleich(zeiten.Min(), zeiten[i], $"#{i} ist der schnellste");
             Pruefe.Wahr(zeiten.Take(i).All(z => z > zeiten[i]), "bei Gleichstand der nähere");
@@ -98,12 +108,12 @@ static class KiStandortTests
             k.WohnhausStufe = 1;
             w.Wohnen.HauswertAktualisieren(k);
             k.BerufLernen("Schmied");
-            var erster = NachLuftlinie(w, k)[0];
             var ki = w.KiAnmelden(k, new KiProfil(MaxBetriebe: 1));
+            var erster = KiNachLuftlinie(w, ki)[0];
             Pruefe.Gleich(null, ki.FahrzeitAmBauort((WerkstattBauen)erster, "Handkarren"));
             Jahre(sim, 1);
             var baustelle = w.Bauen.Grundstuecke.Single(g => g.Besitzer == k && g.Art == Grundstuecksart.Werkstatt);
-            Pruefe.Gleich((erster.X, erster.Z, erster.Drehung), (baustelle.Grundriss.X, baustelle.Grundriss.Z, baustelle.Grundriss.Drehung));
+            Pruefe.Wahr(Steht(w, erster, baustelle), $"am ersten nach Luftlinie ({erster.X} | {erster.Z})");
         }),
     };
 }
