@@ -49,6 +49,9 @@ public partial class Stadtansicht
     private StandardMaterial3D? _zeilenKlotzStoff;
     private Node3D? _zeilenWurzel;
 
+    /// <summary>Helligkeit des Klotznetzes (Faktor auf die Eckenfarben; im Klicktest bei Zoom 140 zwischen 0,3 und 1 abgeglichen).</summary>
+    private const float ZeilenKlotzHell = 0.7f;
+
     /// <summary>Wird die Stadt mit Häuserzeilen gezeigt (dann keine Einwohnerplätze der Karte)?</summary>
     public bool ZeilenStadtAktiv => _zeilenStadt;
 
@@ -352,23 +355,26 @@ public partial class Stadtansicht
         var tief = Zeilenplan.Tiefe;
         var hoch = satz.Traufhoehe;
         var first = hoch + b / 2f * satz.NeigungGiebel;
-        var wand = putz.Darkened(0.12f);
+        // Farben wie die Häuser aus der Nähe im Mittel: Putz halb mit dem Braun des Fachwerks, Dächer gedeckt (abgeglichen am Bild bei Zoom 140)
+        var wand = putz.Lerp(new Color(0.40f, 0.30f, 0.20f), 0.6f).Darkened(0.1f);
         var dach = (_zeilenDach.TryGetValue(h.Satz, out var art) ? art : "") switch
         {
-            "Strohkante" => new Color(0.50f, 0.42f, 0.27f),
-            "Schieferkante" => new Color(0.23f, 0.24f, 0.28f),
-            _ => new Color(0.48f, 0.27f, 0.20f),
+            "Strohkante" => new Color(0.36f, 0.26f, 0.15f),
+            "Schieferkante" => new Color(0.17f, 0.18f, 0.21f),
+            _ => new Color(0.38f, 0.20f, 0.14f),
         };
         var up = Vector3.Up;
         void Viereck(Vector3 a, Vector3 b2, Vector3 c, Vector3 d, Vector3 normale, Color farbe)
         {
-            st.SetColor(farbe); st.SetNormal(normale);
-            foreach (var p in new[] { a, b2, c, a, c, d }) st.AddVertex(p);
+            Dreieck(a, b2, c, normale, farbe);
+            Dreieck(a, c, d, normale, farbe);
         }
         void Dreieck(Vector3 a, Vector3 b2, Vector3 c, Vector3 normale, Color farbe)
         {
             st.SetColor(farbe); st.SetNormal(normale);
-            foreach (var p in new[] { a, b2, c }) st.AddVertex(p);
+            // Godot zeichnet Dreiecke im Uhrzeigersinn (von außen gesehen) als Vorderseite: die Reihenfolge nach der Normalen richten
+            var reihe = (b2 - a).Cross(c - a).Dot(normale) > 0 ? new[] { a, c, b2 } : new[] { a, b2, c };
+            foreach (var p in reihe) st.AddVertex(p);
         }
         var v0 = o; var v1 = o + e * b; var v2 = v1 + t * tief; var v3 = o + t * tief;
         var h0 = up * hoch;
@@ -390,7 +396,9 @@ public partial class Stadtansicht
     {
         ResourceName = "Zeile Fernstufe",
         VertexColorUseAsAlbedo = true,
+        VertexColorIsSrgb = true,
+        // Die Trim-Shader der Häuser dunkeln im Licht der Sonne stärker ab als ein Standardmaterial: angeglichen am Bild bei Zoom 140
+        AlbedoColor = new Color(ZeilenKlotzHell, ZeilenKlotzHell, ZeilenKlotzHell),
         Roughness = 1f,
-        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
     };
 }
