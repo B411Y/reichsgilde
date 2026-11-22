@@ -128,14 +128,15 @@ static class BlitzTests
             Pruefe.Wahr(kirche is > 790 and < 810, $"Kirche {kirche} von 1000 (erwartet 40/50 = 800)");
         }),
 
-        ("Blitz: Ziele in der Greybox – Werkstätten mit Betrieb, Wohnhäuser der Häuser, Dom, Rathaus, Einwohnerhäuser; kein Markt, kein Fels, kein Feld", () =>
+        ("Blitz: Ziele in der Greybox – Werkstätten mit Betrieb, Wohnhäuser der Häuser, Dom, Rathaus; kein Markt, kein Fels, kein Feld", () =>
         {
             var (sim, spieler) = Partie(MitChance(0.25));
             var w = sim.Wirtschaft!;
             var ziele = w.Blitz.Ziele();
             Pruefe.Wahr(ziele.Any(z => z.Kennung == "Dom") && ziele.Any(z => z.Name == "Rathaus"), "Dom und Rathaus");
             Pruefe.Wahr(ziele.Any(z => z.Betrieb?.Konto == spieler) && ziele.Any(z => z.Bewohner == spieler), "Werkstatt und Wohnhaus des Spielers");
-            Pruefe.Wahr(ziele.Count(z => z.Name == "ein Bürgerhaus") >= 30, "Einwohner- und Kulissenhäuser");
+            // Seit den Häuserzeilen (22.11.2026) hat die Karte keine Einwohner- und Kulissenhäuser mehr; die Häuser der Zeilen sind noch keine Blitzziele (offen für den Kern)
+            Pruefe.Gleich(0, ziele.Count(z => z.Name == "ein Bürgerhaus"), "keine Bürgerhäuser als Ziele");
             var karte = w.Karte!;
             foreach (var z in ziele)
                 if (karte.GebaeudeMit(z.Kennung) is { } g)

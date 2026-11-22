@@ -161,15 +161,15 @@ static class MarktplaetzeTests
             Pruefe.Wahr(sued[1] > 100 && nord[1] < -100 && Math.Abs(sued[0] - 37) < 1 && Math.Abs(nord[0] - 37) < 1, $"Süden {sued[0]} | {sued[1]}, Norden {nord[0]} | {nord[1]}");
             Pruefe.Wahr(deutz[0] > 130 && Math.Abs(deutz[1]) < 40, $"Deutz {deutz[0]} | {deutz[1]}");
             // Zwischen Mauer und Platz eine Hausreihe (Wunsch des Nutzers 1.11.2026; bis dahin stieß der Platz an Wallstraße und Tor): Der äußere
-            // Rand des Platzes (24 × 24 m) liegt mindestens 25 m vor dem Tor (z = ±150), und zu beiden Seiten der Rheingasse (bis 15 m von ihr) steht
-            // dazwischen ein Haus – am Heumarkt ein Einwohnerplatz, am Alter Markt ein Kulissenhaus (das dort immer steht, auch mit wenigen Rivalen)
-            foreach (var (platz, richtung, art) in new[] { (sued, 1, Bausteinart.Einwohnerplatz), (nord, -1, Bausteinart.Kulisse) })
+            // Rand des Platzes (24 × 24 m) liegt mindestens 25 m vor dem Tor (z = ±150), und zu beiden Seiten der Rheingasse (bis 15 m von ihr) liegt
+            // dazwischen eine Parzelle der Häuserzeilen (seit 22.11.2026 statt eines Einwohnerplatzes bzw. Kulissenhauses)
+            foreach (var (platz, richtung) in new[] { (sued, 1), (nord, -1) })
             {
                 var rand = richtung * platz[1] + 12;
                 Pruefe.Wahr(150 - rand >= 25, $"Platz bei z = {platz[1]}: {150 - rand:0.#} m vom Tor");
                 foreach (var seite in new[] { -1, 1 })
-                    Pruefe.Wahr(karte.GebaeudeDerArt(art).Any(g => Math.Sign(g.Punkt[0] - platz[0]) == seite && Math.Abs(g.Punkt[0] - platz[0]) < 15
-                        && richtung * g.Punkt[1] is var t && t > rand && t < 150), $"Platz bei z = {platz[1]}: kein Haus ({art}) zwischen Platz und Mauer auf der Seite {seite}");
+                    Pruefe.Wahr(karte.Fronten.Parzellen.Any(p => Math.Sign(p.X - platz[0]) == seite && Math.Abs(p.X - platz[0]) < 15
+                        && richtung * p.Z is var t && t > rand && t < 150), $"Platz bei z = {platz[1]}: keine Parzelle zwischen Platz und Mauer auf der Seite {seite}");
             }
             Pruefe.Gleich(MarktlinienKoeln, Karrennetz.Marktlinien(karte).Count);
             var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = Schwierigkeit.Schwer },

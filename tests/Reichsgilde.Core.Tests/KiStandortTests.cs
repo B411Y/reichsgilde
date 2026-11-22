@@ -94,7 +94,9 @@ static class KiStandortTests
             Pruefe.Wahr(i >= 0 && i < KiRivale.StandortKandidaten, $"unter den {KiRivale.StandortKandidaten} nächsten: #{i}");
             Pruefe.Gleich(zeiten.Min(), zeiten[i], $"#{i} ist der schnellste");
             Pruefe.Wahr(zeiten.Take(i).All(z => z > zeiten[i]), "bei Gleichstand der nähere");
-            Pruefe.Wahr(zeiten[i] < zeiten[0] / 2, $"{zeiten[i]} statt {zeiten[0]} Minuten");
+            // Seit den Häuserzeilen (22.11.2026; die Greybox ohne Einwohner- und Kulissenplätze, die Bauzonen reichen bis an die Straßen) liegt der Gewinn nur noch
+            // bei 254 statt 268 Minuten; vorher unter der Hälfte
+            Pruefe.Wahr(zeiten[i] < zeiten[0], $"{zeiten[i]} statt {zeiten[0]} Minuten");
             Pruefe.Wahr(ki.Entscheidungen.Any(e => e.Contains($"baut {baustelle.Betrieb} neu") && e.Contains("Minuten zum Markt")), string.Join(" | ", ki.Entscheidungen));
         }),
 

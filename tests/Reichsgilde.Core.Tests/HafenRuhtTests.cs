@@ -120,9 +120,10 @@ static class HafenRuhtTests
         // und die zwei Gassen in K4 fehlen. Damit lässt sich der Kern vor dem Schalter nicht mehr Bit für Bit nachstellen – die Kette der Vergleiche
         // endet hier (zuletzt edf27c85…, ec3782c6…, aa1ba25b…). Die Sollwerte unten sind der Stand dieses Kerns: Sie halten fest, dass sich die
         // Partie mit Schiff von hier an nicht unbemerkt ändert.
-        "c32e2ad808d33060c8fb193a86aa6150def0da8dbbd016d6a772af152ca81dae",
-        "c3fb1f3241d46fd7ad7dc3e796a5df3e2bfa4b64ac2aa501dcb0a4bf7882994b",
-        "3c7ba50588e1b08196ceb92481a900dbce11f8243dceb76ab8ef5aa0a64e422e",
+        // Seit den Häuserzeilen (22.11.2026, Karten ohne Einwohner- und Kulissenplätze, Greybox mit anderen Bauzonen): neu festgehalten (vorher c32e2ad8…, c3fb1f32…, 3c7ba505…).
+        "8378fe51ea02e965ddf8809b7a34174c27dc6b53a2c37e57dd1bc04d554916b1",
+        "cbe62b05a527148f582345495797d03b9b0b72791d3610700945e41f96b327ee",
+        "b410e006a233561546022a848e3822fb94ae9401566d3bec078213c0eedce5b2",
     };
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
