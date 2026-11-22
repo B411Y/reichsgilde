@@ -11,7 +11,7 @@ namespace Reichsgilde.Kartenbau;
 //
 //  Aufruf (Ordner reichsgilde):
 //    dotnet run --project tools/Kartenbau -- pruefen <karte|datei>               alle Prüfungen (Regeln, Startorte in den Bauzonen, Kapazität, Katalog gegen die Modelle)
-//    dotnet run --project tools/Kartenbau -- vorschau <karte|datei> [--belegung]  docs/karten/<kennung>.svg (und -belegung.svg) zeichnen
+//    dotnet run --project tools/Kartenbau -- vorschau <karte|datei> [--belegung] [--fronten]  docs/karten/<kennung>.svg (und -belegung.svg, -fronten.svg) zeichnen
 //    dotnet run --project tools/Kartenbau -- bauen <skript> [--ueberschreiben]    ein Stadtskript ausführen → game/karten/<kennung>.json
 //                                                   mit --entwurf=<datei> stattdessen nur diesen Entwurf schreiben (auch mit Fehlern, zum Ansehen)
 //    dotnet run --project tools/Kartenbau -- liste                                die Stadtskripte
@@ -69,7 +69,7 @@ public static class Program
             return befehl switch
             {
                 "pruefen" when ziel is not null => Befehle.Pruefen(ordner, ziel, Console.Out),
-                "vorschau" when ziel is not null => Befehle.Vorschau(ordner, ziel, schalter.Contains("--belegung"), Console.Out),
+                "vorschau" when ziel is not null => Befehle.Vorschau(ordner, ziel, schalter.Contains("--belegung"), schalter.Contains("--fronten"), Console.Out),
                 "bauen" when ziel is not null => Befehle.Bauen(ordner, ziel, schalter.Contains("--ueberschreiben"), Console.Out,
                     args.FirstOrDefault(a => a.StartsWith("--entwurf="))?["--entwurf=".Length..]),
                 "liste" => Befehle.Liste(Console.Out),
@@ -352,7 +352,7 @@ public static class Program
             Kartenskript – Stadtkarten anlegen, prüfen und zeichnen (siehe docs/leveldesign/kartendatei.md, „Kartenskript“)
 
               pruefen <karte|datei>               alle Prüfungen: Regeln, Kapazität, Katalog gegen die Modelle
-              vorschau <karte|datei> [--belegung]  Vorschaubild docs/karten/<kennung>.svg (mit --belegung auch -belegung.svg)
+              vorschau <karte|datei> [--belegung] [--fronten]  Vorschaubild docs/karten/<kennung>.svg (mit --belegung auch -belegung.svg, mit --fronten -fronten.svg: die Straßenfronten des Kerns)
               bauen <skript> [--ueberschreiben]    Stadtskript ausführen und game/karten/<kennung>.json schreiben
               liste                               die Stadtskripte
               groesse <karte> [<breite> <tiefe> [<mitteX> <mitteZ>]] [--rand=<m>]
@@ -456,11 +456,11 @@ public static class Befehle
     }
 
     /// <summary><c>vorschau</c>: zeichnet docs/karten/&lt;kennung&gt;.svg, mit <paramref name="belegung"/> auch &lt;kennung&gt;-belegung.svg.</summary>
-    public static int Vorschau(Projektordner o, string karte, bool belegung, TextWriter aus)
+    public static int Vorschau(Projektordner o, string karte, bool belegung, bool fronten, TextWriter aus)
     {
         var (katalog, daten) = Laden(o);
         var e = Oeffnen(o, karte, katalog, daten);
-        foreach (var pfad in VorschauSchreiben(e, o.Vorschauen, belegung)) aus.WriteLine($"   geschrieben: {Relativ(o, pfad)}");
+        foreach (var pfad in VorschauSchreiben(e, o.Vorschauen, belegung, fronten)) aus.WriteLine($"   geschrieben: {Relativ(o, pfad)}");
         return 0;
     }
 
@@ -508,7 +508,7 @@ public static class Befehle
         Directory.CreateDirectory(Path.GetDirectoryName(kartenpfad)!);
         File.WriteAllText(kartenpfad, e.ZuJson());
         var geschrieben = new List<string> { kartenpfad };
-        geschrieben.AddRange(VorschauSchreiben(e, vorschauordner, belegung: true));
+        geschrieben.AddRange(VorschauSchreiben(e, vorschauordner, belegung: true, fronten: true));
         aus.WriteLine("   geschrieben: " + string.Join(", ", geschrieben.Select(p => o is null ? p : Relativ(o, p))));
         return 0;
     }
@@ -888,7 +888,7 @@ public static class Befehle
     }
 
     /// <summary>Schreibt die Vorschaubilder und gibt ihre Pfade zurück.</summary>
-    public static List<string> VorschauSchreiben(Kartenentwurf e, string ordner, bool belegung)
+    public static List<string> VorschauSchreiben(Kartenentwurf e, string ordner, bool belegung, bool fronten = false)
     {
         Directory.CreateDirectory(ordner);
         var liste = new List<string> { Path.Combine(ordner, e.Kennung + ".svg") };
@@ -897,6 +897,11 @@ public static class Befehle
         {
             liste.Add(Path.Combine(ordner, e.Kennung + "-belegung.svg"));
             File.WriteAllText(liste[1], Kartenbau.Vorschau.Zeichnen(e, belegung: true));
+        }
+        if (fronten && Frontbild.Rechnen(e) is not null)
+        {
+            liste.Add(Path.Combine(ordner, e.Kennung + "-fronten.svg"));
+            File.WriteAllText(liste[^1], Kartenbau.Vorschau.Zeichnen(e, fronten: true));
         }
         return liste;
     }
@@ -935,6 +940,10 @@ public static class Befehle
         if (e.Restflaechen.Count > 0)
             aus.WriteLine($"   Restflächen: {e.Restflaechen.Count}, {Tausend(e.Restflaechen.Sum(r => r.Felder) * e.Raster * e.Raster)} m² (" +
                           string.Join(", ", e.Restflaechen.GroupBy(r => r.Grund).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Count()} {g.Key}")) + ")");
+        if (Frontbild.Rechnen(e) is { } fronten) foreach (var zeile in Frontbild.Bericht(fronten)) aus.WriteLine(zeile.StartsWith(" ") ? zeile : "   " + zeile);
+        if (Frontplaetze.Rechnen(e) is { } fp)
+            aus.WriteLine($"   Frontplätze im Stadtinneren (Kern und Mauerring, Kulissen weichen am Start kostenlos): Platz für {fp.Haeuser} von {Kapazitaetspruefung.Haeuser} Häusern (Wohnhaus und Werkstatt), " +
+                          $"{fp.Wohnhaeuser} Stellen für ein Wohnhaus, {fp.Werkstaetten} für eine Werkstatt");
         var fehler = befunde.Where(b => b.Schwere == Schwere.Fehler).ToList();
         foreach (var b in fehler) aus.WriteLine($"FEHLER: {b.Text}");
         aus.WriteLine($"{e.Kennung}: {fehler.Count} Fehler, {befunde.Count - fehler.Count + zuWenigStartorte} Hinweise");

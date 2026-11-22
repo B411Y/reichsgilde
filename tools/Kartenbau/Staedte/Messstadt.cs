@@ -16,7 +16,7 @@ namespace Reichsgilde.Kartenbau.Staedte;
 //  Aufbau wie die Probestadt, nur größer (Meter, x = Osten, z = Süden, der Markt bei 0 | 0):
 //    • Mauerring 180 × 120 m mit Westtor und Osttor, die Hauptstraße von Tor zu Tor über den Markt, eine Ringstraße 13 m innerhalb der Mauer.
 //    • Am Markt Rathaus und Kirche; innerhalb der Mauer Bauzonen aus dem Raster (Kern und Mauerring, seit 16.11.2026) – dort stehen die
-//      Wohnhäuser und Werkstätten der Häuser, wo das Los sie hinsetzt; die Einwohnerplätze am Ring, die der Vorstadt am Feldweg im Nordosten.
+//      Wohnhäuser und Werkstätten der Häuser, wo das Los sie hinsetzt; keine Einwohnerplätze (seit 22.11.2026 Häuserzeilen aus den Bauzonen).
 //    • Vor jedem Tor die Landstraße und beiderseits ein Feldweg, dazwischen vier große Bauzonen der Vorstadt (die KI-Häuser bauen dort
 //      neue Werkstätten und Wohnhäuser).
 //    • Im Umland zwei Umlandwege mit 17 Umlandbetrieben: die acht der KI-Häuser und die neun Liegenschaften zur Pacht aus wirtschaft.json.
@@ -87,12 +87,7 @@ public sealed class Messstadt : Stadtskript
         E.Setzen("rathaus", 0, -19);         // die Vorderseite zum Markt (Süden)
         E.Setzen("kirche", 0, 22, 180);      // die Vorderseite zum Markt (Norden)
 
-        // ── Einwohnerplätze an der Ringstraße, außen zur Mauer (Wohnhäuser und Werkstätten der Häuser stehen in den Bauzonen) ──
-        var rand = ring.BreiteWirksam / 2 + 0.5;  // die Vorderkante 0,5 m neben dem Straßenrand
-        var (rx, rz) = (MauerX - Ring, MauerZ - Ring);
-        Haeuserreihe("einwohnerplatz_ring", P(-rx + 6, -rz), P(rx - 6, -rz), links: true, rand, luecke: 1);
-        Haeuserreihe("einwohnerplatz_ring", P(rx - 6, rz), P(-rx + 6, rz), links: true, rand, luecke: 1);
-        Haeuserreihe("einwohnerplatz_vorstadt", P(Ende - 6, -FeldwegZ), P(MauerX + 6, -FeldwegZ), links: false, 2, luecke: 1.5, hoechstens: 12);
+        // Keine Einwohnerplätze (Häuserzeilen, 22.11.2026): Zwischen den Straßen gibt es nur Bauzonen; die Zeilen rechnet der Kern.
 
         // ── Bauzonen der Vorstadt zwischen Landstraße und Feldweg (von Hand, wie seit je – die Messungen bauen dort) ──
         foreach (var seite in new[] { 1, -1 })
