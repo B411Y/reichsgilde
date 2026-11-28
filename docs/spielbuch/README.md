@@ -15,6 +15,7 @@ Alles, was das Spiel kann, im Detail – ein Kapitel je Thema. Die Kurzfassung s
 - [Berufe](berufe.md) – zehn Handwerke von Schmied bis Parfumeur
 - [Haus und Dynastie](haus-und-dynastie.md) – Wappen, Familie, Erbfolge, Talente, Gesundheit, Wohnhaus
 - [Erbgut](erbgut.md) – Gene mit zwei Allelen, Vererbung, Dominanz und Völker: die Grundlage der 3D-Köpfe
+- [Charaktereditor](charaktereditor.md) – Plan: Spielercharakter beim Partiestart bauen (Gesicht, Farben, Körper)
 - [Stand, Rat und Glaube](stand-rat-und-glaube.md) – Stände, Stadtrat, Konfessionen
 - [Unterwelt und Gericht](unterwelt-und-gericht.md) – Banden, Erpressung, Spitzel, Anklage, Kerker, Geheimnisse
 - [Einwohner](einwohner.md) – Bürger-KI mit eigenem Tagesablauf
