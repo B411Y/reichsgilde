@@ -35,7 +35,7 @@ Plan (Stand 28.11.2026, noch nichts gebaut): Beim Start einer neuen Partie baut 
 - Der Kopf wird beim Laden **einmal auf der CPU fertig gerechnet**.
 - Im Spielstand und im Netz stehen **nur Ganzzahl-Parameter**, deterministisch für den Mehrspieler; Zufall nur aus der gemeinsamen `Zufallsquelle`.
 - Die Texturschichten werden einmal verrechnet.
-- Budget: Kopf Low laut Stand vom 28.11. FaceBuilder Low mit 1497 Punkten und 2970 Dreiecken (Auftrag nannte etwa 5.500, siehe Offen); Körper etwa 8.800 (Mann) bzw. 9.150 (Frau) Dreiecke ohne Kopf, Hände original; dazu LOD-Stufen für Weit und Fern.
+- Budget: Kopf Low etwa 5.500 Dreiecke fertig (Menschen und Halblinge 5474, Elben mit Ohren etwa 5.800); davon ist die FaceBuilder-Haut allein 1497 Punkte und 2970 Dreiecke, der Rest sind Augen, Wimpern, Lidteile, Zähne und Zunge. Körper etwa 8.800 (Mann) bzw. 9.150 (Frau) Dreiecke ohne Kopf, Hände original; dazu LOD-Stufen für Weit und Fern.
 - Alle Köpfe haben dieselbe Topologie, damit die Regler als Formschlüssel auf jedem Kopf gleich wirken.
 
 ## Herkunft der Köpfe
@@ -55,8 +55,6 @@ Nicht vom Nutzer bestätigt:
 ## Offene Punkte
 
 - Dick-Körper (gemeinsam mit dem Nutzer).
-- Kopf-Dreiecke: 2970 (Stand 28.11.) gegen etwa 5.500 im Auftrag; klären.
-- Zahnpflege: Mittelstufe 0,5 gegen „neu etwa 0,45“ in den Notizen; klären.
 - Halblinge: Lippenrot nur +10 % Textur.
 - Wimpern-Variante im Blinzeln.
 - Hauer-Kollision im Godot-Shader.
