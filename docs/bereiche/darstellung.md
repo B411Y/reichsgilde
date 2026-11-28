@@ -1299,3 +1299,12 @@ Zwei Ideen aus dem Binbun-Sky-Paket (CC0), nur als Idee, ohne Code und ohne Raus
 | Sonnenhof | Zum bestehenden Hof ein etwas weiterer, schwacher dazu (`hof_weit`, nach oben ausgeblendet): im Nebel stärker, bei Bewölkung und hinter dichten Wolken schwächer |
 | Grafikstufen | Uniform `schichten`: Wettereffekte Niedrig nur die tiefe Schicht, sonst beide; Mehrkosten eine Schicht = zwei Proben |
 
+
+### FlameFX als Vorrat (CC0), eigenes Feuer bleibt (Nutzer 27.11.2026; Branch phase5/flamefx-vorrat)
+
+| Frage | Entscheidung |
+|---|---|
+| Rolle | Die Flammen-Shader „Stylized Flame FX“ von Binbun3D (CC0, https://binbun3d.itch.io) liegen nur als Vorrat im Projekt, zum Beispiel für spätere Magie. Das eigene Feuer (Flamme aus der Simulation, Rauch und Funken im Shader) bleibt überall; kein Spielbild ändert sich |
+| Übernommen | Nur die drei Shader `fire_core`, `fire_overlay`, `fire_particle` nach `game/assets/shader/vorrat/flamefx/` (eine Kommentarzeile mit Quelle vorangestellt, sonst unverändert). Keine Bilddateien: das Rauschen erzeugt die Vorschau zur Laufzeit (`NoiseTexture2D`); keine Szenen und GDScripts des Pakets |
+| Vorschau | `game/scenes/test/flamefx_vorrat.tscn` (im Editor öffnen und mit F6 starten): Kern allein, Partikel allein, Feuer aus Kern und Partikeln, Hülle (Overlay) an einer Kapsel, dazu Magie in Blau-Violett; freie Kamera (`FreieKamera`), keine Startoption. Partikelfarbverlauf und Skalenkurve sind nachgebaut, nicht übernommen |
+| Papiere | Protokollzeile (Fremdpaket, CC0), Eintrag in `tools/assets/danksagung_quelle.json` |
