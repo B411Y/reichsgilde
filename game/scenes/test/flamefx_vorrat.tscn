@@ -1,0 +1,251 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shader/vorrat/flamefx/fire_particle.gdshader" id="s_part"]
+[ext_resource type="Shader" path="res://assets/shader/vorrat/flamefx/fire_core.gdshader" id="s_core"]
+[ext_resource type="Shader" path="res://assets/shader/vorrat/flamefx/fire_overlay.gdshader" id="s_over"]
+[ext_resource type="Script" path="res://scripts/FreieKamera.cs" id="k_frei"]
+
+[sub_resource type="FastNoiseLite" id="fn_a"]
+noise_type = 2
+frequency = 0.015
+fractal_octaves = 1
+domain_warp_type = 1
+domain_warp_amplitude = 60.0
+domain_warp_frequency = 0.01
+domain_warp_fractal_octaves = 1
+
+[sub_resource type="NoiseTexture2D" id="nt_a"]
+noise = SubResource("fn_a")
+seamless = true
+
+[sub_resource type="FastNoiseLite" id="fn_o"]
+noise_type = 2
+fractal_octaves = 2
+
+[sub_resource type="NoiseTexture2D" id="nt_o"]
+noise = SubResource("fn_o")
+seamless = true
+seamless_blend_skirt = 0.2
+
+
+[sub_resource type="ShaderMaterial" id="mp_f"]
+shader = ExtResource("s_part")
+shader_parameter/primary_color = Color(1, 0.7176471, 0.2901961, 1)
+shader_parameter/secondary_color = Color(0.6862745, 0, 0.18039216, 1)
+shader_parameter/emission = 6.0
+shader_parameter/noise_texture = SubResource("nt_a")
+shader_parameter/wobble_amount = 0.0
+shader_parameter/proximity_fade = false
+
+
+[sub_resource type="ShaderMaterial" id="mc_f"]
+shader = ExtResource("s_core")
+shader_parameter/primary_color = Color(1, 0.7176471, 0.2901961, 1)
+shader_parameter/secondary_color = Color(0.6862745, 0, 0.18039216, 1)
+shader_parameter/emission = 6.0
+shader_parameter/noise_texture = SubResource("nt_a")
+shader_parameter/proximity_fade = false
+
+
+[sub_resource type="ShaderMaterial" id="mo_f"]
+shader = ExtResource("s_over")
+shader_parameter/primary_color = Color(1, 0.7176471, 0.2901961, 1)
+shader_parameter/secondary_color = Color(0.6862745, 0, 0.18039216, 1)
+shader_parameter/emission = 4.0
+shader_parameter/noise_texture = SubResource("nt_o")
+shader_parameter/noise_scroll = Vector2(0, 0.3)
+shader_parameter/wobble_amount = 0.4
+shader_parameter/wobble_frequency = 24.0
+
+
+[sub_resource type="ShaderMaterial" id="mp_m"]
+shader = ExtResource("s_part")
+shader_parameter/primary_color = Color(0.45, 0.85, 1, 1)
+shader_parameter/secondary_color = Color(0.25, 0, 0.8, 1)
+shader_parameter/emission = 6.0
+shader_parameter/noise_texture = SubResource("nt_a")
+shader_parameter/wobble_amount = 0.0
+shader_parameter/proximity_fade = false
+
+
+[sub_resource type="ShaderMaterial" id="mc_m"]
+shader = ExtResource("s_core")
+shader_parameter/primary_color = Color(0.45, 0.85, 1, 1)
+shader_parameter/secondary_color = Color(0.25, 0, 0.8, 1)
+shader_parameter/emission = 6.0
+shader_parameter/noise_texture = SubResource("nt_a")
+shader_parameter/proximity_fade = false
+
+
+[sub_resource type="ShaderMaterial" id="mo_m"]
+shader = ExtResource("s_over")
+shader_parameter/primary_color = Color(0.45, 0.85, 1, 1)
+shader_parameter/secondary_color = Color(0.25, 0, 0.8, 1)
+shader_parameter/emission = 4.0
+shader_parameter/noise_texture = SubResource("nt_o")
+shader_parameter/noise_scroll = Vector2(0, 0.3)
+shader_parameter/wobble_amount = 0.4
+shader_parameter/wobble_frequency = 24.0
+
+
+[sub_resource type="Gradient" id="gr"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0, 0, 0, 1, 1, 0, 0, 0)
+
+[sub_resource type="GradientTexture1D" id="grt"]
+gradient = SubResource("gr")
+
+[sub_resource type="Curve" id="cv"]
+_data = [Vector2(0, 0), 0.0, 17.9, 0, 0, Vector2(0.05, 1), 0.0, 0.0, 0, 0, Vector2(0.43, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -2.7, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="CurveTexture" id="cvt"]
+curve = SubResource("cv")
+
+[sub_resource type="ParticleProcessMaterial" id="pp"]
+emission_shape = 1
+emission_sphere_radius = 0.12
+direction = Vector3(0, 1, 0)
+spread = 10.0
+initial_velocity_min = 0.2
+initial_velocity_max = 0.5
+gravity = Vector3(0, 4, 0)
+scale_curve = SubResource("cvt")
+color_ramp = SubResource("grt")
+
+[sub_resource type="QuadMesh" id="qm"]
+size = Vector2(1, 1)
+
+[sub_resource type="QuadMesh" id="qk"]
+size = Vector2(0.7, 1.1)
+center_offset = Vector3(0, 0.55, 0)
+
+[sub_resource type="CapsuleMesh" id="cap"]
+radius = 0.35
+height = 1.6
+
+[sub_resource type="StandardMaterial3D" id="boden"]
+albedo_color = Color(0.12, 0.1, 0.09, 1)
+
+[sub_resource type="PlaneMesh" id="pl"]
+size = Vector2(30, 12)
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.02, 0.02, 0.04, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.2, 0.2, 0.3, 1)
+glow_enabled = true
+
+[node name="FlamefxVorrat" type="Node3D"]
+
+[node name="Umgebung" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Boden" type="MeshInstance3D" parent="."]
+mesh = SubResource("pl")
+surface_material_override/0 = SubResource("boden")
+
+[node name="Kamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9659, 0.2588, 0, -0.2588, 0.9659, 3, 3.5, 15)
+script = ExtResource("k_frei")
+
+
+[node name="Kern_nur" type="Node3D" parent="."]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,-4.5,0,0)
+
+[node name="Kern" type="MeshInstance3D" parent="Kern_nur"]
+mesh = SubResource("qk")
+surface_material_override/0 = SubResource("mc_f")
+sorting_offset = -0.1
+
+[node name="Licht" type="OmniLight3D" parent="Kern_nur"]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,0,0.7,0)
+light_color = Color(1, 0.7, 0.3, 1)
+light_energy = 3.0
+omni_range = 5.0
+
+
+[node name="Partikel_nur" type="Node3D" parent="."]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,-1.5,0,0)
+
+[node name="Partikel" type="GPUParticles3D" parent="Partikel_nur"]
+amount = 32
+lifetime = 1.0
+fixed_fps = 60
+draw_order = 1
+process_material = SubResource("pp")
+draw_pass_1 = SubResource("qm")
+material_override = SubResource("mp_f")
+
+[node name="Licht" type="OmniLight3D" parent="Partikel_nur"]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,0,0.7,0)
+light_color = Color(1, 0.7, 0.3, 1)
+light_energy = 3.0
+omni_range = 5.0
+
+
+[node name="Feuer_Kern_Partikel" type="Node3D" parent="."]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,1.5,0,0)
+
+[node name="Kern" type="MeshInstance3D" parent="Feuer_Kern_Partikel"]
+mesh = SubResource("qk")
+surface_material_override/0 = SubResource("mc_f")
+sorting_offset = -0.1
+
+[node name="Partikel" type="GPUParticles3D" parent="Feuer_Kern_Partikel"]
+amount = 32
+lifetime = 1.0
+fixed_fps = 60
+draw_order = 1
+process_material = SubResource("pp")
+draw_pass_1 = SubResource("qm")
+material_override = SubResource("mp_f")
+
+[node name="Licht" type="OmniLight3D" parent="Feuer_Kern_Partikel"]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,0,0.7,0)
+light_color = Color(1, 0.7, 0.3, 1)
+light_energy = 3.0
+omni_range = 5.0
+
+
+[node name="Huelle_Feuer" type="Node3D" parent="."]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,4.5,0,0)
+
+[node name="Huelle" type="MeshInstance3D" parent="Huelle_Feuer"]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,0,0.8,0)
+mesh = SubResource("cap")
+material_override = SubResource("mo_f")
+
+
+[node name="Magie_Kern_Partikel" type="Node3D" parent="."]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,7.5,0,0)
+
+[node name="Kern" type="MeshInstance3D" parent="Magie_Kern_Partikel"]
+mesh = SubResource("qk")
+surface_material_override/0 = SubResource("mc_m")
+sorting_offset = -0.1
+
+[node name="Partikel" type="GPUParticles3D" parent="Magie_Kern_Partikel"]
+amount = 32
+lifetime = 1.0
+fixed_fps = 60
+draw_order = 1
+process_material = SubResource("pp")
+draw_pass_1 = SubResource("qm")
+material_override = SubResource("mp_m")
+
+[node name="Licht" type="OmniLight3D" parent="Magie_Kern_Partikel"]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,0,0.7,0)
+light_color = Color(0.4, 0.5, 1, 1)
+light_energy = 3.0
+omni_range = 5.0
+
+
+[node name="Huelle_Magie" type="Node3D" parent="."]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,10.5,0,0)
+
+[node name="Huelle" type="MeshInstance3D" parent="Huelle_Magie"]
+transform = Transform3D(1,0,0,0,1,0,0,0,1,0,0.8,0)
+mesh = SubResource("cap")
+material_override = SubResource("mo_m")
