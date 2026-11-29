@@ -5,7 +5,7 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Der <b>Pixel-Look</b> der Stadtansicht (Grafikoption, Nutzer 03.11.2026; Vorlage: Versuch Runde 4 „Pixel 2 fein“) – ein Teil der <c>partial class Stadtansicht</c>.
-/// Seit dem PR „drei Zoomstufen“ ist er Standard (<see cref="Fenster.PixelLookAn"/>); aus bleibt alles wie vor dem Pixel-Look. Die Pixelgröße N (2 oder 3) wählt <see cref="PixelGroesseWaehlen"/> je Zoomstufe. Eingeschaltet gilt:
+/// Er ist eine Option, Standard aus (<see cref="Fenster.PixelLookAn"/>); aus bleibt alles wie vor dem Pixel-Look. Die Pixelgröße N (2 oder 3) wählt <see cref="PixelGroesseWaehlen"/> je Zoomstufe. Eingeschaltet gilt:
 /// <list type="bullet">
 /// <item><b>Die Welt rechnet in einem SubViewport mit 1/N der Fensterauflösung</b> (<c>PixelWelt</c>, teilt sich die 3D-Welt des Fensters) und wird mit Nearest
 /// hochgezogen (ein <see cref="TextureRect"/> auf einer <see cref="CanvasLayer"/> unter der Oberfläche). Das Fenster selbst zeichnet dann keine 3D-Welt
