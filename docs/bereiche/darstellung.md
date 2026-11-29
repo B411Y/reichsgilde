@@ -1311,7 +1311,7 @@ Zwei Ideen aus dem Binbun-Sky-Paket (CC0), nur als Idee, ohne Code und ohne Raus
 | Vorschau | `game/scenes/test/flamefx_vorrat.tscn` (im Editor öffnen und mit F6 starten): Kern allein, Partikel allein, Feuer aus Kern und Partikeln, Hülle (Overlay) an einer Kapsel, dazu Magie in Blau-Violett; freie Kamera (`FreieKamera`), keine Startoption. Partikelfarbverlauf und Skalenkurve sind nachgebaut, nicht übernommen |
 | Papiere | Protokollzeile (Fremdpaket, CC0), Eintrag in `tools/assets/danksagung_quelle.json` |
 
-### Malerischer Realismus (PR #…)
+### Malerischer Realismus (PR #574)
 
 | Thema | Entscheidung |
 |---|---|
