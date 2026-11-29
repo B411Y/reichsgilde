@@ -10,8 +10,8 @@ namespace Reichsgilde;
 /// </summary>
 public partial class Fenster
 {
-    /// <summary>Pixel-Look an (Standard). Aus: der gemalt-realistische Look.</summary>
-    public static bool PixelLookAn { get; private set; } = true;
+    /// <summary>Pixel-Look an (Option, Standard aus; Beschluss 29.11.2026). Aus: der malerische Look in voller Auflösung.</summary>
+    public static bool PixelLookAn { get; private set; } = false;
 
     /// <summary>Glühen im Pixel-Look (gerechnet im Low-Res-Maßstab, sehr billig); wirkt nur bei eingeschaltetem Pixel-Look.</summary>
     public static bool PixelGluehenAn { get; private set; } = true;
@@ -36,10 +36,10 @@ public partial class Fenster
         Melden();
     }
 
-    /// <summary>Lädt die Wahl; ohne gespeicherten Wert (neue Spieler, ältere Einstellungsdateien) ist der Pixel-Look an. Der frühere Schlüssel „pixellook“ (Aus/Pixel2/Pixel3) gilt nicht mehr.</summary>
+    /// <summary>Lädt die Wahl; ohne gespeicherten Wert (neue Spieler, ältere Einstellungsdateien) ist der Pixel-Look aus. Der frühere Schlüssel „pixellook“ (Aus/Pixel2/Pixel3) gilt nicht mehr.</summary>
     private static void PixelLaden(ConfigFile datei, bool geladen)
     {
-        PixelLookAn = !geladen || datei.GetValue("anzeige", "pixellook_an", true).AsBool();
+        PixelLookAn = geladen && datei.GetValue("anzeige", "pixellook_an", false).AsBool();
         PixelGluehenAn = !geladen || datei.GetValue("anzeige", "pixelgluehen", true).AsBool();
     }
 
