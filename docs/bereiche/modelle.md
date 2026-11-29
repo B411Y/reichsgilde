@@ -4,6 +4,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Offen
 
+- (von Teamleiter) Texturen auf malerischen Realismus umstellen, Rezept `malerisch()`, Reihenfolge Boden 28 h, Bibliothek 34 h, Neubau 79 h (Beschluss 29.11.2026, siehe „Malerischer Realismus“ in `docs/bereiche/darstellung.md`)
 - (von Spiel-KI) Zu jedem neuen Modell die `.glb.import` mitcommitten: Godot legt sie beim ersten Import an (`--headless --import --path game`). Fehlten bisher bei Alchimist, Steinmetz, Tischler, Wirt, Prediger, Dieb, Gardist, Geldleiher und Parfumeur und kamen in PR #111, #115, #119 und #123 nach.
 
 - (Völker-Passanten) Bart-Netz des Zwergs in Blender umbauen: Bart mit Maske (weicher, sichtbar vom Gesicht abgesetzter Rand, Zöpfe getrennt gewichtet); der jetzige Bart wirkt aus der Nähe noch wie ein aufgesetztes Tuch
