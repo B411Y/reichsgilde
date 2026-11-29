@@ -12,6 +12,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Offen
 
+- Pixel-Look-Standard im Code auf aus stellen (Beschluss 29.11.2026, „Malerischer Realismus“); danach die Hinweise „noch an“ in `docs/architektur/darstellung.md`, Spielbuch `einstellungen.md` und `STARTOPTIONEN.md` streichen
+- Umstellung der Texturen laut Inventur (Boden → Bibliothek → Neubau), Probe läuft (Auftrag an Modelle, siehe `docs/bereiche/modelle.md`)
 - (Patrizier Zwerg und Elb, Stufe 3, Reste für Patch 0007) Klicktest im Spiel am 24.11.2026 gemacht (Vulkan, Pixel-Look an und aus, Zoom 25 und 50: kein schwarzes Flimmern, keine schwarzen Striche an den Eckquadern, Treppengiebel mit Fugen, Zwergendach gedämpft rotbraun, Elb-Obergeschoss Kalkputz mit Efeu). Offen laut Geometrie-Prüfer (`darstellung_geometrie_zwerg_elb_s3.md`): Rest der deckungsgleichen Paare (Zwerg S3 G4 6 Paare, Elb S3 je 7 Paare, schwarze Paare 0) und AO falsch schwarz (Zwerg 5, Elb bis 13 Flächen); freie und lose Kanten (Prüfung 40); größere, feiner geteilte Bleiglasfenster der Elben und Fenster-Zier der Zwerge; Laterne der Elben ohne Licht; Dreiecke je Bauteil optimieren (`darstellung_dreiecke_zwerg_elb_s3.md`)
 - (Karren in der Kurve) Das neue Pferd vom Grafik-PC passt über die vorhandenen Anker (`Anker_Pferd_L/R`, `Anker_Deichsel`) ohne Umbau. Ein echter Drehschemel im Bild braucht ein Wagenmodell mit eigenem Vorderwagen (Knoten mit Deichsel und Vorderrädern); die Rechnung (`Gespannlauf`, `Radstand`) ist bereit. Der Ochsenkarren fuhr im Klicktestfenster nicht, Bildfolge nur für Hand- und Pferdekarren; Ochse läuft durch denselben Code. Innen schneidende Wagen können in engen Gassenecken Hauskanten streifen (keine Kollision mit Gebäuden).
 - (Passantendeckel) Messung und Klicktest fehlen noch (Fensterläufe nur mit Nutzerfreigabe; die NAS macht sie beim Einspielen): Köln Zoom 25/50/100 vorher/nachher, Startwerte (Deckel 400, Skelett 60, Dichte 100/60/30 %, Rand 15 m, FernJedes 8, Wachstum 30 ‰) in `Passantendeckel.cs` danach nachstellen. Zu prüfen im Bild: kein Aufpoppen am Bildrand beim Verschieben, kein Flackern beim Zoomen, Figuren steigen aus der Tür und nicht aus dem Nichts.
@@ -1308,3 +1310,14 @@ Zwei Ideen aus dem Binbun-Sky-Paket (CC0), nur als Idee, ohne Code und ohne Raus
 | Übernommen | Nur die drei Shader `fire_core`, `fire_overlay`, `fire_particle` nach `game/assets/shader/vorrat/flamefx/` (eine Kommentarzeile mit Quelle vorangestellt, sonst unverändert). Keine Bilddateien: das Rauschen erzeugt die Vorschau zur Laufzeit (`NoiseTexture2D`); keine Szenen und GDScripts des Pakets |
 | Vorschau | `game/scenes/test/flamefx_vorrat.tscn` (im Editor öffnen und mit F6 starten): Kern allein, Partikel allein, Feuer aus Kern und Partikeln, Hülle (Overlay) an einer Kapsel, dazu Magie in Blau-Violett; freie Kamera (`FreieKamera`), keine Startoption. Partikelfarbverlauf und Skalenkurve sind nachgebaut, nicht übernommen |
 | Papiere | Protokollzeile (Fremdpaket, CC0), Eintrag in `tools/assets/danksagung_quelle.json` |
+
+### Malerischer Realismus (PR #574)
+
+| Thema | Entscheidung |
+|---|---|
+| Stil der 3D-Welt (Nutzer, 29.11.2026) | Alle Texturen malerischer Realismus, Vorbild Arcane und Dishonored: handgemalt mit sichtbaren weichen Pinselflächen, realistische, leicht übertriebene Formen, warme gedämpfte Farben. Ersetzt „Originalfarben und Original-Texturen“ |
+| Licht in der Textur | Ganz weiches eingemaltes Licht und Schatten (Höhlungen und Fugen dunkler, Kanten heller), keine gerichteten Glanzlichter; das Spiellicht kommt zusätzlich aus der Engine |
+| Figuren | Tripo-Texturen ohne herausgerechnete Schattierung |
+| Nicht betroffen | Oberfläche (UI); Gegenstandsbilder bleiben fürs UI-Neudesign |
+| Pixel-Look | Grafikoption, Standard **aus**; der malerische Look ohne Pixel ist der Normalfall (ersetzt Pixel-Look vom 03.11.2026 als Standard) |
+| Umsetzung | Reihenfolge Boden 28 h, Bibliothek 34 h, Neubau 79 h (Rezept `malerisch()`, Modelle); Pixel-Look-Standard im Code siehe „Offen“ |
