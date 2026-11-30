@@ -50,6 +50,8 @@ PRUEFORDNER = ("game/assets/", "tools/icons/quellen/", "tools/portraets/quellen/
 # Stichtag der Lizenzänderung (Entscheidung 29.10.2026, LICENSE-INHALTE.md): Inhalte mit späterem Datum stehen unter
 # „Alle Rechte vorbehalten“, nicht unter CC BY. Merge von PR #240 am 29.10.2026 (Format "JJJJ-MM-TT", None = Prüfung aus).
 # Das Datum selbst gilt noch als vor dem Stichtag; geprüft werden Zeilen ab dem 30.10.2026.
+# Überarbeitungen (Entscheidung 30.11.2026): Wer eine vorhandene Datei überarbeitet, spaltet ihre Zeile ab (eigene Zeile
+# mit Überarbeitungsdatum >= 2026-11-30 und „Alle Rechte vorbehalten“); die Datumsprüfung unten erzwingt das.
 STICHTAG = "2026-10-29"
 
 AUSGENOMMEN_ENDUNG = (".import", ".uid")

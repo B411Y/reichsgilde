@@ -8,7 +8,7 @@ Dieses Dokument hält fest, was unter welcher Lizenz steht. Es ist **keine Recht
 |---|---|
 | Code und Skripte, Shader, Zahlenwerte und Struktur der Spieldaten | MIT ([LICENSE](LICENSE)) |
 | Inhalte, veröffentlicht **bis zum Stichtag** (Merge von PR #240) | CC BY 4.0, nicht widerrufbar |
-| Inhalte, die **ab dem Stichtag** neu ins Repository kommen (neue Dateien, neue Texte); überarbeitete Fassungen vorhandener Dateien bleiben CC BY 4.0 | Alle Rechte vorbehalten, © B411Y |
+| Inhalte, die **ab dem Stichtag** neu ins Repository kommen (neue Dateien, neue Texte); überarbeitete Fassungen vorhandener Dateien **ab 30.11.2026** ebenfalls (ältere Fassungen bleiben in der Git-Geschichte CC BY 4.0) | Alle Rechte vorbehalten, © B411Y |
 | Fremdmaterial (Quaternius, Schriften, TressFX …) | die Lizenz des Urhebers, unverändert |
 
 ## Code: MIT
@@ -63,7 +63,7 @@ Inhalte, die **nach dem Merge von PR #240** neu ins Repository kommen oder neu e
 
 Jede neue Zeile im Asset-Protokoll trägt ab dann in `lizenz_ergebnis` den Wert „Alle Rechte vorbehalten“; `tools/assets/protokoll_pruefen.py` prüft das für Zeilen mit Datum nach dem Stichtag 29.10.2026 (Tag des Merges von PR #240, 07:45 Uhr).
 
-Überarbeitete oder ersetzte Fassungen bereits vorhandener Dateien bleiben unter CC BY 4.0.
+**Überarbeitungen ab 30.11.2026:** Wird eine vorhandene Datei ab dem 30.11.2026 überarbeitet oder ersetzt, steht die neue Fassung unter „Alle Rechte vorbehalten“ (Entscheidung des Nutzers vom 30.11.2026; vorher blieben Überarbeitungen CC BY 4.0). Die älteren, unveränderten Fassungen bleiben in der Git-Geschichte unter CC BY 4.0, denn diese Lizenz ist nicht widerrufbar. Steckt Fremdmaterial in der Datei (z. B. CC0-Aufnahmen oder MIT-Quellen), behält dieses seine Lizenz; die eigene Bearbeitung darüber ist die Leistung des Urhebers und fällt unter „Alle Rechte vorbehalten“.
 
 Das gilt nicht für Code (bleibt MIT) und nicht für Fremdmaterial.
 

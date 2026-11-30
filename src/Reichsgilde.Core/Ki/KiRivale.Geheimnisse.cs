@@ -12,7 +12,7 @@ namespace Reichsgilde.Core.Ki;
 ///   Ratsherr    Fehlt ihr die Stimme eines Ratsherrn bei der eigenen Wahl oder dem eigenen Antrag auf ein Statut, erpresst sie seine Ratsstimme,
 ///               wenn sie ein Geheimnis von ihm kennt – nie mit ehrlichem Oberhaupt –, und zwar bevor sie Geschenke plant (die erpresste Stimme
 ///               zählt dann als sicher). Kennt sie keins, setzt sie einen Spitzel auf ihn an – aus dem Budget der Spitzel auf Häuser
-///               (höchstens jedes zweite Jahr einer) und nur, wenn die Aktionspunkte für Spitzel und Erpressung reichen; das Wissen nützt im nächsten Jahr.
+///               (höchstens jedes zweite Jahr einer; anders als dort auch mit einem Betrieb) und nur, wenn die Aktionspunkte für Spitzel und Erpressung reichen; das Wissen nützt im nächsten Jahr.
 ///   Rivale      Mord zeigt sie immer an. Ehebruch oder Ketzerei zeigt sie an, wenn sie den Inhaber hasst (<c>kiVerhasstAb</c>), bei Ketzerei
 ///               auch mit frommem Oberhaupt, oder wenn ihr Oberhaupt jähzornig ist. Sonst erpresst sie Gulden, wenn ihr Oberhaupt gierig oder
 ///               verschlagen ist (<see cref="GeheimnisKiDaten.Anteil"/> vom Bargeld des Opfers, höchstens <see cref="GeheimnisKiDaten.Hoechstens"/>).
