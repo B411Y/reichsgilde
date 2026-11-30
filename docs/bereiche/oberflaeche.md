@@ -326,3 +326,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Ziel im Bild | Die Wahl im Bild (`Stadtansicht.Karrenziel.cs`) nimmt auch einen Klick auf Hafen und Hafenbauten an (Kennung `hafen:`), mit Ring am Liegeplatz und Namen unter der Maus; ohne Karrenhafen die Absage „In dieser Stadt fahren Karren nicht zum Hafen“. | 24.11.2026 |
 | Marktmenü | Karren am Hafen handeln im selben Fenster (Text „Markt oder Hafen“, Karrenliste mit Ort); der Hinweis „Einkauf zum Marktpreis ohne Händlerspanne“ steht über dem Kaufen, der Preis kommt aus `Stadtwirtschaft.KarrenKaufpreis` (nicht mehr `HandKaufpreis`). Der Handelsauftrag des Verwalters bleibt bei `HandKaufpreis`. | 24.11.2026 |
 | Bild (K3, klein) | Fahrten Markt ↔ Hafen und von/zu einem anderen Betrieb mit Hafen zeichnet `Stadtansicht.Karrenfahrt.cs` als Sonderfahrt: Halt des einen Handelsorts, Strecke des Kerns (`StreckeZwischenHandelsorten`), Halt des anderen; der Halt am Hafen ist das Ende des Hafenwegs. | 24.11.2026 |
+
+### Starthinweis zum Lehrling (PR #580)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Hinweis | Zum Partiestart liegt ein Brief des Haushofmeisters da: „Eure Werkstatt hat einen Lehrling – im Personalbuch stellt Ihr weitere ein.“ (Wortlaut nach Betriebsart); der Zielknopf öffnet das Personalbuch. Der Weg stand seit PR #318 in `Hauptszene.Starthinweis.cs` und blieb nur im Offen-Punkt von kern.md stehen; jetzt dort gestrichen, Doku zu `--starthinweis` angeglichen. Nur neue Partie, kein Spielstand; jeder Mensch bekommt ihn zu seiner Werkstatt. Die KI stellt weiter sofort ein (Frage „KI ebenfalls mit Lehrling starten?“ entschieden: nein, Offen-Punkt in kern.md gestrichen). | Nutzer 30.11.2026 |
