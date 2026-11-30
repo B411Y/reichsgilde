@@ -327,7 +327,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Marktmenü | Karren am Hafen handeln im selben Fenster (Text „Markt oder Hafen“, Karrenliste mit Ort); der Hinweis „Einkauf zum Marktpreis ohne Händlerspanne“ steht über dem Kaufen, der Preis kommt aus `Stadtwirtschaft.KarrenKaufpreis` (nicht mehr `HandKaufpreis`). Der Handelsauftrag des Verwalters bleibt bei `HandKaufpreis`. | 24.11.2026 |
 | Bild (K3, klein) | Fahrten Markt ↔ Hafen und von/zu einem anderen Betrieb mit Hafen zeichnet `Stadtansicht.Karrenfahrt.cs` als Sonderfahrt: Halt des einen Handelsorts, Strecke des Kerns (`StreckeZwischenHandelsorten`), Halt des anderen; der Halt am Hafen ist das Ende des Hafenwegs. | 24.11.2026 |
 
-### Starthinweis zum Lehrling (Branch phase5/starthinweis-lehrling)
+### Starthinweis zum Lehrling (PR #580)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
