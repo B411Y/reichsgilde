@@ -102,7 +102,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Eichung | `FahrminutenJeKarrenUndJahr` bleibt 600. Köln, `messen bericht 20 20 --karte=koeln --teile=5 --betriebe=…`, gemessen auf main 0e6e6e25 + Branch phase5/karren-selbst; weggebracht = 100 − Stillstand in den Jahren mit 1–3 Karren gegen die Schätzung: Kräutergarten am Bach 78,6 % gemessen / 67,6 % geschätzt (vor dem Verweilen 73,0 / 69,4), Steinbruch am Felsenhang 88,2 / 100 (vorher 87,3 / 100), Bauernhof an der Mühle 89,4 / 100 (90,8 / 100), Klosterhof am Osthang 92,8 / 100, Duftgarten am Lavendelhang 92,0 / 100, Grube am Silberberg 95,9 / 100. Die einzige ungedeckelte Schätzung liegt 11 Punkte daneben, aber zu niedrig, obwohl das Verweilen die gemessene Abfuhr nur senken kann – Rauschen; die gedeckelten (100 %) liegen schon vor dem Verweilen so weit daneben (Stillstand aus anderen Gründen), daran ändert der Wert nichts. | 23.11.2026 |
 | Wirkung | `messen bericht 20 20` gegen Paket V: Karren der KI in Not verkauft 29 → 27, nach einem Jahr ohne Fahrt 229 → 236; KI-Stärke Greybox 57.023 → 57.075, „Schwer“ 67.425 → 67.767; `messen 30 20` Zeichen für Zeichen gleich (ohne Karte kein Durchfluss). | 23.11.2026 |
 
-### Spitzel seltener (PR #…)
+### Spitzel seltener (PR #578)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -166,7 +166,7 @@ Gemessen auf main `31b9a9b0` + dieser PR (`1b9e9a0a`), `messen bericht 20 30 --p
 
 Gemessen auf main `78215a1d` (vorher: dieser Branch ohne Abschnitt `ki.vorrat`, rechnet wie main) gegen main `78215a1d` + dieser PR, `messen 30 20` (Probestadt, 30 Jahre, 20 Startwerte), NAS 4 Kerne. Die Partien laufen auseinander (andere Käufe, andere Würfe danach); die Durchschnitte bleiben im Rauschen: KI-Vermögen Ø Eichwald 165.185 → 163.933 (−0,8 %), Kieselbach 148.082 → 151.661 (+2,4 %), Spieler Eisenbart 163.291 → 161.096; Gewinn im letzten Jahr Eichwald 13.666 → 13.469, Kieselbach 10.072 → 12.011; Sparjahre der KI je Partie 5,7/6,2 → 5,7/5,8. Stadtkasse ähnlich (Jahr 30 −1.862 → −1.351). Preise gibt `messen 30 20` nicht aus; der Vorrat ist klein (je Werkstatt und Treffer etwa 10 Stück je Ware, im Mittel in gut 10–15 % der Jahre), eine spürbare Preiswirkung ist nicht zu erwarten und nicht gemessen.
 
-### Spitzel seltener (PR #…)
+### Spitzel seltener (PR #578)
 
 Gemessen auf main `411cdbcf` + dieser PR (`053dbbcb`), Datenversion 99, Greybox. `messen geheimnisse 20 20` (80 Partien) und `messen bericht 20 10 --teile=1,8` (150 Partien), je vorher (main) und nachher:
 
