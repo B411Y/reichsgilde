@@ -1247,7 +1247,10 @@ public sealed partial class KiRivale
     ///     Richter (Ratsherren), bis eine Mehrheit freispräche – aber nur, wenn das Budget dafür reicht.
     ///   • Anklagen: erst, wenn die Beweise so stark sind, dass auch bestochene Richter schuldig sprächen.
     ///   • Spitzel (PR #208): auf das stärkste Haus, das politisch mitspielt (ab Bürger) und vor ihr liegt oder ihr geschadet hat,
-    ///     höchstens jedes zweite Jahr einer (also auch gegen dasselbe Haus höchstens jedes zweite Jahr).
+    ///     höchstens jedes zweite Jahr einer (also auch gegen dasselbe Haus höchstens jedes zweite Jahr) und erst ab
+    ///     <see cref="SpitzelAbBetrieben"/> eigenen Betrieben (Entscheidung des Nutzers vom 30.11.2026: ein Haus mit einem Betrieb
+    ///     gab sonst rund ein Zehntel seines Gewinns für Spitzel aus). Der Spitzel auf einen Ratsherrn (<c>RatsstimmenErpressen</c>)
+    ///     zählt in dasselbe Budget, braucht aber keine zwei Betriebe – sonst bräche die Erpressung von Ratsstimmen weg.
     /// </summary>
     private void Verteidigung()
     {
@@ -1256,6 +1259,9 @@ public sealed partial class KiRivale
         foreach (var v in _w.Justiz.Verfahren.Where(v => v.Beklagter == Konto).ToList())
             Verteidigen(v);
     }
+
+    /// <summary>Spitzel auf Häuser setzt die KI erst ab so vielen eigenen Betrieben an (Entscheidung des Nutzers vom 30.11.2026).</summary>
+    public const int SpitzelAbBetrieben = 2;
 
     private void Anklagen()
     {
@@ -1276,6 +1282,7 @@ public sealed partial class KiRivale
         }
 
         if (_spitzelDiesesJahr.Count > 0 || _spitzelVorjahr.Count > 0) return; // höchstens jedes zweite Jahr einer
+        if (Betriebe.Count() < SpitzelAbBetrieben) return;                       // erst ab zwei eigenen Betrieben (30.11.2026)
         var rangliste = _w.Rangliste.ToList();
         var eigenerRang = rangliste.IndexOf(Konto);
         var ziel = rangliste.FirstOrDefault(k => k != Konto && k.IstAktiv && k.Stand >= 1 && !gericht.HatSpitzel(Konto, k) && !Verschont(k)

@@ -132,6 +132,8 @@ static class Balancing2Tests
             }
             var reich = Haus("Haus Reich", 90_000, stand: 2);
             var ki = Haus("Haus Spitzel", 31_000);
+            // Spitzel auf Häuser erst ab zwei eigenen Betrieben (Entscheidung des Nutzers vom 30.11.2026, KiSpitzelTests)
+            for (var i = 1; i <= KiRivale.SpitzelAbBetrieben; i++) w.BetriebEroeffnen($"Schmiede Spitzel {i}", Betriebsart.Schmiede, ki, startkarren: "");
             var arm = Haus("Haus Arm", 20_000);
             // Hohe Reserve: Die KI investiert nicht und bleibt hinter Haus Reich – nur der Spitzel (300) passt noch.
             var rivale = w.KiAnmelden(ki, KiProfil.Standard with { Reserve = 30_000 });
@@ -155,6 +157,7 @@ static class Balancing2Tests
             var hinten = w2.KontoEroeffnen("Haus Hinten", startvermoegen: 1_000_000);
             w2.Ausfuehren(Wohnhaushilfe.MitWohnhaus(w2, hinten), new StandErwerben());
             hinten.Schaden(hinten.Vermoegen - 20_000);
+            for (var i = 1; i <= KiRivale.SpitzelAbBetrieben; i++) w2.BetriebEroeffnen($"Schmiede Vorn {i}", Betriebsart.Schmiede, vorn, startkarren: "");
             var r2 = w2.KiAnmelden(vorn, KiProfil.Standard with { Reserve = 900_000 });
             var j2 = sim2.Zeit.Jahr;
             while (sim2.Zeit.Jahr == j2) sim2.Tick();
