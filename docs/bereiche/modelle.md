@@ -58,7 +58,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Entscheidungen
 
-### Malerische Materialbibliothek (PR #…)
+### Malerische Materialbibliothek (PR #577)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
