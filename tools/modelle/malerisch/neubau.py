@@ -136,6 +136,8 @@ def band_malen(rgb, f1, ao, stoff, saat, rau1, rau2, tmp):
     art, rampe, spanne, _ = b.STOFFE[stoff]
     p = m.STOFF["b_" + stoff]
     ton, rampen = m.palette_laden()
+    if stoff.startswith("schiefer") and "schiefer" in rampen:
+        rampe = rampen["schiefer"]   # eigene blaugraue Rampe (30.11.2026), sonst wird Schiefer braungrau
     stops = [ton[n] for n in rampe]
     rng = np.random.default_rng(saat)
     h = rgb.shape[0]
