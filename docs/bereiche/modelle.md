@@ -194,7 +194,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Innenraum | Bleibt: Boden (Schachbrett) und Innen-Mauer (`dom_innen_trim_*`) sind andere Bänder; die Innen-Mauer ist weiter grau umgefärbter `sandstone_blocks_08`. Soll sie dem Außenstein folgen, ist das ein eigener Auftrag | 24.11.2026 |
 | Evangelischer Dom | Branch `phase5/dom-evangelisch` nicht angefasst; beim Zusammenführen Mauerband und Dach dort nachziehen (`dom_trimsheet.py` von hier übernehmen, im Bauskript `D.schieferflaeche` statt `dachflaeche`, Hülle neu bauen): mit dem neuen Blatt und dem alten Dach läge je Dachstreifen das ganze Band mit drei Reihen | 24.11.2026 |
 
-### Malerischer Boden (PR #…)
+### Malerischer Boden (PR #576)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
