@@ -4,8 +4,8 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Offen
 
-- (von Teamleiter) Texturen auf malerischen Realismus umstellen, Rezept `malerisch()` (Beschluss 29.11.2026, siehe „Malerischer Realismus“ in `docs/bereiche/darstellung.md`): Boden und Materialbibliothek sind umgestellt; offen Neubau-Trim und Dächer (79 h), dann Pferd, Wasser, Himmel, Rest. Die Neubau-Atlanten (`neubau/*_ebenen_*`) brauchen `bibliothek.py` als Vorbild (Atlas lesen, je Schicht `malerisch.malerisch()`, Mittelwerte neu)
-- (von Teamleiter) Malerischer Realismus, Reihenfolge Boden, Bibliothek, Neubau (Beschluss 29.11.2026, siehe „Malerischer Realismus“ in `docs/bereiche/darstellung.md`): **Boden erledigt** (siehe „Malerischer Boden“), offen sind Bibliothek (34 h) und Neubau (79 h) mit demselben Rezept aus `tools/modelle/malerisch/`.
+- (von Teamleiter) Texturen auf malerischen Realismus umstellen, Rezept `malerisch()` (Beschluss 29.11.2026, siehe „Malerischer Realismus“ in `docs/bereiche/darstellung.md`): Boden, Materialbibliothek und Neubau (Häuser, Dächer, Rathaus, Dom) sind umgestellt; offen Pferd, Wasser, Himmel, Rest (Brücke `bruecke/*`, Feuer, Zeilen-/AO-Atlanten bleiben).
+- (von Modelle) Die Einzelblätter `neubau/*trim*.png` (Häuser, Innen, `rathaus_trim_*`) werden zur Laufzeit nicht geladen und liegen noch im alten Stil; sie sind nur Quelle der Ebenen. Löschen oder gleich umrechnen, sobald die Ebenen nicht mehr aus dem Git-Stand `411cdbcf` entstehen sollen. Innenblätter sind nur sanft gemalt (Teppich, Karte, Bücher, Schachbrett würden mit einer Rampe verlieren); Wunsch nach stärkerem Look: Bänder je Innenblatt einzeln zuordnen.
 - (von Modelle, an Darstellung) Shader des Geländes (`boden*.gdshader*`, `acker`, `gras`, `fernland`, `bodennebel`) und Fels-Farbe in `fels.gdshaderinc` an die Palette C angleichen (Inventur G4, G7, G8); `strukturen.png` (G3, Niedrig-Stufe der Modelle) fällt mit der Bibliothek an.
 - (von Spiel-KI) Zu jedem neuen Modell die `.glb.import` mitcommitten: Godot legt sie beim ersten Import an (`--headless --import --path game`). Fehlten bisher bei Alchimist, Steinmetz, Tischler, Wirt, Prediger, Dieb, Gardist, Geldleiher und Parfumeur und kamen in PR #111, #115, #119 und #123 nach.
 
@@ -57,6 +57,16 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 
 ## Entscheidungen
+
+### Malerischer Neubau (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Neu gemalt, gleiche Dateinamen, Ebenen und Format: `neubau/haeuser_ebenen_{albedo,normal,orm}.png` (12 Ebenen, mit den Dächern Stroh, Ziegel, Schiefer, Schindeln), `innen_ebenen_*.png` (12), `rathaus_ebenen_*.png`, `rathaus_innen_trim_*.png`, `dom_trim_*.png`, `dom_evangelisch_trim_*.png`, `dom_innen_trim_*.png`. Shader und Modelle laden unverändert | 30.11.2026 |
+| Einzelblätter | Zur Laufzeit wird nur die Ebene geladen (Häuser, Innen, Rathaus außen); Dom und `rathaus_innen_trim` laden ihr Blatt selbst. Die 85 Einzelblätter sind Quellen und bleiben im alten Stil. Die Steine der Ebenen (K1 bis K6, Poly Haven) liegen nicht im Repo, deshalb werden die Ebenen direkt aus dem Git-Stand `411cdbcf` umgerechnet, nicht neu gepackt | 30.11.2026 |
+| Rezept | `tools/modelle/malerisch/neubau.py` auf `malerisch.py` und `bibliothek.py` (Stoffe, Rampen): je Band des Blatts (Layout aus `trimsheet.py`, `rathaus_trimsheet.py`, `dom_trimsheet.py`) ein Stoff, harte V1, weiche V3 (Holz, Stroh, Schindeln), Rampe der Palette C, Sättigung 85 %, mittlere Helligkeit des Bands zu 55 % beim Original (sonst werden dunkle Hölzer und Eisen zu hell, die Hausfarbe multipliziert nur), Licht aus der Verdeckung (ORM Rot, ohne Richtung), Efeu und Kupferpatina (kräftiges Grün und Türkis) bleiben, Farbfelder (`kleinteile`) und Alpha unverändert. Normale 50 %, Rauheit mindestens 0,8, Verdeckung weich und ein Viertel schwächer. Innenblätter: sanfte Fassung ohne Rampe. Feste Startwerte, Quelle per `git show`, Lauf wiederholbar | 30.11.2026 |
+| Nicht angefasst | AO-Atlanten (`*_ao_atlas.png`, `*_ao_ebenen.png`, gebackene Umgebungsverdeckung je Haus), Einzelblätter, Brücke | 30.11.2026 |
+| Bilder | `docs/modelle/malerisch_neubau/`: Übersichten der Ebenen vorher/nachher und Klicktest-Bilder (Köln, Tag 10 Uhr und Abend 19 Uhr, vorher/nachher) | 30.11.2026 |
 
 ### Malerische Materialbibliothek (PR #577)
 
