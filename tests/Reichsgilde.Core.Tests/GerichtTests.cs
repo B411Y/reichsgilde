@@ -1,6 +1,7 @@
 using Reichsgilde.Core;
 using Reichsgilde.Core.Justiz;
 using Reichsgilde.Core.Partie;
+using Reichsgilde.Core.Ki;
 using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
 
@@ -210,6 +211,9 @@ static class GerichtTests
                 SichererSpitzel.Value, new NeuePartie(Startvermoegen: 30_000));
             var w = sim.Wirtschaft!;
             var rivale = w.Konten[1];
+            // Spitzel auf Häuser erst ab zwei eigenen Betrieben (Entscheidung des Nutzers vom 30.11.2026, KiSpitzelTests)
+            while (w.Betriebe.Count(b => b.Konto == rivale) < KiRivale.SpitzelAbBetrieben)
+                w.BetriebEroeffnen($"Schmiede Eisenbart {w.Betriebe.Count(b => b.Konto == rivale) + 1}", Betriebsart.Schmiede, rivale, startkarren: "");
             w.Ausfuehren(Wohnhaushilfe.MitWohnhaus(w, spieler), new StandErwerben());
             var nachruecker = w.Rat.Ratsherren.Where(r => w.Rat.Aemter.All(a => a.Ratsherr != r)).ToList();
             for (var i = 0; i < 2; i++)
