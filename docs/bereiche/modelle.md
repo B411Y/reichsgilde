@@ -4,7 +4,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Offen
 
-- (von Teamleiter) Texturen auf malerischen Realismus umstellen, Rezept `malerisch()`, Reihenfolge Boden 28 h, Bibliothek 34 h, Neubau 79 h (Beschluss 29.11.2026, siehe „Malerischer Realismus“ in `docs/bereiche/darstellung.md`)
+- (von Teamleiter) Texturen auf malerischen Realismus umstellen, Rezept `malerisch()` (Beschluss 29.11.2026, siehe „Malerischer Realismus“ in `docs/bereiche/darstellung.md`): Boden und Materialbibliothek sind umgestellt; offen Neubau-Trim und Dächer (79 h), dann Pferd, Wasser, Himmel, Rest. Die Neubau-Atlanten (`neubau/*_ebenen_*`) brauchen `bibliothek.py` als Vorbild (Atlas lesen, je Schicht `malerisch.malerisch()`, Mittelwerte neu)
 - (von Spiel-KI) Zu jedem neuen Modell die `.glb.import` mitcommitten: Godot legt sie beim ersten Import an (`--headless --import --path game`). Fehlten bisher bei Alchimist, Steinmetz, Tischler, Wirt, Prediger, Dieb, Gardist, Geldleiher und Parfumeur und kamen in PR #111, #115, #119 und #123 nach.
 
 - (Völker-Passanten) Bart-Netz des Zwergs in Blender umbauen: Bart mit Maske (weicher, sichtbar vom Gesicht abgesetzter Rand, Zöpfe getrennt gewichtet); der jetzige Bart wirkt aus der Nähe noch wie ein aufgesetztes Tuch
@@ -55,6 +55,16 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 
 ## Entscheidungen
+
+### Malerische Materialbibliothek (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Neu gemalt: `relief_farbe_hoehe.webp` und `relief_normal_rauheit_ao.webp` (13 Schichten), von `modelle_farbe_hoehe.webp` und `modelle_normal_rauheit.webp` die 11 Schichten, die das Relief nicht ersetzt (eisen, kupfer, leder, tuch, farbholz, rinde, fels, planken, laub, nadeln, fell), und `pixel_farbe.webp` (mit `tools/oberflaeche/pixel_fassung.py` neu gerechnet). Dieselben Dateinamen, Gitter und Schichtnummern, Shader und Modelle laden unverändert | 30.11.2026 |
+| Rezept | Skript `tools/modelle/malerisch/bibliothek.py` auf dem gemeinsamen `malerisch.py` (Boden-Zweig), Palette C: harte Stoffe (Bruchstein, Quader, Putz, Ziegel, Schiefer, Sandstein, Pflaster, Eisen, Kupfer, Fels) V1 = nur Blender-Kuwahara anisotrop; weiche (Holz, Schindeln, Stroh, Leder, Tuch, Rinde, Laub, Nadeln, Fell) V3 mit SLIC-Flecken und Pinselstrich; Normale 50 %, Rauheit mindestens 0,8, Höhe leicht weich, Verdeckung weich und um ein Viertel schwächer, Relieftiefe (`tiefe` in `materialbibliothek.json`) auf 70 %. Quelle ist der Stand `40944242` der Dateien (`git show`), der Lauf ist wiederholbar | 30.11.2026 |
+| Helligkeit ohne Shader-Änderung | Der Shader teilt die Schicht durch ihre mittlere Farbe (`mittel`) und färbt mit der Modellfarbe. `bibliothek.py` setzt `mittel` und `ao_mittel` aus den neuen Bildern neu (gleiche Rechnung wie `relief_texturen.py`, mit Verdeckung und Streiflicht), darum ändern sich Hausfarben und mittlere Helligkeit nicht, nur Zeichnung und Kontrast. `oberflaeche.gdshader` blieb unberührt | 30.11.2026 |
+| Nicht angefasst | Die 12 Plätze von `modelle_*.webp`, die das Relief ersetzt (bruchstein bis ziegelstein, holzschindeln): Der Shader nimmt dort das Relief, die Bilder laden nie; sie waren schon weich und mit dem Rezept nicht besser. Platz 24 ist leer | 30.11.2026 |
+| Reihenfolge | Auftrag des Nutzers 30.11.2026: Boden, Materialbibliothek, Neubau und Dächer, Pferd, Wasser, Himmel, Rest | 30.11.2026 |
 
 ### Karrenmodelle ohne Zugtier und Figur (Branch phase5/karren-modelle, Teil b von „Karren, Zieher und Zugtiere trennen“)
 
