@@ -78,6 +78,10 @@ static class KiSpitzelTests
         return ergebnis;
     }
 
+    // Dieselben Partien für alle Tests nur einmal rechnen (deterministisch: die ersten Jahre von „zwei Betriebe, 4 Jahre“ sind die von „3 Jahre“)
+    static readonly Lazy<List<(int Haus, int Rat)>> EinBetrieb = new(() => SpitzelJeJahr(betriebe: 1, jahre: 4));
+    static readonly Lazy<List<(int Haus, int Rat)>> ZweiBetriebe = new(() => SpitzelJeJahr(betriebe: 2, jahre: 4));
+
     static string Text(List<(int Haus, int Rat)> l) => string.Join(", ", l.Select(x => $"{x.Haus}/{x.Rat}"));
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
@@ -85,15 +89,15 @@ static class KiSpitzelTests
         ("KI-Spitzel: Mit einem Betrieb setzt die KI keinen Spitzel auf ein Haus an, mit zweien einen (Gegenprobe)", () =>
         {
             Pruefe.Gleich(2, KiRivale.SpitzelAbBetrieben);
-            var einer = SpitzelJeJahr(betriebe: 1, jahre: 4);
+            var einer = EinBetrieb.Value;
             Pruefe.Gleich(0, einer.Sum(x => x.Haus), $"ein Betrieb (Haus/Rat je Jahr): {Text(einer)}");
-            var zwei = SpitzelJeJahr(betriebe: 2, jahre: 1);
+            var zwei = ZweiBetriebe.Value;
             Pruefe.Gleich(1, zwei[0].Haus, $"zwei Betriebe: {Text(zwei)}");
         }),
 
         ("KI-Spitzel: Höchstens jedes zweite Jahr einer – im Folgejahr keiner, im Jahr danach wieder (Gegenprobe)", () =>
         {
-            var jahre = SpitzelJeJahr(betriebe: 2, jahre: 3);
+            var jahre = ZweiBetriebe.Value;
             Pruefe.Gleich((1, 0), jahre[0], $"Jahr 1 (Haus/Rat je Jahr): {Text(jahre)}");
             Pruefe.Gleich((0, 0), jahre[1], $"Jahr 2: {Text(jahre)}");
             Pruefe.Gleich(1, jahre[2].Haus, $"Jahr 3: {Text(jahre)}");
@@ -102,10 +106,10 @@ static class KiSpitzelTests
         ("KI-Spitzel: Der Spitzel auf einen Ratsherrn bleibt mit einem Betrieb und zählt ins selbe Budget wie die Spitzel auf Häuser", () =>
         {
             // Mit einem Betrieb: die KI wird Bürger, bewirbt sich um Ämter und bespitzelt Ratsherren, deren Stimme fehlt – nie auf Häuser
-            var einer = SpitzelJeJahr(betriebe: 1, jahre: 4);
+            var einer = EinBetrieb.Value;
             Pruefe.Wahr(einer.Sum(x => x.Rat) > 0, $"Ratsherren bespitzelt (Haus/Rat je Jahr): {Text(einer)}");
             // Budget: in zwei aufeinanderfolgenden Jahren zusammen höchstens ein Spitzel, gleich auf wen
-            foreach (var l in new[] { einer, SpitzelJeJahr(betriebe: 2, jahre: 4) })
+            foreach (var l in new[] { einer, ZweiBetriebe.Value })
                 for (var j = 1; j < l.Count; j++)
                     Pruefe.Wahr(l[j - 1].Haus + l[j - 1].Rat + l[j].Haus + l[j].Rat <= 1, $"höchstens jedes zweite Jahr einer: {Text(l)}");
         }),
