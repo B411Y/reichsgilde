@@ -1,0 +1,176 @@
+{
+ "name": "C Spaetmittelalter erdig",
+ "info": "Braun, Ocker, verwaschenes Rot, Moosgruen",
+ "oklab": {
+  "schatten": [
+   0.3,
+   0.0193,
+   0.023
+  ],
+  "gras_dunkel": [
+   0.38,
+   -0.0424,
+   0.0424
+  ],
+  "gras": [
+   0.5,
+   -0.0402,
+   0.0573
+  ],
+  "gras_hell": [
+   0.64,
+   -0.0274,
+   0.0752
+  ],
+  "erde": [
+   0.44,
+   0.03,
+   0.052
+  ],
+  "stein_dunkel": [
+   0.4,
+   0.0086,
+   0.0235
+  ],
+  "stein": [
+   0.58,
+   0.0078,
+   0.029
+  ],
+  "stein_hell": [
+   0.72,
+   0.0031,
+   0.0349
+  ],
+  "putz_schatten": [
+   0.64,
+   0.0078,
+   0.029
+  ],
+  "putz": [
+   0.82,
+   0.0,
+   0.035
+  ],
+  "holz_dunkel": [
+   0.32,
+   0.0258,
+   0.0369
+  ],
+  "holz": [
+   0.48,
+   0.035,
+   0.0606
+  ],
+  "ziegel": [
+   0.5,
+   0.0763,
+   0.0477
+  ],
+  "ocker": [
+   0.7,
+   0.0087,
+   0.0996
+  ],
+  "metall": [
+   0.44,
+   0.01,
+   0.0173
+  ],
+  "haut": [
+   0.72,
+   0.025,
+   0.0433
+  ],
+  "licht": [
+   0.88,
+   -0.0044,
+   0.0498
+  ]
+ },
+ "hex": {
+  "schatten": "#3a2a20",
+  "gras_dunkel": "#344a28",
+  "gras": "#5a6a3d",
+  "gras_hell": "#8f9156",
+  "erde": "#6b4a2f",
+  "stein_dunkel": "#514639",
+  "stein": "#857867",
+  "stein_hell": "#afa38c",
+  "putz_schatten": "#978a78",
+  "putz": "#cdc4ab",
+  "holz_dunkel": "#452d1c",
+  "holz": "#7b5433",
+  "ziegel": "#8f4f42",
+  "ocker": "#bb9951",
+  "metall": "#5b5048",
+  "haut": "#bd9e86",
+  "licht": "#e2d8b3"
+ },
+ "rampen": {
+  "wiese": [
+   "schatten",
+   "gras_dunkel",
+   "gras",
+   "gras_hell",
+   "licht"
+  ],
+  "erde": [
+   "schatten",
+   "holz_dunkel",
+   "erde",
+   "ocker"
+  ],
+  "fels": [
+   "schatten",
+   "stein_dunkel",
+   "stein",
+   "stein_hell"
+  ],
+  "kies": [
+   "schatten",
+   "stein_dunkel",
+   "stein",
+   "stein_hell"
+  ],
+  "waldboden": [
+   "schatten",
+   "holz_dunkel",
+   "gras_dunkel",
+   "ocker"
+  ],
+  "sand": [
+   "holz_dunkel",
+   "holz",
+   "stein_hell",
+   "putz"
+  ],
+  "schlamm": [
+   "schatten",
+   "holz_dunkel",
+   "erde"
+  ],
+  "moos": [
+   "schatten",
+   "gras_dunkel",
+   "gras"
+  ],
+  "lehm": [
+   "holz_dunkel",
+   "erde",
+   "ocker"
+  ],
+  "pflaster": [
+   "schatten",
+   "stein_dunkel",
+   "stein",
+   "stein_hell"
+  ],
+  "mist": [
+   "schatten",
+   "holz_dunkel",
+   "erde",
+   "ocker"
+  ]
+ }
+}
