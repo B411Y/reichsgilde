@@ -8,7 +8,7 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 
 ## Entscheidungen
 
-### Lizenz für Überarbeitungen (PR #…)
+### Lizenz für Überarbeitungen (PR #579)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
