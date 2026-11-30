@@ -26,7 +26,7 @@ UTF-8, Komma als Trenner, erste Zeile ist der Kopf. Enthält ein Feld ein Komma,
 | `commit_pr` | Commits und PR-Nummern, z. B. `c16f5c20 (#211)` |
 | `nachbearbeitung` | `nein`, `ja: <Umfang>` oder `unbekannt`. Gemeint ist jede Änderung nach der Erzeugung, durch ein Skript oder durch einen Menschen; bei „ja“ steht dabei, wer es war (Skriptpfad bzw. „Nutzer: …“) |
 | `bedingungen_werkzeug` | Link zu den Nutzungsbedingungen bzw. der Lizenz des Werkzeugs; ohne fremdes Werkzeug „entfällt“ |
-| `lizenz_ergebnis` | Lizenz der Datei, z. B. CC BY 4.0, CC0 1.0, OFL 1.1, MIT (Shader). **Neue Zeilen ab dem Stichtag** (Merge von PR #240 am 29.10.2026, siehe `LICENSE-INHALTE.md`): „Alle Rechte vorbehalten“; Fremdmaterial behält seine Lizenz. Mit „CC BY“ darf eine Zeile mit `datum` nach dem Stichtag nicht mehr stehen |
+| `lizenz_ergebnis` | Lizenz der Datei, z. B. CC BY 4.0, CC0 1.0, OFL 1.1, MIT (Shader). **Neue Zeilen ab dem Stichtag** (Merge von PR #240 am 29.10.2026, siehe `LICENSE-INHALTE.md`): „Alle Rechte vorbehalten“; Fremdmaterial behält seine Lizenz. Mit „CC BY“ darf eine Zeile mit `datum` nach dem Stichtag nicht mehr stehen. **Überarbeitungen** (ab 30.11.2026) siehe unten „Überarbeitung einer vorhandenen Datei“ |
 | `spieler_sieht` | ja oder nein |
 | `bemerkung` | frei (einziges Feld, das leer bleiben darf) |
 
@@ -42,6 +42,16 @@ UTF-8, Komma als Trenner, erste Zeile ist der Kopf. Enthält ein Feld ein Komma,
 - Pflichtfelder sind gefüllt und haben gültige Werte; Verweise auf `docs/assets/prompts/…` zeigen auf vorhandene Dateien.
 - `steam-ki-inhalte.md` passt zum Protokoll.
 - Zeilen mit `datum` nach dem Stichtag (Konstante `STICHTAG` im Skript, derzeit 29.10.2026; `None` = Prüfung aus) tragen kein „CC BY“ in `lizenz_ergebnis`.
+
+## Überarbeitung einer vorhandenen Datei
+
+Seit der Entscheidung vom 30.11.2026 fällt auch die überarbeitete Fassung einer vorhandenen Datei unter „Alle Rechte vorbehalten“ (`LICENSE-INHALTE.md`). Im Protokoll heißt das:
+
+1. Die Datei bekommt eine **eigene Zeile** (Muster auf den Dateinamen verengen, `anzahl` 1; die alte Sammelzeile deckt die übrigen Dateien weiter ab und die Zeilen bleiben sortiert).
+2. `datum` = Tag der Überarbeitung (nicht das alte Datum), `lizenz_ergebnis` = „Alle Rechte vorbehalten“, `nachbearbeitung` nennt den Umfang, `quelle_prompt` bzw. `bemerkung` den Vorgängerstand (z. B. Git-Commit).
+3. Fremdmaterial in der Datei behält seine Lizenz (CC0, MIT …); steht es als Herkunft „Fremdpaket“ in der Zeile, bleibt dessen Lizenz stehen.
+
+Das Skript braucht dafür keine neue Spalte: Die Datumsregel oben fängt eine Überarbeitung, die versehentlich CC BY behält. So haben es die Boden- und Fels-Texturen der malerischen Bibliothek (PR #576, #577) schon gemacht. Zeilen von vor dem 30.11.2026 werden nicht rückwirkend umgeschrieben.
 
 Fehler meldet es deutsch mit Zeilennummer und endet mit Rückgabewert 1; dann scheitert in der CI die Pflichtprüfung „Build & Tests (ubuntu-latest)“.
 
