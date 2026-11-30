@@ -125,7 +125,7 @@ public sealed record Bewerbungsvoraussetzung(Bewerbungsbedingung Bedingung, bool
 ///   3. Wahlen – höchste Ämter zuerst. Es wählen die Inhaber der höheren Ämter (beim höchsten Amt alle übrigen).
 ///      Kandidaten wählen nicht mit. Gleichstand entscheidet das Los.
 ///   4. Danach verblassen die Gründe der Meinung aus Taten ein Stück (<see cref="Meinungswesen.Jahresende"/>).
-/// Die Sitzung läuft Punkt für Punkt als <see cref="Ratssitzung"/> – ohne Oberfläche in einem Zug, mit ihr auf Wunsch mit Halt (PR #202).
+/// Die Sitzung läuft Punkt für Punkt als <see cref="Ratssitzung"/> in einem Zug (PR #202; der Halt für die Oberfläche ist seit der Stimmrunde entfernt).
 /// </summary>
 public sealed class Stadtrat
 {
@@ -714,8 +714,8 @@ public sealed class Stadtrat
     }
 
     /// <summary>
-    /// Die Ratssitzung, vor der die Partie gerade anhält (null = keine): Die Oberfläche zeigt sie Punkt für Punkt
-    /// (<see cref="Simulation.RatssitzungWeiter"/>), bis dahin ruht die Zeit. Siehe <see cref="Ratssitzung"/>.
+    /// Die Ratssitzung, die gerade abgehalten wird (null = keine). Sie läuft am Jahresende in einem Zug, ist also nur während der
+    /// Jahresabrechnung gesetzt (z. B. in Meldungen der Sitzung). Siehe <see cref="Ratssitzung"/>.
     /// </summary>
     public Ratssitzung? LaufendeSitzung { get; private set; }
 

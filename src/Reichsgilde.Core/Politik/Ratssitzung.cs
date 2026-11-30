@@ -83,11 +83,9 @@ public sealed record Sitzungspunkt(
 /// <summary>
 /// Die Ratssitzung am Jahresende, Punkt für Punkt (PR #202).
 ///
-/// Ablauf: Am Jahresende beginnt die Sitzung (<see cref="Stadtrat.SitzungBeginnen"/>). Ohne Oberfläche läuft sie in einem Zug durch
-/// (<see cref="AllesAbhalten"/>) – genau wie früher. Verlangt die Oberfläche einen Halt (<see cref="Stadtwirtschaft.RatssitzungAnhalten"/>),
-/// steht die Partie vor dem ersten Punkt still: <see cref="AktuellerPunkt"/> zeigt ihn mit den Stimmen nach dem aktuellen Stand, der Spieler
-/// setzt seine Stimme mit den üblichen Befehlen, und <see cref="Simulation.RatssitzungWeiter"/> hält den Punkt ab. Nach dem letzten Punkt
-/// endet die Sitzung, und die Jahresabrechnung läuft weiter.
+/// Ablauf: Am Jahresende beginnt die Sitzung (<see cref="Stadtrat.SitzungBeginnen"/>) und läuft in einem Zug durch (<see cref="AllesAbhalten"/>);
+/// gestimmt haben die Menschen vorher in der Stimmrunde (Ratssitzung PR 8). Der frühere Halt vor der Sitzung, in dem die Oberfläche Punkt für
+/// Punkt abhalten ließ, ist entfernt (30.11.2026). Nach dem letzten Punkt endet die Sitzung, und die Jahresabrechnung läuft weiter.
 ///
 /// Die Stimmen kommen aus denselben Regeln wie die Prognosen (<c>…StimmeVonSitz</c>); vor dem Abhalten eines Punktes wird nichts mehr
 /// verändert – die Vorschau des aktuellen Punktes ist also das Ergebnis, nur das Los (Gleichstand bei einer Wahl) steht noch aus.
@@ -409,7 +407,7 @@ public sealed class Ratssitzung
                     Antragsart.Bauvorhaben => "Antrag auf ein Bauvorhaben der Stadt",
                     _ => "Antrag auf ein Fest der Stadt",
                 };
-                text = ra.Beschreibung(a);
+                text = ra.Beschreibung(a, Jahr); // das Jahr der Sitzung: Das Fest gilt für das Jahr danach
                 begruendung = KiVon(a.Antragsteller) is { } ki ? ki.AntragsgrundRatsantrag(a) : a.Art switch
                 {
                     Antragsart.Steuersatz when a.Prozent < _w.Kasse.SteuersatzProzent => "Die Umsatzsteuer drückt Handel und Gewerbe – sie soll sinken.",

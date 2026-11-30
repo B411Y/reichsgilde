@@ -19,7 +19,7 @@ using Reichsgilde.Core.Zeit;
 /// Je Startwert spielt dieselbe Partie dreimal 10 Jahre auf der Greybox-Karte (1 Mensch, 3 KI-Häuser; mehrere Menschen kennt der
 /// Partieaufbau noch nicht), dazu eine Partie 4 Jahre in Köln (drei Marktplätze, Wege über das Pflaster, Fahrzeit nach Weglänge – Befund der
 /// Prüfung von phase5/gehtempo, 1.11.2026), mit einem festen Befehlsskript des Menschen: kaufen und verkaufen per Karren, einen Zweitbetrieb pachten,
-/// abgeben und wieder erwerben (Löschen und danach Einfügen), Stand, Bewerbung, Geschenk und Stimmen in der Ratssitzung, Antworten auf Entscheidungen
+/// abgeben und wieder erwerben (Löschen und danach Einfügen), Stand, Bewerbung, Geschenk und Stimmen in der Stimmrunde vor der Ratssitzung, Antworten auf Entscheidungen
 /// (Stufe 3: Fragen mit ungerader Nummer beantwortet er, die übrigen laufen ab).
 ///   • Lauf A durchgehend.
 ///   • Lauf B genauso, aber mit deutscher Ländereinstellung (eine Zahl als Text darf nirgends in den Spielstand geraten).
@@ -254,6 +254,8 @@ static class GleichheitTests
         var a = Spielen(p, laden: false);
         var b = MitKultur("de-DE", () => Spielen(p, laden: false));
         var c = Spielen(p, laden: true);
+        if (p.Startwert == 4711) // Der Mensch stimmt in der Stimmrunde mit (Wahl, Stadtglaube) – sonst prüfte der Lauf keine Stimme
+            Pruefe.Wahr(a.Befehle.Count(x => x.Contains("Stimme ok", StringComparison.Ordinal)) >= 2, "Keine Stimme aus der Stimmrunde");
 
         Vergleichen("Lauf B (de-DE)", a, b);
         Vergleichen("Lauf C (Speichern und Laden)", a, c);
@@ -341,7 +343,6 @@ static class GleichheitTests
         var (sim, spieler) = Partieaufbau.Erstellen(
             Partieeinstellungen.Standard with { Zufallsstartwert = p.Startwert, Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = p.Schwierigkeit },
             daten, new NeuePartie(Startvermoegen: 15_000, Rivale: p.Rivale, Beruf: p.Beruf), karte: karte); // genug für Bürgerhaus, Stand und Pacht
-        sim.Wirtschaft!.RatssitzungAnhalten = _ => true; // wie die Oberfläche: Die Partie hält vor der Sitzung, der Mensch stimmt mit
 
         var skript = new Befehlsskript(sim.Wirtschaft!.Betriebe.First(b => b.Konto == spieler).Name);
         var blitze = new List<string>(); // Minute und Text jeder Meldung „Blitzschlag!“ (Ziel und Schaden stehen darin)
@@ -366,6 +367,7 @@ static class GleichheitTests
         var stress = 0;
         var geheimnisse = 0;
         var wissen = 0;
+        var gestimmtJahr = 0; // in diesem Jahr hat der Mensch in der Stimmrunde schon gestimmt
         for (long t = 0; t < p.Jahre * (long)Spielzeit.MinutenProTag; t++)
         {
             if (laden && Ladepunkte.Contains(t)) { (sim, spieler) = SpeichernUndLaden(sim, spieler); BlitzeZaehlen(sim); }
@@ -379,16 +381,18 @@ static class GleichheitTests
             }
 
             var jahr = sim.Zeit.Jahr;
-            sim.Tick();
-            while (sim.Ratssitzung is { } sitzung) // am Jahresende: Punkt für Punkt, der Mensch stimmt mit
+            if (gestimmtJahr != jahr && sim.Wirtschaft!.Rat.StimmrundeLaeuft) // wie die Oberfläche: In der Stimmrunde vor der Sitzung stimmt der Mensch mit
             {
-                if (sitzung.AktuellerPunkt is { } punkt && skript.Stimme(punkt, spieler, jahr) is { } stimme)
+                gestimmtJahr = jahr;
+                foreach (var punkt in sim.Wirtschaft.Rat.Stimmrunde(spieler))
                 {
-                    var ergebnis = sim.Wirtschaft!.Ausfuehren(spieler, stimme);
+                    if (skript.Stimme(punkt, spieler, jahr) is not { } stimme) continue;
+                    var ergebnis = sim.Wirtschaft.Ausfuehren(spieler, stimme);
                     befehle.Add($"{t} {stimme.GetType().Name} {(ergebnis.Erfolg ? "ok" : "abgelehnt")}");
                 }
-                sim.RatssitzungWeiter();
             }
+            sim.Tick();
+            Pruefe.Wahr(sim.Ratssitzung is null, "Die Ratssitzung läuft in einem Zug");
             Pruefe.Gleich(t + 1, sim.Zeit.VergangeneMinuten, "Die Uhr läuft mit dem Skript");
             if (sim.Zeit.Jahr != jahr)
             {
@@ -427,7 +431,6 @@ static class GleichheitTests
     {
         var json = Speicherung.Speichern(sim, spieler, Zeitpunkt);
         var (geladen, geladenerSpieler) = Speicherung.Laden(json);
-        geladen.Wirtschaft!.RatssitzungAnhalten = _ => true;
         Pruefe.Wahr(geladenerSpieler is not null, "Spieler nach dem Laden");
         return (geladen, geladenerSpieler!);
     }
@@ -551,7 +554,7 @@ static class GleichheitTests
             return verkauf.Count + kauf.Count > 0 ? new Handelsauftrag(b.Name, 0, verkauf, kauf) : null;
         }
 
-        /// <summary>In der Ratssitzung: Darf der Mensch hier stimmen, stimmt er abwechselnd dafür und dagegen, bei Wahlen für den letzten Kandidaten.</summary>
+        /// <summary>In der Stimmrunde vor der Ratssitzung: Darf der Mensch hier stimmen, stimmt er abwechselnd dafür und dagegen, bei Wahlen für den letzten Kandidaten.</summary>
         public Befehl? Stimme(Sitzungspunkt punkt, Konto spieler, int jahr)
         {
             if (!punkt.Stimmen.Any(s => s.Haus == spieler && s.Frei)) return null;

@@ -538,7 +538,7 @@ public sealed class Wegebau
 
     /// <summary>
     /// Darf dieses Haus zum Antrag „Weg pflastern“ stimmen? (null = ja, sonst der Grund) Anders als bei den übrigen Anträgen erst in der
-    /// Stimmrunde vor der Ratssitzung (<see cref="Politik.Stadtrat.StimmrundeLaeuft"/>) oder in einer angehaltenen Sitzung – vorher enthält sich das Haus.
+    /// Stimmrunde vor der Ratssitzung (<see cref="Politik.Stadtrat.StimmrundeLaeuft"/>) – vorher enthält sich das Haus.
     /// </summary>
     public string? StimmeVerboten(Konto konto)
     {

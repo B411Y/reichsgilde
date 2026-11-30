@@ -303,7 +303,7 @@ static class MeinungTests
             var amt = w.Rat.Aemter.First(a => a.Stufe == 1);
             Pruefe.Wahr(w.Ausfuehren(konto, new AmtBewerben(amt.Name)).Erfolg, "Bewerbung");
             double? inDerSitzung = null;
-            w.RatssitzungAnhalten = _ => { inDerSitzung = w.Meinungen.AnsehenAbzug(konto); return false; };
+            RatssitzungTests.InDerSitzung(w, () => inDerSitzung = w.Meinungen.AnsehenAbzug(konto));
             w.Meinungen.TatEintragen(erbe.Kennung, f.Oberhaupt.Kennung, "test", "Test", 200); // versöhnt
             JahrBeenden(sim);
             Pruefe.Gleich(5.0, inDerSitzung);

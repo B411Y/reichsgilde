@@ -197,10 +197,10 @@ static class AmtsbaumTests
             Pruefe.Gleich(3, k.Aktionspunkte.Vorrat);
 
             // In der Ratssitzung wird nur abgestimmt.
-            w.RatssitzungAnhalten = _ => true;
+            Befehlsergebnis? zurueck = null;
+            RatssitzungTests.InDerSitzung(w, () => zurueck = w.Ausfuehren(anderer, new BewerbungZurueckziehen("Zöllner")));
             JahrBeenden(sim);
-            Pruefe.Wahr(sim.Ratssitzung is not null, "keine Sitzung");
-            Abgelehnt(w, anderer, new BewerbungZurueckziehen("Zöllner"), "Ratssitzung läuft");
+            Pruefe.Wahr(zurueck is { Erfolg: false } && zurueck.Meldung.Contains("Ratssitzung läuft"), zurueck?.Meldung ?? "keine Sitzung");
         }),
 
         ("Amtsbaum: Wer zurückzieht, wird nicht gewählt (Gegenprobe: ohne Rückzug gewinnt er)", () =>

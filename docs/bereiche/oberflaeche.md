@@ -69,6 +69,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Zunftlade, Teil 2) Die alten Tafeln haben ihre festen Farben und Größen weiter im Code (rund 800 Stellen); auf dem Pergament rechnet `FensterStil` sie beim Eintritt in den Baum in Tinte um. Wer eine Tafel neu fasst, nimmt die Farben gleich aus `fenster_thema.tres` (Typ-Varianten) und lässt die festen Farben weg. `Zeitstrahl.cs` und `WetterAnzeige.cs` (auf Holz) sind unverändert.
 - (Zunftlade, Teil 2) Selbst gezeichnete Teile (`_Draw` mit festen hellen Farben) und Farben im BBCode rechnet die Umrechnung nicht um; geprüft und angepasst sind die im PR genannten Fenster, Reste bitte melden.
 - (Zunftlade, Teil 2) Dunkel geblieben: Hauptmenü, Ladebildschirm, Kartenwerkstatt, die Einstellungen im Hauptmenü (im Spiel liegen sie auf Pergament), der 3D-Faltbrief, der Entscheidungsbrief (Teil 4), das Hinterzimmer (eigenes Thema, getrennt gebaut).
+- (von Kern) Seit der Halt der Ratssitzung entfernt ist (30.11.2026): `RatssitzungAnzeige.AmZug` wird nur noch mit `null` ausgelöst (Hervorhebung des Sitzes in `Stadtansicht.Ratssitzung.cs` ungenutzt), und `Hauptszene.SitzungErgebnisAnsagen` fragt `_simulation.Ratssitzung is not null` – das ist zwischen zwei Bildern nie wahr, die Wahl-Ansage des Haushofmeisters kommt in der Wiedergabe darum nie. Entfernen bzw. auf die Wiedergabe am Jahresende (`_wiedergabeJahresende`) umstellen?
 
 ## Entscheidungen
 

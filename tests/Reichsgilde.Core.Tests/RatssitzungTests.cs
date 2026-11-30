@@ -10,8 +10,8 @@ using Reichsgilde.Core.Wirtschaft;
 using Reichsgilde.Kartenbau.Staedte;
 
 /// <summary>
-/// Tests für die sichtbare Ratssitzung (PR #202): Tagesordnung mit Stimmen und Begründungen, Halt am Jahresende, Abstimmen live
-/// Punkt für Punkt, Ergebnis je Punkt – und ohne Halt alles wie vorher.
+/// Tests für die sichtbare Ratssitzung (PR #202): Tagesordnung mit Stimmen und Begründungen, Ergebnis je Punkt. Seit der Stimmrunde
+/// (Ratssitzung PR 8) läuft die Sitzung am Jahresende in einem Zug, gestimmt wird vorher; der frühere Halt ist entfernt (30.11.2026).
 /// </summary>
 static class RatssitzungTests
 {
@@ -32,11 +32,35 @@ static class RatssitzungTests
         Pruefe.Wahr(!e.Erfolg && e.Meldung.Contains(grund), $"erwartet abgelehnt mit „{grund}“, war: {e.Erfolg} – {e.Meldung}");
     }
 
-    /// <summary>Tickt bis zum Jahresende; mit Halt steht die Partie danach vor der Ratssitzung.</summary>
+    /// <summary>Tickt bis zum Jahresende; danach ist die Ratssitzung abgehalten (<see cref="Stadtrat.LetzteRatssitzung"/>).</summary>
     static void BisJahresende(Simulation sim)
     {
         var jahr = sim.Zeit.Jahr;
         while (sim.Zeit.Jahr == jahr) sim.Tick();
+    }
+
+    /// <summary>Tickt bis zur Stimmrunde vor der Ratssitzung (die letzten Minuten des Jahres).</summary>
+    static void BisStimmrunde(Simulation sim)
+    {
+        var jahr = sim.Zeit.Jahr;
+        while (!sim.Wirtschaft!.Rat.StimmrundeLaeuft && sim.Zeit.Jahr == jahr) sim.Tick();
+        Pruefe.Wahr(sim.Wirtschaft.Rat.StimmrundeLaeuft, "Die Stimmrunde sollte laufen.");
+    }
+
+    /// <summary>
+    /// Ruft <paramref name="aktion"/> einmal mitten in der nächsten Ratssitzung auf: aus ihrer ersten Meldung (die Sitzung meldet ihr Protokoll,
+    /// bevor sie endet). Sonst ist eine laufende Sitzung von außen nicht zu sehen – sie läuft am Jahresende in einem Zug. Dort läuft ein Tick:
+    /// Befehle darum direkt an die Wirtschaft (<see cref="Stadtwirtschaft.Ausfuehren"/>), nicht über den Boten.
+    /// </summary>
+    internal static void InDerSitzung(Stadtwirtschaft w, Action aktion)
+    {
+        var erledigt = false;
+        w.Meldung += _ =>
+        {
+            if (erledigt || w.Rat.LaufendeSitzung is null) return;
+            erledigt = true;
+            aktion();
+        };
     }
 
     /// <summary>
@@ -130,134 +154,116 @@ static class RatssitzungTests
             Pruefe.Wahr(ohne.Wirtschaft!.Rat.Sitzungsvorschau().Count == 0 || ohne.Wirtschaft.Rat.IstAktiv, "ohne Anträge keine Punkte");
         }),
 
-        ("Ratssitzung: Mit Halt steht die Partie am Jahresende vor dem ersten Punkt; die Vorschau jedes Punktes ist sein Ergebnis", () =>
+        ("Ratssitzung: Am Jahresende in einem Zug – jeder Punkt abgehalten, seine Vorschau beim Abhalten ist sein Ergebnis, danach JahrBeendet", () =>
         {
             var (sim, w, spieler, reformer, bewerber, _) = Aufbau();
             Bewerben(w, bewerber);
-            Ratssitzung? gefragt = null;
-            w.RatssitzungAnhalten = s => { gefragt = s; return true; };
             var jahre = new List<int>();
-            sim.JahrBeendet += jahre.Add;
+            sim.JahrBeendet += j =>
+            {
+                jahre.Add(j);
+                Pruefe.Wahr(sim.Ratssitzung is null && w.Rat.LetzteRatssitzung is { IstBeendet: true }, "JahrBeendet erst nach der Sitzung");
+            };
             var jahr = sim.Zeit.Jahr;
             BisJahresende(sim);
-            var sitzung = sim.Ratssitzung!;
-            Pruefe.Gleich(sitzung, gefragt);
+            Pruefe.Gleich<Ratssitzung?>(null, sim.Ratssitzung);
+            var sitzung = w.Rat.LetzteRatssitzung!;
             Pruefe.Gleich(jahr, sitzung.Jahr);
-            Pruefe.Gleich(0, jahre.Count, "JahrBeendet erst nach der Sitzung");
+            Pruefe.Wahr(sitzung.IstBeendet, "beendet");
             var anzahl = sitzung.Anzahl;
             Pruefe.Wahr(anzahl >= 5, $"{anzahl} Punkte");
             Pruefe.Gleich(anzahl, sitzung.Punkte.Count);
+            Pruefe.Gleich(anzahl, sitzung.Abgehalten.Count);
             Pruefe.Gleich("Statut|Stadtglaube|Steuersatz", string.Join("|", sitzung.Punkte.Take(3).Select(p => p.Thema)));
             var n = 0;
-            while (sitzung.AktuellerPunkt is { } vorher)
+            foreach (var punkt in sitzung.Abgehalten)
             {
                 n++;
-                Pruefe.Gleich(n, vorher.Nummer);
-                var nachher = sim.RatssitzungWeiter()!;
-                Pruefe.Gleich(vorher.Thema, nachher.Thema);
-                Pruefe.Wahr(nachher.Ergebnis is not null && nachher.Ergebnis.Protokoll.Count > 0, $"{nachher.Titel}: Ergebnis mit Protokoll");
-                if (!vorher.Stimmen.Any(s => s.Los) && !vorher.Vorschau.Stichentscheid || vorher.Thema != Sitzungsthema.Wahl)
-                    Pruefe.Gleich(Zaehlung(vorher.Vorschau), Zaehlung(nachher.Ergebnis! with { Protokoll = Array.Empty<string>() }), vorher.Titel);
-                Pruefe.Gleich(n, sitzung.Abgehalten.Count);
-                Pruefe.Wahr(sitzung.StimmeVerboten(nachher, spieler)!.Contains("schon abgestimmt"), "abgehalten");
+                Pruefe.Gleich(n, punkt.Nummer);
+                Pruefe.Wahr(punkt.Ergebnis is not null && punkt.Ergebnis.Protokoll.Count > 0, $"{punkt.Titel}: Ergebnis mit Protokoll");
+                if (!punkt.Stimmen.Any(s => s.Los) && !punkt.Vorschau.Stichentscheid || punkt.Thema != Sitzungsthema.Wahl)
+                    Pruefe.Gleich(Zaehlung(punkt.Vorschau), Zaehlung(punkt.Ergebnis! with { Protokoll = Array.Empty<string>() }), punkt.Titel);
+                Pruefe.Wahr(sitzung.StimmeVerboten(punkt, spieler)!.Contains("schon abgestimmt"), "abgehalten");
             }
-            Pruefe.Gleich(anzahl, n);
-            Pruefe.Gleich<Ratssitzung?>(null, sim.Ratssitzung);
             Pruefe.Gleich($"{jahr}", string.Join(",", jahre));
-            Pruefe.Gleich(sitzung, w.Rat.LetzteRatssitzung);
             Pruefe.Gleich(Fronstatut.FreieStadt, w.Statut);
             Pruefe.Gleich((Konfession?)Konfession.Katholisch, w.Glaube.Stadtglaube);
             Pruefe.Gleich("Hinnerk Tannenkamp", w.Rat.AmtNamens("Zöllner")!.Inhaber);
             Pruefe.Gleich("Hinnerk Tannenkamp", sitzung.Abgehalten.Single(p => p.Amt?.Name == "Zöllner").Ergebnis!.Gewaehlt);
-            // Danach läuft die Zeit wieder.
+            // Die Zeit läuft gleich weiter, Speichern geht.
             var minuten = sim.Zeit.VergangeneMinuten;
             sim.Tick();
             Pruefe.Gleich(minuten + 1, sim.Zeit.VergangeneMinuten);
+            Pruefe.Gleich<string?>(null, Speicherung.SpeichernVerboten(sim));
         }),
 
-        ("Ratssitzung: Der Spieler stimmt live – sein Nein kippt Statut und Glauben, seine Stimme entscheidet die Wahl", () =>
+        ("Ratssitzung: Der Spieler stimmt in der Stimmrunde – sein Nein kippt Statut und Glauben, seine Stimme entscheidet die Wahl; in der Sitzung wird nur abgestimmt", () =>
         {
             var (sim, w, spieler, reformer, bewerber, _) = Aufbau();
             Bewerben(w, bewerber);
-            w.RatssitzungAnhalten = _ => true;
-            BisJahresende(sim);
-            var sitzung = sim.Ratssitzung!;
-
-            var statut = sitzung.AktuellerPunkt!;
+            BisStimmrunde(sim);
+            var statut = w.Rat.Stimmrunde(spieler).Single(p => p.Thema == Sitzungsthema.Statut);
             Pruefe.Gleich(true, statut.Vorschau.Angenommen);
-            Pruefe.Gleich<string?>(null, sitzung.StimmeVerboten(statut, spieler));
             Ok(w, spieler, new StatutStimme(false));
-            statut = sitzung.AktuellerPunkt!;
+            statut = w.Rat.Stimmrunde(spieler).Single(p => p.Thema == Sitzungsthema.Statut);
             Pruefe.Gleich((bool?)false, statut.Stimmen.Single(s => s.Haus == spieler).Ja);
             Pruefe.Gleich("Stimme des Hauses.", statut.Stimmen.Single(s => s.Haus == spieler).Begruendung);
             Pruefe.Gleich(false, statut.Vorschau.Angenommen);
-            // Die Stimme zum nächsten Punkt geht schon jetzt; alles andere wartet, bis die Sitzung vorbei ist.
             Ok(w, spieler, new StadtglaubeStimme(false));
             Ok(w, spieler, new WahlStimme("Zöllner", "Bewerber"));
-            Abgelehnt(w, spieler, new AmtBewerben("Kämmerer"), "Ratssitzung läuft");
-            Abgelehnt(w, reformer, new Schenken("Ulrich Wendelstein", 10), "Ratssitzung läuft");
-            Pruefe.Gleich(4, sim.RatssitzungWeiter()!.Ergebnis!.Nein);
-            var glaubeVorher = sitzung.AktuellerPunkt!;
+            var glaubeVorher = w.Rat.Stimmrunde(spieler).Single(p => p.Thema == Sitzungsthema.Stadtglaube);
             Pruefe.Gleich((bool?)false, glaubeVorher.Stimmen.Single(s => s.Haus == spieler).Ja);
-            Pruefe.Gleich(glaubeVorher.Vorschau.Nein, sim.RatssitzungWeiter()!.Ergebnis!.Nein);
+            // In der Sitzung (aus ihrer Meldung) wird nur abgestimmt – alles andere wartet, bis sie vorbei ist.
+            var inDerSitzung = new List<Befehlsergebnis>();
+            InDerSitzung(w, () =>
+            {
+                inDerSitzung.Add(w.Ausfuehren(spieler, new AmtBewerben("Kämmerer")));
+                inDerSitzung.Add(w.Ausfuehren(reformer, new Schenken("Ulrich Wendelstein", 10)));
+            });
+            BisJahresende(sim);
+            Pruefe.Gleich(2, inDerSitzung.Count);
+            Pruefe.Wahr(inDerSitzung.All(e => !e.Erfolg && e.Meldung.Contains("Ratssitzung läuft")), string.Join(" | ", inDerSitzung.Select(e => e.Meldung)));
+            var sitzung = w.Rat.LetzteRatssitzung!;
+            Pruefe.Gleich(4, sitzung.Abgehalten.Single(p => p.Thema == Sitzungsthema.Statut).Ergebnis!.Nein);
+            Pruefe.Gleich(glaubeVorher.Vorschau.Nein, sitzung.Abgehalten.Single(p => p.Thema == Sitzungsthema.Stadtglaube).Ergebnis!.Nein);
             Abgelehnt(w, spieler, new StatutStimme(true), "kein Antrag zum Statut"); // schon abgestimmt
-            sim.RatssitzungAbschliessen();
-            Pruefe.Gleich<Ratssitzung?>(null, sim.Ratssitzung);
             Pruefe.Gleich(Fronstatut.Bestienfron, w.Statut);
             Pruefe.Gleich(bewerber, w.Rat.AmtNamens("Zöllner")!.Konto);
-            var wahl = w.Rat.LetzteRatssitzung!.Abgehalten.Single(p => p.Amt?.Name == "Zöllner");
+            var wahl = sitzung.Abgehalten.Single(p => p.Amt?.Name == "Zöllner");
             Pruefe.Gleich("Bewerber", wahl.Ergebnis!.Gewaehlt);
             Pruefe.Gleich(3, wahl.Ergebnis.Zaehlung.Single(z => z.Haus == bewerber).Stimmen);
         }),
 
-        ("Ratssitzung: Ohne Halt (Tests, Messung) läuft alles wie mit Halt und sofortigem „Überspringen“ – Spielstand zeichengleich", () =>
-        {
-            var texte = new List<string>();
-            foreach (var halt in new[] { false, true })
-            {
-                var (sim, w, spieler, reformer, bewerber, _) = Aufbau(startwert: 11);
-                Bewerben(w, bewerber);
-                Ok(w, spieler, new StatutStimme(false));
-                if (halt) w.RatssitzungAnhalten = _ => true;
-                for (var j = 0; j < 2; j++)
-                {
-                    BisJahresende(sim);
-                    if (!halt || j == 0) Pruefe.Gleich(halt, sim.Ratssitzung is not null, $"Halt im Jahr {j}");
-                    sim.RatssitzungAbschliessen();
-                }
-                texte.Add(Speicherung.Speichern(sim, spieler, new DateTime(2026, 10, 25)));
-            }
-            Pruefe.Gleich(texte[0], texte[1]);
-        }),
-
-        ("Ratssitzung: Ohne Punkte (keine Anträge, keine Wahl) hält die Partie nicht an; während der Sitzung ruht die Zeit und Speichern ist gesperrt", () =>
+        ("Ratssitzung: Ohne Punkte (keine Anträge, keine Wahl) keine Sitzung; während der Sitzung ruht die Zeit und Speichern ist gesperrt", () =>
         {
             var sim = NeueSimulation();
             var w = sim.Wirtschaft!;
-            var gefragt = 0;
-            w.RatssitzungAnhalten = _ => { gefragt++; return true; };
+            var gesehen = false;
+            InDerSitzung(w, () => gesehen = true);
             BisJahresende(sim);
-            Pruefe.Gleich(0, gefragt);
+            Pruefe.Wahr(!gesehen, "keine Sitzung ohne Punkte");
             Pruefe.Gleich<Ratssitzung?>(null, sim.Ratssitzung);
 
             var (sim2, w2, spieler, _, _, _) = Aufbau();
-            w2.RatssitzungAnhalten = _ => true;
+            var geprueft = false;
+            InDerSitzung(w2, () =>
+            {
+                geprueft = true;
+                var minuten = sim2.Zeit.VergangeneMinuten;
+                sim2.Tick();
+                Pruefe.Gleich(0, sim2.Aktualisieren(60));
+                Pruefe.Gleich(minuten, sim2.Zeit.VergangeneMinuten);
+                Pruefe.Wahr(sim2.Bote.ZeitSteht, "Die Zeit steht in der Sitzung");
+                Pruefe.Wahr(Speicherung.SpeichernVerboten(sim2)!.Contains("Ratssitzung"), "Speichern gesperrt");
+                var geworfen = false;
+                try { Speicherung.Speichern(sim2, spieler); } catch (InvalidOperationException) { geworfen = true; }
+                Pruefe.Wahr(geworfen, "Speichern wirft");
+            });
             BisJahresende(sim2);
-            var minuten = sim2.Zeit.VergangeneMinuten;
-            sim2.Tick();
-            Pruefe.Gleich(0, sim2.Aktualisieren(60));
-            Pruefe.Gleich(minuten, sim2.Zeit.VergangeneMinuten);
-            Pruefe.Wahr(Speicherung.SpeichernVerboten(sim2)!.Contains("Ratssitzung"), "Speichern gesperrt");
-            var geworfen = false;
-            try { Speicherung.Speichern(sim2, spieler); } catch (InvalidOperationException) { geworfen = true; }
-            Pruefe.Wahr(geworfen, "Speichern wirft");
-            // Die Oberfläche kann auch nein sagen – dann läuft die Sitzung durch wie ohne Halt.
-            var (sim3, w3, _, _, _, _) = Aufbau();
-            w3.RatssitzungAnhalten = s => s.Anzahl > 10;
-            BisJahresende(sim3);
-            Pruefe.Gleich<Ratssitzung?>(null, sim3.Ratssitzung);
-            Pruefe.Wahr(w3.Rat.LetzteRatssitzung!.Abgehalten.Count >= 4 && w3.Rat.LetzteRatssitzung.IstBeendet, "durchgelaufen");
-            Pruefe.Gleich<string?>(null, Speicherung.SpeichernVerboten(sim3));
+            Pruefe.Wahr(geprueft, "In der Sitzung geprüft");
+            Pruefe.Gleich<Ratssitzung?>(null, sim2.Ratssitzung);
+            Pruefe.Wahr(w2.Rat.LetzteRatssitzung!.Abgehalten.Count >= 4 && w2.Rat.LetzteRatssitzung.IstBeendet, "durchgelaufen");
+            Pruefe.Gleich<string?>(null, Speicherung.SpeichernVerboten(sim2));
         }),
 
         ("Ratssitzung: Ein Gleichstand bei der Wahl zeigt die Vorschau als Los; im Ergebnis steht der gezogene Kandidat", () =>
@@ -278,9 +284,8 @@ static class RatssitzungTests
             var vorschau = w.Rat.Sitzungsvorschau().Single();
             Pruefe.Wahr(vorschau.Stimmen.All(s => s.Los) && vorschau.Vorschau.Stichentscheid, string.Join(" | ", vorschau.Stimmen.Select(s => s.Begruendung)));
             Pruefe.Wahr(vorschau.Stimmen.All(s => s.Begruendung.Contains("Los")), vorschau.Stimmen[0].Begruendung);
-            w.RatssitzungAnhalten = _ => true;
             BisJahresende(sim);
-            var ergebnis = sim.RatssitzungWeiter()!;
+            var ergebnis = w.Rat.LetzteRatssitzung!.Abgehalten.Single();
             Pruefe.Wahr(ergebnis.Ergebnis!.Gewaehlt is "Anna" or "Berta", ergebnis.Ergebnis.Gewaehlt ?? "niemand");
             Pruefe.Gleich(ergebnis.Ergebnis.Gewaehlt, zoellner.Inhaber);
             Pruefe.Gleich(ergebnis.Stimmen.Count, ergebnis.Ergebnis.Zaehlung.Sum(z => z.Stimmen));
@@ -289,7 +294,7 @@ static class RatssitzungTests
             Pruefe.Wahr(ergebnis.Stimmen.All(s => s.Begruendung.Contains("Das Los fiel auf")), ergebnis.Stimmen[0].Begruendung);
         }),
 
-        ("Ratssitzung: Zum Pflaster stimmt der Spieler nur live in der Sitzung – sein Nein kippt den Antrag", () =>
+        ("Ratssitzung: Zum Pflaster stimmt der Spieler erst in der Stimmrunde – sein Nein kippt den Antrag", () =>
         {
             var katalog = Gebaeudekatalog.AusDatei(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "katalog.json"));
             var daten = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
@@ -306,23 +311,61 @@ static class RatssitzungTests
                 Ok(w, spieler, new WegPflasterBeantragen(nr, 0, 40));
                 Abgelehnt(w, nachbar, new PflasterStimme(false), "erst in der Stimmrunde");
                 Abgelehnt(w, spieler, new PflasterStimme(false), "stimmt ohnehin dafür");
-                w.RatssitzungAnhalten = _ => true;
-                BisJahresende(sim);
-                var sitzung = sim.Ratssitzung!;
-                var punkt = sitzung.Punkte.Single(p => p.Thema == Sitzungsthema.Pflaster);
-                Pruefe.Wahr(punkt.Text.Contains("Hauptstraße") && punkt.Begruendung.Contains("Karren"), $"{punkt.Text} – {punkt.Begruendung}");
-                while (sitzung.AktuellerPunkt!.Thema != Sitzungsthema.Pflaster) sim.RatssitzungWeiter();
-                var vorher = sitzung.AktuellerPunkt!;
+                BisStimmrunde(sim);
+                var vorher = w.Rat.Stimmrunde(nachbar).Single(p => p.Thema == Sitzungsthema.Pflaster);
+                Pruefe.Wahr(vorher.Text.Contains("Hauptstraße") && vorher.Begruendung.Contains("Karren"), $"{vorher.Text} – {vorher.Begruendung}");
                 Pruefe.Wahr(vorher.Stimmen.Single(s => s.Haus == nachbar).Frei, "Nachbar frei");
                 Pruefe.Wahr(!vorher.Stimmen.Single(s => s.Haus == spieler).Frei, "Antragsteller nicht frei");
+                Pruefe.Wahr(w.Rat.Stimmrunde(spieler).All(p => p.Thema != Sitzungsthema.Pflaster), "Der Antragsteller stimmt nicht in der Stimmrunde");
                 if (nein) Ok(w, nachbar, new PflasterStimme(false));
-                var p2 = sitzung.AktuellerPunkt!;
-                var ergebnis = sim.RatssitzungWeiter()!.Ergebnis!;
+                var p2 = w.Rat.Stimmrunde(nachbar).Single(p => p.Thema == Sitzungsthema.Pflaster);
+                BisJahresende(sim);
+                var ergebnis = w.Rat.LetzteRatssitzung!.Abgehalten.Single(p => p.Thema == Sitzungsthema.Pflaster).Ergebnis!;
                 Pruefe.Gleich(Zaehlung(p2.Vorschau), Zaehlung(ergebnis with { Protokoll = Array.Empty<string>() }));
                 Pruefe.Gleich(nein ? 1 : 0, ergebnis.Nein - vorher.Vorschau.Nein, "das Nein des Spielers zählt");
-                sim.RatssitzungAbschliessen();
                 Pruefe.Wahr(w.Wegebau.Antrag is null, "erledigt");
             }
+        }),
+
+        ("Ratssitzung: Das Fest gilt dem Jahr nach der Sitzung – Stimmrunde, Sitzung, Protokoll und Wirkung nennen dasselbe Jahr (Nutzer 30.11.2026)", () =>
+        {
+            var (sim, w, spieler, reformer, _, _) = Aufbau();
+            BisStimmrunde(sim);
+            var jahr = sim.Zeit.Jahr; // die Sitzung dieses Jahres tagt am Jahreswechsel jahr/jahr+1
+            var festjahr = jahr + 1;
+            Ok(w, spieler, new RatsantragStimme(Antragsart.Fest, true)); // damit das Fest sicher angenommen wird
+            var vorab = w.Rat.Stimmrunde(spieler).Single(p => p.Antragsart == Antragsart.Fest);
+            Pruefe.Wahr(vorab.Text.Contains($"Fest im Jahr {festjahr} "), vorab.Text);
+            Pruefe.Wahr(vorab.Vorschau.Angenommen, "Das Fest sollte angenommen werden.");
+            var antrag = w.Ratsantraege.Antrag(Antragsart.Fest)!;
+            Pruefe.Gleich(vorab.Text, w.Ratsantraege.Beschreibung(antrag));
+            Pruefe.Gleich(vorab.Text, w.Ratsantraege.Beschreibung(antrag, jahr));
+            Pruefe.Gleich(festjahr, Ratsantraege.FestjahrZurSitzung(jahr));
+            string? textInDerSitzung = null;
+            InDerSitzung(w, () =>
+            {
+                Pruefe.Gleich(festjahr, w.Jahr); // die Jahresrechnung steht in der Sitzung schon im neuen Jahr …
+                textInDerSitzung = w.Ratsantraege.Beschreibung(antrag, w.Rat.LaufendeSitzung!.Jahr); // … die Sitzung nennt ihr Jahr
+            });
+            BisJahresende(sim);
+            Pruefe.Gleich(vorab.Text, textInDerSitzung);
+            var sitzung = w.Rat.LetzteRatssitzung!;
+            Pruefe.Gleich(jahr, sitzung.Jahr);
+            var punkt = sitzung.Abgehalten.Single(p => p.Antragsart == Antragsart.Fest);
+            Pruefe.Gleich(vorab.Text, punkt.Text); // die Szene zeigt denselben Text wie die Stimmrunde
+            Pruefe.Wahr(punkt.Ergebnis!.Angenommen, "angenommen");
+            var protokoll = string.Join(" | ", punkt.Ergebnis.Protokoll);
+            Pruefe.Wahr(protokoll.Contains($"Fest im Jahr {festjahr} ") && protokoll.Contains($"Im Jahr {festjahr} feiert die Stadt"), protokoll);
+            Pruefe.Wahr(!protokoll.Contains($"{festjahr + 1}"), "kein Jahr danach: " + protokoll);
+            // Die Wirkung: genau im Jahr nach der Sitzung.
+            Pruefe.Gleich((int?)festjahr, w.Ratsantraege.FestJahr);
+            Pruefe.Gleich(festjahr, sim.Zeit.Jahr);
+            Pruefe.Wahr(w.Ratsantraege.FestLaeuft, "Das Fest läuft im Jahr nach der Sitzung.");
+            Pruefe.Wahr(w.Ratsantraege.AnsehenBonus(reformer) > 0, "Ansehen im Festjahr");
+            // Ein neuer Festantrag nach der Sitzung gilt dem Jahr nach der nächsten Sitzung.
+            Pruefe.Wahr(w.Ratsantraege.Beschreibung(new Ratsantrag(Antragsart.Fest, reformer)).Contains($"Fest im Jahr {festjahr + 1} "), "nächstes Fest");
+            BisJahresende(sim);
+            Pruefe.Wahr(!w.Ratsantraege.FestLaeuft, "Im Jahr danach ist das Fest vorbei.");
         }),
     };
 }

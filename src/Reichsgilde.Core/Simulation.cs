@@ -54,40 +54,11 @@ public sealed class Simulation
     public event Action? PartieBeendet;
 
     /// <summary>
-    /// Die Ratssitzung, vor der die Partie am Jahresende anhält (null = keine): Die Zeit ruht, <see cref="Aktualisieren"/> und
-    /// <see cref="Tick"/> tun nichts, bis <see cref="RatssitzungWeiter"/> den letzten Punkt abgehalten hat. Ob angehalten wird,
-    /// entscheidet <see cref="Stadtwirtschaft.RatssitzungAnhalten"/>.
+    /// Die Ratssitzung, die gerade abgehalten wird (null = keine). Seit der Stimmrunde (Ratssitzung PR 8) hält der Kern die Sitzung am
+    /// Jahresende immer in einem Zug ab – von außen ist sie darum zwischen zwei Ticks nie zu sehen, nur während der Jahresabrechnung
+    /// (z. B. in Meldungen). Die Abfragen darauf bleiben als Schutz.
     /// </summary>
     public Politik.Ratssitzung? Ratssitzung => Wirtschaft?.Rat.LaufendeSitzung;
-
-    /// <summary>Was nach der angehaltenen Sitzung noch aussteht: das beendete Jahr und die Tagesphase vor dem Jahreswechsel.</summary>
-    private (int Jahr, Tagesphase AltePhase)? _nachDerSitzung;
-
-    /// <summary>
-    /// Hält den aktuellen Punkt der laufenden Ratssitzung ab und gibt ihn mit Ergebnis zurück (null: keine Sitzung).
-    /// Nach dem letzten Punkt läuft die Jahresabrechnung zu Ende (<see cref="JahrBeendet"/>, Spielende), danach läuft die Zeit wieder.
-    /// </summary>
-    public Politik.Sitzungspunkt? RatssitzungWeiter()
-    {
-        if (Ratssitzung is not { } sitzung) return null;
-        var punkt = sitzung.PunktAbhalten();
-        if (sitzung.IstBeendet && _nachDerSitzung is { } rest)
-        {
-            _nachDerSitzung = null;
-            Wirtschaft!.JahresabrechnungAbschliessen(Zeit.Jahr);
-            JahrAbschliessen(rest.Jahr);
-            if (!IstBeendet && Zeit.Tagesphase != rest.AltePhase)
-                PhaseBegonnen?.Invoke(Zeit.Tagesphase);
-        }
-        return punkt;
-    }
-
-    /// <summary>„Überspringen“: alle übrigen Punkte der laufenden Ratssitzung abhalten und die Jahresabrechnung beenden.</summary>
-    public void RatssitzungAbschliessen()
-    {
-        while (Ratssitzung is not null)
-            RatssitzungWeiter();
-    }
 
     /// <param name="einstellungen">Partie-Einstellungen; ohne Angabe die Standardwerte.</param>
     /// <param name="zeit">Startzeitpunkt; ohne Angabe Frühling 1400, 04:00.</param>
@@ -147,12 +118,8 @@ public sealed class Simulation
 
             Zeit.Weiter();
 
-            if (Zeit.Jahr != altesJahr && !Jahresabrechnung(altesJahr))
-            {
-                _nachDerSitzung = (altesJahr, altePhase); // die Partie hält vor der Ratssitzung an
-                Bote.LueckeMelden($"Ratssitzung {altesJahr} angehalten – ihre Schritte sind noch keine Befehle.");
-                return;
-            }
+            if (Zeit.Jahr != altesJahr)
+                Jahresabrechnung(altesJahr);
 
             if (!IstBeendet && Zeit.Tagesphase != altePhase)
                 PhaseBegonnen?.Invoke(Zeit.Tagesphase);
@@ -163,13 +130,11 @@ public sealed class Simulation
         }
     }
 
-    /// <returns>false, wenn die Partie vor der Ratssitzung anhält – den Rest erledigt <see cref="RatssitzungWeiter"/>.</returns>
-    private bool Jahresabrechnung(int beendetesJahr)
+    /// <summary>Jahresende: Abrechnung samt Ratssitzung (in einem Zug), dann <see cref="JahrBeendet"/> und die Prüfung des Spielendes.</summary>
+    private void Jahresabrechnung(int beendetesJahr)
     {
-        if (Wirtschaft?.Jahresabrechnung(Zeit.Jahr, Zeit) == false)
-            return false;
+        Wirtschaft?.Jahresabrechnung(Zeit.Jahr, Zeit);
         JahrAbschliessen(beendetesJahr);
-        return true;
     }
 
     private void JahrAbschliessen(int beendetesJahr)
@@ -217,7 +182,7 @@ public sealed class Simulation
     /// <summary>
     /// Vorspulen: <paramref name="minuten"/> Ticks sofort rechnen, wie sonst über viele Bilder – mit allen Ereignissen. Ein Befehl ist das
     /// nicht: Spulen ändert keine Regel, es rechnet nur schneller; ein <see cref="Mehrspieler.Befehlsprotokoll"/> kennt den Endtick und spielt
-    /// es von selbst gleich ab. Im Mehrspieler wäre es Sache des Zugtakts des Gastgebers. Hält an, wenn eine Ratssitzung anhält oder die Partie
+    /// es von selbst gleich ab. Im Mehrspieler wäre es Sache des Zugtakts des Gastgebers. Hält an, wenn die Partie
     /// endet. Setzt <see cref="MitEntwicklerhilfe"/> nicht, braucht aber <see cref="EntwicklerErlaubt"/>.
     /// </summary>
     public Befehlsergebnis Vorspulen(long minuten)
@@ -257,8 +222,8 @@ public sealed class Simulation
     }
 
     /// <summary>
-    /// Über den Jahreswechsel vorspulen: Jahresabrechnung, Gerichtstag und Ratssitzung mit Wahlen (hält die Oberfläche sie an, steht sie danach
-    /// in <see cref="Ratssitzung"/>). Ratssitzung und Wahl gibt es nur am Jahresende – „jetzt“ heißt darum: bis dorthin spulen.
+    /// Über den Jahreswechsel vorspulen: Jahresabrechnung, Gerichtstag und Ratssitzung mit Wahlen (danach in
+    /// <see cref="Politik.Stadtrat.LetzteRatssitzung"/>). Ratssitzung und Wahl gibt es nur am Jahresende – „jetzt“ heißt darum: bis dorthin spulen.
     /// </summary>
     public Befehlsergebnis VorspulenBisRatssitzung() => Vorspulen(Spielzeit.MinutenProTag - Zeit.MinuteImTag);
 

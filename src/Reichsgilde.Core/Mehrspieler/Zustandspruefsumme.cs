@@ -20,7 +20,7 @@ public static class Zustandspruefsumme
 {
     private static readonly JsonSerializerOptions Kompakt = new(Speicherung.Optionen) { WriteIndented = false };
 
-    /// <summary>Die Prüfsumme als 64 Zeichen Hexadezimal (klein) – null während einer angehaltenen Ratssitzung (dann lässt sich nicht speichern).</summary>
+    /// <summary>Die Prüfsumme als 64 Zeichen Hexadezimal (klein) – null während einer laufenden Ratssitzung (dann lässt sich nicht speichern).</summary>
     public static string? Berechnen(Simulation simulation)
     {
         if (Speicherung.SpeichernVerboten(simulation) is not null) return null;

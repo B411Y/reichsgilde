@@ -310,7 +310,8 @@ static class EntwicklerTests
 
         ("Entwickler: Kein Entwicklerbefehl und kein Vorspulen während der Ratssitzung – danach wieder", () =>
         {
-            // Eine Sitzung erzwingen: Ein Ratsmitglied beantragt ein Statut, die Partie hält vor der Sitzung an (wie mit Oberfläche).
+            // Eine Sitzung erzwingen: Ein Ratsmitglied beantragt ein Statut. Die Sitzung läuft am Jahresende in einem Zug – hineinschauen
+            // lässt sich nur aus einer ihrer Meldungen (dort läuft ein Tick, darum am Boten vorbei direkt an die Wirtschaft).
             var sim = StadtkasseTests.NeueSimulation();
             var w = sim.Wirtschaft!;
             var reformer = StadtkasseTests.Haus(w, "Reformer", 50_000);
@@ -320,19 +321,23 @@ static class EntwicklerTests
             sim.EntwicklerErlaubt = true;
             var antrag = sim.Bote.SofortAusfuehren(reformer, new StatutBeantragen(Fronstatut.FreieStadt));
             Pruefe.Wahr(antrag.Erfolg, antrag.Meldung);
-            w.RatssitzungAnhalten = _ => true;
             Ok(sim, spieler, new EntwicklerGulden(1)); // vor der Sitzung geht es
+            var gesehen = false;
+            RatssitzungTests.InDerSitzung(w, () =>
+            {
+                gesehen = true;
+                var vermoegen = spieler.Vermoegen;
+                var gulden = w.Ausfuehren(spieler, new EntwicklerGulden(1));
+                Pruefe.Wahr(!gulden.Erfolg && gulden.Meldung.Contains("Ratssitzung", StringComparison.Ordinal), gulden.Meldung);
+                Pruefe.Ungefaehr(vermoegen, spieler.Vermoegen, 0);
+                var minute = sim.Zeit.VergangeneMinuten;
+                var spulen = sim.Vorspulen(5);
+                Pruefe.Wahr(!spulen.Erfolg && spulen.Meldung.Contains("Ratssitzung", StringComparison.Ordinal), spulen.Meldung);
+                Pruefe.Gleich(minute, sim.Zeit.VergangeneMinuten);
+            });
             var e = sim.VorspulenBisRatssitzung();
-            Pruefe.Wahr(e.Erfolg && e.Meldung.Contains("Ratssitzung beginnt", StringComparison.Ordinal), e.Meldung);
-            Pruefe.Wahr(sim.Ratssitzung is not null, "Die Sitzung sollte anhalten.");
-            var vermoegen = spieler.Vermoegen;
-            Abgelehnt(sim, spieler, new EntwicklerGulden(1), "Ratssitzung");
-            Pruefe.Ungefaehr(vermoegen, spieler.Vermoegen, 0);
-            var minute = sim.Zeit.VergangeneMinuten;
-            var spulen = sim.Vorspulen(5);
-            Pruefe.Wahr(!spulen.Erfolg && spulen.Meldung.Contains("Ratssitzung", StringComparison.Ordinal), spulen.Meldung);
-            Pruefe.Gleich(minute, sim.Zeit.VergangeneMinuten);
-            sim.RatssitzungAbschliessen();
+            Pruefe.Wahr(e.Erfolg && gesehen, e.Meldung);
+            Pruefe.Wahr(sim.Ratssitzung is null && w.Rat.LetzteRatssitzung is { IstBeendet: true }, "Die Sitzung läuft in einem Zug.");
             Ok(sim, spieler, new EntwicklerGulden(1));
             Pruefe.Wahr(sim.Vorspulen(5).Erfolg, "Nach der Sitzung sollte Vorspulen gehen.");
         }),
