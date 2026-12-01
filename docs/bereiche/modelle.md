@@ -4,10 +4,10 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Offen
 
-- (von Teamleiter) Texturen auf malerischen Realismus umstellen, Rezept `malerisch()` (Beschluss 29.11.2026, siehe „Malerischer Realismus“ in `docs/bereiche/darstellung.md`): Boden, Materialbibliothek und Neubau (Häuser, Dächer, Rathaus, Dom) sind umgestellt; Pferd (Fell-Schicht der Bibliothek, #577) und Wasser (Bilder) sind umgestellt, der Himmel hat keine Bilder (nur Shader, Bereich darstellung: Palette C in `himmel*.gdshader` und `wetter.gdshaderinc` wäre deren Sache); offen Rest (Brücke `bruecke/*`, Feuer, Zeilen-/AO-Atlanten bleiben).
+- (von Teamleiter) Umstellung auf den malerischen Realismus abgeschlossen (Schritte 1 bis 5). Reste: Waren-Icons in `modelle/oberflaeche` kommen mit dem UI-Neudesign; Himmel-Farben in `himmel*.gdshader` und `wetter.gdshaderinc` wären Sache von darstellung; Entscheidung des Nutzers über die alten Einzelblätter (Liste `docs/modelle/malerisch_rest/einzelblaetter_liste.md`, 25 Blätter, ca. 255 MB, nicht gelöscht).
 - (von Modelle) Neuer Dom im Spiel noch nicht im Bild geprüft (Kölner Hülle, probestadt ohne Dom); nur die Blattvorschauen sind angesehen.
 - (von Modelle) Die Einzelblätter `neubau/*trim*.png` (Häuser, Innen, `rathaus_trim_*`) werden zur Laufzeit nicht geladen und liegen noch im alten Stil; sie sind nur Quelle der Ebenen. Löschen oder gleich umrechnen, sobald die Ebenen nicht mehr aus dem Git-Stand `411cdbcf` entstehen sollen. Innenblätter sind nur sanft gemalt (Teppich, Karte, Bücher, Schachbrett würden mit einer Rampe verlieren); Wunsch nach stärkerem Look: Bänder je Innenblatt einzeln zuordnen.
-- (von Modelle, an Darstellung) Shader des Geländes (`boden*.gdshader*`, `acker`, `gras`, `fernland`, `bodennebel`) und Fels-Farbe in `fels.gdshaderinc` an die Palette C angleichen (Inventur G4, G7, G8); `strukturen.png` (G3, Niedrig-Stufe der Modelle) fällt mit der Bibliothek an.
+- (von Modelle, an Darstellung) Shader des Geländes (`boden*.gdshader*`, `acker`, `gras`, `fernland`, `bodennebel`) und Fels-Farbe in `fels.gdshaderinc` an die Palette C angleichen (Inventur G4, G7, G8); `strukturen.png` ist seit Schritt 5 umgestellt.
 - (von Spiel-KI) Zu jedem neuen Modell die `.glb.import` mitcommitten: Godot legt sie beim ersten Import an (`--headless --import --path game`). Fehlten bisher bei Alchimist, Steinmetz, Tischler, Wirt, Prediger, Dieb, Gardist, Geldleiher und Parfumeur und kamen in PR #111, #115, #119 und #123 nach.
 
 - (Völker-Passanten) Bart-Netz des Zwergs in Blender umbauen: Bart mit Maske (weicher, sichtbar vom Gesicht abgesetzter Rand, Zöpfe getrennt gewichtet); der jetzige Bart wirkt aus der Nähe noch wie ein aufgesetztes Tuch
@@ -58,6 +58,15 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 
 ## Entscheidungen
+
+### Malerischer Rest (PR #584)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Geprüft statt Inventur | Jede Datei erst auf Laden zur Laufzeit geprüft (`grep` in Skripten, Shadern, Daten). Geladen und umgestellt: `bruecke/bruecke_ebenen_*` (Klappbrücke), `sockel/sockel_bruchstein.png`, `stoff/stoff_*` (Wandbehang), `eis/eis_relief_normal.jpg`, `strukturen.png` (Niedrig-Stufe und Rückfall der Modelle), `fels/fels_struktur.png`. Skript `tools/modelle/malerisch/rest.py` (Quelle Git-Stand `411cdbcf`, Lauf wiederholbar) | 01.12.2026 |
+| Rezept | Brücke wie die Neubauten (`neubau.py`): je Band ein Stoff, Quader und Werkstein V1, Bohlen und Balken V3, Eisen V1, Schiefer blaugrau; Werkstein bewusst als Quader (mit Sandstein wurde der Streifen gelb). Sockel V1 Bruchstein, mittlere Helligkeit wie vorher. Wandbehang nur sanft (V3 machte Tarnflecken aus dem Gewebe). Eis, Fels-Struktur und Strukturen: Neigung auf 50 % und weicher, kachelbar | 01.12.2026 |
+| Nicht angefasst | Feuer: `flamme_*.png` sind Flipbook-Effekte, `rauschen.png` reines Rauschen, Glut-, Asche- oder Holztexturen gibt es nicht (Glut und Rauch sind Shader). Quaternius-Bilder in den GLB (Bäume, Steine, Props): schon handgemalt-stilisiert, JPEG im GLB, Wirkung klein. Bodenflecke und `neubau/bodenfleck.png`: schon vereinfacht und gedämpft. `pferd_abzeichen_*` (Masken), `boden.png` (nicht geladen), UI-Gegenstände (UI-Neudesign), AO-Atlanten, Einzelblätter (nur Liste) | 01.12.2026 |
+| Bilder | `docs/modelle/malerisch_rest/`: Klappbrücke Köln (Freie Kamera) und Heumarkt-Häuser, Tag (ca. 9 Uhr) und Abend (ca. 18 Uhr), links vorher, rechts nachher. Befund: Brückenstein wärmer und etwas heller (grau-grün zu beige-braun), Dach blaugrauer, Bohlen brauner, keine Nähte; Sockel und Kleinteile im Spiel kaum zu unterscheiden (kleine Flächen). Feuer unverändert (kein Vorher/Nachher) | 01.12.2026 |
 
 ### Malerisches Wasser und Himmel (PR #583)
 

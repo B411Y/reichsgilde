@@ -8,6 +8,7 @@ Wandelt die Boden-Texturen in weich gemalte Flächen um (Palette C „Spätmitte
 | `kuwahara_blender.py` | läuft in Blender (`-b -P`): anisotroper Kuwahara im Compositor, **nur mit `compositor_device = 'CPU'`** (GPU stürzt ohne Anzeige ab) |
 | `bibliothek.py` | Materialbibliothek der Modelle (Atlanten `modelle/*.webp`) |
 | `neubau.py` | Trim-Ebenen der Neubauten: Wohnhäuser samt Dächern, Innen, Rathaus, Dome (`neubau/*_ebenen_*.png`, `rathaus_innen_trim_*`, `dom*_trim_*`); je Band ein Stoff, Quelle Git-Stand `411cdbcf`; `python3 tools/modelle/malerisch/neubau.py haeuser\|innen\|rathaus\|dom` (ca. 80 s je Ebene); Schiefer-Bänder mit eigener blaugrauer Rampe `schiefer` (`paletten.json`) |
+| `rest.py` | Brücke und Kleinteile: `bruecke` (`bruecke_ebenen_*`, Bänder aus `klappbruecke_trim.py`), `sockel`, `stoff` (nur sanft), `eis`, `strukturen`, `fels` (Normalen auf 50 %, weicher); `python3 tools/modelle/malerisch/rest.py alle` (ca. 2 min), Quelle Git-Stand `411cdbcf`. Feuer, Quaternius-Bilder, Bodenflecke bleiben unberührt |
 | `paletten.json` | Palette C (OKLab, Hex) und die Rampe (Dunkel nach Hell) je Boden-Stoff |
 
 ## Rezept
