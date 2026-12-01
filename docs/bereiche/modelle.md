@@ -4,7 +4,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Offen
 
-- (von Teamleiter) Texturen auf malerischen Realismus umstellen, Rezept `malerisch()` (Beschluss 29.11.2026, siehe „Malerischer Realismus“ in `docs/bereiche/darstellung.md`): Boden, Materialbibliothek und Neubau (Häuser, Dächer, Rathaus, Dom) sind umgestellt; offen Pferd, Wasser, Himmel, Rest (Brücke `bruecke/*`, Feuer, Zeilen-/AO-Atlanten bleiben).
+- (von Teamleiter) Texturen auf malerischen Realismus umstellen, Rezept `malerisch()` (Beschluss 29.11.2026, siehe „Malerischer Realismus“ in `docs/bereiche/darstellung.md`): Boden, Materialbibliothek und Neubau (Häuser, Dächer, Rathaus, Dom) sind umgestellt; Pferd (Fell-Schicht der Bibliothek, #577) und Wasser (Bilder) sind umgestellt, der Himmel hat keine Bilder (nur Shader, Bereich darstellung: Palette C in `himmel*.gdshader` und `wetter.gdshaderinc` wäre deren Sache); offen Rest (Brücke `bruecke/*`, Feuer, Zeilen-/AO-Atlanten bleiben).
 - (von Modelle) Neuer Dom im Spiel noch nicht im Bild geprüft (Kölner Hülle, probestadt ohne Dom); nur die Blattvorschauen sind angesehen.
 - (von Modelle) Die Einzelblätter `neubau/*trim*.png` (Häuser, Innen, `rathaus_trim_*`) werden zur Laufzeit nicht geladen und liegen noch im alten Stil; sie sind nur Quelle der Ebenen. Löschen oder gleich umrechnen, sobald die Ebenen nicht mehr aus dem Git-Stand `411cdbcf` entstehen sollen. Innenblätter sind nur sanft gemalt (Teppich, Karte, Bücher, Schachbrett würden mit einer Rampe verlieren); Wunsch nach stärkerem Look: Bänder je Innenblatt einzeln zuordnen.
 - (von Modelle, an Darstellung) Shader des Geländes (`boden*.gdshader*`, `acker`, `gras`, `fernland`, `bodennebel`) und Fels-Farbe in `fels.gdshaderinc` an die Palette C angleichen (Inventur G4, G7, G8); `strukturen.png` (G3, Niedrig-Stufe der Modelle) fällt mit der Bibliothek an.
@@ -58,6 +58,14 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 
 ## Entscheidungen
+
+### Malerisches Wasser und Himmel (PR #583)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Was es gibt | Zur Laufzeit lädt nur `Wasserarten.cs` fünf Bilder aus `texturen/realistisches_wasser/` (Normalen A und B, Strömung, Schaum, Kaustik-Atlas). Der Himmel hat keine Bilddatei: Verlauf, Wolken und Sterne rechnen `himmel.gdshader`, `himmel_verlauf.gdshaderinc` und `wetter.gdshaderinc` aus Rauschen. Dort ist nichts umzustellen (Shader-Farben wären Sache von darstellung) | 01.12.2026 |
+| Rezept | `tools/modelle/malerisch/wasser_himmel.py` (numpy, in Blender): Normalen im Frequenzraum weichgezeichnet (A Sigma 1,6, B Sigma 3,0 Pixel) und die Neigung auf 85 % bzw. 70 % gesenkt, neu normiert; die breite Dünung bleibt, das feine Gekräusel wird flächiger, die Spiegelung lebt weiter. Schaum Sigma 2,2 und Kontrast 80 %, Kaustik je Bild des 4x4-Atlas Sigma 1,4, Kontrast 90 %, jeweils kachelbar und Mittelwert gleich. Strömungskarte unverändert (Verzerrung, keine Farbe). Gleiche Namen und Format, Quelle per `git show` (Stand `411cdbcf`), Lauf wiederholbar. Kein Shader-Code geändert | 01.12.2026 |
+| Bilder | `docs/modelle/malerisch_wasser_himmel/`: Köln am Rhein (Freie Kamera über der Klappbrücke) Morgen, Tag 10, Abend 16 und Nacht, Wasser nah und fern (`--wassertest`), je `_vorher` und `_nachher`. Befund: Wellen etwas ruhiger und flächiger, Glanz und Brechung bleiben, keine Nähte; der Himmel ist erwartungsgemäß gleich. Beschriftung: Der Start läuft während des Ladens etwa zwei Spielstunden weiter, `koeln_nacht` zeigt 22 Uhr, `koeln_morgen` den Morgen danach | 01.12.2026 |
 
 ### Malerischer Neubau (PR #581)
 
