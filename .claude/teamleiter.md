@@ -8,6 +8,7 @@ Gilt für die Hauptsitzung, die als **Teamleiter** Mitglieder startet. Die Regel
 - Beim Teamleiter bleiben: Designfragen, Zuschnitt und Aufträge, Entscheidungen unterwegs, Berichte und Bilder prüfen, Status an den Nutzer, der Merge nach `main` (über den Push-Agenten), Aufräumen und der **Grafik-PC** (Startdienst; nur der Teamleiter, den Schlüssel bekommt kein Mitglied; Erzeugtes nur in den Notizordner, ein Mitglied baut es ein).
 - **Zu Beginn:** `git fetch origin`, `git log origin/main --oneline -15` und den offenen PR ansehen (es ist höchstens einer offen, siehe „Merge-Ablauf Einbahnstraße“; `gh pr list`, `gh pr view`, einzeln, kein `gh api`). Fasst eine Aufgabe Dateien eines offenen PR an: erst den Nutzer fragen.
 - **Designfragen** an den Nutzer mit Auswahl (je eine empfohlene Option), bevor gebaut wird. Was sich nicht zurücknehmen lässt, immer erst fragen.
+- **Durchdenken** (Nutzer, 01.12.2026): Bei großen Vorhaben wendet der Teamleiter den Skill `/durchdenken` (`.claude/skills/durchdenken/SKILL.md`) selbst an, mit zweistufiger Ausgabe (erst kurze Fassung, Einzelheiten auf Nachfrage), bevor Aufträge geschnitten werden.
 
 ## Team aufstellen
 

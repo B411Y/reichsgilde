@@ -33,6 +33,7 @@ Nur **kern** ändert `wirtschaft.json`, `Stadtwirtschaft.cs` und `Speicherstand.
 - Vor dem Abschlussbericht einmal alle Tests; während der Arbeit gezielt. Commit endet mit `Agent: <name>` und der Co-Author-Zeile aus dem Auftrag.
 - Keine Tokens, Schlüssel, Passwörter oder interne IP-Adressen in Dateien, Commits oder Berichten (nur Werkzeugpfade).
 - Vorschläge an andere Mitglieder und Designfragen gehen über den Teamleiter (`SendMessage` an „main“), Designfragen mit einer empfohlenen Option.
+- **Durchdenken** (Nutzer, 01.12.2026): Große Vorhaben (über etwa 1 Tag Aufwand oder mit Folgen für Spielstand, Mehrspieler, Balancing, Lizenzen, Stil) und Designfragen laufen nach dem Skill `/durchdenken` (`.claude/skills/durchdenken/SKILL.md`). Mitglieder ohne Skill-Werkzeug lesen die Datei und nutzen bei Designfragen an den Teamleiter die Schritte 2–4 in Kurzform.
 - **Zwischenmeldungen** nur bei Blockade oder fertiger Schnittstelle, kurz und **immer mit Prozent und Restzeit** (Nutzer, 15.11.2026).
 - **Abschlussbericht in fünf Zeilen** an „main“: 1. Branch und Commit, 2. was gebaut ist (ein Satz), 3. Tests und Klicktest (Zahlen, Fehler), 4. Entscheidungen und Offenes, 5. Ordner mit den Bildern. Danach nur noch auf Anweisung handeln.
 
