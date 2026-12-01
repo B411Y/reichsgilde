@@ -111,6 +111,16 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kern-Tests angepasst | Mit Freigabe des Teamleiters: `Balancing2Tests` („Spitzel der KI …“) und `GerichtTests` („Eisenbart setzt Spitzel …“) geben dem KI-Haus im Aufbau zwei Betriebe. `GleichheitTests` 4711: Kein KI-Haus findet mehr Beweise gegen den Menschen, darum keine Erpresserbriefe an ihn. Das Skript antwortet zusätzlich um 4:30 (Krankheit und Geheimnis laufen um 6 Uhr ab), und der Ladepunkt mit offener Frage ist jetzt Minute(5, 4, 1). Prüfsummen und Ladepunkte bleiben unverändert. Folge im Spiel: Erpresserbriefe mit Beweisen schreiben nur noch KI-Häuser ab zwei Betrieben. | 30.11.2026 |
 | Tests | `KiSpitzelTests` (3): ein Betrieb in 4 Jahren kein Spitzel auf ein Haus, zwei Betriebe einer (Gegenprobe); mit zweien Jahr 1 einer, Jahr 2 keiner, Jahr 3 wieder einer; mit einem Betrieb bespitzelt die KI Ratsherren, und in zwei aufeinanderfolgenden Jahren gibt es zusammen höchstens einen Spitzel (mit einem und mit zwei Betrieben). Dazu `KiBriefSpeichernTests` (langsam, 12 s): eine KI mit zwei Betrieben bespitzelt den Menschen und schreibt einen Erpresserbrief, danach Speichern und Laden, der Mensch zahlt, beide Läufe haben am Jahresende dieselbe Prüfsumme. Er ersetzt die Abdeckung, die bis dahin der Gleichheitstest 4711 hatte. | 30.11.2026 |
 
+### Wagemutige KI gedämpft (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Anlass | Nutzer: „Die wagemutige KI kannst du auch gerne etwas dämpfen.“ Wagemutig geführt verloren sieben Berufe 35–48 % gegen das Mittel: eigene Taten (Gaunerei −106 statt +33 im Jahr), verlorene Prozesse (Gericht −285 statt −153), weniger Amtseinkommen. Diagnose (60 Partien): fast jedes Jahr eine Hetzschrift (≈ 230 Gulden, dazu eine Spur „Verleumdung“), Banden auch bei Diebstahl, der beim Hehler nur die Hälfte bringt, aber vor Gericht das Dreifache der Beute kostet. Eigene Klagen verlor sie nie – Klagen bleiben unverändert. | 01.12.2026 |
+| Drohende Buße | Vom Vorteil jeder Bandentat zieht sie Chance auf einen Beweis × Bußfaktor × Wert der Tat ab, aber nur zur Hälfte (`WagemutGefahrGewicht` 0,5): Sie bleibt mutiger als die Ausgewogene. Ergebnis: Einbruch ins Wohnhaus lohnt meist weiter, Diebstahl, Sabotage, Brand und Überfall nur bei wenig Zeugen. | 01.12.2026 |
+| Unter Beobachtung | Bespitzelt, am Pranger oder ein anderes Haus hat schon Beweise gegen sie (`BekannteSpuren`, wie beim Wachdienst): dann zählt die Spitzelchance mit, und kaum eine Tat lohnt – jede neue Tat käme in dieselbe Anklage. | 01.12.2026 |
+| Hetzschrift und Gift | Nur noch gegen das Haus direkt vor ihr (um Rang und Ämter ringend) und nicht unter Beobachtung (`GegenDenErstenLohnt`). Den Giftanschlag nahm sie sonst, sobald keine Bande mehr lohnte (Probe ohne diese Regel: 2,5 Anschläge je Partie). | 01.12.2026 |
+| Unverändert | Ausgewogen und vorsichtig (Abzug 0), Gaunerbudget, eigene Diebe (`Diebeszuege`), Erpressung, Schutzgeld, Wucher, Klagen; keine Wirtschaftswerte. | 01.12.2026 |
+
 ## Messungen
 
 Neue Messungen der Spiel-KI stehen hier (mit main-Commit), nicht mehr in `docs/WIRTSCHAFTSMODELL.md`. Ältere: dort bis §42 (Taschendiebe, PR #69).

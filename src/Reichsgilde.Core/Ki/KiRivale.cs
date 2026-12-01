@@ -1418,7 +1418,7 @@ public sealed partial class KiRivale
 
     /// <summary>
     /// Selbst Banden anheuern – nur, wer es seinem Charakter nach tut. Unter den Augen der Spitzel hält
-    /// der Ausgewogene still; der Wagemutige macht weiter und riskiert Gericht und Kerker.
+    /// der Ausgewogene still; der Wagemutige rechnet die drohende Buße ein (unter Beobachtung samt Spitzelchance, KiRivale.Wagemut.cs).
     /// </summary>
     private void Gaunerei()
     {
