@@ -619,6 +619,7 @@ public sealed partial class Stadtwirtschaft
         var betrieb = new Betrieb(name, art, konto, Daten, ganzjaehrig: Uhr.MinuteImTag == 0, jetzt: () => Uhr.VergangeneMinuten, // zum Jahresbeginn: ganzes Jahr
             steckbrief: Personal.Steckbrief, hauswirkung: Hauswirkung);
         _betriebe.Add(betrieb);
+        if (Bank.IstAktiv) Bank.BetriebErworben(betrieb); // neue Kundschaft bei jedem neuen Besitzer (Datenversion 101)
         konto.BerufLernen(betrieb.Artdaten.Beruf); // wer einen Betrieb führt, beherrscht sein Handwerk
 
         startkarren ??= betrieb.Artdaten.Startkarren;

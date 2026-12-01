@@ -3,6 +3,8 @@ using Reichsgilde.Core;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
+using Reichsgilde.Core.Dynastie;
+using Reichsgilde.Core.Glaube;
 
 /// <summary>
 /// Tests für die Kundschaft einer neuen Wechselstube (Datenversion 101): Im Jahr der Eröffnung bekommt ein Bankbetrieb die Hälfte seines
@@ -49,6 +51,13 @@ static class GeldleiherKundschaftTests
         bank.Remove("KundschaftSeit");
         if (wert is not null) bank["KundschaftSeit"] = wert;
         return wurzel.ToJsonString();
+    }
+
+    static void Kaufen(Stadtwirtschaft w, Konto k, string name)
+    {
+        k.Stand = 1; // eine Wechselstube gibt es erst ab dem Bürger
+        var e = w.Ausfuehren(k, new LiegenschaftErwerben(name));
+        Pruefe.Wahr(e.Erfolg, "gekauft: " + e.Meldung);
     }
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
@@ -126,6 +135,50 @@ static class GeldleiherKundschaftTests
             var neuerStand = JsonNode.Parse(Speicherung.Speichern(kopie))!["Wirtschaft"]!["Bank"]!["KundschaftSeit"]!.AsObject();
             Pruefe.Gleich(0, (int)neuerStand[b.Name]!);
             Pruefe.Gleich(w.Jahr, (int)neuerStand[neu.Name]!);
+
+            // Die voll vertraute alte Wechselstube verkauft und von einem anderen Haus gekauft: wieder die Hälfte
+            var verkaeufer = w.Konten.Single(x => x.Inhaber == k.Inhaber);
+            w.BetriebEroeffnen("Gießerei Fugger", Betriebsart.Giesserei, verkaeufer, startkarren: ""); // der letzte Betrieb darf nicht verkauft werden
+            Pruefe.Wahr(w.Ausfuehren(verkaeufer, new BetriebVerkaufen(b.Name)).Erfolg, "verkauft");
+            var kaeufer = w.KontoEroeffnen("Familie Imhoff", startvermoegen: 50_000);
+            Kaufen(w, kaeufer, b.Name);
+            Pruefe.Ungefaehr(0.5, w.Bank.Kundschaft(w.Betriebe.Single(x => x.Name == b.Name)), 1e-12);
+        }),
+
+        ("Kundschaft: Besitzerwechsel – verkauft und von einem anderen Haus gekauft beginnt sie wieder bei der Hälfte und wächst ab dem Kaufjahr", () =>
+        {
+            var sim = NeueSimulation();
+            var (w, k, b) = Wechselstube(sim);
+            JahrBeenden(sim);
+            Pruefe.Ungefaehr(0.6, w.Bank.Kundschaft(b), 1e-12);
+            w.BetriebEroeffnen("Gießerei Fugger", Betriebsart.Giesserei, k, startkarren: ""); // der letzte Betrieb darf nicht verkauft werden
+            Pruefe.Wahr(w.Ausfuehren(k, new BetriebVerkaufen(b.Name)).Erfolg, "verkauft");
+            Pruefe.Wahr(!w.Bank.Sichern(x => w.Konten.ToList().IndexOf(x)).KundschaftSeit!.ContainsKey(b.Name), "das Eröffnungsjahr verfällt mit dem Verkauf");
+            var kaeufer = w.KontoEroeffnen("Familie Welser", startvermoegen: 50_000);
+            Kaufen(w, kaeufer, b.Name);
+            var gekauft = w.Betriebe.Single(x => x.Name == b.Name);
+            Pruefe.Gleich(kaeufer, gekauft.Konto);
+            Pruefe.Ungefaehr(0.5, w.Bank.Kundschaft(gekauft), 1e-12);
+            JahrBeenden(sim);
+            Pruefe.Ungefaehr(0.6, w.Bank.Kundschaft(gekauft), 1e-12);
+        }),
+
+        ("Kundschaft: Erbe und Ausbau ändern den Besitzer nicht – die Kundschaft bleibt", () =>
+        {
+            var sim = NeueSimulation();
+            var w = sim.Wirtschaft!;
+            var k = w.KontoEroeffnen("Familie Fugger", startvermoegen: 50_000);
+            var f = w.Familien.Gruenden(k, Volk.Mensch, Geschlecht.Mann, alter: 30, glaube: Konfession.Katholisch);
+            var erbe = w.Familien.KindAufnehmen(k, 20, Geschlecht.Mann);
+            var b = w.BetriebEroeffnen("Wechselstube Fugger", Betriebsart.Wechselstube, k, startkarren: "");
+            JahrBeenden(sim);
+            Pruefe.Ungefaehr(0.6, w.Bank.Kundschaft(b), 1e-12);
+            w.Familien.AnKrankheitSterben(f.Oberhaupt, "an der Probe");
+            Pruefe.Gleich(erbe, f.Oberhaupt);
+            Pruefe.Ungefaehr(0.6, w.Bank.Kundschaft(b), 1e-12);
+            b.Ausbauen(Betriebsart.Geldleihe, 0);
+            Pruefe.Wahr(w.Bank.IstBankbetrieb(b), "die Geldleihe ist ein Bankbetrieb");
+            Pruefe.Ungefaehr(0.6, w.Bank.Kundschaft(b), 1e-12);
         }),
     };
 }

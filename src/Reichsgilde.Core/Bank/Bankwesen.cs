@@ -277,8 +277,8 @@ public sealed class Bankwesen
     public double Kasse(Betrieb b) => _kassen.GetValueOrDefault(b.Name);
 
     /// <summary>
-    /// Anteil des Wechsels, den dieser Bankbetrieb schon bekommt (0–1): im Jahr der Eröffnung <c>kundschaft.start</c>, dann je Jahr
-    /// <c>kundschaft.jeJahr</c> mehr. Ein Betrieb, der noch nie gearbeitet hat, zählt als in diesem Jahr eröffnet.
+    /// Anteil des Wechsels, den dieser Bankbetrieb schon bekommt (0–1): im Jahr der Eröffnung bzw. des Kaufs <c>kundschaft.start</c>, dann je
+    /// Kalenderjahr <c>kundschaft.jeJahr</c> mehr. Ohne Eintrag zählt er als in diesem Jahr erworben.
     /// </summary>
     public double Kundschaft(Betrieb b)
     {
@@ -471,6 +471,18 @@ public sealed class Bankwesen
     }
 
     /// <summary>Die Geldleihe wird verkauft: Die Kasse geht ganz zurück ins Bargeld (sie ist Geld des Hauses, kein Erlös).</summary>
+    /// <summary>
+    /// Ein Haus hat einen Betrieb erworben (neu eröffnet oder gekauft): Bei einem Bankbetrieb beginnt die Kundschaft jetzt neu – bei jedem
+    /// Besitzerwechsel wieder bei <c>kundschaft.start</c> (Nutzer 01.12.2026). Erbe und Ausbau ändern den Besitzer nicht.
+    /// </summary>
+    internal void BetriebErworben(Betrieb b)
+    {
+        if (IstBankbetrieb(b)) _kundschaftSeit[b.Name] = _w.Jahr;
+    }
+
+    /// <summary>Der Betrieb gehört niemandem mehr (verkauft, Bankrott): Das Eröffnungsjahr der Kundschaft verfällt.</summary>
+    internal void BetriebFreigegeben(Betrieb b) => _kundschaftSeit.Remove(b.Name);
+
     internal double KasseAufloesen(Betrieb b)
     {
         var kasse = Kasse(b);
@@ -574,7 +586,7 @@ public sealed class Bankwesen
         var arbeit = new List<(Betrieb B, double Minuten)>();
         foreach (var b in _w.Betriebe.Where(IstBankbetrieb).ToList())
         {
-            _kundschaftSeit.TryAdd(b.Name, _w.Jahr); // die erste Stunde nach der Eröffnung
+            _kundschaftSeit.TryAdd(b.Name, _w.Jahr); // sonst setzt es BetriebErworben; nur zur Sicherheit
             var minuten = b.ArbeitsminutenAbholen();
             if (minuten > 0 && b.Konto.IstAktiv) arbeit.Add((b, minuten));
         }
