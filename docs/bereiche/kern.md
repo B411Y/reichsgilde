@@ -273,7 +273,7 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Darstellung | Außerhalb des Bereichs, klein: `Stadtansicht.EinebnungNachziehen` (aus `ProzessBild`) baut die gemeldeten Kacheln neu, in der Werkstatt über `GelaendeVormerken`. `SockelBauen` selbst unverändert: Es bekommt Tiefe 0. | 24.11.2026 |
 | Tests | `EinebnungTests` (8): Zielhöhe, Grenze 0,5 m, Böschung, Nachbarn und Reihenhäuser, Bauen/Verschieben/Abriss/Rückgängig/Pinsel wie frisch gerechnet, Greybox-Neubau und Stadtkarte, Weg über die Böschung, Köln; Gleichheit Zeile „einebnung“. | 24.11.2026 |
 
-### Z2 für alle Berufe: Wirt gestärkt (PR #…)
+### Z2 für alle Berufe: Wirt gestärkt (PR #582)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -283,7 +283,7 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Dieb | Nicht geändert, Vorschlag unter „Offen“ (Probe Beute 1,0 zu stark). | 30.11.2026 |
 | Hausfarbe | Auftrag „Hausfarbe folgt dem Wappen“ (Nutzer 30.11.2026): schon seit „Hausfarbe aus dem Wappen“ (17.11.2026) gebaut – Wappen wählt der Spieler beim Partiestart (`NeuePartie.Wappen`, kein Befehl im laufenden Spiel nötig), Farbe steht im Spielstand, alte Stände behalten ihre. Kein neuer Code; der veraltete Befund in `darstellung.md` (geschrieben vor dem Fix) ist entfernt. | 30.11.2026 |
 | Tests | Datenversion 100 in allen Versionsprüfungen; `WirtTests` (Zeche mit Aufschlag 1,25). | 30.11.2026 |
-### Ratsantrag Fest und Halt-Pfad (PR #…)
+### Ratsantrag Fest und Halt-Pfad (PR #582)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
