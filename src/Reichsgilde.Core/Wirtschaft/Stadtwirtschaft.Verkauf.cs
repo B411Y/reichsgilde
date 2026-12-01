@@ -300,7 +300,11 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     private LiegenschaftDaten Freigeben(Betrieb betrieb, double wert)
     {
-        if (Bank.IstAktiv) Bank.KasseAufloesen(betrieb);
+        if (Bank.IstAktiv)
+        {
+            Bank.KasseAufloesen(betrieb);
+            Bank.BetriebFreigegeben(betrieb);
+        }
         Gastwirtschaft.BetriebAufgegeben(betrieb);
         Kirchenwesen.BetriebAufgegeben(betrieb);
         Gauner.BetriebAufgegeben(betrieb);

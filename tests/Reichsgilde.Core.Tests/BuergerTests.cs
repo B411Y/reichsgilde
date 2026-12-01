@@ -520,7 +520,7 @@ static class BuergerTests
             Pruefe.Wahr(faktoren.Count > 3, "Der Faktor bewegt sich über die Tage");
             var ring = w.Markt["Silberring"];
             var a = w.Daten.Allgemein;
-            var nachfrage = w.Daten.Waren["Silberring"].Nachfrage;
+            var nachfrage = ring.Grundnachfrage; // Nachfrage aus den Daten × Einwohnerfaktor (wer aus der Stadt fortzieht, kauft nicht mehr)
             var soll = Math.Clamp(Math.Pow(nachfrage * ring.NachfrageFaktor / ring.Gesamtangebot, a.Elastizitaet), a.PreisMin, a.PreisMax);
             Pruefe.Ungefaehr(soll * ring.Grundpreis, ring.Preis, 1e-9);
             Pruefe.Ungefaehr(nachfrage * w.Daten.Waren["Silberring"].NpcAnteil + ring.SpielerAngebotImJahr, ring.Gesamtangebot, 1e-9);

@@ -223,6 +223,9 @@ static class GerichtTests
             JahrBeenden(sim); // zwei Beweise reichen der KI nicht – Bestechung könnte das Urteil noch kippen
             Pruefe.Wahr(w.Justiz.LetzteUrteile.Count == 0, "Mit zwei Beweisen sollte die KI noch nicht klagen");
             w.Ausfuehren(spieler, new Schenken(nachruecker[2].Name, 300));
+            // Eisenbart ist in dieser Partie auch Geldleiher und hält sein Geld in der Kasse; seit der Kundschaft (Datenversion 101) reicht
+            // sein Bargeld nach zwei Jahren nicht mehr über die Reserve – der Test prüft den Spitzel, nicht die Wechselstube.
+            rivale.Umsatz(10_000);
             JahrBeenden(sim); // der Spitzel findet das dritte Geschenk
             Pruefe.Gleich(3, w.Justiz.Beweise(rivale, spieler).Count());
             JahrBeenden(sim); // jetzt klagt sie an – verhandelt wird am Jahresende

@@ -13,7 +13,7 @@ static class GeldleiherTests
     static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Json));
 
     /// <summary>Jedes Jahr fallen Stadtkunden aus.</summary>
-    static readonly Lazy<Wirtschaftsdaten> Pleitejahr = new(() => Wirtschaftsdaten.AusJson(Json.Replace("\"ausfall\": { \"chance\": 0.2", "\"ausfall\": { \"chance\": 1")));
+    static readonly Lazy<Wirtschaftsdaten> Pleitejahr = new(() => Wirtschaftsdaten.AusJson(Json.Replace("\"ausfall\": { \"chance\": 0.3", "\"ausfall\": { \"chance\": 1")));
 
     static Simulation NeueSimulation(Wirtschaftsdaten? daten = null) =>
         new(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 }, wirtschaftsdaten: daten ?? Daten.Value);
@@ -196,15 +196,15 @@ static class GeldleiherTests
             Pruefe.Ungefaehr(ansehen, w.Rat.Ansehen(geber), 1e-9);
         }),
 
-        ("Ausfall: Stadtkunden auf und davon – 10 % der Kasse sind verloren (Schaden), das Bargeld bleibt", () =>
+        ("Ausfall: Stadtkunden auf und davon – 20 % der Kasse sind verloren (Schaden; 10 % bis Datenversion 100), das Bargeld bleibt", () =>
         {
             var sim = NeueSimulation(Pleitejahr.Value);
             var (w, k, b) = Geldleihe(sim);
             w.Ausfuehren(k, new KasseEinlegen(b.Name, 3_000));
             JahrBeenden(sim);
-            Pruefe.Ungefaehr(2_700, w.Bank.Kasse(b), 1e-6);
-            Pruefe.Ungefaehr(300, w.Bank.Vorjahr(k)!.Ausfall, 1e-6);
-            Pruefe.Wahr(k.Vorjahr!.Schaden >= 300 - 1e-6, "als Schaden gebucht");
+            Pruefe.Ungefaehr(2_400, w.Bank.Kasse(b), 1e-6);
+            Pruefe.Ungefaehr(600, w.Bank.Vorjahr(k)!.Ausfall, 1e-6);
+            Pruefe.Wahr(k.Vorjahr!.Schaden >= 600 - 1e-6, "als Schaden gebucht");
         }),
 
         ("Schuldner fällt aus: Ist das Haus bankrott, verliert der Geldleiher den Rest", () =>

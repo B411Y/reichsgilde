@@ -648,6 +648,8 @@ public sealed record BankStand
     public List<KreditStand> Kredite { get; init; } = new();
     public Dictionary<string, Bank.Bankbuch> DiesesJahr { get; init; } = new();
     public Dictionary<string, Bank.Bankbuch> Vorjahr { get; init; } = new();
+    /// <summary>Eröffnungsjahr je Bankbetrieb (Name) für die Kundschaft; null in Spielständen von vor Datenversion 101 – dann voll vertraut.</summary>
+    public Dictionary<string, int>? KundschaftSeit { get; init; }
 }
 
 public sealed record KreditStand
