@@ -240,8 +240,15 @@ static class RatssitzungTests
             var w = sim.Wirtschaft!;
             var gesehen = false;
             InDerSitzung(w, () => gesehen = true);
+            var (statut, glaube, steuer) = (w.Statut, w.Glaube.Stadtglaube, w.Kasse.SteuersatzProzent);
+            var inhaber = string.Join("|", w.Rat.Aemter.Select(a => a.Inhaber));
             BisJahresende(sim);
             Pruefe.Wahr(!gesehen, "keine Sitzung ohne Punkte");
+            Pruefe.Wahr(w.Rat.LetzteRatssitzung is null or { Abgehalten.Count: 0 }, "nichts abgehalten");
+            // Eine leere Sitzung ändert nichts am Rat: Statut, Stadtglaube, Steuersatz, Ämter; die Kasse nur durch das Jahr, nicht durch Beschlüsse.
+            Pruefe.Gleich((statut, glaube, steuer), (w.Statut, w.Glaube.Stadtglaube, w.Kasse.SteuersatzProzent));
+            Pruefe.Gleich(inhaber, string.Join("|", w.Rat.Aemter.Select(a => a.Inhaber)));
+            Pruefe.Gleich(0.0, w.Kasse.Vorjahr![Kassenposten.Feste] + w.Kasse.Vorjahr[Kassenposten.Bauvorhaben]);
             Pruefe.Gleich<Ratssitzung?>(null, sim.Ratssitzung);
 
             var (sim2, w2, spieler, _, _, _) = Aufbau();

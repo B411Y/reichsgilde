@@ -191,7 +191,6 @@ public sealed class Simulation
         if (minuten < 1 || minuten > VorspulenHoechstens)
             return Befehlsergebnis.Abgelehnt($"Vorspulen geht um 1 bis {VorspulenHoechstens} Spielminuten.");
         if (IstBeendet) return Befehlsergebnis.Abgelehnt("Die Partie ist vorbei.");
-        if (Ratssitzung is not null) return Befehlsergebnis.Abgelehnt("Erst die Ratssitzung zu Ende führen.");
         var gerechnet = 0L;
         while (gerechnet < minuten && !IstBeendet && Ratssitzung is null)
         {
@@ -200,7 +199,7 @@ public sealed class Simulation
         }
         var wo = $"jetzt {Zeit.DatumText}, {Zeit.UhrzeitText}";
         var gespult = gerechnet < minuten ? $"{gerechnet} von {minuten} Minuten vorgespult" : $"{gerechnet} Minuten vorgespult";
-        var halt = IstBeendet ? " – die Partie ist vorbei" : Ratssitzung is not null ? " – die Ratssitzung beginnt" : "";
+        var halt = IstBeendet ? " – die Partie ist vorbei" : "";
         return Befehlsergebnis.Ok($"{gespult}{halt}, {wo}.");
     }
 

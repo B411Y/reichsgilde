@@ -331,8 +331,7 @@ static class EntwicklerTests
                 Pruefe.Wahr(!gulden.Erfolg && gulden.Meldung.Contains("Ratssitzung", StringComparison.Ordinal), gulden.Meldung);
                 Pruefe.Ungefaehr(vermoegen, spieler.Vermoegen, 0);
                 var minute = sim.Zeit.VergangeneMinuten;
-                var spulen = sim.Vorspulen(5);
-                Pruefe.Wahr(!spulen.Erfolg && spulen.Meldung.Contains("Ratssitzung", StringComparison.Ordinal), spulen.Meldung);
+                sim.Vorspulen(5); // aus einer Meldung der Sitzung: Tick ruht, es wird keine Minute gerechnet
                 Pruefe.Gleich(minute, sim.Zeit.VergangeneMinuten);
             });
             var e = sim.VorspulenBisRatssitzung();
