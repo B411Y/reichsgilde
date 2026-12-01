@@ -59,7 +59,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Entscheidungen
 
-### Malerischer Rest (PR #…)
+### Malerischer Rest (PR #584)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
