@@ -86,6 +86,26 @@
    0.88,
    -0.0044,
    0.0498
+  ],
+  "schiefer_schatten": [
+   0.27,
+   -0.003,
+   -0.02
+  ],
+  "schiefer_dunkel": [
+   0.38,
+   -0.0055,
+   -0.0215
+  ],
+  "schiefer": [
+   0.52,
+   -0.007,
+   -0.019
+  ],
+  "schiefer_hell": [
+   0.68,
+   -0.006,
+   -0.011
   ]
  },
  "hex": {
@@ -105,7 +125,11 @@
   "ocker": "#bb9951",
   "metall": "#5b5048",
   "haut": "#bd9e86",
-  "licht": "#e2d8b3"
+  "licht": "#e2d8b3",
+  "schiefer_schatten": "#212731",
+  "schiefer_dunkel": "#3b434e",
+  "schiefer": "#606a74",
+  "schiefer_hell": "#92999f"
  },
  "rampen": {
   "wiese": [
@@ -171,6 +195,12 @@
    "holz_dunkel",
    "erde",
    "ocker"
+  ],
+  "schiefer": [
+   "schiefer_schatten",
+   "schiefer_dunkel",
+   "schiefer",
+   "schiefer_hell"
   ]
  }
 }

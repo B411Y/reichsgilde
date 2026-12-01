@@ -6,6 +6,8 @@ Wandelt die Boden-Texturen in weich gemalte Flächen um (Palette C „Spätmitte
 |---|---|
 | `malerisch.py` | Hauptskript: Farbraum (OKLab), Kuwahara-Aufruf, SLIC-Flecken, Pinselstrich, Palette, Boden und Fels |
 | `kuwahara_blender.py` | läuft in Blender (`-b -P`): anisotroper Kuwahara im Compositor, **nur mit `compositor_device = 'CPU'`** (GPU stürzt ohne Anzeige ab) |
+| `bibliothek.py` | Materialbibliothek der Modelle (Atlanten `modelle/*.webp`) |
+| `neubau.py` | Trim-Ebenen der Neubauten: Wohnhäuser samt Dächern, Innen, Rathaus, Dome (`neubau/*_ebenen_*.png`, `rathaus_innen_trim_*`, `dom*_trim_*`); je Band ein Stoff, Quelle Git-Stand `411cdbcf`; `python3 tools/modelle/malerisch/neubau.py haeuser\|innen\|rathaus\|dom` (ca. 80 s je Ebene); Schiefer-Bänder mit eigener blaugrauer Rampe `schiefer` (`paletten.json`) |
 | `paletten.json` | Palette C (OKLab, Hex) und die Rampe (Dunkel nach Hell) je Boden-Stoff |
 
 ## Rezept
