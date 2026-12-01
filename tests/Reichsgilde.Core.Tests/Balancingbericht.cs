@@ -222,8 +222,11 @@ static partial class Balancingbericht
             switch (teil)
             {
                 case 1:
-                    foreach (var b in berufe) yield return Beruf(e, s, b);
-                    yield return Beruf(e, s, "Dieb") with { BezugCharakter = KiCharakter.Wagemutig };
+                    foreach (var b in berufe)
+                    {
+                        yield return Beruf(e, s, b);
+                        foreach (var c in Nebenstile) yield return Beruf(e, s, b) with { BezugCharakter = c };
+                    }
                     break;
                 case 2:
                     foreach (var b in e.VoelkerBerufe)
@@ -265,6 +268,10 @@ static partial class Balancingbericht
                     break;
             }
     }
+
+    /// <summary>Die Führungsstile neben „ausgewogen“, die Abschnitt 1 für jeden Beruf zusätzlich misst.</summary>
+    private static readonly KiCharakter[] Nebenstile = [KiCharakter.Wagemutig, KiCharakter.Vorsichtig];
+    private static string StilName(KiCharakter c) => c == KiCharakter.Wagemutig ? "wagemutig" : "vorsichtig";
 
     private static Messaufbau Beruf(Einstellung e, int startwert, string beruf) => new(e.Karte, startwert, e.Jahre, Beruf: beruf);
 
@@ -393,8 +400,10 @@ static partial class Balancingbericht
         var gewinnJeBeruf = new Dictionary<string, Dictionary<int, double>>();
         var startgeld = daten.Allgemein.Startvermoegen;
         var buergerJeBeruf = new List<string>();
+        // Jeder Beruf ausgewogen (zählt ins Mittel) und in den anderen Führungsstilen (Gerechtigkeit je Stil, nicht im Mittel)
         var reihen = daten.Berufe.Keys.Select(b => (Name: b, Aufbau: (Func<int, Messaufbau>)(s => Beruf(e, s, b)), ImMittel: true))
-            .Append(("Dieb (wagemutig geführt)", s => Beruf(e, s, "Dieb") with { BezugCharakter = KiCharakter.Wagemutig }, false)).ToList();
+            .Concat(daten.Berufe.Keys.SelectMany(b => Nebenstile.Select(c => (Name: $"{b} ({StilName(c)} geführt)",
+                Aufbau: (Func<int, Messaufbau>)(s => Beruf(e, s, b) with { BezugCharakter = c }), ImMittel: false)))).ToList();
         foreach (var (name, aufbau, imMittel) in reihen)
         {
             var laeufe = e.Werte.Select(s => p(aufbau(s))).Where(r => r.Fehler is null).ToList();
@@ -469,7 +478,7 @@ static partial class Balancingbericht
 
         Console.WriteLine($"1 Berufe – Vermögenszuwachs nach {letztes} Jahren (ein Betrieb, KI geführt):");
         foreach (var z in sim.Select(x => x!.AsObject()))
-            Console.WriteLine($"  {(string)z["beruf"]!,-26} {Text((double)z["jahre"]![letztes.ToString()]!["reinvermoegen"]!["mittel"]! - startgeld),10}  " +
+            Console.WriteLine($"  {(string)z["beruf"]!,-32} {Text((double)z["jahre"]![letztes.ToString()]!["reinvermoegen"]!["mittel"]! - startgeld),10}  " +
                               $"{Vz((double)z["jahre"]![letztes.ToString()]!["abstandZuwachsProzent"]!, 1),7} %   Bürger Ø Jahr {Zahl((double?)z["jahreBisBuerger"]!["mittel"], "0.0")}");
 
         return new JsonObject
@@ -480,8 +489,8 @@ static partial class Balancingbericht
                              "seines Berufs und wird von der KI geführt wie ein KI-Haus (Profil ausgewogen), aber mit genau einem Betrieb (MaxBetriebe 0): Personal, " +
                              "Ware, Meisterprüfung, Ausbau und Einrichtung nach den Regeln der KI (Ausbau, sobald Meistergrad und Rechnung es erlauben; Einrichtung " +
                              "zum Jahresende, wenn sie sich in höchstens 4 Jahren bezahlt macht, PR #177), keine Expansion. Gegen die drei KI-Häuser der Karte. „Zuwachs“ = Reinvermögen − Startvermögen; Abstand zum Mittel der zehn Berufe. " +
-                             "Der Dieb nutzt unter der ausgewogenen KI nur die Taschendiebe (Einbruch und Schutzgeld nur wagemutig) – deshalb eine zweite Zeile, " +
-                             "die nicht ins Mittel zählt. Menschen haben +5 % als Tischler und Gardist. „jeJahrImMittel“: Betriebsgewinn und was " +
+                             "Jeder Beruf zusätzlich wagemutig und vorsichtig geführt (Zeilen „… geführt“, nicht im Mittel); der Dieb nutzt unter der " +
+                             "ausgewogenen KI nur die Taschendiebe (Einbruch und Schutzgeld nur wagemutig). Menschen haben +5 % als Tischler und Gardist. „jeJahrImMittel“: Betriebsgewinn und was " +
                              "außerhalb der Betriebe dazukam (Amtseinkommen im Rat) oder abging (Familie, Geschenke, Gericht, Gaunerei, Investitionen wie " +
                              "Ausbau und Wohnhaus, Standesgebühren) – Mittel je Jahr über die ganze Partie.",
             ["statisch"] = new JsonArray(zeilen.Select(z => (JsonNode)z.Json).ToArray()),
