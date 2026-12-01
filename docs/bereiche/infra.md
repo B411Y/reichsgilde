@@ -8,7 +8,7 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 
 ## Entscheidungen
 
-### Skill durchdenken (PR #…)
+### Skill durchdenken (PR #586)
 
 | Frage | Entscheidung |
 |---|---|
