@@ -8,6 +8,15 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 
 ## Entscheidungen
 
+### Skill durchdenken (PR #586)
+
+| Frage | Entscheidung |
+|---|---|
+| Was | Projekt-Skill `/durchdenken` in `.claude/skills/durchdenken/SKILL.md`: Planungsprozess für große Vorhaben und Designfragen (Nutzer, 01.12.2026) |
+| Wer | Teamleiter wendet ihn selbst an (zweistufige Ausgabe); Mitglieder über den Verweis in `CLAUDE.md`, bei Designfragen Schritte 2–4 in Kurzform |
+| Wann | Vorhaben über etwa 1 Tag oder mit Folgen für Spielstand, Mehrspieler, Balancing, Lizenzen, Stil; nicht für Kleinkram |
+| Agentendateien | unverändert; Verweis in `CLAUDE.md` genügt |
+
 ### Lizenz für Überarbeitungen (PR #579)
 
 | Thema | Entscheidung | Datum |
