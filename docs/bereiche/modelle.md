@@ -59,7 +59,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Entscheidungen
 
-### Malerischer Neubau (PR #…)
+### Malerischer Neubau (PR #581)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
