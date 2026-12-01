@@ -39,6 +39,18 @@ public sealed partial class KiRivale
     }
 
     /// <summary>
+    /// Der Wert eines Diebstahls, wie das Gericht ihn ansetzt (<c>Unterwelt.Stehlen</c>: Ware zum vollen Wert plus Geld aus der Kasse),
+    /// im Mittel über alle Versuche der Nacht – ohne Hehleranteil und ohne den Hehlerfaktor der Familie (die betreffen nur den Erlös).
+    /// </summary>
+    internal double ErwarteterDiebstahlswert(Betrieb b)
+    {
+        var u = _w.Gauner;
+        var waren = u.Warenfolge(b, u.Daten.Diebstahl.HoechstensStueck, u.VersucheJeNacht);
+        return u.ErwartetJeNacht(u.Erfolgschance(Gauner.Gaunerstueck.Diebstahl, b, Konto),
+            k => waren[k - 1] + (_w.Bank.IstAktiv ? _w.Bank.Kassenbeute(b, k) : 0));
+    }
+
+    /// <summary>
     /// Hetzschrift und Giftanschlag treffen das führende Haus – das lohnt nur, wenn es direkt vor ihr liegt (sie ringt mit ihm um Rang
     /// und Ämter), und nicht unter Beobachtung. Vorher schrieb sie fast jedes Jahr eine Hetzschrift und griff nach dem Dolch, sobald
     /// keine Bande lohnte – das kostete ein Haus mit einem Betrieb rund 100 Gulden im Jahr und manchen Prozess.

@@ -1,4 +1,6 @@
 using Reichsgilde.Core;
+using Reichsgilde.Core.Dynastie;
+using Reichsgilde.Core.Glaube;
 using Reichsgilde.Core.Justiz;
 using Reichsgilde.Core.Ki;
 using Reichsgilde.Core.Partie;
@@ -30,6 +32,37 @@ static class KiWagemutTests
 
     /// <summary>Die anderen aktiven Häuser in der Rangfolge (wie in <c>Kirchenpolitik</c>).</summary>
     static List<Konto> Andere(Stadtwirtschaft w, KiRivale ki) => w.Rangliste.Where(k => k != ki.Konto && k.IstAktiv).ToList();
+
+    /// <summary>Ohne Räume (das Hinterzimmer fehlt sonst) – wie in den Hausgauner-Tests.</summary>
+    static readonly Lazy<Wirtschaftsdaten> OhneRaeume = new(() => Wirtschaftsdaten.AusJson(Datenpfad.OhneRaeume()));
+
+    /// <summary>
+    /// Ein reiches Haus ohne Betriebe im Fachwerkhaus (keine Bande lohnt, also greift die Wagemutige zum Dolch), auf Wunsch ein zweites
+    /// davor, und die Wagemutige. Ein Spieljahr läuft; gezählt werden ihre Giftanschläge und Hetzschriften (aus den Meldungen).
+    /// </summary>
+    static (int Gift, int Hetze) Jahr(bool dritte, bool beobachtet)
+    {
+        var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
+            wirtschaftsdaten: OhneRaeume.Value);
+        var w = sim.Wirtschaft!;
+        foreach (var (name, geld) in dritte ? new[] { ("Haus Erster", 30_000.0), ("Haus Zweiter", 20_000.0) } : new[] { ("Haus Erster", 30_000.0) })
+        {
+            var k = w.KontoEroeffnen(name, startvermoegen: geld);
+            k.Stand = 2;          // vor der KI, auch wenn sie im Jahr aufsteigt
+            k.WohnhausStufe = 0;  // Fachwerkhaus mit Hauswächter: kein Einbruch lohnt
+            k.Hauswaechter = true;
+            w.Familien.Gruenden(k, Volk.Mensch, Geschlecht.Mann, alter: 30, glaube: Konfession.Katholisch); // ein gesundes Oberhaupt
+        }
+        var ki = Ki(w, "Haus Kühn", KiCharakter.Wagemutig, vermoegen: 8_000);
+        w.Familien.Gruenden(ki.Konto, Volk.Mensch, Geschlecht.Mann, alter: 30, glaube: Konfession.Katholisch);
+        if (beobachtet) Bespitzeln(w, ki);
+        var meldungen = new List<string>();
+        w.Meldung += m => { if (m.StartsWith("Haus Kühn:", StringComparison.Ordinal)) meldungen.Add(m); };
+        var jahr = sim.Zeit.Jahr;
+        while (sim.Zeit.Jahr == jahr) sim.Tick();
+        return (meldungen.Count(m => m.Contains("vergiften", StringComparison.Ordinal)),
+                meldungen.Count(m => m.Contains("Hetzschrift gegen", StringComparison.Ordinal)));
+    }
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
@@ -90,6 +123,14 @@ static class KiWagemutTests
             Pruefe.Wahr(ki.GegenDenErstenLohnt(Andere(w, ki)[0]), "Zweite: Hetzschrift gegen den Ersten");
             Bespitzeln(w, ki);
             Pruefe.Wahr(!ki.GegenDenErstenLohnt(Andere(w, ki)[0]), "unter Beobachtung keine Hetzschrift");
+        }),
+
+        ("KI-Wagemut: Im Spiel – Giftanschlag und Hetzschrift nur als Zweite gegen den Ersten, nicht als Dritte und nicht unter Beobachtung", () =>
+        {
+            var zweite = Jahr(dritte: false, beobachtet: false);
+            Pruefe.Wahr(zweite.Gift >= 1 && zweite.Hetze >= 1, $"Zweite: Gift {zweite.Gift}, Hetzschrift {zweite.Hetze}");
+            Pruefe.Gleich((0, 0), Jahr(dritte: true, beobachtet: false), "als Dritte");
+            Pruefe.Gleich((0, 0), Jahr(dritte: false, beobachtet: true), "unter Beobachtung");
         }),
     };
 }

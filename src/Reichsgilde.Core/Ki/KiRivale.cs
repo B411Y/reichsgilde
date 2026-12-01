@@ -1446,7 +1446,7 @@ public sealed partial class KiRivale
             var zeugen = unterwelt.Zeugenchance(b, true, Konto);
             var diebstahl = unterwelt.ErwarteterGewinn(b, Konto);
             moeglich.Add((Gaunerstueck.Diebstahl, b.Name,
-                diebstahl - WagemutBusse(zeugen, (diebstahl + g.Diebstahl.Kosten) / Math.Max(0.01, g.HehlerAnteil))));
+                diebstahl - (Profil.Gaunerei >= 2 ? WagemutBusse(zeugen, ErwarteterDiebstahlswert(b)) : 0)));
             var schaden = unterwelt.ErwarteterSchaden(b, Konto);
             moeglich.Add((Gaunerstueck.Sabotage, b.Name, schaden * 0.5 - g.Sabotage.Kosten - WagemutBusse(zeugen, schaden)));
             if (Profil.Gaunerei >= 2 && b.Ort == Arbeitsort.Umland && b.Karren.Count > 0)
