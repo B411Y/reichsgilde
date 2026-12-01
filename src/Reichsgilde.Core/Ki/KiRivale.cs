@@ -901,7 +901,7 @@ public sealed partial class KiRivale
         if (_w.Justiz.IstAktiv && rangliste.FirstOrDefault(k => kw.Beichtwissen(Konto, k).Any()) is { } beichtZiel)
             Befehlen(new BeichtgeheimnisBrechen(beichtZiel.Inhaber),
                 $"bricht das Beichtgeheimnis: {kw.Beichtwissen(Konto, beichtZiel).Count()} Beweise gegen {beichtZiel.Inhaber}.");
-        if (rangliste.FirstOrDefault() is { } fuehrender && kw.GehetztBis(fuehrender) is null
+        if (rangliste.FirstOrDefault() is { } fuehrender && kw.GehetztBis(fuehrender) is null && GegenDenErstenLohnt(fuehrender)
             && Konto.Vermoegen - kw.Schriftpreis(Konto, kw.Daten.Hetzschrift.Ware) >= Profil.Reserve)
             Befehlen(new HetzschriftVerbreiten(fuehrender.Inhaber), $"lässt eine Hetzschrift gegen {fuehrender.Inhaber} verbreiten.");
     }
@@ -1440,23 +1440,34 @@ public sealed partial class KiRivale
         // Überfall = erwartete Beute aus der Ware, die auf Abtransport wartet. Jeweils abzüglich der Kosten. Diebstahl, Sabotage, Einbruch und
         // Brand zählen alle Versuche der Nacht (gauner.nachtVersuche zu je versuchFaktor der Chance, PR #219); der Überfall bleibt einmalig.
         var moeglich = new List<(Gaunerstueck Art, string? Betrieb, double Wert)>();
+        // Wagemutig zieht die drohende Buße zur Hälfte ab (KiRivale.Wagemut.cs, 01.12.2026); der Wert der Tat ist der Betrag ihrer Spur.
         foreach (var b in _w.Betriebe.Where(b => b.Konto == ziel))
         {
-            moeglich.Add((Gaunerstueck.Diebstahl, b.Name, unterwelt.ErwarteterGewinn(b, Konto)));
-            moeglich.Add((Gaunerstueck.Sabotage, b.Name, unterwelt.ErwarteterSchaden(b, Konto) * 0.5 - g.Sabotage.Kosten));
+            var zeugen = unterwelt.Zeugenchance(b, true, Konto);
+            var diebstahl = unterwelt.ErwarteterGewinn(b, Konto);
+            moeglich.Add((Gaunerstueck.Diebstahl, b.Name,
+                diebstahl - WagemutBusse(zeugen, (diebstahl + g.Diebstahl.Kosten) / Math.Max(0.01, g.HehlerAnteil))));
+            var schaden = unterwelt.ErwarteterSchaden(b, Konto);
+            moeglich.Add((Gaunerstueck.Sabotage, b.Name, schaden * 0.5 - g.Sabotage.Kosten - WagemutBusse(zeugen, schaden)));
             if (Profil.Gaunerei >= 2 && b.Ort == Arbeitsort.Umland && b.Karren.Count > 0)
-                moeglich.Add((Gaunerstueck.Ueberfall, null,
-                    unterwelt.MoeglicheBeute(b).Sum(x => x.Wert) * g.HehlerAnteil * unterwelt.Staerke(Konto) * 0.6 - g.Ueberfall.Kosten));
+            {
+                var beute = unterwelt.MoeglicheBeute(b).Sum(x => x.Wert) * unterwelt.Staerke(Konto) * 0.6;
+                moeglich.Add((Gaunerstueck.Ueberfall, null, beute * g.HehlerAnteil - g.Ueberfall.Kosten - WagemutBusse(zeugen, beute)));
+            }
         }
         // Gegen das Wohnhaus: Einbruch = erwartetes Bargeld (wie ein Diebstahl, für alle); Brandstiftung = halbe Reparatur
         // beim Gegner (wie Sabotage, nur wagemutig, nicht solange das Haus vom letzten Brand beschädigt ist).
         if (unterwelt.GegenWohnhaus)
         {
-            moeglich.Add((Gaunerstueck.Hauseinbruch, null, unterwelt.ErwarteterHausgewinn(ziel, Konto)));
+            var zeugen = unterwelt.ZeugenchanceWohnhaus(ziel, true, Konto);
+            var bargeld = unterwelt.ErwarteterHausgewinn(ziel, Konto);
+            moeglich.Add((Gaunerstueck.Hauseinbruch, null, bargeld - WagemutBusse(zeugen, bargeld)));
             if (Profil.Gaunerei >= 2 && !_w.Wohnen.IstBeschaedigt(ziel))
+            {
+                var brand = unterwelt.ErwarteterBrandschaden(ziel, Konto);
                 moeglich.Add((Gaunerstueck.Brandstiftung, null,
-                    unterwelt.ErwarteterBrandschaden(ziel, Konto) * 0.5
-                    - unterwelt.Kosten(Gaunerstueck.Brandstiftung, Konto)));
+                    brand * 0.5 - unterwelt.Kosten(Gaunerstueck.Brandstiftung, Konto) - WagemutBusse(zeugen, brand)));
+            }
         }
         var beste = moeglich.Where(m => m.Wert > 0).OrderByDescending(m => m.Wert).ThenBy(m => m.Art).FirstOrDefault();
         if (beste.Wert <= 0)
@@ -1474,12 +1485,12 @@ public sealed partial class KiRivale
     /// <summary>
     /// Wagemutig, wenn sich keine Bande lohnt, höchstens einmal im Jahr (zählt zum Gaunerei-Budget): das führende Haus vergiften,
     /// wenn es mindestens anderthalbmal so reich ist und sein Oberhaupt gesund – mit einem Schattendolch aus dem eigenen Lager,
-    /// sonst dem billigsten Dolch vom Markt.
+    /// sonst dem billigsten Dolch vom Markt. Nur gegen das Haus direkt vor ihr und nicht unter Beobachtung (<see cref="GegenDenErstenLohnt"/>, 01.12.2026).
     /// </summary>
     private bool Vergiften(Konto ziel)
     {
         var duft = _w.Duft;
-        if (!duft.IstAktiv || duft.AnschlaegeDiesesJahr(Konto) > 0 || ziel.Reinvermoegen < 1.5 * Math.Max(1, Konto.Reinvermoegen)
+        if (!duft.IstAktiv || !GegenDenErstenLohnt(ziel) || duft.AnschlaegeDiesesJahr(Konto) > 0 || ziel.Reinvermoegen < 1.5 * Math.Max(1, Konto.Reinvermoegen)
             || _w.Familien.Von(ziel)?.Oberhaupt is not { Krankheit: null }) return false;
         var dolch = duft.Daten.Gift.Dolche.Keys.Where(d => duft.Preis(Konto, d) == 0).OrderByDescending(d => duft.Daten.Gift.Dolche[d].Chance)
                         .ThenBy(d => d, StringComparer.Ordinal).FirstOrDefault()
