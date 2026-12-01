@@ -11,7 +11,7 @@ namespace Reichsgilde;
 ///
 /// Stimmrunde und Wiedergabe (Ratssitzung PR 8, Entscheidung F5): In den letzten Minuten des Jahres (<see cref="Stadtrat.StimmrundeLaeuft"/>) öffnet sich die
 /// kleine Tafel <see cref="StimmrundeAnzeige"/>, wenn der Spieler noch stimmen darf; er stimmt dort mit Befehlen ab. Der Kern hält die Sitzung am Jahresende
-/// immer in einem Zug ab (kein Halt mehr, <see cref="Stadtwirtschaft.RatssitzungAnhalten"/> bleibt leer). Danach zeigt die Szene das feste Ergebnis als
+/// immer in einem Zug ab (der frühere Halt vor der Sitzung ist entfernt). Danach zeigt die Szene das feste Ergebnis als
 /// Wiedergabe – nach der Einstellung „Ratssitzung zeigen“ (<see cref="Fenster.Ratssitzung"/>: immer, wenn der Spieler im Rat sitzt oder betroffen ist, nie):
 /// Die Ansicht geht in den Ratssaal, die Oberfläche <see cref="RatssitzungAnzeige"/> (Spruchband unten, Ratsbuch rechts) führt durch die Punkte, und die
 /// Stadtansicht zeigt jeden Schritt (Stadtansicht.Ratssitzung.cs). Im Einzelspiel ruht die Zeit vom Jahreswechsel an zwingend über die Haltegründe
@@ -56,7 +56,6 @@ public partial class Hauptszene
             _stadt.RatssitzungErgebnis(punkt);
             SitzungErgebnisAnsagen(punkt); // Wahl gewonnen oder verloren (Haushofmeister)
         };
-        _sitzungsTafel.Gemeldet += Protokollieren;
         _sitzungsTafel.Beendet += wiederholung =>
         {
             _stadt.RatssitzungVerlassen();
@@ -89,7 +88,6 @@ public partial class Hauptszene
     {
         _sitzungsTafel.Verbinden(simulation, spieler);
         _stimmrunde.Verbinden(simulation, spieler);
-        w.RatssitzungAnhalten = null; // Szene als Wiedergabe: Die Sitzung läuft im Kern in einem Zug
         _stimmrundeJahr = 0;
         _sitzungZuZeigen = null;
     }
@@ -138,7 +136,7 @@ public partial class Hauptszene
     private static bool SitzungBetrifft(Ratssitzung sitzung, Konto spieler) =>
         sitzung.Punkte.Any(p => p.Antragsteller == spieler || p.Stimmen.Any(s => s.Haus == spieler) || p.Kandidaten.Any(k => k.Haus == spieler));
 
-    /// <summary>Jedes Bild: Steht die Partie vor einer Sitzung, die noch nicht gezeigt wird? Dann in den Ratssaal. Ist das Spielmenü offen, wartet die Sitzung.</summary>
+    /// <summary>Jedes Bild: Ist eine eben abgehaltene Sitzung noch nicht gezeigt? Dann in den Ratssaal. Ist das Spielmenü offen, wartet die Sitzung.</summary>
     private void RatssitzungPruefen()
     {
         _sitzungsTafel.Angehalten = _spielmenue.Visible || _einstellungen.Tafel.Visible || _hilfe.Visible;
@@ -159,14 +157,7 @@ public partial class Hauptszene
             RaumleisteAufbauen();
             Protokollieren("Die Ratssitzung beginnt – der Rat hat schon abgestimmt, die Szene zeigt das Ergebnis.");
             SitzungAnsagen(gezeigt); // Haushofmeister
-            return;
         }
-        if (_simulation.Ratssitzung is null || _sitzungsTafel.Laeuft) return;
-        SaalVorbereiten();
-        _sitzungsTafel.SitzungZeigen();
-        RaumleisteAufbauen();
-        Protokollieren("Die Ratssitzung beginnt – die Partie steht, bis alle Punkte abgehalten sind.");
-        SitzungAnsagen(_simulation.Ratssitzung!); // Haushofmeister
     }
 
     /// <summary>Öffnet die Stimmrunde einmal je Jahr, sobald sie läuft und der Spieler noch stimmen darf (nicht beim Vorspulen, nicht in der Szene).</summary>

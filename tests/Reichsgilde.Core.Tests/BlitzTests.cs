@@ -79,7 +79,6 @@ static class BlitzTests
         while (sim.Zeit.VergangeneMinuten < minute)
         {
             sim.Tick();
-            while (sim.Ratssitzung is not null) sim.RatssitzungWeiter();
         }
     }
 

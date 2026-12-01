@@ -80,7 +80,7 @@ static class MeinungTests
         ("Meinungen: Daten – Datenversion 61, sechs Aktivitäten (eine davon das Geschenk), Fehler fallen auf", () =>
         {
             var d = Daten.Value.Meinungen!;
-            Pruefe.Gleich(99, Daten.Value.Version);
+            Pruefe.Gleich(100, Daten.Value.Version);
             Pruefe.Gleich("Geschenk,Gastmahl,Zechen,Messe,Brettspiel,Jagd", string.Join(",", d.Aktivitaeten.Keys));
             Pruefe.Wahr(d.Aktivitaeten["Geschenk"].Geschenk, "Geschenk");
             Pruefe.Gleich(2, d.Aktivitaeten["Jagd"].Ap);
@@ -303,7 +303,7 @@ static class MeinungTests
             var amt = w.Rat.Aemter.First(a => a.Stufe == 1);
             Pruefe.Wahr(w.Ausfuehren(konto, new AmtBewerben(amt.Name)).Erfolg, "Bewerbung");
             double? inDerSitzung = null;
-            w.RatssitzungAnhalten = _ => { inDerSitzung = w.Meinungen.AnsehenAbzug(konto); return false; };
+            RatssitzungTests.InDerSitzung(w, () => inDerSitzung = w.Meinungen.AnsehenAbzug(konto));
             w.Meinungen.TatEintragen(erbe.Kennung, f.Oberhaupt.Kennung, "test", "Test", 200); // versöhnt
             JahrBeenden(sim);
             Pruefe.Gleich(5.0, inDerSitzung);

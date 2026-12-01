@@ -1,5 +1,5 @@
 {
-  "version": 99,
+  "version": 100,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -1124,7 +1124,7 @@
   "gastwirtschaft": {
     "beruf": "Wirt",
     "ausschank": [ "Körnermahlzeit", "Dünnbier", "Starkbier", "Kräuterlikör", "Festbier", "Schädelbrand" ],
-    "aufschlag": 1.2,
+    "aufschlag": 1.25,
     "gaesteJeJahr": 120,
     "oeffnetUm": 12,
     "abendAb": 18,

@@ -33,7 +33,7 @@ public static class Speicherung
     };
 
     /// <summary>
-    /// Darf die Partie jetzt gespeichert werden? (null = ja, sonst der Grund) Nicht während einer angehaltenen Ratssitzung – die halbe
+    /// Darf die Partie jetzt gespeichert werden? (null = ja, sonst der Grund) Nicht während einer laufenden Ratssitzung (nur während der Jahresabrechnung, etwa in einer Meldung) – die halbe
     /// Jahresabrechnung steht in keinem Spielstand. Die Oberfläche prüft das, bevor sie eine Datei öffnet.
     /// </summary>
     public static string? SpeichernVerboten(Simulation simulation) =>
@@ -41,7 +41,7 @@ public static class Speicherung
 
     /// <summary>Erstellt den Spielstand als JSON-Text.</summary>
     /// <param name="spieler">Das Konto des menschlichen Spielers (damit die Oberfläche es nach dem Laden wiederfindet).</param>
-    /// <exception cref="InvalidOperationException">Während einer angehaltenen Ratssitzung (<see cref="SpeichernVerboten"/>).</exception>
+    /// <exception cref="InvalidOperationException">Während einer laufenden Ratssitzung (<see cref="SpeichernVerboten"/>).</exception>
     public static string Speichern(Simulation simulation, Konto? spieler = null, DateTime? zeitpunkt = null) =>
         JsonSerializer.Serialize(Erstellen(simulation, spieler, zeitpunkt), Optionen);
 

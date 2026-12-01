@@ -463,7 +463,7 @@ public sealed partial class Entscheidungswesen
             if (_offen.Contains(e)) Antworten(e, Rueckfall(e), grund); // ohne Befehl: schließt immer
             return;
         }
-        if (grund == Entscheidungsabschluss.Frist && jetzt != e.Frist) return; // die Jahresrechnung steht noch aus (angehaltene Ratssitzung)
+        if (grund == Entscheidungsabschluss.Frist && jetzt != e.Frist) return; // die Jahresrechnung steht noch aus
         if (wahl == Zahlen && Sperrgrund(e) is null && Antworten(e, Zahlen, grund).Erfolg) return;
         if (grund == Entscheidungsabschluss.Frist) return; // Schweigen heißt Nein – in der Jahresrechnung
         if (Sperrgrund(e) is null) Antworten(e, Ablehnen, grund);

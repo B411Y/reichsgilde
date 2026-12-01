@@ -2751,3 +2751,22 @@ Der Rest von −1 bis −2,5 % ist etwa zur Hälfte die Marktzeit: Mit ganztags 
 ## Einebnung der Bauplätze – Messung vorher/nachher (24.11.2026, ohne neue Datenversion)
 
 Gemessen auf main 7d3b40e2 + dieser PR (vorher: main 13fcac09; der Kern und `wirtschaft.json` sind dort gleich wie in 7d3b40e2, #565 änderte nur die Darstellung). Die Einebnung ändert nur den Boden, den die Darstellung zeichnet; das Längsprofil der Wege und die Weghöhe der Zubringer (Fahrzeiten der Karren) rechnen ohne sie. `messen 30 20` und `messen 30 20 greybox`: Ausgabe vorher und nachher **Zeile für Zeile gleich** (`diff` ohne Unterschied, 48 bzw. 49 Zeilen).
+
+## Z2 für alle Berufe: Wirt gestärkt (Datenversion 100, 30.11.2026)
+
+Nutzer 30.11.2026: Das Ziel Z2 „Bürger (Reinvermögen 10.000) mit einem Betrieb nach 8–12 Jahren“ gilt für alle Berufe, nicht nur für den Schmied. Gemessen mit `messen bericht 20 30 --teile=1` (20 Jahre, 30 Startwerte, Spieler mit genau einem Betrieb, KI-geführt), auf main 411cdbcf (vorher) bzw. main 411cdbcf + dieser PR.
+
+| Beruf | vorher: Ø Jahre (im Ziel) | Aufschlag 1,3 (Probe) | **Aufschlag 1,25 (gewählt)** | Probe Dieb-Beute 1,0 (mit 1,25) |
+|---|---|---|---|---|
+| Wirt | 12,8 (12/30), Vermögen J20 −9,1 % | 10,4 (19/30), +16,3 % | **11,5 (15/30), −0,9 %** | 11,7 (15/30), +3,0 % |
+| Dieb | 6,7 (4/30), +13,8 % | 6,6 (3/30), +12,4 % | 6,6 (3/30), +13,1 % | 8,7 (19/30), −17,3 % |
+| Dieb (wagemutig) | 10,5 (7/30), −23,7 % | 10,6 (8/30), −25,7 % | 10,8 (8/30), −24,5 % | 13,0 (7/30), −47,4 % |
+| Geldleiher | 6,4 (2/30), +52,4 % | 6,4 (2/30), +52,0 % | 6,4 (2/30), +55,8 % | 6,5 (2/30), +59,9 % |
+| übrige sieben | 9,0–11,3 | 9,0–11,3 | 9,0–11,5 | 8,9–11,3 |
+
+Vermögen J20 = Abstand des Vermögenszuwachses nach 20 Jahren zum Mittel aller zehn Berufe.
+
+- **Wirt:** `gastwirtschaft.aufschlag` 1,2 → 1,25. Der Ausschankpreis (Grundpreis × Aufschlag) gilt nur in Schänken, der Hebel trifft also nur Wirte. 1,3 bringt den Wirt zwar auf 10,4 Jahre, schiebt ihn nach 20 Jahren aber über das Band (+16 %); 1,25 hält ihn im Ziel und im Mittel. Statisch (Startpreise) liegt er in Stufe 1 jetzt im Band (vorher −22 %), in Stufe 2/3 bei −17 / −30 % (vorher −38 / −44 %), simuliert holt er das mit dem Ausbau auf.
+- **Dieb (nicht geändert):** Er kommt mit Ø 6,6 Jahren zu früh, 27 von 30 vor dem 8. Jahr. Die Taschendieb-Beute 1,16 → 1,0 je Minute bringt ihn ins Ziel (8,7 Jahre), kostet ihn aber zu viel: −17 % nach 20 Jahren, wagemutig geführt −47 %. Vorschlag: 1,16 → 1,08 (ungemessen), Entscheidung des Nutzers.
+- **Geldleiher:** liegt genauso früh (6,4 Jahre) und nach 20 Jahren weit vorn (+52 bis +60 %) – nicht beauftragt, Befund für den Nutzer.
+- Das Vermächtnis 0,35 bleibt (Nutzer 30.11.2026).
