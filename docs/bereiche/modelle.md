@@ -59,7 +59,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Entscheidungen
 
-### Malerisches Wasser und Himmel (PR #…)
+### Malerisches Wasser und Himmel (PR #583)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
