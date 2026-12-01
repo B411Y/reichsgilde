@@ -286,7 +286,7 @@ static class BefehlsboteTests
             GleicherStand(Stand(sim), Stand(protokoll.Abspielen()));
         }),
 
-        ("Befehlsprotokoll: Eine angehaltene Ratssitzung macht es unvollständig – abstimmen geht dort sofort", () =>
+        ("Befehlsprotokoll: Über die Ratssitzung bleibt es vollständig – die Stimme aus der Stimmrunde wartet ihren Tick ab, das Abspielen stimmt", () =>
         {
             var sim = StadtkasseTests.NeueSimulation();
             var w = sim.Wirtschaft!;
@@ -297,18 +297,19 @@ static class BefehlsboteTests
             sim.Bote.AufzeichnungBeginnen();
             var antrag = sim.Bote.SofortAusfuehren(reformer, new StatutBeantragen(Fronstatut.FreieStadt));
             Pruefe.Wahr(antrag.Erfolg, antrag.Meldung);
-            w.RatssitzungAnhalten = _ => true;
             sim.Bote.Verzoegerung = 2;
             var jahr = sim.Zeit.Jahr;
+            while (!w.Rat.StimmrundeLaeuft) sim.Tick();
+            Pruefe.Wahr(!sim.Bote.WirktSofort, "In der Stimmrunde läuft die Zeit – die Stimme wartet wie jeder Befehl.");
+            Befehlsergebnis? stimme = null;
+            sim.Bote.Einreihen(spieler, new StatutStimme(false), e => stimme = e);
             while (sim.Zeit.Jahr == jahr) sim.Tick();
-            Pruefe.Wahr(sim.Ratssitzung is not null, "Die Sitzung sollte anhalten.");
-            Pruefe.Wahr(sim.Bote.WirktSofort, "Während der Sitzung steht die Zeit – abstimmen muss sofort gehen.");
-            var stimme = sim.Bote.SofortAusfuehren(spieler, new StatutStimme(false));
-            Pruefe.Wahr(stimme.Erfolg, stimme.Meldung);
-            sim.RatssitzungAbschliessen();
+            Pruefe.Wahr(stimme is { Erfolg: true }, stimme?.Meldung ?? "Die Stimme kam nicht an.");
+            Pruefe.Wahr(sim.Ratssitzung is null, "Die Sitzung läuft in einem Zug.");
+            Pruefe.Gleich((bool?)false, w.Rat.LetzteRatssitzung!.Abgehalten.Single(p => p.Thema == Reichsgilde.Core.Politik.Sitzungsthema.Statut).Stimmen.Single(x => x.Haus == spieler).Ja);
             var protokoll = sim.Bote.AufzeichnungBeenden();
-            Pruefe.Wahr(!protokoll.IstVollstaendig, "Die Sitzung fehlt im Protokoll, es muss als unvollständig gelten.");
-            Pruefe.WirftMitMeldung(() => protokoll.Abspielen(), "unvollständig");
+            Pruefe.Wahr(protokoll.IstVollstaendig, "Die Sitzung braucht keine Schritte außer Befehlen: " + protokoll.Luecke);
+            GleicherStand(Stand(sim), Stand(protokoll.Abspielen()));
         }),
         ("Befehlsbote: Während eines Ticks wirkt nichts sofort – der Befehl wartet auf den nächsten Tick, das Abspielen stimmt", () =>
         {
@@ -341,7 +342,7 @@ static class BefehlsboteTests
             GleicherStand(Stand(sim), Stand(protokoll.Abspielen()));
         }),
 
-        ("Befehlsbote: In der angehaltenen Ratssitzung wirkt nur die neue Stimme sofort, wartende Befehle bleiben bis nach der Sitzung", () =>
+        ("Befehlsbote: Ein wartender Befehl für den Tick nach dem Jahreswechsel wirkt nach der Ratssitzung, nicht in ihr", () =>
         {
             var sim = StadtkasseTests.NeueSimulation();
             var w = sim.Wirtschaft!;
@@ -350,18 +351,14 @@ static class BefehlsboteTests
             var spieler = StadtkasseTests.Haus(w, "Spieler", 50_000);
             StadtkasseTests.Sitz(w, "Marktmeister", spieler);
             Pruefe.Wahr(sim.Bote.SofortAusfuehren(reformer, new StatutBeantragen(Fronstatut.FreieStadt)).Erfolg, "Antrag abgelehnt");
-            w.RatssitzungAnhalten = _ => true;
             Ticken(sim, Spielzeit.MinutenProTag - 1);
             sim.Bote.Verzoegerung = 1;
             Befehlsergebnis? wartend = null;
             sim.Bote.Einreihen(spieler, new HauswaechterSetzen(true), e => wartend = e); // Ziel-Tick: gleich nach dem Jahreswechsel
             sim.Tick();
-            Pruefe.Wahr(sim.Ratssitzung is not null, "Die Sitzung sollte anhalten.");
+            Pruefe.Wahr(sim.Ratssitzung is null && w.Rat.LetzteRatssitzung is { IstBeendet: true }, "Die Sitzung läuft in einem Zug.");
             Pruefe.Gleich(sim.Zeit.VergangeneMinuten, sim.Bote.Warteschlange.Single().ZielTick);
-            var stimme = sim.Bote.SofortAusfuehren(spieler, new StatutStimme(false));
-            Pruefe.Wahr(stimme.Erfolg, stimme.Meldung);
             Pruefe.Wahr(wartend is null, "Der wartende Befehl wurde in die Sitzung vorgezogen: " + wartend?.Meldung);
-            sim.RatssitzungAbschliessen();
             sim.Tick();
             Pruefe.Wahr(wartend is not null && !wartend.Meldung.Contains("Ratssitzung"), "Nach der Sitzung: " + wartend?.Meldung);
         }),

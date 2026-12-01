@@ -14,8 +14,8 @@ namespace Reichsgilde.Core.Mehrspieler;
 /// <param name="Befehle">Alle eingereihten oder empfangenen Befehle in der Reihenfolge, in der sie dazukamen – auch die sofort ausgeführten
 /// (<see cref="EingereihterBefehl.Sofort"/>), die beim Abspielen in ihrem Tick vor den wartenden kommen.</param>
 /// <param name="Endtick">Bis zu diesem Tick (<see cref="Zeit.Spielzeit.VergangeneMinuten"/>) lief die Partie.</param>
-/// <param name="Luecke">null, wenn das Protokoll vollständig ist – sonst, was außer Befehlen den Zustand geändert hat (z. B. eine angehaltene
-/// Ratssitzung). Ein unvollständiges Protokoll lässt sich nicht abspielen.</param>
+/// <param name="Luecke">null, wenn das Protokoll vollständig ist – sonst, was außer Befehlen den Zustand geändert hat (z. B.
+/// <see cref="Simulation.Beenden"/> von außen). Ein unvollständiges Protokoll lässt sich nicht abspielen.</param>
 public sealed record Befehlsprotokoll(string Anfangszustand, IReadOnlyList<EingereihterBefehl> Befehle, long Endtick, string? Luecke = null)
 {
     public bool IstVollstaendig => Luecke is null;

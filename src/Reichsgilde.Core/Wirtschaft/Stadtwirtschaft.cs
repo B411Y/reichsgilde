@@ -742,17 +742,10 @@ public sealed partial class Stadtwirtschaft
             rivale.Stunde(); // bankrotte Rivalen tun nichts mehr
     }
 
-    /// <summary>
-    /// Hält die Partie am Jahresende vor der Ratssitzung an? Die Oberfläche entscheidet je Sitzung (Einstellung „Ratssitzung zeigen“,
-    /// ist der Spieler betroffen …); gefragt wird nur, wenn mindestens ein Punkt ansteht. Null = nie: Tests, Messung und eine Partie
-    /// ohne Oberfläche laufen ohne Halt durch. Während des Halts ruht die Zeit (<see cref="Simulation.RatssitzungWeiter"/>).
-    /// </summary>
-    public Func<Politik.Ratssitzung, bool>? RatssitzungAnhalten { get; set; }
-
     /// <summary>Jahresende für alle Betriebe und Konten.</summary>
     /// <param name="zeit">Die Uhr steht schon auf dem neuen Jahr (04:00) – zuerst wird noch die letzte Stunde (22–23 Uhr) abgerechnet.</param>
-    /// <returns>false, wenn die Partie vor der Ratssitzung anhält – dann folgt der Rest mit <see cref="JahresabrechnungAbschliessen"/>.</returns>
-    internal bool Jahresabrechnung(int neuesJahr, Spielzeit zeit)
+    /// <remarks>Die Ratssitzung läuft immer in einem Zug (seit der Stimmrunde, Ratssitzung PR 8; der frühere Halt vor der Sitzung ist entfernt).</remarks>
+    internal void Jahresabrechnung(int neuesJahr, Spielzeit zeit)
     {
         Jahreszeiten.Jahreswechsel(); // neue Jahreszeit: Fahrzeiten neu (Schlamm), bevor jemand mit ihnen rechnet
         StundeVorbei(zeit);
@@ -782,16 +775,12 @@ public sealed partial class Stadtwirtschaft
         Glaube.Jahresende();        // Ketzerkirchen (mit dem Kirchenbuch des Jahres), Anteile kehren zurück
         Kirchenwesen.Jahresende();  // die Beichten des Jahres, neues Kirchenbuch
         Domamt.Jahresende();        // Gunst für den Domprediger vor der Ratssitzung, neues Kirchenbuch des Doms
-        var sitzung = Rat.SitzungBeginnen(_zufall, neuesJahr - 1);
-        if (sitzung is { IstBeendet: false, Anzahl: > 0 } && RatssitzungAnhalten?.Invoke(sitzung) == true)
-            return false; // die Oberfläche zeigt die Sitzung Punkt für Punkt
-        sitzung?.AllesAbhalten();
+        Rat.Sitzung(_zufall, neuesJahr - 1);
         JahresabrechnungAbschliessen(neuesJahr);
-        return true;
     }
 
     /// <summary>Der Rest der Jahresabrechnung nach der Ratssitzung.</summary>
-    internal void JahresabrechnungAbschliessen(int neuesJahr)
+    private void JahresabrechnungAbschliessen(int neuesJahr)
     {
         Kasse.JahrAbschliessen(neuesJahr); // nach der Sitzung: Bau und Fest stehen noch im alten Jahr
         Meinungen.Jahresende(); // nach der Sitzung (wie früher die Gunst): Streit im Haus, die Gründe aus Taten verblassen

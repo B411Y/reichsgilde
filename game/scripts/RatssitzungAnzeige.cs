@@ -15,22 +15,21 @@ namespace Reichsgilde;
 /// <list type="number">
 /// <item><b>Aufruf</b> (2 s): Der Bürgermeister ruft den Punkt auf – Titel und worum es geht.</item>
 /// <item><b>Rede</b> (3 s): der Antragsteller mit seiner Begründung; bei Wahlen, wer antritt.</item>
-/// <item><b>Eigene Stimme</b>: Darf der Spieler an seinem Sitz noch stimmen (<see cref="Sitzungsstimme.Frei"/>), wartet die Sitzung: Ja, Nein, Enthaltung bzw.
-/// ein Kandidat; vorausgewählt ist die Stimme, die er vorab gesetzt hat. „Weiter“ gibt sie ab.</item>
 /// <item><b>Hände</b> (2,2 s): „Wer ist dafür?“ – alle Ja-Stimmen heben <i>gleichzeitig</i> die Hand; bei einer Wahl zeigen alle ihren Kandidaten.</item>
 /// <item><b>Dagegen</b> (2,2 s, nur Anträge): die Neinstimmen schütteln den Kopf, Enthaltungen bleiben still.</item>
 /// <item><b>Zählung</b>: Der Stadtschreiber zählt die Hände einzeln; über jeder Hand erscheint eine Zahl, im Ratsbuch wachsen die Striche (<see cref="Gezaehlt"/>).</item>
-/// <item><b>Ergebnis</b> (3,5 s): <see cref="Simulation.RatssitzungWeiter"/> hält den Punkt ab; Zählung, Stichentscheid des Bürgermeisters bzw. Los, Beschluss oder Gewählter.</item>
+/// <item><b>Ergebnis</b> (3,5 s): das Ergebnis, das der Kern schon festgestellt hat; Zählung, Stichentscheid des Bürgermeisters bzw. Los, Beschluss oder Gewählter.</item>
 /// </list>
 /// „Weiter“ springt zum nächsten Schritt, „Schneller“ schaltet das Tempo 1×, 2×, 4× durch (Vorgabe: Einstellung „Tempo der Sitzung“, <see cref="Fenster.SitzungsTempo"/>),
-/// „Überspringen“ hält alle übrigen Punkte ohne Bild ab (<see cref="Simulation.RatssitzungAbschliessen"/>), „Gründe“ listet im Ratsbuch, warum jeder so stimmte.
+/// „Überspringen“ zeigt die übrigen Punkte nicht mehr (das Ergebnis steht fest), „Gründe“ listet im Ratsbuch, warum jeder so stimmte.
 ///
 /// Wiederholung (<see cref="WiederholungZeigen"/>): dieselbe Oberfläche zeigt die letzte Sitzung aus ihren abgehaltenen Punkten, ohne Stimmrecht und ohne den Kern zu fragen.
 /// Seit der Stimmrunde (Ratssitzung PR 8) ist das auch der Weg am Jahresende: Der Kern hat schon abgestimmt, die Szene ist eine Wiedergabe.
+/// Der frühere Halt mit eigener Stimme in der Szene ist entfernt (30.11.2026); gestimmt wird in der Stimmrunde (<see cref="StimmrundeAnzeige"/>).
 /// </summary>
 public partial class RatssitzungAnzeige : Control
 {
-    private enum Schritt { Aufruf, Rede, Spieler, Haende, Dagegen, Zaehlung, Ergebnis }
+    private enum Schritt { Aufruf, Rede, Haende, Dagegen, Zaehlung, Ergebnis }
 
     /// <summary>Sekunden (bei Tempo 1) zwischen zwei gezählten Händen.</summary>
     private const double ZaehlTakt = 0.45;
@@ -43,12 +42,12 @@ public partial class RatssitzungAnzeige : Control
         Schritt.Dagegen => 2.2,
         Schritt.Zaehlung => _zaehlfolge.Count * ZaehlTakt + 1.2,
         Schritt.Ergebnis => 3.5,
-        _ => double.PositiveInfinity, // der Spieler stimmt: warten
+        _ => double.PositiveInfinity,
     };
 
     private Simulation? _simulation;
     private Konto? _spieler;
-    /// <summary>Wiederholung der letzten Sitzung: die Punkte mit Ergebnis (null: die laufende Sitzung).</summary>
+    /// <summary>Die gezeigte Sitzung: die Punkte mit Ergebnis (null: keine).</summary>
     private List<Sitzungspunkt>? _wiederholung;
     private int _wiederholungNummer;
     /// <summary>Die Wiedergabe zeigt die eben abgehaltene Sitzung (Kopfzeile ohne „Wiederholung“).</summary>
@@ -70,9 +69,7 @@ public partial class RatssitzungAnzeige : Control
     private readonly List<(string Name, Label Striche)> _buchZeilen = new();
     private int[] _buchZahlen = Array.Empty<int>();
 
-    private Label _kopf = null!, _titel = null!, _text = null!, _zeile = null!, _ergebnis = null!, _hinweis = null!, _wahlFrage = null!;
-    private HFlowContainer _wahl = null!;
-    private HBoxContainer _wahlKnoepfe = null!;
+    private Label _kopf = null!, _titel = null!, _text = null!, _zeile = null!, _ergebnis = null!, _hinweis = null!;
     private Button _weiter = null!, _schneller = null!, _ueberspringen = null!, _gruendeKnopf = null!;
     private PanelContainer _buch = null!;
     private GridContainer _buchGitter = null!;
@@ -98,8 +95,6 @@ public partial class RatssitzungAnzeige : Control
     public event Action<Sitzungspunkt>? ErgebnisGezeigt;
     /// <summary>Die Sitzung (oder Wiederholung) ist zu Ende; true: es war eine Wiederholung.</summary>
     public event Action<bool>? Beendet;
-    /// <summary>Ergebnis eines Befehls – für die Meldungen.</summary>
-    public event Action<string>? Gemeldet;
 
     public override void _Ready()
     {
@@ -146,13 +141,6 @@ public partial class RatssitzungAnzeige : Control
         _text = RatStil.Text(spalte, "", "RatSpruchbandText", umbrechen: true, breite: "spruchband_breite");
         _zeile = RatStil.Text(spalte, "", "RatText", umbrechen: true, breite: "spruchband_breite");
         _zeile.TooltipText = "Was gerade gesagt wird: der Aufruf, die Rede, die Abstimmung oder die Zählung.";
-        // Die eigene Stimme: eine Zeile mit Frage und Knöpfen (das Spruchband soll den Ratstisch nicht verdecken)
-        _wahl = new HFlowContainer { Visible = false };
-        spalte.AddChild(_wahl);
-        _wahlFrage = RatStil.Text(_wahl, "", "RatGold");
-        _wahlFrage.TooltipText = "Eure Stimme: Ja, Nein oder Enthaltung. Eine Enthaltung zählt nicht.";
-        _wahlFrage.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _wahlKnoepfe = RatStil.Container<HBoxContainer>(_wahl, "RatZeile");
         _ergebnis = RatStil.Text(spalte, "", "RatText", umbrechen: true, breite: "spruchband_breite");
         _ergebnis.TooltipText = "Das Ergebnis der Abstimmung: Ja gegen Nein; bei Gleichstand entscheidet der Bürgermeister.";
         _hinweis = RatStil.Text(spalte, "", "RatHinweis", umbrechen: true, breite: "spruchband_breite");
@@ -204,19 +192,6 @@ public partial class RatssitzungAnzeige : Control
         Show();
     }
 
-    /// <summary>Beginnt die Oberfläche zur laufenden Sitzung des Kerns (<see cref="Simulation.Ratssitzung"/>).</summary>
-    public void SitzungZeigen()
-    {
-        if (_simulation?.Ratssitzung is not { } sitzung) return;
-        _wiederholung = null;
-        _jahr = sitzung.Jahr;
-        _anzahl = sitzung.Anzahl;
-        _ueberspringen.Text = "Überspringen";
-        _ueberspringen.TooltipText = "Alle übrigen Punkte ohne Bild abhalten – die Ergebnisse stehen im Protokoll";
-        Beginnen();
-        PunktBeginnen(sitzung.AktuellerPunkt);
-    }
-
     /// <summary>Zeigt eine abgehaltene Sitzung noch einmal (Knopf „Letzte Sitzung“ im Rathaus).</summary>
     /// <param name="gerade">Die eben am Jahresende abgehaltene Sitzung (Szene als Wiedergabe, PR 8) statt „Letzte Ratssitzung ansehen“.</param>
     public void WiederholungZeigen(Ratssitzung sitzung, bool gerade = false)
@@ -233,15 +208,7 @@ public partial class RatssitzungAnzeige : Control
         PunktBeginnen(_wiederholung[0]);
     }
 
-    private void Ueberspringen()
-    {
-        if (_wiederholung is null && _simulation?.Ratssitzung is not null)
-        {
-            _simulation.RatssitzungAbschliessen();
-            Gemeldet?.Invoke("Die übrigen Punkte der Ratssitzung sind abgehalten – die Ergebnisse stehen im Protokoll.");
-        }
-        Beenden();
-    }
+    private void Ueberspringen() => Beenden();
 
     private void Beenden()
     {
@@ -260,18 +227,13 @@ public partial class RatssitzungAnzeige : Control
     public override void _Process(double delta)
     {
         if (!Visible || _punkt is null || Angehalten) return;
-        if (_wiederholung is null && _simulation?.Ratssitzung is null && _schritt != Schritt.Ergebnis)
-        {
-            Beenden(); // die Sitzung ist anders zu Ende gegangen (z. B. Partie beendet)
-            return;
-        }
         _zeit += delta * _tempo;
         if (_schritt == Schritt.Zaehlung)
             while (_gezaehlt < _zaehlfolge.Count && _zeit >= (_gezaehlt + 1) * ZaehlTakt) EineZaehlen();
         if (_zeit >= Dauer(_schritt)) Weiter();
     }
 
-    /// <summary>Knopf „Weiter“ und Leertaste: den Schritt sofort beenden (am eigenen Sitz: die gewählte Stimme abgeben).</summary>
+    /// <summary>Knopf „Weiter“ und Leertaste: den Schritt sofort beenden.</summary>
     public void WeiterGedrueckt()
     {
         if (Visible && _punkt is not null && !Angehalten) Weiter();
@@ -283,24 +245,20 @@ public partial class RatssitzungAnzeige : Control
     {
         if (punkt is null)
         {
-            // Kein Punkt mehr, die Sitzung steht aber noch: den Rest ohne Bild abhalten
-            if (_wiederholung is null && _simulation?.Ratssitzung is not null) _simulation.RatssitzungAbschliessen();
             Beenden();
             return;
         }
         _punkt = punkt;
         _schritt = Schritt.Aufruf;
         _zeit = 0;
-        _kopf.Text = _wiederholung is null
+        _kopf.Text = _gerade
             ? $"Ratssitzung {_jahr} · Punkt {punkt.Nummer} von {_anzahl}"
-            : _gerade ? $"Ratssitzung {_jahr} · Punkt {punkt.Nummer} von {_anzahl}"
             : $"Letzte Ratssitzung {_jahr} (Wiederholung) · Punkt {punkt.Nummer} von {_anzahl}";
         RatStil.SpruchTitel(_titel, punkt.Titel); // umbrechen, bei Bedarf kleinere Schrift
         _text.Text = punkt.Text;
         Setzen(_zeile, "Der Bürgermeister ruft den Punkt auf.");
         Setzen(_ergebnis, "");
         Setzen(_hinweis, "");
-        _wahl.Visible = false;
         _buch.Visible = false;
         _gruendeKnopf.Disabled = true;
         _gruende.Visible = false;
@@ -330,17 +288,6 @@ public partial class RatssitzungAnzeige : Control
                 break;
             case Schritt.Rede:
                 RedeBeendet?.Invoke();
-                if (EigeneStimme(punkt) is { } eigene)
-                {
-                    _schritt = Schritt.Spieler;
-                    AmZug?.Invoke(eigene.Sitz);
-                    EigeneStimmeAufbauen();
-                }
-                else HaendeBeginnen();
-                break;
-            case Schritt.Spieler:
-                _wahl.Visible = false;
-                AmZug?.Invoke(null);
                 HaendeBeginnen();
                 break;
             case Schritt.Haende:
@@ -357,25 +304,15 @@ public partial class RatssitzungAnzeige : Control
             case Schritt.Ergebnis:
                 if (_wiederholung is { } liste)
                     PunktBeginnen(++_wiederholungNummer < liste.Count ? liste[_wiederholungNummer] : null);
-                else if (_simulation?.Ratssitzung is { } sitzung)
-                    PunktBeginnen(sitzung.AktuellerPunkt);
                 else
                     Beenden();
                 break;
         }
     }
 
-    /// <summary>Die Stimme des Spielers an seinem Sitz, wenn er sie noch setzen darf (nicht in der Wiederholung).</summary>
-    private Sitzungsstimme? EigeneStimme(Sitzungspunkt punkt)
-    {
-        if (_wiederholung is not null || _simulation?.Ratssitzung is not { } sitzung || _spieler is null) return null;
-        return punkt.Stimmen.FirstOrDefault(s => s.Frei && s.Haus == _spieler) is { } stimme && sitzung.StimmeVerboten(punkt, _spieler) is null ? stimme : null;
-    }
-
     private void HaendeBeginnen()
     {
         var punkt = _punkt!;
-        StimmenSortieren(punkt); // der Spieler kann seine Stimme gerade geändert haben
         _schritt = Schritt.Haende;
         _gruendeKnopf.Disabled = false;
         Setzen(_zeile, IstWahl(punkt) ? "Wer wählt wen? Die Hände zeigen, für wen." : "Wer ist dafür? Die Hände gehen hoch.");
@@ -450,18 +387,10 @@ public partial class RatssitzungAnzeige : Control
         return ohne.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? ohne;
     }
 
-    /// <summary>Alle Hände sind gezählt: den Punkt im Kern abhalten (das Los entscheidet erst jetzt) und das Ergebnis zeigen.</summary>
+    /// <summary>Alle Hände sind gezählt: das Ergebnis zeigen, das der Kern schon festgestellt hat.</summary>
     private void Abhalten()
     {
-        AmZug?.Invoke(null);
         var punkt = _punkt!;
-        if (_wiederholung is null && _simulation?.Ratssitzung is not null)
-        {
-            if (_simulation.RatssitzungWeiter() is { } abgehalten) punkt = abgehalten;
-            _punkt = punkt;
-            foreach (var stimme in punkt.Stimmen)
-                if (stimme.Los) StimmeGezeigt?.Invoke(stimme); // gezogener Kandidat
-        }
         _schritt = Schritt.Ergebnis;
         ErgebnisZeigen(punkt);
         ErgebnisGezeigt?.Invoke(punkt);
@@ -485,64 +414,8 @@ public partial class RatssitzungAnzeige : Control
         }
     }
 
-    /// <summary>Am eigenen Sitz: die Knöpfe zum Abstimmen, die gesetzte Stimme gedrückt.</summary>
-    private void EigeneStimmeAufbauen()
-    {
-        var punkt = _punkt!;
-        if (EigeneStimme(punkt) is not { } stimme) return;
-        UiHilfe.KinderEntfernen(_wahlKnoepfe);
-        _wahl.Visible = true;
-        _wahlFrage.Text = $"Eure Stimme als {stimme.Sitz.Name}:";
-        if (IstWahl(punkt)) // der Domprediger wird gewählt wie ein Amt (ohne Amt im Rat)
-        {
-            foreach (var kandidat in punkt.Kandidaten)
-            {
-                var knopf = WahlKnopf(kandidat.Name + (kandidat.IstAmtsinhaber ? " (bisher)" : ""), stimme.Kandidat == kandidat.Name,
-                    () => Stimmen(punkt.Amt is { } amt ? new WahlStimme(amt.Name, kandidat.Name) : new DomStimme(kandidat.Name)));
-                if (punkt.Thema == Sitzungsthema.Domprediger && _simulation?.Wirtschaft is { } w && RatAnzeige.PunkteImSchnitt(w, kandidat) is { } p)
-                    knopf.TooltipText = $"Im Schnitt {Zahlenformat.Kommazahl(p)} Punkte bei den Ratsherren (Ansehen, Meinung, Rhetorik" + (kandidat.IstAmtsinhaber ? ", Amtsbonus" : "") + ").";
-            }
-        }
-        else
-        {
-            foreach (var (text, ja) in new[] { ("Ja", (bool?)true), ("Nein", false), ("Enthaltung", null) })
-                WahlKnopf(text, stimme.Ja == ja, () => Stimmen(AntragsStimme(punkt, ja)));
-        }
-        Setzen(_hinweis, "„Weiter“ gibt die Stimme ab (vorausgewählt: eure Stimme von vorab).");
-    }
-
-    private Button WahlKnopf(string text, bool gedrueckt, Action aktion)
-    {
-        var knopf = RatStil.Amtsknopf(_wahlKnoepfe, text, aktion);
-        knopf.ToggleMode = true;
-        knopf.SetPressedNoSignal(gedrueckt);
-        return knopf;
-    }
-
-    private static Befehl AntragsStimme(Sitzungspunkt punkt, bool? ja) => punkt.Thema switch
-    {
-        Sitzungsthema.Statut => new StatutStimme(ja),
-        Sitzungsthema.Stadtglaube => new StadtglaubeStimme(ja),
-        Sitzungsthema.Pflaster => new PflasterStimme(ja),
-        _ => new RatsantragStimme(punkt.Antragsart!.Value, ja),
-    };
-
-    /// <summary>Schickt die Stimme an den Kern und liest den Punkt neu (die Stimmen davor können sich mitändern, z. B. die Zählung).</summary>
-    private void Stimmen(Befehl befehl)
-    {
-        if (_simulation?.Ratssitzung is not { } sitzung) return;
-        UiHilfe.Befehlen(_simulation, _spieler, befehl, this, ergebnis =>
-        {
-            if (!ergebnis.Erfolg) Gemeldet?.Invoke("✗ " + ergebnis.Meldung);
-            if (_punkt is null) return;
-            if (sitzung.AktuellerPunkt is { } neu && neu.Nummer == _punkt.Nummer) _punkt = neu;
-            EigeneStimmeAufbauen();
-        });
-    }
-
     private void ErgebnisZeigen(Sitzungspunkt punkt)
     {
-        _wahl.Visible = false;
         Setzen(_zeile, "");
         Setzen(_hinweis, "");
         if (punkt.Ergebnis is not { } e)

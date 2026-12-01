@@ -24,7 +24,7 @@ public sealed record EingereihterBefehl(long ZielTick, int Konto, long Nummer, B
 ///
 /// Im Einzelspiel ist die <see cref="Verzoegerung"/> 0: Der Befehl wirkt sofort beim Einreihen. Das ist genau der Zeitpunkt „Anfang des
 /// nächsten Ticks“ – zwischen zwei Ticks geschieht in der Simulation nichts – und darum dasselbe wie früher. Auch bei Verzögerung wirkt ein
-/// Befehl sofort, solange die Zeit steht (Pause, angehaltene Ratssitzung, Partie vorbei; <see cref="SofortWennZeitSteht"/>), sonst bräche die
+/// Befehl sofort, solange die Zeit steht (Pause, laufende Ratssitzung, Partie vorbei; <see cref="SofortWennZeitSteht"/>), sonst bräche die
 /// Bedienung in der Pause. Sofort wirkt immer nur der neue Befehl; wartende bleiben bei ihrem Tick.
 ///
 /// Zwei Ausnahmen, damit das Befehlsprotokoll stimmt:
@@ -73,7 +73,7 @@ public sealed class Befehlsbote
     /// <summary>Die laufende Nummer des nächsten Befehls (nach dem Laden: hinter dem höchsten Befehl der Schlange, sonst 0).</summary>
     public long NaechsteNummer { get; private set; }
 
-    /// <summary>Steht die Zeit (Pause, angehaltene Ratssitzung, Partie vorbei)? Dann kommt kein Tick, der einen Befehl ausführen könnte.</summary>
+    /// <summary>Steht die Zeit (Pause, laufende Ratssitzung – nur während der Jahresabrechnung –, Partie vorbei)? Dann kommt kein Tick, der einen Befehl ausführen könnte.</summary>
     public bool ZeitSteht => _simulation.Takt.IstPausiert || _simulation.Ratssitzung is not null || _simulation.IstBeendet;
 
     /// <summary>Läuft gerade ein Tick (auch seine Ereignisse und die Rückrufe an seinem Anfang)?</summary>
@@ -288,7 +288,7 @@ public sealed class Befehlsbote
     /// Beginnt ein Befehlsprotokoll: Der Anfangszustand ist der Spielstand von jetzt (mit der Warteschlange), danach zählt jeder Befehl,
     /// der eingereiht oder empfangen wird. Eine laufende Aufzeichnung beginnt neu.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Während einer angehaltenen Ratssitzung (dann lässt sich nicht speichern) oder eines Ticks.</exception>
+    /// <exception cref="InvalidOperationException">Während einer laufenden Ratssitzung (dann lässt sich nicht speichern) oder eines Ticks.</exception>
     public void AufzeichnungBeginnen()
     {
         if (ImTick || _fuehrtAus) throw new InvalidOperationException("Eine Aufzeichnung beginnt zwischen zwei Ticks.");
@@ -310,8 +310,7 @@ public sealed class Befehlsbote
     }
 
     /// <summary>
-    /// Etwas hat den Zustand geändert, das kein Befehl ist (heute: eine angehaltene Ratssitzung – ihre Schritte steuert die Oberfläche – und
-    /// <see cref="Simulation.Beenden"/> von außen; M3). Das Protokoll gilt dann als unvollständig; der erste Grund bleibt.
+    /// Etwas hat den Zustand geändert, das kein Befehl ist (heute: <see cref="Simulation.Beenden"/> von außen; M3).
     /// </summary>
     internal void LueckeMelden(string grund)
     {

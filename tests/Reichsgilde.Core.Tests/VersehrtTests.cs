@@ -38,7 +38,6 @@ static class VersehrtTests
         while (sim.Zeit.Jahr == jahr)
         {
             sim.Tick();
-            while (sim.Ratssitzung is not null) sim.RatssitzungWeiter();
         }
     }
 

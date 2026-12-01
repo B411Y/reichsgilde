@@ -128,12 +128,23 @@ public sealed class Ratsantraege
         _ => 0,
     };
 
+    /// <summary>
+    /// Das Jahr, in dem ein Fest gefeiert wird, über das in der Ratssitzung dieses Jahres abgestimmt wird: das Jahr nach der Sitzung
+    /// (Nutzer 30.11.2026). Die Sitzung des Jahres 1400 tagt am Jahreswechsel 1400/1401, das Fest gilt für 1401 – genau dann wirkt es
+    /// (<see cref="FestLaeuft"/>).
+    /// </summary>
+    public static int FestjahrZurSitzung(int sitzungsjahr) => sitzungsjahr + 1;
+
     /// <summary>Ein kurzer Satz zum Antrag, z. B. „Steuersatz 4 % (bisher 5 %)“.</summary>
-    public string Beschreibung(Ratsantrag a) => a.Art switch
+    /// <param name="sitzungsjahr">
+    /// Das Jahr der Ratssitzung, in der abgestimmt wird (ohne Angabe die kommende: <see cref="Stadtwirtschaft.Jahr"/>). Die Sitzung selbst gibt
+    /// ihr Jahr mit – am Jahreswechsel steht die Jahresrechnung schon im neuen Jahr, das Fest bleibt aber das nach der Sitzung.
+    /// </param>
+    public string Beschreibung(Ratsantrag a, int? sitzungsjahr = null) => a.Art switch
     {
         Antragsart.Steuersatz => $"Steuersatz {a.Prozent} % (bisher {Kasse.SteuersatzProzent} %)",
         Antragsart.Bauvorhaben => $"Bauvorhaben „{BauvorhabenNamens(a.Bauvorhaben)?.Name ?? a.Bauvorhaben}“ für {Zahlenformat.Ganz(Kosten(a))} {_w.Daten.Allgemein.Waehrung}",
-        _ => $"Fest im Jahr {_w.Jahr + 1} für {Zahlenformat.Ganz(Kosten(a))} {_w.Daten.Allgemein.Waehrung}",
+        _ => $"Fest im Jahr {FestjahrZurSitzung(sitzungsjahr ?? _w.Jahr)} für {Zahlenformat.Ganz(Kosten(a))} {_w.Daten.Allgemein.Waehrung}",
     };
 
     /// <summary>
@@ -293,7 +304,7 @@ public sealed class Ratsantraege
         var (ja, nein, enthaltung, bm) = Prognose(a); // mit den festgelegten Stimmen
         var angenommen = Stadtrat.IstAngenommen(ja, nein, bm);
         var ergebnis = (ja, nein, enthaltung, bm, angenommen);
-        var was = $"Ratssitzung {jahr}: Antrag von {a.Antragsteller.Inhaber} – {Beschreibung(a)} –";
+        var was = $"Ratssitzung {jahr}: Antrag von {a.Antragsteller.Inhaber} – {Beschreibung(a, jahr)} –";
         var stimmen = $"({ja} dafür, {nein} dagegen{(ja == nein ? ", der Bürgermeister entscheidet" : "")})";
         if (!angenommen)
         {
@@ -321,10 +332,11 @@ public sealed class Ratsantraege
                 break;
             default:
                 Kasse.Buchen(Kassenposten.Feste, kosten);
-                _festJahr = _w.Jahr;
-                if (_d.Fest.Ansehen > 0) _ansehen.Add((a.Antragsteller, _d.Fest.Ansehen, _w.Jahr));
+                var festjahr = FestjahrZurSitzung(jahr); // = _w.Jahr: Die Jahresrechnung steht in der Sitzung schon im neuen Jahr
+                _festJahr = festjahr;
+                if (_d.Fest.Ansehen > 0) _ansehen.Add((a.Antragsteller, _d.Fest.Ansehen, festjahr));
                 _w.Meinungen.FestAusgerichtet(a.Antragsteller); // die Stadt denkt besser über den Gastgeber (PR #231)
-                protokoll($"{was} ANGENOMMEN {stimmen}. Im Jahr {_w.Jahr} feiert die Stadt – {a.Antragsteller.Inhaber} gewinnt Ansehen.");
+                protokoll($"{was} ANGENOMMEN {stimmen}. Im Jahr {festjahr} feiert die Stadt – {a.Antragsteller.Inhaber} gewinnt Ansehen.");
                 break;
         }
         return ergebnis;
