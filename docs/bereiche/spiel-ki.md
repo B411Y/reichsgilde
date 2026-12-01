@@ -191,3 +191,24 @@ Gemessen auf main `411cdbcf` + dieser PR (`053dbbcb`), Datenversion 99, Greybox.
 | dasselbe: Gewinn im Jahr | 2.300 | 2.286 |
 
 Familie und Gericht kosten ein Haus mit einem Betrieb damit rund 23 % statt 26 % seines Gewinns. Der Rest im Gericht sind Spitzel auf Ratsherren (frei gewordenes Budget, darum etwas mehr), Gebühren und Bußen. Die übrigen Geheimnis-Zahlen bewegen sich im Rauschen (Briefe 0,70 → 0,58, Anzeigen 0,48 → 0,51, Bloßstellen 0,51 → 0,44).
+
+### Wagemutige KI gedämpft (PR #…)
+
+Gemessen auf main `fa9585e9` (mit der Bericht-Erweiterung „jeder Beruf in allen drei Stilen“ aus dem Kern-PR) + dieser PR, `messen bericht 20 30` (alle Teile, 1.740 Partien, NAS 4 Kerne), gegen dieselbe Messung ohne diesen PR. Mittel des Zuwachses (ausgewogen) unverändert 26.549 Gulden; nur die Zeilen „wagemutig geführt“ ändern sich (die KI-Häuser der Partien spielen ausgewogen).
+
+| Beruf, wagemutig geführt | J20 gg. Mittel | Jahre bis Bürger | Gericht je Jahr | Gaunerei je Jahr | Amt je Jahr |
+|---|---|---|---|---|---|
+| Schmied | −44 → **−19 %** | 11,4 → 10,3 | −285 → −136 | −106 → +36 | 40 → 82 |
+| Tischler | −48 → **−25 %** | 13,0 → 11,3 | −302 → −151 | −98 → +47 | 34 → 54 |
+| Steinmetz | −40 → **−10 %** | 10,7 → 9,7 | −308 → −130 | −109 → +22 | 35 → 86 |
+| Alchimist | −41 → **−17 %** | 12,0 → 10,2 | −247 → −94 | −101 → +15 | 47 → 75 |
+| Wirt | −18 → **±0 %** | 12,3 → 11,0 | −228 → −135 | −70 → +65 | 50 → 66 |
+| Prediger | −35 → **−14 %** | 11,2 → 9,9 | −285 → −103 | −88 → −7 | 49 → 84 |
+| Dieb | −19 → **−1 %** | 8,5 → 6,7 | −944 → −887 | −71 → +51 | 14 → 28 |
+| Parfumeur | −42 → **−10 %** | 10,2 → 9,2 | −301 → −120 | −90 → +22 | 47 → 95 |
+| Geldleiher | +12 → **+47 %** | 6,5 → 6,2 | −436 → −137 | −93 → +32 | 89 → 182 |
+| Gardist | −44 → **−21 %** | 10,1 → 9,0 | −303 → −173 | −40 → +71 | 29 → 74 |
+
+- Wagemutig bleibt unter ausgewogen (zum Vergleich ausgewogen: Gericht −153, Gaunerei +33), alle Handwerker und der Gardist liegen jetzt in −10 bis −25 %, Jahre bis Bürger 9–11,3. Dieb und Geldleiher sind auf diesem Stand noch vor der Bremse des Kerns (Datenversion 101).
+- Taten (Diagnose, 300 Partien wagemutig): Banden 1.015 (davon Einbruch ins Wohnhaus 909, Diebstahl 106), Hetzschrift 526, Giftanschlag 35; vorher je 60 Partien 491 Banden, 689 Hetzschriften, 40 Anschläge. Schuldsprüche gegen die Wagemutige ≈ 0,7 statt 1,8 je Partie.
+- Übrige Abschnitte unverändert (KI-Stärke, Häuser, Gauner), bis auf Dieb wagemutig mit Wachhaus (Gewinn 2.890 → 2.968) und den Karrenverkauf (634 → 612 Karren ohne Fahrt).
