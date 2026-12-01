@@ -22,7 +22,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Bauort nach dem Hafen: Karrenkauf (`Durchfluss`, `KiRivale.Karren.cs`) und Pacht im Umland (`KiRivale.Umland.cs`) rechnen weiter nur mit der Fahrt zum Marktplatz: Für das Verhältnis der Karrenarten ändert das kaum etwas (außer an Höchst- und Mindestdauer und bei festen Minuten für Furt und Fähre); eine Umland-Liegenschaft näher am Hafen als am Markt gibt es auf den mitgelieferten Karten nicht. Die Bauortwahl nimmt die Fahrzeiten der Jahreszeit, in der sie entscheidet (Schlamm im Frühling, im strengen Winter die Fähre im Eis), für alle Jahreszeiten – genauer ginge es mit einer Abfrage des Kerns je Jahreszeit (Befund der Prüfung).
 - Aufschlag am Hafen „spürbar“ (Ziel des Nutzers, Hafen v2): Mit 3–5 % ändert sich in Köln weder die Wahl der Bauorte noch das Vermögen messbar (Messung „Aufschlag am Hafen“). Der Engpass ist die Lage: Der beste Werkstatt-Bauort am Rheinhafen fährt 130 Minuten hin und zurück, die am Markt 20–120. Empfehlung an den Teamleiter: einige Werkstatt-Bauplätze direkt am Hafen (Leveldesign, Köln am Rheinhafen bzw. Stapelhaus) – dort lohnt der Aufschlag, ohne dass alle hinziehen (wenige Plätze). Weitere Hebel: mehr als 5 % (über der Grenze des Nutzers) oder Karren mit Ausfuhrware fahren auch bei etwas längerer Fahrt zum Hafen (Kern-Regel).
 - (von kern) `KiRivale.Schaenke.cs:37` (`ProduktWert`) und `KiRivale.cs:310-311` (`FoerderungAufteilen`) rufen `GewinnJeArbeitsminute(ware)` ohne Betrieb auf: Die KI wählt die Ware einer Hafen-Werkstatt ohne Aufschlag (4,5–6,4 % je Minute bei Ausfuhrware), bewertet Ausbau bzw. Karren aber mit Aufschlag.
-- (von Kern) Wagemutig geführt verlieren Schmied, Tischler, Steinmetz, Alchimist, Prediger, Parfumeur und Gardist mit einem Betrieb nach 20 Jahren 34–39 % gegen das Mittel (main fa9585e9 + „Dieb und Geldleiher gebremst“, `messen bericht 20 30`, Abschnitt 1 misst jetzt jeden Beruf in allen drei Stilen): Die wagemutige KI begeht selbst Taten (Gaunerei ≈ −100 statt +30 im Jahr) und verliert vor Gericht (≈ −290 statt −150), dazu weniger Amtseinkommen. Nutzer-Ziel: kein Beruf mit einem Stil unter −25 %. Vorschlag: Taten und Anklagen der wagemutigen KI dämpfen; danach `messen bericht 20 30 --teile=1`. Außerdem KI-Stärke (KI ÷ Bezug) 0,95 → 0,85 durch die Bremse für KI-Diebe und -Geldleiher – ansehen, ob die KI-Geldleiher ihre Kasse jetzt anders füllen sollten (Ausfall 6 % der Kasse im Jahr).
+- (von Kern) KI-Stärke (KI ÷ Bezug) 0,95 → 0,85 durch die Bremse für KI-Diebe und -Geldleiher (Datenversion 101) – ansehen, ob die KI-Geldleiher ihre Kasse jetzt anders füllen sollten (Ausfall 6 % der Kasse im Jahr).
 
 ## Entscheidungen
 
@@ -112,6 +112,17 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kern-Tests angepasst | Mit Freigabe des Teamleiters: `Balancing2Tests` („Spitzel der KI …“) und `GerichtTests` („Eisenbart setzt Spitzel …“) geben dem KI-Haus im Aufbau zwei Betriebe. `GleichheitTests` 4711: Kein KI-Haus findet mehr Beweise gegen den Menschen, darum keine Erpresserbriefe an ihn. Das Skript antwortet zusätzlich um 4:30 (Krankheit und Geheimnis laufen um 6 Uhr ab), und der Ladepunkt mit offener Frage ist jetzt Minute(5, 4, 1). Prüfsummen und Ladepunkte bleiben unverändert. Folge im Spiel: Erpresserbriefe mit Beweisen schreiben nur noch KI-Häuser ab zwei Betrieben. | 30.11.2026 |
 | Tests | `KiSpitzelTests` (3): ein Betrieb in 4 Jahren kein Spitzel auf ein Haus, zwei Betriebe einer (Gegenprobe); mit zweien Jahr 1 einer, Jahr 2 keiner, Jahr 3 wieder einer; mit einem Betrieb bespitzelt die KI Ratsherren, und in zwei aufeinanderfolgenden Jahren gibt es zusammen höchstens einen Spitzel (mit einem und mit zwei Betrieben). Dazu `KiBriefSpeichernTests` (langsam, 12 s): eine KI mit zwei Betrieben bespitzelt den Menschen und schreibt einen Erpresserbrief, danach Speichern und Laden, der Mensch zahlt, beide Läufe haben am Jahresende dieselbe Prüfsumme. Er ersetzt die Abdeckung, die bis dahin der Gleichheitstest 4711 hatte. | 30.11.2026 |
 
+### Wagemutige KI gedämpft (PR #587)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Anlass | Nutzer: „Die wagemutige KI kannst du auch gerne etwas dämpfen.“ Wagemutig geführt verloren sieben Berufe 35–48 % gegen das Mittel: eigene Taten (Gaunerei −106 statt +33 im Jahr), verlorene Prozesse (Gericht −285 statt −153), weniger Amtseinkommen. Diagnose (60 Partien): fast jedes Jahr eine Hetzschrift (≈ 230 Gulden, dazu eine Spur „Verleumdung“), Banden auch bei Diebstahl, der beim Hehler nur die Hälfte bringt, aber vor Gericht das Dreifache der Beute kostet. Eigene Klagen verlor sie nie – Klagen bleiben unverändert. | 01.12.2026 |
+| Drohende Buße | Vom Vorteil jeder Bandentat zieht sie Chance auf einen Beweis × Bußfaktor × Wert der Tat ab, aber nur zur Hälfte (`WagemutGefahrGewicht` 0,5): Sie bleibt mutiger als die Ausgewogene. Ergebnis: Einbruch ins Wohnhaus lohnt meist weiter, Diebstahl, Sabotage, Brand und Überfall nur bei wenig Zeugen. | 01.12.2026 |
+| Unter Beobachtung | Bespitzelt, am Pranger oder ein anderes Haus hat schon Beweise gegen sie (`BekannteSpuren`, wie beim Wachdienst): dann zählt die Spitzelchance mit, und kaum eine Tat lohnt – jede neue Tat käme in dieselbe Anklage. | 01.12.2026 |
+| Hetzschrift und Gift | Nur noch gegen das Haus direkt vor ihr (um Rang und Ämter ringend) und nicht unter Beobachtung (`GegenDenErstenLohnt`). Den Giftanschlag nahm sie sonst, sobald keine Bande mehr lohnte (Probe ohne diese Regel: 2,5 Anschläge je Partie). | 01.12.2026 |
+| Näherung | Die Rechnung nimmt die Buße linear (Faktor × Wert der Tat). Mindestbuße (`gericht.mindestbusse`) und Kappung (`busseHoechstensAnteil` am Reinvermögen) rechnet sie bewusst nicht ein – sie wirken je Urteil, nicht je Tat, und ein Urteil fasst meist mehrere Taten zusammen. Der Wert eines Diebstahls ist wie beim Gericht Ware zum vollen Wert plus Geld aus der Kasse (`ErwarteterDiebstahlswert`, ohne Hehleranteil und Hehlerfaktor der Familie; Befund der Prüfung). | 01.12.2026 |
+| Unverändert | Ausgewogen und vorsichtig (Abzug 0), Gaunerbudget, eigene Diebe (`Diebeszuege`), Erpressung, Schutzgeld, Wucher, Klagen; keine Wirtschaftswerte. | 01.12.2026 |
+
 ## Messungen
 
 Neue Messungen der Spiel-KI stehen hier (mit main-Commit), nicht mehr in `docs/WIRTSCHAFTSMODELL.md`. Ältere: dort bis §42 (Taschendiebe, PR #69).
@@ -182,3 +193,26 @@ Gemessen auf main `411cdbcf` + dieser PR (`053dbbcb`), Datenversion 99, Greybox.
 | dasselbe: Gewinn im Jahr | 2.300 | 2.286 |
 
 Familie und Gericht kosten ein Haus mit einem Betrieb damit rund 23 % statt 26 % seines Gewinns. Der Rest im Gericht sind Spitzel auf Ratsherren (frei gewordenes Budget, darum etwas mehr), Gebühren und Bußen. Die übrigen Geheimnis-Zahlen bewegen sich im Rauschen (Briefe 0,70 → 0,58, Anzeigen 0,48 → 0,51, Bloßstellen 0,51 → 0,44).
+
+### Wagemutige KI gedämpft (PR #587)
+
+Gemessen auf main `5203581` (Datenversion 101, nach PR #585) + dieser PR, `messen bericht 20 30` (alle Teile, 1.740 Partien, NAS 4 Kerne), gegen main `5203581`. Mittel des Zuwachses (ausgewogen) unverändert 24.415 Gulden; nur die Zeilen „wagemutig geführt“ ändern sich (die KI-Häuser der Partien spielen ausgewogen).
+
+| Beruf, wagemutig geführt | J20 gg. Mittel | Jahre bis Bürger | Gericht je Jahr | Gaunerei je Jahr | Amt je Jahr |
+|---|---|---|---|---|---|
+| Schmied | −39 → **−15 %** | 11,2 → 10,2 | −290 → −123 | −105 → +24 | 51 → 87 |
+| Tischler | −38 → **−22 %** | 12,8 → 11,8 | −290 → −163 | −72 → +26 | 38 → 52 |
+| Steinmetz | −35 → **−13 %** | 11,1 → 10,4 | −280 → −160 | −134 → +10 | 42 → 68 |
+| Alchimist | −36 → **−11 %** | 12,5 → 10,0 | −244 → −111 | −83 → +15 | 41 → 79 |
+| Wirt | −15 → **+5 %** | 12,5 → 11,0 | −216 → −162 | −84 → +57 | 49 → 65 |
+| Prediger | −34 → **−7 %** | 10,9 → 10,2 | −312 → −114 | −105 → −4 | 40 → 87 |
+| Dieb | −21 → **−15 %** | 11,9 → 9,0 | −1.006 → −1.091 | −70 → +46 | 3 → 12 |
+| Parfumeur | −34 → **−12 %** | 10,6 → 9,4 | −261 → −144 | −96 → +24 | 40 → 85 |
+| Geldleiher | −14 → **+6 %** | 10,2 → 9,1 | −336 → −181 | −71 → +22 | 54 → 85 |
+| Gardist | −37 → **−12 %** | 9,5 → 8,7 | −325 → −192 | −56 → +71 | 30 → 67 |
+
+- Nach dem Befund der Prüfung (Wert des Diebstahls wie beim Gericht) Abschnitt 1 erneut gemessen (`--teile=1`, 900 Partien): nur Schmied, Alchimist und Prediger ändern sich um höchstens einen Prozentpunkt; die Tabelle zeigt diesen Stand, die übrigen Abschnitte sind aus dem vollen Lauf davor.
+- Alle zehn Berufe wagemutig in −22 bis +6 % und 8,7–11,8 Jahren bis Bürger (Ziel: nicht unter −20 bis −25 %, 8–12 Jahre). Zum Vergleich ausgewogen auf main: Gericht ≈ −150, Gaunerei ≈ +30 im Jahr.
+- Vorprobe auf main `fa9585e9` (vor PR #585, gleiche Befehle): wagemutig −44…−18 % → −25…0 % (Dieb −1 %, Geldleiher +47 % noch ohne die Bremse des Kerns).
+- Taten (Diagnose auf `fa9585e9`, 300 Partien wagemutig): Banden 1.015 (davon Einbruch ins Wohnhaus 909, Diebstahl 106), Hetzschrift 526, Giftanschlag 35; vorher schon in 60 Partien 516 Banden, 689 Hetzschriften und 40 Anschläge. Schuldsprüche gegen die Wagemutige ≈ 0,7 statt 1,8 je Partie.
+- Übrige Abschnitte unverändert (KI-Stärke, Häuser, Gauner), bis auf Dieb wagemutig mit Wachhaus (Gewinn 2.801 → 2.874) und den Karrenverkauf (542 → 546 Karren ohne Fahrt).
