@@ -37,7 +37,7 @@ public sealed class KundschaftDaten
     /// <summary>Anteil des Wechsels im Jahr der Eröffnung.</summary>
     public double Start { get; init; } = 1;
 
-    /// <summary>So viel mehr Anteil je volles Jahr seit der Eröffnung.</summary>
+    /// <summary>So viel mehr Anteil je Kalenderjahr seit der Eröffnung (gezählt wird der Jahreswechsel, nicht volle zwölf Monate).</summary>
     public double JeJahr { get; init; }
 }
 
