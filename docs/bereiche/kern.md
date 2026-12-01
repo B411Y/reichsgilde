@@ -217,7 +217,7 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Tests | Auf die Stimmrunde umgestellt: `GleichheitTests` (der Mensch stimmt zu Beginn der Stimmrunde, ein Ladepunkt liegt darin; dieselben 4 Stimmen wie vorher bei 4711, neu geprüft), `RatssitzungTests`, `BefehlsboteTests` (Protokoll über die Sitzung jetzt vollständig und abspielbar), `EntwicklerTests`, `AmtsbaumTests`, `MeinungTests`; Blick in die laufende Sitzung über `RatssitzungTests.InDerSitzung` (aus ihrer Meldung). Entfallen: „Ohne Halt wie mit Halt und Überspringen“ (verglich die zwei Wege, einer ist weg). | 30.11.2026 |
 | Oberfläche (klein, Bereich oberflaeche) | `RatssitzungAnzeige`: Spieler-Schritt, `SitzungZeigen`, Stimmknöpfe und Aufrufe an den Kern entfernt, Ereignis `Gemeldet` entfernt; `Hauptszene.Ratssitzung.cs`: Zweig für die angehaltene Sitzung und `RatssitzungAnhalten = null` entfernt. `AmZug` (nur noch `null`) und `SitzungErgebnisAnsagen` (fragt `Ratssitzung is not null`, feuert damit nie) bleiben – Offen bei oberflaeche. | 30.11.2026 |
 
-### Dieb und Geldleiher gebremst, gerecht zu allen Berufen (PR #…)
+### Dieb und Geldleiher gebremst, gerecht zu allen Berufen (PR #585)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
