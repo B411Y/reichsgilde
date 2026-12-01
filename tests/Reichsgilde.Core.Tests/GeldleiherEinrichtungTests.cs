@@ -14,7 +14,7 @@ static class GeldleiherEinrichtungTests
     static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Json));
 
     /// <summary>Jedes Jahr fallen Stadtkunden aus.</summary>
-    static readonly Lazy<Wirtschaftsdaten> Pleitejahr = new(() => Wirtschaftsdaten.AusJson(Json.Replace("\"ausfall\": { \"chance\": 0.2", "\"ausfall\": { \"chance\": 1")));
+    static readonly Lazy<Wirtschaftsdaten> Pleitejahr = new(() => Wirtschaftsdaten.AusJson(Json.Replace("\"ausfall\": { \"chance\": 0.3", "\"ausfall\": { \"chance\": 1")));
 
     static Simulation NeueSimulation(Wirtschaftsdaten? daten = null, int startwert = 1400) =>
         new(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert }, wirtschaftsdaten: daten ?? Daten.Value);
@@ -89,7 +89,7 @@ static class GeldleiherEinrichtungTests
         ("Geldleiher-Einrichtung: Daten – sieben Stücke mit den Kennungen des Raummodells, Preise wie bei den Werkstätten, Datenversion 52", () =>
         {
             var d = Daten.Value.Werkstatt!;
-            Pruefe.Gleich(100, Daten.Value.Version);
+            Pruefe.Gleich(101, Daten.Value.Version);
             var bank = d.EinrichtungFuer("Geldleiher");
             Pruefe.Gleich("Werkzeug1 Werkzeug2 Goldwaage Pfandkammer Kassenschrank Loeschfass Eisentuer", string.Join(" ", bank.Take(7).Select(e => e.Kennung))); // dazu ab PR #224 die Lehrlingsstube
             Pruefe.Gleich("Rechenbretter, Hauptbücher, Goldwaage, Pfandkammer, Kassenschrank, Löschfass, Eisentür", string.Join(", ", bank.Take(7).Select(e => e.Name)));
@@ -180,7 +180,8 @@ static class GeldleiherEinrichtungTests
                 var (w, k, b) = Geldleihe(sim);
                 Ok(w, k, new KasseEinlegen(b.Name, 4_000));
                 if (goldwaage) Ok(w, k, new EinrichtungKaufen(b.Name, "Goldwaage"));
-                wert = w.Bank.WertJeMinute(b);
+                // Wert mit voller Kundschaft (die neue Wechselstube bekommt erst einen Teil des Wechsels, Datenversion 101)
+                wert = w.Bank.WertJeMinute(b) + w.Bank.WechselJeMinute * b.WechselFaktor * (1 - w.Bank.Kundschaft(b)) * (1 - w.Umsatzsteuer);
                 wertStufe = w.Bank.WertJeMinute(b.Stufe);
                 BisUhrzeit(sim, 21);
                 return w.Bank.DiesesJahr(k);
@@ -195,7 +196,7 @@ static class GeldleiherEinrichtungTests
             Pruefe.Wahr(wertMit > wertOhne, $"Wert je Minute mit Goldwaage {wertMit} > {wertOhne}");
         }),
 
-        ("Geldleiher-Einrichtung: Pfandkammer – fallen Stadtkunden aus, sind 5 % statt 10 % der Kasse verloren (gleicher Zufall)", () =>
+        ("Geldleiher-Einrichtung: Pfandkammer – fallen Stadtkunden aus, ist die Hälfte verloren: 10 % statt 20 % der Kasse (gleicher Zufall)", () =>
         {
             foreach (var pfand in new[] { false, true })
             {
@@ -204,7 +205,7 @@ static class GeldleiherEinrichtungTests
                 if (pfand) Ok(w, k, new EinrichtungKaufen(b.Name, "Pfandkammer"));
                 Ok(w, k, new KasseEinlegen(b.Name, 3_000));
                 JahrBeenden(sim);
-                var verlust = pfand ? 150 : 300;
+                var verlust = pfand ? 300 : 600;
                 Pruefe.Ungefaehr(3_000 - verlust, w.Bank.Kasse(b), 1e-9);
                 Pruefe.Ungefaehr(verlust, w.Bank.Vorjahr(k)!.Ausfall, 1e-9);
             }

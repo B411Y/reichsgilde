@@ -27,6 +27,20 @@ public sealed class AusfallDaten
     public double Anteil { get; init; } = 0.1;
 }
 
+/// <summary>
+/// Kundschaft einer neuen Wechselstube (Datenversion 101): Die auswärtigen Kaufleute müssen dem neuen Wechsler erst trauen. Ein Bankbetrieb
+/// bekommt im Jahr seiner Eröffnung <see cref="Start"/> seines Wechsels, jedes Jahr <see cref="JeJahr"/> mehr, höchstens alles.
+/// Fehlt der Abschnitt, ist jede Wechselstube sofort voll vertraut.
+/// </summary>
+public sealed class KundschaftDaten
+{
+    /// <summary>Anteil des Wechsels im Jahr der Eröffnung.</summary>
+    public double Start { get; init; } = 1;
+
+    /// <summary>So viel mehr Anteil je volles Jahr seit der Eröffnung.</summary>
+    public double JeJahr { get; init; }
+}
+
 public sealed class WechselDaten
 {
     /// <summary>Gebühr auf den Umsatz des ganzen Marktes – auswärtige Kaufleute wechseln ihre Münzen.</summary>
@@ -90,6 +104,7 @@ public sealed class GeldleiherDaten
     public RahmenDaten Rahmen { get; init; } = new();
     public AusfallDaten Ausfall { get; init; } = new();
     public WechselDaten Wechsel { get; init; } = new();
+    public KundschaftDaten Kundschaft { get; init; } = new();
     public KreditDaten Kredit { get; init; } = new();
     public WucherDaten Wucher { get; init; } = new();
     public KasseneinbruchDaten Einbruch { get; init; } = new();
@@ -108,7 +123,7 @@ public sealed class GeldleiherDaten
         foreach (var (name, wert) in new[] { ("stadtzins", Stadtzins), ("ausfall.chance", Ausfall.Chance), ("ausfall.anteil", Ausfall.Anteil),
                      ("wechsel.gebuehr", Wechsel.Gebuehr), ("kredit.kreditwuerdigAnteil", Kredit.KreditwuerdigAnteil), ("kredit.pfandAnteil", Kredit.PfandAnteil),
                      ("kredit.zinsMindestens", Kredit.ZinsMindestens), ("kredit.zinsHoechstens", Kredit.ZinsHoechstens), ("wucher.ab", Wucher.Ab),
-                     ("einbruch.anteil", Einbruch.Anteil) })
+                     ("einbruch.anteil", Einbruch.Anteil), ("kundschaft.start", Kundschaft.Start), ("kundschaft.jeJahr", Kundschaft.JeJahr) })
             if (wert is < 0 or > 1) f.Add($"geldleiher.{name} muss zwischen 0 und 1 liegen.");
         if (Kredit.ZinsStandard < Kredit.ZinsMindestens || Kredit.ZinsStandard > Kredit.ZinsHoechstens)
             f.Add("geldleiher.kredit.zinsStandard muss zwischen zinsMindestens und zinsHoechstens liegen.");
@@ -225,6 +240,11 @@ public sealed class Bankwesen
     private int _naechsterKredit = 1;
     private readonly Dictionary<Konto, Bankbuch> _diesesJahr = new();
     private readonly Dictionary<Konto, Bankbuch> _vorjahr = new();
+    /// <summary>Jahr der Eröffnung je Bankbetrieb (nach Name) – Grundlage der <see cref="Kundschaft"/>.</summary>
+    private readonly SortedDictionary<string, int> _kundschaftSeit = new(StringComparer.Ordinal);
+
+    /// <summary>Eröffnungsjahr für Bankbetriebe aus Spielständen von vor der Kundschaft (Datenversion 101): lange her, also voll vertraut.</summary>
+    internal const int VollVertraut = 0;
 
     public Bankwesen(Stadtwirtschaft w, GeldleiherDaten? daten, int zufallsstartwert)
     {
@@ -255,6 +275,17 @@ public sealed class Bankwesen
     public IEnumerable<Konto> Geldleiher => _w.Konten.Where(k => k.IstAktiv && Kontor(k) is not null);
 
     public double Kasse(Betrieb b) => _kassen.GetValueOrDefault(b.Name);
+
+    /// <summary>
+    /// Anteil des Wechsels, den dieser Bankbetrieb schon bekommt (0–1): im Jahr der Eröffnung <c>kundschaft.start</c>, dann je Jahr
+    /// <c>kundschaft.jeJahr</c> mehr. Ein Betrieb, der noch nie gearbeitet hat, zählt als in diesem Jahr eröffnet.
+    /// </summary>
+    public double Kundschaft(Betrieb b)
+    {
+        if (!IstBankbetrieb(b)) return 0;
+        var jahre = _w.Jahr - _kundschaftSeit.GetValueOrDefault(b.Name, _w.Jahr);
+        return Math.Clamp(Daten.Kundschaft.Start + Daten.Kundschaft.JeJahr * jahre, 0, 1);
+    }
 
     /// <summary>So viel Kapital betreut ein Schreiber (Geselle) in diesem Betrieb – nach Stufe, mit der Einrichtung (Rechenbretter, Hauptbücher).</summary>
     public double RahmenJeSchreiber(Betrieb b) => IstAktiv ? Daten.Rahmen.JeSchreiber * Stufenwert(Daten.Rahmen.JeStufe, b.Stufe) * b.RahmenFaktor : 0;
@@ -288,14 +319,14 @@ public sealed class Bankwesen
         return (zins + WechselJeMinute * Stufenwert(Daten.Wechsel.JeStufe, stufe)) * (1 - _w.Umsatzsteuer) - ausfall;
     }
 
-    /// <summary>Wie <see cref="WertJeMinute(int)"/>, mit der Einrichtung dieses Betriebs (Rahmen, Wechselgebühr, Ausfall).</summary>
+    /// <summary>Wie <see cref="WertJeMinute(int)"/>, mit der Einrichtung dieses Betriebs (Rahmen, Wechselgebühr, Ausfall) und seiner <see cref="Kundschaft"/>.</summary>
     public double WertJeMinute(Betrieb b)
     {
         if (!IstAktiv) return 0;
         var rahmen = RahmenJeSchreiber(b) / _w.Daten.Allgemein.Arbeitsminuten;
         var zins = rahmen * Daten.Stadtzins;
         var ausfall = rahmen * Daten.Ausfall.Chance * Daten.Ausfall.Anteil * b.AusfallFaktor;
-        var wechsel = WechselJeMinute * Stufenwert(Daten.Wechsel.JeStufe, b.Stufe) * b.WechselFaktor;
+        var wechsel = WechselJeMinute * Stufenwert(Daten.Wechsel.JeStufe, b.Stufe) * b.WechselFaktor * Kundschaft(b);
         return (zins + wechsel) * (1 - _w.Umsatzsteuer) - ausfall;
     }
 
@@ -347,7 +378,7 @@ public sealed class Bankwesen
         var gewicht = _w.Betriebe.Where(x => IstBankbetrieb(x) && x.Konto.IstAktiv).Sum(x => Leistung(x) * Stufenwert(Daten.Wechsel.JeStufe, x.Stufe));
         var deckel = gewicht > 0 ? Math.Min(1, Daten.Wechsel.BedarfSchreiber / gewicht) : 0;
         var wechsel = b.Arbeitsminuten * leistung * Stufenwert(Daten.Wechsel.JeStufe, b.Stufe) * WechselJeMinute * deckel * b.WechselFaktor
-                      * (wi.WechselFaktor - 1);
+                      * Kundschaft(b) * (wi.WechselFaktor - 1);
         var ausfall = kasse * Daten.Ausfall.Chance * Daten.Ausfall.Anteil * b.AusfallFaktor * (1 - wi.AusfallFaktor);
         return (zins + wechsel) * (1 - _w.Umsatzsteuer) + ausfall;
     }
@@ -543,6 +574,7 @@ public sealed class Bankwesen
         var arbeit = new List<(Betrieb B, double Minuten)>();
         foreach (var b in _w.Betriebe.Where(IstBankbetrieb).ToList())
         {
+            _kundschaftSeit.TryAdd(b.Name, _w.Jahr); // die erste Stunde nach der Eröffnung
             var minuten = b.ArbeitsminutenAbholen();
             if (minuten > 0 && b.Konto.IstAktiv) arbeit.Add((b, minuten));
         }
@@ -553,10 +585,11 @@ public sealed class Bankwesen
         {
             // Die Schreiber betreuen in dieser Stunde den Rahmen ihrer Arbeitszeit; Zins je Jahr auf die Arbeitsminuten verteilt.
             // Die Einrichtung wirkt nur auf diesen Betrieb: Rechenbretter und Hauptbücher auf den Rahmen, die Goldwaage auf die
-            // Gebühr (nach dem Deckel – sie nimmt den anderen Geldleihern keinen Wechsel weg).
+            // Gebühr (nach dem Deckel – sie nimmt den anderen Geldleihern keinen Wechsel weg). Eine neue Wechselstube bekommt erst einen
+            // Teil des Wechsels (Kundschaft); der Rest geht an auswärtige Wechsler, nicht an die anderen Geldleiher.
             var rahmen = RahmenJeSchreiber(b) * minuten / 60;
             var zins = Math.Min(Kasse(b), rahmen) * Daten.Stadtzins * 60 / _w.Daten.Allgemein.Arbeitsminuten;
-            var wechsel = minuten * Stufenwert(Daten.Wechsel.JeStufe, b.Stufe) * proMinute * deckel * b.WechselFaktor;
+            var wechsel = minuten * Stufenwert(Daten.Wechsel.JeStufe, b.Stufe) * proMinute * deckel * b.WechselFaktor * Kundschaft(b);
             if (zins + wechsel <= 0) continue;
             b.UmsatzBuchen(zins + wechsel);
             b.SteuerBuchen((zins + wechsel) * steuer);
@@ -779,6 +812,7 @@ public sealed class Bankwesen
         }).ToList(),
         DiesesJahr = _diesesJahr.OrderBy(x => nr(x.Key)).ToDictionary(x => nr(x.Key).ToString(), x => x.Value),
         Vorjahr = _vorjahr.OrderBy(x => nr(x.Key)).ToDictionary(x => nr(x.Key).ToString(), x => x.Value),
+        KundschaftSeit = _kundschaftSeit.ToDictionary(x => x.Key, x => x.Value),
     };
 
     internal void Wiederherstellen(BankStand s, IReadOnlyList<Konto> k)
@@ -795,5 +829,10 @@ public sealed class Bankwesen
             });
         foreach (var (nr, buch) in s.DiesesJahr) _diesesJahr[k[int.Parse(nr)]] = buch;
         foreach (var (nr, buch) in s.Vorjahr) _vorjahr[k[int.Parse(nr)]] = buch;
+        // Spielstände von vor der Kundschaft (Datenversion 101): Die Bankbetriebe, die es schon gibt, sind voll vertraut.
+        if (s.KundschaftSeit is null)
+            foreach (var b in _w.Betriebe.Where(IstBankbetrieb)) _kundschaftSeit[b.Name] = VollVertraut;
+        else
+            foreach (var (name, jahr) in s.KundschaftSeit) _kundschaftSeit[name] = jahr;
     }
 }
