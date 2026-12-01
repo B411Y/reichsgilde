@@ -2770,3 +2770,44 @@ Vermögen J20 = Abstand des Vermögenszuwachses nach 20 Jahren zum Mittel aller 
 - **Dieb (nicht geändert):** Er kommt mit Ø 6,6 Jahren zu früh, 27 von 30 vor dem 8. Jahr. Die Taschendieb-Beute 1,16 → 1,0 je Minute bringt ihn ins Ziel (8,7 Jahre), kostet ihn aber zu viel: −17 % nach 20 Jahren, wagemutig geführt −47 %. Vorschlag: 1,16 → 1,08 (ungemessen), Entscheidung des Nutzers.
 - **Geldleiher:** liegt genauso früh (6,4 Jahre) und nach 20 Jahren weit vorn (+52 bis +60 %) – nicht beauftragt, Befund für den Nutzer.
 - Das Vermächtnis 0,35 bleibt (Nutzer 30.11.2026).
+
+## Dieb und Geldleiher gebremst, gerecht zu allen Berufen (Datenversion 101, 01.12.2026)
+
+Nutzer 01.12.2026: Dieb und Geldleiher kommen zu früh zum Bürger (Ø 6,5 / 6,4 Jahre); die Bremse soll „gerecht zu den anderen Berufen“ sein. Ziele für alle Berufe: Ø 8–12 Jahre bis Bürger (Reinvermögen 10.000), Vermögen nach 20 Jahren innerhalb ±10 % des Mittels (normal = ausgewogen geführt), kein Beruf mit einem Führungsstil unter −25 %. Gemessen mit `messen bericht 20 30` (alle neun Teile, 1740 Partien, 20 Jahre, 30 Startwerte) auf **main fa9585e9** (vorher) und **main fa9585e9 + dieser PR** (nachher). Abschnitt 1 misst seit diesem PR jeden Beruf auch wagemutig und vorsichtig geführt (nicht im Mittel).
+
+**Änderungen:** Dieb `fangJeStunde` 0,009 → 0,03, `fangJeStufe` [1; 0,8; 0,6] → [1; 0,33; 0,2]. Geldleiher: Kundschaft neu (`start` 0,5, `jeJahr` 0,1), Ausfall 0,2 × 0,1 → 0,3 × 0,2, Wechselgebühr 0,0095 → 0,0082. Nachsteuerung Gardist: Sold 0,9 → 0,92. Probeläufe (nur Abschnitt 1): Gebühr 0,0085 und Sold 0,9 ergaben Geldleiher +14 %, Gardist −15 %.
+
+Mittel des Vermögenszuwachses nach 20 Jahren: vorher 26.549, nachher 24.415 Gulden.
+
+| Beruf | Jahre bis Bürger (im Ziel von 30) | Vermögen J20, normal | wagemutig J20 / Jahre | vorsichtig J20 / Jahre |
+|---|---|---|---|---|
+| Schmied | 9,3 (23) → 9,4 (22) | −12 → −12 % | −44 → −39 % / 11,4 → 11,2 | −8 → −5 % / 9,8 → 9,7 |
+| Tischler | 10,6 (25) → 10,7 (25) | −14 → −6 % | −48 → −38 % / 13,0 → 12,8 | −4 → +1 % / 11,0 → 11,0 |
+| Steinmetz | 9,0 (27) → 9,1 (27) | +6 → +11 % | −40 → −35 % / 10,7 → 11,1 | +7 → +14 % / 9,0 → 9,0 |
+| Alchimist | 9,8 (26) → 9,6 (26) | −13 → −6 % | −41 → −36 % / 12,0 → 12,5 | −6 → +3 % / 9,9 → 9,9 |
+| Wirt | 11,2 (17) → 10,9 (18) | −1 → +5 % | −18 → −15 % / 12,3 → 12,5 | +2 → +10 % / 11,3 → 11,1 |
+| Prediger | 9,5 (27) → 9,7 (28) | +7 → +13 % | −35 → −34 % / 11,2 → 10,9 | +5 → +17 % / 9,7 → 9,8 |
+| **Dieb** | **6,5 (3) → 8,2 (21)** | **+16 → +2 %** | −19 → −21 % / 8,5 → 11,9 | +20 → +3 % / 6,3 → 8,2 |
+| Parfumeur | 8,7 (23) → 8,6 (22) | −11 → −8 % | −42 → −34 % / 10,2 → 10,6 | +0 → +7 % / 9,0 → 8,9 |
+| **Geldleiher** | **6,4 (2) → 9,4 (30)** | **+43 → +9 %** | +12 → −14 % / 6,5 → 10,2 | +48 → +14 % / 6,9 → 10,2 |
+| **Gardist** | 8,8 (30) → 8,4 (30) | **−20 → −8 %** | −44 → −37 % / 10,1 → 9,5 | −19 → −8 % / 9,0 → 8,6 |
+
+- **Jahre:** alle zehn Berufe jetzt in 8–12 (8,2–10,9).
+- **±10 % normal:** vorher sieben Berufe außerhalb, jetzt drei knapp (Schmied −12, Steinmetz +11, Prediger +13). Ihr Vermögen in Gulden ist kaum anders (Prediger 28.334 → 27.609, Steinmetz 28.202 → 27.016, Schmied 23.252 → 21.587), vor allem das Mittel sank (−8 %). Der Fehler des Mittels je Beruf liegt bei ±1.400–1.800 Gulden (≈ ±6 %); der unveränderte Parfumeur lag in zwei Läufen bei −1 und −8 %. Nicht nachgesteuert.
+- **Wagemutig:** sieben Berufe lagen schon auf main bei −35 bis −48 % (jetzt −34 bis −39 %): Die wagemutige KI begeht Taten (Gaunerei ≈ −100 statt +30 im Jahr) und verliert vor Gericht (≈ −290 statt −150). Eine Frage der KI (Offen bei spiel-ki). Dieb, Geldleiher und Wirt liegen in allen drei Stilen über −25 %.
+
+**Risiken und Anlauf** (normal geführt, Mittel je Jahr über 20 Jahre; Gewinn in Jahr 5 und 20):
+
+| Beruf | Gericht | Steuer | eigenes Risiko | Gewinn J5 → J20 |
+|---|---|---|---|---|
+| Schmied | −164 | −274 | – | 1.214 → 3.711 |
+| Wirt | −145 | −306 | – | 1.387 → 5.142 |
+| Prediger | −111 | −318 | – | 864 → 4.430 |
+| Parfumeur | −182 | −338 | – | 1.650 → 4.304 |
+| Gardist | −130 | −145 | – | 1.714 → 3.060 |
+| Dieb | −541 (vorher −308) | −2 | Fänge 0,8 im Jahr 5, 1,1 im Jahr 20 (vorher 0,4 / 0,5) | 2.211 → 4.336 (vorher 2.286 → 4.261) |
+| Geldleiher | −155 (vorher −183) | −154 | Ausfall 87 im Jahr 5, 266 im Jahr 20 (vorher 59 / 105); Wechsel J5 2.110 statt 2.750 | 1.601 → 3.931 (vorher 2.390 → 4.672) |
+
+Gericht und Steuer zusammen: Dieb ≈ 543 (steuerfrei, dafür das Gericht), Parfumeur 520, Wirt 451, Schmied 438; Geldleiher mit Ausfall ≈ 400 (früh) bis 575 (spät). Beide sind damit nicht stärker belastet als die Handwerker; ihr Gewinn in Jahr 5 liegt weiter über Schmied und Wirt.
+
+**Andere Teile:** KI-Stärke (KI ÷ Bezug, Median) 0,95 → 0,85, auf „Schwer“ 1,05 → 1,04 (KI-Häuser mit Dieb oder Geldleiher verdienen weniger); 7 Häuser in der Messstadt +42 → +29 % gegen allein; der Dieb verdient mit einem Wachhaus in der Stadt nicht mehr mehr (+3 → 0 %); statisch (Startpreise) sind Geldleiher und Gardist in Stufe 3 im Band, der Dieb bleibt +24 / +35 / +40 % (die Rechnung kennt Fang und Gericht nicht).

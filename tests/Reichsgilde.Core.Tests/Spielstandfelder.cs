@@ -30,6 +30,12 @@ static class Spielstandfelder
     /// </summary>
     public static readonly string[] Hauschronik = { "Hauschronik", "Chronik" };
 
+    /// <summary>
+    /// Die Eröffnungsjahre der Bankbetriebe für die Kundschaft (Datenversion 101): Ein alter Spielstand lädt sie als „voll vertraut“, und mit
+    /// seinen eigenen Daten (ohne Abschnitt „kundschaft“) ist jede Wechselstube ohnehin voll vertraut – das Feld ändert dort nichts.
+    /// </summary>
+    public static readonly string[] Kundschaft = { "KundschaftSeit" };
+
     /// <summary>Entfernt diese Felder überall im Spielstand, auch wenn sie etwas tragen (für Felder aus <see cref="NurLaden"/>).</summary>
     public static void Ohne(JsonNode? knoten, IReadOnlyCollection<string> felder)
     {

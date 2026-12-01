@@ -116,6 +116,29 @@ static class Datenpfad
         return json.Replace(zeile, "", StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Die echten Daten wie vor „Dieb und Geldleiher gebremst, Gardist gestärkt“ (Datenversion 101): Taschendiebe 0,009 je Stunde gefasst (Stufen 1; 0,8; 0,6),
+    /// Ausfall der Stadtkunden 0,2 × 0,1, Wechselgebühr 0,0095, ohne Kundschaft, Sold der Wache 0,9 je Minute. Für Tests, die einen Ablauf von davor festhalten.
+    /// </summary>
+    public static string OhneBremseDiebGeldleiher(string? json = null)
+    {
+        json ??= File.ReadAllText(Wirtschaft());
+        foreach (var (neu, alt) in new[]
+                 {
+                     ("\"fangJeStunde\": 0.03, \"fangJeStufe\": [ 1, 0.33, 0.2 ]", "\"fangJeStunde\": 0.009, \"fangJeStufe\": [ 1, 0.8, 0.6 ]"),
+                     ("\"ausfall\": { \"chance\": 0.3, \"anteil\": 0.2 },", "\"ausfall\": { \"chance\": 0.2, \"anteil\": 0.1 },"),
+                     ("\"gebuehr\": 0.0082, \"bedarfSchreiber\"", "\"gebuehr\": 0.0095, \"bedarfSchreiber\""),
+                     ("\"sold\": { \"jeMinute\": 0.92, ", "\"sold\": { \"jeMinute\": 0.9, "),
+                     ("\n    \"kundschaft\": { \"start\": 0.5, \"jeJahr\": 0.1 },", ""),
+                 })
+        {
+            if (!json.Contains(neu, StringComparison.Ordinal))
+                throw new InvalidDataException($"„{neu}“ steht nicht wie erwartet in den Daten – Datenpfad.OhneBremseDiebGeldleiher anpassen.");
+            json = json.Replace(neu, alt, StringComparison.Ordinal);
+        }
+        return json;
+    }
+
     /// <summary>Die echten Daten ohne Abschnitt „lagen“ (Datenversion 92): nur die Ernte, wie in Datenversion 91 (mit deren Werten aus „ernte“).</summary>
     public static string OhneLagen(string? json = null) => OhneTextabschnitt(json ?? File.ReadAllText(Wirtschaft()), "lagen");
 
@@ -230,7 +253,7 @@ static class Datenpfad
 
     /// <summary>
     /// Die Werte wie bis Datenversion 74, vor dem Balancing nach dem Handgeld (Datenversion 75): Taschendiebe werden mit 0,012 je Stunde gefasst
-    /// (jetzt 0,009), Moschusduft kostet 226 und Fechterduft 215 (jetzt 220 und 210), das Vermächtnis ist 0,2 und die Völkerboni der Berufe mit
+    /// (0,009 bis Datenversion 100, seit 101 0,03 mit den Stufen 1; 0,33; 0,2), Moschusduft kostet 226 und Fechterduft 215 (jetzt 220 und 210), das Vermächtnis ist 0,2 und die Völkerboni der Berufe mit
     /// Ware ±5 % (beides wie bis Datenversion 75, <see cref="WieVorVoelkerbonusDrei"/>) – für die Vergleiche mit Sollwerten älterer Kerne.
     /// </summary>
     public static string WieVorBalancingHandgeld(string? json = null)
@@ -238,7 +261,8 @@ static class Datenpfad
         json = WieVorVoelkerbonusDrei(json);
         string Ersetzen(string text, string alt, string neu) => text.Contains(alt, StringComparison.Ordinal) ? text.Replace(alt, neu)
             : throw new InvalidDataException($"„{alt}“ steht nicht wie erwartet in den Daten – Datenpfad.WieVorBalancingHandgeld anpassen.");
-        json = Ersetzen(json, "\"fangJeStunde\": 0.009", "\"fangJeStunde\": 0.012");
+        json = json.Replace("\"fangJeStunde\": 0.009, \"fangJeStufe\": [ 1, 0.8, 0.6 ]", "\"fangJeStunde\": 0.03, \"fangJeStufe\": [ 1, 0.33, 0.2 ]"); // auch nach OhneBremseDiebGeldleiher
+        json = Ersetzen(json, "\"fangJeStunde\": 0.03, \"fangJeStufe\": [ 1, 0.33, 0.2 ]", "\"fangJeStunde\": 0.012, \"fangJeStufe\": [ 1, 0.8, 0.6 ]");
         json = Ersetzen(json, "\"vermaechtnis\": 0.35,", "\"vermaechtnis\": 0.2,");
         json = Ersetzen(json, "\"Moschusduft\": {\n      \"typ\": \"Fertigprodukt\",\n      \"grundpreis\": 220,", "\"Moschusduft\": {\n      \"typ\": \"Fertigprodukt\",\n      \"grundpreis\": 226,");
         return Ersetzen(json, "\"Fechterduft\": {\n      \"typ\": \"Fertigprodukt\",\n      \"grundpreis\": 210,", "\"Fechterduft\": {\n      \"typ\": \"Fertigprodukt\",\n      \"grundpreis\": 215,");
