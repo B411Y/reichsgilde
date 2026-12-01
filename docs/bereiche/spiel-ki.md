@@ -210,5 +210,5 @@ Gemessen auf main `fa9585e9` (mit der Bericht-Erweiterung „jeder Beruf in alle
 | Gardist | −44 → **−21 %** | 10,1 → 9,0 | −303 → −173 | −40 → +71 | 29 → 74 |
 
 - Wagemutig bleibt unter ausgewogen (zum Vergleich ausgewogen: Gericht −153, Gaunerei +33), alle Handwerker und der Gardist liegen jetzt in −10 bis −25 %, Jahre bis Bürger 9–11,3. Dieb und Geldleiher sind auf diesem Stand noch vor der Bremse des Kerns (Datenversion 101).
-- Taten (Diagnose, 300 Partien wagemutig): Banden 1.015 (davon Einbruch ins Wohnhaus 909, Diebstahl 106), Hetzschrift 526, Giftanschlag 35; vorher je 60 Partien 491 Banden, 689 Hetzschriften, 40 Anschläge. Schuldsprüche gegen die Wagemutige ≈ 0,7 statt 1,8 je Partie.
+- Taten (Diagnose, 300 Partien wagemutig): Banden 1.015 (davon Einbruch ins Wohnhaus 909, Diebstahl 106), Hetzschrift 526, Giftanschlag 35; vorher schon in 60 Partien 516 Banden, 689 Hetzschriften und 40 Anschläge. Schuldsprüche gegen die Wagemutige ≈ 0,7 statt 1,8 je Partie.
 - Übrige Abschnitte unverändert (KI-Stärke, Häuser, Gauner), bis auf Dieb wagemutig mit Wachhaus (Gewinn 2.890 → 2.968) und den Karrenverkauf (634 → 612 Karren ohne Fahrt).
