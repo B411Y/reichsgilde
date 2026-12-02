@@ -1,7 +1,7 @@
 namespace Reichsgilde.Core.Bauen;
 
 // ═════════════════════════════════════════════════════════════════════════════
-//  Daten (Abschnitt „zeilen" in wirtschaft.json, ab Datenversion 96 – Häuserzeilen PR 2)
+//  Daten (Abschnitt „zeilen" in wirtschaft.json, ab Datenversion 102 – Häuserzeilen PR 2)
 // ═════════════════════════════════════════════════════════════════════════════
 
 /// <summary>

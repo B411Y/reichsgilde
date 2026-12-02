@@ -221,7 +221,7 @@ public sealed class Wirtschaftsdaten
     public Bauen.BauDaten? Bauen { get; init; }
 
     /// <summary>
-    /// Häuserzeilen an den Straßenfronten: Vorgaben der Fronten, Abriss-Geld für Kulissen und Einwohnerhäuser, Frist der Lücken (ab Datenversion 96,
+    /// Häuserzeilen an den Straßenfronten: Vorgaben der Fronten, Abriss-Geld für Kulissen und Einwohnerhäuser, Frist der Lücken (ab Datenversion 102,
     /// Häuserzeilen PR 2). Fehlt der Abschnitt, kennt das Bauwesen keine Zeilen.
     /// </summary>
     public Bauen.ZeilenDaten? Zeilen { get; init; }

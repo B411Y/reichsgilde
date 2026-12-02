@@ -568,7 +568,7 @@ public sealed record BauenStand
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<StartwahlStand>? Startwahl { get; init; }
 
-    /// <summary>Die Belegung der Häuserzeilen (Format 4; null: das Bauwesen kennt keine Zeilen – ohne Abschnitt „zeilen“ in den Daten).</summary>
+    /// <summary>Die Belegung der Häuserzeilen (Format 5; null: das Bauwesen kennt keine Zeilen – ohne Abschnitt „zeilen“ in den Daten).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ZeilenStand? Zeilen { get; init; }
 }

@@ -528,7 +528,7 @@ public sealed partial class Bauwesen
         if (FrontIndex() is not { } fi) return;
         if (s is null)
         {
-            Plaetze(); // ein Stand ohne Zeilen (vor Format 4, nur in Tests): neu belegt wie am Partiebeginn
+            Plaetze(); // ein Stand ohne Zeilen (vor Format 5, nur in Tests): neu belegt wie am Partiebeginn
             return;
         }
         var plaetze = StartPlaetze(fi.Fronten);
