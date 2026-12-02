@@ -215,9 +215,11 @@ public static class Partieaufbau
         }
         if (haeuser.Count > 0) KontoVon(haeuser[0]);
         if (w.Familien.IstAktiv)
+        {
             w.Familien.Gruenden(spieler, neu.Volk, neu.Geschlecht, neu.Vorname, glaube: neu.Glaube, aussehen: neu.Aussehen,
                 zuege: neu.ZugWurf is { } zugWurf ? Partiebesetzung.SpielerZuege(daten, einstellungen.Zufallsstartwert, neu.Volk, zugWurf) : null);
-        w.Familien.KopfWaehlen(spieler, neu.Kopf, neu.Gene, neu.Hautfarbe);
+            w.Familien.KopfWaehlen(spieler, neu.Kopf, neu.Gene, neu.Hautfarbe);
+        }
         // Erst nach der Familie, damit die Arbeiter das Volk des Hauses kennen (Einstellen würfelt nicht mit dem Zufall der Partie).
         // Mit „personal“ (PR #224) beginnt jedes Haus mit Anfängern (Lehrlingen), sonst mit zwei Gesellen wie früher; wie viele, sagt
         // personal.startJeBetrieb (ab Datenversion 72: einer, für Spieler und KI-Häuser gleich).
