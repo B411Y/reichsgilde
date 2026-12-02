@@ -70,6 +70,7 @@ static class AlterSpielstandSollwertTests
                 Spielstandfelder.OhneLeere(n, Spielstandfelder.Hafenziel); // neue Felder (Datenversion 73), solange sie nichts tragen
                 Spielstandfelder.Ohne(n, Spielstandfelder.NurLaden); // nur fürs Laden (Datenversion 75), durchgehend ohne Wirkung
                 Spielstandfelder.Ohne(n, Spielstandfelder.Erbgut); // Allele für den 3D-Kopf: die Simulation liest sie nie (Bart der Zwerginnen, 11.11.2026)
+                Spielstandfelder.OhneEditorkopf(n); // Kopfform und Hautfarbe aus dem Charaktereditor, nur an Personen
                 Spielstandfelder.Ohne(n, Spielstandfelder.Hauschronik); // die Hauschronik (Datenversion 83): die Simulation liest sie nie
                 OhneGrundstuecksverwaltung(n); // nur noch Bauzonen (15.11.2026): Werkstätten auf Werkstattplätzen sind jetzt auch Grundstücke
                 Spielstandfelder.Ohne(n, Spielstandfelder.Kundschaft); // Eröffnungsjahre der Bankbetriebe (Datenversion 101): mit den alten Daten ohne Wirkung
