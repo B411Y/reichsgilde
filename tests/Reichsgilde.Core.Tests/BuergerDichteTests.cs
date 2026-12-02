@@ -179,13 +179,13 @@ static class BuergerDichteTests
 
         ("Bürgerdichte und Tagesplan berühren die Wirtschaft nicht – Köln und Greybox, zwei Jahre mit und ohne: Vermögen, Nachfrage, Passanten gleich", () =>
         {
-            foreach (var karte in new[] { "koeln", "greybox" })
+            foreach (var (karte, startwert, jeHausplatz, mehr) in new[] { ("koeln", 4711, 3, 40), ("greybox", 4711, 6, 40), ("greybox", 99, 3, 5) })
             {
-                var (simA, a) = Partie(Daten(OhneNeues), karte, startwert: 4711);
-                // Die Probe braucht viele Einwohner, die nicht zählen. Die Greybox hat mit 2–4 Personen je Platz (jeHausplatz 3, Datenversion 103)
-                // kaum mehr als nach der alten Regel, bei diesem Startwert gilt dort sogar die alte Regel – darum dort jeHausplatz 6 wie bis Datenversion 102.
-                var (simB, b2) = Partie(Daten(b => { if (karte == "greybox") b["jeHausplatz"] = 6; }), karte, startwert: 4711);
-                Pruefe.Wahr(b2.Einwohnerschaft.Einwohner.Count > a.Einwohnerschaft.Einwohner.Count + 40, $"{karte}: mit Bürgerdichte mehr Einwohner");
+                var (simA, a) = Partie(Daten(OhneNeues), karte, startwert: startwert);
+                // Die Probe braucht Einwohner, die nicht zählen. Die Greybox hat mit 2–4 Personen je Platz (jeHausplatz 3, Datenversion 103) nur wenige mehr als nach
+                // der alten Regel: einmal mit dem ausgelieferten Wert (Startwert 99, rund zehn), einmal mit jeHausplatz 6 (bis Datenversion 102) für viele.
+                var (simB, b2) = Partie(Daten(b => b["jeHausplatz"] = jeHausplatz), karte, startwert: startwert);
+                Pruefe.Wahr(b2.Einwohnerschaft.Einwohner.Count > a.Einwohnerschaft.Einwohner.Count + mehr, $"{karte}: mit Bürgerdichte mehr Einwohner");
                 var anders = 0;
                 for (var minute = 0; minute < 2 * Spielzeit.MinutenProTag; minute++)
                 {

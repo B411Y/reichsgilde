@@ -73,10 +73,11 @@ static class KiStandortTests
                 }
         }),
 
-        ("KI-Standort: In der Greybox baut die KI ihre Gießerei nicht am Luftlinien-ersten Bauort (131 Minuten), sondern am schnellsten der nächsten", () =>
+        ("KI-Standort: In der Messstadt baut die KI ihre Gießerei nicht am Luftlinien-ersten Bauort (78 Minuten hin und zurück), sondern am schnellsten der nächsten", () =>
         {
-            // auf dem freien Raster (ohne Häuserzeilen): An der Front liegt schon der Luftlinien-erste Ort günstig (40 Minuten)
-            var (sim, w, _, _) = Partie("greybox", DatenMit(d => d.Remove("zeilen")));
+            // auf dem freien Raster (ohne Häuserzeilen): An der Front liegt schon der Luftlinien-erste Ort günstig. Messstadt statt Greybox (02.12.2026): Seit die
+            // Greybox andere Bauzonen hat, liegen dort alle nahen Orte gleich weit (254 statt 268 Minuten), hier 20 statt 78
+            var (sim, w, _, _) = Partie("messstadt", DatenMit(d => d.Remove("zeilen")));
             var stadt = w.KontoEroeffnen("Haus Stadt");
             foreach (var l in w.FreieLiegenschaften.ToList()) w.BetriebEroeffnen(l.Name, l.Art, stadt, "");
             var k = w.KontoEroeffnen("Haus Gold", startvermoegen: 15_000);
@@ -87,16 +88,14 @@ static class KiStandortTests
             var ki = w.KiAnmelden(k, new KiProfil(MaxBetriebe: 1));
             var vorher = KiNachLuftlinie(w, ki);
             var zeiten = vorher.Take(KiRivale.StandortKandidaten).Select(o => ki.FahrzeitAmBauort((WerkstattBauen)o, "Handkarren")!.Value).Select(z => z.Hin + z.Zurueck).ToList();
-            Pruefe.Wahr(zeiten[0] > 200, $"Luftlinien-erster: {zeiten[0]} Minuten hin und zurück");
+            Pruefe.Wahr(zeiten[0] > 60, $"Luftlinien-erster: {zeiten[0]} Minuten hin und zurück");
             Jahre(sim, 1);
             var baustelle = w.Bauen.Grundstuecke.Single(g => g.Besitzer == k && g.Art == Grundstuecksart.Werkstatt);
             var i = vorher.FindIndex(o => Steht(w, o, baustelle));
             Pruefe.Wahr(i >= 0 && i < KiRivale.StandortKandidaten, $"unter den {KiRivale.StandortKandidaten} nächsten: #{i}");
             Pruefe.Gleich(zeiten.Min(), zeiten[i], $"#{i} ist der schnellste");
             Pruefe.Wahr(zeiten.Take(i).All(z => z > zeiten[i]), "bei Gleichstand der nähere");
-            // Seit den Häuserzeilen (22.11.2026; die Greybox ohne Einwohner- und Kulissenplätze, die Bauzonen reichen bis an die Straßen) liegt der Gewinn nur noch
-            // bei 254 statt 268 Minuten; vorher unter der Hälfte
-            Pruefe.Wahr(zeiten[i] < zeiten[0], $"{zeiten[i]} statt {zeiten[0]} Minuten");
+            Pruefe.Wahr(zeiten[i] < zeiten[0] / 2, $"{zeiten[i]} statt {zeiten[0]} Minuten");
             Pruefe.Wahr(ki.Entscheidungen.Any(e => e.Contains($"baut {baustelle.Betrieb} neu") && e.Contains("Minuten zum Markt")), string.Join(" | ", ki.Entscheidungen));
         }),
 
