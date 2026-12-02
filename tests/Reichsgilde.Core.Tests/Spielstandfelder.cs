@@ -21,8 +21,9 @@ static class Spielstandfelder
     /// <summary>
     /// Das Erbgut der Personen (Allele für den 3D-Kopf): Die Simulation liest es nie, es hat eigene Würfel je Person (kein Wurf der gemeinsamen
     /// Zufallsquelle). Ändert sich die Gen-Vorlage (Bart der Zwerginnen, 11.11.2026), ändern sich nur diese Texte – die Partie rechnet gleich.
+    /// Dazu Kopfform und freie Hautfarbe aus dem Charaktereditor (02.12.2026): ebenso nur für den 3D-Kopf.
     /// </summary>
-    public static readonly string[] Erbgut = { "Erbgut" };
+    public static readonly string[] Erbgut = { "Erbgut", "Kopf", "Hautfarbe" };
 
     /// <summary>
     /// Die dauerhafte Hauschronik (Datenversion 83): Die Simulation liest sie nie, sie hält nur fest, was geschah – „Hauschronik“ (Format) und
