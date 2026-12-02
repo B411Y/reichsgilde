@@ -283,3 +283,12 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Einwohnerzahl | Nutzer: `buerger.jeHausplatz` 6 → 3, Datenversion 103 (im Entwurf 97). Gezählt nach dem ersten Takt (Zeilen-Branch 26b7abdcd + diese Änderung, Startwerte 1400, 7, 99): Köln 583–621 Einwohner (vorher 1.153–1.215) auf 206–215 Hausplätzen, Greybox 123–133 (vorher 216–229); in der Greybox gilt bei einem der drei Startwerte die alte Regel (25 je Haus), weil 2–4 Personen je Platz nicht an jeHaus × Häuser heranreichen. Für die Wirtschaft zählen wie bisher jeHaus × Häuser (Köln 223, Greybox 123) – keine Wirtschaftsmessung nötig. | 22.11.2026 |
+
+### Häuserzeilen auf main 58687265 eingebracht (02.12.2026, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Nummern | Datenversion 102 (`zeilen`) und 103 (`jeHausplatz` 3), Spielstand-Format 5; ältestes ladbares Format ist 5, Format 4 (Karrenarten, #560) meldet ebenfalls „Spielstand zu alt“. `AltesFormatHeben` (nur Tests) stellt bis Format 3 auch die Karrennamen um. | 02.12.2026 |
+| Einebnung | Kulissen und Einwohnerhäuser standen bis Datenversion 101 als Gebäude in der Karte und wurden eingeebnet (#568). Damit das bleibt, nennt `Stadtwirtschaft.KarteSetzen` auch die bebauten Plätze der Zeilen als Bauflächen; `ZeilenGeaendert` führt sie nach. Nur für das Bild, Fahrzeiten lesen weiter ohne Einebnung. | 02.12.2026 |
+| Karten | main hat die Karten seit der Basis der Patches (97d3b5a0) nicht geändert; `bauen koeln`, `probestadt` und `messstadt` ergeben auf diesem Stand Byte für Byte die eingebrachten Dateien. | 02.12.2026 |
+| Tests | Neu `EinebnungZeilenTests` (1). Wirtschaftsmessung folgt als eigener Auftrag. | 02.12.2026 |

@@ -390,7 +390,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Bodenflecke) Schlussmessung auf dem Grafik-PC steht aus (NAS: kein Unterschied über dem Rauschen).
 - (Häuserzeilen PR 5) Die Häuser der Zeilen lassen sich nicht anklicken und nicht betreten (wie die Einwohnerhäuser vorher); Seitenfenster des Spielerhauses innen bleiben, auch wenn außen ein Nachbar steht (Konzept 4.6, „blinde Seitenwände“) – eigener Schritt.
 - (Häuserzeilen PR 5) Kulissen auf Resten unter 4 m (3 m nach dem Anschneiden) bleiben leer, es gibt kein 3-m-Modul (`k_g3`); ungerade Reste (5, 7 m) bekommen das nächst kleinere Haus, bündig links von der Straße aus, mit 1 m Spalt.
-- (Häuserzeilen PR 5) Die Fachwerk-Zeilen (Patches `fachwerk\patches_zeilen_*`, echtes Fachwerk Mensch S1–S3, Halbling S1–S2) sind nicht in diesem Branch; die Modulnamen bleiben gleich, die Zeilen nehmen sie ohne Codeänderung.
 
 ## Entscheidungen
 
