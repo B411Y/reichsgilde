@@ -30,6 +30,10 @@ Plan (Stand 28.11.2026, noch nichts gebaut): Beim Start einer neuen Partie baut 
 - Ein **Dreieck** mit dünn, dick und muskulös sowie ein Regler für die **Körpergröße**.
 - Muskulös und dünn gibt es schon als Regler (v5). „Dick“ ist offen und wird gemeinsam mit dem Nutzer gemacht.
 
+## Bedienung beim Partiestart (Oberfläche, Stand 02.12.2026)
+
+„Neue Partie“ hat zwei Schritte, oben als Schrittleiste: **1 Dynastie** (Name des Hauses, Wappen, Volk, Glaube, Startberuf, KI-Gegner) und **2 Oberhaupt**. In Schritt 2 stehen links der 3D-Kopf (mit gedrückter Maustaste drehen, Mausrad zoomt) und rechts die Reiter: **Gesicht** (eine von vier Kopfformen, dazu die Gesichtsregler; es erscheinen nur Regler, die der gewählte Kopf auch umsetzen kann), **Haut** (im Rahmen des Volkes; „Alle Farben erlauben“ öffnet einen freien Farbwähler) und **Porträt** (Gesicht, Haar- und Augenfarbe des gemalten Porträts, das in der Partie gilt). Wechselt ihr Volk oder Geschlecht, stehen Kopf, Regler und Haut wieder auf dem Vorschlag des Volkes. Mit Tab, Pfeiltasten und Esc lässt sich alles ohne Maus bedienen. Den Kopf seht ihr vorerst nur im Editor.
+
 ## Technik
 
 - Der Kopf wird beim Laden **einmal auf der CPU fertig gerechnet**.
