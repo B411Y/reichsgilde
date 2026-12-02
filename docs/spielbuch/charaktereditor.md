@@ -1,12 +1,23 @@
 # Charaktereditor
 
-Plan (Stand 28.11.2026, noch nichts gebaut): Beim Start einer neuen Partie baut der Spieler seinen Charakter. Festgehalten ist nur, was der Nutzer entschieden hat; Offenes steht gekennzeichnet am Ende.
+Stand 02.12.2026: Die Grundlage im Kern steht (Kopfform, Gesichtsgene und Hautfarbe werden geprüft und gespeichert), die Oberfläche und die 3D-Köpfe folgen. Der Rest des Kapitels ist Plan. Beim Start einer neuen Partie baut der Spieler seinen Charakter. Festgehalten ist nur, was der Nutzer entschieden hat; Offenes steht gekennzeichnet am Ende.
 
 ## Wer wird gebaut
 
 - Der Editor gilt **nur für den Spielercharakter**.
 - Familie und Kinder entstehen über **Vererbung**: Mischung der Regler der Eltern plus Zufall (siehe [Erbgut](erbgut.md)).
 - KI-Häuser würfeln ihre Charaktere aus **demselben System**.
+
+## Ablauf
+
+Beim Start einer Partie gibt es zwei Schritte wie bei *Crusader Kings 3*:
+
+1. **Dynastie:** Name, Wappen, Volk, Glaube.
+2. **Eigener Charakter:** 3D-Kopf, Gesichtsregler, Hautfarbe.
+
+Die Gesichtsregler stellen die Gene des [Erbguts](erbgut.md) ein, jedes von 0 bis 255, auch weit außerhalb dessen, was im Volk üblich ist. Was nicht eingestellt ist, wird gewürfelt. Kinder erben die Gene, bleiben aber im Rahmen ihres Volkes. Eine frei gewählte Hautfarbe („Alle Farben erlauben“) gilt nur für den eigenen Charakter und wird nicht vererbt.
+
+Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nicht in der Stadt und nicht im gemalten Porträt. Körper, Frisuren und Bärte kommen später.
 
 ## Gesicht
 
