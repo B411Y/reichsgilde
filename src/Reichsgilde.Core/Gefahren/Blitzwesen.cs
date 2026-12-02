@@ -8,7 +8,7 @@ namespace Reichsgilde.Core.Gefahren;
 /// <summary>
 /// Ein Gebäude, in das der Blitz einschlagen kann: ein Bau der Karte (<see cref="Kartengebaeude"/>) oder ein Neubau (<see cref="Grundstueck"/>).
 /// </summary>
-/// <param name="Kennung">Kennung des Gebäudes in der Karte, bei Neubauten „grundstueck:&lt;Nummer&gt;“.</param>
+/// <param name="Kennung">Kennung des Gebäudes in der Karte, bei Neubauten „grundstueck:&lt;Nummer&gt;“, bei Häusern der Zeilen „zeile:&lt;Nummer des Platzes&gt;“.</param>
 /// <param name="Name">Für die Meldung: „Rathaus“, „die Schmiede am Markt“, „ein Bürgerhaus“ …</param>
 /// <param name="X">Mitte der Grundfläche (Meter, wie die Karte).</param>
 /// <param name="Z">Mitte der Grundfläche (Meter, wie die Karte).</param>
@@ -276,7 +276,7 @@ public sealed class Blitzwesen
     // ── Ziele ───────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Alle Gebäude, die es treffen kann, in fester Reihenfolge (erst die Karte in ihrer Reihenfolge, dann die Neubauten nach Nummer): Werkstätten
+    /// Alle Gebäude, die es treffen kann, in fester Reihenfolge (erst die Karte in ihrer Reihenfolge, dann die Häuser der Zeilen entlang der Fronten, dann die Neubauten nach Nummer): Werkstätten
     /// und Umlandbetriebe, bewohnte und leere Wohnhäuser, Einwohner- und Kulissenhäuser, Rathaus, Kirchen und die übrigen Sonderbauten. Nicht:
     /// Marktplatz (Höhe 0), Felsberge, Weiden, Felder, Wald, Bauplätze und Baustellen.
     /// </summary>
@@ -342,6 +342,17 @@ public sealed class Blitzwesen
                     break;
                 }
             }
+        }
+        // Die Häuser der Zeilen (Kulissen und Einwohnerhäuser; bis Datenversion 101 Gebäude der Karte) – Höhe wie die früheren Einwohner- und Kulissenhäuser
+        foreach (var p in bau.Zeilenplaetze)
+        {
+            if (p.Zustand == Zeilenzustand.Frei) continue;
+            var r = p.Rechteck;
+            var h = Hoehe(p.Parzelle.Lage switch { Lage.Kern => "kulisse_buergerhaus", Lage.Mauerring => "einwohnerplatz_ring", _ => "einwohnerplatz_vorstadt" });
+            if (h <= 0) continue;
+            var (x0, z0, x1, z1) = r.Rahmen();
+            liste.Add(new Blitzziel("zeile:" + Zahlenformat.Ganz(p.Nummer), "ein Bürgerhaus", r.X, r.Z, h, Boden(r.X, r.Z), null, null)
+                { HalbX = (x1 - x0) / 2, HalbZ = (z1 - z0) / 2 });
         }
         foreach (var gs in bau.Grundstuecke.OrderBy(g => g.Nummer))
         {
