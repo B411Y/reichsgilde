@@ -1,0 +1,248 @@
+[gd_resource type="Theme" format=3]
+
+; Das Thema des Charaktereditors beim Partiestart (02.12.2026): Schritt 2 „Oberhaupt“ der Seite „Neue Partie“.
+; Aussehen und Maße stehen NUR hier, die Logik in CharaktereditorAnzeige*.cs und Hauptmenue.Editor.cs, die Brücke ist EditorStil.cs.
+; Typ-Varianten (Ed…) erben von einem Godot-Typ; Farben und Maße stehen unter den Pseudo-Typen EdFarben und EdMasse (Muster: hinterzimmer_thema.tres).
+; Dunkel mit Gold wie die übrigen Seiten des Hauptmenüs; wer das Aussehen ändert (UI-Neudesign), ändert nur diese Datei.
+
+[sub_resource type="StyleBoxFlat" id="Tafel"]
+bg_color = Color(0.12, 0.11, 0.1, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.76, 0.66, 0.36, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 12
+content_margin_left = 26.0
+content_margin_top = 26.0
+content_margin_right = 26.0
+content_margin_bottom = 26.0
+
+[sub_resource type="StyleBoxFlat" id="Rahmen"]
+bg_color = Color(0.07, 0.065, 0.06, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.42, 0.37, 0.24, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Knopf"]
+bg_color = Color(0.2, 0.18, 0.15, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.5, 0.44, 0.28, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="KnopfUeber"]
+bg_color = Color(0.28, 0.25, 0.19, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.76, 0.66, 0.36, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="KnopfAn"]
+bg_color = Color(0.36, 0.3, 0.16, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.82, 0.45, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="Fokus"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.95, 0.7, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="ReiterAn"]
+bg_color = Color(0.2, 0.18, 0.15, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_color = Color(0.95, 0.82, 0.45, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="ReiterAus"]
+bg_color = Color(0.1, 0.09, 0.08, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_color = Color(0.42, 0.37, 0.24, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="ReiterBlatt"]
+bg_color = Color(0.16, 0.145, 0.12, 1)
+border_width_left = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.37, 0.24, 1)
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+
+[resource]
+; ── Familie: Farben und Maße (abgefragt über EditorStil.Farbe / .Mass) ──
+EdFarben/colors/gold = Color(0.95, 0.82, 0.45, 1)
+EdFarben/colors/grau = Color(0.72, 0.72, 0.72, 1)
+EdFarben/colors/rot = Color(0.95, 0.45, 0.4, 1)
+EdFarben/colors/schrift = Color(0.9, 0.88, 0.82, 1)
+EdFarben/colors/licht = Color(1, 0.96, 0.9, 1)
+EdFarben/colors/umgebung = Color(0.42, 0.41, 0.43, 1)
+EdFarben/colors/haut_hell = Color(0.89, 0.72, 0.59, 1)
+EdFarben/colors/haut_dunkel = Color(0.486, 0.31, 0.216, 1)
+EdFarben/colors/haut_rosig = Color(1, 0.96, 0.96, 1)
+EdFarben/colors/haut_gruenlich = Color(0.86, 1, 0.8, 1)
+EdFarben/colors/vorschau_grund = Color(0.07, 0.065, 0.06, 1)
+EdMasse/constants/tafel_breite = 1280
+EdMasse/constants/vorschau_breite = 480
+EdMasse/constants/vorschau_hoehe = 560
+EdMasse/constants/spalte_breite = 700
+EdMasse/constants/blatt_hoehe = 470
+EdMasse/constants/zeile_hoehe = 44
+EdMasse/constants/name_breite = 150
+EdMasse/constants/regler_breite = 380
+EdMasse/constants/regler_schritt = 4
+EdMasse/constants/farbfeld = 88
+EdMasse/constants/schnellfeld = 52
+EdMasse/constants/hinweis_breite = 640
+EdMasse/constants/hinweis_vorschau = 400
+EdMasse/constants/schritt_breite = 210
+EdMasse/constants/knopf_breite = 200
+EdMasse/constants/knopf_hoehe = 44
+EdMasse/constants/zoom_nah = 45
+EdMasse/constants/zoom_fern = 130
+EdMasse/constants/zoom_start = 70
+EdMasse/constants/neigung_max = 30
+EdMasse/constants/maus_empfindlichkeit = 40
+EdMasse/constants/kopf_hoehe = 24
+EdMasse/constants/licht_haupt = 120
+EdMasse/constants/licht_fuell = 40
+
+; ── Typ-Varianten ──
+EdTafel/base_type = &"PanelContainer"
+EdTafel/styles/panel = SubResource("Tafel")
+
+EdSpalte/base_type = &"VBoxContainer"
+EdSpalte/constants/separation = 12
+
+EdZeile/base_type = &"HBoxContainer"
+EdZeile/constants/separation = 10
+
+EdTitel/base_type = &"Label"
+EdTitel/font_sizes/font_size = 26
+EdTitel/colors/font_color = Color(0.95, 0.82, 0.45, 1)
+
+EdGruppe/base_type = &"Label"
+EdGruppe/font_sizes/font_size = 17
+EdGruppe/colors/font_color = Color(0.95, 0.82, 0.45, 1)
+
+EdName/base_type = &"Label"
+EdName/font_sizes/font_size = 16
+EdName/colors/font_color = Color(0.9, 0.88, 0.82, 1)
+
+EdHinweis/base_type = &"Label"
+EdHinweis/font_sizes/font_size = 15
+EdHinweis/colors/font_color = Color(0.72, 0.72, 0.72, 1)
+
+EdFehler/base_type = &"Label"
+EdFehler/font_sizes/font_size = 15
+EdFehler/colors/font_color = Color(0.95, 0.45, 0.4, 1)
+
+EdVorschauRahmen/base_type = &"PanelContainer"
+EdVorschauRahmen/styles/panel = SubResource("Rahmen")
+
+EdKnopf/base_type = &"Button"
+EdKnopf/styles/normal = SubResource("Knopf")
+EdKnopf/styles/hover = SubResource("KnopfUeber")
+EdKnopf/styles/pressed = SubResource("KnopfAn")
+EdKnopf/styles/hover_pressed = SubResource("KnopfAn")
+EdKnopf/styles/focus = SubResource("Fokus")
+EdKnopf/font_sizes/font_size = 17
+EdKnopf/colors/font_color = Color(0.9, 0.88, 0.82, 1)
+EdKnopf/colors/font_hover_color = Color(1, 0.96, 0.84, 1)
+EdKnopf/colors/font_pressed_color = Color(1, 0.96, 0.84, 1)
+EdKnopf/colors/font_hover_pressed_color = Color(1, 0.96, 0.84, 1)
+
+EdSchritt/base_type = &"Button"
+EdSchritt/styles/normal = SubResource("ReiterAus")
+EdSchritt/styles/hover = SubResource("KnopfUeber")
+EdSchritt/styles/pressed = SubResource("ReiterAn")
+EdSchritt/styles/hover_pressed = SubResource("ReiterAn")
+EdSchritt/styles/focus = SubResource("Fokus")
+EdSchritt/font_sizes/font_size = 17
+EdSchritt/colors/font_color = Color(0.72, 0.72, 0.72, 1)
+EdSchritt/colors/font_hover_color = Color(1, 0.96, 0.84, 1)
+EdSchritt/colors/font_pressed_color = Color(0.95, 0.82, 0.45, 1)
+EdSchritt/colors/font_hover_pressed_color = Color(0.95, 0.82, 0.45, 1)
+
+EdHaken/base_type = &"CheckBox"
+EdHaken/styles/focus = SubResource("Fokus")
+EdHaken/font_sizes/font_size = 16
+EdHaken/colors/font_color = Color(0.9, 0.88, 0.82, 1)
+
+EdRegler/base_type = &"HSlider"
+EdRegler/styles/focus = SubResource("Fokus")
+
+EdReiter/base_type = &"TabContainer"
+EdReiter/styles/panel = SubResource("ReiterBlatt")
+EdReiter/styles/tab_selected = SubResource("ReiterAn")
+EdReiter/styles/tab_unselected = SubResource("ReiterAus")
+EdReiter/styles/tab_hovered = SubResource("KnopfUeber")
+EdReiter/styles/tab_focus = SubResource("Fokus")
+EdReiter/font_sizes/font_size = 17
+EdReiter/colors/font_selected_color = Color(0.95, 0.82, 0.45, 1)
+EdReiter/colors/font_unselected_color = Color(0.72, 0.72, 0.72, 1)
+EdReiter/colors/font_hovered_color = Color(1, 0.96, 0.84, 1)
+EdReiter/constants/side_margin = 0
