@@ -129,9 +129,10 @@ public sealed class Erbgut
     /// des Volkes (falls die Vorlage sie inzwischen enger gezogen hat).
     /// </summary>
     /// <param name="gene">Die Kennungen in der Reihenfolge von <paramref name="text"/> (null = ein Spielstand von vor dem Erbgut).</param>
+    /// <param name="freiesGesicht">Oberhaupt aus dem Charaktereditor: Das sichtbare Allel der Gesichtsgene darf außerhalb des Volksrahmens liegen.</param>
     /// <exception cref="InvalidDataException">Wenn Text und Genliste nicht zusammenpassen.</exception>
     internal static Erbgut AusSpielstand(Erbgutvorlage vorlage, int startwert, Volk volk, IReadOnlyList<string>? gene, string? text,
-        Erbgut? vater, Erbgut? mutter)
+        Erbgut? vater, Erbgut? mutter, bool freiesGesicht = false)
     {
         var allele = new byte[2 * vorlage.Gene.Count];
         var bekannt = new bool[vorlage.Gene.Count];
@@ -146,7 +147,7 @@ public sealed class Erbgut
             {
                 if (vorlage.Gen(gene[j]) is not { } gen || bekannt[gen.Index]) continue; // unbekannt (oder doppelt): weg
                 var g = gen.Grenzen(volk);
-                allele[2 * gen.Index] = (byte)g.Begrenzen(gelesen[2 * j]);
+                allele[2 * gen.Index] = freiesGesicht && Kopfkatalog.IstGesichtsgen(gen) ? gelesen[2 * j] : (byte)g.Begrenzen(gelesen[2 * j]);
                 allele[2 * gen.Index + 1] = (byte)g.Begrenzen(gelesen[2 * j + 1]);
                 bekannt[gen.Index] = true;
             }
@@ -159,6 +160,14 @@ public sealed class Erbgut
         }
         if (!mitEltern) KorrelationenAnwenden(vorlage, volk, allele, i => !bekannt[i]);
         return new Erbgut(vorlage, allele);
+    }
+
+    /// <summary>Dasselbe Erbgut mit anderen sichtbaren Werten (Charaktereditor). Das verdeckte Allel bleibt, nichts wird gewürfelt.</summary>
+    internal Erbgut MitSichtbaren(IEnumerable<Genwert> werte)
+    {
+        var allele = (byte[])_allele.Clone();
+        foreach (var w in werte) allele[2 * Vorlage.Index(w.Gen)] = checked((byte)w.Wert);
+        return new Erbgut(Vorlage, allele);
     }
 
     /// <summary>Würfelt beide Allele eines Gens aus der Verteilung des Volkes und legt fest, welches sichtbar ist.</summary>

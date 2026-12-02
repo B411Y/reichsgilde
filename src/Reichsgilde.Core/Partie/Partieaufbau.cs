@@ -36,6 +36,11 @@ namespace Reichsgilde.Core.Partie;
 /// <param name="Startorte">Nur für Tests und Messungen: feste Startorte statt des Loses (<see cref="Startortlos"/>) – der erste für den Spieler,
 /// dann die KI-Häuser in ihrer Reihenfolge, genau so viele, wie Häuser beginnen. Die Flächen werden nicht geprüft (wie die Grundstücke eines
 /// Spielstands). Null: gelost wie im Spiel.</param>
+/// <param name="Kopf">Charaktereditor: Kopfform des Oberhaupts (<see cref="Kopfform.Kennung"/>); null = die erste seines Volkes und Geschlechts.</param>
+/// <param name="Gene">Charaktereditor: sichtbare Werte einzelner Gene des Oberhaupts (<see cref="Kopfkatalog.Editorgene"/>, Grenzen
+/// <see cref="Kopfkatalog.Spanne"/>); was fehlt, bleibt gewürfelt, das verdeckte Allel immer. Null = alles gewürfelt.</param>
+/// <param name="Hautfarbe">Charaktereditor, Schalter „Alle Farben erlauben“: freie Hautfarbe statt der Hautgene, nur am Oberhaupt, wird nicht
+/// vererbt. Null = Schalter aus. Unabhängig von allen dreien gilt <paramref name="Aussehen"/> weiter für das gemalte Porträt.</param>
 public sealed record NeuePartie(
     string Familienname = "Hammerschmid",
     double? Startvermoegen = null,
@@ -53,7 +58,10 @@ public sealed record NeuePartie(
     IReadOnlyList<Hausvorgabe?>? KiVorgaben = null,
     int? ZugWurf = null,
     bool Startwahl = false,
-    IReadOnlyList<Startort>? Startorte = null);
+    IReadOnlyList<Startort>? Startorte = null,
+    int? Kopf = null,
+    IReadOnlyList<Genwert>? Gene = null,
+    Hautfarbe? Hautfarbe = null);
 
 /// <summary>Wie der KI-Rivale spielt – im Menü als Schwierigkeit wählbar.</summary>
 public enum KiCharakter
@@ -171,6 +179,8 @@ public static class Partieaufbau
             throw new ArgumentException("Orks und Oger sind nicht spielbar.");
         if (neu.Aussehen is { } aussehen && Aussehenspalette.Verboten(neu.Volk, aussehen) is { } unpassend)
             throw new ArgumentException(unpassend);
+        if (Kopfkatalog.Verboten(Erbgutvorlage.Standard, neu.Volk, neu.Geschlecht, neu.Kopf, neu.Gene, neu.Hautfarbe) is { } kopffehler)
+            throw new ArgumentException(kopffehler);
         var startArt = daten.Berufe.TryGetValue(neu.Beruf, out var startberuf) ? startberuf.Werkstatt
             : neu.Beruf == "Schmied" ? Betriebsart.Giesserei // ältere Daten ohne „berufe"
             : throw new ArgumentException($"Den Beruf „{neu.Beruf}“ gibt es nicht.");
@@ -207,6 +217,7 @@ public static class Partieaufbau
         if (w.Familien.IstAktiv)
             w.Familien.Gruenden(spieler, neu.Volk, neu.Geschlecht, neu.Vorname, glaube: neu.Glaube, aussehen: neu.Aussehen,
                 zuege: neu.ZugWurf is { } zugWurf ? Partiebesetzung.SpielerZuege(daten, einstellungen.Zufallsstartwert, neu.Volk, zugWurf) : null);
+        w.Familien.KopfWaehlen(spieler, neu.Kopf, neu.Gene, neu.Hautfarbe);
         // Erst nach der Familie, damit die Arbeiter das Volk des Hauses kennen (Einstellen würfelt nicht mit dem Zufall der Partie).
         // Mit „personal“ (PR #224) beginnt jedes Haus mit Anfängern (Lehrlingen), sonst mit zwei Gesellen wie früher; wie viele, sagt
         // personal.startJeBetrieb (ab Datenversion 72: einer, für Spieler und KI-Häuser gleich).

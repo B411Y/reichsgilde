@@ -891,6 +891,8 @@ public sealed partial class Familienbuch
                 Geuebt = TalentTexte.Alle.Any(t => p.GeuebtIm(t) != 0) ? TalentTexte.Alle.Select(p.GeuebtIm).ToList() : null,
                 Gesicht = p.Aussehen.Gesicht, Haar = p.Aussehen.Haar, Augen = p.Aussehen.Augen,
                 Erbgut = ErbgutText(p),
+                Kopf = p.Kopf,
+                Hautfarbe = p.Hautfarbe is { } haut ? new List<int> { haut.Rot, haut.Gruen, haut.Blau } : null,
                 Zuege = HatZuege ? p.Zuege.Select(z => z.Kennung).ToList() : null,
                 Lebensweg = LebenswegSichern(p),
                 Stress = StressSichern(p),
