@@ -448,7 +448,7 @@ public sealed partial class Bauwesen
             var r = FrontRechteck(befehl);
             if (r is not null)
                 foreach (var anderes in _grundstuecke.Where(x => x.Art != Grundstuecksart.Bauplatz))
-                    if (r.Value.Ueberlappt(RechteckVon(anderes)))
+                    if (FrontUeberlappt(r.Value, anderes))
                         return $"Hier steht schon {Bezeichnung(anderes)}.";
             return FrontVerboten(befehl, mass, suche ?? new Platzsuche(Karte!));
         }

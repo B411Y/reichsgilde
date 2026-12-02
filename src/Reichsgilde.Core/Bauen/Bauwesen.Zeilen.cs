@@ -174,9 +174,17 @@ public sealed partial class Bauwesen
         if (FrontIndex() is not { } fi || !fi.Index.TryGetValue(kennung, out var stelle)) return null;
         var a = fi.Fronten.Abschnitte[stelle.Abschnitt];
         var anfang = 0.0;
-        for (var i = 0; i < stelle.Index; i++) anfang += a.Parzellen[i].Breite;
+        for (var i = 0; i < stelle.Index; i++) anfang += a.Parzellen[i].Breite + Nachbarabstand(a);
         return (a, a.Parzellen[stelle.Index], anfang);
     }
+
+    /// <summary>Abstand zwischen zwei Häusern des Abschnitts (m): in einer Zeile 0, vor der Mauer der der Einzelhäuser (so setzt sie <see cref="Stadtfronten"/>).</summary>
+    private double Nachbarabstand(Frontabschnitt a) => a.Zeile ? 0 : Zeilendaten!.EinzelAbstand;
+
+    /// <summary>Länge des Abschnitts entlang der Front (m), mit den Abständen der Einzelhäuser.</summary>
+    private double Laenge(Frontabschnitt a) => a.Breite + Nachbarabstand(a) * (a.Parzellen.Count - 1);
+
+    private bool IstEinzeln(string parzelle) => FrontIndex() is { } fi && fi.Index.TryGetValue(parzelle, out var s) && !fi.Fronten.Abschnitte[s.Abschnitt].Zeile;
 
     /// <summary>
     /// Rastet die Mausposition des Befehls an der nächsten Straßenfront ein (Häuserzeilen): Das Gebäude beginnt oder endet bündig an einer
@@ -219,7 +227,8 @@ public sealed partial class Bauwesen
 
         foreach (var a in fronten.Abschnitte)
         {
-            var laenge = a.Breite;
+            var laenge = Laenge(a);
+            var abstand = Nachbarabstand(a);
             var stellen = new List<double>();
             var anfang = 0.0;
             foreach (var p in a.Parzellen)
@@ -227,8 +236,12 @@ public sealed partial class Bauwesen
                 stellen.Add(anfang);
                 stellen.Add(anfang + p.Breite - breite);
                 if (grenzen.TryGetValue(p.Kennung, out var l))
-                    foreach (var u in l) { stellen.Add(anfang + u); stellen.Add(anfang + u - breite); }
-                anfang += p.Breite;
+                    foreach (var u in l)
+                    {
+                        stellen.Add(anfang + u);
+                        if (a.Zeile || u > 1e-6) stellen.Add(anfang + u - breite); // vor der Mauer liegt vor dem Anfang der Abstand, kein Haus
+                    }
+                anfang += p.Breite + abstand;
             }
             stellen.Sort();
             var zuletzt = double.NegativeInfinity;
@@ -236,22 +249,23 @@ public sealed partial class Bauwesen
             {
                 if (s < -1e-6 || s + breite > laenge + 1e-6 || s - zuletzt < 1e-6) continue;
                 zuletzt = s;
-                var (parzelle, von) = StelleIm(a, Math.Max(0, s));
+                if (StelleIm(a, Math.Max(0, s), abstand) is not var (parzelle, von)) continue; // beginnt im Abstand zweier Einzelhäuser
                 var stelle = new Frontstelle(parzelle.Kennung, von);
                 if (FrontRechteck(vorlage with { Front = stelle }) is { } r) yield return (stelle, r);
             }
         }
     }
 
-    /// <summary>Welche Parzelle eines Abschnitts an dieser Stelle (Meter ab seinem Anfang) liegt und wie weit in ihr.</summary>
-    private static (Parzelle Parzelle, double Von) StelleIm(Frontabschnitt a, double s)
+    /// <summary>Welche Parzelle eines Abschnitts an dieser Stelle (Meter ab seinem Anfang) liegt und wie weit in ihr (null: im Abstand zweier Einzelhäuser).</summary>
+    private static (Parzelle Parzelle, double Von)? StelleIm(Frontabschnitt a, double s, double abstand)
     {
         var anfang = 0.0;
         for (var i = 0; i < a.Parzellen.Count; i++)
         {
             var p = a.Parzellen[i];
+            if (s < anfang - 1e-6) return null;
             if (s < anfang + p.Breite - 1e-6 || i == a.Parzellen.Count - 1) return (p, Math.Max(0, s - anfang));
-            anfang += p.Breite;
+            anfang += p.Breite + abstand;
         }
         throw new InvalidOperationException("Ein Abschnitt ohne Parzellen.");
     }
@@ -264,10 +278,14 @@ public sealed partial class Bauwesen
     {
         if (FrontIndex() is not { } fi || Mass(vorlage) is not { } m || BauherrVerboten(konto, vorlage) is not null) return Array.Empty<BauBefehl>();
         var orte = new List<BauBefehl>();
-        foreach (var (stelle, r) in Frontstellen(fi.Fronten, m.Breite, vorlage).ToList())
+        lock (_platzsucheSperre) // die gemerkte Platzsuche wie FreieOrte – die Schlüssel sind bitgenau, das Ergebnis ist dasselbe wie mit einer frischen
         {
-            var b = vorlage with { Front = stelle, X = r.X, Z = r.Z, Drehung = r.Umschliessend().Drehung };
-            if (BauVerboten(konto, b) is null) orte.Add(b);
+            if (_platzsuche is null || !_platzsuche.Fuer(Karte!)) _platzsuche = new Platzsuche(Karte!);
+            foreach (var (stelle, r) in Frontstellen(fi.Fronten, m.Breite, vorlage).ToList())
+            {
+                var b = vorlage with { Front = stelle, X = r.X, Z = r.Z, Drehung = r.Umschliessend().Drehung };
+                if (PlatzVerboten(b, _platzsuche) is null && AbrissGeldFehlt(konto, b) is null) orte.Add(b); // wie BauVerboten; den Bauherrn prüft der Anfang
+            }
         }
         return orte;
     }
@@ -280,10 +298,11 @@ public sealed partial class Bauwesen
         var (abschnitt, p, anfang) = fp;
         var f = befehl.Front;
         if (f.Von < -1e-6 || f.Von >= p.Breite - 1e-6) return "Die Stelle liegt nicht in der Parzelle.";
-        if (anfang + f.Von + mass.Breite > abschnitt.Breite + 1e-6) return "So breit ist die Zeile hier nicht – das Gebäude ragte über ihr Ende.";
+        if (anfang + f.Von + mass.Breite > Laenge(abschnitt) + 1e-6) return "So breit ist die Zeile hier nicht – das Gebäude ragte über ihr Ende.";
         if (befehl is WerkstattBauen && !p.Karrenstrasse)
             return "Die Vorderseite einer Werkstatt muss an einer Karrenstraße liegen (Haupt-, Ring- oder Wallstraße).";
         var r = FrontRechteck(befehl)!.Value;
+        if (!abschnitt.Zeile && NachbarZuNah(r)) return $"Vor der Mauer stehen die Häuser einzeln – zum Nachbarn bleiben {Zahlenformat.Knapp(Zeilendaten!.EinzelAbstand)} m frei.";
         var d = Daten!;
         var vorlauf = d.Raster + Zeilendaten!.ZonenVorlauf; // ab hier liegt die Parzelle in einer Bauzone (der Vorplatz und der Rand davor nicht)
         var name = GebaeudeName(befehl);
@@ -309,6 +328,34 @@ public sealed partial class Bauwesen
         return null;
     }
 
+    /// <summary>
+    /// Steht seitlich näher als der Abstand der Einzelhäuser ein Haus (eines Spielers oder KI-Hauses, Kulisse, Einwohnerhaus)? Was der Neubau
+    /// selbst überdeckt, weicht ganz (<see cref="Ueberdeckt"/>) und zählt nicht.
+    /// </summary>
+    private bool NachbarZuNah(Rechteck r)
+    {
+        var a = Zeilendaten!.EinzelAbstand;
+        var weit = r with { Ax = r.Ax - r.Rx * a, Az = r.Az - r.Rz * a, Breite = r.Breite + 2 * a };
+        return _grundstuecke.Any(g => g.Art != Grundstuecksart.Bauplatz && weit.Ueberlappt(RechteckVon(g)))
+               || Plaetze()!.Any(p => p.Zustand != Zeilenzustand.Frei && weit.Ueberlappt(p.Rechteck) && !r.Ueberlappt(p.Rechteck));
+    }
+
+    /// <summary>
+    /// Überdeckt ein Haus an der Front das Grundstück eines anderen? Zwischen zwei Häusern an Fronten dürfen sich die Vorplätze berühren und
+    /// überdecken (schmale Gasse), nicht aber ein Vorplatz und ein Haus.
+    /// </summary>
+    private bool FrontUeberlappt(Rechteck r, Grundstueck anderes)
+    {
+        if (anderes.Front is not { } f) return r.Ueberlappt(RechteckVon(anderes));
+        return OhneVorplatz(r).Ueberlappt(f) || r.Ueberlappt(OhneVorplatz(f));
+    }
+
+    private Rechteck OhneVorplatz(Rechteck r)
+    {
+        var vor = Daten!.Raster;
+        return r with { Ax = r.Ax + r.Tx * vor, Az = r.Az + r.Tz * vor, Tiefe = r.Tiefe - vor };
+    }
+
     /// <summary>Stichpunkte einer Fläche: Mitten der Rasterfelder (entlang, in die Tiefe).</summary>
     private static IEnumerable<(double U, double T)> Stichpunkte(double breite, double tiefe, double raster)
     {
@@ -323,7 +370,7 @@ public sealed partial class Bauwesen
 
     /// <summary>
     /// Welche Stücke der Zeilen diese Fläche überdeckt (Berühren zählt nicht), in Metern der Parzelle. Ein Rest unter der Mindestbreite einer
-    /// Kulisse fällt der Fläche zu. Leer ohne Zeilen.
+    /// Kulisse fällt der Fläche zu, ebenso der ganze Rest eines Einzelhauses vor der Mauer (er stünde an der Wand des Neubaus). Leer ohne Zeilen.
     /// </summary>
     internal List<Ueberdeckung> Ueberdeckt(Rechteck r)
     {
@@ -347,6 +394,7 @@ public sealed partial class Bauwesen
             var von = Math.Max(platz.Von, umin);
             var bis = Math.Min(platz.Bis, umax);
             if (bis - von <= 1e-6) continue;
+            if (platz.Zustand != Zeilenzustand.Frei && IstEinzeln(p.Kennung)) (von, bis) = (platz.Von, platz.Bis);
             if (von - platz.Von < d.MindestKulisse - 1e-6) von = platz.Von;
             if (platz.Bis - bis < d.MindestKulisse - 1e-6) bis = platz.Bis;
             liste.Add(new Ueberdeckung(platz, von, bis));
@@ -460,19 +508,49 @@ public sealed partial class Bauwesen
         var d = Zeilendaten!;
         long? naechste = null;
         var geaendert = false;
-        foreach (var p in plaetze)
+        for (var i = plaetze.FindIndex(p => p.FreiBis <= jetzt); i >= 0; i = plaetze.FindIndex(p => p.FreiBis <= jetzt))
         {
-            if (p.FreiBis is not { } frist) continue;
-            if (frist <= jetzt)
+            var p = plaetze[i];
+            geaendert = true;
+            p.FreiBis = null;
+            if (p.Breite >= d.MindestKulisse - 1e-6) p.Zustand = Zeilenzustand.Kulisse;
+            else if (Angrenzend(plaetze, i) is { } j) // zu schmal für ein Haus: Der Nachbar derselben Parzelle wird so viel breiter
             {
-                p.FreiBis = null;
-                if (p.Breite >= d.MindestKulisse - 1e-6) p.Zustand = Zeilenzustand.Kulisse;
-                geaendert = true;
+                Verbinden(plaetze, j, i);
+                continue;
             }
-            else if (naechste is not { } x || frist < x) naechste = frist;
+            // Ein schmaler Rest daneben, der bisher keinen Nachbarn hatte, gehört jetzt dazu
+            for (var r = i + 1; r >= i - 1; r -= 2)
+                if (r >= 0 && r < plaetze.Count && plaetze[r] is { Zustand: Zeilenzustand.Frei, FreiBis: null } rest && rest.Breite < d.MindestKulisse - 1e-6
+                    && Grenzen(plaetze[i], rest))
+                    Verbinden(plaetze, i, r);
         }
+        foreach (var p in plaetze)
+            if (p.FreiBis is { } frist && (naechste is not { } x || frist < x)) naechste = frist;
         _naechsteFrist = naechste;
         if (geaendert) ZeilenGeaendert?.Invoke();
+    }
+
+    /// <summary>Liegen die beiden Stücke in derselben Parzelle aneinander?</summary>
+    private static bool Grenzen(Zeilenplatz a, Zeilenplatz b) =>
+        a.Parzelle.Kennung == b.Parzelle.Kennung && (Math.Abs(a.Bis - b.Von) < 1e-6 || Math.Abs(b.Bis - a.Von) < 1e-6);
+
+    /// <summary>Der angrenzende Platz derselben Parzelle (Stelle in der Liste): ein bebauter vor einem freien, sonst der linke – oder null.</summary>
+    private static int? Angrenzend(List<Zeilenplatz> plaetze, int i)
+    {
+        int? links = i > 0 && Grenzen(plaetze[i - 1], plaetze[i]) ? i - 1 : null;
+        int? rechts = i + 1 < plaetze.Count && Grenzen(plaetze[i], plaetze[i + 1]) ? i + 1 : null;
+        if (links is { } l && rechts is { } r) return plaetze[l].Zustand == Zeilenzustand.Frei && plaetze[r].Zustand != Zeilenzustand.Frei ? r : l;
+        return links ?? rechts;
+    }
+
+    /// <summary>Der Platz <paramref name="behaelt"/> nimmt das Stück <paramref name="weg"/> daneben auf (Nummer, Zustand und Frist bleiben seine).</summary>
+    private void Verbinden(List<Zeilenplatz> plaetze, int behaelt, int weg)
+    {
+        var (a, b) = (plaetze[behaelt], plaetze[weg]);
+        plaetze[behaelt] = new Zeilenplatz(a.Nummer, a.Parzelle, Math.Min(a.Von, b.Von), Math.Max(a.Bis, b.Bis), a.Zustand, a.FreiBis);
+        plaetze.RemoveAt(weg);
+        _geaendert.Add(a.Parzelle.Kennung);
     }
 
     /// <summary>Feste Reihenfolge: nach der Parzelle (wie die Fronten), dann entlang der Straße.</summary>

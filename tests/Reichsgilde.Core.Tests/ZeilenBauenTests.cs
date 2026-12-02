@@ -71,9 +71,9 @@ static class ZeilenBauenTests
         for (var i = 0; i < minuten; i++) sim.Tick();
     }
 
-    /// <summary>Der Abschnitt einer Seite der Hauptstraße (Nord = Kern, Süd = Mauerring).</summary>
+    /// <summary>Der Abschnitt einer Seite der Hauptstraße (Nord = Kern, Süd = Mauerring) bzw. der schrägen Gasse (Vorstadt).</summary>
     static Frontabschnitt Seite(Bauwesen b, Lage lage) =>
-        b.ZeilenFronten!.Abschnitte.First(a => a.Weg == "Hauptstraße" && a.Parzellen.All(p => p.Lage == lage));
+        b.ZeilenFronten!.Abschnitte.First(a => a.Weg == (lage == Lage.Vorstadt ? "Schräge Gasse" : "Hauptstraße") && a.Parzellen.All(p => p.Lage == lage));
 
     /// <summary>
     /// Die erste Stelle eines Abschnitts, ab der <paramref name="breite"/> Meter nur Kulissen stehen (beginnend an einer Parzelle) – die Parzelle
@@ -216,7 +216,7 @@ static class ZeilenBauenTests
 
     static void AbrissGeld()
     {
-        foreach (var (lage, faktor) in new[] { (Lage.Kern, 2.0), (Lage.Mauerring, 1.5) })
+        foreach (var (lage, faktor) in new[] { (Lage.Kern, 2.0), (Lage.Mauerring, 1.5), (Lage.Vorstadt, 1.0) })
         {
             var (sim, w) = Stadt();
             var b = w.Bauen;
@@ -256,13 +256,18 @@ static class ZeilenBauenTests
 
     static void Einwohnerhaus()
     {
+        foreach (var (lage, faktor) in new[] { (Lage.Kern, 2.0), (Lage.Mauerring, 1.5), (Lage.Vorstadt, 1.0) }) EinwohnerhausIn(lage, faktor);
+    }
+
+    static void EinwohnerhausIn(Lage lage, double faktor)
+    {
         var (_, w) = Stadt();
         var b = w.Bauen;
-        var (start, beruehrt) = Kulissenreihe(b, Seite(b, Lage.Kern), 8);
+        var (start, beruehrt) = Kulissenreihe(b, Seite(b, lage), 8);
         foreach (var p in beruehrt)
             Pruefe.Wahr(b.EinwohnerhausSetzen(b.Zeilenplaetze.First(x => x.Parzelle.Kennung == p.Kennung).Nummer, true), "Einwohnerhaus setzen");
         var befehl = new WohnhausBauen(0, 0, 0, 0) { Front = new Frontstelle(start.Kennung, 0) };
-        var erwartet = Erwartet(beruehrt, 8, 200, 2.0);
+        var erwartet = Erwartet(beruehrt, 8, 200, faktor);
         var arm = Haus(w, "Haus Arm", erwartet - 1);
         var meldung = b.BauVerboten(arm, befehl);
         Pruefe.Wahr(meldung is not null && meldung.Contains("es fehlen 1"), meldung ?? "erlaubt?");
