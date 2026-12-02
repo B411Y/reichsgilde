@@ -1,0 +1,17 @@
+{
+  "beschreibung": "Charaktereditor: welches Gen (erbgut.json, 0 bis 255) welchen Formschlüssel (Blend Shape) am Kopf bewegt. Volksmittel des Gens = 0, Gen 0 = −grenze, Gen 255 = +grenze, je Seite linear; derselbe Wert geht auf alle Netze des Kopfes. 'grenze' (0 bis 1) begrenzt den Ausschlag je Regler, solange es an Extremwerten Lochkanten gibt (Kopfpaket v1). Ein Gen, das hier fehlt, hat keinen Regler; ein Formschlüssel, der hier fehlt, wird nicht angeboten (beides steht beim Laden eines Kopfes im Protokoll).",
+  "gene": {
+    "ohren_groesse": { "formschluessel": ["GR_ohr_groesse"], "grenze": 1.0 },
+    "augen_abstand": { "formschluessel": ["GR_auge_abstand"], "grenze": 1.0 },
+    "augen_groesse": { "formschluessel": ["GR_auge_groesse"], "grenze": 1.0 },
+    "augen_neigung": { "formschluessel": ["GR_auge_neigung"], "grenze": 1.0 },
+    "nase_laenge": { "formschluessel": ["GR_nase_laenge"], "grenze": 1.0 },
+    "nase_breite": { "formschluessel": ["GR_nase_breite"], "grenze": 1.0 },
+    "nase_hoecker": { "formschluessel": ["GR_nase_ruecken"], "grenze": 1.0 },
+    "mund_breite": { "formschluessel": ["GR_mund_breite"], "grenze": 1.0 },
+    "lippen": { "formschluessel": ["GR_lippe_oben", "GR_lippe_unten"], "grenze": 1.0 },
+    "kinn": { "formschluessel": ["GR_kinn_vor"], "grenze": 1.0 },
+    "wangenknochen": { "formschluessel": ["GR_wangen_knochen"], "grenze": 1.0 },
+    "brauenwulst": { "formschluessel": ["GR_brauen_wulst"], "grenze": 1.0 }
+  }
+}
