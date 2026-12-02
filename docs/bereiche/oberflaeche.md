@@ -334,3 +334,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Hinweis | Zum Partiestart liegt ein Brief des Haushofmeisters da: „Eure Werkstatt hat einen Lehrling – im Personalbuch stellt Ihr weitere ein.“ (Wortlaut nach Betriebsart); der Zielknopf öffnet das Personalbuch. Der Weg stand seit PR #318 in `Hauptszene.Starthinweis.cs` und blieb nur im Offen-Punkt von kern.md stehen; jetzt dort gestrichen, Doku zu `--starthinweis` angeglichen. Nur neue Partie, kein Spielstand; jeder Mensch bekommt ihn zu seiner Werkstatt. Die KI stellt weiter sofort ein (Frage „KI ebenfalls mit Lehrling starten?“ entschieden: nein, Offen-Punkt in kern.md gestrichen). | Nutzer 30.11.2026 |
+
+### Alte Tafeln auf das Thema, Gruppe 1: Wohnhaus, Bericht, Verkauf (Branch phase5/tafeln-thema-1)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | `WohnhausAnzeige`, `BerichtAnzeige` und `VerkaufAnzeige` haben keine festen Farben, Schriftgrößen, Abstände und Breiten mehr im Code; Beschriftungen, Knöpfe, Auswahlfelder, Reiter, Spalten, Ränder und der Hinweiskasten im Verkaufsfenster sind Typvariationen in `fenster_thema.tres` (`Tafel…`), die Breiten stehen in `FensterMasse` (`wohnhaus_breite`, `bericht_breite`, `verkauf_breite`, `tafel_kopf_platz` …). Der dunkle Kasten der Tafel selbst entfällt, das Fensterkleid liefert Pergament und Rand. | 02.12.2026 |
+| Schriftgrößen | Die Typen tragen die **wirksamen** Größen von vorher: `Schriften.Einrichten` hob die Überschreibungen von 12–14 auf 15 (Text +1, mindestens 15), Beschriftungen mit Typvariation fasst es nicht an – darum steht 15 (statt 13/14) im Thema, 16 für 15, 18 für 17, bei Überschriften ab 20 die Größe unverändert mit Germania One. Die Wohnraum-Typen sind von 13/14 auf 15 gezogen (sie waren vorher nur im Thema kleiner als auf dem Bild). | 02.12.2026 |
+| Farben | Gold → `akzent`, Grau → `tinte_leise`, Rot → `warnung`, Grün → `gut`, helle Schrift → `tinte` – so wie `FensterStil.Tinte` sie bisher umrechnete. Ausnahme: das Grau 0,75 von Wohnhaus und Bericht wurde bisher zu `tinte` (Helligkeit über 0,72), jetzt ist es dort leiser (`tinte_leise`), wie gemeint. Die Wechsel (Vermögen negativ, Gewinn negativ, Haus inaktiv) tauschen die Typvariation statt der Farbe. | 02.12.2026 |
+| Hilfen | `FensterStil.Text(eltern, text, typ, umbruch, zentriert)` ersetzt `Hauptmenue.Text(…, Größe, Farbe)` für diese Tafeln; `UiHilfe.MitWappen` hat eine Überladung mit Typ. Nicht umgebaut: Farben aus Daten (Punkte der Briefablage nach Meldungsthema) und selbst Gezeichnetes (`Federmarke`, `Punkt`). | 02.12.2026 |
+

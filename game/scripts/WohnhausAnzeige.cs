@@ -18,9 +18,7 @@ public partial class WohnhausAnzeige : PanelContainer
     /// <summary>Die Reiter in ihrer Reihenfolge (auch für die Startoption <c>--wohnhaus=&lt;reiter&gt;</c>).</summary>
     public enum Reiter { Haus, Familie, Handwerk, Geld, Hinterzimmer }
 
-    private const int Breite = 400;
-    private static readonly Color Gold = new(0.95f, 0.82f, 0.45f);
-    private static readonly Color Grau = new(0.75f, 0.75f, 0.75f);
+    private static int Breite => FensterStil.Mass("wohnhaus_breite");
 
     private Simulation? _simulation;
     private Konto? _spieler;
@@ -78,57 +76,45 @@ public partial class WohnhausAnzeige : PanelContainer
 
     public override void _Ready()
     {
-        AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.16f, 0.15f, 0.13f, 0.97f),
-            CornerRadiusTopLeft = 4, CornerRadiusTopRight = 4, CornerRadiusBottomLeft = 4, CornerRadiusBottomRight = 4,
-        });
-        var rand = new MarginContainer();
-        foreach (var seite in new[] { "left", "right", "top", "bottom" })
-            rand.AddThemeConstantOverride($"margin_{seite}", 16);
+        var rand = new MarginContainer { ThemeTypeVariation = "TafelRand" };
         AddChild(rand);
-        var spalte = new VBoxContainer { CustomMinimumSize = new Vector2(Breite, 0) };
-        spalte.AddThemeConstantOverride("separation", 8);
+        var spalte = new VBoxContainer { ThemeTypeVariation = "TafelSpalte", CustomMinimumSize = new Vector2(Breite, 0) };
         rand.AddChild(spalte);
 
         // Kopf: Wappen, Name des Hauses und Stand, rechts „×“
-        var kopf = new HBoxContainer();
-        kopf.AddThemeConstantOverride("separation", 10);
+        var kopf = new HBoxContainer { ThemeTypeVariation = "TafelKopfReihe" };
         spalte.AddChild(kopf);
         _titelWappen = WappenBild.Neu(null, 40);
         kopf.AddChild(_titelWappen);
-        _titel = NeuesLabel(kopf, 18, Gold, umbruch: 300);
+        _titel = NeuesLabel(kopf, "TafelName", umbruch: 300);
         _titel.VerticalAlignment = VerticalAlignment.Center;
         _titel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(52, 0) }); // Platz für Festhalten und ✕ des Fensterrahmens
+        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(FensterStil.Mass("tafel_kopf_platz"), 0) }); // Platz für Festhalten und ✕ des Fensterrahmens
 
-        _reiter = new TabContainer { FocusMode = FocusModeEnum.None, ClipTabs = false }; // alle Reiter sichtbar, ohne Pfeile
-        _reiter.AddThemeFontSizeOverride("font_size", 14);
+        _reiter = new TabContainer { FocusMode = FocusModeEnum.None, ClipTabs = false, ThemeTypeVariation = "TafelReiter" }; // alle Reiter sichtbar, ohne Pfeile
         spalte.AddChild(_reiter);
 
         // ── Haus ──
         var haus = Seite(Reiter.Haus);
-        _standZeile = NeuesLabel(haus, 14, Gold, umbruch: Breite);
-        _wohnhausText = NeuesLabel(haus, 14, umbruch: Breite);
+        _standZeile = NeuesLabel(haus, "TafelAkzent", umbruch: Breite);
+        _wohnhausText = NeuesLabel(haus, "TafelText", umbruch: Breite);
         _wohnhausText.MouseFilter = MouseFilterEnum.Stop; // für den Tooltip
-        var hausKnoepfe = new HFlowContainer();
-        hausKnoepfe.AddThemeConstantOverride("h_separation", 8);
+        var hausKnoepfe = new HFlowContainer { ThemeTypeVariation = "TafelKnopfReihe" };
         haus.AddChild(hausKnoepfe);
         _ausbauKnopf = KleinerKnopf(hausKnoepfe, () => Senden(new WohnhausAusbauen()));
         _hauswaechterKnopf = KleinerKnopf(hausKnoepfe, () => { if (_spieler is not null) Senden(new HauswaechterSetzen(!_spieler.Hauswaechter)); });
         var einrichtungKnopf = KleinerKnopf(hausKnoepfe, () => EinrichtungGewuenscht?.Invoke());
         einrichtungKnopf.Text = "Einrichtung …";
         einrichtungKnopf.TooltipText = "Haushalt, Ansehen und Schutz: der Talentbaum der Einrichtung des Wohnhauses.";
-        _raumListe = new VBoxContainer();
-        _raumListe.AddThemeConstantOverride("separation", 4);
+        _raumListe = new VBoxContainer { ThemeTypeVariation = "TafelListe" };
         haus.AddChild(_raumListe);
-        _apZeile = NeuesLabel(haus, 14, Gold, umbruch: Breite);
+        _apZeile = NeuesLabel(haus, "TafelAkzent", umbruch: Breite);
         _apZeile.MouseFilter = MouseFilterEnum.Stop; // für den Tooltip
-        _statutZeile = NeuesLabel(haus, 13, Grau, umbruch: Breite);
+        _statutZeile = NeuesLabel(haus, "TafelLeise", umbruch: Breite);
 
         // ── Familie ──
         var familie = Seite(Reiter.Familie);
-        _familienZeile = NeuesLabel(familie, 14, umbruch: Breite);
+        _familienZeile = NeuesLabel(familie, "TafelText", umbruch: Breite);
         var familienKnopf = KleinerKnopf(familie, () => FamilieGewuenscht?.Invoke());
         familienKnopf.Text = "Familienbuch: Brautschau, Testament … (F)";
         familienKnopf.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -137,39 +123,32 @@ public partial class WohnhausAnzeige : PanelContainer
         var handwerk = Seite(Reiter.Handwerk);
         _berufZeile = new VBoxContainer();
         handwerk.AddChild(_berufZeile);
-        _berufText = NeuesLabel(_berufZeile, 14, umbruch: Breite);
-        var lernen = new HBoxContainer();
-        lernen.AddThemeConstantOverride("separation", 8);
+        _berufText = NeuesLabel(_berufZeile, "TafelText", umbruch: Breite);
+        var lernen = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
         _berufZeile.AddChild(lernen);
-        _berufWahl = new OptionButton { FocusMode = FocusModeEnum.None, TooltipText = "Welches Handwerk soll das Haus als Nächstes lernen?" };
-        _berufWahl.AddThemeFontSizeOverride("font_size", 13);
+        _berufWahl = new OptionButton { FocusMode = FocusModeEnum.None, TooltipText = "Welches Handwerk soll das Haus als Nächstes lernen?", ThemeTypeVariation = "TafelAuswahl" };
         lernen.AddChild(_berufWahl);
         _lernenKnopf = KleinerKnopf(lernen, BerufLernen);
-        _meisterListe = new VBoxContainer();
-        _meisterListe.AddThemeConstantOverride("separation", 4);
+        _meisterListe = new VBoxContainer { ThemeTypeVariation = "TafelListe" };
         handwerk.AddChild(_meisterListe);
 
         // ── Geld ──
         var geld = Seite(Reiter.Geld);
-        _vermoegen = NeuesLabel(geld, 24);
-        _vermoegenTeile = NeuesLabel(geld, 13, Grau, umbruch: Breite);
+        _vermoegen = NeuesLabel(geld, "TafelZahl");
+        _vermoegenTeile = NeuesLabel(geld, "TafelLeise", umbruch: Breite);
         geld.AddChild(new HSeparator());
         // Kredit beim Geldleiher: leihen oder den laufenden Kredit ablösen
-        _kreditZeile = new VBoxContainer();
-        _kreditZeile.AddThemeConstantOverride("separation", 6);
+        _kreditZeile = new VBoxContainer { ThemeTypeVariation = "TafelSeite" };
         geld.AddChild(_kreditZeile);
-        _kreditText = NeuesLabel(_kreditZeile, 13, new Color(0.85f, 0.85f, 0.85f), umbruch: Breite);
+        _kreditText = NeuesLabel(_kreditZeile, "TafelText", umbruch: Breite);
         _kreditText.MouseFilter = MouseFilterEnum.Stop; // für den Tooltip
-        _geberWahl = new OptionButton { FocusMode = FocusModeEnum.None, TooltipText = "Bei welchem Geldleiher?" };
-        _geberWahl.AddThemeFontSizeOverride("font_size", 13);
+        _geberWahl = new OptionButton { FocusMode = FocusModeEnum.None, TooltipText = "Bei welchem Geldleiher?", ThemeTypeVariation = "TafelAuswahl" };
         _kreditZeile.AddChild(_geberWahl);
-        _kreditEingabe = new HBoxContainer();
-        _kreditEingabe.AddThemeConstantOverride("separation", 8);
+        _kreditEingabe = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
         _kreditZeile.AddChild(_kreditEingabe);
-        _kreditBetrag = new Zahlfeld { MinValue = 100, MaxValue = 1_000_000, Step = 100, Value = 1_000, CustomMinimumSize = new Vector2(120, 0) };
+        _kreditBetrag = new Zahlfeld { MinValue = 100, MaxValue = 1_000_000, Step = 100, Value = 1_000, CustomMinimumSize = new Vector2(FensterStil.Mass("wohnhaus_kreditfeld"), 0) };
         _kreditEingabe.AddChild(_kreditBetrag);
-        _kreditJahre = new OptionButton { FocusMode = FocusModeEnum.None, TooltipText = "Laufzeit: Jedes Jahresende sind Zinsen und eine gleiche Rate fällig." };
-        _kreditJahre.AddThemeFontSizeOverride("font_size", 13);
+        _kreditJahre = new OptionButton { FocusMode = FocusModeEnum.None, TooltipText = "Laufzeit: Jedes Jahresende sind Zinsen und eine gleiche Rate fällig.", ThemeTypeVariation = "TafelAuswahl" };
         _kreditEingabe.AddChild(_kreditJahre);
         _leihenKnopf = KleinerKnopf(_kreditEingabe, Leihen);
         _abloesenKnopf = KleinerKnopf(_kreditZeile, () => Senden(new KreditTilgen()));
@@ -177,7 +156,7 @@ public partial class WohnhausAnzeige : PanelContainer
 
         // ── Hinterzimmer ──
         var hinterzimmer = Seite(Reiter.Hinterzimmer);
-        _hinterzimmerText = NeuesLabel(hinterzimmer, 14, umbruch: Breite);
+        _hinterzimmerText = NeuesLabel(hinterzimmer, "TafelText", umbruch: Breite);
         var hinterKnopf = KleinerKnopf(hinterzimmer, () => HinterzimmerGewuenscht?.Invoke());
         hinterKnopf.Text = "Ins Hinterzimmer (H)";
         hinterKnopf.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -191,19 +170,17 @@ public partial class WohnhausAnzeige : PanelContainer
     /// <summary>Eine Seite des Reiters – der Name des Knotens ist die Beschriftung des Reiters.</summary>
     private VBoxContainer Seite(Reiter reiter)
     {
-        var seite = new VBoxContainer { Name = reiter.ToString() };
-        seite.AddThemeConstantOverride("separation", 6);
+        var seite = new VBoxContainer { Name = reiter.ToString(), ThemeTypeVariation = "TafelSeite" };
         _reiter.AddChild(seite);
         return seite;
     }
 
-    private static Label NeuesLabel(Container eltern, int groesse, Color? farbe = null, int umbruch = 0) =>
-        Hauptmenue.Text(eltern, "", groesse, farbe, umbruchBreite: umbruch);
+    private static Label NeuesLabel(Container eltern, string typ, int umbruch = 0) =>
+        FensterStil.Text(eltern, "", typ, umbruch);
 
     private static Button KleinerKnopf(Container eltern, Action aktion)
     {
-        var knopf = new Button { FocusMode = FocusModeEnum.None };
-        knopf.AddThemeFontSizeOverride("font_size", 13);
+        var knopf = new Button { FocusMode = FocusModeEnum.None, ThemeTypeVariation = "TafelKnopf" };
         knopf.Pressed += aktion;
         eltern.AddChild(knopf);
         return knopf;
@@ -309,7 +286,7 @@ public partial class WohnhausAnzeige : PanelContainer
         BerufZeileAktualisieren(w);
         MeisterAktualisieren(w);
         Setzen(_vermoegen, $"{Zahlenformat.Ganz(_spieler.Vermoegen)} {waehrung}" + (MitReinvermoegen(_spieler) ? " bar" : ""));
-        _vermoegen.AddThemeColorOverride("font_color", _spieler.Reinvermoegen < 0 ? new Color(0.95f, 0.45f, 0.4f) : new Color(1, 1, 1));
+        _vermoegen.ThemeTypeVariation = _spieler.Reinvermoegen < 0 ? "TafelZahlWarnung" : "TafelZahl";
         Setzen(_vermoegenTeile, VermoegenTeile(_spieler, waehrung));
         KreditAktualisieren(w);
         var ohneHinterzimmer = Stadtansicht.NeubauOhneHinterzimmer(_spieler); // Neubau-Probe: Stufe 1 ist ein einziger Raum
@@ -369,7 +346,7 @@ public partial class WohnhausAnzeige : PanelContainer
             _meisterZeilen.Clear();
             foreach (var beruf in berufe)
             {
-                var text = NeuesLabel(_meisterListe, 13, new Color(0.85f, 0.85f, 0.85f), umbruch: Breite);
+                var text = NeuesLabel(_meisterListe, "TafelText", umbruch: Breite);
                 var knopf = KleinerKnopf(_meisterListe, () => Senden(new MeisterpruefungAblegen(beruf)));
                 knopf.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
                 _meisterZeilen.Add((beruf, text, knopf));
@@ -452,13 +429,6 @@ public partial class WohnhausAnzeige : PanelContainer
         if (_ausbauKnopf.TooltipText != tipp) _ausbauKnopf.TooltipText = tipp;
     }
 
-    /// <summary>Beschriftung über das Thema der Fenster (Typvariation in <c>fenster_thema.tres</c>) statt fester Farbe.</summary>
-    private static Label Typ(Label label, string variante)
-    {
-        label.ThemeTypeVariation = variante;
-        return label;
-    }
-
     private static string RaumWirkung(string kennung) => kennung switch
     {
         "Hinterzimmer" => "Bande beauftragen, Erpresserbriefe, Wächter anwerben.",
@@ -491,15 +461,13 @@ public partial class WohnhausAnzeige : PanelContainer
         if (stand == _raumStand) return;
         _raumStand = stand;
         UiHilfe.KinderEntfernen(_raumListe);
-        Typ(Hauptmenue.Text(_raumListe, "Räume zum Anbauen (endgültig)", 14, null, umbruchBreite: Breite), "WohnraumTitel");
+        FensterStil.Text(_raumListe, "Räume zum Anbauen (endgültig)", "WohnraumTitel", Breite);
         foreach (var z in zeilen)
         {
-            var kopf = new HBoxContainer();
-            kopf.AddThemeConstantOverride("separation", 8);
+            var kopf = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
             _raumListe.AddChild(kopf);
-            var text = Hauptmenue.Text(kopf, $"{z.Name}\n{z.Wirkung}" + (z.Da ? "\nSchon angebaut." : z.Grund is null ? "" : $"\n{z.Grund} {z.Schritt}"),
-                13, null, umbruchBreite: 190);
-            Typ(text, z.Da || z.Grund is null ? "WohnraumText" : "WohnraumGesperrt");
+            var text = FensterStil.Text(kopf, $"{z.Name}\n{z.Wirkung}" + (z.Da ? "\nSchon angebaut." : z.Grund is null ? "" : $"\n{z.Grund} {z.Schritt}"),
+                z.Da || z.Grund is null ? "WohnraumText" : "WohnraumGesperrt", FensterStil.Mass("wohnraum_text_breite"));
             text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             if (z.Da) continue;
             var kennung = z.Kennung;
@@ -508,7 +476,7 @@ public partial class WohnhausAnzeige : PanelContainer
             {
                 var frage = new VBoxContainer();
                 kopf.AddChild(frage);
-                Typ(Hauptmenue.Text(frage, $"Endgültig, {preisText}. Anbauen?", 13, null, umbruchBreite: 130), "WohnraumTitel");
+                FensterStil.Text(frage, $"Endgültig, {preisText}. Anbauen?", "WohnraumTitel", FensterStil.Mass("wohnraum_frage_breite"));
                 var jn = new HBoxContainer();
                 frage.AddChild(jn);
                 KleinerKnopf(jn, () => { _raumFrage = null; Senden(new RaumAnbauen(kennung)); }).Text = "Ja";
