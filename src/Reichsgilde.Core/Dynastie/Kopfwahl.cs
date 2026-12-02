@@ -35,6 +35,16 @@ public static class Kopfkatalog
     public static IReadOnlyList<Kopfform> KoepfeFuer(Volk volk, Geschlecht geschlecht) =>
         Koepfe.Where(k => k.Volk == volk && k.Geschlecht == geschlecht).ToList();
 
+    /// <summary>
+    /// Die Kopfform zum Anzeigen: die gewählte – oder die erste ihres Volkes und Geschlechts, wenn die Person keine hat oder der Katalog die
+    /// gespeicherte nicht (mehr) kennt. <see cref="Person.Kopf"/> bleibt dabei, wie es im Spielstand steht.
+    /// </summary>
+    public static Kopfform KopfformVon(Person p)
+    {
+        var koepfe = KoepfeFuer(p.Volk, p.Geschlecht);
+        return koepfe.FirstOrDefault(k => k.Kennung == p.Kopf) ?? koepfe[0];
+    }
+
     /// <summary>Ein Gesichtsgen: volle Spanne für den Spieler (Nutzer: weite Grenzen, hässliche Figuren erlaubt).</summary>
     public static bool IstGesichtsgen(GenVorlage gen) => gen.Art == Genart.Merkmal;
 

@@ -76,6 +76,7 @@ public sealed partial class Familienbuch
             {
                 if (haut.Count != 3) throw new InvalidDataException($"Die Hautfarbe von {p.Name} hat {haut.Count} Werte statt 3.");
                 p.Hautfarbe = new Hautfarbe(haut[0], haut[1], haut[2]);
+                if (p.Hautfarbe is { Gueltig: false }) throw new InvalidDataException($"Die Hautfarbe von {p.Name} liegt außerhalb von 0 bis 255.");
             }
         }
     }
