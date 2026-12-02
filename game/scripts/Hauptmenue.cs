@@ -24,7 +24,7 @@ public partial class Hauptmenue : Node
 
     private PanelContainer _start = null!;
     private PanelContainer _neu = null!;
-    private PanelContainer _oberhaupt = null!;
+    private PanelContainer _oberhaupt = null!; // Schritt 2 des Charaktereditors
     private PanelContainer _laden = null!;
     private EinstellungenAnzeige _einstellungen = null!;
     private DanksagungAnzeige _danksagung = null!;
@@ -79,9 +79,11 @@ public partial class Hauptmenue : Node
         var portraetOption = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--portraets="));
         var stadtwahl = OS.GetCmdlineUserArgs().Any(a => a == "--stadtwahl=1");
         var neuePartie = OS.GetCmdlineUserArgs().Any(a => a == "--neuepartie=1");
+        var editorSchritt = EditorSchrittOption(); // --charaktereditor=1|2: gleich Schritt 1 oder 2 der Seite „Neue Partie“ (Hauptmenue.Editor.cs)
+        EditorStil.ReglerOhneKopf = EditorReglerAlle();
         var danksagung = OS.GetCmdlineUserArgs().Any(a => a is "--danksagung=1" or "--danksagung=lizenzen");
         var feuertest = Feuertest.Angefordert; // auch ohne „--“ davor erkannt (Feuertest.Startargumente)
-        if ((feuertest || KlicktestTreiber.SpielOptionen().Length > 0) && !_startoptionenGenutzt && portraetOption is null && !stadtwahl && !neuePartie && !danksagung)
+        if ((feuertest || KlicktestTreiber.SpielOptionen().Length > 0) && !_startoptionenGenutzt && portraetOption is null && !stadtwahl && !neuePartie && editorSchritt == 0 && !danksagung)
         {
             // Startoptionen → Test- oder Prüflauf: Menü überspringen (nur beim ersten Mal – „Zurück zum Hauptmenü“ zeigt dann das Menü).
             _startoptionenGenutzt = true;
@@ -120,7 +122,7 @@ public partial class Hauptmenue : Node
         _start = StartTafel();
         _kartenwahl = KartenwahlTafel();
         _neu = NeuTafel();       // zuerst: Volk, Glaube und Beruf liegen hier, das Oberhaupt-Porträt liest sie
-        _oberhaupt = OberhauptTafel();
+        _oberhaupt = OberhauptTafel(); // Schritt 2 des Charaktereditors (Hauptmenue.Editor.cs)
         _laden = LadeTafel();
         _einstellungen = new EinstellungenAnzeige(() => Zeigen(_start));
         _danksagung = new DanksagungAnzeige(() => Zeigen(_start));
@@ -138,6 +140,13 @@ public partial class Hauptmenue : Node
             _startoptionenGenutzt = true;
             NeuePartieOeffnen();
             Zeigen(_neu);
+        }
+        if (editorSchritt > 0) // --charaktereditor=1|2 (Bildschirmfotos und Klicktest)
+        {
+            _startoptionenGenutzt = true;
+            NeuePartieOeffnen();
+            Zeigen(_neu);
+            if (editorSchritt == 2) EditorOptionenAnwenden();
         }
         if (danksagung) // für Bildschirmfotos
         {
@@ -235,82 +244,6 @@ public partial class Hauptmenue : Node
     //  Euer Oberhaupt (Porträt, PR #211)
     // ═════════════════════════════════════════════════════════════════════════
 
-    /// <summary>Die Seite „Euer Oberhaupt“ (von „Neue Partie“ aus): Geschlecht und Vorname, Gesicht (5 zur Wahl), Haar- und Augenfarbe, mit großem Porträt; das Volk wählt „Neue Partie“.</summary>
-    private PanelContainer OberhauptTafel()
-    {
-        var (tafel, spalte) = Tafel(700);
-        Text(spalte, "Euer Oberhaupt", 26, Gold, zentriert: true);
-
-        var reihe = new HBoxContainer();
-        reihe.AddThemeConstantOverride("separation", 24);
-        spalte.AddChild(reihe);
-
-        var links = new VBoxContainer();
-        links.AddThemeConstantOverride("separation", 6);
-        reihe.AddChild(links);
-        _portraet = PortraetAnzeige.Neu(PortraetAnzeige.Gross);
-        links.AddChild(_portraet);
-        _aussehenText = Text(links, "", 12, new Color(0.72f, 0.72f, 0.72f), zentriert: true, umbruchBreite: PortraetAnzeige.Gross);
-
-        var rechts = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        rechts.AddThemeConstantOverride("separation", 8);
-        reihe.AddChild(rechts);
-
-        Text(rechts, "Oberhaupt", 14, Gold);
-        var oberhaupt = new HBoxContainer();
-        oberhaupt.AddThemeConstantOverride("separation", 8);
-        rechts.AddChild(oberhaupt);
-        _geschlecht = new OptionButton { FocusMode = Control.FocusModeEnum.None };
-        _geschlecht.AddItem("Patriarch", (int)Geschlecht.Mann);
-        _geschlecht.AddItem("Matriarchin", (int)Geschlecht.Frau);
-        _geschlecht.ItemSelected += _ => AussehenZeigen();
-        oberhaupt.AddChild(_geschlecht);
-        _vorname = new LineEdit { PlaceholderText = "Vorname (zufällig)", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        oberhaupt.AddChild(_vorname);
-
-        Text(rechts, "Gesicht", 14, Gold);
-        var gesichter = new HBoxContainer();
-        gesichter.AddThemeConstantOverride("separation", 6);
-        rechts.AddChild(gesichter);
-        var gruppe = new ButtonGroup();
-        for (var i = 0; i < Aussehenspalette.Gesichter; i++)
-        {
-            var nummer = i;
-            var knopf = new Button
-            {
-                ToggleMode = true, ButtonGroup = gruppe, FocusMode = Control.FocusModeEnum.None, ButtonPressed = i == _gesicht,
-                CustomMinimumSize = new Vector2(PortraetAnzeige.Klein + 8, PortraetAnzeige.Klein + 8), TooltipText = $"Gesicht {i + 1}",
-            };
-            var bild = PortraetAnzeige.Neu(PortraetAnzeige.Klein, lebendig: false);
-            bild.MouseFilter = Control.MouseFilterEnum.Ignore;
-            bild.CustomMinimumSize = Vector2.Zero;
-            knopf.AddChild(bild);
-            bild.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.KeepSize, 4);
-            knopf.Pressed += () => { _gesicht = nummer; AussehenZeigen(); };
-            gesichter.AddChild(knopf);
-            _gesichter.Add((knopf, bild));
-        }
-
-        Text(rechts, "Haar", 14, Gold);
-        _haarWahl = new HBoxContainer();
-        _haarWahl.AddThemeConstantOverride("separation", 5);
-        rechts.AddChild(_haarWahl);
-        Text(rechts, "Augen", 14, Gold);
-        _augenWahl = new HBoxContainer();
-        _augenWahl.AddThemeConstantOverride("separation", 5);
-        rechts.AddChild(_augenWahl);
-
-        var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        knoepfe.AddThemeConstantOverride("separation", 12);
-        spalte.AddChild(knoepfe);
-        Knopf(knoepfe, "Zurück", () => Zeigen(_neu));
-        Knopf(knoepfe, "Fertig", () => Zeigen(_neu));
-
-        PaletteFuellen();
-        AussehenZeigen();
-        return tafel;
-    }
-
     /// <summary>Die Farbfelder für Haar und Augen des gewählten Volkes (nur seine Palette); gewählt bleibt die Farbe, wenn sie auch dort vorkommt.</summary>
     private void PaletteFuellen()
     {
@@ -366,6 +299,7 @@ public partial class Hauptmenue : Node
     {
         var volk = (Volk)_volk.GetSelectedId();
         var geschlecht = (Geschlecht)_geschlecht.GetSelectedId();
+        _editor?.Setzen(volk, geschlecht); // Schritt 2: Kopf, Regler und Haut richten sich nach Volk und Geschlecht
         _portraet.Zeigen(volk, geschlecht, GewaehltesAussehen, Altersstufe.Mittel, Kleidung.Schlicht, Standgruppe.Gemeiner);
         for (var i = 0; i < _gesichter.Count; i++)
         {
@@ -406,6 +340,7 @@ public partial class Hauptmenue : Node
     {
         var (tafel, spalte) = Tafel(720);
         Text(spalte, "Neue Partie", 26, Gold, zentriert: true);
+        EditorStil.Schrittleiste(spalte, 1, () => Zeigen(_neu), SchrittZweiOeffnen); // zwei Schritte wie in Crusader Kings 3: Dynastie, dann Oberhaupt (Charaktereditor)
         spalte.AddChild(WappenWahl());
         spalte.AddChild(new HSeparator());
 
@@ -451,7 +386,6 @@ public partial class Hauptmenue : Node
         zuegeBox.AddChild(_zuegeNeu);
         _zuegeZeile = Zeile(raster, "Persönlichkeit", zuegeBox);
 
-        Knopf(spalte, "Oberhaupt gestalten …", () => Zeigen(_oberhaupt)).TooltipText = "Geschlecht, Vorname, Gesicht, Haar und Augen des Oberhaupts";
 
         spalte.AddChild(new HSeparator());
         var ki = new GridContainer { Columns = 2 };
@@ -487,7 +421,7 @@ public partial class Hauptmenue : Node
         knoepfe.AddThemeConstantOverride("separation", 12);
         spalte.AddChild(knoepfe);
         Knopf(knoepfe, "Zurück", () => Zeigen(_kartenwahl));
-        Knopf(knoepfe, "Partie beginnen", NeuePartieBeginnen);
+        Knopf(knoepfe, "Weiter: Oberhaupt", SchrittZweiOeffnen).TooltipText = "Schritt 2: Gesicht und Haut eures Oberhaupts. Dort beginnt die Partie.";
 
         GlaubeFuellen();
         SiegFelderZeigen();
@@ -664,6 +598,8 @@ public partial class Hauptmenue : Node
             fehler.Add($"„{hausname}“ ist der Name eines Rivalen – wählt bitte einen anderen.");
         if (WappenProblem() is { } wappenFehler)
             fehler.Add(wappenFehler);
+        if (_editor.Fehler() is { } kopfFehler)
+            fehler.Add(kopfFehler);
         if (Aussehenspalette.Verboten((Volk)_volk.GetSelectedId(), GewaehltesAussehen) is { } aussehenFehler)
             fehler.Add(aussehenFehler);
         var vorgaben = KiVorgabenLesen();
@@ -671,7 +607,7 @@ public partial class Hauptmenue : Node
             fehler.Add(besetzungFehler);
         if (fehler.Count > 0)
         {
-            _fehler.Text = string.Join("\n", fehler);
+            _fehler.Text = _editorFehler.Text = string.Join("\n", fehler); // Schritt 1 und 2 zeigen dieselben Fehler
             return;
         }
 
@@ -682,7 +618,8 @@ public partial class Hauptmenue : Node
                 Beruf: GewaehlterBeruf(_beruf)!,
                 Rivalen: (int)_kiAnzahl.Value,
                 Glaube: (Konfession)_glaube.GetSelectedId(),
-                Wappen: _wappen, Aussehen: GewaehltesAussehen,
+                Wappen: _wappen, Aussehen: GewaehltesAussehen, // Aussehen = gemaltes 2D-Porträt
+                Kopf: _editor.Wahl.Kopf == 0 ? null : _editor.Wahl.Kopf, Gene: _editor.Wahl.Gene, Hautfarbe: _editor.Wahl.FreieHaut, // 3D-Kopf aus dem Charaktereditor (Hauptmenue.Editor.cs)
                 KiStaerke: (KiStaerke)_kiStaerke.GetSelectedId(), KiVorgaben: vorgaben, ZugWurf: _zugWurf,
                 Startwahl: true)); // „nur noch Bauzonen“: Wohnhaus und Werkstatt setzt der Spieler zu Beginn selbst (Hauptszene.Startwahl.cs)
         SpielStarten();

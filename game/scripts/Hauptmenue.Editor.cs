@@ -1,0 +1,129 @@
+using Godot;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Dynastie;
+
+namespace Reichsgilde;
+
+/// <summary>
+/// „Neue Partie“, Schritt 2 „Oberhaupt“ (Charaktereditor, Entscheidung 02.12.2026): Geschlecht und Vorname, links der 3D-Kopf, rechts die Reiter
+/// „Gesicht“, „Haut“ (<see cref="CharaktereditorAnzeige"/>) und „Porträt“ (die bisherige Wahl fürs gemalte 2D-Porträt: fünf Gesichter, Haar- und Augenfarbe –
+/// sie bleibt, bis es 3D-Porträts gibt). „Partie beginnen“ liegt hier. Aussehen und Maße stehen im Thema <c>editor_thema.tres</c> (<see cref="EditorStil"/>).
+/// </summary>
+public partial class Hauptmenue
+{
+    private CharaktereditorAnzeige _editor = null!;
+    private Label _editorFehler = null!;
+
+    private void SchrittZweiOeffnen()
+    {
+        _fehler.Text = _editorFehler.Text = "";
+        AussehenZeigen();
+        Zeigen(_oberhaupt);
+    }
+
+    private PanelContainer OberhauptTafel()
+    {
+        var tafel = new PanelContainer { Theme = EditorStil.Thema, ThemeTypeVariation = "EdTafel", CustomMinimumSize = new Vector2(EditorStil.Mass("tafel_breite"), 0) };
+        var spalte = EditorStil.Container<VBoxContainer>(tafel, "EdSpalte");
+        EditorStil.Text(spalte, "Neue Partie", "EdTitel").HorizontalAlignment = HorizontalAlignment.Center;
+        EditorStil.Schrittleiste(spalte, 2, () => Zeigen(_neu), () => Zeigen(_oberhaupt));
+
+        var oberhaupt = EditorStil.Container<HBoxContainer>(spalte, "EdZeile");
+        EditorStil.Text(oberhaupt, "Oberhaupt", "EdGruppe");
+        _geschlecht = new OptionButton { FocusMode = Control.FocusModeEnum.All };
+        _geschlecht.AddItem("Patriarch", (int)Geschlecht.Mann);
+        _geschlecht.AddItem("Matriarchin", (int)Geschlecht.Frau);
+        _geschlecht.ItemSelected += _ => AussehenZeigen();
+        oberhaupt.AddChild(_geschlecht);
+        _vorname = new LineEdit { PlaceholderText = "Vorname (zufällig)", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        oberhaupt.AddChild(_vorname);
+
+        _editor = new CharaktereditorAnzeige { ZurueckAktion = () => Zeigen(_neu) };
+        spalte.AddChild(_editor);
+        _editor.Reiter.AddChild(PortraetReiter());
+        _editor.Reiter.SetTabTitle(_editor.Reiter.GetTabCount() - 1, "Porträt");
+
+        _editorFehler = EditorStil.Text(spalte, "", "EdFehler", "hinweis_breite");
+        var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Theme = EditorStil.Thema, ThemeTypeVariation = "EdZeile" };
+        spalte.AddChild(knoepfe);
+        EditorStil.Knopf(knoepfe, "Zurück", () => Zeigen(_neu));
+        EditorStil.Knopf(knoepfe, "Partie beginnen", NeuePartieBeginnen, tipp: "Die Partie beginnt; zuerst wählt ihr Wohnhaus und Werkstatt in der Stadt.");
+        EditorStil.Text(spalte, "Tab wechselt das Feld, Pfeiltasten verstellen Regler, Esc geht zu Schritt 1 zurück.", "EdHinweis", "hinweis_breite").HorizontalAlignment = HorizontalAlignment.Center;
+        AussehenZeigen();
+        Rollbereich.Einhuellen(tafel);
+        return tafel;
+    }
+
+    /// <summary>Der Reiter „Porträt“: die bisherige Wahl fürs gemalte Porträt – Gesicht (fünf zur Wahl), Haar und Augen – mit großem Bild.</summary>
+    private Control PortraetReiter()
+    {
+        var reihe = new HBoxContainer { Name = "Porträt", ThemeTypeVariation = "EdZeile" };
+        var links = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
+        _portraet = PortraetAnzeige.Neu(PortraetAnzeige.Gross);
+        links.AddChild(_portraet);
+        _aussehenText = EditorStil.Text(links, "", "EdHinweis", tipp: "Das gemalte Porträt gilt in der Partie; der 3D-Kopf ist vorerst nur hier im Editor zu sehen.");
+        _aussehenText.HorizontalAlignment = HorizontalAlignment.Center;
+
+        var rechts = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
+        rechts.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        EditorStil.Text(rechts, "Gemaltes Porträt (gilt in der Partie)", "EdHinweis", "hinweis_breite");
+        EditorStil.Text(rechts, "Gesicht", "EdGruppe");
+        var gesichter = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
+        var gruppe = new ButtonGroup();
+        for (var i = 0; i < Aussehenspalette.Gesichter; i++)
+        {
+            var nummer = i;
+            var knopf = new Button
+            {
+                ThemeTypeVariation = "EdKnopf", ToggleMode = true, ButtonGroup = gruppe, FocusMode = Control.FocusModeEnum.All, ButtonPressed = i == _gesicht,
+                CustomMinimumSize = new Vector2(PortraetAnzeige.Klein + 8, PortraetAnzeige.Klein + 8), TooltipText = $"Gesicht {i + 1}",
+            };
+            var bild = PortraetAnzeige.Neu(PortraetAnzeige.Klein, lebendig: false);
+            bild.MouseFilter = Control.MouseFilterEnum.Ignore;
+            bild.CustomMinimumSize = Vector2.Zero;
+            knopf.AddChild(bild);
+            bild.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.KeepSize, 4);
+            knopf.Pressed += () => { _gesicht = nummer; AussehenZeigen(); };
+            gesichter.AddChild(knopf);
+            _gesichter.Add((knopf, bild));
+        }
+        EditorStil.Text(rechts, "Haar", "EdGruppe");
+        _haarWahl = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
+        EditorStil.Text(rechts, "Augen", "EdGruppe");
+        _augenWahl = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
+        PaletteFuellen();
+        return reihe;
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    //  Startoptionen (docs/STARTOPTIONEN.md)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    private static string? EditorOption(string name) =>
+        OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith($"--{name}="))?[(name.Length + 3)..];
+
+    /// <summary><c>--charaktereditor=1|2</c>: 0 = nicht angefordert.</summary>
+    private static int EditorSchrittOption() => EditorOption("charaktereditor") switch { "1" => 1, "2" => 2, _ => 0 };
+
+    /// <summary><c>--editorregler=alle</c> (auch in einer Liste <c>kennung:wert,alle</c>): Regler ohne Formschlüssel mitzeigen, nur für Prüfbilder.</summary>
+    private static bool EditorReglerAlle() => EditorOption("editorregler") is { } w && w.Split(',').Contains("alle");
+
+    private void EditorOptionenAnwenden()
+    {
+        if (EditorOption("editorregler") is { } regler) _editor.ReglerAusOption(regler);
+        if (EditorOption("editorfarben") == "alle") _editor.AlleFarbenSetzen(true);
+        if (EditorOption("editorreiter") is { } reiter)
+        {
+            var index = reiter.ToLowerInvariant() switch { "gesicht" => 0, "haut" => 1, "porträt" or "portraet" => 2, _ => int.TryParse(reiter, out var n) ? n : 0 };
+            _editor.Reiter.CurrentTab = Math.Clamp(index, 0, _editor.Reiter.GetTabCount() - 1);
+        }
+        if (EditorOption("editordrehung") is { } drehung)
+        {
+            var teile = drehung.Split(':');
+            float.TryParse(teile[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var grad);
+            var zoom = teile.Length > 1 && int.TryParse(teile[1], out var cm) ? cm : 0;
+            _editor.AnsichtSetzen(grad, zoom);
+        }
+        SchrittZweiOeffnen();
+    }
+}
