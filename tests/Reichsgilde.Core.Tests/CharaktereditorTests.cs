@@ -142,6 +142,77 @@ static class CharaktereditorTests
             }
         }),
 
+        ("Charaktereditor: Ein Kind im Spiel hat weder Kopfform noch freie Hautfarbe, sein Erbgut bleibt auch nach Speichern und Laden im Volksrahmen", () =>
+        {
+            var (sim, spieler) = Partie(Gewaehlt);
+            var kind = sim.Wirtschaft!.Familien.KindAufnehmen(spieler, 5);
+            var (kopie, kopieSpieler) = Speicherung.Laden(Speicherung.Speichern(sim, spieler, Zeitpunkt));
+            var geladen = kopie.Wirtschaft!.Familien.Von(kopieSpieler)!.Mitglieder.Single(p => p.Nummer == kind.Nummer);
+            Pruefe.Gleich(kind.Erbgut.AlsText(), geladen.Erbgut.AlsText());
+            foreach (var k in new[] { kind, geladen })
+            {
+                Pruefe.Gleich(null, k.Kopf);
+                Pruefe.Gleich(null, k.Hautfarbe);
+                foreach (var gen in k.Erbgut.Vorlage.Gene)
+                {
+                    var g = gen.Grenzen(k.Volk);
+                    foreach (var wert in new[] { k.Erbgut.SichtbarerWert(gen), k.Erbgut.VerdeckterWert(gen.Kennung) })
+                        Pruefe.Wahr(wert >= g.Min && wert <= g.Max, gen.Kennung);
+                }
+            }
+        }),
+
+        ("Charaktereditor: Kaputte Hautfarbe im Spielstand wird gemeldet; eine unbekannte Kopfform lädt, zeigt die erste und bleibt gespeichert", () =>
+        {
+            var (sim, spieler) = Partie(Gewaehlt);
+            var json = Speicherung.Speichern(sim, spieler, Zeitpunkt);
+            string Mit(string feld, JsonNode wert)
+            {
+                var wurzel = JsonNode.Parse(json)!;
+                var treffer = 0;
+                void Suchen(JsonNode? n)
+                {
+                    if (n is JsonObject o)
+                    {
+                        if (o.ContainsKey("Vorname") && o.ContainsKey(feld)) { o[feld] = wert.DeepClone(); treffer++; }
+                        foreach (var kind in o.Select(x => x.Value).ToList()) Suchen(kind);
+                    }
+                    else if (n is JsonArray a)
+                        foreach (var kind in a) Suchen(kind);
+                }
+                Suchen(wurzel);
+                Pruefe.Gleich(1, treffer);
+                return wurzel.ToJsonString();
+            }
+            foreach (var haut in new[] { new JsonArray(1, 2), new JsonArray(1, 2, 3, 4), new JsonArray(0, 256, 0), new JsonArray(-1, 0, 0) })
+            {
+                var gemeldet = false;
+                try { Speicherung.Laden(Mit("Hautfarbe", haut)); }
+                catch (SpielstandFehler) { gemeldet = true; }
+                Pruefe.Wahr(gemeldet, $"Hautfarbe {haut.ToJsonString()} angenommen");
+            }
+            var (geladen, geladenerSpieler) = Speicherung.Laden(Mit("Kopf", JsonValue.Create(9999)));
+            var p = Oberhaupt(geladen, geladenerSpieler);
+            Pruefe.Gleich(9999, p.Kopf);
+            Pruefe.Gleich(3201, Kopfkatalog.KopfformVon(p).Kennung);
+            Pruefe.Gleich(3203, Kopfkatalog.KopfformVon(Oberhaupt(sim, spieler)).Kennung);
+            var (wieder, wiederSpieler) = Speicherung.Laden(Speicherung.Speichern(geladen, geladenerSpieler, Zeitpunkt));
+            Pruefe.Gleich(9999, Oberhaupt(wieder, wiederSpieler).Kopf);
+        }),
+
+        ("Charaktereditor: Ohne den Abschnitt „dynastie“ beginnt die Partie trotzdem, mit und ohne Wahl", () =>
+        {
+            var knoten = JsonNode.Parse(File.ReadAllText(Datenpfad.Wirtschaft()))!.AsObject();
+            Pruefe.Wahr(knoten.Remove("dynastie"), "Abschnitt dynastie fehlt");
+            knoten.Remove("charakterzuege"); // verweist auf die Ausbildungen der Dynastie
+            var daten = Wirtschaftsdaten.AusJson(knoten.ToJsonString());
+            foreach (var neu in new[] { new NeuePartie(), Gewaehlt })
+            {
+                var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard, daten, neu);
+                Pruefe.Wahr(!sim.Wirtschaft!.Familien.IstAktiv, "Familien aktiv");
+            }
+        }),
+
         ("Charaktereditor: Gleichheit – nichts davon wirkt in der Simulation: Nach zwei Jahren steht alles außer dem Kopf genau gleich, mit und ohne Laden", () =>
         {
             string Lauf(NeuePartie neu, bool laden)
