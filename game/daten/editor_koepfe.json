@@ -1,12 +1,106 @@
 {
-  "beschreibung": "Charaktereditor: welche Datei zu welchem Kopf gehört. 'kopf' ist der Name der Kopfform im Kern (Kopfkatalog, z. B. zwerg_m1). Ein neuer Kopf kommt als Dateien plus eine Zeile hier; ohne Zeile oder ohne Modell meldet der Editor den Kopf als fehlend und die Partie lässt sich trotzdem starten. 'hautbezug' ist die Hautfarbe des gemalten Kopfes in OKLab (L, a, b, aus <kopf>_v2_hautbezug.json des Kopfpakets) für den Hautfarben-Shader; ohne Shader, Maske oder Bezug wird die Haut nur getönt.",
+  "beschreibung": "Charaktereditor: welche Datei zu welchem Kopf gehört. 'kopf' ist der Name der Kopfform im Kern (Kopfkatalog, z. B. zwerg_m1). Ein neuer Kopf kommt als Dateien plus eine Zeile hier; ohne Zeile oder ohne Modell meldet der Editor den Kopf als fehlend und die Partie lässt sich trotzdem starten. 'hautbezug' ist die Hautfarbe des gemalten Kopfes in OKLab (L, a, b, aus <kopf>_v5_hautbezug.json des Kopfpakets) für den Hautfarben-Shader; ohne Shader, Maske oder Bezug wird die Haut nur getönt. Stand: zehn Standardköpfe (Fassung v5); es fehlen die Ork- und die Ogerfrau. Vorläufig: mensch_m1 und mensch_w1 (Haut nach Rezept r4c, mensch_m1 mit roher Tripo-Albedo).",
   "hautshader": "res://assets/shader/hautfarbe_v2.gdshader",
   "koepfe": [
     {
       "kopf": "zwerg_m1",
-      "modell": "res://assets/modelle/figuren/koepfe/z_m1/z_m1_kopf_v2.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/z_m1/z_m1_v2_hautmaske.png",
-      "hautbezug": [0.7184, 0.0509, 0.0597]
+      "modell": "res://assets/modelle/figuren/koepfe/z_m1/z_m1_kopf_v5.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/z_m1/z_m1_v5_hautmaske.png",
+      "hautbezug": [
+        0.7184,
+        0.0509,
+        0.0597
+      ]
+    },
+    {
+      "kopf": "zwerg_w1",
+      "modell": "res://assets/modelle/figuren/koepfe/z_w1/z_w1_kopf_v5.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/z_w1/z_w1_v5_hautmaske.png",
+      "hautbezug": [
+        0.7233,
+        0.061,
+        0.0566
+      ]
+    },
+    {
+      "kopf": "halbling_m1",
+      "modell": "res://assets/modelle/figuren/koepfe/h_m1/h_m1_kopf_v5.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/h_m1/h_m1_v5_hautmaske.png",
+      "hautbezug": [
+        0.8019,
+        0.0338,
+        0.0477
+      ]
+    },
+    {
+      "kopf": "halbling_w1",
+      "modell": "res://assets/modelle/figuren/koepfe/h_w1/h_w1_kopf_v5.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/h_w1/h_w1_v5_hautmaske.png",
+      "hautbezug": [
+        0.7354,
+        0.0424,
+        0.051
+      ]
+    },
+    {
+      "kopf": "elb_m1",
+      "modell": "res://assets/modelle/figuren/koepfe/e_m1/e_m1_kopf_v5.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/e_m1/e_m1_v5_hautmaske.png",
+      "hautbezug": [
+        0.7775,
+        0.027,
+        0.0446
+      ]
+    },
+    {
+      "kopf": "elb_w1",
+      "modell": "res://assets/modelle/figuren/koepfe/e_w1/e_w1_kopf_v5.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/e_w1/e_w1_v5_hautmaske.png",
+      "hautbezug": [
+        0.8378,
+        0.0257,
+        0.0406
+      ]
+    },
+    {
+      "kopf": "ork_m1",
+      "modell": "res://assets/modelle/figuren/koepfe/ork_m1/ork_m1_kopf_v5.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/ork_m1/ork_m1_v5_hautmaske.png",
+      "hautbezug": [
+        0.6587,
+        -0.0039,
+        0.0661
+      ]
+    },
+    {
+      "kopf": "oger_m1",
+      "modell": "res://assets/modelle/figuren/koepfe/oger_m1/oger_m1_kopf_v5.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/oger_m1/oger_m1_v5_hautmaske.png",
+      "hautbezug": [
+        0.6732,
+        0.0069,
+        0.0306
+      ]
+    },
+    {
+      "kopf": "mensch_m1",
+      "modell": "res://assets/modelle/figuren/koepfe/m_m1/m_m1_kopf_v5.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/m_m1/m_m1_v5_hautmaske.png",
+      "hautbezug": [
+        0.7919,
+        0.0573,
+        0.0785
+      ]
+    },
+    {
+      "kopf": "mensch_w1",
+      "modell": "res://assets/modelle/figuren/koepfe/m_w1/m_w1_kopf_v5.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/m_w1/m_w1_v5_hautmaske.png",
+      "hautbezug": [
+        0.7686,
+        0.0465,
+        0.0559
+      ]
     }
   ]
 }
