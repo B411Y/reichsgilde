@@ -28,6 +28,25 @@ public partial class Stadtansicht
 
     private static bool BaulandAus => Wasserarten.Startoption("bauland") is "0" or "aus" or "nein";
 
+    /// <summary>
+    /// Prüfhilfe <c>--baulandprobe=&lt;x&gt;,&lt;z&gt;,&lt;ein&gt;,&lt;aus&gt;</c> (nur für Bilder): von Sekunde <c>ein</c> bis <c>aus</c> nach Programmstart gilt ein Haus von 14 × 14 m um x, z als gebaut –
+    /// zeigt, dass die Gärten weichen und nach dem Abriss zurückkommen, ohne einen Leerstand abreißen zu müssen (der entsteht in einer frischen Partie nicht). Der Kern merkt nichts davon.
+    /// </summary>
+    private static readonly string? BaulandProbeOption = Wasserarten.Startoption("baulandprobe");
+    private readonly ulong _baulandStart = Time.GetTicksMsec();
+
+    /// <summary>Die belegten Flächen für die Gärten: <see cref="GrasSperrflaechen"/> und, nur mit der Prüfhilfe und in ihrem Zeitfenster, das Probehaus.</summary>
+    private List<(Vector2 Mitte, float Drehung, Vector2 Halb)> BaulandSperren()
+    {
+        var liste = GrasSperrflaechen();
+        if (BaulandProbeOption?.Split(',') is { Length: 4 } t
+            && float.TryParse(t[0], System.Globalization.CultureInfo.InvariantCulture, out var x) && float.TryParse(t[1], System.Globalization.CultureInfo.InvariantCulture, out var z)
+            && double.TryParse(t[2], System.Globalization.CultureInfo.InvariantCulture, out var ein) && double.TryParse(t[3], System.Globalization.CultureInfo.InvariantCulture, out var aus)
+            && (Time.GetTicksMsec() - _baulandStart) / 1000.0 is var jetzt && jetzt >= ein && jetzt < aus)
+            liste.Add((new Vector2(x, z), 0f, new Vector2(7, 7)));
+        return liste;
+    }
+
     /// <summary>Die belegten Flächen beim letzten Aufbau der Füllung (Mitte, Drehung, halbe Größe) und ihre Kennzahl.</summary>
     private List<(Vector2 Mitte, float Drehung, Vector2 Halb)> _baulandBelegt = new();
     private long _baulandStand = long.MinValue;
@@ -122,7 +141,7 @@ public partial class Stadtansicht
     /// <summary>Die belegten Flächen neu lesen (am Anfang von <see cref="FuellungAufbauen"/>).</summary>
     private void BaulandBelegtLesen()
     {
-        _baulandBelegt = _fuellFlaechen.Keys.Any(k => k.StartsWith("BL_", StringComparison.Ordinal)) ? GrasSperrflaechen() : new();
+        _baulandBelegt = _fuellFlaechen.Keys.Any(k => k.StartsWith("BL_", StringComparison.Ordinal)) ? BaulandSperren() : new();
         _baulandStand = BaulandKennzahl(_baulandBelegt);
     }
 
@@ -132,6 +151,9 @@ public partial class Stadtansicht
         if (_fuellKarte is null || (_baulandUhr += delta) < 1) return;
         _baulandUhr = 0;
         if (!_fuellFlaechen.Keys.Any(k => k.StartsWith("BL_", StringComparison.Ordinal))) return;
-        if (BaulandKennzahl(GrasSperrflaechen()) != _baulandStand) FuellungAufbauen(_fuellKarte);
+        var jetzt = BaulandSperren();
+        if (BaulandKennzahl(jetzt) == _baulandStand) return;
+        GD.Print($"[bauland] Belegung geändert ({_baulandBelegt.Count} auf {jetzt.Count} Flächen): Gärten neu aufgebaut");
+        FuellungAufbauen(_fuellKarte);
     }
 }
