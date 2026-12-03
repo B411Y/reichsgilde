@@ -785,6 +785,13 @@ TafelAkzent/font_sizes/font_size = 15
 TafelLeise/base_type = &"Label"
 TafelLeise/colors/font_color = Color(0.333, 0.251, 0.122, 1)
 TafelLeise/font_sizes/font_size = 15
+; Nebentext in Wohnhaus und Bericht: so dunkel wie die Tinte (vorher: das helle Grau 0,75 wurde auf dem Pergament zur Tinte)
+TafelNeben/base_type = &"Label"
+TafelNeben/colors/font_color = Color(0.141, 0.094, 0.051, 1)
+TafelNeben/font_sizes/font_size = 15
+TafelNebenGross/base_type = &"Label"
+TafelNebenGross/colors/font_color = Color(0.141, 0.094, 0.051, 1)
+TafelNebenGross/font_sizes/font_size = 16
 TafelWarnung/base_type = &"Label"
 TafelWarnung/colors/font_color = Color(0.49, 0.122, 0.102, 1)
 TafelWarnung/font_sizes/font_size = 15

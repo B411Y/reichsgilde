@@ -210,7 +210,7 @@ public partial class BerichtAnzeige : PanelContainer
     private void RivalenZeigen(Stadtwirtschaft w, string waehrung)
     {
         var andere = w.Konten.Where(k => k != _spieler).OrderByDescending(k => k.Reinvermoegen).ToList();
-        if (andere.Count == 0) FensterStil.Text(_rivalen, "In dieser Partie gibt es keine anderen Häuser.", "TafelLeise");
+        if (andere.Count == 0) FensterStil.Text(_rivalen, "In dieser Partie gibt es keine anderen Häuser.", "TafelNeben");
         foreach (var k in andere)
         {
             // Links das Oberhaupt (PR #211), rechts Name, Zustand und letzter Zug
@@ -221,22 +221,22 @@ public partial class BerichtAnzeige : PanelContainer
             if (bild.ZeigenHaus(w, k)) zeile.AddChild(bild);
             var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             zeile.AddChild(text);
-            var name = UiHilfe.MitWappen(text, k.Wappen, k.Inhaber, k.IstAktiv ? "TafelTextGross" : "TafelLeiseGross", 24);
+            var name = UiHilfe.MitWappen(text, k.Wappen, k.Inhaber, k.IstAktiv ? "TafelTextGross" : "TafelNebenGross", 24);
             name.TooltipText = k.Inhaber;
             var zustand = k.IstBankrott ? "bankrott" : k.IstErloschen ? "erloschen"
                 : $"{Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung} · {w.StandVon(k).Name} · {w.Betriebe.Count(b => b.Konto == k)} Betriebe";
-            FensterStil.Text(text, zustand, k.IstAktiv ? "TafelText" : "TafelLeise", Breite - FensterStil.Mass("bericht_zeile_abzug")).TooltipText =
+            FensterStil.Text(text, zustand, k.IstAktiv ? "TafelText" : "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug")).TooltipText =
                 $"{k.Inhaber}: Reinvermögen {Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung}, Stand {w.StandVon(k).Name}, {w.Betriebe.Count(b => b.Konto == k)} Betriebe. Ein Rivale spielt nach denselben Regeln wie ihr.";
             if (w.Rivalen.FirstOrDefault(r => r.Konto == k) is { Entscheidungen.Count: > 0 } ki)
-                FensterStil.Text(text, "Letzter Zug: " + ki.Entscheidungen[0].Replace($"{k.Inhaber}: ", ""), "TafelLeise", Breite - FensterStil.Mass("bericht_zeile_abzug"));
+                FensterStil.Text(text, "Letzter Zug: " + ki.Entscheidungen[0].Replace($"{k.Inhaber}: ", ""), "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug"));
         }
     }
 
     private void UmsaetzeZeigen(Stadtwirtschaft w, string waehrung)
     {
         var eigene = w.Betriebe.Where(b => b.Konto == _spieler).ToList();
-        if (eigene.Count == 0) FensterStil.Text(_umsaetze, "Ihr habt keinen Betrieb.", "TafelLeise");
-        FensterStil.Text(_umsaetze, "Dieses Jahr bisher (Löhne und Unterhalt erst am Jahresende) · Vorjahr", "TafelLeise", Breite);
+        if (eigene.Count == 0) FensterStil.Text(_umsaetze, "Ihr habt keinen Betrieb.", "TafelNeben");
+        FensterStil.Text(_umsaetze, "Dieses Jahr bisher (Löhne und Unterhalt erst am Jahresende) · Vorjahr", "TafelNeben", Breite);
         foreach (var b in eigene)
         {
             FensterStil.Text(_umsaetze, $"{b.Name} ({b.Artdaten.Name})", "TafelAkzentGross").TooltipText = $"{b.Name}: {b.Belegt}/{b.Plaetze} Arbeitsplätze besetzt, Hauptware {b.Produkt}.";
@@ -258,7 +258,7 @@ public partial class BerichtAnzeige : PanelContainer
         }) && (_themaFilter == "" || m.Art.Thema == _themaFilter)).ToList();
         if (passend.Count == 0)
         {
-            FensterStil.Text(_verlaufListe, _themaFilter == "" && _verlaufFilter == 0 ? "Noch keine Briefe in der Ablage." : "Keine Briefe dieser Art.", "TafelLeise");
+            FensterStil.Text(_verlaufListe, _themaFilter == "" && _verlaufFilter == 0 ? "Noch keine Briefe in der Ablage." : "Keine Briefe dieser Art.", "TafelNeben");
             return;
         }
         foreach (var m in passend.Take(_anzahl))
@@ -286,9 +286,9 @@ public partial class BerichtAnzeige : PanelContainer
                 kopf.AddChild(siegel);
             }
             var fremd = m.Bezug == Betroffenheit.Fremd;
-            FensterStil.Text(kopf, $"{m.Jahr} · {m.Zeit} · {absender}", m.Warnung ? "TafelWarnung" : "TafelLeise");
-            FensterStil.Text(spalte, m.Art.Titel != "" ? m.Art.Titel : m.Art.Name, fremd ? "TafelLeise" : "TafelAkzent", Breite - LadeStil.Mass("ablage_rand"));
-            var text = FensterStil.Text(spalte, m.Text, m.Warnung ? "TafelWarnung" : fremd ? "TafelLeise" : "TafelText", Breite - LadeStil.Mass("ablage_rand"));
+            FensterStil.Text(kopf, $"{m.Jahr} · {m.Zeit} · {absender}", m.Warnung ? "TafelWarnung" : "TafelNeben");
+            FensterStil.Text(spalte, m.Art.Titel != "" ? m.Art.Titel : m.Art.Name, fremd ? "TafelNeben" : "TafelAkzent", Breite - LadeStil.Mass("ablage_rand"));
+            var text = FensterStil.Text(spalte, m.Text, m.Warnung ? "TafelWarnung" : fremd ? "TafelNeben" : "TafelText", Breite - LadeStil.Mass("ablage_rand"));
             text.MaxLinesVisible = 3;
             text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             var posten = m;

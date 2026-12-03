@@ -110,7 +110,7 @@ public partial class WohnhausAnzeige : PanelContainer
         haus.AddChild(_raumListe);
         _apZeile = NeuesLabel(haus, "TafelAkzent", umbruch: Breite);
         _apZeile.MouseFilter = MouseFilterEnum.Stop; // für den Tooltip
-        _statutZeile = NeuesLabel(haus, "TafelLeise", umbruch: Breite);
+        _statutZeile = NeuesLabel(haus, "TafelNeben", umbruch: Breite);
 
         // ── Familie ──
         var familie = Seite(Reiter.Familie);
@@ -135,7 +135,7 @@ public partial class WohnhausAnzeige : PanelContainer
         // ── Geld ──
         var geld = Seite(Reiter.Geld);
         _vermoegen = NeuesLabel(geld, "TafelZahl");
-        _vermoegenTeile = NeuesLabel(geld, "TafelLeise", umbruch: Breite);
+        _vermoegenTeile = NeuesLabel(geld, "TafelNeben", umbruch: Breite);
         geld.AddChild(new HSeparator());
         // Kredit beim Geldleiher: leihen oder den laufenden Kredit ablösen
         _kreditZeile = new VBoxContainer { ThemeTypeVariation = "TafelSeite" };
