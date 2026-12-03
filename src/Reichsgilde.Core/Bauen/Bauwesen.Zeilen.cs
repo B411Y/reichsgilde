@@ -337,6 +337,14 @@ public sealed partial class Bauwesen
                || Plaetze()!.Any(p => p.Zustand != Zeilenzustand.Frei && weit.Ueberlappt(p.Rechteck) && !r.Ueberlappt(p.Rechteck));
     }
 
+    /// <summary>Liegt dieses Stück einer Zeile (ohne Vorplatz) unter dem Grundstück oder seitlich näher daran als der Abstand der Einzelhäuser?</summary>
+    private bool EinzelnZuNah(Rechteck stueck, Grundstueck g)
+    {
+        var a = g.Art == Grundstuecksart.Bauplatz ? 0 : Zeilendaten!.EinzelAbstand;
+        var weit = stueck with { Ax = stueck.Ax - stueck.Rx * a, Az = stueck.Az - stueck.Rz * a, Breite = stueck.Breite + 2 * a };
+        return stueck.Ueberlappt(RechteckVon(g)) || weit.Ueberlappt(g.Front is { } f ? OhneVorplatz(f) : RechteckVon(g));
+    }
+
     /// <summary>
     /// Überdeckt ein Haus an der Front das Grundstück eines anderen? Zwischen zwei Häusern an Fronten dürfen sich die Vorplätze berühren und
     /// überdecken (schmale Gasse), nicht aber ein Vorplatz und ein Haus.
@@ -475,7 +483,8 @@ public sealed partial class Bauwesen
     }
 
     /// <summary>Ein Grundstück ist abgerissen: Seine Stücke werden Lücken (je zusammenhängendes Stück einer Parzelle ein Wurf für die Frist).
-    /// Was davon unter einem Grundstück liegt, das noch steht, geht an dieses über – samt einem Rest unter der Mindestbreite, wie beim Bauen.</summary>
+    /// Was davon unter einem Grundstück liegt, das noch steht, geht an dieses über – samt einem Rest unter der Mindestbreite, wie beim Bauen;
+    /// vor der Mauer das ganze Stück, auch wenn es nur näher als der Abstand der Einzelhäuser daran liegt.</summary>
     private void Freigeben(Grundstueck g)
     {
         if (_plaetze is not { } plaetze || g.ParzellenListe.Count == 0 || FrontIndex() is not { } fi || Zeilendaten is not { } d) return;
@@ -502,7 +511,11 @@ public sealed partial class Bauwesen
         foreach (var anderes in _grundstuecke)
         {
             if (anderes == g) continue;
-            var unter = Ueberdeckt(RechteckVon(anderes)).Where(u => luecken.Contains(u.Platz.Nummer)).ToList();
+            var unter = Ueberdeckt(RechteckVon(anderes)).Where(u => luecken.Contains(u.Platz.Nummer) && !IstEinzeln(u.Platz.Parzelle.Kennung)).ToList();
+            // Vor der Mauer ganz oder gar nicht: Eine Kulisse auf dem Rest stünde näher als der Abstand der Einzelhäuser an seiner Wand
+            foreach (var platz in plaetze)
+                if (luecken.Contains(platz.Nummer) && IstEinzeln(platz.Parzelle.Kennung) && EinzelnZuNah(platz.Rechteck, anderes))
+                    unter.Add(new Ueberdeckung(platz, platz.Von, platz.Bis));
             if (unter.Count == 0) continue;
             var ab = _naechsterPlatz;
             Belegen(anderes, unter, melden: false); // gemeldet wird erst die fertige Belegung
