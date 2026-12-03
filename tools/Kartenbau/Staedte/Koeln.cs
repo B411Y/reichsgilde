@@ -82,6 +82,8 @@ public sealed partial class Koeln : Stadtskript
     protected override void Anlegen()
     {
         E.GroesseSetzen(700, 450, P(-50, 25));
+        E.SpielbarSetzen(true);
+        E.BeschreibungSetzen("Eine große Stadt am Rhein: ein Mauerhalbkreis mit Toren, der Dom im Herzen, drei Marktplätze und gegenüber, über die Brücke, das ummauerte Deutz.");
         E.VorlageSetzen("Köln um 1400 (Dom fertig gebaut, Alternativgeschichte), auf etwa ein Zehntel verkleinert; Lage der Wahrzeichen und Straßennamen nach der Stadt");
         E.FiktionHinzufuegen("Rheinbrücke nach Deutz: Die erste feste Brücke gab es erst 1859; hier gehört sie zum Spielfeld (Fiktion).");
         E.FiktionHinzufuegen("Der Maßstab ist etwa 1 : 10; Märkte, Kirchen und Gassen sind so gerückt, dass sie ins Spiel passen. Nebengassen und Hausnamen sind erfunden.");

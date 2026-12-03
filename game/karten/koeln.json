@@ -3,6 +3,8 @@
  "kennung": "koeln",
  "stadt": "Köln",
  "vorlage": "Köln um 1400 (Dom fertig gebaut, Alternativgeschichte), auf etwa ein Zehntel verkleinert; Lage der Wahrzeichen und Straßennamen nach der Stadt",
+ "beschreibung": "Eine große Stadt am Rhein: ein Mauerhalbkreis mit Toren, der Dom im Herzen, drei Marktplätze und gegenüber, über die Brücke, das ummauerte Deutz.",
+ "spielbar": true,
  "einheit": "Meter",
  "achsen": "x = Osten, z = Süden (−z = Norden), Ursprung am Marktplatz",
  "raster": 2,
