@@ -60,19 +60,15 @@ public partial class Stadtansicht
 
     /// <summary>Zeichnet das Raster um <paramref name="wunsch"/> (null: wo es zuletzt war, zu Beginn die Kameramitte) – oder blendet es aus.</summary>
     /// <summary>
-    /// Ob die Mitte des Netzes verwendbar ist: endlich und höchstens 100 m neben dem Spielfeld der Karte (ohne Karte: 5.000 m um den Ursprung).
-    /// Eine Mausposition am Rand oder außerhalb des Fensters kann den Bodenstrahl ins Unendliche schicken; dann wäre schon <c>s + raster == s</c>.
+    /// Ob die Mitte des Netzes verwendbar ist: endlich und höchstens 100 m neben der Außenkante der Karte (Spielfeld plus Randstreifen, <c>_grenzen</c>;
+    /// ohne Karte: 300 m Rand um den Ursprung). In der Kartenwerkstatt bleibt der ganze Randstreifen bearbeitbar. Eine Mausposition am Rand oder außerhalb
+    /// des Fensters kann den Bodenstrahl ins Unendliche schicken; dann wäre schon <c>s + raster == s</c>.
     /// </summary>
     private bool RasterMitteBrauchbar(Vector2 w)
     {
         if (!float.IsFinite(w.X) || !float.IsFinite(w.Y)) return false;
-        var (mx, mz, hx, hz) = (0.0, 0.0, 5000.0, 5000.0);
-        if (_karte?.Groesse is { Length: 2 } g)
-        {
-            (hx, hz) = (g[0] / 2 + 100, g[1] / 2 + 100);
-            if (_karte.Mitte is { Length: 2 } m) (mx, mz) = (m[0], m[1]);
-        }
-        return Mathf.Abs(w.X - mx) <= hx && Mathf.Abs(w.Y - mz) <= hz;
+        if (_grenzen is { } g) return g.Aussen.Vergroessert(100).Enthaelt(w.X, w.Y);
+        return Mathf.Abs(w.X) <= 400 && Mathf.Abs(w.Y) <= 400;
     }
 
     private void RasterBild(Vector2? wunsch)
