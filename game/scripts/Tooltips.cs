@@ -212,6 +212,7 @@ public partial class Tooltips : Node
             else if (!t.Fest)
                 t.Tafel.GlobalPosition = t.Eltern is { } vater && IsInstanceValid(vater.Tafel)
                     ? LageNebenEltern(t.Anker, t.Tafel.Size, sichtbar, vater.Tafel.GetGlobalRect(), t.Zeiger)
+                    : NaheQuelle(t) is { } quelle ? LageAmSteuerelement(quelle.GetGlobalRect(), t.Anker, t.Tafel.Size, sichtbar, t.Zeiger)
                     : Lage(t.Anker, t.Tafel.Size, sichtbar, t.Zeiger);
 
             // Verweilt die Maus auf einem Verweis, öffnet sich dessen Begriff – auch in einem festen Tooltip
@@ -248,6 +249,20 @@ public partial class Tooltips : Node
 
     /// <summary>Meta-Name: Ein Steuerelement mit diesem Meta (Wert true) wird beim Verweilen oder Ziehen nicht festgeheftet (Regler im Charaktereditor); T und mittlere Maustaste gehen weiter.</summary>
     public const string NichtFesthalten = "tooltip_nicht_festhalten";
+
+    /// <summary>Meta-Name: Der Tooltip dieses Steuerelements steht direkt unter (sonst über) ihm statt rechts neben der ganzen Hand (Regler im Charaktereditor: die Hand ist groß, der Tooltip stand sonst gut 300 Pixel entfernt).</summary>
+    public const string NaheMeta = "tooltip_nah";
+
+    private static Control? NaheQuelle(Tipp t) => t.Quelle is { } q && IsInstanceValid(q) && q.HasMeta(NaheMeta) ? q : null;
+
+    private static Vector2 LageAmSteuerelement(Rect2 quelle, Vector2 anker, Vector2 groesse, Vector2 sichtbar, Rect2? zeiger)
+    {
+        var rechts = zeiger is { } z ? z.End.X + 6 : 14; // rechts von der Hand, damit sie den Text nicht verdeckt
+        var x = Math.Clamp(anker.X + rechts, 4, Math.Max(4, sichtbar.X - groesse.X - 4));
+        var unten = quelle.End.Y + 4;
+        var y = unten + groesse.Y <= sichtbar.Y - 4 ? unten : Math.Max(4, quelle.Position.Y - 4 - groesse.Y);
+        return new Vector2(x, y);
+    }
 
     private static bool OhneFesthalten(Tipp t) => t.Quelle is { } q && IsInstanceValid(q) && q.HasMeta(NichtFesthalten);
 
