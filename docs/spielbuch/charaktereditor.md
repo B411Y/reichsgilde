@@ -1,6 +1,6 @@
 # Charaktereditor
 
-Stand 02.12.2026: Die Grundlage im Kern steht (Kopfform, Gesichtsgene und Hautfarbe werden geprüft und gespeichert), die Oberfläche und die 3D-Köpfe folgen. Der Rest des Kapitels ist Plan. Beim Start einer neuen Partie baut der Spieler seinen Charakter. Festgehalten ist nur, was der Nutzer entschieden hat; Offenes steht gekennzeichnet am Ende.
+Stand 02.12.2026: Die Grundlage im Kern steht (Kopfform, Gesichtsgene und Hautfarbe werden geprüft und gespeichert), die Oberfläche steht, und es gibt zehn 3D-Standardköpfe (siehe „Herkunft der Köpfe“). Der Rest des Kapitels ist Plan. Beim Start einer neuen Partie baut der Spieler seinen Charakter. Festgehalten ist nur, was der Nutzer entschieden hat; Offenes steht gekennzeichnet am Ende.
 
 ## Wer wird gebaut
 
@@ -57,6 +57,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 
 - FaceBuilder Low, vom Nutzer bearbeitet.
 - Textur aus Tripo nach dem Ablauf: Artwork, Gemini-Rundumansicht, Tripo, dann unser Rezept v3.
+- **Vorhanden sind zehn Köpfe** (Fassung v5): Zwerg Mann und Frau, Halbling Mann und Frau, Elb Mann und Frau, Ork Mann, Oger Mann, Mensch Mann und Frau (die beiden Menschen vorläufig). **Es fehlen** die Ork- und die Ogerfrau (Orks und Oger gibt es nur als Mann) und die übrigen Gesichter 2 bis 4 jedes Volkes und Geschlechts; ohne Kopf meldet der Editor „fehlt“ und die Partie lässt sich trotzdem starten.
 
 ## Vorschlag, offen
 
