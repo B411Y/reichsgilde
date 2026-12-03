@@ -167,6 +167,7 @@ public partial class Stadtansicht
                     kopie.Stempeln(felder, a.Stempel with { Saat = saat });
                 restflaechen++;
             }
+            rasenFlaechen += BaulandStempeln(karte, rezepte, kopie); // freies Bauland: Gras und Beete (Stadtansicht.Bauland.cs)
         }
         Ladezeit.Dazu("Stempel: Restflächen", uhrStempel);
         if (modelle + restflaechen + rasenFlaechen == 0) return;

@@ -606,16 +606,19 @@ public partial class Stadtansicht
     /// der Ablauf (Anfang, Vollbrand, Ausklingen, Glut) folgt den Minuten des Kerns (<see cref="BraendeAktualisieren"/>, <see cref="BrandVerlauf"/>). Die Stellen findet
     /// <c>Stadtansicht.Gebaeudebrand.cs</c> im Modell. Alles hängt an einem Knoten im Modell und geht mit ihm.
     /// </summary>
-    private void BrandAnbringen(string kennung, ModellInstanz modell, long start)
+    private void BrandAnbringen(string kennung, ModellInstanz modell, long start, (List<FensterAnker> Fenster, List<DachAnker> Dach)? anker = null)
     {
         // Brennt dasselbe Modell schon, bleibt es dabei; ein neu gebautes Modell (Wohnhaus nach einer Änderung) bekommt das Feuer mit derselben Startzeit
         if (_braende.TryGetValue(kennung, out var alt) && IsInstanceValid(alt.Wurzel) && alt.Wurzel.GetParent() == modell.Wurzel) return;
-        var (min, max) = ModellUmriss(modell.Wurzel);
-        if (min.X > max.X) return;
+        if (anker is null) // ein Haus der Zeilen hat kein eigenes Modell: Es bringt seine Anker mit (Stadtansicht.Blitzbrand.cs, ZeilenAnker)
+        {
+            var (min, max) = ModellUmriss(modell.Wurzel);
+            if (min.X > max.X) return;
+        }
         var blitz = BlitzUm(start) is not null; // Blitzschlag: mehr Fenster und Herde, größere Flammen
         var saat = kennung.Aggregate(17, (h, c) => h * 31 + c);
-        var fenster = FensterAnkerSuchen(modell, blitz ? 9 : 5, saat);
-        var dach = DachAnkerSuchen(modell, blitz ? 10 : 7, saat, blitz ? 1.35f : 1f);
+        var fenster = anker?.Fenster ?? FensterAnkerSuchen(modell, blitz ? 9 : 5, saat);
+        var dach = anker?.Dach ?? DachAnkerSuchen(modell, blitz ? 10 : 7, saat, blitz ? 1.35f : 1f);
         var haus = Gebaeudebrand.Bauen(fenster, dach, saat);
         modell.Wurzel.AddChild(haus);
         var brand = new Brand { Wurzel = haus, Start = start, FlammenEnde = FlammenEnde(start), Haus = haus };
