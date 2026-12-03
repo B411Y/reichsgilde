@@ -64,12 +64,12 @@ public partial class KopfVorschau : SubViewportContainer
         _kopf?.QueueFree();
         _kopf = null;
         _platzhalter = false;
-        _hautMaterial = null;
+        _hautMaterialien = new();
         var zeile = EditorKoepfe.Zeile(name);
         if (EditorKoepfe.Fehlt(name) is null && zeile is not null && GD.Load<PackedScene>(zeile.Modell) is { } szene && szene.Instantiate() is Node3D modell)
         {
             _kopf = modell;
-            _hautMaterial = HautShaderAnwenden(modell, zeile);
+            _hautMaterialien = HautShaderAnwenden(modell, zeile);
             EditorKoepfe.Abgleich(name, Formschluessel(), Editorgene.Where(g => EditorKoepfe.Form(g.Kennung) is null).Select(g => g.Kennung));
         }
         else if (EditorStil.ReglerOhneKopf)
@@ -92,21 +92,32 @@ public partial class KopfVorschau : SubViewportContainer
 
     private static IReadOnlyList<Reichsgilde.Core.Dynastie.GenVorlage> Editorgene => Reichsgilde.Core.Dynastie.Kopfkatalog.Editorgene(Reichsgilde.Core.Dynastie.Erbgutvorlage.Standard);
 
-    /// <summary>Hautfarben-Shader auf das Hautmaterial („…_Haut“ am Netz „…_Kopf“), wie im Kopfpaket beschrieben; null ohne Shader, Maske oder Bezug.</summary>
-    private static ShaderMaterial? HautShaderAnwenden(Node modell, KopfZeile zeile)
+    /// <summary>
+    /// Hautfarben-Shader auf das Hautmaterial („…_Haut“ am Netz „…_Kopf“) und auf die Ohren (eigene Netze „…Ohr_L/R“, ohne Maske: alles Haut), wie im Kopfpaket beschrieben;
+    /// gibt die Materialien zurück (leer ohne Shader, Maske oder Bezug). Bezug der Ohren: <c>hautbezug_ohr</c> der Zeile, sonst der des Kopfes.
+    /// </summary>
+    private static List<ShaderMaterial> HautShaderAnwenden(Node modell, KopfZeile zeile)
     {
-        if (zeile.Hautbezug.Length != 3 || !ResourceLoader.Exists(EditorKoepfe.HautShader) || !ResourceLoader.Exists(zeile.Hautmaske)) return null;
+        var liste = new List<ShaderMaterial>();
+        if (zeile.Hautbezug.Length != 3 || !ResourceLoader.Exists(EditorKoepfe.HautShader) || !ResourceLoader.Exists(zeile.Hautmaske)) return liste;
         var shader = GD.Load<Shader>(EditorKoepfe.HautShader);
         var maske = GD.Load<Texture2D>(zeile.Hautmaske);
+        var ohrBezug = zeile.HautbezugOhr.Length == 3 ? zeile.HautbezugOhr : zeile.Hautbezug;
         foreach (var n in modell.FindChildren("*", "MeshInstance3D", true, false))
         {
-            if (n is not MeshInstance3D mi || mi.Mesh is null || !mi.Name.ToString().EndsWith("_Kopf", StringComparison.Ordinal)) continue;
+            if (n is not MeshInstance3D mi || mi.Mesh is null) continue;
+            var name = mi.Name.ToString();
+            var kopf = name.EndsWith("_Kopf", StringComparison.Ordinal);
+            var ohr = name.Contains("ohr_", StringComparison.OrdinalIgnoreCase);
+            if (!kopf && !ohr) continue;
             for (var s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
             {
-                if (mi.Mesh.SurfaceGetMaterial(s) is not BaseMaterial3D alt || !alt.ResourceName.EndsWith("_Haut", StringComparison.Ordinal)) continue;
+                if (mi.Mesh.SurfaceGetMaterial(s) is not BaseMaterial3D alt) continue;
+                if (kopf && !alt.ResourceName.EndsWith("_Haut", StringComparison.Ordinal)) continue;
+                var bezug = kopf ? zeile.Hautbezug : ohrBezug;
                 var m = new ShaderMaterial { Shader = shader };
                 m.SetShaderParameter("albedo_bild", alt.AlbedoTexture);
-                m.SetShaderParameter("hautmaske", maske);
+                if (kopf) m.SetShaderParameter("hautmaske", maske);
                 m.SetShaderParameter("rauheit", alt.Roughness);
                 if (alt.NormalEnabled && alt.NormalTexture is not null)
                 {
@@ -114,15 +125,16 @@ public partial class KopfVorschau : SubViewportContainer
                     m.SetShaderParameter("normal_staerke", alt.NormalScale);
                     m.SetShaderParameter("hat_normal_bild", true);
                 }
-                m.SetShaderParameter("hautbezug_oklab", new Vector3(zeile.Hautbezug[0], zeile.Hautbezug[1], zeile.Hautbezug[2]));
+                m.SetShaderParameter("hautbezug_oklab", new Vector3(bezug[0], bezug[1], bezug[2]));
                 mi.SetSurfaceOverrideMaterial(s, m);
-                return m;
+                liste.Add(m);
+                if (kopf) break;
             }
         }
-        return null;
+        return liste;
     }
 
-    private ShaderMaterial? _hautMaterial;
+    private List<ShaderMaterial> _hautMaterialien = new();
 
     /// <summary>Alle Blend-Shape-Namen am Kopf (über alle Netze).</summary>
     private List<string> Formschluessel()
@@ -192,10 +204,13 @@ public partial class KopfVorschau : SubViewportContainer
     public void HautSetzen(Color farbe)
     {
         _haut = farbe;
-        if (_hautMaterial is not null)
+        if (_hautMaterialien.Count > 0)
         {
-            _hautMaterial.SetShaderParameter("zielfarbe", farbe);
-            _hautMaterial.SetShaderParameter("staerke", 1f);
+            foreach (var m in _hautMaterialien)
+            {
+                m.SetShaderParameter("zielfarbe", farbe);
+                m.SetShaderParameter("staerke", 1f);
+            }
             return;
         }
         foreach (var m in Netze(_kopf))
