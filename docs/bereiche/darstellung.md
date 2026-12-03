@@ -406,6 +406,11 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 |---|---|---|
 | Kahles Bauland | Bauzonen in der Mauer (Kern, Mauerring) tragen Gras (Rasenmaske der Restflächen) und auf 28 von 100 Kästen Gärten (Thema „garten“, Restflächen „BL_<Zone>“); `Stadtansicht.Bauland.cs`, Architektur `docs/architektur/stadtplan.md`, Option `--bauland=0` für Vergleiche. Beim Bauen fallen Kästen unter oder 1,2 m neben Häusern weg (Abfrage je Sekunde über `GrasSperrflaechen`), nach Abriss kommen sie zurück; der Gras-Boden bleibt (Haus verdeckt ihn). Keine neuen Assets, keine Wirkung auf Bauregeln, Wege, Wirtschaft. Zeichenaufrufe (Mittel aus den letzten 8 s von 20, Vulkan, Köln, 10 Uhr, klar): Startblick 1.510 vorher, 1.517 nachher; Markt (`--blick=25,92,50`) 810 und 810. Gärten backen erst beim Hinsehen (bei 7 Bildern/s in der Messumgebung dauert es Minuten) | 03.12.2026 |
 | Feuer an Zeilenhäusern | `--blitzschlag=zeile:<Nummer>`: Flammen, Rauch und Funken an einem leeren Knoten mit Ankern aus den Körpern der Zeile (`_zeilenSperren` im Rahmen des Kernziels) und der Höhe des Kerns (`ZeilenAnker`), Eimerkette mit halber Hausbreite aus dem Kern. Kein Ruß am Dach: das Netz der Abschnitte hat ein gemeinsames Material, Ruß je Haus bräuchte Umbau des Netzes (Vertexfarbe oder eigene Fläche je Haus). Die Anker nehmen alle Körper der Zeile im Rahmen des Kernziels; ein Nachbarhaus im selben Rahmen kann mitbrennen | 03.12.2026 |
+### Rasternetz im Baumodus endet immer (Branch fix/raster-schleife, 03.12.2026)
+
+| Frage | Entscheidung | Stand |
+|---|---|---|
+| Hänger beim Start mit Platzwahl | `RasterNetzBauen` (`Stadtansicht.Raster.cs`) zählt die Schritte je Linie ganzzahlig mit Obergrenze `2·n + 4` statt `s += raster` (bei riesigem `s` blieb `s + raster == s`); `RasterBild` übernimmt eine Mitte nur, wenn sie endlich ist und höchstens 100 m neben der Außenkante der Karte (Spielfeld plus Randstreifen, `_grenzen`; ohne Karte 400 m um den Ursprung) liegt (sonst wie null), die Umwandlung nach int ist begrenzt. Das Netz für normale Positionen bleibt gleich. Andere Float-Schleifen in `Stadtansicht*.cs` hängen an Kartendaten, nicht an der Maus. Nachweis auf dem Grafik-PC | 03.12.2026 |
 
 ### Originalbäume im Spiel (Branch phase5/baeume-jahreszeiten, Schritt 2)
 

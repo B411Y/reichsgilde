@@ -59,6 +59,18 @@ public partial class Stadtansicht
     }
 
     /// <summary>Zeichnet das Raster um <paramref name="wunsch"/> (null: wo es zuletzt war, zu Beginn die Kameramitte) – oder blendet es aus.</summary>
+    /// <summary>
+    /// Ob die Mitte des Netzes verwendbar ist: endlich und höchstens 100 m neben der Außenkante der Karte (Spielfeld plus Randstreifen, <c>_grenzen</c>;
+    /// ohne Karte: 300 m Rand um den Ursprung). In der Kartenwerkstatt bleibt der ganze Randstreifen bearbeitbar. Eine Mausposition am Rand oder außerhalb
+    /// des Fensters kann den Bodenstrahl ins Unendliche schicken; dann wäre schon <c>s + raster == s</c>.
+    /// </summary>
+    private bool RasterMitteBrauchbar(Vector2 w)
+    {
+        if (!float.IsFinite(w.X) || !float.IsFinite(w.Y)) return false;
+        if (_grenzen is { } g) return g.Aussen.Vergroessert(100).Enthaelt(w.X, w.Y);
+        return Mathf.Abs(w.X) <= 400 && Mathf.Abs(w.Y) <= 400;
+    }
+
     private void RasterBild(Vector2? wunsch)
     {
         if (!RasterGefragt)
@@ -66,7 +78,7 @@ public partial class Stadtansicht
             if (_rasterNetz is not null) _rasterNetz.Visible = false;
             return;
         }
-        if (wunsch is { } w) { _rasterLetzte = w; _rasterLetzteGesetzt = true; }
+        if (wunsch is { } w && RasterMitteBrauchbar(w)) { _rasterLetzte = w; _rasterLetzteGesetzt = true; } // eine unbrauchbare Mitte (NaN, unendlich, weit außerhalb) gilt wie null
         else if (!_rasterLetzteGesetzt) { _rasterLetzte = new Vector2(_kameraDrehung.Position.X, _kameraDrehung.Position.Z); _rasterLetzteGesetzt = true; }
 
         var breite = MeterJePixel * Fenster.PixelGroesse; // Meter je Linie: genau 1 Weltpixel
@@ -77,7 +89,7 @@ public partial class Stadtansicht
         }
         var raster = RasterMass;
         var radius = Mathf.Clamp(Mathf.Round(_kamera.Size * 0.5f / 4f) * 4f, 20f, 48f);
-        var stand = ((int)Mathf.Round(_rasterLetzte.X / raster), (int)Mathf.Round(_rasterLetzte.Y / raster), (int)Mathf.Round(breite * 20f), (int)radius);
+        var stand = ((int)Mathf.Clamp(Mathf.Round(_rasterLetzte.X / raster), -1e6f, 1e6f), (int)Mathf.Clamp(Mathf.Round(_rasterLetzte.Y / raster), -1e6f, 1e6f), (int)Mathf.Round(breite * 20f), (int)radius);
         if (_wsGelaendeStrich || _wsBodenStrich) _rasterStand = null; // das Gelände ändert sich unter dem Pinsel
         if (_rasterNetz is null)
         {
@@ -104,7 +116,7 @@ public partial class Stadtansicht
         var ecken = new List<Vector3>();
         var farben = new List<Color>();
         var n = Mathf.CeilToInt(radius / raster);
-        var (mx, mz) = ((int)Mathf.Round(cx / raster), (int)Mathf.Round(cz / raster));
+        var (mx, mz) = ((int)Mathf.Clamp(Mathf.Round(cx / raster), -1e6f, 1e6f), (int)Mathf.Clamp(Mathf.Round(cz / raster), -1e6f, 1e6f));
         const float anheben = 0.12f;
 
         static float Ausblenden(float abstand, float radius)
@@ -125,9 +137,11 @@ public partial class Stadtansicht
             var w = breite / 2f; // beide Stärken 1 Weltpixel breit, die starke nur deckender
             var zonen = _baumodus && _bauzonen is { Visible: true } && _entwurf is null ? _karte?.Bauzonen : null;
             var farbe = stark ? RasterStark : RasterFein;
-            for (var s = von; s < bis - 0.001f; s += raster)
+            // ganzzahlig zählen, mit fester Obergrenze (Radius/Raster plus Rundung): endet auch bei absurden Werten, wo s + raster == s wäre
+            var schritte = Mathf.Min(Mathf.RoundToInt((bis - von) / raster), 2 * n + 4);
+            for (var k = 0; k < schritte; k++)
             {
-                var (a, b) = (s, s + raster);
+                var (a, b) = (von + k * raster, von + (k + 1) * raster);
                 Vector3 P(float t, float seite) => querZuX
                     ? new Vector3(feste + seite, 0, t) : new Vector3(t, 0, feste + seite);
                 float Alpha(float t) => farbe.A * Ausblenden(querZuX ? new Vector2(feste - cx, t - cz).Length() : new Vector2(t - cx, feste - cz).Length(), radius);
