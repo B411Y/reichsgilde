@@ -71,6 +71,8 @@ static class ZeilenFolgenTests
         ("Zeilenfolgen: Eine Lücke unter 3 m fällt nach der Frist dem angrenzenden Haus derselben Parzelle zu", SchmaleLuecke),
         ("Zeilenfolgen: Über einer 2 m breiten Gasse dürfen sich die Vorplätze zweier Fronthäuser überdecken", Vorplaetze),
         ("Zeilenfolgen: Zwei Häuser teilen sich den Rest einer Parzelle – nach dem Abriss des einen steht keine Lücke und keine Kulisse im anderen, auch nach dem Laden", GeteilterRest),
+        ("Zeilenfolgen: Drei Häuser nebeneinander, abgerissen in drei Reihenfolgen – die Belegung stimmt nach jedem Abriss", DreiHaeuser),
+        ("Zeilenfolgen: Vor der Mauer steht nach dem Abriss keine Kulisse näher als 4 m am stehenden Nachbarn", EinzelhausAbriss),
         ("Zeilenfolgen: Zwei schmale Lücken nebeneinander werden zusammen ein Haus; eine schmale zwischen Haus und Rest nimmt den Rest mit", SchmaleLueckenZusammen),
         ("Zeilenfolgen: Auch vor der Mauer stören sich über einem 2 m breiten Weg nur Haus und Vorplatz, nicht die Vorplätze", VorplaetzeVorDerMauer),
         ("Zeilenfolgen: Wege – der Fußverkehr der Häuser summiert sich je Karte etwa wie früher der der Einwohnerplätze; Spielstände ohne den Schlüssel rechnen wie zuvor", Hausverkehr),
@@ -126,7 +128,7 @@ static class ZeilenFolgenTests
         var (_, koeln) = Stadt("koeln");
         var (unter, alle) = Gassen(koeln);
         var (ohne, _) = Gassen(Stadt("koeln", BauenTests.OhneZeilen(Json.Value)).W);
-        Pruefe.Wahr(alle > 50 && unter is >= 2 and <= 9 && ohne > 20, $"Köln, Gassenstücke unter „halten“: {unter} von {alle} (vor den Häuserzeilen 7), ohne die Zeilen {ohne}");
+        Pruefe.Wahr(alle > 50 && unter is >= 2 and <= 7 && ohne > 20, $"Köln, Gassenstücke unter „halten“: {unter} von {alle} (vor den Häuserzeilen 7), ohne die Zeilen {ohne}");
 
         // Der Fußverkehr kommt aus der Belegung am Partiebeginn: Ein Neubau über der Zeile und das Laden ändern ihn nicht
         var (sim, w) = Stadt("greybox");
@@ -238,14 +240,11 @@ static class ZeilenFolgenTests
         }
     }
 
-    static void GeteilterRest()
+    /// <summary>Zwei Bauorte in Köln: A nimmt einen Rest unter 3 m mit, den es nicht überdeckt; B steht danach auf genau diesem Rest.</summary>
+    static (BauBefehl A, BauBefehl B)? GeteiltesPaar(Bauwesen b, Konto k)
     {
-        var (sim, w) = Stadt("koeln");
-        var b = w.Bauen;
-        var (k1, k2) = (Haus(w, "Haus Anfang", 200_000), Haus(w, "Haus Boden", 200_000));
-        // A nimmt einen Rest unter 3 m mit, den es nicht überdeckt; B steht danach auf genau diesem Rest
         (BauBefehl A, BauBefehl B)? paar = null;
-        var orte = b.Frontorte(k1, new WohnhausBauen(0, 0, 0, 0));
+        var orte = b.Frontorte(k, new WohnhausBauen(0, 0, 0, 0));
         foreach (var o in orte)
         {
             var r = b.RechteckVon(o);
@@ -259,6 +258,89 @@ static class ZeilenFolgenTests
             }
             if (paar is not null) break;
         }
+        return paar;
+    }
+
+    /// <summary>Das Haus zieht weit weg, das alte wird abgerissen.</summary>
+    static void Wegziehen(Simulation sim, Konto k, string wann)
+    {
+        var w = sim.Wirtschaft!;
+        var zahl = w.Bauen.Grundstuecke.Count;
+        var bau = w.Ausfuehren(k, w.Bauen.Frontorte(k, new WohnhausBauen(0, 0, 0, 0)).Last());
+        Pruefe.Wahr(bau.Erfolg, $"{wann}: {bau.Meldung}");
+        Ticken(sim, Spielzeit.MinutenProTag + 300);
+        Pruefe.Gleich(zahl, w.Bauen.Grundstuecke.Count, $"{wann}: abgerissen");
+    }
+
+    static void DreiHaeuser()
+    {
+        foreach (var reihenfolge in new[] { new[] { 0, 1, 2 }, new[] { 2, 1, 0 }, new[] { 1, 0, 2 } })
+        {
+            var (sim, w) = Stadt("koeln");
+            var b = w.Bauen;
+            var k = new[] { Haus(w, "Haus Anfang", 200_000), Haus(w, "Haus Boden", 200_000), Haus(w, "Haus Christ", 200_000) };
+            var (ortA, ortB) = GeteiltesPaar(b, k[0])!.Value;
+            Pruefe.Wahr(w.Ausfuehren(k[0], ortA).Erfolg, "A gebaut");
+            Pruefe.Wahr(w.Ausfuehren(k[1], ortB).Erfolg, "B gebaut");
+            // C: der nächste Bauort neben B
+            var rb = b.RechteckVon(ortB);
+            var ortC = b.Frontorte(k[2], new WohnhausBauen(0, 0, 0, 0)).OrderBy(o => { var r = b.RechteckVon(o); return (r.X - rb.X) * (r.X - rb.X) + (r.Z - rb.Z) * (r.Z - rb.Z); }).First();
+            Pruefe.Wahr(w.Ausfuehren(k[2], ortC).Erfolg, "C gebaut");
+            Ticken(sim, Spielzeit.MinutenProTag + 300);
+            foreach (var i in reihenfolge)
+            {
+                var wann = $"Abrisse {string.Join(" ", reihenfolge)}, Haus {i} weg";
+                Wegziehen(sim, k[i], wann);
+                BelegungStimmt(w, wann);
+            }
+            Ticken(sim, 5 * Spielzeit.MinutenProTag);
+            BelegungStimmt(w, $"Abrisse {string.Join(" ", reihenfolge)}, Lücken geschlossen");
+        }
+    }
+
+    static void EinzelhausAbriss()
+    {
+        // A an der Front nimmt Einzelhäuser ganz mit (auch den Teil, den es nicht überdeckt). B steht in freier Form (sie kennt den Abstand der
+        // Einzelhäuser nicht; an der Front rastet kein zweites Haus so nah ein) auf oder neben diesem Rest. Zieht A weg, entsteht dort keine Kulisse an der Wand von B.
+        var (faelle, kulissen) = (0, 0);
+        for (var n = 0; n < 3; n++)
+            for (var m = 0; m < 3; m++)
+            {
+                var (sim, w) = Stadt(VorDerMauer);
+                var b = w.Bauen;
+                var (k1, k2) = (Haus(w, "Haus Anfang", 200_000), Haus(w, "Haus Boden", 200_000));
+                var orte = b.Frontorte(k1, new WohnhausBauen(0, 0, 0, 0));
+                if (n >= orte.Count) break;
+                Pruefe.Wahr(w.Ausfuehren(k1, orte[n]).Erfolg, "A gebaut");
+                var reste = b.Grundstuecke[^1].Parzellen.Select(s => new Zeilenplatz(0, b.ZeilenFronten!.Parzellen.First(p => p.Kennung == s.Parzelle), s.Von, s.Bis, Zeilenzustand.Frei, null).Rechteck).ToList();
+                var nah = b.Bauorte(k2, new WohnhausBauen(0, 0, 0, 0)).Where(o => reste.Any(r => SeitlicherAbstand(r, b.RechteckVon(o)) < 4 - 1e-6)).ToList();
+                if (nah.Count == 0) break;
+                var fall = $"Ort {n}, Nachbar {m}";
+                Pruefe.Wahr(w.Ausfuehren(k2, nah[m * (nah.Count - 1) / 2]).Erfolg, "B gebaut");
+                Ticken(sim, Spielzeit.MinutenProTag + 300);
+                if (b.Frontorte(k1, new WohnhausBauen(0, 0, 0, 0)).Count == 0) continue; // A kann nirgends hin
+                faelle++;
+                var vorher = b.Zeilenplaetze.Select(p => p.Nummer).ToHashSet();
+                Wegziehen(sim, k1, fall);
+                Ticken(sim, 5 * Spielzeit.MinutenProTag);
+                BelegungStimmt(w, fall);
+                foreach (var p in b.Zeilenplaetze.Where(p => p.Zustand != Zeilenzustand.Frei && !vorher.Contains(p.Nummer)))
+                {
+                    kulissen++;
+                    foreach (var g in b.Grundstuecke)
+                        Pruefe.Wahr(SeitlicherAbstand(p.Rechteck, Bauwesen.RechteckVon(g)) >= 4 - 1e-6,
+                            $"{fall}: {p.Parzelle.Kennung} {p.Von}–{p.Bis} steht {SeitlicherAbstand(p.Rechteck, Bauwesen.RechteckVon(g))} m neben Grundstück {g.Nummer}");
+                }
+            }
+        Pruefe.Wahr(faelle > 5, $"{faelle} Fälle, {kulissen} neue Kulissen");
+    }
+
+    static void GeteilterRest()
+    {
+        var (sim, w) = Stadt("koeln");
+        var b = w.Bauen;
+        var (k1, k2) = (Haus(w, "Haus Anfang", 200_000), Haus(w, "Haus Boden", 200_000));
+        var paar = GeteiltesPaar(b, k1);
         Pruefe.Wahr(paar is not null, "zwei Bauorte, die sich einen schmalen Rest teilen");
         Pruefe.Wahr(w.Ausfuehren(k1, paar!.Value.A).Erfolg, "A gebaut");
         Pruefe.Wahr(w.Ausfuehren(k2, paar.Value.B) is { Erfolg: true }, "B gebaut");
