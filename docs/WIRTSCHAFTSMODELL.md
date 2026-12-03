@@ -2827,3 +2827,7 @@ Neuer Abschnitt `zeilen` (Häuserzeilen PR 2, Nutzer 21.11.2026): Wer über Kuli
 | Greybox | 48–49 | 216–229 | 123–133 | 123 (unverändert) |
 
 In der Greybox reicht der Haushaltsplan mit 2–4 Personen bei einem von drei Startwerten nicht an `jeHaus` × Häuser heran; dann gilt die alte Regel (25 je Haus, 123 Einwohner). Für Markt, Warenkorb, Schänke, Messe und Taschendiebe zählen wie bisher nur `jeHaus` × Häuser, die Wirtschaft rechnet also bitgleich (Test `BuergerDichteTests`); darum keine Wirtschaftsmessung.
+
+## Häuserzeilen: Fußverkehr je Haus (Datenversion 104, 03.12.2026, ohne Wirtschaftsmessung)
+
+Neue Schlüssel `zeilenhaus` 0,25 und `zeilenhaus:greybox` 0,5 in `wegebau.verkehr.fussGewicht`. Seit Datenversion 102 zählte jede bebaute Parzelle wie ein früherer Einwohnerplatz (1), dadurch war der Fußverkehr der Häuser in Köln rund 3,5-mal so hoch. Das Gewicht hält die Summe je Karte etwa auf dem alten Stand: Köln 245 × 0,25 = 61 (früher 69), Greybox 67 × 0,5 = 34 (36), Probestadt 117 × 0,25 = 29 (30), Messstadt 147 × 0,25 = 37 (42). Beides sind Zweierbrüche, die Summen bleiben also exakt. Verkehr je Wegstück: `docs/bereiche/kern.md`, „Häuserzeilen: Folgepunkte der zweiten Prüfung“.

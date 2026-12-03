@@ -213,7 +213,7 @@ public sealed partial class Bauwesen
     /// entlang der Straße): an jeder Grenze eines Platzes oder Grundstücks beginnend oder endend. Ob dort gebaut werden darf, prüft
     /// <see cref="PlatzVerboten(BauBefehl)"/>.
     /// </summary>
-    private IEnumerable<(Frontstelle Stelle, Rechteck Rechteck)> Frontstellen(Stadtfronten fronten, double breite, BauBefehl vorlage)
+    internal IEnumerable<(Frontstelle Stelle, Rechteck Rechteck)> Frontstellen(Stadtfronten fronten, double breite, BauBefehl vorlage)
     {
         var grenzen = new Dictionary<string, List<double>>(StringComparer.Ordinal); // je Parzelle die Grenzen darin (nur nachgeschlagen)
         void Grenze(string parzelle, double u)
@@ -309,10 +309,7 @@ public sealed partial class Bauwesen
         foreach (var (u, t) in Stichpunkte(mass.Breite, mass.Tiefe, d.Raster))
         {
             var (x, z) = r.Punkt(u, t);
-            if (t >= d.Raster)
-                foreach (var weg in Karte!.Wege)
-                    if (weg.Linie.Count >= 2 && weg.Abstand(x, z) < weg.BreiteWirksam / 2)
-                        return $"Hier verläuft {(weg.Name != "" ? weg.Name : "ein Weg")}.";
+            if (t >= d.Raster && suche.WegBei(x, z) is { } weg) return $"Hier verläuft {(weg.Name != "" ? weg.Name : "ein Weg")}.";
             if (t < vorlauf) continue;
             var zone = suche.ZoneBei(x, z);
             if (zone is null) return "Hier ist keine Bauzone – gebaut wird nur in den Bauzonen.";
@@ -330,14 +327,22 @@ public sealed partial class Bauwesen
 
     /// <summary>
     /// Steht seitlich näher als der Abstand der Einzelhäuser ein Haus (eines Spielers oder KI-Hauses, Kulisse, Einwohnerhaus)? Was der Neubau
-    /// selbst überdeckt, weicht ganz (<see cref="Ueberdeckt"/>) und zählt nicht.
+    /// selbst überdeckt, weicht ganz (<see cref="Ueberdeckt"/>) und zählt nicht. Vorplatz gegen Vorplatz (schmaler Weg) zählt nicht, wie in der Zeile.
     /// </summary>
     private bool NachbarZuNah(Rechteck r)
     {
         var a = Zeilendaten!.EinzelAbstand;
         var weit = r with { Ax = r.Ax - r.Rx * a, Az = r.Az - r.Rz * a, Breite = r.Breite + 2 * a };
-        return _grundstuecke.Any(g => g.Art != Grundstuecksart.Bauplatz && weit.Ueberlappt(RechteckVon(g)))
+        return _grundstuecke.Any(g => g.Art != Grundstuecksart.Bauplatz && FrontUeberlappt(weit, g))
                || Plaetze()!.Any(p => p.Zustand != Zeilenzustand.Frei && weit.Ueberlappt(p.Rechteck) && !r.Ueberlappt(p.Rechteck));
+    }
+
+    /// <summary>Liegt dieses Stück einer Zeile (ohne Vorplatz) unter dem Grundstück oder seitlich näher daran als der Abstand der Einzelhäuser?</summary>
+    private bool EinzelnZuNah(Rechteck stueck, Grundstueck g)
+    {
+        var a = g.Art == Grundstuecksart.Bauplatz ? 0 : Zeilendaten!.EinzelAbstand;
+        var weit = stueck with { Ax = stueck.Ax - stueck.Rx * a, Az = stueck.Az - stueck.Rz * a, Breite = stueck.Breite + 2 * a };
+        return stueck.Ueberlappt(RechteckVon(g)) || weit.Ueberlappt(g.Front is { } f ? OhneVorplatz(f) : RechteckVon(g));
     }
 
     /// <summary>
@@ -438,7 +443,7 @@ public sealed partial class Bauwesen
     /// Das Grundstück nimmt die überdeckten Stücke: Sie verschwinden; vom Rest einer Parzelle bleibt links und rechts stehen, was er war (ein Rest
     /// eines Einwohnerhauses unter 4 m und der schmalere von zwei Resten werden Kulisse). Bezahlt ist vorher.
     /// </summary>
-    private void Belegen(Grundstueck g, List<Ueberdeckung> ueberdeckt)
+    private void Belegen(Grundstueck g, List<Ueberdeckung> ueberdeckt, bool melden = true)
     {
         if (_plaetze is not { } plaetze || ueberdeckt.Count == 0) return;
         var d = Zeilendaten!;
@@ -474,15 +479,18 @@ public sealed partial class Bauwesen
             if (rechts is { } b) plaetze.Add(new Zeilenplatz(nummer, platz.Parzelle, b.Item1, b.Item2, zustandRechts, platz.FreiBis));
         }
         Ordnen();
-        ZeilenGeaendert?.Invoke();
+        if (melden) ZeilenGeaendert?.Invoke();
     }
 
-    /// <summary>Ein Grundstück ist abgerissen: Seine Stücke werden Lücken (je zusammenhängendes Stück einer Parzelle ein Wurf für die Frist).</summary>
+    /// <summary>Ein Grundstück ist abgerissen: Seine Stücke werden Lücken (je zusammenhängendes Stück einer Parzelle ein Wurf für die Frist).
+    /// Was davon unter einem Grundstück liegt, das noch steht, geht an dieses über – samt einem Rest unter der Mindestbreite, wie beim Bauen;
+    /// vor der Mauer das ganze Stück, auch wenn es nur näher als der Abstand der Einzelhäuser daran liegt.</summary>
     private void Freigeben(Grundstueck g)
     {
         if (_plaetze is not { } plaetze || g.ParzellenListe.Count == 0 || FrontIndex() is not { } fi || Zeilendaten is not { } d) return;
         var stuecke = g.ParzellenListe.OrderBy(s => fi.Index.TryGetValue(s.Parzelle, out var i) ? i.Lauf : int.MaxValue).ThenBy(s => s.Von).ToList();
         var jetzt = _w.Uhr.VergangeneMinuten;
+        var luecken = new HashSet<int>(); // nur nachgeschlagen
         for (var i = 0; i < stuecke.Count; i++)
         {
             var s = stuecke[i];
@@ -492,12 +500,27 @@ public sealed partial class Bauwesen
             var parzelle = fi.Fronten.Abschnitte[stelle.Abschnitt].Parzellen[stelle.Index];
             var jahre = d.LueckeMindestJahre + _w.Zufall.NextDouble() * (d.LueckeHoechstJahre - d.LueckeMindestJahre);
             var frist = jetzt + (long)Math.Round(jahre * Spielzeit.MinutenProTag);
+            luecken.Add(_naechsterPlatz);
             plaetze.Add(new Zeilenplatz(_naechsterPlatz++, parzelle, s.Von, bis, Zeilenzustand.Frei, frist));
             _geaendert.Add(s.Parzelle);
             if (_naechsteFrist is not { } n || frist < n) _naechsteFrist = frist;
         }
         g.ParzellenListe.Clear();
         Ordnen();
+        // Das Haus hatte schmale Reste mitgenommen (Ueberdeckt), die es nicht überdeckte; steht dort inzwischen ein anderes, gehören sie jetzt ihm
+        foreach (var anderes in _grundstuecke)
+        {
+            if (anderes == g) continue;
+            var unter = Ueberdeckt(RechteckVon(anderes)).Where(u => luecken.Contains(u.Platz.Nummer) && !IstEinzeln(u.Platz.Parzelle.Kennung)).ToList();
+            // Vor der Mauer ganz oder gar nicht: Eine Kulisse auf dem Rest stünde näher als der Abstand der Einzelhäuser an seiner Wand
+            foreach (var platz in plaetze)
+                if (luecken.Contains(platz.Nummer) && IstEinzeln(platz.Parzelle.Kennung) && EinzelnZuNah(platz.Rechteck, anderes))
+                    unter.Add(new Ueberdeckung(platz, platz.Von, platz.Bis));
+            if (unter.Count == 0) continue;
+            var ab = _naechsterPlatz;
+            Belegen(anderes, unter, melden: false); // gemeldet wird erst die fertige Belegung
+            for (var n = ab; n < _naechsterPlatz; n++) luecken.Add(n); // ein neu nummerierter Rest kann unter einem dritten Haus liegen
+        }
         ZeilenGeaendert?.Invoke();
     }
 
@@ -514,22 +537,31 @@ public sealed partial class Bauwesen
             geaendert = true;
             p.FreiBis = null;
             if (p.Breite >= d.MindestKulisse - 1e-6) p.Zustand = Zeilenzustand.Kulisse;
-            else if (Angrenzend(plaetze, i) is { } j) // zu schmal für ein Haus: Der Nachbar derselben Parzelle wird so viel breiter
+            var hier = i; // der Platz, in dem das Stück aufgeht
+            var schmal = p.Zustand == Zeilenzustand.Frei; // ein schmales Stück ohne Frist: wird ein Haus, sobald es mit seinen Nachbarn breit genug ist
+            if (schmal && Angrenzend(plaetze, i) is { } j) // zu schmal für ein Haus: Der Nachbar derselben Parzelle wird so viel breiter
             {
+                schmal = SchmalerRest(plaetze[j]);
                 Verbinden(plaetze, j, i);
-                continue;
+                hier = j > i ? j - 1 : j;
             }
             // Ein schmaler Rest daneben, der bisher keinen Nachbarn hatte, gehört jetzt dazu
-            for (var r = i + 1; r >= i - 1; r -= 2)
-                if (r >= 0 && r < plaetze.Count && plaetze[r] is { Zustand: Zeilenzustand.Frei, FreiBis: null } rest && rest.Breite < d.MindestKulisse - 1e-6
-                    && Grenzen(plaetze[i], rest))
-                    Verbinden(plaetze, i, r);
+            foreach (var r in new[] { hier + 1, hier - 1 })
+                if (r >= 0 && r < plaetze.Count && SchmalerRest(plaetze[r]) && Grenzen(plaetze[hier], plaetze[r]))
+                {
+                    Verbinden(plaetze, hier, r);
+                    if (r < hier) hier = r; // der linke fiel weg
+                }
+            if (schmal && plaetze[hier].Breite >= d.MindestKulisse - 1e-6) plaetze[hier].Zustand = Zeilenzustand.Kulisse; // zusammen breit genug
         }
         foreach (var p in plaetze)
             if (p.FreiBis is { } frist && (naechste is not { } x || frist < x)) naechste = frist;
         _naechsteFrist = naechste;
         if (geaendert) ZeilenGeaendert?.Invoke();
     }
+
+    /// <summary>Ein freies Stück, dessen Frist um war, das aber zu schmal für ein Haus ist (freies Bauland vom Partiebeginn ist nie so schmal).</summary>
+    private bool SchmalerRest(Zeilenplatz p) => p is { Zustand: Zeilenzustand.Frei, FreiBis: null } && p.Breite < Zeilendaten!.MindestKulisse - 1e-6;
 
     /// <summary>Liegen die beiden Stücke in derselben Parzelle aneinander?</summary>
     private static bool Grenzen(Zeilenplatz a, Zeilenplatz b) =>

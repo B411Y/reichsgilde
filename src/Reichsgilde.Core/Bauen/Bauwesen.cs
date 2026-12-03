@@ -603,8 +603,12 @@ public sealed partial class Bauwesen
         private readonly Dictionary<(long, long, long, bool), bool> _anDerStrasse = new();
         private const int HoechstGemerkt = 500_000;
 
-        public Platzsuche(Stadtkarte karte)
+        /// <summary>Nur im Test: <see cref="WegBei"/> rechnet jeden Weg ganz (die langsame Fassung zum Vergleich).</summary>
+        private readonly bool _jederWeg;
+
+        public Platzsuche(Stadtkarte karte, bool jederWeg = false)
         {
+            _jederWeg = jederWeg;
             (_karte, _anzahlZonen, _anzahlWege, _anzahlBauten) = (karte, karte.Bauzonen.Count, karte.Wege.Count, karte.Gebaeude.Count);
             _zonen = karte.Bauzonen.Select(z => (z, Rahmen(z.Flaeche))).ToList();
             _wege = karte.Wege.Select(w => (w, Rahmen(w.Verlauf))).ToList();
@@ -626,6 +630,49 @@ public sealed partial class Bauwesen
                     }
             }
             return _feste = feste;
+        }
+
+        private const int StreckenJeTeil = 16;
+        private List<(Kartenweg Weg, int Von, int Bis, (double X0, double Z0, double X1, double Z1) Rahmen)>? _wegteile;
+
+        /// <summary>Jeder Verlauf in Teilen zu 16 Strecken mit ihrem Rahmen, in der Reihenfolge der Karte (beim ersten Bedarf angelegt).</summary>
+        private List<(Kartenweg Weg, int Von, int Bis, (double X0, double Z0, double X1, double Z1) Rahmen)> Wegteile()
+        {
+            if (_wegteile is { } fertig) return fertig;
+            var teile = new List<(Kartenweg, int, int, (double, double, double, double))>();
+            foreach (var (weg, _) in _wege)
+            {
+                if (weg.Linie.Count < 2) continue;
+                var v = weg.Verlauf;
+                for (var von = 0; von + 1 < v.Count; von += StreckenJeTeil)
+                {
+                    var bis = Math.Min(von + StreckenJeTeil, v.Count - 1);
+                    var (x0, z0, x1, z1) = (double.PositiveInfinity, double.PositiveInfinity, double.NegativeInfinity, double.NegativeInfinity);
+                    for (var i = von; i <= bis; i++) (x0, z0, x1, z1) = (Math.Min(x0, v[i][0]), Math.Min(z0, v[i][1]), Math.Max(x1, v[i][0]), Math.Max(z1, v[i][1]));
+                    teile.Add((weg, von, bis, (x0, z0, x1, z1)));
+                }
+            }
+            return _wegteile = teile;
+        }
+
+        /// <summary>
+        /// Der erste Weg der Karte (in ihrer Reihenfolge), auf dem der Punkt liegt: <see cref="Kartenweg.Abstand"/> kleiner als die halbe Breite. Das
+        /// Minimum über alle Strecken liegt genau dann darunter, wenn es eine Strecke gibt, die darunter liegt; wer mehr als die halbe Breite + 1 m
+        /// neben dem Rahmen eines Teils liegt, ist von jeder Strecke darin sicher weiter weg.
+        /// </summary>
+        public Kartenweg? WegBei(double x, double z)
+        {
+            if (_jederWeg) return _karte.Wege.FirstOrDefault(w => w.Linie.Count >= 2 && w.Abstand(x, z) < w.BreiteWirksam / 2);
+            foreach (var (weg, von, bis, r) in Wegteile())
+            {
+                var halb = weg.BreiteWirksam / 2;
+                var rand = halb + 1;
+                if (x < r.X0 - rand || x > r.X1 + rand || z < r.Z0 - rand || z > r.Z1 + rand) continue;
+                var v = weg.Verlauf;
+                for (var i = von; i < bis; i++)
+                    if (Geometrie.AbstandZurStrecke(x, z, v[i][0], v[i][1], v[i + 1][0], v[i + 1][1]) < halb) return weg;
+            }
+            return null;
         }
 
         // Die festen Bauten der Karte mit Grundriss (in Kartenreihenfolge) und ein Raster von 16 m darüber: je Zelle die Bauten, deren Rechteck sie
