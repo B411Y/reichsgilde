@@ -1029,6 +1029,12 @@ public sealed record PersonStand
     /// </summary>
     public string? Erbgut { get; init; }
 
+    /// <summary>Charaktereditor, nur am ersten Oberhaupt des Spielers: Kopfform und freie Hautfarbe (Rot, Grün, Blau); sonst null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Kopf { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<int>? Hautfarbe { get; init; }
+
     /// <summary>
     /// Kennungen der Charakterzüge (PR #227). null in Spielständen von vor den Charakterzügen – dann werden sie beim Laden
     /// nachgewürfelt, fest nach Personennummer (wie bei einer neuen Partie mit demselben Startwert).

@@ -56,6 +56,7 @@ public partial class Hauptmenue
         _kiAnzahl.Value = Math.Min(3, hoechstens);
         BerufFuellen(_beruf, false);
         KiZeilenBauen(hoechstens);
+        _editor.NeuStart(); // der Vorschlag für Schritt 2 ist noch nicht gesehen: kein Hinweis „Volk geändert“
         VorschlagAnwenden();
     }
 

@@ -25,6 +25,28 @@ static class Spielstandfelder
     public static readonly string[] Erbgut = { "Erbgut" };
 
     /// <summary>
+    /// Kopfform und freie Hautfarbe aus dem Charaktereditor (02.12.2026): nur für den 3D-Kopf, die Simulation liest sie nie. Entfernt sie nur
+    /// an Personen (Objekte mit Vorname und Geburtsjahr) – ein gleichnamiges Feld anderswo bleibt im Vergleich.
+    /// </summary>
+    public static void OhneEditorkopf(JsonNode? knoten)
+    {
+        switch (knoten)
+        {
+            case JsonObject o:
+                if (o.ContainsKey("Vorname") && o.ContainsKey("Geburtsjahr"))
+                {
+                    o.Remove("Kopf");
+                    o.Remove("Hautfarbe");
+                }
+                foreach (var (_, wert) in o) OhneEditorkopf(wert);
+                break;
+            case JsonArray a:
+                foreach (var e in a) OhneEditorkopf(e);
+                break;
+        }
+    }
+
+    /// <summary>
     /// Die dauerhafte Hauschronik (Datenversion 83): Die Simulation liest sie nie, sie hält nur fest, was geschah – „Hauschronik“ (Format) und
     /// „Chronik“ (Einträge je Familie) fallen wie der Verlauf der Meldungen aus dem Vergleich.
     /// </summary>

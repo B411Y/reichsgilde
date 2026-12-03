@@ -1,0 +1,65 @@
+{
+ "kopf": "ork_m1",
+ "quelle": "ork_m1_tripo2_ende_v3d_haut1_ohrnaht3.glb",
+ "objektpraefix": "ork_m1",
+ "F": 0.8810188274934102,
+ "zonen": {
+  "augen": [
+   0.0,
+   0.2676870432859828,
+   0.8382927496724066
+  ],
+  "nase": [
+   0.0032547637820243835,
+   0.09355079582012797,
+   1.035594086832263
+  ],
+  "mund": [
+   0.0,
+   -0.26836682699228587,
+   1.0224011038479053
+  ],
+  "kinn": [
+   0.0,
+   -0.5591030400651112,
+   0.9342992210985642
+  ],
+  "wangen": [
+   0.4228890371968369,
+   0.07386290123743255,
+   0.7501908669230656
+  ],
+  "stirn": [
+   0.0,
+   0.44389080878466486,
+   0.873533502772143
+  ],
+  "ohren": [
+   0.5794382922111019,
+   0.09230359759174227,
+   0.313613617131787
+  ]
+ },
+ "regler": [
+  "GR_ohr_groesse",
+  "GR_ohr_abstehen",
+  "GR_ohr_hoehe",
+  "GR_auge_groesse",
+  "GR_auge_abstand",
+  "GR_auge_hoehe",
+  "GR_auge_neigung",
+  "GR_nase_laenge",
+  "GR_nase_breite",
+  "GR_nase_ruecken",
+  "GR_nase_spitze",
+  "GR_mund_breite",
+  "GR_mund_hoehe",
+  "GR_lippe_oben",
+  "GR_lippe_unten",
+  "GR_kinn_laenge",
+  "GR_kinn_vor",
+  "GR_wangen_knochen",
+  "GR_brauen_wulst"
+ ],
+ "rezept": "v2"
+}
