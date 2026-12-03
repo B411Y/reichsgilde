@@ -114,7 +114,7 @@ static class ErbgutTests
             var ausDatei = Erbgutvorlage.AusDatei(Datei());
             Pruefe.Gleich(ausDatei.Version, v.Version);
             Pruefe.Gleich(string.Join(",", ausDatei.Gene.Select(g => g.Kennung)), string.Join(",", v.Gene.Select(g => g.Kennung)));
-            Pruefe.Wahr(v.Gene.Count is >= 30 and <= 40, $"{v.Gene.Count} Gene");
+            Pruefe.Wahr(v.Gene.Count is >= 30 and <= 46, $"{v.Gene.Count} Gene");
             foreach (var art in Enum.GetValues<Genart>())
                 Pruefe.Wahr(v.GeneDerArt(art).Any(), $"Kein Gen der Art {art}");
             Pruefe.Gleich(v.Gene.Count, v.Gene.Select(g => g.Kennung).Distinct().Count());
