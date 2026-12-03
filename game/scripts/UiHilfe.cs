@@ -55,6 +55,17 @@ public static class UiHilfe
         return label;
     }
 
+    /// <summary>Wie <see cref="MitWappen(Container, Core.Dynastie.Wappen?, string, int, Color?)"/>, aber die Beschriftung bekommt Größe und Farbe aus einer Typvariation des Themas.</summary>
+    public static Label MitWappen(Container eltern, Core.Dynastie.Wappen? wappen, string text, string typ, int wappenHoehe)
+    {
+        var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng" };
+        eltern.AddChild(zeile);
+        zeile.AddChild(WappenBild.Neu(wappen, wappenHoehe));
+        var label = FensterStil.Text(zeile, text, typ);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        return label;
+    }
+
     /// <summary>Was ein Betrieb ohne Ware tut – für Kontor und Liegenschaftsfenster.</summary>
     public static string Taetigkeit(string beruf) => beruf switch
     {

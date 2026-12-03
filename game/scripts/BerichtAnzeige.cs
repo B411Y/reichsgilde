@@ -15,10 +15,7 @@ public partial class BerichtAnzeige : PanelContainer
     /// <summary>Die Reiter in ihrer Reihenfolge (auch für die Startoption <c>--bericht=&lt;reiter&gt;</c>).</summary>
     public enum Reiter { Jahresrechnung, Rivalen, Umsaetze, Protokoll }
 
-    private const int Breite = 400;
-    private static readonly Color Gold = new(0.95f, 0.82f, 0.45f);
-    private static readonly Color Grau = new(0.75f, 0.75f, 0.75f);
-    private static readonly Color Rot = new(0.95f, 0.45f, 0.4f);
+    private static int Breite => FensterStil.Mass("bericht_breite");
 
     private Simulation? _simulation;
     private Konto? _spieler;
@@ -54,41 +51,30 @@ public partial class BerichtAnzeige : PanelContainer
 
     public override void _Ready()
     {
-        AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.16f, 0.15f, 0.13f, 0.97f),
-            CornerRadiusTopLeft = 4, CornerRadiusTopRight = 4, CornerRadiusBottomLeft = 4, CornerRadiusBottomRight = 4,
-        });
-        var rand = new MarginContainer();
-        foreach (var seite in new[] { "left", "right", "top", "bottom" })
-            rand.AddThemeConstantOverride($"margin_{seite}", 16);
+        var rand = new MarginContainer { ThemeTypeVariation = "TafelRand" };
         AddChild(rand);
-        var spalte = new VBoxContainer { CustomMinimumSize = new Vector2(Breite, 0) };
-        spalte.AddThemeConstantOverride("separation", 8);
+        var spalte = new VBoxContainer { ThemeTypeVariation = "TafelSpalte", CustomMinimumSize = new Vector2(Breite, 0) };
         rand.AddChild(spalte);
 
         var kopf = new HBoxContainer();
         spalte.AddChild(kopf);
-        var titel = Hauptmenue.Text(kopf, "Bericht", 20, Gold);
+        var titel = FensterStil.Text(kopf, "Bericht", "TafelTitel");
         titel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(52, 0) }); // Platz für Festhalten und ✕ des Fensterrahmens
+        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(FensterStil.Mass("tafel_kopf_platz"), 0) }); // Platz für Festhalten und ✕ des Fensterrahmens
 
-        _reiter = new TabContainer { FocusMode = FocusModeEnum.None, ClipTabs = false }; // alle Reiter sichtbar, ohne Pfeile
-        _reiter.AddThemeFontSizeOverride("font_size", 14);
+        _reiter = new TabContainer { FocusMode = FocusModeEnum.None, ClipTabs = false, ThemeTypeVariation = "TafelReiter" }; // alle Reiter sichtbar, ohne Pfeile
         _reiter.TabChanged += _ => _stand = "";
         spalte.AddChild(_reiter);
 
         var jahr = Seite("Jahresrechnung");
-        _jahr = Hauptmenue.Text(jahr, "", 14, umbruchBreite: Breite);
-        _berichtKnopf = new Button { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        _berichtKnopf.AddThemeFontSizeOverride("font_size", 13);
+        _jahr = FensterStil.Text(jahr, "", "TafelText", Breite);
+        _berichtKnopf = new Button { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin, ThemeTypeVariation = "TafelKnopf" };
         _berichtKnopf.Pressed += () => JahresberichtGewuenscht?.Invoke();
         jahr.AddChild(_berichtKnopf);
         _rivalen = Seite("Rivalen");
         _umsaetze = Seite("Umsätze");
         _protokoll = Seite("Briefablage");
-        var filter = new HBoxContainer();
-        filter.AddThemeConstantOverride("separation", 6);
+        var filter = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng" };
         _protokoll.AddChild(filter);
         var filterGruppe = new ButtonGroup();
         var filterNamen = new (string Name, string Tipp)[]
@@ -101,15 +87,13 @@ public partial class BerichtAnzeige : PanelContainer
         {
             var nummer = i;
             var knopf = new Button { Text = filterNamen[i].Name, ToggleMode = true, ButtonGroup = filterGruppe, FocusMode = FocusModeEnum.None, ButtonPressed = i == 0, TooltipText = filterNamen[i].Tipp };
-            knopf.AddThemeFontSizeOverride("font_size", 13);
+            knopf.ThemeTypeVariation = "TafelKnopf";
             knopf.Pressed += () => { _verlaufFilter = nummer; _anzahl = Schritt; _stand = ""; };
             filter.AddChild(knopf);
             _filterKnoepfe.Add(knopf);
         }
         // Zweite Reihe: nach Art (Thema aus meldungen.json), die Zeilen brechen bei Platzmangel um
-        var arten = new HFlowContainer();
-        arten.AddThemeConstantOverride("h_separation", 6);
-        arten.AddThemeConstantOverride("v_separation", 4);
+        var arten = new HFlowContainer { ThemeTypeVariation = "TafelFilterReihe" };
         _protokoll.AddChild(arten);
         var artGruppe = new ButtonGroup();
         var themen = new List<(string Id, string Name)> { ("", "Alle Arten") };
@@ -118,13 +102,12 @@ public partial class BerichtAnzeige : PanelContainer
         {
             var themaId = id;
             var knopf = new Button { Text = name, ToggleMode = true, ButtonGroup = artGruppe, FocusMode = FocusModeEnum.None, ButtonPressed = id == "", TooltipText = id == "" ? "Briefe jeder Art." : $"Nur Briefe zum Thema „{name}“." };
-            knopf.AddThemeFontSizeOverride("font_size", 13);
+            knopf.ThemeTypeVariation = "TafelKnopf";
             arten.AddChild(knopf);
             knopf.Pressed += () => { _themaFilter = themaId; _anzahl = Schritt; _stand = ""; };
             _artKnoepfe.Add(knopf);
         }
-        _verlaufListe = new VBoxContainer();
-        _verlaufListe.AddThemeConstantOverride("separation", 6);
+        _verlaufListe = new VBoxContainer { ThemeTypeVariation = "TafelSeite" };
         _protokoll.AddChild(_verlaufListe);
 
         Rollbereich.Einhuellen(this);
@@ -134,8 +117,7 @@ public partial class BerichtAnzeige : PanelContainer
 
     private VBoxContainer Seite(string name)
     {
-        var seite = new VBoxContainer { Name = name };
-        seite.AddThemeConstantOverride("separation", 6);
+        var seite = new VBoxContainer { Name = name, ThemeTypeVariation = "TafelSeite" };
         _reiter.AddChild(seite);
         return seite;
     }
@@ -228,39 +210,39 @@ public partial class BerichtAnzeige : PanelContainer
     private void RivalenZeigen(Stadtwirtschaft w, string waehrung)
     {
         var andere = w.Konten.Where(k => k != _spieler).OrderByDescending(k => k.Reinvermoegen).ToList();
-        if (andere.Count == 0) Hauptmenue.Text(_rivalen, "In dieser Partie gibt es keine anderen Häuser.", 13, Grau);
+        if (andere.Count == 0) FensterStil.Text(_rivalen, "In dieser Partie gibt es keine anderen Häuser.", "TafelNeben");
         foreach (var k in andere)
         {
             // Links das Oberhaupt (PR #211), rechts Name, Zustand und letzter Zug
             var zeile = new HBoxContainer();
-            zeile.AddThemeConstantOverride("separation", 12);
+            zeile.ThemeTypeVariation = "TafelReiheBreit";
             _rivalen.AddChild(zeile);
             var bild = PortraetAnzeige.Neu(PortraetAnzeige.Klein);
             if (bild.ZeigenHaus(w, k)) zeile.AddChild(bild);
             var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             zeile.AddChild(text);
-            var name = UiHilfe.MitWappen(text, k.Wappen, k.Inhaber, 15, k.IstAktiv ? null : Grau);
+            var name = UiHilfe.MitWappen(text, k.Wappen, k.Inhaber, k.IstAktiv ? "TafelTextGross" : "TafelNebenGross", 24);
             name.TooltipText = k.Inhaber;
             var zustand = k.IstBankrott ? "bankrott" : k.IstErloschen ? "erloschen"
                 : $"{Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung} · {w.StandVon(k).Name} · {w.Betriebe.Count(b => b.Konto == k)} Betriebe";
-            Hauptmenue.Text(text, zustand, 13, k.IstAktiv ? null : Grau, umbruchBreite: Breite - 80).TooltipText =
+            FensterStil.Text(text, zustand, k.IstAktiv ? "TafelText" : "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug")).TooltipText =
                 $"{k.Inhaber}: Reinvermögen {Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung}, Stand {w.StandVon(k).Name}, {w.Betriebe.Count(b => b.Konto == k)} Betriebe. Ein Rivale spielt nach denselben Regeln wie ihr.";
             if (w.Rivalen.FirstOrDefault(r => r.Konto == k) is { Entscheidungen.Count: > 0 } ki)
-                Hauptmenue.Text(text, "Letzter Zug: " + ki.Entscheidungen[0].Replace($"{k.Inhaber}: ", ""), 12, Grau, umbruchBreite: Breite - 80);
+                FensterStil.Text(text, "Letzter Zug: " + ki.Entscheidungen[0].Replace($"{k.Inhaber}: ", ""), "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug"));
         }
     }
 
     private void UmsaetzeZeigen(Stadtwirtschaft w, string waehrung)
     {
         var eigene = w.Betriebe.Where(b => b.Konto == _spieler).ToList();
-        if (eigene.Count == 0) Hauptmenue.Text(_umsaetze, "Ihr habt keinen Betrieb.", 13, Grau);
-        Hauptmenue.Text(_umsaetze, "Dieses Jahr bisher (Löhne und Unterhalt erst am Jahresende) · Vorjahr", 12, Grau, umbruchBreite: Breite);
+        if (eigene.Count == 0) FensterStil.Text(_umsaetze, "Ihr habt keinen Betrieb.", "TafelNeben");
+        FensterStil.Text(_umsaetze, "Dieses Jahr bisher (Löhne und Unterhalt erst am Jahresende) · Vorjahr", "TafelNeben", Breite);
         foreach (var b in eigene)
         {
-            Hauptmenue.Text(_umsaetze, $"{b.Name} ({b.Artdaten.Name})", 15, Gold).TooltipText = $"{b.Name}: {b.Belegt}/{b.Plaetze} Arbeitsplätze besetzt, Hauptware {b.Produkt}.";
+            FensterStil.Text(_umsaetze, $"{b.Name} ({b.Artdaten.Name})", "TafelAkzentGross").TooltipText = $"{b.Name}: {b.Belegt}/{b.Plaetze} Arbeitsplätze besetzt, Hauptware {b.Produkt}.";
             var vorjahr = b.Vorjahr is { } v ? $" · Vorjahr Gewinn {Zahlenformat.MitVorzeichen(v.Gewinn)}" : "";
-            Hauptmenue.Text(_umsaetze, $"Umsatz {Zahlenformat.Ganz(b.Laufend.Umsatz)} · Gewinn bisher {Zahlenformat.MitVorzeichen(b.Laufend.Gewinn)} {waehrung}{vorjahr}",
-                            13, b.Laufend.Gewinn < 0 ? Rot : null, umbruchBreite: Breite).TooltipText =
+            FensterStil.Text(_umsaetze, $"Umsatz {Zahlenformat.Ganz(b.Laufend.Umsatz)} · Gewinn bisher {Zahlenformat.MitVorzeichen(b.Laufend.Gewinn)} {waehrung}{vorjahr}",
+                            b.Laufend.Gewinn < 0 ? "TafelWarnung" : "TafelText", Breite).TooltipText =
                 "Umsatz und Gewinn des laufenden Jahres. Löhne und Unterhalt werden erst am Jahresende abgerechnet, bis dahin sieht der Gewinn besser aus, als er wird.";
         }
     }
@@ -276,25 +258,25 @@ public partial class BerichtAnzeige : PanelContainer
         }) && (_themaFilter == "" || m.Art.Thema == _themaFilter)).ToList();
         if (passend.Count == 0)
         {
-            Hauptmenue.Text(_verlaufListe, _themaFilter == "" && _verlaufFilter == 0 ? "Noch keine Briefe in der Ablage." : "Keine Briefe dieser Art.", 13, Grau);
+            FensterStil.Text(_verlaufListe, _themaFilter == "" && _verlaufFilter == 0 ? "Noch keine Briefe in der Ablage." : "Keine Briefe dieser Art.", "TafelNeben");
             return;
         }
         foreach (var m in passend.Take(_anzahl))
         {
             var farbe = Color.FromHtml(Meldungseinstellungen.Ordnung.Thema(m.Art.Thema).Farbe);
             var zeile = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-            zeile.AddThemeConstantOverride("separation", 8);
+            zeile.ThemeTypeVariation = "TafelReihe";
             _verlaufListe.AddChild(zeile);
             var punkt = new Punkt { Farbe = farbe, Hohl = m.Stufe == Meldestufe.Verlauf };
             punkt.CustomMinimumSize = new Vector2(LadeStil.Mass("ablage_punkt_breite"), LadeStil.Mass("ablage_punkt_hoehe"));
             zeile.AddChild(punkt);
             var spalte = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
-            spalte.AddThemeConstantOverride("separation", 0);
+            spalte.ThemeTypeVariation = "TafelDicht";
             zeile.AddChild(spalte);
             // Kopf: Datum und Absender; darunter Betreff; darunter der Text
             var absender = m.Art.Absender != "" ? m.Art.Absender : m.Art.Name;
             var kopf = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-            kopf.AddThemeConstantOverride("separation", 6);
+            kopf.ThemeTypeVariation = "TafelReiheEng";
             spalte.AddChild(kopf);
             if (m.Art.Id == "Entscheidung")
                 kopf.AddChild(new Federmarke { CustomMinimumSize = new Vector2(LadeStil.Mass("ablage_marke"), LadeStil.Mass("ablage_marke")), TooltipText = "Entscheidung – gewählt, nach Fristablauf mit der Voreinstellung oder hinfällig." });
@@ -304,9 +286,9 @@ public partial class BerichtAnzeige : PanelContainer
                 kopf.AddChild(siegel);
             }
             var fremd = m.Bezug == Betroffenheit.Fremd;
-            Hauptmenue.Text(kopf, $"{m.Jahr} · {m.Zeit} · {absender}", 12, m.Warnung ? Rot : Grau);
-            Hauptmenue.Text(spalte, m.Art.Titel != "" ? m.Art.Titel : m.Art.Name, 14, fremd ? Grau : Gold, umbruchBreite: Breite - LadeStil.Mass("ablage_rand"));
-            var text = Hauptmenue.Text(spalte, m.Text, 13, m.Warnung ? Rot : fremd ? Grau : null, umbruchBreite: Breite - LadeStil.Mass("ablage_rand"));
+            FensterStil.Text(kopf, $"{m.Jahr} · {m.Zeit} · {absender}", m.Warnung ? "TafelWarnung" : "TafelNeben");
+            FensterStil.Text(spalte, m.Art.Titel != "" ? m.Art.Titel : m.Art.Name, fremd ? "TafelNeben" : "TafelAkzent", Breite - LadeStil.Mass("ablage_rand"));
+            var text = FensterStil.Text(spalte, m.Text, m.Warnung ? "TafelWarnung" : fremd ? "TafelNeben" : "TafelText", Breite - LadeStil.Mass("ablage_rand"));
             text.MaxLinesVisible = 3;
             text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             var posten = m;
@@ -326,7 +308,7 @@ public partial class BerichtAnzeige : PanelContainer
         if (passend.Count > _anzahl)
         {
             var mehr = new Button { Text = $"Ältere Briefe ({passend.Count - _anzahl} weitere)", TooltipText = "Die nächsten Briefe der Ablage zeigen.", FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-            mehr.AddThemeFontSizeOverride("font_size", 13);
+            mehr.ThemeTypeVariation = "TafelKnopf";
             mehr.Pressed += () => { _anzahl += Schritt; _stand = ""; };
             _verlaufListe.AddChild(mehr);
         }
