@@ -48,7 +48,10 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         ThemeTypeVariation = "EdSpalte";
         _hinweis = EditorStil.Text(this, "", "EdHinweis", "hinweis_breite");
 
-        var reihe = _reihe = EditorStil.Container<HBoxContainer>(this, "EdZeile");
+        // Ein BoxContainer statt HBoxContainer: nur er lässt sich auf „untereinander“ umstellen (Vertical)
+        var reihe = _reihe = new BoxContainer();
+        reihe.AddThemeConstantOverride("separation", EditorStil.Mass("spalte_abstand"));
+        AddChild(reihe);
         var links = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
         var rahmen = EditorStil.Container<PanelContainer>(links, "EdVorschauRahmen");
         rahmen.AddChild(_vorschau);
@@ -86,7 +89,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         TreeExited += () => { if (GetViewport() is { } v) v.SizeChanged -= Anpassen; };
     }
 
-    private HBoxContainer _reihe = null!;
+    private BoxContainer _reihe = null!;
     private float _tafelBreite = -1;
 
     /// <summary>Vorschau und Reiter nebeneinander, wenn die Oberfläche breit genug ist, sonst untereinander; die Mindestbreite der Tafel gibt dann nach, damit nichts hinausragt.</summary>
@@ -97,7 +100,6 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         var logisch = GetViewportRect().Size.X;
         var bedarf = EditorStil.Mass("vorschau_breite") + EditorStil.Mass("spalte_breite") + EditorStil.Mass("spalte_abstand");
         var stapeln = logisch - EditorStil.Mass("tafel_rand") < bedarf;
-        GD.Print($"[editor] Anpassen: logisch {logisch}, Bedarf {bedarf}, stapeln {stapeln}, Eltern {tafelInhalt.GetType().Name}");
         _reihe.Vertical = stapeln;
         tafelInhalt.CustomMinimumSize = new Vector2(stapeln ? 0 : _tafelBreite, tafelInhalt.CustomMinimumSize.Y);
     }
