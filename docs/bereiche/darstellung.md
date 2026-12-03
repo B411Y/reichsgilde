@@ -390,6 +390,11 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Bodenflecke) Schlussmessung auf dem Grafik-PC steht aus (NAS: kein Unterschied über dem Rauschen).
 - (Häuserzeilen PR 5) Die Häuser der Zeilen lassen sich nicht anklicken und nicht betreten (wie die Einwohnerhäuser vorher); Seitenfenster des Spielerhauses innen bleiben, auch wenn außen ein Nachbar steht (Konzept 4.6, „blinde Seitenwände“) – eigener Schritt.
 - (Häuserzeilen PR 5) Kulissen auf Resten unter 4 m (3 m nach dem Anschneiden) bleiben leer, es gibt kein 3-m-Modul (`k_g3`); ungerade Reste (5, 7 m) bekommen das nächst kleinere Haus, bündig links von der Straße aus, mit 1 m Spalt.
+- (Neubau-Wohnhäuser Standard) Stadtpalais (Stufe 4) und Stadthof (Stufe 5) haben kein Neubau-Modell und stehen im alten Modell neben den neuen Häusern; Orks und Oger wohnen im Haus der Menschen (kein eigenes Modell, nichts erfunden).
+- (Häuserzeilen, Klicktest 03.12.2026) Die Fernstufe (Klotznetz ab Zoom 110) zeigt am Startblick von Köln und Greybox nur braune Klötze ohne Fenster und ohne Schnee; erst beim Hereinzoomen stehen die Häuser. Entscheidung offen: Schwelle höher, Klötze mit Dachfarbe und Winterweiß oder so lassen.
+- (Häuserzeilen, Klicktest 03.12.2026) Blitzschlag in ein Zeilenhaus: `ModellBei` nimmt kein Nachbarmodell mehr, der Brand mit Ruß und Flammen fehlt aber, weil das Haus Teil des Abschnittsnetzes ist (`BrandAnbringen` braucht eine `ModellInstanz`). Zeilenhäuser bräuchten eine eigene Brandstelle am Netz.
+- (Häuserzeilen, Klicktest 03.12.2026) Hanglagen in Köln nicht abschließend geprüft (in den gewählten Ansichten war das Gelände flach); Einebnung unter Zeilenhäusern im Bild ohne Auffälligkeit, aber ohne steilen Hang gesehen. Große kahle Erdflächen innerhalb der Kölner Mauer (Bauzonen ohne Häuser, ohne Gras) sehen leer aus.
+- (von kern) Text der Prüfhilfe `--zeilenbau` bei zu wenig Geld: „Der Abriss kostet 600 Gulden, zusammen mit dem Bau 600“ – Bau und Abriss einzeln prüfen.
 
 ## Entscheidungen
 
@@ -1332,3 +1337,11 @@ Zwei Ideen aus dem Binbun-Sky-Paket (CC0), nur als Idee, ohne Code und ohne Raus
 | Fernstufe | Klotznetz je Abschnitt (Körper und Satteldach je Haus, Eckenfarben, eine Fläche). Die Spielkamera ist orthogonal – Sichtweiten nach Abstand greifen dort nicht; darum gilt das Klotznetz ab Zoom 110 für alle Zeilen (nur ohne Pixel-Look, `--zeilenfern`), mit Ego- und freier Kamera je Abschnitt ab 140 m | 22.11.2026 |
 | Messung (Köln, Heumarkt, 12 Uhr, `--messung=20 --vsync=Aus`, RTX 4080, je zwei Läufe, PC nachts mit anderen Agenten) | Zoom 100 Pixel-Look: 41,8 / 44,7 Bilder/s, Bildzeit 24,0 / 22,4 ms, GPU 8,0 / 7,3 ms, 2.172 Zeichenaufrufe. Zoom 50: 54,6 / 50,3 Bilder/s, 18,3 / 19,9 ms, GPU 6,0 / 6,4 ms, 1.530. Zoom 140 ohne Pixel-Look mit Fernstufe: 46,4 / 46,7 Bilder/s, 21,5 / 21,4 ms, GPU 7,0 / 6,9 ms, 1.430 Zeichenaufrufe – ohne Fernstufe 46,2 / 44,7 Bilder/s, 21,7 / 22,4 ms, GPU 7,2 / 7,4 ms, 1.560. Die Bildzeit hängt an der CPU (GPU 7–8 ms); die Fernstufe spart rund 130 Zeichenaufrufe, an der Bildzeit kaum etwas. Köln: 230 Häuser in 98 Abschnitten, Aufbau 1,2 s unter dem Ladebalken | 22.11.2026 |
 | Prüfhilfe | `--zeilenbau=<x>,<z>[,<s>]` baut mit dem gewöhnlichen Befehl ein Fachwerkhaus an der Front (Bild vorher/nachher) | 22.11.2026 |
+
+### Neubau-Wohnhäuser als Standard (Branch phase5/haeuserzeilen-int, ohne PR-Nummer)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Schalter | `NeubauSchalter.Wohnhaeuser` (`Vorladen.cs`) ist an; `--neubauprobe=0` oder `aus` schaltet auf die alten Modelle zurück, `=1` bleibt gültig. Das Vorladen der Arrays hängt am selben Schalter | 02.12.2026 |
+| Modellwahl | Stufe 1 bis 3, Volk des Oberhaupts (Mensch, Zwerg, Elb, Halbling), Grundform fest aus dem Platz; alle 48 Außen- und Innenmodelle sind da. Fehlt eine Datei, steht das alte Modell (vorher Stufe 1 ohne Prüfung). Orks, Oger und Häuser ohne Familie: Haus der Menschen; Stufe 4 und 5 alt | 02.12.2026 |
+| Geprüft im Köln-Klicktest | Wohnstube und Hinterzimmer (`--innen=wohnhaus`), Winter und Schnee, Nacht mit Pixel-Look, Fahnen- und Wappenknoten im Modell, Bautafel und Abriss | 02.12.2026 |
