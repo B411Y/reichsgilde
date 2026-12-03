@@ -2748,6 +2748,34 @@ Der Rest von −1 bis −2,5 % ist etwa zur Hälfte die Marktzeit: Mit ganztags 
 
 **Befund:** Mit Hafen und Einkauf ohne Spanne fährt der Selbstfahrer etwa so gut wie der Verwalter (−1 bis −2,5 %). Gegen die KI-Häuser steht er besser da als ein Spieler mit Verwalter: Sie verlieren durch das Verweilen 5–8 %, er nichts. Mit Grube und Gießerei bleibt er über den Markt 2–8 % hinter der Automatik; die Direktlieferung bleibt mit der einfachen Regel schlechter (siehe oben).
 
+## Berufe global abgestimmt: Schreiberbedarf und Wirt (Datenversion 105, 03.12.2026)
+
+Nutzer 03.12.2026: Berufe werden global über alle Karten abgestimmt, nie nur für eine; V1 ja, V2 ja.
+
+- **V1, Geldleiher:** Der Bedarf an Schreibern ist `wechsel.bedarfSchreiber` (6) × Einwohnerfaktor (`Bankwesen.BedarfSchreiber`): 5,25 bei drei Häusern, 6 bei vier, 9 bei acht. Vorher war er fest 6, während der Marktumsatz mit der Zahl der Häuser wuchs – der einzelne Schreiber verdiente in Köln ohne Mehrarbeit die Hälfte mehr. Die Gebühr der ganzen Stadt bleibt gleich groß.
+- **V2, Wirt:** `gastwirtschaft.aufschlag` 1,25 → **1,3**.
+
+Gemessen auf main 790a2020 + dieser PR (Commit 70f506f3). „Vorher“: 6554d487 (Datenversion 104, PR #590; 790a2020 ändert daran nur Gesichtsgene). Programmkopie mit dem Aufrufer der Planmessung um das unveränderte `Messpartie.Spielen`: Spieler Mensch, „ausgewogen“, genau ein Betrieb, 20 Jahre, Startwerte 101 bis 3030 (30 je Feld). Jahre bis Bürger (Reinvermögen 10.000) ± Standardfehler; unter 8 / 8–12 / über 12 / nicht erreicht. Abstand = Vermögen nach 20 Jahren gegen das Mittel der zehn Berufe derselben Karte (die übrigen Berufe aus der Planmessung).
+
+| Beruf | Karte | Jahre vorher | Jahre jetzt | Vermögen J20 | Abstand |
+|---|---|---|---|---|---|
+| Geldleiher | Köln (8 Häuser) | 6,8 ± 0,1; 26/3/0/1 | **9,2 ± 0,1**; 0/29/0/1 | 51.673 → 32.273 | +71 → +14 % |
+| Geldleiher | Greybox (4) | 9,4 ± 0,1; 0/30/0/0 | 9,4 ± 0,1; 0/30/0/0 | 30.207 → 30.784 | +11 → +11 % |
+| Geldleiher | Probestadt (3) | 10,9 ± 0,1; 0/30/0/0 | **9,2 ± 0,1**; 0/30/0/0 | 23.814 → 29.480 | −1 → +18 % |
+| Geldleiher | Köln (4 Häuser) | 9,2 ± 0,1; 0/30/0/0 | 9,2 ± 0,1; 0/30/0/0 | 33.603 → 33.798 | – |
+| Wirt | Köln (8) | 11,9 ± 0,6; 2/16/9/3 | 11,8 ± 0,6; 2/20/6/2 | 21.763 → 24.739 | −28 → −12 % |
+| Wirt | Greybox (4) | 11,7 ± 0,5; 1/22/7/0 | 10,3 ± 0,3; 4/24/2/0 | 28.153 → 30.992 | +3 → +12 % |
+| Wirt | Probestadt (3) | 12,5 ± 0,7; 3/12/14/1 | 11,2 ± 0,6; 5/18/7/0 | 22.037 → 25.644 | −9 → +3 % |
+| Alchimist (Nebenwirkung) | Köln (8) | 10,1 ± 0,4; 2/23/4/1 | 10,9 ± 0,5; 1/21/7/1 | 27.740 → 26.565 | −8 → −6 % |
+
+- **Gleich wie im Plan:** Alle 210 Partien (Geldleiher und Wirt auf drei Karten, Alchimist in Köln) stimmen in jeder Spalte mit der Planmessung des Pakets V1 + V2 überein. Die übrigen Berufe wurden darum nicht nachgemessen; es gelten die Zahlen des Plans (V1 + V2, 900 Partien): Kein Beruf liegt sicher außerhalb 8–12 Jahren. Über 12, im Zufallsbereich: Probestadt Tischler 12,7, Prediger 12,2, Alchimist 12,1.
+- **Nebenwirkung Geldleiher:** Das Vermögen nach 20 Jahren liegt auf allen drei Karten 11 bis 18 % über dem Mittel, also über dem Band ±10 %.
+- **Nebenwirkung Alchimist in Köln:** +0,86 ± 0,29 Jahre (gepaart je Startwert), bleibt im Ziel. Vermutung: Die KI baut andere Betriebe, weil die Wechselstube dort weniger bringt.
+- **Wirt Köln:** −0,44 ± 0,38 Jahre, die Wirkung auf die Jahre ist dort nicht sicher. In der Greybox liegt das Vermögen mit +12 % knapp über dem Band.
+- Keine Pleite des Spielers, eine der KI (in 240 Partien).
+- **Nicht gemessen:** andere Völker und Führungsstile, andere Schwierigkeit und Härte, ein menschlicher Spieler; die Messstadt nur im Plan (V1 allein, Geldleiher 9,7 Jahre).
+- **Alte Spielstände:** V1 steht im Code und gilt nach dem Laden auch dort. V2 gilt nur in neuen Partien, denn der Spielstand bringt seine Werte mit.
+
 ## Einebnung der Bauplätze – Messung vorher/nachher (24.11.2026, ohne neue Datenversion)
 
 Gemessen auf main 7d3b40e2 + dieser PR (vorher: main 13fcac09; der Kern und `wirtschaft.json` sind dort gleich wie in 7d3b40e2, #565 änderte nur die Darstellung). Die Einebnung ändert nur den Boden, den die Darstellung zeichnet; das Längsprofil der Wege und die Weghöhe der Zubringer (Fahrzeiten der Karren) rechnen ohne sie. `messen 30 20` und `messen 30 20 greybox`: Ausgabe vorher und nachher **Zeile für Zeile gleich** (`diff` ohne Unterschied, 48 bzw. 49 Zeilen).
