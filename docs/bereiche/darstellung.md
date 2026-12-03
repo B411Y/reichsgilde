@@ -12,7 +12,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Offen
 
-- (Feinheiten, Entscheidung beim Nutzer; Standard bleibt) Vergleich 03.12.2026, Köln Startblick Zoom 130, klar, 10 Uhr: `--feinheiten=Nah` hat 1.356, der Standard 1.506 Zeichenaufrufe (rund 10 % weniger); im Bild fehlen nur Kleinteile am rechten Ufer und im Gras. Bilder `feinheiten_heute_zoom130.png` und `feinheiten_nah_zoom130.png`
 - (Zeilenhäuser) Nach einem Blitzbrand bekommt das Dach eines Zeilenhauses keinen Ruß: Das Netz der Abschnitte hat ein gemeinsames Material, Ruß je Haus bräuchte Vertexfarbe oder eine eigene Fläche je Haus (Umbau des Netzes)
 
 - Umstellung der Texturen laut Inventur (Boden → Bibliothek → Neubau), Probe läuft (Auftrag an Modelle, siehe `docs/bereiche/modelle.md`)
@@ -399,6 +398,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von kern) Text der Prüfhilfe `--zeilenbau` bei zu wenig Geld: „Der Abriss kostet 600 Gulden, zusammen mit dem Bau 600“ – Bau und Abriss einzeln prüfen.
 
 ## Entscheidungen
+
+### Feinheiten: Nah ist der Standard (Branch phase5/feinheiten-fern, 03.12.2026)
+
+| Frage | Entscheidung | Stand |
+|---|---|---|
+| Standard | Nutzer 03.12.2026 nach dem Vergleichsbild Zoom 130: Hoch zeigt Bodenpflanzen, Steine und Holz nur nah (`Feinheiten.Nah`) und stellt Godots Mesh-LOD an (`MeshLodThreshold` 1), wie Niedrig. Mittel bleibt bei „mittel“, Ultra bei „weit“. Die Auswahl in den Einstellungen nennt „Nah (empfohlen)“. `Fenster.Grafik.cs`, `EinstellungenAnzeige.cs` | gebaut |
+| Gespeicherte Wahl | Der Schlüssel `feinheiten` steht in `einstellungen.cfg`, sobald ein Regler oder eine Voreinstellung gesetzt wurde, und gewinnt beim Laden; nur wer nie etwas gespeichert hat (fehlender Schlüssel), bekommt Nah. Wer schon „Hoch“ gewählt hatte, hat „Weit“ gespeichert und zeigt jetzt „Eigene“; ein Klick auf „Hoch“ stellt Nah | geprüft im Code |
+| Grenze Nah | `FeinheitenBisZoom(Nah)` stand noch auf 37 m aus der Zeit der Zoomstufen 35/70/140; seit „Zoom A“ (25/50/100) hätte das die Stufe 50 ohne Feinheiten gelassen. Jetzt 55 m (die Architektur nannte schon 55): 25 und 50 zeigen alles, 100 und die freien Zoomwerte darüber nicht. Das gilt auch für Niedrig. Mittel (75 m) ist in den festen Stufen dasselbe | gebaut |
+| Messung | Köln, klar, 10 Uhr, Median von 12 s: Zeichenaufrufe vorher (Weit) gegen nachher (Nah): Startblick 1.493 gegen 1.336 (minus 10 %), Zoom 25 800 gegen 812, Zoom 50 (Markt) 772 gegen 776 (Schwankung durch Passanten, gleich), Zoom 130 1.535 gegen 1.386 (minus 10 %). Bilder `bild_vorher_z50`, `bild_nachher_z50`, `bild_vorher_z130`, `bild_nachher_z130`, Kamerafahrt `fahrt2_0` bis `fahrt2_6` | gemessen |
 
 ### Freies Bauland und Feuer an Reihenhäusern (Branch phase5/bauland-feuer, 03.12.2026)
 

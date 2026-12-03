@@ -406,8 +406,8 @@ public partial class Stadtansicht
     /// <summary>Feinheiten (Bodenpflanzen, Steine, Holz) bis zu welchem Zoom: Nah, Mittel, Weit (darüber ausgeblendet).</summary>
     private static float FeinheitenBisZoom(Feinheiten f) => f switch
     {
-        Feinheiten.Nah => 37f,    // nur die nahe Zoomstufe (25 m; bis Zoom A 55 für die Stufe 35)
-        Feinheiten.Mittel => 75f, // die nahe und die mittlere Stufe (25 und 50 m; bis Zoom A 100 für 35 und 70)
+        Feinheiten.Nah => 55f,    // die nahe und die mittlere Stufe (25 und 50 m); die weite (100 m) und alles darüber ohne
+        Feinheiten.Mittel => 75f, // wie Nah in den festen Zoomstufen; frei gestellte Zoomwerte zeigen sie bis 75 m
         _ => float.MaxValue,
     };
 

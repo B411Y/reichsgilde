@@ -42,7 +42,7 @@ public partial class Fenster
                                     false, StandardRenderaufloesung, 100, 100, Feinheiten.Weit, Miniaturunschaerfe.Leicht, true, Morgendunst.Hoch,
                                     Bodenqualitaet.Hoch, Grasteppich.SehrDicht, Wettereffekte.Hoch, GlobaleBeleuchtung.Aus),
         _ => new(Kantenglaettung.Smaa, Schattenqualitaet.Hoch, Umgebungsverdeckung.Mittel, false, true,
-                 false, StandardRenderaufloesung, 100, 100, Feinheiten.Weit, Miniaturunschaerfe.Leicht, true, Morgendunst.Niedrig,
+                 false, StandardRenderaufloesung, 100, 100, Feinheiten.Nah, Miniaturunschaerfe.Leicht, true, Morgendunst.Niedrig,
                  Bodenqualitaet.Hoch, Grasteppich.Dicht, Wettereffekte.Hoch, GlobaleBeleuchtung.Aus),
     };
 
