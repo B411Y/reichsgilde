@@ -477,12 +477,14 @@ public sealed partial class Bauwesen
         ZeilenGeaendert?.Invoke();
     }
 
-    /// <summary>Ein Grundstück ist abgerissen: Seine Stücke werden Lücken (je zusammenhängendes Stück einer Parzelle ein Wurf für die Frist).</summary>
+    /// <summary>Ein Grundstück ist abgerissen: Seine Stücke werden Lücken (je zusammenhängendes Stück einer Parzelle ein Wurf für die Frist).
+    /// Was davon unter einem Grundstück liegt, das noch steht, geht an dieses über – samt einem Rest unter der Mindestbreite, wie beim Bauen.</summary>
     private void Freigeben(Grundstueck g)
     {
         if (_plaetze is not { } plaetze || g.ParzellenListe.Count == 0 || FrontIndex() is not { } fi || Zeilendaten is not { } d) return;
         var stuecke = g.ParzellenListe.OrderBy(s => fi.Index.TryGetValue(s.Parzelle, out var i) ? i.Lauf : int.MaxValue).ThenBy(s => s.Von).ToList();
         var jetzt = _w.Uhr.VergangeneMinuten;
+        var luecken = new HashSet<int>(); // nur nachgeschlagen
         for (var i = 0; i < stuecke.Count; i++)
         {
             var s = stuecke[i];
@@ -492,12 +494,23 @@ public sealed partial class Bauwesen
             var parzelle = fi.Fronten.Abschnitte[stelle.Abschnitt].Parzellen[stelle.Index];
             var jahre = d.LueckeMindestJahre + _w.Zufall.NextDouble() * (d.LueckeHoechstJahre - d.LueckeMindestJahre);
             var frist = jetzt + (long)Math.Round(jahre * Spielzeit.MinutenProTag);
+            luecken.Add(_naechsterPlatz);
             plaetze.Add(new Zeilenplatz(_naechsterPlatz++, parzelle, s.Von, bis, Zeilenzustand.Frei, frist));
             _geaendert.Add(s.Parzelle);
             if (_naechsteFrist is not { } n || frist < n) _naechsteFrist = frist;
         }
         g.ParzellenListe.Clear();
         Ordnen();
+        // Das Haus hatte schmale Reste mitgenommen (Ueberdeckt), die es nicht überdeckte; steht dort inzwischen ein anderes, gehören sie jetzt ihm
+        foreach (var anderes in _grundstuecke)
+        {
+            if (anderes == g) continue;
+            var unter = Ueberdeckt(RechteckVon(anderes)).Where(u => luecken.Contains(u.Platz.Nummer)).ToList();
+            if (unter.Count == 0) continue;
+            var ab = _naechsterPlatz;
+            Belegen(anderes, unter);
+            for (var n = ab; n < _naechsterPlatz; n++) luecken.Add(n); // ein neu nummerierter Rest kann unter einem dritten Haus liegen
+        }
         ZeilenGeaendert?.Invoke();
     }
 

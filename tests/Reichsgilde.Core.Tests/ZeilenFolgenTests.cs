@@ -67,6 +67,7 @@ static class ZeilenFolgenTests
         ("Zeilenfolgen: Vor der Mauer bleibt ein Neubau an der Front 4 m vom Nachbarn weg; ein angeschnittenes Einzelhaus weicht ganz", Einzelhaeuser),
         ("Zeilenfolgen: Eine Lücke unter 3 m fällt nach der Frist dem angrenzenden Haus derselben Parzelle zu", SchmaleLuecke),
         ("Zeilenfolgen: Über einer 2 m breiten Gasse dürfen sich die Vorplätze zweier Fronthäuser überdecken", Vorplaetze),
+        ("Zeilenfolgen: Zwei Häuser teilen sich den Rest einer Parzelle – nach dem Abriss des einen steht keine Lücke und keine Kulisse im anderen, auch nach dem Laden", GeteilterRest),
     };
 
     static void Blitz()
@@ -202,5 +203,79 @@ static class ZeilenFolgenTests
         var sued = b.Frontorte(k2, new WohnhausBauen(0, 0, 0, 0)).FirstOrDefault(o => o.Z > 0 && Math.Abs(o.X - nord.X) < 4);
         Pruefe.Wahr(sued is not null && b.RechteckVon(sued).Ueberlappt(r), "gegenüber erlaubt, nur die Vorplätze überdecken sich");
         Pruefe.Wahr(w.Ausfuehren(k2, sued!).Erfolg, "Haus im Süden");
+    }
+
+    static string Belegung(Stadtwirtschaft w) =>
+        string.Join("|", w.Bauen.Zeilenplaetze.Select(p => $"{p.Nummer} {p.Parzelle.Kennung} {p.Von} {p.Bis} {p.Zustand} {p.FreiBis}")) + " / " +
+        string.Join("|", w.Bauen.Grundstuecke.Select(g => $"{g.Nummer}: " + string.Join(", ", g.Parzellen.Select(s => $"{s.Parzelle} {s.Von} {s.Bis}"))));
+
+    /// <summary>Kein Stück der Zeilen liegt in einem Grundstück, und jede Parzelle ist lückenlos und ohne Doppelung verteilt (Plätze und Grundstücke).</summary>
+    static void BelegungStimmt(Stadtwirtschaft w, string wann)
+    {
+        var b = w.Bauen;
+        foreach (var p in b.Zeilenplaetze)
+            foreach (var g in b.Grundstuecke)
+                Pruefe.Wahr(!p.Rechteck.Ueberlappt(Bauwesen.RechteckVon(g)), $"{wann}: {p.Zustand} {p.Parzelle.Kennung} {p.Von}–{p.Bis} steht in Grundstück {g.Nummer}");
+        var stuecke = b.Zeilenplaetze.Select(p => (p.Parzelle.Kennung, p.Von, p.Bis))
+            .Concat(b.Grundstuecke.SelectMany(g => g.Parzellen.Select(s => (Kennung: s.Parzelle, s.Von, s.Bis)))).ToLookup(x => x.Kennung);
+        foreach (var p in b.ZeilenFronten!.Parzellen)
+        {
+            var ende = 0.0;
+            foreach (var (_, von, bis) in stuecke[p.Kennung].OrderBy(x => x.Von))
+            {
+                Pruefe.Wahr(Math.Abs(von - ende) < 1e-6, $"{wann}: {p.Kennung} geht bei {ende} nicht weiter, sondern bei {von}");
+                ende = bis;
+            }
+            Pruefe.Wahr(Math.Abs(ende - p.Breite) < 1e-6, $"{wann}: {p.Kennung} endet bei {ende} statt {p.Breite}");
+        }
+    }
+
+    static void GeteilterRest()
+    {
+        var (sim, w) = Stadt("koeln");
+        var b = w.Bauen;
+        var (k1, k2) = (Haus(w, "Haus Anfang", 200_000), Haus(w, "Haus Boden", 200_000));
+        // A nimmt einen Rest unter 3 m mit, den es nicht überdeckt; B steht danach auf genau diesem Rest
+        (BauBefehl A, BauBefehl B)? paar = null;
+        var orte = b.Frontorte(k1, new WohnhausBauen(0, 0, 0, 0));
+        foreach (var o in orte)
+        {
+            var r = b.RechteckVon(o);
+            foreach (var u in b.Ueberdeckt(r))
+            {
+                var p = u.Platz.Parzelle;
+                var ende = r.Ecken().Max(e => (e.X - p.Ax) * p.Rx + (e.Z - p.Az) * p.Rz);
+                if (u.Bis - ende < 1) continue;
+                var rest = new Zeilenplatz(0, p, ende, u.Bis, Zeilenzustand.Frei, null).Rechteck;
+                if (orte.FirstOrDefault(x => !b.RechteckVon(x).Ueberlappt(r) && b.RechteckVon(x).Ueberlappt(rest)) is { } nachbar) paar = (o, nachbar);
+            }
+            if (paar is not null) break;
+        }
+        Pruefe.Wahr(paar is not null, "zwei Bauorte, die sich einen schmalen Rest teilen");
+        Pruefe.Wahr(w.Ausfuehren(k1, paar!.Value.A).Erfolg, "A gebaut");
+        Pruefe.Wahr(w.Ausfuehren(k2, paar.Value.B) is { Erfolg: true }, "B gebaut");
+        Ticken(sim, Spielzeit.MinutenProTag + 300);
+        BelegungStimmt(w, "A und B stehen");
+
+        // A zieht um und wird abgerissen
+        var frei = b.Grundstuecke.Count;
+        Pruefe.Wahr(w.Ausfuehren(k1, b.Frontorte(k1, new WohnhausBauen(0, 0, 0, 0)).Last()).Erfolg, "A zieht um");
+        Ticken(sim, Spielzeit.MinutenProTag + 300);
+        Pruefe.Gleich(frei, b.Grundstuecke.Count, "A ist abgerissen");
+        BelegungStimmt(w, "A abgerissen");
+        var (kopie, konto) = Speicherung.Laden(Speicherung.Speichern(sim, k1, DateTime.UnixEpoch));
+        Pruefe.Gleich(Belegung(w), Belegung(kopie.Wirtschaft!), "nach dem Laden");
+
+        // Nach der Frist stehen dort Kulissen, keine in B; gespielt wie geladen
+        Ticken(sim, 5 * Spielzeit.MinutenProTag);
+        Ticken(kopie, 5 * Spielzeit.MinutenProTag);
+        BelegungStimmt(w, "Lücken geschlossen");
+        BelegungStimmt(kopie.Wirtschaft!, "Lücken geschlossen, geladen");
+        Pruefe.Gleich(Belegung(w), Belegung(kopie.Wirtschaft!), "weitergespielt wie geladen");
+
+        // Auch B weg: Der geteilte Rest gehört wieder zu seiner Parzelle
+        Pruefe.Wahr(w.Ausfuehren(k2, b.Frontorte(k2, new WohnhausBauen(0, 0, 0, 0)).Last()).Erfolg, "B zieht um");
+        Ticken(sim, 6 * Spielzeit.MinutenProTag);
+        BelegungStimmt(w, "B abgerissen");
     }
 }
