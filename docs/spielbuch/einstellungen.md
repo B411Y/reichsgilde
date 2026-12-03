@@ -15,8 +15,8 @@ Die Tafel **Einstellungen** (Hauptmenü und Spielmenü) hat fünf Reiter: **Graf
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Niedrig | FXAA | Niedrig | Aus | Aus | Aus | Aus | Niedrig | Aus | 50 %, Feinheiten nah | Aus | Aus | Aus | Niedrig |
 | Mittel | SMAA | Mittel | Niedrig | An | Aus | An | Mittel | Aus | 75 %, Feinheiten mittel | Aus | An | Aus | Mittel |
-| Hoch | SMAA | Hoch | Mittel | An | Aus | An | Hoch | Dicht | 100 % | Leicht | An | Niedrig | Hoch |
-| Ultra | MSAA 4× | Hoch | Hoch, mit indirektem Licht | An | Aus | An | Hoch | Sehr dicht | 100 % | Leicht | An | Hoch | Hoch |
+| Hoch | SMAA | Hoch | Mittel | An | Aus | An | Hoch | Dicht | 100 %, Feinheiten nah | Leicht | An | Niedrig | Hoch |
+| Ultra | MSAA 4× | Hoch | Hoch, mit indirektem Licht | An | Aus | An | Hoch | Sehr dicht | 100 %, Feinheiten weit | Leicht | An | Hoch | Hoch |
 
 **Wasser** hat keinen eigenen Regler, es folgt der Voreinstellung (bei „Eigene“ der Stufe, der die Regler am meisten gleichen): *Niedrig* ohne Brechung, Tiefenbild und Lichtnetze und mit nur einer Kräuselkarte – Farbe, Durchsicht und Uferschaum kommen aus dem Abstand zum Ufer; *Mittel* mit Tiefe (Grund im Flachen durchsichtig, Schaum auch an Pfeilern und Steinen) und Lichtnetzen, ohne Brechung und Regenringe; *Hoch* dazu Brechung (der Grund verzieht sich unter den Wellen, am teuersten) und Regenringe; *Ultra* wie Hoch mit doppelt so feinem Wassernetz, sodass sich auch die kürzeren Wellen als Bewegung der Fläche zeigen.
 
