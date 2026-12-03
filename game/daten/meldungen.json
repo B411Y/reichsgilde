@@ -646,6 +646,9 @@
     },
     {
      "regex": "^(Frühling|Sommer|Herbst|Winter) \\d{4}[:.]"
+    },
+    {
+     "regex": "^((Gute|Magere|Gewöhnliche) Ernte|Missernte) \\d{4}:"
     }
    ]
   },
@@ -662,6 +665,9 @@
    "muster": [
     {
      "enthaelt": ") am Markt: "
+    },
+    {
+     "enthaelt": ") am Hafen: "
     },
     {
      "enthaelt": "Handelsauftrag verfällt"
