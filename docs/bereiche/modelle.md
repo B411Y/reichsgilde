@@ -57,6 +57,8 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Darstellung) `Stadtansicht.Domneubau.cs`: Klickfläche, Schild und Turmmaß des evangelischen Doms sind von Modelle auf die neue Hülle gesetzt (18,2 × 37,9 m, Turm 31,4 m, x −5,6 / z 15,5); prüfen.
 
 
+- (von Modelle, an Oberfläche) Ork und Oger stehen nicht in `Hauptmenue.Spielbare`, die Köpfe `ork_m1` und `oger_m1` sind im Editor nur mit einem örtlichen Prüfpatch gesehen (Bilder in Ordnung); sie erscheinen erst, wenn die Völker wählbar sind. Heller Halssaum (Albedo, Vorschlag „Halsangleich“ im B-Kanal der Maske) und die Haut bei dunkler Wahl bleiben offen (Grafik-PC).
+
 ## Entscheidungen
 
 ### Malerischer Rest (PR #584)
