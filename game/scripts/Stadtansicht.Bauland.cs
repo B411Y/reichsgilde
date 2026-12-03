@@ -1,0 +1,137 @@
+using Godot;
+using Reichsgilde.Core.Bauen;
+
+namespace Reichsgilde;
+
+/// <summary>
+/// Freies Bauland ist kein nackter Lehm (Wunsch des Nutzers 03.12.2026) – ein Teil der <c>partial class Stadtansicht</c>, nur Darstellung.
+/// <list type="bullet">
+/// <item><b>Gras</b>: Die Bauzonen in der Mauer (Kern, Mauerring) bekommen wie die Restflächen mit Rasen die Maske, in der der Stadtlehm weicht
+/// (<see cref="BaulandStempeln"/>, einmal beim Laden vor dem Boden); darunter wächst der Grasteppich wie überall. Der Boden ändert sich nicht mehr, wenn gebaut wird:
+/// Ein Haus verdeckt das Gras unter sich, daneben bleibt es als Hof stehen.</item>
+/// <item><b>Gärten</b>: Auf einem Teil der Kästen der Bauzonen (<see cref="BaulandAnteil"/> von 100, fest aus Karte, Zone und Lage des Kastens gewürfelt) stehen die Teile des
+/// Themas „garten“ aus <c>restflaechen.json</c> (Zaun, Kraut, Eimer, Blumen) mit Beeten im Boden – dieselbe Füllung wie bei den Restflächen
+/// (<c>Stadtansicht.Restflaechen.cs</c>, <c>Stadtansicht.Fuellbacken.cs</c>), unter dem Namen „BL_&lt;Zone&gt;“.</item>
+/// <item><b>Bauen und Abriss</b>: <see cref="BaulandNachfuehren"/> liest einmal je Sekunde die belegten Flächen (<see cref="GrasSperrflaechen"/>: Grundstücke, Häuser der Zeilen, Plätze);
+/// ändern sie sich, baut <see cref="FuellungAufbauen"/> die Zellen neu, und Kästen unter oder dicht an einem Haus entfallen (<see cref="BaulandBelegt"/>). Nach einem Abriss kommen
+/// sie wieder. Die Bauregeln, Wege und die Wirtschaft sehen davon nichts.</item>
+/// </list>
+/// Aus mit <c>--bauland=0</c> (nur für Vergleiche).
+/// </summary>
+public partial class Stadtansicht
+{
+    /// <summary>Wie viele von 100 Kästen einer Bauzone einen Garten tragen (der Rest bleibt Wiese).</summary>
+    private const int BaulandAnteil = 28;
+
+    /// <summary>So viel Abstand (Meter) zu einem Haus bleibt für Gärten frei.</summary>
+    private const float BaulandAbstand = 1.2f;
+
+    private static bool BaulandAus => Wasserarten.Startoption("bauland") is "0" or "aus" or "nein";
+
+    /// <summary>Die belegten Flächen beim letzten Aufbau der Füllung (Mitte, Drehung, halbe Größe) und ihre Kennzahl.</summary>
+    private List<(Vector2 Mitte, float Drehung, Vector2 Halb)> _baulandBelegt = new();
+    private long _baulandStand = long.MinValue;
+    private double _baulandUhr;
+
+    /// <summary>Die Bauzonen in der Mauer als Restflächen („BL_&lt;Zone&gt;“, Thema Garten); ohne Rezept oder bei <c>--bauland=0</c> keine.</summary>
+    private static IEnumerable<Restflaeche> BaulandFlaechen(Stadtkarte karte)
+    {
+        if (BaulandAus) yield break;
+        foreach (var z in karte.Bauzonen.Where(z => z.Art is Lage.Kern or Lage.Mauerring && z.Flaeche.Count >= 3))
+            yield return new Restflaeche { Kennung = "BL_" + z.Kennung, Art = z.Art, Grund = Restflaeche.Klein, Flaeche = z.Flaeche, Thema = "garten" };
+    }
+
+    private static bool BaulandGewaehlt(Stadtkarte karte, string kennung, Fuellkasten kasten) =>
+        Restflaechenfuellung.Wuerfel(karte.Kennung + "/" + kennung, kasten.I, kasten.J, 7) % 100 < BaulandAnteil;
+
+    /// <summary>Die Gärten der Bauzonen für <see cref="_fuellFlaechen"/>: nur die gewürfelten Kästen.</summary>
+    private void BaulandAusKarte(Stadtkarte karte, Fuellrezepte rezepte)
+    {
+        if (_entwurf is not null || !rezepte.Themen.TryGetValue("garten", out var formate)) return; // in der Kartenwerkstatt bleiben die Bauzonen farbig und leer
+        foreach (var r in BaulandFlaechen(karte))
+        {
+            _fuellThemen![r.Kennung] = "garten";
+            var kaesten = new List<(Fuellkasten, List<Fuellteil>)>();
+            foreach (var kasten in Restflaechenfuellung.Zerlegen(Restflaechenfuellung.Felder(r)))
+                if (BaulandGewaehlt(karte, r.Kennung, kasten))
+                    kaesten.Add((kasten, formate.TryGetValue(kasten.Format, out var teile) ? KastenFuellen(teile, karte.Kennung, r.Kennung, kasten) : new List<Fuellteil>()));
+            _fuellFlaechen[r.Kennung] = kaesten;
+        }
+    }
+
+    /// <summary>Gras (Maske) und Beete der Bauzonen in den Boden stempeln; gibt die Zahl der Zonen mit Rasen zurück.</summary>
+    private int BaulandStempeln(Stadtkarte karte, Fuellrezepte rezepte, Bodenraster boden)
+    {
+        if (RasenAus || rezepte.Rasen is not { } rasen) return 0;
+        var (n, zeigen) = (0, rezepte.Themen.TryGetValue("garten", out var formate) && rasen.Beet is not null);
+        foreach (var z in BaulandFlaechen(karte))
+        {
+            var ecken = (IReadOnlyList<(double X, double Z)>)z.Flaeche.Select(p => (p[0], p[1])).ToList();
+            var saat = (int)Restflaechenfuellung.Wuerfel(karte.Kennung + "/" + z.Kennung, 5);
+            if (ecken.Any(p => InDerStadt(new Vector3((float)p.X, 0, (float)p.Z))))
+            {
+                (_rasenMaske ??= new Bodenraster()).Stempeln(new[] { ecken }, rasen.Maske with { Saat = saat });
+                _rasenInDerMauer++;
+                n++;
+            }
+            if (!zeigen) continue;
+            var beete = new List<IReadOnlyList<(double X, double Z)>>();
+            foreach (var kasten in Restflaechenfuellung.Zerlegen(Restflaechenfuellung.Felder(z)))
+            {
+                if (!BaulandGewaehlt(karte, z.Kennung, kasten) || !formate!.TryGetValue(kasten.Format, out var anordnung)) continue;
+                var (lage, _) = KastenLage(karte.Kennung, z.Kennung, kasten);
+                foreach (var t in anordnung.Where(t => t.Art == "raster"))
+                {
+                    var (a, b, zug) = (t.FlaecheA, t.FlaecheB, (float)rasen.BeetZugabe);
+                    beete.Add(new[] { (a.X - zug, a.Y - zug), (b.X + zug, a.Y - zug), (b.X + zug, b.Y + zug), (a.X - zug, b.Y + zug) }
+                        .Select(p => { var w = lage * new Vector3(p.Item1, 0, p.Item2); return ((double)w.X, (double)w.Z); }).ToList());
+                }
+            }
+            if (beete.Count > 0) boden.Stempeln(beete, rasen.Beet! with { Saat = saat + 1 });
+        }
+        return n;
+    }
+
+    /// <summary>Liegt ein Haus (belegte Fläche, um <see cref="BaulandAbstand"/> vergrößert) auf dem Kasten? Geprüft werden die Mitte, die Ecken und die Mitte des Hauses.</summary>
+    private bool BaulandBelegt(Fuellkasten kasten)
+    {
+        var (mx, mz) = kasten.Mitte;
+        var (hx, hz) = (kasten.Breite * Restflaechenfuellung.Raster / 2, kasten.Tiefe * Restflaechenfuellung.Raster / 2);
+        foreach (var (mitte, drehung, halb) in _baulandBelegt)
+        {
+            var (c, sn) = (Mathf.Cos(drehung), Mathf.Sin(drehung));
+            bool Drin(double x, double z)
+            {
+                var (dx, dz) = ((float)x - mitte.X, (float)z - mitte.Y);
+                return Mathf.Abs(dx * c - dz * sn) <= halb.X + BaulandAbstand && Mathf.Abs(dx * sn + dz * c) <= halb.Y + BaulandAbstand;
+            }
+            if (Drin(mx, mz) || Drin(mx - hx, mz - hz) || Drin(mx + hx, mz - hz) || Drin(mx - hx, mz + hz) || Drin(mx + hx, mz + hz)) return true;
+            if (Mathf.Abs(mitte.X - (float)mx) <= hx && Mathf.Abs(mitte.Y - (float)mz) <= hz) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Eine Kennzahl der belegten Flächen: ändert sie sich, wurde gebaut oder abgerissen.</summary>
+    private static long BaulandKennzahl(List<(Vector2 Mitte, float Drehung, Vector2 Halb)> liste)
+    {
+        long h = liste.Count;
+        foreach (var (m, d, g) in liste) h = unchecked(h * 31 + (long)Mathf.Round(m.X * 4) * 7 + (long)Mathf.Round(m.Y * 4) * 13 + (long)Mathf.Round(g.X * 4) * 3 + (long)Mathf.Round(g.Y * 4) + (long)Mathf.Round(d * 100));
+        return h;
+    }
+
+    /// <summary>Die belegten Flächen neu lesen (am Anfang von <see cref="FuellungAufbauen"/>).</summary>
+    private void BaulandBelegtLesen()
+    {
+        _baulandBelegt = _fuellFlaechen.Keys.Any(k => k.StartsWith("BL_", StringComparison.Ordinal)) ? GrasSperrflaechen() : new();
+        _baulandStand = BaulandKennzahl(_baulandBelegt);
+    }
+
+    /// <summary>Einmal je Sekunde (aus <see cref="FuellungNachZoom"/>): Hat sich beim Bauen oder Abriss etwas geändert, die Füllung neu aufbauen.</summary>
+    private void BaulandNachfuehren(double delta)
+    {
+        if (_fuellKarte is null || (_baulandUhr += delta) < 1) return;
+        _baulandUhr = 0;
+        if (!_fuellFlaechen.Keys.Any(k => k.StartsWith("BL_", StringComparison.Ordinal))) return;
+        if (BaulandKennzahl(GrasSperrflaechen()) != _baulandStand) FuellungAufbauen(_fuellKarte);
+    }
+}
