@@ -29,6 +29,11 @@ opentype_features = {
 1953396077: 1
 }
 
+; Germania One mit Alegreya als Ersatz: Der Titelschrift fehlt das Minuszeichen (–), ohne Ersatz zeigte „–3.000 Gulden“ ein Leerkästchen
+[sub_resource type="FontVariation" id="TitelErsatz"]
+base_font = ExtResource("6_titel")
+fallbacks = [ExtResource("7_text")]
+
 [sub_resource type="StyleBoxFlat" id="BriefMarke"]
 bg_color = Color(0.48, 0.23, 0.37, 1)
 corner_radius_top_left = 12
@@ -805,19 +810,19 @@ TafelSummeWarnung/base_type = &"Label"
 TafelSummeWarnung/colors/font_color = Color(0.49, 0.122, 0.102, 1)
 TafelSummeWarnung/font_sizes/font_size = 18
 TafelTitel/base_type = &"Label"
-TafelTitel/fonts/font = ExtResource("6_titel")
+TafelTitel/fonts/font = SubResource("TitelErsatz")
 TafelTitel/colors/font_color = Color(0.353, 0.114, 0.078, 1)
 TafelTitel/font_sizes/font_size = 20
 TafelTitelGross/base_type = &"Label"
-TafelTitelGross/fonts/font = ExtResource("6_titel")
+TafelTitelGross/fonts/font = SubResource("TitelErsatz")
 TafelTitelGross/colors/font_color = Color(0.353, 0.114, 0.078, 1)
 TafelTitelGross/font_sizes/font_size = 22
 TafelZahl/base_type = &"Label"
-TafelZahl/fonts/font = ExtResource("6_titel")
+TafelZahl/fonts/font = SubResource("TitelErsatz")
 TafelZahl/colors/font_color = Color(0.141, 0.094, 0.051, 1)
 TafelZahl/font_sizes/font_size = 24
 TafelZahlWarnung/base_type = &"Label"
-TafelZahlWarnung/fonts/font = ExtResource("6_titel")
+TafelZahlWarnung/fonts/font = SubResource("TitelErsatz")
 TafelZahlWarnung/colors/font_color = Color(0.49, 0.122, 0.102, 1)
 TafelZahlWarnung/font_sizes/font_size = 24
 ; Knöpfe, Auswahlfelder und Reiter dieser Tafeln (Schrift 15 wie vorher)
