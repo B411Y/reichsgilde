@@ -15,7 +15,7 @@ Beim Start einer Partie gibt es zwei Schritte wie bei *Crusader Kings 3*:
 1. **Dynastie:** Name, Wappen, Volk, Glaube.
 2. **Eigener Charakter:** 3D-Kopf, Gesichtsregler, Hautfarbe.
 
-Die Gesichtsregler stellen die Gene des [Erbguts](erbgut.md) ein, jedes von 0 bis 255, auch weit außerhalb dessen, was im Volk üblich ist. Was nicht eingestellt ist, wird gewürfelt. Kinder erben die Gene, bleiben aber im Rahmen ihres Volkes. Eine frei gewählte Hautfarbe („Alle Farben erlauben“) gilt nur für den eigenen Charakter und wird nicht vererbt.
+Die Gesichtsregler stellen die Gene des [Erbguts](erbgut.md) ein, jedes von 0 bis 255, auch weit außerhalb dessen, was im Volk üblich ist. Einzige Ausnahme sind die **Hauer**: Menschen, Zwerge, Elben und Halblinge bekommen keine. Was nicht eingestellt ist, wird gewürfelt. Kinder erben die Gene, bleiben aber im Rahmen ihres Volkes. Eine frei gewählte Hautfarbe („Alle Farben erlauben“) gilt nur für den eigenen Charakter und wird nicht vererbt.
 
 Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nicht in der Stadt und nicht im gemalten Porträt. Körper, Frisuren und Bärte kommen später.
 
@@ -24,7 +24,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 - **4 Gesichter je Volk und Geschlecht**.
 - Frisuren zur Wahl, Augenbrauen, Augenfarbe, Bart (optional).
 - **Schichten** für Dreck, Tätowierung, Schminke und Narben.
-- **Formregler** für Nase, Augen, Ohren, Kinn und Wangen. Es sind eigene Formschlüssel, nicht die Mimik.
+- **Formregler** für Nase, Augen, Ohren, Mund, Kinn, Wangen und Brauen. Es sind eigene Formschlüssel, nicht die Mimik. Seit dem 03.12.2026 hat jeder Formschlüssel der Köpfe ein Gen, neu sind abstehende Ohren, Ohrenhöhe, Augenhöhe, Nasenspitze, Mundhöhe und Kinnlänge. In der Mitte des Volkes steht der Kopf so da, wie er modelliert ist.
 - Die Grenzen sind **weit**: Hässliche Figuren sind ausdrücklich erlaubt. Verhindert werden nur kaputte Netze und Durchstöße.
 - **Alter** als Regler, gekoppelt an Form und Textur. Halblinge 20 bis 90 Jahre, Menschen 18 bis 75. Haare werden vorerst nur grau; der zurückweichende Haaransatz kommt später.
 - **Bartwuchs** 0 bis 100 %.

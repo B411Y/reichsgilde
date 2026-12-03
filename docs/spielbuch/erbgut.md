@@ -4,12 +4,12 @@
 
 **Wozu.** Jede Person der Dynastien trägt ein **Erbgut**. Daraus baut der kommende Charakter-Editor ihren 3D-Kopf: Nase, Kinn, Augen, Ohren, Haar- und Hautfarbe, Statur. Bisher gibt es nur die Rechnung dahinter (Phase 1); zu sehen ist das Erbgut noch nirgends. Das gemalte Porträt (Gesicht, Haar- und Augenfarbe, siehe [Haus und Dynastie](haus-und-dynastie.md)) bleibt bis dahin, wie es ist. Auf Wirtschaft, Rat oder Talente wirkt das Erbgut nicht.
 
-**Gene.** Ein Gen ist eine Eigenschaft mit einem Wert von 0 bis 255 – zum Beispiel „Nasenlänge“: 0 ist eine Stupsnase, 255 ein Zinken. Alle Völker teilen dieselbe Skala, deshalb ist ein Zwerg bei „Körpergröße“ um 45, ein Mensch um 120 und ein Oger um 225. Es gibt 40 Gene in vier Gruppen:
+**Gene.** Ein Gen ist eine Eigenschaft mit einem Wert von 0 bis 255 – zum Beispiel „Nasenlänge“: 0 ist eine Stupsnase, 255 ein Zinken. Alle Völker teilen dieselbe Skala, deshalb ist ein Zwerg bei „Körpergröße“ um 45, ein Mensch um 120 und ein Oger um 225. Es gibt 46 Gene in vier Gruppen:
 
 | Gruppe | Gene |
 |---|---|
 | Körperbau | Körpergröße, Leibesfülle, Muskelkraft, Schulterbreite, Kopfgröße, Beinlänge |
-| Gesicht | Gesichtslänge und -breite, Stirnhöhe, fliehende Stirn, Brauenwulst, Augenabstand, -größe, schräge und tiefliegende Augen, Nasenlänge, -breite, Nasenhöcker, Wangenknochen, volle Wangen, Mundbreite, Lippen, Kieferbreite, vorstehender Unterkiefer, Kinn, Hauer, Ohrengröße, spitze Ohren |
+| Gesicht | Gesichtslänge und -breite, Stirnhöhe, fliehende Stirn, Brauenwulst, Augenabstand, -größe, schräge und tiefliegende Augen, Nasenlänge, -breite, Nasenhöcker, Wangenknochen, volle Wangen, Mundbreite, Lippen, Kieferbreite, vorstehender Unterkiefer, Kinn, Hauer, Ohrengröße, spitze Ohren, abstehende Ohren, Ohrenhöhe, Augenhöhe, Nasenspitze (hängend – nach oben gebogen), Mundhöhe, Kinnlänge |
 | Farben | Hautfarbe (hell – dunkel), Hautton (rosig – grünlich), Haarfarbe (schwarz – weißblond), rotes Haar, Augenfarbe (dunkel – hell), Augenfarbton |
 | Zubehör | Frisur, Bartform, Bartwuchs (bei Männern und bei Frauen je ein eigenes Gen), Neigung zur Glatze, Ergrauen |
 
@@ -24,7 +24,7 @@ Das Alter ist kein Gen: Es kommt aus dem Geburtsjahr. Einige Gene ändern sich i
 
 So entsteht, was man aus jeder Familie kennt: Zwei dunkelhaarige Eltern, die beide ein blondes Allel verdeckt tragen, bekommen ab und zu ein blondes Kind – das Haar der Großmutter taucht beim Enkel wieder auf.
 
-**Völker.** Jedes Volk hat je Gen eine eigene **Glockenkurve**: einen Mittelwert, eine Streuung und feste Grenzen. Elben haben fast immer spitze Ohren und eine schmale Nase, Zwerge einen mächtigen Brauenwulst, breite Kiefer und Vollbart, Halblinge volle Wangen, Orks Hauer und grünliche Haut, Oger sind riesig. Kein Allel liegt je außerhalb der Grenzen seines Volkes; einzige Ausnahme ist das Gesicht, das du deinem eigenen Oberhaupt im [Charaktereditor](charaktereditor.md) gibst. Wer von außen ins Spiel kommt (dein Oberhaupt zu Spielbeginn, die KI-Häuser, die Heiratskandidaten der Brautschau), bekommt ein Erbgut aus der Glockenkurve seines Volkes. Gewürfelt wird höchstens zwei Streuungen vom Mittel weg; die Regeln unter „Was zusammengehört“ können einen Wert noch etwas weiter schieben (ein großes Kinn unter einem breiten Kiefer), über die Grenzen des Volkes aber nie.
+**Völker.** Jedes Volk hat je Gen eine eigene **Glockenkurve**: einen Mittelwert, eine Streuung und feste Grenzen. Elben haben fast immer spitze Ohren und eine schmale Nase, Zwerge einen mächtigen Brauenwulst, breite Kiefer und Vollbart, Halblinge volle Wangen, Orks Hauer und grünliche Haut, Oger sind riesig. Kein Allel liegt je außerhalb der Grenzen seines Volkes; einzige Ausnahme ist das Gesicht, das du deinem eigenen Oberhaupt im [Charaktereditor](charaktereditor.md) gibst (Hauer bleiben auch dort Orks und Ogern vorbehalten). Wer von außen ins Spiel kommt (dein Oberhaupt zu Spielbeginn, die KI-Häuser, die Heiratskandidaten der Brautschau), bekommt ein Erbgut aus der Glockenkurve seines Volkes. Gewürfelt wird höchstens zwei Streuungen vom Mittel weg; die Regeln unter „Was zusammengehört“ können einen Wert noch etwas weiter schieben (ein großes Kinn unter einem breiten Kiefer), über die Grenzen des Volkes aber nie.
 
 **Bärte.** Männer zeigen das Gen „Bartwuchs“, Frauen ein eigenes Gen „Bartwuchs der Frauen“ – beide trägt und vererbt jede Person, sichtbar ist je Geschlecht eines. **Zwerginnen sind meist bartlos**: Etwa jede fünfte trägt einen kurzen Bart, selten (etwa 1 von 100) einen geflochtenen; Frauen der anderen Völker sind immer bartlos. Eine Zwergin mit kräftigem Bart vererbt ihn auch über ihre Söhne an die Enkelinnen.
 
