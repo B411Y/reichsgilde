@@ -92,6 +92,7 @@ static class HafenRuhtTests
             Spielstandfelder.OhneLeere(n, Spielstandfelder.Hafenziel); // neue Felder (Datenversion 73), solange sie nichts tragen
             Spielstandfelder.Ohne(n, Spielstandfelder.NurLaden); // nur fürs Laden (Datenversion 75), durchgehend ohne Wirkung
             Spielstandfelder.Ohne(n, Spielstandfelder.Erbgut); // Allele für den 3D-Kopf: die Simulation liest sie nie (Bart der Zwerginnen, 11.11.2026)
+            Spielstandfelder.OhneEditorkopf(n); // Kopfform und Hautfarbe aus dem Charaktereditor, nur an Personen
             Spielstandfelder.Ohne(n, Spielstandfelder.Hauschronik); // die Hauschronik (Datenversion 83): die Simulation liest sie nie
             n["Format"] = 3; // Format 5 (Häuserzeilen, 21.11.2026): nur die Nummer – die Sollwerte stammen aus Format 3
             AlterSpielstandSollwertTests.OhneGrundstuecksverwaltung(n); // nur noch Bauzonen (15.11.2026): Werkstätten sind Grundstücke, keine Bauplätze

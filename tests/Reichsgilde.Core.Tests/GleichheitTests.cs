@@ -372,7 +372,9 @@ static class GleichheitTests
         var karte = Stadtkarte.AusDatei(Datenpfad.Karte(p.Karte));
         var (sim, spieler) = Partieaufbau.Erstellen(
             Partieeinstellungen.Standard with { Zufallsstartwert = p.Startwert, Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = p.Schwierigkeit },
-            daten, new NeuePartie(Startvermoegen: 15_000, Rivale: p.Rivale, Beruf: p.Beruf), karte: karte); // genug für Bürgerhaus, Stand und Pacht
+            daten, new NeuePartie(Startvermoegen: 15_000, Rivale: p.Rivale, Beruf: p.Beruf, Kopf: 1102, // mit Wahl aus dem Charaktereditor
+                Gene: new Reichsgilde.Core.Dynastie.Genwert[] { new("nase_laenge", 255), new("ohren_spitze", 200) },
+                Hautfarbe: new Reichsgilde.Core.Dynastie.Hautfarbe(40, 160, 90)), karte: karte); // genug für Bürgerhaus, Stand und Pacht
 
         var skript = new Befehlsskript(sim.Wirtschaft!.Betriebe.First(b => b.Konto == spieler).Name);
         var blitze = new List<string>(); // Minute und Text jeder Meldung „Blitzschlag!“ (Ziel und Schaden stehen darin)

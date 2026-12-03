@@ -44,6 +44,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 Die Kartenregeln selbst stehen in `docs/LEVELDESIGN.md`.
 
+### Köln wählbar (Nutzer 02.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Kartenwahl | Köln trägt das Kennzeichen „spielbar“ und einen Kurztext (gesetzt im Kartenskript `Koeln.cs`, `koeln.json` neu erzeugt; sonst unverändert). „Neue Partie → Stadt wählen“ bietet nun Probestadt und Köln an. Standardkarte, Werte und Startaufstellung unverändert. |
+
 ### Kleinkram: Deutzer Gärten sichtbar (Sammel-Branch 2.11.2026)
 
 | Thema | Entscheidung | Datum |

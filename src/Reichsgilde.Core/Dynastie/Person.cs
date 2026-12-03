@@ -52,6 +52,15 @@ public sealed class Person : ICharakter
     /// </summary>
     public Aussehen Aussehen { get; internal set; }
 
+    /// <summary>
+    /// Die Kopfform aus dem Charaktereditor (<see cref="Kopfform.Kennung"/>). Nur das Oberhaupt, mit dem der Spieler die Partie beginnt, hat
+    /// eine; null bei allen anderen und in älteren Spielständen. Wer eine hat, darf Gesichtsgene außerhalb des Volksrahmens zeigen.
+    /// </summary>
+    public int? Kopf { get; internal set; }
+
+    /// <summary>Freie Hautfarbe aus dem Charaktereditor („Alle Farben erlauben“); null = Hautfarbe aus dem Erbgut. Wird nicht vererbt.</summary>
+    public Hautfarbe? Hautfarbe { get; internal set; }
+
     private Erbgut? _erbgut;
 
     /// <summary>

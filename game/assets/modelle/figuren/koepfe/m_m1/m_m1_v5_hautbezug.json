@@ -1,0 +1,23 @@
+{
+ "kopf": "m_m1",
+ "albedo": [
+  2048,
+  2048
+ ],
+ "hautbezug_oklab": [
+  0.7919,
+  0.0573,
+  0.0785
+ ],
+ "hautbezug_srgb": "#edaa7f",
+ "bezug_texel": 2311,
+ "maske_mittel_belegt": 0.9969,
+ "ausgenommen_prozent_belegt": {
+  "lippen": 0.125,
+  "brauen": 0.166,
+  "augen": 0.008,
+  "bartansatz": 0.011
+ },
+ "uv_belegt_prozent": 59.0,
+ "narben": "keine Zone (am Kopf nicht erkannt; bei Bedarf von Hand)"
+}
