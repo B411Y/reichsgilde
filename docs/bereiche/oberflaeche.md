@@ -72,6 +72,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von Kern) Seit der Halt der Ratssitzung entfernt ist (30.11.2026): `RatssitzungAnzeige.AmZug` wird nur noch mit `null` ausgelöst (Hervorhebung des Sitzes in `Stadtansicht.Ratssitzung.cs` ungenutzt), und `Hauptszene.SitzungErgebnisAnsagen` fragt `_simulation.Ratssitzung is not null` – das ist zwischen zwei Bildern nie wahr, die Wahl-Ansage des Haushofmeisters kommt in der Wiedergabe darum nie. Entfernen bzw. auf die Wiedergabe am Jahresende (`_wiedergabeJahresende`) umstellen?
 - (von Kern) Kundschaft des Geldleihers anzeigen (Verwaltung der Wechselstube): `Bankwesen.Kundschaft(betrieb)` (0–1, Anteil des Wechsels; neue Wechselstube 50 %, +10 Punkte je Jahr). Vorschlag: Zeile „Kundschaft 60 % (voll in 4 Jahren)“ unter dem Wechsel.
 - (Häuserzeilen PR 6) Bilder fehlen noch (Fensterläufe waren nicht erlaubt, nur Build geprüft): Bauvorschau über Kulisse und Einwohnerhaus (orange Marken, Text am Umriss), Platzwahl-Tafel und Rückfrage mit Abriss-Geld, dasselbe mit zu wenig Geld (rot, „Es fehlen“), Einrasten schräg an einer Front. Die Farben der Marken stehen im Code wie die des Umrisses (Stadtansicht.Bauen.cs), nicht im Thema.
+- (von Kern) `BauAnzeige.AbrissZeigen`: Bei Werkstätten kann „euer Geld reicht“ neben der roten Ablehnung stehen. Der Kern verlangt zusätzlich ein Jahr Fixkosten (`AbrissGeldFehlt`), die Tafel rechnet sie nicht mit. Bestand schon vor PR #588 (zweite Prüfung, N4).
 
 ## Entscheidungen
 

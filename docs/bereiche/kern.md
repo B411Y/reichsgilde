@@ -237,7 +237,7 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Messung | `messen bericht 20 30` (alle Teile, 1740 Partien), main fa9585e9 gegen main fa9585e9 + dieser PR; Abschnitt 1 misst jetzt jeden Beruf auch wagemutig und vorsichtig. Alle zehn Berufe 8,2–10,9 Jahre bis Bürger; ±10 % normal: vorher 7 außerhalb, jetzt 3 knapp (Offen). KI-Stärke (KI ÷ Bezug) 0,95 → 0,85, „Schwer“ 1,05 → 1,04; Dieb mit Wachhaus in der Stadt +3 → 0 % (Offen-Punkt erledigt). Zahlen in WIRTSCHAFTSMODELL. | 01.12.2026 |
 | Tests | Neu `GeldleiherKundschaftTests` (4: Daten, halber Wechsel am ersten Tag und 60 % nach einem Jahr, Speichern/Laden mit 80 %/100 %, alter Stand ohne Feld voll vertraut). Angepasst: Versionsprüfungen 101, Fang-Ersetzungen auf 0,03, Ausfall 20 %, Sold 0,92, Goldwaage mit Kundschaft; `Datenpfad.OhneBremseDiebGeldleiher` und `Spielstandfelder.Kundschaft` für die Sollwerttests (Hafen ruht, alter Spielstand); der Markt-Test rechnet mit `Grundnachfrage` (Einwohnerfaktor), der Spitzel-Test gibt Eisenbart (hier auch Geldleiher) Bargeld für den zweiten Spitzel. | 01.12.2026 |
 
-### Häuserzeilen PR 1: Straßenfronten und Parzellen (Plan 3 vom 21.11.2026, PR #…)
+### Häuserzeilen PR 1: Straßenfronten und Parzellen (Plan 3 vom 21.11.2026, PR #588)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -255,7 +255,7 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Rechenzeit | Köln 90–115 ms, Greybox, Probestadt, Messstadt 6–11 ms (einmal je Karte, gemessen auf dem Arbeitsrechner, Release). | 21.11.2026 |
 | Tests | Neu `StadtfrontenTests` (8): gerade Straße, keine Überdeckung, Eckhaus an der Kreuzung, Einzelhäuser vor der Mauer, schräge Straße, 30 % frei, keine Front ohne Zone oder an Pfaden, Köln zweimal gleich und auf keinem Weg; `GleichheitTests` um „fronten“ ergänzt. | 21.11.2026 |
 
-### Häuserzeilen PR 2: Bauen an der Front, Abriss-Geld, Lücken, Spielstand Format 5 (Plan 3 vom 21.11.2026, PR #…)
+### Häuserzeilen PR 2: Bauen an der Front, Abriss-Geld, Lücken, Spielstand Format 5 (Plan 3 vom 21.11.2026, PR #588)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -278,13 +278,13 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 |---|---|---|
 | Hinweis | Die Prüfregel `einwohnerplaetze` („Die Karte hat keine Einwohnerplätze …“, `Kartenpruefung.Einwohnerplaetze()`) ist gestrichen: Mit den Häuserzeilen hat keine Karte Einwohnerplätze, der Hinweis wäre falsch. Der Test in `KartenbauTests` prüft jetzt, dass keine Karte (neu, Köln, Greybox) den Hinweis bekommt. Die Kartenwerkstatt (`Kartenwerkstatt.Tafeln.cs`) fragt die Regel noch ab, sie läuft dort ins Leere (Aufräumen: oberflaeche). | 22.11.2026 |
 
-### Häuserzeilen PR 7: drei Personen je Hausplatz (Datenversion 103, PR #…)
+### Häuserzeilen PR 7: drei Personen je Hausplatz (Datenversion 103, PR #588)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Einwohnerzahl | Nutzer: `buerger.jeHausplatz` 6 → 3, Datenversion 103 (im Entwurf 97). Gezählt nach dem ersten Takt (Zeilen-Branch 26b7abdcd + diese Änderung, Startwerte 1400, 7, 99): Köln 583–621 Einwohner (vorher 1.153–1.215) auf 206–215 Hausplätzen, Greybox 123–133 (vorher 216–229); in der Greybox gilt bei einem der drei Startwerte die alte Regel (25 je Haus), weil 2–4 Personen je Platz nicht an jeHaus × Häuser heranreichen. Für die Wirtschaft zählen wie bisher jeHaus × Häuser (Köln 223, Greybox 123) – keine Wirtschaftsmessung nötig. | 22.11.2026 |
 
-### Häuserzeilen auf main 58687265 eingebracht (02.12.2026, PR #…)
+### Häuserzeilen auf main 58687265 eingebracht (02.12.2026, PR #588)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -293,14 +293,48 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Karten | main hat die Karten seit der Basis der Patches (97d3b5a0) nicht geändert; `bauen koeln`, `probestadt` und `messstadt` ergeben auf diesem Stand Byte für Byte die eingebrachten Dateien. | 02.12.2026 |
 | Tests | Neu `EinebnungZeilenTests` (1). Wirtschaftsmessung folgt als eigener Auftrag. | 02.12.2026 |
 
-### Häuserzeilen: Befunde der Prüfung (02.12.2026, PR #…)
+### Häuserzeilen: Befunde der Prüfung (02.12.2026, PR #588)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Blitz | `Blitzwesen.Ziele` nimmt die bebauten Plätze der Zeilen auf (nach der Karte, vor den Neubauten, entlang der Fronten), Höhen wie die früheren Einwohner- und Kulissenhäuser (Vorstadt 8, sonst 10 m), ohne Schaden. | 02.12.2026 |
-| Wegebau | Die bebauten Parzellen des Partiebeginns zählen im Fußverkehr wie die früheren Einwohnerplätze (Gewicht 1). Es gilt die Startbelegung aus der Karte, nicht die laufende: `Wegebau.Start` rechnet bei Bedarf und nach dem Laden neu, nur so sind beide Male die Zahlen gleich. | 02.12.2026 |
+| Wegebau | Die bebauten Parzellen des Partiebeginns zählen im Fußverkehr. Es gilt die Startbelegung aus der Karte, nicht die laufende: `Wegebau.Start` rechnet bei Bedarf und nach dem Laden neu, nur so sind beide Male die Zahlen gleich. Das Gewicht war hier 1 je Haus wie je Einwohnerplatz und damit in der Summe zu hoch (Köln 245 Häuser gegen früher 69 Plätze); seit Datenversion 104 gilt `zeilenhaus` (siehe „Häuserzeilen: Folgepunkte der zweiten Prüfung“). | 02.12.2026 |
 | Einzelhäuser | Stellen an einer Front vor der Mauer rechnen mit dem Abstand (`einzelAbstand` 4 m); ein Neubau dort hält ihn seitlich zu jedem Haus ein, ein angeschnittenes Einzelhaus weicht ganz und wird ganz bezahlt. | 02.12.2026 |
 | Schmale Lücken | Unter `mindestKulisse` fällt das Stück nach der Frist dem angrenzenden Platz derselben Parzelle zu (bebaut vor frei, sonst links). | 02.12.2026 |
 | Vorplätze | Zwischen zwei Fronthäusern prüft das Bauwesen die Vorplätze nicht gegeneinander (schmale Gassen). `Frontorte` nutzt die gemerkte Platzsuche. | 02.12.2026 |
 | KI-Sperre | Unverändert: Ein Spieltag ist ein Spieljahr, `_keinWerkstattplatzJahr` sperrt also nur den Rest desselben Tages; am nächsten prüft die KI wieder. | 02.12.2026 |
 | Tests | Neu `ZeilenFolgenTests` (5), `EinebnungZeilenTests` +1; `BlitzTests` wieder mindestens 30 Bürgerhäuser; `WegebauTests` ohne `zeilen` (kleine Prüfkarten mit festem Verkehr); Meldungen „am Hafen“ und Ernte in `meldungen.json` zugeordnet, Grenze wieder 2 %. | 02.12.2026 |
+
+### Häuserzeilen: Folgepunkte der zweiten Prüfung (03.12.2026, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Geteilter Rest (M1) | Ein Haus nimmt schmale Reste (unter 3 m) mit, auf denen später ein anderes stehen kann. Beim Abriss geht der Teil, der unter einem noch stehenden Grundstück liegt, an dieses über (samt einem Rest unter 3 m); nur der übrige Teil wird Lücke. Gemeldet wird einmal, mit der fertigen Belegung. | 03.12.2026 |
+| Fußverkehr (M2) | Datenversion 104: `fussGewicht.zeilenhaus` 0,25 je bebauter Parzelle, `zeilenhaus:greybox` 0,5 (die Greybox hat nur 67 Häuser statt 36 Plätze, ein gemeinsamer Wert passt nicht). Spielstände mit Datenversion 103 haben den Schlüssel nicht und rechnen weiter mit 1. Zahlen in der Tabelle darunter. | 03.12.2026 |
+| Vorplätze vor der Mauer (N1) | `NachbarZuNah` prüft Vorplatz gegen Vorplatz nicht mehr, wie `FrontUeberlappt` innerhalb der Mauer. | 03.12.2026 |
+| Schmale Lücken (N2) | Nach dem Verbinden wird die Breite erneut geprüft: Zwei schmale Stücke, die zusammen 3 m haben, werden eine Kulisse; ein schmaler Rest neben dem verbreiterten Haus gehört dazu. | 03.12.2026 |
+| Übersprung (N3) | Das Feuer springt nur über, wenn das Ziel beim Sprung noch in `Blitzwesen.Ziele()` steht (gilt auch für abgerissene Grundstücke). | 03.12.2026 |
+| Tests (N5) | `ZeilenFolgenTests` +6, davon Summe des Hausverkehrs je Karte (80 bis 120 % von früher) und Austritt der Wege in Köln, Greybox und Probestadt mit den ausgelieferten Daten. | 03.12.2026 |
+
+Fußverkehr, gemessen auf main c32786b6 + dieser PR gegen die Karten von main 58687265 (Summe über alle Wegstücke, mit Sonderbauten, ohne Grundverkehr und Karren):
+
+| Karte | Einwohnerplätze früher | Häuser jetzt × Gewicht | Summe früher | mit Gewicht 1 | jetzt | Gassenstücke unter „halten“ früher / jetzt |
+|---|---|---|---|---|---|---|
+| Köln | 69 | 245 × 0,25 = 61 | 3.474 | 11.184 | 3.929 | 7 / 5 von 69 |
+| Greybox | 36 | 67 × 0,5 = 34 | 3.041 | 4.117 | 2.546 | 17 / 14 von 64 |
+| Probestadt | 30 | 117 × 0,25 = 29 | 858 | 3.510 | 1.144 | keine Gassen |
+| Messstadt | 42 | 147 × 0,25 = 37 | 1.100 | 3.526 | 1.133 | keine Gassen |
+
+### Häuserzeilen: Wirtschaftsmessung (03.12.2026, zu PR #588)
+
+Gemessen: main 58687265 (Datenversion 101) gegen `phase5/haeuserzeilen-karten` 4854823c (Datenversion 103, Basis main 58687265), also vor Datenversion 104. Köln 40 Startwerte zu 20 Jahren, wenn nichts anderes steht.
+
+| Thema | Ergebnis |
+|---|---|
+| Ergebnis | Kein Absturz, keine Pleitewelle; Startfairness und Berufe im Rahmen wie auf main. |
+| KI-Vermögen Jahr 20 | Köln 58.795 → 51.543 (−12 %, klar außerhalb der Streuung), Greybox −1 %, Probestadt −11 % (im Fehler), Messstadt −6 % (Fehler nicht ausgegeben). |
+| Ursache Köln | Gegenproben in Kopien: ohne Abriss-Geld und Abrisszeit −5 %, mit den Startorten von main −5 %, beides +2 %. Also etwa je zur Hälfte Abriss und Startlage (Startwerkstätten im Mittel 145 statt 131 min Fahrzeit). |
+| Blitz | Einschläge gleich (1,10 je Partie), Übersprünge Köln 0,27 → 0,73 (30 Startwerte), der Schaden nicht höher. |
+| Einwohner (4 Startwerte, 10 Jahre) | Köln 429 → 599, Greybox 168 → 126. |
+| Rechenzeit (ein Startwert) | Köln 32,1 → 41,3 CPU-Sekunden (+29 %), Greybox im Rauschen. |
+| Nicht messbar | Belag in Köln, Abriss-Geld je Haus, freies Bauland, suchende Haushalte, Anteil Front und Raster. |
