@@ -51,6 +51,23 @@ public static class FensterStil
     public static Color Farbe(string name, string typ = "FensterFarben") => Thema.GetColor(name, typ);
 
     /// <summary>
+    /// Eine Beschriftung, deren Größe, Farbe und Schrift die Typvariation <paramref name="typ"/> im Thema bestimmt (statt fester Werte im Code).
+    /// Sonst wie <c>Hauptmenue.Text</c>: Umbruch ab <paramref name="umbruchBreite"/>, Mausfilter „Pass“ (damit Tooltips an der Beschriftung zeigen).
+    /// </summary>
+    public static Label Text(Container eltern, string text, string typ, int umbruchBreite = 0, bool zentriert = false)
+    {
+        var label = new Label { Text = text, ThemeTypeVariation = typ, MouseFilter = Control.MouseFilterEnum.Pass };
+        if (umbruchBreite > 0)
+        {
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.CustomMinimumSize = new Vector2(umbruchBreite, 0);
+        }
+        if (zentriert) label.HorizontalAlignment = HorizontalAlignment.Center;
+        eltern.AddChild(label);
+        return label;
+    }
+
+    /// <summary>
     /// Zieht einer Tafel das Fensterkleid an (Steinrand, Pergament, Kopf aus Holz mit <paramref name="titel"/>), auch ohne <see cref="Fensterrahmen"/>.
     /// Ohne Titel sucht das Kleid die Überschrift der Tafel selbst (siehe <see cref="Fensterkleid"/>).
     /// </summary>
