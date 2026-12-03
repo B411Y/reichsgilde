@@ -74,6 +74,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von Kern) Kundschaft des Geldleihers anzeigen (Verwaltung der Wechselstube): `Bankwesen.Kundschaft(betrieb)` (0–1, Anteil des Wechsels; neue Wechselstube 50 %, +10 Punkte je Jahr). Vorschlag: Zeile „Kundschaft 60 % (voll in 4 Jahren)“ unter dem Wechsel.
 - (Häuserzeilen PR 6) Bilder fehlen noch (Fensterläufe waren nicht erlaubt, nur Build geprüft): Bauvorschau über Kulisse und Einwohnerhaus (orange Marken, Text am Umriss), Platzwahl-Tafel und Rückfrage mit Abriss-Geld, dasselbe mit zu wenig Geld (rot, „Es fehlen“), Einrasten schräg an einer Front. Die Farben der Marken stehen im Code wie die des Umrisses (Stadtansicht.Bauen.cs), nicht im Thema.
 - (von Kern) `BauAnzeige.AbrissZeigen`: Bei Werkstätten kann „euer Geld reicht“ neben der roten Ablehnung stehen. Der Kern verlangt zusätzlich ein Jahr Fixkosten (`AbrissGeldFehlt`), die Tafel rechnet sie nicht mit. Bestand schon vor PR #588 (zweite Prüfung, N4).
+- (von kern) Sechs neue Gesichtsgene (03.12.2026) stehen im Editor unter „Weitere“, bis `editor_gruppen.json` sie einordnet: `augen_hoehe` zu Augen, `nase_spitze` zu Nase, `mund_hoehe` zu Wangen und Mund, `kinn_laenge` zu Kiefer und Kinn, `ohren_abstehen` und `ohren_hoehe` zu Hauer und Ohren.
 
 ## Entscheidungen
 

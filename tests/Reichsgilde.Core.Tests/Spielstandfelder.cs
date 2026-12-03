@@ -25,6 +25,19 @@ static class Spielstandfelder
     public static readonly string[] Erbgut = { "Erbgut" };
 
     /// <summary>
+    /// Die Gen-Vorlage im Spielstand wie vor den sechs Gesichtsgenen (03.12.2026): Nummer 1 und die Genliste ohne sie. Die Liste beschreibt nur
+    /// die Texte aus <see cref="Erbgut"/>, die Simulation liest sie nie; alle anderen Gene bleiben im Vergleich.
+    /// </summary>
+    public static void MitAlterGenvorlage(JsonNode n)
+    {
+        var familien = n["Wirtschaft"]!["Familien"]!;
+        Pruefe.Gleich(2, (int)familien["ErbgutVersion"]!, "Gen-Vorlage");
+        familien["ErbgutVersion"] = 1;
+        var gene = familien["ErbgutGene"]!.AsArray();
+        foreach (var gen in gene.Where(g => GesichtsgeneTests.Neue.ContainsKey((string)g!)).ToList()) gene.Remove(gen);
+    }
+
+    /// <summary>
     /// Kopfform und freie Hautfarbe aus dem Charaktereditor (02.12.2026): nur für den 3D-Kopf, die Simulation liest sie nie. Entfernt sie nur
     /// an Personen (Objekte mit Vorname und Geburtsjahr) – ein gleichnamiges Feld anderswo bleibt im Vergleich.
     /// </summary>
