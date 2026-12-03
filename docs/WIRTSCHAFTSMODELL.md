@@ -2753,7 +2753,7 @@ Der Rest von −1 bis −2,5 % ist etwa zur Hälfte die Marktzeit: Mit ganztags 
 Nutzer 03.12.2026: Berufe werden global über alle Karten abgestimmt, nie nur für eine; V1 ja, V2 ja.
 
 - **V1, Geldleiher:** Der Bedarf an Schreibern ist `wechsel.bedarfSchreiber` (6) × Einwohnerfaktor (`Bankwesen.BedarfSchreiber`): 5,25 bei drei Häusern, 6 bei vier, 9 bei acht. Vorher war er fest 6, während der Marktumsatz mit der Zahl der Häuser wuchs – der einzelne Schreiber verdiente in Köln ohne Mehrarbeit die Hälfte mehr. Die Gebühr der ganzen Stadt bleibt gleich groß.
-- **V2, Wirt:** `gastwirtschaft.aufschlag` 1,25 → **1,3**.
+- **V2, Wirt:** `gastwirtschaft.aufschlag` 1,25 → **1,3** (Nutzer 03.12.2026). Das ersetzt die Entscheidung vom 30.11.2026 (Datenversion 100): Damals wurde 1,25 gewählt und 1,3 verworfen, weil das Vermögen nach 20 Jahren 16,3 % über dem Mittel lag. Jetzt liegt es mit 1,3 bei −12 % (Köln), +12 % (Greybox) und +3 % (Probestadt).
 
 Gemessen auf main 790a2020 + dieser PR (Commit 70f506f3). „Vorher“: 6554d487 (Datenversion 104, PR #590; 790a2020 ändert daran nur Gesichtsgene). Programmkopie mit dem Aufrufer der Planmessung um das unveränderte `Messpartie.Spielen`: Spieler Mensch, „ausgewogen“, genau ein Betrieb, 20 Jahre, Startwerte 101 bis 3030 (30 je Feld). Jahre bis Bürger (Reinvermögen 10.000) ± Standardfehler; unter 8 / 8–12 / über 12 / nicht erreicht. Abstand = Vermögen nach 20 Jahren gegen das Mittel der zehn Berufe derselben Karte (die übrigen Berufe aus der Planmessung).
 
