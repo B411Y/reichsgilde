@@ -116,10 +116,25 @@ public sealed class WegverkehrDaten
     /// <summary>Gebäude bis so weit (Meter) von der Mitte eines Stücks zählen für seinen Fußverkehr.</summary>
     public double FussRadius { get; init; } = 40;
 
-    /// <summary>Fußverkehr je Gebäude dieser Art (Schlüssel: Bausteinart, z. B. „einwohnerplatz“, „sonderbau“).</summary>
+    /// <summary>
+    /// Schlüssel in <see cref="FussGewicht"/>: Fußverkehr je bebauter Parzelle der Häuserzeilen; mit „:Kartenkennung“ dahinter der Wert einer Karte,
+    /// die deutlich abweicht.
+    /// </summary>
+    public const string Zeilenhaus = "zeilenhaus";
+
+    /// <summary>
+    /// Fußverkehr je bebauter Parzelle auf dieser Karte. Daten ohne den Schlüssel (Spielstände mit Datenversion 103) rechnen weiter wie damals:
+    /// jedes Haus wie ein Einwohnerplatz.
+    /// </summary>
+    public double ZeilenhausGewicht(string karte) =>
+        FussGewicht.TryGetValue($"{Zeilenhaus}:{karte}", out var g) || FussGewicht.TryGetValue(Zeilenhaus, out g) ? g
+        : FussGewicht.GetValueOrDefault(Bausteinart.Einwohnerplatz);
+
+    /// <summary>Fußverkehr je Gebäude dieser Art (Schlüssel: Bausteinart, z. B. „einwohnerplatz“, „sonderbau“, oder <see cref="Zeilenhaus"/>).</summary>
     public Dictionary<string, double> FussGewicht { get; init; } = new()
     {
         [Bausteinart.Einwohnerplatz] = 1, [Bausteinart.Wohnhausplatz] = 2, [Bausteinart.Werkstattplatz] = 2, [Bausteinart.Sonderbau] = 5,
+        [Zeilenhaus] = 0.25, [Zeilenhaus + ":greybox"] = 0.5,
     };
 
     /// <summary>Wie viele Karrenfahrten ein Punkt Fußverkehr wert ist.</summary>

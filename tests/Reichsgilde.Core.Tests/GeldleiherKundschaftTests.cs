@@ -64,7 +64,7 @@ static class GeldleiherKundschaftTests
     {
         ("Kundschaft: Daten – Start 0,5, je Jahr 0,1; ohne Abschnitt sofort voll vertraut; ein Wert über 1 fällt auf", () =>
         {
-            Pruefe.Gleich(103, Daten.Value.Version);
+            Pruefe.Gleich(104, Daten.Value.Version);
             Pruefe.Ungefaehr(0.5, Daten.Value.Geldleiher!.Kundschaft.Start, 1e-12);
             Pruefe.Ungefaehr(0.1, Daten.Value.Geldleiher!.Kundschaft.JeJahr, 1e-12);
             var ohne = Wirtschaftsdaten.AusJson(Json.Replace(Abschnitt + ",", ""));

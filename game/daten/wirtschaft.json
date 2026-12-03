@@ -1,5 +1,5 @@
 {
-  "version": 103,
+  "version": 104,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -1491,7 +1491,7 @@
     "verkehr": {
       "halten": 5, "voll": 50, "hoechstensJeJahr": 0.5, "verwildern": 0.2,
       "grundverkehr": { "Land": 40, "Haupt": 40 },
-      "fussRadius": 40, "fussGewicht": { "einwohnerplatz": 1, "wohnhausplatz": 2, "werkstattplatz": 2, "sonderbau": 5 }, "fussFaktor": 1
+      "fussRadius": 40, "fussGewicht": { "einwohnerplatz": 1, "wohnhausplatz": 2, "werkstattplatz": 2, "sonderbau": 5, "zeilenhaus": 0.25, "zeilenhaus:greybox": 0.5 }, "fussFaktor": 1
     },
     "verfall": { "Kies": 0.05, "Pflaster": 0.03 },
     "verfallSchwelle": 0.25,

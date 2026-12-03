@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Entwickler;
+using Reichsgilde.Core.Gefahren;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
@@ -71,6 +73,9 @@ static class ZeilenFolgenTests
         ("Zeilenfolgen: Zwei Häuser teilen sich den Rest einer Parzelle – nach dem Abriss des einen steht keine Lücke und keine Kulisse im anderen, auch nach dem Laden", GeteilterRest),
         ("Zeilenfolgen: Zwei schmale Lücken nebeneinander werden zusammen ein Haus; eine schmale zwischen Haus und Rest nimmt den Rest mit", SchmaleLueckenZusammen),
         ("Zeilenfolgen: Auch vor der Mauer stören sich über einem 2 m breiten Weg nur Haus und Vorplatz, nicht die Vorplätze", VorplaetzeVorDerMauer),
+        ("Zeilenfolgen: Wege – der Fußverkehr der Häuser summiert sich je Karte etwa wie früher der der Einwohnerplätze; Spielstände ohne den Schlüssel rechnen wie zuvor", Hausverkehr),
+        ("Zeilenfolgen: Wege – mit den ausgelieferten Daten treten die Wege in Köln, Greybox und Probestadt nach der Formel aus und verwildern", Austritt),
+        ("Zeilenfolgen: Blitz – das Feuer springt nicht auf ein Haus der Zeile über, das inzwischen einem Neubau gewichen ist", SprungAufAbgerissenes),
     };
 
     static void Blitz()
@@ -121,7 +126,7 @@ static class ZeilenFolgenTests
         var (_, koeln) = Stadt("koeln");
         var (unter, alle) = Gassen(koeln);
         var (ohne, _) = Gassen(Stadt("koeln", BauenTests.OhneZeilen(Json.Value)).W);
-        Pruefe.Wahr(alle > 50 && unter <= 7 && ohne > 20, $"Köln, Gassenstücke unter „halten“: {unter} von {alle} (vor den Häuserzeilen 7), ohne die Zeilen {ohne}");
+        Pruefe.Wahr(alle > 50 && unter is >= 2 and <= 9 && ohne > 20, $"Köln, Gassenstücke unter „halten“: {unter} von {alle} (vor den Häuserzeilen 7), ohne die Zeilen {ohne}");
 
         // Der Fußverkehr kommt aus der Belegung am Partiebeginn: Ein Neubau über der Zeile und das Laden ändern ihn nicht
         var (sim, w) = Stadt("greybox");
@@ -351,5 +356,82 @@ static class ZeilenFolgenTests
         // Auf derselben Seite bleibt der Abstand
         var n3 = Haus(w, "Haus Nachbar", 50_000);
         Pruefe.Wahr(b.Frontorte(n3, new WohnhausBauen(0, 0, 0, 0)).Where(o => o.Z < 0).All(o => SeitlicherAbstand(b.RechteckVon(o), r) >= 4 - 1e-6), "Abstand zum Nachbarn derselben Seite");
+    }
+
+    static Stadtwirtschaft Ausgeliefert(string karte) => Stadt(karte, File.ReadAllText(Datenpfad.Wirtschaft())).W;
+
+    static void Hausverkehr()
+    {
+        // Einwohnerplätze der Karten bis Datenversion 101 (main 58687265), je Gewicht 1
+        foreach (var (karte, frueher) in new[] { ("koeln", 69), ("greybox", 36), ("probestadt", 30), ("messstadt", 42) })
+        {
+            var w = Ausgeliefert(karte);
+            var haeuser = w.Bauen.ZeilenFronten!.Parzellen.Count(p => !p.StartFrei);
+            var summe = haeuser * w.Daten.Wegebau!.Verkehr.ZeilenhausGewicht(w.Karte!.Kennung);
+            Pruefe.Wahr(summe >= 0.8 * frueher && summe <= 1.2 * frueher, $"{karte}: {haeuser} Häuser, Summe {summe}, früher {frueher}");
+        }
+        // Daten ohne den Schlüssel (Spielstand mit Datenversion 103): wie ein Einwohnerplatz
+        var alt = JsonNode.Parse(File.ReadAllText(Datenpfad.Wirtschaft()))!;
+        var gewicht = alt["wegebau"]!["verkehr"]!["fussGewicht"]!.AsObject();
+        foreach (var k in gewicht.Select(x => x.Key).Where(k => k.StartsWith("zeilenhaus")).ToList()) gewicht.Remove(k);
+        Pruefe.Gleich(1.0, Wirtschaftsdaten.AusJson(alt.ToJsonString()).Wegebau!.Verkehr.ZeilenhausGewicht("greybox"));
+    }
+
+    static void Austritt()
+    {
+        foreach (var karte in new[] { "koeln", "greybox", "probestadt" })
+        {
+            var (sim, w) = Stadt(karte, File.ReadAllText(Datenpfad.Wirtschaft()));
+            var wb = w.Wegebau;
+            var v = wb.Daten!.Verkehr;
+            List<Belagabschnitt> Alle() => Enumerable.Range(0, w.Karte!.Wege.Count).SelectMany(wb.Stuecke).ToList();
+            var vorher = Alle();
+            Ticken(sim, Spielzeit.MinutenProTag + 1);
+            var nachher = Alle();
+            var (geprueft, gestiegen) = (0, 0);
+            for (var i = 0; i < vorher.Count; i++)
+            {
+                if (Wegbelag.IstBefestigt(vorher[i].Stufe) || nachher[i].Stufe != vorher[i].Stufe || nachher[i].Baustelle) continue;
+                var soll = Math.Clamp(vorher[i].Austritt + Math.Clamp((nachher[i].Verkehr - v.Halten) / v.Voll, -v.Verwildern, v.HoechstensJeJahr), 0, 1);
+                Pruefe.Ungefaehr(soll, nachher[i].Austritt, 1e-9);
+                geprueft++;
+                if (nachher[i].Austritt > vorher[i].Austritt) gestiegen++;
+            }
+            Pruefe.Wahr(geprueft > 100, $"{karte}: {geprueft} Stücke geprüft, {gestiegen} traten aus");
+        }
+    }
+
+    static void SprungAufAbgerissenes()
+    {
+        var daten = JsonNode.Parse(Json.Value)!;
+        daten["blitz"]!["sprung"]!["chanceJeStunde"] = 1;
+        daten["blitz"]!["chance"] = 0;
+        var (sim, w) = Stadt("koeln", daten.ToJsonString());
+        sim.EntwicklerErlaubt = true;
+        var b = w.Bauen;
+        var k = Haus(w, "Haus Funke", 100_000);
+        Ticken(sim, 300);
+        // Ein Bauort, der ein Haus der Zeile ganz überdeckt, und daneben ein anderes, in das der Blitz einschlägt
+        var abstand = w.Daten.Blitz!.Sprung!.Abstand;
+        var ziele = w.Blitz.Ziele().Where(z => z.Kennung.StartsWith("zeile:")).ToList();
+        BauBefehl? ort = null;
+        Blitzziel? weicht = null, getroffen = null;
+        foreach (var o in b.Frontorte(k, new WohnhausBauen(0, 0, 0, 0)))
+        {
+            var u = b.Ueberdeckt(b.RechteckVon(o)).Where(x => x.Platz.Zustand != Zeilenzustand.Frei).ToList();
+            if (u.FirstOrDefault(x => Math.Abs(x.Breite - x.Platz.Breite) < 1e-6) is not { } ganz) continue;
+            weicht = ziele.First(z => z.Kennung == $"zeile:{ganz.Platz.Nummer}");
+            getroffen = ziele.FirstOrDefault(z => u.All(x => z.Kennung != $"zeile:{x.Platz.Nummer}") && z.AbstandImQuadrat(weicht) <= abstand * abstand);
+            if (getroffen is null) continue;
+            ort = o;
+            break;
+        }
+        Pruefe.Wahr(ort is not null, "Bauort neben einem Haus der Zeile");
+        Pruefe.Wahr(sim.Bote.SofortAusfuehren(k, new EntwicklerBlitz(getroffen!.Kennung)).Erfolg, "Einschlag");
+        Pruefe.Wahr(w.Blitz.Anstehend.Any(j => j.Ziel.Kennung == weicht!.Kennung), "der Sprung ist gewürfelt");
+        Pruefe.Wahr(w.Ausfuehren(k, ort!).Erfolg, "gebaut");
+        Ticken(sim, 35);
+        Pruefe.Gleich(0, w.Blitz.Anstehend.Count);
+        Pruefe.Wahr(w.Blitz.Einschlaege.All(e => e.Ziel.Kennung != weicht!.Kennung), "auf das gewichene Haus springt nichts über");
     }
 }
