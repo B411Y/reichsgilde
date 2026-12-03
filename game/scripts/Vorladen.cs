@@ -60,14 +60,14 @@ public static class Vorladen
     };
 
     /// <summary>
-    /// Die Arrays der Neubau-Wohnhäuser (Außenwände, Innenräume, Häuserzeilen). Sie werden nur angefordert, wenn die Neubau-Wohnhäuser gebaut werden
-    /// (<see cref="NeubauSchalter.Wohnhaeuser"/>, Standard, ohne mit <c>--neubauprobe=0</c>): zusammen rund 400 MB, die ein Menü ohne sie nicht laden soll.
-    /// Wer sie im Normalspiel einschaltet, legt nur diesen Schalter um.
+    /// Die Arrays der Neubau-Wohnhäuser außen (Außenwände, Häuserzeilen). Sie werden nur angefordert, wenn die Neubau-Wohnhäuser gebaut werden
+    /// (<see cref="NeubauSchalter.Wohnhaeuser"/>, Standard, ohne mit <c>--neubauprobe=0</c>): zusammen rund 320 MB, die ein Menü ohne sie nicht laden soll.
+    /// Die vier Arrays der Innenräume (<c>innen_ebenen_*</c>, <c>innen_ao_ebenen</c>, zusammen rund 245 MB im Grafikspeicher) fehlen hier mit Absicht:
+    /// Sie braucht erst das Betreten eines Wohnhauses; <c>Stadtansicht.NeubauStoff</c> lädt sie dann über <see cref="Laden{T}"/> wie <c>GD.Load</c>.
     /// </summary>
     private static readonly string[] NeubauArrays =
     {
         Neubau + "haeuser_ebenen_albedo.png", Neubau + "haeuser_ebenen_normal.png", Neubau + "haeuser_ebenen_orm.png", Neubau + "haeuser_ao_ebenen.png",
-        Neubau + "innen_ebenen_albedo.png", Neubau + "innen_ebenen_normal.png", Neubau + "innen_ebenen_orm.png", Neubau + "innen_ao_ebenen.png",
         Neubau + "zeilen_ao_ebenen.png",
     };
 

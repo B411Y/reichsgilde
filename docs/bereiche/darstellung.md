@@ -1344,3 +1344,11 @@ Zwei Ideen aus dem Binbun-Sky-Paket (CC0), nur als Idee, ohne Code und ohne Raus
 | Schalter | `NeubauSchalter.Wohnhaeuser` (`Vorladen.cs`) ist an; `--neubauprobe=0` oder `aus` schaltet auf die alten Modelle zurück, `=1` bleibt gültig. Das Vorladen der Arrays hängt am selben Schalter | 02.12.2026 |
 | Modellwahl | Stufe 1 bis 3, Volk des Oberhaupts (Mensch, Zwerg, Elb, Halbling), Grundform fest aus dem Platz; alle 48 Außen- und Innenmodelle sind da. Fehlt eine Datei, steht das alte Modell (vorher Stufe 1 ohne Prüfung). Orks, Oger und Häuser ohne Familie: Haus der Menschen; Stufe 4 und 5 alt | 02.12.2026 |
 | Geprüft im Köln-Klicktest | Wohnstube und Hinterzimmer (`--innen=wohnhaus`), Winter und Schnee, Nacht mit Pixel-Look, Fahnen- und Wappenknoten im Modell, Bautafel und Abriss | 02.12.2026 |
+
+### Köln schneller: Vorbereitung ohne sichtbare Änderung (Außenstelle, Branch phase5/haeuserzeilen-int, ohne PR-Nummer)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Innen-Arrays erst beim Betreten | `Vorladen.NeubauArrays` fordert die vier Innen-Arrays (`innen_ebenen_albedo/normal/orm`, `innen_ao_ebenen`, zusammen etwa 245 MB BPTC mit Mipmaps) nicht mehr beim Start an; `NeubauStoff` holt sie über `Vorladen.Laden` (wie `GD.Load`) beim ersten Betreten eines Wohnhauses. Kein anderes Aussehen; das erste Betreten liegt hinter der Blende | 03.12.2026 |
+| Vögel: Passantenorte je Bild einmal | `PassantNahe` (`Stadtansicht.Voegel.cs`) liest Sichtbarkeit und Ort der Passanten je Bild einmal (ein Aufruf in die Engine je Passant) und nutzt die Liste für alle Vögel; gleiches Ergebnis wie vorher | 03.12.2026 |
+| Messung | Köln ist CPU-gebunden (GPU 3,1 ms von 6,0 bis 6,9 ms); Zahlen und Maßnahmenliste im Bericht der Außenstelle, nicht im Repository | 03.12.2026 |
