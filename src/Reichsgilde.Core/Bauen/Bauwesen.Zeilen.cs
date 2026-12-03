@@ -213,7 +213,7 @@ public sealed partial class Bauwesen
     /// entlang der Straße): an jeder Grenze eines Platzes oder Grundstücks beginnend oder endend. Ob dort gebaut werden darf, prüft
     /// <see cref="PlatzVerboten(BauBefehl)"/>.
     /// </summary>
-    private IEnumerable<(Frontstelle Stelle, Rechteck Rechteck)> Frontstellen(Stadtfronten fronten, double breite, BauBefehl vorlage)
+    internal IEnumerable<(Frontstelle Stelle, Rechteck Rechteck)> Frontstellen(Stadtfronten fronten, double breite, BauBefehl vorlage)
     {
         var grenzen = new Dictionary<string, List<double>>(StringComparer.Ordinal); // je Parzelle die Grenzen darin (nur nachgeschlagen)
         void Grenze(string parzelle, double u)
@@ -309,10 +309,7 @@ public sealed partial class Bauwesen
         foreach (var (u, t) in Stichpunkte(mass.Breite, mass.Tiefe, d.Raster))
         {
             var (x, z) = r.Punkt(u, t);
-            if (t >= d.Raster)
-                foreach (var weg in Karte!.Wege)
-                    if (weg.Linie.Count >= 2 && weg.Abstand(x, z) < weg.BreiteWirksam / 2)
-                        return $"Hier verläuft {(weg.Name != "" ? weg.Name : "ein Weg")}.";
+            if (t >= d.Raster && suche.WegBei(x, z) is { } weg) return $"Hier verläuft {(weg.Name != "" ? weg.Name : "ein Weg")}.";
             if (t < vorlauf) continue;
             var zone = suche.ZoneBei(x, z);
             if (zone is null) return "Hier ist keine Bauzone – gebaut wird nur in den Bauzonen.";
