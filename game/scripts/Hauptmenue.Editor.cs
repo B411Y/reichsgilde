@@ -40,8 +40,9 @@ public partial class Hauptmenue
 
         _editor = new CharaktereditorAnzeige { ZurueckAktion = () => Zeigen(_neu) };
         spalte.AddChild(_editor);
-        _editor.Reiter.AddChild(PortraetReiter());
-        _editor.Reiter.SetTabTitle(_editor.Reiter.GetTabCount() - 1, "Porträt");
+        var portraetScroll = new ScrollContainer { Name = "Porträt", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        portraetScroll.AddChild(PortraetReiter());
+        _editor.Reiter.AddChild(portraetScroll); // jede Seite im festen Rahmen der Reiter, notfalls rollt sie (die Tafel springt beim Reiterwechsel nicht)
 
         _editorFehler = EditorStil.Text(spalte, "", "EdFehler", "hinweis_breite");
         var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Theme = EditorStil.Thema, ThemeTypeVariation = "EdZeile" };
@@ -66,7 +67,7 @@ public partial class Hauptmenue
 
         var rechts = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
         rechts.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        EditorStil.Text(rechts, "Gemaltes Porträt (gilt in der Partie)", "EdHinweis", "hinweis_breite");
+        EditorStil.Text(rechts, "Gemaltes Porträt (gilt in der Partie)", "EdHinweis", "hinweis_schmal");
         EditorStil.Text(rechts, "Gesicht", "EdGruppe");
         var gesichter = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
         var gruppe = new ButtonGroup();

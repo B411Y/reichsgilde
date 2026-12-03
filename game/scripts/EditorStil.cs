@@ -21,12 +21,12 @@ public static class EditorStil
     public static Color Farbe(string name) => Thema.GetColor(name, Familie);
 
     /// <summary>
-    /// Die Hautfarbe zu den zwei Hautgenen (Helligkeit hell 0 bis dunkel 255, Ton rosig 0 bis grünlich 255): VORLÄUFIGE Mischung aus vier Farben des Themas
+    /// Die Hautfarbe zu den zwei Hautgenen (Helligkeit wie im Gen: 0 dunkel bis 255 hell, Ton rosig 0 bis grünlich 255): VORLÄUFIGE Mischung aus vier Farben des Themas
     /// für die Vorschau des Editors, bis die Darstellung ihre Farbtafel (Gen → Farbe, derselbe Weg wie im Spiel) liefert.
     /// </summary>
     public static Color HautAusGenen(int helligkeit, int ton)
     {
-        var basis = Farbe("haut_hell").Lerp(Farbe("haut_dunkel"), helligkeit / 255f);
+        var basis = Farbe("haut_dunkel").Lerp(Farbe("haut_hell"), helligkeit / 255f);
         var tint = Farbe("haut_rosig").Lerp(Farbe("haut_gruenlich"), ton / 255f);
         return new Color(basis.R * tint.R, basis.G * tint.G, basis.B * tint.B);
     }

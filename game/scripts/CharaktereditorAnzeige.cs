@@ -26,7 +26,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
     private ColorPicker _farbwaehler = null!;
     private CheckBox _alleFarben = null!;
     private HBoxContainer _schnellwahl = null!;
-    private bool _eingebaut, _ladeHaut;
+    private bool _eingebaut, _ladeHaut, _besucht;
 
     private Volk _volk = Volk.Mensch;
     private Geschlecht _geschlecht = Geschlecht.Mann;
@@ -69,10 +69,13 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _gesichtSeite.Name = "Gesicht";
         _hautSeite.Name = "Haut";
         _reiter.AddChild(_gesichtSeite);
-        _reiter.AddChild(_hautSeite);
+        var hautScroll = new ScrollContainer { Name = "Haut", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _hautSeite.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        hautScroll.AddChild(_hautSeite);
+        _reiter.AddChild(hautScroll);
         GesichtBauen();
         HautBauen();
-        VisibilityChanged += () => { if (IsVisibleInTree()) Callable.From(() => _reiter.GrabFocus()).CallDeferred(); };
+        VisibilityChanged += () => { if (IsVisibleInTree()) { _besucht = true; Callable.From(() => _reiter.GrabFocus()).CallDeferred(); } };
         _eingebaut = true;
         Aufbauen();
     }
@@ -88,7 +91,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
     public bool Setzen(Volk volk, Geschlecht geschlecht)
     {
         if (_gesetzt && volk == _volk && geschlecht == _geschlecht) return false;
-        var hinweis = _gesetzt;
+        var hinweis = _gesetzt && _besucht; // nur nach einem echten Wechsel, nicht beim ersten Öffnen der Seite
         _volk = volk;
         _geschlecht = geschlecht;
         _gesetzt = true;
@@ -96,6 +99,13 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         Aufbauen();
         _hinweis.Text = hinweis ? "Volk oder Geschlecht haben sich geändert: Kopf, Gesichtsregler und Haut stehen wieder auf dem Vorschlag des Volkes." : "";
         return true;
+    }
+
+    /// <summary>Neue Partie geöffnet: Der Vorschlag ist noch nicht gesehen, ein Wechsel von Volk oder Geschlecht zählt erst nach dem ersten Besuch von Schritt 2.</summary>
+    public void NeuStart()
+    {
+        _besucht = false;
+        _hinweis.Text = "";
     }
 
     public string? Fehler() => Wahl.Fehler(_volk, _geschlecht);
@@ -192,6 +202,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0),
             TooltipText = $"{gen.Name}: {gen.Beschreibung}\nMitte des Volkes: {mitte.Mittel}. Ziehen oder mit den Pfeiltasten verstellen.",
         };
+        schieber.SetMeta(Tooltips.NichtFesthalten, true); // Ziehen am Regler darf den Tooltip nicht festheften
         schieber.ValueChanged += wert =>
         {
             Wahl.Werte[gen.Kennung] = (int)wert;
@@ -245,6 +256,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
                 ThemeTypeVariation = "EdRegler", Step = EditorStil.Mass("regler_schritt"), FocusMode = FocusModeEnum.All, SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0), TooltipText = $"{gen.Name}, im Rahmen des Volkes: {gen.Beschreibung}",
             };
+            schieber.SetMeta(Tooltips.NichtFesthalten, true);
             schieber.ValueChanged += wert =>
             {
                 if (_ladeHaut) return;
@@ -299,7 +311,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         var (hMin, hMax) = Kopfkatalog.Spanne(hell, _volk);
         for (var i = 0; i < 5; i++)
         {
-            var helligkeit = (int)Math.Round(Mathf.Lerp(hMin, hMax, i / 4f)); // hell bis dunkel, der Ton bleibt in der Mitte des Volkes
+            var helligkeit = (int)Math.Round(Mathf.Lerp(hMax, hMin, i / 4f)); // hell bis dunkel (Gen: 255 = hell), der Ton bleibt in der Mitte des Volkes
             var tonWert = ton.Grenzen(_volk).Mittel;
             var knopf = EditorStil.Knopf(_schnellwahl, "", () => HautWaehlen(helligkeit, tonWert), tipp: "Hautton", breite: "");
             knopf.CustomMinimumSize = new Vector2(EditorStil.Mass("schnellfeld"), EditorStil.Mass("schnellfeld"));
