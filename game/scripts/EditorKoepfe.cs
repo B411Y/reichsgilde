@@ -3,8 +3,8 @@ using Godot;
 
 namespace Reichsgilde;
 
-/// <summary>Ein Kopf des Editors: Name der Kopfform im Kern, Modell, Hautmaske und Hautbezug (OKLab) für den Hautfarben-Shader.</summary>
-public sealed record KopfZeile(string Kopf, string Modell, string Hautmaske, float[] Hautbezug);
+/// <summary>Ein Kopf des Editors: Name der Kopfform im Kern, Modell, Hautmaske und Hautbezug (OKLab) für den Hautfarben-Shader, optional eigener Bezug der Ohren (leer = wie Kopf).</summary>
+public sealed record KopfZeile(string Kopf, string Modell, string Hautmaske, float[] Hautbezug, float[] HautbezugOhr);
 
 /// <summary>Ein Regler am Kopf: die Formschlüssel, die das Gen bewegt, und der größte Ausschlag (0 bis 1).</summary>
 public sealed record FormZeile(string[] Formschluessel, float Grenze);
@@ -62,8 +62,9 @@ public static class EditorKoepfe
             foreach (var z in k.RootElement.GetProperty("koepfe").EnumerateArray())
             {
                 var bezug = z.TryGetProperty("hautbezug", out var b) ? b.EnumerateArray().Select(x => x.GetSingle()).ToArray() : Array.Empty<float>();
+                var ohrBezug = z.TryGetProperty("hautbezug_ohr", out var ob) ? ob.EnumerateArray().Select(x => x.GetSingle()).ToArray() : Array.Empty<float>();
                 var name = z.GetProperty("kopf").GetString() ?? "";
-                _koepfe[name] = new KopfZeile(name, z.GetProperty("modell").GetString() ?? "", z.TryGetProperty("hautmaske", out var m) ? m.GetString() ?? "" : "", bezug);
+                _koepfe[name] = new KopfZeile(name, z.GetProperty("modell").GetString() ?? "", z.TryGetProperty("hautmaske", out var m) ? m.GetString() ?? "" : "", bezug, ohrBezug);
             }
             using var f = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://daten/editor_formschluessel.json"));
             foreach (var g in f.RootElement.GetProperty("gene").EnumerateObject())
