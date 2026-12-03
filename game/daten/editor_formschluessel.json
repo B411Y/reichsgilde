@@ -12,6 +12,12 @@
     "lippen": { "formschluessel": ["GR_lippe_oben", "GR_lippe_unten"], "grenze": 1.0 },
     "kinn": { "formschluessel": ["GR_kinn_vor"], "grenze": 1.0 },
     "wangenknochen": { "formschluessel": ["GR_wangen_knochen"], "grenze": 1.0 },
-    "brauenwulst": { "formschluessel": ["GR_brauen_wulst"], "grenze": 1.0 }
+    "brauenwulst": { "formschluessel": ["GR_brauen_wulst"], "grenze": 1.0 },
+    "ohren_abstehen": { "formschluessel": ["GR_ohr_abstehen"], "grenze": 1.0 },
+    "ohren_hoehe": { "formschluessel": ["GR_ohr_hoehe"], "grenze": 1.0 },
+    "augen_hoehe": { "formschluessel": ["GR_auge_hoehe"], "grenze": 1.0 },
+    "nase_spitze": { "formschluessel": ["GR_nase_spitze"], "grenze": 1.0 },
+    "mund_hoehe": { "formschluessel": ["GR_mund_hoehe"], "grenze": 1.0 },
+    "kinn_laenge": { "formschluessel": ["GR_kinn_laenge"], "grenze": 1.0 }
   }
 }

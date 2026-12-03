@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "beschreibung": "Die Gen-Vorlage des Erbguts (Phase 1 des Charakter-Editors). Jede Person trägt je Gen zwei Allele (0–255); eines ist sichtbar. Alle Völker teilen dieselbe Skala (0 = sehr wenig, 255 = sehr viel); Mann und Frau teilen die Werte (eigene Formen gibt ihnen die Darstellung); beiFrauen = bei Frauen zeigt sich statt dieses Gens ein anderes (der Bart). Je Volk: min/max = Grenzen, die immer halten; mittel und streuung = Glockenkurve, gewürfelt höchstens ±2 Streuungen vom Mittel (die Korrelationen können einen Wert darüber hinaus schieben, aber nie über min/max). dominanz = Chance in Prozent, dass das höhere Allel sichtbar wird (50 = Zufall). mutation = höchstens so viel weicht ein vererbtes Allel ab. alter = Verschiebung des sichtbaren Werts nach Menschenjahren (für die Darstellung). Erklärung: docs/spielbuch/erbgut.md",
   "gene": [
     {
@@ -525,6 +525,84 @@
         "Halbling": { "min":  65, "mittel": 140, "max": 215, "streuung": 30 },
         "Ork":      { "min":  35, "mittel": 110, "max": 185, "streuung": 30 },
         "Oger":     { "min":  25, "mittel": 100, "max": 175, "streuung": 30 }
+      }
+    },
+    {
+      "kennung": "ohren_abstehen", "name": "Abstehende Ohren", "art": "Merkmal",
+      "beschreibung": "0 = eng anliegend, 255 = weit abstehend.",
+      "dominanz": 50, "mutation": 3,
+      "voelker": {
+        "Mensch":  { "min":  65, "mittel": 120, "max": 175, "streuung": 22 },
+        "Zwerg":   { "min":  70, "mittel": 125, "max": 180, "streuung": 22 },
+        "Elb":     { "min":  55, "mittel":  95, "max": 135, "streuung": 16 },
+        "Halbling":{ "min": 115, "mittel": 155, "max": 195, "streuung": 16 },
+        "Ork":     { "min": 100, "mittel": 150, "max": 200, "streuung": 20 },
+        "Oger":    { "min": 105, "mittel": 155, "max": 205, "streuung": 20 }
+      }
+    },
+    {
+      "kennung": "ohren_hoehe", "name": "Ohrenhöhe", "art": "Merkmal",
+      "beschreibung": "0 = tief angesetzt, 255 = hoch angesetzt.",
+      "dominanz": 50, "mutation": 3,
+      "voelker": {
+        "Mensch":  { "min":  70, "mittel": 125, "max": 180, "streuung": 22 },
+        "Zwerg":   { "min":  75, "mittel": 120, "max": 165, "streuung": 18 },
+        "Elb":     { "min": 110, "mittel": 150, "max": 190, "streuung": 16 },
+        "Halbling":{ "min":  80, "mittel": 125, "max": 170, "streuung": 18 },
+        "Ork":     { "min":  85, "mittel": 130, "max": 175, "streuung": 18 },
+        "Oger":    { "min":  65, "mittel": 110, "max": 155, "streuung": 18 }
+      }
+    },
+    {
+      "kennung": "augen_hoehe", "name": "Augenhöhe", "art": "Merkmal",
+      "beschreibung": "0 = tief im Gesicht, 255 = hoch im Gesicht.",
+      "dominanz": 50, "mutation": 3,
+      "voelker": {
+        "Mensch":  { "min":  70, "mittel": 125, "max": 180, "streuung": 22 },
+        "Zwerg":   { "min":  70, "mittel": 115, "max": 160, "streuung": 18 },
+        "Elb":     { "min":  95, "mittel": 135, "max": 175, "streuung": 16 },
+        "Halbling":{ "min":  75, "mittel": 120, "max": 165, "streuung": 18 },
+        "Ork":     { "min":  80, "mittel": 125, "max": 170, "streuung": 18 },
+        "Oger":    { "min":  90, "mittel": 135, "max": 180, "streuung": 18 }
+      }
+    },
+    {
+      "kennung": "nase_spitze", "name": "Nasenspitze", "art": "Merkmal",
+      "beschreibung": "0 = hängend, 255 = nach oben gebogen.",
+      "dominanz": 50, "mutation": 3,
+      "voelker": {
+        "Mensch":  { "min":  65, "mittel": 125, "max": 185, "streuung": 24 },
+        "Zwerg":   { "min":  45, "mittel":  95, "max": 145, "streuung": 20 },
+        "Elb":     { "min": 100, "mittel": 140, "max": 180, "streuung": 16 },
+        "Halbling":{ "min": 100, "mittel": 145, "max": 190, "streuung": 18 },
+        "Ork":     { "min": 110, "mittel": 155, "max": 200, "streuung": 18 },
+        "Oger":    { "min":  90, "mittel": 135, "max": 180, "streuung": 18 }
+      }
+    },
+    {
+      "kennung": "mund_hoehe", "name": "Mundhöhe", "art": "Merkmal",
+      "beschreibung": "0 = tief, nah am Kinn, 255 = hoch, nah an der Nase.",
+      "dominanz": 50, "mutation": 3,
+      "voelker": {
+        "Mensch":  { "min":  70, "mittel": 125, "max": 180, "streuung": 22 },
+        "Zwerg":   { "min":  80, "mittel": 125, "max": 170, "streuung": 18 },
+        "Elb":     { "min":  80, "mittel": 120, "max": 160, "streuung": 16 },
+        "Halbling":{ "min":  85, "mittel": 130, "max": 175, "streuung": 18 },
+        "Ork":     { "min":  75, "mittel": 120, "max": 165, "streuung": 18 },
+        "Oger":    { "min":  70, "mittel": 115, "max": 160, "streuung": 18 }
+      }
+    },
+    {
+      "kennung": "kinn_laenge", "name": "Kinnlänge", "art": "Merkmal",
+      "beschreibung": "0 = kurz, 255 = lang nach unten gezogen. Wie weit es vorsteht, sagt das Gen „Kinn“.",
+      "dominanz": 50, "mutation": 3,
+      "voelker": {
+        "Mensch":  { "min":  65, "mittel": 125, "max": 185, "streuung": 24 },
+        "Zwerg":   { "min": 100, "mittel": 145, "max": 190, "streuung": 18 },
+        "Elb":     { "min":  90, "mittel": 130, "max": 170, "streuung": 16 },
+        "Halbling":{ "min":  55, "mittel": 100, "max": 145, "streuung": 18 },
+        "Ork":     { "min": 105, "mittel": 150, "max": 195, "streuung": 18 },
+        "Oger":    { "min": 120, "mittel": 165, "max": 210, "streuung": 18 }
       }
     }
   ],

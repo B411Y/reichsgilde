@@ -129,7 +129,8 @@ public sealed class Erbgut
     /// des Volkes (falls die Vorlage sie inzwischen enger gezogen hat).
     /// </summary>
     /// <param name="gene">Die Kennungen in der Reihenfolge von <paramref name="text"/> (null = ein Spielstand von vor dem Erbgut).</param>
-    /// <param name="freiesGesicht">Oberhaupt aus dem Charaktereditor: Das sichtbare Allel der Gesichtsgene darf außerhalb des Volksrahmens liegen.</param>
+    /// <param name="freiesGesicht">Oberhaupt aus dem Charaktereditor: Das sichtbare Allel der Gesichtsgene darf außerhalb des Volksrahmens liegen (<see cref="Kopfkatalog.Spanne"/>);
+    /// fehlende Gesichtsgene zeigen das Volksmittel, nur ihr verdecktes Allel entsteht wie bei der Geburt.</param>
     /// <exception cref="InvalidDataException">Wenn Text und Genliste nicht zusammenpassen.</exception>
     internal static Erbgut AusSpielstand(Erbgutvorlage vorlage, int startwert, Volk volk, IReadOnlyList<string>? gene, string? text,
         Erbgut? vater, Erbgut? mutter, bool freiesGesicht = false)
@@ -147,7 +148,8 @@ public sealed class Erbgut
             {
                 if (vorlage.Gen(gene[j]) is not { } gen || bekannt[gen.Index]) continue; // unbekannt (oder doppelt): weg
                 var g = gen.Grenzen(volk);
-                allele[2 * gen.Index] = freiesGesicht && Kopfkatalog.IstGesichtsgen(gen) ? gelesen[2 * j] : (byte)g.Begrenzen(gelesen[2 * j]);
+                var (min, max) = freiesGesicht ? Kopfkatalog.Spanne(gen, volk) : (g.Min, g.Max);
+                allele[2 * gen.Index] = (byte)Math.Clamp((int)gelesen[2 * j], min, max);
                 allele[2 * gen.Index + 1] = (byte)g.Begrenzen(gelesen[2 * j + 1]);
                 bekannt[gen.Index] = true;
             }
@@ -159,6 +161,10 @@ public sealed class Erbgut
             else GenWuerfeln(gen, startwert, volk, allele);
         }
         if (!mitEltern) KorrelationenAnwenden(vorlage, volk, allele, i => !bekannt[i]);
+        // Im Editor gestaltetes Gesicht: ein Gesichtsgen, das es damals noch nicht gab, zeigt die Mitte des Volkes (Regler 0), damit das Gesicht bleibt
+        if (freiesGesicht)
+            foreach (var gen in vorlage.Gene.Where(g => !bekannt[g.Index] && Kopfkatalog.IstGesichtsgen(g)))
+                allele[2 * gen.Index] = (byte)gen.Grenzen(volk).Mittel;
         return new Erbgut(vorlage, allele);
     }
 
