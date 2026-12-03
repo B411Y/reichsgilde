@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Partie;
@@ -68,6 +69,8 @@ static class ZeilenFolgenTests
         ("Zeilenfolgen: Eine Lücke unter 3 m fällt nach der Frist dem angrenzenden Haus derselben Parzelle zu", SchmaleLuecke),
         ("Zeilenfolgen: Über einer 2 m breiten Gasse dürfen sich die Vorplätze zweier Fronthäuser überdecken", Vorplaetze),
         ("Zeilenfolgen: Zwei Häuser teilen sich den Rest einer Parzelle – nach dem Abriss des einen steht keine Lücke und keine Kulisse im anderen, auch nach dem Laden", GeteilterRest),
+        ("Zeilenfolgen: Zwei schmale Lücken nebeneinander werden zusammen ein Haus; eine schmale zwischen Haus und Rest nimmt den Rest mit", SchmaleLueckenZusammen),
+        ("Zeilenfolgen: Auch vor der Mauer stören sich über einem 2 m breiten Weg nur Haus und Vorplatz, nicht die Vorplätze", VorplaetzeVorDerMauer),
     };
 
     static void Blitz()
@@ -277,5 +280,76 @@ static class ZeilenFolgenTests
         Pruefe.Wahr(w.Ausfuehren(k2, b.Frontorte(k2, new WohnhausBauen(0, 0, 0, 0)).Last()).Erfolg, "B zieht um");
         Ticken(sim, 6 * Spielzeit.MinutenProTag);
         BelegungStimmt(w, "B abgerissen");
+    }
+
+    /// <summary>Das Objekt des Spielstands mit der Belegung der Zeilen.</summary>
+    static JsonObject? Zeilenstand(JsonNode? n) => n switch
+    {
+        JsonObject o when o.Any(x => x.Key.Equals("geaendert", StringComparison.OrdinalIgnoreCase)) && o.Any(x => x.Key.Equals("plaetze", StringComparison.OrdinalIgnoreCase)) => o,
+        JsonObject o => o.Select(x => Zeilenstand(x.Value)).FirstOrDefault(x => x is not null),
+        JsonArray a => a.Select(Zeilenstand).FirstOrDefault(x => x is not null),
+        _ => null,
+    };
+
+    static void SchmaleLueckenZusammen()
+    {
+        var (sim, w) = Stadt("koeln");
+        var b = w.Bauen;
+        var k = Haus(w, "Haus Schmal", 100_000);
+        Pruefe.Wahr(w.Ausfuehren(k, b.Frontorte(k, new WohnhausBauen(0, 0, 0, 0)).First()).Erfolg, "ein Haus, damit der Stand Zeilen hat");
+        var belegt = b.Grundstuecke.SelectMany(g => g.Parzellen).Select(x => x.Parzelle).ToHashSet();
+        var vier = b.ZeilenFronten!.Parzellen.First(p => !belegt.Contains(p.Kennung) && Math.Abs(p.Breite - 4) < 1e-6).Kennung;
+        var acht = b.ZeilenFronten.Parzellen.First(p => !belegt.Contains(p.Kennung) && Math.Abs(p.Breite - 8) < 1e-6).Kennung;
+        // Im Spielstand beide Parzellen teilen (so schmale Stücke nebeneinander entstehen im Spiel nur selten)
+        var wurzel = JsonNode.Parse(Speicherung.Speichern(sim, k, DateTime.UnixEpoch))!;
+        var stand = Zeilenstand(wurzel)!;
+        string Name(string n) => stand.First(x => x.Key.Equals(n, StringComparison.OrdinalIgnoreCase)).Key;
+        var gross = char.IsUpper(Name("plaetze")[0]);
+        string Feld(string n) => gross ? n : char.ToLowerInvariant(n[0]) + n[1..];
+        var frist = w.Uhr.VergangeneMinuten + 5;
+        var nummer = 100_000;
+        void Stueck(string parzelle, double von, double bis, Zeilenzustand zustand, long? freiBis)
+        {
+            var o = new JsonObject { [Feld("Nummer")] = nummer++, [Feld("Parzelle")] = parzelle, [Feld("Von")] = von, [Feld("Bis")] = bis, [Feld("Zustand")] = zustand.ToString() };
+            if (freiBis is { } f) o[Feld("FreiBis")] = f;
+            stand[Name("plaetze")]!.AsArray().Add(o);
+        }
+        foreach (var p in new[] { vier, acht }) stand[Name("geaendert")]!.AsArray().Add(p);
+        Stueck(vier, 0, 2, Zeilenzustand.Frei, null);
+        Stueck(vier, 2, 4, Zeilenzustand.Frei, frist);
+        Stueck(acht, 0, 4, Zeilenzustand.Kulisse, null);
+        Stueck(acht, 4, 6, Zeilenzustand.Frei, frist);
+        Stueck(acht, 6, 8, Zeilenzustand.Frei, null);
+        var (kopie, _) = Speicherung.Laden(wurzel.ToJsonString());
+        Ticken(kopie, 10);
+        foreach (var (parzelle, breite) in new[] { (vier, 4.0), (acht, 8.0) })
+        {
+            var hier = kopie.Wirtschaft!.Bauen.Zeilenplaetze.Where(p => p.Parzelle.Kennung == parzelle).ToList();
+            Pruefe.Wahr(hier is [{ Zustand: not Zeilenzustand.Frei, FreiBis: null }] && Math.Abs(hier[0].Breite - breite) < 1e-6,
+                $"{parzelle}: " + string.Join(", ", hier.Select(p => $"{p.Von}–{p.Bis} {p.Zustand} {p.FreiBis}")));
+        }
+    }
+
+    /// <summary>Wie <see cref="SchmaleGasse"/>, aber vor der Mauer (Einzelhäuser).</summary>
+    static string SchmalerWegVorDerMauer => SchmaleGasse.Replace("gassentest", "wegtest").Replace("Gassenstadt", "Wegstadt").Replace("mauerring", "vorstadt")
+        .Replace("[[-150, -150], [150, -150], [150, 150], [-150, 150]]", "[[-150, 100], [150, 100], [150, 250], [-150, 250]]").Replace("[0, -80]", "[0, 180]");
+
+    static void VorplaetzeVorDerMauer()
+    {
+        var (_, w) = Stadt(SchmalerWegVorDerMauer);
+        var b = w.Bauen;
+        Pruefe.Wahr(b.ZeilenFronten!.Abschnitte.Count > 1 && b.ZeilenFronten.Abschnitte.All(a => !a.Zeile), "nur Einzelhäuser, auf beiden Seiten");
+        var (k1, k2) = (Haus(w, "Haus Nord", 50_000), Haus(w, "Haus Süd", 50_000));
+        // Zwei Stellen gegenüber, beide vorher frei, deren Vorplätze sich überdecken
+        var orte = b.Frontorte(k1, new WohnhausBauen(0, 0, 0, 0));
+        var (nord, sued) = orte.Where(o => o.Z < 0).SelectMany(n => orte.Where(o => o.Z > 0).Select(s => (n, s)))
+            .First(x => b.RechteckVon(x.n).Ueberlappt(b.RechteckVon(x.s)));
+        Pruefe.Wahr(w.Ausfuehren(k1, nord).Erfolg, "Haus im Norden");
+        var r = b.RechteckVon(nord);
+        var bau = w.Ausfuehren(k2, sued);
+        Pruefe.Wahr(bau.Erfolg, "gegenüber erlaubt, nur die Vorplätze überdecken sich: " + bau.Meldung);
+        // Auf derselben Seite bleibt der Abstand
+        var n3 = Haus(w, "Haus Nachbar", 50_000);
+        Pruefe.Wahr(b.Frontorte(n3, new WohnhausBauen(0, 0, 0, 0)).Where(o => o.Z < 0).All(o => SeitlicherAbstand(b.RechteckVon(o), r) >= 4 - 1e-6), "Abstand zum Nachbarn derselben Seite");
     }
 }
