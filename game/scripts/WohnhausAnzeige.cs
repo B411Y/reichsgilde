@@ -461,7 +461,7 @@ public partial class WohnhausAnzeige : PanelContainer
         if (stand == _raumStand) return;
         _raumStand = stand;
         UiHilfe.KinderEntfernen(_raumListe);
-        FensterStil.Text(_raumListe, "Räume zum Anbauen (endgültig)", "WohnraumTitel", Breite);
+        FensterStil.Text(_raumListe, "Räume zum Anbauen (endgültig)", "TafelAkzent", Breite);
         foreach (var z in zeilen)
         {
             var kopf = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
@@ -476,7 +476,7 @@ public partial class WohnhausAnzeige : PanelContainer
             {
                 var frage = new VBoxContainer();
                 kopf.AddChild(frage);
-                FensterStil.Text(frage, $"Endgültig, {preisText}. Anbauen?", "WohnraumTitel", FensterStil.Mass("wohnraum_frage_breite"));
+                FensterStil.Text(frage, $"Endgültig, {preisText}. Anbauen?", "TafelAkzent", FensterStil.Mass("wohnraum_frage_breite"));
                 var jn = new HBoxContainer();
                 frage.AddChild(jn);
                 KleinerKnopf(jn, () => { _raumFrage = null; Senden(new RaumAnbauen(kennung)); }).Text = "Ja";
