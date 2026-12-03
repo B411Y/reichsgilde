@@ -113,7 +113,7 @@ public sealed class EinstellungenAnzeige
 
     private static readonly (Feinheiten Stufe, string Name)[] Sichtweiten =
     {
-        (Feinheiten.Nah, "Nah (empfohlen)"), (Feinheiten.Mittel, "Mittel"), (Feinheiten.Weit, "Weit"),
+        (Feinheiten.Nah, "Nah"), (Feinheiten.Mittel, "Mittel"), (Feinheiten.Weit, "Weit (empfohlen)"),
     };
 
     private static readonly (Bodenqualitaet Stufe, string Name, string Erklaerung)[] Bodenstufen =
