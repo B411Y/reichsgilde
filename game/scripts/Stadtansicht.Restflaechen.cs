@@ -189,7 +189,8 @@ public partial class Stadtansicht
     {
         _fuellFlaechen.Clear();
         _fuellThemen = new();
-        if (FuellungAus || karte.Restflaechen is not { Count: > 0 } liste || FuellRezepte() is not { } rezepte) return;
+        if (FuellungAus || FuellRezepte() is not { } rezepte) return;
+        var liste = karte.RestflaechenOderLeer();
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         foreach (var r in liste)
         {
@@ -200,6 +201,7 @@ public partial class Stadtansicht
                 kaesten.Add((kasten, formate.TryGetValue(kasten.Format, out var teile) ? KastenFuellen(teile, karte.Kennung, r.Kennung, kasten) : new List<Fuellteil>()));
             _fuellFlaechen[r.Kennung] = kaesten;
         }
+        BaulandAusKarte(karte, rezepte); // freies Bauland: Gras und Gärten (Stadtansicht.Bauland.cs)
         if (Wasserarten.Startoption("fuellung") == "liste") // nur für Bilder: wo welches Thema liegt
             foreach (var r in liste.Where(r => _fuellThemen.ContainsKey(r.Kennung)))
             {

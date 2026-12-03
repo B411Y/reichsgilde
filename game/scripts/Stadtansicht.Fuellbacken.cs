@@ -118,6 +118,7 @@ public partial class Stadtansicht
         if (_fuellFlaechen.Count == 0) return;
 
         var frei = Naturfreiraum.Aus(karte, Modellmass);
+        BaulandBelegtLesen();
         var weggelassen = 0;
         var anteil = Fenster.NaturDichte / 100f;
         // Zellen: Restflächen desselben Themas, die nah beieinander liegen (höchstens FuellAbstand m Lücke, die Zelle nie breiter als FuellGroesst m), bilden eine Zelle (Schatten, Ausblenden)
@@ -128,7 +129,7 @@ public partial class Stadtansicht
             var teile = new List<Fuellteil>();
             foreach (var (kasten, kastenTeile) in kaesten)
             {
-                if (Restflaechenfuellung.Bebaut(kasten, frei)) { weggelassen++; continue; }
+                if (Restflaechenfuellung.Bebaut(kasten, frei) || (kennung.StartsWith("BL_", StringComparison.Ordinal) && BaulandBelegt(kasten))) { weggelassen++; continue; }
                 teile.AddRange(kastenTeile);
             }
             if (teile.Count == 0) continue;
@@ -294,6 +295,7 @@ public partial class Stadtansicht
     {
         BrunnenNachZoom(); // Strahl des Marktbrunnens nur nah (Stadtansicht.Brunnen.cs)
         if (Wasserarten.Startoption("fuellung") == "vergleich") FuellungVergleich();
+        BaulandNachfuehren(delta);
         if (_fuellKarte is null || _fuellZellen.Count == 0) return;
         if (_fuellDichte != Fenster.NaturDichte)
         {

@@ -42,6 +42,9 @@ public partial class Stadtansicht
 
     private readonly Dictionary<string, string> _zeilenDach = new();
     private readonly Dictionary<string, List<(Vector2 Mitte, float Drehung, Vector2 Halb)>> _zeilenSperren = new();
+
+    /// <summary>Die Körper der Häuser je Abschnitt genau (Lage der Mitte am Boden samt Drehung, halbe Breite und Tiefe): Träger der Flammen eines Blitzbrandes (<c>Stadtansicht.Blitzbrand.cs</c>).</summary>
+    private readonly Dictionary<string, List<(Transform3D Lage, Vector2 Halb)>> _zeilenKoerper = new();
     private readonly Dictionary<string, (Node3D Knoten, string Zeichen)> _zeilenAbschnitte = new();
     private readonly HashSet<int> _zeilenEinwohner = new();
     private Zeilenbelegung.Mischung? _zeilenMischung;
@@ -242,6 +245,7 @@ public partial class Stadtansicht
         if (!_zeilenAbschnitte.TryGetValue(abschnitt, out var alt)) return;
         KnotenEntfernen(alt.Knoten);
         EgoMauerTeileEntfernen($"Zeile {abschnitt} ");
+        _zeilenKoerper.Remove(abschnitt);
         if (_zeilenSperren.Remove(abschnitt, out var sperren)) GrasBereichNeu(SperrRahmen(sperren));
     }
 
@@ -270,6 +274,7 @@ public partial class Stadtansicht
         static int Schluessel(Zeilenbelegung.Haus h) => (int)(Zeilenplan.Streuwert(h.Parzelle + "|" + Mathf.RoundToInt((float)h.Von * 10)) & 0x7fffffff);
         var wahl = Zeilenplan.VariantenWahl("", haeuser.Select(h => (h.Satz, h.Modul, Schluessel(h))).ToList(), Varianten);
         var sperren = new List<(Vector2, float, Vector2)>();
+        var koerperListe = new List<(Transform3D, Vector2)>();
         var klotz = new SurfaceTool();
         klotz.Begin(Mesh.PrimitiveType.Triangles);
         for (var i = 0; i < haeuser.Count; i++)
@@ -299,6 +304,7 @@ public partial class Stadtansicht
                 var ein = Zeilenplan.StellungVon(l.Modul) == Zeilenplan.Stellung.Giebel ? Zeilenplan.Ein : 0f;
                 var halb = new Vector3(l.Breite / 2f - ein, 2f, Zeilenplan.Tiefe / 2f);
                 EgoMauerTeil(new Aabb(-halb, halb * 2f), gerade * new Transform3D(Basis.Identity, new Vector3(l.Breite / 2f, 2f, -Zeilenplan.Tiefe / 2f)), $"Zeile {abschnitt} Haus {i}");
+                koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(l.Breite / 2f, 0, -Zeilenplan.Tiefe / 2f)), new Vector2(l.Breite / 2f - ein, Zeilenplan.Tiefe / 2f)));
                 sperren.Add((new Vector2((float)mx, (float)mz), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(l.Breite / 2f, Zeilenplan.Tiefe / 2f)));
             }
             ZeilenKlotz(klotz, h, y, putz);
@@ -321,6 +327,7 @@ public partial class Stadtansicht
         if (sperren.Count > 0)
         {
             _zeilenSperren[abschnitt] = sperren;
+            _zeilenKoerper[abschnitt] = koerperListe;
             GrasBereichNeu(SperrRahmen(sperren));
         }
         return knoten;

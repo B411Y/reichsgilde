@@ -89,7 +89,7 @@ public partial class Stadtansicht
     {
         if (_netz.Knoten.Count == 0) return null;
         var haus = new Vector3((float)e.Ziel.X, 0, (float)e.Ziel.Z);
-        var halb = 4f;
+        var halb = e.Ziel.HalbX > 0 && e.Ziel.HalbZ > 0 ? (float)Math.Min(e.Ziel.HalbX, e.Ziel.HalbZ) : 4f; // ohne Modell (Haus der Zeilen) die halbe Breite des Hauses aus dem Kern
         if (modell is not null && IsInstanceValid(modell.Wurzel))
         {
             var (min, max) = WeltUmriss(modell.Wurzel);
