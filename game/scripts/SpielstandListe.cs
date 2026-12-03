@@ -37,8 +37,8 @@ public partial class SpielstandListe : VBoxContainer
         {
             var hinweis = new Label
             {
-                Text = $"{Spielstaende.Veraltete} {(Spielstaende.Veraltete == 1 ? "älterer Spielstand stammt" : "ältere Spielstände stammen")} aus der Zeit des 24-Stunden-Tags " +
-                       $"und {(Spielstaende.Veraltete == 1 ? "lässt" : "lassen")} sich nicht mehr laden.",
+                Text = $"{Spielstaende.Veraltete} {(Spielstaende.Veraltete == 1 ? "älterer Spielstand stammt" : "ältere Spielstände stammen")} aus einer älteren Version (Spielstand zu alt) " +
+                       $"und {(Spielstaende.Veraltete == 1 ? "lässt" : "lassen")} sich seit den Häuserzeilen nicht mehr laden – bitte eine neue Partie beginnen.",
                 AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(440, 0),
             };
             hinweis.AddThemeFontSizeOverride("font_size", 12);

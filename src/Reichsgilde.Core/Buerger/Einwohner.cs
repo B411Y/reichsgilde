@@ -147,5 +147,17 @@ public enum Hausart
     Ratsherrenhaus,
 }
 
-/// <summary>Ein Haus in der Stadt, in dem Einwohner wohnen. Wo es steht, entscheidet die Darstellung.</summary>
-public sealed record Stadthaus(int Nummer, Hausart Art);
+/// <summary>
+/// Ein Haus in der Stadt, in dem Einwohner wohnen. Mit Häuserzeilen steht es auf einem Platz einer Zeile (<see cref="Platz"/>, Häuserzeilen PR 3);
+/// sonst entscheidet die Darstellung, wo es steht.
+/// </summary>
+public sealed record Stadthaus(int Nummer, Hausart Art)
+{
+    /// <summary>Nummer des <see cref="Bauen.Zeilenplatz"/>, auf dem das Haus steht (0: keiner – ohne Zeilen oder kein Platz frei).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Platz { get; init; }
+
+    /// <summary>Das Haus musste einem Neubau weichen und fand noch keinen neuen Platz – es zieht ein, sobald einer frei wird.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SuchtPlatz { get; init; }
+}

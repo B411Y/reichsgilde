@@ -71,6 +71,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Zunftlade, Teil 2) Dunkel geblieben: Hauptmenü, Ladebildschirm, Kartenwerkstatt, die Einstellungen im Hauptmenü (im Spiel liegen sie auf Pergament), der 3D-Faltbrief, der Entscheidungsbrief (Teil 4), das Hinterzimmer (eigenes Thema, getrennt gebaut).
 - (von Kern) Seit der Halt der Ratssitzung entfernt ist (30.11.2026): `RatssitzungAnzeige.AmZug` wird nur noch mit `null` ausgelöst (Hervorhebung des Sitzes in `Stadtansicht.Ratssitzung.cs` ungenutzt), und `Hauptszene.SitzungErgebnisAnsagen` fragt `_simulation.Ratssitzung is not null` – das ist zwischen zwei Bildern nie wahr, die Wahl-Ansage des Haushofmeisters kommt in der Wiedergabe darum nie. Entfernen bzw. auf die Wiedergabe am Jahresende (`_wiedergabeJahresende`) umstellen?
 - (von Kern) Kundschaft des Geldleihers anzeigen (Verwaltung der Wechselstube): `Bankwesen.Kundschaft(betrieb)` (0–1, Anteil des Wechsels; neue Wechselstube 50 %, +10 Punkte je Jahr). Vorschlag: Zeile „Kundschaft 60 % (voll in 4 Jahren)“ unter dem Wechsel.
+- (Häuserzeilen PR 6) Bilder fehlen noch (Fensterläufe waren nicht erlaubt, nur Build geprüft): Bauvorschau über Kulisse und Einwohnerhaus (orange Marken, Text am Umriss), Platzwahl-Tafel und Rückfrage mit Abriss-Geld, dasselbe mit zu wenig Geld (rot, „Es fehlen“), Einrasten schräg an einer Front. Die Farben der Marken stehen im Code wie die des Umrisses (Stadtansicht.Bauen.cs), nicht im Thema.
 
 ## Entscheidungen
 
@@ -100,6 +101,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Was nicht „Qualität“ ist | Handwerkskunst erhöht die **Leistung** (Arbeitstempo) aller Arbeitskräfte, nicht die Warenqualität; der Tooltip sagt es so. | 14.11.2026 |
 | Charakterzüge | Der Tooltip hatte schon Beschreibung und Wirkungstext aus den Daten; neu steht die Meinungswirkung (`Charakterzug.Meinungstext`: Punkte über Träger desselben Zugs, des Gegenteils und bei allen anderen) dabei. | 14.11.2026 |
 | Aussehen | Die Tooltips laufen über den Autoload `Tooltips` (Tafel, Schrift, Festheften). Aussehen steht seit 22.11.2026 in `tooltip_thema.tres`; Zahlen werden nicht farbig hervorgehoben, weil `Tooltips` BBCode entschärft. Eine Hervorhebung wäre eine Änderung am Autoload, nicht an der Anzeige. | 14.11.2026 |
+
+### Bauvorschau an der Front mit Abriss-Geld (Häuserzeilen PR 6, Branch phase5/zeilen-oberflaeche-6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Einrasten | Bei Zeilen rastet der Umriss zuerst an der Front ein (`AnDieFront`, bis 16 m; die Oberfläche schickt `BauBefehl.Front`), sonst frei auf dem Raster. Die freie Form bleibt (Frage 3 im Kern: Abschaffen erst, wenn alle nur die Frontform schicken – das ist Sache des Kerns). | 22.11.2026 |
+| Anzeige | Orange Marken auf weichenden Kulissen und Einwohnerhäusern, Text am Umriss mit Abriss-Geld, Platzwahl-Tafel mit „Geld reicht / es fehlen“, Rückfrage mit eigener Zeile „Abriss-Geld“ (Tooltip nach Art und Lage), Bauzeit mit Abriss, Hinweis auf den Umzug des Haushalts. Alles liest `Bauvorschau` bzw. `Bauen.Abriss`; Preise stehen nur im Kern. | 22.11.2026 |
+| Spielstand zu alt | Die Liste nennt „Spielstand zu alt“ und rät zur neuen Partie; die Meldung beim Laden stammt aus dem Kern. | 22.11.2026 |
+| Aufräumen | Die Kartenwerkstatt fragt die gestrichene Regel „einwohnerplaetze“ nicht mehr ab (Tooltip und Klick-Sprung entfernt). | 22.11.2026 |
 
 ### Platzwahl am Start (Branch phase5/nur-bauzonen-oberflaeche)
 

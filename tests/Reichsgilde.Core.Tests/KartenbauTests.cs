@@ -53,12 +53,12 @@ static class KartenbauTests
             var k = Kapazitaetspruefung.Pruefen(Oeffnen("koeln"));
             Pruefe.Gleich(string.Join("\n", new[]
             {
-                "Stadt-Bauzonen: 8631 Felder, davon fest belegt 0",   // seit 16.11.2026 ohne die Werkstatt- und Wohnhausplätze (vorher 1.133 Felder unter den 32 alten Plätzen)
+                "Stadt-Bauzonen: 10670 Felder, davon fest belegt 0",   // seit den Häuserzeilen (22.11.2026, keine Einwohner- und Kulissenplätze mehr: die Flächen sind Bauzone) 10.670, vorher 8.631 Felder; seit 16.11.2026 ohne die Werkstatt- und Wohnhausplätze (vorher 1.133 Felder unter den 32 alten Plätzen)
                 "Pflicht Werkstatt am Start (Kern und Mauerring): 8 von 8 passen", "Pflicht Wohnhaus am Start (Kern und Mauerring): 8 von 8 passen", // seit 16.11.2026
                 "Pflicht Werkstatt: 16 von 16 passen", // bis 16.11.2026 acht auf freien Hofstellen, acht in den Zonen
                 "Pflicht Ratsherrenhaus: 13 von 13 passen", "Pflicht Einwohner-Bürgerhaus: 3 von 3 passen",
                 "Pflicht Einwohner-Wohnhaus: 40 von 40 passen", "Reserve Stadthof: 4 von 4 passen", "Reserve Stadtpalais: 8 von 8 passen",
-                "Frei nach der Pflicht: 6511 Felder (75%), nach der Reserve: 6047 Felder", // ohne die Startgebäude 6.983 (82 %) und 6.519, mit den alten Plätzen 6.298 (74 %) und 5.834
+                "Frei nach der Pflicht: 8550 Felder (80%), nach der Reserve: 8086 Felder", // seit den Häuserzeilen 8.550 (80 %) und 8.086, vorher 6.511 (75 %) und 6.047; ohne die Startgebäude 6.983 (82 %) und 6.519, mit den alten Plätzen 6.298 (74 %) und 5.834
             }), string.Join("\n", k.Bericht));
             Pruefe.Gleich(0, k.Befunde.Count);
             // Die gesetzten Gebäude: alle 100 aus Pflicht und Reserve (8 + 16 Werkstätten, 8 Wohnhäuser am Start, 56 Häuser der Pflicht, 12 der Reserve); feste keine mehr
@@ -86,7 +86,9 @@ static class KartenbauTests
                 // Probestadt 0 / 94 / 2.312 / 6.589.340, Messstadt 0 / 79 / 1.696 / 5.021.759
                 // seit den Startgebäuden in der Pflicht (16.11.2026): Köln vorher 0 / 84 / 1.976 / 12.452.268, Greybox 2 / 52 / 1.285 / −3.610.854,
                 // Probestadt 0 / 84 / 1.976 / 6.241.256, Messstadt 0 / 84 / 1.976 / −13.917.464
-                ("koeln", 0, 100, 2584, -1499528L), ("greybox", 3, 46, 1319, -6144997L), ("probestadt", 0, 100, 2584, -5967037L), ("messstadt", 0, 100, 2584, -28830371L),
+                // seit den Häuserzeilen (22.11.2026; keine Einwohner- und Kulissenplätze, die Flächen sind Bauzone, nichts fest belegt): Köln vorher 0 / 100 / 2.584 / −1.499.528, Greybox 3 / 46 / 1.319 / −6.144.997,
+                // Probestadt vorher 0 / 100 / 2.584 / −5.967.037, Messstadt 0 / 100 / 2.584 / −28.830.371
+                ("koeln", 0, 100, 2584, -16396698L), ("greybox", 2, 81, 1676, -8869180L), ("probestadt", 0, 100, 2584, 5660104L), ("messstadt", 0, 100, 2584, -18036675L),
             };
             var gemessen = erwartet.Select(x =>
             {
@@ -158,14 +160,12 @@ static class KartenbauTests
 
         // ── Einwohnerplätze ──────────────────────────────────────────────────
 
-        ("Prüfung: Eine Karte ohne Einwohnerplätze bekommt einen Hinweis, mit einem Platz nicht mehr (Köln hat 70 seit PR #213)", () =>
+        ("Prüfung: Eine Karte ohne Einwohnerplätze bekommt keinen Hinweis (seit den Häuserzeilen, 22.11.2026, haben die Karten keine; die Einwohnerhäuser stehen auf den Plätzen der Zeilen)", () =>
         {
             var e = Kartenentwurf.Neu("neu", "Neu", 300, 300, Katalog.Value);
-            Pruefe.Wahr(e.Befunde.Any(b => b.Regel == "einwohnerplaetze" && b.Schwere == Schwere.Hinweis), Liste(e.Befunde));
-            Pruefe.Wahr(Oeffnen("koeln").Befunde.All(b => b.Regel != "einwohnerplaetze"), "Köln hat Einwohnerplätze");
-            Pruefe.Wahr(Oeffnen("greybox").Befunde.All(b => b.Regel != "einwohnerplaetze"), "die Greybox hat 36");
-            e.Setzen("einwohnerplatz_ring", 0, 0);
             Pruefe.Wahr(e.Befunde.All(b => b.Regel != "einwohnerplaetze"), Liste(e.Befunde));
+            Pruefe.Wahr(Oeffnen("koeln").Befunde.All(b => b.Regel != "einwohnerplaetze"), "Köln hat keine Einwohnerplätze und keinen Hinweis");
+            Pruefe.Wahr(Oeffnen("greybox").Befunde.All(b => b.Regel != "einwohnerplaetze"), "die Greybox hat keine und keinen Hinweis");
         }),
 
         // ── Katalog gegen die Modelle ────────────────────────────────────────
@@ -254,7 +254,7 @@ static class KartenbauTests
             Pruefe.Gleich("", Liste(e.Befunde));
             Pruefe.Gleich(0, e.Gebaeude.Count(g => g.Art is Bausteinart.Werkstattplatz or Bausteinart.Wohnhausplatz)); // seit 16.11.2026 (vorher vier und sechs)
             Pruefe.Gleich(8, Startortlos.Haeuser(e.ZuStadtkarte(), Daten.Value)); // dafür Platz für acht Häuser in den Bauzonen im Stadtinneren
-            Pruefe.Wahr(e.Gebaeude.Count(g => g.Art == Bausteinart.Einwohnerplatz) >= 10, "Einwohnerplätze");
+            Pruefe.Gleich(0, e.Gebaeude.Count(g => g.Art == Bausteinart.Einwohnerplatz), "keine Einwohnerplätze (Häuserzeilen)");
             Pruefe.Gleich(2, e.Mauern[0].Tore.Count);
             Pruefe.Gleich(0, e.Start.Haeuser.Count); // keine festen Häuser mehr (17.11.2026): die zwei früheren als Namen der Stadt
             Pruefe.Gleich("Ahlbeck, Brendel", string.Join(", ", e.Start.Hausnamen));
@@ -322,9 +322,9 @@ static class KartenbauTests
             var e = new Probestadt().Bauen(Katalog.Value, Daten.Value);
             var ring = e.Wege.Single(w => w.Name == "Ringstraße");
             Pruefe.Gleich("(-57 | -42), (57 | -42), (57 | 42), (-57 | 42), (-57 | -42)", string.Join(", ", ring.Punkte), "13 m innerhalb der Mauer");
-            // Die Einwohnerplätze der Nordreihe (zwischen Ringstraße und Mauer): Vorderseite nach Süden zur Ringstraße, der Eingang 0,5 m neben dem
-            // Straßenrand, in gleichen Abständen (bis 16.11.2026 prüfte das die Reihe der Wohnhausplätze)
-            var nord = e.Gebaeude.Where(g => g.Katalog == "einwohnerplatz_ring" && g.Z < 0).OrderBy(g => g.X).ToList();
+            // Die Hilfe Häuserreihe (die Karten haben seit den Häuserzeilen, 22.11.2026, keine Einwohnerplätze mehr; das Skript der Probe setzt sie wie früher
+            // die Probestadt): Vorderseite nach Süden zur Ringstraße, der Eingang 0,5 m neben dem Straßenrand, in gleichen Abständen
+            var nord = new ReihenProbe(ring.BreiteWirksam).Bauen(Katalog.Value, Daten.Value).Gebaeude.Where(g => g.Katalog == "einwohnerplatz_ring").OrderBy(g => g.X).ToList();
             Pruefe.Wahr(nord.Count >= 5, $"{nord.Count} Einwohnerplätze in der Nordreihe");
             Pruefe.Wahr(nord.All(g => g.Drehung == 0 && Math.Abs(g.Eingang!.Value.Z - (-42 - ring.BreiteWirksam / 2 - 0.5)) < 1e-9), string.Join(", ", nord.Select(g => $"{g.Punkt} {g.Drehung} {g.Eingang}")));
             var schritte = nord.Zip(nord.Skip(1), (a, b) => b.X - a.X).ToList();
@@ -356,4 +356,18 @@ static class KartenbauTests
         for (var i = text.IndexOf(teil, StringComparison.Ordinal); i >= 0; i = text.IndexOf(teil, i + 1, StringComparison.Ordinal)) n++;
         return n;
     }
+}
+
+/// <summary>Ein Stadtskript nur für den Test der Hilfe <c>Haeuserreihe</c>: eine Reihe Einwohnerplätze nördlich einer Ringstraße (z = −42).</summary>
+sealed class ReihenProbe : Stadtskript
+{
+    readonly double _wegBreite;
+
+    public ReihenProbe(double wegBreite) => _wegBreite = wegBreite;
+
+    public override string Kennung => "reihenprobe";
+    public override string Stadt => "Reihenprobe";
+
+    protected override void Anlegen() =>
+        Haeuserreihe("einwohnerplatz_ring", new Kartenort(-51, -42), new Kartenort(51, -42), links: true, _wegBreite / 2 + 0.5, luecke: 1);
 }

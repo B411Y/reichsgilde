@@ -337,6 +337,13 @@ public partial class Stadtansicht
         _egoMauerNamen.Add(name);
     }
 
+    /// <summary>Entfernt alle Mauerteile, deren Name so beginnt (eine Häuserzeile wird neu gebaut, Stadtansicht.Zeilenstadt.cs).</summary>
+    private void EgoMauerTeileEntfernen(string namensAnfang)
+    {
+        for (var i = _egoMauerNamen.Count - 1; i >= 0; i--)
+            if (_egoMauerNamen[i].StartsWith(namensAnfang, System.StringComparison.Ordinal)) { _egoMauern.RemoveAt(i); _egoMauerNamen.RemoveAt(i); }
+    }
+
     /// <summary>Gebäude oder Mauer an dieser Stelle (Kreis mit dem Halbmesser der Figur, Füße auf Höhe <paramref name="fussY"/>)?</summary>
     private bool EgoHindernisBei(Vector2 p, float fussY)
     {

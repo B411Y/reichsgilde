@@ -135,6 +135,9 @@ public static class Speicherung
         {
             // Format 2 (Spieltag 05–22 Uhr): erst die Uhr und alle Zeitpunkte auf den Spieltag 04–23 Uhr umrechnen
             var knoten = System.Text.Json.Nodes.JsonNode.Parse(json);
+            // Erst das Format prüfen: Ein zu alter Spielstand passt nicht mehr zu den Klassen und soll nicht beim Umwandeln abstürzen.
+            if (knoten is System.Text.Json.Nodes.JsonObject kopf && kopf["Format"] is System.Text.Json.Nodes.JsonValue fw && fw.TryGetValue<int>(out var format))
+                FormatPruefen(format);
             if (knoten is System.Text.Json.Nodes.JsonObject o) Uhrumstellung.Umrechnen(o);
             // Umbenannte Karren (Format bis 3, Datenversion 99): Ochsenkarren → Pferdekarren, Pferdekarren/Kriegskarren → Großer Pferdekarren
             if (knoten is System.Text.Json.Nodes.JsonObject k) Karrenumbenennung.Umrechnen(k);
@@ -148,11 +151,39 @@ public static class Speicherung
         }
         if (stand is null)
             throw new SpielstandFehler("Die Datei ist leer.");
-        if (stand.Format > Speicherstand.AktuellesFormat)
-            throw new SpielstandFehler($"Der Spielstand stammt aus einer neueren Version (Format {stand.Format}, dieses Programm kennt bis {Speicherstand.AktuellesFormat}).");
-        if (stand.Format < 2)
-            throw new SpielstandFehler("Der Spielstand stammt aus einer älteren Version mit 24-Stunden-Tag – seit dem Spieltag von 05 bis 22 Uhr lässt er sich nicht mehr laden. Bitte eine neue Partie beginnen.");
+        FormatPruefen(stand.Format);
         return stand;
+    }
+
+    /// <summary>
+    /// Nur für Tests: hebt einen Spielstand älteren Formats auf <see cref="Speicherstand.AktuellesFormat"/> (Format 2 vorher auf den Spieltag
+    /// 04–23 Uhr umgerechnet, bis Format 3 mit den neuen Karrennamen), damit die Prüfungen der Umwandlungen alter Felder weiterlaufen.
+    /// Das Spiel lädt solche Stände nicht mehr (<see cref="ZuAlt"/>); fehlt die Belegung der Häuserzeilen, entsteht sie beim Laden aus Karte und Grundstücken.
+    /// </summary>
+    internal static string AltesFormatHeben(string json)
+    {
+        if (System.Text.Json.Nodes.JsonNode.Parse(json) is not System.Text.Json.Nodes.JsonObject o) return json;
+        Uhrumstellung.Umrechnen(o);
+        Karrenumbenennung.Umrechnen(o); // bis Format 3: Ochsenkarren → Pferdekarren, Pferdekarren → Großer Pferdekarren
+        if ((int?)o["Format"] is int f && f >= Speicherstand.AktuellesFormat) return json;
+        o["Format"] = Speicherstand.AktuellesFormat;
+        return o.ToJsonString(Optionen);
+    }
+
+    /// <summary>Meldung für einen Spielstand vor Format 5 (Häuserzeilen) – sie beginnt immer mit „Spielstand zu alt“.</summary>
+    public const string ZuAlt = "Spielstand zu alt";
+
+    /// <summary>
+    /// Zu neue und zu alte Formate abweisen: Seit den Häuserzeilen (Format 5, Datenversion 102) lassen sich ältere Spielstände nicht mehr laden
+    /// (Nutzer 21.11.2026) – statt eines Absturzes kommt die Meldung <see cref="ZuAlt"/>.
+    /// </summary>
+    private static void FormatPruefen(int format)
+    {
+        if (format > Speicherstand.AktuellesFormat)
+            throw new SpielstandFehler($"Der Spielstand stammt aus einer neueren Version (Format {format}, dieses Programm kennt bis {Speicherstand.AktuellesFormat}).");
+        if (format < Speicherstand.AeltestesFormat)
+            throw new SpielstandFehler($"{ZuAlt}: Er stammt aus einer älteren Version (Format {format}). Seit den Häuserzeilen an den Straßenfronten " +
+                                       "lassen sich ältere Spielstände nicht mehr laden – bitte eine neue Partie beginnen.");
     }
 
     private static int? IndexOder(IReadOnlyList<Konto> konten, Konto konto)

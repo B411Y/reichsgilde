@@ -18,7 +18,23 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class BauenTests
 {
-    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Datenpfad.OhneAktionspunkte()));
+    // Ohne Häuserzeilen (Abschnitt „zeilen“, PR 2): Diese Tests prüfen das Bauen an sich; Kulissen, Abriss-Geld und Lücken prüft ZeilenBauenTests.
+    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(OhneZeilen(Datenpfad.OhneAktionspunkte())));
+
+    /// <summary>Die Daten ohne Abschnitt „zeilen“: Das Bauwesen kennt dann keine Häuserzeilen (gebaut wird wie vor PR 2).</summary>
+    public static string OhneZeilen(string json)
+    {
+        // In der Datei (eingerückt) nur den Abschnitt herausschneiden, damit andere Textersetzungen der Tests weiter passen
+        var anfang = json.IndexOf("  \"zeilen\": {", StringComparison.Ordinal);
+        if (anfang >= 0)
+        {
+            var ende = json.IndexOf("\n  },", anfang, StringComparison.Ordinal);
+            return json.Remove(anfang, ende + "\n  },".Length + 1 - anfang); // samt Zeilenende
+        }
+        var knoten = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+        knoten.AsObject().Remove("zeilen");
+        return knoten.ToJsonString();
+    }
 
     /// <summary>Der kleine Katalog der Testkarte: Markt, Wohnhausplatz 16 × 10, Werkstattplatz 16 × 14 und der Mauer-Baukasten.</summary>
     public const string KatalogJson = """
@@ -108,7 +124,7 @@ static class BauenTests
             Pruefe.Gleich(40, k.Wege.Count); // seit „nur der Dom, in der Mitte“ (21.11.2026) 40 (36 minus Krähenpforte, plus Marzellenstraße und vier Domgassen); Stadtskript Köln (PR #213): 16 Haupt- (seit 1.11.2026 mit dem Malzbüchel und Unter Fettenhennen), 8 Land-, 3 Wallstraßen, 7 Gassen (seit 1.11.2026 Urbanusgasse und Abteigasse in Deutz), 2 Leinpfade
             Pruefe.Wahr(k.Wege.Any(w => w.Klasse == Wegklasse.Gasse) && k.Wege.Any(w => w.Klasse == Wegklasse.Wall), "Gassen und Wallstraße fehlen");
             Pruefe.Gleich(k.Wege.Count(w => w.Klasse is Wegklasse.Land or Wegklasse.Haupt or Wegklasse.Ring or Wegklasse.Wall), k.Wege.Count(w => w.IstKarrenstrasse));
-            Pruefe.Gleich(52, k.Bauzonen.Count); // seit „nur der Dom, in der Mitte“ (21.11.2026) 52 (Kern 11, Mauerring 17); seit „nur noch Bauzonen“ (16.11.2026, die Flächen der alten Plätze gehören zur Zone) 50; seit Köln nur noch Dom und drei Kirchen (11.11.2026, ohne St. Severin und St. Kunibert) 48, vorher 46; seit der gemeinsamen Strecke von Kern und Bild (31.10.2026) 52, seit den Märkten an den Enden der Mauer und in Deutz 51, seit der Hausreihe vor dem Tor (1.11.2026) 52, seit den sieben Werkstatt-Bauplätzen nahe den Märkten (1.11.2026) 58, seit den Häusern in der Deutzer Südhälfte (1.11.2026) 57, seit den Kirchenmodellen (9.11.2026) 56, seit Rathaus, Stapelhaus und Rheinkran als Modelle (Paket 3, 9.11.2026) 55, seit dem Rathaus am Alter Markt (S4 auf dem Bauplatz WB_AlterMarkt1) 54; seit den Hofstellen (9.11.2026: die sechs Werkstatt-Bauplätze und zwei Zonen am Hafen werden Hofstellen) 46
+            Pruefe.Gleich(55, k.Bauzonen.Count); // seit den Häuserzeilen (22.11.2026, keine Einwohner- und Kulissenplätze, die Flächen sind Bauzone) 55 (Kern 11, Mauerring 19, Vorstadt 17, Umland 8); davor seit „nur der Dom, in der Mitte“ (21.11.2026) 52 (Kern 11, Mauerring 17); seit „nur noch Bauzonen“ (16.11.2026, die Flächen der alten Plätze gehören zur Zone) 50; seit Köln nur noch Dom und drei Kirchen (11.11.2026, ohne St. Severin und St. Kunibert) 48, vorher 46; seit der gemeinsamen Strecke von Kern und Bild (31.10.2026) 52, seit den Märkten an den Enden der Mauer und in Deutz 51, seit der Hausreihe vor dem Tor (1.11.2026) 52, seit den sieben Werkstatt-Bauplätzen nahe den Märkten (1.11.2026) 58, seit den Häusern in der Deutzer Südhälfte (1.11.2026) 57, seit den Kirchenmodellen (9.11.2026) 56, seit Rathaus, Stapelhaus und Rheinkran als Modelle (Paket 3, 9.11.2026) 55, seit dem Rathaus am Alter Markt (S4 auf dem Bauplatz WB_AlterMarkt1) 54; seit den Hofstellen (9.11.2026: die sechs Werkstatt-Bauplätze und zwei Zonen am Hafen werden Hofstellen) 46
             Pruefe.Gleich(0, k.Bauzonen.Count(z => z.Kennung.StartsWith("WB_") || z.Nur is not null)); // die Werkstatt-Bauplätze sind seit 9.11.2026 freie Hofstellen (vorher 6, bis zum Rathaus am Alter Markt 7)
             Pruefe.Wahr(k.Gebaeude.All(g => g.Art is not (Bausteinart.Werkstattplatz or Bausteinart.Wohnhausplatz)), "keine Werkstatt- und Wohnhausplätze mehr (16.11.2026; bis dahin 16 Hofstellen S1–S8, N1–N5, A1, R1, R2)");
             Pruefe.Gleich(11, k.Bauzonen.Count(z => z.Art == Lage.Kern)); // seit „nur der Dom, in der Mitte“ (21.11.2026) 11 (K7 und K8 am alten Domplatz-Block fallen großteils weg, K5 und andere wachsen); seit Köln ohne St. Severin und St. Kunibert (11.11.2026) 10, vorher 8; um den alten Heumarkt ist Bauland: 11 → 12; seit 1.11.2026 liegt das Startgrundstück an der Stadtseite des Alter Markts auf der Zone zwischen Dom und Trankgasse: 11; dazu die zwei Werkstatt-Bauplätze am Alter Markt: 13; seit Rathaus, Stapelhaus und Rheinkran als Modelle (Paket 3) 12; seit dem Rathaus am Alter Markt (ohne WB_AlterMarkt1) 11; seit den Hofstellen (9.11.2026, A1 und die Hafen-Hofstellen statt Zonen) 8
@@ -499,7 +515,7 @@ static class BauenTests
 
         ("Bauen: Daten werden geprüft – je Wohnhausstufe ein Eintrag, Maße auf dem Raster, Lagen nicht leer, nurNeubau nur ab dem Bürgerhaus", () =>
         {
-            Pruefe.Gleich(101, Daten.Value.Version);
+            Pruefe.Gleich(103, Daten.Value.Version);
             Pruefe.Gleich(5, Daten.Value.Bauen!.Wohnhaus.Count);
             Pruefe.Gleich((16.0, 14.0), (Daten.Value.Bauen.Werkstatt.Breite, Daten.Value.Bauen.Werkstatt.Tiefe));
             Pruefe.Gleich("False False False True True", string.Join(" ", Daten.Value.Bauen.Wohnhaus.Select(m => m.NurNeubau))); // Stadtpalais, Stadthof

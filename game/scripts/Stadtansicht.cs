@@ -800,6 +800,7 @@ public partial class Stadtansicht : Node3D
         if (_simulation is null) return;
         var uhr = Ladezeit.Uhr(); // --ladezeit=1: was die ersten Bilder kosten (Ladezeit.cs)
         WohnhaeuserPruefen(); // einmal, sobald der Kern die Wohnhäuser vergeben hat
+        ZeilenStadtPruefen(); // Häuserzeilen nach einer Änderung im Kern neu (Stadtansicht.Zeilenstadt.cs)
         Ladezeit.Dazu("im Bild: Wohnhäuser setzen", uhr);
         uhr = Ladezeit.Uhr();
         GrundstueckeAktualisieren(); // Wohnhäuser, Baustellen und Bauplätze der Karte (Stadtansicht.Bauen.cs)

@@ -649,6 +649,9 @@ public partial class Stadtansicht
     private Label3D? _bauText;
     private Vector2? _bauOrt;
     private float _rechtsGezogen;
+    private Node3D? _bauWeichen; // Häuserzeilen: Marken auf den Kulissen und Einwohnerhäusern, die dem Neubau weichen
+    private StandardMaterial3D? _bauWeichenFarbe;
+    private static readonly IReadOnlyList<Zeilenplatz> KeinePlaetze = Array.Empty<Zeilenplatz>();
 
     /// <summary>Der Auftrag, der gerade platziert wird – mit eingerasteter Position (null: kein Umriss).</summary>
     public BauBefehl? BauAuftrag { get; private set; }
@@ -656,7 +659,13 @@ public partial class Stadtansicht
     /// <summary>Warum der Umriss rot ist (null: grün, hier kann gebaut werden). Nur gültig mit <see cref="BauAuftrag"/>.</summary>
     public string? BauGrund { get; private set; }
 
-    /// <summary>Die Drehung des Umrisses in Vierteln (R dreht).</summary>
+    /// <summary>
+    /// Häuserzeilen: Was der Neubau an <see cref="BauAuftrag"/> abreißen würde – das Abriss-Geld und die Plätze, deren Kulisse oder Einwohnerhaus
+    /// weicht (am Start kostet es nichts; ohne Zeilen leer). Dieselbe Rechnung wie <see cref="Bauwesen.Vorschau"/>.
+    /// </summary>
+    public (double Geld, IReadOnlyList<Zeilenplatz> Weichen) BauAbriss { get; private set; } = (0, KeinePlaetze);
+
+    /// <summary>Die Drehung des Umrisses in Vierteln (R dreht; an einer Front bestimmt die Straße die Drehung).</summary>
     public int BauDrehung { get; set; }
 
     /// <summary>Ist der Umriss festgelegt (Rückfrage offen)? Dann folgt er der Maus nicht mehr.</summary>
@@ -682,7 +691,9 @@ public partial class Stadtansicht
         BauFest = false;
         BauAuftrag = null;
         BauGrund = null;
+        BauAbriss = (0, KeinePlaetze);
         if (_bauUmriss is not null) _bauUmriss.Visible = false;
+        if (_bauWeichen is not null) _bauWeichen.Visible = false;
     }
 
     /// <summary>Nur für den Klicktest (--bauort): Der Umriss sitzt an dieser Weltstelle, bis die Maus bewegt wird.</summary>
@@ -727,16 +738,47 @@ public partial class Stadtansicht
             if (ort is null)
             {
                 if (_bauUmriss is not null) _bauUmriss.Visible = false;
+                if (_bauWeichen is not null) _bauWeichen.Visible = false;
                 BauAuftrag = null;
                 BauGrund = null;
+                BauAbriss = (0, KeinePlaetze);
                 return;
             }
-            var befehl = w.Bauen.Einrasten(_bauErzeuger(ort.Value.X, ort.Value.Y, BauDrehung));
+            // Häuserzeilen: Das Gebäude rastet an der nächsten Straßenfront ein (bündig in der Zeile, auch schräg, Drehung von der Straße);
+            // ohne Front in 16 m Nähe bleibt die freie Form auf dem 2-m-Raster (Bauplätze der Karte, Städte ohne Zeilen).
+            var roh = _bauErzeuger(ort.Value.X, ort.Value.Y, BauDrehung);
+            var befehl = (w.Bauen.ZeilenAktiv ? w.Bauen.AnDieFront(roh) : null) ?? w.Bauen.Einrasten(roh);
             BauAuftrag = befehl;
+            BauAbriss = _spielerKonto is { } konto && w.Bauen.StartwahlVon(konto) is not null ? (0, KeinePlaetze) : w.Bauen.Abriss(befehl);
             // Erst der Bauherr (Stand, Handwerk, Geld – gilt überall), dann der Platz: dieselbe Prüfung wie beim Klick (Bauwesen.BauVerboten)
             BauGrund = _spielerKonto is { } bauherr ? w.Bauen.BauVerboten(bauherr, befehl) : w.Bauen.PlatzVerboten(befehl);
         }
-        if (BauAuftrag is { } b) UmrissZeigen(w, b);
+        if (BauAuftrag is { } b) { UmrissZeigen(w, b); WeichendeZeigen(w); }
+    }
+
+    /// <summary>Häuserzeilen: Auf jedem Platz, der dem Neubau weicht, liegt eine orange Marke (Kulisse oder Einwohnerhaus).</summary>
+    private void WeichendeZeigen(Stadtwirtschaft w)
+    {
+        if (_bauWeichen is null)
+        {
+            _bauWeichen = new Node3D { Name = "Bauweichen" };
+            AddChild(_bauWeichen);
+            _bauWeichenFarbe = Transparent(new Color(1.0f, 0.6f, 0.2f), 0.45f);
+        }
+        var plaetze = BauAbriss.Weichen;
+        _bauWeichen.Visible = plaetze.Count > 0;
+        for (var i = 0; i < plaetze.Count; i++)
+        {
+            if (i >= _bauWeichen.GetChildCount()) _bauWeichen.AddChild(new MeshInstance3D { Mesh = new BoxMesh(), MaterialOverride = _bauWeichenFarbe });
+            var marke = (MeshInstance3D)_bauWeichen.GetChild(i);
+            var f = plaetze[i].Flaeche;
+            var groesse = new Vector2((float)f.Breite, (float)f.Tiefe);
+            marke.Visible = true;
+            marke.Position = AufFundament(Mitte3(f), DrehungY(f), groesse) + new Vector3(0, 0.2f, 0);
+            marke.Rotation = new Vector3(0, DrehungY(f), 0);
+            ((BoxMesh)marke.Mesh).Size = new Vector3(groesse.X, 0.12f, groesse.Y);
+        }
+        for (var i = plaetze.Count; i < _bauWeichen.GetChildCount(); i++) ((Node3D)_bauWeichen.GetChild(i)).Visible = false;
     }
 
     private void UmrissZeigen(Stadtwirtschaft w, BauBefehl befehl)
@@ -779,8 +821,21 @@ public partial class Stadtansicht
         _bauKoerper.Position = new Vector3(0, hoehe / 2, -vorplatz / 2);
         _bauPfeil!.Position = new Vector3(0, 0.3f, tiefe / 2 - Mathf.Max(vorplatz, 1) / 2); // Spitze zeigt zur Straße (+z)
         _bauText!.Position = new Vector3(0, hoehe + 4, 0);
-        _bauText.Text = BauGrund ?? "Hier kann gebaut werden";
+        _bauText.Text = BauGrund ?? (BauAbriss.Weichen.Count > 0
+            ? $"Hier kann gebaut werden – Abriss: {AbrissText(BauAbriss.Weichen)}, {Reichsgilde.Core.Zahlenformat.Ganz(BauAbriss.Geld)} {w.Daten.Allgemein.Waehrung}"
+            : "Hier kann gebaut werden");
         _bauText.Modulate = farbe.Lightened(0.35f);
+    }
+
+    /// <summary>„2 Kulissen, 1 Einwohnerhaus“ – was an der Stelle weicht (für den Umriss und die Platzwahl-Tafel).</summary>
+    public static string AbrissText(IReadOnlyList<Zeilenplatz> weichen)
+    {
+        var kulissen = weichen.Count(p => p.Zustand == Zeilenzustand.Kulisse);
+        var haeuser = weichen.Count(p => p.Zustand == Zeilenzustand.Einwohnerhaus);
+        var teile = new List<string>();
+        if (kulissen > 0) teile.Add(kulissen == 1 ? "1 Kulisse" : $"{kulissen} Kulissen");
+        if (haeuser > 0) teile.Add(haeuser == 1 ? "1 Einwohnerhaus" : $"{haeuser} Einwohnerhäuser");
+        return string.Join(", ", teile);
     }
 
     private static StandardMaterial3D Transparent(Color farbe, float alpha) => new()

@@ -301,7 +301,7 @@ static class WasserTests
             var e = Probestadtvorlage.Entwurf(Katalog.Value, Daten.Value);
             e.FlussAnlegen(new[] { O(-20, -8), O(-20, 8) }, "bach", 3);
             e.BauzonenAusRaster();   // der Bach läuft durch die Kernlage: die Zonen aus dem Raster weichen ihm aus
-            var (sim, spieler) = e.Ausprobieren(Daten.Value, "Schmied");
+            var (sim, spieler) = Probestadtvorlage.Ausprobieren(e, Daten.Value, "Schmied"); // feste Startorte: Seit den Häuserzeilen (22.11.2026) lost die Partie die Werkstatt sonst östlich des Bachs
             var w = sim.Wirtschaft!;
             var west = w.Betriebe.Single(b => b.Konto == spieler);
             var karren = west.Karren[0];
@@ -315,7 +315,7 @@ static class WasserTests
             var fluss = b.FlussAnlegen(new[] { O(-20, -8), O(-20, 8) }, "bach", 3);
             b.FlussTiefeSetzen(fluss, -1, 1);
             b.BauzonenAusRaster();
-            var (simB, spielerB) = b.Ausprobieren(Daten.Value, "Schmied");
+            var (simB, spielerB) = Probestadtvorlage.Ausprobieren(b, Daten.Value, "Schmied");
             var westB = simB.Wirtschaft!.Betriebe.Single(x => x.Konto == spielerB);
             var (hinB, zurueckB) = simB.Wirtschaft.Fahrten(westB)!.Value;
             Pruefe.Wahr(hinB.Any(x => x.Art == Fahrbahn.Bruecke), "über die Brücke");

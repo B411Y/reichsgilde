@@ -2811,3 +2811,19 @@ Mittel des Vermögenszuwachses nach 20 Jahren: vorher 26.549, nachher 24.415 Gul
 Gericht und Steuer zusammen: Dieb ≈ 543 (steuerfrei, dafür das Gericht), Parfumeur 520, Wirt 451, Schmied 438; Geldleiher mit Ausfall ≈ 400 (früh) bis 575 (spät). Beide sind damit nicht stärker belastet als die Handwerker; ihr Gewinn in Jahr 5 liegt weiter über Schmied und Wirt.
 
 **Andere Teile:** KI-Stärke (KI ÷ Bezug, Median) 0,95 → 0,85, auf „Schwer“ 1,05 → 1,04 (KI-Häuser mit Dieb oder Geldleiher verdienen weniger); 7 Häuser in der Messstadt +42 → +29 % gegen allein; der Dieb verdient mit einem Wachhaus in der Stadt nicht mehr mehr (+3 → 0 %); statisch (Startpreise) sind Geldleiher und Gardist in Stufe 3 im Band, der Dieb bleibt +24 / +35 / +40 % (die Rechnung kennt Fang und Gericht nicht).
+
+## Häuserzeilen: Abriss-Geld nach Lage (Datenversion 102, 22.11.2026, ohne Messung)
+
+Neuer Abschnitt `zeilen` (Häuserzeilen PR 2, Nutzer 21.11.2026): Wer über Kulissen oder Einwohnerhäuser einer Zeile baut, zahlt je angefangene 4 m überdeckter Breite 100 Gulden (Kulisse) bzw. 200 (Einwohnerhaus), mal Lagefaktor Kern 2,0, Mauerring 1,5, Vorstadt 1,0; der Abriss verlängert die Bauzeit um 240 Minuten. Beispiele gegen das Startvermögen 4.000: Wohnhaus 8 m über Kulissen in der Vorstadt 200 (5 %), im Mauerring 300 (7,5 %), im Kern 400 (10 %); über ein Einwohnerhaus im Kern 800 (20 %); Werkstatt 16 m über Kulissen im Kern 800 (23 % der Werkstatt zu 3.500), über Einwohnerhäuser 1.600. Freies Bauland (30 % der Front) und der Platz am Partiebeginn kosten nichts. Lücken nach einem Abriss werden nach 2 bis 4 Spieljahren wieder Kulisse. Die Wirtschaftsmessung dazu (Anteil am Startvermögen, wie oft Spieler und KI überbauen, Startfairness, Einwohner aus der Frontlänge) folgt mit Häuserzeilen PR 7; bis die KI an der Front baut (PR 3) und die Karten umgebaut sind (PR 4), wirkt das Abriss-Geld nur, wo ein Neubau auf dem freien Raster Kulissen der heutigen Fronten überdeckt.
+
+
+## Häuserzeilen: drei Personen je Hausplatz (Datenversion 103, 22.11.2026)
+
+`buerger.jeHausplatz` von 6 auf 3 (Nutzer 22.11.2026, Häuserzeilen PR 7): Seit die Hausplätze aus der Frontlänge kommen (Köln rund 210 statt 84), hatte Köln rund 1.200 Einwohner. Jetzt ist jeder Hausplatz ein Haushalt zu 2–4 Personen. Gezählt nach dem ersten Takt einer Partie mit allen KI-Häusern der Karte (Zeilen-Branch 26b7abdcd + diese Änderung, Startwerte 1400, 7, 99):
+
+| Karte | Hausplätze | Einwohner jeHausplatz 6 | Einwohner jeHausplatz 3 | davon für die Wirtschaft |
+|---|---|---|---|---|
+| Köln | 206–215 | 1.153–1.215 | 583–621 | 223 (unverändert) |
+| Greybox | 48–49 | 216–229 | 123–133 | 123 (unverändert) |
+
+In der Greybox reicht der Haushaltsplan mit 2–4 Personen bei einem von drei Startwerten nicht an `jeHaus` × Häuser heran; dann gilt die alte Regel (25 je Haus, 123 Einwohner). Für Markt, Warenkorb, Schänke, Messe und Taschendiebe zählen wie bisher nur `jeHaus` × Häuser, die Wirtschaft rechnet also bitgleich (Test `BuergerDichteTests`); darum keine Wirtschaftsmessung.

@@ -83,6 +83,7 @@ public partial class Stadtansicht
     private void WohnhaeuserBauen(IReadOnlyList<Stadthaus> haeuser)
     {
         _wohnhaeuserGebaut = true;
+        if (ZeilenStadtBauen()) return; // Häuserzeilen: Kulissen und Einwohnerhäuser stehen an den Straßenfronten (Stadtansicht.Zeilenstadt.cs)
         var (stadt, draussen) = Einwohnerplaetze();
         var gross = haeuser.Where(h => h.Art != Hausart.Wohnhaus).OrderBy(h => h.Art == Hausart.Ratsherrenhaus ? 0 : 1).ThenBy(h => h.Nummer).ToList();
         var einfach = haeuser.Where(h => h.Art == Hausart.Wohnhaus).OrderBy(h => h.Nummer).ToList();

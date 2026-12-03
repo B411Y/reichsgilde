@@ -88,7 +88,7 @@ static class StressTests
          "neue erworbene Züge Schwermütig und Reizbar ohne Anlass", () =>
         {
             var d = Daten.Value.Stress!;
-            Pruefe.Gleich(101, Daten.Value.Version);
+            Pruefe.Gleich(103, Daten.Value.Version);
             Pruefe.Wahr(d.IstAktiv, "Stress aktiv");
             Pruefe.Gleich("angespannt:40,zermürbt:70", string.Join(",", d.Stufen.Select(s => $"{s.Name}:{s.Ab}")));
             Pruefe.Gleich(100.0, d.Hoechstwert);
@@ -683,7 +683,7 @@ static class StressTests
             var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
                 "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
             using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-            var (sim, spieler) = Speicherung.Laden(new StreamReader(gz).ReadToEnd());
+            var (sim, spieler) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
             Pruefe.Wahr(!sim.Wirtschaft!.Familien.HatStresswesen, "Daten 55 ohne Stress");
             JahrBeenden(sim);
             var zeitpunkt = new DateTime(2026, 11, 9, 12, 0, 0);

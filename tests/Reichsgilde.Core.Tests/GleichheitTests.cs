@@ -29,6 +29,8 @@ using Reichsgilde.Core.Zeit;
 /// Dazu der Wasserverbund (Befund 1, 09.11.2026, Zeile „wasserverbund“) und der Felsfall (Felspinsel F3): ein fester Ablauf der Kartenwerkstatt mit Stempeln, Streuen und Radieren ergibt dieselbe Kartendatei,
 /// der Felsboden (F6): Stücke und Boden um den Fels als ein Befehl, die Felslage (R2): Zufallsbereiche, Transformieren, Einrasten, Neu würfeln,
 /// das Kopieren von Felsstücken (P2), die Pinselwerte, Ausdünnen und Neu verteilen (P3) und die eigenen Felsgruppen (P5).
+/// Dazu die Straßenfronten von Köln (Häuserzeilen auf den Bauzonen, Zeile „fronten“): Parzellen, Eckhäuser und Lücken bitgleich; und die Belegung
+/// der Zeilen in einer Partie (Zeile „zeilen“): Bauen an der Front, Umzug, Lücken mit Frist.
 /// Die Prüfsummen stehen zusätzlich in einer Datei: Die CI vergleicht sie zwischen Linux und Windows (Job „Gleichheit Linux/Windows“).
 /// </summary>
 static class GleichheitTests
@@ -52,7 +54,8 @@ static class GleichheitTests
         // mit 1401 gewöhnlich. Mit 1402 ist er streng (Kälte 0,953), der Rhein ist von 8 bis 20 Uhr zu – Ladepunkt Jahr 3, 12 Uhr mitten im Eis.
         // Startwert 1405 seit den Zufallsgegnern (17.11.2026): Mit gewürfelten KI-Häusern erfuhr bei 1402 in vier Jahren niemand ein Geheimnis
         // (das Skript verlangt Wissen). 1405 ist der nächste Startwert mit strengem Winter 1403 und Eis am Ladepunkt; dort gibt es Wissen.
-        new(1405, Schwierigkeit.Schwer, KiCharakter.Ausgewogen, "Schmied", "koeln", 4),
+        // Seit den Häuserzeilen (22.11.2026, andere Häuser und Startorte) erfährt bei 1405 in vier Jahren niemand etwas: fünf Jahre statt vier.
+        new(1405, Schwierigkeit.Schwer, KiCharakter.Ausgewogen, "Schmied", "koeln", 5),
     };
 
     /// <summary>
@@ -110,7 +113,21 @@ static class GleichheitTests
         "Gleichheit: Felspinsel P6 (Fläche füllen im Umriss und im Kreis, Voreinstellungen Schutthalde, Felskuppe, Steinbruch, Lücken, auf Fels, Rückgängig) ergibt zweimal und mit deutscher Ländereinstellung dieselbe Kartendatei",
         FelsfuellungPruefen)).Append((
         "Gleichheit: Einebnung der Bauplätze (Hang, Häuser mit überlappender Böschung, Weg, Verschieben, Abriss) ergibt zweimal und mit deutscher Ländereinstellung dieselben Bits",
-        EinebnungPruefen));
+        EinebnungPruefen)).Append((
+        "Gleichheit: Straßenfronten (Häuserzeilen auf den Bauzonen von Köln: Parzellen, Eckhäuser, Lücken) ergeben zweimal und mit deutscher Ländereinstellung dieselben Bits",
+        FrontenPruefen)).Append((
+        "Gleichheit: Häuserzeilen in der Partie (Bauen an der Front über Kulissen, Umzug, Lücken mit Frist aus der Zufallsquelle, wieder Kulisse) ergeben zweimal und mit deutscher Ländereinstellung dieselben Bits",
+        ZeilenPruefen));
+
+    /// <summary>Häuserzeilen PR 2: Belegung der Zeilen nach Bauen, Umzug und Lücken (Zeile „zeilen …“ in der Datei der CI).</summary>
+    static void ZeilenPruefen()
+    {
+        var a = Sha256(ZeilenBauenTests.Ablauf());
+        Pruefe.Gleich(a, Sha256(ZeilenBauenTests.Ablauf()), "Zeilen: zweiter Lauf");
+        Pruefe.Gleich(a, MitKultur("de-DE", () => Sha256(ZeilenBauenTests.Ablauf())), "Zeilen: de-DE");
+        Zeilen[-13] = new[] { $"zeilen {a}" };
+        DateiSchreiben();
+    }
 
     /// <summary>Einebnung der Bauplätze (24.11.2026): Boden eines festen Ablaufs – gleiche Bits (Zeile „einebnung …“ in der Datei der CI).</summary>
     static void EinebnungPruefen()
@@ -119,6 +136,16 @@ static class GleichheitTests
         Pruefe.Gleich(a, Sha256(EinebnungTests.Ablauf()), "Einebnung: zweiter Lauf");
         Pruefe.Gleich(a, MitKultur("de-DE", () => Sha256(EinebnungTests.Ablauf())), "Einebnung: de-DE");
         Zeilen[-12] = new[] { $"einebnung {a}" };
+        DateiSchreiben();
+    }
+
+    /// <summary>Häuserzeilen PR 1: die Straßenfronten von Köln – gleiche Bits aller Parzellen (Zeile „fronten …“ in der Datei der CI).</summary>
+    static void FrontenPruefen()
+    {
+        var a = Sha256(StadtfrontenTests.Fingerabdruck(StadtfrontenTests.KoelnFronten()));
+        Pruefe.Gleich(a, Sha256(StadtfrontenTests.Fingerabdruck(StadtfrontenTests.KoelnFronten())), "Fronten: zweiter Lauf");
+        Pruefe.Gleich(a, MitKultur("de-DE", () => Sha256(StadtfrontenTests.Fingerabdruck(StadtfrontenTests.KoelnFronten()))), "Fronten: de-DE");
+        Zeilen[-14] = new[] { $"fronten {a}" };
         DateiSchreiben();
     }
 

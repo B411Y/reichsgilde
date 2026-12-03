@@ -211,7 +211,10 @@ public sealed partial class Stadtwirtschaft
         if (Karte is not null) throw new InvalidOperationException("Die Karte der Stadt steht schon fest.");
         Karte = karte;
         karte.KlappbrueckeSetzen(Daten.Logistik.Klappbruecke?.Gewaesser);
-        karte.BauflaechenSetzen(() => Bauen.Grundstuecke.Select(g => Bauen.Flaeche(g).Ecken())); // Einebnung unter gebauten Häusern (nur Darstellung)
+        // Einebnung unter gebauten Häusern (nur Darstellung), dazu die Häuser der Zeilen: Kulissen und Einwohnerhäuser standen bis Datenversion 101 in der Karte
+        karte.BauflaechenSetzen(() => Bauen.Grundstuecke.Select(g => Bauen.Flaeche(g).Ecken())
+            .Concat(Bauen.Zeilenplaetze.Where(p => p.Zustand != Reichsgilde.Core.Bauen.Zeilenzustand.Frei).Select(p => p.Flaeche.Ecken())));
+        Bauen.ZeilenGeaendert += karte.BauflaechenGeaendert;
         Kasse.KarteGesetzt(karte.Kennung);
     }
 

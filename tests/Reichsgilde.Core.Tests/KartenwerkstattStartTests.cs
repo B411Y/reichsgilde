@@ -254,10 +254,10 @@ static class KartenwerkstattStartTests
             var weg = g.WegAnlegen(Wegklasse.Gasse, new[] { O(40, -30), O(60, -30) }, glatt: false);
             Pruefe.Wahr(Fehler(g).Any(b => b.Regel == "tor" && b.Andere.Contains(weg) && b.Andere.Contains(g.Mauern[0])), "Weg ohne Tor:\n  " + Liste(Fehler(g)));
 
-            var kulisse = g.Gebaeude.First(x => x.Art == Bausteinart.Kulisse);
+            var kulisse = g.Gebaeude.First(x => x.Katalog == "rathaus"); // seit den Häuserzeilen (22.11.2026) das Rathaus, vorher eine Kulisse
             g.Verschieben(kulisse.Kennung, 50, 20);
             Pruefe.Wahr(Fehler(g).Any(b => b.Regel == "mauer" && b.Gebaeude.Contains(kulisse.Kennung) && b.Text.Contains("auf der Mauer")), "Haus auf der Mauer");
-            var ringplatz = g.Gebaeude.First(x => x.Art == Bausteinart.Einwohnerplatz);
+            var ringplatz = g.Gebaeude.First(x => x.Katalog == "dom"); // seit den Häuserzeilen der Dom, vorher ein Einwohnerplatz
             g.Verschieben(ringplatz.Kennung, -50, -30);
             Pruefe.Wahr(Fehler(g).Any(b => b.Regel == "mauer" && b.Gebaeude.Contains(ringplatz.Kennung)), "jedes Gebäude");
 
@@ -269,7 +269,7 @@ static class KartenwerkstattStartTests
                         && hinweise.Count(b => b.Regel == "startweg") == 2, "Köln:\n  " + Liste(hinweise));
             Pruefe.Wahr(!koeln.HatFehler, "Köln ohne Fehler");
             // ein Haus auf der Stadtmauer bleibt in Köln ein Hinweis (dort gelten die Stadtregeln nicht)
-            var hausAufMauer = koeln.Gebaeude.First(x => x.Katalog == "leerstand");
+            var hausAufMauer = koeln.Gebaeude.First(x => x.Katalog == "koelner_rathaus"); // seit den Häuserzeilen das Rathaus, vorher ein Leerstand
             koeln.Verschieben(hausAufMauer.Kennung, koeln.Mauern[0].Ecken[30].X, koeln.Mauern[0].Ecken[30].Z);
             Pruefe.Wahr(koeln.Befunde.Any(b => b.Schwere == Schwere.Hinweis && b.Regel == "mauer" && b.Gebaeude.Contains(hausAufMauer.Kennung)), "Haus auf der Mauer: Hinweis");
         }),

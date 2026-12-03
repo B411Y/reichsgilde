@@ -261,7 +261,7 @@ static class MeldungTests
 
             // Alter Spielstand (Format 2, Datenversion 55): lädt ohne Verlauf, danach füllt er sich
             using var gz = new GZipStream(File.OpenRead(Path.Combine(Spielstandordner(), "format2-greybox-herbst1406.json.gz")), CompressionMode.Decompress);
-            var (alt, _) = Speicherung.Laden(new StreamReader(gz).ReadToEnd());
+            var (alt, _) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
             Pruefe.Gleich(0, alt.Wirtschaft!.Meldungsverlauf.Count);
             TicksBisJahr(alt);
             Pruefe.Wahr(alt.Wirtschaft.Meldungsverlauf.Count > 0, "nach einem Jahr gibt es Meldungen");

@@ -115,6 +115,15 @@ public partial class Stadtansicht
     /// </summary>
     private ModellInstanz? ModellBei(float x, float z)
     {
+        // Ein Haus der Häuserzeilen ist Teil eines Abschnittsnetzes und kein eigenes Modell: Dann nicht das nächste Einzelhaus in 12 m nehmen (es brennte statt seiner);
+        // der Einschlag zeigt sich ohne Modell am Boden plus Höhe aus dem Kern (Dachspitze), der Brand am Netz folgt noch.
+        foreach (var sperren in _zeilenSperren.Values)
+            foreach (var (mitte, drehung, halb) in sperren)
+            {
+                var (dx, dz) = (x - mitte.X, z - mitte.Y);
+                var (c, sn) = (Mathf.Cos(drehung), Mathf.Sin(drehung));
+                if (Mathf.Abs(dx * c - dz * sn) <= halb.X + 1f && Mathf.Abs(dx * sn + dz * c) <= halb.Y + 1f) return null;
+            }
         ModellInstanz? bestes = null;
         var besteFlaeche = float.MaxValue;
         ModellInstanz? naechstes = null;

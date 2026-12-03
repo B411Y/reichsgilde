@@ -59,7 +59,7 @@ static class KarrenartAltSelbstTests
             Ticken(sim, sim.Zeit.VergangeneMinuten + 30);
             var text = Speicherung.Speichern(sim, k, Zeitpunkt);
 
-            var (geladen, spieler) = Speicherung.Laden(AlsMainSpielstand(text));
+            var (geladen, spieler) = Speicherung.Laden(Speicherung.AltesFormatHeben(AlsMainSpielstand(text)));
             var gk = geladen.Wirtschaft!.Betriebe.Single(b => b.Name == "Grube").Karren[0];
             Pruefe.Gleich(("Pferdekarren", "Pferdekarren 1", "G", "Grube"), (gk.Typ, gk.Name, gk.ZielBetrieb, gk.VonBetrieb));
             Pruefe.Wahr(!geladen.Wirtschaft.KarrenAutomatisch && geladen.Einstellungen.KarrenSelbstFahren, "fährt selbst");
@@ -80,7 +80,7 @@ static class KarrenartAltSelbstTests
             var bis = karren.VerweiltBis!.Value;
             var text = Speicherung.Speichern(sim, k, Zeitpunkt);
 
-            var (geladen, spieler) = Speicherung.Laden(AlsMainSpielstand(text));
+            var (geladen, spieler) = Speicherung.Laden(Speicherung.AltesFormatHeben(AlsMainSpielstand(text)));
             var gk = geladen.Wirtschaft!.Betriebe.Single(b => b.Name == "Grube").Karren[0];
             Pruefe.Gleich(("Pferdekarren", bis), (gk.Typ, gk.VerweiltBis!.Value));
             Pruefe.Gleich(text, Speicherung.Speichern(geladen, spieler, Zeitpunkt));
