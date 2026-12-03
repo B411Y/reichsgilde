@@ -307,12 +307,13 @@ public sealed class Bankwesen
 
     /// <summary>
     /// So viele Schreiber braucht diese Stadt am Wechseltisch: der Wert aus den Daten × <see cref="Markt.Einwohnerfaktor"/>. Der Umsatz
-    /// des Marktes wächst mit demselben Faktor – so wechselt ein Schreiber in einer großen Stadt etwa so viel wie in einer kleinen.
+    /// des Marktes wächst mit demselben Faktor – so wechselt ein Schreiber in einer großen Stadt etwa so viel wie in
+    /// einer kleinen, solange nicht mehr Schreiber arbeiten, als die Stadt braucht.
     /// </summary>
     public double BedarfSchreiber => Daten.Wechsel.BedarfSchreiber * _w.Markt.Einwohnerfaktor;
 
     /// <summary>Wechselgebühr je Arbeitsminute eines Schreibers (vor Steuer, Stufe 1) – solange nicht zu viele Schreiber wechseln.</summary>
-    public double WechselJeMinute => IstAktiv
+    public double WechselJeMinute => IstAktiv && BedarfSchreiber > 0 // 0 in einer Stadt ohne Einwohner (einwohnerGrund 0, kein Haus wirtschaftet)
         ? Daten.Wechsel.Gebuehr * Marktvolumen / _w.Daten.Allgemein.Arbeitsminuten / BedarfSchreiber
         : 0;
 

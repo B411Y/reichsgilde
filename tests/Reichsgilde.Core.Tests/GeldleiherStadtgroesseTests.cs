@@ -75,20 +75,40 @@ static class GeldleiherStadtgroesseTests
             }
         }),
 
-        ("Geldleiher, Stadtgröße: Ein Spielstand mit Datenversion 104 lädt, behält seinen Wirt-Aufschlag 1,25 und rechnet weiter", () =>
+        ("Geldleiher, Stadtgröße: Ein Spielstand mit Datenversion 104 lädt und behält den Wirt-Aufschlag 1,25; Original und Kopie rechnen unter demselben Code gleich, der Wechsel folgt dem neuen Bedarf", () =>
         {
+            // Kein Vergleich mit dem alten Programm: Eine laufende Partie mit drei Häusern ändert ihren Wechsel durch V1 (Faktor 1 ÷ 0,875).
             var alt = Json.Replace("\"version\": 105,", "\"version\": 104,").Replace("\"aufschlag\": 1.3,", "\"aufschlag\": 1.25,");
             var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
-                Wirtschaftsdaten.AusJson(alt), new NeuePartie(Aufstellung: Aufstellungsart.Vorgabe));
-            for (var i = 0; i < 600; i++) sim.Tick();
+                Wirtschaftsdaten.AusJson(alt), new NeuePartie(Beruf: "Geldleiher", Rivalen: 2, Aufstellung: Aufstellungsart.Vorgabe));
+            for (var i = 0; i < 300; i++) sim.Tick();
             var (kopie, kopieSpieler) = Speicherung.Laden(Speicherung.Speichern(sim, spieler));
             var w = kopie.Wirtschaft!;
             Pruefe.Gleich(104, w.Daten.Version);
             Pruefe.Ungefaehr(1.25, w.Daten.Gastwirtschaft!.Aufschlag, 1e-12);
-            Pruefe.Ungefaehr(w.Daten.Geldleiher!.Wechsel.BedarfSchreiber * w.Markt.Einwohnerfaktor, w.Bank.BedarfSchreiber, 1e-12);
+            Pruefe.Wahr(w.Betriebe.Any(b => b.Konto == kopieSpieler && w.Bank.IstBankbetrieb(b) && b.Belegt > 0), "der Spieler hat eine Wechselstube mit Schreibern");
+            Pruefe.Gleich(3, w.WirtschaftendeHaeuser);
+            Pruefe.Ungefaehr(5.25, w.Bank.BedarfSchreiber, 1e-9);
+            var festerBedarf = w.Daten.Geldleiher!.Wechsel.Gebuehr * w.Bank.Marktvolumen / w.Daten.Allgemein.Arbeitsminuten / 6; // bis Datenversion 104
+            Pruefe.Ungefaehr(festerBedarf / 0.875, w.Bank.WechselJeMinute, 1e-9);
+            var vorher = w.Bank.DiesesJahr(kopieSpieler).Wechsel;
+            for (var i = 0; i < 300; i++) { sim.Tick(); kopie.Tick(); }
+            Pruefe.Wahr(w.Bank.DiesesJahr(kopieSpieler).Wechsel > vorher, "nach dem Laden wird Wechsel gebucht");
             for (var i = 0; i < 1500; i++) { sim.Tick(); kopie.Tick(); }
             Pruefe.Wahr(Speicherung.Speichern(sim, spieler, DateTime.UnixEpoch) == Speicherung.Speichern(kopie, kopieSpieler, DateTime.UnixEpoch),
                 "Original und geladene Partie rechnen gleich weiter");
+        }),
+
+        ("Geldleiher, Stadtgröße: Ohne Einwohner (einwohnerGrund 0, kein Haus wirtschaftet) ist der Wechsel 0, keine ungültige Zahl", () =>
+        {
+            var json = Json.Replace("\"einwohnerGrund\": 100", "\"einwohnerGrund\": 0");
+            Pruefe.Wahr(json != Json, "Wert gefunden");
+            var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 }, wirtschaftsdaten: Wirtschaftsdaten.AusJson(json));
+            var w = sim.Wirtschaft!;
+            w.EinwohnerZaehlen();
+            Pruefe.Gleich(0.0, w.Bank.BedarfSchreiber);
+            Pruefe.Gleich(0.0, w.Bank.WechselJeMinute);
+            Pruefe.Wahr(double.IsFinite(w.Bank.WertJeMinute(1)), "Schätzung ist eine Zahl");
         }),
     };
 }

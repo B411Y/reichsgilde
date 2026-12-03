@@ -79,7 +79,7 @@ static class GeldleiherEinrichtungTests
     static int ErwarteteKaufleute(Stadtwirtschaft w, Betrieb b, double schreiberGewicht, int stunde)
     {
         var gewicht = stunde is >= 9 and < 13 ? 1.5 : stunde >= 17 ? 0.5 : 1;
-        var anteil = schreiberGewicht / Math.Max(schreiberGewicht, w.Daten.Geldleiher!.Wechsel.BedarfSchreiber);
+        var anteil = schreiberGewicht / Math.Max(schreiberGewicht, w.Bank.BedarfSchreiber);
         var wert = w.Bank.Marktvolumen / 12 * anteil / Bankwesen.UmsatzJeKaufmann * gewicht;
         return Math.Clamp((int)Math.Round(wert, MidpointRounding.AwayFromZero), 1, Bankwesen.HoechstensKaufleute);
     }
@@ -355,6 +355,44 @@ static class GeldleiherEinrichtungTests
             Pruefe.Wahr(voll[2] > 5 && voll[3] > 5, $"leihen und zurückzahlen: {string.Join(" ", voll)}");
             var halb = Zaehlen(2_000);
             Pruefe.Wahr(halb[0] + halb[1] is >= 16 and <= 32, $"halbe Kasse: etwa 24 Besuche: {string.Join(" ", halb)}");
+        }),
+
+        ("Geldleiher, acht Häuser: Kaufleute nach dem größeren Bedarf (9 Schreiber); Goldwaage mit greifendem Deckel", () =>
+        {
+            // Die übrigen Häuser haben eine Gießerei ohne Rohstoffe, im zweiten Teil eines davon ein Bankhaus.
+            (Simulation Sim, Stadtwirtschaft W, Betrieb B) Stadt(Betriebsart art, bool zweiteBank, int schreiber)
+            {
+                var sim = NeueSimulation();
+                var (w, _, b) = Geldleihe(sim, art, schreiber: schreiber);
+                if (zweiteBank) Geldleihe(sim, art, "Familie Welser");
+                for (var i = zweiteBank ? 2 : 1; i < 8; i++)
+                {
+                    var k = w.KontoEroeffnen($"Familie {i}", startvermoegen: 20_000);
+                    w.Einstellen(w.BetriebEroeffnen($"Gießerei {i}", Betriebsart.Giesserei, k, startkarren: ""), "Geselle", 1);
+                }
+                w.EinwohnerZaehlen();
+                Pruefe.Gleich(8, w.WirtschaftendeHaeuser);
+                Pruefe.Ungefaehr(9, w.Bank.BedarfSchreiber, 1e-9);
+                return (sim, w, b);
+            }
+
+            foreach (var schreiber in new[] { 1, 2 })
+            {
+                var (sim, w, b) = Stadt(Betriebsart.Wechselstube, false, schreiber);
+                foreach (var stunde in new[] { 10, 14, 18 })
+                {
+                    BisUhrzeit(sim, stunde);
+                    Pruefe.Gleich(ErwarteteKaufleute(w, b, b.LeistungProMinute, stunde), Anzahl(w.Bank.KundenJetzt(b), Kundenart.Kaufmann), $"{schreiber} Schreiber, {stunde} Uhr");
+                }
+            }
+
+            // Zwei volle Bankhäuser: 8 Schreiber × 1,4 = 11,2, mehr als der Bedarf 9
+            var (_, v, bank) = Stadt(Betriebsart.Bankhaus, true, 4);
+            var gewicht = 2 * bank.LeistungProMinute * 1.4;
+            Pruefe.Wahr(gewicht > 9, $"der Deckel greift ({gewicht})");
+            var erwartet = bank.Arbeitsminuten * bank.LeistungProMinute * 1.4 * v.Bank.WechselJeMinute * (9 / gewicht) * v.Bank.Kundschaft(bank) * 0.1 * (1 - v.Umsatzsteuer);
+            Pruefe.Wahr(erwartet > 0, "Goldwaage bringt etwas");
+            Pruefe.Ungefaehr(erwartet, v.Werkstaetten.ErwarteterMehrgewinnJeJahr(bank, "Goldwaage"), 1e-6);
         }),
 
         ("Geldleiher-Kunden: Bankhaus – Vornehme im Empfang: zuerst Häuser mit Kredit, dann Patrizier, höchstens drei; nur im Kontor und ab Stufe 3; höchstens 4 Kaufleute", () =>
