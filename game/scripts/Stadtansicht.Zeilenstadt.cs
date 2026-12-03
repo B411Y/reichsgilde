@@ -25,11 +25,11 @@ namespace Reichsgilde;
 public partial class Stadtansicht
 {
     /// <summary>
-    /// Ab diesem Zoom der Spielkamera (Bildhöhe in Metern) stehen alle Zeilen als Klotznetz (<c>--zeilenfern=&lt;zoom&gt;</c>, 0 = nie). Standard 110:
-    /// über der weitesten Stufe des Pixel-Looks (100), also nur ohne Pixel-Look ganz weit draußen (bis 140).
+    /// Ab diesem Zoom der Spielkamera (Bildhöhe in Metern) stehen alle Zeilen als Klotznetz (<c>--zeilenfern=&lt;zoom&gt;</c>, 0 = nie). Standard 0 (02.12.2026):
+    /// am Startblick (Zoom 130) zeigte das Klotznetz nur braune Klötze ohne Fenster und sparte nur rund 10 % Zeichenaufrufe; mit Ego- und freier Kamera gilt weiter der Abstand.
     /// </summary>
     private static readonly float ZeilenFernZoom =
-        float.TryParse(NeubauOption("--zeilenfern"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) && m >= 0 ? m : 110f;
+        float.TryParse(NeubauOption("--zeilenfern"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) && m >= 0 ? m : 0f;
 
     /// <summary>Mit perspektivischer Kamera (Ego, freie Kamera): ab so viel Metern Abstand das Klotznetz eines Abschnitts.</summary>
     private const float ZeilenFernAbstand = 140f;
@@ -110,9 +110,9 @@ public partial class Stadtansicht
     /// </summary>
     private void ZeilenFernstufePruefen()
     {
-        if (ZeilenFernZoom <= 0 || GetViewport().GetCamera3D() is not { } kamera) return;
+        if (GetViewport().GetCamera3D() is not { } kamera) return;
         var modus = kamera.Projection == Camera3D.ProjectionType.Orthogonal
-            ? (kamera.Size >= ZeilenFernZoom + (_zeilenFernModus == 1 ? -ZeilenFernSpiel : 0) ? 1 : 0)
+            ? (ZeilenFernZoom > 0 && kamera.Size >= ZeilenFernZoom + (_zeilenFernModus == 1 ? -ZeilenFernSpiel : 0) ? 1 : 0)
             : 2;
         if (modus == _zeilenFernModus) return;
         _zeilenFernModus = modus;
@@ -313,7 +313,6 @@ public partial class Stadtansicht
         }
         var nah = new MeshInstance3D { Name = "Netz", Mesh = netz };
         knoten.AddChild(nah);
-        if (ZeilenFernZoom > 0)
         {
             var fern = new MeshInstance3D { Name = "Klotz", Mesh = klotz.Commit(), MaterialOverride = ZeilenKlotzStoff(), Visible = false };
             knoten.AddChild(fern);
