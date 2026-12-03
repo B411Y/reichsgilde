@@ -126,6 +126,7 @@ public partial class KopfVorschau : SubViewportContainer
                     m.SetShaderParameter("hat_normal_bild", true);
                 }
                 m.SetShaderParameter("hautbezug_oklab", new Vector3(bezug[0], bezug[1], bezug[2]));
+                m.SetShaderParameter("lippen_anteil", EditorKoepfe.LippenAnteil);
                 mi.SetSurfaceOverrideMaterial(s, m);
                 liste.Add(m);
                 if (kopf) break;

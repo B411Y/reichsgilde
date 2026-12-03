@@ -48,7 +48,10 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         ThemeTypeVariation = "EdSpalte";
         _hinweis = EditorStil.Text(this, "", "EdHinweis", "hinweis_breite");
 
-        var reihe = EditorStil.Container<HBoxContainer>(this, "EdZeile");
+        // Ein BoxContainer statt HBoxContainer: nur er lässt sich auf „untereinander“ umstellen (Vertical)
+        var reihe = _reihe = new BoxContainer();
+        reihe.AddThemeConstantOverride("separation", EditorStil.Mass("spalte_abstand"));
+        AddChild(reihe);
         var links = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
         var rahmen = EditorStil.Container<PanelContainer>(links, "EdVorschauRahmen");
         rahmen.AddChild(_vorschau);
@@ -60,6 +63,9 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _kopfHinweis.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _kopfHinweis.MouseFilter = MouseFilterEnum.Ignore;
         EditorStil.Text(links, "Ziehen dreht den Kopf, das Mausrad zoomt.", "EdHinweis", "vorschau_breite");
+        var wuerfel = EditorStil.Container<HBoxContainer>(links, "EdZeile");
+        EditorStil.Knopf(wuerfel, "Zufall", Wuerfeln, tipp: "Würfelt Gesicht und Haut innerhalb der Grenzen des Volkes. Die Kopfform bleibt.");
+        EditorStil.Knopf(wuerfel, "Zurücksetzen", Zuruecksetzen, tipp: "Alles zurück auf den Vorschlag des Volkes.");
 
         _reiter.ThemeTypeVariation = "EdReiter";
         _reiter.CustomMinimumSize = new Vector2(EditorStil.Mass("spalte_breite"), EditorStil.Mass("blatt_hoehe"));
@@ -78,6 +84,27 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         VisibilityChanged += () => { if (IsVisibleInTree()) { _besucht = true; Callable.From(() => _reiter.GrabFocus()).CallDeferred(); } };
         _eingebaut = true;
         Aufbauen();
+        // Passt Vorschau und Reiter nicht nebeneinander ins Bild (Hochformat, kleines Fenster), stehen sie untereinander statt waagrecht zu rollen
+        TreeEntered += () => { GetViewport().SizeChanged += Anpassen; Callable.From(Anpassen).CallDeferred(); };
+        TreeExited += () => { if (GetViewport() is { } v) v.SizeChanged -= Anpassen; };
+    }
+
+    private BoxContainer _reihe = null!;
+    private float _tafelBreite = -1;
+
+    /// <summary>Vorschau und Reiter nebeneinander, wenn die Oberfläche breit genug ist, sonst untereinander; die Mindestbreite der Tafel gibt dann nach, damit nichts hinausragt.</summary>
+    private void Anpassen()
+    {
+        if (!IsInsideTree() || GetParent() is not Control tafelInhalt) return;
+        if (_tafelBreite < 0) _tafelBreite = tafelInhalt.CustomMinimumSize.X;
+        var logisch = GetViewportRect().Size.X;
+        var bedarf = EditorStil.Mass("vorschau_breite") + EditorStil.Mass("spalte_breite") + EditorStil.Mass("spalte_abstand");
+        var stapeln = logisch - EditorStil.Mass("tafel_rand") < bedarf;
+        _reihe.Vertical = stapeln;
+        // Untereinander ist die Tafel hoch: Vorschau und Reiter niedriger, damit die Knöpfe unten ohne Rollen im Bild stehen
+        _vorschau.CustomMinimumSize = new Vector2(EditorStil.Mass("vorschau_breite"), EditorStil.Mass(stapeln ? "vorschau_hoehe_schmal" : "vorschau_hoehe"));
+        _reiter.CustomMinimumSize = new Vector2(EditorStil.Mass("spalte_breite"), EditorStil.Mass(stapeln ? "blatt_hoehe_schmal" : "blatt_hoehe"));
+        tafelInhalt.CustomMinimumSize = new Vector2(stapeln ? 0 : _tafelBreite, tafelInhalt.CustomMinimumSize.Y);
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -106,6 +133,38 @@ public partial class CharaktereditorAnzeige : VBoxContainer
     {
         _besucht = false;
         _hinweis.Text = "";
+    }
+
+    /// <summary>
+    /// „Zufall“: würfelt alle Gesichtsregler und die Hautgene im Rahmen des Volkes (Kopfform bleibt, freie Hautfarbe fällt weg). Nur Oberflächenzufall vor Partiebeginn:
+    /// Der Kern bekommt später fertige Werte. Eine verbotene Mischung (<see cref="EditorWahl.Fehler"/>) wird neu gewürfelt.
+    /// </summary>
+    private void Wuerfeln()
+    {
+        var zufall = new RandomNumberGenerator();
+        zufall.Randomize();
+        var gene = Editorgene.Where(g => Kopfkatalog.IstGesichtsgen(g) || g.Kennung is Kopfkatalog.HautHelligkeit or Kopfkatalog.HautTon).ToList();
+        for (var versuch = 0; versuch < 20; versuch++)
+        {
+            foreach (var gen in gene)
+            {
+                var (min, max) = Kopfkatalog.Spanne(gen, _volk);
+                Wahl.Werte[gen.Kennung] = zufall.RandiRange(min, max);
+            }
+            Wahl.FreieHaut = null;
+            if (Wahl.Fehler(_volk, _geschlecht) is null) break;
+        }
+        _hinweis.Text = "";
+        ReglerBauen();
+        HautZeigen();
+    }
+
+    /// <summary>„Zurücksetzen“: Kopf, Gesichtsregler und Haut wieder auf den Vorschlag des Volkes.</summary>
+    private void Zuruecksetzen()
+    {
+        Wahl = new EditorWahl(_volk, _geschlecht);
+        _hinweis.Text = "";
+        Aufbauen();
     }
 
     public string? Fehler() => Wahl.Fehler(_volk, _geschlecht);
@@ -199,10 +258,11 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         {
             ThemeTypeVariation = "EdRegler", MinValue = min, MaxValue = max, Step = EditorStil.Mass("regler_schritt"),
             Value = Wahl.Werte[gen.Kennung], FocusMode = FocusModeEnum.All, SizeFlagsVertical = SizeFlags.ShrinkCenter,
-            CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0),
+            CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0), SizeFlagsHorizontal = SizeFlags.ExpandFill,
             TooltipText = $"{gen.Name}: {gen.Beschreibung}\nMitte des Volkes: {mitte.Mittel}. Ziehen oder mit den Pfeiltasten verstellen.",
         };
-        schieber.SetMeta(Tooltips.NichtFesthalten, true); // Ziehen am Regler darf den Tooltip nicht festheften
+        schieber.SetMeta(Tooltips.NichtFesthalten, true);
+        schieber.SetMeta(Tooltips.NaheMeta, true); // Tooltip direkt am Regler; Ziehen darf ihn nicht festheften (NichtFesthalten)
         schieber.ValueChanged += wert =>
         {
             Wahl.Werte[gen.Kennung] = (int)wert;
@@ -240,10 +300,12 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _hautSeite.AddChild(_alleFarben);
 
         var oben = EditorStil.Container<HBoxContainer>(_hautSeite, "EdZeile");
+        oben.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _hautMuster = new ColorRect { CustomMinimumSize = new Vector2(EditorStil.Mass("farbfeld"), EditorStil.Mass("farbfeld")), SizeFlagsVertical = SizeFlags.ShrinkBegin };
         oben.AddChild(_hautMuster);
         var regler = EditorStil.Container<VBoxContainer>(oben, "EdSpalte");
         _hautRaster = regler;
+        regler.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         foreach (var gen in Editorgene.Where(g => g.Kennung is Kopfkatalog.HautHelligkeit or Kopfkatalog.HautTon))
         {
             var zeile = EditorStil.Container<HBoxContainer>(regler, "EdZeile");
@@ -254,9 +316,10 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             var schieber = new HSlider
             {
                 ThemeTypeVariation = "EdRegler", Step = EditorStil.Mass("regler_schritt"), FocusMode = FocusModeEnum.All, SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0), TooltipText = $"{gen.Name}, im Rahmen des Volkes: {gen.Beschreibung}",
+                CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0), SizeFlagsHorizontal = SizeFlags.ExpandFill, TooltipText = $"{gen.Name}, im Rahmen des Volkes: {gen.Beschreibung}",
             };
             schieber.SetMeta(Tooltips.NichtFesthalten, true);
+            schieber.SetMeta(Tooltips.NaheMeta, true);
             schieber.ValueChanged += wert =>
             {
                 if (_ladeHaut) return;

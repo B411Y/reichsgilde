@@ -28,6 +28,9 @@ public static class Kopfkatalog
     /// <summary>Die zwei Hautgene: ohne den Schalter „Alle Farben erlauben“ im Rahmen des Volkes wählbar.</summary>
     public const string HautHelligkeit = "haut_helligkeit", HautTon = "haut_ton";
 
+    /// <summary>Das Gen der Hauer: Menschen, Zwerge, Elben und Halblinge dürfen es nicht außerhalb ihres Volksrahmens setzen (Nutzer 03.12.2026).</summary>
+    public const string Hauer = "hauer";
+
     /// <summary>Alle Kopfformen, sortiert nach Kennung. Namen vorläufig, abzugleichen mit dem Kopfpaket.</summary>
     public static IReadOnlyList<Kopfform> Koepfe { get; } = KoepfeBauen();
 
@@ -52,9 +55,12 @@ public static class Kopfkatalog
     public static IReadOnlyList<GenVorlage> Editorgene(Erbgutvorlage vorlage) =>
         vorlage.Gene.Where(g => IstGesichtsgen(g) || g.Kennung is HautHelligkeit or HautTon).ToList();
 
-    /// <summary>Kleinster und größter Wert im Editor: Gesichtsgene 0–255, Hautgene im Rahmen des Volkes.</summary>
+    /// <summary>
+    /// Kleinster und größter Wert im Editor: Gesichtsgene 0–255, Hautgene im Rahmen des Volkes. Die Hauer sind nur bei Orks und Ogern frei,
+    /// sonst gilt auch für sie der Rahmen des Volkes. Dieselbe Spanne gilt beim Laden für Personen aus dem Editor.
+    /// </summary>
     public static (int Min, int Max) Spanne(GenVorlage gen, Volk volk) =>
-        IstGesichtsgen(gen) ? (0, 255) : (gen.Grenzen(volk).Min, gen.Grenzen(volk).Max);
+        IstGesichtsgen(gen) && (gen.Kennung != Hauer || volk is Volk.Ork or Volk.Oger) ? (0, 255) : (gen.Grenzen(volk).Min, gen.Grenzen(volk).Max);
 
     /// <summary>Warum diese Wahl nicht geht (deutscher Satz) – null, wenn alles passt. Null-Felder sind immer erlaubt.</summary>
     public static string? Verboten(Erbgutvorlage vorlage, Volk volk, Geschlecht geschlecht, int? kopf, IReadOnlyList<Genwert>? gene, Hautfarbe? haut)
@@ -69,7 +75,7 @@ public static class Kopfkatalog
             if (erlaubt.FirstOrDefault(e => e.Kennung == g.Gen) is not { } gen) return $"Das Gen „{g.Gen}“ lässt sich im Charaktereditor nicht einstellen.";
             if (!gesehen.Add(g.Gen)) return $"Das Gen „{g.Gen}“ ist doppelt eingestellt.";
             var (min, max) = Spanne(gen, volk);
-            if (g.Wert < min || g.Wert > max) return $"{gen.Name} muss zwischen {min} und {max} liegen.";
+            if (g.Wert < min || g.Wert > max) return min == max ? $"{gen.Name}: Für dieses Volk geht nur der Wert {min}." : $"{gen.Name} muss zwischen {min} und {max} liegen.";
         }
         return null;
     }

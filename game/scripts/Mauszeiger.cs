@@ -64,13 +64,18 @@ public partial class Mauszeiger : Node
     {
         _aktiv = this;
         ProcessMode = ProcessModeEnum.Always;
-        GetTree().NodeAdded += PopupMerken; // Auswahllisten (OptionButton) sind Popup-Fenster, die der Zeiger sonst nicht als anklickbar kennt
+        // Auswahllisten (OptionButton) sind Popup-Fenster, die der Zeiger sonst nicht als anklickbar kennt. Der Handler ist statisch und darf nur einmal am Baum
+        // hängen, auch wenn Hauptmenü und Hauptszene je einen Zeiger bauen (sonst: „Signal 'node_added' is already connected“).
+        if (_popupZaehler++ == 0) GetTree().NodeAdded += PopupMerken;
         AddChild(_handschuh = new HandschuhZeiger()); // 3D-Handschuh obenauf (HandschuhZeiger.cs), zeichnet nur, wenn er gilt
         if (OS.GetCmdlineUserArgs().Contains("--klinketest=1")) _handschuh.KlinkeTestStarten(); // Hover über einer Tür und Klinke-Folge vortäuschen, Log [klinketest]
     }
 
+    private static int _popupZaehler;
+
     public override void _ExitTree()
     {
+        if (--_popupZaehler == 0 && GetTree() is { } baum) baum.NodeAdded -= PopupMerken;
         if (_aktiv == this) _aktiv = null;
     }
 
