@@ -114,9 +114,16 @@ static class KarrenwegTests
                     Pruefe.Ungefaehr(0, punkte[k].Abstand(hof), 1e-9);
                     var (naechster, abstand) = NaechsterWegpunkt(karte, hof);
                     if (abstand > 1e-9) k++;
-                    Pruefe.Wahr(punkte[k].Abstand(naechster) < 0.01, $"{wer}: Anschluss {punkte[k]} statt {naechster} ({abstand:0.0} m vom Hof)");
-                    Pruefe.Wahr(hin.Take(k).All(s => s.Weg < 0 && s.Art == Fahrbahn.Strasse), $"{wer}: der Zubringer gehört zu keinem Weg");
-                    Pruefe.Wahr(abstand <= 1e-9 || Math.Abs(hin[k - 1].Laenge - abstand) < 0.01, $"{wer}: Zubringer {abstand:0.00} m"); // liegt der Hof auf dem Weg, gibt es keinen
+                    // Liegt der Hof so nah am Markt, dass der Weg den Halt erreicht, bevor er einen Weg berührt (seit den Häuserzeilen, 22.11.2026, stehen die gelosten
+                    // Werkstätten auch dicht am Markt), endet er am Halt und hat keinen Anschluss an einen Weg
+                    var haltHier = Karrenweg.Halt(w.MarktplatzVon(b)!);
+                    var amHalt = k == punkte.Count - 1 && Math.Abs(Karrenweg.Randabstand(punkte[k], haltHier) - haltHier.Halb) < 1e-6 && punkte[k].Abstand(naechster) >= 0.01;
+                    if (!amHalt)
+                    {
+                        Pruefe.Wahr(punkte[k].Abstand(naechster) < 0.01, $"{wer}: Anschluss {punkte[k]} statt {naechster} ({abstand:0.0} m vom Hof)");
+                        Pruefe.Wahr(hin.Take(k).All(s => s.Weg < 0 && s.Art == Fahrbahn.Strasse), $"{wer}: der Zubringer gehört zu keinem Weg");
+                        Pruefe.Wahr(abstand <= 1e-9 || Math.Abs(hin[k - 1].Laenge - abstand) < 0.01, $"{wer}: Zubringer {abstand:0.00} m"); // liegt der Hof auf dem Weg, gibt es keinen
+                    }
                     // Ende am Halt: in den Achsen des Platzes 3,5 m vor dem Pflaster, vorher nie darin
                     var halt = Karrenweg.Halt(w.MarktplatzVon(b)!);
                     Pruefe.Ungefaehr(Math.Min(w.MarktplatzVon(b)!.Baustein!.Groesse![0], w.MarktplatzVon(b)!.Baustein!.Groesse![1]) / 2 + 3.5, halt.Halb, 1e-12);

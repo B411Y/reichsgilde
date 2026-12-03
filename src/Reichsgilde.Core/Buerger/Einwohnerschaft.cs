@@ -22,7 +22,7 @@ namespace Reichsgilde.Core.Buerger;
 /// (Schänken, Kirchen, Kandidaten, Ratsherren) und würfeln ausschließlich mit ihrem eigenen Generator –
 /// deshalb bleiben alle Messungen gleich.
 /// </summary>
-public sealed class Einwohnerschaft
+public sealed partial class Einwohnerschaft
 {
     private readonly Stadtwirtschaft _w;
     private readonly BuergerDaten? _d;
@@ -64,6 +64,7 @@ public sealed class Einwohnerschaft
         _z = _zufall;
         Torwache = new Torwache(w, this, zufallsstartwert);
         Hafenarbeit = new Hafenarbeit(w, this);
+        ZeilenAnmelden(); // Häuserzeilen PR 3: Umzug, wenn ein Einwohnerhaus weicht (Einwohnerschaft.Zeilen.cs)
     }
 
     /// <summary>Die Tagelöhner, die am Zierschiff die Ladung tragen – nur Ort und Weg, ohne Gewicht für die Wirtschaft (<see cref="Buerger.Hafenarbeit"/>).</summary>
@@ -634,15 +635,18 @@ public sealed class Einwohnerschaft
                 _einwohner.Add(e);
             }
 
+        PlaetzeZuteilen(); // Häuserzeilen PR 3: jedes Haus auf einen Platz der Zeilen (Einwohnerschaft.Zeilen.cs)
         KandidatenAbgleichen();
         _gegruendet = true;
     }
 
     /// <summary>
     /// Hausplätze der Karte für Einwohner: Einwohnerplätze und Kulissenhäuser (die Darstellung stellt auf jeden ein Wohnhaus, siehe
-    /// Stadtansicht.Wohnviertel.cs). Ohne Karte 0.
+    /// Stadtansicht.Wohnviertel.cs). Ohne Karte 0. Mit Häuserzeilen (Plan 3, PR 3) zählen stattdessen die bebauten Plätze der Zeilen, auf denen
+    /// ein Einwohnerhaus stehen kann (<see cref="Zeilenhausplaetze"/>) – am Partiebeginn die bebauten Parzellen ohne die der Spieler und KI-Häuser.
     /// </summary>
-    public int Hausplaetze => _w.Karte is { } k
+    public int Hausplaetze => Zeilenhausplaetze is > 0 and var z ? z
+        : _w.Karte is { } k
         ? k.GebaeudeDerArt(Bauen.Bausteinart.Einwohnerplatz).Count() + k.GebaeudeDerArt(Bauen.Bausteinart.Kulisse).Count()
         : 0;
 

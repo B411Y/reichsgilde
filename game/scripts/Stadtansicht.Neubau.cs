@@ -26,8 +26,8 @@ namespace Reichsgilde;
 /// Fensteröffnungen die echte Stadt samt Passanten (die Scheiben mit dem Fensterlicht sind solange ausgeblendet). Beim
 /// Verlassen wird „InteriorRoot“ unsichtbar und nimmt nicht mehr an der Verarbeitung teil.
 ///
-/// Alles hier ist nur mit Startoption aktiv (<c>docs/STARTOPTIONEN.md</c>): <c>--neubauprobe=1</c>, <c>--neubauform=…</c>, <c>--neubaureihe=…</c>,
-/// <c>--neubaumessung=…</c>. Ohne sie steht überall das bisherige <c>fachwerkhaus.glb</c>.
+/// Die Neubau-Wohnhäuser sind seit 02.12.2026 Standard; <c>--neubauprobe=0</c> schaltet auf die alten Modelle zurück. Mit Startoption (<c>docs/STARTOPTIONEN.md</c>): <c>--neubauform=…</c>, <c>--neubaureihe=…</c>,
+/// <c>--neubaumessung=…</c>. Mit <c>--neubauprobe=0</c> steht überall das bisherige <c>fachwerkhaus.glb</c>.
 /// </summary>
 public partial class Stadtansicht
 {
@@ -115,7 +115,7 @@ public partial class Stadtansicht
         if (NeubauStufeFest > 0) stufe = NeubauStufeFest;
         var neu = NeubauWohnhausForm(NeubauGrundform(platz), stufe, volk);
         if (volk is Volk.Zwerg or Volk.Elb or Volk.Halbling && !ResourceLoader.Exists($"res://assets/modelle/{neu}.glb")) neu = NeubauWohnhausForm(NeubauGrundform(platz), stufe); // Haus des Volks fehlt: Haus der Menschen
-        return stufe == 1 || ResourceLoader.Exists($"res://assets/modelle/{neu}.glb") ? neu : datei;
+        return ResourceLoader.Exists($"res://assets/modelle/{neu}.glb") ? neu : datei; // Rückfall auf das alte Modell, keine Lücke
     }
 
     private static T NeubauTextur<T>(string name) where T : Resource => Vorladen.Laden<T>(NeubauTexturen + name)!; // aus dem Hintergrundladen (Vorladen.cs), sonst wie GD.Load

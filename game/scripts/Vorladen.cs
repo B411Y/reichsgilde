@@ -61,7 +61,7 @@ public static class Vorladen
 
     /// <summary>
     /// Die Arrays der Neubau-Wohnhäuser (Außenwände, Innenräume, Häuserzeilen). Sie werden nur angefordert, wenn die Neubau-Wohnhäuser gebaut werden
-    /// (<see cref="NeubauSchalter.Wohnhaeuser"/>, heute nur mit <c>--neubauprobe=1</c>): zusammen rund 400 MB, die ein Menü ohne sie nicht laden soll.
+    /// (<see cref="NeubauSchalter.Wohnhaeuser"/>, Standard, ohne mit <c>--neubauprobe=0</c>): zusammen rund 400 MB, die ein Menü ohne sie nicht laden soll.
     /// Wer sie im Normalspiel einschaltet, legt nur diesen Schalter um.
     /// </summary>
     private static readonly string[] NeubauArrays =
@@ -101,11 +101,12 @@ public static class Vorladen
 }
 
 /// <summary>
-/// Der Schalter, ob die Neubau-Wohnhäuser im Spiel gebaut werden (<c>Stadtansicht.Neubau.cs</c>). Heute nur mit <c>--neubauprobe=1</c>; wird sie
-/// Standard, legt man hier den Schalter um: Dann laden <see cref="Vorladen"/> ihre Arrays beim Programmstart im Hintergrund und die Stadt baut sie.
+/// Der Schalter, ob die Neubau-Wohnhäuser im Spiel gebaut werden (<c>Stadtansicht.Neubau.cs</c>). Standard seit 02.12.2026 (<c>--neubauprobe=0</c> schaltet sie ab):
+/// <see cref="Vorladen"/> lädt ihre Arrays beim Programmstart im Hintergrund und die Stadt baut sie.
 /// Eigene Klasse, damit <see cref="Vorladen"/> beim Start nicht die ganze Stadtansicht anfassen muss.
 /// </summary>
 public static class NeubauSchalter
 {
-    public static bool Wohnhaeuser { get; } = OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--neubauprobe=") && a[("--neubauprobe=".Length)..].Trim() is "1" or "an");
+    /// <summary>Seit 02.12.2026 Standard; <c>--neubauprobe=0</c> (oder <c>aus</c>) schaltet auf die alten Wohnhausmodelle zurück, <c>--neubauprobe=1</c> bleibt gültig.</summary>
+    public static bool Wohnhaeuser { get; } = !OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--neubauprobe=") && a[("--neubauprobe=".Length)..].Trim() is "0" or "aus");
 }

@@ -18,7 +18,8 @@ static class FahrzeitAmBauortTests
         var text = File.ReadAllText(Datenpfad.Wirtschaft());
         const string werkstatt = "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 1,";
         if (!text.Contains(werkstatt)) throw new InvalidOperationException("Werkstatt-Maße in wirtschaft.json haben sich geändert – Test anpassen.");
-        return text.Replace(werkstatt, "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 0,");
+        return text.Replace(werkstatt, "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 0,")
+            .Replace("\"vorstadt\": 1.0, \"minuten\": 240", "\"vorstadt\": 1.0, \"minuten\": 0"); // Häuserzeilen: auch der Abriss weichender Kulissen sofort
     });
 
     /// <summary>

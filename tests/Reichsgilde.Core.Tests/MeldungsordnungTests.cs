@@ -62,6 +62,8 @@ static class MeldungsordnungTests
             Pruefe.Gleich("Steuer", o.Einordnen("Ratssitzung 1403: Antrag von Haus Brendel – Steuer auf 12 % – ANGENOMMEN (3 dafür, 1 dagegen).").Id);
             Pruefe.Gleich("Rat", o.Einordnen("Wahl 1403 – Marktmeister: Haus Brendel bleibt im Amt.").Id);
             Pruefe.Gleich("Jahreszeit", o.Einordnen("Frühling 1403: die Erdwege sind aufgeweicht.").Id);
+            Pruefe.Gleich("Karren", o.Einordnen("Handkarren 1 (Kapelle Grauschmied) am Hafen: nichts verkauft; gekauft 10 Gerste für 113 Gulden.").Id);
+            Pruefe.Gleich("Jahreszeit", o.Einordnen("Magere Ernte 1402: Bis zur nächsten Ernte sind Gerste und Roggen knapp und teurer.").Id);
             Pruefe.Gleich("Sonstiges", o.Einordnen("Jahresabrechnung 1402 abgeschlossen.").Id);
             Pruefe.Gleich("Tischlerei Eichwald", Meldungsordnung.Stillstandsbetrieb("Tischlerei Eichwald: Es fehlt Holz – die Arbeit ruht.")!);
             Pruefe.Wahr(Meldungsordnung.IstMangel("Es fehlt Holz – die Arbeit ruht."), "Mangel");

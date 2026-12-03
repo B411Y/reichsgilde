@@ -17,7 +17,7 @@ static class WegebauTests
 {
     static string Datenordner => Path.GetDirectoryName(Datenpfad.Wirtschaft())!;
     static readonly Lazy<Gebaeudekatalog> Katalog = new(() => Gebaeudekatalog.AusDatei(Path.Combine(Datenordner, "katalog.json")));
-    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Datenpfad.OhneJahreszeiten())); // ohne Schlamm und Festmarkt im Frühling 1400
+    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(BauenTests.OhneZeilen(Datenpfad.OhneJahreszeiten()))); // ohne Häuser der Zeilen (ihr Fußverkehr: ZeilenFolgenTests), ohne Schlamm und Festmarkt im Frühling 1400
 
     /// <summary>Die echten Daten mit geändertem Inhalt (z. B. ohne „wegebau“).</summary>
     static Wirtschaftsdaten DatenMit(Action<JsonObject> aendern)

@@ -106,12 +106,12 @@ static class Spielstandfelder
 
     /// <summary>
     /// Karrenarten ohne Ochsen (Datenversion 99, Spielstand-Format 4): Nur die Namen ändern sich (Pferdekarren war der Ochsenkarren, Großer
-    /// Pferdekarren der Pferdekarren), die Partie rechnet gleich. Für den Vergleich mit Sollwerten eines älteren Kerns: Format 4 → 3 und die alten
+    /// Pferdekarren der Pferdekarren), die Partie rechnet gleich. Für den Vergleich mit Sollwerten eines älteren Kerns: Format 4 oder 5 → 3 und die alten
     /// Namen zurück, in einem Durchgang (Schlüssel, Werte, Texte).
     /// </summary>
     public static void MitAltenKarrennamen(JsonObject stand)
     {
-        if ((int?)stand["Format"] == 4) stand["Format"] = 3;
+        if ((int?)stand["Format"] >= 4) stand["Format"] = 3;
         AlteNamen(stand);
     }
 

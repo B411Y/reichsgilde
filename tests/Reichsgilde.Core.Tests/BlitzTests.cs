@@ -128,14 +128,14 @@ static class BlitzTests
             Pruefe.Wahr(kirche is > 790 and < 810, $"Kirche {kirche} von 1000 (erwartet 40/50 = 800)");
         }),
 
-        ("Blitz: Ziele in der Greybox – Werkstätten mit Betrieb, Wohnhäuser der Häuser, Dom, Rathaus, Einwohnerhäuser; kein Markt, kein Fels, kein Feld", () =>
+        ("Blitz: Ziele in der Greybox – Werkstätten mit Betrieb, Wohnhäuser der Häuser, Dom, Rathaus, Häuser der Zeilen; kein Markt, kein Fels, kein Feld", () =>
         {
             var (sim, spieler) = Partie(MitChance(0.25));
             var w = sim.Wirtschaft!;
             var ziele = w.Blitz.Ziele();
             Pruefe.Wahr(ziele.Any(z => z.Kennung == "Dom") && ziele.Any(z => z.Name == "Rathaus"), "Dom und Rathaus");
             Pruefe.Wahr(ziele.Any(z => z.Betrieb?.Konto == spieler) && ziele.Any(z => z.Bewohner == spieler), "Werkstatt und Wohnhaus des Spielers");
-            Pruefe.Wahr(ziele.Count(z => z.Name == "ein Bürgerhaus") >= 30, "Einwohner- und Kulissenhäuser");
+            Pruefe.Wahr(ziele.Count(z => z.Name == "ein Bürgerhaus") >= 30, "Einwohner- und Kulissenhäuser (seit den Häuserzeilen auf deren Plätzen)");
             var karte = w.Karte!;
             foreach (var z in ziele)
                 if (karte.GebaeudeMit(z.Kennung) is { } g)
@@ -260,13 +260,21 @@ static class BlitzTests
             Pruefe.Wahr(spaet is not null, "kein spätes Feuer in 40 Jahren");
             var neujahr = (spaet!.Minute / Spielzeit.MinutenProTag + 1) * Spielzeit.MinutenProTag;
             var ab = meldungen.Count; // ältere Feuer (auch in „ein Bürgerhaus“) zählen nicht
+            // Nachbarhäuser der Zeile heißen auch „ein Bürgerhaus“: alle Feuer mit diesem Namen, die in der Zwischenzeit ausgehen, sammeln
+            var feuer = new HashSet<(string, long)>();
+            void Sammeln() => feuer.UnionWith(w.Blitz.Einschlaege.Where(e => e.Ziel.Name == spaet.Ziel.Name && e.BrandEnde >= spaet.Minute && e.BrandEnde <= spaet.BrandEnde)
+                .Select(e => (e.Ziel.Kennung, e.BrandEnde)));
+            BisMinute(sim, neujahr - 1);
+            Sammeln();
             BisMinute(sim, neujahr + 1);
             Pruefe.Wahr(w.Blitz.Brand(spaet.Ziel.Kennung) is not null, "brennt nach 4 Uhr weiter");
             var (geladen, _) = Speicherung.Laden(Speicherung.Speichern(sim, spieler, Zeitpunkt));
             Pruefe.Wahr(geladen.Wirtschaft!.Blitz.Brand(spaet.Ziel.Kennung) is { } g && g.Minute == spaet.Minute, "nach dem Laden brennt es weiter");
             BisMinute(sim, spaet.BrandEnde + 1);
             var aus = meldungen.Skip(ab).Count(m => m.StartsWith(Gross(spaet.Ziel.Name)) && m.Contains(" brennt nicht mehr"));
-            Pruefe.Gleich(1, aus, $"Meldung „brennt nicht mehr“ genau einmal ({spaet.Ziel.Name}, Ende {spaet.BrandEnde})");
+            Sammeln();
+            Pruefe.Wahr(feuer.Contains((spaet.Ziel.Kennung, spaet.BrandEnde)), "das späte Feuer ist dabei");
+            Pruefe.Gleich(feuer.Count, aus, $"Meldung „brennt nicht mehr“ genau einmal je Feuer ({spaet.Ziel.Name}, Ende {spaet.BrandEnde})");
         }),
 
         ("Blitz: Gleicher Startwert, gleiche Einschläge (zwei Läufe, je acht Jahre Köln mit Chance 1)", () =>

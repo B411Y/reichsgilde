@@ -22,7 +22,7 @@ static class EntwicklerTests
         var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
             "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
         using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-        return new StreamReader(gz).ReadToEnd();
+        return Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd());
     });
 
     /// <summary>Eine Partie mit eingeschalteten Entwickler-Optionen (<paramref name="erlaubt"/>), nach 300 Minuten (09:00).</summary>

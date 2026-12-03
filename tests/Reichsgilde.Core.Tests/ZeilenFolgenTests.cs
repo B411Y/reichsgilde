@@ -1,0 +1,206 @@
+using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Partie;
+using Reichsgilde.Core.Speichern;
+using Reichsgilde.Core.Wirtschaft;
+using Reichsgilde.Core.Zeit;
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Häuserzeilen, Befunde der Prüfung vom 02.12.2026: Blitzziele und Fußverkehr kennen die Häuser der Zeilen (sie standen bis Datenversion 101 in
+//  der Karte), Einzelhäuser vor der Mauer bleiben einzeln, schmale Lücken schließen sich, Vorplätze über einer schmalen Gasse stören nicht.
+// ─────────────────────────────────────────────────────────────────────────────
+
+static class ZeilenFolgenTests
+{
+    static readonly Lazy<string> Json = new(() => Datenpfad.OhneAktionspunkte());
+
+    static (Simulation Sim, Stadtwirtschaft W) Stadt(string karte, string? json = null)
+    {
+        var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: Wirtschaftsdaten.AusJson(json ?? Json.Value));
+        sim.Wirtschaft!.KarteSetzen(karte.StartsWith('{') ? Stadtkarte.AusJson(karte, Gebaeudekatalog.AusJson(BauenTests.KatalogJson)) : Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
+        return (sim, sim.Wirtschaft);
+    }
+
+    static Konto Haus(Stadtwirtschaft w, string name, double vermoegen)
+    {
+        var k = w.KontoEroeffnen(name, startvermoegen: vermoegen);
+        k.Stand = 1;
+        k.BerufLernen("Schmied");
+        w.Wohnen.HauswertAktualisieren(k);
+        return k;
+    }
+
+    static void Ticken(Simulation sim, int minuten)
+    {
+        for (var i = 0; i < minuten; i++) sim.Tick();
+    }
+
+    /// <summary>Hauptstraße vor der Mauer (Einzelhäuser), die Stadt selbst liegt weit im Süden.</summary>
+    const string VorDerMauer = """
+    {
+      "format": 2, "kennung": "einzeltest", "stadt": "Einzelstadt", "raster": 2.0,
+      "mauern": [ { "name": "Stadtmauer", "linie": [[-150, 100], [150, 100], [150, 250], [-150, 250]] } ],
+      "wege": [ { "name": "Landweg", "klasse": "haupt", "linie": [[-100, 0], [100, 0]] } ],
+      "bauzonen": [ { "kennung": "V", "art": "vorstadt", "flaeche": [[-90, -42], [90, -42], [90, -4], [-90, -4]] } ],
+      "gebaeude": [ { "kennung": "Markt", "katalog": "markt", "name": "Markt", "punkt": [0, 180] } ]
+    }
+    """;
+
+    /// <summary>Eine 2 m breite Gasse: Die Vorplätze (je 2 m vor der Vorderlinie) der Häuser gegenüber überdecken sich um 1 m.</summary>
+    const string SchmaleGasse = """
+    {
+      "format": 2, "kennung": "gassentest", "stadt": "Gassenstadt", "raster": 2.0,
+      "mauern": [ { "name": "Stadtmauer", "linie": [[-150, -150], [150, -150], [150, 150], [-150, 150]] } ],
+      "wege": [ { "name": "Enge Gasse", "klasse": "gasse", "breite": 2, "linie": [[-60, 0], [60, 0]] } ],
+      "bauzonen": [
+        { "kennung": "N", "art": "mauerring", "flaeche": [[-50, -30], [50, -30], [50, -2], [-50, -2]] },
+        { "kennung": "S", "art": "mauerring", "flaeche": [[-50, 2], [50, 2], [50, 30], [-50, 30]] }
+      ],
+      "gebaeude": [ { "kennung": "Markt", "katalog": "markt", "name": "Markt", "punkt": [0, -80] } ]
+    }
+    """;
+
+    public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
+    {
+        ("Zeilenfolgen: Blitz – jedes bebaute Haus der Zeilen ist ein Ziel mit fester Kennung, freie Parzellen nicht; ein Einschlag kostet nichts und übersteht das Speichern", Blitz),
+        ("Zeilenfolgen: Wege – die Häuser der Zeilen halten die Gassen von Köln begangen wie früher die Einwohnerplätze; nach Jahren und Laden dieselben Zahlen", Wege),
+        ("Zeilenfolgen: Vor der Mauer bleibt ein Neubau an der Front 4 m vom Nachbarn weg; ein angeschnittenes Einzelhaus weicht ganz", Einzelhaeuser),
+        ("Zeilenfolgen: Eine Lücke unter 3 m fällt nach der Frist dem angrenzenden Haus derselben Parzelle zu", SchmaleLuecke),
+        ("Zeilenfolgen: Über einer 2 m breiten Gasse dürfen sich die Vorplätze zweier Fronthäuser überdecken", Vorplaetze),
+    };
+
+    static void Blitz()
+    {
+        foreach (var karte in new[] { "koeln", "greybox" })
+        {
+            var (sim, w) = Stadt(karte);
+            Haus(w, "Haus Funke", 5_000);
+            var bebaut = w.Bauen.Zeilenplaetze.Where(p => p.Zustand != Zeilenzustand.Frei).ToList();
+            var ziele = w.Blitz.Ziele();
+            var zeilen = ziele.Where(z => z.Kennung.StartsWith("zeile:", StringComparison.Ordinal)).ToList();
+            Pruefe.Gleich(string.Join(",", bebaut.Select(p => $"zeile:{p.Nummer}")), string.Join(",", zeilen.Select(z => z.Kennung)), karte);
+            Pruefe.Gleich(ziele.Count, ziele.Select(z => z.Kennung).Distinct().Count(), $"{karte}: Kennungen eindeutig");
+            Pruefe.Wahr(zeilen.All(z => z is { Name: "ein Bürgerhaus", Besitzer: null, Stadtbau: null } && z.HalbX >= 2 && z.Hoehe is 8 or 10), $"{karte}: ohne Besitzer, 8 oder 10 m hoch");
+            var mittel = ziele.Average(z => z.Boden);
+            if (karte == "koeln") Pruefe.Wahr(zeilen.Sum(z => Reichsgilde.Core.Gefahren.Blitzwesen.Gewicht(z, mittel)) > 1_000, "Köln: Die Häuser der Zeilen tragen das meiste Gewicht");
+
+            var geld = string.Join("|", w.Konten.Select(k => k.Vermoegen));
+            var e = w.Blitz.Entwicklerblitz(zeilen[3].Kennung, null);
+            Pruefe.Wahr(e.Erfolg, e.Meldung);
+            Pruefe.Gleich(geld, string.Join("|", w.Konten.Select(k => k.Vermoegen)), $"{karte}: kein Schaden");
+            var (kopie, _) = Speicherung.Laden(Speicherung.Speichern(sim, null, DateTime.UnixEpoch));
+            Pruefe.Wahr(kopie.Wirtschaft!.Blitz.Brand(zeilen[3].Kennung) is { } f && f.Ziel.X == zeilen[3].X, $"{karte}: brennt nach dem Laden weiter");
+            Pruefe.Gleich(string.Join(",", w.Blitz.Ziele().Select(z => z.Kennung)), string.Join(",", kopie.Wirtschaft.Blitz.Ziele().Select(z => z.Kennung)), $"{karte}: Ziele nach dem Laden");
+        }
+    }
+
+    static (int Unter, int Alle) Gassen(Stadtwirtschaft w)
+    {
+        var (unter, alle) = (0, 0);
+        for (var i = 0; i < w.Karte!.Wege.Count; i++)
+        {
+            if (w.Karte.Wege[i].Klasse != Wegklasse.Gasse) continue;
+            for (var s = 0; s < w.Wegebau.StueckZahl(i); s++)
+            {
+                alle++;
+                if (w.Wegebau.Verkehr(i, (s + 0.5) * w.Daten.Wegebau!.Stueck) < w.Wegebau.Daten!.Verkehr.Halten) unter++;
+            }
+        }
+        return (unter, alle);
+    }
+
+    static string Fussverkehr(Stadtwirtschaft w) =>
+        string.Join(",", Enumerable.Range(0, w.Karte!.Wege.Count).SelectMany(i => Enumerable.Range(0, w.Wegebau.StueckZahl(i)).Select(s => w.Wegebau.Verkehr(i, (s + 0.5) * w.Daten.Wegebau!.Stueck))));
+
+    static void Wege()
+    {
+        var (_, koeln) = Stadt("koeln");
+        var (unter, alle) = Gassen(koeln);
+        var (ohne, _) = Gassen(Stadt("koeln", BauenTests.OhneZeilen(Json.Value)).W);
+        Pruefe.Wahr(alle > 50 && unter <= 7 && ohne > 20, $"Köln, Gassenstücke unter „halten“: {unter} von {alle} (vor den Häuserzeilen 7), ohne die Zeilen {ohne}");
+
+        // Der Fußverkehr kommt aus der Belegung am Partiebeginn: Ein Neubau über der Zeile und das Laden ändern ihn nicht
+        var (sim, w) = Stadt("greybox");
+        var k = Haus(w, "Haus Weg", 50_000);
+        var vorher = Fussverkehr(w);
+        var ort = w.Bauen.Frontorte(k, new WohnhausBauen(0, 0, 0, 0)).First(o => w.Bauen.Abriss(o).Weichen.Count > 0);
+        Pruefe.Wahr(w.Ausfuehren(k, ort).Erfolg, "gebaut");
+        Pruefe.Gleich(vorher, Fussverkehr(w));
+        var (kopie, _) = Speicherung.Laden(Speicherung.Speichern(sim, k, DateTime.UnixEpoch));
+        Pruefe.Gleich(vorher, Fussverkehr(kopie.Wirtschaft!), "nach dem Laden");
+    }
+
+    static double SeitlicherAbstand(Rechteck a, Rechteck b) => Math.Max(0, Math.Abs(a.X - b.X) - (a.Breite + b.Breite) / 2);
+
+    static void Einzelhaeuser()
+    {
+        var (_, w) = Stadt(VorDerMauer);
+        var b = w.Bauen;
+        Pruefe.Wahr(b.ZeilenFronten!.Abschnitte.All(a => !a.Zeile), "nur Einzelhäuser");
+        var k = Haus(w, "Haus Solo", 50_000);
+        var orte = b.Frontorte(k, new WohnhausBauen(0, 0, 0, 0));
+        Pruefe.Wahr(orte.Count > 3, $"Bauorte vor der Mauer: {orte.Count}");
+        foreach (var o in orte)
+        {
+            var r = b.RechteckVon(o);
+            var weichen = b.Abriss(o).Weichen.Select(p => p.Nummer).ToHashSet();
+            foreach (var p in b.Zeilenplaetze.Where(p => p.Zustand != Zeilenzustand.Frei && !weichen.Contains(p.Nummer)))
+                Pruefe.Wahr(SeitlicherAbstand(r, p.Rechteck) >= 4 - 1e-6, $"{o.Front}: {SeitlicherAbstand(r, p.Rechteck)} m zu {p.Parzelle.Kennung}");
+        }
+        // Auf der Karte stimmt die Stelle: Beginn oder Ende liegt bündig an einer Parzelle, nie im Abstand daneben
+        foreach (var o in orte)
+        {
+            var p = b.ZeilenFronten.Parzellen.First(x => x.Kennung == o.Front!.Parzelle);
+            Pruefe.Wahr(o.Front!.Von >= -1e-6 && o.Front.Von < p.Breite, $"{o.Front}");
+            var x = b.RechteckVon(o).Punkt(0, 2).X;
+            Pruefe.Wahr(b.ZeilenFronten.Parzellen.Any(q => Math.Abs(x - q.Ax) < 1e-6 || Math.Abs(x + q.Rx * 8 - q.Ax - q.Rx * q.Breite) < 1e-6), $"bündig an einer Parzelle: {x} ({o.Front}): " + string.Join(" ", b.ZeilenFronten.Parzellen.Select(q => $"{q.Ax}+{q.Breite}{(q.StartFrei ? "f" : "")}")));
+        }
+        var ueber = orte.First(o => b.Abriss(o).Weichen.Count > 0);
+        var weg = b.Abriss(ueber).Weichen.Select(p => p.Parzelle.Kennung).ToList();
+        Pruefe.Wahr(w.Ausfuehren(k, ueber).Erfolg, "gebaut");
+        Pruefe.Wahr(b.Zeilenplaetze.All(p => p.Zustand == Zeilenzustand.Frei || !weg.Contains(p.Parzelle.Kennung)), "kein Rest des Einzelhauses an der Wand");
+        // Der nächste Bauherr (ein anderes Haus) hält ebenso Abstand
+        var n = Haus(w, "Haus Nachbar", 50_000);
+        var steht = b.RechteckVon(ueber);
+        Pruefe.Wahr(b.Frontorte(n, new WohnhausBauen(0, 0, 0, 0)).All(o => SeitlicherAbstand(b.RechteckVon(o), steht) >= 4 - 1e-6), "Abstand zum Haus des Spielers");
+    }
+
+    static void SchmaleLuecke()
+    {
+        var (sim, w) = Stadt("koeln");
+        var b = w.Bauen;
+        // Ein Haus, das eine Parzelle nur um 2 m anschneidet und ihr einen Rest ab 3 m lässt; dazu ein zweites Haus zum Umziehen
+        var k = Haus(w, "Haus Schmal", 100_000);
+        var ort = b.Frontorte(k, new WohnhausBauen(0, 0, 0, 0)).First(o =>
+            b.ZeilenFronten!.Abschnitte.First(a => a.Parzellen.Any(p => p.Kennung == o.Front!.Parzelle)).Zeile
+            && b.Ueberdeckt(b.RechteckVon(o)).Any(u => u.Platz.Zustand == Zeilenzustand.Kulisse && Math.Abs(u.Breite - 2) < 1e-6));
+        var schmal = b.Ueberdeckt(b.RechteckVon(ort)).First(u => u.Platz.Zustand == Zeilenzustand.Kulisse && Math.Abs(u.Breite - 2) < 1e-6);
+        var (parzelle, breite) = (schmal.Platz.Parzelle.Kennung, schmal.Platz.Breite);
+        Pruefe.Wahr(w.Ausfuehren(k, ort).Erfolg, "erstes Haus");
+        Ticken(sim, Spielzeit.MinutenProTag + 300);
+        var fern = b.Frontorte(k, new WohnhausBauen(0, 0, 0, 0)).Last(o => b.Ueberdeckt(b.RechteckVon(o)).All(u => u.Platz.Parzelle.Kennung != parzelle));
+        Pruefe.Wahr(w.Ausfuehren(k, fern).Erfolg, "zweites Haus");
+        Ticken(sim, Spielzeit.MinutenProTag + 300);
+        List<Zeilenplatz> Hier() => b.Zeilenplaetze.Where(p => p.Parzelle.Kennung == parzelle).ToList();
+        Pruefe.Wahr(Hier().Any(p => p.FreiBis is not null && p.Breite < 3), "schmale Lücke mit Frist");
+        Ticken(sim, 5 * Spielzeit.MinutenProTag);
+        Pruefe.Gleich(1, Hier().Count, "ein Haus auf der Parzelle");
+        Pruefe.Wahr(Hier()[0] is { Zustand: not Zeilenzustand.Frei, FreiBis: null } p1 && Math.Abs(p1.Breite - breite) < 1e-6, "so breit wie vorher");
+        var (kopie, _) = Speicherung.Laden(Speicherung.Speichern(sim, k, DateTime.UnixEpoch));
+        Pruefe.Gleich(string.Join("|", b.Zeilenplaetze.Select(p => $"{p.Nummer} {p.Parzelle.Kennung} {p.Von} {p.Bis} {p.Zustand}")),
+                      string.Join("|", kopie.Wirtschaft!.Bauen.Zeilenplaetze.Select(p => $"{p.Nummer} {p.Parzelle.Kennung} {p.Von} {p.Bis} {p.Zustand}")), "nach dem Laden");
+    }
+
+    static void Vorplaetze()
+    {
+        var (_, w) = Stadt(SchmaleGasse);
+        var b = w.Bauen;
+        var (k1, k2) = (Haus(w, "Haus Nord", 50_000), Haus(w, "Haus Süd", 50_000));
+        var nord = b.Frontorte(k1, new WohnhausBauen(0, 0, 0, 0)).First(o => o.Z < 0);
+        Pruefe.Wahr(w.Ausfuehren(k1, nord).Erfolg, "Haus im Norden");
+        var r = b.RechteckVon(nord);
+        var sued = b.Frontorte(k2, new WohnhausBauen(0, 0, 0, 0)).FirstOrDefault(o => o.Z > 0 && Math.Abs(o.X - nord.X) < 4);
+        Pruefe.Wahr(sued is not null && b.RechteckVon(sued).Ueberlappt(r), "gegenüber erlaubt, nur die Vorplätze überdecken sich");
+        Pruefe.Wahr(w.Ausfuehren(k2, sued!).Erfolg, "Haus im Süden");
+    }
+}

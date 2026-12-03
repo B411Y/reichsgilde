@@ -26,13 +26,22 @@ static class BauzoneNurTests
             var p = z["flaeche"]!.AsArray().Select(q => (X: (double)q![0]!, Z: (double)q[1]!)).ToList();
             return Math.Abs(p.Select((a, i) => a.X * p[(i + 1) % p.Count].Z - p[(i + 1) % p.Count].X * a.Z).Sum()) / 2;
         }
-        var zone = knoten["bauzonen"]!.AsArray().Select(z => z!.AsObject()).Where(z => (string)z["art"]! != "umland")
-            .OrderByDescending(Flaeche).ThenBy(z => (string)z["kennung"]!, StringComparer.Ordinal).First();
-        zone["nur"] = Bauzone.NurWerkstatt;
-        // eine leere Stadt auf dieser Karte (keine Partie: gelost stünden Häuser in den Zonen, und für einen Stadthof bliebe je nach Los kein Platz)
-        var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: Daten.Value);
-        sim.Wirtschaft!.KarteSetzen(Stadtkarte.AusJson(knoten.ToJsonString(), Katalog.Value));
-        return (sim.Wirtschaft!, (string)zone["kennung"]!);
+        // Die größte Stadtzone, in der eine Werkstatt (16 × 14 m) ganz Platz hat (seit den Häuserzeilen, 22.11.2026, gibt es in der Greybox auch schmale
+        // Streifen zwischen Ringgasse und Mauer, die größer sind als jede Zone, in die eine Werkstatt passt)
+        foreach (var zone in knoten["bauzonen"]!.AsArray().Select(z => z!.AsObject()).Where(z => (string)z["art"]! != "umland")
+                     .OrderByDescending(Flaeche).ThenBy(z => (string)z["kennung"]!, StringComparer.Ordinal).ToList())
+        {
+            zone["nur"] = Bauzone.NurWerkstatt;
+            // eine leere Stadt auf dieser Karte (keine Partie: gelost stünden Häuser in den Zonen, und für einen Stadthof bliebe je nach Los kein Platz)
+            var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: Daten.Value);
+            sim.Wirtschaft!.KarteSetzen(Stadtkarte.AusJson(knoten.ToJsonString(), Katalog.Value));
+            var w = sim.Wirtschaft!;
+            var bauplatz = w.Karte!.Bauzonen.Single(z => z.Kennung == (string)zone["kennung"]!);
+            if (w.Bauen.Bauorte(Bauherr(w), new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0)).Any(b => w.Bauen.Grundriss(b).Felder(2).All(f => bauplatz.Enthaelt(f.X, f.Z))))
+                return (w, (string)zone["kennung"]!);
+            zone.Remove("nur");
+        }
+        throw new InvalidOperationException("Keine Stadtzone der Greybox nimmt eine Werkstatt auf.");
     }
 
     static Konto Bauherr(Stadtwirtschaft w)

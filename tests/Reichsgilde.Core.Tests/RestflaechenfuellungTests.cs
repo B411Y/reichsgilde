@@ -36,7 +36,7 @@ static class RestflaechenfuellungTests
                 Pruefe.Gleich(r.Felder, Restflaechenfuellung.Felder(r).Count);
                 n++;
             }
-            Pruefe.Wahr(n >= 36, "Köln 26 und Greybox 10 Restflächen");
+            Pruefe.Wahr(n >= 26, "Köln 23 und Greybox 3 Restflächen (seit den Häuserzeilen, 22.11.2026; vorher 26 und 10)");
         }),
 
         ("Restflächenfüllung: jedes Rechteck bis 3×5 (auch gedreht) zerfällt lückenlos", () =>
@@ -116,7 +116,7 @@ static class RestflaechenfuellungTests
                 foreach (var r in karte.Restflaechen ?? new())
                     foreach (var k in Restflaechenfuellung.Zerlegen(Restflaechenfuellung.Felder(r)))
                         Pruefe.Wahr(!Restflaechenfuellung.Bebaut(k, frei), $"{kennung} {r.Kennung}: keine Füllung unter Gebäuden");
-                var haus = karte.Gebaeude.First(g => g.Art == Bausteinart.Wohnhausplatz || g.Art == Bausteinart.Einwohnerplatz);
+                var haus = karte.Gebaeude.First(g => g.Katalog is "koelner_rathaus" or "rathaus"); // seit den Häuserzeilen (22.11.2026) das Rathaus, vorher ein Wohnhaus- oder Einwohnerplatz
                 var (i, j) = ((int)Math.Floor(haus.Punkt[0] / Restflaechenfuellung.Raster), (int)Math.Floor(haus.Punkt[1] / Restflaechenfuellung.Raster));
                 Pruefe.Wahr(Restflaechenfuellung.Bebaut(new Fuellkasten(i, j, 1, 1), frei), kennung + ": ein Kasten mitten im Haus ist bebaut");
             }
@@ -186,7 +186,7 @@ static class RestflaechenfuellungTests
                     geprueft++;
                 }
             }
-            Pruefe.Wahr(geprueft >= 36, $"mindestens die 36 Flächen von Köln und Greybox geprüft ({geprueft})");
+            Pruefe.Wahr(geprueft >= 26, $"mindestens die 26 Flächen von Köln und Greybox geprüft ({geprueft})");
         }),
 
         ("Restflächenfüllung: ThemaWaehlen – Grenzfälle (alle Gewichte 0, alles über hoechstens, ersetzt null oder leer)", () =>
@@ -232,10 +232,10 @@ static class RestflaechenfuellungTests
             var uebersicht = string.Join(", ", mit.Select(e => $"{e.Key} {e.Value}"));
             // Seit den Hofstellen (9.11.2026; neue Restflächen am Hafen und in Deutz) fällt das Los der Themen in Köln auf einen Steinmetzplatz und keinen
             // Taubenschlag (vorher 2–6 bzw. 1–3 verlangt; seit 11.11.2026 wieder kein Steinmetzplatz, deshalb fest 0) – offener Punkt bei der Darstellung (Gewichte in restflaechen.json)
-            Pruefe.Gleich("R21, R24", string.Join(", ", (karte.Restflaechen ?? new()).Where(r => r.Thema == "pferch").Select(r => r.Kennung)));
+            Pruefe.Gleich("R18, R21", string.Join(", ", (karte.Restflaechen ?? new()).Where(r => r.Thema == "pferch").Select(r => r.Kennung)));
             Pruefe.Gleich(1, mit.GetValueOrDefault("steinmetzplatz")); // seit 21.11.2026 (neue Restflächen nach „nur der Dom“) fällt das Los auf einen Steinmetzplatz, vorher 0
             Pruefe.Wahr(mit.GetValueOrDefault("taubenschlag") is >= 0 and <= 3, "Köln: wenige Taubenschläge – " + uebersicht);
-            foreach (var (thema, zahl) in new[] { ("hof", 1), ("pferch", 2), ("wasserstelle", 3), ("heuschober", 3) })   // seit dem Aufräumen (16.11.2026; 32 Restflächen, zwei Pferche fest in der Karte: R27 und R30, seit 21.11.2026 R21 und R24 bei 26 Restflächen; die Karte legt sie fest, der Würfel zählt dort nicht) 1, 2, 3, 3; mit den alten Plätzen (31 Restflächen) 1, 0, 3, 2
+            foreach (var (thema, zahl) in new[] { ("hof", 1), ("pferch", 3), ("wasserstelle", 0), ("heuschober", 2) })   // seit den Häuserzeilen (22.11.2026; 23 Restflächen, zwei Pferche fest in R18 und R21, der Würfel legt einen dritten; Wasserstellen 0, weil die Flächen am Ufer jetzt Bauzone sind) 1, 3, 0, 2; seit dem Aufräumen (16.11.2026; 32 Restflächen, zwei Pferche fest in der Karte: R27 und R30, seit 21.11.2026 R21 und R24 bei 26 Restflächen; die Karte legt sie fest, der Würfel zählt dort nicht) 1, 2, 3, 3; mit den alten Plätzen (31 Restflächen) 1, 0, 3, 2
                 Pruefe.Gleich(zahl, mit.GetValueOrDefault(thema), thema + " – " + uebersicht);
         }),
 

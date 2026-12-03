@@ -42,6 +42,7 @@ public partial class Stadtansicht
             {
                 var name = netz.SurfaceGetMaterial(i)?.ResourceName ?? "";
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
+                if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
                 flaechen.Add((netz.SurfaceGetArrays(i), art));
             }
             var tuerKnoten = wurzel.GetNodeOrNull<Node3D>("Tuer_" + teil.Name);

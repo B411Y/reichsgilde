@@ -93,8 +93,8 @@ static class Meldungsmessung
                      || m.StartsWith("Am Stammtisch ", StringComparison.Ordinal) || m.Contains("Statut", StringComparison.Ordinal)
                      || m.Contains("Domprediger", StringComparison.Ordinal)),
         ("Jahreszeit", m => m.StartsWith("Festmarkt: ", StringComparison.Ordinal) || m.Contains(" ist zugefroren!", StringComparison.Ordinal)
-                            || m.StartsWith("Eisgang ", StringComparison.Ordinal) || Jahresmeldung.IsMatch(m)),
-        ("Karren", m => m.Contains(") am Markt: ", StringComparison.Ordinal) || m.Contains("Handelsauftrag verfällt", StringComparison.Ordinal)),
+                            || m.StartsWith("Eisgang ", StringComparison.Ordinal) || Jahresmeldung.IsMatch(m) || Erntemeldung.IsMatch(m)),
+        ("Karren", m => m.Contains(") am Markt: ", StringComparison.Ordinal) || m.Contains(") am Hafen: ", StringComparison.Ordinal) || m.Contains("Handelsauftrag verfällt", StringComparison.Ordinal)),
         ("Schiff", m => m.Contains(" überfallen ", StringComparison.Ordinal) || m.Contains(" greifen ", StringComparison.Ordinal)
                         || m.Contains(" ist zurück: ", StringComparison.Ordinal) || m.Contains(" bleibt am Kai", StringComparison.Ordinal)
                         || (m.Contains(" kauft das ", StringComparison.Ordinal) && m.Contains('„'))),
@@ -112,6 +112,9 @@ static class Meldungsmessung
 
     /// <summary>„Frühling 1403.“ bzw. „Winter 1406: … sind gefragt; …“ – die Meldung zu Beginn eines Jahres (Jahreszeitenwesen).</summary>
     static readonly Regex Jahresmeldung = new(@"^(Frühling|Sommer|Herbst|Winter) \d{4}[:.]", RegexOptions.CultureInvariant);
+
+    /// <summary>„Magere Ernte 1402: …“ (Erntewesen).</summary>
+    static readonly Regex Erntemeldung = new(@"^((Gute|Magere|Gewöhnliche) Ernte|Missernte) \d{4}:", RegexOptions.CultureInvariant);
 
     /// <summary>Die Art einer Meldung nach ihrem Text (ohne Kenntnis der Partie; „KI-Zug“ erkennt erst die Messung).</summary>
     public static string Einordnen(string meldung)

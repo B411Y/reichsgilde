@@ -213,7 +213,10 @@ static class JahreszeitenTests
             var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, daten,
                 new NeuePartie(Beruf: "Schmied"), karte: karte);
             var w = sim.Wirtschaft!;
-            var betrieb = w.Betriebe.First(b => b.Konto == spieler);
+            // Ein Betrieb, dessen Weg über Erde führt (seit den Häuserzeilen, 22.11.2026, losen die Häuser auch dicht am Markt; die Werkstatt des Spielers
+            // fuhr dann nur über Pflaster)
+            var betrieb = w.Betriebe.Where(b => w.Fahrten(b) is { Hin.Count: > 0 } f && f.Hin.Any(s => s.Art == Fahrbahn.Strasse && s.Weg >= 0
+                && w.Wegebau.BelagBei(s.Weg, s.Stelle) is Belagstufe.Trampelpfad or Belagstufe.Fahrweg)).First();
             var (hin, _) = w.Fahrten(betrieb)!.Value;
             Pruefe.Gleich(Jahreszeit.Fruehling, w.Uhr.Jahreszeit);
             var fruehling = hin.Select(w.Zeitfaktor).ToList();

@@ -93,7 +93,7 @@ static class GreyboxTests
             var k = Karte();
             Pruefe.Gleich("greybox", k.Kennung);
             Pruefe.Gleich(0, k.Wohnhausplaetze.Count + k.GebaeudeDerArt(Bausteinart.Werkstattplatz).Count()); // bis 16.11.2026 acht und vier
-            Pruefe.Gleich(15, k.Bauzonen.Count); // seit 16.11.2026 15 (der Hof vor der Westmauer ist Vorstadt und wächst mit V4 zusammen); mit den Flächen der alten Plätze 16; seit 4.11.2026 aus dem Raster 9 (vorher 11 von Hand)
+            Pruefe.Gleich(12, k.Bauzonen.Count); // seit den Häuserzeilen (22.11.2026, ohne Einwohner- und Kulissenplätze: Kern 3, Mauerring 3, Vorstadt 6) 12; seit 16.11.2026 15 (der Hof vor der Westmauer ist Vorstadt und wächst mit V4 zusammen); mit den Flächen der alten Plätze 16; seit 4.11.2026 aus dem Raster 9 (vorher 11 von Hand)
             Pruefe.Wahr(k.Bauzonen.Where(z => z.Art == Lage.Mauerring).All(z => z.Flaeche.All(p => Math.Abs(p[0]) <= 50 && Math.Abs(p[1]) <= 50)), "jede Zone der Lage Mauerring liegt innerhalb der Mauer");
             Pruefe.Wahr(k.ZoneBei(-70, -40) is { Art: Lage.Vorstadt }, "der Hof vor der Westmauer ist Vorstadt");
 
@@ -127,7 +127,7 @@ static class GreyboxTests
             foreach (var p in plan)
                 Pruefe.Gleich(null, w.Bauen.PlatzVerboten(p.Befehl()), $"{p.Art} in {p.Zone} bei {p.X}/{p.Z}, {p.Grad}°");
             foreach (var p in plan.Where(p => p.Art == "Stadthof"))
-                Pruefe.Gleich((Lage.Kern, "K4"), (Karte().ZoneBei(p.X, p.Z)!.Art, p.Zone)); // seit 16.11.2026 im Kern K4 (vorher im Hof vor der Westmauer)
+                Pruefe.Gleich((Lage.Kern, "K1"), (Karte().ZoneBei(p.X, p.Z)!.Art, p.Zone)); // seit den Häuserzeilen (22.11.2026) im Kern K1, seit 16.11.2026 im Kern K4 (vorher im Hof vor der Westmauer)
 
             var werkstatt = Reich(w, "Haus Esse");
             var n = 0;

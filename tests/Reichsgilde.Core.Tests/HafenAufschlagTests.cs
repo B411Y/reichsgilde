@@ -21,7 +21,8 @@ static class HafenAufschlagTests
         const string werkstatt = "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 1,";
         var json = File.ReadAllText(Datenpfad.Wirtschaft());
         if (!json.Contains(werkstatt)) throw new InvalidOperationException("Werkstatt-Maße in wirtschaft.json haben sich geändert – Test anpassen.");
-        json = json.Replace(werkstatt, "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 0,");
+        json = json.Replace(werkstatt, "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 0,")
+            .Replace("\"vorstadt\": 1.0, \"minuten\": 240", "\"vorstadt\": 1.0, \"minuten\": 0"); // Häuserzeilen: auch der Abriss weichender Kulissen sofort
         if (!zumHafen) json = Datenpfad.OhneHafenziel(json);
         var knoten = JsonNode.Parse(json)!;
         if (aufschlag is { } a) knoten["schiffshandel"]!["hafenAufschlag"] = a;
@@ -111,7 +112,7 @@ static class HafenAufschlagTests
          "des Landhandels); ohne Angabe 0, über 5 % oder negativ ein Fehler", () =>
         {
             var d = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
-            Pruefe.Gleich(101, d.Version);
+            Pruefe.Gleich(103, d.Version);
             var s = d.Schiffshandel!;
             Pruefe.Ungefaehr(0.03, s.HafenAufschlag, 1e-12);
             var ausfuhr = d.Waren.Keys.Where(s.IstAusfuhrware).OrderBy(x => x, StringComparer.Ordinal).ToList();

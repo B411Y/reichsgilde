@@ -148,11 +148,11 @@ static class KartenwerkstattTests
             Pruefe.Wahr(e.Geschichte.IstGeaendert, "der gespeicherte Stand ist nicht mehr erreichbar");
         }),
 
-        ("Kartenwerkstatt: Ein gelöschtes Gebäude kommt mit Rückgängig an seine Stelle der Reihenfolge zurück (Einwohnerplätze)", () =>
+        ("Kartenwerkstatt: Ein gelöschtes Gebäude kommt mit Rückgängig an seine Stelle der Reihenfolge zurück (seit den Häuserzeilen, 22.11.2026, das Rathaus; vorher ein Einwohnerplatz)", () =>
         {
             var e = Oeffnen("greybox");
             var kennungen = e.Gebaeude.Select(g => g.Kennung).ToList();
-            e.Loeschen("Ring17");
+            e.Loeschen("Rathaus");
             e.Loeschen("Markt");
             e.Rueckgaengig();
             e.Rueckgaengig();
@@ -215,13 +215,13 @@ static class KartenwerkstattTests
             {
                 var g = k["gebaeude"]!.AsArray();
                 g.Add(JsonNode.Parse("""{"kennung": "Schloss1", "katalog": "schloss", "name": "Schloss", "punkt": [300, 300], "drehung": 0}"""));
-                g.Add(JsonNode.Parse("""{"kennung": "Ring1", "katalog": "einwohnerplatz_ring", "name": "Doppelt", "punkt": [400, 300], "drehung": 0}"""));
+                g.Add(JsonNode.Parse("""{"kennung": "Rathaus", "katalog": "rathaus", "name": "Doppelt", "punkt": [400, 300], "drehung": 0}"""));
                 g.Add(JsonNode.Parse("""{"kennung": "GrubeX", "katalog": "grube", "name": "Grube X", "punkt": [300, 400], "drehung": 0, "betrieb": "Grube Eisenbart"}"""));
                 g.Add(JsonNode.Parse("""{"kennung": "GrubeY", "katalog": "grube", "name": "Grube Y", "punkt": [400, 400], "drehung": 0}"""));
             });
             var f = Fehler(e);
             Pruefe.Wahr(f.Any(b => b.Regel == "katalog" && b.Text.Contains("„schloss“") && b.Gebaeude.Contains("Schloss1")), "unbekannter Baustein\n  " + Liste(f));
-            Pruefe.Wahr(f.Any(b => b.Regel == "kennung" && b.Text.Contains("„Ring1“")), "Kennung doppelt");
+            Pruefe.Wahr(f.Any(b => b.Regel == "kennung" && b.Text.Contains("„Rathaus“")), "Kennung doppelt");
             Pruefe.Wahr(f.Any(b => b.Regel == "betrieb" && b.Gebaeude.Contains("GrubeX") && b.Gebaeude.Contains("Grube_Eisenbart")), "Betrieb doppelt");
             Pruefe.Wahr(f.Any(b => b.Regel == "betrieb" && b.Gebaeude.SequenceEqual(new[] { "GrubeY" })), "Umlandbetrieb ohne Betrieb");
 
@@ -258,7 +258,7 @@ static class KartenwerkstattTests
                 k["wege"]!.AsArray().Add(JsonNode.Parse("""{"name": "Inselweg", "klasse": "land", "linie": [[300, 300], [320, 300]], "gefahr": 1, "breite": 4}"""));
                 k["bauzonen"]!.AsArray().Add(JsonNode.Parse("""{"kennung": "X1", "art": "vorstadt", "flaeche": [[200, 200], [210, 200], [210, 210], [200, 210]]}"""));
                 // (seit 17.11.2026 nennt die Karte Umland-Startplätze statt fester Häuser)
-                k["start"]!["umland"]!.AsArray().Add(new JsonObject { ["platz"] = "Ring1", ["art"] = "Mine" });
+                k["start"]!["umland"]!.AsArray().Add(new JsonObject { ["platz"] = "Rathaus", ["art"] = "Mine" });
                 k["start"]!["umland"]!.AsArray().Add(new JsonObject { ["platz"] = "Grube_Eisenbart", ["art"] = "Mine" });
             });
             var f = Fehler(e);
@@ -268,7 +268,7 @@ static class KartenwerkstattTests
             Pruefe.Wahr(f.Any(b => b.Regel == "tor" && b.Text.Contains("Schleichweg") && b.Ort is { } o && Math.Abs(o.X - 50) < 1e-9), "Weg kreuzt ohne Tor");
             Pruefe.Wahr(f.Any(b => b.Regel == "zone-anschluss" && b.Text.Contains("X1")), "Bauzone fern der Karrenstraße");
             Pruefe.Wahr(f.Any(b => b.Regel == "wegenetz" && b.Text.Contains("Inselweg")), "Wegenetz zerfällt");
-            Pruefe.Wahr(f.Any(b => b.Regel == "start" && b.Text.Contains("„Ring1“ ist kein Umlandbetrieb") && b.Gebaeude.Contains("Ring1")), "Startbetrieb auf einem Einwohnerplatz");
+            Pruefe.Wahr(f.Any(b => b.Regel == "start" && b.Text.Contains("„Rathaus“ ist kein Umlandbetrieb") && b.Gebaeude.Contains("Rathaus")), "Startbetrieb auf dem Rathaus (bis 22.11.2026 auf einem Einwohnerplatz)");
             Pruefe.Wahr(f.Any(b => b.Regel == "start" && b.Text.Contains("„Grube_Eisenbart“ ist mehrfach vergeben")), "Platz doppelt");
         }),
 

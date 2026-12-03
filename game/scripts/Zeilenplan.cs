@@ -256,6 +256,29 @@ public static class Zeilenplan
         return aus;
     }
 
+    /// <summary>Das größte Giebelhaus, das auf <paramref name="breite"/> Meter passt (4, 6 oder 8 m), sonst leer (unter 4 m).</summary>
+    public static string KoerperFuer(double breite) => breite >= 8 - 0.05 ? "k_g8" : breite >= 6 - 0.05 ? "k_g6" : breite >= 4 - 0.05 ? "k_g4" : "";
+
+    /// <summary>
+    /// Die Module EINES Hauses, dessen Lage schon feststeht (Häuserzeilen aus dem Kern: jede Parzelle hat ihren eigenen Rahmen):
+    /// Ursprung <paramref name="ox"/>/<paramref name="oz"/> = vordere linke Ecke von der Straße aus, <paramref name="ex"/>/<paramref name="ez"/> nach
+    /// rechts entlang der Straße, <paramref name="tx"/>/<paramref name="tz"/> in die Tiefe. Die Seitenstücke wählt dieselbe Nachbarregel wie
+    /// <see cref="Stuecke"/>: <paramref name="nachbarLinks"/>/<paramref name="nachbarRechts"/> – steht dort ein Haus Kante an Kante (von der Straße aus).
+    /// Das Eckhaus zeigt seine zweite Schauseite nach rechts, <paramref name="eckGespiegelt"/>: nach links.
+    /// </summary>
+    public static List<Lage> Glied(string satz, string modul, float ox, float oz, float ex, float ez, float tx, float tz, int parzelle,
+        bool nachbarLinks, bool nachbarRechts, bool eckGespiegelt = false)
+    {
+        var haus = new Haus(satz, modul);
+        var nachbar = new Haus(satz, "k_g8");
+        var stuecke = Stuecke(new[] { new Platz(haus, 0, parzelle) }, nachbarLinks ? nachbar : null, nachbarRechts ? nachbar : null);
+        var aus = new List<Lage>(stuecke.Count);
+        foreach (var s in stuecke)
+            aus.Add(new Lage(s.Satz, s.Modul, ox + ex * s.X0, oz + ez * s.X0, ex, ez, tx, tz, s.Breite,
+                s.Modul == "eck" ? eckGespiegelt : s.Gespiegelt, s.Parzelle));
+        return aus;
+    }
+
     /// <summary>Keilstück: Pfeiler an beiden Enden und am Knick, dazwischen Mauerstücke, auf der längeren Seite ein Tor (falls sie reicht).</summary>
     static IEnumerable<Lage> Keil(string satz, (float X, float Z) a, (float X, float Z) knick, (float X, float Z) b, float frei, bool links)
     {
