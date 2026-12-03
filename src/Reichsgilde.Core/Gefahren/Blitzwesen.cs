@@ -279,6 +279,9 @@ public sealed class Blitzwesen
     /// Alle Gebäude, die es treffen kann, in fester Reihenfolge (erst die Karte in ihrer Reihenfolge, dann die Häuser der Zeilen entlang der Fronten, dann die Neubauten nach Nummer): Werkstätten
     /// und Umlandbetriebe, bewohnte und leere Wohnhäuser, Einwohner- und Kulissenhäuser, Rathaus, Kirchen und die übrigen Sonderbauten. Nicht:
     /// Marktplatz (Höhe 0), Felsberge, Weiden, Felder, Wald, Bauplätze und Baustellen.
+    /// Die Häuser der Zeilen folgen der laufenden Belegung (<see cref="Bauwesen.Zeilenplaetze"/>): Ihre Kennung <c>zeile:Nummer</c> gilt, solange
+    /// der Platz steht (der Rest einer angeschnittenen Kulisse behält sie), und verschwindet mit ihm; freie Plätze und Lücken sind keine Ziele.
+    /// Die Liste wird bei jedem Aufruf neu gerechnet (in Köln gut 250 Häuser) – nur bei Einschlag und Übersprung aufrufen, nicht je Minute.
     /// </summary>
     public IReadOnlyList<Blitzziel> Ziele()
     {
@@ -409,12 +412,13 @@ public sealed class Blitzwesen
         return e;
     }
 
-    /// <summary>Ein gewürfelter Sprung ist dran: Das Nachbarhaus fängt Feuer – wenn es nicht schon brennt und noch dasselbe Gebäude ist.</summary>
+    /// <summary>Ein gewürfelter Sprung ist dran: Das Nachbarhaus fängt Feuer – wenn es nicht schon brennt, noch steht und dasselbe Gebäude ist.</summary>
     private void Ueberspringen(Blitzeinschlag j, long jetzt)
     {
         if (_einschlaege.Any(e => e.Ziel.Kennung == j.Ziel.Kennung && e.BrenntUm(jetzt))) return;
         if (j.Ziel.Betrieb is { } b && (!_w.Betriebe.Contains(b) || !b.Konto.IstAktiv)) return; // verkauft oder aufgegeben: das Ziel stimmt nicht mehr
         if (j.Ziel.Bewohner is { IstAktiv: false }) return;
+        if (Ziele().All(z => z.Kennung != j.Ziel.Kennung)) return; // seit dem Einschlag abgerissen oder überbaut: Dort steht nichts mehr, das brennen kann
         _einschlaege.Add(j);
         var wem = j.Ziel.Betrieb is { } bb ? $" ({bb.Konto.Inhaber})" : "";
         _w.Melden(Meldungsart.Feuer, $"Funkenflug! Das Feuer springt von {j.Von} auf {j.Ziel.Name}{wem} über.{Wirken(j)}", gebaeude: j.Ziel);
