@@ -159,6 +159,7 @@ public partial class Hauptmenue : Node
             _startoptionenGenutzt = true;
             PortraetOptionAnwenden(portraetOption["--portraets=".Length..]);
             if (editorSchritt == 2) EditorOptionenAnwenden(); // Volk und Geschlecht setzen den Editor zurück: Regler, Farben, Reiter und Ansicht danach noch einmal anwenden
+            if (editorSchritt == 2) _editor.NeuStart(); // der Wechsel durch die Startoption ist kein Wechsel des Spielers: kein Hinweis
             // --blinzeln=zu|offen|<0..1>: die Augen für das Bildschirmfoto festhalten (sonst blinzelt das Bild zufällig)
             var blinzeln = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--blinzeln="));
             if (blinzeln is not null) _portraet.BlinzelnFesthalten(blinzeln.EndsWith("zu") ? 1f : float.TryParse(blinzeln["--blinzeln=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var teil) ? Math.Clamp(teil, 0f, 1f) : 0f);
