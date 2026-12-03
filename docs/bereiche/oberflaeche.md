@@ -365,3 +365,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kopf fehlt | Gibt es für Volk und Geschlecht keinen Kopf (keine Zeile, kein Modell), zeigt die Vorschau einen Hinweis statt eines leeren Bildes; die Partie lässt sich trotzdem starten. | Teamleiter 02.12.2026 |
 | Ohren | Kopf, Körper und Ohren nutzen dieselbe Hautlogik: Die Ohrnetze der Elben (`…_Elbenohr_L/R`) und Orks (`…_Ohr_L/R`) haben ein eigenes Material ohne „_Haut“; sie bekommen denselben Shader mit eigener Albedo und Normalmap, ohne Maske (alles Haut), Bezug zuerst der des Kopfes, optional `hautbezug_ohr` in `editor_koepfe.json`. Lippen, Augen, Brauen, Bartansatz, Narben und Hauer bleiben. Menschen, Zwerge, Halblinge und Oger haben die Ohren im Kopfnetz (schon gefärbt). | Nutzer 03.12.2026 |
 | Hautfarbe der Vorschau | Mit dem Hautfarben-Shader des Kopfpakets (Zielfarbe in sRGB); Gen → Farbe ist vorläufig eine Mischung aus vier Farben des Themas. | selbst entschieden 02.12.2026 |
+
+### Charaktereditor, Feinschliff (Branch phase5/editor-feinschliff)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Zufall, Zurücksetzen | Zwei Knöpfe unter der Vorschau. „Zufall“ würfelt alle Gesichts- und Hautgene innerhalb der Spanne des Volkes (Kopfform bleibt, freie Hautfarbe fällt weg, verbotene Mischungen werden neu gewürfelt; Oberflächenzufall, der Kern bekommt fertige Werte); „Zurücksetzen“ = Vorschlag des Volkes. Keine Zahlenanzeige, kein Controller. | Nutzer 03.12.2026 |
+| Lippen | `lippen_anteil` 0,6 steht in `editor_koepfe.json` (`EditorKoepfe.LippenAnteil`), nicht im Code. | Nutzer 03.12.2026 |
+| Layout | Maße im Thema kleiner (Tafel 960, Spalten 420, Regler dehnen sich); passen Vorschau und Reiter nicht nebeneinander (logische Breite unter Bedarf + `tafel_rand`), stehen sie untereinander (`CharaktereditorAnzeige.Anpassen`, die Reihe ist ein `BoxContainer`) und die Mindestbreite der Tafel gibt nach: kein waagrechtes Rollen. | 03.12.2026 |
+| Tooltip an Reglern | Meta `Tooltips.NaheMeta`: der Tooltip steht direkt unter (sonst über) dem Regler, rechts von der Hand, statt rechts neben dem ganzen Handbild. | 03.12.2026 |
+| Mauszeiger | Der statische Handler `PopupMerken` hängt nur einmal am Baum (Zähler), keine Meldung „node_added is already connected“ mehr. | 03.12.2026 |
+| Orks und Oger | Nicht spielbar (Nutzer 03.12.2026): Kein Offen-Punkt mehr für die fehlenden Ork- und Ogerfrauen. | Nutzer 03.12.2026 |
+| Sechs neue Gene | In `editor_gruppen.json` bei Augen, Nase, Wangen und Mund, Kiefer und Kinn, Hauer und Ohren eingeordnet. | 03.12.2026 |

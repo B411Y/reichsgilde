@@ -43,7 +43,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 
 ## Bedienung beim Partiestart (Oberfläche, Stand 02.12.2026)
 
-„Neue Partie“ hat zwei Schritte, oben als Schrittleiste: **1 Dynastie** (Name des Hauses, Wappen, Volk, Glaube, Startberuf, KI-Gegner) und **2 Oberhaupt**. In Schritt 2 stehen links der 3D-Kopf (mit gedrückter Maustaste drehen, Mausrad zoomt) und rechts die Reiter: **Gesicht** (eine von vier Kopfformen, dazu die Gesichtsregler; es erscheinen nur Regler, die der gewählte Kopf auch umsetzen kann), **Haut** (im Rahmen des Volkes; „Alle Farben erlauben“ öffnet einen freien Farbwähler) und **Porträt** (Gesicht, Haar- und Augenfarbe des gemalten Porträts, das in der Partie gilt). Wechselt ihr Volk oder Geschlecht, stehen Kopf, Regler und Haut wieder auf dem Vorschlag des Volkes. Mit Tab, Pfeiltasten und Esc lässt sich alles ohne Maus bedienen. Den Kopf seht ihr vorerst nur im Editor.
+„Neue Partie“ hat zwei Schritte, oben als Schrittleiste: **1 Dynastie** (Name des Hauses, Wappen, Volk, Glaube, Startberuf, KI-Gegner) und **2 Oberhaupt**. In Schritt 2 stehen links der 3D-Kopf (mit gedrückter Maustaste drehen, Mausrad zoomt) und rechts die Reiter: **Gesicht** (eine von vier Kopfformen, dazu die Gesichtsregler; es erscheinen nur Regler, die der gewählte Kopf auch umsetzen kann), **Haut** (im Rahmen des Volkes; „Alle Farben erlauben“ öffnet einen freien Farbwähler) und **Porträt** (Gesicht, Haar- und Augenfarbe des gemalten Porträts, das in der Partie gilt). Unter dem Kopf würfelt „Zufall“ Gesicht und Haut innerhalb der Grenzen des Volkes (die Kopfform bleibt), „Zurücksetzen“ stellt alles auf den Vorschlag des Volkes. Wechselt ihr Volk oder Geschlecht, stehen Kopf, Regler und Haut ebenfalls wieder auf dem Vorschlag des Volkes. Ist das Fenster zu schmal (Hochformat), stehen Kopf und Reiter untereinander. Mit Tab, Pfeiltasten und Esc lässt sich alles ohne Maus bedienen. Den Kopf seht ihr vorerst nur im Editor.
 
 ## Technik
 
@@ -57,7 +57,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 
 - FaceBuilder Low, vom Nutzer bearbeitet.
 - Textur aus Tripo nach dem Ablauf: Artwork, Gemini-Rundumansicht, Tripo, dann unser Rezept v3.
-- **Vorhanden sind zehn Köpfe** (Fassung v5): Zwerg Mann und Frau, Halbling Mann und Frau, Elb Mann und Frau, Ork Mann, Oger Mann, Mensch Mann und Frau (die beiden Menschen vorläufig). **Es fehlen** die Ork- und die Ogerfrau (Orks und Oger gibt es nur als Mann) und die übrigen Gesichter 2 bis 4 jedes Volkes und Geschlechts; ohne Kopf meldet der Editor „fehlt“ und die Partie lässt sich trotzdem starten.
+- **Vorhanden sind zehn Köpfe** (Fassung v5): Zwerg Mann und Frau, Halbling Mann und Frau, Elb Mann und Frau, Ork Mann, Oger Mann, Mensch Mann und Frau (die beiden Menschen vorläufig). **Es fehlen** die übrigen Gesichter 2 bis 4 jedes Volkes und Geschlechts; ohne Kopf meldet der Editor „fehlt“ und die Partie lässt sich trotzdem starten.
 
 ## Vorschlag, offen
 
