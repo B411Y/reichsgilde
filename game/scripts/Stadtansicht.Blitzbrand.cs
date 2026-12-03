@@ -135,28 +135,45 @@ public partial class Stadtansicht
     /// Die lokalen Umrisse werden je Modell gemerkt (<see cref="_umrisse"/>).
     /// </summary>
     /// <summary>
-    /// Die Anker für Flammen an einem Haus der Zeilen (Stadt-Koordinaten): Die Häuser des Platzes sind die Körper der Zeilen (<see cref="_zeilenSperren"/>), deren Mitte im Rahmen des
+    /// Die Anker für Flammen an einem Haus der Zeilen (Stadt-Koordinaten): Die Häuser des Platzes sind die Körper der Zeilen (<see cref="_zeilenKoerper"/>, mit der echten Lage jedes Moduls), deren Mitte im Rahmen des
     /// Ziels liegt; ohne Treffer ein Körper aus dem Rahmen. Fenster in zwei Stockwerken an allen vier Wänden, Dachpunkte am First (längere Seite) und auf beiden Hälften;
     /// Traufe bei 62 % der Höhe des Kerns. Die Auswahl wird aus der Kennung gewürfelt (neun Fenster, zehn Dachstellen wie bei einem Blitzbrand).
     /// </summary>
     private (List<FensterAnker>, List<DachAnker>) ZeilenAnker(Blitzziel ziel)
     {
         var (hx, hz) = ((float)Math.Max(ziel.HalbX, 1.5), (float)Math.Max(ziel.HalbZ, 1.5));
-        var koerper = _zeilenSperren.Values.SelectMany(l => l)
-            .Where(k => Mathf.Abs(k.Mitte.X - (float)ziel.X) <= hx + 0.5f && Mathf.Abs(k.Mitte.Y - (float)ziel.Z) <= hz + 0.5f).ToList();
-        if (koerper.Count == 0) koerper.Add((new Vector2((float)ziel.X, (float)ziel.Z), 0f, new Vector2(hx, hz)));
+        // Der Körper, dessen Mitte der Mitte des Ziels am nächsten liegt, ist das Haus; weitere Körper nur, wenn sie hinter oder vor ihm in derselben Breite stehen (Anbau),
+        // nicht das Nachbarhaus (der Rahmen des Ziels ist bei schrägen Zeilen größer als das Haus und reicht in den Nachbarn)
+        var alle = _zeilenKoerper.Values.SelectMany(l => l)
+            .Where(k => Mathf.Abs(k.Lage.Origin.X - (float)ziel.X) <= hx + 0.5f && Mathf.Abs(k.Lage.Origin.Z - (float)ziel.Z) <= hz + 0.5f)
+            .OrderBy(k => new Vector2(k.Lage.Origin.X - (float)ziel.X, k.Lage.Origin.Z - (float)ziel.Z).LengthSquared()).ToList();
+        var koerper = new List<(Transform3D Lage, Vector2 Halb)>();
+        if (alle.Count > 0)
+        {
+            koerper.Add(alle[0]);
+            var (pu, pm) = (alle[0].Lage.Basis.X.Normalized(), alle[0].Lage.Origin);
+            foreach (var k in alle.Skip(1))
+                if (Mathf.Abs((k.Lage.Origin - pm).Dot(pu)) < 0.5f) koerper.Add(k);
+        }
+        else koerper.Add((new Transform3D(Basis.Identity, new Vector3((float)ziel.X, BodenHoehe((float)ziel.X, (float)ziel.Z), (float)ziel.Z)), new Vector2(hx, hz)));
         var saat = ziel.Kennung.Aggregate(17, (h, c) => h * 31 + c);
         var hoehe = (float)Math.Max(ziel.Hoehe, 4);
         var fenster = new List<FensterAnker>();
         var dach = new List<DachAnker>();
-        foreach (var (mitte, drehung, halb) in koerper)
+        GD.Print($"[blitz] Zeilenanker {ziel.Kennung}: {koerper.Count} Körper im Rahmen {hx:0.#} x {hz:0.#} um {ziel.X:0.#},{ziel.Z:0.#}, Höhe {hoehe:0.#}: " + string.Join("; ", koerper.Select(k => $"Mitte {k.Lage.Origin.X:0.#},{k.Lage.Origin.Y:0.#},{k.Lage.Origin.Z:0.#} Breite-Achse {k.Lage.Basis.X.X:0.##},{k.Lage.Basis.X.Z:0.##} halb {k.Halb.X:0.#} x {k.Halb.Y:0.#}")));
+        if (OS.GetEnvironment("RG_ZEILENLISTE") == "1" && _simulation?.Wirtschaft is { } wl)
+            foreach (var pl in wl.Bauen.Zeilenplaetze) GD.Print($"[zeilenliste] Platz {pl.Nummer}: {pl.Rechteck.X:0.#},{pl.Rechteck.Z:0.#}");
+        if (OS.GetEnvironment("RG_ZEILENLISTE") == "1") // Prüfhilfe: alle Körper der Zeilen mit Lage und Achse, um Häuser mit verschiedener Drehung zu finden
+            foreach (var (abschnitt, liste) in _zeilenKoerper.OrderBy(x => x.Key, StringComparer.Ordinal))
+                foreach (var (l, h) in liste)
+                    GD.Print($"[zeilenliste] {abschnitt}: {l.Origin.X:0.#},{l.Origin.Z:0.#} Achse {l.Basis.X.X:0.##},{l.Basis.X.Z:0.##} halb {h.X:0.#} x {h.Y:0.#}");
+        foreach (var (lage, halb) in koerper)
         {
-            var (c, sn) = (Mathf.Cos(drehung), Mathf.Sin(drehung));
-            var (u, v) = (new Vector3(c, 0, -sn), new Vector3(sn, 0, c)); // Breite und Tiefe des Hauses in der Stadt
-            var boden = BodenHoehe(mitte.X, mitte.Y);
+            var (u, v) = (lage.Basis.X.Normalized(), lage.Basis.Z.Normalized()); // Breite und Tiefe des Hauses in der Stadt
+            var boden = lage.Origin.Y;
             var traufe = boden + hoehe * 0.62f;
             var first = boden + hoehe - 0.3f;
-            var m = new Vector3(mitte.X, 0, mitte.Y);
+            var m = new Vector3(lage.Origin.X, 0, lage.Origin.Z);
             foreach (var (normale, tangente, laenge, tiefe) in new[] { (v, u, halb.X, halb.Y), (-v, u, halb.X, halb.Y), (u, v, halb.Y, halb.X), (-u, v, halb.Y, halb.X) })
             {
                 var anzahl = Math.Max(1, (int)(laenge / 1.3f));
