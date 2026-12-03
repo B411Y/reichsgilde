@@ -397,6 +397,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
+### Rasternetz im Baumodus endet immer (Branch fix/raster-schleife, 03.12.2026)
+
+| Frage | Entscheidung | Stand |
+|---|---|---|
+| Hänger beim Start mit Platzwahl | `RasterNetzBauen` (`Stadtansicht.Raster.cs`) zählt die Schritte je Linie ganzzahlig mit Obergrenze `2·n + 4` statt `s += raster` (bei riesigem `s` blieb `s + raster == s`); `RasterBild` übernimmt eine Mitte nur, wenn sie endlich ist und höchstens 100 m neben der Außenkante der Karte (Spielfeld plus Randstreifen, `_grenzen`; ohne Karte 400 m um den Ursprung) liegt (sonst wie null), die Umwandlung nach int ist begrenzt. Das Netz für normale Positionen bleibt gleich. Andere Float-Schleifen in `Stadtansicht*.cs` hängen an Kartendaten, nicht an der Maus. Nachweis auf dem Grafik-PC | 03.12.2026 |
+
 ### Originalbäume im Spiel (Branch phase5/baeume-jahreszeiten, Schritt 2)
 
 | Frage | Entscheidung | Stand |
