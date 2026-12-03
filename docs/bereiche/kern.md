@@ -108,6 +108,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Häuserzeilen PR 2) Mit Format 5 lädt das Spiel keine älteren Spielstände mehr; die Umwandlungen alter Stände (Uhrumstellung, Warenumbenennung, Karte in Format 1, Bauplätze, alte Werkstattplätze, Festsaal) laufen nur noch in Tests über `Speicherung.AltesFormatHeben`. Aufräumen (Code und Tests) als eigener Schritt, wenn der Nutzer will.
 - (Häuserzeilen PR 2) Die Werte im Abschnitt „zeilen“ stimmen mit den Vorgaben von PR 1 überein; ändert man sie, rechnet das Bauwesen eigene Fronten (`Stadtkarte.FrontenMit`) – die Darstellung muss dann dieselben nehmen (`Bauwesen.ZeilenFronten`).
 - (Häuserzeilen, 02.12.2026) Die freie Form auf dem 2-m-Raster (Startlos, Rückfall der KI, Oberfläche weit weg von einer Front) kennt den Abstand der Einzelhäuser vor der Mauer nicht; das fällt mit der freien Form weg (siehe Startlos und Kapazitätsprüfung).
+- (Häuserzeilen, 03.12.2026) Spielstände mit Datenversion 103, in denen nach einem Abriss schon eine Kulisse in ein anderes Haus hineingewachsen ist, werden beim Laden nicht geheilt (dritte Prüfung, N-2); neue Fälle entstehen nicht mehr.
+- (Häuserzeilen, 03.12.2026) `zeilenhaus:greybox` ist ein Sonderweg im Schlüsseltext von `fussGewicht`; eigene Karten bekommen 0,25 (dritte Prüfung, N-3). Später ein eigenes Feld, z. B. je Karte.
 
 ## Entscheidungen
 
@@ -309,12 +311,12 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Geteilter Rest (M1) | Ein Haus nimmt schmale Reste (unter 3 m) mit, auf denen später ein anderes stehen kann. Beim Abriss geht der Teil, der unter einem noch stehenden Grundstück liegt, an dieses über (samt einem Rest unter 3 m); nur der übrige Teil wird Lücke. Gemeldet wird einmal, mit der fertigen Belegung. | 03.12.2026 |
+| Geteilter Rest (M1) | Ein Haus nimmt schmale Reste (unter 3 m) mit, auf denen später ein anderes stehen kann. Beim Abriss geht der Teil, der unter einem noch stehenden Grundstück liegt, an dieses über (samt einem Rest unter 3 m); nur der übrige Teil wird Lücke. Vor der Mauer geht das ganze Stück über, sobald es unter dem anderen Haus oder näher als `einzelAbstand` daran liegt (dritte Prüfung, N-1; erreichbar über die freie Form). Gemeldet wird einmal, mit der fertigen Belegung. | 03.12.2026 |
 | Fußverkehr (M2) | Datenversion 104: `fussGewicht.zeilenhaus` 0,25 je bebauter Parzelle, `zeilenhaus:greybox` 0,5 (die Greybox hat nur 67 Häuser statt 36 Plätze, ein gemeinsamer Wert passt nicht). Spielstände mit Datenversion 103 haben den Schlüssel nicht und rechnen weiter mit 1. Zahlen in der Tabelle darunter. | 03.12.2026 |
 | Vorplätze vor der Mauer (N1) | `NachbarZuNah` prüft Vorplatz gegen Vorplatz nicht mehr, wie `FrontUeberlappt` innerhalb der Mauer. | 03.12.2026 |
 | Schmale Lücken (N2) | Nach dem Verbinden wird die Breite erneut geprüft: Zwei schmale Stücke, die zusammen 3 m haben, werden eine Kulisse; ein schmaler Rest neben dem verbreiterten Haus gehört dazu. | 03.12.2026 |
 | Übersprung (N3) | Das Feuer springt nur über, wenn das Ziel beim Sprung noch in `Blitzwesen.Ziele()` steht (gilt auch für abgerissene Grundstücke). | 03.12.2026 |
-| Tests (N5) | `ZeilenFolgenTests` +6, davon Summe des Hausverkehrs je Karte (80 bis 120 % von früher) und Austritt der Wege in Köln, Greybox und Probestadt mit den ausgelieferten Daten. | 03.12.2026 |
+| Tests (N5) | `ZeilenFolgenTests` +8 (auch drei Häuser in drei Abrissreihenfolgen und Einzelhäuser vor der Mauer), davon Summe des Hausverkehrs je Karte (80 bis 120 % von früher) und Austritt der Wege in Köln, Greybox und Probestadt mit den ausgelieferten Daten. | 03.12.2026 |
 
 Fußverkehr, gemessen auf main c32786b6 + dieser PR gegen die Karten von main 58687265 (Summe über alle Wegstücke, mit Sonderbauten, ohne Grundverkehr und Karren):
 
