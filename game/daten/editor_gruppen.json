@@ -6,6 +6,6 @@
     { "name": "Nase", "gene": ["nase_laenge", "nase_breite", "nase_hoecker", "nase_spitze"] },
     { "name": "Wangen und Mund", "gene": ["wangenknochen", "wangen_fuelle", "mund_breite", "mund_hoehe", "lippen"] },
     { "name": "Kiefer und Kinn", "gene": ["kiefer_breite", "kiefer_vorstand", "kinn", "kinn_laenge"] },
-    { "name": "Hauer und Ohren", "gene": ["hauer", "ohren_groesse", "ohren_spitze", "ohren_abstehen", "ohren_hoehe"] }
+    { "name": "Hauer und Ohren", "name_ohne": { "gen": "hauer", "name": "Ohren" }, "gene": ["hauer", "ohren_groesse", "ohren_spitze", "ohren_abstehen", "ohren_hoehe"] }
   ]
 }

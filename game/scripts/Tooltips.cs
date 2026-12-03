@@ -261,6 +261,9 @@ public partial class Tooltips : Node
         var x = Math.Clamp(anker.X + rechts, 4, Math.Max(4, sichtbar.X - groesse.X - 4));
         var unten = quelle.End.Y + 4;
         var y = unten + groesse.Y <= sichtbar.Y - 4 ? unten : Math.Max(4, quelle.Position.Y - 4 - groesse.Y);
+        // Am rechten Rand wird der Tooltip nach links geschoben und läge unter der Hand: dann über den Regler (die Hand reicht nach unten)
+        if (zeiger is { } h && new Rect2(x, y, groesse).Intersects(new Rect2(anker + h.Position, h.Size)))
+            y = Math.Max(4, quelle.Position.Y - 4 - groesse.Y);
         return new Vector2(x, y);
     }
 

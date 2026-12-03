@@ -101,6 +101,9 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         var bedarf = EditorStil.Mass("vorschau_breite") + EditorStil.Mass("spalte_breite") + EditorStil.Mass("spalte_abstand");
         var stapeln = logisch - EditorStil.Mass("tafel_rand") < bedarf;
         _reihe.Vertical = stapeln;
+        // Untereinander ist die Tafel hoch: Vorschau und Reiter niedriger, damit die Knöpfe unten ohne Rollen im Bild stehen
+        _vorschau.CustomMinimumSize = new Vector2(EditorStil.Mass("vorschau_breite"), EditorStil.Mass(stapeln ? "vorschau_hoehe_schmal" : "vorschau_hoehe"));
+        _reiter.CustomMinimumSize = new Vector2(EditorStil.Mass("spalte_breite"), EditorStil.Mass(stapeln ? "blatt_hoehe_schmal" : "blatt_hoehe"));
         tafelInhalt.CustomMinimumSize = new Vector2(stapeln ? 0 : _tafelBreite, tafelInhalt.CustomMinimumSize.Y);
     }
 
