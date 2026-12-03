@@ -2,10 +2,10 @@
   "beschreibung": "Charaktereditor, Reiter Gesicht: in welcher Überschrift welche Gene stehen (Kennungen aus erbgut.json, Reihenfolge = Anzeige). Gene, die hier fehlen, stehen unter „Weitere“. Nur die Anzeige; was einstellbar ist, bestimmt der Kern (Kopfkatalog.Editorgene).",
   "gruppen": [
     { "name": "Kopf", "gene": ["gesicht_laenge", "gesicht_breite", "stirn_hoehe", "stirn_neigung", "brauenwulst"] },
-    { "name": "Augen", "gene": ["augen_abstand", "augen_groesse", "augen_neigung", "augen_tiefe"] },
-    { "name": "Nase", "gene": ["nase_laenge", "nase_breite", "nase_hoecker"] },
-    { "name": "Wangen und Mund", "gene": ["wangenknochen", "wangen_fuelle", "mund_breite", "lippen"] },
-    { "name": "Kiefer und Kinn", "gene": ["kiefer_breite", "kiefer_vorstand", "kinn"] },
-    { "name": "Hauer und Ohren", "gene": ["hauer", "ohren_groesse", "ohren_spitze"] }
+    { "name": "Augen", "gene": ["augen_abstand", "augen_groesse", "augen_neigung", "augen_tiefe", "augen_hoehe"] },
+    { "name": "Nase", "gene": ["nase_laenge", "nase_breite", "nase_hoecker", "nase_spitze"] },
+    { "name": "Wangen und Mund", "gene": ["wangenknochen", "wangen_fuelle", "mund_breite", "mund_hoehe", "lippen"] },
+    { "name": "Kiefer und Kinn", "gene": ["kiefer_breite", "kiefer_vorstand", "kinn", "kinn_laenge"] },
+    { "name": "Hauer und Ohren", "name_ohne": { "gen": "hauer", "name": "Ohren" }, "gene": ["hauer", "ohren_groesse", "ohren_spitze", "ohren_abstehen", "ohren_hoehe"] }
   ]
 }

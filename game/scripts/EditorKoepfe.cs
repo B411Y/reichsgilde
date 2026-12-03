@@ -18,9 +18,13 @@ public static class EditorKoepfe
     private static Dictionary<string, KopfZeile>? _koepfe;
     private static Dictionary<string, FormZeile>? _formen;
     private static string _shader = "";
+    private static float _lippen;
     private static readonly HashSet<string> Gemeldet = new(StringComparer.Ordinal);
 
     public static string HautShader { get { Laden(); return _shader; } }
+
+    /// <summary>Wie stark die Lippen der Haut folgen (<c>lippen_anteil</c> des Hautfarben-Shaders, 0 bis 1; Nutzer 03.12.2026: 0,6, damit sie bei dunkler Haut nicht rosa bleiben). Steht in <c>editor_koepfe.json</c>.</summary>
+    public static float LippenAnteil { get { Laden(); return _lippen; } }
 
     public static KopfZeile? Zeile(string kopf)
     {
@@ -59,6 +63,7 @@ public static class EditorKoepfe
         {
             using var k = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://daten/editor_koepfe.json"));
             _shader = k.RootElement.TryGetProperty("hautshader", out var s) ? s.GetString() ?? "" : "";
+            _lippen = k.RootElement.TryGetProperty("lippen_anteil", out var la) ? Math.Clamp(la.GetSingle(), 0f, 1f) : 0f;
             foreach (var z in k.RootElement.GetProperty("koepfe").EnumerateArray())
             {
                 var bezug = z.TryGetProperty("hautbezug", out var b) ? b.EnumerateArray().Select(x => x.GetSingle()).ToArray() : Array.Empty<float>();

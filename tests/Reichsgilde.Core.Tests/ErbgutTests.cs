@@ -108,13 +108,13 @@ static class ErbgutTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Erbgut: game/daten/erbgut.json ist gültig – 30 bis 40 Gene aller vier Arten mit Grenzen für alle sechs Völker; der Kern trägt dieselbe Datei", () =>
+        ("Erbgut: game/daten/erbgut.json ist gültig – 30 bis 46 Gene aller vier Arten mit Grenzen für alle sechs Völker; der Kern trägt dieselbe Datei", () =>
         {
             var v = Erbgutvorlage.Standard;
             var ausDatei = Erbgutvorlage.AusDatei(Datei());
             Pruefe.Gleich(ausDatei.Version, v.Version);
             Pruefe.Gleich(string.Join(",", ausDatei.Gene.Select(g => g.Kennung)), string.Join(",", v.Gene.Select(g => g.Kennung)));
-            Pruefe.Wahr(v.Gene.Count is >= 30 and <= 40, $"{v.Gene.Count} Gene");
+            Pruefe.Wahr(v.Gene.Count is >= 30 and <= 46, $"{v.Gene.Count} Gene");
             foreach (var art in Enum.GetValues<Genart>())
                 Pruefe.Wahr(v.GeneDerArt(art).Any(), $"Kein Gen der Art {art}");
             Pruefe.Gleich(v.Gene.Count, v.Gene.Select(g => g.Kennung).Distinct().Count());
@@ -452,6 +452,7 @@ static class ErbgutTests
             {
                 var text = (string)p!["Erbgut"]!;
                 p["Erbgut"] = text.Remove(4 * kinn, 4);
+                p.AsObject().Remove("Kopf"); // jedes Startoberhaupt hat einen Kopf; mit Kopf gilt das Volksmittel (GesichtsgeneTests), hier geht es um die Geburt
             }
             var veraendert = stand.ToJsonString(Speicherung.Optionen);
 

@@ -15,7 +15,7 @@ Beim Start einer Partie gibt es zwei Schritte wie bei *Crusader Kings 3*:
 1. **Dynastie:** Name, Wappen, Volk, Glaube.
 2. **Eigener Charakter:** 3D-Kopf, Gesichtsregler, Hautfarbe.
 
-Die Gesichtsregler stellen die Gene des [Erbguts](erbgut.md) ein, jedes von 0 bis 255, auch weit außerhalb dessen, was im Volk üblich ist. Was nicht eingestellt ist, wird gewürfelt. Kinder erben die Gene, bleiben aber im Rahmen ihres Volkes. Eine frei gewählte Hautfarbe („Alle Farben erlauben“) gilt nur für den eigenen Charakter und wird nicht vererbt.
+Die Gesichtsregler stellen die Gene des [Erbguts](erbgut.md) ein, jedes von 0 bis 255, auch weit außerhalb dessen, was im Volk üblich ist. Einzige Ausnahme sind die **Hauer**: Menschen, Zwerge, Elben und Halblinge bekommen keine. Was nicht eingestellt ist, wird gewürfelt. Kinder erben die Gene, bleiben aber im Rahmen ihres Volkes. Eine frei gewählte Hautfarbe („Alle Farben erlauben“) gilt nur für den eigenen Charakter und wird nicht vererbt.
 
 Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nicht in der Stadt und nicht im gemalten Porträt. Körper, Frisuren und Bärte kommen später.
 
@@ -24,7 +24,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 - **4 Gesichter je Volk und Geschlecht**.
 - Frisuren zur Wahl, Augenbrauen, Augenfarbe, Bart (optional).
 - **Schichten** für Dreck, Tätowierung, Schminke und Narben.
-- **Formregler** für Nase, Augen, Ohren, Kinn und Wangen. Es sind eigene Formschlüssel, nicht die Mimik.
+- **Formregler** für Nase, Augen, Ohren, Mund, Kinn, Wangen und Brauen. Es sind eigene Formschlüssel, nicht die Mimik. Seit dem 03.12.2026 hat jeder Formschlüssel der Köpfe ein Gen, neu sind abstehende Ohren, Ohrenhöhe, Augenhöhe, Nasenspitze, Mundhöhe und Kinnlänge. In der Mitte des Volkes steht der Kopf so da, wie er modelliert ist.
 - Die Grenzen sind **weit**: Hässliche Figuren sind ausdrücklich erlaubt. Verhindert werden nur kaputte Netze und Durchstöße.
 - **Alter** als Regler, gekoppelt an Form und Textur. Halblinge 20 bis 90 Jahre, Menschen 18 bis 75. Haare werden vorerst nur grau; der zurückweichende Haaransatz kommt später.
 - **Bartwuchs** 0 bis 100 %.
@@ -43,7 +43,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 
 ## Bedienung beim Partiestart (Oberfläche, Stand 02.12.2026)
 
-„Neue Partie“ hat zwei Schritte, oben als Schrittleiste: **1 Dynastie** (Name des Hauses, Wappen, Volk, Glaube, Startberuf, KI-Gegner) und **2 Oberhaupt**. In Schritt 2 stehen links der 3D-Kopf (mit gedrückter Maustaste drehen, Mausrad zoomt) und rechts die Reiter: **Gesicht** (eine von vier Kopfformen, dazu die Gesichtsregler; es erscheinen nur Regler, die der gewählte Kopf auch umsetzen kann), **Haut** (im Rahmen des Volkes; „Alle Farben erlauben“ öffnet einen freien Farbwähler) und **Porträt** (Gesicht, Haar- und Augenfarbe des gemalten Porträts, das in der Partie gilt). Wechselt ihr Volk oder Geschlecht, stehen Kopf, Regler und Haut wieder auf dem Vorschlag des Volkes. Mit Tab, Pfeiltasten und Esc lässt sich alles ohne Maus bedienen. Den Kopf seht ihr vorerst nur im Editor.
+„Neue Partie“ hat zwei Schritte, oben als Schrittleiste: **1 Dynastie** (Name des Hauses, Wappen, Volk, Glaube, Startberuf, KI-Gegner) und **2 Oberhaupt**. In Schritt 2 stehen links der 3D-Kopf (mit gedrückter Maustaste drehen, Mausrad zoomt) und rechts die Reiter: **Gesicht** (eine von vier Kopfformen, dazu die Gesichtsregler; es erscheinen nur Regler, die der gewählte Kopf auch umsetzen kann), **Haut** (im Rahmen des Volkes; „Alle Farben erlauben“ öffnet einen freien Farbwähler) und **Porträt** (Gesicht, Haar- und Augenfarbe des gemalten Porträts, das in der Partie gilt). Unter dem Kopf würfelt „Zufall“ Gesicht und Haut innerhalb der Grenzen des Volkes (die Kopfform bleibt), „Zurücksetzen“ stellt alles auf den Vorschlag des Volkes. Wechselt ihr Volk oder Geschlecht, stehen Kopf, Regler und Haut ebenfalls wieder auf dem Vorschlag des Volkes. Ist das Fenster zu schmal (Hochformat), stehen Kopf und Reiter untereinander. Mit Tab, Pfeiltasten und Esc lässt sich alles ohne Maus bedienen. Den Kopf seht ihr vorerst nur im Editor.
 
 ## Technik
 
@@ -57,7 +57,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 
 - FaceBuilder Low, vom Nutzer bearbeitet.
 - Textur aus Tripo nach dem Ablauf: Artwork, Gemini-Rundumansicht, Tripo, dann unser Rezept v3.
-- **Vorhanden sind zehn Köpfe** (Fassung v5): Zwerg Mann und Frau, Halbling Mann und Frau, Elb Mann und Frau, Ork Mann, Oger Mann, Mensch Mann und Frau (die beiden Menschen vorläufig). **Es fehlen** die Ork- und die Ogerfrau (Orks und Oger gibt es nur als Mann) und die übrigen Gesichter 2 bis 4 jedes Volkes und Geschlechts; ohne Kopf meldet der Editor „fehlt“ und die Partie lässt sich trotzdem starten.
+- **Vorhanden sind zehn Köpfe** (Fassung v5): Zwerg Mann und Frau, Halbling Mann und Frau, Elb Mann und Frau, Ork Mann, Oger Mann, Mensch Mann und Frau (die beiden Menschen vorläufig). **Es fehlen** die übrigen Gesichter 2 bis 4 jedes Volkes und Geschlechts; ohne Kopf meldet der Editor „fehlt“ und die Partie lässt sich trotzdem starten.
 
 ## Vorschlag, offen
 
