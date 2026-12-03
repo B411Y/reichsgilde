@@ -62,6 +62,6 @@ Die ausführliche Beschreibung liegt in `docs/architektur/`. Ein Mitglied liest 
 | [spiel-ki.md](architektur/spiel-ki.md) | KI-Rivalen, Bürger-KI (Einwohner) | spiel-ki |
 | [darstellung.md](architektur/darstellung.md) | Kamera, Licht, Räume und Innenansichten, Sonderbauten, Pixel-Look, Wetter, Vögel, private Texturen | darstellung |
 | [modelle.md](architektur/modelle.md) | Blender-Skripte, Material-Bibliothek, Relief-Texturen, Kanten | darstellung (Modelle) |
-| [stadtplan.md](architektur/stadtplan.md) | Liegenschaften und Stadtplan, Kartenwerkstatt, Gelände, Wasser, Felsen, Wege, Karren, Natur | darstellung, leveldesign, kern |
+| [stadtplan.md](architektur/stadtplan.md) | Liegenschaften und Stadtplan, Straßenfronten und Häuserzeilen, Kartenwerkstatt, Gelände, Wasser, Felsen, Wege, Karren, Natur | darstellung, leveldesign, kern |
 | [oberflaeche.md](architektur/oberflaeche.md) | Tafeln, Fenster, Einstellungen, Ton, Meldungen, Ladebildschirm | oberflaeche, sound |
 | [infra.md](architektur/infra.md) | Fremd-Erweiterungen (GDExtension) selbst bauen | infra |

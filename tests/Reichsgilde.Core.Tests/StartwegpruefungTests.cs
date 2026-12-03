@@ -82,7 +82,7 @@ static class StartwegpruefungTests
         {
             var e = Oeffnen("koeln");
             var vorher = e.Startwegrechnung();
-            var kulisse = e.Gebaeude.First(g => g.Katalog == "leerstand");
+            var kulisse = e.Gebaeude.First(g => g.Katalog == "koelner_rathaus"); // seit den Häuserzeilen (22.11.2026) das Rathaus, vorher ein Leerstand
             e.Verschieben(kulisse.Kennung, kulisse.X + 2, kulisse.Z);
             Pruefe.Wahr(ReferenceEquals(vorher, e.Startwegrechnung()), "ein fremdes Gebäude: dieselben Wege");
             Pruefe.Gleich(2, e.Befunde.Count(b => b.Regel == "startweg"));

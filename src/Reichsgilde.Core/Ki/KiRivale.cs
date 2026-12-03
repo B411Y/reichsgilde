@@ -434,7 +434,9 @@ public sealed partial class KiRivale
 
         var nurNeubau = _w.Bauen.NurNeubau(Konto.WohnhausStufe + 1);
         var neubau = new WohnhausBauen(noetig, 0, 0, 0);
-        var neubauKosten = _w.Bauen.IstAktiv ? _w.Bauen.Vorschau(Konto, neubau).Kosten : double.MaxValue;
+        // Ohne Ort: nur der Bau – das Abriss-Geld hängt am Ort (Häuserzeilen), die Vorlage im Ursprung überdeckte zufällig Kulissen.
+        var neubauKosten = _w.Bauen.IstAktiv ? OhneAbriss(_w.Bauen.Vorschau(Konto, neubau)) : double.MaxValue;
+        static double OhneAbriss(Bauvorschau v) => v.Kosten - v.Abriss;
         // Womit sich ein Leerstand messen muss: mit dem Ausbau am Platz, wo es ihn gibt, sonst mit dem Neubau.
         var vergleich = !nurNeubau && _w.Wohnen.NaechsteStufe(Konto) is { } stufe ? stufe.Ausbau : neubauKosten;
 
@@ -466,7 +468,8 @@ public sealed partial class KiRivale
         if (Konto.Reinvermoegen < SparenAb * neu.Schwelle || Konto.Vermoegen - neubauKosten < Profil.Reserve) return;
         if (_w.Bauen.BauherrVerboten(Konto, neubau) is not null || !IstBaustunde) return;
         _bauorteGefragt = true;
-        if (_w.Bauen.Bauorte(Konto, neubau).FirstOrDefault() is not { } ort) return; // kein Platz – morgen wieder
+        // Häuserzeilen PR 3: an der Front, mit Abriss-Geld nur so viel, dass die Rücklage bleibt (KiRivale.Zeilen.cs)
+        if (KiBauorte(neubau, Konto.Vermoegen - neubauKosten - Profil.Reserve).FirstOrDefault() is not { } ort) return; // kein Platz – morgen wieder
         var v = _w.Bauen.Vorschau(Konto, ort);
         Befehlen(ort, $"baut ein neues Wohnhaus, ein {v.Gebaeude} ({Zahlenformat.Ganz(v.Kosten)} {waehrung} nach Anrechnung des alten Hauses, " +
                       $"fertig in {Jahre(v.BauzeitMinuten)}) – ausbauen geht nicht, und kein passender Leerstand ist günstiger.");
@@ -653,7 +656,12 @@ public sealed partial class KiRivale
     {
         _bauorteGefragt = true;
         var karte = _w.Karte;
-        var (ort, wahl) = Bauort(_w.Bauen.Bauorte(Konto, new WerkstattBauen(angebot.Art, 0, 0, 0))
+        // Häuserzeilen PR 3: an der Front; Abriss-Geld nur so viel, dass nach Preis, Fixkosten und einem Jahr Löhne die Rücklage bleibt
+        // (wie in Expansionskandidaten; das Lehrgeld ist schon bezahlt).
+        var daten = _w.Daten;
+        var spielraum = Konto.Vermoegen - angebot.Preis - daten.Fixkosten(angebot.Art)
+                        - daten.Plaetze(angebot.Art) * HoechsterLohn(angebot.Art) - Profil.Reserve;
+        var (ort, wahl) = Bauort(KiBauorte(new WerkstattBauen(angebot.Art, 0, 0, 0), spielraum)
             .OrderBy(o => karte?.MarktAbstandQuadrat(o.X, o.Z) ?? o.X * o.X + o.Z * o.Z)
             .ToList(), angebot.Art);
         if (ort is null)

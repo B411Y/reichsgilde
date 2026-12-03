@@ -1,12 +1,23 @@
 # Charaktereditor
 
-Plan (Stand 28.11.2026, noch nichts gebaut): Beim Start einer neuen Partie baut der Spieler seinen Charakter. Festgehalten ist nur, was der Nutzer entschieden hat; Offenes steht gekennzeichnet am Ende.
+Stand 02.12.2026: Die Grundlage im Kern steht (Kopfform, Gesichtsgene und Hautfarbe werden geprüft und gespeichert), die Oberfläche steht, und es gibt zehn 3D-Standardköpfe (siehe „Herkunft der Köpfe“). Der Rest des Kapitels ist Plan. Beim Start einer neuen Partie baut der Spieler seinen Charakter. Festgehalten ist nur, was der Nutzer entschieden hat; Offenes steht gekennzeichnet am Ende.
 
 ## Wer wird gebaut
 
 - Der Editor gilt **nur für den Spielercharakter**.
 - Familie und Kinder entstehen über **Vererbung**: Mischung der Regler der Eltern plus Zufall (siehe [Erbgut](erbgut.md)).
 - KI-Häuser würfeln ihre Charaktere aus **demselben System**.
+
+## Ablauf
+
+Beim Start einer Partie gibt es zwei Schritte wie bei *Crusader Kings 3*:
+
+1. **Dynastie:** Name, Wappen, Volk, Glaube.
+2. **Eigener Charakter:** 3D-Kopf, Gesichtsregler, Hautfarbe.
+
+Die Gesichtsregler stellen die Gene des [Erbguts](erbgut.md) ein, jedes von 0 bis 255, auch weit außerhalb dessen, was im Volk üblich ist. Was nicht eingestellt ist, wird gewürfelt. Kinder erben die Gene, bleiben aber im Rahmen ihres Volkes. Eine frei gewählte Hautfarbe („Alle Farben erlauben“) gilt nur für den eigenen Charakter und wird nicht vererbt.
+
+Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nicht in der Stadt und nicht im gemalten Porträt. Körper, Frisuren und Bärte kommen später.
 
 ## Gesicht
 
@@ -30,6 +41,10 @@ Plan (Stand 28.11.2026, noch nichts gebaut): Beim Start einer neuen Partie baut 
 - Ein **Dreieck** mit dünn, dick und muskulös sowie ein Regler für die **Körpergröße**.
 - Muskulös und dünn gibt es schon als Regler (v5). „Dick“ ist offen und wird gemeinsam mit dem Nutzer gemacht.
 
+## Bedienung beim Partiestart (Oberfläche, Stand 02.12.2026)
+
+„Neue Partie“ hat zwei Schritte, oben als Schrittleiste: **1 Dynastie** (Name des Hauses, Wappen, Volk, Glaube, Startberuf, KI-Gegner) und **2 Oberhaupt**. In Schritt 2 stehen links der 3D-Kopf (mit gedrückter Maustaste drehen, Mausrad zoomt) und rechts die Reiter: **Gesicht** (eine von vier Kopfformen, dazu die Gesichtsregler; es erscheinen nur Regler, die der gewählte Kopf auch umsetzen kann), **Haut** (im Rahmen des Volkes; „Alle Farben erlauben“ öffnet einen freien Farbwähler) und **Porträt** (Gesicht, Haar- und Augenfarbe des gemalten Porträts, das in der Partie gilt). Wechselt ihr Volk oder Geschlecht, stehen Kopf, Regler und Haut wieder auf dem Vorschlag des Volkes. Mit Tab, Pfeiltasten und Esc lässt sich alles ohne Maus bedienen. Den Kopf seht ihr vorerst nur im Editor.
+
 ## Technik
 
 - Der Kopf wird beim Laden **einmal auf der CPU fertig gerechnet**.
@@ -42,6 +57,7 @@ Plan (Stand 28.11.2026, noch nichts gebaut): Beim Start einer neuen Partie baut 
 
 - FaceBuilder Low, vom Nutzer bearbeitet.
 - Textur aus Tripo nach dem Ablauf: Artwork, Gemini-Rundumansicht, Tripo, dann unser Rezept v3.
+- **Vorhanden sind zehn Köpfe** (Fassung v5): Zwerg Mann und Frau, Halbling Mann und Frau, Elb Mann und Frau, Ork Mann, Oger Mann, Mensch Mann und Frau (die beiden Menschen vorläufig). **Es fehlen** die Ork- und die Ogerfrau (Orks und Oger gibt es nur als Mann) und die übrigen Gesichter 2 bis 4 jedes Volkes und Geschlechts; ohne Kopf meldet der Editor „fehlt“ und die Partie lässt sich trotzdem starten.
 
 ## Vorschlag, offen
 

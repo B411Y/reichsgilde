@@ -92,7 +92,9 @@ static class HafenRuhtTests
             Spielstandfelder.OhneLeere(n, Spielstandfelder.Hafenziel); // neue Felder (Datenversion 73), solange sie nichts tragen
             Spielstandfelder.Ohne(n, Spielstandfelder.NurLaden); // nur fürs Laden (Datenversion 75), durchgehend ohne Wirkung
             Spielstandfelder.Ohne(n, Spielstandfelder.Erbgut); // Allele für den 3D-Kopf: die Simulation liest sie nie (Bart der Zwerginnen, 11.11.2026)
+            Spielstandfelder.OhneEditorkopf(n); // Kopfform und Hautfarbe aus dem Charaktereditor, nur an Personen
             Spielstandfelder.Ohne(n, Spielstandfelder.Hauschronik); // die Hauschronik (Datenversion 83): die Simulation liest sie nie
+            n["Format"] = 3; // Format 5 (Häuserzeilen, 21.11.2026): nur die Nummer – die Sollwerte stammen aus Format 3
             AlterSpielstandSollwertTests.OhneGrundstuecksverwaltung(n); // nur noch Bauzonen (15.11.2026): Werkstätten sind Grundstücke, keine Bauplätze
             Spielstandfelder.MitAltenKarrennamen(n); // Karrenarten ohne Ochsen (Datenversion 99): nur die Namen und das Format
             Spielstandfelder.Ohne(n, Spielstandfelder.Kundschaft); // Eröffnungsjahre der Bankbetriebe (Datenversion 101): ohne „kundschaft“ ohne Wirkung
@@ -119,9 +121,10 @@ static class HafenRuhtTests
         // und die zwei Gassen in K4 fehlen. Damit lässt sich der Kern vor dem Schalter nicht mehr Bit für Bit nachstellen – die Kette der Vergleiche
         // endet hier (zuletzt edf27c85…, ec3782c6…, aa1ba25b…). Die Sollwerte unten sind der Stand dieses Kerns: Sie halten fest, dass sich die
         // Partie mit Schiff von hier an nicht unbemerkt ändert.
-        "c32e2ad808d33060c8fb193a86aa6150def0da8dbbd016d6a772af152ca81dae",
-        "c3fb1f3241d46fd7ad7dc3e796a5df3e2bfa4b64ac2aa501dcb0a4bf7882994b",
-        "3c7ba50588e1b08196ceb92481a900dbce11f8243dceb76ab8ef5aa0a64e422e",
+        // Seit den Häuserzeilen (22.11.2026, Karten ohne Einwohner- und Kulissenplätze, Greybox mit anderen Bauzonen): neu festgehalten (vorher c32e2ad8…, c3fb1f32…, 3c7ba505…).
+        "8378fe51ea02e965ddf8809b7a34174c27dc6b53a2c37e57dd1bc04d554916b1",
+        "cbe62b05a527148f582345495797d03b9b0b72791d3610700945e41f96b327ee",
+        "b410e006a233561546022a848e3822fb94ae9401566d3bec078213c0eedce5b2",
     };
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
@@ -129,7 +132,7 @@ static class HafenRuhtTests
         ("Hafen ruht: Datenversion 70, der Schalter schiffshandel.aktiv steht in wirtschaft.json auf false; ohne Angabe läuft der Schiffshandel (alte Daten)", () =>
         {
             var d = Wirtschaftsdaten.AusJson(Json.Value);
-            Pruefe.Gleich(101, d.Version);
+            Pruefe.Gleich(104, d.Version);
             Pruefe.Wahr(d.Schiffshandel is { Aktiv: false }, "schiffshandel.aktiv: false");
             Pruefe.Wahr(Wirtschaftsdaten.AusJson(Datenpfad.MitSchiffshandel(Json.Value)).Schiffshandel is { Aktiv: true }, "MitSchiffshandel: an");
             var ohne = Json.Value.Replace("\"schiffshandel\": {\n    \"aktiv\": false,", "\"schiffshandel\": {");
@@ -240,8 +243,8 @@ static class HafenRuhtTests
 
         ("Hafen ruht: Schalter an – die Partie mit Schiff (Greybox, 3 Jahre) läuft bitgleich wie festgehalten (bis 16.11.2026: wie der Kern vor dem Schalter)", () =>
         {
-            // ohne die Erntejahre (Datenversion 91), die Feuersteuer (96) und den Vorrat auf Verdacht der KI (ki.vorrat, 16.11.2026), die es damals nicht gab
-            var ist = Partie(Datenpfad.MitSchiffshandel(KiVorratTests.OhneVorrat(Datenpfad.OhneErnte(Datenpfad.OhneAhtnentum(Datenpfad.OhneFeuersteuer(Datenpfad.OhneVerweilen(Datenpfad.OhneBremseDiebGeldleiher(Json.Value))))))), 3); // und ohne Feuersteuer (22.11.2026), Ahtnentum und Verweilen am Markt (23.11.2026), Bremse für Dieb und Geldleiher (01.12.2026)
+            // ohne die Erntejahre (Datenversion 91), die Feuersteuer (96), den Vorrat auf Verdacht der KI (ki.vorrat, 16.11.2026) und die Häuserzeilen (102), die es damals nicht gab
+            var ist = Partie(BauenTests.OhneZeilen(Datenpfad.MitSchiffshandel(KiVorratTests.OhneVorrat(Datenpfad.OhneErnte(Datenpfad.OhneAhtnentum(Datenpfad.OhneFeuersteuer(Datenpfad.OhneVerweilen(Datenpfad.OhneBremseDiebGeldleiher(Json.Value)))))))), 3); // und ohne Feuersteuer (22.11.2026), Ahtnentum und Verweilen am Markt (23.11.2026), Bremse für Dieb und Geldleiher (01.12.2026)
             Pruefe.Gleich(string.Join("\n", Sollwerte), string.Join("\n", ist));
         }),
     };

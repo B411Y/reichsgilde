@@ -8,7 +8,7 @@ namespace Reichsgilde.Core.Gefahren;
 /// <summary>
 /// Ein Gebäude, in das der Blitz einschlagen kann: ein Bau der Karte (<see cref="Kartengebaeude"/>) oder ein Neubau (<see cref="Grundstueck"/>).
 /// </summary>
-/// <param name="Kennung">Kennung des Gebäudes in der Karte, bei Neubauten „grundstueck:&lt;Nummer&gt;“.</param>
+/// <param name="Kennung">Kennung des Gebäudes in der Karte, bei Neubauten „grundstueck:&lt;Nummer&gt;“, bei Häusern der Zeilen „zeile:&lt;Nummer des Platzes&gt;“.</param>
 /// <param name="Name">Für die Meldung: „Rathaus“, „die Schmiede am Markt“, „ein Bürgerhaus“ …</param>
 /// <param name="X">Mitte der Grundfläche (Meter, wie die Karte).</param>
 /// <param name="Z">Mitte der Grundfläche (Meter, wie die Karte).</param>
@@ -276,9 +276,12 @@ public sealed class Blitzwesen
     // ── Ziele ───────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Alle Gebäude, die es treffen kann, in fester Reihenfolge (erst die Karte in ihrer Reihenfolge, dann die Neubauten nach Nummer): Werkstätten
+    /// Alle Gebäude, die es treffen kann, in fester Reihenfolge (erst die Karte in ihrer Reihenfolge, dann die Häuser der Zeilen entlang der Fronten, dann die Neubauten nach Nummer): Werkstätten
     /// und Umlandbetriebe, bewohnte und leere Wohnhäuser, Einwohner- und Kulissenhäuser, Rathaus, Kirchen und die übrigen Sonderbauten. Nicht:
     /// Marktplatz (Höhe 0), Felsberge, Weiden, Felder, Wald, Bauplätze und Baustellen.
+    /// Die Häuser der Zeilen folgen der laufenden Belegung (<see cref="Bauwesen.Zeilenplaetze"/>): Ihre Kennung <c>zeile:Nummer</c> gilt, solange
+    /// der Platz steht (der Rest einer angeschnittenen Kulisse behält sie), und verschwindet mit ihm; freie Plätze und Lücken sind keine Ziele.
+    /// Die Liste wird bei jedem Aufruf neu gerechnet (in Köln gut 250 Häuser) – nur bei Einschlag und Übersprung aufrufen, nicht je Minute.
     /// </summary>
     public IReadOnlyList<Blitzziel> Ziele()
     {
@@ -343,6 +346,17 @@ public sealed class Blitzwesen
                 }
             }
         }
+        // Die Häuser der Zeilen (Kulissen und Einwohnerhäuser; bis Datenversion 101 Gebäude der Karte) – Höhe wie die früheren Einwohner- und Kulissenhäuser
+        foreach (var p in bau.Zeilenplaetze)
+        {
+            if (p.Zustand == Zeilenzustand.Frei) continue;
+            var r = p.Rechteck;
+            var h = Hoehe(p.Parzelle.Lage switch { Lage.Kern => "kulisse_buergerhaus", Lage.Mauerring => "einwohnerplatz_ring", _ => "einwohnerplatz_vorstadt" });
+            if (h <= 0) continue;
+            var (x0, z0, x1, z1) = r.Rahmen();
+            liste.Add(new Blitzziel("zeile:" + Zahlenformat.Ganz(p.Nummer), "ein Bürgerhaus", r.X, r.Z, h, Boden(r.X, r.Z), null, null)
+                { HalbX = (x1 - x0) / 2, HalbZ = (z1 - z0) / 2 });
+        }
         foreach (var gs in bau.Grundstuecke.OrderBy(g => g.Nummer))
         {
             if (gs.Kennung is not null || gs.Arbeit is not null) continue; // Startplätze stehen oben; Baustellen brennen nicht
@@ -398,12 +412,13 @@ public sealed class Blitzwesen
         return e;
     }
 
-    /// <summary>Ein gewürfelter Sprung ist dran: Das Nachbarhaus fängt Feuer – wenn es nicht schon brennt und noch dasselbe Gebäude ist.</summary>
+    /// <summary>Ein gewürfelter Sprung ist dran: Das Nachbarhaus fängt Feuer – wenn es nicht schon brennt, noch steht und dasselbe Gebäude ist.</summary>
     private void Ueberspringen(Blitzeinschlag j, long jetzt)
     {
         if (_einschlaege.Any(e => e.Ziel.Kennung == j.Ziel.Kennung && e.BrenntUm(jetzt))) return;
         if (j.Ziel.Betrieb is { } b && (!_w.Betriebe.Contains(b) || !b.Konto.IstAktiv)) return; // verkauft oder aufgegeben: das Ziel stimmt nicht mehr
         if (j.Ziel.Bewohner is { IstAktiv: false }) return;
+        if (Ziele().All(z => z.Kennung != j.Ziel.Kennung)) return; // seit dem Einschlag abgerissen oder überbaut: Dort steht nichts mehr, das brennen kann
         _einschlaege.Add(j);
         var wem = j.Ziel.Betrieb is { } bb ? $" ({bb.Konto.Inhaber})" : "";
         _w.Melden(Meldungsart.Feuer, $"Funkenflug! Das Feuer springt von {j.Von} auf {j.Ziel.Name}{wem} über.{Wirken(j)}", gebaeude: j.Ziel);

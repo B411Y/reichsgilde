@@ -12,7 +12,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Offen
 
-- Charaktereditor bauen (Plan im Spielbuch: `docs/spielbuch/charaktereditor.md`)
+- Charaktereditor, Oberfläche (Branch phase5/charaktereditor-gesamt, 03.12.2026): Kern, Fenster und Kopf `z_m1` (v2, Dateien über modelle mit Protokollzeile) sind zusammengeführt. Offen: (1) Klicktest an 1920 × 1080, 1280 × 800, 3440 × 1440 und 3840 × 2160 (Maße im Thema sind Schätzungen); (2) die Vorschau-Haut aus den Hautgenen (`EditorStil.HautAusGenen`, 0 = dunkel, 255 = hell wie im Gen) ist vorläufig, bis die Darstellung ihre Farbtafel Gen → Farbe liefert; (3) Lochkanten an den Augen bei Extremwerten: Grenze je Regler in `editor_formschluessel.json`; heller Hals und helle Lippen bei dunkler Haut liegen an Maske und Shader (Grafik-PC); (4) Controller-Aktionen in `project.godot` sind absichtlich nicht gebaut; (5) Zufallsknopf, Zurücksetzen, Zahlenanzeige und Text kopieren sind nicht entschieden und nicht gebaut; (6) Gene ohne Formschlüssel und Formschlüssel ohne Gen stehen im Protokoll beim Laden eines Kopfes.
+- Charaktereditor, Ohren (Branch phase5/editor-ohren, 03.12.2026): Elben- und Orkohren färben jetzt mit (Klicktest, 11 von 18 Bildern angesehen, kein sichtbarer Sprung am Ohransatz). Offen: Bei Elbfrau hell und dunkel wirkt das Ohr einen Hauch wärmer als der Kopf; sollte es stören, `hautbezug_ohr` in `editor_koepfe.json` aus der Ohr-Albedo bestimmen (Feld ist im Lader vorhanden, noch nicht belegt). Die gezackten Splitter an der Ohrnaht der Elben sind ein Modellfehler (modelle).
 - Aufklappmenüs (`OptionButton`) erscheinen im Klicktest unter Xvfb/opengl3 nicht auf dem Bildschirmfoto (auch nicht in den Einstellungen, Kantenglättung): Auswahlen lassen sich dort nur per Code prüfen; zu klären, ob es am Rechner oder am Thema liegt
 - (von Kern) Oberfläche im Holzschnitt-Stil (Entscheidung in `kern.md`, „Grafikstil Holzschnitt“): Tafeln, Fenster, Rahmen, Knöpfe, Schmuck und das Hauptmenü nach und nach umstellen – Umriss, Schraffur, kolorierte Flächen, Papier- oder Pergamentgrund. Die Waren-Icons sind der erste Schritt (PR #113; neue Marktplatz-Icons macht der Nutzer gerade mit Gemini).
 - (von Kern) Die Nachfrage der Stadt wächst seit PR #177 mit den Einwohnern (`Marktstand.Grundnachfrage`, `Marktstand.Nachfrage`, `Stadtwirtschaft.Einwohner`); das Marktfenster (`MarktAnzeige.cs`) zeigt noch die Nachfrage aus den Daten (`daten.Nachfrage`). Vorschlag: `Marktstand.Nachfrage` zeigen, dazu die Einwohner der Stadt.
@@ -71,6 +72,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Zunftlade, Teil 2) Dunkel geblieben: Hauptmenü, Ladebildschirm, Kartenwerkstatt, die Einstellungen im Hauptmenü (im Spiel liegen sie auf Pergament), der 3D-Faltbrief, der Entscheidungsbrief (Teil 4), das Hinterzimmer (eigenes Thema, getrennt gebaut).
 - (von Kern) Seit der Halt der Ratssitzung entfernt ist (30.11.2026): `RatssitzungAnzeige.AmZug` wird nur noch mit `null` ausgelöst (Hervorhebung des Sitzes in `Stadtansicht.Ratssitzung.cs` ungenutzt), und `Hauptszene.SitzungErgebnisAnsagen` fragt `_simulation.Ratssitzung is not null` – das ist zwischen zwei Bildern nie wahr, die Wahl-Ansage des Haushofmeisters kommt in der Wiedergabe darum nie. Entfernen bzw. auf die Wiedergabe am Jahresende (`_wiedergabeJahresende`) umstellen?
 - (von Kern) Kundschaft des Geldleihers anzeigen (Verwaltung der Wechselstube): `Bankwesen.Kundschaft(betrieb)` (0–1, Anteil des Wechsels; neue Wechselstube 50 %, +10 Punkte je Jahr). Vorschlag: Zeile „Kundschaft 60 % (voll in 4 Jahren)“ unter dem Wechsel.
+- (Häuserzeilen PR 6) Bilder fehlen noch (Fensterläufe waren nicht erlaubt, nur Build geprüft): Bauvorschau über Kulisse und Einwohnerhaus (orange Marken, Text am Umriss), Platzwahl-Tafel und Rückfrage mit Abriss-Geld, dasselbe mit zu wenig Geld (rot, „Es fehlen“), Einrasten schräg an einer Front. Die Farben der Marken stehen im Code wie die des Umrisses (Stadtansicht.Bauen.cs), nicht im Thema.
+- (von Kern) `BauAnzeige.AbrissZeigen`: Bei Werkstätten kann „euer Geld reicht“ neben der roten Ablehnung stehen. Der Kern verlangt zusätzlich ein Jahr Fixkosten (`AbrissGeldFehlt`), die Tafel rechnet sie nicht mit. Bestand schon vor PR #588 (zweite Prüfung, N4).
 
 ## Entscheidungen
 
@@ -100,6 +103,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Was nicht „Qualität“ ist | Handwerkskunst erhöht die **Leistung** (Arbeitstempo) aller Arbeitskräfte, nicht die Warenqualität; der Tooltip sagt es so. | 14.11.2026 |
 | Charakterzüge | Der Tooltip hatte schon Beschreibung und Wirkungstext aus den Daten; neu steht die Meinungswirkung (`Charakterzug.Meinungstext`: Punkte über Träger desselben Zugs, des Gegenteils und bei allen anderen) dabei. | 14.11.2026 |
 | Aussehen | Die Tooltips laufen über den Autoload `Tooltips` (Tafel, Schrift, Festheften). Aussehen steht seit 22.11.2026 in `tooltip_thema.tres`; Zahlen werden nicht farbig hervorgehoben, weil `Tooltips` BBCode entschärft. Eine Hervorhebung wäre eine Änderung am Autoload, nicht an der Anzeige. | 14.11.2026 |
+
+### Bauvorschau an der Front mit Abriss-Geld (Häuserzeilen PR 6, Branch phase5/zeilen-oberflaeche-6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Einrasten | Bei Zeilen rastet der Umriss zuerst an der Front ein (`AnDieFront`, bis 16 m; die Oberfläche schickt `BauBefehl.Front`), sonst frei auf dem Raster. Die freie Form bleibt (Frage 3 im Kern: Abschaffen erst, wenn alle nur die Frontform schicken – das ist Sache des Kerns). | 22.11.2026 |
+| Anzeige | Orange Marken auf weichenden Kulissen und Einwohnerhäusern, Text am Umriss mit Abriss-Geld, Platzwahl-Tafel mit „Geld reicht / es fehlen“, Rückfrage mit eigener Zeile „Abriss-Geld“ (Tooltip nach Art und Lage), Bauzeit mit Abriss, Hinweis auf den Umzug des Haushalts. Alles liest `Bauvorschau` bzw. `Bauen.Abriss`; Preise stehen nur im Kern. | 22.11.2026 |
+| Spielstand zu alt | Die Liste nennt „Spielstand zu alt“ und rät zur neuen Partie; die Meldung beim Laden stammt aus dem Kern. | 22.11.2026 |
+| Aufräumen | Die Kartenwerkstatt fragt die gestrichene Regel „einwohnerplaetze“ nicht mehr ab (Tooltip und Klick-Sprung entfernt). | 22.11.2026 |
 
 ### Platzwahl am Start (Branch phase5/nur-bauzonen-oberflaeche)
 
@@ -344,3 +356,21 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Farben | Gold → `akzent`, Grau → `tinte_leise`, Rot → `warnung`, Grün → `gut`, helle Schrift → `tinte` – so wie `FensterStil.Tinte` sie bisher umrechnete. Ausnahme: das Grau 0,75 von Wohnhaus und Bericht wurde bisher zu `tinte` (Helligkeit über 0,72), jetzt ist es dort leiser (`tinte_leise`), wie gemeint. Die Wechsel (Vermögen negativ, Gewinn negativ, Haus inaktiv) tauschen die Typvariation statt der Farbe. | 02.12.2026 |
 | Hilfen | `FensterStil.Text(eltern, text, typ, umbruch, zentriert)` ersetzt `Hauptmenue.Text(…, Größe, Farbe)` für diese Tafeln; `UiHilfe.MitWappen` hat eine Überladung mit Typ. Nicht umgebaut: Farben aus Daten (Punkte der Briefablage nach Meldungsthema) und selbst Gezeichnetes (`Federmarke`, `Punkt`). | 02.12.2026 |
 
+### Charaktereditor beim Partiestart, Oberfläche (Branch phase5/charaktereditor-ui)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ablauf | Zwei Schritte wie in CK3: 1 Dynastie (bisherige Seite „Neue Partie“ mit Startberuf, Zügen, KI und „Erweitert“ unverändert, Knopf „Weiter: Oberhaupt“), 2 Oberhaupt (Geschlecht, Vorname, 3D-Kopf, Reiter); „Partie beginnen“ nur in Schritt 2. Schrittleiste oben, freies Vor und Zurück, Eingaben bleiben. | Nutzer 02.12.2026 |
+| Regler | Die 22 Gesichtsgene des Kerns (0–255, Startwert Volksmittel), nur die, für die der Kopf einen Formschlüssel hat; Zuordnung Gen → Formschlüssel in `editor_formschluessel.json`. Keine Zahl, kein Zurücksetzen, kein Zufallsknopf. | Teamleiter 02.12.2026 |
+| Haut | Im Volksrahmen die zwei Hautgene (`haut_helligkeit`, `haut_ton`) als Regler zwischen den Grenzen des Volkes und fünf Schnellfelder (hell bis dunkel); „Alle Farben erlauben“ zeigt den freien Godot-`ColorPicker` (Wert als RGB an den Kern). | Teamleiter 02.12.2026 |
+| Porträt | Die heutige Wahl (fünf Gesichter, Haar, Augen) bleibt im Reiter „Porträt“, beschriftet „Gemaltes Porträt (gilt in der Partie)“; keine neuen Tafeln für Haar und Augen. | Teamleiter 02.12.2026 |
+| Volk/Geschlecht | Wechsel setzt Kopf, Regler und Haut auf den Vorschlag des Volkes zurück, mit Hinweistext. | Teamleiter 02.12.2026 |
+| Vorschau | Eigene `World3D` im `SubViewportContainer`, volle Auflösung, kein Pixel-Look, zwei Lichter von vorn (neutral weiß); Kopf wird auf 24 cm Höhe und in die Mitte gepasst. Zoom (Abstand der Kamera, Thema): Start 22 cm, nah 14, fern 60 – Kopf und Hals füllen am Start etwa 80 % der Höhe (vorher 38 cm: 45 %; bei 20 cm waren es 90 %). Hintergrund ein ruhiger warmer Braunton aus dem Thema (`vorschau_grund`, auch der Rahmen), nicht fast schwarz. Farben, Lichter, Zoom und Empfindlichkeit im Thema. | selbst entschieden 02.12.2026, geändert 03.12.2026 |
+| Haut-Richtung | `haut_helligkeit` gilt wie im Kern: 0 = dunkel, 255 = hell. Startwert, Schnellfelder (hell bis dunkel = Gen hoch bis niedrig), Regler und Kopf zeigen dieselbe Farbe aus `EditorStil.HautAusGenen`. | Fehler behoben 03.12.2026 |
+| Feste Größe | Jeder Reiter (Gesicht, Haut, Porträt) liegt im selben festen Rahmen und rollt notfalls (Haut und Porträt in `ScrollContainer`), die Tafel springt beim Reiterwechsel nicht; Hinweistexte im Reiter Porträt sind schmaler (`hinweis_schmal`). | 03.12.2026 |
+| Tooltips an Reglern | Regler tragen das Meta `Tooltips.NichtFesthalten`: Ziehen oder Verweilen heftet ihren Tooltip nicht fest (T und mittlere Maustaste gehen weiter); sonst bleibt das Verhalten unverändert. | 03.12.2026 |
+| Hinweis „Volk geändert“ | Nur nach einem echten Wechsel von Volk oder Geschlecht, nachdem Schritt 2 gesehen wurde; `NeuStart` beim Öffnen von „Neue Partie“ setzt zurück. | 03.12.2026 |
+| Fokus | Tab, Pfeile und Esc nur in den neuen Tafeln (`FocusMode.All`); der Rest des Hauptmenüs bleibt ohne Fokus. Pfeil links/rechts dreht den Kopf, wenn die Vorschau angewählt ist. | selbst entschieden 02.12.2026 |
+| Kopf fehlt | Gibt es für Volk und Geschlecht keinen Kopf (keine Zeile, kein Modell), zeigt die Vorschau einen Hinweis statt eines leeren Bildes; die Partie lässt sich trotzdem starten. | Teamleiter 02.12.2026 |
+| Ohren | Kopf, Körper und Ohren nutzen dieselbe Hautlogik: Die Ohrnetze der Elben (`…_Elbenohr_L/R`) und Orks (`…_Ohr_L/R`) haben ein eigenes Material ohne „_Haut“; sie bekommen denselben Shader mit eigener Albedo und Normalmap, ohne Maske (alles Haut), Bezug zuerst der des Kopfes, optional `hautbezug_ohr` in `editor_koepfe.json`. Lippen, Augen, Brauen, Bartansatz, Narben und Hauer bleiben. Menschen, Zwerge, Halblinge und Oger haben die Ohren im Kopfnetz (schon gefärbt). | Nutzer 03.12.2026 |
+| Hautfarbe der Vorschau | Mit dem Hautfarben-Shader des Kopfpakets (Zielfarbe in sRGB); Gen → Farbe ist vorläufig eine Mischung aus vier Farben des Themas. | selbst entschieden 02.12.2026 |

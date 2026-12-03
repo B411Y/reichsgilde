@@ -71,7 +71,7 @@ static class FahrzeitWeglaengeTests
         var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
             "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
         using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-        return new StreamReader(gz).ReadToEnd();
+        return Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd());
     });
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
@@ -79,7 +79,7 @@ static class FahrzeitWeglaengeTests
         ("Fahrzeit nach Weglänge: Daten – Ochse 0,8, Handkarren 1,0, Pferd 1,3 m/s; 1 m/s = 0,79 m je Spielminute; mindestens 10, höchstens 360 Minuten; Ausbau höchstens 1,15", () =>
         {
             var d = Daten.Value;
-            Pruefe.Gleich(101, d.Version);
+            Pruefe.Gleich(104, d.Version);
             Pruefe.Gleich((1.0, 0.8, 1.3), (d.Logistik.Karren["Handkarren"].Tempo, d.Logistik.Karren["Pferdekarren"].Tempo, d.Logistik.Karren["Großer Pferdekarren"].Tempo));
             Pruefe.Ungefaehr(MeterJeMinuteBei1, Taktgeber.SekundenJeSpielminute, 1e-12);
             Pruefe.Ungefaehr(0.8 * MeterJeMinuteBei1, d.Logistik.Karren["Pferdekarren"].MeterJeMinute, 1e-12);

@@ -12,8 +12,8 @@ namespace Reichsgilde.Kartenbau.Staedte;
 //
 //  Aufbau (Meter, x = Osten, z = Süden, der Markt bei 0 | 0):
 //    • Mauerring 140 × 110 m mit Westtor und Osttor, die Hauptstraße von Tor zu Tor über den Markt, eine Ringstraße 13 m innerhalb der Mauer.
-//    • Am Markt Rathaus und Kirche, an der Hauptstraße vier Werkstattplätze, an der Ringstraße innen sechs Wohnhausplätze, außen (zur Mauer)
-//      die Einwohnerplätze am Ring; zehn Einwohnerplätze der Vorstadt am Feldweg im Nordosten.
+//    • Am Markt Rathaus und Kirche; keine Werkstatt-, Wohnhaus- und Einwohnerplätze,
+//      seit 22.11.2026 bilden die Bauzonen Häuserzeilen (der Kern rechnet sie).
 //    • Vor jedem Tor die Landstraße und beiderseits ein Feldweg; dazwischen die Vorstadt (Platz für eine Partie mit 8 Häusern, siehe
 //      Kapazitätsprüfung).
 //    • Bauzonen (seit 4.11.2026): aus dem 2-m-Raster gerechnet (Kartenentwurf.BauzonenAusRaster) – von Hand stehen nur drei Lage-Gebiete:
@@ -35,7 +35,7 @@ public sealed class Probestadt : Stadtskript
 {
     public override string Kennung => "probestadt";
     public override string Stadt => "Probestadt";
-    public override string Beschreibung => "kleines Muster: Mauerring, zwei Tore, Markt, 4 Werkstatt- und 6 Wohnhausplätze, Vorstadt, Wald, 2 KI-Häuser";
+    public override string Beschreibung => "kleines Muster: Mauerring, zwei Tore, Markt, Bauzonen mit Häuserzeilen, Vorstadt, Wald, 2 KI-Häuser";
     public override (double Breite, double Tiefe) Groesse => (400, 300);
     public override int? RandVorschlag => 1;
 
@@ -77,13 +77,7 @@ public sealed class Probestadt : Stadtskript
         E.Setzen("rathaus", 0, -19);         // die Vorderseite zum Markt (Süden)
         E.Setzen("kirche", 0, 22, 180);      // die Vorderseite zum Markt (Norden)
 
-        // ── Einwohnerplätze an der Ringstraße, außen zur Mauer (Wohnhäuser und Werkstätten der Häuser stehen in den Bauzonen) ──
-        var rand = ring.BreiteWirksam / 2 + 0.5;  // die Vorderkante 0,5 m neben dem Straßenrand
-        var (rx, rz) = (MauerX - Ring, MauerZ - Ring);
-        Haeuserreihe("einwohnerplatz_ring", P(-rx + 6, -rz), P(rx - 6, -rz), links: true, rand, luecke: 1);
-        Haeuserreihe("einwohnerplatz_ring", P(rx - 6, rz), P(-rx + 6, rz), links: true, rand, luecke: 1);
-        // Einwohnerplätze der Vorstadt (das Spiel stellt einen Teil der Einwohnerhäuser vor die Mauer): am Feldweg Ost-Nord, nach Norden
-        Haeuserreihe("einwohnerplatz_vorstadt", P(Ende - 6, -FeldwegZ), P(MauerX + 6, -FeldwegZ), links: false, 2, luecke: 1.5, hoechstens: 10);
+        // Keine Einwohnerplätze (Häuserzeilen, 22.11.2026): Zwischen den Straßen gibt es nur Bauzonen; die Zeilen rechnet der Kern.
 
         // ── Lage-Gebiete; die Bauzonen rechnet am Schluss das Raster (alles, was frei ist) ──
         E.LagenSetzen(new[]

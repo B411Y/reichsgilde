@@ -340,10 +340,27 @@ public partial class Stadtansicht
         return true;
     }
 
+    private ulong _passantPunkteBild = ulong.MaxValue;
+    private readonly List<Vector3> _passantPunkte = new();
+
+    /// <summary>
+    /// Ist ein sichtbarer Passant näher als <paramref name="abstand"/> an <paramref name="p"/>? Die Orte der sichtbaren Passanten werden je Bild einmal
+    /// gelesen (jeder Zugriff auf Visible und GlobalPosition ist ein Aufruf in die Engine) und für alle Vögel dieses Bildes wiederverwendet:
+    /// gleiches Ergebnis wie das Durchsuchen aller Passanten je Vogel, aber ein Durchlauf statt einem je Vogel.
+    /// </summary>
     private bool PassantNahe(Vector3 p, float abstand)
     {
-        foreach (var passant in _passanten.Values)
-            if (passant.Knoten.Visible && passant.Knoten.GlobalPosition.DistanceSquaredTo(p) < abstand * abstand) return true;
+        var bild = Engine.GetProcessFrames();
+        if (bild != _passantPunkteBild)
+        {
+            _passantPunkteBild = bild;
+            _passantPunkte.Clear();
+            foreach (var passant in _passanten.Values)
+                if (passant.Knoten.Visible) _passantPunkte.Add(passant.Knoten.GlobalPosition);
+        }
+        var grenze = abstand * abstand;
+        foreach (var q in _passantPunkte)
+            if (q.DistanceSquaredTo(p) < grenze) return true;
         return false;
     }
 

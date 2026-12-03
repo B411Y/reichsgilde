@@ -57,6 +57,8 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Darstellung) `Stadtansicht.Domneubau.cs`: Klickfläche, Schild und Turmmaß des evangelischen Doms sind von Modelle auf die neue Hülle gesetzt (18,2 × 37,9 m, Turm 31,4 m, x −5,6 / z 15,5); prüfen.
 
 
+- (von Modelle, an Oberfläche) Ork und Oger stehen nicht in `Hauptmenue.Spielbare`, die Köpfe `ork_m1` und `oger_m1` sind im Editor nur mit einem örtlichen Prüfpatch gesehen (Bilder in Ordnung); sie erscheinen erst, wenn die Völker wählbar sind. Heller Halssaum (Albedo, Vorschlag „Halsangleich“ im B-Kanal der Maske) und die Haut bei dunkler Wahl bleiben offen (Grafik-PC).
+
 ## Entscheidungen
 
 ### Malerischer Rest (PR #584)
@@ -245,3 +247,13 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Höhe | Alpha von `boden_farbe_hoehe.webp` (Höhe für die Mischung) bleibt, nur mit Sigma 1 weichgezeichnet | 30.11.2026 |
 | Laufzeit | Ein Lauf aller elf Schichten ca. 25 min auf dem NAS (4 Kerne, nice 19); Ausgabe `boden_farbe_hoehe.webp` 7 MB (vorher 10 MB), `boden_normal_rauheit.webp` 10 MB (vorher 17 MB) | 30.11.2026 |
 | Bilder | `docs/modelle/malerisch_boden/`: Übersicht vorher/nachher aller elf Böden, Kachelprobe 2x2 (Wiese, Erde, Pflaster, Fels); Nähte nicht zu sehen; dazu Klicktest-Bilder `spiel_*` (Greybox und Köln, Tag 10 Uhr und Abend 19 Uhr, weit und nah, vorher/nachher): Gelände etwas heller und olivfarbener, keine Nähte, keine Farbbrüche zu den Häusern | 30.11.2026 |
+
+### Zehn Standardköpfe im Charaktereditor (Branch phase5/charaktereditor-gesamt)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Eingebaut sind `z_m1`, `z_w1`, `h_m1`, `h_w1`, `e_m1`, `e_w1`, `ork_m1`, `oger_m1`, `m_m1`, `m_w1` in der Fassung v5 des Kopfpakets (`game/assets/modelle/figuren/koepfe/<kopf>/`: `<kopf>_kopf_v5.glb`, `_v5_hautmaske.png`, vier `_v5_*.json`). `z_m1` v2 (GLB und neun ausgelagerte Bilder) ist ersetzt und entfernt. Es fehlen die Ork- und die Ogerfrau; die 26 übrigen Köpfe des Pakets (rund 120 MB) sind bewusst nicht im Repo, das entscheidet der Nutzer | 03.12.2026 |
+| Import | `gltf/embedded_image_handling=2` (Einbetten als Basis Universal) in jeder `.glb.import`: Godot legt keine Bilddateien neben das Modell. Grafikspeicher je Kopf nach Bildgrößen (Schätzung mit BC-Kompression und Mipmaps): 8,7 MB (z, h, oger, m), 10,1 MB (Elben), 11,9 MB (ork_m1); unkomprimiert wären es 35 bis 48 MB | 03.12.2026 |
+| Regler | Bei allen zehn sind einzeln alle 19 Regler von -1 bis +1 frei, `editor_formschluessel.json` (Grenze 1,0 je Regler) bleibt unverändert; Paargrenzen (frühester Bruch bei Augengröße und Augenhöhe zusammen, 0,65 bis 0,85) kennt das Spiel nicht | 03.12.2026 |
+| Herkunft | Protokollzeilen je Kopf (GLB, Hautmaske, JSON); Fremdanteil nur MakeHuman System Assets (CC0), Elbenohr, Hauer und Ork-Ohrnetz eigene Skripte, Haut Tripo (Menschen und Halblinge nach Rezept r4c); Vorlage und Prompt der Haut außer bei `z_m1` unbekannt. Nichts Nichtkommerzielles, kein CC BY-SA, keine Fotos Dritter | 03.12.2026 |
+| Vorläufig | `m_m1` (rohe Tripo2-Albedo) und `m_w1` (Rezept r4c) laut Kopfpaket; im Editor gleich nutzbar | 03.12.2026 |

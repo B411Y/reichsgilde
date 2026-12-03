@@ -1,5 +1,5 @@
 {
-  "version": 101,
+  "version": 104,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -1476,6 +1476,13 @@
     ],
     "leerstand": { "kauf": 0.5, "sanierung": 0.2, "abriss": 0.1, "abrissMindestens": 100, "abrissMinuten": 240 }
   },
+  "zeilen": {
+    "abstand": 0.5, "zonenVorlauf": 3.5, "tiefe": 8, "schritt": 2,
+    "breiten": [ { "breite": 4, "gewicht": 1 }, { "breite": 6, "gewicht": 2 }, { "breite": 8, "gewicht": 2 } ],
+    "anteilFrei": 0.3, "mindestLuecke": 8, "einzelAbstand": 4, "knickKosinus": 0.866, "eckeKosinus": 0.423,
+    "mindestKulisse": 3, "mindestEinwohnerhaus": 4, "lueckeMindestJahre": 2, "lueckeHoechstJahre": 4,
+    "abriss": { "kulisse": 100, "einwohnerhaus": 200, "je": 4, "kern": 2.0, "mauerring": 1.5, "vorstadt": 1.0, "minuten": 240 }
+  },
   "wegebau": {
     "tempo": { "Trampelpfad": 0.70, "Fahrweg": 0.85, "Kies": 0.95, "Pflaster": 1.00 },
     "bezug": "Fahrweg",
@@ -1484,7 +1491,7 @@
     "verkehr": {
       "halten": 5, "voll": 50, "hoechstensJeJahr": 0.5, "verwildern": 0.2,
       "grundverkehr": { "Land": 40, "Haupt": 40 },
-      "fussRadius": 40, "fussGewicht": { "einwohnerplatz": 1, "wohnhausplatz": 2, "werkstattplatz": 2, "sonderbau": 5 }, "fussFaktor": 1
+      "fussRadius": 40, "fussGewicht": { "einwohnerplatz": 1, "wohnhausplatz": 2, "werkstattplatz": 2, "sonderbau": 5, "zeilenhaus": 0.25, "zeilenhaus:greybox": 0.5 }, "fussFaktor": 1
     },
     "verfall": { "Kies": 0.05, "Pflaster": 0.03 },
     "verfallSchwelle": 0.25,
@@ -2225,7 +2232,7 @@
   },
   "buerger": {
     "jeHaus": 25,
-    "jeHausplatz": 6,
+    "jeHausplatz": 3,
     "tagesplan": { "von": 8, "bis": 20, "rastDraussen": 0.7, "besorgungen": 0.5 },
     "torwache": { "jeTorTag": 2, "jeTorNacht": 1, "wechsel": 14, "nachtAb": 20, "weg": 15 },
     "hafenarbeit": { "rolle": "Tagelöhner", "traegerVon": 2, "traegerBis": 4, "stuecke": 18, "runde": 12 },

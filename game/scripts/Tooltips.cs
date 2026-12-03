@@ -237,7 +237,7 @@ public partial class Tooltips : Node
                 if (t.Inaktiv > Nachlauf) { Entfernen(t); continue; }
             }
 
-            if ((imTipp || gehalten) && !Fenster.TooltipNurMitTaste)
+            if ((imTipp || gehalten) && !Fenster.TooltipNurMitTaste && !OhneFesthalten(t))
             {
                 t.Fuellung += delta;
                 t.Kreis.QueueRedraw();
@@ -245,6 +245,11 @@ public partial class Tooltips : Node
             }
         }
     }
+
+    /// <summary>Meta-Name: Ein Steuerelement mit diesem Meta (Wert true) wird beim Verweilen oder Ziehen nicht festgeheftet (Regler im Charaktereditor); T und mittlere Maustaste gehen weiter.</summary>
+    public const string NichtFesthalten = "tooltip_nicht_festhalten";
+
+    private static bool OhneFesthalten(Tipp t) => t.Quelle is { } q && IsInstanceValid(q) && q.HasMeta(NichtFesthalten);
 
     private bool Aktiv(Tipp t, Vector2 maus) =>
         t.Tafel.GetGlobalRect().HasPoint(maus) || QuelleGehalten(t) || t.Kinder.Any(k => Aktiv(k, maus));

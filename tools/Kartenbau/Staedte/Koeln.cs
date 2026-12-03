@@ -24,10 +24,10 @@ namespace Reichsgilde.Kartenbau.Staedte;
 //      an der Rheingasse, am Südplatz kommt der Malzbüchel von Westen an) –, der dritte in Deutz an der Kreuzung von Deutzer Freiheit und Kirchstraße.
 //      Namen wie in Köln, nur in `Maerkte` gepflegt (Kommentare hier nennen die Plätze nach der Lage). Rathaus am Alten Markt, der fertige Dom
 //      mitten in der Altstadt am gepflasterten Domplatz (seit 21.11.2026 die einzige Kirche). Hauptstraßen mit echten Namen, Nebengassen mit erfundenen kölschen.
-//    • Spiel: acht Startgrundstücke (Spieler und sieben KI-Häuser) an den Straßen, die auf die Marktplätze führen, je 36 m vom nächsten (der
-//      Werkstattweg vom Halteplatz bis zum Halt am Pflaster 20–24 m, der Spieler 30 Minuten wie die alte feste Fahrzeit): der Spieler und zwei
-//      KI-Häuser am Südplatz, zwei am Nordplatz, drei in Deutz. Einwohnerplätze, Bauzonen aus dem Raster (alles, was frei ist, siehe
-//      Koeln.Zonen.cs), Umlandbetriebe an den Landstraßen (die der KI-Häuser an den Straßen nahe den Märkten), Vorkommen.
+//    • Spiel (seit den Häuserzeilen, 22.11.2026): keine festen Einwohner- und Kulissenplätze und keine Startgrundstücke. Zwischen den Straßen
+//      gibt es nur Bauzonen aus dem Raster (Koeln.Zonen.cs); die Häuserzeilen rechnet der Kern aus Bauzonen und Straßen (Stadtkarte.Fronten).
+//      Fest stehen nur die Märkte, Dom, Rathaus, Hafen, Zollstelle, Stapelhaus und Rheinkran. Umlandbetriebe an den Landstraßen (die der
+//      KI-Häuser an den Straßen nahe den Märkten), Vorkommen.
 //    • Gelände: Terrasse der Altstadt mit Hochufer zum Rhein, sanft ansteigend nach Westen (Ville), Bergisches Land im Osten.
 //    • Rand (300 m): Kölner Bucht (Felder), Ville und Königsforst (Wald), im Dunst.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -36,7 +36,7 @@ public sealed partial class Koeln : Stadtskript
 {
     public override string Kennung => "koeln";
     public override string Stadt => "Köln";
-    public override string Beschreibung => "Köln: Rhein, Mauerhalbkreis mit Toren, drei Marktplätze, Dom, Hafen, Deutz, Gelände, 8 Startgrundstücke, 8 Häuser";
+    public override string Beschreibung => "Köln: Rhein, Mauerhalbkreis mit Toren, drei Marktplätze, Dom, Hafen, Deutz, Gelände, Häuserzeilen aus Bauzonen";
     public override (double Breite, double Tiefe) Groesse => (700, 450);
 
     // ── Maße ─────────────────────────────────────────────────────────────────
@@ -49,7 +49,6 @@ public sealed partial class Koeln : Stadtskript
     private const double DomX = 2, DomZ = 28;
     private const double DomplatzX0 = -31.5, DomplatzX1 = 34.5, DomplatzZ0 = 10.5, DomplatzZ1 = 44.5;
     private const double HoheX = -34;   // Hohe Straße
-    private const double ZielAbstand = 36;   // so weit vom nächsten Marktplatz liegen die Startgrundstücke (±10 %; bis 31.10.2026 96 m vom Heumarkt, dann 28 – seit Kern und Bild dieselbe Strecke rechnen, 36)
     private const double MarktVonMauer = 40; // so weit liegt die Mitte der beiden Plätze an der Rheingasse innerhalb der Mauer (bis 1.11.2026 25 m: der Platz am Tor)
 
     /// <summary>Ein Marktplatz: Name (wie in Köln), wie man „an ihm“ sagt (für den Namen der Werkstatt), Kennung nach der Lage, Mitte.</summary>
@@ -83,6 +82,8 @@ public sealed partial class Koeln : Stadtskript
     protected override void Anlegen()
     {
         E.GroesseSetzen(700, 450, P(-50, 25));
+        E.SpielbarSetzen(true);
+        E.BeschreibungSetzen("Eine große Stadt am Rhein: ein Mauerhalbkreis mit Toren, der Dom im Herzen, drei Marktplätze und gegenüber, über die Brücke, das ummauerte Deutz.");
         E.VorlageSetzen("Köln um 1400 (Dom fertig gebaut, Alternativgeschichte), auf etwa ein Zehntel verkleinert; Lage der Wahrzeichen und Straßennamen nach der Stadt");
         E.FiktionHinzufuegen("Rheinbrücke nach Deutz: Die erste feste Brücke gab es erst 1859; hier gehört sie zum Spielfeld (Fiktion).");
         E.FiktionHinzufuegen("Der Maßstab ist etwa 1 : 10; Märkte, Kirchen und Gassen sind so gerückt, dass sie ins Spiel passen. Nebengassen und Hausnamen sind erfunden.");
@@ -96,23 +97,16 @@ public sealed partial class Koeln : Stadtskript
         Mauern();
         Strassen();
         Wahrzeichen();
-        Startgrundstuecke();
-        FreieHofstellenAnlegen();   // Hofstellen N1–N5, A1, R1, R2 (Koeln.Hofstellen.cs), vor den Einwohnerplätzen und Kulissen
-        Einwohnerplaetze();
         Umland();
         Arbeitsstellen();
         KreuzungenVerbinden();
         LagenVorbereiten();
-        // Nur noch Bauzonen (16.11.2026): Die Startgrundstücke und Hofstellen haben ihre Fläche bis hierher freigehalten (Einwohnerplätze und
-        // Kulissen sind ihnen gewichen) – jetzt fallen die Plätze weg, und die Fläche wird Bauzone.
-        Console.WriteLine($"   Plätze geräumt (jetzt Bauzone): {StadtplaetzeRaeumen()}");
         Bauzonen();
         Natur();
         Boden();
         Start();
-        // Der Blick beim Start: zwischen dem Grundstück des Spielers und seinem Platz (bis 31.10.2026 auf die Altstadtmitte bei −6 | −22)
-        var spielerPlatz = Maerkte.MinBy(m => m.Ort.Abstand(_startMitten[0]))!.Ort;
-        E.KameraStartSetzen(P(Math.Round((_startMitten[0].X + spielerPlatz.X) / 2), Math.Round((_startMitten[0].Z + spielerPlatz.Z) / 2)), 130);
+        // Der Blick beim Start: auf den Heumarkt, den Platz des Spielers (seit den Häuserzeilen, 22.11.2026, gibt es keine festen Startgrundstücke mehr)
+        E.KameraStartSetzen(P(Math.Round(MarktSued.Ort.X), Math.Round(MarktSued.Ort.Z)), 130);
         E.RandVorschlagen(1, ersetzen: false);
     }
 
@@ -209,8 +203,7 @@ public sealed partial class Koeln : Stadtskript
             E.TorSetzen(_stadtmauer, ort.X, ort.Z, name);
 
         // Deutz: kleine Mauer um den Brückenkopf, zum Rhein hin offen. Ihre Enden am Rhein seit 1.11.2026 bei x = 128,5 statt 130: Die Stadtansicht
-        // zählt zur Stadt, was innerhalb der (zum Rhein hin geschlossen gedachten) Linie liegt, und die Einwohnerplätze am Rhein an der Urbanusgasse
-        // (Koeln.Deutz.cs) haben ihre Mitte bei x = 129 – sonst bekämen sie als Vorstadt erst ganz zuletzt ein Haus.
+        // zählt zur Stadt, was innerhalb der (zum Rhein hin geschlossen gedachten) Linie liegt (so auch der Kern für die Häuserzeilen von Deutz).
         _deutzer = E.MauerAnlegen(new[] { P(128.5, -48), P(212, -46), P(214, 40), P(128.5, 42) }, geschlossen: false, name: "Deutzer Mauer");
         E.TorSetzen(_deutzer, 172, -47, "Deutzer Nordtor");
         E.TorSetzen(_deutzer, 213, -3, "Deutzer Osttor");
@@ -299,8 +292,7 @@ public sealed partial class Koeln : Stadtskript
 
         // Kölner Rathaus (Paket 3: Saalbau mit dem Hansasaal und der Ratsturm im Bau, 22 × 13 m) am Alter Markt wie in Köln (Entscheidung des
         // Nutzers, 9.11.2026; bis dahin bei −20 | −44 in der Altstadt): südlich des Platzes zwischen Unter Fettenhennen, Rheingasse und Trankgasse,
-        // die Vorhalle zur Rheingasse (Drehung 90), der Ratsturm im Bau am Südende. Dort stand das Startgrundstück S4; es rückt nach Westen an
-        // Unter Fettenhennen auf den Werkstatt-Bauplatz WB_AlterMarkt1 (Koeln.Platzierung.cs, Koeln.Bauplaetze.cs).
+        // die Vorhalle zur Rheingasse (Drehung 90), der Ratsturm im Bau am Südende. Die Häuser um ihn bilden Zeilen (Bauzonen).
         Haus("koelner_rathaus", "Rathaus", RathausAmMarkt.X, RathausAmMarkt.Z, 90, "Rathaus");
         Haus("koelner_dom", "Dom", DomX, DomZ, 270, "Dom");
         // Nur der Dom (Entscheidung des Nutzers, 21.11.2026; löst „Dom und drei Kirchen“ vom 11.11.2026 ab): in der Mitte der Altstadt im Block zwischen
@@ -309,19 +301,12 @@ public sealed partial class Koeln : Stadtskript
         // der Hof am alten Domstandort (6 | −112) füllt das Bauzonen-Raster. Der Domplatz ist der ganze Block (kein Bauland, Pflaster).
         DomplatzPflastern();
 
-        // Rheinufer: Hafen, Kran und Zollstelle mit dem Rücken zum Wasser (Kran und Zollstelle südlich des Hafens, bis 31.10.2026 nördlich –
-        // dort liegt jetzt ein Startgrundstück am Nordplatz; seit 1.11.2026 alle drei 6 m weiter südlich, damit das Grundstück mit dem Platz
-        // nach Süden rücken kann), das Stapelhaus am Ufer (seit Paket 3 der Wahrzeichen ein eigenes Modell, 26 × 16 m statt des Lagerschuppens;
+        // Rheinufer: Hafen, Kran und Zollstelle mit dem Rücken zum Wasser (Kran und Zollstelle südlich des Hafens), das Stapelhaus am Ufer (seit Paket 3 der Wahrzeichen ein eigenes Modell, 26 × 16 m statt des Lagerschuppens;
         // die Stadtwaage zur Rheingasse, die Giebel zum Rhein) und südlich davon der Rheinkran, ein Schwimmkran wie in Köln belegt
         Haus("hafenplatz", "Rheinhafen", 51, -54, 270, "Rheinhafen");
         Haus("zollstelle", "Zollstelle", 54, -24, 270, "Zollstelle");
         Haus("stapelhaus", "Stapelhaus", 50, 30, 270, "Stapelhaus");
         Haus("rheinkran", "Rheinkran", 54, 56, 270, "Rheinkran");
-
-        // Leerstände und Ruinen: Hausnamen aus der Stadt (die Ruine von Deutz seit dem 1.11.2026 vor dem Südtor)
-        Haus("leerstand", "Haus zum güldenen Hammer (leer)", -64, 94, 90, "L1");
-        Haus("leerstand", "Haus zum weißen Schwan (leer)", -100, -40, 90, "L2");
-        RuineVorDemSuedtor();   // bis 1.11.2026 bei 196 | 27 in Deutz, dort liegen jetzt Werkstatt-Bauplätze (Koeln.Bauplaetze.cs)
     }
 
     /// <summary>Pflaster auf den Domplatz (Block x −31,5 … 34,5, z 10,5 … 44,5): derselbe Pinsel wie beim Marktpflaster (Umbauten/Marktpflaster.cs).</summary>

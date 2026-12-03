@@ -86,7 +86,7 @@ static class KarrenartUmbenennungTests
             Pruefe.Wahr(alt.Contains("\"Ochsenkarren\"") && alt.Contains("\"Pferdekarren\"") && !alt.Contains("Großer"), "der alte Spielstand trägt die alten Namen");
 
             var (neuSim, _) = Speicherung.Laden(json);
-            var (altSim, _) = Speicherung.Laden(alt);
+            var (altSim, _) = Speicherung.Laden(Speicherung.AltesFormatHeben(alt));
             var karren = altSim.Wirtschaft!.Betriebe.Single().Karren;
             Pruefe.Gleich("Pferdekarren 1, Großer Pferdekarren 2", string.Join(", ", karren.Select(c => c.Name)));
             Pruefe.Gleich("Pferdekarren, Großer Pferdekarren", string.Join(", ", karren.Select(c => c.Typ)));
@@ -102,16 +102,16 @@ static class KarrenartUmbenennungTests
             var alt = AlsAlterSpielstand(json, zweispaenner: "Kriegskarren");
             Pruefe.Wahr(alt.Contains("\"Kriegskarren\""), "der alte Spielstand trägt die alte Kennung");
             var (neuSim, _) = Speicherung.Laden(json);
-            var (altSim, _) = Speicherung.Laden(alt);
+            var (altSim, _) = Speicherung.Laden(Speicherung.AltesFormatHeben(alt));
             Pruefe.Gleich("Pferdekarren 1, Großer Pferdekarren 2", string.Join(", ", altSim.Wirtschaft!.Betriebe.Single().Karren.Select(c => c.Name)));
             GleichWeiter(neuSim, altSim);
         }),
 
-        ("Karrenart: Ein heutiger Spielstand (Format 4) bleibt, wie er ist – sein Pferdekarren wird nicht zum Großen", () =>
+        ("Karrenart: Ein heutiger Spielstand (Format 5) bleibt, wie er ist – sein Pferdekarren wird nicht zum Großen", () =>
         {
             var (sim, k) = GrubeMitGrossemPferdekarren();
             var json = Speicherung.Speichern(sim, k, Zeitpunkt);
-            Pruefe.Gleich(4, (int)JsonNode.Parse(json)!["Format"]!);
+            Pruefe.Gleich(5, (int)JsonNode.Parse(json)!["Format"]!);
             var (geladen, _) = Speicherung.Laden(json);
             Pruefe.Gleich("Pferdekarren, Großer Pferdekarren", string.Join(", ", geladen.Wirtschaft!.Betriebe.Single().Karren.Select(c => c.Typ)));
             Pruefe.Gleich(Zustand(sim), Zustand(geladen));

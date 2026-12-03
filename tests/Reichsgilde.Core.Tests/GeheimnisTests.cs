@@ -139,7 +139,7 @@ static class GeheimnisTests
          "Fehler fallen auf; ohne Abschnitt keine Geheimnisse", () =>
         {
             var d = Daten.Value.Geheimnisse!;
-            Pruefe.Gleich(101, Daten.Value.Version);
+            Pruefe.Gleich(104, Daten.Value.Version);
             Pruefe.Wahr(d.IstAktiv, "aktiv");
             Pruefe.Gleich("Ehebruch,Ketzerei,Schulden,Mord", string.Join(",", d.Arten.Keys.OrderBy(k => k)));
             Pruefe.Gleich("Gulden=2,Ratsstimme=2,Anzeige=2,Blossstellen=1", string.Join(",", Enum.GetValues<Geheimnisnutzung>().Select(n => $"{n}={d.Ap[n]}")));
@@ -807,7 +807,7 @@ static class GeheimnisTests
             var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
                 "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
             using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-            var (sim, spieler) = Speicherung.Laden(new StreamReader(gz).ReadToEnd());
+            var (sim, spieler) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
             Pruefe.Wahr(!sim.Wirtschaft!.Geheimnisse.IstAktiv, "Daten 55 ohne Geheimnisse");
             JahrBeenden(sim);
             var zeitpunkt = new DateTime(2026, 11, 9, 12, 0, 0);

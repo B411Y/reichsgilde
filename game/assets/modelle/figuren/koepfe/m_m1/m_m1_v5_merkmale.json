@@ -1,0 +1,65 @@
+{
+ "kopf": "m_m1",
+ "quelle": "m_m1_low_v3t.blend",
+ "objektpraefix": "m_m1",
+ "F": 0.9482350158657239,
+ "zonen": {
+  "augen": [
+   0.0,
+   0.3221281053725684,
+   0.8576530008248879
+  ],
+  "nase": [
+   0.00011945384903810918,
+   0.050827947934918634,
+   1.1489755887988646
+  ],
+  "mund": [
+   0.0,
+   -0.2962002922659335,
+   1.0111504015715227
+  ],
+  "kinn": [
+   0.0,
+   -0.6091178475016223,
+   0.9163268999849503
+  ],
+  "wangen": [
+   0.45515280761554744,
+   0.11351640188210915,
+   0.7628294992383156
+  ],
+  "stirn": [
+   0.0,
+   0.5117751085457132,
+   0.8955824014595168
+  ],
+  "ohren": [
+   0.6119740876284513,
+   0.029817004095424305,
+   0.11048779714937237
+  ]
+ },
+ "regler": [
+  "GR_ohr_groesse",
+  "GR_ohr_abstehen",
+  "GR_ohr_hoehe",
+  "GR_auge_groesse",
+  "GR_auge_abstand",
+  "GR_auge_hoehe",
+  "GR_auge_neigung",
+  "GR_nase_laenge",
+  "GR_nase_breite",
+  "GR_nase_ruecken",
+  "GR_nase_spitze",
+  "GR_mund_breite",
+  "GR_mund_hoehe",
+  "GR_lippe_oben",
+  "GR_lippe_unten",
+  "GR_kinn_laenge",
+  "GR_kinn_vor",
+  "GR_wangen_knochen",
+  "GR_brauen_wulst"
+ ],
+ "rezept": "v2"
+}

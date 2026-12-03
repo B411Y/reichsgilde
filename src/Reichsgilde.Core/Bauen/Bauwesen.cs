@@ -155,6 +155,14 @@ public sealed class Grundstueck
     /// <summary>Leerstand: seit dieser Spielminute steht das Haus leer (Bankrott oder Erlöschen des Bewohners) – sonst null.</summary>
     public long? LeerSeit { get; internal set; }
 
+    /// <summary>An der Straßenfront gebaut (Häuserzeilen): die schräge Fläche inkl. Vorplatz – sonst null (der <see cref="Grundriss"/> gilt).</summary>
+    public Rechteck? Front { get; internal set; }
+
+    /// <summary>Die Stücke der Häuserzeilen, auf denen es steht (leer: keine) – nach einem Abriss werden sie Lücken.</summary>
+    public IReadOnlyList<Parzellenstueck> Parzellen => ParzellenListe;
+
+    internal List<Parzellenstueck> ParzellenListe { get; } = new();
+
     public Bauzustand Zustand =>
         Arbeit is not null ? Bauzustand.Baustelle
         : Art switch
@@ -179,7 +187,17 @@ public sealed class Grundstueck
 /// <param name="Verboten">Warum es nicht geht – oder null.</param>
 public sealed record Bauvorschau(
     Grundriss Grundriss, string Gebaeude, string? Betrieb, double Preis, double Anrechnung, double Kosten, double Unterhalt,
-    int BauzeitMinuten, string? Verboten);
+    int BauzeitMinuten, string? Verboten)
+{
+    /// <summary>Häuserzeilen: Abriss-Geld für die Kulissen und Einwohnerhäuser, die weichen (in <see cref="Kosten"/> enthalten; 0: keins).</summary>
+    public double Abriss { get; init; }
+
+    /// <summary>Häuserzeilen: die Plätze, deren Kulisse oder Einwohnerhaus weicht (die Bauzeit wächst dann um die Abrisszeit).</summary>
+    public IReadOnlyList<Zeilenplatz> Weichen { get; init; } = Array.Empty<Zeilenplatz>();
+
+    /// <summary>Häuserzeilen: die Fläche an der Front (schräg, inkl. Vorplatz) – null in freier Form (dann gilt <see cref="Grundriss"/>).</summary>
+    public Rechteck? Front { get; init; }
+}
 
 /// <summary>Was Kauf oder Abriss eines leerstehenden Wohnhauses kosten würde – für die Tafel mit „Kaufen“ und „Abreißen“.</summary>
 /// <param name="Haus">Das bankrotte oder erloschene Haus, dem der Leerstand gehörte.</param>
@@ -318,6 +336,7 @@ public sealed partial class Bauwesen
     /// <summary>Die Fläche, die das Gebäude an dieser Stelle belegen würde (inkl. Vorplatz).</summary>
     public Grundriss Grundriss(BauBefehl befehl)
     {
+        if (FrontRechteck(befehl) is { } r) return r.Umschliessend(); // an der Front: das umschließende Rechteck (Name, Lage, Auskunft)
         var m = Mass(befehl);
         return new Grundriss(befehl.X, befehl.Z, m?.Breite ?? 0, m?.Tiefe ?? 0, ((befehl.Drehung % 4) + 4) % 4);
     }
@@ -327,12 +346,13 @@ public sealed partial class Bauwesen
     /// Wohnhaus- oder Werkstattplatz der Karte in Größe und Drehung des Platzes (er darf schräg stehen).
     /// </summary>
     public Hausflaeche Flaeche(Grundstueck g) =>
-        Karte?.GebaeudeMit(g.Kennung) is { Baustein.Groesse: { Length: 2 } m } platz
+        g.Front is { } front ? front.Flaeche
+        : Karte?.GebaeudeMit(g.Kennung) is { Baustein.Groesse: { Length: 2 } m } platz
             ? new Hausflaeche(platz.Punkt[0], platz.Punkt[1], m[0] * platz.Massstab, m[1] * platz.Massstab, platz.Drehung)
             : Hausflaeche.Von(g.Grundriss);
 
     /// <summary>Wo das Gebäude des Befehls stünde: der <see cref="Grundriss(BauBefehl)"/>.</summary>
-    public Hausflaeche Flaeche(BauBefehl befehl) => Hausflaeche.Von(Grundriss(befehl));
+    public Hausflaeche Flaeche(BauBefehl befehl) => FrontRechteck(befehl) is { } r ? r.Flaeche : Hausflaeche.Von(Grundriss(befehl));
 
     /// <summary>Rastet die Mausposition aufs 2-m-Raster ein und gibt den Befehl mit den eingerasteten Koordinaten zurück.</summary>
     public BauBefehl Einrasten(BauBefehl befehl)
@@ -346,7 +366,25 @@ public sealed partial class Bauwesen
     // ── Prüfen ───────────────────────────────────────────────────────────────
 
     /// <summary>Warum dieses Haus hier nicht bauen darf (Bauherr und Platz) – oder null.</summary>
-    public string? BauVerboten(Konto konto, BauBefehl befehl) => BauherrVerboten(konto, befehl) ?? PlatzVerboten(befehl);
+    public string? BauVerboten(Konto konto, BauBefehl befehl) => BauherrVerboten(konto, befehl) ?? PlatzVerboten(befehl) ?? AbrissGeldFehlt(konto, befehl);
+
+    /// <summary>Häuserzeilen: Reicht das Geld für Bau und Abriss-Geld der weichenden Kulissen und Einwohnerhäuser? (Startform: kein Abriss-Geld.)</summary>
+    private string? AbrissGeldFehlt(Konto konto, BauBefehl befehl)
+    {
+        if (!ZeilenAktiv || StartwahlVon(konto) is not null) return null;
+        var (geld, _) = Abriss(befehl);
+        if (geld <= 0) return null;
+        var bau = befehl switch
+        {
+            WohnhausBauen w => WohnhausKosten(konto, w.Stufe),
+            WerkstattBauen b => _w.Baupreis(konto, WerkstattPreis(b.Art)) + _w.Daten.Art(b.Art).Fixkosten,
+            _ => 0,
+        };
+        if (konto.Vermoegen >= bau + geld) return null;
+        var waehrung = _w.Daten.Allgemein.Waehrung;
+        return $"Hier weichen Häuser der Zeile: Der Abriss kostet {Zahlenformat.Ganz(geld)} {waehrung}, zusammen mit dem Bau {Zahlenformat.Ganz(bau + geld)} – " +
+               $"es fehlen {Zahlenformat.Ganz(bau + geld - konto.Vermoegen)}.";
+    }
 
     /// <summary>Warum dieses Haus das Gebäude gar nicht bauen darf (Stand, Handwerk, Geld …), egal wo – oder null. Für die Auswahl im Baumenü.</summary>
     public string? BauherrVerboten(Konto konto, BauBefehl befehl)
@@ -405,6 +443,15 @@ public sealed partial class Bauwesen
     {
         if (!IstAktiv) return "In dieser Stadt wird nicht gebaut.";
         if (Mass(befehl) is not { } mass) return "Dieses Gebäude kann man nicht bauen.";
+        if (befehl.Front is not null) // Häuserzeilen: an der Front eingerastet, Drehung und Raster der freien Form zählen nicht
+        {
+            var r = FrontRechteck(befehl);
+            if (r is not null)
+                foreach (var anderes in _grundstuecke.Where(x => x.Art != Grundstuecksart.Bauplatz))
+                    if (FrontUeberlappt(r.Value, anderes))
+                        return $"Hier steht schon {Bezeichnung(anderes)}.";
+            return FrontVerboten(befehl, mass, suche ?? new Platzsuche(Karte!));
+        }
         if (befehl.Drehung is < 0 or > 3) return "Gedreht wird in Vierteln: Drehung 0 bis 3.";
         var d = Daten!;
         var karte = Karte!;
@@ -415,7 +462,7 @@ public sealed partial class Bauwesen
             return $"Gebaut wird auf dem Raster von {Zahlenformat.Knapp(d.Raster)} m.";
 
         foreach (var anderes in _grundstuecke.Where(x => x.Art != Grundstuecksart.Bauplatz))
-            if (g.Ueberlappt(anderes.Grundriss))
+            if (anderes.Front is { } front ? Rechteck.Von(g).Ueberlappt(front) : g.Ueberlappt(anderes.Grundriss))
                 return $"Hier steht schon {Bezeichnung(anderes)}.";
         // Die Werkstatt- und Wohnhausplätze alter Karten gibt es für das Bauwesen nicht mehr (15.11.2026): Ein belegter steht als Grundstück
         // oben, ein freier versperrt nichts.
@@ -459,8 +506,13 @@ public sealed partial class Bauwesen
     /// Leer, wenn das Haus das Gebäude gar nicht bauen darf (<see cref="BauherrVerboten"/>). Für die KI, die nur selten fragt:
     /// Auf der Greybox prüft es einige tausend Stellen (Rechenzeit siehe Test „Bauorte“).
     /// </summary>
-    public IReadOnlyList<BauBefehl> Bauorte(Konto konto, BauBefehl vorlage) =>
-        BauherrVerboten(konto, vorlage) is not null ? Array.Empty<BauBefehl>() : FreieOrte(vorlage);
+    public IReadOnlyList<BauBefehl> Bauorte(Konto konto, BauBefehl vorlage)
+    {
+        if (BauherrVerboten(konto, vorlage) is not null) return Array.Empty<BauBefehl>();
+        var orte = FreieOrte(vorlage);
+        // Häuserzeilen: nur Stellen, deren Abriss-Geld das Haus auch zahlen kann
+        return ZeilenAktiv ? orte.Where(o => AbrissGeldFehlt(konto, o) is null).ToList() : orte;
+    }
 
     /// <summary>
     /// Wie <see cref="Bauorte"/>, aber ohne Bauherrn: nur die Prüfung des Platzes (<see cref="PlatzVerboten"/>). Die Rechnung steht in
@@ -525,7 +577,7 @@ public sealed partial class Bauwesen
                     if (x + g.HalbX > x1 + 1e-6 || z + g.HalbZ > z1 + 1e-6) continue;
                     var (ax, az) = (g.HalbX - r / 2, g.HalbZ - r / 2); // von der Mitte zu den Mitten der Eckfelder
                     if (!Bebaubar(x - ax, z - az) || !Bebaubar(x + ax, z - az) || !Bebaubar(x - ax, z + az) || !Bebaubar(x + ax, z + az)) continue;
-                    Pruefen(vorlage with { X = x, Z = z, Drehung = drehung });
+                    Pruefen(vorlage with { X = x, Z = z, Drehung = drehung, Front = null });
                 }
         return orte;
     }
@@ -551,8 +603,12 @@ public sealed partial class Bauwesen
         private readonly Dictionary<(long, long, long, bool), bool> _anDerStrasse = new();
         private const int HoechstGemerkt = 500_000;
 
-        public Platzsuche(Stadtkarte karte)
+        /// <summary>Nur im Test: <see cref="WegBei"/> rechnet jeden Weg ganz (die langsame Fassung zum Vergleich).</summary>
+        private readonly bool _jederWeg;
+
+        public Platzsuche(Stadtkarte karte, bool jederWeg = false)
         {
+            _jederWeg = jederWeg;
             (_karte, _anzahlZonen, _anzahlWege, _anzahlBauten) = (karte, karte.Bauzonen.Count, karte.Wege.Count, karte.Gebaeude.Count);
             _zonen = karte.Bauzonen.Select(z => (z, Rahmen(z.Flaeche))).ToList();
             _wege = karte.Wege.Select(w => (w, Rahmen(w.Verlauf))).ToList();
@@ -574,6 +630,49 @@ public sealed partial class Bauwesen
                     }
             }
             return _feste = feste;
+        }
+
+        private const int StreckenJeTeil = 16;
+        private List<(Kartenweg Weg, int Von, int Bis, (double X0, double Z0, double X1, double Z1) Rahmen)>? _wegteile;
+
+        /// <summary>Jeder Verlauf in Teilen zu 16 Strecken mit ihrem Rahmen, in der Reihenfolge der Karte (beim ersten Bedarf angelegt).</summary>
+        private List<(Kartenweg Weg, int Von, int Bis, (double X0, double Z0, double X1, double Z1) Rahmen)> Wegteile()
+        {
+            if (_wegteile is { } fertig) return fertig;
+            var teile = new List<(Kartenweg, int, int, (double, double, double, double))>();
+            foreach (var (weg, _) in _wege)
+            {
+                if (weg.Linie.Count < 2) continue;
+                var v = weg.Verlauf;
+                for (var von = 0; von + 1 < v.Count; von += StreckenJeTeil)
+                {
+                    var bis = Math.Min(von + StreckenJeTeil, v.Count - 1);
+                    var (x0, z0, x1, z1) = (double.PositiveInfinity, double.PositiveInfinity, double.NegativeInfinity, double.NegativeInfinity);
+                    for (var i = von; i <= bis; i++) (x0, z0, x1, z1) = (Math.Min(x0, v[i][0]), Math.Min(z0, v[i][1]), Math.Max(x1, v[i][0]), Math.Max(z1, v[i][1]));
+                    teile.Add((weg, von, bis, (x0, z0, x1, z1)));
+                }
+            }
+            return _wegteile = teile;
+        }
+
+        /// <summary>
+        /// Der erste Weg der Karte (in ihrer Reihenfolge), auf dem der Punkt liegt: <see cref="Kartenweg.Abstand"/> kleiner als die halbe Breite. Das
+        /// Minimum über alle Strecken liegt genau dann darunter, wenn es eine Strecke gibt, die darunter liegt; wer mehr als die halbe Breite + 1 m
+        /// neben dem Rahmen eines Teils liegt, ist von jeder Strecke darin sicher weiter weg.
+        /// </summary>
+        public Kartenweg? WegBei(double x, double z)
+        {
+            if (_jederWeg) return _karte.Wege.FirstOrDefault(w => w.Linie.Count >= 2 && w.Abstand(x, z) < w.BreiteWirksam / 2);
+            foreach (var (weg, von, bis, r) in Wegteile())
+            {
+                var halb = weg.BreiteWirksam / 2;
+                var rand = halb + 1;
+                if (x < r.X0 - rand || x > r.X1 + rand || z < r.Z0 - rand || z > r.Z1 + rand) continue;
+                var v = weg.Verlauf;
+                for (var i = von; i < bis; i++)
+                    if (Geometrie.AbstandZurStrecke(x, z, v[i][0], v[i][1], v[i + 1][0], v[i + 1][1]) < halb) return weg;
+            }
+            return null;
         }
 
         // Die festen Bauten der Karte mit Grundriss (in Kartenreihenfolge) und ein Raster von 16 m darüber: je Zelle die Bauten, deren Rechteck sie
@@ -684,20 +783,26 @@ public sealed partial class Bauwesen
         var bauzeit = mass is null ? 0 : (int)Math.Round(mass.BauzeitJahre * Spielzeit.MinutenProTag);
         var verboten = BauVerboten(konto, befehl);
         var startform = StartwahlVon(konto) is not null; // sofort und kostenlos
+        // Häuserzeilen: Kulissen und Einwohnerhäuser, die weichen – Abriss-Geld (am Start keins) und die Abrisszeit kommen dazu
+        var (abriss, weichen) = mass is null ? (0.0, (IReadOnlyList<Zeilenplatz>)Array.Empty<Zeilenplatz>()) : Abriss(befehl);
+        if (startform) abriss = 0;
+        var abrissZeit = weichen.Count > 0 && !startform ? Zeilendaten!.Abriss.Minuten : 0;
+        var front = FrontRechteck(befehl);
         switch (befehl)
         {
             case WohnhausBauen w when _w.Wohnen.Daten is { } wd && w.Stufe >= 0 && w.Stufe < wd.Stufen.Count:
             {
                 var preis = _w.Wohnen.WertDerStufe(w.Stufe);
                 var anrechnung = _w.Wohnen.Hauswert(konto);
-                return new Bauvorschau(g, wd.Stufen[w.Stufe].Name, null, preis, anrechnung, startform ? 0 : WohnhausKosten(konto, w.Stufe),
-                    wd.Stufen[w.Stufe].Unterhalt, startform ? 0 : bauzeit, verboten);
+                return new Bauvorschau(g, wd.Stufen[w.Stufe].Name, null, preis, anrechnung, startform ? 0 : WohnhausKosten(konto, w.Stufe) + abriss,
+                    wd.Stufen[w.Stufe].Unterhalt, startform ? 0 : bauzeit + abrissZeit, verboten) { Abriss = abriss, Weichen = weichen, Front = front };
             }
             case WerkstattBauen b when _w.Daten.KenntArt(b.Art):
             {
                 var preis = WerkstattPreis(b.Art);
-                return new Bauvorschau(g, _w.Daten.Art(b.Art).Name, IstAktiv ? NeuerName(b.Art, g) : null, preis, 0, startform ? 0 : _w.Baupreis(konto, preis),
-                    _w.Daten.Art(b.Art).Fixkosten, startform ? 0 : bauzeit, verboten);
+                return new Bauvorschau(g, _w.Daten.Art(b.Art).Name, IstAktiv ? NeuerName(b.Art, g) : null, preis, 0,
+                    startform ? 0 : _w.Baupreis(konto, preis) + abriss, _w.Daten.Art(b.Art).Fixkosten, startform ? 0 : bauzeit + abrissZeit, verboten)
+                    { Abriss = abriss, Weichen = weichen, Front = front };
             }
             default:
                 return new Bauvorschau(g, "", null, 0, 0, 0, 0, 0, verboten ?? "Dieses Gebäude kann man nicht bauen.");
@@ -922,7 +1027,7 @@ public sealed partial class Bauwesen
         if (StartwahlVon(konto) is { } wahl) return StartformBauen(konto, wahl, befehl);
         var v = Vorschau(konto, befehl);
         if (v.Kosten > 0) konto.Investition(v.Kosten);
-        var g = Neu(v.Grundriss, befehl is WohnhausBauen ? Grundstuecksart.Wohnhaus : Grundstuecksart.Werkstatt, null);
+        var g = Neu(v.Grundriss, befehl is WohnhausBauen ? Grundstuecksart.Wohnhaus : Grundstuecksart.Werkstatt, null, FrontLage(befehl), v.Front);
         g.Besitzer = konto;
         g.Arbeit = Bauarbeit.Neubau;
         g.FertigAb = zeit.VergangeneMinuten + v.BauzeitMinuten;
@@ -935,7 +1040,7 @@ public sealed partial class Bauwesen
         HauswerteAktualisieren(konto);
         var waehrung = _w.Daten.Allgemein.Waehrung;
         var was = v.Betrieb ?? $"ein {v.Gebaeude}";
-        _w.Melden($"{konto.Inhaber} baut {was}.");
+        _w.Melden($"{konto.Inhaber} baut {was}." + (v.Weichen.Count > 0 ? $" Dafür weichen {Weichende(v.Weichen)}." : ""));
         BauBegonnen?.Invoke(g);
         if (v.BauzeitMinuten == 0) Minute(zeit);
         return Befehlsergebnis.Ok($"{konto.Inhaber} baut {was} ({Zahlenformat.Ganz(v.Kosten)} {waehrung}, fertig in {Dauer(v.BauzeitMinuten)})." +
@@ -946,15 +1051,33 @@ public sealed partial class Bauwesen
         minuten >= Spielzeit.MinutenProTag ? $"{Zahlenformat.Knapp(minuten / (double)Spielzeit.MinutenProTag)} {(minuten == Spielzeit.MinutenProTag ? "Jahr" : "Jahren")}"
         : minuten >= 60 ? $"{Zahlenformat.Knapp(minuten / 60.0)} Stunden" : $"{minuten} Minuten";
 
-    private Grundstueck Neu(Grundriss grundriss, Grundstuecksart art, string? kennung, Lage? lage = null)
+    private Grundstueck Neu(Grundriss grundriss, Grundstuecksart art, string? kennung, Lage? lage = null, Rechteck? front = null)
     {
+        Plaetze(); // Häuserzeilen: zuerst die Belegung bis jetzt
         var g = new Grundstueck(_naechsteNummer++, grundriss, art, lage ?? Karte?.ZoneBei(grundriss.X, grundriss.Z)?.Art, kennung)
         {
             AufWerkstattplatz = AufWerkstattplatz(kennung),
+            Front = front,
         };
         _grundstuecke.Add(g);
         Karte?.BauflaechenGeaendert(); // das Gelände unter dem neuen Haus einebnen
+        Belegen(g, Ueberdeckt(RechteckVon(g))); // bezahlt ist vorher (am Start kostenlos)
         return g;
+    }
+
+    /// <summary>Die Lage einer Parzelle an der Front (null: freie Form – dann die Zone an der Mitte).</summary>
+    private Lage? FrontLage(BauBefehl befehl) => befehl.Front is { } f && FrontParzelle(f.Parzelle) is { } fp ? fp.Parzelle.Lage : null;
+
+    /// <summary>„3 Häuser der Zeile und ein Einwohnerhaus“ für die Meldung beim Baubeginn.</summary>
+    private static string Weichende(IReadOnlyList<Zeilenplatz> weichen)
+    {
+        var kulissen = weichen.Count(p => p.Zustand == Zeilenzustand.Kulisse);
+        var einwohner = weichen.Count(p => p.Zustand == Zeilenzustand.Einwohnerhaus);
+        string Zahl(int n, string eins, string mehr) => n == 1 ? eins : $"{n} {mehr}";
+        var teile = new List<string>();
+        if (kulissen > 0) teile.Add(Zahl(kulissen, "ein Haus der Zeile", "Häuser der Zeile"));
+        if (einwohner > 0) teile.Add(Zahl(einwohner, "ein Einwohnerhaus", "Einwohnerhäuser"));
+        return string.Join(" und ", teile);
     }
 
     /// <summary>Ist die Kennung ein Werkstattplatz der Karte (alter Spielstand)?</summary>
@@ -975,6 +1098,7 @@ public sealed partial class Bauwesen
     /// <summary>Jede Spielminute: Leerstand ohne Zeitpunkt (alter Spielstand) zählt ab jetzt; fertige Baustellen übernehmen.</summary>
     internal void Minute(Spielzeit zeit)
     {
+        LueckenSchliessen(zeit.VergangeneMinuten);
         foreach (var g in _grundstuecke)
             if (g.LeerSeit is null && g.Art == Grundstuecksart.Wohnhaus && g.Arbeit is null && g.Besitzer is { IstAktiv: false })
                 g.LeerSeit = zeit.VergangeneMinuten;
@@ -1034,6 +1158,8 @@ public sealed partial class Bauwesen
     /// <summary>Das Haus ist abgerissen: Das Grundstück gibt es nicht mehr – in einer Bauzone ist die Stelle wieder bebaubar (15.11.2026, vorher: Bauplatz).</summary>
     private void Entfernen(Grundstueck g)
     {
+        Plaetze(); // Häuserzeilen: zuerst die Belegung bis jetzt, dann werden seine Stücke Lücken
+        Freigeben(g);
         _grundstuecke.Remove(g);
         Karte?.BauflaechenGeaendert(); // die Einebnung fällt weg
         g.Besitzer = null;
@@ -1091,7 +1217,10 @@ public sealed partial class Bauwesen
             Nummer = g.Nummer, X = g.Grundriss.X, Z = g.Grundriss.Z, Breite = g.Grundriss.Breite, Tiefe = g.Grundriss.Tiefe, Drehung = g.Grundriss.Drehung,
             Art = g.Art, Lage = g.Lage, Kennung = g.Kennung, Besitzer = g.Besitzer is { } b ? nummer(b) : null, Stufe = g.GespeicherteStufe,
             Betrieb = g.Betrieb, Betriebsart = g.Betriebsart, Arbeit = g.Arbeit, FertigAb = g.FertigAb, LeerSeit = g.LeerSeit,
+            Front = g.Front is { } r ? new RechteckStand { Ax = r.Ax, Az = r.Az, Rx = r.Rx, Rz = r.Rz, Tx = r.Tx, Tz = r.Tz, Breite = r.Breite, Tiefe = r.Tiefe } : null,
+            Parzellen = g.Parzellen.Count == 0 ? null : g.Parzellen.Select(p => new ParzellenstueckStand { Parzelle = p.Parzelle, Von = p.Von, Bis = p.Bis }).ToList(),
         }).ToList(),
+        Zeilen = ZeilenSichern(),
     };
 
     /// <summary>
@@ -1105,6 +1234,7 @@ public sealed partial class Bauwesen
         if (s is null)
         {
             for (var i = 0; i < konten.Count; i++) StartplatzVergeben(konten[i], i);
+            ZeilenWiederherstellen(null);
             return;
         }
         _naechsteNummer = s.NaechsteNummer;
@@ -1116,7 +1246,11 @@ public sealed partial class Bauwesen
                 Besitzer = gs.Besitzer is int n ? konten[n] : null, GespeicherteStufe = gs.Stufe,
                 Betrieb = gs.Betrieb, Betriebsart = gs.Betriebsart, Arbeit = gs.Arbeit, FertigAb = gs.FertigAb, LeerSeit = gs.LeerSeit,
                 AufWerkstattplatz = AufWerkstattplatz(gs.Kennung), // aus der Karte im Spielstand
+                Front = gs.Front is { } r ? new Rechteck(r.Ax, r.Az, r.Rx, r.Rz, r.Tx, r.Tz, r.Breite, r.Tiefe) : null,
             });
         Karte?.BauflaechenGeaendert();
+        foreach (var gs in s.Grundstuecke.Where(gs => gs.Art != Grundstuecksart.Bauplatz && gs.Parzellen is not null))
+            _grundstuecke.First(g => g.Nummer == gs.Nummer).ParzellenListe.AddRange(gs.Parzellen!.Select(p => new Parzellenstueck(p.Parzelle, p.Von, p.Bis)));
+        ZeilenWiederherstellen(s.Zeilen);
     }
 }

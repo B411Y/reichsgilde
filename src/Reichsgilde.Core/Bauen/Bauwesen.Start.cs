@@ -79,15 +79,17 @@ public sealed partial class Bauwesen
     private Befehlsergebnis StartformBauen(Konto konto, Startwahl wahl, BauBefehl befehl)
     {
         var flaeche = Grundriss(befehl);
+        var front = FrontRechteck(befehl); // an der Front eingerastet: schräg, in der Lage der Parzelle
+        var lage = FrontLage(befehl);
         if (wahl.WohnhausOffen)
         {
-            var haus = StartwohnhausSetzen(konto, flaeche);
+            var haus = StartwohnhausSetzen(konto, flaeche, front, lage);
             BauFertig?.Invoke(haus);
             return Befehlsergebnis.Ok($"{konto.Inhaber} bezieht das {_w.Wohnen.Stufe(konto)!.Name}. Jetzt den Platz der Werkstatt wählen.");
         }
         var name = NeuerName(wahl.Werkstatt, flaeche);
         var betrieb = _w.BetriebEroeffnen(name, wahl.Werkstatt, konto);
-        var g = StartwerkstattSetzen(name, wahl.Werkstatt, flaeche);
+        var g = StartwerkstattSetzen(name, wahl.Werkstatt, flaeche, front, lage);
         _w.Einstellen(betrieb, _w.Personal.AnfaengerFuer(wahl.Werkstatt, "Geselle"), _w.Personal.StartAnzahl(wahl.Werkstatt, 2));
         _startwahl.RemoveAll(s => s.Konto == konto);
         BauFertig?.Invoke(g);
@@ -96,18 +98,18 @@ public sealed partial class Bauwesen
     }
 
     /// <summary>Das Wohnhaus eines Hauses am Start: ein Grundstück an dieser Stelle, sofort bewohnt (Stufe des Hauses).</summary>
-    internal Grundstueck StartwohnhausSetzen(Konto konto, Grundriss flaeche)
+    internal Grundstueck StartwohnhausSetzen(Konto konto, Grundriss flaeche, Rechteck? front = null, Lage? lage = null)
     {
-        var g = Neu(flaeche, Grundstuecksart.Wohnhaus, null);
+        var g = Neu(flaeche, Grundstuecksart.Wohnhaus, null, lage, front);
         g.Besitzer = konto;
         HauswerteAktualisieren(konto);
         return g;
     }
 
     /// <summary>Die Werkstatt eines Betriebs am Start: ein Grundstück an dieser Stelle wie eine fertig gebaute Werkstatt.</summary>
-    internal Grundstueck StartwerkstattSetzen(string betrieb, Betriebsart art, Grundriss flaeche)
+    internal Grundstueck StartwerkstattSetzen(string betrieb, Betriebsart art, Grundriss flaeche, Rechteck? front = null, Lage? lage = null)
     {
-        var g = Neu(flaeche, Grundstuecksart.Werkstatt, null);
+        var g = Neu(flaeche, Grundstuecksart.Werkstatt, null, lage, front);
         g.Betrieb = betrieb;
         g.Betriebsart = art;
         return g;

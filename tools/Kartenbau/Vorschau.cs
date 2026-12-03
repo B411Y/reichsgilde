@@ -74,13 +74,13 @@ public static class Vorschau
     public const string Spielerfarbe = "#336bb8";
 
     /// <summary>Das Vorschaubild der Karte. <paramref name="belegung"/>: dazu die Kapazität bzw. den Probeplan zeichnen.</summary>
-    public static string Zeichnen(Kartenentwurf e, bool belegung = false)
+    public static string Zeichnen(Kartenentwurf e, bool belegung = false, bool fronten = false)
     {
         var (x0, z0, x1, z1) = Grenzen(e);
         var o = new StringBuilder();
         void Zeile(string s) => o.Append(s).Append('\n');
         Zeile($"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{F(x0)} {F(z0)} {F(x1 - x0)} {F(z1 - z0)}\" font-family=\"sans-serif\">");
-        Zeile($"<title>{X(e.Stadt)} – Kartendatei (Vorschau{(belegung ? ", Belegung" : "")})</title>");
+        Zeile($"<title>{X(e.Stadt)} – Kartendatei (Vorschau{(belegung ? ", Belegung" : "")}{(fronten ? ", Fronten" : "")})</title>");
         Zeile($"<rect x=\"{F(x0)}\" y=\"{F(z0)}\" width=\"{F(x1 - x0)}\" height=\"{F(z1 - z0)}\" fill=\"{Farben["rand"]}\"/>");
         var spielfeld = e.Kartengrenzen.Spielfeld;
         Zeile($"<rect x=\"{F(spielfeld.X0)}\" y=\"{F(spielfeld.Z0)}\" width=\"{F(spielfeld.Breite)}\" height=\"{F(spielfeld.Tiefe)}\" fill=\"{Farben["boden"]}\"/>");
@@ -156,6 +156,7 @@ public static class Vorschau
               $"stroke=\"{Farben["zonenrand"]}\" stroke-width=\"1.2\" stroke-dasharray=\"8 4\"/>");
         Legende(e, x0, z0, x1 - x0, Zeile);
         if (belegung) Belegung(e, Zeile);
+        if (fronten && Frontbild.Rechnen(e) is { } fr) { Frontbild.Zeichnen(fr, Zeile); Frontbild.Legende(fr, x0, z0, Zeile); }
         Zeile("</svg>");
         return o.ToString();
     }

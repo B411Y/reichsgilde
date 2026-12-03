@@ -1,4 +1,5 @@
 using Reichsgilde.Core.Speichern;
+using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde.Core.Dynastie;
 
@@ -22,6 +23,18 @@ public sealed partial class Familienbuch
 
     /// <summary>Wer erwachsen von außen kommt (Oberhaupt bei Spielbeginn, Heiratskandidat): Erbgut aus der Glockenkurve des Volkes.</summary>
     private void ErbgutWuerfeln(Person p) => p.Erbgut = Erbgut.Wuerfeln(Erbgutvorlage, ErbgutStartwert(p.Nummer), p.Volk);
+
+    /// <summary>
+    /// Charaktereditor: Kopfform, sichtbare Gene und freie Hautfarbe des Oberhaupts bei Spielbeginn. Nach dem Würfeln des Erbguts und ohne
+    /// eigenen Wurf – ohne Eingabe bleibt jedes Allel, wie es ist. Geprüft hat <see cref="Kopfkatalog.Verboten"/>.
+    /// </summary>
+    internal void KopfWaehlen(Konto konto, int? kopf, IReadOnlyList<Genwert>? gene, Hautfarbe? haut)
+    {
+        var p = Von(konto)!.Oberhaupt;
+        p.Kopf = kopf ?? Kopfkatalog.KoepfeFuer(p.Volk, p.Geschlecht)[0].Kennung;
+        p.Hautfarbe = haut;
+        if (gene is { Count: > 0 }) p.Erbgut = p.Erbgut.MitSichtbaren(gene);
+    }
 
     /// <summary>Ein Kind: je Gen ein Allel von Vater und Mutter (fehlt einer, eines aus dem Volk des Kindes).</summary>
     private void ErbgutVererben(Person kind, Person? vater, Person? mutter) =>
@@ -57,7 +70,14 @@ public sealed partial class Familienbuch
             var vater = p.Vater is int v ? personen.GetValueOrDefault(v) : null;
             var mutter = p.Mutter is int m ? personen.GetValueOrDefault(m) : null;
             p.Erbgut = Erbgut.AusSpielstand(Erbgutvorlage, ErbgutStartwert(p.Nummer), p.Volk, s.ErbgutGene, ps.Erbgut,
-                vater?.Erbgut, mutter?.Erbgut);
+                vater?.Erbgut, mutter?.Erbgut, freiesGesicht: ps.Kopf is not null);
+            p.Kopf = ps.Kopf;
+            if (ps.Hautfarbe is { } haut)
+            {
+                if (haut.Count != 3) throw new InvalidDataException($"Die Hautfarbe von {p.Name} hat {haut.Count} Werte statt 3.");
+                p.Hautfarbe = new Hautfarbe(haut[0], haut[1], haut[2]);
+                if (p.Hautfarbe is { Gueltig: false }) throw new InvalidDataException($"Die Hautfarbe von {p.Name} liegt außerhalb von 0 bis 255.");
+            }
         }
     }
 }

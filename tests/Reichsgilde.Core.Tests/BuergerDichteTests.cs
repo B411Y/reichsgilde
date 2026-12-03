@@ -17,9 +17,14 @@ static class BuergerDichteTests
 {
     static readonly Lazy<string> Text = new(() => File.ReadAllText(Datenpfad.Wirtschaft()));
 
+    /// <summary>
+    /// Die Daten mit Häuserzeilen (seit 22.11.2026; die Karten haben keine Einwohnerplätze und Kulissenhäuser mehr): Die Hausplätze kommen aus der
+    /// Frontlänge (Häuserzeilen PR 3, <see cref="BuergerZeilenTests"/>).
+    /// </summary>
     static Wirtschaftsdaten Daten(Action<JsonObject>? aendern = null)
     {
         var json = JsonNode.Parse(Text.Value)!.AsObject();
+        // (bis 22.11.2026 ohne Häuserzeilen: json.Remove("zeilen") – die Karten haben seitdem keine Einwohnerplätze und Kulissen mehr)
         aendern?.Invoke(json["buerger"]!.AsObject());
         return Wirtschaftsdaten.AusJson(json.ToJsonString());
     }
@@ -68,9 +73,9 @@ static class BuergerDichteTests
             var (_, koeln) = Partie(Daten(), "koeln");
             var (_, greybox) = Partie(Daten(), "greybox");
             var d = koeln.Einwohnerschaft.Daten;
-            Pruefe.Gleich(84, koeln.Einwohnerschaft.Hausplaetze, "Köln: 69 Einwohnerplätze und 15 Kulissenhäuser (seit Köln ohne St. Severin und St. Kunibert, 11.11.2026; vorher 82)");
-            Pruefe.Gleich(40, greybox.Einwohnerschaft.Hausplaetze, "Greybox: 36 Einwohnerplätze und 4 Kulissenhäuser");
-            var frei = 84 - d.Buergerhaeuser - koeln.Rat.Ratsherren.Count;
+            Pruefe.Gleich(214, koeln.Einwohnerschaft.Hausplaetze, "Köln: bebaute Plätze der Häuserzeilen ab 4 m ohne die Häuser der Spieler und KI (seit 22.11.2026; vorher 84: 69 Einwohnerplätze und 15 Kulissenhäuser)");
+            Pruefe.Gleich(48, greybox.Einwohnerschaft.Hausplaetze, "Greybox: bebaute Plätze der Häuserzeilen (seit 22.11.2026; vorher 40: 36 Einwohnerplätze und 4 Kulissenhäuser)");
+            var frei = koeln.Einwohnerschaft.Hausplaetze - d.Buergerhaeuser - koeln.Rat.Ratsherren.Count;
             var n = Gewoehnliche(koeln);
             Pruefe.Wahr(n >= (d.JeHausplatz - 1) * frei && n <= (d.JeHausplatz + 1) * frei,
                         $"Köln: {n} Einwohner für {frei} freie Plätze zu je {d.JeHausplatz} ± 1");
@@ -88,7 +93,9 @@ static class BuergerDichteTests
                 Pruefe.Gleich(ew.Daten.JeHaus * w.Konten.Count, stadt.Count(e => e.ZaehltFuerWirtschaft), karte);
                 Pruefe.Wahr(ew.Einwohner.Where(e => e.Herkunft != Herkunft.Stadt).All(e => e.ZaehltFuerWirtschaft), $"{karte}: Ratsherren und Kandidaten zählen");
                 var haeuserMit = stadt.Where(e => e.ZaehltFuerWirtschaft).Select(e => e.Wohnhaus).Distinct().Count();
-                Pruefe.Wahr(haeuserMit >= ew.Wohnhaeuser.Count(h => h.Art == Hausart.Wohnhaus) * 0.9, $"{karte}: Zählende in fast allen Häusern ({haeuserMit})");
+                // Seit jeHausplatz 3 (Datenversion 103) wohnen in einem Haus 2–4 Personen; gleichmäßig gemischt bleibt in manchem Haus zu zweit keiner der
+                // Zählenden (Köln rund 86 % der Häuser mit Zählenden, bei jeHausplatz 6 fast alle). Gehäuft am Anfang wären es nur rund 35 %.
+                Pruefe.Wahr(haeuserMit >= ew.Wohnhaeuser.Count(h => h.Art == Hausart.Wohnhaus) * 0.8, $"{karte}: Zählende in fast allen Häusern ({haeuserMit})");
                 // Nach Jahren mit Sterben und Zuzug bleibt die Zahl
                 for (var i = 0; i < 3 * Spielzeit.MinutenProTag; i++) sim.Tick();
                 Pruefe.Gleich(ew.Daten.JeHaus * w.Konten.Count, ew.Einwohner.Count(e => e.Herkunft == Herkunft.Stadt && e.ZaehltFuerWirtschaft), $"{karte} nach drei Jahren");
@@ -172,11 +179,13 @@ static class BuergerDichteTests
 
         ("Bürgerdichte und Tagesplan berühren die Wirtschaft nicht – Köln und Greybox, zwei Jahre mit und ohne: Vermögen, Nachfrage, Passanten gleich", () =>
         {
-            foreach (var karte in new[] { "koeln", "greybox" })
+            foreach (var (karte, startwert, jeHausplatz, mehr) in new[] { ("koeln", 4711, 3, 40), ("greybox", 4711, 6, 40), ("greybox", 99, 3, 5) })
             {
-                var (simA, a) = Partie(Daten(OhneNeues), karte, startwert: 4711);
-                var (simB, b2) = Partie(Daten(), karte, startwert: 4711);
-                Pruefe.Wahr(b2.Einwohnerschaft.Einwohner.Count > a.Einwohnerschaft.Einwohner.Count + 40, $"{karte}: mit Bürgerdichte mehr Einwohner");
+                var (simA, a) = Partie(Daten(OhneNeues), karte, startwert: startwert);
+                // Die Probe braucht Einwohner, die nicht zählen. Die Greybox hat mit 2–4 Personen je Platz (jeHausplatz 3, Datenversion 103) nur wenige mehr als nach
+                // der alten Regel: einmal mit dem ausgelieferten Wert (Startwert 99, rund zehn), einmal mit jeHausplatz 6 (bis Datenversion 102) für viele.
+                var (simB, b2) = Partie(Daten(b => b["jeHausplatz"] = jeHausplatz), karte, startwert: startwert);
+                Pruefe.Wahr(b2.Einwohnerschaft.Einwohner.Count > a.Einwohnerschaft.Einwohner.Count + mehr, $"{karte}: mit Bürgerdichte mehr Einwohner");
                 var anders = 0;
                 for (var minute = 0; minute < 2 * Spielzeit.MinutenProTag; minute++)
                 {

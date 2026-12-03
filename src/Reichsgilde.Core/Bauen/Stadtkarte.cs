@@ -1079,6 +1079,35 @@ public sealed class Stadtkarte
             f.Add($"Start: Der Platz „{doppelt.Key}“ ist mehrfach vergeben.");
     }
 
+    private Stadtfronten? _fronten;
+
+    /// <summary>
+    /// Die Straßenfronten der Bauzonen mit ihren Parzellen und der Belegung am Partiebeginn (<see cref="Stadtfronten"/>, Häuserzeilen seit
+    /// 21.11.2026) – beim ersten Abruf gerechnet und gemerkt; die Karte ändert sich in der Partie nicht.
+    /// </summary>
+    [JsonIgnore]
+    public Stadtfronten Fronten => _fronten ??= Stadtfronten.Rechnen(this);
+
+    private (Frontvorgaben Vorgaben, Stadtfronten Fronten)? _frontenMit;
+
+    /// <summary>
+    /// Die Straßenfronten mit diesen Vorgaben (aus den Daten, Abschnitt „zeilen“) – gemerkt für dieselben Vorgaben; die Standardvorgaben geben
+    /// <see cref="Fronten"/>. Gleiche Werte ergeben dieselben Parzellen.
+    /// </summary>
+    public Stadtfronten FrontenMit(Frontvorgaben v)
+    {
+        if (ReferenceEquals(v, Frontvorgaben.Standard)) return Fronten;
+        lock (_frontenSperre)
+        {
+            if (_frontenMit is { } m && ReferenceEquals(m.Vorgaben, v)) return m.Fronten;
+            var f = Stadtfronten.Rechnen(this, v);
+            _frontenMit = (v, f);
+            return f;
+        }
+    }
+
+    private readonly object _frontenSperre = new();
+
     /// <summary>Die Bauzone, in der der Punkt liegt – sonst die nächste (null ohne Bauzonen).</summary>
     public Bauzone? ZoneBei(double x, double z) =>
         Bauzonen.FirstOrDefault(b => b.Enthaelt(x, z))

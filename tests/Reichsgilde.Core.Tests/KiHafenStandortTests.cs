@@ -21,7 +21,19 @@ static class KiHafenStandortTests
     {
         const string werkstatt = "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 1,";
         if (!json.Contains(werkstatt)) throw new InvalidOperationException("Werkstatt-Maße in wirtschaft.json haben sich geändert – Test anpassen.");
-        return json.Replace(werkstatt, "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 0,");
+        return json.Replace(werkstatt, "\"werkstatt\": { \"breite\": 16, \"tiefe\": 14, \"bauzeitJahre\": 0,")
+            .Replace("\"vorstadt\": 1.0, \"minuten\": 240", "\"vorstadt\": 1.0, \"minuten\": 0"); // Häuserzeilen: auch der Abriss weichender Kulissen sofort
+    }
+
+    /// <summary>
+    /// Ohne Häuserzeilen: Die Tests prüfen die Wahl unter den Bauorten auf dem freien Raster nach Karrenweg und Hafen. Mit Zeilen baut die KI
+    /// an der Front (Häuserzeilen PR 3, <see cref="BuergerZeilenTests"/>); die Wahl darunter ist dieselbe <see cref="KiRivale.Bauort"/>.
+    /// </summary>
+    static string OhneZeilen(string json)
+    {
+        var knoten = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+        knoten.Remove("zeilen");
+        return knoten.ToJsonString();
     }
 
     static readonly Lazy<string> Json = new(() => Sofort(File.ReadAllText(Datenpfad.Wirtschaft())));
@@ -36,7 +48,7 @@ static class KiHafenStandortTests
     static (Simulation Sim, Stadtwirtschaft W, KiRivale Ki, Konto Gold, Konto Bau) Stadt(string karte, string json, long minute)
     {
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
-            new Spielzeit(minute), Wirtschaftsdaten.AusJson(json));
+            new Spielzeit(minute), Wirtschaftsdaten.AusJson(OhneZeilen(json)));
         var w = sim.Wirtschaft!;
         w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
         w.EinwohnerZaehlen();

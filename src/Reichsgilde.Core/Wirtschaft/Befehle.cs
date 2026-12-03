@@ -40,7 +40,22 @@ public sealed record LeerstandAbreissen(string Haus) : Befehl;
 /// <paramref name="Drehung"/> in Vierteln (0 = Eingang nach Süden, 1 = Osten, 2 = Norden, 3 = Westen).
 /// Vorab: <see cref="Bauen.Bauwesen.Einrasten"/> und <see cref="Bauen.Bauwesen.Vorschau"/>.
 /// </summary>
-public abstract record BauBefehl(double X, double Z, int Drehung) : Befehl;
+public abstract record BauBefehl(double X, double Z, int Drehung) : Befehl
+{
+    /// <summary>
+    /// Häuserzeilen (PR 2): An der Straßenfront eingerastet – das Gebäude beginnt in dieser Parzelle und steht in ihrer Richtung (auch schräg),
+    /// die Fassade bündig mit der Zeile. Dann zählen <see cref="X"/>, <see cref="Z"/> und <see cref="Drehung"/> nicht (sie sind nur die Mitte
+    /// und das nächste Viertel zur Auskunft). Null: freie Form auf dem Raster. Vorab: <see cref="Bauen.Bauwesen.AnDieFront"/>.
+    /// </summary>
+    public Frontstelle? Front { get; init; }
+}
+
+/// <summary>
+/// Wo ein Gebäude an der Straßenfront beginnt: in der Parzelle <paramref name="Parzelle"/> (Kennung aus <see cref="Bauen.Stadtfronten"/>),
+/// <paramref name="Von"/> Meter nach ihrer vorderen linken Ecke entlang der Straße. Es reicht so weit, wie es breit ist, über die folgenden
+/// Parzellen desselben Abschnitts.
+/// </summary>
+public sealed record Frontstelle(string Parzelle, double Von);
 
 /// <summary>
 /// Ein neues Wohnhaus dieser Stufe bauen (mindestens die eigene Stufe, höchstens eine über dem Stand). Kosten: Hauswert der Stufe − Hauswert

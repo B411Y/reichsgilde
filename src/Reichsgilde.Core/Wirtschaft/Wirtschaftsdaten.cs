@@ -221,6 +221,12 @@ public sealed class Wirtschaftsdaten
     public Bauen.BauDaten? Bauen { get; init; }
 
     /// <summary>
+    /// Häuserzeilen an den Straßenfronten: Vorgaben der Fronten, Abriss-Geld für Kulissen und Einwohnerhäuser, Frist der Lücken (ab Datenversion 102,
+    /// Häuserzeilen PR 2). Fehlt der Abschnitt, kennt das Bauwesen keine Zeilen.
+    /// </summary>
+    public Bauen.ZeilenDaten? Zeilen { get; init; }
+
+    /// <summary>
     /// Belag der Wege: Tempo der Karren, Austritt, Verfall, Bauaufträge, Pflaster des Stadtrats (ab Datenversion 52; Kartenwerkstatt, Schritt 5d).
     /// Fehlt der Abschnitt, haben Wege im Spiel keinen Belag.
     /// </summary>
@@ -523,6 +529,7 @@ public sealed class Wirtschaftsdaten
         Lagen?.Pruefen(f, this);
         Wohnen?.Pruefen(f, Staende.Count, Waren, Meinungen?.Aktivitaeten.Keys, Betriebsarten.Count > 0 ? Betriebsarten.Values.Select(a => a.Beruf) : null);
         Bauen?.Pruefen(f, Wohnen);
+        Zeilen?.Pruefen(f);
         Wegebau?.Pruefen(f);
         Blitz?.Pruefen(f);
         Entscheidungen?.Pruefen(f);
