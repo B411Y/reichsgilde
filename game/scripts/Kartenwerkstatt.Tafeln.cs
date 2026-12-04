@@ -22,10 +22,9 @@ public partial class Kartenwerkstatt
     private const int Palettenbreite = 312, Leistenbreite = 60, Rechtsbreite = 400, Rand = 16, ObenAb = 80, UntenBis = 116;
     // UntenBis: Platz für die Hinweistafel unten mit drei Zeilen Tastenhilfe (Felsstück, lange Hilfen brechen um), ohne die Tafeln an den Seiten zu überdecken
 
-    /// <summary>Die Gruppen der Gebäude im Katalog links: Überschrift und die Arten, die dazugehören (Reihenfolge wie im Fahrplan).</summary>
+    /// <summary>Die Gruppen der Gebäude im Katalog links: Überschrift und die Arten, die dazugehören (Reihenfolge wie im Fahrplan). Einwohnerplätze fehlen seit den Häuserzeilen bewusst: neue lassen sich nicht mehr setzen, alte Karten laden weiter.</summary>
     private static readonly (string Titel, string[] Arten)[] Katalogteile =
     {
-        ("Einwohnerplätze", new[] { Bausteinart.Einwohnerplatz }),
         ("Sonderbauten", new[] { Bausteinart.Sonderbau }),
         ("Kulissen", new[] { Bausteinart.Kulisse }),
         ("Umland", new[] { Bausteinart.Umlandbetrieb, Bausteinart.Umlandstelle }),
