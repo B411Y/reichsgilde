@@ -57,7 +57,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 
 - FaceBuilder Low, vom Nutzer bearbeitet.
 - Textur aus Tripo nach dem Ablauf: Artwork, Gemini-Rundumansicht, Tripo, dann unser Rezept v3.
-- **Vorhanden sind zehn Köpfe** (Fassung v5): Zwerg Mann und Frau, Halbling Mann und Frau, Elb Mann und Frau, Ork Mann, Oger Mann, Mensch Mann und Frau (die beiden Menschen vorläufig). **Es fehlen** die übrigen Gesichter 2 bis 4 jedes Volkes und Geschlechts; ohne Kopf meldet der Editor „fehlt“ und die Partie lässt sich trotzdem starten.
+- **Vorhanden sind alle 36 Köpfe** (Fassung v6, Halsrand angeglichen, Elben mit Ohrnaht-Korrektur): je Volk (Mensch, Zwerg, Elb, Halbling) vier Gesichter für Mann und Frau; dazu zwei Ork- und zwei Ogerköpfe für Passanten und spätere Porträts (Orks und Oger sind nicht spielbar und erscheinen im Editor nicht). Die beiden Menschen m_m1 und m_w1 sind vorläufig. Ohne Kopf meldet der Editor „fehlt“ und die Partie lässt sich trotzdem starten.
 
 ## Vorschlag, offen
 
