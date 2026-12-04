@@ -46,7 +46,10 @@ public sealed class WechselDaten
     /// <summary>Gebühr auf den Umsatz des ganzen Marktes – auswärtige Kaufleute wechseln ihre Münzen.</summary>
     public double Gebuehr { get; init; } = 0.007;
 
-    /// <summary>So viele Schreiber braucht die Stadt, um alles Geld zu wechseln; mehr verdienen nichts dazu.</summary>
+    /// <summary>
+    /// So viele Schreiber braucht die Bezugsstadt (Einwohnerfaktor 1), um alles Geld zu wechseln; mehr verdienen nichts dazu.
+    /// Der Bedarf wächst mit der Stadt: <see cref="Bankwesen.BedarfSchreiber"/>.
+    /// </summary>
     public double BedarfSchreiber { get; init; } = 6;
 
     /// <summary>Faktor je Gebäudestufe.</summary>
@@ -302,9 +305,16 @@ public sealed class Bankwesen
     /// <summary>Umsatz des ganzen Marktes in einem Jahr (Angebot des letzten Spieljahres × Preis, mit den auswärtigen Händlern).</summary>
     public double Marktvolumen => _w.Markt.Staende.Sum(s => s.Gesamtangebot * s.Preis);
 
+    /// <summary>
+    /// So viele Schreiber braucht diese Stadt am Wechseltisch: der Wert aus den Daten × <see cref="Markt.Einwohnerfaktor"/>. Der Umsatz
+    /// des Marktes wächst mit demselben Faktor – so wechselt ein Schreiber in einer großen Stadt etwa so viel wie in
+    /// einer kleinen, solange nicht mehr Schreiber arbeiten, als die Stadt braucht.
+    /// </summary>
+    public double BedarfSchreiber => Daten.Wechsel.BedarfSchreiber * _w.Markt.Einwohnerfaktor;
+
     /// <summary>Wechselgebühr je Arbeitsminute eines Schreibers (vor Steuer, Stufe 1) – solange nicht zu viele Schreiber wechseln.</summary>
-    public double WechselJeMinute => IstAktiv
-        ? Daten.Wechsel.Gebuehr * Marktvolumen / _w.Daten.Allgemein.Arbeitsminuten / Daten.Wechsel.BedarfSchreiber
+    public double WechselJeMinute => IstAktiv && BedarfSchreiber > 0 // 0 in einer Stadt ohne Einwohner (einwohnerGrund 0, kein Haus wirtschaftet)
+        ? Daten.Wechsel.Gebuehr * Marktvolumen / _w.Daten.Allgemein.Arbeitsminuten / BedarfSchreiber
         : 0;
 
     /// <summary>
@@ -376,7 +386,7 @@ public sealed class Bankwesen
         var zins = (Math.Min(kasse, rahmen * wi.RahmenFaktor) - Math.Min(kasse, rahmen)) * Daten.Stadtzins
                    * b.Arbeitsminuten / _w.Daten.Allgemein.Arbeitsminuten;
         var gewicht = _w.Betriebe.Where(x => IstBankbetrieb(x) && x.Konto.IstAktiv).Sum(x => Leistung(x) * Stufenwert(Daten.Wechsel.JeStufe, x.Stufe));
-        var deckel = gewicht > 0 ? Math.Min(1, Daten.Wechsel.BedarfSchreiber / gewicht) : 0;
+        var deckel = gewicht > 0 ? Math.Min(1, BedarfSchreiber / gewicht) : 0;
         var wechsel = b.Arbeitsminuten * leistung * Stufenwert(Daten.Wechsel.JeStufe, b.Stufe) * WechselJeMinute * deckel * b.WechselFaktor
                       * Kundschaft(b) * (wi.WechselFaktor - 1);
         var ausfall = kasse * Daten.Ausfall.Chance * Daten.Ausfall.Anteil * b.AusfallFaktor * (1 - wi.AusfallFaktor);
@@ -592,7 +602,7 @@ public sealed class Bankwesen
         }
         // Wechsel: Mehr als der Bedarf der Stadt bringt nichts – dann teilen sich alle Schreiber die Gebühr.
         var gewicht = arbeit.Sum(a => a.Minuten * Stufenwert(Daten.Wechsel.JeStufe, a.B.Stufe));
-        var deckel = gewicht > 0 ? Math.Min(1, Daten.Wechsel.BedarfSchreiber * 60 / gewicht) : 0;
+        var deckel = gewicht > 0 ? Math.Min(1, BedarfSchreiber * 60 / gewicht) : 0;
         foreach (var (b, minuten) in arbeit)
         {
             // Die Schreiber betreuen in dieser Stunde den Rahmen ihrer Arbeitszeit; Zins je Jahr auf die Arbeitsminuten verteilt.
@@ -720,7 +730,7 @@ public sealed class Bankwesen
     {
         double Gewicht(Betrieb x) => x.LeistungProMinute * Stufenwert(Daten.Wechsel.JeStufe, x.Stufe);
         var alle = _w.Betriebe.Where(ImDienst).Sum(Gewicht);
-        var anteil = Gewicht(b) / Math.Max(alle, Daten.Wechsel.BedarfSchreiber);
+        var anteil = Gewicht(b) / Math.Max(alle, BedarfSchreiber);
         return Marktvolumen / (_w.Daten.Allgemein.Arbeitsminuten / 60.0) * anteil / UmsatzJeKaufmann;
     }
 

@@ -110,6 +110,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Häuserzeilen, 02.12.2026) Die freie Form auf dem 2-m-Raster (Startlos, Rückfall der KI, Oberfläche weit weg von einer Front) kennt den Abstand der Einzelhäuser vor der Mauer nicht; das fällt mit der freien Form weg (siehe Startlos und Kapazitätsprüfung).
 - (Häuserzeilen, 03.12.2026) Spielstände mit Datenversion 103, in denen nach einem Abriss schon eine Kulisse in ein anderes Haus hineingewachsen ist, werden beim Laden nicht geheilt (dritte Prüfung, N-2); neue Fälle entstehen nicht mehr.
 - (Häuserzeilen, 03.12.2026) `zeilenhaus:greybox` ist ein Sonderweg im Schlüsseltext von `fussGewicht`; eigene Karten bekommen 0,25 (dritte Prüfung, N-3). Später ein eigenes Feld, z. B. je Karte.
+- (Berufe global, 03.12.2026) Der Geldleiher liegt nach 20 Jahren auf allen drei Karten über dem Band ±10 % (Köln +14, Greybox +11, Probestadt +18 %), bei den Jahren im Ziel. Eine leicht niedrigere Wechselgebühr könnte das richten, ungeprüft; Entscheidung des Nutzers.
 
 ## Entscheidungen
 
@@ -373,3 +374,14 @@ Gemessen: main 58687265 (Datenversion 101) gegen `phase5/haeuserzeilen-karten` 4
 | Hauer | Nutzer, Frage 8: nein. Menschen, Zwerge, Elben und Halblinge setzen `hauer` nicht außerhalb ihres Volksrahmens (dort 0). Gilt im Editor (`Spanne`, `Verboten`) und beim Laden; Orks und Oger bleiben frei. | 03.12.2026 |
 | Orks und Oger | Orks und Oger werden nicht spielbar (Nutzer 03.12.2026). | 03.12.2026 |
 | Abstimmung der Berufe | Berufe werden global über alle Karten abgestimmt, nie nur für eine Karte. | 03.12.2026 |
+
+### Berufe global: Schreiberbedarf nach Stadtgröße, Wirt-Aufschlag 1,3 (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Grundlage | „Berufe werden global abgestimmt“ (Abschnitt „Sechs Gesichtsgene, Hauer, Spielbarkeit und Abstimmung der Berufe“, Zeile „Abstimmung der Berufe“). Nutzer 03.12.2026: V1 ja, V2 ja. | 03.12.2026 |
+| V1 Geldleiher | Bedarf an Schreibern = `wechsel.bedarfSchreiber` (6) × `Markt.Einwohnerfaktor` (`Bankwesen.BedarfSchreiber`), an allen vier Stellen: Gebühr je Minute, Deckel der Stunde, Schätzung der Einrichtung, Kaufleute im Bild. Alle Karten, keine Sonderregel, kein Schalter. | 03.12.2026 |
+| V2 Wirt | `gastwirtschaft.aufschlag` 1,25 → **1,3** (Nutzer 03.12.2026). Ersetzt die Entscheidung vom 30.11.2026 („Z2 für alle Berufe: Wirt gestärkt“): damals 1,25, weil 1,3 das Vermögen nach 20 Jahren auf +16,3 % brachte. Datenversion 104 → **105**. Sonst kein Wert geändert. | 03.12.2026 |
+| Alte Spielstände | Nichts Neues im Spielstand, Format bleibt. V1 gilt nach dem Laden auch in laufenden Partien, V2 nur in neuen (der Spielstand bringt seine Werte mit). Nachweis `GeldleiherStadtgroesseTests` (Datenversion 104, Spieler Geldleiher, drei Häuser): Der Stand lädt, Original und geladene Kopie rechnen unter demselben Code gleich weiter. Das ist kein Vergleich mit dem alten Programm: Eine laufende Partie ändert ihren Wechsel durch V1, sobald nicht genau vier Häuser wirtschaften (drei Häuser: Gebühr je Schreiber × 1/0,875). | 03.12.2026 |
+| Messung | Main 790a2020 + dieser PR, 30 Startwerte: Geldleiher Köln 6,8 → 9,2, Greybox 9,4, Probestadt 10,9 → 9,2 Jahre, Köln mit 4 Häusern 9,2; Wirt 11,9 / 11,7 / 12,5 → 11,8 / 10,3 / 11,2. Gleich wie im Plan. Tabelle in `docs/WIRTSCHAFTSMODELL.md`. | 03.12.2026 |
+| Nebenwirkungen | Geldleiher-Vermögen nach 20 Jahren +11 bis +18 % über dem Mittel, Alchimist Köln +0,9 Jahre (10,9, im Ziel), Wirt-Vermögen Greybox +12 %. | 03.12.2026 |
