@@ -78,13 +78,18 @@ public partial class Stadtansicht
     private static Volk? NeubauVolk(Stadtwirtschaft w, Konto? besitzer) => besitzer is null ? null : w.Familien.Von(besitzer)?.Oberhaupt.Volk;
 
     /// <summary>
-    /// Startoption <c>--neubaustufe=1…3</c> (mit <c>--neubauprobe=1</c>): alle neuen Wohnhäuser zeigen das Modell dieser Stufe, gleich welche
+    /// Startoption <c>--neubaustufe=1…5</c> (mit <c>--neubauprobe=1</c>): alle neuen Wohnhäuser zeigen das Modell dieser Stufe, gleich welche
     /// Stufe der Kern ihnen gibt – nur für Bilder und Klicktests (Einrichtung, Räume und Befehle richten sich weiter nach dem Kern).
     /// </summary>
-    private static readonly int NeubauStufeFest = int.TryParse(NeubauOption("--neubaustufe"), out var nstufe) && nstufe is >= 1 and <= 3 ? nstufe : 0;
+    private static readonly int NeubauStufeFest = int.TryParse(NeubauOption("--neubaustufe"), out var nstufe) && nstufe is >= 1 and <= 5 ? nstufe : 0;
 
-    /// <summary>Die bisherigen Wohnhausmodelle des Katalogs und die Stufe ihres Neubaus (Stufen 2 und 3: Branch phase5/neubau-mensch-st23).</summary>
-    private static readonly Dictionary<string, int> NeubauStufen = new() { [AltesWohnhaus] = 1, ["gebaeude/buergerhaus"] = 2, ["gebaeude/steinhaus"] = 3 };
+    /// <summary>Die Wohnhausmodelle des Katalogs und die Stufe ihres Neubaus (1 Fachwerkhaus … 3 Steinhaus, 4 Stadtpalais, 5 Stadthof; Kern-Stufe plus 1).
+    /// Stadtpalais und Stadthof haben keine alten Modelle mehr (gelöscht 04.12.2026): Der Katalog nennt dort schon das Haus der Menschen
+    /// (<c>wohnhaus_mensch_s4_g1</c>, <c>_s5_g1</c>), <see cref="NeubauModell"/> setzt das Haus des Volks ein.</summary>
+    private static readonly Dictionary<string, int> NeubauStufen = new()
+    {
+        [AltesWohnhaus] = 1, ["gebaeude/buergerhaus"] = 2, ["gebaeude/steinhaus"] = 3, ["gebaeude/neubau/wohnhaus_mensch_s4_g1"] = 4, ["gebaeude/neubau/wohnhaus_mensch_s5_g1"] = 5,
+    };
 
     /// <summary>
     /// Feste Zufallszahl eines Platzes (auf einen halben Meter gerundet): in jeder Partie und auf jedem Rechner dieselbe, anders
@@ -100,8 +105,9 @@ public partial class Stadtansicht
         }
     }
 
-    /// <summary>Die Grundform des Wohnhauses auf einem Platz: mit <c>--neubauform</c> die gewählte, sonst fest zufällig aus dem Platz.</summary>
-    private static int NeubauGrundform(Vector3 platz) => NeubauFormFest > 0 ? NeubauFormFest : 1 + (int)(NeubauPlatzSaat(platz) % NeubauGrundformen);
+    /// <summary>Die Grundform des Wohnhauses auf einem Platz: mit <c>--neubauform</c> die gewählte, sonst fest zufällig aus dem Platz.
+    /// Stadtpalais und Stadthof (Stufe 4 und 5) gibt es nur in Grundform 1.</summary>
+    private static int NeubauGrundform(Vector3 platz, int stufe) => stufe >= 4 ? 1 : NeubauFormFest > 0 ? NeubauFormFest : 1 + (int)(NeubauPlatzSaat(platz) % NeubauGrundformen);
 
     /// <summary>
     /// Welche Datei für das Wohnhaus eingesetzt wird: mit <c>--neubauprobe=1</c> das neue Haus in der Grundform des Platzes und der Stufe
@@ -110,12 +116,12 @@ public partial class Stadtansicht
     /// Stufen 2 und 3: nur, wenn die Grundform schon gebaut ist (sonst bleibt das bisherige Modell).
     private static string NeubauModell(string datei, Vector3 platz, Volk? volk = null)
     {
-        if (!NeubauProbeAn || !NeubauStufen.TryGetValue(datei, out var stufe)) return datei;
+        if (!NeubauStufen.TryGetValue(datei, out var stufe) || !NeubauProbeAn && stufe < 4) return datei; // Stadtpalais und Stadthof: nur Neubau, auch mit --neubauprobe=0
         volk = NeubauVolkFest ?? volk;
         if (NeubauStufeFest > 0) stufe = NeubauStufeFest;
-        var neu = NeubauWohnhausForm(NeubauGrundform(platz), stufe, volk);
-        if (volk is Volk.Zwerg or Volk.Elb or Volk.Halbling && !ResourceLoader.Exists($"res://assets/modelle/{neu}.glb")) neu = NeubauWohnhausForm(NeubauGrundform(platz), stufe); // Haus des Volks fehlt: Haus der Menschen
-        return ResourceLoader.Exists($"res://assets/modelle/{neu}.glb") ? neu : datei; // Rückfall auf das alte Modell, keine Lücke
+        var neu = NeubauWohnhausForm(NeubauGrundform(platz, stufe), stufe, volk);
+        if (volk is Volk.Zwerg or Volk.Elb or Volk.Halbling && !ResourceLoader.Exists($"res://assets/modelle/{neu}.glb")) neu = NeubauWohnhausForm(NeubauGrundform(platz, stufe), stufe); // Haus des Volks fehlt: Haus der Menschen
+        return ResourceLoader.Exists($"res://assets/modelle/{neu}.glb") ? neu : datei; // Rückfall auf das alte Modell (Stufen 1–3), keine Lücke
     }
 
     private static T NeubauTextur<T>(string name) where T : Resource => Vorladen.Laden<T>(NeubauTexturen + name)!; // aus dem Hintergrundladen (Vorladen.cs), sonst wie GD.Load
@@ -135,12 +141,13 @@ public partial class Stadtansicht
         if (innen) name = name[..^"_innen".Length];
         var stufe = System.Text.RegularExpressions.Regex.Match(name, "_s(\\d+)_g\\d+$") is { Success: true } m ? int.Parse(m.Groups[1].Value) : 1;
         name = System.Text.RegularExpressions.Regex.Replace(name, "_s\\d+_g\\d+$", "");
-        // die Hüllen von Bürgerhaus und Steinhaus haben je einen eigenen AO-Atlas mit größeren Zellen (tools/modelle/neubau/ao_atlas.json)
-        return innen ? name + "_innen" : stufe >= 2 ? $"{name}_s{stufe}" : name;
+        // die Hüllen von Bürgerhaus und Steinhaus haben je einen eigenen AO-Atlas mit größeren Zellen (tools/modelle/neubau/ao_atlas.json),
+        // Stadtpalais und Stadthof (Stufe 4 und 5) teilen sich je Volk einen („_s45“); ihre Wohnstuben liegen auf den Plätzen 12 und 13 der Innen-Gruppe
+        return innen ? name + "_innen" : stufe >= 4 ? $"{name}_s45" : stufe >= 2 ? $"{name}_s{stufe}" : name;
     }
 
     /// <summary>
-    /// Das Trim-Sheet eines Modells: Stufe 1 <c>trim</c> bzw. <c>innen_trim</c>, Stufen 2 und 3 <c>trim_s2</c>, <c>trim_s3</c> bzw.
+    /// Das Trim-Sheet eines Modells: Stufe 1 <c>trim</c> bzw. <c>innen_trim</c>, Stufen 2 und 3 <c>trim_s2</c>, <c>trim_s3</c> (Stufen 4 und 5 ebenfalls <c>trim_s3</c>) bzw.
     /// <c>innen_trim_s23</c> (gleiche Bänder, Ziegel bzw. Schiefer statt Stroh; tools/modelle/neubau/trimsheet_stufen.py), die Räume
     /// <c>raeume_innen_trim</c> (Stadtansicht.Wohnraeume.cs). Der AO-Atlas bleibt der der Gruppe.
     /// </summary>
@@ -156,7 +163,7 @@ public partial class Stadtansicht
         if (name.StartsWith("dom_")) return name.EndsWith("_innen") ? "dom_innen_trim" : name == "dom_evangelisch" ? "dom_evangelisch_trim" : "dom_trim";
         var innen = name.EndsWith("_innen");
         var stufe = System.Text.RegularExpressions.Regex.Match(name, @"_s(\d+)_g\d+") is { Success: true } m ? int.Parse(m.Groups[1].Value) : 1;
-        return (stufe <= 1 ? (innen ? "innen_trim" : "trim") : innen ? "innen_trim_s23" : $"trim_s{stufe}") + volk;
+        return (stufe <= 1 ? (innen ? "innen_trim" : "trim") : innen ? "innen_trim_s23" : $"trim_s{System.Math.Min(stufe, 3)}") + volk;
     }
 
     /// <summary>
@@ -271,7 +278,7 @@ public partial class Stadtansicht
         // fast neutrale Töne
         // Menschen Stufe 3 (Patrizierhaus, Nutzer 22.11.2026): im Putzband liegt heller Haustein (Werkstein, Mauer des Obergeschosses) – kein
         // Putzton darüber, der Stein wäre sonst ocker bzw. rosa
-        var putz = (datei.Contains("wohnhaus_zwerg_") || datei.Contains("wohnhaus_elb_") || datei.Contains("wohnhaus_halbling_") || datei.Contains("wohnhaus_mensch_s3_") ? NeubauStein : NeubauPutz)[saat % (uint)NeubauPutz.Length];
+        var putz = (datei.Contains("wohnhaus_zwerg_") || datei.Contains("wohnhaus_elb_") || datei.Contains("wohnhaus_halbling_") || datei.Contains("wohnhaus_mensch_s3_") || datei.Contains("wohnhaus_mensch_s4_") || datei.Contains("wohnhaus_mensch_s5_") ? NeubauStein : NeubauPutz)[saat % (uint)NeubauPutz.Length];
         var akzent = NeubauAkzent[(saat / 7) % (uint)NeubauAkzent.Length]; // liegt auf dem hellen Teilband „gestrichenes Holz“
         var ebenen = innen ? Steinebenen.InnenAusBlatt(NeubauBlatt(datei), NeubauGruppe(datei)) : Steinebenen.AusDatei(datei) ?? (0, 0);
         foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
@@ -645,7 +652,8 @@ public partial class Stadtansicht
                 var (spalte, zeile) = (i % 4, i / 4);
                 var mitte = ort + new Vector3((spalte - 1.5f) * 8.5f, 0, (zeile - 1.5f) * 11f);
                 // Ohne --neubauform steht je Spalte eine Grundform (1 bis 4), bei „beide“ in den zwei neuen Spalten je Haus die nächste
-                var neu = NeubauWohnhausForm(NeubauFormFest > 0 ? NeubauFormFest : teile[0] == "beide" ? 1 + (i / 4 * 2 + spalte) % NeubauGrundformen : spalte + 1, NeubauStufeFest > 0 ? NeubauStufeFest : 1, NeubauVolkFest);
+                var reihenstufe = NeubauStufeFest > 0 ? NeubauStufeFest : 1;
+                var neu = NeubauWohnhausForm(reihenstufe >= 4 ? 1 : NeubauFormFest > 0 ? NeubauFormFest : teile[0] == "beide" ? 1 + (i / 4 * 2 + spalte) % NeubauGrundformen : spalte + 1, reihenstufe, NeubauVolkFest);
                 var datei = teile[0] switch { "neu" => neu, "beide" => spalte < 2 ? AltesWohnhaus : neu, _ => AltesWohnhaus };
                 var g = new Node3D { Name = $"Neubaureihe_{i}", Position = AufFundament(mitte, 0, new Vector2(8, 10)) };
                 AddChild(g);

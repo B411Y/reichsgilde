@@ -68,6 +68,14 @@ static class SteinebenenTests
             Pruefe.Wahr(Steinebenen.AusDatei("gebaeude/neubau/wohnhaus_halbling_s1_g3") == (Steinebenen.Ebene(Volk.Halbling, 1), halbling), "Halbling S1 (eigener AO-Atlas)");
             Pruefe.Wahr(Steinebenen.AusDatei("gebaeude/neubau/wohnhaus_halbling_s2_g1") == (Steinebenen.Ebene(Volk.Halbling, 2), halblingS2), "Halbling S2 (eigene Ebene, eigener AO-Atlas)");
             Pruefe.Wahr(Steinebenen.AusDatei("gebaeude/neubau/wohnhaus_halbling_s3_g4") == (Steinebenen.Ebene(Volk.Halbling, 3), halblingS3), "Halbling S3 (eigene Ebene, eigener AO-Atlas)");
+            // Stadtpalais (S4) und Stadthof (S5): Steinebene der Stufe 3, eigene AO-Gruppe je Volk (Atlas _s45, Plätze 0 und 1)
+            foreach (var v in new[] { ("mensch", Volk.Mensch), ("zwerg", Volk.Zwerg), ("elb", Volk.Elb), ("halbling", Volk.Halbling) })
+            {
+                var ao45 = System.Array.IndexOf(Steinebenen.AoGruppen, $"wohnhaus_{v.Item1}_s45");
+                Pruefe.Wahr(ao45 >= 12, $"{v.Item1}: AO-Gruppe _s45 steht hinter den Gruppen der Stufen 1–3");
+                Pruefe.Wahr(Steinebenen.AusDatei($"gebaeude/neubau/wohnhaus_{v.Item1}_s4_g1") == (Steinebenen.Ebene(v.Item2, 3), ao45), $"{v.Item1} S4: Ebene der Stufe 3, AO _s45");
+                Pruefe.Wahr(Steinebenen.AusDatei($"gebaeude/neubau/wohnhaus_{v.Item1}_s5_g1") == (Steinebenen.Ebene(v.Item2, 3), ao45), $"{v.Item1} S5: Ebene der Stufe 3, AO _s45");
+            }
             Pruefe.Wahr(Steinebenen.AusDatei("gebaeude/neubau/wohnhaus_mensch_s1_g1_innen") is null, "innen gehört nicht ins Häuser-Array");
             Pruefe.Wahr(Steinebenen.AusDatei("gebaeude/neubau/rathaus") is null, "Rathaus hat ein eigenes Array");
         }),
