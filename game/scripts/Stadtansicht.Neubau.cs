@@ -91,6 +91,13 @@ public partial class Stadtansicht
         [AltesWohnhaus] = 1, ["gebaeude/buergerhaus"] = 2, ["gebaeude/steinhaus"] = 3, ["gebaeude/neubau/wohnhaus_mensch_s4_g1"] = 4, ["gebaeude/neubau/wohnhaus_mensch_s5_g1"] = 5,
     };
 
+    /// <summary>Die belegte Fläche (Breite, Tiefe in Metern) eines Stadtpalais (Stufe 4: 12 x 10) oder Stadthofs (Stufe 5: 16 x 14) nach dem Dateinamen; null für alle anderen Häuser.</summary>
+    private static Vector2? NeubauGrundflaeche(string datei)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(datei, "_s([45])_g\\d+$");
+        return !m.Success ? null : m.Groups[1].Value == "4" ? new Vector2(12, 10) : new Vector2(16, 14);
+    }
+
     /// <summary>
     /// Feste Zufallszahl eines Platzes (auf einen halben Meter gerundet): in jeder Partie und auf jedem Rechner dieselbe, anders
     /// als <c>HashCode.Combine</c>, das je Programmstart anders würfelt. Nur Darstellung – der Kern kennt die Grundform nicht.

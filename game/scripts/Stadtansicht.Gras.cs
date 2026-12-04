@@ -165,7 +165,7 @@ public partial class Stadtansicht
     /// </summary>
     private void GrasBild()
     {
-        var an = GrasAn && _raum is null && _gelaendeKnoten is not null && _randKnoten is not null && GrasLaden();
+        var an = GrasAn && _raum is null && !NeubauInnenAktiv && _gelaendeKnoten is not null && _randKnoten is not null && GrasLaden();
         if (_grasWurzel is not null && IsInstanceValid(_grasWurzel)) _grasWurzel.Visible = an;
         if (!an) return;
         if (_grasWurzel is null || !IsInstanceValid(_grasWurzel))
@@ -426,6 +426,14 @@ public partial class Stadtansicht
         if (_wirtschaft is not null)
             foreach (var p in _gebautePlaetze) liste.Add((new Vector2(p.Mitte.X, p.Mitte.Z), p.Drehung, p.Groesse / 2));
         foreach (var zeile in _zeilenSperren.Values) liste.AddRange(zeile); // Häuser der Zeilen (Stadtansicht.Zeilenstadt.cs)
+        // Stadtpalais und Stadthof (Neubau Stufe 4 und 5): die Fläche des Modells, auch wo ein Bild mit --neubaustufe ein größeres Haus auf einen kleineren Platz
+        // stellt – sonst wüchsen Gras und Gärten in der Wohnstube (Stadtansicht.Neubau.cs)
+        foreach (var haus in _neubauHaeuser.Values)
+        {
+            if (!IsInstanceValid(haus) || !haus.HasMeta("neubau_datei")) continue;
+            var groesse = NeubauGrundflaeche(haus.GetMeta("neubau_datei").AsString());
+            if (groesse is { } g) liste.Add((new Vector2(haus.GlobalPosition.X, haus.GlobalPosition.Z), haus.GlobalRotation.Y, g / 2));
+        }
         return liste;
     }
 
