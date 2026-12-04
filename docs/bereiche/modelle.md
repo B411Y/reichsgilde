@@ -4,6 +4,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Offen
 
+- (von Modelle) Elben- und Orkköpfe: Bei Ohrregler 255 zeigt das Ohrläppchen Schlieren; die Korrektur v6p liegt bereit (`/home/claude/archiv/koepfe_v6p_0412/koepfe_v6p/`), Entscheidung des Nutzers ausstehend, noch nicht übernommen.
 - (von Teamleiter) Umstellung auf den malerischen Realismus abgeschlossen (Schritte 1 bis 5). Reste: Waren-Icons in `modelle/oberflaeche` kommen mit dem UI-Neudesign; Himmel-Farben in `himmel*.gdshader` und `wetter.gdshaderinc` wären Sache von darstellung; Entscheidung des Nutzers über die alten Einzelblätter (Liste `docs/modelle/malerisch_rest/einzelblaetter_liste.md`, 25 Blätter, ca. 255 MB, nicht gelöscht).
 - (von Modelle) Neuer Dom im Spiel noch nicht im Bild geprüft (Kölner Hülle, probestadt ohne Dom); nur die Blattvorschauen sind angesehen.
 - (von Modelle) Die Einzelblätter `neubau/*trim*.png` (Häuser, Innen, `rathaus_trim_*`) werden zur Laufzeit nicht geladen und liegen noch im alten Stil; sie sind nur Quelle der Ebenen. Löschen oder gleich umrechnen, sobald die Ebenen nicht mehr aus dem Git-Stand `411cdbcf` entstehen sollen. Innenblätter sind nur sanft gemalt (Teppich, Karte, Bücher, Schachbrett würden mit einer Rampe verlieren); Wunsch nach stärkerem Look: Bänder je Innenblatt einzeln zuordnen.
@@ -259,6 +260,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Lippen | `lippen_anteil` in `editor_koepfe.json` von 0,6 auf 1,0: Mit 0,6 ist die Lippe auf sehr dunkler Haut heller als die Haut (Messung am PC, fünf Hauttöne); der Nutzer hat die Messung abgenommen („das mit den Lippen hat jetzt gepasst“) | 04.12.2026 |
 | Haarfarbe | Das Spiel hat keinen Bart- oder Haar-Shader und keine TressFX-Haare (nur Dank-Eintrag); deshalb kein globaler Parameter `haarfarbe` gebaut. Kommt mit dem ersten Haar-Shader (darstellung) | 04.12.2026 |
 | Herkunft | Protokollzeilen je Kopf (GLB, Maske, JSON) mit denselben Quellen wie v5 plus Halsrand-Skript und Ohrnaht-Korrektur; Tripo-Kette je Volk gilt für alle Köpfe des Volkes, je Kopf nicht einzeln geprüft | 04.12.2026 |
+| Zwergkopf z_m4 | Grau-grünlicher Stich im Untergesicht behoben (Fassung v6p, nur Albedo: a/b im Untergesicht auf Wangenwert x 0,92 angehoben, L unverändert); GLB ersetzt unter altem Namen `z_m4_kopf_v6.glb`, Hautbezug und Maske unverändert. Elben/Orks aus v6p nicht übernommen | 04.12.2026 |
 
 ### Zehn Standardköpfe im Charaktereditor (Branch phase5/charaktereditor-gesamt)
 
