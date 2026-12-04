@@ -159,6 +159,16 @@ static class KartenwerkstattTests
             Pruefe.Gleich(string.Join(",", kennungen), string.Join(",", e.Gebaeude.Select(g => g.Kennung)));
         }),
 
+        ("Kartenwerkstatt: Eine alte Karte mit Einwohnerplatz lässt sich weiter laden und wieder schreiben (die Palette bietet keine neuen mehr an)", () =>
+        {
+            var e = GreyboxMit(j => j["gebaeude"]!.AsArray().Add(JsonNode.Parse("{\"kennung\": \"Alt1\", \"katalog\": \"einwohnerplatz_ring\", \"name\": \"Alter Platz\", \"punkt\": [0, 0], \"drehung\": 0}")));
+            var g = e.GebaeudeMit("Alt1");
+            Pruefe.Wahr(g != null, "der alte Einwohnerplatz ist geladen");
+            Pruefe.Gleich(Bausteinart.Einwohnerplatz, g!.Art);
+            Pruefe.Wahr(Oeffnen("greybox").ZuJson() == Text("greybox"), "Greybox bleibt unverändert");
+            Pruefe.Wahr(Kartenentwurf.AusJson(e.ZuJson(), Katalog.Value).GebaeudeMit("Alt1") != null, "wieder geschrieben und geladen");
+        }),
+
         ("Kartenwerkstatt: Die Geschichte hält höchstens 200 Schritte, ältere fallen weg", () =>
         {
             var e = Oeffnen("greybox");

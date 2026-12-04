@@ -393,7 +393,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Häuserzeilen PR 5) Die Häuser der Zeilen lassen sich nicht betreten (wie die Einwohnerhäuser vorher; anklicken geht seit „Reste der Häuserzeilen“); Seitenfenster des Spielerhauses innen bleiben, auch wenn außen ein Nachbar steht (Konzept 4.6, „blinde Seitenwände“) – eigener Schritt.
 - (Häuserzeilen PR 5) Kulissen auf Resten unter 4 m (3 m nach dem Anschneiden) bleiben leer, es gibt kein 3-m-Modul (`k_g3`); ungerade Reste (5, 7 m) bekommen das nächst kleinere Haus, bündig links von der Straße aus, mit 1 m Spalt.
 - (von Modelle) Für Stadtpalais (Stufe 4) und Stadthof (Stufe 5) gibt es unter `game/assets/modelle/gebaeude/neubau/` nur die alten Modelle; die Neubau-Wohnhäuser enden bei Stufe 3 (`wohnhaus_<volk>_s1` bis `s3`). Sobald `wohnhaus_<volk>_s4`/`_s5` (oder ein Satz je Volk) vorliegen, bindet `NeubauModell` sie nach demselben Schema ein; ohne Auftrag nichts modelliert.
-- (Werkstatt-Palette) Die Gruppe „Gebäude“ bietet weiter „Einwohnerplätze“ an (`Kartenwerkstatt.Tafeln.cs`); der Kern kennt sie noch (Einwohnerschaft, Blitz), die Zeilenstadt ersetzt sie aber. Ob die Palette sie noch zeigen soll, entscheidet der Nutzer.
 - (--laden) Ein Spielstand, der sich nicht laden lässt (alte Version), schreibt nur eine Zeile ins Protokoll und startet still eine neue Partie (`Hauptszene.SimulationAufbauen`); für Tests unauffällig, eine sichtbare Meldung wäre eine eigene Kleinigkeit.
 - (Neubau-Wohnhäuser Standard) Stadtpalais (Stufe 4) und Stadthof (Stufe 5) haben kein Neubau-Modell und stehen im alten Modell neben den neuen Häusern; Orks und Oger wohnen im Haus der Menschen (kein eigenes Modell, nichts erfunden).
 - (Häuserzeilen, Klicktest 03.12.2026) Blitzschlag in ein Zeilenhaus: `ModellBei` nimmt kein Nachbarmodell mehr, der Brand mit Ruß und Flammen fehlt aber, weil das Haus Teil des Abschnittsnetzes ist (`BrandAnbringen` braucht eine `ModellInstanz`). Zeilenhäuser bräuchten eine eigene Brandstelle am Netz.
@@ -401,6 +400,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von kern) Text der Prüfhilfe `--zeilenbau` bei zu wenig Geld: „Der Abriss kostet 600 Gulden, zusammen mit dem Bau 600“ – Bau und Abriss einzeln prüfen.
 
 ## Entscheidungen
+
+### Werkstatt-Palette ohne Einwohnerplätze (Branch phase5/werkstatt-einwohnerplaetze, 04.12.2026)
+
+| Frage | Entscheidung | Stand |
+|---|---|---|
+| Einwohnerplätze in der Palette | Die Gruppe „Gebäude“ bietet keine „Einwohnerplätze“ mehr an (`Katalogteile` in `Kartenwerkstatt.Tafeln.cs`); die Zeilenstadt ersetzt sie (Nutzer, 04.12.2026, Frage B). Vorhandene Einwohnerplätze alter Karten bleiben ladbar und bearbeitbar (Lage-Auswahl in den Eigenschaften), der Kern ist unberührt; Test lädt eine Karte mit Einwohnerplatz | gebaut |
 
 ### Reste der Häuserzeilen (Branch phase5/zeilen-reste, 04.12.2026)
 
