@@ -256,6 +256,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Editor | `editor_koepfe.json` hat 36 Zeilen (Namen wie im Kopfkatalog, `zwerg_m2` usw., Hautbezug aus `_v6_hautbezug.json`). Orks und Oger sind nicht spielbar und erscheinen im Editor nicht; ihre Köpfe sind für Passanten und spätere Porträts da | 04.12.2026 |
 | Import | Wie bei v5: `gltf/embedded_image_handling=2`, `texture_map_mode=0` in jeder `.glb.import`, keine ausgelagerten Bilder | 04.12.2026 |
 | Größe | Zuwachs im Verlauf rund 140 MB (36 Köpfe), im Arbeitsbaum netto etwa +106 MB gegen die zehn v5-Köpfe; unter der Grenze von 150 MB | 04.12.2026 |
+| Lippen | `lippen_anteil` in `editor_koepfe.json` von 0,6 auf 1,0: Mit 0,6 ist die Lippe auf sehr dunkler Haut heller als die Haut (Messung am PC, fünf Hauttöne); der Nutzer hat die Messung abgenommen („das mit den Lippen hat jetzt gepasst“) | 04.12.2026 |
 | Haarfarbe | Das Spiel hat keinen Bart- oder Haar-Shader und keine TressFX-Haare (nur Dank-Eintrag); deshalb kein globaler Parameter `haarfarbe` gebaut. Kommt mit dem ersten Haar-Shader (darstellung) | 04.12.2026 |
 | Herkunft | Protokollzeilen je Kopf (GLB, Maske, JSON) mit denselben Quellen wie v5 plus Halsrand-Skript und Ohrnaht-Korrektur; Tripo-Kette je Volk gilt für alle Köpfe des Volkes, je Kopf nicht einzeln geprüft | 04.12.2026 |
 
