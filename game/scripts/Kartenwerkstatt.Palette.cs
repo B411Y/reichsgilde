@@ -23,7 +23,7 @@ public partial class Kartenwerkstatt
         new("wasser", "Wasser", "wasser", Key.Key4, "Flüsse, Bäche, Seen, Teiche, Fähren und Häfen. Brücken und Furten entstehen von selbst.", true),
         new("wege", "Wege", "wege", Key.Key5, "Straßen, Gassen und Pfade zeichnen – von der Landstraße bis zum Fußweg.", true),
         new("flaechen", "Flächen und Natur", "flaechen", Key.Key6, "Bauzonen, Wald, Streu, Felder und Aussparungen; Pinsel, Radierer und einzelne Pflanzen.", true),
-        new("gebaeude", "Gebäude", "gebaeude", Key.Key7, "Werkstatt-, Wohnhaus- und Einwohnerplätze, Sonderbauten, Kulissen und Umland.", true),
+        new("gebaeude", "Gebäude", "gebaeude", Key.Key7, "Werkstatt- und Wohnhausplätze, Sonderbauten, Kulissen und Umland.", true),
         new("mauer", "Mauer und Tore", "mauer", Key.Key8, "Stadtmauern ziehen und Tore hineinsetzen.", true),
         new("start", "Start", "start", Key.Key9, "Startbelegung: wo der Spieler und die KI-Häuser am Start wohnen und arbeiten.", false),
         new("pruefen", "Prüfen", "pruefen", Key.Key0, "Die Prüfliste ein- oder ausblenden. Der Zähler zeigt Fehler und Hinweise der Karte nach den Kartenregeln (läuft nach jeder Änderung von selbst).", false),

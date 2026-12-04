@@ -158,7 +158,10 @@ public partial class BauAnzeige : PanelContainer
     public void Waehlen(string name, Func<double, double, int, BauBefehl> erzeuger)
     {
         if (_stadt is null) return;
-        _gewaehlt = (name, erzeuger, erzeuger(0, 0, 0));
+        var beispiel = erzeuger(0, 0, 0);
+        // Ein Rohname wie „wohnhaus:1“ (Startoption --bauen) zeigt die Tafel nie: sie nennt das Gebäude beim Namen
+        if (name.Contains(':') && _spieler is not null && _simulation?.Wirtschaft is { } w && OhneOrt(w, beispiel).Gebaeude is { Length: > 0 } lesbar) name = lesbar;
+        _gewaehlt = (name, erzeuger, beispiel);
         _stadt.BauPlatzieren(erzeuger);
         Aufbauen(erzwingen: true);
     }
