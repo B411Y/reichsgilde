@@ -28,11 +28,10 @@ public partial class HafenAnzeige : PanelContainer
     /// <summary>Die Reiter in ihrer Reihenfolge.</summary>
     public enum Reiter { Schiffe, Staedte }
 
-    private const int Breite = 420;
-    private static readonly Color Gold = new(0.95f, 0.82f, 0.45f);
-    private static readonly Color Grau = new(0.75f, 0.75f, 0.75f);
-    private static readonly Color Rot = new(0.95f, 0.45f, 0.4f);
-    private static readonly Color Gruen = new(0.55f, 0.85f, 0.5f);
+    // Farben, Schriften, Abstände und Maße der Tafel stehen im Thema der Fenster (fenster_thema.tres, Typen „Tafel…“ und FensterMasse „hafen_…“)
+    private static int Breite => FensterStil.Mass("hafen_breite");
+    /// <summary>Beschriftungen im Kasten eines Schiffs sind um den Einzug schmaler als die Tafel.</summary>
+    private static int KastenBreite => Breite - FensterStil.Mass("hafen_kasten_abzug");
 
     private Simulation? _simulation;
     private Konto? _spieler;
@@ -105,44 +104,32 @@ public partial class HafenAnzeige : PanelContainer
 
     public override void _Ready()
     {
-        AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.16f, 0.15f, 0.13f, 0.97f),
-            CornerRadiusTopLeft = 4, CornerRadiusTopRight = 4, CornerRadiusBottomLeft = 4, CornerRadiusBottomRight = 4,
-        });
-        var rand = new MarginContainer();
-        foreach (var seite in new[] { "left", "right", "top", "bottom" })
-            rand.AddThemeConstantOverride($"margin_{seite}", 16);
+        var rand = new MarginContainer { ThemeTypeVariation = "TafelRand" };
         AddChild(rand);
-        var spalte = new VBoxContainer { CustomMinimumSize = new Vector2(Breite, 0) };
-        spalte.AddThemeConstantOverride("separation", 8);
+        var spalte = new VBoxContainer { ThemeTypeVariation = "TafelSpalte", CustomMinimumSize = new Vector2(Breite, 0) };
         rand.AddChild(spalte);
 
         var kopf = new HBoxContainer();
         spalte.AddChild(kopf);
-        _titel = Hauptmenue.Text(kopf, "Hafen", 20, Gold);
+        _titel = FensterStil.Text(kopf, "Hafen", "TafelTitel");
         _titel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(52, 0) }); // Platz für Festhalten und ✕ des Fensterrahmens
-        _fluss = Hauptmenue.Text(spalte, "", 13, Grau, umbruchBreite: Breite);
+        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(FensterStil.Mass("tafel_kopf_platz"), 0) }); // Platz für Festhalten und ✕ des Fensterrahmens
+        _fluss = FensterStil.Text(spalte, "", "TafelNeben", umbruchBreite: Breite);
 
-        _reiter = new TabContainer { FocusMode = FocusModeEnum.None, ClipTabs = false };
-        _reiter.AddThemeFontSizeOverride("font_size", 14);
+        _reiter = new TabContainer { ThemeTypeVariation = "TafelReiter", FocusMode = FocusModeEnum.None, ClipTabs = false };
         _reiter.TabChanged += _ => _aufbau = "";
         spalte.AddChild(_reiter);
         _schiffsSeite = Seite("Schiffe");
         _staedteSeite = Seite("Ferne Städte");
 
-        _ruhtSeite = new VBoxContainer { Visible = false };
-        _ruhtSeite.AddThemeConstantOverride("separation", 8);
+        _ruhtSeite = new VBoxContainer { ThemeTypeVariation = "TafelSpalte", Visible = false };
         spalte.AddChild(_ruhtSeite);
-        _ruhtText = Hauptmenue.Text(_ruhtSeite, "", 13, Grau, umbruchBreite: Breite);
+        _ruhtText = FensterStil.Text(_ruhtSeite, "", "TafelNeben", umbruchBreite: Breite);
         _handeln = new Button { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin, Text = "Waren handeln" };
         _handeln.Pressed += () => MarktGewuenscht?.Invoke();
         _ruhtSeite.AddChild(_handeln);
-        _ausfuhrKopf = Hauptmenue.Text(_ruhtSeite, "", 12, Grau, umbruchBreite: Breite);
-        _ausfuhr = new HFlowContainer { Visible = false, CustomMinimumSize = new Vector2(Breite, 0) };
-        _ausfuhr.AddThemeConstantOverride("h_separation", 4);
-        _ausfuhr.AddThemeConstantOverride("v_separation", 4);
+        _ausfuhrKopf = FensterStil.Text(_ruhtSeite, "", "TafelNeben", umbruchBreite: Breite);
+        _ausfuhr = new HFlowContainer { ThemeTypeVariation = "TafelFlussDicht", Visible = false, CustomMinimumSize = new Vector2(Breite, 0) };
         _ruhtSeite.AddChild(_ausfuhr);
 
         Rollbereich.Einhuellen(this);
@@ -152,8 +139,7 @@ public partial class HafenAnzeige : PanelContainer
 
     private VBoxContainer Seite(string name)
     {
-        var seite = new VBoxContainer { Name = name };
-        seite.AddThemeConstantOverride("separation", 6);
+        var seite = new VBoxContainer { ThemeTypeVariation = "TafelSeite", Name = name };
         _reiter.AddChild(seite);
         return seite;
     }
@@ -295,24 +281,22 @@ public partial class HafenAnzeige : PanelContainer
             _kaufen.Pressed += () => Befehlen(new SchiffKaufen(_hafen));
             _schiffsSeite.AddChild(_kaufen);
             _kaufBeschreibung = beschreibung;
-            if (eigene.Count == 0) Hauptmenue.Text(_schiffsSeite, beschreibung, 12, Grau, umbruchBreite: Breite);
+            if (eigene.Count == 0) FensterStil.Text(_schiffsSeite, beschreibung, "TafelNeben", umbruchBreite: Breite);
         }
 
         if (w.Befugnisse.IstZollfrei(_spieler!))
-            Hauptmenue.Text(_schiffsSeite, "Als Zöllner zahlen eure Schiffe am eigenen Hafen keinen Zoll: Die erste Zollstelle jeder Fahrt gehört der Stadt und ist für euch frei.",
-                13, Gold, umbruchBreite: Breite);
+            FensterStil.Text(_schiffsSeite, "Als Zöllner zahlen eure Schiffe am eigenen Hafen keinen Zoll: Die erste Zollstelle jeder Fahrt gehört der Stadt und ist für euch frei.", "TafelAkzent", umbruchBreite: Breite);
         if (eigene.Count == 0)
-            Hauptmenue.Text(_schiffsSeite, "Ihr habt hier noch kein Schiff. Ein Flussschiff bringt Waren zu den fernen Städten am Fluss und kauft dort ein, " +
-                                            "was es daheim nicht oder nur teuer gibt.", 13, Grau, umbruchBreite: Breite);
+            FensterStil.Text(_schiffsSeite, "Ihr habt hier noch kein Schiff. Ein Flussschiff bringt Waren zu den fernen Städten am Fluss und kauft dort ein, " +
+                                            "was es daheim nicht oder nur teuer gibt.", "TafelNeben", umbruchBreite: Breite);
         foreach (var schiff in eigene)
         {
             var gewaehlt = schiff.Name == _gewaehlt;
             var knopf = new Button
             {
-                Text = schiff.Name, ToggleMode = true, ButtonPressed = gewaehlt, FocusMode = FocusModeEnum.None, Alignment = HorizontalAlignment.Left,
+                ThemeTypeVariation = "TafelKnopf", Text = schiff.Name, ToggleMode = true, ButtonPressed = gewaehlt, FocusMode = FocusModeEnum.None, Alignment = HorizontalAlignment.Left,
                 TooltipText = gewaehlt ? "Zuklappen" : "Aufklappen: Auftrag, Geleit, Verkaufen",
             };
-            knopf.AddThemeFontSizeOverride("font_size", 15);
             var name = schiff.Name;
             knopf.Pressed += () =>
             {
@@ -320,7 +304,7 @@ public partial class HafenAnzeige : PanelContainer
                 _aufbau = "";
             };
             _schiffsSeite.AddChild(knopf);
-            _schiffsTexte.Add((schiff, Hauptmenue.Text(_schiffsSeite, "", 13, umbruchBreite: Breite)));
+            _schiffsTexte.Add((schiff, FensterStil.Text(_schiffsSeite, "", "TafelText", umbruchBreite: Breite)));
             if (gewaehlt)
             {
                 if (schiff.Zustand == SchiffZustand.AmKai) AuftragAufbauen(w, schiff);
@@ -329,7 +313,7 @@ public partial class HafenAnzeige : PanelContainer
             _schiffsSeite.AddChild(new HSeparator());
         }
 
-        _fremde = Hauptmenue.Text(_schiffsSeite, "", 12, Grau, umbruchBreite: Breite);
+        _fremde = FensterStil.Text(_schiffsSeite, "", "TafelNeben", umbruchBreite: Breite);
         SchiffeNachziehen(w);
     }
 
@@ -378,11 +362,10 @@ public partial class HafenAnzeige : PanelContainer
         };
 
         // Oben das Ergebnis: erwarteter Gewinn, Vorschlag und Auftrag; darunter Geleit, Wiederholen und die Fracht im Einzelnen
-        var gewinn = Hauptmenue.Text(kasten, "", 14, umbruchBreite: Breite - 20);
+        var gewinn = FensterStil.Text(kasten, "", "TafelText", umbruchBreite: KastenBreite);
         gewinn.MouseFilter = MouseFilterEnum.Stop;
 
-        var knoepfe = new HBoxContainer();
-        knoepfe.AddThemeConstantOverride("separation", 8);
+        var knoepfe = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
         kasten.AddChild(knoepfe);
         var vorschlag = new Button { Text = "Vorschlag", FocusMode = FocusModeEnum.None,
                                      TooltipText = "Füllt die Fracht mit dem einträglichsten Auftrag für dieses Ziel (Ware vom Markt, zu heutigen Preisen, so weit das Geld reicht)." };
@@ -394,37 +377,34 @@ public partial class HafenAnzeige : PanelContainer
         knoepfe.AddChild(erteilen);
 
         var geleit = GeleitWahl(w, schiff, kasten);
-        var wiederholen = new CheckBox { Text = "Wiederholen (nach der Rückkehr mit demselben Auftrag wieder los)", ButtonPressed = e.Wiederholen, FocusMode = FocusModeEnum.None };
-        wiederholen.AddThemeFontSizeOverride("font_size", 13);
+        var wiederholen = new CheckBox { ThemeTypeVariation = "TafelHaken", Text = "Wiederholen (nach der Rückkehr mit demselben Auftrag wieder los)", ButtonPressed = e.Wiederholen, FocusMode = FocusModeEnum.None };
         wiederholen.Toggled += an => e.Wiederholen = an;
         kasten.AddChild(wiederholen);
 
-        var laderaum = Hauptmenue.Text(kasten, "", 12, Grau, umbruchBreite: Breite - 20);
+        var laderaum = FensterStil.Text(kasten, "", "TafelNeben", umbruchBreite: KastenBreite);
         // Fracht: je Ware, die die Stadt kauft (hin) bzw. verkauft (zurück), eine Menge
         if (stadt is not null)
         {
             var hoechstens = schiff.Daten.Gesamtkapazitaet;
             void Fracht(string ueberschrift, IEnumerable<string> waren, Dictionary<string, int> mengen, bool hin)
             {
-                Hauptmenue.Text(kasten, ueberschrift, 13, Gold);
-                var gitter = new GridContainer { Columns = 2 };
-                gitter.AddThemeConstantOverride("h_separation", 8);
+                FensterStil.Text(kasten, ueberschrift, "TafelAkzent");
+                var gitter = new GridContainer { Columns = 2, ThemeTypeVariation = "TafelRasterPaar" };
                 kasten.AddChild(gitter);
                 foreach (var ware in waren.OrderBy(x => x, StringComparer.Ordinal))
                 {
-                    var zeile = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-                    zeile.AddThemeConstantOverride("separation", 6);
+                    var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng", SizeFlagsHorizontal = SizeFlags.ExpandFill };
                     gitter.AddChild(zeile);
                     var bild = WarenIcons.Bild(ware, 20);
                     bild.SizeFlagsVertical = SizeFlags.ShrinkCenter;
                     zeile.AddChild(bild);
-                    var text = Hauptmenue.Text(zeile, ware, 12);
+                    var text = FensterStil.Text(zeile, ware, "TafelText");
                     text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                    text.CustomMinimumSize = new Vector2(270, 0);
+                    text.CustomMinimumSize = new Vector2(FensterStil.Mass("hafen_ware_breite"), 0);
                     text.MouseFilter = MouseFilterEnum.Stop;
                     bedienung.Zeilen.Add((ware, text, hin));
                     var menge = new SpinBox { MinValue = 0, MaxValue = hoechstens, Step = 1, CustomArrowStep = schiff.Daten.KapazitaetJeSorte / 3.0,
-                                              Value = mengen.GetValueOrDefault(ware), CustomMinimumSize = new Vector2(84, 0),
+                                              Value = mengen.GetValueOrDefault(ware), CustomMinimumSize = new Vector2(FensterStil.Mass("hafen_menge"), 0),
                                               TooltipText = $"Stück (je Laderaum eine Ware, bis {schiff.Daten.KapazitaetJeSorte})" };
                     menge.ValueChanged += wert =>
                     {
@@ -456,8 +436,8 @@ public partial class HafenAnzeige : PanelContainer
         {
             string Liste(IReadOnlyDictionary<string, int> fracht) =>
                 fracht.Any(x => x.Value > 0) ? string.Join(", ", fracht.Where(x => x.Value > 0).Select(x => $"{x.Value} {x.Key}")) : "leer";
-            Hauptmenue.Text(kasten, $"Auftrag: nach {a.Ziel} · hin {Liste(a.Hinfracht)} · zurück {Liste(a.Rueckfracht)}" +
-                                    (a.Betrieb is { } b ? $" · Lager {b}" : " · Markt") + (a.Wiederholen ? " · wiederholt sich" : ""), 13, umbruchBreite: Breite - 20);
+            FensterStil.Text(kasten, $"Auftrag: nach {a.Ziel} · hin {Liste(a.Hinfracht)} · zurück {Liste(a.Rueckfracht)}" +
+                                    (a.Betrieb is { } b ? $" · Lager {b}" : " · Markt") + (a.Wiederholen ? " · wiederholt sich" : ""), "TafelText", umbruchBreite: KastenBreite);
             if (a.Wiederholen)
             {
                 var beenden = new Button { Text = "Nicht wiederholen", FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
@@ -474,21 +454,18 @@ public partial class HafenAnzeige : PanelContainer
     /// <summary>Ein eingerückter Kasten unter dem Knopf des Schiffs.</summary>
     private VBoxContainer Kasten()
     {
-        var rand = new MarginContainer();
-        rand.AddThemeConstantOverride("margin_left", 12);
+        var rand = new MarginContainer { ThemeTypeVariation = "TafelEinzug" };
         _schiffsSeite.AddChild(rand);
-        var kasten = new VBoxContainer();
-        kasten.AddThemeConstantOverride("separation", 6);
+        var kasten = new VBoxContainer { ThemeTypeVariation = "TafelSeite" };
         rand.AddChild(kasten);
         return kasten;
     }
 
     private static HBoxContainer Zeile(Container eltern, string beschriftung)
     {
-        var zeile = new HBoxContainer();
-        zeile.AddThemeConstantOverride("separation", 8);
+        var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
         eltern.AddChild(zeile);
-        Hauptmenue.Text(zeile, beschriftung, 13).CustomMinimumSize = new Vector2(64, 0);
+        FensterStil.Text(zeile, beschriftung, "TafelText").CustomMinimumSize = new Vector2(FensterStil.Mass("hafen_beschriftung"), 0);
         return zeile;
     }
 
@@ -622,7 +599,7 @@ public partial class HafenAnzeige : PanelContainer
             var (hinR, rueckR) = (Raeume(e.Hin), Raeume(e.Rueck));
             Setzen(b.Laderaum, $"Laderäume: hin {hinR} von {schiffB.Daten.Sorten}, zurück {rueckR} von {schiffB.Daten.Sorten} (je Raum eine Ware, bis {kap} Stück)");
             var voll = hinR > schiffB.Daten.Sorten || rueckR > schiffB.Daten.Sorten;
-            b.Laderaum.AddThemeColorOverride("font_color", voll ? Rot : Grau);
+            b.Laderaum.ThemeTypeVariation = voll ? "TafelWarnung" : "TafelNeben";
         }
 
         // Gewinn und Erteilen
@@ -632,7 +609,7 @@ public partial class HafenAnzeige : PanelContainer
             var leer = e.Hin.Count == 0 && e.Rueck.Count == 0;
             Setzen(b.Gewinn, leer ? "Erwarteter Gewinn: – (noch keine Fracht)"
                 : $"Erwarteter Gewinn der Fahrt: {Zahlenformat.MitVorzeichen(r.Gewinn)} {waehrung} in {r.Minuten} Min. (≈ {Zahlenformat.MitVorzeichen(r.GewinnJeJahr)} im Jahr bei steter Fahrt)");
-            b.Gewinn.AddThemeColorOverride("font_color", leer ? Grau : r.Gewinn >= 0 ? Gruen : Rot);
+            b.Gewinn.ThemeTypeVariation = leer ? "TafelNeben" : r.Gewinn >= 0 ? "TafelGut" : "TafelWarnung";
             var tipp = RechnungText(r, stadt, w.Schiffahrt.Zollstellen(_spieler!, stadt), ausLager, waehrung);
             if (b.Gewinn.TooltipText != tipp) b.Gewinn.TooltipText = tipp;
             var auftrag = new Schiffsauftrag(e.Ziel, e.Hin, e.Rueck, e.Betrieb, e.Wiederholen);
@@ -736,12 +713,12 @@ public partial class HafenAnzeige : PanelContainer
         var typ = w.Schiffahrt.Daten?.Schiffe.Values.FirstOrDefault();
         foreach (var stadt in w.Schiffahrt.Staedte)
         {
-            Hauptmenue.Text(_staedteSeite, stadt.Name, 16, Gold);
+            FensterStil.Text(_staedteSeite, stadt.Name, "TafelGruppe");
             var fahrt = typ is null ? "" : $" · hin {Schiffahrt.Fahrzeit(typ, stadt, true)}, zurück {Schiffahrt.Fahrzeit(typ, stadt, false)} Min.";
             var zollstellen = w.Schiffahrt.Zollstellen(_spieler!, stadt); // der Zöllner zahlt an der ersten nicht (PR #200)
-            Hauptmenue.Text(_staedteSeite, $"{(stadt.Daten.IstFlussauf ? "Flussauf" : "Flussab")}{fahrt} · {zollstellen} Zollstellen" +
+            FensterStil.Text(_staedteSeite, $"{(stadt.Daten.IstFlussauf ? "Flussauf" : "Flussab")}{fahrt} · {zollstellen} Zollstellen" +
                                             $"{(zollstellen < stadt.Daten.Zollstellen ? " (als Zöllner die erste zollfrei)" : "")} " +
-                                            $"({Zahlenformat.Ganz((w.Schiffahrt.Daten?.ZollJeStelle ?? 0) * 100)} % vom Wert je Stelle)", 12, Grau, umbruchBreite: Breite);
+                                            $"({Zahlenformat.Ganz((w.Schiffahrt.Daten?.ZollJeStelle ?? 0) * 100)} % vom Wert je Stelle)", "TafelNeben", umbruchBreite: Breite);
             Tabelle("Kauft – dort verkaufen", stadt.Daten.Kauft.Keys, stadt, kauft: true);
             Tabelle("Verkauft – dort kaufen", stadt.Daten.Verkauft.Keys, stadt, kauft: false);
             _staedteSeite.AddChild(new HSeparator());
@@ -751,26 +728,24 @@ public partial class HafenAnzeige : PanelContainer
 
     private void Tabelle(string ueberschrift, IEnumerable<string> waren, FerneStadt stadt, bool kauft)
     {
-        Hauptmenue.Text(_staedteSeite, ueberschrift, 13);
-        var gitter = new GridContainer { Columns = 4 };
-        gitter.AddThemeConstantOverride("h_separation", 14);
+        FensterStil.Text(_staedteSeite, ueberschrift, "TafelText");
+        var gitter = new GridContainer { Columns = 4, ThemeTypeVariation = "TafelRasterStaedte" };
         _staedteSeite.AddChild(gitter);
         var kopfTipps = new[] { "Ware, die gehandelt wird.", kauft ? "Preis, zu dem die ferne Stadt die Ware ankauft." : "Preis, zu dem die ferne Stadt die Ware verkauft.", "Preis auf eurem Markt daheim, zum Vergleich.", "" };
         var kopfNr = 0;
-        foreach (var kopf in new[] { "Ware", "dort", "daheim", "Druck" }) Hauptmenue.Text(gitter, kopf, 12, Grau).TooltipText = kopfTipps[kopfNr++];
+        foreach (var kopf in new[] { "Ware", "dort", "daheim", "Druck" }) FensterStil.Text(gitter, kopf, "TafelNeben").TooltipText = kopfTipps[kopfNr++];
         foreach (var ware in waren.OrderBy(x => x, StringComparer.Ordinal))
         {
-            var zeile = new HBoxContainer();
-            zeile.AddThemeConstantOverride("separation", 6);
+            var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng" };
             gitter.AddChild(zeile);
             var bild = WarenIcons.Bild(ware, 18);
             bild.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             zeile.AddChild(bild);
-            Hauptmenue.Text(zeile, ware, 12).CustomMinimumSize = new Vector2(150, 0);
+            FensterStil.Text(zeile, ware, "TafelText").CustomMinimumSize = new Vector2(FensterStil.Mass("hafen_stadt_ware"), 0);
             WarenIcons_Tipp(zeile, ware, stadt, kauft);
-            var dort = Hauptmenue.Text(gitter, "", 12);
-            var daheim = Hauptmenue.Text(gitter, "", 12);
-            var druck = Hauptmenue.Text(gitter, "", 12);
+            var dort = FensterStil.Text(gitter, "", "TafelText");
+            var daheim = FensterStil.Text(gitter, "", "TafelText");
+            var druck = FensterStil.Text(gitter, "", "TafelText");
             druck.TooltipText = "Zuletzt gehandelte Stück, die der Markt dort noch nicht verdaut hat – sie drücken den Preis; er erholt sich Stunde um Stunde.";
             druck.MouseFilter = MouseFilterEnum.Stop;
             _preise.Add((stadt, ware, kauft, dort, daheim, druck));
@@ -795,7 +770,7 @@ public partial class HafenAnzeige : PanelContainer
             Setzen(daheim, Zahlenformat.Kommazahl(w.Markt[ware].Preis));
             var d = stadt.Druck(ware);
             Setzen(druck, d < 0.5 ? "–" : Zahlenformat.Ganz(d));
-            druck.AddThemeColorOverride("font_color", d >= 0.5 ? Rot : Grau);
+            druck.ThemeTypeVariation = d >= 0.5 ? "TafelWarnung" : "TafelText";
         }
     }
 }
