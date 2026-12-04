@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dt3qim4b5nmnd"
-path="res://.godot/imported/stadtpalais.glb-d154c8ac6554212218f9a5cf006d7f25.scn"
+uid="uid://bpfcmimiiypsa"
+path="res://.godot/imported/wohnhaus_elb_s5_g1_innen.glb-382d746e17098bcafb4c907d3a13432b.scn"
 
 [deps]
 
-source_file="res://assets/modelle/gebaeude/stadtpalais.glb"
-dest_files=["res://.godot/imported/stadtpalais.glb-d154c8ac6554212218f9a5cf006d7f25.scn"]
+source_file="res://assets/modelle/gebaeude/neubau/wohnhaus_elb_s5_g1_innen.glb"
+dest_files=["res://.godot/imported/wohnhaus_elb_s5_g1_innen.glb-382d746e17098bcafb4c907d3a13432b.scn"]
 
 [params]
 

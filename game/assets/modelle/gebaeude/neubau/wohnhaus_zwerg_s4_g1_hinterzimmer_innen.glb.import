@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ctoeu4gkp4136"
-path="res://.godot/imported/stadthof.glb-e9ef8548768031562bf17943d398c759.scn"
+uid="uid://d58amd6yk6x7"
+path="res://.godot/imported/wohnhaus_zwerg_s4_g1_hinterzimmer_innen.glb-5fd4f874cbf43375e033d311567f4d42.scn"
 
 [deps]
 
-source_file="res://assets/modelle/gebaeude/stadthof.glb"
-dest_files=["res://.godot/imported/stadthof.glb-e9ef8548768031562bf17943d398c759.scn"]
+source_file="res://assets/modelle/gebaeude/neubau/wohnhaus_zwerg_s4_g1_hinterzimmer_innen.glb"
+dest_files=["res://.godot/imported/wohnhaus_zwerg_s4_g1_hinterzimmer_innen.glb-5fd4f874cbf43375e033d311567f4d42.scn"]
 
 [params]
 
