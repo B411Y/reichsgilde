@@ -47,7 +47,7 @@ public partial class FamilienAnzeige : PanelContainer
 
     public override void _Ready()
     {
-        CustomMinimumSize = new Vector2(Breite, 0);
+        CustomMinimumSize = new Vector2(FensterStil.Mass("familie_fenster_breite"), 0); // vorher 900 samt 2 px Rand des dunklen Kastens je Seite: innen 896
         var rand = new MarginContainer { ThemeTypeVariation = "TafelRandWeit" };
         AddChild(rand);
         var spalte = new VBoxContainer { ThemeTypeVariation = "TafelSpalte" };

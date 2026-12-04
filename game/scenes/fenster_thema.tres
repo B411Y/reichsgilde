@@ -507,6 +507,7 @@ FensterMasse/constants/hafen_menge = 84
 FensterMasse/constants/hafen_beschriftung = 64
 FensterMasse/constants/hafen_stadt_ware = 150
 FensterMasse/constants/familie_breite = 900
+FensterMasse/constants/familie_fenster_breite = 896
 FensterMasse/constants/familie_hoehe = 600
 FensterMasse/constants/familie_reiter_breite = 150
 FensterMasse/constants/familie_reiter_hoehe = 34
