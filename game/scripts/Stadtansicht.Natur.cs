@@ -120,6 +120,7 @@ public partial class Stadtansicht
             }
         }
         _naturLagen.Clear();
+        foreach (var haus in _neubauHaeuser.Values.ToList()) NeubauFlaecheRaeumen(haus); // Häuser, die schon vor der Natur standen (Stadtansicht.Neubau.cs)
     }
 
     // ═════════════════════════════════════════════════════════════════════════

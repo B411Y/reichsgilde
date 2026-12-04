@@ -431,8 +431,8 @@ public partial class Stadtansicht
         foreach (var haus in _neubauHaeuser.Values)
         {
             if (!IsInstanceValid(haus) || !haus.HasMeta("neubau_datei")) continue;
-            var groesse = NeubauGrundflaeche(haus.GetMeta("neubau_datei").AsString());
-            if (groesse is { } g) liste.Add((new Vector2(haus.GlobalPosition.X, haus.GlobalPosition.Z), haus.GlobalRotation.Y, g / 2));
+            var groesse = NeubauFlaeche.Groesse(haus.GetMeta("neubau_datei").AsString());
+            if (groesse is { } g) liste.Add((new Vector2(haus.GlobalPosition.X, haus.GlobalPosition.Z), haus.GlobalRotation.Y, new Vector2((float)g.Breite, (float)g.Tiefe) / 2));
         }
         return liste;
     }

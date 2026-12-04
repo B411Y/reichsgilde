@@ -91,13 +91,6 @@ public partial class Stadtansicht
         [AltesWohnhaus] = 1, ["gebaeude/buergerhaus"] = 2, ["gebaeude/steinhaus"] = 3, ["gebaeude/neubau/wohnhaus_mensch_s4_g1"] = 4, ["gebaeude/neubau/wohnhaus_mensch_s5_g1"] = 5,
     };
 
-    /// <summary>Die belegte Fläche (Breite, Tiefe in Metern) eines Stadtpalais (Stufe 4: 12 x 10) oder Stadthofs (Stufe 5: 16 x 14) nach dem Dateinamen; null für alle anderen Häuser.</summary>
-    private static Vector2? NeubauGrundflaeche(string datei)
-    {
-        var m = System.Text.RegularExpressions.Regex.Match(datei, "_s([45])_g\\d+$");
-        return !m.Success ? null : m.Groups[1].Value == "4" ? new Vector2(12, 10) : new Vector2(16, 14);
-    }
-
     /// <summary>
     /// Feste Zufallszahl eines Platzes (auf einen halben Meter gerundet): in jeder Partie und auf jedem Rechner dieselbe, anders
     /// als <c>HashCode.Combine</c>, das je Programmstart anders würfelt. Nur Darstellung – der Kern kennt die Grundform nicht.
@@ -348,6 +341,46 @@ public partial class Stadtansicht
 
     private const string NeubauDateiMeta = "neubau_datei";
 
+    /// <summary>Liegt der Punkt unter der Grundfläche eines Stadtpalais oder Stadthofs (aus <see cref="NeubauFlaeche"/>, mit der Drehung des Hauses)?</summary>
+    private bool NeubauFlaecheBelegt(float x, float z)
+    {
+        foreach (var haus in _neubauHaeuser.Values)
+        {
+            if (!IsInstanceValid(haus) || !haus.IsInsideTree() || !haus.HasMeta(NeubauDateiMeta)) continue;
+            if (NeubauFlaeche.Groesse(haus.GetMeta(NeubauDateiMeta).AsString()) is { } g
+                && NeubauFlaeche.Enthaelt(g, haus.GlobalPosition.X, haus.GlobalPosition.Z, haus.GlobalRotation.Y, x, z)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Stadtpalais und Stadthof stehen auf dem Platz, nachdem Natur und Büschel gestreut sind: Was unter ihrer Grundfläche steht (Gras, Wildblumen, Farn, Maulwurfshügel, Ginster ...),
+    /// ragte am Standort der Raumkamera durch den Stubenboden (PC-Messung 04.12.2026, <c>--innenlog=1</c>). Die Instanzen dort werden auf Größe 0 gesetzt (die Anzahl bleibt, die Natur-Dichte rechnet mit ihr).
+    /// </summary>
+    private void NeubauFlaecheRaeumen(Node3D haus)
+    {
+        if (!IsInstanceValid(haus) || !haus.IsInsideTree() || !haus.HasMeta(NeubauDateiMeta) || NeubauFlaeche.Groesse(haus.GetMeta(NeubauDateiMeta).AsString()) is not { } g) return;
+        var zu = haus.GlobalTransform.AffineInverse();
+        var wurzeln = new List<Node>();
+        if (GetNodeOrNull("Natur") is { } natur) wurzeln.Add(natur);
+        if (_bueschelWurzel is not null && IsInstanceValid(_bueschelWurzel)) wurzeln.Add(_bueschelWurzel);
+        var weg = 0;
+        foreach (var wurzel in wurzeln)
+            foreach (var teil in wurzel.FindChildren("*", nameof(MultiMeshInstance3D), true, false).OfType<MultiMeshInstance3D>())
+            {
+                if (teil.Multimesh is not { } mm) continue;
+                for (var i = 0; i < mm.InstanceCount; i++)
+                {
+                    var lage = mm.GetInstanceTransform(i);
+                    var p = zu * (teil.GlobalTransform * lage.Origin);
+                    if (Math.Abs(p.X) > g.Breite / 2 + 0.3 || Math.Abs(p.Z) > g.Tiefe / 2 + 0.3) continue;
+                    mm.SetInstanceTransform(i, new Transform3D(Basis.FromScale(Vector3.One * 0.0001f), lage.Origin));
+                    weg++;
+                }
+            }
+        if (weg > 0) GD.Print($"[neubau] {weg} Bodenpflanzen unter {haus.GetMeta(NeubauDateiMeta).AsString()} entfernt");
+    }
+
     /// <summary>Merkt das Haus zu seiner Kennung (aus <see cref="SpielhausModell"/>), damit die Innenansicht es findet.</summary>
     private void NeubauMerken(string? kennung, string datei, ModellInstanz? instanz)
     {
@@ -356,6 +389,7 @@ public partial class Stadtansicht
         {
             _neubauHaeuser[kennung] = instanz.Wurzel;
             instanz.Wurzel.SetMeta(NeubauDateiMeta, datei); // welche Grundform hier steht: ihr Innenraum ist „<datei>_innen“
+            if (NeubauFlaeche.Groesse(datei) is not null) Callable.From(() => NeubauFlaecheRaeumen(instanz.Wurzel)).CallDeferred(); // erst wenn das Modell im Baum steht
         }
         else _neubauHaeuser.Remove(kennung);
     }

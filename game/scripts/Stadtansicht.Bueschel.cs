@@ -87,7 +87,7 @@ public partial class Stadtansicht
     /// <summary>Nur in Hoch zu sehen (aus <see cref="BodenqualitaetNachfuehren"/>).</summary>
     private void BueschelSichtbarkeit()
     {
-        if (_bueschelWurzel is not null && IsInstanceValid(_bueschelWurzel)) _bueschelWurzel.Visible = BueschelAn && !NeubauInnenAktiv; // nicht in der Wohnstube, die im Haus in der Stadt liegt (Stadtansicht.Neubau.cs)
+        if (_bueschelWurzel is not null && IsInstanceValid(_bueschelWurzel)) _bueschelWurzel.Visible = BueschelAn;
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -191,6 +191,7 @@ public partial class Stadtansicht
         {
             if (frei is not null && (frei.AufGebaeude(k.X, k.Y, 0.3) || (!amWeg && frei.AufWeg(k.X, k.Y, 0.2)))) return;
             if (wasser is not null && wasser.IstWasser(k.X, k.Y)) return;
+            if (NeubauFlaecheBelegt(k.X, k.Y)) return; // unter Stadtpalais und Stadthof (Stadtansicht.Neubau.cs)
             if (BodenNormale(k.X, k.Y).Y < 0.87f) return; // ab 30° Gefälle ist Fels (boden.gdshaderinc)
             var form = Teil(k.W, 0) < BueschelAnteilGras2 ? 1 : 0;
             var drehung = Teil(k.W, 1) * Mathf.Tau;
