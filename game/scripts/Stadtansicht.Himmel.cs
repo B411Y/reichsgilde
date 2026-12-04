@@ -121,7 +121,6 @@ public partial class Stadtansicht
         {
             if (_himmelSky is null)
             {
-                RenderingServer.GlobalShaderParameterAdd("himmel_drift", RenderingServer.GlobalShaderParameterType.Vec2, Vector2.Zero); // vor dem Laden des Shaders
                 _himmelStoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/himmel.gdshader"), ResourceName = "Himmel" };
                 _himmelSky = new Sky
                 {

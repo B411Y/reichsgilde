@@ -64,6 +64,10 @@ fels_gelaende_feld={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+himmel_drift={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 wind_richtung={
 "type": "vec2",
 "value": Vector2(1, 0.4)
