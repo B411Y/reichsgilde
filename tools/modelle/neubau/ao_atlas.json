@@ -48,7 +48,9 @@
       "wohnhaus_mensch_s3_g1": 8,
       "wohnhaus_mensch_s3_g2": 9,
       "wohnhaus_mensch_s3_g3": 10,
-      "wohnhaus_mensch_s3_g4": 11
+      "wohnhaus_mensch_s3_g4": 11,
+      "wohnhaus_mensch_s4_g1": 12,
+      "wohnhaus_mensch_s5_g1": 13
     }
   },
   "wohnhaus_zwerg": {
@@ -100,7 +102,9 @@
       "wohnhaus_zwerg_s3_g1": 8,
       "wohnhaus_zwerg_s3_g2": 9,
       "wohnhaus_zwerg_s3_g3": 10,
-      "wohnhaus_zwerg_s3_g4": 11
+      "wohnhaus_zwerg_s3_g4": 11,
+      "wohnhaus_zwerg_s4_g1": 12,
+      "wohnhaus_zwerg_s5_g1": 13
     }
   },
   "wohnhaus_elb": {
@@ -130,7 +134,9 @@
       "wohnhaus_elb_s3_g1": 8,
       "wohnhaus_elb_s3_g2": 9,
       "wohnhaus_elb_s3_g3": 10,
-      "wohnhaus_elb_s3_g4": 11
+      "wohnhaus_elb_s3_g4": 11,
+      "wohnhaus_elb_s4_g1": 12,
+      "wohnhaus_elb_s5_g1": 13
     }
   },
   "wohnhaus_elb_s2": {
@@ -212,7 +218,9 @@
       "wohnhaus_halbling_s3_g1": 8,
       "wohnhaus_halbling_s3_g2": 9,
       "wohnhaus_halbling_s3_g3": 10,
-      "wohnhaus_halbling_s3_g4": 11
+      "wohnhaus_halbling_s3_g4": 11,
+      "wohnhaus_halbling_s4_g1": 12,
+      "wohnhaus_halbling_s5_g1": 13
     }
   },
   "wohnhaus_halbling_s2": {
@@ -655,6 +663,42 @@
       "seite_offen_b": 25,
       "eck_a": 26,
       "eck_b": 27
+    }
+  },
+  "wohnhaus_elb_s45": {
+    "datei": "wohnhaus_elb_s45_ao_atlas.png",
+    "kante": 2048,
+    "zellen": 2,
+    "plaetze": {
+      "wohnhaus_elb_s4_g1": 0,
+      "wohnhaus_elb_s5_g1": 1
+    }
+  },
+  "wohnhaus_halbling_s45": {
+    "datei": "wohnhaus_halbling_s45_ao_atlas.png",
+    "kante": 2048,
+    "zellen": 2,
+    "plaetze": {
+      "wohnhaus_halbling_s4_g1": 0,
+      "wohnhaus_halbling_s5_g1": 1
+    }
+  },
+  "wohnhaus_zwerg_s45": {
+    "datei": "wohnhaus_zwerg_s45_ao_atlas.png",
+    "kante": 2048,
+    "zellen": 2,
+    "plaetze": {
+      "wohnhaus_zwerg_s4_g1": 0,
+      "wohnhaus_zwerg_s5_g1": 1
+    }
+  },
+  "wohnhaus_mensch_s45": {
+    "datei": "wohnhaus_mensch_s45_ao_atlas.png",
+    "kante": 2048,
+    "zellen": 2,
+    "plaetze": {
+      "wohnhaus_mensch_s4_g1": 0,
+      "wohnhaus_mensch_s5_g1": 1
     }
   },
   "dom": {"datei": "dom_ao_atlas.png", "kante": 2048, "zellen": 2, "plaetze": {"dom_katholisch": 0, "dom_evangelisch": 1}},

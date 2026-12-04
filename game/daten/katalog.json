@@ -134,8 +134,8 @@
     {"kennung": "fachwerkhaus", "art": "wohnhaus", "name": "Fachwerkhaus", "modell": "gebaeude/fachwerkhaus", "stufe": 0, "groesse": [8, 10]},
     {"kennung": "buergerhaus", "art": "wohnhaus", "name": "Bürgerhaus", "modell": "gebaeude/buergerhaus", "stufe": 1, "groesse": [8, 10]},
     {"kennung": "steinhaus", "art": "wohnhaus", "name": "Steinhaus", "modell": "gebaeude/steinhaus", "stufe": 2, "groesse": [8, 10]},
-    {"kennung": "stadtpalais", "art": "wohnhaus", "name": "Stadtpalais", "modell": "gebaeude/stadtpalais", "stufe": 3, "groesse": [12, 10]},
-    {"kennung": "stadthof", "art": "wohnhaus", "name": "Stadthof", "modell": "gebaeude/stadthof", "stufe": 4, "groesse": [16, 14]},
+    {"kennung": "stadtpalais", "art": "wohnhaus", "name": "Stadtpalais", "modell": "gebaeude/neubau/wohnhaus_mensch_s4_g1", "stufe": 3, "groesse": [12, 10]},
+    {"kennung": "stadthof", "art": "wohnhaus", "name": "Stadthof", "modell": "gebaeude/neubau/wohnhaus_mensch_s5_g1", "stufe": 4, "groesse": [16, 14]},
     {"kennung": "einwohner_wohnhaus", "art": "einwohnerhaus", "name": "Wohnhaus (Einwohner)", "modell": "gebaeude/einwohner_wohnhaus", "hausart": "Wohnhaus", "groesse": [6, 6]},
     {"kennung": "einwohner_buergerhaus", "art": "einwohnerhaus", "name": "Bürgerhaus (Einwohner)", "modell": "gebaeude/einwohner_buergerhaus", "hausart": "Buergerhaus", "groesse": [8, 8]},
     {"kennung": "einwohner_ratsherrenhaus", "art": "einwohnerhaus", "name": "Ratsherrenhaus (Einwohner)", "modell": "gebaeude/einwohner_ratsherrenhaus", "hausart": "Ratsherrenhaus", "groesse": [8, 8]}

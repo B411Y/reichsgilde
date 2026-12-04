@@ -66,13 +66,13 @@ public partial class Stadtansicht
     [
         new(NeubauOrdner + "dom_", Bodenfleckart.Steinplatten, new Vector2(21f, 39f)),
         new(NeubauOrdner + "rathaus", Bodenfleckart.Steinplatten, new Vector2(17.5f, 11.5f)),
+        // Stadtpalais und Stadthof (Stufe 4 und 5, 12 x 10 und 16 x 14 m): Grundfläche aus dem Modell, nicht die des Steinhauses
+        .. new[] { "mensch", "zwerg", "elb", "halbling" }.SelectMany(v => new[] { 4, 5 }.Select(s => new BodenfleckRegel(NeubauOrdner + $"wohnhaus_{v}_s{s}_", Bodenfleckart.Wohnhaus))),
         new(NeubauOrdner + "wohnhaus_", Bodenfleckart.Wohnhaus, new Vector2(10.6f, 10.2f), -0.2f),
-        // die fünf Wohnhaus-Modelle vor dem Neubau: Grundfläche aus dem Modell
+        // die drei Wohnhaus-Modelle vor dem Neubau (Stufe 1 bis 3): Grundfläche aus dem Modell
         new("gebaeude/fachwerkhaus", Bodenfleckart.Wohnhaus),
         new("gebaeude/buergerhaus", Bodenfleckart.Wohnhaus),
         new("gebaeude/steinhaus", Bodenfleckart.Wohnhaus),
-        new("gebaeude/stadtpalais", Bodenfleckart.Wohnhaus),
-        new("gebaeude/stadthof", Bodenfleckart.Wohnhaus),
         new("gebaeude/schmied", Bodenfleckart.Schmiede),
         new("gebaeude/tischler", Bodenfleckart.Schreiner),
         new("gebaeude/steinmetz", Bodenfleckart.Steinmetz),

@@ -89,9 +89,11 @@ ARRAYS = {
             ("halbling_s2", "trim_s2_halbling", {"bruchstein": "k6"}),
             ("halbling_s3", "trim_s3_halbling", {"bruchstein": "k6"}),
         ],
-        # Reihenfolge wie Steinebenen.AoGruppen; Buergerhaus und Steinhaus haben je Volk eigene Atlanten (groessere Zellen), Elben und Halblinge auch in Stufe 1
+        # Reihenfolge wie Steinebenen.AoGruppen; Buergerhaus und Steinhaus haben je Volk eigene Atlanten (groessere Zellen), Elben und Halblinge auch in Stufe 1;
+        # Stadtpalais und Stadthof (Stufen 4 und 5) je Volk ein Atlas _s45
         ao=["wohnhaus_mensch", "wohnhaus_zwerg", "wohnhaus_mensch_s2", "wohnhaus_mensch_s3", "wohnhaus_zwerg_s2", "wohnhaus_zwerg_s3", "wohnhaus_elb",
-            "wohnhaus_elb_s2", "wohnhaus_elb_s3", "wohnhaus_halbling", "wohnhaus_halbling_s2", "wohnhaus_halbling_s3"]),
+            "wohnhaus_elb_s2", "wohnhaus_elb_s3", "wohnhaus_halbling", "wohnhaus_halbling_s2", "wohnhaus_halbling_s3",
+            "wohnhaus_mensch_s45", "wohnhaus_zwerg_s45", "wohnhaus_elb_s45", "wohnhaus_halbling_s45"]),
     # Innenraeume (vorerst ohne Steinwahl): dasselbe Array-Format, damit ein Shader fuer alle Gebaeude reicht.
     "innen": dict(
         layout=(os.path.join(HIER, "trimsheet.py"), "BAENDER_INNEN"), ordner=NEUBAU,

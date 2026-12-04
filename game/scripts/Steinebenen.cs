@@ -52,6 +52,7 @@ public static class Steinebenen
     {
         "wohnhaus_mensch", "wohnhaus_zwerg", "wohnhaus_mensch_s2", "wohnhaus_mensch_s3", "wohnhaus_zwerg_s2", "wohnhaus_zwerg_s3", "wohnhaus_elb", "wohnhaus_elb_s2", "wohnhaus_elb_s3",
         "wohnhaus_halbling", "wohnhaus_halbling_s2", "wohnhaus_halbling_s3",
+        "wohnhaus_mensch_s45", "wohnhaus_zwerg_s45", "wohnhaus_elb_s45", "wohnhaus_halbling_s45", // Stadtpalais und Stadthof (Stufen 4 und 5), je Volk ein Atlas
     };
 
     /// <summary>Die Ebenen des Innen-Arrays <c>innen_ebenen_*.png</c>: die Innenblätter (Stufe 1, Stufen 2/3, Räume) der Menschen und der
@@ -75,7 +76,7 @@ public static class Steinebenen
     public static (int Ebene, int AoEbene) InnenAusBlatt(string blatt, string gruppe)
         => (System.Math.Max(0, System.Array.IndexOf(InnenBlaetter, blatt)), System.Math.Max(0, System.Array.IndexOf(InnenAoGruppen, gruppe)));
 
-    /// <summary>Ebene eines Volkes in einer Stufe (1–3). Orks und Oger haben keine eigenen Häuser und wohnen wie Menschen;
+    /// <summary>Ebene eines Volkes in einer Stufe (1–5; die Stufen 4 und 5 nutzen die Steinebene der Stufe 3, nur die AO-Gruppe ist eigen). Orks und Oger haben keine eigenen Häuser und wohnen wie Menschen;
     /// Elben und Halblinge haben je Stufe eine Ebene (über den Namen gesucht, <see cref="Index"/>: die Reihenfolge im Array ist frei).</summary>
     public static int Ebene(Volk volk, int stufe)
     {
@@ -99,7 +100,7 @@ public static class Steinebenen
         var volk = m.Groups[2].Value switch { "zwerg" => Volk.Zwerg, "elb" => Volk.Elb, "halbling" => Volk.Halbling, _ => Volk.Mensch };
         var stufe = int.Parse(m.Groups[3].Value);
         // Bürgerhaus und Steinhaus haben je einen eigenen AO-Atlas (größere Zellen); ohne eigenen Atlas gilt der der Gruppe
-        var gruppe = m.Groups[1].Value + (stufe >= 2 ? $"_s{System.Math.Min(stufe, 3)}" : "");
+        var gruppe = m.Groups[1].Value + (stufe >= 4 ? "_s45" : stufe >= 2 ? $"_s{stufe}" : "");
         var ao = System.Array.IndexOf(AoGruppen, gruppe);
         if (ao < 0) ao = System.Array.IndexOf(AoGruppen, m.Groups[1].Value);
         return (Ebene(volk, stufe), ao < 0 ? 0 : ao);

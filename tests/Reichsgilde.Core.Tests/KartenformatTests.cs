@@ -37,7 +37,7 @@ static class KartenformatTests
             Pruefe.Wahr(k.Finde("werkstattplatz")!.Modell is null, "Ein Werkstattplatz hat kein festes Modell");
             Pruefe.Gleich("grube", k.Umland(Betriebsart.Mine)!.Kennung);
             Pruefe.Gleich("gebaeude/tischler", k.Werkstatt("Tischler")!.Modell);
-            Pruefe.Gleich("gebaeude/stadthof", k.Wohnhaus(4)!.Modell);
+            Pruefe.Gleich("gebaeude/neubau/wohnhaus_mensch_s5_g1", k.Wohnhaus(4)!.Modell); // Stadthof: nur Neubau, die alten Modelle sind gelöscht (04.12.2026)
             Pruefe.Gleich("gebaeude/einwohner_ratsherrenhaus", k.Einwohnerhaus("Ratsherrenhaus")!.Modell);
             Pruefe.Gleich(4, k.Finde("tanne")!.Varianten); // vier Fichten (Originalbäume, 22.11.2026); die Waldkiefer ist `kiefer`
             Pruefe.Gleich(-2.85, k.Finde("dom")!.Versatz![1]);
