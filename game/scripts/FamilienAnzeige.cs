@@ -14,11 +14,8 @@ namespace Reichsgilde;
 /// </summary>
 public partial class FamilienAnzeige : PanelContainer
 {
-    private static readonly Color Gold = new(0.95f, 0.82f, 0.45f);
-    private static readonly Color Grau = new(0.72f, 0.72f, 0.72f);
-    private static readonly Color Gruen = new(0.55f, 0.85f, 0.5f);
-    private static readonly Color Rot = new(0.95f, 0.45f, 0.4f);
-    private const int Breite = 900;
+    // Farben, Schriften, Abstände und Maße der Tafel stehen im Thema der Fenster (fenster_thema.tres, Typen „Tafel…“ und FensterMasse „familie_…“)
+    private static int Breite => FensterStil.Mass("familie_breite");
 
     private Simulation? _simulation;
     private Konto? _spieler;
@@ -51,23 +48,12 @@ public partial class FamilienAnzeige : PanelContainer
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Breite, 0);
-        AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.12f, 0.11f, 0.10f, 1f),
-            BorderColor = Gold * new Color(1, 1, 1, 0.8f),
-            BorderWidthLeft = 2, BorderWidthTop = 2, BorderWidthRight = 2, BorderWidthBottom = 2,
-            CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
-        });
-        var rand = new MarginContainer();
-        foreach (var seite in new[] { "left", "right", "top", "bottom" })
-            rand.AddThemeConstantOverride($"margin_{seite}", 22);
+        var rand = new MarginContainer { ThemeTypeVariation = "TafelRandWeit" };
         AddChild(rand);
-        var spalte = new VBoxContainer();
-        spalte.AddThemeConstantOverride("separation", 8);
+        var spalte = new VBoxContainer { ThemeTypeVariation = "TafelSpalte" };
         rand.AddChild(spalte);
 
-        var reiter = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        reiter.AddThemeConstantOverride("separation", 6);
+        var reiter = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng", Alignment = BoxContainer.AlignmentMode.Center };
         spalte.AddChild(reiter);
         var gruppe = new ButtonGroup();
         foreach (var r in Enum.GetValues<Reiter>())
@@ -75,8 +61,8 @@ public partial class FamilienAnzeige : PanelContainer
             var ziel = r;
             var knopf = new Button
             {
-                Text = r.ToString(), ToggleMode = true, ButtonGroup = gruppe, FocusMode = FocusModeEnum.None, ButtonPressed = r == _reiter,
-                CustomMinimumSize = new Vector2(150, 34),
+                ThemeTypeVariation = "TafelKnopfGross", Text = r.ToString(), ToggleMode = true, ButtonGroup = gruppe, FocusMode = FocusModeEnum.None, ButtonPressed = r == _reiter,
+                CustomMinimumSize = new Vector2(FensterStil.Mass("familie_reiter_breite"), FensterStil.Mass("familie_reiter_hoehe")),
                 TooltipText = r switch
                 {
                     Reiter.Familie => "Euer Haus: Oberhaupt, Ehe, Kinder, Gesundheit und Brautschau.",
@@ -84,26 +70,22 @@ public partial class FamilienAnzeige : PanelContainer
                     _ => "Die Hauschronik: Geburten, Hochzeiten, Todesfälle, Erbfolgen, Ämter.",
                 },
             };
-            knopf.AddThemeFontSizeOverride("font_size", 16);
             knopf.Pressed += () => ReiterWaehlen(ziel);
             reiter.AddChild(knopf);
             _reiterKnoepfe.Add(knopf);
         }
-        _haeuser = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        _haeuser.AddThemeConstantOverride("separation", 6);
+        _haeuser = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng", Alignment = BoxContainer.AlignmentMode.Center };
         spalte.AddChild(_haeuser);
 
-        _inhalt = new VBoxContainer();
-        _inhalt.AddThemeConstantOverride("separation", 6);
+        _inhalt = new VBoxContainer { ThemeTypeVariation = "TafelSeite" };
         spalte.AddChild(_inhalt);
         _stammbaum = new StammbaumAnzeige();
         spalte.AddChild(_stammbaum);
-        _chronik = new VBoxContainer();
-        _chronik.AddThemeConstantOverride("separation", 6);
-        _chronik.CustomMinimumSize = new Vector2(0, 600); // gleiche Höhe wie der Stammbaum, damit das Fenster beim Reiterwechsel nicht springt
+        _chronik = new VBoxContainer { ThemeTypeVariation = "TafelSeite" };
+        _chronik.CustomMinimumSize = new Vector2(0, FensterStil.Mass("familie_hoehe")); // gleiche Höhe wie der Stammbaum, damit das Fenster beim Reiterwechsel nicht springt
         spalte.AddChild(_chronik);
 
-        _meldung = Hauptmenue.Text(spalte, "", 13, Grau, umbruchBreite: Breite - 50);
+        _meldung = FensterStil.Text(spalte, "", "TafelLeise", umbruchBreite: Breite - 50);
         var schliessen = Hauptmenue.Knopf(spalte, "Schließen", Hide);
         schliessen.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         Rollbereich.Einhuellen(this);
@@ -151,15 +133,14 @@ public partial class FamilienAnzeige : PanelContainer
                 ToggleMode = true, ButtonPressed = konto == Ansicht, FocusMode = FocusModeEnum.None,
                 TooltipText = $"Haus {familie.Nachname}{(konto.IstErloschen ? " (erloschen)" : "")} ansehen",
             };
-            var zeile = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-            zeile.AddThemeConstantOverride("separation", 5);
+            var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReiheNah", MouseFilter = MouseFilterEnum.Ignore };
             var wappen = WappenBild.Neu(konto.Wappen, 20);
             wappen.MouseFilter = MouseFilterEnum.Ignore;
             zeile.AddChild(wappen);
-            var name = Hauptmenue.Text(zeile, familie.Nachname + (konto == _spieler ? " (Ihr)" : ""), 14, konto.IstErloschen ? Grau : null);
+            var name = FensterStil.Text(zeile, familie.Nachname + (konto == _spieler ? " (Ihr)" : ""), konto.IstErloschen ? "TafelLeise" : "TafelText");
             name.MouseFilter = MouseFilterEnum.Ignore;
             knopf.AddChild(zeile);
-            knopf.CustomMinimumSize = new Vector2(zeile.GetCombinedMinimumSize().X + 18, 30);
+            knopf.CustomMinimumSize = new Vector2(zeile.GetCombinedMinimumSize().X + FensterStil.Mass("familie_haus_zuschlag"), FensterStil.Mass("familie_haus_hoehe"));
             var ziel = konto;
             knopf.Pressed += () => { _ansicht = ziel; _chronikSeite = 1; Aufbauen(); };
             _haeuser.AddChild(knopf);
@@ -171,11 +152,10 @@ public partial class FamilienAnzeige : PanelContainer
     {
         UiHilfe.KinderEntfernen(_chronik);
         var buch = w.Familien;
-        if (buch.Von(Ansicht) is not { } f) { Text(_chronik, "Dieses Haus hat keine Familie.", 15, Grau); return; }
-        Hauptmenue.Text(_chronik, $"Chronik des Hauses {f.Nachname}", 22, Gold, zentriert: true);
+        if (buch.Von(Ansicht) is not { } f) { Text(_chronik, "Dieses Haus hat keine Familie.", "TafelLeiseGross"); return; }
+        FensterStil.Text(_chronik, $"Chronik des Hauses {f.Nachname}", "TafelTitelGross", zentriert: true);
         var eintraege = buch.Chronik(f, _spieler!);
-        Hauptmenue.Text(_chronik, $"{eintraege.Count} Einträge – nur das Wichtigste, für immer: Geburten, Todesfälle, Erbfolgen, Hochzeiten, Ämter und Stand, Geheimnisse, Brände und Entscheidungen mit Folgen.",
-            12, Grau, zentriert: true, umbruchBreite: Breite - 60);
+        FensterStil.Text(_chronik, $"{eintraege.Count} Einträge – nur das Wichtigste, für immer: Geburten, Todesfälle, Erbfolgen, Hochzeiten, Ämter und Stand, Geheimnisse, Brände und Entscheidungen mit Folgen.", "TafelLeise", zentriert: true, umbruchBreite: Breite - 60);
         var zeigen = Math.Min(eintraege.Count, _chronikSeite * ChronikProSeite);
         var jahrDavor = int.MinValue;
         for (var i = 0; i < zeigen; i++)
@@ -185,10 +165,9 @@ public partial class FamilienAnzeige : PanelContainer
             {
                 jahrDavor = e.Jahr;
                 _chronik.AddChild(new HSeparator());
-                Text(_chronik, $"Anno {e.Jahr}", 15, Gold);
+                Text(_chronik, $"Anno {e.Jahr}", "TafelAkzentGross");
             }
-            var zeile = new HBoxContainer();
-            zeile.AddThemeConstantOverride("separation", 10);
+            var zeile = new HBoxContainer { ThemeTypeVariation = "TafelKopfReihe" };
             _chronik.AddChild(zeile);
             if (e.Person is int nr && buch.PersonNummer(nr) is { } person)
             {
@@ -197,11 +176,11 @@ public partial class FamilienAnzeige : PanelContainer
                 bild.TooltipText = person.Name;
                 zeile.AddChild(bild);
             }
-            else zeile.AddChild(new Control { CustomMinimumSize = new Vector2(44, 44) });
-            var art = Hauptmenue.Text(zeile, ChronikName(e.Art), 12, ChronikFarbe(e.Art));
-            art.CustomMinimumSize = new Vector2(86, 0);
+            else zeile.AddChild(new Control { CustomMinimumSize = new Vector2(FensterStil.Mass("familie_chronik_bild"), FensterStil.Mass("familie_chronik_bild")) });
+            var art = FensterStil.Text(zeile, ChronikName(e.Art), ChronikTyp(e.Art));
+            art.CustomMinimumSize = new Vector2(FensterStil.Mass("familie_chronik_art"), 0);
             art.VerticalAlignment = VerticalAlignment.Center;
-            var text = Hauptmenue.Text(zeile, e.Text, 14, null, umbruchBreite: Breite - 220);
+            var text = FensterStil.Text(zeile, e.Text, "TafelText", umbruchBreite: Breite - 220);
             text.VerticalAlignment = VerticalAlignment.Center;
         }
         if (zeigen < eintraege.Count)
@@ -218,11 +197,12 @@ public partial class FamilienAnzeige : PanelContainer
         Chronikart.Erbe => "Erbfolge", Chronikart.Amt => "Amt, Stand", Chronikart.Geheimnis => "Geheimnis", Chronikart.Entscheidung => "Entscheidung", Chronikart.Brand => "Brand", _ => "Ereignis",
     };
 
-    private static Color ChronikFarbe(Chronikart a) => a switch
+    /// <summary>Die Beschriftung der Art eines Eintrags: ihre Farbe steht im Thema (Typ „TafelChronik…“).</summary>
+    private static string ChronikTyp(Chronikart a) => a switch
     {
-        Chronikart.Geburt => Gruen, Chronikart.Tod => Grau, Chronikart.Erbe or Chronikart.Gruendung => Gold, Chronikart.Heirat => new Color(0.95f, 0.65f, 0.7f),
-        Chronikart.Geheimnis => Rot, Chronikart.Amt => new Color(0.6f, 0.75f, 0.95f), Chronikart.Entscheidung => new Color(0.8f, 0.65f, 0.95f),
-        Chronikart.Brand => new Color(0.95f, 0.6f, 0.25f), _ => Grau,
+        Chronikart.Geburt => "TafelGut", Chronikart.Tod => "TafelLeise", Chronikart.Erbe or Chronikart.Gruendung => "TafelAkzent", Chronikart.Heirat => "TafelWarnung",
+        Chronikart.Geheimnis => "TafelWarnung", Chronikart.Amt => "TafelChronikAmt", Chronikart.Entscheidung => "TafelChronikEntscheidung",
+        Chronikart.Brand => "TafelAkzent", _ => "TafelLeise",
     };
 
     public void Oeffnen()
@@ -238,15 +218,15 @@ public partial class FamilienAnzeige : PanelContainer
         UiHilfe.Befehlen(_simulation, _spieler, befehl, this, ergebnis =>
         {
             _meldung.Text = UiHilfe.MeldungText(ergebnis);
-            _meldung.AddThemeColorOverride("font_color", ergebnis.Erfolg ? Gruen : Rot);
+            _meldung.ThemeTypeVariation = ergebnis.Erfolg ? "TafelGut" : "TafelWarnung";
             Gemeldet?.Invoke(_meldung.Text);
             Aufbauen();
         });
     }
 
-    private Label Text(Container eltern, string text, int groesse, Color? farbe = null, bool umbrechen = false)
+    private Label Text(Container eltern, string text, string typ, bool umbrechen = false)
     {
-        var label = Hauptmenue.Text(eltern, text, groesse, farbe, umbruchBreite: umbrechen ? Breite - 50 : 0);
+        var label = FensterStil.Text(eltern, text, typ, umbrechen ? Breite - 50 : 0);
         if (label.TooltipText == "") label.TooltipText = Erklaerung(text);
         return label;
     }
@@ -286,23 +266,22 @@ public partial class FamilienAnzeige : PanelContainer
         UiHilfe.KinderEntfernen(_inhalt);
         if (buch.Von(_spieler) is not { } f)
         {
-            Text(_inhalt, "Euer Haus hat keine Familie (Spielstand von vor der Dynastie).", 15, Grau);
+            Text(_inhalt, "Euer Haus hat keine Familie (Spielstand von vor der Dynastie).", "TafelLeiseGross");
             return;
         }
         var waehrung = w.Daten.Allgemein.Waehrung;
         var jahr = buch.Jahr;
         var o = f.Oberhaupt;
 
-        Hauptmenue.Text(_inhalt, $"Haus {f.Nachname}", 26, Gold, zentriert: true);
-        Hauptmenue.Text(_inhalt, $"{f.Volk.Mehrzahl()}{(w.Glaube.IstAktiv ? $" · {o.Glaube.Name()}" : "")} · {w.StandVon(_spieler).Name} · im Jahr {jahr}", 14, Grau, zentriert: true);
+        FensterStil.Text(_inhalt, $"Haus {f.Nachname}", "TafelTitelHaupt", zentriert: true);
+        FensterStil.Text(_inhalt, $"{f.Volk.Mehrzahl()}{(w.Glaube.IstAktiv ? $" · {o.Glaube.Name()}" : "")} · {w.StandVon(_spieler).Name} · im Jahr {jahr}", "TafelLeise", zentriert: true);
         if (_spieler.IstErloschen)
-            Hauptmenue.Text(_inhalt, "Das Haus ist erloschen.", 18, Rot, zentriert: true);
+            FensterStil.Text(_inhalt, "Das Haus ist erloschen.", "TafelWarnungName", zentriert: true);
 
         // ── Familienbild: Oberhaupt und Ehepartner als Porträt (PR #211) ──
         if (!_spieler.IstErloschen)
         {
-            var bilder = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-            bilder.AddThemeConstantOverride("separation", 28);
+            var bilder = new HBoxContainer { ThemeTypeVariation = "TafelReiheBild", Alignment = BoxContainer.AlignmentMode.Center };
             _inhalt.AddChild(bilder);
             bilder.AddChild(PortraetSpalte(buch, o, PortraetAnzeige.Mittel, o.OberhauptTitel));
             if (f.Ehepartner is { } partner)
@@ -311,19 +290,18 @@ public partial class FamilienAnzeige : PanelContainer
 
         // ── Oberhaupt und Ehe ──
         Text(_inhalt, $"{o.OberhauptTitel}: {o.Name}, {o.Volk.Einzahl()}, {o.Alter(jahr)} Jahre – {buch.Verfassung(o)}" +
-                      (o.Krankheit is { } krank ? $" · krank ({krank.Name})" : ""), 16);
+                      (o.Krankheit is { } krank ? $" · krank ({krank.Name})" : ""), "TafelTextGruppe");
         if (buch.HatTalente)
         {
-            var talente = new HBoxContainer();
-            talente.AddThemeConstantOverride("separation", 6);
+            var talente = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng" };
             _inhalt.AddChild(talente);
-            var talenteKopf = Text(talente, "Talente:", 14, Gold);
+            var talenteKopf = Text(talente, "Talente:", "TafelAkzent");
             talenteKopf.TooltipText = Talentwirkung(w, buch);
             talenteKopf.MouseFilter = MouseFilterEnum.Stop;
             // Jedes Talent ein eigenes Feld mit eigenem Tooltip: Satz, Wirkung je Stern und jetzt (aus dem Kern gelesen).
             foreach (var t in TalentTexte.Alle)
             {
-                var feld = Text(talente, $"{t.Kurz()} {TalentTexte.Sterne(o.Talent(t))}" + (t == TalentTexte.Alle[^1] ? "" : " ·"), 14, Gold);
+                var feld = Text(talente, $"{t.Kurz()} {TalentTexte.Sterne(o.Talent(t))}" + (t == TalentTexte.Alle[^1] ? "" : " ·"), "TafelAkzent");
                 feld.TooltipText = TalentTipp.Text(w, o, t);
                 feld.MouseFilter = MouseFilterEnum.Stop;
             }
@@ -339,21 +317,20 @@ public partial class FamilienAnzeige : PanelContainer
         if (f.Ehepartner is { } e)
         {
             Text(_inhalt, $"{e.Ehepartnertitel}: {e.NameMitHerkunft}, {e.Volk.Einzahl()}, {e.Alter(jahr)} Jahre – {buch.Verfassung(e)}" +
-                          (w.Glaube.IstAktiv && e.Herkunftsglaube != e.Glaube ? $" · übergetreten (früher {e.Herkunftsglaube.Name()})" : ""), 15);
+                          (w.Glaube.IstAktiv && e.Herkunftsglaube != e.Glaube ? $" · übergetreten (früher {e.Herkunftsglaube.Name()})" : ""), "TafelTextGross");
             if (w.Diebe.IstGeisel(e))
-                Text(_inhalt, $"{e.Vorname} ist als Geisel verschleppt – Lösegeld im Hinterzimmer.", 14, new Color(0.95f, 0.45f, 0.4f));
+                Text(_inhalt, $"{e.Vorname} ist als Geisel verschleppt – Lösegeld im Hinterzimmer.", "TafelWarnung");
             if (buch.HatTalente)
-                Text(_inhalt, $"Talente: {TalentText(e)} – zählen erst, wenn {(e.Geschlecht == Geschlecht.Frau ? "sie" : "er")} das Haus führt; die Kinder erben davon.",
-                    12, Grau, umbrechen: true);
+                Text(_inhalt, $"Talente: {TalentText(e)} – zählen erst, wenn {(e.Geschlecht == Geschlecht.Frau ? "sie" : "er")} das Haus führt; die Kinder erben davon.", "TafelLeise", umbrechen: true);
             var chance = buch.Geburtschance(f);
             Text(_inhalt, chance > 0 ? $"Chance auf ein Kind in diesem Jahr: {Zahlenformat.Ganz(chance * 100)} %"
-                : "In diesem Alter sind keine Kinder mehr zu erwarten.", 13, Grau);
+                : "In diesem Alter sind keine Kinder mehr zu erwarten.", "TafelLeise");
         }
         else
-            Text(_inhalt, f.Ahnen.Count > 0 || f.Mitglieder.Any(p => !p.Lebt && p != o) ? "Ledig oder verwitwet – unten in der Brautschau findet sich eine Partie." : "Noch ledig – unten in der Brautschau findet sich eine Partie.", 14, Grau);
+            Text(_inhalt, f.Ahnen.Count > 0 || f.Mitglieder.Any(p => !p.Lebt && p != o) ? "Ledig oder verwitwet – unten in der Brautschau findet sich eine Partie." : "Noch ledig – unten in der Brautschau findet sich eine Partie.", "TafelLeise");
         var ausbildung = buch.Ausbildungskosten(f);
         Text(_inhalt, $"Haushalt und Unterhalt: {Zahlenformat.Ganz(buch.Haushaltskosten(f))} {waehrung} im Jahr" +
-                      (ausbildung > 0 ? $" · Ausbildung: {Zahlenformat.Ganz(ausbildung)} {waehrung}" : ""), 13, Grau);
+                      (ausbildung > 0 ? $" · Ausbildung: {Zahlenformat.Ganz(ausbildung)} {waehrung}" : ""), "TafelLeise");
         GesundheitAbschnitt(w, f, waehrung);
 
         // ── Kinder ──
@@ -361,24 +338,21 @@ public partial class FamilienAnzeige : PanelContainer
         if (kinder.Count > 0)
         {
             _inhalt.AddChild(new HSeparator());
-            Text(_inhalt, "Kinder", 16);
-            var raster = new GridContainer { Columns = buch.HatTalente ? 7 : 5 };
-            raster.AddThemeConstantOverride("h_separation", 14);
-            raster.AddThemeConstantOverride("v_separation", 2);
+            Text(_inhalt, "Kinder", "TafelTextGruppe");
+            var raster = new GridContainer { Columns = buch.HatTalente ? 7 : 5, ThemeTypeVariation = "TafelRasterKinder" };
             _inhalt.AddChild(raster);
             foreach (var k in kinder)
             {
                 var istErbe = f.Testament == k;
-                var farbe = !k.Lebt ? Grau : istErbe ? Gold : (Color?)null;
+                var farbe = !k.Lebt ? "TafelLeise" : istErbe ? "TafelAkzent" : (string?)null;
                 PortraetZelle(raster, buch, k, PortraetAnzeige.Klein);
-                Text(raster, $"{k.Vorname} ({k.SohnOderTochter})", 14, farbe);
-                Text(raster, k.Lebt ? $"{k.Alter(jahr)} Jahre" : $"† {k.Todesjahr} mit {k.Alter(jahr)}", 14, farbe);
+                Text(raster, $"{k.Vorname} ({k.SohnOderTochter})", farbe ?? "TafelText");
+                Text(raster, k.Lebt ? $"{k.Alter(jahr)} Jahre" : $"† {k.Todesjahr} mit {k.Alter(jahr)}", farbe ?? "TafelText");
                 Text(raster, !k.Lebt ? (k.Todesursache == "in die Fremde verschleppt" ? "verschleppt" : "")
-                    : w.Diebe.IstGeisel(k) ? "Geisel!" : buch.IstVolljaehrig(k) ? "volljährig" : $"mündig mit {buch.VolkDaten(k.Volk).Volljaehrig}", 13,
-                    k.Lebt && w.Diebe.IstGeisel(k) ? new Color(0.95f, 0.45f, 0.4f) : farbe ?? Grau);
+                    : w.Diebe.IstGeisel(k) ? "Geisel!" : buch.IstVolljaehrig(k) ? "volljährig" : $"mündig mit {buch.VolkDaten(k.Volk).Volljaehrig}", k.Lebt && w.Diebe.IstGeisel(k) ? "TafelWarnung" : farbe ?? "TafelLeise");
                 if (buch.HatTalente)
                 {
-                    var staerken = Text(raster, k.Lebt ? StaerkenText(k) : "", 13, farbe ?? Grau);
+                    var staerken = Text(raster, k.Lebt ? StaerkenText(k) : "", farbe ?? "TafelLeise");
                     staerken.TooltipText = k.Lebt ? TalentText(k) : "";
                     staerken.MouseFilter = MouseFilterEnum.Stop;
                     AusbildungZelle(raster, w, buch, k, farbe);
@@ -390,7 +364,7 @@ public partial class FamilienAnzeige : PanelContainer
                     raster.AddChild(knopf);
                 }
                 else
-                    Text(raster, istErbe ? "Erbe laut Testament" : "", 13, Gold);
+                    Text(raster, istErbe ? "Erbe laut Testament" : "", "TafelAkzent");
             }
         }
 
@@ -401,11 +375,10 @@ public partial class FamilienAnzeige : PanelContainer
             Text(_inhalt, erbe is null
                     ? $"Stürbe {o.Vorname} heute, erlösche das Haus – es gibt keinen volljährigen Erben{(buch.Daten.Witwenrecht ? " und keinen Ehepartner" : "")}!"
                     : erbe == f.Ehepartner ? $"Stürbe {o.Vorname} heute, führte {erbe.Vorname} das Haus nach dem Witwenrecht weiter."
-                    : $"Stürbe {o.Vorname} heute, erbte {erbe.Vorname}.",
-                14, erbe is null ? Rot : Grau, umbrechen: true);
+                    : $"Stürbe {o.Vorname} heute, erbte {erbe.Vorname}.", erbe is null ? "TafelWarnung" : "TafelLeise", umbrechen: true);
         }
         if (f.Ahnen.Count > 0)
-            Text(_inhalt, "Ahnen: " + string.Join(" → ", f.Ahnen.Select(a => $"{a.Vorname} († {a.Todesjahr}, {a.Alter(jahr)} J.)")), 13, Grau, umbrechen: true);
+            Text(_inhalt, "Ahnen: " + string.Join(" → ", f.Ahnen.Select(a => $"{a.Vorname} († {a.Todesjahr}, {a.Alter(jahr)} J.)")), "TafelLeise", umbrechen: true);
 
         if (f.Ehepartner is null && !_spieler.IstErloschen)
             BrautschauAufbauen(w, buch, f);
@@ -415,24 +388,23 @@ public partial class FamilienAnzeige : PanelContainer
         if (chronik.Count > 0)
         {
             _inhalt.AddChild(new HSeparator());
-            Text(_inhalt, "Familienchronik", 16);
+            Text(_inhalt, "Familienchronik", "TafelTextGruppe");
             foreach (var eintrag in chronik.Take(6))
-                Text(_inhalt, "• " + eintrag, 13, null, umbrechen: true);
+                Text(_inhalt, "• " + eintrag, "TafelText", umbrechen: true);
         }
     }
 
     /// <summary>Ein Porträt mit Name und Titel darunter (Familienbild).</summary>
     private static Control PortraetSpalte(Familienbuch buch, Person p, int groesse, string titel)
     {
-        var spalte = new VBoxContainer();
-        spalte.AddThemeConstantOverride("separation", 2);
+        var spalte = new VBoxContainer { ThemeTypeVariation = "TafelSpalteEng" };
         var bild = PortraetAnzeige.Neu(groesse);
         bild.Zeigen(buch, p);
         bild.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         spalte.AddChild(bild);
-        var name = Hauptmenue.Text(spalte, p.Vorname, 14, Gold, zentriert: true);
+        var name = FensterStil.Text(spalte, p.Vorname, "TafelAkzent", zentriert: true);
         name.CustomMinimumSize = new Vector2(groesse, 0);
-        Hauptmenue.Text(spalte, titel, 12, Grau, zentriert: true);
+        FensterStil.Text(spalte, titel, "TafelLeise", zentriert: true);
         return spalte;
     }
 
@@ -455,13 +427,12 @@ public partial class FamilienAnzeige : PanelContainer
         var g = w.Gesundheit;
         if (!g.IstAktiv || _spieler!.IstErloschen) return;
         _inhalt.AddChild(new HSeparator());
-        Text(_inhalt, g.IstPestjahr ? "Gesundheit – die Pest ist in der Stadt!" : "Gesundheit", 16, g.IstPestjahr ? Rot : null);
+        Text(_inhalt, g.IstPestjahr ? "Gesundheit – die Pest ist in der Stadt!" : "Gesundheit", g.IstPestjahr ? "TafelWarnungGruppe" : "TafelTextGruppe");
 
         var schnaps = g.Daten.Schnaps;
-        var apotheke = new HBoxContainer();
-        apotheke.AddThemeConstantOverride("separation", 8);
+        var apotheke = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
         _inhalt.AddChild(apotheke);
-        Text(apotheke, $"Hausapotheke: {g.Apotheke(_spieler)} × {schnaps}", 14);
+        Text(apotheke, $"Hausapotheke: {g.Apotheke(_spieler)} × {schnaps}", "TafelText");
         foreach (var stueck in new[] { 1, 3 })
         {
             var anzahl = stueck;
@@ -474,19 +445,17 @@ public partial class FamilienAnzeige : PanelContainer
         var kranke = f.Lebende.Where(p => p.Krankheit is not null).ToList();
         if (kranke.Count == 0)
         {
-            Text(_inhalt, "Alle im Haus sind gesund.", 13, Grau);
+            Text(_inhalt, "Alle im Haus sind gesund.", "TafelLeise");
             return;
         }
         foreach (var p in kranke)
         {
             var k = p.Krankheit!;
-            var zeile = new HBoxContainer();
-            zeile.AddThemeConstantOverride("separation", 8);
+            var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
             _inhalt.AddChild(zeile);
             var risiko = g.Sterberisiko(k);
             var bis = k.Bis <= w.Familien.Jahr ? "bis Jahresende" : $"bis Ende {k.Bis}";
-            Text(zeile, $"{p.Vorname}: {k.Beschreibung} – {bis}{(risiko > 0 ? $" · {Zahlenformat.Ganz(risiko * 100)} % tödlich" : "")}", 14,
-                risiko > 0 ? Rot : null);
+            Text(zeile, $"{p.Vorname}: {k.Beschreibung} – {bis}{(risiko > 0 ? $" · {Zahlenformat.Ganz(risiko * 100)} % tödlich" : "")}", risiko > 0 ? "TafelWarnung" : "TafelText");
 
             var person = p.Nummer;
             if (k.NurGegengift)
@@ -532,16 +501,14 @@ public partial class FamilienAnzeige : PanelContainer
     /// <summary>Je Talent ein Knopf „üben" – ½ Stern für Aktionspunkte, einmal je Talent und Jahr.</summary>
     private void UebenZeile(Stadtwirtschaft w, Familienbuch buch)
     {
-        var zeile = new HBoxContainer();
-        zeile.AddThemeConstantOverride("separation", 6);
+        var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng" };
         _inhalt.AddChild(zeile);
         var schritt = TalentTexte.Sterne(w.Daten.Aktionspunkte?.TrainingSchritt ?? 0.5);
-        Text(zeile, $"Üben (+{schritt} Stern):", 13, Grau);
+        Text(zeile, $"Üben (+{schritt} Stern):", "TafelLeise");
         foreach (var t in TalentTexte.Alle)
         {
             var talent = t;
-            var knopf = new Button { Text = t.Kurz(), FocusMode = FocusModeEnum.None };
-            knopf.AddThemeFontSizeOverride("font_size", 13);
+            var knopf = new Button { ThemeTypeVariation = "TafelKnopf", Text = t.Kurz(), FocusMode = FocusModeEnum.None };
             if (buch.TrainingVerboten(_spieler!, t) is { } grund)
             {
                 knopf.Disabled = true;
@@ -560,17 +527,15 @@ public partial class FamilienAnzeige : PanelContainer
     {
         var kw = w.Kirchenwesen;
         if (!kw.IstAktiv) return;
-        var zeile = new HBoxContainer();
-        zeile.AddThemeConstantOverride("separation", 6);
+        var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng" };
         _inhalt.AddChild(zeile);
         var preis = kw.Schriftpreis(_spieler!, kw.Daten.Lehrschrift);
         var herkunft = preis > 0 ? $"{Zahlenformat.Ganz(preis)} {w.Daten.Allgemein.Waehrung} am Markt" : "aus dem Lager";
-        Text(zeile, $"Lehrschrift ({herkunft}):", 13, Grau);
+        Text(zeile, $"Lehrschrift ({herkunft}):", "TafelLeise");
         foreach (var t in TalentTexte.Alle)
         {
             var talent = t;
-            var knopf = new Button { Text = t.Kurz(), FocusMode = FocusModeEnum.None };
-            knopf.AddThemeFontSizeOverride("font_size", 13);
+            var knopf = new Button { ThemeTypeVariation = "TafelKnopf", Text = t.Kurz(), FocusMode = FocusModeEnum.None };
             if (kw.LesenVerboten(_spieler!, t) is { } grund)
             {
                 knopf.Disabled = true;
@@ -589,14 +554,12 @@ public partial class FamilienAnzeige : PanelContainer
     {
         var duft = w.Duft;
         if (!duft.IstAktiv) return;
-        var zeile = new HBoxContainer();
-        zeile.AddThemeConstantOverride("separation", 6);
+        var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng" };
         _inhalt.AddChild(zeile);
         var d = duft.Daten.Heiligenduft;
         var preis = duft.Preis(_spieler!, d.Ware);
-        Text(zeile, $"{d.Ware} ({(preis > 0 ? $"{Zahlenformat.Ganz(preis)} {w.Daten.Allgemein.Waehrung} am Markt" : "aus dem Lager")}):", 13, Grau);
-        var knopf = new Button { Text = "in der Kirche stiften", FocusMode = FocusModeEnum.None };
-        knopf.AddThemeFontSizeOverride("font_size", 13);
+        Text(zeile, $"{d.Ware} ({(preis > 0 ? $"{Zahlenformat.Ganz(preis)} {w.Daten.Allgemein.Waehrung} am Markt" : "aus dem Lager")}):", "TafelLeise");
+        var knopf = new Button { ThemeTypeVariation = "TafelKnopf", Text = "in der Kirche stiften", FocusMode = FocusModeEnum.None };
         var grund = duft.HeiligenduftVerboten(_spieler!);
         knopf.Disabled = grund is not null;
         knopf.TooltipText = grund ?? $"+{Zahlenformat.Ganz(d.Ansehen)} Ansehen bis Ende des nächsten Jahres (Wahl, Brautschau, Kirche).";
@@ -604,7 +567,7 @@ public partial class FamilienAnzeige : PanelContainer
         UiHilfe.ApKosten(knopf, w, _spieler!, new HeiligenduftStiften());
         zeile.AddChild(knopf);
         if (duft.HeiligBis(_spieler!) is int bis)
-            Text(zeile, $"· wirkt bis Ende {bis} (+{Zahlenformat.Ganz(d.Ansehen)} Ansehen)", 13, Gold);
+            Text(zeile, $"· wirkt bis Ende {bis} (+{Zahlenformat.Ganz(d.Ansehen)} Ansehen)", "TafelAkzent");
     }
 
     /// <summary>Glaube des Hauses: Konfession wechseln (Heiden: Taufe), Glaubenszins und Ansehen nach dem Wechsel.</summary>
@@ -612,10 +575,9 @@ public partial class FamilienAnzeige : PanelContainer
     {
         var gw = w.Glaube;
         var d = gw.Daten;
-        var zeile = new HBoxContainer();
-        zeile.AddThemeConstantOverride("separation", 6);
+        var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReiheEng" };
         _inhalt.AddChild(zeile);
-        var info = Text(zeile, $"Glaube: {o.Glaube.Name()}   ⓘ", 13, Gold);
+        var info = Text(zeile, $"Glaube: {o.Glaube.Name()}   ⓘ", "TafelAkzent");
         info.MouseFilter = MouseFilterEnum.Stop;
         info.TooltipText = $"Im Rat: Ratsherren gleichen Glaubens +{Zahlenformat.Ganz(d.Gunst.Gleich)} Punkte, andere Konfession {Zahlenformat.Ganz(d.Gunst.Anders)}, " +
                            $"Heiden {Zahlenformat.Ganz(d.Gunst.Heide)}. Ein übergetretener Ehepartner: {Zahlenformat.Ganz(d.Gunst.Mischehe)} bei den Ratsherren seines alten Glaubens.\n" +
@@ -624,8 +586,7 @@ public partial class FamilienAnzeige : PanelContainer
         foreach (var ziel in KonfessionTexte.Kirchliche.Where(k => k != o.Glaube))
         {
             var konfession = ziel;
-            var knopf = new Button { Text = o.Glaube.IstKirchlich() ? $"{ziel.Name()} werden" : $"{ziel.Name()} taufen lassen", FocusMode = FocusModeEnum.None };
-            knopf.AddThemeFontSizeOverride("font_size", 13);
+            var knopf = new Button { ThemeTypeVariation = "TafelKnopf", Text = o.Glaube.IstKirchlich() ? $"{ziel.Name()} werden" : $"{ziel.Name()} taufen lassen", FocusMode = FocusModeEnum.None };
             var grund = gw.KonvertierenVerboten(_spieler!, ziel);
             knopf.Disabled = grund is not null;
             knopf.TooltipText = grund ?? $"Das ganze Haus wechselt zum {ziel.Glaube()}: {Zahlenformat.Ganz(d.Konvertieren.Gebuehr)} {w.Daten.Allgemein.Waehrung}, " +
@@ -635,9 +596,9 @@ public partial class FamilienAnzeige : PanelContainer
             zeile.AddChild(knopf);
         }
         if (gw.KonvertiertBis(_spieler!) is int bis)
-            Text(zeile, $"· Wendehals bis Ende {bis} (−{Zahlenformat.Ganz(d.Konvertieren.Ansehen)} Ansehen)", 13, Rot);
+            Text(zeile, $"· Wendehals bis Ende {bis} (−{Zahlenformat.Ganz(d.Konvertieren.Ansehen)} Ansehen)", "TafelWarnung");
         if (gw.IstAndersglaeubig(_spieler!))
-            Text(zeile, $"· Glaubenszins {Zahlenformat.Ganz(d.Stadtglaube.Abgabe)} {w.Daten.Allgemein.Waehrung} im Jahr", 13, Rot);
+            Text(zeile, $"· Glaubenszins {Zahlenformat.Ganz(d.Stadtglaube.Abgabe)} {w.Daten.Allgemein.Waehrung} im Jahr", "TafelWarnung");
     }
 
     /// <summary>„Verhandeln 2 · Handwerk 1½ · Nacht ½ · Kampf 1½ · Rhetorik 2"</summary>
@@ -665,11 +626,11 @@ public partial class FamilienAnzeige : PanelContainer
     /// Ausbildung eines Kindes: Auswahl für Unmündige, Abschluss für Volljährige.
     /// Die Liste zeigt alle Wege; verschlossene (Stand) sind ausgegraut.
     /// </summary>
-    private void AusbildungZelle(GridContainer raster, Stadtwirtschaft w, Familienbuch buch, Person k, Color? farbe)
+    private void AusbildungZelle(GridContainer raster, Stadtwirtschaft w, Familienbuch buch, Person k, string? farbe)
     {
         if (!k.Lebt || buch.IstVolljaehrig(k) || _spieler!.IstErloschen)
         {
-            Text(raster, k.Lebt && k.Abschluss is { } abschluss ? abschluss : "", 13, farbe ?? Grau);
+            Text(raster, k.Lebt && k.Abschluss is { } abschluss ? abschluss : "", farbe ?? "TafelLeise");
             return;
         }
         var waehrung = w.Daten.Allgemein.Waehrung;
@@ -706,27 +667,25 @@ public partial class FamilienAnzeige : PanelContainer
         var waehrung = w.Daten.Allgemein.Waehrung;
         var d = buch.Daten;
         _inhalt.AddChild(new HSeparator());
-        Text(_inhalt, "Brautschau", 16);
+        Text(_inhalt, "Brautschau", "TafelTextGruppe");
 
         var geschenkZeile = new HBoxContainer();
         _inhalt.AddChild(geschenkZeile);
-        Text(geschenkZeile, "Geschenk je Klick:", 14);
-        var geschenk = new Zahlfeld { MinValue = 10, MaxValue = 5000, Step = 10, Value = _geschenkBetrag, Suffix = waehrung, CustomMinimumSize = new Vector2(150, 0) };
+        Text(geschenkZeile, "Geschenk je Klick:", "TafelText");
+        var geschenk = new Zahlfeld { MinValue = 10, MaxValue = 5000, Step = 10, Value = _geschenkBetrag, Suffix = waehrung, CustomMinimumSize = new Vector2(FensterStil.Mass("familie_geschenk"), 0) };
         geschenkZeile.AddChild(geschenk);
         var jeZuneigung = buch.GuldenJeZuneigung(_spieler!);
         string Hinweis() => $"   (+{Zahlenformat.Ganz(_geschenkBetrag / jeZuneigung)} Zuneigung, höchstens {Zahlenformat.Ganz(d.ZuneigungJeJahr)} im Jahr)";
-        var betragHinweis = Text(geschenkZeile, Hinweis(), 12, Grau);
+        var betragHinweis = Text(geschenkZeile, Hinweis(), "TafelLeise");
         geschenk.ValueChanged += wert => { _geschenkBetrag = wert; betragHinweis.Text = Hinweis(); };
 
         var mitTalenten = buch.HatTalente;
-        var raster = new GridContainer { Columns = mitTalenten ? 9 : 8 };
-        raster.AddThemeConstantOverride("h_separation", 12);
-        raster.AddThemeConstantOverride("v_separation", 3);
+        var raster = new GridContainer { Columns = mitTalenten ? 9 : 8, ThemeTypeVariation = "TafelRasterBrautschau" };
         _inhalt.AddChild(raster);
         foreach (var kopf in mitTalenten
                      ? new[] { "", "Name", "Volk, Alter", "Stand", "Stärken", "Kinder ≈", "Hochzeit", "Bereit", "" }
                      : new[] { "", "Name", "Volk, Alter", "Stand", "Kinder ≈", "Hochzeit", "Bereit", "" })
-            Text(raster, kopf, 12, Grau).TooltipText = kopf switch
+            Text(raster, kopf, "TafelLeise").TooltipText = kopf switch
             {
                 "Name" => "Heiratskandidat oder -kandidatin der Stadt.",
                 "Volk, Alter" => "Volk und Alter; nicht jede Verbindung ist erlaubt oder erwünscht.",
@@ -746,34 +705,32 @@ public partial class FamilienAnzeige : PanelContainer
             var verboten = buch.WerbenVerboten(_spieler!, k);
             var bereit = buch.Bereitschaft(_spieler!, k);
             var schwelle = buch.Heiratsschwelle(k);
-            var farbe = verboten is not null ? Grau : bereit >= schwelle ? Gruen : (Color?)null;
+            var farbe = verboten is not null ? "TafelLeise" : bereit >= schwelle ? "TafelGut" : (string?)null;
             var rivalen = buch.Mitbewerber(_spieler!, k).Select(x => x.Inhaber).ToList();
             PortraetZelle(raster, buch, p, PortraetAnzeige.Klein);
-            var name = Text(raster, p.Name + (rivalen.Count > 0 ? " ⚔" : ""), 14, farbe);
+            var name = Text(raster, p.Name + (rivalen.Count > 0 ? " ⚔" : ""), farbe ?? "TafelText");
             if (rivalen.Count > 0) { name.TooltipText = $"Auch {string.Join(", ", rivalen)} wirbt um {p.Vorname}."; name.MouseFilter = MouseFilterEnum.Stop; }
             var neuahtnisch = buch.HeiratMachtNeuahtnisch(f, p);
             var folge = neuahtnisch ? $"Folge der Hochzeit: Die Altahtnen nehmen keine Menschen auf – Paar und Kinder werden neuahtnisch." : "";
-            var volkszeile = Text(raster, $"{p.Volk.Einzahl()}, {p.Alter(buch.Jahr)}" + (w.Glaube.IstAktiv ? $", {p.Glaube.Kurzname()}" : ""),
-                14, farbe);
+            var volkszeile = Text(raster, $"{p.Volk.Einzahl()}, {p.Alter(buch.Jahr)}" + (w.Glaube.IstAktiv ? $", {p.Glaube.Kurzname()}" : ""), farbe ?? "TafelText");
             if (neuahtnisch) { volkszeile.TooltipText = folge; volkszeile.MouseFilter = MouseFilterEnum.Stop; }
-            Text(raster, w.Daten.Staende[k.Stand].Name, 14, farbe);
+            Text(raster, w.Daten.Staende[k.Stand].Name, farbe ?? "TafelText");
             if (mitTalenten)
             {
-                var staerken = Text(raster, StaerkenText(p), 13, farbe ?? Grau);
+                var staerken = Text(raster, StaerkenText(p), farbe ?? "TafelLeise");
                 staerken.TooltipText = TalentText(p);
                 staerken.MouseFilter = MouseFilterEnum.Stop;
             }
-            Text(raster, Zahlenformat.Kommazahl(buch.ErwarteteKinder(f, p)), 14, farbe);
-            Text(raster, $"{Zahlenformat.Ganz(buch.Hochzeitskosten(k))}", 14, farbe);
+            Text(raster, Zahlenformat.Kommazahl(buch.ErwarteteKinder(f, p)), farbe ?? "TafelText");
+            Text(raster, $"{Zahlenformat.Ganz(buch.Hochzeitskosten(k))}", farbe ?? "TafelText");
             // Abrunden: 29,6 darf nicht als „30 / 30" erscheinen, solange die Heirat noch nicht geht.
-            Text(raster, $"{Math.Floor(bereit + 1e-9)} / {Zahlenformat.Ganz(schwelle)}", 14, farbe);
+            Text(raster, $"{Math.Floor(bereit + 1e-9)} / {Zahlenformat.Ganz(schwelle)}", farbe ?? "TafelText");
 
-            var knoepfe = new HBoxContainer();
-            knoepfe.AddThemeConstantOverride("separation", 4);
+            var knoepfe = new HBoxContainer { ThemeTypeVariation = "TafelReiheKnapp" };
             raster.AddChild(knoepfe);
             if (verboten is not null)
             {
-                var hinweis = Text(knoepfe, neuahtnisch && verboten.Contains("neuahtnisch") ? "Kirche im Weg" : "nicht standesgemäß", 12, Grau);
+                var hinweis = Text(knoepfe, neuahtnisch && verboten.Contains("neuahtnisch") ? "Kirche im Weg" : "nicht standesgemäß", "TafelLeise");
                 hinweis.TooltipText = verboten;
                 hinweis.MouseFilter = MouseFilterEnum.Stop;
                 continue;
@@ -812,7 +769,6 @@ public partial class FamilienAnzeige : PanelContainer
                       $"und jedes Jahr heiraten manche anderweitig. Ehen zwischen Völkern sind erlaubt, bringen aber weniger Kinder; " +
                       "die Kinder gehören immer dem Volk eures Hauses an. ⚔ = ein anderes Haus wirbt mit." +
                       (w.Glaube.IstAktiv ? " Wer anderen Glaubens ist, tritt bei der Hochzeit zu eurem über – die Ratsherren seines alten Glaubens sehen das ungern. " +
-                                          "Heiratet ein Mensch in ein altahtnisches Haus, werden Haus, Ehepartner und Kinder neuahtnisch." : ""),
-                      12, Grau, umbrechen: true);
+                                          "Heiratet ein Mensch in ein altahtnisches Haus, werden Haus, Ehepartner und Kinder neuahtnisch." : ""), "TafelLeise", umbrechen: true);
     }
 }

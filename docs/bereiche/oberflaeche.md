@@ -358,6 +358,14 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Nebentext | Das Grau 0,75 (Wohnhaus, Bericht; `WohnhausAnzeige.cs` und `BerichtAnzeige.cs` auf `main`) war über der Helligkeit 0,72 und wurde auf dem Pergament zur **Tinte** (0,141 / 0,094 / 0,051); beim Umzug wurde es `tinte_leise` (0,333 / 0,251 / 0,122) und damit heller. Wieder so dunkel wie vorher: neue Typvariationen `TafelNeben` und `TafelNebenGross` im Thema (Farbe wie `tinte`), nur in Wohnhaus und Bericht benutzt. Ebenso bleibt „Räume zum Anbauen (endgültig)“ und die Rückfrage „Endgültig, … Anbauen?“ in Akzentrot, aber nicht fett (`TafelAkzent`) wie auf `main`, nicht in der fetten Schrift von `WohnraumTitel`. `TafelLeise` bleibt für das Verkaufsfenster, dessen Grau 0,72 schon vorher `tinte_leise` wurde (unverändert). | Teamleiter 03.12.2026 (Frage 23) |
 | Hilfen | `FensterStil.Text(eltern, text, typ, umbruch, zentriert)` ersetzt `Hauptmenue.Text(…, Größe, Farbe)` für diese Tafeln; `UiHilfe.MitWappen` hat eine Überladung mit Typ. Nicht umgebaut: Farben aus Daten (Punkte der Briefablage nach Meldungsthema) und selbst Gezeichnetes (`Federmarke`, `Punkt`). | 02.12.2026 |
 
+### Alte Tafeln auf das Thema, Gruppe 2: Markt mit Karren, Hafen, Familie (Branch phase5/tafeln-thema-2)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | `MarktAnzeige` (mit Handelsauftrag und Karrenhandel), `HafenAnzeige` und `FamilienAnzeige` haben keine festen Farben, Schriftgrößen, Abstände und Breiten mehr im Code; Typvariationen `Tafel…` und Maße `markt_…`, `hafen_…`, `familie_…` in `fenster_thema.tres`, Typen aus Gruppe 1 wiederverwendet (Neues siehe `docs/architektur/oberflaeche.md`). Die dunklen Kästen der Tafeln entfallen wie in Gruppe 1; Kacheln und Handelsrahmen bekommen die umgerechnete Pergamentfläche als Typ. | 04.12.2026 |
+| Farben und Größen | Wie in Gruppe 1 die wirksamen Werte von vorher: Gold → akzent, Grau 0,72 → leise, Grau 0,75 (Hafen) → Tinte (`TafelNeben`), Grün → gut, Rot → warnung, Hell → Tinte; 12 bis 14 → 15, 16 → 17 (`TafelGruppe`), 18 → 19. Preise, Meldungen, Laderaum, Gewinn und Druck tauschen die Typvariation statt der Farbe. Chronikfarben Blau und Violett als `TafelChronikAmt` und `TafelChronikEntscheidung` (so dunkel gerechnet wie vorher). Knöpfe und Auswahlfelder ohne eigene Größe bleiben unberührt. | 04.12.2026 |
+| Stand | Code übersetzt (Kopie ohne Fehler), 2367 Tests grün. Der Klicktest mit Pixelvergleich gegen main steht aus: Der freie Grafikspeicher lag über 3 Stunden bei 1250 MB (Grenze 1500). Vorher-Bilder aus main liegen für 1920×1080 vor, Anleitung zum Wiederholen steht im Bericht. Hafen: Schiffe und Ferne Städte gibt es nur mit `schiffshandel.aktiv` = true (Standard false), für den Test lokal umlegen und nicht einchecken. | 04.12.2026 |
+
 ### Charaktereditor beim Partiestart, Oberfläche (Branch phase5/charaktereditor-ui)
 
 | Thema | Entscheidung | Datum |
