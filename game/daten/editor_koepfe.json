@@ -1,92 +1,12 @@
 {
-  "beschreibung": "Charaktereditor: welche Datei zu welchem Kopf gehört. 'kopf' ist der Name der Kopfform im Kern (Kopfkatalog, z. B. zwerg_m1). Ein neuer Kopf kommt als Dateien plus eine Zeile hier; ohne Zeile oder ohne Modell meldet der Editor den Kopf als fehlend und die Partie lässt sich trotzdem starten. 'hautbezug' ist die Hautfarbe des gemalten Kopfes in OKLab (L, a, b, aus <kopf>_v5_hautbezug.json des Kopfpakets) für den Hautfarben-Shader; ohne Shader, Maske oder Bezug wird die Haut nur getönt. Stand: zehn Standardköpfe (Fassung v5); es fehlen die Ork- und die Ogerfrau. Vorläufig: mensch_m1 und mensch_w1 (Haut nach Rezept r4c, mensch_m1 mit roher Tripo-Albedo).",
+  "beschreibung": "Charaktereditor: welche Datei zu welchem Kopf gehört. 'kopf' ist der Name der Kopfform im Kern (Kopfkatalog, z. B. zwerg_m1). Ein neuer Kopf kommt als Dateien plus eine Zeile hier; ohne Zeile oder ohne Modell meldet der Editor den Kopf als fehlend und die Partie lässt sich trotzdem starten. 'hautbezug' ist die Hautfarbe des gemalten Kopfes in OKLab (L, a, b, aus <kopf>_v6_hautbezug.json des Kopfpakets) für den Hautfarben-Shader; ohne Shader, Maske oder Bezug wird die Haut nur getönt. Stand: alle 36 Köpfe (je Volk und Geschlecht vier, Orks und Oger je zwei) in der Fassung v6 (Halsrand angeglichen; Elben und Orks v6o mit Ohrnaht-Korrektur). Orks und Oger sind nicht spielbar und erscheinen im Editor nicht, die Köpfe sind für Passanten und spätere Porträts da. Vorläufig: die Haut der Menschen (Rezept r4c, mensch_m1 mit roher Tripo-Albedo).",
   "hautshader": "res://assets/shader/hautfarbe_v2.gdshader",
   "lippen_anteil": 0.6,
   "koepfe": [
     {
-      "kopf": "zwerg_m1",
-      "modell": "res://assets/modelle/figuren/koepfe/z_m1/z_m1_kopf_v5.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/z_m1/z_m1_v5_hautmaske.png",
-      "hautbezug": [
-        0.7184,
-        0.0509,
-        0.0597
-      ]
-    },
-    {
-      "kopf": "zwerg_w1",
-      "modell": "res://assets/modelle/figuren/koepfe/z_w1/z_w1_kopf_v5.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/z_w1/z_w1_v5_hautmaske.png",
-      "hautbezug": [
-        0.7233,
-        0.061,
-        0.0566
-      ]
-    },
-    {
-      "kopf": "halbling_m1",
-      "modell": "res://assets/modelle/figuren/koepfe/h_m1/h_m1_kopf_v5.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/h_m1/h_m1_v5_hautmaske.png",
-      "hautbezug": [
-        0.8019,
-        0.0338,
-        0.0477
-      ]
-    },
-    {
-      "kopf": "halbling_w1",
-      "modell": "res://assets/modelle/figuren/koepfe/h_w1/h_w1_kopf_v5.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/h_w1/h_w1_v5_hautmaske.png",
-      "hautbezug": [
-        0.7354,
-        0.0424,
-        0.051
-      ]
-    },
-    {
-      "kopf": "elb_m1",
-      "modell": "res://assets/modelle/figuren/koepfe/e_m1/e_m1_kopf_v5.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/e_m1/e_m1_v5_hautmaske.png",
-      "hautbezug": [
-        0.7775,
-        0.027,
-        0.0446
-      ]
-    },
-    {
-      "kopf": "elb_w1",
-      "modell": "res://assets/modelle/figuren/koepfe/e_w1/e_w1_kopf_v5.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/e_w1/e_w1_v5_hautmaske.png",
-      "hautbezug": [
-        0.8378,
-        0.0257,
-        0.0406
-      ]
-    },
-    {
-      "kopf": "ork_m1",
-      "modell": "res://assets/modelle/figuren/koepfe/ork_m1/ork_m1_kopf_v5.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/ork_m1/ork_m1_v5_hautmaske.png",
-      "hautbezug": [
-        0.6587,
-        -0.0039,
-        0.0661
-      ]
-    },
-    {
-      "kopf": "oger_m1",
-      "modell": "res://assets/modelle/figuren/koepfe/oger_m1/oger_m1_kopf_v5.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/oger_m1/oger_m1_v5_hautmaske.png",
-      "hautbezug": [
-        0.6732,
-        0.0069,
-        0.0306
-      ]
-    },
-    {
       "kopf": "mensch_m1",
-      "modell": "res://assets/modelle/figuren/koepfe/m_m1/m_m1_kopf_v5.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/m_m1/m_m1_v5_hautmaske.png",
+      "modell": "res://assets/modelle/figuren/koepfe/m_m1/m_m1_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/m_m1/m_m1_v6_hautmaske.png",
       "hautbezug": [
         0.7919,
         0.0573,
@@ -94,13 +14,353 @@
       ]
     },
     {
+      "kopf": "mensch_m2",
+      "modell": "res://assets/modelle/figuren/koepfe/m_m2/m_m2_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/m_m2/m_m2_v6_hautmaske.png",
+      "hautbezug": [
+        0.6576,
+        0.0496,
+        0.0615
+      ]
+    },
+    {
+      "kopf": "mensch_m3",
+      "modell": "res://assets/modelle/figuren/koepfe/m_m3/m_m3_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/m_m3/m_m3_v6_hautmaske.png",
+      "hautbezug": [
+        0.7745,
+        0.046,
+        0.0509
+      ]
+    },
+    {
+      "kopf": "mensch_m4",
+      "modell": "res://assets/modelle/figuren/koepfe/m_m4/m_m4_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/m_m4/m_m4_v6_hautmaske.png",
+      "hautbezug": [
+        0.6864,
+        0.0595,
+        0.0617
+      ]
+    },
+    {
       "kopf": "mensch_w1",
-      "modell": "res://assets/modelle/figuren/koepfe/m_w1/m_w1_kopf_v5.glb",
-      "hautmaske": "res://assets/modelle/figuren/koepfe/m_w1/m_w1_v5_hautmaske.png",
+      "modell": "res://assets/modelle/figuren/koepfe/m_w1/m_w1_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/m_w1/m_w1_v6_hautmaske.png",
       "hautbezug": [
         0.7686,
         0.0465,
         0.0559
+      ]
+    },
+    {
+      "kopf": "mensch_w2",
+      "modell": "res://assets/modelle/figuren/koepfe/m_w2/m_w2_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/m_w2/m_w2_v6_hautmaske.png",
+      "hautbezug": [
+        0.7337,
+        0.0358,
+        0.061
+      ]
+    },
+    {
+      "kopf": "mensch_w3",
+      "modell": "res://assets/modelle/figuren/koepfe/m_w3/m_w3_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/m_w3/m_w3_v6_hautmaske.png",
+      "hautbezug": [
+        0.7765,
+        0.0352,
+        0.0538
+      ]
+    },
+    {
+      "kopf": "mensch_w4",
+      "modell": "res://assets/modelle/figuren/koepfe/m_w4/m_w4_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/m_w4/m_w4_v6_hautmaske.png",
+      "hautbezug": [
+        0.7464,
+        0.0502,
+        0.0594
+      ]
+    },
+    {
+      "kopf": "zwerg_m1",
+      "modell": "res://assets/modelle/figuren/koepfe/z_m1/z_m1_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/z_m1/z_m1_v6_hautmaske.png",
+      "hautbezug": [
+        0.7184,
+        0.0509,
+        0.0597
+      ]
+    },
+    {
+      "kopf": "zwerg_m2",
+      "modell": "res://assets/modelle/figuren/koepfe/z_m2/z_m2_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/z_m2/z_m2_v6_hautmaske.png",
+      "hautbezug": [
+        0.7362,
+        0.0541,
+        0.0567
+      ]
+    },
+    {
+      "kopf": "zwerg_m3",
+      "modell": "res://assets/modelle/figuren/koepfe/z_m3/z_m3_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/z_m3/z_m3_v6_hautmaske.png",
+      "hautbezug": [
+        0.7151,
+        0.0513,
+        0.0577
+      ]
+    },
+    {
+      "kopf": "zwerg_m4",
+      "modell": "res://assets/modelle/figuren/koepfe/z_m4/z_m4_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/z_m4/z_m4_v6_hautmaske.png",
+      "hautbezug": [
+        0.7666,
+        0.0577,
+        0.06
+      ]
+    },
+    {
+      "kopf": "zwerg_w1",
+      "modell": "res://assets/modelle/figuren/koepfe/z_w1/z_w1_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/z_w1/z_w1_v6_hautmaske.png",
+      "hautbezug": [
+        0.7233,
+        0.061,
+        0.0566
+      ]
+    },
+    {
+      "kopf": "zwerg_w2",
+      "modell": "res://assets/modelle/figuren/koepfe/z_w2/z_w2_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/z_w2/z_w2_v6_hautmaske.png",
+      "hautbezug": [
+        0.7273,
+        0.053,
+        0.0597
+      ]
+    },
+    {
+      "kopf": "zwerg_w3",
+      "modell": "res://assets/modelle/figuren/koepfe/z_w3/z_w3_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/z_w3/z_w3_v6_hautmaske.png",
+      "hautbezug": [
+        0.7556,
+        0.0504,
+        0.0561
+      ]
+    },
+    {
+      "kopf": "zwerg_w4",
+      "modell": "res://assets/modelle/figuren/koepfe/z_w4/z_w4_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/z_w4/z_w4_v6_hautmaske.png",
+      "hautbezug": [
+        0.7436,
+        0.051,
+        0.0543
+      ]
+    },
+    {
+      "kopf": "halbling_m1",
+      "modell": "res://assets/modelle/figuren/koepfe/h_m1/h_m1_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/h_m1/h_m1_v6_hautmaske.png",
+      "hautbezug": [
+        0.8019,
+        0.0338,
+        0.0477
+      ]
+    },
+    {
+      "kopf": "halbling_m2",
+      "modell": "res://assets/modelle/figuren/koepfe/h_m2/h_m2_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/h_m2/h_m2_v6_hautmaske.png",
+      "hautbezug": [
+        0.7235,
+        0.0429,
+        0.0542
+      ]
+    },
+    {
+      "kopf": "halbling_m3",
+      "modell": "res://assets/modelle/figuren/koepfe/h_m3/h_m3_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/h_m3/h_m3_v6_hautmaske.png",
+      "hautbezug": [
+        0.7768,
+        0.0389,
+        0.0482
+      ]
+    },
+    {
+      "kopf": "halbling_m4",
+      "modell": "res://assets/modelle/figuren/koepfe/h_m4/h_m4_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/h_m4/h_m4_v6_hautmaske.png",
+      "hautbezug": [
+        0.7598,
+        0.0336,
+        0.0439
+      ]
+    },
+    {
+      "kopf": "halbling_w1",
+      "modell": "res://assets/modelle/figuren/koepfe/h_w1/h_w1_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/h_w1/h_w1_v6_hautmaske.png",
+      "hautbezug": [
+        0.7354,
+        0.0424,
+        0.051
+      ]
+    },
+    {
+      "kopf": "halbling_w2",
+      "modell": "res://assets/modelle/figuren/koepfe/h_w2/h_w2_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/h_w2/h_w2_v6_hautmaske.png",
+      "hautbezug": [
+        0.7729,
+        0.0444,
+        0.0482
+      ]
+    },
+    {
+      "kopf": "halbling_w3",
+      "modell": "res://assets/modelle/figuren/koepfe/h_w3/h_w3_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/h_w3/h_w3_v6_hautmaske.png",
+      "hautbezug": [
+        0.7913,
+        0.0344,
+        0.0462
+      ]
+    },
+    {
+      "kopf": "halbling_w4",
+      "modell": "res://assets/modelle/figuren/koepfe/h_w4/h_w4_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/h_w4/h_w4_v6_hautmaske.png",
+      "hautbezug": [
+        0.7828,
+        0.038,
+        0.0439
+      ]
+    },
+    {
+      "kopf": "elb_m1",
+      "modell": "res://assets/modelle/figuren/koepfe/e_m1/e_m1_kopf_v6o.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/e_m1/e_m1_v6o_hautmaske.png",
+      "hautbezug": [
+        0.7775,
+        0.027,
+        0.0446
+      ]
+    },
+    {
+      "kopf": "elb_m2",
+      "modell": "res://assets/modelle/figuren/koepfe/e_m2/e_m2_kopf_v6o.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/e_m2/e_m2_v6o_hautmaske.png",
+      "hautbezug": [
+        0.8489,
+        0.0327,
+        0.0522
+      ]
+    },
+    {
+      "kopf": "elb_m3",
+      "modell": "res://assets/modelle/figuren/koepfe/e_m3/e_m3_kopf_v6o.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/e_m3/e_m3_v6o_hautmaske.png",
+      "hautbezug": [
+        0.8237,
+        0.0345,
+        0.0529
+      ]
+    },
+    {
+      "kopf": "elb_m4",
+      "modell": "res://assets/modelle/figuren/koepfe/e_m4/e_m4_kopf_v6o.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/e_m4/e_m4_v6o_hautmaske.png",
+      "hautbezug": [
+        0.8185,
+        0.0265,
+        0.0483
+      ]
+    },
+    {
+      "kopf": "elb_w1",
+      "modell": "res://assets/modelle/figuren/koepfe/e_w1/e_w1_kopf_v6o.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/e_w1/e_w1_v6o_hautmaske.png",
+      "hautbezug": [
+        0.8378,
+        0.0257,
+        0.0406
+      ]
+    },
+    {
+      "kopf": "elb_w2",
+      "modell": "res://assets/modelle/figuren/koepfe/e_w2/e_w2_kopf_v6o.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/e_w2/e_w2_v6o_hautmaske.png",
+      "hautbezug": [
+        0.8235,
+        0.0266,
+        0.0407
+      ]
+    },
+    {
+      "kopf": "elb_w3",
+      "modell": "res://assets/modelle/figuren/koepfe/e_w3/e_w3_kopf_v6o.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/e_w3/e_w3_v6o_hautmaske.png",
+      "hautbezug": [
+        0.8445,
+        0.0209,
+        0.0384
+      ]
+    },
+    {
+      "kopf": "elb_w4",
+      "modell": "res://assets/modelle/figuren/koepfe/e_w4/e_w4_kopf_v6o.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/e_w4/e_w4_v6o_hautmaske.png",
+      "hautbezug": [
+        0.8149,
+        0.0377,
+        0.0504
+      ]
+    },
+    {
+      "kopf": "ork_m1",
+      "modell": "res://assets/modelle/figuren/koepfe/ork_m1/ork_m1_kopf_v6o.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/ork_m1/ork_m1_v6o_hautmaske.png",
+      "hautbezug": [
+        0.6587,
+        -0.0039,
+        0.0661
+      ]
+    },
+    {
+      "kopf": "ork_m2",
+      "modell": "res://assets/modelle/figuren/koepfe/ork_m2/ork_m2_kopf_v6o.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/ork_m2/ork_m2_v6o_hautmaske.png",
+      "hautbezug": [
+        0.724,
+        -0.0033,
+        0.0347
+      ]
+    },
+    {
+      "kopf": "oger_m1",
+      "modell": "res://assets/modelle/figuren/koepfe/oger_m1/oger_m1_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/oger_m1/oger_m1_v6_hautmaske.png",
+      "hautbezug": [
+        0.6732,
+        0.0069,
+        0.0306
+      ]
+    },
+    {
+      "kopf": "oger_m2",
+      "modell": "res://assets/modelle/figuren/koepfe/oger_m2/oger_m2_kopf_v6.glb",
+      "hautmaske": "res://assets/modelle/figuren/koepfe/oger_m2/oger_m2_v6_hautmaske.png",
+      "hautbezug": [
+        0.5962,
+        0.0165,
+        0.0233
       ]
     }
   ]
