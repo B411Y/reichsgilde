@@ -4,6 +4,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Offen
 
+- (von Modelle) Elben- und Orkköpfe: Bei Ohrregler 255 zeigt das Ohrläppchen Schlieren; die Korrektur v6p liegt bereit (`/home/claude/archiv/koepfe_v6p_0412/koepfe_v6p/`), Entscheidung des Nutzers ausstehend, noch nicht übernommen.
 - (von Teamleiter) Umstellung auf den malerischen Realismus abgeschlossen (Schritte 1 bis 5). Reste: Waren-Icons in `modelle/oberflaeche` kommen mit dem UI-Neudesign; Himmel-Farben in `himmel*.gdshader` und `wetter.gdshaderinc` wären Sache von darstellung; Entscheidung des Nutzers über die alten Einzelblätter (Liste `docs/modelle/malerisch_rest/einzelblaetter_liste.md`, 25 Blätter, ca. 255 MB, nicht gelöscht).
 - (von Modelle) Neuer Dom im Spiel noch nicht im Bild geprüft (Kölner Hülle, probestadt ohne Dom); nur die Blattvorschauen sind angesehen.
 - (von Modelle) Die Einzelblätter `neubau/*trim*.png` (Häuser, Innen, `rathaus_trim_*`) werden zur Laufzeit nicht geladen und liegen noch im alten Stil; sie sind nur Quelle der Ebenen. Löschen oder gleich umrechnen, sobald die Ebenen nicht mehr aus dem Git-Stand `411cdbcf` entstehen sollen. Innenblätter sind nur sanft gemalt (Teppich, Karte, Bücher, Schachbrett würden mit einer Rampe verlieren); Wunsch nach stärkerem Look: Bänder je Innenblatt einzeln zuordnen.
@@ -247,6 +248,19 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Höhe | Alpha von `boden_farbe_hoehe.webp` (Höhe für die Mischung) bleibt, nur mit Sigma 1 weichgezeichnet | 30.11.2026 |
 | Laufzeit | Ein Lauf aller elf Schichten ca. 25 min auf dem NAS (4 Kerne, nice 19); Ausgabe `boden_farbe_hoehe.webp` 7 MB (vorher 10 MB), `boden_normal_rauheit.webp` 10 MB (vorher 17 MB) | 30.11.2026 |
 | Bilder | `docs/modelle/malerisch_boden/`: Übersicht vorher/nachher aller elf Böden, Kachelprobe 2x2 (Wiese, Erde, Pflaster, Fels); Nähte nicht zu sehen; dazu Klicktest-Bilder `spiel_*` (Greybox und Köln, Tag 10 Uhr und Abend 19 Uhr, weit und nah, vorher/nachher): Gelände etwas heller und olivfarbener, keine Nähte, keine Farbbrüche zu den Häusern | 30.11.2026 |
+
+### 36 Köpfe der Fassung v6 im Charaktereditor (Branch phase5/koepfe-v6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Alle 36 Köpfe des Pakets sind eingebaut (Mensch, Zwerg, Elb, Halbling je `m1`-`m4` und `w1`-`w4`, `ork_m1`, `ork_m2`, `oger_m1`, `oger_m2`), Fassung v6 mit angeglichenem Halsrand (`kp22_halsrand_v6.py`). Elben und Orks sind die Fassung v6o mit Ohrnaht-Korrektur (Albedo dort PNG statt JPEG, GLB je etwa 6,5 MB). Ordner `game/assets/modelle/figuren/koepfe/<kopf>/`: `<kopf>_kopf_v6.glb` bzw. `_v6o.glb`, `_v6_hautmaske.png` bzw. `_v6o_`, vier `_v6_*.json` (Hautbezug, Reglergrenzen, Kiefer, Merkmale, bitgleich zu v5). Die zehn v5-Köpfe sind ersetzt und entfernt (Git-Verlauf hat sie). Halsrand-Messung und Ohrnaht-Nachweis aus dem Paket liegen nicht im Repo | 04.12.2026 |
+| Editor | `editor_koepfe.json` hat 36 Zeilen (Namen wie im Kopfkatalog, `zwerg_m2` usw., Hautbezug aus `_v6_hautbezug.json`). Orks und Oger sind nicht spielbar und erscheinen im Editor nicht; ihre Köpfe sind für Passanten und spätere Porträts da | 04.12.2026 |
+| Import | Wie bei v5: `gltf/embedded_image_handling=2`, `texture_map_mode=0` in jeder `.glb.import`, keine ausgelagerten Bilder | 04.12.2026 |
+| Größe | Zuwachs im Verlauf rund 140 MB (36 Köpfe), im Arbeitsbaum netto etwa +106 MB gegen die zehn v5-Köpfe; unter der Grenze von 150 MB | 04.12.2026 |
+| Lippen | `lippen_anteil` in `editor_koepfe.json` von 0,6 auf 1,0: Mit 0,6 ist die Lippe auf sehr dunkler Haut heller als die Haut (Messung am PC, fünf Hauttöne); der Nutzer hat die Messung abgenommen („das mit den Lippen hat jetzt gepasst“) | 04.12.2026 |
+| Haarfarbe | Das Spiel hat keinen Bart- oder Haar-Shader und keine TressFX-Haare (nur Dank-Eintrag); deshalb kein globaler Parameter `haarfarbe` gebaut. Kommt mit dem ersten Haar-Shader (darstellung) | 04.12.2026 |
+| Herkunft | Protokollzeilen je Kopf (GLB, Maske, JSON) mit denselben Quellen wie v5 plus Halsrand-Skript und Ohrnaht-Korrektur; Tripo-Kette je Volk gilt für alle Köpfe des Volkes, je Kopf nicht einzeln geprüft | 04.12.2026 |
+| Zwergkopf z_m4 | Grau-grünlicher Stich im Untergesicht behoben (Fassung v6p, nur Albedo: a/b im Untergesicht auf Wangenwert x 0,92 angehoben, L unverändert); GLB ersetzt unter altem Namen `z_m4_kopf_v6.glb`, Hautbezug und Maske unverändert. Elben/Orks aus v6p nicht übernommen | 04.12.2026 |
 
 ### Zehn Standardköpfe im Charaktereditor (Branch phase5/charaktereditor-gesamt)
 

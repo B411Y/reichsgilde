@@ -419,6 +419,14 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         HautZeigen();
     }
 
+    /// <summary>Für Bilder (<c>--editorkopf=1..4</c>): wählt das Gesicht mit dieser Nummer, wenn es für Volk und Geschlecht ein Modell gibt.</summary>
+    public void KopfAusOption(int nummer)
+    {
+        if (Kopfkatalog.KoepfeFuer(_volk, _geschlecht).FirstOrDefault(k => k.Nummer == nummer && EditorKoepfe.Vorhanden(k.Name)) is not { } kopf) return;
+        Wahl.Kopf = kopf.Kennung;
+        Aufbauen();
+    }
+
     public void AlleFarbenSetzen(bool an)
     {
         Wahl.FreieHaut = an ? FarbeAlsHaut(HautAusGenen()) : null;

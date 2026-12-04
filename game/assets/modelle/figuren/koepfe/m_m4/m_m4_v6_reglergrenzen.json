@@ -1,0 +1,123 @@
+{
+ "kopf": "m_m4",
+ "rezept": "v2",
+ "einheit": "Reglerwert -1..1 (Blendshape GR_<name>)",
+ "regler": {
+  "GR_ohr_groesse": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_ohr_abstehen": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_ohr_hoehe": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_auge_groesse": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_auge_abstand": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_auge_hoehe": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_auge_neigung": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_nase_laenge": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_nase_breite": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_nase_ruecken": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_nase_spitze": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_mund_breite": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_mund_hoehe": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_lippe_oben": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_lippe_unten": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_kinn_laenge": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_kinn_vor": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_wangen_knochen": {
+   "min": -1.0,
+   "max": 1.0
+  },
+  "GR_brauen_wulst": {
+   "min": -1.0,
+   "max": 1.0
+  }
+ },
+ "alle_zusammen": {
+  "plus": 1.0,
+  "minus": 1.0
+ },
+ "paare": [
+  {
+   "a": "GR_ohr_abstehen",
+   "a_richtung": -1,
+   "b": "GR_ohr_groesse",
+   "b_richtung": 1,
+   "grenze_beide": 0.9,
+   "umgeklappt_bei_1": 4
+  },
+  {
+   "a": "GR_auge_groesse",
+   "a_richtung": 1,
+   "b": "GR_auge_hoehe",
+   "b_richtung": 1,
+   "grenze_beide": 0.95,
+   "umgeklappt_bei_1": 2
+  },
+  {
+   "a": "GR_ohr_groesse",
+   "a_richtung": 1,
+   "b": "GR_ohr_hoehe",
+   "b_richtung": 1,
+   "grenze_beide": 0.95,
+   "umgeklappt_bei_1": 1
+  }
+ ],
+ "messung": "Umklappen von Dreiecken aller Netze, Regler einzeln +-1, alle Paare in 4 Richtungen, alle +-1; Schritt 0,05 (werkzeug/kp09_reglergrenzen.py)",
+ "nicht_geprueft": "Dreier- und Mehrfachkombinationen ausser 'alle'; Zusammenspiel mit ARKit-Mimik",
+ "mundraum_umgeklappt": {
+  "alle_plus": 0,
+  "alle_minus": 0,
+  "einzeln": {
+   "GR_mund_hoehe=-1": 1
+  }
+ },
+ "hinweis_mundraum": "Mundsack innen (unsichtbar bei geschlossenem Mund) zaehlt nicht fuer die Grenzen"
+}
