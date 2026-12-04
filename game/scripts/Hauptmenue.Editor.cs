@@ -111,6 +111,7 @@ public partial class Hauptmenue
 
     private void EditorOptionenAnwenden()
     {
+        if (EditorOption("editorkopf") is { } kopfNummer && int.TryParse(kopfNummer, out var nummer)) _editor.KopfAusOption(nummer);
         if (EditorOption("editorregler") is { } regler) _editor.ReglerAusOption(regler);
         if (EditorOption("editorfarben") == "alle") _editor.AlleFarbenSetzen(true);
         if (EditorOption("editorreiter") is { } reiter)
