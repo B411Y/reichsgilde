@@ -15,14 +15,13 @@ namespace Reichsgilde;
 /// </summary>
 public partial class MarktAnzeige : PanelContainer
 {
-    private static readonly Color Gold = new(0.95f, 0.82f, 0.45f);
-    private static readonly Color Grau = new(0.72f, 0.72f, 0.72f);
-    private static readonly Color Gruen = new(0.55f, 0.85f, 0.5f);
-    private static readonly Color Rot = new(0.95f, 0.45f, 0.4f);
-    private static readonly Color Hell = new(0.92f, 0.88f, 0.80f);
-    private const int Spalten = 12;
-    private const int Icon = 64;
-    private const int Kachelbreite = 86;
+    // Farben, Schriften, Abstände und Maße der Tafel stehen im Thema der Fenster (fenster_thema.tres, Typen „Tafel…“ und FensterMasse „markt_…“)
+    private static int Spalten => FensterStil.Mass("markt_spalten");
+    private static int Icon => FensterStil.Mass("markt_icon");
+    private static int Kachelbreite => FensterStil.Mass("markt_kachel");
+    /// <summary>Breite aller Kacheln einer Reihe samt Abstand – so breit sind Beschriftungen und Meldungen.</summary>
+    private static int Reihenbreite => Spalten * (Kachelbreite + FensterStil.Mass("markt_abstand"));
+    private static int MeldungBreite => Reihenbreite - FensterStil.Mass("markt_meldung_abzug");
 
     /// <summary>Ab dieser Abweichung vom Grundpreis wird der Preis eingefärbt.</summary>
     private const double Spanne = 0.03;
@@ -51,22 +50,11 @@ public partial class MarktAnzeige : PanelContainer
 
     public override void _Ready()
     {
-        AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.12f, 0.10f, 0.08f, 1f),
-            BorderColor = new Color(0.62f, 0.50f, 0.32f),
-            BorderWidthLeft = 2, BorderWidthTop = 2, BorderWidthRight = 2, BorderWidthBottom = 2,
-            CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
-        });
-        var rand = new MarginContainer();
-        foreach (var seite in new[] { "left", "right", "top", "bottom" })
-            rand.AddThemeConstantOverride($"margin_{seite}", 20);
+        var rand = new MarginContainer { ThemeTypeVariation = "TafelRandMittel" };
         AddChild(rand);
-        var spalte = new VBoxContainer();
-        spalte.AddThemeConstantOverride("separation", 8);
+        var spalte = new VBoxContainer { ThemeTypeVariation = "TafelSpalte" };
         rand.AddChild(spalte);
-        _inhalt = new VBoxContainer();
-        _inhalt.AddThemeConstantOverride("separation", 6);
+        _inhalt = new VBoxContainer { ThemeTypeVariation = "TafelSeite" };
         spalte.AddChild(_inhalt);
         var schliessen = Hauptmenue.Knopf(spalte, "Schließen", Hide);
         schliessen.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
@@ -121,12 +109,12 @@ public partial class MarktAnzeige : PanelContainer
         UiHilfe.KinderEntfernen(_inhalt);
         _kacheln.Clear();
 
-        Hauptmenue.Text(_inhalt, "Marktplatz", 26, Gold, zentriert: true);
-        Hauptmenue.Text(_inhalt, "Die Preise bilden sich aus Nachfrage und Angebot des letzten Jahres. " +
+        FensterStil.Text(_inhalt, "Marktplatz", "TafelTitelHaupt", zentriert: true);
+        FensterStil.Text(_inhalt, "Die Preise bilden sich aus Nachfrage und Angebot des letzten Jahres. " +
                                  "Grün ▲ über dem Grundpreis – gut zum Verkaufen; rot ▼ darunter – gut zum Einkaufen. " +
-                                 "Die gelbe Zahl im Bild: so viel liegt in euren Lagern. Einzelheiten zeigt der Mauszeiger.", 12, Grau, umbruchBreite: Spalten * (Kachelbreite + 6));
+                                 "Die gelbe Zahl im Bild: so viel liegt in euren Lagern. Einzelheiten zeigt der Mauszeiger.", "TafelLeise", umbruchBreite: Reihenbreite);
 
-        _ernte = w.Ernte.IstAktiv ? Hauptmenue.Text(_inhalt, "", 13, Gold, umbruchBreite: Spalten * (Kachelbreite + 6)) : null;
+        _ernte = w.Ernte.IstAktiv ? FensterStil.Text(_inhalt, "", "TafelAkzent", umbruchBreite: Reihenbreite) : null;
         _betriebWahl = null;
         _karrenInhalt = null;
         if (w.Daten.Handel is not null && _spieler is not null)
@@ -142,10 +130,8 @@ public partial class MarktAnzeige : PanelContainer
             .OrderBy(g => Array.IndexOf(new[] { "Rohstoffe", "Zwischenwaren", "Fertigwaren", "Sonstiges" }, g.Key));
         foreach (var gruppe in gruppen)
         {
-            Hauptmenue.Text(_inhalt, gruppe.Key, 16, Gold);
-            var raster = new GridContainer { Columns = Spalten };
-            raster.AddThemeConstantOverride("h_separation", 6);
-            raster.AddThemeConstantOverride("v_separation", 6);
+            FensterStil.Text(_inhalt, gruppe.Key, "TafelGruppe");
+            var raster = new GridContainer { Columns = Spalten, ThemeTypeVariation = "TafelRasterKacheln" };
             _inhalt.AddChild(raster);
             foreach (var (ware, _) in gruppe.OrderBy(x => Herkunft(d, x.Key).Beruf).ThenBy(x => Herkunft(d, x.Key).Stufe).ThenBy(x => x.Value.Grundpreis))
                 raster.AddChild(Kachel(ware));
@@ -157,19 +143,11 @@ public partial class MarktAnzeige : PanelContainer
     {
         var kachel = new PanelContainer
         {
+            ThemeTypeVariation = "TafelKachel",
             CustomMinimumSize = new Vector2(Kachelbreite, 0),
             MouseFilter = MouseFilterEnum.Stop, // für den Tooltip
         };
-        kachel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.22f, 0.18f, 0.14f),
-            BorderColor = new Color(0.40f, 0.32f, 0.22f),
-            BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1,
-            CornerRadiusTopLeft = 4, CornerRadiusTopRight = 4, CornerRadiusBottomLeft = 4, CornerRadiusBottomRight = 4,
-            ContentMarginLeft = 3, ContentMarginRight = 3, ContentMarginTop = 4, ContentMarginBottom = 3,
-        });
-        var spalte = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        spalte.AddThemeConstantOverride("separation", 0);
+        var spalte = new VBoxContainer { ThemeTypeVariation = "TafelDicht", MouseFilter = MouseFilterEnum.Ignore };
         kachel.AddChild(spalte);
         // Icon mit dem eigenen Lagerbestand als kleine Zahl in der Ecke (wie im Original)
         var rahmen = new Control { CustomMinimumSize = new Vector2(Icon, Icon), SizeFlagsHorizontal = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
@@ -177,18 +155,14 @@ public partial class MarktAnzeige : PanelContainer
         var bild = WarenIcons.Bild(ware, Icon);
         bild.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         rahmen.AddChild(bild);
-        var bestand = new Label { MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right };
-        bestand.AddThemeFontSizeOverride("font_size", 12);
-        bestand.AddThemeColorOverride("font_color", Gold);
-        bestand.AddThemeColorOverride("font_outline_color", new Color(0.08f, 0.06f, 0.05f));
-        bestand.AddThemeConstantOverride("outline_size", 4);
+        var bestand = new Label { ThemeTypeVariation = "TafelBestand", MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right };
         bestand.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight);
         bestand.GrowHorizontal = GrowDirection.Begin;
         bestand.GrowVertical = GrowDirection.Begin;
         rahmen.AddChild(bestand);
-        var name = Zeile(spalte, ware, 11, Hell);
+        var name = Zeile(spalte, ware);
         name.ClipText = true;
-        var preis = Zeile(spalte, "", 14, Hell);
+        var preis = Zeile(spalte, "");
         _kacheln.Add((ware, preis, bestand, kachel));
         kachel.GuiInput += ereignis =>
         {
@@ -198,11 +172,9 @@ public partial class MarktAnzeige : PanelContainer
         return kachel;
     }
 
-    private static Label Zeile(Container eltern, string text, int groesse, Color farbe)
+    private static Label Zeile(Container eltern, string text)
     {
-        var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
-        label.AddThemeFontSizeOverride("font_size", groesse);
-        label.AddThemeColorOverride("font_color", farbe);
+        var label = new Label { Text = text, ThemeTypeVariation = "TafelText", HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
         eltern.AddChild(label);
         return label;
     }
@@ -232,12 +204,12 @@ public partial class MarktAnzeige : PanelContainer
         {
             var stand = w.Markt[ware];
             var abweichung = stand.Preis / stand.Grundpreis - 1;
-            var (zeichen, farbe) = abweichung > Spanne ? ("▲ ", Gruen) : abweichung < -Spanne ? ("▼ ", Rot) : ("", Hell);
+            var (zeichen, typ) = abweichung > Spanne ? ("▲ ", "TafelGut") : abweichung < -Spanne ? ("▼ ", "TafelWarnung") : ("", "TafelText");
             var preisText = zeichen + Zahlenformat.Kommazahl(stand.Preis);
             if (preisLabel.Text != preisText)
             {
                 preisLabel.Text = preisText;
-                preisLabel.AddThemeColorOverride("font_color", farbe);
+                preisLabel.ThemeTypeVariation = typ;
             }
             var bestand = eigene.Sum(b => b.ImLager(ware));
             var bestandText = bestand > 0 ? bestand.ToString() : "";
@@ -306,9 +278,9 @@ public partial class MarktAnzeige : PanelContainer
     {
         _vorschau = null;
         if (_spieler is null || w.Befugnisse.MarktvorschauVerboten(_spieler) is not null) return;
-        Hauptmenue.Text(_inhalt, $"Als Marktmeister seht ihr die Preise der nächsten Stunde (auch im Tooltip jeder Ware) und zahlt auf eigene Verkäufe am Markt nur " +
-                                 $"{Zahlenformat.Ganz(w.SteuersatzMarkt(_spieler) * 100)} % Steuer.", 13, Gold, umbruchBreite: Spalten * (Kachelbreite + 6));
-        _vorschau = Hauptmenue.Text(_inhalt, "", 12, Hell, umbruchBreite: Spalten * (Kachelbreite + 6));
+        FensterStil.Text(_inhalt, $"Als Marktmeister seht ihr die Preise der nächsten Stunde (auch im Tooltip jeder Ware) und zahlt auf eigene Verkäufe am Markt nur " +
+                                 $"{Zahlenformat.Ganz(w.SteuersatzMarkt(_spieler) * 100)} % Steuer.", "TafelAkzent", umbruchBreite: Reihenbreite);
+        _vorschau = FensterStil.Text(_inhalt, "", "TafelText", umbruchBreite: Reihenbreite);
     }
 
     private void VorschauAktualisieren(Stadtwirtschaft w)
@@ -351,81 +323,69 @@ public partial class MarktAnzeige : PanelContainer
     {
         _handelsbetriebe.Clear();
         _handelsbetriebe.AddRange(w.Betriebe.Where(b => b.Konto == _spieler && b.Karren.Count > 0));
-        var rahmen = new PanelContainer();
-        rahmen.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.18f, 0.15f, 0.11f), BorderColor = new Color(0.50f, 0.40f, 0.26f),
-            BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1,
-            ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 8, ContentMarginBottom = 8,
-        });
+        var rahmen = new PanelContainer { ThemeTypeVariation = "TafelHandelRahmen" };
         _inhalt.AddChild(rahmen);
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 6);
+        var box = new VBoxContainer { ThemeTypeVariation = "TafelSeite" };
         rahmen.AddChild(box);
-        Hauptmenue.Text(box, "Handelsauftrag", 16, Gold);
+        FensterStil.Text(box, "Handelsauftrag", "TafelGruppe");
         if (_handelsbetriebe.Count == 0)
         {
-            Hauptmenue.Text(box, "Ihr habt keinen Betrieb mit Karren.", 13, Grau);
+            FensterStil.Text(box, "Ihr habt keinen Betrieb mit Karren.", "TafelLeise");
             _betriebWahl = null;
             return;
         }
 
-        var zeile1 = new HBoxContainer();
-        zeile1.AddThemeConstantOverride("separation", 8);
+        var zeile1 = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
         box.AddChild(zeile1);
-        Hauptmenue.Text(zeile1, "Betrieb:", 13, Hell);
+        FensterStil.Text(zeile1, "Betrieb:", "TafelText");
         _betriebWahl = new OptionButton { FocusMode = FocusModeEnum.None };
         foreach (var b in _handelsbetriebe) _betriebWahl.AddItem(b.Name);
         _betriebWahl.Select(_vorwahl is not null && _handelsbetriebe.Contains(_vorwahl) ? _handelsbetriebe.IndexOf(_vorwahl) : 0);
         _betriebWahl.ItemSelected += _ => { KarrenListeFuellen(); AuftragLeeren(); };
         zeile1.AddChild(_betriebWahl);
-        Hauptmenue.Text(zeile1, "Karren:", 13, Hell);
+        FensterStil.Text(zeile1, "Karren:", "TafelText");
         _karrenWahl = new OptionButton { FocusMode = FocusModeEnum.None };
         zeile1.AddChild(_karrenWahl);
-        _handelInfo = Hauptmenue.Text(zeile1, "", 12, Grau);
+        _handelInfo = FensterStil.Text(zeile1, "", "TafelLeise");
         _handelInfo.AutowrapMode = TextServer.AutowrapMode.WordSmart; // „Zuletzt: …“ kann lang werden – das Fenster soll nicht wachsen
         _handelInfo.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _handelInfo.CustomMinimumSize = new Vector2(420, 0);
+        _handelInfo.CustomMinimumSize = new Vector2(FensterStil.Mass("markt_info_breite"), 0);
         KarrenListeFuellen();
 
-        var zeile2 = new HBoxContainer();
-        zeile2.AddThemeConstantOverride("separation", 8);
+        var zeile2 = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
         box.AddChild(zeile2);
-        _wareText = Hauptmenue.Text(zeile2, "Ware anklicken, um sie auf den Auftrag zu setzen.", 13, Hell);
-        _menge = new Zahlfeld { MinValue = 1, MaxValue = 75, Step = 1, Value = 10, CustomMinimumSize = new Vector2(90, 0) };
+        _wareText = FensterStil.Text(zeile2, "Ware anklicken, um sie auf den Auftrag zu setzen.", "TafelText");
+        _menge = new Zahlfeld { MinValue = 1, MaxValue = 75, Step = 1, Value = 10, CustomMinimumSize = new Vector2(FensterStil.Mass("markt_zahlfeld"), 0) };
         zeile2.AddChild(_menge);
         _verkaufKnopf = Knopf(zeile2, "verkaufen", () => Setzen(_verkauf));
         _kaufKnopf = Knopf(zeile2, "kaufen", () => Setzen(_kauf));
-        _halten = new CheckBox { Text = "zurückhalten", FocusMode = FocusModeEnum.None, TooltipText = "Der Karren verkauft diese Ware nicht von selbst (zum Horten und späteren Verkauf von Hand)." };
-        _halten.AddThemeFontSizeOverride("font_size", 13);
+        _halten = new CheckBox { ThemeTypeVariation = "TafelHaken", Text = "zurückhalten", FocusMode = FocusModeEnum.None, TooltipText = "Der Karren verkauft diese Ware nicht von selbst (zum Horten und späteren Verkauf von Hand)." };
         _halten.Toggled += an =>
         {
             if (GewaehlterBetrieb is { } b && _ware is { } ware) Befehlen(new WareZurueckhalten(b.Name, ware, an));
         };
         zeile2.AddChild(_halten);
 
-        var zeile3 = new HBoxContainer();
-        zeile3.AddThemeConstantOverride("separation", 8);
+        var zeile3 = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
         box.AddChild(zeile3);
-        _auftragText = Hauptmenue.Text(zeile3, "", 13, Hell);
+        _auftragText = FensterStil.Text(zeile3, "", "TafelText");
         _auftragText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _auftragText.CustomMinimumSize = new Vector2(620, 0);
+        _auftragText.CustomMinimumSize = new Vector2(FensterStil.Mass("markt_auftrag_breite"), 0);
         _leerenKnopf = Knopf(zeile3, "leeren", AuftragLeeren);
         _losKnopf = Knopf(zeile3, "Karren losschicken", Losschicken);
         _verwerfenKnopf = Knopf(zeile3, "Vormerkung verwerfen", () =>
         {
             if (GewaehlterBetrieb is { } b) Befehlen(new HandelsauftragVerwerfen(b.Name, GewaehlterKarren));
         });
-        _meldung = Hauptmenue.Text(box, "", 13, Grau);
+        _meldung = FensterStil.Text(box, "", "TafelLeise");
         _meldung.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _meldung.CustomMinimumSize = new Vector2(Spalten * (Kachelbreite + 6) - 40, 0);
+        _meldung.CustomMinimumSize = new Vector2(MeldungBreite, 0);
         if (_ware is not null && !w.Daten.Waren.ContainsKey(_ware)) _ware = null;
     }
 
     private static Button Knopf(Container eltern, string text, Action klick)
     {
-        var knopf = new Button { Text = text, FocusMode = FocusModeEnum.None };
-        knopf.AddThemeFontSizeOverride("font_size", 13);
+        var knopf = new Button { ThemeTypeVariation = "TafelKnopf", Text = text, FocusMode = FocusModeEnum.None };
         knopf.Pressed += klick;
         eltern.AddChild(knopf);
         return knopf;
@@ -443,7 +403,7 @@ public partial class MarktAnzeige : PanelContainer
     {
         _ware = ware;
         foreach (var (w2, _, _, kachel) in _kacheln)
-            kachel.Modulate = w2 == ware ? new Color(1.15f, 1.1f, 0.9f) : Colors.White;
+            kachel.Modulate = w2 == ware ? FensterStil.Farbe("kachel_gewaehlt") : Colors.White;
         if (_simulation?.Wirtschaft is { } w) HandelAktualisieren(w);
     }
 
@@ -478,7 +438,7 @@ public partial class MarktAnzeige : PanelContainer
         {
             if (_meldung is null || _simulation?.Wirtschaft is not { } w) return;
             _meldung.Text = UiHilfe.MeldungText(e);
-            _meldung.AddThemeColorOverride("font_color", e.Erfolg ? Gruen : Rot);
+            _meldung.ThemeTypeVariation = e.Erfolg ? "TafelGut" : "TafelWarnung";
             Gemeldet?.Invoke(_meldung.Text);
             HandelAktualisieren(w);
             if (e.Erfolg) beiErfolg?.Invoke();

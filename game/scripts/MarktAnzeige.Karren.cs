@@ -39,24 +39,16 @@ public partial class MarktAnzeige
 
     private void KarrenAufbauen(Stadtwirtschaft w)
     {
-        var rahmen = new PanelContainer();
-        rahmen.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.18f, 0.15f, 0.11f), BorderColor = new Color(0.50f, 0.40f, 0.26f),
-            BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1,
-            ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 8, ContentMarginBottom = 8,
-        });
+        var rahmen = new PanelContainer { ThemeTypeVariation = "TafelHandelRahmen" };
         _inhalt.AddChild(rahmen);
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 6);
+        var box = new VBoxContainer { ThemeTypeVariation = "TafelSeite" };
         rahmen.AddChild(box);
-        Hauptmenue.Text(box, "Handel mit dem Karren", 16, Gold);
-        _karrenInhalt = new VBoxContainer();
-        _karrenInhalt.AddThemeConstantOverride("separation", 6);
+        FensterStil.Text(box, "Handel mit dem Karren", "TafelGruppe");
+        _karrenInhalt = new VBoxContainer { ThemeTypeVariation = "TafelSeite" };
         box.AddChild(_karrenInhalt);
-        _karrenMeldung = Hauptmenue.Text(box, "", 13, Grau);
+        _karrenMeldung = FensterStil.Text(box, "", "TafelLeise");
         _karrenMeldung.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _karrenMeldung.CustomMinimumSize = new Vector2(Spalten * (Kachelbreite + 6) - 40, 0);
+        _karrenMeldung.CustomMinimumSize = new Vector2(MeldungBreite, 0);
         _karrenStand = "";
         KarrenAktualisieren(w);
     }
@@ -78,49 +70,44 @@ public partial class MarktAnzeige
         var waehrung = w.Daten.Allgemein.Waehrung;
         if (gewaehlt is null)
         {
-            Hauptmenue.Text(_karrenInhalt, "Kein Karren am Markt oder Hafen – schicke einen Karren her, um zu handeln.", 13, Grau,
-                umbruchBreite: Spalten * (Kachelbreite + 6) - 40);
-            Hauptmenue.Text(_karrenInhalt, "Im Transportmenü des Betriebs (Karrenfahrt, Ziel Markt oder Hafen) schickst du ihn los; gehandelt wird erst, wenn er dort steht.", 12, Grau,
-                umbruchBreite: Spalten * (Kachelbreite + 6) - 40);
+            FensterStil.Text(_karrenInhalt, "Kein Karren am Markt oder Hafen – schicke einen Karren her, um zu handeln.", "TafelLeise", umbruchBreite: MeldungBreite);
+            FensterStil.Text(_karrenInhalt, "Im Transportmenü des Betriebs (Karrenfahrt, Ziel Markt oder Hafen) schickst du ihn los; gehandelt wird erst, wenn er dort steht.", "TafelLeise", umbruchBreite: MeldungBreite);
             return;
         }
         _selbstKarren = gewaehlt.Schluessel;
         var k = gewaehlt.Karren;
 
-        var kopf = new HBoxContainer();
-        kopf.AddThemeConstantOverride("separation", 10);
+        var kopf = new HBoxContainer { ThemeTypeVariation = "TafelKopfReihe" };
         _karrenInhalt.AddChild(kopf);
-        Hauptmenue.Text(kopf, "Karren:", 13, Hell);
+        FensterStil.Text(kopf, "Karren:", "TafelText");
         var liste = new OptionButton { FocusMode = FocusModeEnum.None, TooltipText = "Welcher der am Markt oder Hafen stehenden Karren handelt." };
         foreach (var x in am) liste.AddItem($"{x.Karren.Name} ({x.Heimat.Name}, {(x.Karren.ZielHafen ? "Hafen" : "Markt")})");
         liste.Select(am.IndexOf(gewaehlt));
         liste.ItemSelected += i => { _selbstKarren = am[(int)i].Schluessel; _karrenStand = ""; KarrenAktualisieren(w); };
         kopf.AddChild(liste);
-        Hauptmenue.Text(kopf, $"Ladeflächen: {Zahlenformat.Ganz(k.BelegteFlaechen)} von {Zahlenformat.Ganz(k.Daten.Sorten)} " +
-                              $"({Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück je Fläche) · Kasse: {Zahlenformat.Ganz(_spieler.Vermoegen)} {waehrung}", 13, Grau);
+        FensterStil.Text(kopf, $"Ladeflächen: {Zahlenformat.Ganz(k.BelegteFlaechen)} von {Zahlenformat.Ganz(k.Daten.Sorten)} " +
+                              $"({Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück je Fläche) · Kasse: {Zahlenformat.Ganz(_spieler.Vermoegen)} {waehrung}", "TafelLeise");
         if (w.Daten.Handel is { } h)
-            Hauptmenue.Text(_karrenInhalt, $"Der Markt hat von {h.MarktVon} bis {h.MarktBis} Uhr offen. Vom Erlös geht die Marktsteuer ab ({Zahlenformat.Kommazahl(w.SteuersatzMarkt(_spieler) * 100)} %).", 12, Grau);
+            FensterStil.Text(_karrenInhalt, $"Der Markt hat von {h.MarktVon} bis {h.MarktBis} Uhr offen. Vom Erlös geht die Marktsteuer ab ({Zahlenformat.Kommazahl(w.SteuersatzMarkt(_spieler) * 100)} %).", "TafelLeise");
 
         // Verkaufen aus der Ladung
-        Hauptmenue.Text(_karrenInhalt, "Verkaufen (aus der Ladung)", 14, Gold);
-        if (k.Ladung.Count == 0) Hauptmenue.Text(_karrenInhalt, "Der Karren hat nichts geladen.", 13, Grau);
+        FensterStil.Text(_karrenInhalt, "Verkaufen (aus der Ladung)", "TafelAkzent");
+        if (k.Ladung.Count == 0) FensterStil.Text(_karrenInhalt, "Der Karren hat nichts geladen.", "TafelLeise");
         else
         {
-            var menge = new HBoxContainer();
-            menge.AddThemeConstantOverride("separation", 10);
+            var menge = new HBoxContainer { ThemeTypeVariation = "TafelKopfReihe" };
             _karrenInhalt.AddChild(menge);
-            Hauptmenue.Text(menge, "Menge:", 13, Hell);
+            FensterStil.Text(menge, "Menge:", "TafelText");
             ZahlAnlegen(menge, _selbstVerkaufMenge, v => _selbstVerkaufMenge = v, "So viele Stück werden mit „verkaufen“ abgegeben (höchstens so viele, wie geladen sind).");
-            var raster = new GridContainer { Columns = 6 };
-            raster.AddThemeConstantOverride("h_separation", 12);
+            var raster = new GridContainer { Columns = 6, ThemeTypeVariation = "TafelRasterBreit" };
             _karrenInhalt.AddChild(raster);
-            foreach (var kopfzeile in new[] { "", "Ware", "Karren", "Preis", "", "" }) Hauptmenue.Text(raster, kopfzeile, 12, Grau);
+            foreach (var kopfzeile in new[] { "", "Ware", "Karren", "Preis", "", "" }) FensterStil.Text(raster, kopfzeile, "TafelLeise");
             foreach (var (ware, anzahl) in k.Ladung.OrderBy(x => x.Key, StringComparer.Ordinal))
             {
                 raster.AddChild(WarenIcons.Bild(ware, 32));
-                Hauptmenue.Text(raster, ware, 13, Hell);
-                Hauptmenue.Text(raster, Zahlenformat.Ganz(anzahl), 13, Hell);
-                Hauptmenue.Text(raster, w.Daten.Waren.ContainsKey(ware) ? $"{Zahlenformat.Kommazahl(w.Markt[ware].Preis)} {waehrung}" : "–", 13, Hell);
+                FensterStil.Text(raster, ware, "TafelText");
+                FensterStil.Text(raster, Zahlenformat.Ganz(anzahl), "TafelText");
+                FensterStil.Text(raster, w.Daten.Waren.ContainsKey(ware) ? $"{Zahlenformat.Kommazahl(w.Markt[ware].Preis)} {waehrung}" : "–", "TafelText");
                 var einzeln = new Dictionary<string, int> { [ware] = Math.Min(_selbstVerkaufMenge, anzahl) };
                 var alles = new Dictionary<string, int> { [ware] = anzahl };
                 var leer = new Dictionary<string, int>();
@@ -133,10 +120,9 @@ public partial class MarktAnzeige
 
         // Kaufen in die Ladung
         _karrenInhalt.AddChild(new HSeparator());
-        Hauptmenue.Text(_karrenInhalt, "Kaufen (in die Ladung)", 14, Gold);
-        Hauptmenue.Text(_karrenInhalt, $"Einkauf zum Marktpreis ohne Händlerspanne – so kauft auch der Verwalter am {k.Handelsort}.", 12, Grau);
-        var kauf = new HBoxContainer();
-        kauf.AddThemeConstantOverride("separation", 10);
+        FensterStil.Text(_karrenInhalt, "Kaufen (in die Ladung)", "TafelAkzent");
+        FensterStil.Text(_karrenInhalt, $"Einkauf zum Marktpreis ohne Händlerspanne – so kauft auch der Verwalter am {k.Handelsort}.", "TafelLeise");
+        var kauf = new HBoxContainer { ThemeTypeVariation = "TafelKopfReihe" };
         _karrenInhalt.AddChild(kauf);
         _selbstKaufWare = waren.Contains(_selbstKaufWare ?? "") ? _selbstKaufWare : waren.FirstOrDefault();
         var wahl = new OptionButton { FocusMode = FocusModeEnum.None, TooltipText = "Welche Ware auf den Karren gekauft wird." };
@@ -151,13 +137,13 @@ public partial class MarktAnzeige
             var leer = new Dictionary<string, int>();
             KarrenKnopf(kauf, "kaufen", $"{Zahlenformat.Ganz(_selbstKaufMenge)} {kw} in die Ladung kaufen: reiner Marktpreis ohne Händlerspanne (wie beim Verwalter), jedes Stück hebt den Preis.",
                 () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, leer, new Dictionary<string, int> { [kw] = _selbstKaufMenge }), w.KarrenHandelnVerboten(_spieler, gewaehlt.Heimat, gewaehlt.Nr, leer, kaufen));
-            Hauptmenue.Text(kauf, $"etwa {Zahlenformat.Ganz(w.KarrenKaufpreis(kw, _selbstKaufMenge))} {waehrung}", 13, Grau);
+            FensterStil.Text(kauf, $"etwa {Zahlenformat.Ganz(w.KarrenKaufpreis(kw, _selbstKaufMenge))} {waehrung}", "TafelLeise");
         }
     }
 
     private void ZahlAnlegen(Container eltern, int wert, Action<int> geaendert, string tipp)
     {
-        var feld = new Zahlfeld { MinValue = 1, MaxValue = 9999, Step = 1, Value = Math.Clamp(wert, 1, 9999), CustomMinimumSize = new Vector2(90, 0), TooltipText = tipp };
+        var feld = new Zahlfeld { MinValue = 1, MaxValue = 9999, Step = 1, Value = Math.Clamp(wert, 1, 9999), CustomMinimumSize = new Vector2(FensterStil.Mass("markt_zahlfeld"), 0), TooltipText = tipp };
         feld.ValueChanged += v => { geaendert((int)v); _karrenStand = ""; }; // beim nächsten Auffrischen neu aufbauen (Knopf-Sperren und Schätzungen)
         eltern.AddChild(feld);
     }
@@ -175,7 +161,7 @@ public partial class MarktAnzeige
         {
             if (_karrenMeldung is null || _simulation?.Wirtschaft is not { } w) return;
             _karrenMeldung.Text = UiHilfe.MeldungText(e);
-            _karrenMeldung.AddThemeColorOverride("font_color", e.Erfolg ? Gruen : Rot);
+            _karrenMeldung.ThemeTypeVariation = e.Erfolg ? "TafelGut" : "TafelWarnung";
             Gemeldet?.Invoke(_karrenMeldung.Text);
             _karrenStand = "";
             KarrenAktualisieren(w);

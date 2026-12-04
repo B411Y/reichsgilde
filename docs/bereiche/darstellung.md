@@ -390,14 +390,30 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Bodenflecke) Der Vorplatz des Kölner Doms nutzt ein 512er-Bild über rund 40 m: aus der Nähe (Zoom 25) ist das Pflaster unscharf. Eine dritte Größenklasse oder ein gekacheltes Netz statt Decal wäre der nächste Schritt.
 - (Bodenflecke) Der gerechnete Fleck der Werkstätten deckt auf ebenem Grund das ganze Grundstück samt Zaunhof plus 1,8 m; an engen Gassen reicht er bis auf den Pflasterweg.
 - (Bodenflecke) Schlussmessung auf dem Grafik-PC steht aus (NAS: kein Unterschied über dem Rauschen).
-- (Häuserzeilen PR 5) Die Häuser der Zeilen lassen sich nicht anklicken und nicht betreten (wie die Einwohnerhäuser vorher); Seitenfenster des Spielerhauses innen bleiben, auch wenn außen ein Nachbar steht (Konzept 4.6, „blinde Seitenwände“) – eigener Schritt.
+- (Häuserzeilen PR 5) Die Häuser der Zeilen lassen sich nicht betreten (wie die Einwohnerhäuser vorher; anklicken geht seit „Reste der Häuserzeilen“); Seitenfenster des Spielerhauses innen bleiben, auch wenn außen ein Nachbar steht (Konzept 4.6, „blinde Seitenwände“) – eigener Schritt.
 - (Häuserzeilen PR 5) Kulissen auf Resten unter 4 m (3 m nach dem Anschneiden) bleiben leer, es gibt kein 3-m-Modul (`k_g3`); ungerade Reste (5, 7 m) bekommen das nächst kleinere Haus, bündig links von der Straße aus, mit 1 m Spalt.
+- (von Modelle) Für Stadtpalais (Stufe 4) und Stadthof (Stufe 5) gibt es unter `game/assets/modelle/gebaeude/neubau/` nur die alten Modelle; die Neubau-Wohnhäuser enden bei Stufe 3 (`wohnhaus_<volk>_s1` bis `s3`). Sobald `wohnhaus_<volk>_s4`/`_s5` (oder ein Satz je Volk) vorliegen, bindet `NeubauModell` sie nach demselben Schema ein; ohne Auftrag nichts modelliert.
+- (--laden) Ein Spielstand, der sich nicht laden lässt (alte Version), schreibt nur eine Zeile ins Protokoll und startet still eine neue Partie (`Hauptszene.SimulationAufbauen`); für Tests unauffällig, eine sichtbare Meldung wäre eine eigene Kleinigkeit.
 - (Neubau-Wohnhäuser Standard) Stadtpalais (Stufe 4) und Stadthof (Stufe 5) haben kein Neubau-Modell und stehen im alten Modell neben den neuen Häusern; Orks und Oger wohnen im Haus der Menschen (kein eigenes Modell, nichts erfunden).
 - (Häuserzeilen, Klicktest 03.12.2026) Blitzschlag in ein Zeilenhaus: `ModellBei` nimmt kein Nachbarmodell mehr, der Brand mit Ruß und Flammen fehlt aber, weil das Haus Teil des Abschnittsnetzes ist (`BrandAnbringen` braucht eine `ModellInstanz`). Zeilenhäuser bräuchten eine eigene Brandstelle am Netz.
 - (Häuserzeilen, Klicktest 03.12.2026) Hanglagen in Köln nicht abschließend geprüft (in den gewählten Ansichten war das Gelände flach); Einebnung unter Zeilenhäusern im Bild ohne Auffälligkeit, aber ohne steilen Hang gesehen. Große kahle Erdflächen innerhalb der Kölner Mauer (Bauzonen ohne Häuser, ohne Gras) sehen leer aus.
 - (von kern) Text der Prüfhilfe `--zeilenbau` bei zu wenig Geld: „Der Abriss kostet 600 Gulden, zusammen mit dem Bau 600“ – Bau und Abriss einzeln prüfen.
 
 ## Entscheidungen
+
+### Werkstatt-Palette ohne Einwohnerplätze (Branch phase5/werkstatt-einwohnerplaetze, 04.12.2026)
+
+| Frage | Entscheidung | Stand |
+|---|---|---|
+| Einwohnerplätze in der Palette | Die Gruppe „Gebäude“ bietet keine „Einwohnerplätze“ mehr an (`Katalogteile` in `Kartenwerkstatt.Tafeln.cs`); die Zeilenstadt ersetzt sie (Nutzer, 04.12.2026, Frage B). Vorhandene Einwohnerplätze alter Karten bleiben ladbar und bearbeitbar (Lage-Auswahl in den Eigenschaften), der Kern ist unberührt; Test lädt eine Karte mit Einwohnerplatz | gebaut |
+
+### Reste der Häuserzeilen (Branch phase5/zeilen-reste, 04.12.2026)
+
+| Frage | Entscheidung | Stand |
+|---|---|---|
+| Reihenhäuser anklickbar | Je Körper-Modul eines Einwohnerhauses in der Zeile eine Klickfläche (8 m hoch) mit der Kennung `einwohner:<Nr>` (`Stadtansicht.Zeilenstadt.cs`, über `Klickflaeche`): Auswahl und Tafel wie bei einem Einzelhaus; `ego_frei`, weil die Ego-Mauer (`EgoMauerTeil`) schon steht | gebaut, Klicktest Köln |
+| Platzwahl: „wohnhaus:1“ | Der Rohname der Startoption `--bauen=wohnhaus:1` stand in der Tafel; `BauAnzeige.Waehlen` setzt jetzt den Namen aus der Vorschau des Kerns (Stufenname bzw. Berufsname) | gebaut |
+| Köln-Vorschaubild | `game/assets/oberflaeche/karten/koeln.png` mit `tools/kartenbilder/kartenbilder.sh koeln` neu aus dem heutigen Spiel (Protokollzeile) | gebaut |
 
 ### Feinheiten: Nah ist der Standard (Branch phase5/feinheiten-fern, 03.12.2026)
 
