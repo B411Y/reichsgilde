@@ -305,6 +305,12 @@ public partial class Stadtansicht
                 var halb = new Vector3(l.Breite / 2f - ein, 2f, Zeilenplan.Tiefe / 2f);
                 EgoMauerTeil(new Aabb(-halb, halb * 2f), gerade * new Transform3D(Basis.Identity, new Vector3(l.Breite / 2f, 2f, -Zeilenplan.Tiefe / 2f)), $"Zeile {abschnitt} Haus {i}");
                 koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(l.Breite / 2f, 0, -Zeilenplan.Tiefe / 2f)), new Vector2(l.Breite / 2f - ein, Zeilenplan.Tiefe / 2f)));
+                if (h.Einwohnerhaus > 0)
+                {
+                    // Klickfläche wie bei einem Einzelhaus: derselbe Klick (Auswahl, Tafel) über die Kennung des Einwohners; die Mauer fürs Ego steht schon (EgoMauerTeil)
+                    var mitteKlick = gerade * new Vector3(l.Breite / 2f, 4f, -Zeilenplan.Tiefe / 2f);
+                    Klickflaeche("einwohner:" + h.Einwohnerhaus, mitteKlick, new Vector3(halb.X * 2f, 8f, halb.Z * 2f), knoten, gerade.Basis.GetEuler().Y).GetParent().SetMeta("ego_frei", true);
+                }
                 sperren.Add((new Vector2((float)mx, (float)mz), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(l.Breite / 2f, Zeilenplan.Tiefe / 2f)));
             }
             ZeilenKlotz(klotz, h, y, putz);
