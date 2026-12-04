@@ -87,7 +87,7 @@ public partial class Stadtansicht
     /// <summary>Nur in Hoch zu sehen (aus <see cref="BodenqualitaetNachfuehren"/>).</summary>
     private void BueschelSichtbarkeit()
     {
-        if (_bueschelWurzel is not null && IsInstanceValid(_bueschelWurzel)) _bueschelWurzel.Visible = BueschelAn;
+        if (_bueschelWurzel is not null && IsInstanceValid(_bueschelWurzel)) _bueschelWurzel.Visible = BueschelAn && !NeubauInnenAktiv; // nicht in der Wohnstube, die im Haus in der Stadt liegt (Stadtansicht.Neubau.cs)
     }
 
     // ═════════════════════════════════════════════════════════════════════════

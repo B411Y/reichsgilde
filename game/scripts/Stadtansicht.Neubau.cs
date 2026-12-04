@@ -440,6 +440,34 @@ public partial class Stadtansicht
             _raumKamera.LookAtFromPosition(auge.GlobalPosition, ziel.GlobalPosition, Vector3.Up);
         _neubauBlickGrund = _raumKamera.GlobalTransform;
         (_neubauGier, _neubauNick, _neubauGierZiel, _neubauNickZiel) = (0, 0, 0, 0);
+        if (NeubauInnenLog) GetTree().CreateTimer(1.0).Timeout += NeubauInnenLogSchreiben;
+    }
+
+    /// <summary>Startoption <c>--innenlog=1</c> (Prüfhilfe): eine Sekunde nach dem Betreten eines Neubau-Innenraums schreibt das Spiel alle sichtbaren Vielfach-Netze
+    /// (Gras, Büschel, Deko, Bäume), Partikel und Knoten mit „Gras“ im Namen im Umkreis von 15 m der Raumkamera ins Log (<c>[innenlog]</c>: Pfad, Anzahl, Abstand).</summary>
+    private static readonly bool NeubauInnenLog = NeubauOption("--innenlog") is "1";
+
+    private void NeubauInnenLogSchreiben()
+    {
+        if (!IsInstanceValid(_raumKamera) || _neubauInnen is null) return;
+        var cam = _raumKamera.GlobalPosition;
+        GD.Print($"[innenlog] Raumkamera {cam}, Innenraum {_neubauInnen.GetPath()}, Stadtkamera {_kamera.GlobalPosition}");
+        var zahl = 0;
+        foreach (var n in FindChildren("*", "GeometryInstance3D", true, false).OfType<GeometryInstance3D>())
+        {
+            if (!n.IsVisibleInTree()) continue;
+            var viel = n as MultiMeshInstance3D;
+            var gras = n.Name.ToString().Contains("Gras", StringComparison.OrdinalIgnoreCase) || n.GetPath().ToString().Contains("Gras", StringComparison.OrdinalIgnoreCase);
+            if (viel is null && !gras && n is not GpuParticles3D && n is not CpuParticles3D) continue;
+            var box = n.GlobalTransform * n.GetAabb();
+            var abstand = box.HasPoint(cam) ? 0f : (box.GetCenter() - cam).Length() - box.Size.Length() / 2;
+            if (abstand > 15f) continue;
+            var anzahl = viel is null ? -1 : viel.Multimesh.VisibleInstanceCount < 0 ? viel.Multimesh.InstanceCount : viel.Multimesh.VisibleInstanceCount;
+            if (viel is not null && anzahl == 0) continue;
+            GD.Print($"[innenlog] {n.GetPath()} ({n.GetType().Name}) Anzahl {anzahl}, Abstand {abstand:F1} m, Mitte {box.GetCenter()}, Größe {box.Size}");
+            zahl++;
+        }
+        GD.Print($"[innenlog] {zahl} sichtbare Knoten im Umkreis von 15 m");
     }
 
     /// <summary>
