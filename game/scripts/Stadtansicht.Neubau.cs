@@ -342,13 +342,15 @@ public partial class Stadtansicht
     private const string NeubauDateiMeta = "neubau_datei";
 
     /// <summary>Liegt der Punkt unter der Grundfläche eines Stadtpalais oder Stadthofs (aus <see cref="NeubauFlaeche"/>, mit der Drehung des Hauses)?</summary>
+    private int _neubauBueschelUebersprungen;
+
     private bool NeubauFlaecheBelegt(float x, float z)
     {
         foreach (var haus in _neubauHaeuser.Values)
         {
             if (!IsInstanceValid(haus) || !haus.IsInsideTree() || !haus.HasMeta(NeubauDateiMeta)) continue;
             if (NeubauFlaeche.Groesse(haus.GetMeta(NeubauDateiMeta).AsString()) is { } g
-                && NeubauFlaeche.Enthaelt(g, haus.GlobalPosition.X, haus.GlobalPosition.Z, haus.GlobalRotation.Y, x, z)) return true;
+                && NeubauFlaeche.Enthaelt(g, haus.GlobalPosition.X, haus.GlobalPosition.Z, haus.GlobalRotation.Y, x, z)) { _neubauBueschelUebersprungen++; return true; }
         }
         return false;
     }
@@ -359,7 +361,12 @@ public partial class Stadtansicht
     /// </summary>
     private void NeubauFlaecheRaeumen(Node3D haus)
     {
-        if (!IsInstanceValid(haus) || !haus.IsInsideTree() || !haus.HasMeta(NeubauDateiMeta) || NeubauFlaeche.Groesse(haus.GetMeta(NeubauDateiMeta).AsString()) is not { } g) return;
+        if (!IsInstanceValid(haus) || !haus.IsInsideTree() || !haus.HasMeta(NeubauDateiMeta) || NeubauFlaeche.Groesse(haus.GetMeta(NeubauDateiMeta).AsString()) is not { } g)
+        {
+            if (IsInstanceValid(haus) && haus.HasMeta(NeubauDateiMeta) && NeubauFlaeche.Groesse(haus.GetMeta(NeubauDateiMeta).AsString()) is not null)
+                GD.Print($"[neubau] Bodenpflanzen unter {haus.GetMeta(NeubauDateiMeta).AsString()}: Haus noch nicht im Baum, später"); // sonst stumm
+            return;
+        }
         var zu = haus.GlobalTransform.AffineInverse();
         var wurzeln = new List<Node>();
         if (GetNodeOrNull("Natur") is { } natur) wurzeln.Add(natur);
@@ -378,7 +385,7 @@ public partial class Stadtansicht
                     weg++;
                 }
             }
-        if (weg > 0) GD.Print($"[neubau] {weg} Bodenpflanzen unter {haus.GetMeta(NeubauDateiMeta).AsString()} entfernt");
+        GD.Print($"[neubau] {weg} Bodenpflanzen unter {haus.GetMeta(NeubauDateiMeta).AsString()} entfernt (Natur und Büschel, {wurzeln.Count} Wurzeln; {_neubauBueschelUebersprungen} Büschel schon beim Bauen übersprungen)");
     }
 
     /// <summary>Merkt das Haus zu seiner Kennung (aus <see cref="SpielhausModell"/>), damit die Innenansicht es findet.</summary>
