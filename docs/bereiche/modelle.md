@@ -4,7 +4,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Offen
 
-- (von Modelle) Kerbe unter dem Ohrläppchen der Elben- und Orkköpfe: Kopfnetz am Lochrand glätten (Nutzer 05.12.2026 angenommen); die v6p-Lieferung enthält die Glättung nicht, neue Lieferung nötig.
+- (von Modelle) Elben- und Orkköpfe v6r: weicher Restschatten über der Ohrspitze bei Regler 255; Ansehen im Spiel steht aus (Fenster).
 - (von Teamleiter) Umstellung auf den malerischen Realismus abgeschlossen (Schritte 1 bis 5). Reste: Waren-Icons in `modelle/oberflaeche` kommen mit dem UI-Neudesign; Himmel-Farben in `himmel*.gdshader` und `wetter.gdshaderinc` wären Sache von darstellung; Entscheidung des Nutzers über die alten Einzelblätter (Liste `docs/modelle/malerisch_rest/einzelblaetter_liste.md`, 25 Blätter, ca. 255 MB, nicht gelöscht).
 - (von Modelle) Neuer Dom im Spiel noch nicht im Bild geprüft (Kölner Hülle, probestadt ohne Dom); nur die Blattvorschauen sind angesehen.
 - (von Modelle) Die Einzelblätter `neubau/*trim*.png` (Häuser, Innen, `rathaus_trim_*`) werden zur Laufzeit nicht geladen und liegen noch im alten Stil; sie sind nur Quelle der Ebenen. Löschen oder gleich umrechnen, sobald die Ebenen nicht mehr aus dem Git-Stand `411cdbcf` entstehen sollen. Innenblätter sind nur sanft gemalt (Teppich, Karte, Bücher, Schachbrett würden mit einer Rampe verlieren); Wunsch nach stärkerem Look: Bänder je Innenblatt einzeln zuordnen.
@@ -62,13 +62,13 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Entscheidungen
 
-### Ohren der Elben- und Orkköpfe v6p (PR #…)
+### Ohren der Elben- und Orkköpfe v6r (PR #…)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Umfang | Zehn Köpfe (`e_m1`-`e_m4`, `e_w1`-`e_w4`, `ork_m1`, `ork_m2`) ersetzt, GLB unter altem Namen `_kopf_v6o.glb`; Masken, JSON und `.import` unverändert (Nutzer 05.12.2026: Empfehlungen a und b angenommen) | 05.12.2026 |
+| Umfang | Zehn Köpfe (`e_m1`-`e_m4`, `e_w1`-`e_w4`, `ork_m1`, `ork_m2`) in der Fassung v6r (v6p plus Netzglättung) ersetzt, GLB unter altem Namen `_kopf_v6o.glb`; Masken, JSON und `.import` unverändert (Nutzer 05.12.2026: Empfehlungen a und b angenommen) | 05.12.2026 |
 | Schlieren | Ursache war das Ohr-Normalbild (512 px) mit fast waagrechten Randlinien; `kp24_ohr_normal_v6p.py` staucht die Neigung oberhalb 0,45 weich (Maximum 1,01 auf 0,62), Richtung bleibt. Das Ohrrelief wird dadurch bei allen Reglerwerten etwas ruhiger | 05.12.2026 |
-| Kerbe | Die gelieferten v6p-Köpfe haben das Kopfnetz unter dem Ohrläppchen unverändert (laut Paketbericht nicht geglättet, braucht Netzänderung an der abgenommenen Ohrnaht); Glätten bleibt offen | 05.12.2026 |
+| Kerbe und Ohrrand | v6r (`r13_optimieren.py`): Netz am Läppchen und am ganzen oberen Ohrrand geglättet (höchster Knick 124-179 auf 58-106 Grad); Naht, Halsrand, UV, Gewichte, Tangenten, Randpunkte bitgleich. Ausnahme e_m2: Knick am Läppchen bei 128/255 um 3 bis 8 Grad höher, Kanten über 35 Grad aber weniger. Wer die Form von v6q will, bleibt dort (nicht im Repo) | 05.12.2026 |
 | Tangenten | Die Ohr-Formschlüssel tragen kein TANGENT; bei Ohr abstehen kann das die Normalbild-Verzerrung im Spiel verstärken, nur im Spiel prüfbar | 05.12.2026 |
 
 ### Malerischer Rest (PR #584)
