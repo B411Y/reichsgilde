@@ -17,7 +17,7 @@ namespace Reichsgilde;
 /// Fenster: Stufe 0 und 1 tragen das Material „Fenster“ der Wohnhäuser (Nachtlicht, <see cref="FensterStoff"/>). Brand und Ruß wie bei jedem Modell
 /// (<see cref="ModellEinsetzen"/>: Dachmaterial „Stroh“ bzw. „Dachziegel“ im Ruß, Fenster und Dach für die Flammen); Schornsteine rauchen über „Anker_Schornstein“.
 /// Der Boden-AO (zweite UV-Ebene) steht in einer eigenen PNG je Haus. Türen: alle Knoten „Anker_Tuer…“ (<see cref="Fuellhaus.Tueren"/>); die Häuser sind nicht
-/// betretbar (keine Klickfläche, kein Platz im Kern, kein Weg zur Tür). Schnee im Winter: nicht vorgesehen (Standardmaterial ohne Wetter-Shader).
+/// betretbar (keine Klickfläche, kein Platz im Kern, kein Weg zur Tür). Schnee im Winter: alle Flächen außer „Fenster“ tragen <c>fuellhaus.gdshader</c> (<see cref="FuellStoffBauen"/>: Albedo, AO auf UV2, Wetter der Zeilenhäuser).
 /// Startoptionen: <c>--fuelltest=1</c> (jede Kulisse ein Füllhaus, zum Messen), <c>--fuellhaeuser=0</c> (keine Füllhäuser), <c>--brand=fuellhaus</c> (das erste brennt).
 /// </summary>
 public partial class Stadtansicht
@@ -34,7 +34,7 @@ public partial class Stadtansicht
     private sealed record Fuellhaus(Node3D Wurzel, Node3D Stufe0, Node3D? Stufe1, Node3D? Stufe2, IReadOnlyList<Node3D> Tueren);
 
     private readonly Dictionary<string, List<Fuellhaus>> _fuellhaeuser = new();
-    private readonly Dictionary<(string, string), StandardMaterial3D> _fuellStoffe = new();
+    private readonly Dictionary<(string, string), ShaderMaterial> _fuellStoffe = new();
     private int _fuellStufe = -1;
 
     /// <summary>Startoption <c>--fuelltest=1</c>: Füllhaus statt Zeilenmodul an jeder Kulisse ohne Einwohner (voll bebaute Zeilen zur Leistungsmessung).</summary>
@@ -164,23 +164,55 @@ public partial class Stadtansicht
                     if (fenster) teil.SetSurfaceOverrideMaterial(i, FensterStoff(Fenstergruppe.Wohnen, stoff));
                     continue;
                 }
-                if (stoff.AlbedoTexture is null) continue; // Stufe 2: nur Farbe
                 if (!_fuellStoffe.TryGetValue((datei, stoff.ResourceName), out var mit))
                 {
-                    mit = (StandardMaterial3D)stoff.Duplicate();
                     var pfad = $"res://assets/modelle/{datei}_ao.png";
-                    if (ResourceLoader.Exists(pfad) && GD.Load<Texture2D>(pfad) is { } ao)
-                    {
-                        mit.AOEnabled = true;
-                        mit.AOTexture = ao;
-                        mit.AOOnUV2 = true;
-                        mit.AOLightAffect = 0.5f;
-                    }
+                    var ao = ResourceLoader.Exists(pfad) ? GD.Load<Texture2D>(pfad) : null;
+                    mit = FuellStoffBauen(stoff, ao);
                     _fuellStoffe[(datei, stoff.ResourceName)] = mit;
                 }
                 if (teil.GetSurfaceOverrideMaterial(i) is null) teil.SetSurfaceOverrideMaterial(i, mit);
             }
         }
+    }
+
+    private static Shader? _fuellShader;
+    private readonly Dictionary<(ShaderMaterial, bool), ShaderMaterial> _fuellRussStoffe = new();
+
+    /// <summary>Ist das Material eines der Füllhaus-Shader-Materialien (<c>fuellhaus.gdshader</c>)?</summary>
+    private static bool FuellIstStoff(ShaderMaterial stoff) => _fuellShader is not null && stoff.Shader == _fuellShader;
+
+    /// <summary>
+    /// Material eines Füllhauses (Wand oder Dach) aus dem Standardmaterial des Modells: Albedo-Textur oder -Farbe, Rauheit und Boden-AO (UV2) bleiben,
+    /// dazu trägt es das Wetter der Zeilenhäuser (<c>fuellhaus.gdshader</c>: Schnee, Nässe). „Stroh“ ist das steile Strohdach (Schnee wie im Trim-Shader).
+    /// </summary>
+    private static ShaderMaterial FuellStoffBauen(StandardMaterial3D vorlage, Texture2D? ao)
+    {
+        _fuellShader ??= GD.Load<Shader>("res://assets/shader/fuellhaus.gdshader");
+        var stoff = new ShaderMaterial { ResourceName = vorlage.ResourceName, Shader = _fuellShader };
+        if (vorlage.AlbedoTexture is { } tex) stoff.SetShaderParameter("albedo_tex", tex);
+        stoff.SetShaderParameter("albedo_farbe", vorlage.AlbedoTexture is null ? vorlage.AlbedoColor : Colors.White);
+        stoff.SetShaderParameter("rauheit", vorlage.Roughness);
+        stoff.SetShaderParameter("stroh_dach", vorlage.ResourceName == "Stroh" ? 1f : 0f);
+        if (ao is not null)
+        {
+            stoff.SetShaderParameter("ao_tex", ao);
+            stoff.SetShaderParameter("ao_vorhanden", 1f);
+            stoff.SetShaderParameter("ao_licht", 0.5f);
+        }
+        return stoff;
+    }
+
+    /// <summary>Brandschaden am Dach eines Füllhauses: Kopie des Füllhaus-Materials mit <c>russ_tint</c> und der Rußschicht, je Vorlage und Art einmal (wie <see cref="NeubauRussStoff"/>).</summary>
+    private ShaderMaterial FuellRussStoff(ShaderMaterial vorlage, string name)
+    {
+        var stroh = Strohstoffe.Contains(name);
+        if (_fuellRussStoffe.TryGetValue((vorlage, stroh), out var fertig)) return fertig;
+        var kopie = (ShaderMaterial)vorlage.Duplicate();
+        kopie.SetShaderParameter("russ_tint", Colors.White.Lerp(Russ, NeubauBrand.RussAnteil(false, stroh)));
+        kopie.SetShaderParameter("rauheit", NeubauBrand.Rauheit((float)vorlage.GetShaderParameter("rauheit")));
+        kopie.NextPass = RussSchicht(stroh);
+        return _fuellRussStoffe[(vorlage, stroh)] = kopie;
     }
 
     /// <summary>Die Stufen der Füllhäuser nachführen (jedes Bild, nach <see cref="ZeilenFernstufePruefen"/>): Zoom der Spielkamera, Abstand bei Ego- und freier Kamera.</summary>
