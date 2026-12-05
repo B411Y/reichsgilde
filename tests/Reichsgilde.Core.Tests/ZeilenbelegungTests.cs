@@ -21,8 +21,8 @@ static class ZeilenbelegungTests
     {
         var (karte, f) = Koeln.Value;
         grund ??= Array.Empty<Rechteck>();
-        var m = Zeilenbelegung.MischungFuer(Gewichte, Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, new Zeilenbelegung.Mischung(Gewichte, 0), null, false));
-        return Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, m, null, false);
+        var m = Zeilenbelegung.MischungFuer(Gewichte, Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, new Zeilenbelegung.Mischung(Gewichte, 0), null, null));
+        return Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, m, null, null);
     }
 
     /// <summary>Liegt der Punkt im Grundriss des Hauses (um <paramref name="rand"/> Meter nach innen verkleinert)?</summary>

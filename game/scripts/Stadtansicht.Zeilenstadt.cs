@@ -59,7 +59,7 @@ public partial class Stadtansicht
     public bool ZeilenStadtAktiv => _zeilenStadt;
 
     private sealed record ZeilenQuelle(Stadtfronten Fronten, List<Zeilenbelegung.Stueck> Stuecke, List<KernRechteck> Grundstuecke,
-        List<(string Volk, double Gewicht)> Gewichte, Frontvorgaben Vorgaben);
+        List<(string Volk, double Gewicht)> Gewichte, Frontvorgaben Vorgaben, Fuellhausplan Fuell);
 
     /// <summary>Aus Wohnhäuser bauen: Gibt es Häuserzeilen, stehen die Häuser in ihnen (true), sonst bleibt es bei den Plätzen der Karte.</summary>
     private bool ZeilenStadtBauen()
@@ -154,14 +154,14 @@ public partial class Stadtansicht
                 if (g.Zustand == Bauzustand.Bauplatz) continue;
                 grund.Add(g.Front ?? RechteckVon(w.Bauen.Flaeche(g)));
             }
-            return new ZeilenQuelle(fronten, stuecke, grund, ZeilenGewichte(w.Daten.Buerger), w.Bauen.Zeilendaten!.Vorgaben());
+            return new ZeilenQuelle(fronten, stuecke, grund, ZeilenGewichte(w.Daten.Buerger), w.Bauen.Zeilendaten!.Vorgaben(), w.Bauen.FuellhaeuserJetzt());
         }
         // Hauptmenü: die Fronten der Karte mit der Startbelegung
         if (_simulation is not null || _entwurf is not null || Datenvorrat.Lesekopie() is not { Zeilen: { } zd } daten) return null;
         var v = zd.Vorgaben();
         var f = _karte.FrontenMit(v);
         var start = f.Parzellen.Where(p => !p.StartFrei).Select(p => new Zeilenbelegung.Stueck(p.Kennung, 0, p.Breite, Zeilenbelegung.Art.Kulisse)).ToList();
-        return new ZeilenQuelle(f, start, new List<KernRechteck>(), ZeilenGewichte(daten.Buerger), v);
+        return new ZeilenQuelle(f, start, new List<KernRechteck>(), ZeilenGewichte(daten.Buerger), v, Fuellhausplan.Planen(f, _karte.Wege, v));
     }
 
     /// <summary>Gewichte der Völker der gewöhnlichen Einwohner (Daten „buerger.voelker“); ohne Daten nur Menschen.</summary>
@@ -201,8 +201,8 @@ public partial class Stadtansicht
         var wege = _karte!.Wege;
         // Die Völkermischung einmal je Partie (sonst wechselten Kulissen ihr Volk, wenn anderswo gebaut wird)
         _zeilenMischung ??= Zeilenbelegung.MischungFuer(q.Gewichte,
-            Zeilenbelegung.Planen(q.Fronten, q.Stuecke, q.Grundstuecke, wege, new Zeilenbelegung.Mischung(q.Gewichte, 0), q.Vorgaben, FuellMitplanen));
-        var plan = Zeilenbelegung.Planen(q.Fronten, q.Stuecke, q.Grundstuecke, wege, _zeilenMischung, q.Vorgaben, FuellMitplanen);
+            Zeilenbelegung.Planen(q.Fronten, q.Stuecke, q.Grundstuecke, wege, new Zeilenbelegung.Mischung(q.Gewichte, 0), q.Vorgaben, FuellMitplanen(q.Fuell)));
+        var plan = Zeilenbelegung.Planen(q.Fronten, q.Stuecke, q.Grundstuecke, wege, _zeilenMischung, q.Vorgaben, FuellMitplanen(q.Fuell));
         var planMs = uhr.Elapsed.TotalMilliseconds;
 
         var neu = new List<(string Abschnitt, List<Zeilenbelegung.Haus> Haeuser)>();

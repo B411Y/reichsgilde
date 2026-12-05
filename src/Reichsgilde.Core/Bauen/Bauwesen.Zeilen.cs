@@ -110,6 +110,70 @@ public sealed partial class Bauwesen
     /// <summary>Der Platz mit dieser Nummer (null: keiner – überbaut oder unbekannt).</summary>
     public Zeilenplatz? Zeilenplatz(int nummer) => Zeilenplaetze.FirstOrDefault(p => p.Nummer == nummer);
 
+    private (Stadtkarte Karte, Fuellhausplan Plan, Dictionary<string, Rechteck> Flaechen)? _fuell;
+
+    /// <summary>
+    /// Startorte (Spieler und KI am Partiebeginn) dürfen Füllhaus-Parzellen nehmen (<see cref="FuellhausVerboten"/> schweigt). Je Faden: Die Darstellung
+    /// fragt Bauorte auch neben der Simulation ab (siehe <c>_platzsucheSperre</c>); gesetzt und zurückgesetzt wird nur in <see cref="Startortrechnung"/>.
+    /// </summary>
+    [ThreadStatic] private static bool _startOhneFuellhaeuser;
+
+    /// <summary>
+    /// Die Füllhäuser der Zeilen, wie sie die Karte bestimmt (<see cref="Bauen.Fuellhausplan"/>, Nutzer 05.12.2026) – mit den Parzellen, die am
+    /// Partiebeginn ein Startort nahm. Gesperrt sind nur die unberührten (<see cref="IstFuellhaus(string)"/>, <see cref="FuellhaeuserJetzt"/>). Leer ohne Zeilen.
+    /// </summary>
+    public Fuellhausplan Fuellhaeuser => Fuell()?.Plan ?? Fuellhausplan.Leer;
+
+    /// <summary>
+    /// Ist diese Parzelle ein Füllhaus der Kulisse (nicht bewohnbar, nicht zu kaufen, nicht zu überbauen)? Im Plan der Karte und seit dem Partiebeginn
+    /// unberührt – eine Parzelle, die ein Startort nahm (oder auf der in einem Spielstand von vor den Füllhäusern schon jemand wohnte), ist keines.
+    /// </summary>
+    public bool IstFuellhaus(string parzelle) => Fuell() is { } f && f.Plan.Ist(parzelle) && !_geaendert.Contains(parzelle);
+
+    /// <summary>Steht auf diesem Platz ein Füllhaus (<see cref="IstFuellhaus(string)"/>)?</summary>
+    public bool IstFuellhaus(Zeilenplatz platz) => IstFuellhaus(platz.Parzelle.Kennung);
+
+    /// <summary>
+    /// Die Füllhäuser jetzt (für die Darstellung und Tests): die unberührten Parzellen, die L-Eckhäuser nur, wenn ihre drei Parzellen unberührt sind und
+    /// kein Grundstück in ihrer Fläche steht (ein Startort kann hinter der Ecke liegen).
+    /// </summary>
+    public Fuellhausplan FuellhaeuserJetzt() =>
+        Fuellhaeuser.Nur(k => !_geaendert.Contains(k), e => !_grundstuecke.Any(g => g.Art != Grundstuecksart.Bauplatz && RechteckVon(g).Ueberlappt(e.Rechteck)));
+
+    private (Stadtkarte Karte, Fuellhausplan Plan, Dictionary<string, Rechteck> Flaechen)? Fuell()
+    {
+        if (FrontIndex() is not { } fi) return null;
+        if (_fuell is { } f && ReferenceEquals(f.Karte, fi.Karte)) return f;
+        var plan = Fuellhausplan.Planen(fi.Fronten, fi.Karte.Wege, Zeilendaten!.Vorgaben());
+        var flaechen = new Dictionary<string, Rechteck>(StringComparer.Ordinal); // nur nachgeschlagen
+        foreach (var kennung in plan.Parzellen)
+        {
+            var s = fi.Index[kennung];
+            var p = fi.Fronten.Abschnitte[s.Abschnitt].Parzellen[s.Index];
+            flaechen[kennung] = new Rechteck(p.Ax, p.Az, p.Rx, p.Rz, p.Tx, p.Tz, p.Breite, p.Tiefe);
+        }
+        _fuell = (fi.Karte, plan, flaechen);
+        return _fuell;
+    }
+
+    /// <summary>Überdeckt diese Fläche ein Füllhaus (Parzelle oder L-Eckhaus)? Dann wird dort nicht gebaut (Teil von <see cref="PlatzVerboten(BauBefehl)"/>).</summary>
+    private string? FuellhausVerboten(Rechteck r)
+    {
+        if (_startOhneFuellhaeuser || Fuell() is not { } f || f.Plan.Parzellen.Count == 0) return null;
+        const string text = "Hier steht ein Haus der Stadt, das nicht zu kaufen ist.";
+        var (x0, z0, x1, z1) = r.Rahmen();
+        bool Trifft(Rechteck fr)
+        {
+            var (fx0, fz0, fx1, fz1) = fr.Rahmen();
+            return fx0 < x1 && fx1 > x0 && fz0 < z1 && fz1 > z0 && r.Ueberlappt(fr);
+        }
+        foreach (var k in f.Plan.Parzellen)
+            if (!_geaendert.Contains(k) && Trifft(f.Flaechen[k])) return text;
+        foreach (var e in f.Plan.Eckhaeuser)
+            if (!_geaendert.Contains(e.Ecke) && !_geaendert.Contains(e.Nachbar1) && !_geaendert.Contains(e.Nachbar2) && Trifft(e.Rechteck)) return text;
+        return null;
+    }
+
     /// <summary>Ein Einwohnerhaus weicht einem Neubau (der Haushalt muss umziehen – Häuserzeilen PR 3). Übergeben: der Platz vor dem Abriss.</summary>
     public event Action<Zeilenplatz>? EinwohnerhausWeicht;
 
@@ -274,7 +338,25 @@ public sealed partial class Bauwesen
     /// Alle eingerasteten Befehle an den Fronten, an denen dieses Haus das Gebäude der Vorlage jetzt bauen darf (samt Abriss-Geld) – feste
     /// Reihenfolge wie die Fronten. Leer ohne Zeilen oder wenn das Haus das Gebäude gar nicht bauen darf. Für die KI (Häuserzeilen PR 3).
     /// </summary>
-    public IReadOnlyList<BauBefehl> Frontorte(Konto konto, BauBefehl vorlage)
+    public IReadOnlyList<BauBefehl> Frontorte(Konto konto, BauBefehl vorlage) => Startortrechnung(konto, () => FrontorteRechnen(konto, vorlage));
+
+    /// <summary>
+    /// Rechnet <paramref name="rechnung"/>; wählt <paramref name="konto"/> gerade seinen Startort (<see cref="StartwahlVon"/>), dürfen die Stellen
+    /// Füllhaus-Parzellen nehmen (wie die gelosten Startorte, <see cref="Startstellen"/>).
+    /// </summary>
+    private T Startortrechnung<T>(Konto? konto, Func<T> rechnung)
+    {
+        if (konto is not null && StartwahlVon(konto) is null) return rechnung();
+        var vorher = _startOhneFuellhaeuser;
+        _startOhneFuellhaeuser = true;
+        try { return rechnung(); }
+        finally { _startOhneFuellhaeuser = vorher; }
+    }
+
+    /// <summary>Für Tests der Karte (Probeplan des Kartenwerkzeugs): rechnet, als gäbe es keine gesperrten Füllhäuser – wie die Startorte.</summary>
+    internal T OhneFuellhaeuser<T>(Func<T> rechnung) => Startortrechnung(null, rechnung);
+
+    private IReadOnlyList<BauBefehl> FrontorteRechnen(Konto konto, BauBefehl vorlage)
     {
         if (FrontIndex() is not { } fi || Mass(vorlage) is not { } m || BauherrVerboten(konto, vorlage) is not null) return Array.Empty<BauBefehl>();
         var orte = new List<BauBefehl>();
@@ -604,7 +686,7 @@ public sealed partial class Bauwesen
     internal bool EinwohnerhausSetzen(int nummer, bool ja)
     {
         if (Zeilenplatz(nummer) is not { } p || (!ja && p.Zustand == Zeilenzustand.Frei)) return false;
-        if (ja && p.Breite < Zeilendaten!.MindestEinwohnerhaus - 1e-6) return false;
+        if (ja && (p.Breite < Zeilendaten!.MindestEinwohnerhaus - 1e-6 || IstFuellhaus(p))) return false;
         p.FreiBis = null;
         p.Zustand = ja ? Zeilenzustand.Einwohnerhaus : Zeilenzustand.Kulisse;
         _geaendert.Add(p.Parzelle.Kennung);

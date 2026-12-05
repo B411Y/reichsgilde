@@ -67,7 +67,7 @@ public static class Zeilenplan
     public static string Koerper(Zeilenart art, int breite) => breite is 4 or 6 or 8 ? "k_g" + breite : "";
 
     /// <summary>Fester Streuwert einer Zeichenkette (FNV-1a, 32 Bit): gleich auf jedem Rechner, ohne Zufallsquelle.</summary>
-    public static uint Streuwert(string s) { uint h = 2166136261; foreach (var c in s) h = (h ^ c) * 16777619; return h; }
+    public static uint Streuwert(string s) => Reichsgilde.Core.Bauen.Fuellhausplan.Streuwert(s); // FNV-1a, im Kern (die Füllhäuser rechnet der Kern)
 
     /// <summary>Name der Variante <paramref name="index"/> eines Moduls: <c>k_g6</c> → <c>k_g6_a</c>, <c>k_g6_b</c> … (Lochbilder der
     /// Fassade, vom Bauskript geliefert). So heißen die Objekte in der GLB.</summary>

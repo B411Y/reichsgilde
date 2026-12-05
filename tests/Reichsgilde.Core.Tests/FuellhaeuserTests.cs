@@ -20,8 +20,9 @@ static class FuellhaeuserTests
     {
         var (karte, f) = Koeln.Value;
         var leer = Array.Empty<Rechteck>();
-        var m = Zeilenbelegung.MischungFuer(Gewichte, Zeilenbelegung.Planen(f, stuecke, leer, karte.Wege, new Zeilenbelegung.Mischung(Gewichte, 0), null, fuell));
-        return Zeilenbelegung.Planen(f, stuecke, leer, karte.Wege, m, null, fuell);
+        var plan = fuell ? Fuellhausplan.Planen(f, karte.Wege) : null;
+        var m = Zeilenbelegung.MischungFuer(Gewichte, Zeilenbelegung.Planen(f, stuecke, leer, karte.Wege, new Zeilenbelegung.Mischung(Gewichte, 0), null, plan));
+        return Zeilenbelegung.Planen(f, stuecke, leer, karte.Wege, m, null, plan);
     }
 
     static bool Innen(Zeilenbelegung.Haus h, double x, double z, double rand)

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
 
 namespace Reichsgilde;
 
@@ -42,10 +43,14 @@ public partial class Stadtansicht
     /// <summary>Startoption <c>--fuellhaeuser=0</c>: keine Füllhäuser (die Zeilen wie vorher).</summary>
     private static readonly bool FuellAus = NeubauOption("--fuellhaeuser") == "0";
 
-    /// <summary>Plant die Füllhäuser mit (nach Startoptionen); <c>--fuelltest=1</c> macht jede Kulisse zum Füllhaus.</summary>
-    private static bool FuellMitplanen
+    /// <summary>
+    /// Die Füllhäuser für die Planung der Zeilen (nach Startoptionen): der Plan des Kerns (<paramref name="plan"/>, <see cref="Bauwesen.FuellhaeuserJetzt"/>),
+    /// null mit <c>--fuellhaeuser=0</c> (gesperrt bleiben die Parzellen im Kern trotzdem); <c>--fuelltest=1</c> macht jede Kulisse zum Füllhaus.
+    /// </summary>
+    private static Fuellhausplan? FuellMitplanen(Fuellhausplan plan)
     {
-        get { Fuellhaeuser.Voll = FuellTest; return !FuellAus; }
+        Fuellhaeuser.Voll = FuellTest;
+        return FuellAus ? null : plan;
     }
 
     /// <summary>

@@ -10,8 +10,8 @@ namespace Reichsgilde;
 /// Breiten der Modelle sind eigene, 5 bis 12 m), ob zwei Nachbarn zu einem breiten Haus werden. Eingebaut in <see cref="Zeilenbelegung"/>, gezeichnet in
 /// <c>Stadtansicht.Fuellhaeuser.cs</c>, Tests: <c>FuellhaeuserTests.cs</c>.
 ///
-///   • Etwa jedes dritte Haus einer Zeile ist ein Füllhaus, nie mehr als <see cref="MaxReihe"/> nebeneinander; fest aus Parzelle und Stelle (Streuwert),
-///     unabhängig davon, was nebenan gerade steht (zieht ein Einwohner ein, wechselt kein Nachbar).
+///   • Welche Parzellen Füllhäuser tragen (etwa jedes dritte Haus, nie mehr als <see cref="MaxReihe"/> nebeneinander, dazu die L-Eckhäuser), rechnet
+///     der Kern fest aus der Karte (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan"/>); er sperrt sie für Einwohner, Neubau und Abriss. Hier nur das Aussehen.
 ///   • Die Modelle haben ihre eigene Breite; die Kulisse eines Platzes ist 4, 6 oder 8 m breit. Das Modell wird in der Breite auf den Platz gestaucht oder
 ///     gestreckt, höchstens um ein Fünftel (<see cref="StreckMin"/>, <see cref="StreckMax"/>); zwei Plätze nebeneinander (zusammen 10 bis 14 m) können ein
 ///     breites Haus bekommen, damit auch die 10 bis 12 m breiten Modelle vorkommen.
@@ -39,16 +39,16 @@ public static class Fuellhaeuser
     public static readonly Art[] EckL = { new("f_eckl_ziegel", 14f, false, "eckhaus_mensch_l_ziegel"), new("f_eckl_stroh", 14f, true, "eckhaus_mensch_l_stroh") };
 
     /// <summary>Seitenlänge des Eckhauses im Modell (m) und Kantenlänge des Platzes an der Kreuzungsecke (m).</summary>
-    public const double EckMass = 14, EckPlatz = 6;
+    public const double EckMass = Reichsgilde.Core.Bauen.Fuellhausplan.EckMass, EckPlatz = 6;
 
     /// <summary>Ist das Modul ein L-Eckhaus?</summary>
     public static bool IstEckL(string modul) => Array.Exists(EckL, a => a.Modul == modul);
 
-    /// <summary>Jedes dritte Haus.</summary>
-    public const uint Nenner = 3;
+    /// <summary>Jedes dritte Haus (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan.Nenner"/>).</summary>
+    public const uint Nenner = Reichsgilde.Core.Bauen.Fuellhausplan.Nenner;
 
-    /// <summary>Nie mehr als so viele Füllhäuser nebeneinander.</summary>
-    public const int MaxReihe = 3;
+    /// <summary>Nie mehr als so viele Füllhäuser nebeneinander (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan.MaxReihe"/>).</summary>
+    public const int MaxReihe = Reichsgilde.Core.Bauen.Fuellhausplan.MaxReihe;
 
     /// <summary>Um wie viel das Modell in der Breite höchstens gestaucht (Faktor) bzw. gestreckt wird.</summary>
     public const float StreckMin = 0.8f, StreckMax = 1.2f;
@@ -66,21 +66,12 @@ public static class Fuellhaeuser
 
     public static Art? Von(string modul) => Array.Find(Alle, a => a.Modul == modul) ?? Array.Find(EckL, a => a.Modul == modul);
 
-    /// <summary>
-    /// Welche Häuser einer Zeile (in der Reihenfolge entlang der Front) Füllhäuser sind, nach dem Streuwert ihres Schlüssels (Parzelle und Stelle) und
-    /// mit der Obergrenze <see cref="MaxReihe"/> – ein Haus, das das Maß sprengte, bleibt ein gewöhnliches.
-    /// </summary>
+    /// <summary>Welche Häuser einer Zeile Füllhäuser sein wollen – die Rechnung steht im Kern (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan.Bestimmen"/>).</summary>
     public static bool[] Bestimmen(IReadOnlyList<string> schluessel)
     {
+        if (!Voll) return Reichsgilde.Core.Bauen.Fuellhausplan.Bestimmen(schluessel);
         var aus = new bool[schluessel.Count];
-        if (Voll) { Array.Fill(aus, true); return aus; }
-        var reihe = 0;
-        for (var i = 0; i < aus.Length; i++)
-        {
-            var wunsch = Zeilenplan.Streuwert(schluessel[i] + "|fuellhaus") % Nenner == 0;
-            aus[i] = wunsch && reihe < MaxReihe;
-            reihe = aus[i] ? reihe + 1 : 0;
-        }
+        Array.Fill(aus, true);
         return aus;
     }
 

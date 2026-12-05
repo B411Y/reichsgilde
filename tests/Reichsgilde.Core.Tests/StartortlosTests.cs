@@ -138,13 +138,13 @@ static class StartortlosTests
             {
                 var haus = w.Bauen.Wohnhaus(k)!;
                 Pruefe.Wahr(haus is { Kennung: null, Zustand: Bauzustand.Bewohnt, Stufe: 0 } && Innen(Koeln.Value, haus.Grundriss), k.Inhaber + ": Wohnhaus im Stadtinneren");
-                Pruefe.Gleich(null, leer.Bauen.PlatzVerboten(new WohnhausBauen(0, haus.Grundriss.X, haus.Grundriss.Z, haus.Grundriss.Drehung)), k.Inhaber);
+                Pruefe.Gleich(null, leer.Bauen.OhneFuellhaeuser(() => leer.Bauen.PlatzVerboten(new WohnhausBauen(0, haus.Grundriss.X, haus.Grundriss.Z, haus.Grundriss.Drehung))), k.Inhaber); // Startorte dürfen Füllhäuser nehmen
                 var betrieb = w.Betriebe.Single(b => b.Konto == k && b.InDerStadt);
                 var platz = w.Bauen.PlatzVon(betrieb.Name)!;
                 Pruefe.Wahr(platz is { Gebaeude: null, Grundstueck: { Kennung: null, Art: Grundstuecksart.Werkstatt, Zustand: Bauzustand.Werkstatt } }
                             && Innen(Koeln.Value, platz.Grundstueck.Grundriss), betrieb.Name + ": Werkstatt auf einem Grundstück im Stadtinneren");
                 var gr = platz.Grundstueck!.Grundriss;
-                Pruefe.Gleich(null, leer.Bauen.PlatzVerboten(new WerkstattBauen(Betriebsart.Giesserei, gr.X, gr.Z, gr.Drehung)), betrieb.Name);
+                Pruefe.Gleich(null, leer.Bauen.OhneFuellhaeuser(() => leer.Bauen.PlatzVerboten(new WerkstattBauen(Betriebsart.Giesserei, gr.X, gr.Z, gr.Drehung))), betrieb.Name);
                 Pruefe.Wahr(betrieb.Arbeiter.Count > 0, betrieb.Name + ": mit Startleuten");
             }
             Pruefe.Gleich(16, w.Bauen.Grundstuecke.Count);

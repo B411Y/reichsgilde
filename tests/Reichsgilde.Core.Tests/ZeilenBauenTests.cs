@@ -81,7 +81,8 @@ static class ZeilenBauenTests
     /// </summary>
     static (Parzelle Start, List<Parzelle> Beruehrt) Kulissenreihe(Bauwesen b, Frontabschnitt a, double breite)
     {
-        var kulisse = b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite == p.Parzelle.Breite).Select(p => p.Parzelle.Kennung).ToHashSet();
+        // ohne die Füllhäuser (05.12.2026): auf ihnen wird nicht gebaut
+        var kulisse = b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite == p.Parzelle.Breite && !b.IstFuellhaus(p)).Select(p => p.Parzelle.Kennung).ToHashSet();
         for (var i = 0; i < a.Parzellen.Count; i++)
         {
             var summe = 0.0;
@@ -351,10 +352,12 @@ static class ZeilenBauenTests
         Pruefe.Gleich(Spielzeit.MinutenProTag, vf.BauzeitMinuten, "ohne Abriss keine Abrisszeit");
 
         // freie Form (Raster, Viertel) über Kulissen zahlt dasselbe Abriss-Geld: Fachwerkhaus 8 × 10, Eingang nach Süden zur Hauptstraße
-        var (s2, _) = Kulissenreihe(b, Seite(b, Lage.Kern), 12);
-        var x = 2 * Math.Round((s2.Ax + s2.Rx * 6) / 2);
-        var freieForm = new WohnhausBauen(0, x, -9, 0);
+        // (bis 05.12.2026 fest 6 m in die erste Reihe von 12 m Kulissen; seit den Füllhäusern gibt es die nicht mehr – die erste Rasterstelle an der Nordseite,
+        // an der das Haus nur gewöhnliche Kulissen überdeckt)
         var reich = Haus(w, "Haus Form", 10_000);
+        var nord = Seite(b, Lage.Kern);
+        var freieForm = Enumerable.Range(0, 200).Select(i => new WohnhausBauen(0, 2 * Math.Round(nord.Parzellen[0].Ax / 2) + 2 * (i - 100), -9, 0))
+            .First(f => b.Vorschau(reich, f) is { Verboten: null, Abriss: > 0 });
         var vff = b.Vorschau(reich, freieForm);
         Pruefe.Gleich(null, vff.Verboten, "freie Form an der Hauptstraße");
         Pruefe.Wahr(vff.Abriss > 0 && vff.Weichen.Count > 0 && vff.Front is null, "freie Form über Kulissen zahlt");
