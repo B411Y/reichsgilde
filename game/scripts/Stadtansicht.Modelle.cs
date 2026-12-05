@@ -405,10 +405,14 @@ public partial class Stadtansicht
         if (original is not ArrayMesh netz || fensterFlaechen.Length == 0 || netz.GetBlendShapeCount() > 0)
             return _fensterNetze[original] = original;
         // Die Flächen so, wie Godot sie speichert (mit Detailstufen); nur die Fensterflächen werden mit Eckenfarbe neu gebaut
+        try
+        {
         var flaechen = netz.Get("_surfaces").AsGodotArray();
         foreach (var i in fensterFlaechen)
         {
             var felder = netz.SurfaceGetArrays(i);
+            // Benutzerdefinierte Kanäle (z. B. TEXCOORD_2 aus der GLB) brauchen beim Neubau eine Formatangabe; die Fensterfläche nutzt sie nicht
+            for (var k = (int)Mesh.ArrayType.Custom0; k <= (int)Mesh.ArrayType.Custom3; k++) felder[k] = default;
             var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
             var dreiecke = felder[(int)Mesh.ArrayType.Index].VariantType == Variant.Type.Nil ? [] : felder[(int)Mesh.ArrayType.Index].AsInt32Array();
             var (farben, flaechenUv) = FensterKennungen(ecken, dreiecke);
@@ -426,6 +430,13 @@ public partial class Stadtansicht
         kopie.Set("_surfaces", flaechen);
         _fensterNetze[kopie] = kopie;
         return _fensterNetze[original] = kopie;
+        }
+        catch (Exception e)
+        {
+            // Ein Modell mit unerwartetem Aufbau darf nie den Stadtaufbau abbrechen: Original ohne Fensterkennungen behalten
+            GD.PushWarning($"[fenster] Netz '{original.ResourceName}' bleibt ohne Fensterkennungen: {e.Message}");
+            return _fensterNetze[original] = original;
+        }
     }
 
     /// <summary>
