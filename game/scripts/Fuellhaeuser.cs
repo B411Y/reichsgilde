@@ -84,7 +84,7 @@ public static class Fuellhaeuser
         if (breite <= 0) return null;
         var passend = Alle.Where(a => breite / a.Breite is >= StreckMin - 1e-6 and <= StreckMax + 1e-6).ToList();
         if (passend.Count == 0) return Alle.OrderBy(a => Math.Abs(Math.Log(breite / a.Breite))).First();
-        return passend[(int)(Zeilenplan.Streuwert(schluessel + "|fuellmodell") % (uint)passend.Count)];
+        return passend[(int)((Zeilenplan.Streuwert(schluessel + "|fuellmodell") >> 8) % (uint)passend.Count)];
     }
 
     /// <summary>Wollen zwei benachbarte Füllhäuser der Breiten <paramref name="a"/> und <paramref name="b"/> ein Haus werden (Summe im Bereich, Wurf des Schlüssels)?</summary>

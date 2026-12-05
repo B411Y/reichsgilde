@@ -72,6 +72,22 @@ static class FuellhaeuserTests
             Pruefe.Gleich(8, Fuellhaeuser.Alle.Select(a => a.Modul).Distinct().Count());
             Pruefe.Wahr(Fuellhaeuser.Alle.All(a => Fuellhaeuser.Ist(a.Modul) && !Fuellhaeuser.Ist("k_g4") && Zeilenplan.Breite(a.Modul) == 0), "Füllhaus-Modulnamen sind keine Zeilenmodule");
         }),
+        ("Füllhäuser: auf einem Platz kommt jedes Modell vor, das in den Streckbereich passt – auch die breiten Traufhäuser auf 8 m (Wurf aus den höheren Bits, 05.12.2026)", () =>
+        {
+            // Früher nahm der Modellwurf die untersten Bits des Streuwerts; die hängen nur an der Zahl der ungeraden Zeichen, auf 8 m kam darum fast nur f_g6_stroh.
+            foreach (var b in new[] { 4.0, 6.0, 8.0 })
+            {
+                var passend = Fuellhaeuser.Alle.Where(a => b / a.Breite is >= Fuellhaeuser.StreckMin - 1e-6 and <= Fuellhaeuser.StreckMax + 1e-6).Select(a => a.Modul).ToList();
+                var gewaehlt = Enumerable.Range(0, 400).Select(i => Fuellhaeuser.Waehlen(b, "P" + i + "|" + (i % 7) * 400)!.Modul).ToList();
+                foreach (var m in passend)
+                {
+                    var n = gewaehlt.Count(x => x == m);
+                    Pruefe.Wahr(n > 400 / passend.Count / 2, $"{b} m: {m} {n} von 400 (passend {passend.Count})");
+                }
+            }
+            Pruefe.Wahr(Fuellhaeuser.Waehlen(8, "x") is not null && new[] { "f_g8_ziegel", "f_t6_stroh", "f_t6_ziegel" }
+                .All(m => Enumerable.Range(0, 400).Any(i => Fuellhaeuser.Waehlen(8, "x" + i)!.Modul == m)), "Traufhäuser 8,5 und 10 m auf einem Platz von 8 m");
+        }),
 
         ("Füllhäuser Köln: rund ein Viertel der Kulissen, nie mehr als drei in einer Reihe, nur Kulissen, nur Menschen, keine Ecke, Breite im Streckbereich", () =>
         {
@@ -105,9 +121,12 @@ static class FuellhaeuserTests
             Pruefe.Wahr(Enumerable.Range(0, 400).All(i => !Fuellhaeuser.Paar(4, 4, "P" + i) && !Fuellhaeuser.Paar(8, 8, "P" + i)), "nur 10 bis 14 m zusammen");
             foreach (var h in fuell.Where(h => h.Breite >= Fuellhaeuser.PaarMin - 1e-6))
                 Pruefe.Wahr(plan.Count(x => x.Parzelle == h.Parzelle) == 1, $"breites Füllhaus {h.Parzelle}");
-            // ohne breite Paare (seit jedem vierten Haus) nur die Modelle der schmalen Plätze (4, 6, 8 m)
-            var schmal = fuell.Where(h => h.Breite < Fuellhaeuser.PaarMin - 1e-6).Select(h => h.Modul).Distinct().Count();
-            Pruefe.Wahr(schmal >= 3, $"mehrere der acht Modelle kommen vor ({schmal})");
+            // ohne breite Paare (seit jedem vierten Haus): jedes Modell, das auf einen Platz von 4, 6 oder 8 m passt, steht in Köln (05.12.2026: sechs der acht;
+            // f_t8_stroh 10,5 m und f_t8_ziegel 12 m bräuchten 8,4 bzw. 9,6 m und kommen nur auf zwei zusammengelegten Plätzen)
+            var einzeln = Fuellhaeuser.Alle.Where(a => new[] { 4.0, 6.0, 8.0 }.Any(b => b / a.Breite is >= Fuellhaeuser.StreckMin - 1e-6 and <= Fuellhaeuser.StreckMax + 1e-6)).Select(a => a.Modul).ToList();
+            Pruefe.Gleich(6, einzeln.Count, "Modelle für einen einzelnen Platz");
+            foreach (var m in einzeln)
+                Pruefe.Wahr(fuell.Count(h => h.Modul == m) >= 2, $"{m} in Köln ({fuell.Count(h => h.Modul == m)})");
             Pruefe.Gleich(string.Join(";", plan), string.Join(";", Plan(Start(f))), "fest");
         }),
 
