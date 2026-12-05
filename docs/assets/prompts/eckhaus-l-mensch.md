@@ -14,3 +14,9 @@ Zusaetzlich zu CREDITS.md (A1 bis F1, I1): Tripo Studio HD v3.1-20260211, textur
 | S2 | leck-l1-S2-1 | 01a24609-d3fa | L, Walm an der Aussenecke, Platz 6,5 m, GEWAEHLT (eckhaus_mensch_l_stroh) |
 | S3 | leck-l1-S3-1 | 01a24609-d6ad | T-Form (ein Fluegel durchgehend), verworfen |
 Prompts S1 = A-Prompt mit Strohdach (thick thatched straw roof ...), S2 = D/E-Stil (Wortlaut im Aufrufprotokoll der Sitzung), S3 = F-Stil; Negativ je "tile roof, red roof". Rohdateien roh\L_S1..S3_roh.glb. Lizenz neuer Inhalte: Alle Rechte vorbehalten.
+
+---
+
+# Endfassung v73 (Ziegel v73z, Stroh v73s), 05.12.2026
+
+Die erste Tripo-Fassung (Würfe A1 und S2, `eckhaus_mensch_l_*`) ist durch die Endfassung ersetzt. Diese ist ein **Bausatz aus Teilen der Tripo-Füllhäuser** (`prompts/fuellhaus-mensch.md`), in Blender zu einem L zusammengesetzt (Basis `bausatz_ziegel_v78`, Stroh Dachhaut wie v67): Grundstück 14 × 14 m, Flügel 8 m tief, Wände 0,25 m nach innen, Dachüberstand etwa 0,40 bis 0,50 m, Hof 6,24 × 6,30 m (Stroh), Ziegel 6,27 × 6,35 m, alle Materialien beidseitig, Anker für Tür, Schornstein, Dach und Fenster. **Kein neuer Tripo-Aufruf, kein eigener Prompt.** Abnahme: Nutzer „L10 ja, L11 ja“, Prüfer am Grafik-PC: abnahmefähig (Prüfung 7). Quelle: Außenstelle, `eckhaus_l_v73_0512/modelle/fertig_v73z|s` (SHA256 geprüft), `BERICHT_v8.md` und `BERICHT_v8_KORREKTUR.md`; Prüfprotokolle je Haus (`f_eck_l_<art>_pruefprotokoll.json`) liegen dort, nicht im Repo.

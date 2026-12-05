@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c30l5xt4eap3l"
-path="res://.godot/imported/eckhaus_mensch_l_stroh_lod0_ao.png-276ebf77184612620f15ca44dd1af390.ctex"
+uid="uid://dltqbyegw7o0c"
+path="res://.godot/imported/f_eck_l_ziegel_lod0_ao.png-cc893ec0a34873549a9e74ddec0c29fd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/modelle/gebaeude/fuellhaus/eckhaus_mensch_l_stroh_lod0_ao.png"
-dest_files=["res://.godot/imported/eckhaus_mensch_l_stroh_lod0_ao.png-276ebf77184612620f15ca44dd1af390.ctex"]
+source_file="res://assets/modelle/gebaeude/fuellhaus/f_eck_l_ziegel_lod0_ao.png"
+dest_files=["res://.godot/imported/f_eck_l_ziegel_lod0_ao.png-cc893ec0a34873549a9e74ddec0c29fd.ctex"]
 
 [params]
 

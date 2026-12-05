@@ -34,12 +34,15 @@ public static class Fuellhaeuser
 
     /// <summary>
     /// Das L-Eckhaus (Nutzer, 05.12.2026) für rechtwinklige Kreuzungsecken: 14 × 14 m, Ursprung an der Kreuzungsecke, Giebel zu beiden Straßen, an der Ecke ein
-    /// offener Platz von 6 × 6 m (<see cref="EckPlatz"/>). Es ersetzt auf Wurf das Giebelhaus der Ecke, wenn die Nachbarn der Zeilen Platz machen.
+    /// offener Platz von 6,24 × 6,30 m (<see cref="EckPlatzU"/>, <see cref="EckPlatzV"/>). Es ersetzt auf Wurf das Giebelhaus der Ecke, wenn die Nachbarn der Zeilen Platz machen.
     /// </summary>
-    public static readonly Art[] EckL = { new("f_eckl_ziegel", 14f, false, "eckhaus_mensch_l_ziegel"), new("f_eckl_stroh", 14f, true, "eckhaus_mensch_l_stroh") };
+    public static readonly Art[] EckL = { new("f_eck_l_ziegel", 14f, false), new("f_eck_l_stroh", 14f, true) };
 
-    /// <summary>Seitenlänge des Eckhauses im Modell (m) und Kantenlänge des Platzes an der Kreuzungsecke (m).</summary>
-    public const double EckMass = Reichsgilde.Core.Bauen.Fuellhausplan.EckMass, EckPlatz = 6;
+    /// <summary>Seitenlänge des Eckhauses im Modell (m).</summary>
+    public const double EckMass = Reichsgilde.Core.Bauen.Fuellhausplan.EckMass;
+
+    /// <summary>Platz zwischen den Innenwänden der Flügel an der Kreuzungsecke (m): Breite entlang der Vorderseite (u) und Tiefe (v), nach den Wandflächen des Modells (Stroh 6,24 × 6,30, Ziegel 6,27 × 6,35; der kleinere gilt).</summary>
+    public const double EckPlatzU = 6.24, EckPlatzV = 6.30;
 
     /// <summary>Ist das Modul ein L-Eckhaus?</summary>
     public static bool IstEckL(string modul) => Array.Exists(EckL, a => a.Modul == modul);

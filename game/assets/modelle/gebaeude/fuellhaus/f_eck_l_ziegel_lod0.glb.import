@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cc7kftj32apt5"
-path="res://.godot/imported/eckhaus_mensch_l_ziegel_lod2.glb-1681435e5a8ac68820df2017b04a40e4.scn"
+uid="uid://cs76ik6wgreqq"
+path="res://.godot/imported/f_eck_l_ziegel_lod0.glb-02d65ec5fee3db0ea2f8d0ffac44884d.scn"
 
 [deps]
 
-source_file="res://assets/modelle/gebaeude/fuellhaus/eckhaus_mensch_l_ziegel_lod2.glb"
-dest_files=["res://.godot/imported/eckhaus_mensch_l_ziegel_lod2.glb-1681435e5a8ac68820df2017b04a40e4.scn"]
+source_file="res://assets/modelle/gebaeude/fuellhaus/f_eck_l_ziegel_lod0.glb"
+dest_files=["res://.godot/imported/f_eck_l_ziegel_lod0.glb-02d65ec5fee3db0ea2f8d0ffac44884d.scn"]
 
 [params]
 
@@ -24,7 +24,7 @@ nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
-meshes/generate_lods=false
+meshes/generate_lods=true
 meshes/create_shadow_meshes=true
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
@@ -41,5 +41,5 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
-gltf/embedded_image_handling=2
+gltf/embedded_image_handling=1
 gltf/texture_map_mode=1

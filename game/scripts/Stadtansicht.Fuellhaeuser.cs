@@ -101,9 +101,9 @@ public partial class Stadtansicht
         var rechtecke = new List<(float U0, float U1, float V0, float V1)>();
         if (eckL)
         {
-            var platz = (float)Fuellhaeuser.EckPlatz;
-            rechtecke.Add((platz * sx, breite, 0f, tiefe));
-            rechtecke.Add((0f, platz * sx, platz * sz, tiefe));
+            var (platzU, platzV) = ((float)Fuellhaeuser.EckPlatzU, (float)Fuellhaeuser.EckPlatzV);
+            rechtecke.Add((platzU * sx, breite, 0f, tiefe));
+            rechtecke.Add((0f, platzU * sx, platzV * sz, tiefe));
         }
         else rechtecke.Add((0f, breite, 0f, Zeilenplan.Tiefe));
         foreach (var (u0, u1, v0, v1) in rechtecke)
@@ -123,7 +123,7 @@ public partial class Stadtansicht
     {
         var schluessel = h.Parzelle + "|eckplatz";
         var gruen = Zeilenplan.Streuwert(schluessel + "|art") % 2 == 0;
-        var (breite, tiefe) = ((float)Fuellhaeuser.EckPlatz * sx, (float)Fuellhaeuser.EckPlatz * sz);
+        var (breite, tiefe) = ((float)Fuellhaeuser.EckPlatzU * sx, (float)Fuellhaeuser.EckPlatzV * sz);
         // Der Knoten gleicht die Streckung des Hauses aus: darin gelten Meter (u entlang der Vorderseite, −z in die Tiefe)
         var platz = new Node3D { Name = "Platz", Transform = new Transform3D(Basis.FromScale(new Vector3(1f / sx, 1f, 1f / sz)), Vector3.Zero) };
         wurzel.AddChild(platz);

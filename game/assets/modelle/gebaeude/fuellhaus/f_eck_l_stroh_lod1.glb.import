@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b0t42ysuuviub"
-path="res://.godot/imported/eckhaus_mensch_l_stroh_lod1.glb-5354b0872accff19dc732fd1f3f08e33.scn"
+uid="uid://b6w7uxdkq7oyw"
+path="res://.godot/imported/f_eck_l_stroh_lod1.glb-35c4e10ddc34de46213a4424d926bed5.scn"
 
 [deps]
 
-source_file="res://assets/modelle/gebaeude/fuellhaus/eckhaus_mensch_l_stroh_lod1.glb"
-dest_files=["res://.godot/imported/eckhaus_mensch_l_stroh_lod1.glb-5354b0872accff19dc732fd1f3f08e33.scn"]
+source_file="res://assets/modelle/gebaeude/fuellhaus/f_eck_l_stroh_lod1.glb"
+dest_files=["res://.godot/imported/f_eck_l_stroh_lod1.glb-35c4e10ddc34de46213a4424d926bed5.scn"]
 
 [params]
 
@@ -24,7 +24,7 @@ nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
-meshes/generate_lods=false
+meshes/generate_lods=true
 meshes/create_shadow_meshes=true
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
@@ -41,5 +41,5 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
-gltf/embedded_image_handling=2
+gltf/embedded_image_handling=1
 gltf/texture_map_mode=1
