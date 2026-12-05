@@ -271,3 +271,11 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Regler | Bei allen zehn sind einzeln alle 19 Regler von -1 bis +1 frei, `editor_formschluessel.json` (Grenze 1,0 je Regler) bleibt unverändert; Paargrenzen (frühester Bruch bei Augengröße und Augenhöhe zusammen, 0,65 bis 0,85) kennt das Spiel nicht | 03.12.2026 |
 | Herkunft | Protokollzeilen je Kopf (GLB, Hautmaske, JSON); Fremdanteil nur MakeHuman System Assets (CC0), Elbenohr, Hauer und Ork-Ohrnetz eigene Skripte, Haut Tripo (Menschen und Halblinge nach Rezept r4c); Vorlage und Prompt der Haut außer bei `z_m1` unbekannt. Nichts Nichtkommerzielles, kein CC BY-SA, keine Fotos Dritter | 03.12.2026 |
 | Vorläufig | `m_m1` (rohe Tripo2-Albedo) und `m_w1` (Rezept r4c) laut Kopfpaket; im Editor gleich nutzbar | 03.12.2026 |
+
+### Wappenbanner und Halbling v4 (Branch phase5/banner-halbling-h1)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bauskripte | `tools/modelle/neubau/banner/` (`patch_banner.py`, `glbio.py`, `ao_backen.py`, `ao_nach.py`): Banner ohne Neubau der Stube, nur die Accessoren von `Schmuck_Wappenwand` in der GLB ändern und die Banner-Inseln im Atlas neu backen (Aufruf im Kopf jeder Datei, vom Ordner `banner/` aus). `tools/modelle/neubau/glbmesh.py`: kleiner GLB-Leser für Höhen und Anker (Prüfhilfe). `raeume/raeume_halbling_s45_v4.py` setzt die Halblingsmaße vor dem Raumbau. Entdecktes Nebenergebnis: die Atlas-Datei `tools/modelle/neubau/ao_atlas.json` des Grafik-PCs war älter als der Repo-Stand und wurde nicht übernommen | 05.12.2026 |
+| Parameter für Halblinghöhe | `raum_hinterzimmer.py` (`HZ_LEHNE`, `WAFFEN_HOCH`, `GARDEROBE_HOCH`), `raum_bibliothek.py` (`STUHL`), `raeume_s23.py` (`FIG_H`, `FIG_H2`, `FIG_B`, Maßfiguren der Kontrollbilder): Vorgabe = bisherige Werte; Stufe 2 und 3 byteweise gleich (12 Raum-GLB mit altem und neuem Stand gebaut, `--ohne-ao`) | 05.12.2026 |
+| Atlas-Arrays | `trimsheet_ebenen.py --nur-ao` braucht numpy und Pillow; im Container fehlen beide, Pillow und numpy kamen als Wheels aus PyPI in ein Scratch-Verzeichnis (`PYTHONPATH`, ohne `-I`) | 05.12.2026 |
