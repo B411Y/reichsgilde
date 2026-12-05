@@ -12,9 +12,9 @@ namespace Reichsgilde;
 /// steht und ob links und rechts ein Nachbar Kante an Kante anschließt. Die Lage rechnet der Kern, hier wird nichts verschoben.
 ///
 ///   • Modul: das größte Giebelhaus, das auf das Stück passt (4, 6, 8 m), bündig am linken Rand von der Straße aus; eine ganze Eckparzelle
-///     trägt das Eckhaus, dessen zweite Schauseite zum Querweg zeigt. Stücke unter 4 m bleiben leer.
+///     trägt ein ganz normales Giebelhaus (8 m), dessen Giebel zufällig (fest aus der Parzelle) zur eigenen Straße oder zum Querweg zeigt. Stücke unter 4 m bleiben leer.
 ///   • Nachbar: ein anderes Haus (Zeilenhaus oder Grundstück) berührt die Seite – geprüft in halber Tiefe 0,4 m neben der Wand. So schließen
-///     auch das Eckhaus und das erste Haus der Querstraße und die Neubauten der Spieler (eigene Modelle) als Glied der Zeile an.
+///     auch das Haus an der Ecke und das erste Haus der Querstraße und die Neubauten der Spieler (eigene Modelle) als Glied der Zeile an.
 ///   • Volk: ein Einwohnerhaus nach seinen Bewohnern; eine Kulisse nach der Völkermischung der Einwohner (Gewichte), fest aus Parzelle und
 ///     Stelle. Halblinge stehen in Zeilen nur am Zeilenende (Haus ohne Nachbarn auf einer Seite, Nutzer 21.11.2026); ihr Anteil dort ist so
 ///     bemessen, dass sie insgesamt etwa auf ihr Gewicht kommen (<see cref="MischungFuer"/>). Einzelhäuser vor der Mauer: volle Mischung.
@@ -38,11 +38,11 @@ public static class Zeilenbelegung
 
     /// <summary>
     /// Ein Haus der Zeile: Abschnitt der Front, Satz, Modul, Rahmen (Ursprung vorne links von der Straße aus, E nach rechts, T in die Tiefe), Breite
-    /// des Moduls, Nachbarn links/rechts, Eckhaus gespiegelt, Nummer des Einwohnerhauses (0: Kulisse), Parzelle und Stelle.
+    /// des Moduls, Nachbarn links/rechts, Ecke (<see cref="EckGiebel"/>), Nummer des Einwohnerhauses (0: Kulisse), Parzelle und Stelle.
     /// <see cref="Zeile"/>: in einer Zeile (innerhalb der Mauern), <see cref="AmEnde"/>: ohne Nachbarn auf einer Seite.
     /// </summary>
     public sealed record Haus(string Abschnitt, string Satz, string Modul, double Ox, double Oz, double Ex, double Ez, double Tx, double Tz, double Breite,
-        bool NachbarLinks, bool NachbarRechts, bool EckGespiegelt, int Einwohnerhaus, string Parzelle, double Von, bool Zeile, bool VolkFest)
+        bool NachbarLinks, bool NachbarRechts, int EckGiebel, int Einwohnerhaus, string Parzelle, double Von, bool Zeile, bool VolkFest)
     {
         public bool AmEnde => !NachbarLinks || !NachbarRechts;
 
@@ -56,7 +56,7 @@ public static class Zeilenbelegung
     /// <summary>
     /// Plant alle Häuser der Zeilen, Abschnitt für Abschnitt in der Reihenfolge der Fronten und entlang der Straße. <paramref name="grundstuecke"/>:
     /// Flächen der Häuser von Spielern und KI-Häusern (sie sind Nachbarn, werden aber nicht geplant); <paramref name="wege"/>: Wege der Karte
-    /// (für die Seite des Querwegs am Eckhaus); <paramref name="vorgaben"/>: Abstand und Eckwinkel wie im Kern.
+    /// (für die Seite des Querwegs an der Ecke); <paramref name="vorgaben"/>: Abstand und Eckwinkel wie im Kern.
     /// </summary>
     public static List<Haus> Planen(Stadtfronten fronten, IReadOnlyList<Stueck> stuecke, IReadOnlyList<KernRechteck> grundstuecke,
         IReadOnlyList<Kartenweg> wege, Mischung mischung, Frontvorgaben? vorgaben = null)
@@ -82,17 +82,30 @@ public static class Zeilenbelegung
                 foreach (var s in liste.OrderBy(x => x.Von))
                 {
                     var breite = s.Bis - s.Von;
-                    var eck = p.Art == Parzellenart.Eckhaus && s.Von < 0.05 && s.Bis > p.Breite - 0.05 && p.Breite >= Zeilenplan.Tiefe - 0.05;
-                    var modul = eck ? "eck" : Zeilenplan.KoerperFuer(breite);
+                    var ecke = p.Art == Parzellenart.Eckhaus && s.Von < 0.05 && s.Bis > p.Breite - 0.05 && p.Breite >= Zeilenplan.Tiefe - 0.05;
+                    var modul = ecke ? "k_g8" : Zeilenplan.KoerperFuer(breite);
                     if (modul.Length == 0) continue;
                     var mb = (double)Zeilenplan.Breite(modul);
                     var links = Math.Abs(p.Tx - p.Rz) < 1e-3 && Math.Abs(p.Tz + p.Rx) < 1e-3; // Häuser links der Laufrichtung: rechts von der Straße = R
                     var (ox, oz, ex, ez) = links
                         ? (p.Ax + p.Rx * s.Von, p.Az + p.Rz * s.Von, p.Rx, p.Rz)
                         : (p.Ax + p.Rx * s.Bis, p.Az + p.Rz * s.Bis, -p.Rx, -p.Rz);
-                    // Die zweite Schauseite des Eckhauses zeigt (ungespiegelt) von der Straße aus nach rechts; links der Laufrichtung ist rechts das Ende
-                    var eckGespiegelt = eck && QuerwegAmEnde(p, a.Weg, wege, v) != links;
-                    roh.Add((new Haus(a.Kennung, "", modul, ox, oz, ex, ez, p.Tx, p.Tz, mb, false, false, eckGespiegelt,
+                    var (tx, tz) = (p.Tx, p.Tz);
+                    var eckGiebel = 0;
+                    if (ecke)
+                    {
+                        // Ecke: ein ganz normales Giebelhaus (8 × 8 m); sein Giebel zeigt je Parzelle fest, aber zufällig zur eigenen Straße oder zum Querweg
+                        // (dann ist der Rahmen um 90° gedreht: Vorderseite am Querweg, Grundfläche bleibt dieselbe).
+                        // Der Querweg liegt von der Straße aus rechts, wenn er am Ende der Parzelle liegt und die Häuser links stehen (sonst umgekehrt).
+                        var querRechts = QuerwegAmEnde(p, a.Weg, wege, v) == links;
+                        if (Zeilenplan.Streuwert(p.Kennung + "|eckgiebel") % 2 == 0) eckGiebel = 1;
+                        else
+                        {
+                            eckGiebel = 2;
+                            (ox, oz, ex, ez, tx, tz) = Zeilenplan.EckeGedreht(ox, oz, ex, ez, tx, tz, mb, querRechts);
+                        }
+                    }
+                    roh.Add((new Haus(a.Kennung, "", modul, ox, oz, ex, ez, tx, tz, mb, false, false, eckGiebel,
                         s.Art == Art.Einwohnerhaus ? s.Haus : 0, p.Kennung, s.Von, a.Zeile, s.Volk is not null), s, p));
                 }
             }
@@ -122,7 +135,6 @@ public static class Zeilenbelegung
         for (var k = 0; k < roh.Count; k++)
         {
             var h = roh[k].H;
-            if (h.Modul == "eck") { roh[k] = roh[k] with { H = h with { NachbarLinks = true, NachbarRechts = true } }; continue; }
             var mitteT = Zeilenplan.Tiefe / 2;
             var links = Beruehrt(k, h.Ox - h.Ex * 0.4 + h.Tx * mitteT, h.Oz - h.Ez * 0.4 + h.Tz * mitteT);
             var rechts = Beruehrt(k, h.Ox + h.Ex * (h.Breite + 0.4) + h.Tx * mitteT, h.Oz + h.Ez * (h.Breite + 0.4) + h.Tz * mitteT);
@@ -185,7 +197,7 @@ public static class Zeilenbelegung
     static string Zahl(double x) => ((long)Math.Round(x * 100)).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// Liegt der Querweg des Eckhauses am Ende der Parzelle (in Laufrichtung des Weges, sonst an ihrem Anfang)? Wie die Rechnung des Kerns: 2 m
+    /// Liegt der Querweg der Ecke am Ende der Parzelle (in Laufrichtung des Weges, sonst an ihrem Anfang)? Wie die Rechnung des Kerns: 2 m
     /// hinter dem Ende bzw. vor dem Anfang in halber Tiefe liegt ein anderer Weg mit Front, ungefähr quer zur Front.
     /// </summary>
     static bool QuerwegAmEnde(Parzelle p, string eigener, IReadOnlyList<Kartenweg> wege, Frontvorgaben v)

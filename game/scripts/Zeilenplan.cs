@@ -8,7 +8,7 @@ namespace Reichsgilde;
 /// Eine Zeile hat eine Vorderlinie (Flucht, Knickpunkte), eine Seite, auf der die Häuser stehen, und eine Folge von Parzellen
 /// (Satz = Volk und Stufe, Modul = Körper). Die Nachbarregel (Konzept 4.3) wählt die Seitenstücke: Giebelhäuser bekommen ihre
 /// Traufseiten (blind am Nachbarn, mit Fenstern am freien Ende) und die halbe Traufgasse, Traufhäuser eine Brandwand bzw. eine
-/// offene Giebelwand, wo ihr Giebel über den Nachbarn ragt. An einem rechten Knick steht das Eckhaus, an schrägen Knicks ein
+/// offene Giebelwand, wo ihr Giebel über den Nachbarn ragt. An einem rechten Knick steht ein normales Giebelhaus im Winkel (Giebel zufällig zu einer der zwei Straßen), an schrägen Knicks ein
 /// Keilstück (Hofmauer mit Tor), unter 60° bleibt der Keil leer. Die Rechnung ist rein und deterministisch (Tests: ZeilenplanTests).
 /// Die Module baut <c>tools/modelle/neubau/zeile_module.py</c>; die Maße hier müssen zu dessen SAETZE passen.
 /// </summary>
@@ -21,7 +21,7 @@ public static class Zeilenplan
     /// <summary>Breite eines Mauerstücks im Keil (m); Tor 3 m.</summary>
     public const float MauerStueck = 1f, TorBreite = 3f;
 
-    /// <summary>Ein Satz Module (Volk × Stufe): Traufhöhe (Summe der Geschosse), Dachneigungen (Tangens; Giebel- und Eckhaus bzw.
+    /// <summary>Ein Satz Module (Volk × Stufe): Traufhöhe (Summe der Geschosse), Dachneigungen (Tangens; Giebelhaus bzw.
     /// Traufhaus), Auskragung (0,4 m nur bei Fachwerk im Obergeschoss), Steinbau (Obergeschoss gemauert: am freien Ende die Brandwand).</summary>
     public sealed record Satz(string Name, string Volk, int Stufe, float Traufhoehe, float NeigungGiebel, float NeigungTrauf, float Krag, bool Stein);
 
@@ -50,12 +50,12 @@ public static class Zeilenplan
     /// <summary>Breite eines Körpermoduls (m); 0 für Seitenstücke.</summary>
     public static float Breite(string modul) => modul switch
     {
-        "k_g4" => 4, "k_g6" => 6, "k_g8" => 8, "k_t6" => 6, "k_t8" => 8, "eck" => Tiefe, _ => 0,
+        "k_g4" => 4, "k_g6" => 6, "k_g8" => 8, "k_t6" => 6, "k_t8" => 8, _ => 0,
     };
 
-    public enum Stellung { Giebel, Trauf, Eck }
+    public enum Stellung { Giebel, Trauf }
 
-    public static Stellung StellungVon(string modul) => modul == "eck" ? Stellung.Eck : modul.StartsWith("k_g") ? Stellung.Giebel : Stellung.Trauf;
+    public static Stellung StellungVon(string modul) => modul.StartsWith("k_g") ? Stellung.Giebel : Stellung.Trauf;
 
     /// <summary>Art einer Zeile. Seit dem 21.11.2026 stehen alle Häuser mit dem Giebel zur Gasse (Nutzer; vorher: Zeilen der
     /// Passanten mit der Traufe); die Art unterscheidet nur noch, wem die Häuser gehören.</summary>
@@ -101,12 +101,13 @@ public static class Zeilenplan
         return aus;
     }
 
-    /// <summary>Variante eines Seitenstücks (offene Seite, Eckhaus …) für eine Parzelle: fest wie <see cref="VariantenWahl"/>, ohne Nachbarregel.</summary>
+    /// <summary>Variante eines Seitenstücks (offene Seite …) für eine Parzelle: fest wie <see cref="VariantenWahl"/>, ohne Nachbarregel.</summary>
     public static int Variante(string kennung, int parzelle, string modul, int anzahl) =>
         anzahl <= 1 ? 0 : (int)(Streuwert($"{kennung}|{parzelle}|{modul}") % (uint)anzahl);
 
-    /// <summary>Ein Haus einer Zeile: Satz und Körpermodul. <c>Modul</c> leer = freie Parzelle (Lücke) der Breite <c>Frei</c>.</summary>
-    public sealed record Haus(string Satz, string Modul, float Frei = 0f)
+    /// <summary>Ein Haus einer Zeile: Satz und Körpermodul. <c>Modul</c> leer = freie Parzelle (Lücke) der Breite <c>Frei</c>.
+    /// <c>Ecke</c>: das Haus steht an einem rechten Knick im Winkel (ein Giebelhaus mit 8 m Breite; Giebel zufällig zu einer der zwei Straßen).</summary>
+    public sealed record Haus(string Satz, string Modul, float Frei = 0f, bool Ecke = false)
     {
         public float Breite => Modul.Length == 0 ? Frei : Zeilenplan.Breite(Modul);
         public bool Leer => Modul.Length == 0;
@@ -121,7 +122,7 @@ public static class Zeilenplan
 
     /// <summary>
     /// Ragt der Seitenumriss des Hauses <paramref name="h"/> über den des Nachbarn <paramref name="n"/> (null: kein Nachbar)?
-    /// Giebel- und Eckhäuser zeigen zur Seite nur die Traufe (flach in Traufhöhe), Traufhäuser ihr Giebeldreieck.
+    /// Giebelhäuser zeigen zur Seite nur die Traufe (flach in Traufhöhe), Traufhäuser ihr Giebeldreieck.
     /// </summary>
     public static bool Ragt(Haus h, Haus? n)
     {
@@ -138,8 +139,8 @@ public static class Zeilenplan
     /// <summary>
     /// Die Module einer geraden Strecke: je Haus der Körper und nach der Nachbarregel die Seitenstücke. Die Plätze sind von der Gasse
     /// aus gesehen von links nach rechts geordnet. Nachbar ist ein Haus, das Kante an Kante steht (freie Parzellen und Lücken: kein
-    /// Nachbar). <paramref name="links"/> bzw. <paramref name="rechts"/>: Nachbar jenseits des Anfangs bzw. Endes (das Eckhaus am
-    /// Knick davor), sonst null.
+    /// Nachbar). <paramref name="links"/> bzw. <paramref name="rechts"/>: Nachbar jenseits des Anfangs bzw. Endes (das Haus an der Ecke am
+    /// Knick davor, rechts: das Haus der nächsten Strecke), sonst null.
     /// </summary>
     public static List<Stueck> Stuecke(IReadOnlyList<Platz> plaetze, Haus? links = null, Haus? rechts = null)
     {
@@ -178,7 +179,7 @@ public static class Zeilenplan
 
     /// <summary>
     /// Plant eine ganze Zeile entlang der Vorderlinie <paramref name="linie"/> (Punkte x/z). <paramref name="links"/>: die Häuser stehen
-    /// links der Laufrichtung. Die Häuser werden der Reihe nach auf die Strecken verteilt; ein Eckhaus steht am Ende seiner Strecke
+    /// links der Laufrichtung. Die Häuser werden der Reihe nach auf die Strecken verteilt; ein Haus mit <c>Ecke</c> steht am Ende seiner Strecke
     /// (rechter Knick zur Häuserseite hin), die nächste Strecke beginnt dann um die Haustiefe versetzt. An schrägen Knicks zur
     /// Häuserseite bleibt je Strecke der Keil frei (Tiefe / tan(Winkel / 2)), dort steht die Hofmauer mit Tor; unter 60° nichts.
     /// Passt ein Haus nicht mehr auf seine Strecke, beginnt es auf der nächsten. <paramref name="gestellt"/>: so viele Einträge der
@@ -216,14 +217,15 @@ public static class Zeilenplan
             var laenge = Abstand(linie[k], linie[k + 1]);
             var ende = laenge - vorEnde[k];
             var plaetze = new List<Platz>();
+            var eckIndex = -1;
             var x = nachAnfang[k];
             while (hausIndex < haeuser.Count)
             {
                 var h = haeuser[hausIndex];
-                if (h.Modul == "eck")
+                if (h.Ecke)
                 {
                     if (!recht[k] || x + h.Breite > laenge + 0.05f) break;
-                    plaetze.Add(new Platz(h, laenge - h.Breite, hausIndex)); hausIndex++; mitEckAn[k] = true; break;
+                    plaetze.Add(new Platz(h, laenge - h.Breite, hausIndex)); eckIndex = hausIndex; hausIndex++; mitEckAn[k] = true; break;
                 }
                 if (x + h.Breite > ende + 0.05f) break;
                 if (!h.Leer) plaetze.Add(new Platz(h, x, hausIndex));
@@ -239,16 +241,26 @@ public static class Zeilenplan
                 for (var i = plaetze.Count - 1; i >= 0; i--) sicht.Add(plaetze[i] with { X = laenge - plaetze[i].X - plaetze[i].Haus.Breite });
                 stuecke = Stuecke(sicht, rechts: eckVorher);
             }
+            // Giebel des Hauses an der Ecke: zufällig (fest aus Satz, Knick und Stelle in der Liste) zur eigenen Straße oder um die Ecke zur Querstraße
+            var eckeGedreht = eckIndex >= 0 && Streuwert($"{plaetze[^1].Haus.Satz}|{(int)MathF.Round(linie[k + 1].X * 10)}|{(int)MathF.Round(linie[k + 1].Z * 10)}|{eckIndex}") % 2 == 1;
+            Lage? eckeKoerper = null;
             foreach (var s in stuecke)
             {
-                // Das Eckhaus zeigt seine zweite Schauseite zum Knick: rechts der Laufrichtung liegt er von der Gasse aus links, also gespiegelt
-                var st = !links && s.Modul == "eck" ? s with { Gespiegelt = true } : s;
-                aus.Add(links
-                    ? new Lage(st.Satz, st.Modul, linie[k].X + d.X * st.X0, linie[k].Z + d.Z * st.X0, d.X, d.Z, d.Z, -d.X, st.Breite, st.Gespiegelt, st.Parzelle)
-                    : new Lage(st.Satz, st.Modul, linie[k].X + d.X * (laenge - st.X0), linie[k].Z + d.Z * (laenge - st.X0), -d.X, -d.Z, -d.Z, d.X, st.Breite, st.Gespiegelt, st.Parzelle));
+                Lage lage = links
+                    ? new Lage(s.Satz, s.Modul, linie[k].X + d.X * s.X0, linie[k].Z + d.Z * s.X0, d.X, d.Z, d.Z, -d.X, s.Breite, s.Gespiegelt, s.Parzelle)
+                    : new Lage(s.Satz, s.Modul, linie[k].X + d.X * (laenge - s.X0), linie[k].Z + d.Z * (laenge - s.X0), -d.X, -d.Z, -d.Z, d.X, s.Breite, s.Gespiegelt, s.Parzelle);
+                if (eckeGedreht && s.Parzelle == eckIndex) { eckeKoerper ??= lage; continue; }
+                aus.Add(lage);
+            }
+            if (eckeKoerper is { } ek)
+            {
+                // Rahmen um 90° gedreht: Vorderseite zur Querstraße; der Knick liegt von der Gasse aus rechts (Häuser links der Laufrichtung) bzw. links; Nachbar dort ist das erste Haus der nächsten Strecke
+                var (ox, oz, ex, ez, tx, tz) = EckeGedreht(ek.Ox, ek.Oz, ek.Ex, ek.Ez, ek.Tx, ek.Tz, ek.Breite, links);
+                var nachbar = hausIndex < haeuser.Count && !haeuser[hausIndex].Leer;
+                aus.AddRange(Glied(ek.Satz, ek.Modul, (float)ox, (float)oz, (float)ex, (float)ez, (float)tx, (float)tz, eckIndex, !links && nachbar, links && nachbar));
             }
             eckVorher = mitEckAn[k] ? plaetze[^1].Haus : null;
-            // Knick zur Häuserseite ohne Eckhaus: Keilstück (Hofmauer mit Tor), unter 60° bleibt der Keil leer
+            // Knick zur Häuserseite ohne Haus an der Ecke: Keilstück (Hofmauer mit Tor), unter 60° bleibt der Keil leer
             if (k + 1 < n && vorEnde[k] > 0 && !mitEckAn[k] && winkel[k] >= 60f - 0.01f)
                 aus.AddRange(Keil(letzterSatz, linie[k], linie[k + 1], linie[k + 2], vorEnde[k], links));
         }
@@ -264,20 +276,29 @@ public static class Zeilenplan
     /// Ursprung <paramref name="ox"/>/<paramref name="oz"/> = vordere linke Ecke von der Straße aus, <paramref name="ex"/>/<paramref name="ez"/> nach
     /// rechts entlang der Straße, <paramref name="tx"/>/<paramref name="tz"/> in die Tiefe. Die Seitenstücke wählt dieselbe Nachbarregel wie
     /// <see cref="Stuecke"/>: <paramref name="nachbarLinks"/>/<paramref name="nachbarRechts"/> – steht dort ein Haus Kante an Kante (von der Straße aus).
-    /// Das Eckhaus zeigt seine zweite Schauseite nach rechts, <paramref name="eckGespiegelt"/>: nach links.
     /// </summary>
     public static List<Lage> Glied(string satz, string modul, float ox, float oz, float ex, float ez, float tx, float tz, int parzelle,
-        bool nachbarLinks, bool nachbarRechts, bool eckGespiegelt = false)
+        bool nachbarLinks, bool nachbarRechts)
     {
         var haus = new Haus(satz, modul);
         var nachbar = new Haus(satz, "k_g8");
         var stuecke = Stuecke(new[] { new Platz(haus, 0, parzelle) }, nachbarLinks ? nachbar : null, nachbarRechts ? nachbar : null);
         var aus = new List<Lage>(stuecke.Count);
         foreach (var s in stuecke)
-            aus.Add(new Lage(s.Satz, s.Modul, ox + ex * s.X0, oz + ez * s.X0, ex, ez, tx, tz, s.Breite,
-                s.Modul == "eck" ? eckGespiegelt : s.Gespiegelt, s.Parzelle));
+            aus.Add(new Lage(s.Satz, s.Modul, ox + ex * s.X0, oz + ez * s.X0, ex, ez, tx, tz, s.Breite, s.Gespiegelt, s.Parzelle));
         return aus;
     }
+
+    /// <summary>
+    /// Der Rahmen eines quadratischen Hauses (<paramref name="breite"/> = Tiefe) um 90° gedreht, so dass seine Vorderseite an der Seite liegt, wo der
+    /// Querweg verläuft: <paramref name="querRechts"/> – er liegt von der Straße aus rechts (Rahmenende E = Breite), sonst links. Die Grundfläche
+    /// bleibt dieselbe. Ergebnis: Ursprung, Richtung entlang der neuen Vorderseite, Richtung in die Tiefe.
+    /// </summary>
+    public static (double Ox, double Oz, double Ex, double Ez, double Tx, double Tz) EckeGedreht(double ox, double oz, double ex, double ez, double tx, double tz,
+        double breite, bool querRechts) =>
+        querRechts
+            ? (ox + ex * breite, oz + ez * breite, tx, tz, -ex, -ez)
+            : (ox + tx * breite, oz + tz * breite, -tx, -tz, ex, ez);
 
     /// <summary>Keilstück: Pfeiler an beiden Enden und am Knick, dazwischen Mauerstücke, auf der längeren Seite ein Tor (falls sie reicht).</summary>
     static IEnumerable<Lage> Keil(string satz, (float X, float Z) a, (float X, float Z) knick, (float X, float Z) b, float frei, bool links)

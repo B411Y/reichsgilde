@@ -288,7 +288,7 @@ public partial class Stadtansicht
             var aoEbene = Zeilenplan.AoEbene(h.Satz);
             var (mx, mz) = h.Mitte;
             var y = BodenHoehe((float)mx, (float)mz);
-            foreach (var l in Zeilenplan.Glied(h.Satz, h.Modul, (float)h.Ox, (float)h.Oz, (float)h.Ex, (float)h.Ez, (float)h.Tx, (float)h.Tz, i, h.NachbarLinks, h.NachbarRechts, h.EckGespiegelt))
+            foreach (var l in Zeilenplan.Glied(h.Satz, h.Modul, (float)h.Ox, (float)h.Oz, (float)h.Ex, (float)h.Ez, (float)h.Tx, (float)h.Tz, i, h.NachbarLinks, h.NachbarRechts))
             {
                 var koerper = Zeilenplan.Breite(l.Modul) > 0;
                 var anzahl = Varianten(l.Satz, l.Modul);

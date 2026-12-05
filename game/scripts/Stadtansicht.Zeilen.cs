@@ -8,7 +8,7 @@ namespace Reichsgilde;
 /// <summary>
 /// Modulares Wohnhaussystem (Variante A, Nutzer 20.11.2026): Häuserzeilen aus Modulen – ein Teil der <c>partial class Stadtansicht</c>.
 /// Die Module eines Satzes (Volk × Stufe) liegen in <c>gebaeude/zeilen/zeile_&lt;satz&gt;.glb</c> (<c>tools/modelle/neubau/zeile_module.py</c>),
-/// welches Modul wo steht, plant <see cref="Zeilenplan"/> (Nachbarregel, Eckhaus, Keilstück). Jede Zeile wird zu EINEM Netz
+/// welches Modul wo steht, plant <see cref="Zeilenplan"/> (Nachbarregel, Haus im Winkel an der Ecke, Keilstück). Jede Zeile wird zu EINEM Netz
 /// verschmolzen (Flächen: Trim, Strohkanten, Fenster): Ebene, AO-Ebene, Putz- und Akzentfarbe trägt jede Ecke (CUSTOM0/1,
 /// <c>building_trim_zeile.gdshader</c>), so stehen Häuser verschiedener Völker und Stufen in einer Zeile mit einem Material.
 /// Die Türen liegen als Knoten „Tuer_&lt;Parzelle&gt;“ an der Zeile, die Sperrfläche ist der Grundriss des Erdgeschosses je Haus.
@@ -111,7 +111,7 @@ public partial class Stadtansicht
         var sammler = new Dictionary<string, ZeilenSammler> { ["trim"] = new(), ["kante"] = new(), ["fenster"] = new() };
         var tueren = 0;
         // Fenster-Varianten (Lochbilder): je Körper fest aus Kennung und Parzelle, nie zweimal dieselbe nebeneinander; Seitenstücke
-        // und Eckhaus für sich. Gibt es in der GLB keine Varianten (Objekte „<modul>_a“ …), bleibt es beim Modul ohne Zusatz.
+        // für sich. Gibt es in der GLB keine Varianten (Objekte „<modul>_a“ …), bleibt es beim Modul ohne Zusatz.
         int Varianten(string satz, string name)
         {
             if (ZeilenModule(satz) is not { } m) return 0;
@@ -150,7 +150,7 @@ public partial class Stadtansicht
             var lage = ZeilenLage(l, y);
             foreach (var (felder, art) in modul.Flaechen)
                 sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
-            // Körper (Haus) oder Seitenstück? Ein gespiegelter Körper ist das Eckhaus rechts der Laufrichtung.
+            // Körper (Haus) oder Seitenstück?
             var koerper = Zeilenplan.Breite(l.Modul) > 0 && l.Parzelle >= 0;
             var gerade = ZeilenLage(l with { Gespiegelt = false }, y);   // ohne Spiegelung: für Türknoten und Sperrfläche
             if (modul.Tuer is { } tuer && koerper)
@@ -271,9 +271,9 @@ public partial class Stadtansicht
     /// <summary>
     /// Startoption <c>--zeilenprobe=&lt;1|2|3|4|5&gt;[@x,z]</c> (aus <see cref="NeubauProbeStarten"/>; 4 und 5: <see cref="ZeilenProbeVoelker"/>): Probezeilen um die Stelle x,z
     /// (Standard −38, 22), ohne Kern und ohne Kartenänderung. <c>1</c>: Zeile mit rechtem Knick, die Häuser links der Laufrichtung –
-    /// Schenkel A Bürgerhäuser mit dem Giebel zur Gasse (6, 4, 8 m; Traufgassen dazwischen) und das Eckhaus, Schenkel B um die Ecke
+    /// Schenkel A Bürgerhäuser mit dem Giebel zur Gasse (6, 4, 8 m; Traufgassen dazwischen) und das Giebelhaus an der Ecke, Schenkel B um die Ecke
     /// eine Kulissenzeile, seit dem 21.11.2026 ebenfalls mit dem Giebel zur Gasse (6, 8, 6 m). <c>2</c>: dieselbe Zeile mit schrägem Knick (45°) – statt des
-    /// Eckhauses das Keilstück (Hofmauer mit Tor). <c>3</c>: Zeile 1 und ihr gegenüber eine zweite, deren Häuser rechts der
+    /// Hauses an der Ecke das Keilstück (Hofmauer mit Tor). <c>3</c>: Zeile 1 und ihr gegenüber eine zweite, deren Häuser rechts der
     /// Laufrichtung stehen (Gasse von 6 m dazwischen), alle Körper und Seitenstücke gemischt.
     /// </summary>
     private void ZeilenProbeStarten()
@@ -297,20 +297,20 @@ public partial class Stadtansicht
             ZeileBauen("Probe", schraeg, true, new List<Zeilenplan.Haus> { new(s, B(6)), new(s, B(4)), new(s, B(8)), new(s, K(6)), new(s, K(8)), new(s, K(6)) });
             return;
         }
-        // Vorderlinie: 26 m nach Osten (18 m Häuser und das Eckhaus), dann 28 m nach Norden; die Häuser stehen links (nördlich bzw. westlich)
+        // Vorderlinie: 26 m nach Osten (18 m Häuser und das Haus an der Ecke), dann 28 m nach Norden; die Häuser stehen links (nördlich bzw. westlich)
         var linie = new List<(float, float)> { anfang, knick, (knick.Item1, knick.Item2 - 28) };
-        ZeileBauen("Probe", linie, true, new List<Zeilenplan.Haus> { new(s, B(6)), new(s, B(4)), new(s, B(8)), new(s, "eck"), new(s, K(6)), new(s, K(8)), new(s, K(6)) });
+        ZeileBauen("Probe", linie, true, new List<Zeilenplan.Haus> { new(s, B(6)), new(s, B(4)), new(s, B(8)), new(s, "k_g8", 0f, true), new(s, K(6)), new(s, K(8)), new(s, K(6)) });
         if (teile[0] != "3") return;
         // Gegenüber (6 m Gasse): von Westen nach Osten, dann nach Süden; die Häuser stehen rechts (südlich bzw. westlich)
         var gegen = new List<(float, float)> { (anfang.Item1, anfang.Item2 + 6), (knick.Item1, knick.Item2 + 6), (knick.Item1, knick.Item2 + 32) };
-        ZeileBauen("Probe_gegen", gegen, false, new List<Zeilenplan.Haus> { new(s, K(6)), new(s, B(6)), new(s, K(6)), new(s, "eck"), new(s, B(4)), new(s, K(8)), new(s, B(6)) });
+        ZeileBauen("Probe_gegen", gegen, false, new List<Zeilenplan.Haus> { new(s, K(6)), new(s, B(6)), new(s, K(6)), new(s, "k_g8", 0f, true), new(s, B(4)), new(s, K(8)), new(s, B(6)) });
     }
 
     /// <summary>
     /// Probezeilen aller Völker. <c>4</c> (gemischt): eine Zeile mit rechtem Knick, in der Menschen, Zwerge und Elben aller Stufen
     /// nebeneinander wohnen, die Halblinge am Zeilenende (Nutzer 20.11.2026). <c>5</c> (Muster): je Volk eine eigene Zeile, 30 m
     /// hintereinander (Mensch bei x,z, dann Zwerg, Elb, Halbling nach Norden) – Stufe 1 bis 3 als Giebelhäuser verschiedener Breite, das
-    /// Eckhaus der Stufe 3 und um die Ecke je ein Haus der Stufen 3 und 2.
+    /// Haus der Stufe 3 an der Ecke und um die Ecke je ein Haus der Stufen 3 und 2.
     /// </summary>
     private void ZeilenProbeVoelker(bool muster, Vector2 ort)
     {
@@ -320,7 +320,7 @@ public partial class Stadtansicht
             var linie = new List<(float, float)> { (ort.X - 26, ort.Y + 8), (ort.X + 8, ort.Y + 8), (ort.X + 8, ort.Y - 40) };
             ZeileBauen("Probe_gemischt", linie, true, new List<Zeilenplan.Haus>
             {
-                H("mensch_s1", "k_g6"), H("mensch_s2", "k_g6"), H("mensch_s3", "k_g8"), H("zwerg_s2", "k_g6"), H("zwerg_s3", "eck"),
+                H("mensch_s1", "k_g6"), H("mensch_s2", "k_g6"), H("mensch_s3", "k_g8"), H("zwerg_s2", "k_g6"), new("zwerg_s3", "k_g8", 0f, true),
                 H("elb_s1", "k_g6"), H("elb_s2", "k_g8"), H("elb_s3", "k_g6"), H("zwerg_s1", "k_g6"),
                 H("halbling_s2", "k_g6"), H("halbling_s3", "k_g4"), H("halbling_s1", "k_g4"),
             });
@@ -334,7 +334,7 @@ public partial class Stadtansicht
             var linie = new List<(float, float)> { (ort.X - 30, z), (ort.X + 8, z), (ort.X + 8, z - 24) };
             ZeileBauen("Probe_" + v, linie, true, new List<Zeilenplan.Haus>
             {
-                H(v + "_s1", "k_g6"), H(v + "_s1", "k_g4"), H(v + "_s2", "k_g6"), H(v + "_s2", "k_g8"), H(v + "_s3", "k_g6"), H(v + "_s3", "eck"),
+                H(v + "_s1", "k_g6"), H(v + "_s1", "k_g4"), H(v + "_s2", "k_g6"), H(v + "_s2", "k_g8"), H(v + "_s3", "k_g6"), new(v + "_s3", "k_g8", 0f, true),
                 H(v + "_s3", "k_g8"), H(v + "_s2", "k_g6"),
             });
         }
