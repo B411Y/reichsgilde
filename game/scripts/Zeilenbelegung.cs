@@ -165,8 +165,8 @@ public static class Zeilenbelegung
 
     /// <summary>
     /// Setzt die Füllhäuser (<see cref="Fuellhaeuser"/>) auf die Parzellen, die der Kern dafür bestimmt (<see cref="Fuellhausplan.Ist"/>): Wer eine Kulisse
-    /// ohne festes Volk ist und keine Ecke, bekommt ein Modul „f_…“ mit der Breite seines Platzes. Zwei Füllhaus-Nachbarn, die Kante an Kante in einer Geraden
-    /// stehen und zusammen 10 bis 14 m breit sind, werden auf Wurf ein Haus (Rahmen des vorderen). Nur zum Messen (<see cref="Fuellhaeuser.Voll"/>): jede Kulisse.
+    /// ohne festes Volk ist und keine Ecke, bekommt ein Modul „f_…“ mit der Breite seines Platzes. Zwei Füllhaus-Nachbarn, die der Kern als Paar festlegt
+    /// (<see cref="Fuellhausplan.Paare"/>, zusammen 10 bis 14 m) und die Kante an Kante in einer Geraden stehen, werden ein Haus (Rahmen des vorderen). Nur zum Messen (<see cref="Fuellhaeuser.Voll"/>): jede Kulisse.
     /// </summary>
     static List<(Haus H, Stueck S, Parzelle P)> FuellhaeuserVerteilen(List<(Haus H, Stueck S, Parzelle P)> roh, Fuellhausplan plan)
     {
@@ -179,7 +179,7 @@ public static class Zeilenbelegung
             var (h, s, p) = roh[k];
             var key = h.Parzelle + "|" + Zahl(h.Von);
             if (k + 1 < roh.Count && roh[k + 1].H.Abschnitt == h.Abschnitt && Echt(k + 1) && Zusammen(h, roh[k + 1].H) is { } vorn
-                && Fuellhaeuser.Paar(h.Breite, roh[k + 1].H.Breite, key))
+                && (Fuellhaeuser.Voll ? Fuellhaeuser.Paar(h.Breite, roh[k + 1].H.Breite, key) : plan.IstPaar(h.Parzelle, roh[k + 1].H.Parzelle)))
             {
                 var n = roh[k + 1].H;
                 h = (vorn == 0 ? h : n) with { Breite = h.Breite + n.Breite };

@@ -13,8 +13,8 @@ namespace Reichsgilde;
 ///   • Welche Parzellen Füllhäuser tragen (etwa jedes vierte Haus, nie mehr als <see cref="MaxReihe"/> nebeneinander, dazu die L-Eckhäuser), rechnet
 ///     der Kern fest aus der Karte (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan"/>); er sperrt sie für Einwohner, Neubau und Abriss. Hier nur das Aussehen.
 ///   • Die Modelle haben ihre eigene Breite; die Kulisse eines Platzes ist 4, 6 oder 8 m breit. Das Modell wird in der Breite auf den Platz gestaucht oder
-///     gestreckt, höchstens um ein Fünftel (<see cref="StreckMin"/>, <see cref="StreckMax"/>); zwei Plätze nebeneinander (zusammen 10 bis 14 m) können ein
-///     breites Haus bekommen, damit auch die 10 bis 12 m breiten Modelle vorkommen.
+///     gestreckt, höchstens um ein Fünftel (<see cref="StreckMin"/>, <see cref="StreckMax"/>); zwei Plätze nebeneinander (zusammen 10 bis 14 m), die der
+///     Kern als Paar festlegt, bekommen ein breites Haus, damit auch die 10,5 und 12 m breiten Modelle vorkommen.
 /// </summary>
 public static class Fuellhaeuser
 {
@@ -53,8 +53,8 @@ public static class Fuellhaeuser
     /// <summary>Um wie viel das Modell in der Breite höchstens gestaucht (Faktor) bzw. gestreckt wird.</summary>
     public const float StreckMin = 0.8f, StreckMax = 1.2f;
 
-    /// <summary>Zwei Nachbarn werden zu einem breiten Haus, wenn ihre Summe in diesem Bereich liegt (m) und ein Wurf es will.</summary>
-    public const double PaarMin = 10, PaarMax = 14;
+    /// <summary>Zwei Nachbarn werden zu einem breiten Haus, wenn ihre Summe in diesem Bereich liegt (m) – der Kern legt die Paare fest (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan.Paare"/>).</summary>
+    public const double PaarMin = Reichsgilde.Core.Bauen.Fuellhausplan.PaarMin, PaarMax = Reichsgilde.Core.Bauen.Fuellhausplan.PaarMax;
 
     /// <summary>Nur zum Messen (Startoption <c>--fuelltest=1</c>): jedes Haus ist ein Füllhaus, ohne Obergrenze.</summary>
     public static bool Voll { get; set; }
@@ -87,7 +87,7 @@ public static class Fuellhaeuser
         return passend[(int)((Zeilenplan.Streuwert(schluessel + "|fuellmodell") >> 8) % (uint)passend.Count)];
     }
 
-    /// <summary>Wollen zwei benachbarte Füllhäuser der Breiten <paramref name="a"/> und <paramref name="b"/> ein Haus werden (Summe im Bereich, Wurf des Schlüssels)?</summary>
+    /// <summary>Nur zum Messen (<see cref="Voll"/>, ohne Plan des Kerns): Wollen zwei benachbarte Füllhäuser der Breiten <paramref name="a"/> und <paramref name="b"/> ein Haus werden (Summe im Bereich, Wurf des Schlüssels)?</summary>
     public static bool Paar(double a, double b, string schluessel) =>
         a + b >= PaarMin - 1e-6 && a + b <= PaarMax + 1e-6 && (Zeilenplan.Streuwert(schluessel + "|fuellpaar") >> 8) % 2 == 0;
 }

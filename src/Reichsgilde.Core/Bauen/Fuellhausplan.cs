@@ -16,6 +16,12 @@ public sealed record FuellEckhaus(string Ecke, string Nachbar1, string Nachbar2,
 }
 
 /// <summary>
+/// Zwei benachbarte Füllhaus-Parzellen, die ein breites Füllhaus tragen (Nutzer 05.12.2026, F16): <paramref name="Erste"/> liegt in der Reihenfolge der
+/// Front vor <paramref name="Zweite"/>; zusammen sind sie <see cref="Fuellhausplan.PaarMin"/> bis <see cref="Fuellhausplan.PaarMax"/> m breit.
+/// </summary>
+public sealed record FuellPaar(string Erste, string Zweite);
+
+/// <summary>
 /// Füllhäuser (Nutzer 05.12.2026: „die kann man dann als Spieler auch nicht nutzen oder andere NPC-Spieler auch nicht“): eingeschossige Häuser der
 /// Kulisse in den Häuserzeilen. Welche Parzellen Füllhäuser tragen, folgt fest aus der Karte – aus der Belegung am Partiebeginn ohne Grundstücke
 /// (jede Parzelle außer dem Bauland eine Kulisse) –, nicht aus der laufenden Belegung; so wechselt nie ein Füllhaus, wenn nebenan gebaut wird.
@@ -24,6 +30,9 @@ public sealed record FuellEckhaus(string Ecke, string Nachbar1, string Nachbar2,
 ///     mehr als <see cref="MaxReihe"/> nebeneinander; keine Ecke (das Giebelhaus der Ecke bleibt), keine Stücke unter 4 m (dort steht kein Haus).
 ///   • Kein Füllhaus in einer Bauzone für Werkstätten (<see cref="Bauzone.NurWerkstaetten"/>; Nutzer 05.12.2026): Liegt ein Punkt der Parzelle
 ///     (Mitte, hintere Ecken) in einer solchen Zone, bleibt das Haus ein gewöhnliches – auch als Ecke oder Nachbar eines L-Eckhauses.
+///   • Breites Füllhaus (Nutzer 05.12.2026, F16): Neben einem gewählten Füllhaus (dem Wurf oben) wird auch die nächste Kulisse der Zeile
+///     Füllhaus, wenn beide Kante an Kante stehen und zusammen <see cref="PaarMin"/> bis <see cref="PaarMax"/> m breit sind; die beiden tragen ein
+///     Haus (<see cref="Paare"/>), damit auch die 10,5 und 12 m breiten Modelle vorkommen. Die Obergrenze <see cref="MaxReihe"/> zählt Parzellen.
 ///   • L-Eckhaus: auf Wurf ersetzt es das Giebelhaus einer rechtwinkligen Ecke, wenn die Nachbarn an beiden Straßen (4 bis 8 m breit) Platz machen
 ///     und der Raum dahinter frei ist; Ecke und beide Nachbarn sind dann Füllhaus-Parzellen.
 ///
@@ -39,6 +48,9 @@ public sealed class Fuellhausplan
     /// <summary>Nie mehr als so viele Füllhäuser nebeneinander.</summary>
     public const int MaxReihe = 3;
 
+    /// <summary>Zwei Nachbarn werden ein breites Füllhaus, wenn ihre Breiten zusammen in diesem Bereich liegen (m).</summary>
+    public const double PaarMin = 10, PaarMax = 14;
+
     /// <summary>Seitenlänge des L-Eckhauses im Modell (m); gestreckt wird es auf 0,8- bis 1,25-fach.</summary>
     public const double EckMass = 14;
 
@@ -47,15 +59,16 @@ public sealed class Fuellhausplan
 
     private readonly HashSet<string> _parzellen; // nur nachgeschlagen; die Reihenfolge steht in Parzellen
 
-    private Fuellhausplan(IReadOnlyList<string> parzellen, IReadOnlyList<FuellEckhaus> eckhaeuser, HashSet<string>? menge = null)
+    private Fuellhausplan(IReadOnlyList<string> parzellen, IReadOnlyList<FuellEckhaus> eckhaeuser, IReadOnlyList<FuellPaar> paare, HashSet<string>? menge = null)
     {
         Parzellen = parzellen;
         Eckhaeuser = eckhaeuser;
+        Paare = paare;
         _parzellen = menge ?? new HashSet<string>(parzellen, StringComparer.Ordinal);
     }
 
     /// <summary>Kein Füllhaus (ohne Zeilen).</summary>
-    public static Fuellhausplan Leer { get; } = new(Array.Empty<string>(), Array.Empty<FuellEckhaus>());
+    public static Fuellhausplan Leer { get; } = new(Array.Empty<string>(), Array.Empty<FuellEckhaus>(), Array.Empty<FuellPaar>());
 
     /// <summary>Die Parzellen mit Füllhäusern (auch Ecke und Nachbarn der L-Eckhäuser) in der Reihenfolge der Fronten.</summary>
     public IReadOnlyList<string> Parzellen { get; }
@@ -63,12 +76,23 @@ public sealed class Fuellhausplan
     /// <summary>Die L-Eckhäuser in der Reihenfolge der Fronten.</summary>
     public IReadOnlyList<FuellEckhaus> Eckhaeuser { get; }
 
+    /// <summary>Die breiten Füllhäuser aus zwei Parzellen (beide stehen auch in <see cref="Parzellen"/>) in der Reihenfolge der Fronten.</summary>
+    public IReadOnlyList<FuellPaar> Paare { get; }
+
+    /// <summary>Tragen die beiden Parzellen zusammen ein breites Füllhaus (Reihenfolge egal)?</summary>
+    public bool IstPaar(string a, string b)
+    {
+        foreach (var p in Paare)
+            if ((p.Erste == a && p.Zweite == b) || (p.Erste == b && p.Zweite == a)) return true;
+        return false;
+    }
+
     /// <summary>Trägt diese Parzelle ein Füllhaus (oder gehört sie zu einem L-Eckhaus)?</summary>
     public bool Ist(string parzelle) => _parzellen.Contains(parzelle);
 
     /// <summary>
     /// Derselbe Plan nur mit den Parzellen, die <paramref name="parzelle"/> behält, und den L-Eckhäusern, die <paramref name="eckhaus"/> behält und
-    /// deren drei Parzellen alle bleiben (Reihenfolge wie im Plan).
+    /// deren drei Parzellen alle bleiben, und den Paaren, deren beide Parzellen bleiben (Reihenfolge wie im Plan).
     /// </summary>
     public Fuellhausplan Nur(Func<string, bool> parzelle, Func<FuellEckhaus, bool>? eckhaus = null)
     {
@@ -76,7 +100,8 @@ public sealed class Fuellhausplan
         if (bleiben.Count == Parzellen.Count && eckhaus is null) return this;
         var menge = new HashSet<string>(bleiben, StringComparer.Ordinal);
         var ecken = Eckhaeuser.Where(e => menge.Contains(e.Ecke) && menge.Contains(e.Nachbar1) && menge.Contains(e.Nachbar2) && (eckhaus?.Invoke(e) ?? true)).ToList();
-        return new Fuellhausplan(bleiben, ecken, menge);
+        var paare = Paare.Where(p => menge.Contains(p.Erste) && menge.Contains(p.Zweite)).ToList();
+        return new Fuellhausplan(bleiben, ecken, paare, menge);
     }
 
     /// <summary>FNV-1a (32 Bit) über die Zeichen – der Streuwert der Zeilen (<c>Zeilenplan.Streuwert</c> der Darstellung ruft ihn).</summary>
@@ -213,6 +238,8 @@ public sealed class Fuellhausplan
 
         // 3. Füllhäuser je Abschnitt nach dem Streuwert (ohne die Nachbarn der L-Eckhäuser); Ecken sind keine
         var fuell = new bool[haeuser.Count];
+        var paarTeil = new bool[haeuser.Count];
+        var paare = new List<FuellPaar>();
         foreach (var (k, _) in ecken) fuell[k] = true;
         for (var i = 0; i < haeuser.Count; i++)
             if (weg[i]) fuell[i] = true;
@@ -228,12 +255,35 @@ public sealed class Fuellhausplan
             var gewollt = Bestimmen(liste.Select(i => Schluessel(haeuser[i].P.Kennung, 0)).ToList());
             for (var j = 0; j < liste.Count; j++)
                 if (gewollt[j] && haeuser[liste[j]].EckGiebel == 0 && !haeuser[liste[j]].Werkstattzone) fuell[liste[j]] = true;
+            // breite Füllhäuser: der nächste Nachbar eines gewählten Füllhauses dazu (ohne eigenen Wurf: mit jedem zweiten fehlte f_t8_stroh in Köln) (Kante an Kante, zusammen 10 bis 14 m, Reihe bleibt im Maß)
+            for (var i = anfang; i + 1 < ende; i++)
+            {
+                var n = i + 1;
+                if (!fuell[i] || weg[i] || haeuser[i].EckGiebel != 0 || paarTeil[i]) continue;
+                if (fuell[n] || weg[n] || haeuser[n].EckGiebel != 0 || haeuser[n].Werkstattzone) continue;
+                var summe = haeuser[i].Breite + haeuser[n].Breite;
+                if (summe < PaarMin - 1e-6 || summe > PaarMax + 1e-6 || !KanteAnKante(haeuser[i], haeuser[n])) continue;
+                int vor = 0, nach = 0;
+                for (var j = i; j >= anfang && fuell[j]; j--) vor++;
+                for (var j = n + 1; j < ende && fuell[j]; j++) nach++;
+                if (vor + 1 + nach > MaxReihe) continue;
+                fuell[n] = paarTeil[i] = paarTeil[n] = true;
+                paare.Add(new FuellPaar(haeuser[i].P.Kennung, haeuser[n].P.Kennung));
+            }
             anfang = ende;
         }
         var parzellen = new List<string>();
         for (var i = 0; i < haeuser.Count; i++)
             if (fuell[i]) parzellen.Add(haeuser[i].P.Kennung);
-        return new Fuellhausplan(parzellen, ecken.OrderBy(e => e.Ecke).Select(e => e.Haus).ToList());
+        return new Fuellhausplan(parzellen, ecken.OrderBy(e => e.Ecke).Select(e => e.Haus).ToList(), paare);
+    }
+
+    /// <summary>Stehen zwei Häuser in einer Geraden Kante an Kante (gleiche Richtung, das Ende des einen am Ursprung des anderen) – wie <c>Zeilenbelegung.Zusammen</c>?</summary>
+    private static bool KanteAnKante(Haus a, Haus b)
+    {
+        if (Math.Abs(a.Ex - b.Ex) > 1e-3 || Math.Abs(a.Ez - b.Ez) > 1e-3 || Math.Abs(a.Tx - b.Tx) > 1e-3 || Math.Abs(a.Tz - b.Tz) > 1e-3) return false;
+        return (Math.Abs(a.Ox + a.Ex * a.Breite - b.Ox) < 0.05 && Math.Abs(a.Oz + a.Ez * a.Breite - b.Oz) < 0.05)
+               || (Math.Abs(b.Ox + b.Ex * b.Breite - a.Ox) < 0.05 && Math.Abs(b.Oz + b.Ez * b.Breite - a.Oz) < 0.05);
     }
 
     /// <summary>

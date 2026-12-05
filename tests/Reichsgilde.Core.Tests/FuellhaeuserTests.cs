@@ -114,19 +114,24 @@ static class FuellhaeuserTests
                 laengste = Math.Max(laengste, reihe);
             }
             Pruefe.Wahr(laengste <= Fuellhaeuser.MaxReihe && laengste >= 1, $"längste Reihe {laengste}");
-            // Zwei Plätze zu einem breiten Haus: Seit jedem vierten Haus (05.12.2026) stehen auf den vier Karten nur noch sechs Füllhäuser nebeneinander,
-            // und keines gewinnt den Wurf – geprüft wird die Regel selbst (Summe 10 bis 14 m, Wurf auf etwa jedes zweite Paar)
+            // Zwei Plätze zu einem breiten Haus (F16, 05.12.2026): Der Kern legt die Paare fest (Fuellhausplan.Paare); jedes wird genau ein Haus über beide Plätze
+            var kern = Fuellhausplan.Planen(f, Koeln.Value.Karte);
+            Pruefe.Wahr(kern.Paare.Count >= 10, $"Köln: {kern.Paare.Count} Paare");
+            var breit = fuell.Where(h => h.Breite >= Fuellhaeuser.PaarMin - 1e-6).ToList();
+            Pruefe.Gleich(kern.Paare.Count, breit.Count, "jedes Paar des Kerns ein breites Haus");
+            foreach (var h in breit)
+            {
+                Pruefe.Wahr(h.Breite <= Fuellhaeuser.PaarMax + 1e-6, $"breites Füllhaus {h.Parzelle} {h.Breite} m");
+                Pruefe.Wahr(kern.Paare.Any(pp => pp.Erste == h.Parzelle || pp.Zweite == h.Parzelle), $"{h.Parzelle} ist ein Paar des Kerns");
+                Pruefe.Wahr(plan.Count(x => x.Parzelle == h.Parzelle) == 1, $"breites Füllhaus {h.Parzelle}");
+            }
+            // die Wurfregel der Darstellung gilt nur noch zum Messen (--fuelltest=1, ohne Plan des Kerns): Summe 10 bis 14 m, etwa jedes zweite Paar
             var wuerfe = Enumerable.Range(0, 400).Count(i => Fuellhaeuser.Paar(6, 6, "P" + i));
             Pruefe.Wahr(wuerfe is > 150 and < 250, $"Wurf auf etwa jedes zweite Paar ({wuerfe} von 400)");
             Pruefe.Wahr(Enumerable.Range(0, 400).All(i => !Fuellhaeuser.Paar(4, 4, "P" + i) && !Fuellhaeuser.Paar(8, 8, "P" + i)), "nur 10 bis 14 m zusammen");
-            foreach (var h in fuell.Where(h => h.Breite >= Fuellhaeuser.PaarMin - 1e-6))
-                Pruefe.Wahr(plan.Count(x => x.Parzelle == h.Parzelle) == 1, $"breites Füllhaus {h.Parzelle}");
-            // ohne breite Paare (seit jedem vierten Haus): jedes Modell, das auf einen Platz von 4, 6 oder 8 m passt, steht in Köln (05.12.2026: sechs der acht;
-            // f_t8_stroh 10,5 m und f_t8_ziegel 12 m bräuchten 8,4 bzw. 9,6 m und kommen nur auf zwei zusammengelegten Plätzen)
-            var einzeln = Fuellhaeuser.Alle.Where(a => new[] { 4.0, 6.0, 8.0 }.Any(b => b / a.Breite is >= Fuellhaeuser.StreckMin - 1e-6 and <= Fuellhaeuser.StreckMax + 1e-6)).Select(a => a.Modul).ToList();
-            Pruefe.Gleich(6, einzeln.Count, "Modelle für einen einzelnen Platz");
-            foreach (var m in einzeln)
-                Pruefe.Wahr(fuell.Count(h => h.Modul == m) >= 2, $"{m} in Köln ({fuell.Count(h => h.Modul == m)})");
+            // alle acht Modelle stehen in Köln, jedes mindestens zweimal (F16: die Traufhäuser auf einem 8-m-Platz, f_t8_stroh und f_t8_ziegel auf Paaren)
+            foreach (var a in Fuellhaeuser.Alle)
+                Pruefe.Wahr(fuell.Count(h => h.Modul == a.Modul) >= 2, $"{a.Modul} in Köln ({fuell.Count(h => h.Modul == a.Modul)})");
             Pruefe.Gleich(string.Join(";", plan), string.Join(";", Plan(Start(f))), "fest");
         }),
 

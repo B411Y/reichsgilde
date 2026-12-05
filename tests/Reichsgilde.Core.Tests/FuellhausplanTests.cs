@@ -63,6 +63,42 @@ static class FuellhausplanTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
+        ("Füllhausplan: breite Füllhäuser (F16) – der Nachbar eines Füllhauses kommt dazu, wenn beide Kante an Kante zusammen 10 bis 14 m breit sind; Paare in jeder Karte, nie mehr als drei Füllhaus-Parzellen nebeneinander, Nur nimmt ein Paar mit seiner Parzelle weg", () =>
+        {
+            foreach (var name in new[] { "koeln", "greybox", "messstadt", "probestadt" })
+            {
+                var karte = Stadtkarte.AusDatei(Datenpfad.Karte(name));
+                var f = karte.Fronten;
+                var plan = Fuellhausplan.Planen(f, karte);
+                Pruefe.Wahr(plan.Paare.Count >= 3, $"{name}: {plan.Paare.Count} Paare");
+                Pruefe.Gleich(string.Join(";", plan.Paare), string.Join(";", Fuellhausplan.Planen(f, karte).Paare), $"{name}: fest");
+                var parz = f.Abschnitte.SelectMany((a, ai) => a.Parzellen.Select((p, i) => (P: p, A: ai, I: i))).ToDictionary(x => x.P.Kennung); // nur nachgeschlagen
+                var gesehen = new HashSet<string>(); // nur nachgeschlagen
+                foreach (var pp in plan.Paare)
+                {
+                    Pruefe.Wahr(plan.Ist(pp.Erste) && plan.Ist(pp.Zweite), $"{name}: {pp} im Plan");
+                    Pruefe.Wahr(gesehen.Add(pp.Erste) && gesehen.Add(pp.Zweite), $"{name}: {pp} nur in einem Paar");
+                    var (a, b) = (parz[pp.Erste], parz[pp.Zweite]);
+                    Pruefe.Wahr(a.A == b.A && b.I == a.I + 1, $"{name}: {pp} Nachbarn eines Abschnitts");
+                    var summe = Fuellhausplan.Koerperbreite(a.P.Breite) + Fuellhausplan.Koerperbreite(b.P.Breite);
+                    Pruefe.Wahr(summe >= Fuellhausplan.PaarMin - 1e-6 && summe <= Fuellhausplan.PaarMax + 1e-6, $"{name}: {pp} {summe} m");
+                    Pruefe.Wahr(a.P.Art != Parzellenart.Eckhaus && b.P.Art != Parzellenart.Eckhaus, $"{name}: {pp} keine Ecke");
+                    Pruefe.Wahr(plan.IstPaar(pp.Zweite, pp.Erste), "IstPaar in beiden Richtungen");
+                }
+                foreach (var a in f.Abschnitte)
+                {
+                    var reihe = 0;
+                    foreach (var p in a.Parzellen)
+                    {
+                        reihe = plan.Ist(p.Kennung) && !plan.Eckhaeuser.Any(e => e.Ecke == p.Kennung || e.Nachbar1 == p.Kennung || e.Nachbar2 == p.Kennung) ? reihe + 1 : 0;
+                        Pruefe.Wahr(reihe <= Fuellhausplan.MaxReihe, $"{name}: höchstens {Fuellhausplan.MaxReihe} Füllhaus-Parzellen nebeneinander ({p.Kennung})");
+                    }
+                }
+                var erstes = plan.Paare[0];
+                var ohne = plan.Nur(k => k != erstes.Zweite);
+                Pruefe.Wahr(!ohne.IstPaar(erstes.Erste, erstes.Zweite) && ohne.Ist(erstes.Erste) && ohne.Paare.Count == plan.Paare.Count - 1, $"{name}: Nur ohne eine Paar-Parzelle");
+            }
+        }),
         ("Füllhausplan: fest aus der Karte – rund ein Viertel der Häuser, nie mehr als drei nebeneinander, keine Ecke; die Darstellung setzt genau dort Füllhäuser", () =>
         {
             foreach (var name in new[] { "koeln", "greybox", "messstadt", "probestadt" })
@@ -72,8 +108,9 @@ static class FuellhausplanTests
                 var plan = Fuellhausplan.Planen(f, karte);
                 Pruefe.Gleich(string.Join(",", plan.Parzellen), string.Join(",", Fuellhausplan.Planen(f, karte).Parzellen), $"{name}: fest");
                 var haeuser = f.Parzellen.Where(p => !p.StartFrei && Fuellhausplan.Koerperbreite(p.Breite) > 0).ToList();
-                var anteil = plan.Parzellen.Count / (double)haeuser.Count;
-                Pruefe.Wahr(anteil > 0.15 && anteil < 0.33, $"{name}: Anteil {anteil:0.00} ({plan.Parzellen.Count} von {haeuser.Count})");
+                // ein Paar (breites Füllhaus über zwei Parzellen, F16) ist ein Haus
+                var anteil = (plan.Parzellen.Count - plan.Paare.Count) / (double)(haeuser.Count - plan.Paare.Count);
+                Pruefe.Wahr(anteil > 0.15 && anteil < 0.33, $"{name}: Anteil {anteil:0.00} ({plan.Parzellen.Count} Parzellen, {plan.Paare.Count} Paare, von {haeuser.Count})");
                 Pruefe.Wahr(plan.Eckhaeuser.Count >= 1, $"{name}: L-Eckhaus");
                 var eckParzellen = plan.Eckhaeuser.SelectMany(e => new[] { e.Ecke, e.Nachbar1, e.Nachbar2 }).ToHashSet();
                 foreach (var k in plan.Parzellen)
