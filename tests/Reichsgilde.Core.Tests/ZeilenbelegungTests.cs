@@ -16,12 +16,13 @@ static class ZeilenbelegungTests
     static List<Zeilenbelegung.Stueck> Start(Stadtfronten f) =>
         f.Parzellen.Where(p => !p.StartFrei).Select(p => new Zeilenbelegung.Stueck(p.Kennung, 0, p.Breite, Zeilenbelegung.Art.Kulisse)).ToList();
 
+    /// <summary>Der Plan ohne Füllhäuser (die gewöhnlichen Häuser; mit Füllhäusern: FuellhaeuserTests.cs).</summary>
     static List<Zeilenbelegung.Haus> Plan(IReadOnlyList<Zeilenbelegung.Stueck> stuecke, IReadOnlyList<Rechteck>? grund = null)
     {
         var (karte, f) = Koeln.Value;
         grund ??= Array.Empty<Rechteck>();
-        var m = Zeilenbelegung.MischungFuer(Gewichte, Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, new Zeilenbelegung.Mischung(Gewichte, 0)));
-        return Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, m);
+        var m = Zeilenbelegung.MischungFuer(Gewichte, Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, new Zeilenbelegung.Mischung(Gewichte, 0), null, false));
+        return Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, m, null, false);
     }
 
     /// <summary>Liegt der Punkt im Grundriss des Hauses (um <paramref name="rand"/> Meter nach innen verkleinert)?</summary>

@@ -80,6 +80,8 @@ static class KartenformatTests
             // Ebenso die Module der Häuserzeilen (gebaeude/zeilen/, modulares Wohnhaussystem): keine Bausteine der Karte, das Spiel setzt sie
             // selbst zu Zeilen zusammen (Stadtansicht.Zeilen.cs), bisher nur mit Startoption --zeilenprobe.
             fehlen.RemoveAll(d => d.StartsWith("gebaeude/zeilen/"));
+            // Ebenso die Füllhäuser (gebaeude/fuellhaus/, drei Stufen je Modell): sie setzt die Planung der Zeilen (Fuellhaeuser.cs, Stadtansicht.Fuellhaeuser.cs), nicht die Karte.
+            fehlen.RemoveAll(d => d.StartsWith("gebaeude/fuellhaus/"));
             // Ohne Katalog: der Entwurf der Klappbrücke (bruecke/); noch nicht im Spiel, Einbau nach Abnahme durch den Nutzer.
             fehlen.RemoveAll(d => d.StartsWith("bruecke/"));
             Pruefe.Wahr(fehlen.Count == 0, "Modelle ohne Baustein im Katalog: " + string.Join(", ", fehlen));

@@ -59,7 +59,7 @@ public static class Zeilenbelegung
     /// (für die Seite des Querwegs an der Ecke); <paramref name="vorgaben"/>: Abstand und Eckwinkel wie im Kern.
     /// </summary>
     public static List<Haus> Planen(Stadtfronten fronten, IReadOnlyList<Stueck> stuecke, IReadOnlyList<KernRechteck> grundstuecke,
-        IReadOnlyList<Kartenweg> wege, Mischung mischung, Frontvorgaben? vorgaben = null)
+        IReadOnlyList<Kartenweg> wege, Mischung mischung, Frontvorgaben? vorgaben = null, bool fuellhaeuser = true)
     {
         var v = vorgaben ?? Frontvorgaben.Standard;
         var parzellen = new Dictionary<string, (Parzelle P, Frontabschnitt A)>(StringComparer.Ordinal);
@@ -110,6 +110,10 @@ public static class Zeilenbelegung
                 }
             }
 
+        // 1b. Füllhäuser (Nutzer, 05.12.2026, siehe Fuellhaeuser): etwa jedes dritte Haus einer Kulisse, Modul „f_…“ mit der Breite des Platzes (das Modell
+        // wird in der Darstellung auf sie gestreckt); zwei Nachbarn können ein breites Haus werden. Nur Kulissen ohne festes Volk, keine Ecke, kein Einwohnerhaus.
+        if (fuellhaeuser) roh = FuellhaeuserVerteilen(roh);
+
         // 2. Nachbarn: berührt ein anderes Haus oder Grundstück die Seite?
         var flaechen = roh.Select(r => new KernRechteck(r.H.Ox, r.H.Oz, r.H.Ex, r.H.Ez, r.H.Tx, r.H.Tz, r.H.Breite, Zeilenplan.Tiefe)).ToList();
         var raster = new Dictionary<(int, int), List<int>>();
@@ -145,13 +149,58 @@ public static class Zeilenbelegung
         var aus = new List<Haus>(roh.Count);
         foreach (var (h, s, p) in roh)
         {
-            var volk = s.Volk ?? VolkWahl(h, mischung);
-            var stufe = s.Stufe > 0 ? s.Stufe : p.Stufe;
+            var fuell = Fuellhaeuser.Ist(h.Modul);
+            var volk = fuell ? "mensch" : s.Volk ?? VolkWahl(h, mischung);   // Füllhäuser: nur Menschen, eine Stufe
+            var stufe = fuell ? 1 : s.Stufe > 0 ? s.Stufe : p.Stufe;
             var satz = $"{volk}_s{Math.Clamp(stufe, 1, 3)}";
             if (Zeilenplan.SatzVon(satz) is null) satz = Zeilenplan.Saetze[0].Name;
             aus.Add(h with { Satz = satz });
         }
         return aus;
+    }
+
+    /// <summary>
+    /// Wählt die Füllhäuser (<see cref="Fuellhaeuser"/>): je Abschnitt der Front in der Reihenfolge der Häuser nach <see cref="Fuellhaeuser.Bestimmen"/>
+    /// (fest aus Parzelle und Stelle, unabhängig von Einwohnerhäusern nebenan); wer eine Kulisse ohne festes Volk ist und keine Ecke, bekommt ein Modul „f_…“
+    /// mit der Breite seines Platzes. Zwei Füllhaus-Nachbarn, die Kante an Kante in einer Geraden stehen und zusammen 10 bis 14 m breit sind, werden auf
+    /// Wurf ein Haus (Rahmen des vorderen).
+    /// </summary>
+    static List<(Haus H, Stueck S, Parzelle P)> FuellhaeuserVerteilen(List<(Haus H, Stueck S, Parzelle P)> roh)
+    {
+        var aus = new List<(Haus H, Stueck S, Parzelle P)>(roh.Count);
+        for (var anfang = 0; anfang < roh.Count;)
+        {
+            var ende = anfang;
+            while (ende < roh.Count && roh[ende].H.Abschnitt == roh[anfang].H.Abschnitt) ende++;
+            var schluessel = Enumerable.Range(anfang, ende - anfang).Select(i => roh[i].H.Parzelle + "|" + Zahl(roh[i].H.Von)).ToList();
+            var gewollt = Fuellhaeuser.Bestimmen(schluessel);
+            bool Echt(int k) => gewollt[k - anfang] && roh[k].S.Art == Art.Kulisse && roh[k].S.Volk is null && roh[k].H.EckGiebel == 0 && roh[k].H.Einwohnerhaus == 0;
+            for (var k = anfang; k < ende; k++)
+            {
+                if (!Echt(k)) { aus.Add(roh[k]); continue; }
+                var (h, s, p) = roh[k];
+                var key = schluessel[k - anfang];
+                if (k + 1 < ende && Echt(k + 1) && Zusammen(h, roh[k + 1].H) is { } vorn && Fuellhaeuser.Paar(h.Breite, roh[k + 1].H.Breite, key))
+                {
+                    var n = roh[k + 1].H;
+                    h = (vorn == 0 ? h : n) with { Breite = h.Breite + n.Breite };
+                    k++;
+                }
+                var art = Fuellhaeuser.Waehlen(h.Breite, key);
+                aus.Add((h with { Modul = art!.Modul, VolkFest = true }, s, p));
+            }
+            anfang = ende;
+        }
+        return aus;
+    }
+
+    /// <summary>Stehen zwei Häuser in einer Geraden Kante an Kante (gleiche Richtung und Tiefe)? 0: <paramref name="a"/> liegt vorn (im Rahmen), 1: <paramref name="b"/>; sonst null.</summary>
+    static int? Zusammen(Haus a, Haus b)
+    {
+        if (Math.Abs(a.Ex - b.Ex) > 1e-3 || Math.Abs(a.Ez - b.Ez) > 1e-3 || Math.Abs(a.Tx - b.Tx) > 1e-3 || Math.Abs(a.Tz - b.Tz) > 1e-3) return null;
+        if (Math.Abs(a.Ox + a.Ex * a.Breite - b.Ox) < 0.05 && Math.Abs(a.Oz + a.Ez * a.Breite - b.Oz) < 0.05) return 0;
+        if (Math.Abs(b.Ox + b.Ex * b.Breite - a.Ox) < 0.05 && Math.Abs(b.Oz + b.Ez * b.Breite - a.Oz) < 0.05) return 1;
+        return null;
     }
 
     /// <summary>
