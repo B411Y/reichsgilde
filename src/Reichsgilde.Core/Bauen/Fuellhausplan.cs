@@ -30,8 +30,8 @@ public sealed record FuellPaar(string Erste, string Zweite);
 ///     mehr als <see cref="MaxReihe"/> nebeneinander; keine Ecke (das Giebelhaus der Ecke bleibt), keine Stücke unter 4 m (dort steht kein Haus).
 ///   • Kein Füllhaus in einer Bauzone für Werkstätten (<see cref="Bauzone.NurWerkstaetten"/>; Nutzer 05.12.2026): Liegt ein Punkt der Parzelle
 ///     (Mitte, hintere Ecken) in einer solchen Zone, bleibt das Haus ein gewöhnliches – auch als Ecke oder Nachbar eines L-Eckhauses.
-///   • Breites Füllhaus (Nutzer 05.12.2026, F16): Neben einem gewählten Füllhaus (dem Wurf oben) wird auch die nächste Kulisse der Zeile
-///     Füllhaus, wenn beide Kante an Kante stehen und zusammen <see cref="PaarMin"/> bis <see cref="PaarMax"/> m breit sind; die beiden tragen ein
+///   • Breites Füllhaus (Nutzer 05.12.2026, F16): Neben einem gewählten Füllhaus wird auf Wurf (<see cref="PaarNenner"/>, F17 B: jedes zweite
+///     mögliche Paar) auch die nächste Kulisse der Zeile Füllhaus, wenn beide Kante an Kante stehen und zusammen <see cref="PaarMin"/> bis <see cref="PaarMax"/> m breit sind; die beiden tragen ein
 ///     Haus (<see cref="Paare"/>), damit auch die 10,5 und 12 m breiten Modelle vorkommen. Die Obergrenze <see cref="MaxReihe"/> zählt Parzellen.
 ///   • L-Eckhaus: auf Wurf ersetzt es das Giebelhaus einer rechtwinkligen Ecke, wenn die Nachbarn an beiden Straßen (4 bis 8 m breit) Platz machen
 ///     und der Raum dahinter frei ist; Ecke und beide Nachbarn sind dann Füllhaus-Parzellen.
@@ -50,6 +50,9 @@ public sealed class Fuellhausplan
 
     /// <summary>Zwei Nachbarn werden ein breites Füllhaus, wenn ihre Breiten zusammen in diesem Bereich liegen (m).</summary>
     public const double PaarMin = 10, PaarMax = 14;
+
+    /// <summary>Nur jedes zweite mögliche Paar wird ein breites Füllhaus (Wurf <c>Streuwert &gt;&gt; 8</c>; Nutzer 05.12.2026, F17 B: gibt etwa die Hälfte der Hausplätze zurück).</summary>
+    public const uint PaarNenner = 2;
 
     /// <summary>Seitenlänge des L-Eckhauses im Modell (m); gestreckt wird es auf 0,8- bis 1,25-fach.</summary>
     public const double EckMass = 14;
@@ -255,7 +258,7 @@ public sealed class Fuellhausplan
             var gewollt = Bestimmen(liste.Select(i => Schluessel(haeuser[i].P.Kennung, 0)).ToList());
             for (var j = 0; j < liste.Count; j++)
                 if (gewollt[j] && haeuser[liste[j]].EckGiebel == 0 && !haeuser[liste[j]].Werkstattzone) fuell[liste[j]] = true;
-            // breite Füllhäuser: der nächste Nachbar eines gewählten Füllhauses dazu (ohne eigenen Wurf: mit jedem zweiten fehlte f_t8_stroh in Köln) (Kante an Kante, zusammen 10 bis 14 m, Reihe bleibt im Maß)
+            // breite Füllhäuser: der nächste Nachbar eines gewählten Füllhauses auf Wurf dazu (jedes zweite mögliche Paar, F17 B) (Kante an Kante, zusammen 10 bis 14 m, Reihe bleibt im Maß)
             for (var i = anfang; i + 1 < ende; i++)
             {
                 var n = i + 1;
@@ -267,6 +270,7 @@ public sealed class Fuellhausplan
                 for (var j = i; j >= anfang && fuell[j]; j--) vor++;
                 for (var j = n + 1; j < ende && fuell[j]; j++) nach++;
                 if (vor + 1 + nach > MaxReihe) continue;
+                if ((Streuwert(Schluessel(haeuser[i].P.Kennung, 0) + "|fuellpaar") >> 8) % PaarNenner != 0) continue;
                 fuell[n] = paarTeil[i] = paarTeil[n] = true;
                 paare.Add(new FuellPaar(haeuser[i].P.Kennung, haeuser[n].P.Kennung));
             }

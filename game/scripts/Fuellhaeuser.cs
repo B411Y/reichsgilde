@@ -53,6 +53,9 @@ public static class Fuellhaeuser
     /// <summary>Um wie viel das Modell in der Breite höchstens gestaucht (Faktor) bzw. gestreckt wird.</summary>
     public const float StreckMin = 0.8f, StreckMax = 1.2f;
 
+    /// <summary>Breitester einzelner Platz (m, größtes Giebelhaus <see cref="Reichsgilde.Core.Bauen.Fuellhausplan.Koerperbreite"/>).</summary>
+    public const double EinzelMax = 8;
+
     /// <summary>Zwei Nachbarn werden zu einem breiten Haus, wenn ihre Summe in diesem Bereich liegt (m) – der Kern legt die Paare fest (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan.Paare"/>).</summary>
     public const double PaarMin = Reichsgilde.Core.Bauen.Fuellhausplan.PaarMin, PaarMax = Reichsgilde.Core.Bauen.Fuellhausplan.PaarMax;
 
@@ -77,13 +80,17 @@ public static class Fuellhaeuser
 
     /// <summary>
     /// Das Modell für einen Platz der Breite <paramref name="breite"/> (m): unter den Modellen, deren Breite sich um höchstens ein Fünftel ändern muss,
-    /// eines nach dem Streuwert des Schlüssels; passt keines, das mit dem kleinsten Streckfaktor (null nur bei Breite 0 oder weniger).
+    /// eines nach dem Streuwert des Schlüssels (höhere Bits); auf einem breiten Paar nur die, die auf keinen einzelnen Platz passen, wenn eines davon passt;
+    /// passt keines, das mit dem kleinsten Streckfaktor (null nur bei Breite 0 oder weniger).
     /// </summary>
     public static Art? Waehlen(double breite, string schluessel)
     {
         if (breite <= 0) return null;
         var passend = Alle.Where(a => breite / a.Breite is >= StreckMin - 1e-6 and <= StreckMax + 1e-6).ToList();
         if (passend.Count == 0) return Alle.OrderBy(a => Math.Abs(Math.Log(breite / a.Breite))).First();
+        // breite Paare (F17 B, 05.12.2026: nur noch jedes zweite) tragen zuerst die Modelle, die auf keinen einzelnen Platz passen (f_t8_stroh, f_t8_ziegel)
+        var nurBreit = passend.Where(a => a.Breite * StreckMin > EinzelMax + 1e-6).ToList();
+        if (nurBreit.Count > 0) passend = nurBreit;
         return passend[(int)((Zeilenplan.Streuwert(schluessel + "|fuellmodell") >> 8) % (uint)passend.Count)];
     }
 

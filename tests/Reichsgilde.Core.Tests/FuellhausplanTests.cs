@@ -63,14 +63,14 @@ static class FuellhausplanTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Füllhausplan: breite Füllhäuser (F16) – der Nachbar eines Füllhauses kommt dazu, wenn beide Kante an Kante zusammen 10 bis 14 m breit sind; Paare in jeder Karte, nie mehr als drei Füllhaus-Parzellen nebeneinander, Nur nimmt ein Paar mit seiner Parzelle weg", () =>
+        ("Füllhausplan: breite Füllhäuser (F16) – der Nachbar eines Füllhauses kommt dazu, wenn beide Kante an Kante zusammen 10 bis 14 m breit sind, jedes zweite mögliche (F17 B); Paare in jeder Karte, nie mehr als drei Füllhaus-Parzellen nebeneinander, Nur nimmt ein Paar mit seiner Parzelle weg", () =>
         {
             foreach (var name in new[] { "koeln", "greybox", "messstadt", "probestadt" })
             {
                 var karte = Stadtkarte.AusDatei(Datenpfad.Karte(name));
                 var f = karte.Fronten;
                 var plan = Fuellhausplan.Planen(f, karte);
-                Pruefe.Wahr(plan.Paare.Count >= 3, $"{name}: {plan.Paare.Count} Paare");
+                Pruefe.Wahr(plan.Paare.Count >= 1, $"{name}: {plan.Paare.Count} Paare");
                 Pruefe.Gleich(string.Join(";", plan.Paare), string.Join(";", Fuellhausplan.Planen(f, karte).Paare), $"{name}: fest");
                 var parz = f.Abschnitte.SelectMany((a, ai) => a.Parzellen.Select((p, i) => (P: p, A: ai, I: i))).ToDictionary(x => x.P.Kennung); // nur nachgeschlagen
                 var gesehen = new HashSet<string>(); // nur nachgeschlagen

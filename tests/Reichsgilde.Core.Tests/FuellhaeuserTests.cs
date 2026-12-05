@@ -116,12 +116,13 @@ static class FuellhaeuserTests
             Pruefe.Wahr(laengste <= Fuellhaeuser.MaxReihe && laengste >= 1, $"längste Reihe {laengste}");
             // Zwei Plätze zu einem breiten Haus (F16, 05.12.2026): Der Kern legt die Paare fest (Fuellhausplan.Paare); jedes wird genau ein Haus über beide Plätze
             var kern = Fuellhausplan.Planen(f, Koeln.Value.Karte);
-            Pruefe.Wahr(kern.Paare.Count >= 10, $"Köln: {kern.Paare.Count} Paare");
+            Pruefe.Wahr(kern.Paare.Count >= 5, $"Köln: {kern.Paare.Count} Paare (F17 B: jedes zweite mögliche)");
             var breit = fuell.Where(h => h.Breite >= Fuellhaeuser.PaarMin - 1e-6).ToList();
             Pruefe.Gleich(kern.Paare.Count, breit.Count, "jedes Paar des Kerns ein breites Haus");
             foreach (var h in breit)
             {
                 Pruefe.Wahr(h.Breite <= Fuellhaeuser.PaarMax + 1e-6, $"breites Füllhaus {h.Parzelle} {h.Breite} m");
+                Pruefe.Wahr(h.Modul is "f_t8_stroh" or "f_t8_ziegel", $"Paar {h.Parzelle} trägt ein Modell, das auf keinen einzelnen Platz passt ({h.Modul})");
                 Pruefe.Wahr(kern.Paare.Any(pp => pp.Erste == h.Parzelle || pp.Zweite == h.Parzelle), $"{h.Parzelle} ist ein Paar des Kerns");
                 Pruefe.Wahr(plan.Count(x => x.Parzelle == h.Parzelle) == 1, $"breites Füllhaus {h.Parzelle}");
             }
@@ -129,9 +130,9 @@ static class FuellhaeuserTests
             var wuerfe = Enumerable.Range(0, 400).Count(i => Fuellhaeuser.Paar(6, 6, "P" + i));
             Pruefe.Wahr(wuerfe is > 150 and < 250, $"Wurf auf etwa jedes zweite Paar ({wuerfe} von 400)");
             Pruefe.Wahr(Enumerable.Range(0, 400).All(i => !Fuellhaeuser.Paar(4, 4, "P" + i) && !Fuellhaeuser.Paar(8, 8, "P" + i)), "nur 10 bis 14 m zusammen");
-            // alle acht Modelle stehen in Köln, jedes mindestens zweimal (F16: die Traufhäuser auf einem 8-m-Platz, f_t8_stroh und f_t8_ziegel auf Paaren)
+            // alle acht Modelle stehen in Köln (F16: die Traufhäuser auf einem 8-m-Platz, f_t8_stroh und f_t8_ziegel auf Paaren; F17 B: mindestens einmal)
             foreach (var a in Fuellhaeuser.Alle)
-                Pruefe.Wahr(fuell.Count(h => h.Modul == a.Modul) >= 2, $"{a.Modul} in Köln ({fuell.Count(h => h.Modul == a.Modul)})");
+                Pruefe.Wahr(fuell.Count(h => h.Modul == a.Modul) >= 1, $"{a.Modul} in Köln ({fuell.Count(h => h.Modul == a.Modul)})");
             Pruefe.Gleich(string.Join(";", plan), string.Join(";", Plan(Start(f))), "fest");
         }),
 
