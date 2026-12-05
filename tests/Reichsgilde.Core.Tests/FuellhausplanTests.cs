@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Reichsgilde;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
@@ -62,17 +63,17 @@ static class FuellhausplanTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Füllhausplan: fest aus der Karte – rund ein Drittel der Häuser, nie mehr als drei nebeneinander, keine Ecke; die Darstellung setzt genau dort Füllhäuser", () =>
+        ("Füllhausplan: fest aus der Karte – rund ein Viertel der Häuser, nie mehr als drei nebeneinander, keine Ecke; die Darstellung setzt genau dort Füllhäuser", () =>
         {
             foreach (var name in new[] { "koeln", "greybox", "messstadt", "probestadt" })
             {
                 var karte = Stadtkarte.AusDatei(Datenpfad.Karte(name));
                 var f = karte.Fronten;
-                var plan = Fuellhausplan.Planen(f, karte.Wege);
-                Pruefe.Gleich(string.Join(",", plan.Parzellen), string.Join(",", Fuellhausplan.Planen(f, karte.Wege).Parzellen), $"{name}: fest");
+                var plan = Fuellhausplan.Planen(f, karte);
+                Pruefe.Gleich(string.Join(",", plan.Parzellen), string.Join(",", Fuellhausplan.Planen(f, karte).Parzellen), $"{name}: fest");
                 var haeuser = f.Parzellen.Where(p => !p.StartFrei && Fuellhausplan.Koerperbreite(p.Breite) > 0).ToList();
                 var anteil = plan.Parzellen.Count / (double)haeuser.Count;
-                Pruefe.Wahr(anteil > 0.2 && anteil < 0.4, $"{name}: Anteil {anteil:0.00} ({plan.Parzellen.Count} von {haeuser.Count})");
+                Pruefe.Wahr(anteil > 0.15 && anteil < 0.33, $"{name}: Anteil {anteil:0.00} ({plan.Parzellen.Count} von {haeuser.Count})");
                 Pruefe.Wahr(plan.Eckhaeuser.Count >= 1, $"{name}: L-Eckhaus");
                 var eckParzellen = plan.Eckhaeuser.SelectMany(e => new[] { e.Ecke, e.Nachbar1, e.Nachbar2 }).ToHashSet();
                 foreach (var k in plan.Parzellen)
@@ -192,6 +193,46 @@ static class FuellhausplanTests
             Pruefe.Gleich(platz.Nummer, h2.Platz, "der Haushalt bleibt");
             Pruefe.Wahr(!w2.Bauen.IstFuellhaus(w2.Bauen.Zeilenplatz(platz.Nummer)!), "die Parzelle ist kein Füllhaus mehr (geändert seit dem Partiebeginn)");
             Pruefe.Gleich(Zeilenzustand.Einwohnerhaus, w2.Bauen.Zeilenplatz(platz.Nummer)!.Zustand, "Einwohnerhaus");
+        }),
+
+        ("Füllhausplan: kein Füllhaus und kein L-Eckhaus in einer Bauzone für Werkstätten („nur“: „werkstatt“); sonst bleibt der Plan, wie er war", () =>
+        {
+            var katalog = Gebaeudekatalog.AusDatei(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "katalog.json"));
+            var text = File.ReadAllText(Datenpfad.Karte("greybox"));
+            var ohne = Stadtkarte.AusJson(text, katalog);
+            var planOhne = Fuellhausplan.Planen(ohne.Fronten, ohne);
+            var knoten = JsonNode.Parse(text)!.AsObject();
+            var zonen = knoten["bauzonen"]!.AsArray().Select(z => z!.AsObject()).Where(z => (string)z["art"]! != "umland").ToList();
+            var getroffen = 0;
+            foreach (var zone in zonen)
+            {
+                zone["nur"] = Bauzone.NurWerkstatt;
+                var karte = Stadtkarte.AusJson(knoten.ToJsonString(), katalog);
+                zone.Remove("nur");
+                var bauplatz = karte.Bauzonen.Single(z => z.NurWerkstaetten);
+                var f = karte.Fronten;
+                var plan = Fuellhausplan.Planen(f, karte);
+                foreach (var k in plan.Parzellen)
+                {
+                    var p = f.Finde(k)!;
+                    Pruefe.Wahr(!bauplatz.Enthaelt(p.X, p.Z), $"{bauplatz.Kennung}: Füllhaus {k} im Werkstatt-Bauplatz");
+                    Pruefe.Wahr(planOhne.Ist(k), $"{bauplatz.Kennung}: {k} nur, wo es auch ohne „nur“ steht");
+                }
+                foreach (var e in plan.Eckhaeuser)
+                    foreach (var k in new[] { e.Ecke, e.Nachbar1, e.Nachbar2 })
+                        Pruefe.Wahr(!bauplatz.Enthaelt(f.Finde(k)!.X, f.Finde(k)!.Z), $"{bauplatz.Kennung}: L-Eckhaus an {k} im Werkstatt-Bauplatz");
+                // was außerhalb des Bauplatzes liegt, bleibt Füllhaus wie ohne „nur“ (die Fronten sind dieselben)
+                foreach (var k in planOhne.Parzellen.Where(k => f.Finde(k) is { } p && !bauplatz.Enthaelt(p.X, p.Z)
+                             && !planOhne.Eckhaeuser.Any(e => k == e.Ecke || k == e.Nachbar1 || k == e.Nachbar2)))
+                {
+                    var p = f.Finde(k)!;
+                    var (hx, hz) = (p.Ax + p.Tx * p.Tiefe, p.Az + p.Tz * p.Tiefe);
+                    if (bauplatz.Enthaelt(hx, hz) || bauplatz.Enthaelt(hx + p.Rx * p.Breite, hz + p.Rz * p.Breite)) continue; // hinten im Bauplatz
+                    Pruefe.Wahr(plan.Ist(k), $"{bauplatz.Kennung}: {k} bleibt Füllhaus");
+                }
+                if (plan.Parzellen.Count < planOhne.Parzellen.Count) getroffen++;
+            }
+            Pruefe.Wahr(getroffen > 0, "mindestens eine Zone nimmt Füllhäuser weg");
         }),
     };
 }

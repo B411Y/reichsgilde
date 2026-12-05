@@ -10,7 +10,7 @@ namespace Reichsgilde;
 /// Breiten der Modelle sind eigene, 5 bis 12 m), ob zwei Nachbarn zu einem breiten Haus werden. Eingebaut in <see cref="Zeilenbelegung"/>, gezeichnet in
 /// <c>Stadtansicht.Fuellhaeuser.cs</c>, Tests: <c>FuellhaeuserTests.cs</c>.
 ///
-///   • Welche Parzellen Füllhäuser tragen (etwa jedes dritte Haus, nie mehr als <see cref="MaxReihe"/> nebeneinander, dazu die L-Eckhäuser), rechnet
+///   • Welche Parzellen Füllhäuser tragen (etwa jedes vierte Haus, nie mehr als <see cref="MaxReihe"/> nebeneinander, dazu die L-Eckhäuser), rechnet
 ///     der Kern fest aus der Karte (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan"/>); er sperrt sie für Einwohner, Neubau und Abriss. Hier nur das Aussehen.
 ///   • Die Modelle haben ihre eigene Breite; die Kulisse eines Platzes ist 4, 6 oder 8 m breit. Das Modell wird in der Breite auf den Platz gestaucht oder
 ///     gestreckt, höchstens um ein Fünftel (<see cref="StreckMin"/>, <see cref="StreckMax"/>); zwei Plätze nebeneinander (zusammen 10 bis 14 m) können ein
@@ -44,7 +44,7 @@ public static class Fuellhaeuser
     /// <summary>Ist das Modul ein L-Eckhaus?</summary>
     public static bool IstEckL(string modul) => Array.Exists(EckL, a => a.Modul == modul);
 
-    /// <summary>Jedes dritte Haus (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan.Nenner"/>).</summary>
+    /// <summary>Jedes vierte Haus (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan.Nenner"/>).</summary>
     public const uint Nenner = Reichsgilde.Core.Bauen.Fuellhausplan.Nenner;
 
     /// <summary>Nie mehr als so viele Füllhäuser nebeneinander (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan.MaxReihe"/>).</summary>

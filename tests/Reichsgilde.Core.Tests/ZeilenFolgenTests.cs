@@ -207,7 +207,9 @@ static class ZeilenFolgenTests
         var (_, w) = Stadt(SchmaleGasse);
         var b = w.Bauen;
         var (k1, k2) = (Haus(w, "Haus Nord", 50_000), Haus(w, "Haus Süd", 50_000));
-        var nord = b.Frontorte(k1, new WohnhausBauen(0, 0, 0, 0)).First(o => o.Z < 0);
+        // der erste Ort im Norden, dem im Süden einer gegenübersteht (seit jedem vierten Füllhaus, 05.12.2026, liegt gegenüber dem allerersten eines)
+        var suedOrte = b.Frontorte(k2, new WohnhausBauen(0, 0, 0, 0)).Where(o => o.Z > 0).ToList();
+        var nord = b.Frontorte(k1, new WohnhausBauen(0, 0, 0, 0)).First(o => o.Z < 0 && suedOrte.Any(s => Math.Abs(s.X - o.X) < 4));
         Pruefe.Wahr(w.Ausfuehren(k1, nord).Erfolg, "Haus im Norden");
         var r = b.RechteckVon(nord);
         var sued = b.Frontorte(k2, new WohnhausBauen(0, 0, 0, 0)).FirstOrDefault(o => o.Z > 0 && Math.Abs(o.X - nord.X) < 4);

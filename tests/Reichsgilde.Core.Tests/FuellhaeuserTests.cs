@@ -20,7 +20,7 @@ static class FuellhaeuserTests
     {
         var (karte, f) = Koeln.Value;
         var leer = Array.Empty<Rechteck>();
-        var plan = fuell ? Fuellhausplan.Planen(f, karte.Wege) : null;
+        var plan = fuell ? Fuellhausplan.Planen(f, karte) : null;
         var m = Zeilenbelegung.MischungFuer(Gewichte, Zeilenbelegung.Planen(f, stuecke, leer, karte.Wege, new Zeilenbelegung.Mischung(Gewichte, 0), null, plan));
         return Zeilenbelegung.Planen(f, stuecke, leer, karte.Wege, m, null, plan);
     }
@@ -42,13 +42,13 @@ static class FuellhaeuserTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Füllhäuser: Auswahl nach Streuwert – etwa jedes dritte Haus, nie mehr als drei nebeneinander, zweimal gerechnet gleich", () =>
+        ("Füllhäuser: Auswahl nach Streuwert – etwa jedes vierte Haus (seit 05.12.2026, vorher jedes dritte), nie mehr als drei nebeneinander, zweimal gerechnet gleich", () =>
         {
             var schluessel = Enumerable.Range(0, 6000).Select(i => "P" + i + "|" + (i % 7) * 400).ToList();
             var a = Fuellhaeuser.Bestimmen(schluessel);
             Pruefe.Gleich(string.Join("", a.Select(x => x ? "1" : "0")), string.Join("", Fuellhaeuser.Bestimmen(schluessel).Select(x => x ? "1" : "0")), "fest");
             var anteil = a.Count(x => x) / (double)a.Length;
-            Pruefe.Wahr(anteil > 0.29 && anteil < 0.36, $"Anteil {anteil:0.000}");
+            Pruefe.Wahr(anteil > 0.22 && anteil < 0.27, $"Anteil {anteil:0.000}");
             int reihe = 0, laengste = 0;
             foreach (var x in a) { reihe = x ? reihe + 1 : 0; laengste = Math.Max(laengste, reihe); }
             Pruefe.Gleich(Fuellhaeuser.MaxReihe, laengste, "längste Reihe");
@@ -73,13 +73,13 @@ static class FuellhaeuserTests
             Pruefe.Wahr(Fuellhaeuser.Alle.All(a => Fuellhaeuser.Ist(a.Modul) && !Fuellhaeuser.Ist("k_g4") && Zeilenplan.Breite(a.Modul) == 0), "Füllhaus-Modulnamen sind keine Zeilenmodule");
         }),
 
-        ("Füllhäuser Köln: rund ein Drittel der Kulissen, nie mehr als drei in einer Reihe, nur Kulissen, nur Menschen, keine Ecke, Breite im Streckbereich", () =>
+        ("Füllhäuser Köln: rund ein Viertel der Kulissen, nie mehr als drei in einer Reihe, nur Kulissen, nur Menschen, keine Ecke, Breite im Streckbereich", () =>
         {
             var f = Koeln.Value.Fronten;
             var plan = Plan(Start(f));
             var fuell = plan.Where(h => Fuellhaeuser.Ist(h.Modul) && !Fuellhaeuser.IstEckL(h.Modul)).ToList();
             var anteil = fuell.Count / (double)plan.Count;
-            Pruefe.Wahr(anteil > 0.2 && anteil < 0.4, $"Anteil Füllhäuser {anteil:0.00} ({fuell.Count} von {plan.Count})");
+            Pruefe.Wahr(anteil > 0.15 && anteil < 0.33, $"Anteil Füllhäuser {anteil:0.00} ({fuell.Count} von {plan.Count})");
             foreach (var h in fuell)
             {
                 Pruefe.Gleich("mensch_s1", h.Satz, h.Parzelle);
@@ -98,8 +98,16 @@ static class FuellhaeuserTests
                 laengste = Math.Max(laengste, reihe);
             }
             Pruefe.Wahr(laengste <= Fuellhaeuser.MaxReihe && laengste >= 1, $"längste Reihe {laengste}");
-            Pruefe.Wahr(fuell.Any(h => h.Breite >= Fuellhaeuser.PaarMin - 1e-6), "zwei Plätze zu einem breiten Haus kommen vor");
-            Pruefe.Wahr(fuell.Select(h => h.Modul).Distinct().Count() >= 6, $"viele der acht Modelle kommen vor ({fuell.Select(h => h.Modul).Distinct().Count()})");
+            // Zwei Plätze zu einem breiten Haus: Seit jedem vierten Haus (05.12.2026) stehen auf den vier Karten nur noch sechs Füllhäuser nebeneinander,
+            // und keines gewinnt den Wurf – geprüft wird die Regel selbst (Summe 10 bis 14 m, Wurf auf etwa jedes zweite Paar)
+            var wuerfe = Enumerable.Range(0, 400).Count(i => Fuellhaeuser.Paar(6, 6, "P" + i));
+            Pruefe.Wahr(wuerfe is > 150 and < 250, $"Wurf auf etwa jedes zweite Paar ({wuerfe} von 400)");
+            Pruefe.Wahr(Enumerable.Range(0, 400).All(i => !Fuellhaeuser.Paar(4, 4, "P" + i) && !Fuellhaeuser.Paar(8, 8, "P" + i)), "nur 10 bis 14 m zusammen");
+            foreach (var h in fuell.Where(h => h.Breite >= Fuellhaeuser.PaarMin - 1e-6))
+                Pruefe.Wahr(plan.Count(x => x.Parzelle == h.Parzelle) == 1, $"breites Füllhaus {h.Parzelle}");
+            // ohne breite Paare (seit jedem vierten Haus) nur die Modelle der schmalen Plätze (4, 6, 8 m)
+            var schmal = fuell.Where(h => h.Breite < Fuellhaeuser.PaarMin - 1e-6).Select(h => h.Modul).Distinct().Count();
+            Pruefe.Wahr(schmal >= 3, $"mehrere der acht Modelle kommen vor ({schmal})");
             Pruefe.Gleich(string.Join(";", plan), string.Join(";", Plan(Start(f))), "fest");
         }),
 

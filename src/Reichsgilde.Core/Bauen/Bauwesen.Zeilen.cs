@@ -144,7 +144,7 @@ public sealed partial class Bauwesen
     {
         if (FrontIndex() is not { } fi) return null;
         if (_fuell is { } f && ReferenceEquals(f.Karte, fi.Karte)) return f;
-        var plan = Fuellhausplan.Planen(fi.Fronten, fi.Karte.Wege, Zeilendaten!.Vorgaben());
+        var plan = Fuellhausplan.Planen(fi.Fronten, fi.Karte, Zeilendaten!.Vorgaben());
         var flaechen = new Dictionary<string, Rechteck>(StringComparer.Ordinal); // nur nachgeschlagen
         foreach (var kennung in plan.Parzellen)
         {

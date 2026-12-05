@@ -20,8 +20,10 @@ public sealed record FuellEckhaus(string Ecke, string Nachbar1, string Nachbar2,
 /// Kulisse in den Häuserzeilen. Welche Parzellen Füllhäuser tragen, folgt fest aus der Karte – aus der Belegung am Partiebeginn ohne Grundstücke
 /// (jede Parzelle außer dem Bauland eine Kulisse) –, nicht aus der laufenden Belegung; so wechselt nie ein Füllhaus, wenn nebenan gebaut wird.
 ///
-///   • Etwa jedes dritte Haus einer Zeile (Streuwert von Parzelle und Stelle, <see cref="Nenner"/>), nie mehr als <see cref="MaxReihe"/>
-///     nebeneinander; keine Ecke (das Giebelhaus der Ecke bleibt), keine Stücke unter 4 m (dort steht kein Haus).
+///   • Etwa jedes vierte Haus einer Zeile (Streuwert von Parzelle und Stelle, <see cref="Nenner"/>; Nutzer 05.12.2026, vorher jedes dritte), nie
+///     mehr als <see cref="MaxReihe"/> nebeneinander; keine Ecke (das Giebelhaus der Ecke bleibt), keine Stücke unter 4 m (dort steht kein Haus).
+///   • Kein Füllhaus in einer Bauzone für Werkstätten (<see cref="Bauzone.NurWerkstaetten"/>; Nutzer 05.12.2026): Liegt ein Punkt der Parzelle
+///     (Mitte, hintere Ecken) in einer solchen Zone, bleibt das Haus ein gewöhnliches – auch als Ecke oder Nachbar eines L-Eckhauses.
 ///   • L-Eckhaus: auf Wurf ersetzt es das Giebelhaus einer rechtwinkligen Ecke, wenn die Nachbarn an beiden Straßen (4 bis 8 m breit) Platz machen
 ///     und der Raum dahinter frei ist; Ecke und beide Nachbarn sind dann Füllhaus-Parzellen.
 ///
@@ -31,8 +33,8 @@ public sealed record FuellEckhaus(string Ecke, string Nachbar1, string Nachbar2,
 /// </summary>
 public sealed class Fuellhausplan
 {
-    /// <summary>Jedes dritte Haus.</summary>
-    public const uint Nenner = 3;
+    /// <summary>Jedes vierte Haus (Nutzer 05.12.2026, vorher 3).</summary>
+    public const uint Nenner = 4;
 
     /// <summary>Nie mehr als so viele Füllhäuser nebeneinander.</summary>
     public const int MaxReihe = 3;
@@ -106,7 +108,8 @@ public sealed class Fuellhausplan
     }
 
     /// <summary>Ein Haus der Startbelegung: Abschnitt, Parzelle, Rahmen (wie die Darstellung), Breite des Körpers, Ecke (0: keine, 1/2: Giebel).</summary>
-    private sealed record Haus(int Abschnitt, Parzelle P, double Ox, double Oz, double Ex, double Ez, double Tx, double Tz, double Breite, int EckGiebel)
+    private sealed record Haus(int Abschnitt, Parzelle P, double Ox, double Oz, double Ex, double Ez, double Tx, double Tz, double Breite, int EckGiebel,
+        bool Werkstattzone)
     {
         public Rechteck Rechteck => new(Ox, Oz, Ex, Ez, Tx, Tz, Breite, HausTiefe);
     }
@@ -121,10 +124,15 @@ public sealed class Fuellhausplan
             ? (ox + ex * breite, oz + ez * breite, tx, tz, -ex, -ez)
             : (ox + tx * breite, oz + tz * breite, -tx, -tz, ex, ez);
 
-    /// <summary>Der Plan der Füllhäuser einer Karte (Fronten mit den Vorgaben der Daten, Wege der Karte für die Seite des Querwegs an den Ecken).</summary>
-    public static Fuellhausplan Planen(Stadtfronten fronten, IReadOnlyList<Kartenweg> wege, Frontvorgaben? vorgaben = null)
+    /// <summary>
+    /// Der Plan der Füllhäuser einer Karte (Fronten mit den Vorgaben der Daten; aus der Karte die Wege für die Seite des Querwegs an den Ecken und
+    /// die Bauzonen für Werkstätten, in denen kein Füllhaus steht).
+    /// </summary>
+    public static Fuellhausplan Planen(Stadtfronten fronten, Stadtkarte karte, Frontvorgaben? vorgaben = null)
     {
         var v = vorgaben ?? Frontvorgaben.Standard;
+        var wege = karte.Wege;
+        var werkstattzonen = karte.Bauzonen.Where(z => z.NurWerkstaetten && z.Flaeche.Count >= 3).ToList();
 
         // 1. Die Häuser am Partiebeginn: jede Parzelle außer dem Bauland eine Kulisse (Reihenfolge: Abschnitte, Parzellen)
         var haeuser = new List<Haus>();
@@ -156,7 +164,7 @@ public sealed class Fuellhausplan
                         (ox, oz, ex, ez, tx, tz) = EckeGedreht(ox, oz, ex, ez, tx, tz, mb, querRechts);
                     }
                 }
-                haeuser.Add(new Haus(ai, p, ox, oz, ex, ez, tx, tz, mb, eckGiebel));
+                haeuser.Add(new Haus(ai, p, ox, oz, ex, ez, tx, tz, mb, eckGiebel, InWerkstattzone(p, werkstattzonen)));
             }
         }
 
@@ -165,7 +173,7 @@ public sealed class Fuellhausplan
         var ecken = new List<(int Ecke, FuellEckhaus Haus)>();
         foreach (var (k, f) in eckRahmen)
         {
-            if ((Streuwert(haeuser[k].P.Kennung + "|eckl") >> 8) % 2 != 0) continue;
+            if ((Streuwert(haeuser[k].P.Kennung + "|eckl") >> 8) % 2 != 0 || haeuser[k].Werkstattzone) continue;
             (double U, double V) Lok(double x, double z) => ((x - f.Ox) * f.Ex + (z - f.Oz) * f.Ez, (x - f.Ox) * f.Tx + (z - f.Oz) * f.Tz);
             int n1 = -1, n2 = -1;
             double w1 = 0, w2 = 0;
@@ -186,7 +194,7 @@ public sealed class Fuellhausplan
                 else if (v0 is >= platz - 0.1 and <= platz + 2.5 && u0 is >= -3.0 and <= 0.6 && u1 is >= 4 and <= 9.5 && v1 - v0 is >= 3.9 and <= 8.1) { n2 = i; w2 = v1; }
             }
             if (w1 / EckMass is < 0.8 or > 1.25 || w2 / EckMass is < 0.8 or > 1.25) continue;
-            if (n1 < 0 || n2 < 0) continue;
+            if (n1 < 0 || n2 < 0 || haeuser[n1].Werkstattzone || haeuser[n2].Werkstattzone) continue;
             // das ganze Haus (Flügel A: u ab 6, Flügel B: v ab 6) im Raster von 0,6 m muss frei sein von anderen Häusern
             var frei = true;
             for (var u = 0.3; u < w1 && frei; u += 0.6)
@@ -219,7 +227,7 @@ public sealed class Fuellhausplan
             }
             var gewollt = Bestimmen(liste.Select(i => Schluessel(haeuser[i].P.Kennung, 0)).ToList());
             for (var j = 0; j < liste.Count; j++)
-                if (gewollt[j] && haeuser[liste[j]].EckGiebel == 0) fuell[liste[j]] = true;
+                if (gewollt[j] && haeuser[liste[j]].EckGiebel == 0 && !haeuser[liste[j]].Werkstattzone) fuell[liste[j]] = true;
             anfang = ende;
         }
         var parzellen = new List<string>();
@@ -253,6 +261,16 @@ public sealed class Fuellhausplan
             return false;
         }
         return Quer(p.Breite + 2) || !Quer(-2);
+    }
+
+    /// <summary>Liegt die Parzelle (Mitte oder eine hintere Ecke) in einer Bauzone für Werkstätten?</summary>
+    private static bool InWerkstattzone(Parzelle p, IReadOnlyList<Bauzone> zonen)
+    {
+        if (zonen.Count == 0) return false;
+        var (hx, hz) = (p.Ax + p.Tx * p.Tiefe, p.Az + p.Tz * p.Tiefe);
+        foreach (var z in zonen)
+            if (z.Enthaelt(p.X, p.Z) || z.Enthaelt(hx, hz) || z.Enthaelt(hx + p.Rx * p.Breite, hz + p.Rz * p.Breite)) return true;
+        return false;
     }
 
     private static double AbstandZurStrecke(double px, double pz, double ax, double az, double bx, double bz)

@@ -161,7 +161,7 @@ public partial class Stadtansicht
         var v = zd.Vorgaben();
         var f = _karte.FrontenMit(v);
         var start = f.Parzellen.Where(p => !p.StartFrei).Select(p => new Zeilenbelegung.Stueck(p.Kennung, 0, p.Breite, Zeilenbelegung.Art.Kulisse)).ToList();
-        return new ZeilenQuelle(f, start, new List<KernRechteck>(), ZeilenGewichte(daten.Buerger), v, Fuellhausplan.Planen(f, _karte.Wege, v));
+        return new ZeilenQuelle(f, start, new List<KernRechteck>(), ZeilenGewichte(daten.Buerger), v, Fuellhausplan.Planen(f, _karte, v));
     }
 
     /// <summary>Gewichte der Völker der gewöhnlichen Einwohner (Daten „buerger.voelker“); ohne Daten nur Menschen.</summary>
