@@ -58,10 +58,14 @@ public partial class Stadtansicht
         if (Fuellhaeuser.Von(h.Modul) is not { } art) return;
         var breite = (float)h.Breite;
         var gerade = ZeilenLage(new Zeilenplan.Lage(h.Satz, h.Modul, (float)h.Ox, (float)h.Oz, (float)h.Ex, (float)h.Ez, (float)h.Tx, (float)h.Tz, breite, false, index), y);
-        var wurzel = new Node3D { Name = $"Fuellhaus_{index}", Transform = new Transform3D(gerade.Basis * Basis.FromScale(new Vector3(breite / art.Breite, 1f, 1f)), gerade.Origin) };
+        var eckL = Fuellhaeuser.IstEckL(h.Modul);
+        var tiefe = (float)h.TiefeWirksam;
+        var sx = breite / art.Breite;
+        var sz = eckL ? tiefe / art.Breite : 1f;   // das L-Eckhaus ist in beiden Richtungen auf seine Größe gestreckt, die Füllhäuser nur in der Breite
+        var wurzel = new Node3D { Name = $"Fuellhaus_{index}", Transform = new Transform3D(gerade.Basis * Basis.FromScale(new Vector3(sx, 1f, sz)), gerade.Origin) };
         knoten.AddChild(wurzel);
         var kennung = $"fuellhaus:{abschnitt}:{index}";
-        var datei = FuellOrdner + art.Modul;
+        var datei = FuellOrdner + art.Datei;
         var stufe0 = ModellEinsetzen(datei + "_lod0", wurzel, Vector3.Zero, new ModellZustand(), kennung);
         if (stufe0 is null) { GD.PushWarning($"[fuellhaus] {datei}_lod0 fehlt"); return; }
         FuellStoffeSetzen(stufe0.Wurzel, datei + "_lod0", false);
@@ -87,12 +91,55 @@ public partial class Stadtansicht
             BrandschadenSetzen(stufe0, true);
         }
 
-        // Sperrfläche, Körper für die Flammen und Rahmen für das Gras: wie ein Zeilenhaus, nur ohne die halbe Traufgasse (das Modell füllt die ganze Breite)
-        var halb = new Vector3(breite / 2f, 2f, Zeilenplan.Tiefe / 2f);
-        EgoMauerTeil(new Aabb(-halb, halb * 2f), gerade * new Transform3D(Basis.Identity, new Vector3(breite / 2f, 2f, -Zeilenplan.Tiefe / 2f)), $"Zeile {abschnitt} Haus {index}");
-        koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(breite / 2f, 0, -Zeilenplan.Tiefe / 2f)), new Vector2(breite / 2f, Zeilenplan.Tiefe / 2f)));
-        var (mx, mz) = h.Mitte;
-        sperren.Add((new Vector2((float)mx, (float)mz), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(breite / 2f, Zeilenplan.Tiefe / 2f)));
+        // Sperrfläche, Körper für die Flammen und Rahmen für das Gras: wie ein Zeilenhaus, nur ohne die halbe Traufgasse (das Modell füllt die ganze Breite);
+        // das L-Eckhaus als zwei Rechtecke (Flügel A und B ohne den Platz an der Ecke), u entlang der Vorderseite, v in die Tiefe
+        var rechtecke = new List<(float U0, float U1, float V0, float V1)>();
+        if (eckL)
+        {
+            var platz = (float)Fuellhaeuser.EckPlatz;
+            rechtecke.Add((platz * sx, breite, 0f, tiefe));
+            rechtecke.Add((0f, platz * sx, platz * sz, tiefe));
+        }
+        else rechtecke.Add((0f, breite, 0f, Zeilenplan.Tiefe));
+        foreach (var (u0, u1, v0, v1) in rechtecke)
+        {
+            var (uc, vc) = ((u0 + u1) / 2f, (v0 + v1) / 2f);
+            var halb = new Vector3((u1 - u0) / 2f, 2f, (v1 - v0) / 2f);
+            EgoMauerTeil(new Aabb(-halb, halb * 2f), gerade * new Transform3D(Basis.Identity, new Vector3(uc, 2f, -vc)), $"Zeile {abschnitt} Haus {index}");
+            koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(uc, 0, -vc)), new Vector2(halb.X, halb.Z)));
+            var welt = gerade * new Vector3(uc, 0, -vc);
+            sperren.Add((new Vector2(welt.X, welt.Z), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(halb.X, halb.Z)));
+        }
+        if (eckL) EckPlatzSetzen(wurzel, h, sx, sz);
+    }
+
+    /// <summary>Der Platz an der Kreuzungsecke des L-Eckhauses: Pflaster oder Grün (Wurf), dazu ein bis drei Requisiten aus dem Bestand (Bank, Fässer, Ziehbrunnen, Baum).</summary>
+    private void EckPlatzSetzen(Node3D wurzel, Zeilenbelegung.Haus h, float sx, float sz)
+    {
+        var schluessel = h.Parzelle + "|eckplatz";
+        var gruen = Zeilenplan.Streuwert(schluessel + "|art") % 2 == 0;
+        var (breite, tiefe) = ((float)Fuellhaeuser.EckPlatz * sx, (float)Fuellhaeuser.EckPlatz * sz);
+        // Der Knoten gleicht die Streckung des Hauses aus: darin gelten Meter (u entlang der Vorderseite, −z in die Tiefe)
+        var platz = new Node3D { Name = "Platz", Transform = new Transform3D(Basis.FromScale(new Vector3(1f / sx, 1f, 1f / sz)), Vector3.Zero) };
+        wurzel.AddChild(platz);
+        var stoff = new StandardMaterial3D { ResourceName = gruen ? "Platz Gras" : "Platz Pflaster", Roughness = 1f, AlbedoColor = gruen ? new Color(0.24f, 0.33f, 0.14f) : new Color(0.39f, 0.35f, 0.30f) };
+        platz.AddChild(new MeshInstance3D { Name = "Boden", Mesh = new PlaneMesh { Size = new Vector2(breite, tiefe) }, MaterialOverride = stoff, Position = new Vector3(breite / 2f, 0.04f, -tiefe / 2f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        var teile = gruen
+            ? new[] { ("natur/natur_original_baeume", "Apfel1"), ("natur/natur_original_baeume", "Kirsche1"), ("props/props_gegenstaende", "Bank1"), ("natur/natur_original_baeume", "Holunder1") }
+            : new[] { ("props/fuellung_wasserstelle", "Ziehbrunnen"), ("props/props_gegenstaende", "Bank1"), ("props/props_gegenstaende", "Fass1"), ("props/props_gegenstaende", "Fass2") };
+        var anzahl = 1 + (int)(Zeilenplan.Streuwert(schluessel + "|anzahl") % 3);
+        var zellen = new[] { (0.5f, 0.5f), (0.25f, 0.75f), (0.75f, 0.25f), (0.25f, 0.25f), (0.75f, 0.75f) };   // Mitte zuerst, nie nah an den Hauswänden
+        var belegt = 0;
+        for (var i = 0; i < 12 && belegt < anzahl; i++)
+        {
+            var wurf = Zeilenplan.Streuwert($"{schluessel}|teil{i}");
+            var (datei, knoten) = teile[(int)(wurf % (uint)teile.Length)];
+            if (NaturNetz(datei, knoten, false) is not { } netz) continue;
+            var (fu, fv) = zellen[belegt];
+            var drehung = (wurf >> 8) % 360 * Mathf.Pi / 180f;
+            platz.AddChild(new MeshInstance3D { Name = knoten + (belegt + 1), Mesh = netz, Transform = new Transform3D(new Basis(Vector3.Up, drehung), new Vector3(fu * breite, 0.04f, -fv * tiefe)) });
+            belegt++;
+        }
     }
 
     /// <summary>

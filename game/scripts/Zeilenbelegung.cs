@@ -42,12 +42,15 @@ public static class Zeilenbelegung
     /// <see cref="Zeile"/>: in einer Zeile (innerhalb der Mauern), <see cref="AmEnde"/>: ohne Nachbarn auf einer Seite.
     /// </summary>
     public sealed record Haus(string Abschnitt, string Satz, string Modul, double Ox, double Oz, double Ex, double Ez, double Tx, double Tz, double Breite,
-        bool NachbarLinks, bool NachbarRechts, int EckGiebel, int Einwohnerhaus, string Parzelle, double Von, bool Zeile, bool VolkFest)
+        bool NachbarLinks, bool NachbarRechts, int EckGiebel, int Einwohnerhaus, string Parzelle, double Von, bool Zeile, bool VolkFest, double Tiefe = 0)
     {
+        /// <summary>Tiefe des Rahmens (m): <see cref="Zeilenplan.Tiefe"/>, nur das L-Eckhaus ist tiefer (<see cref="Fuellhaeuser.EckL"/>).</summary>
+        public double TiefeWirksam => Tiefe > 0 ? Tiefe : Zeilenplan.Tiefe;
+
         public bool AmEnde => !NachbarLinks || !NachbarRechts;
 
         /// <summary>Mitte der Grundfläche des Moduls.</summary>
-        public (double X, double Z) Mitte => (Ox + Ex * Breite / 2 + Tx * Zeilenplan.Tiefe / 2, Oz + Ez * Breite / 2 + Tz * Zeilenplan.Tiefe / 2);
+        public (double X, double Z) Mitte => (Ox + Ex * Breite / 2 + Tx * TiefeWirksam / 2, Oz + Ez * Breite / 2 + Tz * TiefeWirksam / 2);
     }
 
     /// <summary>Die vier Völker mit Häusern (Reihenfolge fest).</summary>
@@ -75,6 +78,7 @@ public static class Zeilenbelegung
 
         // 1. Module und Rahmen (Reihenfolge: Abschnitte, Parzellen, Stelle)
         var roh = new List<(Haus H, Stueck S, Parzelle P)>();
+        var eckRahmen = new Dictionary<int, (double Ox, double Oz, double Ex, double Ez, double Tx, double Tz)>();
         foreach (var a in fronten.Abschnitte)
             foreach (var p in a.Parzellen)
             {
@@ -98,6 +102,8 @@ public static class Zeilenbelegung
                         // (dann ist der Rahmen um 90° gedreht: Vorderseite am Querweg, Grundfläche bleibt dieselbe).
                         // Der Querweg liegt von der Straße aus rechts, wenn er am Ende der Parzelle liegt und die Häuser links stehen (sonst umgekehrt).
                         var querRechts = QuerwegAmEnde(p, a.Weg, wege, v) == links;
+                        var urRahmen = (ox, oz, ex, ez, tx, tz);
+                        eckRahmen[roh.Count] = querRechts ? Zeilenplan.EckeGedreht(ox, oz, ex, ez, tx, tz, mb, true) : urRahmen; // Rahmen des L-Eckhauses: Kreuzung links, Hauptstraße vorn
                         if (Zeilenplan.Streuwert(p.Kennung + "|eckgiebel") % 2 == 0) eckGiebel = 1;
                         else
                         {
@@ -112,10 +118,10 @@ public static class Zeilenbelegung
 
         // 1b. Füllhäuser (Nutzer, 05.12.2026, siehe Fuellhaeuser): etwa jedes dritte Haus einer Kulisse, Modul „f_…“ mit der Breite des Platzes (das Modell
         // wird in der Darstellung auf sie gestreckt); zwei Nachbarn können ein breites Haus werden. Nur Kulissen ohne festes Volk, keine Ecke, kein Einwohnerhaus.
-        if (fuellhaeuser) roh = FuellhaeuserVerteilen(roh);
+        if (fuellhaeuser) roh = FuellhaeuserVerteilen(EckenLVerteilen(roh, eckRahmen, grundstuecke));
 
         // 2. Nachbarn: berührt ein anderes Haus oder Grundstück die Seite?
-        var flaechen = roh.Select(r => new KernRechteck(r.H.Ox, r.H.Oz, r.H.Ex, r.H.Ez, r.H.Tx, r.H.Tz, r.H.Breite, Zeilenplan.Tiefe)).ToList();
+        var flaechen = roh.Select(r => new KernRechteck(r.H.Ox, r.H.Oz, r.H.Ex, r.H.Ez, r.H.Tx, r.H.Tz, r.H.Breite, r.H.TiefeWirksam)).ToList();
         var raster = new Dictionary<(int, int), List<int>>();
         void Eintragen(int index, KernRechteck r)
         {
@@ -190,6 +196,65 @@ public static class Zeilenbelegung
                 aus.Add((h with { Modul = art!.Modul, VolkFest = true }, s, p));
             }
             anfang = ende;
+        }
+        return aus;
+    }
+
+    /// <summary>
+    /// Das L-Eckhaus (<see cref="Fuellhaeuser.EckL"/>, Nutzer 05.12.2026): Auf Wurf (Streuwert der Parzelle) ersetzt es das Giebelhaus einer Kulissen-Ecke, wenn die Zeilen
+    /// beider Straßen Platz machen: Das Haus ist 14 × 14 m, der Rahmen hat seinen Ursprung an der Kreuzungsecke (Hauptstraße vorn, Kreuzung links); es nimmt die
+    /// Kulissen nebenan auf beiden Straßen (je 4 bis 8 m breit, hinter der 8-m-Parzelle der Ecke, bis 2,5 m Abstand und 3 m Versatz der Fronten) und den Raum dahinter. Das Modell wird auf die
+    /// wirkliche Größe (bis zum fernen Ende der Nachbarn, 0,8- bis 1,25-fach) gestreckt. Fehlt ein Nachbar (Einwohnerhaus, Bauland, Grundstück, Ecke, andere Breite) oder steht
+    /// dahinter etwas, bleibt das Giebelhaus.
+    /// </summary>
+    static List<(Haus H, Stueck S, Parzelle P)> EckenLVerteilen(List<(Haus H, Stueck S, Parzelle P)> roh,
+        Dictionary<int, (double Ox, double Oz, double Ex, double Ez, double Tx, double Tz)> rahmen, IReadOnlyList<KernRechteck> grund)
+    {
+        if (rahmen.Count == 0) return roh;
+        var weg = new HashSet<int>();
+        var neu = new Dictionary<int, Haus>();
+        bool Kulisse(int i) => roh[i].S.Art == Art.Kulisse && roh[i].S.Volk is null && roh[i].H.Einwohnerhaus == 0;
+        const double platz = 8;   // die Ecke selbst (= Zeilenplan.Tiefe): Parzelle 8 × 8 m
+        foreach (var (k, f) in rahmen.OrderBy(x => x.Key))
+        {
+            if (!Kulisse(k) || (Zeilenplan.Streuwert(roh[k].H.Parzelle + "|eckl") >> 8) % 2 != 0) continue;
+            (double U, double V) Lok(double x, double z) => ((x - f.Ox) * f.Ex + (z - f.Oz) * f.Ez, (x - f.Ox) * f.Tx + (z - f.Oz) * f.Tz);
+            int n1 = -1, n2 = -1;
+            double w1 = 0, w2 = 0;   // Breite und Tiefe des Hauses: bis zum fernen Ende des Nachbarn
+            for (var i = 0; i < roh.Count; i++)
+            {
+                if (i == k || weg.Contains(i) || !Kulisse(i) || roh[i].H.EckGiebel != 0) continue;
+                var h = roh[i].H;
+                var punkte = new[] { 0.0, h.Breite }.SelectMany(a => new[] { 0.0, h.TiefeWirksam }.Select(b => Lok(h.Ox + h.Ex * a + h.Tx * b, h.Oz + h.Ez * a + h.Tz * b))).ToList();
+                var (u0, u1, v0, v1) = (punkte.Min(q => q.U), punkte.Max(q => q.U), punkte.Min(q => q.V), punkte.Max(q => q.V));
+                // Die Fronten zweier Straßen liegen nicht ganz auf einer Linie (Straßenbreiten): bis 2,5 m Abstand zur Ecke und 3 m Versatz nach vorn gelten noch als Nachbar
+                if (u0 is >= platz - 0.1 and <= platz + 2.5 && v0 is >= -3.0 and <= 0.6 && v1 is >= 4 and <= 9.5 && u1 - u0 is >= 3.9 and <= 8.1) { n1 = i; w1 = u1; }
+                else if (v0 is >= platz - 0.1 and <= platz + 2.5 && u0 is >= -3.0 and <= 0.6 && u1 is >= 4 and <= 9.5 && v1 - v0 is >= 3.9 and <= 8.1) { n2 = i; w2 = v1; }
+            }
+            if (w1 / Fuellhaeuser.EckMass is < 0.8 or > 1.25 || w2 / Fuellhaeuser.EckMass is < 0.8 or > 1.25) continue;
+            if (n1 < 0 || n2 < 0) continue;
+            // der Raum dahinter (u von 8 bis 8 + w1, v von 8 bis 8 + w2) muss frei sein von anderen Häusern und Grundstücken
+            var frei = true;
+            var anderer = roh.Select((r, i) => (r.H, i)).Where(x => x.i != k && x.i != n1 && x.i != n2 && !weg.Contains(x.i)).Select(x => new KernRechteck(x.H.Ox, x.H.Oz, x.H.Ex, x.H.Ez, x.H.Tx, x.H.Tz, x.H.Breite, x.H.TiefeWirksam))
+                .Concat(grund).ToList();
+            // das ganze Haus (Flügel A: u ab 6, Flügel B: v ab 6) im Meterraster, bis 0,3 m vom Rand
+            for (var u = 0.3; u < w1 && frei; u += 0.6)
+                for (var v = 0.3; v < w2; v += 0.6)
+                {
+                    if (u < 6 && v < 6) continue;   // der Platz an der Ecke
+                    var (x, z) = (f.Ox + f.Ex * u + f.Tx * v, f.Oz + f.Ez * u + f.Tz * v);
+                    if (anderer.Any(r => Innen(r, x, z))) { frei = false; break; }
+                }
+            if (!frei) continue;
+            var art = Fuellhaeuser.EckL[(int)((Zeilenplan.Streuwert(roh[k].H.Parzelle + "|eckldach") >> 8) % (uint)Fuellhaeuser.EckL.Length)];
+            weg.Add(n1); weg.Add(n2);
+            neu[k] = roh[k].H with { Modul = art.Modul, Ox = f.Ox, Oz = f.Oz, Ex = f.Ex, Ez = f.Ez, Tx = f.Tx, Tz = f.Tz, Breite = w1, Tiefe = w2, VolkFest = true };
+        }
+        var aus = new List<(Haus H, Stueck S, Parzelle P)>(roh.Count);
+        for (var i = 0; i < roh.Count; i++)
+        {
+            if (weg.Contains(i)) continue;
+            aus.Add(neu.TryGetValue(i, out var h) ? (h, roh[i].S, roh[i].P) : roh[i]);
         }
         return aus;
     }

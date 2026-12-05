@@ -19,7 +19,11 @@ namespace Reichsgilde;
 public static class Fuellhaeuser
 {
     /// <summary>Ein Füllhaus-Modell: Name der Datei (ohne Stufe), natürliche Breite (m), Tiefe 8 m wie alle Häuser.</summary>
-    public sealed record Art(string Modul, float Breite, bool Stroh);
+    public sealed record Art(string Modul, float Breite, bool Stroh, string? DateiName = null)
+    {
+        /// <summary>Name der Modelldatei ohne Stufe (<c>gebaeude/fuellhaus/&lt;Datei&gt;_lod0.glb</c>).</summary>
+        public string Datei => DateiName ?? Modul;
+    }
 
     /// <summary>Die acht Modelle für Menschen (Dateien <c>gebaeude/fuellhaus/f_&lt;modul&gt;_lod0|1|2.glb</c>), mit ihren Breiten aus den Dateien.</summary>
     public static readonly Art[] Alle =
@@ -27,6 +31,18 @@ public static class Fuellhaeuser
         new("f_g4_stroh", 5f, true), new("f_g4_ziegel", 6f, false), new("f_g6_stroh", 7.5f, true), new("f_g8_ziegel", 8.5f, false),
         new("f_t6_stroh", 10f, true), new("f_t6_ziegel", 8.5f, false), new("f_t8_stroh", 10.5f, true), new("f_t8_ziegel", 12f, false),
     };
+
+    /// <summary>
+    /// Das L-Eckhaus (Nutzer, 05.12.2026) für rechtwinklige Kreuzungsecken: 14 × 14 m, Ursprung an der Kreuzungsecke, Giebel zu beiden Straßen, an der Ecke ein
+    /// offener Platz von 6 × 6 m (<see cref="EckPlatz"/>). Es ersetzt auf Wurf das Giebelhaus der Ecke, wenn die Nachbarn der Zeilen Platz machen.
+    /// </summary>
+    public static readonly Art[] EckL = { new("f_eckl_ziegel", 14f, false, "eckhaus_mensch_l_ziegel"), new("f_eckl_stroh", 14f, true, "eckhaus_mensch_l_stroh") };
+
+    /// <summary>Seitenlänge des Eckhauses im Modell (m) und Kantenlänge des Platzes an der Kreuzungsecke (m).</summary>
+    public const double EckMass = 14, EckPlatz = 6;
+
+    /// <summary>Ist das Modul ein L-Eckhaus?</summary>
+    public static bool IstEckL(string modul) => Array.Exists(EckL, a => a.Modul == modul);
 
     /// <summary>Jedes dritte Haus.</summary>
     public const uint Nenner = 3;
@@ -43,10 +59,12 @@ public static class Fuellhaeuser
     /// <summary>Nur zum Messen (Startoption <c>--fuelltest=1</c>): jedes Haus ist ein Füllhaus, ohne Obergrenze.</summary>
     public static bool Voll { get; set; }
 
+    // Hinweis: Das niedrigste Bit des FNV-Streuwerts hängt nur von der Zahl der ungeraden Zeichen ab (Zeilenplan.Streuwert); für Ja/Nein-Würfe darum höhere Bits (>> 8).
+
     /// <summary>Ist das Modul ein Füllhaus (Name beginnt mit „f_“; die Zeilenmodule heißen „k_…“, „seite_…“)?</summary>
     public static bool Ist(string modul) => modul.StartsWith("f_", StringComparison.Ordinal);
 
-    public static Art? Von(string modul) => Array.Find(Alle, a => a.Modul == modul);
+    public static Art? Von(string modul) => Array.Find(Alle, a => a.Modul == modul) ?? Array.Find(EckL, a => a.Modul == modul);
 
     /// <summary>
     /// Welche Häuser einer Zeile (in der Reihenfolge entlang der Front) Füllhäuser sind, nach dem Streuwert ihres Schlüssels (Parzelle und Stelle) und
@@ -80,5 +98,5 @@ public static class Fuellhaeuser
 
     /// <summary>Wollen zwei benachbarte Füllhäuser der Breiten <paramref name="a"/> und <paramref name="b"/> ein Haus werden (Summe im Bereich, Wurf des Schlüssels)?</summary>
     public static bool Paar(double a, double b, string schluessel) =>
-        a + b >= PaarMin - 1e-6 && a + b <= PaarMax + 1e-6 && Zeilenplan.Streuwert(schluessel + "|fuellpaar") % 2 == 0;
+        a + b >= PaarMin - 1e-6 && a + b <= PaarMax + 1e-6 && (Zeilenplan.Streuwert(schluessel + "|fuellpaar") >> 8) % 2 == 0;
 }

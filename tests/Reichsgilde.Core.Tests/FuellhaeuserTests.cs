@@ -29,13 +29,13 @@ static class FuellhaeuserTests
         var (dx, dz) = (x - h.Ox, z - h.Oz);
         var u = dx * h.Ex + dz * h.Ez;
         var w = dx * h.Tx + dz * h.Tz;
-        return u > rand && u < h.Breite - rand && w > rand && w < Zeilenplan.Tiefe - rand;
+        return u > rand && u < h.Breite - rand && w > rand && w < h.TiefeWirksam - rand;
     }
 
     static IEnumerable<(double X, double Z)> Proben(Zeilenbelegung.Haus h)
     {
         foreach (var u in new[] { 0.3, h.Breite / 2, h.Breite - 0.3 })
-            foreach (var w in new[] { 0.3, Zeilenplan.Tiefe / 2, Zeilenplan.Tiefe - 0.3 })
+            foreach (var w in new[] { 0.3, h.TiefeWirksam / 2, h.TiefeWirksam - 0.3 })
                 yield return (h.Ox + h.Ex * u + h.Tx * w, h.Oz + h.Ez * u + h.Tz * w);
     }
 
@@ -76,7 +76,7 @@ static class FuellhaeuserTests
         {
             var f = Koeln.Value.Fronten;
             var plan = Plan(Start(f));
-            var fuell = plan.Where(h => Fuellhaeuser.Ist(h.Modul)).ToList();
+            var fuell = plan.Where(h => Fuellhaeuser.Ist(h.Modul) && !Fuellhaeuser.IstEckL(h.Modul)).ToList();
             var anteil = fuell.Count / (double)plan.Count;
             Pruefe.Wahr(anteil > 0.2 && anteil < 0.4, $"Anteil Füllhäuser {anteil:0.00} ({fuell.Count} von {plan.Count})");
             foreach (var h in fuell)
@@ -102,7 +102,7 @@ static class FuellhaeuserTests
             Pruefe.Gleich(string.Join(";", plan), string.Join(";", Plan(Start(f))), "fest");
         }),
 
-        ("Füllhäuser Köln: keine Überlappung (auch mit den gewöhnlichen Häusern), die Fläche der Plätze bleibt ganz belegt (Breite in der Summe gleich)", () =>
+        ("Füllhäuser Köln: keine Überlappung (auch mit den gewöhnlichen Häusern), die Mitte jedes gewöhnlichen Hauses bleibt belegt", () =>
         {
             var f = Koeln.Value.Fronten;
             var mit = Plan(Start(f));
@@ -117,7 +117,6 @@ static class FuellhaeuserTests
                 var (mx, mz) = h.Mitte;
                 Pruefe.Wahr(mit.Any(m => Innen(m, mx, mz, 0)), $"Mitte von {h.Parzelle} ist belegt");
             }
-            Pruefe.Gleich(Math.Round(ohne.Sum(h => h.Breite), 3), Math.Round(mit.Sum(h => h.Breite), 3), "Summe der Breiten");
         }),
 
         ("Füllhäuser: Einwohnerhäuser und Kulissen mit festem Volk bleiben gewöhnliche Häuser, die Nachbarn eines Füllhauses sehen es als Nachbar", () =>
@@ -135,6 +134,59 @@ static class FuellhaeuserTests
                 var rechts = alle.Any(o => o != h && Innen(o, h.Ox + h.Ex * (h.Breite + 0.4) + h.Tx * 4, h.Oz + h.Ez * (h.Breite + 0.4) + h.Tz * 4, 0));
                 Pruefe.Gleich(links, h.NachbarLinks, "Nachbar links " + h.Parzelle);
                 Pruefe.Gleich(rechts, h.NachbarRechts, "Nachbar rechts " + h.Parzelle);
+            }
+        }),
+
+        ("L-Eckhaus Köln: ersetzt auf Wurf das Giebelhaus der Ecke, beide Dachvarianten und beide Eckarten kommen vor, Nachbarn machen Platz, keine Überlappung, fest bei jeder Rechnung", () =>
+        {
+            var f = Koeln.Value.Fronten;
+            var plan = Plan(Start(f));
+            var ohne = Plan(Start(f), false);
+            var ls = plan.Where(h => Fuellhaeuser.IstEckL(h.Modul)).ToList();
+            var ecken = ohne.Where(h => h.EckGiebel > 0).Select(h => h.Parzelle).ToHashSet();
+            Pruefe.Wahr(ls.Count > 0, "Köln hat L-Eckhäuser");
+            var wuerfe = ecken.Select(e => (int)((Zeilenplan.Streuwert(e + "|eckldach") >> 8) % (uint)Fuellhaeuser.EckL.Length)).Distinct().Count();
+            Pruefe.Gleich(2, wuerfe, "beide Dachvarianten werden gewürfelt (Ziegel und Stroh)");
+            Pruefe.Wahr(plan.Count(h => h.EckGiebel > 0 && h.Modul == "k_g8") > 0, "auch Giebelhäuser an Ecken bleiben");
+            Pruefe.Wahr(ls.All(h => ecken.Contains(h.Parzelle)), "L nur an Ecken");
+            foreach (var h in ls)
+            {
+                Pruefe.Wahr(h.VolkFest && h.Satz == "mensch_s1" && h.Einwohnerhaus == 0, "Kulisse, Mensch");
+                Pruefe.Wahr(h.Breite >= 11.1 && h.Breite <= 17.6 && h.TiefeWirksam >= 11.1 && h.TiefeWirksam <= 17.6, $"{h.Parzelle}: {h.Breite} × {h.TiefeWirksam}");
+                // Streckung 0,8 bis 1,25 (Modell 14 × 14 m)
+                Pruefe.Wahr(h.Breite / Fuellhaeuser.EckMass is >= 0.8 and <= 1.25 && h.TiefeWirksam / Fuellhaeuser.EckMass is >= 0.8 and <= 1.25, "Streckung " + h.Parzelle);
+            }
+            // keine Überlappung: Proben im Flügel A (u ab 6) und im Flügel B (v ab 6) gegen alle anderen Häuser
+            foreach (var l in ls)
+            {
+                var punkte = new List<(double, double)>();
+                foreach (var fu in new[] { 0.1, 0.5, 0.9 })
+                    foreach (var fv in new[] { 0.1, 0.5, 0.9 })
+                    {
+                        var (ua, va) = (6 + (l.Breite - 6) * fu, l.TiefeWirksam * fv);     // Flügel A
+                        var (ub, vb) = (6 * fu, 6 + (l.TiefeWirksam - 6) * fv);            // Flügel B
+                        punkte.Add((l.Ox + l.Ex * ua + l.Tx * va, l.Oz + l.Ez * ua + l.Tz * va));
+                        punkte.Add((l.Ox + l.Ex * ub + l.Tx * vb, l.Oz + l.Ez * ub + l.Tz * vb));
+                    }
+                foreach (var o in plan.Where(o => o != l))
+                    foreach (var (x, z) in punkte)
+                    {
+                        var (dx, dz) = (x - o.Ox, z - o.Oz);
+                        var (u, w) = (dx * o.Ex + dz * o.Ez, dx * o.Tx + dz * o.Tz);
+                        Pruefe.Wahr(!(u > 0.05 && u < o.Breite - 0.05 && w > 0.05 && w < o.TiefeWirksam - 0.05), $"{l.Parzelle} durchdringt {o.Parzelle}");
+                    }
+            }
+            Pruefe.Gleich(string.Join(";", plan), string.Join(";", Plan(Start(f))), "fest");
+            // Der Platz an der Ecke (u und v unter 6) bleibt frei von Häusern
+            foreach (var l in ls)
+            {
+                var (x, z) = (l.Ox + l.Ex * 3 + l.Tx * 3, l.Oz + l.Ez * 3 + l.Tz * 3);
+                foreach (var o in plan.Where(o => o != l))
+                {
+                    var (dx, dz) = (x - o.Ox, z - o.Oz);
+                    var (u, w) = (dx * o.Ex + dz * o.Ez, dx * o.Tx + dz * o.Tz);
+                    Pruefe.Wahr(!(u > 0 && u < o.Breite && w > 0 && w < o.TiefeWirksam), $"Platz von {l.Parzelle} frei");
+                }
             }
         }),
     };
