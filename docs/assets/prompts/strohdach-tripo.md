@@ -1,0 +1,22 @@
+# Strohdach aus Tripo auf dem Zeilenhaus (Pilot, Häuser-Plan 06.12.2026)
+
+Kein neuer Tripo-Aufruf: Quelle ist die Rohdatei eines früheren Wurfs, unverändert gesichert.
+
+## Quelle
+
+- Tripo-Wurf `f_g6_stroh A` (Pilot v2 der Füllhäuser Mensch), Task-ID `01a245a7-920b-7860-a0be-0e858b9ad244` (Materialname `tripo_material_<Task-ID>` in der GLB), Tripo-Abo des Nutzers, kommerzielle Nutzung erlaubt (AGB 5.2.2; siehe Bereichsdatei modelle.md).
+- Rohdatei `c_f_g6_stroh_A_roh.glb` (SHA-256 `7f3b24ff38f09df8dc4baa2657cb0a0af1b794c0de89353c5f70b06443bf6d9c`; Kopie im Archiv `strohdach_quellen_0612`, nicht im Repository) und die eingebettete Textur `c_f_g6_stroh_A_roh_textur.jpg` (2048 x 2048, unverändert herausgeschrieben).
+
+## Nutzerentscheidung (06.12.2026, wörtlich)
+
+„wir behalten unsere Häuser. Das Einzige, was wir davon ersetzen werden, sind die Dächer, weil zum Beispiel das Strohdach, das gefällt mir richtig gut von Tripo. … änderst auch nichts an der Polygonanzahl. Und die Textur werden wir dafür auch nehmen. Das betrifft jetzt aber auch nur das mit den Heudächern.“
+
+## Verfahren „Hautübertrag“ (`tools/modelle/neubau/tripo_dach.py`)
+
+1. Strohdreiecke je Dachseite auswählen (alle drei Ecken im Fell der Dachebene, Oberseite, unterhalb des Tripo-Firstbalkens, ohne graue Dreiecke des Windbretts und des Schornsteins nach der Texturfarbe).
+2. Je Dachseite eine Ebene fitten; jede Ecke bekommt (s entlang der Traufe, q hangaufwärts, h Abstand zur Ebene).
+3. Auf der Dachseite des Zielmoduls (`zeile_module.giebel_dach_seiten`) neu setzen: s und q auf den Dachrahmen des Moduls gestreckt (Faktoren kL, kR im Bericht), h mit dem geometrischen Mittel beider Maßstäbe, nach unten auf 5 cm über den Bohlen geklemmt. Gleiche Ecken, gleiche Dreiecke, gleiche UV, gleiche Textur; nichts zerschnitten außer der Auswahl.
+4. Eigene Firstkappe (Wulstprofil, 128 Dreiecke) mit einem Ausschnitt derselben Tripo-Textur statt des Tripo-Firstbalkens. Weiche Verdeckung je Ecke in COLOR.
+5. Fernstufe (Zoom über 60): Decimate-Modifikator 0,5 auf dem Fell.
+
+Prüfung: `tools/modelle/neubau/tripo_dach_pruefung.py`.

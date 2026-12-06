@@ -1,0 +1,52 @@
+// Strohdächer der Häuserzeilen (Tripo-Dach per Hautübertrag, Stadtansicht.Zeilen.cs, tools/modelle/neubau/tripo_dach.py).
+// Vorlage ist fuellhaus.gdshader: die Albedo ist die handgemalte Tripo-Textur der Dachinseln (keine Ebene, keine Trim-Bänder), die weiche
+// Verdeckung (Höhlungen im Stroh) liegt je Ecke in COLOR, kein UV2. Schnee, Nässe und Ruß wie dort: wetter_flaeche (wetter.gdshaderinc) mit den
+// globalen Werten wetter_schnee, wetter_dach und wetter_flaechen, das steile Strohdach hält den Schnee wie ein flaches (stroh_dach = 1);
+// russ_tint tönt die Farbe (Brandschaden, 1 = ohne). Beidseitig (cull_disabled), weil die Strohhalme dünne Flächen sind.
+// Keine festen Farben außer denen der Wetterfunktion; der Pixel-Look ist die niedrige Auflösung des ganzen Bildes und braucht hier nichts.
+shader_type spatial;
+render_mode cull_disabled;
+
+#include "res://assets/shader/wetter.gdshaderinc"
+
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
+uniform float rauheit = 0.95;
+uniform float ao_staerke = 1.0;                           // 0 = keine eingemalte Verdeckung aus COLOR
+uniform float ao_licht = 0.5;                             // Wie stark die Verdeckung auch das Licht dämpft (wie AOLightAffect)
+uniform vec3 russ_tint : source_color = vec3(1.0);        // Brandschaden; 1 = ohne
+uniform float wetter_an = 1.0;                            // 0 für Innenansichten (kein Wetter im Haus)
+
+varying vec3 welt_ort;
+varying vec3 welt_normale;
+varying float fuss_hoehe;
+
+void vertex() {
+	welt_ort = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	welt_normale = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	fuss_hoehe = VERTEX.y;
+}
+
+void fragment() {
+	vec3 farbe = texture(albedo_tex, UV).rgb * russ_tint;
+	float rau = rauheit;
+	vec3 schimmer = vec3(0.0);
+	float schnee = 0.0;
+	if (wetter_an > 0.5) {
+		vec3 wn = normalize(welt_normale);
+		// wie im Trim-Shader: das steile Strohdach hält den Schnee wie ein flaches (Normale für das Wetter aufgerichtet)
+		if (wn.y > 0.2) wn = normalize(wn + vec3(0.0, 0.45 + 0.9 * step(0.001, wetter_dach), 0.0));
+		vec3 wn_neu = wn;
+		vec2 quer = normalize(vec2(-wn.z, wn.x) + vec2(0.0001, 0.0));
+		vec2 dach = vec2(dot(welt_ort.xz, quer), welt_ort.y / max(sqrt(max(1.0 - wn.y * wn.y, 0.0)), 0.35));
+		vec3 trocken = farbe;
+		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0, 1.0, 0.5, fuss_hoehe, TIME, false);
+		if (wn_neu != wn) NORMAL = normalize(mat3(VIEW_MATRIX) * wn_neu);
+		if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)));
+	}
+	ALBEDO = farbe;
+	EMISSION = schimmer;
+	ROUGHNESS = rau;
+	METALLIC = 0.0;
+	AO = mix(mix(1.0, COLOR.r, ao_staerke), 1.0, schnee);   // Schnee deckt die eingemalte Verdeckung
+	AO_LIGHT_AFFECT = ao_licht;
+}

@@ -20,11 +20,18 @@ public partial class Stadtansicht
     private static readonly string? ZeilenProbe = NeubauOption("--zeilenprobe");
 
     /// <summary>Netzdaten eines Moduls: je Fläche die Arrays und die Art (trim, kante, fenster).</summary>
-    private sealed record ZeilenModul(List<(Godot.Collections.Array Felder, string Art)> Flaechen, Vector3? Tuer);
+    private sealed record ZeilenModul(List<(Godot.Collections.Array Felder, string Art)> Flaechen, Vector3? Tuer,
+        Godot.Collections.Array? Dach = null, Godot.Collections.Array? DachFern = null);
 
     private readonly Dictionary<string, Dictionary<string, ZeilenModul>> _zeilenSaetze = new();
     private readonly List<ShaderMaterial> _zeilenStoffe = new();
-    private ShaderMaterial? _zeilenTrim, _zeilenKante;
+    private ShaderMaterial? _zeilenTrim, _zeilenKante, _zeilenStroh;
+    /// <summary>Strohdächer (Tripo, Hautübertrag; <c>tools/modelle/neubau/tripo_dach.py</c>): je Zeile ein Knoten „Dach“ (nah) und „DachFern“ (halbe Dreieckszahl, ab Zoom <see cref="BaumNahBis"/>).</summary>
+    private readonly List<(MeshInstance3D Nah, MeshInstance3D Fern)> _zeilenDaecher = new();
+    private bool _zeilenDachNah = true;
+    /// <summary>Startoption <c>--strohdach=0</c>: die alte Deckung aus dem Trim-Sheet statt des Tripo-Strohdachs (zum Vergleichen).</summary>
+    private static readonly bool StrohdachAus = NeubauOption("--strohdach") == "0";
+    private const string StrohdachOrdner = "gebaeude/zeilen/strohdach_";
 
     /// <summary>Die Module eines Satzes aus der GLB (einmal gelesen).</summary>
     private Dictionary<string, ZeilenModul>? ZeilenModule(string satz)
@@ -34,22 +41,64 @@ public partial class Stadtansicht
         if (szene is null) return null;
         var wurzel = szene.Instantiate<Node3D>();
         var module = new Dictionary<string, ZeilenModul>();
+        var daecher = StrohdaecherLesen(satz);
         foreach (var kind in wurzel.GetChildren())
         {
             if (kind is not MeshInstance3D { Mesh: ArrayMesh netz } teil) continue;
             var flaechen = new List<(Godot.Collections.Array, string)>();
+            // Hat das Modul ein Tripo-Strohdach („k_g6“, „k_g6_a“ … → „k_g6_dach“), fällt die alte Deckung samt First weg (Material „Stroh“); die Bohlen darunter bleiben
+            var dachName = string.Join("_", teil.Name.ToString().Split('_').Take(2));
+            var hatDach = daecher.TryGetValue(dachName, out var dach);
             for (var i = 0; i < netz.GetSurfaceCount(); i++)
             {
                 var name = netz.SurfaceGetMaterial(i)?.ResourceName ?? "";
+                if (hatDach && name is "Stroh" or "Strohkante") continue;
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
                 if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
                 flaechen.Add((netz.SurfaceGetArrays(i), art));
             }
             var tuerKnoten = wurzel.GetNodeOrNull<Node3D>("Tuer_" + teil.Name);
-            module[teil.Name] = new ZeilenModul(flaechen, tuerKnoten?.Position);
+            module[teil.Name] = new ZeilenModul(flaechen, tuerKnoten?.Position, hatDach ? dach.Nah : null, hatDach ? dach.Fern : null);
         }
         wurzel.QueueFree();
         return _zeilenSaetze[satz] = module;
+    }
+
+    /// <summary>Die Tripo-Strohdächer eines Satzes (Knoten „&lt;modul&gt;_dach“ und „&lt;modul&gt;_dach_fern“ der Datei <c>strohdach_&lt;satz&gt;.glb</c>), leer ohne Datei.</summary>
+    private Dictionary<string, (Godot.Collections.Array Nah, Godot.Collections.Array Fern)> StrohdaecherLesen(string satz)
+    {
+        var aus = new Dictionary<string, (Godot.Collections.Array, Godot.Collections.Array)>();
+        if (StrohdachAus || !ResourceLoader.Exists($"res://assets/modelle/{StrohdachOrdner}{satz}.glb") || Modell(StrohdachOrdner + satz) is not { } szene) return aus;
+        var wurzel = szene.Instantiate<Node3D>();
+        foreach (var kind in wurzel.GetChildren())
+        {
+            var name = kind.Name.ToString();
+            if (kind is not MeshInstance3D { Mesh: ArrayMesh netz } || !name.EndsWith("_dach") || netz.GetSurfaceCount() == 0) continue;
+            var fern = wurzel.GetNodeOrNull<MeshInstance3D>(name + "_fern")?.Mesh as ArrayMesh;
+            aus[name] = (netz.SurfaceGetArrays(0), (fern ?? netz).SurfaceGetArrays(0));
+        }
+        wurzel.QueueFree();
+        return aus;
+    }
+
+    /// <summary>Das Material der Strohdächer: <c>strohdach.gdshader</c> mit der Tripo-Textur, Schnee, Nässe und Ruß-Tönung.</summary>
+    private ShaderMaterial ZeilenStrohStoff()
+    {
+        if (_zeilenStroh is not null) return _zeilenStroh;
+        var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/strohdach.gdshader"), ResourceName = "Strohdach" };
+        stoff.SetShaderParameter("albedo_tex", NeubauTextur<Texture2D>("strohdach_tripo_albedo.jpg"));
+        return _zeilenStroh = stoff;
+    }
+
+    /// <summary>Jedes Bild: Stufe der Strohdächer nach dem Zoom (wie die Bäume: nah bis <see cref="BaumNahBis"/> mit Spielraum, mit Perspektive immer nah).</summary>
+    private void ZeilenDaecherAktualisieren()
+    {
+        if (_zeilenDaecher.Count == 0) return;
+        var nah = _kamera.Projection == Camera3D.ProjectionType.Perspective || _kamera.Size <= (_zeilenDachNah ? BaumNahBis + BaumSpielraum : BaumNahBis - BaumSpielraum);
+        if (nah == _zeilenDachNah) return;
+        _zeilenDachNah = nah;
+        _zeilenDaecher.RemoveAll(d => !IsInstanceValid(d.Nah));
+        foreach (var (n, f) in _zeilenDaecher) { n.Visible = nah; f.Visible = !nah; }
     }
 
     /// <summary>Das Material der Zeilen (eins für alle Zeilen, bzw. die Kantenvariante): Arrays der Häuser, AO-Array der Zeilen.</summary>
@@ -109,6 +158,8 @@ public partial class Stadtansicht
         var knoten = new Node3D { Name = "Zeile_" + kennung };
         AddChild(knoten);
         var sammler = new Dictionary<string, ZeilenSammler> { ["trim"] = new(), ["kante"] = new(), ["fenster"] = new() };
+        var dachNah = new ZeilenSammler();
+        var dachFern = new ZeilenSammler();
         var tueren = 0;
         // Fenster-Varianten (Lochbilder): je Körper fest aus Kennung und Parzelle, nie zweimal dieselbe nebeneinander; Seitenstücke
         // für sich. Gibt es in der GLB keine Varianten (Objekte „<modul>_a“ …), bleibt es beim Modul ohne Zusatz.
@@ -150,6 +201,11 @@ public partial class Stadtansicht
             var lage = ZeilenLage(l, y);
             foreach (var (felder, art) in modul.Flaechen)
                 sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
+            if (modul.Dach is not null && modul.DachFern is not null)
+            {
+                dachNah.Hinzu(modul.Dach, lage, Colors.White, Colors.White);
+                dachFern.Hinzu(modul.DachFern, lage, Colors.White, Colors.White);
+            }
             // Körper (Haus) oder Seitenstück?
             var koerper = Zeilenplan.Breite(l.Modul) > 0 && l.Parzelle >= 0;
             var gerade = ZeilenLage(l with { Gespiegelt = false }, y);   // ohne Spiegelung: für Türknoten und Sperrfläche
@@ -175,6 +231,20 @@ public partial class Stadtansicht
             netz.SurfaceSetMaterial(flaeche, art switch { "kante" => ZeilenStoff(true), "fenster" => FensterStoff(Fenstergruppe.Wohnen), _ => ZeilenStoff(false) });
         }
         knoten.AddChild(new MeshInstance3D { Name = "Netz", Mesh = netz });
+        if (!dachNah.Leer)
+        {
+            // Strohdächer der Zeile: ein Netz nah, eins fern (halbe Dreieckszahl), je ein Zeichenaufruf; der Zoom wählt (ZeilenDaecherAktualisieren)
+            MeshInstance3D DachKnoten(string name, ZeilenSammler sam, bool sichtbar)
+            {
+                var m = new ArrayMesh { ResourceName = name + "_" + kennung };
+                sam.Anhaengen(m, false);
+                m.SurfaceSetMaterial(0, ZeilenStrohStoff());
+                var k = new MeshInstance3D { Name = name, Mesh = m, Visible = sichtbar };
+                knoten.AddChild(k);
+                return k;
+            }
+            _zeilenDaecher.Add((DachKnoten("Dach", dachNah, _zeilenDachNah), DachKnoten("DachFern", dachFern, !_zeilenDachNah)));
+        }
         GD.Print($"[zeilen] {kennung}: {lagen.Count} Module, {lagen.Count(l => Zeilenplan.Breite(l.Modul) > 0 && l.Parzelle >= 0)} Häuser, "
                  + $"{netz.GetSurfaceCount()} Flächen, {sammler.Values.Sum(s => s.Dreiecke)} Dreiecke, {tueren} Türen, {variantenGenutzt} Module mit Variante"
                  + (gewaehlt.Count > 0 ? ": " + string.Join(" ", gewaehlt.Values) : ""));
@@ -290,6 +360,12 @@ public partial class Stadtansicht
         string K(int breite) => Zeilenplan.Koerper(Zeilenplan.Zeilenart.Kulisse, breite);
         var anfang = (ort.X - 18, ort.Y + 8);
         var knick = (ort.X + 8, ort.Y + 8);
+        if (teile[0] == "6")
+        {
+            // gerade Zeile aus vier Giebelhäusern von 6 m (Pilot Strohdach): Zeile 40 m nach Osten, die Häuser stehen links (nördlich)
+            ZeileBauen("Probe", new List<(float, float)> { (ort.X - 14, ort.Y + 8), (ort.X + 14, ort.Y + 8) }, true, new List<Zeilenplan.Haus> { new(s, B(6)), new(s, B(6)), new(s, B(6)), new(s, B(6)) });
+            return;
+        }
         if (teile[0] == "2")
         {
             // schräger Knick: 45° nach links, Innenwinkel 135° – je Schenkel bleiben 3,3 m frei, dort steht das Keilstück
