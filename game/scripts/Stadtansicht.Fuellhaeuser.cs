@@ -127,7 +127,8 @@ public partial class Stadtansicht
         // Der Knoten gleicht die Streckung des Hauses aus: darin gelten Meter (u entlang der Vorderseite, −z in die Tiefe)
         var platz = new Node3D { Name = "Platz", Transform = new Transform3D(Basis.FromScale(new Vector3(1f / sx, 1f, 1f / sz)), Vector3.Zero) };
         wurzel.AddChild(platz);
-        var stoff = new StandardMaterial3D { ResourceName = gruen ? "Platz Gras" : "Platz Pflaster", Roughness = 1f, AlbedoColor = gruen ? new Color(0.24f, 0.33f, 0.14f) : new Color(0.39f, 0.35f, 0.30f) };
+        var stoff = new ShaderMaterial { ResourceName = gruen ? "Platz Gras" : "Platz Pflaster", Shader = GD.Load<Shader>("res://assets/shader/eckplatz.gdshader") };   // mit Wetter: Schnee im Winter
+        stoff.SetShaderParameter("albedo_farbe", gruen ? new Color(0.24f, 0.33f, 0.14f) : new Color(0.39f, 0.35f, 0.30f));
         platz.AddChild(new MeshInstance3D { Name = "Boden", Mesh = new PlaneMesh { Size = new Vector2(breite, tiefe) }, MaterialOverride = stoff, Position = new Vector3(breite / 2f, 0.04f, -tiefe / 2f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         var teile = gruen
             ? new[] { ("natur/natur_original_baeume", "Apfel1"), ("natur/natur_original_baeume", "Kirsche1"), ("props/props_gegenstaende", "Bank1"), ("natur/natur_original_baeume", "Holunder1") }
