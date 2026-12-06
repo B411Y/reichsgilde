@@ -55,6 +55,63 @@ static class GreyboxTests
         return k;
     }
 
+    static void ProbeplanBauen(Stadtwirtschaft w)
+    {
+        var plan = Probeplan();
+        Pruefe.Gleich(21, plan.Count);
+        foreach (var p in plan)
+            Pruefe.Gleich(null, w.Bauen.PlatzVerboten(p.Befehl()), $"{p.Art} in {p.Zone} bei {p.X}/{p.Z}, {p.Grad}°");
+        foreach (var p in plan.Where(p => p.Art == "Stadthof"))
+            Pruefe.Gleich((Lage.Kern, "K1"), (Karte().ZoneBei(p.X, p.Z)!.Art, p.Zone)); // seit den Häuserzeilen (22.11.2026) im Kern K1, seit 16.11.2026 im Kern K4 (vorher im Hof vor der Westmauer)
+
+        var werkstatt = Reich(w, "Haus Esse");
+        var n = 0;
+        foreach (var p in plan)
+        {
+            var bauherr = p.Art == "Werkstatt" ? werkstatt : Reich(w, $"Haus Bau {++n}");
+            var e = w.Ausfuehren(bauherr, p.Befehl());
+            Pruefe.Wahr(e.Erfolg, $"{p.Art} in {p.Zone}: {e.Meldung}");
+        }
+        Pruefe.Gleich(8, w.Bauen.Grundstuecke.Count(g => g.Art == Grundstuecksart.Werkstatt));
+        Pruefe.Gleich(8, w.Bauen.Grundstuecke.Select(g => g.Betrieb).Where(b => b is not null).Distinct().Count()); // eindeutige Namen
+    }
+
+    static void ProbeplanAbwandeln(Stadtwirtschaft w)
+    {
+        var b = w.Bauen;
+        foreach (var p in Probeplan())
+        {
+            var (vx, vz) = p.Vorne;
+            Pruefe.Wahr(b.PlatzVerboten(p.Befehl(8 * vx, 8 * vz)) is not null, $"{p.Art} in {p.Zone} 8 m auf die Straße geschoben");
+            Pruefe.Wahr(b.PlatzVerboten(p.Befehl(300, 0)) is not null, $"{p.Art} in {p.Zone} weit draußen");
+            if (p.Art == "Werkstatt" && Karte().ZoneBei(p.X, p.Z)!.Art != Lage.Kern) // in Kernlage darf dort auch ein Stadthof stehen
+                Pruefe.Gleich("Ein Stadthof steht nur in Kernlage oder am Mauerring.", b.PlatzVerboten(new WohnhausBauen(4, p.X, p.Z, p.Grad / 90)));
+        }
+        // Auf einem Gebäude der Karte (bis 16.11.2026 der Werkstattplatz der Gießerei Eisenbart)
+        var rathaus = Karte().Gebaeude.First(g => g.Katalog == "rathaus").Grundriss!.Value;
+        Pruefe.Wahr(b.PlatzVerboten(new WohnhausBauen(1, rathaus.X, rathaus.Z, 0)) is not null, "auf dem Rathaus");
+
+        // Rücken zur Straße: mindestens ein Gebäude des Probeplans hat hinter sich keine Straße – umgedreht wird es abgewiesen.
+        var umgedreht = Probeplan().Select(p => b.PlatzVerboten(p.Befehl(grad: (p.Grad + 180) % 360))).ToList();
+        Pruefe.Wahr(umgedreht.Any(g => g?.StartsWith("Die Vorderseite") == true), "ohne Straßenanschluss: " + string.Join(" | ", umgedreht));
+
+        // Werkstatt an einer Gasse: Die Karrenstraßen vor der Werkstatt in V1 (Weststraße und Weg zum Holzschlag) werden probehalber
+        // zu Gassen – dann darf die Werkstatt des Probeplans dort nicht mehr stehen, das Wohnhaus daneben schon.
+        var plan = Probeplan();
+        var werkstatt = plan.First(p => p.Art == "Werkstatt" && p.Zone == "V2");
+        var wohnhaus = plan.First(p => p.Art == "Wohnhaus" && p.Zone == "V2");
+        var vorplatz = b.Grundriss(werkstatt.Befehl()).Felder(2, nurVorplatz: true).ToList();
+        var strassen = Karte().Wege.Where(x => x.IstKarrenstrasse && vorplatz.Any(f => x.Abstand(f.X, f.Z) <= 7)).Select(x => x.Name).ToHashSet();
+        var json = JsonNode.Parse(File.ReadAllText(Pfad))!;
+        foreach (var weg in json["wege"]!.AsArray().Where(x => strassen.Contains((string)x!["name"]!)))
+            weg!["klasse"] = "gasse";
+        var sim2 = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: Daten.Value);
+        sim2.Wirtschaft!.KarteSetzen(Stadtkarte.AusJson(json.ToJsonString(), Gebaeudekatalog.AusDatei(Stadtkarte.KatalogZu(Pfad))));
+        Pruefe.Wahr(strassen.Contains("Weststraße"), "Weststraße");
+        Pruefe.Wahr(sim2.Wirtschaft.Bauen.PlatzVerboten(werkstatt.Befehl())?.Contains("Karrenstraße") == true, "Werkstatt an der Gasse");
+        Pruefe.Gleich(null, sim2.Wirtschaft.Bauen.OhneFuellhaeuser(() => sim2.Wirtschaft.Bauen.PlatzVerboten(wohnhaus.Befehl())));
+    }
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Greybox: Neue Werkstätten heißen nach der Straße – grammatisch richtig und kurz, für jede Karrenstraße der Karte", () =>
@@ -122,60 +179,14 @@ static class GreyboxTests
         ("Greybox: Jedes Gebäude des Probeplans darf gebaut werden – auch alle zusammen", () =>
         {
             var (_, w) = MitKarte();
-            var plan = Probeplan();
-            Pruefe.Gleich(21, plan.Count);
-            foreach (var p in plan)
-                Pruefe.Gleich(null, w.Bauen.PlatzVerboten(p.Befehl()), $"{p.Art} in {p.Zone} bei {p.X}/{p.Z}, {p.Grad}°");
-            foreach (var p in plan.Where(p => p.Art == "Stadthof"))
-                Pruefe.Gleich((Lage.Kern, "K1"), (Karte().ZoneBei(p.X, p.Z)!.Art, p.Zone)); // seit den Häuserzeilen (22.11.2026) im Kern K1, seit 16.11.2026 im Kern K4 (vorher im Hof vor der Westmauer)
-
-            var werkstatt = Reich(w, "Haus Esse");
-            var n = 0;
-            foreach (var p in plan)
-            {
-                var bauherr = p.Art == "Werkstatt" ? werkstatt : Reich(w, $"Haus Bau {++n}");
-                var e = w.Ausfuehren(bauherr, p.Befehl());
-                Pruefe.Wahr(e.Erfolg, $"{p.Art} in {p.Zone}: {e.Meldung}");
-            }
-            Pruefe.Gleich(8, w.Bauen.Grundstuecke.Count(g => g.Art == Grundstuecksart.Werkstatt));
-            Pruefe.Gleich(8, w.Bauen.Grundstuecke.Select(g => g.Betrieb).Where(b => b is not null).Distinct().Count()); // eindeutige Namen
+            // Der Probeplan prüft die Bauzonen der Karte; die gesperrten Füllhäuser (05.12.2026) gehören nicht zur Karte und zählen hier nicht – wie bei den Startorten
+            w.Bauen.OhneFuellhaeuser(() => { ProbeplanBauen(w); return 0; });
         }),
 
         ("Greybox: Abwandlungen des Probeplans werden abgewiesen – auf der Straße, auf einem Gebäude, außerhalb, Stadthof in der Vorstadt, Werkstatt an der Gasse", () =>
         {
             var (_, w) = MitKarte();
-            var b = w.Bauen;
-            foreach (var p in Probeplan())
-            {
-                var (vx, vz) = p.Vorne;
-                Pruefe.Wahr(b.PlatzVerboten(p.Befehl(8 * vx, 8 * vz)) is not null, $"{p.Art} in {p.Zone} 8 m auf die Straße geschoben");
-                Pruefe.Wahr(b.PlatzVerboten(p.Befehl(300, 0)) is not null, $"{p.Art} in {p.Zone} weit draußen");
-                if (p.Art == "Werkstatt" && Karte().ZoneBei(p.X, p.Z)!.Art != Lage.Kern) // in Kernlage darf dort auch ein Stadthof stehen
-                    Pruefe.Gleich("Ein Stadthof steht nur in Kernlage oder am Mauerring.", b.PlatzVerboten(new WohnhausBauen(4, p.X, p.Z, p.Grad / 90)));
-            }
-            // Auf einem Gebäude der Karte (bis 16.11.2026 der Werkstattplatz der Gießerei Eisenbart)
-            var rathaus = Karte().Gebaeude.First(g => g.Katalog == "rathaus").Grundriss!.Value;
-            Pruefe.Wahr(b.PlatzVerboten(new WohnhausBauen(1, rathaus.X, rathaus.Z, 0)) is not null, "auf dem Rathaus");
-
-            // Rücken zur Straße: mindestens ein Gebäude des Probeplans hat hinter sich keine Straße – umgedreht wird es abgewiesen.
-            var umgedreht = Probeplan().Select(p => b.PlatzVerboten(p.Befehl(grad: (p.Grad + 180) % 360))).ToList();
-            Pruefe.Wahr(umgedreht.Any(g => g?.StartsWith("Die Vorderseite") == true), "ohne Straßenanschluss: " + string.Join(" | ", umgedreht));
-
-            // Werkstatt an einer Gasse: Die Karrenstraßen vor der Werkstatt in V1 (Weststraße und Weg zum Holzschlag) werden probehalber
-            // zu Gassen – dann darf die Werkstatt des Probeplans dort nicht mehr stehen, das Wohnhaus daneben schon.
-            var plan = Probeplan();
-            var werkstatt = plan.First(p => p.Art == "Werkstatt" && p.Zone == "V2");
-            var wohnhaus = plan.First(p => p.Art == "Wohnhaus" && p.Zone == "V2");
-            var vorplatz = b.Grundriss(werkstatt.Befehl()).Felder(2, nurVorplatz: true).ToList();
-            var strassen = Karte().Wege.Where(x => x.IstKarrenstrasse && vorplatz.Any(f => x.Abstand(f.X, f.Z) <= 7)).Select(x => x.Name).ToHashSet();
-            var json = JsonNode.Parse(File.ReadAllText(Pfad))!;
-            foreach (var weg in json["wege"]!.AsArray().Where(x => strassen.Contains((string)x!["name"]!)))
-                weg!["klasse"] = "gasse";
-            var sim2 = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: Daten.Value);
-            sim2.Wirtschaft!.KarteSetzen(Stadtkarte.AusJson(json.ToJsonString(), Gebaeudekatalog.AusDatei(Stadtkarte.KatalogZu(Pfad))));
-            Pruefe.Wahr(strassen.Contains("Weststraße"), "Weststraße");
-            Pruefe.Wahr(sim2.Wirtschaft.Bauen.PlatzVerboten(werkstatt.Befehl())?.Contains("Karrenstraße") == true, "Werkstatt an der Gasse");
-            Pruefe.Gleich(null, sim2.Wirtschaft.Bauen.PlatzVerboten(wohnhaus.Befehl()));
+            w.Bauen.OhneFuellhaeuser(() => { ProbeplanAbwandeln(w); return 0; }); // wie oben: ohne die gesperrten Füllhäuser
         }),
 
         ("Greybox: Ein Haus, wo früher ein Wohnhausplatz der Karte lag (alter Spielstand), hinterlässt nach dem Abriss keinen Bauplatz – außerhalb der Bauzonen wird dort nicht mehr gebaut", () =>

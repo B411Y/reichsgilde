@@ -1,0 +1,262 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
+
+namespace Reichsgilde;
+
+/// <summary>
+/// Füllhäuser (Nutzer, 05.12.2026) – ein Teil der <c>partial class Stadtansicht</c>: eingeschossige Kulissenhäuser in den Zeilen
+/// (<see cref="Fuellhaeuser"/> wählt, <see cref="Zeilenbelegung"/> plant). Sie sind EIGENE Objekte (nicht im Netz des Abschnitts): je Haus ein Knoten mit
+/// drei Stufen aus eigenen Dateien (<c>gebaeude/fuellhaus/f_&lt;modul&gt;_lod0|1|2.glb</c>, Tripo, Modelle für Menschen), das Modell in der Breite auf den
+/// Platz gestreckt (höchstens um ein Fünftel). Die Stufen sind eigene Dateien, darum zeigen sie Skript und Sichtweite (nicht Godots Netz-Stufen, die
+/// beim Import abgeschaltet sind): mit der Spielkamera (orthogonal) nach dem Zoom (Bildhöhe unter <see cref="FuellStufe1Zoom"/> die feine Stufe 0, darüber
+/// Stufe 1, beim Klotznetz der Zeilen Stufe 2), mit Ego- und freier Kamera nach dem Abstand (<see cref="FuellNah"/>, <see cref="ZeilenFernAbstand"/>).
+///
+/// Fenster: Stufe 0 und 1 tragen das Material „Fenster“ der Wohnhäuser (Nachtlicht, <see cref="FensterStoff"/>). Brand und Ruß wie bei jedem Modell
+/// (<see cref="ModellEinsetzen"/>: Dachmaterial „Stroh“ bzw. „Dachziegel“ im Ruß, Fenster und Dach für die Flammen); Schornsteine rauchen über „Anker_Schornstein“.
+/// Der Boden-AO (zweite UV-Ebene) steht in einer eigenen PNG je Haus. Türen: alle Knoten „Anker_Tuer…“ (<see cref="Fuellhaus.Tueren"/>); die Häuser sind nicht
+/// betretbar (keine Klickfläche, kein Platz im Kern, kein Weg zur Tür). Schnee im Winter: alle Flächen außer „Fenster“ tragen <c>fuellhaus.gdshader</c> (<see cref="FuellStoffBauen"/>: Albedo, AO auf UV2, Wetter der Zeilenhäuser).
+/// Startoptionen: <c>--fuelltest=1</c> (jede Kulisse ein Füllhaus, zum Messen), <c>--fuellhaeuser=0</c> (keine Füllhäuser), <c>--brand=fuellhaus</c> (das erste brennt).
+/// </summary>
+public partial class Stadtansicht
+{
+    private const string FuellOrdner = "gebaeude/fuellhaus/";
+
+    /// <summary>Spielkamera: ab dieser Bildhöhe (m) die gröbere Stufe 1 statt der feinen Stufe 0 (mit Spiel gegen Flackern).</summary>
+    private const float FuellStufe1Zoom = 60f, FuellSpiel = 6f;
+
+    /// <summary>Ego- und freie Kamera: bis so viele Meter Abstand die Stufe 0, danach bis <see cref="ZeilenFernAbstand"/> die Stufe 1, dann Stufe 2.</summary>
+    private const float FuellNah = 60f;
+
+    /// <summary>Ein Füllhaus: Knoten, die drei Stufen und die Türen (beliebig viele „Anker_Tuer…“, später Mietshaus-Reihen).</summary>
+    private sealed record Fuellhaus(Node3D Wurzel, Node3D Stufe0, Node3D? Stufe1, Node3D? Stufe2, IReadOnlyList<Node3D> Tueren);
+
+    private readonly Dictionary<string, List<Fuellhaus>> _fuellhaeuser = new();
+    private readonly Dictionary<(string, string), ShaderMaterial> _fuellStoffe = new();
+    private int _fuellStufe = -1;
+
+    /// <summary>Startoption <c>--fuelltest=1</c>: Füllhaus statt Zeilenmodul an jeder Kulisse ohne Einwohner (voll bebaute Zeilen zur Leistungsmessung).</summary>
+    private static readonly bool FuellTest = NeubauOption("--fuelltest") == "1";
+
+    /// <summary>Startoption <c>--fuellhaeuser=0</c>: keine Füllhäuser (die Zeilen wie vorher).</summary>
+    private static readonly bool FuellAus = NeubauOption("--fuellhaeuser") == "0";
+
+    /// <summary>
+    /// Die Füllhäuser für die Planung der Zeilen (nach Startoptionen): der Plan des Kerns (<paramref name="plan"/>, <see cref="Bauwesen.FuellhaeuserJetzt"/>),
+    /// null mit <c>--fuellhaeuser=0</c> (gesperrt bleiben die Parzellen im Kern trotzdem); <c>--fuelltest=1</c> macht jede Kulisse zum Füllhaus.
+    /// </summary>
+    private static Fuellhausplan? FuellMitplanen(Fuellhausplan plan)
+    {
+        Fuellhaeuser.Voll = FuellTest;
+        return FuellAus ? null : plan;
+    }
+
+    /// <summary>
+    /// Setzt das Füllhaus <paramref name="h"/> (Modul „f_…“) als Kind von <paramref name="knoten"/>: auf den Platz gestreckt, Stufe 0 mit allen Einrichtungen
+    /// des Modells, Stufe 1 und 2 leichter; meldet Sperrfläche, Körper (Brand) und Rahmen (Gras) wie ein Zeilenhaus.
+    /// </summary>
+    private void FuellhausSetzen(Node3D knoten, string abschnitt, Zeilenbelegung.Haus h, int index, float y,
+        List<(Vector2, float, Vector2)> sperren, List<(Transform3D, Vector2)> koerperListe)
+    {
+        if (Fuellhaeuser.Von(h.Modul) is not { } art) return;
+        var breite = (float)h.Breite;
+        var gerade = ZeilenLage(new Zeilenplan.Lage(h.Satz, h.Modul, (float)h.Ox, (float)h.Oz, (float)h.Ex, (float)h.Ez, (float)h.Tx, (float)h.Tz, breite, false, index), y);
+        var eckL = Fuellhaeuser.IstEckL(h.Modul);
+        var tiefe = (float)h.TiefeWirksam;
+        var sx = breite / art.Breite;
+        var sz = eckL ? tiefe / art.Breite : 1f;   // das L-Eckhaus ist in beiden Richtungen auf seine Größe gestreckt, die Füllhäuser nur in der Breite
+        var wurzel = new Node3D { Name = $"Fuellhaus_{index}", Transform = new Transform3D(gerade.Basis * Basis.FromScale(new Vector3(sx, 1f, sz)), gerade.Origin) };
+        knoten.AddChild(wurzel);
+        var kennung = $"fuellhaus:{abschnitt}:{index}";
+        var datei = FuellOrdner + art.Datei;
+        var stufe0 = ModellEinsetzen(datei + "_lod0", wurzel, Vector3.Zero, new ModellZustand(), kennung);
+        if (stufe0 is null) { GD.PushWarning($"[fuellhaus] {datei}_lod0 fehlt"); return; }
+        FuellStoffeSetzen(stufe0.Wurzel, datei + "_lod0", false);
+        Node3D? Leicht(int stufe, bool fenster)
+        {
+            if (Modell($"{datei}_lod{stufe}")?.Instantiate<Node3D>() is not { } n) return null;
+            n.Name = "Stufe" + stufe;
+            wurzel.AddChild(n);
+            FuellStoffeSetzen(n, $"{datei}_lod{stufe}", fenster);
+            return n;
+        }
+        var stufe1 = Leicht(1, true);
+        var stufe2 = Leicht(2, false);
+        var tueren = stufe0.Wurzel.FindChildren("Anker_Tuer*", nameof(Node3D), true, false).OfType<Node3D>().ToList();
+        if (!_fuellhaeuser.TryGetValue(abschnitt, out var liste)) _fuellhaeuser[abschnitt] = liste = new List<Fuellhaus>();
+        liste.Add(new Fuellhaus(wurzel, stufe0.Wurzel, stufe1, stufe2, tueren));
+        _fuellStufe = -1; // im nächsten Bild für das neue Haus setzen
+        if (_brandVorgabe.Remove("fuellhaus") && _simulation is not null)
+        {
+            // Startoption --brand=fuellhaus: das erste Füllhaus brennt (nur Darstellung): Flammen aus Fenstern und Dach, Ruß auf dem Dach (Stroh oder Dachziegel)
+            var start = _simulation.Zeit.VergangeneMinuten;
+            BrandAnbringen("fuellhaus-brand:" + kennung, stufe0, start);
+            BrandschadenSetzen(stufe0, true);
+        }
+
+        // Sperrfläche, Körper für die Flammen und Rahmen für das Gras: wie ein Zeilenhaus, nur ohne die halbe Traufgasse (das Modell füllt die ganze Breite);
+        // das L-Eckhaus als zwei Rechtecke (Flügel A und B ohne den Platz an der Ecke), u entlang der Vorderseite, v in die Tiefe
+        var rechtecke = new List<(float U0, float U1, float V0, float V1)>();
+        if (eckL)
+        {
+            var (platzU, platzV) = ((float)Fuellhaeuser.EckPlatzU, (float)Fuellhaeuser.EckPlatzV);
+            rechtecke.Add((platzU * sx, breite, 0f, tiefe));
+            rechtecke.Add((0f, platzU * sx, platzV * sz, tiefe));
+        }
+        else rechtecke.Add((0f, breite, 0f, Zeilenplan.Tiefe));
+        foreach (var (u0, u1, v0, v1) in rechtecke)
+        {
+            var (uc, vc) = ((u0 + u1) / 2f, (v0 + v1) / 2f);
+            var halb = new Vector3((u1 - u0) / 2f, 2f, (v1 - v0) / 2f);
+            EgoMauerTeil(new Aabb(-halb, halb * 2f), gerade * new Transform3D(Basis.Identity, new Vector3(uc, 2f, -vc)), $"Zeile {abschnitt} Haus {index}");
+            koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(uc, 0, -vc)), new Vector2(halb.X, halb.Z)));
+            var welt = gerade * new Vector3(uc, 0, -vc);
+            sperren.Add((new Vector2(welt.X, welt.Z), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(halb.X, halb.Z)));
+        }
+        if (eckL) EckPlatzSetzen(wurzel, h, sx, sz);
+    }
+
+    /// <summary>Der Platz an der Kreuzungsecke des L-Eckhauses: Pflaster oder Grün (Wurf), dazu ein bis drei Requisiten aus dem Bestand (Bank, Fässer, Ziehbrunnen, Baum).</summary>
+    private void EckPlatzSetzen(Node3D wurzel, Zeilenbelegung.Haus h, float sx, float sz)
+    {
+        var schluessel = h.Parzelle + "|eckplatz";
+        var gruen = Zeilenplan.Streuwert(schluessel + "|art") % 2 == 0;
+        var (breite, tiefe) = ((float)Fuellhaeuser.EckPlatzU * sx, (float)Fuellhaeuser.EckPlatzV * sz);
+        // Der Knoten gleicht die Streckung des Hauses aus: darin gelten Meter (u entlang der Vorderseite, −z in die Tiefe)
+        var platz = new Node3D { Name = "Platz", Transform = new Transform3D(Basis.FromScale(new Vector3(1f / sx, 1f, 1f / sz)), Vector3.Zero) };
+        wurzel.AddChild(platz);
+        var stoff = new ShaderMaterial { ResourceName = gruen ? "Platz Gras" : "Platz Pflaster", Shader = GD.Load<Shader>("res://assets/shader/eckplatz.gdshader") };   // mit Wetter: Schnee im Winter
+        stoff.SetShaderParameter("albedo_farbe", gruen ? new Color(0.24f, 0.33f, 0.14f) : new Color(0.39f, 0.35f, 0.30f));
+        platz.AddChild(new MeshInstance3D { Name = "Boden", Mesh = new PlaneMesh { Size = new Vector2(breite, tiefe) }, MaterialOverride = stoff, Position = new Vector3(breite / 2f, 0.04f, -tiefe / 2f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        var teile = gruen
+            ? new[] { ("natur/natur_original_baeume", "Apfel1"), ("natur/natur_original_baeume", "Kirsche1"), ("props/props_gegenstaende", "Bank1"), ("natur/natur_original_baeume", "Holunder1") }
+            : new[] { ("props/fuellung_wasserstelle", "Ziehbrunnen"), ("props/props_gegenstaende", "Bank1"), ("props/props_gegenstaende", "Fass1"), ("props/props_gegenstaende", "Fass2") };
+        var anzahl = 1 + (int)(Zeilenplan.Streuwert(schluessel + "|anzahl") % 3);
+        var zellen = new[] { (0.5f, 0.5f), (0.25f, 0.75f), (0.75f, 0.25f), (0.25f, 0.25f), (0.75f, 0.75f) };   // Mitte zuerst, nie nah an den Hauswänden
+        var belegt = 0;
+        for (var i = 0; i < 12 && belegt < anzahl; i++)
+        {
+            var wurf = Zeilenplan.Streuwert($"{schluessel}|teil{i}");
+            var (datei, knoten) = teile[(int)(wurf % (uint)teile.Length)];
+            if (NaturNetz(datei, knoten, false) is not { } netz) continue;
+            var (fu, fv) = zellen[belegt];
+            var drehung = (wurf >> 8) % 360 * Mathf.Pi / 180f;
+            platz.AddChild(new MeshInstance3D { Name = knoten + (belegt + 1), Mesh = netz, Transform = new Transform3D(new Basis(Vector3.Up, drehung), new Vector3(fu * breite, 0.04f, -fv * tiefe)) });
+            belegt++;
+        }
+    }
+
+    /// <summary>
+    /// Gibt den Flächen mit Textur (Wand, Dach) den Boden-AO aus der PNG neben dem Modell (zweite UV-Ebene), je Datei einmal; das Material „Fenster“ bekommt
+    /// auf Wunsch (<paramref name="fenster"/>, Stufe 1) das Nachtlicht der Wohnhäuser (Stufe 0 macht <see cref="ModellEinsetzen"/> selbst).
+    /// </summary>
+    private void FuellStoffeSetzen(Node3D wurzel, string datei, bool fenster)
+    {
+        foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            if (teil.Mesh is not { } netz) continue;
+            for (var i = 0; i < netz.GetSurfaceCount(); i++)
+            {
+                if (netz.SurfaceGetMaterial(i) is not StandardMaterial3D stoff) continue;
+                if (stoff.ResourceName == "Fenster")
+                {
+                    if (fenster) teil.SetSurfaceOverrideMaterial(i, FensterStoff(Fenstergruppe.Wohnen, stoff));
+                    continue;
+                }
+                if (!_fuellStoffe.TryGetValue((datei, stoff.ResourceName), out var mit))
+                {
+                    var pfad = $"res://assets/modelle/{datei}_ao.png";
+                    var ao = ResourceLoader.Exists(pfad) ? GD.Load<Texture2D>(pfad) : null;
+                    mit = FuellStoffBauen(stoff, ao);
+                    _fuellStoffe[(datei, stoff.ResourceName)] = mit;
+                }
+                if (teil.GetSurfaceOverrideMaterial(i) is null) teil.SetSurfaceOverrideMaterial(i, mit);
+            }
+        }
+    }
+
+    private static Shader? _fuellShader;
+    private readonly Dictionary<(ShaderMaterial, bool), ShaderMaterial> _fuellRussStoffe = new();
+
+    /// <summary>Ist das Material eines der Füllhaus-Shader-Materialien (<c>fuellhaus.gdshader</c>)?</summary>
+    private static bool FuellIstStoff(ShaderMaterial stoff) => _fuellShader is not null && stoff.Shader == _fuellShader;
+
+    /// <summary>
+    /// Material eines Füllhauses (Wand oder Dach) aus dem Standardmaterial des Modells: Albedo-Textur oder -Farbe, Rauheit und Boden-AO (UV2) bleiben,
+    /// dazu trägt es das Wetter der Zeilenhäuser (<c>fuellhaus.gdshader</c>: Schnee, Nässe). „Stroh“ ist das steile Strohdach (Schnee wie im Trim-Shader).
+    /// </summary>
+    private static ShaderMaterial FuellStoffBauen(StandardMaterial3D vorlage, Texture2D? ao)
+    {
+        _fuellShader ??= GD.Load<Shader>("res://assets/shader/fuellhaus.gdshader");
+        var stoff = new ShaderMaterial { ResourceName = vorlage.ResourceName, Shader = _fuellShader };
+        if (vorlage.AlbedoTexture is { } tex) stoff.SetShaderParameter("albedo_tex", tex);
+        stoff.SetShaderParameter("albedo_farbe", vorlage.AlbedoTexture is null ? vorlage.AlbedoColor : Colors.White);
+        stoff.SetShaderParameter("rauheit", vorlage.Roughness);
+        stoff.SetShaderParameter("stroh_dach", vorlage.ResourceName == "Stroh" ? 1f : 0f);
+        if (ao is not null)
+        {
+            stoff.SetShaderParameter("ao_tex", ao);
+            stoff.SetShaderParameter("ao_vorhanden", 1f);
+            stoff.SetShaderParameter("ao_licht", 0.5f);
+        }
+        return stoff;
+    }
+
+    /// <summary>Brandschaden am Dach eines Füllhauses: Kopie des Füllhaus-Materials mit <c>russ_tint</c> und der Rußschicht, je Vorlage und Art einmal (wie <see cref="NeubauRussStoff"/>).</summary>
+    private ShaderMaterial FuellRussStoff(ShaderMaterial vorlage, string name)
+    {
+        var stroh = Strohstoffe.Contains(name);
+        if (_fuellRussStoffe.TryGetValue((vorlage, stroh), out var fertig)) return fertig;
+        var kopie = (ShaderMaterial)vorlage.Duplicate();
+        kopie.SetShaderParameter("russ_tint", Colors.White.Lerp(Russ, NeubauBrand.RussAnteil(false, stroh)));
+        kopie.SetShaderParameter("rauheit", NeubauBrand.Rauheit((float)vorlage.GetShaderParameter("rauheit")));
+        kopie.NextPass = RussSchicht(stroh);
+        return _fuellRussStoffe[(vorlage, stroh)] = kopie;
+    }
+
+    /// <summary>Die Stufen der Füllhäuser nachführen (jedes Bild, nach <see cref="ZeilenFernstufePruefen"/>): Zoom der Spielkamera, Abstand bei Ego- und freier Kamera.</summary>
+    private void FuellhausStufePruefen()
+    {
+        if (_fuellhaeuser.Count == 0 || GetViewport().GetCamera3D() is not { } kamera) return;
+        var stufe = kamera.Projection == Camera3D.ProjectionType.Orthogonal
+            ? (_zeilenFernModus == 1 ? 3 : kamera.Size >= FuellStufe1Zoom + (_fuellStufe == 1 ? -FuellSpiel : 0) ? 1 : 0)
+            : 2;
+        if (stufe == _fuellStufe) return;
+        _fuellStufe = stufe;
+        foreach (var liste in _fuellhaeuser.Values)
+            foreach (var f in liste)
+            {
+                if (!IsInstanceValid(f.Wurzel)) continue;
+                if (stufe == 2)
+                {
+                    FuellReichweite(f.Stufe0, 0f, FuellNah);
+                    if (f.Stufe1 is not null) FuellReichweite(f.Stufe1, FuellNah, ZeilenFernAbstand);
+                    if (f.Stufe2 is not null) FuellReichweite(f.Stufe2, ZeilenFernAbstand, 0f);
+                    f.Stufe0.Visible = true;
+                    if (f.Stufe1 is not null) f.Stufe1.Visible = true;
+                    if (f.Stufe2 is not null) f.Stufe2.Visible = true;
+                    continue;
+                }
+                FuellReichweite(f.Stufe0, 0f, 0f);
+                if (f.Stufe1 is not null) FuellReichweite(f.Stufe1, 0f, 0f);
+                if (f.Stufe2 is not null) FuellReichweite(f.Stufe2, 0f, 0f);
+                // fehlt eine gröbere Stufe, bleibt die feinere stehen
+                var zeige = stufe == 1 && f.Stufe1 is null ? 0 : stufe == 3 && f.Stufe2 is null ? (f.Stufe1 is null ? 0 : 1) : stufe;
+                f.Stufe0.Visible = zeige == 0;
+                if (f.Stufe1 is not null) f.Stufe1.Visible = zeige == 1;
+                if (f.Stufe2 is not null) f.Stufe2.Visible = zeige == 3;
+            }
+    }
+
+    /// <summary>Sichtweite aller Netze unter dem Knoten: ab <paramref name="von"/> bis <paramref name="bis"/> Meter (0 = unbegrenzt), mit Spiel gegen Flackern.</summary>
+    private static void FuellReichweite(Node3D wurzel, float von, float bis)
+    {
+        foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            (teil.VisibilityRangeBegin, teil.VisibilityRangeBeginMargin) = (von, von > 0f ? ZeilenFernSpiel : 0f);
+            (teil.VisibilityRangeEnd, teil.VisibilityRangeEndMargin) = (bis, bis > 0f ? ZeilenFernSpiel : 0f);
+        }
+    }
+}

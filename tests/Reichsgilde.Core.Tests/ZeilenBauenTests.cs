@@ -79,9 +79,10 @@ static class ZeilenBauenTests
     /// Die erste Stelle eines Abschnitts, ab der <paramref name="breite"/> Meter nur Kulissen stehen (beginnend an einer Parzelle) – die Parzelle
     /// und die Parzellen, die das Haus berührt.
     /// </summary>
-    static (Parzelle Start, List<Parzelle> Beruehrt) Kulissenreihe(Bauwesen b, Frontabschnitt a, double breite)
+    static (Parzelle Start, List<Parzelle> Beruehrt) Kulissenreihe(Bauwesen b, Frontabschnitt a, double breite, bool genau = false)
     {
-        var kulisse = b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite == p.Parzelle.Breite).Select(p => p.Parzelle.Kennung).ToHashSet();
+        // ohne die Füllhäuser (05.12.2026): auf ihnen wird nicht gebaut
+        var kulisse = b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite == p.Parzelle.Breite && !b.IstFuellhaus(p)).Select(p => p.Parzelle.Kennung).ToHashSet();
         for (var i = 0; i < a.Parzellen.Count; i++)
         {
             var summe = 0.0;
@@ -92,7 +93,7 @@ static class ZeilenBauenTests
                 beruehrt.Add(a.Parzellen[j]);
                 summe += a.Parzellen[j].Breite;
             }
-            if (summe >= breite) return (a.Parzellen[i], beruehrt);
+            if (genau ? Math.Abs(summe - breite) < 1e-6 : summe >= breite) return (a.Parzellen[i], beruehrt);
         }
         throw new InvalidOperationException("Keine Reihe von Kulissen gefunden.");
     }
@@ -138,7 +139,9 @@ static class ZeilenBauenTests
         var (start, _) = Kulissenreihe(b, Seite(b, Lage.Kern), 8);
         var befehl = new WohnhausBauen(0, 0, 0, 0) { Front = new Frontstelle(start.Kennung, 0) };
         Pruefe.Wahr(w.Ausfuehren(k, befehl).Erfolg, "erstes Haus");
-        var schraeg = b.AnDieFront(new WohnhausBauen(0, -60, 110, 0))!;
+        // an einer Kulisse der schrägen Gasse, nicht an einem Füllhaus (seit jedem vierten Haus, 05.12.2026, stand bei (−60, 110) eines)
+        var (gs, _) = Kulissenreihe(b, Seite(b, Lage.Vorstadt), 8);
+        var schraeg = b.AnDieFront(new WohnhausBauen(0, gs.X, gs.Z, 0))!;
         Ticken(sim, Spielzeit.MinutenProTag + 300);
         Pruefe.Wahr(w.Ausfuehren(k, schraeg).Erfolg, "zweites Haus an der schrägen Gasse");
         Ticken(sim, Spielzeit.MinutenProTag + 300);
@@ -199,7 +202,9 @@ static class ZeilenBauenTests
         Nahe(r.Flaeche.X, b.Flaeche(befehl).X, "Fläche wie das Rechteck");
 
         // schräge Gasse (45°): das Haus steht schräg, in Richtung der Gasse
-        var schraeg = b.AnDieFront(new WohnhausBauen(0, -60, 110, 0))!;
+        // an einer Kulisse der schrägen Gasse, nicht an einem Füllhaus (seit jedem vierten Haus, 05.12.2026, stand bei (−60, 110) eines)
+        var (gs, _) = Kulissenreihe(b, Seite(b, Lage.Vorstadt), 8);
+        var schraeg = b.AnDieFront(new WohnhausBauen(0, gs.X, gs.Z, 0))!;
         var ps = b.ZeilenFronten.Parzellen.First(x => x.Kennung == schraeg.Front!.Parzelle);
         var rs = b.FrontRechteck(schraeg)!.Value;
         Pruefe.Gleich("Schräge Gasse", b.ZeilenFronten.Abschnitte.First(a => a.Kennung == ps.Front).Weg);
@@ -210,8 +215,9 @@ static class ZeilenBauenTests
         // weit weg von jeder Front: nichts
         Pruefe.Gleich(null, b.AnDieFront(new WohnhausBauen(0, 120, -120, 0)));
         // eine Werkstatt braucht eine Karrenstraße – an der Gasse nicht
-        var werkstatt = b.AnDieFront(new WerkstattBauen(Betriebsart.Giesserei, -60, 110, 0))!;
-        Pruefe.Wahr(b.PlatzVerboten(werkstatt)!.Contains("Karrenstraße"), "Werkstatt nicht an der Gasse");
+        var (gw, _) = Kulissenreihe(b, Seite(b, Lage.Vorstadt), 16); // an Kulissen, nicht an Füllhäusern
+        var werkstatt = new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0) { Front = new Frontstelle(gw.Kennung, 0) };
+        Pruefe.Wahr(b.PlatzVerboten(werkstatt)?.Contains("Karrenstraße") == true, $"Werkstatt nicht an der Gasse: {b.PlatzVerboten(werkstatt)}");
     }
 
     static void AbrissGeld()
@@ -310,7 +316,7 @@ static class ZeilenBauenTests
         Pruefe.Wahr(b.BauVerboten(anderer, wohnhaus with { Front = werkstatt.Front })!.Contains("Hier steht schon"), "auch kein Wohnhaus darüber");
 
         // KI-Haus
-        var (kstart, _) = Kulissenreihe(b, nord, 8);
+        var (kstart, _) = Kulissenreihe(b, nord, 16); // 16 m: dahinter noch eine Kulisse (kein Füllhaus) zum seitlichen Anstoßen
         var kiHaus = new WohnhausBauen(0, 0, 0, 0) { Front = new Frontstelle(kstart.Kennung, 0) };
         var eki = w.Ausfuehren(ki, kiHaus);
         Pruefe.Wahr(eki.Erfolg, eki.Meldung);
@@ -351,10 +357,12 @@ static class ZeilenBauenTests
         Pruefe.Gleich(Spielzeit.MinutenProTag, vf.BauzeitMinuten, "ohne Abriss keine Abrisszeit");
 
         // freie Form (Raster, Viertel) über Kulissen zahlt dasselbe Abriss-Geld: Fachwerkhaus 8 × 10, Eingang nach Süden zur Hauptstraße
-        var (s2, _) = Kulissenreihe(b, Seite(b, Lage.Kern), 12);
-        var x = 2 * Math.Round((s2.Ax + s2.Rx * 6) / 2);
-        var freieForm = new WohnhausBauen(0, x, -9, 0);
+        // (bis 05.12.2026 fest 6 m in die erste Reihe von 12 m Kulissen; seit den Füllhäusern gibt es die nicht mehr – die erste Rasterstelle an der Nordseite,
+        // an der das Haus nur gewöhnliche Kulissen überdeckt)
         var reich = Haus(w, "Haus Form", 10_000);
+        var nord = Seite(b, Lage.Kern);
+        var freieForm = Enumerable.Range(0, 200).Select(i => new WohnhausBauen(0, 2 * Math.Round(nord.Parzellen[0].Ax / 2) + 2 * (i - 100), -9, 0))
+            .First(f => b.Vorschau(reich, f) is { Verboten: null, Abriss: > 0 });
         var vff = b.Vorschau(reich, freieForm);
         Pruefe.Gleich(null, vff.Verboten, "freie Form an der Hauptstraße");
         Pruefe.Wahr(vff.Abriss > 0 && vff.Weichen.Count > 0 && vff.Front is null, "freie Form über Kulissen zahlt");
@@ -369,7 +377,9 @@ static class ZeilenBauenTests
         var (sim, w) = Stadt();
         var b = w.Bauen;
         var k = Haus(w, "Haus Umzug", 10_000);
-        var (start, _) = Kulissenreihe(b, Seite(b, Lage.Kern), 8);
+        // genau 8 m ganzer Parzellen: ein angeschnittenes Stück unter der Mindestbreite bliebe nach der Frist frei (seit jedem vierten Füllhaus,
+        // 05.12.2026, wäre die erste Reihe eine solche)
+        var (start, _) = Kulissenreihe(b, Seite(b, Lage.Kern), 8, genau: true);
         var befehl = new WohnhausBauen(0, 0, 0, 0) { Front = new Frontstelle(start.Kennung, 0) };
         b.StartwohnhausSetzen(k, b.Grundriss(befehl), b.FrontRechteck(befehl), Lage.Kern);
         var alt = b.Wohnhaus(k)!;
@@ -396,7 +406,7 @@ static class ZeilenBauenTests
         Ticken(sim, (int)(erste - sim.Zeit.VergangeneMinuten) - 1);
         Pruefe.Wahr(luecken.All(l => l.Zustand == Zeilenzustand.Frei), "vor der Frist noch frei");
         Ticken(sim, (int)(spaetestens - sim.Zeit.VergangeneMinuten) + 1);
-        Pruefe.Wahr(luecken.All(l => l.Zustand == Zeilenzustand.Kulisse && l.FreiBis is null), "nach der Frist wieder Kulisse");
+        Pruefe.Wahr(luecken.All(l => l.Zustand == Zeilenzustand.Kulisse && l.FreiBis is null), $"nach der Frist wieder Kulisse: {string.Join(", ", luecken.Select(l => $"{l.Parzelle.Kennung} {l.Zustand} {l.FreiBis}"))}");
         // das Bauland vom Start bleibt frei
         Pruefe.Wahr(b.Zeilenplaetze.Where(p => p.Parzelle.StartFrei && p.Von == 0 && p.Bis == p.Parzelle.Breite).All(p => p.Zustand == Zeilenzustand.Frei), "Bauland bleibt frei");
     }

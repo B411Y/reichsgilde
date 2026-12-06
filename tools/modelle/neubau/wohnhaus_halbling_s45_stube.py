@@ -6,6 +6,10 @@ Wie die Stube der Menschen (wohnhaus_mensch_s45_stube.py, unveraendert) - Moebel
 Blatt innen_trim_s23_halbling, Tisch 0,56 und Sitz 0,30, Greifhoehe von Apotheke und Bauplan, Blick in 1,02 m Augenhoehe, Feuerstelle ganz aus Stein
 (kein Holz im Schlot: Balken und Unterzug der Decke enden an ihm), Hauswappen an der Stirn des Schlots. Gruppe wohnhaus_halbling_innen, Plaetze 12 (s4)
 und 13 (s5).
+
+FASSUNG v4 (PLAN_H1_NIEDRIGER.md): Stube 2,10 m licht (Decke bei Z 2,25). Daraus folgt: Haustuer 0,90 x 1,75, Zimmertuer 1,70, Fenster 0,95..1,95, Herdhaube
+1,40 m ueber dem Fussboden, flachere Deckenbalken, Kronleuchter an kurzer Kette, Tellerbord, Wandbehang, Vorraete, Kuechenbord, Schrank der Guten Stube und
+Hellebarde niedriger (Verschiebung bzw. Stauchung in z), Wappenbanner 1,45 m (statt Wappenwand 1,75 m) mit drei Hausschilden in voller Groesse.
 """
 import math
 import os
@@ -42,13 +46,13 @@ def _schnittstelle(H, xc, dy):
     sm.Z_BODEN = ZB
     sm.VORN = IV_L - 0.22
     sm.STUBE_HINTEN = IH_L
-    sm.ZIMMERTUER, sm.TUER_LICHT = (0.90, 2.00), (0.96, 2.00)
+    sm.ZIMMERTUER, sm.TUER_LICHT = (0.90, 1.70), (0.90, 1.75)
     sm.STUBE_TUER = (1.90, 2.80)
     tuer = (H.portal_x - 0.5 - xc, H.portal_x + 0.5 - xc)
     fen = [(f.spannen[0], f.z0, f.z1) for n, f in H.fenster if n == "vorn" and f.art == "fenster" and f.z0 < H.S["z_eg_decke"] and st["x0"] < f.w.o[0] + f.spannen[0][0] < st["x1"]]
     (a0, a1), z0, z1 = fen[0]
     a0, a1 = a0 + H.W["vorn"].o[0] - xc, a1 + H.W["vorn"].o[0] - xc
-    sm.FENSTER = [("vorn_eg", tuer, (0.15, 2.15), "tuer"), ("vorn_eg", (a0, a1), (z0, z1), "fenster")]
+    sm.FENSTER = [("vorn_eg", tuer, (0.15, 1.90), "tuer"), ("vorn_eg", (a0, a1), (z0, z1), "fenster")]
     sm.AUGE = AUGE_Z
     return sm
 
@@ -67,7 +71,7 @@ def _gruppen(H, xc, dy):
                 y0, y1 = a + H.W["links"].o[1], b + H.W["links"].o[1]
                 if f.z0 < H.S["z_eg_decke"] and st["y0"] < (y0 + y1) / 2 < st["y1"]: links.append((y0 - dy - IV_L, y1 - dy - IV_L, f.z0, f.z1))
     tuer = H.portal_x - xc
-    vorn.append((tuer - 0.5 + IX_L, tuer + 0.5 + IX_L, ZB, ZB + 2.15))
+    vorn.append((tuer - 0.45 + IX_L, tuer + 0.45 + IX_L, ZB, ZB + 1.75))
     return vorn, links
 
 
@@ -121,7 +125,7 @@ def baue_fensterseiten(H, xc, dy, zc):
         r.kasten(S_, (x - 0.02, y0, z0 - 0.015), (x + 0.18, y1, z0 - 0.005), "bruchstein", laengs="y")
     t0, t1 = vorn[-1][0] - IX_L, vorn[-1][1] - IX_L
     z0 = ZB
-    yd, ztop = IV_L - 0.12, ZB + 2.0
+    yd, ztop = IV_L - 0.12, ZB + 1.75
     for i in range(3):
         r.rechteck(S_, (t0 + i * (t1 - t0) / 3, yd, z0), (1, 0, 0), (0, 0, 1), (t1 - t0) / 3, ztop - z0, "bohlen", laengs="v", zu=Vector((0, 0, 1.4)))
     for z in (z0 + 0.35, ztop - 0.35):
@@ -156,7 +160,7 @@ def baue_decke(zc):
         x = -IX_L + 0.10 + i * (2 * IX_L - 0.20) / nx
         stuecke = [(IV_L, sy0 - 0.10), (sy1 + 0.10, IH_L)] if x + 0.09 > sx0 - 0.10 else [(IV_L, IH_L)]
         for ya, yb in stuecke:
-            r.kasten(S_, (x - 0.09, ya, zc - 0.21), (x + 0.09, yb, zc), "balken", ohne=("+z", "-y", "+y"), laengs="y")
+            r.kasten(S_, (x - 0.09, ya, zc - 0.14), (x + 0.09, yb, zc), "balken", ohne=("+z", "-y", "+y"), laengs="y")
     for j in range(ny + 1):
         y = IV_L + 0.10 + j * (IH_L - IV_L - 0.20) / ny
         for i in range(nx):
@@ -164,10 +168,10 @@ def baue_decke(zc):
             xb = -IX_L + 0.10 + (i + 1) * (2 * IX_L - 0.20) / nx - 0.09
             if sy0 - 0.10 < y + 0.08 and y - 0.08 < sy1 + 0.10: xb = min(xb, sx0 - 0.10)
             if xb - xa < 0.05: continue
-            r.kasten(S_, (xa, y - 0.08, zc - 0.15), (xb, y + 0.08, zc), "balken", ohne=("+z", "-x", "+x"), laengs="x")
+            r.kasten(S_, (xa, y - 0.08, zc - 0.10), (xb, y + 0.08, zc), "balken", ohne=("+z", "-x", "+x"), laengs="x")
     ue = g1.feld("eisen")
     wachs, glut = g1.feld("zwiebel_gelb"), g1.feld("glut")
-    zk, rk = zc - 0.85, 0.55
+    zk, rk = zc - 0.50, 0.45
     for k in range(8):
         a0, a1 = 2 * math.pi * k / 8, 2 * math.pi * (k + 1) / 8
         r.stab(S_, (rk * math.cos(a0), rk * math.sin(a0), zk), (rk * math.cos(a1), rk * math.sin(a1), zk), 0.04, "kleinteile", u_bereich=ue)
@@ -187,37 +191,80 @@ def baue_hauswappen_klein(zc):
     """Hauswappen innen an der Stirn des steinernen Schlots ueber der Herdhaube (hoch, nicht an der Haustuerwand), in der Mitte des Schlots."""
     c = Teil("Einrichtung_Hauswappen", BI, saat=87)
     sx0, sx1, sy0, sy1 = schlot_grundriss()
-    g = 0.34
-    o = (sx0, (sy0 + sy1) / 2, zc - 0.62)
+    g = 0.30
+    o = (sx0, (sy0 + sy1) / 2, zc - 0.40)
     eu, ev, n = (0, -1, 0), (0, 0, 1), (-1, 0, 0)
     g1.prisma(c, "Innen", [(x * 1.2 * g, y * 1.14 * g) for x, y in g1.SCHILD], o, eu, ev, n, 0.0, 0.05, "balken")
     g1.prisma(c, "Hausfarbe", [(x * g, y * g) for x, y in g1.SCHILD], o, eu, ev, n, 0.05, 0.08, "balken", farbe=(1.0, 1.0, 1.0, 1.0))
     return c
 
 
-def baue_wappenwand():
-    """Stadthof: Wappenwand an der linken Wand - Holztafel mit drei Hausschilden (Hausfarbe) unter einem Eisenbaldachin."""
+# Wappenbanner (Stufe 5): Wand und Lage der Mitte entlang der Wand im Bezugsrahmen der Stube; Hoehe 1,45 m (z 0,60..2,05), Tafel 0,55 breit
+BANNER = dict(wand="rechts", s=-1.745)
+_WAENDE = {   # Wand: (Punkt auf der Wand bei s = 0, Richtung entlang der Wand, Normale in den Raum)
+    "links": ((-IX_L, 0.0), (0, 1, 0), (1, 0, 0)),
+    "rechts": ((IX_L, 0.0), (0, 1, 0), (-1, 0, 0)),
+    "vorn": ((0.0, IV_L), (1, 0, 0), (0, 1, 0)),
+    "hinten": ((0.0, IH_L), (1, 0, 0), (0, -1, 0)),
+}
+
+
+def baue_wappenbanner():
+    """Stadthof: hochkantes Wappenbanner (Holztafel 0,55 x 1,29 mit Bodenleiste und Querholz oben, zusammen 1,45 m) mit drei Hausschilden in voller
+    Groesse (klein 0,284 x 0,347 / gross 0,363 x 0,443 samt Rahmen, Reihenfolge klein-gross-klein, Abstaende 3,8 cm), unter der Balkendecke (z 0,60..2,05)."""
     c = Teil("Schmuck_Wappenwand", BI, saat=131)
-    x = -IX_L + 0.03
-    y0, y1, z0, z1 = 0.45, 2.35, ZB + 1.05, ZB + 2.05          # freie Stelle der linken Wand (der Schrank der Guten Stube steht bei y -1,25..-0,25)
-    c.kasten(S_, (x - 0.02, y0, z0), (x + 0.04, y1, z1), "bohlen", ohne=("-x",), laengs="y")
-    for yy in (y0, y1 - 0.08):
-        c.kasten(S_, (x + 0.04, yy, z0 + 0.04), (x + 0.07, yy + 0.08, z1 - 0.06), "balken", ohne=("-x",), laengs="z")
-    c.kasten(S_, (x + 0.04, y0, z1 - 0.06), (x + 0.07, y1, z1 + 0.04), "balken", ohne=("-x",), laengs="y")
-    c.kasten(S_, (x + 0.04, y0, z0 - 0.04), (x + 0.07, y1, z0 + 0.04), "balken", ohne=("-x",), laengs="y")
-    for k, yc in enumerate((y0 + 0.42, (y0 + y1) / 2, y1 - 0.42)):
-        gg = 0.46 if k == 1 else 0.36
-        zc_ = (z0 + z1) / 2 + (0.02 if k == 1 else -0.02) + 0.20 * gg
-        o = (x + 0.07, yc, zc_)
-        g1.prisma(c, "Innen", [(a * 1.16 * gg, b * 1.12 * gg) for a, b in g1.SCHILD], o, (0, 1, 0), (0, 0, 1), (1, 0, 0), 0.0, 0.03, "balken")
-        g1.prisma(c, "Hausfarbe", [(a * gg, b * gg) for a, b in g1.SCHILD], o, (0, 1, 0), (0, 0, 1), (1, 0, 0), 0.03, 0.055, "balken", farbe=(1.0, 1.0, 1.0, 1.0))
+    (wx, wy), eu, n = _WAENDE[BANNER["wand"]]
+    eu, n = Vector(eu), Vector(n)
+    ev = Vector((0, 0, 1))
+    o = Vector((wx, wy, 0.0)) + eu * BANNER["s"]
+    P = lambda a, t, z: o + eu * a + n * t + ev * z
+    def kasten(a0, a1, t0, t1, z0, z1, ohne_n=True):
+        ecken = [P(a0, t0, z0), P(a1, t1, z1)]
+        mn = (min(e.x for e in ecken), min(e.y for e in ecken), z0); mx = (max(e.x for e in ecken), max(e.y for e in ecken), z1)
+        w = {(1, 0): "-x", (-1, 0): "+x", (0, 1): "-y", (0, -1): "+y"}[(round(n.x), round(n.y))]
+        c.kasten(S_, mn, mx, "bohlen" if t1 - t0 > 0.05 else "balken", ohne=(w,), laengs="z")
+    ZU, ZO = 0.60, 2.05                      # Unterkante Bodenleiste, Oberkante Querholz
+    B2 = 0.275                               # halbe Tafelbreite
+    kasten(-B2, B2, 0.015, 0.075, ZU + 0.08, ZO - 0.08)                       # Tafel 6 cm tief, Rueck 1,5 cm vor der Wand
+    for a in (-B2 - 0.015, B2 - 0.045):                                       # zwei Pfosten
+        kasten(a, a + 0.06, 0.075, 0.100, ZU + 0.08, ZO - 0.08)
+    kasten(-B2 - 0.015, B2 + 0.015, 0.075, 0.100, ZU, ZU + 0.08)              # Bodenleiste
+    kasten(-B2 - 0.025, B2 + 0.025, 0.075, 0.100, ZO - 0.08, ZO)              # Querholz oben (0,60 breit)
+    hoehen = (0.347, 0.443, 0.347)
+    gaps = (ZO - 0.08 - (ZU + 0.08) - sum(hoehen)) / (len(hoehen) + 1)
+    zt = ZO - 0.08 - gaps
+    for k, h in enumerate(hoehen):
+        gg = 0.36 if k != 1 else 0.46
+        zmitte = zt - h / 2
+        zt -= h + gaps
+        mitte = P(0, 0, zmitte + 0.01 * gg)    # der Umriss reicht von y -0,44 bis +0,42: Mitte um 0,01*gg nach oben verschoben
+        g1.prisma(c, "Innen", [(a * 1.16 * gg, b * 1.12 * gg) for a, b in g1.SCHILD], mitte, eu, ev, n, 0.100, 0.115, "balken")
+        g1.prisma(c, "Hausfarbe", [(a * gg, b * gg) for a, b in g1.SCHILD], mitte, eu, ev, n, 0.115, 0.135, "balken", farbe=(1.0, 1.0, 1.0, 1.0))
     return c
+
+
+def z_stauchen(teil, k, ab=None):
+    """Staucht ein Teil in z um den Faktor k (ab dem Fussboden): z -> ZB + (z - ZB) * k (Moebel in Halblingshoehe)."""
+    ab = ZB if ab is None else ab
+    for fl in teil.flaechen:
+        for p in fl[0]: p.z = ab + (p.z - ab) * k
+    return teil
+
+
+def z_senken(teil, dz, ab, dy=0.0):
+    """Verschiebt alle Flaechen, deren Schwerpunkt ueber `ab` liegt, um dz in z (und dy in y): Tellerbord, Zwiebelzoepfe haengen tiefer."""
+    for fl in teil.flaechen:
+        if sum(p.z for p in fl[0]) / len(fl[0]) > ab:
+            for p in fl[0]:
+                p.z += dz
+                p.y += dy
+    return teil
 
 
 def moebel(IX, IH):
     rechts = (IX_L - g1.IX, IH_L - g1.IH)
     herd = s1.versetze(g1.baue_herd(), t=rechts)
-    vorrat = g1.baue_vorrat()
+    vorrat = z_senken(g1.baue_vorrat(), -0.40, 1.40, dy=0.10)       # Zwiebelzoepfe und Kraeuter haengen tiefer (Halblingshoehe) und 10 cm weiter hinten (Platz fuer das Wappenbanner)
     vorrat.flaechen = [fl for fl in vorrat.flaechen if sum(p.y for p in fl[0]) / len(fl[0]) < 0.80]
     s1.versetze(vorrat, t=rechts)
     lage = (((0, 1), (-1, 0)), (0.0, IH_L - g1.IX))
@@ -226,7 +273,7 @@ def moebel(IX, IH):
     links = (-(IX_L - g1.IX), 0.0)
     apotheke = g1.baue_hausapotheke()
     waechter = s1.teile_auf(g1.baue_hauswaechter(), lambda m: "schemel" if m.x > -0.6 else "rest")
-    s1.versetze(waechter["rest"], t=links)
+    s1.versetze(z_stauchen(waechter["rest"], 0.74), t=links)      # Hellebarde 1,60 statt 2,15 m, Laterne tiefer
     w = s1.zusammen("Einrichtung_Hauswaechter", waechter.values())
     return [herd, vorrat, tisch], gegen, [apotheke, w], lage
 
@@ -242,7 +289,7 @@ def anker_innen(H, tuer_mitten, lage, zc, sm):
         A("Blick_Auge", auge), A("Blick_Ziel", ziel),
         A("Licht_Herd", ((kx0 + kx1) / 2 - 0.35 + dxr, (ky0 + ky1) / 2 + dyr, 0.95)), A("Licht_Raum", (0.0, auge[1], zc - 0.35)),
         A("Feuer_Herd", ((kx0 + kx1) / 2 - 0.18 + dxr, (ky0 + ky1) / 2 + dyr, 0.53)),
-        A("Tuer_Innen", (tm, IV_L, ZB + 1.0)),
+        A("Tuer_Innen", (tm, IV_L, ZB + 0.9)),
         A("Platz_Oberhaupt", (*an_rueckwand(g1.BANK_X, g1.TISCH[2] + 0.52), ZB), "nord", haltung="sitzt", rolle="oberhaupt", sitzhoehe=g1.SITZ_HOEHE),
         A("Platz_Partner", (1.3 + dxr, ky0 - 0.3 - 0.42 + dyr, ZB), "ost", haltung="ruehrt", rolle="partner"),
         A("Platz_Kind_1", (*an_rueckwand(g1.BANK_X, g1.TISCH[2] + 0.90), ZB), "nord", haltung="sitzt", rolle="kind", sitzhoehe=g1.SITZ_HOEHE),
@@ -251,7 +298,7 @@ def anker_innen(H, tuer_mitten, lage, zc, sm):
         A("Platz_Kind_4", (0.2, 0.2, ZB), "nord", haltung="spielt", rolle="kind"),
     ]
     for raum, m in tuer_mitten.items():
-        liste.append(A(f"Tuer_Wohnstube_{raum}", tuple(m), ziel=raum, breite=0.90, hoehe=2.00, achse="z", blatt="Gang"))
+        liste.append(A(f"Tuer_Wohnstube_{raum}", tuple(m), ziel=raum, breite=0.90, hoehe=1.70, achse="z", blatt="Gang"))
     return liste
 
 
@@ -264,6 +311,8 @@ def stube_schreiben(H, opt):
     dy = st["y0"] - IV_L
     zc = H.S["z_eg_decke"]
     B.neue_szene()
+    g1.Z_HAUBE = ZB + 1.40                                           # v4: Herdhaube 1,40 m ueber dem Fussboden (Menschen 1,80)
+    s23.BEHANG.update(unten=0.35, oben=1.15)                          # v4: Wandbehang niedriger (Menschen 0,62..1,68)
     HS.masse_anlegen(3)                                              # Tisch 0,56 / Sitz 0,30 (g1.TISCH_HOEHE, g1.SITZ_HOEHE)
     a_apo, a_plan = g1.baue_hausapotheke, g1.baue_bauplan            # Greifhoehe wie Stufe 1 (HB.APOTHEKE_TIEFER, HB.BAUPLAN_TIEFER)
     g1.baue_hausapotheke = lambda: s1.versetze(a_apo(), t=(0.015, 0.0), dz=-HB.APOTHEKE_TIEFER)
@@ -279,10 +328,10 @@ def stube_schreiben(H, opt):
     raum_t, fs_t = baue_raum(H, xc, dy, zc), baue_fensterseiten(H, xc, dy, zc)
     S23_IX = s23.IX
     HS.feuerstelle(m_raum + [raum_t, fs_t])                          # Feuerstelle ganz aus Stein (Regel der Halblinge)
-    raum = [raum_t, fs_t, baue_decke(zc), s23.baue_schmuck()] + m_raum
-    if stufe == 5: raum.append(baue_wappenwand())
+    raum = [raum_t, fs_t, baue_decke(zc), z_senken(s23.baue_schmuck(), -0.35, ZB + 1.0)] + m_raum        # Tellerbord 0,35 tiefer
+    if stufe == 5: raum.append(baue_wappenbanner())
     zt, tuer_mitten = s23.baue_zimmertueren()
-    einrichtung = einr + [baue_hauswappen_klein(zc), s23.baue_vorratskammer(), s23.baue_stube(), s23.baue_riegel()] + zt + [s23.baue_kueche(), s23.baue_hund()]
+    einrichtung = einr + [baue_hauswappen_klein(zc), z_stauchen(s23.baue_vorratskammer(), 0.84), z_stauchen(s23.baue_stube(), 0.80), s23.baue_riegel()] + zt + [z_stauchen(s23.baue_kueche(), 0.84), s23.baue_hund()]
     glas = Teil("Glas", BI, saat=7)
     vorn, links = _gruppen(H, xc, dy)
     for a0, a1, z0, z1 in vorn[:-1]:

@@ -61,7 +61,7 @@ static class BuergerZeilenTests
             Pruefe.Gleich(ew.Zeilenhausplaetze, ew.Hausplaetze);
             Pruefe.Gleich(ew.Hausplaetze, ew.Wohnhaeuser.Count, "ein Haus je Hausplatz");
             Pruefe.Wahr(ew.Wohnhaeuser.All(h => h.Platz > 0), "jedes Haus hat seinen Platz");
-            Pruefe.Gleich(0, w.Bauen.Zeilenplaetze.Count(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite >= 4 - 1e-6), "keine bewohnbare Kulisse übrig");
+            Pruefe.Gleich(0, w.Bauen.Zeilenplaetze.Count(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite >= 4 - 1e-6 && !w.Bauen.IstFuellhaus(p)), "keine bewohnbare Kulisse übrig (Füllhäuser sind nicht bewohnbar)");
             Stimmig(w, "Köln");
             foreach (var h in ew.Wohnhaeuser.Where(h => h.Art == Hausart.Wohnhaus))
             {
@@ -114,7 +114,7 @@ static class BuergerZeilenTests
             var (_, w) = Partie("koeln");
             var ew = w.Einwohnerschaft;
             var k = Bauherr(w);
-            Pruefe.Gleich(0, w.Bauen.Zeilenplaetze.Count(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite >= 4 - 1e-6), "keine Kulisse ab 4 m");
+            Pruefe.Gleich(0, w.Bauen.Zeilenplaetze.Count(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite >= 4 - 1e-6 && !w.Bauen.IstFuellhaus(p)), "keine bewohnbare Kulisse ab 4 m (Füllhäuser sind nicht bewohnbar)");
             var freiVorher = w.Bauen.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Frei && p.Breite >= 4 - 1e-6).Select(p => p.Nummer).ToHashSet();
             var vorher = ew.Wohnhaeuser.ToDictionary(h => h.Nummer, h => h.Platz);
             var ort = w.Bauen.Frontorte(k, new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0))

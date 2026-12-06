@@ -141,7 +141,9 @@ public partial class Stadtansicht
             _raumKamera.LookAtFromPosition(auge.GlobalPosition, ziel.GlobalPosition, Vector3.Up);
         _neubauBlickGrund = _raumKamera.GlobalTransform;
         (_neubauGier, _neubauNick, _neubauGierZiel, _neubauNickZiel) = (0, 0, 0, 0);
+        NeubauEindringlingeAus(haus, wurzel);
         GD.Print($"[wohnraeume] {kern} im Haus, Kamera {_raumKamera.GlobalPosition.ToString("0.00")}");
+        if (NeubauInnenLog) { GetTree().CreateTimer(1.0).Timeout += NeubauInnenLogSchreiben; GetTree().CreateTimer(30.0).Timeout += NeubauInnenLogSchreiben; }   // Prüfhilfe --innenlog=1 auch für Hinterzimmer und Bibliothek
     }
 
     /// <summary>Licht, Feuer, Türen und Gegenstände eines Raums aus seinen Ankern (einmal je Raum, wie Wohnstube und Rathaus-Neubau).</summary>

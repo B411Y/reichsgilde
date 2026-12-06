@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Reichsgilde;
 
-/// <summary>Modulares Wohnhaussystem: Planung der Häuserzeilen – Nachbarregel, Eckhaus, Keilstück, beide Straßenseiten, Dateien der Sätze.</summary>
+/// <summary>Modulares Wohnhaussystem: Planung der Häuserzeilen – Nachbarregel, Giebelhaus im Winkel an der Ecke, Keilstück, beide Straßenseiten, Dateien der Sätze.</summary>
 static class ZeilenplanTests
 {
     const string S = "mensch_s1";
@@ -57,12 +57,12 @@ static class ZeilenplanTests
             Pruefe.Gleich("|", Seiten(st, 1));
             Pruefe.Gleich("|kappe_offen", Seiten(st, 2));
         }),
-        ("Zeilenplan: ein Traufhaus neben einem Giebelhaus oder Eckhaus bekommt die Brandwand, das Giebelhaus die blinde Seite", () =>
+        ("Zeilenplan: ein Traufhaus neben einem Giebelhaus bekommt die Brandwand, das Giebelhaus die blinde Seite", () =>
         {
-            var st = Zeilenplan.Stuecke(Reihe("k_g6", "k_t6", "eck"));
+            var st = Zeilenplan.Stuecke(Reihe("k_g6", "k_t6", "k_g8"));
             Pruefe.Gleich("seite_offen|seite_blind+gasse", Seiten(st, 0));
             Pruefe.Gleich("kappe_brand|kappe_brand", Seiten(st, 1));
-            Pruefe.Gleich("|", Seiten(st, 2));   // das Eckhaus hat seine Wände selbst
+            Pruefe.Gleich("seite_blind+gasse|seite_offen", Seiten(st, 2));
         }),
         ("Zeilenplan: eine Lücke trennt Nachbarn (beide Seiten offen), ein Nachbar jenseits des Anfangs oder Endes zählt", () =>
         {
@@ -70,7 +70,7 @@ static class ZeilenplanTests
             var st = Zeilenplan.Stuecke(plaetze);
             Pruefe.Gleich("seite_offen|seite_offen", Seiten(st, 0));
             Pruefe.Gleich("seite_offen|seite_offen", Seiten(st, 1));
-            st = Zeilenplan.Stuecke(Reihe("k_g6"), links: H("eck"), rechts: H("eck"));
+            st = Zeilenplan.Stuecke(Reihe("k_g6"), links: H("k_g8"), rechts: H("k_g8"));
             Pruefe.Gleich("seite_blind+gasse|seite_blind+gasse", Seiten(st, 0));
         }),
         ("Zeilenplan: Giebel überall – jede Zeilenart bekommt Giebelhäuser (4, 6, 8 m), Traufhäuser wählt keine Art mehr", () =>
@@ -186,38 +186,68 @@ static class ZeilenplanTests
             var linksLage = Koerper(Zeilenplan.Planen(new[] { (0f, 0f), (20f, 0f) }, true, haeuser))[0];
             Pruefe.Ungefaehr(1, -(linksLage.Ex * linksLage.Tz - linksLage.Ez * linksLage.Tx), 1e-5);
         }),
-        ("Zeilenplan: am rechten Knick steht das Eckhaus im Winkel, die nächste Strecke beginnt um die Haustiefe versetzt, nichts überlappt", () =>
+        ("Zeilenplan: am rechten Knick steht ein normales Giebelhaus im Winkel (Giebel zufällig zu einer der zwei Straßen), die Ecke ist geschlossen, nichts überlappt, gleiche Linie gleiches Ergebnis", () =>
         {
+            var gesehen = new HashSet<string>();
             foreach (var links in new[] { true, false })
-            {
-                // links: nach Osten, dann nach Norden; rechts: nach Osten, dann nach Süden
-                var linie = new[] { (0f, 0f), (20f, 0f), (20f, links ? -20f : 20f) };
-                var lagen = Zeilenplan.Planen(linie, links, new[] { H("k_g6"), H("k_t6"), H("eck"), H("k_g6"), H("k_t6") }, out var gestellt);
-                Pruefe.Gleich(5, gestellt);
-                var k = Koerper(lagen);
-                Pruefe.Gleich(5, k.Count);
-                var eck = Rahmen(k.Single(l => l.Modul == "eck"));
-                Pruefe.Ungefaehr(12, eck.X0, 1e-3); Pruefe.Ungefaehr(20, eck.X1, 1e-3);
-                Pruefe.Ungefaehr(links ? -8 : 0, eck.Z0, 1e-3); Pruefe.Ungefaehr(links ? 0 : 8, eck.Z1, 1e-3);
-                Pruefe.Gleich(!links, k.Single(l => l.Modul == "eck").Gespiegelt, "Eckhaus rechts der Laufrichtung gespiegelt (zweite Schauseite am Knick)");
-                // erstes Haus der zweiten Strecke: 8 m hinter dem Knick, stößt an das Eckhaus (blinde Seite)
-                var drei = Rahmen(k.Single(l => l.Parzelle == 3));
-                Pruefe.Ungefaehr(8, Math.Min(Math.Abs(drei.Z0), Math.Abs(drei.Z1)), 1e-3);
-                Pruefe.Gleich(2, lagen.Count(l => l.Parzelle == 3 && l.Modul == "seite_blind"));   // zum Eckhaus und zum Traufhaus
-                Pruefe.Gleich(0, lagen.Count(l => l.Parzelle == 3 && l.Modul == "seite_offen"));
-                Pruefe.Gleich(2, lagen.Count(l => l.Parzelle == 3 && l.Modul == "gasse"));
-                // kein Grundriss überlappt einen anderen (Berühren erlaubt)
-                var r = k.Select(Rahmen).ToList();
-                for (var i = 0; i < r.Count; i++)
-                    for (var j = i + 1; j < r.Count; j++)
-                        Pruefe.Wahr(r[i].X1 <= r[j].X0 + 1e-3 || r[j].X1 <= r[i].X0 + 1e-3 || r[i].Z1 <= r[j].Z0 + 1e-3 || r[j].Z1 <= r[i].Z0 + 1e-3, $"Häuser {i} und {j} überlappen (links={links})");
-                Pruefe.Gleich(0, lagen.Count(l => l.Modul is "mauer" or "tor" or "pfeiler"));
-            }
+                for (var versatz = 0; versatz < 16; versatz++)
+                {
+                    // links: nach Osten, dann nach Norden; rechts: nach Osten, dann nach Süden (Querstraße bei x = 20 + versatz)
+                    var linie = new[] { (versatz + 0f, 0f), (versatz + 20f, 0f), (versatz + 20f, links ? -20f : 20f) };
+                    var haeuser = new[] { H("k_g6"), H("k_t6"), new Zeilenplan.Haus(S, "k_g8", 0f, true), H("k_g6"), H("k_t6") };
+                    var lagen = Zeilenplan.Planen(linie, links, haeuser, out var gestellt);
+                    Pruefe.Gleich(string.Join(";", lagen), string.Join(";", Zeilenplan.Planen(linie, links, haeuser)), "deterministisch");
+                    Pruefe.Gleich(5, gestellt);
+                    var k = Koerper(lagen);
+                    Pruefe.Gleich(5, k.Count);
+                    Pruefe.Gleich(0, lagen.Count(l => l.Modul.StartsWith("eck")), "kein Eckhaus-Modul mehr");
+                    var ecke = k.Single(l => l.Parzelle == 2);
+                    Pruefe.Gleich("k_g8", ecke.Modul);
+                    var eck = Rahmen(ecke);
+                    Pruefe.Ungefaehr(versatz + 12, eck.X0, 1e-3); Pruefe.Ungefaehr(versatz + 20, eck.X1, 1e-3);
+                    Pruefe.Ungefaehr(links ? -8 : 0, eck.Z0, 1e-3); Pruefe.Ungefaehr(links ? 0 : 8, eck.Z1, 1e-3);
+                    // Vorderseite (O und O + E · Breite): entweder an der eigenen Straße (z = 0) oder an der Querstraße (x = Knick)
+                    var vorn = new[] { (ecke.Ox, ecke.Oz), (ecke.Ox + ecke.Ex * ecke.Breite, ecke.Oz + ecke.Ez * ecke.Breite) };
+                    var zurQuerstrasse = vorn.All(p => MathF.Abs(p.Item1 - (versatz + 20)) < 1e-3);
+                    var zurStrasse = vorn.All(p => MathF.Abs(p.Item2) < 1e-3);
+                    Pruefe.Wahr(zurQuerstrasse != zurStrasse, $"Vorderseite an genau einer Straße (links={links}, Versatz {versatz})");
+                    gesehen.Add(zurQuerstrasse ? "quer" : "eigene");
+                    // Ecke geschlossen: Haus 1 stößt an die Ecke, Haus 3 (erstes der Querstraße) liegt 8 m hinter dem Knick und stößt ebenfalls an
+                    var davor = Rahmen(k.Single(l => l.Parzelle == 1));
+                    Pruefe.Ungefaehr(eck.X0, davor.X1, 1e-3);
+                    var drei = Rahmen(k.Single(l => l.Parzelle == 3));
+                    Pruefe.Ungefaehr(8, Math.Min(Math.Abs(drei.Z0), Math.Abs(drei.Z1)), 1e-3);
+                    Pruefe.Ungefaehr(links ? eck.Z0 : eck.Z1, links ? drei.Z1 : drei.Z0, 1e-3);
+                                        Pruefe.Gleich(1, lagen.Count(l => l.Parzelle == 2 && l.Modul == "seite_offen"), "eine offene Seite zur freien Straße");
+                    Pruefe.Gleich(1, lagen.Count(l => l.Parzelle == 2 && l.Modul == "seite_blind"), "eine blinde Seite am Nachbarn");
+                    Pruefe.Gleich(2, lagen.Count(l => l.Parzelle == 3 && l.Modul == "seite_blind"));   // zur Ecke und zum Traufhaus
+                    Pruefe.Gleich(0, lagen.Count(l => l.Parzelle == 3 && l.Modul == "seite_offen"));
+                    Pruefe.Gleich(2, lagen.Count(l => l.Parzelle == 3 && l.Modul == "gasse"));
+                    // kein Grundriss überlappt einen anderen (Berühren erlaubt)
+                    var r = k.Select(Rahmen).ToList();
+                    for (var i = 0; i < r.Count; i++)
+                        for (var j = i + 1; j < r.Count; j++)
+                            Pruefe.Wahr(r[i].X1 <= r[j].X0 + 1e-3 || r[j].X1 <= r[i].X0 + 1e-3 || r[i].Z1 <= r[j].Z0 + 1e-3 || r[j].Z1 <= r[i].Z0 + 1e-3, $"Häuser {i} und {j} überlappen (links={links})");
+                    Pruefe.Gleich(0, lagen.Count(l => l.Modul is "mauer" or "tor" or "pfeiler"));
+                }
+            Pruefe.Gleich("eigene+quer", string.Join("+", gesehen.OrderBy(x => x, StringComparer.Ordinal)), "beide Giebelrichtungen kommen vor");
         }),
-        ("Zeilenplan: rechter Knick ohne Eckhaus und schräger Knick bekommen das Keilstück mit Tor, unter 60° bleibt der Keil leer", () =>
+        ("Zeilenplan: EckeGedreht lässt die Grundfläche stehen und legt die Vorderseite an die Querstraßenseite", () =>
+        {
+            // Rahmen: O = (0,0), E = (1,0), T = (0,1), 8 × 8
+            var rechts = Zeilenplan.EckeGedreht(0, 0, 1, 0, 0, 1, 8, true);
+            Pruefe.Ungefaehr(8, rechts.Ox, 1e-9); Pruefe.Ungefaehr(0, rechts.Oz, 1e-9);
+            Pruefe.Ungefaehr(0, rechts.Ex, 1e-9); Pruefe.Ungefaehr(1, rechts.Ez, 1e-9);
+            Pruefe.Ungefaehr(-1, rechts.Tx, 1e-9); Pruefe.Ungefaehr(0, rechts.Tz, 1e-9);
+            var links = Zeilenplan.EckeGedreht(0, 0, 1, 0, 0, 1, 8, false);
+            Pruefe.Ungefaehr(0, links.Ox, 1e-9); Pruefe.Ungefaehr(8, links.Oz, 1e-9);
+            Pruefe.Ungefaehr(0, links.Ex, 1e-9); Pruefe.Ungefaehr(-1, links.Ez, 1e-9);
+            Pruefe.Ungefaehr(1, links.Tx, 1e-9); Pruefe.Ungefaehr(0, links.Tz, 1e-9);
+        }),
+        ("Zeilenplan: rechter Knick ohne Haus an der Ecke und schräger Knick bekommen das Keilstück mit Tor, unter 60° bleibt der Keil leer", () =>
         {
             var haeuser = new[] { H("k_g6"), H("k_g6") };
-            // rechter Knick ohne Eckhaus: 8 m bleiben je Schenkel frei
+            // rechter Knick ohne Haus an der Ecke: 8 m bleiben je Schenkel frei
             var recht = Zeilenplan.Planen(new[] { (0f, 0f), (20f, 0f), (20f, -20f) }, true, haeuser);
             Pruefe.Gleich(3, recht.Count(l => l.Modul == "pfeiler"));
             Pruefe.Gleich(1, recht.Count(l => l.Modul == "tor"));
@@ -259,8 +289,8 @@ static class ZeilenplanTests
             Pruefe.Gleich(4, lagen.Count(l => l.Modul == "seite_offen"));   // die Lücke macht beide Nachbarseiten frei
             Pruefe.Gleich(0, Zeilenplan.Planen(new[] { (0f, 0f) }, true, new[] { H("k_g6") }, out gestellt).Count);
             Pruefe.Gleich(0, Zeilenplan.Planen(new[] { (0f, 0f), (20f, 0f), (20f, -20f) }, true, Array.Empty<Zeilenplan.Haus>(), out gestellt).Count(l => l.Parzelle >= 0));
-            // ein Eckhaus ohne rechten Knick findet keinen Platz
-            Zeilenplan.Planen(new[] { (0f, 0f), (20f, 0f) }, true, new[] { H("k_g6"), H("eck") }, out gestellt);
+            // ein Haus an der Ecke ohne rechten Knick findet keinen Platz
+            Zeilenplan.Planen(new[] { (0f, 0f), (20f, 0f) }, true, new[] { H("k_g6"), new Zeilenplan.Haus(S, "k_g8", 0f, true) }, out gestellt);
             Pruefe.Gleich(1, gestellt);
         }),
         ("Zeilenplan: höhere Sätze ragen über niedrigere – nur der höhere Nachbar bekommt die Kappe", () =>
@@ -317,8 +347,9 @@ static class ZeilenplanTests
             // Ein abgebrochener Import (Datei während des Imports neu geschrieben) hinterlässt „valid=false“: das Spiel lädt das Array dann nicht
             Pruefe.Wahr(!import.Contains("valid=false"), "Import des AO-Arrays gültig (sonst neu importieren und die .import-Datei committen)");
             // Körperbreiten wie im Bauskript (BREITE)
+            // (das Eckhaus-Modul „eck“ baut das Skript noch, das Spiel stellt es nicht mehr: Modelldateien klärt der Teamleiter mit modelle)
             foreach (Match m in Regex.Matches(Regex.Match(skript, @"^BREITE = \{(.*?)\}", RegexOptions.Multiline).Groups[1].Value, @"""(\w+)"":\s*(\d+)"))
-                Pruefe.Gleich(float.Parse(m.Groups[2].Value), Zeilenplan.Breite(m.Groups[1].Value), m.Groups[1].Value);
+                if (m.Groups[1].Value != "eck") Pruefe.Gleich(float.Parse(m.Groups[2].Value), Zeilenplan.Breite(m.Groups[1].Value), m.Groups[1].Value);
             Pruefe.Ungefaehr(Zeilenplan.Tiefe, float.Parse(Regex.Match(skript, @"^TIEFE = ([0-9.]+)", RegexOptions.Multiline).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), 1e-5);
             Pruefe.Ungefaehr(Zeilenplan.Ein, float.Parse(Regex.Match(skript, @"^EIN = ([0-9.]+)", RegexOptions.Multiline).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), 1e-5);
         }),
