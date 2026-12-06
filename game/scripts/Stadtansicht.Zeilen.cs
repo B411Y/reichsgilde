@@ -47,7 +47,7 @@ public partial class Stadtansicht
             if (kind is not MeshInstance3D { Mesh: ArrayMesh netz } teil) continue;
             var flaechen = new List<(Godot.Collections.Array, string)>();
             // Hat das Modul ein Tripo-Strohdach („k_g6“, „k_g6_a“ … → „k_g6_dach“), fällt die alte Deckung samt First weg (Material „Stroh“); die Bohlen darunter bleiben
-            var dachName = string.Join("_", teil.Name.ToString().Split('_').Take(2));
+            var dachName = string.Join("_", teil.Name.ToString().Split('_').Take(2)) + "_dach";
             var hatDach = daecher.TryGetValue(dachName, out var dach);
             for (var i = 0; i < netz.GetSurfaceCount(); i++)
             {
@@ -246,7 +246,7 @@ public partial class Stadtansicht
             _zeilenDaecher.Add((DachKnoten("Dach", dachNah, _zeilenDachNah), DachKnoten("DachFern", dachFern, !_zeilenDachNah)));
         }
         GD.Print($"[zeilen] {kennung}: {lagen.Count} Module, {lagen.Count(l => Zeilenplan.Breite(l.Modul) > 0 && l.Parzelle >= 0)} Häuser, "
-                 + $"{netz.GetSurfaceCount()} Flächen, {sammler.Values.Sum(s => s.Dreiecke)} Dreiecke, {tueren} Türen, {variantenGenutzt} Module mit Variante"
+                 + $"{netz.GetSurfaceCount()} Flächen, {sammler.Values.Sum(s => s.Dreiecke)} Dreiecke, {dachNah.Dreiecke} Dreiecke Strohdach (Fern {dachFern.Dreiecke}), {tueren} Türen, {variantenGenutzt} Module mit Variante"
                  + (gewaehlt.Count > 0 ? ": " + string.Join(" ", gewaehlt.Values) : ""));
         return knoten;
     }

@@ -11,7 +11,7 @@ render_mode cull_disabled;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform float rauheit = 0.95;
-uniform float ao_staerke = 1.0;                           // 0 = keine eingemalte Verdeckung aus COLOR
+uniform float ao_staerke = 0.0;                           // 0 = keine eingemalte Verdeckung aus COLOR
 uniform float ao_licht = 0.5;                             // Wie stark die Verdeckung auch das Licht dämpft (wie AOLightAffect)
 uniform vec3 russ_tint : source_color = vec3(1.0);        // Brandschaden; 1 = ohne
 uniform float wetter_an = 1.0;                            // 0 für Innenansichten (kein Wetter im Haus)
