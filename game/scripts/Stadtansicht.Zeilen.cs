@@ -31,6 +31,8 @@ public partial class Stadtansicht
     private bool _zeilenDachNah = true;
     /// <summary>Startoption <c>--strohdach=0</c>: die alte Deckung aus dem Trim-Sheet statt des Tripo-Strohdachs (zum Vergleichen).</summary>
     private static readonly bool StrohdachAus = NeubauOption("--strohdach") == "0";
+    /// <summary>Datei des Strohdachs: Standard <c>strohdach_&lt;satz&gt;_v2.glb</c> (Tripo-Dach 1:1 aufgesetzt, <c>tripo_dach_v2.py</c>); <c>--strohdach=1</c> nimmt die erste Fassung (Hautübertrag, <c>strohdach_&lt;satz&gt;.glb</c>).</summary>
+    private static readonly string StrohdachSuffix = NeubauOption("--strohdach") == "1" ? "" : "_v2";
     private const string StrohdachOrdner = "gebaeude/zeilen/strohdach_";
 
     /// <summary>Die Module eines Satzes aus der GLB (einmal gelesen).</summary>
@@ -53,9 +55,11 @@ public partial class Stadtansicht
             {
                 var name = netz.SurfaceGetMaterial(i)?.ResourceName ?? "";
                 if (hatDach && name is "Stroh" or "Strohkante") continue;
+                var felder = netz.SurfaceGetArrays(i);
+                if (hatDach && name == "Bruchstein" && StrohdachSuffix == "_v2") felder = OhneSchornstein(felder);   // das Tripo-Dach bringt seinen eigenen Schornstein mit
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
                 if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
-                flaechen.Add((netz.SurfaceGetArrays(i), art));
+                flaechen.Add((felder, art));
             }
             var tuerKnoten = wurzel.GetNodeOrNull<Node3D>("Tuer_" + teil.Name);
             module[teil.Name] = new ZeilenModul(flaechen, tuerKnoten?.Position, hatDach ? dach.Nah : null, hatDach ? dach.Fern : null);
@@ -64,11 +68,29 @@ public partial class Stadtansicht
         return _zeilenSaetze[satz] = module;
     }
 
+    /// <summary>
+    /// Schornstein des Moduls (Bruchstein über der Traufe, <c>zeile_module.schornstein</c>) aus den Flächen nehmen: Dreiecke, deren Ecken alle höher als
+    /// <see cref="StrohdachSchornsteinAb"/> liegen. Pilot (Modul <c>k_g6</c>, Satz <c>mensch_s1</c>, Traufe 5,6 m); beim Ausrollen aus dem Satz lesen.
+    /// </summary>
+    private static Godot.Collections.Array OhneSchornstein(Godot.Collections.Array felder)
+    {
+        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var index = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
+        var neu = new List<int>(index.Length);
+        for (var i = 0; i + 2 < index.Length; i += 3)
+            if (!(ecken[index[i]].Y > StrohdachSchornsteinAb && ecken[index[i + 1]].Y > StrohdachSchornsteinAb && ecken[index[i + 2]].Y > StrohdachSchornsteinAb))
+            { neu.Add(index[i]); neu.Add(index[i + 1]); neu.Add(index[i + 2]); }
+        var kopie = (Godot.Collections.Array)felder.Duplicate();
+        kopie[(int)Mesh.ArrayType.Index] = neu.ToArray();
+        return kopie;
+    }
+    private const float StrohdachSchornsteinAb = 5.5f;
+
     /// <summary>Die Tripo-Strohdächer eines Satzes (Knoten „&lt;modul&gt;_dach“ und „&lt;modul&gt;_dach_fern“ der Datei <c>strohdach_&lt;satz&gt;.glb</c>), leer ohne Datei.</summary>
     private Dictionary<string, (Godot.Collections.Array Nah, Godot.Collections.Array Fern)> StrohdaecherLesen(string satz)
     {
         var aus = new Dictionary<string, (Godot.Collections.Array, Godot.Collections.Array)>();
-        if (StrohdachAus || !ResourceLoader.Exists($"res://assets/modelle/{StrohdachOrdner}{satz}.glb") || Modell(StrohdachOrdner + satz) is not { } szene) return aus;
+        if (StrohdachAus || !ResourceLoader.Exists($"res://assets/modelle/{StrohdachOrdner}{satz}{StrohdachSuffix}.glb") || Modell(StrohdachOrdner + satz + StrohdachSuffix) is not { } szene) return aus;
         var wurzel = szene.Instantiate<Node3D>();
         foreach (var kind in wurzel.GetChildren())
         {

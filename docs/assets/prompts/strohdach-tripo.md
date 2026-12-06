@@ -20,3 +20,9 @@ Kein neuer Tripo-Aufruf: Quelle ist die Rohdatei eines früheren Wurfs, unverän
 5. Fernstufe (Zoom über 60): Decimate-Modifikator 0,5 auf dem Fell.
 
 Prüfung: `tools/modelle/neubau/tripo_dach_pruefung.py`.
+
+## Weg v2 (Nutzer 06.12.2026, wörtlich)
+
+„Kannst du nicht einfach von dem Tripo-Strohdach die Polygone einfach so gesehen abschneiden und dann 1:1 einfach auf unsere Häuser setzen? Weil bei unseren Häusern sehe ich ganz viele Polygonfragmente und auch offene Stellen. Also, das ist nicht sauber geworden.“
+
+`tools/modelle/neubau/tripo_dach_v2.py`: das Dach der Rohdatei als ein Stück (alle Dreiecke oberhalb der beiden Dachebenen: Stroh beider Seiten, Firstbalken, Windbretter, Unterseite, Schornstein), nur verschoben und achsweise gestreckt (x 7,16, y 9,20, z 7,00), Ecken, Dreiecke, UV und Normalen unverändert; Inseln unter 4 Dreiecken fallen weg. Prüfung: `tripo_dach_v2_pruefung.py` (Strahltest, Inseln, kleine Kanten). Der Weg 1 (Hautübertrag, `tripo_dach.py`) bleibt als `strohdach_mensch_s1.glb` erhalten (`--strohdach=1`).
