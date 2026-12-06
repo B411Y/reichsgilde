@@ -4,7 +4,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Offen
 
-- (von Modelle) Elben- und Orkköpfe v6r: weicher Restschatten über der Ohrspitze bei Regler 255; Ansehen im Spiel steht aus (Fenster).
+- (von Modelle) Elben- und Orkköpfe v6s: Im Spiel bleibt bei `e_w3` (Kopf 3, Frau) ein kleiner dunkler Haken an der untersten Läppchenspitze (und bei anderen Köpfen punktgroße dunkle Stellen dort). Ursache nicht das Normalbild: Von vorn sichtbare, vom Licht abgewandte Randdreiecke am Läppchenende (in Blender mit nur dem Ohrnetz die Dreiecke 241, 68, 105), wo Vorder- und Rückblatt des Ohrs nicht deckungsgleich enden; Abhilfe wäre Netzarbeit an der Läppchenspitze (Rückblatt dort in den Kopf ziehen), Vorschlag an den Nutzer. Dazu Naht hinter der Stirn bei `k4m`: nicht untersucht (Ursache unklar). Weicher Restschatten über der Ohrspitze bei Regler 255 aus v6r: im Spiel nicht mehr aufgefallen.
 - (von Teamleiter) Umstellung auf den malerischen Realismus abgeschlossen (Schritte 1 bis 5). Reste: Waren-Icons in `modelle/oberflaeche` kommen mit dem UI-Neudesign; Himmel-Farben in `himmel*.gdshader` und `wetter.gdshaderinc` wären Sache von darstellung; Entscheidung des Nutzers über die alten Einzelblätter (Liste `docs/modelle/malerisch_rest/einzelblaetter_liste.md`, 25 Blätter, ca. 255 MB, nicht gelöscht).
 - (von Modelle) Neuer Dom im Spiel noch nicht im Bild geprüft (Kölner Hülle, probestadt ohne Dom); nur die Blattvorschauen sind angesehen.
 - (von Modelle) Die Einzelblätter `neubau/*trim*.png` (Häuser, Innen, `rathaus_trim_*`) werden zur Laufzeit nicht geladen und liegen noch im alten Stil; sie sind nur Quelle der Ebenen. Löschen oder gleich umrechnen, sobald die Ebenen nicht mehr aus dem Git-Stand `411cdbcf` entstehen sollen. Innenblätter sind nur sanft gemalt (Teppich, Karte, Bücher, Schachbrett würden mit einer Rampe verlieren); Wunsch nach stärkerem Look: Bänder je Innenblatt einzeln zuordnen.
@@ -61,6 +61,16 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Modelle, an Oberfläche) Ork und Oger stehen nicht in `Hauptmenue.Spielbare`, die Köpfe `ork_m1` und `oger_m1` sind im Editor nur mit einem örtlichen Prüfpatch gesehen (Bilder in Ordnung); sie erscheinen erst, wenn die Völker wählbar sind. Heller Halssaum (Albedo, Vorschlag „Halsangleich“ im B-Kanal der Maske) und die Haut bei dunkler Wahl bleiben offen (Grafik-PC).
 
 ## Entscheidungen
+
+### Ohren der Elben- und Orkköpfe v6s: weiches Normalbild, Kerbe geschlossen (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Dieselben zehn Köpfe (`e_m1`-`e_m4`, `e_w1`-`e_w4`, `ork_m1`, `ork_m2`), GLB unter altem Namen `_kopf_v6o.glb`. Geändert: die zwei Ohr-Normalbilder und je Ohr drei Netzpunkte samt Zwillingen (nur Ohr-Positionen und die drei Ohr-Formschlüssel); Albedo, UV, Gewichte, Tangenten, Normalen, restliche JSON bitgleich (Gegenprobe im Skript). Nutzer 05.12.2026: „weichere Struktur gegen die Schlieren am Ohrläppchen“ und „Kerbe am Ohrläppchen glätten“ | 06.12.2026 |
+| Ursache Striche (Blender, Cycles, gleiche Seitenansicht, `e_w3`) | Mit Normalbild ist der Läppchenfleck graugrün, mit abgeschaltetem Normalbild (Stärke 0) cremeweiß und sauber, mit dem neuen Bild ebenfalls sauber: Ursache ist das Normalbild, nicht Albedo, Tangenten oder UV-Kante. Das Bild hat am Läppchen kräftige Rand-Bänder (Cyan/Magenta), die an der Inselkante abrupt ins glatte Blau springen | 06.12.2026 |
+| Normalbild | `tools/modelle/koepfe/ohr_normal_laeppchen_v6s.py`: Läppchen = Netzdreiecke im untersten Teil der Ohrhöhe (38 %), ihre UV-Dreiecke als Maske, 6 px erweitert und weich (Gauss 5 px); Neigung dort auf höchstens 35 % und über 10 px zur UV-Inselkante hin glatt auf (0,5, 0,5, 1); 4 px außerhalb der Inseln Randwerte fortgesetzt (Dilatation gegen Mipmap-Ränder). Ohr-Relief außerhalb des Läppchens unverändert | 06.12.2026 |
+| Ursache Haken (k3w, schwach bei allen) | Geometrie, nicht Normalbild: Punkt 37 (und 106, 154; rechts 37, 111, 159) hängt nur an einem Dreieck, 2 bis 6 mm neben der Kante seiner Nachbarn, und hat an der UV-Naht einen Zwilling an gleicher Stelle. Zusammen ergibt das einen dünnen Spalt am unteren Läppchenrand, der von der Seite als dunkler Haken sichtbar ist (bleibt in Blender mit abgeschaltetem Normalbild und bei geänderten UV). Punkt und Zwilling liegen jetzt auf der Nachbarkante, auch in den drei Ohr-Formschlüsseln (Mischung der Deltas); das Lappendreieck hat keine Fläche mehr | 06.12.2026 |
+| Godot-Import | Die Normalbilder sind in der GLB als `normalTexture` angelegt; Godots glTF-Import erkennt sie als Normalbild (Bilder in der Szene eingebettet, keine eigene `.import`-Einstellung je Bild). Keine Importänderung nötig. Nach geänderter GLB genügt `--import` allein nicht: alte Cache-Dateien `<kopf>_kopf_v6o*` in `game/.godot/imported` vorher einzeln löschen | 06.12.2026 |
 
 ### Ohren der Elben- und Orkköpfe v6r (PR #…)
 
