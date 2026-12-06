@@ -258,7 +258,9 @@ static class FuellhaeuserTests
                 {
                     var rahmen = Rahmenrechteck(o, 0, o.Breite, 0, o.TiefeWirksam);
                     foreach (var fl in flaeche)
+                    {
                         Pruefe.Wahr(Eindringtiefe(fl, rahmen) <= 0.3, $"{l.Parzelle} ({l.Ox:0.0},{l.Oz:0.0}) dringt {Eindringtiefe(fl, rahmen):0.00} m in {o.Parzelle} {o.Modul} ({o.Ox:0.0},{o.Oz:0.0}) ein");
+                    }
                 }
             }
         }),
