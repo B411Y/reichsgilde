@@ -2,7 +2,8 @@
 // Die Modelle haben je Haus eine eigene Albedo-Textur (Wand, Dach), die gebackene Boden-AO liegt auf UV2 (PNG neben dem Modell);
 // eine Normalentextur gibt es nicht. Der Schnee ist derselbe wie bei den Zeilenhäusern: wetter_flaeche (wetter.gdshaderinc) mit den
 // globalen Werten wetter_schnee, wetter_dach und wetter_flaechen und denselben Grenzwerten wie building_trim.gdshaderinc – Schnee auf
-// allem, was nach oben zeigt, das steile Strohdach hält ihn wie ein flacheres Dach. Nässe kommt über dieselbe Funktion.
+// allem, was nach oben zeigt, das steile Strohdach hält ihn wie ein flacheres Dach. Reihenhöhe 0: die Tripo-Dächer haben keine regelmäßigen Ziegelreihen,
+// also keine Reihen- und Fleckenoptik (verwaschenes Karo, rote Fetzen), sondern eine geschlossene Decke, Ziegel höchstens an steilen Kanten. Nässe kommt über dieselbe Funktion.
 // Brandschaden: russ_tint tönt die Farbe wie im Trim-Shader (Stadtansicht.Feuer.cs, FuellRussStoff). Das Fenstermaterial („Fenster“, Nachtlicht)
 // bleibt bei FensterStoff und kommt nicht hierher. Keine festen Farben außer denen der Wetterfunktion; der Pixel-Look ist die niedrige
 // Auflösung des ganzen Bildes und braucht hier nichts.
@@ -46,7 +47,7 @@ void fragment() {
 		vec2 quer = normalize(vec2(-wn.z, wn.x) + vec2(0.0001, 0.0));
 		vec2 dach = vec2(dot(welt_ort.xz, quer), welt_ort.y / max(sqrt(max(1.0 - wn.y * wn.y, 0.0)), 0.35));
 		vec3 trocken = farbe;
-		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 1.55, stroh ? 1.0 : 0.0, 0.5, fuss_hoehe, TIME, false);
+		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0, stroh ? 1.0 : 0.0, 0.5, fuss_hoehe, TIME, false);
 		if (wn_neu != wn) NORMAL = normalize(mat3(VIEW_MATRIX) * wn_neu);
 		if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)));
 	}

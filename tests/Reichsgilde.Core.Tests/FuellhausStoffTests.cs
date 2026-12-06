@@ -15,10 +15,11 @@ static class FuellhausStoffTests
             var shader = File.ReadAllText(Path.Combine(Spielordner(), "assets", "shader", "fuellhaus.gdshader"));
             var trim = File.ReadAllText(Path.Combine(Spielordner(), "assets", "shader", "building_trim.gdshaderinc"));
             Pruefe.Wahr(shader.Contains("#include \"res://assets/shader/wetter.gdshaderinc\""), "teilt die Wetterfunktionen");
-            Pruefe.Wahr(shader.Contains("wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 1.55,"), "derselbe Aufruf und dieselbe Reihenhöhe wie der Trim-Shader");
+            Pruefe.Wahr(shader.Contains("wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0,"), "derselbe Aufruf, Reihenhöhe 0 (geschlossene Decke, keine Reihen auf den Tripo-Dächern)");
             Pruefe.Wahr(trim.Contains("wetter_flaeche(final_color, rauheit, wn_neu, schimmer, wn, wn, welt_ort, dach, 1.55,"), "Gegenprobe: Trim-Shader unverändert");
             foreach (var zeile in new[] { "vec3(0.0, 0.45 + 0.9 * step(0.001, wetter_dach), 0.0)", "schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)))" })
                 Pruefe.Wahr(shader.Contains(zeile), "gleiche Grenzwerte: " + zeile);
+            Pruefe.Wahr(File.ReadAllText(Path.Combine(Spielordner(), "assets", "shader", "wetter.gdshaderinc")).Contains("if (reihe <= 0.0) fein = 0.0;"), "Reihenhöhe 0 gibt die geschlossene Schneedecke");
             Pruefe.Wahr(shader.Contains("AO = mix(texture(ao_tex, UV2).r, 1.0, schnee)"), "Schnee deckt die gebackene Verdeckung");
             Pruefe.Wahr(shader.Contains("uniform vec3 russ_tint") && shader.Contains("uniform float wetter_an"), "Ruß und Innenansicht");
         }),

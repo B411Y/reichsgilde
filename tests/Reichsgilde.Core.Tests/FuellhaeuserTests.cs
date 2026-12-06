@@ -40,6 +40,30 @@ static class FuellhaeuserTests
                 yield return (h.Ox + h.Ex * u + h.Tx * w, h.Oz + h.Ez * u + h.Tz * w);
     }
 
+    /// <summary>Wie tief dringen zwei gedrehte Rechtecke ineinander (m)? 0 = frei oder nur Berührung (Trennachsenprüfung über die vier Achsen).</summary>
+    static double Eindringtiefe((double X, double Z)[] a, (double X, double Z)[] b)
+    {
+        var tiefe = double.MaxValue;
+        foreach (var r in new[] { a, b })
+            for (var i = 0; i < 2; i++)
+            {
+                var (ax, az) = (r[i + 1].X - r[i].X, r[i + 1].Z - r[i].Z);
+                var l = Math.Sqrt(ax * ax + az * az);
+                (ax, az) = (-az / l, ax / l);
+                double Proj((double X, double Z) p) => p.X * ax + p.Z * az;
+                var (amin, amax) = (a.Min(Proj), a.Max(Proj));
+                var (bmin, bmax) = (b.Min(Proj), b.Max(Proj));
+                var d = Math.Min(amax, bmax) - Math.Max(amin, bmin);
+                if (d <= 0) return 0;
+                tiefe = Math.Min(tiefe, d);
+            }
+        return tiefe;
+    }
+
+    /// <summary>Eckpunkte des Rechtecks u0..u1 × v0..v1 im Rahmen des Hauses (Reihenfolge so, dass Nachbarn Kanten sind).</summary>
+    static (double X, double Z)[] Rahmenrechteck(Zeilenbelegung.Haus h, double u0, double u1, double v0, double v1) =>
+        new[] { (u0, v0), (u1, v0), (u1, v1), (u0, v1) }.Select(p => (h.Ox + h.Ex * p.Item1 + h.Tx * p.Item2, h.Oz + h.Ez * p.Item1 + h.Tz * p.Item2)).ToArray();
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Füllhäuser: Auswahl nach Streuwert – etwa jedes vierte Haus (seit 05.12.2026, vorher jedes dritte), nie mehr als drei nebeneinander, zweimal gerechnet gleich", () =>
@@ -220,6 +244,21 @@ static class FuellhaeuserTests
                     var (dx, dz) = (x - o.Ox, z - o.Oz);
                     var (u, w) = (dx * o.Ex + dz * o.Ez, dx * o.Tx + dz * o.Tz);
                     Pruefe.Wahr(!(u > 0 && u < o.Breite && w > 0 && w < o.TiefeWirksam), $"Platz von {l.Parzelle} frei");
+                }
+            }
+        }),
+        ("L-Eckhaus Köln: beide Flügel (ganze Rechtecke, nicht nur Proben) dringen in kein anderes Haus ein (höchstens 0,3 m, Dachüberstand nicht gerechnet)", () =>
+        {
+            var f = Koeln.Value.Fronten;
+            var plan = Plan(Start(f));
+            foreach (var l in plan.Where(h => Fuellhaeuser.IstEckL(h.Modul)))
+            {
+                var flaeche = new[] { Rahmenrechteck(l, Fuellhaeuser.EckPlatzU * l.Breite / Fuellhaeuser.EckMass, l.Breite, 0, l.TiefeWirksam), Rahmenrechteck(l, 0, Fuellhaeuser.EckPlatzU * l.Breite / Fuellhaeuser.EckMass, Fuellhaeuser.EckPlatzV * l.TiefeWirksam / Fuellhaeuser.EckMass, l.TiefeWirksam) };
+                foreach (var o in plan.Where(o => o != l))
+                {
+                    var rahmen = Rahmenrechteck(o, 0, o.Breite, 0, o.TiefeWirksam);
+                    foreach (var fl in flaeche)
+                        Pruefe.Wahr(Eindringtiefe(fl, rahmen) <= 0.3, $"{l.Parzelle} ({l.Ox:0.0},{l.Oz:0.0}) dringt {Eindringtiefe(fl, rahmen):0.00} m in {o.Parzelle} {o.Modul} ({o.Ox:0.0},{o.Oz:0.0}) ein");
                 }
             }
         }),
