@@ -45,6 +45,9 @@ static class LangsameTests
         ("KlappbrueckeTests", "Karren warten in der Partie", 1),                       // 8 s: bis zu drei Jahre Köln-Prüfkarte, Spielstand, Gegenprobe (15.11.2026)
         ("HausfarbeWappenTests", "Keine zwei Häuser in derselben Farbe", 1),          // 18 s: 13 Fälle × 25 Partien (17.11.2026)
         ("KiBriefSpeichernTests", null, 1),                                             // 12 s: bis zu drei Jahre bis zum Brief, Speichern, zweimal ein Jahr weiter (spiel-ki, 30.11.2026)
+        ("FuellhausplanTests", "Füllhäuser über zehn Jahre", 1),                        // 9 s: zehn Jahre Köln mit allen KI-Häusern (05.12.2026)
+        ("FuellhausplanTests", "Füllhäuser in der Partie", 1),                          // 6 s: Köln, Frontorte zweier Vorlagen (05.12.2026)
+        ("FuellhausplanTests", "Startorte dürfen Füllhaus-Parzellen", 1),               // 3 s: Köln speichern und laden (05.12.2026)
     };
 
     public static bool IstLangsam(Testfall test) =>

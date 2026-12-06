@@ -366,7 +366,10 @@ public sealed partial class Bauwesen
     // ── Prüfen ───────────────────────────────────────────────────────────────
 
     /// <summary>Warum dieses Haus hier nicht bauen darf (Bauherr und Platz) – oder null.</summary>
-    public string? BauVerboten(Konto konto, BauBefehl befehl) => BauherrVerboten(konto, befehl) ?? PlatzVerboten(befehl) ?? AbrissGeldFehlt(konto, befehl);
+    public string? BauVerboten(Konto konto, BauBefehl befehl) => BauherrVerboten(konto, befehl) ?? StartPlatzVerboten(konto, befehl) ?? AbrissGeldFehlt(konto, befehl);
+
+    /// <summary><see cref="PlatzVerboten(BauBefehl)"/>; wählt das Haus gerade seinen Startort, darf es auch eine Füllhaus-Parzelle nehmen.</summary>
+    private string? StartPlatzVerboten(Konto konto, BauBefehl befehl) => Startortrechnung(konto, () => PlatzVerboten(befehl));
 
     /// <summary>Häuserzeilen: Reicht das Geld für Bau und Abriss-Geld der weichenden Kulissen und Einwohnerhäuser? (Startform: kein Abriss-Geld.)</summary>
     private string? AbrissGeldFehlt(Konto konto, BauBefehl befehl)
@@ -450,6 +453,7 @@ public sealed partial class Bauwesen
                 foreach (var anderes in _grundstuecke.Where(x => x.Art != Grundstuecksart.Bauplatz))
                     if (FrontUeberlappt(r.Value, anderes))
                         return $"Hier steht schon {Bezeichnung(anderes)}.";
+            if (r is not null && FuellhausVerboten(r.Value) is { } fuell) return fuell; // Füllhäuser der Kulisse (Fuellhausplan)
             return FrontVerboten(befehl, mass, suche ?? new Platzsuche(Karte!));
         }
         if (befehl.Drehung is < 0 or > 3) return "Gedreht wird in Vierteln: Drehung 0 bis 3.";
@@ -464,6 +468,7 @@ public sealed partial class Bauwesen
         foreach (var anderes in _grundstuecke.Where(x => x.Art != Grundstuecksart.Bauplatz))
             if (anderes.Front is { } front ? Rechteck.Von(g).Ueberlappt(front) : g.Ueberlappt(anderes.Grundriss))
                 return $"Hier steht schon {Bezeichnung(anderes)}.";
+        if (FuellhausVerboten(Rechteck.Von(g)) is { } fuellhaus) return fuellhaus; // Füllhäuser der Kulisse (Fuellhausplan)
         // Die Werkstatt- und Wohnhausplätze alter Karten gibt es für das Bauwesen nicht mehr (15.11.2026): Ein belegter steht als Grundstück
         // oben, ein freier versperrt nichts.
         static bool AlterPlatz(Kartengebaeude fest) => fest.Art is Bausteinart.Wohnhausplatz or Bausteinart.Werkstattplatz;
@@ -509,7 +514,7 @@ public sealed partial class Bauwesen
     public IReadOnlyList<BauBefehl> Bauorte(Konto konto, BauBefehl vorlage)
     {
         if (BauherrVerboten(konto, vorlage) is not null) return Array.Empty<BauBefehl>();
-        var orte = FreieOrte(vorlage);
+        var orte = Startortrechnung(konto, () => FreieOrte(vorlage));
         // Häuserzeilen: nur Stellen, deren Abriss-Geld das Haus auch zahlen kann
         return ZeilenAktiv ? orte.Where(o => AbrissGeldFehlt(konto, o) is null).ToList() : orte;
     }

@@ -73,8 +73,8 @@ static class BuergerDichteTests
             var (_, koeln) = Partie(Daten(), "koeln");
             var (_, greybox) = Partie(Daten(), "greybox");
             var d = koeln.Einwohnerschaft.Daten;
-            Pruefe.Gleich(214, koeln.Einwohnerschaft.Hausplaetze, "Köln: bebaute Plätze der Häuserzeilen ab 4 m ohne die Häuser der Spieler und KI (seit 22.11.2026; vorher 84: 69 Einwohnerplätze und 15 Kulissenhäuser)");
-            Pruefe.Gleich(48, greybox.Einwohnerschaft.Hausplaetze, "Greybox: bebaute Plätze der Häuserzeilen (seit 22.11.2026; vorher 40: 36 Einwohnerplätze und 4 Kulissenhäuser)");
+            Pruefe.Gleich(164, koeln.Einwohnerschaft.Hausplaetze, "Köln: bebaute Plätze der Häuserzeilen ab 4 m ohne die Häuser der Spieler und KI und ohne Füllhäuser (seit 05.12.2026 jedes vierte Haus, breite Füllhäuser über zwei Plätze, jedes zweite mögliche Paar; ohne die Paare 168, mit jedem möglichen 157, mit jedem dritten 148, ohne Füllhäuser 214; vor 22.11.2026 84: 69 Einwohnerplätze und 15 Kulissenhäuser)");
+            Pruefe.Gleich(34, greybox.Einwohnerschaft.Hausplaetze, "Greybox: bebaute Plätze der Häuserzeilen ohne Füllhäuser (seit 05.12.2026 jedes vierte Haus, breite Füllhäuser über zwei Plätze, jedes zweite mögliche Paar; ohne die Paare 36, mit jedem möglichen 32, mit jedem dritten 33, ohne Füllhäuser 48; vor 22.11.2026 40: 36 Einwohnerplätze und 4 Kulissenhäuser)");
             var frei = koeln.Einwohnerschaft.Hausplaetze - d.Buergerhaeuser - koeln.Rat.Ratsherren.Count;
             var n = Gewoehnliche(koeln);
             Pruefe.Wahr(n >= (d.JeHausplatz - 1) * frei && n <= (d.JeHausplatz + 1) * frei,
@@ -108,9 +108,11 @@ static class BuergerDichteTests
 
         ("Bürgerdichte: Je freiem Hausplatz genau ein einfaches Wohnhaus mit jeHausplatz ± 1 Bewohnern (Köln, Greybox)", () =>
         {
-            foreach (var karte in new[] { "koeln", "greybox" })
+            // Die Greybox fasst seit den Füllhäusern (05.12.2026, jedes vierte Haus mit breiten Füllhäusern: 34 statt 48 Hausplätze) mit jeHausplatz 3 nicht mehr jeHaus × Häuser – dort gilt wieder die alte
+            // Regel (Haushalte zu haushaltVon–haushaltBis, die Vorstadt wächst); geprüft wird sie mit jeHausplatz 9.
+            foreach (var (karte, daten) in new[] { ("koeln", Daten()), ("greybox", Daten(b => b["jeHausplatz"] = 9)) })
             {
-                var (_, w) = Partie(Daten(), karte);
+                var (_, w) = Partie(daten, karte);
                 var ew = w.Einwohnerschaft;
                 var einfach = ew.Wohnhaeuser.Count(h => h.Art == Hausart.Wohnhaus);
                 var gross = ew.Wohnhaeuser.Count - einfach;
@@ -179,11 +181,11 @@ static class BuergerDichteTests
 
         ("Bürgerdichte und Tagesplan berühren die Wirtschaft nicht – Köln und Greybox, zwei Jahre mit und ohne: Vermögen, Nachfrage, Passanten gleich", () =>
         {
-            foreach (var (karte, startwert, jeHausplatz, mehr) in new[] { ("koeln", 4711, 3, 40), ("greybox", 4711, 6, 40), ("greybox", 99, 3, 5) })
+            foreach (var (karte, startwert, jeHausplatz, mehr) in new[] { ("koeln", 4711, 3, 40), ("greybox", 4711, 9, 30), ("koeln", 99, 3, 40) })
             {
                 var (simA, a) = Partie(Daten(OhneNeues), karte, startwert: startwert);
-                // Die Probe braucht Einwohner, die nicht zählen. Die Greybox hat mit 2–4 Personen je Platz (jeHausplatz 3, Datenversion 103) nur wenige mehr als nach
-                // der alten Regel: einmal mit dem ausgelieferten Wert (Startwert 99, rund zehn), einmal mit jeHausplatz 6 (bis Datenversion 102) für viele.
+                // Die Probe braucht Einwohner, die nicht zählen. Die Greybox fasst seit den Füllhäusern (05.12.2026) mit jeHausplatz 3 nicht mehr als nach der alten
+                // Regel (bis dahin hier mit Startwert 99 und jeHausplatz 6); geprüft mit jeHausplatz 9, dazu Köln mit einem zweiten Startwert.
                 var (simB, b2) = Partie(Daten(b => b["jeHausplatz"] = jeHausplatz), karte, startwert: startwert);
                 Pruefe.Wahr(b2.Einwohnerschaft.Einwohner.Count > a.Einwohnerschaft.Einwohner.Count + mehr, $"{karte}: mit Bürgerdichte mehr Einwohner");
                 var anders = 0;

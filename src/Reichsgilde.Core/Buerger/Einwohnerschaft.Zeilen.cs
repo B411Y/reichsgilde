@@ -31,7 +31,8 @@ public sealed partial class Einwohnerschaft
     /// <summary>Das Haus auf diesem Platz der Zeilen – oder null (Kulisse, frei, kein Haus der Einwohner).</summary>
     public Stadthaus? HausAufPlatz(int platz) => platz <= 0 ? null : _haeuser.FirstOrDefault(h => h.Platz == platz);
 
-    private bool Bewohnbar(Zeilenplatz p) => p.Breite >= _w.Bauen.Zeilendaten!.MindestEinwohnerhaus - 1e-6;
+    /// <summary>Kann hier ein Einwohnerhaus stehen? Ab der Mindestbreite, und kein Füllhaus der Kulisse (<see cref="Bauwesen.IstFuellhaus(Zeilenplatz)"/>, Nutzer 05.12.2026).</summary>
+    private bool Bewohnbar(Zeilenplatz p) => p.Breite >= _w.Bauen.Zeilendaten!.MindestEinwohnerhaus - 1e-6 && !_w.Bauen.IstFuellhaus(p);
 
     private void ZeilenAnmelden()
     {

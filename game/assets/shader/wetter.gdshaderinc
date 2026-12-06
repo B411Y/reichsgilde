@@ -443,12 +443,13 @@ void wetter_dach_nass(inout vec3 c, inout float rau, inout vec3 gl, vec2 dach, f
 // Mittel und Hoch, wie der Boden daneben). nw gibt die geneigte Normale zurück.
 // Schnee liegt in der Dachebene und nicht in der Welt-x/z-Ebene (dort würde er an Schrägen gestreckt): Aus der Nähe in Reihen gegliedert – die
 // Flecken laufen mit den Reihen, in jeder Reihenkante liegt er dichter –, mit wachsendem Abstand (fwidth der Reihen) wird das Muster weich zu einer
-// ruhigen Decke gemittelt. Auf flachen Flächen (Mauerkronen) gibt es keine Reihen, dort gilt dasselbe Fleckenmuster ohne Kanten.
+// ruhigen Decke gemittelt; mit reihe = 0 gilt immer die ruhige, geschlossene Decke (Dächer ohne Reihen). Auf flachen Flächen (Mauerkronen) gibt es keine Reihen, dort gilt dasselbe Fleckenmuster ohne Kanten.
 void wetter_flaeche(inout vec3 c, inout float rau, inout vec3 nw, inout vec3 gl, vec3 wn, vec3 wg, vec3 wp, vec2 dach, float reihe, float dachstoff, float tiefe, float hoehe, float zeit, bool ringe) {
 	if (wetter_flaechen < 0.5) return;
 	float px = max(max(fwidth(wp.x), fwidth(wp.y)), fwidth(wp.z));   // Meter je Bildpunkt, vor jeder Verzweigung
 	float pv = dach.y / max(reihe, 0.05);
 	float fein = 1.0 - smoothstep(0.05, 0.28, fwidth(pv));                // 1 nah genug für Reihen, 0 zu weit
+	if (reihe <= 0.0) fein = 0.0;                                       // reihe 0 = Dach ohne regelmäßige Reihen (Tripo-Dächer der Füllhäuser): immer die geschlossene Decke, kein Reihen- und Fleckenmuster
 	if (wetter_naesse > 0.001) {
 		float oben = clamp(wn.y, 0.0, 1.0);
 		float stark = 0.75 + 0.25 * oben;
@@ -485,8 +486,9 @@ void wetter_flaeche(inout vec3 c, inout float rau, inout vec3 nw, inout vec3 gl,
 		// nah: Reihenmuster, Schnee oder frei; fern: fast geschlossene Decke, die Reste grau-schattig statt in Ziegelfarbe
 		float nah = smoothstep(0.25, 0.75, dicke);
 		float fern = smoothstep(0.12, 0.4, mittel) * 0.97;
-		float d = smoothstep(0.32, 0.55, wn.y + (f - 0.5) * 0.25 * fein) * mix(fern, nah, fein);
-		c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.9, 0.93, 1.0), (1.0 - fein) * 0.7 * smoothstep(0.32, 0.55, wn.y));
+		float steil = reihe <= 0.0 ? 0.1 : 0.32;                  // Dächer ohne Reihen (Tripo-Ziegel mit starkem Relief): auch steilere Stellen der Fläche bleiben unter dem Schnee, keine roten Fetzen
+		float d = smoothstep(steil, steil + 0.23, wn.y + (f - 0.5) * 0.25 * fein) * mix(fern, nah, fein);
+		c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.9, 0.93, 1.0), (1.0 - fein) * 0.7 * smoothstep(steil, steil + 0.23, wn.y));
 		c = mix(c, vec3(0.7, 0.72, 0.77), d);
 		rau = mix(rau, 0.75, d);
 	}

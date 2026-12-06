@@ -128,7 +128,7 @@ public sealed partial class Bauwesen
         if (!IstAktiv) return innen;
         var raster = Daten!.Raster;
         var karte = Karte!;
-        foreach (var ort in FreieOrte(vorlage))
+        foreach (var ort in Startortrechnung(null, () => FreieOrte(vorlage))) // Startorte dürfen Füllhaus-Parzellen nehmen (Fuellhausplan)
         {
             var g = Grundriss(ort);
             // die erste Zone am Feld zählt – wie in PlatzVerboten

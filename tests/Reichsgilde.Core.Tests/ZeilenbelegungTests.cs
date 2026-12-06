@@ -2,7 +2,7 @@ using Reichsgilde;
 using Reichsgilde.Core.Bauen;
 using Rechteck = Reichsgilde.Core.Bauen.Rechteck;
 
-/// <summary>Häuserzeilen im Spiel (Plan 3, PR 5): Belegung der Fronten mit Modulen – Lage, Nachbarn, Eckhaus, Völker, Stufen.</summary>
+/// <summary>Häuserzeilen im Spiel (Plan 3, PR 5): Belegung der Fronten mit Modulen – Lage, Nachbarn, Haus an der Ecke, Völker, Stufen.</summary>
 static class ZeilenbelegungTests
 {
     static readonly Lazy<(Stadtkarte Karte, Stadtfronten Fronten)> Koeln = new(() =>
@@ -16,12 +16,13 @@ static class ZeilenbelegungTests
     static List<Zeilenbelegung.Stueck> Start(Stadtfronten f) =>
         f.Parzellen.Where(p => !p.StartFrei).Select(p => new Zeilenbelegung.Stueck(p.Kennung, 0, p.Breite, Zeilenbelegung.Art.Kulisse)).ToList();
 
+    /// <summary>Der Plan ohne Füllhäuser (die gewöhnlichen Häuser; mit Füllhäusern: FuellhaeuserTests.cs).</summary>
     static List<Zeilenbelegung.Haus> Plan(IReadOnlyList<Zeilenbelegung.Stueck> stuecke, IReadOnlyList<Rechteck>? grund = null)
     {
         var (karte, f) = Koeln.Value;
         grund ??= Array.Empty<Rechteck>();
-        var m = Zeilenbelegung.MischungFuer(Gewichte, Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, new Zeilenbelegung.Mischung(Gewichte, 0)));
-        return Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, m);
+        var m = Zeilenbelegung.MischungFuer(Gewichte, Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, new Zeilenbelegung.Mischung(Gewichte, 0), null, null));
+        return Zeilenbelegung.Planen(f, stuecke, grund, karte.Wege, m, null, null);
     }
 
     /// <summary>Liegt der Punkt im Grundriss des Hauses (um <paramref name="rand"/> Meter nach innen verkleinert)?</summary>
@@ -50,7 +51,7 @@ static class ZeilenbelegungTests
             foreach (var h in plan)
             {
                 var p = f.Finde(h.Parzelle)!;
-                Pruefe.Gleich(p.Art == Parzellenart.Eckhaus ? "eck" : "k_g" + (int)Math.Round(p.Breite), h.Modul, h.Parzelle);
+                Pruefe.Gleich(p.Art == Parzellenart.Eckhaus ? "k_g8" : "k_g" + (int)Math.Round(p.Breite), h.Modul, h.Parzelle);
                 Pruefe.Wahr(Zeilenplan.SatzVon(h.Satz) is not null, h.Satz);
                 Pruefe.Gleich(p.Stufe, Zeilenplan.SatzVon(h.Satz)!.Stufe, "Stufe der Kulisse nach der Lage " + h.Parzelle);
             }
@@ -71,7 +72,7 @@ static class ZeilenbelegungTests
                 for (var i = 0; i + 1 < a.Parzellen.Count; i++)
                 {
                     if (plan.FirstOrDefault(h => h.Parzelle == a.Parzellen[i].Kennung) is not { } hp || plan.FirstOrDefault(h => h.Parzelle == a.Parzellen[i + 1].Kennung) is not { } hq) continue;
-                    if (hp.Modul == "eck" || hq.Modul == "eck") continue;
+                    if (hp.EckGiebel > 0 || hq.EckGiebel > 0) continue;   // Haus an der Ecke: Rahmen evtl. gedreht
                     Pruefe.Wahr(a.Links ? hp.NachbarRechts && hq.NachbarLinks : hp.NachbarLinks && hq.NachbarRechts, $"{hp.Parzelle} und {hq.Parzelle} sind Nachbarn");
                     paare++;
                 }
@@ -79,20 +80,26 @@ static class ZeilenbelegungTests
             Pruefe.Wahr(plan.Where(h => !h.Zeile).All(h => !h.NachbarLinks && !h.NachbarRechts), "Einzelhäuser vor der Mauer ohne Nachbarn");
         }),
 
-        ("Zeilenbelegung Köln: das Eckhaus zeigt seine zweite Schauseite zum Querweg (davor kein Haus)", () =>
+        ("Zeilenbelegung Köln: an der Ecke steht ein normales Giebelhaus mit zufälliger Giebelrichtung, gleiche Grundfläche, Vorderseite frei, fest bei jeder Rechnung", () =>
         {
-            var plan = Plan(Start(Koeln.Value.Fronten));
-            var ecken = plan.Where(h => h.Modul == "eck").ToList();
-            Pruefe.Wahr(ecken.Count > 0, "Köln hat Eckhäuser");
-            var frei = 0;
+            var f = Koeln.Value.Fronten;
+            var plan = Plan(Start(f));
+            var ecken = plan.Where(h => h.EckGiebel > 0).ToList();
+            Pruefe.Wahr(ecken.Count > 0, "Köln hat Häuser an der Ecke");
+            Pruefe.Wahr(ecken.Any(e => e.EckGiebel == 1) && ecken.Any(e => e.EckGiebel == 2), $"beide Giebelrichtungen kommen vor ({ecken.Count(e => e.EckGiebel == 1)} / {ecken.Count(e => e.EckGiebel == 2)})");
+            Pruefe.Gleich(0, plan.Count(h => h.Modul.StartsWith("eck")), "kein Eckhaus-Modul");
             foreach (var e in ecken)
             {
-                // Schauseite: ungespiegelt rechts (u = Breite), gespiegelt links (u = 0); 2 m davor in halber Tiefe
-                var u = e.EckGespiegelt ? -2 : e.Breite + 2;
-                var (x, z) = (e.Ox + e.Ex * u + e.Tx * 4, e.Oz + e.Ez * u + e.Tz * 4);
-                if (!plan.Any(h => h != e && Innen(h, x, z, 0))) frei++;
+                Pruefe.Gleich("k_g8", e.Modul);
+                // Grundfläche: dieselbe Mitte wie die 8 × 8 m der Parzelle (links der Laufrichtung: A + R · 4 + T · 4; rechts ebenso)
+                var p = f.Finde(e.Parzelle)!;
+                var (cx, cz) = (p.Ax + p.Rx * 4 + p.Tx * 4, p.Az + p.Rz * 4 + p.Tz * 4);
+                Pruefe.Ungefaehr(cx, e.Mitte.X, 0.05); Pruefe.Ungefaehr(cz, e.Mitte.Z, 0.05);
+                // Vorderseite: 2 m davor in halber Breite steht kein Haus
+                var (x, z) = (e.Ox + e.Ex * 4 - e.Tx * 2, e.Oz + e.Ez * 4 - e.Tz * 2);
+                Pruefe.Wahr(!plan.Any(h => h != e && Innen(h, x, z, 0)), $"Vorderseite von {e.Parzelle} frei");
             }
-            Pruefe.Gleich(ecken.Count, frei, "Eckhäuser mit freier zweiter Schauseite");
+            Pruefe.Gleich(string.Join(";", ecken.Select(e => e.Parzelle + e.EckGiebel)), string.Join(";", Plan(Start(f)).Where(h => h.EckGiebel > 0).Select(e => e.Parzelle + e.EckGiebel)), "fest");
         }),
 
         ("Zeilenbelegung Köln: Halblinge stehen in Zeilen nur am Zeilenende und kommen insgesamt etwa auf ihr Gewicht (20 %)", () =>

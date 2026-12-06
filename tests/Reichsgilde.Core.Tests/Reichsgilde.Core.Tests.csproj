@@ -98,6 +98,8 @@
     <Compile Include="..\..\game\scripts\Zeilenplan.cs" Link="Neubau\Zeilenplan.cs" />
     <!-- Häuserzeilen im Spiel (Plan 3, PR 5): Belegung der Fronten mit Modulen – ZeilenbelegungTests.cs -->
     <Compile Include="..\..\game\scripts\Zeilenbelegung.cs" Link="Neubau\Zeilenbelegung.cs" />
+    <!-- Füllhäuser (Nutzer, 05.12.2026): welche Häuser einer Zeile eingeschossig sind, Modell und Breite – FuellhaeuserTests.cs -->
+    <Compile Include="..\..\game\scripts\Fuellhaeuser.cs" Link="Neubau\Fuellhaeuser.cs" />
     <!-- Behangton der Steinhaus-Stube zur Hausfarbe (gedaempfte Faerberfarben) – BehangfarbeTests.cs -->
     <Compile Include="..\..\game\scripts\Behangfarbe.cs" Link="Neubau\Behangfarbe.cs" />
   </ItemGroup>
