@@ -49,7 +49,8 @@ def schleifen(pos, idx):
 def dicht(j, b, i):
     """Wie o.accessor, aber auch fuer Sparse-Accessoren (Orks): voll ausgeschrieben."""
     a = j["accessors"][i]
-    if "sparse" not in a: return o.accessor(j, b, i)
+    if "sparse" not in a and "bufferView" in a: return o.accessor(j, b, i)
+    if "sparse" not in a: return np.zeros((a["count"], {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]), np.float32)  # ohne Daten = alles 0
     n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]; out = np.zeros((a["count"], n), np.float32)
     sp = a["sparse"]; ix = np.frombuffer(o.bv_bytes(j, b, sp["indices"]["bufferView"]), NPI[sp["indices"]["componentType"]], sp["count"])
     out[ix] = np.frombuffer(o.bv_bytes(j, b, sp["values"]["bufferView"]), np.float32, sp["count"] * n).reshape(-1, n)
@@ -120,8 +121,8 @@ def main(q, z, nw=None):
     neu = {}
     def setze(acc, arr):
         a = j["accessors"][acc]; a["count"] = len(arr)
-        if "sparse" in a:  # Sparse -> voll ausgeschrieben, neuer BufferView
-            del a["sparse"]; j["bufferViews"].append({"buffer": 0, "byteOffset": 0, "byteLength": 0}); a["bufferView"] = len(j["bufferViews"]) - 1
+        if "sparse" in a or "bufferView" not in a:  # Sparse oder leer -> voll ausgeschrieben, neuer BufferView
+            a.pop("sparse", None); j["bufferViews"].append({"buffer": 0, "byteOffset": 0, "byteLength": 0}); a["bufferView"] = len(j["bufferViews"]) - 1
         neu[a["bufferView"]] = np.ascontiguousarray(arr).tobytes()
     setze(at["POSITION"], cat(pos, np_, np.float32)); setze(at["NORMAL"], cat(nor, nn, np.float32))
     setze(at["TEXCOORD_0"], cat(uv, nu, np.float32)); setze(at["TANGENT"], cat(tan, nt, np.float32))
