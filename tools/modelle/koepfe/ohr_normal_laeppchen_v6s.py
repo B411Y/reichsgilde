@@ -18,7 +18,7 @@ Zweiter Teil (Kerbe): Am Ohrnetz haengen kleine Lappen, naemlich einzelne Punkte
 2 bis 6 mm neben der Kante ihrer beiden Nachbarn liegen (Kantenlaenge ueber 2 cm; Punkte 37, 106 und 154 bzw. 111 und 159).
 Zusammen mit dem Zwilling des Punktes an der UV-Naht (Nachbarflaeche) ergibt das einen duennen Spalt, der von der Seite als\ndunkler Haken am Laeppchen sichtbar ist (Blender: bleibt mit abgeschaltetem Normalbild und bei geaenderten UV). Punkt und\nZwilling werden auf die Kante gelegt (auch in den drei Ohr-Formschluesseln, dort als Mischung der Deltas der beiden\nNachbarn); das Lappen-Dreieck hat dann keine Flaeche, der Spalt ist zu.
 
-Aufruf (Python mit numpy, z. B. Blenders): python3 ohr_normal_laeppchen_v6s.py <quelle.glb> <ziel.glb> [nachweis.json]
+Aufruf: blender -b --python ohr_normal_laeppchen_v6s.py -- <quelle.glb> <ziel.glb> [nachweis.json]  (Albedo-Teil braucht bpy; ALBEDO = False geht mit jedem Python mit numpy)
 """
 import json, struct, sys, os, io, zlib, hashlib
 import numpy as np
@@ -31,6 +31,7 @@ FUELLEN = 4       # Pixel Fortsetzung ausserhalb der Inseln
 LAPPEN_MAX = 0.006   # hoechster Abstand eines Lappenpunkts von der Nachbarkante
 LAPPEN_KANTE_MIN = 0.02  # kuerzeste Nachbarkante
 HOEHE_ANTEIL = 0.38
+ALBEDO = True   # Albedo am Laeppchen angleichen (braucht bpy, also Blenders Python)
 
 # ---------- PNG (nur 8 Bit RGB/RGBA ohne Verschachtelung) ----------
 def png_lesen(raw):
@@ -164,8 +165,30 @@ def bearbeiten(bild, insel, lobe):
         bekannt |= neu
     return out, maske, f
 
+def albedo_laeppchen(raw, insel, lobe):
+    """Heller graugruener Fleck am Laeppchen (Albedo, gepinselter 'Herz'-Fleck): Farbart zur Haut des uebrigen Ohrs ziehen.
+    Braucht Blenders Python (bpy) zum Lesen des JPEG; gibt ein PNG (Bytes) zurueck."""
+    import bpy, tempfile
+    d = tempfile.mkdtemp(); f = os.path.join(d, "alb.jpg"); open(f, "wb").write(raw)
+    img = bpy.data.images.load(f); w, h = img.size
+    p = np.array(img.pixels[:], np.float32).reshape(h, w, 4)[::-1, :, :3].astype(np.float64) * 255
+    bpy.data.images.remove(img); os.remove(f); os.rmdir(d)
+    maske = gauss(erweitern(lobe, 3).astype(np.float64), 3.0)
+    ring = erweitern(lobe, 26) & ~erweitern(lobe, 8) & insel
+    # Bezug: Mittelwert der Haut im Ring um das Laeppchen, nur Punkte mit der ueblichen Hautfarbart (Gruen/Rot kleiner 0.86)
+    ref = p[ring]; ok = (ref[:, 1] / np.maximum(ref[:, 0], 1) < 0.86)
+    ref = np.median(ref[ok], 0) if ok.sum() > 50 else np.median(ref, 0)
+    lum = lambda c: 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+    farb = ref / lum(ref)
+    y = lum(p); ziel = y[..., None] * farb
+    # nur dort, wo das Pixel blasser (gruenlicher) ist als die Haut; sonst unveraendert
+    blass = np.clip((p[..., 1] / np.maximum(p[..., 0], 1) - ref[1] / ref[0]) / 0.06, 0, 1)
+    a = (maske * blass)[..., None]
+    n = np.clip(p * (1 - a) + ziel * a + 0.5, 0, 255).astype(np.uint8)
+    return png_schreiben(n), {"referenz_rgb": [int(x) for x in ref], "px": int((a[..., 0] > 0.05).sum()), "max_abweichung": int(np.abs(n.astype(int) - p.astype(int)).max())}
+
 def main(q, z, nw=None):
-    j, b = glb_lesen(q); b = bytearray(b); neu = {}; nach = {}; lappen = {}
+    j, b = glb_lesen(q); b = bytearray(b); neu = {}; nach = {}; lappen = {}; albinfo = {}
     for seite in "LR":
         mesh = next(m for m in j["meshes"] if m["name"].endswith("Elbenohr_" + seite) or m["name"].endswith("Ohr_" + seite))
         pr = mesh["primitives"][0]
@@ -180,6 +203,10 @@ def main(q, z, nw=None):
         lobe = dreiecke_malen([[tuple(uv[i]) for i in t] for t in lob], H, W)
         out, maske, f = bearbeiten(bild, insel, lobe)
         neu[img["bufferView"]] = png_schreiben(out)
+        alb = j["images"][j["textures"][mat["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"]]
+        if ALBEDO and not mesh["name"].startswith("ork"):  # Orks: Laeppchen unauffaellig, Albedo bleibt
+            rawa = bv_bytes(j, b, alb["bufferView"]); pa, infoa = albedo_laeppchen(bytes(rawa), insel, lobe)
+            neu[alb["bufferView"]] = pa; alb["mimeType"] = "image/png"; albinfo[seite] = infoa
         d = np.abs(out.astype(int) - bild.astype(int)).max(-1)
         nach[img["name"] + "_" + seite] = {"laeppchen_dreiecke": len(lob), "maske_px": int((maske > 0.5).sum()), "veraendert_px": int((d > 0).sum()),
                                            "max_kanalabweichung": int(d.max()), "md5_vorher": hashlib.md5(raw).hexdigest()}
@@ -194,7 +221,7 @@ def main(q, z, nw=None):
         f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(binneu))); f.write(struct.pack("<I4s", len(js), b"JSON") + js); f.write(struct.pack("<I4s", len(binneu), b"BIN\0") + binneu)
     g2 = glb_lesen(z); g0 = glb_lesen(q)
     geaendert = [i for i in range(len(bvs)) if i not in neu and bv_bytes(*g2, i) != bv_bytes(*g0, i)]
-    res = {"quelle": os.path.basename(q), "ziel": os.path.basename(z), "bilder": nach, "lappen": lappen,
+    res = {"quelle": os.path.basename(q), "ziel": os.path.basename(z), "bilder": nach, "lappen": lappen, "albedo": albinfo,
            "geaenderte_bufferviews_ausser_bildern": geaendert, "json_ausser_bufferviews_buffers_gleich": None}
     a_, b_ = dict(g0[0]), dict(g2[0])
     for k in ("bufferViews", "buffers"): a_.pop(k, None); b_.pop(k, None)
@@ -203,4 +230,4 @@ def main(q, z, nw=None):
     print(json.dumps(res))
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])[:3])
