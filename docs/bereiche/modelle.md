@@ -345,3 +345,5 @@ Nutzer 06.12.2026: „von dem Tripo-Strohdach die Polygone einfach so gesehen ab
 | Zeilen-GLB | unverändert (enthält Altdach und Schornstein); Rollout: Module ohne beides auf dem Grafik-PC neu bauen. |
 | Asset-Protokoll | `strohdach_mensch_s1_v2.glb` (Tripo-Task 01a245a7-920b-7860-a0be-0e858b9ad244), Prompt-Datei `docs/assets/prompts/strohdach-tripo.md`. |
 
+Prüfer Weg v2 (unabhängig, nur Bilder): Runde 1 „knapp nicht bestanden“ (freistehende schwarze Windbrettlinie am hinteren Ortgang: die Windbretter unseres Hauses blieben neben den Tripo-Windbrettern stehen, im Spiel entfernt); Runde 2 **bestanden**, Traufe und Giebel von unten dicht. Reste, keine Fehler: dunkle Pünktchen der Tripo-Firstbindung am Firstfuß, dünne Ortgangkante, von der Traufseite ein dunkler First; Schnee auf dem Stroh wirkt schuppig. Winter und Nacht sind mit der ersten v2-Fassung aufgenommen (vor dem Entfernen der Windbretter).
+
