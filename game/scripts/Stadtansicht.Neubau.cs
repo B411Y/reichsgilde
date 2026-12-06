@@ -469,9 +469,42 @@ public partial class Stadtansicht
         if (haus.FindChild("Scheiben", true, false) is Node3D scheiben) scheiben.Visible = false;
         if (_wohnhausAnsicht?.Innen is { } unten) unten.Visible = false; // die alte Wohnstube 200 m unter der Stadt wird nicht gebraucht
         NeubauKameraSetzen(wurzel.FindChild("Blick_Auge", true, false) as Node3D, wurzel.FindChild("Blick_Ziel", true, false) as Node3D);
+        NeubauEindringlingeAus(haus, wurzel);
     }
 
     /// <summary>Raumkamera im Haus: Licht und Himmel der Stadt, Öffnungswinkel 66°, Standpunkt und Blick aus den Ankern, Umschauen zurückgesetzt.</summary>
+    // Klicktest 05.12.2026 (Probestadt, alle Wohnhäuser als Stadthof der Halblinge): Das Nachbarhaus stand mit Wänden, Tür und Glas mitten in der
+    // Stube, die Kamera sah durch die Wand auf fremdes Glas und einen fremden Türbogen (Wappenbanner verdeckt, „Kamera im Fensterglas“). Wie im
+    // Rathaus (Stadtansicht.Rathausneubau.cs): Was nicht zum Haus gehört und in den Innenraum ragt, ist aus, solange man im Raum ist.
+    private List<GeometryInstance3D>? _neubauEindringlinge;
+
+    /// <summary>Netze außerhalb des Hauses, deren Hüllkiste die Hüllkiste des gezeigten Raums (5 cm nach innen) mindestens 0,3 m hoch schneidet, im Raum aus.</summary>
+    private void NeubauEindringlingeAus(Node3D haus, Node3D wurzel)
+    {
+        NeubauEindringlingeAn();
+        if (wurzel.FindChild("Raum", true, false) is not MeshInstance3D huelle) return;
+        var kiste = (huelle.GlobalTransform * huelle.GetAabb()).Grow(-0.05f);
+        var gefunden = new List<GeometryInstance3D>();
+        foreach (var netz in FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>())
+        {
+            if (haus.IsAncestorOf(netz) || netz is Label3D or Sprite3D or GpuParticles3D or CpuParticles3D || !netz.IsVisibleInTree()) continue;
+            var fremd = netz.GlobalTransform * netz.GetAabb();
+            if (fremd.Size.X > 60 || fremd.Size.Z > 60) continue;   // Gelände, Äcker, Fernbild: liegen unter dem Boden und tragen den Blick aus dem Fenster
+            if (kiste.Intersects(fremd) && kiste.Intersection(fremd).Size.Y >= 0.3f) gefunden.Add(netz);
+        }
+        foreach (var netz in gefunden) netz.Visible = false;
+        _neubauEindringlinge = gefunden;
+        if (gefunden.Count > 0) GD.Print($"[neubau] {gefunden.Count} Netze außerhalb des Hauses ragen in den Innenraum und sind darin aus: {string.Join(", ", gefunden.Take(6).Select(n => n.GetPath().ToString().Split('/').TakeLast(3).Aggregate((x, y) => x + "/" + y)))}");
+    }
+
+    /// <summary>Die im Innenraum ausgeblendeten Netze wieder an.</summary>
+    private void NeubauEindringlingeAn()
+    {
+        if (_neubauEindringlinge is not { } liste) return;
+        foreach (var netz in liste) if (IsInstanceValid(netz)) netz.Visible = true;
+        _neubauEindringlinge = null;
+    }
+
     private void NeubauKameraSetzen(Node3D? auge, Node3D? ziel)
     {
         _sonne.Visible = true;                // draußen ist Tag oder Nacht wie in der Stadt
@@ -493,6 +526,30 @@ public partial class Stadtansicht
         if (!IsInstanceValid(_raumKamera) || _neubauInnen is null) return;
         var cam = _raumKamera.GlobalPosition;
         GD.Print($"[innenlog] Raumkamera {cam}, Innenraum {_neubauInnen.GetPath()}, Stadtkamera {_kamera.GlobalPosition}");
+        if (NeubauOption("--innenfarbe") is "alle")   // Prüfhilfe: jedes Teil des Innenraums in eigener Farbe, ungeschattet (zeigt, welches Teil wo steht und was etwas verdeckt)
+            foreach (var teil in _neubauInnen.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+            {
+                var h = (uint)teil.Name.ToString().GetHashCode() * 2654435761u;
+                teil.MaterialOverride = new StandardMaterial3D { AlbedoColor = Color.FromHsv((h >> 8 & 255) / 255f, 0.9f, 0.5f + (h & 127) / 255f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+                GD.Print($"[innenlog] Farbe {teil.Name}: {(teil.MaterialOverride as StandardMaterial3D)?.AlbedoColor}");
+            }
+        if (NeubauOption("--innenfarbe") is "alle")   // Prüfhilfe: was außerhalb des Innenraums (Haus, Nachbarn) in 3 m Umkreis der Raumkamera steht
+            foreach (var teil in FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+            {
+                if (!teil.IsVisibleInTree() || _neubauInnen.IsAncestorOf(teil)) continue;
+                var kasten = teil.GlobalTransform * teil.GetAabb();
+                var nah = kasten.HasPoint(cam) ? 0f : (kasten.GetCenter() - cam).Length() - kasten.Size.Length() / 2;
+                if (nah < 3f) GD.Print($"[innenlog] Aussen {teil.GetPath()}: Abstand {nah:F1} m, Mitte {kasten.GetCenter()}, Größe {kasten.Size}");
+            }
+        foreach (var name in new[] { "Schmuck_Wappenwand", "Zimmertuer_Gang", "Schmuck_Wandbehang", "Schmuck_Set", "Glas", "Fensterseiten", "Raum" })   // Lage und Sichtbarkeit wichtiger Teile des Innenraums (Prüfhilfe)
+            if (_neubauInnen.FindChild(name, true, false) is MeshInstance3D m)
+            {
+                var kasten = m.GlobalTransform * m.GetAabb();
+                if (NeubauOption("--innenfarbe") is { } faerben && faerben == name) m.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(1, 0, 1), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };   // TEMP
+                var stoffe = string.Join("; ", Enumerable.Range(0, m.Mesh?.GetSurfaceCount() ?? 0).Select(i => (m.GetActiveMaterial(i) is { } st ? st.GetType().Name + " " + st.ResourceName + (st is ShaderMaterial sm ? " " + sm.Shader?.ResourcePath : "") : "-")));
+                GD.Print($"[innenlog] Teil {name}: sichtbar {m.IsVisibleInTree()}, Mitte {kasten.GetCenter()}, Größe {kasten.Size}, Ebenen {m.Layers}, Stoffe {stoffe}, Override {m.MaterialOverride is not null}");
+            }
+        GD.Print($"[innenlog] Blick_Auge {(_neubauInnen.FindChild("Blick_Auge", true, false) is Node3D a1 ? a1.GlobalPosition : default)}, Blick_Ziel {(_neubauInnen.FindChild("Blick_Ziel", true, false) is Node3D z1 ? z1.GlobalPosition : default)}, Fov {_raumKamera.Fov}, Blickrichtung {-_raumKamera.GlobalTransform.Basis.Z}");
         var zahl = 0;
         foreach (var n in FindChildren("*", "GeometryInstance3D", true, false).OfType<GeometryInstance3D>())
         {
@@ -687,6 +744,7 @@ public partial class Stadtansicht
     {
         if (_neubauInnen is not { } wurzel) return;
         _neubauInnen = null;
+        NeubauEindringlingeAn();
         RathausNeuEindringlingeZeigen(true);   // Rathaus: was in die Räume ragt, wieder einblenden (Stadtansicht.Rathausneubau.cs)
         if (IsInstanceValid(wurzel))
         {

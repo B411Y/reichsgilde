@@ -6,8 +6,9 @@
 Koordinaten wie bei allen Bauskripten: X rechts, Y nach hinten (Gasse bei -Y), Z oben, Ursprung = Mitte der belegten Flaeche (Katalog: Stadtpalais
 12 x 10 m, Stadthof 16 x 14 m), Vorplatz 2 m: Hausfront bei y = -3 bzw. -5. Die Raummodule (3,96 x 4,56 m, tools/modelle/raeume/raeume_masse.py) sitzen
 rechts vorn, rechtsbuendig an der Innenseite der rechten Aussenwand und vorn an der Innenseite der Gassenwand; ihre Fenster sind die Fenster der Huelle.
-Die Raummodule haben Menschenhoehe (2,40 licht, Regel der Halblinge wie in s1 bis s3); drei Geschosse brauchen darum eine Traufe von 7,85 m
-(Plan: 6,8 bzw. 6,0 m - nicht erreichbar, siehe BERICHT_HALBLING.md).
+FASSUNG v4 (PLAN_H1_NIEDRIGER.md, Nutzer: "Halblinghaeuser kannst du gerne kleiner machen"): eigene Raeume in Halblingshoehe. Raummodule 1,95 m licht
+(statt 2,40), Wohnstube 2,10 m licht (statt 2,45), Balkenlage 0,25 m (statt 0,30), Traufe 6,80 m (statt 7,85), Fenster der Obergeschosse
+Bruestung 0,70 / Sturz 1,55 ueber dem Geschossboden (statt 0,90 / 1,85).
 """
 import math
 import sys
@@ -15,13 +16,16 @@ import sys
 import wohnhaus_mensch_s45_masse as MM      # Konstanten, GLB-Umriss und Modulversatz der Menschen (unveraendert, nur gelesen)
 
 T, Z_BODEN = MM.T, MM.Z_BODEN
-MODUL_IX, MODUL_IV, MODUL_IH, MODUL_BODEN, MODUL_LICHT = MM.MODUL_IX, MM.MODUL_IV, MM.MODUL_IH, MM.MODUL_BODEN, MM.MODUL_LICHT
-FENSTER_Z_REL = MM.FENSTER_Z_REL
+MODUL_IX, MODUL_IV, MODUL_IH, MODUL_BODEN = MM.MODUL_IX, MM.MODUL_IV, MM.MODUL_IH, MM.MODUL_BODEN
+MODUL_LICHT = 1.95                  # v4 (Menschen 2,40)
+FENSTER_Z_REL = (0.70, 1.55)        # v4: Bruestung und Sturz ueber dem Fussboden des Geschosses (Halbling-Augenhoehe 1,02 m)
+MODUL_LICHT_H = 1.95                 # v4: lichte Hoehe der Raummodule (Hinterzimmer, Bibliothek)
 LICHT, PFEILER = MM.LICHT, MM.PFEILER
 NEIGUNG_GRAD = {4: 52.0, 5: 40.0}
 glb_umriss = MM.glb_umriss
 
-_VERT = dict(z_eg_decke=2.60, z_og1=2.75, z_og1_decke=5.15, z_og2=5.30, z_og2_decke=7.70, traufe=7.85)
+# v4: Stube 2,10 licht (0,15..2,25), Balkenlage 0,25, Raeume 1,95 licht, Traufe 0,15 ueber der obersten Decke
+_VERT = dict(z_eg_decke=2.25, z_og1=2.50, z_og1_decke=4.45, z_og2=4.70, z_og2_decke=6.65, traufe=6.80)
 
 STUFEN = {
     4: dict(
@@ -39,7 +43,7 @@ STUFEN = {
     5: dict(
         name="Stadthof", platz=(16.0, 14.0), front=-5.0,
         x0=0.8, x1=7.6, y0=-5.0, y1=2.4,                           # Haupthaus 6,8 x 7,4, RECHTS im Platz (Regel W4: Raummodule an freier Aussenwand)
-        sockel=0.60, giebel_stufen=5, giebel_hoehe=0.66, dicke_vorn=0.36, dicke_hinten=0.30, **_VERT,
+        sockel=0.60, giebel_stufen=5, giebel_hoehe=0.64, dicke_vorn=0.36, dicke_hinten=0.30, **_VERT,
         achsen=[("paar", 2.18), ("paar", 4.78), ("einzel", 6.45)],
         eg_fenster=[("paar", 4.78), ("einzel", 6.35)], portal=2.20,
         stube=dict(x0=1.02, x1=7.02, y0=-4.78, y1=0.22),
@@ -72,9 +76,10 @@ def modul_versatz(stufe, geschoss):
 def modul_fenster_welt(stufe, geschoss):
     S = STUFEN[stufe]
     dx, dy, dz = modul_versatz(stufe, geschoss)
-    vorn = [((a + dx, b + dx), (z0 + dz, z1 + dz)) for (a, b), (z0, z1) in MM.MODUL_FENSTER_VORN]
-    (a, b), (z0, z1) = MM.MODUL_FENSTER_RECHTS
-    return vorn, ((a + dy, b + dy), (z0 + dz, z1 + dz))
+    zf = (MODUL_BODEN + FENSTER_Z_REL[0], MODUL_BODEN + FENSTER_Z_REL[1])      # Modul-Koordinaten (Boden 0,15)
+    vorn = [((a + dx, b + dx), (zf[0] + dz, zf[1] + dz)) for (a, b), _ in MM.MODUL_FENSTER_VORN]
+    (a, b), _ = MM.MODUL_FENSTER_RECHTS
+    return vorn, ((a + dy, b + dy), (zf[0] + dz, zf[1] + dz))
 
 
 def glb_pruefen(stufe, pfad):
@@ -104,7 +109,8 @@ def soll_ist(stufe):
       abs(st["y0"] - (S["y0"] + T)) < 1e-6 and abs(st["x0"] - (S["x0"] + T)) < 1e-6)
     sb, st_t = st["x1"] - st["x0"], st["y1"] - st["y0"]
     p("Wohnstube gross (P2: ca. 6 x 5 m)", "5,5..6,2 x 4,8..5,2", f"{f(sb)} x {f(st_t)}", 5.5 <= sb <= 6.2 and 4.8 <= st_t <= 5.2)
-    p("Stubenhoehe (Kassettendecke)", ">= 2,40", f(S["z_eg_decke"] - Z_BODEN), S["z_eg_decke"] - Z_BODEN >= 2.40)
+    p("Stubenhoehe (Kassettendecke), v4", "2,10", f(S["z_eg_decke"] - Z_BODEN), abs(S["z_eg_decke"] - Z_BODEN - 2.10) < 1e-6)
+    p("Balkenlage je Geschoss, v4", "0,25", f(S["z_og1"] - S["z_eg_decke"]), abs(S["z_og1"] - S["z_eg_decke"] - 0.25) < 1e-6 and abs(S["z_og2"] - S["z_og1_decke"] - 0.25) < 1e-6)
     for g in (1, 2):
         dx, dy, dz = modul_versatz(stufe, g)
         zb = modul_boden(stufe, g)
@@ -126,6 +132,7 @@ def soll_ist(stufe):
     blitz = 13.0 if stufe == 4 else 12.0
     p("Giebelkrone ueber dem First", f">= {f(first)}", f(krone), krone >= first + 0.05)
     p(f"Krone mit Rundkappe <= Kern-Blitzhoehe ({blitz:g} m) + 0,6", f"<= {f(blitz + 0.6)}", f(krone + 0.4), krone + 0.4 <= blitz + 0.6)
+    p("Traufe v4 (Plan ca. 6,8 / 6,7)", "6,6..6,9", f(S["traufe"]), 6.6 <= S["traufe"] <= 6.9)
     p(f"Dachneigung {NEIGUNG_GRAD[stufe]:g} Grad", "40..52", f(NEIGUNG_GRAD[stufe]), 40 <= NEIGUNG_GRAD[stufe] <= 52)
     return z
 

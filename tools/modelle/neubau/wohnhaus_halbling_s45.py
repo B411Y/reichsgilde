@@ -33,7 +33,7 @@ from wohnhaus_s45_teile import (Wand, Fenster, fenster_paar, WERK, ROH, STEIN, H
 ZB = M.Z_BODEN
 DAECHER = {4: 3, 5: 1}            # Zahl der Satteldaecher (Stadtpalais: drei Giebel nebeneinander)
 BLATT = "trim_s3_halbling"
-PORTAL_R, PORTAL_KAEMPFER = 0.5, ZB + 1.65
+PORTAL_R, PORTAL_KAEMPFER = 0.45, ZB + 1.30      # v4: Halblingstuer 0,90 breit, 1,75 licht (Bogenscheitel 1,90 ueber Z 0)
 
 
 class Haus:
@@ -61,7 +61,7 @@ class Haus:
     def plan(self):
         S, W = self.S, self.W
         fz = M.FENSTER_Z_REL
-        eg_z = (ZB + 0.95, ZB + 2.10)
+        eg_z = (ZB + 0.80, ZB + 1.80)             # v4: Stubenfenster unter der Kassettendecke (Decke bei 2,25)
         def f(wand, form, mitte, z0, z1, **kw):
             w = W[wand]
             s = (mitte - w.o[0]) if w.e[0] else (mitte - w.o[1])
@@ -145,7 +145,7 @@ class Haus:
         for zr in sorted({round(f.z0, 2) for n, f in self.fenster if n == "vorn"}):
             gr = sorted([(f.spannen[0][0], f.spannen[-1][1], f) for n, f in self.fenster if n == "vorn" and round(f.z0, 2) == zr and f.art == "fenster"], key=lambda g: g[0])
             sperren = []
-            if zr == round(ZB + 0.95, 2): sperren = [(self.portal_s - 0.72, self.portal_s + 0.72)]       # Portal mit Gewaende
+            if zr == round(ZB + 0.80, 2): sperren = [(self.portal_s - 0.72, self.portal_s + 0.72)]       # Portal mit Gewaende
             for i, (a, b, f) in enumerate(gr[:-1]):
                 a2, b2, f2 = gr[i + 1]
                 if a2 - b < 0.60: continue
@@ -217,7 +217,7 @@ class Haus:
         self.portal_loch = (sm - r, sm + r, ZB, PORTAL_KAEMPFER + r)
         TL.portal_rundbogen(self.h, w, sm, 2 * r, ZB, PORTAL_KAEMPFER, stufen=3, stufe_band=WERK)
         # Kupfervordach ueber dem Portal (ueber Schlussstein und Gurt)
-        HT.kupfer_vordach(self.d, w, sm, 1.9, 0.62, S["z_eg_decke"] + 0.20, S["z_eg_decke"] + 0.50)
+        HT.kupfer_vordach(self.d, w, sm, 1.7, 0.62, S["z_eg_decke"] + 0.20, S["z_eg_decke"] + 0.50)
 
     def schlote(self):
         S = self.S
@@ -237,7 +237,7 @@ class Haus:
         w = Teil("Wappen", BA, saat=61)
         g = 0.55
         x = 0.0 if self.stufe == 4 else 3.8              # freie Stelle der Gassenwand: weder unter einem Laden noch ueber dem Vordach
-        z = self.S["z_eg_decke"] + 0.60                 # Band zwischen Gurt und den Fenstern des 1. Obergeschosses
+        z = self.S["z_eg_decke"] + 0.52                 # v4: Band zwischen Gurt und den Fenstern des 1. Obergeschosses
         o = (x, self.y0, z)
         g1.prisma(w, "Fachwerk", [(a * 1.16 * g, b * 1.12 * g) for a, b in g1.SCHILD], o, (1, 0, 0), (0, 0, 1), (0, -1, 0), 0.0, 0.045, "balken_c")
         g1.prisma(w, "Hausfarbe", [(a * g, b * g) for a, b in g1.SCHILD], o, (1, 0, 0), (0, 0, 1), (0, -1, 0), 0.045, 0.075, "farbholz", farbe=(1.0, 1.0, 1.0, 1.0))
@@ -270,7 +270,7 @@ class Haus:
                 l.brett("Fachwerk", w.P(a - 0.1, f.z1 - 0.02), w.P(b + 0.1, f.z0 + 0.12), 0.15, w.nv, "planken", tiefe=0.155)
         w = self.W["vorn"]
         sm = self.portal_s
-        for z in (ZB + 0.55, ZB + 1.05, ZB + 1.6):
+        for z in (ZB + 0.45, ZB + 0.90, ZB + 1.35):
             l.brett("Fachwerk", w.P(sm - 0.66, z - 0.06), w.P(sm + 0.66, z + 0.07), 0.17, w.nv, "planken", tiefe=0.12)
         for (wd, s0, s1_, z0, z1, hz) in getattr(self, "leer_extra", []):      # Stufe 5: Torbau (Durchfahrt) und Scheune (Tore) liegen auch brach
             for z in hz:

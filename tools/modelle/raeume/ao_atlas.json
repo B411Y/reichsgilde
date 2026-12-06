@@ -33,6 +33,6 @@
     "datei": "wohnhaus_halbling_raeume_innen_ao_atlas.png",
     "kante": 1024,
     "zellen": 2,
-    "plaetze": {"hinterzimmer_s23": 2, "bibliothek_s23": 3}
+    "plaetze": {"hinterzimmer_s45h": 0, "bibliothek_s45h": 1, "hinterzimmer_s23": 2, "bibliothek_s23": 3}
   }
 }

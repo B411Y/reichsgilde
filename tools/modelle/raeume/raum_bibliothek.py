@@ -25,6 +25,7 @@ from mathutils import Vector                                              # noqa
 
 S = R.S
 ZB = M.Z_BODEN
+STUHL = (0.45, 0.50, 0.46, 1.10)         # Stuhl hinter dem Schreibtisch: Sitz, Breite, Tiefe, Lehne (v4 Halbling: 0,30 / 0,40 / 0,38 / 0,80)
 _orte = {}
 
 
@@ -268,7 +269,7 @@ def baue_schreibtisch():
         c.kasten(S, (x0 - 0.42 + 0.01 * k, y0 + 0.10, z), (x0 - 0.42 + b, y0 + 0.10 + t, z + hh), "leder", ohne=("-z",)); z += hh
     # Stuhl hinter dem Tisch
     sx, sy, sb = M.BI_STUHL
-    R.stuhl(c, "moebel", (sx, sy, ZB), sb, sitz=0.45, breite=0.50, tiefe=0.46, lehne=1.10, polster="leder")
+    R.stuhl(c, "moebel", (sx, sy, ZB), sb, sitz=STUHL[0], breite=STUHL[1], tiefe=STUHL[2], lehne=STUHL[3], polster="leder")
     return c
 
 
