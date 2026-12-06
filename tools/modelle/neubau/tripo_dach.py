@@ -19,6 +19,8 @@ import numpy as np
 Q_FIRST = -0.12        # hoeher hangaufwaerts: Firstbalken, Firstziegel, Schornstein (Tripo-Eigenbau, ersetzt durch unsere Firstkappe)
 S_WINDBRETT = 0.39     # |s| darueber: graue Dreiecke sind das Windbrett des Ortgangs
 SAT_GRAU = 0.25        # Texturfarbe unter dieser Saettigung = Holz oder Stein, kein Stroh
+RAND_SENKE, RAND_TRAUFE, RAND_ORTGANG = 0.20, 0.45, 0.30   # Meter
+H_MAX = 0.22           # hoechste Halme ueber der Deckungsebene (m); darueber spiesst es am First und an den Giebelspitzen
 H_UNTEN = -0.045       # Dreiecke tiefer als das Strohfell gehoeren zu Wand und Unterseite
 H_OBEN = 0.12          # hoeher: Firstbalken und Schornstein
 
@@ -118,10 +120,15 @@ def uebertragen(v, f, uv, idx, rahmen_, ziel, dick):
     kl_m, kr_m = laenge / (s1 - s0), breite / (q1 - q0)       # Meter je Quelleinheit entlang und hangaufwaerts
     mass = math.sqrt(kl_m * kr_m)                              # Massstab der Dicke (h): geometrisches Mittel
     sn, qn, hn = (s - s0) * kl_m, (q - q0) * kr_m, h * mass
+    # Traufe und Ortgang: das Stroh haengt am Rand ueber die Bohlenkante (sonst sieht man dort die Bohlen, Pruefer 06.12.2026): die Ecken
+    # nahe dem Rand sinken bis zu RAND_SENKE ab, quadratisch zum Rand hin; Dreiecke und UV bleiben
+    d_tr = np.clip(1 - qn / RAND_TRAUFE, 0, 1) ** 2
+    d_og = np.maximum(np.clip(1 - sn / RAND_ORTGANG, 0, 1), np.clip(1 - (laenge - sn) / RAND_ORTGANG, 0, 1)) ** 2
+    hn = hn - RAND_SENKE * np.maximum(d_tr, d_og)
     h_min = -dick + 0.05
     geklemmt = int((hn < h_min).sum())
     hn = np.maximum(hn, h_min)
-    hn = np.minimum(hn, 0.45)
+    hn = np.minimum(hn, H_MAX)
     pos = fuss + np.outer(sn, entlang) + np.outer(qn, hang) + np.outer(hn, normale)
     kenn = dict(kL=kl_m / mass, kR=kr_m / mass, mass=mass, geklemmt_unten=geklemmt, dreiecke=len(idx), ecken=len(benutzt),
                 s_ausdehnung=s1 - s0, q_ausdehnung=q1 - q0)
@@ -148,6 +155,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 WURZEL = os.path.dirname(os.path.dirname(os.path.dirname(HIER)))
 ZIEL_GLB = os.path.join(WURZEL, "game", "assets", "modelle", "gebaeude", "zeilen")
 ZIEL_TEX = os.path.join(WURZEL, "game", "assets", "texturen", "neubau")
+KAPPE_FENSTER = None     # (u0, u1, v0, v1) im Strohbereich der Tripo-Textur; main() sucht das strohigste Fenster
 QUELLE = "/home/claude/archiv/strohdach_quellen_0612/c_f_g6_stroh_A_roh.glb"
 BAUM = {"k_g6": 6}          # Pilot: Modul -> Breite (nur k_g6 im Satz mensch_s1)
 
@@ -208,7 +216,23 @@ def exportieren(objekte, datei):
     print("geschrieben", datei, os.path.getsize(datei), "Bytes")
 
 
+def strohfenster(px, breite=0.3, hoehe=0.045, raster=0.01):
+    """Fenster (u0, u1, v0, v1) der Tripo-Textur mit dem wenigsten Grau (Stein, Holz) und der groessten Saettigung: fuer die Firstkappe."""
+    h, w = px.shape[:2]
+    sat = (px.max(2) - px.min(2)) / np.maximum(px.max(2), 1e-3)
+    grau = ((sat < 0.45) | (px.max(2) < 0.38)).astype(float)      # Grau, Stein, Holz und dunkle Zellen
+    best = None
+    for v0 in np.arange(0.0, 1.0 - hoehe, raster):
+        for u0 in np.arange(0.0, 1.0 - breite, raster):
+            a = grau[int(v0 * h):int((v0 + hoehe) * h), int(u0 * w):int((u0 + breite) * w)].mean()
+            if best is None or a < best[0]: best = (a, u0, v0)
+    a, u0, v0 = best
+    print("Strohfenster Grauanteil", round(float(a), 4))
+    return (u0, u0 + breite, v0, v0 + hoehe)
+
+
 def kappe_bauen(w, modul_stil, u0=0.20, u1=0.70, v0=0.935, v1=0.99, segment=0.6):
+    u0, u1, v0, v1 = KAPPE_FENSTER or (u0, u1, v0, v1)
     """Firstkappe aus Stroh (Ersatz fuer Firstbalken und Schornstein des Tripo-Hauses): ein Wulstprofil ueber dem First, an der Naht
     beider Dachseiten, mit einem Ausschnitt aus der Tripo-Textur (Strohrand). Rueckgabe: pos, tri, uv je Ecke (t,3,2)."""
     Z = modul_stil
@@ -229,8 +253,8 @@ def kappe_bauen(w, modul_stil, u0=0.20, u1=0.70, v0=0.935, v1=0.99, segment=0.6)
     for ky in range(n):
         for kp in range(m - 1):
             a, b, c, d = ky * m + kp, ky * m + kp + 1, (ky + 1) * m + kp + 1, (ky + 1) * m + kp
-            # Normale nach oben/aussen: (profil quer, laengs +y)
-            tri += [(a, d, c), (a, c, b)]
+            # Normale nach oben (Profil quer = +x, laengs = +y): (b-a) x (c-a) zeigt nach +z; falsch herum gaben Licht und Schnee ein dunkles Band am First
+            tri += [(a, c, d), (a, b, c)]
     # Stirnflaechen als Faecher zum Mittelpunkt (unter dem First)
     for ky, richtung in ((0, -1), (n, 1)):
         mitte = len(pos); pos.append((w / 2, ys[ky], zf - 0.15)); uv.append((u0, (v0 + v1) / 2))
@@ -271,6 +295,10 @@ def main():
     print("DREIECKE Ziel", len(tri))
     import zeile_module as Z
     Z.stil(satz)
+    global KAPPE_FENSTER
+    px = bild_farben(bild)
+    KAPPE_FENSTER = strohfenster(px)
+    print("KAPPE_FENSTER", KAPPE_FENSTER)
     kappe = kappe_bauen(BAUM[modul], Z)
     # Fernstufe (Zoom > 60): halbe Dreieckszahl durch Zusammenfallen der Kanten (UV bleiben)
     tmp = netz_bauen("tmp", pos, tri, uvs)
