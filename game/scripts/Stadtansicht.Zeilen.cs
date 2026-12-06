@@ -57,6 +57,7 @@ public partial class Stadtansicht
                 if (hatDach && name is "Stroh" or "Strohkante") continue;
                 var felder = netz.SurfaceGetArrays(i);
                 if (hatDach && name == "Bruchstein" && StrohdachSuffix == "_v2") felder = OhneSchornstein(felder);   // das Tripo-Dach bringt seinen eigenen Schornstein mit
+                if (hatDach && name == "Fachwerk" && StrohdachSuffix == "_v2") felder = OhneWindbretter(felder);     // und seine eigenen Windbretter am Ortgang
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
                 if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
                 flaechen.Add((felder, art));
@@ -85,6 +86,25 @@ public partial class Stadtansicht
         return kopie;
     }
     private const float StrohdachSchornsteinAb = 5.5f;
+
+    /// <summary>
+    /// Windbretter des Moduls am Ortgang (<c>zeile_module._koerper_giebel</c>, senkrechte Bretter in der Ebene z = 0,7 m und z = −8,3 m, über der Traufe) aus den
+    /// Flächen nehmen: das Tripo-Dach hat seine eigenen; unsere blieben sonst als freistehende dunkle Linie neben dem Stroh stehen (Prüfer 06.12.2026).
+    /// Pilot (Modul <c>k_g6</c>, Satz <c>mensch_s1</c>); beim Ausrollen aus dem Satz lesen.
+    /// </summary>
+    private static Godot.Collections.Array OhneWindbretter(Godot.Collections.Array felder)
+    {
+        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var index = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
+        bool Brett(int i) => ecken[i].Y > 5.0f && (Mathf.Abs(ecken[i].Z - 0.7f) < 0.05f || Mathf.Abs(ecken[i].Z + 8.3f) < 0.05f);
+        var neu = new List<int>(index.Length);
+        for (var i = 0; i + 2 < index.Length; i += 3)
+            if (!(Brett(index[i]) && Brett(index[i + 1]) && Brett(index[i + 2])))
+            { neu.Add(index[i]); neu.Add(index[i + 1]); neu.Add(index[i + 2]); }
+        var kopie = (Godot.Collections.Array)felder.Duplicate();
+        kopie[(int)Mesh.ArrayType.Index] = neu.ToArray();
+        return kopie;
+    }
 
     /// <summary>Die Tripo-Strohdächer eines Satzes (Knoten „&lt;modul&gt;_dach“ und „&lt;modul&gt;_dach_fern“ der Datei <c>strohdach_&lt;satz&gt;.glb</c>), leer ohne Datei.</summary>
     private Dictionary<string, (Godot.Collections.Array Nah, Godot.Collections.Array Fern)> StrohdaecherLesen(string satz)
