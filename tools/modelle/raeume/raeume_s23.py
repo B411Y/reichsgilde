@@ -78,6 +78,8 @@ R.fenster_der_wand = _fenster_der_wand
 R.fensterlaibung = _fensterlaibung
 
 ZIEL = R.ZIEL_MODELL
+FIG_H, FIG_B = 1.75, 0.44          # Massfigur der Kontrollbilder (v4 Halbling: 1,045 / 0,32)
+FIG_H2 = 1.85                      # zweite, groessere Massfigur (v4 Halbling: 1,045)
 
 
 def main():
@@ -93,7 +95,7 @@ def main():
         eye, ziel = M.HZ_KAMERA
         sichten = [("raumkamera", eye, ziel), ("tuer", eye, (-1.98, 1.30, 1.0)), ("fenster", (-0.9, 1.2, M.Z_BODEN + 1.6), (1.4, -1.9, 1.5))]
         uebersicht, schnitt = ((4.2, -5.0, 5.4), (0.0, 0.1, 0.5)), ("vorn", "rechts")
-        mass = [(-1.55, 1.30, M.Z_BODEN, 1.75, 0.44), (0.95, -1.20, M.Z_BODEN, 1.85, 0.44)]
+        mass = [(-1.55, 1.30, M.Z_BODEN, FIG_H, FIG_B), (0.95, -1.20, M.Z_BODEN, FIG_H2, FIG_B)]
     elif dach:                                         # Steinhaus: Bibliothek im Dachgeschoss unter den Schraegen
         import raum_bibliothek as Q
         import raum_bibliothek_dach as RD
@@ -102,14 +104,14 @@ def main():
         eye, ziel = (0.0, RD.H - 0.45, M.Z_BODEN + M.AUGE), (0.15, RD.V, M.Z_BODEN + 0.95)
         sichten = [("raumkamera", eye, ziel), ("gaube", eye, (1.7, -0.15, 1.9)), ("schraege", (0.3, -1.6, 1.75), (-2.0, 1.0, 0.6))]
         uebersicht, schnitt = ((-4.4, 5.0, 5.4), (0.2, -0.3, 0.5)), ("hinten",)
-        mass = [(-0.95, -0.40, M.Z_BODEN, 1.75, 0.44), (0.80, -1.00, M.Z_BODEN, 1.85, 0.44)]
+        mass = [(-0.95, -0.40, M.Z_BODEN, FIG_H, FIG_B), (0.80, -1.00, M.Z_BODEN, FIG_H2, FIG_B)]
     elif raum == "bibliothek":
         import raum_bibliothek as Q
         teile = [Q.baue_raum, Q.baue_regale, Q.baue_kamin, Q.baue_sessel, Q.baue_schreibtisch, Q.baue_lesepult, Q.baue_truhe, Q.baue_glas]
         eye, ziel = M.BI_KAMERA
         sichten = [("raumkamera", eye, ziel), ("kamin", eye, (1.7, -0.2, 1.0)), ("fenster", eye, (1.6, -1.9, 1.5))]
         uebersicht, schnitt = ((-4.4, 5.0, 5.4), (0.2, -0.3, 0.5)), ("hinten", "links")
-        mass = [(-0.95, 0.50, M.Z_BODEN, 1.75, 0.44), (-1.45, -1.35, M.Z_BODEN, 1.85, 0.44)]
+        mass = [(-0.95, 0.50, M.Z_BODEN, FIG_H, FIG_B), (-1.45, -1.35, M.Z_BODEN, FIG_H2, FIG_B)]
     else:
         raise SystemExit("--raum=hinterzimmer oder --raum=bibliothek")
 

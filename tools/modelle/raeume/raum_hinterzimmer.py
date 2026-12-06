@@ -24,6 +24,9 @@ from mathutils import Vector                                              # noqa
 
 S = R.S
 ZB = M.Z_BODEN
+HZ_LEHNE = 1.02                  # Lehnenhoehe der Stuehle (v4 Halbling: 0,80, gesetzt von raeume_halbling_s45_v4.py)
+WAFFEN_HOCH = (1.45, 1.22, 1.30, 1.95, 1.80)   # Pfosten, obere Leiste, Schwertkopf, Spiesskopf, Rundschild (v4 Halbling: niedriger)
+GARDEROBE_HOCH = 1.68
 _flammen = {}
 
 
@@ -135,7 +138,7 @@ def baue_sitzgruppe():
     """Vier Stuehle um den Tisch und ein Schemel."""
     c = Teil("Sitzgruppe", B, saat=43)
     for (x, y, blick) in M.HZ_STUEHLE:
-        R.stuhl(c, "moebel", (x, y, ZB), blick, sitz=M.HZ_SITZ, breite=0.44, tiefe=0.42, lehne=1.02)
+        R.stuhl(c, "moebel", (x, y, ZB), blick, sitz=M.HZ_SITZ, breite=0.44, tiefe=0.42, lehne=HZ_LEHNE)
     for (x, y) in M.HZ_SCHEMEL:
         R.schemel(c, "moebel", x, y, sitz=M.HZ_SITZ)
     return c
@@ -148,12 +151,12 @@ def baue_waffenstaender():
     x = -M.IX
     for y in (y0, y1):
         c.kasten(S, (x + 0.03, y - 0.025, ZB), (x + 0.32, y + 0.025, ZB + 0.06), "balken")      # Fuss schmaler als der Pfosten (nicht deckungsgleich)
-        c.kasten(S, (x + 0.02, y - 0.03, ZB), (x + 0.08, y + 0.03, ZB + 1.45), "balken")
-    for z, tiefe in ((ZB + 0.30, 0.30), (ZB + 1.22, 0.10)):
+        c.kasten(S, (x + 0.02, y - 0.03, ZB), (x + 0.08, y + 0.03, ZB + WAFFEN_HOCH[0]), "balken")
+    for z, tiefe in ((ZB + 0.30, 0.30), (ZB + WAFFEN_HOCH[1], 0.10)):
         c.kasten(S, (x + 0.03, y0 - 0.025, z - 0.03), (x + tiefe, y1 + 0.025, z + 0.03), "balken", laengs="y")
     ue_stahl, ue_messing = R.feld("stahl"), R.feld("messing")
     for i, y in enumerate((y0 + 0.14, y0 + 0.30, y0 + 0.46)):
-        fuss = Vector((x + 0.25, y, ZB + 0.33)); kopf = Vector((x + 0.09, y, ZB + 1.30))
+        fuss = Vector((x + 0.25, y, ZB + 0.33)); kopf = Vector((x + 0.09, y, ZB + WAFFEN_HOCH[2]))
         achse = (kopf - fuss).normalized()
         c.stab(S, fuss, fuss + achse * 0.78, 0.008, "kleinteile", breite=0.045, oben=(1, 0, 0), u_bereich=ue_stahl)             # Klinge
         p = fuss + achse * 0.80
@@ -161,12 +164,12 @@ def baue_waffenstaender():
         c.stab(S, p, p + achse * 0.18, 0.028, "leder", kappen=True)                                                              # Griff
         c.dreh(S, p + achse * 0.19, [(0.0, 0.0), (0.025, 0.012), (0.0, 0.03)], "kleinteile", seiten=6, u_bereich=ue_messing)     # Knauf
     for y in (y1 - 0.18, y1 - 0.06):
-        a = Vector((x + 0.22, y, ZB + 0.05)); b = Vector((x + 0.06, y, ZB + 1.95))
+        a = Vector((x + 0.22, y, ZB + 0.05)); b = Vector((x + 0.06, y, ZB + WAFFEN_HOCH[3]))
         c.stab(S, a, b, 0.032, "balken")
         e = (b - a).normalized()
         c.stab(S, b, b + e * 0.22, 0.006, "kleinteile", breite=0.05, oben=(1, 0, 0), u_bereich=ue_stahl)
     # Rundschild an der Wand ueber dem Gestell
-    m = Vector((x + 0.02, (y0 + y1) / 2, ZB + 1.80))
+    m = Vector((x + 0.02, (y0 + y1) / 2, ZB + WAFFEN_HOCH[4]))
     for k in range(14):
         w0, w1 = 2 * math.pi * k / 14, 2 * math.pi * (k + 1) / 14
         pa = m + Vector((0, math.cos(w0) * 0.26, math.sin(w0) * 0.26)); pb = m + Vector((0, math.cos(w1) * 0.26, math.sin(w1) * 0.26))
@@ -179,7 +182,7 @@ def baue_garderobe():
     """Hakenleiste an der rechten Wand mit Mantel und Hut (Ausstattung)."""
     c = Teil("Garderobe", B, saat=55)
     x = M.IX
-    y0, y1, z = 0.05, 0.85, ZB + 1.68
+    y0, y1, z = 0.05, 0.85, ZB + GARDEROBE_HOCH
     c.kasten(S, (x - 0.04, y0, z - 0.05), (x, y1, z + 0.05), "balken", ohne=("+x",), laengs="y")
     for y in (y0 + 0.15, (y0 + y1) / 2, y1 - 0.15):
         c.stab(S, (x - 0.04, y, z), (x - 0.13, y, z + 0.04), 0.025, "balken", kappen=True)
