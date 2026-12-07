@@ -190,7 +190,9 @@ def pixelstrahlen(kam, erster, schritt=2, breite=900, hoehe=600):
                 o_ = ort; r_ = (vor + rechts * fx + oben * fy).normalized()
             summe += 1
             e_ = erster(o_, r_)
-            if e_ in ("haus_innen", "doppel_innen"): zahl += 1
+            if e_ in ("haus_innen", "doppel_innen"):
+                zahl += 1
+                if os.environ.get("TREFFER_DEBUG") and zahl <= 12 and name in os.environ["TREFFER_DEBUG"]: print("   TREFFER", name, "bei", tuple(round(c, 2) for c in erster.letzte), "Strahl", tuple(round(c, 2) for c in r_))
             if e_ == "doppel_innen": doppel += 1
     return zahl, summe, doppel
 
@@ -202,7 +204,7 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
-    datei = opt.get("datei", os.path.join(T.ZIEL_GLB, f"strohdach_{satz}_{opt.get('fassung', 'v3b')}.glb"))
+    datei = opt.get("datei", os.path.join(T.ZIEL_GLB, f"strohdach_{satz}_{opt.get('fassung', 'v3c')}.glb"))
     ordner = opt.get("bilder", "/tmp/dach_v3_bilder"); os.makedirs(ordner, exist_ok=True)
     import zeile_module as Z
     Z.stil(satz)
@@ -248,6 +250,7 @@ def main():
                 doppelt = m_ is not None and m_.name.startswith("Doppelseitig")
         if hd[0] is None and hh[0] is None: return None
         if hh[0] is None or (hd[0] is not None and hd[3] <= hh[3]): return "dach"
+        erster.letzte = hh[0]
         if hh[1].dot(r_) > 0: return "doppel_innen" if doppelt else "haus_innen"      # Doppelseitig: im Spiel mit Rueckseite gezeichnet (Bohlenoberseite, Innenseite von Giebel und Wandkopf)
         return "haus_aussen"
     lecks = n = 0
@@ -274,7 +277,7 @@ def main():
     melde("c Strahltest von unten schraeg an der Traufe (keine Innenseite zuerst)", lecks == 0, f"{n} Strahlen auf Wandkopf und Dachunterseite, {lecks} sehen zuerst eine Innenseite oder nichts")
     # ---- d) exakter Pixeltest (Strahlen durch jeden dritten Pixel der Kameras, ohne Kantenglaettung) ----
     kams_d = kameras(w, Z.TIEFE)
-    if "wenige" in opt: kams_d = [k for k in kams_d if k[0] in ("aug_vorn_1", "unten_rechts", "zoom25_vorn", "vogel")]
+    if "wenige" in opt: kams_d = [k for k in kams_d if k[0] in os.environ.get("KAMERAS", "aug_vorn_1,unten_rechts,zoom25_vorn,vogel").split(",")]
     tot = 0
     print("TABELLE Pixelstrahltest (erste Flaeche ist Haus-Innenseite): Kamera | Strahlen | Treffer")
     for kam in kams_d:

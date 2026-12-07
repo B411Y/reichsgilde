@@ -11,6 +11,11 @@ Anders:
     obersten Fachwerkbalken bleibt sichtbar wie beim alten Haus.
   * Der Tripo-Schornstein faellt weg (unser Bruchstein-Schornstein des Moduls bleibt). Die Luecke im Stroh darunter schliesst ein Flicken aus kopierten
     Dreiecken der Nachbarschaft (gleiche Ebene, gleiche UV), das Dach bleibt sonst unveraendert.
+Mit `--fassung=v3c` (Teamleiter 07.12.2026, nach dem Prueferurteil zu v3b): zusaetzlich wird das Stroh an beiden Ortgaengen mit einer geraden Ebene parallel zur
+Giebelwand abgeschnitten (Schnitt 2 cm ausserhalb des alten Dachrands, Ueberstand 0,32 m ueber die Wand statt 0,30 m alt; das Brett steht 5 cm davor) und die Schnittkante mit einem Ortgangbrett
+aus Holz verdeckt, das dem Umriss des Querschnitts folgt (von der Unterkante des Strohs bis ueber den First, kein Kasten); Traufe, Flaeche, Textur und Polygonform sonst
+unveraendert.
+
 Schreibt `strohdach_<satz>_v3.glb` (Knoten `<modul>_dach`, `<modul>_dach_fern`); mit `--fassung=v3b` (Teamleiter 07.12.2026) zusaetzlich:
   * der Firstbalken endet mit dem Saum (graue Dreiecke des Tripo-Firsttroges ausserhalb des Saums fallen weg, kein dunkler Klotz vor dem Giebel);
   * am Ortgang bleibt das Stroh ueber der Oberkante der Giebelwand (Strohecken, die tiefer als die Wandkante + 5 cm haengen, werden auf diese Linie gehoben):
@@ -29,6 +34,7 @@ import tripo_dach as T                                    # noqa: E402
 import tripo_dach_v2 as V2                                # noqa: E402
 
 HEM_X = 0.02            # Saum der Traufe: Abstand zur Parzellengrenze (alt: 0,064; die Bohlenkante liegt bei 0,064, der Saum muss ueber sie hinausreichen)
+HEM_Y_C = 0.45          # v3c
 HEM_Y = 0.12            # Saum des Ortgangs: Zugabe ueber das alte Dach (alt: Ortgang 0,30 ueber die Wand; die Bohlenkante liegt dort)
 LIFT_PERZ = 2           # Perzentil der Ecken, das auf der Bohlenebene liegt
 DECKEL_ABSTAND = 0.30   # Normalabstand des Deckels ueber den Bohlen (m)
@@ -58,7 +64,8 @@ def main():
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
     fassung = opt.get("fassung", "v3")
-    v3b = fassung == "v3b"
+    v3c = fassung == "v3c"
+    v3b = fassung in ("v3b", "v3c")
     firstende = []
     quelle = opt.get("quelle", T.QUELLE)
     v, f, uv, bild = T.lade_roh(quelle)
@@ -80,6 +87,12 @@ def main():
         weg = sel & (sat_ < 0.3) & (np.abs(c_[:, 0]) < 0.06) & ((c_[:, 1] > hv_ - 0.005) | (c_[:, 1] < hv0_ + 0.005))
         print("FIRSTENDE: graue Dreiecke des Firsttrogs ausserhalb des Saums (bekommen Strohtextur statt Holz):", int(weg.sum()))
         firstende = np.where(weg)[0]
+        if v3c:
+            # v3c: auch die dunklen und grauen Zellen des Saums (Holz und Stein der Tripo-Textur neben dem Stroh) zeigen einen Strohausschnitt: am Ortgang und an der Traufe
+            # lagen dunkle Zungen und Flecken im Strohsaum, die wie Fehler im Dach aussahen (Trog am First bleibt wie er ist)
+            grau_ = sel & ((sat_ < 0.45) | (col_.max(1) < 0.38)) & (np.abs(c_[:, 0]) >= 0.07)
+            print("SAUM: graue und dunkle Dreiecke im Stroh, bekommen Strohtextur:", int(grau_.sum()), "von", int(sel.sum()))
+            firstende = np.where(weg | grau_)[0]
     idx_v = np.unique(f[sel].ravel()); P = v[idx_v]
     # Saeume im Rohmass
     hem_r = saum(P, 0, 1)[0]; hem_l = saum(P, 0, -1)[0]
@@ -94,7 +107,8 @@ def main():
     ang = 0.5 * (abs(rahmen[1][0][0]) + abs(rahmen[-1][0][0]))
     zr = 0.5 * (rahmen[1][0][2] + rahmen[-1][0][2])
     sx = (w - 2 * HEM_X) / (hem_r - hem_l)
-    sy = (y1 - y0 + 2 * HEM_Y) / (hem_h - hem_v)
+    hem_y = HEM_Y_C if v3c else HEM_Y      # v3c: der ausgefranste Strohsaum liegt ausserhalb des Schnitts, am Schnitt ist das Stroh geschlossen
+    sy = (y1 - y0 + 2 * hem_y) / (hem_h - hem_v)
     sz = sx * tg / ang
     cx = 0.5 * (hem_r + hem_l)        # Mitte der Saeume in x (Rohmass)
     cy_lo = hem_v                     # Saum vorn (y) im Rohmass
@@ -139,7 +153,7 @@ def main():
     bm.to_mesh(me); bm.free(); me.update()
     # Abbildung: Rohmass -> Modul (x: Saummitte auf w/2, y: vorderer Saum auf y0, z: Ebene am First auf zf)
     o.scale = (sx, sy, sz)
-    o.location = (w / 2 - cx * sx, y0 - HEM_Y - cy_lo * sy, zf - zr * sz)
+    o.location = (w / 2 - cx * sx, y0 - hem_y - cy_lo * sy, zf - zr * sz)
     bpy.context.view_layer.update()
     bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
     bpy.context.view_layer.objects.active = o
@@ -211,6 +225,81 @@ def main():
         bmesh.ops.translate(bm, vec=(0, -dy, 0), verts=neue_v)
         print("FLICKEN: %d Dreiecke kopiert und um %.2f m verschoben" % (len(spender), dy))
         bm.to_mesh(me); bm.free(); me.update()
+    if v3c:
+        # Schnitt an beiden Ortgaengen und Ortgangbrett (Holz) am Schnitt
+        bm = bmesh.new(); bm.from_mesh(me)
+        y_vorn, y_hint = y0 - 0.02, y1 + 0.02
+        for y_c, rein in ((y_vorn, True), (y_hint, False)):
+            geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+            bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, y_c, 0), plane_no=(0, 1, 0), dist=1e-5, clear_inner=rein, clear_outer=not rein)
+        bmesh.ops.delete(bm, geom=[vt for vt in bm.verts if not vt.link_faces], context="VERTS")
+        # lose Inseln unter 4 Dreiecken nach dem Schnitt
+        schnitte = {}
+        for y_c in (y_vorn, y_hint):
+            schnitte[y_c] = [vt.co.copy() for vt in bm.verts if abs(vt.co.y - y_c) < 0.02]       # auch Punkte knapp vor dem Schnitt (Firstrolle liegt nicht genau auf der Ebene)
+        print("SCHNITT: Schnittpunkte vorn %d hinten %d" % (len(schnitte[y_vorn]), len(schnitte[y_hint])))
+        uvl_c = bm.loops.layers.uv.active
+        farbl_c = bm.loops.layers.color.get("Col") or bm.loops.layers.color.new("Col")
+        zuf_c = _r.Random(11) if "_r" in dir() else None
+        def brettflaeche(p0, p1, p2, p3, ho_u, ho_v):
+            fl = bm.faces.new([bm.verts.new(p) for p in (p0, p1, p2, p3)])
+            for lp, (uu, vv) in zip(fl.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                lp[uvl_c].uv = (ho_u + 0.004 * uu, ho_v + 0.003 * vv)
+                lp[farbl_c] = (0.95 + 0.0, 0.62, 0.40, 1.0)
+            return fl
+        schritt = 0.12
+        xs = np.arange(rand, w - rand + 1e-6, schritt)
+        for y_c, aussen in ((y_vorn, -1), (y_hint, 1)):
+            pts = np.array([[p.x, p.z] for p in schnitte[y_c]])
+            lo_, hi_ = min(pts[:, 0].min(), rand - 0.15), max(pts[:, 0].max(), w - rand + 0.15)
+            xs = np.linspace(lo_, hi_, int(np.ceil((hi_ - lo_) / schritt)) + 1)         # ganze Breite einschliesslich Traufueberstand und abgerundeter Strohecken
+            ober, unter = [], []
+            for x in xs:
+                m_ = np.abs(pts[:, 0] - x) < schritt * 0.75
+                if m_.sum() == 0: ober.append(None); unter.append(None); continue
+                ober.append(float(pts[m_, 1].max()) + 0.03); unter.append(float(pts[m_, 1].min()) - 0.02)
+            # Oberkante des Bretts: glatte Huelle ueber den Strohbuckeln des Schnitts (laufendes Maximum ueber +-0,24 m, danach Mittelwert, nie unter dem Stroh)
+            roh_o = np.array([(float(pts[np.abs(pts[:, 0] - x) < schritt * 0.75, 1].max()) + 0.03) if (np.abs(pts[:, 0] - x) < schritt * 0.75).any() else np.nan for x in xs])
+            fehl_ = np.isnan(roh_o)
+            if fehl_.any(): roh_o[fehl_] = np.interp(np.where(fehl_)[0], np.where(~fehl_)[0], roh_o[~fehl_])
+            gv_ = np.where(~fehl_)[0]
+            for i in range(len(xs)):                                                      # ausserhalb des Strohs (abgerundete Ecken): Oberkante faellt mit der Dachneigung zur Traufe
+                if i < gv_[0]: roh_o[i] = roh_o[gv_[0]] - (xs[gv_[0]] - xs[i]) * tg
+                elif i > gv_[-1]: roh_o[i] = roh_o[gv_[-1]] - (xs[i] - xs[gv_[-1]]) * tg
+            # Oberkante: Dachlinie mit Neigung tg durch die Strohspitze am First (scharfe Spitze), dazu ein sanft ansteigender Zuschlag, der die Strohbuckel und das angehobene Stroh deckt
+            apex = max(float(zz) for xx, zz in pts if abs(float(xx) - w / 2) < 0.12) + 0.03
+            linie = np.array([apex - tg * abs(float(x) - w / 2) for x in xs])
+            res = np.zeros(len(xs))
+            for i, x in enumerate(xs):
+                m_ = np.abs(pts[:, 0] - x) < schritt * 0.75
+                if m_.any(): res[i] = max(0.0, float(pts[m_, 1].max()) + 0.03 - linie[i])
+            kn = 4
+            lauf = np.array([res[max(0, i - kn):i + kn + 1].max() for i in range(len(xs))])
+            weich = np.array([lauf[max(0, i - 2):i + 3].mean() for i in range(len(xs))])
+            kappe_ = np.array([0.25 + 0.25 * abs(float(x) - w / 2) for x in xs])        # am First nur wenig Zuschlag: die Firstrolle ragt etwas ueber das Brett, die Spitze bleibt spitz
+            ober = list(linie + np.minimum(np.maximum(weich, res), kappe_))
+            gueltig = [i for i, v in enumerate(unter) if v is not None]
+            for i in range(len(xs)):                                                      # Luecken und Ecken ausserhalb des Strohs: Oberkante folgt der Dachneigung
+                if unter[i] is not None: continue
+                j = min(gueltig, key=lambda k: abs(k - i))
+                unter[i] = unter[j] - abs(xs[j] - xs[i]) * tg * (1 if (i < j and xs[i] < w / 2) or (i > j and xs[i] > w / 2) else -1)
+            unter = [min(u, wandkante(float(x)) - 0.10) for u, x in zip(unter, xs)]        # unten bis auf die Wandkante, wie das alte Windbrett
+            unter = [max(u, zt_ - 0.25) for u in unter]                                    # am Traufende nicht unter die Bohlenunterkante hinabhaengen (kein Lappen)
+            ober = [max(o, u + 0.25) for o, u in zip(ober, unter)]
+            dick_b = 0.05
+            for i in range(len(xs) - 1):
+                a_, b_ = xs[i], xs[i + 1]
+                ho_u = 0.480 + 0.002 * ((i * 3) % 5); ho_v = 0.462 + 0.002 * (i % 4)      # ganz im glatten dunkelbraunen Feld (u 0,476 bis 0,494, v 0,459 bis 0,478) der Tripo-Textur, ohne Strohzellen
+                # Vorderseite des Bretts (zeigt nach aussen), Oberkante und Unterkante
+                y_f = y_c + aussen * dick_b
+                brettflaeche((a_, y_f, unter[i]), (b_, y_f, unter[i + 1]), (b_, y_f, ober[i + 1]), (a_, y_f, ober[i]), ho_u, ho_v)
+                brettflaeche((a_, y_f, ober[i]), (b_, y_f, ober[i + 1]), (b_, y_c - aussen * 0.04, ober[i + 1]), (a_, y_c - aussen * 0.04, ober[i]), ho_u, ho_v)       # Oberkante, 4 cm nach innen auf das Stroh gelegt
+                brettflaeche((a_, y_c, unter[i]), (b_, y_c, unter[i + 1]), (b_, y_f, unter[i + 1]), (a_, y_f, unter[i]), ho_u, ho_v)     # Unterkante
+                brettflaeche((a_, y_c, unter[i]), (b_, y_c, unter[i + 1]), (b_, y_c, ober[i + 1]), (a_, y_c, ober[i]), ho_u, ho_v)         # Rueckseite am Schnitt: Brett ist ein geschlossener Koerper
+                if i == 0: brettflaeche((a_, y_c, unter[i]), (a_, y_f, unter[i]), (a_, y_f, ober[i]), (a_, y_c, ober[i]), ho_u, ho_v)                      # Stirn am Ende
+                if i == len(xs) - 2: brettflaeche((b_, y_f, unter[i + 1]), (b_, y_c, unter[i + 1]), (b_, y_c, ober[i + 1]), (b_, y_f, ober[i + 1]), ho_u, ho_v)
+        bm.to_mesh(me); bm.free(); me.update()
+        print("ORTGANGBRETT: Schnitt bei y = %.2f und %.2f, Brettdicke 0,05 m" % (y_vorn, y_hint))
     # Stirnbretter und Deckel: zwischen der Oberseite unserer Bohlen und der Unterseite des Strohsaums bleibt an Traufe und Ortgang ein Schlitz, durch den man
     # von aussen (flach von unten) und von schraeg oben (durch die Luecken im Saum) auf die Bohlen und in den Dachraum sieht. Ein senkrechtes Stirnbrett an der
     # Bohlenkante schliesst ihn nach aussen, ein Deckel parallel zur Dachflaeche (0,47 m ueber den Bohlen, 0,9 m breit, im Stroh) nach oben. Beide sind in Stuecke
@@ -223,6 +312,11 @@ def main():
     farbl = bm.loops.layers.color.get("Col") or bm.loops.layers.color.new("Col")
     for fc_ in bm.faces:
         for lp_ in fc_.loops: lp_[farbl] = (1.0, 1.0, 1.0, 1.0)
+    if v3c:
+        for fi_, fc_ in enumerate(bm.faces):       # Ortgangbretter (liegen vor dem Schnitt, y ausserhalb der alten Dachkante): Holzton
+            if any(vt.co.y < y0 - 0.04 or vt.co.y > y1 + 0.04 for vt in fc_.verts):
+                ton_ = 0.85 + 0.15 * ((fi_ * 7) % 5) / 4.0      # leichte Bandung wie Maserung
+                for lp_ in fc_.loops: lp_[farbl] = (0.85 * ton_, 0.55 * ton_, 0.35 * ton_, 1.0)
     u0, u1, v0, v1 = fenster
     def flaeche(p0, p1, q0, q1, teile=None):
         """Streifen zwischen den Kanten p0-p1 und q0-q1, entlang der Kante in Stuecken von 0,6 m."""
@@ -235,8 +329,12 @@ def main():
             for lp, (uu, vv) in zip(fl.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
                 lp[farbl] = (0.62, 0.40, 0.30, 1.0) if v3b else (1.0, 1.0, 1.0, 1.0)      # Holzton (wirkt mit vertex_tint im Shader)
                 if v3b:      # dunkles Holz der Tripo-Textur (gleichmaessig dunkelbraune Flaeche links der Mitte, u 0,44 bis 0,52, v 0,44 bis 0,48), Ausschnitt je Stueck verschoben: kein Wiederholmuster
-                    ho = 0.44 + 0.015 * ((k * 3 + zuf.randint(0, 3)) % 5); hv = 0.44 + 0.01 * zuf.randint(0, 3)
-                    lp[uvl].uv = (ho + 0.06 * uu, hv + 0.02 * vv)
+                    if v3c:
+                        ho = 0.480 + 0.002 * ((k * 3 + zuf.randint(0, 3)) % 5); hv = 0.462 + 0.002 * zuf.randint(0, 3)
+                        lp[uvl].uv = (ho + 0.004 * uu, hv + 0.003 * vv)
+                    else:
+                        ho = 0.44 + 0.015 * ((k * 3 + zuf.randint(0, 3)) % 5); hv = 0.44 + 0.01 * zuf.randint(0, 3)
+                        lp[uvl].uv = (ho + 0.06 * uu, hv + 0.02 * vv)
                 else:
                     lp[uvl].uv = (u0 + (u1 - u0) * uu, v0 + (v1 - v0) * vv)
     cz = math.cos(math.radians(Z.S["neig_g"])); sz_ = math.sin(math.radians(Z.S["neig_g"]))
@@ -246,7 +344,7 @@ def main():
     for x_t, r in ((rand, 1), (w - rand, -1)):                            # Traufen
         flaeche((x_t, y0, z_b), (x_t, y1, z_b), (x_t, y0, z_b + h_d), (x_t, y1, z_b + h_d))                              # Stirnbrett
         flaeche((x_t, y0, z_b + h_d), (x_t, y1, z_b + h_d), (x_t + r * DECKEL_BREITE * cz, y0, z_b + h_d + DECKEL_BREITE * sz_), (x_t + r * DECKEL_BREITE * cz, y1, z_b + h_d + DECKEL_BREITE * sz_))   # Deckel
-    for y_g, ri in ((y0, 1), (y1, -1)):                                   # Ortgaenge
+    for y_g, ri in (() if v3c else ((y0, 1), (y1, -1))):                  # Ortgaenge (v3c: Ortgangbrett am Schnitt statt Stirnbrett und Deckel)
         hh = h_d + (fehl_end.get(-krag_ if ri > 0 else Z.TIEFE, 0.0) if v3b else 0.0)     # das Stroh am Ortgang ist angehoben: Brett und Deckel steigen mit
         for x_t, r in ((rand, 1), (w - rand, -1)):
             a_ = (x_t, y_g, z_b); b_ = (w / 2, y_g, z_r)

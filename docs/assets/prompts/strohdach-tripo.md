@@ -36,3 +36,7 @@ Prüfung: `tools/modelle/neubau/tripo_dach_pruefung.py`.
 ## Weg v3b (Teamleiter 07.12.2026, nach Prüfer Runde 4)
 
 `tripo_dach_v3.py --fassung=v3b`: wie v3, aber (1) am Ortgang und an der Traufe bleibt das Stroh über der Oberkante der Giebelwand bzw. des Wandkopfs (Ecken, die tiefer hängen, werden angehoben: der oberste Giebelbalken und das Fachwerk im Giebel bleiben sichtbar wie beim alten Haus), (2) Stirnbretter und Deckel tragen das dunkle Holz der Tripo-Textur statt eines gekachelten Strohmusters, (3) die grauen Holzdreiecke des Firsttrogs außerhalb des Saums fallen weg (22 Dreiecke), damit der Firstbalken nicht als dunkler Klotz vor dem Giebel steht.
+
+## Weg v3c (Teamleiter 07.12.2026, nach Prüfer und Sicht schräg von oben)
+
+`tripo_dach_v3.py --fassung=v3c`: wie v3b, aber das Stroh wird an beiden Ortgängen mit einer geraden Ebene parallel zur Giebelwand abgeschnitten (2 cm außerhalb des alten Dachrands, Überstand über die Wand 0,32 m, alt 0,30 m; das Dach ist dafür in y mit Saumzugabe 0,45 m statt 0,12 m gestreckt, die dunklen und grauen Zellen im Stroh zeigen einen Strohausschnitt); die Schnittkante deckt ein Ortgangbrett aus dem dunklen Holz der Tripo-Textur ab (5 cm stark, geschlossener Körper, glattes dunkelbraunes Feld der Tripo-Textur, folgt dem Querschnitt vom Wandkopf bis über den First, Unterkante 0,10 m unter der Wandkante, Oberkante 10 cm nach innen auf das Stroh gelegt). Die Stirnbretter und Deckel an den Ortgängen entfallen, an den Traufen bleiben sie. Kein Tripo-Aufruf; Quelle und Textur unverändert.

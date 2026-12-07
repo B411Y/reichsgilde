@@ -35,7 +35,8 @@ void fragment() {
 	if (wetter_an > 0.5) {
 		vec3 wn = normalize(welt_normale);
 		// wie im Trim-Shader: das steile Strohdach hält den Schnee wie ein flaches (Normale für das Wetter aufgerichtet)
-		if (wn.y > -0.3) wn = normalize(wn + vec3(0.0, 0.7 + 0.9 * step(0.001, wetter_dach), 0.0));   // auch Firstkappe und Ortgangkanten halten Schnee
+		bool brett_senkrecht = vertex_tint > 0.5 && COLOR.r < 0.9 && abs(wn.y) < 0.4;      // senkrechte Holzbretter (Ortgangbrett) halten keinen Schnee
+		if (wn.y > -0.3 && !brett_senkrecht) wn = normalize(wn + vec3(0.0, 0.7 + 0.9 * step(0.001, wetter_dach), 0.0));   // auch Firstkappe und Ortgangkanten halten Schnee
 		vec3 wn_neu = wn;
 		vec2 quer = normalize(vec2(-wn.z, wn.x) + vec2(0.0001, 0.0));
 		vec2 dach = vec2(dot(welt_ort.xz, quer), welt_ort.y / max(sqrt(max(1.0 - wn.y * wn.y, 0.0)), 0.35));
