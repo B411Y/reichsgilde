@@ -179,7 +179,7 @@ def pixelstrahlen(kam, erster, schritt=2, breite=900, hoehe=600):
     name, art, ort, ziel, skala = kam
     ort = Vector(ort); vor = (Vector(ziel) - ort).normalized()
     rechts = vor.cross(Vector((0, 0, 1))).normalized(); oben = rechts.cross(vor).normalized()
-    zahl = 0; summe = 0
+    zahl = 0; summe = 0; doppel = 0
     for j in range(0, hoehe, schritt):
         for i in range(0, breite, schritt):
             u = (i + 0.5) / breite - 0.5; v = 0.5 - (j + 0.5) / hoehe
@@ -190,8 +190,9 @@ def pixelstrahlen(kam, erster, schritt=2, breite=900, hoehe=600):
                 o_ = ort; r_ = (vor + rechts * fx + oben * fy).normalized()
             summe += 1
             e_ = erster(o_, r_)
-            if e_ == "haus_innen": zahl += 1
-    return zahl, summe
+            if e_ in ("haus_innen", "doppel_innen"): zahl += 1
+            if e_ == "doppel_innen": doppel += 1
+    return zahl, summe, doppel
 
 
 def main():
@@ -247,7 +248,8 @@ def main():
                 doppelt = m_ is not None and m_.name.startswith("Doppelseitig")
         if hd[0] is None and hh[0] is None: return None
         if hh[0] is None or (hd[0] is not None and hd[3] <= hh[3]): return "dach"
-        return "haus_aussen" if (doppelt or hh[1].dot(r_) <= 0) else "haus_innen"      # Doppelseitig: im Spiel mit Rueckseite gezeichnet
+        if hh[1].dot(r_) > 0: return "doppel_innen" if doppelt else "haus_innen"      # Doppelseitig: im Spiel mit Rueckseite gezeichnet (Bohlenoberseite, Innenseite von Giebel und Wandkopf)
+        return "haus_aussen"
     lecks = n = 0
     for x in np.arange(0.2, w - 0.19, 0.1):
         for y in np.arange(y0 + 0.3, y1 - 0.29, 0.1):
@@ -266,7 +268,7 @@ def main():
                     o_ = Vector((x_aus, y, 1.7)); r_ = (Vector((x_ziel, y, z_ziel)) - o_).normalized()
                     n += 1
                     e_ = erster(o_, r_)
-                    if e_ in (None, "haus_innen"):
+                    if e_ in (None, "haus_innen", "doppel_innen"):
                         lecks += 1
                         if lecks <= 8: print("   von unten von x %.1f nach (x %.2f, y %.2f, z %.2f) zuerst %s" % (x_aus, x_ziel, y, z_ziel, e_))
     melde("c Strahltest von unten schraeg an der Traufe (keine Innenseite zuerst)", lecks == 0, f"{n} Strahlen auf Wandkopf und Dachunterseite, {lecks} sehen zuerst eine Innenseite oder nichts")
@@ -276,10 +278,10 @@ def main():
     tot = 0
     print("TABELLE Pixelstrahltest (erste Flaeche ist Haus-Innenseite): Kamera | Strahlen | Treffer")
     for kam in kams_d:
-        z_, s_ = pixelstrahlen(kam, erster)
+        z_, s_, d_ = pixelstrahlen(kam, erster)
         tot += z_
-        print("  %-18s %6d %6d" % (kam[0], s_, z_))
-    melde("d Pixelstrahltest (Innenseiten als erste Flaeche)", tot == 0, f"{len(kams_d)} Kameras, Treffer {tot}")
+        print("  %-18s %6d %6d   (davon Rueckseiten, die im Spiel gezeichnet werden: %d)" % (kam[0], s_, z_, d_))
+    melde("d Pixelstrahltest (Innenseiten einschliesslich der im Spiel gezeichneten Rueckseiten als erste Flaeche)", tot == 0, f"{len(kams_d)} Kameras, Treffer {tot}")
     # ---- a) Magenta ----
     kams = kameras(w, Z.TIEFE)
     if "wenige" in opt: kams = [k for k in kams if k[0] in ("aug_vorn_1", "unten_rechts", "zoom25_vorn", "vogel")]

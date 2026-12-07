@@ -27,7 +27,8 @@ import tripo_dach_v2 as V2                                # noqa: E402
 HEM_X = 0.02            # Saum der Traufe: Abstand zur Parzellengrenze (alt: 0,064; die Bohlenkante liegt bei 0,064, der Saum muss ueber sie hinausreichen)
 HEM_Y = 0.12            # Saum des Ortgangs: Zugabe ueber das alte Dach (alt: Ortgang 0,30 ueber die Wand; die Bohlenkante liegt dort)
 LIFT_PERZ = 2           # Perzentil der Ecken, das auf der Bohlenebene liegt
-BRETT_H = 0.45          # Hoehe der Stirnbretter (m)
+DECKEL_ABSTAND = 0.30   # Normalabstand des Deckels ueber den Bohlen (m)
+DECKEL_BREITE = 0.9     # Breite des Deckels hangaufwaerts bzw. am Ortgang nach innen (m)
 BOHLEN_ABSTAND = 0.01   # m ueber dem Wandkopf
 
 
@@ -147,26 +148,36 @@ def main():
         bmesh.ops.translate(bm, vec=(0, -dy, 0), verts=neue_v)
         print("FLICKEN: %d Dreiecke kopiert und um %.2f m verschoben" % (len(spender), dy))
         bm.to_mesh(me); bm.free(); me.update()
-    # Stirnbretter: zwischen der Oberseite unserer Bohlen und der Unterseite des Strohsaums bleibt an Traufe und Ortgang ein Schlitz, durch den man von aussen
-    # (flach von unten) in den Dachraum sieht. Ein senkrechtes Brett an der Bohlenkante schliesst ihn; es ist mit einem Strohausschnitt der Tripo-Textur belegt
-    # und steckt oben im Stroh (ersetzt die Stirnflaechen der alten Deckung).
-    fenster = T.strohfenster(px)
+    # Stirnbretter und Deckel: zwischen der Oberseite unserer Bohlen und der Unterseite des Strohsaums bleibt an Traufe und Ortgang ein Schlitz, durch den man
+    # von aussen (flach von unten) und von schraeg oben (durch die Luecken im Saum) auf die Bohlen und in den Dachraum sieht. Ein senkrechtes Stirnbrett an der
+    # Bohlenkante schliesst ihn nach aussen, ein Deckel parallel zur Dachflaeche (0,47 m ueber den Bohlen, 0,9 m breit, im Stroh) nach oben. Beide sind in Stuecke
+    # von 0,6 m geteilt und mit einem kleinen Strohausschnitt der Tripo-Textur belegt (Textur wiederholt sich).
+    fenster = T.strohfenster(px, breite=0.06, hoehe=0.045, raster=0.01)
     bm = bmesh.new(); bm.from_mesh(me)
     uvl = bm.loops.layers.uv.active
-    def brett(a, b, hoch=BRETT_H):
-        fl = bm.faces.new([bm.verts.new(p) for p in (a, b, (b[0], b[1], b[2] + hoch), (a[0], a[1], a[2] + hoch))])
-        lg = ((Vector(b) - Vector(a)).length)
-        u0, u1, v0, v1 = fenster
-        for lp, (uu, vv) in zip(fl.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-            lp[uvl].uv = (u0 + (u1 - u0) * min(1.0, uu * lg / 9.0), v0 + (v1 - v0) * vv)
-        return fl
-    z_b = z_fuss - dick / math.cos(math.radians(Z.S["neig_g"]))          # Unterkante der Bohlen am Traufrand
-    z_r = zf - dick / math.cos(math.radians(Z.S["neig_g"]))              # und am First
-    for x_t in (rand, w - rand):                                          # Traufen (senkrecht, Ebene x = const)
-        brett((x_t, y0, z_b), (x_t, y1, z_b))
-    for y_g in (y0, y1):                                                  # Ortgaenge (je Dachseite eine schraege Kante)
-        brett((rand, y_g, z_b), (w / 2, y_g, z_r))
-        brett((w - rand, y_g, z_b), (w / 2, y_g, z_r))
+    u0, u1, v0, v1 = fenster
+    def flaeche(p0, p1, q0, q1, teile=None):
+        """Streifen zwischen den Kanten p0-p1 und q0-q1, entlang der Kante in Stuecken von 0,6 m."""
+        lg = (Vector(p1) - Vector(p0)).length
+        n = max(1, int(round(lg / 0.6)))
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            pts = [Vector(p0).lerp(Vector(p1), t0), Vector(p0).lerp(Vector(p1), t1), Vector(q0).lerp(Vector(q1), t1), Vector(q0).lerp(Vector(q1), t0)]
+            fl = bm.faces.new([bm.verts.new(p) for p in pts])
+            for lp, (uu, vv) in zip(fl.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                lp[uvl].uv = (u0 + (u1 - u0) * uu, v0 + (v1 - v0) * vv)
+    cz = math.cos(math.radians(Z.S["neig_g"])); sz_ = math.sin(math.radians(Z.S["neig_g"]))
+    z_b = z_fuss - dick / cz                                              # Unterkante der Bohlen am Traufrand
+    z_r = zf - dick / cz                                                  # und am First
+    h_d = DECKEL_ABSTAND / cz                                             # senkrechter Abstand des Deckels ueber den Bohlen (Normalabstand / cos)
+    for x_t, r in ((rand, 1), (w - rand, -1)):                            # Traufen
+        flaeche((x_t, y0, z_b), (x_t, y1, z_b), (x_t, y0, z_b + h_d), (x_t, y1, z_b + h_d))                              # Stirnbrett
+        flaeche((x_t, y0, z_b + h_d), (x_t, y1, z_b + h_d), (x_t + r * DECKEL_BREITE * cz, y0, z_b + h_d + DECKEL_BREITE * sz_), (x_t + r * DECKEL_BREITE * cz, y1, z_b + h_d + DECKEL_BREITE * sz_))   # Deckel
+    for y_g, ri in ((y0, 1), (y1, -1)):                                   # Ortgaenge
+        for x_t, r in ((rand, 1), (w - rand, -1)):
+            a_ = (x_t, y_g, z_b); b_ = (w / 2, y_g, z_r)
+            flaeche(a_, b_, (a_[0], a_[1], a_[2] + h_d), (b_[0], b_[1], b_[2] + h_d))                                    # Stirnbrett
+            flaeche((a_[0], a_[1], a_[2] + h_d), (b_[0], b_[1], b_[2] + h_d), (a_[0], a_[1] + ri * DECKEL_BREITE, a_[2] + h_d), (b_[0], b_[1] + ri * DECKEL_BREITE, b_[2] + h_d))   # Deckel
     bm.to_mesh(me); bm.free(); me.update()
     fern = o.copy(); fern.data = me.copy(); fern.name = f"{modul}_dach_fern"
     bpy.context.scene.collection.objects.link(fern)
