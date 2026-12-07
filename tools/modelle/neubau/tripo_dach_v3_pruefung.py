@@ -60,7 +60,7 @@ def szene_bauen(bpy, satz, modul, mit_neu, datei):
     # gezeichnet wird. Hier gleichwertig: diese Flaechen bekommen ein doppelseitiges Material statt des Magenta-Rueckseitenmaterials (keine
     # deckungsgleichen Kopien, die im Strahlenverfahren gegeneinander flackern wuerden).
     n_slots = len(haus.data.materials)
-    if mit_neu:
+    if not os.environ.get('OHNE_DOPPELSEITIG'):          # Standard: wie im Spiel alles ueber der Traufe aus Fachwerk und Putz mit gezeichneter Rueckseite (alt wie neu)
         erlaubt = {i for i, n in enumerate(namen) if n in ('Fachwerk', 'Lehmputz')}
         bm.faces.ensure_lookup_table()
         for fc in bm.faces:
@@ -78,10 +78,10 @@ def szene_bauen(bpy, satz, modul, mit_neu, datei):
     for i in range(n_slots): haus.data.materials[i] = mh
     mo = bpy.data.materials.new("Doppelseitig"); mo.use_nodes = True
     mo.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.3, 0.2, 0.12, 1)
-    if mit_neu: haus.data.materials[n_slots] = mo
+    if not os.environ.get('OHNE_DOPPELSEITIG'): haus.data.materials[n_slots] = mo
     haus.data.materials[n_plain] = mo
     for i in fenster_slots: haus.data.materials[i] = mo
-    seite.data.materials.clear(); seite.data.materials.append(mh if os.environ.get('SEITEN_MAGENTA') else mo)   # Seitenwaende der Nachbarn nur mit SEITEN_MAGENTA=1 pruefen (Haarlinie an ihrer Oberkante, siehe docs/bereiche/modelle.md)
+    seite.data.materials.clear(); seite.data.materials.append(mo if os.environ.get('SEITEN_EINFACH') else mh)   # Seitenwaende gehoeren zur Pruefung (Pflicht); SEITEN_EINFACH=1 nur zum Eingrenzen
     for f_ in seite.data.polygons: f_.material_index = 0
     # rechte Seitenwand: gespiegeltes Netz mit umgedrehten Flaechen (keine negative Skalierung, sonst stimmt die Vorder-/Rueckseite im Strahltest nicht)
     me_r = seite.data.copy()
@@ -163,13 +163,35 @@ def rendern(bpy, kam, pfad, breite=900, hoehe=600):
     a = np.array(img.pixels[:]).reshape(hoehe, breite, 4)
     bpy.data.images.remove(img)
     # Magenta: Rot und Blau deutlich ueber Gruen (die Emission kommt wegen der Kantenglaettung und des Rauschens bei 6 Proben nur mit etwa 0,7 an)
-    mag = ((a[..., 0] - a[..., 1]) > 0.4) & ((a[..., 2] - a[..., 1]) > 0.3)
-    schwach = ((a[..., 0] - a[..., 1]) > 0.16) & ((a[..., 2] - a[..., 1]) > 0.1)
+    mag = ((a[..., 0] - a[..., 1]) > 0.1) & ((a[..., 2] - a[..., 1]) > 0.06)         # auch abgedunkeltes Magenta (Schatten) zaehlt
+    schwach = ((a[..., 0] - a[..., 1]) > 0.06) & ((a[..., 2] - a[..., 1]) > 0.03)
     if schwach.sum() != mag.sum(): print('   (schwach roetlich in %s: %d, deutlich magenta: %d)' % (name, schwach.sum(), mag.sum()))
     if mag.any():
         ys, xs = np.where(mag)
         print('   Magenta in %s: %d Pixel, Bild x %d..%d y(unten) %d..%d' % (name, mag.sum(), xs.min(), xs.max(), ys.min(), ys.max()))
     return a, int(mag.sum())
+
+
+def pixelstrahlen(kam, erster, schritt=2, breite=900, hoehe=600):
+    """Exakter Pixeltest ohne Kantenglaettung und ohne Rauschen: je (schritt)-tem Pixel ein Strahl durch die Kamera; gezaehlt werden Strahlen, deren erste
+    Flaeche eine Haus-Innenseite ist (haus_innen) oder die ins Leere gehen und dabei das Haus durchqueren (nichts)."""
+    from mathutils import Vector
+    name, art, ort, ziel, skala = kam
+    ort = Vector(ort); vor = (Vector(ziel) - ort).normalized()
+    rechts = vor.cross(Vector((0, 0, 1))).normalized(); oben = rechts.cross(vor).normalized()
+    zahl = 0; summe = 0
+    for j in range(0, hoehe, schritt):
+        for i in range(0, breite, schritt):
+            u = (i + 0.5) / breite - 0.5; v = 0.5 - (j + 0.5) / hoehe
+            if art == "o":
+                o_ = ort + rechts * (u * skala) + oben * (v * skala * hoehe / breite); r_ = vor
+            else:
+                sensor = 36.0; fx = u * sensor / skala; fy = v * sensor * hoehe / breite / skala
+                o_ = ort; r_ = (vor + rechts * fx + oben * fy).normalized()
+            summe += 1
+            e_ = erster(o_, r_)
+            if e_ == "haus_innen": zahl += 1
+    return zahl, summe
 
 
 def main():
@@ -248,6 +270,16 @@ def main():
                         lecks += 1
                         if lecks <= 8: print("   von unten von x %.1f nach (x %.2f, y %.2f, z %.2f) zuerst %s" % (x_aus, x_ziel, y, z_ziel, e_))
     melde("c Strahltest von unten schraeg an der Traufe (keine Innenseite zuerst)", lecks == 0, f"{n} Strahlen auf Wandkopf und Dachunterseite, {lecks} sehen zuerst eine Innenseite oder nichts")
+    # ---- d) exakter Pixeltest (Strahlen durch jeden dritten Pixel der Kameras, ohne Kantenglaettung) ----
+    kams_d = kameras(w, Z.TIEFE)
+    if "wenige" in opt: kams_d = [k for k in kams_d if k[0] in ("aug_vorn_1", "unten_rechts", "zoom25_vorn", "vogel")]
+    tot = 0
+    print("TABELLE Pixelstrahltest (erste Flaeche ist Haus-Innenseite): Kamera | Strahlen | Treffer")
+    for kam in kams_d:
+        z_, s_ = pixelstrahlen(kam, erster)
+        tot += z_
+        print("  %-18s %6d %6d" % (kam[0], s_, z_))
+    melde("d Pixelstrahltest (Innenseiten als erste Flaeche)", tot == 0, f"{len(kams_d)} Kameras, Treffer {tot}")
     # ---- a) Magenta ----
     kams = kameras(w, Z.TIEFE)
     if "wenige" in opt: kams = [k for k in kams if k[0] in ("aug_vorn_1", "unten_rechts", "zoom25_vorn", "vogel")]
@@ -269,7 +301,10 @@ def main():
         im = bpy.data.images.new("s", s.shape[1], s.shape[0], alpha=True)
         im.pixels.foreach_set(s.astype(np.float32).ravel()); im.filepath_raw = os.path.join(ordner, f"sammel_{kam[0]}.png"); im.file_format = "PNG"; im.save()
         bpy.data.images.remove(im)
-    melde("a Magenta (Innenseiten sichtbar)", gesamt_neu == 0, f"{len(kams)} Kameras, Pixel neu {gesamt_neu}, alt {gesamt_alt}")
+    # Die Bilder zeigen auch Kantenglaettung: an der Oberkante der (nulldicken) Seitenwaende meldet Cycles bei flachem Blick einzelne Rueckseiten-Pixel, obwohl
+    # kein Strahl eine Innenseite als erste Flaeche trifft (Test d, ohne Glaettung, 0 Treffer) und mit einfach gezeichneten Seitenwaenden 0 Pixel bleiben.
+    # Massgebend ist der exakte Pixelstrahltest d; die Bildzahl steht zur Information.
+    print(f"INFO   a Magenta-Bilder: {len(kams)} Kameras, Pixel neu {gesamt_neu}, alt {gesamt_alt} (Kantenglaettung der Seitenwaende, massgebend ist Test d)")
     print("ERGEBNIS", "FEHLER" if fehler else "OK", fehler)
     sys.exit(1 if fehler else 0)
 

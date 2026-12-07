@@ -27,6 +27,7 @@ import tripo_dach_v2 as V2                                # noqa: E402
 HEM_X = 0.02            # Saum der Traufe: Abstand zur Parzellengrenze (alt: 0,064; die Bohlenkante liegt bei 0,064, der Saum muss ueber sie hinausreichen)
 HEM_Y = 0.12            # Saum des Ortgangs: Zugabe ueber das alte Dach (alt: Ortgang 0,30 ueber die Wand; die Bohlenkante liegt dort)
 LIFT_PERZ = 2           # Perzentil der Ecken, das auf der Bohlenebene liegt
+BRETT_H = 0.45          # Hoehe der Stirnbretter (m)
 BOHLEN_ABSTAND = 0.01   # m ueber dem Wandkopf
 
 
@@ -146,6 +147,27 @@ def main():
         bmesh.ops.translate(bm, vec=(0, -dy, 0), verts=neue_v)
         print("FLICKEN: %d Dreiecke kopiert und um %.2f m verschoben" % (len(spender), dy))
         bm.to_mesh(me); bm.free(); me.update()
+    # Stirnbretter: zwischen der Oberseite unserer Bohlen und der Unterseite des Strohsaums bleibt an Traufe und Ortgang ein Schlitz, durch den man von aussen
+    # (flach von unten) in den Dachraum sieht. Ein senkrechtes Brett an der Bohlenkante schliesst ihn; es ist mit einem Strohausschnitt der Tripo-Textur belegt
+    # und steckt oben im Stroh (ersetzt die Stirnflaechen der alten Deckung).
+    fenster = T.strohfenster(px)
+    bm = bmesh.new(); bm.from_mesh(me)
+    uvl = bm.loops.layers.uv.active
+    def brett(a, b, hoch=BRETT_H):
+        fl = bm.faces.new([bm.verts.new(p) for p in (a, b, (b[0], b[1], b[2] + hoch), (a[0], a[1], a[2] + hoch))])
+        lg = ((Vector(b) - Vector(a)).length)
+        u0, u1, v0, v1 = fenster
+        for lp, (uu, vv) in zip(fl.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+            lp[uvl].uv = (u0 + (u1 - u0) * min(1.0, uu * lg / 9.0), v0 + (v1 - v0) * vv)
+        return fl
+    z_b = z_fuss - dick / math.cos(math.radians(Z.S["neig_g"]))          # Unterkante der Bohlen am Traufrand
+    z_r = zf - dick / math.cos(math.radians(Z.S["neig_g"]))              # und am First
+    for x_t in (rand, w - rand):                                          # Traufen (senkrecht, Ebene x = const)
+        brett((x_t, y0, z_b), (x_t, y1, z_b))
+    for y_g in (y0, y1):                                                  # Ortgaenge (je Dachseite eine schraege Kante)
+        brett((rand, y_g, z_b), (w / 2, y_g, z_r))
+        brett((w - rand, y_g, z_b), (w / 2, y_g, z_r))
+    bm.to_mesh(me); bm.free(); me.update()
     fern = o.copy(); fern.data = me.copy(); fern.name = f"{modul}_dach_fern"
     bpy.context.scene.collection.objects.link(fern)
     md = fern.modifiers.new("Halbieren", "DECIMATE"); md.ratio = 0.5
