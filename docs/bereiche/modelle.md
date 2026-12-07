@@ -362,6 +362,18 @@ Nutzer 07.12.2026 lehnte v2 ab: Lücken zwischen Dach und Haus an der Traufe, da
 
 Prüfer Weg v3 (unabhängig, 4 Runden, nur Bilder und Messwerte): Runde 1 bis 3 „nicht bestanden“ (Schlitz an der Traufe, Prüfung blind oder ungleich, Bohlen sichtbar durch Lücken im Saum), Runde 4 **bestanden mit Vorbehalt**: Lücken = 0 und Überstand ≥ alt erfüllt (eigene Nachzählung aller 50 Magenta-Bilder mit drei Schwellen: 0 Pixel). Offen: (1) K3 an einem Giebel: am linken Ortgang von Giebel B ist der obere Giebelbalken vom Stroh verdeckt (Stroh hängt an der Wand bis 5,40 m, 20 cm unter dem Wandkopf; 2. Perzentil 5,61 m); (2) das Stirnbrett zeigt ein gleichmäßig gekacheltes Strohmuster (kleiner Texturausschnitt wiederholt, Unterkante gerade); (3) das Ende des Firstbalkens (Tripo) wirkt als dunkler Block; (4) Prüfmethode: der Pixelstrahltest zählt nur die erste getroffene Fläche (Standard jeder zweite Pixel, `--schritt=1` jeder Pixel: 4 Kameras 0 Treffer) und nicht den Blick durch eine Fuge unter das eigene Dach.
 
+### Strohdach aus Tripo, Weg v3d: Strohwulst am Ortgang, Balkentextur am First (Branch phase5/strohdach-tripo)
+
+Nutzer 07.12.2026 lehnt v3c ab („kein vernünftiges Holzbrett, sieht gebogen aus, Holzfarbe passt nicht zum Fachwerk“). `tripo_dach_v3.py --fassung=v3d`, Datei `strohdach_mensch_s1_v3d.glb` (12.990 Dreiecke, Fern 6.962) und `strohdach_tripo_albedo_v3d.jpg`, Standard im Spiel (`--strohdach=5` zeigt v3c, `=4` v3b).
+
+| Thema | Entscheidung |
+|---|---|
+| Ortgang | Kein Holzbrett mehr. Das Stroh bleibt am geraden Schnitt (2 cm außerhalb des alten Dachrands) geschlossen und rollt dort wie im Tripo-Original mit einer runden, dicken Wulst (Ellipse, 0,17 m nach außen, senkrecht die Strohdicke bis 0,10 m unter die Wandkante) nach außen und unten; Strohtextur der Tripo-Datei, glatt schattiert, Rückwand am Schnitt und Kappen an den Enden geschlossen, ein schmaler Streifen nach innen schließt den Schlitz zur Strohfläche. Überstand vorn/hinten 0,49 m (alt 0,30 m). |
+| Holzfarbe | Der Firsttrog (936 graue Dreiecke am First) und die Streifen an den Traufen tragen unsere Balkentextur: ein Feld 512 × 256 aus dem Band `balken_c` des Trim-Atlas (scharfes Fachwerkholz, im Ton an das Fachwerk im Spiel angeglichen) liegt in einer freien Stelle der Tripo-Textur (`strohdach_tripo_albedo_v3d.jpg`; nur dort geändert, Stroh unverändert). Keine Vertexfarb-Tönung mehr. |
+| Rest | Wie v3c: Überstand ≥ alt, Fachwerk im Giebel sichtbar, unser Schornstein, Strohausschnitte im Saum, Saumzugabe 0,45 m. |
+| Prüfung | Überstand links/rechts/vorn/hinten 0,232/0,231/0,490/0,490 m; Strahltests von oben und unten 0; Pixelstrahltest 25 Kameras × 135.000 Strahlen 0 Treffer; Magenta neu 17 Pixel (nur Bilder von unten, ein Pixel breite Fuge, Kantenglättung); Spiel 2.387 von 2.387 Tests. |
+| Klicktest unter Last | Bei hoher Last der NAS (Lastzahl über 30) brauchte der Start über 160 s: die Bilder zeigten den Ladebildschirm; Wartezeit im Lauf auf 280 s erhöht. |
+
 ### Strohdach aus Tripo, Weg v3c: gerader Schnitt am Ortgang mit Ortgangbrett (Branch phase5/strohdach-tripo)
 
 Teamleiter 07.12.2026: von schräg oben zeigten beide Giebel von v3b eine dunkle ausgefranste Zungenkante und Strohreste über der Spitze. `tripo_dach_v3.py --fassung=v3c`, Datei `strohdach_mensch_s1_v3c.glb`, Standard im Spiel (`--strohdach=4` zeigt v3b).

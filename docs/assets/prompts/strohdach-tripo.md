@@ -40,3 +40,7 @@ Prüfung: `tools/modelle/neubau/tripo_dach_pruefung.py`.
 ## Weg v3c (Teamleiter 07.12.2026, nach Prüfer und Sicht schräg von oben)
 
 `tripo_dach_v3.py --fassung=v3c`: wie v3b, aber das Stroh wird an beiden Ortgängen mit einer geraden Ebene parallel zur Giebelwand abgeschnitten (2 cm außerhalb des alten Dachrands, Überstand über die Wand 0,32 m, alt 0,30 m; das Dach ist dafür in y mit Saumzugabe 0,45 m statt 0,12 m gestreckt, die dunklen und grauen Zellen im Stroh zeigen einen Strohausschnitt); die Schnittkante deckt ein Ortgangbrett aus dem dunklen Holz der Tripo-Textur ab (5 cm stark, geschlossener Körper, glattes dunkelbraunes Feld der Tripo-Textur, folgt dem Querschnitt vom Wandkopf bis über den First, Unterkante 0,10 m unter der Wandkante, Oberkante 10 cm nach innen auf das Stroh gelegt). Die Stirnbretter und Deckel an den Ortgängen entfallen, an den Traufen bleiben sie. Kein Tripo-Aufruf; Quelle und Textur unverändert.
+
+## Weg v3d (Teamleiter 07.12.2026, Nutzer lehnt v3c ab)
+
+`tripo_dach_v3.py --fassung=v3d`: wie v3c, aber statt des Holzbretts schließt eine Strohwulst (Ellipse, glatt schattiert, Strohtextur der Tripo-Datei) die Schnittkante am Ortgang, und der Firsttrog sowie die Traufenstreifen tragen ein Feld mit unserer Balkentextur (Band balken_c des Trim-Atlas haeuser_ebenen_albedo.png, 512 x 256 Pixel, Ton an das Fachwerk im Spiel angeglichen), das in eine freie Stelle der Tripo-Textur eingesetzt ist (`strohdach_tripo_albedo_v3d.jpg`). Kein Tripo-Aufruf.

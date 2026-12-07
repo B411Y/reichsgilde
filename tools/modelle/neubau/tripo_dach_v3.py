@@ -57,6 +57,68 @@ def saum(P, achse, vorzeichen, mitte=0.0, breite=0.04):
     return float(np.median(h)), float(h.min() if vorzeichen > 0 else h.max()), float(h.max() if vorzeichen > 0 else h.min())
 
 
+
+def holz_feld(px, uv, sel, trim_pfad, breite=512, hoehe=256, rand=10):
+    """v3d: ein Feld mit UNSERER Balkentextur (Band balken_c des Trim-Atlas, Fachwerkholz) in einer freien Stelle der Tripo-Textur (nicht von Dachdreiecken belegt).
+    Rueckgabe: neues Bild (h, w, 3), Rechteck (u0, u1, v0, v1) in UV."""
+    import bpy
+    h, w = px.shape[:2]
+    belegt = np.zeros((h, w), bool)
+    for t in np.where(sel)[0]:
+        q = uv[t] * np.array([w, h])
+        x0, x1 = int(q[:, 0].min()) - 2, int(q[:, 0].max()) + 3
+        y0, y1 = int(q[:, 1].min()) - 2, int(q[:, 1].max()) + 3
+        gx, gy = np.meshgrid(np.arange(max(x0, 0), min(x1, w)), np.arange(max(y0, 0), min(y1, h)))
+        a, b, c = q
+        d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(d) < 1e-9:
+            belegt[gy, gx] = True; continue
+        l1 = ((b[1] - c[1]) * (gx - c[0]) + (c[0] - b[0]) * (gy - c[1])) / d
+        l2 = ((c[1] - a[1]) * (gx - c[0]) + (a[0] - c[0]) * (gy - c[1])) / d
+        m = (l1 >= -0.05) & (l2 >= -0.05) & (1 - l1 - l2 >= -0.05)
+        belegt[gy[m], gx[m]] = True
+    ii = np.zeros((h + 1, w + 1), np.int64)
+    ii[1:, 1:] = belegt.cumsum(0).cumsum(1)
+    best = None
+    for y in range(0, h - hoehe - 2 * rand, 16):
+        for x in range(0, w - breite - 2 * rand, 16):
+            n = ii[y + hoehe + 2 * rand, x + breite + 2 * rand] - ii[y, x + breite + 2 * rand] - ii[y + hoehe + 2 * rand, x] + ii[y, x]
+            if n == 0: best = (x + rand, y + rand); break
+        if best: break
+    if best is None: raise RuntimeError("kein freies Feld fuer die Balkentextur")
+    x, y = best
+    atlas = bpy.data.images.load(trim_pfad)
+    aw, ah = atlas.size
+    a = np.empty(aw * ah * 4, dtype=np.float32); atlas.pixels.foreach_get(a)
+    a = a.reshape(ah, aw, 4)[..., :3]
+    z0 = 13000                                                    # Zeilen des Bands balken_c (von unten gezaehlt: 12288 bis 14335)
+    crop = a[z0:z0 + hoehe, 0:breite].copy()
+    crop *= np.array([0.76, 0.57, 0.46], np.float32)              # in der Helligkeit und im Ton an das Fachwerkholz im Spiel angeglichen
+    neu = px.copy(); neu[y:y + hoehe, x:x + breite] = np.clip(crop, 0, 1)
+    print("HOLZFELD x %d y %d, mittlere Farbe %s" % (x, y, np.round(crop.reshape(-1, 3).mean(0), 3)))
+    return neu, ((x + 4) / w, (x + breite - 4) / w, (y + 4) / h, (y + hoehe - 4) / h)
+
+
+def fenster_passend(px, ziel, breite=0.10, hoehe=0.07, raster=0.02):
+    """Strohfenster der Tripo-Textur, dessen mittlere Farbe der des Dachstrohs (ziel) am naechsten kommt, ohne Grau (Stein, Holz, dunkle Zellen)."""
+    h, w = px.shape[:2]
+    sat = (px.max(2) - px.min(2)) / np.maximum(px.max(2), 1e-3)
+    grau = ((sat < 0.45) | (px.max(2) < 0.38)).astype(np.float32)
+    best = None
+    for grenze in (0.02, 0.05, 0.10, 0.2, 0.4):
+      for v0 in np.arange(0.0, 1.0 - hoehe, raster):
+        for u0 in np.arange(0.0, 1.0 - breite, raster):
+            sl = (slice(int(v0 * h), int((v0 + hoehe) * h)), slice(int(u0 * w), int((u0 + breite) * w)))
+            g = grau[sl].mean()
+            if g > grenze: continue
+            d = float(np.abs(px[sl].reshape(-1, 3).mean(0) - ziel).sum())
+            if best is None or d < best[0]: best = (d, u0, v0)
+      if best is not None: break
+    d, u0, v0 = best
+    print("STROHROLLE Fenster u %.2f v %.2f, Farbabstand zum Dachstroh %.3f" % (u0, v0, d))
+    return (u0, u0 + breite, v0, v0 + hoehe)
+
+
 def main():
     import bpy, bmesh
     from mathutils import Vector
@@ -65,9 +127,14 @@ def main():
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
     fassung = opt.get("fassung", "v3")
-    v3c = fassung == "v3c"
-    v3b = fassung in ("v3b", "v3c")
+    v3d = fassung == "v3d"
+    v3c = fassung in ("v3c", "v3d")
+    v3b = fassung in ("v3b", "v3c", "v3d")
     firstende = []
+    holz_tris = []
+    STROH_ROLLE = None
+    HOLZ = None
+    neu_px = None
     quelle = opt.get("quelle", T.QUELLE)
     v, f, uv, bild = T.lade_roh(quelle)
     px = T.bild_farben(bild)
@@ -88,6 +155,13 @@ def main():
         weg = sel & (sat_ < 0.3) & (np.abs(c_[:, 0]) < 0.06) & ((c_[:, 1] > hv_ - 0.005) | (c_[:, 1] < hv0_ + 0.005))
         print("FIRSTENDE: graue Dreiecke des Firsttrogs ausserhalb des Saums (bekommen Strohtextur statt Holz):", int(weg.sum()))
         firstende = np.where(weg)[0]
+        if v3d:
+            trog_ = sel & ((sat_ < 0.45) | (col_.max(1) < 0.38)) & (np.abs(c_[:, 0]) < 0.07) & ~weg
+            holz_tris = np.where(trog_)[0]
+            ziel_ = col_[sel & ~((sat_ < 0.45) | (col_.max(1) < 0.38))].mean(0)
+            STROH_ROLLE = fenster_passend(px, ziel_)
+            neu_px, HOLZ = holz_feld(px, uv, sel, os.path.join(T.ZIEL_TEX, "haeuser_ebenen_albedo.png"))
+            print("HOLZ: Dreiecke am Firsttrog mit Balkentextur:", len(holz_tris))
         if v3c:
             # v3c: auch die dunklen und grauen Zellen des Saums (Holz und Stein der Tripo-Textur neben dem Stroh) zeigen einen Strohausschnitt: am Ortgang und an der Traufe
             # lagen dunkle Zungen und Flecken im Strohsaum, die wie Fehler im Dach aussahen (Trog am First bleibt wie er ist)
@@ -127,6 +201,17 @@ def main():
             for lp in bm.faces[i].loops:
                 uu_, vv_ = lp[uvl0].uv
                 lp[uvl0].uv = (sw[0] + (sw[1] - sw[0]) * ((uu_ * 37.0) % 1.0), sw[2] + (sw[3] - sw[2]) * ((vv_ * 37.0) % 1.0))
+    if v3d:
+        # Firsttrog (Holz): unsere Balkentextur in Kacheln von 0,05 x 0,06 Rohmass (rund 0,4 x 0,6 m), Ecken je Kachel begrenzt
+        uvl1 = bm.loops.layers.uv.active
+        tx_, ty_ = 0.05, 0.06
+        for i in holz_tris:
+            fc_ = bm.faces[i]
+            cx_ = sum(lp.vert.co.x for lp in fc_.loops) / 3.0; cy_ = sum(lp.vert.co.y for lp in fc_.loops) / 3.0
+            ix_, iy_ = math.floor(cx_ / tx_), math.floor(cy_ / ty_)
+            for lp in fc_.loops:
+                lu = min(max((lp.vert.co.y - iy_ * ty_) / ty_, 0.0), 1.0); lv = min(max((lp.vert.co.x - ix_ * tx_) / tx_, 0.0), 1.0)
+                lp[uvl1].uv = (HOLZ[0] + (HOLZ[1] - HOLZ[0]) * lu, HOLZ[2] + (HOLZ[3] - HOLZ[2]) * lv)
     bmesh.ops.delete(bm, geom=[bm.faces[i] for i in range(len(f)) if not sel[i]], context="FACES")
     bmesh.ops.delete(bm, geom=[vt for vt in bm.verts if not vt.link_faces], context="VERTS")
     # lose Inseln unter 4 Dreiecken
@@ -241,7 +326,8 @@ def main():
         print("SCHNITT: Schnittpunkte vorn %d hinten %d" % (len(schnitte[y_vorn]), len(schnitte[y_hint])))
         uvl_c = bm.loops.layers.uv.active
         farbl_c = bm.loops.layers.color.get("Col") or bm.loops.layers.color.new("Col")
-        zuf_c = _r.Random(11) if "_r" in dir() else None
+        import random as _r0
+        zuf_r = _r0.Random(5)
         def brettflaeche(p0, p1, p2, p3, ho_u, ho_v):
             fl = bm.faces.new([bm.verts.new(p) for p in (p0, p1, p2, p3)])
             for lp, (uu, vv) in zip(fl.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
@@ -287,6 +373,41 @@ def main():
             unter = [min(u, wandkante(float(x)) - 0.10) for u, x in zip(unter, xs)]        # unten bis auf die Wandkante, wie das alte Windbrett
             unter = [max(u, zt_ - 0.25) for u in unter]                                    # am Traufende nicht unter die Bohlenunterkante hinabhaengen (kein Lappen)
             ober = [max(o, u + 0.25) for o, u in zip(ober, unter)]
+            if v3d:
+                # Strohwulst statt Brett: der Querschnitt des Strohs rollt am Schnitt mit einer runden, dicken Woelbung nach aussen und unten (wie im Tripo-Original),
+                # Ellipse mit Halbachse ry nach aussen und der halben Strohdicke senkrecht, geschlossen (Rueckwand am Schnitt, Kappen an den Enden), Strohtextur
+                ry, nb = 0.17, 8
+                swr = STROH_ROLLE
+                vk = {}
+                def pv(x, y, z):
+                    k_ = (round(x, 4), round(y, 4), round(z, 4))
+                    if k_ not in vk: vk[k_] = bm.verts.new((x, y, z))
+                    return vk[k_]
+                def bogen(i, k):
+                    th = math.pi / 2 - math.pi * k / nb
+                    zc = 0.5 * (ober[i] + unter[i]); rz = 0.5 * (ober[i] - unter[i])
+                    return (xs[i], y_c + aussen * ry * math.cos(th), zc + rz * math.sin(th))
+                neu_f = []
+                for i in range(len(xs) - 1):
+                    ua = swr[0] + (swr[1] - swr[0]) * 0.8 * zuf_r.random(); da = (swr[1] - swr[0]) * 0.2
+                    for k in range(nb):
+                        p = [bogen(i, k), bogen(i + 1, k), bogen(i + 1, k + 1), bogen(i, k + 1)]
+                        fl = bm.faces.new([pv(*q) for q in p]); neu_f.append(fl)
+                        for lp, (uu, vv) in zip(fl.loops, ((0, k), (1, k), (1, k + 1), (0, k + 1))):
+                            lp[uvl_c].uv = (ua + da * uu, swr[2] + (swr[3] - swr[2]) * vv / nb)
+                    deckel = bm.faces.new([bm.verts.new((xs[i], y_c, ober[i])), bm.verts.new((xs[i + 1], y_c, ober[i + 1])), bm.verts.new((xs[i + 1], y_c - aussen * 0.06, ober[i + 1] - 0.01)), bm.verts.new((xs[i], y_c - aussen * 0.06, ober[i] - 0.01))])   # schmaler Streifen nach innen: schliesst den Schlitz zwischen Wulst und Strohoberflaeche
+                    for lp in deckel.loops: lp[uvl_c].uv = (swr[0], swr[2])
+                    neu_f.append(deckel)
+                    rueck = bm.faces.new([bm.verts.new((xs[i], y_c, unter[i])), bm.verts.new((xs[i + 1], y_c, unter[i + 1])), bm.verts.new((xs[i + 1], y_c, ober[i + 1])), bm.verts.new((xs[i], y_c, ober[i]))])
+                    for lp in rueck.loops: lp[uvl_c].uv = (swr[0], swr[2])
+                    neu_f.append(rueck)
+                for i in (0, len(xs) - 1):
+                    kappe = bm.faces.new([bm.verts.new(bogen(i, k)) for k in range(nb + 1)]); neu_f.append(kappe)
+                    for lp in kappe.loops: lp[uvl_c].uv = (swr[0], swr[2])
+                bmesh.ops.recalc_face_normals(bm, faces=neu_f)
+                for fl in neu_f[:]:
+                    fl.smooth = True
+                continue
             dick_b = 0.05
             for i in range(len(xs) - 1):
                 a_, b_ = xs[i], xs[i + 1]
@@ -313,7 +434,7 @@ def main():
     farbl = bm.loops.layers.color.get("Col") or bm.loops.layers.color.new("Col")
     for fc_ in bm.faces:
         for lp_ in fc_.loops: lp_[farbl] = (1.0, 1.0, 1.0, 1.0)
-    if v3c:
+    if v3c and not v3d:
         for fi_, fc_ in enumerate(bm.faces):       # Ortgangbretter (liegen vor dem Schnitt, y ausserhalb der alten Dachkante): Holzton
             if any(vt.co.y < y0 - 0.04 or vt.co.y > y1 + 0.04 for vt in fc_.verts):
                 ton_ = 0.85 + 0.15 * ((fi_ * 7) % 5) / 4.0      # leichte Bandung wie Maserung
@@ -328,9 +449,12 @@ def main():
             pts = [Vector(p0).lerp(Vector(p1), t0), Vector(p0).lerp(Vector(p1), t1), Vector(q0).lerp(Vector(q1), t1), Vector(q0).lerp(Vector(q1), t0)]
             fl = bm.faces.new([bm.verts.new(p) for p in pts])
             for lp, (uu, vv) in zip(fl.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-                lp[farbl] = (0.62, 0.40, 0.30, 1.0) if v3b else (1.0, 1.0, 1.0, 1.0)      # Holzton (wirkt mit vertex_tint im Shader)
+                lp[farbl] = (0.62, 0.40, 0.30, 1.0) if (v3b and not v3d) else (1.0, 1.0, 1.0, 1.0)      # Holzton (wirkt mit vertex_tint im Shader)
                 if v3b:      # dunkles Holz der Tripo-Textur (gleichmaessig dunkelbraune Flaeche links der Mitte, u 0,44 bis 0,52, v 0,44 bis 0,48), Ausschnitt je Stueck verschoben: kein Wiederholmuster
-                    if v3c:
+                    if v3d:
+                        ho = HOLZ[0] + (HOLZ[1] - HOLZ[0]) * 0.5 * zuf.random(); hv = HOLZ[2] + (HOLZ[3] - HOLZ[2]) * 0.5 * zuf.random()
+                        lp[uvl].uv = (ho + (HOLZ[1] - HOLZ[0]) * 0.45 * uu, hv + (HOLZ[3] - HOLZ[2]) * 0.45 * vv)
+                    elif v3c:
                         ho = 0.480 + 0.002 * ((k * 3 + zuf.randint(0, 3)) % 5); hv = 0.462 + 0.002 * zuf.randint(0, 3)
                         lp[uvl].uv = (ho + 0.004 * uu, hv + 0.003 * vv)
                     else:
@@ -367,6 +491,13 @@ def main():
     print("DREIECKE Ziel", len(me.polygons), "fern", len(fern.data.polygons))
     print("STRECKUNG sx %.3f sy %.3f sz %.3f" % (sx, sy, sz))
     print("HUELLE x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f" % (E[:, 0].min(), E[:, 0].max(), E[:, 1].min(), E[:, 1].max(), E[:, 2].min(), E[:, 2].max()))
+    if v3d and opt.get("ohne-export") is None:
+        h_, w_ = neu_px.shape[:2]
+        bi = bpy.data.images.new("holztextur", w_, h_, alpha=False)
+        bi.pixels.foreach_set(np.concatenate([neu_px, np.ones((h_, w_, 1), np.float32)], axis=2).ravel())
+        bi.filepath_raw = os.path.join(T.ZIEL_TEX, "strohdach_tripo_albedo_v3d.jpg"); bi.file_format = "JPEG"
+        bi.save()                                          # nicht save_render: das wendet die Anzeigetransformation an und hellt das Bild auf
+        print("TEXTUR geschrieben", bi.filepath_raw)
     if opt.get("ohne-export") is None:
         T.exportieren([o, fern], os.path.join(T.ZIEL_GLB, f"strohdach_{satz}_{fassung}.glb"))
 
