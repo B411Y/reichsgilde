@@ -24,8 +24,8 @@ sys.path.insert(0, HIER)
 import tripo_dach as T                                    # noqa: E402
 import tripo_dach_v2 as V2                                # noqa: E402
 
-HEM_X = 0.05            # Saum der Traufe: Abstand zur Parzellengrenze (alt: 0,064)
-HEM_Y = 0.05            # Saum des Ortgangs: Zugabe ueber das alte Dach (alt: Ortgang 0,30 ueber die Wand)
+HEM_X = 0.02            # Saum der Traufe: Abstand zur Parzellengrenze (alt: 0,064; die Bohlenkante liegt bei 0,064, der Saum muss ueber sie hinausreichen)
+HEM_Y = 0.12            # Saum des Ortgangs: Zugabe ueber das alte Dach (alt: Ortgang 0,30 ueber die Wand; die Bohlenkante liegt dort)
 LIFT_PERZ = 2           # Perzentil der Ecken, das auf der Bohlenebene liegt
 BOHLEN_ABSTAND = 0.01   # m ueber dem Wandkopf
 

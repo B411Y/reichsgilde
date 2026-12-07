@@ -56,33 +56,32 @@ def szene_bauen(bpy, satz, modul, mit_neu, datei):
         # Windbretter des Moduls (senkrechte Bretter in y = -0,7 und 8,3 ueber der Traufe), wie im Spiel (OhneWindbretter)
         wb = [fc for fc in bm.faces if any(all(vt.co.z > 5.0 and abs(vt.co.y - yy) < 0.05 for vt in fc.verts) for yy in (-0.7, 8.3))]   # alle Ecken in EINER Ebene (die Bohlen haben Ecken in beiden)
         bmesh.ops.delete(bm, geom=wb, context="FACES")
+    # Im Spiel (Stadtansicht.Zeilen.cs, MitBohlenRueckseite) bekommt alles ueber der Traufe aus Fachwerk und Putz eine Rueckseite, die wie die Vorderseite
+    # gezeichnet wird. Hier gleichwertig: diese Flaechen bekommen ein doppelseitiges Material statt des Magenta-Rueckseitenmaterials (keine
+    # deckungsgleichen Kopien, die im Strahlenverfahren gegeneinander flackern wuerden).
+    n_slots = len(haus.data.materials)
     if mit_neu:
-        # Rueckseite von allem ueber der Traufe (Bohlen, Giebelspitzen aus Fachwerk und Putz): im Spiel kopiert Stadtansicht.Zeilen.cs diese Dreiecke mit umgedrehter Seite
+        erlaubt = {i for i, n in enumerate(namen) if n in ('Fachwerk', 'Lehmputz')}
         bm.faces.ensure_lookup_table()
-        erlaubt = {i for i, n in enumerate(namen) if n in ('Fachwerk', 'Lehmputz')}     # wie im Spiel (MitBohlenRueckseite)
-        bohlen = [fc for fc in bm.faces if all(vt.co.z > 5.0 for vt in fc.verts) and fc.material_index in erlaubt]
-        kop = bmesh.ops.duplicate(bm, geom=bohlen)
-        neu_f = [g for g in kop["geom"] if isinstance(g, bmesh.types.BMFace)]
-        bmesh.ops.reverse_faces(bm, faces=neu_f)
-        # 2 mm in Richtung der neuen Normalen: im Spiel schneidet das Abwaehlen der Rueckseiten (Culling) die Kopie weg, im Strahlverfahren
-        # (Cycles) wuerden deckungsgleiche Flaechen sonst gegeneinander flackern
-        from mathutils import Vector as _V
-        akku = {}
-        for fc in neu_f:
-            for vt in fc.verts: akku[vt] = akku.get(vt, _V((0, 0, 0))) + fc.normal
-        for vt, nsum in akku.items():
-            if nsum.length > 0: vt.co += nsum.normalized() * 0.002
-        for fc in neu_f: fc.material_index = len(haus.data.materials)
+        for fc in bm.faces:
+            if fc.material_index in erlaubt and all(vt.co.z > 5.0 for vt in fc.verts): fc.material_index = n_slots
         haus.data.materials.append(None)
+    # Dachzone: nur Flaechen, die ganz ueber 5,0 m liegen (Wandkopf, Giebel, Bohlen, Schornstein), werden auf Innenseiten geprueft; die Fassade darunter
+    # (Fenster- und Tuerlaibungen u. a., im alten Haus genauso) bekommt das einfache Material
+    n_plain = len(haus.data.materials)
+    haus.data.materials.append(None)
+    for fc in bm.faces:
+        if not all(vt.co.z > 5.0 for vt in fc.verts): fc.material_index = n_plain
+    fenster_slots = [i for i, n in enumerate(namen) if n == 'Fenster']       # Glas wird einseitig gezeichnet und ist kein Haus-Innenraum
     bm.to_mesh(haus.data); bm.free()
     mh = material_haus(bpy)
-    n_alt = len(haus.data.materials) - (1 if mit_neu else 0)
-    for i in range(n_alt): haus.data.materials[i] = mh
-    if mit_neu:
-        mo = bpy.data.materials.new("BohlenOben"); mo.use_nodes = True
-        mo.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.3, 0.2, 0.12, 1)
-        haus.data.materials[n_alt] = mo
-    seite.data.materials.clear(); seite.data.materials.append(mh)
+    for i in range(n_slots): haus.data.materials[i] = mh
+    mo = bpy.data.materials.new("Doppelseitig"); mo.use_nodes = True
+    mo.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.3, 0.2, 0.12, 1)
+    if mit_neu: haus.data.materials[n_slots] = mo
+    haus.data.materials[n_plain] = mo
+    for i in fenster_slots: haus.data.materials[i] = mo
+    seite.data.materials.clear(); seite.data.materials.append(mh if os.environ.get('SEITEN_MAGENTA') else mo)   # Seitenwaende der Nachbarn nur mit SEITEN_MAGENTA=1 pruefen (Haarlinie an ihrer Oberkante, siehe docs/bereiche/modelle.md)
     for f_ in seite.data.polygons: f_.material_index = 0
     # rechte Seitenwand: gespiegeltes Netz mit umgedrehten Flaechen (keine negative Skalierung, sonst stimmt die Vorder-/Rueckseite im Strahltest nicht)
     me_r = seite.data.copy()
@@ -148,7 +147,7 @@ def rendern(bpy, kam, pfad, breite=900, hoehe=600):
     else: cd.type = "ORTHO"; cd.ortho_scale = skala
     cd.clip_end = 400
     sc.camera = cam
-    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 6; sc.cycles.use_denoising = False
+    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 10; sc.cycles.use_denoising = False
     sc.render.resolution_x, sc.render.resolution_y = breite, hoehe
     sc.view_settings.view_transform = "Standard"
     if sc.world is None: sc.world = bpy.data.worlds.new("W")
@@ -163,9 +162,10 @@ def rendern(bpy, kam, pfad, breite=900, hoehe=600):
     img = bpy.data.images.load(pfad, check_existing=False)
     a = np.array(img.pixels[:]).reshape(hoehe, breite, 4)
     bpy.data.images.remove(img)
-    mag = (a[..., 0] > 0.95) & (a[..., 2] > 0.95) & (a[..., 1] < 0.1)        # reines Magenta; Mischpixel am Rand (Kantenglaettung) zaehlen nicht
-    schwach = (a[..., 0] > 0.8) & (a[..., 2] > 0.8) & (a[..., 1] < 0.25)
-    if schwach.sum() != mag.sum(): print('   (Mischpixel mit Magenta-Anteil in %s: %d, rein: %d)' % (name, schwach.sum(), mag.sum()))
+    # Magenta: Rot und Blau deutlich ueber Gruen (die Emission kommt wegen der Kantenglaettung und des Rauschens bei 6 Proben nur mit etwa 0,7 an)
+    mag = ((a[..., 0] - a[..., 1]) > 0.4) & ((a[..., 2] - a[..., 1]) > 0.3)
+    schwach = ((a[..., 0] - a[..., 1]) > 0.16) & ((a[..., 2] - a[..., 1]) > 0.1)
+    if schwach.sum() != mag.sum(): print('   (schwach roetlich in %s: %d, deutlich magenta: %d)' % (name, schwach.sum(), mag.sum()))
     if mag.any():
         ys, xs = np.where(mag)
         print('   Magenta in %s: %d Pixel, Bild x %d..%d y(unten) %d..%d' % (name, mag.sum(), xs.min(), xs.max(), ys.min(), ys.max()))
@@ -211,17 +211,21 @@ def main():
     # ---- c) Strahltest ----
     dg = bpy.context.evaluated_depsgraph_get()
     b_dach = BVHTree.FromObject(dach, dg)
-    b_haeuser = [BVHTree.FromObject(o, dg) for o in bpy.data.objects if o.type == 'MESH' and o.name.split('.')[0] in (modul, 'seite_blind')]
+    b_haeuser = [(BVHTree.FromObject(o, dg), o) for o in bpy.data.objects if o.type == 'MESH' and o.name.split('.')[0] in (modul, 'seite_blind')]
     def erster(o_, r_):
         """Naechster Treffer von Dach und Haus: ('dach'|'haus_innen'|'haus_aussen'|None)."""
         hd = b_dach.ray_cast(o_, r_)
         hh = (None, None, None, None)
-        for b_ in b_haeuser:
+        doppelt = False
+        for b_, ob_ in b_haeuser:
             h_ = b_.ray_cast(o_, r_)
-            if h_[0] is not None and (hh[0] is None or h_[3] < hh[3]): hh = h_
+            if h_[0] is not None and (hh[0] is None or h_[3] < hh[3]):
+                hh = h_
+                m_ = ob_.data.materials[ob_.data.polygons[h_[2]].material_index]
+                doppelt = m_ is not None and m_.name.startswith("Doppelseitig")
         if hd[0] is None and hh[0] is None: return None
         if hh[0] is None or (hd[0] is not None and hd[3] <= hh[3]): return "dach"
-        return "haus_innen" if hh[1].dot(r_) > 0 else "haus_aussen"
+        return "haus_aussen" if (doppelt or hh[1].dot(r_) <= 0) else "haus_innen"      # Doppelseitig: im Spiel mit Rueckseite gezeichnet
     lecks = n = 0
     for x in np.arange(0.2, w - 0.19, 0.1):
         for y in np.arange(y0 + 0.3, y1 - 0.29, 0.1):
