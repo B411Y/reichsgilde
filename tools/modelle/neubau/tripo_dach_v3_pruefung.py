@@ -278,7 +278,7 @@ def main():
     tot = 0
     print("TABELLE Pixelstrahltest (erste Flaeche ist Haus-Innenseite): Kamera | Strahlen | Treffer")
     for kam in kams_d:
-        z_, s_, d_ = pixelstrahlen(kam, erster)
+        z_, s_, d_ = pixelstrahlen(kam, erster, schritt=int(opt.get("schritt", "2")))
         tot += z_
         print("  %-18s %6d %6d   (davon Rueckseiten, die im Spiel gezeichnet werden: %d)" % (kam[0], s_, z_, d_))
     melde("d Pixelstrahltest (Innenseiten einschliesslich der im Spiel gezeichneten Rueckseiten als erste Flaeche)", tot == 0, f"{len(kams_d)} Kameras, Treffer {tot}")
