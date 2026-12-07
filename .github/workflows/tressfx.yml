@@ -17,6 +17,7 @@ on:
   push:
     paths:
       - ".github/workflows/tressfx.yml"
+      - "tools/tressfx/patches/**"
   workflow_dispatch:
     inputs:
       ersetzen:
@@ -32,6 +33,9 @@ env:
   GODOT_CPP_REF: 507ed9d840c01a3c5b2a39af8bb4000bfac30bf5
   # Höchste erlaubte glibc der Linux-Bibliothek (Untergrenze der offiziellen Godot-4.7-Builds).
   GLIBC_MAX: "2.28"
+  # Eigener Patch auf der Quelle (tools/tressfx/patches/fester_takt.patch): fester Simulationstakt.
+  # Der Release-Tag bekommt dieses Suffix; bei jeder Patch-Änderung ein neues Suffix (takt2 ...), nie überschreiben.
+  TRESSFX_TAG_SUFFIX: takt1
   GODOT_VERSION: 4.7.2-stable
 
 jobs:
@@ -45,6 +49,18 @@ jobs:
         with:
           repository: ${{ env.TRESSFX_REPO }}
           ref: ${{ env.TRESSFX_REF }}
+
+      - uses: actions/checkout@v4
+        with:
+          path: rg-tools
+          sparse-checkout: tools/tressfx/patches
+
+      - name: Patch anwenden (fester Takt)
+        shell: bash
+        run: |
+          git apply --check rg-tools/tools/tressfx/patches/fester_takt.patch
+          git apply rg-tools/tools/tressfx/patches/fester_takt.patch
+          git diff --stat
 
       - name: godot-cpp holen
         run: |
@@ -144,6 +160,18 @@ jobs:
           repository: ${{ env.TRESSFX_REPO }}
           ref: ${{ env.TRESSFX_REF }}
 
+      - uses: actions/checkout@v4
+        with:
+          path: rg-tools
+          sparse-checkout: tools/tressfx/patches
+
+      - name: Patch anwenden (fester Takt)
+        shell: bash
+        run: |
+          git apply --check rg-tools/tools/tressfx/patches/fester_takt.patch
+          git apply rg-tools/tools/tressfx/patches/fester_takt.patch
+          git diff --stat
+
       - name: godot-cpp holen
         shell: bash
         run: |
@@ -239,9 +267,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           kurz="${TRESSFX_REF:0:7}"
-          tag="tressfx-$kurz"
+          tag="tressfx-$kurz-$TRESSFX_TAG_SUFFIX"
           dateien=(release/*.so release/*.dll release/tressfx-addon.zip release/SHA256SUMS.txt release/LICENSE-*.txt release/glibc-linux.txt)
-          notes="TressFX (GDExtension, MIT) aus $TRESSFX_REPO @ $TRESSFX_REF, godot-cpp @ $GODOT_CPP_REF. Gebaut von .github/workflows/tressfx.yml. Holen und prüfen: tools/tressfx_holen.sh"
+          notes="TressFX (GDExtension, MIT) aus $TRESSFX_REPO @ $TRESSFX_REF, godot-cpp @ $GODOT_CPP_REF. Mit Patch tools/tressfx/patches/fester_takt.patch (fester Simulationstakt). Gebaut von .github/workflows/tressfx.yml. Holen und prüfen: tools/tressfx_holen.sh"
           # Ein vorhandenes Release bleibt unverändert: Die Bauten sind nicht bitgleich, neue Dateien
           # passten nicht mehr zu den Summen in tools/tressfx.version und brächen jeden Export.
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -252,5 +280,5 @@ jobs:
             gh release upload "$tag" "${dateien[@]}" --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$tag" "${dateien[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "TressFX $kurz" --notes "$notes"
+              --title "TressFX $kurz ($TRESSFX_TAG_SUFFIX)" --notes "$notes"
           fi
