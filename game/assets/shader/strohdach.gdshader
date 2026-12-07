@@ -11,6 +11,7 @@ render_mode cull_disabled;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform float rauheit = 0.95;
+uniform float vertex_tint = 0.0;                         // 1: COLOR.rgb tönt die Albedo (Holzbretter der Fassung v3b); 0: COLOR ignorieren (ältere Dateien ohne Farben)
 uniform float ao_staerke = 0.0;                           // 0 = keine eingemalte Verdeckung aus COLOR
 uniform float ao_licht = 0.5;                             // Wie stark die Verdeckung auch das Licht dämpft (wie AOLightAffect)
 uniform vec3 russ_tint : source_color = vec3(1.0);        // Brandschaden; 1 = ohne
@@ -27,7 +28,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 farbe = texture(albedo_tex, UV).rgb * russ_tint;
+	vec3 farbe = texture(albedo_tex, UV).rgb * russ_tint * mix(vec3(1.0), COLOR.rgb, vertex_tint);
 	float rau = rauheit;
 	vec3 schimmer = vec3(0.0);
 	float schnee = 0.0;

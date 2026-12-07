@@ -59,6 +59,7 @@ def main():
     satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
     fassung = opt.get("fassung", "v3")
     v3b = fassung == "v3b"
+    firstende = []
     quelle = opt.get("quelle", T.QUELLE)
     v, f, uv, bild = T.lade_roh(quelle)
     px = T.bild_farben(bild)
@@ -76,8 +77,8 @@ def main():
         Ph0 = v[np.unique(f[sel].ravel())]
         hv_ = saum(Ph0, 1, 1)[0]; hv0_ = saum(Ph0, 1, -1)[0]
         weg = sel & (sat_ < 0.3) & (np.abs(c_[:, 0]) < 0.06) & ((c_[:, 1] > hv_ - 0.005) | (c_[:, 1] < hv0_ + 0.005))
-        print("FIRSTENDE: graue Dreiecke ausserhalb des Saums entfernt:", int(weg.sum()))
-        sel = sel & ~weg
+        print("FIRSTENDE: graue Dreiecke des Firsttrogs ausserhalb des Saums (bekommen Strohtextur statt Holz):", int(weg.sum()))
+        firstende = np.where(weg)[0]
     idx_v = np.unique(f[sel].ravel()); P = v[idx_v]
     # Saeume im Rohmass
     hem_r = saum(P, 0, 1)[0]; hem_l = saum(P, 0, -1)[0]
@@ -102,6 +103,14 @@ def main():
     o = [x for x in bpy.data.objects if x.type == "MESH"][0]
     me = o.data
     bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    if v3b:
+        # Firstende: die grauen Holzdreiecke des Firsttrogs, die ueber den Strohsaum hinausstehen, zeigen einen Strohausschnitt (kein dunkler Klotz vor dem Giebel)
+        uvl0 = bm.loops.layers.uv.active
+        sw = T.strohfenster(px, breite=0.06, hoehe=0.045, raster=0.01)
+        for i in firstende:
+            for lp in bm.faces[i].loops:
+                uu_, vv_ = lp[uvl0].uv
+                lp[uvl0].uv = (sw[0] + (sw[1] - sw[0]) * ((uu_ * 37.0) % 1.0), sw[2] + (sw[3] - sw[2]) * ((vv_ * 37.0) % 1.0))
     bmesh.ops.delete(bm, geom=[bm.faces[i] for i in range(len(f)) if not sel[i]], context="FACES")
     bmesh.ops.delete(bm, geom=[vt for vt in bm.verts if not vt.link_faces], context="VERTS")
     # lose Inseln unter 4 Dreiecken
@@ -148,12 +157,29 @@ def main():
         # Ortgang: das Stroh bleibt ueber der Oberkante der Giebelwand (Wandkopf + Schraege + 5 cm); die Giebelwand ist bei y = -KRAG und y = TIEFE
         zt_ = Z.S["z_traufe"]; ez_ = Z.EIN; krag_ = Z.S["krag"]
         def wandkante(x): return zt_ + 0.1 + (min(x, w - x) - ez_) * tg
+        # Das Stroh am Ortgang wird nicht flachgedrueckt (das gab gleich geformte Flecken entlang der Giebelkante), sondern als Ganzes ein Stueck angehoben:
+        # je Giebelende um den groessten Fehlbetrag, mit weichem Auslauf (Glaettungskurve) ueber 1 m ins Dach hinein
         n_k = 0
-        for vt in me.vertices:
+        fehl_end = {}
+        def kurve(t): t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
+        for y_w, richtung in ((-krag_, 1), (Z.TIEFE, -1)):
+            defizite = []
+            for vt in me.vertices:
+                d_ = richtung * (vt.co.y - y_w)            # Abstand von der Giebelwand ins Hausinnere (negativ: davor)
+                if d_ < 0.05: defizite.append(wandkante(vt.co.x) + 0.05 - vt.co.z)
+            fehl = max(0.0, float(np.percentile(defizite, 90)))        # 90. Perzentil: wenige tiefe Spitzen bleiben dem Rest ueberlassen (Restklemme unten)
+            for vt in me.vertices:
+                d_ = richtung * (vt.co.y - y_w)
+                wgt = 1.0 - kurve((d_ - 0.05) / 1.0)
+                if wgt > 0 and fehl > 0: vt.co.z += fehl * wgt; n_k += 1
+            fehl_end[y_w] = fehl
+            print("ORTGANG: Anhebung am Giebel y = %.1f: %.3f m" % (y_w, fehl))
+        n_r = 0
+        for vt in me.vertices:            # Rest: Ecken, die trotz Anhebung noch unter der Giebelkante haengen, auf die Kante
             if vt.co.y < -krag_ + 0.05 or vt.co.y > Z.TIEFE - 0.05:
                 zl = wandkante(vt.co.x) + 0.05
-                if vt.co.z < zl:
-                    vt.co.z = zl; n_k += 1
+                if vt.co.z < zl: vt.co.z = zl; n_r += 1
+        print("ORTGANG-REST: Ecken auf die Giebelkante gehoben:", n_r)
         print("ORTGANG-KLEMME: Ecken auf die Wandkante gehoben:", n_k)
         n_t = 0
         for vt in me.vertices:            # Traufe: das Stroh haengt nicht unter die Oberkante der Seitenwand (der oberste Balken am Wandkopf bleibt sichtbar)
@@ -193,6 +219,9 @@ def main():
     zuf = _r.Random(7)
     bm = bmesh.new(); bm.from_mesh(me)
     uvl = bm.loops.layers.uv.active
+    farbl = bm.loops.layers.color.get("Col") or bm.loops.layers.color.new("Col")
+    for fc_ in bm.faces:
+        for lp_ in fc_.loops: lp_[farbl] = (1.0, 1.0, 1.0, 1.0)
     u0, u1, v0, v1 = fenster
     def flaeche(p0, p1, q0, q1, teile=None):
         """Streifen zwischen den Kanten p0-p1 und q0-q1, entlang der Kante in Stuecken von 0,6 m."""
@@ -203,6 +232,7 @@ def main():
             pts = [Vector(p0).lerp(Vector(p1), t0), Vector(p0).lerp(Vector(p1), t1), Vector(q0).lerp(Vector(q1), t1), Vector(q0).lerp(Vector(q1), t0)]
             fl = bm.faces.new([bm.verts.new(p) for p in pts])
             for lp, (uu, vv) in zip(fl.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                lp[farbl] = (0.62, 0.40, 0.30, 1.0) if v3b else (1.0, 1.0, 1.0, 1.0)      # Holzton (wirkt mit vertex_tint im Shader)
                 if v3b:      # dunkles Holz der Tripo-Textur (gleichmaessig dunkelbraune Flaeche links der Mitte, u 0,44 bis 0,52, v 0,44 bis 0,48), Ausschnitt je Stueck verschoben: kein Wiederholmuster
                     ho = 0.44 + 0.015 * ((k * 3 + zuf.randint(0, 3)) % 5); hv = 0.44 + 0.01 * zuf.randint(0, 3)
                     lp[uvl].uv = (ho + 0.06 * uu, hv + 0.02 * vv)
@@ -216,11 +246,18 @@ def main():
         flaeche((x_t, y0, z_b), (x_t, y1, z_b), (x_t, y0, z_b + h_d), (x_t, y1, z_b + h_d))                              # Stirnbrett
         flaeche((x_t, y0, z_b + h_d), (x_t, y1, z_b + h_d), (x_t + r * DECKEL_BREITE * cz, y0, z_b + h_d + DECKEL_BREITE * sz_), (x_t + r * DECKEL_BREITE * cz, y1, z_b + h_d + DECKEL_BREITE * sz_))   # Deckel
     for y_g, ri in ((y0, 1), (y1, -1)):                                   # Ortgaenge
+        hh = h_d + (fehl_end.get(-krag_ if ri > 0 else Z.TIEFE, 0.0) if v3b else 0.0)     # das Stroh am Ortgang ist angehoben: Brett und Deckel steigen mit
         for x_t, r in ((rand, 1), (w - rand, -1)):
             a_ = (x_t, y_g, z_b); b_ = (w / 2, y_g, z_r)
-            flaeche(a_, b_, (a_[0], a_[1], a_[2] + h_d), (b_[0], b_[1], b_[2] + h_d))                                    # Stirnbrett
-            flaeche((a_[0], a_[1], a_[2] + h_d), (b_[0], b_[1], b_[2] + h_d), (a_[0], a_[1] + ri * DECKEL_BREITE, a_[2] + h_d), (b_[0], b_[1] + ri * DECKEL_BREITE, b_[2] + h_d))   # Deckel
+            # Brett und Deckel in zwei Stuecken: bis 85 % der Schraege volle Hoehe, danach laeuft die Zusatzhoehe aus (ragt sonst am First als Klotz ueber das Stroh)
+            m_ = (a_[0] + (b_[0] - a_[0]) * 0.85, y_g, a_[2] + (b_[2] - a_[2]) * 0.85)
+            flaeche(a_, m_, (a_[0], a_[1], a_[2] + hh), (m_[0], m_[1], m_[2] + hh))
+            flaeche(m_, b_, (m_[0], m_[1], m_[2] + hh), (b_[0], b_[1], b_[2] + h_d))
+            flaeche((a_[0], a_[1], a_[2] + hh), (m_[0], m_[1], m_[2] + hh), (a_[0], a_[1] + ri * DECKEL_BREITE, a_[2] + hh), (m_[0], m_[1] + ri * DECKEL_BREITE, m_[2] + hh))
+            flaeche((m_[0], m_[1], m_[2] + hh), (b_[0], b_[1], b_[2] + h_d), (m_[0], m_[1] + ri * DECKEL_BREITE, m_[2] + hh), (b_[0], b_[1] + ri * DECKEL_BREITE, b_[2] + h_d))
     bm.to_mesh(me); bm.free(); me.update()
+    if me.color_attributes.get("Col") is not None:
+        me.color_attributes.active_color = me.color_attributes["Col"]; me.color_attributes.default_color_name = "Col"
     fern = o.copy(); fern.data = me.copy(); fern.name = f"{modul}_dach_fern"
     bpy.context.scene.collection.objects.link(fern)
     md = fern.modifiers.new("Halbieren", "DECIMATE"); md.ratio = 0.5

@@ -187,6 +187,7 @@ public partial class Stadtansicht
         if (_zeilenStroh is not null) return _zeilenStroh;
         var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/strohdach.gdshader"), ResourceName = "Strohdach" };
         stoff.SetShaderParameter("albedo_tex", NeubauTextur<Texture2D>("strohdach_tripo_albedo.jpg"));
+        stoff.SetShaderParameter("vertex_tint", StrohdachSuffix == "_v3b" ? 1f : 0f);   // die Holzbretter der Fassung v3b tragen ihren Ton in COLOR
         return _zeilenStroh = stoff;
     }
 
