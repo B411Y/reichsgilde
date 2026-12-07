@@ -31,8 +31,11 @@ public partial class Stadtansicht
     private bool _zeilenDachNah = true;
     /// <summary>Startoption <c>--strohdach=0</c>: die alte Deckung aus dem Trim-Sheet statt des Tripo-Strohdachs (zum Vergleichen).</summary>
     private static readonly bool StrohdachAus = NeubauOption("--strohdach") == "0";
-    /// <summary>Datei des Strohdachs: Standard <c>strohdach_&lt;satz&gt;_v2.glb</c> (Tripo-Dach 1:1 aufgesetzt, <c>tripo_dach_v2.py</c>); <c>--strohdach=1</c> nimmt die erste Fassung (Hautübertrag, <c>strohdach_&lt;satz&gt;.glb</c>).</summary>
-    private static readonly string StrohdachSuffix = NeubauOption("--strohdach") == "1" ? "" : "_v2";
+    /// <summary>
+    /// Datei des Strohdachs: Standard <c>strohdach_&lt;satz&gt;_v3.glb</c> (Tripo-Dach 1:1 aufgesetzt mit Überstand wie das alte Dach, <c>tripo_dach_v3.py</c>);
+    /// <c>--strohdach=2</c> die zweite Fassung (<c>_v2</c>, Saum nur 15 cm über der Wand, Tripo-Schornstein), <c>--strohdach=1</c> die erste (Hautübertrag, ohne Zusatz).
+    /// </summary>
+    private static readonly string StrohdachSuffix = NeubauOption("--strohdach") switch { "1" => "", "2" => "_v2", _ => "_v3" };
     private const string StrohdachOrdner = "gebaeude/zeilen/strohdach_";
 
     /// <summary>Die Module eines Satzes aus der GLB (einmal gelesen).</summary>
@@ -57,7 +60,8 @@ public partial class Stadtansicht
                 if (hatDach && name is "Stroh" or "Strohkante") continue;
                 var felder = netz.SurfaceGetArrays(i);
                 if (hatDach && name == "Bruchstein" && StrohdachSuffix == "_v2") felder = OhneSchornstein(felder);   // das Tripo-Dach bringt seinen eigenen Schornstein mit
-                if (hatDach && name == "Fachwerk" && StrohdachSuffix == "_v2") felder = OhneWindbretter(felder);     // und seine eigenen Windbretter am Ortgang
+                if (hatDach && name == "Fachwerk" && StrohdachSuffix is "_v2" or "_v3") felder = OhneWindbretter(felder);     // und seine eigenen Windbretter am Ortgang
+                if (hatDach && name is "Fachwerk" or "Lehmputz" && StrohdachSuffix == "_v3") felder = MitBohlenRueckseite(felder);   // Dachunterseite (Bohlen) und Giebelspitzen auch von innen sichtbar: kein Blick ins Haus durch Lücken im Stroh
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
                 if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
                 flaechen.Add((felder, art));
@@ -92,14 +96,68 @@ public partial class Stadtansicht
     /// Flächen nehmen: das Tripo-Dach hat seine eigenen; unsere blieben sonst als freistehende dunkle Linie neben dem Stroh stehen (Prüfer 06.12.2026).
     /// Pilot (Modul <c>k_g6</c>, Satz <c>mensch_s1</c>); beim Ausrollen aus dem Satz lesen.
     /// </summary>
+    /// <summary>
+    /// Alles über der Traufe (Bohlen der Dachunterseite, Giebelspitzen aus Fachwerk und Putz) bekommt eine Rückseite: Kopien der Dreiecke mit umgedrehter Folge und
+    /// umgedrehter Normale. Ohne sie sähe man zwischen den Halmen des Tripo-Dachs durch die nicht gezeichnete Rückseite ins Haus (Nutzer 07.12.2026).
+    /// Pilot (Traufe 5,6 m); beim Ausrollen aus dem Satz lesen.
+    /// </summary>
+    private static Godot.Collections.Array MitBohlenRueckseite(Godot.Collections.Array felder)
+    {
+        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var normalen = felder[(int)Mesh.ArrayType.Normal].AsVector3Array();
+        var index = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
+        var gewaehlt = new List<int>();
+        for (var i = 0; i + 2 < index.Length; i += 3)
+        {
+            if (ecken[index[i]].Y < 5.0f || ecken[index[i + 1]].Y < 5.0f || ecken[index[i + 2]].Y < 5.0f) continue;
+            gewaehlt.Add(i);
+        }
+        if (gewaehlt.Count == 0) return felder;
+        var kopie = (Godot.Collections.Array)felder.Duplicate();
+        var vorher = ecken.Length;
+        var neu = gewaehlt.Count * 3;
+        var uv = felder[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+        var uv2Feld = felder[(int)Mesh.ArrayType.TexUV2];
+        var uv2 = uv2Feld.VariantType == Variant.Type.Nil ? null : uv2Feld.AsVector2Array();
+        var farbFeld = felder[(int)Mesh.ArrayType.Color];
+        var farben = farbFeld.VariantType == Variant.Type.Nil ? null : farbFeld.AsColorArray();
+        var tanFeld = felder[(int)Mesh.ArrayType.Tangent];
+        var tan = tanFeld.VariantType == Variant.Type.Nil ? null : tanFeld.AsFloat32Array();
+        var E = new Vector3[vorher + neu]; ecken.CopyTo(E, 0);
+        var N = new Vector3[vorher + neu]; normalen.CopyTo(N, 0);
+        var U = new Vector2[vorher + neu]; uv.CopyTo(U, 0);
+        var U2 = uv2 is null ? null : new Vector2[vorher + neu]; uv2?.CopyTo(U2!, 0);
+        var C = farben is null ? null : new Color[vorher + neu]; farben?.CopyTo(C!, 0);
+        var Tn = tan is null ? null : new float[(vorher + neu) * 4]; tan?.CopyTo(Tn!, 0);
+        var neuIndex = new List<int>(index);
+        var k = vorher;
+        foreach (var i in gewaehlt)
+            foreach (var alt in new[] { index[i], index[i + 2], index[i + 1] })      // umgedrehte Folge, umgedrehte Normale
+            {
+                E[k] = ecken[alt]; N[k] = -normalen[alt]; U[k] = uv[alt];
+                if (U2 is not null) U2[k] = uv2![alt];
+                if (C is not null) C[k] = farben![alt];
+                if (Tn is not null) { for (var j = 0; j < 3; j++) Tn[k * 4 + j] = tan![alt * 4 + j]; Tn[k * 4 + 3] = -tan![alt * 4 + 3]; }
+                neuIndex.Add(k++);
+            }
+        kopie[(int)Mesh.ArrayType.Vertex] = E; kopie[(int)Mesh.ArrayType.Normal] = N; kopie[(int)Mesh.ArrayType.TexUV] = U;
+        if (U2 is not null) kopie[(int)Mesh.ArrayType.TexUV2] = U2;
+        if (C is not null) kopie[(int)Mesh.ArrayType.Color] = C;
+        if (Tn is not null) kopie[(int)Mesh.ArrayType.Tangent] = Tn;
+        kopie[(int)Mesh.ArrayType.Index] = neuIndex.ToArray();
+        return kopie;
+    }
+
     private static Godot.Collections.Array OhneWindbretter(Godot.Collections.Array felder)
     {
         var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
         var index = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
-        bool Brett(int i) => ecken[i].Y > 5.0f && (Mathf.Abs(ecken[i].Z - 0.7f) < 0.05f || Mathf.Abs(ecken[i].Z + 8.3f) < 0.05f);
+        bool Nah(int i, float z) => ecken[i].Y > 5.0f && Mathf.Abs(ecken[i].Z - z) < 0.05f;
+        // alle drei Ecken in EINER der beiden Ebenen (die Bohlen der Dachunterseite haben Ecken in beiden und bleiben)
+        bool Brett(int a, int b, int c) => (Nah(a, 0.7f) && Nah(b, 0.7f) && Nah(c, 0.7f)) || (Nah(a, -8.3f) && Nah(b, -8.3f) && Nah(c, -8.3f));
         var neu = new List<int>(index.Length);
         for (var i = 0; i + 2 < index.Length; i += 3)
-            if (!(Brett(index[i]) && Brett(index[i + 1]) && Brett(index[i + 2])))
+            if (!Brett(index[i], index[i + 1], index[i + 2]))
             { neu.Add(index[i]); neu.Add(index[i + 1]); neu.Add(index[i + 2]); }
         var kopie = (Godot.Collections.Array)felder.Duplicate();
         kopie[(int)Mesh.ArrayType.Index] = neu.ToArray();

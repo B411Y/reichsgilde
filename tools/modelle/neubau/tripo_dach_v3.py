@@ -1,0 +1,163 @@
+"""Tripo-Strohdach 1:1 auf unser Zeilenhaus, Weg v3 (Nutzer 07.12.2026: Dach muss ueberstehen wie das alte, keine Luecken, Fachwerk-Wandkopf sichtbar).
+
+    blender -b --python tools/modelle/neubau/tripo_dach_v3.py -- [--satz=mensch_s1] [--modul=k_g6] [--ohne-export]
+
+Wie v2 (tripo_dach_v2.py): das Dach der Rohdatei als EIN Stueck, nur verschoben und achsweise gestreckt, Ecken, Dreiecke, UV, Normalen der Rohdatei.
+Anders:
+  * Der Saum (die gerade Kante des Strohs, Mittel der Streifen entlang Traufe und Ortgang) liegt auf dem Rand des alten Dachs: Traufe 6 cm von der
+    Parzellengrenze (Ueberstand 19 cm ueber die Wand wie beim alten Dach), Ortgang 0,30 m ueber die Wand vorn und hinten. Nicht mehr die aeussersten
+    Halmspitzen (v2: Saum nur 15 cm ueber der Wand).
+  * Hoehe: das Dach sitzt auf unseren Bohlen (Unterseite des Dachs, 2. Perzentil der Ecken, auf der Bohlenebene), nicht darunter; der Wandkopf mit dem
+    obersten Fachwerkbalken bleibt sichtbar wie beim alten Haus.
+  * Der Tripo-Schornstein faellt weg (unser Bruchstein-Schornstein des Moduls bleibt). Die Luecke im Stroh darunter schliesst ein Flicken aus kopierten
+    Dreiecken der Nachbarschaft (gleiche Ebene, gleiche UV), das Dach bleibt sonst unveraendert.
+Schreibt `strohdach_<satz>_v3.glb` (Knoten `<modul>_dach`, `<modul>_dach_fern`).
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HIER)
+import tripo_dach as T                                    # noqa: E402
+import tripo_dach_v2 as V2                                # noqa: E402
+
+HEM_X = 0.05            # Saum der Traufe: Abstand zur Parzellengrenze (alt: 0,064)
+HEM_Y = 0.05            # Saum des Ortgangs: Zugabe ueber das alte Dach (alt: Ortgang 0,30 ueber die Wand)
+LIFT_PERZ = 2           # Perzentil der Ecken, das auf der Bohlenebene liegt
+BOHLEN_ABSTAND = 0.01   # m ueber dem Wandkopf
+
+
+def saum(P, achse, vorzeichen, mitte=0.0, breite=0.04):
+    """Saum des Strohs: je Streifen (Breite `breite`) quer zur Achse die aeusserste Ecke in Richtung `vorzeichen`, davon der Median.
+    Rueckgabe: (Median, naechste Spitze, weiteste Spitze) als Koordinaten auf der Achse; `mitte` trennt die beiden Seiten."""
+    q = P[vorzeichen * (P[:, achse] - mitte) > 0]
+    quer = 1 - achse
+    bins = np.arange(q[:, quer].min(), q[:, quer].max(), breite)
+    h = []
+    for bn in bins:
+        m = (q[:, quer] >= bn) & (q[:, quer] < bn + breite)
+        if m.sum() > 3: h.append(q[m, achse].max() if vorzeichen > 0 else q[m, achse].min())
+    h = np.array(h)
+    return float(np.median(h)), float(h.min() if vorzeichen > 0 else h.max()), float(h.max() if vorzeichen > 0 else h.min())
+
+
+def main():
+    import bpy, bmesh
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
+    satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
+    quelle = opt.get("quelle", T.QUELLE)
+    v, f, uv, bild = T.lade_roh(quelle)
+    px = T.bild_farben(bild)
+    os.environ["TRIPO_OHNE_SCHORNSTEIN"] = "1"
+    sel, rahmen, kamin = V2.auswaehlen(v, f, uv, px)
+    print("DREIECKE Quelle gesamt", len(f), "Dach", int(sel.sum()), "Tripo-Schornstein entfernt", int(kamin.sum()))
+    idx_v = np.unique(f[sel].ravel()); P = v[idx_v]
+    # Saeume im Rohmass
+    hem_r = saum(P, 0, 1)[0]; hem_l = saum(P, 0, -1)[0]
+    hem_h = saum(P, 1, 1)[0]; hem_v = saum(P, 1, -1)[0]
+    print("SAUM roh: rechts %.3f links %.3f hinten %.3f vorn %.3f" % (hem_r, hem_l, hem_h, hem_v))
+    import zeile_module as Z
+    Z.stil(satz)
+    w = T.BAUM[modul]
+    y0, y1, rand, z_fuss, breite = Z.giebel_dach_masse(w)
+    tg = Z.S["tg"]; dick = Z.S["dick"]; ez = Z.EIN
+    zf = Z.S["z_traufe"] + (w / 2 - ez) * tg + dick / math.cos(math.radians(Z.S["neig_g"]))
+    ang = 0.5 * (abs(rahmen[1][0][0]) + abs(rahmen[-1][0][0]))
+    zr = 0.5 * (rahmen[1][0][2] + rahmen[-1][0][2])
+    sx = (w - 2 * HEM_X) / (hem_r - hem_l)
+    sy = (y1 - y0 + 2 * HEM_Y) / (hem_h - hem_v)
+    sz = sx * tg / ang
+    cx = 0.5 * (hem_r + hem_l)        # Mitte der Saeume in x (Rohmass)
+    cy_lo = hem_v                     # Saum vorn (y) im Rohmass
+    # Objekt neu laden, Nicht-Dach loeschen
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=quelle)
+    o = [x for x in bpy.data.objects if x.type == "MESH"][0]
+    me = o.data
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in range(len(f)) if not sel[i]], context="FACES")
+    bmesh.ops.delete(bm, geom=[vt for vt in bm.verts if not vt.link_faces], context="VERTS")
+    # lose Inseln unter 4 Dreiecken
+    from mathutils.kdtree import KDTree
+    bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    kd = KDTree(len(bm.verts))
+    for i, vt in enumerate(bm.verts): kd.insert(vt.co, i)
+    kd.balance()
+    elter = list(range(len(bm.verts)))
+    def find(a):
+        while elter[a] != a:
+            elter[a] = elter[elter[a]]; a = elter[a]
+        return a
+    for i, vt in enumerate(bm.verts):
+        for co, j, d in kd.find_range(vt.co, 0.0001): elter[find(i)] = find(j)
+    for fc in bm.faces:
+        a_, b_, c_ = [vt.index for vt in fc.verts][:3]
+        elter[find(a_)] = find(b_); elter[find(b_)] = find(c_)
+    from collections import Counter
+    gr = Counter(find(fc.verts[0].index) for fc in bm.faces)
+    inseln = [fc for fc in bm.faces if gr[find(fc.verts[0].index)] < 4]
+    print("INSELN entfernt", len(inseln), "Dreiecke")
+    bmesh.ops.delete(bm, geom=inseln, context="FACES")
+    bmesh.ops.delete(bm, geom=[vt for vt in bm.verts if not vt.link_faces], context="VERTS")
+    bm.to_mesh(me); bm.free(); me.update()
+    # Abbildung: Rohmass -> Modul (x: Saummitte auf w/2, y: vorderer Saum auf y0, z: Ebene am First auf zf)
+    o.scale = (sx, sy, sz)
+    o.location = (w / 2 - cx * sx, y0 - HEM_Y - cy_lo * sy, zf - zr * sz)
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    # Hoehe: Das Dach sitzt so, dass seine Unterseite an der Wand nicht unter den Wandkopf reicht (Wandkopf mit dem obersten Fachwerkbalken bleibt
+    # sichtbar wie beim alten Haus): 2. Perzentil der z-Werte der Ecken ueber den Wandlinien (x = 0,25 und w - 0,25, +-0,1 m) auf Wandkopfhoehe.
+    E = np.array([c.co[:] for c in me.vertices])
+    band = (np.abs(E[:, 0] - ez) < 0.1) | (np.abs(E[:, 0] - (w - ez)) < 0.1)
+    z_t = Z.S["z_traufe"]
+    unten = np.percentile(E[band, 2], LIFT_PERZ)
+    lift_z = max(0.0, z_t + BOHLEN_ABSTAND - unten)
+    print("LIFT: Unterseite an der Wand (P%d) bei z %.3f, Wandkopf %.2f -> Dach um %.3f m angehoben" % (LIFT_PERZ, unten, z_t, lift_z))
+    for vt in me.vertices: vt.co.z += lift_z
+    me.update()
+    o.name = f"{modul}_dach"; me.name = f"{modul}_dach"
+    mat = bpy.data.materials.new("Strohdach")
+    me.materials.clear(); me.materials.append(mat)
+    # Flicken ueber der Luecke des Tripo-Schornsteins: von oben die Treffer prufen, Luecken mit Nachbardreiecken fuellen
+    dg = bpy.context.evaluated_depsgraph_get()
+    bvh = BVHTree.FromObject(o, dg)
+    miss = []
+    for x in np.arange(0.5, w - 0.49, 0.05):
+        for y in np.arange(y0 + 0.5, y1 - 0.49, 0.05):
+            if bvh.ray_cast(Vector((x, y, zf + 4.0)), Vector((0, 0, -1)))[0] is None: miss.append((x, y))
+    print("LUECKEN von oben (Flaeche):", len(miss))
+    if miss:
+        mx = np.array(miss)
+        bx0, bx1, by0, by1 = mx[:, 0].min() - 0.3, mx[:, 0].max() + 0.3, mx[:, 1].min() - 0.3, mx[:, 1].max() + 0.3
+        print("LUECKE Kasten x %.2f..%.2f y %.2f..%.2f" % (bx0, bx1, by0, by1))
+        dy = (by1 - by0) + 0.15
+        bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+        spender = [fc for fc in bm.faces if bx0 <= fc.calc_center_median().x <= bx1 and by0 + dy <= fc.calc_center_median().y <= by1 + dy]
+        kopie = bmesh.ops.duplicate(bm, geom=spender)
+        neue_v = [g for g in kopie["geom"] if isinstance(g, bmesh.types.BMVert)]
+        bmesh.ops.translate(bm, vec=(0, -dy, 0), verts=neue_v)
+        print("FLICKEN: %d Dreiecke kopiert und um %.2f m verschoben" % (len(spender), dy))
+        bm.to_mesh(me); bm.free(); me.update()
+    fern = o.copy(); fern.data = me.copy(); fern.name = f"{modul}_dach_fern"
+    bpy.context.scene.collection.objects.link(fern)
+    md = fern.modifiers.new("Halbieren", "DECIMATE"); md.ratio = 0.5
+    bpy.context.view_layer.objects.active = fern
+    bpy.ops.object.modifier_apply(modifier="Halbieren")
+    E = np.array([c.co[:] for c in me.vertices])
+    print("DREIECKE Ziel", len(me.polygons), "fern", len(fern.data.polygons))
+    print("STRECKUNG sx %.3f sy %.3f sz %.3f" % (sx, sy, sz))
+    print("HUELLE x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f" % (E[:, 0].min(), E[:, 0].max(), E[:, 1].min(), E[:, 1].max(), E[:, 2].min(), E[:, 2].max()))
+    if opt.get("ohne-export") is None:
+        T.exportieren([o, fern], os.path.join(T.ZIEL_GLB, f"strohdach_{satz}_v3.glb"))
+
+
+if __name__ == "__main__":
+    main()
