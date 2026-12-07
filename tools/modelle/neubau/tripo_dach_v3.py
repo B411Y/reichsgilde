@@ -11,7 +11,11 @@ Anders:
     obersten Fachwerkbalken bleibt sichtbar wie beim alten Haus.
   * Der Tripo-Schornstein faellt weg (unser Bruchstein-Schornstein des Moduls bleibt). Die Luecke im Stroh darunter schliesst ein Flicken aus kopierten
     Dreiecken der Nachbarschaft (gleiche Ebene, gleiche UV), das Dach bleibt sonst unveraendert.
-Schreibt `strohdach_<satz>_v3.glb` (Knoten `<modul>_dach`, `<modul>_dach_fern`).
+Schreibt `strohdach_<satz>_v3.glb` (Knoten `<modul>_dach`, `<modul>_dach_fern`); mit `--fassung=v3b` (Teamleiter 07.12.2026) zusaetzlich:
+  * der Firstbalken endet mit dem Saum (graue Dreiecke des Tripo-Firsttroges ausserhalb des Saums fallen weg, kein dunkler Klotz vor dem Giebel);
+  * am Ortgang bleibt das Stroh ueber der Oberkante der Giebelwand (Strohecken, die tiefer als die Wandkante + 5 cm haengen, werden auf diese Linie gehoben):
+    der oberste Giebelbalken und das Fachwerk im Giebel bleiben sichtbar wie beim alten Dach;
+  * Stirnbretter und Deckel mit dem dunklen Holz der Tripo-Textur belegt (Holzbrett statt gekacheltem Stroh, Ausschnitt je Stueck verschoben).
 """
 import math
 import os
@@ -53,12 +57,27 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
+    fassung = opt.get("fassung", "v3")
+    v3b = fassung == "v3b"
     quelle = opt.get("quelle", T.QUELLE)
     v, f, uv, bild = T.lade_roh(quelle)
     px = T.bild_farben(bild)
     os.environ["TRIPO_OHNE_SCHORNSTEIN"] = "1"
     sel, rahmen, kamin = V2.auswaehlen(v, f, uv, px)
     print("DREIECKE Quelle gesamt", len(f), "Dach", int(sel.sum()), "Tripo-Schornstein entfernt", int(kamin.sum()))
+    if v3b:
+        # Firsttrog: graue Dreiecke (Holz) nahe dem First, die ausserhalb des Saums liegen, fallen weg
+        p_, c_, n_, a_ = T.dreiecksdaten(v, f)
+        k_, nn_, e_, u_, o_ = rahmen[1]
+        h_, w_ = px.shape[:2]
+        uc_ = uv.mean(1)
+        col_ = px[np.clip((uc_[:, 1] * h_).astype(int), 0, h_ - 1), np.clip((uc_[:, 0] * w_).astype(int), 0, w_ - 1)]
+        sat_ = (col_.max(1) - col_.min(1)) / np.maximum(col_.max(1), 1e-3)
+        Ph0 = v[np.unique(f[sel].ravel())]
+        hv_ = saum(Ph0, 1, 1)[0]; hv0_ = saum(Ph0, 1, -1)[0]
+        weg = sel & (sat_ < 0.3) & (np.abs(c_[:, 0]) < 0.06) & ((c_[:, 1] > hv_ - 0.005) | (c_[:, 1] < hv0_ + 0.005))
+        print("FIRSTENDE: graue Dreiecke ausserhalb des Saums entfernt:", int(weg.sum()))
+        sel = sel & ~weg
     idx_v = np.unique(f[sel].ravel()); P = v[idx_v]
     # Saeume im Rohmass
     hem_r = saum(P, 0, 1)[0]; hem_l = saum(P, 0, -1)[0]
@@ -125,6 +144,23 @@ def main():
     print("LIFT: Unterseite an der Wand (P%d) bei z %.3f, Wandkopf %.2f -> Dach um %.3f m angehoben" % (LIFT_PERZ, unten, z_t, lift_z))
     for vt in me.vertices: vt.co.z += lift_z
     me.update()
+    if v3b:
+        # Ortgang: das Stroh bleibt ueber der Oberkante der Giebelwand (Wandkopf + Schraege + 5 cm); die Giebelwand ist bei y = -KRAG und y = TIEFE
+        zt_ = Z.S["z_traufe"]; ez_ = Z.EIN; krag_ = Z.S["krag"]
+        def wandkante(x): return zt_ + 0.1 + (min(x, w - x) - ez_) * tg
+        n_k = 0
+        for vt in me.vertices:
+            if vt.co.y < -krag_ + 0.05 or vt.co.y > Z.TIEFE - 0.05:
+                zl = wandkante(vt.co.x) + 0.05
+                if vt.co.z < zl:
+                    vt.co.z = zl; n_k += 1
+        print("ORTGANG-KLEMME: Ecken auf die Wandkante gehoben:", n_k)
+        n_t = 0
+        for vt in me.vertices:            # Traufe: das Stroh haengt nicht unter die Oberkante der Seitenwand (der oberste Balken am Wandkopf bleibt sichtbar)
+            if (vt.co.x < ez_ + 0.1 or vt.co.x > w - ez_ - 0.1) and vt.co.z < zt_ + 0.02:
+                vt.co.z = zt_ + 0.02; n_t += 1
+        print("TRAUFE-KLEMME: Ecken auf Wandkopfhoehe gehoben:", n_t)
+        me.update()
     o.name = f"{modul}_dach"; me.name = f"{modul}_dach"
     mat = bpy.data.materials.new("Strohdach")
     me.materials.clear(); me.materials.append(mat)
@@ -153,6 +189,8 @@ def main():
     # Bohlenkante schliesst ihn nach aussen, ein Deckel parallel zur Dachflaeche (0,47 m ueber den Bohlen, 0,9 m breit, im Stroh) nach oben. Beide sind in Stuecke
     # von 0,6 m geteilt und mit einem kleinen Strohausschnitt der Tripo-Textur belegt (Textur wiederholt sich).
     fenster = T.strohfenster(px, breite=0.06, hoehe=0.045, raster=0.01)
+    import random as _r
+    zuf = _r.Random(7)
     bm = bmesh.new(); bm.from_mesh(me)
     uvl = bm.loops.layers.uv.active
     u0, u1, v0, v1 = fenster
@@ -165,7 +203,11 @@ def main():
             pts = [Vector(p0).lerp(Vector(p1), t0), Vector(p0).lerp(Vector(p1), t1), Vector(q0).lerp(Vector(q1), t1), Vector(q0).lerp(Vector(q1), t0)]
             fl = bm.faces.new([bm.verts.new(p) for p in pts])
             for lp, (uu, vv) in zip(fl.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-                lp[uvl].uv = (u0 + (u1 - u0) * uu, v0 + (v1 - v0) * vv)
+                if v3b:      # dunkles Holz der Tripo-Textur (gleichmaessig dunkelbraune Flaeche links der Mitte, u 0,44 bis 0,52, v 0,44 bis 0,48), Ausschnitt je Stueck verschoben: kein Wiederholmuster
+                    ho = 0.44 + 0.015 * ((k * 3 + zuf.randint(0, 3)) % 5); hv = 0.44 + 0.01 * zuf.randint(0, 3)
+                    lp[uvl].uv = (ho + 0.06 * uu, hv + 0.02 * vv)
+                else:
+                    lp[uvl].uv = (u0 + (u1 - u0) * uu, v0 + (v1 - v0) * vv)
     cz = math.cos(math.radians(Z.S["neig_g"])); sz_ = math.sin(math.radians(Z.S["neig_g"]))
     z_b = z_fuss - dick / cz                                              # Unterkante der Bohlen am Traufrand
     z_r = zf - dick / cz                                                  # und am First
@@ -189,7 +231,7 @@ def main():
     print("STRECKUNG sx %.3f sy %.3f sz %.3f" % (sx, sy, sz))
     print("HUELLE x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f" % (E[:, 0].min(), E[:, 0].max(), E[:, 1].min(), E[:, 1].max(), E[:, 2].min(), E[:, 2].max()))
     if opt.get("ohne-export") is None:
-        T.exportieren([o, fern], os.path.join(T.ZIEL_GLB, f"strohdach_{satz}_v3.glb"))
+        T.exportieren([o, fern], os.path.join(T.ZIEL_GLB, f"strohdach_{satz}_{fassung}.glb"))
 
 
 if __name__ == "__main__":

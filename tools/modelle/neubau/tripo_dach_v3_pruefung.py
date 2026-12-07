@@ -202,7 +202,7 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
-    datei = opt.get("datei", os.path.join(T.ZIEL_GLB, f"strohdach_{satz}_v3.glb"))
+    datei = opt.get("datei", os.path.join(T.ZIEL_GLB, f"strohdach_{satz}_{opt.get('fassung', 'v3b')}.glb"))
     ordner = opt.get("bilder", "/tmp/dach_v3_bilder"); os.makedirs(ordner, exist_ok=True)
     import zeile_module as Z
     Z.stil(satz)

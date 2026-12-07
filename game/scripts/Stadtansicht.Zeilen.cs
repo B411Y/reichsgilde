@@ -32,10 +32,10 @@ public partial class Stadtansicht
     /// <summary>Startoption <c>--strohdach=0</c>: die alte Deckung aus dem Trim-Sheet statt des Tripo-Strohdachs (zum Vergleichen).</summary>
     private static readonly bool StrohdachAus = NeubauOption("--strohdach") == "0";
     /// <summary>
-    /// Datei des Strohdachs: Standard <c>strohdach_&lt;satz&gt;_v3.glb</c> (Tripo-Dach 1:1 aufgesetzt mit Überstand wie das alte Dach, <c>tripo_dach_v3.py</c>);
-    /// <c>--strohdach=2</c> die zweite Fassung (<c>_v2</c>, Saum nur 15 cm über der Wand, Tripo-Schornstein), <c>--strohdach=1</c> die erste (Hautübertrag, ohne Zusatz).
+    /// Datei des Strohdachs: Standard <c>strohdach_&lt;satz&gt;_v3b.glb</c> (Tripo-Dach 1:1 aufgesetzt mit Überstand wie das alte Dach, Giebelkante frei, Holzbretter, <c>tripo_dach_v3.py --fassung=v3b</c>);
+    /// <c>--strohdach=3</c> die dritte (<c>_v3</c>, Stirnbretter mit Strohmuster, Stroh am Ortgang bis unter die Giebelkante), <c>--strohdach=2</c> die zweite Fassung (<c>_v2</c>, Saum nur 15 cm über der Wand, Tripo-Schornstein), <c>--strohdach=1</c> die erste (Hautübertrag, ohne Zusatz).
     /// </summary>
-    private static readonly string StrohdachSuffix = NeubauOption("--strohdach") switch { "1" => "", "2" => "_v2", _ => "_v3" };
+    private static readonly string StrohdachSuffix = NeubauOption("--strohdach") switch { "1" => "", "2" => "_v2", "3" => "_v3", _ => "_v3b" };
     private const string StrohdachOrdner = "gebaeude/zeilen/strohdach_";
 
     /// <summary>Die Module eines Satzes aus der GLB (einmal gelesen).</summary>
@@ -60,8 +60,8 @@ public partial class Stadtansicht
                 if (hatDach && name is "Stroh" or "Strohkante") continue;
                 var felder = netz.SurfaceGetArrays(i);
                 if (hatDach && name == "Bruchstein" && StrohdachSuffix == "_v2") felder = OhneSchornstein(felder);   // das Tripo-Dach bringt seinen eigenen Schornstein mit
-                if (hatDach && name == "Fachwerk" && StrohdachSuffix is "_v2" or "_v3") felder = OhneWindbretter(felder);     // und seine eigenen Windbretter am Ortgang
-                if (hatDach && name is "Fachwerk" or "Lehmputz" && StrohdachSuffix == "_v3") felder = MitBohlenRueckseite(felder);   // Dachunterseite (Bohlen) und Giebelspitzen auch von innen sichtbar: kein Blick ins Haus durch Lücken im Stroh
+                if (hatDach && name == "Fachwerk" && StrohdachSuffix is "_v2" or "_v3" or "_v3b") felder = OhneWindbretter(felder);     // und seine eigenen Windbretter am Ortgang
+                if (hatDach && name is "Fachwerk" or "Lehmputz" && StrohdachSuffix is "_v3" or "_v3b") felder = MitBohlenRueckseite(felder);   // Dachunterseite (Bohlen) und Giebelspitzen auch von innen sichtbar: kein Blick ins Haus durch Lücken im Stroh
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
                 if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
                 flaechen.Add((felder, art));
