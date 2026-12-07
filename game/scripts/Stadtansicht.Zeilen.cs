@@ -181,6 +181,25 @@ public partial class Stadtansicht
         return aus;
     }
 
+    /// <summary>
+    /// Strohdächer eines Abschnitts: ein Netz nah, eins fern (halbe Dreieckszahl), je ein Zeichenaufruf; der Zoom wählt (<see cref="ZeilenDaecherAktualisieren"/>).
+    /// Wird von <c>ZeileBauen</c> (Probezeilen) und <c>ZeilenAbschnittBauen</c> (Stadt) gerufen.
+    /// </summary>
+    private void ZeilenDachKnoten(Node3D knoten, string kennung, ZeilenSammler dachNah, ZeilenSammler dachFern)
+    {
+        if (dachNah.Leer) return;
+        MeshInstance3D Knoten(string name, ZeilenSammler sam, bool sichtbar)
+        {
+            var m = new ArrayMesh { ResourceName = name + "_" + kennung };
+            sam.Anhaengen(m, false);
+            m.SurfaceSetMaterial(0, ZeilenStrohStoff());
+            var k = new MeshInstance3D { Name = name, Mesh = m, Visible = sichtbar && _zeilenFernModus != 1 };
+            knoten.AddChild(k);
+            return k;
+        }
+        _zeilenDaecher.Add((Knoten("Dach", dachNah, _zeilenDachNah), Knoten("DachFern", dachFern, !_zeilenDachNah)));
+    }
+
     /// <summary>Das Material der Strohdächer: <c>strohdach.gdshader</c> mit der Tripo-Textur, Schnee, Nässe und Ruß-Tönung.</summary>
     private ShaderMaterial ZeilenStrohStoff()
     {
@@ -332,20 +351,7 @@ public partial class Stadtansicht
             netz.SurfaceSetMaterial(flaeche, art switch { "kante" => ZeilenStoff(true), "fenster" => FensterStoff(Fenstergruppe.Wohnen), _ => ZeilenStoff(false) });
         }
         knoten.AddChild(new MeshInstance3D { Name = "Netz", Mesh = netz });
-        if (!dachNah.Leer)
-        {
-            // Strohdächer der Zeile: ein Netz nah, eins fern (halbe Dreieckszahl), je ein Zeichenaufruf; der Zoom wählt (ZeilenDaecherAktualisieren)
-            MeshInstance3D DachKnoten(string name, ZeilenSammler sam, bool sichtbar)
-            {
-                var m = new ArrayMesh { ResourceName = name + "_" + kennung };
-                sam.Anhaengen(m, false);
-                m.SurfaceSetMaterial(0, ZeilenStrohStoff());
-                var k = new MeshInstance3D { Name = name, Mesh = m, Visible = sichtbar };
-                knoten.AddChild(k);
-                return k;
-            }
-            _zeilenDaecher.Add((DachKnoten("Dach", dachNah, _zeilenDachNah), DachKnoten("DachFern", dachFern, !_zeilenDachNah)));
-        }
+        ZeilenDachKnoten(knoten, kennung, dachNah, dachFern);
         GD.Print($"[zeilen] {kennung}: {lagen.Count} Module, {lagen.Count(l => Zeilenplan.Breite(l.Modul) > 0 && l.Parzelle >= 0)} Häuser, "
                  + $"{netz.GetSurfaceCount()} Flächen, {sammler.Values.Sum(s => s.Dreiecke)} Dreiecke, {dachNah.Dreiecke} Dreiecke Strohdach (Fern {dachFern.Dreiecke}), {tueren} Türen, {variantenGenutzt} Module mit Variante"
                  + (gewaehlt.Count > 0 ? ": " + string.Join(" ", gewaehlt.Values) : ""));
