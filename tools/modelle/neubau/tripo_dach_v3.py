@@ -34,6 +34,7 @@ import tripo_dach as T                                    # noqa: E402
 import tripo_dach_v2 as V2                                # noqa: E402
 
 HEM_X = 0.02            # Saum der Traufe: Abstand zur Parzellengrenze (alt: 0,064; die Bohlenkante liegt bei 0,064, der Saum muss ueber sie hinausreichen)
+GERADE = False         # v3c: Oberkante des Ortgangbretts gerade (Dachlinie plus fester Zuschlag)
 HEM_Y_C = 0.45          # v3c
 HEM_Y = 0.12            # Saum des Ortgangs: Zugabe ueber das alte Dach (alt: Ortgang 0,30 ueber die Wand; die Bohlenkante liegt dort)
 LIFT_PERZ = 2           # Perzentil der Ecken, das auf der Bohlenebene liegt
@@ -273,11 +274,11 @@ def main():
             for i, x in enumerate(xs):
                 m_ = np.abs(pts[:, 0] - x) < schritt * 0.75
                 if m_.any(): res[i] = max(0.0, float(pts[m_, 1].max()) + 0.03 - linie[i])
-            kn = 4
+            kn = 9
             lauf = np.array([res[max(0, i - kn):i + kn + 1].max() for i in range(len(xs))])
-            weich = np.array([lauf[max(0, i - 2):i + 3].mean() for i in range(len(xs))])
+            weich = np.array([lauf[max(0, i - 5):i + 6].mean() for i in range(len(xs))])
             kappe_ = np.array([0.25 + 0.25 * abs(float(x) - w / 2) for x in xs])        # am First nur wenig Zuschlag: die Firstrolle ragt etwas ueber das Brett, die Spitze bleibt spitz
-            ober = list(linie + np.minimum(np.maximum(weich, res), kappe_))
+            ober = list(linie + kappe_) if GERADE else list(linie + np.minimum(np.maximum(weich, res), kappe_))
             gueltig = [i for i, v in enumerate(unter) if v is not None]
             for i in range(len(xs)):                                                      # Luecken und Ecken ausserhalb des Strohs: Oberkante folgt der Dachneigung
                 if unter[i] is not None: continue
