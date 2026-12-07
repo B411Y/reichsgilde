@@ -64,6 +64,7 @@ def main():
     v, f, uv, bild = T.lade_roh(quelle)
     px = T.bild_farben(bild)
     os.environ["TRIPO_OHNE_SCHORNSTEIN"] = "1"
+    if v3b: V2.SCHORNSTEIN_H = -0.08      # v3b: auch der Fuss des Tripo-Schornsteins im Stroh faellt weg (graues Hakenstueck neben dem Schornstein), die Luecke fuellt der Flicken
     sel, rahmen, kamin = V2.auswaehlen(v, f, uv, px)
     print("DREIECKE Quelle gesamt", len(f), "Dach", int(sel.sum()), "Tripo-Schornstein entfernt", int(kamin.sum()))
     if v3b:
@@ -200,7 +201,7 @@ def main():
     print("LUECKEN von oben (Flaeche):", len(miss))
     if miss:
         mx = np.array(miss)
-        bx0, bx1, by0, by1 = mx[:, 0].min() - 0.3, mx[:, 0].max() + 0.3, mx[:, 1].min() - 0.3, mx[:, 1].max() + 0.3
+        bx0, bx1, by0, by1 = mx[:, 0].min() - 0.5, mx[:, 0].max() + 0.5, mx[:, 1].min() - 0.5, mx[:, 1].max() + 0.5
         print("LUECKE Kasten x %.2f..%.2f y %.2f..%.2f" % (bx0, bx1, by0, by1))
         dy = (by1 - by0) + 0.15
         bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()

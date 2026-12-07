@@ -362,3 +362,18 @@ Nutzer 07.12.2026 lehnte v2 ab: Lücken zwischen Dach und Haus an der Traufe, da
 
 Prüfer Weg v3 (unabhängig, 4 Runden, nur Bilder und Messwerte): Runde 1 bis 3 „nicht bestanden“ (Schlitz an der Traufe, Prüfung blind oder ungleich, Bohlen sichtbar durch Lücken im Saum), Runde 4 **bestanden mit Vorbehalt**: Lücken = 0 und Überstand ≥ alt erfüllt (eigene Nachzählung aller 50 Magenta-Bilder mit drei Schwellen: 0 Pixel). Offen: (1) K3 an einem Giebel: am linken Ortgang von Giebel B ist der obere Giebelbalken vom Stroh verdeckt (Stroh hängt an der Wand bis 5,40 m, 20 cm unter dem Wandkopf; 2. Perzentil 5,61 m); (2) das Stirnbrett zeigt ein gleichmäßig gekacheltes Strohmuster (kleiner Texturausschnitt wiederholt, Unterkante gerade); (3) das Ende des Firstbalkens (Tripo) wirkt als dunkler Block; (4) Prüfmethode: der Pixelstrahltest zählt nur die erste getroffene Fläche (Standard jeder zweite Pixel, `--schritt=1` jeder Pixel: 4 Kameras 0 Treffer) und nicht den Blick durch eine Fuge unter das eigene Dach.
 
+### Strohdach aus Tripo, Weg v3b: Fachwerk am Giebel sichtbar, Holzbretter, Stadtzeilen (Branch phase5/strohdach-tripo)
+
+Teamleiter 07.12.2026 nach dem Prüfer zu v3 (Nutzer hat nur noch einen Versuch und das verdeckte Fachwerk bemängelt). `tripo_dach_v3.py --fassung=v3b`, Datei `strohdach_mensch_s1_v3b.glb` (14.279 Dreiecke, Fern 7.081), Standard im Spiel (`--strohdach=3` zeigt v3, `=2` v2, `=1` Weg 1, `=0` altes Dach).
+
+| Thema | Entscheidung |
+|---|---|
+| Giebelbalken und Traufbalken | Das Stroh am Ortgang wird nicht flachgedrückt, sondern um 0,205 m angehoben (weicher Auslauf über 1 m ins Dach, Rest auf die Giebelkante); an der Traufe bleibt es über der Wandkopfhöhe (tiefste Ecke an der Wand 5,62 m bei Wandkopf 5,60 m). Der oberste Giebelbalken und das Fachwerk im Giebeldreieck sind an beiden Giebeln sichtbar (Prüfer Runde 2: ja, deckungsgleich mit alt). |
+| Stirnbretter und Deckel | Dunkelbraun (Holzausschnitt der Tripo-Textur mit Holzton in der Vertexfarbe, Shader `vertex_tint`), am Ortgang mit dem angehobenen Stroh gestiegen, am First auslaufend. |
+| Firstende | Die 22 grauen Holztrogdreiecke jenseits des Saums zeigen Strohtextur statt Holz; der Tripo-Schornstein samt Fuß (277 Dreiecke) fällt weg, die Lücke füllt ein Flicken aus 520 kopierten Nachbardreiecken. |
+| Stadtzeilen | Fehler gefunden: `ZeilenAbschnittBauen` (Stadt) baute das Tripo-Dach nicht mit, nur die Altdach-Entfernung galt: alle Stadthäuser mit dem Modul `k_g6` zeigten ein nacktes Bohlendach (nur an einem Rand des Bildes aufgefallen). Behoben, gemeinsame Funktion `ZeilenDachKnoten` (Probezeile und Stadt), Fernstufe folgt dem Netz. Baut die Stadt rund 2,5 s länger (zehn Sekunden statt rund acht). |
+| Prüfung (`tripo_dach_v3_pruefung.py`) | Überstand links/rechts/vorn/hinten 0,224/0,230/0,420/0,430 m (alt 0,186/0,186/0,30/0,30); Strahltests von oben und von unten 0; exakter Pixelstrahltest 25 Kameras × 135.000 Strahlen 0 Treffer; Magenta-Bilder alt 0, neu 0. |
+| Prüfer-Urteil | Runde 2 (v3b) nicht bestanden: K1 bis K3 erfüllt; K4 am Ortgang liegen 4 bis 5 gleich geformte Strohflecken (die Enden der Halme der Tripo-Kante) auf dem Brett, die Strohkante franst von oben in dunkle Zungen aus; K5 über der Giebelspitze steht ein Kastenende (Strohdeckel, dunkle Stirn); beide seitdem teilweise gemildert (Hakenstück neben dem Schornstein entfernt), nicht erneut geprüft. |
+
+Offen: Strohflecken auf dem Ortgangbrett und Kastenende an der Giebelspitze (die Tripo-Kante lässt sich ohne Schneiden nicht glätten); andere Module (`k_g4`, `k_g8`, `k_t*`) tragen weiter das alte Dach, Ausrollen nach Freigabe; rund 14.000 Dreiecke je Haus mit Dach, in der Stadt mehrere Häuser (Messung am Spiel fehlt).
+
