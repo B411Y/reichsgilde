@@ -1682,6 +1682,8 @@ def kontrollbild(datei, auge, ziel, brennweite=35, verbergen=()):
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
+    global ZIEL_MODELL, ZIEL_TEXTUR
+    if "ziel" in opt: ZIEL_MODELL = ZIEL_TEXTUR = opt["ziel"]       # --ziel=<Ordner>: Modell und Atlas dorthin (Proben ausserhalb des Repos)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if bpy.context.scene.world is None: bpy.context.scene.world = bpy.data.worlds.new("Welt")
 
@@ -1726,9 +1728,9 @@ def main():
     o_einrichtung = [t.objekt(innen_stoffe, mit_farbe=False) for t in einrichtung + gegenstaende]
     o_glas = glas_teil.objekt(innen_stoffe, mit_farbe=False)
     if TRIPO_MOEBEL:
-        tripo = MS.tripo_objekte()
+        tripo = MS.tripo_objekte(opt.get("moebel-v2"))                       # --moebel-v2=voll|reduziert: acht weitere Moebel (M10)
         o_einrichtung.append(tripo["Gegenstand_Truhe"])                      # Gegenstand_Truhe: anklickbar wie zuvor
-        o_raum += [tripo["Tisch_Tripo"], tripo["Bank_Tripo"], tripo["Lagerfeuer_Tripo"]]
+        o_raum += [v for k, v in tripo.items() if k != "Gegenstand_Truhe"]
         print("DREIECKE Tripo:", {k: sum(len(p.vertices) - 2 for p in v.data.polygons) for k, v in tripo.items()})
     for o in o_zusatz[1:]:                          # Leerstand und Geruest: Zustandsknoten, im Spiel nach Bedarf sichtbar
         o["zustand"] = True; o["sichtbar"] = False

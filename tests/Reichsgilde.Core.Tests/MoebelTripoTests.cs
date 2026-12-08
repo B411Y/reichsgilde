@@ -5,7 +5,7 @@ using Reichsgilde.Core.Partie;
 /// <summary>
 /// Stube Mensch S1 mit Tripo-Möbeln (Nutzer 08.12.2026): Das Raummodell <c>gebaeude/neubau/wohnhaus_mensch_s1_g1_innen.glb</c> behält alle Knoten,
 /// die das Spiel sucht (Einrichtung_*, Gegenstand_*, Platz_*, Blick_*, Licht_*, Zimmertuer_*, Feuer_Herd, Tuer_*), hält das Budget (höchstens
-/// 25.000 Dreiecke, 8 Materialien), und jedes Netz der Tripo-Möbel trägt das Material <c>Moebel_Tripo_*</c> mit eigener Farbtextur und UV2 (Verdeckung
+/// 100.000 Dreiecke und 20 Materialien, Nutzer 08.12.2026), und jedes Netz der Tripo-Möbel trägt das Material <c>Moebel_Tripo_*</c> mit eigener Farbtextur und UV2 (Verdeckung
 /// aus dem AO-Array). Die Regel dazu steht in <c>Stadtansicht.Neubau.cs</c> (Shader <c>moebel_tripo.gdshader</c>). Liest nur den JSON-Teil der Datei.
 /// </summary>
 static class MoebelTripoTests
@@ -33,24 +33,24 @@ static class MoebelTripoTests
                 "Einrichtung_Hausapotheke", "Einrichtung_Hauswaechter", "Einrichtung_Hauswappen", "Gegenstand_Truhe", "Gegenstand_Familienbuch", "Gegenstand_Bauplan",
                 "Gegenstand_Werkzeug", "Gegenstand_Geld", "Platz_Oberhaupt", "Platz_Partner", "Platz_Kind_1", "Platz_Kind_2", "Platz_Kind_3", "Platz_Kind_4",
                 "Blick_Auge", "Blick_Ziel", "Licht_Herd", "Licht_Raum", "Zimmertuer_Hinterzimmer", "Zimmertuer_Bibliothek", "Feuer_Herd", "Tuer_Innen",
-                "Tuer_Wohnstube_Hinterzimmer", "Tuer_Wohnstube_Bibliothek", "Raum", "Tisch_Tripo", "Bank_Tripo", "Lagerfeuer_Tripo",
+                "Tuer_Wohnstube_Hinterzimmer", "Tuer_Wohnstube_Bibliothek", "Raum", "Tisch_Tripo", "Bank_Tripo", "Lagerfeuer_Tripo", "Wandbrett_Tripo", "Wiege_Tripo", "Holzkorb_Tripo", "Eimer_Tripo", "Fass_Tripo", "Mehlkiste_Tripo", "Butterfass_Tripo", "Kienspanhalter_Tripo",
             })
                 Pruefe.Wahr(namen.Contains(n), $"Knoten fehlt: {n}");
             Pruefe.Wahr(namen.Count(n => Praefixe.Any(p => n.StartsWith(p))) >= 22, "zu wenige Knoten mit Präfix");
         }),
 
-        ("Tripo-Möbel: Stube höchstens 25.000 Dreiecke und 8 Materialien, Tripo-Netze mit Moebel_Tripo_*, Farbtextur und UV2", () =>
+        ("Tripo-Möbel: Stube höchstens 100.000 Dreiecke und 20 Materialien (Nutzer 08.12.2026), Tripo-Teile höchstens 6.000 Dreiecke, Tripo-Netze mit Moebel_Tripo_*, Farbtextur und UV2", () =>
         {
             using var glb = Glb(Stube());
             var w = glb.RootElement;
             var acc = w.GetProperty("accessors");
             var materialien = w.GetProperty("materials").EnumerateArray().Select(m => m.GetProperty("name").GetString()!).ToList();
-            Pruefe.Wahr(materialien.Count <= 8, $"{materialien.Count} Materialien");
+            Pruefe.Wahr(materialien.Count <= 20, $"{materialien.Count} Materialien");
             var dreiecke = 0;
             foreach (var mesh in w.GetProperty("meshes").EnumerateArray())
                 foreach (var p in mesh.GetProperty("primitives").EnumerateArray())
                     if (p.TryGetProperty("indices", out var i)) dreiecke += acc[i.GetInt32()].GetProperty("count").GetInt32() / 3;
-            Pruefe.Wahr(dreiecke <= 25000, $"{dreiecke} Dreiecke");
+            Pruefe.Wahr(dreiecke <= 100000, $"{dreiecke} Dreiecke");
             var gezaehlt = 0;
             foreach (var n in w.GetProperty("nodes").EnumerateArray())
             {
@@ -61,9 +61,11 @@ static class MoebelTripoTests
                 var stoff = w.GetProperty("materials")[p.GetProperty("material").GetInt32()];
                 Pruefe.Wahr(stoff.GetProperty("name").GetString()!.StartsWith("Moebel_Tripo"), $"{name}: Materialname");
                 Pruefe.Wahr(stoff.GetProperty("pbrMetallicRoughness").TryGetProperty("baseColorTexture", out _), $"{name}: eigene Farbtextur fehlt");
+                var tri = w.GetProperty("meshes")[m.GetInt32()].GetProperty("primitives")[0];
+                Pruefe.Wahr(acc[tri.GetProperty("indices").GetInt32()].GetProperty("count").GetInt32() / 3 <= 6000, $"{name}: mehr als 6.000 Dreiecke");
                 gezaehlt++;
             }
-            Pruefe.Gleich(4, gezaehlt);
+            Pruefe.Gleich(12, gezaehlt);
         }),
 
         ("Tripo-Möbel: Materialregel und Shader stehen im Spiel (Moebel_Tripo, UV2-Verdeckung aus dem AO-Array)", () =>

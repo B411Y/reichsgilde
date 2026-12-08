@@ -119,16 +119,44 @@ TEILE = (
 )
 
 
+# Weitere Tripo-Moebel (Nutzer 08.12.2026, „M10 ja“): Platz wie in einer Stube um 1400, Laufwege, Plaetze, Tueren und die Leiter (x -1,35 bis -0,65,
+# y -0,2 bis 0,57) bleiben frei. Letzte Spalte: Dreiecke des Teils roh und Ziel fuer die reduzierte Fassung (Budget Stube 25.000).
+TEILE_V2 = (
+    # Knotenname, Datei, Textur, Grad, (x, y), z_unten, Streckung, (Dreiecke, Ziel)
+    ("Wandbrett_Tripo", "wandbrett_v1", None, -90, (1.74, 1.35), 1.30, (1, 1, 1), (4000, 2000)),       # haengt an der rechten Wand ueber der Wiege
+    ("Wiege_Tripo", "wiege_v1", None, -90, (1.75, 1.25), 0.15, (1, 1, 1), (4000, 2000)),               # rechte Wand hinter dem Herd, am Feuer
+    ("Holzkorb_Tripo", "holzkorb_v7", None, 90, (0.62, -0.35), 0.15, (1, 1, 1), (3798, 1800)),         # Holz neben der Feuerstelle
+    ("Eimer_Tripo", "eimer_v2", None, 0, (0.70, -0.95), 0.15, (1, 1, 1), (2000, 1000)),                # Wasser am Herd
+    ("Fass_Tripo", "fass_v1", None, 90, (-1.67, 0.95), 0.15, (1, 1, 1), (3000, 1300)),                 # linke Wand hinter der Leiter, Vorratsseite
+    ("Mehlkiste_Tripo", "mehlkiste_v1", None, 0, (-1.52, 1.80), 0.15, (1, 1, 1), (3000, 1500)),        # linke hintere Ecke
+    ("Butterfass_Tripo", "butterfass_v1", None, 0, (-0.25, 1.88), 0.15, (1, 1, 1), (2999, 1300)),      # Rueckwand bei den Vorraeten
+    ("Kienspanhalter_Tripo", "kienspanhalter_v1", None, 0, (-0.35, -0.70), 0.15, (1, 1, 1), (2000, 900)),  # am Tisch, neben dem Bankende
+)
+# Ziele der reduzierten Fassung fuer die ersten vier Teile (Truhe, Tisch, Bank, Kessel)
+ZIELE_V1 = {"truhe_v2": (5000, 2500), "tisch_v1": (5000, 2000), "bank_v1": (5000, 1200), "kessel_v1": (6000, 3000)}
+
+
+def _verkleinern(meshes, von, auf):
+    """Dreiecke von `von` auf `auf` (Decimate, Zusammenfallen, UV bleiben); nur die reduzierte Fassung."""
+    for m in meshes:
+        bpy.context.view_layer.objects.active = m
+        mod = m.modifiers.new("Verkleinern", "DECIMATE")
+        mod.decimate_type = "COLLAPSE"; mod.ratio = auf / von; mod.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
 def _huelle(meshes):
     pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
     return Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))), Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
 
 
-def tripo_objekte():
+def tripo_objekte(v2=None):
     """Liest die vier Tripo-GLB, stellt sie an ihren Platz und gibt {Knotenname: Wurzelobjekt} zurueck. Alle Netze tragen das Material
     „Moebel_Tripo“ (der Kessel behaelt seine Textur, Tisch, Bank und Truhe ihre Eichentextur aus moebel_texturen.py)."""
     aus = {}
-    for name, datei, textur, grad, mitte, z_unten, skal in TEILE:
+    liste = [t + (None,) for t in TEILE]
+    if v2: liste += list(TEILE_V2)                      # v2: "voll" oder "reduziert"
+    for name, datei, textur, grad, mitte, z_unten, skal, dreiecke in liste:
         vor = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=os.path.join(QUELLEN, datei + ".glb"))
         neu = [o for o in bpy.data.objects if o not in vor]
@@ -142,6 +170,9 @@ def tripo_objekte():
         c = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
         w.location = Vector((mitte[0], mitte[1], z_unten)) - (c - w.location)
         bpy.context.view_layer.update()
+        if v2 == "reduziert":
+            von, auf = dreiecke if dreiecke else ZIELE_V1[datei]
+            _verkleinern(meshes, von, auf)
         bild = bpy.data.images.load(os.path.join(QUELLEN, textur)) if textur else None
         for m in meshes:
             m.name = name if m is w else name + "_Netz"
