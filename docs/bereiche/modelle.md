@@ -4,6 +4,8 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 ## Offen
 
+- (von Modelle) Feldsteinsockel: Pilot nur als Probe gebaut (Schalter `zeile_module.FELDSTEIN`, Aufruf `--feldstein`, Baustein `feldstein.py`). Fuer das Repo muss ein ganzer Satz neu gebaut werden (Blender 5.2.2 auf der NAS genuegt, siehe Entscheidung; UV2 und AO-Atlas gehoeren zusammen): `zeile_module.py --satz=mensch_s1 --feldstein` ohne `--ohne-ao`, danach `trimsheet_ebenen.py --array=haeuser --nur-ao`, Messung `zeile_pruefung.py`, Protokollzeilen fuer `zeile_mensch_s1.glb` und den AO-Atlas. Danach die weiteren Saetze (mensch_s2/s3, zwerg, elb, halbling) und Nutzerfreigabe der Pilotbilder.
+
 - (von Modelle) Köpfe v6t: kleine Reste: bei `k3w` mit Ohr 255 ein kleiner dunkler Splitter am hinteren Ohransatz (oben), schwache dünne Linie unterm Läppchen; der graugrüne Läppchenfleck bleibt sichtbar. Beide Nebenbefunde (Kopfdreiecke an der Ohrfassung mit entarteter UV, Punkt 1009 u. a.) nicht behoben. Naht hinter der Stirn bei `k4m`: nicht untersucht.
 - (von Teamleiter) Umstellung auf den malerischen Realismus abgeschlossen (Schritte 1 bis 5). Reste: Waren-Icons in `modelle/oberflaeche` kommen mit dem UI-Neudesign; Himmel-Farben in `himmel*.gdshader` und `wetter.gdshaderinc` wären Sache von darstellung; Entscheidung des Nutzers über die alten Einzelblätter (Liste `docs/modelle/malerisch_rest/einzelblaetter_liste.md`, 25 Blätter, ca. 255 MB, nicht gelöscht).
 - (von Modelle) Neuer Dom im Spiel noch nicht im Bild geprüft (Kölner Hülle, probestadt ohne Dom); nur die Blattvorschauen sind angesehen.
@@ -61,6 +63,16 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Modelle, an Oberfläche) Ork und Oger stehen nicht in `Hauptmenue.Spielbare`, die Köpfe `ork_m1` und `oger_m1` sind im Editor nur mit einem örtlichen Prüfpatch gesehen (Bilder in Ordnung); sie erscheinen erst, wenn die Völker wählbar sind. Heller Halssaum (Albedo, Vorschlag „Halsangleich“ im B-Kanal der Maske) und die Haut bei dunkler Wahl bleiben offen (Grafik-PC).
 
 ## Entscheidungen
+
+### Feldsteinsockel, Pilot mensch_s1 (Branch phase5/feldsteinsockel, Häuser-Plan Schritt 2)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auftrag | Nutzer 06.12.2026: Steinsockel am Boden mit mehr Form und Struktur durch die Steine, bei allen Gebäudearten; Vorbild Tripo-Füllhaus, nachgebaut (H4), Freigabe 08.12.2026 „Ja mach 1 und 3“. | 08.12.2026 |
+| Baustein | `tools/modelle/neubau/feldstein.py`: zwei unregelmäßige Lagen Feldsteine (Breite 0,34–0,62 m, Lagenhöhe etwa 0,21 m, Fuge 2 cm, Oberkante der oberen Lage bis 5 cm unter 0,45 m), jeder Stein ein Buckel aus 12 Randpunkten (abgerundetes Rechteck) und einer Mitte, 12 Dreiecke; Rand 3–4 cm, Mitte 5,5–8 cm vor der Wand (Fugenfläche bei 2,5 cm); Lücken an Türen, UV im Bruchsteinband des Satzes (`BAENDER_AUSSEN["bruchstein"]`, gleicher Maßstab wie die flache Fläche, je Stein anderer Ausschnitt); eigener Zufall, die übrigen Flächen des Hauses bleiben gleich. | 08.12.2026 |
+| Einbindung | `zeile_module.geschoss` hinter dem Schalter `FELDSTEIN` (Aufruf `--feldstein`, Standard aus): Fugenfläche und `sockelabsatz` bleiben, die Steine kommen davor. `--ziel=<ordner>` schreibt das GLB außerhalb des Repos. `zeile_bilder.py --feldstein` und `feldstein_bilder.py` (alt/neu/Tripo nebeneinander). | 08.12.2026 |
+| Dreiecke | Sockel etwa 360 Dreiecke je 8-m-Seite (Ziel 300–450); k_g6 1838 → 2378 (gesamt, mit Vorder- und Rückwand). | 08.12.2026 |
+| Bauort | Die Zeilen-GLB entstehen mit Blender 5.2.2 auf der NAS (Doku `docs/architektur/stadtplan.md`, Häuser-Feinschliff 2); „nur auf dem PC“ stimmt nicht. Weil Smart UV Project die UV2 je Blender-Version und Rechner anders legt, wird immer ein ganzer Satz mit AO-Atlas neu gebaut. Der Pilot liegt deshalb nur als Probe-GLB (ohne AO) im Archiv `/home/claude/archiv/sockel_pilot_0812/`, kein Repo-GLB. | 08.12.2026 |
 
 ### Kopfnetz v6t: Loch an der Ohrfassung geschlossen, Haken an der Läppchenspitze behoben (PR #…)
 
