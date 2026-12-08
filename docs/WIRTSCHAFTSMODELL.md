@@ -2859,3 +2859,17 @@ In der Greybox reicht der Haushaltsplan mit 2–4 Personen bei einem von drei St
 ## Häuserzeilen: Fußverkehr je Haus (Datenversion 104, 03.12.2026, ohne Wirtschaftsmessung)
 
 Neue Schlüssel `zeilenhaus` 0,25 und `zeilenhaus:greybox` 0,5 in `wegebau.verkehr.fussGewicht`. Seit Datenversion 102 zählte jede bebaute Parzelle wie ein früherer Einwohnerplatz (1), dadurch war der Fußverkehr der Häuser in Köln rund 3,5-mal so hoch. Das Gewicht hält die Summe je Karte etwa auf dem alten Stand: Köln 245 × 0,25 = 61 (früher 69), Greybox 67 × 0,5 = 34 (36), Probestadt 117 × 0,25 = 29 (30), Messstadt 147 × 0,25 = 37 (42). Beides sind Zweierbrüche, die Summen bleiben also exakt. Verkehr je Wegstück: `docs/bereiche/kern.md`, „Häuserzeilen: Folgepunkte der zweiten Prüfung“.
+
+## Häuserzeilen: Startorte an den Fronten (08.12.2026, kein Wert geändert)
+
+Das Startlos stellt Wohnhaus und Werkstatt jedes Hauses seit dem 08.12.2026 an die Häuserzeilen im Stadtinneren (Frontstellen wie ein Neubau der KI, die Werkstatt an einer Karrenstraße) statt auf das freie 2-m-Raster. Die Greybox fasst damit 4 statt 5 Häuser. Der Einwohnerfaktor bleibt (er hängt an der Zahl der wirtschaftenden Häuser, nicht an den Hausplätzen).
+
+Gemessen auf main 07372497 gegen main 07372497 + `phase5/haeuserzeilen-fertig`, `messen bericht 20 30 --teile=3 --fairness=greybox,probestadt,koeln` und `messen bericht 20 30 --teile=5 --karte=koeln` (Jahr 20):
+
+| Karte | Startweg Ø (m) | Spieler, ein Betrieb | KI-Häuser (Start wie der Spieler) | Streuung durch den Startweg (Drittel gegen das Mittel) |
+|---|---|---|---|---|
+| Greybox | 65,1 → 57,4 | 24.399 → 27.529 | 56.648 → 59.058 | −18…+22 % → −17…+22 % |
+| Probestadt | 90,4 → 68,6 | 22.488 → 26.832 | 51.936 → 57.177 | −14…+21 % → −30…+29 % |
+| Köln | 113,6 → 105,3 | 24.972 → 27.807 | 51.652 → 51.784 | −23…+21 % → −18…+19 % |
+
+KI-Stärke Köln (KI ÷ Bezugsspieler, Median): 0,97 → 0,92; „Schwer“ 1,31 → 1,31; kein Bankrott in 210 Partien. Der Spieler mit einem Betrieb gewinnt 11 bis 19 %, weil der Startweg kürzer wird und die Werkstatt immer an einer Karrenstraße steht. Die Probestadt streut mit dem Startweg stärker als vorher (nicht untersucht).
