@@ -362,6 +362,18 @@ Nutzer 07.12.2026 lehnte v2 ab: Lücken zwischen Dach und Haus an der Traufe, da
 
 Prüfer Weg v3 (unabhängig, 4 Runden, nur Bilder und Messwerte): Runde 1 bis 3 „nicht bestanden“ (Schlitz an der Traufe, Prüfung blind oder ungleich, Bohlen sichtbar durch Lücken im Saum), Runde 4 **bestanden mit Vorbehalt**: Lücken = 0 und Überstand ≥ alt erfüllt (eigene Nachzählung aller 50 Magenta-Bilder mit drei Schwellen: 0 Pixel). Offen: (1) K3 an einem Giebel: am linken Ortgang von Giebel B ist der obere Giebelbalken vom Stroh verdeckt (Stroh hängt an der Wand bis 5,40 m, 20 cm unter dem Wandkopf; 2. Perzentil 5,61 m); (2) das Stirnbrett zeigt ein gleichmäßig gekacheltes Strohmuster (kleiner Texturausschnitt wiederholt, Unterkante gerade); (3) das Ende des Firstbalkens (Tripo) wirkt als dunkler Block; (4) Prüfmethode: der Pixelstrahltest zählt nur die erste getroffene Fläche (Standard jeder zweite Pixel, `--schritt=1` jeder Pixel: 4 Kameras 0 Treffer) und nicht den Blick durch eine Fuge unter das eigene Dach.
 
+### Strohdach aus Tripo, Weg v3f: Holzgesims und runder Strohabschluss am Giebel (Branch phase5/strohdach-tripo)
+
+Nutzer 08.12.2026: „Wir bleiben bei der Version 3 (v3e), das Stroh zum Giebel hin runder und fülliger, mit grisseligen Halmen; darunter ein Holzgesims aus unserer Fachwerk-Balkentextur; das Dach 30 bis 40 cm vor dem Haus.“ `tripo_dach_v3.py --fassung=v3f`, Datei `strohdach_mensch_s1_v3f.glb` (15.831 Dreiecke, Fern 7.358; Textur `strohdach_tripo_albedo_v3d.jpg` mit dem Balkenfeld), Standard im Spiel (`--strohdach=7` zeigt v3e, `6` v3d, `5` v3c, `4` v3b).
+
+| Thema | Entscheidung |
+|---|---|
+| Giebelüberstand | Die Originalkante des Strohs liegt auf der alten Dachkante: 0,30 m vor der Giebelwand. Das Gesims steht 0,33 m vor der Wand, der runde Strohwulst reicht bis 0,40 m, einzelne Fransen bis etwa 0,50 m (Prüfskript über alle Spitzen: vorn 0,51 m, hinten 0,52 m). Seitlich an der Traufe unverändert 0,23 m. |
+| Holzgesims | Gerades Brett (6 cm stark, vertikale Ansicht 0,32 m hoch, entlang der Giebelkante bis zur Spitze, an der Spitze genau zusammengeführt) vor der Giebelkante, Textur das Balkenfeld aus dem Trim-Atlas (`balken_c`, auf Fachwerkton gedunkelt) mit zufälligem Ausschnitt je Stück; Oberseite, Unterseite, Rückseite und Stirn am Traufende. |
+| Strohabschluss | Ein runder Wulst (Ellipse, 0,20 m nach außen, 0,5 m dick, glatt schattiert) über dem Gesims, mit Strohtextur in Dachstrohfarbe; darauf schmale lange Strohdreiecke als Fransen (sechs je 0,12 m Kante, 0,10 bis 0,24 m lang, nach außen und unten) für den grisseligen Eindruck. Keine Alpha-Karten (die Oberflächen-Shader kennen keinen Alpha-Schnitt); die Fransen sind echte dünne Dreiecke. |
+| Prüfung | Überstand links/rechts 0,233 m, vorn/hinten 0,51/0,52 m über alle Spitzen (Fransen eingeschlossen); Strahltests von oben und unten 0; Pixelstrahltest 25 Kameras × 135.000 Strahlen 0 Treffer; Magenta-Bilder alt 0, neu 0. Bilder: `docs/modelle/strohdach_v3f/sammelblatt_v3f.jpg` (zwölf Ansichten: Zoom 25 und 50, Giebel schräg oben, Augenhöhe schräg und von vorn, Traufe, First nah und seitlich, Winter Zoom 25 und Giebel, Giebel nah aus Augenhöhe und schräg oben). |
+| Rest | Wie v3e: nur Stroh auf der Fläche, Traufe, Lücken 0, Fachwerk sichtbar, Schornstein des Moduls. |
+
 ### Strohdach aus Tripo, Weg v3e: Originalkante, nur Stroh (Branch phase5/strohdach-tripo)
 
 Nutzer 08.12.2026 zu v3d: „Kannst du nicht von dem Originaldach das an der Seite nehmen? Es sieht aus, als hättest du einfach die 3D-Polygone genommen, wo auch die Holztextur drauf ist.“ `tripo_dach_v3.py --fassung=v3e`, Datei `strohdach_mensch_s1_v3e.glb` (14.257 Dreiecke, Fern 7.070, keine neue Textur), Standard im Spiel (`--strohdach=6` zeigt v3d, `5` v3c, `4` v3b).

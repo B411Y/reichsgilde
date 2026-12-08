@@ -36,6 +36,7 @@ import tripo_dach_v2 as V2                                # noqa: E402
 HEM_X = 0.02            # Saum der Traufe: Abstand zur Parzellengrenze (alt: 0,064; die Bohlenkante liegt bei 0,064, der Saum muss ueber sie hinausreichen)
 GERADE = False         # v3c: Oberkante des Ortgangbretts gerade (Dachlinie plus fester Zuschlag)
 HEM_Y_C = 0.45          # v3c
+HEM_Y_F = 0.0           # v3f: Saum der Originalkante auf der alten Dachkante (0,30 m), Wulst davor: aeusserster fester Rand rund 0,40 m
 HEM_Y = 0.12            # Saum des Ortgangs: Zugabe ueber das alte Dach (alt: Ortgang 0,30 ueber die Wand; die Bohlenkante liegt dort)
 LIFT_PERZ = 2           # Perzentil der Ecken, das auf der Bohlenebene liegt
 DECKEL_ABSTAND = 0.30   # Normalabstand des Deckels ueber den Bohlen (m)
@@ -128,9 +129,10 @@ def main():
     satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
     fassung = opt.get("fassung", "v3")
     v3d = fassung == "v3d"
-    v3e = fassung == "v3e"                      # v3e: Originalkante des Tripo-Dachs am Ortgang, kein Holz, nur Stroh
+    v3f = fassung == "v3f"                      # v3f: wie v3e, dazu Holzgesims am Giebel, runder fuelliger Strohabschluss mit Fransen, Giebelueberstand 0,35 m
+    v3e = fassung in ("v3e", "v3f")             # v3e: Originalkante des Tripo-Dachs am Ortgang, kein Holz, nur Stroh
     v3c = fassung in ("v3c", "v3d")
-    v3b = fassung in ("v3b", "v3c", "v3d", "v3e")
+    v3b = fassung in ("v3b", "v3c", "v3d", "v3e", "v3f")
     firstende = []
     holz_tris = []
     STROH_ROLLE = None
@@ -156,13 +158,14 @@ def main():
         weg = sel & (sat_ < 0.3) & (np.abs(c_[:, 0]) < 0.06) & ((c_[:, 1] > hv_ - 0.005) | (c_[:, 1] < hv0_ + 0.005))
         print("FIRSTENDE: graue Dreiecke des Firsttrogs ausserhalb des Saums (bekommen Strohtextur statt Holz):", int(weg.sum()))
         firstende = np.where(weg)[0]
-        if v3d:
+        if v3d or v3f:
             trog_ = sel & ((sat_ < 0.45) | (col_.max(1) < 0.38)) & (np.abs(c_[:, 0]) < 0.07) & ~weg
             holz_tris = np.where(trog_)[0]
             ziel_ = col_[sel & ~((sat_ < 0.45) | (col_.max(1) < 0.38))].mean(0)
             STROH_ROLLE = fenster_passend(px, ziel_)
             neu_px, HOLZ = holz_feld(px, uv, sel, os.path.join(T.ZIEL_TEX, "haeuser_ebenen_albedo.png"))
             print("HOLZ: Dreiecke am Firsttrog mit Balkentextur:", len(holz_tris))
+            if v3f: holz_tris = []       # v3f: Firsttrog bleibt Stroh, das Holzfeld dient nur dem Gesims
         if v3e:
             grau_ = sel & ((sat_ < 0.45) | (col_.max(1) < 0.38))      # auch der Firsttrog: kein Holz, nur Stroh
             print("STROH: graue und dunkle Dreiecke (einschliesslich Firsttrog), bekommen Strohtextur:", int(grau_.sum()), "von", int(sel.sum()))
@@ -190,7 +193,7 @@ def main():
     ang = 0.5 * (abs(rahmen[1][0][0]) + abs(rahmen[-1][0][0]))
     zr = 0.5 * (rahmen[1][0][2] + rahmen[-1][0][2])
     sx = (w - 2 * HEM_X) / (hem_r - hem_l)
-    hem_y = HEM_Y_C if v3c else HEM_Y      # v3c: der ausgefranste Strohsaum liegt ausserhalb des Schnitts, am Schnitt ist das Stroh geschlossen
+    hem_y = HEM_Y_C if v3c else (HEM_Y_F if v3f else HEM_Y)      # v3c: der ausgefranste Strohsaum liegt ausserhalb des Schnitts, am Schnitt ist das Stroh geschlossen
     sy = (y1 - y0 + 2 * hem_y) / (hem_h - hem_v)
     sz = sx * tg / ang
     cx = 0.5 * (hem_r + hem_l)        # Mitte der Saeume in x (Rohmass)
@@ -430,6 +433,23 @@ def main():
                 if i == len(xs) - 2: brettflaeche((b_, y_f, unter[i + 1]), (b_, y_c, unter[i + 1]), (b_, y_c, ober[i + 1]), (b_, y_f, ober[i + 1]), ho_u, ho_v)
         bm.to_mesh(me); bm.free(); me.update()
         print("ORTGANGBRETT: Schnitt bei y = %.2f und %.2f, Brettdicke 0,05 m" % (y_vorn, y_hint))
+    if v3f:
+        # Messung des Strohsaums (Originalkante) vor den Zusaetzen und Oberkante des Strohs am Giebel (je Seite, in 0,12-m-Streifen)
+        Pm = np.array([vt.co[:] for vt in me.vertices])
+        hv_m = saum(Pm, 1, -1)[0]; hh_m = saum(Pm, 1, 1)[0]
+        print("GIEBELSAUM Original: vorn y %.3f hinten y %.3f; Ueberstand ueber die Wand (Wand bei y0+0,30 und y1-0,30): vorn %.3f hinten %.3f" % (hv_m, hh_m, (y0 + 0.30) - hv_m, hh_m - (y1 - 0.30)))
+        env = {}
+        xs_e = np.linspace(rand - 0.05, w - rand + 0.05, int(round((w - 2 * rand + 0.1) / 0.12)) + 1)
+        for nm, y_e, lo, hi in (("vorn", hv_m, -0.15, 0.55), ("hinten", hh_m, -0.55, 0.15)):
+            sm = (Pm[:, 1] > y_e + lo) & (Pm[:, 1] < y_e + hi)
+            roh = np.full(len(xs_e), np.nan)
+            for i, x in enumerate(xs_e):
+                mm = sm & (np.abs(Pm[:, 0] - x) < 0.09)
+                if mm.any(): roh[i] = Pm[mm, 2].max()
+            ok = ~np.isnan(roh)
+            roh = np.interp(np.arange(len(xs_e)), np.where(ok)[0], roh[ok])
+            glatt = np.array([roh[max(0, i - 2):i + 3].mean() for i in range(len(roh))])
+            env[nm] = (y_e, glatt - 0.06)
     # Stirnbretter und Deckel: zwischen der Oberseite unserer Bohlen und der Unterseite des Strohsaums bleibt an Traufe und Ortgang ein Schlitz, durch den man
     # von aussen (flach von unten) und von schraeg oben (durch die Luecken im Saum) auf die Bohlen und in den Dachraum sieht. Ein senkrechtes Stirnbrett an der
     # Bohlenkante schliesst ihn nach aussen, ein Deckel parallel zur Dachflaeche (0,47 m ueber den Bohlen, 0,9 m breit, im Stroh) nach oben. Beide sind in Stuecke
@@ -488,6 +508,68 @@ def main():
             if True:
                 flaeche((a_[0], a_[1], a_[2] + hh), (m_[0], m_[1], m_[2] + hh), (a_[0], a_[1] + ri * DECKEL_BREITE, a_[2] + hh), (m_[0], m_[1] + ri * DECKEL_BREITE, m_[2] + hh))
                 flaeche((m_[0], m_[1], m_[2] + hh), (b_[0], b_[1], b_[2] + h_d), (m_[0], m_[1] + ri * DECKEL_BREITE, m_[2] + hh), (b_[0], b_[1] + ri * DECKEL_BREITE, b_[2] + h_d))
+    if v3f:
+        zf_r = _r.Random(23)
+        def neu_flaeche(punkte, uvs):
+            fl = bm.faces.new([bm.verts.new(p) for p in punkte])
+            for lp, uvk in zip(fl.loops, uvs):
+                lp[uvl].uv = uvk; lp[farbl] = (1.0, 1.0, 1.0, 1.0)
+            return fl
+        def wandk(x): return zt_ + 0.1 + (min(x, w - x) - ez_) * tg + 0.05
+        # ---- Holzgesims: gerades Brett (Fachwerk-Balkentextur) entlang der Giebelkante, Gerade je Dachseite, an der Spitze genau gemeinsam
+        GD, G_UNTEN, G_OBEN = 0.06, -0.12, 0.20
+        wu0, wu1, wv0, wv1 = HOLZ
+        for nm, aussen in (("vorn", -1), ("hinten", 1)):
+            y_e = env[nm][0]
+            y_f = y_e + aussen * 0.03 if False else (y0 - hem_y - 0.03 if aussen < 0 else y1 + hem_y + 0.03)
+            y_b = y_f - aussen * GD                                  # Rueckseite des Bretts (zur Wand hin)
+            for seite in (0, 1):
+                xa, xb = (rand, w / 2) if seite == 0 else (w - rand, w / 2)
+                n_s = max(1, int(round(abs(xb - xa) / 0.25)))
+                for k in range(n_s):
+                    x0_ = xa + (xb - xa) * k / n_s; x1_ = xa + (xb - xa) * (k + 1) / n_s
+                    u0_ = wu0 + (wu1 - wu0) * 0.5 * zf_r.random(); du_ = (wu1 - wu0) * 0.45
+                    v0_ = wv0 + (wv1 - wv0) * 0.5 * zf_r.random(); dv_ = (wv1 - wv0) * 0.45
+                    uvq = ((u0_, v0_), (u0_ + du_, v0_), (u0_ + du_, v0_ + dv_), (u0_, v0_ + dv_))
+                    lo0, lo1 = wandk(x0_) + G_UNTEN, wandk(x1_) + G_UNTEN
+                    hi0, hi1 = wandk(x0_) + G_OBEN, wandk(x1_) + G_OBEN
+                    neu_flaeche([(x0_, y_f, lo0), (x1_, y_f, lo1), (x1_, y_f, hi1), (x0_, y_f, hi0)], uvq)                       # Vorderseite
+                    neu_flaeche([(x0_, y_f, hi0), (x1_, y_f, hi1), (x1_, y_b, hi1), (x0_, y_b, hi0)], uvq)                       # Oberseite
+                    neu_flaeche([(x0_, y_b, lo0), (x1_, y_b, lo1), (x1_, y_f, lo1), (x0_, y_f, lo0)], uvq)                       # Unterseite
+                    neu_flaeche([(x0_, y_b, hi0), (x1_, y_b, hi1), (x1_, y_b, lo1), (x0_, y_b, lo0)], uvq)                       # Rueckseite
+                xe = xa
+                neu_flaeche([(xe, y_b, wandk(xe) + G_UNTEN), (xe, y_f, wandk(xe) + G_UNTEN), (xe, y_f, wandk(xe) + G_OBEN), (xe, y_b, wandk(xe) + G_OBEN)], uvq)   # Stirn am Traufende
+        # ---- Strohwulst ueber dem Gesims (rund, fuellig) mit Fransen
+        ry, nb, T_ = 0.20, 8, 0.50
+        for nm, aussen in (("vorn", -1), ("hinten", 1)):
+            y_e, ober = env[nm]
+            y_c = y_e - aussen * 0.10                                # Achse der Wulst 0,10 m hinter dem Saum, sie ragt damit 0,10 m darueber hinaus
+            xs_r = xs_e
+            def bg(i, kk):
+                th = math.pi / 2 - math.pi * kk / nb
+                zc = ober[i] - T_ / 2
+                return (xs_r[i], y_c + aussen * ry * math.cos(th), zc + (T_ / 2) * math.sin(th))
+            for i in range(len(xs_r) - 1):
+                ua = STROH_ROLLE[0] + (STROH_ROLLE[1] - STROH_ROLLE[0]) * 0.5 * zf_r.random(); da = (STROH_ROLLE[1] - STROH_ROLLE[0]) * 0.5
+                for kk in range(nb):
+                    pk = [bg(i, kk), bg(i + 1, kk), bg(i + 1, kk + 1), bg(i, kk + 1)]
+                    fl = neu_flaeche(pk, [(ua + da * a_, STROH_ROLLE[2] + (STROH_ROLLE[3] - STROH_ROLLE[2]) * b_ / nb) for a_, b_ in ((0, kk), (1, kk), (1, kk + 1), (0, kk + 1))])
+                    fl.smooth = True
+            for i in (0, len(xs_r) - 1):                             # Kappen an den Enden
+                neu_flaeche([bg(i, kk) for kk in range(nb + 1)], [(STROH_ROLLE[0], STROH_ROLLE[2])] * (nb + 1))
+            # Fransen: schmale lange Strohdreiecke, die von der Wulst nach aussen und unten abstehen
+            for i in range(len(xs_r) - 1):
+                for _ in range(6):
+                    kk = zf_r.randint(1, nb - 1); fx = zf_r.random()
+                    th = math.pi / 2 - math.pi * kk / nb
+                    xb_ = xs_r[i] + (xs_r[i + 1] - xs_r[i]) * fx
+                    zc_ = (ober[i] + (ober[i + 1] - ober[i]) * fx) - T_ / 2
+                    pb = (xb_, y_c + aussen * ry * math.cos(th), zc_ + (T_ / 2) * math.sin(th))
+                    L_ = 0.10 + 0.14 * zf_r.random(); bw = 0.025 + 0.03 * zf_r.random()
+                    dy = aussen * (0.6 + 0.4 * zf_r.random()) * L_; dz = (-0.5 - 0.5 * zf_r.random()) * L_ + 0.3 * math.sin(th) * L_
+                    tip = (pb[0] + (zf_r.random() - 0.5) * 0.08, pb[1] + dy, pb[2] + dz)
+                    ua = STROH_ROLLE[0] + (STROH_ROLLE[1] - STROH_ROLLE[0]) * zf_r.random()
+                    neu_flaeche([(pb[0] - bw / 2, pb[1], pb[2]), (pb[0] + bw / 2, pb[1], pb[2]), tip], [(ua, STROH_ROLLE[2]), (ua + 0.01, STROH_ROLLE[2]), (ua + 0.005, STROH_ROLLE[3])])
     bm.to_mesh(me); bm.free(); me.update()
     if me.color_attributes.get("Col") is not None:
         me.color_attributes.active_color = me.color_attributes["Col"]; me.color_attributes.default_color_name = "Col"

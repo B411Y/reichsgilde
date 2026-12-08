@@ -48,3 +48,7 @@ Prüfung: `tools/modelle/neubau/tripo_dach_pruefung.py`.
 ## Weg v3e (Teamleiter 08.12.2026, Nutzer lehnt v3d ab)
 
 `tripo_dach_v3.py --fassung=v3e`: wie v3b (Originalkante des Tripo-Dachs am Ortgang, nicht geschnitten), aber alle Teile mit Holztextur (Firsttrog, Firstbalken, Holzflecken) und die Stirnstreifen zeigen einen Strohausschnitt in der Farbe des Dachstrohs. Keine neue Textur. Kein Tripo-Aufruf.
+
+## Weg v3f (Teamleiter 08.12.2026, Nutzerentscheidung „bei Version 3 bleiben“)
+
+`tripo_dach_v3.py --fassung=v3f`: v3e (Originalkante, nur Stroh) plus ein gerades Holzgesims entlang der Giebelkante (Balkenfeld des Trim-Atlas, gleiche Datei `strohdach_tripo_albedo_v3d.jpg`) und ein runder, dicker Strohwulst mit Fransen darüber; Giebelüberstand 0,30 bis 0,40 m. Kein Tripo-Aufruf.
