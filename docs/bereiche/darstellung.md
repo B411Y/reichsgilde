@@ -224,7 +224,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Fels R4) Leistung der elf neuen Formen (bis 11.000 Dreiecke je Stück auf der feinen Stufe, Atlas 4096 × 2048 je zwei Karten) ist nicht gemessen; Messung gehört zu R6 (Befehl an „main“, Grafik-PC).
 - (F8) Freie Kamera nah auf Hoch kosten 313 Felsstücke weiter etwa +2,5 ms (Spielkamera +1,0 ms, im Ziel). Weitere Hebel, falls nötig: Grenze der feinen Stufe enger (45 → 30), Schuttsteine mit einer Abtastung statt dreiseitig, oder Fels-Shader ohne Wetter-Tropfen auf Hoch.
 - (Fels R3) Die Auswahl mehrerer Stücke geht nur mit Umschalt+Klick; ein Auswahlrahmen (Strg+Ziehen) und „Reapply“ mit den Zufallsbereichen des Pinsels (die Regler dafür fehlen noch; „Neu würfeln“ nimmt Größe und Drehung) stehen noch aus.
-- (Fels R3) W gehört dem Gizmo, solange ein Felsstück gewählt ist; die Kamera schiebt man dann mit den Pfeiltasten. Wenn das stört, wäre Q/W/E/R als Alt-Kombination die Alternative (Nutzerwunsch: wie in Unreal).
 - (Felsen R7) Sichtprüfung im Spiel gemacht (Vulkan, Pixel-Look, Greybox-Werkstatt, 09.11.2026): Rückseiten geschlossen aus allen vier Richtungen, Trachyt grau-beige statt sandgelb. Offen bleibt ein Bild der Rampe auf einer Karte ohne Mauer und Haus im Weg (Felsboden dreiseitig) und die Einsprenglinge, die im Pixel-Look kaum zu sehen sind (aus 5 m nur wenige helle Punkte; mehr Dichte oder größere Tafeln wären eine Entscheidung).
 - (Felsen R7) Die Rückseiten sind bewusst grob und fast senkrecht (die Tiefe T bleibt, oben ist die Wand dünn); aus Spielhöhe wirken sie ruhig. Mehr Relief hinten ginge nur mit einem Fuß, der über T/2 hinausreicht (Maße im Katalog und „Hang mitformen“ anpassen).
 - (Felsen R6) Leistung des Felswand-Satzes messen: `tools/klicktest/fels_messung.ps1` (Hoch/Ultra, Zoom 25/50/100, freie Kamera nah, 48 Stücke) ist vorbereitet, aber nicht gelaufen (braucht ein Fenster, erst wenn der Nutzer den PC freigibt).
@@ -268,7 +267,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Fels P6) „Fläche füllen“: Vorschau nur als Ringe je Stück (keine Geister; alle Ringe in einem Netz), Bilder der Tafel und der Ringe stehen aus (NAS); Leerlauf mit 3000 Stücken nur headless gemessen (Vulkan, Zoom 100 offen).
 - (Fels P5) Messung des Plans (3000 Stücke, Zoom 100, höchstens 5 % langsamer) steht aus: Gruppen ändern die Darstellung nicht (dieselben Stücke wie gestempelte Einzelstücke), darum nicht neu gemessen.
 - (Fels P4b) Der Geist wird bei mehr als 20.000 geänderten Rasterpunkten weggelassen; die Zahl „schwebend“ in der Tafel steht beim Aufbau und zählt nicht mit, wenn das Gelände danach gesenkt wird (der Knopf zählt neu). Die Taste für „Hebung ablösen“ fehlt (nur Knopf).
-- (Fels P3b) Aussparen ohne Randabstand zu Häusern und Wegen (Felsen liegen dicht am Rand); optional laut Plan, nicht gebaut.
 - (Fels P4b) Der Hang-Geist beim Ziehen mit der Maus ist im Klicktest nicht im Bild gesehen (nur die Startoption `gizmo:hangzug`, ohne sichtbaren Unterschied); Bild beim echten Ziehen steht aus.
 - (Fels P6) Bildzeit bei Zoom 100 mit Vulkan (3000 Stücke) nicht gemessen (`--print-fps` gibt im Klicktest nichts aus); Hinweis des Prüfers: sehr dichte rote Vorschau-Ringe wirken wie Rauschen.
 
@@ -620,6 +618,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Startoption | `pinsel:aussparen=an` (oder `aus`), `pinsel:bauzonen=an` (oder `aus`) | 10.11.2026 |
 | Messung | Köln headless: Streuen ohne Aussparen 18,6 ms je Tupfer, mit Aussparen 17,8 ms (Leerlauf 15–18 ms); kein Ruckeln (`pinsel_nachher.md`) | 10.11.2026 |
 | Geprüft | Kerntests (`FelsAussparungTests`, Gleichheitszeile „felsaus“); kein Bild, nur headless. Klicktest für die NAS im Bericht | 10.11.2026 |
+
+### Felspinsel P3c: Randabstand beim Aussparen und Tastenprüfung (Branch phase5/felspinsel-fertig)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Randabstand | Regler „Randabstand“ (0 bis 10 m, Vorgabe 0 = wie P3b) unter den Häkchen „aussparen“; Kern `Felspinsel.AussparenRand` (begrenzt 0 bis 50 m) zählt zum Radius des Stücks, bei „Fläche füllen“ auch zu den Proben der Fläche. Startoption `pinsel:aussparenrand=<m>`. Tests `FelsRandabstandTests` (3). Bild steht aus (Klicktest) | 08.12.2026 |
+| Tasten (Nutzer 09.11.) | Im Code geprüft: WASD steuert nur die Kamera (`Stadtansicht.cs`), das Gizmo läuft über 1/2/3 (Modus), 4 (Achsen), B/Ende (Boden) und die Pfeiltasten (schieben); W, E und R hängen nicht am Gizmo, nichts zu korrigieren. Q/E drehen in der Werkstatt das gewählte Stück (kein Gizmo-Modus) | 08.12.2026 |
 
 ### Felspinsel P4b: Hang als Schicht in der Tafel, Vorschau, Streuen am Hang (Branch phase5/fels-p4b, PR folgt)
 
