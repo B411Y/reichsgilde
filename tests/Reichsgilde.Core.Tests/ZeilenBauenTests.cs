@@ -277,6 +277,8 @@ static class ZeilenBauenTests
         var arm = Haus(w, "Haus Arm", erwartet - 1);
         var meldung = b.BauVerboten(arm, befehl);
         Pruefe.Wahr(meldung is not null && meldung.Contains("es fehlen 1"), meldung ?? "erlaubt?");
+        // Das Wohnhaus der Stufe 0 kostet selbst nichts: Die Meldung nennt nur den Abriss, keine Summe mit einem Bau für 0 (08.12.2026)
+        Pruefe.Wahr(meldung!.Contains($"Der Abriss kostet {Zahlenformat.Ganz(erwartet)} ") && !meldung.Contains("zusammen") && !meldung.Contains("Der Bau"), meldung);
         Pruefe.Wahr(!w.Ausfuehren(arm, befehl).Erfolg, "abgelehnt");
         Pruefe.Wahr(b.Bauorte(arm, befehl).All(o => b.Abriss(o).Geld <= arm.Vermoegen), "Bauorte nur, wo das Geld reicht");
         var reich = Haus(w, "Haus Reich", erwartet);

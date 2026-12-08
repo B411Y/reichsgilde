@@ -385,8 +385,11 @@ public sealed partial class Bauwesen
         };
         if (konto.Vermoegen >= bau + geld) return null;
         var waehrung = _w.Daten.Allgemein.Waehrung;
-        return $"Hier weichen Häuser der Zeile: Der Abriss kostet {Zahlenformat.Ganz(geld)} {waehrung}, zusammen mit dem Bau {Zahlenformat.Ganz(bau + geld)} – " +
-               $"es fehlen {Zahlenformat.Ganz(bau + geld - konto.Vermoegen)}.";
+        // Bau und Abriss einzeln nennen; kostet der Bau nichts (Umzug in ein Wohnhaus derselben Stufe), nur den Abriss
+        var kosten = bau > 0
+            ? $"Der Bau kostet {Zahlenformat.Ganz(bau)} {waehrung}, der Abriss {Zahlenformat.Ganz(geld)} {waehrung}, zusammen {Zahlenformat.Ganz(bau + geld)}"
+            : $"Der Abriss kostet {Zahlenformat.Ganz(geld)} {waehrung}";
+        return $"Hier weichen Häuser der Zeile: {kosten} – es fehlen {Zahlenformat.Ganz(bau + geld - konto.Vermoegen)}.";
     }
 
     /// <summary>Warum dieses Haus das Gebäude gar nicht bauen darf (Stand, Handwerk, Geld …), egal wo – oder null. Für die Auswahl im Baumenü.</summary>
