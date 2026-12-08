@@ -14,57 +14,88 @@ import math
 import random
 
 LAGE_BAND = 0.4          # natuerliche Hoehe des Bruchsteinbands in Metern (wie zeile_module.BANDLAGE)
-FUGE = 0.02              # Abstand zwischen zwei Steinen
-RAND_RAUS = (0.030, 0.042)     # Hoehe des Steinrandes ueber der Wand (m)
-MITTE_RAUS = (0.055, 0.080)    # Wolbung in der Steinmitte: 3 bis 8 cm vor der Wand (Fugenflaeche bei 0,025)
-BREITE = (0.34, 0.62)
+FUGE = 0.03              # Abstand zwischen zwei Steinen (im Mittel; die unregelmaessigen Umrisse machen die Fuge mal breiter, mal schmaler)
+RAND_RAUS = (0.025, 0.045)     # Hoehe des Steinrandes ueber der Wand (m); die Fugenflaeche liegt bei 0,025
+MITTE_RAUS = (0.08, 0.15)      # Buckel in der Steinmitte: 8 bis 15 cm vor der Wand, je Stein anders
+FLACH_ANTEIL = 0.3             # so viele Steine bleiben flacher (6 bis 9 cm)
+BREITE = (0.42, 0.78)
+ECKE_UEBER = 0.07              # Ecksteine ragen so weit ueber das Wandende (decken die Hausecke)
+N_AUSSEN = 7                   # Randpunkte je Stein; dazu ein innerer Ring aus 7 Punkten und die Mitte: 7 + 14 = 21 Dreiecke
 
 
 def _teilen(a, e, rnd, versatz):
-    """Zerlegt die Strecke a..e in Steinbreiten (die letzte passt sich an, kein Rest unter 0,2 m)."""
+    """Zerlegt die Strecke a..e in Steinbreiten (die letzte passt sich an, kein Rest unter 0,3 m)."""
     stuecke, s = [], a
     erst = versatz
     while e - s > 1e-3:
         w = rnd.uniform(*BREITE) * (erst if erst else 1.0)
         erst = 0.0
-        if e - s - w < 0.2: w = e - s
+        if e - s - w < 0.3: w = e - s
         stuecke.append((s, s + w)); s += w
     return stuecke
 
 
-def _stein(teil, ebene, stoff, s0, s1, t0, t1, band, rnd):
-    """Ein Feldstein: 12 Randpunkte (abgerundetes Rechteck, leicht verschoben) und eine gewoelbte Mitte, 12 Dreiecke."""
+def _stein(teil, ebene, stoff, s0, s1, t0, t1, band, rnd, bis_links=False, bis_rechts=False, ueber=ECKE_UEBER):
+    """Ein unfoermiger Feldstein: 7 Randpunkte auf einem unregelmaessigen, verkippten Umriss, ein innerer Ring und eine Mitte, die 8 bis 15 cm
+    vor der Wand liegt (Kissen); Neigung quer ueber den Stein, 21 Dreiecke. `bis_*`: Stein reicht ueber das Wandende (Eckstein)."""
     v0, v1, m = band
     g = FUGE / 2
-    s0, s1, t0, t1 = s0 + g, s1 - g, t0 + g, t1 - g
+    s0 = s0 - ueber if bis_links else s0 + g
+    s1 = s1 + ueber if bis_rechts else s1 - g
+    t0, t1 = t0 + g, t1 - g
     w, h = s1 - s0, t1 - t0
-    if w < 0.06 or h < 0.06: return
-    sm, tm = (s0 + s1) / 2, (t0 + t1) / 2
-    # Rand: 12 Punkte auf einem abgerundeten Rechteck (Superellipse, Exponent 3,2), je Punkt Radius und Winkel leicht verschoben
-    rand, EXP = [], 3.2
-    for k in range(12):
-        w_ = 2 * math.pi * k / 12 + (rnd.uniform(-0.12, 0.12) if k % 3 else 0.0)
-        c, sn = math.cos(w_), math.sin(w_)
-        f = rnd.uniform(0.93, 1.0)
-        rand.append((sm + (w / 2) * f * math.copysign(abs(c) ** (2 / EXP), c), tm + (h / 2) * f * math.copysign(abs(sn) ** (2 / EXP), sn)))
-    kern = (sm + rnd.uniform(-0.03, 0.03), tm + rnd.uniform(-0.02, 0.02))
-    r_mitte = rnd.uniform(*MITTE_RAUS)
-    r_rand = [rnd.uniform(*RAND_RAUS) for _ in rand]
+    if w < 0.1 or h < 0.08: return
+    sm, tm = (s0 + s1) / 2 + rnd.uniform(-0.03, 0.03), (t0 + t1) / 2 + rnd.uniform(-0.02, 0.02)
+    exp = rnd.uniform(2.3, 3.6)
+    phase = rnd.uniform(0.0, 2 * math.pi)
+    punkte = []
+    for k in range(N_AUSSEN):
+        wk = phase + 2 * math.pi * (k + rnd.uniform(-0.2, 0.2)) / N_AUSSEN
+        c, sn = math.cos(wk), math.sin(wk)
+        f = rnd.uniform(0.86, 1.0)
+        # Superellipse, danach auf das Rechteck gedehnt: Ecken bleiben rund, Kanten sind nie gerade
+        x = math.copysign(abs(c) ** (2 / exp), c) * 1.08
+        y = math.copysign(abs(sn) ** (2 / exp), sn) * 1.08
+        # nie ueber das Rechteck hinaus (die verschobene Mitte darf den Stein nicht ueber das Wandende schieben: Parzellenrahmen der Pruefung)
+        punkte.append((max(s0, min(s1, sm + max(-1.0, min(1.0, x)) * f * w / 2)), max(t0, min(t1, tm + max(-1.0, min(1.0, y)) * f * h / 2))))
+    ds, dt = rnd.uniform(-0.10, 0.10), rnd.uniform(-0.08, 0.08)         # Kippung: Tiefe aendert sich quer ueber den Stein
+    tief = rnd.uniform(*MITTE_RAUS) if rnd.random() > FLACH_ANTEIL else rnd.uniform(0.06, 0.09)
+    rand_r = rnd.uniform(*RAND_RAUS)
+    kern = (sm + rnd.uniform(-0.06, 0.06) * w, tm + rnd.uniform(-0.12, 0.12) * h)
+    def raus(p, f_):
+        return max(0.022, f_ + ds * (p[0] - sm) + dt * (p[1] - tm))
+    aussen = [(p, raus(p, rand_r + rnd.uniform(-0.006, 0.01))) for p in punkte]
+    innen = []
+    for p in punkte:
+        q = (kern[0] + (p[0] - kern[0]) * 0.55 + rnd.uniform(-0.015, 0.015), kern[1] + (p[1] - kern[1]) * 0.55 + rnd.uniform(-0.01, 0.01))
+        innen.append((q, raus(q, tief * rnd.uniform(0.82, 1.0))))
+    mitte = (kern, raus(kern, tief * rnd.uniform(0.95, 1.1)))
     # UV: je Stein ein anderer Ausschnitt des Bands (u frei, v innerhalb des Bands, Massstab wie lagenflaeche: v faellt mit der Hoehe)
     anteil = (t1 - t0) / LAGE_BAND * (v1 - v0)
     rv = 0.004
     vu = v1 - rv - rnd.uniform(0.0, max(0.0, (v1 - v0) - anteil - 2 * rv))      # v am Fuss des Steins
     u_saat = rnd.uniform(0.0, 4.0)
-    uv_ = lambda s, t: (u_saat + (s - s0) / m, vu - (t - t0) / LAGE_BAND * (v1 - v0))
-    mitte = (ebene.p(kern[0], kern[1], r_mitte), uv_(*kern))
-    ecken = [(ebene.p(p[0], p[1], r), uv_(*p)) for p, r in zip(rand, r_rand)]
-    n = len(ecken)
+    def knoten(pr):
+        (s, t), r = pr
+        u = u_saat + (s - s0) / m
+        v = max(v0 + rv, min(v1 - rv, vu - (t - t0) / LAGE_BAND * (v1 - v0)))
+        return ebene.p(s, t, r), (u, v)
+    A = [knoten(p) for p in aussen]
+    I = [knoten(p) for p in innen]
+    M = knoten(mitte)
+    n = len(A)
+    def dreieck(x, y, z):
+        # Sichtseite immer nach aussen (Hoehenfeld ueber der Wand): `weg_von=ebene.innen` drehte steile Flanken je nach Lage falsch (Rueckseiten)
+        c = (x[0] + y[0] + z[0]) / 3
+        teil.vieleck(stoff, [x[0], y[0], z[0]], [x[1], y[1], z[1]], zu=c + ebene.n() * 2.0, glatt=True)
     for i in range(n):
-        a, b = ecken[i], ecken[(i + 1) % n]
-        teil.vieleck(stoff, [mitte[0], a[0], b[0]], [mitte[1], a[1], b[1]], weg_von=ebene.innen, glatt=True)
+        j = (i + 1) % n
+        dreieck(M, I[i], I[j])
+        dreieck(I[i], A[i], A[j])
+        dreieck(I[i], A[j], I[j])
 
 
-def feldsteine(teil, ebene, b, z_unten, z_oben, loecher, band, saat, stoff="Bruchstein"):
+def feldsteine(teil, ebene, b, z_unten, z_oben, loecher, band, saat, stoff="Bruchstein", ueber=ECKE_UEBER):
     """Zwei Lagen Feldsteine vor der Wand von s = 0 bis b, Hoehe z_unten bis z_oben, ausgespart an `loecher` (s0, s1, t0, t1).
     Gibt die Zahl der Steine zurueck."""
     rnd = random.Random(saat)
@@ -75,15 +106,17 @@ def feldsteine(teil, ebene, b, z_unten, z_oben, loecher, band, saat, stoff="Bruc
         s = max(s, e)
     if s < b: strecken.append((s, b))
     hoehe = z_oben - z_unten
-    z_mitte = z_unten + hoehe * rnd.uniform(0.47, 0.53)
+    z_mitte = z_unten + hoehe * rnd.uniform(0.44, 0.56)
     zahl = 0
     for lage, (t0, t1) in enumerate(((z_unten, z_mitte), (z_mitte, z_oben))):
         for a, e in strecken:
             if e - a < 0.12: continue
-            for s0, s1 in _teilen(a, e, rnd, 0.55 if lage else 0.0):
-                # Oberkante der oberen Lage unruhig: bis zu 5 cm unter z_oben, Fugen zur unteren Lage laufen wellig
-                oben = t1 - (rnd.uniform(0.005, 0.05) if lage else 0.0)
-                unten = t0 + (rnd.uniform(-0.012, 0.012) if lage else 0.0)
-                _stein(teil, ebene, stoff, s0, s1, unten, oben, band, rnd)
+            teile = _teilen(a, e, rnd, 0.6 if lage else 0.0)
+            for k, (s0, s1) in enumerate(teile):
+                # Oberkante der oberen Lage unruhig (bis 7 cm unter z_oben), Fuge zwischen den Lagen wellig, Unterkante unten leicht im Boden
+                oben = t1 - (rnd.uniform(0.0, 0.07) if lage else rnd.uniform(-0.03, 0.03))
+                unten = t0 + (rnd.uniform(-0.03, 0.03) if lage else -rnd.uniform(0.0, 0.04))
+                _stein(teil, ebene, stoff, s0, s1, unten, oben, band, rnd,
+                       bis_links=(k == 0 and abs(a) < 1e-6 and ueber > 0), bis_rechts=(k == len(teile) - 1 and abs(e - b) < 1e-6 and ueber > 0), ueber=ueber)
                 zahl += 1
     return zahl

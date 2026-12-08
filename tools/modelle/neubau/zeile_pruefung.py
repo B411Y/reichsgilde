@@ -1,6 +1,6 @@
 """Modulpruefung der Haeuserzeilen (modulares Wohnhaussystem): prueft die exportierte GLB eines Satzes und seinen AO-Atlas.
 
-    blender -b --factory-startup --python tools/modelle/neubau/zeile_pruefung.py -- --satz=mensch_s1 [--raster=0.03] [--nur=naht]
+    blender -b --factory-startup --python tools/modelle/neubau/zeile_pruefung.py -- --satz=mensch_s1 [--raster=0.03] [--nur=naht] [--feldstein]
 
 Geprueft wird, was das Spiel laedt (game/assets/modelle/gebaeude/zeilen/zeile_<satz>.glb), nicht der Bau im Speicher:
 
@@ -56,12 +56,21 @@ FACHWERK_REICH = {"mensch_s3": (2.0, 8000)}  # zwei Fachwerkgeschosse mit reiche
 WOHNHAUS_HOECHSTENS = 8000                    # allgemeine Hoechstgrenze fuer Wohnhaeuser (Nutzer 21.11.2026)
 
 
+# Zuschlag fuer den Feldsteinsockel (feldstein.py, Nutzer 08.12.2026: bis etwa 600 Dreiecke je 8-m-Seite): je Modul so viele Dreiecke mehr,
+# im Haus bis zu 1.500 (Aufruf mit --feldstein)
+SOCKEL_PLUS = {"k_g4": 700, "k_g6": 900, "k_g8": 1200, "k_t6": 900, "k_t8": 1200, "eck": 1400, "seite_blind": 350, "seite_offen": 350,
+               "kappe_offen": 350}
+SOCKEL_PLUS_HAUS = 1500
+MIT_FELDSTEIN = False
+
+
 def grenzen_dreiecke():
     """Grenzen je Modul und je Haus fuer den aktuellen Satz (Z.S): mit echtem Fachwerk hoeher, sonst wie oben; nie ueber 8.000."""
     satz = Z.S["satz"]
     if satz in getattr(Z, "FACHWERK_ECHT", {}):
         faktor, haus = FACHWERK_REICH.get(satz, (FACHWERK_FAKTOR, FACHWERK_HAUS))
-        return {m: min(int(g * faktor), WOHNHAUS_HOECHSTENS) for m, g in DREIECKE.items()}, min(haus, WOHNHAUS_HOECHSTENS)
+        mod = {m: min(int(g * faktor) + (SOCKEL_PLUS.get(m, 0) if MIT_FELDSTEIN else 0), WOHNHAUS_HOECHSTENS) for m, g in DREIECKE.items()}
+        return mod, min(haus + (SOCKEL_PLUS_HAUS if MIT_FELDSTEIN else 0), WOHNHAUS_HOECHSTENS)
     return DREIECKE, HAUS_HOECHSTENS
 KOERPER = ["k_g4", "k_g6", "k_g8", "k_t6", "k_t8"]
 AO_MITTEL, AO_DUNKEL, DUNKEL_ANTEIL = 0.45, 0.12, 0.10
@@ -345,6 +354,8 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz = opt.get("satz", "mensch_s1")
+    global MIT_FELDSTEIN
+    MIT_FELDSTEIN = "feldstein" in opt
     Z.stil(satz)
     if "selbsttest" in opt:
         falsch = selbsttest(float(opt.get("raster", "0.03")))

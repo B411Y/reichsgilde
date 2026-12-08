@@ -626,7 +626,9 @@ def geschoss(teil, ebene, b, z0, z1, oeffnungen, art, anker, modul, sockel=False
         saat = teil.zufall.random()
         if FELDSTEIN:   # Fugenflaeche zurueckgesetzt, davor Feldsteine mit Buckel (feldstein.py)
             lagenflaeche(teil, "Bruchstein", ebene, unten, "bruchstein", 0.4, sockel_loecher, raus=0.025, u_saat=saat)
-            feldstein.feldsteine(teil, ebene, b, z0, Z_SOCKEL, sockel_loecher, BA["bruchstein"], int(saat * 1e6) + int(b * 100))
+            # Ecksteine ragen nur dort ueber das Wandende, wo die Wand in der Parzelle steht (Giebelkoerper, Seitenstuecke); Trauf- und Eckhaus liegen an der Grenze
+            ueber = feldstein.ECKE_UEBER if modul.startswith(("k_g", "seite_", "gasse")) else 0.0
+            feldstein.feldsteine(teil, ebene, b, z0, Z_SOCKEL, sockel_loecher, BA["bruchstein"], int(saat * 1e6) + int(b * 100), ueber=ueber)
         else:
             lagenflaeche(teil, "Bruchstein", ebene, unten, "bruchstein", 0.4, sockel_loecher, raus=0.03, u_saat=saat)
         sockelabsatz(teil, ebene, b, sockel_loecher)

@@ -1,6 +1,6 @@
 """Vergleichsbilder Feldsteinsockel: altes flaches Sockelband, neue Feldsteine und (falls vorhanden) das Tripo-Fuellhaus nebeneinander.
 
-    blender -b --python tools/modelle/neubau/feldstein_bilder.py -- --bilder=<ordner> [--satz=mensch_s1] [--tripo=<glb>] [--ohne-alt]
+    blender -b --python tools/modelle/neubau/feldstein_bilder.py -- --bilder=<ordner> [--satz=mensch_s1] [--tripo=<glb>] [--ohne-alt] [--hell=1.6]
 
 Baut das Modul k_g6 zweimal (Schalter zeile_module.FELDSTEIN aus/an), rendert Augenhoehe an der Hausecke, Zoom 25 und 50 und gibt die
 Dreiecke des Sockels je 8-m-Seite aus (Unterschied der Dreieckszahlen der beiden k_g6, geteilt durch die Seitenlaenge).
@@ -29,6 +29,13 @@ def main():
     Z.stil(satz)
     stoffe = Z.stoffe_anlegen(Z.S["blatt"])
     ZB.akzent_zeigen(stoffe["Fachwerk"])
+    hell = float(opt.get("hell", "1.0"))
+    if hell != 1.0:   # Vorschau des hellen Steins (Nutzer 08.12.2026): Bruchstein-Albedo mit Warmton multiplizieren; im Spiel kommt der Stein aus der Ebene (trimsheet_ebenen.py)
+        st = stoffe["Bruchstein"]; kn = st.node_tree.nodes
+        trim = kn.get("Trim"); bsdf = next(k for k in kn if k.type == "BSDF_PRINCIPLED")
+        mix = kn.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"; mix.inputs["Factor"].default_value = 1.0
+        mix.inputs[7].default_value = (hell * 1.0, hell * 0.95, hell * 0.86, 1.0)
+        st.node_tree.links.new(trim.outputs["Color"], mix.inputs[6]); st.node_tree.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
     modul = opt.get("modul", "k_g6")
     dre = {}
     obj = {}
