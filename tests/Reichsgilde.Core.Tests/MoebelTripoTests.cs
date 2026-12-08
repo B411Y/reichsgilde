@@ -75,6 +75,13 @@ static class MoebelTripoTests
             Pruefe.Wahr(shader.Contains("ao_uv2_tex") && shader.Contains("UV2") && shader.Contains("albedo_tex"), "Shader ohne Farbtextur oder UV2-Verdeckung");
         }),
 
+        ("Tripo-Möbel: Die eingebetteten Farbtexturen bleiben im Modell (Import „einbetten“, keine Bilddateien neben der GLB)", () =>
+        {
+            var einstellung = File.ReadAllText(Stube() + ".import");
+            Pruefe.Wahr(einstellung.Contains("gltf/embedded_image_handling=2"), "Import muss die Bilder einbetten (Wert 2), sonst legt Godot vier JPG neben die GLB");
+            Pruefe.Gleich(0, Directory.GetFiles(Path.GetDirectoryName(Stube())!, "wohnhaus_mensch_s1_g1_innen_*.jpg").Length);
+        }),
+
         ("Tripo-Möbel: Die anderen Grundformen und Völker behalten ihre Möbel (kein Moebel_Tripo außerhalb von Mensch S1 g1)", () =>
         {
             var ordner = Path.GetDirectoryName(Stube())!;
