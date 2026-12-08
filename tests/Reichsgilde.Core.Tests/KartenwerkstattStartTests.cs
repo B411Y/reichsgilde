@@ -513,15 +513,17 @@ static class KartenwerkstattStartTests
             Pruefe.Gleich("Gießerei Eisenbart", w.Betriebe.First(b => b.Konto == w.Konten[1]).Name);
             Pruefe.Wahr(w.Karte is not null && w.Bauen.IstAktiv, "die Partie hat die Karte und baut");
 
-            // mit einem anderen Beruf und einem vierten Haus aus der Werkstatt (fünf Häuser passen in die Bauzonen der Greybox)
+            // mit einem anderen Beruf und einem neuen Haus aus der Werkstatt statt des dritten (seit den Startorten an der Front, 08.12.2026, passen
+            // vier Häuser ins Stadtinnere der Greybox, vorher fünf)
             e.Daten = Daten.Value;
+            e.HausEntfernen(2);
             var i = e.HausHinzufuegen();
             e.BetriebHinzufuegen(i, "", Betriebsart.Schaenke);
             e.BetriebHinzufuegen(i, "Grube_am_Silberberg", Betriebsart.Mine);
             var (sim4, spieler4) = e.Ausprobieren(Daten.Value, "Tischler");
-            Pruefe.Gleich(5, sim4.Wirtschaft!.Konten.Count, "Spieler und vier KI-Häuser");
+            Pruefe.Gleich(4, sim4.Wirtschaft!.Konten.Count, "Spieler und drei KI-Häuser");
             Pruefe.Wahr(sim4.Wirtschaft.Betriebe.First(b => b.Konto == spieler4).Name.StartsWith("Tischlerei a", StringComparison.Ordinal), "die Werkstatt des Spielers");
-            Pruefe.Wahr(sim4.Wirtschaft.Bauen.Wohnhaus(sim4.Wirtschaft.Konten[4]) is not null, "das neue Haus wohnt");
+            Pruefe.Wahr(sim4.Wirtschaft.Bauen.Wohnhaus(sim4.Wirtschaft.Konten[3]) is not null, "das neue Haus wohnt");
             Pruefe.Wahr(sim4.Wirtschaft.Betriebe.Any(b => b.Name == "Schänke Ahlbeck" && b.Konto.Inhaber == "Haus Ahlbeck" && sim4.Wirtschaft.Bauen.PlatzVon(b.Name) is not null), "die Schänke steht auf ihrem Grundstück");
             // die Partie läuft
             for (var t = 0; t < 200; t++) sim4.Tick();
@@ -531,7 +533,7 @@ static class KartenwerkstattStartTests
                 var n = e.HausHinzufuegen();
                 e.BetriebHinzufuegen(n, "", Betriebsart.Giesserei);
             }
-            Pruefe.Gleich(5, e.Ausprobieren(Daten.Value).Simulation.Wirtschaft!.Konten.Count);
+            Pruefe.Gleich(4, e.Ausprobieren(Daten.Value).Simulation.Wirtschaft!.Konten.Count);
 
             // mit Fehler nicht
             e.BetriebHinzufuegen(i, "", Betriebsart.Mine);
