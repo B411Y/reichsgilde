@@ -32,6 +32,8 @@ import holzlage                                                    # noqa: E402 
 GIEBEL_LAGEN = []          # gebaute Holzlagen der Giebel: (Punkt x=0 der Giebelebene, Normale, Traufe, First, Lage)
 LAGEN = []                 # gebaute Holzlagen der Waende: (Punkt s=0 der Wand, Normale, z0, z1, Lage) – fuer die Laeden (nur auf freiem Gefach)
 OHNE_SPITZE = [None]       # Giebel mit dem Ochsenauge der Halblinge: ueber dieser Hoehe keine Hoelzer (Spitzsaeule, Hahnenbalken, Streben)
+TRIPO_MOEBEL = False        # Moebel der Stube aus Tripo-Teilen (tools/modelle/moebel/moebel_s1.py); nur der Einstieg dieser Datei schaltet es ein, die
+                           # anderen Grundformen und Voelker, die diese Datei einbinden, bauen ihre Moebel weiter selbst (Nutzer 08.12.2026)
 FACHWERK_ECHT = False      # echtes Fachwerk (buendig, geschlossen, Spalt 0); setzen die Einstiege der Menschen und Halblinge der Stufe 1
 TIEFE_HOLZ = 0.05
 
@@ -1630,13 +1632,23 @@ def anker(name, ort, blick=None, **extras):
     return o
 
 
-def exportiere(objekte, datei):
+def exportiere(objekte, datei, bilder=False):
+    """`bilder`: Farbtexturen mit einbetten (nur die Tripo-Moebel, Material „Moebel_Tripo_*“); sonst keine Bilder in der Datei – das Spiel
+    setzt die Trim-Sheets beim Laden. Die Trim-Bilder der uebrigen Materialien werden dann nur fuer den Export abgehaengt."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in objekte: o.select_set(True)
     os.makedirs(os.path.dirname(datei), exist_ok=True)
+    abgehaengt = []
+    if bilder:
+        for o in objekte:
+            for m in getattr(o.data, "materials", []) if o.type == "MESH" else []:
+                if m is None or m.name.startswith("Moebel_Tripo") or not m.use_nodes: continue
+                for k in m.node_tree.nodes:
+                    if k.type == "TEX_IMAGE" and k.image is not None: abgehaengt.append((k, k.image)); k.image = None
     bpy.ops.export_scene.gltf(filepath=datei, export_format="GLB", use_selection=True, export_yup=True, export_apply=True,
                               export_texcoords=True, export_normals=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
-                              export_image_format="NONE", export_materials="EXPORT", export_extras=True, export_cameras=False, export_lights=False)
+                              export_image_format="AUTO" if bilder else "NONE", export_materials="EXPORT", export_extras=True, export_cameras=False, export_lights=False)
+    for k, bild in abgehaengt: k.image = bild
     print("geschrieben", datei, os.path.getsize(datei), "Bytes")
 
 
@@ -1686,8 +1698,16 @@ def main():
     zusatz = [baue_wappen(), baue_leerstand(), baue_geruest()]                     # Besitz und Zustand, wie bei den bisherigen Haeusern
     wappen_frei_ruecken(zusatz[0], huelle + [scheiben])                             # Regel wappen_ort: 5 cm frei (Feinschliff 17.11.2026)
     fahne = fahne_verankern(baue_fahne(), huelle[1])
-    raum = [baue_raum(), baue_herd(), baue_vorrat(zimmertuer_frei=True), baue_tisch(), baue_schlafplatz(), baue_hausrat()]
-    gegenstaende = [baue_truhe(), baue_familienbuch(), baue_bauplan(), baue_werkzeug(), baue_geldkassette()]   # anklickbar: oeffnen je eine Tafel
+    tripo = None
+    if TRIPO_MOEBEL:                                           # Tisch, Bank, Truhe, Kessel mit Lagerfeuer von Tripo (moebel_s1.py), Schemel und Sockel gebaut
+        sys.path.insert(0, os.path.join(os.path.dirname(HIER), "moebel"))
+        import moebel_s1 as MS
+        dieses = sys.modules[__name__]
+        raum = [baue_raum(), MS.baue_herd(dieses), baue_vorrat(zimmertuer_frei=True), MS.baue_tisch_rest(dieses), baue_schlafplatz(), baue_hausrat()]
+        gegenstaende = [baue_familienbuch(), baue_bauplan(), baue_werkzeug(), baue_geldkassette()]
+    else:
+        raum = [baue_raum(), baue_herd(), baue_vorrat(zimmertuer_frei=True), baue_tisch(), baue_schlafplatz(), baue_hausrat()]
+        gegenstaende = [baue_truhe(), baue_familienbuch(), baue_bauplan(), baue_werkzeug(), baue_geldkassette()]   # anklickbar: oeffnen je eine Tafel
     einrichtung = [baue_hausapotheke(), baue_hauswaechter(), baue_hauswappen()]
     zimmertueren, tuer_mitten = baue_zimmertueren()           # sichtbar, wenn das Haus den Raum hat
     einrichtung += zimmertueren
@@ -1705,6 +1725,11 @@ def main():
     o_raum = [t.objekt(innen_stoffe, mit_farbe=False) for t in raum]
     o_einrichtung = [t.objekt(innen_stoffe, mit_farbe=False) for t in einrichtung + gegenstaende]
     o_glas = glas_teil.objekt(innen_stoffe, mit_farbe=False)
+    if TRIPO_MOEBEL:
+        tripo = MS.tripo_objekte()
+        o_einrichtung.append(tripo["Gegenstand_Truhe"])                      # Gegenstand_Truhe: anklickbar wie zuvor
+        o_raum += [tripo["Tisch_Tripo"], tripo["Bank_Tripo"], tripo["Lagerfeuer_Tripo"]]
+        print("DREIECKE Tripo:", {k: sum(len(p.vertices) - 2 for p in v.data.polygons) for k, v in tripo.items()})
     for o in o_zusatz[1:]:                          # Leerstand und Geruest: Zustandsknoten, im Spiel nach Bedarf sichtbar
         o["zustand"] = True; o["sichtbar"] = False
     aussen = o_huelle + [o_scheiben] + o_zusatz + [o_fahne]
@@ -1718,7 +1743,8 @@ def main():
     boden.data.materials.append(stoff("Kontrollboden", farbe=(0.33, 0.3, 0.24)))
 
     mit_ao = "ohne-ao" not in opt
-    uv2_und_ao([(o_huelle, [boden]), (o_zusatz, o_huelle + [boden])], "wohnhaus_mensch", NAME, mit_ao=mit_ao)
+    if "nur-innen" not in opt:                      # --nur-innen: Huelle und ihr AO-Atlas bleiben, wie sie sind
+        uv2_und_ao([(o_huelle, [boden]), (o_zusatz, o_huelle + [boden])], "wohnhaus_mensch", NAME, mit_ao=mit_ao)
     uv2_und_ao([(o_raum, []), (o_einrichtung, o_raum)], "wohnhaus_mensch_innen", NAME, mit_ao=mit_ao and "innen-ao-aus" not in opt)   # --innen-ao-aus: Innenraum nicht neu backen. der Innen-Atlas und die _innen.glb bleiben unveraendert (Folge-Patch 0004: die _innen.glb wird dann nicht mehr geschrieben)
 
     tuer = next(f for f in FENSTER if f[3] == "tuer")
@@ -1732,7 +1758,7 @@ def main():
         anker("Blick_Ziel", (0.3, IV, Z_BODEN + 1.50)),                                                # ... Blick zur Gassenwand: links der Herd, geradeaus die Haustuer, rechts Tisch und Leiter
         anker("Licht_Herd", ((x0 + x1) / 2 - 0.25, (y0 + y1) / 2, 0.95)),
         anker("Licht_Raum", (-0.3, IH - 0.3, Z_OG - LICHT_UNTER_OG)),                                  # unter der Galerie, auf Hoehe (y) des Blickpunkts
-        anker("Feuer_Herd", ((x0 + x1) / 2 - 0.18, (y0 + y1) / 2, 0.53)),                               # Fuss der Flamme auf der Herdplatte
+        anker("Feuer_Herd", ((x0 + x1) / 2 - 0.18, (y0 + y1) / 2, MS.FEUER_Z if TRIPO_MOEBEL else 0.53)),                               # Fuss der Flamme auf der Herdplatte
         anker("Tuer_Innen", ((tuer[1][0] + tuer[1][1]) / 2, IV, Z_BODEN + TUER_HOCH / 2)),              # Mitte der Haustuer auf der Innenwand (Klick: hinaus)
         # Plaetze der Familie (Stadtansicht.Neubau.cs; Vorbereitung fuer den Figuren-Baukasten): Lage = Fusspunkt am Boden,
         # Drehung = Blickrichtung, extras haltung (sitzt, ruehrt, spielt), rolle und bei Sitzenden die Sitzhoehe
@@ -1745,8 +1771,8 @@ def main():
     ]
     # Zimmertueren: Klickflaeche im Spiel aus Lage und extras (ziel = Raum, achse x: die Wand steht quer zur X-Achse)
     anker_innen += [anker(f"Tuer_Wohnstube_{raum}", tuple(m), ziel=raum, breite=RM.TUER_B, hoehe=RM.TUER_H, achse="x") for raum, m in tuer_mitten.items()]
-    exportiere(aussen + anker_aussen, os.path.join(ZIEL_MODELL, f"{NAME}.glb"))
-    if "innen-ao-aus" not in opt: exportiere(innen + anker_innen, os.path.join(ZIEL_MODELL, f"{NAME}_innen.glb"))   # --innen-ao-aus: Innen-GLB bleibt, wie es ist
+    if "nur-innen" not in opt: exportiere(aussen + anker_aussen, os.path.join(ZIEL_MODELL, f"{NAME}.glb"))
+    if "innen-ao-aus" not in opt: exportiere(innen + anker_innen, os.path.join(ZIEL_MODELL, f"{NAME}_innen.glb"), bilder=TRIPO_MOEBEL)   # --innen-ao-aus: Innen-GLB bleibt, wie es ist
 
     if "bilder" in opt:
         o = opt["bilder"]; os.makedirs(o, exist_ok=True)
@@ -1768,4 +1794,5 @@ def main():
 
 if __name__ == "__main__":
     FACHWERK_ECHT = True                              # eigener Einstieg der Menschen (Nutzer 21.11.2026)
+    TRIPO_MOEBEL = True                               # Tripo-Moebel der Stube (Nutzer 08.12.2026)
     main()

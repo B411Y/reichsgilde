@@ -54,7 +54,7 @@ public partial class Stadtansicht
     private readonly Dictionary<string, StandardMaterial3D> _neubauGrund = new(); // benannte Grundmaterialien fürs Netz
     private readonly HashSet<Mesh> _neubauNetze = new();
     private readonly Dictionary<string, Node3D> _neubauHaeuser = new();          // Kennung (wohnhaus:…) → Wurzel des Modells
-    private Shader? _neubauShader, _neubauKantenShader;
+    private Shader? _neubauShader, _neubauKantenShader, _moebelTripoShader;
     private readonly List<ShaderMaterial> _neubauKopien = new();                  // Kopien der Trim-Materialien (Brandschaden am Dach): folgen dem Pixel-Look
     private Node3D? _neubauInnen;      // der sichtbare „InteriorRoot“ (null: niemand ist drinnen)
     private bool NeubauInnenAktiv => _neubauInnen is not null;
@@ -250,6 +250,19 @@ public partial class Stadtansicht
     /// <summary>Das Bleinetz der Butzenscheiben außen vor der Scheibe mit dem Fensterlicht (bleinetz.gdshader).</summary>
     private ShaderMaterial NeubauBleinetz() => _neubauBleinetz ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/bleinetz.gdshader"), ResourceName = "Bleinetz" };
 
+    /// <summary>Anfang des glTF-Materialnamens der Tripo-Möbel (<c>Moebel_Tripo_&lt;teil&gt;</c>, tools/modelle/moebel/moebel_s1.py).</summary>
+    public const string MoebelTripoName = "Moebel_Tripo";
+
+    /// <summary>Material eines Tripo-Möbels: Farbtextur aus dem glTF-Material, Verdeckung aus <c>innen_ao_ebenen.png</c> (UV2).</summary>
+    private ShaderMaterial MoebelTripoStoff(BaseMaterial3D? quelle, string name)
+    {
+        _moebelTripoShader ??= GD.Load<Shader>("res://assets/shader/moebel_tripo.gdshader");
+        var stoff = new ShaderMaterial { Shader = _moebelTripoShader, ResourceName = name };
+        if (quelle?.AlbedoTexture is { } farbe) stoff.SetShaderParameter("albedo_tex", farbe);
+        stoff.SetShaderParameter("ao_uv2_tex", NeubauTextur<TextureLayered>("innen_ao_ebenen.png"));
+        return stoff;
+    }
+
     /// <summary>
     /// Das benannte Standardmaterial im Netz, nur noch für alles, was nach dem Materialnamen sucht (Brandschaden: Dach, Holz, Wand).
     /// Ohne Texturen (Steinebenen): Gezeichnet wird immer das Trim-Material als Override; der Brand am Dach nimmt eine Kopie davon
@@ -297,6 +310,11 @@ public partial class Stadtansicht
                         break; // Wappen und Fahne: die Farbe des Besitzers setzt ModellEinsetzen wie bei den bisherigen Häusern
                     case "Behang" or "Behangsaum":
                         break; // Wandbehang der Stube: eigener Stoff, Farbe aus der Hausfarbe (NeubauInnenBeleben, Behangfarbe.cs)
+                    case var tripo when tripo.StartsWith(MoebelTripoName, StringComparison.Ordinal):
+                        // Tripo-Möbel der Stube: eigene Farbtextur behalten statt Trim-Sheet, Verdeckung auf UV2 aus dem AO-Array (moebel_tripo.gdshader).
+                        // Das Material liegt im Netz selbst (bei neu angelegtem Netz); ein zweites Haus liest es dort wieder
+                        if (neu) netz.SurfaceSetMaterial(i, MoebelTripoStoff(netz.SurfaceGetMaterial(i) as BaseMaterial3D, tripo));
+                        break;
                     case "Bleinetz":
                         if (neu) netz.SurfaceSetMaterial(i, NeubauBleinetz());
                         break;
