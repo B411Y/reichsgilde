@@ -4,12 +4,12 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 
 ## Offen
 
-- TressFX fester Takt: Nach grünem Lauf auf main entsteht das Release `tressfx-a5cc2b1-takt1`; danach Tag und Summen in `tools/tressfx.version` darauf setzen (eigener PR) und mit der Endstand-Szene prüfen (`fixed_timestep` an, 30/60/144 fps gleich steif, 0 ERROR). Lokal baubar war es auf dem NAS nicht (kein Compiler).
+- TressFX fester Takt: `tools/tressfx.version` zeigt auf `tressfx-a5cc2b1-takt1`. Noch zu tun (Darstellung): Spiel mit `fixed_timestep=true` ohne `time_scale`-Trick gegen die Endstand-Szene prüfen (30/60/144 fps gleich steif, 0 ERROR).
 - Lizenz der Inhalte (PR #240): Die Anwaltsprüfung kommt erst zur Veröffentlichung des Spiels (Nutzer, 30.11.2026); dann klären: offen ist dabei u. a., ob Texte in Code-Zeichenketten (`game/scripts/`) als Inhalte oder als Code gelten.
 
 ## Entscheidungen
 
-### TressFX: fester Simulationstakt (PR #…)
+### TressFX: fester Simulationstakt (PR #604)
 
 | Frage | Entscheidung |
 |---|---|
