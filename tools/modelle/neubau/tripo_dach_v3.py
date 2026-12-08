@@ -93,7 +93,7 @@ def holz_feld(px, uv, sel, trim_pfad, breite=512, hoehe=256, rand=10):
     a = a.reshape(ah, aw, 4)[..., :3]
     z0 = 13000                                                    # Zeilen des Bands balken_c (von unten gezaehlt: 12288 bis 14335)
     crop = a[z0:z0 + hoehe, 0:breite].copy()
-    crop *= np.array([0.76, 0.57, 0.46], np.float32)              # in der Helligkeit und im Ton an das Fachwerkholz im Spiel angeglichen
+    crop *= np.array([0.52, 0.32, 0.22], np.float32)              # in der Helligkeit und im Ton an das Fachwerkholz im Spiel angeglichen
     neu = px.copy(); neu[y:y + hoehe, x:x + breite] = np.clip(crop, 0, 1)
     print("HOLZFELD x %d y %d, mittlere Farbe %s" % (x, y, np.round(crop.reshape(-1, 3).mean(0), 3)))
     return neu, ((x + 4) / w, (x + breite - 4) / w, (y + 4) / h, (y + hoehe - 4) / h)
@@ -389,7 +389,7 @@ def main():
                     return (xs[i], y_c + aussen * ry * math.cos(th), zc + rz * math.sin(th))
                 neu_f = []
                 for i in range(len(xs) - 1):
-                    ua = swr[0] + (swr[1] - swr[0]) * 0.8 * zuf_r.random(); da = (swr[1] - swr[0]) * 0.2
+                    ua = swr[0] + (swr[1] - swr[0]) * 0.5 * zuf_r.random(); da = (swr[1] - swr[0]) * 0.5
                     for k in range(nb):
                         p = [bogen(i, k), bogen(i + 1, k), bogen(i + 1, k + 1), bogen(i, k + 1)]
                         fl = bm.faces.new([pv(*q) for q in p]); neu_f.append(fl)
