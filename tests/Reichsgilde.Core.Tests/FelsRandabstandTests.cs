@@ -48,7 +48,7 @@ static class FelsRandabstandTests
             Pruefe.Wahr(e0.Felsen.Any(f => AbstandWeg(f, weg0) < 6 - 0.1 || AbstandHaus(f, haus0) < 6 - 0.1), "Gegenprobe: ohne Rand stehen welche näher als 6 m");
             Pruefe.Wahr(e0.Felsen.Count > e.Felsen.Count, "ohne Rand mehr Stücke");
         }),
-        ("Fels P3c: Randabstand 0 gibt dieselbe Datei wie vor P3c; ein Wert über dem Höchstwert wird begrenzt", () =>
+        ("Fels P3c: Randabstand 0 entspricht dem Strich ohne Angabe (Vorgabe = 0); ein Wert über dem Höchstwert wird begrenzt, ein negativer wird 0", () =>
         {
             string Lauf(Felspinsel p)
             {
@@ -57,9 +57,36 @@ static class FelsRandabstandTests
                 return e.ZuJson();
             }
             var vorgabe = new Felspinsel(Formen: new[] { "block", "platte" }, Radius: 14, Dichte: 0.6, Boden: false, Aussparen: true);
-            Pruefe.Gleich(Lauf(vorgabe), Lauf(Streu(0)), "Rand 0 = Vorgabe");
+            Pruefe.Gleich(Lauf(vorgabe), Lauf(Streu(0)), "Rand 0 = Pinsel ohne Angabe");
+            Pruefe.Wahr(Lauf(Streu(0)) != Lauf(Streu(6)), "…und Rand 6 gibt eine andere Datei (die Probe prüft etwas)");
             Pruefe.Gleich(Felspinsel.AbstandMax, Streu(500).Begrenzt().AussparenRand, "über dem Höchstwert begrenzt");
             Pruefe.Gleich(0.0, Streu(-3).Begrenzt().AussparenRand, "negativ wird 0");
+        }),
+        ("Fels P3c: Fläche füllen mit Rand 6 – Einfach und Voreinstellungen (über MitPinsel) halten 6 m von Weg und Haus", () =>
+        {
+            var kreis = Felsflaeche.Kreis(O(-30, 20), 60);
+            void Pruefen(string was, Felsfuellung fuellung, double rand)
+            {
+                var e = Strasse(out var haus, out var weg);
+                e.FelsFuellen(fuellung, kreis, startwert: 5);
+                Pruefe.Wahr(e.Felsen.Count > 5, $"{was}: es wurde gefüllt ({e.Felsen.Count})");
+                if (rand > 0)
+                {
+                    Pruefe.Wahr(e.Felsen.All(f => AbstandWeg(f, weg) >= rand - 0.1), $"{was}: alle mindestens {rand} m vom Weg");
+                    Pruefe.Wahr(e.Felsen.All(f => AbstandHaus(f, haus) >= rand - 0.1), $"{was}: alle mindestens {rand} m vom Haus");
+                }
+                else
+                    Pruefe.Wahr(e.Felsen.Any(f => AbstandWeg(f, weg) < 6 - 0.1 || AbstandHaus(f, haus) < 6 - 0.1), $"{was}: Gegenprobe ohne Rand, es stehen welche näher als 6 m");
+            }
+            var bloecke = new Felspinsel(Formen: new[] { "block", "platte" }, Dichte: 0.4, Boden: false, Aussparen: true);
+            Pruefen("Einfach Rand 6", Felsfuellung.Einfach(bloecke with { AussparenRand = 6 }), 6);
+            Pruefen("Einfach Rand 0", Felsfuellung.Einfach(bloecke), 0);
+            foreach (var v in Felsfuellung.Voreinstellungen)
+            {
+                var p = new Felspinsel(Boden: false, Aussparen: true, AussparenRand: 6);
+                Pruefen($"{v.Name} Rand 6", v.MitPinsel(p), 6);
+                Pruefen($"{v.Name} Rand 0", v.MitPinsel(p with { AussparenRand = 0 }), 0);
+            }
         }),
         ("Fels P3c: Ohne Aussparen wirkt der Randabstand nicht", () =>
         {
