@@ -60,7 +60,7 @@ jobs:
         run: |
           git apply --check rg-tools/tools/tressfx/patches/fester_takt.patch
           git apply rg-tools/tools/tressfx/patches/fester_takt.patch
-          git diff --stat
+          grep -q fixed_timestep src/tressfx_hair.h && echo "Patch angewendet"
 
       - name: godot-cpp holen
         run: |
@@ -170,7 +170,7 @@ jobs:
         run: |
           git apply --check rg-tools/tools/tressfx/patches/fester_takt.patch
           git apply rg-tools/tools/tressfx/patches/fester_takt.patch
-          git diff --stat
+          grep -q fixed_timestep src/tressfx_hair.h && echo "Patch angewendet"
 
       - name: godot-cpp holen
         shell: bash
