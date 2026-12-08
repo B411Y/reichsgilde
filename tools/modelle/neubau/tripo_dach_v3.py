@@ -558,7 +558,7 @@ def main():
             for i in (0, len(xs_r) - 1):                             # Kappen an den Enden
                 neu_flaeche([bg(i, kk) for kk in range(nb + 1)], [(STROH_ROLLE[0], STROH_ROLLE[2])] * (nb + 1))
             # Fransen: schmale lange Strohdreiecke, die von der Wulst nach aussen und unten abstehen
-            for i in range(len(xs_r) - 1):
+            for i in range(0 if os.environ.get("OHNE_FRANSEN") else len(xs_r) - 1):      # OHNE_FRANSEN=1: nur zum Messen des festen Randes
                 for _ in range(6):
                     kk = zf_r.randint(1, nb - 1); fx = zf_r.random()
                     th = math.pi / 2 - math.pi * kk / nb
