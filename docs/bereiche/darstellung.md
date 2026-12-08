@@ -624,7 +624,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Randabstand | Regler „Randabstand“ (0 bis 10 m, Vorgabe 0 = wie P3b) unter den Häkchen „aussparen“; Kern `Felspinsel.AussparenRand` (begrenzt 0 bis 50 m) zählt zum Radius des Stücks, bei „Fläche füllen“ auch zu den Proben der Fläche. Startoption `pinsel:aussparenrand=<m>`. Tests `FelsRandabstandTests` (3). Bild steht aus (Klicktest) | 08.12.2026 |
+| Randabstand | Regler „Randabstand“ (0 bis 10 m, Vorgabe 0 = wie P3b) unter den Häkchen „aussparen“; Kern `Felspinsel.AussparenRand` (begrenzt 0 bis 50 m) zählt zum Radius des Stücks, bei „Fläche füllen“ auch zu den Proben der Fläche und (nach Befund des Prüfers) in den Voreinstellungen Steinbruch, Schutthalde, Felskuppe (`MitPinsel`). Regler und Startoption 0 bis 10 m, der Kern nimmt bis 50 m (Kartenskript). Startoption `pinsel:aussparenrand=<m>`. Tests `FelsRandabstandTests` (3). Bild steht aus (Klicktest) | 08.12.2026 |
 | Tasten (Nutzer 09.11.) | Im Code geprüft: WASD steuert nur die Kamera (`Stadtansicht.cs`), das Gizmo läuft über 1/2/3 (Modus), 4 (Achsen), B/Ende (Boden) und die Pfeiltasten (schieben); W, E und R hängen nicht am Gizmo, nichts zu korrigieren. Q/E drehen in der Werkstatt das gewählte Stück (kein Gizmo-Modus) | 08.12.2026 |
 
 ### Felspinsel P4b: Hang als Schicht in der Tafel, Vorschau, Streuen am Hang (Branch phase5/fels-p4b, PR folgt)

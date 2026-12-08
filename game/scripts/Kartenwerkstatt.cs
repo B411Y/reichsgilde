@@ -1071,7 +1071,7 @@ public partial class Kartenwerkstatt : Node
                         case "hang": _stadt.FelsStreuenHang = wert == "an"; break; // P4b: Streuen formt den Hang der Wände mit (als Schicht)
                         case "aussparen": _stadt.FelsAussparen = wert == "an"; break; // P3b
                         case "bauzonen": _stadt.FelsAussparenBauzonen = wert == "an"; break;
-                        case "aussparenrand": _stadt.FelsAussparenRand = Zahl(wert); break; // P3c: Randabstand in Metern
+                        case "aussparenrand": _stadt.FelsAussparenRand = Math.Clamp(Zahl(wert), 0, 10); break; // P3c: Randabstand in Metern, wie der Regler 0 bis 10 (der Kern nähme bis 50)
                         case "spiegeln": _stadt.FelsSpiegeln = wert == "an"; break; // P5
                         case "luecken": _stadt.FelsFuellLuecken = Zahl(wert); break; // P6: Fläche füllen „im Umriss“
                         case "auffels": _stadt.FelsFuellAufFels = wert == "an"; break;
