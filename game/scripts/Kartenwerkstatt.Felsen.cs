@@ -138,6 +138,9 @@ public partial class Kartenwerkstatt
             zonen.AddThemeFontSizeOverride("font_size", 14);
             zonen.Toggled += an => _stadt.FelsAussparenBauzonen = an;
             _eigenschaften.AddChild(zonen);
+            var randRaster = ZweiSpalten();
+            Zeile(randRaster, "Randabstand", Schieber(0, 10, 0.5, _stadt.FelsAussparenRand, a => a <= 0 ? "am Rand" : $"+ {Komma(a, "0.0")} m", a => _stadt.FelsAussparenRand = a,
+                "So viele Meter bleiben zwischen einem gestreuten Stück und Gebäuden (mit Vorplatz), Wegen und – wenn angehakt – Bauzonen zusätzlich frei (0: bis an den Rand). Wirkt nur mit „aussparen“."));
         }
         if (modus != Stadtansicht.FelsArt.Verteilen)
         {
