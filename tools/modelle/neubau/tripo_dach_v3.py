@@ -166,9 +166,10 @@ def main():
         if v3e:
             grau_ = sel & ((sat_ < 0.45) | (col_.max(1) < 0.38))      # auch der Firsttrog: kein Holz, nur Stroh
             print("STROH: graue und dunkle Dreiecke (einschliesslich Firsttrog), bekommen Strohtextur:", int(grau_.sum()), "von", int(sel.sum()))
-            firstende = np.where(weg | grau_)[0]
             ziel_ = col_[sel & ~grau_].mean(0)
             STROH_ROLLE = fenster_passend(px, ziel_, breite=0.06, hoehe=0.045)
+            sel = sel & ~weg                       # Trogende ueber den Saum hinaus (der flache Klotz an der Giebelspitze) faellt weg
+            firstende = np.where(grau_ & sel)[0]
         if v3c:
             # v3c: auch die dunklen und grauen Zellen des Saums (Holz und Stein der Tripo-Textur neben dem Stroh) zeigen einen Strohausschnitt: am Ortgang und an der Traufe
             # lagen dunkle Zungen und Flecken im Strohsaum, die wie Fehler im Dach aussahen (Trog am First bleibt wie er ist)
@@ -203,7 +204,7 @@ def main():
     if v3b:
         # Firstende: die grauen Holzdreiecke des Firsttrogs, die ueber den Strohsaum hinausstehen, zeigen einen Strohausschnitt (kein dunkler Klotz vor dem Giebel)
         uvl0 = bm.loops.layers.uv.active
-        sw = T.strohfenster(px, breite=0.06, hoehe=0.045, raster=0.01)
+        sw = STROH_ROLLE if v3e else T.strohfenster(px, breite=0.06, hoehe=0.045, raster=0.01)
         for i in firstende:
             for lp in bm.faces[i].loops:
                 uu_, vv_ = lp[uvl0].uv
@@ -484,8 +485,9 @@ def main():
             m_ = (a_[0] + (b_[0] - a_[0]) * 0.85, y_g, a_[2] + (b_[2] - a_[2]) * 0.85)
             flaeche(a_, m_, (a_[0], a_[1], a_[2] + hh), (m_[0], m_[1], m_[2] + hh))
             flaeche(m_, b_, (m_[0], m_[1], m_[2] + hh), (b_[0], b_[1], b_[2] + h_d))
-            flaeche((a_[0], a_[1], a_[2] + hh), (m_[0], m_[1], m_[2] + hh), (a_[0], a_[1] + ri * DECKEL_BREITE, a_[2] + hh), (m_[0], m_[1] + ri * DECKEL_BREITE, m_[2] + hh))
-            flaeche((m_[0], m_[1], m_[2] + hh), (b_[0], b_[1], b_[2] + h_d), (m_[0], m_[1] + ri * DECKEL_BREITE, m_[2] + hh), (b_[0], b_[1] + ri * DECKEL_BREITE, b_[2] + h_d))
+            if True:
+                flaeche((a_[0], a_[1], a_[2] + hh), (m_[0], m_[1], m_[2] + hh), (a_[0], a_[1] + ri * DECKEL_BREITE, a_[2] + hh), (m_[0], m_[1] + ri * DECKEL_BREITE, m_[2] + hh))
+                flaeche((m_[0], m_[1], m_[2] + hh), (b_[0], b_[1], b_[2] + h_d), (m_[0], m_[1] + ri * DECKEL_BREITE, m_[2] + hh), (b_[0], b_[1] + ri * DECKEL_BREITE, b_[2] + h_d))
     bm.to_mesh(me); bm.free(); me.update()
     if me.color_attributes.get("Col") is not None:
         me.color_attributes.active_color = me.color_attributes["Col"]; me.color_attributes.default_color_name = "Col"
