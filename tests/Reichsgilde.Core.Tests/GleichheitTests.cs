@@ -311,8 +311,8 @@ static class GleichheitTests
         // (30.11.2026: Spitzel auf Häuser erst ab zwei eigenen Betrieben) findet kein KI-Haus mehr Beweise gegen den Menschen, Briefe kommen
         // nicht mehr. Die Fragen sind jetzt Krankheit und Geheimnis zum Jahresbeginn (offen 4 bis 6 Uhr): Das Skript antwortet auch um 4:30,
         // der Ladepunkt mit offener Frage ist Minute(5, 4, 1) (Geheimnis, offen ab Minute(5, 4)). Seit den Startorten an den Häuserzeilen
-        // (08.12.2026) ist zum Jahresbeginn 1405 nichts mehr offen; die Krankheit zum Jahresbeginn 1404 bleibt offen bis zur Frist um 6 Uhr –
-        // neuer Ladepunkt Minute(4, 4, 1), Minute(5, 4, 1) bleibt als Ladepunkt.
+        // (08.12.2026) ist zum Jahresbeginn 1405 nichts mehr offen. Die Krankheitsfrage zum Jahresbeginn 1404 beantwortet das Skript nicht (anders als
+        // 1402, dort um 4:30), sie läuft um 6 Uhr ab (Frist) – neuer Ladepunkt Minute(4, 4, 1); Minute(5, 4, 1) bleibt als Ladepunkt.
         Pruefe.Gleich(string.Join("\n", a.Entscheidungen), string.Join("\n", b.Entscheidungen), "Entscheidungen mit deutscher Ländereinstellung");
         Pruefe.Gleich(string.Join("\n", a.Entscheidungen), string.Join("\n", c.Entscheidungen), "Entscheidungen mit Speichern und Laden");
         Pruefe.Gleich(string.Join(",", a.OffenAnLadepunkten.OrderBy(x => x.Key)), string.Join(",", c.OffenAnLadepunkten.OrderBy(x => x.Key)), "offene Entscheidungen an den Ladepunkten");

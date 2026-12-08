@@ -969,7 +969,7 @@ public static class Befehle
         if (!Startortlos.IstAktiv(karte, daten)) return null;
         var haeuser = Startortlos.Haeuser(karte, daten);
         var (wohnhaeuser, werkstaetten) = (Startortlos.Startstellen(karte, daten, werkstatt: false), Startortlos.Startstellen(karte, daten, werkstatt: true));
-        aus.WriteLine($"   Startorte im Stadtinneren (Bauzonen Kern und Mauerring): Platz für {haeuser} von {Partiebesetzung.HoechstensHoefe} Häusern " +
+        aus.WriteLine($"   Startorte im Stadtinneren ({(daten.Zeilen is not null ? "Straßenfronten der Bauzonen" : "Bauzonen")} Kern und Mauerring): Platz für {haeuser} von {Partiebesetzung.HoechstensHoefe} Häusern " +
                       $"(Wohnhaus und Werkstatt), {wohnhaeuser.Count} Stellen für ein Wohnhaus, {werkstaetten.Count} für eine Werkstatt");
         if (haeuser < Partiebesetzung.HoechstensHoefe)
             aus.WriteLine($"   Hinweis: Die Bauzonen im Stadtinneren reichen nur für {haeuser} von {Partiebesetzung.HoechstensHoefe} Häusern – " +
