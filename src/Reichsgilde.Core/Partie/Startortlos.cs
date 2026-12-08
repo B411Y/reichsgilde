@@ -59,7 +59,8 @@ public static class Startortlos
     private sealed record Stellen(IReadOnlyList<Stelle> Wohnhaeuser, IReadOnlyList<Stelle> Werkstaetten);
 
     /// <summary>Was je Karte gemerkt wird: die Stellen im Stadtinneren und die dichte Aufstellung (eine Stelle nach der anderen, je die erste freie).</summary>
-    private sealed record Vorrat(string Schluessel, Stellen Innen, IReadOnlyList<Startort> Dicht);
+    /// <param name="Zeilen">Die Vorgaben der Straßenfronten, mit denen gerechnet wurde (null: ohne Zeilen, auf dem Raster).</param>
+    private sealed record Vorrat(string Schluessel, Frontvorgaben? Zeilen, Stellen Innen, IReadOnlyList<Startort> Dicht);
 
     private static readonly ConditionalWeakTable<Stadtkarte, Vorrat> Gemerkt = new();
     private static readonly object Sperre = new();
@@ -71,14 +72,25 @@ public static class Startortlos
         return $"{Zahlenformat.Knapp(d.Raster)}|{Zahlenformat.Knapp(d.StrassenAbstand)}|{M(d.Wohnhaus[0])}|{M(d.Werkstatt)}";
     }
 
+    /// <summary>
+    /// Rechnen beide Vorgaben dieselben Fronten (beide ohne Zeilen oder dieselben Werte)? Dieselbe Karte kann mit und ohne Abschnitt „zeilen“
+    /// oder mit anderen Werten gelost werden (Befund der Prüfung, 08.12.2026); dann gilt der gemerkte Vorrat nicht.
+    /// </summary>
+    private static bool GleicheZeilen(Frontvorgaben? a, Frontvorgaben? b) =>
+        ReferenceEquals(a, b) || a is not null && b is not null
+        && a.Abstand == b.Abstand && a.ZonenVorlauf == b.ZonenVorlauf && a.Tiefe == b.Tiefe && a.Schritt == b.Schritt && a.AnteilFrei == b.AnteilFrei
+        && a.MindestLuecke == b.MindestLuecke && a.EinzelAbstand == b.EinzelAbstand && a.KnickKosinus == b.KnickKosinus && a.EckeKosinus == b.EckeKosinus
+        && a.Breiten.SequenceEqual(b.Breiten);
+
     /// <summary>Null, wenn auf dieser Karte mit diesen Daten nicht gebaut wird (kein Abschnitt „bauen“, keine Wohnhäuser).</summary>
     private static Vorrat? VorratFuer(Stadtkarte karte, Wirtschaftsdaten daten)
     {
         if (!Baut(daten)) return null;
         var schluessel = Schluessel(daten.Bauen!);
+        var zeilen = daten.Zeilen?.Vorgaben();
         lock (Sperre)
         {
-            if (Gemerkt.TryGetValue(karte, out var bekannt) && bekannt.Schluessel == schluessel) return bekannt;
+            if (Gemerkt.TryGetValue(karte, out var bekannt) && bekannt.Schluessel == schluessel && GleicheZeilen(bekannt.Zeilen, zeilen)) return bekannt;
             // Eine leere Stadt auf dieser Karte, nur zum Rechnen der Stellen (kein Haus, kein Grundstück).
             var w = new Simulation(Partieeinstellungen.Standard, null, daten).Wirtschaft;
             if (w is null) return null;
@@ -90,7 +102,7 @@ public static class Startortlos
                 ? w.Bauen.Startfrontorte(vorlage).Select(o => new Stelle(w.Bauen.Grundriss(o.Ort), o.Ort, o.Flaeche, o.Weit)).ToList()
                 : w.Bauen.Startstellen(vorlage).Select(g => new Stelle(g, null, Rechteck.Von(g), Rechteck.Von(g))).ToList();
             var innen = new Stellen(Rechnen(wohnhaus), Rechnen(werkstatt));
-            var vorrat = new Vorrat(schluessel, innen, Aufstellen(innen, Partiebesetzung.HoechstensHoefe, null));
+            var vorrat = new Vorrat(schluessel, zeilen, innen, Aufstellen(innen, Partiebesetzung.HoechstensHoefe, null));
             Gemerkt.AddOrUpdate(karte, vorrat);
             return vorrat;
         }
@@ -149,8 +161,14 @@ public static class Startortlos
     {
         if (VorratFuer(karte, daten) is not { } vorrat) return null;
         if (anzahl > vorrat.Dicht.Count)
-            throw new ArgumentException($"In den Bauzonen der Stadt ist Platz für {vorrat.Dicht.Count} {(vorrat.Dicht.Count == 1 ? "Haus" : "Häuser")} " +
-                                        $"(je ein Wohnhaus und eine Werkstatt) – für {anzahl} zu wenig.");
+        {
+            var haeuser = $"{vorrat.Dicht.Count} {(vorrat.Dicht.Count == 1 ? "Haus" : "Häuser")}";
+            // Mit Häuserzeilen gibt es keinen Rückfall auf das Raster (Designfrage beim Teamleiter): Die Meldung sagt, woran es liegt.
+            throw new ArgumentException(vorrat.Zeilen is null
+                ? $"In den Bauzonen der Stadt ist Platz für {haeuser} (je ein Wohnhaus und eine Werkstatt) – für {anzahl} zu wenig."
+                : $"An den Häuserzeilen im Stadtinneren ist Platz für {haeuser} (je ein Wohnhaus und eine Werkstatt an der Straße, die Werkstatt an " +
+                  $"einer Haupt-, Ring- oder Wallstraße) – für {anzahl} zu wenig. Häuser beginnen nur an Straßenfronten der Bauzonen in Kern und Mauerring.");
+        }
         for (var versuch = 0; versuch < Versuche; versuch++)
         {
             var orte = Aufstellen(vorrat.Innen, anzahl, Losquelle(zufallsstartwert, versuch));
