@@ -1,28 +1,48 @@
 extends SceneTree
-# Shader ohne Fenster auf Übersetzungsfehler prüfen: Der Dummy-Renderer von `--headless` parst jeden Shader beim Laden
-# (Syntax, Typen, Uniforms; "SHADER ERROR" im Log), er übersetzt ihn aber nicht für die Grafikkarte (Treiberfehler
-# sieht nur das Fenster). Aufruf (aus dem Ordner des Repos, Zeitlimit setzen):
+# Shader ohne Fenster auf Fehler prüfen. Aufruf (Zeitlimit setzen, Skriptpfad absolut, Godot verlangt dort kein res://):
 #   Godot_console.exe --headless --path game --script <absoluter Pfad>/tools/feuer/shader_pruefen.gd [-- <Teil des Namens>]
-# (der Pfad zum Skript muss absolut sein; Godot verlangt dort kein res://)
-# Ohne Namensteil werden alle Shader unter res://assets/shader geladen. Am Ende steht "[shader] n geladen, m ohne Ergebnis";
-# Fehlermeldungen kommen als "SHADER ERROR" auf stderr. Die Meldungen zu fehlenden C#-Autoloads sind ohne gebautes Spiel normal.
+# Was geprüft wird: Der Dummy-Renderer von `--headless` parst einen Shader erst, wenn man nach seinen Uniforms fragt
+# (`get_shader_uniform_list()`); load() allein parst NICHT (Befund des Prüfers 08.12.2026). Darum ruft das Skript sie für jeden
+# .gdshader auf. Ein Fehler kommt als "SHADER ERROR" mit Zeile auf stderr, auch einer in einer eingebundenen .gdshaderinc
+# (dann beim einbindenden Shader). .gdshaderinc werden nur geladen, nicht selbst geparst. Übersetzt für die Grafikkarte wird
+# nichts: Treiberfehler zeigt erst das Fenster.
+# Rückgabecode: GDScript kann stderr nicht lesen; der Code ist nur 1, wenn eine Datei nicht lädt. Fehlerzahl: in der
+# Ausgabe nach "SHADER ERROR" suchen (z. B. Select-String -Pattern 'SHADER ERROR'), 0 Treffer = in Ordnung. Die Meldungen
+# zu fehlenden C#-Autoloads ("Failed to instantiate an autoload") sind ohne gebautes Spiel normal.
+# Unterordner (realistisches_wasser, vorrat/…) werden mitgenommen. Am Ende: "[shader] a .gdshader geparst, b .gdshaderinc geladen".
+var _shader := 0
+var _inc := 0
+var _nicht := 0
+var _teil := ""
+
 func _init() -> void:
-	var teil := ""
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
-		teil = args[0]
-	var d := DirAccess.open("res://assets/shader")
-	var n := 0
-	var leer := 0
+		_teil = args[0]
+	_ordner("res://assets/shader")
+	print("[shader] ", _shader, " .gdshader geparst, ", _inc, " .gdshaderinc geladen, ", _nicht, " nicht ladbar")
+	quit(1 if _nicht > 0 else 0)
+
+func _ordner(pfad: String) -> void:
+	var d := DirAccess.open(pfad)
+	if d == null:
+		return
+	for u in d.get_directories():
+		_ordner(pfad + "/" + u)
 	for f in d.get_files():
-		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")):
+		var gds := f.ends_with(".gdshader")
+		var inc := f.ends_with(".gdshaderinc")
+		if not (gds or inc):
 			continue
-		if teil != "" and not f.contains(teil):
+		if _teil != "" and not f.contains(_teil):
 			continue
-		var s = load("res://assets/shader/" + f)
-		n += 1
+		var s = load(pfad + "/" + f)
 		if s == null:
-			leer += 1
-			print("[shader] NICHT GELADEN: ", f)
-	print("[shader] ", n, " geladen, ", leer, " ohne Ergebnis")
-	quit()
+			_nicht += 1
+			print("[shader] NICHT GELADEN: ", pfad, "/", f)
+			continue
+		if gds:
+			s.get_shader_uniform_list() # erzwingt das Parsen im Dummy-Renderer
+			_shader += 1
+		else:
+			_inc += 1
