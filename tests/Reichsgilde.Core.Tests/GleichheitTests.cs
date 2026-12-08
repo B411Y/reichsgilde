@@ -67,7 +67,7 @@ static class GleichheitTests
     /// Die Einschläge (samt übergesprungener Feuer und anstehender Sprünge) stehen seit dem Blitzschaden (3.11.2026) im Spielstand; an jedem
     /// Ladepunkt vergleicht der Test zusätzlich Lager und Vermögen der Häuser, deren Gebäude gerade brennt (<see cref="Brandlage"/>).
     /// </summary>
-    static readonly long[] Ladepunkte = { Minute(0, 18, 50), Minute(1, 12, 20), Minute(2, 21, 37), Minute(3, 12, 0), Minute(4, 12, 0), Minute(5, 4), Minute(5, 4, 1), Minute(5, 15, 50), Minute(7, 12, 30), Minute(8, 19, 0), Minute(9, 4, 1) };
+    static readonly long[] Ladepunkte = { Minute(0, 18, 50), Minute(1, 12, 20), Minute(2, 21, 37), Minute(3, 12, 0), Minute(4, 4, 1), Minute(4, 12, 0), Minute(5, 4), Minute(5, 4, 1), Minute(5, 15, 50), Minute(7, 12, 30), Minute(8, 19, 0), Minute(9, 4, 1) };
 
     /// <summary>Wann der Zweitbetrieb abgegeben (gelöscht) und wieder erworben (eingefügt) wird.</summary>
     static readonly int[] Abgabejahre = { 3, 7 };
@@ -310,7 +310,9 @@ static class GleichheitTests
         // der Ladepunkt mit offener Frage ist wieder Minute(2, 21, 37); Minute(4, 12, 0) bleibt als Ladepunkt. Seit „Spitzel seltener“
         // (30.11.2026: Spitzel auf Häuser erst ab zwei eigenen Betrieben) findet kein KI-Haus mehr Beweise gegen den Menschen, Briefe kommen
         // nicht mehr. Die Fragen sind jetzt Krankheit und Geheimnis zum Jahresbeginn (offen 4 bis 6 Uhr): Das Skript antwortet auch um 4:30,
-        // der Ladepunkt mit offener Frage ist Minute(5, 4, 1) (Geheimnis, offen ab Minute(5, 4)).
+        // der Ladepunkt mit offener Frage ist Minute(5, 4, 1) (Geheimnis, offen ab Minute(5, 4)). Seit den Startorten an den Häuserzeilen
+        // (08.12.2026) ist zum Jahresbeginn 1405 nichts mehr offen; die Krankheit zum Jahresbeginn 1404 bleibt offen bis zur Frist um 6 Uhr –
+        // neuer Ladepunkt Minute(4, 4, 1), Minute(5, 4, 1) bleibt als Ladepunkt.
         Pruefe.Gleich(string.Join("\n", a.Entscheidungen), string.Join("\n", b.Entscheidungen), "Entscheidungen mit deutscher Ländereinstellung");
         Pruefe.Gleich(string.Join("\n", a.Entscheidungen), string.Join("\n", c.Entscheidungen), "Entscheidungen mit Speichern und Laden");
         Pruefe.Gleich(string.Join(",", a.OffenAnLadepunkten.OrderBy(x => x.Key)), string.Join(",", c.OffenAnLadepunkten.OrderBy(x => x.Key)), "offene Entscheidungen an den Ladepunkten");
@@ -323,8 +325,8 @@ static class GleichheitTests
             Pruefe.Wahr(a.Befehle.Any(z => z.Contains(" EntscheidungTreffen ok")), $"Kein erfolgreicher Befehl EntscheidungTreffen ({string.Join(" | ", a.Entscheidungen)})");
             Pruefe.Wahr(a.Entscheidungen.Any(z => z.Contains($" {Reichsgilde.Core.Entscheidungen.Entscheidungsabschluss.Frist} ")),
                 $"Kein Fristablauf einer Entscheidung ({string.Join(" | ", a.Entscheidungen)})");
-            Pruefe.Wahr(c.OffenAnLadepunkten.GetValueOrDefault(Minute(5, 4, 1)) > 0,
-                $"Lauf C lädt bei Minute(5, 4, 1) ohne offene Entscheidung ({string.Join(" | ", a.Entscheidungen)})");
+            Pruefe.Wahr(c.OffenAnLadepunkten.GetValueOrDefault(Minute(4, 4, 1)) > 0,
+                $"Lauf C lädt bei Minute(4, 4, 1) ohne offene Entscheidung ({string.Join(" | ", a.Entscheidungen)})");
         }
 
         // Das Skript soll seine Wege wirklich gehen – sonst prüft der Test weniger, als er verspricht.
