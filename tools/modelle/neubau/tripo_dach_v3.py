@@ -128,8 +128,9 @@ def main():
     satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
     fassung = opt.get("fassung", "v3")
     v3d = fassung == "v3d"
+    v3e = fassung == "v3e"                      # v3e: Originalkante des Tripo-Dachs am Ortgang, kein Holz, nur Stroh
     v3c = fassung in ("v3c", "v3d")
-    v3b = fassung in ("v3b", "v3c", "v3d")
+    v3b = fassung in ("v3b", "v3c", "v3d", "v3e")
     firstende = []
     holz_tris = []
     STROH_ROLLE = None
@@ -162,6 +163,12 @@ def main():
             STROH_ROLLE = fenster_passend(px, ziel_)
             neu_px, HOLZ = holz_feld(px, uv, sel, os.path.join(T.ZIEL_TEX, "haeuser_ebenen_albedo.png"))
             print("HOLZ: Dreiecke am Firsttrog mit Balkentextur:", len(holz_tris))
+        if v3e:
+            grau_ = sel & ((sat_ < 0.45) | (col_.max(1) < 0.38))      # auch der Firsttrog: kein Holz, nur Stroh
+            print("STROH: graue und dunkle Dreiecke (einschliesslich Firsttrog), bekommen Strohtextur:", int(grau_.sum()), "von", int(sel.sum()))
+            firstende = np.where(weg | grau_)[0]
+            ziel_ = col_[sel & ~grau_].mean(0)
+            STROH_ROLLE = fenster_passend(px, ziel_, breite=0.06, hoehe=0.045)
         if v3c:
             # v3c: auch die dunklen und grauen Zellen des Saums (Holz und Stein der Tripo-Textur neben dem Stroh) zeigen einen Strohausschnitt: am Ortgang und an der Traufe
             # lagen dunkle Zungen und Flecken im Strohsaum, die wie Fehler im Dach aussahen (Trog am First bleibt wie er ist)
@@ -426,7 +433,7 @@ def main():
     # von aussen (flach von unten) und von schraeg oben (durch die Luecken im Saum) auf die Bohlen und in den Dachraum sieht. Ein senkrechtes Stirnbrett an der
     # Bohlenkante schliesst ihn nach aussen, ein Deckel parallel zur Dachflaeche (0,47 m ueber den Bohlen, 0,9 m breit, im Stroh) nach oben. Beide sind in Stuecke
     # von 0,6 m geteilt und mit einem kleinen Strohausschnitt der Tripo-Textur belegt (Textur wiederholt sich).
-    fenster = T.strohfenster(px, breite=0.06, hoehe=0.045, raster=0.01)
+    fenster = STROH_ROLLE if v3e else T.strohfenster(px, breite=0.06, hoehe=0.045, raster=0.01)
     import random as _r
     zuf = _r.Random(7)
     bm = bmesh.new(); bm.from_mesh(me)
@@ -449,8 +456,8 @@ def main():
             pts = [Vector(p0).lerp(Vector(p1), t0), Vector(p0).lerp(Vector(p1), t1), Vector(q0).lerp(Vector(q1), t1), Vector(q0).lerp(Vector(q1), t0)]
             fl = bm.faces.new([bm.verts.new(p) for p in pts])
             for lp, (uu, vv) in zip(fl.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-                lp[farbl] = (0.62, 0.40, 0.30, 1.0) if (v3b and not v3d) else (1.0, 1.0, 1.0, 1.0)      # Holzton (wirkt mit vertex_tint im Shader)
-                if v3b:      # dunkles Holz der Tripo-Textur (gleichmaessig dunkelbraune Flaeche links der Mitte, u 0,44 bis 0,52, v 0,44 bis 0,48), Ausschnitt je Stueck verschoben: kein Wiederholmuster
+                lp[farbl] = (0.62, 0.40, 0.30, 1.0) if (v3b and not v3d and not v3e) else (1.0, 1.0, 1.0, 1.0)      # Holzton (wirkt mit vertex_tint im Shader)
+                if v3b and not v3e:      # dunkles Holz der Tripo-Textur (gleichmaessig dunkelbraune Flaeche links der Mitte, u 0,44 bis 0,52, v 0,44 bis 0,48), Ausschnitt je Stueck verschoben: kein Wiederholmuster
                     if v3d:
                         ho = HOLZ[0] + (HOLZ[1] - HOLZ[0]) * 0.5 * zuf.random(); hv = HOLZ[2] + (HOLZ[3] - HOLZ[2]) * 0.5 * zuf.random()
                         lp[uvl].uv = (ho + (HOLZ[1] - HOLZ[0]) * 0.45 * uu, hv + (HOLZ[3] - HOLZ[2]) * 0.45 * vv)

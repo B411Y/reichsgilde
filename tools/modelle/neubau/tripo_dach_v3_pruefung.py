@@ -56,6 +56,8 @@ def szene_bauen(bpy, satz, modul, mit_neu, datei):
         # Windbretter des Moduls (senkrechte Bretter in y = -0,7 und 8,3 ueber der Traufe), wie im Spiel (OhneWindbretter)
         wb = [fc for fc in bm.faces if any(all(vt.co.z > 5.0 and abs(vt.co.y - yy) < 0.05 for vt in fc.verts) for yy in (-0.7, 8.3))]   # alle Ecken in EINER Ebene (die Bohlen haben Ecken in beiden)
         bmesh.ops.delete(bm, geom=wb, context="FACES")
+        if "_v4" in datei:       # v4: das Dach bringt den Schornstein mit, der Schornstein des Moduls entfaellt wie im Spiel (OhneSchornstein)
+            bmesh.ops.delete(bm, geom=[fc for fc in bm.faces if namen[fc.material_index] == "Bruchstein" and all(vt.co.z > 5.5 for vt in fc.verts)], context="FACES")
     # Im Spiel (Stadtansicht.Zeilen.cs, MitBohlenRueckseite) bekommt alles ueber der Traufe aus Fachwerk und Putz eine Rueckseite, die wie die Vorderseite
     # gezeichnet wird. Hier gleichwertig: diese Flaechen bekommen ein doppelseitiges Material statt des Magenta-Rueckseitenmaterials (keine
     # deckungsgleichen Kopien, die im Strahlenverfahren gegeneinander flackern wuerden).
@@ -287,7 +289,7 @@ def main():
     melde("d Pixelstrahltest (Innenseiten einschliesslich der im Spiel gezeichneten Rueckseiten als erste Flaeche)", tot == 0, f"{len(kams_d)} Kameras, Treffer {tot}")
     # ---- a) Magenta ----
     kams = kameras(w, Z.TIEFE)
-    if "wenige" in opt: kams = [k for k in kams if k[0] in ("aug_vorn_1", "unten_rechts", "zoom25_vorn", "vogel")]
+    if "wenige" in opt: kams = [k for k in kams if k[0] in os.environ.get("KAMERAS", "aug_vorn_1,unten_rechts,zoom25_vorn,vogel").split(",")]
     ergebnisse = {}
     for neu_flag in (False, True):
         haus, dach = szene_bauen(bpy, satz, modul, neu_flag, datei)

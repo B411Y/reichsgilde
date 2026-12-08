@@ -44,3 +44,7 @@ Prüfung: `tools/modelle/neubau/tripo_dach_pruefung.py`.
 ## Weg v3d (Teamleiter 07.12.2026, Nutzer lehnt v3c ab)
 
 `tripo_dach_v3.py --fassung=v3d`: wie v3c, aber statt des Holzbretts schließt eine Strohwulst (Ellipse, glatt schattiert, Strohtextur der Tripo-Datei) die Schnittkante am Ortgang, und der Firsttrog sowie die Traufenstreifen tragen ein Feld mit unserer Balkentextur (Band balken_c des Trim-Atlas haeuser_ebenen_albedo.png, 512 x 256 Pixel, Ton an das Fachwerk im Spiel angeglichen), das in eine freie Stelle der Tripo-Textur eingesetzt ist (`strohdach_tripo_albedo_v3d.jpg`). Kein Tripo-Aufruf.
+
+## Weg v3e (Teamleiter 08.12.2026, Nutzer lehnt v3d ab)
+
+`tripo_dach_v3.py --fassung=v3e`: wie v3b (Originalkante des Tripo-Dachs am Ortgang, nicht geschnitten), aber alle Teile mit Holztextur (Firsttrog, Firstbalken, Holzflecken) und die Stirnstreifen zeigen einen Strohausschnitt in der Farbe des Dachstrohs. Keine neue Textur. Kein Tripo-Aufruf.
