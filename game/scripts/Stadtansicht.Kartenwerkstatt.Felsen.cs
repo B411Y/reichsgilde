@@ -138,6 +138,9 @@ public partial class Stadtansicht
     /// <summary>P3b: dazu auch Bauzonen aussparen (nur mit <see cref="FelsAussparen"/>; Vorgabe aus).</summary>
     public bool FelsAussparenBauzonen { get; set; }
 
+    /// <summary>P3c: Randabstand (Meter) zu Gebäuden, Wegen und Bauzonen beim Aussparen; Vorgabe 0.</summary>
+    public double FelsAussparenRand { get; set; }
+
     /// <summary>Radierer: bis zu dieser Dichte ausdünnen (Anteil der Kreisfläche); 0: alles weg wie bisher.</summary>
     public double FelsAusduennen { get; set; }
 
@@ -151,7 +154,7 @@ public partial class Stadtansicht
     public Felspinsel FelsPinselWerte => new(FelsFormen.ToArray(), FelsGruppe, FelsGestein, FelsRadius, FelsDichte, FelsGroesse, FelsStreuung, FelsEinsinken,
         FelsNeigung, FelsZumHang, FelsFilter, Boden: FelsBoden, AchseX: FelsAchseX, AchseY: FelsAchseY, AchseZ: FelsAchseZ, Drehbereich: FelsDrehbereich,
         Kippbereich: FelsKippbereich, Rollbereich: FelsRollbereich, Versatzbereich: FelsVersatzbereich, NeigungBis: FelsNeigungBis, HangFormen: FelsHangFormen, HangSchicht: FelsHangSchicht,
-        Abstand: FelsAbstand, EinsinkenStreuung: FelsEinsinkenStreuung, Hoehenbereich: FelsHoehenbereich, NurFormen: FelsNurFormen, Aussparen: FelsAussparen, AussparenBauzonen: FelsAussparenBauzonen,
+        Abstand: FelsAbstand, EinsinkenStreuung: FelsEinsinkenStreuung, Hoehenbereich: FelsHoehenbereich, NurFormen: FelsNurFormen, Aussparen: FelsAussparen, AussparenBauzonen: FelsAussparenBauzonen, AussparenRand: FelsAussparenRand,
         Eigengruppe: FelsKatalog.IstEigen(FelsGruppe) ? FelsKatalog.Finde(FelsGruppe) : null, Spiegeln: FelsSpiegeln, Verbinden: FelsVerbinden);
 
     /// <summary>Der Radierer mit Radius, Filter, Höhe und Formen (Ausdünnen, wenn eine Dichte eingestellt ist).</summary>
