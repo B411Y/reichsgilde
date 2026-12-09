@@ -397,7 +397,9 @@ public partial class Feuer : Node3D
         m.SetShaderParameter("funken_hoehe", art.FunkenHoehe);
         m.SetShaderParameter("funken_groesse", art.FunkenGroesse);
         m.SetShaderParameter("groesse_m", new Vector2(art.Breite, art.Hoehe));
+        m.SetShaderParameter("umgebung", Umgebung);   // Tag: Flamme heller (flamme_sim.gdshader, F1 09.12.2026)
         _zeitMaterialien.Add(m);
+        _umgebungMaterialien.Add(m);
         return _flammenMaterialien[(art, ausrichtung)] = m;
     }
 
