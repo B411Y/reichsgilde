@@ -33,7 +33,8 @@ void fragment() {
 	float hoch = max(welt.y - fuss.y, 0.0);
 	float n = b_rauschen(welt * 1.3) * 0.6 + b_rauschen(welt * 4.1) * 0.4;
 	float v = verkohlung;
-	float reich = 1.2 * v + 2.5 * smoothstep(0.7, 1.0, v) - 0.2 * d - 0.05 * hoch + (n - 0.5) * 0.8;
+	// kräftiger (Nachbesserung 10.12.2026): schon bei v 0,25 ein dunkler Saum um die Öffnungen, bei 0,5 deckt es meterweit, bei 0,8 fast alles
+	float reich = 3.0 * v + 2.2 * smoothstep(0.6, 1.0, v) - 0.38 * d - 0.04 * hoch + (n - 0.5) * 0.7 - 0.4;
 	float deck = smoothstep(0.0, 0.4, reich);
 	if (deck <= 0.003) discard;
 

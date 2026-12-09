@@ -34,7 +34,12 @@ public static class BrandVerlauf
     /// Wie weit Holz und Wände verkohlt sind (0 = unversehrt … 1 = ganz schwarz; Nutzerwunsch 09.12.2026: „nicht sofort schwarz“): wächst weich über den
     /// ganzen Anfang und Vollbrand und ist voll, wenn die Flammen zu sinken beginnen (bei 120 Brennminuten nach 90 Spielminuten, bei Tempo 1 etwa 71 Sekunden).
     /// </summary>
-    public static float Verkohlung(float t, float brennMinuten) => Weich(t / Grenzen(brennMinuten).Klingt);
+    public static float Verkohlung(float t, float brennMinuten)
+    {
+        // fast gleichmäßig (kein langes Anfangsplateau): in jedem Drittel der Brandzeit sieht man mehr Kohle (Nachbesserung 10.12.2026)
+        var x = Mathf.Clamp(t / (0.9f * Grenzen(brennMinuten).Klingt), 0f, 1f);
+        return Mathf.Lerp(x, Weich(x), 0.35f);
+    }
 
     /// <summary>
     /// Wie weit der Ruß auf dem Dach liegt (0 … 1): setzt ein, wenn die ersten Dachflammen kommen, und ist voll mit dem Beginn des Vollbrands (bei 120
@@ -43,7 +48,8 @@ public static class BrandVerlauf
     public static float RussDach(float t, float brennMinuten)
     {
         var voll = Grenzen(brennMinuten).Voll;
-        return Weich((t - 0.1f * voll) / (0.9f * voll));
+        var x = Mathf.Clamp((t - 0.05f * voll) / (0.95f * voll), 0f, 1f);
+        return Mathf.Lerp(x, Weich(x), 0.35f);
     }
 
     /// <param name="t">Spielminuten seit dem Ausbruch (mit Bruchteil).</param>

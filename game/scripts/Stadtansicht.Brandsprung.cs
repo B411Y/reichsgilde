@@ -40,8 +40,6 @@ public partial class Stadtansicht
                 continue;
             }
             zunge.Setzen(vorlauf, nachlauf);
-            if (OS.GetEnvironment("RG_ZUNGE") == "1" && Engine.GetProcessFrames() % 6 == 0)
-                GD.Print($"[zunge] {j.Von} -> {j.Ziel.Name}: vorlauf {vorlauf:0.00}, nachlauf {nachlauf:0.00}, sichtbar {zunge.IsVisibleInTree()}, Lage {zunge.GlobalPosition}, Ebene {Feuer.Ebene}, Kamera {GetViewport().GetCamera3D()?.GlobalPosition}, Bild von {GetViewport().GetCamera3D()?.UnprojectPosition(zunge.Von)} nach {GetViewport().GetCamera3D()?.UnprojectPosition(zunge.Nach)} Bogen {GetViewport().GetCamera3D()?.UnprojectPosition(zunge.Bogenmitte)} Fenster {GetViewport().GetVisibleRect().Size}; {zunge.Zustand()}");
         }
         if (weg is null) return;
         foreach (var j in weg)
@@ -63,7 +61,7 @@ public partial class Stadtansicht
         if (richtung.LengthSquared() < 0.01f) return null;
         richtung = richtung.Normalized();
         // Ansatz: am Dach des brennenden Hauses, an der Seite zum Nachbarn (knapp innen, damit die Zunge aus dem Dach schlägt); Ziel: Traufe des Nachbarn, an der Seite zum Brandherd
-        var von = KantePunkt(qMitte, qHalb, richtung, qBoden + qHoehe * 0.8f, 0.4f);
+        var von = KantePunkt(qMitte, qHalb, richtung, qBoden + qHoehe * 0.8f, 1.0f);
         var nach = KantePunkt(zMitte, zHalb, -richtung, zBoden + zHoehe * 0.62f, -0.15f);
         var saat = (sprung.Ziel.Kennung + sprung.Von).Aggregate(17, (h, c) => h * 31 + c);
         var zunge = Flammenzunge.Neu(ToGlobal(von), ToGlobal(nach), saat);
