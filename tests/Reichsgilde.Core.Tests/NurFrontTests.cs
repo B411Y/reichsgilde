@@ -30,8 +30,49 @@ static class NurFrontTests
         return k;
     }
 
+    /// <summary>Hauptstraße West–Ost (z = 0) mit Kern im Norden und Mauerring im Süden (wie in ZeilenBauenTests, ohne schräge Gasse).</summary>
+    const string KarteJson = """
+    {
+      "format": 2, "kennung": "nurfront", "stadt": "Frontstadt", "raster": 2.0,
+      "mauern": [ { "name": "Stadtmauer", "linie": [[-150, -150], [150, -150], [150, 150], [-150, 150]] } ],
+      "wege": [ { "name": "Hauptstraße", "klasse": "haupt", "linie": [[-100, 0], [100, 0]] } ],
+      "bauzonen": [
+        { "kennung": "N", "art": "kern", "flaeche": [[-90, -42], [90, -42], [90, -4], [-90, -4]] },
+        { "kennung": "S", "art": "mauerring", "flaeche": [[-90, 4], [90, 4], [90, 42], [-90, 42]] }
+      ],
+      "gebaeude": [ { "kennung": "Markt", "katalog": "markt", "name": "Markt", "punkt": [0, -80] } ]
+    }
+    """;
+
+    static Stadtwirtschaft Frontstadt(Wirtschaftsdaten daten)
+    {
+        var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: daten);
+        sim.Wirtschaft!.KarteSetzen(Stadtkarte.AusJson(KarteJson, Gebaeudekatalog.AusJson(BauenTests.KatalogJson)));
+        return sim.Wirtschaft;
+    }
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
+        ("H12 Bauen mit der Maus: An der Front rastet das Haus ein; weit weg von jeder Front heißt es „Hier ist keine Häuserzeile.“ statt der freien Form", () =>
+        {
+            var w = Frontstadt(Wirtschaftsdaten.AusJson(Datenpfad.OhneAktionspunkte()));
+            var b = w.Bauen;
+            var k = Reich(w, "Haus Maus");
+            var nah = b.MausBefehl(new WohnhausBauen(0, 0, -8, 0));
+            Pruefe.Wahr(nah.Front is not null, "an der Front eingerastet");
+            Pruefe.Gleich(null, b.KeineZeile(nah));
+            Pruefe.Gleich(null, b.BauVerboten(k, nah), "an der Front darf gebaut werden");
+            var fern = b.MausBefehl(new WohnhausBauen(0, 0, -38, 0));
+            Pruefe.Wahr(fern.Front is null, "keine Front in der Nähe");
+            Pruefe.Gleich(Bauwesen.KeineZeileText, b.KeineZeile(fern));
+            Pruefe.Gleich("Hier ist keine Häuserzeile.", Bauwesen.KeineZeileText);
+            // Ohne Häuserzeilen bleibt die freie Form auf dem Raster
+            var ohne = Frontstadt(Wirtschaftsdaten.AusJson(BauenTests.OhneZeilen(Datenpfad.OhneAktionspunkte())));
+            var frei = ohne.Bauen.MausBefehl(new WohnhausBauen(0, 0, -38, 0));
+            Pruefe.Wahr(frei.Front is null, "ohne Zeilen auf dem Raster");
+            Pruefe.Gleich(null, ohne.Bauen.KeineZeile(frei));
+        }),
+
         ("H12 KI nur an der Front: Sind die Fronten voll, bietet KiBauorte keine Stelle auf dem freien Raster an", () =>
         {
             var w = Greybox();
