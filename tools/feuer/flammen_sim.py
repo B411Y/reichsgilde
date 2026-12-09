@@ -124,6 +124,16 @@ VARIANTEN = {
     ),
 }
 
+# Leichtere Fassungen (Auftrag F4, Nutzer 09.12.2026): Die ersten drei Flipbooks reichen bis zum Bildrand und wirken als Säule. Hier brennt weniger
+# Brennstoff (Brenner und Stichflammen; wild 0,6-fach, fenster und dach 0,4-fach), alles andere bleibt: die Flammen werden niedriger und bleiben als Zungen erkennbar. Die Atlanten heißen
+# flamme_<name>_leicht; die alten bleiben, der Nutzer wählt im Bild (Startoption --flammen=leicht, nur zum Vergleich).
+LEICHT = {"wild": 0.6, "fenster": 0.4, "dach": 0.4}  # Fenster und Dach hängen an den Stichflammen und brauchen deutlich weniger
+for _name in LEICHT:
+    _v = dict(VARIANTEN[_name])
+    _v["brennstoff"] = round(_v["brennstoff"] * LEICHT[_name], 2)
+    _v["stich_brennstoff"] = round(_v["stich_brennstoff"] * LEICHT[_name], 2)
+    VARIANTEN[_name + "_leicht"] = _v
+
 # Farbe eines Würfelchens nach seiner Flammenstärke f (0 … 1): schwach dunkelrot, stark gelb bis weißgelb (linear, vor der Sättigung)
 F_STELLEN = [0.00, 0.20, 0.45, 0.70, 0.90, 1.00]
 F_FARBEN = np.array([

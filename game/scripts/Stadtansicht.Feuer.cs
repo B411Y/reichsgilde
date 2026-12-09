@@ -830,6 +830,8 @@ public partial class Stadtansicht
         _herdfeuer.Form = FeuerForm.Flamme;
         _herdfeuer.RauchMenge = 0f;
         _herdfeuer.Zungen = 4;
+        _herdfeuer.Hoehe = 0.11f; // F5 (Nutzer 09.12.2026): die Esse glüht eher, als dass sie lodert – nur noch ein niedriges Flackern über der Glut, dafür mehr Funken
+        _herdfeuer.Funken = 7;
         _herdfeuer.Helligkeit = 1.1f; // im hellen Raum genügt weniger, sonst wird die Esse ein Fleck im Bloom
         return _herdfeuer;
     }
