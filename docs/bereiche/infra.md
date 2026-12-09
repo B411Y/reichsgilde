@@ -135,3 +135,11 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 | Bild | `karte_bild` liefert immer ein PNG (Svg.Skia 5.2.3 und SkiaSharp, MIT; Claude Code zeigt nur PNG als Bild); nur bei Fehlschlag SVG als Text und Pfad. Teamleiter, 20.11.2026 | 20.11.2026 |
 | Einrichtung | `.mcp.json` nicht im Repository; Vorschlag in `docs/werkzeuge/kartenbau-mcp.md`. Tests nicht in der CI und nicht in `Reichsgilde.sln` (eigenes Projekt mit NuGet-Paket) | 20.11.2026 |
 
+### Zeitfreigabe der Außenstelle (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Zweck | Der Nutzer kann der Außenstelle für eine feste Zeit erlauben, ohne Rückfragefenster zu arbeiten (Nutzer: „erstmal für eine Stunde die Tests einfach abspielen zu dürfen, ohne zu fragen“) | 09.12.2026 |
+| Bedienung | Desktop-Verknüpfung „Reichsgilde – 1 Stunde freigeben“ (legt `einrichten.ps1` an) oder `reichsgilde-freigabe [Minuten]`; `reichsgilde-freigabe 0` beendet vorzeitig; Endzeit in `%LOCALAPPDATA%\Reichsgilde\FREIGABE_BIS` | 09.12.2026 |
+| Vorrang | In `frage.ps1` kommt die Zeitfreigabe als Schritt 2b nach KI-Prüfung (Code 2) und Notschalter (Code 3); beides gilt weiter vorrangig | 09.12.2026 |
+| Test | Auf dem PC von der Außenstelle getestet (09.12.): Freigabe gesetzt, `frage.ps1` liefert Code 0 ohne Fenster; Klicktest-Reihen liefen damit durch | 09.12.2026 |
