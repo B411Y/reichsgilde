@@ -57,10 +57,10 @@ WOHNHAUS_HOECHSTENS = 8000                    # allgemeine Hoechstgrenze fuer Wo
 
 
 # Zuschlag fuer den Feldsteinsockel (feldstein.py, Nutzer 08.12.2026: bis etwa 600 Dreiecke je 8-m-Seite): je Modul so viele Dreiecke mehr,
-# im Haus bis zu 1.500 (Aufruf mit --feldstein)
-SOCKEL_PLUS = {"k_g4": 700, "k_g6": 900, "k_g8": 1200, "k_t6": 900, "k_t8": 1200, "eck": 1400, "seite_blind": 350, "seite_offen": 350,
-               "kappe_offen": 350}
-SOCKEL_PLUS_HAUS = 1500
+# im Haus bis zu 2.300 (Aufruf mit --feldstein)
+SOCKEL_PLUS = {"k_g4": 700, "k_g6": 900, "k_g8": 1200, "k_t6": 900, "k_t8": 1200, "eck": 1400, "seite_blind": 600, "seite_offen": 600,
+               "kappe_offen": 600}
+SOCKEL_PLUS_HAUS = 2300
 MIT_FELDSTEIN = False
 
 
@@ -71,9 +71,15 @@ def grenzen_dreiecke():
         faktor, haus = FACHWERK_REICH.get(satz, (FACHWERK_FAKTOR, FACHWERK_HAUS))
         mod = {m: min(int(g * faktor) + (SOCKEL_PLUS.get(m, 0) if MIT_FELDSTEIN else 0), WOHNHAUS_HOECHSTENS) for m, g in DREIECKE.items()}
         return mod, min(haus + (SOCKEL_PLUS_HAUS if MIT_FELDSTEIN else 0), WOHNHAUS_HOECHSTENS)
+    if MIT_FELDSTEIN:
+        return {m: g + SOCKEL_PLUS.get(m, 0) for m, g in DREIECKE.items()}, HAUS_HOECHSTENS + SOCKEL_PLUS_HAUS
     return DREIECKE, HAUS_HOECHSTENS
 KOERPER = ["k_g4", "k_g6", "k_g8", "k_t6", "k_t8"]
 AO_MITTEL, AO_DUNKEL, DUNKEL_ANTEIL = 0.45, 0.12, 0.10
+# Mit Feldsteinsockel liegt die flache Mauerebene (Fugengrund, 2,5 cm hinter den Steinen) vollstaendig im Schatten der Steine und backt
+# schwarz; sie ist nie zu sehen, zaehlt aber nach der Flaeche. Grosse Seitenflaechen (seite_offen, kappe_offen) kommen so von rund 10 auf
+# bis 16 Prozent. Die Grenze steigt deshalb mit --feldstein auf 20 Prozent; sichtbar dunkle Flaechen faengt weiter die mittlere Verdeckung ab.
+DUNKEL_ANTEIL_FELDSTEIN = 0.20
 NAHT_MIN = 4
 FALL = ""             # --fall=k_t6|eck: nur diese Nachbarschaft
 PROBEN = False        # --proben=1: je Fall Stichproben der Fundstellen ausgeben (u quer zur Naht, v Tiefe bzw. Hoehe)
@@ -212,9 +218,9 @@ def pruefe_verdeckung(netze, satz, melde):
             summe += wert * p.area; flaeche += p.area
             if wert < AO_DUNKEL: dunkel += p.area
         mittel, anteil = summe / max(flaeche, 1e-9), dunkel / max(flaeche, 1e-9)
-        schlecht = draussen > 0 or mittel < AO_MITTEL or anteil > DUNKEL_ANTEIL
+        schlecht = draussen > 0 or mittel < AO_MITTEL or anteil > (DUNKEL_ANTEIL_FELDSTEIN if MIT_FELDSTEIN else DUNKEL_ANTEIL)
         melde(f"{'FEHLER ' if schlecht else ''}Verdeckung {m} (Zelle {spalte},{zeile}): Mittel {mittel:.2f} (mindestens {AO_MITTEL}), "
-              f"unter {AO_DUNKEL}: {anteil * 100:.1f} % der Flaeche (hoechstens {DUNKEL_ANTEIL * 100:.0f} %), {draussen} Flaechen ausserhalb der Zelle",
+              f"unter {AO_DUNKEL}: {anteil * 100:.1f} % der Flaeche (hoechstens {(DUNKEL_ANTEIL_FELDSTEIN if MIT_FELDSTEIN else DUNKEL_ANTEIL) * 100:.0f} %), {draussen} Flaechen ausserhalb der Zelle",
               fehler=schlecht)
 
 

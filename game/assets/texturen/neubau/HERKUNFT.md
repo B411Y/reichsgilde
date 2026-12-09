@@ -38,6 +38,8 @@ Dazu aus der Tabelle oben: `old_planks_02` (Dielen), `rough_wood` (Balken), `whi
 
 `bodenfleck.png` (512 × 512, mit Alpha; Decal unter den Häusern) entsteht im selben Skript aus `brown_mud_dry` (umgefärbt, weicher Rand).
 
+`trim_k2_{albedo,normal,orm}.png` (2048 × 2048): Variante k2 des Außenblattes mit hellerem Bruchsteinband. Quelle `rock_wall` (Poly Haven, Dario Barresi, Charlotte Baglioni, CC0 1.0, https://polyhaven.com/a/rock_wall, 2K-JPG Farbe, Normale OpenGL, ARM, abgerufen am 09.12.2026); `tools/modelle/neubau/trimsheet_k2.py` ersetzt nur das Band Bruchstein im vorhandenen `trim_*.png` (Zielfarbe 0,51 / 0,47 / 0,42, mittlere Helligkeit 0,47 statt 0,22), alle anderen Bänder bleiben unverändert.
+
 Die Atlanten `wohnhaus_mensch_ao_atlas.png` und `wohnhaus_mensch_innen_ao_atlas.png` (2048 × 2048, 4 × 4 Zellen) sind keine Fremdtexturen: gebackene Verdeckung der Modelle auf UV2 (Blender Cycles, `tools/modelle/neubau/wohnhaus_mensch_s1_g1.py`; Platz je Modell in `tools/modelle/neubau/ao_atlas.json`).
 
 ## Rathaus
