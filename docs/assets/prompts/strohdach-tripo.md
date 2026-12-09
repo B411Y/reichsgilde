@@ -52,3 +52,7 @@ Prüfung: `tools/modelle/neubau/tripo_dach_pruefung.py`.
 ## Weg v3f (Teamleiter 08.12.2026, Nutzerentscheidung „bei Version 3 bleiben“)
 
 `tripo_dach_v3.py --fassung=v3f`: v3e (Originalkante, nur Stroh) plus ein gerades Holzgesims entlang der Giebelkante (Balkenfeld des Trim-Atlas, gleiche Datei `strohdach_tripo_albedo_v3d.jpg`) und ein runder, dicker Strohwulst mit Fransen darüber; Giebelüberstand 0,30 bis 0,40 m. Kein Tripo-Aufruf.
+
+## Weg v3g (Teamleiter 08.12.2026, Nutzerentscheidung „zuerst Fransen und Wulst nachbessern, Gesims weiter weg von der Fassade“)
+
+`tripo_dach_v3.py --fassung=v3g`: v3f mit weiter vorgezogenem Dach (Saum 0,14 m weiter vor, fester Rand der Wulst rund 0,59 bis 0,61 m, Gesims 0,47 m vor der Giebelwand, 12 cm tief und 38 cm hoch), dickerer Strohwulst (mindestens 0,70 m senkrecht, 0,26 m Radius nach außen) und unregelmäßigen Heu-Fransen (Büschel aus 2 bis 6 Halmen, Längen 0,04 bis 0,34 m mit vielen kurzen, Breiten 1 bis 5 cm, Richtungen nach unten, seitlich, waagerecht und einzelne nach oben, jeder Halm geknickt). Gleiche Textur `strohdach_tripo_albedo_v3d.jpg`. Kein Tripo-Aufruf.
