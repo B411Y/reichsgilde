@@ -21,6 +21,31 @@ public static class BrandVerlauf
 {
     private static float Weich(float x) { x = Mathf.Clamp(x, 0f, 1f); return x * x * (3f - 2f * x); }
 
+    /// <summary>Beginn des Vollbrands und Beginn des Ausklingens (Spielminuten seit dem Ausbruch) bei dieser Brennzeit – dieselben Zahlen wie in <see cref="Rechnen"/>.</summary>
+    private static (float Voll, float Klingt) Grenzen(float brennMinuten)
+    {
+        var b = Mathf.Max(brennMinuten, 12f);
+        var anfang = Mathf.Clamp(b * 0.28f, 8f, 30f);
+        var voll = Mathf.Max(b * 0.45f, anfang + 4f);
+        return (voll, Mathf.Max(b * 0.75f, voll + 4f));
+    }
+
+    /// <summary>
+    /// Wie weit Holz und Wände verkohlt sind (0 = unversehrt … 1 = ganz schwarz; Nutzerwunsch 09.12.2026: „nicht sofort schwarz“): wächst weich über den
+    /// ganzen Anfang und Vollbrand und ist voll, wenn die Flammen zu sinken beginnen (bei 120 Brennminuten nach 90 Spielminuten, bei Tempo 1 etwa 71 Sekunden).
+    /// </summary>
+    public static float Verkohlung(float t, float brennMinuten) => Weich(t / Grenzen(brennMinuten).Klingt);
+
+    /// <summary>
+    /// Wie weit der Ruß auf dem Dach liegt (0 … 1): setzt ein, wenn die ersten Dachflammen kommen, und ist voll mit dem Beginn des Vollbrands (bei 120
+    /// Brennminuten nach 54 Spielminuten); das Dach brennt als Erstes, darum geht es schneller als die Wände.
+    /// </summary>
+    public static float RussDach(float t, float brennMinuten)
+    {
+        var voll = Grenzen(brennMinuten).Voll;
+        return Weich((t - 0.1f * voll) / (0.9f * voll));
+    }
+
     /// <param name="t">Spielminuten seit dem Ausbruch (mit Bruchteil).</param>
     /// <param name="brennMinuten">So lange schlagen Flammen (Kern: Anschlag 120, Blitz je nach Einschlag).</param>
     /// <param name="glimmMinuten">So lange schwelt es danach.</param>

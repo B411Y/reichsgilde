@@ -8,10 +8,12 @@ namespace Reichsgilde;
 /// Wohnhaus: Instandsetzung, Blitz: bis zum Jahreswechsel); mit der Reparatur kommen die Originalmaterialien zurück. Nur Material-Überschreibungen
 /// und eine kleine Textur mit den Öffnungen; keine neuen Teile, keine Partikel, keine Trümmer.
 /// <list type="bullet">
-/// <item><b>Dach</b> (<see cref="Dachstoffe"/>): <c>russ.gdshader</c> als zweite Schicht; Stroh deckender und ohne Asche (<see cref="RussStoff"/>).</item>
-/// <item><b>Holz</b> (<see cref="Holzstoffe"/>): <c>verkohlt.gdshader</c> ersetzt den Stoff (schwarze Kohle, Krokodilhaut).</item>
+/// <item><b>Dach</b> (<see cref="Dachstoffe"/>): Rußschicht als zweite Schicht; Stroh deckender und ohne Asche (<see cref="RussStoff"/>).</item>
+/// <item><b>Holz</b> (<see cref="Holzstoffe"/>): <c>verkohlt_schicht.gdshader</c> als zweite Schicht (schwarze Kohle, Krokodilhaut), die von den Öffnungen und von unten her deckt.</item>
 /// <item><b>Wand</b> (<see cref="Wandstoffe"/>): <c>brand_wand.gdshader</c> als zweite Schicht: Fahnen über den Öffnungen, Saum, leichter Schleier.</item>
 /// </list>
+/// <b>Zeitlich</b> (Nutzerwunsch 09.12.2026): Der Schaden ist nicht sofort da, er wächst mit dem Brand (<see cref="Brandgrad"/>, <see cref="BrandVerlauf.Verkohlung"/>,
+/// <see cref="BrandVerlauf.RussDach"/>); das Dach rußt zuerst, Holz und Wände verkohlen bis zum Ende des Vollbrands.
 /// </summary>
 public partial class Stadtansicht
 {
@@ -23,7 +25,36 @@ public partial class Stadtansicht
         "Ratsputz", "Hausfarbe", "Fasche", "Stadtweiss", "Fuge", "Lehm", "Ocker",
     };
 
-    private static ShaderMaterial? _verkohlt;
+    /// <summary>
+    /// Wie weit der Brandschaden eines Hauses gerade ist (Nutzerwunsch 09.12.2026: „nicht direkt schwarz, das Verkohlte kommt nach und nach“): Jedes Haus
+    /// mit Brandschaden hat seine eigenen Materialkopien (die früher je Vorlage geteilt wurden), und diese Sammlung stellt sie jedes Bild auf den Stand
+    /// des Brandes (<see cref="BrandVerlauf.Verkohlung"/> für Holz und Wände, <see cref="BrandVerlauf.RussDach"/> fürs Dach). Ohne laufenden Brand
+    /// (alter Schaden, nach dem Laden) stehen beide auf 1.
+    /// </summary>
+    private sealed class Brandgrad
+    {
+        public readonly List<Action<float>> Dach = new(), Holz = new();
+        /// <summary>Die Kopien dieses Hauses je Ausgangsmaterial und Art (0 Dach, 1 Neubau-Dach, 2 Füllhaus-Dach, 3 Holz, 4 Wand), damit eine Vorlage nur einmal kopiert wird.</summary>
+        public readonly Dictionary<(ulong Id, int Art), Material> Kopien = new();
+        public readonly Dictionary<bool, StandardMaterial3D> Schichten = new();
+        public readonly List<ShaderMaterial> Neubau = new();
+        public float DachWert, HolzWert;
+
+        public Brandgrad(float anfang) => (DachWert, HolzWert) = (anfang, anfang);
+
+        /// <summary>Stellt die Kopien auf den Stand; nur bei merklicher Änderung (jedes Bild darf es aufrufen).</summary>
+        public void Setzen(float dach, float holz)
+        {
+            dach = Mathf.Clamp(dach, 0f, 1f);
+            holz = Mathf.Clamp(holz, 0f, 1f);
+            if (dach != DachWert && (Mathf.Abs(dach - DachWert) > 0.004f || dach is 0f or 1f)) { DachWert = dach; foreach (var a in Dach) a(dach); }
+            if (holz != HolzWert && (Mathf.Abs(holz - HolzWert) > 0.004f || holz is 0f or 1f)) { HolzWert = holz; foreach (var a in Holz) a(holz); }
+        }
+    }
+
+    /// <summary>Der Brandgrad je Modell (Instanz-Nummer der Modellwurzel) mit Brandschaden.</summary>
+    private readonly Dictionary<ulong, Brandgrad> _brandgrade = new();
+
     /// <summary>Die Originale unter den Überschreibungen (je Teil und Fläche), damit die Reparatur sie zurückgibt; null = es gab keine Überschreibung.</summary>
     private readonly Dictionary<(ulong Teil, int Flaeche), Material?> _brandOriginale = new();
 
@@ -127,9 +158,6 @@ public partial class Stadtansicht
         return ImageTexture.CreateFromImage(bild);
     }
 
-    private static ShaderMaterial VerkohltStoff() =>
-        _verkohlt ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/verkohlt.gdshader") };
-
     /// <summary>
     /// Alle Öffnungen eines Modells in Weltlage: die Scheiben (Material „Fenster“ und „Glas“) und die Löcher (Türen, Torbögen; Material „Loch“), je mit Mitte,
     /// waagerechter Normale, Breite und Höhe. Zu kleine Stücke und waagerechte Flächen zählen nicht.
@@ -208,25 +236,39 @@ public partial class Stadtansicht
             return;
         }
         if (OS.GetEnvironment("RG_DACHSTOFF") == "1") DachStoffLogen(modell, an ? "vor dem Ruß" : "vor dem Abnehmen des Ruß");
-        ShaderMaterial? wand = null;
+        ShaderMaterial? wand = null, holz = null;
+        Brandgrad? grad = null;
         if (an)
         {
             modell.Wurzel.SetMeta(merke, true);
             var oeffnungen = OeffnungenSuchen(modell);
+            var textur = OeffnungenTextur(oeffnungen, modell.Wurzel.Name + "@" + modell.Wurzel.GlobalPosition);
+            // Brennt das Haus gerade, wächst der Schaden während des Brandes ein (BraendeAktualisieren), sonst steht er ganz
+            var brennt = _braende.Values.Any(b => IsInstanceValid(b.Wurzel) && b.Wurzel.GetParent() == modell.Wurzel);
+            grad = new Brandgrad(brennt ? 0f : 1f);
+            _brandgrade[modell.Wurzel.GetInstanceId()] = grad;
             wand = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/brand_wand.gdshader"), RenderPriority = 1 };
-            wand.SetShaderParameter("oeffnungen", OeffnungenTextur(oeffnungen, modell.Wurzel.Name + "@" + modell.Wurzel.GlobalPosition));
+            wand.SetShaderParameter("oeffnungen", textur);
             wand.SetShaderParameter("oeffnungen_anzahl", oeffnungen.Count);
-            // Brennt das Haus gerade, wachsen die Fahnen während des Brandes ein (BraendeAktualisieren), sonst stehen sie ganz
-            wand.SetShaderParameter("fahnen_wuchs", _braende.Values.Any(b => IsInstanceValid(b.Wurzel) && b.Wurzel.GetParent() == modell.Wurzel) ? 0f : 1f);
+            wand.SetShaderParameter("fahnen_wuchs", grad.HolzWert);
+            grad.Holz.Add(g => wand.SetShaderParameter("fahnen_wuchs", g));
             modell.Wurzel.SetMeta("rg_brandwand", wand);
+            // Das Holz verkohlt von den Öffnungen aus (Schicht über dem Holzstoff, kein Ersatz mehr: sonst wäre es sofort ganz schwarz)
+            holz = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/verkohlt_schicht.gdshader"), RenderPriority = 1 };
+            holz.SetShaderParameter("oeffnungen", textur);
+            holz.SetShaderParameter("oeffnungen_anzahl", oeffnungen.Count);
+            holz.SetShaderParameter("verkohlung", grad.HolzWert);
+            grad.Holz.Add(g => holz.SetShaderParameter("verkohlung", g));
             if (OS.GetEnvironment("RG_DACHSTOFF") == "1") GD.Print($"[brandschaden] {modell.Wurzel.Name} bei {modell.Wurzel.GlobalPosition}: {oeffnungen.Count} Öffnungen: " + string.Join("; ", oeffnungen.Select(o => $"{o.Mitte} n {o.Normale} b {o.Breite:0.0} h {o.Hoehe:0.0}")));
         }
         else
         {
             modell.Wurzel.RemoveMeta(merke);
             if (modell.Wurzel.HasMeta("rg_brandwand")) modell.Wurzel.RemoveMeta("rg_brandwand");
+            if (_brandgrade.Remove(modell.Wurzel.GetInstanceId(), out var alt)) foreach (var k in alt.Neubau) _neubauKopien.Remove(k);
         }
         var waende = new Dictionary<Material, Material>(); // je Ausgangsmaterial eine Kopie mit Wandschicht (je Haus)
+        var hoelzer = new Dictionary<Material, Material>(); // dasselbe mit der Kohleschicht für das Holz
         foreach (var teil in modell.Wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
             if (teil.Mesh is not { } netz) continue;
@@ -248,11 +290,22 @@ public partial class Stadtansicht
                 var aktuell = teil.GetSurfaceOverrideMaterial(i);
                 Material? neu = null;
                 if ((Dachstoffe.Contains(name) || Strohstoffe.Contains(name)) && aktuell is ShaderMaterial trim && NeubauIstTrim(trim))
-                    neu = NeubauRussStoff(trim, name); // Neubau: Variante des Trim-Shaders statt Kopie des Grundmaterials (Steinebenen)
+                    neu = NeubauRussStoff(trim, name, grad!); // Neubau: Variante des Trim-Shaders statt Kopie des Grundmaterials (Steinebenen)
                 else if ((Dachstoffe.Contains(name) || Strohstoffe.Contains(name)) && aktuell is ShaderMaterial fuell && FuellIstStoff(fuell))
-                    neu = FuellRussStoff(fuell, name); // Füllhaus: Variante des Füllhaus-Shaders (Schnee bleibt)
-                else if (Dachstoffe.Contains(name) || Strohstoffe.Contains(name)) neu = RussStoff(stoff);
-                else if (Holzstoffe.Contains(name)) neu = VerkohltStoff();
+                    neu = FuellRussStoff(fuell, name, grad!); // Füllhaus: Variante des Füllhaus-Shaders (Schnee bleibt)
+                else if (Dachstoffe.Contains(name) || Strohstoffe.Contains(name)) neu = RussStoff(stoff, grad!);
+                else if (Holzstoffe.Contains(name) && (aktuell ?? stoff) is BaseMaterial3D or ShaderMaterial)
+                {
+                    // Das Holz behält sein Material; die Kohle liegt als zweite Schicht darüber und deckt erst nach und nach (verkohlt_schicht.gdshader)
+                    var grund = aktuell ?? stoff;
+                    if (!hoelzer.TryGetValue(grund, out var kopie))
+                    {
+                        hoelzer[grund] = kopie = (Material)grund.Duplicate();
+                        kopie.NextPass = holz;
+                        if (kopie is BaseMaterial3D standard && _oberflaeche?.Ableiten(standard) is { } abgeleitet) abgeleitet.NextPass = holz;
+                    }
+                    neu = kopie;
+                }
                 else if (Wandstoffe.Contains(name) && (aktuell ?? stoff) is BaseMaterial3D or ShaderMaterial)
                 {
                     // Neubau-Häuser tragen den Trim-Shader als Override (Stadtansicht.Neubau.cs): auch er bekommt die Wandschicht als zweiten Durchgang

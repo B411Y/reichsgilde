@@ -674,47 +674,69 @@ public partial class Stadtansicht
         return (min, max);
     }
 
-    private readonly Dictionary<BaseMaterial3D, Material> _russStoffe = new();
+    /// <summary>
+    /// Die Rußschicht eines Hauses: eine eigene Kopie der gemeinsamen Schicht (<see cref="RussSchicht"/>), deren Deckkraft der Brandgrad des Dachs
+    /// (<see cref="BrandVerlauf.RussDach"/>) bestimmt – so wächst der Ruß mit dem Brand statt sofort voll da zu sein. Je Haus und Art (Stroh oder nicht) einmal.
+    /// </summary>
+    private StandardMaterial3D RussSchichtHaus(bool stroh, Brandgrad grad)
+    {
+        if (grad.Schichten.TryGetValue(stroh, out var fertig)) return fertig;
+        var schicht = (StandardMaterial3D)RussSchicht(stroh).Duplicate();
+        schicht.AlbedoColor = new Color(1f, 1f, 1f, grad.DachWert);
+        grad.Dach.Add(g => schicht.AlbedoColor = new Color(1f, 1f, 1f, g));
+        return grad.Schichten[stroh] = schicht;
+    }
 
     /// <summary>
     /// Das rußige Dachmaterial: die Farbe dunkler, stumpf, und darüber eine zweite Schicht (<see cref="RussSchicht"/>; nicht auf Kanten und First, <see cref="Dachkante"/>): schwarzer Schleier mit großen
     /// weichen Rußwolken, Brandflecken und grauen Aschefeldern, ohne Vorzugsrichtung (Ascheschlieren 12.11.2026 entfernt, sie zeichneten senkrechte
-    /// Streifen). Stroh (Wohnhäuser) wird kräftig geschwärzt: braunschwarze Grundfarbe, deckender Schleier, kaum Asche. Je Vorlage einmal.
+    /// Streifen). Stroh (Wohnhäuser) wird kräftig geschwärzt: braunschwarze Grundfarbe, deckender Schleier, kaum Asche. Je Haus und Vorlage einmal; Farbe und Schicht
+    /// wachsen mit dem Brandgrad des Hauses (<paramref name="grad"/>).
     /// </summary>
-    private Material RussStoff(BaseMaterial3D stoff)
+    private Material RussStoff(BaseMaterial3D stoff, Brandgrad grad)
     {
-        if (_russStoffe.TryGetValue(stoff, out var fertig)) return fertig;
+        if (grad.Kopien.TryGetValue((stoff.GetInstanceId(), 0), out var fertig)) return fertig;
         var stroh = Strohstoffe.Contains(stoff.ResourceName);
         var kante = Dachkante(stoff.ResourceName);
         var kopie = (BaseMaterial3D)stoff.Duplicate();
-        kopie.AlbedoColor = stoff.AlbedoColor.Lerp(Russ, NeubauBrand.RussAnteil(kante, stroh));
-        kopie.Roughness = NeubauBrand.Rauheit(stoff.Roughness); // Ruß glänzt nicht
+        var anteil = NeubauBrand.RussAnteil(kante, stroh);
+        var rauheit = NeubauBrand.Rauheit(stoff.Roughness); // Ruß glänzt nicht
+        void Farbe(float g)
+        {
+            kopie.AlbedoColor = stoff.AlbedoColor.Lerp(Russ, anteil * g);
+            kopie.Roughness = Mathf.Lerp(stoff.Roughness, rauheit, g);
+        }
+        Farbe(grad.DachWert);
+        grad.Dach.Add(Farbe);
         if (NeubauBrand.MitRussSchicht(kante))
         {
-            var schicht = RussSchicht(stroh);
+            var schicht = RussSchichtHaus(stroh, grad);
             kopie.NextPass = schicht;
             if (_oberflaeche?.Ableiten(kopie) is { } abgeleitet) abgeleitet.NextPass = schicht; // die Oberflächendetails zeichnen ihr abgeleitetes Material (Stadtansicht.Brandschaden.cs)
         }
-        return _russStoffe[stoff] = kopie;
+        return grad.Kopien[(stoff.GetInstanceId(), 0)] = kopie;
     }
-
-    private readonly Dictionary<(ShaderMaterial, bool, bool), ShaderMaterial> _neubauRussStoffe = new();
 
     /// <summary>
     /// Brandschaden am Dach eines Neubau-Hauses: eine Kopie seines Trim-Materials (<c>building_trim.gdshader</c> bzw. die Strohkante) mit
     /// <c>russ_tint</c> und der Rußschicht – dieselben Werte wie <see cref="RussStoff"/> (<see cref="NeubauBrand"/>), aber ohne ein Material,
-    /// das die Trim-Sheets als einzelne Texturen lädt. Je Vorlage und Art einmal; die Kopie teilt die Texture-Arrays.
+    /// das die Trim-Sheets als einzelne Texturen lädt. Je Haus und Vorlage einmal (früher je Vorlage für alle Häuser; jetzt wächst der Ruß je Haus); die Kopie teilt die Texture-Arrays.
     /// </summary>
-    private ShaderMaterial NeubauRussStoff(ShaderMaterial trim, string name)
+    private ShaderMaterial NeubauRussStoff(ShaderMaterial trim, string name, Brandgrad grad)
     {
         var stroh = Strohstoffe.Contains(name);
         var kante = Dachkante(name);
-        if (_neubauRussStoffe.TryGetValue((trim, stroh, kante), out var fertig)) return fertig;
+        var schluessel = (trim.GetInstanceId(), 1 + (stroh ? 2 : 0) + (kante ? 4 : 0));
+        if (grad.Kopien.TryGetValue(schluessel, out var fertig)) return (ShaderMaterial)fertig;
         var kopie = (ShaderMaterial)trim.Duplicate();
-        kopie.SetShaderParameter("russ_tint", Colors.White.Lerp(Russ, NeubauBrand.RussAnteil(kante, stroh)));
+        var anteil = NeubauBrand.RussAnteil(kante, stroh);
+        void Farbe(float g) => kopie.SetShaderParameter("russ_tint", Colors.White.Lerp(Russ, anteil * g));
+        Farbe(grad.DachWert);
+        grad.Dach.Add(Farbe);
         // Rauheit: das Grundmaterial hatte 1 (NeubauBrand.Rauheit(1) = 1), die Rauheit des Blatts bleibt also wie sie ist
-        if (NeubauBrand.MitRussSchicht(kante)) kopie.NextPass = RussSchicht(stroh);
-        _neubauRussStoffe[(trim, stroh, kante)] = kopie;
+        if (NeubauBrand.MitRussSchicht(kante)) kopie.NextPass = RussSchichtHaus(stroh, grad);
+        grad.Kopien[schluessel] = kopie;
+        grad.Neubau.Add(kopie);
         _neubauKopien.Add(kopie);
         return kopie;
     }
@@ -793,8 +815,8 @@ public partial class Stadtansicht
             if (!IsInstanceValid(brand.Wurzel) || t >= brennMinuten + GlimmMinuten)
             {
                 (fertig ??= new()).Add(kennung);
-                if (IsInstanceValid(brand.Wurzel) && brand.Wurzel.GetParent() is { } ende && ende.HasMeta("rg_brandwand") && ende.GetMeta("rg_brandwand").As<ShaderMaterial>() is { } endStoff)
-                    endStoff.SetShaderParameter("fahnen_wuchs", 1f);
+                if (IsInstanceValid(brand.Wurzel) && brand.Wurzel.GetParent() is { } ende && _brandgrade.TryGetValue(ende.GetInstanceId(), out var endGrad))
+                    endGrad.Setzen(1f, 1f); // der Schaden bleibt, auch wenn der Brandknoten verschwindet
                 continue;
             }
             var stand = BrandVerlauf.Rechnen(t, brennMinuten, GlimmMinuten);
@@ -805,9 +827,9 @@ public partial class Stadtansicht
             }
             brand.Flammen = stand.Flamme > 0.02f;
             brand.Haus?.Setzen(stand);
-            // Die Wandfahnen des Brandschadens (Stadtansicht.Brandschaden.cs) wachsen mit dem Brand ein: voll am Ende der Flammen
-            if (brand.Wurzel.GetParent() is { } modellKnoten && modellKnoten.HasMeta("rg_brandwand") && modellKnoten.GetMeta("rg_brandwand").As<ShaderMaterial>() is { } wandStoff)
-                wandStoff.SetShaderParameter("fahnen_wuchs", Mathf.Clamp(t / Mathf.Max(brennMinuten, 1f), 0f, 1f));
+            // Der Brandschaden (Stadtansicht.Brandschaden.cs) wächst mit dem Brand: erst Ruß aufs Dach, dann verkohlen Holz und Wände – voll am Ende des Vollbrands
+            if (brand.Wurzel.GetParent() is { } modellKnoten && _brandgrade.TryGetValue(modellKnoten.GetInstanceId(), out var grad))
+                grad.Setzen(BrandVerlauf.RussDach(t, brennMinuten), BrandVerlauf.Verkohlung(t, brennMinuten));
         }
         if (fertig is null) return;
         foreach (var kennung in fertig)
