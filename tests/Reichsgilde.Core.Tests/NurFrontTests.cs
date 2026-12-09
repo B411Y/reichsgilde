@@ -44,10 +44,10 @@ static class NurFrontTests
     }
     """;
 
-    static Stadtwirtschaft Frontstadt(Wirtschaftsdaten daten)
+    static Stadtwirtschaft Frontstadt(Wirtschaftsdaten daten, string karte = KarteJson)
     {
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: daten);
-        sim.Wirtschaft!.KarteSetzen(Stadtkarte.AusJson(KarteJson, Gebaeudekatalog.AusJson(BauenTests.KatalogJson)));
+        sim.Wirtschaft!.KarteSetzen(Stadtkarte.AusJson(karte, Gebaeudekatalog.AusJson(BauenTests.KatalogJson)));
         return sim.Wirtschaft;
     }
 
@@ -91,11 +91,36 @@ static class NurFrontTests
             Pruefe.Gleich(0, w.Bauen.Frontorte(ki.Konto, vorlage).Count);
             Pruefe.Gleich(0, w.Bauen.Bauorte(ki.Konto, vorlage).Count, "Bauorte sind mit Zeilen die Frontorte (H12 Schritt 3)");
             Pruefe.Gleich(0, ki.KiBauorte(vorlage, double.MaxValue).Count);
-            // die freie Form auf dem Raster gibt es mit Zeilen nicht mehr (H12 Schritt 3)
-            var frei = w.Bauen.Einrasten(vorlage with { X = 0, Z = 0 });
-            Pruefe.Gleich(Bauwesen.KeineZeileText, w.Bauen.PlatzVerboten(frei));
+            // die freie Form auf dem Raster gibt es mit Zeilen nicht mehr (H12 Schritt 3). Gegenprobe: dieselbe Karte mit Daten ohne Zeilen hat
+            // eine Rasterstelle, die frei ist und keines der Häuser dieser Partie überdeckt – mit Zeilen wird genau sie abgewiesen.
+            var ohneZeilen = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: BauenTests.SpieldatenOhneZeilen.Value).Wirtschaft!;
+            ohneZeilen.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            var haeuser = w.Bauen.Grundstuecke.Select(Bauwesen.RechteckVon).ToList();
+            var frei = ohneZeilen.Bauen.Bauorte(Reich(ohneZeilen, "Haus Raster"), vorlage)
+                .FirstOrDefault(o => haeuser.All(h => !ohneZeilen.Bauen.RechteckVon(o).Ueberlappt(h)));
+            Pruefe.Wahr(frei is not null && frei.Front is null, "ohne Zeilen gibt es eine freie Rasterstelle neben allen Häusern");
+            Pruefe.Gleich(null, ohneZeilen.Bauen.PlatzVerboten(frei!), "ohne Zeilen frei");
+            Pruefe.Gleich(Bauwesen.KeineZeileText, w.Bauen.PlatzVerboten(frei!));
             Pruefe.Gleich(Bauwesen.KeineZeileText, w.Bauen.BauVerboten(ki.Konto, frei));
             Pruefe.Wahr(!w.Ausfuehren(ki.Konto, frei).Erfolg, "kein Bau auf dem Raster");
+        }),
+
+        ("H12 Laden und Aufbau: Findet eine Werkstatt ohne Platz keine Front, bleibt sie ohne Grundstück und steht in der Liste „ohne“ – keine Ausnahme", () =>
+        {
+            // Nur eine Gasse: Werkstätten brauchen eine Karrenstraße, an dieser Stadt gibt es für sie keine Front
+            var w = Frontstadt(Wirtschaftsdaten.AusJson(Datenpfad.OhneAktionspunkte()), KarteJson.Replace("\"klasse\": \"haupt\"", "\"klasse\": \"gasse\""));
+            Pruefe.Wahr(w.Bauen.ZeilenAktiv && w.Bauen.Zeilenplaetze.Count > 0, "Zeilen an der Gasse");
+            var vorlage = new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0);
+            Pruefe.Gleich(0, w.Bauen.Startfrontorte(vorlage, nurInnen: false).Count, "keine Front für eine Werkstatt");
+            var ohne = w.Bauen.OhnePlatzEinordnen(new[] { ("Gießerei ohne Platz", Betriebsart.Giesserei) });
+            Pruefe.Gleich("Gießerei ohne Platz", string.Join(",", ohne));
+            Pruefe.Wahr(w.Bauen.PlatzVon("Gießerei ohne Platz") is null, "ohne Grundstück");
+            // derselbe Weg beim Aufbau einer Partie (zweite Stadtwerkstatt bei „Schwer“)
+            var k = Reich(w, "Haus Schwer");
+            w.BetriebEroeffnen("Gießerei an der Gasse", Betriebsart.Giesserei, k);
+            w.StartbetriebeEinordnen();
+            Pruefe.Wahr(w.Bauen.PlatzVon("Gießerei an der Gasse") is null, "beim Aufbau ohne Grundstück");
+            Pruefe.Wahr(w.Betriebe.Any(b => b.Name == "Gießerei an der Gasse"), "der Betrieb bleibt");
         }),
     };
 }

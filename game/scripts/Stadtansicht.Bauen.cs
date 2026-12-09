@@ -752,8 +752,9 @@ public partial class Stadtansicht
             BauAuftrag = befehl;
             var keineZeile = w.Bauen.KeineZeile(befehl);
             BauAbriss = keineZeile is not null || (_spielerKonto is { } konto && w.Bauen.StartwahlVon(konto) is not null) ? (0, KeinePlaetze) : w.Bauen.Abriss(befehl);
-            // Erst die Zeile, dann der Bauherr (Stand, Handwerk, Geld – gilt überall), dann der Platz: dieselbe Prüfung wie beim Klick (Bauwesen.BauVerboten)
-            BauGrund = keineZeile ?? (_spielerKonto is { } bauherr ? w.Bauen.BauVerboten(bauherr, befehl) : w.Bauen.PlatzVerboten(befehl));
+            // Erst der Bauherr (Stand, Handwerk, Geld – gilt überall), dann der Platz (ohne Front: „Hier ist keine Häuserzeile.“ aus PlatzVerboten):
+            // dieselbe Prüfung und Reihenfolge wie beim Klick (Bauwesen.BauVerboten)
+            BauGrund = _spielerKonto is { } bauherr ? w.Bauen.BauVerboten(bauherr, befehl) : w.Bauen.PlatzVerboten(befehl);
         }
         if (BauAuftrag is { } b) { UmrissZeigen(w, b); WeichendeZeigen(w); }
     }

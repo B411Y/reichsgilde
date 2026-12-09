@@ -19,7 +19,7 @@ static class ZeilenBauenTests
         ("Zeilen: An der Front rastet das Haus bündig ein (Richtung der Straße, Vorplatz vor der Vorderlinie), auch an einer schrägen Gasse", Einrasten),
         ("Zeilen: Über Kulissen kostet Bauen Abriss-Geld – 100 je angefangene 4 m, Kern ×2, Mauerring ×1,5, Vorstadt ×1; die Bauzeit wächst um 240 Minuten, ein Rest ab 3 m bleibt Kulisse", AbrissGeld),
         ("Zeilen: Ein Einwohnerhaus kostet 200 je angefangene 4 m (mal Lage); reicht das Geld nicht, wird nicht gebaut", Einwohnerhaus),
-        ("Zeilen: Wer zuerst kommt, mahlt zuerst – über ein Spieler-Wohnhaus, eine Spieler-Werkstatt und ein KI-Haus wird nie gebaut, an der Front wie in freier Form", WerZuerstKommt),
+        ("Zeilen: Wer zuerst kommt, mahlt zuerst – über ein Spieler-Wohnhaus, eine Spieler-Werkstatt und ein KI-Haus wird nie gebaut, an der Front; die freie Form gibt es mit Zeilen nicht (H12)", WerZuerstKommt),
         ("Zeilen: Am Start (Startform) und auf freiem Bauland kostet Bauen kein Abriss-Geld; die freie Form gibt es mit Zeilen nicht mehr (H12)", OhneAbrissGeld),
         ("Zeilen: Nach dem Umzug wird das alte Haus zur Lücke – frühestens nach 2, spätestens nach 4 Spieljahren steht dort wieder eine Kulisse", Luecke),
         ("Zeilen: Belegung, Lücken und Häuser an der Front überstehen Speichern und Laden – und laufen gleich weiter", SpeichernUndLaden),
@@ -305,8 +305,8 @@ static class ZeilenBauenTests
         Pruefe.Wahr(w.Ausfuehren(spieler, wohnhaus).Erfolg, "Spieler baut");
         Pruefe.Wahr(b.BauVerboten(anderer, wohnhaus)!.Contains("Hier steht schon"), "über das Spieler-Wohnhaus nicht");
         var fl = b.Umzug(spieler)!;
-        Pruefe.Wahr(b.BauVerboten(anderer, new WohnhausBauen(0, fl.Grundriss.X, fl.Grundriss.Z, fl.Grundriss.Drehung))?.Contains("Hier steht schon") == true
-                    || b.PlatzVerboten(new WohnhausBauen(0, fl.Grundriss.X, fl.Grundriss.Z, fl.Grundriss.Drehung)) is not null, "auch nicht in freier Form");
+        // in freier Form über dem Spielerhaus: seit H12 schon darum abgewiesen, weil es mit Zeilen keine freie Form gibt
+        Pruefe.Gleich(Bauwesen.KeineZeileText, b.PlatzVerboten(new WohnhausBauen(0, fl.Grundriss.X, fl.Grundriss.Z, fl.Grundriss.Drehung)), "auch nicht in freier Form");
         Pruefe.Gleich(0, b.Frontorte(anderer, wohnhaus).Count(o => b.RechteckVon(o).Ueberlappt(fl.Front!.Value)), "kein Frontort über dem Spielerhaus");
 
         // Spieler-Werkstatt (Karrenstraße: Hauptstraße, Südseite)
