@@ -130,11 +130,12 @@ def main():
     satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
     fassung = opt.get("fassung", "v3")
     v3d = fassung == "v3d"
-    v3g = fassung == "v3g"                      # v3g: wie v3f, Dach weiter vor (Gesims 0,50 m, Wulst 0,59 m), dickerer Wulst, unregelmaessige Heu-Fransen
-    v3f = fassung in ("v3f", "v3g")                      # v3f: wie v3e, dazu Holzgesims am Giebel, runder fuelliger Strohabschluss mit Fransen, Giebelueberstand 0,35 m
-    v3e = fassung in ("v3e", "v3f", "v3g")             # v3e: Originalkante des Tripo-Dachs am Ortgang, kein Holz, nur Stroh
+    v3h = fassung == "v3h"                      # v3h: wie v3g, Fransen deutlich mehr und laenger (bis 0,45 m), weiter aus der Wulst heraus, keine nach oben
+    v3g = fassung in ("v3g", "v3h")             # v3g: wie v3f, Dach weiter vor (Gesims 0,47 m, Wulst 0,59 m), dickerer Wulst, unregelmaessige Heu-Fransen
+    v3f = fassung in ("v3f", "v3g", "v3h")                      # v3f: wie v3e, dazu Holzgesims am Giebel, runder fuelliger Strohabschluss mit Fransen, Giebelueberstand 0,35 m
+    v3e = fassung in ("v3e", "v3f", "v3g", "v3h")             # v3e: Originalkante des Tripo-Dachs am Ortgang, kein Holz, nur Stroh
     v3c = fassung in ("v3c", "v3d")
-    v3b = fassung in ("v3b", "v3c", "v3d", "v3e", "v3f", "v3g")
+    v3b = fassung in ("v3b", "v3c", "v3d", "v3e", "v3f", "v3g", "v3h")
     firstende = []
     holz_tris = []
     STROH_ROLLE = None
@@ -567,19 +568,21 @@ def main():
                 # Heu-Fransen: Buescheln aus 2 bis 6 Halmen, sehr verschiedene Laengen (viele kurze, wenige lange), Breiten und Richtungen (meist nach unten, dazu
                 # seitlich geneigt, waagerecht nach aussen und einzelne nach oben ueber die Wulst), jeder Halm leicht geknickt (zwei Flaechen), Luecken dazwischen
                 for i in range(len(xs_r) - 1):
-                    if zf_r.random() < 0.25: continue
-                    for _b in range(zf_r.choice((1, 1, 2))):
-                        fx0 = zf_r.random(); kk0 = zf_r.randint(1, nb - 1)
+                    if zf_r.random() < (0.10 if v3h else 0.25): continue
+                    for _b in range(zf_r.choice((2, 2, 3)) if v3h else zf_r.choice((1, 1, 2))):
+                        fx0 = zf_r.random(); kk0 = zf_r.randint(3, nb - 2) if v3h else zf_r.randint(1, nb - 1)
                         art = zf_r.random(); neig0 = zf_r.uniform(-0.6, 0.6)
-                        for _h in range(zf_r.randint(2, 6)):
+                        for _h in range(zf_r.randint(5, 10) if v3h else zf_r.randint(2, 6)):
                             fx = min(0.999, max(0.0, fx0 + zf_r.uniform(-0.12, 0.12))); kk = min(nb - 1, max(1, kk0 + zf_r.choice((-1, 0, 0, 1))))
                             th = math.pi / 2 - math.pi * kk / nb
                             xb_ = xs_r[i] + (xs_r[i + 1] - xs_r[i]) * fx
                             zc_ = (ober[i] + (ober[i + 1] - ober[i]) * fx) - dick_i[i] / 2
                             pb = (xb_, y_c + aussen * ry * math.cos(th), zc_ + (dick_i[i] / 2) * math.sin(th))
-                            L_ = 0.04 + 0.30 * zf_r.random() ** 2.2          # viele kurze, wenige lange
+                            L_ = (0.08 + 0.37 * zf_r.random() ** 1.5) if v3h else (0.04 + 0.30 * zf_r.random() ** 2.2)          # viele kurze, wenige lange
                             bw = 0.010 + 0.040 * zf_r.random() ** 1.5
-                            if art < 0.62:   rich = (neig0 + zf_r.uniform(-0.35, 0.35), 0.25 + 0.5 * zf_r.random(), -1.0)         # haengt nach unten
+                            if v3h:
+                                rich = (neig0 + zf_r.uniform(-0.45, 0.45), 0.55 + 0.45 * zf_r.random(), -0.15 - 0.85 * zf_r.random()) if art < 0.7 else (neig0 + zf_r.uniform(-0.5, 0.5), 1.0, -0.4 * zf_r.random())   # v3h: weit nach aussen und unten, nie nach oben
+                            elif art < 0.62:   rich = (neig0 + zf_r.uniform(-0.35, 0.35), 0.25 + 0.5 * zf_r.random(), -1.0)         # haengt nach unten
                             elif art < 0.88: rich = (neig0 + zf_r.uniform(-0.5, 0.5), 1.0, -0.35 * zf_r.random())                # steht nach aussen
                             else:            rich = (neig0 + zf_r.uniform(-0.5, 0.5), 0.6 + 0.4 * zf_r.random(), 0.5 + 0.8 * zf_r.random())   # ragt nach oben und aussen
                             ln = math.sqrt(rich[0] ** 2 + rich[1] ** 2 + rich[2] ** 2)

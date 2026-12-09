@@ -362,6 +362,17 @@ Nutzer 07.12.2026 lehnte v2 ab: Lücken zwischen Dach und Haus an der Traufe, da
 
 Prüfer Weg v3 (unabhängig, 4 Runden, nur Bilder und Messwerte): Runde 1 bis 3 „nicht bestanden“ (Schlitz an der Traufe, Prüfung blind oder ungleich, Bohlen sichtbar durch Lücken im Saum), Runde 4 **bestanden mit Vorbehalt**: Lücken = 0 und Überstand ≥ alt erfüllt (eigene Nachzählung aller 50 Magenta-Bilder mit drei Schwellen: 0 Pixel). Offen: (1) K3 an einem Giebel: am linken Ortgang von Giebel B ist der obere Giebelbalken vom Stroh verdeckt (Stroh hängt an der Wand bis 5,40 m, 20 cm unter dem Wandkopf; 2. Perzentil 5,61 m); (2) das Stirnbrett zeigt ein gleichmäßig gekacheltes Strohmuster (kleiner Texturausschnitt wiederholt, Unterkante gerade); (3) das Ende des Firstbalkens (Tripo) wirkt als dunkler Block; (4) Prüfmethode: der Pixelstrahltest zählt nur die erste getroffene Fläche (Standard jeder zweite Pixel, `--schritt=1` jeder Pixel: 4 Kameras 0 Treffer) und nicht den Blick durch eine Fuge unter das eigene Dach.
 
+### Strohdach aus Tripo, Weg v3h: grisseliger, lange Halme, Rückseite geprüft (Branch phase5/strohdach-tripo)
+
+Nutzer (über den Teamleiter, 09.12.2026): Dach „grisselig“. `tripo_dach_v3.py --fassung=v3h`, Datei `strohdach_mensch_s1_v3h.glb` (18.608 Dreiecke, Fern 9.244; gleiche Textur), Standard im Spiel (`--strohdach=9` zeigt v3g). Gesims und Wulst unverändert (Gesims 0,47 m, fester Wulstrand 0,59 m vorn und 0,61 m hinten, Traufe seitlich 0,23 m).
+
+| Thema | Entscheidung |
+|---|---|
+| Fransen | 2 bis 3 Büschel je Kantenstück (v3g 1 bis 2), 5 bis 10 Halme je Büschel (v3g 2 bis 6), Längen 0,08 bis 0,45 m, nur 10 Prozent der Stücke ohne Büschel (v3g 25). Büschel setzen weiter innen an der Wulst an (Ringe 3 bis n-2) und stehen daher aus ihr heraus, statt darin zu liegen. Richtungen nur nach unten, seitlich oder waagerecht nach außen, keine nach oben stehenden Zweige mehr. |
+| Winter | Die gelbe Linie am Rand ist unterbrochen und unregelmäßig, Schnee liegt auf Wulst und Fläche (`h_winter_g1_oben.jpg`, `h_z25_winter.jpg`). Reste gelber Streifen an den Giebelkanten bleiben sichtbar; wenn das stört, später Schneedecke dort dicker. |
+| Rückseite | Bild `h_rueck_oben.jpg`: Die Dächer der Zeile stehen hinten ohne Überschneidung; die Wulst ragt weder in das Nachbardach noch in die Nachbarwand. Das Holzschindeldach des hinteren Nachbarn liegt im Bild vor der Zeile (Perspektive), ein Ineinanderragen ist nicht zu erkennen. Eine Augenhöhen-Ansicht von hinten gelang nicht (Kamera lag im Nachbardach), die Oben-Ansicht genügt. |
+| Prüfung | Blender-Prüfung ERGEBNIS OK (Überstand mit Fransen vorn 0,853 m, hinten 0,875 m, seitlich 0,233/0,240 m; Strahltests 0; Pixelstrahltest 25 Kameras × 135.000 Strahlen 0 Treffer). Bilder bei fester Lichtuhr 12 Uhr: `docs/modelle/strohdach_v3h/` (Sammelblatt: Augenhöhe vor dem Giebel, Zoom 25, Giebel nah aus Augenhöhe und von oben, Gesims nah, Winter, Rückseite). |
+
 ### Strohdach aus Tripo, Weg v3g: Dach weiter vor, dickerer Wulst, Heu-Fransen (Branch phase5/strohdach-tripo)
 
 Nutzer 08.12.2026 zu v3f: „Zuerst Fransen und Wulst nachbessern. Und das darfst du mit dem Gesims ruhig noch weiter weg von der Fassade, wenn das möglich ist. Dass das Dach weiter vorsteht vom Haus.“ `tripo_dach_v3.py --fassung=v3g`, Datei `strohdach_mensch_s1_v3g.glb` (16.250 Dreiecke, Fern 7.668; gleiche Textur `strohdach_tripo_albedo_v3d.jpg`), Standard im Spiel (`--strohdach=8` zeigt v3f, `7` v3e).
