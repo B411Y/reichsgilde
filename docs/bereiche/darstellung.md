@@ -416,6 +416,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | F5 Esse | Gemeint ist die Schmiede-Esse (Teamleiter 09.12.2026), nicht das Stuben-Herdfeuer (unverändert): `SchmiedeEsse()` nur im Raum `schmied_innen`, Flammen 3 cm hoch statt 22, Helligkeit 0,6, 9 Funken; Glut und Licht des Raums bleiben |
 | F6 Feuerkorb | Wachturm-Feuerkorb brennt und raucht nur nachts (so schon gebaut, `FesteFlammenStellen`); keine Änderung |
 | F1, F7 | nicht gebaut: F1 braucht Fensterbilder, F7 braucht den `[blitz]`-Log gegen `[feuer] Brand` im Fensterlauf (Werkzeug fehlte im PATH) |
+| F1 Flammen bei Tag (Nutzer 09.12.2026 „Alle Empfehlungen.“) | `flamme_sim.gdshader`: neuer Wert `tag_helligkeit = 1,4`; das Leuchten der Flamme wird mit `mix(1, 1,4, umgebung)` malgenommen (`umgebung` = `Feuer.Umgebung`, 0 Nacht … 1 Tag, in der Stadt aus der Dämmerung). Nachts Faktor 1, also unverändert; die Art-Helligkeiten (1,8 usw.) bleiben. Das Flammenmaterial gehört jetzt zu den Umgebungs-Materialien in `Feuer.UhrStellen`. Gesehen: Testszene Brand-Phasen bei Tag (heller, gelber, ohne Überstrahlen) und Köln mittags mit Blitzbrand |
+| Kamera im Vergleichslauf | Im sichtbaren Fenster liest die freie Kamera der Testszene die echte Maus und Tastatur; im Lauf `dach_leicht` (v5) war sie nach dem Start (vor dem ersten Foto) verdreht und blieb es. Neue Startoption `--feuerfest=1` (Testszene): Kamera ohne Eingabe und ohne eigenes `_Process`, Ansicht bleibt die der Sicht. Alle Vergleichsläufe laufen damit |
 
 ### Ecke ohne Eckhaus (Branch phase5/ecke-giebelhaus, 05.12.2026)
 

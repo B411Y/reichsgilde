@@ -272,6 +272,7 @@ Die Testszene `scenes/Feuertest.tscn` (`Feuertest.cs`) zeigt die Feuerarten nebe
 | `--feuertag` | `1` | Tageslicht; ohne die Option ist es Nacht | Feuer |
 | `--feuerdach` | `leicht\|leicht2` | welches Flipbook die Dachflammen zeigen (nur zum Vergleich): ohne Angabe das alte `flamme_dach`, sonst `flamme_dach_leicht` bzw. `flamme_dach_leicht2`; gilt in der Testszene und im Spiel (Dachbrand, Dachherd), nicht für Fenster und wild; `Feuer.DachFassung` | Feuer |
 | `--feuerminute` | `<Minuten>` | Brand-Ablauf (`--feuerpaar=9`) bleibt auf dieser Minute seit dem Ausbruch stehen (60 = Vollbrand) statt im Kreis zu laufen; für Vergleichsbilder und Videos | Feuer |
+| `--feuerfest` | `1` | Testszene: die freie Kamera nimmt weder Maus noch Tastatur an und bleibt auf der Ansicht der Sicht (für Vergleichsbilder im sichtbaren Fenster, wo Eingaben des Nutzers die Kamera sonst verdrehen) | Feuer |
 | `--feuerzeigen` | `0` | nur die Aufbauten, ohne Feuer, für den Vergleich der Bildrate; Taste `T` | Feuer |
 | `--feuerlicht` | `0\|1` | die Lichter der Feuer aus oder an | Feuer |
 | `--feuerfackeln` | `<n>` | (Messung: statt der Feuerarten `n` Fackeln im Raster, 10 je Reihe; Standardsicht `stadt`) und `--feuerlichter=<m>` (nur die ersten `m` Fackeln leuchten mit einem echten Licht) | Feuer |

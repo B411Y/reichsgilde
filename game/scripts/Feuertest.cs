@@ -117,6 +117,15 @@ public partial class Feuertest : Node
         OberflaecheBauen();
         TagNachtSetzen();
         SichtSetzen();
+        if (Option("feuerfest", "0") == "1")
+        {
+            // Kamera festgenagelt (für Vergleichsbilder): Die freie Kamera liest die echte Maus und Tastatur; im sichtbaren Fenster
+            // dreht ein Handgriff des Nutzers sie, bevor das Foto kommt (09.12.2026: dach_leicht stand anders als dach_alt, die Kamera war
+            // nach dem Start konstant verdreht). Ohne Eingabe und ohne eigenes _Process bleibt die Ansicht der Sicht.
+            _kamera.SetProcessInput(false);
+            _kamera.SetProcessUnhandledInput(false);
+            _kamera.SetProcess(false);
+        }
         if (_zyklusSekunden > 0) ZyklusBauen();
         ZeigenSetzen();
         GD.Print("[feuer] Brandverlauf (Minute: Phase, Flamme, Glut, Rauch, Licht): " + string.Join("; ", new[] { 0f, 6f, 14f, 30f, 60f, 90f, 105f, 118f, 125f, 150f, 250f, 300f, 330f }.Select(m =>
