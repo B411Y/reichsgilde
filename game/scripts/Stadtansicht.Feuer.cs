@@ -830,11 +830,30 @@ public partial class Stadtansicht
         _herdfeuer.Form = FeuerForm.Flamme;
         _herdfeuer.RauchMenge = 0f;
         _herdfeuer.Zungen = 4;
-        _herdfeuer.Hoehe = 0.11f; // F5 (Nutzer 09.12.2026): die Esse glüht eher, als dass sie lodert – nur noch ein niedriges Flackern über der Glut, dafür mehr Funken
-        _herdfeuer.Funken = 7;
         _herdfeuer.Helligkeit = 1.1f; // im hellen Raum genügt weniger, sonst wird die Esse ein Fleck im Bloom
         return _herdfeuer;
     }
+
+    /// <summary>
+    /// Die Esse der Schmiede (F5, Nutzer 09.12.2026): Sie glüht eher, als dass sie lodert – die niedrigen Flammen sind bis auf ein Flackern von 3 cm weg, es bleiben
+    /// die Glut des Modells, viele Funken und das flackernde Licht (das Licht der Glut stellt der Raum).
+    /// </summary>
+    private static FeuerArt? _schmiedeEsse;
+    private static FeuerArt SchmiedeEsse()
+    {
+        if (_schmiedeEsse is not null) return _schmiedeEsse;
+        _schmiedeEsse = (FeuerArt)Herdfeuer().Duplicate();
+        _schmiedeEsse.Bezeichnung = "Schmiedeesse";
+        _schmiedeEsse.Hoehe = 0.03f;
+        _schmiedeEsse.Zungen = 2;
+        _schmiedeEsse.Helligkeit = 0.6f;
+        _schmiedeEsse.Funken = 9;
+        _schmiedeEsse.FunkenHoehe = 6f;
+        return _schmiedeEsse;
+    }
+
+    /// <summary>Ist es der Innenraum der Schmiede (<c>schmied_innen</c>)? Nur dort gilt <see cref="SchmiedeEsse"/>.</summary>
+    internal static bool IstSchmiedeRaum(string datei) => datei.Contains("schmied", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Das Feuer unter einem Kessel (Braukessel, Brennblase, Kessel des Alchimisten und des Parfumeurs): wie das Herdfeuer, aber höher und breiter, damit die Zungen
@@ -1153,7 +1172,7 @@ public partial class Stadtansicht
                         // Glutbett einer Esse oder eines Herds: niedrige Flammen über der Mitte
                         var kessel = IstKesselTeil(wurzel, teil);
                         flamme = Feuer.Neu(FeuerVorgabe.Esse, false, (Streuung(essen + 3, 77) & 0xFFFF) / 65535f, Mathf.Clamp(Mathf.Min(g.X, g.Z) / 0.75f, 0.9f, kessel ? 1.35f : 1.25f));
-                        flamme.Art = kessel ? Kesselfeuer() : Herdfeuer();
+                        flamme.Art = kessel ? Kesselfeuer() : IstSchmiedeRaum(datei) ? SchmiedeEsse() : Herdfeuer();
                         ort = new Vector3(b.Mitte.X, b.Max.Y + (kessel ? 0.07f : 0f), b.Mitte.Z); // unter dem Kessel liegt Holz auf der Glut: die Zungen beginnen darüber
                         essen++;
                     }

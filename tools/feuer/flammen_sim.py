@@ -134,6 +134,10 @@ for _name in LEICHT:
     _v["stich_brennstoff"] = round(_v["stich_brennstoff"] * LEICHT[_name], 2)
     VARIANTEN[_name + "_leicht"] = _v
 
+# Zweiter Lauf fürs Dach (Nutzer 09.12.2026): Dort zogen die Stichflammen die Flamme als Säule hoch, nicht der Brennstoff. Darum zusätzlich
+# weniger Auftrieb (Wärme-Auftrieb 3,0 -> 2,0) und langsamere Stichflammen (Tempo 17 -> 10), Brennstoff wie dach_leicht.
+VARIANTEN["dach_leicht2"] = {**VARIANTEN["dach_leicht"], "auftrieb_waerme": 2.0, "stich_tempo": 10.0}
+
 # Farbe eines Würfelchens nach seiner Flammenstärke f (0 … 1): schwach dunkelrot, stark gelb bis weißgelb (linear, vor der Sättigung)
 F_STELLEN = [0.00, 0.20, 0.45, 0.70, 0.90, 1.00]
 F_FARBEN = np.array([
