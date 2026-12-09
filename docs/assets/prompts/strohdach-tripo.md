@@ -59,4 +59,4 @@ Prüfung: `tools/modelle/neubau/tripo_dach_pruefung.py`.
 
 ## Weg v3h (Teamleiter 09.12.2026, Nutzer will „grisselig“)
 
-`tripo_dach_v3.py --fassung=v3h`: Geometrie wie v3g, nur die Fransen: 2 bis 3 Büschel je Kantenstück aus 5 bis 10 Halmen, Längen 0,08 bis 0,45 m, Ansatz an der vorderen unteren Wulst, Richtung nach außen und unten, keine Halme nach oben, 10 Prozent der Kantenstücke ohne Fransen. Kein Tripo-Aufruf.
+`tripo_dach_v3.py --fassung=v3h`: Geometrie wie v3g, nur die Fransen: 2 bis 3 Büschel je Kantenstück aus 5 bis 10 Halmen, Längen 0,08 bis 0,45 m, Ansatz auf der Wulstoberfläche (Ringe 2 bis 9, vorn oben bis unten), Richtung nach außen und unten (Knick bei flachen Halmen kann die Spitze um höchstens etwa 2 cm anheben), keine Halme nach oben, 10 Prozent der Kantenstücke ohne Fransen. Kein Tripo-Aufruf.

@@ -32,7 +32,7 @@ public partial class Stadtansicht
     /// <summary>Startoption <c>--strohdach=0</c>: die alte Deckung aus dem Trim-Sheet statt des Tripo-Strohdachs (zum Vergleichen).</summary>
     private static readonly bool StrohdachAus = NeubauOption("--strohdach") == "0";
     /// <summary>
-    /// Datei des Strohdachs: Standard <c>strohdach_&lt;satz&gt;_v3d.glb</c> (Tripo-Dach 1:1 aufgesetzt, Stroh an den Ortgängen gerade abgeschnitten und mit einer Strohwulst abgeschlossen, Firsttrog mit unserer Balkentextur, <c>tripo_dach_v3.py --fassung=v3d</c>; <c>--strohdach=5</c> = v3c, <c>4</c> = v3b);
+    /// Datei des Strohdachs: Standard <c>strohdach_&lt;satz&gt;_v3h.glb</c> (Tripo-Dach 1:1 aufgesetzt, Holzgesims und Strohwulst mit Heu-Fransen am Ortgang, <c>tripo_dach_v3.py --fassung=v3h</c>; <c>--strohdach=9</c> = v3g, <c>8</c> = v3f, <c>7</c> = v3e, <c>6</c> = v3d, <c>5</c> = v3c, <c>4</c> = v3b);
     /// <c>--strohdach=3</c> die dritte (<c>_v3</c>, Stirnbretter mit Strohmuster, Stroh am Ortgang bis unter die Giebelkante), <c>--strohdach=2</c> die zweite Fassung (<c>_v2</c>, Saum nur 15 cm über der Wand, Tripo-Schornstein), <c>--strohdach=1</c> die erste (Hautübertrag, ohne Zusatz).
     /// </summary>
     private static readonly string StrohdachSuffix = NeubauOption("--strohdach") switch { "1" => "", "2" => "_v2", "3" => "_v3", "4" => "_v3b", "5" => "_v3c", "6" => "_v3d", "7" => "_v3e", "8" => "_v3f", "9" => "_v3g", _ => "_v3h" };
