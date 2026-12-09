@@ -68,6 +68,7 @@ public partial class Stadtansicht
         StrahlNachfuehren(delta);
         if (!w.Blitz.IstAktiv) { _blitzeGesehen = true; return; }
         var einschlaege = w.Blitz.Einschlaege;
+        BrandspruengeAktualisieren(w, jetzt, bruchteil); // das Übergreifen aufs Nachbarhaus ankündigen (Stadtansicht.Brandsprung.cs)
         foreach (var e in einschlaege)
         {
             if (!_blitze.TryGetValue(e, out var a))
