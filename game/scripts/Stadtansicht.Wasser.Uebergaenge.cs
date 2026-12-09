@@ -151,6 +151,17 @@ public partial class Stadtansicht
         public required Func<float, float?> Hoehe { get; init; }
         public required Rect2 Rahmen { get; init; }
 
+        /// <summary>So viel (m) sinken Figuren hier ein (Waten in einer Furt); 0 auf Brücken, Stegen und der Fähre.</summary>
+        public float Waten { get; init; }
+
+        /// <summary>Wie tief eine Figur am Ort einsinkt: <see cref="Waten"/>, an den beiden Enden des Streifens (dem Ufer) weich ansteigend.</summary>
+        public float WatenBei(Vector2 p)
+        {
+            if (Waten <= 0f || HoeheBei(p) is null) return 0f;
+            var u = (p - Start).Dot(Richtung);
+            return Waten * Mathf.SmoothStep(0f, 1f, Mathf.Clamp(Mathf.Min(u, Laenge - u) / WatenRampe, 0f, 1f));
+        }
+
         public float? HoeheBei(Vector2 p)
         {
             if (!Rahmen.HasPoint(p)) return null;
@@ -163,12 +174,22 @@ public partial class Stadtansicht
 
     private readonly List<Fahrflaeche> _fahrflaechen = new();
 
-    private void FahrflaecheMerken(Vector2 start, Vector2 richtung, float laenge, float halb, Func<float, float?> hoehe)
+    private void FahrflaecheMerken(Vector2 start, Vector2 richtung, float laenge, float halb, Func<float, float?> hoehe, float waten = 0f)
     {
         var quer = new Vector2(-richtung.Y, richtung.X) * halb;
         var ende = start + richtung * laenge;
         var rahmen = new Rect2(start + quer, Vector2.Zero).Expand(start - quer).Expand(ende + quer).Expand(ende - quer);
-        _fahrflaechen.Add(new Fahrflaeche { Start = start, Richtung = richtung, Laenge = laenge, Halb = halb, Hoehe = hoehe, Rahmen = rahmen });
+        _fahrflaechen.Add(new Fahrflaeche { Start = start, Richtung = richtung, Laenge = laenge, Halb = halb, Hoehe = hoehe, Rahmen = rahmen, Waten = waten });
+    }
+
+    /// <summary>Wie tief (m) eine Figur an der Stelle im Wasser einer Furt einsinkt (Waten, Nutzer 09.12.2026: nur die Höhe, keine Animation); sonst 0.</summary>
+    private float WatTiefe(float x, float z)
+    {
+        if (_fahrflaechen.Count == 0) return 0f;
+        var p = new Vector2(x, z);
+        foreach (var f in _fahrflaechen)
+            if (f.Waten > 0f && f.WatenBei(p) is var w and > 0f) return w;
+        return 0f;
     }
 
     /// <summary>Die Höhe eines Decks (Brücke, Steg, Fähre) an der Stelle – null, wenn dort keins ist.</summary>
@@ -286,6 +307,9 @@ public partial class Stadtansicht
     /// <summary>Bis zu diesem Abstand (Meter) sucht <see cref="FurtBoden"/> den höchsten Punkt des Bodens – eine Zelle des Rasters (2 m), so fällt kein Dreieck des Weges in eine Grube.</summary>
     private const float FurtUmkreis = 2f;
 
+    /// <summary>Waten: So tief (m) sinken Figuren in der Furt ein (das Wasser steht 3 cm über dem Weg); sie erreichen es auf <see cref="WatenRampe"/> Metern ab dem Streifenrand.</summary>
+    private const float WatenEinsinken = 0.06f, WatenRampe = 1.5f;
+
     private IReadOnlyList<Wasserquerung>? _furtenVon;
     private readonly List<(Vector2 A, Vector2 Richtung, float Laenge, float Halb, Rect2 Rahmen)> _furtStreifen = new();
 
@@ -351,7 +375,7 @@ public partial class Stadtansicht
         var d = (b - a) / laenge;
         // Figuren und Karren gehen auf dem Weg durch die Furt (nicht in den Gruben des Rasters)
         var start = a - d * FurtZugabe;
-        FahrflaecheMerken(start, d, laenge + 2 * FurtZugabe, (float)q.Breite / 2 + 0.5f, u => FurtBoden(start.X + d.X * u, start.Y + d.Y * u));
+        FahrflaecheMerken(start, d, laenge + 2 * FurtZugabe, (float)q.Breite / 2 + 0.5f, u => FurtBoden(start.X + d.X * u, start.Y + d.Y * u), WatenEinsinken);
         float h0 = 0, h1 = 0;
         var phi = StromabDrehung(form, ref a, ref b, ref d, ref h0, ref h1);
         var gruppe = new Node3D { Name = "Furt_" + q.GewaesserName };

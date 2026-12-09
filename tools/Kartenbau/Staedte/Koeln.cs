@@ -183,6 +183,23 @@ public sealed partial class Koeln : Stadtskript
         Huegel(P(450, 360), 170, 26);
         Huegel(P(340, 470), 140, 20);
         Huegel(P(-330, 480), 140, 10);
+        DuffesbachBett();
+    }
+
+    /// <summary>
+    /// Bett des Duffesbachs bis zum Rhein (Nutzer 09.12.2026, „Wasser W1–W5 nach Empfehlung“): Der Bach lag bis zur Mündung auf dem Spiegel −0,45 m, der Rhein
+    /// auf −1,00 m, die Fläche des Baches fiel in der Darstellung 0,55 m auf den Fluss hinab. Das Gelände unter den letzten rund 30 m des Baches sinkt
+    /// darum gleichmäßig von 0 auf −0,6 m (kleine Ebnungen mit Zielhöhe, weich überlappt); der Kern legt den Spiegel dann von selbst auf −1,0 m,
+    /// und der Bach mündet auf der Höhe des Flusses.
+    /// </summary>
+    private void DuffesbachBett()
+    {
+        var stufen = new (double X, double Z, double Hoehe)[]
+        {
+            (30, 166.8, -0.06), (36, 167.2, -0.2), (42, 167.4, -0.36), (48, 167.7, -0.5), (54, 168, -0.62),
+        };
+        foreach (var (x, z, hoehe) in stufen)
+            E.GelaendePinseln(new Pinsel(Pinselart.Ebnen, 6, 1, Kante: 0.8, Zielhoehe: hoehe), new[] { P(x, z) });
     }
 
     // ── Mauern ───────────────────────────────────────────────────────────────

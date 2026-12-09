@@ -84,6 +84,7 @@ uniform float depth_offset = -0.75;
 uniform float refraction = 0.075;
 uniform float tiefe_fest = 0.6;        // Tiefenanteil ohne Tiefentextur und ohne Uferwerte im Netz
 uniform float rauheit = 0.2;
+uniform float grund_dunkel = 0.55;    // wie stark der Grund unter dem Wasser zu nassem Kies und Schlamm dunkelt (0 = Wiese wie gezeichnet), mit dem Abstand vom Ufer
 uniform float himmel_staerke = 0.5;    // Himmelsspiegelung (Fresnel) aus wetter_himmel
 uniform float himmel_grund = 0.0;      // Grundspiegelung des Himmels, wenn die Szene keinen Himmel zum Spiegeln hat (Spiel: nur eine Hintergrundfarbe); die Kräusel modulieren sie
 
@@ -413,7 +414,12 @@ void fragment() {
 	ref_normalmap = normalize(vertex_tangent * ref_normalmap.x + vertex_binormal * ref_normalmap.y + vertex_normal * ref_normalmap.z);
 	vec2 ref_uv = SCREEN_UV + (ref_normalmap.xy * refraction) / max(-VERTEX.z, 0.5);
 	vec3 screen_color = textureLod(SCREEN_TEXTURE, ref_uv, depth_blend_pow * 2.5).rgb;
-	vec3 color = mix(screen_color * dye_color, dye_color * 0.25, depth_blend_pow * 0.5);
+	// Gewässergrund (Nutzer 09.12.2026): Unter flachem Wasser zeichnet der Boden noch die grüne Wiese; Grund ist aber nasser Kies und Schlamm: mit der
+	// Entfernung vom Ufer (Uferabstand im Netz, sonst Wassertiefe) dunkler, entsättigter, bräunlicher – am Ufer selbst bleibt die Wiese
+	float grund_naehe = ufer_im_netz > 0.5 ? ufer / 1.2 : lot_tiefe / 0.6;
+	vec3 grund_nass = vec3(dot(screen_color, vec3(0.3, 0.5, 0.2))) * vec3(1.0, 0.92, 0.8) * 0.6;
+	vec3 grund_gesehen = mix(screen_color, grund_nass, smoothstep(0.0, 1.0, grund_naehe) * grund_dunkel);
+	vec3 color = mix(grund_gesehen * dye_color, dye_color * 0.25, depth_blend_pow * 0.5);
 	grund_farbe = screen_color; // der Grund (für Eis, das am Ufer auf ihm aufliegt; dort ist das Wasser flach und kaum gebrochen)
 #else
 	// Ohne Bildschirmtextur steht statt des Grundes ein mittleres Grau dahinter (so hell wie der Grund unter Wasser in Hoch); das Flache wird durchsichtig (ALPHA)
