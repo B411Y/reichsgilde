@@ -20,7 +20,8 @@ static class FuellhausStoffTests
             foreach (var zeile in new[] { "vec3(0.0, 0.45 + 0.9 * step(0.001, wetter_dach), 0.0)", "schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)))" })
                 Pruefe.Wahr(shader.Contains(zeile), "gleiche Grenzwerte: " + zeile);
             Pruefe.Wahr(File.ReadAllText(Path.Combine(Spielordner(), "assets", "shader", "wetter.gdshaderinc")).Contains("if (reihe <= 0.0) fein = 0.0;"), "Reihenhöhe 0 gibt die geschlossene Schneedecke");
-            Pruefe.Wahr(File.ReadAllText(Path.Combine(Spielordner(), "scripts", "Stadtansicht.Fuellhaeuser.cs")).Contains("res://assets/shader/eckplatz.gdshader") && File.Exists(Path.Combine(Spielordner(), "assets", "shader", "eckplatz.gdshader")), "Eckplatz trägt das Wetter (Schnee im Winter)");
+            var eck = File.ReadAllText(Path.Combine(Spielordner(), "scripts", "Stadtansicht.Fuellhaeuser.cs"));
+            Pruefe.Wahr(eck.Contains("new Decal") && !eck.Contains("new PlaneMesh") && eck.Contains("EckPflasterJahreszeit"), "Eckplatz: keine Bodenplatte, Pflaster als Decal, im Winter liegt der Schnee der Karte");
             Pruefe.Wahr(shader.Contains("AO = mix(texture(ao_tex, UV2).r, 1.0, schnee)"), "Schnee deckt die gebackene Verdeckung");
             Pruefe.Wahr(shader.Contains("uniform vec3 russ_tint") && shader.Contains("uniform float wetter_an"), "Ruß und Innenansicht");
         }),
