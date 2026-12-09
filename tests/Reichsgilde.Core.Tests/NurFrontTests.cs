@@ -89,8 +89,13 @@ static class NurFrontTests
             Pruefe.Wahr(gebaut > 0, "an der Front gebaut");
             var ki = w.KiAnmelden(Reich(w, "Haus Spaet"), new KiProfil(MaxBetriebe: 1));
             Pruefe.Gleich(0, w.Bauen.Frontorte(ki.Konto, vorlage).Count);
-            Pruefe.Wahr(w.Bauen.Bauorte(ki.Konto, vorlage).Count > 0, "auf dem Raster wäre noch Platz (sonst prüft der Test nichts)");
+            Pruefe.Gleich(0, w.Bauen.Bauorte(ki.Konto, vorlage).Count, "Bauorte sind mit Zeilen die Frontorte (H12 Schritt 3)");
             Pruefe.Gleich(0, ki.KiBauorte(vorlage, double.MaxValue).Count);
+            // die freie Form auf dem Raster gibt es mit Zeilen nicht mehr (H12 Schritt 3)
+            var frei = w.Bauen.Einrasten(vorlage with { X = 0, Z = 0 });
+            Pruefe.Gleich(Bauwesen.KeineZeileText, w.Bauen.PlatzVerboten(frei));
+            Pruefe.Gleich(Bauwesen.KeineZeileText, w.Bauen.BauVerboten(ki.Konto, frei));
+            Pruefe.Wahr(!w.Ausfuehren(ki.Konto, frei).Erfolg, "kein Bau auf dem Raster");
         }),
     };
 }

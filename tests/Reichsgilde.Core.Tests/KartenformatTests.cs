@@ -261,8 +261,11 @@ static class KartenformatTests
             Pruefe.Gleich(Bauzustand.Werkstatt, g.Zustand);
             Pruefe.Gleich(Betriebsart.Schaenke, g.Betriebsart);
             Pruefe.Wahr(w2.Karte!.Bauzonen.Any(z => z.Enthaelt(g.Grundriss.X, g.Grundriss.Z)), "in einer Bauzone");
-            Pruefe.Wahr(w2.Bauen.PlatzVerboten(new WerkstattBauen(Betriebsart.Giesserei, g.Grundriss.X, g.Grundriss.Z, g.Grundriss.Drehung))?.Contains("Schänke an der Ostgasse") == true,
-                "Der Platz ist belegt");
+            // mit Häuserzeilen (H12) an einer Front im Stadtinneren; dort baut kein anderer mehr
+            Pruefe.Wahr(g.Front is not null && g.Parzellen.Count > 0, "an der Front");
+            var erstes = g.Parzellen[0];
+            var dort = new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0) { Front = new Frontstelle(erstes.Parzelle, erstes.Von) };
+            Pruefe.Wahr(w2.Bauen.PlatzVerboten(dort)?.Contains("Schänke an der Ostgasse") == true, $"Der Platz ist belegt ({w2.Bauen.PlatzVerboten(dort)})");
             Pruefe.Wahr(w2.Betriebe.Any(b => b.Name == "Schänke an der Ostgasse" && b.Konto.Inhaber == spieler.Inhaber), "Der Betrieb arbeitet weiter");
 
             // Noch einmal speichern und laden: dasselbe Grundstück, kein zweites.

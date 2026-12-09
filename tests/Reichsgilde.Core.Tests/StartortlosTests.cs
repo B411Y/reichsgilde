@@ -234,7 +234,8 @@ static class StartortlosTests
             Pruefe.Wahr(hausorte.Count > 100 && hausorte.All(o => o is WohnhausBauen { Stufe: 0 } && w.Bauen.BauVerboten(spieler, o) is null), "Startorte für das Wohnhaus");
             Pruefe.Gleich(0, w.Bauen.Bauorte(spieler, new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0)).Count);
             Pruefe.Wahr(w.Ausfuehren(spieler, new WerkstattBauen(Betriebsart.Giesserei, hausorte[0].X, hausorte[0].Z, 0)).Meldung.Contains("zuerst den Platz für das Wohnhaus"), "Reihenfolge");
-            Pruefe.Wahr(!w.Ausfuehren(spieler, hausorte[0] with { X = hausorte[0].X + 1 }).Erfolg, "neben dem Raster geht auch die Startform nicht");
+            var ohneFront = w.Ausfuehren(spieler, hausorte[0] with { Front = null }); // H12: die freie Form gibt es mit Zeilen nicht mehr, auch nicht am Start
+            Pruefe.Wahr(!ohneFront.Erfolg && ohneFront.Meldung.Contains(Bauwesen.KeineZeileText), $"ohne Front geht auch die Startform nicht ({ohneFront.Meldung})");
             var hausort = hausorte[hausorte.Count / 2];
             var v = w.Bauen.Vorschau(spieler, hausort);
             Pruefe.Gleich((0.0, 0, (string?)null), (v.Kosten, v.BauzeitMinuten, v.Verboten));
@@ -247,7 +248,10 @@ static class StartortlosTests
             Pruefe.Wahr(wahl is { WohnhausOffen: false } && wahl.Vorlage == new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0), "dann die Werkstatt");
             Pruefe.Wahr(w.Ausfuehren(spieler, hausorte[0]).Meldung.Contains("jetzt den Platz für die Werkstatt"), "kein zweites Wohnhaus");
             var werkorte = w.Bauen.Startorte(spieler);
-            Pruefe.Wahr(werkorte.Count > 50 && werkorte.All(o => !w.Bauen.Grundriss(o).Ueberlappt(w.Bauen.Wohnhaus(spieler)!.Grundriss)), "Startorte für die Werkstatt, nicht auf dem Wohnhaus");
+            // seit H12 an den Fronten: nicht auf dem Wohnhaus heißt dort PlatzVerboten („Hier steht schon …“, Vorplätze dürfen sich berühren)
+            Pruefe.Wahr(werkorte.Count > 50 && werkorte.All(o => o.Front is not null && w.Bauen.BauVerboten(spieler, o) is null
+                                                                 && !Bauwesen.RechteckVon(w.Bauen.Wohnhaus(spieler)!).Ueberlappt(w.Bauen.RechteckVon(o) is var r ? r with { Ax = r.Ax + r.Tx * 2, Az = r.Az + r.Tz * 2, Tiefe = r.Tiefe - 2 } : r)),
+                $"Startorte für die Werkstatt, nicht auf dem Wohnhaus ({werkorte.Count})");
             Pruefe.Wahr(!w.Ausfuehren(spieler, new WerkstattBauen(Betriebsart.Tischlerei, werkorte[0].X, werkorte[0].Z, werkorte[0].Drehung)).Erfolg, "nur die Werkstatt des eigenen Berufs");
 
             // mittendrin speichern und laden: Die Wahl bleibt offen

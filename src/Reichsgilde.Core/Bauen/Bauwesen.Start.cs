@@ -135,7 +135,8 @@ public sealed partial class Bauwesen
     /// Bauherrn und ohne Abriss-Geld (die Kulissen weichen am Start kostenlos) und auch auf Füllhaus-Parzellen (wie <see cref="Startstellen"/>).
     /// Leer ohne Zeilen. Zu jeder Stelle die Fläche, die sie belegt, und dieselbe Fläche mit dem Abstand der Einzelhäuser zu beiden Seiten.
     /// </summary>
-    internal List<(BauBefehl Ort, Rechteck Flaeche, Rechteck Weit)> Startfrontorte(BauBefehl vorlage)
+    /// <param name="nurInnen">Falsch: Stellen an allen Fronten (Kern bis Vorstadt) – für Werkstätten ohne Platz nach dem Laden (<see cref="OhnePlatzEinordnen"/>).</param>
+    internal List<(BauBefehl Ort, Rechteck Flaeche, Rechteck Weit)> Startfrontorte(BauBefehl vorlage, bool nurInnen = true)
     {
         var orte = new List<(BauBefehl, Rechteck, Rechteck)>();
         if (!IstAktiv || FrontIndex() is not { } fi || Mass(vorlage) is not { } m) return orte;
@@ -146,7 +147,7 @@ public sealed partial class Bauwesen
                 if (_platzsuche is null || !_platzsuche.Fuer(Karte!)) _platzsuche = new Platzsuche(Karte!);
                 foreach (var (stelle, r) in Frontstellen(fi.Fronten, m.Breite, vorlage).ToList())
                 {
-                    if (FrontParzelle(stelle.Parzelle) is not { } fp || !ImStadtinneren(fp.Parzelle.Lage)) continue;
+                    if (FrontParzelle(stelle.Parzelle) is not { } fp || (nurInnen && !ImStadtinneren(fp.Parzelle.Lage))) continue;
                     var b = vorlage with { Front = stelle, X = r.X, Z = r.Z, Drehung = r.Umschliessend().Drehung };
                     if (PlatzVerboten(b, _platzsuche) is not null) continue;
                     var a = fp.Abschnitt.Zeile ? 0 : Zeilendaten!.EinzelAbstand;
