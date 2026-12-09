@@ -47,7 +47,7 @@ from holzlage import Holzlage, kasten as holzkasten        # noqa: E402  (eine H
 WURZEL = os.path.dirname(os.path.dirname(os.path.dirname(HIER)))
 ZIEL_MODELL = os.path.join(WURZEL, "game", "assets", "modelle", "gebaeude", "zeilen")
 EZ = Vector((0, 0, 1))
-FELDSTEIN = False        # Schalter (Aufruf --feldstein): Sockel aus einzelnen Feldsteinen statt flacher Bruchsteinflaeche
+FELDSTEIN = True         # Standard an (Nutzer 09.12.2026 "sockel ok"): Sockel aus einzelnen Feldsteinen; Aufruf --ohne-feldstein baut die flache Bruchsteinflaeche
 
 
 class Teil(_Teil):
@@ -1507,7 +1507,7 @@ def main():
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz = opt.get("satz", "mensch_s1")
     global FELDSTEIN, ZIEL_MODELL
-    FELDSTEIN = "feldstein" in opt
+    FELDSTEIN = "ohne-feldstein" not in opt
     if opt.get("ziel"): ZIEL_MODELL = opt["ziel"]        # Probe-GLB ausserhalb des Repos
     stil(satz)
     gruppe = f"zeile_{satz}"

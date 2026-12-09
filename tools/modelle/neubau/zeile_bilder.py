@@ -1,7 +1,7 @@
 """Kontrollbilder der Haeuserzeilen (Blender): baut die Module eines Satzes (zeile_module.py) und stellt daraus die Probezeile mit Ecke
 nach derselben Nachbarregel wie das Spiel (game/scripts/Stadtansicht.Zeilen.cs) zusammen.
 
-    blender -b --python tools/modelle/neubau/zeile_bilder.py -- --satz=mensch_s1 --bilder=<ordner> [--pixel=1,2,3] [--naht=1] [--feldstein]
+    blender -b --python tools/modelle/neubau/zeile_bilder.py -- --satz=mensch_s1 --bilder=<ordner> [--pixel=1,2,3] [--naht=1] [--ohne-feldstein]
 
 Bilder: Zeile mit Ecke von der Kreuzung (Zoom 25, 50, 100 m), Ego-Blick an der Ecke; mit --pixel zusaetzlich eine Rechenvorschau des
 Pixel-Looks (Bild in 1/2 bzw. 1/3 der Aufloesung gerechnet und hart hochgezogen – nur die Aufloesung, ohne Stufenlicht, Umrisse,
@@ -132,7 +132,7 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz = opt.get("satz", "mensch_s1")
-    Z.FELDSTEIN = "feldstein" in opt                     # Feldsteinsockel (feldstein.py), Standard aus
+    Z.FELDSTEIN = "ohne-feldstein" not in opt             # Feldsteinsockel (feldstein.py), Standard an
     Z.stil(satz)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if bpy.context.scene.world is None: bpy.context.scene.world = bpy.data.worlds.new("Welt")

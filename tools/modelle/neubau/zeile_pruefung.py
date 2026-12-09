@@ -1,6 +1,6 @@
 """Modulpruefung der Haeuserzeilen (modulares Wohnhaussystem): prueft die exportierte GLB eines Satzes und seinen AO-Atlas.
 
-    blender -b --factory-startup --python tools/modelle/neubau/zeile_pruefung.py -- --satz=mensch_s1 [--raster=0.03] [--nur=naht] [--feldstein]
+    blender -b --factory-startup --python tools/modelle/neubau/zeile_pruefung.py -- --satz=mensch_s1 [--raster=0.03] [--nur=naht] [--ohne-feldstein]
 
 Geprueft wird, was das Spiel laedt (game/assets/modelle/gebaeude/zeilen/zeile_<satz>.glb), nicht der Bau im Speicher:
 
@@ -57,11 +57,11 @@ WOHNHAUS_HOECHSTENS = 8000                    # allgemeine Hoechstgrenze fuer Wo
 
 
 # Zuschlag fuer den Feldsteinsockel (feldstein.py, Nutzer 08.12.2026: bis etwa 600 Dreiecke je 8-m-Seite): je Modul so viele Dreiecke mehr,
-# im Haus bis zu 2.300 (Aufruf mit --feldstein)
+# im Haus bis zu 2.300 (Standard; mit --ohne-feldstein entfaellt er)
 SOCKEL_PLUS = {"k_g4": 700, "k_g6": 900, "k_g8": 1200, "k_t6": 900, "k_t8": 1200, "eck": 1400, "seite_blind": 600, "seite_offen": 600,
                "kappe_offen": 600}
 SOCKEL_PLUS_HAUS = 2300
-MIT_FELDSTEIN = False
+MIT_FELDSTEIN = True
 
 
 def grenzen_dreiecke():
@@ -78,7 +78,7 @@ KOERPER = ["k_g4", "k_g6", "k_g8", "k_t6", "k_t8"]
 AO_MITTEL, AO_DUNKEL, DUNKEL_ANTEIL = 0.45, 0.12, 0.10
 # Mit Feldsteinsockel liegt die flache Mauerebene (Fugengrund, 2,5 cm hinter den Steinen) vollstaendig im Schatten der Steine und backt
 # schwarz; sie ist nie zu sehen, zaehlt aber nach der Flaeche. Grosse Seitenflaechen (seite_offen, kappe_offen) kommen so von rund 10 auf
-# bis 16 Prozent. Die Grenze steigt deshalb mit --feldstein auf 20 Prozent; sichtbar dunkle Flaechen faengt weiter die mittlere Verdeckung ab.
+# bis 16 Prozent. Die Grenze steigt deshalb ohne --ohne-feldstein auf 20 Prozent; sichtbar dunkle Flaechen faengt weiter die mittlere Verdeckung ab.
 DUNKEL_ANTEIL_FELDSTEIN = 0.20
 NAHT_MIN = 4
 FALL = ""             # --fall=k_t6|eck: nur diese Nachbarschaft
@@ -361,7 +361,7 @@ def main():
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz = opt.get("satz", "mensch_s1")
     global MIT_FELDSTEIN
-    MIT_FELDSTEIN = "feldstein" in opt
+    MIT_FELDSTEIN = "ohne-feldstein" not in opt
     Z.stil(satz)
     if "selbsttest" in opt:
         falsch = selbsttest(float(opt.get("raster", "0.03")))
