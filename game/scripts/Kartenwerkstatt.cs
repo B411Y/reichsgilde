@@ -1080,6 +1080,7 @@ public partial class Kartenwerkstatt : Node
                                 : _stadt.FelsKatalog.Finde(wert) is not null ? wert : throw new ArgumentException($"pinsel: unbekannte Vorlage „{wert}“.");
                             break;
                         case "verbinden": _stadt.FelsVerbinden = wert == "an"; break; // P5
+                        case "zufallswerte": _felsLageZufallOffen = wert == "an"; break; // D4: Abschnitt „Zufallswerte“ der gewählten Stücke aufgeklappt (für Klicktests vor dem wahl:-Schritt)
                         case "formen":
                             _stadt.FelsFormen.Clear();
                             _stadt.FelsFormen.AddRange(wert.Split('+', StringSplitOptions.RemoveEmptyEntries)
@@ -1089,7 +1090,7 @@ public partial class Kartenwerkstatt : Node
                             _stadt.FelsHoehenbereich = wert == "aus" ? null : new Felsbereich(Zahl(wert.Split('/')[0]), Zahl(wert.Split('/')[1]));
                             break;
                         default:
-                            throw new ArgumentException($"pinsel: unbekanntes Feld „{name}“ (radius, dichte, abstand, groesse, streuung, einsinken, einsinkenstreuung, neigung, ausduennen, nurformen, aussparen, bauzonen, hang, formen, hoehe, luecken, auffels, vorlage).");
+                            throw new ArgumentException($"pinsel: unbekanntes Feld „{name}“ (radius, dichte, abstand, groesse, streuung, einsinken, einsinkenstreuung, neigung, ausduennen, nurformen, aussparen, bauzonen, hang, formen, hoehe, luecken, auffels, vorlage, zufallswerte).");
                     }
                 }
                 break;
