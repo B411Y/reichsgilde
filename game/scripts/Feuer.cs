@@ -48,15 +48,16 @@ public partial class Feuer : Node3D
     // ═════════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Welches Dach-Flipbook die Dachflammen zeigen (Startoption <c>--feuerdach=leicht|leicht2</c>, nur für den Vergleich im Klicktest):
-    /// ohne Angabe <c>flamme_dach</c>, sonst <c>flamme_dach_leicht</c> bzw. <c>flamme_dach_leicht2</c>. Gilt nur für Dach, nicht für Fenster und wild.
+    /// Welches Dach-Flipbook die Dachflammen zeigen: seit dem 09.12.2026 Standard <c>leicht2</c> (<c>flamme_dach_leicht2</c>, Wunsch des Nutzers „F8 leicht 2“).
+    /// Zum Vergleich bleibt die Startoption <c>--feuerdach=alt|leicht|leicht2</c>: <c>alt</c> = das frühere <c>flamme_dach</c>, <c>leicht</c> = <c>flamme_dach_leicht</c>.
+    /// Gilt nur für Dach, nicht für Fenster und wild. Der Wert ist leer für „alt“ (so wird der Dateiname gebildet).
     /// </summary>
     public static string DachFassung { get; } = DachFassungLesen();
 
     private static string DachFassungLesen()
     {
-        var wert = OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()).LastOrDefault(a => a.StartsWith("--feuerdach="))?["--feuerdach=".Length..] ?? "";
-        return wert is "leicht" or "leicht2" ? wert : "";
+        var wert = OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()).LastOrDefault(a => a.StartsWith("--feuerdach="))?["--feuerdach=".Length..] ?? "leicht2";
+        return wert switch { "alt" => "", "leicht" => "leicht", _ => "leicht2" };
     }
 
     /// <summary>Die Uhr der Feuer in Sekunden: Flamme (Shader) und Licht rechnen mit demselben Wert und flackern deshalb im selben Takt.</summary>
