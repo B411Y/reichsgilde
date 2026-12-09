@@ -73,6 +73,8 @@ public partial class Feuertest : Node
     private readonly List<(Gebaeudebrand Haus, float? Minute, Label3D Text)> _brandHaeuser = new();
     private const float BrennMinuten = 120f, GlimmMinuten = 180f;
     private float _ablaufMinute;
+    /// <summary>Mit <c>--feuerminute=&lt;Minuten&gt;</c> bleibt das Brand-Ablauf-Haus auf dieser Minute stehen (für Vergleichsbilder und Videos), sonst −1 = läuft im Kreis.</summary>
+    private float _festeMinute = -1f;
     private readonly List<Node3D> _wurzeln = new();   // je Feuerart ein Aufbau
     private readonly List<Label3D> _beschriftungen = new();
     private float[] _xPaar = Array.Empty<float>();
@@ -96,6 +98,7 @@ public partial class Feuertest : Node
             if (teile.Length == 2) _optionen[teile[0]] = teile[1];
         }
         _tag = Option("feuertag", "0") == "1";
+        if (float.TryParse(Option("feuerminute", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var minute)) _festeMinute = minute;
         _licht = Option("feuerlicht", "1") != "0";
         _zeigen = Option("feuerzeigen", "1") != "0";
         _fackeln = int.TryParse(Option("feuerfackeln", "0"), out var n) ? Math.Max(0, n) : 0;
@@ -121,7 +124,7 @@ public partial class Feuertest : Node
             var s = BrandVerlauf.Rechnen(m, BrennMinuten, GlimmMinuten);
             return $"{m:0}: {s.Phase}, {s.Flamme:0.00}, {s.Glut:0.00}, {s.Rauch:0.00}, {s.Licht:0.00}";
         })));
-        GD.Print($"[feuer] start sicht={_sicht} zeigen={_zeigen} tag={_tag} licht={_licht} paar={Paare[_paar].Name} fackeln={_fackeln} lichter={(_fackelLichter == int.MaxValue ? "alle" : _fackelLichter)} " +
+        GD.Print($"[feuer] start sicht={_sicht} zeigen={_zeigen} tag={_tag} licht={_licht} paar={Paare[_paar].Name} dach={(Feuer.DachFassung == "" ? "alt" : Feuer.DachFassung)} minute={(_festeMinute >= 0f ? _festeMinute : "Kreis")} fackeln={_fackeln} lichter={(_fackelLichter == int.MaxValue ? "alle" : _fackelLichter)} " +
                  $"renderer={RenderingServer.GetCurrentRenderingMethod()} fenster={GetViewport().GetVisibleRect().Size}");
     }
 
@@ -623,7 +626,7 @@ public partial class Feuertest : Node
     private void BrandHaeuserStellen(double delta)
     {
         if (_brandHaeuser.Count == 0) return;
-        _ablaufMinute = (_ablaufMinute + (float)delta * 5f) % (BrennMinuten + GlimmMinuten + 20f);
+        _ablaufMinute = _festeMinute >= 0f ? _festeMinute : (_ablaufMinute + (float)delta * 5f) % (BrennMinuten + GlimmMinuten + 20f);
         foreach (var (haus, minute, text) in _brandHaeuser)
         {
             var t = minute ?? _ablaufMinute;
