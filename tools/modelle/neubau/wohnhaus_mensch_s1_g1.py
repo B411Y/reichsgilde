@@ -32,6 +32,7 @@ import holzlage                                                    # noqa: E402 
 GIEBEL_LAGEN = []          # gebaute Holzlagen der Giebel: (Punkt x=0 der Giebelebene, Normale, Traufe, First, Lage)
 LAGEN = []                 # gebaute Holzlagen der Waende: (Punkt s=0 der Wand, Normale, z0, z1, Lage) – fuer die Laeden (nur auf freiem Gefach)
 OHNE_SPITZE = [None]       # Giebel mit dem Ochsenauge der Halblinge: ueber dieser Hoehe keine Hoelzer (Spitzsaeule, Hahnenbalken, Streben)
+SCHLOT_TRIPO = None   # (z, x0) des Schlot-Anfangs, wenn der Tripo-Kamin steht (setzt __main__)
 TRIPO_MOEBEL = False        # Moebel der Stube aus Tripo-Teilen (tools/modelle/moebel/moebel_s1.py); nur der Einstieg dieser Datei schaltet es ein, die
                            # anderen Grundformen und Voelker, die diese Datei einbinden, bauen ihre Moebel weiter selbst (Nutzer 08.12.2026)
 FACHWERK_ECHT = False      # echtes Fachwerk (buendig, geschlossen, Spalt 0); setzen die Einstiege der Menschen und Halblinge der Stufe 1
@@ -809,6 +810,7 @@ def baue_raum():
     x0, x1, y0, y1 = KAMIN
     z = Z_HAUBE + 0.2
     zo = dach_z(x0) + 0.05
+    if SCHLOT_TRIPO: z, x0 = SCHLOT_TRIPO     # Tripo-Kamin: der Schlot beginnt im Kopf des Rauchfangs (z) und ab dessen Vorderkante (x0)
     while z < zo - 1e-3:
         zn = min(z + 0.6, zo)
         r.kasten(S, (x0, y0, z), (JX if z >= Z_OG else IX, y1, zn), "bruchstein", ohne=("-z", "+z", "+x"), laengs="y")
@@ -1701,7 +1703,7 @@ def main():
     wappen_frei_ruecken(zusatz[0], huelle + [scheiben])                             # Regel wappen_ort: 5 cm frei (Feinschliff 17.11.2026)
     fahne = fahne_verankern(baue_fahne(), huelle[1])
     tripo = None
-    if TRIPO_MOEBEL:                                           # Tisch, Bank, Truhe, Kessel mit Lagerfeuer von Tripo (moebel_s1.py), Schemel und Sockel gebaut
+    if TRIPO_MOEBEL:                                           # Tisch, Bank, Truhe, Kamin mit Kessel von Tripo (moebel_s1.py), Schemel und Sockel gebaut
         sys.path.insert(0, os.path.join(os.path.dirname(HIER), "moebel"))
         import moebel_s1 as MS
         dieses = sys.modules[__name__]
@@ -1758,9 +1760,9 @@ def main():
     anker_innen = [
         anker("Blick_Auge", (0.3, IH - 0.3, Z_BODEN + 1.60)),                                           # Augenhoehe einer Figur von 1,75 m, hinten unter der Galerie ...
         anker("Blick_Ziel", (0.3, IV, Z_BODEN + 1.50)),                                                # ... Blick zur Gassenwand: links der Herd, geradeaus die Haustuer, rechts Tisch und Leiter
-        anker("Licht_Herd", ((x0 + x1) / 2 - 0.25, (y0 + y1) / 2, 0.95)),
+        anker("Licht_Herd", MS.LICHT_HERD if TRIPO_MOEBEL else ((x0 + x1) / 2 - 0.25, (y0 + y1) / 2, 0.95)),
         anker("Licht_Raum", (-0.3, IH - 0.3, Z_OG - LICHT_UNTER_OG)),                                  # unter der Galerie, auf Hoehe (y) des Blickpunkts
-        anker("Feuer_Herd", ((x0 + x1) / 2 - 0.18, (y0 + y1) / 2, MS.FEUER_Z if TRIPO_MOEBEL else 0.53)),                               # Fuss der Flamme auf der Herdplatte
+        anker("Feuer_Herd", MS.FEUER if TRIPO_MOEBEL else ((x0 + x1) / 2 - 0.18, (y0 + y1) / 2, 0.53)),                               # Fuss der Flamme auf der Herdplatte
         anker("Tuer_Innen", ((tuer[1][0] + tuer[1][1]) / 2, IV, Z_BODEN + TUER_HOCH / 2)),              # Mitte der Haustuer auf der Innenwand (Klick: hinaus)
         # Plaetze der Familie (Stadtansicht.Neubau.cs; Vorbereitung fuer den Figuren-Baukasten): Lage = Fusspunkt am Boden,
         # Drehung = Blickrichtung, extras haltung (sitzt, ruehrt, spielt), rolle und bei Sitzenden die Sitzhoehe
@@ -1768,7 +1770,7 @@ def main():
         anker("Platz_Partner", (1.3, y0 - 0.3 - 0.42, Z_BODEN), "nord", haltung="ruehrt", rolle="partner"),   # vor der offenen Stirnseite des Herds
         anker("Platz_Kind_1", (BANK_X, TISCH[2] + 0.90, Z_BODEN), "west", haltung="sitzt", rolle="kind", sitzhoehe=SITZ_HOEHE),
         anker("Platz_Kind_2", (SCHEMEL[0], SCHEMEL[1], Z_BODEN), "sued", haltung="sitzt", rolle="kind", sitzhoehe=SITZ_HOEHE),
-        anker("Platz_Kind_3", (HERDSCHEMEL[0], HERDSCHEMEL[1], Z_BODEN), "ost", haltung="sitzt", rolle="kind", sitzhoehe=SITZ_HOEHE),
+        anker("Platz_Kind_3", (*(MS.HERDSCHEMEL if TRIPO_MOEBEL else HERDSCHEMEL), Z_BODEN), "ost", haltung="sitzt", rolle="kind", sitzhoehe=SITZ_HOEHE),
         anker("Platz_Kind_4", (0.2, 1.4, Z_BODEN), "nord", haltung="spielt", rolle="kind"),
     ]
     # Zimmertueren: Klickflaeche im Spiel aus Lage und extras (ziel = Raum, achse x: die Wand steht quer zur X-Achse)
@@ -1797,4 +1799,5 @@ def main():
 if __name__ == "__main__":
     FACHWERK_ECHT = True                              # eigener Einstieg der Menschen (Nutzer 21.11.2026)
     TRIPO_MOEBEL = True                               # Tripo-Moebel der Stube (Nutzer 08.12.2026)
+    SCHLOT_TRIPO = (0.15 + 2.80 - 0.10, 1.22)          # Tripo-Kamin (Nutzer 09.12.2026): Schlot ab Kopf des Rauchfangs (moebel_s1.SCHLOT_Z, SCHLOT_X0)
     main()

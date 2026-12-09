@@ -1,4 +1,4 @@
-"""Moebel der Stube Mensch S1 (Grundform 1) aus Tripo-Teilen: Tisch, Bank, Truhe und Kessel mit Lagerfeuer (Nutzer 08.12.2026, „M9 ja“).
+"""Moebel der Stube Mensch S1 (Grundform 1) aus Tripo-Teilen: Tisch, Bank, Truhe und Kessel mit Lagerfeuer (Nutzer 08.12.2026, „M9 ja“); der Kessel mit Lagerfeuer ist seit 09.12.2026 („K6 Empfehlung“) durch den Tripo-Kamin ersetzt.
 
 Wird von wohnhaus_mensch_s1_g1.py gerufen (`TRIPO_MOEBEL = True`, nur im eigenen Einstieg der Grundform 1); die anderen Grundformen
 und Voelker bauen ihre Moebel weiter selbst. Die Tripo-Teile (quellen/*.glb, Tripo-Task-IDs im Asset-Protokoll) werden unveraendert
@@ -17,14 +17,20 @@ import bpy
 from mathutils import Matrix, Vector
 
 import moebel_bausteine as B
-from moebel_bausteine import fkasten, feld, S, Teil, BAENDER_INNEN
+from moebel_bausteine import S, Teil, BAENDER_INNEN
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 QUELLEN = os.path.join(HIER, "quellen")
 STOFF_NAME = "Moebel_Tripo"
-HAUBE_Z = 2.27           # Unterkante des Rauchbalkens (vorher 1,95): das Dreibein des Kessels ist 1,70 m hoch und steht auf 0,51 m
 Z_BODEN = 0.15          # Fussboden der Stube (wie wohnhaus_mensch_s1_g1.Z_BODEN)
-FEUER_Z = 0.62           # Fuss der Flamme (Feuer_Herd) auf dem Lagerfeuer der Tripo-Gruppe
+# Tripo-Kamin (1,28 x 1,31 x 2,80 m, Ursprung Boden-Mitte, Oeffnung -Y): um -90 Grad gedreht, Rueckseite 0,10 m in der rechten Wand (innen x = 1,98),
+# Mitte in y wie die alte Herdstelle (KAMIN y -0,30 bis 0,40). Der Kessel haengt im Kamin bei Kamin-y -0,07 (Herdplatte oben 0,40, Kesselboden 0,60 ueber dem Kamin-Fuss).
+KAMIN_MITTE = (1.98 + 0.10 - 1.312 / 2, 0.05)
+FEUER = (KAMIN_MITTE[0] - 0.07, 0.05, Z_BODEN + 0.40)       # Fuss der Flamme (Feuer_Herd) auf der Herdplatte unter dem Kessel
+LICHT_HERD = (FEUER[0] - 0.25, 0.05, Z_BODEN + 0.65)         # Licht_Herd: tiefer und weiter vorn als zuerst (K6: die Steinwand war ueberstrahlt)
+SCHLOT_Z = Z_BODEN + 2.80 - 0.10                              # Schlot (Bruchstein) beginnt 0,10 m im Rauchfang-Kopf des Kamins
+SCHLOT_X0 = 1.22                                              # Schlot ab dem vorderen Rand des Rauchfang-Kopfes (Kopf x etwa 1,22 bis 1,72)
+HERDSCHEMEL = (0.50, 0.45)                                    # Schemel am Feuer, vor der Herdplatte (Platte beginnt bei x = 0,77)
 
 def schemel(c, x, y, hoehe=0.44, r=0.17):
     """Dreibeiniger Schemel: Sitzscheibe mit gebrochener Kante, drei Beine leicht gespreizt, Zapfenkeile, Sprossenkranz."""
@@ -45,39 +51,6 @@ def schemel(c, x, y, hoehe=0.44, r=0.17):
         c.stab(S, fuss[i], fuss[(i + 1) % 3], 0.028, "balken")
 
 
-def mauerwerk(c, x0, x1, y0, y1, z0, z1, kurs=3, seed=7):
-    """Bruchsteinsockel aus einzelnen, sauber behauenen Quadern in Lagen; sichtbar sind -x (zum Raum), -y (offene Stirn) und +y (zur Galerie)."""
-    zu = c.zufall
-    h = (z1 - z0) / kurs
-    fuge = 0.01
-    def reihe(a0, a1, z, hh, achse, fest, aussen, versatz):
-        pos = a0 + versatz
-        first = True
-        while pos < a1 - 0.02:
-            l = zu.uniform(0.24, 0.42)
-            s0, s1 = pos, min(a1, pos + l)
-            if a1 - s1 < 0.16: s1 = a1
-            r = zu.uniform(0.0, 0.012)
-            e0, e1 = s0 + (0 if first else fuge / 2), s1 - (fuge / 2 if s1 < a1 else 0)
-            if achse == "y":
-                mn = (fest - (r if aussen < 0 else 0.0), e0, z); mx = (fest + (r if aussen > 0 else 0.0) + (0.05 if aussen < 0 else 0.0), e1, z + hh - fuge / 2)
-                mn = (fest - r if aussen < 0 else fest - 0.05, e0, z); mx = (fest + 0.05 if aussen < 0 else fest + r, e1, z + hh - fuge / 2)
-                if aussen < 0: mn = (fest - r, e0, z); mx = (fest + 0.05, e1, z + hh - fuge / 2)
-                else: mn = (fest - 0.05, e0, z); mx = (fest + r, e1, z + hh - fuge / 2)
-            else:
-                if aussen < 0: mn = (e0, fest - r, z); mx = (e1, fest + 0.05, z + hh - fuge / 2)
-                else: mn = (e0, fest - 0.05, z); mx = (e1, fest + r, z + hh - fuge / 2)
-            fkasten(c, mn, mx, "bruchstein", f=0.006, ohne=("-z",))
-            pos = s1; first = False
-    for k in range(kurs):
-        z = z0 + k * h
-        v = 0.0 if k % 2 == 0 else 0.14
-        reihe(y0, y1, z, h, "y", x0, -1, v)            # Raumseite (-x)
-        reihe(x0, x1, z, h, "x", y0, -1, v)            # offene Stirn (-y)
-        reihe(x0, x1, z, h, "x", y1, +1, v + 0.06)     # zur Galerie (+y)
-
-
-
 def baue_tisch_rest(W):
     """Esstisch-Set ohne Tisch und Bank (die kommen von Tripo): der Schemel am Tisch."""
     c = Teil("Esstisch_Set", BAENDER_INNEN, saat=43)
@@ -86,24 +59,9 @@ def baue_tisch_rest(W):
 
 
 def baue_herd(W):
-    """Herd-Set ohne Feuerstelle: Sockel mit Plattenbelag, Rueckwand, Wange, Haubenpfosten und Rauchbalken, Schemel am Feuer."""
+    """Herd-Set: nur der Schemel am Feuer. Herdstelle, Haube und Rauchfang sind der Tripo-Kamin (Kamin_Tripo)."""
     c = Teil("Herd_Set", BAENDER_INNEN, saat=41)
-    x0, x1, y0, y1 = W.KAMIN
-    hy0, hy1 = y0 - 0.3, y1 + 0.3
-    zh = HAUBE_Z; zs = 0.5; xo = 1.0
-    mauerwerk(c, xo, W.IX, hy0, hy1, W.Z_BODEN, zs, kurs=3)
-    zp = zs + 0.012
-    nx, ny = 3, 4
-    bx, by = (W.IX - xo) / nx, (hy1 - hy0) / ny
-    for i in range(nx):
-        for j in range(ny):
-            fkasten(c, (xo + i * bx + 0.004, hy0 + j * by + 0.004, zs - 0.01), (xo + (i + 1) * bx - 0.004, hy0 + (j + 1) * by - 0.004, zp),
-                    "bruchstein", f=0.004, ohne=("-z", "-x", "+x", "-y", "+y"))
-    c.rechteck(S, (W.IX - 0.012, hy0, zs), (0, 1, 0), (0, 0, 1), hy1 - hy0 - 0.2, zh - zs, "kleinteile", u_bereich=feld("russ"), zu=W.RAUM)
-    fkasten(c, (x0 - 0.1, hy1 - 0.2, zs), (W.IX, hy1, zh), "bruchstein", f=0.006, ohne=("-z", "+z", "+x"), laengs="z")
-    fkasten(c, (x0 - 0.12, hy0, zs), (x0 + 0.02, hy0 + 0.14, zh), "balken", f=0.006, ohne=("-z", "+z"), laengs="z")
-    fkasten(c, (x0 - 0.16, hy0 - 0.04, zh), (W.IX, hy1 + 0.04, zh + 0.2), "balken", f=0.008, ohne=("+x",), laengs="y")
-    schemel(c, *W.HERDSCHEMEL)
+    schemel(c, *HERDSCHEMEL)
     return c
 
 
@@ -115,7 +73,7 @@ TEILE = (
     ("Gegenstand_Truhe", "truhe_v2", "truhe_v2_eiche.jpg", 180, (-0.62, -2.05), 0.15, (1, 1, 1)),      # Schloss zum Raum (+Y), anklickbar
     ("Tisch_Tripo", "tisch_v1", "tisch_v1_eiche.jpg", 90, (-1.58, -1.56), 0.14, (0.8, 0.9, 1.0)),         # 0,72 x 1,28 m, Platte 0,89 m (Buch liegt auf 0,89)
     ("Bank_Tripo", "bank_v1", "bank_v1_eiche.jpg", -90, (-0.96, -1.15), 0.14, (0.75, 1.0, 1.0)),          # 1,2 m lang, Sitz 0,59 m ueber Null (0,45 ueber dem Boden)
-    ("Lagerfeuer_Tripo", "kessel_v1", None, 90, (1.5, 0.05), 0.512, (1, 1, 1)),                           # auf der Herdplatte (Oberkante 0,512)
+    ("Kamin_Tripo", "kamin_mensch_s1_v2", "kamin_mensch_s1_v2_ohnehaken.jpg", -90, KAMIN_MITTE, 0.15, (1, 1, 1)),   # Rauchfang buendig an der Wand, Oeffnung zum Raum (-X)
 )
 
 
@@ -125,7 +83,7 @@ TEILE_V2 = (
     # Knotenname, Datei, Textur, Grad, (x, y), z_unten, Streckung, (Dreiecke, Ziel)
     ("Wandbrett_Tripo", "wandbrett_v1", None, -90, (1.74, 1.35), 1.30, (1, 1, 1), (4000, 2000)),       # haengt an der rechten Wand ueber der Wiege
     ("Wiege_Tripo", "wiege_v1", None, -90, (1.75, 1.25), 0.15, (1, 1, 1), (4000, 2000)),               # rechte Wand hinter dem Herd, am Feuer
-    ("Holzkorb_Tripo", "holzkorb_v7", None, 90, (0.62, -0.35), 0.15, (1, 1, 1), (3798, 1800)),         # Holz neben der Feuerstelle
+    ("Holzkorb_Tripo", "holzkorb_v7", None, 90, (0.95, 1.06), 0.15, (1, 1, 1), (3798, 1800)),          # Holz neben der Feuerstelle (hinter dem Kamin-Vorbau, K6: der Kamin steht jetzt auf x 0,77 bis 2,08)
     ("Eimer_Tripo", "eimer_v2", None, 0, (0.70, -0.95), 0.15, (1, 1, 1), (2000, 1000)),                # Wasser am Herd
     ("Fass_Tripo", "fass_v1", None, 90, (-1.67, 0.95), 0.15, (1, 1, 1), (3000, 1300)),                 # linke Wand hinter der Leiter, Vorratsseite
     ("Mehlkiste_Tripo", "mehlkiste_v1", None, 0, (-1.52, 1.80), 0.15, (1, 1, 1), (3000, 1500)),        # linke hintere Ecke
@@ -133,7 +91,7 @@ TEILE_V2 = (
     ("Kienspanhalter_Tripo", "kienspanhalter_v1", None, 0, (-0.35, -0.70), 0.15, (1, 1, 1), (2000, 900)),  # am Tisch, neben dem Bankende
 )
 # Ziele der reduzierten Fassung fuer die ersten vier Teile (Truhe, Tisch, Bank, Kessel)
-ZIELE_V1 = {"truhe_v2": (5000, 2500), "tisch_v1": (5000, 2000), "bank_v1": (5000, 1200), "kessel_v1": (6000, 3000)}
+ZIELE_V1 = {"truhe_v2": (5000, 2500), "tisch_v1": (5000, 2000), "bank_v1": (5000, 1200), "kamin_mensch_s1_v2": (5881, 3000)}
 
 
 def _verkleinern(meshes, von, auf):
@@ -148,6 +106,67 @@ def _verkleinern(meshes, von, auf):
 def _huelle(meshes):
     pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
     return Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))), Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+
+
+PUTZ_UV = (1572 / 2048, 1 - 1810 / 2048)   # Mitte der uebermalten Putzflaeche in kamin_mensch_s1_v2_ohnehaken.jpg (Blender-UV, v nach oben)
+
+
+def _haken_entfernen(meshes):
+    """Kamin: den zweiten Haken auf der Haubenvorderseite entfernen. Er besteht aus losen kleinen Teilen (hoechstens 8 Flaechen) dicht vor dem
+    Putz (|x| < 0,2, y -0,38 bis -0,30, z 1,3 bis 2,1 im Modell). Diese Flaechen werden geloescht. Wo der Haken ein Loch im Putz liess
+    (die Kralle unten), schliesst ein Flicken aus einem Gitter auf der Putzebene das Loch; seine UV folgt der Putz-UV daneben (UV aus
+    einer ebenen Anpassung an die Putzpunkte der Insel), die Textur ist dort uebermalt (kamin_haken.py)."""
+    import bmesh
+    for o in meshes:
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        gesehen = set(); loeschen = []
+        for f in bm.faces:
+            if f.index in gesehen: continue
+            stapel = [f]; gesehen.add(f.index); teil = []
+            while stapel:
+                c = stapel.pop(); teil.append(c)
+                for e in c.edges:
+                    for g in e.link_faces:
+                        if g.index not in gesehen: gesehen.add(g.index); stapel.append(g)
+            if len(teil) > 8: continue
+            vs = [v.co for p in teil for v in p.verts]
+            if all(abs(v.x) < 0.2 and -0.38 <= v.y <= -0.30 and 1.3 <= v.z <= 2.1 for v in vs): loeschen += teil
+        weg = set(loeschen)
+        putz = [f for f in bm.faces if f not in weg and f.normal.y < -0.5 and abs(f.calc_center_median().x) < 0.3 and (f.calc_center_median() - Vector((0, -0.36, 1.45))).length < 0.4]
+        uvs = bm.loops.layers.uv.active
+        n = Vector((0, 0, 0)); p0 = Vector((0, 0, 0))
+        for f in putz: n += f.normal; p0 += f.calc_center_median()
+        n.normalize(); p0 /= len(putz)
+        # Putz-UV zum Kopieren: nur Punkte auf der Insel der uebermalten Putzflaeche (UV nahe PUTZ_UV)
+        schleifen = [(l.vert.co.copy(), Vector(l[uvs].uv)) for f in putz for l in f.loops if (Vector(l[uvs].uv) - Vector(PUTZ_UV)).length < 0.08]
+        import numpy as np
+        # Ebene Anpassung uv = [x, z, 1] @ koef: erst an die Insel-Punkte, dann mit allen Putzpunkten, die dazu passen (Fehler unter 0,003)
+        alle = [(l.vert.co.copy(), Vector(l[uvs].uv)) for f in putz for l in f.loops]
+        zeilen = np.array([(p.x, p.z, 1.0) for p, _ in alle]); ziele = np.array([tuple(u) for _, u in alle])
+        keep = np.array([(u - Vector(PUTZ_UV)).length < 0.08 for _, u in alle])
+        for _ in range(5):
+            koef = np.linalg.lstsq(zeilen[keep], ziele[keep], rcond=None)[0]
+            keep = np.abs(zeilen @ koef - ziele).max(axis=1) < 0.003
+        print("KAMIN_HAKEN UV-Anpassung, Punkte", int(keep.sum()), "von", len(alle))
+        bmesh.ops.delete(bm, geom=loeschen, context="FACES")
+        nx, nz, x0, x1, z0, z1 = 10, 4, -0.20, 0.22, 1.34, 1.52
+        gitter = []
+        for j in range(nz + 1):
+            zeile = []
+            for i in range(nx + 1):
+                x = x0 + (x1 - x0) * i / nx; z = z0 + (z1 - z0) * j / nz
+                y = p0.y - (n.x * (x - p0.x) + n.z * (z - p0.z)) / n.y
+                zeile.append(bm.verts.new(Vector((x, y, z)) + n * 0.003))
+            gitter.append(zeile)
+        for j in range(nz):
+            for i in range(nx):
+                f = bm.faces.new((gitter[j][i], gitter[j][i + 1], gitter[j + 1][i + 1], gitter[j + 1][i]))
+                if f.normal.dot(n) < 0: f.normal_flip()
+                for l in f.loops:
+                    u = np.array([l.vert.co.x, l.vert.co.z, 1.0]) @ koef
+                    l[uvs].uv = (float(u[0]), float(u[1]))
+        bm.to_mesh(o.data); bm.free()
+        print("KAMIN_HAKEN geloescht", len(loeschen), "Putzbezug", len(putz), "Flicken", nx * nz * 2)
 
 
 def tripo_objekte(v2=None):
@@ -173,6 +192,7 @@ def tripo_objekte(v2=None):
         if v2 == "reduziert":
             von, auf = dreiecke if dreiecke else ZIELE_V1[datei]
             _verkleinern(meshes, von, auf)
+        if datei == "kamin_mensch_s1_v2": _haken_entfernen(meshes)
         bild = bpy.data.images.load(os.path.join(QUELLEN, textur)) if textur else None
         for m in meshes:
             m.name = name if m is w else name + "_Netz"
@@ -182,5 +202,7 @@ def tripo_objekte(v2=None):
                 if bild:
                     for k in stoff.node_tree.nodes:
                         if k.type == "TEX_IMAGE": k.image = bild
+        lo, hi = _huelle(meshes)
+        print("TRIPO_HUELLE %s x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f" % (name, lo.x, hi.x, lo.y, hi.y, lo.z, hi.z))
         aus[name] = w
     return aus

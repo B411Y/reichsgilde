@@ -8,9 +8,9 @@ Aufrufe von `tripo_text_to_model` im Abo des Nutzers (Tripo-AGB, Prüfung 26.11.
 | Truhe (Gegenstand_Truhe) | truhe_v2.glb | 2 | 01a253e5-c2f3-7bcd-b840-51b9155eaa58 |
 | Tisch (Tisch_Tripo) | tisch_v1.glb | 1 | 01a253e2-1e9f-7b4e-8f9e-2d98f15a26ef |
 | Bank (Bank_Tripo) | bank_v1.glb | 1 | 01a253e2-21a1-7eec-a07d-2217796f7900 |
-| Kessel mit Lagerfeuer (Lagerfeuer_Tripo) | kessel_v1.glb | 1 | 01a253e2-24ad-7737-ab04-3b762c9fc2e1 |
+| Kamin mit Rauchfang und Kessel (Kamin_Tripo, seit 09.12.2026; ersetzt den Kessel mit Lagerfeuer) | kamin_mensch_s1_v2.glb | 1 | 01a25949-3827-769d-ab40-7a9a777aeeba |
 
-Die übrigen Aufrufe (Truhe Wurf 1, Tisch und Bank Wurf 2) sind verworfen und nicht im Spiel. Nachbearbeitung der Rohmodelle (Blender, auf 5.000 bzw. 6.000
+Die übrigen Aufrufe (Truhe Wurf 1, Tisch und Bank Wurf 2, der Kessel mit Lagerfeuer `kessel_v1` am 09.12.2026, Kamin Wurf 2 `01a2594d-a9b6-712d-b07b-44721b5ea500`) sind verworfen und nicht im Spiel. Nachbearbeitung der Rohmodelle (Blender, auf 5.000 bzw. 6.000
 Dreiecke verkleinert, Maße gesetzt) steht in tools/modelle/moebel/ nicht, sie geschah im Arbeitsordner der Möbel-Probe; die vier GLB sind die fertigen Quelldateien
 (SHA256 in docs/assets/protokoll.csv, Bemerkung). Die Eichentextur macht tools/modelle/moebel/moebel_texturen.py.
 
@@ -28,7 +28,7 @@ Negativ: warped wood, crooked planks, uneven top, rough logs, round table, carve
 Prompt: A simple medieval wooden bench from around 1400 for a burgher's room. One long, narrow, straight oak plank as seat, standing on two flat board legs at the ends joined by a straight stretcher beam, no backrest. Clean planed straight wood, well-made carpentry, painterly realism, single object.
 Negativ: warped wood, crooked plank, rough log bench, backrest, armrest, cushion, carved ornaments, metal, modern furniture, park bench, fantasy, cartoon
 
-## Kessel w1
+## Kessel w1 (seit 09.12.2026 nicht mehr im Spiel, ersetzt durch den Kamin unten)
 Prompt: A medieval open cooking fire from around 1400: a black iron cauldron hanging on an iron chain from a tripod of three straight wooden poles tied at the top, above a small fire of split logs inside a round ring of grey fieldstones. Everything on one small round base, painterly realism, single object.
 Negativ: stove, oven, brick oven, hearth with chimney, fireplace wall, modern grill, barbecue, gas burner, witch, fantasy, cartoon, people
 
@@ -115,3 +115,17 @@ Negativ: open weave, holes, gaps, loose rods, sticking out twigs, frayed, broken
 ## Butterfass w1
 Prompt: A late medieval upright plunger butter churn (Stoßbutterfass), around 1400, for a simple burgher's room: a tall, slightly tapered wooden churn about 0.8 m high and 0.35 m in diameter at the bottom, made of straight, evenly fitted oak staves held by three flat wrought iron hoops, a round wooden lid with a hole in the middle, and a straight wooden dasher handle standing up through the lid about 0.5 m above it. Medium dark brown aged oak, clean precise cooperage, painterly realism, single object.
 Negativ: barrel lying down, crank, wheel, modern churn, metal churn, glass, plastic, warped staves, broken, gaps, rough logs, carvings, painted, person, cartoon, toy, fantasy
+
+# Kamin K5 (Wurf 1, 09.12.2026; im Spiel seit K6)
+
+Freigabe Nutzer („K6 Empfehlung“). Tripo-Aufruf `tripo_text_to_model`, HD v3.1-20260211, Dreiecke, `face_limit` 20000, `geometry_quality` standard, Textur standard (2K), `pbr` aus, `delight` an;
+Task-ID Wurf 1 `01a25949-3827-769d-ab40-7a9a777aeeba` (Modell `01a2594a-5d2b-791f-a348-86afef016499`, Schlüssel k5_kamin_mensch_s1_w1_0912). Nachbearbeitung (Arbeitsordner der Außenstelle): Voxel-Remesh 15 mm,
+Decimate auf 5.881 Dreiecke, Smart-UV, Bake Selected-to-Active (Farbe), 2.048 px; danach hier `tools/modelle/moebel/kamin_haken.py` (zweiten Haken auf dem Rauchfang aus der Textur gemalt).
+
+## Kamin w1
+Prompt: A late medieval open hearth for a simple burgher's living room, around 1400, as one single object: a raised masonry hearth platform at knee height, about 1.4 m wide and 1.0 m deep, built from rough grey and ochre fieldstones and bricks with a flat stone slab top, a few grey ashes and charred log ends on it but no fire. Above it a large funnel-shaped smoke hood of whitewashed plastered timber framing with dark oak beams, narrowing upwards into a square chimney flue about 2.6 m above the floor. Hanging from a wooden crossbar inside the hood: an adjustable wrought iron pot hook (sawtooth trammel) with a black iron cauldron hanging above the hearth. Painterly realism, muted earthy colours, single object.
+Negativ: fire, flames, smoke, glowing embers, modern fireplace, mantelpiece, marble, cast iron stove, oven door, glass, decorations, furniture, person, cartoon, toy, fantasy, modern
+
+## Kamin w2 (verworfen: Kessel hängt vor dem Rauchfang)
+Prompt: A late medieval open hearth for a simple burgher's living room, around 1400, as one single object. At the bottom a wide, low, solid masonry hearth block only knee high (about 0.5 m), 1.4 m wide and 1.0 m deep, built from rough grey and ochre fieldstones with a flat stone slab top, a little grey ash and two charred log ends on it but no fire. Directly above it, resting on two short stone side walls, a wide funnel-shaped smoke hood of whitewashed plaster with dark oak timber framing, as wide as the hearth at the bottom and narrowing upwards into a square chimney flue, total height about 2.8 m. From a single iron bar inside the hood hangs exactly one adjustable wrought iron sawtooth pot hook (trammel with notched flat bar) holding one black iron cauldron about 0.4 m above the hearth. Painterly realism, muted earthy colours, single object.
+Negativ: fire, flames, smoke, glowing embers, tall narrow hearth, table, shelf, second hook, claw hook, grapple, modern fireplace, mantelpiece, marble, cast iron stove, oven door, glass, decorations, furniture, person, cartoon, toy, fantasy, modern
