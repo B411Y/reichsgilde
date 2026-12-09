@@ -94,32 +94,7 @@ public partial class Kartenwerkstatt
             Zeile(raster, "Abstand", Schieber(0, 10, 0.25, _stadt.FelsAbstand, a => a <= 0 ? "dicht an dicht" : $"+ {Komma(a, "0.00")} m", a => _stadt.FelsAbstand = a,
                 "So viele Meter bleiben zwischen den Grundflächen zweier Stücke zusätzlich frei (0: sie dürfen sich wie bisher ein Stück überdecken)"));
         }
-        Label? spanne = null;
-        string Spanne() => $"Größe {Komma(Math.Max(Felsformen.MassstabMin, _stadt.FelsGroesse * (1 - _stadt.FelsStreuung)), "0.00")} bis {Komma(_stadt.FelsGroesse * (1 + _stadt.FelsStreuung), "0.00")} ×";
-        Zeile(raster, "Größe", Schieber(Felsformen.MassstabMin, 2.5, 0.05, _stadt.FelsGroesse, g => $"{Komma(g, "0.00")} ×", g =>
-            {
-                _stadt.FelsGroesse = g;
-                if (spanne is not null) spanne.Text = Spanne();
-            },
-            "Maßstab der Stücke (1 = wie das Modell: eine Felswand ist 9 m breit und 6,6 m hoch, die große Wand 20 m breit und 16 m hoch)"));
-        Zeile(raster, "Streuung", Schieber(0, 0.75, 0.05, _stadt.FelsStreuung, s => $"± {s * 100:0} %", s =>
-            {
-                _stadt.FelsStreuung = s;
-                if (spanne is not null) spanne.Text = Spanne();
-            },
-            "So weit weicht die Größe je Stück (bzw. Gruppe) zufällig ab – Größe und Streuung zusammen sind der Bereich von–bis"));
-        Zeile(raster, "", spanne = Wert(Spanne(), "Der Bereich, aus dem jedes Stück seine Größe zieht"));
-        Zeile(raster, "Einsinken", Schieber(0, 0.6, 0.05, _stadt.FelsEinsinken, e => $"{e * 100:0} %", e => _stadt.FelsEinsinken = e,
-            "Anteil der Höhe unter dem Boden – 20 bis 40 % lassen keine Unterkante schweben"));
-        Zeile(raster, "Einsinken ±", Schieber(0, Felspinsel.EinsinkenStreuungMax, 0.01, _stadt.FelsEinsinkenStreuung, e => $"± {e * 100:0} %", e => _stadt.FelsEinsinkenStreuung = e,
-            "So weit weicht das Einsinken je Stück zufällig ab (Anteil der Höhe; Vorgabe ± 5 %)"));
-        Zeile(raster, "Neigung", Schieber(0, 1, 0.05, _stadt.FelsNeigung, n => $"{n * 100:0} %", n => _stadt.FelsNeigung = n,
-            "Wie weit sich ein Stück zum Hang legt: 0 % steht senkrecht, 100 % liegt ganz am Hang an"));
-        var hang = new CheckBox { Text = "Schauseite hangabwärts", ButtonPressed = _stadt.FelsZumHang, FocusMode = Control.FocusModeEnum.None,
-            TooltipText = "Wände, Rippen, Überhänge, Felsnasen und Gruppen drehen ihre Vorderseite hangabwärts (± 20° oder der Bereich unter „Erweitert“), sobald der Hang 3 % steigt; sonst ganz zufällig" };
-        hang.AddThemeFontSizeOverride("font_size", 14);
-        hang.Toggled += an => _stadt.FelsZumHang = an;
-        _eigenschaften.AddChild(hang);
+        FelsZufallsRegler(raster, _eigenschaften);
         if (modus is Stadtansicht.FelsArt.Streuen or Stadtansicht.FelsArt.Fuellen)
         {
             var aus = new CheckBox { Text = "Gebäude und Wege aussparen", ButtonPressed = _stadt.FelsAussparen, FocusMode = Control.FocusModeEnum.None,
@@ -138,6 +113,9 @@ public partial class Kartenwerkstatt
             zonen.AddThemeFontSizeOverride("font_size", 14);
             zonen.Toggled += an => _stadt.FelsAussparenBauzonen = an;
             _eigenschaften.AddChild(zonen);
+            var randRaster = ZweiSpalten();
+            Zeile(randRaster, "Randabstand", Schieber(0, 10, 0.5, _stadt.FelsAussparenRand, a => a <= 0 ? "am Rand" : $"+ {Komma(a, "0.0")} m", a => _stadt.FelsAussparenRand = a,
+                "So viele Meter bleiben zwischen einem gestreuten Stück und Gebäuden (mit Vorplatz), Wegen und – wenn angehakt – Bauzonen zusätzlich frei (0: bis an den Rand). Wirkt nur mit „aussparen“."));
         }
         if (modus != Stadtansicht.FelsArt.Verteilen)
         {
@@ -194,6 +172,41 @@ public partial class Kartenwerkstatt
         FelsErweitert();
         FelsFilter();
         FelsSchwebendeZeile(_eigenschaften);
+    }
+
+    /// <summary>
+    /// Die Zufallsregler des Pinsels (Größe mit Streuung, Einsinken mit Streuung, Neigung, „Schauseite hangabwärts“) – dieselben beim Streuen,
+    /// Stempeln, Füllen, „Neu verteilen“ und (Felspinsel D4) in der Tafel der gewählten Stücke für den Knopf „Neu verteilen“ („Reapply“).
+    /// Die Zeilen kommen in <paramref name="raster"/>, das Häkchen in <paramref name="eltern"/>.
+    /// </summary>
+    private void FelsZufallsRegler(GridContainer raster, Container eltern)
+    {
+        Label? spanne = null;
+        string Spanne() => $"Größe {Komma(Math.Max(Felsformen.MassstabMin, _stadt.FelsGroesse * (1 - _stadt.FelsStreuung)), "0.00")} bis {Komma(_stadt.FelsGroesse * (1 + _stadt.FelsStreuung), "0.00")} ×";
+        Zeile(raster, "Größe", Schieber(Felsformen.MassstabMin, 2.5, 0.05, _stadt.FelsGroesse, g => $"{Komma(g, "0.00")} ×", g =>
+            {
+                _stadt.FelsGroesse = g;
+                if (spanne is not null) spanne.Text = Spanne();
+            },
+            "Maßstab der Stücke (1 = wie das Modell: eine Felswand ist 9 m breit und 6,6 m hoch, die große Wand 20 m breit und 16 m hoch)"));
+        Zeile(raster, "Streuung", Schieber(0, 0.75, 0.05, _stadt.FelsStreuung, s => $"± {s * 100:0} %", s =>
+            {
+                _stadt.FelsStreuung = s;
+                if (spanne is not null) spanne.Text = Spanne();
+            },
+            "So weit weicht die Größe je Stück (bzw. Gruppe) zufällig ab – Größe und Streuung zusammen sind der Bereich von–bis"));
+        Zeile(raster, "", spanne = Wert(Spanne(), "Der Bereich, aus dem jedes Stück seine Größe zieht"));
+        Zeile(raster, "Einsinken", Schieber(0, 0.6, 0.05, _stadt.FelsEinsinken, e => $"{e * 100:0} %", e => _stadt.FelsEinsinken = e,
+            "Anteil der Höhe unter dem Boden – 20 bis 40 % lassen keine Unterkante schweben"));
+        Zeile(raster, "Einsinken ±", Schieber(0, Felspinsel.EinsinkenStreuungMax, 0.01, _stadt.FelsEinsinkenStreuung, e => $"± {e * 100:0} %", e => _stadt.FelsEinsinkenStreuung = e,
+            "So weit weicht das Einsinken je Stück zufällig ab (Anteil der Höhe; Vorgabe ± 5 %)"));
+        Zeile(raster, "Neigung", Schieber(0, 1, 0.05, _stadt.FelsNeigung, n => $"{n * 100:0} %", n => _stadt.FelsNeigung = n,
+            "Wie weit sich ein Stück zum Hang legt: 0 % steht senkrecht, 100 % liegt ganz am Hang an"));
+        var hang = new CheckBox { Text = "Schauseite hangabwärts", ButtonPressed = _stadt.FelsZumHang, FocusMode = Control.FocusModeEnum.None,
+            TooltipText = "Wände, Rippen, Überhänge, Felsnasen und Gruppen drehen ihre Vorderseite hangabwärts (± 20° oder der Bereich unter „Erweitert“), sobald der Hang 3 % steigt; sonst ganz zufällig" };
+        hang.AddThemeFontSizeOverride("font_size", 14);
+        hang.Toggled += an => _stadt.FelsZumHang = an;
+        eltern.AddChild(hang);
     }
 
     /// <summary>
@@ -340,11 +353,12 @@ public partial class Kartenwerkstatt
         }
     }
 
-    /// <summary>Der zugeklappte Abschnitt „Erweitert“: die Zufallsbereiche des Pinsels (R2) und „Neigung bis“. Ohne Häkchen gilt das Verhalten von vorher.</summary>
-    private void FelsErweitert()
+    /// <summary>Der Abschnitt „Erweitert“: die Zufallsbereiche des Pinsels (R2) und „Neigung bis“. Ohne Häkchen gilt das Verhalten von vorher. In <paramref name="eltern"/> (ohne Angabe die Tafel).</summary>
+    private void FelsErweitert(Container? eltern = null)
     {
-        Hauptmenue.Text(_eigenschaften, "Erweitert", 15, Gold);
-        var raster = ZweiSpalten();
+        var ziel = eltern ?? _eigenschaften;
+        Hauptmenue.Text(ziel, "Erweitert", 15, Gold);
+        var raster = ZweiSpalten(ziel);
         BereichZeile(raster, "Drehung", _stadt.FelsDrehbereich, -360, 360, 1, "°", 0, 360,
             "Drehung um die Senkrechte von–bis in Grad: ab Norden, bei „Schauseite hangabwärts“ am Hang um hangabwärts herum. Ohne Häkchen: ganz zufällig bzw. hangabwärts ± 20°",
             b => _stadt.FelsDrehbereich = b);
@@ -378,7 +392,7 @@ public partial class Kartenwerkstatt
         zeile.AddChild(an);
         zeile.AddChild(grad);
         Zeile(raster, "Neigung bis", zeile);
-        Hauptmenue.Text(_eigenschaften, "Ein Bereich von–bis gilt mit Häkchen: Jedes Stück zieht seinen Wert gleich verteilt daraus. Ohne Häkchen bleibt das Verhalten von vorher.",
+        Hauptmenue.Text(ziel, "Ein Bereich von–bis gilt mit Häkchen: Jedes Stück zieht seinen Wert gleich verteilt daraus. Ohne Häkchen bleibt das Verhalten von vorher.",
             12, Grau, umbruchBreite: Rechtsbreite - 30);
     }
 

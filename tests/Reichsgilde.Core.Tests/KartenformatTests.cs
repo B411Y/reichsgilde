@@ -84,6 +84,8 @@ static class KartenformatTests
             fehlen.RemoveAll(d => d.StartsWith("gebaeude/fuellhaus/"));
             // Ohne Katalog: der Entwurf der Klappbrücke (bruecke/); noch nicht im Spiel, Einbau nach Abnahme durch den Nutzer.
             fehlen.RemoveAll(d => d.StartsWith("bruecke/"));
+            // Ohne Katalog: die Vergleichsfassung des Felswand-Satzes vor R7 (natur/natur_felswand_alt38, Startoption --felswand-fassung=alt38, Felspinsel D5); liegt nicht im Repository, nur lokal im Klon für Vergleichsbilder.
+            fehlen.RemoveAll(d => d == "natur/natur_felswand_alt38");
             Pruefe.Wahr(fehlen.Count == 0, "Modelle ohne Baustein im Katalog: " + string.Join(", ", fehlen));
         }),
 

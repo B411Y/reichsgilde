@@ -185,7 +185,7 @@ public sealed record Felsfuellung(string Kennung, string Name, IReadOnlyList<Fel
     public static Felsfuellung? Finde(string? kennung) => Voreinstellungen.FirstOrDefault(v => v.Kennung == kennung);
 
     /// <summary>
-    /// Die Füllung mit den Häkchen des Pinsels der Tafel für alle Regeln: Gestein, Boden mitmalen, Aussparen (Gebäude, Wege, Bauzonen), Spiegeln,
+    /// Die Füllung mit den Häkchen des Pinsels der Tafel für alle Regeln: Gestein, Boden mitmalen, Aussparen (Gebäude, Wege, Bauzonen, mit Randabstand), Spiegeln,
     /// Verbinden. Vorlage, Größe, Dichte und Filter bleiben die der Regel.
     /// </summary>
     public Felsfuellung MitPinsel(Felspinsel p) => this with
@@ -194,7 +194,7 @@ public sealed record Felsfuellung(string Kennung, string Name, IReadOnlyList<Fel
         {
             Pinsel = r.Pinsel with
             {
-                Gestein = p.Gestein, Boden = p.Boden, Aussparen = p.Aussparen, AussparenBauzonen = p.AussparenBauzonen, Spiegeln = p.Spiegeln, Verbinden = p.Verbinden,
+                Gestein = p.Gestein, Boden = p.Boden, Aussparen = p.Aussparen, AussparenBauzonen = p.AussparenBauzonen, AussparenRand = p.AussparenRand, Spiegeln = p.Spiegeln, Verbinden = p.Verbinden,
             },
         }).ToList(),
     };

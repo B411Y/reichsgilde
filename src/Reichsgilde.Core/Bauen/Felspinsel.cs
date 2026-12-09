@@ -79,6 +79,7 @@ public sealed record Felsbereich(double Von, double Bis)
 /// alte Stempel gleich bleiben.
 /// P5: <paramref name="Eigengruppe"/> – eine eigene Gruppe aus dem Katalog als Vorlage (geht vor <paramref name="Gruppe"/>); <paramref name="Spiegeln"/> –
 /// jede Gruppe zufällig gespiegelt; <paramref name="Verbinden"/> – die Stücke eines Treffers bekommen eine gemeinsame Gruppennummer. Vorgaben: alte Striche gleich.
+/// P3c: <paramref name="AussparenRand"/> – Meter Abstand, die ein gestreutes Stück beim Aussparen zusätzlich zu Gebäuden (mit Vorplatz), Wegen und Bauzonen frei lässt (0 … <see cref="AbstandMax"/>; Vorgabe 0: wie P3b).
 /// </summary>
 public sealed record Felspinsel(string[]? Formen = null, string? Gruppe = null, string? Gestein = null, double Radius = 8, double Dichte = 0.2,
     double Groesse = 1, double Streuung = 0.25, double Einsinken = Felsformen.EinsinkenVorgabe, double Neigung = 0.5, bool ZumHang = true,
@@ -87,7 +88,7 @@ public sealed record Felspinsel(string[]? Formen = null, string? Gruppe = null, 
     Felsbereich? Kippbereich = null, Felsbereich? Rollbereich = null, Felsbereich? Versatzbereich = null, double? NeigungBis = null,
     bool HangFormen = false, double Abstand = 0, double EinsinkenStreuung = Felspinsel.EinsinkenStreuungVorgabe, Felsbereich? Hoehenbereich = null,
     bool NurFormen = false, bool Ausduennen = false, Felswurf? Verteilen = null, bool Aussparen = false, bool AussparenBauzonen = false,
-    bool HangSchicht = false, Felsgruppe? Eigengruppe = null, bool Spiegeln = false, bool Verbinden = false)
+    bool HangSchicht = false, Felsgruppe? Eigengruppe = null, bool Spiegeln = false, bool Verbinden = false, double AussparenRand = 0)
 {
     /// <summary>Die Gruppe, die der Pinsel setzt: die eigene (P5) oder die feste mit der Kennung <see cref="Gruppe"/> – null: Einzelstücke.</summary>
     public Felsgruppe? GruppeWirksam => Eigengruppe ?? Felsformen.Gruppe(Gruppe);
@@ -204,6 +205,7 @@ public sealed record Felspinsel(string[]? Formen = null, string? Gruppe = null, 
         Versatzbereich = Versatzbereich?.Begrenzt(-Felsformen.VersatzMax, Felsformen.VersatzMax),
         NeigungBis = NeigungBis is { } nb ? Math.Clamp(nb, 0, 90) : null,
         Abstand = Math.Clamp(Abstand, 0, AbstandMax),
+        AussparenRand = Math.Clamp(AussparenRand, 0, AbstandMax),
         EinsinkenStreuung = Math.Clamp(EinsinkenStreuung, 0, EinsinkenStreuungMax),
         Hoehenbereich = Hoehenbereich?.Begrenzt(Hoehenraster.Tiefste, Hoehenraster.Hoechste),
         Verteilen = Verteilen is { } v && (v & Felswurf.Alle) != Felswurf.Keins ? v & Felswurf.Alle : null,
