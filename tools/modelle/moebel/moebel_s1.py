@@ -1,4 +1,4 @@
-"""Moebel der Stube Mensch S1 (Grundform 1) aus Tripo-Teilen: Tisch, Bank, Truhe und Kessel mit Lagerfeuer (Nutzer 08.12.2026, „M9 ja“); der Kessel mit Lagerfeuer ist seit 09.12.2026 („K6 Empfehlung“) durch den Tripo-Kamin ersetzt.
+"""Moebel der Stube Mensch S1 (Grundform 1) aus Tripo-Teilen: Tisch, Bank, Truhe und Kessel mit Lagerfeuer (Nutzer 08.12.2026, „M9 ja“); der Kessel mit Lagerfeuer ist seit 09.12.2026 („K6 Empfehlung“) durch den Tripo-Kamin ersetzt, der Kessel haengt seit 10.12.2026 an Kette und Buegel am Haken (kessel_haengend.py).
 
 Wird von wohnhaus_mensch_s1_g1.py gerufen (`TRIPO_MOEBEL = True`, nur im eigenen Einstieg der Grundform 1); die anderen Grundformen
 und Voelker bauen ihre Moebel weiter selbst. Die Tripo-Teile (quellen/*.glb, Tripo-Task-IDs im Asset-Protokoll) werden unveraendert
@@ -17,6 +17,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import moebel_bausteine as B
+import kessel_haengend as KH
 from moebel_bausteine import S, Teil, BAENDER_INNEN
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -263,4 +264,7 @@ def tripo_objekte(v2=None):
         lo, hi = _huelle(meshes)
         print("TRIPO_HUELLE %s x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f" % (name, lo.x, hi.x, lo.y, hi.y, lo.z, hi.z))
         aus[name] = w
+        if datei == "kamin_mensch_s1_v2":                # Kessel mit Kette und Buegel am Haken (kessel_haengend.py), eigenes Objekt mit eigener Farbtextur
+            KH.alte_reste_loeschen(w)
+            aus["Kessel_Tripo"] = KH.kessel_bauen(w)
     return aus

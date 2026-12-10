@@ -33,7 +33,7 @@ static class MoebelTripoTests
                 "Einrichtung_Hausapotheke", "Einrichtung_Hauswaechter", "Einrichtung_Hauswappen", "Gegenstand_Truhe", "Gegenstand_Familienbuch", "Gegenstand_Bauplan",
                 "Gegenstand_Werkzeug", "Gegenstand_Geld", "Platz_Oberhaupt", "Platz_Partner", "Platz_Kind_1", "Platz_Kind_2", "Platz_Kind_3", "Platz_Kind_4",
                 "Blick_Auge", "Blick_Ziel", "Licht_Herd", "Licht_Raum", "Zimmertuer_Hinterzimmer", "Zimmertuer_Bibliothek", "Feuer_Herd", "Tuer_Innen",
-                "Tuer_Wohnstube_Hinterzimmer", "Tuer_Wohnstube_Bibliothek", "Raum", "Tisch_Tripo", "Bank_Tripo", "Kamin_Tripo", "Wandbrett_Tripo", "Wiege_Tripo", "Holzkorb_Tripo", "Eimer_Tripo", "Fass_Tripo", "Mehlkiste_Tripo", "Butterfass_Tripo", "Kienspanhalter_Tripo",
+                "Tuer_Wohnstube_Hinterzimmer", "Tuer_Wohnstube_Bibliothek", "Raum", "Tisch_Tripo", "Bank_Tripo", "Kamin_Tripo", "Kessel_Tripo", "Wandbrett_Tripo", "Wiege_Tripo", "Holzkorb_Tripo", "Eimer_Tripo", "Fass_Tripo", "Mehlkiste_Tripo", "Butterfass_Tripo", "Kienspanhalter_Tripo",
             })
                 Pruefe.Wahr(namen.Contains(n), $"Knoten fehlt: {n}");
             Pruefe.Wahr(namen.Count(n => Praefixe.Any(p => n.StartsWith(p))) >= 22, "zu wenige Knoten mit Präfix");
@@ -65,7 +65,7 @@ static class MoebelTripoTests
                 Pruefe.Wahr(acc[tri.GetProperty("indices").GetInt32()].GetProperty("count").GetInt32() / 3 <= 6000, $"{name}: mehr als 6.000 Dreiecke");
                 gezaehlt++;
             }
-            Pruefe.Gleich(12, gezaehlt);
+            Pruefe.Gleich(13, gezaehlt);      // zwölf Tripo-Teile und der Kessel am Haken (K8)
         }),
 
         ("Tripo-Möbel: Materialregel und Shader stehen im Spiel (Moebel_Tripo, UV2-Verdeckung aus dem AO-Array)", () =>
