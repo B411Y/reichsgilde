@@ -8,8 +8,8 @@ namespace Reichsgilde.Core.Ki;
 /// eingerasteten Stellen an den Straßenfronten (<see cref="Bauwesen.Frontorte"/>: dort darf das Haus bauen, Spieler- und KI-Häuser liegen
 /// nie darunter, das Abriss-Geld reicht) – und davon nur die, deren Abriss-Geld in ihren Spielraum passt (nach Bau, Löhnen usw. bleibt
 /// die Rücklage). Die Rangfolge bleibt wie bisher (Wohnhaus: die erste Stelle; Werkstatt: Luftlinie zum Markt, dann Karrenweg).
-/// Nur wenn es an keiner Front eine Stelle gibt, sucht sie wie bisher auf dem freien Raster (<see cref="Bauwesen.Bauorte"/>) – Übergang, bis die
-/// Karten nur noch Bauzonen mit Fronten haben (PR 4).
+/// H12 Schritt 1 (09.12.2026): Mit Zeilen baut die KI nur noch an den Fronten; der frühere Rückfall auf das freie Raster
+/// (<see cref="Bauwesen.Bauorte"/>) entfällt. Gibt es keine passende Stelle, baut sie an diesem Tag nicht.
 /// </summary>
 public sealed partial class KiRivale
 {
@@ -20,8 +20,6 @@ public sealed partial class KiRivale
     internal IReadOnlyList<BauBefehl> KiBauorte(BauBefehl vorlage, double spielraum)
     {
         if (!_w.Bauen.ZeilenAktiv) return _w.Bauen.Bauorte(Konto, vorlage);
-        bool Passt(BauBefehl o) => _w.Bauen.Abriss(o).Geld <= spielraum + 1e-9;
-        var front = _w.Bauen.Frontorte(Konto, vorlage).Where(Passt).ToList();
-        return front.Count > 0 ? front : _w.Bauen.Bauorte(Konto, vorlage).Where(Passt).ToList();
+        return _w.Bauen.Frontorte(Konto, vorlage).Where(o => _w.Bauen.Abriss(o).Geld <= spielraum + 1e-9).ToList();
     }
 }
