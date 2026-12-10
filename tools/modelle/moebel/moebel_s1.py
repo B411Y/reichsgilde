@@ -119,7 +119,10 @@ def _haken_entfernen(meshes):
     import bmesh
     for o in meshes:
         bm = bmesh.new(); bm.from_mesh(o.data)
-        gesehen = set(); loeschen = []
+        # K7: Die Haubenvorderseite ist nicht eben (unten geneigt, oben fast senkrecht); als Flaeche dient daher die Hoehe y der grossen Putzflaechen
+        # ringsum, je Punkt aus den sechs naechsten Stuetzpunkten gemischt (ys). n und p0 (mittlere Ebene) bleiben nur fuer die Normalen.
+        import numpy as np
+        gesehen = set(); komps = []
         for f in bm.faces:
             if f.index in gesehen: continue
             stapel = [f]; gesehen.add(f.index); teil = []
@@ -128,18 +131,36 @@ def _haken_entfernen(meshes):
                 for e in c.edges:
                     for g in e.link_faces:
                         if g.index not in gesehen: gesehen.add(g.index); stapel.append(g)
-            if len(teil) > 8: continue
+            komps.append(teil)
+        gross = [f for t in komps if len(t) > 60 for f in t]
+        stuetz = np.array([(v.co.x, v.co.z, v.co.y) for f in gross if f.normal.y < -0.6 and abs(f.calc_center_median().x) < 0.5 and 1.1 < f.calc_center_median().z < 2.2 and -0.5 < f.calc_center_median().y < -0.2 for v in f.verts])
+        def ys(x, z):
+            d2 = (stuetz[:, 0] - x) ** 2 + (stuetz[:, 1] - z) ** 2
+            k = np.argsort(d2)[:6]
+            w = 1.0 / (d2[k] + 1e-6)
+            return float((stuetz[k, 2] * w).sum() / w.sum())
+        n = Vector((0, 0, 0)); p0 = Vector((0, 0, 0))
+        gut = [f for f in gross if f.normal.y < -0.8 and f.normal.z > 0.2 and abs(f.calc_center_median().x) < 0.3 and (f.calc_center_median() - Vector((0, -0.36, 1.45))).length < 0.4 and f.calc_area() > 0.002]
+        wsum = 0.0
+        for f in gut:
+            a_ = f.calc_area(); n += f.normal * a_; p0 += f.calc_center_median() * a_; wsum += a_
+        n.normalize(); p0 /= wsum
+        print("KAMIN_HAKEN Stuetzpunkte", len(stuetz), "mittlere Normale", tuple(round(x, 2) for x in n))
+        loeschen = []
+        for teil in komps:
+            if len(teil) > 60: continue
             vs = [v.co for p in teil for v in p.verts]
-            if all(abs(v.x) < 0.2 and -0.38 <= v.y <= -0.30 and 1.3 <= v.z <= 2.1 for v in vs): loeschen += teil
+            dd = [ys(v.x, v.z) - v.y for v in vs]          # Abstand vor der Putzflaeche (nach vorn positiv)
+            alt = all(abs(v.x) < 0.2 and -0.38 <= v.y <= -0.30 and 1.3 <= v.z <= 2.1 for v in vs)
+            neu = all(abs(v.x) < 0.2 and 1.2 <= v.z <= 2.0 and -0.01 <= d <= 0.30 for v, d in zip(vs, dd))
+            # obere Haken-Reste (bis 60 Flaechen, z 1,97 bis 2,75, 0,02 bis 0,35 m vor dem Putz): sie standen als hellgraue Scherben oben auf der Haube
+            oben = all(abs(v.x) < 0.25 and 1.97 <= v.z <= 2.75 and -0.03 <= d <= 0.35 for v, d in zip(vs, dd))
+            if len(teil) <= 8 and (alt or neu) or oben: loeschen += teil
         weg = set(loeschen)
         putz = [f for f in bm.faces if f not in weg and f.normal.y < -0.5 and abs(f.calc_center_median().x) < 0.3 and (f.calc_center_median() - Vector((0, -0.36, 1.45))).length < 0.4]
         uvs = bm.loops.layers.uv.active
-        n = Vector((0, 0, 0)); p0 = Vector((0, 0, 0))
-        for f in putz: n += f.normal; p0 += f.calc_center_median()
-        n.normalize(); p0 /= len(putz)
         # Putz-UV zum Kopieren: nur Punkte auf der Insel der uebermalten Putzflaeche (UV nahe PUTZ_UV)
         schleifen = [(l.vert.co.copy(), Vector(l[uvs].uv)) for f in putz for l in f.loops if (Vector(l[uvs].uv) - Vector(PUTZ_UV)).length < 0.08]
-        import numpy as np
         # Ebene Anpassung uv = [x, z, 1] @ koef: erst an die Insel-Punkte, dann mit allen Putzpunkten, die dazu passen (Fehler unter 0,003)
         alle = [(l.vert.co.copy(), Vector(l[uvs].uv)) for f in putz for l in f.loops]
         zeilen = np.array([(p.x, p.z, 1.0) for p, _ in alle]); ziele = np.array([tuple(u) for _, u in alle])
@@ -148,26 +169,63 @@ def _haken_entfernen(meshes):
             koef = np.linalg.lstsq(zeilen[keep], ziele[keep], rcond=None)[0]
             keep = np.abs(zeilen @ koef - ziele).max(axis=1) < 0.003
         print("KAMIN_HAKEN UV-Anpassung, Punkte", int(keep.sum()), "von", len(alle))
+        # K7: Die Hakenflaechen werden geloescht (wie bei K6); das Loch, das sie und die Kralle lassen, deckt ein Gitter HINTER der Putzflaeche
+        # (statt eines Flickens davor, der als helles Rechteck stehen blieb)
         bmesh.ops.delete(bm, geom=loeschen, context="FACES")
-        nx, nz, x0, x1, z0, z1 = 10, 4, -0.20, 0.22, 1.34, 1.52
+        loeschen = []
+        # Loecher in der Putzflaeche (die Kralle riss ein Loch von etwa 0,27 x 0,13 m, durch das man in die Haube sah: hellgraue Scherben): ein Gitter
+        # 4 mm HINTER der Putzflaeche (Hoehe ys + 0,004) deckt die Hakenzone ab; wo der Putz heil ist, bleibt es verdeckt, nur im Loch ist es zu sehen
+        # (K6 legte ein Gitter davor, das als helles Rechteck stehen blieb). UV und Normalen wie bei den Hakenresten.
+        nx, nz, x0, x1, z0, z1 = 9, 10, -0.14, 0.21, 1.34, 1.95
         gitter = []
         for j in range(nz + 1):
             zeile = []
             for i in range(nx + 1):
                 x = x0 + (x1 - x0) * i / nx; z = z0 + (z1 - z0) * j / nz
-                y = p0.y - (n.x * (x - p0.x) + n.z * (z - p0.z)) / n.y
-                zeile.append(bm.verts.new(Vector((x, y, z)) + n * 0.003))
+                zeile.append(bm.verts.new(Vector((x, ys(x, z) + 0.004, z))))
             gitter.append(zeile)
+        neue = []
         for j in range(nz):
             for i in range(nx):
                 f = bm.faces.new((gitter[j][i], gitter[j][i + 1], gitter[j + 1][i + 1], gitter[j + 1][i]))
                 if f.normal.dot(n) < 0: f.normal_flip()
+                neue.append(f)
+        loeschen = list(loeschen) + neue
+        # UV: die des naechsten Putzpunkts der Insel (eine Ebenenanpassung lieferte weit oben und unten andere Textur als der Putz daneben;
+        # die Hakenreste standen als hellere Scherben da)
+        insel_punkte = [(p_, u_) for p_, u_ in alle if (u_ - Vector(PUTZ_UV)).length < 0.12]
+        gitter_menge = set(neue)
+        for f in loeschen:
+            if f in gitter_menge:   # Gitter hinter dem Putz: glatte UV aus der Ebenenanpassung (sonst Bloecke)
                 for l in f.loops:
                     u = np.array([l.vert.co.x, l.vert.co.z, 1.0]) @ koef
                     l[uvs].uv = (float(u[0]), float(u[1]))
+                continue
+            q = f.calc_center_median()    # Hakenreste: je Flaeche eine UV (keine Streifen), die des naechsten Putzpunkts
+            uv_f = min(insel_punkte, key=lambda t: (t[0].x - q.x) ** 2 + (t[0].z - q.z) ** 2)[1].copy()
+            for l in f.loops: l[uvs].uv = uv_f
+        bm.faces.index_update(); idx = [f.index for f in loeschen]
         bm.to_mesh(o.data); bm.free()
-        print("KAMIN_HAKEN geloescht", len(loeschen), "Putzbezug", len(putz), "Flicken", nx * nz * 2)
-
+        me = o.data
+        alle_n = [tuple(c.vector) for c in me.corner_normals]
+        # Normalen aus den Putzschleifen ringsum mischen (nach Abstand gewichtet): der Putz der Haube traegt geglaettete Tripo-Normalen, mit der
+        # glatten Flaechennormalen der Ebene schimmerten die Hakenreste als hellere Scherben
+        wegmenge = set(idx)
+        nachbarn = []
+        for q in me.polygons:
+            if q.index in wegmenge: continue
+            m_ = q.center
+            if abs(m_.x) < 0.5 and abs(ys(m_.x, m_.z) - m_.y) < 0.03 and 1.1 < m_.z < 2.15 and q.normal.y < -0.5:
+                for k in q.loop_indices: nachbarn.append((me.vertices[me.loops[k].vertex_index].co.copy(), Vector(alle_n[k])))
+        for i in idx:
+            for k in me.polygons[i].loop_indices:
+                pos = me.vertices[me.loops[k].vertex_index].co
+                nah = sorted(nachbarn, key=lambda t: (t[0] - pos).length_squared)[:12]
+                acc = Vector((0, 0, 0))
+                for q_, nn in nah: acc += nn / (1e-4 + (q_ - pos).length_squared)
+                alle_n[k] = tuple(acc.normalized()) if acc.length > 1e-9 else tuple(n)
+        me.normals_split_custom_set(alle_n)
+        print("KAMIN_HAKEN auf die Putzebene gelegt", len(loeschen), "Putzbezug", len(putz))
 
 def tripo_objekte(v2=None):
     """Liest die vier Tripo-GLB, stellt sie an ihren Platz und gibt {Knotenname: Wurzelobjekt} zurueck. Alle Netze tragen das Material

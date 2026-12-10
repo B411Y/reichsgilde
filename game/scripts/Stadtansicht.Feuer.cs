@@ -834,6 +834,16 @@ public partial class Stadtansicht
         return _herdfeuer;
     }
 
+    /// <summary>Das Herdfeuer der Tripo-Feuerstelle: ohne Funken. Bei Größe 1,8 stiegen sie als einzelne Flammenpunkte frei in die Luft vor der Steinwand; die Flammen sollen nur am Feuerboden brennen.</summary>
+    private static FeuerArt? _herdfeuerOhneFunken;
+    private static FeuerArt HerdfeuerOhneFunken()
+    {
+        if (_herdfeuerOhneFunken is not null) return _herdfeuerOhneFunken;
+        _herdfeuerOhneFunken = (FeuerArt)Herdfeuer().Duplicate();
+        _herdfeuerOhneFunken.Funken = 0;
+        return _herdfeuerOhneFunken;
+    }
+
     /// <summary>
     /// Das Feuer unter einem Kessel (Braukessel, Brennblase, Kessel des Alchimisten und des Parfumeurs): wie das Herdfeuer, aber höher und breiter, damit die Zungen
     /// den Boden des Kessels belecken und aus der normalen Spielkamera (Pixel-Look, Zoom 25 und 50) als Feuer zu erkennen sind (Nutzer 08.11.2026: vorher kaum zu sehen).

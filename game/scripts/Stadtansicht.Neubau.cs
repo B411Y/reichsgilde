@@ -628,7 +628,10 @@ public partial class Stadtansicht
             zumRaum = zumRaum.LengthSquared() > 1e-6f ? zumRaum.Normalized() : Vector3.Left;
             var quer = new Vector3(-zumRaum.Z, 0, zumRaum.X);
             foreach (var d in new[] { -0.2f, 0.2f }) // zwei Flammen links und rechts unter dem Kessel, zum Raum hin
-                FlammeAnlegen(a, feuer + zumRaum * 0.18f + quer * d - a.Mitte, FeuerVorgabe.Esse, wurzel.FindChild("Kamin_Tripo", true, false) is null ? 1.25f : 1.8f, () => NeubauInnenAktiv, wurzel, herd: true);
+            {
+                var tripoKamin = wurzel.FindChild("Kamin_Tripo", true, false) is not null; // Tripo-Feuerstelle: größere Flammen, keine Funken (sie schwebten vor der Steinwand)
+                FlammeAnlegen(a, feuer + zumRaum * 0.18f + quer * d - a.Mitte, FeuerVorgabe.Esse, tripoKamin ? 1.8f : 1.25f, () => NeubauInnenAktiv, wurzel, herd: !tripoKamin, art: tripoKamin ? HerdfeuerOhneFunken() : null);
+            }
         }
         // Gegenstände statt Reiterfenster: jeder Knoten „Gegenstand_<Name>“ bekommt eine Klickfläche um sein Netz, ein Namensschild
         // und leuchtet auf, solange die Maus darüber steht; der Klick öffnet seine Tafel (NeubauGegenstandVon, Hauptszene.RaumAngeklickt)
