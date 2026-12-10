@@ -41,7 +41,7 @@ public static class Fuellhaeuser
     /// <summary>Seitenlänge des Eckhauses im Modell (m).</summary>
     public const double EckMass = Reichsgilde.Core.Bauen.Fuellhausplan.EckMass;
 
-    /// <summary>Platz zwischen den Innenwänden der Flügel an der Kreuzungsecke (m): Breite entlang der Vorderseite (u) und Tiefe (v), nach den Wandflächen des Modells (Stroh 6,24 × 6,30, Ziegel 6,27 × 6,35; der kleinere gilt).</summary>
+    /// <summary>Platz an der Kreuzungsecke (m): Breite entlang der Vorderseite (u) und Tiefe (v). Das Ziegel-Eckhaus (eigene Bauskripte, <c>tools/modelle/neubau/eck_l.py</c>) misst ihn an der Dachkante (Traufe) der beiden Hofseiten, 6,24 × 6,30; seine Wände stehen 0,35 m weiter innen, der Platz zwischen den Wänden ist also größer. Die Stroh-Fassung (altes Tripo-Modell) misst an den Wandflächen mit demselben Ergebnis.</summary>
     public const double EckPlatzU = 6.24, EckPlatzV = 6.30;
 
     /// <summary>Ist das Modul ein L-Eckhaus?</summary>

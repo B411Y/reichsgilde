@@ -335,6 +335,14 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Atlas-Arrays | `trimsheet_ebenen.py --nur-ao` braucht numpy und Pillow; im Container fehlen beide, Pillow und numpy kamen als Wheels aus PyPI in ein Scratch-Verzeichnis (`PYTHONPATH`, ohne `-I`) | 05.12.2026 |
 | Teller des Tellerbords (von darstellung) | Die drei Teller in `Schmuck_Set` (je 17 Ecken) lasen im Innenblatt der Stufen 2 bis 5 das Feld „eisen“ (Albedo 0,01, Metall 1) und standen im Bild schwarz. `banner/patch_teller.py` setzt in den acht Stuben-GLB der Stufen 4 und 5 nur TEXCOORD_0 dieser 51 Ecken auf das Feld „ton“ (u minus 0,125); Positionen und UV2 unverändert. Offen für modelle: `raeume_s23.py` (`baue_schmuck`) liest weiter „eisen“, die Stuben der Stufen 2 und 3 haben also vermutlich noch schwarze Teller (nicht im Bild geprüft); das Feld im Skript auf „ton“ stellen und die GLB neu bauen (nur Teller, AO unverändert) | 05.12.2026 |
 
+### L-Eckhaus Ziegel, eigene Bauskripte (Branch phase5/eckhaus-l-eigen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | `f_eck_l_ziegel_lod0/1/2.glb` und die drei AO-Bilder (`_ao.png`, jetzt auch LOD2) ersetzen die Tripo-Fassung D1b, gleiche Namen, gleiche Materialien („Fenster“, „Dachziegel“; die Wand heißt weiter „Fuellhaus_eck_l_ziegel“), Anker Tür, Schornstein, Dach1/2 und 18 Fenster (vorher 16), `embedded_image_handling=2` unverändert. Nutzer 08.12.2026: „Das L-Eckhaus kannst du so reinbauen.“ Das Stroh-L bleibt das alte Tripo-Modell | 08.12.2026 |
+| Bauskript | `tools/modelle/neubau/eck_l.py` (Aufruf im Kopf der Datei; Blender 5.2, baut mit den Bausteinen von `zeile_module.py`, Satz `mensch_s2`, ohne Tripo), dazu `eck_l_trim_512_lod2farbe.png`: die 512er Textur-Kopie der LOD2-Datei mit zwei einfarbigen Feldern (Wand- und Dachmittel von LOD0), damit LOD2 keine gestreiften Flächen hat. LOD0 4.831, LOD1 3.044, LOD2 26 Dreiecke. Der Aufruf mit `--lod=2 --ohne-ao` lief im Repo (3 s); das GLB ist nicht byte-gleich zur abgenommenen Datei (die Datei stammt aus dem Lauf auf dem Grafik-PC mit AO), die Abnahme gilt für die Dateien | 08.12.2026 |
+| Maße | Hof 6,24 × 6,30 m wird an der Dachkante (Traufe) der beiden Hofseiten gemessen, die Wände stehen 0,35 m weiter innen. Der Kommentar in `Fuellhaeuser.cs` (EckPlatzU/V) sagte „Innenwände“ und ist berichtigt | 08.12.2026 |
+| Quelle | `/home/claude/archiv/eck_l_eigen_v1_0812/` (SHA256 der Dateien geprüft), Prüfung `PRUEFUNG_v3.md`: Durchblick 0 Treffer, Rückseiten LOD0/1 0, LOD2 588 Strahlen (einlagiges Dachblatt von unten) | 08.12.2026 |
 ### Strohdach aus Tripo auf dem Zeilenhaus, Pilot (Branch phase5/strohdach-tripo)
 
 Nutzerentscheidung 06.12.2026: die eigenen Häuser bleiben, ersetzt werden nur die Strohdächer durch die Tripo-Geometrie samt Tripo-Textur, ohne die Polygonzahl zu ändern (H1 = c, H2 Fernstufe ab Zoom 60 mit halbiertem Dach, S3 Zuschnitt und Streckung auf 4/6/8 m erlaubt). Pilot nur `k_g6` im Satz `mensch_s1`.
