@@ -11,7 +11,9 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class GreyboxTests
 {
-    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Datenpfad.OhneAktionspunkte()));
+    // Der Probeplan und die Bauorte stehen auf dem 2-m-Raster: Daten ohne Häuserzeilen (mit Zeilen gibt es die freie Form seit H12, 09.12.2026,
+    // nicht mehr; das Bauen an den Fronten der Greybox prüfen ZeilenBauenTests, StartortlosTests und StartfrontTests)
+    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(BauenTests.OhneZeilen(Datenpfad.OhneAktionspunkte())));
 
     static string Pfad => Datenpfad.Karte("greybox");
 

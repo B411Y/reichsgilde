@@ -52,7 +52,18 @@ public partial class Feuertest : Node
         new("Brand-Phasen", FeuerVorgabe.Dachbrand, 21f, 12f, 6f, 46f, 5.5f),
         new("Brand-Ablauf", FeuerVorgabe.Dachherd, 7f, 10f, 5.5f, 24f, 5.5f),
         new("Alt gegen neu", FeuerVorgabe.Fensterflammen, 14f, 12f, 5.5f, 34f, 5.5f),
+        // Übergreifen (09.12.2026, --feuerpaar=11): links brennt ein Haus, 30 Spielminuten nach dem Ausbruch springt das Feuer (wie im Kern: Mitte der ersten Stunde) aufs rechte Haus, 6 m daneben
+        new(UebergreifenName, FeuerVorgabe.Dachherd, 11f, 12f, 5.5f, 36f, 5.5f),
     };
+
+    private const string UebergreifenName = "Übergreifen";
+    /// <summary>Wann das Feuer im Kern frühestens überspringt: 30 Spielminuten nach dem Ausbruch (<c>Blitzwesen</c>, Mitte der ersten Stunde).</summary>
+    private const float SprungMinute = 30f;
+    private (Gebaeudebrand Quelle, Gebaeudebrand Ziel, Flammenzunge? Zunge, Label3D Text)? _uebergreifen;
+    /// <summary>Spielminuten je Sekunde im Kreislauf der Brand-Ablauf-Szenen (Standard 5; <c>--feuertempo=1.27</c> = Tempo 1 des Spiels).</summary>
+    private float _ablaufTempo = 5f;
+    /// <summary>Mit <c>--feuerbeginn=&lt;Minuten&gt;</c> beginnt der Kreislauf bei dieser Minute (für Videos des Übergreifens: 18 = kurz vor der Ankündigung).</summary>
+    private float _ablaufBeginn;
 
     private readonly Dictionary<string, string> _optionen = new();
     private Sicht _sicht = Sicht.Nah;
@@ -73,6 +84,8 @@ public partial class Feuertest : Node
     private readonly List<(Gebaeudebrand Haus, float? Minute, Label3D Text)> _brandHaeuser = new();
     private const float BrennMinuten = 120f, GlimmMinuten = 180f;
     private float _ablaufMinute;
+    /// <summary>Mit <c>--feuerminute=&lt;Minuten&gt;</c> bleibt das Brand-Ablauf-Haus auf dieser Minute stehen (für Vergleichsbilder und Videos), sonst −1 = läuft im Kreis.</summary>
+    private float _festeMinute = -1f;
     private readonly List<Node3D> _wurzeln = new();   // je Feuerart ein Aufbau
     private readonly List<Label3D> _beschriftungen = new();
     private float[] _xPaar = Array.Empty<float>();
@@ -96,6 +109,10 @@ public partial class Feuertest : Node
             if (teile.Length == 2) _optionen[teile[0]] = teile[1];
         }
         _tag = Option("feuertag", "0") == "1";
+        if (float.TryParse(Option("feuerminute", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var minute)) _festeMinute = minute;
+        if (float.TryParse(Option("feuertempo", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tempo) && tempo > 0f) _ablaufTempo = tempo;
+        if (float.TryParse(Option("feuerbeginn", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var beginn)) _ablaufBeginn = beginn;
+        _ablaufMinute = _ablaufBeginn;
         _licht = Option("feuerlicht", "1") != "0";
         _zeigen = Option("feuerzeigen", "1") != "0";
         _fackeln = int.TryParse(Option("feuerfackeln", "0"), out var n) ? Math.Max(0, n) : 0;
@@ -114,6 +131,15 @@ public partial class Feuertest : Node
         OberflaecheBauen();
         TagNachtSetzen();
         SichtSetzen();
+        if (Option("feuerfest", "0") == "1")
+        {
+            // Kamera festgenagelt (für Vergleichsbilder): Die freie Kamera liest die echte Maus und Tastatur; im sichtbaren Fenster
+            // dreht ein Handgriff des Nutzers sie, bevor das Foto kommt (09.12.2026: dach_leicht stand anders als dach_alt, die Kamera war
+            // nach dem Start konstant verdreht). Ohne Eingabe und ohne eigenes _Process bleibt die Ansicht der Sicht.
+            _kamera.SetProcessInput(false);
+            _kamera.SetProcessUnhandledInput(false);
+            _kamera.SetProcess(false);
+        }
         if (_zyklusSekunden > 0) ZyklusBauen();
         ZeigenSetzen();
         GD.Print("[feuer] Brandverlauf (Minute: Phase, Flamme, Glut, Rauch, Licht): " + string.Join("; ", new[] { 0f, 6f, 14f, 30f, 60f, 90f, 105f, 118f, 125f, 150f, 250f, 300f, 330f }.Select(m =>
@@ -121,7 +147,7 @@ public partial class Feuertest : Node
             var s = BrandVerlauf.Rechnen(m, BrennMinuten, GlimmMinuten);
             return $"{m:0}: {s.Phase}, {s.Flamme:0.00}, {s.Glut:0.00}, {s.Rauch:0.00}, {s.Licht:0.00}";
         })));
-        GD.Print($"[feuer] start sicht={_sicht} zeigen={_zeigen} tag={_tag} licht={_licht} paar={Paare[_paar].Name} fackeln={_fackeln} lichter={(_fackelLichter == int.MaxValue ? "alle" : _fackelLichter)} " +
+        GD.Print($"[feuer] start sicht={_sicht} zeigen={_zeigen} tag={_tag} licht={_licht} paar={Paare[_paar].Name} dach={(Feuer.DachFassung == "" ? "alt" : Feuer.DachFassung)} minute={(_festeMinute >= 0f ? _festeMinute : "Kreis")} fackeln={_fackeln} lichter={(_fackelLichter == int.MaxValue ? "alle" : _fackelLichter)} " +
                  $"renderer={RenderingServer.GetCurrentRenderingMethod()} fenster={GetViewport().GetVisibleRect().Size}");
     }
 
@@ -316,6 +342,11 @@ public partial class Feuertest : Node
 
     private void PropBauen(Node3D w, Paar paar)
     {
+        if (paar.Name == UebergreifenName)
+        {
+            UebergreifenBauen(w);
+            return;
+        }
         switch (paar.Vorgabe)
         {
             case FeuerVorgabe.Kerze:
@@ -454,6 +485,41 @@ public partial class Feuertest : Node
         _brandHaeuser.Add((brand, minute, text));
         brand.Setzen(BrandVerlauf.Rechnen(minute ?? 0f, BrennMinuten, GlimmMinuten));
         return brand;
+    }
+
+    /// <summary>
+    /// Die Szene „Übergreifen“: zwei Brandhäuser (8 m breit) mit 6 m Gasse dazwischen. Links brennt es ab Minute 0 des Ablaufs; zur <see cref="SprungMinute"/> springt das Feuer
+    /// über. Die <see cref="Flammenzunge"/> kommt <see cref="Flammenzunge.Vorlauf"/> Minuten vorher, das rechte Haus beginnt zur Sprungminute mit seinem eigenen Ablauf.
+    /// </summary>
+    private void UebergreifenBauen(Node3D w)
+    {
+        var (links, rechts) = (new Vector3(-7f, 0, 0), new Vector3(7f, 0, 0));
+        var quelle = BrandHausSetzen(w, links, "brennt seit Minute 0", 0f, 31, true);
+        var ziel = BrandHausSetzen(w, rechts, "Nachbar", 0f, 32, true);
+        ziel.Setzen(new BrandStand(0f, 0f, 0f, 0f, "Anfang")); // der Nachbar brennt noch nicht: auch kein Rauch von Anfang an
+        foreach (var f in ziel.Feuerknoten) f.RauchStaerke = 0f;
+        var text = _brandHaeuser.First(h => h.Haus == quelle).Text;
+        _brandHaeuser.RemoveAll(h => h.Haus == quelle || h.Haus == ziel); // beide führt BrandHaeuserStellen selbst (je mit eigener Minute)
+        _uebergreifen = (quelle, ziel, null, text);
+    }
+
+    /// <summary>Die Zunge entsteht erst im ersten Bild: Erst dann stehen die Aufbauten an ihrem endgültigen Platz (Weltkoordinaten).</summary>
+    private void UebergreifenStellen(float minute)
+    {
+        if (_uebergreifen is not { } u) return;
+        if (u.Zunge is null)
+        {
+            // Ansatz am Dach des linken Hauses (zur Gasse hin), Ziel an der Traufe des rechten (Haus: 8 m breit, 6,2 m hoch, Dach 2,4 m)
+            var zunge = Flammenzunge.Neu(u.Quelle.GlobalPosition + new Vector3(3.2f, 7.4f, 0.3f), u.Ziel.GlobalPosition + new Vector3(-3.8f, 6.0f, 0.3f), 7);
+            AddChild(zunge);
+            u = (u.Quelle, u.Ziel, zunge, u.Text);
+            _uebergreifen = u;
+        }
+        u.Quelle.Setzen(BrandVerlauf.Rechnen(minute, BrennMinuten, GlimmMinuten));
+        // Das Nachbarhaus brennt ab der Sprungminute mit eigenem Ablauf (davor kein Feuer)
+        u.Ziel.Setzen(minute < SprungMinute ? new BrandStand(0f, 0f, 0f, 0f, "Anfang") : BrandVerlauf.Rechnen(minute - SprungMinute, BrennMinuten, GlimmMinuten));
+        u.Zunge!.Setzen((minute - (SprungMinute - Flammenzunge.Vorlauf)) / Flammenzunge.Vorlauf, (minute - SprungMinute) / Flammenzunge.Nachlauf);
+        u.Text.Text = $"Minute {minute:0}: " + (minute < SprungMinute - Flammenzunge.Vorlauf ? "brennt" : minute < SprungMinute ? "Zunge kündigt den Sprung an" : "Nachbar brennt seit " + (minute - SprungMinute).ToString("0"));
     }
 
     /// <summary>Ein einfaches Haus: Wände, Satteldach, dunkle Fenster und Tür vorn (nach +Z).</summary>
@@ -622,8 +688,9 @@ public partial class Feuertest : Node
     /// <summary>Jedes Bild: die Brandhäuser auf ihren Stand stellen (feste Minute oder im Kreis durch den ganzen Ablauf: 5 Spielminuten je Sekunde) und die Phase beschriften.</summary>
     private void BrandHaeuserStellen(double delta)
     {
-        if (_brandHaeuser.Count == 0) return;
-        _ablaufMinute = (_ablaufMinute + (float)delta * 5f) % (BrennMinuten + GlimmMinuten + 20f);
+        if (_brandHaeuser.Count == 0 && _uebergreifen is null) return;
+        _ablaufMinute = _festeMinute >= 0f ? _festeMinute : (_ablaufMinute + (float)delta * _ablaufTempo) % (BrennMinuten + GlimmMinuten + 20f);
+        UebergreifenStellen(_ablaufMinute);
         foreach (var (haus, minute, text) in _brandHaeuser)
         {
             var t = minute ?? _ablaufMinute;

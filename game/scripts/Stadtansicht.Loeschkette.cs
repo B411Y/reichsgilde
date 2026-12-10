@@ -334,7 +334,7 @@ public partial class Stadtansicht
             var laengs = lk.Kette[stueck + 1] - lk.Kette[stueck];
             var quer = new Vector3(-laengs.Z, 0, laengs.X).Normalized() * (zurueck ? -0.3f : 0.3f);
             eimer.Position = p + quer + new Vector3(0, 0.85f + 0.3f * Mathf.Sin(t * Mathf.Pi), 0); // auf Brusthöhe, von Hand zu Hand im Bogen
-            eimer.Scale = Vector3.One * 1.7f;      // deutlich sichtbar (aus der Spielkamera ist ein Eimer von 0,3 m ein Fleck)
+            eimer.Scale = Vector3.One * 2.3f;      // deutlich sichtbar (F2, Nutzer 09.12.2026: bei Zoom 25–30 war er mit 1,7 noch kaum zu sehen; ein Eimer von 0,3 m ist ein Fleck)
             eimer.Rotation = new Vector3(0, Mathf.Atan2(laengs.X, laengs.Z), 0);
             eimer.Visible = true;
         }

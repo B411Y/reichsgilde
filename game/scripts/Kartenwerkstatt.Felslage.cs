@@ -86,6 +86,7 @@ public partial class Kartenwerkstatt
             "wie „Reapply“ in Unreal; jeder Druck würfelt neu, ein Schritt für Strg+Z. Unter dem Pinsel geht es mit „Felsen neu verteilen“ (Gelände › Felsen)");
         Knopf(knoepfe, "Kopieren (Strg+D)", () => _stadt.FelsKopieren(), "Kopiert die gewählten Stücke an Ort und Stelle (ein Schritt für Strg+Z); danach sind die Kopien gewählt – mit dem Gizmo wegziehen");
         FelsWurfHaken(_eigenschaften); // was „Neu verteilen“ würfelt (Kartenwerkstatt.Felsen.cs)
+        FelsLageZufallswerte(); // D4: die Regler des Streuens für „Neu verteilen“, aufklappbar
         FelsHangTafel(auswahl);
         FelsGruppeTafel(auswahl); // P5: ablegen im Katalog, Gruppe wählen, verbinden, auflösen (Kartenwerkstatt.Felskatalog.cs)
 
@@ -103,6 +104,38 @@ public partial class Kartenwerkstatt
                                         + "Umschalt+Klick wählt mehrere, Ziehen ins Leere zieht einen Rahmen (mit Umschalt: dazu). Der Zug ist erst beim Loslassen ein Schritt für Strg+Z, Esc nimmt ihn zurück. "
                                         + "WASD schiebt die Kamera.",
             12, Grau, umbruchBreite: Rechtsbreite - 30);
+    }
+
+    /// <summary>Ist der Abschnitt „Zufallswerte“ in der Tafel der gewählten Stücke aufgeklappt? Bleibt beim Wechsel der Auswahl, wie er war.</summary>
+    private bool _felsLageZufallOffen;
+
+    /// <summary>
+    /// Felspinsel D4 („Reapply“ mit Zufallsreglern): In der Tafel der gewählten Stücke stehen aufklappbar dieselben Regler wie beim Streuen – Größe
+    /// mit Streuung, Einsinken mit Streuung, Neigung, „Schauseite hangabwärts“ und „Erweitert“ (Drehung, Kippen, Rollen, Achsen, Höhenversatz,
+    /// Neigung bis). Sie stellen die Werte des Felspinsels selbst ein (<see cref="Stadtansicht.FelsPinselWerte"/>), also dieselben wie im Streuen;
+    /// „Neu verteilen“ würfelt die angehakten Werte daraus (Kern <see cref="Kartenentwurf.FelsNeuWuerfeln"/>, ein Schritt, deterministisch).
+    /// </summary>
+    private void FelsLageZufallswerte()
+    {
+        var kasten = new VBoxContainer { Visible = _felsLageZufallOffen };
+        kasten.AddThemeConstantOverride("separation", 6);
+        var knopf = new Button { Text = ZufallKnopfText(), ToggleMode = true, ButtonPressed = _felsLageZufallOffen, FocusMode = Control.FocusModeEnum.None,
+            Alignment = HorizontalAlignment.Left,
+            TooltipText = "Die Regler des Streuens (dieselben Werte): Aus ihnen würfelt „Neu verteilen“ die angehakten Werte der gewählten Stücke neu" };
+        knopf.AddThemeFontSizeOverride("font_size", 13);
+        knopf.Toggled += an =>
+        {
+            _felsLageZufallOffen = an;
+            kasten.Visible = an;
+            knopf.Text = ZufallKnopfText();
+        };
+        _eigenschaften.AddChild(knopf);
+        _eigenschaften.AddChild(kasten);
+        FelsZufallsRegler(ZweiSpalten(kasten), kasten);
+        FelsErweitert(kasten);
+        return;
+
+        string ZufallKnopfText() => "Zufallswerte für „Neu verteilen“ (wie beim Streuen) " + (_felsLageZufallOffen ? "verbergen" : "zeigen");
     }
 
     /// <summary>

@@ -171,7 +171,7 @@ static class NeuePartieTests
             Pruefe.Gleich(4, Partiebesetzung.Hoefe(null));
             Pruefe.Gleich(3, Partiebesetzung.HoechstensKi(null));
             // Gegenprobe: Gelost zählt, was in die Bauzonen passt – höchstens acht Häuser zusammen (15.11.2026; vorher die Startplätze der Karte)
-            Pruefe.WirftMitMeldung(() => Partie(Stadtkarte.AusDatei(Datenpfad.Karte("greybox")), new NeuePartie(Rivalen: 8)), "null bis vier"); // fünf Häuser passen ins Stadtinnere der Greybox
+            Pruefe.WirftMitMeldung(() => Partie(Stadtkarte.AusDatei(Datenpfad.Karte("greybox")), new NeuePartie(Rivalen: 8)), "null bis drei"); // vier Häuser passen an die Fronten im Stadtinneren der Greybox (auf dem Raster bis 08.12.2026 fünf)
             Pruefe.WirftMitMeldung(() => Partie(Stadtkarte.AusDatei(Datenpfad.Karte("messstadt")), new NeuePartie(Rivalen: 8)), "null bis sieben");
         }),
 

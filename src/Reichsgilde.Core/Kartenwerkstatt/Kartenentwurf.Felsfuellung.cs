@@ -47,7 +47,7 @@ public sealed partial class Kartenentwurf
                 wirk = 0;
                 foreach (var (x, z) in proben)
                 {
-                    if (aus?.Belegt(x, z, 0) == true) continue;
+                    if (aus?.Belegt(x, z, p.AussparenRand) == true) continue;
                     wirk += zelle * FuellFaktor(r, p, x, z, hMin, hMax, FuellSalz(salz, nr));
                 }
             }
@@ -133,7 +133,7 @@ public sealed partial class Kartenentwurf
             {
                 wirk = 0;
                 foreach (var (x, z) in proben)
-                    if (aussparung?.Belegt(x, z, 0) != true) wirk += zelle * FuellFaktor(r, p, x, z, hMin, hMax, salz);
+                    if (aussparung?.Belegt(x, z, p.AussparenRand) != true) wirk += zelle * FuellFaktor(r, p, x, z, hMin, hMax, salz);
             }
             var ziel = p.Dichte * wirk;
             if (ziel <= 0 || (r.AufFels && traeger.Count == 0)) continue;
@@ -160,7 +160,7 @@ public sealed partial class Kartenentwurf
                 var lagen = Felsstreuung.Treffer(p, zufall, _hoehen, x, z);
                 if (traegerFels is not null) lagen = AufTraeger(lagen, traegerFels);
                 if (lagen.Count == 0 || lagen.Any(l => !flaeche.Enthaelt(l.X, l.Z) || !Kartengrenzen.Aussen.Enthaelt(l.X, l.Z)
-                        || FuellZuNah(raster, l, p.Abstand, r.AufFels) || aussparung?.Belegt(l.X, l.Z, l.Radius) == true))
+                        || FuellZuNah(raster, l, p.Abstand, r.AufFels) || aussparung?.Belegt(l.X, l.Z, l.Radius + p.AussparenRand) == true))
                 {
                     fehl++;
                     continue;

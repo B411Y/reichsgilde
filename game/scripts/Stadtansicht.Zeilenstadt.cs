@@ -44,7 +44,13 @@ public partial class Stadtansicht
     private readonly Dictionary<string, List<(Vector2 Mitte, float Drehung, Vector2 Halb)>> _zeilenSperren = new();
 
     /// <summary>Die Körper der Häuser je Abschnitt genau (Lage der Mitte am Boden samt Drehung, halbe Breite und Tiefe): Träger der Flammen eines Blitzbrandes (<c>Stadtansicht.Blitzbrand.cs</c>).</summary>
-    private readonly Dictionary<string, List<(Transform3D Lage, Vector2 Halb)>> _zeilenKoerper = new();
+    private readonly Dictionary<string, List<(Transform3D Lage, Vector2 Halb, ZeilenMass? Mass)>> _zeilenKoerper = new();
+
+    /// <summary>
+    /// Die Maße eines Hauses der Zeilen für Brandspuren (Flammenzunge, Rußhülle): Traufhöhe und Firsthöhe über dem Boden, Überstand des Dachs über die Wand
+    /// (Giebelhaus: die halbe Traufgasse) und ob der First in die Tiefe läuft (Giebel zur Gasse) oder entlang der Breite (Traufhaus).
+    /// </summary>
+    private readonly record struct ZeilenMass(float Traufe, float First, float Ueberstand, bool Giebel);
     private readonly Dictionary<string, (Node3D Knoten, string Zeichen)> _zeilenAbschnitte = new();
     private readonly HashSet<int> _zeilenEinwohner = new();
     private Zeilenbelegung.Mischung? _zeilenMischung;
@@ -127,6 +133,14 @@ public partial class Stadtansicht
             fern.Visible = modus != 0;
             (nah.VisibilityRangeEnd, nah.VisibilityRangeEndMargin) = modus == 2 ? (ZeilenFernAbstand, ZeilenFernSpiel) : (0f, 0f);
             (fern.VisibilityRangeBegin, fern.VisibilityRangeBeginMargin) = modus == 2 ? (ZeilenFernAbstand, ZeilenFernSpiel) : (0f, 0f);
+            // Strohdächer folgen dem Netz: im Klotzmodus aus, sonst nach der Zoomstufe der Dächer und mit derselben Sichtweite wie das Netz
+            foreach (var (name, istNah) in new[] { ("Dach", true), ("DachFern", false) })
+                if (knoten.GetNodeOrNull<MeshInstance3D>(name) is { } dach)
+                {
+                    dach.Visible = modus != 1 && (istNah ? _zeilenDachNah : !_zeilenDachNah);
+                    dach.VisibilityRangeEnd = modus == 2 ? ZeilenFernAbstand : 0f;
+                    dach.VisibilityRangeEndMargin = modus == 2 ? ZeilenFernSpiel : 0f;
+                }
         }
     }
 
@@ -265,6 +279,8 @@ public partial class Stadtansicht
         if (_zeilenWurzel is null) AddChild(_zeilenWurzel = new Node3D { Name = "Haeuserzeilen" }); // alle Zeilen unter einem Knoten (Zeichenanalyse: eine Gruppe)
         _zeilenWurzel.AddChild(knoten);
         var sammler = new Dictionary<string, ZeilenSammler> { ["trim"] = new(), ["kante"] = new(), ["fenster"] = new() };
+        var dachNah = new ZeilenSammler();
+        var dachFern = new ZeilenSammler();
         int Varianten(string satz, string name)
         {
             if (ZeilenModule(satz) is not { } m) return 0;
@@ -276,7 +292,7 @@ public partial class Stadtansicht
         static int Schluessel(Zeilenbelegung.Haus h) => (int)(Zeilenplan.Streuwert(h.Parzelle + "|" + Mathf.RoundToInt((float)h.Von * 10)) & 0x7fffffff);
         var wahl = Zeilenplan.VariantenWahl("", haeuser.Select(h => (h.Satz, h.Modul, Schluessel(h))).ToList(), Varianten);
         var sperren = new List<(Vector2, float, Vector2)>();
-        var koerperListe = new List<(Transform3D, Vector2)>();
+        var koerperListe = new List<(Transform3D, Vector2, ZeilenMass?)>();
         var klotz = new SurfaceTool();
         klotz.Begin(Mesh.PrimitiveType.Triangles);
         for (var i = 0; i < haeuser.Count; i++)
@@ -307,13 +323,24 @@ public partial class Stadtansicht
                 var lage = ZeilenLage(l, y);
                 foreach (var (felder, art) in modul.Flaechen)
                     sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
+                if (modul.Dach is not null && modul.DachFern is not null)
+                {
+                    dachNah.Hinzu(modul.Dach, lage, Colors.White, Colors.White);      // Tripo-Strohdach (Stadtansicht.Zeilen.cs, ZeilenDachKnoten)
+                    dachFern.Hinzu(modul.DachFern, lage, Colors.White, Colors.White);
+                }
                 if (!koerper) continue;
                 var gerade = ZeilenLage(l with { Gespiegelt = false }, y);
                 if (h.Einwohnerhaus > 0 && modul.Tuer is { } tuer) ZeilenTuerSetzen(knoten, h, gerade.Basis, lage * tuer);
                 var ein = Zeilenplan.StellungVon(l.Modul) == Zeilenplan.Stellung.Giebel ? Zeilenplan.Ein : 0f;
                 var halb = new Vector3(l.Breite / 2f - ein, 2f, Zeilenplan.Tiefe / 2f);
                 EgoMauerTeil(new Aabb(-halb, halb * 2f), gerade * new Transform3D(Basis.Identity, new Vector3(l.Breite / 2f, 2f, -Zeilenplan.Tiefe / 2f)), $"Zeile {abschnitt} Haus {i}");
-                koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(l.Breite / 2f, 0, -Zeilenplan.Tiefe / 2f)), new Vector2(l.Breite / 2f - ein, Zeilenplan.Tiefe / 2f)));
+                ZeilenMass? mass = null;
+                if (Zeilenplan.SatzVon(l.Satz) is { } masse)
+                {
+                    var giebel = Zeilenplan.StellungVon(l.Modul) == Zeilenplan.Stellung.Giebel;
+                    mass = new ZeilenMass(masse.Traufhoehe, giebel ? masse.Traufhoehe + l.Breite / 2f * masse.NeigungGiebel : Zeilenplan.Firsthoehe(masse), giebel ? Zeilenplan.Ein : 0.3f, giebel);
+                }
+                koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(l.Breite / 2f, 0, -Zeilenplan.Tiefe / 2f)), new Vector2(l.Breite / 2f - ein, Zeilenplan.Tiefe / 2f), mass));
                 if (h.Einwohnerhaus > 0)
                 {
                     // Klickfläche wie bei einem Einzelhaus: derselbe Klick (Auswahl, Tafel) über die Kennung des Einwohners; die Mauer fürs Ego steht schon (EgoMauerTeil)
@@ -334,6 +361,7 @@ public partial class Stadtansicht
         }
         var nah = new MeshInstance3D { Name = "Netz", Mesh = netz };
         knoten.AddChild(nah);
+        ZeilenDachKnoten(knoten, abschnitt, dachNah, dachFern);
         {
             var fern = new MeshInstance3D { Name = "Klotz", Mesh = klotz.Commit(), MaterialOverride = ZeilenKlotzStoff(), Visible = false };
             knoten.AddChild(fern);

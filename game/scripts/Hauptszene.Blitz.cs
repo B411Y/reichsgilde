@@ -18,12 +18,25 @@ public partial class Hauptszene
         if (!optionen.TryGetValue("blitzschlag", out var wert) || _spieler is null) return;
         var teile = wert.Split('@');
         var ziel = teile[0] is "" or "1" ? null : teile[0];
-        var sekunden = teile.Length > 1 && double.TryParse(teile[1], System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 3.0;
-        GetTree().CreateTimer(sekunden).Timeout += () =>
+        void Einschlagen()
         {
             if (!IsInstanceValid(this) || !IsInsideTree()) return;
             _simulation.Bote.Einreihen(_spieler, new EntwicklerBlitz(ziel), ergebnis =>
                 GD.Print($"[blitz] --blitzschlag={wert}: {(ergebnis.Erfolg ? "" : "abgelehnt – ")}{ergebnis.Meldung}"));
-        };
+        }
+        // „@m<Minute>“ (09.12.2026): erst wenn die Spielminute erreicht ist – der Würfel des Einschlags hängt an der Minute, so ist die Probe wiederholbar (Videos des Übergreifens)
+        if (teile.Length > 1 && teile[1].StartsWith('m') && long.TryParse(teile[1].AsSpan(1), out var minute))
+        {
+            void Warten()
+            {
+                if (!IsInstanceValid(this) || !IsInsideTree()) return;
+                if (_simulation.Zeit.VergangeneMinuten < minute) GetTree().CreateTimer(0.02).Timeout += Warten;
+                else Einschlagen();
+            }
+            Warten();
+            return;
+        }
+        var sekunden = teile.Length > 1 && double.TryParse(teile[1], System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 3.0;
+        GetTree().CreateTimer(sekunden).Timeout += Einschlagen;
     }
 }

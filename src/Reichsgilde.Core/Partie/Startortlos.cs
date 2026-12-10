@@ -22,12 +22,20 @@ namespace Reichsgilde.Core.Partie;
 //  Das Los hat eine eigene Zufallsquelle aus dem Startwert der Partie (Zugwuerfel.Mischen mit LosSchluessel): Die übrigen Würfe der Partie
 //  bleiben, wie sie ohne das Los wären, und jeder Rechner einer Mehrspielerpartie lost dasselbe.
 //
-//  Die Stellen sind die des Bauwesens (Bauwesen.FreieOrte: Raster, Zone, Lage, Straße vor der Tür, kein fester Bau) für ein Wohnhaus der
-//  Stufe 0 und eine Werkstatt. Sie hängen nur an der Karte und den Bau-Daten und werden je Karte einmal gerechnet und gemerkt.
+//  Die Stellen sind die des Bauwesens für ein Wohnhaus der Stufe 0 und eine Werkstatt. Mit Häuserzeilen (Abschnitt „zeilen“, 08.12.2026)
+//  sind es die Frontstellen im Stadtinneren (Bauwesen.Startfrontorte: an der Straßenfront eingerastet wie ein Neubau der KI, die Werkstatt an
+//  einer Karrenstraße; die Kulissen darunter weichen am Start kostenlos, Füllhaus-Parzellen dürfen genommen werden). Ohne Zeilen die Stellen
+//  auf dem freien Raster (Bauwesen.FreieOrte: Raster, Zone, Lage, Straße vor der Tür, kein fester Bau). Zwei Stellen schließen sich aus, wenn
+//  sich ihre Flächen samt Vorplatz überdecken (vor der Mauer: näher als der Abstand der Einzelhäuser). Sie hängen nur an der Karte und den
+//  Bau-Daten und werden je Karte einmal gerechnet und gemerkt.
 // ═════════════════════════════════════════════════════════════════════════════
 
-/// <summary>Wo ein Haus beginnt: die Fläche seines Wohnhauses und die seiner Werkstatt (Grundrisse in den Bauzonen).</summary>
-public sealed record Startort(Grundriss Wohnhaus, Grundriss Werkstatt);
+/// <summary>
+/// Wo ein Haus beginnt: die Fläche seines Wohnhauses und die seiner Werkstatt (Grundrisse in den Bauzonen). Mit Häuserzeilen stehen beide an
+/// einer Front: <paramref name="WohnhausOrt"/> und <paramref name="WerkstattOrt"/> sind dann die eingerasteten Baubefehle (<see cref="BauBefehl.Front"/>),
+/// die Grundrisse nur ihr umschließendes Rechteck (Name, Auskunft). Ohne Ort (feste Startorte der Tests, Karten ohne Zeilen) gilt der Grundriss.
+/// </summary>
+public sealed record Startort(Grundriss Wohnhaus, Grundriss Werkstatt, BauBefehl? WohnhausOrt = null, BauBefehl? WerkstattOrt = null);
 
 /// <summary>Lost die Startorte der Häuser in den Bauzonen im Stadtinneren (siehe Kopf).</summary>
 public static class Startortlos
@@ -40,11 +48,19 @@ public static class Startortlos
 
     internal static Zufallsquelle Losquelle(int zufallsstartwert, int versuch) => new(Zugwuerfel.Mischen(zufallsstartwert, LosSchluessel, versuch));
 
+    /// <summary>Eine Stelle des Loses: ihr Grundriss, an der Front der eingerastete Befehl, die belegte Fläche und die mit Abstand (vor der Mauer).</summary>
+    private sealed record Stelle(Grundriss Flaeche, BauBefehl? Ort, Rechteck Rechteck, Rechteck Weit)
+    {
+        /// <summary>Schließen sich die beiden Stellen aus? Auf dem Raster wie bisher über die Grundrisse.</summary>
+        public bool Stoert(Stelle o) => Ort is null && o.Ort is null ? Flaeche.Ueberlappt(o.Flaeche) : Weit.Ueberlappt(o.Rechteck) || o.Weit.Ueberlappt(Rechteck);
+    }
+
     /// <summary>Stellen für Wohnhäuser und für Werkstätten, in der festen Reihenfolge des Bauwesens.</summary>
-    private sealed record Stellen(IReadOnlyList<Grundriss> Wohnhaeuser, IReadOnlyList<Grundriss> Werkstaetten);
+    private sealed record Stellen(IReadOnlyList<Stelle> Wohnhaeuser, IReadOnlyList<Stelle> Werkstaetten);
 
     /// <summary>Was je Karte gemerkt wird: die Stellen im Stadtinneren und die dichte Aufstellung (eine Stelle nach der anderen, je die erste freie).</summary>
-    private sealed record Vorrat(string Schluessel, Stellen Innen, IReadOnlyList<Startort> Dicht);
+    /// <param name="Zeilen">Die Vorgaben der Straßenfronten, mit denen gerechnet wurde (null: ohne Zeilen, auf dem Raster).</param>
+    private sealed record Vorrat(string Schluessel, Frontvorgaben? Zeilen, Stellen Innen, IReadOnlyList<Startort> Dicht);
 
     private static readonly ConditionalWeakTable<Stadtkarte, Vorrat> Gemerkt = new();
     private static readonly object Sperre = new();
@@ -56,14 +72,25 @@ public static class Startortlos
         return $"{Zahlenformat.Knapp(d.Raster)}|{Zahlenformat.Knapp(d.StrassenAbstand)}|{M(d.Wohnhaus[0])}|{M(d.Werkstatt)}";
     }
 
+    /// <summary>
+    /// Rechnen beide Vorgaben dieselben Fronten (beide ohne Zeilen oder dieselben Werte)? Dieselbe Karte kann mit und ohne Abschnitt „zeilen“
+    /// oder mit anderen Werten gelost werden (Befund der Prüfung, 08.12.2026); dann gilt der gemerkte Vorrat nicht.
+    /// </summary>
+    private static bool GleicheZeilen(Frontvorgaben? a, Frontvorgaben? b) =>
+        ReferenceEquals(a, b) || a is not null && b is not null
+        && a.Abstand == b.Abstand && a.ZonenVorlauf == b.ZonenVorlauf && a.Tiefe == b.Tiefe && a.Schritt == b.Schritt && a.AnteilFrei == b.AnteilFrei
+        && a.MindestLuecke == b.MindestLuecke && a.EinzelAbstand == b.EinzelAbstand && a.KnickKosinus == b.KnickKosinus && a.EckeKosinus == b.EckeKosinus
+        && a.Breiten.SequenceEqual(b.Breiten);
+
     /// <summary>Null, wenn auf dieser Karte mit diesen Daten nicht gebaut wird (kein Abschnitt „bauen“, keine Wohnhäuser).</summary>
     private static Vorrat? VorratFuer(Stadtkarte karte, Wirtschaftsdaten daten)
     {
         if (!Baut(daten)) return null;
         var schluessel = Schluessel(daten.Bauen!);
+        var zeilen = daten.Zeilen?.Vorgaben();
         lock (Sperre)
         {
-            if (Gemerkt.TryGetValue(karte, out var bekannt) && bekannt.Schluessel == schluessel) return bekannt;
+            if (Gemerkt.TryGetValue(karte, out var bekannt) && bekannt.Schluessel == schluessel && GleicheZeilen(bekannt.Zeilen, zeilen)) return bekannt;
             // Eine leere Stadt auf dieser Karte, nur zum Rechnen der Stellen (kein Haus, kein Grundstück).
             var w = new Simulation(Partieeinstellungen.Standard, null, daten).Wirtschaft;
             if (w is null) return null;
@@ -71,9 +98,11 @@ public static class Startortlos
             if (!w.Bauen.IstAktiv) return null;
             var art = daten.Berufe[Startaufstellung.Berufe(daten)[0]].Werkstatt; // alle Werkstätten sind gleich groß (bauen.werkstatt)
             var (wohnhaus, werkstatt) = ((BauBefehl)new WohnhausBauen(0, 0, 0, 0), (BauBefehl)new WerkstattBauen(art, 0, 0, 0));
-            var (haeuser, werkstaetten) = (w.Bauen.Startstellen(wohnhaus), w.Bauen.Startstellen(werkstatt));
-            var innen = new Stellen(haeuser, werkstaetten);
-            var vorrat = new Vorrat(schluessel, innen, Aufstellen(innen, Partiebesetzung.HoechstensHoefe, null));
+            List<Stelle> Rechnen(BauBefehl vorlage) => w.Bauen.ZeilenAktiv
+                ? w.Bauen.Startfrontorte(vorlage).Select(o => new Stelle(w.Bauen.Grundriss(o.Ort), o.Ort, o.Flaeche, o.Weit)).ToList()
+                : w.Bauen.Startstellen(vorlage).Select(g => new Stelle(g, null, Rechteck.Von(g), Rechteck.Von(g))).ToList();
+            var innen = new Stellen(Rechnen(wohnhaus), Rechnen(werkstatt));
+            var vorrat = new Vorrat(schluessel, zeilen, innen, Aufstellen(innen, Partiebesetzung.HoechstensHoefe, null));
             Gemerkt.AddOrUpdate(karte, vorrat);
             return vorrat;
         }
@@ -87,18 +116,18 @@ public static class Startortlos
     private static List<Startort> Aufstellen(Stellen innen, int anzahl, Zufallsquelle? los)
     {
         var (frei, freiW) = (innen.Wohnhaeuser.ToList(), innen.Werkstaetten.ToList());
-        Grundriss? Nehmen(List<Grundriss> topf)
+        Stelle? Nehmen(List<Stelle> topf)
         {
             if (topf.Count == 0) return null;
             var g = topf[los?.Next(topf.Count) ?? 0];
-            foreach (var liste in new[] { frei, freiW }) liste.RemoveAll(x => x.Ueberlappt(g)); // vergeben: was sie überdeckt, fällt weg
+            foreach (var liste in new[] { frei, freiW }) liste.RemoveAll(x => x.Stoert(g)); // vergeben: was sie überdeckt, fällt weg
             return g;
         }
         var orte = new List<Startort>(anzahl);
         while (orte.Count < anzahl)
         {
             if (Nehmen(frei) is not { } haus || Nehmen(freiW) is not { } werkstatt) break;
-            orte.Add(new Startort(haus, werkstatt));
+            orte.Add(new Startort(haus.Flaeche, werkstatt.Flaeche, haus.Ort, werkstatt.Ort));
         }
         return orte;
     }
@@ -118,10 +147,10 @@ public static class Startortlos
 
     /// <summary>
     /// Die geeigneten Startorte des Loses: alle Stellen im Stadtinneren, an denen ein Wohnhaus (Stufe 0) bzw. eine Werkstatt stehen kann, in der
-    /// festen Reihenfolge des Bauwesens. Leer ohne Bauwesen.
+    /// festen Reihenfolge des Bauwesens (mit Häuserzeilen die umschließenden Rechtecke der Frontstellen). Leer ohne Bauwesen.
     /// </summary>
     public static IReadOnlyList<Grundriss> Startstellen(Stadtkarte? karte, Wirtschaftsdaten daten, bool werkstatt) =>
-        karte is not null && VorratFuer(karte, daten) is { } v ? (werkstatt ? v.Innen.Werkstaetten : v.Innen.Wohnhaeuser) : Array.Empty<Grundriss>();
+        karte is not null && VorratFuer(karte, daten) is { } v ? (werkstatt ? v.Innen.Werkstaetten : v.Innen.Wohnhaeuser).Select(s => s.Flaeche).ToList() : Array.Empty<Grundriss>();
 
     /// <summary>
     /// Lost die Startorte für <paramref name="anzahl"/> Häuser (das erste ist der Spieler, dann die KI-Häuser in ihrer Reihenfolge): je Haus
@@ -132,8 +161,14 @@ public static class Startortlos
     {
         if (VorratFuer(karte, daten) is not { } vorrat) return null;
         if (anzahl > vorrat.Dicht.Count)
-            throw new ArgumentException($"In den Bauzonen der Stadt ist Platz für {vorrat.Dicht.Count} {(vorrat.Dicht.Count == 1 ? "Haus" : "Häuser")} " +
-                                        $"(je ein Wohnhaus und eine Werkstatt) – für {anzahl} zu wenig.");
+        {
+            var haeuser = $"{vorrat.Dicht.Count} {(vorrat.Dicht.Count == 1 ? "Haus" : "Häuser")}";
+            // Mit Häuserzeilen gibt es keinen Rückfall auf das Raster (Designfrage beim Teamleiter): Die Meldung sagt, woran es liegt.
+            throw new ArgumentException(vorrat.Zeilen is null
+                ? $"In den Bauzonen der Stadt ist Platz für {haeuser} (je ein Wohnhaus und eine Werkstatt) – für {anzahl} zu wenig."
+                : $"An den Häuserzeilen im Stadtinneren ist Platz für {haeuser} (je ein Wohnhaus und eine Werkstatt an der Straße, die Werkstatt an " +
+                  $"einer Haupt-, Ring- oder Wallstraße) – für {anzahl} zu wenig. Häuser beginnen nur an Straßenfronten der Bauzonen in Kern und Mauerring.");
+        }
         for (var versuch = 0; versuch < Versuche; versuch++)
         {
             var orte = Aufstellen(vorrat.Innen, anzahl, Losquelle(zufallsstartwert, versuch));

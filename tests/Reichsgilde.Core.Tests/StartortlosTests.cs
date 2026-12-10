@@ -22,9 +22,16 @@ static class StartortlosTests
         Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert }, Daten.Value,
             new NeuePartie(Rivalen: rivalen, Startwahl: startwahl), karte: karte);
 
-    /// <summary>Liegt die ganze Fläche in Bauzonen im Stadtinneren (Kern, Mauerring)?</summary>
+    /// <summary>Liegt die ganze Fläche in Bauzonen im Stadtinneren (Kern, Mauerring)? (Raster, feste Startorte)</summary>
     static bool Innen(Stadtkarte karte, Grundriss g) =>
         g.Felder(2).All(f => karte.Bauzonen.FirstOrDefault(z => z.Enthaelt(f.X, f.Z)) is { } zone && Bauwesen.ImStadtinneren(zone.Art));
+
+    /// <summary>Häuserzeilen (08.12.2026): Steht der Ort des Loses an einer Front, deren Parzelle im Stadtinneren liegt?</summary>
+    static bool InnenAnDerFront(Stadtkarte karte, BauBefehl? ort) =>
+        ort?.Front is { } f && karte.Fronten.Finde(f.Parzelle) is { } p && Bauwesen.ImStadtinneren(p.Lage);
+
+    /// <summary>Ein Grundstück am Start: an der Front (schräge Fläche) in einer Parzelle des Stadtinneren.</summary>
+    static bool InnenAnDerFront(Grundstueck g) => g.Front is not null && g.Parzellen.Count > 0 && g.Lage is { } l && Bauwesen.ImStadtinneren(l);
 
     /// <summary>Wohnhaus und Werkstatt jedes Hauses als Text – zum Vergleichen zweier Partien.</summary>
     static string Orte(Stadtwirtschaft w, bool ohneSpieler = false) => string.Join("; ", w.Konten.Skip(ohneSpieler ? 1 : 0).Select(k =>
@@ -109,15 +116,16 @@ static class StartortlosTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Startortlos: Wie viele Häuser beginnen können, sagen die Bauzonen im Stadtinneren – Köln, Probestadt und Messstadt 8, Greybox 5 (seit 16.11.2026: Hof vor der Westmauer ist Vorstadt, K4 ohne die Gassen der alten Werkstattplätze); in die Vorstadt weicht kein Haus aus", () =>
+        ("Startortlos: Wie viele Häuser beginnen können, sagen die Frontplätze im Stadtinneren – Köln, Probestadt und Messstadt 8, Greybox 4 (seit den Häuserzeilen an der Front, 08.12.2026; auf dem Raster waren es 5); in die Vorstadt weicht kein Haus aus", () =>
         {
-            foreach (var (kennung, innen) in new[] { ("koeln", 8), ("probestadt", 8), ("greybox", 5), ("messstadt", 8) })
+            foreach (var (kennung, innen) in new[] { ("koeln", 8), ("probestadt", 8), ("greybox", 4), ("messstadt", 8) })
             {
                 var karte = Stadtkarte.AusDatei(Datenpfad.Karte(kennung));
                 Pruefe.Gleich(innen, Startortlos.Haeuser(karte, Daten.Value), kennung);
                 Pruefe.Gleich(innen - 1, Partiebesetzung.HoechstensKi(karte, daten: Daten.Value), kennung + ": der Spieler und so viele KI-Häuser");
-                Pruefe.Wahr(Startortlos.Startstellen(karte, Daten.Value, werkstatt: false).All(g => Innen(karte, g))
-                            && Startortlos.Startstellen(karte, Daten.Value, werkstatt: true).All(g => Innen(karte, g)), kennung + ": alle Startstellen im Stadtinneren");
+                var orte = Startortlos.Losen(karte, Daten.Value, 1, innen)!;
+                Pruefe.Wahr(orte.All(o => InnenAnDerFront(karte, o.WohnhausOrt) && InnenAnDerFront(karte, o.WerkstattOrt)), kennung + ": alle Startorte an Fronten im Stadtinneren");
+                Pruefe.Wahr(orte.All(o => o.WohnhausOrt is WohnhausBauen { Stufe: 0 } && o.WerkstattOrt is WerkstattBauen), kennung + ": Wohnhaus Stufe 0 und Werkstatt");
             }
             Pruefe.Wahr(Startortlos.Startstellen(Koeln.Value, Daten.Value, werkstatt: true).Count > 100, "Köln hat viele Stellen für Werkstätten");
             // Gegenprobe: ein Haus zu viel wird abgewiesen; ohne Karte gilt der Ersatz mit drei KI-Häusern
@@ -134,24 +142,30 @@ static class StartortlosTests
             Pruefe.Gleich(8, w.Konten.Count);
             var leer = new Simulation(Partieeinstellungen.Standard, null, Daten.Value).Wirtschaft!; // eine leere Stadt: Dort muss jede Stelle bebaubar sein
             leer.KarteSetzen(Koeln.Value);
+            var orte = Startortlos.Losen(Koeln.Value, Daten.Value, 7, 8)!; // dasselbe Los wie die Partie (Startwert 7, acht Häuser)
             foreach (var k in w.Konten)
             {
                 var haus = w.Bauen.Wohnhaus(k)!;
-                Pruefe.Wahr(haus is { Kennung: null, Zustand: Bauzustand.Bewohnt, Stufe: 0 } && Innen(Koeln.Value, haus.Grundriss), k.Inhaber + ": Wohnhaus im Stadtinneren");
-                Pruefe.Gleich(null, leer.Bauen.OhneFuellhaeuser(() => leer.Bauen.PlatzVerboten(new WohnhausBauen(0, haus.Grundriss.X, haus.Grundriss.Z, haus.Grundriss.Drehung))), k.Inhaber); // Startorte dürfen Füllhäuser nehmen
+                var ort = orte[w.Konten.ToList().IndexOf(k)];
+                Pruefe.Wahr(haus is { Kennung: null, Zustand: Bauzustand.Bewohnt, Stufe: 0 } && InnenAnDerFront(haus), k.Inhaber + ": Wohnhaus im Stadtinneren");
+                Pruefe.Gleich(leer.Bauen.FrontRechteck(ort.WohnhausOrt!), haus.Front, k.Inhaber + ": das Wohnhaus steht am gelosten Frontort");
+                Pruefe.Gleich(null, leer.Bauen.OhneFuellhaeuser(() => leer.Bauen.PlatzVerboten(ort.WohnhausOrt!)), k.Inhaber); // Startorte dürfen Füllhäuser nehmen
                 var betrieb = w.Betriebe.Single(b => b.Konto == k && b.InDerStadt);
                 var platz = w.Bauen.PlatzVon(betrieb.Name)!;
                 Pruefe.Wahr(platz is { Gebaeude: null, Grundstueck: { Kennung: null, Art: Grundstuecksart.Werkstatt, Zustand: Bauzustand.Werkstatt } }
-                            && Innen(Koeln.Value, platz.Grundstueck.Grundriss), betrieb.Name + ": Werkstatt auf einem Grundstück im Stadtinneren");
-                var gr = platz.Grundstueck!.Grundriss;
-                Pruefe.Gleich(null, leer.Bauen.OhneFuellhaeuser(() => leer.Bauen.PlatzVerboten(new WerkstattBauen(Betriebsart.Giesserei, gr.X, gr.Z, gr.Drehung))), betrieb.Name);
+                            && InnenAnDerFront(platz.Grundstueck), betrieb.Name + ": Werkstatt auf einem Grundstück im Stadtinneren");
+                Pruefe.Gleich(leer.Bauen.FrontRechteck(ort.WerkstattOrt!), platz.Grundstueck!.Front, betrieb.Name + ": die Werkstatt steht am gelosten Frontort");
+                Pruefe.Gleich(null, leer.Bauen.OhneFuellhaeuser(() => leer.Bauen.PlatzVerboten(ort.WerkstattOrt!)), betrieb.Name);
                 Pruefe.Wahr(betrieb.Arbeiter.Count > 0, betrieb.Name + ": mit Startleuten");
             }
             Pruefe.Gleich(16, w.Bauen.Grundstuecke.Count);
-            var flaechen = w.Bauen.Grundstuecke.Select(g => g.Grundriss).ToList();
+            var flaechen = w.Bauen.Grundstuecke.Select(g => g.Front!.Value).ToList(); // an der Front: die schrägen Flächen samt Vorplatz
             for (var i = 0; i < flaechen.Count; i++)
                 for (var j = i + 1; j < flaechen.Count; j++)
                     Pruefe.Wahr(!flaechen[i].Ueberlappt(flaechen[j]), $"Grundstück {i + 1} und {j + 1} überdecken sich");
+            var stuecke = w.Bauen.Grundstuecke.SelectMany(g => g.Parzellen.Select(s => (g.Nummer, s))).ToList(); // keine zwei Häuser auf demselben Stück der Zeile
+            Pruefe.Wahr(stuecke.All(a => stuecke.All(b => a.Nummer == b.Nummer || a.s.Parzelle != b.s.Parzelle || a.s.Bis <= b.s.Von + 1e-6 || b.s.Bis <= a.s.Von + 1e-6)),
+                "zwei Grundstücke auf demselben Stück einer Parzelle");
             // Die Karte der Partie setzt niemanden mehr auf einen Platz: keine Hofstellen, kein Betrieb an einem Werkstattplatz, kein Bauplatz.
             Pruefe.Wahr(w.Karte is { Startbelegung.OhnePlaetze: true }, "Partiekarte ohne Plätze");
             Pruefe.Wahr(!w.Karte!.GebaeudeDerArt(Bausteinart.Werkstattplatz).Any() && !w.Karte.GebaeudeDerArt(Bausteinart.Wohnhausplatz).Any(), "keine Werkstatt- und Wohnhausplätze");
@@ -184,24 +198,25 @@ static class StartortlosTests
             Pruefe.Gleich(Familie(ohne), Familie(a));
         }),
 
-        ("Startortlos: kein Ausweichen in die Vorstadt – auf der Greybox stehen bis zu fünf Häuser ganz im Stadtinneren, ein sechstes wird abgewiesen; in Köln und der Messstadt alle acht", () =>
+        ("Startortlos: kein Ausweichen in die Vorstadt – auf der Greybox stehen bis zu vier Häuser an Fronten im Stadtinneren, ein fünftes wird abgewiesen; in Köln und der Messstadt alle acht", () =>
         {
             var messstadt = Stadtkarte.AusDatei(Datenpfad.Karte("messstadt"));
+            bool AnDerFront(Stadtkarte karte, Startort o) => InnenAnDerFront(karte, o.WohnhausOrt) && InnenAnDerFront(karte, o.WerkstattOrt);
             for (var startwert = 1; startwert <= 6; startwert++)
             {
-                var greybox = Startortlos.Losen(Greybox.Value, Daten.Value, startwert, 5)!;
-                Pruefe.Gleich(5, greybox.Count);
-                Pruefe.Wahr(greybox.All(o => Innen(Greybox.Value, o.Wohnhaus) && Innen(Greybox.Value, o.Werkstatt)), $"Startwert {startwert}: fünf Häuser ganz im Stadtinneren");
-                Pruefe.WirftMitMeldung(() => Startortlos.Losen(Greybox.Value, Daten.Value, startwert, 6), "Platz für 5 Häuser");
+                var greybox = Startortlos.Losen(Greybox.Value, Daten.Value, startwert, 4)!;
+                Pruefe.Gleich(4, greybox.Count);
+                Pruefe.Wahr(greybox.All(o => AnDerFront(Greybox.Value, o)), $"Startwert {startwert}: vier Häuser an Fronten im Stadtinneren");
+                Pruefe.WirftMitMeldung(() => Startortlos.Losen(Greybox.Value, Daten.Value, startwert, 5), "Platz für 4 Häuser");
                 foreach (var karte in new[] { Koeln.Value, messstadt })
                 {
                     var acht = Startortlos.Losen(karte, Daten.Value, startwert, 8)!;
-                    Pruefe.Wahr(acht.Count == 8 && acht.All(o => Innen(karte, o.Wohnhaus) && Innen(karte, o.Werkstatt)), $"{karte.Kennung}, Startwert {startwert}: alle acht im Stadtinneren");
+                    Pruefe.Wahr(acht.Count == 8 && acht.All(o => AnDerFront(karte, o)), $"{karte.Kennung}, Startwert {startwert}: alle acht an Fronten im Stadtinneren");
                 }
             }
-            var (sim, _) = Partie(Greybox.Value, rivalen: 4);
-            Pruefe.Gleich(10, sim.Wirtschaft!.Bauen.Grundstuecke.Count);
-            Pruefe.WirftMitMeldung(() => Partie(Greybox.Value, rivalen: 5), "null bis vier");
+            var (sim, _) = Partie(Greybox.Value, rivalen: 3);
+            Pruefe.Gleich(8, sim.Wirtschaft!.Bauen.Grundstuecke.Count);
+            Pruefe.WirftMitMeldung(() => Partie(Greybox.Value, rivalen: 4), "null bis drei");
         }),
 
         ("Startwahl: Der Spieler setzt erst das Wohnhaus, dann die Werkstatt mit dem Baubefehl – sofort, kostenlos, einmalig; die KI-Häuser stehen wie ohne Wahl", () =>
@@ -219,7 +234,8 @@ static class StartortlosTests
             Pruefe.Wahr(hausorte.Count > 100 && hausorte.All(o => o is WohnhausBauen { Stufe: 0 } && w.Bauen.BauVerboten(spieler, o) is null), "Startorte für das Wohnhaus");
             Pruefe.Gleich(0, w.Bauen.Bauorte(spieler, new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0)).Count);
             Pruefe.Wahr(w.Ausfuehren(spieler, new WerkstattBauen(Betriebsart.Giesserei, hausorte[0].X, hausorte[0].Z, 0)).Meldung.Contains("zuerst den Platz für das Wohnhaus"), "Reihenfolge");
-            Pruefe.Wahr(!w.Ausfuehren(spieler, hausorte[0] with { X = hausorte[0].X + 1 }).Erfolg, "neben dem Raster geht auch die Startform nicht");
+            var ohneFront = w.Ausfuehren(spieler, hausorte[0] with { Front = null }); // H12: die freie Form gibt es mit Zeilen nicht mehr, auch nicht am Start
+            Pruefe.Wahr(!ohneFront.Erfolg && ohneFront.Meldung.Contains(Bauwesen.KeineZeileText), $"ohne Front geht auch die Startform nicht ({ohneFront.Meldung})");
             var hausort = hausorte[hausorte.Count / 2];
             var v = w.Bauen.Vorschau(spieler, hausort);
             Pruefe.Gleich((0.0, 0, (string?)null), (v.Kosten, v.BauzeitMinuten, v.Verboten));
@@ -232,7 +248,10 @@ static class StartortlosTests
             Pruefe.Wahr(wahl is { WohnhausOffen: false } && wahl.Vorlage == new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0), "dann die Werkstatt");
             Pruefe.Wahr(w.Ausfuehren(spieler, hausorte[0]).Meldung.Contains("jetzt den Platz für die Werkstatt"), "kein zweites Wohnhaus");
             var werkorte = w.Bauen.Startorte(spieler);
-            Pruefe.Wahr(werkorte.Count > 50 && werkorte.All(o => !w.Bauen.Grundriss(o).Ueberlappt(w.Bauen.Wohnhaus(spieler)!.Grundriss)), "Startorte für die Werkstatt, nicht auf dem Wohnhaus");
+            // seit H12 an den Fronten: nicht auf dem Wohnhaus heißt dort PlatzVerboten („Hier steht schon …“, Vorplätze dürfen sich berühren)
+            Pruefe.Wahr(werkorte.Count > 50 && werkorte.All(o => o.Front is not null && w.Bauen.BauVerboten(spieler, o) is null
+                                                                 && !Bauwesen.RechteckVon(w.Bauen.Wohnhaus(spieler)!).Ueberlappt(w.Bauen.RechteckVon(o) is var r ? r with { Ax = r.Ax + r.Tx * 2, Az = r.Az + r.Tz * 2, Tiefe = r.Tiefe - 2 } : r)),
+                $"Startorte für die Werkstatt, nicht auf dem Wohnhaus ({werkorte.Count})");
             Pruefe.Wahr(!w.Ausfuehren(spieler, new WerkstattBauen(Betriebsart.Tischlerei, werkorte[0].X, werkorte[0].Z, werkorte[0].Drehung)).Erfolg, "nur die Werkstatt des eigenen Berufs");
 
             // mittendrin speichern und laden: Die Wahl bleibt offen

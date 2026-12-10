@@ -237,7 +237,9 @@ public partial class BauAnzeige : PanelContainer
         Hauptmenue.Text(_inhalt, "Bauen", 22, Gold, zentriert: true);
         Umschalter();
         Hauptmenue.Text(_inhalt, $"Vermögen: {Zahlenformat.Ganz(_spieler!.Vermoegen)} {waehrung}", 15, Hell).TooltipText = "Euer Bargeld: Bauen kostet sofort, die Baustelle braucht dann Zeit.";
-        Hauptmenue.Text(_inhalt, "Wählt ein Gebäude, dann zeigt ein Umriss an der Maus, wo es steht. Gebaut wird nur in den farbigen Bauzonen und auf Bauplätzen – am Raster von 2 m (V blendet die Rasterlinien ein und aus), mit der Vorderseite an einer Straße.",
+        Hauptmenue.Text(_inhalt, "Wählt ein Gebäude, dann zeigt ein Umriss an der Maus, wo es steht. " + (w.Bauen.ZeilenAktiv
+                ? "Gebaut wird nur in den farbigen Bauzonen, in einer Häuserzeile an der Front einer Straße; fern einer Front ist kein Bau möglich."
+                : "Gebaut wird nur in den farbigen Bauzonen und auf Bauplätzen – am Raster von 2 m (V blendet die Rasterlinien ein und aus), mit der Vorderseite an einer Straße."),
             13, Grau, umbruchBreite: Breite);
 
         LagenLegende(w);
@@ -399,8 +401,11 @@ public partial class BauAnzeige : PanelContainer
         Hauptmenue.Text(_inhalt, "Euer Platz in der Stadt", 22, Gold, zentriert: true);
         Hauptmenue.Text(_inhalt, wahl.WohnhausOffen ? $"Schritt 1 von 2: Wohnhaus ({g.Name})" : $"Schritt 2 von 2: Werkstatt ({g.Name})", 17, Hell, zentriert: true);
         Hauptmenue.Text(_inhalt,
-            "Ihr wählt selbst, wo Euer Haus beginnt: erst den Platz des Wohnhauses, dann den der Werkstatt. Erlaubt ist jede freie Stelle in den farbigen Bauzonen – " +
-            "am Raster von 2 m (V blendet die Rasterlinien ein und aus), mit der Vorderseite an einer Straße. Beides kostet nichts und steht sofort.",
+            "Ihr wählt selbst, wo Euer Haus beginnt: erst den Platz des Wohnhauses, dann den der Werkstatt. " +
+            (w.Bauen.ZeilenAktiv
+                ? "Das Haus kommt in eine Häuserzeile an der Front einer Straße in den farbigen Bauzonen; fern einer Front ist kein Bau möglich. "
+                : "Erlaubt ist jede freie Stelle in den farbigen Bauzonen – am Raster von 2 m (V blendet die Rasterlinien ein und aus), mit der Vorderseite an einer Straße. ") +
+            "Beides kostet nichts und steht sofort.",
             13, Grau, umbruchBreite: Breite);
         Hauptmenue.Text(_inhalt, $"Fläche {Zahlenformat.Ganz(vorschau.Grundriss.Breite)} × {Zahlenformat.Ganz(vorschau.Grundriss.Tiefe)} m (mit 2 m Vorplatz)", 14, Grau, umbruchBreite: Breite);
         LagenLegende(w);

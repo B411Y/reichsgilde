@@ -1071,6 +1071,7 @@ public partial class Kartenwerkstatt : Node
                         case "hang": _stadt.FelsStreuenHang = wert == "an"; break; // P4b: Streuen formt den Hang der Wände mit (als Schicht)
                         case "aussparen": _stadt.FelsAussparen = wert == "an"; break; // P3b
                         case "bauzonen": _stadt.FelsAussparenBauzonen = wert == "an"; break;
+                        case "aussparenrand": _stadt.FelsAussparenRand = Math.Clamp(Zahl(wert), 0, 10); break; // P3c: Randabstand in Metern, wie der Regler 0 bis 10 (der Kern nähme bis 50)
                         case "spiegeln": _stadt.FelsSpiegeln = wert == "an"; break; // P5
                         case "luecken": _stadt.FelsFuellLuecken = Zahl(wert); break; // P6: Fläche füllen „im Umriss“
                         case "auffels": _stadt.FelsFuellAufFels = wert == "an"; break;
@@ -1079,6 +1080,7 @@ public partial class Kartenwerkstatt : Node
                                 : _stadt.FelsKatalog.Finde(wert) is not null ? wert : throw new ArgumentException($"pinsel: unbekannte Vorlage „{wert}“.");
                             break;
                         case "verbinden": _stadt.FelsVerbinden = wert == "an"; break; // P5
+                        case "zufallswerte": _felsLageZufallOffen = wert == "an"; break; // D4: Abschnitt „Zufallswerte“ der gewählten Stücke aufgeklappt (für Klicktests vor dem wahl:-Schritt)
                         case "formen":
                             _stadt.FelsFormen.Clear();
                             _stadt.FelsFormen.AddRange(wert.Split('+', StringSplitOptions.RemoveEmptyEntries)
@@ -1088,7 +1090,7 @@ public partial class Kartenwerkstatt : Node
                             _stadt.FelsHoehenbereich = wert == "aus" ? null : new Felsbereich(Zahl(wert.Split('/')[0]), Zahl(wert.Split('/')[1]));
                             break;
                         default:
-                            throw new ArgumentException($"pinsel: unbekanntes Feld „{name}“ (radius, dichte, abstand, groesse, streuung, einsinken, einsinkenstreuung, neigung, ausduennen, nurformen, aussparen, bauzonen, hang, formen, hoehe, luecken, auffels, vorlage).");
+                            throw new ArgumentException($"pinsel: unbekanntes Feld „{name}“ (radius, dichte, abstand, groesse, streuung, einsinken, einsinkenstreuung, neigung, ausduennen, nurformen, aussparen, bauzonen, hang, formen, hoehe, luecken, auffels, vorlage, zufallswerte).");
                     }
                 }
                 break;

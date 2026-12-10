@@ -33,7 +33,7 @@ static class FuellhausStoffTests
             Pruefe.Wahr(code.IndexOf("ResourceName == \"Fenster\"") < code.IndexOf("FuellStoffBauen(stoff, ao)"), "Fenster zuerst und ohne Füllhaus-Stoff");
             Pruefe.Wahr(!code.Contains("if (stoff.AlbedoTexture is null) continue;"), "auch Stufe 2 (nur Farbe) trägt Schnee");
             Pruefe.Wahr(code.Contains("vorlage.ResourceName == \"Stroh\" ? 1f : 0f"), "Strohdach mit steilem Schnee");
-            Pruefe.Wahr(brand.Contains("FuellIstStoff(fuell)") && brand.Contains("FuellRussStoff(fuell, name)"), "Ruß am Dach über den Füllhaus-Stoff");
+            Pruefe.Wahr(brand.Contains("FuellIstStoff(fuell)") && brand.Contains("FuellRussStoff(fuell, name, grad!)"), "Ruß am Dach über den Füllhaus-Stoff");
         }),
     };
 }
