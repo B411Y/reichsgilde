@@ -431,9 +431,11 @@ public sealed class Blitzwesen
     }
 
     /// <summary>
-    /// Würfelt beim Einschlag, ob und wann das Feuer überspringt: zur Mitte jeder vollen Spielstunde des Feuers je Nachbar (nach Kennung,
-    /// ordinal) ein Wurf, solange er nicht schon getroffen ist. Chance mal Brandschutz des Nachbarn (Löschfass, Einrichtung) und mal
-    /// <see cref="BlitzSprungDaten.WaechterFaktor"/>, wenn er einen Wächter hat. Das übergesprungene Feuer springt nicht weiter.
+    /// Würfelt beim Einschlag, ob und wann das Feuer überspringt: je volle Spielstunde des Feuers je Nachbar (nach Kennung, ordinal) ein Wurf,
+    /// solange er nicht schon getroffen ist – Wurf k fällt <see cref="BlitzSprungDaten.WurfMinute"/> nach dem Einschlag (erster Wurf plus
+    /// k Wurfabstände plus Zuschlag je Meter Abstand; Brandsprung später, 10.12.2026), nur solange das Feuer brennt. Chance mal Brandschutz des
+    /// Nachbarn (Löschfass, Einrichtung) und mal <see cref="BlitzSprungDaten.WaechterFaktor"/>, wenn er einen Wächter hat. Das übergesprungene
+    /// Feuer springt nicht weiter. Die Sprünge kommen nach Minute geordnet zurück (bei gleicher Minute nach Kennung).
     /// </summary>
     private List<Blitzeinschlag> SpruengeWuerfeln(Blitzeinschlag e, int dauer, Zufallsquelle zufall, BlitzSprungDaten sp)
     {
@@ -445,12 +447,14 @@ public sealed class Blitzwesen
             .OrderBy(z => z.Kennung, StringComparer.Ordinal).ToList();
         if (nachbarn.Count == 0) return spruenge;
         var getroffen = new bool[nachbarn.Count];
+        var meter = nachbarn.Select(n => Math.Sqrt(e.Ziel.AbstandImQuadrat(n))).ToArray();
         for (var stunde = 0; stunde < stunden; stunde++)
         {
-            var um = e.Minute + 60L * stunde + 30;
             for (var i = 0; i < nachbarn.Count; i++)
             {
                 if (getroffen[i]) continue;
+                var um = e.Minute + sp.WurfMinute(stunde, meter[i]);
+                if (um >= e.BrandEnde) continue; // das Feuer ist schon aus: kein Wurf
                 var n = nachbarn[i];
                 var chance = sp.ChanceJeStunde * Brandschutz(n) * (Bewacht(n) ? sp.WaechterFaktor : 1);
                 if (zufall.NextDouble() >= chance) continue;
@@ -462,7 +466,7 @@ public sealed class Blitzwesen
                 });
             }
         }
-        return spruenge;
+        return spruenge.OrderBy(j => j.Minute).ThenBy(j => j.Ziel.Kennung, StringComparer.Ordinal).ToList();
     }
 
     /// <summary>Brandschutz des Gebäudes: Löschfass der Werkstatt bzw. Brandschutz-Einrichtung des Wohnhauses (1 = keiner, kleiner = besser).</summary>

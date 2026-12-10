@@ -20,11 +20,23 @@ public partial class Stadtansicht
     private static readonly string? ZeilenProbe = NeubauOption("--zeilenprobe");
 
     /// <summary>Netzdaten eines Moduls: je Fläche die Arrays und die Art (trim, kante, fenster).</summary>
-    private sealed record ZeilenModul(List<(Godot.Collections.Array Felder, string Art)> Flaechen, Vector3? Tuer);
+    private sealed record ZeilenModul(List<(Godot.Collections.Array Felder, string Art)> Flaechen, Vector3? Tuer,
+        Godot.Collections.Array? Dach = null, Godot.Collections.Array? DachFern = null);
 
     private readonly Dictionary<string, Dictionary<string, ZeilenModul>> _zeilenSaetze = new();
     private readonly List<ShaderMaterial> _zeilenStoffe = new();
-    private ShaderMaterial? _zeilenTrim, _zeilenKante;
+    private ShaderMaterial? _zeilenTrim, _zeilenKante, _zeilenStroh;
+    /// <summary>Strohdächer (Tripo, Hautübertrag; <c>tools/modelle/neubau/tripo_dach.py</c>): je Zeile ein Knoten „Dach“ (nah) und „DachFern“ (halbe Dreieckszahl, ab Zoom <see cref="BaumNahBis"/>).</summary>
+    private readonly List<(MeshInstance3D Nah, MeshInstance3D Fern)> _zeilenDaecher = new();
+    private bool _zeilenDachNah = true;
+    /// <summary>Startoption <c>--strohdach=0</c>: die alte Deckung aus dem Trim-Sheet statt des Tripo-Strohdachs (zum Vergleichen).</summary>
+    private static readonly bool StrohdachAus = NeubauOption("--strohdach") == "0";
+    /// <summary>
+    /// Datei des Strohdachs: Standard <c>strohdach_&lt;satz&gt;_v3i.glb</c> (Tripo-Dach 1:1 aufgesetzt, Holzgesims, unregelmäßige Strohwulst und Halmbündel am Ortgang mit Schatten, <c>tripo_dach_v3.py --fassung=v3i</c>; <c>--strohdach=10</c> = v3h, <c>9</c> = v3g, <c>8</c> = v3f, <c>7</c> = v3e, <c>6</c> = v3d, <c>5</c> = v3c, <c>4</c> = v3b);
+    /// <c>--strohdach=3</c> die dritte (<c>_v3</c>, Stirnbretter mit Strohmuster, Stroh am Ortgang bis unter die Giebelkante), <c>--strohdach=2</c> die zweite Fassung (<c>_v2</c>, Saum nur 15 cm über der Wand, Tripo-Schornstein), <c>--strohdach=1</c> die erste (Hautübertrag, ohne Zusatz).
+    /// </summary>
+    private static readonly string StrohdachSuffix = NeubauOption("--strohdach") switch { "1" => "", "2" => "_v2", "3" => "_v3", "4" => "_v3b", "5" => "_v3c", "6" => "_v3d", "7" => "_v3e", "8" => "_v3f", "9" => "_v3g", "10" => "_v3h", _ => "_v3i" };
+    private const string StrohdachOrdner = "gebaeude/zeilen/strohdach_";
 
     /// <summary>Die Module eines Satzes aus der GLB (einmal gelesen).</summary>
     private Dictionary<string, ZeilenModul>? ZeilenModule(string satz)
@@ -34,22 +46,179 @@ public partial class Stadtansicht
         if (szene is null) return null;
         var wurzel = szene.Instantiate<Node3D>();
         var module = new Dictionary<string, ZeilenModul>();
+        var daecher = StrohdaecherLesen(satz);
         foreach (var kind in wurzel.GetChildren())
         {
             if (kind is not MeshInstance3D { Mesh: ArrayMesh netz } teil) continue;
             var flaechen = new List<(Godot.Collections.Array, string)>();
+            // Hat das Modul ein Tripo-Strohdach („k_g6“, „k_g6_a“ … → „k_g6_dach“), fällt die alte Deckung samt First weg (Material „Stroh“); die Bohlen darunter bleiben
+            var dachName = string.Join("_", teil.Name.ToString().Split('_').Take(2)) + "_dach";
+            var hatDach = daecher.TryGetValue(dachName, out var dach);
             for (var i = 0; i < netz.GetSurfaceCount(); i++)
             {
                 var name = netz.SurfaceGetMaterial(i)?.ResourceName ?? "";
+                if (hatDach && name is "Stroh" or "Strohkante") continue;
+                var felder = netz.SurfaceGetArrays(i);
+                if (hatDach && name == "Bruchstein" && StrohdachSuffix == "_v2") felder = OhneSchornstein(felder);   // das Tripo-Dach bringt seinen eigenen Schornstein mit
+                if (hatDach && name == "Fachwerk" && StrohdachSuffix is "_v2" or "_v3" or "_v3b" or "_v3c" or "_v3d" or "_v3e" or "_v3f" or "_v3g" or "_v3h" or "_v3i") felder = OhneWindbretter(felder);     // und seine eigenen Windbretter am Ortgang
+                if (hatDach && name is "Fachwerk" or "Lehmputz" && StrohdachSuffix is "_v3" or "_v3b" or "_v3c" or "_v3d" or "_v3e" or "_v3f" or "_v3g" or "_v3h" or "_v3i") felder = MitBohlenRueckseite(felder);   // Dachunterseite (Bohlen) und Giebelspitzen auch von innen sichtbar: kein Blick ins Haus durch Lücken im Stroh
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
                 if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
-                flaechen.Add((netz.SurfaceGetArrays(i), art));
+                flaechen.Add((felder, art));
             }
             var tuerKnoten = wurzel.GetNodeOrNull<Node3D>("Tuer_" + teil.Name);
-            module[teil.Name] = new ZeilenModul(flaechen, tuerKnoten?.Position);
+            module[teil.Name] = new ZeilenModul(flaechen, tuerKnoten?.Position, hatDach ? dach.Nah : null, hatDach ? dach.Fern : null);
         }
         wurzel.QueueFree();
         return _zeilenSaetze[satz] = module;
+    }
+
+    /// <summary>
+    /// Schornstein des Moduls (Bruchstein über der Traufe, <c>zeile_module.schornstein</c>) aus den Flächen nehmen: Dreiecke, deren Ecken alle höher als
+    /// <see cref="StrohdachSchornsteinAb"/> liegen. Pilot (Modul <c>k_g6</c>, Satz <c>mensch_s1</c>, Traufe 5,6 m); beim Ausrollen aus dem Satz lesen.
+    /// </summary>
+    private static Godot.Collections.Array OhneSchornstein(Godot.Collections.Array felder)
+    {
+        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var index = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
+        var neu = new List<int>(index.Length);
+        for (var i = 0; i + 2 < index.Length; i += 3)
+            if (!(ecken[index[i]].Y > StrohdachSchornsteinAb && ecken[index[i + 1]].Y > StrohdachSchornsteinAb && ecken[index[i + 2]].Y > StrohdachSchornsteinAb))
+            { neu.Add(index[i]); neu.Add(index[i + 1]); neu.Add(index[i + 2]); }
+        var kopie = (Godot.Collections.Array)felder.Duplicate();
+        kopie[(int)Mesh.ArrayType.Index] = neu.ToArray();
+        return kopie;
+    }
+    private const float StrohdachSchornsteinAb = 5.5f;
+
+    /// <summary>
+    /// Windbretter des Moduls am Ortgang (<c>zeile_module._koerper_giebel</c>, senkrechte Bretter in der Ebene z = 0,7 m und z = −8,3 m, über der Traufe) aus den
+    /// Flächen nehmen: das Tripo-Dach hat seine eigenen; unsere blieben sonst als freistehende dunkle Linie neben dem Stroh stehen (Prüfer 06.12.2026).
+    /// Pilot (Modul <c>k_g6</c>, Satz <c>mensch_s1</c>); beim Ausrollen aus dem Satz lesen.
+    /// </summary>
+    /// <summary>
+    /// Alles über der Traufe (Bohlen der Dachunterseite, Giebelspitzen aus Fachwerk und Putz) bekommt eine Rückseite: Kopien der Dreiecke mit umgedrehter Folge und
+    /// umgedrehter Normale. Ohne sie sähe man zwischen den Halmen des Tripo-Dachs durch die nicht gezeichnete Rückseite ins Haus (Nutzer 07.12.2026).
+    /// Pilot (Traufe 5,6 m); beim Ausrollen aus dem Satz lesen.
+    /// </summary>
+    private static Godot.Collections.Array MitBohlenRueckseite(Godot.Collections.Array felder)
+    {
+        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var normalen = felder[(int)Mesh.ArrayType.Normal].AsVector3Array();
+        var index = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
+        var gewaehlt = new List<int>();
+        for (var i = 0; i + 2 < index.Length; i += 3)
+        {
+            if (ecken[index[i]].Y < 5.0f || ecken[index[i + 1]].Y < 5.0f || ecken[index[i + 2]].Y < 5.0f) continue;
+            gewaehlt.Add(i);
+        }
+        if (gewaehlt.Count == 0) return felder;
+        var kopie = (Godot.Collections.Array)felder.Duplicate();
+        var vorher = ecken.Length;
+        var neu = gewaehlt.Count * 3;
+        var uv = felder[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+        var uv2Feld = felder[(int)Mesh.ArrayType.TexUV2];
+        var uv2 = uv2Feld.VariantType == Variant.Type.Nil ? null : uv2Feld.AsVector2Array();
+        var farbFeld = felder[(int)Mesh.ArrayType.Color];
+        var farben = farbFeld.VariantType == Variant.Type.Nil ? null : farbFeld.AsColorArray();
+        var tanFeld = felder[(int)Mesh.ArrayType.Tangent];
+        var tan = tanFeld.VariantType == Variant.Type.Nil ? null : tanFeld.AsFloat32Array();
+        var E = new Vector3[vorher + neu]; ecken.CopyTo(E, 0);
+        var N = new Vector3[vorher + neu]; normalen.CopyTo(N, 0);
+        var U = new Vector2[vorher + neu]; uv.CopyTo(U, 0);
+        var U2 = uv2 is null ? null : new Vector2[vorher + neu]; uv2?.CopyTo(U2!, 0);
+        var C = farben is null ? null : new Color[vorher + neu]; farben?.CopyTo(C!, 0);
+        var Tn = tan is null ? null : new float[(vorher + neu) * 4]; tan?.CopyTo(Tn!, 0);
+        var neuIndex = new List<int>(index);
+        var k = vorher;
+        foreach (var i in gewaehlt)
+            foreach (var alt in new[] { index[i], index[i + 2], index[i + 1] })      // umgedrehte Folge, umgedrehte Normale
+            {
+                E[k] = ecken[alt]; N[k] = -normalen[alt]; U[k] = uv[alt];
+                if (U2 is not null) U2[k] = uv2![alt];
+                if (C is not null) C[k] = farben![alt];
+                if (Tn is not null) { for (var j = 0; j < 3; j++) Tn[k * 4 + j] = tan![alt * 4 + j]; Tn[k * 4 + 3] = -tan![alt * 4 + 3]; }
+                neuIndex.Add(k++);
+            }
+        kopie[(int)Mesh.ArrayType.Vertex] = E; kopie[(int)Mesh.ArrayType.Normal] = N; kopie[(int)Mesh.ArrayType.TexUV] = U;
+        if (U2 is not null) kopie[(int)Mesh.ArrayType.TexUV2] = U2;
+        if (C is not null) kopie[(int)Mesh.ArrayType.Color] = C;
+        if (Tn is not null) kopie[(int)Mesh.ArrayType.Tangent] = Tn;
+        kopie[(int)Mesh.ArrayType.Index] = neuIndex.ToArray();
+        return kopie;
+    }
+
+    private static Godot.Collections.Array OhneWindbretter(Godot.Collections.Array felder)
+    {
+        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var index = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
+        bool Nah(int i, float z) => ecken[i].Y > 5.0f && Mathf.Abs(ecken[i].Z - z) < 0.05f;
+        // alle drei Ecken in EINER der beiden Ebenen (die Bohlen der Dachunterseite haben Ecken in beiden und bleiben)
+        bool Brett(int a, int b, int c) => (Nah(a, 0.7f) && Nah(b, 0.7f) && Nah(c, 0.7f)) || (Nah(a, -8.3f) && Nah(b, -8.3f) && Nah(c, -8.3f));
+        var neu = new List<int>(index.Length);
+        for (var i = 0; i + 2 < index.Length; i += 3)
+            if (!Brett(index[i], index[i + 1], index[i + 2]))
+            { neu.Add(index[i]); neu.Add(index[i + 1]); neu.Add(index[i + 2]); }
+        var kopie = (Godot.Collections.Array)felder.Duplicate();
+        kopie[(int)Mesh.ArrayType.Index] = neu.ToArray();
+        return kopie;
+    }
+
+    /// <summary>Die Tripo-Strohdächer eines Satzes (Knoten „&lt;modul&gt;_dach“ und „&lt;modul&gt;_dach_fern“ der Datei <c>strohdach_&lt;satz&gt;.glb</c>), leer ohne Datei.</summary>
+    private Dictionary<string, (Godot.Collections.Array Nah, Godot.Collections.Array Fern)> StrohdaecherLesen(string satz)
+    {
+        var aus = new Dictionary<string, (Godot.Collections.Array, Godot.Collections.Array)>();
+        if (StrohdachAus || !ResourceLoader.Exists($"res://assets/modelle/{StrohdachOrdner}{satz}{StrohdachSuffix}.glb") || Modell(StrohdachOrdner + satz + StrohdachSuffix) is not { } szene) return aus;
+        var wurzel = szene.Instantiate<Node3D>();
+        foreach (var kind in wurzel.GetChildren())
+        {
+            var name = kind.Name.ToString();
+            if (kind is not MeshInstance3D { Mesh: ArrayMesh netz } || !name.EndsWith("_dach") || netz.GetSurfaceCount() == 0) continue;
+            var fern = wurzel.GetNodeOrNull<MeshInstance3D>(name + "_fern")?.Mesh as ArrayMesh;
+            aus[name] = (netz.SurfaceGetArrays(0), (fern ?? netz).SurfaceGetArrays(0));
+        }
+        wurzel.QueueFree();
+        return aus;
+    }
+
+    /// <summary>
+    /// Strohdächer eines Abschnitts: ein Netz nah, eins fern (halbe Dreieckszahl), je ein Zeichenaufruf; der Zoom wählt (<see cref="ZeilenDaecherAktualisieren"/>).
+    /// Wird von <c>ZeileBauen</c> (Probezeilen) und <c>ZeilenAbschnittBauen</c> (Stadt) gerufen.
+    /// </summary>
+    private void ZeilenDachKnoten(Node3D knoten, string kennung, ZeilenSammler dachNah, ZeilenSammler dachFern)
+    {
+        if (dachNah.Leer) return;
+        MeshInstance3D Knoten(string name, ZeilenSammler sam, bool sichtbar)
+        {
+            var m = new ArrayMesh { ResourceName = name + "_" + kennung };
+            sam.Anhaengen(m, false);
+            m.SurfaceSetMaterial(0, ZeilenStrohStoff());
+            var k = new MeshInstance3D { Name = name, Mesh = m, Visible = sichtbar && _zeilenFernModus != 1 };
+            knoten.AddChild(k);
+            return k;
+        }
+        _zeilenDaecher.Add((Knoten("Dach", dachNah, _zeilenDachNah), Knoten("DachFern", dachFern, !_zeilenDachNah)));
+    }
+
+    /// <summary>Das Material der Strohdächer: <c>strohdach.gdshader</c> mit der Tripo-Textur, Schnee, Nässe und Ruß-Tönung.</summary>
+    private ShaderMaterial ZeilenStrohStoff()
+    {
+        if (_zeilenStroh is not null) return _zeilenStroh;
+        var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/strohdach.gdshader"), ResourceName = "Strohdach" };
+        stoff.SetShaderParameter("albedo_tex", NeubauTextur<Texture2D>(StrohdachSuffix is "_v3d" or "_v3f" or "_v3g" or "_v3h" or "_v3i" ? "strohdach_tripo_albedo_v3d.jpg" : "strohdach_tripo_albedo.jpg")   /* v3d: dazu ein Feld mit unserer Balkentextur */);
+        stoff.SetShaderParameter("vertex_tint", StrohdachSuffix is "_v3b" or "_v3c" ? 1f : 0f);   // die Holzbretter der Fassungen v3b und v3c tragen ihren Ton in COLOR (v3i: Grauwerte in COLOR bleiben ungenutzt, die Tönung machte die Fransen dunkel und olivgrün)
+        return _zeilenStroh = stoff;
+    }
+
+    /// <summary>Jedes Bild: Stufe der Strohdächer nach dem Zoom (wie die Bäume: nah bis <see cref="BaumNahBis"/> mit Spielraum, mit Perspektive immer nah).</summary>
+    private void ZeilenDaecherAktualisieren()
+    {
+        if (_zeilenDaecher.Count == 0) return;
+        var nah = _kamera.Projection == Camera3D.ProjectionType.Perspective || _kamera.Size <= (_zeilenDachNah ? BaumNahBis + BaumSpielraum : BaumNahBis - BaumSpielraum);
+        if (nah == _zeilenDachNah) return;
+        _zeilenDachNah = nah;
+        _zeilenDaecher.RemoveAll(d => !IsInstanceValid(d.Nah));
+        foreach (var (n, f) in _zeilenDaecher) { n.Visible = nah; f.Visible = !nah; }
     }
 
     /// <summary>Das Material der Zeilen (eins für alle Zeilen, bzw. die Kantenvariante): Arrays der Häuser, AO-Array der Zeilen.</summary>
@@ -109,6 +278,8 @@ public partial class Stadtansicht
         var knoten = new Node3D { Name = "Zeile_" + kennung };
         AddChild(knoten);
         var sammler = new Dictionary<string, ZeilenSammler> { ["trim"] = new(), ["kante"] = new(), ["fenster"] = new() };
+        var dachNah = new ZeilenSammler();
+        var dachFern = new ZeilenSammler();
         var tueren = 0;
         // Fenster-Varianten (Lochbilder): je Körper fest aus Kennung und Parzelle, nie zweimal dieselbe nebeneinander; Seitenstücke
         // für sich. Gibt es in der GLB keine Varianten (Objekte „<modul>_a“ …), bleibt es beim Modul ohne Zusatz.
@@ -150,6 +321,11 @@ public partial class Stadtansicht
             var lage = ZeilenLage(l, y);
             foreach (var (felder, art) in modul.Flaechen)
                 sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
+            if (modul.Dach is not null && modul.DachFern is not null)
+            {
+                dachNah.Hinzu(modul.Dach, lage, Colors.White, Colors.White);
+                dachFern.Hinzu(modul.DachFern, lage, Colors.White, Colors.White);
+            }
             // Körper (Haus) oder Seitenstück?
             var koerper = Zeilenplan.Breite(l.Modul) > 0 && l.Parzelle >= 0;
             var gerade = ZeilenLage(l with { Gespiegelt = false }, y);   // ohne Spiegelung: für Türknoten und Sperrfläche
@@ -175,8 +351,9 @@ public partial class Stadtansicht
             netz.SurfaceSetMaterial(flaeche, art switch { "kante" => ZeilenStoff(true), "fenster" => FensterStoff(Fenstergruppe.Wohnen), _ => ZeilenStoff(false) });
         }
         knoten.AddChild(new MeshInstance3D { Name = "Netz", Mesh = netz });
+        ZeilenDachKnoten(knoten, kennung, dachNah, dachFern);
         GD.Print($"[zeilen] {kennung}: {lagen.Count} Module, {lagen.Count(l => Zeilenplan.Breite(l.Modul) > 0 && l.Parzelle >= 0)} Häuser, "
-                 + $"{netz.GetSurfaceCount()} Flächen, {sammler.Values.Sum(s => s.Dreiecke)} Dreiecke, {tueren} Türen, {variantenGenutzt} Module mit Variante"
+                 + $"{netz.GetSurfaceCount()} Flächen, {sammler.Values.Sum(s => s.Dreiecke)} Dreiecke, {dachNah.Dreiecke} Dreiecke Strohdach (Fern {dachFern.Dreiecke}), {tueren} Türen, {variantenGenutzt} Module mit Variante"
                  + (gewaehlt.Count > 0 ? ": " + string.Join(" ", gewaehlt.Values) : ""));
         return knoten;
     }
@@ -290,6 +467,12 @@ public partial class Stadtansicht
         string K(int breite) => Zeilenplan.Koerper(Zeilenplan.Zeilenart.Kulisse, breite);
         var anfang = (ort.X - 18, ort.Y + 8);
         var knick = (ort.X + 8, ort.Y + 8);
+        if (teile[0] == "6")
+        {
+            // gerade Zeile aus vier Giebelhäusern von 6 m (Pilot Strohdach): Zeile 40 m nach Osten, die Häuser stehen links (nördlich)
+            ZeileBauen("Probe", new List<(float, float)> { (ort.X - 14, ort.Y + 8), (ort.X + 14, ort.Y + 8) }, true, new List<Zeilenplan.Haus> { new(s, B(6)), new(s, B(6)), new(s, B(6)), new(s, B(6)) });
+            return;
+        }
         if (teile[0] == "2")
         {
             // schräger Knick: 45° nach links, Innenwinkel 135° – je Schenkel bleiben 3,3 m frei, dort steht das Keilstück

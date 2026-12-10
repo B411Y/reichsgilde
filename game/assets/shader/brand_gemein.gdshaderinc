@@ -5,6 +5,7 @@
 uniform sampler2D oeffnungen : filter_nearest, repeat_disable;
 uniform int oeffnungen_anzahl = 0;
 uniform float fahnen_wuchs = 1.0; // 0 bis 1: die Fahnen wachsen während des Brandes ein (Länge und Deckung)
+uniform float fahnen_laenge = 1.0; // Vielfaches der Fahnenlänge (Wand 1,4: kräftigere Verkohlung, Holz 1)
 
 float b_hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -59,7 +60,7 @@ float b_fahnen(vec3 p, vec3 n, float rausch) {
 		float saum = (1.0 - smoothstep(0.0, 0.28 + 0.12 * rausch, length(rand))) * 0.9;
 		// Fahne über dem Sturz
 		float hoch = d.y - halbh * 0.8;
-		float laenge = (b.w * 2.6 + 0.9) * lang * (0.3 + 0.7 * fahnen_wuchs);
+		float laenge = (b.w * 2.6 + 0.9) * lang * fahnen_laenge * (0.3 + 0.7 * fahnen_wuchs);
 		float t = hoch / laenge;
 		float fahne = 0.0;
 		if (t > -0.12 && t < 1.0) {
