@@ -518,8 +518,9 @@ static class ZeilenFolgenTests
         Pruefe.Wahr(ort is not null, "Bauort neben einem Haus der Zeile");
         Pruefe.Wahr(sim.Bote.SofortAusfuehren(k, new EntwicklerBlitz(getroffen!.Kennung)).Erfolg, "Einschlag");
         Pruefe.Wahr(w.Blitz.Anstehend.Any(j => j.Ziel.Kennung == weicht!.Kennung), "der Sprung ist gewürfelt");
+        var bisSprung = (int)(w.Blitz.Anstehend.Max(j => j.Minute) - sim.Zeit.VergangeneMinuten) + 1; // bis alle gewürfelten Sprünge dran waren
         Pruefe.Wahr(w.Ausfuehren(k, ort!).Erfolg, "gebaut");
-        Ticken(sim, 35);
+        Ticken(sim, bisSprung);
         Pruefe.Gleich(0, w.Blitz.Anstehend.Count);
         Pruefe.Wahr(w.Blitz.Einschlaege.All(e => e.Ziel.Kennung != weicht!.Kennung), "auf das gewichene Haus springt nichts über");
     }

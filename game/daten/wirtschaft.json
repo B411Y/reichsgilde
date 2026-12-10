@@ -1,5 +1,5 @@
 {
-  "version": 105,
+  "version": 106,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -1524,7 +1524,7 @@
     "instandMinuten": 1140,
     "wohnhausReparatur": 0,
     "wohnhausAnteil": [0.5, 1.0],
-    "sprung": { "abstand": 6, "chanceJeStunde": 0.15, "waechterFaktor": 0.5, "dauerFaktor": 0.5, "schwereFaktor": 0.5 },
+    "sprung": { "abstand": 6, "chanceJeStunde": 0.15, "ersterWurf": 45, "wurfAbstand": 60, "zuschlagJeMeter": 2.5, "waechterFaktor": 0.5, "dauerFaktor": 0.5, "schwereFaktor": 0.5 },
     "ohneMesse": true,
     "stadtbau": {
       "dom": { "art": "Dom", "reparatur": [400, 1000] }, "koelner_dom": { "art": "Dom", "reparatur": [400, 1000] },

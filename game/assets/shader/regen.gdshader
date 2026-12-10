@@ -40,9 +40,9 @@ void vertex() {
 	vec3 lok = (u - 0.5) * ganz;
 	float cd = cos(drehung), sd = sin(drehung);
 	vec3 ort = mitte + vec3(cd * lok.x + sd * lok.z, lok.y, -sd * lok.x + cd * lok.z);
-	float laenge = (0.8 + 1.5 * h1) * (0.8 + 0.4 * staerke) * s;
+	float laenge = (1.5 + 2.2 * h1) * (0.8 + 0.4 * staerke) * s;   // F3 (Nutzer 09.12.2026): länger und schmaler, Strich statt Punkt
 	float px = 2.0 / PROJECTION_MATRIX[1][1] / VIEWPORT_SIZE.y;   // Meter je Bildpunkt (Kamera ohne Perspektive)
-	float breite = max((0.03 + 0.03 * h2) * s, px * (1.6 + 0.5 * h2));   // nie dünner als ~1,6 Bildpunkte, sonst zerfällt der Strich in Punkte
+	float breite = max((0.02 + 0.02 * h2) * s, px * (1.6 + 0.5 * h2));   // nie dünner als ~1,6 Bildpunkte, sonst zerfällt der Strich in Punkte
 	laenge = max(laenge, px * 8.0);
 	vec3 vm = (VIEW_MATRIX * vec4(ort, 1.0)).xyz;
 	vec3 d = (VIEW_MATRIX * vec4(richtung, 0.0)).xyz;

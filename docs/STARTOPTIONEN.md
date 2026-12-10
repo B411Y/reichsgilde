@@ -135,7 +135,7 @@ Startoptionen (nach `--`). Jede Option steht einmal in einer Tabelle (Option, We
 | `--menuhintergrund` | `1` | die Greybox hinter dem übersprungenen Hauptmenü trotzdem bauen – wie der Weg über das Menü, das dabei Modelle und Shader schon lädt; nur für Vergleiche der Ladezeit, sonst lassen Startoptionen sie weg | Spiel |
 | `--vorwaermen` | `0` | Regen und Schnee hinter dem Ladebildschirm nicht vorab zeigen; für Vergleiche des ersten Regens | Spiel |
 | `--schwierigkeit` | `<Normal\|Schwer>` | Schwierigkeit der neuen Partie, nur für diesen Start; Normal = KI-Häuser starten wie der Spieler, Schwer = mit Umlandbetrieb | Spiel |
-| `--klickskript` | `<aktionen>` | und `--klickausgabe=<ordner>` (Klicktest ohne echte Maus, für `tools/klicktest/lauf.ps1` unter Windows: das Spiel führt die Aktionen von `lauf.sh` selbst aus – `m x y`, `w sek`, `k taste`, `b knopf`, `d x1 y1 x2 y2`, `s name`, durch `;` getrennt –, speichert die Fotos als PNG im Ordner und beendet sich; nur zusammen wirksam; zählen nicht als Startoption, das Hauptmenü bleibt also stehen) | Spiel |
+| `--klickskript` | `<aktionen>` | und `--klickausgabe=<ordner>` (Klicktest ohne echte Maus, für `tools/klicktest/lauf.ps1` unter Windows: das Spiel führt die Aktionen von `lauf.sh` selbst aus – `m x y`, `w sek`, `k taste`, `b knopf`, `d x1 y1 x2 y2`, `s name`, `v name sek fps` (Bildfolge: JPEG-Bilder in `<ordner>/<name>/` und `info.txt` mit der erreichten Bildrate), durch `;` getrennt –, speichert die Fotos als PNG im Ordner und beendet sich; nur zusammen wirksam; zählen nicht als Startoption, das Hauptmenü bleibt also stehen) | Spiel |
 | `--klickwarten` | `<Sekunden>` | mit `--klickskript`: so lange ab Programmstart warten, bevor die erste Aktion läuft; Standard 0 | Spiel |
 
 ## Grafik (nur für diesen Start)
@@ -272,6 +272,11 @@ Die Testszene `scenes/Feuertest.tscn` (`Feuertest.cs`) zeigt die Feuerarten nebe
 | `--feuersicht` | `nah\|stadt\|fern` | wo die freie Kamera beginnt: `nah` = leicht von oben, ganz nah an der Feuerart; `stadt` = 40° von oben, Ausschnitt wie der nächste Zoom der Stadt, 25 m hoch; `fern` = wie der weiteste Zoom, 95 m, alle Feuerarten; Standard `nah` | Feuer |
 | `--feuerpaar` | `<1–7>` | welche Feuerart `nah` und `stadt` zeigen, Standard 2 = Fackel | Feuer |
 | `--feuertag` | `1` | Tageslicht; ohne die Option ist es Nacht | Feuer |
+| `--feuerpaar=11` | `11` | Testszene „Übergreifen“: links brennt ein Haus, nach 30 Spielminuten springt das Feuer (Flammenzunge ab Minute 22) aufs rechte; dazu `--feuertempo=<Spielminuten je Sekunde>` (Standard 5, 1,27 = Tempo 1) und `--feuerbeginn=<Minute>` | Feuer |
+| `--blitzschlag=<Gebäude>@m<Minute>` | `@m<Spielminute>` | (zu `--blitzschlag`): der Blitz schlägt erst ein, wenn diese Spielminute erreicht ist (statt nach Sekunden), damit die Würfel wiederholbar sind; Beispiel Übergreifen in Köln: `--karte=koeln --entwickler=1 --startwert=6 --blitzschlag=Zollstelle@m20` (Sprung auf ein Bürgerhaus in Minute 50) | Feuer |
+| `--feuerdach` | `alt\|leicht\|leicht2` | welches Flipbook die Dachflammen zeigen: **Standard seit 09.12.2026 `leicht2`** (`flamme_dach_leicht2`); `alt` = das frühere `flamme_dach`, `leicht` = `flamme_dach_leicht`; gilt in der Testszene und im Spiel (Dachbrand, Dachherd), nicht für Fenster und wild; `Feuer.DachFassung` | Feuer |
+| `--feuerminute` | `<Minuten>` | Brand-Ablauf (`--feuerpaar=9`) bleibt auf dieser Minute seit dem Ausbruch stehen (60 = Vollbrand) statt im Kreis zu laufen; für Vergleichsbilder und Videos | Feuer |
+| `--feuerfest` | `1` | Testszene: die freie Kamera nimmt weder Maus noch Tastatur an und bleibt auf der Ansicht der Sicht (für Vergleichsbilder im sichtbaren Fenster, wo Eingaben des Nutzers die Kamera sonst verdrehen) | Feuer |
 | `--feuerzeigen` | `0` | nur die Aufbauten, ohne Feuer, für den Vergleich der Bildrate; Taste `T` | Feuer |
 | `--feuerlicht` | `0\|1` | die Lichter der Feuer aus oder an | Feuer |
 | `--feuerfackeln` | `<n>` | (Messung: statt der Feuerarten `n` Fackeln im Raster, 10 je Reihe; Standardsicht `stadt`) und `--feuerlichter=<m>` (nur die ersten `m` Fackeln leuchten mit einem echten Licht) | Feuer |

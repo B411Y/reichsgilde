@@ -1,6 +1,6 @@
 # Bereich Kern – Offen und Entscheidungen
 
-> **Archiv:** Ältere und abgelöste Entscheidungen (bis PR #254 und PR #259, dazu PR #288, #294 und #301, am 15.11.2026 die Abschnitte „Hofstellen“ bis „Startaufstellung“ sowie „Dauerhafte Hauschronik“ bis „Domprediger“, am 24.11.2026 „Ratsbaum“ bis „Platzprüfung“ am Ende) stehen in [archiv/kern.md](archiv/kern.md). Weitere gemergte Abschnitte (bis 16.11.2026) stehen **wörtlich** am Ende des Archivs unter „Entscheidungen (gemergt, verschoben 16.11.2026)“ und „… 01.12.2026“ (Hausfarbe bis Feuersteuer), am 05.12.2026 „Ahtnentum“ bis „Dieb und Geldleiher gebremst“ (wörtlich am Ende); Verweise in Code und Doku auf Abschnitte dieser Datei gelten auch dort. Zum Arbeiten genügt diese Datei; das Archiv nur bei Bedarf lesen.
+> **Archiv:** Ältere und abgelöste Entscheidungen (bis PR #254 und PR #259, dazu PR #288, #294 und #301, am 15.11.2026 die Abschnitte „Hofstellen“ bis „Startaufstellung“ sowie „Dauerhafte Hauschronik“ bis „Domprediger“, am 24.11.2026 „Ratsbaum“ bis „Platzprüfung“ am Ende) stehen in [archiv/kern.md](archiv/kern.md). Weitere gemergte Abschnitte (bis 16.11.2026) stehen **wörtlich** am Ende des Archivs unter „Entscheidungen (gemergt, verschoben 16.11.2026)“ und „… 01.12.2026“ (Hausfarbe bis Feuersteuer), am 05.12.2026 „Ahtnentum“ bis „Dieb und Geldleiher gebremst“ (wörtlich am Ende), am 10.12.2026 „Charaktereditor“ und „Häuserzeilen PR 1“ bis „Berufe global“ (wörtlich am Ende unter „… 10.12.2026“); Verweise in Code und Doku auf Abschnitte dieser Datei gelten auch dort. Zum Arbeiten genügt diese Datei; das Archiv nur bei Bedarf lesen.
 
 **Nur der Kern-Chat schreibt hier.** Ausnahme: Ein anderer Bereich darf unter „Offen“ eine Zeile mit „(von …)“ anhängen, wenn er hier etwas braucht.
 
@@ -120,152 +120,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt dort).
 
-### Häuserzeilen PR 1: Straßenfronten und Parzellen (Plan 3 vom 21.11.2026, PR #588)
-### Charaktereditor: Grundlage im Kern (PR #…)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Quelle fürs Gesicht | Das Erbgut, keine zweite Reglerliste (Teamleiter). `NeuePartie.Gene` setzt nur das sichtbare Allel des Oberhaupts, das verdeckte bleibt gewürfelt; ohne Eingabe bleibt alles wie bisher, die Zufallsfolge immer | 02.12.2026 |
-| Grenzen | Gesichtsgene (`Genart.Merkmal`) 0–255 (Nutzer: weite Grenzen), beim Laden nur für Personen mit `Person.Kopf`; Kinder bleiben im Volksrahmen. Die Freiheit hängt an der Person, nicht am Amt: Auch als Ahne behält sie ihr Gesicht | 02.12.2026 |
-| Hautfarbe | Ohne Schalter `haut_helligkeit` und `haut_ton` im Volksrahmen; mit „Alle Farben erlauben“ `NeuePartie.Hautfarbe` (Rot, Grün, Blau je 0–255), nur am Oberhaupt, nicht vererbt. Ein gesetzter Wert ist der Schalter, kein zweites Feld | 02.12.2026 |
-| Kopfform | `NeuePartie.Kopf`, feste Zahl (Volk × 1000 + Geschlecht × 100 + Nummer); ohne Wahl die erste | 02.12.2026 |
-| Spielstand | `PersonStand.Kopf` und `.Hautfarbe`, nur geschrieben, wenn vorhanden; Datenversion und Format unverändert | 02.12.2026 |
-| 2D-Porträt | `NeuePartie.Aussehen` und das gemalte Porträt unverändert (Nutzer) | 02.12.2026 |
-### Häuserzeilen PR 1: Straßenfronten und Parzellen (Plan 3 vom 21.11.2026, PR #…)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Grundsatz | Nutzer 21.11.2026: kein Kartenabschnitt `zeilen`; die Zeilen bilden sich selbst auf den Bauzonen. `Stadtkarte.Fronten` (`Bauen/Stadtfronten.cs`) rechnet sie beim ersten Abruf aus Bauzonen, Wegen und Mauern und merkt sie (nicht im Spielstand, nicht in der Datei). | 21.11.2026 |
-| Vorderlinie | Je Weg (außer Leinpfad, Feldweg, Fußweg) und Seite, in der Reihenfolge der Datei: jeder Punkt des Verlaufs um halbe Breite + 0,5 m zur Seite versetzt. Eine Parzelle der Breite b beginnt an der Bogenlänge s, ihre Front ist die Sehne bis s + b (an Kurven folgen die Häuser der Straße in Sehnen). Knickt die Front zwischen zwei Häusern mehr als 30°, endet der Abschnitt. | 21.11.2026 |
-| Lage prüfen | Ab 3,5 m hinter der Vorderlinie bis zur Haustiefe 8 m liegt die Parzelle in Bauzonen (nicht Umland; 7 Stichpunkte); der Streifen davor berührt keinen anderen Weg (Brücke, einmündende Gasse); keine zwei Parzellen überdecken sich (Trennachsen, Berühren erlaubt; nachgeschlagen in 16-m-Kacheln). Was zuerst gesetzt ist, bleibt. | 21.11.2026 |
-| Breiten | 4, 6, 8 m mit Gewicht 1 : 2 : 2; der FNV-Streuwert aus Wegname, Seite und Stelle (2-m-Schritte) wählt die Breite, passt sie nicht, die nächst kleinere; passt keine, 2 m weiter. | 21.11.2026 |
-| Zeile oder einzeln | Liegt die Mitte in einer Stadtmauer (Vieleck der Mauerlinie, auch offen), stehen die Häuser Fassade an Fassade; sonst einzeln mit 4 m Abstand (Nutzer: außerhalb der Mauern keine Zeilen). Ein Abschnitt ist nur das eine oder das andere. | 21.11.2026 |
-| Eckhaus | 8 × 8 m, wo die Front 2 m hinter ihrem Ende (bzw. vor ihrem Anfang) in halber Tiefe auf einen Querweg trifft, der höchstens 25° vom rechten Winkel abweicht – nur in Zeilen. | 21.11.2026 |
-| Belegung am Start | Nutzer: etwa 70 % bebaut, 30 % frei. In der Reihenfolge der Streuwerte der Parzellenkennungen werden Lücken angefangen und auf mindestens 8 m erweitert (ein Wohnhaus), bis 30 % der Breite frei sind; nie ein Eckhaus oder sein Nachbar; ein Einzelhaus ist allein schon eine Lücke. `Bebaut` zählt die bebauten Parzellen (Grundlage der Einwohnerzahl, PR 3). | 21.11.2026 |
-| Stufe | Der Kulisse nach Lage (Nutzer): Kern 3 oder 2, Mauerring 2 oder 1, sonst und vor der Mauer 1 – je Parzelle fest aus der Kennung. | 21.11.2026 |
-| Kennung, Drehung | Abschnitt `<Weg>|L|<n>` bzw. `|R|`, Parzelle `<Abschnitt>/<i>` (Zahlen über `Zahlenformat`). Ecke vorn, Richtung entlang (R) und in die Tiefe (T); Drehung wie Godot `Rotation.Y` aus `DetMathe.Atan2`, Vorderseite zur Straße; `Flaeche` gibt die `Hausflaeche` des Bauwesens. | 21.11.2026 |
-| Determinismus | Nur + − × ÷, `Math.Sqrt`, `DetMathe.Atan2`; Wege, Zonen und Parzellen in fester Reihenfolge, das Wörterbuch der Kacheln wird nur nachgeschlagen. Gleichheitstest: neue Zeile „fronten“ (Köln, zweimal und mit de-DE). | 21.11.2026 |
-| Nicht in PR 1 | `wirtschaft.json`, Datenversion und `Speicherstand.cs` bleiben unverändert; die Vorgaben stehen als `Frontvorgaben` mit Vorgabewerten im Code und ziehen mit PR 2 (Bauen an der Front, Speicherstand Format 5 mit „Spielstand zu alt“, Datenversion 102) in die Daten. | 21.11.2026 |
-| Rechenzeit | Köln 90–115 ms, Greybox, Probestadt, Messstadt 6–11 ms (einmal je Karte, gemessen auf dem Arbeitsrechner, Release). | 21.11.2026 |
-| Tests | Neu `StadtfrontenTests` (8): gerade Straße, keine Überdeckung, Eckhaus an der Kreuzung, Einzelhäuser vor der Mauer, schräge Straße, 30 % frei, keine Front ohne Zone oder an Pfaden, Köln zweimal gleich und auf keinem Weg; `GleichheitTests` um „fronten“ ergänzt. | 21.11.2026 |
-
-### Häuserzeilen PR 2: Bauen an der Front, Abriss-Geld, Lücken, Spielstand Format 5 (Plan 3 vom 21.11.2026, PR #588)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Deutz | Nutzer („Deutz A“): Deutz zählt als innerhalb der Mauer und bekommt Zeilen. „Innerhalb der Stadtmauer“ heißt: in dem Vieleck, das eine Mauer mit der gedachten Linie von ihrem Ende zum Anfang umschließt (Köln und Deutz offen zum Rhein) – so in PR 1 gebaut, bisher Annahme. | 21.11.2026 |
-| Belegung | `Bauwesen.Zeilenplaetze` (`Bauen/Bauwesen.Zeilen.cs`): je Parzelle ein Platz (`Zeilenplatz`: Stück von/bis in Metern der Parzelle, Zustand Kulisse, Einwohnerhaus oder frei, Lückenfrist), am Start Kulisse außer dem Bauland (`StartFrei`). Jedes Grundstück nimmt beim Entstehen die Stücke, die es überdeckt (`Grundstueck.Parzellen`); dort gibt es keinen Platz. Ohne Abschnitt „zeilen“ in den Daten keine Zeilen (gebaut wird wie vorher). | 22.11.2026 |
-| Bauen an der Front | Neue Angabe `BauBefehl.Front` (`Frontstelle`: Parzelle und Meter darin); X, Z, Drehung sind dann nur Auskunft. Das Gebäude steht in der Richtung der Parzelle (auch schräg, `Rechteck`), so breit und tief wie in `bauen`; der Vorplatz (ein Rasterfeld) liegt vor der Vorderlinie, die Fassade bündig mit der Zeile (Empfehlung zu Frage 2). `AnDieFront` rastet die Maus an der nächsten Front (bis 16 m) ein: Anfang oder Ende an einer Grenze der Zeile (Parzelle, Platz, Nachbarhaus). Prüfung: in der Parzelle, nicht über das Ende des Abschnitts, Werkstatt an einer Karrenstraße, hinter dem Vorlauf in passender Bauzone, auf keinem Weg und keinem festen Bau, kein Grundstück darunter. `Frontorte` nennt alle erlaubten Stellen (für die KI, PR 3). | 22.11.2026 |
-| Wer zuerst kommt | Nutzer: Häuser von Spielern und KI-Häusern (Wohnhäuser, Werkstätten, auch Baustellen und Leerstand) werden nie überbaut – „Hier steht schon …“, an der Front (schräg geprüft) wie in freier Form. Nur Kulissen und Einwohnerhäuser weichen, gegen Abriss-Geld. Ein Haus darf seitlich anstoßen. | 22.11.2026 |
-| Abriss-Geld | Nutzer: Kulisse 100, Einwohnerhaus 200 Gulden je angefangene 4 m, mal Lagefaktor Kern 2,0, Mauerring 1,5, Vorstadt 1,0 (`zeilen.abriss`). Gezählt werden die überdeckten Meter je Art und Lage (Empfehlung zu Frage 6); vom Rest einer angeschnittenen Parzelle bleibt ab 3 m eine schmalere Kulisse stehen (ein Rest eines Einwohnerhauses unter 4 m und der schmalere zweier Reste werden Kulisse), ein Rest unter 3 m fällt dem Neubau zu und wird mitbezahlt. Das Geld steht in `Bauvorschau.Kosten` (dazu `Abriss`, `Weichen`, `Front`); reicht es nicht, lehnt `BauVerboten` ab („es fehlen …“). Die Bauzeit wächst um 240 Minuten, wenn etwas weicht (Frage 7). Startform und Startlos zahlen nichts. Die freie Form zahlt dasselbe (Frage 3). | 22.11.2026 |
-| Lücken | Nutzer: Wird ein Grundstück abgerissen (Umzug aus dem alten Haus, Abriss eines Leerstands), werden seine Stücke Lücken; je zusammenhängendes Stück einer Parzelle ein Wurf aus der gemeinsamen `Zufallsquelle`: frühestens nach 2, spätestens nach 4 Spieljahren steht dort wieder eine Kulisse. Das Bauland vom Partiebeginn bleibt frei (Frage 5). | 22.11.2026 |
-| Leerstand | Ein Leerstand ist der Zustand eines Grundstücks (Haus eines bankrotten oder erloschenen Hauses) und steht auf seinen Stücken der Zeile; feste Leerstände der Karte gibt es nicht. Hafen, Kran, Zoll, Stapelhaus und Umlandbetriebe bleiben feste Bauten. | 22.11.2026 |
-| Einwohnerhaus | `EinwohnerhausSetzen` (intern, für die Einwohner in PR 3) macht eine Kulisse ab 4 m zum Einwohnerhaus; weicht es, meldet `EinwohnerhausWeicht` den Platz (Umzug des Haushalts: PR 3). `ZeilenGeaendert` meldet jede Änderung für die Darstellung. | 22.11.2026 |
-| Daten | Datenversion 102 (im Entwurf 96; main stand beim Einbringen am 02.12.2026 auf 101), Abschnitt `zeilen`: die Vorgaben der Fronten (wie `Frontvorgaben.Standard`), `mindestKulisse` 3, `mindestEinwohnerhaus` 4, `lueckeMindestJahre` 2, `lueckeHoechstJahre` 4, `abriss`. Gleiche Werte wie der Standard teilen sich die gemerkten Fronten der Karte. | 22.11.2026 |
-| Spielstand | Format 5 (im Entwurf 4, das tragen seit #560 die Karrenarten; Nutzer: alte Spielstände nicht mehr spielbar): `Laden` und `Kopf` lesen zuerst das Format; vor Format 5 kommt `SpielstandFehler` „Spielstand zu alt: …“ statt eines Absturzes. Gespeichert werden nur die geänderten Parzellen mit allen ihren Stücken (`BauenStand.Zeilen`), am Grundstück die schräge Fläche (`Front`) und seine Stücke (`Parzellen`). Tests mit alten Ständen heben sie über `Speicherung.AltesFormatHeben` (nur für Tests). | 22.11.2026 |
-| Determinismus | Nur + − × ÷, `Math.Ceiling`, `Math.Round`, `DetMathe.Atan2`; Plätze in fester Reihenfolge (Parzelle wie die Fronten, dann entlang der Straße); Wörterbücher nur nachgeschlagen. Gleichheitstest: neue Zeile „zeilen“ (Bauen an der Front, Umzug, Lücken, fünf Jahre weiter). | 22.11.2026 |
-| Tests | Neu `ZeilenBauenTests` (8) und `SpielstandZuAltTests` (1). `BauenTests` und der festgehaltene Lauf „Hafen ruht“ laufen ohne Abschnitt „zeilen“ (sie prüfen das Bauen an sich bzw. einen Stand von vor den Zeilen); Tests mit Bauzeit 0 setzen auch die Abrisszeit auf 0; die Sollwerte alter Stände vergleichen mit „Format“ 3. | 22.11.2026 |
-
-### Häuserzeilen PR 4: Hinweis „einwohnerplaetze“ entfällt (Auftrag Teamleiter)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Hinweis | Die Prüfregel `einwohnerplaetze` („Die Karte hat keine Einwohnerplätze …“, `Kartenpruefung.Einwohnerplaetze()`) ist gestrichen: Mit den Häuserzeilen hat keine Karte Einwohnerplätze, der Hinweis wäre falsch. Der Test in `KartenbauTests` prüft jetzt, dass keine Karte (neu, Köln, Greybox) den Hinweis bekommt. Die Kartenwerkstatt (`Kartenwerkstatt.Tafeln.cs`) fragt die Regel noch ab, sie läuft dort ins Leere (Aufräumen: oberflaeche). | 22.11.2026 |
-
-### Häuserzeilen PR 7: drei Personen je Hausplatz (Datenversion 103, PR #588)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Einwohnerzahl | Nutzer: `buerger.jeHausplatz` 6 → 3, Datenversion 103 (im Entwurf 97). Gezählt nach dem ersten Takt (Zeilen-Branch 26b7abdcd + diese Änderung, Startwerte 1400, 7, 99): Köln 583–621 Einwohner (vorher 1.153–1.215) auf 206–215 Hausplätzen, Greybox 123–133 (vorher 216–229); in der Greybox gilt bei einem der drei Startwerte die alte Regel (25 je Haus), weil 2–4 Personen je Platz nicht an jeHaus × Häuser heranreichen. Für die Wirtschaft zählen wie bisher jeHaus × Häuser (Köln 223, Greybox 123) – keine Wirtschaftsmessung nötig. | 22.11.2026 |
-
-### Häuserzeilen auf main 58687265 eingebracht (02.12.2026, PR #588)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Nummern | Datenversion 102 (`zeilen`) und 103 (`jeHausplatz` 3), Spielstand-Format 5; ältestes ladbares Format ist 5, Format 4 (Karrenarten, #560) meldet ebenfalls „Spielstand zu alt“. `AltesFormatHeben` (nur Tests) stellt bis Format 3 auch die Karrennamen um. | 02.12.2026 |
-| Einebnung | Kulissen und Einwohnerhäuser standen bis Datenversion 101 als Gebäude in der Karte und wurden eingeebnet (#568). Damit das bleibt, nennt `Stadtwirtschaft.KarteSetzen` auch die bebauten Plätze der Zeilen als Bauflächen; `ZeilenGeaendert` führt sie nach. Nur für das Bild, Fahrzeiten lesen weiter ohne Einebnung. | 02.12.2026 |
-| Karten | main hat die Karten seit der Basis der Patches (97d3b5a0) nicht geändert; `bauen koeln`, `probestadt` und `messstadt` ergeben auf diesem Stand Byte für Byte die eingebrachten Dateien. | 02.12.2026 |
-| Tests | Neu `EinebnungZeilenTests` (1). Wirtschaftsmessung folgt als eigener Auftrag. | 02.12.2026 |
-
-### Häuserzeilen: Befunde der Prüfung (02.12.2026, PR #588)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Blitz | `Blitzwesen.Ziele` nimmt die bebauten Plätze der Zeilen auf (nach der Karte, vor den Neubauten, entlang der Fronten), Höhen wie die früheren Einwohner- und Kulissenhäuser (Vorstadt 8, sonst 10 m), ohne Schaden. | 02.12.2026 |
-| Wegebau | Die bebauten Parzellen des Partiebeginns zählen im Fußverkehr. Es gilt die Startbelegung aus der Karte, nicht die laufende: `Wegebau.Start` rechnet bei Bedarf und nach dem Laden neu, nur so sind beide Male die Zahlen gleich. Das Gewicht war hier 1 je Haus wie je Einwohnerplatz und damit in der Summe zu hoch (Köln 245 Häuser gegen früher 69 Plätze); seit Datenversion 104 gilt `zeilenhaus` (siehe „Häuserzeilen: Folgepunkte der zweiten Prüfung“). | 02.12.2026 |
-| Einzelhäuser | Stellen an einer Front vor der Mauer rechnen mit dem Abstand (`einzelAbstand` 4 m); ein Neubau dort hält ihn seitlich zu jedem Haus ein, ein angeschnittenes Einzelhaus weicht ganz und wird ganz bezahlt. | 02.12.2026 |
-| Schmale Lücken | Unter `mindestKulisse` fällt das Stück nach der Frist dem angrenzenden Platz derselben Parzelle zu (bebaut vor frei, sonst links). | 02.12.2026 |
-| Vorplätze | Zwischen zwei Fronthäusern prüft das Bauwesen die Vorplätze nicht gegeneinander (schmale Gassen). `Frontorte` nutzt die gemerkte Platzsuche. | 02.12.2026 |
-| KI-Sperre | Unverändert: Ein Spieltag ist ein Spieljahr, `_keinWerkstattplatzJahr` sperrt also nur den Rest desselben Tages; am nächsten prüft die KI wieder. | 02.12.2026 |
-| Tests | Neu `ZeilenFolgenTests` (5), `EinebnungZeilenTests` +1; `BlitzTests` wieder mindestens 30 Bürgerhäuser; `WegebauTests` ohne `zeilen` (kleine Prüfkarten mit festem Verkehr); Meldungen „am Hafen“ und Ernte in `meldungen.json` zugeordnet, Grenze wieder 2 %. | 02.12.2026 |
-
-### Häuserzeilen: Folgepunkte der zweiten Prüfung (03.12.2026, PR #…)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Geteilter Rest (M1) | Ein Haus nimmt schmale Reste (unter 3 m) mit, auf denen später ein anderes stehen kann. Beim Abriss geht der Teil, der unter einem noch stehenden Grundstück liegt, an dieses über (samt einem Rest unter 3 m); nur der übrige Teil wird Lücke. Vor der Mauer geht das ganze Stück über, sobald es unter dem anderen Haus oder näher als `einzelAbstand` daran liegt (dritte Prüfung, N-1; erreichbar über die freie Form). Gemeldet wird einmal, mit der fertigen Belegung. | 03.12.2026 |
-| Fußverkehr (M2) | Datenversion 104: `fussGewicht.zeilenhaus` 0,25 je bebauter Parzelle, `zeilenhaus:greybox` 0,5 (die Greybox hat nur 67 Häuser statt 36 Plätze, ein gemeinsamer Wert passt nicht). Spielstände mit Datenversion 103 haben den Schlüssel nicht und rechnen weiter mit 1. Zahlen in der Tabelle darunter. | 03.12.2026 |
-| Vorplätze vor der Mauer (N1) | `NachbarZuNah` prüft Vorplatz gegen Vorplatz nicht mehr, wie `FrontUeberlappt` innerhalb der Mauer. | 03.12.2026 |
-| Schmale Lücken (N2) | Nach dem Verbinden wird die Breite erneut geprüft: Zwei schmale Stücke, die zusammen 3 m haben, werden eine Kulisse; ein schmaler Rest neben dem verbreiterten Haus gehört dazu. | 03.12.2026 |
-| Übersprung (N3) | Das Feuer springt nur über, wenn das Ziel beim Sprung noch in `Blitzwesen.Ziele()` steht (gilt auch für abgerissene Grundstücke). | 03.12.2026 |
-| Tests (N5) | `ZeilenFolgenTests` +8 (auch drei Häuser in drei Abrissreihenfolgen und Einzelhäuser vor der Mauer), davon Summe des Hausverkehrs je Karte (80 bis 120 % von früher) und Austritt der Wege in Köln, Greybox und Probestadt mit den ausgelieferten Daten. | 03.12.2026 |
-
-Fußverkehr, gemessen auf main c32786b6 + dieser PR gegen die Karten von main 58687265 (Summe über alle Wegstücke, mit Sonderbauten, ohne Grundverkehr und Karren):
-
-| Karte | Einwohnerplätze früher | Häuser jetzt × Gewicht | Summe früher | mit Gewicht 1 | jetzt | Gassenstücke unter „halten“ früher / jetzt |
-|---|---|---|---|---|---|---|
-| Köln | 69 | 245 × 0,25 = 61 | 3.474 | 11.184 | 3.929 | 7 / 5 von 69 |
-| Greybox | 36 | 67 × 0,5 = 34 | 3.041 | 4.117 | 2.546 | 17 / 14 von 64 |
-| Probestadt | 30 | 117 × 0,25 = 29 | 858 | 3.510 | 1.144 | keine Gassen |
-| Messstadt | 42 | 147 × 0,25 = 37 | 1.100 | 3.526 | 1.133 | keine Gassen |
-
-### Bauorte an den Fronten schneller (03.12.2026, PR #…)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Ursache | Einzeln gemessen in einer Kopie (Köln, 20 Jahre, Startwerte 101 und 202, sieben KI-Häuser): `Frontorte` 20,2 s, davon 19,5 s in der Schleife über alle Wege je Stichpunkt (rund 0,1 ms je Punkt, glatte Wege haben etwa jeden Meter einen Punkt). Nachbarn 0,2 s. | 03.12.2026 |
-| Umbau | `Platzsuche.WegBei`: jeder Verlauf in Teilen zu 16 Strecken mit Rahmen, beim ersten Bedarf angelegt; Teile, deren Rahmen mehr als halbe Breite + 1 m entfernt liegt, fallen weg. Gleiche Reihenfolge der Wege, gleiche Rechnung je Strecke, keine Näherung. | 03.12.2026 |
-| Nachweis | Neu `FrontsucheTests` (2): Punkte und alle Frontstellen auf vier Karten gegen die langsame Fassung (`jederWeg`, nur im Test). Prüfsumme über Vermögen und Grundstücke nach 20 Jahren Köln für beide Startwerte gleich. | 03.12.2026 |
-| Wirkung | Gemessen auf main c32786b6 + dieser PR, 50f38c34 gegen den Umbau, CPU-Sekunden je Partie, Median aus drei Läufen im Wechsel: Startwert 101 30,6 → 24,6 (−20 %), 202 14,8 → 9,9 (−33 %). Die NAS war dabei unterschiedlich belastet (Spannen 27,3–32,7 → 23,8–25,5 und 14,0–20,0 → 9,7–11,1). | 03.12.2026 |
-
-### Häuserzeilen: Wirtschaftsmessung (03.12.2026, zu PR #588)
-
-Gemessen: main 58687265 (Datenversion 101) gegen `phase5/haeuserzeilen-karten` 4854823c (Datenversion 103, Basis main 58687265), also vor Datenversion 104. Köln 40 Startwerte zu 20 Jahren, wenn nichts anderes steht.
-
-| Thema | Ergebnis |
-|---|---|
-| Ergebnis | Kein Absturz, keine Pleitewelle; Startfairness und Berufe im Rahmen wie auf main. |
-| KI-Vermögen Jahr 20 | Köln 58.795 → 51.543 (−12 %, klar außerhalb der Streuung), Greybox −1 %, Probestadt −11 % (im Fehler), Messstadt −6 % (Fehler nicht ausgegeben). |
-| Ursache Köln | Gegenproben in Kopien: ohne Abriss-Geld und Abrisszeit −5 %, mit den Startorten von main −5 %, beides +2 %. Also etwa je zur Hälfte Abriss und Startlage (Startwerkstätten im Mittel 145 statt 131 min Fahrzeit). |
-| Blitz | Einschläge gleich (1,10 je Partie), Übersprünge Köln 0,27 → 0,73 (30 Startwerte), der Schaden nicht höher. |
-| Einwohner (4 Startwerte, 10 Jahre) | Köln 429 → 599, Greybox 168 → 126. |
-| Rechenzeit (ein Startwert) | Köln 32,1 → 41,3 CPU-Sekunden (+29 %), Greybox im Rauschen. |
-| Nicht messbar | Belag in Köln, Abriss-Geld je Haus, freies Bauland, suchende Haushalte, Anteil Front und Raster. |
-
-### Sechs Gesichtsgene, Hauer, Spielbarkeit und Abstimmung der Berufe (03.12.2026, PR #…)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Neue Gene | Nutzer, Frage 7: ja. `ohren_abstehen`, `ohren_hoehe`, `augen_hoehe`, `nase_spitze`, `mund_hoehe`, `kinn_laenge` für die sechs Formschlüssel ohne Gen; keine weiteren. Gen-Vorlage Version 2, Datenversion bleibt 104. | 03.12.2026 |
-| Werte | Dominanz 50, Mutation 3, keine Alterskurve, keine Korrelation. Die Völkerkurven sind gesetzt, nicht gemessen; die Mitte liegt je Volk bei 95 bis 165. Das Volksmittel ist immer Regler 0, also der modellierte Kopf. | 03.12.2026 |
-| Alte Partien | Am Ende der Genliste, eigener Würfel je Gen: alte Gene und alle Würfe bleiben gleich. Alte Spielstände würfeln oder erben die neuen Gene beim Laden, immer gleich. Ausnahme Entwicklerbefehl „Erbgut neu würfeln“: Sein Startwert hängt am ganzen Erbguttext, er würfelt mit 46 Genen andere Werte als mit 40. Nachweis `GesichtsgeneTests` (mit festen Sollwerten aus 66b022fa); dazu einmalig zwei Partien über 15 Jahre (Startwerte 77 und 4711) auf 66b022fa und mit diesem Stand: Spielstand ohne die neuen Gene zeichengleich. | 03.12.2026 |
-| Gestaltete Köpfe | Personen mit `Person.Kopf` bekommen beim Laden für fehlende Gesichtsgene das Volksmittel im sichtbaren Allel, das verdeckte wie bisher (Teamleiter, Befund der Prüfung). So bleibt das im Editor gestaltete Gesicht gleich. Gilt für jedes Startoberhaupt des Spielers, denn es hat auch ohne Wahl einen Kopf. `ErbgutTests` (fehlende Gene) nimmt den Kopf deshalb aus dem Prüfstand. | 03.12.2026 |
-| Sollwerttests | Sollwerte unverändert; der Vergleich setzt nur Nummer und Genliste der Vorlage zurück (`Spielstandfelder.MitAlterGenvorlage`). | 03.12.2026 |
-| Hauer | Nutzer, Frage 8: nein. Menschen, Zwerge, Elben und Halblinge setzen `hauer` nicht außerhalb ihres Volksrahmens (dort 0). Gilt im Editor (`Spanne`, `Verboten`) und beim Laden; Orks und Oger bleiben frei. | 03.12.2026 |
-| Orks und Oger | Orks und Oger werden nicht spielbar (Nutzer 03.12.2026). | 03.12.2026 |
-| Abstimmung der Berufe | Berufe werden global über alle Karten abgestimmt, nie nur für eine Karte. | 03.12.2026 |
-
-### Berufe global: Schreiberbedarf nach Stadtgröße, Wirt-Aufschlag 1,3 (PR #…)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Grundlage | „Berufe werden global abgestimmt“ (Abschnitt „Sechs Gesichtsgene, Hauer, Spielbarkeit und Abstimmung der Berufe“, Zeile „Abstimmung der Berufe“). Nutzer 03.12.2026: V1 ja, V2 ja. | 03.12.2026 |
-| V1 Geldleiher | Bedarf an Schreibern = `wechsel.bedarfSchreiber` (6) × `Markt.Einwohnerfaktor` (`Bankwesen.BedarfSchreiber`), an allen vier Stellen: Gebühr je Minute, Deckel der Stunde, Schätzung der Einrichtung, Kaufleute im Bild. Alle Karten, keine Sonderregel, kein Schalter. | 03.12.2026 |
-| V2 Wirt | `gastwirtschaft.aufschlag` 1,25 → **1,3** (Nutzer 03.12.2026). Ersetzt die Entscheidung vom 30.11.2026 („Z2 für alle Berufe: Wirt gestärkt“): damals 1,25, weil 1,3 das Vermögen nach 20 Jahren auf +16,3 % brachte. Datenversion 104 → **105**. Sonst kein Wert geändert. | 03.12.2026 |
-| Alte Spielstände | Nichts Neues im Spielstand, Format bleibt. V1 gilt nach dem Laden auch in laufenden Partien, V2 nur in neuen (der Spielstand bringt seine Werte mit). Nachweis `GeldleiherStadtgroesseTests` (Datenversion 104, Spieler Geldleiher, drei Häuser): Der Stand lädt, Original und geladene Kopie rechnen unter demselben Code gleich weiter. Das ist kein Vergleich mit dem alten Programm: Eine laufende Partie ändert ihren Wechsel durch V1, sobald nicht genau vier Häuser wirtschaften (drei Häuser: Gebühr je Schreiber × 1/0,875). | 03.12.2026 |
-| Messung | Main 790a2020 + dieser PR, 30 Startwerte: Geldleiher Köln 6,8 → 9,2, Greybox 9,4, Probestadt 10,9 → 9,2 Jahre, Köln mit 4 Häusern 9,2; Wirt 11,9 / 11,7 / 12,5 → 11,8 / 10,3 / 11,2. Gleich wie im Plan. Tabelle in `docs/WIRTSCHAFTSMODELL.md`. | 03.12.2026 |
-| Nebenwirkungen | Geldleiher-Vermögen nach 20 Jahren +11 bis +18 % über dem Mittel, Alchimist Köln +0,9 Jahre (10,9, im Ziel), Wirt-Vermögen Greybox +12 %. | 03.12.2026 |
-
 ### Füllhäuser im Kern: nicht bewohnbar, nicht zu kaufen, nicht zu überbauen (05.12.2026, PR #…)
 
 | Thema | Entscheidung | Datum |
@@ -332,3 +186,12 @@ Gemessen: main 58687265 (Datenversion 101) gegen `phase5/haeuserzeilen-karten` 4
 | Was bleibt | Das 2-m-Raster (`Einrasten`, `FreieOrte`, `Startstellen`, Teil Raster von `PlatzVerboten`) bleibt für Daten ohne Abschnitt „zeilen“ – das Spiel hat ihn immer, nur Tests schneiden ihn heraus (`BauenTests.OhneZeilen`, neu `BauenTests.SpieldatenOhneZeilen`). Grundstücke in freier Form aus älteren Spielständen laden und bleiben stehen; Format, Datenversion und `Speicherstand.cs` unverändert. Die Kapazitätsprüfung der Kartenwerkstatt rechnet weiter auf dem Raster (offener Punkt oben). | 09.12.2026 |
 | Messung | Gemessen auf main 07372497 + Zweig (Kopf f8ac0d6b vor H12), `messen bericht 20 30 --teile=5 --karte=koeln` bzw. `--karte=greybox`. KI ÷ Bezug (Median) vorher → Schritt 1 → Schritt 3: Köln 0,92 → 0,92 → 0,92 (Schwer 1,31 → 1,31 → 1,31; dort griff der Rückfall nie), Greybox 0,81 → 0,86 → 0,86 (Schwer 0,91 → 0,93 → 0,93; Bezug 65.925 → 66.596, KI 56.482 → 58.604 Gulden). Kein Bankrott, erloschen Köln 1 wie vorher. Schritt 2 und 3 ändern die Partien nicht. Die Greybox hat für eine neue Werkstatt nur 9 Frontstellen (5 ohne Abriss-Geld; Köln 81 bzw. 43). | 09.12.2026 |
 | Tests | Neu `NurFrontTests` (KI bei vollen Fronten ohne Stelle, freie Form abgewiesen mit Gegenprobe: dieselbe Rasterstelle ist ohne Zeilen frei; `MausBefehl`/`KeineZeile` mit und ohne Zeilen; Werkstatt ohne Front beim Laden und Aufbau in der Liste „ohne“, keine Ausnahme). Auf Daten ohne Zeilen umgestellt, weil sie das Raster selbst prüfen: `GreyboxTests` (Probeplan, Bauorte), `ZwischenspeicherTests` (Platzsuche, FreieOrte), `BauzoneNurTests`, `EinebnungTests` (Neubau auf der Greybox). Angepasst: `ZeilenBauenTests` (freie Form wird abgewiesen statt bezahlt), `StartortlosTests` (Startform ohne Front abgewiesen; Werkstatt-Startorte an der Front nicht auf dem Wohnhaus), `KartenformatTests` (Werkstatt ohne Platz an einer Front), `FahrwegeAmBauortTests` (Greybox mindestens 5 statt 11 Bauorte), `ZeilenFolgenTests` (das Haus in freier Form steht wie aus einem älteren Spielstand). Gleichheitstest unverändert grün. | 09.12.2026 |
+
+### Brandsprung später (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auftrag | Auftrag F10, Nutzer-Freigabe „Alle empfehlung“: Der Sprung aufs Nachbarhaus fällt später, damit die Darstellung ihn ankündigen kann (Flammenzunge). | 10.12.2026 |
+| Regel | Weiter ein Wurf je volle Brandstunde und Nachbar (höchstens 6 m, Chance 0,15). Wurf k fällt `45 + 60·k` Spielminuten nach dem Ausbruch plus `2,5` Minuten je Meter Abstand zum Nachbarn (Kante zu Kante, wie für die Nachbarschaft), auf ganze Minuten gerundet (halbe auf): 0 m 45, 3 m 53, 6 m 60 Minuten; der zweite Wurf eine Stunde später. Ein Wurf, der nicht mehr in den Brand fällt (Minute ≥ Brandende), entfällt und würfelt nicht. Die Sprünge stehen nach Minute (dann Kennung) in `Anstehend`. | 10.12.2026 |
+| Daten | `blitz.sprung.ersterWurf` 45, `wurfAbstand` 60, `zuschlagJeMeter` 2,5 (`BlitzSprungDaten.WurfMinute(k, meter)`); Datenversion 105 → 106. Ohne die Felder gelten 30, 60 und 0 – ältere Daten würfeln wie bisher zur Mitte jeder Stunde. Spielstände: schon gewürfelte Sprünge stehen mit ihrer Minute im Stand und bleiben; `Speicherstand.cs` unverändert. | 10.12.2026 |
+| Tests | Neu `BrandsprungSpaeterTests` (Wurfminuten, Vorgaben, Prüfung). Angepasst: `BlitzschadenTests` (Sprungzeit je Nachbar statt fest 30), `BlitzSprungZeitTests` (Zeiten nach der Formel), `ZeilenFolgenTests` (bis zum letzten gewürfelten Sprung ticken), die Datenversion in den Datentests. Gleichheitstest grün. Keine Balancing-Messung (die Sprungchance je Feuer ändert sich nur, wo ein Wurf jetzt hinter das Brandende fällt). | 10.12.2026 |

@@ -78,7 +78,7 @@ static class GeldleiherStadtgroesseTests
         ("Geldleiher, Stadtgröße: Ein Spielstand mit Datenversion 104 lädt und behält den Wirt-Aufschlag 1,25; Original und Kopie rechnen unter demselben Code gleich, der Wechsel folgt dem neuen Bedarf", () =>
         {
             // Kein Vergleich mit dem alten Programm: Eine laufende Partie mit drei Häusern ändert ihren Wechsel durch V1 (Faktor 1 ÷ 0,875).
-            var alt = Json.Replace("\"version\": 105,", "\"version\": 104,").Replace("\"aufschlag\": 1.3,", "\"aufschlag\": 1.25,");
+            var alt = Json.Replace("\"version\": 106,", "\"version\": 104,").Replace("\"aufschlag\": 1.3,", "\"aufschlag\": 1.25,");
             var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
                 Wirtschaftsdaten.AusJson(alt), new NeuePartie(Beruf: "Geldleiher", Rivalen: 2, Aufstellung: Aufstellungsart.Vorgabe));
             for (var i = 0; i < 300; i++) sim.Tick();

@@ -32,6 +32,10 @@ uniform int billboard = 2;
 // HDR-Helligkeit (über 1 erfasst der Bloom den Kern) und wie stark die Flamme deckt
 uniform float helligkeit = 1.8;
 uniform float deckung = 1.0;
+// Tag: 0 = Nacht … 1 = Tag (Feuer.Umgebung); bei Tag leuchtet die Flamme um den Faktor tag_helligkeit mehr, damit sie vor dem hellen Grund
+// nicht verblasst (Nutzer 09.12.2026, F1). Nachts bleibt alles wie es war (Faktor 1).
+uniform float umgebung = 0.0;
+uniform float tag_helligkeit = 1.4;
 // Farbe, mit der das Leuchten gefärbt wird (1 = wie gebacken; Esse etwas röter)
 uniform vec3 toenung : source_color = vec3(1.0);
 // Wabern: wie weit (in Bildbreiten) das Rauschen die Flamme verschiebt
@@ -99,7 +103,7 @@ void fragment() {
 	float w = fract(lauf);
 	vec4 c = mix(bild_lesen(b0, uv), bild_lesen(b1, uv), w);
 
-	vec3 rgb = c.rgb * toenung * helligkeit;
+	vec3 rgb = c.rgb * toenung * helligkeit * mix(1.0, tag_helligkeit, clamp(umgebung, 0.0, 1.0));
 	float a = clamp(c.a * deckung, 0.0, 1.0);
 
 	{

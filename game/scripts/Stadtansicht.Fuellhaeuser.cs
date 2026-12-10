@@ -58,7 +58,7 @@ public partial class Stadtansicht
     /// des Modells, Stufe 1 und 2 leichter; meldet Sperrfläche, Körper (Brand) und Rahmen (Gras) wie ein Zeilenhaus.
     /// </summary>
     private void FuellhausSetzen(Node3D knoten, string abschnitt, Zeilenbelegung.Haus h, int index, float y,
-        List<(Vector2, float, Vector2)> sperren, List<(Transform3D, Vector2)> koerperListe)
+        List<(Vector2, float, Vector2)> sperren, List<(Transform3D, Vector2, ZeilenMass?)> koerperListe)
     {
         if (Fuellhaeuser.Von(h.Modul) is not { } art) return;
         var breite = (float)h.Breite;
@@ -111,7 +111,7 @@ public partial class Stadtansicht
             var (uc, vc) = ((u0 + u1) / 2f, (v0 + v1) / 2f);
             var halb = new Vector3((u1 - u0) / 2f, 2f, (v1 - v0) / 2f);
             EgoMauerTeil(new Aabb(-halb, halb * 2f), gerade * new Transform3D(Basis.Identity, new Vector3(uc, 2f, -vc)), $"Zeile {abschnitt} Haus {index}");
-            koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(uc, 0, -vc)), new Vector2(halb.X, halb.Z)));
+            koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(uc, 0, -vc)), new Vector2(halb.X, halb.Z), null));
             var welt = gerade * new Vector3(uc, 0, -vc);
             sperren.Add((new Vector2(welt.X, welt.Z), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(halb.X, halb.Z)));
         }
@@ -178,7 +178,6 @@ public partial class Stadtansicht
     }
 
     private static Shader? _fuellShader;
-    private readonly Dictionary<(ShaderMaterial, bool), ShaderMaterial> _fuellRussStoffe = new();
 
     /// <summary>Ist das Material eines der Füllhaus-Shader-Materialien (<c>fuellhaus.gdshader</c>)?</summary>
     private static bool FuellIstStoff(ShaderMaterial stoff) => _fuellShader is not null && stoff.Shader == _fuellShader;
@@ -204,16 +203,25 @@ public partial class Stadtansicht
         return stoff;
     }
 
-    /// <summary>Brandschaden am Dach eines Füllhauses: Kopie des Füllhaus-Materials mit <c>russ_tint</c> und der Rußschicht, je Vorlage und Art einmal (wie <see cref="NeubauRussStoff"/>).</summary>
-    private ShaderMaterial FuellRussStoff(ShaderMaterial vorlage, string name)
+    /// <summary>Brandschaden am Dach eines Füllhauses: Kopie des Füllhaus-Materials mit <c>russ_tint</c> und der Rußschicht, je Haus und Vorlage einmal; Farbe und Schicht wachsen mit dem Brandgrad (wie <see cref="NeubauRussStoff"/>).</summary>
+    private ShaderMaterial FuellRussStoff(ShaderMaterial vorlage, string name, Brandgrad grad)
     {
         var stroh = Strohstoffe.Contains(name);
-        if (_fuellRussStoffe.TryGetValue((vorlage, stroh), out var fertig)) return fertig;
+        var schluessel = (vorlage.GetInstanceId(), 8 + (stroh ? 2 : 0));
+        if (grad.Kopien.TryGetValue(schluessel, out var fertig)) return (ShaderMaterial)fertig;
         var kopie = (ShaderMaterial)vorlage.Duplicate();
-        kopie.SetShaderParameter("russ_tint", Colors.White.Lerp(Russ, NeubauBrand.RussAnteil(false, stroh)));
-        kopie.SetShaderParameter("rauheit", NeubauBrand.Rauheit((float)vorlage.GetShaderParameter("rauheit")));
-        kopie.NextPass = RussSchicht(stroh);
-        return _fuellRussStoffe[(vorlage, stroh)] = kopie;
+        var anteil = NeubauBrand.RussAnteil(false, stroh);
+        var rauheit = (float)vorlage.GetShaderParameter("rauheit");
+        var rauheitRuss = NeubauBrand.Rauheit(rauheit);
+        void Farbe(float g)
+        {
+            kopie.SetShaderParameter("russ_tint", Colors.White.Lerp(Russ, anteil * g));
+            kopie.SetShaderParameter("rauheit", Mathf.Lerp(rauheit, rauheitRuss, g));
+        }
+        Farbe(grad.DachWert);
+        grad.Dach.Add(Farbe);
+        kopie.NextPass = RussSchichtHaus(stroh, grad);
+        return (ShaderMaterial)(grad.Kopien[schluessel] = kopie);
     }
 
     /// <summary>Die Stufen der Füllhäuser nachführen (jedes Bild, nach <see cref="ZeilenFernstufePruefen"/>): Zoom der Spielkamera, Abstand bei Ego- und freier Kamera.</summary>
