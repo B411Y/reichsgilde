@@ -27,8 +27,9 @@ void fragment() {
 	float kante = smoothstep(0.0, 1.0, fahne);
 	ALBEDO = vec3(0.016, 0.014, 0.013);
 	ROUGHNESS = 1.0;
-	// Der Schleier wächst mit dem Brand (Nachbesserung 10.12.2026): erst kaum, am Ende deckt er die Wand kräftig, unten stärker (Qualm zieht hoch, Ruß setzt sich ab)
-	float veil = schleier * 0.4 + 0.55 * fahnen_wuchs * fahnen_wuchs;
-	float unten = 1.0 - 0.35 * smoothstep(0.0, 8.0, welt.y - fuss_y);
-	ALPHA = clamp(veil * unten * (0.45 + 1.1 * n) + kante * 0.9, 0.0, 0.94);
+	// Der Schleier wächst mit dem Brand (Nachbesserung 10.12.2026; noch kräftiger nach Nutzerwunsch 10.12.2026 „Verkohlung an Wänden deutlich kräftiger, auch am Steinturm“):
+	// erst kaum, am Ende deckt er die ganze Wand fast schwarz, unten stärker (Qualm zieht hoch, Ruß setzt sich ab); die Fahnen über den Öffnungen und der Saum bleiben dunkler als der Schleier
+	float veil = schleier * 0.4 + 0.95 * fahnen_wuchs;
+	float unten = 1.0 - 0.25 * smoothstep(0.0, 8.0, welt.y - fuss_y);
+	ALPHA = clamp(veil * unten * (0.62 + 0.9 * n) + kante * 0.95, 0.0, 0.97);
 }
