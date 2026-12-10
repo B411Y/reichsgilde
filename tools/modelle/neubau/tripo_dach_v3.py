@@ -130,12 +130,13 @@ def main():
     satz, modul = opt.get("satz", "mensch_s1"), opt.get("modul", "k_g6")
     fassung = opt.get("fassung", "v3")
     v3d = fassung == "v3d"
-    v3h = fassung == "v3h"                      # v3h: wie v3g, Fransen deutlich mehr und laenger (bis 0,45 m), weiter aus der Wulst heraus, keine nach oben
-    v3g = fassung in ("v3g", "v3h")             # v3g: wie v3f, Dach weiter vor (Gesims 0,47 m, Wulst 0,59 m), dickerer Wulst, unregelmaessige Heu-Fransen
-    v3f = fassung in ("v3f", "v3g", "v3h")                      # v3f: wie v3e, dazu Holzgesims am Giebel, runder fuelliger Strohabschluss mit Fransen, Giebelueberstand 0,35 m
-    v3e = fassung in ("v3e", "v3f", "v3g", "v3h")             # v3e: Originalkante des Tripo-Dachs am Ortgang, kein Holz, nur Stroh
+    v3i = fassung == "v3i"                      # v3i: wie v3h, aber Halmbuendel (breite Karten, dichter, bis 0,5 m), Grauwerte in COLOR (im Spiel ungenutzt, Tönung machte die Fransen dunkel), unregelmaessige Wulst
+    v3h = fassung in ("v3h", "v3i")                      # v3h: wie v3g, Fransen deutlich mehr und laenger (bis 0,45 m), weiter aus der Wulst heraus, keine nach oben
+    v3g = fassung in ("v3g", "v3h", "v3i")             # v3g: wie v3f, Dach weiter vor (Gesims 0,47 m, Wulst 0,59 m), dickerer Wulst, unregelmaessige Heu-Fransen
+    v3f = fassung in ("v3f", "v3g", "v3h", "v3i")                      # v3f: wie v3e, dazu Holzgesims am Giebel, runder fuelliger Strohabschluss mit Fransen, Giebelueberstand 0,35 m
+    v3e = fassung in ("v3e", "v3f", "v3g", "v3h", "v3i")             # v3e: Originalkante des Tripo-Dachs am Ortgang, kein Holz, nur Stroh
     v3c = fassung in ("v3c", "v3d")
-    v3b = fassung in ("v3b", "v3c", "v3d", "v3e", "v3f", "v3g", "v3h")
+    v3b = fassung in ("v3b", "v3c", "v3d", "v3e", "v3f", "v3g", "v3h", "v3i")
     firstende = []
     holz_tris = []
     STROH_ROLLE = None
@@ -513,10 +514,11 @@ def main():
                 flaeche((m_[0], m_[1], m_[2] + hh), (b_[0], b_[1], b_[2] + h_d), (m_[0], m_[1] + ri * DECKEL_BREITE, m_[2] + hh), (b_[0], b_[1] + ri * DECKEL_BREITE, b_[2] + h_d))
     if v3f:
         zf_r = _r.Random(23)
-        def neu_flaeche(punkte, uvs):
+        def neu_flaeche(punkte, uvs, grau=None):
             fl = bm.faces.new([bm.verts.new(p) for p in punkte])
-            for lp, uvk in zip(fl.loops, uvs):
-                lp[uvl].uv = uvk; lp[farbl] = (1.0, 1.0, 1.0, 1.0)
+            for k_, (lp, uvk) in enumerate(zip(fl.loops, uvs)):
+                g_ = 1.0 if grau is None else grau[k_]                  # v3i: Grauwert je Ecke (Schatten unter den Fransen), tönt im Shader mit vertex_tint
+                lp[uvl].uv = uvk; lp[farbl] = (g_, g_, g_, 1.0)
             return fl
         def wandk(x): return zt_ + 0.1 + (min(x, w - x) - ez_) * tg + 0.05
         # ---- Holzgesims: gerades Brett (Fachwerk-Balkentextur) entlang der Giebelkante, Gerade je Dachseite, an der Spitze genau gemeinsam
@@ -536,7 +538,7 @@ def main():
                     uvq = ((u0_, v0_), (u0_ + du_, v0_), (u0_ + du_, v0_ + dv_), (u0_, v0_ + dv_))
                     lo0, lo1 = wandk(x0_) + G_UNTEN, wandk(x1_) + G_UNTEN
                     hi0, hi1 = wandk(x0_) + G_OBEN, wandk(x1_) + G_OBEN
-                    neu_flaeche([(x0_, y_f, lo0), (x1_, y_f, lo1), (x1_, y_f, hi1), (x0_, y_f, hi0)], uvq)                       # Vorderseite
+                    neu_flaeche([(x0_, y_f, lo0), (x1_, y_f, lo1), (x1_, y_f, hi1), (x0_, y_f, hi0)], uvq, (1.0, 1.0, 0.85, 0.85) if v3i else None)   # Vorderseite (v3i: oben im Schatten der Fransen)
                     neu_flaeche([(x0_, y_f, hi0), (x1_, y_f, hi1), (x1_, y_b, hi1), (x0_, y_b, hi0)], uvq)                       # Oberseite
                     neu_flaeche([(x0_, y_b, lo0), (x1_, y_b, lo1), (x1_, y_f, lo1), (x0_, y_f, lo0)], uvq)                       # Unterseite
                     neu_flaeche([(x0_, y_b, hi0), (x1_, y_b, hi1), (x1_, y_b, lo1), (x0_, y_b, lo0)], uvq)                       # Rueckseite
@@ -552,15 +554,26 @@ def main():
             # v3g: die Wulst reicht von knapp unter der Gesimsoberkante bis zur Strohoberkante (mindestens T_MIN dick), nicht nur ein fester Streifen
             dick_i = [max(T_MIN, ober[i] - (wandk(xs_r[i]) + G_OBEN - 0.02)) if v3g else T_ for i in range(len(xs_r))]
             if v3g: print("WULST %s: Dicke senkrecht min %.2f mittel %.2f max %.2f m, Radius y %.2f m" % (nm, min(dick_i), sum(dick_i) / len(dick_i), max(dick_i), ry))
+            # v3i: unregelmaessige Kontur: Radius, Ausladung und Hoehe der Wulst wechseln weich von Stueck zu Stueck (kein glattes Rohr)
+            if v3i:
+                _n = len(xs_r)
+                def _glatt(a, b_, c_):
+                    w0 = [zf_r.uniform(a, b_) for _ in range(_n // 4 + 3)]
+                    return [w0[int(i_ / 4)] + (w0[int(i_ / 4) + 1] - w0[int(i_ / 4)]) * (i_ / 4 - int(i_ / 4)) + zf_r.uniform(-c_, c_) for i_ in range(_n)]
+                rf_i = _glatt(0.80, 1.25, 0.06); yo_i = _glatt(-0.05, 0.07, 0.015); zo_i = [max(0.0, z_) for z_ in _glatt(-0.02, 0.06, 0.01)]
+            else:
+                rf_i = [1.0] * len(xs_r); yo_i = [0.0] * len(xs_r); zo_i = [0.0] * len(xs_r)
             def bg(i, kk):
                 th = math.pi / 2 - math.pi * kk / nb
-                zc = ober[i] - dick_i[i] / 2
-                return (xs_r[i], y_c + aussen * ry * math.cos(th), zc + (dick_i[i] / 2) * math.sin(th))
+                zc = ober[i] - dick_i[i] / 2 + zo_i[i]
+                return (xs_r[i], y_c + aussen * (ry * rf_i[i] * math.cos(th) + yo_i[i]), zc + (dick_i[i] / 2) * math.sin(th))
             for i in range(len(xs_r) - 1):
                 ua = STROH_ROLLE[0] + (STROH_ROLLE[1] - STROH_ROLLE[0]) * 0.5 * zf_r.random(); da = (STROH_ROLLE[1] - STROH_ROLLE[0]) * 0.5
                 for kk in range(nb):
                     pk = [bg(i, kk), bg(i + 1, kk), bg(i + 1, kk + 1), bg(i, kk + 1)]
-                    fl = neu_flaeche(pk, [(ua + da * a_, STROH_ROLLE[2] + (STROH_ROLLE[3] - STROH_ROLLE[2]) * b_ / nb) for a_, b_ in ((0, kk), (1, kk), (1, kk + 1), (0, kk + 1))])
+                    gk = lambda k_: 1.0 if k_ <= 4 else 1.0 - 0.10 * (k_ - 4) / (nb - 4)      # v3i: untere Wulsthaelfte liegt im Schatten
+                    fl = neu_flaeche(pk, [(ua + da * a_, STROH_ROLLE[2] + (STROH_ROLLE[3] - STROH_ROLLE[2]) * b_ / nb) for a_, b_ in ((0, kk), (1, kk), (1, kk + 1), (0, kk + 1))],
+                                     (gk(kk), gk(kk), gk(kk + 1), gk(kk + 1)) if v3i else None)
                     fl.smooth = True
             for i in (0, len(xs_r) - 1):                             # Kappen an den Enden
                 neu_flaeche([bg(i, kk) for kk in range(nb + 1)], [(STROH_ROLLE[0], STROH_ROLLE[2])] * (nb + 1))
@@ -568,36 +581,44 @@ def main():
                 # Heu-Fransen: Buescheln aus 2 bis 6 Halmen, sehr verschiedene Laengen (viele kurze, wenige lange), Breiten und Richtungen (meist nach unten, dazu
                 # seitlich geneigt, waagerecht nach aussen und einzelne nach oben ueber die Wulst), jeder Halm leicht geknickt (zwei Flaechen), Luecken dazwischen
                 for i in range(len(xs_r) - 1):
-                    if zf_r.random() < (0.10 if v3h else 0.25): continue
-                    for _b in range(zf_r.choice((2, 2, 3)) if v3h else zf_r.choice((1, 1, 2))):
-                        fx0 = zf_r.random(); kk0 = zf_r.randint(3, nb - 2) if v3h else zf_r.randint(1, nb - 1)
-                        art = zf_r.random(); neig0 = zf_r.uniform(-0.6, 0.6)
-                        for _h in range(zf_r.randint(5, 10) if v3h else zf_r.randint(2, 6)):
-                            fx = min(0.999, max(0.0, fx0 + zf_r.uniform(-0.12, 0.12))); kk = min(nb - 1, max(1, kk0 + zf_r.choice((-1, 0, 0, 1))))
+                    if zf_r.random() < (0.03 if v3i else (0.10 if v3h else 0.25)): continue
+                    for _b in range(zf_r.choice((3, 4, 4, 5)) if v3i else (zf_r.choice((2, 2, 3)) if v3h else zf_r.choice((1, 1, 2)))):
+                        fx0 = zf_r.random(); kk0 = zf_r.randint(4, nb - 2) if v3i else (zf_r.randint(3, nb - 2) if v3h else zf_r.randint(1, nb - 1))
+                        art = zf_r.random(); neig0 = zf_r.uniform(-0.6, 0.6); lb = 0.20 + 0.30 * zf_r.random()      # v3i: lb = Laenge des Buendels
+                        for _h in range(zf_r.randint(7, 12) if v3i else (zf_r.randint(5, 10) if v3h else zf_r.randint(2, 6))):
+                            fx = min(0.999, max(0.0, fx0 + zf_r.uniform(-0.05 if v3i else -0.12, 0.05 if v3i else 0.12))); kk = min(nb - 1, max(1, kk0 + zf_r.choice((-1, 0, 0, 1))))
                             th = math.pi / 2 - math.pi * kk / nb
                             xb_ = xs_r[i] + (xs_r[i + 1] - xs_r[i]) * fx
                             zc_ = (ober[i] + (ober[i + 1] - ober[i]) * fx) - dick_i[i] / 2
-                            pb = (xb_, y_c + aussen * ry * math.cos(th), zc_ + (dick_i[i] / 2) * math.sin(th))
-                            L_ = (0.08 + 0.37 * zf_r.random() ** 1.5) if v3h else (0.04 + 0.30 * zf_r.random() ** 2.2)          # viele kurze, wenige lange
-                            bw = 0.010 + 0.040 * zf_r.random() ** 1.5
-                            if v3h:
+                            _a = lambda L: L[i] + (L[i + 1] - L[i]) * fx
+                            pb = (xb_, y_c + aussen * (ry * _a(rf_i) * math.cos(th) + _a(yo_i)), zc_ + _a(zo_i) + (dick_i[i] / 2) * math.sin(th))
+                            L_ = min(0.5, lb * (0.75 + 0.5 * zf_r.random())) if v3i else (0.08 + 0.37 * zf_r.random() ** 1.5) if v3h else (0.04 + 0.30 * zf_r.random() ** 2.2)          # viele kurze, wenige lange
+                            bw = (0.030 + 0.060 * zf_r.random()) if v3i else 0.010 + 0.040 * zf_r.random() ** 1.5
+                            if v3i:
+                                rich = (neig0 + zf_r.uniform(-0.3, 0.3), 0.35 + 0.4 * zf_r.random(), -0.7 - 0.6 * zf_r.random()) if art < 0.8 else (neig0 + zf_r.uniform(-0.4, 0.4), 0.9, -0.3 * zf_r.random())   # v3i: haengt ueber den Wulstrand nach unten und aussen
+                            elif v3h:
                                 rich = (neig0 + zf_r.uniform(-0.45, 0.45), 0.55 + 0.45 * zf_r.random(), -0.15 - 0.85 * zf_r.random()) if art < 0.7 else (neig0 + zf_r.uniform(-0.5, 0.5), 1.0, -0.4 * zf_r.random())   # v3h: weit nach aussen und unten, nie nach oben
                             elif art < 0.62:   rich = (neig0 + zf_r.uniform(-0.35, 0.35), 0.25 + 0.5 * zf_r.random(), -1.0)         # haengt nach unten
                             elif art < 0.88: rich = (neig0 + zf_r.uniform(-0.5, 0.5), 1.0, -0.35 * zf_r.random())                # steht nach aussen
                             else:            rich = (neig0 + zf_r.uniform(-0.5, 0.5), 0.6 + 0.4 * zf_r.random(), 0.5 + 0.8 * zf_r.random())   # ragt nach oben und aussen
                             ln = math.sqrt(rich[0] ** 2 + rich[1] ** 2 + rich[2] ** 2)
                             d = (rich[0] / ln, aussen * rich[1] / ln, rich[2] / ln)
-                            knick = (zf_r.uniform(-0.35, 0.35), aussen * zf_r.uniform(-0.15, 0.25), zf_r.uniform(-0.45, 0.1))     # Halm biegt sich ab dem halben Weg (Schwerkraft)
+                            knick = (zf_r.uniform(-0.35, 0.35), aussen * zf_r.uniform(-0.15, 0.25), zf_r.uniform(-0.45, 0.0 if v3i else 0.1))     # Halm biegt sich ab dem halben Weg (Schwerkraft)
                             mid = (pb[0] + d[0] * L_ * 0.5, pb[1] + d[1] * L_ * 0.5, pb[2] + d[2] * L_ * 0.5)
                             tip = (mid[0] + (d[0] + knick[0]) * L_ * 0.5, mid[1] + (d[1] + knick[1]) * L_ * 0.5, mid[2] + (d[2] + knick[2]) * L_ * 0.5)
-                            phi = zf_r.uniform(-1.0, 1.0)                    # Drehung der Halmflaeche, damit nicht alle von vorn gleich breit sind
+                            if v3i:                                          # v3i: nie tiefer als knapp ueber die Unterkante des Gesimses (Wandkopf bleibt frei)
+                                zmin_ = wandk(xb_) - 0.10
+                                mid = (mid[0], mid[1], max(mid[2], zmin_)); tip = (tip[0], tip[1], max(tip[2], zmin_))
+                            phi = zf_r.uniform(-0.5, 0.5) if v3i else zf_r.uniform(-1.0, 1.0)                    # Drehung der Halmflaeche, damit nicht alle von vorn gleich breit sind
                             bx, by = math.cos(phi), aussen * math.sin(phi)
-                            ua = STROH_ROLLE[0] + (STROH_ROLLE[1] - STROH_ROLLE[0]) * zf_r.random()
-                            uvb = [(ua, STROH_ROLLE[2]), (ua + 0.012, STROH_ROLLE[2]), (ua + 0.012, 0.5 * (STROH_ROLLE[2] + STROH_ROLLE[3])), (ua, 0.5 * (STROH_ROLLE[2] + STROH_ROLLE[3]))]
+                            dua = 0.028 if v3i else 0.012                    # v3i: breiter Ausschnitt der Strohtextur, damit die Karten Maserung zeigen
+                            ua = STROH_ROLLE[0] + (STROH_ROLLE[1] - STROH_ROLLE[0] - dua) * zf_r.random()
+                            uvb = [(ua, STROH_ROLLE[2]), (ua + dua, STROH_ROLLE[2]), (ua + dua, 0.5 * (STROH_ROLLE[2] + STROH_ROLLE[3])), (ua, 0.5 * (STROH_ROLLE[2] + STROH_ROLLE[3]))]
                             neu_flaeche([(pb[0] - bx * bw / 2, pb[1] - by * bw / 2, pb[2]), (pb[0] + bx * bw / 2, pb[1] + by * bw / 2, pb[2]),
-                                         (mid[0] + bx * bw * 0.3, mid[1] + by * bw * 0.3, mid[2]), (mid[0] - bx * bw * 0.3, mid[1] - by * bw * 0.3, mid[2])], uvb)
+                                         (mid[0] + bx * bw * 0.3, mid[1] + by * bw * 0.3, mid[2]), (mid[0] - bx * bw * 0.3, mid[1] - by * bw * 0.3, mid[2])], uvb,
+                                         (0.90, 0.90, 0.97, 0.97) if v3i else None)       # v3i: am Ansatz dunkel (Schatten), zur Spitze heller
                             neu_flaeche([(mid[0] - bx * bw * 0.3, mid[1] - by * bw * 0.3, mid[2]), (mid[0] + bx * bw * 0.3, mid[1] + by * bw * 0.3, mid[2]), tip],
-                                        [uvb[3], uvb[2], (ua + 0.006, STROH_ROLLE[3])])
+                                        [uvb[3], uvb[2], (ua + dua / 2, STROH_ROLLE[3])], (0.97, 0.97, 1.0) if v3i else None)
             for i in range(0 if v3g else (0 if os.environ.get("OHNE_FRANSEN") else len(xs_r) - 1)):      # OHNE_FRANSEN=1: nur zum Messen des festen Randes
                 for _ in range(6):
                     kk = zf_r.randint(1, nb - 1); fx = zf_r.random()

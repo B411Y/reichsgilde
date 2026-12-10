@@ -362,6 +362,13 @@ Nutzer 07.12.2026 lehnte v2 ab: Lücken zwischen Dach und Haus an der Traufe, da
 
 Prüfer Weg v3 (unabhängig, 4 Runden, nur Bilder und Messwerte): Runde 1 bis 3 „nicht bestanden“ (Schlitz an der Traufe, Prüfung blind oder ungleich, Bohlen sichtbar durch Lücken im Saum), Runde 4 **bestanden mit Vorbehalt**: Lücken = 0 und Überstand ≥ alt erfüllt (eigene Nachzählung aller 50 Magenta-Bilder mit drei Schwellen: 0 Pixel). Offen: (1) K3 an einem Giebel: am linken Ortgang von Giebel B ist der obere Giebelbalken vom Stroh verdeckt (Stroh hängt an der Wand bis 5,40 m, 20 cm unter dem Wandkopf; 2. Perzentil 5,61 m); (2) das Stirnbrett zeigt ein gleichmäßig gekacheltes Strohmuster (kleiner Texturausschnitt wiederholt, Unterkante gerade); (3) das Ende des Firstbalkens (Tripo) wirkt als dunkler Block; (4) Prüfmethode: der Pixelstrahltest zählt nur die erste getroffene Fläche (Standard jeder zweite Pixel, `--schritt=1` jeder Pixel: 4 Kameras 0 Treffer) und nicht den Blick durch eine Fuge unter das eigene Dach.
 
+### Strohdach aus Tripo, Weg v3i: breite Halmbündel, unregelmäßiger Wulst (Branch phase5/strohdach-tripo)
+| Thema | Entscheidung |
+|---|---|
+| Änderung | Standard ohne Option ist jetzt v3i (`--strohdach=10` zeigt v3h). Gegenüber v3h: 3 bis 5 Büschel je Kantenstück aus 7 bis 12 Halmkarten (3 bis 9 cm breit), Längen 0,20 bis 0,50 m, Wulst mit unregelmäßiger Kontur; rund 27.600 Dreiecke je Dach (v3h 21.500). |
+| Farbe | `vertex_tint` bleibt für v3i aus (0): die Tönung über COLOR machte die Fransen dunkel und olivgrün; ohne sie haben sie den Strohton (Klicktest Vulkan mit Grafikkarte, Lichtuhr 12). Shader unverändert. |
+| Prüfung | Tests 2.387 von 2.387 grün (seriell), Asset-Protokoll grün. Bilder `docs/modelle/strohdach_v3i/` (Sammelblatt: v3h links, v3i rechts, oben Augenhöhe, unten Spielhöhe; dazu Fernansicht und Front). Aus Augenhöhe wirkt v3i nur leicht grisseliger als v3h, aus Spielhöhe sind die Fransen kaum zu unterscheiden. |
+
 ### Strohdach aus Tripo, Weg v3h: grisseliger, lange Halme, Rückseite geprüft (Branch phase5/strohdach-tripo)
 
 Nutzer (über den Teamleiter, 09.12.2026): Dach „grisselig“. `tripo_dach_v3.py --fassung=v3h`, Datei `strohdach_mensch_s1_v3h.glb` (21.536 Dreiecke laut Index der GLB, Fern 10.768; das Skript zählt Vierecke einfach und meldet 18.608 und 9.244, bei v3g entsprechend 17.999 statt 16.250; gleiche Textur), Standard im Spiel (`--strohdach=9` zeigt v3g). Gesims und Wulst unverändert (Gesims 0,47 m, fester Wulstrand 0,59 m vorn und 0,61 m hinten, Traufe seitlich 0,23 m).
