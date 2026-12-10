@@ -459,7 +459,7 @@ public sealed partial class Kartenentwurf
                     : Felsstreuung.Filterfaktor(p, _e._hoehen, _e._boden, x, z);
                 if (faktor < 1 && zufall.NextDouble() >= faktor) continue;
                 var lagen = Felsstreuung.Treffer(p, zufall, _e._hoehen, x, z);
-                if (lagen.Any(l => !_e.Kartengrenzen.Aussen.Enthaelt(l.X, l.Z) || ZuNah(l) || _aussparung?.Belegt(l.X, l.Z, l.Radius) == true)) continue;
+                if (lagen.Any(l => !_e.Kartengrenzen.Aussen.Enthaelt(l.X, l.Z) || ZuNah(l) || _aussparung?.Belegt(l.X, l.Z, l.Radius + p.AussparenRand) == true)) continue;
                 fehl = 0;
                 var nummer = p.Verbinden && lagen.Count > 1 ? _e.FelsGruppeNeu() : 0; // P5: die Stücke eines Treffers gehören zusammen
                 foreach (var l in lagen)
