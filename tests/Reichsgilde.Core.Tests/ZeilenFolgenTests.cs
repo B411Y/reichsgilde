@@ -304,6 +304,10 @@ static class ZeilenFolgenTests
     {
         // A an der Front nimmt Einzelhäuser ganz mit (auch den Teil, den es nicht überdeckt). B steht in freier Form (sie kennt den Abstand der
         // Einzelhäuser nicht; an der Front rastet kein zweites Haus so nah ein) auf oder neben diesem Rest. Zieht A weg, entsteht dort keine Kulisse an der Wand von B.
+        // Seit H12 (09.12.2026) baut niemand mehr in freier Form, wo es Zeilen gibt; B steht wie in einem Spielstand von vorher: gesetzt an einer
+        // Rasterstelle, die dieselbe Karte ohne Zeilen erlaubt.
+        var raster = Stadt(VorDerMauer, BauenTests.OhneZeilen(Json.Value)).W;
+        var rasterorte = raster.Bauen.Bauorte(Haus(raster, "Haus Raster", 200_000), new WohnhausBauen(0, 0, 0, 0));
         var (faelle, kulissen) = (0, 0);
         for (var n = 0; n < 3; n++)
             for (var m = 0; m < 3; m++)
@@ -315,10 +319,11 @@ static class ZeilenFolgenTests
                 if (n >= orte.Count) break;
                 Pruefe.Wahr(w.Ausfuehren(k1, orte[n]).Erfolg, "A gebaut");
                 var reste = b.Grundstuecke[^1].Parzellen.Select(s => new Zeilenplatz(0, b.ZeilenFronten!.Parzellen.First(p => p.Kennung == s.Parzelle), s.Von, s.Bis, Zeilenzustand.Frei, null).Rechteck).ToList();
-                var nah = b.Bauorte(k2, new WohnhausBauen(0, 0, 0, 0)).Where(o => reste.Any(r => SeitlicherAbstand(r, b.RechteckVon(o)) < 4 - 1e-6)).ToList();
+                var a = Bauwesen.RechteckVon(b.Grundstuecke[^1]);
+                var nah = rasterorte.Where(o => !b.RechteckVon(o).Ueberlappt(a) && reste.Any(r => SeitlicherAbstand(r, b.RechteckVon(o)) < 4 - 1e-6)).ToList();
                 if (nah.Count == 0) break;
                 var fall = $"Ort {n}, Nachbar {m}";
-                Pruefe.Wahr(w.Ausfuehren(k2, nah[m * (nah.Count - 1) / 2]).Erfolg, "B gebaut");
+                b.StartwohnhausSetzen(k2, b.Grundriss(nah[m * (nah.Count - 1) / 2])); // B wie aus einem alten Spielstand
                 Ticken(sim, Spielzeit.MinutenProTag + 300);
                 if (b.Frontorte(k1, new WohnhausBauen(0, 0, 0, 0)).Count == 0) continue; // A kann nirgends hin
                 faelle++;

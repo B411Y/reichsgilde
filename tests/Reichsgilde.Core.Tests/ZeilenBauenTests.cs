@@ -19,8 +19,8 @@ static class ZeilenBauenTests
         ("Zeilen: An der Front rastet das Haus bündig ein (Richtung der Straße, Vorplatz vor der Vorderlinie), auch an einer schrägen Gasse", Einrasten),
         ("Zeilen: Über Kulissen kostet Bauen Abriss-Geld – 100 je angefangene 4 m, Kern ×2, Mauerring ×1,5, Vorstadt ×1; die Bauzeit wächst um 240 Minuten, ein Rest ab 3 m bleibt Kulisse", AbrissGeld),
         ("Zeilen: Ein Einwohnerhaus kostet 200 je angefangene 4 m (mal Lage); reicht das Geld nicht, wird nicht gebaut", Einwohnerhaus),
-        ("Zeilen: Wer zuerst kommt, mahlt zuerst – über ein Spieler-Wohnhaus, eine Spieler-Werkstatt und ein KI-Haus wird nie gebaut, an der Front wie in freier Form", WerZuerstKommt),
-        ("Zeilen: Am Start (Startform) und auf freiem Bauland kostet Bauen kein Abriss-Geld; auch die freie Form zahlt über Kulissen", OhneAbrissGeld),
+        ("Zeilen: Wer zuerst kommt, mahlt zuerst – über ein Spieler-Wohnhaus, eine Spieler-Werkstatt und ein KI-Haus wird nie gebaut, an der Front; die freie Form gibt es mit Zeilen nicht (H12)", WerZuerstKommt),
+        ("Zeilen: Am Start (Startform) und auf freiem Bauland kostet Bauen kein Abriss-Geld; die freie Form gibt es mit Zeilen nicht mehr (H12)", OhneAbrissGeld),
         ("Zeilen: Nach dem Umzug wird das alte Haus zur Lücke – frühestens nach 2, spätestens nach 4 Spieljahren steht dort wieder eine Kulisse", Luecke),
         ("Zeilen: Belegung, Lücken und Häuser an der Front überstehen Speichern und Laden – und laufen gleich weiter", SpeichernUndLaden),
     };
@@ -277,6 +277,8 @@ static class ZeilenBauenTests
         var arm = Haus(w, "Haus Arm", erwartet - 1);
         var meldung = b.BauVerboten(arm, befehl);
         Pruefe.Wahr(meldung is not null && meldung.Contains("es fehlen 1"), meldung ?? "erlaubt?");
+        // Das Wohnhaus der Stufe 0 kostet selbst nichts: Die Meldung nennt nur den Abriss, keine Summe mit einem Bau für 0 (08.12.2026)
+        Pruefe.Wahr(meldung!.Contains($"Der Abriss kostet {Zahlenformat.Ganz(erwartet)} ") && !meldung.Contains("zusammen") && !meldung.Contains("Der Bau"), meldung);
         Pruefe.Wahr(!w.Ausfuehren(arm, befehl).Erfolg, "abgelehnt");
         Pruefe.Wahr(b.Bauorte(arm, befehl).All(o => b.Abriss(o).Geld <= arm.Vermoegen), "Bauorte nur, wo das Geld reicht");
         var reich = Haus(w, "Haus Reich", erwartet);
@@ -303,8 +305,8 @@ static class ZeilenBauenTests
         Pruefe.Wahr(w.Ausfuehren(spieler, wohnhaus).Erfolg, "Spieler baut");
         Pruefe.Wahr(b.BauVerboten(anderer, wohnhaus)!.Contains("Hier steht schon"), "über das Spieler-Wohnhaus nicht");
         var fl = b.Umzug(spieler)!;
-        Pruefe.Wahr(b.BauVerboten(anderer, new WohnhausBauen(0, fl.Grundriss.X, fl.Grundriss.Z, fl.Grundriss.Drehung))?.Contains("Hier steht schon") == true
-                    || b.PlatzVerboten(new WohnhausBauen(0, fl.Grundriss.X, fl.Grundriss.Z, fl.Grundriss.Drehung)) is not null, "auch nicht in freier Form");
+        // in freier Form über dem Spielerhaus: seit H12 schon darum abgewiesen, weil es mit Zeilen keine freie Form gibt
+        Pruefe.Gleich(Bauwesen.KeineZeileText, b.PlatzVerboten(new WohnhausBauen(0, fl.Grundriss.X, fl.Grundriss.Z, fl.Grundriss.Drehung)), "auch nicht in freier Form");
         Pruefe.Gleich(0, b.Frontorte(anderer, wohnhaus).Count(o => b.RechteckVon(o).Ueberlappt(fl.Front!.Value)), "kein Frontort über dem Spielerhaus");
 
         // Spieler-Werkstatt (Karrenstraße: Hauptstraße, Südseite)
@@ -356,20 +358,14 @@ static class ZeilenBauenTests
         Pruefe.Gleich((0.0, 0.0, null as string), (vf.Kosten, vf.Abriss, vf.Verboten), "Bauland kostet nichts");
         Pruefe.Gleich(Spielzeit.MinutenProTag, vf.BauzeitMinuten, "ohne Abriss keine Abrisszeit");
 
-        // freie Form (Raster, Viertel) über Kulissen zahlt dasselbe Abriss-Geld: Fachwerkhaus 8 × 10, Eingang nach Süden zur Hauptstraße
-        // (bis 05.12.2026 fest 6 m in die erste Reihe von 12 m Kulissen; seit den Füllhäusern gibt es die nicht mehr – die erste Rasterstelle an der Nordseite,
-        // an der das Haus nur gewöhnliche Kulissen überdeckt)
+        // Die freie Form (Raster, Viertel) gibt es mit Häuserzeilen nicht mehr (H12, 09.12.2026; bis dahin zahlte sie über Kulissen dasselbe
+        // Abriss-Geld): An keiner Rasterstelle der Nordseite darf gebaut werden, die Meldung nennt die fehlende Zeile.
         var reich = Haus(w, "Haus Form", 10_000);
         var nord = Seite(b, Lage.Kern);
-        var freieForm = Enumerable.Range(0, 200).Select(i => new WohnhausBauen(0, 2 * Math.Round(nord.Parzellen[0].Ax / 2) + 2 * (i - 100), -9, 0))
-            .First(f => b.Vorschau(reich, f) is { Verboten: null, Abriss: > 0 });
-        var vff = b.Vorschau(reich, freieForm);
-        Pruefe.Gleich(null, vff.Verboten, "freie Form an der Hauptstraße");
-        Pruefe.Wahr(vff.Abriss > 0 && vff.Weichen.Count > 0 && vff.Front is null, "freie Form über Kulissen zahlt");
-        Pruefe.Gleich(vff.Abriss, vff.Kosten);
-        Pruefe.Wahr(w.Ausfuehren(reich, freieForm).Erfolg, "gebaut");
-        Pruefe.Gleich(10_000 - vff.Abriss, reich.Vermoegen);
-        Pruefe.Wahr(b.Umzug(reich)!.Parzellen.Count > 0 && b.Umzug(reich)!.Front is null, "steht achsparallel auf Stücken der Zeile");
+        var freieForm = Enumerable.Range(0, 200).Select(i => new WohnhausBauen(0, 2 * Math.Round(nord.Parzellen[0].Ax / 2) + 2 * (i - 100), -9, 0)).ToList();
+        Pruefe.Wahr(freieForm.All(f => b.Vorschau(reich, f).Verboten == Bauwesen.KeineZeileText), "freie Form an der Hauptstraße abgewiesen");
+        Pruefe.Wahr(!w.Ausfuehren(reich, freieForm[100]).Erfolg, "nicht gebaut");
+        Pruefe.Gleich(10_000.0, reich.Vermoegen);
     }
 
     static void Luecke()

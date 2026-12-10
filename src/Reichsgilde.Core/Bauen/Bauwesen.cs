@@ -385,8 +385,11 @@ public sealed partial class Bauwesen
         };
         if (konto.Vermoegen >= bau + geld) return null;
         var waehrung = _w.Daten.Allgemein.Waehrung;
-        return $"Hier weichen Häuser der Zeile: Der Abriss kostet {Zahlenformat.Ganz(geld)} {waehrung}, zusammen mit dem Bau {Zahlenformat.Ganz(bau + geld)} – " +
-               $"es fehlen {Zahlenformat.Ganz(bau + geld - konto.Vermoegen)}.";
+        // Bau und Abriss einzeln nennen; kostet der Bau nichts (Umzug in ein Wohnhaus derselben Stufe), nur den Abriss
+        var kosten = bau > 0
+            ? $"Der Bau kostet {Zahlenformat.Ganz(bau)} {waehrung}, der Abriss {Zahlenformat.Ganz(geld)} {waehrung}, zusammen {Zahlenformat.Ganz(bau + geld)}"
+            : $"Der Abriss kostet {Zahlenformat.Ganz(geld)} {waehrung}";
+        return $"Hier weichen Häuser der Zeile: {kosten} – es fehlen {Zahlenformat.Ganz(bau + geld - konto.Vermoegen)}.";
     }
 
     /// <summary>Warum dieses Haus das Gebäude gar nicht bauen darf (Stand, Handwerk, Geld …), egal wo – oder null. Für die Auswahl im Baumenü.</summary>
@@ -456,6 +459,7 @@ public sealed partial class Bauwesen
             if (r is not null && FuellhausVerboten(r.Value) is { } fuell) return fuell; // Füllhäuser der Kulisse (Fuellhausplan)
             return FrontVerboten(befehl, mass, suche ?? new Platzsuche(Karte!));
         }
+        if (ZeilenAktiv) return KeineZeileText; // H12 Schritt 3 (09.12.2026): mit Häuserzeilen keine freie Form auf dem Raster mehr
         if (befehl.Drehung is < 0 or > 3) return "Gedreht wird in Vierteln: Drehung 0 bis 3.";
         var d = Daten!;
         var karte = Karte!;
@@ -513,10 +517,9 @@ public sealed partial class Bauwesen
     /// </summary>
     public IReadOnlyList<BauBefehl> Bauorte(Konto konto, BauBefehl vorlage)
     {
+        if (ZeilenAktiv) return Frontorte(konto, vorlage); // H12 Schritt 3: mit Häuserzeilen nur an den Fronten (samt Abriss-Geld)
         if (BauherrVerboten(konto, vorlage) is not null) return Array.Empty<BauBefehl>();
-        var orte = Startortrechnung(konto, () => FreieOrte(vorlage));
-        // Häuserzeilen: nur Stellen, deren Abriss-Geld das Haus auch zahlen kann
-        return ZeilenAktiv ? orte.Where(o => AbrissGeldFehlt(konto, o) is null).ToList() : orte;
+        return Startortrechnung(konto, () => FreieOrte(vorlage));
     }
 
     /// <summary>
@@ -1201,14 +1204,15 @@ public sealed partial class Bauwesen
         foreach (var (name, art) in werkstaetten)
         {
             if (PlatzVon(name) is not null) continue;
-            if (FreieOrte(new WerkstattBauen(art, 0, 0, 0)).FirstOrDefault() is not { } ort)
+            var vorlage = new WerkstattBauen(art, 0, 0, 0);
+            // mit Häuserzeilen (H12) die erste Stelle an den Fronten (kostenlos wie am Start), sonst die erste Rasterstelle
+            var ort = ZeilenAktiv ? Startfrontorte(vorlage, nurInnen: false).Select(s => s.Ort).FirstOrDefault() : FreieOrte(vorlage).FirstOrDefault();
+            if (ort is null)
             {
                 ohne.Add(name);
                 continue;
             }
-            var g = Neu(Grundriss(ort), Grundstuecksart.Werkstatt, null);
-            g.Betrieb = name;
-            g.Betriebsart = art;
+            StartwerkstattSetzen(name, art, Grundriss(ort), ort);
         }
         return ohne;
     }

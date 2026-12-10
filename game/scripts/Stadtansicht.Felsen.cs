@@ -32,6 +32,9 @@ public partial class Stadtansicht
     /// <summary>Das Modell einer Form: die F1-Formen aus <c>natur_felsen</c>, die des Felswand-Satzes aus <c>natur_felswand</c>.</summary>
     private static string FelsModellVon(string form) => Felsformen.Finde(form)?.Modell ?? Felsformen.ModellF1;
 
+    /// <summary>Die Datei zum Modell: beim Felswand-Satz mit der Endung der Vergleichsfassung (<see cref="Gesteinsarten.WandFassung"/>, sonst leer).</summary>
+    private static string FelsDatei(string modell) => modell == Felsformen.ModellWand ? modell + Gesteinsarten.WandFassung : modell;
+
     /// <summary>Kantenlänge der Zellen (Meter): klein genug zum Wegschneiden, groß genug für wenige Zeichenaufrufe.</summary>
     private const float FelsZelle = 64f;
 
@@ -86,7 +89,7 @@ public partial class Stadtansicht
     /// </summary>
     private Mesh? FelsNetz(string form, int stufe)
     {
-        if (Felsformen.Finde(form) is not { } f || NaturNetz(f.Modell, $"{f.Knoten}_{Math.Clamp(stufe, 0, 2)}") is not { } netz) return null;
+        if (Felsformen.Finde(form) is not { } f || NaturNetz(FelsDatei(f.Modell), $"{f.Knoten}_{Math.Clamp(stufe, 0, 2)}") is not { } netz) return null;
         if (netz is ArrayMesh a && a.GetSurfaceCount() > 0 && a.SurfaceGetMaterial(0) is not null) a.SurfaceSetMaterial(0, null);
         return netz;
     }
@@ -161,7 +164,9 @@ public partial class Stadtansicht
     {
         var form = Felsformen.Finde(b.Form);
         var wand = form?.Modell == Felsformen.ModellWand;
-        return new(FelsTiefe(b), (float)((form?.Hoehe ?? 1) * b.Massstab * b.AchseY), wand ? (float)form!.Schichtneigung : 0, wand ? 1 : 0);
+        var schicht = wand ? form!.Schichtneigung : 0;
+        if (wand && Gesteinsarten.WandFassung == "_alt38" && form!.Kennung == "wand_mittel_1") schicht = -37.9; // Vergleichsfassung: die Bänder des Modells vor R7
+        return new(FelsTiefe(b), (float)((form?.Hoehe ?? 1) * b.Massstab * b.AchseY), (float)schicht, wand ? 1 : 0);
     }
 
     private static (int I, int J) FelsZelleBei(double x, double z) => ((int)Math.Floor(x / FelsZelle), (int)Math.Floor(z / FelsZelle));
