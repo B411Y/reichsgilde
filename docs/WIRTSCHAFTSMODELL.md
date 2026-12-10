@@ -2859,3 +2859,28 @@ In der Greybox reicht der Haushaltsplan mit 2–4 Personen bei einem von drei St
 ## Häuserzeilen: Fußverkehr je Haus (Datenversion 104, 03.12.2026, ohne Wirtschaftsmessung)
 
 Neue Schlüssel `zeilenhaus` 0,25 und `zeilenhaus:greybox` 0,5 in `wegebau.verkehr.fussGewicht`. Seit Datenversion 102 zählte jede bebaute Parzelle wie ein früherer Einwohnerplatz (1), dadurch war der Fußverkehr der Häuser in Köln rund 3,5-mal so hoch. Das Gewicht hält die Summe je Karte etwa auf dem alten Stand: Köln 245 × 0,25 = 61 (früher 69), Greybox 67 × 0,5 = 34 (36), Probestadt 117 × 0,25 = 29 (30), Messstadt 147 × 0,25 = 37 (42). Beides sind Zweierbrüche, die Summen bleiben also exakt. Verkehr je Wegstück: `docs/bereiche/kern.md`, „Häuserzeilen: Folgepunkte der zweiten Prüfung“.
+
+## Häuserzeilen: Startorte an den Fronten (08.12.2026, kein Wert geändert)
+
+Das Startlos stellt Wohnhaus und Werkstatt jedes Hauses seit dem 08.12.2026 an die Häuserzeilen im Stadtinneren (Frontstellen wie ein Neubau der KI, die Werkstatt an einer Karrenstraße) statt auf das freie 2-m-Raster. Die Greybox fasst damit 4 statt 5 Häuser. Der Einwohnerfaktor bleibt (er hängt an der Zahl der wirtschaftenden Häuser, nicht an den Hausplätzen).
+
+Gemessen auf main 07372497 gegen main 07372497 + `phase5/haeuserzeilen-fertig`, `messen bericht 20 30 --teile=3 --fairness=greybox,probestadt,koeln` und `messen bericht 20 30 --teile=5 --karte=koeln` (Jahr 20):
+
+| Karte | Startweg Ø (m) | Spieler, ein Betrieb | KI-Häuser (Start wie der Spieler) | Streuung durch den Startweg (Drittel gegen das Mittel) |
+|---|---|---|---|---|
+| Greybox | 65,1 → 57,4 | 24.399 → 27.529 | 56.648 → 59.058 | −18…+22 % → −17…+22 % |
+| Probestadt | 90,4 → 68,6 | 22.488 → 26.832 | 51.936 → 57.177 | −14…+21 % → −30…+29 % |
+| Köln | 113,6 → 105,3 | 24.972 → 27.807 | 51.652 → 51.784 | −23…+21 % → −18…+19 % |
+
+KI-Stärke Köln (KI ÷ Bezugsspieler, Median): 0,97 → 0,92; „Schwer“ 1,31 → 1,31; kein Bankrott in 210 Partien. Der Spieler mit einem Betrieb gewinnt 11 bis 19 %, weil der Startweg kürzer wird und die Werkstatt immer an einer Karrenstraße steht. Die Probestadt streut mit dem Startweg stärker als vorher. Nachgemessen mit einer eigenen Probe, die die Partien der Startfairness Haus für Haus nachrechnet (Spieler Ø 22.488 bzw. 26.832 Gulden wie im Bericht): In der Probestadt liegt jede Startwerkstatt im Kern entweder an der **Hauptstraße** (Weg 5–44 m) oder an der **Ringstraße** (65–142 m), dazwischen gibt es nichts. Nach 20 Jahren haben die Häuser an der Hauptstraße im Mittel 58.105 → 60.514 Gulden, an der Ringstraße 34.207 → 35.729. An den Fronten landen mehr Werkstätten an der Hauptstraße (27 → 40 von 90 Häusern, beim Spieler 7 → 14 von 30). Darum fällt das kurze Drittel jetzt ganz auf die Hauptstraße und das lange ganz auf die Ringstraße, vorher waren die Drittel gemischt. Die Lage selbst wirkt kaum stärker als vorher (Spieler: Streuung 8.110 → 8.941 Gulden, Korrelation Weg und Vermögen −0,84 → −0,78). Dazu kommt eine Schwäche des Maßes: Die KI-Häuser heißen in jeder Partie anders, und ein Name, der nur einmal vorkommt, liegt immer genau auf „seinem Mittel“ (13 von 31 Namen, 3 bis 7 Häuser je Drittel).
+
+## H12: Bauen nur an den Fronten (09.12.2026, kein Wert geändert)
+
+Gemessen auf main 07372497 + Zweig phase5/haeuserzeilen-fertig, jeweils `messen bericht 20 30 --teile=5 --karte=koeln` bzw. `--karte=greybox` (30 Startwerte, 20 Jahre). „Vorher“ ist der Zweig vor H12 (f8ac0d6b), Schritt 1 nimmt der KI den Rückfall auf das freie Raster, Schritt 3 sperrt die freie Form im Kern ganz.
+
+| Karte | KI ÷ Bezug (Median) vorher → Schritt 1 → Schritt 3 | „Schwer“ | Bezug / KI Ø (Gulden) vorher → nachher | bankrott |
+|---|---|---|---|---|
+| Köln | 0,92 → 0,92 → 0,92 | 1,31 → 1,31 → 1,31 | 56.813 / 53.114 unverändert | 0 |
+| Greybox | 0,81 → 0,86 → 0,86 | 0,91 → 0,93 → 0,93 | 65.925 / 56.482 → 66.596 / 58.604 | 0 |
+
+In Köln griff der Rückfall nie (81 Frontstellen für eine Werkstatt). In der Greybox (9 Frontstellen, 5 ohne Abriss-Geld) baute die KI vorher gelegentlich auf dem Raster abseits der Straßen; ohne das wartet sie auf eine Stelle an der Front und steht nach 20 Jahren etwas besser da. Schritt 2 (Oberfläche) und Schritt 3 ändern die gemessenen Partien nicht.

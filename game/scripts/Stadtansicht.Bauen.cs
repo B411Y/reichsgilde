@@ -745,12 +745,15 @@ public partial class Stadtansicht
                 return;
             }
             // Häuserzeilen: Das Gebäude rastet an der nächsten Straßenfront ein (bündig in der Zeile, auch schräg, Drehung von der Straße);
-            // ohne Front in 16 m Nähe bleibt die freie Form auf dem 2-m-Raster (Bauplätze der Karte, Städte ohne Zeilen).
+            // ohne Front in 16 m Nähe liegt der Umriss rot auf dem Raster: „Hier ist keine Häuserzeile.“ (H12, 09.12.2026). Nur Städte ohne
+            // Zeilen bauen in der freien Form auf dem 2-m-Raster.
             var roh = _bauErzeuger(ort.Value.X, ort.Value.Y, BauDrehung);
-            var befehl = (w.Bauen.ZeilenAktiv ? w.Bauen.AnDieFront(roh) : null) ?? w.Bauen.Einrasten(roh);
+            var befehl = w.Bauen.MausBefehl(roh);
             BauAuftrag = befehl;
-            BauAbriss = _spielerKonto is { } konto && w.Bauen.StartwahlVon(konto) is not null ? (0, KeinePlaetze) : w.Bauen.Abriss(befehl);
-            // Erst der Bauherr (Stand, Handwerk, Geld – gilt überall), dann der Platz: dieselbe Prüfung wie beim Klick (Bauwesen.BauVerboten)
+            var keineZeile = w.Bauen.KeineZeile(befehl);
+            BauAbriss = keineZeile is not null || (_spielerKonto is { } konto && w.Bauen.StartwahlVon(konto) is not null) ? (0, KeinePlaetze) : w.Bauen.Abriss(befehl);
+            // Erst der Bauherr (Stand, Handwerk, Geld – gilt überall), dann der Platz (ohne Front: „Hier ist keine Häuserzeile.“ aus PlatzVerboten):
+            // dieselbe Prüfung und Reihenfolge wie beim Klick (Bauwesen.BauVerboten)
             BauGrund = _spielerKonto is { } bauherr ? w.Bauen.BauVerboten(bauherr, befehl) : w.Bauen.PlatzVerboten(befehl);
         }
         if (BauAuftrag is { } b) { UmrissZeigen(w, b); WeichendeZeigen(w); }

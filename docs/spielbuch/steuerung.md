@@ -126,7 +126,7 @@ Das Baumenü öffnest du mit dem Knopf **+ Bauen** oder der Taste **B**. Es hat 
 > [!NOTE]
 > Gebaut wird nur in den farbigen **Bauzonen** und auf **Bauplätzen**, mit der Vorderseite an einer Straße. Ein kurzer Rechtsklick bricht ab; wer die rechte Taste **gedrückt hält und zieht**, verschiebt auch im Baumodus weiter die Karte.
 
-**Raster:** Im Baumodus liegen feine Linien alle 2 m und kräftigere alle 10 m auf dem Gelände, rund um die Maus bzw. den Umriss; nach außen blenden sie aus. Sie sind nur eine Hilfe: Gebaut wird ohnehin auf dem 2-m-Raster und in Vierteldrehungen, der Umriss zeigt also genau, wo das Gebäude landet. **V** blendet das Raster ein und aus (Standard: an; Startoption `--raster=0` schaltet es ab).
+**Raster:** Im Baumodus liegen feine Linien alle 2 m und kräftigere alle 10 m auf dem Gelände, rund um die Maus bzw. den Umriss; nach außen blenden sie aus. Sie sind nur eine Hilfe: In Städten mit Häuserzeilen rastet das Gebäude an der Zeile ein (seit 09.12.2026 nur dort, siehe [Bauen](bauen-und-leerstand.md)); nur Städte ohne Zeilen bauen auf dem 2-m-Raster in Vierteldrehungen. Der Umriss zeigt genau, wo das Gebäude landet. **V** blendet das Raster ein und aus (Standard: an; Startoption `--raster=0` schaltet es ab).
 
 ### Wege-Modus
 

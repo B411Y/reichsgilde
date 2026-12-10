@@ -180,7 +180,7 @@ static class ZwischenspeicherTests
     /// <param name="mussWechseln">Muss sich die Liste dabei ändern (die Gegenprobe: ohne Ungültig-Machung käme die alte)?</param>
     static void BauorteInDerPartie(string kennung, int jahre, int schritt, bool mussWechseln)
     {
-        var daten = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
+        var daten = BauenTests.SpieldatenOhneZeilen.Value; // die gemerkte Platzsuche des Rasters: Daten ohne Häuserzeilen (H12)
         var haeuser = Kartenhaeuser.Anzahl(File.ReadAllText(Datenpfad.Karte(kennung)));
         var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 101, Siegbedingung = Siegbedingung.Endlos },
             daten, new NeuePartie(Rivalen: haeuser, Startvermoegen: 200_000, Beruf: "Schmied"), karte: Stadtkarte.AusDatei(Datenpfad.Karte(kennung)));
@@ -242,7 +242,7 @@ static class ZwischenspeicherTests
 
     static void BauorteNachBau()
     {
-        var daten = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
+        var daten = BauenTests.SpieldatenOhneZeilen.Value; // die gemerkte Platzsuche des Rasters: Daten ohne Häuserzeilen (H12)
         var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 5 }, daten,
             new NeuePartie(Startvermoegen: 100_000, Beruf: "Schmied"), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
         var w = sim.Wirtschaft!;
@@ -285,7 +285,7 @@ static class ZwischenspeicherTests
 
     static void PlatzVerbotenGleich()
     {
-        var daten = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
+        var daten = BauenTests.SpieldatenOhneZeilen.Value; // die gemerkte Platzsuche des Rasters: Daten ohne Häuserzeilen (H12)
         var stellen = 0;
         var gruende = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var kennung in new[] { "greybox", "koeln" })

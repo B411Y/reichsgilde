@@ -73,8 +73,8 @@ static class BuergerDichteTests
             var (_, koeln) = Partie(Daten(), "koeln");
             var (_, greybox) = Partie(Daten(), "greybox");
             var d = koeln.Einwohnerschaft.Daten;
-            Pruefe.Gleich(164, koeln.Einwohnerschaft.Hausplaetze, "Köln: bebaute Plätze der Häuserzeilen ab 4 m ohne die Häuser der Spieler und KI und ohne Füllhäuser (seit 05.12.2026 jedes vierte Haus, breite Füllhäuser über zwei Plätze, jedes zweite mögliche Paar; ohne die Paare 168, mit jedem möglichen 157, mit jedem dritten 148, ohne Füllhäuser 214; vor 22.11.2026 84: 69 Einwohnerplätze und 15 Kulissenhäuser)");
-            Pruefe.Gleich(34, greybox.Einwohnerschaft.Hausplaetze, "Greybox: bebaute Plätze der Häuserzeilen ohne Füllhäuser (seit 05.12.2026 jedes vierte Haus, breite Füllhäuser über zwei Plätze, jedes zweite mögliche Paar; ohne die Paare 36, mit jedem möglichen 32, mit jedem dritten 33, ohne Füllhäuser 48; vor 22.11.2026 40: 36 Einwohnerplätze und 4 Kulissenhäuser)");
+            Pruefe.Gleich(165, koeln.Einwohnerschaft.Hausplaetze, "Köln: bebaute Plätze der Häuserzeilen ab 4 m ohne die Häuser der Spieler und KI und ohne Füllhäuser (seit 08.12.2026 stehen die Startorte an der Front: 165, vorher auf dem Raster 164; seit 05.12.2026 jedes vierte Haus, breite Füllhäuser über zwei Plätze, jedes zweite mögliche Paar; ohne die Paare 168, mit jedem möglichen 157, mit jedem dritten 148, ohne Füllhäuser 214; vor 22.11.2026 84: 69 Einwohnerplätze und 15 Kulissenhäuser)");
+            Pruefe.Gleich(37, greybox.Einwohnerschaft.Hausplaetze, "Greybox: bebaute Plätze der Häuserzeilen ohne Füllhäuser (seit 08.12.2026 stehen die Startorte an der Front und nehmen weniger Kulissen weg: 37, vorher auf dem Raster 34; seit 05.12.2026 jedes vierte Haus, breite Füllhäuser über zwei Plätze, jedes zweite mögliche Paar; ohne die Paare 36, mit jedem möglichen 32, mit jedem dritten 33, ohne Füllhäuser 48; vor 22.11.2026 40: 36 Einwohnerplätze und 4 Kulissenhäuser)");
             var frei = koeln.Einwohnerschaft.Hausplaetze - d.Buergerhaeuser - koeln.Rat.Ratsherren.Count;
             var n = Gewoehnliche(koeln);
             Pruefe.Wahr(n >= (d.JeHausplatz - 1) * frei && n <= (d.JeHausplatz + 1) * frei,
@@ -108,7 +108,7 @@ static class BuergerDichteTests
 
         ("Bürgerdichte: Je freiem Hausplatz genau ein einfaches Wohnhaus mit jeHausplatz ± 1 Bewohnern (Köln, Greybox)", () =>
         {
-            // Die Greybox fasst seit den Füllhäusern (05.12.2026, jedes vierte Haus mit breiten Füllhäusern: 34 statt 48 Hausplätze) mit jeHausplatz 3 nicht mehr jeHaus × Häuser – dort gilt wieder die alte
+            // Die Greybox fasst seit den Füllhäusern (05.12.2026, jedes vierte Haus mit breiten Füllhäusern: 34 statt 48 Hausplätze, seit den Startorten an der Front 37) mit jeHausplatz 3 nicht mehr jeHaus × Häuser – dort gilt wieder die alte
             // Regel (Haushalte zu haushaltVon–haushaltBis, die Vorstadt wächst); geprüft wird sie mit jeHausplatz 9.
             foreach (var (karte, daten) in new[] { ("koeln", Daten()), ("greybox", Daten(b => b["jeHausplatz"] = 9)) })
             {
