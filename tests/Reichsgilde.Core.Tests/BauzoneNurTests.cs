@@ -13,7 +13,8 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class BauzoneNurTests
 {
-    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
+    // Auf dem Raster geprüft (Daten ohne Häuserzeilen, H12): an den Fronten prüft dieselbe Regel FrontVerboten
+    static readonly Lazy<Wirtschaftsdaten> Daten = BauenTests.SpieldatenOhneZeilen;
     static readonly Lazy<Gebaeudekatalog> Katalog =
         new(() => Gebaeudekatalog.AusDatei(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "katalog.json")));
 

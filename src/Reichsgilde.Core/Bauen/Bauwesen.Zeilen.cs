@@ -272,6 +272,19 @@ public sealed partial class Bauwesen
         return bester;
     }
 
+    /// <summary>Was die Oberfläche zeigt, wenn mit Häuserzeilen keine Front in der Nähe ist (H12, 09.12.2026).</summary>
+    public const string KeineZeileText = "Hier ist keine Häuserzeile.";
+
+    /// <summary>
+    /// Der Befehl unter der Maus beim Platzieren (H12 Schritt 2, 09.12.2026): Mit Häuserzeilen rastet er an der nächsten Front ein
+    /// (<see cref="AnDieFront"/>); ist keine Front in 16 m Nähe, bleibt er auf dem Raster liegen (nur für den Umriss), und
+    /// <see cref="KeineZeile"/> nennt den Grund. Ohne Zeilen wie <see cref="Einrasten"/>.
+    /// </summary>
+    public BauBefehl MausBefehl(BauBefehl roh) => (ZeilenAktiv ? AnDieFront(roh) : null) ?? Einrasten(roh);
+
+    /// <summary>Mit Häuserzeilen gebaut wird nur an der Front: <see cref="KeineZeileText"/> für einen Befehl ohne Front, sonst null.</summary>
+    public string? KeineZeile(BauBefehl befehl) => ZeilenAktiv && befehl.Front is null ? KeineZeileText : null;
+
     /// <summary>
     /// Alle Stellen an den Fronten, an denen ein Gebäude dieser Breite bündig beginnen kann, in fester Reihenfolge (Abschnitt für Abschnitt,
     /// entlang der Straße): an jeder Grenze eines Platzes oder Grundstücks beginnend oder endend. Ob dort gebaut werden darf, prüft

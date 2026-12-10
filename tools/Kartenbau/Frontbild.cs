@@ -78,8 +78,9 @@ public static class Frontbild
 
 /// <summary>
 /// Frontplätze für die Häuser am Start (Häuserzeilen PR 4): wie viele Häuser (Wohnhaus und Werkstatt) im Stadtinneren (Kern und Mauerring) an die
-/// Fronten passen, ohne Abriss-Geld, ohne dass sich zwei Gebäude überdecken (Bauwesen.Frontorte, dieselbe Rechnung wie die KI). Nur Auskunft – der
-/// Los des Kerns (Startortlos) rechnet noch auf dem freien Raster.
+/// Fronten passen, ohne Abriss-Geld, ohne dass sich zwei Gebäude überdecken (Bauwesen.Frontorte, dieselbe Rechnung wie die KI). Nur Auskunft. Seit dem
+/// 08.12.2026 lost auch der Kern (Startortlos) an den Fronten; er nimmt dabei auch Füllhaus-Parzellen, darum kann die Zahl der Startorte
+/// („Startorte im Stadtinneren“) etwas höher liegen als diese.
 /// </summary>
 public static class Frontplaetze
 {

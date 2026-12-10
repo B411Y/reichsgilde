@@ -115,8 +115,49 @@ public sealed partial class Bauwesen
         return g;
     }
 
+    /// <summary>
+    /// Das Wohnhaus am Start an einer Stelle des Loses: mit <paramref name="ort"/> (eingerastet an der Front, Häuserzeilen) schräg in der Lage der
+    /// Parzelle wie die Startform, sonst auf der <paramref name="flaeche"/> (Raster, feste Startorte der Tests).
+    /// </summary>
+    internal Grundstueck StartwohnhausSetzen(Konto konto, Grundriss flaeche, BauBefehl? ort) =>
+        ort?.Front is not null ? StartwohnhausSetzen(konto, Grundriss(ort), FrontRechteck(ort), FrontLage(ort)) : StartwohnhausSetzen(konto, flaeche);
+
+    /// <summary>Die Werkstatt am Start an einer Stelle des Loses (wie <see cref="StartwohnhausSetzen(Konto, Grundriss, BauBefehl?)"/>).</summary>
+    internal Grundstueck StartwerkstattSetzen(string betrieb, Betriebsart art, Grundriss flaeche, BauBefehl? ort) =>
+        ort?.Front is not null ? StartwerkstattSetzen(betrieb, art, Grundriss(ort), FrontRechteck(ort), FrontLage(ort)) : StartwerkstattSetzen(betrieb, art, flaeche);
+
     /// <summary>Wie eine Werkstatt dieser Art an dieser Stelle hieße (nach der nächsten Karrenstraße, eindeutig) – für die Werkstatt des Spielers am gelosten Ort.</summary>
     internal string Startwerkstattname(Betriebsart art, Grundriss flaeche) => NeuerName(art, flaeche);
+
+    /// <summary>
+    /// Häuserzeilen: die Stellen an den Fronten im Stadtinneren (Parzellen der Lage Kern oder Mauerring, <see cref="ImStadtinneren"/>), an denen
+    /// am Start das Gebäude der Vorlage stehen kann – eingerastete Befehle wie <see cref="Frontorte"/>, in derselben festen Reihenfolge, aber ohne
+    /// Bauherrn und ohne Abriss-Geld (die Kulissen weichen am Start kostenlos) und auch auf Füllhaus-Parzellen (wie <see cref="Startstellen"/>).
+    /// Leer ohne Zeilen. Zu jeder Stelle die Fläche, die sie belegt, und dieselbe Fläche mit dem Abstand der Einzelhäuser zu beiden Seiten.
+    /// </summary>
+    /// <param name="nurInnen">Falsch: Stellen an allen Fronten (Kern bis Vorstadt) – für Werkstätten ohne Platz nach dem Laden (<see cref="OhnePlatzEinordnen"/>).</param>
+    internal List<(BauBefehl Ort, Rechteck Flaeche, Rechteck Weit)> Startfrontorte(BauBefehl vorlage, bool nurInnen = true)
+    {
+        var orte = new List<(BauBefehl, Rechteck, Rechteck)>();
+        if (!IstAktiv || FrontIndex() is not { } fi || Mass(vorlage) is not { } m) return orte;
+        Startortrechnung(null, () =>
+        {
+            lock (_platzsucheSperre) // die gemerkte Platzsuche wie in FrontorteRechnen
+            {
+                if (_platzsuche is null || !_platzsuche.Fuer(Karte!)) _platzsuche = new Platzsuche(Karte!);
+                foreach (var (stelle, r) in Frontstellen(fi.Fronten, m.Breite, vorlage).ToList())
+                {
+                    if (FrontParzelle(stelle.Parzelle) is not { } fp || (nurInnen && !ImStadtinneren(fp.Parzelle.Lage))) continue;
+                    var b = vorlage with { Front = stelle, X = r.X, Z = r.Z, Drehung = r.Umschliessend().Drehung };
+                    if (PlatzVerboten(b, _platzsuche) is not null) continue;
+                    var a = fp.Abschnitt.Zeile ? 0 : Zeilendaten!.EinzelAbstand;
+                    orte.Add((b, r, r with { Ax = r.Ax - r.Rx * a, Az = r.Az - r.Rz * a, Breite = r.Breite + 2 * a }));
+                }
+            }
+            return 0;
+        });
+        return orte;
+    }
 
     /// <summary>
     /// Die Stellen im Stadtinneren, an denen am Start das Gebäude der Vorlage stehen kann: <see cref="FreieOrte"/> in fester Reihenfolge,

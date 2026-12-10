@@ -46,6 +46,8 @@ public partial class Fenster
     /// <summary>Startoptionen <c>--pixellook=0|1</c> (die früheren Werte 2 und 3 und Pixel2/Pixel3 gelten als „an“, Aus/aus als „aus“) und <c>--pixelgluehen=0|1</c>: nur für diesen Start (Aufruf aus <c>StartoptionenAnwenden</c>).</summary>
     private static void PixelStartoptionen(Dictionary<string, string> optionen)
     {
+        // --felswand-fassung=alt38: Modell und Atlanten des Felswand-Satzes vor R7 (nur Vergleichsbilder, Dateien „…_alt38“; Standard: die des Spiels)
+        if (optionen.GetValueOrDefault("felswand-fassung") == "alt38") Gesteinsarten.WandFassung = "_alt38";
         if (optionen.TryGetValue("pixellook", out var wert))
             PixelLookSetzen(!(wert == "0" || wert.Equals("Aus", StringComparison.OrdinalIgnoreCase) || wert.Equals("false", StringComparison.OrdinalIgnoreCase)), speichern: false);
         if (optionen.TryGetValue("pixelgluehen", out var gluehen))
