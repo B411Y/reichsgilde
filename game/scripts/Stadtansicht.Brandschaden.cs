@@ -250,6 +250,7 @@ public partial class Stadtansicht
             wand = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/brand_wand.gdshader"), RenderPriority = 1 };
             wand.SetShaderParameter("oeffnungen", textur);
             wand.SetShaderParameter("oeffnungen_anzahl", oeffnungen.Count);
+            wand.SetShaderParameter("fahnen_laenge", WandFahnenLaenge);
             wand.SetShaderParameter("fahnen_wuchs", grad.HolzWert);
             grad.Holz.Add(g => wand.SetShaderParameter("fahnen_wuchs", g));
             modell.Wurzel.SetMeta("rg_brandwand", wand);

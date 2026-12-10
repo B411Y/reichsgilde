@@ -49,6 +49,8 @@ public partial class Stadtansicht
         public Loeschkette? Kette { get; set; }
         /// <summary>Haus der Zeilen: Träger des Feuers (leerer Knoten bei Null) samt den Ankern für Fenster und Dach, <see cref="ZeilenAnker"/>.</summary>
         public ModellInstanz? Zeile { get; set; }
+        /// <summary>Haus der Zeilen, das ein Füllhaus (eigenes Modell) ist: sein Brandschaden (<see cref="ZeilenBrandschadenSetzen"/>), den der Jahreswechsel wieder abnimmt.</summary>
+        public ModellInstanz? Fuell { get; set; }
         public (List<FensterAnker> Fenster, List<DachAnker> Dach)? Anker { get; set; }
     }
 
@@ -92,6 +94,11 @@ public partial class Stadtansicht
                 var kennung = "blitz:" + e.Ziel.Kennung;
                 if (!_braende.ContainsKey(kennung) && BrandLaeuft(e.Minute, jetzt) && jetzt < e.BrandEnde)
                     BrandAnbringen(kennung, zeilenhaus, e.Minute, a.Anker);
+                if (!a.Russ && jetzt >= e.Minute)
+                {
+                    a.Russ = true;
+                    a.Fuell = ZeilenBrandschadenSetzen(zeilenhaus, e.Ziel, a.Anker?.Fenster ?? new List<FensterAnker>()); // Rußhülle bzw. Füllhaus-Schichten über dem Haus (Stadtansicht.Brandhuelle.cs)
+                }
             }
             if (a.Hier && a.Modell is { } modell && IsInstanceValid(modell.Wurzel))
             {
@@ -116,10 +123,12 @@ public partial class Stadtansicht
         foreach (var (e, a) in _blitze.Where(x => !noch.Contains(x.Key)).ToList())
         {
             if (a.Russ && a.Modell is { } m && IsInstanceValid(m.Wurzel)) BrandschadenSetzen(m, false);
+            if (a.Fuell is { } fuell && IsInstanceValid(fuell.Wurzel)) BrandschadenSetzen(fuell, false);
             if (a.Kette is not null) LoeschketteEntfernen(a.Kette);
             if (a.Zeile is { } z && IsInstanceValid(z.Wurzel))
             {
                 _braende.Remove("blitz:" + e.Ziel.Kennung);
+                _brandgrade.Remove(z.Wurzel.GetInstanceId());
                 z.Wurzel.QueueFree();
             }
             _blitze.Remove(e);
@@ -131,10 +140,27 @@ public partial class Stadtansicht
     // ═════════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Das Modell, das an der Stelle (x, z) der Karte steht: unter den Modellen, deren Grundfläche (im eigenen, gedrehten Raum des Modells) den Punkt
-    /// enthält und 20–2.500 m² groß ist (kein Baum, keine Kiste, keine Mauer, kein Berg), das kleinste – sonst das nächste in 12 m. Null, wenn dort nichts steht.
-    /// Die lokalen Umrisse werden je Modell gemerkt (<see cref="_umrisse"/>).
+    /// Die Körper des Hauses der Zeilen, das zum Ziel gehört: der Körper, dessen Mitte der Mitte des Ziels am nächsten liegt, und weitere nur, wenn sie hinter oder vor ihm in
+    /// derselben Breite stehen (Anbau), nicht das Nachbarhaus (der Rahmen des Ziels ist bei schrägen Zeilen größer als das Haus und reicht in den Nachbarn). Ohne Treffer ein Körper aus dem Rahmen.
     /// </summary>
+    private List<(Transform3D Lage, Vector2 Halb, ZeilenMass? Mass)> ZeilenKoerperFuer(Blitzziel ziel)
+    {
+        var (hx, hz) = ((float)Math.Max(ziel.HalbX, 1.5), (float)Math.Max(ziel.HalbZ, 1.5));
+        var alle = _zeilenKoerper.Values.SelectMany(l => l)
+            .Where(k => Mathf.Abs(k.Lage.Origin.X - (float)ziel.X) <= hx + 0.5f && Mathf.Abs(k.Lage.Origin.Z - (float)ziel.Z) <= hz + 0.5f)
+            .OrderBy(k => new Vector2(k.Lage.Origin.X - (float)ziel.X, k.Lage.Origin.Z - (float)ziel.Z).LengthSquared()).ToList();
+        var koerper = new List<(Transform3D Lage, Vector2 Halb, ZeilenMass? Mass)>();
+        if (alle.Count > 0)
+        {
+            koerper.Add(alle[0]);
+            var (pu, pm) = (alle[0].Lage.Basis.X.Normalized(), alle[0].Lage.Origin);
+            foreach (var k in alle.Skip(1))
+                if (Mathf.Abs((k.Lage.Origin - pm).Dot(pu)) < 0.5f) koerper.Add(k);
+        }
+        else koerper.Add((new Transform3D(Basis.Identity, new Vector3((float)ziel.X, BodenHoehe((float)ziel.X, (float)ziel.Z), (float)ziel.Z)), new Vector2(hx, hz), null));
+        return koerper;
+    }
+
     /// <summary>
     /// Die Anker für Flammen an einem Haus der Zeilen (Stadt-Koordinaten): Die Häuser des Platzes sind die Körper der Zeilen (<see cref="_zeilenKoerper"/>, mit der echten Lage jedes Moduls), deren Mitte im Rahmen des
     /// Ziels liegt; ohne Treffer ein Körper aus dem Rahmen. Fenster in zwei Stockwerken an allen vier Wänden, Dachpunkte am First (längere Seite) und auf beiden Hälften;
@@ -143,20 +169,7 @@ public partial class Stadtansicht
     private (List<FensterAnker>, List<DachAnker>) ZeilenAnker(Blitzziel ziel)
     {
         var (hx, hz) = ((float)Math.Max(ziel.HalbX, 1.5), (float)Math.Max(ziel.HalbZ, 1.5));
-        // Der Körper, dessen Mitte der Mitte des Ziels am nächsten liegt, ist das Haus; weitere Körper nur, wenn sie hinter oder vor ihm in derselben Breite stehen (Anbau),
-        // nicht das Nachbarhaus (der Rahmen des Ziels ist bei schrägen Zeilen größer als das Haus und reicht in den Nachbarn)
-        var alle = _zeilenKoerper.Values.SelectMany(l => l)
-            .Where(k => Mathf.Abs(k.Lage.Origin.X - (float)ziel.X) <= hx + 0.5f && Mathf.Abs(k.Lage.Origin.Z - (float)ziel.Z) <= hz + 0.5f)
-            .OrderBy(k => new Vector2(k.Lage.Origin.X - (float)ziel.X, k.Lage.Origin.Z - (float)ziel.Z).LengthSquared()).ToList();
-        var koerper = new List<(Transform3D Lage, Vector2 Halb)>();
-        if (alle.Count > 0)
-        {
-            koerper.Add(alle[0]);
-            var (pu, pm) = (alle[0].Lage.Basis.X.Normalized(), alle[0].Lage.Origin);
-            foreach (var k in alle.Skip(1))
-                if (Mathf.Abs((k.Lage.Origin - pm).Dot(pu)) < 0.5f) koerper.Add(k);
-        }
-        else koerper.Add((new Transform3D(Basis.Identity, new Vector3((float)ziel.X, BodenHoehe((float)ziel.X, (float)ziel.Z), (float)ziel.Z)), new Vector2(hx, hz)));
+        var koerper = ZeilenKoerperFuer(ziel);
         var saat = ziel.Kennung.Aggregate(17, (h, c) => h * 31 + c);
         var hoehe = (float)Math.Max(ziel.Hoehe, 4);
         var fenster = new List<FensterAnker>();
@@ -166,9 +179,9 @@ public partial class Stadtansicht
             foreach (var pl in wl.Bauen.Zeilenplaetze) GD.Print($"[zeilenliste] Platz {pl.Nummer}: {pl.Rechteck.X:0.#},{pl.Rechteck.Z:0.#}");
         if (OS.GetEnvironment("RG_ZEILENLISTE") == "1") // Prüfhilfe: alle Körper der Zeilen mit Lage und Achse, um Häuser mit verschiedener Drehung zu finden
             foreach (var (abschnitt, liste) in _zeilenKoerper.OrderBy(x => x.Key, StringComparer.Ordinal))
-                foreach (var (l, h) in liste)
+                foreach (var (l, h, _) in liste)
                     GD.Print($"[zeilenliste] {abschnitt}: {l.Origin.X:0.#},{l.Origin.Z:0.#} Achse {l.Basis.X.X:0.##},{l.Basis.X.Z:0.##} halb {h.X:0.#} x {h.Y:0.#}");
-        foreach (var (lage, halb) in koerper)
+        foreach (var (lage, halb, _) in koerper)
         {
             var (u, v) = (lage.Basis.X.Normalized(), lage.Basis.Z.Normalized()); // Breite und Tiefe des Hauses in der Stadt
             var boden = lage.Origin.Y;
@@ -203,6 +216,11 @@ public partial class Stadtansicht
                 dach.OrderBy(d => Streu(saat + 1, (int)(d.Punkt.X * 10), (int)(d.Punkt.Z * 10))).Take(10).ToList());
     }
 
+    /// <summary>
+    /// Das Modell, das an der Stelle (x, z) der Karte steht: unter den Modellen, deren Grundfläche (im eigenen, gedrehten Raum des Modells) den Punkt
+    /// enthält und 20–2.500 m² groß ist (kein Baum, keine Kiste, keine Mauer, kein Berg), das kleinste – sonst das nächste in 12 m. Null, wenn dort nichts steht.
+    /// Die lokalen Umrisse werden je Modell gemerkt (<see cref="_umrisse"/>).
+    /// </summary>
     private ModellInstanz? ModellBei(float x, float z)
     {
         // Ein Haus der Häuserzeilen ist Teil eines Abschnittsnetzes und kein eigenes Modell: Dann nicht das nächste Einzelhaus in 12 m nehmen (es brennte statt seiner);

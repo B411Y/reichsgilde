@@ -7,7 +7,7 @@ namespace Reichsgilde;
 /// Flamme rüber von dem Haus, wo es brennt“). Der Kern kennt den Sprung nur als Zeitpunkt (<c>Blitzwesen.Anstehend</c>); die Darstellung kündigt ihn
 /// <see cref="Vorlauf"/> Spielminuten vorher an und lässt ihn <see cref="Nachlauf"/> Minuten danach ausklingen:
 /// <list type="number">
-/// <item><b>Vorlauf</b> (<c>vorlauf</c> 0 → 1): Vom Dach des brennenden Hauses leckt eine breite Flammenzunge (ein Band mit eigenem Flammen-Shader, es zeigt
+/// <item><b>Vorlauf</b> (<c>vorlauf</c> 0 → 1): Von der Dachkante (Traufe) des brennenden Hauses leckt eine breite Flammenzunge (ein Band mit eigenem Flammen-Shader, es zeigt
 /// zur Kamera und schwingt im Bogen <b>zur Seite</b> aus, damit man den Sprung auch bei wenigen Metern Abstand und steiler Kamera als Bogen sieht) zur
 /// Traufe des Nachbarn; die Spitze wandert, die Flamme läuft in Wellen durchs Band, dazu fliegen große Funken den Bogen entlang. Wo die Spitze ankommt,
 /// setzt eine kräftige Flamme an der Dachkante an (<see cref="Feuer"/>, Dachherd) und wächst sichtbar.</item>
@@ -80,7 +80,7 @@ void fragment() {
 }
 ";
 
-    /// <param name="von">Ansatz am brennenden Haus (Dachkante zum Nachbarn hin, Stadtkoordinaten).</param>
+    /// <param name="von">Ansatz an der Dachkante (Traufe) des brennenden Hauses zum Nachbarn hin (Stadtkoordinaten).</param>
     /// <param name="nach">Ziel an der Traufe des Nachbarn (Stadtkoordinaten).</param>
     public static Flammenzunge Neu(Vector3 von, Vector3 nach, int saat) => new() { Name = "Flammenzunge", _von = von, _nach = nach, _saat = saat };
 
@@ -89,8 +89,8 @@ void fragment() {
         var weg = _nach - _von;
         var seite = new Vector3(weg.X, 0f, weg.Z);
         var laenge = seite.Length();
-        // Bogen: hoch über der Mitte, damit die Zunge über die Gasse „fliegt“ (die seitliche Auslenkung kommt jedes Bild aus der Kamera dazu, siehe Bogen)
-        _bogenMitte = (_von + _nach) * 0.5f + Vector3.Up * Mathf.Clamp(laenge * 0.4f + 1.6f, 2.4f, 5f);
+        // Bogen: nur flach über der Mitte (Nutzerwunsch 10.12.2026: von Dachkante zu Dachkante, nicht hoch in der Luft über der Gasse; die seitliche Auslenkung kommt jedes Bild aus der Kamera dazu, siehe Bogen)
+        _bogenMitte = (_von + _nach) * 0.5f + Vector3.Up * Mathf.Clamp(laenge * 0.2f + 0.7f, 1.1f, 2.4f);
 
         _bandStoff = new ShaderMaterial { Shader = new Shader { Code = BandShader }, RenderPriority = 3 };
         _bandNetz = new ImmediateMesh();
@@ -134,7 +134,7 @@ void fragment() {
         var a = _von.Lerp(_bogenMitte, u);
         var b = _bogenMitte.Lerp(_nach, u);
         var weg = _nach - _von;
-        var aus = Mathf.Clamp(Mathf.Sqrt(weg.X * weg.X + weg.Z * weg.Z) * 0.35f + 1.2f, 1.6f, 3.2f);
+        var aus = Mathf.Clamp(Mathf.Sqrt(weg.X * weg.X + weg.Z * weg.Z) * 0.2f + 0.6f, 0.9f, 1.8f);
         return a.Lerp(b, u) + _seite * aus * 4f * u * (1f - u);
     }
 
