@@ -133,6 +133,14 @@ public partial class Stadtansicht
             fern.Visible = modus != 0;
             (nah.VisibilityRangeEnd, nah.VisibilityRangeEndMargin) = modus == 2 ? (ZeilenFernAbstand, ZeilenFernSpiel) : (0f, 0f);
             (fern.VisibilityRangeBegin, fern.VisibilityRangeBeginMargin) = modus == 2 ? (ZeilenFernAbstand, ZeilenFernSpiel) : (0f, 0f);
+            // Strohdächer folgen dem Netz: im Klotzmodus aus, sonst nach der Zoomstufe der Dächer und mit derselben Sichtweite wie das Netz
+            foreach (var (name, istNah) in new[] { ("Dach", true), ("DachFern", false) })
+                if (knoten.GetNodeOrNull<MeshInstance3D>(name) is { } dach)
+                {
+                    dach.Visible = modus != 1 && (istNah ? _zeilenDachNah : !_zeilenDachNah);
+                    dach.VisibilityRangeEnd = modus == 2 ? ZeilenFernAbstand : 0f;
+                    dach.VisibilityRangeEndMargin = modus == 2 ? ZeilenFernSpiel : 0f;
+                }
         }
     }
 
@@ -271,6 +279,8 @@ public partial class Stadtansicht
         if (_zeilenWurzel is null) AddChild(_zeilenWurzel = new Node3D { Name = "Haeuserzeilen" }); // alle Zeilen unter einem Knoten (Zeichenanalyse: eine Gruppe)
         _zeilenWurzel.AddChild(knoten);
         var sammler = new Dictionary<string, ZeilenSammler> { ["trim"] = new(), ["kante"] = new(), ["fenster"] = new() };
+        var dachNah = new ZeilenSammler();
+        var dachFern = new ZeilenSammler();
         int Varianten(string satz, string name)
         {
             if (ZeilenModule(satz) is not { } m) return 0;
@@ -313,6 +323,11 @@ public partial class Stadtansicht
                 var lage = ZeilenLage(l, y);
                 foreach (var (felder, art) in modul.Flaechen)
                     sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
+                if (modul.Dach is not null && modul.DachFern is not null)
+                {
+                    dachNah.Hinzu(modul.Dach, lage, Colors.White, Colors.White);      // Tripo-Strohdach (Stadtansicht.Zeilen.cs, ZeilenDachKnoten)
+                    dachFern.Hinzu(modul.DachFern, lage, Colors.White, Colors.White);
+                }
                 if (!koerper) continue;
                 var gerade = ZeilenLage(l with { Gespiegelt = false }, y);
                 if (h.Einwohnerhaus > 0 && modul.Tuer is { } tuer) ZeilenTuerSetzen(knoten, h, gerade.Basis, lage * tuer);
@@ -346,6 +361,7 @@ public partial class Stadtansicht
         }
         var nah = new MeshInstance3D { Name = "Netz", Mesh = netz };
         knoten.AddChild(nah);
+        ZeilenDachKnoten(knoten, abschnitt, dachNah, dachFern);
         {
             var fern = new MeshInstance3D { Name = "Klotz", Mesh = klotz.Commit(), MaterialOverride = ZeilenKlotzStoff(), Visible = false };
             knoten.AddChild(fern);
