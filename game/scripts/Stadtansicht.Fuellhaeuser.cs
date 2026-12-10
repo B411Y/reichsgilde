@@ -58,7 +58,7 @@ public partial class Stadtansicht
     /// des Modells, Stufe 1 und 2 leichter; meldet Sperrfläche, Körper (Brand) und Rahmen (Gras) wie ein Zeilenhaus.
     /// </summary>
     private void FuellhausSetzen(Node3D knoten, string abschnitt, Zeilenbelegung.Haus h, int index, float y,
-        List<(Vector2, float, Vector2)> sperren, List<(Transform3D, Vector2)> koerperListe)
+        List<(Vector2, float, Vector2)> sperren, List<(Transform3D, Vector2, ZeilenMass?)> koerperListe)
     {
         if (Fuellhaeuser.Von(h.Modul) is not { } art) return;
         var breite = (float)h.Breite;
@@ -111,7 +111,7 @@ public partial class Stadtansicht
             var (uc, vc) = ((u0 + u1) / 2f, (v0 + v1) / 2f);
             var halb = new Vector3((u1 - u0) / 2f, 2f, (v1 - v0) / 2f);
             EgoMauerTeil(new Aabb(-halb, halb * 2f), gerade * new Transform3D(Basis.Identity, new Vector3(uc, 2f, -vc)), $"Zeile {abschnitt} Haus {index}");
-            koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(uc, 0, -vc)), new Vector2(halb.X, halb.Z)));
+            koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(uc, 0, -vc)), new Vector2(halb.X, halb.Z), null));
             var welt = gerade * new Vector3(uc, 0, -vc);
             sperren.Add((new Vector2(welt.X, welt.Z), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(halb.X, halb.Z)));
         }

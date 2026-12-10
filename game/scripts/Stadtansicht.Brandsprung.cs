@@ -11,7 +11,7 @@ namespace Reichsgilde;
 /// <see cref="Flammenzunge.Vorlauf"/> Spielminuten vorher eine <see cref="Flammenzunge"/> vom brennenden Haus zur Traufe des Nachbarn, die dort klein
 /// ansetzt und wächst. Zur Sprungminute fängt das Nachbarhaus im Kern Feuer (sein Gebäudebrand beginnt wie jeder andere), die Flamme an der Traufe
 /// klingt danach in <see cref="Flammenzunge.Nachlauf"/> Minuten aus. Der Kern ändert sich nicht.
-/// Die Orte stammen aus den Umrissen der Modelle (falls vorhanden), sonst aus dem Rahmen des Kerns (<see cref="Blitzziel"/>: Mitte, halbe Maße, Höhe).
+/// Die Orte stammen von der Dachkante der Modelle bzw. dem Körper des Hauses der Häuserzeilen (<see cref="DachkantePunkt"/>), sonst aus dem Rahmen des Kerns (<see cref="Blitzziel"/>: Mitte, halbe Maße, Höhe).
 /// </summary>
 public partial class Stadtansicht
 {
@@ -55,14 +55,15 @@ public partial class Stadtansicht
         var quelle = w.Blitz.Einschlaege.LastOrDefault(e => !e.IstUebersprung && e.Ziel.Name == sprung.Von && e.Minute <= sprung.Minute);
         if (quelle is null) return null;
         var (quellModell, zielModell) = (ModellBei((float)quelle.Ziel.X, (float)quelle.Ziel.Z), ModellBei((float)sprung.Ziel.X, (float)sprung.Ziel.Z));
-        var (qMitte, qHalb, qBoden, qHoehe) = Rahmen(quelle.Ziel, quellModell);
-        var (zMitte, zHalb, zBoden, zHoehe) = Rahmen(sprung.Ziel, zielModell);
+        var (qMitte, _, _, _) = Rahmen(quelle.Ziel, quellModell);
+        var (zMitte, _, _, _) = Rahmen(sprung.Ziel, zielModell);
         var richtung = new Vector3(zMitte.X - qMitte.X, 0f, zMitte.Z - qMitte.Z);
         if (richtung.LengthSquared() < 0.01f) return null;
         richtung = richtung.Normalized();
-        // Ansatz: am Dach des brennenden Hauses, an der Seite zum Nachbarn (knapp innen, damit die Zunge aus dem Dach schlägt); Ziel: Traufe des Nachbarn, an der Seite zum Brandherd
-        var von = KantePunkt(qMitte, qHalb, richtung, qBoden + qHoehe * 0.8f, 1.0f);
-        var nach = KantePunkt(zMitte, zHalb, -richtung, zBoden + zHoehe * 0.62f, -0.15f);
+        // Ansatz: an der Dachkante (Traufe) des brennenden Hauses auf der Seite zum Nachbarn, 0,3 m innen und 0,4 m darüber, damit die Zunge aus dem Dach schlägt; Ziel: Dachkante des Nachbarn
+        // auf der Seite zum Brandherd (Stadtansicht.Brandhuelle.cs: bei einem Modell aus seinen äußersten höchsten Ecken, bei einem Haus der Häuserzeilen aus seinem Körper)
+        var von = DachkantePunkt(quelle.Ziel, quellModell, richtung, 0.3f, 0.4f);
+        var nach = DachkantePunkt(sprung.Ziel, zielModell, -richtung, 0f, 0.1f);
         var saat = (sprung.Ziel.Kennung + sprung.Von).Aggregate(17, (h, c) => h * 31 + c);
         var zunge = Flammenzunge.Neu(ToGlobal(von), ToGlobal(nach), saat);
         AddChild(zunge);
