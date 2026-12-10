@@ -8,9 +8,9 @@ using Reichsgilde.Core.Wirtschaft;
 
 /// <summary>
 /// Messung für die Darstellung (Auftrag Feuer v7, 09.12.2026): Wann springt ein Feuer aufs Nachbarhaus über? Gemessen mit den echten Werten aus
-/// <c>wirtschaft.json</c> (nichts geändert): Der Sprung ist beim Einschlag schon gewürfelt (<see cref="Blitzwesen.Anstehend"/>) und fällt immer auf die
-/// Mitte einer vollen Spielstunde des Feuers, also frühestens 30 Spielminuten nach dem Ausbruch (dann 90, dann 150). Die Darstellung darf ihn deshalb
-/// einige Minuten vorher ankündigen (Flammenzunge) – der Kern bleibt unverändert.
+/// <c>wirtschaft.json</c> (nichts geändert): Der Sprung ist beim Einschlag schon gewürfelt (<see cref="Blitzwesen.Anstehend"/>). Seit „Brandsprung später“
+/// (Datenversion 106) fällt Wurf k auf 45 + 60·k Spielminuten nach dem Ausbruch plus 2,5 Minuten je Meter Abstand zum Nachbarn
+/// (<see cref="BlitzSprungDaten.WurfMinute"/>), also frühestens nach 45 Minuten. Die Darstellung darf ihn deshalb einige Minuten vorher ankündigen (Flammenzunge).
 /// </summary>
 static class BlitzSprungZeitTests
 {
@@ -46,7 +46,7 @@ static class BlitzSprungZeitTests
             }
         }),
 
-        ("Blitzsprung-Zeit: Sprünge liegen nur auf 30, 90 oder 150 Minuten nach dem Ausbruch und sind vorab lesbar (Anstehend)", () =>
+        ("Blitzsprung-Zeit: Sprünge liegen nur auf 45 + 60·k Minuten nach dem Ausbruch plus 2,5 je Meter und sind vorab lesbar (Anstehend)", () =>
         {
             var daten = Wirtschaftsdaten.AusJson(File.ReadAllText(Datenpfad.Wirtschaft()));
             var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
@@ -69,7 +69,9 @@ static class BlitzSprungZeitTests
                 foreach (var j in w.Blitz.Anstehend.Where(j => j.Von == ziel.Name && j.Minute >= einschlag.Minute))
                 {
                     var abstand = j.Minute - einschlag.Minute;
-                    Pruefe.Wahr(abstand is 30 or 90 or 150, $"Sprung {abstand} Minuten nach dem Ausbruch");
+                    var meter = Math.Sqrt(ziel.AbstandImQuadrat(j.Ziel));
+                    Pruefe.Wahr(Enumerable.Range(0, 3).Any(k => daten.Blitz.Sprung.WurfMinute(k, meter) == abstand) && abstand >= 45,
+                        $"Sprung {abstand} Minuten nach dem Ausbruch ({meter:0.##} m)");
                     Pruefe.Wahr(j.Minute < einschlag.BrandEnde, "springt nur, solange es brennt");
                     jeStunde[abstand] = jeStunde.GetValueOrDefault(abstand) + 1;
                     spruenge++;
