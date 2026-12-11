@@ -207,3 +207,13 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Zwischenspeicher | `Kartenentwurf.Startfront.cs`: Das Ergebnis bleibt, bis sich Gebäude, Wege, Bauzonen, Lage-Gebiete, Mauern, Startbelegung oder die Wirtschaftsdaten ändern (die Fronten hängen auch an den Mauern – darum rechnet eine Mauer die Kapazität jetzt neu). `Kapazitaetspruefung.Pruefen` rechnet alles andere neu und nimmt die gemerkten Startorte. Rechenzeit Köln: Kapazität weiter 6–9 ms (Test „unter 150 ms“ unverändert grün), die Startorte einmal rund 250 ms in vier Häppchen (schreiben ohne `hoehen`, lesen, Fronten rund 110 ms, Stellen rund 110 ms). | 11.12.2026 |
 | Gleichheit | Die Kapazitätsprüfung gehört nicht zur Simulation; `Startortlos.Losen` würfelt wie vorher (`Aufstellen` gibt nur zusätzlich die Flächen zurück). `GleichheitTests` unverändert. | 11.12.2026 |
 | Tests | Neu `KapazitaetStartfrontTests` (so viele Starthäuser wie das Startortlos auf allen vier Karten, jedes auf seiner Fläche im Stadtinneren, kein Feld doppelt; ohne Daten und ohne Zeilen das Raster; Zwischenspeicher: Boden und Gelände rechnen nichts neu, Weg, Mauer, Gebäude und Daten schon; in Häppchen dasselbe wie in einem Zug). Angepasst mit Grund: `KapazitaetStartTests` (die vier Karten auf dem Raster jetzt ohne Daten), `KartenbauTests` (Berichtszeilen, Feldzahlen und Prüfsummen der Plätze; „eine Mauer rechnet neu, ein Strich im Boden nicht“). | 11.12.2026 |
+
+### Neubau-Dome: Baustein tauschen und Blitz-Daten (Datenversion 107, Paket 3 der Dome, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auftrag | Köln-Plan, Paket 3 „Dome in Karten“: Die Greybox trägt den katholischen Neubau-Dom als Gebäude der Karte (`docs/bereiche/leveldesign.md`, „Dome in Karten: Greybox“). | 12.12.2026 |
+| Befehl | `Kartenentwurf.BausteinSetzen(kennung, katalog)`: tauscht den Baustein eines Gebäudes; Kennung, Name, Lage, Drehung und die Stelle in der Liste bleiben, ein Schritt in der Geschichte. Wirft bei unbekanntem Gebäude oder Baustein und bei Bausteinen, die nicht unter `gebaeude` stehen. | 12.12.2026 |
+| Daten | `blitz.hoehen`: `dom_katholisch` 55, `dom_evangelisch` 55 (wie `dom`); `blitz.stadtbau`: beide Art `Dom`, Reparatur 400–1.000 (wie `dom`). Datenversion 106 → 107. Ohne die Schlüssel gälte für den Dom der Greybox die Standardhöhe 10 m, und ein Brand wäre kein Dombrand (keine Instandsetzung, Messe liefe weiter). Kein anderer Wert geändert; Spielstände laden unverändert. | 12.12.2026 |
+| Messung | Gemessen auf main 32cde090 + Zweig: Greybox alte gegen neue Karte und Köln (WIRTSCHAFTSMODELL „Köln-Plan P1“). | 12.12.2026 |
+| Tests | Neu `BausteinTauschTests`, `GreyboxDomTests` (Blitz-Daten der Neubau-Dome). Datenversion 107 in den Datentests. | 12.12.2026 |

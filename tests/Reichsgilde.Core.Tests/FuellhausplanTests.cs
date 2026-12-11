@@ -111,7 +111,10 @@ static class FuellhausplanTests
                 // ein Paar (breites Füllhaus über zwei Parzellen, F16) ist ein Haus
                 var anteil = (plan.Parzellen.Count - plan.Paare.Count) / (double)(haeuser.Count - plan.Paare.Count);
                 Pruefe.Wahr(anteil > 0.15 && anteil < 0.33, $"{name}: Anteil {anteil:0.00} ({plan.Parzellen.Count} Parzellen, {plan.Paare.Count} Paare, von {haeuser.Count})");
-                Pruefe.Wahr(plan.Eckhaeuser.Count >= 1, $"{name}: L-Eckhaus");
+                // Die Greybox hat seit dem Neubau-Dom (Paket 3 der Dome, 12.12.2026) kein L-Eckhaus mehr: Die Eckparzelle an der Ostgasse (30 | −7) steht
+                // noch, aber ihre Nachbarn an der Ringgasse sind jetzt freie Parzellen (die 30 % freie Front verteilen sich mit dem größeren Dom anders).
+                if (name == "greybox") Pruefe.Gleich(0, plan.Eckhaeuser.Count, $"{name}: kein L-Eckhaus");
+                else Pruefe.Wahr(plan.Eckhaeuser.Count >= 1, $"{name}: L-Eckhaus");
                 var eckParzellen = plan.Eckhaeuser.SelectMany(e => new[] { e.Ecke, e.Nachbar1, e.Nachbar2 }).ToHashSet();
                 foreach (var k in plan.Parzellen)
                 {

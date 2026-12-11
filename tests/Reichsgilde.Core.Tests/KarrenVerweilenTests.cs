@@ -37,7 +37,7 @@ static class KarrenVerweilenTests
         ("Karren verweilen: Daten 98 mit verweilenMinuten 20", () =>
         {
             var d = Wirtschaftsdaten.AusJson(Json);
-            Pruefe.Gleich(106, d.Version);
+            Pruefe.Gleich(107, d.Version);
             Pruefe.Gleich(20, d.Logistik.VerweilenMinuten);
         }),
 
