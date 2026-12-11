@@ -2887,7 +2887,7 @@ In Köln griff der Rückfall nie (81 Frontstellen für eine Werkstatt). In der G
 
 ## Köln-Plan P1: Wirtschaftsmessung Köln, Greybox mit Neubau-Dom (Datenversion 107, 12.12.2026)
 
-Gemessen auf main 32cde090 + Zweig `phase5/koeln-p1` (30 Startwerte, 20 Jahre). Geändert ist kein Wert der Wirtschaft: Datenversion 107 trägt nur die Blitz-Schlüssel der Neubau-Dome nach (`dom_katholisch`, `dom_evangelisch`, Werte wie `dom`); die Kapazitätsprüfung an den Fronten gehört nicht zur Simulation.
+Gemessen auf main 32cde090 + Zweig `phase5/koeln-p1` (30 Startwerte, 20 Jahre). Geändert ist kein Wert der Wirtschaft: Datenversion 107 trägt nur die Blitz-Schlüssel der Neubau-Dome nach (`dom_katholisch`, `dom_evangelisch`, Werte wie `dom`); die Kapazitätsprüfung an den Fronten gehört nicht zur Simulation. Berichte: `docs/messungen/balancing-2026-12-12-koeln-p1.json`, `balancing-2026-12-12-greybox-dom-vorher.json` und `-nachher.json`.
 
 **Köln** (`messen bericht 20 30 --teile=3,5 --karte=koeln --fairness=koeln`, 90 Partien; Karte unverändert):
 
