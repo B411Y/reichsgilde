@@ -1049,6 +1049,20 @@ public sealed partial class Kartenentwurf
         Aendern(kennung, "Kennung geändert", x => x.Kennung = neu);
     }
 
+    /// <summary>
+    /// Tauscht den Baustein eines Gebäudes gegen einen anderen des Katalogs (für Umbau- und Stadtskripte: der Dom einer Karte wird der Neubau-Dom,
+    /// Paket 3 der Dome). Kennung, Name, Lage, Drehung und die Stelle in der Reihenfolge der Gebäude bleiben – wer auf die Kennung verweist
+    /// (Startbelegung, Spielstände), merkt nichts. Die belegte Fläche ist danach die des neuen Bausteins.
+    /// </summary>
+    /// <exception cref="ArgumentException">Wenn es das Gebäude oder den Baustein nicht gibt oder der Baustein nicht unter <c>gebaeude</c> stehen darf.</exception>
+    public void BausteinSetzen(string kennung, string katalog)
+    {
+        var b = Katalog.Finde(katalog) ?? throw new ArgumentException($"Den Baustein „{katalog}“ gibt es im Katalog nicht.", nameof(katalog));
+        if (!Bausteinart.ImGebaeude.Contains(b.Art))
+            throw new ArgumentException($"Ein Baustein der Art „{b.Art}“ steht nicht unter gebaeude.", nameof(katalog));
+        Aendern(kennung, "Baustein getauscht", g => g.Katalog = katalog); // den Baustein selbst schlägt Uebernehmen im Katalog nach
+    }
+
     /// <summary>Name des Betriebs, der hier steht (Umlandbetrieb); null oder leer entfernt ihn.</summary>
     public void BetriebSetzen(string kennung, string? betrieb) =>
         Aendern(kennung, "Betrieb geändert", g => g.Betrieb = string.IsNullOrWhiteSpace(betrieb) ? null : betrieb);
