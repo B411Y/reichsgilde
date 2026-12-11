@@ -47,6 +47,7 @@ public static class Vorladen
         "gebaeude/neubau/rathaus", "gebaeude/koelner_rathaus", "gebaeude/neubau/rathaus_eingangshalle_innen", "gebaeude/neubau/rathaus_amtsstube_innen",
         "gebaeude/neubau/rathaus_gerichtssaal_innen", "gebaeude/neubau/rathaus_kerker_innen", "gebaeude/neubau/rathaus_ratshalle_innen",
         "gebaeude/neubau/rathaus_turm_treppe_innen", "gebaeude/neubau/rathaus_turm_spitze_innen",
+        "gebaeude/neubau/dom_katholisch", "gebaeude/neubau/dom_katholisch_innen", // der Dom der Greybox (Paket 3 der Dome, 12.12.2026)
         "gebaeude/koelner_dom", "gebaeude/koeln_gross_st_martin", "gebaeude/koeln_st_gereon", "gebaeude/koeln_st_aposteln", "gebaeude/stapelhaus",
         "gebaeude/marktplatz", "gebaeude/marktstaende", "gebaeude/stadtmauer", "gebaeude/stadtmauer_koeln", "gebaeude/einwohner_buergerhaus",
         "umland/grube", "umland/bauernhof", "umland/holzschlag", "umland/steinbruch", "umland/kraeutergarten", "bruecke/klappbruecke",
