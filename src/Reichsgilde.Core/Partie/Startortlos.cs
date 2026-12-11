@@ -37,6 +37,9 @@ namespace Reichsgilde.Core.Partie;
 /// </summary>
 public sealed record Startort(Grundriss Wohnhaus, Grundriss Werkstatt, BauBefehl? WohnhausOrt = null, BauBefehl? WerkstattOrt = null);
 
+/// <summary>Die Flächen, die ein Haus am Start belegt: sein Wohnhaus und seine Werkstatt (<see cref="Startortlos.DichteFlaechen"/>).</summary>
+public readonly record struct Startflaechen(Rechteck Wohnhaus, Rechteck Werkstatt);
+
 /// <summary>Lost die Startorte der Häuser in den Bauzonen im Stadtinneren (siehe Kopf).</summary>
 public static class Startortlos
 {
@@ -60,7 +63,8 @@ public static class Startortlos
 
     /// <summary>Was je Karte gemerkt wird: die Stellen im Stadtinneren und die dichte Aufstellung (eine Stelle nach der anderen, je die erste freie).</summary>
     /// <param name="Zeilen">Die Vorgaben der Straßenfronten, mit denen gerechnet wurde (null: ohne Zeilen, auf dem Raster).</param>
-    private sealed record Vorrat(string Schluessel, Frontvorgaben? Zeilen, Stellen Innen, IReadOnlyList<Startort> Dicht);
+    /// <param name="DichtFlaechen">Die Flächen, die die Häuser der dichten Aufstellung belegen (gleiche Reihenfolge wie <paramref name="Dicht"/>).</param>
+    private sealed record Vorrat(string Schluessel, Frontvorgaben? Zeilen, Stellen Innen, IReadOnlyList<Startort> Dicht, IReadOnlyList<Startflaechen> DichtFlaechen);
 
     private static readonly ConditionalWeakTable<Stadtkarte, Vorrat> Gemerkt = new();
     private static readonly object Sperre = new();
@@ -102,7 +106,8 @@ public static class Startortlos
                 ? w.Bauen.Startfrontorte(vorlage).Select(o => new Stelle(w.Bauen.Grundriss(o.Ort), o.Ort, o.Flaeche, o.Weit)).ToList()
                 : w.Bauen.Startstellen(vorlage).Select(g => new Stelle(g, null, Rechteck.Von(g), Rechteck.Von(g))).ToList();
             var innen = new Stellen(Rechnen(wohnhaus), Rechnen(werkstatt));
-            var vorrat = new Vorrat(schluessel, zeilen, innen, Aufstellen(innen, Partiebesetzung.HoechstensHoefe, null));
+            var dicht = Aufstellen(innen, Partiebesetzung.HoechstensHoefe, null);
+            var vorrat = new Vorrat(schluessel, zeilen, innen, Orte(dicht), dicht.Select(p => new Startflaechen(p.Haus.Rechteck, p.Werkstatt.Rechteck)).ToList());
             Gemerkt.AddOrUpdate(karte, vorrat);
             return vorrat;
         }
@@ -113,7 +118,7 @@ public static class Startortlos
     /// die noch nichts überdeckt. Mit <paramref name="los"/> jede freie Stelle gleich wahrscheinlich, ohne die erste (dichte Aufstellung). Hört
     /// auf, wenn ein Haus nicht mehr passt.
     /// </summary>
-    private static List<Startort> Aufstellen(Stellen innen, int anzahl, Zufallsquelle? los)
+    private static List<(Stelle Haus, Stelle Werkstatt)> Aufstellen(Stellen innen, int anzahl, Zufallsquelle? los)
     {
         var (frei, freiW) = (innen.Wohnhaeuser.ToList(), innen.Werkstaetten.ToList());
         Stelle? Nehmen(List<Stelle> topf)
@@ -123,14 +128,18 @@ public static class Startortlos
             foreach (var liste in new[] { frei, freiW }) liste.RemoveAll(x => x.Stoert(g)); // vergeben: was sie überdeckt, fällt weg
             return g;
         }
-        var orte = new List<Startort>(anzahl);
+        var orte = new List<(Stelle, Stelle)>(anzahl);
         while (orte.Count < anzahl)
         {
             if (Nehmen(frei) is not { } haus || Nehmen(freiW) is not { } werkstatt) break;
-            orte.Add(new Startort(haus.Flaeche, werkstatt.Flaeche, haus.Ort, werkstatt.Ort));
+            orte.Add((haus, werkstatt));
         }
         return orte;
     }
+
+    /// <summary>Die aufgestellten Stellen als Startorte (Grundrisse und, an der Front, die eingerasteten Befehle).</summary>
+    private static List<Startort> Orte(List<(Stelle Haus, Stelle Werkstatt)> paare) =>
+        paare.Select(p => new Startort(p.Haus.Flaeche, p.Werkstatt.Flaeche, p.Haus.Ort, p.Werkstatt.Ort)).ToList();
 
     /// <summary>Gibt es mit diesen Daten das Bauwesen (wie <see cref="Bauwesen.IstAktiv"/>: Abschnitt „bauen“ und Wohnhäuser) und Berufe mit Werkstatt?</summary>
     private static bool Baut(Wirtschaftsdaten daten) => daten.Bauen is { Wohnhaus.Count: > 0 } && daten.Wohnen is not null && daten.Berufe.Count > 0;
@@ -144,6 +153,15 @@ public static class Startortlos
     /// Bauwesen. Dieselbe Zahl nimmt die Kartenprüfung („Zonen reichen für N Häuser“).
     /// </summary>
     public static int Haeuser(Stadtkarte? karte, Wirtschaftsdaten daten) => karte is not null && VorratFuer(karte, daten) is { } v ? v.Dicht.Count : 0;
+
+    /// <summary>
+    /// Die dichte Aufstellung, die <see cref="Haeuser"/> zählt (ein Haus nach dem anderen, je die erste freie Stelle im Stadtinneren): je Haus die
+    /// Fläche, die sein Wohnhaus und seine Werkstatt belegen – mit Häuserzeilen die an der Front eingerasteten Rechtecke, sonst die Grundrisse auf
+    /// dem Raster. So viele Einträge wie <see cref="Haeuser"/>; leer ohne Bauwesen. Die Kapazitätsprüfung setzt damit die Startgebäude (seit dem
+    /// 11.12.2026 wie die Partie an den Fronten statt auf dem freien Raster).
+    /// </summary>
+    public static IReadOnlyList<Startflaechen> DichteFlaechen(Stadtkarte? karte, Wirtschaftsdaten daten) =>
+        karte is not null && VorratFuer(karte, daten) is { } v ? v.DichtFlaechen : Array.Empty<Startflaechen>();
 
     /// <summary>
     /// Die geeigneten Startorte des Loses: alle Stellen im Stadtinneren, an denen ein Wohnhaus (Stufe 0) bzw. eine Werkstatt stehen kann, in der
@@ -172,7 +190,7 @@ public static class Startortlos
         for (var versuch = 0; versuch < Versuche; versuch++)
         {
             var orte = Aufstellen(vorrat.Innen, anzahl, Losquelle(zufallsstartwert, versuch));
-            if (orte.Count == anzahl) return orte;
+            if (orte.Count == anzahl) return Orte(orte);
         }
         // Kein Los ging auf (sehr enge Zonen): die dichte Aufstellung, gemischt – wer wo steht, bleibt Zufall.
         var mischer = Losquelle(zufallsstartwert, Versuche);

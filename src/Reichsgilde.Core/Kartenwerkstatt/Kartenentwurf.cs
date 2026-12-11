@@ -441,7 +441,8 @@ public sealed partial class Kartenentwurf
 
     /// <summary>
     /// Die Kapazitätsprüfung dieses Entwurfs (<see cref="Kapazitaetspruefung"/>) – aus dem Zwischenspeicher, bis sich ein Gebäude, ein Weg oder
-    /// eine Bauzone ändert (nur davon hängt sie ab; in Köln 5–10 ms). Neu gerechnet wird mit dem Vorrat des letzten Laufs (<see cref="Abstandsvorrat"/>:
+    /// eine Bauzone ändert (davon und – über die Startgebäude an den Fronten, <see cref="Startfrontrechnung"/> – von den Mauern hängt sie ab; in Köln 5–10 ms,
+    /// dazu einmal rund 250 ms für die Fronten). Neu gerechnet wird mit dem Vorrat des letzten Laufs (<see cref="Abstandsvorrat"/>:
     /// die Abstände zur Straße nur in der Nähe geänderter Wege); die volle Prüfung rechnet sie in Häppchen (<see cref="KapazitaetSchritte"/>), wer sie
     /// hier fragt, bekommt den Rest in einem Zug.
     /// </summary>
@@ -1211,7 +1212,12 @@ public sealed partial class Kartenentwurf
     private void Vormerken(Kartenaenderung a, Kartenrechteck? bettVorher = null)
     {
         BefundeVerwerfen();
-        if (a.Teil is Kartenteil.Gebaeude or Kartenteil.Weg or Kartenteil.Bauzone or Kartenteil.Rasterzonen or Kartenteil.Start) (_kapazitaet, _kapazitaetLauf) = (null, null);
+        // Mauern seit dem 11.12.2026: Die Startgebäude stehen an den Straßenfronten, und die hängen auch an den Mauern (Kartenentwurf.Startfront.cs)
+        if (a.Teil is Kartenteil.Gebaeude or Kartenteil.Weg or Kartenteil.Bauzone or Kartenteil.Rasterzonen or Kartenteil.Start or Kartenteil.Mauer)
+        {
+            (_kapazitaet, _kapazitaetLauf) = (null, null);
+            StartfrontVerwerfen();
+        }
         StartwegeVormerken(a);
         if (a.Teil is Kartenteil.Weg or Kartenteil.Mauer)
         {

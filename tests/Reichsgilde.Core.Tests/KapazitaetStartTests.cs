@@ -63,11 +63,12 @@ static class KapazitaetStartTests
             Pruefe.Wahr(kern.Bericht.Contains("Pflicht Werkstatt: 0 von 16 passen"), string.Join("\n", kern.Bericht));
         });
 
-        yield return ("Kapazität Startgebäude: die vier Karten (Köln, Probestadt, Messstadt passen; die Greybox hat Platz für 5 Startwerkstätten wie das Startortlos)", () =>
+        yield return ("Kapazität Startgebäude: die vier Karten ohne Häuserzeilen auf dem Raster (Köln, Probestadt, Messstadt passen; die Greybox hat dort Platz für 5 Startwerkstätten) – mit Zeilen an den Fronten: KapazitaetStartfrontTests", () =>
         {
             foreach (var (karte, werkstaetten) in new[] { ("koeln", 8), ("probestadt", 8), ("messstadt", 8), ("greybox", 5) })
             {
                 var e = Oeffnen(karte);
+                e.Daten = null; // ohne Wirtschaftsdaten kennt der Entwurf keine Häuserzeilen: die Startgebäude auf dem freien Raster (bis 11.12.2026 immer so)
                 var k = Kapazitaetspruefung.Pruefen(e);
                 Pruefe.Gleich($"{karte}\nPflicht Werkstatt am Start (Kern und Mauerring): {werkstaetten} von 8 passen\nPflicht Wohnhaus am Start (Kern und Mauerring): 8 von 8 passen",
                     karte + "\n" + Startzeilen(k));
