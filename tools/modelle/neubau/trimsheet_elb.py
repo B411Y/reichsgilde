@@ -26,6 +26,7 @@ from trimsheet import (BAENDER_AUSSEN, BAENDER_INNEN, FELDER_INNEN, N, Blatt, Qu
 # 205/199/157 (Licht), Balken 158/142/119, Ortbrett 162/155/138. Die Werte unten sind die Farben, die in der GESPEICHERTEN PNG stehen
 # sollen (sRGB, etwas unter den Proben, weil die Kunstwerke hell ausgeleuchtet sind). Blatt.speichere legt die Farbe von `faerbe`
 # linear ab (bei den Menschen wird aus dem Ziel 0,40 im Bild 0,13): `gespeichert` rechnet das Ziel so um, dass im Bild die Probe steht.
+# (Bis 12.12.2026; seitdem schreibt Blatt.speichere die Werte unveraendert und `gespeichert` gibt die Farbe zurueck.)
 DACH = (0.42, 0.41, 0.34)
 PUTZ = (0.74, 0.72, 0.57)
 # Holz aussen und innen: helles Fichten-/Tannenbraun (Entscheidungen des Nutzers 18.11.2026, alle Stufen): Mitte zwischen dem grau
@@ -43,8 +44,9 @@ INNEN_STEIN = (0.60, 0.58, 0.53)
 
 
 def gespeichert(farbe):
-    """Ziel fuer `faerbe`, damit die gespeicherte PNG im Mittel `farbe` (sRGB) zeigt (siehe oben)."""
-    return tuple(float(c) for c in linear_zu_srgb(np.array(farbe, dtype=np.float32)))
+    """Ziel fuer `faerbe`, damit die gespeicherte PNG im Mittel `farbe` (sRGB) zeigt. Seit 12.12.2026 schreibt Blatt.speichere die Werte
+    unveraendert (vorher linear, darum stand hier linear_zu_srgb): das Ziel ist die Farbe selbst."""
+    return tuple(float(c) for c in farbe)
 
 
 class Quelle1k(Quelle):

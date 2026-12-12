@@ -64,7 +64,54 @@ public partial class Stadtansicht
         }
         var allgemein = TorteilLesen(kasten, tor, null);
         kasten.Free();
+        var trim = new[] { stueck, turm, eck, tor }.Concat(tore.Values.Select(t => t.Netz)).Concat(ecktuerme.Values).Sum(MauerTrimEinkleiden);
+        if (trim > 0) GD.Print($"[mauer] {datei}: Trim-Material auf {trim} Flächen");
         return _mauerteile[datei] = new Mauerteile(stueck, turm, eck, allgemein, tore, ecktuerme);
+    }
+
+    /// <summary>Stoffname der Steinflächen im Kölner Mauerbaukasten (<c>tools/modelle/mauer_koeln_uv.py</c>): das Spiel setzt dafür das Trim-Material.</summary>
+    private const string MauerTrimName = "Mauerstein";
+
+    private const string MauerTexturen = "res://assets/texturen/mauer/";
+
+    /// <summary>
+    /// Das Trim-Material der Kölner Mauer und Torburgen (Paket P3a): derselbe Shader <c>building_trim.gdshader</c> wie die Häuser und Dome, eigenes
+    /// Blatt <c>mauer_koeln_ebenen_*</c> (eine Ebene; Bänder in <c>tools/modelle/mauer_koeln_trim.py</c>: Platten, Tuff, Basalt, Trachyt, Holz,
+    /// Farbfelder) und eigener AO-Atlas <c>mauer_koeln_ao_atlas.png</c> auf UV2. Wie beim Dom: kein Stroh (Platten statt Dach im Band v &lt; 0,25,
+    /// aber Schnee und Regen dort), Tuff und Basalt sind Steinbänder und werden im Pixel-Look rein gelesen. Eines für alle Teile; der Pixel-Look
+    /// schaltet es mit den übrigen Trim-Materialien um (<c>_neubauStoffe</c>).
+    /// </summary>
+    private ShaderMaterial MauerTrimStoff()
+    {
+        const string schluessel = "mauer_koeln";
+        if (_neubauStoffe.TryGetValue(schluessel, out var vorhanden)) return vorhanden;
+        _neubauShader ??= GD.Load<Shader>("res://assets/shader/building_trim.gdshader");
+        var stoff = new ShaderMaterial { Shader = _neubauShader, ResourceName = "Trim Mauer Koeln" };
+        stoff.SetShaderParameter("albedo_tex", GD.Load<TextureLayered>(MauerTexturen + "mauer_koeln_ebenen_albedo.png"));
+        stoff.SetShaderParameter("normal_tex", GD.Load<TextureLayered>(MauerTexturen + "mauer_koeln_ebenen_normal.png"));
+        stoff.SetShaderParameter("orm_tex", GD.Load<TextureLayered>(MauerTexturen + "mauer_koeln_ebenen_orm.png"));
+        stoff.SetShaderParameter("ao_uv2_tex", GD.Load<TextureLayered>(MauerTexturen + "mauer_koeln_ao_atlas.png"));
+        stoff.SetShaderParameter("wetter_an", 1f);
+        stoff.SetShaderParameter("stroh_dach", 0f);                  // Platten statt Stroh: keine Halmstriche
+        stoff.SetShaderParameter("ao_stroh", 1f);                    // die Platten nehmen Umgebungslicht wie die Wände
+        stoff.SetShaderParameter("stein_je_ebene", false);           // eigenes Blatt: die Steinbänder stehen in stein_baender
+        stoff.SetShaderParameter("stein_baender", new Vector4(0.25f, 0.625f, 0.625f, 0.8125f));   // Tuff, Basalt
+        stoff.SetShaderParameter("band_rein_eigen", 1f);             // Pixel-Look: Bänder rein lesen (keine Streifen je Schnitt der Flächen)
+        stoff.SetShaderParameter("pixel_look", Fenster.PixelLookAn ? 1f : 0f);
+        return _neubauStoffe[schluessel] = stoff;
+    }
+
+    /// <summary>Setzt im Netz das Trim-Material auf die Flächen „Mauerstein“ (nur der Kölner Baukasten hat sie; stadtmauer.glb bleibt, wie es ist); gibt die Zahl der Flächen zurück.</summary>
+    private int MauerTrimEinkleiden(Mesh netz)
+    {
+        var anzahl = 0;
+        for (var i = 0; i < netz.GetSurfaceCount(); i++)
+            if (netz.SurfaceGetMaterial(i)?.ResourceName == MauerTrimName)
+            {
+                netz.SurfaceSetMaterial(i, MauerTrimStoff());
+                anzahl++;
+            }
+        return anzahl;
     }
 
     /// <summary>

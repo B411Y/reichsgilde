@@ -71,15 +71,14 @@ def lade_blatt(name):
     b = Blatt()
     for art in ("albedo", "normal", "orm"):
         bild = bpy.data.images.load(os.path.join(ZIEL, f"{name}_{art}.png"))
-        if art != "albedo":
-            bild.colorspace_settings.name = "Non-Color"
+        bild.colorspace_settings.name = "Non-Color"   # Dateiwerte (Albedo: sRGB-Werte), wie trimsheet.lade und Blatt.speichere
         w, h = bild.size
         feld = np.empty(w * h * 4, dtype=np.float32)
         bild.pixels.foreach_get(feld)
         feld = feld.reshape(h, w, 4)[::-1].copy()
         bpy.data.images.remove(bild)
         if art == "albedo":
-            b.albedo[..., :3] = ts.linear_zu_srgb(feld[..., :3]); b.albedo[..., 3] = feld[..., 3]
+            b.albedo[...] = feld
         elif art == "normal":
             b.normal[...] = feld[..., :3]
         else:
@@ -290,10 +289,10 @@ def baue(quellen, nur=None):
 
 
 WERK_LAGE = 0.45       # Hoehe einer Quaderlage im Werksteinband (m): die Wand des Patrizierhauses setzt das Band mit dieser Hoehe
-# Grau-sandfarbener Haustein. ACHTUNG Trim-Sheet-Pipeline: Blatt.speichere schreibt srgb_zu_linear(Farbe) in die PNG-Bytes
-# (Byte = Farbe hoch 2,2; trimsheet_ebenen.py und Godot lesen die Bytes unveraendert). Der Zielton im Spiel (Bytes etwa 176/170/156) ist
-# darum hier als Farbe^(1/2,2) mit Zuschlag fuer Streuung und Fugen angegeben, nicht als der gewollte Ton selbst.
-WERKSTEIN_TON = (0.87, 0.855, 0.825)
+# Grau-sandfarbener Haustein. Bis 12.12.2026 schrieb Blatt.speichere srgb_zu_linear(Farbe) in die PNG-Bytes; der Ton stand darum als
+# Farbe^(1/2,2) da (0,87/0,855/0,825). Seit der Korrektur stehen die Werte unveraendert im Bild: hier der gewollte Ton selbst
+# (= srgb_zu_linear des alten Werts; Zielbytes etwa 176/170/156 mit Streuung und Fugen).
+WERKSTEIN_TON = (0.73, 0.70, 0.645)
 FLIESEN_U = 0.45      # Breite eines Fliesenfelds im Band "lehmboden" (UV.x), entspricht 1,8 m (Band: 4 m je UV.x 1)
 
 

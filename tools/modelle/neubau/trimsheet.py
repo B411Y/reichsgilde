@@ -6,7 +6,7 @@
 (von api.polyhaven.com/files/<name>, nie im Repository; Namen und Urheber in game/assets/texturen/neubau/HERKUNFT.md).
 Laeuft in Blender, weil dort numpy und ein Bildlader dabei sind (kein Pillow noetig). Ergebnis je Blatt drei PNG (2048 x 2048):
 
-    <blatt>_albedo.png  sRGB; Alpha nur im Fransenstreifen des Strohs (fuer die Alpha-Cards), sonst 1
+    <blatt>_albedo.png  sRGB (die Werte der Felder unveraendert, siehe Blatt.speichere); Alpha nur im Fransenstreifen des Strohs (fuer die Alpha-Cards), sonst 1
     <blatt>_normal.png  Normale (OpenGL, wie Godot)
     <blatt>_orm.png     R Verdeckung, G Rauheit, B Metall
 
@@ -63,16 +63,19 @@ def linear_zu_srgb(c):
 
 
 def lade(pfad, daten=False):
-    """Bild als Feld [Zeile von oben, Spalte, Kanal] in 0..1 (sRGB-Werte bzw. Rohdaten)."""
+    """Bild als Feld [Zeile von oben, Spalte, Kanal] in 0..1: die Werte, die in der Datei stehen (Farbbilder also sRGB-Werte).
+
+    Immer als "Non-Color" geladen: `Image.pixels` liefert bei 8-Bit-Bildern die Bytes / 255 ohne Umrechnung, auch wenn das Bild als
+    sRGB markiert ist (gemessen mit Blender 5.2.5, tools/modelle/neubau/trimsheet_farbraum_pruefen.py); "Non-Color" liest auch bei
+    16-Bit- und Float-Bildern die Dateiwerte. Bis 12.12.2026 stand hier danach
+    linear_zu_srgb ("Blender liefert sRGB-Bilder linear"): Das hellte jede Farbquelle auf (Byte 26 wurde 90), speichere dunkelte
+    sie wieder ab; `daten` bleibt fuer die Aufrufer, die es setzen, ohne Wirkung."""
     bild = bpy.data.images.load(pfad)
-    if daten:
-        bild.colorspace_settings.name = "Non-Color"
+    bild.colorspace_settings.name = "Non-Color"
     b, h = bild.size
     feld = np.empty(b * h * 4, dtype=np.float32)
     bild.pixels.foreach_get(feld)
     feld = feld.reshape(h, b, 4)[::-1, :, :3].copy()
-    if not daten:
-        feld = linear_zu_srgb(feld)          # Blender liefert sRGB-Bilder linear
     bpy.data.images.remove(bild)
     return feld
 
@@ -173,26 +176,30 @@ class Blatt:
             self.normal[a + i, :, 1] = np.clip(self.normal[a + i, :, 1] + k * 0.5, 0, 1)
             self.normal[e - 1 - i, :, 1] = np.clip(self.normal[e - 1 - i, :, 1] - k * 0.5, 0, 1)
 
-    def speichere(self, name):
-        os.makedirs(ZIEL, exist_ok=True)
-        for art, feld, farbraum in (("albedo", self.albedo, "sRGB"), ("normal", self.normal, "Non-Color"), ("orm", self.orm, "Non-Color")):
+    def speichere(self, name, ziel=None):
+        """Schreibt <name>_{albedo,normal,orm}.png (8 Bit) nach `ziel` (Standard ZIEL) mit genau den Werten der Felder: Albedo enthaelt
+        sRGB-Werte, Normale und ORM Rohdaten; die Bytes sind Wert * 255, ohne Farbumrechnung (Bild "Non-Color", Image.save).
+
+        Bis 12.12.2026 ging die Albedo ueber srgb_zu_linear und save_render mit der Ansicht "Standard". Gemessen mit Blender 5.2.5:
+        save_render schreibt ein 8-Bit-Bild ohne die sRGB-Kurve, in der PNG stand also der lineare Wert (sRGB 0,5 kam als Byte 55 statt
+        128 an). Ebenso in den Blaettern im Repository (Blender 5.2.2, trim_albedo: Putz Ziel 0,87/0,84/0,77, im Bild 0,72/0,66/0,55 =
+        linear; Blender 4.5.15: trimsheet_elb.gespeichert glich es aus). Pruefung: tools/modelle/neubau/trimsheet_farbraum_pruefen.py. Folge fuer alte Blaetter: siehe
+        docs/bereiche/darstellung.md, Abschnitt Koeln P3a (Nachbesserung)."""
+        ziel = ziel or ZIEL
+        os.makedirs(ziel, exist_ok=True)
+        for art, feld in (("albedo", self.albedo), ("normal", self.normal), ("orm", self.orm)):
             kan = feld.shape[2]
             bild = bpy.data.images.new(f"{name}_{art}", N, N, alpha=(kan == 4))
-            bild.colorspace_settings.name = farbraum
+            bild.colorspace_settings.name = "Non-Color"      # keine Umrechnung: Byte = Wert * 255
             voll = np.ones((N, N, 4), dtype=np.float32)
-            werte = feld[..., :3]
-            voll[..., :3] = srgb_zu_linear(werte) if farbraum == "sRGB" else werte
-            if kan == 4: voll[..., 3] = feld[..., 3]
+            voll[..., :kan] = np.clip(feld, 0.0, 1.0)
             bild.pixels.foreach_set(voll[::-1].ravel())
-            bild.filepath_raw = os.path.join(ZIEL, f"{name}_{art}.png")
+            bild.filepath_raw = os.path.join(ziel, f"{name}_{art}.png")
             bild.file_format = "PNG"
             szene = bpy.context.scene
-            szene.render.image_settings.file_format = "PNG"
-            szene.render.image_settings.color_mode = "RGBA" if kan == 4 else "RGB"
             szene.render.image_settings.color_depth = "8"
             szene.render.image_settings.compression = 90
-            szene.view_settings.view_transform = "Standard"
-            bild.save_render(bild.filepath_raw, scene=szene) if farbraum == "sRGB" else bild.save()
+            bild.save()
             print("geschrieben", bild.filepath_raw)
             bpy.data.images.remove(bild)
 
