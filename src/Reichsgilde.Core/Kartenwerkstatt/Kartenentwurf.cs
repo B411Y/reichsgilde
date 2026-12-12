@@ -1205,10 +1205,13 @@ public sealed partial class Kartenentwurf
     {
         var bettVorher = BettBereich(t); // wo ein Weg oder eine Mauer vorher das Gelände einebnete
         if (t is EntwurfFels { Hang: true } || werte is EntwurfFels { Hang: true }) SchichtVormerken();
+        var amUferVorher = t is EntwurfGebaeude { Baustein.AmUfer: true }; // BausteinSetzen kann aus einem Hafen ein Gebäude ohne Ufer machen
         t.UebernimmTeil(werte);
         if (t is EntwurfGebaeude g) g.Baustein = Katalog.Finde(g.Katalog);
         if (t is EntwurfPflanze p) p.Baustein = Katalog.Finde(p.Katalog);
         Vormerken(new Kartenaenderung(Aenderungsart.Geaendert, t), bettVorher);
+        // Vormerken sieht nur den neuen Baustein: War es vorher ein Gebäude am Ufer und ist es das nicht mehr, muss sein Hafenbecken trotzdem weg
+        if (amUferVorher && t is not EntwurfGebaeude { Baustein.AmUfer: true }) _gelaende.WasserVeraltet();
     }
 
     /// <summary>

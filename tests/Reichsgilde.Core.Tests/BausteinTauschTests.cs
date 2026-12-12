@@ -43,5 +43,28 @@ static class BausteinTauschTests
             Pruefe.Wirft(() => e.BausteinSetzen("gibt_es_nicht", "dom_evangelisch"));
             Pruefe.Wirft(() => e.BausteinSetzen(kennung, "stadtmauer")); // eine Mauer steht nicht unter gebaeude
         });
+
+        yield return ("Baustein tauschen: Wird aus einem Hafen ein Gebäude ohne Ufer, verschwindet sein Hafenbecken sofort; Rückgängig und ein anderer Ufer-Baustein bringen es wieder", () =>
+        {
+            // ein Fluss 16 m breit entlang z = 0, der Hafen am Nordufer mit dem Kai zum Wasser (wie HafenbeckenTests)
+            var e = Kartenentwurf.Neu("probe", "Probe", 400, 300, Katalog.Value);
+            e.FlussAnlegen(new[] { new Kartenort(-150, 0), new Kartenort(0, 0), new Kartenort(150, 0) }, "fluss", 16);
+            var hafen = e.Setzen(Kartenentwurf.HafenKatalog, 20, -16, 180);
+            var vorn = hafen.Lokal(0, -7.5); // zwischen Kaimauer und Wasser, wo ohne Becken das Ufer steht
+            var imBecken = e.Gelaendeform.Hoehe(vorn.X, vorn.Z);
+            Pruefe.Gleich(1, e.Gelaendeform.Wasser.Becken.Count);
+            Pruefe.Wahr(imBecken < e.Gelaendeform.Wasser.Becken[0].Spiegel, $"Becken vor dem Kai: Boden {imBecken:F2}");
+            // Hafen -> Kirche (kein Ufer-Baustein): Becken weg, das Ufer steht wieder
+            e.BausteinSetzen(hafen.Kennung, "kirche");
+            Pruefe.Gleich(0, e.Gelaendeform.Wasser.Becken.Count);
+            Pruefe.Wahr(e.Gelaendeform.Hoehe(vorn.X, vorn.Z) > imBecken + 0.2, $"Ufer wieder da: Boden {e.Gelaendeform.Hoehe(vorn.X, vorn.Z):F2} (im Becken {imBecken:F2})");
+            // Rückgängig: wieder ein Hafen mit Becken
+            Pruefe.Wahr(e.Rueckgaengig(), "Rückgängig");
+            Pruefe.Gleich(1, e.Gelaendeform.Wasser.Becken.Count);
+            Pruefe.Ungefaehr(imBecken, e.Gelaendeform.Hoehe(vorn.X, vorn.Z), 1e-9);
+            // Hafen -> Zollstelle (auch am Ufer): Es bleibt ein Becken
+            e.BausteinSetzen(hafen.Kennung, "zollstelle");
+            Pruefe.Gleich(1, e.Gelaendeform.Wasser.Becken.Count);
+        });
     }
 }
