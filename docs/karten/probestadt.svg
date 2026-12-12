@@ -385,7 +385,7 @@
 <path d="M148 -383.9L145.4 -378 144 -370 145.3 -362 146.8 -354 148 -351.2 153.9 -346 156 -345 164 -340.6 171 -338 172 -337.5 180 -334.5 188 -336.7 190.7 -338 196 -341.3 201.2 -346 204 -348.4 208.2 -354 211.2 -362 212 -366.8 212.8 -370 216.1 -378 214.5 -386 212 -389 208.4 -394 204 -398.9 200.3 -402 196 -404.1 188 -406.3 180 -408.1 172 -407.7 164 -405.1 157.5 -402 156 -400.8 152.1 -394 149 -386 148 -383.9M380 338.5L375.5 342 380 347.2 382.2 342 380 338.5" fill="none" stroke="#8C6A43" stroke-width="0.4" opacity="0.5"/>
 <path d="M164 -379.2L163.4 -378 159.9 -370 161.1 -362 164 -357.8 167 -354 172 -351.2 180 -350 187.4 -354 188 -354.9 192 -362 196 -369.1 196.4 -370 197 -378 196 -381.1 193.3 -386 188 -391.3 180 -389.8 172 -387 170.8 -386 164 -379.2" fill="none" stroke="#8C6A43" stroke-width="0.4" opacity="0.5"/>
 <polygon points="-54,-40 54,-40 54,-4 14,-4 14,-14 10,-14 10,-26 -10,-26 -10,-14 -14,-14 -14,-4 -54,-4" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
-<polygon points="-54,4 -14,4 -14,14 -10,14 -10,32 10,32 10,14 14,14 14,4 54,4 54,40 -54,40" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
+<polygon points="-54,4 -14,4 -14,12 -20,12 -20,14 -22,14 -22,38 22,38 22,14 14,14 14,4 54,4 54,40 -54,40" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-68,-52 68,-52 68,-4 60,-4 60,-44 -60,-44 -60,-4 -68,-4" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-68,4 -60,4 -60,44 60,44 60,4 68,4 68,52 -68,52" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-188,-44 -76,-44 -76,-4 -188,-4" fill="#E2DCC6" stroke="#6B6E66" stroke-width="0.4"/>
@@ -559,14 +559,14 @@
 <polygon points="-8,-24 8,-24 8,-14 -8,-14" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
 <circle cx="0" cy="-14" r="0.9" fill="#A3262A"/>
 <text x="0" y="-18" font-size="3" text-anchor="middle" fill="#1F2326">Rathaus</text>
-<polygon points="8,29 -8,29 -8,15 8,15" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
-<circle cx="0" cy="15" r="0.9" fill="#A3262A"/>
-<text x="0" y="23" font-size="3" text-anchor="middle" fill="#1F2326">Kirche</text>
+<polygon points="19,16 19,36 -19,36 -19,16" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
+<circle cx="-19" cy="26" r="0.9" fill="#A3262A"/>
+<text x="0" y="27" font-size="3" text-anchor="middle" fill="#1F2326">Dom</text>
 <polygon points="-82,115 -98,115 -98,101 -82,101" fill="#B7C79A" stroke="#1F2326" stroke-width="0.3"/>
 <circle cx="-90" cy="101" r="0.9" fill="#A3262A"/>
 <text x="-90" y="109" font-size="3" text-anchor="middle" fill="#1F2326">Hafen am Sandfluss</text>
 <text x="0" y="-17" font-size="6" text-anchor="middle" fill="#6B6E66">K1</text>
-<text x="0" y="18" font-size="6" text-anchor="middle" fill="#6B6E66">K2</text>
+<text x="-3" y="18" font-size="6" text-anchor="middle" fill="#6B6E66">K2</text>
 <text x="0" y="-26" font-size="6" text-anchor="middle" fill="#6B6E66">M1</text>
 <text x="0" y="26" font-size="6" text-anchor="middle" fill="#6B6E66">M2</text>
 <text x="-132" y="-24" font-size="6" text-anchor="middle" fill="#6B6E66">V1</text>

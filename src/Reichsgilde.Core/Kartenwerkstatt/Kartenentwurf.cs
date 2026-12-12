@@ -441,7 +441,8 @@ public sealed partial class Kartenentwurf
 
     /// <summary>
     /// Die Kapazitätsprüfung dieses Entwurfs (<see cref="Kapazitaetspruefung"/>) – aus dem Zwischenspeicher, bis sich ein Gebäude, ein Weg oder
-    /// eine Bauzone ändert (nur davon hängt sie ab; in Köln 5–10 ms). Neu gerechnet wird mit dem Vorrat des letzten Laufs (<see cref="Abstandsvorrat"/>:
+    /// eine Bauzone ändert (davon und – über die Startgebäude an den Fronten, <see cref="Startfrontrechnung"/> – von den Mauern hängt sie ab; in Köln 5–10 ms,
+    /// dazu nach jeder solchen Änderung die Fronten: 28–50 ms, in den ersten Läufen eines Prozesses 250–430 ms). Neu gerechnet wird mit dem Vorrat des letzten Laufs (<see cref="Abstandsvorrat"/>:
     /// die Abstände zur Straße nur in der Nähe geänderter Wege); die volle Prüfung rechnet sie in Häppchen (<see cref="KapazitaetSchritte"/>), wer sie
     /// hier fragt, bekommt den Rest in einem Zug.
     /// </summary>
@@ -1048,6 +1049,20 @@ public sealed partial class Kartenentwurf
         Aendern(kennung, "Kennung geändert", x => x.Kennung = neu);
     }
 
+    /// <summary>
+    /// Tauscht den Baustein eines Gebäudes gegen einen anderen des Katalogs (für Umbau- und Stadtskripte: der Dom einer Karte wird der Neubau-Dom,
+    /// Paket 3 der Dome). Kennung, Name, Lage, Drehung und die Stelle in der Reihenfolge der Gebäude bleiben – wer auf die Kennung verweist
+    /// (Startbelegung, Spielstände), merkt nichts. Die belegte Fläche ist danach die des neuen Bausteins.
+    /// </summary>
+    /// <exception cref="ArgumentException">Wenn es das Gebäude oder den Baustein nicht gibt oder der Baustein nicht unter <c>gebaeude</c> stehen darf.</exception>
+    public void BausteinSetzen(string kennung, string katalog)
+    {
+        var b = Katalog.Finde(katalog) ?? throw new ArgumentException($"Den Baustein „{katalog}“ gibt es im Katalog nicht.", nameof(katalog));
+        if (!Bausteinart.ImGebaeude.Contains(b.Art))
+            throw new ArgumentException($"Ein Baustein der Art „{b.Art}“ steht nicht unter gebaeude.", nameof(katalog));
+        Aendern(kennung, "Baustein getauscht", g => g.Katalog = katalog); // den Baustein selbst schlägt Uebernehmen im Katalog nach
+    }
+
     /// <summary>Name des Betriebs, der hier steht (Umlandbetrieb); null oder leer entfernt ihn.</summary>
     public void BetriebSetzen(string kennung, string? betrieb) =>
         Aendern(kennung, "Betrieb geändert", g => g.Betrieb = string.IsNullOrWhiteSpace(betrieb) ? null : betrieb);
@@ -1190,10 +1205,13 @@ public sealed partial class Kartenentwurf
     {
         var bettVorher = BettBereich(t); // wo ein Weg oder eine Mauer vorher das Gelände einebnete
         if (t is EntwurfFels { Hang: true } || werte is EntwurfFels { Hang: true }) SchichtVormerken();
+        var amUferVorher = t is EntwurfGebaeude { Baustein.AmUfer: true }; // BausteinSetzen kann aus einem Hafen ein Gebäude ohne Ufer machen
         t.UebernimmTeil(werte);
         if (t is EntwurfGebaeude g) g.Baustein = Katalog.Finde(g.Katalog);
         if (t is EntwurfPflanze p) p.Baustein = Katalog.Finde(p.Katalog);
         Vormerken(new Kartenaenderung(Aenderungsart.Geaendert, t), bettVorher);
+        // Vormerken sieht nur den neuen Baustein: War es vorher ein Gebäude am Ufer und ist es das nicht mehr, muss sein Hafenbecken trotzdem weg
+        if (amUferVorher && t is not EntwurfGebaeude { Baustein.AmUfer: true }) _gelaende.WasserVeraltet();
     }
 
     /// <summary>
@@ -1211,7 +1229,12 @@ public sealed partial class Kartenentwurf
     private void Vormerken(Kartenaenderung a, Kartenrechteck? bettVorher = null)
     {
         BefundeVerwerfen();
-        if (a.Teil is Kartenteil.Gebaeude or Kartenteil.Weg or Kartenteil.Bauzone or Kartenteil.Rasterzonen or Kartenteil.Start) (_kapazitaet, _kapazitaetLauf) = (null, null);
+        // Mauern seit dem 11.12.2026: Die Startgebäude stehen an den Straßenfronten, und die hängen auch an den Mauern (Kartenentwurf.Startfront.cs)
+        if (a.Teil is Kartenteil.Gebaeude or Kartenteil.Weg or Kartenteil.Bauzone or Kartenteil.Rasterzonen or Kartenteil.Start or Kartenteil.Mauer)
+        {
+            (_kapazitaet, _kapazitaetLauf) = (null, null);
+            StartfrontVerwerfen();
+        }
         StartwegeVormerken(a);
         if (a.Teil is Kartenteil.Weg or Kartenteil.Mauer)
         {

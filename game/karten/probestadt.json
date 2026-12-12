@@ -12,7 +12,7 @@
  "gebaeude": [
   {"kennung": "Marktplatz1", "katalog": "markt", "name": "Marktplatz", "punkt": [0, 0], "drehung": 0},
   {"kennung": "Rathaus1", "katalog": "rathaus", "name": "Rathaus", "punkt": [0, -19], "drehung": 0},
-  {"kennung": "Kirche1", "katalog": "kirche", "name": "Kirche", "punkt": [0, 22], "drehung": 180},
+  {"kennung": "Dom", "katalog": "dom_evangelisch", "name": "Dom", "punkt": [0, 26], "drehung": 270},
   {"kennung": "Hafen1", "katalog": "hafenplatz", "name": "Hafen am Sandfluss", "punkt": [-90, 108], "drehung": 180}
  ],
  "mauern": [
@@ -45,7 +45,12 @@
    "flaeche": [[-54, -40], [54, -40], [54, -4], [14, -4], [14, -14], [10, -14], [10, -26], [-10, -26], [-10, -14], [-14, -14], [-14, -4], [-54, -4]],
    "berechnet": true
   },
-  {"kennung": "K2", "art": "kern", "flaeche": [[-54, 4], [-14, 4], [-14, 14], [-10, 14], [-10, 32], [10, 32], [10, 14], [14, 14], [14, 4], [54, 4], [54, 40], [-54, 40]], "berechnet": true},
+  {
+   "kennung": "K2",
+   "art": "kern",
+   "flaeche": [[-54, 4], [-14, 4], [-14, 12], [-20, 12], [-20, 14], [-22, 14], [-22, 38], [22, 38], [22, 14], [14, 14], [14, 4], [54, 4], [54, 40], [-54, 40]],
+   "berechnet": true
+  },
   {"kennung": "M1", "art": "mauerring", "flaeche": [[-68, -52], [68, -52], [68, -4], [60, -4], [60, -44], [-60, -44], [-60, -4], [-68, -4]], "berechnet": true},
   {"kennung": "M2", "art": "mauerring", "flaeche": [[-68, 4], [-60, 4], [-60, 44], [60, 44], [60, 4], [68, 4], [68, 52], [-68, 52]], "berechnet": true},
   {"kennung": "V1", "art": "vorstadt", "flaeche": [[-188, -44], [-76, -44], [-76, -4], [-188, -4]], "berechnet": true},

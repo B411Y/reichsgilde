@@ -257,7 +257,7 @@ static class KartenwerkstattStartTests
             var kulisse = g.Gebaeude.First(x => x.Katalog == "rathaus"); // seit den Häuserzeilen (22.11.2026) das Rathaus, vorher eine Kulisse
             g.Verschieben(kulisse.Kennung, 50, 20);
             Pruefe.Wahr(Fehler(g).Any(b => b.Regel == "mauer" && b.Gebaeude.Contains(kulisse.Kennung) && b.Text.Contains("auf der Mauer")), "Haus auf der Mauer");
-            var ringplatz = g.Gebaeude.First(x => x.Katalog == "dom"); // seit den Häuserzeilen der Dom, vorher ein Einwohnerplatz
+            var ringplatz = g.Gebaeude.First(x => x.Katalog == "dom_katholisch"); // seit den Häuserzeilen der Dom (seit 12.12.2026 der Neubau-Dom), vorher ein Einwohnerplatz
             g.Verschieben(ringplatz.Kennung, -50, -30);
             Pruefe.Wahr(Fehler(g).Any(b => b.Regel == "mauer" && b.Gebaeude.Contains(ringplatz.Kennung)), "jedes Gebäude");
 

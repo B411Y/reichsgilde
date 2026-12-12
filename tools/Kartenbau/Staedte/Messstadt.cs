@@ -15,7 +15,7 @@ namespace Reichsgilde.Kartenbau.Staedte;
 //
 //  Aufbau wie die Probestadt, nur größer (Meter, x = Osten, z = Süden, der Markt bei 0 | 0):
 //    • Mauerring 180 × 120 m mit Westtor und Osttor, die Hauptstraße von Tor zu Tor über den Markt, eine Ringstraße 13 m innerhalb der Mauer.
-//    • Am Markt Rathaus und Kirche; innerhalb der Mauer Bauzonen aus dem Raster (Kern und Mauerring, seit 16.11.2026) – dort stehen die
+//    • Am Markt Rathaus und der evangelische Dom (quer, K1); innerhalb der Mauer Bauzonen aus dem Raster (Kern und Mauerring, seit 16.11.2026) – dort stehen die
 //      Wohnhäuser und Werkstätten der Häuser, wo das Los sie hinsetzt; keine Einwohnerplätze (seit 22.11.2026 Häuserzeilen aus den Bauzonen).
 //    • Vor jedem Tor die Landstraße und beiderseits ein Feldweg, dazwischen vier große Bauzonen der Vorstadt (die KI-Häuser bauen dort
 //      neue Werkstätten und Wohnhäuser).
@@ -85,7 +85,11 @@ public sealed class Messstadt : Stadtskript
         E.Setzen("markt", 0, 0);
         MarktPflastern();                    // Kopfsteinpflaster der Gassen statt eines Plattenbodens im Modell
         E.Setzen("rathaus", 0, -19);         // die Vorderseite zum Markt (Süden)
-        E.Setzen("kirche", 0, 22, 180);      // die Vorderseite zum Markt (Norden)
+        // Der evangelische Dom (Neubau, 20 × 38 m) steht quer südlich des Markts: Langhaus Ost–West (x −19 … 19, z 16 … 36), das Portal nach Westen
+        // (Drehung 270). Längs passte er nicht zwischen Markt und Ringstraße (Nutzer 12.12.2026, Köln P1 K1: Dom quer stellen).
+        var dom = E.Setzen("dom_evangelisch", 0, 26, 270);
+        E.Umbenennen(dom.Kennung, "Dom");
+        E.KennungSetzen(dom.Kennung, "Dom");
 
         // Keine Einwohnerplätze (Häuserzeilen, 22.11.2026): Zwischen den Straßen gibt es nur Bauzonen; die Zeilen rechnet der Kern.
 

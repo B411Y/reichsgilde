@@ -64,7 +64,7 @@ static class GreyboxTests
         foreach (var p in plan)
             Pruefe.Gleich(null, w.Bauen.PlatzVerboten(p.Befehl()), $"{p.Art} in {p.Zone} bei {p.X}/{p.Z}, {p.Grad}°");
         foreach (var p in plan.Where(p => p.Art == "Stadthof"))
-            Pruefe.Gleich((Lage.Kern, "K1"), (Karte().ZoneBei(p.X, p.Z)!.Art, p.Zone)); // seit den Häuserzeilen (22.11.2026) im Kern K1, seit 16.11.2026 im Kern K4 (vorher im Hof vor der Westmauer)
+            Pruefe.Gleich((Lage.Kern, "K3"), (Karte().ZoneBei(p.X, p.Z)!.Art, p.Zone)); // seit dem Neubau-Dom (12.12.2026; die Zonen im Kern zählen neu) K3, seit den Häuserzeilen (22.11.2026) im Kern K1, seit 16.11.2026 im Kern K4 (vorher im Hof vor der Westmauer)
 
         var werkstatt = Reich(w, "Haus Esse");
         var n = 0;
