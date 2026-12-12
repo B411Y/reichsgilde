@@ -1,5 +1,5 @@
 ﻿<#
-Macht einrichten.ps1 rückgängig: Ordner aus dem Benutzer-PATH nehmen, Desktop-Verknüpfung löschen.
+Macht einrichten.ps1 rückgängig: Ordner aus dem Benutzer-PATH nehmen, Desktop-Verknüpfungen löschen.
 Logdatei und Sperrdatei in %LOCALAPPDATA%\Reichsgilde bleiben unberührt.
 #>
 . (Join-Path $PSScriptRoot 'gemeinsam.ps1')
@@ -17,12 +17,14 @@ if ($rest.Count -ne $eintraege.Count) {
     Write-Output 'PATH: war nicht eingetragen. Nichts geändert.'
 }
 
-$lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Reichsgilde – PC zurückholen.lnk'
-if (Test-Path -LiteralPath $lnk) {
-    Remove-Item -LiteralPath $lnk -Force
-    Write-Output "Verknüpfung: gelöscht ($lnk)."
-} else {
-    Write-Output 'Verknüpfung: war nicht vorhanden. Nichts geändert.'
+foreach ($name in 'Reichsgilde – PC zurückholen.lnk', 'Reichsgilde – 1 Stunde freigeben.lnk') {
+    $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) $name
+    if (Test-Path -LiteralPath $lnk) {
+        Remove-Item -LiteralPath $lnk -Force
+        Write-Output "Verknüpfung: gelöscht ($lnk)."
+    } else {
+        Write-Output "Verknüpfung: war nicht vorhanden ($name). Nichts geändert."
+    }
 }
 
 Schreibe-Log "entfernt ($ordner)"
