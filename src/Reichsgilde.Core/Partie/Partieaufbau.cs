@@ -41,6 +41,9 @@ namespace Reichsgilde.Core.Partie;
 /// <see cref="Kopfkatalog.Spanne"/>); was fehlt, bleibt gewürfelt, das verdeckte Allel immer. Null = alles gewürfelt.</param>
 /// <param name="Hautfarbe">Charaktereditor, Schalter „Alle Farben erlauben“: freie Hautfarbe statt der Hautgene, nur am Oberhaupt, wird nicht
 /// vererbt. Null = Schalter aus. Unabhängig von allen dreien gilt <paramref name="Aussehen"/> weiter für das gemalte Porträt.</param>
+/// <param name="Bart">Charaktereditor: Bart des Oberhaupts (<see cref="Bartform.Kennung"/> oder <see cref="Bartkatalog.KeinBart"/>, Regel
+/// <see cref="Bartkatalog.Verboten"/>); null = aus den Genen wie bisher. Nur am Oberhaupt, wird nicht vererbt.</param>
+/// <param name="Bartfarbe">Charaktereditor: Bartfarbe des Oberhaupts im Rahmen der Haargene seines Volkes; null = aus den Haargenen.</param>
 public sealed record NeuePartie(
     string Familienname = "Hammerschmid",
     double? Startvermoegen = null,
@@ -61,7 +64,9 @@ public sealed record NeuePartie(
     IReadOnlyList<Startort>? Startorte = null,
     int? Kopf = null,
     IReadOnlyList<Genwert>? Gene = null,
-    Hautfarbe? Hautfarbe = null);
+    Hautfarbe? Hautfarbe = null,
+    string? Bart = null,
+    Bartfarbe? Bartfarbe = null);
 
 /// <summary>Wie der KI-Rivale spielt – im Menü als Schwierigkeit wählbar.</summary>
 public enum KiCharakter
@@ -181,6 +186,8 @@ public static class Partieaufbau
             throw new ArgumentException(unpassend);
         if (Kopfkatalog.Verboten(Erbgutvorlage.Standard, neu.Volk, neu.Geschlecht, neu.Kopf, neu.Gene, neu.Hautfarbe) is { } kopffehler)
             throw new ArgumentException(kopffehler);
+        if (Bartkatalog.Verboten(Erbgutvorlage.Standard, neu.Volk, neu.Geschlecht, neu.Bart, neu.Bartfarbe) is { } bartfehler)
+            throw new ArgumentException(bartfehler);
         var startArt = daten.Berufe.TryGetValue(neu.Beruf, out var startberuf) ? startberuf.Werkstatt
             : neu.Beruf == "Schmied" ? Betriebsart.Giesserei // ältere Daten ohne „berufe"
             : throw new ArgumentException($"Den Beruf „{neu.Beruf}“ gibt es nicht.");
@@ -218,7 +225,7 @@ public static class Partieaufbau
         {
             w.Familien.Gruenden(spieler, neu.Volk, neu.Geschlecht, neu.Vorname, glaube: neu.Glaube, aussehen: neu.Aussehen,
                 zuege: neu.ZugWurf is { } zugWurf ? Partiebesetzung.SpielerZuege(daten, einstellungen.Zufallsstartwert, neu.Volk, zugWurf) : null);
-            w.Familien.KopfWaehlen(spieler, neu.Kopf, neu.Gene, neu.Hautfarbe);
+            w.Familien.KopfWaehlen(spieler, neu.Kopf, neu.Gene, neu.Hautfarbe, neu.Bart, neu.Bartfarbe);
         }
         // Erst nach der Familie, damit die Arbeiter das Volk des Hauses kennen (Einstellen würfelt nicht mit dem Zufall der Partie).
         // Mit „personal“ (PR #224) beginnt jedes Haus mit Anfängern (Lehrlingen), sonst mit zwei Gesellen wie früher; wie viele, sagt

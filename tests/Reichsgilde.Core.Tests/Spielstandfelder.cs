@@ -38,7 +38,7 @@ static class Spielstandfelder
     }
 
     /// <summary>
-    /// Kopfform und freie Hautfarbe aus dem Charaktereditor (02.12.2026): nur für den 3D-Kopf, die Simulation liest sie nie. Entfernt sie nur
+    /// Kopfform, freie Hautfarbe, Bart und Bartfarbe aus dem Charaktereditor (02.12.2026, H2 12.12.2026): nur für den 3D-Kopf, die Simulation liest sie nie. Entfernt sie nur
     /// an Personen (Objekte mit Vorname und Geburtsjahr) – ein gleichnamiges Feld anderswo bleibt im Vergleich.
     /// </summary>
     public static void OhneEditorkopf(JsonNode? knoten)
@@ -50,6 +50,8 @@ static class Spielstandfelder
                 {
                     o.Remove("Kopf");
                     o.Remove("Hautfarbe");
+                    o.Remove("Bart");
+                    o.Remove("Bartfarbe");
                 }
                 foreach (var (_, wert) in o) OhneEditorkopf(wert);
                 break;

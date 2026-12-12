@@ -30,6 +30,15 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 - **Bartwuchs** 0 bis 100 %.
 - **Zahnpflege** in gleichmäßigen Stufen 0 / 0,25 / 0,5 / 0,75 / 1.
 
+## Bart
+
+Stand 12.12.2026: Der Kern merkt sich Bart, Bartfarbe, Haarfarbe und Bartwuchs des eigenen Charakters; der Reiter „Bart“ im Editor und die Bärte in der 3D-Vorschau kommen in den nächsten Schritten.
+
+- **Wer Bart trägt:** die Männer der Menschen, Zwerge und Halblinge, und jeder dieser Männer darf jeden Männerbart wählen. Von den Frauen tragen nur Zwerginnen Bart. Elben tragen nie Bart, weder Männer noch Frauen. „Kein Bart“ geht für alle.
+- **Die Bärte:** Vollbart mit Goldzöpfen, Kurzbart, Bartzopf, Gabelbart, Menschen-Vollbart, Schnurrbart, Menschen-Kurzbart, Kinnbart, Halbling-Kurzbart, Halbling-Koteletten und für Zwerginnen der Zwerginnen-Kurzbart.
+- **Bartfarbe** ist ein eigener Wert neben der Haarfarbe, im Farbrahmen der Haare des Volkes. Wer keine wählt, bekommt die Farbe seiner Haare.
+- Bart und Bartfarbe gehören nur dem eigenen Charakter; Kinder erben sie nicht. Alle anderen Figuren bekommen ihren Bart weiter aus dem Erbgut.
+
 ## Farben
 
 - Haar, Bart, Augen und Haut werden über einen **Farbkreis** gewählt, dazu ein Regler für die Helligkeit und Schnellwahl-Felder mit natürlichen Tönen.
