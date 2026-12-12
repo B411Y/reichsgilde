@@ -442,7 +442,7 @@ public sealed partial class Kartenentwurf
     /// <summary>
     /// Die Kapazitätsprüfung dieses Entwurfs (<see cref="Kapazitaetspruefung"/>) – aus dem Zwischenspeicher, bis sich ein Gebäude, ein Weg oder
     /// eine Bauzone ändert (davon und – über die Startgebäude an den Fronten, <see cref="Startfrontrechnung"/> – von den Mauern hängt sie ab; in Köln 5–10 ms,
-    /// dazu einmal rund 250 ms für die Fronten). Neu gerechnet wird mit dem Vorrat des letzten Laufs (<see cref="Abstandsvorrat"/>:
+    /// dazu nach jeder solchen Änderung die Fronten: 28–50 ms, in den ersten Läufen eines Prozesses 250–430 ms). Neu gerechnet wird mit dem Vorrat des letzten Laufs (<see cref="Abstandsvorrat"/>:
     /// die Abstände zur Straße nur in der Nähe geänderter Wege); die volle Prüfung rechnet sie in Häppchen (<see cref="KapazitaetSchritte"/>), wer sie
     /// hier fragt, bekommt den Rest in einem Zug.
     /// </summary>

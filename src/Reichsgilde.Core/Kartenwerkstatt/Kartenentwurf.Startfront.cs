@@ -11,13 +11,14 @@ namespace Reichsgilde.Core.Kartenwerkstatt;
 //  auf dem Raster, 4 Häuser an den Fronten). Jetzt fragt sie hier nach der dichten Aufstellung des Startortloses: dieselbe Rechnung, dieselbe
 //  Zahl wie Startortlos.Haeuser.
 //
-//  Die Rechnung ist teuer (Köln rund 250 ms: Karte schreiben und lesen, Fronten, Stellen für Wohnhaus und Werkstatt). Darum
+//  Die Rechnung ist teuer (Karte schreiben und lesen, Fronten, Stellen für Wohnhaus und Werkstatt; Köln, Release: in den ersten vier bis
+//  sechs Läufen eines Prozesses 250–430 ms, danach – wenn die Laufzeit die Rechnung optimiert hat – 28–50 ms). Darum
 //    • merkt der Entwurf das Ergebnis, bis sich etwas ändert, wovon die Fronten abhängen (Gebäude, Wege, Bauzonen, Lage-Gebiete, Mauern,
 //      Startbelegung, Wirtschaftsdaten) – Boden, Gelände, Natur, Felsen und Wasser ändern sie nicht (die Fronten kennen keine Höhen),
 //    • läuft sie in vier Häppchen (schreiben, lesen, Fronten, Stellen), damit die Kartenwerkstatt zwischen ihnen ein Bild zeichnen kann.
 //
-//  Ohne Wirtschaftsdaten, ohne Abschnitt „zeilen“ oder wenn der Kern die Karte nicht liest, gibt es kein Ergebnis (null): Dann setzt die
-//  Kapazitätsprüfung die Startgebäude wie bisher auf das Raster.
+//  Ohne Wirtschaftsdaten, ohne Abschnitt „zeilen“, wenn der Kern die Karte nicht liest oder die Rechnung an einer Ausnahme scheitert, gibt es
+//  kein Ergebnis (null): Dann setzt die Kapazitätsprüfung die Startgebäude wie bisher auf das Raster.
 // ═════════════════════════════════════════════════════════════════════════════
 
 public sealed partial class Kartenentwurf
@@ -78,23 +79,48 @@ public sealed partial class Kartenentwurf
         }
         StartfrontLaeufe++;
         // Die Karte, wie der Kern sie liest – ohne die Höhen (die Fronten und das Bauwesen fragen sie nicht; das Schreiben der Höhen kostet in Köln 50 ms)
-        var knoten = ZuJsonKnoten();
-        knoten.Remove("hoehen");
-        var text = knoten.ToJsonString();
+        // Jedes Stück fängt jede Ausnahme (wie Startnetz und Ladeprobe über Geschuetzt): Ein halb fertiger Entwurf darf die Kartenprüfung und die
+        // Kartenwerkstatt nicht abbrechen. Dann gibt es kein Ergebnis (null), und die Startgebäude stehen wie bisher auf dem Raster.
+        string? text = null;
+        var ok = Versuch(() =>
+        {
+            var knoten = ZuJsonKnoten();
+            knoten.Remove("hoehen");
+            text = knoten.ToJsonString();
+        });
         yield return teil;
         Stadtkarte? karte = null;
-        try { karte = Stadtkarte.AusJson(text, Katalog); }
-        catch (Exception ex) when (ex is KartenFehler or ArgumentException or InvalidOperationException or FormatException or System.Text.Json.JsonException) { }
+        ok = ok && Versuch(() => karte = Stadtkarte.AusJson(text!, Katalog));
         yield return teil;
-        if (karte is null || !Startortlos.IstAktiv(karte, daten))
+        if (!ok || karte is null || !Startortlos.IstAktiv(karte, daten))
         {
             _startfront = (true, null); // der Kern liest die Karte nicht (Regelfehler; die Prüfung meldet das an anderer Stelle) oder baut hier nicht
             yield break;
         }
-        _ = karte.Fronten; // die Straßenfronten (in Köln knapp die Hälfte der Zeit) – einmal je Karte, das Los fragt sie gleich wieder
+        // die Straßenfronten (in Köln knapp die Hälfte der Zeit) – einmal je Karte, das Los fragt sie gleich wieder
+        if (!Versuch(() => _ = karte.Fronten))
+        {
+            _startfront = (true, null);
+            yield break;
+        }
         yield return teil;
-        _startfront = (true, Startortlos.DichteFlaechen(karte, daten));
+        IReadOnlyList<Startflaechen>? flaechen = null;
+        _startfront = (true, Versuch(() => flaechen = Startortlos.DichteFlaechen(karte, daten)) ? flaechen : null);
         yield return teil;
+    }
+
+    /// <summary>Führt ein Stück der Rechnung aus; falsch nach einer Ausnahme (gleich welcher Art).</summary>
+    private static bool Versuch(Action tun)
+    {
+        try
+        {
+            tun();
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     /// <summary>Das gemerkte Ergebnis gilt nicht mehr (auch ein halber Lauf fängt neu an).</summary>

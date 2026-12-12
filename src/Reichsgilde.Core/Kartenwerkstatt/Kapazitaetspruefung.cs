@@ -78,7 +78,9 @@ public static class Kapazitaetspruefung
 
     /// <summary>
     /// Prüft die Karte. <paramref name="schwere"/>: wie schwer es wiegt, wenn die Pflicht nicht passt (Köln: Fehler, neue Karten: Hinweis).
-    /// Die Reserve steht nur im Bericht. Rechnet alles neu; die Kartenwerkstatt fragt <see cref="Kartenentwurf.Kapazitaetsrechnung"/> (mit Vorrat).
+    /// Die Reserve steht nur im Bericht. Rechnet Zonen, Abstände und Plätze neu (ohne Vorrat); die Startgebäude an den Fronten nimmt sie aus dem
+    /// Zwischenspeicher des Entwurfs (<see cref="Kartenentwurf.Startfrontrechnung"/>). Die Kartenwerkstatt fragt
+    /// <see cref="Kartenentwurf.Kapazitaetsrechnung"/> (mit Vorrat).
     /// </summary>
     public static Kapazitaet Pruefen(Kartenentwurf e, Schwere schwere = Schwere.Fehler)
     {
