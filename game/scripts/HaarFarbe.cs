@@ -25,12 +25,31 @@ public static class HaarFarbe
         return PortraetAnzeige.Farbe(haar);
     }
 
-    /// <summary>Bartfarbe (sRGB): etwas dunkler als das Kopfhaar, mit „haar_rot“ röter; graues Haar bleibt grau (Regel wie <c>ProbeBartton</c>, Bartfarbe als eigener Wert folgt in H2).</summary>
+    /// <summary>Bartfarbe (sRGB): eine Spur dunkler als das Kopfhaar, mit „haar_rot“ etwas röter (Regel wie <c>ProbeBartton</c>, aber milder: Blond bleibt blond); graues Haar bleibt grau. Bartfarbe als eigener Wert folgt in H2.</summary>
     public static Color Bart(Color haar, Erbgut erbgut)
     {
-        if (haar == Grau) return new Color(haar.R * 0.92f, haar.G * 0.92f, haar.B * 0.92f);
+        if (haar == Grau) return new Color(haar.R * 0.95f, haar.G * 0.95f, haar.B * 0.95f);
         var rot = erbgut.SichtbarerWert("haar_rot") / 255f;
-        return new Color(Math.Min(1f, haar.R * (0.88f + 0.30f * rot)), haar.G * (0.76f - 0.10f * rot), haar.B * (0.68f - 0.14f * rot));
+        return new Color(Math.Min(1f, haar.R * (0.93f + 0.10f * rot)), haar.G * (0.90f - 0.05f * rot), haar.B * (0.86f - 0.08f * rot));
+    }
+
+    /// <summary>
+    /// Werte des Haar-Materials wie in der Werkstatt (<c>_haar_material</c>, Bühne z_m1): die Vorgaben der Shader sind die TressFX-Vorgaben und liefern unter dem Spiel-Licht
+    /// fast schwarzes Haar (<c>k_diffuse</c> 0,07 statt 0,30). Gilt für <c>haar_strand</c> und <c>haar_strand_sb</c>.
+    /// </summary>
+    public static void WerkstattWerte(ShaderMaterial m)
+    {
+        m.SetShaderParameter("tip_percentage", 0.5f);
+        m.SetShaderParameter("fiber_radius", 0.0008f);
+        m.SetShaderParameter("fiber_ratio", 0.4f);
+        m.SetShaderParameter("tip_fade", 0.3f);
+        m.SetShaderParameter("k_diffuse", 0.30f);
+        m.SetShaderParameter("k_spec1", 0.01f);
+        m.SetShaderParameter("spec_exp1", 30.0f);
+        m.SetShaderParameter("k_spec2", 0.03f);
+        m.SetShaderParameter("spec_exp2", 12.0f);
+        m.SetShaderParameter("root_shadow", 0.4f);
+        m.SetShaderParameter("color_variation", 0.2f);
     }
 
     /// <summary>Die Farbe, wie die Shader sie erwarten: linear.</summary>

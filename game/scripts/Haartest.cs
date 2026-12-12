@@ -36,21 +36,32 @@ public partial class Haartest : Node
         var strang = int.TryParse(_optionen.GetValueOrDefault("haarstrang", "1200"), out var s) ? Math.Clamp(s, 50, 4000) : 1200;
         var verlauf = _optionen.GetValueOrDefault("haarverlauf", "0") == "1";
 
+        // Licht und Himmel wie die Werkstatt („Spiel-Licht“, buehne.gd _umgebung): Filmic, Umgebungslicht (0,75, 0,75, 0,80) × 0,5, Sonne 1,3 aus (−50°, −25°)
+        var himmel = new ProceduralSkyMaterial
+        {
+            SkyTopColor = new Color(0.30f, 0.50f, 0.85f), SkyHorizonColor = new Color(0.68f, 0.78f, 0.90f),
+            GroundHorizonColor = new Color(0.68f, 0.78f, 0.90f), GroundBottomColor = new Color(0.35f, 0.32f, 0.28f),
+        };
         AddChild(new WorldEnvironment
         {
             Environment = new Godot.Environment
             {
-                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.20f, 0.21f, 0.23f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.55f, 0.55f, 0.6f), AmbientLightEnergy = 0.6f,
+                BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = himmel }, TonemapMode = Godot.Environment.ToneMapper.Filmic,
+                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.75f, 0.75f, 0.80f), AmbientLightEnergy = 0.5f,
+                ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled,
             },
         });
-        AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-35, 25, 0), ShadowEnabled = true, LightEnergy = 1.1f });
+        AddChild(new DirectionalLight3D
+        {
+            RotationDegrees = new Vector3(-50, -25, 0), LightColor = new Color(1.0f, 0.97f, 0.9f), LightEnergy = 1.3f,
+            ShadowEnabled = true, DirectionalShadowMaxDistance = 6, ShadowBias = 0.01f,
+        });
 
-        // Obere Reihe: Haarfarben aus dem Aussehen (Haarfarbe-Aufzählung), Bart eine Spur dunkler
-        var farben = new[] { Haarfarbe.Schwarz, Haarfarbe.Braun, Haarfarbe.Blond, Haarfarbe.Rot };
+        // Obere Reihe: die vier Haarfarben der Werkstatt (dunkelbraun, rot, blond, grau; dort ist die Bartfarbe die Haarfarbe selbst) für den Farbvergleich mit Werkstatt v7
+        var farben = new[] { new Color(0.459f, 0.240f, 0.109f), new Color(0.62f, 0.20f, 0.07f), new Color(0.80f, 0.62f, 0.32f), new Color(0.60f, 0.60f, 0.60f) };
         var strand = BartMaterial(strang, verlauf);
         for (var i = 0; i < Eimer; i++)
-            KopfMitBart(new Vector3((i - 1.5f) * 0.62f, 1.7f, 0), i, strang, strand, HaarFarbe.Bart(PortraetAnzeige.Farbe(farben[i]), FigurenBaukasten.ErbgutFuer(Volk.Zwerg, 1)));
+            KopfMitBart(new Vector3((i - 1.5f) * 0.62f, 1.7f, 0), i, strang, strand, farben[i]);
 
         // Zweite Reihe: Farbe nach Gen (Zwerge 1–4)
         var genFarben = new List<Color>();
@@ -108,6 +119,7 @@ public partial class Haartest : Node
         m.SetShaderParameter("positions", PositionsTextur(strang, versatz ?? Vector3.Zero));
         m.SetShaderParameter("strand_uvs", UvTextur(strang * Eimer));
         m.SetShaderParameter("verts_per_strand", Punkte);
+        HaarFarbe.WerkstattWerte(m);
         m.SetShaderParameter("korrektur", 0.0f);   // keine Haut-Korrektur: es gibt weder Ankerdaten noch Kopfnetz
         m.SetShaderParameter("verlauf_an", verlauf ? 1.0f : 0.0f);
         return m;
