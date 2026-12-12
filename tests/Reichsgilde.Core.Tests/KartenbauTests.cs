@@ -98,7 +98,7 @@ static class KartenbauTests
                 // seit den Startgebäuden an den Straßenfronten (11.12.2026, wie das Startortlos; die Greybox hat dort nur Platz für 4 Häuser, also ein Befund mehr):
                 // Köln vorher 0 / 100 / 2.584 / −16.396.698, Greybox 2 / 81 / 1.676 / −8.869.180, Probestadt 0 / 100 / 2.584 / 5.660.104, Messstadt 0 / 100 / 2.584 / −18.036.675
                 // seit dem Neubau-Dom in der Greybox (Paket 3 der Dome, 12.12.2026): Greybox vorher 3 / 77 / 1.522 / −8.045.581
-                ("koeln", 0, 100, 2488, -29638848L), ("greybox", 3, 76, 1492, -6475669L), ("probestadt", 0, 100, 2488, -450744L), ("messstadt", 0, 100, 2488, -13824126L),
+                ("koeln", 0, 100, 2488, -29638848L), ("greybox", 3, 76, 1492, -6475669L), ("probestadt", 0, 99, 2432, -2453200L), ("messstadt", 0, 100, 2488, -12538926L),
             };
             var gemessen = erwartet.Select(x =>
             {

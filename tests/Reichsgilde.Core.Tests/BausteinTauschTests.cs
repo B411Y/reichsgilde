@@ -25,22 +25,22 @@ static class BausteinTauschTests
         yield return ("Baustein tauschen: Kennung, Name, Lage und Stelle in der Liste bleiben, die Fläche ist die des neuen Bausteins; Rückgängig; unbekannter Baustein und Natur werden abgewiesen", () =>
         {
             var e = Oeffnen("probestadt");
-            var kirche = e.Gebaeude.First(g => g.Katalog == "kirche");
+            var kirche = e.Gebaeude.First(g => g.Katalog == "dom_evangelisch"); // seit Köln P1 (K1) trägt die Probestadt den evangelischen Dom statt der Kirche
             var (kennung, name, x, z, drehung, stelle) = (kirche.Kennung, kirche.Name, kirche.X, kirche.Z, kirche.Drehung, e.Gebaeude.ToList().IndexOf(kirche));
             var vorher = e.ZuJson();
-            e.BausteinSetzen(kennung, "dom_evangelisch");
+            e.BausteinSetzen(kennung, "dom_katholisch");
             var neu = e.GebaeudeMit(kennung)!;
-            Pruefe.Gleich(("dom_evangelisch", name, x, z, drehung, stelle), (neu.Katalog, neu.Name, neu.X, neu.Z, neu.Drehung, e.Gebaeude.ToList().IndexOf(neu)));
-            Pruefe.Wahr(neu.Baustein is { Kennung: "dom_evangelisch" } && neu.Groesse is (20, 38), $"Baustein {neu.Baustein?.Kennung}, Größe {neu.Groesse}");
-            Pruefe.Wahr(e.ZuJson().Contains("\"katalog\": \"dom_evangelisch\""), "geschrieben");
+            Pruefe.Gleich(("dom_katholisch", name, x, z, drehung, stelle), (neu.Katalog, neu.Name, neu.X, neu.Z, neu.Drehung, e.Gebaeude.ToList().IndexOf(neu)));
+            Pruefe.Wahr(neu.Baustein is { Kennung: "dom_katholisch" } && neu.Groesse is (20, 38), $"Baustein {neu.Baustein?.Kennung}, Größe {neu.Groesse}");
+            Pruefe.Wahr(e.ZuJson().Contains("\"katalog\": \"dom_katholisch\""), "geschrieben");
             Pruefe.Wahr(e.Rueckgaengig(), "Rückgängig");
             Pruefe.Gleich(vorher, e.ZuJson());
             // derselbe Baustein noch einmal: kein Schritt
             var schritte = e.Geschichte.KannRueckgaengig;
-            e.BausteinSetzen(kennung, "kirche");
+            e.BausteinSetzen(kennung, "dom_evangelisch");
             Pruefe.Gleich(schritte, e.Geschichte.KannRueckgaengig);
             Pruefe.Wirft(() => e.BausteinSetzen(kennung, "gibt_es_nicht"));
-            Pruefe.Wirft(() => e.BausteinSetzen("gibt_es_nicht", "dom_evangelisch"));
+            Pruefe.Wirft(() => e.BausteinSetzen("gibt_es_nicht", "dom_katholisch"));
             Pruefe.Wirft(() => e.BausteinSetzen(kennung, "stadtmauer")); // eine Mauer steht nicht unter gebaeude
         });
 

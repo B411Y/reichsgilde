@@ -20,13 +20,13 @@
   {"kennung": "Zollstelle", "katalog": "zollstelle", "name": "Zollstelle", "punkt": [54, -24], "drehung": 270},
   {"kennung": "Stapelhaus", "katalog": "stapelhaus", "name": "Stapelhaus", "punkt": [50, 30], "drehung": 270},
   {"kennung": "Rheinkran", "katalog": "rheinkran", "name": "Rheinkran", "punkt": [54, 56], "drehung": 270},
-  {"kennung": "Kraeutergarten1", "katalog": "kraeutergarten", "name": "Kräutergarten am Bach", "punkt": [-218.95, 23.25], "drehung": 186.5, "betrieb": "Kräutergarten am Bach"},
+  {"kennung": "Kraeutergarten1", "katalog": "kraeutergarten", "name": "Kräutergarten am Bach", "punkt": [270.35, -24.2], "drehung": 9, "betrieb": "Kräutergarten am Bach"},
   {"kennung": "Bauernhof1", "katalog": "bauernhof", "name": "Bauernhof", "punkt": [218.8, 205.55], "drehung": 294.7, "betrieb": "Bauernhof Mommersloch"},
   {"kennung": "Kraeutergarten2", "katalog": "kraeutergarten", "name": "Kräutergarten", "punkt": [7.7, 234.05], "drehung": 279, "betrieb": "Kräutergarten Gryn"},
-  {"kennung": "Holzschlag1", "katalog": "holzschlag", "name": "Holzschlag im Eichenforst", "punkt": [-364.45, -108.95], "drehung": 167.6, "betrieb": "Holzschlag im Eichenforst"},
+  {"kennung": "Holzschlag1", "katalog": "holzschlag", "name": "Holzschlag im Eichenforst", "punkt": [147.05, -103.3], "drehung": 101, "betrieb": "Holzschlag im Eichenforst"},
   {"kennung": "Holzschlag2", "katalog": "holzschlag", "name": "Holzschlag", "punkt": [207.4, 179.65], "drehung": 287.9, "betrieb": "Holzschlag Hardevust"},
   {"kennung": "Bauernhof2", "katalog": "bauernhof", "name": "Bauernhof an der Mühle", "punkt": [-11.75, -182.4], "drehung": 277.6, "betrieb": "Bauernhof an der Mühle"},
-  {"kennung": "Steinbruch1", "katalog": "steinbruch", "name": "Steinbruch am Felsenhang", "punkt": [-259.35, 221.85], "drehung": 228.7, "betrieb": "Steinbruch am Felsenhang"},
+  {"kennung": "Steinbruch1", "katalog": "steinbruch", "name": "Steinbruch am Felsenhang", "punkt": [198.25, 142.55], "drehung": 280.8, "betrieb": "Steinbruch am Felsenhang"},
   {"kennung": "Steinbruch2", "katalog": "steinbruch", "name": "Steinbruch", "punkt": [188.25, 208.15], "drehung": 113, "betrieb": "Steinbruch Lyskirchen"},
   {"kennung": "Duftgarten1", "katalog": "duftgarten", "name": "Duftgarten am Lavendelhang", "punkt": [4.4, 214.15], "drehung": 279.8, "betrieb": "Duftgarten am Lavendelhang"},
   {"kennung": "Wachturm1", "katalog": "wachturm", "name": "Wachturm an der Landstraße", "punkt": [-15, 237.65], "drehung": 99, "betrieb": "Wachturm an der Landstraße"},
@@ -546,8 +546,8 @@
    "kennung": "U2",
    "art": "umland",
    "flaeche": [
-    [-330, 26], [-318, 26], [-318, 24], [-230, 24], [-230, 32], [-228, 32], [-228, 34], [-216, 34], [-216, 32], [-208, 32], [-208, 24], [-204, 24], [-204, 38], [-216, 38], [-216, 40],
-    [-232, 40], [-232, 42], [-250, 42], [-250, 44], [-266, 44], [-266, 46], [-282, 46], [-282, 48], [-298, 48], [-298, 50], [-314, 50], [-314, 52], [-330, 52]
+    [-330, 26], [-318, 26], [-318, 24], [-204, 24], [-204, 38], [-216, 38], [-216, 40], [-232, 40], [-232, 42], [-250, 42], [-250, 44], [-266, 44], [-266, 46], [-282, 46], [-282, 48],
+    [-298, 48], [-298, 50], [-314, 50], [-314, 52], [-330, 52]
    ],
    "berechnet": true
   },
@@ -586,8 +586,8 @@
    "art": "umland",
    "flaeche": [
     [184, 126], [198, 126], [198, 124], [206, 124], [206, 110], [208, 110], [208, 112], [210, 112], [210, 124], [212, 124], [212, 134], [214, 134], [214, 144], [216, 144], [216, 170],
-    [214, 170], [214, 166], [210, 166], [210, 168], [204, 168], [204, 170], [194, 170], [194, 166], [192, 166], [192, 158], [190, 158], [190, 150], [188, 150], [188, 138], [186, 138],
-    [186, 128], [184, 128]
+    [214, 170], [214, 166], [210, 166], [210, 168], [204, 168], [204, 170], [194, 170], [194, 166], [192, 166], [192, 158], [190, 158], [190, 154], [204, 154], [204, 152], [210, 152],
+    [210, 144], [208, 144], [208, 134], [206, 134], [206, 130], [200, 130], [200, 132], [188, 132], [188, 134], [186, 134], [186, 128], [184, 128]
    ],
    "berechnet": true
   },
@@ -1058,9 +1058,9 @@
  },
  "kamera": {"punkt": [37, 110], "zoom": 130, "drehung": 0},
  "vorkommen": [
-  {"kennung": "Hz1", "betrieb": "Holzschlag", "punkt": [-364.45, -108.95]},
+  {"kennung": "Hz1", "betrieb": "Holzschlag", "punkt": [147.05, -103.3]},
   {"kennung": "Hz2", "betrieb": "Holzschlag", "punkt": [207.4, 179.65]},
-  {"kennung": "St1", "betrieb": "Steinbruch", "punkt": [-259.35, 221.85]},
+  {"kennung": "St1", "betrieb": "Steinbruch", "punkt": [198.25, 142.55]},
   {"kennung": "St2", "betrieb": "Steinbruch", "punkt": [188.25, 208.15]},
   {"kennung": "M1", "betrieb": "Mine", "punkt": [259.55, 5.65]},
   {"kennung": "M2", "betrieb": "Mine", "punkt": [160.45, -185.85]},
