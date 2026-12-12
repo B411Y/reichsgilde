@@ -42,6 +42,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
+### Köln: Bett des Duffesbachs bis zum Rhein (Branch phase5/wasser-empfehlungen, 09.12.2026)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bett | Auf Empfehlung der Darstellung (Nutzer: „W1 bis W5 komplett Empfehlung“) bekommt `tools/Kartenbau/Staedte/Koeln.cs` die Methode `DuffesbachBett`: sechs Ebnungen (Radius 6 m, Zielhöhe 0 bis −0,62 m) entlang der letzten 30 m vor dem Rhein (x 30 bis 54, z etwa 167); der Kern rechnet daraus den Spiegel −0,97 m an der Mündung (Rhein −1,00 m, vorher −0,45 m). `game/karten/koeln.json` und die drei Vorschaubilder sind mit `bauen koeln --ueberschreiben` neu geschrieben. Prüfung weiter 0 Fehler, 3 Hinweise. | 09.12.2026 |
+
 Die Kartenregeln selbst stehen in `docs/LEVELDESIGN.md`.
 
 ### Köln wählbar (Nutzer 02.12.2026)

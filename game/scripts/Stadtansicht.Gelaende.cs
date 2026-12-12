@@ -302,10 +302,12 @@ public partial class Stadtansicht
     /// Wo Figuren und Karren stehen: die Höhe des Bodens, auf einer Grundfläche mit Fundament (Marktplatz, Hof, Haus) die Höhe des Fußbodens. Ohne
     /// Gelände immer 0.
     /// </summary>
-    private float FussHoehe(float x, float z)
+    private float FussHoehe(float x, float z) => FussHoehe(x, z, true);
+
+    private float FussHoehe(float x, float z, bool waten)
     {
         if (!BodenBewegt) return 0f;
-        if (DeckHoehe(x, z) is { } deck) return deck; // Brücke, Steg, Fähre (Stadtansicht.Wasser.Uebergaenge.cs)
+        if (DeckHoehe(x, z) is { } deck) return waten ? deck - WatTiefe(x, z) : deck; // Brücke, Steg, Fähre (Stadtansicht.Wasser.Uebergaenge.cs); in einer Furt waten Figuren
         if (_fundamente.Count > 0)
         {
             var p = new Vector2(x, z);
@@ -318,7 +320,7 @@ public partial class Stadtansicht
     private float FussHoehe(Vector3 p) => FussHoehe(p.X, p.Z);
 
     /// <summary>Der Punkt mit der Höhe, auf der Figuren und Karren dort stehen.</summary>
-    private Vector3 AufFuss(Vector3 p) => new(p.X, FussHoehe(p.X, p.Z), p.Z);
+    private Vector3 AufFuss(Vector3 p, bool waten = true) => new(p.X, FussHoehe(p.X, p.Z, waten), p.Z);
 
     // ═════════════════════════════════════════════════════════════════════════
     //  Boden zeichnen

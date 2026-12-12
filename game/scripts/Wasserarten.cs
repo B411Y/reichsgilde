@@ -223,12 +223,19 @@ public static class Wasserarten
         m.SetShaderParameter("normalmap_b_sampler", GD.Load<Texture2D>(NormalB));
         m.SetShaderParameter("uv_sampler", GD.Load<Texture2D>(Stroemungskarte));
         m.SetShaderParameter("foam_sampler", GD.Load<Texture2D>(Schaumbild));
-        m.SetShaderParameter("caustic_sampler", KaustikFeld ?? (_kaustik ??= AtlasZuFeld(GD.Load<Texture2D>(KaustikAtlas))));
+        m.SetShaderParameter("caustic_sampler", KaustikFeld ?? (_kaustik ??= AtlasZuFeld(KaustikAtlas)));
     }
 
-    private static Texture2DArray AtlasZuFeld(Texture2D atlasTextur)
+    /// <summary>
+    /// Schneidet den Atlas in 16 Lagen. Das Bild kommt bevorzugt von der Platte (CPU): Texture2D.GetImage liest die Textur von der Grafikkarte
+    /// zurück und stürzte im Wassertest mit dem NVIDIA-Vulkan-Treiber ab (Zugriffsverletzung, Dezember 2026). Nur im exportierten Spiel,
+    /// wo die Quelldatei fehlt, bleibt der Rückweg über die Textur.
+    /// </summary>
+    private static Texture2DArray AtlasZuFeld(string atlasPfad)
     {
-        var atlas = atlasTextur.GetImage();
+        var platte = ProjectSettings.GlobalizePath(atlasPfad);
+        var atlas = System.IO.File.Exists(platte) ? Image.LoadFromFile(platte) : null;
+        atlas ??= GD.Load<Texture2D>(atlasPfad).GetImage();
         atlas.Decompress();
         var lagen = new Godot.Collections.Array<Image>();
         for (var i = 0; i < 16; i++)
