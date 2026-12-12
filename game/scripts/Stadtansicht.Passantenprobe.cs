@@ -1382,7 +1382,7 @@ public partial class Stadtansicht
                 var stelle = vor ? weg : 2 * m.Strecke - weg;
                 var richtung = vor ? m.Richtung : -m.Richtung;
                 var p = m.Anfang + m.Richtung * stelle;
-                p.Y = BodenHoehe(p.X, p.Z);
+                p.Y = FussHoehe(p.X, p.Z); // wie die Einwohner: Brücken tragen, in einer Furt waten die Figuren
                 m.Knoten.Position = p;
                 m.Knoten.Rotation = new Vector3(0, Mathf.Atan2(richtung.X, richtung.Z), 0);
                 BewegungSetzen(m.Figur, m.Art, m.Tempo / ((m.Art == "Tragen" ? TragenTempo : GehenTempo) * m.Figur.Beinfaktor));
@@ -1390,7 +1390,7 @@ public partial class Stadtansicht
             else
             {
                 var p = m.Anfang;
-                p.Y = BodenHoehe(p.X, p.Z);
+                p.Y = FussHoehe(p.X, p.Z); // wie die Einwohner: Brücken tragen, in einer Furt waten die Figuren
                 m.Knoten.Position = p;
                 BewegungSetzen(m.Figur, m.Art);
             }

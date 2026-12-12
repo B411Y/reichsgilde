@@ -2884,3 +2884,46 @@ Gemessen auf main 07372497 + Zweig phase5/haeuserzeilen-fertig, jeweils `messen 
 | Greybox | 0,81 → 0,86 → 0,86 | 0,91 → 0,93 → 0,93 | 65.925 / 56.482 → 66.596 / 58.604 | 0 |
 
 In Köln griff der Rückfall nie (81 Frontstellen für eine Werkstatt). In der Greybox (9 Frontstellen, 5 ohne Abriss-Geld) baute die KI vorher gelegentlich auf dem Raster abseits der Straßen; ohne das wartet sie auf eine Stelle an der Front und steht nach 20 Jahren etwas besser da. Schritt 2 (Oberfläche) und Schritt 3 ändern die gemessenen Partien nicht.
+
+## Köln-Plan P1: Wirtschaftsmessung Köln, Greybox mit Neubau-Dom (Datenversion 107, 12.12.2026)
+
+Gemessen auf main 32cde090 + Zweig `phase5/koeln-p1` (30 Startwerte, 20 Jahre). Geändert ist kein Wert der Wirtschaft: Datenversion 107 trägt nur die Blitz-Schlüssel der Neubau-Dome nach (`dom_katholisch`, `dom_evangelisch`, Werte wie `dom`); die Kapazitätsprüfung an den Fronten gehört nicht zur Simulation. Berichte: `docs/messungen/balancing-2026-12-12-koeln-p1.json`, `balancing-2026-12-12-greybox-dom-vorher.json` und `-nachher.json`.
+
+**Köln** (`messen bericht 20 30 --teile=3,5 --karte=koeln --fairness=koeln`, 90 Partien; Karte unverändert):
+
+| Größe | Wert | zuletzt (main 07372497 + Häuserzeilen) |
+|---|---|---|
+| Startweg im Mittel | 105,3 m (12,2–254,7 m) | 105,3 m |
+| Wirkung des Startwegs auf das Vermögen (Drittel kurz / mittel / lang) | +19,5 % / −1,3 % / −18,2 % | −18 … +19 % |
+| Spieler mit einem Betrieb, Jahr 20 | 27.746 Gulden | 27.807 |
+| Bezugsspieler / KI-Häuser im Mittel | 56.838 / 53.198 | 56.813 / 53.114 |
+| KI ÷ Bezug (Median), „Schwer“ | 0,92 / 1,31 | 0,92 / 1,31 |
+| Bankrott / erloschen | 0 / 1 von 210 | 0 |
+
+**Fahrwege in Köln** (`messen karren koeln` und Karrenweg jedes Umlandbetriebs zum nächsten Markt, Datenversion 107: mindestens 10, höchstens 360 Minuten; die Höchstdauer erreicht der Handkarren bei 238 m, der Pferdekarren bei 191 m, der Große Pferdekarren bei 310 m):
+
+| Betrieb | Karrenweg | Markt | an der Höchstdauer |
+|---|---|---|---|
+| Umland der KI-Häuser (3 gestellt: Holzschlag Hardevust, Kräutergarten Basaltfaust, Steinbruch Brenner) | 168–184 m, im Mittel 176 m | Neumarkt, Heumarkt | 0 von 18 Fahrten |
+| übriges Umland im Süden, Norden und in Deutz (10 Betriebe) | 76–193 m | Alter Markt, Heumarkt, Neumarkt | nur der Bauernhof Mommersloch (193 m) knapp mit dem Pferdekarren |
+| **Kräutergarten am Bach** (Aachener Straße) | 335 m | Alter Markt | mit jedem Karren |
+| **Steinbruch am Felsenhang** (Luxemburger Straße) | 398 m | Heumarkt | mit jedem Karren |
+| **Holzschlag im Eichenforst** (Venloer Straße) | 436 m | Alter Markt | mit jedem Karren |
+| Werkstätten am Start (8) | 17–249 m, im Mittel 144 m | – | 6 von 48 Fahrten (Tischlerei Hardevust 249 m, Tinkturei Basaltfaust 204 m mit dem Pferdekarren) |
+
+**Befund:** Die Kölner Wirtschaft steht wie nach den Häuserzeilen; die Messung ändert keinen Wert. Die drei Liegenschaften zum Kauf im Westen fahren mit jedem Karren die Höchstdauer (360 Minuten je Richtung) – sie sind 1,8- bis 2,3-mal so weit vom Markt wie das übrige Umland. Vor den westlichen Toren liegt kein Ort näher als etwa 190 m an einem der drei Märkte (alle am Rhein und in Deutz); auf ihren Straßen lässt sich das nicht beheben. **Offene Frage an den Nutzer** (Leveldesign): verlegen (Empfehlung: Kräutergarten am Bach an die Bonner Straße beim Duffesbach, Steinbruch und Holzschlag an Neusser Straße oder nach Deutz – dann neu messen), an der Höchstdauer lassen (teure, aber begrenzte Fahrt) oder ein Markt im Westen.
+
+**Greybox mit dem Neubau-Dom** (Paket 3 der Dome; `messen bericht 20 30 --teile=3,5 --karte=greybox --fairness=greybox`, alte gegen neue Karte, je 90 Partien):
+
+| Größe | alte Karte | neue Karte |
+|---|---|---|
+| Startweg im Mittel | 57,4 m | 58,0 m |
+| Wirkung des Startwegs (kurz / mittel / lang) | +22,9 % / −5,7 % / −17,2 % | +19,1 % / −6,2 % / −12,9 % |
+| Spieler mit einem Betrieb, Jahr 20 | 27.564 Gulden | 27.140 |
+| KI-Häuser im Mittel (Start wie der Spieler) | 59.593 | 60.915 |
+| Bürger im Mittel nach | 9,6 Jahren | 9,7 Jahren |
+| Bezugsspieler / KI-Häuser | 66.596 / 58.604 | 64.655 / 58.532 |
+| KI ÷ Bezug (Median), „Schwer“ | 0,86 / 0,93 | 0,89 / 0,95 |
+| Bankrott | 0 | 0 |
+
+Der größere Dom nimmt dem Kern 89 Rasterfelder und zwei Parzellen; die Startorte bleiben bei 4 Häusern. Die Unterschiede liegen in der Streuung der 30 Startwerte (Spieler −1,5 %).

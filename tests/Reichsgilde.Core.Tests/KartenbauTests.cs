@@ -54,17 +54,24 @@ static class KartenbauTests
             Pruefe.Gleich(string.Join("\n", new[]
             {
                 "Stadt-Bauzonen: 10670 Felder, davon fest belegt 0",   // seit den Häuserzeilen (22.11.2026, keine Einwohner- und Kulissenplätze mehr: die Flächen sind Bauzone) 10.670, vorher 8.631 Felder; seit 16.11.2026 ohne die Werkstatt- und Wohnhausplätze (vorher 1.133 Felder unter den 32 alten Plätzen)
-                "Pflicht Werkstatt am Start (Kern und Mauerring): 8 von 8 passen", "Pflicht Wohnhaus am Start (Kern und Mauerring): 8 von 8 passen", // seit 16.11.2026
+                "Pflicht Werkstatt am Start (Straßenfronten in Kern und Mauerring): 8 von 8 passen", "Pflicht Wohnhaus am Start (Straßenfronten in Kern und Mauerring): 8 von 8 passen", // seit 16.11.2026; an den Fronten wie das Startortlos seit 11.12.2026
                 "Pflicht Werkstatt: 16 von 16 passen", // bis 16.11.2026 acht auf freien Hofstellen, acht in den Zonen
                 "Pflicht Ratsherrenhaus: 13 von 13 passen", "Pflicht Einwohner-Bürgerhaus: 3 von 3 passen",
                 "Pflicht Einwohner-Wohnhaus: 40 von 40 passen", "Reserve Stadthof: 4 von 4 passen", "Reserve Stadtpalais: 8 von 8 passen",
-                "Frei nach der Pflicht: 8550 Felder (80%), nach der Reserve: 8086 Felder", // seit den Häuserzeilen 8.550 (80 %) und 8.086, vorher 6.511 (75 %) und 6.047; ohne die Startgebäude 6.983 (82 %) und 6.519, mit den alten Plätzen 6.298 (74 %) und 5.834
+                "Frei nach der Pflicht: 8646 Felder (81%), nach der Reserve: 8182 Felder", // seit den Startgebäuden an den Fronten (11.12.2026; die Häuser an der Front sind schmaler als auf dem Raster) 8.646 und 8.182; seit den Häuserzeilen 8.550 (80 %) und 8.086, vorher 6.511 (75 %) und 6.047; ohne die Startgebäude 6.983 (82 %) und 6.519, mit den alten Plätzen 6.298 (74 %) und 5.834
             }), string.Join("\n", k.Bericht));
             Pruefe.Gleich(0, k.Befunde.Count);
             // Die gesetzten Gebäude: alle 100 aus Pflicht und Reserve (8 + 16 Werkstätten, 8 Wohnhäuser am Start, 56 Häuser der Pflicht, 12 der Reserve); feste keine mehr
             Pruefe.Gleich(100, k.Plaetze.Count(p => p.Art != "fest"));
-            Pruefe.Gleich(24 * 56, k.Plaetze.Where(p => p.Art == "Werkstatt").Sum(p => p.Felder.Count));
-            Pruefe.Gleich(8 * 20, k.Plaetze.Where(p => p.Art == "Wohnhaus").Sum(p => p.Felder.Count));
+            // Die 16 Werkstätten der übrigen Pflicht stehen auf dem Raster (8 × 7 Felder). Die 8 Startwerkstätten und die 8 Startwohnhäuser stehen
+            // seit dem 11.12.2026 an den Straßenfronten (schräg zum Raster, und an der Front so breit wie die Parzelle): je die Felder, deren Mitte
+            // unter dem Haus liegt – höchstens so viele wie auf dem Raster (56 bzw. 20).
+            var werkstaetten = k.Plaetze.Where(p => p.Art == "Werkstatt").ToList();
+            Pruefe.Gleich(16 * 56, werkstaetten.Skip(8).Sum(p => p.Felder.Count));
+            Pruefe.Wahr(werkstaetten.Take(8).All(p => p.Felder.Count is > 28 and <= 56), string.Join(", ", werkstaetten.Take(8).Select(p => p.Felder.Count)));
+            var wohnhaeuser = k.Plaetze.Where(p => p.Art == "Wohnhaus").ToList();
+            Pruefe.Gleich(8, wohnhaeuser.Count);
+            Pruefe.Wahr(wohnhaeuser.All(p => p.Felder.Count is > 10 and <= 20), string.Join(", ", wohnhaeuser.Select(p => p.Felder.Count)));
             Pruefe.Gleich(0, k.Plaetze.Count(p => p.Art == "fest"));
         }),
 
@@ -88,7 +95,10 @@ static class KartenbauTests
                 // Probestadt 0 / 84 / 1.976 / 6.241.256, Messstadt 0 / 84 / 1.976 / −13.917.464
                 // seit den Häuserzeilen (22.11.2026; keine Einwohner- und Kulissenplätze, die Flächen sind Bauzone, nichts fest belegt): Köln vorher 0 / 100 / 2.584 / −1.499.528, Greybox 3 / 46 / 1.319 / −6.144.997,
                 // Probestadt vorher 0 / 100 / 2.584 / −5.967.037, Messstadt 0 / 100 / 2.584 / −28.830.371
-                ("koeln", 0, 100, 2584, -16396698L), ("greybox", 2, 81, 1676, -8869180L), ("probestadt", 0, 100, 2584, 5660104L), ("messstadt", 0, 100, 2584, -18036675L),
+                // seit den Startgebäuden an den Straßenfronten (11.12.2026, wie das Startortlos; die Greybox hat dort nur Platz für 4 Häuser, also ein Befund mehr):
+                // Köln vorher 0 / 100 / 2.584 / −16.396.698, Greybox 2 / 81 / 1.676 / −8.869.180, Probestadt 0 / 100 / 2.584 / 5.660.104, Messstadt 0 / 100 / 2.584 / −18.036.675
+                // seit dem Neubau-Dom in der Greybox (Paket 3 der Dome, 12.12.2026): Greybox vorher 3 / 77 / 1.522 / −8.045.581
+                ("koeln", 0, 100, 2488, -29638848L), ("greybox", 3, 76, 1492, -6475669L), ("probestadt", 0, 99, 2432, -2453200L), ("messstadt", 0, 100, 2488, -12538926L),
             };
             var gemessen = erwartet.Select(x =>
             {
@@ -117,7 +127,7 @@ static class KartenbauTests
             Pruefe.Wahr(Fehler(koeln).Count(b => b.Regel == "kapazitaet") == 6, Liste(Fehler(koeln))); // seit 16.11.2026 mit den zwei Startgebäuden
         }),
 
-        ("Kapazität Köln: unter 150 ms (Release, Median), und die Kartenwerkstatt rechnet sie nur neu, wenn sich Gebäude, Wege oder Bauzonen ändern", () =>
+        ("Kapazität Köln: unter 150 ms (Release, Median), und die Kartenwerkstatt rechnet sie nur neu, wenn sich Gebäude, Wege, Bauzonen oder Mauern ändern", () =>
         {
             var e = Oeffnen("koeln");
             static double Median(Action a)
@@ -138,8 +148,15 @@ static class KartenbauTests
             Pruefe.Wahr(kapazitaet < 150, $"Kapazität {kapazitaet:0.0} ms");
             var vorher = e.Kapazitaetsrechnung();
             Pruefe.Wahr(ReferenceEquals(vorher, e.Kapazitaetsrechnung()), "gespeichert");
+            // Seit dem 11.12.2026 stehen die Startgebäude an den Straßenfronten, und die hängen auch an den Mauern: Eine Mauer rechnet neu – das
+            // Ergebnis bleibt hier dasselbe (nur der Name ist anders). Ein Strich im Boden rechnet nichts neu.
             e.MauerUmbenennen(e.Mauern[0], "Alte Mauer");
-            Pruefe.Wahr(ReferenceEquals(vorher, e.Kapazitaetsrechnung()), "eine Mauer ändert sie nicht");
+            var nachMauer = e.Kapazitaetsrechnung();
+            Pruefe.Wahr(!ReferenceEquals(vorher, nachMauer), "eine Mauer rechnet sie neu");
+            Pruefe.Gleich(string.Join("\n", vorher.Bericht), string.Join("\n", nachMauer.Bericht));
+            vorher = nachMauer;
+            e.BodenMalen(new Bodenpinsel(Bodentextur.Erde, Radius: 3, Kante: 0), new[] { O(-300, -150) });
+            Pruefe.Wahr(ReferenceEquals(vorher, e.Kapazitaetsrechnung()), "ein Strich im Boden ändert sie nicht");
             e.Verschieben(e.Gebaeude[0].Kennung, e.Gebaeude[0].X + 1, e.Gebaeude[0].Z);
             Pruefe.Wahr(!ReferenceEquals(vorher, e.Kapazitaetsrechnung()), "ein Gebäude schon");
         }),

@@ -1,0 +1,7124 @@
+{
+  "bericht": "Balancing-Messung 6",
+  "datum": "2026-12-12",
+  "mainCommit": "32cde090c",
+  "commit": "d5c70efe4",
+  "datenversion": 106,
+  "aufruf": "messen bericht 20 30 --teile=3,5 --karte=koeln --fairness=koeln --parallel=6 --datei=C:/Users/bally/AppData/Local/Temp/claude/s/288573816196/scratchpad/p1/balancing-koeln-p1.json",
+  "parameter": {
+    "jahre": 20,
+    "startwerte": 30,
+    "zufallsstartwerte": "101, 202 … 3030 (s × 101)",
+    "stichjahre": [
+      5,
+      10,
+      20
+    ],
+    "karte": "koeln",
+    "fairnesskarten": [
+      "koeln"
+    ],
+    "teile": [
+      3,
+      5
+    ],
+    "band": "±15 % um das Mittel",
+    "startvermoegen": 4000,
+    "ohneAbschnitt": null,
+    "startplaetze": "gelost",
+    "haerte": "Ueberliefert",
+    "lagen": "alle"
+  },
+  "partien": 90,
+  "partienMitFehler": 0,
+  "startfairness": {
+    "erklaerung": "Greybox und Probestadt (mit --fairness=… auch Köln) mit allen KI-Häusern der Karte. Der Spieler (Schmied, Mensch) wird von der KI mit genau einem Betrieb geführt. Startfairness: Jeder Startwert lost Wohnhaus und Werkstatt jedes Hauses neu in die Bauzonen im Stadtinneren (Startortlos, wie im Spiel; seit 16.11.2026 ohne feste Plätze der Karte und ohne Rotation). Die Lage wirkt über die Fahrzeit der Karren: „startwege“ nennt den Karrenweg der Startwerkstatt zum Markt (Meter), „jeStartweg“ teilt die Häuser nach ihm in Drittel. „gegenHausmittelProzent“: Vermögen in diesem Drittel gegen das Mittel desselben Hauses über alle Startwerte – trennt Lage und Haus. Start: Startgeld, Betriebe, Arbeiter und erwarteter Jahresgewinn (Kalkulation, mit Völkerbonus) zu Beginn. Jahre bis Bürger: erstes Jahr mit Reinvermögen ≥ 10.000 (Ziel Z2: 8–12).",
+    "karten": [
+      {
+        "karte": "koeln",
+        "n": 30,
+        "start": [
+          {
+            "haus": "Spieler",
+            "volk": "Mensch",
+            "beruf": "Schmied",
+            "startvermoegen": 3900,
+            "betriebe": 1,
+            "arbeiter": 2,
+            "erwarteterJahresgewinn": 2009
+          },
+          {
+            "haus": "Haus Gryn",
+            "volk": "Mensch",
+            "beruf": "Steinmetz",
+            "startvermoegen": 3900,
+            "betriebe": 1,
+            "arbeiter": 2,
+            "erwarteterJahresgewinn": 2086
+          },
+          {
+            "haus": "Haus Kürschner",
+            "volk": "Mensch",
+            "beruf": "Tischler",
+            "startvermoegen": 3900,
+            "betriebe": 1,
+            "arbeiter": 2,
+            "erwarteterJahresgewinn": 1946
+          },
+          {
+            "haus": "Haus Grauschmied",
+            "volk": "Zwerg",
+            "beruf": "Prediger",
+            "startvermoegen": 3900,
+            "betriebe": 1,
+            "arbeiter": 2,
+            "erwarteterJahresgewinn": 1360
+          },
+          {
+            "haus": "Haus Brenner",
+            "volk": "Mensch",
+            "beruf": "Gardist",
+            "startvermoegen": 3700,
+            "betriebe": 1,
+            "arbeiter": 4,
+            "erwarteterJahresgewinn": 1606
+          },
+          {
+            "haus": "Haus Hardevust",
+            "volk": "Zwerg",
+            "beruf": "Wirt",
+            "startvermoegen": 3900,
+            "betriebe": 1,
+            "arbeiter": 2,
+            "erwarteterJahresgewinn": 1824
+          },
+          {
+            "haus": "Haus Mommersloch",
+            "volk": "Elb",
+            "beruf": "Parfumeur",
+            "startvermoegen": 3900,
+            "betriebe": 1,
+            "arbeiter": 2,
+            "erwarteterJahresgewinn": 2284
+          },
+          {
+            "haus": "Haus Nebelfarn",
+            "volk": "Elb",
+            "beruf": "Geldleiher",
+            "startvermoegen": 3900,
+            "betriebe": 1,
+            "arbeiter": 2,
+            "erwarteterJahresgewinn": 1696
+          }
+        ],
+        "jeHaus": [
+          {
+            "haus": "Spieler (ein Betrieb, KI geführt)",
+            "volk": "Mensch",
+            "beruf": "Schmied",
+            "n": 30,
+            "jahre": {
+              "5": {
+                "n": 30,
+                "mittel": 5043,
+                "streuung": 2090,
+                "fehlerMittel": 382,
+                "min": 1867,
+                "q10": 3300,
+                "q25": 3614,
+                "median": 4399,
+                "q75": 6098,
+                "q90": 8645,
+                "max": 9289
+              },
+              "10": {
+                "n": 30,
+                "mittel": 11416,
+                "streuung": 3456,
+                "fehlerMittel": 631,
+                "min": 3765,
+                "q10": 8456,
+                "q25": 9673,
+                "median": 10554,
+                "q75": 13624,
+                "q90": 16381,
+                "max": 17632
+              },
+              "20": {
+                "n": 30,
+                "mittel": 27746,
+                "streuung": 11672,
+                "fehlerMittel": 2131,
+                "min": 3765,
+                "q10": 17893,
+                "q25": 21662,
+                "median": 25796,
+                "q75": 35251,
+                "q90": 41816,
+                "max": 58906
+              }
+            },
+            "standAmEnde": {
+              "Gemeiner": 1,
+              "Bürger": 4,
+              "Patrizier": 25
+            },
+            "bankrott": 0,
+            "erloschen": 1,
+            "jeJahrImMittel": {
+              "gewinn": 2192,
+              "amtseinkommen": 91,
+              "familie": -302,
+              "geschenke": -50,
+              "gericht": -186,
+              "gaunerei": 16,
+              "investitionen": -730,
+              "standesgebuehren": -153,
+              "zinsen": -0,
+              "davonSteuer": -233,
+              "davonSpitzel": -0,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Gryn",
+            "volk": "Mensch",
+            "beruf": "Steinmetz",
+            "n": 8,
+            "jahre": {
+              "5": {
+                "n": 8,
+                "mittel": 4755,
+                "streuung": 2944,
+                "fehlerMittel": 1041,
+                "min": 1846,
+                "q10": 1953,
+                "q25": 2345,
+                "median": 3717,
+                "q75": 7695,
+                "q90": 8122,
+                "max": 8834
+              },
+              "10": {
+                "n": 8,
+                "mittel": 9481,
+                "streuung": 4647,
+                "fehlerMittel": 1643,
+                "min": 1372,
+                "q10": 5801,
+                "q25": 7826,
+                "median": 8706,
+                "q75": 11379,
+                "q90": 15461,
+                "max": 16243
+              },
+              "20": {
+                "n": 8,
+                "mittel": 49334,
+                "streuung": 37106,
+                "fehlerMittel": 13119,
+                "min": 6951,
+                "q10": 13900,
+                "q25": 23805,
+                "median": 39220,
+                "q75": 72045,
+                "q90": 90617,
+                "max": 117498
+              }
+            },
+            "standAmEnde": {
+              "Gemeiner": 1,
+              "Patrizier": 4,
+              "Edler": 3
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4140,
+              "amtseinkommen": 134,
+              "familie": -358,
+              "geschenke": -13,
+              "gericht": -128,
+              "gaunerei": 11,
+              "investitionen": -1903,
+              "standesgebuehren": -266,
+              "zinsen": -0,
+              "davonSteuer": -414,
+              "davonSpitzel": -41,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Kürschner",
+            "volk": "Mensch",
+            "beruf": "Tischler",
+            "n": 5,
+            "jahre": {
+              "5": {
+                "n": 5,
+                "mittel": 5660,
+                "streuung": 2882,
+                "fehlerMittel": 1289,
+                "min": 1844,
+                "q10": 2458,
+                "q25": 3379,
+                "median": 6893,
+                "q75": 7843,
+                "q90": 8141,
+                "max": 8340
+              },
+              "10": {
+                "n": 5,
+                "mittel": 5629,
+                "streuung": 2000,
+                "fehlerMittel": 894,
+                "min": 3664,
+                "q10": 4029,
+                "q25": 4577,
+                "median": 4820,
+                "q75": 6305,
+                "q90": 7789,
+                "max": 8778
+              },
+              "20": {
+                "n": 5,
+                "mittel": 64568,
+                "streuung": 10484,
+                "fehlerMittel": 4689,
+                "min": 49048,
+                "q10": 53041,
+                "q25": 59030,
+                "median": 68713,
+                "q75": 71032,
+                "q90": 73422,
+                "max": 75015
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1,
+              "Edler": 4
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5334,
+              "amtseinkommen": 125,
+              "familie": -342,
+              "geschenke": -20,
+              "gericht": -138,
+              "gaunerei": -15,
+              "investitionen": -2253,
+              "standesgebuehren": -415,
+              "zinsen": -0,
+              "davonSteuer": -527,
+              "davonSpitzel": -45,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Grauschmied",
+            "volk": "Zwerg",
+            "beruf": "Prediger",
+            "n": 6,
+            "jahre": {
+              "5": {
+                "n": 6,
+                "mittel": 5631,
+                "streuung": 1868,
+                "fehlerMittel": 763,
+                "min": 2652,
+                "q10": 3907,
+                "q25": 5211,
+                "median": 5368,
+                "q75": 6759,
+                "q90": 7618,
+                "max": 8017
+              },
+              "10": {
+                "n": 6,
+                "mittel": 10705,
+                "streuung": 3422,
+                "fehlerMittel": 1397,
+                "min": 7146,
+                "q10": 7430,
+                "q25": 7920,
+                "median": 10471,
+                "q75": 12613,
+                "q90": 14215,
+                "max": 15748
+              },
+              "20": {
+                "n": 6,
+                "mittel": 46497,
+                "streuung": 32391,
+                "fehlerMittel": 13224,
+                "min": 16626,
+                "q10": 21174,
+                "q25": 25977,
+                "median": 32873,
+                "q75": 62680,
+                "q90": 85443,
+                "max": 100313
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 4,
+              "Edler": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4199,
+              "amtseinkommen": 73,
+              "familie": -276,
+              "geschenke": -35,
+              "gericht": -271,
+              "gaunerei": -12,
+              "investitionen": -1952,
+              "standesgebuehren": -275,
+              "zinsen": -0,
+              "davonSteuer": -386,
+              "davonSpitzel": -55,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Brenner",
+            "volk": "Mensch",
+            "beruf": "Gardist",
+            "n": 2,
+            "jahre": {
+              "5": {
+                "n": 2,
+                "mittel": 6000,
+                "streuung": 2776,
+                "fehlerMittel": 1963,
+                "min": 4037,
+                "q10": 4430,
+                "q25": 5019,
+                "median": 6000,
+                "q75": 6982,
+                "q90": 7570,
+                "max": 7963
+              },
+              "10": {
+                "n": 2,
+                "mittel": 7686,
+                "streuung": 626,
+                "fehlerMittel": 443,
+                "min": 7243,
+                "q10": 7332,
+                "q25": 7465,
+                "median": 7686,
+                "q75": 7907,
+                "q90": 8040,
+                "max": 8128
+              },
+              "20": {
+                "n": 2,
+                "mittel": 62077,
+                "streuung": 28011,
+                "fehlerMittel": 19807,
+                "min": 42270,
+                "q10": 46231,
+                "q25": 52173,
+                "median": 62077,
+                "q75": 71980,
+                "q90": 77922,
+                "max": 81883
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1,
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5011,
+              "amtseinkommen": 128,
+              "familie": -320,
+              "geschenke": -39,
+              "gericht": -117,
+              "gaunerei": 46,
+              "investitionen": -2813,
+              "standesgebuehren": -325,
+              "zinsen": -0,
+              "davonSteuer": -410,
+              "davonSpitzel": -8,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Hardevust",
+            "volk": "Zwerg",
+            "beruf": "Wirt",
+            "n": 14,
+            "jahre": {
+              "5": {
+                "n": 14,
+                "mittel": 5596,
+                "streuung": 2437,
+                "fehlerMittel": 651,
+                "min": 659,
+                "q10": 2366,
+                "q25": 4298,
+                "median": 5856,
+                "q75": 7144,
+                "q90": 8463,
+                "max": 8817
+              },
+              "10": {
+                "n": 14,
+                "mittel": 7613,
+                "streuung": 3307,
+                "fehlerMittel": 884,
+                "min": 1758,
+                "q10": 3668,
+                "q25": 6066,
+                "median": 7071,
+                "q75": 10364,
+                "q90": 11787,
+                "max": 12978
+              },
+              "20": {
+                "n": 14,
+                "mittel": 49311,
+                "streuung": 24105,
+                "fehlerMittel": 6442,
+                "min": 2081,
+                "q10": 27050,
+                "q25": 33668,
+                "median": 44217,
+                "q75": 67344,
+                "q90": 73550,
+                "max": 94490
+              }
+            },
+            "standAmEnde": {
+              "Bürger": 1,
+              "Patrizier": 7,
+              "Edler": 6
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4570,
+              "amtseinkommen": 40,
+              "familie": -346,
+              "geschenke": -19,
+              "gericht": -312,
+              "gaunerei": 13,
+              "investitionen": -2078,
+              "standesgebuehren": -295,
+              "zinsen": -0,
+              "davonSteuer": -325,
+              "davonSpitzel": -23,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Mommersloch",
+            "volk": "Elb",
+            "beruf": "Parfumeur",
+            "n": 11,
+            "jahre": {
+              "5": {
+                "n": 11,
+                "mittel": 6166,
+                "streuung": 2221,
+                "fehlerMittel": 670,
+                "min": 3276,
+                "q10": 3850,
+                "q25": 4184,
+                "median": 5429,
+                "q75": 8182,
+                "q90": 8668,
+                "max": 9334
+              },
+              "10": {
+                "n": 11,
+                "mittel": 9029,
+                "streuung": 5483,
+                "fehlerMittel": 1653,
+                "min": 659,
+                "q10": 1322,
+                "q25": 6829,
+                "median": 7791,
+                "q75": 12366,
+                "q90": 14722,
+                "max": 19035
+              },
+              "20": {
+                "n": 11,
+                "mittel": 65401,
+                "streuung": 37708,
+                "fehlerMittel": 11369,
+                "min": 18529,
+                "q10": 19063,
+                "q25": 36762,
+                "median": 61227,
+                "q75": 100544,
+                "q90": 111128,
+                "max": 122360
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 6,
+              "Edler": 4,
+              "Freiherr": 1
+            },
+            "bankrott": 0,
+            "erloschen": 1,
+            "jeJahrImMittel": {
+              "gewinn": 5483,
+              "amtseinkommen": 57,
+              "familie": -330,
+              "geschenke": -20,
+              "gericht": -329,
+              "gaunerei": 17,
+              "investitionen": -2544,
+              "standesgebuehren": -366,
+              "zinsen": -0,
+              "davonSteuer": -429,
+              "davonSpitzel": -45,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Nebelfarn",
+            "volk": "Elb",
+            "beruf": "Geldleiher",
+            "n": 3,
+            "jahre": {
+              "5": {
+                "n": 3,
+                "mittel": 4325,
+                "streuung": 2116,
+                "fehlerMittel": 1222,
+                "min": 3069,
+                "q10": 3083,
+                "q25": 3104,
+                "median": 3139,
+                "q75": 4954,
+                "q90": 6042,
+                "max": 6768
+              },
+              "10": {
+                "n": 3,
+                "mittel": 7455,
+                "streuung": 2352,
+                "fehlerMittel": 1358,
+                "min": 5238,
+                "q10": 5631,
+                "q25": 6222,
+                "median": 7206,
+                "q75": 8564,
+                "q90": 9379,
+                "max": 9922
+              },
+              "20": {
+                "n": 3,
+                "mittel": 39168,
+                "streuung": 11294,
+                "fehlerMittel": 6521,
+                "min": 29007,
+                "q10": 30639,
+                "q25": 33087,
+                "median": 37167,
+                "q75": 44248,
+                "q90": 48496,
+                "max": 51329
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 3
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3682,
+              "amtseinkommen": 3,
+              "familie": -315,
+              "geschenke": -19,
+              "gericht": -139,
+              "gaunerei": -19,
+              "investitionen": -1674,
+              "standesgebuehren": -175,
+              "zinsen": -0,
+              "davonSteuer": -348,
+              "davonSpitzel": -55,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Kleingedank",
+            "volk": "Mensch",
+            "beruf": "Tischler",
+            "n": 11,
+            "jahre": {
+              "5": {
+                "n": 11,
+                "mittel": 5861,
+                "streuung": 2026,
+                "fehlerMittel": 611,
+                "min": 3044,
+                "q10": 3266,
+                "q25": 4707,
+                "median": 5307,
+                "q75": 7271,
+                "q90": 8142,
+                "max": 9439
+              },
+              "10": {
+                "n": 11,
+                "mittel": 8535,
+                "streuung": 4678,
+                "fehlerMittel": 1411,
+                "min": 3159,
+                "q10": 4511,
+                "q25": 5971,
+                "median": 6191,
+                "q75": 11084,
+                "q90": 16317,
+                "max": 16934
+              },
+              "20": {
+                "n": 11,
+                "mittel": 57187,
+                "streuung": 34556,
+                "fehlerMittel": 10419,
+                "min": 10452,
+                "q10": 16085,
+                "q25": 31184,
+                "median": 52898,
+                "q75": 77409,
+                "q90": 93970,
+                "max": 119972
+              }
+            },
+            "standAmEnde": {
+              "Bürger": 1,
+              "Patrizier": 5,
+              "Edler": 5
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4753,
+              "amtseinkommen": 74,
+              "familie": -329,
+              "geschenke": -16,
+              "gericht": -197,
+              "gaunerei": -2,
+              "investitionen": -2049,
+              "standesgebuehren": -300,
+              "zinsen": -0,
+              "davonSteuer": -399,
+              "davonSpitzel": -30,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Scherfgin",
+            "volk": "Zwerg",
+            "beruf": "Prediger",
+            "n": 9,
+            "jahre": {
+              "5": {
+                "n": 9,
+                "mittel": 4766,
+                "streuung": 3212,
+                "fehlerMittel": 1071,
+                "min": 2075,
+                "q10": 2194,
+                "q25": 2350,
+                "median": 3099,
+                "q75": 8282,
+                "q90": 9121,
+                "max": 9715
+              },
+              "10": {
+                "n": 9,
+                "mittel": 6434,
+                "streuung": 2427,
+                "fehlerMittel": 809,
+                "min": 3054,
+                "q10": 3064,
+                "q25": 4141,
+                "median": 7383,
+                "q75": 7998,
+                "q90": 8919,
+                "max": 9277
+              },
+              "20": {
+                "n": 9,
+                "mittel": 42899,
+                "streuung": 30147,
+                "fehlerMittel": 10049,
+                "min": 10649,
+                "q10": 16727,
+                "q25": 19092,
+                "median": 37077,
+                "q75": 56880,
+                "q90": 78246,
+                "max": 102918
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 6,
+              "Edler": 3
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3824,
+              "amtseinkommen": 68,
+              "familie": -322,
+              "geschenke": -31,
+              "gericht": -233,
+              "gaunerei": 3,
+              "investitionen": -1751,
+              "standesgebuehren": -275,
+              "zinsen": -0,
+              "davonSteuer": -337,
+              "davonSpitzel": -27,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Morgenreif",
+            "volk": "Elb",
+            "beruf": "Dieb",
+            "n": 5,
+            "jahre": {
+              "5": {
+                "n": 5,
+                "mittel": 5190,
+                "streuung": 2664,
+                "fehlerMittel": 1191,
+                "min": 1761,
+                "q10": 2722,
+                "q25": 4164,
+                "median": 4253,
+                "q75": 7592,
+                "q90": 7944,
+                "max": 8178
+              },
+              "10": {
+                "n": 5,
+                "mittel": 7340,
+                "streuung": 4265,
+                "fehlerMittel": 1907,
+                "min": 3736,
+                "q10": 3998,
+                "q25": 4391,
+                "median": 5898,
+                "q75": 8416,
+                "q90": 11921,
+                "max": 14257
+              },
+              "20": {
+                "n": 5,
+                "mittel": 46092,
+                "streuung": 22012,
+                "fehlerMittel": 9844,
+                "min": 25403,
+                "q10": 30964,
+                "q25": 39306,
+                "median": 39856,
+                "q75": 42248,
+                "q90": 67087,
+                "max": 83646
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 4,
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4227,
+              "amtseinkommen": 67,
+              "familie": -349,
+              "geschenke": -30,
+              "gericht": -332,
+              "gaunerei": 31,
+              "investitionen": -2064,
+              "standesgebuehren": -235,
+              "zinsen": -0,
+              "davonSteuer": -342,
+              "davonSpitzel": -48,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Gerlach",
+            "volk": "Mensch",
+            "beruf": "Geldleiher",
+            "n": 2,
+            "jahre": {
+              "5": {
+                "n": 2,
+                "mittel": 5909,
+                "streuung": 221,
+                "fehlerMittel": 157,
+                "min": 5752,
+                "q10": 5783,
+                "q25": 5830,
+                "median": 5909,
+                "q75": 5987,
+                "q90": 6034,
+                "max": 6065
+              },
+              "10": {
+                "n": 2,
+                "mittel": 7560,
+                "streuung": 352,
+                "fehlerMittel": 249,
+                "min": 7311,
+                "q10": 7361,
+                "q25": 7436,
+                "median": 7560,
+                "q75": 7685,
+                "q90": 7759,
+                "max": 7809
+              },
+              "20": {
+                "n": 2,
+                "mittel": 28798,
+                "streuung": 3960,
+                "fehlerMittel": 2800,
+                "min": 25998,
+                "q10": 26558,
+                "q25": 27398,
+                "median": 28798,
+                "q75": 30198,
+                "q90": 31038,
+                "max": 31598
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3258,
+              "amtseinkommen": 19,
+              "familie": -362,
+              "geschenke": -26,
+              "gericht": -151,
+              "gaunerei": 21,
+              "investitionen": -1553,
+              "standesgebuehren": -175,
+              "zinsen": -0,
+              "davonSteuer": -201,
+              "davonSpitzel": -60,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Mehlsack",
+            "volk": "Halbling",
+            "beruf": "Parfumeur",
+            "n": 3,
+            "jahre": {
+              "5": {
+                "n": 3,
+                "mittel": 3586,
+                "streuung": 1635,
+                "fehlerMittel": 944,
+                "min": 1845,
+                "q10": 2240,
+                "q25": 2834,
+                "median": 3823,
+                "q75": 4456,
+                "q90": 4836,
+                "max": 5089
+              },
+              "10": {
+                "n": 3,
+                "mittel": 8346,
+                "streuung": 1579,
+                "fehlerMittel": 912,
+                "min": 6924,
+                "q10": 7153,
+                "q25": 7497,
+                "median": 8070,
+                "q75": 9058,
+                "q90": 9650,
+                "max": 10045
+              },
+              "20": {
+                "n": 3,
+                "mittel": 27515,
+                "streuung": 11306,
+                "fehlerMittel": 6528,
+                "min": 20108,
+                "q10": 20468,
+                "q25": 21009,
+                "median": 21909,
+                "q75": 31219,
+                "q90": 36805,
+                "max": 40529
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 3
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3220,
+              "amtseinkommen": 0,
+              "familie": -309,
+              "geschenke": -33,
+              "gericht": -177,
+              "gaunerei": 50,
+              "investitionen": -1835,
+              "standesgebuehren": -175,
+              "zinsen": -0,
+              "davonSteuer": -363,
+              "davonSpitzel": -30,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Schmalzhuber",
+            "volk": "Halbling",
+            "beruf": "Gardist",
+            "n": 1,
+            "jahre": {
+              "5": {
+                "n": 1,
+                "mittel": 6830,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 6830,
+                "q10": 6830,
+                "q25": 6830,
+                "median": 6830,
+                "q75": 6830,
+                "q90": 6830,
+                "max": 6830
+              },
+              "10": {
+                "n": 1,
+                "mittel": 5365,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 5365,
+                "q10": 5365,
+                "q25": 5365,
+                "median": 5365,
+                "q75": 5365,
+                "q90": 5365,
+                "max": 5365
+              },
+              "20": {
+                "n": 1,
+                "mittel": 60152,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 60152,
+                "q10": 60152,
+                "q25": 60152,
+                "median": 60152,
+                "q75": 60152,
+                "q90": 60152,
+                "max": 60152
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4199,
+              "amtseinkommen": 38,
+              "familie": -318,
+              "geschenke": -0,
+              "gericht": -15,
+              "gaunerei": 17,
+              "investitionen": -1214,
+              "standesgebuehren": -175,
+              "zinsen": -0,
+              "davonSteuer": -419,
+              "davonSpitzel": -15,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Teigmann",
+            "volk": "Halbling",
+            "beruf": "Wirt",
+            "n": 3,
+            "jahre": {
+              "5": {
+                "n": 3,
+                "mittel": 6132,
+                "streuung": 2023,
+                "fehlerMittel": 1168,
+                "min": 4302,
+                "q10": 4599,
+                "q25": 5046,
+                "median": 5791,
+                "q75": 7047,
+                "q90": 7801,
+                "max": 8304
+              },
+              "10": {
+                "n": 3,
+                "mittel": 7895,
+                "streuung": 1676,
+                "fehlerMittel": 968,
+                "min": 6796,
+                "q10": 6850,
+                "q25": 6930,
+                "median": 7065,
+                "q75": 8444,
+                "q90": 9272,
+                "max": 9824
+              },
+              "20": {
+                "n": 3,
+                "mittel": 65786,
+                "streuung": 20212,
+                "fehlerMittel": 11670,
+                "min": 44627,
+                "q10": 49269,
+                "q25": 56231,
+                "median": 67836,
+                "q75": 76366,
+                "q90": 81483,
+                "max": 84895
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1,
+              "Edler": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5507,
+              "amtseinkommen": 5,
+              "familie": -284,
+              "geschenke": -65,
+              "gericht": -204,
+              "gaunerei": 2,
+              "investitionen": -2122,
+              "standesgebuehren": -375,
+              "zinsen": -0,
+              "davonSteuer": -602,
+              "davonSpitzel": -35,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Tauwinde",
+            "volk": "Elb",
+            "beruf": "Geldleiher",
+            "n": 7,
+            "jahre": {
+              "5": {
+                "n": 7,
+                "mittel": 5639,
+                "streuung": 2338,
+                "fehlerMittel": 883,
+                "min": 2980,
+                "q10": 3001,
+                "q25": 3690,
+                "median": 5559,
+                "q75": 7207,
+                "q90": 8041,
+                "max": 9140
+              },
+              "10": {
+                "n": 7,
+                "mittel": 6431,
+                "streuung": 1730,
+                "fehlerMittel": 654,
+                "min": 4717,
+                "q10": 4800,
+                "q25": 5146,
+                "median": 6141,
+                "q75": 7138,
+                "q90": 8411,
+                "max": 9594
+              },
+              "20": {
+                "n": 7,
+                "mittel": 62095,
+                "streuung": 22929,
+                "fehlerMittel": 8666,
+                "min": 27666,
+                "q10": 31940,
+                "q25": 49479,
+                "median": 64740,
+                "q75": 76894,
+                "q90": 83951,
+                "max": 89514
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 4,
+              "Edler": 3
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5073,
+              "amtseinkommen": 80,
+              "familie": -351,
+              "geschenke": -25,
+              "gericht": -160,
+              "gaunerei": 17,
+              "investitionen": -2168,
+              "standesgebuehren": -304,
+              "zinsen": -0,
+              "davonSteuer": -495,
+              "davonSpitzel": -47,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Zimmermann",
+            "volk": "Mensch",
+            "beruf": "Gardist",
+            "n": 3,
+            "jahre": {
+              "5": {
+                "n": 3,
+                "mittel": 6310,
+                "streuung": 2610,
+                "fehlerMittel": 1507,
+                "min": 3317,
+                "q10": 4154,
+                "q25": 5409,
+                "median": 7502,
+                "q75": 7807,
+                "q90": 7989,
+                "max": 8111
+              },
+              "10": {
+                "n": 3,
+                "mittel": 7281,
+                "streuung": 1427,
+                "fehlerMittel": 824,
+                "min": 5843,
+                "q10": 6135,
+                "q25": 6573,
+                "median": 7303,
+                "q75": 8000,
+                "q90": 8417,
+                "max": 8696
+              },
+              "20": {
+                "n": 3,
+                "mittel": 56057,
+                "streuung": 37110,
+                "fehlerMittel": 21426,
+                "min": 13508,
+                "q10": 25392,
+                "q25": 43218,
+                "median": 72929,
+                "q75": 77331,
+                "q90": 79972,
+                "max": 81733
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1,
+              "Edler": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4533,
+              "amtseinkommen": 114,
+              "familie": -318,
+              "geschenke": -31,
+              "gericht": -68,
+              "gaunerei": 4,
+              "investitionen": -1866,
+              "standesgebuehren": -375,
+              "zinsen": -0,
+              "davonSteuer": -454,
+              "davonSpitzel": -15,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Schlackenfeld",
+            "volk": "Zwerg",
+            "beruf": "Gardist",
+            "n": 5,
+            "jahre": {
+              "5": {
+                "n": 5,
+                "mittel": 6449,
+                "streuung": 1734,
+                "fehlerMittel": 775,
+                "min": 4241,
+                "q10": 4871,
+                "q25": 5816,
+                "median": 6460,
+                "q75": 6695,
+                "q90": 8099,
+                "max": 9035
+              },
+              "10": {
+                "n": 5,
+                "mittel": 8657,
+                "streuung": 4053,
+                "fehlerMittel": 1812,
+                "min": 4567,
+                "q10": 4979,
+                "q25": 5597,
+                "median": 8156,
+                "q75": 10238,
+                "q90": 12932,
+                "max": 14728
+              },
+              "20": {
+                "n": 5,
+                "mittel": 67451,
+                "streuung": 36069,
+                "fehlerMittel": 16131,
+                "min": 37817,
+                "q10": 38515,
+                "q25": 39562,
+                "median": 62366,
+                "q75": 70805,
+                "q90": 104345,
+                "max": 126704
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 2,
+              "Edler": 3
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5327,
+              "amtseinkommen": 35,
+              "familie": -303,
+              "geschenke": -13,
+              "gericht": -287,
+              "gaunerei": 8,
+              "investitionen": -2152,
+              "standesgebuehren": -355,
+              "zinsen": -0,
+              "davonSteuer": -343,
+              "davonSpitzel": -30,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Kesselring",
+            "volk": "Mensch",
+            "beruf": "Dieb",
+            "n": 6,
+            "jahre": {
+              "5": {
+                "n": 6,
+                "mittel": 6472,
+                "streuung": 2109,
+                "fehlerMittel": 861,
+                "min": 3228,
+                "q10": 4241,
+                "q25": 5373,
+                "median": 6748,
+                "q75": 7955,
+                "q90": 8427,
+                "max": 8838
+              },
+              "10": {
+                "n": 6,
+                "mittel": 9683,
+                "streuung": 2418,
+                "fehlerMittel": 987,
+                "min": 7022,
+                "q10": 7635,
+                "q25": 8523,
+                "median": 9500,
+                "q75": 9669,
+                "q90": 11914,
+                "max": 14152
+              },
+              "20": {
+                "n": 6,
+                "mittel": 53246,
+                "streuung": 22378,
+                "fehlerMittel": 9136,
+                "min": 23720,
+                "q10": 31184,
+                "q25": 39403,
+                "median": 50404,
+                "q75": 71748,
+                "q90": 78151,
+                "max": 80351
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 4,
+              "Edler": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4781,
+              "amtseinkommen": 48,
+              "familie": -380,
+              "geschenke": -33,
+              "gericht": -331,
+              "gaunerei": 10,
+              "investitionen": -1946,
+              "standesgebuehren": -275,
+              "zinsen": -0,
+              "davonSteuer": -343,
+              "davonSpitzel": -28,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Overstolz",
+            "volk": "Mensch",
+            "beruf": "Parfumeur",
+            "n": 11,
+            "jahre": {
+              "5": {
+                "n": 11,
+                "mittel": 4335,
+                "streuung": 1961,
+                "fehlerMittel": 591,
+                "min": 1561,
+                "q10": 1728,
+                "q25": 2926,
+                "median": 4607,
+                "q75": 5973,
+                "q90": 6634,
+                "max": 7052
+              },
+              "10": {
+                "n": 11,
+                "mittel": 6683,
+                "streuung": 2650,
+                "fehlerMittel": 799,
+                "min": 3227,
+                "q10": 3408,
+                "q25": 4777,
+                "median": 5767,
+                "q75": 9080,
+                "q90": 10033,
+                "max": 10286
+              },
+              "20": {
+                "n": 11,
+                "mittel": 49340,
+                "streuung": 14735,
+                "fehlerMittel": 4443,
+                "min": 9946,
+                "q10": 40711,
+                "q25": 47267,
+                "median": 51655,
+                "q75": 58913,
+                "q90": 61679,
+                "max": 61748
+              }
+            },
+            "standAmEnde": {
+              "Bürger": 1,
+              "Patrizier": 8,
+              "Edler": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4349,
+              "amtseinkommen": 26,
+              "familie": -320,
+              "geschenke": -26,
+              "gericht": -247,
+              "gaunerei": 20,
+              "investitionen": -1914,
+              "standesgebuehren": -218,
+              "zinsen": -0,
+              "davonSteuer": -414,
+              "davonSpitzel": -30,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Tiefstollen",
+            "volk": "Zwerg",
+            "beruf": "Steinmetz",
+            "n": 6,
+            "jahre": {
+              "5": {
+                "n": 6,
+                "mittel": 3955,
+                "streuung": 1206,
+                "fehlerMittel": 492,
+                "min": 2477,
+                "q10": 2702,
+                "q25": 3112,
+                "median": 3806,
+                "q75": 4951,
+                "q90": 5357,
+                "max": 5428
+              },
+              "10": {
+                "n": 6,
+                "mittel": 5981,
+                "streuung": 1882,
+                "fehlerMittel": 768,
+                "min": 3843,
+                "q10": 4102,
+                "q25": 4764,
+                "median": 6076,
+                "q75": 6295,
+                "q90": 7766,
+                "max": 9198
+              },
+              "20": {
+                "n": 6,
+                "mittel": 40837,
+                "streuung": 21846,
+                "fehlerMittel": 8919,
+                "min": 9470,
+                "q10": 16305,
+                "q25": 27341,
+                "median": 42554,
+                "q75": 56199,
+                "q90": 63653,
+                "max": 67428
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 5,
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4039,
+              "amtseinkommen": 70,
+              "familie": -315,
+              "geschenke": -16,
+              "gericht": -424,
+              "gaunerei": 15,
+              "investitionen": -1832,
+              "standesgebuehren": -225,
+              "zinsen": -0,
+              "davonSteuer": -264,
+              "davonSpitzel": -30,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Lindner",
+            "volk": "Mensch",
+            "beruf": "Prediger",
+            "n": 5,
+            "jahre": {
+              "5": {
+                "n": 5,
+                "mittel": 6576,
+                "streuung": 1051,
+                "fehlerMittel": 470,
+                "min": 5521,
+                "q10": 5665,
+                "q25": 5880,
+                "median": 6495,
+                "q75": 6737,
+                "q90": 7643,
+                "max": 8247
+              },
+              "10": {
+                "n": 5,
+                "mittel": 9229,
+                "streuung": 1974,
+                "fehlerMittel": 883,
+                "min": 6398,
+                "q10": 7028,
+                "q25": 7972,
+                "median": 10244,
+                "q75": 10422,
+                "q90": 10835,
+                "max": 11111
+              },
+              "20": {
+                "n": 5,
+                "mittel": 60982,
+                "streuung": 16592,
+                "fehlerMittel": 7420,
+                "min": 41469,
+                "q10": 42950,
+                "q25": 45171,
+                "median": 69713,
+                "q75": 69767,
+                "q90": 75180,
+                "max": 78788
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 2,
+              "Edler": 3
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4841,
+              "amtseinkommen": 71,
+              "familie": -304,
+              "geschenke": -28,
+              "gericht": -170,
+              "gaunerei": 23,
+              "investitionen": -1936,
+              "standesgebuehren": -355,
+              "zinsen": -0,
+              "davonSteuer": -424,
+              "davonSpitzel": -33,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Ambossfaust",
+            "volk": "Zwerg",
+            "beruf": "Steinmetz",
+            "n": 3,
+            "jahre": {
+              "5": {
+                "n": 3,
+                "mittel": 7097,
+                "streuung": 1969,
+                "fehlerMittel": 1137,
+                "min": 5227,
+                "q10": 5564,
+                "q25": 6069,
+                "median": 6912,
+                "q75": 8031,
+                "q90": 8703,
+                "max": 9151
+              },
+              "10": {
+                "n": 3,
+                "mittel": 12183,
+                "streuung": 8628,
+                "fehlerMittel": 4982,
+                "min": 2226,
+                "q10": 5151,
+                "q25": 9540,
+                "median": 16853,
+                "q75": 17161,
+                "q90": 17346,
+                "max": 17470
+              },
+              "20": {
+                "n": 3,
+                "mittel": 92402,
+                "streuung": 33076,
+                "fehlerMittel": 19097,
+                "min": 54595,
+                "q10": 64999,
+                "q25": 80605,
+                "median": 106616,
+                "q75": 111306,
+                "q90": 114120,
+                "max": 115996
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1,
+              "Edler": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 6946,
+              "amtseinkommen": 49,
+              "familie": -292,
+              "geschenke": -24,
+              "gericht": -383,
+              "gaunerei": 7,
+              "investitionen": -2543,
+              "standesgebuehren": -375,
+              "zinsen": -0,
+              "davonSteuer": -671,
+              "davonSpitzel": -35,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Lyskirchen",
+            "volk": "Elb",
+            "beruf": "Alchimist",
+            "n": 12,
+            "jahre": {
+              "5": {
+                "n": 12,
+                "mittel": 4499,
+                "streuung": 1927,
+                "fehlerMittel": 556,
+                "min": 1648,
+                "q10": 2240,
+                "q25": 2679,
+                "median": 4994,
+                "q75": 5751,
+                "q90": 6230,
+                "max": 7893
+              },
+              "10": {
+                "n": 12,
+                "mittel": 6737,
+                "streuung": 3768,
+                "fehlerMittel": 1088,
+                "min": 1394,
+                "q10": 2539,
+                "q25": 4060,
+                "median": 6399,
+                "q75": 9403,
+                "q90": 10027,
+                "max": 14209
+              },
+              "20": {
+                "n": 12,
+                "mittel": 44327,
+                "streuung": 26663,
+                "fehlerMittel": 7697,
+                "min": 1850,
+                "q10": 3773,
+                "q25": 25519,
+                "median": 52210,
+                "q75": 67707,
+                "q90": 69134,
+                "max": 75525
+              }
+            },
+            "standAmEnde": {
+              "Gemeiner": 1,
+              "Bürger": 2,
+              "Patrizier": 4,
+              "Edler": 5
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4103,
+              "amtseinkommen": 37,
+              "familie": -347,
+              "geschenke": -20,
+              "gericht": -164,
+              "gaunerei": 12,
+              "investitionen": -1864,
+              "standesgebuehren": -265,
+              "zinsen": -0,
+              "davonSteuer": -411,
+              "davonSpitzel": -30,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus vom Lindengrund",
+            "volk": "Elb",
+            "beruf": "Prediger",
+            "n": 1,
+            "jahre": {
+              "5": {
+                "n": 1,
+                "mittel": 3628,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 3628,
+                "q10": 3628,
+                "q25": 3628,
+                "median": 3628,
+                "q75": 3628,
+                "q90": 3628,
+                "max": 3628
+              },
+              "10": {
+                "n": 1,
+                "mittel": 13550,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 13550,
+                "q10": 13550,
+                "q25": 13550,
+                "median": 13550,
+                "q75": 13550,
+                "q90": 13550,
+                "max": 13550
+              },
+              "20": {
+                "n": 1,
+                "mittel": 46671,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 46671,
+                "q10": 46671,
+                "q25": 46671,
+                "median": 46671,
+                "q75": 46671,
+                "q90": 46671,
+                "max": 46671
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3915,
+              "amtseinkommen": 118,
+              "familie": -380,
+              "geschenke": -0,
+              "gericht": -266,
+              "gaunerei": -28,
+              "investitionen": -2039,
+              "standesgebuehren": -175,
+              "zinsen": -0,
+              "davonSteuer": -442,
+              "davonSpitzel": -90,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus vom Eschenhain",
+            "volk": "Elb",
+            "beruf": "Steinmetz",
+            "n": 7,
+            "jahre": {
+              "5": {
+                "n": 7,
+                "mittel": 6002,
+                "streuung": 2537,
+                "fehlerMittel": 959,
+                "min": 1230,
+                "q10": 3155,
+                "q25": 5064,
+                "median": 6374,
+                "q75": 8028,
+                "q90": 8138,
+                "max": 8227
+              },
+              "10": {
+                "n": 7,
+                "mittel": 6328,
+                "streuung": 2887,
+                "fehlerMittel": 1091,
+                "min": 1981,
+                "q10": 3510,
+                "q25": 5220,
+                "median": 6153,
+                "q75": 7239,
+                "q90": 9420,
+                "max": 11242
+              },
+              "20": {
+                "n": 7,
+                "mittel": 54580,
+                "streuung": 27902,
+                "fehlerMittel": 10546,
+                "min": 3029,
+                "q10": 29506,
+                "q25": 47300,
+                "median": 57065,
+                "q75": 66205,
+                "q90": 78125,
+                "max": 94954
+              }
+            },
+            "standAmEnde": {
+              "Bürger": 1,
+              "Patrizier": 2,
+              "Edler": 4
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4720,
+              "amtseinkommen": 46,
+              "familie": -335,
+              "geschenke": -17,
+              "gericht": -233,
+              "gaunerei": 14,
+              "investitionen": -2158,
+              "standesgebuehren": -329,
+              "zinsen": -0,
+              "davonSteuer": -357,
+              "davonSpitzel": -24,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Rosenthal",
+            "volk": "Mensch",
+            "beruf": "Gardist",
+            "n": 3,
+            "jahre": {
+              "5": {
+                "n": 3,
+                "mittel": 6349,
+                "streuung": 1987,
+                "fehlerMittel": 1147,
+                "min": 4145,
+                "q10": 4695,
+                "q25": 5521,
+                "median": 6897,
+                "q75": 7451,
+                "q90": 7783,
+                "max": 8004
+              },
+              "10": {
+                "n": 3,
+                "mittel": 5183,
+                "streuung": 1235,
+                "fehlerMittel": 713,
+                "min": 4447,
+                "q10": 4456,
+                "q25": 4470,
+                "median": 4494,
+                "q75": 5551,
+                "q90": 6185,
+                "max": 6608
+              },
+              "20": {
+                "n": 3,
+                "mittel": 77664,
+                "streuung": 14818,
+                "fehlerMittel": 8555,
+                "min": 61561,
+                "q10": 65390,
+                "q25": 71134,
+                "median": 80706,
+                "q75": 85716,
+                "q90": 88721,
+                "max": 90725
+              }
+            },
+            "standAmEnde": {
+              "Edler": 3
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5752,
+              "amtseinkommen": 113,
+              "familie": -359,
+              "geschenke": -1,
+              "gericht": -65,
+              "gaunerei": -0,
+              "investitionen": -2446,
+              "standesgebuehren": -475,
+              "zinsen": -0,
+              "davonSteuer": -438,
+              "davonSpitzel": -30,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Kohlenbart",
+            "volk": "Zwerg",
+            "beruf": "Prediger",
+            "n": 5,
+            "jahre": {
+              "5": {
+                "n": 5,
+                "mittel": 6601,
+                "streuung": 1567,
+                "fehlerMittel": 701,
+                "min": 3809,
+                "q10": 5118,
+                "q25": 7082,
+                "median": 7298,
+                "q75": 7326,
+                "q90": 7424,
+                "max": 7490
+              },
+              "10": {
+                "n": 5,
+                "mittel": 6762,
+                "streuung": 4455,
+                "fehlerMittel": 1993,
+                "min": 3486,
+                "q10": 3929,
+                "q25": 4594,
+                "median": 5430,
+                "q75": 5719,
+                "q90": 11035,
+                "max": 14579
+              },
+              "20": {
+                "n": 5,
+                "mittel": 76334,
+                "streuung": 20838,
+                "fehlerMittel": 9319,
+                "min": 57692,
+                "q10": 59804,
+                "q25": 62971,
+                "median": 71075,
+                "q75": 79331,
+                "q90": 98092,
+                "max": 110599
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1,
+              "Edler": 3,
+              "Freiherr": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5602,
+              "amtseinkommen": 35,
+              "familie": -272,
+              "geschenke": -19,
+              "gericht": -115,
+              "gaunerei": -2,
+              "investitionen": -2151,
+              "standesgebuehren": -535,
+              "zinsen": -0,
+              "davonSteuer": -449,
+              "davonSpitzel": -21,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Weber",
+            "volk": "Mensch",
+            "beruf": "Steinmetz",
+            "n": 1,
+            "jahre": {
+              "5": {
+                "n": 1,
+                "mittel": 5278,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 5278,
+                "q10": 5278,
+                "q25": 5278,
+                "median": 5278,
+                "q75": 5278,
+                "q90": 5278,
+                "max": 5278
+              },
+              "10": {
+                "n": 1,
+                "mittel": 3894,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 3894,
+                "q10": 3894,
+                "q25": 3894,
+                "median": 3894,
+                "q75": 3894,
+                "q90": 3894,
+                "max": 3894
+              },
+              "20": {
+                "n": 1,
+                "mittel": 53941,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 53941,
+                "q10": 53941,
+                "q25": 53941,
+                "median": 53941,
+                "q75": 53941,
+                "q90": 53941,
+                "max": 53941
+              }
+            },
+            "standAmEnde": {
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5384,
+              "amtseinkommen": 173,
+              "familie": -400,
+              "geschenke": -35,
+              "gericht": -218,
+              "gaunerei": -34,
+              "investitionen": -2561,
+              "standesgebuehren": -475,
+              "zinsen": -0,
+              "davonSteuer": -488,
+              "davonSpitzel": -90,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Felsgrund",
+            "volk": "Zwerg",
+            "beruf": "Geldleiher",
+            "n": 2,
+            "jahre": {
+              "5": {
+                "n": 2,
+                "mittel": 3826,
+                "streuung": 594,
+                "fehlerMittel": 420,
+                "min": 3406,
+                "q10": 3490,
+                "q25": 3616,
+                "median": 3826,
+                "q75": 4036,
+                "q90": 4162,
+                "max": 4246
+              },
+              "10": {
+                "n": 2,
+                "mittel": 8492,
+                "streuung": 917,
+                "fehlerMittel": 648,
+                "min": 7843,
+                "q10": 7973,
+                "q25": 8168,
+                "median": 8492,
+                "q75": 8816,
+                "q90": 9011,
+                "max": 9140
+              },
+              "20": {
+                "n": 2,
+                "mittel": 39238,
+                "streuung": 15746,
+                "fehlerMittel": 11134,
+                "min": 28104,
+                "q10": 30331,
+                "q25": 33671,
+                "median": 39238,
+                "q75": 44805,
+                "q90": 48146,
+                "max": 50372
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3738,
+              "amtseinkommen": 64,
+              "familie": -342,
+              "geschenke": -29,
+              "gericht": -224,
+              "gaunerei": 139,
+              "investitionen": -1877,
+              "standesgebuehren": -175,
+              "zinsen": -0,
+              "davonSteuer": -355,
+              "davonSpitzel": -38,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Sternquell",
+            "volk": "Elb",
+            "beruf": "Tischler",
+            "n": 2,
+            "jahre": {
+              "5": {
+                "n": 2,
+                "mittel": 3941,
+                "streuung": 3624,
+                "fehlerMittel": 2562,
+                "min": 1379,
+                "q10": 1891,
+                "q25": 2660,
+                "median": 3941,
+                "q75": 5222,
+                "q90": 5990,
+                "max": 6503
+              },
+              "10": {
+                "n": 2,
+                "mittel": 3585,
+                "streuung": 1400,
+                "fehlerMittel": 990,
+                "min": 2595,
+                "q10": 2793,
+                "q25": 3090,
+                "median": 3585,
+                "q75": 4080,
+                "q90": 4377,
+                "max": 4574
+              },
+              "20": {
+                "n": 2,
+                "mittel": 33498,
+                "streuung": 21393,
+                "fehlerMittel": 15127,
+                "min": 18371,
+                "q10": 21396,
+                "q25": 25934,
+                "median": 33498,
+                "q75": 41062,
+                "q90": 45600,
+                "max": 48626
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1,
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3585,
+              "amtseinkommen": 23,
+              "familie": -399,
+              "geschenke": -38,
+              "gericht": -173,
+              "gaunerei": -21,
+              "investitionen": -1667,
+              "standesgebuehren": -325,
+              "zinsen": -0,
+              "davonSteuer": -406,
+              "davonSpitzel": -30,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Eisenglut",
+            "volk": "Zwerg",
+            "beruf": "Wirt",
+            "n": 5,
+            "jahre": {
+              "5": {
+                "n": 5,
+                "mittel": 5048,
+                "streuung": 2085,
+                "fehlerMittel": 932,
+                "min": 2906,
+                "q10": 3275,
+                "q25": 3830,
+                "median": 4654,
+                "q75": 5493,
+                "q90": 7212,
+                "max": 8358
+              },
+              "10": {
+                "n": 5,
+                "mittel": 8057,
+                "streuung": 2799,
+                "fehlerMittel": 1252,
+                "min": 3752,
+                "q10": 5205,
+                "q25": 7385,
+                "median": 8504,
+                "q75": 9346,
+                "q90": 10517,
+                "max": 11297
+              },
+              "20": {
+                "n": 5,
+                "mittel": 52672,
+                "streuung": 11414,
+                "fehlerMittel": 5104,
+                "min": 39849,
+                "q10": 40319,
+                "q25": 41024,
+                "median": 58302,
+                "q75": 59659,
+                "q90": 62578,
+                "max": 64524
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 2,
+              "Edler": 3
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4710,
+              "amtseinkommen": 32,
+              "familie": -302,
+              "geschenke": -29,
+              "gericht": -137,
+              "gaunerei": 0,
+              "investitionen": -2175,
+              "standesgebuehren": -355,
+              "zinsen": -0,
+              "davonSteuer": -525,
+              "davonSpitzel": -39,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus vom Weidenbach",
+            "volk": "Elb",
+            "beruf": "Steinmetz",
+            "n": 3,
+            "jahre": {
+              "5": {
+                "n": 3,
+                "mittel": 4327,
+                "streuung": 2152,
+                "fehlerMittel": 1242,
+                "min": 3056,
+                "q10": 3068,
+                "q25": 3085,
+                "median": 3115,
+                "q75": 4963,
+                "q90": 6072,
+                "max": 6812
+              },
+              "10": {
+                "n": 3,
+                "mittel": 5084,
+                "streuung": 3306,
+                "fehlerMittel": 1909,
+                "min": 2627,
+                "q10": 2858,
+                "q25": 3205,
+                "median": 3783,
+                "q75": 6313,
+                "q90": 7830,
+                "max": 8842
+              },
+              "20": {
+                "n": 3,
+                "mittel": 46413,
+                "streuung": 21423,
+                "fehlerMittel": 12369,
+                "min": 31186,
+                "q10": 32378,
+                "q25": 34165,
+                "median": 37143,
+                "q75": 54027,
+                "q90": 64157,
+                "max": 70910
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 2,
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4037,
+              "amtseinkommen": 13,
+              "familie": -445,
+              "geschenke": -29,
+              "gericht": -103,
+              "gaunerei": 27,
+              "investitionen": -1541,
+              "standesgebuehren": -275,
+              "zinsen": -0,
+              "davonSteuer": -361,
+              "davonSpitzel": -15,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Kümmelstein",
+            "volk": "Halbling",
+            "beruf": "Dieb",
+            "n": 2,
+            "jahre": {
+              "5": {
+                "n": 2,
+                "mittel": 3957,
+                "streuung": 1414,
+                "fehlerMittel": 1000,
+                "min": 2957,
+                "q10": 3157,
+                "q25": 3457,
+                "median": 3957,
+                "q75": 4457,
+                "q90": 4757,
+                "max": 4957
+              },
+              "10": {
+                "n": 2,
+                "mittel": 4496,
+                "streuung": 2553,
+                "fehlerMittel": 1805,
+                "min": 2690,
+                "q10": 3051,
+                "q25": 3593,
+                "median": 4496,
+                "q75": 5398,
+                "q90": 5940,
+                "max": 6301
+              },
+              "20": {
+                "n": 2,
+                "mittel": 63270,
+                "streuung": 27384,
+                "fehlerMittel": 19364,
+                "min": 43906,
+                "q10": 47779,
+                "q25": 53588,
+                "median": 63270,
+                "q75": 72952,
+                "q90": 78761,
+                "max": 82634
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1,
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5602,
+              "amtseinkommen": 41,
+              "familie": -402,
+              "geschenke": -18,
+              "gericht": -513,
+              "gaunerei": 23,
+              "investitionen": -2200,
+              "standesgebuehren": -325,
+              "zinsen": -0,
+              "davonSteuer": -224,
+              "davonSpitzel": -15,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Honigtopf",
+            "volk": "Halbling",
+            "beruf": "Wirt",
+            "n": 4,
+            "jahre": {
+              "5": {
+                "n": 4,
+                "mittel": 5730,
+                "streuung": 1813,
+                "fehlerMittel": 907,
+                "min": 3078,
+                "q10": 3974,
+                "q25": 5319,
+                "median": 6411,
+                "q75": 6822,
+                "q90": 6941,
+                "max": 7020
+              },
+              "10": {
+                "n": 4,
+                "mittel": 9104,
+                "streuung": 4062,
+                "fehlerMittel": 2031,
+                "min": 5925,
+                "q10": 6089,
+                "q25": 6336,
+                "median": 7845,
+                "q75": 10613,
+                "q90": 13125,
+                "max": 14800
+              },
+              "20": {
+                "n": 4,
+                "mittel": 39564,
+                "streuung": 22266,
+                "fehlerMittel": 11133,
+                "min": 18197,
+                "q10": 21048,
+                "q25": 25325,
+                "median": 35441,
+                "q75": 49680,
+                "q90": 61378,
+                "max": 69177
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 3,
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4018,
+              "amtseinkommen": 17,
+              "familie": -358,
+              "geschenke": -43,
+              "gericht": -354,
+              "gaunerei": 29,
+              "investitionen": -1656,
+              "standesgebuehren": -250,
+              "zinsen": -0,
+              "davonSteuer": -302,
+              "davonSpitzel": -26,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Rübenfeld",
+            "volk": "Halbling",
+            "beruf": "Steinmetz",
+            "n": 3,
+            "jahre": {
+              "5": {
+                "n": 3,
+                "mittel": 5455,
+                "streuung": 2410,
+                "fehlerMittel": 1391,
+                "min": 2700,
+                "q10": 3459,
+                "q25": 4598,
+                "median": 6495,
+                "q75": 6833,
+                "q90": 7035,
+                "max": 7170
+              },
+              "10": {
+                "n": 3,
+                "mittel": 5893,
+                "streuung": 2757,
+                "fehlerMittel": 1592,
+                "min": 3680,
+                "q10": 3947,
+                "q25": 4348,
+                "median": 5016,
+                "q75": 6999,
+                "q90": 8188,
+                "max": 8981
+              },
+              "20": {
+                "n": 3,
+                "mittel": 38196,
+                "streuung": 26451,
+                "fehlerMittel": 15271,
+                "min": 22378,
+                "q10": 22598,
+                "q25": 22928,
+                "median": 23479,
+                "q75": 46105,
+                "q90": 59681,
+                "max": 68732
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 2,
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3764,
+              "amtseinkommen": 33,
+              "familie": -366,
+              "geschenke": -10,
+              "gericht": -146,
+              "gaunerei": -21,
+              "investitionen": -1646,
+              "standesgebuehren": -275,
+              "zinsen": -0,
+              "davonSteuer": -341,
+              "davonSpitzel": -20,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Kupferhand",
+            "volk": "Zwerg",
+            "beruf": "Alchimist",
+            "n": 1,
+            "jahre": {
+              "5": {
+                "n": 1,
+                "mittel": 3368,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 3368,
+                "q10": 3368,
+                "q25": 3368,
+                "median": 3368,
+                "q75": 3368,
+                "q90": 3368,
+                "max": 3368
+              },
+              "10": {
+                "n": 1,
+                "mittel": 8968,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 8968,
+                "q10": 8968,
+                "q25": 8968,
+                "median": 8968,
+                "q75": 8968,
+                "q90": 8968,
+                "max": 8968
+              },
+              "20": {
+                "n": 1,
+                "mittel": 34922,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 34922,
+                "q10": 34922,
+                "q25": 34922,
+                "median": 34922,
+                "q75": 34922,
+                "q90": 34922,
+                "max": 34922
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3511,
+              "amtseinkommen": 8,
+              "familie": -279,
+              "geschenke": -88,
+              "gericht": -244,
+              "gaunerei": 78,
+              "investitionen": -1514,
+              "standesgebuehren": -175,
+              "zinsen": -0,
+              "davonSteuer": -271,
+              "davonSpitzel": -45,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Haferkorn",
+            "volk": "Halbling",
+            "beruf": "Steinmetz",
+            "n": 7,
+            "jahre": {
+              "5": {
+                "n": 7,
+                "mittel": 6416,
+                "streuung": 2119,
+                "fehlerMittel": 801,
+                "min": 3441,
+                "q10": 4171,
+                "q25": 4972,
+                "median": 6573,
+                "q75": 7635,
+                "q90": 8564,
+                "max": 9682
+              },
+              "10": {
+                "n": 7,
+                "mittel": 11134,
+                "streuung": 5427,
+                "fehlerMittel": 2051,
+                "min": 2617,
+                "q10": 5933,
+                "q25": 8795,
+                "median": 10637,
+                "q75": 14005,
+                "q90": 17534,
+                "max": 19087
+              },
+              "20": {
+                "n": 7,
+                "mittel": 58699,
+                "streuung": 39294,
+                "fehlerMittel": 14852,
+                "min": 15300,
+                "q10": 21208,
+                "q25": 27241,
+                "median": 60630,
+                "q75": 78923,
+                "q90": 105734,
+                "max": 122635
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 3,
+              "Edler": 4
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4853,
+              "amtseinkommen": 65,
+              "familie": -325,
+              "geschenke": -27,
+              "gericht": -180,
+              "gaunerei": 18,
+              "investitionen": -2234,
+              "standesgebuehren": -346,
+              "zinsen": -0,
+              "davonSteuer": -461,
+              "davonSpitzel": -36,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Steinacker",
+            "volk": "Mensch",
+            "beruf": "Parfumeur",
+            "n": 1,
+            "jahre": {
+              "5": {
+                "n": 1,
+                "mittel": 7095,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 7095,
+                "q10": 7095,
+                "q25": 7095,
+                "median": 7095,
+                "q75": 7095,
+                "q90": 7095,
+                "max": 7095
+              },
+              "10": {
+                "n": 1,
+                "mittel": 7077,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 7077,
+                "q10": 7077,
+                "q25": 7077,
+                "median": 7077,
+                "q75": 7077,
+                "q90": 7077,
+                "max": 7077
+              },
+              "20": {
+                "n": 1,
+                "mittel": 88800,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 88800,
+                "q10": 88800,
+                "q25": 88800,
+                "median": 88800,
+                "q75": 88800,
+                "q90": 88800,
+                "max": 88800
+              }
+            },
+            "standAmEnde": {
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 6444,
+              "amtseinkommen": 38,
+              "familie": -337,
+              "geschenke": -40,
+              "gericht": 0,
+              "gaunerei": 3,
+              "investitionen": -3421,
+              "standesgebuehren": -475,
+              "zinsen": -0,
+              "davonSteuer": -776,
+              "davonSpitzel": -15,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Butterblum",
+            "volk": "Halbling",
+            "beruf": "Dieb",
+            "n": 3,
+            "jahre": {
+              "5": {
+                "n": 3,
+                "mittel": 4504,
+                "streuung": 2082,
+                "fehlerMittel": 1202,
+                "min": 2936,
+                "q10": 3091,
+                "q25": 3323,
+                "median": 3709,
+                "q75": 5288,
+                "q90": 6235,
+                "max": 6866
+              },
+              "10": {
+                "n": 3,
+                "mittel": 4926,
+                "streuung": 2636,
+                "fehlerMittel": 1522,
+                "min": 1956,
+                "q10": 2732,
+                "q25": 3896,
+                "median": 5837,
+                "q75": 6412,
+                "q90": 6757,
+                "max": 6986
+              },
+              "20": {
+                "n": 3,
+                "mittel": 36013,
+                "streuung": 19953,
+                "fehlerMittel": 11520,
+                "min": 13704,
+                "q10": 19400,
+                "q25": 27942,
+                "median": 42180,
+                "q75": 47167,
+                "q90": 50160,
+                "max": 52154
+              }
+            },
+            "standAmEnde": {
+              "Bürger": 1,
+              "Patrizier": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3655,
+              "amtseinkommen": 18,
+              "familie": -345,
+              "geschenke": -20,
+              "gericht": -378,
+              "gaunerei": 19,
+              "investitionen": -1747,
+              "standesgebuehren": -133,
+              "zinsen": -0,
+              "davonSteuer": -223,
+              "davonSpitzel": -20,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Brombeerhag",
+            "volk": "Halbling",
+            "beruf": "Wirt",
+            "n": 3,
+            "jahre": {
+              "5": {
+                "n": 3,
+                "mittel": 5666,
+                "streuung": 1989,
+                "fehlerMittel": 1148,
+                "min": 3658,
+                "q10": 4067,
+                "q25": 4681,
+                "median": 5704,
+                "q75": 6670,
+                "q90": 7250,
+                "max": 7636
+              },
+              "10": {
+                "n": 3,
+                "mittel": 6858,
+                "streuung": 3411,
+                "fehlerMittel": 1970,
+                "min": 3295,
+                "q10": 4073,
+                "q25": 5240,
+                "median": 7185,
+                "q75": 8640,
+                "q90": 9513,
+                "max": 10095
+              },
+              "20": {
+                "n": 3,
+                "mittel": 45276,
+                "streuung": 18348,
+                "fehlerMittel": 10593,
+                "min": 25000,
+                "q10": 30018,
+                "q25": 37545,
+                "median": 50090,
+                "q75": 55413,
+                "q90": 58607,
+                "max": 60737
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 3
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4058,
+              "amtseinkommen": 5,
+              "familie": -297,
+              "geschenke": -86,
+              "gericht": -154,
+              "gaunerei": -20,
+              "investitionen": -1945,
+              "standesgebuehren": -175,
+              "zinsen": -0,
+              "davonSteuer": -454,
+              "davonSpitzel": -40,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Basaltfaust",
+            "volk": "Zwerg",
+            "beruf": "Dieb",
+            "n": 4,
+            "jahre": {
+              "5": {
+                "n": 4,
+                "mittel": 6045,
+                "streuung": 916,
+                "fehlerMittel": 458,
+                "min": 5167,
+                "q10": 5305,
+                "q25": 5512,
+                "median": 5857,
+                "q75": 6390,
+                "q90": 6935,
+                "max": 7299
+              },
+              "10": {
+                "n": 4,
+                "mittel": 8290,
+                "streuung": 3306,
+                "fehlerMittel": 1653,
+                "min": 4819,
+                "q10": 5216,
+                "q25": 5812,
+                "median": 8408,
+                "q75": 10885,
+                "q90": 11269,
+                "max": 11525
+              },
+              "20": {
+                "n": 4,
+                "mittel": 40406,
+                "streuung": 24232,
+                "fehlerMittel": 12116,
+                "min": 17827,
+                "q10": 22637,
+                "q25": 29852,
+                "median": 34511,
+                "q75": 45065,
+                "q90": 62892,
+                "max": 74777
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 2,
+              "Edler": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4010,
+              "amtseinkommen": 60,
+              "familie": -270,
+              "geschenke": -4,
+              "gericht": -372,
+              "gaunerei": -10,
+              "investitionen": -2101,
+              "standesgebuehren": -325,
+              "zinsen": -0,
+              "davonSteuer": -372,
+              "davonSpitzel": -34,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Färber",
+            "volk": "Mensch",
+            "beruf": "Parfumeur",
+            "n": 4,
+            "jahre": {
+              "5": {
+                "n": 4,
+                "mittel": 5245,
+                "streuung": 3350,
+                "fehlerMittel": 1675,
+                "min": 1890,
+                "q10": 2237,
+                "q25": 2757,
+                "median": 5015,
+                "q75": 7503,
+                "q90": 8437,
+                "max": 9059
+              },
+              "10": {
+                "n": 4,
+                "mittel": 8182,
+                "streuung": 3099,
+                "fehlerMittel": 1549,
+                "min": 4151,
+                "q10": 5381,
+                "q25": 7226,
+                "median": 8440,
+                "q75": 9396,
+                "q90": 10777,
+                "max": 11697
+              },
+              "20": {
+                "n": 4,
+                "mittel": 60326,
+                "streuung": 35953,
+                "fehlerMittel": 17976,
+                "min": 21459,
+                "q10": 29598,
+                "q25": 41807,
+                "median": 56218,
+                "q75": 74737,
+                "q90": 94341,
+                "max": 107411
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 2,
+              "Edler": 2
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5237,
+              "amtseinkommen": 94,
+              "familie": -352,
+              "geschenke": -6,
+              "gericht": -153,
+              "gaunerei": 70,
+              "investitionen": -2661,
+              "standesgebuehren": -325,
+              "zinsen": -0,
+              "davonSteuer": -542,
+              "davonSpitzel": -26,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Wolfhart",
+            "volk": "Mensch",
+            "beruf": "Geldleiher",
+            "n": 4,
+            "jahre": {
+              "5": {
+                "n": 4,
+                "mittel": 5273,
+                "streuung": 2097,
+                "fehlerMittel": 1048,
+                "min": 2273,
+                "q10": 3290,
+                "q25": 4816,
+                "median": 5840,
+                "q75": 6297,
+                "q90": 6802,
+                "max": 7139
+              },
+              "10": {
+                "n": 4,
+                "mittel": 5671,
+                "streuung": 3364,
+                "fehlerMittel": 1682,
+                "min": 2782,
+                "q10": 2870,
+                "q25": 3003,
+                "median": 5052,
+                "q75": 7719,
+                "q90": 8966,
+                "max": 9797
+              },
+              "20": {
+                "n": 4,
+                "mittel": 62574,
+                "streuung": 37025,
+                "fehlerMittel": 18512,
+                "min": 22797,
+                "q10": 33133,
+                "q25": 48638,
+                "median": 57563,
+                "q75": 71500,
+                "q90": 96024,
+                "max": 112373
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1,
+              "Edler": 2,
+              "Freiherr": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 5363,
+              "amtseinkommen": 13,
+              "familie": -358,
+              "geschenke": -10,
+              "gericht": -228,
+              "gaunerei": -13,
+              "investitionen": -2203,
+              "standesgebuehren": -550,
+              "zinsen": -0,
+              "davonSteuer": -269,
+              "davonSpitzel": -19,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Abendglanz",
+            "volk": "Elb",
+            "beruf": "Tischler",
+            "n": 2,
+            "jahre": {
+              "5": {
+                "n": 2,
+                "mittel": 4992,
+                "streuung": 3718,
+                "fehlerMittel": 2629,
+                "min": 2363,
+                "q10": 2889,
+                "q25": 3677,
+                "median": 4992,
+                "q75": 6306,
+                "q90": 7095,
+                "max": 7620
+              },
+              "10": {
+                "n": 2,
+                "mittel": 5494,
+                "streuung": 638,
+                "fehlerMittel": 451,
+                "min": 5043,
+                "q10": 5133,
+                "q25": 5268,
+                "median": 5494,
+                "q75": 5719,
+                "q90": 5855,
+                "max": 5945
+              },
+              "20": {
+                "n": 2,
+                "mittel": 32283,
+                "streuung": 38524,
+                "fehlerMittel": 27241,
+                "min": 5042,
+                "q10": 10490,
+                "q25": 18662,
+                "median": 32283,
+                "q75": 45903,
+                "q90": 54075,
+                "max": 59523
+              }
+            },
+            "standAmEnde": {
+              "Bürger": 1,
+              "Edler": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3492,
+              "amtseinkommen": 49,
+              "familie": -349,
+              "geschenke": -11,
+              "gericht": -411,
+              "gaunerei": -23,
+              "investitionen": -1483,
+              "standesgebuehren": -263,
+              "zinsen": -0,
+              "davonSteuer": -178,
+              "davonSpitzel": -30,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Hagedorn",
+            "volk": "Mensch",
+            "beruf": "Tischler",
+            "n": 1,
+            "jahre": {
+              "5": {
+                "n": 1,
+                "mittel": 6536,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 6536,
+                "q10": 6536,
+                "q25": 6536,
+                "median": 6536,
+                "q75": 6536,
+                "q90": 6536,
+                "max": 6536
+              },
+              "10": {
+                "n": 1,
+                "mittel": 8075,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 8075,
+                "q10": 8075,
+                "q25": 8075,
+                "median": 8075,
+                "q75": 8075,
+                "q90": 8075,
+                "max": 8075
+              },
+              "20": {
+                "n": 1,
+                "mittel": 34473,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 34473,
+                "q10": 34473,
+                "q25": 34473,
+                "median": 34473,
+                "q75": 34473,
+                "q90": 34473,
+                "max": 34473
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 4293,
+              "amtseinkommen": 75,
+              "familie": -343,
+              "geschenke": -22,
+              "gericht": -155,
+              "gaunerei": -11,
+              "investitionen": -2279,
+              "standesgebuehren": -175,
+              "zinsen": -0,
+              "davonSteuer": -408,
+              "davonSpitzel": -15,
+              "schiffeAmEnde": 0
+            }
+          },
+          {
+            "haus": "Haus Krautacker",
+            "volk": "Halbling",
+            "beruf": "Wirt",
+            "n": 1,
+            "jahre": {
+              "5": {
+                "n": 1,
+                "mittel": 4219,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 4219,
+                "q10": 4219,
+                "q25": 4219,
+                "median": 4219,
+                "q75": 4219,
+                "q90": 4219,
+                "max": 4219
+              },
+              "10": {
+                "n": 1,
+                "mittel": 4933,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 4933,
+                "q10": 4933,
+                "q25": 4933,
+                "median": 4933,
+                "q75": 4933,
+                "q90": 4933,
+                "max": 4933
+              },
+              "20": {
+                "n": 1,
+                "mittel": 33802,
+                "streuung": 0,
+                "fehlerMittel": 0,
+                "min": 33802,
+                "q10": 33802,
+                "q25": 33802,
+                "median": 33802,
+                "q75": 33802,
+                "q90": 33802,
+                "max": 33802
+              }
+            },
+            "standAmEnde": {
+              "Patrizier": 1
+            },
+            "bankrott": 0,
+            "erloschen": 0,
+            "jeJahrImMittel": {
+              "gewinn": 3766,
+              "amtseinkommen": 0,
+              "familie": -443,
+              "geschenke": -0,
+              "gericht": -256,
+              "gaunerei": 237,
+              "investitionen": -1870,
+              "standesgebuehren": -175,
+              "zinsen": -0,
+              "davonSteuer": -423,
+              "davonSpitzel": -15,
+              "schiffeAmEnde": 0
+            }
+          }
+        ],
+        "startwege": {
+          "alle": {
+            "n": 240,
+            "mittel": 105.3,
+            "streuung": 51.7,
+            "fehlerMittel": 3.3,
+            "min": 12.2,
+            "q10": 24.2,
+            "q25": 74.3,
+            "median": 109.8,
+            "q75": 134.8,
+            "q90": 163.4,
+            "max": 254.7
+          },
+          "ohneWeg": 0,
+          "spieler": {
+            "n": 30,
+            "mittel": 100,
+            "streuung": 46,
+            "fehlerMittel": 8.4,
+            "min": 14.6,
+            "q10": 22.6,
+            "q25": 76.3,
+            "median": 112.4,
+            "q75": 131.1,
+            "q90": 147.5,
+            "max": 168
+          },
+          "ki": {
+            "n": 210,
+            "mittel": 106.1,
+            "streuung": 52.6,
+            "fehlerMittel": 3.6,
+            "min": 12.2,
+            "q10": 24.5,
+            "q25": 71.8,
+            "median": 109.8,
+            "q75": 137.5,
+            "q90": 165.1,
+            "max": 254.7
+          }
+        },
+        "jeStartweg": [
+          {
+            "startweg": "kurz",
+            "n": 80,
+            "meter": {
+              "n": 80,
+              "mittel": 47.2,
+              "streuung": 25.4,
+              "fehlerMittel": 2.8,
+              "min": 12.2,
+              "q10": 17.9,
+              "q25": 22.6,
+              "median": 45,
+              "q75": 74,
+              "q90": 77.1,
+              "max": 90.6
+            },
+            "jahre": {
+              "5": {
+                "reinvermoegen": {
+                  "n": 80,
+                  "mittel": 6968,
+                  "streuung": 1522,
+                  "fehlerMittel": 170,
+                  "min": 3230,
+                  "q10": 4627,
+                  "q25": 5983,
+                  "median": 7089,
+                  "q75": 8148,
+                  "q90": 8818,
+                  "max": 9682
+                },
+                "gegenHausmittelProzent": {
+                  "n": 80,
+                  "mittel": 24.4,
+                  "streuung": 30.2,
+                  "fehlerMittel": 3.4,
+                  "min": -35.9,
+                  "q10": -12.4,
+                  "q25": 1.3,
+                  "median": 23.2,
+                  "q75": 47.5,
+                  "q90": 64.4,
+                  "max": 85.8
+                }
+              },
+              "10": {
+                "reinvermoegen": {
+                  "n": 80,
+                  "mittel": 10112,
+                  "streuung": 4547,
+                  "fehlerMittel": 508,
+                  "min": 1322,
+                  "q10": 4592,
+                  "q25": 6454,
+                  "median": 9736,
+                  "q75": 14338,
+                  "q90": 16529,
+                  "max": 19087
+                },
+                "gegenHausmittelProzent": {
+                  "n": 80,
+                  "mittel": 16.6,
+                  "streuung": 42.9,
+                  "fehlerMittel": 4.8,
+                  "min": -85.4,
+                  "q10": -30.8,
+                  "q25": -14.7,
+                  "median": 11.3,
+                  "q75": 48.3,
+                  "q90": 71.3,
+                  "max": 115.6
+                }
+              },
+              "20": {
+                "reinvermoegen": {
+                  "n": 80,
+                  "mittel": 61901,
+                  "streuung": 29538,
+                  "fehlerMittel": 3302,
+                  "min": 18529,
+                  "q10": 27944,
+                  "q25": 39537,
+                  "median": 58968,
+                  "q75": 82211,
+                  "q90": 107730,
+                  "max": 126704
+                },
+                "gegenHausmittelProzent": {
+                  "n": 80,
+                  "mittel": 19.5,
+                  "streuung": 48.2,
+                  "fehlerMittel": 5.4,
+                  "min": -71.7,
+                  "q10": -41.9,
+                  "q25": -17.3,
+                  "median": 14.9,
+                  "q75": 49.4,
+                  "q90": 84.8,
+                  "max": 138.2
+                }
+              }
+            }
+          },
+          {
+            "startweg": "mittel",
+            "n": 80,
+            "meter": {
+              "n": 80,
+              "mittel": 110.8,
+              "streuung": 9.3,
+              "fehlerMittel": 1,
+              "min": 91.9,
+              "q10": 98.4,
+              "q25": 104.3,
+              "median": 109.8,
+              "q75": 117.6,
+              "q90": 123.3,
+              "max": 126.3
+            },
+            "jahre": {
+              "5": {
+                "reinvermoegen": {
+                  "n": 80,
+                  "mittel": 4938,
+                  "streuung": 1887,
+                  "fehlerMittel": 211,
+                  "min": 1561,
+                  "q10": 2464,
+                  "q25": 3499,
+                  "median": 4917,
+                  "q75": 6286,
+                  "q90": 7300,
+                  "max": 9439
+                },
+                "gegenHausmittelProzent": {
+                  "n": 80,
+                  "mittel": -5.2,
+                  "streuung": 34.1,
+                  "fehlerMittel": 3.8,
+                  "min": -67.4,
+                  "q10": -50.9,
+                  "q25": -29.3,
+                  "median": -6.2,
+                  "q75": 19.5,
+                  "q90": 35.9,
+                  "max": 75.4
+                }
+              },
+              "10": {
+                "reinvermoegen": {
+                  "n": 80,
+                  "mittel": 7544,
+                  "streuung": 2939,
+                  "fehlerMittel": 329,
+                  "min": 2226,
+                  "q10": 3762,
+                  "q25": 4852,
+                  "median": 7347,
+                  "q75": 9403,
+                  "q90": 11421,
+                  "max": 15748
+                },
+                "gegenHausmittelProzent": {
+                  "n": 80,
+                  "mittel": -2.6,
+                  "streuung": 33.3,
+                  "fehlerMittel": 3.7,
+                  "min": -81.7,
+                  "q10": -40.3,
+                  "q25": -27.2,
+                  "median": -5.8,
+                  "q75": 18.9,
+                  "q90": 45.3,
+                  "max": 110.9
+                }
+              },
+              "20": {
+                "reinvermoegen": {
+                  "n": 80,
+                  "mittel": 47516,
+                  "streuung": 20645,
+                  "fehlerMittel": 2308,
+                  "min": 3765,
+                  "q10": 21894,
+                  "q25": 28794,
+                  "median": 49111,
+                  "q75": 63171,
+                  "q90": 74493,
+                  "max": 90725
+                },
+                "gegenHausmittelProzent": {
+                  "n": 80,
+                  "mittel": -1.3,
+                  "streuung": 36.5,
+                  "fehlerMittel": 4.1,
+                  "min": -86.4,
+                  "q10": -44.9,
+                  "q25": -22.6,
+                  "median": 0,
+                  "q75": 20.4,
+                  "q90": 50.9,
+                  "max": 85.1
+                }
+              }
+            }
+          },
+          {
+            "startweg": "lang",
+            "n": 80,
+            "meter": {
+              "n": 80,
+              "mittel": 158,
+              "streuung": 33.3,
+              "fehlerMittel": 3.7,
+              "min": 126.4,
+              "q10": 129.5,
+              "q25": 135.5,
+              "median": 149.4,
+              "q75": 166.4,
+              "q90": 203.8,
+              "max": 254.7
+            },
+            "jahre": {
+              "5": {
+                "reinvermoegen": {
+                  "n": 80,
+                  "mittel": 4213,
+                  "streuung": 2019,
+                  "fehlerMittel": 226,
+                  "min": 659,
+                  "q10": 1887,
+                  "q25": 2969,
+                  "median": 3662,
+                  "q75": 5263,
+                  "q90": 7514,
+                  "max": 9715
+                },
+                "gegenHausmittelProzent": {
+                  "n": 80,
+                  "mittel": -19.2,
+                  "streuung": 37.2,
+                  "fehlerMittel": 4.2,
+                  "min": -88.2,
+                  "q10": -58.2,
+                  "q25": -46.7,
+                  "median": -27.2,
+                  "q75": 0.7,
+                  "q90": 33.3,
+                  "max": 103.9
+                }
+              },
+              "10": {
+                "reinvermoegen": {
+                  "n": 80,
+                  "mittel": 6707,
+                  "streuung": 2873,
+                  "fehlerMittel": 321,
+                  "min": 659,
+                  "q10": 3048,
+                  "q25": 4523,
+                  "median": 6856,
+                  "q75": 8958,
+                  "q90": 10256,
+                  "max": 12683
+                },
+                "gegenHausmittelProzent": {
+                  "n": 80,
+                  "mittel": -14,
+                  "streuung": 33.8,
+                  "fehlerMittel": 3.8,
+                  "min": -92.7,
+                  "q10": -58.6,
+                  "q25": -31.8,
+                  "median": -14,
+                  "q75": 4.8,
+                  "q90": 28.7,
+                  "max": 73.9
+                }
+              },
+              "20": {
+                "reinvermoegen": {
+                  "n": 80,
+                  "mittel": 39261,
+                  "streuung": 25472,
+                  "fehlerMittel": 2848,
+                  "min": 1850,
+                  "q10": 10402,
+                  "q25": 19014,
+                  "median": 33573,
+                  "q75": 59557,
+                  "q90": 70815,
+                  "max": 112373
+                },
+                "gegenHausmittelProzent": {
+                  "n": 80,
+                  "mittel": -18.2,
+                  "streuung": 46.3,
+                  "fehlerMittel": 5.2,
+                  "min": -95.8,
+                  "q10": -78.2,
+                  "q25": -54.6,
+                  "median": -18.5,
+                  "q75": 5.8,
+                  "q90": 34.7,
+                  "max": 139.9
+                }
+              }
+            }
+          }
+        ],
+        "spielerJahreBisBuerger": {
+          "n": 29,
+          "mittel": 9.9,
+          "streuung": 3,
+          "fehlerMittel": 0.6,
+          "min": 6,
+          "q10": 6,
+          "q25": 8,
+          "median": 10,
+          "q75": 11,
+          "q90": 13.2,
+          "max": 20
+        },
+        "spielerBuergerErreicht": 29,
+        "spielerBuergerIn8bis12": 18
+      }
+    ]
+  },
+  "kiStaerke": {
+    "erklaerung": "Der Spieler (Schmied, Mensch) wird von der KI mit demselben Profil wie die KI-Häuser geführt („Bezugsspieler“: gleiche Strategie, Einrichtung wie die KI, keine Prämien, üblicher Lohn – so spielt heute jedes KI-Haus). Schwierigkeit „Normal“: Alle beginnen gleich mit einer Werkstatt und zwei Gesellen (PR #177); unter „schwer“ derselbe Vergleich, wenn die KI-Häuser mit Werkstatt und Umlandbetrieb (5 Arbeiter) beginnen. Verhältnis = Reinvermögen eines KI-Hauses ÷ Reinvermögen des Bezugsspielers derselben Partie; davongezogen > 2, abgeschlagen < 0,5. Rang des Bezugs: 1 = reichstes Haus. Hinweis: Die KI zahlt keine Prämien und nimmt keine Kredite; Einrichtung kauft sie zum Jahresende, wenn sie sich in höchstens 4 Jahren bezahlt macht (PR #177).",
+    "n": 30,
+    "bezug": {
+      "5": {
+        "n": 30,
+        "mittel": 4802,
+        "streuung": 1699,
+        "fehlerMittel": 310,
+        "min": 1867,
+        "q10": 3300,
+        "q25": 3614,
+        "median": 4399,
+        "q75": 6098,
+        "q90": 7145,
+        "max": 8724
+      },
+      "10": {
+        "n": 30,
+        "mittel": 9167,
+        "streuung": 4126,
+        "fehlerMittel": 753,
+        "min": 3488,
+        "q10": 4325,
+        "q25": 4895,
+        "median": 9047,
+        "q75": 11884,
+        "q90": 15461,
+        "max": 17268
+      },
+      "20": {
+        "n": 30,
+        "mittel": 56838,
+        "streuung": 33140,
+        "fehlerMittel": 6051,
+        "min": 3765,
+        "q10": 18046,
+        "q25": 31868,
+        "median": 53829,
+        "q75": 72942,
+        "q90": 104701,
+        "max": 138394
+      }
+    },
+    "bezugStandAmEnde": {
+      "Gemeiner": 1,
+      "Patrizier": 11,
+      "Edler": 17,
+      "Freiherr": 1
+    },
+    "bezugRang": {
+      "n": 30,
+      "mittel": 4.17,
+      "streuung": 2.46,
+      "fehlerMittel": 0.45,
+      "min": 1,
+      "q10": 1,
+      "q25": 2,
+      "median": 4,
+      "q75": 6,
+      "q90": 8,
+      "max": 8
+    },
+    "bezugBetriebe": {
+      "5": {
+        "n": 30,
+        "mittel": 1.2,
+        "streuung": 0.61,
+        "fehlerMittel": 0.11,
+        "min": 0,
+        "q10": 1,
+        "q25": 1,
+        "median": 1,
+        "q75": 1,
+        "q90": 2,
+        "max": 3
+      },
+      "10": {
+        "n": 30,
+        "mittel": 2.5,
+        "streuung": 1.22,
+        "fehlerMittel": 0.22,
+        "min": 0,
+        "q10": 1,
+        "q25": 1,
+        "median": 3,
+        "q75": 3,
+        "q90": 4,
+        "max": 4
+      },
+      "20": {
+        "n": 30,
+        "mittel": 4.23,
+        "streuung": 0.94,
+        "fehlerMittel": 0.17,
+        "min": 0,
+        "q10": 4,
+        "q25": 4,
+        "median": 4,
+        "q75": 5,
+        "q90": 5,
+        "max": 5
+      }
+    },
+    "kiBetriebe": {
+      "5": {
+        "n": 210,
+        "mittel": 1.03,
+        "streuung": 0.19,
+        "fehlerMittel": 0.01,
+        "min": 1,
+        "q10": 1,
+        "q25": 1,
+        "median": 1,
+        "q75": 1,
+        "q90": 1,
+        "max": 3
+      },
+      "10": {
+        "n": 210,
+        "mittel": 2.16,
+        "streuung": 0.88,
+        "fehlerMittel": 0.06,
+        "min": 1,
+        "q10": 1,
+        "q25": 1,
+        "median": 2,
+        "q75": 3,
+        "q90": 3,
+        "max": 4
+      },
+      "20": {
+        "n": 210,
+        "mittel": 4.18,
+        "streuung": 0.88,
+        "fehlerMittel": 0.06,
+        "min": 0,
+        "q10": 3,
+        "q25": 4,
+        "median": 4,
+        "q75": 5,
+        "q90": 5,
+        "max": 5
+      }
+    },
+    "bezugJeJahrImMittel": {
+      "gewinn": 4800,
+      "amtseinkommen": 154,
+      "familie": -328,
+      "geschenke": -25,
+      "gericht": -160,
+      "gaunerei": -12,
+      "investitionen": -2209,
+      "standesgebuehren": -369,
+      "zinsen": -0,
+      "davonSteuer": -457,
+      "davonSpitzel": -50,
+      "schiffeAmEnde": 0
+    },
+    "kiJeJahrImMittel": {
+      "gewinn": 4593,
+      "amtseinkommen": 51,
+      "familie": -334,
+      "geschenke": -26,
+      "gericht": -234,
+      "gaunerei": 14,
+      "investitionen": -2039,
+      "standesgebuehren": -298,
+      "zinsen": -0,
+      "davonSteuer": -376,
+      "davonSpitzel": -32,
+      "schiffeAmEnde": 0
+    },
+    "kiHaeuser": {
+      "5": {
+        "n": 210,
+        "mittel": 5420,
+        "streuung": 2168,
+        "fehlerMittel": 150,
+        "min": 659,
+        "q10": 2475,
+        "q25": 3488,
+        "median": 5461,
+        "q75": 7162,
+        "q90": 8183,
+        "max": 9715
+      },
+      "10": {
+        "n": 210,
+        "mittel": 7726,
+        "streuung": 3558,
+        "fehlerMittel": 246,
+        "min": 743,
+        "q10": 3321,
+        "q25": 5333,
+        "median": 7352,
+        "q75": 9673,
+        "q90": 12267,
+        "max": 19082
+      },
+      "20": {
+        "n": 210,
+        "mittel": 53198,
+        "streuung": 27975,
+        "fehlerMittel": 1930,
+        "min": 2652,
+        "q10": 19350,
+        "q25": 31939,
+        "median": 52192,
+        "q75": 69623,
+        "q90": 92493,
+        "max": 124016
+      }
+    },
+    "jeHaus": [
+      {
+        "haus": "Haus Gryn",
+        "volk": "Mensch",
+        "beruf": "Steinmetz",
+        "jahre": {
+          "5": {
+            "n": 8,
+            "mittel": 4755,
+            "streuung": 2944,
+            "fehlerMittel": 1041,
+            "min": 1846,
+            "q10": 1953,
+            "q25": 2345,
+            "median": 3717,
+            "q75": 7695,
+            "q90": 8122,
+            "max": 8834
+          },
+          "10": {
+            "n": 8,
+            "mittel": 9516,
+            "streuung": 4847,
+            "fehlerMittel": 1714,
+            "min": 1372,
+            "q10": 5946,
+            "q25": 8121,
+            "median": 8456,
+            "q75": 10949,
+            "q90": 16264,
+            "max": 16313
+          },
+          "20": {
+            "n": 8,
+            "mittel": 49475,
+            "streuung": 34411,
+            "fehlerMittel": 12166,
+            "min": 3689,
+            "q10": 17409,
+            "q25": 32703,
+            "median": 40582,
+            "q75": 64612,
+            "q90": 87272,
+            "max": 115564
+          }
+        },
+        "standAmEnde": {
+          "Bürger": 1,
+          "Patrizier": 4,
+          "Edler": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4125,
+          "amtseinkommen": 135,
+          "familie": -357,
+          "geschenke": -36,
+          "gericht": -143,
+          "gaunerei": 8,
+          "investitionen": -1853,
+          "standesgebuehren": -272,
+          "zinsen": -0,
+          "davonSteuer": -382,
+          "davonSpitzel": -36,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Kürschner",
+        "volk": "Mensch",
+        "beruf": "Tischler",
+        "jahre": {
+          "5": {
+            "n": 5,
+            "mittel": 5660,
+            "streuung": 2882,
+            "fehlerMittel": 1289,
+            "min": 1844,
+            "q10": 2458,
+            "q25": 3379,
+            "median": 6893,
+            "q75": 7843,
+            "q90": 8141,
+            "max": 8340
+          },
+          "10": {
+            "n": 5,
+            "mittel": 6359,
+            "streuung": 2172,
+            "fehlerMittel": 972,
+            "min": 4018,
+            "q10": 4241,
+            "q25": 4577,
+            "median": 6305,
+            "q75": 7585,
+            "q90": 8621,
+            "max": 9311
+          },
+          "20": {
+            "n": 5,
+            "mittel": 64433,
+            "streuung": 13790,
+            "fehlerMittel": 6167,
+            "min": 45285,
+            "q10": 50667,
+            "q25": 58741,
+            "median": 64318,
+            "q75": 71901,
+            "q90": 77913,
+            "max": 81921
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 3,
+          "Edler": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 5246,
+          "amtseinkommen": 36,
+          "familie": -344,
+          "geschenke": -34,
+          "gericht": -186,
+          "gaunerei": -3,
+          "investitionen": -2393,
+          "standesgebuehren": -295,
+          "zinsen": -0,
+          "davonSteuer": -556,
+          "davonSpitzel": -45,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Grauschmied",
+        "volk": "Zwerg",
+        "beruf": "Prediger",
+        "jahre": {
+          "5": {
+            "n": 6,
+            "mittel": 5631,
+            "streuung": 1868,
+            "fehlerMittel": 763,
+            "min": 2652,
+            "q10": 3907,
+            "q25": 5211,
+            "median": 5368,
+            "q75": 6759,
+            "q90": 7618,
+            "max": 8017
+          },
+          "10": {
+            "n": 6,
+            "mittel": 10432,
+            "streuung": 3800,
+            "fehlerMittel": 1551,
+            "min": 5561,
+            "q10": 6637,
+            "q25": 7904,
+            "median": 10440,
+            "q75": 12617,
+            "q90": 14218,
+            "max": 15748
+          },
+          "20": {
+            "n": 6,
+            "mittel": 46742,
+            "streuung": 35755,
+            "fehlerMittel": 14597,
+            "min": 14485,
+            "q10": 17773,
+            "q25": 21281,
+            "median": 30924,
+            "q75": 76326,
+            "q90": 91528,
+            "max": 94591
+          }
+        },
+        "standAmEnde": {
+          "Bürger": 1,
+          "Patrizier": 3,
+          "Edler": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4114,
+          "amtseinkommen": 83,
+          "familie": -276,
+          "geschenke": -35,
+          "gericht": -272,
+          "gaunerei": 4,
+          "investitionen": -2082,
+          "standesgebuehren": -254,
+          "zinsen": -0,
+          "davonSteuer": -361,
+          "davonSpitzel": -50,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Brenner",
+        "volk": "Mensch",
+        "beruf": "Gardist",
+        "jahre": {
+          "5": {
+            "n": 2,
+            "mittel": 6000,
+            "streuung": 2776,
+            "fehlerMittel": 1963,
+            "min": 4037,
+            "q10": 4430,
+            "q25": 5019,
+            "median": 6000,
+            "q75": 6982,
+            "q90": 7570,
+            "max": 7963
+          },
+          "10": {
+            "n": 2,
+            "mittel": 7286,
+            "streuung": 1191,
+            "fehlerMittel": 843,
+            "min": 6443,
+            "q10": 6612,
+            "q25": 6865,
+            "median": 7286,
+            "q75": 7707,
+            "q90": 7960,
+            "max": 8128
+          },
+          "20": {
+            "n": 2,
+            "mittel": 54885,
+            "streuung": 42729,
+            "fehlerMittel": 30214,
+            "min": 24671,
+            "q10": 30714,
+            "q25": 39778,
+            "median": 54885,
+            "q75": 69992,
+            "q90": 79057,
+            "max": 85099
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1,
+          "Edler": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4792,
+          "amtseinkommen": 113,
+          "familie": -321,
+          "geschenke": -8,
+          "gericht": -154,
+          "gaunerei": 29,
+          "investitionen": -2671,
+          "standesgebuehren": -325,
+          "zinsen": -0,
+          "davonSteuer": -390,
+          "davonSpitzel": -15,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Hardevust",
+        "volk": "Zwerg",
+        "beruf": "Wirt",
+        "jahre": {
+          "5": {
+            "n": 14,
+            "mittel": 5596,
+            "streuung": 2437,
+            "fehlerMittel": 651,
+            "min": 659,
+            "q10": 2366,
+            "q25": 4298,
+            "median": 5856,
+            "q75": 7144,
+            "q90": 8463,
+            "max": 8817
+          },
+          "10": {
+            "n": 14,
+            "mittel": 7764,
+            "streuung": 3143,
+            "fehlerMittel": 840,
+            "min": 3166,
+            "q10": 3689,
+            "q25": 6204,
+            "median": 7119,
+            "q75": 10347,
+            "q90": 11787,
+            "max": 13258
+          },
+          "20": {
+            "n": 14,
+            "mittel": 51203,
+            "streuung": 26192,
+            "fehlerMittel": 7000,
+            "min": 4075,
+            "q10": 17086,
+            "q25": 35139,
+            "median": 55206,
+            "q75": 68313,
+            "q90": 73166,
+            "max": 98547
+          }
+        },
+        "standAmEnde": {
+          "Bürger": 1,
+          "Patrizier": 6,
+          "Edler": 7
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4607,
+          "amtseinkommen": 31,
+          "familie": -347,
+          "geschenke": -19,
+          "gericht": -316,
+          "gaunerei": 10,
+          "investitionen": -1909,
+          "standesgebuehren": -316,
+          "zinsen": -0,
+          "davonSteuer": -310,
+          "davonSpitzel": -24,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Mommersloch",
+        "volk": "Elb",
+        "beruf": "Parfumeur",
+        "jahre": {
+          "5": {
+            "n": 11,
+            "mittel": 6166,
+            "streuung": 2221,
+            "fehlerMittel": 670,
+            "min": 3276,
+            "q10": 3850,
+            "q25": 4184,
+            "median": 5429,
+            "q75": 8182,
+            "q90": 8668,
+            "max": 9334
+          },
+          "10": {
+            "n": 11,
+            "mittel": 9450,
+            "streuung": 5480,
+            "fehlerMittel": 1652,
+            "min": 743,
+            "q10": 1472,
+            "q25": 7050,
+            "median": 9395,
+            "q75": 12093,
+            "q90": 15522,
+            "max": 19035
+          },
+          "20": {
+            "n": 11,
+            "mittel": 65602,
+            "streuung": 38818,
+            "fehlerMittel": 11704,
+            "min": 16416,
+            "q10": 23050,
+            "q25": 29619,
+            "median": 61216,
+            "q75": 104577,
+            "q90": 113417,
+            "max": 117973
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 6,
+          "Edler": 4,
+          "Freiherr": 1
+        },
+        "bankrott": 0,
+        "erloschen": 1,
+        "jeJahrImMittel": {
+          "gewinn": 5491,
+          "amtseinkommen": 48,
+          "familie": -335,
+          "geschenke": -28,
+          "gericht": -321,
+          "gaunerei": 11,
+          "investitionen": -2479,
+          "standesgebuehren": -366,
+          "zinsen": -0,
+          "davonSteuer": -396,
+          "davonSpitzel": -30,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Nebelfarn",
+        "volk": "Elb",
+        "beruf": "Geldleiher",
+        "jahre": {
+          "5": {
+            "n": 3,
+            "mittel": 4325,
+            "streuung": 2116,
+            "fehlerMittel": 1222,
+            "min": 3069,
+            "q10": 3083,
+            "q25": 3104,
+            "median": 3139,
+            "q75": 4954,
+            "q90": 6042,
+            "max": 6768
+          },
+          "10": {
+            "n": 3,
+            "mittel": 7989,
+            "streuung": 1685,
+            "fehlerMittel": 973,
+            "min": 6838,
+            "q10": 6911,
+            "q25": 7022,
+            "median": 7206,
+            "q75": 8564,
+            "q90": 9379,
+            "max": 9922
+          },
+          "20": {
+            "n": 3,
+            "mittel": 46798,
+            "streuung": 7358,
+            "fehlerMittel": 4248,
+            "min": 39273,
+            "q10": 40847,
+            "q25": 43208,
+            "median": 47142,
+            "q75": 50560,
+            "q90": 52611,
+            "max": 53978
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3994,
+          "amtseinkommen": 40,
+          "familie": -317,
+          "geschenke": -11,
+          "gericht": -127,
+          "gaunerei": -14,
+          "investitionen": -1706,
+          "standesgebuehren": -175,
+          "zinsen": -0,
+          "davonSteuer": -341,
+          "davonSpitzel": -60,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Kleingedank",
+        "volk": "Mensch",
+        "beruf": "Tischler",
+        "jahre": {
+          "5": {
+            "n": 11,
+            "mittel": 5861,
+            "streuung": 2026,
+            "fehlerMittel": 611,
+            "min": 3044,
+            "q10": 3266,
+            "q25": 4707,
+            "median": 5307,
+            "q75": 7271,
+            "q90": 8142,
+            "max": 9439
+          },
+          "10": {
+            "n": 11,
+            "mittel": 8049,
+            "streuung": 4251,
+            "fehlerMittel": 1282,
+            "min": 3159,
+            "q10": 4151,
+            "q25": 5353,
+            "median": 6191,
+            "q75": 11084,
+            "q90": 13424,
+            "max": 16317
+          },
+          "20": {
+            "n": 11,
+            "mittel": 57558,
+            "streuung": 35183,
+            "fehlerMittel": 10608,
+            "min": 8199,
+            "q10": 16698,
+            "q25": 30916,
+            "median": 60568,
+            "q75": 71401,
+            "q90": 99115,
+            "max": 124016
+          }
+        },
+        "standAmEnde": {
+          "Gemeiner": 1,
+          "Patrizier": 4,
+          "Edler": 6
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4760,
+          "amtseinkommen": 51,
+          "familie": -327,
+          "geschenke": -33,
+          "gericht": -193,
+          "gaunerei": -6,
+          "investitionen": -2035,
+          "standesgebuehren": -323,
+          "zinsen": -0,
+          "davonSteuer": -381,
+          "davonSpitzel": -27,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Scherfgin",
+        "volk": "Zwerg",
+        "beruf": "Prediger",
+        "jahre": {
+          "5": {
+            "n": 9,
+            "mittel": 4766,
+            "streuung": 3212,
+            "fehlerMittel": 1071,
+            "min": 2075,
+            "q10": 2194,
+            "q25": 2350,
+            "median": 3099,
+            "q75": 8282,
+            "q90": 9121,
+            "max": 9715
+          },
+          "10": {
+            "n": 9,
+            "mittel": 6512,
+            "streuung": 2392,
+            "fehlerMittel": 797,
+            "min": 3066,
+            "q10": 3070,
+            "q25": 5191,
+            "median": 6782,
+            "q75": 7990,
+            "q90": 9055,
+            "max": 9959
+          },
+          "20": {
+            "n": 9,
+            "mittel": 42619,
+            "streuung": 28892,
+            "fehlerMittel": 9631,
+            "min": 9594,
+            "q10": 18314,
+            "q25": 23934,
+            "median": 28402,
+            "q75": 68321,
+            "q90": 77194,
+            "max": 94333
+          }
+        },
+        "standAmEnde": {
+          "Bürger": 1,
+          "Patrizier": 5,
+          "Edler": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3694,
+          "amtseinkommen": 51,
+          "familie": -322,
+          "geschenke": -24,
+          "gericht": -201,
+          "gaunerei": 29,
+          "investitionen": -1615,
+          "standesgebuehren": -261,
+          "zinsen": -0,
+          "davonSteuer": -309,
+          "davonSpitzel": -28,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Morgenreif",
+        "volk": "Elb",
+        "beruf": "Dieb",
+        "jahre": {
+          "5": {
+            "n": 5,
+            "mittel": 5190,
+            "streuung": 2664,
+            "fehlerMittel": 1191,
+            "min": 1761,
+            "q10": 2722,
+            "q25": 4164,
+            "median": 4253,
+            "q75": 7592,
+            "q90": 7944,
+            "max": 8178
+          },
+          "10": {
+            "n": 5,
+            "mittel": 7422,
+            "streuung": 4414,
+            "fehlerMittel": 1974,
+            "min": 3736,
+            "q10": 3998,
+            "q25": 4392,
+            "median": 5898,
+            "q75": 8468,
+            "q90": 12157,
+            "max": 14616
+          },
+          "20": {
+            "n": 5,
+            "mittel": 44683,
+            "streuung": 27487,
+            "fehlerMittel": 12293,
+            "min": 17704,
+            "q10": 22095,
+            "q25": 28682,
+            "median": 40708,
+            "q75": 46712,
+            "q90": 72451,
+            "max": 89610
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 4,
+          "Edler": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4173,
+          "amtseinkommen": 30,
+          "familie": -344,
+          "geschenke": -36,
+          "gericht": -337,
+          "gaunerei": 35,
+          "investitionen": -2082,
+          "standesgebuehren": -235,
+          "zinsen": -0,
+          "davonSteuer": -331,
+          "davonSpitzel": -39,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Gerlach",
+        "volk": "Mensch",
+        "beruf": "Geldleiher",
+        "jahre": {
+          "5": {
+            "n": 2,
+            "mittel": 5909,
+            "streuung": 221,
+            "fehlerMittel": 157,
+            "min": 5752,
+            "q10": 5783,
+            "q25": 5830,
+            "median": 5909,
+            "q75": 5987,
+            "q90": 6034,
+            "max": 6065
+          },
+          "10": {
+            "n": 2,
+            "mittel": 7561,
+            "streuung": 352,
+            "fehlerMittel": 249,
+            "min": 7312,
+            "q10": 7362,
+            "q25": 7436,
+            "median": 7561,
+            "q75": 7685,
+            "q90": 7760,
+            "max": 7809
+          },
+          "20": {
+            "n": 2,
+            "mittel": 28850,
+            "streuung": 6020,
+            "fehlerMittel": 4257,
+            "min": 24593,
+            "q10": 25444,
+            "q25": 26721,
+            "median": 28850,
+            "q75": 30978,
+            "q90": 32255,
+            "max": 33107
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3230,
+          "amtseinkommen": 0,
+          "familie": -358,
+          "geschenke": -31,
+          "gericht": -155,
+          "gaunerei": 6,
+          "investitionen": -1493,
+          "standesgebuehren": -175,
+          "zinsen": -0,
+          "davonSteuer": -185,
+          "davonSpitzel": -45,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Mehlsack",
+        "volk": "Halbling",
+        "beruf": "Parfumeur",
+        "jahre": {
+          "5": {
+            "n": 3,
+            "mittel": 3586,
+            "streuung": 1635,
+            "fehlerMittel": 944,
+            "min": 1845,
+            "q10": 2240,
+            "q25": 2834,
+            "median": 3823,
+            "q75": 4456,
+            "q90": 4836,
+            "max": 5089
+          },
+          "10": {
+            "n": 3,
+            "mittel": 8770,
+            "streuung": 1090,
+            "fehlerMittel": 629,
+            "min": 8070,
+            "q10": 8099,
+            "q25": 8142,
+            "median": 8215,
+            "q75": 9120,
+            "q90": 9664,
+            "max": 10026
+          },
+          "20": {
+            "n": 3,
+            "mittel": 31466,
+            "streuung": 15471,
+            "fehlerMittel": 8932,
+            "min": 16912,
+            "q10": 19484,
+            "q25": 23342,
+            "median": 29771,
+            "q75": 38743,
+            "q90": 44127,
+            "max": 47716
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3340,
+          "amtseinkommen": 25,
+          "familie": -308,
+          "geschenke": -45,
+          "gericht": -215,
+          "gaunerei": 82,
+          "investitionen": -1562,
+          "standesgebuehren": -175,
+          "zinsen": -0,
+          "davonSteuer": -351,
+          "davonSpitzel": -20,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Schmalzhuber",
+        "volk": "Halbling",
+        "beruf": "Gardist",
+        "jahre": {
+          "5": {
+            "n": 1,
+            "mittel": 6830,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 6830,
+            "q10": 6830,
+            "q25": 6830,
+            "median": 6830,
+            "q75": 6830,
+            "q90": 6830,
+            "max": 6830
+          },
+          "10": {
+            "n": 1,
+            "mittel": 5445,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 5445,
+            "q10": 5445,
+            "q25": 5445,
+            "median": 5445,
+            "q75": 5445,
+            "q90": 5445,
+            "max": 5445
+          },
+          "20": {
+            "n": 1,
+            "mittel": 68575,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 68575,
+            "q10": 68575,
+            "q25": 68575,
+            "median": 68575,
+            "q75": 68575,
+            "q90": 68575,
+            "max": 68575
+          }
+        },
+        "standAmEnde": {
+          "Edler": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4931,
+          "amtseinkommen": 53,
+          "familie": -333,
+          "geschenke": -0,
+          "gericht": -15,
+          "gaunerei": 17,
+          "investitionen": -1724,
+          "standesgebuehren": -475,
+          "zinsen": -0,
+          "davonSteuer": -384,
+          "davonSpitzel": -15,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Teigmann",
+        "volk": "Halbling",
+        "beruf": "Wirt",
+        "jahre": {
+          "5": {
+            "n": 3,
+            "mittel": 6132,
+            "streuung": 2023,
+            "fehlerMittel": 1168,
+            "min": 4302,
+            "q10": 4599,
+            "q25": 5046,
+            "median": 5791,
+            "q75": 7047,
+            "q90": 7801,
+            "max": 8304
+          },
+          "10": {
+            "n": 3,
+            "mittel": 8555,
+            "streuung": 1393,
+            "fehlerMittel": 804,
+            "min": 7065,
+            "q10": 7407,
+            "q25": 7921,
+            "median": 8778,
+            "q75": 9301,
+            "q90": 9615,
+            "max": 9824
+          },
+          "20": {
+            "n": 3,
+            "mittel": 68172,
+            "streuung": 18951,
+            "fehlerMittel": 10941,
+            "min": 46291,
+            "q10": 52810,
+            "q25": 62590,
+            "median": 78890,
+            "q75": 79113,
+            "q90": 79247,
+            "max": 79336
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1,
+          "Edler": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 5543,
+          "amtseinkommen": 0,
+          "familie": -272,
+          "geschenke": -53,
+          "gericht": -194,
+          "gaunerei": 6,
+          "investitionen": -2093,
+          "standesgebuehren": -375,
+          "zinsen": -0,
+          "davonSteuer": -562,
+          "davonSpitzel": -35,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Tauwinde",
+        "volk": "Elb",
+        "beruf": "Geldleiher",
+        "jahre": {
+          "5": {
+            "n": 7,
+            "mittel": 5639,
+            "streuung": 2338,
+            "fehlerMittel": 883,
+            "min": 2980,
+            "q10": 3001,
+            "q25": 3690,
+            "median": 5559,
+            "q75": 7207,
+            "q90": 8041,
+            "max": 9140
+          },
+          "10": {
+            "n": 7,
+            "mittel": 7080,
+            "streuung": 1991,
+            "fehlerMittel": 752,
+            "min": 4687,
+            "q10": 4738,
+            "q25": 5318,
+            "median": 7623,
+            "q75": 8474,
+            "q90": 9209,
+            "max": 9667
+          },
+          "20": {
+            "n": 7,
+            "mittel": 52416,
+            "streuung": 22555,
+            "fehlerMittel": 8525,
+            "min": 18324,
+            "q10": 27912,
+            "q25": 34766,
+            "median": 66212,
+            "q75": 68487,
+            "q90": 72762,
+            "max": 75871
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 4,
+          "Edler": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4684,
+          "amtseinkommen": 21,
+          "familie": -347,
+          "geschenke": -32,
+          "gericht": -162,
+          "gaunerei": 6,
+          "investitionen": -2013,
+          "standesgebuehren": -304,
+          "zinsen": -0,
+          "davonSteuer": -499,
+          "davonSpitzel": -34,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Zimmermann",
+        "volk": "Mensch",
+        "beruf": "Gardist",
+        "jahre": {
+          "5": {
+            "n": 3,
+            "mittel": 6310,
+            "streuung": 2610,
+            "fehlerMittel": 1507,
+            "min": 3317,
+            "q10": 4154,
+            "q25": 5409,
+            "median": 7502,
+            "q75": 7807,
+            "q90": 7989,
+            "max": 8111
+          },
+          "10": {
+            "n": 3,
+            "mittel": 7754,
+            "streuung": 1684,
+            "fehlerMittel": 972,
+            "min": 5810,
+            "q10": 6387,
+            "q25": 7253,
+            "median": 8696,
+            "q75": 8726,
+            "q90": 8744,
+            "max": 8756
+          },
+          "20": {
+            "n": 3,
+            "mittel": 59229,
+            "streuung": 40983,
+            "fehlerMittel": 23661,
+            "min": 11907,
+            "q10": 26065,
+            "q25": 47302,
+            "median": 82698,
+            "q75": 82890,
+            "q90": 83005,
+            "max": 83082
+          }
+        },
+        "standAmEnde": {
+          "Bürger": 1,
+          "Edler": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4739,
+          "amtseinkommen": 109,
+          "familie": -312,
+          "geschenke": -11,
+          "gericht": -111,
+          "gaunerei": -4,
+          "investitionen": -2266,
+          "standesgebuehren": -333,
+          "zinsen": -0,
+          "davonSteuer": -444,
+          "davonSpitzel": -25,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Schlackenfeld",
+        "volk": "Zwerg",
+        "beruf": "Gardist",
+        "jahre": {
+          "5": {
+            "n": 5,
+            "mittel": 6449,
+            "streuung": 1734,
+            "fehlerMittel": 775,
+            "min": 4241,
+            "q10": 4871,
+            "q25": 5816,
+            "median": 6460,
+            "q75": 6695,
+            "q90": 8099,
+            "max": 9035
+          },
+          "10": {
+            "n": 5,
+            "mittel": 8733,
+            "streuung": 4285,
+            "fehlerMittel": 1916,
+            "min": 4567,
+            "q10": 4979,
+            "q25": 5597,
+            "median": 7943,
+            "q75": 10238,
+            "q90": 13286,
+            "max": 15318
+          },
+          "20": {
+            "n": 5,
+            "mittel": 65406,
+            "streuung": 31871,
+            "fehlerMittel": 14253,
+            "min": 38790,
+            "q10": 39405,
+            "q25": 40327,
+            "median": 63558,
+            "q75": 66793,
+            "q90": 97256,
+            "max": 117564
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 3,
+          "Edler": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 5223,
+          "amtseinkommen": 33,
+          "familie": -305,
+          "geschenke": -18,
+          "gericht": -280,
+          "gaunerei": 0,
+          "investitionen": -2203,
+          "standesgebuehren": -295,
+          "zinsen": -0,
+          "davonSteuer": -351,
+          "davonSpitzel": -30,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Kesselring",
+        "volk": "Mensch",
+        "beruf": "Dieb",
+        "jahre": {
+          "5": {
+            "n": 6,
+            "mittel": 6472,
+            "streuung": 2109,
+            "fehlerMittel": 861,
+            "min": 3228,
+            "q10": 4241,
+            "q25": 5373,
+            "median": 6748,
+            "q75": 7955,
+            "q90": 8427,
+            "max": 8838
+          },
+          "10": {
+            "n": 6,
+            "mittel": 9225,
+            "streuung": 2594,
+            "fehlerMittel": 1059,
+            "min": 7023,
+            "q10": 7232,
+            "q25": 7643,
+            "median": 8528,
+            "q75": 9458,
+            "q90": 11914,
+            "max": 14152
+          },
+          "20": {
+            "n": 6,
+            "mittel": 58116,
+            "streuung": 22605,
+            "fehlerMittel": 9229,
+            "min": 27764,
+            "q10": 33950,
+            "q25": 43635,
+            "median": 58453,
+            "q75": 70939,
+            "q90": 81945,
+            "max": 90229
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 4,
+          "Edler": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4900,
+          "amtseinkommen": 70,
+          "familie": -385,
+          "geschenke": -39,
+          "gericht": -335,
+          "gaunerei": 17,
+          "investitionen": -2078,
+          "standesgebuehren": -275,
+          "zinsen": -0,
+          "davonSteuer": -310,
+          "davonSpitzel": -28,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Overstolz",
+        "volk": "Mensch",
+        "beruf": "Parfumeur",
+        "jahre": {
+          "5": {
+            "n": 11,
+            "mittel": 4335,
+            "streuung": 1961,
+            "fehlerMittel": 591,
+            "min": 1561,
+            "q10": 1728,
+            "q25": 2926,
+            "median": 4607,
+            "q75": 5973,
+            "q90": 6634,
+            "max": 7052
+          },
+          "10": {
+            "n": 11,
+            "mittel": 7547,
+            "streuung": 2913,
+            "fehlerMittel": 878,
+            "min": 3196,
+            "q10": 4730,
+            "q25": 5085,
+            "median": 7847,
+            "q75": 10052,
+            "q90": 10286,
+            "max": 11532
+          },
+          "20": {
+            "n": 11,
+            "mittel": 48309,
+            "streuung": 13872,
+            "fehlerMittel": 4182,
+            "min": 19702,
+            "q10": 38096,
+            "q25": 40894,
+            "median": 51662,
+            "q75": 54118,
+            "q90": 66582,
+            "max": 69213
+          }
+        },
+        "standAmEnde": {
+          "Bürger": 1,
+          "Patrizier": 8,
+          "Edler": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4336,
+          "amtseinkommen": 31,
+          "familie": -322,
+          "geschenke": -38,
+          "gericht": -241,
+          "gaunerei": 29,
+          "investitionen": -1999,
+          "standesgebuehren": -218,
+          "zinsen": -0,
+          "davonSteuer": -388,
+          "davonSpitzel": -35,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Tiefstollen",
+        "volk": "Zwerg",
+        "beruf": "Steinmetz",
+        "jahre": {
+          "5": {
+            "n": 6,
+            "mittel": 3955,
+            "streuung": 1206,
+            "fehlerMittel": 492,
+            "min": 2477,
+            "q10": 2702,
+            "q25": 3112,
+            "median": 3806,
+            "q75": 4951,
+            "q90": 5357,
+            "max": 5428
+          },
+          "10": {
+            "n": 6,
+            "mittel": 5912,
+            "streuung": 2009,
+            "fehlerMittel": 820,
+            "min": 3324,
+            "q10": 3843,
+            "q25": 4790,
+            "median": 6127,
+            "q75": 6295,
+            "q90": 7766,
+            "max": 9198
+          },
+          "20": {
+            "n": 6,
+            "mittel": 30454,
+            "streuung": 12856,
+            "fehlerMittel": 5249,
+            "min": 11760,
+            "q10": 17145,
+            "q25": 24349,
+            "median": 30416,
+            "q75": 36599,
+            "q90": 43802,
+            "max": 49146
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 5,
+          "Edler": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3673,
+          "amtseinkommen": 56,
+          "familie": -305,
+          "geschenke": -24,
+          "gericht": -473,
+          "gaunerei": 27,
+          "investitionen": -1830,
+          "standesgebuehren": -225,
+          "zinsen": -0,
+          "davonSteuer": -264,
+          "davonSpitzel": -33,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Lindner",
+        "volk": "Mensch",
+        "beruf": "Prediger",
+        "jahre": {
+          "5": {
+            "n": 5,
+            "mittel": 6576,
+            "streuung": 1051,
+            "fehlerMittel": 470,
+            "min": 5521,
+            "q10": 5665,
+            "q25": 5880,
+            "median": 6495,
+            "q75": 6737,
+            "q90": 7643,
+            "max": 8247
+          },
+          "10": {
+            "n": 5,
+            "mittel": 9299,
+            "streuung": 2143,
+            "fehlerMittel": 958,
+            "min": 6398,
+            "q10": 6937,
+            "q25": 7745,
+            "median": 10244,
+            "q75": 10562,
+            "q90": 11153,
+            "max": 11546
+          },
+          "20": {
+            "n": 5,
+            "mittel": 62144,
+            "streuung": 20382,
+            "fehlerMittel": 9115,
+            "min": 41469,
+            "q10": 41589,
+            "q25": 41768,
+            "median": 62848,
+            "q75": 80805,
+            "q90": 82621,
+            "max": 83831
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 2,
+          "Edler": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4904,
+          "amtseinkommen": 57,
+          "familie": -303,
+          "geschenke": -33,
+          "gericht": -173,
+          "gaunerei": 29,
+          "investitionen": -1910,
+          "standesgebuehren": -355,
+          "zinsen": -0,
+          "davonSteuer": -408,
+          "davonSpitzel": -36,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Ambossfaust",
+        "volk": "Zwerg",
+        "beruf": "Steinmetz",
+        "jahre": {
+          "5": {
+            "n": 3,
+            "mittel": 7097,
+            "streuung": 1969,
+            "fehlerMittel": 1137,
+            "min": 5227,
+            "q10": 5564,
+            "q25": 6069,
+            "median": 6912,
+            "q75": 8031,
+            "q90": 8703,
+            "max": 9151
+          },
+          "10": {
+            "n": 3,
+            "mittel": 12549,
+            "streuung": 7437,
+            "fehlerMittel": 4293,
+            "min": 3962,
+            "q10": 6536,
+            "q25": 10397,
+            "median": 16832,
+            "q75": 16843,
+            "q90": 16849,
+            "max": 16853
+          },
+          "20": {
+            "n": 3,
+            "mittel": 100039,
+            "streuung": 27173,
+            "fehlerMittel": 15689,
+            "min": 68877,
+            "q10": 77591,
+            "q25": 90664,
+            "median": 112450,
+            "q75": 115621,
+            "q90": 117523,
+            "max": 118791
+          }
+        },
+        "standAmEnde": {
+          "Edler": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 7279,
+          "amtseinkommen": 85,
+          "familie": -285,
+          "geschenke": -18,
+          "gericht": -295,
+          "gaunerei": 38,
+          "investitionen": -3161,
+          "standesgebuehren": -475,
+          "zinsen": -0,
+          "davonSteuer": -607,
+          "davonSpitzel": -55,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Lyskirchen",
+        "volk": "Elb",
+        "beruf": "Alchimist",
+        "jahre": {
+          "5": {
+            "n": 12,
+            "mittel": 4499,
+            "streuung": 1927,
+            "fehlerMittel": 556,
+            "min": 1648,
+            "q10": 2240,
+            "q25": 2679,
+            "median": 4994,
+            "q75": 5751,
+            "q90": 6230,
+            "max": 7893
+          },
+          "10": {
+            "n": 12,
+            "mittel": 6390,
+            "streuung": 3513,
+            "fehlerMittel": 1014,
+            "min": 1394,
+            "q10": 2539,
+            "q25": 4060,
+            "median": 5428,
+            "q75": 9304,
+            "q90": 10027,
+            "max": 12923
+          },
+          "20": {
+            "n": 12,
+            "mittel": 42560,
+            "streuung": 28719,
+            "fehlerMittel": 8290,
+            "min": 2652,
+            "q10": 4889,
+            "q25": 15909,
+            "median": 52747,
+            "q75": 62528,
+            "q90": 69694,
+            "max": 88353
+          }
+        },
+        "standAmEnde": {
+          "Gemeiner": 1,
+          "Bürger": 2,
+          "Patrizier": 4,
+          "Edler": 5
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4065,
+          "amtseinkommen": 35,
+          "familie": -363,
+          "geschenke": -26,
+          "gericht": -159,
+          "gaunerei": 11,
+          "investitionen": -1986,
+          "standesgebuehren": -265,
+          "zinsen": -0,
+          "davonSteuer": -378,
+          "davonSpitzel": -29,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus vom Lindengrund",
+        "volk": "Elb",
+        "beruf": "Prediger",
+        "jahre": {
+          "5": {
+            "n": 1,
+            "mittel": 3628,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 3628,
+            "q10": 3628,
+            "q25": 3628,
+            "median": 3628,
+            "q75": 3628,
+            "q90": 3628,
+            "max": 3628
+          },
+          "10": {
+            "n": 1,
+            "mittel": 13474,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 13474,
+            "q10": 13474,
+            "q25": 13474,
+            "median": 13474,
+            "q75": 13474,
+            "q90": 13474,
+            "max": 13474
+          },
+          "20": {
+            "n": 1,
+            "mittel": 46087,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 46087,
+            "q10": 46087,
+            "q25": 46087,
+            "median": 46087,
+            "q75": 46087,
+            "q90": 46087,
+            "max": 46087
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3816,
+          "amtseinkommen": 253,
+          "familie": -397,
+          "geschenke": -0,
+          "gericht": -103,
+          "gaunerei": -40,
+          "investitionen": -1708,
+          "standesgebuehren": -175,
+          "zinsen": -0,
+          "davonSteuer": -365,
+          "davonSpitzel": -90,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus vom Eschenhain",
+        "volk": "Elb",
+        "beruf": "Steinmetz",
+        "jahre": {
+          "5": {
+            "n": 7,
+            "mittel": 6002,
+            "streuung": 2537,
+            "fehlerMittel": 959,
+            "min": 1230,
+            "q10": 3155,
+            "q25": 5064,
+            "median": 6374,
+            "q75": 8028,
+            "q90": 8138,
+            "max": 8227
+          },
+          "10": {
+            "n": 7,
+            "mittel": 6219,
+            "streuung": 2996,
+            "fehlerMittel": 1132,
+            "min": 1255,
+            "q10": 2947,
+            "q25": 5033,
+            "median": 6271,
+            "q75": 7627,
+            "q90": 9197,
+            "max": 10683
+          },
+          "20": {
+            "n": 7,
+            "mittel": 59650,
+            "streuung": 28093,
+            "fehlerMittel": 10618,
+            "min": 3908,
+            "q10": 36160,
+            "q25": 58531,
+            "median": 62386,
+            "q75": 68189,
+            "q90": 81650,
+            "max": 97814
+          }
+        },
+        "standAmEnde": {
+          "Gemeiner": 1,
+          "Patrizier": 1,
+          "Edler": 5
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4973,
+          "amtseinkommen": 61,
+          "familie": -339,
+          "geschenke": -14,
+          "gericht": -217,
+          "gaunerei": 25,
+          "investitionen": -2176,
+          "standesgebuehren": -364,
+          "zinsen": -0,
+          "davonSteuer": -354,
+          "davonSpitzel": -21,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Rosenthal",
+        "volk": "Mensch",
+        "beruf": "Gardist",
+        "jahre": {
+          "5": {
+            "n": 3,
+            "mittel": 6349,
+            "streuung": 1987,
+            "fehlerMittel": 1147,
+            "min": 4145,
+            "q10": 4695,
+            "q25": 5521,
+            "median": 6897,
+            "q75": 7451,
+            "q90": 7783,
+            "max": 8004
+          },
+          "10": {
+            "n": 3,
+            "mittel": 5683,
+            "streuung": 805,
+            "fehlerMittel": 465,
+            "min": 5147,
+            "q10": 5176,
+            "q25": 5220,
+            "median": 5294,
+            "q75": 5951,
+            "q90": 6345,
+            "max": 6608
+          },
+          "20": {
+            "n": 3,
+            "mittel": 75982,
+            "streuung": 18734,
+            "fehlerMittel": 10816,
+            "min": 55518,
+            "q10": 60442,
+            "q25": 67829,
+            "median": 80140,
+            "q75": 86214,
+            "q90": 89859,
+            "max": 92288
+          }
+        },
+        "standAmEnde": {
+          "Edler": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 5599,
+          "amtseinkommen": 108,
+          "familie": -364,
+          "geschenke": -5,
+          "gericht": -76,
+          "gaunerei": -16,
+          "investitionen": -2363,
+          "standesgebuehren": -475,
+          "zinsen": -0,
+          "davonSteuer": -418,
+          "davonSpitzel": -45,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Kohlenbart",
+        "volk": "Zwerg",
+        "beruf": "Prediger",
+        "jahre": {
+          "5": {
+            "n": 5,
+            "mittel": 6601,
+            "streuung": 1567,
+            "fehlerMittel": 701,
+            "min": 3809,
+            "q10": 5118,
+            "q25": 7082,
+            "median": 7298,
+            "q75": 7326,
+            "q90": 7424,
+            "max": 7490
+          },
+          "10": {
+            "n": 5,
+            "mittel": 6885,
+            "streuung": 3632,
+            "fehlerMittel": 1624,
+            "min": 4594,
+            "q10": 4915,
+            "q25": 5398,
+            "median": 5430,
+            "q75": 5663,
+            "q90": 10270,
+            "max": 13341
+          },
+          "20": {
+            "n": 5,
+            "mittel": 73976,
+            "streuung": 20485,
+            "fehlerMittel": 9161,
+            "min": 56537,
+            "q10": 59254,
+            "q25": 63328,
+            "median": 69510,
+            "q75": 71391,
+            "q90": 94023,
+            "max": 109111
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1,
+          "Edler": 3,
+          "Freiherr": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 5579,
+          "amtseinkommen": 41,
+          "familie": -275,
+          "geschenke": -24,
+          "gericht": -104,
+          "gaunerei": 8,
+          "investitionen": -2259,
+          "standesgebuehren": -535,
+          "zinsen": -0,
+          "davonSteuer": -449,
+          "davonSpitzel": -30,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Weber",
+        "volk": "Mensch",
+        "beruf": "Steinmetz",
+        "jahre": {
+          "5": {
+            "n": 1,
+            "mittel": 5278,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 5278,
+            "q10": 5278,
+            "q25": 5278,
+            "median": 5278,
+            "q75": 5278,
+            "q90": 5278,
+            "max": 5278
+          },
+          "10": {
+            "n": 1,
+            "mittel": 2763,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 2763,
+            "q10": 2763,
+            "q25": 2763,
+            "median": 2763,
+            "q75": 2763,
+            "q90": 2763,
+            "max": 2763
+          },
+          "20": {
+            "n": 1,
+            "mittel": 51456,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 51456,
+            "q10": 51456,
+            "q25": 51456,
+            "median": 51456,
+            "q75": 51456,
+            "q90": 51456,
+            "max": 51456
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4219,
+          "amtseinkommen": 23,
+          "familie": -392,
+          "geschenke": -60,
+          "gericht": -216,
+          "gaunerei": 6,
+          "investitionen": -1821,
+          "standesgebuehren": -175,
+          "zinsen": -0,
+          "davonSteuer": -430,
+          "davonSpitzel": -45,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Felsgrund",
+        "volk": "Zwerg",
+        "beruf": "Geldleiher",
+        "jahre": {
+          "5": {
+            "n": 2,
+            "mittel": 3826,
+            "streuung": 594,
+            "fehlerMittel": 420,
+            "min": 3406,
+            "q10": 3490,
+            "q25": 3616,
+            "median": 3826,
+            "q75": 4036,
+            "q90": 4162,
+            "max": 4246
+          },
+          "10": {
+            "n": 2,
+            "mittel": 8494,
+            "streuung": 920,
+            "fehlerMittel": 651,
+            "min": 7843,
+            "q10": 7974,
+            "q25": 8169,
+            "median": 8494,
+            "q75": 8819,
+            "q90": 9014,
+            "max": 9145
+          },
+          "20": {
+            "n": 2,
+            "mittel": 29306,
+            "streuung": 14663,
+            "fehlerMittel": 10368,
+            "min": 18938,
+            "q10": 21012,
+            "q25": 24122,
+            "median": 29306,
+            "q75": 34490,
+            "q90": 37601,
+            "max": 39674
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3363,
+          "amtseinkommen": 49,
+          "familie": -334,
+          "geschenke": -15,
+          "gericht": -217,
+          "gaunerei": -10,
+          "investitionen": -1872,
+          "standesgebuehren": -175,
+          "zinsen": -0,
+          "davonSteuer": -350,
+          "davonSpitzel": -38,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Sternquell",
+        "volk": "Elb",
+        "beruf": "Tischler",
+        "jahre": {
+          "5": {
+            "n": 2,
+            "mittel": 3941,
+            "streuung": 3624,
+            "fehlerMittel": 2562,
+            "min": 1379,
+            "q10": 1891,
+            "q25": 2660,
+            "median": 3941,
+            "q75": 5222,
+            "q90": 5990,
+            "max": 6503
+          },
+          "10": {
+            "n": 2,
+            "mittel": 3596,
+            "streuung": 1416,
+            "fehlerMittel": 1001,
+            "min": 2595,
+            "q10": 2795,
+            "q25": 3096,
+            "median": 3596,
+            "q75": 4097,
+            "q90": 4397,
+            "max": 4597
+          },
+          "20": {
+            "n": 2,
+            "mittel": 34011,
+            "streuung": 20668,
+            "fehlerMittel": 14615,
+            "min": 19396,
+            "q10": 22319,
+            "q25": 26704,
+            "median": 34011,
+            "q75": 41318,
+            "q90": 45703,
+            "max": 48626
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1,
+          "Edler": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3692,
+          "amtseinkommen": 19,
+          "familie": -401,
+          "geschenke": -23,
+          "gericht": -177,
+          "gaunerei": 19,
+          "investitionen": -1809,
+          "standesgebuehren": -325,
+          "zinsen": -0,
+          "davonSteuer": -398,
+          "davonSpitzel": -30,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Eisenglut",
+        "volk": "Zwerg",
+        "beruf": "Wirt",
+        "jahre": {
+          "5": {
+            "n": 5,
+            "mittel": 5048,
+            "streuung": 2085,
+            "fehlerMittel": 932,
+            "min": 2906,
+            "q10": 3275,
+            "q25": 3830,
+            "median": 4654,
+            "q75": 5493,
+            "q90": 7212,
+            "max": 8358
+          },
+          "10": {
+            "n": 5,
+            "mittel": 7827,
+            "streuung": 2498,
+            "fehlerMittel": 1117,
+            "min": 3752,
+            "q10": 5205,
+            "q25": 7385,
+            "median": 8504,
+            "q75": 9346,
+            "q90": 9828,
+            "max": 10149
+          },
+          "20": {
+            "n": 5,
+            "mittel": 60404,
+            "streuung": 15623,
+            "fehlerMittel": 6987,
+            "min": 38472,
+            "q10": 45192,
+            "q25": 55272,
+            "median": 58302,
+            "q75": 70552,
+            "q90": 75873,
+            "max": 79420
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 2,
+          "Edler": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 5056,
+          "amtseinkommen": 34,
+          "familie": -300,
+          "geschenke": -32,
+          "gericht": -144,
+          "gaunerei": -6,
+          "investitionen": -2129,
+          "standesgebuehren": -355,
+          "zinsen": -0,
+          "davonSteuer": -492,
+          "davonSpitzel": -42,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus vom Weidenbach",
+        "volk": "Elb",
+        "beruf": "Steinmetz",
+        "jahre": {
+          "5": {
+            "n": 3,
+            "mittel": 4327,
+            "streuung": 2152,
+            "fehlerMittel": 1242,
+            "min": 3056,
+            "q10": 3068,
+            "q25": 3085,
+            "median": 3115,
+            "q75": 4963,
+            "q90": 6072,
+            "max": 6812
+          },
+          "10": {
+            "n": 3,
+            "mittel": 5522,
+            "streuung": 1561,
+            "fehlerMittel": 901,
+            "min": 3783,
+            "q10": 4223,
+            "q25": 4882,
+            "median": 5981,
+            "q75": 6391,
+            "q90": 6638,
+            "max": 6802
+          },
+          "20": {
+            "n": 3,
+            "mittel": 51701,
+            "streuung": 30589,
+            "fehlerMittel": 17660,
+            "min": 31110,
+            "q10": 32317,
+            "q25": 34127,
+            "median": 37143,
+            "q75": 61997,
+            "q90": 76909,
+            "max": 86850
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 2,
+          "Edler": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4329,
+          "amtseinkommen": 3,
+          "familie": -449,
+          "geschenke": -31,
+          "gericht": -146,
+          "gaunerei": 30,
+          "investitionen": -1504,
+          "standesgebuehren": -275,
+          "zinsen": -0,
+          "davonSteuer": -359,
+          "davonSpitzel": -20,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Kümmelstein",
+        "volk": "Halbling",
+        "beruf": "Dieb",
+        "jahre": {
+          "5": {
+            "n": 2,
+            "mittel": 3957,
+            "streuung": 1414,
+            "fehlerMittel": 1000,
+            "min": 2957,
+            "q10": 3157,
+            "q25": 3457,
+            "median": 3957,
+            "q75": 4457,
+            "q90": 4757,
+            "max": 4957
+          },
+          "10": {
+            "n": 2,
+            "mittel": 4623,
+            "streuung": 2373,
+            "fehlerMittel": 1678,
+            "min": 2945,
+            "q10": 3280,
+            "q25": 3784,
+            "median": 4623,
+            "q75": 5462,
+            "q90": 5966,
+            "max": 6301
+          },
+          "20": {
+            "n": 2,
+            "mittel": 58583,
+            "streuung": 34013,
+            "fehlerMittel": 24051,
+            "min": 34532,
+            "q10": 39342,
+            "q25": 46557,
+            "median": 58583,
+            "q75": 70608,
+            "q90": 77823,
+            "max": 82634
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1,
+          "Edler": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 5384,
+          "amtseinkommen": 19,
+          "familie": -406,
+          "geschenke": -26,
+          "gericht": -502,
+          "gaunerei": 16,
+          "investitionen": -1949,
+          "standesgebuehren": -325,
+          "zinsen": -0,
+          "davonSteuer": -275,
+          "davonSpitzel": -23,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Honigtopf",
+        "volk": "Halbling",
+        "beruf": "Wirt",
+        "jahre": {
+          "5": {
+            "n": 4,
+            "mittel": 5730,
+            "streuung": 1813,
+            "fehlerMittel": 907,
+            "min": 3078,
+            "q10": 3974,
+            "q25": 5319,
+            "median": 6411,
+            "q75": 6822,
+            "q90": 6941,
+            "max": 7020
+          },
+          "10": {
+            "n": 4,
+            "mittel": 8423,
+            "streuung": 4259,
+            "fehlerMittel": 2130,
+            "min": 5925,
+            "q10": 6089,
+            "q25": 6336,
+            "median": 6485,
+            "q75": 8572,
+            "q90": 12309,
+            "max": 14800
+          },
+          "20": {
+            "n": 4,
+            "mittel": 42216,
+            "streuung": 15475,
+            "fehlerMittel": 7738,
+            "min": 27512,
+            "q10": 29742,
+            "q25": 33087,
+            "median": 38976,
+            "q75": 48105,
+            "q90": 57282,
+            "max": 63401
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 3,
+          "Edler": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4124,
+          "amtseinkommen": 9,
+          "familie": -359,
+          "geschenke": -33,
+          "gericht": -355,
+          "gaunerei": 16,
+          "investitionen": -1611,
+          "standesgebuehren": -250,
+          "zinsen": -0,
+          "davonSteuer": -318,
+          "davonSpitzel": -30,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Rübenfeld",
+        "volk": "Halbling",
+        "beruf": "Steinmetz",
+        "jahre": {
+          "5": {
+            "n": 3,
+            "mittel": 5455,
+            "streuung": 2410,
+            "fehlerMittel": 1391,
+            "min": 2700,
+            "q10": 3459,
+            "q25": 4598,
+            "median": 6495,
+            "q75": 6833,
+            "q90": 7035,
+            "max": 7170
+          },
+          "10": {
+            "n": 3,
+            "mittel": 6477,
+            "streuung": 4140,
+            "fehlerMittel": 2390,
+            "min": 3680,
+            "q10": 3847,
+            "q25": 4098,
+            "median": 4516,
+            "q75": 7875,
+            "q90": 9890,
+            "max": 11233
+          },
+          "20": {
+            "n": 3,
+            "mittel": 40701,
+            "streuung": 25743,
+            "fehlerMittel": 14863,
+            "min": 22224,
+            "q10": 23734,
+            "q25": 25999,
+            "median": 29775,
+            "q75": 49940,
+            "q90": 62039,
+            "max": 70105
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 2,
+          "Edler": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3994,
+          "amtseinkommen": 10,
+          "familie": -367,
+          "geschenke": -10,
+          "gericht": -198,
+          "gaunerei": 1,
+          "investitionen": -1728,
+          "standesgebuehren": -275,
+          "zinsen": -0,
+          "davonSteuer": -338,
+          "davonSpitzel": -20,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Kupferhand",
+        "volk": "Zwerg",
+        "beruf": "Alchimist",
+        "jahre": {
+          "5": {
+            "n": 1,
+            "mittel": 3368,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 3368,
+            "q10": 3368,
+            "q25": 3368,
+            "median": 3368,
+            "q75": 3368,
+            "q90": 3368,
+            "max": 3368
+          },
+          "10": {
+            "n": 1,
+            "mittel": 8968,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 8968,
+            "q10": 8968,
+            "q25": 8968,
+            "median": 8968,
+            "q75": 8968,
+            "q90": 8968,
+            "max": 8968
+          },
+          "20": {
+            "n": 1,
+            "mittel": 42625,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 42625,
+            "q10": 42625,
+            "q25": 42625,
+            "median": 42625,
+            "q75": 42625,
+            "q90": 42625,
+            "max": 42625
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3751,
+          "amtseinkommen": 0,
+          "familie": -272,
+          "geschenke": -10,
+          "gericht": -214,
+          "gaunerei": -11,
+          "investitionen": -1869,
+          "standesgebuehren": -175,
+          "zinsen": -0,
+          "davonSteuer": -311,
+          "davonSpitzel": -30,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Haferkorn",
+        "volk": "Halbling",
+        "beruf": "Steinmetz",
+        "jahre": {
+          "5": {
+            "n": 7,
+            "mittel": 6416,
+            "streuung": 2119,
+            "fehlerMittel": 801,
+            "min": 3441,
+            "q10": 4171,
+            "q25": 4972,
+            "median": 6573,
+            "q75": 7635,
+            "q90": 8564,
+            "max": 9682
+          },
+          "10": {
+            "n": 7,
+            "mittel": 10898,
+            "streuung": 5546,
+            "fehlerMittel": 2096,
+            "min": 2617,
+            "q10": 5726,
+            "q25": 7971,
+            "median": 10638,
+            "q75": 14005,
+            "q90": 17532,
+            "max": 19082
+          },
+          "20": {
+            "n": 7,
+            "mittel": 57687,
+            "streuung": 36069,
+            "fehlerMittel": 13633,
+            "min": 12374,
+            "q10": 20573,
+            "q25": 28907,
+            "median": 62119,
+            "q75": 82024,
+            "q90": 100666,
+            "max": 107457
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 3,
+          "Edler": 4
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4754,
+          "amtseinkommen": 84,
+          "familie": -326,
+          "geschenke": -25,
+          "gericht": -167,
+          "gaunerei": 37,
+          "investitionen": -2244,
+          "standesgebuehren": -346,
+          "zinsen": -0,
+          "davonSteuer": -423,
+          "davonSpitzel": -36,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Steinacker",
+        "volk": "Mensch",
+        "beruf": "Parfumeur",
+        "jahre": {
+          "5": {
+            "n": 1,
+            "mittel": 7095,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 7095,
+            "q10": 7095,
+            "q25": 7095,
+            "median": 7095,
+            "q75": 7095,
+            "q90": 7095,
+            "max": 7095
+          },
+          "10": {
+            "n": 1,
+            "mittel": 7472,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 7472,
+            "q10": 7472,
+            "q25": 7472,
+            "median": 7472,
+            "q75": 7472,
+            "q90": 7472,
+            "max": 7472
+          },
+          "20": {
+            "n": 1,
+            "mittel": 113648,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 113648,
+            "q10": 113648,
+            "q25": 113648,
+            "median": 113648,
+            "q75": 113648,
+            "q90": 113648,
+            "max": 113648
+          }
+        },
+        "standAmEnde": {
+          "Edler": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 7968,
+          "amtseinkommen": 53,
+          "familie": -341,
+          "geschenke": -39,
+          "gericht": -157,
+          "gaunerei": -15,
+          "investitionen": -3540,
+          "standesgebuehren": -475,
+          "zinsen": -0,
+          "davonSteuer": -620,
+          "davonSpitzel": -15,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Butterblum",
+        "volk": "Halbling",
+        "beruf": "Dieb",
+        "jahre": {
+          "5": {
+            "n": 3,
+            "mittel": 4504,
+            "streuung": 2082,
+            "fehlerMittel": 1202,
+            "min": 2936,
+            "q10": 3091,
+            "q25": 3323,
+            "median": 3709,
+            "q75": 5288,
+            "q90": 6235,
+            "max": 6866
+          },
+          "10": {
+            "n": 3,
+            "mittel": 4594,
+            "streuung": 3200,
+            "fehlerMittel": 1847,
+            "min": 960,
+            "q10": 1935,
+            "q25": 3398,
+            "median": 5837,
+            "q75": 6412,
+            "q90": 6757,
+            "max": 6986
+          },
+          "20": {
+            "n": 3,
+            "mittel": 30701,
+            "streuung": 9538,
+            "fehlerMittel": 5507,
+            "min": 20394,
+            "q10": 22814,
+            "q25": 26443,
+            "median": 32492,
+            "q75": 35854,
+            "q90": 37871,
+            "max": 39216
+          }
+        },
+        "standAmEnde": {
+          "Bürger": 1,
+          "Patrizier": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3237,
+          "amtseinkommen": 8,
+          "familie": -327,
+          "geschenke": -24,
+          "gericht": -396,
+          "gaunerei": 35,
+          "investitionen": -1487,
+          "standesgebuehren": -133,
+          "zinsen": -0,
+          "davonSteuer": -223,
+          "davonSpitzel": -25,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Brombeerhag",
+        "volk": "Halbling",
+        "beruf": "Wirt",
+        "jahre": {
+          "5": {
+            "n": 3,
+            "mittel": 5666,
+            "streuung": 1989,
+            "fehlerMittel": 1148,
+            "min": 3658,
+            "q10": 4067,
+            "q25": 4681,
+            "median": 5704,
+            "q75": 6670,
+            "q90": 7250,
+            "max": 7636
+          },
+          "10": {
+            "n": 3,
+            "mittel": 6362,
+            "streuung": 2749,
+            "fehlerMittel": 1587,
+            "min": 3295,
+            "q10": 4073,
+            "q25": 5240,
+            "median": 7185,
+            "q75": 7895,
+            "q90": 8321,
+            "max": 8605
+          },
+          "20": {
+            "n": 3,
+            "mittel": 45331,
+            "streuung": 9477,
+            "fehlerMittel": 5471,
+            "min": 35296,
+            "q10": 37551,
+            "q25": 40933,
+            "median": 46570,
+            "q75": 50349,
+            "q90": 52616,
+            "max": 54128
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4063,
+          "amtseinkommen": 0,
+          "familie": -296,
+          "geschenke": -74,
+          "gericht": -214,
+          "gaunerei": -33,
+          "investitionen": -1858,
+          "standesgebuehren": -175,
+          "zinsen": -0,
+          "davonSteuer": -431,
+          "davonSpitzel": -20,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Basaltfaust",
+        "volk": "Zwerg",
+        "beruf": "Dieb",
+        "jahre": {
+          "5": {
+            "n": 4,
+            "mittel": 6045,
+            "streuung": 916,
+            "fehlerMittel": 458,
+            "min": 5167,
+            "q10": 5305,
+            "q25": 5512,
+            "median": 5857,
+            "q75": 6390,
+            "q90": 6935,
+            "max": 7299
+          },
+          "10": {
+            "n": 4,
+            "mittel": 8303,
+            "streuung": 3271,
+            "fehlerMittel": 1635,
+            "min": 5019,
+            "q10": 5312,
+            "q25": 5753,
+            "median": 8335,
+            "q75": 10885,
+            "q90": 11269,
+            "max": 11525
+          },
+          "20": {
+            "n": 4,
+            "mittel": 56319,
+            "streuung": 35158,
+            "fehlerMittel": 17579,
+            "min": 21949,
+            "q10": 26344,
+            "q25": 32937,
+            "median": 50794,
+            "q75": 74176,
+            "q90": 90714,
+            "max": 101740
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 2,
+          "Edler": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4567,
+          "amtseinkommen": 133,
+          "familie": -274,
+          "geschenke": -4,
+          "gericht": -366,
+          "gaunerei": 2,
+          "investitionen": -1943,
+          "standesgebuehren": -325,
+          "zinsen": -0,
+          "davonSteuer": -276,
+          "davonSpitzel": -38,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Färber",
+        "volk": "Mensch",
+        "beruf": "Parfumeur",
+        "jahre": {
+          "5": {
+            "n": 4,
+            "mittel": 5245,
+            "streuung": 3350,
+            "fehlerMittel": 1675,
+            "min": 1890,
+            "q10": 2237,
+            "q25": 2757,
+            "median": 5015,
+            "q75": 7503,
+            "q90": 8437,
+            "max": 9059
+          },
+          "10": {
+            "n": 4,
+            "mittel": 8182,
+            "streuung": 3099,
+            "fehlerMittel": 1549,
+            "min": 4151,
+            "q10": 5381,
+            "q25": 7226,
+            "median": 8439,
+            "q75": 9395,
+            "q90": 10777,
+            "max": 11697
+          },
+          "20": {
+            "n": 4,
+            "mittel": 61413,
+            "streuung": 32015,
+            "fehlerMittel": 16007,
+            "min": 33052,
+            "q10": 35486,
+            "q25": 39135,
+            "median": 54229,
+            "q75": 76507,
+            "q90": 93088,
+            "max": 104143
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 2,
+          "Edler": 2
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 5230,
+          "amtseinkommen": 90,
+          "familie": -359,
+          "geschenke": -2,
+          "gericht": -151,
+          "gaunerei": 48,
+          "investitionen": -2587,
+          "standesgebuehren": -325,
+          "zinsen": -0,
+          "davonSteuer": -448,
+          "davonSpitzel": -26,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Wolfhart",
+        "volk": "Mensch",
+        "beruf": "Geldleiher",
+        "jahre": {
+          "5": {
+            "n": 4,
+            "mittel": 5273,
+            "streuung": 2097,
+            "fehlerMittel": 1048,
+            "min": 2273,
+            "q10": 3290,
+            "q25": 4816,
+            "median": 5840,
+            "q75": 6297,
+            "q90": 6802,
+            "max": 7139
+          },
+          "10": {
+            "n": 4,
+            "mittel": 5681,
+            "streuung": 3352,
+            "fehlerMittel": 1676,
+            "min": 2822,
+            "q10": 2898,
+            "q25": 3013,
+            "median": 5052,
+            "q75": 7719,
+            "q90": 8966,
+            "max": 9797
+          },
+          "20": {
+            "n": 4,
+            "mittel": 66632,
+            "streuung": 41138,
+            "fehlerMittel": 20569,
+            "min": 24776,
+            "q10": 34461,
+            "q25": 48988,
+            "median": 59247,
+            "q75": 76892,
+            "q90": 104711,
+            "max": 123258
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1,
+          "Edler": 3
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 5411,
+          "amtseinkommen": 90,
+          "familie": -338,
+          "geschenke": -15,
+          "gericht": -255,
+          "gaunerei": -8,
+          "investitionen": -2269,
+          "standesgebuehren": -400,
+          "zinsen": -0,
+          "davonSteuer": -249,
+          "davonSpitzel": -30,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Abendglanz",
+        "volk": "Elb",
+        "beruf": "Tischler",
+        "jahre": {
+          "5": {
+            "n": 2,
+            "mittel": 4992,
+            "streuung": 3718,
+            "fehlerMittel": 2629,
+            "min": 2363,
+            "q10": 2889,
+            "q25": 3677,
+            "median": 4992,
+            "q75": 6306,
+            "q90": 7095,
+            "max": 7620
+          },
+          "10": {
+            "n": 2,
+            "mittel": 5878,
+            "streuung": 95,
+            "fehlerMittel": 67,
+            "min": 5810,
+            "q10": 5824,
+            "q25": 5844,
+            "median": 5878,
+            "q75": 5911,
+            "q90": 5932,
+            "max": 5945
+          },
+          "20": {
+            "n": 2,
+            "mittel": 31635,
+            "streuung": 30497,
+            "fehlerMittel": 21564,
+            "min": 10071,
+            "q10": 14384,
+            "q25": 20853,
+            "median": 31635,
+            "q75": 42417,
+            "q90": 48886,
+            "max": 53199
+          }
+        },
+        "standAmEnde": {
+          "Bürger": 1,
+          "Patrizier": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3519,
+          "amtseinkommen": 4,
+          "familie": -371,
+          "geschenke": -9,
+          "gericht": -569,
+          "gaunerei": 24,
+          "investitionen": -1491,
+          "standesgebuehren": -113,
+          "zinsen": -0,
+          "davonSteuer": -156,
+          "davonSpitzel": -23,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Hagedorn",
+        "volk": "Mensch",
+        "beruf": "Tischler",
+        "jahre": {
+          "5": {
+            "n": 1,
+            "mittel": 6536,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 6536,
+            "q10": 6536,
+            "q25": 6536,
+            "median": 6536,
+            "q75": 6536,
+            "q90": 6536,
+            "max": 6536
+          },
+          "10": {
+            "n": 1,
+            "mittel": 8075,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 8075,
+            "q10": 8075,
+            "q25": 8075,
+            "median": 8075,
+            "q75": 8075,
+            "q90": 8075,
+            "max": 8075
+          },
+          "20": {
+            "n": 1,
+            "mittel": 34306,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 34306,
+            "q10": 34306,
+            "q25": 34306,
+            "median": 34306,
+            "q75": 34306,
+            "q90": 34306,
+            "max": 34306
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 4435,
+          "amtseinkommen": 8,
+          "familie": -342,
+          "geschenke": -22,
+          "gericht": -227,
+          "gaunerei": -21,
+          "investitionen": -2780,
+          "standesgebuehren": -175,
+          "zinsen": -0,
+          "davonSteuer": -506,
+          "davonSpitzel": -75,
+          "schiffeAmEnde": 0
+        }
+      },
+      {
+        "haus": "Haus Krautacker",
+        "volk": "Halbling",
+        "beruf": "Wirt",
+        "jahre": {
+          "5": {
+            "n": 1,
+            "mittel": 4219,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 4219,
+            "q10": 4219,
+            "q25": 4219,
+            "median": 4219,
+            "q75": 4219,
+            "q90": 4219,
+            "max": 4219
+          },
+          "10": {
+            "n": 1,
+            "mittel": 5262,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 5262,
+            "q10": 5262,
+            "q25": 5262,
+            "median": 5262,
+            "q75": 5262,
+            "q90": 5262,
+            "max": 5262
+          },
+          "20": {
+            "n": 1,
+            "mittel": 35231,
+            "streuung": 0,
+            "fehlerMittel": 0,
+            "min": 35231,
+            "q10": 35231,
+            "q25": 35231,
+            "median": 35231,
+            "q75": 35231,
+            "q90": 35231,
+            "max": 35231
+          }
+        },
+        "standAmEnde": {
+          "Patrizier": 1
+        },
+        "bankrott": 0,
+        "erloschen": 0,
+        "jeJahrImMittel": {
+          "gewinn": 3854,
+          "amtseinkommen": 0,
+          "familie": -440,
+          "geschenke": -0,
+          "gericht": -208,
+          "gaunerei": 182,
+          "investitionen": -1901,
+          "standesgebuehren": -175,
+          "zinsen": -0,
+          "davonSteuer": -389,
+          "davonSpitzel": -30,
+          "schiffeAmEnde": 0
+        }
+      }
+    ],
+    "verhaeltnisKiZuBezug": {
+      "5": {
+        "n": 210,
+        "mittel": 1.28,
+        "streuung": 0.73,
+        "fehlerMittel": 0.05,
+        "min": 0.08,
+        "q10": 0.5,
+        "q25": 0.75,
+        "median": 1.15,
+        "q75": 1.64,
+        "q90": 2.19,
+        "max": 4.34
+      },
+      "10": {
+        "n": 210,
+        "mittel": 1.05,
+        "streuung": 0.72,
+        "fehlerMittel": 0.05,
+        "min": 0.08,
+        "q10": 0.35,
+        "q25": 0.54,
+        "median": 0.87,
+        "q75": 1.42,
+        "q90": 1.93,
+        "max": 3.71
+      },
+      "20": {
+        "n": 210,
+        "mittel": 1.84,
+        "streuung": 3.02,
+        "fehlerMittel": 0.21,
+        "min": 0.06,
+        "q10": 0.29,
+        "q25": 0.5,
+        "median": 0.92,
+        "q75": 1.69,
+        "q90": 3.49,
+        "max": 21.95
+      }
+    },
+    "davongezogen": {
+      "schwelle": 2,
+      "anzahl": 46,
+      "von": 210
+    },
+    "abgeschlagen": {
+      "schwelle": 0.5,
+      "anzahl": 52,
+      "von": 210
+    },
+    "kiBankrott": 0,
+    "kiErloschen": 1,
+    "kiStandAmEnde": {
+      "Gemeiner": 3,
+      "Bürger": 10,
+      "Patrizier": 109,
+      "Edler": 86,
+      "Freiherr": 2
+    },
+    "spielerMitEinemBetrieb": {
+      "5": {
+        "n": 30,
+        "mittel": 5043,
+        "streuung": 2090,
+        "fehlerMittel": 382,
+        "min": 1867,
+        "q10": 3300,
+        "q25": 3614,
+        "median": 4399,
+        "q75": 6098,
+        "q90": 8645,
+        "max": 9289
+      },
+      "10": {
+        "n": 30,
+        "mittel": 11416,
+        "streuung": 3456,
+        "fehlerMittel": 631,
+        "min": 3765,
+        "q10": 8456,
+        "q25": 9673,
+        "median": 10554,
+        "q75": 13624,
+        "q90": 16381,
+        "max": 17632
+      },
+      "20": {
+        "n": 30,
+        "mittel": 27746,
+        "streuung": 11672,
+        "fehlerMittel": 2131,
+        "min": 3765,
+        "q10": 17893,
+        "q25": 21662,
+        "median": 25796,
+        "q75": 35251,
+        "q90": 41816,
+        "max": 58906
+      }
+    },
+    "schwer": {
+      "n": 30,
+      "bezug": {
+        "5": {
+          "n": 30,
+          "mittel": 4799,
+          "streuung": 1643,
+          "fehlerMittel": 300,
+          "min": 1882,
+          "q10": 3207,
+          "q25": 3728,
+          "median": 4374,
+          "q75": 6081,
+          "q90": 7065,
+          "max": 8824
+        },
+        "10": {
+          "n": 30,
+          "mittel": 9146,
+          "streuung": 4165,
+          "fehlerMittel": 760,
+          "min": 3765,
+          "q10": 4682,
+          "q25": 6803,
+          "median": 8351,
+          "q75": 9708,
+          "q90": 15073,
+          "max": 19804
+        },
+        "20": {
+          "n": 30,
+          "mittel": 52700,
+          "streuung": 34221,
+          "fehlerMittel": 6248,
+          "min": 3765,
+          "q10": 18065,
+          "q25": 27972,
+          "median": 43146,
+          "q75": 65969,
+          "q90": 100048,
+          "max": 136719
+        }
+      },
+      "kiHaeuser": {
+        "5": {
+          "n": 210,
+          "mittel": 5665,
+          "streuung": 2279,
+          "fehlerMittel": 157,
+          "min": -26,
+          "q10": 2460,
+          "q25": 4059,
+          "median": 5876,
+          "q75": 7604,
+          "q90": 8447,
+          "max": 9919
+        },
+        "10": {
+          "n": 210,
+          "mittel": 10125,
+          "streuung": 5438,
+          "fehlerMittel": 375,
+          "min": -226,
+          "q10": 3775,
+          "q25": 6291,
+          "median": 9287,
+          "q75": 13434,
+          "q90": 16709,
+          "max": 31946
+        },
+        "20": {
+          "n": 210,
+          "mittel": 64438,
+          "streuung": 33004,
+          "fehlerMittel": 2278,
+          "min": -226,
+          "q10": 25915,
+          "q25": 38368,
+          "median": 63354,
+          "q75": 84258,
+          "q90": 107926,
+          "max": 162852
+        }
+      },
+      "verhaeltnisKiZuBezug": {
+        "5": {
+          "n": 210,
+          "mittel": 1.32,
+          "streuung": 0.69,
+          "fehlerMittel": 0.05,
+          "min": -0,
+          "q10": 0.46,
+          "q25": 0.8,
+          "median": 1.25,
+          "q75": 1.77,
+          "q90": 2.17,
+          "max": 4.23
+        },
+        "10": {
+          "n": 210,
+          "mittel": 1.32,
+          "streuung": 0.94,
+          "fehlerMittel": 0.06,
+          "min": -0.03,
+          "q10": 0.41,
+          "q25": 0.66,
+          "median": 1.16,
+          "q75": 1.72,
+          "q90": 2.41,
+          "max": 5.42
+        },
+        "20": {
+          "n": 210,
+          "mittel": 2.28,
+          "streuung": 3.25,
+          "fehlerMittel": 0.22,
+          "min": -0,
+          "q10": 0.41,
+          "q25": 0.72,
+          "median": 1.31,
+          "q75": 2.39,
+          "q90": 4.24,
+          "max": 21.62
+        }
+      },
+      "davongezogen": {
+        "schwelle": 2,
+        "anzahl": 70,
+        "von": 210
+      },
+      "kiBankrott": 1,
+      "kiErloschen": 1
+    }
+  },
+  "befunde": [
+    "Startfairness koeln: Startweg 105,3 m im Mittel (12,2–254,7 m); er verschiebt das Vermögen nach 20 Jahren um −18 … +20 % (Drittel kurz/mittel/lang gegen das Mittel desselben Hauses, 30 Startwerte, gelost); der Spieler mit einem Betrieb hat 27.746 Gulden, die KI-Häuser (Start wie der Spieler, mit Expansion) im Mittel 51.764 (−46 %). Bürger (Reinvermögen 10.000): Ø Jahr 9,9, im Ziel 8–12 Jahre 18/30.",
+    "KI-Stärke (koeln, 20 Jahre): Bezugsspieler mit der Strategie der KI 56.838 Gulden, KI-Häuser Ø 53.198 (Verhältnis KI ÷ Bezug Median 0,92); davongezogen (> 2×) 46/210, abgeschlagen (< ½) 52/210, bankrott 0, erloschen 1; gegen den Spieler mit einem Betrieb sind die KI-Häuser 1,9× so reich.",
+    "KI-Stärke bei „Schwer“ (KI-Häuser mit Werkstatt und Umland): Bezug 52.700, KI-Häuser Ø 64.438 (Verhältnis Median 1,31; davongezogen 70/210)."
+  ],
+  "laufzeitSekunden": 83
+}

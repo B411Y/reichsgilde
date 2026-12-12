@@ -13,7 +13,9 @@ namespace Reichsgilde.Core.Kartenwerkstatt;
 //    2. Für jedes Feld steht fest, wie weit die nächste Karrenstraße und der nächste Weg überhaupt entfernt sind.
 //    3. Alle Gebäude der Karte belegen ihre Felder zuerst – die Grundfläche aus dem Katalog, bei schräger Drehung das umschließende
 //       Rechteck (wie im Kern).
-//    4. Dann setzt die Prüfung die Gebäude der Reihe nach, Werkstätten zuerst. Jedes nimmt den ersten freien Platz, der möglichst nah an der
+//    4. Zuerst die Startgebäude der 8 Häuser: mit Häuserzeilen an den Straßenfronten im Stadtinneren, genau wie das Startortlos der Partie sie
+//       dicht aufstellt (seit dem 11.12.2026; vorher und ohne Zeilen auf dem Raster wie der Rest).
+//    5. Dann setzt die Prüfung die übrigen Gebäude der Reihe nach, Werkstätten zuerst. Jedes nimmt den ersten freien Platz, der möglichst nah an der
 //       Straße liegt („gierig“). Werkstätten brauchen eine Karrenstraße, Wohnhäuser dürfen auch an einer Gasse stehen (16.10.2026).
 //
 //  Ein gieriges Verfahren findet nicht immer die dichteste Packung. Passt alles hinein, ist die Antwort sicher „ja“; passt etwas nicht,
@@ -47,9 +49,17 @@ public static class Kapazitaetspruefung
     /// <summary>
     /// Die Startgebäude, Teil der Pflicht und vor ihr gesetzt (Nutzer 16.11.2026, „Platzprüfung ja“): je Haus ein Wohnhaus (Stufe 0, 8 × 10 m) und
     /// eine Werkstatt (16 × 14 m), wie das <see cref="Partie.Startortlos"/> sie stellt – nur im Stadtinneren (Kern und Mauerring), denn in die
-    /// Vorstadt weicht kein Haus aus. Seit „nur noch Bauzonen“ stehen sie nicht mehr auf Plätzen der Karte, sondern selbst in den Zonen.
+    /// Vorstadt weicht kein Haus aus. Seit „nur noch Bauzonen“ stehen sie nicht mehr auf Plätzen der Karte, sondern selbst in den Zonen; seit dem
+    /// 11.12.2026 mit Häuserzeilen genau dort, wo das Startortlos sie dicht aufstellt (an den Straßenfronten, <see cref="Kartenentwurf.Startfrontrechnung"/>):
+    /// Die Prüfung zählt so viele Häuser wie <see cref="Partie.Startortlos.Haeuser"/>.
     /// </summary>
     public static readonly IReadOnlyList<(string Art, int Anzahl)> Start = new[] { ("Werkstatt", Haeuser), ("Wohnhaus", Haeuser) };
+
+    /// <summary>
+    /// Wo die Startgebäude stehen, im Text des Berichts: an den Straßenfronten (mit Häuserzeilen, wie in der Partie – seit dem 11.12.2026) bzw. auf dem
+    /// freien Raster (ohne Wirtschaftsdaten oder ohne Abschnitt „zeilen“).
+    /// </summary>
+    public const string StartAnFronten = "Straßenfronten in Kern und Mauerring", StartAufRaster = "Kern und Mauerring";
 
     /// <summary>
     /// Was eine Partie mit 8 Häusern in der Stadt außer den <see cref="Start"/>gebäuden braucht. Pflicht: je Haus zwei weitere Werkstätten (KI-Häuser
@@ -68,7 +78,9 @@ public static class Kapazitaetspruefung
 
     /// <summary>
     /// Prüft die Karte. <paramref name="schwere"/>: wie schwer es wiegt, wenn die Pflicht nicht passt (Köln: Fehler, neue Karten: Hinweis).
-    /// Die Reserve steht nur im Bericht. Rechnet alles neu; die Kartenwerkstatt fragt <see cref="Kartenentwurf.Kapazitaetsrechnung"/> (mit Vorrat).
+    /// Die Reserve steht nur im Bericht. Rechnet Zonen, Abstände und Plätze neu (ohne Vorrat); die Startgebäude an den Fronten nimmt sie aus dem
+    /// Zwischenspeicher des Entwurfs (<see cref="Kartenentwurf.Startfrontrechnung"/>). Die Kartenwerkstatt fragt
+    /// <see cref="Kartenentwurf.Kapazitaetsrechnung"/> (mit Vorrat).
     /// </summary>
     public static Kapazitaet Pruefen(Kartenentwurf e, Schwere schwere = Schwere.Fehler)
     {
@@ -141,8 +153,28 @@ public static class Kapazitaetspruefung
             var gesamt = _felder.Length;
             bericht.Add($"Stadt-Bauzonen: {gesamt} Felder, davon fest belegt {gesamt - _freiAnzahl}");
             var kernUndRing = new HashSet<Lage> { Lage.Kern, Lage.Mauerring };
-            // erst die Startgebäude (nur im Stadtinneren), dann der Rest der Pflicht
-            foreach (var (art, anzahl, lagen, name) in Start.Select(x => (x.Art, x.Anzahl, kernUndRing, $"{x.Art} am Start (Kern und Mauerring)"))
+            // Erst die Startgebäude (nur im Stadtinneren), dann der Rest der Pflicht. Mit Häuserzeilen stehen die Startgebäude wie in der Partie an
+            // den Straßenfronten (die dichte Aufstellung des Startortloses, Kartenentwurf.Startfront.cs); ohne sie wie bisher auf dem Raster.
+            foreach (var t in _e.StartfrontSchritte()) yield return t;
+            var anFronten = _e.Startfrontrechnung();
+            if (anFronten is not null)
+                foreach (var (art, anzahl) in Start)
+                {
+                    var gesetzt = Math.Min(anzahl, anFronten.Count);
+                    for (var k = 0; k < gesetzt; k++)
+                    {
+                        var felder = FrontFelder(art == "Werkstatt" ? anFronten[k].Werkstatt : anFronten[k].Wohnhaus);
+                        Belegen(felder);
+                        _gesetzt.Add(new Kapazitaetsplatz(art, felder));
+                    }
+                    var text = $"Pflicht {art} am Start ({StartAnFronten}): {gesetzt} von {anzahl} passen";
+                    bericht.Add(text);
+                    if (gesetzt != anzahl)
+                        befunde.Add(new Befund(schwere, "kapazitaet", $"Kapazität (Partie mit 8 Häusern): {text} – die Partie lässt entsprechend weniger Häuser zu.", Array.Empty<string>(), null));
+                    yield return "Kapazität: Pflicht";
+                }
+            foreach (var (art, anzahl, lagen, name) in (anFronten is null ? Start : Array.Empty<(string Art, int Anzahl)>())
+                         .Select(x => (x.Art, x.Anzahl, kernUndRing, $"{x.Art} am Start ({StartAufRaster})"))
                          .Concat(Pflicht.Select(x => (x.Art, x.Anzahl, (HashSet<Lage>?)null, x.Art))))
             {
                 var gesetzt = 0;
@@ -355,6 +387,28 @@ public static class Kapazitaetspruefung
                 {
                     var (cx, cz) = ((i + 0.5) * _r - mitte.X, (j + 0.5) * _r - mitte.Z);
                     if (Math.Abs(cx * vx + cz * vz) <= breite / 2 && Math.Abs(cx * ux + cz * uz) <= tiefe / 2 && Zonenfeld(i, j) >= 0)
+                        felder.Add((i, j));
+                }
+            return felder;
+        }
+
+        /// <summary>
+        /// Die Zonenfelder unter einem Startgebäude an der Front (ein beliebig gedrehtes Rechteck: Ecke A, Breite entlang R, Tiefe entlang T): jedes
+        /// Feld, dessen Mitte darin liegt, einmal. Ein Feld, das schon belegt ist, zählt mit (das Gebäude steht trotzdem dort).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private List<(int I, int J)> FrontFelder(Rechteck r)
+        {
+            var felder = new List<(int I, int J)>();
+            var ecken = r.Ecken();
+            var (x0, x1, z0, z1) = (ecken.Min(e => e.X), ecken.Max(e => e.X), ecken.Min(e => e.Z), ecken.Max(e => e.Z));
+            const double rand = 1e-9;
+            for (var i = (int)Math.Floor(x0 / _r) - 1; i <= (int)Math.Floor(x1 / _r) + 1; i++)
+                for (var j = (int)Math.Floor(z0 / _r) - 1; j <= (int)Math.Floor(z1 / _r) + 1; j++)
+                {
+                    var (cx, cz) = ((i + 0.5) * _r - r.Ax, (j + 0.5) * _r - r.Az);
+                    var (entlang, tief) = (cx * r.Rx + cz * r.Rz, cx * r.Tx + cz * r.Tz);
+                    if (entlang >= -rand && entlang <= r.Breite + rand && tief >= -rand && tief <= r.Tiefe + rand && Zonenfeld(i, j) >= 0)
                         felder.Add((i, j));
                 }
             return felder;

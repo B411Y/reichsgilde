@@ -19,7 +19,7 @@
 <mask id="natur1"><rect x="-540" y="-470" width="1080" height="940" fill="#fff"/></mask>
 <polygon points="60,125 235,125 235,165 60,165" fill="#7F9B6A" opacity="0.55" mask="url(#natur1)"/>
 <polygon points="-74,-44 74,-44 74,-4 14,-4 14,-14 10,-14 10,-26 -10,-26 -10,-14 -14,-14 -14,-4 -74,-4" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
-<polygon points="-74,4 -14,4 -14,14 -10,14 -10,32 10,32 10,14 14,14 14,4 74,4 74,44 -74,44" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
+<polygon points="-74,4 -14,4 -14,12 -20,12 -20,14 -22,14 -22,38 22,38 22,14 14,14 14,4 74,4 74,44 -74,44" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-88,-58 88,-58 88,-4 80,-4 80,-50 -80,-50 -80,-4 -88,-4" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-88,4 -80,4 -80,50 80,50 80,4 88,4 88,58 -88,58" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="96,-4 214,-4 214,-52 96,-52" fill="#E2DCC6" stroke="#6B6E66" stroke-width="0.4"/>
@@ -201,9 +201,9 @@
 <polygon points="-8,-24 8,-24 8,-14 -8,-14" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
 <circle cx="0" cy="-14" r="0.9" fill="#A3262A"/>
 <text x="0" y="-18" font-size="3" text-anchor="middle" fill="#1F2326">Rathaus</text>
-<polygon points="8,29 -8,29 -8,15 8,15" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
-<circle cx="0" cy="15" r="0.9" fill="#A3262A"/>
-<text x="0" y="23" font-size="3" text-anchor="middle" fill="#1F2326">Kirche</text>
+<polygon points="19,16 19,36 -19,36 -19,16" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
+<circle cx="-19" cy="26" r="0.9" fill="#A3262A"/>
+<text x="0" y="27" font-size="3" text-anchor="middle" fill="#1F2326">Dom</text>
 <polygon points="-188,-118 -172,-118 -172,-104 -188,-104" fill="#C9B88A" stroke="#1F2326" stroke-width="0.3"/>
 <circle cx="-180" cy="-104" r="0.9" fill="#A3262A"/>
 <text x="-180" y="-110" font-size="3" text-anchor="middle" fill="#1F2326">Grube</text>
@@ -256,7 +256,7 @@
 <circle cx="200" cy="104" r="0.9" fill="#A3262A"/>
 <text x="200" y="107" font-size="3" text-anchor="middle" fill="#1F2326">Wachturm</text>
 <text x="0" y="-18" font-size="6" text-anchor="middle" fill="#6B6E66">K1</text>
-<text x="0" y="19" font-size="6" text-anchor="middle" fill="#6B6E66">K2</text>
+<text x="-3" y="19" font-size="6" text-anchor="middle" fill="#6B6E66">K2</text>
 <text x="0" y="-29" font-size="6" text-anchor="middle" fill="#6B6E66">M1</text>
 <text x="0" y="29" font-size="6" text-anchor="middle" fill="#6B6E66">M2</text>
 <text x="155" y="-28" font-size="6" text-anchor="middle" fill="#6B6E66">VON</text>

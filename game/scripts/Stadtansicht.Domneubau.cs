@@ -22,15 +22,16 @@ namespace Reichsgilde;
 /// <c>Licht_Raum_&lt;n&gt;</c>, <c>Tuer_Dom_Stadt</c> (Portal: führt hinaus wie die Haustür). Regeln und Texte der Messe sind die des alten
 /// Doms (<see cref="DomZustandSetzen"/>, gemeinsam mit <see cref="DomBauen"/>).
 ///
-/// Die Karte wählt den Neubau über die Katalog-Kennung <c>dom_katholisch</c> bzw. <c>dom_evangelisch</c> (Paket 3 setzt ihn ein); bis dahin
-/// setzt ihn die Startoption <c>--neuerdom=1</c> (katholisch) bzw. <c>--neuerdom=evangelisch</c> an die Stelle des alten.
+/// Die Karte wählt den Neubau über die Katalog-Kennung <c>dom_katholisch</c> bzw. <c>dom_evangelisch</c> (Paket 3, 12.12.2026: die Greybox trägt
+/// den katholischen). Die Startoption <c>--neuerdom=1</c> (katholisch) bzw. <c>--neuerdom=evangelisch</c> setzt zur Prüfung den genannten Neubau
+/// an die Stelle des Doms der Karte (des alten <c>dom</c> oder eines Neubau-Doms).
 /// </summary>
 public partial class Stadtansicht
 {
     /// <summary>Der eine Raum des Doms in der Raumansicht.</summary>
     public const string RaumDomschiff = "dom:schiff";
 
-    /// <summary>Startoption <c>--neuerdom</c>: die Kennung des Neubaus, der an die Stelle des alten <c>dom</c> tritt (null: keiner).</summary>
+    /// <summary>Startoption <c>--neuerdom</c>: die Kennung des Neubaus, der an die Stelle des Doms der Karte tritt (null: keiner, die Karte gilt).</summary>
     private static readonly string? DomNeuOption = NeubauOption("--neuerdom") switch { "1" or "katholisch" => "dom_katholisch", "evangelisch" => "dom_evangelisch", _ => null };
 
     /// <summary>
@@ -51,11 +52,13 @@ public partial class Stadtansicht
     /// <summary>
     /// Das Modell des neuen Doms für dieses Gebäude der Karte, null: der bisherige Dom. Die Karte wählt die Hülle über die Kennung des
     /// Katalogs (<c>dom_katholisch</c>, <c>dom_evangelisch</c>; fest je Karte); <c>--neuerdom=1</c> bzw. <c>--neuerdom=evangelisch</c> setzt den
-    /// Neubau zur Prüfung auch an die Stelle des alten <c>dom</c>.
+    /// genannten Neubau zur Prüfung an die Stelle des Doms der Karte (auch des alten <c>dom</c>).
     /// </summary>
     private static string? DomNeuDatei(Kartengebaeude g)
     {
-        var art = g.Katalog is "dom_katholisch" or "dom_evangelisch" ? g.Katalog : g.Katalog == "dom" ? DomNeuOption : null;
+        // Die Startoption geht vor – auch auf Karten, die schon einen Neubau-Dom tragen (seit Paket 3 die Greybox): So lässt sich dort weiter der
+        // andere Dom ansehen (--neuerdom=evangelisch), solange ihn noch keine Karte trägt. Beide Neubauten belegen dieselbe Fläche (20 × 38 m).
+        var art = g.Katalog is "dom_katholisch" or "dom_evangelisch" ? DomNeuOption ?? g.Katalog : g.Katalog == "dom" ? DomNeuOption : null;
         var datei = art is null ? null : NeubauOrdner + art;
         return datei is not null && ResourceLoader.Exists($"res://assets/modelle/{datei}.glb") ? datei : null;
     }

@@ -87,49 +87,41 @@ static class KiUmlandTests
             }
         }),
 
-        ("KI-Umland: Schätzung – nahe Liegenschaften voll weggebracht, der Holzschlag im Eichenforst (Höchstdauer) nur gut ein Drittel (geschätzt mit drei Karren, auch wenn fünf erlaubt sind); Werkstatt und Wachturm ohne Schätzung", () =>
+        ("KI-Umland: Schätzung – die Liegenschaften in Deutz (seit Köln P1, K2, alle nahe am Neumarkt) werden fast voll weggebracht, die Karren nach dem Weg; Werkstatt und Wachturm ohne Schätzung", () =>
         {
             var (w, ki) = Partie("koeln");
             var silber = ki.UmlandSchaetzen("Grube am Silberberg", Betriebsart.Mine)!.Value;
             var eiche = ki.UmlandSchaetzen("Holzschlag im Eichenforst", Betriebsart.Holzfaellerei)!.Value;
             var bach = ki.UmlandSchaetzen("Kräutergarten am Bach", Betriebsart.Kraeutergarten)!.Value;
             Pruefe.Gleich(1.0, silber.Anteil);
-            Pruefe.Wahr(eiche.Anteil is > 0.3 and < 0.45, $"Eichenforst {eiche.Anteil:0.00}");
-            Pruefe.Wahr(bach.Anteil is > 0.6 and < 0.9, $"Kräutergarten am Bach {bach.Anteil:0.00}");
-            Pruefe.Gleich(ki.Profil.MaxKarrenJeBetrieb, eiche.Karren); // geschätzt mit höchstens 3, auch wenn der Kern im Umland 5 erlaubt
+            // Bis 12.12.2026 lagen Eichenforst und Kräutergarten im Westen an der Höchstdauer (Anteil 0,3 bis 0,9); in Deutz sind sie nah
+            Pruefe.Wahr(eiche.Anteil > 0.9, $"Eichenforst {eiche.Anteil:0.00}");
+            Pruefe.Wahr(bach.Anteil > 0.9, $"Kräutergarten am Bach {bach.Anteil:0.00}");
+            Pruefe.Wahr(eiche.Karren <= ki.Profil.MaxKarrenJeBetrieb, "geschätzt mit höchstens 3 Karren, auch wenn der Kern im Umland mehr erlaubt");
             Pruefe.Gleich(5, ki.MaxKarren(Arbeitsort.Umland));
-            Pruefe.Wahr(silber.Karren < eiche.Karren, "die nahe Grube braucht weniger Karren");
             // Gewinn nach dem Weg: unverändert, wo alles wegkommt; sonst um den Rest der Förderung kleiner, Karren als Kosten
             var g = Kalkulation.ErwarteterJahresgewinn(w, Betriebsart.Mine);
             Pruefe.Gleich(g, ki.NachDemWeg("Grube am Silberberg", Betriebsart.Mine, g).Gewinn);
             var (gEiche, karren) = ki.NachDemWeg("Holzschlag im Eichenforst", Betriebsart.Holzfaellerei, g);
             Pruefe.Wahr(Math.Abs(gEiche - (g - (1 - eiche.Anteil) * eiche.Wert)) < 1e-9, $"{gEiche} statt {g}");
             Pruefe.Gleich((eiche.Karren - 1) * w.Daten.Logistik.Karren[eiche.Typ].Preis, karren);
-            Pruefe.Gleich("Pferdekarren", eiche.Typ); // an der Höchstdauer gleicher Durchfluss: die billigere Art
             Pruefe.Gleich(null, ki.UmlandSchaetzen("Wachturm an der Landstraße", Betriebsart.Wachturm));
             Pruefe.Gleich(null, ki.UmlandSchaetzen("Gießerei", Betriebsart.Giesserei));
         }),
 
-        ("KI-Umland: In Köln steht der Holzschlag im Eichenforst (Höchstdauer, drei Ochsen) als letzter Kandidat – weit hinter dem näheren Holzschlag und der nahen Grube", () =>
+        ("KI-Umland: In Köln steht der Holzschlag im Eichenforst seit Köln P1 (K2) in Deutz nahe am Markt – er ist nicht mehr der letzte Kandidat und gilt mehr als der weitere Holzschlag Hardevust", () =>
         {
             var (w, ki) = Partie("koeln");
             Reich(w, ki);
             var kandidaten = ki.Expansionskandidaten();
             var namen = string.Join(", ", kandidaten.Select(x => x.Angebot.Name));
             var eiche = kandidaten.FindIndex(x => x.Angebot.Name == "Holzschlag im Eichenforst");
-            var naeher = kandidaten.FindIndex(x => x.Angebot.Name == "Holzschlag Hardevust");
-            var grubeNr = kandidaten.FindIndex(x => x.Angebot.Name == "Grube am Silberberg");
-            Pruefe.Wahr(eiche < 0 || (eiche > naeher && eiche > grubeNr && eiche == kandidaten.Count - 1), namen);
-            if (eiche >= 0)
-            {
-                // an der Höchstdauer fahren alle Arten gleich lang: Wie beim Karrenkauf zählt der billigere Ochse (2 × 400 über den Startkarren)
-                Pruefe.Gleich(800.0, kandidaten[eiche].Kosten);
-                Pruefe.Wahr(kandidaten[eiche].Gewinn < 300, $"Eichenforst {kandidaten[eiche].Gewinn}");
-            }
+            Pruefe.Wahr(eiche < 0 || eiche < kandidaten.Count - 1, namen);
             var grube = kandidaten.Single(x => x.Angebot.Name == "Grube am Silberberg");
-            Pruefe.Wahr(kandidaten.Any(x => x.Angebot.Name == "Holzschlag Hardevust"), "der nähere Holzschlag bleibt ein Kandidat");
+            Pruefe.Wahr(kandidaten.Any(x => x.Angebot.Name == "Holzschlag Hardevust"), "der weitere Holzschlag bleibt ein Kandidat");
             var hardevust = kandidaten.Single(x => x.Angebot.Name == "Holzschlag Hardevust");
             Pruefe.Wahr(hardevust.Gewinn < grube.Gewinn && hardevust.Kosten > grube.Kosten, "der weitere Holzschlag gilt weniger und braucht mehr Karren");
+            if (eiche >= 0) Pruefe.Wahr(kandidaten[eiche].Gewinn > hardevust.Gewinn, $"Eichenforst {kandidaten[eiche].Gewinn} gegen Hardevust {hardevust.Gewinn}");
         }),
 
         ("KI-Umland: Ohne Fahrzeit nach Weglänge (alte Daten) schätzt die KI wie bisher – der Holzschlag im Eichenforst gilt so viel wie der nähere", () =>

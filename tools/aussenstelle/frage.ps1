@@ -30,6 +30,19 @@ if (Ist-Gesperrt) {
     exit 3
 }
 
+# 2b. Zeitfreigabe des Nutzers (reichsgilde-freigabe, Nutzer 09.12.2026): bis zum Zeitpunkt in FREIGABE_BIS ohne Frage erlaubt.
+#     KI-Prüfung und Notschalter oben gelten weiter vorrangig.
+$freigabeDatei = Join-Path $script:Ordner 'FREIGABE_BIS'
+if (Test-Path -LiteralPath $freigabeDatei) {
+    $bis = [datetime]::MinValue
+    $roh = (Get-Content -LiteralPath $freigabeDatei -Raw -Encoding UTF8).Trim()
+    if ([datetime]::TryParseExact($roh, 'yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$bis) -and (Get-Date) -lt $bis) {
+        Schreibe-Log "erlaubt (Zeitfreigabe bis $roh, ohne Frage) | $kopf"
+        Write-Output "Erlaubt: Zeitfreigabe bis $roh."
+        exit 0
+    }
+}
+
 # 3. Leerlaufzeit von Windows (letzte Eingabe an Maus oder Tastatur).
 if (-not ('LeerlaufHelfer' -as [type])) {
     Add-Type -TypeDefinition @'

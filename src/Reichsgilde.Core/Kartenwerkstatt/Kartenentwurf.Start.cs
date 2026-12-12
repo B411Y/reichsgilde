@@ -208,6 +208,9 @@ public sealed partial class Kartenentwurf
         {
             _wirtschaftsdaten = value;
             BefundeVerwerfen();
+            // die Startgebäude der Kapazität stehen an den Fronten der Daten (Abschnitt „zeilen“, Kartenentwurf.Startfront.cs)
+            (_kapazitaet, _kapazitaetLauf) = (null, null);
+            StartfrontVerwerfen();
         }
     }
 

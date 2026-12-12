@@ -33,17 +33,18 @@ public sealed partial class Koeln
     /// Weg, Siegburger Straße), jeder etwa gleich weit vom nächsten Platz: Karrenweg 151–193 m, der Ochsenkarren 238–306 Minuten, unter der
     /// Höchstdauer (vorher an Aachener, Venloer, Luxemburger Straße und weiter draußen, 280–340 m, 26 von 42 Fahrten an der Höchstdauer; von dort
     /// wären es zu den neuen Plätzen über die Wallstraßen 300–420 m). Seit der Heumarkt eine Hausreihe vom Tor abrückt (1.11.2026), fährt der
-    /// Kräutergarten an der Bonner Straße 168 statt 150 m (die übrigen fahren nach Deutz). Die Liegenschaften zum Kauf bleiben, wo sie waren.
+    /// Kräutergarten an der Bonner Straße 168 statt 150 m (die übrigen fahren nach Deutz). Die drei Liegenschaften im Westen (Kräutergarten am Bach 335 m, Steinbruch am Felsenhang 398 m, Holzschlag im Eichenforst 436 m Karrenweg zum Markt)
+    /// stehen seit 12.12.2026 in Deutz (Köln P1, K2; Nutzer: Empfehlung übernommen), alle unter 190 m.
     /// </summary>
     private static readonly (string Baustein, string Strasse, double S, bool Links, string? Liegenschaft)[] UmlandBetriebe =
     {
-        ("kraeutergarten", "Aachener Straße", 95, true, "Kräutergarten am Bach"),
+        ("kraeutergarten", "Bensberger Straße", 60, true, "Kräutergarten am Bach"),
         ("bauernhof", "Siegburger Straße", 175, true, null),
         ("kraeutergarten", "Bonner Straße", 95, true, null),
-        ("holzschlag", "Venloer Straße", 260, true, "Holzschlag im Eichenforst"),
+        ("holzschlag", "Mülheimer Weg", 60, true, "Holzschlag im Eichenforst"),
         ("holzschlag", "Siegburger Straße", 145, true, null),
         ("bauernhof", "Neusser Straße", 38, false, "Bauernhof an der Mühle"),
-        ("steinbruch", "Luxemburger Straße", 215, true, "Steinbruch am Felsenhang"),
+        ("steinbruch", "Siegburger Straße", 105, true, "Steinbruch am Felsenhang"),
         ("steinbruch", "Siegburger Straße", 165, false, null),
         ("duftgarten", "Bonner Straße", 75, true, "Duftgarten am Lavendelhang"),
         ("wachturm", "Bonner Straße", 95, false, "Wachturm an der Landstraße"),

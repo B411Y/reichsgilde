@@ -12,7 +12,7 @@
  "gebaeude": [
   {"kennung": "Markt", "katalog": "markt", "name": "Marktplatz", "punkt": [0, 0], "drehung": 0},
   {"kennung": "Rathaus", "katalog": "rathaus", "name": "Rathaus", "punkt": [0, -20], "drehung": 0},
-  {"kennung": "Dom", "katalog": "dom", "name": "Dom", "punkt": [-20, -11.15], "drehung": 0},
+  {"kennung": "Dom", "katalog": "dom_katholisch", "name": "Dom", "punkt": [-23, -16.5], "drehung": 0},
   {"kennung": "Steinbruch_Kieselbach", "katalog": "steinbruch", "name": "Steinbruch Kieselbach", "punkt": [74, 66], "drehung": 171.5, "betrieb": "Steinbruch Kieselbach"},
   {"kennung": "Steinbruch_am_Felsenhang", "katalog": "steinbruch", "name": "Steinbruch am Felsenhang", "punkt": [-4.5, -80], "drehung": -69.1, "betrieb": "Steinbruch am Felsenhang"},
   {"kennung": "Kraeutergarten_am_Bach", "katalog": "kraeutergarten", "name": "Kräutergarten am Bach", "punkt": [106, 70], "drehung": -159, "betrieb": "Kräutergarten am Bach"},
@@ -49,10 +49,9 @@
  "wege": [
   {"name": "Ostgasse", "klasse": "haupt", "linie": [[0, 0], [50, 0]], "gefahr": 1, "breite": 5},
   {"name": "Landstraße", "klasse": "land", "linie": [[50, 0], [90, -2]], "gefahr": 1, "breite": 4},
-  {"name": "Westgasse", "klasse": "haupt", "linie": [[0, 0], [-12, 6], [-38, 6], [-50, 6]], "gefahr": 1, "breite": 5},
+  {"name": "Westgasse", "klasse": "haupt", "linie": [[0, 0], [-12, 6], [-23, 6], [-38, 6], [-50, 6]], "gefahr": 1, "breite": 5},
   {"name": "Weststraße", "klasse": "land", "linie": [[-50, 6], [-118, 6]], "gefahr": 1, "breite": 4},
   {"name": "Ringgasse", "klasse": "ring", "linie": [[-38, -38], [38, -38], [38, 38], [-38, 38], [-38, -38]], "gefahr": 1, "breite": 3},
-  {"name": "Domgasse", "klasse": "gasse", "linie": [[-20, 4.2], [-20, 6]], "gefahr": 1, "breite": 2.5},
   {"name": "Rathausgasse", "klasse": "gasse", "linie": [[-1.8, -14.5], [0, 0]], "gefahr": 1, "breite": 2.5},
   {"name": "Vorstadtgasse", "klasse": "gasse", "linie": [[64, -42.5], [64, 42.5]], "gefahr": 1, "breite": 3},
   {"name": "Gasse Weinmarkt", "klasse": "gasse", "linie": [[-23, 22.5], [-34, 22.5], [-34, 6], [-12, 6], [0, 0]], "gefahr": 1, "breite": 3.5},
@@ -79,22 +78,18 @@
   {"name": "Fußweg Wald", "klasse": "gasse", "linie": [[-66, 6], [-67.45, -8.65]], "gefahr": 1, "breite": 2},
   {"name": "Südgasse", "klasse": "haupt", "linie": [[38, 38], [38, 50]], "gefahr": 1, "breite": 4},
   {"name": "Hafenstraße", "klasse": "land", "linie": [[38, 50], [38, 133]], "gefahr": 1, "breite": 4},
-  {"name": "Weinmarktgässchen", "klasse": "gasse", "linie": [[-23, 22.5], [-13.8, 22.5], [-13.8, 6]], "gefahr": 1, "breite": 2.4}
+  {"name": "Weinmarktgässchen", "klasse": "gasse", "linie": [[-23, 22.5], [-13.8, 22.5], [-13.8, 6]], "gefahr": 1, "breite": 2.4},
+  {"name": "Domgasse", "klasse": "gasse", "linie": [[-23, 2.5], [-23, 6]], "gefahr": 1, "breite": 2.5}
  ],
  "bauzonen": [
   {
    "kennung": "K1",
    "art": "kern",
-   "flaeche": [[-36, -36], [36, -36], [36, -4], [14, -4], [14, -14], [10, -14], [10, -28], [-12, -28], [-12, -30], [-28, -30], [-28, -28], [-30, -28], [-30, 2], [-36, 2]],
-   "berechnet": true
-  },
-  {
-   "kennung": "K2",
-   "art": "kern",
    "flaeche": [[-36, 26], [-12, 26], [-12, 14], [8, 14], [8, 22], [26, 22], [26, 18], [24, 18], [24, 16], [16, 16], [16, 10], [14, 10], [14, 4], [36, 4], [36, 36], [-36, 36]],
    "berechnet": true
   },
-  {"kennung": "K3", "art": "kern", "flaeche": [[-30, 10], [-16, 10], [-16, 20], [-30, 20]], "berechnet": true},
+  {"kennung": "K2", "art": "kern", "flaeche": [[-30, 10], [-16, 10], [-16, 20], [-30, 20]], "berechnet": true},
+  {"kennung": "K3", "art": "kern", "flaeche": [[-10, -36], [36, -36], [36, -4], [14, -4], [14, -14], [10, -14], [10, -28], [-10, -28]], "berechnet": true},
   {"kennung": "M1", "art": "mauerring", "flaeche": [[-48, -48], [48, -48], [48, -4], [40, -4], [40, -40], [-40, -40], [-40, 2], [-48, 2]], "berechnet": true},
   {"kennung": "M2", "art": "mauerring", "flaeche": [[-48, 10], [-40, 10], [-40, 40], [34, 40], [34, 48], [-48, 48]], "berechnet": true},
   {"kennung": "M3", "art": "mauerring", "flaeche": [[40, 4], [48, 4], [48, 48], [42, 48], [42, 36], [40, 36]], "berechnet": true},
@@ -520,8 +515,8 @@
   {"art": "Werkstatt", "zone": "V1", "punkt": [-112, 17], "groesse": [16, 14], "drehung": 180},
   {"art": "Werkstatt", "zone": "V3", "punkt": [-88, 17], "groesse": [16, 14], "drehung": 180},
   {"art": "Wohnhaus", "zone": "V1", "punkt": [-107, 32], "groesse": [8, 10], "drehung": 90},
-  {"art": "Stadthof", "zone": "K1", "punkt": [28, -29], "groesse": [16, 14], "drehung": 180},
-  {"art": "Stadthof", "zone": "K1", "punkt": [29, -14], "groesse": [16, 14], "drehung": 90},
+  {"art": "Stadthof", "zone": "K3", "punkt": [28, -29], "groesse": [16, 14], "drehung": 180},
+  {"art": "Stadthof", "zone": "K3", "punkt": [29, -14], "groesse": [16, 14], "drehung": 90},
   {"art": "Wohnhaus", "zone": "V4", "punkt": [-71, -62], "groesse": [8, 10], "drehung": 90},
   {"art": "Werkstatt", "zone": "V6", "punkt": [-24, -59], "groesse": [16, 14], "drehung": 180},
   {"art": "Wohnhaus", "zone": "V6", "punkt": [-38, -57], "groesse": [8, 10], "drehung": 180},
@@ -529,13 +524,13 @@
   {"art": "Wohnhaus", "zone": "V5", "punkt": [-44, -77], "groesse": [8, 10], "drehung": 0},
   {"art": "Wohnhaus", "zone": "V5", "punkt": [-36, -79], "groesse": [8, 10], "drehung": 0},
   {"art": "Werkstatt", "zone": "V5", "punkt": [-24, -89], "groesse": [16, 14], "drehung": 0},
-  {"art": "Werkstatt", "zone": "K2", "punkt": [12, 29], "groesse": [16, 14], "drehung": 0},
-  {"art": "Werkstatt", "zone": "K2", "punkt": [28, 29], "groesse": [16, 14], "drehung": 0},
-  {"art": "Werkstatt", "zone": "K2", "punkt": [-4, 29], "groesse": [16, 14], "drehung": 0},
-  {"art": "Wohnhaus", "zone": "K2", "punkt": [3, 18], "groesse": [8, 10], "drehung": 90},
-  {"art": "Wohnhaus", "zone": "K2", "punkt": [-32, 31], "groesse": [8, 10], "drehung": 0},
-  {"art": "Wohnhaus", "zone": "K2", "punkt": [-24, 31], "groesse": [8, 10], "drehung": 0},
-  {"art": "Wohnhaus", "zone": "K2", "punkt": [-16, 31], "groesse": [8, 10], "drehung": 0}
+  {"art": "Werkstatt", "zone": "K1", "punkt": [12, 29], "groesse": [16, 14], "drehung": 0},
+  {"art": "Werkstatt", "zone": "K1", "punkt": [28, 29], "groesse": [16, 14], "drehung": 0},
+  {"art": "Werkstatt", "zone": "K1", "punkt": [-4, 29], "groesse": [16, 14], "drehung": 0},
+  {"art": "Wohnhaus", "zone": "K1", "punkt": [3, 18], "groesse": [8, 10], "drehung": 90},
+  {"art": "Wohnhaus", "zone": "K1", "punkt": [-32, 31], "groesse": [8, 10], "drehung": 0},
+  {"art": "Wohnhaus", "zone": "K1", "punkt": [-24, 31], "groesse": [8, 10], "drehung": 0},
+  {"art": "Wohnhaus", "zone": "K1", "punkt": [-16, 31], "groesse": [8, 10], "drehung": 0}
  ],
  "hoehen": {
   "abstand": 2,
