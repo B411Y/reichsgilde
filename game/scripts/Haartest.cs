@@ -11,7 +11,7 @@ namespace Reichsgilde;
 /// Zweite Reihe: die Farbe nach Gen (<c>haar_helligkeit</c>, <c>haar_rot</c> → <see cref="FigurenBaukasten.HaarAusGenen"/>). Untere Reihe: die übrigen Haar-Shader
 /// (Decal, Zopfkern, Zopf, Zopfstrang, Zopfleder, Mundraum) auf Kugeln, damit ihr Übersetzen auffällt.
 /// Startoptionen (hinter „--“): <c>--haarende=&lt;Sekunden&gt;</c> (beendet mit Ausgabe „[haar] PRUEFUNG OK“ bzw. „FEHLER“), <c>--haarstrang=&lt;n&gt;</c> (Strähnen je Kopf, Vorgabe 1200),
-/// <c>--haarverlauf=1</c> (Farbverlauf der Menschenbärte). Tasten: Esc Ende; freie Kamera: rechte Maustaste halten, W A S D Q E, H.
+/// <c>--haarverlauf=1</c> (Farbverlauf der Menschenbärte), <c>--haarnah=1..4</c> (Kamera 0,66 m vor dem Bart dieses Kopfes, wie die Werkstatt). Tasten: Esc Ende; freie Kamera: rechte Maustaste halten, W A S D Q E, H.
 /// </summary>
 public partial class Haartest : Node
 {
@@ -80,6 +80,12 @@ public partial class Haartest : Node
         var kamera = new FreieKamera { Fov = 50, Current = true, Position = new Vector3(0, 1.2f, 2.9f) };
         AddChild(kamera);
         kamera.LookAt(new Vector3(0, 1.15f, 0));
+        if (int.TryParse(_optionen.GetValueOrDefault("haarnah", "0"), out var nah) && nah is >= 1 and <= Eimer)   // wie die Werkstatt-Kamera: 0,66 m vor dem Bart des Kopfes <nah>
+        {
+            var x = (nah - 1 - 1.5f) * 0.62f;
+            kamera.Position = new Vector3(x, 1.62f, 0.66f);
+            kamera.LookAt(new Vector3(x, 1.57f, 0));
+        }
         GD.Print($"[haar] start renderer={RenderingServer.GetCurrentRenderingMethod()} straehnen={strang} koepfe={_pruefung.Count}");
     }
 
