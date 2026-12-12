@@ -54,7 +54,7 @@ public partial class Stadtansicht
     private readonly Dictionary<string, StandardMaterial3D> _neubauGrund = new(); // benannte Grundmaterialien fürs Netz
     private readonly HashSet<Mesh> _neubauNetze = new();
     private readonly Dictionary<string, Node3D> _neubauHaeuser = new();          // Kennung (wohnhaus:…) → Wurzel des Modells
-    private Shader? _neubauShader, _neubauKantenShader;
+    private Shader? _neubauShader, _neubauKantenShader, _moebelTripoShader;
     private readonly List<ShaderMaterial> _neubauKopien = new();                  // Kopien der Trim-Materialien (Brandschaden am Dach): folgen dem Pixel-Look
     private Node3D? _neubauInnen;      // der sichtbare „InteriorRoot“ (null: niemand ist drinnen)
     private bool NeubauInnenAktiv => _neubauInnen is not null;
@@ -250,6 +250,19 @@ public partial class Stadtansicht
     /// <summary>Das Bleinetz der Butzenscheiben außen vor der Scheibe mit dem Fensterlicht (bleinetz.gdshader).</summary>
     private ShaderMaterial NeubauBleinetz() => _neubauBleinetz ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/bleinetz.gdshader"), ResourceName = "Bleinetz" };
 
+    /// <summary>Anfang des glTF-Materialnamens der Tripo-Möbel (<c>Moebel_Tripo_&lt;teil&gt;</c>, tools/modelle/moebel/moebel_s1.py).</summary>
+    public const string MoebelTripoName = "Moebel_Tripo";
+
+    /// <summary>Material eines Tripo-Möbels: Farbtextur aus dem glTF-Material, Verdeckung aus <c>innen_ao_ebenen.png</c> (UV2).</summary>
+    private ShaderMaterial MoebelTripoStoff(BaseMaterial3D? quelle, string name)
+    {
+        _moebelTripoShader ??= GD.Load<Shader>("res://assets/shader/moebel_tripo.gdshader");
+        var stoff = new ShaderMaterial { Shader = _moebelTripoShader, ResourceName = name };
+        if (quelle?.AlbedoTexture is { } farbe) stoff.SetShaderParameter("albedo_tex", farbe);
+        stoff.SetShaderParameter("ao_uv2_tex", NeubauTextur<TextureLayered>("innen_ao_ebenen.png"));
+        return stoff;
+    }
+
     /// <summary>
     /// Das benannte Standardmaterial im Netz, nur noch für alles, was nach dem Materialnamen sucht (Brandschaden: Dach, Holz, Wand).
     /// Ohne Texturen (Steinebenen): Gezeichnet wird immer das Trim-Material als Override; der Brand am Dach nimmt eine Kopie davon
@@ -297,6 +310,11 @@ public partial class Stadtansicht
                         break; // Wappen und Fahne: die Farbe des Besitzers setzt ModellEinsetzen wie bei den bisherigen Häusern
                     case "Behang" or "Behangsaum":
                         break; // Wandbehang der Stube: eigener Stoff, Farbe aus der Hausfarbe (NeubauInnenBeleben, Behangfarbe.cs)
+                    case var tripo when tripo.StartsWith(MoebelTripoName, StringComparison.Ordinal):
+                        // Tripo-Möbel der Stube: eigene Farbtextur behalten statt Trim-Sheet, Verdeckung auf UV2 aus dem AO-Array (moebel_tripo.gdshader).
+                        // Das Material liegt im Netz selbst (bei neu angelegtem Netz); ein zweites Haus liest es dort wieder
+                        if (neu) netz.SurfaceSetMaterial(i, MoebelTripoStoff(netz.SurfaceGetMaterial(i) as BaseMaterial3D, tripo));
+                        break;
                     case "Bleinetz":
                         if (neu) netz.SurfaceSetMaterial(i, NeubauBleinetz());
                         break;
@@ -446,7 +464,7 @@ public partial class Stadtansicht
             NeubauInnenBeleben(wurzel);
             // Herdfeuer und ein schwaches Grundlicht unter dem Dach (ohne Schatten): sonst ist der Raum hinter den kleinen Fenstern schwarz
             if (wurzel.FindChild("Licht_Herd", true, false) is Node3D herd)
-                herd.AddChild(new OmniLight3D { LightColor = new Color(1.0f, 0.62f, 0.30f), LightEnergy = 3.4f, OmniRange = 6.5f, ShadowEnabled = true, OmniAttenuation = 1.1f });
+                herd.AddChild(new OmniLight3D { LightColor = new Color(1.0f, 0.62f, 0.30f), LightEnergy = wurzel.FindChild("Kamin_Tripo", true, false) is null ? 3.4f : 1.7f, OmniRange = 6.5f, ShadowEnabled = true, OmniAttenuation = 1.1f });
             if (wurzel.FindChild("Licht_Raum", true, false) is Node3D raum)
                 raum.AddChild(new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = 1.3f, OmniRange = 8f, ShadowEnabled = false });
             // Deckenlicht (Anker „Licht_Decke“ und „Licht_Decke_Ziel“, Wohnstuben der Menschen und Zwerge Stufe 2/3, Nutzer 21.11.2026): ein
@@ -610,7 +628,10 @@ public partial class Stadtansicht
             zumRaum = zumRaum.LengthSquared() > 1e-6f ? zumRaum.Normalized() : Vector3.Left;
             var quer = new Vector3(-zumRaum.Z, 0, zumRaum.X);
             foreach (var d in new[] { -0.2f, 0.2f }) // zwei Flammen links und rechts unter dem Kessel, zum Raum hin
-                FlammeAnlegen(a, feuer + zumRaum * 0.18f + quer * d - a.Mitte, FeuerVorgabe.Esse, 1.25f, () => NeubauInnenAktiv, wurzel, herd: true);
+            {
+                var tripoKamin = wurzel.FindChild("Kamin_Tripo", true, false) is not null; // Tripo-Feuerstelle: größere Flammen, keine Funken (sie schwebten vor der Steinwand)
+                FlammeAnlegen(a, feuer + zumRaum * 0.18f + quer * d - a.Mitte, FeuerVorgabe.Esse, tripoKamin ? 1.8f : 1.25f, () => NeubauInnenAktiv, wurzel, herd: !tripoKamin, art: tripoKamin ? HerdfeuerOhneFunken() : null);
+            }
         }
         // Gegenstände statt Reiterfenster: jeder Knoten „Gegenstand_<Name>“ bekommt eine Klickfläche um sein Netz, ein Namensschild
         // und leuchtet auf, solange die Maus darüber steht; der Klick öffnet seine Tafel (NeubauGegenstandVon, Hauptszene.RaumAngeklickt)
