@@ -11,7 +11,7 @@ namespace Reichsgilde;
 /// Zweite Reihe: die Farbe nach Gen (<c>haar_helligkeit</c>, <c>haar_rot</c> → <see cref="FigurenBaukasten.HaarAusGenen"/>). Untere Reihe: die übrigen Haar-Shader
 /// (Decal, Zopfkern, Zopf, Zopfstrang, Zopfleder, Mundraum) auf Kugeln, damit ihr Übersetzen auffällt.
 /// Startoptionen (hinter „--“): <c>--haarende=&lt;Sekunden&gt;</c> (beendet mit Ausgabe „[haar] PRUEFUNG OK“ bzw. „FEHLER“), <c>--haarstrang=&lt;n&gt;</c> (Strähnen je Kopf, Vorgabe 1200),
-/// <c>--haarverlauf=1</c> (Farbverlauf der Menschenbärte), <c>--haarnah=1..4</c> (Kamera 0,66 m vor dem Bart dieses Kopfes, wie die Werkstatt). Tasten: Esc Ende; freie Kamera: rechte Maustaste halten, W A S D Q E, H.
+/// <c>--haarverlauf=1</c> (Farbverlauf der Menschenbärte), <c>--haarwert=name:zahl,…</c> (Shader-Parameter des Bartmaterials setzen, zur Abstimmung), <c>--haarnah=1..4</c> (Kamera 0,66 m vor dem Bart dieses Kopfes, wie die Werkstatt). Tasten: Esc Ende; freie Kamera: rechte Maustaste halten, W A S D Q E, H.
 /// </summary>
 public partial class Haartest : Node
 {
@@ -126,6 +126,11 @@ public partial class Haartest : Node
         m.SetShaderParameter("strand_uvs", UvTextur(strang * Eimer));
         m.SetShaderParameter("verts_per_strand", Punkte);
         HaarFarbe.WerkstattWerte(m);
+        foreach (var paar in _optionen.GetValueOrDefault("haarwert", "").Split(',', StringSplitOptions.RemoveEmptyEntries))   // Abstimmung: --haarwert=name:zahl,name:zahl
+        {
+            var t = paar.Split(':');
+            if (t.Length == 2 && float.TryParse(t[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) m.SetShaderParameter(t[0], v);
+        }
         m.SetShaderParameter("korrektur", 0.0f);   // keine Haut-Korrektur: es gibt weder Ankerdaten noch Kopfnetz
         m.SetShaderParameter("verlauf_an", verlauf ? 1.0f : 0.0f);
         return m;

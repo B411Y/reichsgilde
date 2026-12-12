@@ -12,4 +12,4 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
    at: initialize (servers/audio/audio_server.cpp:258)
 
 Hinweis: private Textur boden/boden_farbe_hoehe.webp fehlt, es gilt die eigene (res://assets/texturen/boden/boden_farbe_hoehe.webp)
-[haar] start renderer=forward_plus straehnen=1200 koepfe=12
+[haar] start renderer=forward_plus straehnen=3000 koepfe=12
