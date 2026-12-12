@@ -2,7 +2,7 @@
 Stapelhaus und Rheinkran (Schwimmkran). Nur für Köln; die Modelle der übrigen Karten bleiben.
 
     blender -b --python tools/modelle/koeln_stadtbauten.py -- [--bau=rathaus,mauer,stapelhaus,rheinkran] [--schnell] [--ohne-bilder]
-                                                               [--aus=<ordner>]
+                                                               [--aus=<ordner>] [--ohne-ao]
 
 Schreibt (Material-Bibliothek je Fläche wie beim Kölner Dom und den Kirchen, Stoffe Tuff, Trachyt, Basalt aus kirchen_baukasten.py):
     game/assets/modelle/gebaeude/koelner_rathaus.glb    Sonderbau 22 × 13 m: „Haus“ (Saalbau mit Hansasaal, um 1330, Walmdach ohne
@@ -669,6 +669,7 @@ def rheinkran(st):
 AUS = arg("aus", None)
 SCHNELL = bool(arg("schnell", False))
 OHNE_BILDER = bool(arg("ohne-bilder", False))
+OHNE_AO = bool(arg("ohne-ao", False))
 
 
 def netze_von(objekte):
@@ -771,24 +772,35 @@ def bau_rathaus():
 
 
 def bau_mauer():
+    """Kölner Mauerbaukasten mit dem Trim-Sheet der Mauer (Paket P3a, mauer_koeln_uv.py): Steinflächen auf das Blatt, UV2 und
+    gebackene Verdeckung (mauer_koeln_ao_atlas.png); mit --ohne-ao bleibt der Atlas, wie er ist."""
     import bpy
-    ausgeben("stadtmauer_koeln", mauerbaukasten(), einzeln=True)
+    import mauer_koeln_uv as mk
+    objekte = mauerbaukasten()
+    vorher, nachher = mk.einkleiden(objekte)
+    print(f"MAUER TRIM: Dreiecke {vorher} -> {nachher}")
+    ao = os.path.join(mk.ZIEL, mk.AO_DATEI) if OHNE_AO else mk.ao_backen(objekte)
+    ausgeben("stadtmauer_koeln", objekte, einzeln=True)
     if OHNE_BILDER:
         return
-    objekte = mauerbaukasten()
+    objekte = mauerbaukasten()                # neue Szene (stadtmauer.bauen)
+    mk.einkleiden(objekte)                    # gleiche Schnitte und UV wie im Export (fest, ohne Zufall)
+    mk.vorschau_stoff(ao_pfad=ao)
     teile = {o.name: o for o in objekte if o.type == "MESH"}
     stueck = teile["Mauerstueck"]
     zeigen = (("eigelstein", "Tor_Eigelstein", (-9.6, -13.6, 9.6, 13.6), 34.0, 6.0, (3, (0, -2, 7), 16.0)),
               ("hahnen", "Tor_Hahnen", (-9.6, -13.6, 9.6, 13.6), 34.0, 6.0, (0, (0, 2, 7), 16.0)),
               ("severinstor", "Tor_Severin", (-9.6, -13.6, 9.6, 13.6), 36.0, 8.0, (3, (0, -2, 11), 18.0)),
-              ("bayenturm", "Eckturm_Bayen", (-2.0, -6.0, -10.0), 32.0, 9.0, (3, (0, 0, 17), 14.0)))
+              ("bayenturm", "Eckturm_Bayen", (-2.0, -6.0, -10.0), 32.0, 9.0, (3, (0, 0, 17), 14.0)),
+              ("tor_allgemein", "Tor", (-9.6, -13.6, 9.6, 13.6), 34.0, 6.0, (3, (0, -2, 7), 16.0)))
     for i, (name, teil, xs, ausschnitt, ziel, nah) in enumerate(zeigen):
         kontext = [kopie(stueck, x) for x in xs]
         o = teile[teil]
-        wort = teil.split("_", 1)[1]
+        wort = teil.split("_", 1)[1] if "_" in teil else ""
         for a in objekte:                     # Ankerbild: nur die Anker dieses Teils
             if a.type == "EMPTY":
-                a["anker"] = a.name.startswith(("Anker_Tuer_" + wort, "Anker_Feuer_" + wort))
+                a["anker"] = (a.name.startswith(("Anker_Tuer_" + wort, "Anker_Feuer_" + wort)) if wort
+                              else a.name == "Anker_Tuer" or (a.name.startswith("Anker_Feuer_") and a.name[12:].isdigit()))
         sichtbar = (lambda oo, o=o, kontext=kontext: oo is o or oo in kontext)
         vorschau(name, (18.0, 12.0), ziel, ausschnitt, nah, sichtbar, buehne=i == 0)
         for k in kontext:
