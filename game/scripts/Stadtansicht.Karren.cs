@@ -529,7 +529,7 @@ public partial class Stadtansicht
         var sim = _simulation!;
         var knoten = gezeigt.Wurzel;
         // Auf Gelände fährt der Karren auf dem Boden (Stadtansicht.Gelaende.cs)
-        ziel = AufFuss(ziel);
+        ziel = AufFuss(ziel, waten: false); // Karren waten nicht (nur Figuren)
         // Das Ziel wandert dank des Minuten-Bruchteils schon stetig. Das kurze Hinterhergleiten
         // fängt nur noch echte Sprünge ab (Abfahrt vom Hof, Ankunft, Tempowechsel).
         // Schleppkurve (Gespannlauf.cs): ziel ist jetzt der Zugpunkt. Das Tier läuft den Weg, der Wagen hängt an der Deichsel und folgt nach der Traktrix, ohne
@@ -556,12 +556,12 @@ public partial class Stadtansicht
                 vorder.Rotation = new Vector3(0, Mathf.Wrap(gier - kasten, -Mathf.Pi, Mathf.Pi), 0);
                 gier = kasten;
             }
-            knoten.Position = AufFuss(achse);
+            knoten.Position = AufFuss(achse, waten: false);
             knoten.Rotation = new Vector3(0, gier, 0); // das Nicken kommt gleich
         }
         else
         {
-            knoten.Position = AufFuss(ziel);
+            knoten.Position = AufFuss(ziel, waten: false);
             if (fahrtRichtung.LengthSquared() > 1e-6f) knoten.Rotation = new Vector3(0, Mathf.Atan2(fahrtRichtung.X, fahrtRichtung.Z), 0);
         }
         if (BodenBewegt) // am Hang nickt der Karren mit dem Gefälle (3 m vor und hinter der Achse)
