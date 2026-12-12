@@ -4,9 +4,19 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 
 ## Offen
 
+- TressFX fester Takt: `tools/tressfx.version` zeigt auf `tressfx-a5cc2b1-takt1`. Noch zu tun (Darstellung): Spiel mit `fixed_timestep=true` ohne `time_scale`-Trick gegen die Endstand-Szene prüfen (30/60/144 fps gleich steif, 0 ERROR).
 - Lizenz der Inhalte (PR #240): Die Anwaltsprüfung kommt erst zur Veröffentlichung des Spiels (Nutzer, 30.11.2026); dann klären: offen ist dabei u. a., ob Texte in Code-Zeichenketten (`game/scripts/`) als Inhalte oder als Code gelten.
 
 ## Entscheidungen
+
+### TressFX: fester Simulationstakt (PR #604)
+
+| Frage | Entscheidung |
+|---|---|
+| Was | Patch `tools/tressfx/patches/fester_takt.patch` auf die feste Quelle: Knoten `TressFXHair` bekommt `fixed_timestep` (Standard aus), `fixed_step_hz` (60) und `max_substeps` (4); ein Akkumulator lässt je Bild ganze Schritte zu 1/Hz laufen, der Rest über der Höchstzahl wird verworfen; ein Bild ohne ganzen Schritt lässt das Haar stehen (Nutzer „Alle Empfehlung“, 07.12.2026) |
+| Warum | Das Spiel soll `Engine.time_scale` nicht mehr verstellen müssen wie die Testszene |
+| Release | Neuer Tag `tressfx-<Kurzcommit>-takt1` (Suffix `TRESSFX_TAG_SUFFIX` im Workflow); ein vorhandenes Release wird nie überschrieben, bei Patch-Änderung neues Suffix |
+| Lizenz | Patch ist Änderung an MIT-Code, bleibt MIT |
 
 ### Skill durchdenken (PR #586)
 

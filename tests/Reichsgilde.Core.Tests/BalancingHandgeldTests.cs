@@ -15,7 +15,7 @@ static class BalancingHandgeldTests
          "Datenpfad.WieVorBalancingHandgeld gibt die alten Werte", () =>
         {
             var d = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
-            Pruefe.Gleich(105, d.Version);
+            Pruefe.Gleich(106, d.Version);
             Pruefe.Ungefaehr(0.03, d.Dieb!.Taschendiebstahl.FangJeStunde, 1e-12); // 0,009 bis Datenversion 100
             Pruefe.Gleich(220.0, d.Waren["Moschusduft"].Grundpreis);
             Pruefe.Gleich(210.0, d.Waren["Fechterduft"].Grundpreis);

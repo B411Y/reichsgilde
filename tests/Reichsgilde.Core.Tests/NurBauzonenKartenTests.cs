@@ -65,9 +65,9 @@ static class NurBauzonenKartenTests
             Pruefe.Wahr(!mitHaus.Bauzonen.Any(z => Kartengeometrie.ImVieleck(mitHaus.Gebaeude[0].Punkt, z.Ecken)), "Ein festes Gebäude bleibt ausgespart.");
         });
 
-        yield return ("Nur Bauzonen, Kartenskript: pruefen berichtet die Startorte im Stadtinneren – Probestadt, Köln und Messstadt 8 Häuser, Greybox 5 mit Hinweis – und keine Hofstellen mehr", () =>
+        yield return ("Nur Bauzonen, Kartenskript: pruefen berichtet die Startorte im Stadtinneren – Probestadt, Köln und Messstadt 8 Häuser, Greybox 4 mit Hinweis (an der Front seit 08.12.2026, vorher auf dem Raster 5) – und keine Hofstellen mehr", () =>
         {
-            foreach (var (kennung, haeuser) in new[] { ("greybox", 5), ("probestadt", 8), ("koeln", 8), ("messstadt", 8) })
+            foreach (var (kennung, haeuser) in new[] { ("greybox", 4), ("probestadt", 8), ("koeln", 8), ("messstadt", 8) })
             {
                 var aus = new StringWriter();
                 var e = Oeffnen(kennung);
@@ -89,7 +89,7 @@ static class NurBauzonenKartenTests
             Pruefe.Wahr(!w.Betriebe.Any(b => b.Konto == spieler), "Der Spieler hat noch keinen Betrieb.");
             // (seit 17.11.2026 nennt die Greybox keine festen Häuser mehr: Die Probe würfelt so viele, wie in die Bauzonen passen)
             Pruefe.Gleich(1 + Partiebesetzung.HoechstensKi(Oeffnen("greybox").ZuStadtkarte(), daten: Daten.Value), w.Konten.Count, "Spieler und die gewürfelten KI-Häuser der Greybox");
-            Pruefe.Gleich(5, w.Konten.Count, "fünf Häuser passen ins Stadtinnere der Greybox");
+            Pruefe.Gleich(4, w.Konten.Count, "vier Häuser passen an die Fronten im Stadtinneren der Greybox");
             foreach (var ki in w.Konten.Where(k => k != spieler))
                 Pruefe.Wahr(w.Bauen.Grundstuecke.Any(g => g.Besitzer == ki && g.Art == Grundstuecksart.Wohnhaus && g.Kennung is null),
                     $"{ki.Inhaber}: Wohnhaus auf einem gelosten Grundstück (kein Platz der Karte).");

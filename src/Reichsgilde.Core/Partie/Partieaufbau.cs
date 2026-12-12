@@ -194,9 +194,9 @@ public static class Partieaufbau
         if (startwahl) w.Bauen.StartwahlEroeffnen(spieler, startArt);
         else if (bauzonen)
         {
-            w.Bauen.StartwohnhausSetzen(spieler, orte![0].Wohnhaus);
+            w.Bauen.StartwohnhausSetzen(spieler, orte![0].Wohnhaus, orte[0].WohnhausOrt);
             werkstatt = w.BetriebEroeffnen(w.Bauen.Startwerkstattname(startArt, orte[0].Werkstatt), startArt, spieler);
-            w.Bauen.StartwerkstattSetzen(werkstatt.Name, startArt, orte[0].Werkstatt);
+            w.Bauen.StartwerkstattSetzen(werkstatt.Name, startArt, orte[0].Werkstatt, orte[0].WerkstattOrt);
         }
         else werkstatt = w.BetriebEroeffnen(alterName, startArt, spieler);
 
@@ -258,7 +258,7 @@ public static class Partieaufbau
     {
         if (w.Familien.IstAktiv)
             w.Familien.Gruenden(konto, h.Volk, h.Geschlecht, glaube: h.Glaube);
-        if (bauzonen && ort is not null) w.Bauen.StartwohnhausSetzen(konto, ort.Wohnhaus);
+        if (bauzonen && ort is not null) w.Bauen.StartwohnhausSetzen(konto, ort.Wohnhaus, ort.WohnhausOrt);
         var werkstattGesetzt = false;
         var startbetriebe = h.Betriebe;
         // Bei „Normal“ nur die erste Werkstatt (hat ein Haus keine in der Stadt: seinen ersten Betrieb).
@@ -275,7 +275,7 @@ public static class Partieaufbau
             var betrieb = w.BetriebEroeffnen(name, b.Art, konto);
             if (bauzonen && ort is not null && art.InDerStadt && !werkstattGesetzt)
             {
-                w.Bauen.StartwerkstattSetzen(name, b.Art, ort.Werkstatt);
+                w.Bauen.StartwerkstattSetzen(name, b.Art, ort.Werkstatt, ort.WerkstattOrt);
                 werkstattGesetzt = true;
             }
             if (b.Produkt is { } produkt) betrieb.Produkt = produkt;

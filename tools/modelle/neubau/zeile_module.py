@@ -41,11 +41,13 @@ from netzbau import Teil as _Teil                           # noqa: E402
 from trimsheet import BAENDER_AUSSEN as BA                 # noqa: E402
 import wohnhaus_mensch_s1_g1 as g1                         # noqa: E402  (Stoffe, UV2 und AO, Export, Anker)
 import fachwerk_echt                                        # noqa: E402  (echtes Fachwerk, Nutzer 21.11.2026)
+import feldstein                                            # noqa: E402  (Feldsteinsockel, Nutzer 06.12.2026)
 from holzlage import Holzlage, kasten as holzkasten        # noqa: E402  (eine Holzlage je Fachwerkwand)
 
 WURZEL = os.path.dirname(os.path.dirname(os.path.dirname(HIER)))
 ZIEL_MODELL = os.path.join(WURZEL, "game", "assets", "modelle", "gebaeude", "zeilen")
 EZ = Vector((0, 0, 1))
+FELDSTEIN = True         # Standard an (Nutzer 09.12.2026 "sockel ok"): Sockel aus einzelnen Feldsteinen; Aufruf --ohne-feldstein baut die flache Bruchsteinflaeche
 
 
 class Teil(_Teil):
@@ -621,7 +623,14 @@ def geschoss(teil, ebene, b, z0, z1, oeffnungen, art, anker, modul, sockel=False
         # sonst blieb auf 0,44 m ein Schlitz, durch den flache Strahlen in das Haus gingen), oben deckt eine Flaeche den Absatz
         unten = [(0, z0), (b, z0), (b, Z_SOCKEL), (0, Z_SOCKEL)]
         sockel_loecher = [l for l in loecher if l[2] < Z_SOCKEL]
-        lagenflaeche(teil, "Bruchstein", ebene, unten, "bruchstein", 0.4, sockel_loecher, raus=0.03, u_saat=teil.zufall.random())
+        saat = teil.zufall.random()
+        if FELDSTEIN:   # Fugenflaeche zurueckgesetzt, davor Feldsteine mit Buckel (feldstein.py)
+            lagenflaeche(teil, "Bruchstein", ebene, unten, "bruchstein", 0.4, sockel_loecher, raus=0.025, u_saat=saat)
+            # Ecksteine ragen nur dort ueber das Wandende, wo die Wand in der Parzelle steht (Giebelkoerper, Seitenstuecke); Trauf- und Eckhaus liegen an der Grenze
+            ueber = feldstein.ECKE_UEBER if modul.startswith(("k_g", "seite_", "gasse")) else 0.0
+            feldstein.feldsteine(teil, ebene, b, z0, Z_SOCKEL, sockel_loecher, BA["bruchstein"], int(saat * 1e6) + int(b * 100), ueber=ueber)
+        else:
+            lagenflaeche(teil, "Bruchstein", ebene, unten, "bruchstein", 0.4, sockel_loecher, raus=0.03, u_saat=saat)
         sockelabsatz(teil, ebene, b, sockel_loecher)
         z_wand = Z_SOCKEL
     putz_lage = S["putz_lage"] or max(z1 - z_wand, 0.5)
@@ -922,6 +931,34 @@ def giebel_holzlage(h, eb, b, z_t, first_z, s_first, loch):
     S["holzlage"] = None
 
 
+def giebel_dach_masse(w):
+    """Masse des Giebeldachs eines Koerpers der Breite w (stil() gesetzt): y0, y1 (Ende vorn/hinten), Rand der Traufe, Fusshoehe, Breite des Hangs."""
+    krag, treppe, z_t, dick = S["krag"], S["treppe"], S["z_traufe"], S["dick"]
+    tg = S["tg"]
+    y0, y1 = (-krag + 0.15 if treppe else -krag - ORTGANG), TIEFE + ORTGANG
+    # Rahmen (Pruefung der NAS 21.11.2026): die Traufe liegt so weit innerhalb der Parzelle, dass auch die angehobene Stufe der Deckung
+    # (Stirn, Normale) nicht ueber die Grenze ragt; keine Fransen an diesen Traufen (sie hingen nach aussen)
+    stufe = {"stroh": 0.07, "schindel": 0.03, "ziegel": 0.025}[S["dach"]]
+    rand = stufe * math.sin(math.radians(S["neig_g"])) + 0.01
+    z_fuss = z_t - (EIN - rand) * tg + dick / math.cos(math.radians(S["neig_g"]))
+    breite_hang = (w / 2 - rand) / math.cos(math.radians(S["neig_g"]))
+    return y0, y1, rand, z_fuss, breite_hang
+
+
+def giebel_dach_seiten(w):
+    """Die beiden Dachseiten eines Giebelkoerpers: (seite, fuss, entlang, hang, laenge, breite_hang), seite -1 links, +1 rechts."""
+    y0, y1, rand, z_fuss, breite_hang = giebel_dach_masse(w)
+    tg = S["tg"]
+    aus = []
+    for seite in (-1, 1):
+        x_tr = rand if seite < 0 else w - rand
+        fuss = Vector((x_tr, y1 if seite < 0 else y0, z_fuss))
+        entlang = Vector((0, -1, 0)) if seite < 0 else Vector((0, 1, 0))
+        hang = Vector((-seite * (w / 2), 0, (w / 2) * tg)).normalized()
+        aus.append((seite, fuss, entlang, hang, y1 - y0, breite_hang))
+    return aus
+
+
 def _koerper_giebel(w, modul):
     h = Teil(modul, BA, saat=sum(map(ord, modul)))
     anker = []
@@ -966,20 +1003,10 @@ def _koerper_giebel(w, modul):
         if loch: fenster(h, eb, loch, laeden=False)
     # Dach: zwei Seiten, Traufe an der Parzellengrenze (x = 0 bzw. w)
     dick = S["dick"]
-    y0, y1 = (-krag + 0.15 if treppe else -krag - ORTGANG), TIEFE + ORTGANG
-    # Rahmen (Pruefung der NAS 21.11.2026): die Traufe liegt so weit innerhalb der Parzelle, dass auch die angehobene Stufe der Deckung
-    # (Stirn, Normale) nicht ueber die Grenze ragt; keine Fransen an diesen Traufen (sie hingen nach aussen)
-    stufe = {"stroh": 0.07, "schindel": 0.03, "ziegel": 0.025}[S["dach"]]
-    rand = stufe * math.sin(math.radians(S["neig_g"])) + 0.01
-    z_fuss = z_t - (EIN - rand) * tg + dick / math.cos(math.radians(S["neig_g"]))
-    breite_hang = (w / 2 - rand) / math.cos(math.radians(S["neig_g"]))
+    treppe = S["treppe"]
+    y0, y1, rand, z_fuss = giebel_dach_masse(w)[:4]
     unten_punkt = (w / 2, TIEFE / 2, z_t)
-    for seite in (-1, 1):
-        x_tr = rand if seite < 0 else w - rand
-        fuss = Vector((x_tr, y1 if seite < 0 else y0, z_fuss))
-        entlang = Vector((0, -1, 0)) if seite < 0 else Vector((0, 1, 0))
-        hang = Vector((-seite * (w / 2), 0, (w / 2) * tg)).normalized()
-        laenge = y1 - y0
+    for seite, fuss, entlang, hang, laenge, breite_hang in giebel_dach_seiten(w):
         poly = [(0, 0), (laenge, 0), (laenge, breite_hang), (0, breite_hang)]
         dachflaeche(h, poly, fuss, entlang, hang, unten_punkt, kanten=(0, 1, 3), karten=False)   # auch vorn am Treppengiebel (neben der Wand sichtbar)
     zf = z_t + (w / 2 - EIN) * tg + dick / math.cos(math.radians(S["neig_g"]))
@@ -1497,6 +1524,9 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz = opt.get("satz", "mensch_s1")
+    global FELDSTEIN, ZIEL_MODELL
+    FELDSTEIN = "ohne-feldstein" not in opt
+    if opt.get("ziel"): ZIEL_MODELL = opt["ziel"]        # Probe-GLB ausserhalb des Repos
     stil(satz)
     gruppe = f"zeile_{satz}"
     bpy.ops.wm.read_factory_settings(use_empty=True)

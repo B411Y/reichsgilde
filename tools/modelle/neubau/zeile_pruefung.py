@@ -1,6 +1,6 @@
 """Modulpruefung der Haeuserzeilen (modulares Wohnhaussystem): prueft die exportierte GLB eines Satzes und seinen AO-Atlas.
 
-    blender -b --factory-startup --python tools/modelle/neubau/zeile_pruefung.py -- --satz=mensch_s1 [--raster=0.03] [--nur=naht]
+    blender -b --factory-startup --python tools/modelle/neubau/zeile_pruefung.py -- --satz=mensch_s1 [--raster=0.03] [--nur=naht] [--ohne-feldstein]
 
 Geprueft wird, was das Spiel laedt (game/assets/modelle/gebaeude/zeilen/zeile_<satz>.glb), nicht der Bau im Speicher:
 
@@ -56,15 +56,30 @@ FACHWERK_REICH = {"mensch_s3": (2.0, 8000)}  # zwei Fachwerkgeschosse mit reiche
 WOHNHAUS_HOECHSTENS = 8000                    # allgemeine Hoechstgrenze fuer Wohnhaeuser (Nutzer 21.11.2026)
 
 
+# Zuschlag fuer den Feldsteinsockel (feldstein.py, Nutzer 08.12.2026: bis etwa 600 Dreiecke je 8-m-Seite): je Modul so viele Dreiecke mehr,
+# im Haus bis zu 2.300 (Standard; mit --ohne-feldstein entfaellt er)
+SOCKEL_PLUS = {"k_g4": 700, "k_g6": 900, "k_g8": 1200, "k_t6": 900, "k_t8": 1200, "eck": 1400, "seite_blind": 600, "seite_offen": 600,
+               "kappe_offen": 600}
+SOCKEL_PLUS_HAUS = 2300
+MIT_FELDSTEIN = True
+
+
 def grenzen_dreiecke():
     """Grenzen je Modul und je Haus fuer den aktuellen Satz (Z.S): mit echtem Fachwerk hoeher, sonst wie oben; nie ueber 8.000."""
     satz = Z.S["satz"]
     if satz in getattr(Z, "FACHWERK_ECHT", {}):
         faktor, haus = FACHWERK_REICH.get(satz, (FACHWERK_FAKTOR, FACHWERK_HAUS))
-        return {m: min(int(g * faktor), WOHNHAUS_HOECHSTENS) for m, g in DREIECKE.items()}, min(haus, WOHNHAUS_HOECHSTENS)
+        mod = {m: min(int(g * faktor) + (SOCKEL_PLUS.get(m, 0) if MIT_FELDSTEIN else 0), WOHNHAUS_HOECHSTENS) for m, g in DREIECKE.items()}
+        return mod, min(haus + (SOCKEL_PLUS_HAUS if MIT_FELDSTEIN else 0), WOHNHAUS_HOECHSTENS)
+    if MIT_FELDSTEIN:
+        return {m: g + SOCKEL_PLUS.get(m, 0) for m, g in DREIECKE.items()}, HAUS_HOECHSTENS + SOCKEL_PLUS_HAUS
     return DREIECKE, HAUS_HOECHSTENS
 KOERPER = ["k_g4", "k_g6", "k_g8", "k_t6", "k_t8"]
 AO_MITTEL, AO_DUNKEL, DUNKEL_ANTEIL = 0.45, 0.12, 0.10
+# Mit Feldsteinsockel liegt die flache Mauerebene (Fugengrund, 2,5 cm hinter den Steinen) vollstaendig im Schatten der Steine und backt
+# schwarz; sie ist nie zu sehen, zaehlt aber nach der Flaeche. Grosse Seitenflaechen (seite_offen, kappe_offen) kommen so von rund 10 auf
+# bis 16 Prozent. Die Grenze steigt deshalb ohne --ohne-feldstein auf 20 Prozent; sichtbar dunkle Flaechen faengt weiter die mittlere Verdeckung ab.
+DUNKEL_ANTEIL_FELDSTEIN = 0.20
 NAHT_MIN = 4
 FALL = ""             # --fall=k_t6|eck: nur diese Nachbarschaft
 PROBEN = False        # --proben=1: je Fall Stichproben der Fundstellen ausgeben (u quer zur Naht, v Tiefe bzw. Hoehe)
@@ -203,9 +218,9 @@ def pruefe_verdeckung(netze, satz, melde):
             summe += wert * p.area; flaeche += p.area
             if wert < AO_DUNKEL: dunkel += p.area
         mittel, anteil = summe / max(flaeche, 1e-9), dunkel / max(flaeche, 1e-9)
-        schlecht = draussen > 0 or mittel < AO_MITTEL or anteil > DUNKEL_ANTEIL
+        schlecht = draussen > 0 or mittel < AO_MITTEL or anteil > (DUNKEL_ANTEIL_FELDSTEIN if MIT_FELDSTEIN else DUNKEL_ANTEIL)
         melde(f"{'FEHLER ' if schlecht else ''}Verdeckung {m} (Zelle {spalte},{zeile}): Mittel {mittel:.2f} (mindestens {AO_MITTEL}), "
-              f"unter {AO_DUNKEL}: {anteil * 100:.1f} % der Flaeche (hoechstens {DUNKEL_ANTEIL * 100:.0f} %), {draussen} Flaechen ausserhalb der Zelle",
+              f"unter {AO_DUNKEL}: {anteil * 100:.1f} % der Flaeche (hoechstens {(DUNKEL_ANTEIL_FELDSTEIN if MIT_FELDSTEIN else DUNKEL_ANTEIL) * 100:.0f} %), {draussen} Flaechen ausserhalb der Zelle",
               fehler=schlecht)
 
 
@@ -345,6 +360,8 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     opt = dict((a[2:].split("=", 1) + ["1"])[:2] for a in args if a.startswith("--"))
     satz = opt.get("satz", "mensch_s1")
+    global MIT_FELDSTEIN
+    MIT_FELDSTEIN = "ohne-feldstein" not in opt
     Z.stil(satz)
     if "selbsttest" in opt:
         falsch = selbsttest(float(opt.get("raster", "0.03")))

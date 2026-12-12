@@ -232,13 +232,22 @@ public partial class Stadtansicht
             MuendungenSetzen(stoff, lauf);
             var nr = 0;
             var netze = new List<ArrayMesh>();
-            foreach (var _ in FlussNetze(lauf, form, abstand, art, netze))
+            var furtNetze = new List<ArrayMesh>();
+            foreach (var _ in FlussNetze(lauf, form, abstand, art, netze, furtNetze))
             {
                 while (nr < netze.Count) flaechen.AddChild(WasserInstanz($"Fluss_{lauf.Name}_{nr}", netze[nr++], stoff));
                 yield return 0;
             }
             while (nr < netze.Count) flaechen.AddChild(WasserInstanz($"Fluss_{lauf.Name}_{nr}", netze[nr++], stoff));
             bau.LaufStoffe.Add((lauf, stoff));
+            if (furtNetze.Count > 0)
+            {
+                // Eigenes Stück je Furt mit dem Stoff der Art Furt (klarer, flacher, schwächere Lichtnetze), über dem Band des Laufs
+                var furtStoff = WasserStoff(shader, Wasserarten.Furt, richtung, lauf: true, (float)lauf.Stroemung, abstand, -5, Wasserarten.Saat(lauf.Name), bau.Stoffe);
+                LoecherSetzen(furtStoff, lauf, null);
+                for (var f = 0; f < furtNetze.Count; f++) flaechen.AddChild(WasserInstanz($"Furt_{lauf.Name}_{f}", furtNetze[f], furtStoff));
+                bau.LaufStoffe.Add((lauf, furtStoff));
+            }
             if (art.Schollen > 0) bau.Schollen.Add((lauf, art, stoff));
         }
         foreach (var see in form.Seen)
@@ -402,7 +411,7 @@ public partial class Stadtansicht
     /// Kehlenkappe um den Mittelpunkt schließt das Loch (<see cref="Kehlenkappe"/>). Der Uferabstand ist der wahre Abstand der Ecke zur Mitte – ohne
     /// Faltung liegt jede Ecke ihrer Reihe am nächsten, so passt er zum Kern.</para>
     /// </summary>
-    private IEnumerable<int> FlussNetze(Wasserlauf lauf, Wasserform form, float abstand, Wasserart art, List<ArrayMesh> netze)
+    private IEnumerable<int> FlussNetze(Wasserlauf lauf, Wasserform form, float abstand, Wasserart art, List<ArrayMesh> netze, List<ArrayMesh>? furtNetze = null)
     {
         var p = lauf.Punkte;
         var schritt = Math.Max(1, Mathf.RoundToInt(abstand));
@@ -530,7 +539,56 @@ public partial class Stadtansicht
             netze.Add(NetzAusFeldern(ecken, uv, uv2, farben, indizes));
             yield return 0;
         }
+
+        // Je Furt über diesen Lauf ein eigenes Stück (Nutzer 09.12.2026): dieselben Reihen und Netzwerte wie das Band, aber nur um den Weg herum und an beiden
+        // Enden weich ausgeblendet; es bekommt den Stoff der Art Furt (Stadtansicht.Wasser.cs, WasserflaechenSchritte)
+        if (furtNetze is null || Uebergangsplan is not { } plan) yield break;
+        foreach (var q in plan.Querungen)
+        {
+            if (q.Art != Uebergangsart.Furt || q.Gewaesser != lauf.Nummer) continue;
+            var (fa, fb) = (new Vector2((float)q.Anfang.X, (float)q.Anfang.Z), new Vector2((float)q.Ende.X, (float)q.Ende.Z));
+            if (fa.DistanceTo(fb) < 0.5f) continue;
+            var fd = (fb - fa).Normalized();
+            var fq = new Vector2(-fd.Y, fd.X) * ((float)q.Breite / 2 + 0.5f);
+            float lo = float.MaxValue, hi = float.MinValue;
+            foreach (var ecke in new[] { fa + fq, fa - fq, fb + fq, fb - fq })
+                if (LaufStelle(lauf, ecke) is { } st) { lo = Mathf.Min(lo, st.Stelle); hi = Mathf.Max(hi, st.Stelle); }
+            if (lo > hi) continue;
+            var rand = FurtAusblendung;
+            var rr = Enumerable.Range(0, reihen.Count).Where(r => p[reihen[r]].Stelle >= lo - rand - schritt && p[reihen[r]].Stelle <= hi + rand + schritt).ToList();
+            if (rr.Count < 2) continue;
+            (ecken, uv, uv2, farben) = (new List<Vector3>(), new List<Vector2>(), new List<Vector2>(), new List<Color>());
+            var furtOffenFurt = Wasserarten.FurtOffen(Wasserarten.Furt, (float)lauf.Punkte[reihen[rr[0]]].Breite / 2);
+            foreach (var r in rr)
+            {
+                var i = reihen[r];
+                var pt = p[i];
+                var richtung = richtungen[i];
+                var quer = new Vector2(-richtung.Y, richtung.X);
+                var halb = (float)pt.Breite / 2;
+                var mitte = new Vector2((float)pt.Ort.X, (float)pt.Ort.Z);
+                var hoehe = Mathf.Max((float)pt.Spiegel, Wasserdeckel(mitte, richtung, halb));
+                var (iv, inach) = (reihen[Math.Max(0, r - 1)], reihen[Math.Min(reihen.Count - 1, r + 1)]);
+                var weg = (float)(p[inach].Stelle - p[iv].Stelle);
+                var kappa = weg > 1e-3f ? Mathf.Atan2(richtungen[iv].Cross(richtungen[inach]), richtungen[iv].Dot(richtungen[inach])) / weg : 0f;
+                var blende = Mathf.SmoothStep(0f, 1f, Mathf.Clamp(Mathf.Min((float)pt.Stelle - (lo - rand), hi + rand - (float)pt.Stelle) / rand, 0f, 1f));
+                for (var j = 0; j <= felder; j++)
+                {
+                    var o = halb * FlussRandFaktor * (2f * j / felder - 1f);
+                    if (o * kappa > KurveKlemme) o = KurveKlemme / kappa;
+                    var vorher = farben.Count;
+                    Ecke(mitte + quer * o, o, (float)pt.Stelle, richtung, halb, hoehe, 0f, furtOffenFurt);
+                    var c = farben[vorher];
+                    farben[vorher] = new Color(c.R, c.G, c.B, c.A * blende);
+                }
+            }
+            furtNetze.Add(BandNetz(ecken, uv, uv2, farben, felder));
+            yield return 0;
+        }
     }
+
+    /// <summary>So weit (m) blendet das eigene Stück einer Furt (Art Furt) über dem Band des Laufs vor und hinter dem Weg aus.</summary>
+    private const float FurtAusblendung = 3f;
 
     /// <summary>
     /// So nah (Anteil des Halbmessers) rückt eine Ecke auf der Innenseite einer Kurve höchstens an den Krümmungsmittelpunkt heran (Vorgabe Teamleiter

@@ -131,8 +131,24 @@ public sealed class BlitzSprungDaten
     /// <summary>Nachbar ist, wessen Grundfläche höchstens so viele Meter von der des brennenden Gebäudes entfernt ist (Kante zu Kante, achsparallel).</summary>
     public double Abstand { get; init; } = 6;
 
-    /// <summary>Chance je volle Spielstunde des Feuers und je Nachbar (gewürfelt zur Mitte jeder Stunde). Wächter und Löschfass des Nachbarn senken sie.</summary>
+    /// <summary>Chance je volle Spielstunde des Feuers und je Nachbar (Zeitpunkte der Würfe: <see cref="WurfMinute"/>). Wächter und Löschfass des Nachbarn senken sie.</summary>
     public double ChanceJeStunde { get; init; } = 0.15;
+
+    /// <summary>
+    /// Brandsprung später (10.12.2026): Spielminute nach dem Einschlag, zu der je Nachbar der erste Wurf fällt (danach alle
+    /// <see cref="WurfAbstand"/> Minuten, ein Wurf je volle Brandstunde). Vorgabe 30 für Daten ohne das Feld (Verhalten wie bisher).
+    /// </summary>
+    public double ErsterWurf { get; init; } = 30;
+
+    /// <summary>Spielminuten zwischen zwei Würfen je Nachbar. Vorgabe 60 (Verhalten wie bisher).</summary>
+    public double WurfAbstand { get; init; } = 60;
+
+    /// <summary>So viele Spielminuten fällt jeder Wurf später je Meter Abstand zum Nachbarn (Kante zu Kante). Vorgabe 0 (Verhalten wie bisher).</summary>
+    public double ZuschlagJeMeter { get; init; }
+
+    /// <summary>Spielminute nach dem Einschlag für Wurf Nummer <paramref name="k"/> (ab 0) auf einen Nachbarn <paramref name="meter"/> Meter entfernt, auf ganze Minuten gerundet (halbe auf).</summary>
+    public long WurfMinute(int k, double meter) =>
+        (long)Math.Round(ErsterWurf + WurfAbstand * k + ZuschlagJeMeter * meter, MidpointRounding.AwayFromZero);
 
     /// <summary>Hat der Nachbar einen Wächter bzw. Hauswächter: Chance mal diesem Faktor.</summary>
     public double WaechterFaktor { get; init; } = 0.5;
@@ -148,5 +164,6 @@ public sealed class BlitzSprungDaten
         if (Abstand < 0) f.Add("blitz.sprung.abstand darf nicht negativ sein.");
         if (ChanceJeStunde is < 0 or > 1 || WaechterFaktor is < 0 or > 1) f.Add("blitz.sprung.chanceJeStunde und waechterFaktor liegen zwischen 0 und 1.");
         if (DauerFaktor is <= 0 or > 1 || SchwereFaktor is < 0 or > 1) f.Add("blitz.sprung.dauerFaktor (größer als 0) und schwereFaktor liegen zwischen 0 und 1.");
+        if (ErsterWurf < 0 || WurfAbstand <= 0 || ZuschlagJeMeter < 0) f.Add("blitz.sprung.ersterWurf und zuschlagJeMeter dürfen nicht negativ sein, wurfAbstand muss größer als 0 sein.");
     }
 }

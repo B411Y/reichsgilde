@@ -212,7 +212,8 @@ static class EinebnungTests
             karte.BauflaechenGeaendert();
             Ungefaehr(0.68, form.Punkthoehe(17, 0), 1e-9, "abgerissen: das Raster");
             // die Greybox: ein Neubau wird Grundstück – das Gelände darunter ist eben (oder bleibt auf dem Sockel, wenn es zu steil ist)
-            var daten = Wirtschaftsdaten.AusJson(Datenpfad.OhneAktionspunkte());
+            // der Probeplan steht auf dem Raster: Daten ohne Häuserzeilen (H12; an der Front prüft es EinebnungZeilenTests)
+            var daten = Wirtschaftsdaten.AusJson(BauenTests.OhneZeilen(Datenpfad.OhneAktionspunkte()));
             var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: daten);
             var w = sim.Wirtschaft!;
             w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
