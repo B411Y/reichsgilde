@@ -17,7 +17,7 @@ kachelt waagerecht UND senkrecht in sich (oben und unten liegt eine halbe Fuge):
 der Bandhoehe (mauer_koeln_uv.py), ohne dass die Schnitte zu sehen sind.
     platten   Abdeckplatten, Wehrgang, Turmplattformen (oben liegende Flaechen; v < 0,25 erkennt der Shader als Dach: Schnee, Regen)
     tuff      Tuffquader der Mauerflaechen (rheinischer Tuff, hell gelblich grau), kleine Quader in Lagen von 0,24 bis 0,38 m
-    basalt    Basalt der Sockel: dunkles Grau mit Braunstich, grob, Moos in den Fugen, nie schwarz
+    basalt    Basalt der Sockel: Grau mit Braunstich, grob, etwas Moos in den Fugen; so hell wie die Fachwerk-Sockel der Haeuser (v2)
     trachyt   Drachenfels-Trachyt: Gesimse, Friese, Gewaende, Boegen; groessere, glattere graue Werksteine mit hellen Einsprengseln
     holz      Torfluegel: senkrechte Eichenbohlen (0,25 m) mit Maserung, verwittert
     felder    Farbfelder: loch (Scharten, Oeffnungen), stadtrot, stadtweiss (Wappen), eisen
@@ -52,6 +52,15 @@ MAUER_BAENDER = {
 }
 FELDER = ["loch", "stadtrot", "stadtweiss", "eisen"]
 FELD_FARBE = {"loch": (0.075, 0.062, 0.050), "stadtrot": (0.60, 0.15, 0.12), "stadtweiss": (0.84, 0.80, 0.71), "eisen": (0.20, 0.19, 0.19)}
+
+# Grundton (sRGB) und Moertel je Steinband, Moos-Anteil. Abgestimmt auf die Neubau-Haeuser (Klicktest NAS 12.12.2026: die Mauer war neben den
+# warmen, hellen Haeusern zu dunkel und grau-gruen): Tuff, Trachyt und Platten auf die mittlere Helligkeit der Steinwaende der Haeuser
+# (haeuser_ebenen_albedo.png, Werkstein Mensch und Halbling Stufe 3: Y 0,299), Basalt auf die der Fachwerk-Sockel (Band "bruchstein":
+# Y 0,230), Farbton wie die Haussteine (a* +1 bis +3 statt 0, Moos sparsamer). Messung: tools/modelle/mauer_koeln_farbvergleich.py.
+# Stand v1 (Tuff 0,67/0,63/0,54, Platten 0,53/0,50/0,44, Basalt 0,36/0,34/0,31, Trachyt 0,55/0,54/0,50, Moos 0,35/0,30).
+FARBE = {"platten": (0.635, 0.58, 0.505), "tuff": (0.685, 0.622, 0.542), "basalt": (0.565, 0.525, 0.47), "trachyt": (0.64, 0.60, 0.54)}
+MOERTEL = {"platten": (0.42, 0.39, 0.33), "tuff": (0.43, 0.39, 0.33), "basalt": (0.38, 0.35, 0.31), "trachyt": (0.42, 0.40, 0.36)}
+MOOS = {"platten": 0.15, "basalt": 0.12}
 
 # Steinbaender, die der Shader im Pixel-Look rein liest (stein_baender, Stadtansicht.Mauer.cs): Tuff und Basalt
 STEIN_BAENDER = ("tuff", "basalt")
@@ -271,17 +280,17 @@ def bauen(ohne_kuwahara=False):
     m = PX_M
     teile = {
         # Abdeckplatten: grosse Platten 0,5-1,0 m, grau, Moos in den Fugen
-        "platten": steinband(hoehe("platten"), 11, (0.53, 0.50, 0.44), 0.06, (0.45 * m, 0.70 * m), (0.55 * m, 1.05 * m),
-                             fuge=4.0, fase=7.0, moertel=(0.33, 0.31, 0.27), flecken=0.10, laeufer=0.0, moos=0.35, licht=0.04, kante=0.10, rau=0.90),
+        "platten": steinband(hoehe("platten"), 11, FARBE["platten"], 0.06, (0.45 * m, 0.70 * m), (0.55 * m, 1.05 * m),
+                             fuge=4.0, fase=7.0, moertel=MOERTEL["platten"], flecken=0.10, laeufer=0.0, moos=MOOS["platten"], licht=0.04, kante=0.10, rau=0.90),
         # Tuff: kleine Quader (Lage 0,24-0,38 m, Laenge 0,30-0,75 m), hell gelblich grau, poroes, Regenlaeufer
-        "tuff":    steinband(hoehe("tuff"), 12, (0.67, 0.63, 0.54), 0.055, (0.24 * m, 0.38 * m), (0.30 * m, 0.75 * m),
-                             fuge=4.5, fase=9.0, moertel=(0.41, 0.38, 0.33), poren=0.10, flecken=0.08, laeufer=0.12, licht=0.12, kante=0.17),
+        "tuff":    steinband(hoehe("tuff"), 12, FARBE["tuff"], 0.055, (0.24 * m, 0.38 * m), (0.30 * m, 0.75 * m),
+                             fuge=4.5, fase=9.0, moertel=MOERTEL["tuff"], poren=0.10, flecken=0.08, laeufer=0.12, licht=0.12, kante=0.17),
         # Basalt: dunkel, grob, Moos; groessere, unregelmaessige Bloecke
-        "basalt":  steinband(hoehe("basalt"), 13, (0.36, 0.34, 0.31), 0.07, (0.28 * m, 0.50 * m), (0.35 * m, 0.90 * m),
-                             fuge=5.0, fase=10.0, moertel=(0.25, 0.24, 0.21), flecken=0.10, laeufer=0.08, moos=0.30, licht=0.14, kante=0.22, rau=0.92),
+        "basalt":  steinband(hoehe("basalt"), 13, FARBE["basalt"], 0.07, (0.28 * m, 0.50 * m), (0.35 * m, 0.90 * m),
+                             fuge=5.0, fase=10.0, moertel=MOERTEL["basalt"], flecken=0.10, laeufer=0.08, moos=MOOS["basalt"], licht=0.14, kante=0.22, rau=0.92),
         # Trachyt: Werkstein, Lage 0,375 m (zwei Lagen je Band), Laenge 0,6-1,2 m, grau mit hellen Einsprengseln
-        "trachyt": steinband(hoehe("trachyt"), 14, (0.55, 0.54, 0.50), 0.045, (0.375 * m, 0.376 * m), (0.60 * m, 1.20 * m),
-                             fuge=4.0, fase=8.0, moertel=(0.36, 0.35, 0.32), sprenkel=0.35, flecken=0.06, laeufer=0.10, licht=0.10, kante=0.15),
+        "trachyt": steinband(hoehe("trachyt"), 14, FARBE["trachyt"], 0.045, (0.375 * m, 0.376 * m), (0.60 * m, 1.20 * m),
+                             fuge=4.0, fase=8.0, moertel=MOERTEL["trachyt"], sprenkel=0.35, flecken=0.06, laeufer=0.10, licht=0.10, kante=0.15),
         "holz":    holzband(hoehe("holz"), 15),
     }
     namen = list(teile)
@@ -310,23 +319,9 @@ def bauen(ohne_kuwahara=False):
 
 
 def speichern(blatt, ziel):
-    """Schreibt die drei Bilder als 8-Bit-PNG mit genau den Werten des Feldes (Albedo sind schon sRGB-Werte). Ueber ein Bild
-    „Non-Color“ ohne Farbumrechnung: Blender 5.2.3 schrieb mit trimsheet.Blatt.speichere die Albedo linear statt sRGB (zu dunkel)."""
-    os.makedirs(ziel, exist_ok=True)
-    szene = bpy.context.scene
-    szene.render.image_settings.color_depth = "8"
-    szene.render.image_settings.compression = 90
-    for art, feld in (("albedo", blatt.albedo[..., :3]), ("normal", blatt.normal), ("orm", blatt.orm)):
-        bild = bpy.data.images.new(f"{BLATT}_{art}", N, N, alpha=False)
-        bild.colorspace_settings.name = "Non-Color"
-        voll = np.ones((N, N, 4), np.float32)
-        voll[..., :3] = np.clip(feld, 0.0, 1.0)
-        bild.pixels.foreach_set(voll[::-1].ravel())
-        bild.filepath_raw = os.path.join(ziel, f"{BLATT}_{art}.png")
-        bild.file_format = "PNG"
-        bild.save()
-        print("geschrieben", bild.filepath_raw)
-        bpy.data.images.remove(bild)
+    """Schreibt die drei Bilder (8-Bit-PNG) mit genau den Werten des Feldes ueber trimsheet.Blatt.speichere (seit 12.12.2026 ohne
+    Farbumrechnung; v1 schrieb hier selbst, weil speichere die Albedo linear ablegte)."""
+    blatt.speichere(BLATT, ziel)
 
 
 def main():
