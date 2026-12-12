@@ -8,7 +8,8 @@ namespace Reichsgilde;
 /// <c>--klickausgabe=&lt;ordner&gt;</c>, sonst tut er nichts. <c>--klickwarten=&lt;sek&gt;</c> wartet vorher (ab Programmstart).
 /// Aktionen wie in <c>lauf.sh</c>, durch <c>;</c> getrennt: <c>m x y</c> (Maus bewegen), <c>w sek</c> (warten), <c>k taste</c>
 /// (Taste, Namen wie bei xdotool, auch <c>ctrl+s</c>), <c>b knopf</c> (1 links, 2 Mitte, 3 rechts, 4/5 Rad), <c>d x1 y1 x2 y2</c>
-/// (mit links ziehen), <c>s name</c> (Bildschirmfoto <c>&lt;ordner&gt;/&lt;name&gt;.png</c> aus der Viewport-Textur).
+/// (mit links ziehen), <c>s name</c> (Bildschirmfoto <c>&lt;ordner&gt;/&lt;name&gt;.png</c> aus der Viewport-Textur),
+/// <c>v name sek fps</c> (Bildfolge als JPEG in <c>&lt;ordner&gt;/&lt;name&gt;/</c>, siehe <see cref="Bildfolge"/>).
 /// Maus und Tasten gehen als InputEvents über <see cref="Input.ParseInputEvent"/> ins Spiel, die echte Maus bleibt, wo sie ist.
 /// Grenze: <see cref="Viewport.GetMousePosition"/> liest im Hauptfenster die echte Maus, Hover und Tooltips folgen also ihr.
 /// Am Ende beendet er das Spiel; jede Aktion steht im Log (Zeilen mit „Klicktest:“).
@@ -56,6 +57,7 @@ public partial class KlicktestTreiber : Node
                     case "b": await Klicken(int.Parse(teile[1])); break;
                     case "d": await Ziehen(new Vector2(Zahl(teile[1]), Zahl(teile[2])), new Vector2(Zahl(teile[3]), Zahl(teile[4]))); break;
                     case "s": await Foto(ausgabe, teile[1]); break;
+                    case "v": await Bildfolge(ausgabe, teile[1], Zahl(teile[2]), Zahl(teile[3])); break;
                     default: Melden($"unbekannte Aktion „{roh}“, übersprungen"); continue;
                 }
                 Melden(roh);
@@ -178,5 +180,33 @@ public partial class KlicktestTreiber : Node
         Melden(fehler == Error.Ok
             ? $"Foto {pfad} ({bild.GetWidth()}×{bild.GetHeight()}, {Engine.GetFramesPerSecond():0} Bilder/s)"
             : $"Foto {pfad} nicht gespeichert: {fehler}");
+    }
+
+    /// <summary>
+    /// Bildfolge <c>v name sek fps</c>: nimmt <c>sek</c> Sekunden lang bis zu <c>fps</c> Bilder je Sekunde auf (auf 1280 Pixel Breite verkleinert, JPEG)
+    /// nach <c>&lt;ordner&gt;/&lt;name&gt;/f0001.jpg …</c> und schreibt <c>&lt;name&gt;/info.txt</c> mit der tatsächlich erreichten Bildrate
+    /// (Zeile „bilder sekunden fps“), aus der <c>video_bauen</c> ein Video in Echtzeit macht. Schafft der Rechner weniger Bilder, sinkt die Bildrate, nicht die Dauer.
+    /// </summary>
+    private async Task Bildfolge(string ausgabe, string name, double sekunden, double fps)
+    {
+        var ordner = System.IO.Path.Combine(ausgabe, name);
+        DirAccess.MakeDirRecursiveAbsolute(ordner);
+        var beginn = Time.GetTicksMsec();
+        var n = 0;
+        double naechstes = 0;
+        while ((Time.GetTicksMsec() - beginn) / 1000.0 < sekunden)
+        {
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            var t = (Time.GetTicksMsec() - beginn) / 1000.0;
+            if (t < naechstes) continue;
+            naechstes = Math.Max(naechstes + 1.0 / fps, t);
+            var bild = GetViewport().GetTexture().GetImage();
+            if (bild.GetWidth() > 1280) bild.Resize(1280, Mathf.RoundToInt(bild.GetHeight() * 1280f / bild.GetWidth()), Image.Interpolation.Bilinear);
+            bild.SaveJpg(System.IO.Path.Combine(ordner, $"f{++n:0000}.jpg"), 0.92f);
+        }
+        var dauer = (Time.GetTicksMsec() - beginn) / 1000.0;
+        using var datei = Godot.FileAccess.Open(System.IO.Path.Combine(ordner, "info.txt"), Godot.FileAccess.ModeFlags.Write);
+        datei.StoreString(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{n} {dauer:0.00} {n / Math.Max(dauer, 0.01):0.00}\n"));
+        Melden($"Bildfolge {ordner}: {n} Bilder in {dauer:0.0} s ({n / Math.Max(dauer, 0.01):0.0} Bilder/s)");
     }
 }

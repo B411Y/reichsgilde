@@ -36,6 +36,12 @@ static class BauenTests
         return knoten.ToJsonString();
     }
 
+    /// <summary>
+    /// Die Spieldaten (wirtschaft.json) ohne Abschnitt „zeilen“ – für Tests der freien Form auf dem 2-m-Raster: Mit Häuserzeilen wird seit H12
+    /// (09.12.2026) nur noch an den Fronten gebaut, das Raster gibt es nur ohne Zeilen.
+    /// </summary>
+    public static readonly Lazy<Wirtschaftsdaten> SpieldatenOhneZeilen = new(() => Wirtschaftsdaten.AusJson(OhneZeilen(File.ReadAllText(Datenpfad.Wirtschaft()))));
+
     /// <summary>Der kleine Katalog der Testkarte: Markt, Wohnhausplatz 16 × 10, Werkstattplatz 16 × 14 und der Mauer-Baukasten.</summary>
     public const string KatalogJson = """
     {
@@ -515,7 +521,7 @@ static class BauenTests
 
         ("Bauen: Daten werden geprüft – je Wohnhausstufe ein Eintrag, Maße auf dem Raster, Lagen nicht leer, nurNeubau nur ab dem Bürgerhaus", () =>
         {
-            Pruefe.Gleich(105, Daten.Value.Version);
+            Pruefe.Gleich(106, Daten.Value.Version);
             Pruefe.Gleich(5, Daten.Value.Bauen!.Wohnhaus.Count);
             Pruefe.Gleich((16.0, 14.0), (Daten.Value.Bauen.Werkstatt.Breite, Daten.Value.Bauen.Werkstatt.Tiefe));
             Pruefe.Gleich("False False False True True", string.Join(" ", Daten.Value.Bauen.Wohnhaus.Select(m => m.NurNeubau))); // Stadtpalais, Stadthof

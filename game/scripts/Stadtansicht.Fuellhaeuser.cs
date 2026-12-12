@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Zeit;
 
 namespace Reichsgilde;
 
@@ -58,7 +59,7 @@ public partial class Stadtansicht
     /// des Modells, Stufe 1 und 2 leichter; meldet Sperrfläche, Körper (Brand) und Rahmen (Gras) wie ein Zeilenhaus.
     /// </summary>
     private void FuellhausSetzen(Node3D knoten, string abschnitt, Zeilenbelegung.Haus h, int index, float y,
-        List<(Vector2, float, Vector2)> sperren, List<(Transform3D, Vector2)> koerperListe)
+        List<(Vector2, float, Vector2)> sperren, List<(Transform3D, Vector2, ZeilenMass?)> koerperListe)
     {
         if (Fuellhaeuser.Von(h.Modul) is not { } art) return;
         var breite = (float)h.Breite;
@@ -111,14 +112,52 @@ public partial class Stadtansicht
             var (uc, vc) = ((u0 + u1) / 2f, (v0 + v1) / 2f);
             var halb = new Vector3((u1 - u0) / 2f, 2f, (v1 - v0) / 2f);
             EgoMauerTeil(new Aabb(-halb, halb * 2f), gerade * new Transform3D(Basis.Identity, new Vector3(uc, 2f, -vc)), $"Zeile {abschnitt} Haus {index}");
-            koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(uc, 0, -vc)), new Vector2(halb.X, halb.Z)));
+            koerperListe.Add((gerade * new Transform3D(Basis.Identity, new Vector3(uc, 0, -vc)), new Vector2(halb.X, halb.Z), null));
             var welt = gerade * new Vector3(uc, 0, -vc);
             sperren.Add((new Vector2(welt.X, welt.Z), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(halb.X, halb.Z)));
         }
         if (eckL) EckPlatzSetzen(wurzel, h, sx, sz);
     }
 
-    /// <summary>Der Platz an der Kreuzungsecke des L-Eckhauses: Pflaster oder Grün (Wurf), dazu ein bis drei Requisiten aus dem Bestand (Bank, Fässer, Ziehbrunnen, Baum).</summary>
+    private readonly List<Decal> _eckPflaster = new();
+    private static ImageTexture? _pflasterDecalBild;
+
+    /// <summary>Im Winter liegt der Schnee der Karte auf dem Hof: das Pflaster-Decal der Eckhäuser ist dann aus (Aufruf aus <c>JahreszeitSetzen</c>).</summary>
+    private void EckPflasterJahreszeit(bool winter)
+    {
+        _eckPflaster.RemoveAll(d => !IsInstanceValid(d));
+        foreach (var d in _eckPflaster) d.Visible = !winter;
+    }
+
+    /// <summary>Pflasterbild des Decals: Steine in versetztem Raster (etwa 15 cm), dunkle Fugen, ein Rand, der innerhalb von etwa 0,6 m weich in die Karte ausläuft (einmal gebaut).</summary>
+    private static ImageTexture PflasterDecalBild()
+    {
+        if (_pflasterDecalBild is not null) return _pflasterDecalBild;
+        const int n = 256;
+        var bild = Image.CreateEmpty(n, n, false, Image.Format.Rgba8);
+        const int stein = 8;
+        for (var y = 0; y < n; y++)
+        {
+            var reihe = y / stein;
+            for (var x = 0; x < n; x++)
+            {
+                var xv = (x + (reihe % 2) * stein / 2);
+                var spalte = xv / stein;
+                var wurf = (uint)(reihe * 73856093 ^ spalte * 19349663);
+                var hell = 0.80f + (wurf % 100) / 100f * 0.35f;
+                var fuge = (xv % stein == 0 || y % stein == 0) ? 0.62f : 1f;
+                var g = 0.40f * hell * fuge;
+                // Rand: Abstand zur nächsten Kante in Bildteilen; die Außenränder (0,6 m von rund 7,5 m) laufen aus
+                var d = Mathf.Min(Mathf.Min(x, n - 1 - x), Mathf.Min(y, n - 1 - y)) / (float)n;
+                var a = Mathf.Clamp(d / 0.08f, 0f, 1f);
+                a = a * a * (3f - 2f * a);
+                bild.SetPixel(x, y, new Color(g * 1.00f, g * 0.93f, g * 0.82f, a));
+            }
+        }
+        return _pflasterDecalBild = ImageTexture.CreateFromImage(bild);
+    }
+
+    /// <summary>Der Platz an der Kreuzungsecke des L-Eckhauses: Pflaster (Decal) oder Grün (nichts über dem Kartenboden) per Wurf, dazu ein bis drei Requisiten aus dem Bestand (Bank, Fässer, Ziehbrunnen, Baum).</summary>
     private void EckPlatzSetzen(Node3D wurzel, Zeilenbelegung.Haus h, float sx, float sz)
     {
         var schluessel = h.Parzelle + "|eckplatz";
@@ -127,9 +166,19 @@ public partial class Stadtansicht
         // Der Knoten gleicht die Streckung des Hauses aus: darin gelten Meter (u entlang der Vorderseite, −z in die Tiefe)
         var platz = new Node3D { Name = "Platz", Transform = new Transform3D(Basis.FromScale(new Vector3(1f / sx, 1f, 1f / sz)), Vector3.Zero) };
         wurzel.AddChild(platz);
-        var stoff = new ShaderMaterial { ResourceName = gruen ? "Platz Gras" : "Platz Pflaster", Shader = GD.Load<Shader>("res://assets/shader/eckplatz.gdshader") };   // mit Wetter: Schnee im Winter
-        stoff.SetShaderParameter("albedo_farbe", gruen ? new Color(0.24f, 0.33f, 0.14f) : new Color(0.39f, 0.35f, 0.30f));
-        platz.AddChild(new MeshInstance3D { Name = "Boden", Mesh = new PlaneMesh { Size = new Vector2(breite, tiefe) }, MaterialOverride = stoff, Position = new Vector3(breite / 2f, 0.04f, -tiefe / 2f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        // Keine Bodenplatte (Nutzer 09.12.2026): Der Boden der Karte samt Schnee bleibt sichtbar. Grün: nichts darüber; Pflaster: ein Decal mit weich auslaufendem Rand,
+        // das im Winter ausgeblendet wird (dort liegt der Schnee der Karte).
+        if (!gruen)
+        {
+            var decal = new Decal
+            {
+                Name = "Pflaster", Size = new Vector3(breite + 1.2f, 0.6f, tiefe + 1.2f), Position = new Vector3(breite / 2f, 0f, -tiefe / 2f),
+                TextureAlbedo = PflasterDecalBild(), UpperFade = 0.3f, LowerFade = 0.3f, Visible = _jahreszeit != Jahreszeit.Winter,
+            };
+            platz.AddChild(decal);
+            _eckPflaster.RemoveAll(d => !IsInstanceValid(d));
+            _eckPflaster.Add(decal);
+        }
         var teile = gruen
             ? new[] { ("natur/natur_original_baeume", "Apfel1"), ("natur/natur_original_baeume", "Kirsche1"), ("props/props_gegenstaende", "Bank1"), ("natur/natur_original_baeume", "Holunder1") }
             : new[] { ("props/fuellung_wasserstelle", "Ziehbrunnen"), ("props/props_gegenstaende", "Bank1"), ("props/props_gegenstaende", "Fass1"), ("props/props_gegenstaende", "Fass2") };
@@ -140,10 +189,19 @@ public partial class Stadtansicht
         {
             var wurf = Zeilenplan.Streuwert($"{schluessel}|teil{i}");
             var (datei, knoten) = teile[(int)(wurf % (uint)teile.Length)];
-            if (NaturNetz(datei, knoten, false) is not { } netz) continue;
             var (fu, fv) = zellen[belegt];
             var drehung = (wurf >> 8) % 360 * Mathf.Pi / 180f;
-            platz.AddChild(new MeshInstance3D { Name = knoten + (belegt + 1), Mesh = netz, Transform = new Transform3D(new Basis(Vector3.Up, drehung), new Vector3(fu * breite, 0.04f, -fv * tiefe)) });
+            var lage = new Transform3D(new Basis(Vector3.Up, drehung), new Vector3(fu * breite, 0f, -fv * tiefe));
+            if (IstOriginalBaum(datei))
+            {
+                // dieselben Spielbäume wie auf der Karte: Windstoff mit Jahreszeit, Winterfassung, Nah- und Fernstufe (Stadtansicht.Baeume.cs)
+                if (BaumStufenBauen(platz, datei, knoten, knoten + (belegt + 1), new List<Transform3D> { lage }, true) is null) continue;
+            }
+            else
+            {
+                if (NaturNetz(datei, knoten, false) is not { } netz) continue;
+                platz.AddChild(new MeshInstance3D { Name = knoten + (belegt + 1), Mesh = netz, Transform = lage });
+            }
             belegt++;
         }
     }
@@ -178,7 +236,6 @@ public partial class Stadtansicht
     }
 
     private static Shader? _fuellShader;
-    private readonly Dictionary<(ShaderMaterial, bool), ShaderMaterial> _fuellRussStoffe = new();
 
     /// <summary>Ist das Material eines der Füllhaus-Shader-Materialien (<c>fuellhaus.gdshader</c>)?</summary>
     private static bool FuellIstStoff(ShaderMaterial stoff) => _fuellShader is not null && stoff.Shader == _fuellShader;
@@ -204,16 +261,25 @@ public partial class Stadtansicht
         return stoff;
     }
 
-    /// <summary>Brandschaden am Dach eines Füllhauses: Kopie des Füllhaus-Materials mit <c>russ_tint</c> und der Rußschicht, je Vorlage und Art einmal (wie <see cref="NeubauRussStoff"/>).</summary>
-    private ShaderMaterial FuellRussStoff(ShaderMaterial vorlage, string name)
+    /// <summary>Brandschaden am Dach eines Füllhauses: Kopie des Füllhaus-Materials mit <c>russ_tint</c> und der Rußschicht, je Haus und Vorlage einmal; Farbe und Schicht wachsen mit dem Brandgrad (wie <see cref="NeubauRussStoff"/>).</summary>
+    private ShaderMaterial FuellRussStoff(ShaderMaterial vorlage, string name, Brandgrad grad)
     {
         var stroh = Strohstoffe.Contains(name);
-        if (_fuellRussStoffe.TryGetValue((vorlage, stroh), out var fertig)) return fertig;
+        var schluessel = (vorlage.GetInstanceId(), 8 + (stroh ? 2 : 0));
+        if (grad.Kopien.TryGetValue(schluessel, out var fertig)) return (ShaderMaterial)fertig;
         var kopie = (ShaderMaterial)vorlage.Duplicate();
-        kopie.SetShaderParameter("russ_tint", Colors.White.Lerp(Russ, NeubauBrand.RussAnteil(false, stroh)));
-        kopie.SetShaderParameter("rauheit", NeubauBrand.Rauheit((float)vorlage.GetShaderParameter("rauheit")));
-        kopie.NextPass = RussSchicht(stroh);
-        return _fuellRussStoffe[(vorlage, stroh)] = kopie;
+        var anteil = NeubauBrand.RussAnteil(false, stroh);
+        var rauheit = (float)vorlage.GetShaderParameter("rauheit");
+        var rauheitRuss = NeubauBrand.Rauheit(rauheit);
+        void Farbe(float g)
+        {
+            kopie.SetShaderParameter("russ_tint", Colors.White.Lerp(Russ, anteil * g));
+            kopie.SetShaderParameter("rauheit", Mathf.Lerp(rauheit, rauheitRuss, g));
+        }
+        Farbe(grad.DachWert);
+        grad.Dach.Add(Farbe);
+        kopie.NextPass = RussSchichtHaus(stroh, grad);
+        return (ShaderMaterial)(grad.Kopien[schluessel] = kopie);
     }
 
     /// <summary>Die Stufen der Füllhäuser nachführen (jedes Bild, nach <see cref="ZeilenFernstufePruefen"/>): Zoom der Spielkamera, Abstand bei Ego- und freier Kamera.</summary>

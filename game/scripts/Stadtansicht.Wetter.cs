@@ -573,10 +573,10 @@ public partial class Stadtansicht
         var bewegung = _niederschlagLetzteMitte is { } alt ? InKasten(mitte - alt) : Vector3.Zero;
         _niederschlagLetzteMitte = mitte;
 
-        // Regen: Kasten 15 k hoch, Fall 14–17 k je Sekunde (eine Kastenhöhe je Sekunde); die Tropfen laufen mit dem Wind schräg
+        // Regen: Kasten 15 k hoch, Fall 20–24 k je Sekunde (F3: schneller als zuvor 14–17 k, damit er nicht wie Schnee wirkt); die Tropfen laufen mit dem Wind schräg
         var rHoehe = 15f * k;
         var rGanz = new Vector3(2 * breite, rHoehe, 2 * (tiefe + rHoehe * 0.5f / Mathf.Tan(neigung)));
-        var rTempo = 15.5f * k; // m/s
+        var rTempo = 22f * k; // m/s
         var rWeg = InKasten(regenRichtung) * rTempo * dt; // Meter in dieser Zeit
         _regenVersatz = Umlauf(_regenVersatz + new Vector3((rWeg.X - bewegung.X) / rGanz.X, (rWeg.Y - bewegung.Y) / rGanz.Y, (rWeg.Z - bewegung.Z) / rGanz.Z));
         NiederschlagKasten(_regen, _regenFarbe, mitte, rHoehe, neigung, drehung, rGanz, _regenVersatz, k);

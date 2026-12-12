@@ -347,6 +347,7 @@ public partial class Stadtansicht
 
         var winter = jahreszeit == Jahreszeit.Winter;
         foreach (var (vielfach, sommerNetz, winterNetz) in _naturWinter) vielfach.Mesh = OberflaecheNetz(winter ? winterNetz : sommerNetz); // mit Struktur (Oberflächendetails)
+        EckPflasterJahreszeit(winter); // Pflaster-Decal der L-Eckhäuser (Stadtansicht.Fuellhaeuser.cs)
         FuellungJahreszeit(); // Restflächen (Stadtansicht.Restflaechen.cs)
         BrunnenSichtbar();    // Wasser und Strahl im Sommer, Eis im Winter (Stadtansicht.Brunnen.cs)
         _kronen.RemoveAll(k => !IsInstanceValid(k.Knoten));

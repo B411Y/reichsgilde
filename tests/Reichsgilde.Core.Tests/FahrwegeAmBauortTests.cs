@@ -32,7 +32,8 @@ static class FahrwegeAmBauortTests
         var (w, k, karte) = Partie(kennung);
         var orte = w.Bauen.Bauorte(k, new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0)).Cast<WerkstattBauen>()
             .OrderBy(o => karte.MarktAbstandQuadrat(o.X, o.Z)).ToList();
-        Pruefe.Wahr(orte.Count > 10, $"{kennung}: zu wenige Bauorte");
+        // seit H12 (09.12.2026) nur Stellen an den Fronten: die Greybox hat für eine Werkstatt 9 (Köln 81)
+        Pruefe.Wahr(orte.Count >= 5, $"{kennung}: zu wenige Bauorte ({orte.Count})");
         var meisteMaerkte = 0;
         foreach (var ort in new[] { orte[0], orte[orte.Count / 4], orte[orte.Count / 2], orte[3 * orte.Count / 4], orte[^1] })
         {

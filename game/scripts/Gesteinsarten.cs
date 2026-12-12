@@ -32,8 +32,14 @@ public static class Gesteinsarten
     public const string AtlasHoehlungPfad = "res://assets/texturen/felsen/felsen_hoehlung.webp";
 
     /// <summary>Die Atlanten des Felswand-Satzes (R4, <c>natur_felswand.glb</c>, 4096 × 2048; gleiche Kanäle wie die der F1-Formen).</summary>
-    public const string WandNormalPfad = "res://assets/texturen/felswand/felswand_normal.webp";
-    public const string WandHoehlungPfad = "res://assets/texturen/felswand/felswand_hoehlung.webp";
+    public static string WandNormalPfad => $"res://assets/texturen/felswand/felswand_normal{WandFassung}.webp";
+    public static string WandHoehlungPfad => $"res://assets/texturen/felswand/felswand_hoehlung{WandFassung}.webp";
+
+    /// <summary>
+    /// Nur für Vergleichsbilder (Startoption <c>--felswand-fassung=alt38</c>, Werkstatt): Endung „_alt38“ an den Dateien des Felswand-Satzes
+    /// (Modell und Atlanten der Fassung vor R7, <c>wand_mittel_1</c> mit 38° statt 30° Fallen). Standard leer = die Dateien des Spiels.
+    /// </summary>
+    public static string WandFassung { get; set; } = "";
 
     private static List<Gestein>? _alle;
     private static Godot.Collections.Dictionary? _wurzel;

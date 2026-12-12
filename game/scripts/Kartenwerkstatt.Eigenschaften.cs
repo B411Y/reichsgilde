@@ -581,13 +581,13 @@ public partial class Kartenwerkstatt
         hinweis.Visible = hinweis.Text.Length > 0;
     }
 
-    /// <summary>Ein Raster mit zwei Spalten (Beschriftung, Feld) unten in der Tafel.</summary>
-    private GridContainer ZweiSpalten()
+    /// <summary>Ein Raster mit zwei Spalten (Beschriftung, Feld) unten in der Tafel (oder unten in <paramref name="eltern"/>).</summary>
+    private GridContainer ZweiSpalten(Container? eltern = null)
     {
         var raster = new GridContainer { Columns = 2 };
         raster.AddThemeConstantOverride("h_separation", 10);
         raster.AddThemeConstantOverride("v_separation", 6);
-        _eigenschaften.AddChild(raster);
+        (eltern ?? _eigenschaften).AddChild(raster);
         return raster;
     }
 

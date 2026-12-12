@@ -27,7 +27,7 @@ static class WohnhausOhneFestsaalTests
         var json = Json.Value;
         foreach (var (neu, alt) in new[]
                  {
-                     ("\"version\": 105,", "\"version\": 87,"),
+                     ("\"version\": 106,", "\"version\": 87,"),
                      (", \"erstMit\": \"Stadtvilla\"", ""),
                      ("\"waehlbar\": [\"Hinterzimmer\", \"Bibliothek\"]", "\"waehlbar\": [\"Hinterzimmer\", \"Bibliothek\", \"Festsaal\"]"),
                  })

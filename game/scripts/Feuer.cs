@@ -47,6 +47,19 @@ public partial class Feuer : Node3D
     //  Gemeinsame Uhr und Umgebung (gilt für alle Feuer)
     // ═════════════════════════════════════════════════════════════════════════
 
+    /// <summary>
+    /// Welches Dach-Flipbook die Dachflammen zeigen: seit dem 09.12.2026 Standard <c>leicht2</c> (<c>flamme_dach_leicht2</c>, Wunsch des Nutzers „F8 leicht 2“).
+    /// Zum Vergleich bleibt die Startoption <c>--feuerdach=alt|leicht|leicht2</c>: <c>alt</c> = das frühere <c>flamme_dach</c>, <c>leicht</c> = <c>flamme_dach_leicht</c>.
+    /// Gilt nur für Dach, nicht für Fenster und wild. Der Wert ist leer für „alt“ (so wird der Dateiname gebildet).
+    /// </summary>
+    public static string DachFassung { get; } = DachFassungLesen();
+
+    private static string DachFassungLesen()
+    {
+        var wert = OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()).LastOrDefault(a => a.StartsWith("--feuerdach="))?["--feuerdach=".Length..] ?? "leicht2";
+        return wert switch { "alt" => "", "leicht" => "leicht", _ => "leicht2" };
+    }
+
     /// <summary>Die Uhr der Feuer in Sekunden: Flamme (Shader) und Licht rechnen mit demselben Wert und flackern deshalb im selben Takt.</summary>
     public static double Zeit { get; private set; }
 
@@ -385,7 +398,9 @@ public partial class Feuer : Node3D
         m.SetShaderParameter("funken_hoehe", art.FunkenHoehe);
         m.SetShaderParameter("funken_groesse", art.FunkenGroesse);
         m.SetShaderParameter("groesse_m", new Vector2(art.Breite, art.Hoehe));
+        m.SetShaderParameter("umgebung", Umgebung);   // Tag: Flamme heller (flamme_sim.gdshader, F1 09.12.2026)
         _zeitMaterialien.Add(m);
+        _umgebungMaterialien.Add(m);
         return _flammenMaterialien[(art, ausrichtung)] = m;
     }
 
@@ -406,10 +421,12 @@ public partial class Feuer : Node3D
         public static SimKennwerte Laden(FeuerFlipbook flipbook)
         {
             if (_geladen.TryGetValue(flipbook, out var k)) return k;
-            var name = flipbook switch { FeuerFlipbook.Wild => "wild", FeuerFlipbook.Fenster => "fenster", FeuerFlipbook.Dach => "dach", _ => "ruhig" };
+            var name = flipbook switch { FeuerFlipbook.Wild => "wild", FeuerFlipbook.Fenster => "fenster", FeuerFlipbook.Dach => DachFassung == "" ? "dach" : "dach_" + DachFassung, _ => "ruhig" };
             // Ein Flipbook, das noch nicht gebacken ist (frisch ausgecheckt ohne die großen Bilder): das wilde nehmen, damit nichts leer bleibt
-            if (flipbook is FeuerFlipbook.Fenster or FeuerFlipbook.Dach && !ResourceLoader.Exists($"res://assets/texturen/feuer/flamme_{name}.png")) { GD.PushWarning($"[feuer] Flipbook {name} fehlt, nehme wild"); name = "wild"; }
-            k = new SimKennwerte { Atlas = GD.Load<Texture2D>($"res://assets/texturen/feuer/flamme_{name}.png") };
+            if (flipbook is FeuerFlipbook.Fenster or FeuerFlipbook.Dach && !Godot.FileAccess.FileExists($"res://assets/texturen/feuer/flamme_{name}.png")) { GD.PushWarning($"[feuer] Flipbook {name} fehlt, nehme wild"); name = "wild"; }
+            // Die Fassungen leicht/leicht2 sind noch nicht eingebunden (ohne .import-Datei): dann das Bild direkt aus der Datei lesen
+            var bildPfad = $"res://assets/texturen/feuer/flamme_{name}.png";
+            k = new SimKennwerte { Atlas = ResourceLoader.Exists(bildPfad) ? GD.Load<Texture2D>(bildPfad) : ImageTexture.CreateFromImage(Image.LoadFromFile(ProjectSettings.GlobalizePath(bildPfad))) };
             var pfad = $"res://assets/texturen/feuer/flamme_{name}.json";
             if (Json.ParseString(Godot.FileAccess.GetFileAsString(pfad)).AsGodotDictionary() is { Count: > 0 } d)
             {

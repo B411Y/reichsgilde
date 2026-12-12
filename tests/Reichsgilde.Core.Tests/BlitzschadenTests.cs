@@ -82,6 +82,18 @@ static class BlitzschadenTests
 
     static double Erwartet(double[] paar, double schwere) => paar[0] + (paar[1] - paar[0]) * schwere;
 
+    /// <summary>
+    /// Mit Chance 1: die Spielminute, zu der das Feuer auf den Nachbarn springt – der erste Wurf (Brandsprung später: erster Wurf plus Zuschlag
+    /// je Meter), der noch in die vollen Brandstunden fällt und solange es brennt; null, wenn keiner passt.
+    /// </summary>
+    static long? SprungMinute(BlitzSprungDaten sp, Blitzeinschlag e, Blitzziel nachbar)
+    {
+        var meter = Math.Sqrt(e.Ziel.AbstandImQuadrat(nachbar));
+        for (var k = 0; k < (e.BrandEnde - e.Minute) / 60; k++)
+            if (e.Minute + sp.WurfMinute(k, meter) < e.BrandEnde) return e.Minute + sp.WurfMinute(k, meter);
+        return null;
+    }
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Blitzschaden: Daten – Reparatur 10–25 % vom Bauwert (mindestens 100), Lager 10–40 %, Wächter ein Drittel kürzer, Sprung 6 m / 15 %; ohne Werte keine Wirkung", () =>
@@ -91,6 +103,7 @@ static class BlitzschadenTests
             Pruefe.Gleich((0.10, 0.40), (d.LagerAnteil[0], d.LagerAnteil[1]));
             Pruefe.Gleich(0.67, d.WaechterFaktor);
             Pruefe.Gleich((6.0, 0.15), (d.Sprung!.Abstand, d.Sprung.ChanceJeStunde));
+            Pruefe.Gleich((45.0, 60.0, 2.5), (d.Sprung.ErsterWurf, d.Sprung.WurfAbstand, d.Sprung.ZuschlagJeMeter), "Brandsprung später (Datenversion 106)");
             // Vorgaben (Daten bis 70 haben die Felder nicht): ohne Wirkung
             var alt = new BlitzDaten();
             Pruefe.Gleich((0.0, 0.0, 0.0, 1.0), (alt.ReparaturAnteil[1], alt.LagerAnteil[1], alt.WohnhausAnteil[1], alt.WaechterFaktor));
@@ -194,7 +207,7 @@ static class BlitzschadenTests
             Pruefe.Gleich(0, w.Blitz.Anstehend.Count, "kein Sprung");
         }),
 
-        ("Blitzschaden: Sprung (Chance 1) – jeder Nachbar fängt zur Mitte der ersten Stunde Feuer, kürzer und leichter, und springt nicht weiter", () =>
+        ("Blitzschaden: Sprung (Chance 1) – jeder Nachbar fängt beim ersten Wurf Feuer (45 min plus 2,5 min je Meter), kürzer und leichter, und springt nicht weiter", () =>
         {
             var (sim, spieler) = Partie(Mit(OhneGewitter, SpringtImmer));
             BisMinute(sim, 300);
@@ -204,24 +217,28 @@ static class BlitzschadenTests
             w.Meldung += m => meldungen.Add(m);
             var e = Blitz(sim, spieler, ziel.Kennung);
             var sp = w.Daten.Blitz!.Sprung!;
-            Pruefe.Gleich(nachbarn.Count, w.Blitz.Anstehend.Count, "ein Sprung je Nachbar, gewürfelt beim Einschlag");
-            Pruefe.Gleich(string.Join(",", nachbarn.Select(n => n.Kennung)), string.Join(",", w.Blitz.Anstehend.Select(j => j.Ziel.Kennung)), "nach Kennung");
-            BisMinute(sim, e.Minute + 31);
+            var erwartet = nachbarn.Select(n => (n.Kennung, Minute: SprungMinute(sp, e, n))).Where(x => x.Minute is not null)
+                .OrderBy(x => x.Minute).ThenBy(x => x.Kennung, StringComparer.Ordinal).ToList();
+            Pruefe.Wahr(erwartet.Count > 0, "mindestens ein Sprung möglich");
+            Pruefe.Gleich(erwartet.Count, w.Blitz.Anstehend.Count, "ein Sprung je Nachbar, gewürfelt beim Einschlag");
+            Pruefe.Gleich(string.Join(",", erwartet.Select(x => $"{x.Kennung}@{x.Minute}")), string.Join(",", w.Blitz.Anstehend.Select(j => $"{j.Ziel.Kennung}@{j.Minute}")),
+                "nach Minute, dann Kennung");
+            BisMinute(sim, erwartet.Max(x => x.Minute!.Value) + 1);
             Pruefe.Gleich(0, w.Blitz.Anstehend.Count);
             var spruenge = w.Blitz.Einschlaege.Where(x => x.IstUebersprung).ToList();
-            Pruefe.Gleich(nachbarn.Count, spruenge.Count, "alle Nachbarn brennen");
+            Pruefe.Gleich(erwartet.Count, spruenge.Count, "alle Nachbarn brennen");
             foreach (var j in spruenge)
             {
-                Pruefe.Gleich(e.Minute + 30, j.Minute);
+                Pruefe.Gleich(erwartet.Single(x => x.Kennung == j.Ziel.Kennung).Minute, j.Minute);
                 Pruefe.Wahr(j.BrandEnde - j.Minute < e.BrandEnde - e.Minute, "kürzer");
                 Pruefe.Wahr(j.Schwere <= e.Schwere * sp.SchwereFaktor + 1e-12, "leichter");
                 Pruefe.Gleich(ziel.Name, j.Von);
                 Pruefe.Wahr(w.Blitz.Brand(j.Ziel.Kennung) == j, "brennt");
             }
-            Pruefe.Wahr(meldungen.Count(m => m.StartsWith("Funkenflug! ")) == nachbarn.Count, string.Join(" | ", meldungen));
+            Pruefe.Wahr(meldungen.Count(m => m.StartsWith("Funkenflug! ")) == erwartet.Count, string.Join(" | ", meldungen));
             // Kein zweiter Sprung: Die übergesprungenen Feuer würfeln nicht
             BisMinute(sim, e.BrandEnde + 200);
-            Pruefe.Gleich(1 + nachbarn.Count, w.Blitz.Einschlaege.Count, "keine Kette");
+            Pruefe.Gleich(1 + erwartet.Count, w.Blitz.Einschlaege.Count, "keine Kette");
         }),
 
         ("Blitzschaden: Sprung auf eine Werkstatt bucht deren Schaden erst, wenn das Feuer überspringt", () =>
@@ -239,9 +256,10 @@ static class BlitzschadenTests
             var b = nachbar!.Betrieb!;
             var e = Blitz(sim, spieler, ziel.Kennung);
             var vorher = b.SabotageMinuten;
-            BisMinute(sim, e.Minute + 30);
+            var um = SprungMinute(w.Daten.Blitz!.Sprung!, e, nachbar) ?? throw new Exception("Der Wurf fällt nicht mehr in den Brand");
+            BisMinute(sim, um);
             Pruefe.Gleich(vorher, b.SabotageMinuten, "noch nicht");
-            BisMinute(sim, e.Minute + 31);
+            BisMinute(sim, um + 1);
             Pruefe.Wahr(b.SabotageMinuten > vorher, $"{b.Name} repariert nach dem Übersprung");
         }),
 
@@ -270,12 +288,14 @@ static class BlitzschadenTests
             // Laden vor dem Sprung: Die Sprünge stehen im Spielstand und kommen einmal
             var (geladen, gs) = Speicherung.Laden(Speicherung.Speichern(sim, spieler, Zeitpunkt));
             var gw = geladen.Wirtschaft!;
-            Pruefe.Gleich(nachbarn.Count, gw.Blitz.Anstehend.Count, "Sprünge im Spielstand");
+            Pruefe.Wahr(w.Blitz.Anstehend.Count is > 0 and var n && n <= nachbarn.Count, "Sprünge gewürfelt");
+            Pruefe.Gleich(w.Blitz.Anstehend.Count, gw.Blitz.Anstehend.Count, "Sprünge im Spielstand");
             var g = gw.Blitz.Einschlaege.Single();
             Pruefe.Gleich((e.Minute, e.BrandEnde, e.Ziel.Kennung, e.Ziel.Name, e.Schwere), (g.Minute, g.BrandEnde, g.Ziel.Kennung, g.Ziel.Name, g.Schwere));
             Pruefe.Gleich(e.Ziel.Betrieb!.Name, g.Ziel.Betrieb?.Name, "Betrieb per Name");
-            BisMinute(sim, e.Minute + 45);
-            BisMinute(geladen, e.Minute + 45);
+            var nachSprung = gw.Blitz.Anstehend.Min(x => x.Minute) + 1; // der erste Sprung ist da, sein Feuer brennt noch
+            BisMinute(sim, nachSprung);
+            BisMinute(geladen, nachSprung);
             Pruefe.Gleich(w.Blitz.Einschlaege.Count, gw.Blitz.Einschlaege.Count, "gleich viele Feuer");
             Pruefe.Gleich(Zustandspruefsumme.Berechnen(sim), Zustandspruefsumme.Berechnen(geladen), "Prüfsumme nach dem Sprung");
             // Laden mitten im übergesprungenen Brand: kein zweiter Schaden, gleiche Prüfsumme
