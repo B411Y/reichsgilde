@@ -1,7 +1,7 @@
 ﻿<#
 Richtet die Außenstelle ein (ohne Administratorrechte, nur für den aktuellen Benutzer):
 - nimmt diesen Ordner in den Benutzer-PATH auf,
-- legt auf dem Desktop die Verknüpfung „Reichsgilde – PC zurückholen“ an,
+- legt auf dem Desktop die Verknüpfungen „Reichsgilde – PC zurückholen“ und „Reichsgilde – 1 Stunde freigeben“ an,
 - schreibt die Wurzel für den Notschalter nach %LOCALAPPDATA%\Reichsgilde\wurzel.txt
   (Standard: Elternordner des Repos, z. B. C:\Reichsgilde_Aussenstelle; mit -Wurzel überschreibbar).
 Mehrfaches Aufrufen ändert nichts doppelt. Rückgängig: entfernen.ps1
@@ -55,6 +55,25 @@ if ($bestehend -and $bestehend.TargetPath -ieq $ziel -and $bestehend.Arguments -
     $link.IconLocation = (Join-Path $env:SystemRoot 'System32\shell32.dll') + ',27'
     $link.Save()
     Write-Output "Verknüpfung: angelegt ($lnk)."
+}
+
+# 3. Verknüpfung „1 Stunde freigeben“ (Zeitfreigabe, Nutzer 09.12.2026).
+$lnk2 = Join-Path $desktop 'Reichsgilde – 1 Stunde freigeben.lnk'
+$cmd2 = Join-Path $ordner 'reichsgilde-freigabe.cmd'
+$argumente2 = '/k ""' + $cmd2 + '" 60"'
+$bestehend2 = $null
+if (Test-Path -LiteralPath $lnk2) { $bestehend2 = $shell.CreateShortcut($lnk2) }
+if ($bestehend2 -and $bestehend2.TargetPath -ieq $ziel -and $bestehend2.Arguments -eq $argumente2) {
+    Write-Output "Verknüpfung: schon vorhanden ($lnk2). Nichts geändert."
+} else {
+    $link2 = $shell.CreateShortcut($lnk2)
+    $link2.TargetPath = $ziel
+    $link2.Arguments = $argumente2
+    $link2.WorkingDirectory = $ordner
+    $link2.Description = 'Außenstelle darf 60 Minuten ohne Rückfrage arbeiten'
+    $link2.IconLocation = (Join-Path $env:SystemRoot 'System32\shell32.dll') + ',137'
+    $link2.Save()
+    Write-Output "Verknüpfung: angelegt ($lnk2)."
 }
 
 Schreibe-Log "eingerichtet ($ordner)"

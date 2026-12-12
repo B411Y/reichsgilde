@@ -25,9 +25,16 @@ Werkzeuge für die Claude-Code-Sitzung „Aussenstelle“ auf dem Windows-PC (Go
 
 `reichsgilde-frei` entfernt die Sperrdatei. Danach darf die Außenstelle wieder fragen.
 
+## Zeitfreigabe (ohne Rückfrage)
+
+- Doppelklick auf die Desktop-Verknüpfung **„Reichsgilde – 1 Stunde freigeben“**, oder `reichsgilde-freigabe [Minuten]` (Standard 60).
+- Das schreibt den Endzeitpunkt nach `%LOCALAPPDATA%\Reichsgilde\FREIGABE_BIS`. Bis dahin antwortet `frage.ps1` ohne Fenster mit Code 0 (Logzeile „Zeitfreigabe“).
+- **Vorrang:** Läuft eine KI (Regel 1) oder liegt die Sperrdatei vom Notschalter (Regel 4), gilt das weiter – die Zeitfreigabe wirkt erst danach.
+- Vorzeitig beenden: `reichsgilde-freigabe 0`. Nach Ablauf fragt die Außenstelle von selbst wieder.
+
 ## Entfernen
 
-`powershell -NoProfile -ExecutionPolicy Bypass -File entfernen.ps1` nimmt den Ordner aus dem PATH und löscht die Verknüpfung. Log- und Sperrdatei bleiben (bei Bedarf `%LOCALAPPDATA%\Reichsgilde` von Hand löschen).
+`powershell -NoProfile -ExecutionPolicy Bypass -File entfernen.ps1` nimmt den Ordner aus dem PATH und löscht beide Verknüpfungen. Log- und Sperrdatei bleiben (bei Bedarf `%LOCALAPPDATA%\Reichsgilde` von Hand löschen).
 
 ## Logdatei
 
@@ -39,6 +46,7 @@ Werkzeuge für die Claude-Code-Sitzung „Aussenstelle“ auf dem Windows-PC (Go
 2. Bist du am PC (Eingabe in den letzten 10 Minuten), erscheint ein Fenster mit Ton und 3 Minuten Frist. Ohne Antwort gilt „Ablehnen“. Die Eingabetaste lehnt ab.
 3. Bist du länger als 10 Minuten untätig, ist es erlaubt, ohne Frage.
 4. Der Notschalter gilt vor allem anderen.
+5. Hast du eine Zeitfreigabe erteilt (siehe oben), ist es bis zu deren Ende ohne Frage erlaubt; Regel 1 und 4 gehen vor.
 
 ## Für die Außenstelle
 
