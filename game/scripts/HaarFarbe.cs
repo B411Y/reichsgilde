@@ -34,8 +34,10 @@ public static class HaarFarbe
     }
 
     /// <summary>
-    /// Werte des Haar-Materials wie in der Werkstatt (<c>_haar_material</c>, Bühne z_m1): die Vorgaben der Shader sind die TressFX-Vorgaben und liefern unter dem Spiel-Licht
-    /// fast schwarzes Haar (<c>k_diffuse</c> 0,07 statt 0,30). Gilt für <c>haar_strand</c> und <c>haar_strand_sb</c>.
+    /// Werte des Haar-Materials nach der Werkstatt (<c>_haar_material</c>, Bühne z_m1): die Vorgaben der Shader sind die TressFX-Vorgaben und liefern unter dem Spiel-Licht
+    /// fast schwarzes Haar (<c>k_diffuse</c> 0,07). Die Werkstatt hat 0,30 / <c>k_spec1</c> 0,01; im Nachbau der Testszene (Strähnen aus einer Positionstextur, noch
+    /// ohne TressFX) kommt damit nur ein Viertel der Werkstatt-Helligkeit an, darum 3,0 / 0,06 (abgestimmt gegen das Werkstatt-Bild „z_m1 Vollbart 41d“ mit dem Werkstatt-Licht,
+    /// dE2000 etwa 4; beim TressFX-Einbau in H3 neu abstimmen). Gilt für <c>haar_strand</c> und <c>haar_strand_sb</c>.
     /// </summary>
     public static void WerkstattWerte(ShaderMaterial m)
     {
@@ -43,8 +45,8 @@ public static class HaarFarbe
         m.SetShaderParameter("fiber_radius", 0.0008f);
         m.SetShaderParameter("fiber_ratio", 0.4f);
         m.SetShaderParameter("tip_fade", 0.3f);
-        m.SetShaderParameter("k_diffuse", 0.30f);
-        m.SetShaderParameter("k_spec1", 0.01f);
+        m.SetShaderParameter("k_diffuse", 3.0f);
+        m.SetShaderParameter("k_spec1", 0.06f);
         m.SetShaderParameter("spec_exp1", 30.0f);
         m.SetShaderParameter("k_spec2", 0.03f);
         m.SetShaderParameter("spec_exp2", 12.0f);
