@@ -114,6 +114,7 @@ public partial class Hauptmenue
         if (EditorOption("editorkopf") is { } kopfNummer && int.TryParse(kopfNummer, out var nummer)) _editor.KopfAusOption(nummer);
         if (EditorOption("editorregler") is { } regler) _editor.ReglerAusOption(regler);
         if (EditorOption("editorfarben") == "alle") _editor.AlleFarbenSetzen(true);
+        if (EditorOption("editorbart") is { } bart) _editor.BartAusOption(bart);
         if (EditorOption("editorreiter") is { } reiter)
         {
             var index = reiter.ToLowerInvariant() switch { "gesicht" => 0, "haut" => 1, "porträt" or "portraet" => 2, _ => int.TryParse(reiter, out var n) ? n : 0 };

@@ -21,6 +21,10 @@ public partial class KopfVorschau : SubViewportContainer
     private float _gier, _neigung;
     private float _abstand;
     private Color _haut = Colors.White;
+    private string _kopfName = "";
+    private HaarBartKopf? _bart;
+    private string _bartKennung = "";
+    private Color _bartFarbe = new(0.459f, 0.240f, 0.109f);
 
     public bool PlatzhalterAktiv => _platzhalter;
 
@@ -61,8 +65,10 @@ public partial class KopfVorschau : SubViewportContainer
     /// </summary>
     public bool KopfLaden(string name)
     {
+        _bart?.Entfernen();
         _kopf?.QueueFree();
         _kopf = null;
+        _kopfName = name;
         _platzhalter = false;
         _hautMaterialien = new();
         var zeile = EditorKoepfe.Zeile(name);
@@ -87,7 +93,50 @@ public partial class KopfVorschau : SubViewportContainer
         _drehpunkt.AddChild(_kopf);
         Einpassen();
         HautSetzen(_haut);
+        BartAufbauen();
         return !_platzhalter;
+    }
+
+    /// <summary>
+    /// Bart dieses Kopfes (feste Kennung aus <c>Bartkatalog.Baerte</c>, leer = kein Bart) in der Haarfarbe <paramref name="farbe"/> (sRGB). Für Köpfe ohne Bartdaten
+    /// (<c>haar_baerte.json</c>) und ohne TressFX bleibt das Gesicht ohne Bart; der Grund steht einmal im Protokoll. Etappe H3; die Auswahl im Reiter Bart folgt in H4.
+    /// </summary>
+    public void BartSetzen(string kennung, Color farbe)
+    {
+        _bartKennung = kennung;
+        _bartFarbe = farbe;
+        BartAufbauen();
+    }
+
+    /// <summary>Nur die Haarfarbe des Barts ändern (kein Neubau).</summary>
+    public void BartFarbeSetzen(Color farbe)
+    {
+        _bartFarbe = farbe;
+        _bart?.FarbeSetzen(farbe);
+    }
+
+    /// <summary>Der Bart-Rahmen (null, solange kein Bart verlangt war): für Prüfungen und Messungen.</summary>
+    public HaarBartKopf? Bart => _bart;
+
+    private void BartAufbauen()
+    {
+        if (_bart is null)
+        {
+            _bart = new HaarBartKopf { Name = "Bartrahmen" };
+            _drehpunkt.AddChild(_bart);
+        }
+        _bart.Entfernen();
+        if (_kopf is null || _platzhalter || _bartKennung.Length == 0) return;
+        BartRahmenEinpassen();
+        _bart.Bauen(_kopf, _kopfName, _bartKennung, _bartFarbe);
+    }
+
+    /// <summary>Der Bart-Rahmen liegt wie das Kopfmodell, aber im Kopfraum der Werkstatt (Meter, Modell dort mit 0,1): Maßstab des Kopfes mal zehn.</summary>
+    private void BartRahmenEinpassen()
+    {
+        if (_bart is null || _kopf is null) return;
+        _bart.Position = _kopf.Position;
+        _bart.Scale = _kopf.Scale * HaarBartKopf.KopfraumFaktor;
     }
 
     private static IReadOnlyList<Reichsgilde.Core.Dynastie.GenVorlage> Editorgene => Reichsgilde.Core.Dynastie.Kopfkatalog.Editorgene(Reichsgilde.Core.Dynastie.Erbgutvorlage.Standard);
@@ -159,6 +208,7 @@ public partial class KopfVorschau : SubViewportContainer
         var faktor = EditorStil.Mass("kopf_hoehe") / 100f / box.Size.Y;
         _kopf.Scale = Vector3.One * faktor;
         _kopf.Position = -(box.Position + box.Size / 2f) * faktor;
+        BartRahmenEinpassen();
     }
 
     private static Aabb? Umfang(Node knoten, Transform3D bisher)

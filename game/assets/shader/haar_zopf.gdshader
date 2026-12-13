@@ -1,5 +1,5 @@
 // Haar H1 (Reichsgilde): aus der Charakter-Werkstatt (z_m1/haar_zopf.gdshader) uebernommen, eigener Code (MIT). Haarfarbe je Figur als Instanzparameter (linear), nicht global.
-﻿shader_type spatial;
+shader_type spatial;
 // Zopf-Shader Fassung i: gleiche Haarfarbe und gleiches Lichtmodell wie die TressFX-Barthaare (bart_strand_i.gdshader).
 // - Farbe: Instanzparameter "haarfarbe" je Figur (derselbe Eingang wie beim Bart, linear; die Szene setzt ihn aus der sRGB-Editorfarbe).
 //   Es gibt keine zweite Farbe und keinen Tint mehr (alt: tint_rgb und Farbe aus der GLB).
