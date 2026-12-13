@@ -5,24 +5,14 @@ namespace Reichsgilde;
 public partial class Stadtansicht
 {
     // Die Stufe „Boden“ bleibt auch unter „Eigene“ eindeutig. Niedrig und Mittel behalten
-    // die einfacheren Materialien und die bisherige Windbewegung ohne Maskenzugriffe.
+    // die einfacheren Materialien und die bisherige Windbewegung.
     private static readonly string? S1Vergleich = Wasserarten.Startoption("s1vergleich");
-    private static ImageTexture? _windmaske;
     private readonly List<(MultiMeshInstance3D Teil, ShaderMaterial Stoff)> _streufelsen = new();
     private bool _felsrandAn;
 
     private void ShaderS1Setzen(string? vergleich)
     {
         var hoch = Fenster.AktuelleBodenqualitaet == Bodenqualitaet.Hoch;
-        if (hoch && _windmaske is null)
-        {
-            // Einmal für alle Pflanzen. Synchron, damit die Textur schon im ersten Bild bereitsteht.
-            using var rauschen = new FastNoiseLite { Seed = 83, Frequency = 0.024f, FractalOctaves = 3 };
-            using var bild = rauschen.GetSeamlessImage(256, 256);
-            _windmaske = ImageTexture.CreateFromImage(bild);
-            RenderingServer.GlobalShaderParameterSet("s1_windmaske", _windmaske);
-        }
-
         // X Hex, Y Obergrenze des Felsrands in Metern, Z Wind. Der Vergleich nimmt jeweils
         // nur einen Teil heraus, ohne die restlichen Regler, die Grasmenge oder die Kamera zu ändern.
         var werte = !hoch || vergleich == "aus" ? Vector3.Zero : new Vector3(
@@ -94,7 +84,8 @@ public partial class Stadtansicht
                      $"Bild {alle.Bild - bild:+0.000;-0.000;0} ms, GPU {alle.Gpu - gpu:+0.000;-0.000;0} ms, " +
                      $"Bild je Runde {string.Join(" / ", werte.Select(w => w.Bild.ToString("0.000")))} ms");
         }
-        GD.Print($"[s1] {RenderingServer.GetVideoAdapterName()}, Boden {Fenster.AktuelleBodenqualitaet}, Gras {Fenster.AktuellerGrasteppich}, " +
+        GD.Print($"[s1] {RenderingServer.GetVideoAdapterName()}, Voreinstellung {Fenster.AktuelleVoreinstellung}, " +
+                 $"Boden {Fenster.AktuelleBodenqualitaet}, Gras {Fenster.AktuellerGrasteppich}, " +
                  $"{FelsAnzahl} Felspinsel-Stücke auf der Karte, Pixel-Look {Fenster.PixelLookAn}");
         GetTree().Quit();
     }

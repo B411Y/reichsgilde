@@ -44,10 +44,6 @@ s1_effekte={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
-s1_windmaske={
-"type": "sampler2D",
-"value": ""
-}
 
 boden_gestein_hell={
 "type": "vec3",

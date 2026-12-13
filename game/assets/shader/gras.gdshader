@@ -166,19 +166,17 @@ void vertex() {
 			p = vec3(fuss.x, g.g - (bn.x * d.x + bn.z * d.y) / bn.y - 0.03, fuss.y);
 			spitze = 0.0;
 		} else {
-			vec2 wv;
+			// Das bisherige Schwingen je Büschel bleibt auf jeder Stufe erhalten.
+			vec2 wind = normalize(wind_richtung + vec2(0.0001));
+			float staerke = 0.5 + 2.0 * wetter_wind;
+			float takt = TIME * (0.7 + 1.2 * wetter_wind);
+			float boe = 0.5 + 0.5 * sin(dot(w, wind) * 0.25 - takt * 0.9) * sin(dot(w, vec2(-wind.y, wind.x)) * 0.11 + takt * 0.3);
+			float schwing = sin(takt * 1.9 + dot(w, vec2(0.7, 0.45)) + z2 * 6.283);
+			vec2 wv = wind * (0.25 + 0.75 * boe) * (0.6 + 0.4 * schwing) * 0.22 * min(staerke, 2.2);
 			if (s1_effekte.z > 0.0) {
-				// Nur sichtbare Spitzen lesen die Maske. h skaliert auch am Wegrand und bei Schnee.
-				wv = boeen(w, TIME) * 1.5;
-			} else {
-				// Wind: Böen ziehen über die Wiese, jeder Halm schwingt etwas anders; das Wetter macht ihn stärker und schneller (wetter_wind,
-				// 0,25 = leichter Wind wie bisher)
-				vec2 wind = normalize(wind_richtung + vec2(0.0001));
-				float staerke = 0.5 + 2.0 * wetter_wind;
-				float takt = TIME * (0.7 + 1.2 * wetter_wind);
-				float boe = 0.5 + 0.5 * sin(dot(w, wind) * 0.25 - takt * 0.9) * sin(dot(w, vec2(-wind.y, wind.x)) * 0.11 + takt * 0.3);
-				float schwing = sin(takt * 1.9 + dot(w, vec2(0.7, 0.45)) + z2 * 6.283);
-				wv = wind * (0.25 + 0.75 * boe) * (0.6 + 0.4 * schwing) * 0.22 * min(staerke, 2.2);
+				// Die gemeinsamen Böen von Gras und Büschen verstärken den Ausschlag.
+				// Im Sturm bleibt die Windneigung unter 0,79 der Halmlänge.
+				wv = 1.1 * wv + 0.6 * boeen(w, wind, TIME);
 			}
 			vec2 neigung = nl * UV.x + wv;
 			vec2 q = fuss + neigung * h;

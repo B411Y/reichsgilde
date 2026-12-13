@@ -6,7 +6,7 @@ Aus den Stationen 3, 8 und 10 der Shaderprobe vom 13.12.2026 (Stand `7e7df5ae`).
 |---|---|---|---|---|
 | 3 | [hex.gdshaderinc](https://godotshaders.com/shader/stochastic-hex-tiling-mikkelsens-adaptation/) | nodding_sloth | MIT | Gleiche Gewichte für Farbe, Höhe, Normale und Rauheit. Ganzzahliger Hash und Weltprojektion der Geländekacheln. |
 | 8 | [felsrand.gdshaderinc](https://godotshaders.com/shader/terrain-mesh-blending-godot-4-3/) | waffleawt / kmitt91 | MIT | Schmaler Übergang im deckenden Felsmaterial mit Bodenatlas, Geländeabstand und nach Steinhöhe begrenztem Saum. |
-| 10 | [wind.gdshaderinc](https://godotshaders.com/shader/wind-area-effect/) | Maaack | CC0 | Zwei wandernde Rauschproben für Gras und Büsche, Wetterrichtung, feste Wurzeln und lokale Biegung der MultiMeshes. |
+| 10 | [wind.gdshaderinc](https://godotshaders.com/shader/wind-area-effect/) | Maaack | CC0 | Zwei wandernde Wellen für Gras und Büsche, Wetterrichtung, feste Wurzeln und lokale Biegung der MultiMeshes. |
 
 ## Hinweise der Quellseiten im Wortlaut
 
