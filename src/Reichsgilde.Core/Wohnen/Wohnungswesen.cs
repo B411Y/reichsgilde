@@ -270,7 +270,7 @@ public sealed partial class Wohnungswesen
         if (Daten is not { } d || d.Stueck(kennung) is not { } e) return $"Für das Wohnhaus gibt es kein Stück „{kennung}“.";
         if (e.Vorhanden == "Hausapotheke") return "Die Hausapotheke hat jedes Haus – Kräuterschnaps kauft man am Markt.";
         if (e.Vorhanden == "Hauswaechter")
-            return k.Hauswaechter ? $"{k.Inhaber} hat schon einen Hauswächter." : null; // eingestellt wird er mit „Hauswächter“
+            return k.Hauswaechter ? $"{k.Inhaber} hat schon einen Hauswächter." : HauswaechterVerboten();
         if (k.WohnhausEinrichtung.Contains(kennung)) return $"{k.Inhaber} hat schon: {e.Name}.";
         var stufe = k.WohnhausStufe + 1;
         if (stufe < e.AbStufe) return $"{e.Name} passt erst in ein {d.Stufen[e.AbStufe - 1].Name} – {k.Inhaber} wohnt im {d.Stufen[k.WohnhausStufe].Name}.";
@@ -310,7 +310,7 @@ public sealed partial class Wohnungswesen
     public Einrichtungsbaum Baum(Konto k)
     {
         if (Daten is not { } d || d.Einrichtung.Count == 0) return new Einrichtungsbaum(Array.Empty<string>(), 3, k.WohnhausStufe + 1, Array.Empty<BaumStueck>());
-        var spalten = d.Spalten.Count > 0 ? d.Spalten : d.Einrichtung.Select(e => e.Spalte ?? "").Distinct().ToList();
+        var spalten = d.Spalten.Count > 0 ? d.Spalten : Einrichtungsbaum.Hausspalten;
         var stufe = k.WohnhausStufe + 1;
         return new Einrichtungsbaum(spalten, Math.Min(3, d.Stufen.Count), stufe, d.Einrichtung.Select(e =>
         {
@@ -318,7 +318,7 @@ public sealed partial class Wohnungswesen
             var verboten = da ? null : EinrichtungVerboten(k, e.Kennung);
             var gesperrt = stufe < e.AbStufe || (e.Voraussetzung is { } v && d.Stueck(v) is { } vor && !HatEinrichtung(k, vor));
             var jaehrlich = e.Vorhanden == "Hauswaechter";
-            var preis = jaehrlich ? _w.Daten.Gauner?.WaechterKosten ?? 0 : e.Preis;
+            var preis = jaehrlich ? _w.Daten.Gauner?.WaechterKosten ?? 0 : _w.Baupreis(k, e.Preis);
             var mehr = MehrgewinnJeJahr(k, e.Kennung);
             var text = e.Vorhanden switch
             {
@@ -326,22 +326,24 @@ public sealed partial class Wohnungswesen
                 "Hauswaechter" => "Einbruch und Brand am Wohnhaus halb so oft, mehr Zeugen – Lohn im Jahr",
                 _ => e.Wirkung.Text(),
             };
-            return new BaumStueck(e.Kennung, e.Name, e.Spalte ?? spalten.FirstOrDefault() ?? "", e.AbStufe, preis, e.Voraussetzung, text,
+            return new BaumStueck(e.Kennung, e.Name, Einrichtungsbaum.Spalte(e, spalten), e.AbStufe, preis, e.Voraussetzung, text,
                 da ? Baumzustand.Gekauft : verboten is null ? Baumzustand.Kaufbar : gesperrt ? Baumzustand.Gesperrt : Baumzustand.NichtJetzt,
-                verboten, mehr, mehr > 0 ? e.Preis / mehr : null, jaehrlich, e.Vorhanden);
+                verboten, mehr, mehr > 0 ? preis / mehr : null, jaehrlich, e.Vorhanden);
         }).ToList());
     }
+
+    private string? HauswaechterVerboten() => Daten is null || _w.Daten.Gauner?.Wohnhaus is null
+        ? "In dieser Stadt bricht niemand in Wohnhäuser ein – ein Hauswächter wäre umsonst." : null;
 
     /// <summary>Befehl „Hauswächter“: einstellen oder entlassen. Er kostet im Jahr so viel wie ein Wächter im Betrieb.</summary>
     internal Befehlsergebnis HauswaechterSetzen(Konto k, bool angestellt)
     {
-        if (Daten is null || _w.Daten.Gauner?.Wohnhaus is null)
-            return Befehlsergebnis.Abgelehnt("In dieser Stadt bricht niemand in Wohnhäuser ein – ein Hauswächter wäre umsonst.");
+        if (HauswaechterVerboten() is { } grund) return Befehlsergebnis.Abgelehnt(grund);
         if (k.Hauswaechter == angestellt)
             return Befehlsergebnis.Ok($"{k.Inhaber} hat {(angestellt ? "schon einen" : "keinen")} Hauswächter.");
         k.Hauswaechter = angestellt;
         return Befehlsergebnis.Ok(angestellt
-            ? $"{k.Inhaber} stellt einen Hauswächter ein ({Zahlenformat.Ganz(_w.Daten.Gauner.WaechterKosten)} {_w.Daten.Allgemein.Waehrung} im Jahr)."
+            ? $"{k.Inhaber} stellt einen Hauswächter ein ({Zahlenformat.Ganz(_w.Daten.Gauner!.WaechterKosten)} {_w.Daten.Allgemein.Waehrung} im Jahr)."
             : $"{k.Inhaber} entlässt den Hauswächter.");
     }
 
