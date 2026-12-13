@@ -6,7 +6,7 @@ namespace Reichsgilde;
 
 /// <summary>
 /// „Neue Partie“, Schritt 2 „Oberhaupt“ (Charaktereditor, Entscheidung 02.12.2026): Geschlecht und Vorname, links der 3D-Kopf, rechts die Reiter
-/// „Gesicht“, „Haut“ (<see cref="CharaktereditorAnzeige"/>) und „Porträt“ (die bisherige Wahl fürs gemalte 2D-Porträt: fünf Gesichter, Haar- und Augenfarbe –
+/// „Gesicht“, „Haut“, „Bart“ (<see cref="CharaktereditorAnzeige"/>) und „Porträt“ (die bisherige Wahl fürs gemalte 2D-Porträt: fünf Gesichter, Haar- und Augenfarbe –
 /// sie bleibt, bis es 3D-Porträts gibt). „Partie beginnen“ liegt hier. Aussehen und Maße stehen im Thema <c>editor_thema.tres</c> (<see cref="EditorStil"/>).
 /// </summary>
 public partial class Hauptmenue
@@ -44,6 +44,7 @@ public partial class Hauptmenue
         portraetScroll.AddChild(PortraetReiter());
         _editor.Reiter.AddChild(portraetScroll); // jede Seite im festen Rahmen der Reiter, notfalls rollt sie (die Tafel springt beim Reiterwechsel nicht)
 
+        _editor.Reiter.MoveChild(portraetScroll, 2); // Porträt behält seine bisherige Nummer für --editorreiter=2
         _editorFehler = EditorStil.Text(spalte, "", "EdFehler", "hinweis_breite");
         var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Theme = EditorStil.Thema, ThemeTypeVariation = "EdZeile" };
         spalte.AddChild(knoepfe);
@@ -117,7 +118,7 @@ public partial class Hauptmenue
         if (EditorOption("editorbart") is { } bart) _editor.BartAusOption(bart);
         if (EditorOption("editorreiter") is { } reiter)
         {
-            var index = reiter.ToLowerInvariant() switch { "gesicht" => 0, "haut" => 1, "porträt" or "portraet" => 2, _ => int.TryParse(reiter, out var n) ? n : 0 };
+            var index = reiter.ToLowerInvariant() switch { "gesicht" => 0, "haut" => 1, "porträt" or "portraet" => 2, "bart" => 3, _ => int.TryParse(reiter, out var n) ? n : 0 };
             _editor.Reiter.CurrentTab = Math.Clamp(index, 0, _editor.Reiter.GetTabCount() - 1);
         }
         if (EditorOption("editordrehung") is { } drehung)

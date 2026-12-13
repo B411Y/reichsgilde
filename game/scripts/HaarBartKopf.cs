@@ -19,16 +19,6 @@ public sealed partial class HaarBartKopf : Node3D
 
     private Node3D? _baustein;
 
-    /// <summary>Haarfarben der Werkstatt (Tasten 1 bis 4) bzw. <c>#rrggbb</c>; unbekannt = Dunkelbraun. Für Prüfbilder und Startoptionen.</summary>
-    public static Color Farbe(string name) => name.ToLowerInvariant() switch
-    {
-        "rot" => new Color(0.62f, 0.20f, 0.07f),
-        "blond" => new Color(0.80f, 0.62f, 0.32f),
-        "grau" => new Color(0.60f, 0.60f, 0.60f),
-        { } h when h.StartsWith('#') && Color.FromString(h, new Color(-1f, 0f, 0f)).R >= 0f => Color.FromString(h, Colors.Black),
-        _ => new Color(0.459f, 0.240f, 0.109f),
-    };
-
     private double _messZeit, _messGpu, _messCpu;
     private int _messAnzahl;
     private bool _messGeschrieben;
@@ -53,6 +43,9 @@ public sealed partial class HaarBartKopf : Node3D
 
     /// <summary>Kennung des gebauten Barts (leer = keiner).</summary>
     public string Kennung { get; private set; } = "";
+
+    /// <summary>Unterkante langer Bärte in Metern im Kopfraum der Werkstatt, einschließlich Zöpfen.</summary>
+    public float? Unterkante { get; private set; }
 
     /// <summary>Ob TressFX in diesem Spiel geladen ist.</summary>
     public static bool TressfxDa => ClassDB.ClassExists("TressFXHair");
@@ -98,7 +91,7 @@ public sealed partial class HaarBartKopf : Node3D
         if (string.IsNullOrEmpty(kennung)) return false;
         if (!TressfxDa) { Melden("[haar] TressFX fehlt (game/addons/tressfx, tools/tressfx_holen.sh): Bärte werden nicht gezeigt"); return false; }
         var d = Daten();
-        if (d is null || Eintrag(kopf, kennung) is null)
+        if (d is null || Eintrag(kopf, kennung) is not { } rezept)
         {
             Melden($"[haar] Für Kopf „{kopf}“ gibt es keinen Bart „{kennung}“ in haar_baerte.json");
             return false;
@@ -110,10 +103,11 @@ public sealed partial class HaarBartKopf : Node3D
         baustein.Name = "HaarBart";
         AddChild(baustein);
         var stand = d.RootElement.TryGetProperty("datenstand", out var s) ? s.GetInt32() : 1;
-        var ok = baustein.Call("bauen", Json(kopfDaten), Json(kopfDaten.GetProperty("baerte").GetProperty(kennung)), stand, haut is null ? new Variant() : haut, farbe).AsBool();
+        var ok = baustein.Call("bauen", Json(kopfDaten), Json(rezept), stand, haut is null ? new Variant() : haut, farbe).AsBool();
         if (!ok) { baustein.QueueFree(); return false; }
         _baustein = baustein;
         Kennung = kennung;
+        Unterkante = rezept.TryGetProperty("unterkante_m", out var y) ? y.GetSingle() : null;
         // Startoption --haarwert=name:zahl,… (Abstimmung der Strähnen-Materialien ohne Neubau, wie in der Testszene --haartest)
         var w = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--haarwert=", StringComparison.Ordinal));
         if (w is not null)
@@ -134,6 +128,7 @@ public sealed partial class HaarBartKopf : Node3D
             _baustein = null;
         }
         Kennung = "";
+        Unterkante = null;
     }
 
     /// <summary>Haarfarbe (sRGB) für Bart, Zöpfe und Decal dieser einen Figur (Instanzparameter, kein globaler).</summary>
