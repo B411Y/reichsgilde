@@ -7,7 +7,7 @@ namespace Reichsgilde;
 /// Die Löschkette beim Blitzschlag (Teil der <c>partial class Stadtansicht</c>): <b>nur Darstellung</b>, der Kern weiß davon nichts – ob und wie lange
 /// es brennt, entscheidet er allein (<see cref="Blitzwesen"/>).
 ///
-/// Brennt ein Haus, laufen 6–15 Leute aus der Nähe herbei (eigene Figuren, die Passanten des Kerns gehen ihren Weg weiter): Sie kommen über die
+/// Brennt ein Haus, laufen 8–15 Leute aus der Nähe herbei (Passanten, bei Bedarf ergänzt): Sie kommen über die
 /// Gassen von Knoten 25–70 m entfernt, stellen sich in einer Reihe zwischen Wasser und Haus auf – vom Brunnen des nächsten Marktes oder vom
 /// Ufer des nächsten Flusses, ist das Wasser weiter als die Kette reicht, steht sie am Haus und die Eimer kommen von hinten – und reichen Eimer von
 /// Hand zu Hand; die vorderen zwei schütten. Ist das Feuer aus, gehen alle zurück und verschwinden dort, wo sie herkamen. Die Eimer
@@ -33,6 +33,7 @@ public partial class Stadtansicht
         public Passant? Passant { get; init; }
         /// <summary>Wasserspritzer beim Schütten (nur bei den Schüttern, ein Zeichenaufruf).</summary>
         public Wasserspritzer? Spritzer { get; set; }
+        public Node3D? Trageeimer;
         public required Vector3 Herkunft { get; init; }
         public required Vector3 Platz { get; init; }
         /// <summary>Blickrichtung am Platz (Winkel um die Hochachse).</summary>
@@ -165,6 +166,10 @@ public partial class Stadtansicht
                 h.Spritzer = new Wasserspritzer { Name = "Spritzer", Visible = false, Position = new Vector3(0, 1.05f, 0.35f), Scale = new Vector3(1f, 1f, 2.2f) };
                 h.Knoten.AddChild(h.Spritzer);
             }
+            // Eimer am rechten Arm auf dem Hinweg. Er gehört der Kette, auch bei geliehenen Figuren.
+            h.Trageeimer = EimerBauen(wurzel, voll: false);
+            h.Trageeimer.Visible = false;
+            h.Trageeimer.Scale = Vector3.One * 1.45f;
             lk.Helfer.Add(h);
         }
         for (var i = 0; i < 2 * Math.Max(1, glieder / 2); i++)
@@ -187,7 +192,7 @@ public partial class Stadtansicht
     /// <summary>Die sichtbaren Passanten 12–90 m um das Haus, die nächsten zuerst (höchstens <paramref name="anzahl"/>); wer gerade in einer anderen Löschkette steht, zählt nicht.</summary>
     private List<Passant> PassantenFuerKette(Vector3 haus, int anzahl) =>
         _passanten.Values
-            .Where(p => !p.Eingezogen && p.Figur is not null && p.Knoten.Visible && IsInstanceValid(p.Knoten) && p.Knoten.IsInsideTree())
+            .Where(p => !p.Eingezogen && p.Figur is not null && IsInstanceValid(p.Knoten) && p.Knoten.Visible && p.Knoten.IsInsideTree())
             .Select(p => (P: p, D: new Vector2(p.Knoten.Position.X - haus.X, p.Knoten.Position.Z - haus.Z).Length()))
             .Where(x => x.D is > 12f and < 90f)
             .OrderBy(x => x.D).Take(anzahl).Select(x => x.P).ToList();
@@ -209,6 +214,8 @@ public partial class Stadtansicht
         var pfad = new List<Vector3> { von };
         if (a >= 0 && b >= 0 && a != b) pfad.AddRange(_netz.Pfad(a, b));
         pfad.Add(nach);
+        if (!MarktV2 && BeruehrtPlatz(pfad))
+            pfad = UeberDenPlatz(pfad, h.Passant?.Nummer ?? 0);
         h.Pfad = pfad.Select(p => new Vector3(p.X, 0, p.Z)).ToArray();
         h.Laenge = Gassennetz.Laenge(h.Pfad);
         h.Strecke = 0;
@@ -256,12 +263,20 @@ public partial class Stadtansicht
         var alleFort = true;
         foreach (var h in lk.Helfer)
         {
+            // Einwohner können während eines langen Brandes wegziehen.
+            if (!IsInstanceValid(h.Knoten))
+            {
+                if (h.Trageeimer is { } eimerFort) eimerFort.Visible = false;
+                h.Stand = 3;
+                continue;
+            }
             if (!brennt && h.Stand < 2)
             {
                 h.Stand = 2; // das Feuer ist aus: zurück, wo sie herkam
                 HelferPfad(h, h.Knoten.Position, h.Herkunft);
             }
             if (h.Stand == 3) continue;
+            if (h.Trageeimer is { } getragen && h.Stand != 0) getragen.Visible = false;
             alleFort = false;
             if (h.Passant is not null && h.Figur is { } pf)
             {
@@ -289,6 +304,11 @@ public partial class Stadtansicht
             var r = weiter - hier;
             if (r.LengthSquared() > 1e-6f) h.Knoten.Rotation = new Vector3(0, Mathf.Atan2(r.X, r.Z), 0);
             h.Knoten.Position = AufFuss(hier);
+            if (eilig && anteil < 1 && h.Trageeimer is { } eimer)
+            {
+                eimer.Visible = true;
+                eimer.Position = h.Knoten.Position + h.Knoten.Basis * new Vector3(0.43f, 0.51f, 0.1f * Mathf.Sin(h.Strecke * 4f));
+            }
             if (h.Figur is { } figur)
             {
                 BewegungSetzen(figur, eilig ? "Eilen" : "Gehen", tempo / figur.Beinfaktor); // Schritt passend zum Tempo (wie die Streife)
@@ -298,6 +318,7 @@ public partial class Stadtansicht
             if (h.Stand == 0)
             {
                 h.Stand = 1;
+                if (h.Trageeimer is { } abgegeben) abgegeben.Visible = false;
                 h.Knoten.Position = h.Platz;
                 h.Knoten.Rotation = new Vector3(0, h.Blick, 0);
             }

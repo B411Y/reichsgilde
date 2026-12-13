@@ -56,9 +56,10 @@ public partial class Stadtansicht
 
     private readonly Dictionary<Blitzeinschlag, Blitzansicht> _blitze = new(ReferenceEqualityComparer.Instance);
 
-    /// <summary>Der Einschlag des Kerns, der genau zu dieser Spielminute ein Feuer entfachte – oder null.</summary>
-    private Blitzeinschlag? BlitzUm(long start) =>
-        _simulation?.Wirtschaft?.Blitz is { IstAktiv: true } b ? b.Einschlaege.LastOrDefault(e => e.Minute == start) : null;
+    /// <summary>Der Einschlag des Kerns, der zu dieser Spielminute genau dieses Gebäude entzündete – oder null.</summary>
+    private Blitzeinschlag? BlitzUm(string kennung, long start) =>
+        _simulation?.Wirtschaft?.Blitz is { IstAktiv: true } b ? b.Einschlaege.LastOrDefault(e => e.Minute == start &&
+            kennung == (e.Ziel.Betrieb?.Name ?? (e.Ziel.Bewohner is { } k ? WohnhausKennung(k) : "blitz:" + e.Ziel.Kennung))) : null;
 
     /// <summary>Der jüngste Einschlag dieses Jahres in diese Werkstatt – oder null.</summary>
     private Blitzeinschlag? BlitzBrandIn(Betrieb betrieb) =>
@@ -92,7 +93,7 @@ public partial class Stadtansicht
             if (a.Hier && a.Zeile is { } zeilenhaus && IsInstanceValid(zeilenhaus.Wurzel))
             {
                 var kennung = "blitz:" + e.Ziel.Kennung;
-                if (!_braende.ContainsKey(kennung) && BrandLaeuft(e.Minute, jetzt) && jetzt < e.BrandEnde)
+                if (!_braende.ContainsKey(kennung) && e.BrenntUm(jetzt))
                     BrandAnbringen(kennung, zeilenhaus, e.Minute, a.Anker);
                 if (!a.Russ && jetzt >= e.Minute)
                 {
@@ -103,7 +104,7 @@ public partial class Stadtansicht
             if (a.Hier && a.Modell is { } modell && IsInstanceValid(modell.Wurzel))
             {
                 var kennung = "blitz:" + e.Ziel.Kennung;
-                if (!_braende.ContainsKey(kennung) && BrandLaeuft(e.Minute, jetzt) && jetzt < e.BrandEnde)
+                if (!_braende.ContainsKey(kennung) && e.BrenntUm(jetzt))
                     BrandAnbringen(kennung, modell, e.Minute);
                 if (!a.Russ && jetzt >= e.Minute)
                 {

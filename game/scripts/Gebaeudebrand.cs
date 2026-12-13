@@ -93,13 +93,15 @@ public static class BrandVerlauf
 /// <item><b>Ablauf</b>: <see cref="Setzen"/> bekommt den Stand (<see cref="BrandVerlauf"/>) und lässt jede Stelle bei ihrer Schwelle anspringen und weich
 /// wachsen; nach dem Ende der Flammen glühen Öffnungen und Flecken weiter.</item>
 /// </list>
-/// Alles hängt an diesem Knoten; er gehört ins Modell (geht mit ihm). Keine Grafikstufen: dieselbe Fassung überall.
+/// Alles hängt an diesem Knoten; er gehört ins Modell (geht mit ihm). Ab Mittel ein Volumen am Hauptdach und an bis zu zwei Fenstern.
 /// </summary>
 public sealed partial class Gebaeudebrand : Node3D
 {
     private sealed class Stelle
     {
         public Feuer? Feuer;
+        public float Mass, Phase;
+        public Brandvolumen? Volumen;
         public MeshInstance3D? Flaeche;     // Öffnung (Fenster) oder Brandfleck (Dach)
         public float Schwelle;
         public float Staerke = -1f;
@@ -107,6 +109,7 @@ public sealed partial class Gebaeudebrand : Node3D
         public float Glutanteil = 1f;
     }
 
+    private Voreinstellung? _stufe;
     private readonly List<Stelle> _stellen = new();
     private ShaderMaterial _fleck = null!, _oeffnung = null!;
     private BrandStand _stand = new(0, 0, 0, 0, "Anfang");
@@ -139,7 +142,7 @@ public sealed partial class Gebaeudebrand : Node3D
         var brand = new Gebaeudebrand { Name = "Brand" };
         brand._fleck = Material(0);
         brand._oeffnung = Material(1);
-        brand._stellen.AddRange(Enumerable.Empty<Stelle>());
+
         for (var k = 0; k < fenster.Count; k++) brand.FensterBauen(fenster[k], k, saat, mitLicht && k < 2);
         for (var k = 0; k < dach.Count; k++) brand.DachBauen(dach[k], k, saat, mitLicht && k < 3);
         return brand;
@@ -157,7 +160,7 @@ public sealed partial class Gebaeudebrand : Node3D
         var basis = WandBasis(a.Normale);
         var phase = (Hash(saat, k * 7 + 1) & 0xFFFF) / 65535f;
         var groesse = Mathf.Clamp(a.Breite / 0.9f, 0.75f, 1.5f);
-        var stelle = new Stelle { Fenster = true, Schwelle = 0.02f + 0.06f * k };
+        var stelle = new Stelle { Fenster = true, Mass = k < 2 ? groesse * 0.24f : 0f, Phase = phase, Schwelle = 0.02f + 0.06f * k };
         // Die Öffnung: ein glühender Innenraum in der Scheibe (knapp davor), die Flamme schlägt oben und vor der Wand heraus
         var offen = new MeshInstance3D
         {
@@ -181,7 +184,7 @@ public sealed partial class Gebaeudebrand : Node3D
     {
         var phase = (Hash(saat, k * 13 + 5) & 0xFFFF) / 65535f;
         var n = a.Normale.LengthSquared() > 1e-6f ? a.Normale.Normalized() : Vector3.Up;
-        var stelle = new Stelle { Fenster = false, Schwelle = 0.30f + 0.07f * k, Glutanteil = k == 0 ? 1f : 0.75f };
+        var stelle = new Stelle { Fenster = false, Mass = k == 0 ? 0.8f * a.Groesse : 0f, Phase = phase, Schwelle = 0.30f + 0.07f * k, Glutanteil = k == 0 ? 1f : 0.75f };
         var art = k == 0 ? FeuerVorgabe.Dachbrand : FeuerVorgabe.Dachherd;
         var feuer = Feuer.Neu(art, licht, phase, a.Groesse);
         feuer.Ausrichtung = FeuerAusrichtung.Hochachse;
@@ -205,9 +208,21 @@ public sealed partial class Gebaeudebrand : Node3D
     private static float Weich(float x) { x = Mathf.Clamp(x, 0f, 1f); return x * x * (3f - 2f * x); }
 
     /// <summary>Stellt den Brand auf diesen Stand: Flammen wachsen je Stelle über ihre Schwelle, Glut, Rauch und Licht folgen.</summary>
-    public void Setzen(BrandStand s)
+    public void Setzen(BrandStand s, Vector3? sonne = null)
     {
         _stand = s;
+        var stufe = Brandvolumen.Stufe;
+        if (_stufe != stufe)
+        {
+            _stufe = stufe;
+            foreach (var st in _stellen)
+            {
+                if (st.Mass <= 0f || st.Feuer is not { } feuer) continue;
+                st.Volumen?.Abbauen();
+                st.Volumen = Brandvolumen.Bauen(this, feuer.Position, st.Mass, st.Phase, st.Fenster);
+                feuer.VolumenSetzen(st.Volumen != null);
+            }
+        }
         foreach (var m in new[] { _fleck, _oeffnung })
         {
             m.SetShaderParameter("zeit", (float)Feuer.Zeit);
@@ -241,6 +256,11 @@ public sealed partial class Gebaeudebrand : Node3D
                 feuer.LichtFaktor = s.Licht * (st.Fenster ? 1f : 1f);
                 // Rauch: aus dem Fenster dünn, ehe die Flamme da ist; schwächer, wenn nur noch Glut ist
                 var rauch = (st.Fenster ? s.Rauch * Mathf.Clamp(0.3f + f, 0f, 1f) * (fensterNr < 2 ? 1f : 0.6f) : s.Rauch * Mathf.Clamp(0.25f + 0.75f * Mathf.Max(f, s.Glut * 0.3f), 0f, 1f)) * nah * tag * (1f + 0.3f * nass);
+                if (st.Volumen is { } volumen)
+                {
+                    volumen.Setzen(f * (1f - 0.3f * nass), rauch, gross * fern, sonne ?? Vector3.Up);
+                    rauch = 0f;
+                }
                 if (Mathf.Abs(feuer.RauchStaerke - rauch) > 0.01f) feuer.RauchStaerke = rauch;
             }
             if (st.Flaeche is { } flaeche)

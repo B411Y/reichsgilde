@@ -131,6 +131,15 @@ public partial class Feuer : Node3D
     private readonly List<MeshInstance3D> _flammen = new();   // Zungen und Glutbett
     private float _rauchStaerke = 1f;
     private bool _flammeAn = true;
+    private bool _volumen;
+
+    // Die Volumen ersetzen nur die Flammenflächen. Licht und Funken folgen weiter FlammeAn.
+    internal void VolumenSetzen(bool an)
+    {
+        if (_volumen == an) return;
+        _volumen = an;
+        foreach (var m in _flammen) m.Visible = _flammeAn && !an;
+    }
     private Kaminrauch? _kaminrauch;
     private readonly List<int> _kaminNr = new();   // die Plätze im Rauch der Stadt (Brand: mehrere Schichten)
     private bool _kaminBereit;
@@ -353,7 +362,7 @@ public partial class Feuer : Node3D
         set
         {
             _flammeAn = value;
-            foreach (var m in _flammen) m.Visible = value;
+            foreach (var m in _flammen) m.Visible = value && !_volumen;
             if (_licht is not null) _licht.Visible = value;
         }
     }
