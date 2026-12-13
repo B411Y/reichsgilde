@@ -36,6 +36,9 @@ public sealed class EditorWahl
     public Bartfarbe? EigeneBartfarbe { get; set; }
     public Bartfarbe Bartton => EigeneBartfarbe ?? Haarfarbe;
 
+    /// <summary>Der Bart folgt auch künftigen Änderungen der Haargene.</summary>
+    public void BartWieHaar() => EigeneBartfarbe = null;
+
     /// <summary>Reihenfolge der Vorlage, unabhängig von der Reihenfolge der Eingaben.</summary>
     public IReadOnlyList<Genwert> Gene => _gene.Select(g => new Genwert(g.Kennung, Werte[g.Kennung])).ToList();
 

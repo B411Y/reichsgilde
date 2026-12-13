@@ -11,6 +11,7 @@ public partial class CharaktereditorAnzeige
     private Label _bartHinweis = null!;
     private ColorRect _haarMuster = null!;
     private ColorRect? _bartMuster;
+    private Button? _bartWieHaar;
     private HSlider? _bartHell, _bartRot;
     private string _bartKopf = "";
     private Color? _prueffarbe;
@@ -20,6 +21,7 @@ public partial class CharaktereditorAnzeige
         UiHilfe.KinderEntfernen(_bartSeite);
         _bartKnoepfe.Clear();
         _bartMuster = null;
+        _bartWieHaar = null;
         _bartHell = _bartRot = null;
         _prueffarbe = null;
         _bartHinweis = EditorStil.Text(_bartSeite, "", "EdHinweis");
@@ -120,6 +122,11 @@ public partial class CharaktereditorAnzeige
         if (bart)
         {
             (_bartHell, _bartRot) = (h, r);
+            _bartWieHaar = EditorStil.Knopf(titel, "Bart wie Haar", () =>
+            {
+                Wahl.BartWieHaar();
+                HaarfarbenZeigen();
+            }, "EdBartKnopf", "Der Bart folgt wieder der Haarfarbe. Alle anderen Einstellungen bleiben erhalten.", breite: "");
             EditorStil.Text(eltern, "Die Bartfarbe folgt der Haarfarbe, bis ihr sie selbst ändert.", "EdHinweis")
                 .AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }
@@ -157,6 +164,7 @@ public partial class CharaktereditorAnzeige
         var ton = Wahl.Bartton;
         var farbe = _prueffarbe ?? HaarFarbe.AusWerten(ton);
         if (_bartMuster != null) _bartMuster.Color = farbe;
+        if (_bartWieHaar != null) _bartWieHaar.Disabled = Wahl.EigeneBartfarbe is null && _prueffarbe is null;
         _bartHell?.SetValueNoSignal(ton.Helligkeit);
         _bartRot?.SetValueNoSignal(ton.Rot);
         return farbe;

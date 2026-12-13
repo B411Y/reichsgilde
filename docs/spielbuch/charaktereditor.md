@@ -38,6 +38,7 @@ In der **3D-Vorschau** seht ihr bisher den Vollbart mit Goldzöpfen und den Kurz
 - **Wer Bart trägt:** die Männer der Menschen, Zwerge und Halblinge und von den Frauen nur die Zwerginnen. Wer Bart tragen darf, wählt jeden Bart der Liste, Zwerginnen also auch die Männerbärte und Männer auch den Zwerginnen-Kurzbart. Elben tragen nie Bart, weder Männer noch Frauen. „Kein Bart“ geht für alle.
 - **Die Bärte:** Vollbart mit Goldzöpfen, Kurzbart, Bartzopf, Gabelbart, Menschen-Vollbart, Schnurrbart, Menschen-Kurzbart, Kinnbart, Halbling-Kurzbart, Halbling-Koteletten und Zwerginnen-Kurzbart.
 - **Haarfarbe und Bartfarbe** haben je zwei Regler für Helligkeit und Rotanteil. Die Farbfelder zeigen euch die Töne im Rahmen eures Volkes. Die Bartfarbe folgt der Haarfarbe, bis ihr einen der Bartfarbregler bewegt. Das gemalte Porträt hat seine eigene Haarfarbe.
+- Mit **„Bart wie Haar“** folgt die Bartfarbe wieder der Haarfarbe, auch wenn ihr diese später ändert. Bartform, Wuchs und alle übrigen Einstellungen bleiben erhalten. Ist der Knopf grau, folgt der Bart bereits dem Haar.
 - **Bartwuchs** wird vererbt. Der Regler verändert weder die gewählte Form noch die Länge in der Vorschau.
 - Bart und Bartfarbe gehören nur dem eigenen Charakter; Kinder erben sie nicht. Alle anderen Figuren bekommen ihren Bart weiter aus dem Erbgut.
 
@@ -74,7 +75,6 @@ In der **3D-Vorschau** seht ihr bisher den Vollbart mit Goldzöpfen und den Kurz
 
 Nicht vom Nutzer bestätigt:
 
-- „Bart wie Haar“ als Schalter.
 - Grau legt sich über die gewählte Haarfarbe.
 - Die KI würfelt nur natürliche Töne.
 - Verschiedenfarbige Augen.
