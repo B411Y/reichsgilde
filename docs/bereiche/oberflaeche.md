@@ -400,3 +400,14 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Hochformat | Untereinander stehen Vorschau (`vorschau_hoehe_schmal`) und Reiter (`blatt_hoehe_schmal`) niedriger; „Zurück“ und „Partie beginnen“ liegen ohne Rollen im Bild (1224×2860); bei 1200×675 rollt die Tafel. | 03.12.2026 |
 | Tooltip am Rand | Würde der Tooltip am Regler unter der Hand liegen, steht er über dem Regler. | 03.12.2026 |
 | `--portraets` | Kein Fehler im Code: Mit `--charaktereditor=2` hält es Volk, Geschlecht und Regler; ohne diese Option setzt der Editor zurück (jetzt in `STARTOPTIONEN.md`). | 03.12.2026 |
+
+### Haar H4 (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auswahl | Im Reiter „Bart“ stehen zuerst „Kein Bart“ und die Vorschläge für Volk und Geschlecht, dann alle elf Formen in Katalogreihenfolge. Beide Listen markieren dieselbe Wahl. Das gemalte Porträt bleibt eigenständig. | 13.12.2026 |
+| Z-1 | Nur die Kernregel sperrt Einträge. Elben und Menschen- und Halblingfrauen sehen die Formen grau mit dem Grund aus dem Kern. Zwerginnen sowie Männer der Menschen, Zwerge und Halblinge können jede Form speichern. Die Haarfarbe ist für alle verfügbar. | 13.12.2026 |
+| Vorschau | H3 zeigt auf Zwerg, Mann, Kopf 1 den Vollbart mit Goldzöpfen und den Kurzbart. Bei fehlender Vorschau bleibt die Wahl erhalten. Der Hinweis steht über der Liste. Ein Farbwechsel färbt Strähnen, Zöpfe und Haut-Decal ohne Neubau. | 13.12.2026 |
+| Werte | Die Bartfarbe folgt zunächst den Haargenen und wird mit der ersten eigenen Änderung unabhängig. Helligkeit und Rotanteil liegen im Volksrahmen. Nur das sichtbare Wuchsgen geht mit, die Länge ist kein eigener Katalogwert. Übergabe mit `NeuePartie` wie in H2. | 13.12.2026 |
+| Farben | Dunkelbraun heller, Rot und Blond gedämpft über die Farbtafel in `HaarFarbe.cs`. Kein Filmic in der Vorschau. Größen, Abstände und Knopfzustände stehen in `editor_thema.tres`. | 13.12.2026 |
+| Prüfung | `--editorreiter=bart` oder `3`, zusammen mit `--charaktereditor=2`. Klicktest bei 1080p, 21:9 und Steam Deck sowie Farbabnahme stehen aus. | 13.12.2026 |
