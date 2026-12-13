@@ -13,6 +13,10 @@ render_mode cull_disabled;   // doppelseitig wie die Materialien der GLB
 global uniform float wetter_wind;
 global uniform vec2 wind_richtung;
 
+#include "res://assets/shader/fremd/wind.gdshaderinc"
+uniform bool strauch = false;
+uniform bool halme = false; // Gras mit Blattkarten hat ohne S1 keine Bewegung
+
 uniform vec4 farbe : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -56,22 +60,26 @@ void vertex() {
 	// Biegung: Fuß steif, Krone frei (quadratisch mit der Höhe über dem Boden)
 	float hf = clamp(VERTEX.y / max(hoehe, 0.1), 0.0, 1.0);
 	v_hf = hf;
-	float bieg = hf * hf;
-	float w = clamp(wetter_wind, 0.0, 1.0);
-	float ph = dot(mittelpunkt.xz, vec2(0.23, 0.17));    // je Baum eigene Phase (auch kahle Winterbäume)
-	float t = TIME;
-	float s = sin(t * (0.9 + 1.5 * w) + ph) * 0.65 + sin(t * 2.3 + ph * 1.7) * 0.35;
-	float hohe_welt = hoehe * maszstab;
-	float amp = hohe_welt * (0.006 + 0.085 * w * w) * bieg;
-	vec2 r = normalize(wind_richtung + vec2(0.0001));
-	// Neigung mit dem Wind (stärker bei Wind), dazu Wiegen vor und zurück und ein wenig quer
-	vec3 aus = vec3(r.x, 0.0, r.y) * (s * 0.7 + w * 1.1) * amp + vec3(-r.y, 0.0, r.x) * sin(t * 1.3 + ph * 2.1) * 0.25 * amp;
-	// feines Flattern: Blätter und Nadeln, je Ecke etwas anders, nur in der Krone
-	float fp = dot(VERTEX, vec3(3.1, 2.3, 2.7)) + ph;
-	vec3 flatter = vec3(sin(t * (7.0 + 5.0 * w) + fp), sin(t * (6.0 + 4.0 * w) + fp * 1.3) * 0.6, cos(t * (8.0 + 5.0 * w) + fp * 0.7))
-		* hohe_welt * (0.002 + 0.016 * w) * flattern * smoothstep(0.25, 0.6, hf);
-	vec3 ges = aus + flatter;
-	VERTEX += transpose(mat3(MODEL_MATRIX)) * ges / (maszstab * maszstab);
+	if ((strauch || halme) && s1_effekte.z > 0.0) {
+		VERTEX += pflanzenwind(VERTEX, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, MODEL_MATRIX, hoehe, TIME);
+	} else if (!halme) {
+		float bieg = hf * hf;
+		float w = clamp(wetter_wind, 0.0, 1.0);
+		float ph = dot(mittelpunkt.xz, vec2(0.23, 0.17));    // je Baum eigene Phase (auch kahle Winterbäume)
+		float t = TIME;
+		float s = sin(t * (0.9 + 1.5 * w) + ph) * 0.65 + sin(t * 2.3 + ph * 1.7) * 0.35;
+		float hohe_welt = hoehe * maszstab;
+		float amp = hohe_welt * (0.006 + 0.085 * w * w) * bieg;
+		vec2 r = normalize(wind_richtung + vec2(0.0001));
+		// Neigung mit dem Wind (stärker bei Wind), dazu Wiegen vor und zurück und ein wenig quer
+		vec3 aus = vec3(r.x, 0.0, r.y) * (s * 0.7 + w * 1.1) * amp + vec3(-r.y, 0.0, r.x) * sin(t * 1.3 + ph * 2.1) * 0.25 * amp;
+		// feines Flattern: Blätter und Nadeln, je Ecke etwas anders, nur in der Krone
+		float fp = dot(VERTEX, vec3(3.1, 2.3, 2.7)) + ph;
+		vec3 flatter = vec3(sin(t * (7.0 + 5.0 * w) + fp), sin(t * (6.0 + 4.0 * w) + fp * 1.3) * 0.6, cos(t * (8.0 + 5.0 * w) + fp * 0.7))
+			* hohe_welt * (0.002 + 0.016 * w) * flattern * smoothstep(0.25, 0.6, hf);
+		vec3 ges = aus + flatter;
+		VERTEX += transpose(mat3(MODEL_MATRIX)) * ges / (maszstab * maszstab);
+	}
 }
 
 void fragment() {

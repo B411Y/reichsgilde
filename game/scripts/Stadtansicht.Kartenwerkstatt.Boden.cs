@@ -179,6 +179,7 @@ public partial class Stadtansicht
         {
             _wsFelsBodenBereich = null;
             var uhrFels = Pinselmessung.Uhr();
+            FelsGelaendeAusschnitt(fb, boden: true); // Bodengewichte am Felsfuß erst nach dem Strich nachführen
             FelsenImBereich(fb);
             Pinselmessung.Dazu("Boden: Schuttsteine der Felsen", uhrFels);
         }

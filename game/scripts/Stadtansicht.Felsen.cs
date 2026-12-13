@@ -102,13 +102,33 @@ public partial class Stadtansicht
         return _felsKaesten[form] = netz.GetAabb();
     }
 
+    /// <summary>Die kleinen gestreuten Felsen haben eine eigene Farbtextur und stehen auf der Bodenhöhe (NaturAufbauen).</summary>
+    private ShaderMaterial? StreufelsStoff(Mesh netz)
+    {
+        if (netz.GetSurfaceCount() != 1 || netz.SurfaceGetMaterial(0) is not BaseMaterial3D { AlbedoTexture: { } farbe } quelle
+            || !BodenShaderLaden() || _bodenTexturen is null) return null;
+        var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/streufels.gdshader") };
+        stoff.SetShaderParameter("felsfarbe", farbe);
+        stoff.SetShaderParameter("felsrauheit", quelle.Roughness);
+        stoff.SetShaderParameter("steinhoehe", netz.GetAabb().Size.Y);
+        stoff.SetShaderParameter("texturen", _bodenTexturen);
+        return stoff;
+    }
+
     /// <summary>Das Fels-Material einer Gesteinsart für die Atlanten einer Form (eins je Art und Modell, für alle Stücke geteilt).</summary>
     private ShaderMaterial FelsStoff(string gestein, string form)
     {
         var wand = FelsModellVon(form) == Felsformen.ModellWand;
         var schluessel = wand ? gestein + "|wand" : gestein;
         if (!_felsStoffe.TryGetValue(schluessel, out var stoff))
+        {
             _felsStoffe[schluessel] = stoff = Gesteinsarten.Material(Gesteinsarten.Nach(gestein), _felsDreiseitig, f1: true, wand: wand); // die Stufe stellt FelsenStufeNachfuehren für alle um
+            if (BodenShaderLaden() && _bodenTexturen is not null)
+            {
+                stoff.SetShaderParameter("texturen", _bodenTexturen);
+                stoff.SetShaderParameter("boden_da", true);
+            }
+        }
         return stoff;
     }
 

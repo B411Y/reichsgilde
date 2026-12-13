@@ -20,6 +20,7 @@
 // Fuß (R1): Die Höhe über dem Gelände kommt aus dem Höhenbild der Felsen (fels_gelaende, Stadtansicht.Felsgelaende.cs) an der Weltlage jedes
 // Bildpunkts – auch bei großen, gekippten Stücken am Hang stimmt sie. In den untersten 0,35–1 m (20 % der Höhe des Stücks, INSTANCE_CUSTOM.y)
 // nimmt der Fels die Farbe des Bodens an (Erde, Schutt der Gesteinsart, Moos), mit ausgefranster Grenze, und am Boden liegt eine dunkle Fuge.
+// Auf Boden Hoch ersetzt der kürzere Texturübergang aus fremd/felsrand.gdshaderinc den Farbsaum.
 // „Im Schatten“: Der Fragment-Shader weiß nicht, ob die Sonne ein Pixel erreicht (das rechnet Godot erst im Licht). Moos wächst
 // deshalb dort, wo im Mittel des Tages Schatten ist: Nordseite (−z), Höhlungen der Struktur, Klüfte und unter Absätzen.
 //
@@ -76,9 +77,10 @@ uniform float fuss_hoehe = 0.8;              // so hoch (m) nimmt der Fels am Fu
 // (eine halbe Zelle vor dem ersten Punkt) und 1 / Ausdehnung in Metern. z = 0: kein Bild (Testszene), dann gilt der Boden unter der Mitte des Stücks.
 global uniform sampler2D fels_gelaende : filter_linear, repeat_disable;
 global uniform vec4 fels_gelaende_feld;
-// Farbe des Schutts der Gesteinsart der Karte (linear, Stadtansicht.Felsboden.cs); boden_gestein_an = 0: Karte ohne Felsen
-global uniform vec3 boden_gestein_schutt;
-global uniform float boden_gestein_an;
+#include "res://assets/shader/fremd/felsrand.gdshaderinc"
+uniform bool boden_da = false;
+global uniform sampler2D fels_boden : filter_linear, repeat_disable;
+varying float v_steinhoehe;
 
 varying vec3 v_welt;
 varying vec3 v_normale;
@@ -116,6 +118,7 @@ void vertex() {
 	}
 	v_ueber = v_welt.y - (MODEL_MATRIX[3].y + INSTANCE_CUSTOM.x);
 	// kleine Steine (Schutt) höchstens 30 % ihrer Höhe, sonst wären sie ganz bodenfarben
+	v_steinhoehe = INSTANCE_CUSTOM.y;
 	v_fuss = INSTANCE_CUSTOM.y > 0.0 ? min(clamp(0.2 * INSTANCE_CUSTOM.y, 0.35, 1.0), 0.3 * INSTANCE_CUSTOM.y) : fuss_hoehe;
 	v_makro = vec2(wertrauschen(v_welt * 0.067 + vec3(3.1, 1.7, 5.3)), wertrauschen(v_welt * 0.017 + vec3(7.7, 2.9, 0.4)));
 }
@@ -139,9 +142,11 @@ void fragment() {
 	// Höhe über dem Gelände an genau diesem Punkt (siehe Kopf); ohne Höhenbild wie bisher
 	float ueber = f1_netz ? v_ueber : 1.0;
 	float fussAn = f1_netz ? 1.0 : 0.0;          // Platzhalter der Testszene ohne Höhenbild: kein Fuß
+	vec2 guv = (p.xz - fels_gelaende_feld.xy) * fels_gelaende_feld.zw;
+	bool im_feld = false;
 	if (fels_gelaende_feld.z > 0.0) {
-		vec2 guv = (p.xz - fels_gelaende_feld.xy) * fels_gelaende_feld.zw;
 		if (guv.x > 0.0 && guv.y > 0.0 && guv.x < 1.0 && guv.y < 1.0) {
+			im_feld = true;
 			ueber = p.y - textureLod(fels_gelaende, guv, 0.0).r;
 			fussAn = 1.0;
 		}
@@ -336,21 +341,43 @@ void fragment() {
 	// Moos und Efeu glätten das Relief (Polster), Flechten liegen flach auf
 	nw = normalize(mix(nw, nf, max(moosMaske, efeuMaske) * 0.6));   // zur Grundform, nicht zur groben Geometrie
 
+	// Ableitungen immer vor der Verzweigung nehmen, auch an der Saumgrenze.
+	vec2 randort = p.xz + n.xz * max(ueber, 0.0);
+	vec2 rand_dx = dFdx(randort);
+	vec2 rand_dy = dFdy(randort);
+	float breite = randhoehe(v_steinhoehe);
+	bool rand_an = boden_da && im_feld && breite > 0.0 && f1_netz;
+
 	// ── Fuß (R1): Bodenfarbe in den untersten fuss_hoehe Metern ── Erde und Schutt der Gesteinsart wechseln fleckig, auf der Nord- und Hangseite
 	// Moos; die Grenze franst mit dem Rauschen aus (statt einer Linie dort, wo das Netz den Boden schneidet). Darunter eine dunkle Fuge.
 	float fuss = 0.0;
 	if (fussAn > 0.0 && ueber < 1.5 * v_fuss + 0.6) {   // nur am Fuß rechnen (einheitlicher Zweig je Stück)
 		float fussRand = ueber + (klumpen - 0.5) * 0.5 * v_fuss + (fleck - 0.5) * 0.2 * v_fuss;
 		fuss = (1.0 - smoothstep(0.0, v_fuss, fussRand)) * fussAn;
-		vec3 schutt = boden_gestein_an > 0.0 ? boden_gestein_schutt : farbe_dunkel.rgb * 0.8;
-		vec3 erde = vec3(0.085, 0.066, 0.046);
-		vec3 fussFarbe = mix(erde, schutt * (0.7 + 0.5 * h), smoothstep(0.35, 0.65, wertrauschen(p * 0.9 + 2.0) * 0.7 + h * 0.3));
-		fussFarbe = mix(fussFarbe, moosFarbe * 0.85, clamp((0.35 + nord + 0.6 * tiefeStueck) * moos, 0.0, 0.75) * smoothstep(0.4, 0.6, klumpen + 0.15));
-		// ganz unten (erstes Drittel) dunkles Grün wie Gras und Moos am Boden, darüber Erde und Schutt
-		fussFarbe = mix(fussFarbe, jahreszeit_wiese(vec3(0.06, 0.085, 0.03)) * (0.8 + 0.4 * h), (1.0 - smoothstep(0.0, 0.35 * v_fuss, fussRand)) * 0.7 * bewuchs);
-		albedo = mix(albedo, fussFarbe, fuss * 0.92 * bewuchs);
+		if (!rand_an) {
+			vec3 schutt = boden_gestein_an > 0.0 ? boden_gestein_schutt : farbe_dunkel.rgb * 0.8;
+			vec3 erde = vec3(0.085, 0.066, 0.046);
+			vec3 fussFarbe = mix(erde, schutt * (0.7 + 0.5 * h), smoothstep(0.35, 0.65, wertrauschen(p * 0.9 + 2.0) * 0.7 + h * 0.3));
+			fussFarbe = mix(fussFarbe, moosFarbe * 0.85, clamp((0.35 + nord + 0.6 * tiefeStueck) * moos, 0.0, 0.75) * smoothstep(0.4, 0.6, klumpen + 0.15));
+			// ganz unten (erstes Drittel) dunkles Grün wie Gras und Moos am Boden, darüber Erde und Schutt
+			fussFarbe = mix(fussFarbe, jahreszeit_wiese(vec3(0.06, 0.085, 0.03)) * (0.8 + 0.4 * h), (1.0 - smoothstep(0.0, 0.35 * v_fuss, fussRand)) * 0.7 * bewuchs);
+			// Der alte Farbsaum reichte bis zu einem Meter hinauf. Mit S1 bleibt nur die Kontaktfuge.
+			albedo = mix(albedo, fussFarbe, fuss * 0.92 * bewuchs);
+		}
 		ao *= mix(1.0, mix(0.55, 1.0, smoothstep(0.0, 0.35, ueber + 0.05)), fussAn);
 		nw = normalize(mix(nw, nf, fuss * 0.5));
+	}
+
+	if (rand_an && ueber < breite && bewuchs > 0.0) {
+		// Gewichte der Bodenkarte (Wiese, Erde, Fels, Kies). Andere Schichten blenden den Saum aus.
+		vec4 g = textureLod(fels_boden, guv - 0.5 * fels_gelaende_feld.zw, 0.0);
+		float stark = max(max(g.r, g.g), max(g.b, g.a));
+		int nr = stark == g.r ? 0 : (stark == g.g ? 1 : (stark == g.b ? 2 : 3));
+		// An gleich starken Schichten weich ausblenden, damit die Textur nicht hart umspringt.
+		g[nr] = 0.0;
+		float zweite = max(max(g.r, g.g), max(g.b, g.a));
+		float deckung = smoothstep(0.0, 0.18, stark - zweite) * smoothstep(0.15, 0.65, stark) * bewuchs;
+		felsrand(albedo, nw, p, n, ueber, breite, nr, deckung, rand_dx, rand_dy);
 	}
 
 	float rough = clamp(mix(rau, 1.0, max(max(moosMaske, efeuMaske), max(fugeMaske, fuss))), 0.0, 1.0);

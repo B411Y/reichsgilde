@@ -75,6 +75,48 @@
       "deckt": []
     },
     {
+      "name": "Shader der Stadtansicht",
+      "text": "Bodentexturen, Übergänge am Fels und Wind in Gras und Büschen.",
+      "deckt": [
+        "game/assets/shader/fremd/LIZENZEN.md"
+      ],
+      "eintraege": [
+        {
+          "werk": "Stochastic Hex-Tiling",
+          "autor": "nodding_sloth / mmikk",
+          "quelle": "https://godotshaders.com/shader/stochastic-hex-tiling-mikkelsens-adaptation/",
+          "lizenz": "MIT",
+          "hinweis": "Angepasst für die Stadtansicht. Lizenztexte in game/assets/shader/fremd/LIZENZEN.md",
+          "pflicht": true,
+          "deckt": [
+            "game/assets/shader/fremd/hex.gdshaderinc"
+          ]
+        },
+        {
+          "werk": "Terrain Mesh Blending",
+          "autor": "waffleawt / kmitt91",
+          "quelle": "https://godotshaders.com/shader/terrain-mesh-blending-godot-4-3/",
+          "lizenz": "MIT",
+          "hinweis": "Angepasst für die Stadtansicht. Lizenztexte in game/assets/shader/fremd/LIZENZEN.md",
+          "pflicht": true,
+          "deckt": [
+            "game/assets/shader/fremd/felsrand.gdshaderinc"
+          ]
+        },
+        {
+          "werk": "Wind Area Effect",
+          "autor": "Maaack",
+          "quelle": "https://godotshaders.com/shader/wind-area-effect/",
+          "lizenz": "CC0",
+          "hinweis": "Angepasst für die Stadtansicht. Lizenztexte in game/assets/shader/fremd/LIZENZEN.md",
+          "pflicht": false,
+          "deckt": [
+            "game/assets/shader/fremd/wind.gdshaderinc"
+          ]
+        }
+      ]
+    },
+    {
       "name": "Klänge",
       "text": "Geräusche der Oberfläche und der Stadt. Die Aufnahmen der Umgebung stammen von Freesound.org; sie wurden zugeschnitten, gefiltert und zu Schleifen gelegt.",
       "eintraege": [

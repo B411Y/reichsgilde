@@ -1569,3 +1569,13 @@ Nutzer über den Teamleiter (09.12.2026): „Bei den Felspinsel kannst du gerne 
 | Fehler behoben | `haar_zopf.gdshader` (H1) trug eine Byte-Order-Marke mitten im Text: Godot übersetzte den Shader nicht, der Zopf blieb weiß; Marke entfernt, Test dagegen |
 | Messung | Editor-Vorschau, RTX 2000 Ada (NAS, Vulkan): GPU 2,81 ms (R9) und 2,69 ms (41d) gegen 0,15 ms ohne Bart (Ziel ≤ 5 ms); RTX 4080 und VRAM nicht gemessen |
 | Prüfung | `HaarBartDatenTests`; Klicktest (Bilder unter `/home/claude/archiv/haar_h3_pr/klicktest/`): Vorderansicht, Profil mit Drehung und Zopfschwung, Farben, Messung. Der Editor hat eine eigene Welt, Pixel-Look wirkt dort nicht |
+
+### Shader S1 (PR offen)
+
+| Punkt | Entscheidung |
+|---|---|
+| Auswahl vom 13.12.2026 | Aus der Shaderprobe `7e7df5ae` nur Stationen 3, 8 und 10 in die Stadtansicht übernehmen. Lizenztexte unter `game/assets/shader/fremd/`, Quellen in der Danksagung. |
+| Boden | Hex-Kachelung auf Wiese, Erde, Waldboden und Sand bei Boden Hoch. Die gerichteten Fugen und das Relief des Pflasters bleiben erhalten. |
+| Felsen und Wände | Übergang im vorhandenen Material auf 10 % der Steinhöhe und höchstens 18 cm begrenzt. `--s1vergleich=alt` stellt für den Bildvergleich die Maße der Probe wieder her (21 %, höchstens 46 cm). |
+| Wind | Zum Versuch bei Boden Hoch (Voreinstellungen Hoch und Ultra) gemeinsame Böen für Gras und Büsche. Niedrig und Mittel behalten die einfachere Bewegung. Die endgültige Stufe bleibt bis zum Sicht- und Leistungstest am PC offen. |
+| Vergleich | `--s1vergleich=1` misst im Spiel alle drei Effekte zusammen und lässt dann jeweils einen weg. Felswände auf einer eigenen Messkarte prüfen, da die mitgelieferten Karten bisher keine Felspinsel-Stücke enthalten. |
