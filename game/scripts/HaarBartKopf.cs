@@ -19,16 +19,6 @@ public sealed partial class HaarBartKopf : Node3D
 
     private Node3D? _baustein;
 
-    /// <summary>Haarfarben der Werkstatt (Tasten 1 bis 4) bzw. <c>#rrggbb</c>; unbekannt = Dunkelbraun. Für Prüfbilder und Startoptionen.</summary>
-    public static Color Farbe(string name) => name.ToLowerInvariant() switch
-    {
-        "rot" => new Color(0.62f, 0.20f, 0.07f),
-        "blond" => new Color(0.80f, 0.62f, 0.32f),
-        "grau" => new Color(0.60f, 0.60f, 0.60f),
-        { } h when h.StartsWith('#') && Color.FromString(h, new Color(-1f, 0f, 0f)).R >= 0f => Color.FromString(h, Colors.Black),
-        _ => new Color(0.459f, 0.240f, 0.109f),
-    };
-
     private double _messZeit, _messGpu, _messCpu;
     private int _messAnzahl;
     private bool _messGeschrieben;

@@ -6,7 +6,7 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Der Charaktereditor beim Partiestart, Schritt 2 „Oberhaupt“ (Entscheidung 02.12.2026): links die 3D-Vorschau (<see cref="KopfVorschau"/>), rechts Reiter
-/// „Gesicht“ (die Kopfform und die Gesichtsregler), „Haut“ und – von <c>Hauptmenue.Editor.cs</c> angehängt – „Porträt“. Alles Aussehen steht im Thema
+/// „Gesicht“ (die Kopfform und die Gesichtsregler), „Haut“, „Bart“ und – von <c>Hauptmenue.Editor.cs</c> angehängt – „Porträt“. Alles Aussehen steht im Thema
 /// <c>editor_thema.tres</c> (<see cref="EditorStil"/>); Regler, Köpfe und Hautgrenzen kommen aus dem Katalog (<see cref="EditorKatalog"/>).
 /// Die Oberfläche liest den Kern nur: gewählt wird in <see cref="Wahl"/>, geprüft vom Kern beim Start der Partie.
 /// </summary>
@@ -81,6 +81,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _reiter.AddChild(hautScroll);
         GesichtBauen();
         HautBauen();
+        _reiter.AddChild(_bartSeite);
         VisibilityChanged += () => { if (IsVisibleInTree()) { _besucht = true; Callable.From(() => _reiter.GrabFocus()).CallDeferred(); } };
         _eingebaut = true;
         Aufbauen();
@@ -124,7 +125,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _gesetzt = true;
         Wahl = new EditorWahl(volk, geschlecht);
         Aufbauen();
-        _hinweis.Text = hinweis ? "Volk oder Geschlecht haben sich geändert: Kopf, Gesichtsregler und Haut stehen wieder auf dem Vorschlag des Volkes." : "";
+        _hinweis.Text = hinweis ? "Volk oder Geschlecht haben sich geändert: Kopf, Haut, Haar und Bart stehen wieder auf dem Vorschlag des Volkes." : "";
         return true;
     }
 
@@ -207,6 +208,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         {
             EditorStil.Text(_kopfListe, "Für dieses Volk und Geschlecht liegt noch kein Kopf vor.", "EdHinweis", "hinweis_breite");
         }
+        BartSeiteBauen();
         KopfZeigen(koepfe.FirstOrDefault(k => k.Kennung == Wahl.Kopf));
         HautZeigen();
     }
@@ -222,6 +224,8 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         var da = kopf is not null && _vorschau.KopfLaden(kopf.Name);
         if (kopf is null) _vorschau.KopfLaden("");
         _kopfHinweis.Text = da || EditorStil.ReglerOhneKopf ? "" : $"Für {_volk.Einzahl()} ({(_geschlecht == Geschlecht.Mann ? "Mann" : "Frau")}) gibt es noch keinen Kopf. Die Partie lässt sich trotzdem starten.";
+        _bartKopf = da ? kopf!.Name : "";
+        BartZeigen();
         ReglerBauen(); // der neue Kopf kann andere Formschlüssel haben
     }
 
@@ -411,12 +415,14 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         {
             var paar = teil.Split(':');
             if (paar.Length != 2 || !int.TryParse(paar[1], out var wert)) continue;
-            if (Editorgene.FirstOrDefault(g => g.Kennung == paar[0]) is not { } gen) continue;
+            if (!Wahl.Werte.ContainsKey(paar[0]) || Erbgutvorlage.Standard.Gen(paar[0]) is not { } gen) continue;
             var (min, max) = Kopfkatalog.Spanne(gen, _volk);
             Wahl.Werte[gen.Kennung] = Math.Clamp(wert, min, max);
         }
         ReglerBauen();
         HautZeigen();
+        BartSeiteBauen();
+        BartZeigen();
     }
 
     /// <summary>Für Bilder (<c>--editorkopf=1..4</c>): wählt das Gesicht mit dieser Nummer, wenn es für Volk und Geschlecht ein Modell gibt.</summary>
@@ -434,16 +440,6 @@ public partial class CharaktereditorAnzeige : VBoxContainer
     }
 
     public void AnsichtSetzen(float grad, int abstandCm) => _vorschau.AnsichtSetzen(grad, abstandCm);
-
-    /// <summary>
-    /// Nur für Prüfbilder (<c>--editorbart=&lt;Kennung&gt;[,&lt;Farbe&gt;]</c>, Etappe H3): zeigt diesen Bart auf dem Kopf, wenn <c>haar_baerte.json</c> Daten dafür hat. Farbe: <c>dunkelbraun</c>,
-    /// <c>rot</c>, <c>blond</c>, <c>grau</c> (Farben der Werkstatt) oder <c>#rrggbb</c>; ohne Angabe Dunkelbraun. Den Reiter Bart mit Auswahl und Farbe aus den Haargenen baut H4.
-    /// </summary>
-    public void BartAusOption(string wert)
-    {
-        var teile = wert.Split(',');
-        _vorschau.BartSetzen(teile[0], teile.Length > 1 ? HaarBartKopf.Farbe(teile[1]) : HaarBartKopf.Farbe("dunkelbraun"));
-    }
 
     public override void _UnhandledKeyInput(InputEvent e)
     {

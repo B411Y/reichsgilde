@@ -23,8 +23,6 @@ public partial class KopfVorschau : SubViewportContainer
     private Color _haut = Colors.White;
     private string _kopfName = "";
     private HaarBartKopf? _bart;
-    private string _bartKennung = "";
-    private Color _bartFarbe = new(0.459f, 0.240f, 0.109f);
 
     public bool PlatzhalterAktiv => _platzhalter;
 
@@ -93,43 +91,36 @@ public partial class KopfVorschau : SubViewportContainer
         _drehpunkt.AddChild(_kopf);
         Einpassen();
         HautSetzen(_haut);
-        BartAufbauen();
         return !_platzhalter;
     }
 
-    /// <summary>
-    /// Bart dieses Kopfes (feste Kennung aus <c>Bartkatalog.Baerte</c>, leer = kein Bart) in der Haarfarbe <paramref name="farbe"/> (sRGB). Für Köpfe ohne Bartdaten
-    /// (<c>haar_baerte.json</c>) und ohne TressFX bleibt das Gesicht ohne Bart; der Grund steht einmal im Protokoll. Etappe H3; die Auswahl im Reiter Bart folgt in H4.
-    /// </summary>
+    /// <summary>Zeigt die gewählte Form, sofern der geladene Kopf sie unterstützt. Leer räumt auch das Haut-Decal ab.</summary>
     public void BartSetzen(string kennung, Color farbe)
-    {
-        _bartKennung = kennung;
-        _bartFarbe = farbe;
-        BartAufbauen();
-    }
-
-    /// <summary>Nur die Haarfarbe des Barts ändern (kein Neubau).</summary>
-    public void BartFarbeSetzen(Color farbe)
-    {
-        _bartFarbe = farbe;
-        _bart?.FarbeSetzen(farbe);
-    }
-
-    /// <summary>Der Bart-Rahmen (null, solange kein Bart verlangt war): für Prüfungen und Messungen.</summary>
-    public HaarBartKopf? Bart => _bart;
-
-    private void BartAufbauen()
     {
         if (_bart is null)
         {
             _bart = new HaarBartKopf { Name = "Bartrahmen" };
             _drehpunkt.AddChild(_bart);
         }
-        _bart.Entfernen();
-        if (_kopf is null || _platzhalter || _bartKennung.Length == 0) return;
+        if (_kopf is null || _platzhalter || kennung.Length == 0)
+        {
+            _bart.Entfernen();
+            return;
+        }
+        if (_bart.Kennung == kennung)
+        {
+            BartFarbeSetzen(farbe);
+            return;
+        }
         BartRahmenEinpassen();
-        _bart.Bauen(_kopf, _kopfName, _bartKennung, _bartFarbe);
+        _bart.Bauen(_kopf, _kopfName, kennung, farbe);
     }
+
+    /// <summary>Nur die Haarfarbe des Barts ändern (kein Neubau).</summary>
+    public void BartFarbeSetzen(Color farbe) => _bart?.FarbeSetzen(farbe);
+
+    /// <summary>Der Bart-Rahmen für Prüfungen und Messungen.</summary>
+    public HaarBartKopf? Bart => _bart;
 
     /// <summary>Der Bart-Rahmen liegt wie das Kopfmodell, aber im Kopfraum der Werkstatt (Meter, Modell dort mit 0,1): Maßstab des Kopfes mal zehn.</summary>
     private void BartRahmenEinpassen()

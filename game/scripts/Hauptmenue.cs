@@ -148,7 +148,7 @@ public partial class Hauptmenue : Node
             _startoptionenGenutzt = true;
             NeuePartieOeffnen();
             Zeigen(_neu);
-            if (editorSchritt == 2) EditorOptionenAnwenden();
+            if (editorSchritt == 2 && portraetOption is null) EditorOptionenAnwenden();
         }
         if (danksagung) // für Bildschirmfotos
         {
@@ -160,7 +160,7 @@ public partial class Hauptmenue : Node
         {
             _startoptionenGenutzt = true;
             PortraetOptionAnwenden(portraetOption["--portraets=".Length..]);
-            if (editorSchritt == 2) EditorOptionenAnwenden(); // Volk und Geschlecht setzen den Editor zurück: Regler, Farben, Reiter und Ansicht danach noch einmal anwenden
+            if (editorSchritt == 2) EditorOptionenAnwenden(); // Volk und Geschlecht setzen den Editor zurück: Optionen erst danach anwenden
             if (editorSchritt == 2) _editor.NeuStart(); // der Wechsel durch die Startoption ist kein Wechsel des Spielers: kein Hinweis
             // --blinzeln=zu|offen|<0..1>: die Augen für das Bildschirmfoto festhalten (sonst blinzelt das Bild zufällig)
             var blinzeln = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--blinzeln="));
@@ -616,16 +616,15 @@ public partial class Hauptmenue : Node
         }
 
         Partiewahl.NeuePartieWaehlen(einstellungen,
-            new NeuePartie(_familie.Text, _startvermoegen.Value, (KiCharakter)_rivale.GetSelectedId(),
+            _editor.Wahl.Uebernehmen(new NeuePartie(_familie.Text, _startvermoegen.Value, (KiCharakter)_rivale.GetSelectedId(),
                 (Volk)_volk.GetSelectedId(), (Geschlecht)_geschlecht.GetSelectedId(),
                 string.IsNullOrWhiteSpace(_vorname.Text) ? null : _vorname.Text.Trim(),
                 Beruf: GewaehlterBeruf(_beruf)!,
                 Rivalen: (int)_kiAnzahl.Value,
                 Glaube: (Konfession)_glaube.GetSelectedId(),
                 Wappen: _wappen, Aussehen: GewaehltesAussehen, // Aussehen = gemaltes 2D-Porträt
-                Kopf: _editor.Wahl.Kopf == 0 ? null : _editor.Wahl.Kopf, Gene: _editor.Wahl.Gene, Hautfarbe: _editor.Wahl.FreieHaut, // 3D-Kopf aus dem Charaktereditor (Hauptmenue.Editor.cs)
                 KiStaerke: (KiStaerke)_kiStaerke.GetSelectedId(), KiVorgaben: vorgaben, ZugWurf: _zugWurf,
-                Startwahl: true)); // „nur noch Bauzonen“: Wohnhaus und Werkstatt setzt der Spieler zu Beginn selbst (Hauptszene.Startwahl.cs)
+                Startwahl: true))); // „nur noch Bauzonen“: Wohnhaus und Werkstatt setzt der Spieler zu Beginn selbst (Hauptszene.Startwahl.cs)
         SpielStarten();
     }
 
