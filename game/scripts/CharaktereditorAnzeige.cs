@@ -435,6 +435,16 @@ public partial class CharaktereditorAnzeige : VBoxContainer
 
     public void AnsichtSetzen(float grad, int abstandCm) => _vorschau.AnsichtSetzen(grad, abstandCm);
 
+    /// <summary>
+    /// Nur für Prüfbilder (<c>--editorbart=&lt;Kennung&gt;[,&lt;Farbe&gt;]</c>, Etappe H3): zeigt diesen Bart auf dem Kopf, wenn <c>haar_baerte.json</c> Daten dafür hat. Farbe: <c>dunkelbraun</c>,
+    /// <c>rot</c>, <c>blond</c>, <c>grau</c> (Farben der Werkstatt) oder <c>#rrggbb</c>; ohne Angabe Dunkelbraun. Den Reiter Bart mit Auswahl und Farbe aus den Haargenen baut H4.
+    /// </summary>
+    public void BartAusOption(string wert)
+    {
+        var teile = wert.Split(',');
+        _vorschau.BartSetzen(teile[0], teile.Length > 1 ? HaarBartKopf.Farbe(teile[1]) : HaarBartKopf.Farbe("dunkelbraun"));
+    }
+
     public override void _UnhandledKeyInput(InputEvent e)
     {
         if (IsVisibleInTree() && e is InputEventKey { Pressed: true, Keycode: Key.Escape } && ZurueckAktion is { } zurueck)

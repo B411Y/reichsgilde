@@ -1,0 +1,22 @@
+{
+ "_hinweis": "Zwergen-Kurzbart R9 fest (kurzbart9, Kopf z_m1, 12.12.2026, Auftrag R9 fest). Nutzer: 'Die Haare duerfen ruhig so lang bleiben. Dann kannst du den Bart auch fester reinmachen.' Nur Physik; Straehnen (.tfx/.tfxbone/.anker) und Decal = R9. Die Szene liest diese Datei (_bart_physik, wie Werkstatt-Buehne z_m1).",
+ "starr": {
+  "_hinweis": "Haupt und Uebergang: Ruheform wie R9 (global 0.30 ueber range 0.40, lokal 0.55, schwerkraft 1.5 = R9-Haupt; der Bart haengt in Ruhe und beim Neigen wie R9), fester in Bewegung durch vsp 0.2/0.25 -> 0.9 (Kopfbewegung wird fast starr auf die Straehne uebertragen) und daempfung 0.25 -> 0.8 (kein Nachschwingen). Kinn, Wange, Kotelette stehen nicht in 'teile': sie behalten die Szenenwerte (0.9/0.9/0.9, range 1.0, schwerkraft 0.3, daempfung 0.3), die schon der Starr-Regel entsprechen; steifer (0.95) war in der Messung nicht fester. Schnauzer wie R9.",
+  "teile": [
+   "haupt",
+   "uebergang"
+  ],
+  "global": 0.30,
+  "lokal": 0.55,
+  "vsp": 0.9,
+  "range": 0.40,
+  "schwerkraft": 1.5,
+  "daempfung": 0.8
+ },
+ "darstellung": {
+  "_hinweis": "unveraendert (R9)"
+ },
+ "folge": {
+  "_hinweis": "unveraendert (R9)"
+ }
+}

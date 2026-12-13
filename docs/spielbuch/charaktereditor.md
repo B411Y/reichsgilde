@@ -32,7 +32,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 
 ## Bart
 
-Stand 12.12.2026: Der Kern merkt sich Bart, Bartfarbe, Haarfarbe und Bartwuchs des eigenen Charakters; der Reiter „Bart“ im Editor und die Bärte in der 3D-Vorschau kommen in den nächsten Schritten.
+Stand 12.12.2026: Der Kern merkt sich Bart, Bartfarbe, Haarfarbe und Bartwuchs des eigenen Charakters; die 3D-Vorschau kann schon zwei Bärte am Zwergenmann (Kopf 1) zeigen: den Vollbart mit Goldzöpfen und den Kurzbart. Der Reiter „Bart“ zum Auswählen kommt im nächsten Schritt; bis dahin gibt es die Bärte nur für Prüfbilder.
 
 - **Wer Bart trägt:** die Männer der Menschen, Zwerge und Halblinge und von den Frauen nur die Zwerginnen. Wer Bart tragen darf, wählt jeden Bart der Liste, Zwerginnen also auch die Männerbärte und Männer auch den Zwerginnen-Kurzbart. Elben tragen nie Bart, weder Männer noch Frauen. „Kein Bart“ geht für alle.
 - **Die Bärte:** Vollbart mit Goldzöpfen, Kurzbart, Bartzopf, Gabelbart, Menschen-Vollbart, Schnurrbart, Menschen-Kurzbart, Kinnbart, Halbling-Kurzbart, Halbling-Koteletten und Zwerginnen-Kurzbart.
