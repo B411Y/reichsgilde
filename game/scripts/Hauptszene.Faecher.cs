@@ -286,23 +286,31 @@ public partial class Hauptszene
         return new LadeInhalt("Karren", b.Karren.Count == 1 ? "1 Karren" : $"{b.Karren.Count} Karren", zeilen, befehle);
     }
 
+    private bool ImEigenenWohnhaus => EigenesWohnhaus is { } haus && _stadt.InnenKennung == haus;
+
     private LadeInhalt? TalentbaumInhalt(Stadtwirtschaft w, Konto s)
     {
-        if (EigenerInnenBetrieb(s) is not { } b) return null;
+        var b = EigenerInnenBetrieb(s);
+        if (b is null && !ImEigenenWohnhaus) return null;
         var waehrung = w.Daten.Allgemein.Waehrung;
-        var baum = w.Werkstaetten.Baum(b);
+        var baum = b is null ? w.Wohnen.Baum(s) : w.Werkstaetten.Baum(b);
         var gekauft = baum.Stuecke.Count(e => e.Zustand == Baumzustand.Gekauft);
         var zeilen = new List<LadeZeile>
         {
-            new("Stufe der Werkstatt", $"{baum.Stufe} von {baum.Reihen}"),
+            new(b is null ? "Wohnhaus" : "Stufe der Werkstatt", b is null ? w.Wohnen.Stufe(s)?.Name ?? "" : $"{baum.Stufe} von {baum.Reihen}"),
             new("Eingerichtet", $"{gekauft} von {baum.Stuecke.Count} Stücken"),
         };
         var befehle = new List<LadeBefehl>();
-        foreach (var e in baum.Stuecke.Where(e => e.Zustand != Baumzustand.Gekauft).OrderBy(e => e.Reihe).ThenBy(e => e.Preis).Take(4))
-            befehle.Add(new LadeBefehl(e.Name, Kosten(waehrung, e.Preis), e.Wirkung, e.Zustand == Baumzustand.Kaufbar ? null : $"Gesperrt: {e.Verboten ?? "noch nicht zu haben."}",
-                Befehl(new EinrichtungKaufen(b.Name, e.Kennung))));
-        befehle.Add(new LadeBefehl("Ganzen Talentbaum ansehen", "", "alle Stücke mit Voraussetzungen", null, Weiter(() => InnenTafelOeffnen("talentbaum"))));
-        return new LadeInhalt("Talentbaum", $"Einrichtung der Werkstatt · in der Kasse {Gulden(s.Vermoegen, waehrung)}", zeilen, befehle);
+        foreach (var e in baum.Stuecke.Where(e => e.Zustand != Baumzustand.Gekauft)
+                     .OrderBy(e => e.Zustand != Baumzustand.Kaufbar).ThenBy(e => e.Reihe).ThenBy(e => e.Preis).Take(4))
+        {
+            Befehl kauf = b is null ? new WohnhausEinrichtungKaufen(e.Kennung) : new EinrichtungKaufen(b.Name, e.Kennung);
+            befehle.Add(new LadeBefehl(e.Name, Kosten(waehrung, e.Preis) + (e.Jaehrlich ? " im Jahr" : ""),
+                e.Wirkung, e.Verboten, Befehl(kauf)));
+        }
+        befehle.Add(new LadeBefehl("Ganzen Talentbaum ansehen", "", "alle Stücke mit Voraussetzungen", null,
+            Weiter(b is null ? _wohnhausBaum.Oeffnen : () => InnenTafelOeffnen("talentbaum"))));
+        return new LadeInhalt("Talentbaum", $"{b?.Name ?? "Wohnhaus"} · in der Kasse {Gulden(s.Vermoegen, waehrung)}", zeilen, befehle);
     }
 
     // ── Zustandszeilen der Fächer (eine Zeile unter dem Namen, wie im Entwurf) ──────────────────────────────────────────────────────
@@ -321,7 +329,8 @@ public partial class Hauptszene
         FachZustand(_fachBericht, $"Jahresgewinn {Zahlenformat.MitVorzeichen(gewinn)}", gewinn < -0.5); // Gulden, nicht die Jahreszahl ("Jahr −126" sah wie ein Jahr aus)
         if (EigenerInnenBetrieb(s) is not { } b)
         {
-            foreach (var fach in new[] { _fachPersonal, _fachLager, _fachKarren, _fachTalentbaum }) FachZustand(fach, "", false);
+            foreach (var fach in new[] { _fachPersonal, _fachLager, _fachKarren }) FachZustand(fach, "", false);
+            TalentbaumZustand(ImEigenenWohnhaus ? w.Wohnen.Baum(s) : null);
             return;
         }
         FachZustand(_fachPersonal, $"{b.Belegt} von {b.Plaetze}", b.Belegt == 0);
@@ -330,7 +339,12 @@ public partial class Hauptszene
         FachZustand(_fachLager, voll ? "Lager voll" : $"{waren.Sum(b.ImLager)} Stück", voll);
         var unterwegs = b.Karren.Count(k => k.Zustand != KarrenZustand.AmBetrieb);
         FachZustand(_fachKarren, b.Karren.Count == 0 ? "kein Karren" : unterwegs > 0 ? "unterwegs" : "am Betrieb", false);
-        var kaufbar = w.Werkstaetten.Baum(b).Stuecke.Count(e => e.Zustand == Baumzustand.Kaufbar);
+        TalentbaumZustand(w.Werkstaetten.Baum(b));
+    }
+
+    private void TalentbaumZustand(Einrichtungsbaum? baum)
+    {
+        var kaufbar = baum?.Stuecke.Count(e => e.Zustand == Baumzustand.Kaufbar) ?? 0;
         FachZustand(_fachTalentbaum, kaufbar == 0 ? "" : kaufbar == 1 ? "1 Stück zu haben" : $"{kaufbar} Stücke zu haben", false);
     }
 
