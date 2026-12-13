@@ -131,9 +131,14 @@ public partial class Stadtansicht
     /// Die Gruppe eines Modells: der Dateiname ohne Stufe und Grundform („wohnhaus_mensch_s1_g1“ → „wohnhaus_mensch“), innen mit
     /// „_innen“. Alle Häuser einer Gruppe liegen im selben AO-Atlas (<c>tools/modelle/neubau/ao_atlas.json</c>) und teilen ein Material.
     /// </summary>
+    /// <summary>Das Außenmodell des Kölner Rathauses (<c>gebaeude/koelner_rathaus</c>) trägt das Trim-Material wie die Neubauten, aber mit eigenem Blatt.</summary>
+    private const string KoelnRathausName = "koelner_rathaus";
+    private static bool IstKoelnRathaus(string datei) => datei.EndsWith("/" + KoelnRathausName);
+
     private static string NeubauGruppe(string datei)
     {
         var name = datei[(datei.LastIndexOf('/') + 1)..];
+        if (name == KoelnRathausName) return KoelnRathausName; // Köln: eigenes Blatt und eigener AO-Atlas (koelner_rathaus_*)
         if (WohnraumGruppe(name) is { } raeume) return raeume; // Hinterzimmer, Bibliothek: eigene Gruppe (Stadtansicht.Wohnraeume.cs)
         var innen = name.EndsWith("_innen");
         if (name.StartsWith("rathaus")) return innen ? "rathaus_innen" : "rathaus"; // Rathaus: Hülle und sieben Räume (Stadtansicht.Rathausneubau.cs)
@@ -158,6 +163,7 @@ public partial class Stadtansicht
         // Halblinge (trimsheet_halbling.py; Räume ab Stufe 2 raeume_innen_trim_halbling)
         var volk = name.StartsWith("wohnhaus_zwerg_") ? "_zwerg" : name.StartsWith("wohnhaus_elb_") ? "_elb" : name.StartsWith("wohnhaus_halbling_") ? "_halbling" : "";
         if (WohnraumGruppe(name) is not null) return "raeume_innen_trim" + volk;
+        if (name == KoelnRathausName) return "koelner_rathaus_trim";   // Köln: Blatt koelner_rathaus_ebenen_* (Bänder: Schiefer, Basalt, Tuff, Trachyt, Holz, Kleinteile)
         if (name.StartsWith("rathaus")) return name.EndsWith("_innen") ? "rathaus_innen_trim" : "rathaus_trim"; // Rathaus: eigene Blätter (Schiefer, Quader, Steinplatten)
         // Dome: eigene Blätter (Werkstein, Sandstein, Schachbrett); die Hülle des Doms evangelisch: gleiche Bänder, Backstein statt Werkstein (dom_trimsheet.py)
         if (name.StartsWith("dom_")) return name.EndsWith("_innen") ? "dom_innen_trim" : name == "dom_evangelisch" ? "dom_evangelisch_trim" : "dom_trim";
@@ -174,7 +180,7 @@ public partial class Stadtansicht
     {
         var gruppe = NeubauGruppe(datei);
         var innen = gruppe.EndsWith("_innen");
-        if (gruppe.StartsWith("rathaus") || gruppe.StartsWith("dom")) return RathausStoff(datei, gruppe, innen, kante); // eigene Trim-Sheets (Arrays mit einer Ebene), derselbe Shader
+        if (gruppe.StartsWith("rathaus") || gruppe.StartsWith("dom") || gruppe == KoelnRathausName) return RathausStoff(datei, gruppe, innen, kante); // eigene Trim-Sheets (Arrays mit einer Ebene), derselbe Shader
         var schluessel = (innen ? gruppe : "haeuser") + (kante ? "|kante" : "") + (efeu ? "|efeu" : "");
         if (_neubauStoffe.TryGetValue(schluessel, out var stoff)) return stoff;
         var array = innen ? "innen" : "haeuser";
@@ -281,7 +287,8 @@ public partial class Stadtansicht
     /// </summary>
     private void NeubauEinkleiden(string datei, Node3D modell)
     {
-        if (!datei.StartsWith(NeubauOrdner)) return;
+        var koelnRathaus = IstKoelnRathaus(datei);
+        if (!datei.StartsWith(NeubauOrdner) && !koelnRathaus) return;
         var innen = datei.EndsWith("_innen");
         var blatt = NeubauBlatt(datei);
         var trim = NeubauStoff(datei);
@@ -339,7 +346,7 @@ public partial class Stadtansicht
             }
             teil.SetInstanceShaderParameter("ebene", ebenen.Ebene);       // Stein des Volkes (Steinebenen) bzw. Innenblatt
             teil.SetInstanceShaderParameter("ao_ebene", ebenen.AoEbene);
-            if (innen) continue;
+            if (innen || koelnRathaus) continue; // Köln: die Farben stehen im Blatt, kein Putz- und Akzentton darüber (Bänder liegen anders als bei den Häusern)
             if (datei.Contains("wohnhaus_elb_"))
             {
                 // Efeu je Elbenhaus anders: Bereiche und Grünton fest aus dem Platz (EfeuZufall)
