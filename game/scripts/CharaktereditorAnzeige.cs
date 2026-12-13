@@ -439,7 +439,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         HautZeigen();
     }
 
-    public void AnsichtSetzen(float grad, int abstandCm) => _vorschau.AnsichtSetzen(grad, abstandCm);
+    public void AnsichtSetzen(float grad, int bildhoeheCm) => _vorschau.AnsichtSetzen(grad, bildhoeheCm);
 
     public override void _UnhandledKeyInput(InputEvent e)
     {

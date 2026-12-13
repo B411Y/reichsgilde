@@ -15,6 +15,7 @@
           "name": "Vollbart mit Goldzöpfen (41d)",
           "dateimuster": "vollbart_{teil}.tfx",
           "decal": "decal_textur.png",
+          "unterkante_m": -0.237,
           "zopf": true
         },
         "kurzbart9": {

@@ -13,13 +13,15 @@ namespace Reichsgilde;
 /// </summary>
 public partial class KopfVorschau : SubViewportContainer
 {
-        private readonly SubViewport _fenster = new();
+    private readonly SubViewport _fenster = new();
     private readonly Node3D _drehpunkt = new();
-    private readonly Camera3D _kamera = new();
+    private readonly Camera3D _kamera = new() { Projection = Camera3D.ProjectionType.Orthogonal, KeepAspect = Camera3D.KeepAspectEnum.Height };
+    private readonly KopfAusschnitt _ausschnitt = new(EditorStil.Mass("kopf_hoehe"), EditorStil.Mass("zoom_start"),
+        EditorStil.Mass("zoom_nah"), EditorStil.Mass("zoom_fern"));
     private Node3D? _kopf;
     private bool _platzhalter;
     private float _gier, _neigung;
-    private float _abstand;
+    private float _ueberstandCm;
     private Color _haut = Colors.White;
     private string _kopfName = "";
     private HaarBartKopf? _bart;
@@ -46,8 +48,8 @@ public partial class KopfVorschau : SubViewportContainer
             AmbientLightEnergy = 1f,
         } });
         _fenster.AddChild(_drehpunkt);
-        _abstand = EditorStil.Mass("zoom_start") / 100f;
-        _kamera.Position = new Vector3(0, 0, _abstand);
+        _kamera.Position = new Vector3(0, 0, EditorStil.Mass("kamera_abstand") / 100f);
+        ZoomSetzen(_ausschnitt.StartCm);
         _fenster.AddChild(_kamera);
         Licht(new Vector3(-28, -24, 0), EditorStil.Mass("licht_haupt") / 100f);
         Licht(new Vector3(-10, 40, 0), EditorStil.Mass("licht_fuell") / 100f);
@@ -64,6 +66,7 @@ public partial class KopfVorschau : SubViewportContainer
     public bool KopfLaden(string name)
     {
         _bart?.Entfernen();
+        BildEinpassen();
         _kopf?.QueueFree();
         _kopf = null;
         _kopfName = name;
@@ -105,6 +108,7 @@ public partial class KopfVorschau : SubViewportContainer
         if (_kopf is null || _platzhalter || kennung.Length == 0)
         {
             _bart.Entfernen();
+            BildEinpassen();
             return;
         }
         if (_bart.Kennung == kennung)
@@ -114,6 +118,7 @@ public partial class KopfVorschau : SubViewportContainer
         }
         BartRahmenEinpassen();
         _bart.Bauen(_kopf, _kopfName, kennung, farbe);
+        BildEinpassen();
     }
 
     /// <summary>Nur die Haarfarbe des Barts ändern (kein Neubau).</summary>
@@ -270,22 +275,34 @@ public partial class KopfVorschau : SubViewportContainer
         }
     }
 
-    /// <summary>Ansicht setzen (für Bilder und Startoption): Drehung in Grad, Zoom als Abstand in cm (0 = unverändert).</summary>
-    public void AnsichtSetzen(float gierGrad, int abstandCm = 0)
+    /// <summary>Bei längeren Bärten die Vorschau nach unten erweitern. Ein Farbwechsel lässt den Zoom stehen.</summary>
+    private void BildEinpassen()
+    {
+        var unten = _bart?.Unterkante is { } y ? (_bart.Position.Y + y * _bart.Scale.Y) * 100f : (float?)null;
+        var ueberstand = _ausschnitt.UeberstandCm(unten);
+        if (ueberstand == _ueberstandCm) return;
+        _ueberstandCm = ueberstand;
+        ZoomSetzen(_ausschnitt.StartCm + ueberstand);
+    }
+
+    /// <summary>Ansicht für Prüfbilder: Drehung in Grad und sichtbare Höhe in cm (0 = unverändert).</summary>
+    public void AnsichtSetzen(float gierGrad, int bildhoeheCm = 0)
     {
         _gier = Mathf.DegToRad(gierGrad);
-        if (abstandCm > 0) _abstand = AbstandBegrenzen(abstandCm / 100f);
-        Anwenden();
+        if (bildhoeheCm > 0) ZoomSetzen(bildhoeheCm);
+        Drehen();
     }
 
-    private static float AbstandBegrenzen(float meter) =>
-        Math.Clamp(meter, EditorStil.Mass("zoom_nah") / 100f, EditorStil.Mass("zoom_fern") / 100f);
-
-    private void Anwenden()
+    private void ZoomSetzen(float hoeheCm)
     {
-        _drehpunkt.Rotation = new Vector3(_neigung, _gier, 0);
-        _kamera.Position = new Vector3(0, 0, _abstand);
+        var (hoehe, mitte) = _ausschnitt.ZoomCm(hoeheCm, _ueberstandCm);
+        _kamera.Size = hoehe / 100f;
+        _kamera.Position = new Vector3(0, mitte / 100f, _kamera.Position.Z);
     }
+
+    private void Zoomen(bool naeher) => ZoomSetzen(_kamera.Size * 100f * (naeher ? 0.92f : 1.08f));
+
+    private void Drehen() => _drehpunkt.Rotation = new Vector3(_neigung, _gier, 0);
 
     public override void _GuiInput(InputEvent e)
     {
@@ -296,12 +313,11 @@ public partial class KopfVorschau : SubViewportContainer
                 _gier += Mathf.DegToRad(m.Relative.X * grad);
                 var grenze = Mathf.DegToRad(EditorStil.Mass("neigung_max"));
                 _neigung = Math.Clamp(_neigung + Mathf.DegToRad(m.Relative.Y * grad), -grenze, grenze);
-                Anwenden();
+                Drehen();
                 AcceptEvent();
                 break;
             case InputEventMouseButton { Pressed: true } b when b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown:
-                _abstand = AbstandBegrenzen(_abstand * (b.ButtonIndex == MouseButton.WheelUp ? 0.92f : 1.08f));
-                Anwenden();
+                Zoomen(b.ButtonIndex == MouseButton.WheelUp);
                 AcceptEvent();
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
@@ -309,12 +325,11 @@ public partial class KopfVorschau : SubViewportContainer
                 break;
             case InputEventKey { Pressed: true } k when k.Keycode is Key.Left or Key.Right:
                 _gier += Mathf.DegToRad(k.Keycode == Key.Left ? -8f : 8f);
-                Anwenden();
+                Drehen();
                 AcceptEvent();
                 break;
             case InputEventKey { Pressed: true } k when k.Keycode is Key.Plus or Key.Equal or Key.KpAdd or Key.Minus or Key.KpSubtract:
-                _abstand = AbstandBegrenzen(_abstand * (k.Keycode is Key.Minus or Key.KpSubtract ? 1.08f : 0.92f));
-                Anwenden();
+                Zoomen(k.Keycode is not (Key.Minus or Key.KpSubtract));
                 AcceptEvent();
                 break;
         }
