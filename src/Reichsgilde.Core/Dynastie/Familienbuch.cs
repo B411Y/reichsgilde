@@ -893,6 +893,8 @@ public sealed partial class Familienbuch
                 Erbgut = ErbgutText(p),
                 Kopf = p.Kopf,
                 Hautfarbe = p.Hautfarbe is { } haut ? new List<int> { haut.Rot, haut.Gruen, haut.Blau } : null,
+                Bart = p.Bart,
+                Bartfarbe = p.Bartfarbe is { } bart ? new List<int> { bart.Helligkeit, bart.Rot } : null,
                 Zuege = HatZuege ? p.Zuege.Select(z => z.Kennung).ToList() : null,
                 Lebensweg = LebenswegSichern(p),
                 Stress = StressSichern(p),

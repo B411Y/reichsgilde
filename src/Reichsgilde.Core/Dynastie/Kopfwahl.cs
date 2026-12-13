@@ -56,6 +56,17 @@ public static class Kopfkatalog
         vorlage.Gene.Where(g => IstGesichtsgen(g) || g.Kennung is HautHelligkeit or HautTon).ToList();
 
     /// <summary>
+    /// Haar und Bartwuchs (Etappe H2): im Rahmen des Volkes einstellbar wie die Hautgene. Nicht in <see cref="Editorgene"/>, damit Regler und
+    /// Vorschau sie erst mit dem Reiter Bart (H4) bekommen; <see cref="Verboten"/> nimmt sie schon an. Die Bartform ist kein Gen, sondern
+    /// <see cref="Bartkatalog"/>.
+    /// </summary>
+    public static IReadOnlyList<string> Haargene { get; } = new[] { Bartkatalog.HaarHelligkeit, Bartkatalog.HaarRot, "bartwuchs", "bartwuchs_frau" };
+
+    /// <summary>Alle Gene, die <c>NeuePartie.Gene</c> setzen darf: <see cref="Editorgene"/> und <see cref="Haargene"/>, in der Reihenfolge der Vorlage.</summary>
+    public static IReadOnlyList<GenVorlage> Einstellbar(Erbgutvorlage vorlage) =>
+        vorlage.Gene.Where(g => IstGesichtsgen(g) || g.Kennung is HautHelligkeit or HautTon || Haargene.Contains(g.Kennung)).ToList();
+
+    /// <summary>
     /// Kleinster und größter Wert im Editor: Gesichtsgene 0–255, Hautgene im Rahmen des Volkes. Die Hauer sind nur bei Orks und Ogern frei,
     /// sonst gilt auch für sie der Rahmen des Volkes. Dieselbe Spanne gilt beim Laden für Personen aus dem Editor.
     /// </summary>
@@ -68,7 +79,7 @@ public static class Kopfkatalog
         if (kopf is { } kennung && KoepfeFuer(volk, geschlecht).All(k => k.Kennung != kennung))
             return $"Den Kopf {kennung} gibt es für dieses Volk und Geschlecht nicht.";
         if (haut is { Gueltig: false }) return "Die Hautfarbe braucht für Rot, Grün und Blau Werte von 0 bis 255.";
-        var erlaubt = Editorgene(vorlage);
+        var erlaubt = Einstellbar(vorlage);
         var gesehen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var g in gene ?? Array.Empty<Genwert>())
         {

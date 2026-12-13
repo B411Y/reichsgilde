@@ -1035,6 +1035,13 @@ public sealed record PersonStand
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<int>? Hautfarbe { get; init; }
 
+    /// <summary>Charaktereditor (H2), nur am ersten Oberhaupt des Spielers: Bart-Kennung (<see cref="Dynastie.Bartkatalog"/>) und Bartfarbe
+    /// (Helligkeit, Rot); sonst null. Fehlen sie (ältere Spielstände), nimmt die Darstellung den Bart aus den Genen.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Bart { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<int>? Bartfarbe { get; init; }
+
     /// <summary>
     /// Kennungen der Charakterzüge (PR #227). null in Spielständen von vor den Charakterzügen – dann werden sie beim Laden
     /// nachgewürfelt, fest nach Personennummer (wie bei einer neuen Partie mit demselben Startwert).

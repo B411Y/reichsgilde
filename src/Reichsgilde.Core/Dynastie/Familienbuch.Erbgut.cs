@@ -25,14 +25,17 @@ public sealed partial class Familienbuch
     private void ErbgutWuerfeln(Person p) => p.Erbgut = Erbgut.Wuerfeln(Erbgutvorlage, ErbgutStartwert(p.Nummer), p.Volk);
 
     /// <summary>
-    /// Charaktereditor: Kopfform, sichtbare Gene und freie Hautfarbe des Oberhaupts bei Spielbeginn. Nach dem Würfeln des Erbguts und ohne
-    /// eigenen Wurf – ohne Eingabe bleibt jedes Allel, wie es ist. Geprüft hat <see cref="Kopfkatalog.Verboten"/>.
+    /// Charaktereditor: Kopfform, sichtbare Gene, freie Hautfarbe, Bart und Bartfarbe des Oberhaupts bei Spielbeginn. Nach dem Würfeln des
+    /// Erbguts und ohne eigenen Wurf – ohne Eingabe bleibt jedes Allel, wie es ist. Geprüft haben <see cref="Kopfkatalog.Verboten"/> und
+    /// <see cref="Bartkatalog.Verboten"/>.
     /// </summary>
-    internal void KopfWaehlen(Konto konto, int? kopf, IReadOnlyList<Genwert>? gene, Hautfarbe? haut)
+    internal void KopfWaehlen(Konto konto, int? kopf, IReadOnlyList<Genwert>? gene, Hautfarbe? haut, string? bart = null, Bartfarbe? bartfarbe = null)
     {
         var p = Von(konto)!.Oberhaupt;
         p.Kopf = kopf ?? Kopfkatalog.KoepfeFuer(p.Volk, p.Geschlecht)[0].Kennung;
         p.Hautfarbe = haut;
+        p.Bart = bart;
+        p.Bartfarbe = bartfarbe;
         if (gene is { Count: > 0 }) p.Erbgut = p.Erbgut.MitSichtbaren(gene);
     }
 
@@ -77,6 +80,14 @@ public sealed partial class Familienbuch
                 if (haut.Count != 3) throw new InvalidDataException($"Die Hautfarbe von {p.Name} hat {haut.Count} Werte statt 3.");
                 p.Hautfarbe = new Hautfarbe(haut[0], haut[1], haut[2]);
                 if (p.Hautfarbe is { Gueltig: false }) throw new InvalidDataException($"Die Hautfarbe von {p.Name} liegt außerhalb von 0 bis 255.");
+            }
+            // Bart wie die Kopfform: eine unbekannte Kennung bleibt stehen (die Darstellung fällt zurück), nur die Form der Farbe wird geprüft.
+            p.Bart = ps.Bart;
+            if (ps.Bartfarbe is { } bf)
+            {
+                if (bf.Count != 2) throw new InvalidDataException($"Die Bartfarbe von {p.Name} hat {bf.Count} Werte statt 2.");
+                if (bf.Any(w => w is < 0 or > 255)) throw new InvalidDataException($"Die Bartfarbe von {p.Name} liegt außerhalb von 0 bis 255.");
+                p.Bartfarbe = new Bartfarbe(bf[0], bf[1]);
             }
         }
     }

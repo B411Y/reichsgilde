@@ -61,6 +61,15 @@ public sealed class Person : ICharakter
     /// <summary>Freie Hautfarbe aus dem Charaktereditor („Alle Farben erlauben“); null = Hautfarbe aus dem Erbgut. Wird nicht vererbt.</summary>
     public Hautfarbe? Hautfarbe { get; internal set; }
 
+    /// <summary>
+    /// Bart aus dem Charaktereditor (<see cref="Bartform.Kennung"/> oder <see cref="Bartkatalog.KeinBart"/>); null = nichts gewählt, die
+    /// Darstellung nimmt den Bart wie bisher aus den Genen. Nur am Oberhaupt, mit dem der Spieler beginnt; wird nicht vererbt.
+    /// </summary>
+    public string? Bart { get; internal set; }
+
+    /// <summary>Bartfarbe aus dem Charaktereditor; null = aus den Haargenen. Nur am Oberhaupt, wird nicht vererbt.</summary>
+    public Bartfarbe? Bartfarbe { get; internal set; }
+
     private Erbgut? _erbgut;
 
     /// <summary>
