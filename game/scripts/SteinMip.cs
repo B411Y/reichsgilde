@@ -22,6 +22,7 @@ public static class SteinMip
     {
         "rathaus_trim" => new(0.60f, 0.70f, 0.85f, 0.95f),            // Quader, Bruchstein
         "rathaus_innen_trim" => new(0.48f, 0.68f, 0.68f, 0.83f),      // Quader + Bruchstein, Platten + Kerkermauer
+        "koelner_rathaus_trim" => new(0.25f, 0.875f, -1f, -1f),         // Köln: Basalt, Tuff, Trachyt (tools/modelle/neubau/koelner_rathaus_trim_b01.py)
         "dom_trim" => new(0.325f, 0.625f, 0.70f, 0.85f),                // Dome: grauer Werkstein, Sandstein (tools/modelle/neubau/dom_trimsheet.py)
         "dom_evangelisch_trim" => new(0.325f, 0.625f, 0.70f, 0.85f),    // Dom evangelisch: Backstein, Sandstein (gleiche Bänder wie dom_trim)
         "dom_innen_trim" => new(0.14f, 0.44f, 0.44f, 0.59f),          // Dome innen: Werkstein, Sandstein
