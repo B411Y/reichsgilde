@@ -53,7 +53,9 @@ internal sealed class Brandvolumen
 
     private static byte[] Entpacken(byte[] paket, string cache)
     {
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
         var roh = Brandfolge.Entpacken(paket);
+        var entpackt = uhr.ElapsedMilliseconds;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
@@ -64,6 +66,8 @@ internal sealed class Brandvolumen
         {
             // Schreibgeschützt, belegt oder Cache beschädigt: geprüfte Daten aus dem Speicher nutzen.
         }
+        // erstes Laden (kein Cache): Dauer des Entpackens, Größe und Prüfsumme (SHA-256 wurde in Brandfolge.Entpacken geprüft)
+        GD.Print($"[feuer] F5 entpackt: {entpackt} ms, geschrieben nach {cache} in {uhr.ElapsedMilliseconds - entpackt} ms, {roh.Length} Byte, SHA-256 {Brandfolge.Pruefsumme} (geprüft)");
         return roh;
     }
 
