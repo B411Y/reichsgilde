@@ -1,5 +1,5 @@
 {
-  "beschreibung": "Bartdaten je Kopf für die Darstellung (Etappe H3, Haar und Bärte ins Spiel). Schlüssel = feste Kennung aus Bartkatalog.Baerte (Kern, H2). Die Dateien liegen gepackt (gzip) unter ordner; das Spiel entpackt sie beim ersten Laden nach user://haar_cache/. Nur abgenommene Bärte (Werkstatt Fassung 8). material = Shader-Werte der Strähnen, abgestimmt auf das Licht des Charaktereditors (k_diffuse 2,0 statt 0,30 der Werkstatt: dort Sonne 1,3 und Umgebungslicht 0,5 mit Filmic, im Editor ohne Filmic; 4,0 träfe Dunkelbraun (dE76 4,1), macht Rot und Blond aber grell). Elben tragen nie Bart; Köpfe ohne Eintrag bei einem Bart zeigen ihn nicht.",
+  "beschreibung": "Bartdaten je Kopf für die Darstellung (Etappe H3, Haar und Bärte ins Spiel). Schlüssel = feste Kennung aus Bartkatalog.Baerte (Kern, H2). Die Dateien liegen gepackt (gzip) unter ordner; das Spiel entpackt sie beim ersten Laden nach user://haar_cache/. Nur abgenommene Bärte (Werkstatt Fassung 8). material = Shader-Werte der Strähnen, abgestimmt auf das Licht des Charaktereditors (H4-2, k_diffuse 0,74 bei einmaliger Linearisierung der Farbfelder, ohne Filmic). Elben tragen nie Bart; Köpfe ohne Eintrag bei einem Bart zeigen ihn nicht.",
   "datenstand": 1,
   "koepfe": {
     "zwerg_m1": {
@@ -9,7 +9,7 @@
       "knochen": "gesichtsknochen.json",
       "lippenabstand": "lippenabstand.png",
       "zopf_modell": "zopf_mischform.glb",
-      "material": {"k_diffuse": 2.0},
+      "material": {"k_diffuse": 0.74},
       "baerte": {
         "zwerg_vollbart_41d": {
           "name": "Vollbart mit Goldzöpfen (41d)",
