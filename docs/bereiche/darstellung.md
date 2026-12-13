@@ -1569,3 +1569,22 @@ Nutzer über den Teamleiter (09.12.2026): „Bei den Felspinsel kannst du gerne 
 | Fehler behoben | `haar_zopf.gdshader` (H1) trug eine Byte-Order-Marke mitten im Text: Godot übersetzte den Shader nicht, der Zopf blieb weiß; Marke entfernt, Test dagegen |
 | Messung | Editor-Vorschau, RTX 2000 Ada (NAS, Vulkan): GPU 2,81 ms (R9) und 2,69 ms (41d) gegen 0,15 ms ohne Bart (Ziel ≤ 5 ms); RTX 4080 und VRAM nicht gemessen |
 | Prüfung | `HaarBartDatenTests`; Klicktest (Bilder unter `/home/claude/archiv/haar_h3_pr/klicktest/`): Vorderansicht, Profil mit Drehung und Zopfschwung, Farben, Messung. Der Editor hat eine eigene Welt, Pixel-Look wirkt dort nicht |
+
+### Kölner Rathaus 1414 und Kölner Dom außen A4 (Nutzer 13.12.2026 „R-10 ja“; Branch astra/koeln-p2-rathaus-b)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Rathaus-Modell | `gebaeude/koelner_rathaus.glb` ersetzt durch die abgenommene Fassung b15_f2185 (Saalbau 21,85 × 12,80 m, Uhrturm 30 m, 13.884 Dreiecke, Netze Haus, Dach, Scheiben, Zeiger_Stunde; keine eingebetteten Bilder). Raumhüllen und Versatz (`RathausNeuVersatz`) unverändert; die Scheiben der sieben Räume liegen laut Bericht je 4 mm neben den Außenscheiben. | 13.12.2026 |
+| Rathaus-Stoff | Das Außenmodell trägt wie die Neubauten das Trim-Material (`building_trim.gdshader`, `RathausStoff`), aber mit eigenem Blatt `texturen/neubau/koelner_rathaus_ebenen_{albedo,normal,orm}.png` (Array mit einer Ebene, P3a v2: Schiefer 0–0,25, Basalt, Tuff, Trachyt, Holz, Kleinteile) und `koelner_rathaus_ao_atlas.png` (UV2). Kennung `KoelnRathausName`; Blatt `koelner_rathaus_trim`, Stein-Mip-Bänder 0,25–0,875 (`SteinMip`). Kein Putz- und Akzenton (`plaster_tint`, `accent_tint` bleiben weiß): im Haus-Shader färbt v 0,5–0,7 sonst den Tuff. | 13.12.2026 |
+| Turmuhr | Nur ein Stundenzeiger (`Zeiger_Stunde`, Drehpunkt = `Anker_Uhr` bei (5,705 / 9,800 / 4,773) m, Zifferblatt nach +Z). Winkel um +Z: −0,5° je Minute seit XII (−30° je Stunde, 12-Stunden-Umlauf) aus `Spielzeit.UhrzeitInMinuten` plus angebrochener Minute (bei `LichtUhrVorgeben` aus der erzwungenen Stunde); keine Rechneruhr. Der Minutenzeiger entfällt. Neue Datei `Stadtansicht.Rathausuhr.cs`. | 13.12.2026 |
+| Klickkasten | Kölner Rathaus: der alte Ratsturm-Kasten links entfällt; neu der Uhrturm lokal Mitte (5,705 / 15 / 2,5) m, Größe (4,2 / 30 / 4,2) m. Der Hauptkasten bleibt 16 m hoch. Dom: Türme 60,6 m statt 58 m (Mitte 30,3 m). | 13.12.2026 |
+| Blitzhöhe | Liegt in `wirtschaft.json` (`blitz.hoehen`), also bei kern: `koelner_rathaus` 30, `koelner_dom` 60 (Zweig kern/blitz-rathaus-30, nicht von der Darstellung geändert). | 13.12.2026 |
+| Dom außen A4 | `koelner_dom.glb` (47.600 Dreiecke, Türme 60,6 m, Bleidächer) mit vier externen Bildern: `gebaeude/blatt/dom_{albedo,normal,orm}.png`, `gebaeude/koelner_dom_ao.png` (relative Pfade, der Unterordner `blatt` bleibt). Godot setzt aus `occlusionTexture` mit `texCoord 1` selbst `ao_on_uv2` (headless geprüft, ebenso Wiederholung der Textur an, UV2 im Netz); `ao_light_affect` bleibt 0. Das Dom-ORM ist nur noch 512 × 512 (Nearest; drei Zeilenbänder, Rückvergrößerung bytegleich zum 4096er). Knoten und Anker wie bisher (Dach, Turm, Wand_*, Anker_Tuer, Anker_EwigesLicht). | 13.12.2026 |
+| Dom ohne Oberflächendetails | Eine eigene Textur lässt `Oberflaechendetails.Ableiten` aus: Der Dom bekommt keine Nässe und keinen automatischen Pixel-Anstrich der Außenhaut (Prüferbericht G08); die Türen im Modell liegen 0,775 m hinter `Anker_Tuer` (bisher 0,52 m). | 13.12.2026 |
+| Grafikspeicher | Dom-Blatt 2 × 4096² (BPTC mit Mips, je 22 MB) statt vorher ohne Bild; Rathaus-Blatt 3 × 2048² und AO 2048² (je 5,6 MB). | 13.12.2026 |
+
+Offen zu dieser Entscheidung:
+
+- Klicktest mit Vulkan (Köln Tag, Abend, Nacht, Zoom 25 und 50, Uhr zu zwei Zeiten, Pixel-Look an und aus, Rathaus-Innenräume, Dom) steht aus, solange der Nutzer am PC arbeitet („GPU frei“ vom Teamleiter abwarten).
+- Farbe der Firstleiste, Grate und Kreuzblumen des Doms (kupferbraun auf Blei): Frage beim Nutzer.
+- Die Türen des Doms: Gehen die Passanten auf `Anker_Tuer` (0,775 m vor der Tür), prüfen im Klicktest.
