@@ -269,7 +269,9 @@ void vertex() {
 	float lod = smoothstep(lod_start, lod_end, distance(eye, p));
 	float r = fiber_radius * ratio * mix(1.0, lod_width_multiplier, lod);
 
-	vec3 right = normalize(cross(t, normalize(p - eye)));
+	// Orthografisch verlaufen die Sehstrahlen parallel. Das Band bleibt auch am Bildrand der Kamera zugewandt.
+	vec3 blick = PROJECTION_MATRIX[3][3] == 1.0 ? -INV_VIEW_MATRIX[2].xyz : normalize(p - eye);
+	vec3 right = normalize(cross(t, blick));
 	// Project both true edges to measure the strand width in pixels (no assumptions about
 	// the projection matrix' conventions).
 	mat4 vp = PROJECTION_MATRIX * VIEW_MATRIX;
