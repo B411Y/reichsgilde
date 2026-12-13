@@ -78,7 +78,8 @@ public partial class Stadtansicht
             {
                 var hier = e.Ziel.Betrieb is null && e.Ziel.Bewohner is null;
                 _blitze[e] = a = new Blitzansicht { Einschlag = e, Hier = hier, Modell = ModellBei((float)e.Ziel.X, (float)e.Ziel.Z) };
-                var frisch = _blitzeGesehen && jetzt - e.Minute <= 2;
+                var bildMinuten = _simulation is { } sim ? (long)Math.Ceiling(delta * sim.Takt.TicksProSekunde) : 0; // so viele Spielminuten kann ein Bild dauern (hohes Tempo, wenige Bilder je Sekunde, Bildfolge mit --fixed-fps)
+                var frisch = _blitzeGesehen && jetzt - e.Minute <= 2 + bildMinuten;
                 GD.Print($"[blitz] Einschlag {e.Ziel.Kennung} ({e.Ziel.Name}) bei {e.Ziel.X:0.#},{e.Ziel.Z:0.#} um Spielminute {e.Minute}, brennt bis {e.BrandEnde}, Modell {(a.Modell is null ? "nicht gefunden" : a.Modell.Wurzel.Name)}{(frisch ? "" : " (nach dem Laden)")}");
                 if (frisch && !e.IstUebersprung) EinschlagZeigen(e, a.Modell); // ein übergesprungenes Feuer kommt ohne Blitz (die Glocke läutet schon)
                 if (e.BrenntUm(jetzt) && !e.IstUebersprung) a.Kette = LoeschketteBeginnen(e, a.Modell); // die Eimerkette bleibt vorerst beim ersten Haus
