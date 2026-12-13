@@ -9,8 +9,8 @@ namespace Reichsgilde.Core.Dynastie;
 /// <summary>Ein Bart des Katalogs.</summary>
 /// <param name="Kennung">Feste Kennung im Spielstand und in den Bartdaten der Darstellung; ändert sich nie.</param>
 /// <param name="Name">Anzeigename im Editor – darf sich ändern.</param>
-/// <param name="Geschlecht">Wer ihn trägt: Männerbärte die Männer, Frauenbärte die Zwerginnen.</param>
-/// <param name="Volk">Für welches Volk er gebaut wurde (Startauswahl im Editor); wählbar ist er trotzdem für jeden, der Bart tragen darf.</param>
+/// <param name="Geschlecht">Für welches Geschlecht er gebaut wurde (Startauswahl im Editor); wählbar ist er für jeden, der Bart tragen darf.</param>
+/// <param name="Volk">Für welches Volk er gebaut wurde (Startauswahl im Editor); wählbar ist er für jeden, der Bart tragen darf.</param>
 public sealed record Bartform(string Kennung, string Name, Geschlecht Geschlecht, Volk Volk);
 
 /// <summary>Bartfarbe als eigener Wert, auf derselben Skala wie die Haargene: Helligkeit 0 schwarz bis 255 weißblond, Rot 0 aschig bis 255 kupferrot.</summary>
@@ -49,7 +49,8 @@ public static class Bartkatalog
 
     /// <summary>
     /// Darf jemand dieses Volkes und Geschlechts überhaupt Bart tragen? Männer der Menschen, Zwerge und Halblinge; von den Frauen nur
-    /// Zwerginnen; Elben nie (Nutzer 12.12.2026). Orks und Oger sind nicht spielbar – für sie gibt es (noch) keine wählbaren Bärte.
+    /// Zwerginnen; Elben nie (Nutzer 12.12.2026). Wer darf, wählt jeden Bart des Katalogs, auch Zwerginnen Männerbärte und Männer den
+    /// Zwerginnen-Kurzbart (Nutzer 13.12.2026, „Z1 Empfehlung“). Orks und Oger sind nicht spielbar – für sie gibt es (noch) keine wählbaren Bärte.
     /// </summary>
     public static bool DarfBart(Volk volk, Geschlecht geschlecht) => (volk, geschlecht) switch
     {
@@ -60,7 +61,7 @@ public static class Bartkatalog
 
     /// <summary>Die Bärte, die ein Volk und Geschlecht wählen darf, in Katalogreihenfolge (ohne „kein“). Leer, wenn es keinen Bart tragen darf.</summary>
     public static IReadOnlyList<Bartform> BaerteFuer(Volk volk, Geschlecht geschlecht) =>
-        DarfBart(volk, geschlecht) ? Baerte.Where(b => b.Geschlecht == geschlecht).ToList() : Array.Empty<Bartform>();
+        DarfBart(volk, geschlecht) ? Baerte : Array.Empty<Bartform>();
 
     /// <summary>Kleinster und größter Wert der Bartfarbe: der Rahmen der Haargene des Volkes.</summary>
     public static ((int Min, int Max) Helligkeit, (int Min, int Max) Rot) Farbspanne(Erbgutvorlage vorlage, Volk volk)
@@ -75,9 +76,8 @@ public static class Bartkatalog
     {
         if (bart is not null && bart != KeinBart)
         {
-            if (Bart(bart) is not { } form) return $"Den Bart „{bart}“ gibt es nicht.";
+            if (Bart(bart) is null) return $"Den Bart „{bart}“ gibt es nicht.";
             if (!DarfBart(volk, geschlecht)) return BartlosGrund(volk, geschlecht);
-            if (form.Geschlecht != geschlecht) return $"{form.Name} ist kein Bart für {(geschlecht == Geschlecht.Frau ? "Frauen" : "Männer")}.";
         }
         if (farbe is { } f)
         {

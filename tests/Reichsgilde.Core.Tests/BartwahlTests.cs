@@ -41,16 +41,14 @@ static class BartwahlTests
             Pruefe.Gleich("zwergin_kurz", string.Join(",", Bartkatalog.Baerte.Where(b => b.Geschlecht == Geschlecht.Frau).Select(b => b.Kennung)));
         }),
 
-        ("Bartwahl: Wer darf – Männer der Menschen, Zwerge und Halblinge jeden Männerbart, nur Zwerginnen den Frauenbart, Elben keinen", () =>
+        ("Bartwahl: Wer darf – Männer der Menschen, Zwerge und Halblinge und die Zwerginnen jeden Bart (auch Zwerginnen-Kurzbart am Mann), Elben keinen", () =>
         {
-            var maennerbaerte = Bartkatalog.Baerte.Where(b => b.Geschlecht == Geschlecht.Mann).ToList();
-            foreach (var volk in new[] { Volk.Mensch, Volk.Zwerg, Volk.Halbling })
+            foreach (var (volk, g) in new[] { (Volk.Mensch, Geschlecht.Mann), (Volk.Zwerg, Geschlecht.Mann), (Volk.Halbling, Geschlecht.Mann), (Volk.Zwerg, Geschlecht.Frau) })
             {
-                Pruefe.Gleich(maennerbaerte.Count, Bartkatalog.BaerteFuer(volk, Geschlecht.Mann).Count);
-                foreach (var b in maennerbaerte)
-                    Pruefe.Gleich(null, Bartkatalog.Verboten(Erbgutvorlage.Standard, volk, Geschlecht.Mann, b.Kennung, null));
+                Pruefe.Gleich(Bartkatalog.Baerte.Count, Bartkatalog.BaerteFuer(volk, g).Count);
+                foreach (var b in Bartkatalog.Baerte)
+                    Pruefe.Gleich(null, Bartkatalog.Verboten(Erbgutvorlage.Standard, volk, g, b.Kennung, null));
             }
-            Pruefe.Gleich("zwergin_kurz", string.Join(",", Bartkatalog.BaerteFuer(Volk.Zwerg, Geschlecht.Frau).Select(b => b.Kennung)));
             foreach (var (volk, g) in new[] { (Volk.Elb, Geschlecht.Mann), (Volk.Elb, Geschlecht.Frau), (Volk.Mensch, Geschlecht.Frau),
                          (Volk.Halbling, Geschlecht.Frau), (Volk.Ork, Geschlecht.Mann), (Volk.Oger, Geschlecht.Mann) })
             {
@@ -61,15 +59,13 @@ static class BartwahlTests
             }
         }),
 
-        ("Bartwahl: Abgelehnt – Elb-Mann, Elbin, Menschenfrau, Halblingfrau, Zwergin mit Männerbart, Zwerg mit Frauenbart, unbekannter Bart, Farbe außerhalb", () =>
+        ("Bartwahl: Abgelehnt – Elb-Mann, Elbin, Menschenfrau, Halblingfrau, unbekannter Bart, Farbe außerhalb; erlaubt Zwergin mit Bartzopf, Mann mit Zwerginnen-Kurzbart", () =>
         {
             Abgelehnt(new NeuePartie(Volk: Volk.Elb, Geschlecht: Geschlecht.Mann, Bart: "kurzbart9"), "Elben");
             Abgelehnt(new NeuePartie(Volk: Volk.Elb, Geschlecht: Geschlecht.Frau, Bart: "zwergin_kurz"), "Elben");
             Abgelehnt(new NeuePartie(Volk: Volk.Elb, Geschlecht: Geschlecht.Mann, Bartfarbe: new Bartfarbe(200, 10)), "Elben");
             Abgelehnt(new NeuePartie(Volk: Volk.Mensch, Geschlecht: Geschlecht.Frau, Bart: "zwergin_kurz"), "Zwerginnen");
             Abgelehnt(new NeuePartie(Volk: Volk.Halbling, Geschlecht: Geschlecht.Frau, Bart: "halbling_kurzbart"), "Zwerginnen");
-            Abgelehnt(new NeuePartie(Volk: Volk.Zwerg, Geschlecht: Geschlecht.Frau, Bart: "bartzopf"), "kein Bart für Frauen");
-            Abgelehnt(new NeuePartie(Volk: Volk.Zwerg, Geschlecht: Geschlecht.Mann, Bart: "zwergin_kurz"), "kein Bart für Männer");
             Abgelehnt(new NeuePartie(Bart: "rauschebart"), "rauschebart");
             var hell = Erbgutvorlage.Standard.Gen("haar_helligkeit")!.Grenzen(Volk.Mensch);
             Abgelehnt(new NeuePartie(Bartfarbe: new Bartfarbe(hell.Max + 1, 0)), "Helligkeit der Bartfarbe");
@@ -77,8 +73,10 @@ static class BartwahlTests
             // Haargene im Volksrahmen: bei der Menschenfrau geht für den Frauenbartwuchs nur 0.
             Abgelehnt(new NeuePartie(Geschlecht: Geschlecht.Frau, Gene: new Genwert[] { new("bartwuchs_frau", 1) }), "nur der Wert 0");
             Abgelehnt(new NeuePartie(Gene: new Genwert[] { new("bartform", 5) }), "bartform"); // die Form ist kein Gen
-            // erlaubt: Zwergin mit Frauenbart, alle Männerbärte am Menschen
+            // erlaubt: Zwergin mit Frauen- und Männerbart, Mann mit Zwerginnen-Kurzbart
             Partie(new NeuePartie(Volk: Volk.Zwerg, Geschlecht: Geschlecht.Frau, Bart: "zwergin_kurz"));
+            Partie(new NeuePartie(Volk: Volk.Zwerg, Geschlecht: Geschlecht.Frau, Bart: "bartzopf"));
+            Partie(new NeuePartie(Volk: Volk.Mensch, Geschlecht: Geschlecht.Mann, Bart: "zwergin_kurz"));
             Partie(new NeuePartie(Volk: Volk.Halbling, Bart: "zwerg_vollbart_41d"));
         }),
 
