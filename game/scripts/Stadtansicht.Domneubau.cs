@@ -130,36 +130,31 @@ public partial class Stadtansicht
         Vector3 Ort(Node3D anker) => DomNeuOrt(a, wurzel, anker);
 
         var messe = new bool[1];
-        // Licht: Grundlicht unter den Gewölben (ohne Schatten), zur Messe der Schein der Kerzen im Chor
-        foreach (var licht in raum.FindChildren("Licht_Raum_*", nameof(Node3D), true, false).OfType<Node3D>())
-        {
-            var lampe = new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = koeln ? DomKoelnLichtstaerke : 2.6f, OmniRange = koeln ? DomKoelnLichtreichweite : 18f, ShadowEnabled = false };
-            licht.AddChild(lampe);
-            domlicht?.Raum.Add(lampe);
-        }
+        // In Köln beleuchten Stadthimmel und Sonne die Halle. Punktlichter nur an den Dochten.
+        if (!koeln)
+            foreach (var licht in raum.FindChildren("Licht_Raum_*", nameof(Node3D), true, false).OfType<Node3D>())
+                licht.AddChild(new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = 2.6f, OmniRange = 18f, ShadowEnabled = false });
         // Portal von innen: führt hinaus wie die Haustür
         if (Anker("Tuer_Dom_Stadt") is { } tuer)
         {
             var flaeche = Klickflaeche(NeubauAusgang, wurzel.ToLocal(tuer.GlobalPosition), new Vector3(ExtraZahlKomma(tuer, "breite", 2.4f), ExtraZahlKomma(tuer, "hoehe", 3.6f), 0.5f), wurzel);
             a.Raumklicks.Add(flaeche);
         }
-        void Docht(Node3D kerze, Node3D eltern)
-        {
-            var halter = Kerzenflamme(a, Ort(kerze), () => messe[0] || domlicht is { Brennt: true }, eltern);
-            domlicht?.Flammen.Add(halter);
-        }
-        foreach (var kerze in raum.FindChildren("Feuer_Kerze_*", nameof(Node3D), true, false).OfType<Node3D>())
-            Docht(kerze, wurzel);
-
         // Einrichtung je Stadtglaube: die Netze des Modells und je ein Knoten für Figuren und Flammen
         var katholisch = new Node3D { Name = "Katholisch" };
         var evangelisch = new Node3D { Name = "Evangelisch" };
         wurzel.AddChild(katholisch);
         wurzel.AddChild(evangelisch);
-        foreach (var kerze in raum.FindChildren("Feuer_Altarkerze_*", nameof(Node3D), true, false).OfType<Node3D>())
-            Docht(kerze, katholisch);
-        foreach (var kerze in raum.FindChildren("Anker_Abendmahlskerze_*", nameof(Node3D), true, false).OfType<Node3D>())
-            Docht(kerze, evangelisch); // Köln: die beiden Tischkerzen des evangelischen Abendmahls
+        if (!koeln)
+        {
+            void Docht(Node3D kerze, Node3D eltern) => Kerzenflamme(a, Ort(kerze), () => messe[0], eltern);
+            foreach (var kerze in raum.FindChildren("Feuer_Kerze_*", nameof(Node3D), true, false).OfType<Node3D>())
+                Docht(kerze, wurzel);
+            foreach (var kerze in raum.FindChildren("Feuer_Altarkerze_*", nameof(Node3D), true, false).OfType<Node3D>())
+                Docht(kerze, katholisch);
+            foreach (var kerze in raum.FindChildren("Anker_Abendmahlskerze_*", nameof(Node3D), true, false).OfType<Node3D>())
+                Docht(kerze, evangelisch);
+        }
         var teileKatholisch = new[] { Anker("Einrichtung_Katholisch"), Anker("Weihrauch"), katholisch };
         var teileEvangelisch = new[] { Anker("Einrichtung_Evangelisch"), evangelisch };
         var kreuz = Anker("Kreuz_Evangelisch");
@@ -177,7 +172,7 @@ public partial class Stadtansicht
         var pfarrer = InnenFigurBauen(a, pfarrerPlatz, FigurenBaukasten.Statist("Dom:Pfarrer", Volk.Mensch, false, "Prediger", Kopfbedeckung.Barett), "Stehen", "Stehen", eltern: evangelisch);
         a.Besucher.Add(bischof);
         a.Besucher.Add(pfarrer);
-        if (bischofAnker is not null)
+        if (!koeln && bischofAnker is not null)
             FeuerAnlegen(a, Ort(bischofAnker) + new Vector3(0, 2.6f, 0), null, lichtAn: 1.8f, lichtAus: 0.25f, an: () => messe[0], reichweite: 11);
 
         // Sitzplätze der Gemeinde aus den Ankern, vorn zuerst
@@ -210,7 +205,8 @@ public partial class Stadtansicht
             foreach (var teil in teileEvangelisch) if (teil is not null) teil.Visible = zeigtEvangelisch;
             if (schranke is not null) schranke.Visible = istSimultan;
             if (kreuz is not null) kreuz.Visible = zeigtEvangelisch && !istSimultan; // in der Simultankirche steht das Retabel dahinter
-            domlicht?.Nachfuehren(Domlicht.Bei(_gezeigteStimmung?.Hell ?? 1f, _daemmerung, messe[0]));
+            domlicht?.Nachfuehren(Domlicht.Bei(_gezeigteStimmung?.Hell ?? 1f, _daemmerung, messe[0]),
+                zeigtKatholisch, istSimultan, _domKerzenschatten);
             bischof.Koerper.Visible = arbeitszeit;
             pfarrer.Koerper.Visible = arbeitszeit;
             // Zur Messe predigt der Pfarrer von der Kanzel.

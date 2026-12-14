@@ -12,6 +12,7 @@ internal readonly record struct Domlicht(float Abend, float Nacht, float Schein,
         var abend = Weich(dunkel / 0.62f);
         var nacht = Math.Clamp(fenster, 0f, 1f);
         var schein = Weich((dunkel - 0.04f) / 0.59f);
+        if (messe) schein = Math.Max(schein, 0.24f);
         var flamme = messe ? 1f : Weich((dunkel - 0.04f) / 0.19f);
         return new Domlicht(abend, nacht, schein, flamme);
     }
@@ -22,7 +23,10 @@ internal readonly record struct Domlicht(float Abend, float Nacht, float Schein,
         return t * t * (3f - 2f * t);
     }
 
-    public float Grundlicht(float tag) => tag * (1f - 0.66f * Abend - 0.21f * Nacht);
+    // In der Simultankirche bleibt der Hauptaltar das schattenwerfende Paar.
+    public static bool WirftSchatten(string rolle, bool katholisch, int budget) =>
+        budget >= 2 && rolle == (katholisch ? "Altar" : "Abendmahl")
+        || budget >= 6 && rolle is "Seite" or "Chor";
 
     // Die vorhandene Feueruhr liefert je Licht einen eigenen Wert zwischen 0 und 1.
     public float Kerzenstaerke(float energie, float flackern) => energie * Schein * (0.95f + 0.10f * flackern);
