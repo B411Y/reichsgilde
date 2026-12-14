@@ -5,20 +5,21 @@ using Reichsgilde.Core.Wirtschaft;
 
 /// <summary>
 /// Blitzhöhen der Kölner Sonderbauten aus Paket 3 (Kölner Rathaus, Stapelhaus, Rheinkran): ohne eigene Zeile in <c>blitz.hoehen</c> gälte
-/// die Standardhöhe 10 m. Geprüft in den Daten und an den Blitzzielen einer echten Köln-Partie.
+/// die Standardhöhe 10 m. Rathaus (Turm 30 m) und Dom (60,6 m) mit dem Neubau aus #620 nachgezogen (Datenversion 108). Geprüft in den Daten und an den Blitzzielen einer echten Köln-Partie.
 /// </summary>
 static class BlitzKoelnTests
 {
     static readonly (string Katalog, string Kennung, double Hoehe)[] Erwartet =
     {
-        ("koelner_rathaus", "Rathaus", 16),
+        ("koelner_rathaus", "Rathaus", 30),
+        ("koelner_dom", "Dom", 60),
         ("stapelhaus", "Stapelhaus", 14),
         ("rheinkran", "Rheinkran", 6),
     };
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Blitz Köln: Daten – Kölner Rathaus 16 m, Stapelhaus 14 m, Rheinkran 6 m", () =>
+        ("Blitz Köln: Daten – Kölner Rathaus 30 m, Kölner Dom 60 m, Stapelhaus 14 m, Rheinkran 6 m", () =>
         {
             var d = Wirtschaftsdaten.AusJson(File.ReadAllText(Datenpfad.Wirtschaft())).Blitz!;
             foreach (var (katalog, _, hoehe) in Erwartet)
@@ -28,7 +29,7 @@ static class BlitzKoelnTests
             }
         }),
 
-        ("Blitz Köln: Ziele – Rathaus, Stapelhaus und Rheinkran der Kölner Karte mit ihrer Höhe statt der Standardhöhe", () =>
+        ("Blitz Köln: Ziele – Rathaus, Dom, Stapelhaus und Rheinkran der Kölner Karte mit ihrer Höhe statt der Standardhöhe", () =>
         {
             var daten = Wirtschaftsdaten.AusJson(File.ReadAllText(Datenpfad.Wirtschaft()));
             var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
