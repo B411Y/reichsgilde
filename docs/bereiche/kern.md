@@ -233,6 +233,13 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Tests | Neu `BartwahlTests` (Katalog, Regel, Ablehnungen Elb-Mann/Elbin/Menschenfrau/Halblingfrau, erlaubt Zwergin mit `zwergin_kurz` und `bartzopf`, Mann mit `zwergin_kurz`, Spielstand alt und neu). `Spielstandfelder.OhneEditorkopf` entfernt auch `Bart`/`Bartfarbe`. | 12.12.2026 |
 | Offen | (an darstellung) `zwergin_kurz` zeigt auf Werkstatt `zwergin_kurz_r4` (60 ist „alt, Runde 1“); bitte in H3/H5 bestätigen. Laut Werkstatt-Gedächtnis sind Halblingsbärte, Schnurrbart, Kinnbart und Zwerginnen-Kurzbart noch Entwurf; der Auftrag nennt sie abgenommen. | 12.12.2026 |
 
+### Blitzhöhen Kölner Rathaus und Dom (K-1, Datenversion 108, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auftrag | Nutzer „K1 Empfehlung“: Rathaus und Dom wurden mit #620 neu gebaut (Turm 30 m, Dom 60,6 m); die Blitzhöhen folgen den Modellen. | 14.12.2026 |
+| Daten | `blitz.hoehen`: `koelner_rathaus` 16 → 30, `koelner_dom` 50 → 60. Datenversion 107 → 108. Die Höhe ändert nur die Zielwahl (höhere Bauten werden öfter getroffen), nicht ob es einschlägt; kein anderer Wert geändert. Spielstände laden unverändert. | 14.12.2026 |
+| Tests | `BlitzKoelnTests` prüft Rathaus 30 m und neu den Dom 60 m (Daten und Blitzziele der Köln-Partie); Datenversion 108 in den Datentests. Gleichheitstest grün. Keine Messung (nur die Zielwahl in Köln verschiebt sich). | 14.12.2026 |
 ### Talentbaum (PR offen)
 
 | Thema | Entscheidung | Datum |
