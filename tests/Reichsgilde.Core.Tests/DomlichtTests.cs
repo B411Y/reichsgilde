@@ -5,12 +5,11 @@ static class DomlichtTests
 {
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Domlicht: Tag und Zehn-Uhr-Messe behalten Grundlicht und Glas", () =>
+        yield return ("Domlicht: Tag und Zehn-Uhr-Messe behalten das Tagesglas", () =>
         {
             var tag = Domlicht.Bei(1, 0, false);
             Pruefe.Gleich(new Domlicht(0, 0, 0, 0), tag);
-            Pruefe.Gleich(2.6f, tag.Grundlicht(2.6f));
-            Pruefe.Gleich(tag with { Flammengroesse = 1 }, Domlicht.Bei(1, 0, true));
+            Pruefe.Gleich(tag with { Schein = 0.24f, Flammengroesse = 1 }, Domlicht.Bei(1, 0, true));
         });
 
         yield return ("Domlicht: Abend vor dem Fensterlicht, Nacht und Rückweg ohne Sprung", () =>
@@ -22,7 +21,7 @@ static class DomlichtTests
             {
                 var t = i / 1000f;
                 var neu = Domlicht.Bei(1 - t, t, false);
-                Pruefe.Wahr(neu.Grundlicht(2.6f) <= alt.Grundlicht(2.6f) && neu.Grundlicht(2.6f) > 0, "Restlicht");
+                Pruefe.Wahr(neu.Abend >= alt.Abend && neu.Nacht >= alt.Nacht, "Fensterglas");
                 Pruefe.Wahr(neu.Schein >= alt.Schein && neu.Schein - alt.Schein < 0.004f, "Überblendung der Lichter");
                 Pruefe.Wahr(neu.Flammengroesse >= alt.Flammengroesse && neu.Flammengroesse - alt.Flammengroesse < 0.01f, "Docht");
                 alt = neu;
@@ -33,27 +32,55 @@ static class DomlichtTests
             Pruefe.Gleich(0f, Domlicht.Bei(1, 0, false).Kerzenstaerke(1, 1));
         });
 
-        yield return ("Domlicht: höchstens vier Gruppen mit echten Dochten für jeden Stadtglauben", () =>
+        yield return ("Domlicht: jeder Docht trägt genau eine Lichtquelle", () =>
         {
-            var pfad = Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "dom_koeln_aufstellung.json");
-            using var plan = JsonDocument.Parse(File.ReadAllText(pfad));
-            var gruppen = plan.RootElement.GetProperty("lichtgruppen");
-            Pruefe.Gleich(4, gruppen.GetArrayLength());
+            using var plan = Plan();
             var dochte = plan.RootElement.GetProperty("instanzen").EnumerateArray()
                 .Where(x => x.GetProperty("anker").TryGetProperty("Anker_Kerze", out _))
                 .ToDictionary(x => x.GetProperty("anker").GetProperty("Anker_Kerze").GetString()!,
                               x => x.GetProperty("gruppe").GetString()!);
             Pruefe.Gleich(10, dochte.Count);
-            var verwendet = new HashSet<string>();
-            foreach (var gruppe in gruppen.EnumerateArray())
+            foreach (var kerze in plan.RootElement.GetProperty("kerzen").EnumerateArray())
             {
-                var namen = gruppe.GetProperty("dochte").EnumerateArray().Select(x => x.GetString()!).ToArray();
-                Pruefe.Wahr(namen.All(x => dochte.ContainsKey(x) && verwendet.Add(x)), "Unbekannter oder doppelter Docht");
-                foreach (var glaube in new[] { "Einrichtung_Katholisch", "Einrichtung_Evangelisch" })
-                    Pruefe.Wahr(namen.Any(x => dochte[x] == "Fest" || dochte[x] == glaube), glaube);
-                Pruefe.Wahr(gruppe.GetProperty("reichweite").GetSingle() is > 0 and <= 6, "Begrenzte Reichweite");
-                Pruefe.Wahr(gruppe.GetProperty("energie").GetSingle() > 0, "Helligkeit");
+                var name = kerze.GetProperty("docht").GetString()!;
+                Pruefe.Wahr(dochte.Remove(name, out var gruppe), $"Unbekannter oder doppelter Docht {name}");
+                var erwartet = kerze.GetProperty("rolle").GetString() switch
+                {
+                    "Altar" => "Einrichtung_Katholisch",
+                    "Abendmahl" => "Einrichtung_Evangelisch",
+                    "Chor" or "Seite" or "Hinten" => "Fest",
+                    _ => throw new InvalidOperationException(name),
+                };
+                Pruefe.Gleich(erwartet, gruppe!);
+                Pruefe.Wahr(kerze.GetProperty("reichweite").GetSingle() is > 0 and <= 5.2f, "Reichweite");
+                Pruefe.Wahr(kerze.GetProperty("energie").GetSingle() > 0, "Helligkeit");
             }
+            Pruefe.Gleich(0, dochte.Count);
+        });
+
+        yield return ("Domlicht: Schatten je Stufe und Einrichtung, links und rechts am Altar", () =>
+        {
+            using var plan = Plan();
+            var rollen = plan.RootElement.GetProperty("kerzen").EnumerateArray()
+                .Select(x => x.GetProperty("rolle").GetString()!).ToArray();
+            foreach (var (kath, ev) in new[] { (true, false), (false, true), (true, true) })
+            {
+                var da = rollen.Where(x => (kath || x != "Altar") && (ev || x != "Abendmahl")).ToArray();
+                Pruefe.Gleich(kath && ev ? 10 : 8, da.Length);
+                Pruefe.Gleich(0, da.Count(x => Domlicht.WirftSchatten(x, kath, 0)));
+                var paar = da.Where(x => Domlicht.WirftSchatten(x, kath, 2)).ToArray();
+                Pruefe.Gleich(2, paar.Length);
+                Pruefe.Wahr(paar.All(x => x == (kath ? "Altar" : "Abendmahl")), "Haupttisch");
+                Pruefe.Gleich(6, da.Count(x => Domlicht.WirftSchatten(x, kath, 6)));
+            }
+            var altar = plan.RootElement.GetProperty("instanzen").EnumerateArray()
+                .Where(x => x.GetProperty("anker").TryGetProperty("Anker_Kerze", out var n)
+                    && n.GetString()!.StartsWith("Feuer_Altarkerze_", StringComparison.Ordinal))
+                .Select(x => x.GetProperty("lage")[0].GetSingle()).ToArray();
+            Pruefe.Wahr(altar.Length == 2 && altar.Min() < 0 && altar.Max() > 0, "Kerzenpaar");
         });
     }
+
+    private static JsonDocument Plan() => JsonDocument.Parse(File.ReadAllText(
+        Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "dom_koeln_aufstellung.json")));
 }

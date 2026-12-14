@@ -39,8 +39,7 @@ public partial class Stadtansicht
     private const string DomKoelnPlan = "res://daten/dom_koeln_aufstellung.json";
     private const string DomKoelnHoehe = "res://assets/modelle/gebaeude/neubau/blatt/tafel_hoehe.png";
 
-    /// <summary>Grundlicht unter den Gewölben (drei Lichter der Halle, ohne Schatten): Stärke und Reichweite – größer als bei den Neubau-Domen, die Halle ist 27 m hoch.</summary>
-    private const float DomKoelnLichtstaerke = 2.6f, DomKoelnLichtreichweite = 24f;
+    private int _domKerzenschatten;
 
     /// <summary>Die Knoten der Außenhülle, die in der Halle weg sind.</summary>
     private static readonly string[] DomKoelnAussenNamen = { "Dach", "Turm", "Wand_links", "Wand_rechts", "Wand_vorne" };
@@ -106,9 +105,14 @@ public partial class Stadtansicht
             if (IsInstanceValid(knoten)) knoten.Visible = sichtbar;
     }
 
+    private void DomKerzenschattenSetzen() =>
+        _domKerzenschatten = Fenster.AktuelleSchattenqualitaet != Schattenqualitaet.Hoch ? 0
+            : Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra ? 6 : 2;
+
     /// <summary>Gibt die Parallax-Stufe der Relieftafeln vor: 0 aus, sonst Schritte (Hoch 4, Ultra 8) – nur im Boden „Hoch“ und ohne Pixel-Look.</summary>
     private void DomKoelnReliefNachfuehren()
     {
+        DomKerzenschattenSetzen();
         if (_domKoelnRelief is not { } stoff) return;
         var schritte = Fenster.AktuelleBodenqualitaet == Bodenqualitaet.Hoch && !Fenster.PixelLookAn
             ? (Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra ? 8 : 4) : 0;
@@ -124,6 +128,7 @@ public partial class Stadtansicht
     /// </summary>
     private void DomKoelnEinrichten(Node3D raum, DomKoelnLicht licht)
     {
+        DomKerzenschattenSetzen();
         DomKoelnGlasSetzen(raum, licht);
         DomKoelnReliefEinrichten(raum);
         var stuecke = 0;
@@ -131,7 +136,7 @@ public partial class Stadtansicht
         {
             using var dok = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(DomKoelnPlan));
             stuecke = DomKoelnMoebelStellen(raum, dok.RootElement);
-            licht.GruppenAnlegen(raum, dok.RootElement);
+            licht.KerzenAnlegen(raum, dok.RootElement);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
         {
@@ -170,47 +175,53 @@ public partial class Stadtansicht
         }
     }
 
-    /// <summary>Nur für die Lebensdauer dieses InteriorRoot. Alle Anker werden einmal beim Einrichten aufgelöst.</summary>
+    // Das Grundlicht kommt durch die Fenster von der Stadtsonne und dem Himmel.
+    // Jede örtliche Lichtquelle sitzt als Kind der sichtbaren Flamme direkt am Docht.
     private sealed class DomKoelnLicht
     {
-        public readonly List<OmniLight3D> Raum = new();
         public readonly List<(StandardMaterial3D Stoff, Color Tag, Color Leuchten)> Glas = new();
-        public readonly List<Node3D> Flammen = new();
-        private readonly List<(OmniLight3D Licht, Node3D[] Dochte, float Energie)> _gruppen = new();
+        private readonly List<(MeshInstance3D Flamme, OmniLight3D Licht, string Rolle, float Energie)> _kerzen = new();
         private Domlicht? _zuletzt;
 
-        public bool Brennt => _zuletzt is { Flammengroesse: > 0.001f };
-
-        public void GruppenAnlegen(Node3D raum, JsonElement plan)
+        public void KerzenAnlegen(Node3D raum, JsonElement plan)
         {
-            foreach (var gruppe in plan.GetProperty("lichtgruppen").EnumerateArray())
+            var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/domkerze.gdshader") };
+            var streifen = new QuadMesh
             {
-                var dochte = gruppe.GetProperty("dochte").EnumerateArray()
-                    .Select(x => raum.FindChild(x.GetString()!, true, false)).OfType<Node3D>().ToArray();
-                if (dochte.Length == 0) continue;
+                Size = new Vector2(0.16f, 0.41f), CenterOffset = new Vector3(0, 0.165f, 0), Material = stoff,
+            };
+            foreach (var quelle in plan.GetProperty("kerzen").EnumerateArray())
+            {
+                var name = quelle.GetProperty("docht").GetString()!;
+                if (raum.FindChild(name, true, false) is not Node3D docht)
+                {
+                    GD.PushWarning($"Dom Köln: Kerzenanker {name} fehlt.");
+                    continue;
+                }
+                var flamme = new MeshInstance3D
+                {
+                    Name = "Flamme", Mesh = streifen, Visible = false, ExtraCullMargin = 0.1f,
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                };
+                docht.AddChild(flamme);
                 var licht = new OmniLight3D
                 {
-                    Name = gruppe.GetProperty("name").GetString()!,
-                    LightColor = new Color(1f, 0.59f, 0.25f),
-                    LightEnergy = 0f, LightIndirectEnergy = GlutGi, ShadowEnabled = false, Visible = false,
-                    OmniRange = gruppe.GetProperty("reichweite").GetSingle(),
+                    Name = "Kerzenschein", Position = Vector3.Up * 0.041f,
+                    LightColor = new Color(1f, 0.59f, 0.25f), LightEnergy = 0f, LightIndirectEnergy = GlutGi,
+                    OmniRange = quelle.GetProperty("reichweite").GetSingle(),
+                    OmniShadowMode = OmniLight3D.ShadowMode.DualParaboloid,
+                    ShadowEnabled = false,
                 };
-                raum.AddChild(licht);
-                _gruppen.Add((licht, dochte, gruppe.GetProperty("energie").GetSingle()));
+                flamme.AddChild(licht);
+                _kerzen.Add((flamme, licht, quelle.GetProperty("rolle").GetString()!, quelle.GetProperty("energie").GetSingle()));
             }
         }
 
-        public void Nachfuehren(Domlicht wert)
+        public void Nachfuehren(Domlicht wert, bool katholisch, bool gemeinsam, int schatten)
         {
             if (_zuletzt != wert)
             {
                 _zuletzt = wert;
-                var farbe = new Color(0.95f, 0.88f, 0.76f).Lerp(new Color(0.54f, 0.66f, 0.94f), wert.Abend);
-                foreach (var licht in Raum)
-                {
-                    licht.LightEnergy = wert.Grundlicht(DomKoelnLichtstaerke);
-                    licht.LightColor = farbe;
-                }
                 foreach (var (stoff, tag, leuchten) in Glas)
                 {
                     stoff.AlbedoColor = tag.Lerp(new Color(0.14f, 0.24f, 0.46f, 0.62f), wert.Abend)
@@ -219,29 +230,45 @@ public partial class Stadtansicht
                         .Lerp(new Color(0.10f, 0.18f, 0.35f), wert.Nacht);
                     stoff.EmissionEnergyMultiplier = 0.50f - 0.22f * wert.Nacht;
                 }
-                // Ein unsichtbarer Halter bleibt invertierbar. Die Feuerliste schaltet die Flammen selbst.
-                if (Brennt)
-                    foreach (var halter in Flammen) halter.Scale = Vector3.One * wert.Flammengroesse;
+                foreach (var (flamme, _, _, _) in _kerzen)
+                {
+                    flamme.Visible = wert.Flammengroesse > 0.001f;
+                    if (flamme.Visible) flamme.Scale = Vector3.One * wert.Flammengroesse;
+                }
             }
 
-            // Erst nach dem Konfessionswechsel mitteln. Verdeckte Tische tragen kein Licht bei.
-            for (var i = 0; i < _gruppen.Count; i++)
+            // Der jeweilige Tisch blendet Flamme, Rauch und Licht zusammen aus.
+            if (wert.Schein <= 0f) return;
+            for (var i = 0; i < _kerzen.Count; i++)
             {
-                var (licht, dochte, energie) = _gruppen[i];
-                var summe = Vector3.Zero;
-                var zahl = 0;
-                if (Brennt && wert.Schein > 0f)
-                    foreach (var docht in dochte)
-                        if (docht.IsVisibleInTree())
-                        {
-                            summe += docht.GlobalPosition;
-                            zahl++;
-                        }
-                if (licht.Visible != (zahl > 0)) licht.Visible = zahl > 0;
-                if (zahl == 0) continue;
-                licht.GlobalPosition = summe / zahl + Vector3.Up * 0.09f;
+                var (flamme, licht, rolle, energie) = _kerzen[i];
+                if (!flamme.IsVisibleInTree()) continue;
+                var wirft = Domlicht.WirftSchatten(rolle, katholisch, schatten);
+                if (licht.ShadowEnabled != wirft) licht.ShadowEnabled = wirft;
                 var flackern = Feuer.Flackerwert((float)Feuer.Zeit, 137u + (uint)i * 37u);
+                // Beide Tische zusammen behalten die Helligkeit eines einzelnen Paars.
+                if (gemeinsam && rolle is "Altar" or "Abendmahl") energie *= 0.5f;
                 licht.LightEnergy = wert.Kerzenstaerke(energie, flackern);
+            }
+        }
+    }
+
+    // Die beiden Bankmodelle teilen sich den Atlas mit allen anderen Möbeln.
+    // Nur ihr Albedo-Faktor ändert sich, alle Bänke teilen sich je Vorlage eine Kopie.
+    private static void DomKoelnBankholz(Node3D modell, Dictionary<StandardMaterial3D, StandardMaterial3D> holz)
+    {
+        foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).Prepend(modell).OfType<MeshInstance3D>())
+        {
+            for (var i = 0; i < (teil.Mesh?.GetSurfaceCount() ?? 0); i++)
+            {
+                if (teil.GetActiveMaterial(i) is not StandardMaterial3D vorlage) continue;
+                if (!holz.TryGetValue(vorlage, out var eiche))
+                {
+                    eiche = (StandardMaterial3D)vorlage.Duplicate();
+                    eiche.AlbedoColor *= new Color(1.27f, 1.31f, 1.29f);
+                    holz.Add(vorlage, eiche);
+                }
+                teil.SetSurfaceOverrideMaterial(i, eiche);
             }
         }
     }
@@ -275,6 +302,7 @@ public partial class Stadtansicht
     /// </summary>
     private int DomKoelnMoebelStellen(Node3D raum, JsonElement plan)
     {
+        var holz = new Dictionary<StandardMaterial3D, StandardMaterial3D>();
         var links = plan.GetProperty("sitzplaetze");
         var gruppen = new Dictionary<string, Node3D>();
         Node3D Gruppe(string name)
@@ -299,6 +327,7 @@ public partial class Stadtansicht
             if (gruppe.Name == "Weihrauch") gruppe.Position = ort;
             else modell.Position = ort;
             gruppe.AddChild(modell);
+            if (prop is "bank_1" or "bank_2") DomKoelnBankholz(modell, holz);
             foreach (var anker in stueck.GetProperty("anker").EnumerateObject())
             {
                 if (modell.FindChild(anker.Name, true, false) is not Node3D knoten) continue;
