@@ -48,6 +48,7 @@ static class LangsameTests
         ("FuellhausplanTests", "Füllhäuser über zehn Jahre", 1),                        // 9 s: zehn Jahre Köln mit allen KI-Häusern (05.12.2026)
         ("FuellhausplanTests", "Füllhäuser in der Partie", 1),                          // 6 s: Köln, Frontorte zweier Vorlagen (05.12.2026)
         ("FuellhausplanTests", "Startorte dürfen Füllhaus-Parzellen", 1),               // 3 s: Köln speichern und laden (05.12.2026)
+        ("EditorBartTests", "NeuePartie übernimmt die Zwergin", 1),                    // 4–5 s einzeln: drei Starts mit Prüfsumme (13.12.2026)
     };
 
     public static bool IstLangsam(Testfall test) =>

@@ -400,3 +400,16 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Hochformat | Untereinander stehen Vorschau (`vorschau_hoehe_schmal`) und Reiter (`blatt_hoehe_schmal`) niedriger; „Zurück“ und „Partie beginnen“ liegen ohne Rollen im Bild (1224×2860); bei 1200×675 rollt die Tafel. | 03.12.2026 |
 | Tooltip am Rand | Würde der Tooltip am Regler unter der Hand liegen, steht er über dem Regler. | 03.12.2026 |
 | `--portraets` | Kein Fehler im Code: Mit `--charaktereditor=2` hält es Volk, Geschlecht und Regler; ohne diese Option setzt der Editor zurück (jetzt in `STARTOPTIONEN.md`). | 03.12.2026 |
+
+### Haar H4 (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auswahl | Im Reiter „Bart“ stehen zuerst „Kein Bart“ und die Vorschläge für Volk und Geschlecht, dann alle elf Formen in Katalogreihenfolge. Beide Listen markieren dieselbe Wahl. Das gemalte Porträt bleibt eigenständig. | 13.12.2026 |
+| Z-1 | Nur die Kernregel sperrt Einträge. Elben und Menschen- und Halblingfrauen sehen die Formen grau mit dem Grund aus dem Kern. Zwerginnen sowie Männer der Menschen, Zwerge und Halblinge können jede Form speichern. Die Haarfarbe ist für alle verfügbar. | 13.12.2026 |
+| Vorschau | H3 zeigt auf Zwerg, Mann, Kopf 1 den Vollbart mit Goldzöpfen und den Kurzbart. Bei fehlender Vorschau bleibt die Wahl erhalten. Der Hinweis steht über der Liste. Ein Farbwechsel färbt Strähnen, Zöpfe und Haut-Decal ohne Neubau. | 13.12.2026 |
+| Werte | Die Bartfarbe folgt zunächst den Haargenen und wird mit der ersten eigenen Änderung unabhängig. Helligkeit und Rotanteil liegen im Volksrahmen. Nur das sichtbare Wuchsgen geht mit, die Länge ist kein eigener Katalogwert. Übergabe mit `NeuePartie` wie in H2. | 13.12.2026 |
+| Bart wie Haar | Beschlossen und eingebaut. Der Knopf neben der Bartfarbe setzt nur den eigenen Farbwert auf `null`. Der Bart folgt wieder beiden Haargenen. Bei bestehender Kopplung ohne Prüffarbe ist der Knopf grau. | 13.12.2026 |
+| Farben H4-2 | Dunkelbraun kühler, Rot als gedämpftes Kupferbraun. Referenz für Blond ist der sichtbare Honigton im Klicktest. Beim Übergang vom Farbfeld zum Shader die Farbe einmal linearisieren und als Zahlenvektor übergeben. Kein Filmic, Haut und Licht bleiben unverändert. | 13.12.2026 |
+| Kamera H4-2 | Auf Nutzerwunsch orthografisch. Ersetzt den Abstandszoom vom 03.12. Mausrad und Plus/Minus ändern die Bildhöhe im Rahmen des Themas. Links ziehen dreht weiterhin. Bei 41d bekommen die drei Goldzöpfe unten zusätzlichen Platz. | 13.12.2026 |
+| Prüfung | `--editorreiter=bart` oder `3`, zusammen mit `--charaktereditor=2`. Nach H4-2 Farben, Zoom und vollständigen Vollbart bei 1080p, 21:9 und Steam Deck erneut prüfen. | 13.12.2026 |

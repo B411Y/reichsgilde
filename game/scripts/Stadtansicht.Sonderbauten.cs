@@ -141,7 +141,11 @@ public partial class Stadtansicht
         var huelle = ModellEinsetzen(g.Baustein?.Modell ?? NeubauOrdner + "rathaus", this, p, new ModellZustand(), "Rathaus");
         if (huelle is not null) huelle.Wurzel.Transform = lage;
         a.Huelle = huelle?.Wurzel;
-        if (koeln) a.ZusatzKlicks.Add(Klickflaeche("Rathaus", lage * new Vector3(-7.8f, 4.6f, 2.2f), new Vector3(6.2f, 9.2f, 6.2f), drehung: drehung)); // der Ratsturm im Bau
+        if (koeln)
+        {
+            a.ZusatzKlicks.Add(Klickflaeche("Rathaus", lage * new Vector3(5.705f, 15f, 2.5f), new Vector3(4.2f, 30f, 4.2f), drehung: drehung)); // der Uhrturm (30 m, Mitte aus Bericht b15)
+            RathausUhrAnlegen(huelle?.Wurzel);                                                                                                  // der Stundenzeiger folgt der Spielzeit (Stadtansicht.Rathausuhr.cs)
+        }
         else a.ZusatzKlicks.Add(Klickflaeche("Rathaus", lage * new Vector3(5.7f, 11, 2.5f), new Vector3(4.2f, 22, 4.2f), drehung: drehung)); // der Turm
 
         _rathaus = a;
@@ -348,7 +352,7 @@ public partial class Stadtansicht
         // Chor hinten, ungedreht im Norden), 2,85 m hinter der Mitte der Fläche (versatz im Katalog). Der Westturm steht vor dem Portal (vorne).
         // Hineinsehen: Dach und Turm aus, dazu die Wände zur Kamera. Der Innenraum ist um die Mitte gebaut und dreht sich als Ganzes mit.
         // Kölner Dom (koelner_dom.glb, fertig gebaut – Alternativgeschichte: durch Zwerge und Elben schneller vollendet): Ursprung in der Mitte der
-        // Fläche 14 × 34 m, die Türme (58 m) im Westen (vorne), der Chor im Osten. Der Innenraum ist EIN Raum aus Mittel- und Seitenschiffen mit offener
+        // Fläche 14 × 34 m, die Türme (60,6 m) im Westen (vorne), der Chor im Osten. Der Innenraum ist EIN Raum aus Mittel- und Seitenschiffen mit offener
         // Arkade (x ±5,4, y −10,55 … 3 vom Ursprung, Mitte 3,775 m vor dem Ursprung), kürzer als der des Doms der übrigen Karten: der Chor mit Altar
         // rückt um 3,7 m vor. Beim Hineinsehen gehen Chor und Langhausdach („Dach“), Türme und Portalwand („Turm“) und die Wände zur Kamera weg.
         if (DomNeuDatei(g) is { } neubau) { DomNeuBauen(g, neubau); return; } // Neubau mit Innenraum im Haus (Stadtansicht.Domneubau.cs)
@@ -385,7 +389,7 @@ public partial class Stadtansicht
         if (koeln)
         {
             a.ZusatzKlicks.Add(Klickflaeche("Dom", p + basis * new Vector3(0, 17, -9.5f), new Vector3(14, 34, 13.5f), drehung: drehung));    // der Chor
-            a.ZusatzKlicks.Add(Klickflaeche("Dom", p + basis * new Vector3(0, 29, 13.7f), new Vector3(13.8f, 58, 5.6f), drehung: drehung)); // die Türme
+            a.ZusatzKlicks.Add(Klickflaeche("Dom", p + basis * new Vector3(0, 30.3f, 13.7f), new Vector3(13.8f, 60.6f, 5.6f), drehung: drehung)); // die Türme
         }
         else a.ZusatzKlicks.Add(Klickflaeche("Dom", p + basis * new Vector3(0, 21, 14.5f), new Vector3(7.5f, 42, 7), drehung: drehung));   // der Westturm
         // Boden und Licht im Innern: das Modell hat keinen Boden
