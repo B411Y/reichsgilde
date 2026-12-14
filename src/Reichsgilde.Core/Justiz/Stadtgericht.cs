@@ -526,6 +526,10 @@ public sealed class Stadtgericht
                 foreach (var b in beweise.Where(b => b.Art == Vergehen.Bestechung))
                     if (_w.Rat.RatsherrNamens(b.Betroffener) is { } r)
                         _w.Rat.GunstEntziehen(r, v.Beklagter);
+                // Hauschronik (Nutzer 14.12.2026, „C1 Empfehlung“): ein Urteil gegen das Haus bleibt für immer, öffentlich wie die Meldung.
+                _w.Familien.ChronikEintragen(v.Beklagter, Dynastie.Chronikart.Urteil,
+                    $"Das Stadtgericht verurteilt {v.Beklagter.Inhaber} wegen {Anklagepunkte(beweise.Select(b => b.Art), v.GeheimnisArt)}: {string.Join(", ", folgen)}.",
+                    _w.Familien.Von(v.Beklagter)?.Oberhaupt);
                 text = $"Gerichtstag {jahr}: {v.Beklagter.Inhaber} ist {Anklagepunkte(beweise.Select(b => b.Art), v.GeheimnisArt)} SCHULDIG ({zaehlung}) – {string.Join(", ", folgen)}.";
             }
             else
