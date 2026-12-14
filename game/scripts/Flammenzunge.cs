@@ -180,7 +180,8 @@ void fragment() {
         if (_traufe.FlammeAn != an2) _traufe.FlammeAn = an2;
         var skala = Mathf.Max(wuchs, 0.001f);
         if (!Mathf.IsEqualApprox(_traufe.Scale.X, skala)) _traufe.Scale = Vector3.One * skala;
-        var rauch = Mathf.Clamp(wuchs * 0.9f, 0f, 1f);
+        // kein Ballenrauch: die Traufenflamme hat kein Volumen, ihre Ballen stünden als einzelne, gleich große Wölkchen neben dem Volumenrauch; ab der Zündung qualmt das Nachbarhaus selbst
+        var rauch = 0f;
         if (Mathf.Abs(_traufe.RauchStaerke - rauch) > 0.01f) _traufe.RauchStaerke = rauch;
     }
 
