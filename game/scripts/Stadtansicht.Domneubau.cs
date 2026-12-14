@@ -112,7 +112,8 @@ public partial class Stadtansicht
         var raum = szene.Instantiate<Node3D>();
         raum.Name = "Raum_dom";
         wurzel.AddChild(raum);
-        if (koeln) DomKoelnEinrichten(raum); // Halle mit eigenen Materialien, Kirchenmöbel und Anker (Stadtansicht.Domkoeln.cs)
+        var domlicht = koeln ? new DomKoelnLicht() : null;
+        if (domlicht is not null) DomKoelnEinrichten(raum, domlicht); // Halle mit eigenen Materialien, Kirchenmöbel und Anker (Stadtansicht.Domkoeln.cs)
         else NeubauEinkleiden(datei + "_innen", raum);
         // Farbiges Glas (Nutzer, 23.11.2026): dasselbe Butzenglas mit kräftigem blauviolettem Ton statt des grünlichen Waldglases; der Blick
         // hinaus bleibt (das Glas tönt das Bild dahinter nur)
@@ -131,15 +132,24 @@ public partial class Stadtansicht
         var messe = new bool[1];
         // Licht: Grundlicht unter den Gewölben (ohne Schatten), zur Messe der Schein der Kerzen im Chor
         foreach (var licht in raum.FindChildren("Licht_Raum_*", nameof(Node3D), true, false).OfType<Node3D>())
-            licht.AddChild(new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = koeln ? DomKoelnLichtstaerke : 2.6f, OmniRange = koeln ? DomKoelnLichtreichweite : 18f, ShadowEnabled = false });
+        {
+            var lampe = new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = koeln ? DomKoelnLichtstaerke : 2.6f, OmniRange = koeln ? DomKoelnLichtreichweite : 18f, ShadowEnabled = false };
+            licht.AddChild(lampe);
+            domlicht?.Raum.Add(lampe);
+        }
         // Portal von innen: führt hinaus wie die Haustür
         if (Anker("Tuer_Dom_Stadt") is { } tuer)
         {
             var flaeche = Klickflaeche(NeubauAusgang, wurzel.ToLocal(tuer.GlobalPosition), new Vector3(ExtraZahlKomma(tuer, "breite", 2.4f), ExtraZahlKomma(tuer, "hoehe", 3.6f), 0.5f), wurzel);
             a.Raumklicks.Add(flaeche);
         }
+        void Docht(Node3D kerze, Node3D eltern)
+        {
+            var halter = Kerzenflamme(a, Ort(kerze), () => messe[0] || domlicht is { Brennt: true }, eltern);
+            domlicht?.Flammen.Add(halter);
+        }
         foreach (var kerze in raum.FindChildren("Feuer_Kerze_*", nameof(Node3D), true, false).OfType<Node3D>())
-            Kerzenflamme(a, Ort(kerze), () => messe[0], wurzel);
+            Docht(kerze, wurzel);
 
         // Einrichtung je Stadtglaube: die Netze des Modells und je ein Knoten für Figuren und Flammen
         var katholisch = new Node3D { Name = "Katholisch" };
@@ -147,9 +157,9 @@ public partial class Stadtansicht
         wurzel.AddChild(katholisch);
         wurzel.AddChild(evangelisch);
         foreach (var kerze in raum.FindChildren("Feuer_Altarkerze_*", nameof(Node3D), true, false).OfType<Node3D>())
-            Kerzenflamme(a, Ort(kerze), () => messe[0], katholisch);
+            Docht(kerze, katholisch);
         foreach (var kerze in raum.FindChildren("Anker_Abendmahlskerze_*", nameof(Node3D), true, false).OfType<Node3D>())
-            Kerzenflamme(a, Ort(kerze), () => messe[0], evangelisch); // Köln: die beiden Tischkerzen des evangelischen Abendmahls
+            Docht(kerze, evangelisch); // Köln: die beiden Tischkerzen des evangelischen Abendmahls
         var teileKatholisch = new[] { Anker("Einrichtung_Katholisch"), Anker("Weihrauch"), katholisch };
         var teileEvangelisch = new[] { Anker("Einrichtung_Evangelisch"), evangelisch };
         var kreuz = Anker("Kreuz_Evangelisch");
@@ -200,6 +210,7 @@ public partial class Stadtansicht
             foreach (var teil in teileEvangelisch) if (teil is not null) teil.Visible = zeigtEvangelisch;
             if (schranke is not null) schranke.Visible = istSimultan;
             if (kreuz is not null) kreuz.Visible = zeigtEvangelisch && !istSimultan; // in der Simultankirche steht das Retabel dahinter
+            domlicht?.Nachfuehren(Domlicht.Bei(_gezeigteStimmung?.Hell ?? 1f, _daemmerung, messe[0]));
             bischof.Koerper.Visible = arbeitszeit;
             pfarrer.Koerper.Visible = arbeitszeit;
             // Zur Messe predigt der Pfarrer von der Kanzel.
