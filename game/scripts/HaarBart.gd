@@ -87,9 +87,11 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 	_welt.name = "Kollider"
 	_welt.top_level = true
 	add_child(_welt)
-	_gk = _gesichtsknochen_bauen(_sim_halter)
+	_gk = _skelett_bauen([]) if _daten.get("zwergin", false) else _gesichtsknochen_bauen(_sim_halter)
 	_kopfdaten_laden()
 	_decal_bauen()
+	if _daten.get("zwergin", false):
+		return _zwergin_bauen()
 	var zahl := 0
 	for teil in TEILE:
 		var tfx := _entpacken(String(rezept["dateimuster"]).replace("{teil}", teil))
@@ -109,6 +111,62 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 	_bereit = true
 	print("[haar] Bart gebaut: ", rezept.get("name", ""), " Teile=", zahl, " Zopfketten=", _zk.size(), " Skala=", global_transform.basis.get_scale())
 	return true
+
+# Die Zwerginnen haben einen gemeinsamen Hauptteil pro Form. Eine Zeile des
+# Ankerbilds speichert Hautdreieck und baryzentrische Gewichte jeder Wurzel.
+var _bart_formen := PackedInt32Array()
+var _bart_gewichte := PackedFloat32Array()
+
+func _zwergin_bauen() -> bool:
+	if _kopf_mi == null or _k27_formtex == null:
+		return false
+	var teil := String(_rezept["dateimuster"]).replace("{teil}", "haupt")
+	var tfx := _entpacken(teil)
+	var ankerpfad := _entpacken(teil.replace(".tfx", ".anker"))
+	if tfx == "" or ankerpfad == "" or _entpacken(teil.replace(".tfx", ".tfxbone")) == "":
+		return false
+	var roh := FileAccess.get_file_as_bytes(ankerpfad)
+	var n := int(roh.size() / 32)
+	if n == 0 or roh.size() != n * 32:
+		return false
+	var anker := ImageTexture.create_from_image(Image.create_from_data(2, n, false, Image.FORMAT_RGBAF, roh))
+	var kurz := String(_rezept["profil"]) == "zwergin_flaum"
+	_physik = {
+		"folge": {"haupt": {"num_follow_hairs": 6, "follow_radius": 0.00068, "tip_separation": 0.23,
+			"lod_enabled": true, "lod_start_distance": 0.6, "lod_end_distance": 2.6}},
+		"darstellung": {"haupt": {"fiber_radius": 0.00024 if kurz else 0.00034, "fiber_ratio": 0.085,
+			"tip_fade": 0.39 if kurz else 0.23, "wurzel_fade": 0.13, "root_shadow": 0.29}}
+	}
+	_bart_bauen("haupt", tfx)
+	var mat := _haar_mats[0] as ShaderMaterial
+	mat.set_shader_parameter("anker", anker)
+	mat.set_shader_parameter("folge_n", 7)
+	mat.set_shader_parameter("kinnanker", true)
+	for form in _daten["formen"]:
+		_bart_formen.append(_kopf_mi.find_blend_shape_by_name(String(form)))
+	if _bart_formen.size() != 16:
+		return false
+	_bart_gewichte.resize(16)
+	var regler: Node = load("res://scripts/HaarBartPhysik.cs").new()
+	add_child(regler)
+	if not regler.call("Einrichten", _sim_halter, _haare[0], mat, String(_rezept["profil"]), tfx):
+		return false
+	_decal_mat.set_shader_parameter("staerke", 0.56 if kurz else 0.82)
+	farbe_setzen(_farbe)
+	set_physics_process(false)
+	_bereit = true
+	return true
+
+func _bartformen_folgen() -> void:
+	var neu := false
+	for i in _bart_formen.size():
+		var idx := _bart_formen[i]
+		var wert := _kopf_mi.get_blend_shape_value(idx) if idx >= 0 else 0.0
+		if _bart_gewichte[i] != wert:
+			_bart_gewichte[i] = wert
+			neu = true
+	if neu:
+		(_haar_mats[0] as ShaderMaterial).set_shader_parameter("formw", _bart_gewichte)
 
 ## Eigene Instanz für Kopfhaar. Der Bart behält sein Overlay und seine eigene Farbe.
 var _skalp: Material
@@ -683,6 +741,9 @@ func _zopf_wurzeln_nachfuehren() -> void:
 
 func _process(dt: float) -> void:
 	if not _bereit:
+		return
+	if not _bart_formen.is_empty():
+		_bartformen_folgen()
 		return
 	var jetzt := Time.get_ticks_usec()
 	var echt := clampf(float(jetzt - _letzt_us) / 1.0e6, 0.0001, 0.25) if _letzt_us > 0 else 1.0 / 60.0

@@ -138,6 +138,7 @@ float supernorm(vec2 v) {
 // Kopfhaar. 0 behält den Bartpfad, 1 ist die Ruheform ohne Compute,
 // 2 freie Spitzen, 3 offene Längen, 4 gemeinsame Zopfketten.
 uniform int kopf_art = 0;
+uniform bool kinnanker = false;
 uniform sampler2D kopf_ruhe : filter_nearest, repeat_disable;
 uniform float spitzen_ab = 0.7;
 uniform int zopf_ab = 1664;
@@ -174,6 +175,16 @@ void kopfhaar(int strand, int gi, out vec3 p, out vec3 t) {
 	int g = min(strand / folge_n, textureSize(kopf_ruhe, 0).y - 1);
 	int f = strand % folge_n;
 	vec3 lokal = texelFetch(kopf_ruhe, ivec2(j, g), 0).xyz;
+	if (kinnanker) {
+		// 41d-Hautdreieck. Vom bewegten Kinn zum freien Zopf weich auslaufen.
+		vec3 ind = texelFetch(anker, ivec2(0, g), 0).xyz;
+		vec2 bc = texelFetch(anker, ivec2(1, g), 0).xy;
+		vec3 haut = netzpunkt(int(ind.x)) * (1.0 - bc.x - bc.y)
+			+ netzpunkt(int(ind.y)) * bc.x + netzpunkt(int(ind.z)) * bc.y;
+		vec3 ruhe = texelFetch(kopf_ruhe, ivec2(0, g), 0).xyz;
+		float mit = 1.0 - smoothstep(1.0, g >= zopf_ab && kopf_art == 4 ? 6.0 : 25.0, float(j));
+		lokal += (haut - ruhe) * mit;
+	}
 	if (f > 0) {
 		lokal += texelFetch(kopf_ruhe, ivec2(31 + f, g), 0).xyz * (1.0 + 0.23 * float(j) / 32.0);
 	}

@@ -38,11 +38,11 @@ Beim Drehen des Kopfes schwingen offene Längen und lose Zöpfe nach. Bei kürze
 
 ## Bart
 
-Im Reiter **Bart** (bei Menschen **Haar und Bart**) seht ihr die Vorschläge für euer Volk und Geschlecht. Darunter stehen alle elf Bärte. „Kein Bart“ ist voreingestellt. Wenn ihr keinen Bart tragen könnt, sind die Formen grau und oben steht der Grund. Die Haarfarbe könnt ihr trotzdem einstellen.
+Im Reiter **Bart** (bei Menschen und Zwerginnen **Haar und Bart**) seht ihr die Vorschläge für euer Volk und Geschlecht. Darunter stehen die elf gemeinsamen Bärte und bei Zwerginnen zusätzlich die drei eigenen Formen. „Kein Bart“ ist voreingestellt. Wenn ihr keinen Bart tragen könnt, sind die Formen grau und oben steht der Grund. Die Haarfarbe könnt ihr trotzdem einstellen.
 
-In der **3D-Vorschau** seht ihr bisher den Vollbart mit Goldzöpfen und den Kurzbart am ersten Kopf des Zwergenmanns. Bei anderen Kombinationen erscheint ein Hinweis. Die Partie merkt sich eure Wahl auch dann, wenn der Kopf in der Vorschau glatt bleibt.
+In der **3D-Vorschau** seht ihr auf allen vier Zwerginnenköpfen Kinnflaum, zwei Kinnzöpfe und einen langen Flechtbart. Nur Zwerginnen können diese drei Formen wählen. Außerdem seht ihr den Vollbart mit Goldzöpfen und den Kurzbart am ersten Kopf des Zwergenmanns. Bei anderen Kombinationen erscheint ein Hinweis. Die Partie merkt sich eure Wahl auch dann, wenn der Kopf in der Vorschau glatt bleibt.
 
-- **Wer Bart trägt:** die Männer der Menschen, Zwerge und Halblinge und von den Frauen nur die Zwerginnen. Wer Bart tragen darf, wählt jeden Bart der Liste, Zwerginnen also auch die Männerbärte und Männer auch den Zwerginnen-Kurzbart. Elben tragen nie Bart, weder Männer noch Frauen. „Kein Bart“ geht für alle.
+- **Wer Bart trägt:** die Männer der Menschen, Zwerge und Halblinge und von den Frauen nur die Zwerginnen. Wer Bart tragen darf, wählt unter den elf gemeinsamen Formen, Zwerginnen also auch die Männerbärte und Männer auch den Zwerginnen-Kurzbart. Elben tragen nie Bart, weder Männer noch Frauen. „Kein Bart“ geht für alle.
 - **Die Bärte:** Vollbart mit Goldzöpfen, Kurzbart, Bartzopf, Gabelbart, Menschen-Vollbart, Schnurrbart, Menschen-Kurzbart, Kinnbart, Halbling-Kurzbart, Halbling-Koteletten und Zwerginnen-Kurzbart.
 - **Haarfarbe und Bartfarbe** haben je zwei Regler für Helligkeit und Rotanteil. Die Farbfelder zeigen euch die Töne im Rahmen eures Volkes. Die Bartfarbe folgt der Haarfarbe, bis ihr einen der Bartfarbregler bewegt. Das gemalte Porträt hat seine eigene Haarfarbe.
 - Die Vorschau zeigt Kopf und Bart orthografisch. Beim Wechsel zum Vollbart erweitert sich der Bildausschnitt bis unter die Goldzöpfe. Zoomt ihr heran, rückt das Gesicht wieder in die Mitte.

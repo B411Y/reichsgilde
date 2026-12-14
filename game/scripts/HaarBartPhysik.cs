@@ -7,7 +7,7 @@ using V4 = System.Numerics.Vector4;
 
 namespace Reichsgilde;
 
-/// <summary>Nur Kopfhaar der Nahvorschau. Läuft nach der Kopfpose, vor SDF (90) und TressFX (100).</summary>
+/// <summary>Kopfhaar und Zwerginnenbärte der Nahvorschau. Läuft nach der Kopfpose, vor SDF (90) und TressFX (100).</summary>
 public sealed partial class HaarBartPhysik : Node
 {
     private Node3D _kopf = null!, _halter = null!, _haar = null!;
@@ -16,6 +16,7 @@ public sealed partial class HaarBartPhysik : Node
     private float _g, _d, _halt;
     private double _rest;
     private bool _aktiv;
+    private bool _bart;
     private V _zuletzt;
     private Q _drehung;
     private readonly HaarKapsel[] _huelle = new HaarKapsel[3];
@@ -42,7 +43,8 @@ public sealed partial class HaarBartPhysik : Node
         var punkte = MemoryMarshal.Cast<byte, V4>(roh.AsSpan(ab, n * 512));
         using var datei = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://daten/haar_physik.json"));
         var daten = datei.RootElement;
-        if (!daten.GetProperty("formen").TryGetProperty(form, out var eintrag)) return false;
+        _bart = daten.GetProperty("baerte").TryGetProperty(form, out var eintrag);
+        if (!_bart && !daten.GetProperty("formen").TryGetProperty(form, out eintrag)) return false;
         string stufe = eintrag.GetProperty("stufe").GetString()!;
         var p = daten.GetProperty("stufen").GetProperty(stufe);
         int ketten = eintrag.TryGetProperty("ketten", out var k) ? k.GetInt32() : 0;
@@ -51,7 +53,7 @@ public sealed partial class HaarBartPhysik : Node
         _g = p.GetProperty("schwerkraft").GetSingle();
         _d = p.GetProperty("daempfung").GetSingle();
         _iter = p.GetProperty("laengen").GetInt32();
-        _mat.SetShaderParameter("kopf_ruhe", Ruhebild(punkte, n));
+        _mat.SetShaderParameter("kopf_ruhe", Ruhebild(punkte, n, _bart ? .00068f : .00152f));
         _mat.SetShaderParameter("kopf_art", 1);
         _mat.SetShaderParameter("spitzen_ab", p.GetProperty("spitzen_ab").GetSingle());
         // Das Addon legt die Streifen schon beim Laden an. Ohne Simulationsschritt
@@ -85,7 +87,7 @@ public sealed partial class HaarBartPhysik : Node
             haar.Set("collision_skip_root_vertices", _art == 2 ? 22 : 5);
             haar.Set("max_substeps", 3);
             haar.Set("wind_magnitude", 0f);
-            HaarKapsel.Koerper(_huelle, Q.Identity, V.Zero);
+            Kapseln(Q.Identity, V.Zero);
             if (ClassDB.ClassExists("TressFXCollisionMesh"))
             {
                 var liste = new Godot.Collections.Array();
@@ -113,7 +115,7 @@ public sealed partial class HaarBartPhysik : Node
 
     // Dieselbe Reihenfolge und derselbe Zufallsstart wie _generate_follow_hairs.
     // 32 Ruhepunkte und sechs Folgehaar-Versätze pro Zeile, auch bei abgeschaltetem Compute.
-    private static ImageTexture Ruhebild(ReadOnlySpan<V4> haare, int n)
+    private static ImageTexture Ruhebild(ReadOnlySpan<V4> haare, int n, float radius)
     {
         var texel = new V4[n * 38];
         using var rng = new RandomNumberGenerator { Seed = 0 };
@@ -126,8 +128,8 @@ public sealed partial class HaarBartPhysik : Node
             var a = V.Normalize(Math.Abs(d.Z) > .707f ? new V(0, -d.Z, d.Y) : new V(-d.Y, d.X, 0));
             var b = V.Cross(d, a);
             for (int j = 0; j < 6; j++)
-                texel[i * 38 + 32 + j] = new V4(a * rng.RandfRange(-.00152f, .00152f)
-                    + b * rng.RandfRange(-.00152f, .00152f), 0);
+                texel[i * 38 + 32 + j] = new V4(a * rng.RandfRange(-radius, radius)
+                    + b * rng.RandfRange(-radius, radius), 0);
         }
         using var bild = Image.CreateFromData(38, n, false, Image.Format.Rgbaf, MemoryMarshal.AsBytes(texel.AsSpan()).ToArray());
         return ImageTexture.CreateFromImage(bild);
@@ -138,6 +140,12 @@ public sealed partial class HaarBartPhysik : Node
         _halter.GlobalTransform = _kopf.GlobalTransform;
         _mat.SetShaderParameter("kopf_welt", new Projection(_kopf.GlobalTransform));
         _mat.SetShaderParameter("kopf_welt_inv", new Projection(_kopf.GlobalTransform.AffineInverse()));
+    }
+
+    private void Kapseln(Q drehung, V ort)
+    {
+        if (_bart) HaarKapsel.KinnHalsBrust(_huelle, drehung, ort);
+        else HaarKapsel.Koerper(_huelle, drehung, ort);
     }
 
     private bool Nah()
@@ -176,7 +184,7 @@ public sealed partial class HaarBartPhysik : Node
         var dreh = tr.Basis.Orthonormalized().GetRotationQuaternion();
         var q = new Q(dreh.X, dreh.Y, dreh.Z, dreh.W);
         var ort = new V(tr.Origin.X, tr.Origin.Y, tr.Origin.Z) / faktor;
-        HaarKapsel.Koerper(_huelle, q, ort);
+        Kapseln(q, ort);
         for (int i = 0; i < 3; i++)
         {
             var h = _huelle[i];
@@ -208,7 +216,7 @@ public sealed partial class HaarBartPhysik : Node
             float u = (float)j / schritte;
             var rot = Q.Slerp(_drehung, q, u);
             var pos = V.Lerp(_zuletzt, ort, u);
-            HaarKapsel.Koerper(_huelle, rot, pos);
+            Kapseln(rot, pos);
             foreach (var k in _ketten) k.Takt(rot, pos, _huelle, _g, _d, _halt, _iter);
         }
         if (schritte > 0) { _zuletzt = ort; _drehung = q; }

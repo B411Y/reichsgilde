@@ -9,11 +9,11 @@ static class EditorBartTests
 {
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Editor Bart: Startvorschläge begrenzen die Wahl nicht, Z-1 prüft alle elf Formen und die eigene Farbe", () =>
+        ("Editor Bart: Startvorschläge begrenzen die Wahl nicht, Z-1 prüft alle vierzehn Formen und die eigene Farbe", () =>
         {
             foreach (var (volk, geschlecht, anzahl) in new[]
             {
-                (Volk.Zwerg, Geschlecht.Mann, 4), (Volk.Zwerg, Geschlecht.Frau, 1),
+                (Volk.Zwerg, Geschlecht.Mann, 4), (Volk.Zwerg, Geschlecht.Frau, 3),
                 (Volk.Mensch, Geschlecht.Mann, 4), (Volk.Halbling, Geschlecht.Mann, 2),
                 (Volk.Elb, Geschlecht.Mann, 0), (Volk.Elb, Geschlecht.Frau, 0),
                 (Volk.Mensch, Geschlecht.Frau, 0), (Volk.Halbling, Geschlecht.Frau, 0),
@@ -28,7 +28,8 @@ static class EditorBartTests
                 foreach (var bart in Bartkatalog.Baerte)
                 {
                     wahl.Bart = bart.Kennung;
-                    Pruefe.Gleich(anzahl > 0, wahl.Fehler(volk, geschlecht) is null);
+                    Pruefe.Gleich(anzahl > 0 && (!bart.NurZwergin || geschlecht == Geschlecht.Frau),
+                        wahl.Fehler(volk, geschlecht) is null);
                 }
                 wahl.Bart = Bartkatalog.KeinBart;
                 wahl.EigeneBartfarbe = wahl.Haarfarbe;

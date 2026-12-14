@@ -40,6 +40,23 @@
     "fuehrung": 0.33,
     "laengen": 12
   },
+  "baerte": {
+    "zwergin_flaum": {
+      "stufe": "Leicht"
+    },
+    "zwergin_paar": {
+      "stufe": "Voll",
+      "ketten": 2,
+      "ab_leitstraehne": 768,
+      "radius": 0.0115
+    },
+    "zwergin_lang": {
+      "stufe": "Voll",
+      "ketten": 1,
+      "ab_leitstraehne": 768,
+      "radius": 0.016
+    }
+  },
   "formen": {
     "m01": {
       "stufe": "Keine"

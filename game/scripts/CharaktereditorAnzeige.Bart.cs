@@ -22,7 +22,7 @@ public partial class CharaktereditorAnzeige
     private void FrisurenBauen(Node liste)
     {
         _frisurHinweis = null;
-        _reiter.SetTabTitle(_bartSeite.GetIndex(), _volk == Volk.Mensch ? "Haar und Bart" : "Bart");
+        _reiter.SetTabTitle(_bartSeite.GetIndex(), _volk == Volk.Mensch || (_volk == Volk.Zwerg && _geschlecht == Geschlecht.Frau) ? "Haar und Bart" : "Bart");
         if (_volk != Volk.Mensch) return;
 
         EditorStil.Text(liste, "Frisur", "EdGruppe");
@@ -83,7 +83,9 @@ public partial class CharaktereditorAnzeige
 
         EditorStil.Text(liste, "Alle Bärte", "EdGruppe");
         var alle = BartRaster(liste);
-        foreach (var bart in Bartkatalog.Baerte) BartKnopf(alle, bart.Kennung, bart.Name);
+        foreach (var bart in Bartkatalog.Baerte)
+            if (!bart.NurZwergin || BartVerbot(bart.Kennung) is null)
+                BartKnopf(alle, bart.Kennung, bart.Name);
 
         if (Wahl.Bartwuchs is { } wuchs)
         {
