@@ -150,8 +150,11 @@ public partial class KopfVorschau : SubViewportContainer
             Binden("eyeLookDownRight", p => Math.Max(0, -p.BlickY));
             Binden("jawOpen", p => p.Kiefer);
             Binden("mouthFunnel", p => p.Lippen);
-            Binden("browOuterUpLeft", p => Math.Max(0, p.Braue));
-            Binden("browOuterUpRight", p => Math.Max(0, -p.Braue));
+            Binden("browOuterUpLeft", p => p.BrauenHoch + Math.Max(0, p.Braue));
+            Binden("browOuterUpRight", p => p.BrauenHoch + Math.Max(0, -p.Braue));
+            Binden("browInnerUp", p => p.Stirn);
+            Binden("mouthLeft", p => Math.Max(0, p.MundX));
+            Binden("mouthRight", p => Math.Max(0, -p.MundX));
             Binden("mouthSmileLeft", p => p.LaechelnLinks);
             Binden("mouthSmileRight", p => p.LaechelnRechts);
             Binden("cheekSquintLeft", p => p.WangeLinks);
@@ -160,6 +163,9 @@ public partial class KopfVorschau : SubViewportContainer
             {
                 Binden("noseSneer" + seite, p => p.Nase);
                 Binden("mouthPress" + seite, p => p.Pressen);
+                Binden("browDown" + seite, p => p.BrauenTief);
+                Binden("mouthFrown" + seite, p => p.MundwinkelTief);
+                Binden("eyeWide" + seite, p => p.Weite);
                 Binden("eyeSquint" + seite, p => p.Enge);
             }
         }

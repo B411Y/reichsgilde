@@ -56,10 +56,14 @@ var _farbe := Color(0.459, 0.240, 0.109)
 # Zeilen in kopfdaten.bin (Werkstatt v8, FORMEN27, nullbasiert).
 const IDLE_FORMEN := {
 	"mouthSmileLeft": 0, "mouthSmileRight": 1, "cheekSquintLeft": 2, "cheekSquintRight": 3,
-	"jawOpen": 4, "mouthPressLeft": 9, "mouthPressRight": 10,
-	"noseSneerLeft": 11, "noseSneerRight": 12, "mouthFunnel": 14
+	"jawOpen": 4, "mouthFrownLeft": 7, "mouthFrownRight": 8, "mouthPressLeft": 9, "mouthPressRight": 10,
+	"noseSneerLeft": 11, "noseSneerRight": 12, "mouthFunnel": 14,
+	# Seitlicher Mundversatz liegt nur in den Gesichtsknochen vor.
+	"mouthLeft": -1, "mouthRight": -1
 }
 var _form_index := {}
+var _formwerte := {}
+var _mund_seitlich := {}
 var _knochen_delta := {}
 var _mund_delta := {}
 var _gewichte := PackedFloat32Array()
@@ -216,7 +220,10 @@ func _gesichtsknochen_bauen(eltern: Node3D) -> Skeleton3D:
 		for form in _form_index:
 			var d: Array = b["formen"].get(form, [])
 			if d.size() == 3:
-				delta[IDLE_FORMEN[form]] = Vector3(d[0], d[1], d[2])
+				delta[form] = Vector3(d[0], d[1], d[2])
+				# Für Formen ohne Texturzeile das Lippenhindernis mit den Mundwinkeln verschieben.
+				if IDLE_FORMEN[form] < 0 and b["name"] in ["BK_Mundwinkel_L", "BK_Mundwinkel_R"]:
+					_mund_seitlich[form] = _mund_seitlich.get(form, Vector3.ZERO) + delta[form] * 0.5
 		_knochen_delta[idx] = delta
 	# ein winziges gebundenes Netz hält die Skelett-Aktualisierung des Addons am Laufen (Test 25 der Werkstatt)
 	var mi := MeshInstance3D.new()
@@ -275,16 +282,18 @@ func _mimik_nachfuehren() -> void:
 	for form in _form_index:
 		var w := _kopf_mi.get_blend_shape_value(_form_index[form])
 		var slot: int = IDLE_FORMEN[form]
-		if w != _gewichte[slot]:
-			_gewichte[slot] = w
+		if w != _formwerte.get(form, 0.0):
+			_formwerte[form] = w
+			if slot >= 0:
+				_gewichte[slot] = w
 			neu = true
 	if not neu:
 		return
 	for idx in _knochen_delta:
 		var d := Vector3.ZERO
 		var formen: Dictionary = _knochen_delta[idx]
-		for slot in formen:
-			d += (formen[slot] as Vector3) * _gewichte[slot]
+		for form in formen:
+			d += (formen[form] as Vector3) * float(_formwerte.get(form, 0.0))
 		_gk.set_bone_pose_position(idx, _gk.get_bone_rest(idx).origin + d)
 		if _gk.get_bone_name(idx) == "BK_Kinn_M":
 			_kinn = d
@@ -309,10 +318,13 @@ func _mund_nachfuehren() -> void:
 		klein = klein.min(p)
 		gross = gross.max(p)
 		zs += p.z
-	var mitte := (klein + gross) * 0.5
+	var versatz := Vector3.ZERO
+	for form in _mund_seitlich:
+		versatz += (_mund_seitlich[form] as Vector3) * float(_formwerte.get(form, 0.0))
+	var mitte := (klein + gross) * 0.5 + versatz
 	var radius := (gross - klein) * 0.5
 	_k27_mu = Vector4(mitte.x, mitte.y, radius.x + 0.001, radius.y + 0.0005)
-	_k27_mz = zs / float(_k27_ring.size()) - 0.002
+	_k27_mz = zs / float(_k27_ring.size()) - 0.002 + versatz.z
 
 # ---------- Decal ----------
 

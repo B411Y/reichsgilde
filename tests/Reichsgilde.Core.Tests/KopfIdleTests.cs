@@ -16,7 +16,7 @@ static class KopfIdleTests
         ("KopfIdle: Ruhe, reproduzierbare Folgen und vollständige Rückkehr", () =>
         {
             Pruefe.Wahr(Runde(0).All(p => p == default), "Standbild");
-            for (var i = 1; i <= 7; i++)
+            for (var i = 1; i <= 10; i++)
             {
                 var r = Runde(i);
                 Pruefe.Wahr(r[0] == default && r.Skip(336).All(p => p == default), "Ruhe am Übergang");
@@ -44,7 +44,8 @@ static class KopfIdleTests
         ("KopfIdle: Augen folgen den Ecken, Atmen und drei Gesichtsausdrücke", () =>
         {
             var scan = Runde(2);
-            Pruefe.Wahr(scan.All(p => (p with { BlickX = 0, BlickY = 0, Lid = 0 }) == default), "nur die Augen");
+            Pruefe.Wahr(scan.All(p => (p with { BlickX = 0, BlickY = 0, Lid = 0, Braue = 0,
+                BrauenTief = 0, Enge = 0 }) == default), "nur Augen und Brauen");
             Pruefe.Wahr(scan[85].BlickX > .4 && scan[85].BlickY > .2 && scan[240].BlickX < -.4 &&
                 Lidschlaege(scan[85..240]) == 2, "Doppelblinzeln vor dem Seitenwechsel");
             Pruefe.Wahr(scan[31].BlickX > .51 && scan[31].BlickY > .23 &&
@@ -122,7 +123,6 @@ static class KopfIdleTests
             var arten = new HashSet<int>();
             var vorher = 0;
             var frei = 0;
-            var art = 0;
             var alt = default(KopfPose);
             for (var i = 0; i < 36000; i++)
             {
@@ -130,28 +130,61 @@ static class KopfIdleTests
                 Pruefe.Wahr(Math.Abs(p.Gier - alt.Gier) < .32 && Math.Abs(p.Nicken - alt.Nicken) < .2 &&
                     Math.Abs(p.Schraeg - alt.Schraeg) < .2 && Math.Abs(p.Kiefer - alt.Kiefer) < .018, "kleiner Schritt");
                 alt = p;
-                if ((p with { Lid = 0 }) == default)
+                var art = idle.AktuelleFolge;
+                if (art == 0)
                 {
                     frei++;
+                    Pruefe.Wahr((p with { Nicken = 0, BlickX = 0, BlickY = 0, Lid = 0 }) == default,
+                        "keine seitliche Bewegung in der Pause");
+                    Pruefe.Wahr(Math.Abs(p.Nicken) <= .4f && p.BlickX * p.BlickX + p.BlickY * p.BlickY <= .002501f,
+                        "Pausenbewegung begrenzt");
                     continue;
                 }
-                // Ein kurzer Lidschlag kann den Blick vollständig verdecken.
-                if (frei > 60 && art != 0)
-                {
-                    Pruefe.Wahr(frei >= 210 && art != vorher, "lange Pause und neue Geste");
-                    arten.Add(art);
-                    vorher = art;
-                    art = 0;
-                }
+                if (frei == 0) continue;
+                Pruefe.Wahr(vorher == 0 || (frei is >= 210 and <= 480 && art != vorher), "lange Pause und neue Geste");
+                arten.Add(art);
+                vorher = art;
                 frei = 0;
-                if (p.Gier != 0) art = 1;
-                else if (p.Pressen > 0) art = 3;
-                else if (p.Enge > 0) art = 4;
-                else if (p.Laecheln != 0) art = 5;
-                else if (p.Nicken != 0) art = 6;
-                else if (art == 0 && p.BlickX != 0) art = 2;
             }
-            Pruefe.Wahr(arten.Count == 6, "alle sechs Folgen");
+            Pruefe.Wahr(arten.SetEquals(new[] { 1, 2, 3, 4, 5, 6, 8, 9, 10 }), "alle neun Folgen");
+        }),
+        ("KopfIdle: Atem und feste Blickziele ohne Pendeln", () =>
+        {
+            var r = Runde(11, 100);
+            Pruefe.Wahr(r.All(p => p.Gier == 0 && p.Schraeg == 0) && Math.Abs(r[^1].Nicken) < .00001 && r[^1].BlickX == 0, "Hals und Übergang");
+            Pruefe.Wahr(Math.Abs(r[99].Nicken - .4f) < .001 && Math.Abs(r[299].Nicken + .4f) < .001 &&
+                Math.Abs(r[499].Nicken - .4f) < .001, "Atemzyklus von vier Sekunden");
+            Pruefe.Wahr(r[179].BlickX < .001 && r[183].BlickX is > .021f and < .023f &&
+                r[187..424].All(p => Math.Abs(p.BlickX - .044f) < .0001 && Math.Abs(p.BlickY - .012f) < .0001),
+                "80 ms zum ersten Ziel, dann Fixation");
+            Pruefe.Wahr(r[432].BlickX < -.034f && r[550].BlickX == r[432].BlickX && Lidschlaege(r) == 2,
+                "zweites Ziel bleibt über den Lidschlag erhalten");
+            foreach (var i in Enumerable.Range(1, 10))
+            {
+                var posen = Runde(i);
+                Pruefe.Wahr(i is 1 or 7 ? posen.All(p => p.Gier * (i == 1 ? 1 : -1) >= 0)
+                    : posen.All(p => p.Gier == 0 && p.Schraeg == 0), "kein seitliches Pendeln");
+            }
+        }),
+        ("KopfIdle: gestaffelte Mimik und drei kurze Emotionen", () =>
+        {
+            Pruefe.Wahr(Runde(1).Any(p => p.Enge > .2 && p.Braue == 0), "erst konzentrieren");
+            Pruefe.Wahr(Runde(4).Any(p => p.Lid is > .25f and < .31f && p.MundwinkelTief > .2), "schwere Lider");
+            Pruefe.Wahr(Runde(5).Any(p => p.Enge > .3 && p.Wange > .25 && p.Laecheln > .6), "Augen lächeln");
+            var denken = Runde(8);
+            Pruefe.Wahr(denken.Any(p => p.BlickX > .3 && p.BlickY > .3 && p.MundX == 0) &&
+                denken.Any(p => p.BrauenTief > .4 && p.MundX < -.3), "erst Blick, dann Mund zur Seite");
+            var staunen = Runde(9);
+            Pruefe.Wahr(staunen.Any(p => p.Weite > .2 && p.Kiefer == 0) &&
+                staunen.Any(p => p.Stirn > .5 && p.BrauenHoch > .4 && p.Nicken < -1 && p.Kiefer > .07),
+                "erst weite Augen, dann kurz einatmen");
+            var zufrieden = Runde(10);
+            Pruefe.Wahr(zufrieden.All(p => p.Kiefer == 0 && p.Lippen == 0 && p.LaechelnLinks == p.LaechelnRechts) &&
+                zufrieden.Any(p => p.Freude > .4 && p.Wange > .2 && p.Pressen > .1) &&
+                zufrieden.Count(p => p.Lid > .5) > 1.7 * Runde(5).Count(p => p.Lid > .5),
+                "geschlossenes Lächeln und langsames Blinzeln");
+            foreach (var r in new[] { denken, staunen, zufrieden })
+                Pruefe.Wahr(r.Skip(240).All(p => p == default), "nach vier Sekunden abgeklungen");
         }),
     };
 }
