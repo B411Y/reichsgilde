@@ -135,135 +135,212 @@ float supernorm(vec2 v) {
 	return pow(a.x * a.x * a.x + a.y * a.y * a.y, 1.0 / 3.0);
 }
 
+// Kopfhaar. 0 behält den Bartpfad, 1 ist die Ruheform ohne Compute,
+// 2 freie Spitzen, 3 offene Längen, 4 gemeinsame Zopfketten.
+uniform int kopf_art = 0;
+uniform sampler2D kopf_ruhe : filter_nearest, repeat_disable;
+uniform float spitzen_ab = 0.7;
+uniform int zopf_ab = 1664;
+uniform bool zopf_paar = false;
+uniform vec3 zopf_versatz[20];
+uniform vec4 kapsel_a[3];
+uniform vec4 kapsel_b[3];
+
+vec3 kettenweg(int j, int start) {
+	float u = clamp((float(j) - 5.0) * (9.0 / 26.0), 0.0, 9.0);
+	int k = min(int(u), 8);
+	return mix(zopf_versatz[start + k], zopf_versatz[start + k + 1], u - float(k));
+}
+
+// Auch die Folgehaare und interpolierten Spitzen außerhalb der Hüllen halten.
+vec3 huelle(vec3 p) {
+	for (int i = 0; i < 3; i++) {
+		vec3 a = kapsel_a[i].xyz;
+		vec3 ab = kapsel_b[i].xyz - a;
+		vec3 lot = a + ab * clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-10), 0.0, 1.0);
+		vec3 d = p - lot;
+		float r = kapsel_a[i].w + 0.0008;
+		float l2 = dot(d, d);
+		if (l2 < r*r) {
+			p = lot + r * (l2 < 1e-12 ? vec3(0.0, 0.0, -1.0) : d * inversesqrt(l2));
+		}
+	}
+	return p;
+}
+
+void kopfhaar(int strand, int gi, out vec3 p, out vec3 t) {
+	int j = gi % verts_per_strand;
+	// Das Addon rundet auf die nächste 64er-Gruppe auf und dupliziert die letzte Leitsträhne.
+	int g = min(strand / folge_n, textureSize(kopf_ruhe, 0).y - 1);
+	int f = strand % folge_n;
+	vec3 lokal = texelFetch(kopf_ruhe, ivec2(j, g), 0).xyz;
+	if (f > 0) {
+		lokal += texelFetch(kopf_ruhe, ivec2(31 + f, g), 0).xyz * (1.0 + 0.23 * float(j) / 32.0);
+	}
+	int a = max(j - 1, 0);
+	int b = min(j + 1, 31);
+	vec3 richtung = texelFetch(kopf_ruhe, ivec2(b, g), 0).xyz - texelFetch(kopf_ruhe, ivec2(a, g), 0).xyz;
+	p = (kopf_welt * vec4(lokal, 1.0)).xyz;
+	t = mat3(kopf_welt) * richtung;
+	if (kopf_art == 4 && g >= zopf_ab && j >= 5) {
+		int start = (zopf_paar && texelFetch(kopf_ruhe, ivec2(0, g), 0).x > 0.0) ? 10 : 0;
+		p += kettenweg(j, start);
+		t += kettenweg(b, start) - kettenweg(a, start);
+		if (j > 5) { p = huelle(p); }
+	}
+	t = normalize(t);
+	if (kopf_art == 2 || kopf_art == 3) {
+		float u = float(j) / 31.0;
+		float frei = smoothstep(spitzen_ab, spitzen_ab + 0.16, u);
+		if (frei > 0.0) {
+			ivec2 groesse = textureSize(positions, 0);
+			if (groesse.x > 0 && gi < groesse.x * groesse.y) {
+				vec4 sim = texelFetch(positions, ivec2(gi % groesse.x, gi / groesse.x), 0);
+				if (dot(sim.xyz, sim.xyz) > 1e-12 && distance(sim.xyz, p) < 0.5) {
+					p = mix(p, sim.xyz, frei);
+					t = normalize(mix(t, unpack_tangent(sim.w), frei));
+				}
+			}
+			p = huelle(p);
+		}
+	}
+}
+
 void vertex() {
 	int hair_vertex = VERTEX_ID >> 1;
 	int strand = lod_bucket + (hair_vertex / verts_per_strand) * LOD_BUCKETS;
 	int gi = strand * verts_per_strand + hair_vertex % verts_per_strand;
 	float side = float(VERTEX_ID & 1) * 2.0 - 1.0;
-	int w = textureSize(positions, 0).x;
-	vec4 d = texelFetch(positions, ivec2(gi % w, gi / w), 0);
-	vec3 p = d.xyz;
+	vec3 p;
+	vec3 t;
 	v_drin = 0.0;
 	v_unter = 0.0;
-	vec3 t = unpack_tangent(d.w);
-	float vt0 = float(gi % verts_per_strand) / float(verts_per_strand - 1);
-	float mw = 1.0 - smoothstep(mitnahme_voll, mitnahme_ende, vt0);
-	p = mix(p, (kopf_delta * vec4(p, 1.0)).xyz, mw);
-	if (korrektur > 0.0) {
-		int kk = hair_vertex % verts_per_strand;
-		if (wurzel_haut > 0.5 && kk < 5) {
-			int guide_w = strand / folge_n;
-			vec4 wa0 = texelFetch(anker, ivec2(0, guide_w), 0);
-			vec4 wa1 = texelFetch(anker, ivec2(1, guide_w), 0);
-			if (wa1.w > 0.5) {
-				vec3 qa = netzpunkt(int(wa0.x));
-				vec3 qb = netzpunkt(int(wa0.y));
-				vec3 qc = netzpunkt(int(wa0.z));
-				vec3 qn = normalize(cross(qb - qa, qc - qa)) * wa0.w;
-				vec3 ziel_w = qa * (1.0 - wa1.x - wa1.y) + qb * wa1.x + qc * wa1.y + qn * wa1.z;
-				int gi_w = (guide_w * folge_n) * verts_per_strand;
-				vec3 wurzel_sim = (kopf_welt_inv * vec4(texelFetch(positions, ivec2(gi_w % w, gi_w / w), 0).xyz, 1.0)).xyz;
-				float wk = (kk <= 1) ? 1.0 : ((kk == 2) ? 0.7 : ((kk == 3) ? 0.4 : 0.2));
-				p += mat3(kopf_welt) * ((ziel_w - wurzel_sim) * wk);
-			}
-		}
-		if (kk >= 2) {
-			vec3 pl = (kopf_welt_inv * vec4(p, 1.0)).xyz;
-			vec3 dl = vec3(0.0);
-			float ab = smoothstep(0.0, 1.5, float(kk));
-			int guide = strand / folge_n;
-			float bester = 0.0;
-			vec3 beste = vec3(0.0);
-			for (int c = 0; c < kand_n; c++) {
-				vec4 a0 = texelFetch(anker, ivec2(12 * kk + 2 * c, guide), 0);
-				vec4 a1 = texelFetch(anker, ivec2(12 * kk + 2 * c + 1, guide), 0);
-				if (a1.w > 0.5) {
-					vec3 pa = netzpunkt(int(a0.x));
-					vec3 pb = netzpunkt(int(a0.y));
-					vec3 pc = netzpunkt(int(a0.z));
-					vec3 n0 = cross(pb - pa, pc - pa);
-					vec3 sn = normalize(n0) * a0.w;
-					float hh = dot(pl - pa, sn);
-					vec3 e0 = pb - pa;
-					vec3 e1 = pc - pa;
-					vec3 e2 = pl - sn * hh - pa;
-					float d00 = dot(e0, e0);
-					float d01 = dot(e0, e1);
-					float d11 = dot(e1, e1);
-					float d20 = dot(e2, e0);
-					float d21 = dot(e2, e1);
-					float den = d00 * d11 - d01 * d01;
-					float bv = (d11 * d20 - d01 * d21) / den;
-					float bw = (d00 * d21 - d01 * d20) / den;
-					float bu = 1.0 - bv - bw;
-					float drin = smoothstep(-1.2, -0.3, min(min(bu, bv), bw));
-					float schub = max(klar_min - hh, 0.0) * drin * (1.0 - smoothstep(0.015, 0.030, -hh));
-					if (schub > bester) {
-						bester = schub;
-						beste = sn;
-					}
+	if (kopf_art > 0) {
+		kopfhaar(strand, gi, p, t);
+	} else {
+		int w = textureSize(positions, 0).x;
+		vec4 d = texelFetch(positions, ivec2(gi % w, gi / w), 0);
+		p = d.xyz;
+		t = unpack_tangent(d.w);
+		float vt0 = float(gi % verts_per_strand) / float(verts_per_strand - 1);
+		float mw = 1.0 - smoothstep(mitnahme_voll, mitnahme_ende, vt0);
+		p = mix(p, (kopf_delta * vec4(p, 1.0)).xyz, mw);
+		if (korrektur > 0.0) {
+			int kk = hair_vertex % verts_per_strand;
+			if (wurzel_haut > 0.5 && kk < 5) {
+				int guide_w = strand / folge_n;
+				vec4 wa0 = texelFetch(anker, ivec2(0, guide_w), 0);
+				vec4 wa1 = texelFetch(anker, ivec2(1, guide_w), 0);
+				if (wa1.w > 0.5) {
+					vec3 qa = netzpunkt(int(wa0.x));
+					vec3 qb = netzpunkt(int(wa0.y));
+					vec3 qc = netzpunkt(int(wa0.z));
+					vec3 qn = normalize(cross(qb - qa, qc - qa)) * wa0.w;
+					vec3 ziel_w = qa * (1.0 - wa1.x - wa1.y) + qb * wa1.x + qc * wa1.y + qn * wa1.z;
+					int gi_w = (guide_w * folge_n) * verts_per_strand;
+					vec3 wurzel_sim = (kopf_welt_inv * vec4(texelFetch(positions, ivec2(gi_w % w, gi_w / w), 0).xyz, 1.0)).xyz;
+					float wk = (kk <= 1) ? 1.0 : ((kk == 2) ? 0.7 : ((kk == 3) ? 0.4 : 0.2));
+					p += mat3(kopf_welt) * ((ziel_w - wurzel_sim) * wk);
 				}
 			}
-			dl += beste * min(bester, max_schub) * ab * korrektur;
-			// Mundoeffnung: Haarpunkte hinter der Lippenebene innerhalb der Oeffnung werden auf die Lippenebene gehoben
-			vec3 q = pl + dl;
-			vec2 e = (q.xy - mund.xy) / mund.zw;
-			float innen = 1.0 - smoothstep(0.85, 1.0, length(e));
-			float hinter = mund_z + 0.0004 - q.z;
-			if (hinter > 0.0 && hinter < 0.03) {
-				dl.z += hinter * innen * mund_an * ab * korrektur;
+			if (kk >= 2) {
+				vec3 pl = (kopf_welt_inv * vec4(p, 1.0)).xyz;
+				vec3 dl = vec3(0.0);
+				float ab = smoothstep(0.0, 1.5, float(kk));
+				int guide = strand / folge_n;
+				float bester = 0.0;
+				vec3 beste = vec3(0.0);
+				for (int c = 0; c < kand_n; c++) {
+					vec4 a0 = texelFetch(anker, ivec2(12 * kk + 2 * c, guide), 0);
+					vec4 a1 = texelFetch(anker, ivec2(12 * kk + 2 * c + 1, guide), 0);
+					if (a1.w > 0.5) {
+						vec3 pa = netzpunkt(int(a0.x));
+						vec3 pb = netzpunkt(int(a0.y));
+						vec3 pc = netzpunkt(int(a0.z));
+						vec3 n0 = cross(pb - pa, pc - pa);
+						vec3 sn = normalize(n0) * a0.w;
+						float hh = dot(pl - pa, sn);
+						vec3 e0 = pb - pa;
+						vec3 e1 = pc - pa;
+						vec3 e2 = pl - sn * hh - pa;
+						float d00 = dot(e0, e0);
+						float d01 = dot(e0, e1);
+						float d11 = dot(e1, e1);
+						float d20 = dot(e2, e0);
+						float d21 = dot(e2, e1);
+						float den = d00 * d11 - d01 * d01;
+						float bv = (d11 * d20 - d01 * d21) / den;
+						float bw = (d00 * d21 - d01 * d20) / den;
+						float bu = 1.0 - bv - bw;
+						float drin = smoothstep(-1.2, -0.3, min(min(bu, bv), bw));
+						float schub = max(klar_min - hh, 0.0) * drin * (1.0 - smoothstep(0.015, 0.030, -hh));
+						if (schub > bester) {
+							bester = schub;
+							beste = sn;
+						}
+					}
+				}
+				dl += beste * min(bester, max_schub) * ab * korrektur;
+				// Mundoeffnung: Haarpunkte hinter der Lippenebene innerhalb der Oeffnung werden auf die Lippenebene gehoben
+				vec3 q = pl + dl;
+				vec2 e = (q.xy - mund.xy) / mund.zw;
+				float innen = 1.0 - smoothstep(0.85, 1.0, length(e));
+				float hinter = mund_z + 0.0004 - q.z;
+				if (hinter > 0.0 && hinter < 0.03) {
+					dl.z += hinter * innen * mund_an * ab * korrektur;
+				}
+				// Test 33: Mundoeffnung als Hindernis fuer alle Straehnen: Punkte vor der Oeffnung werden in y ueber/unter den Lippenrand geschoben
+				vec3 q3 = pl + dl;
+				// Test 37: echte Sperre fuer ALLE Straehnen, deren Wurzel unter der Unterlippe sitzt (Haupt, Uebergang, Kinn) sowie Schnurrbart/Kinn/Wange: kein Haar vor Zaehnen oder Mundoeffnung
+				vec3 wurzel_l = (kopf_welt_inv * vec4(texelFetch(positions, ivec2((gi - kk) % w, (gi - kk) / w), 0).xyz, 1.0)).xyz;
+				float unter_lippe = step(wurzel_l.y, -0.034);      // Test 38: jede Wurzel unterhalb der Lippe, unabhaengig von x
+				float unten = step(wurzel_l.y, -0.030);      // Wurzel unter dem Mund: Haar wird nur nach unten geschoben, Wurzel darueber: nur nach oben (sonst Streifen quer durch die Oeffnung)
+				float rand_y = mund.w + mix(0.0015, 0.0055, unten);      // unten grosszuegiger (Unterzaehne reichen unter den Mundring)
+				vec2 e3 = (q3.xy - mund.xy) / vec2(mund.z + 0.0030, rand_y);
+				float seitlich = 1.0 - smoothstep(mund.z - 0.004, mund.z + 0.002, abs(wurzel_l.x));      // Wurzeln seitlich ausserhalb der Oeffnung: nicht ueber die Oeffnung ziehen (Geisterlinien)
+				float f3 = (1.0 - starr) * max(step(0.5, schnurr_hoch) * seitlich, unter_lippe) * (1.0 - smoothstep(0.90, 1.15, length(e3))) * smoothstep(0.0032, 0.0045, mund.w) * smoothstep(mund_z - 0.008, mund_z - 0.002, q3.z);
+				float ziel_y = mund.y + (unten > 0.5 ? -1.0 : 1.0) * (rand_y + (unten > 0.5 ? 0.0010 : 0.0));
+				dl.y += (ziel_y - q3.y) * f3 * ab * korrektur;
+				// Test 38 (harte Regel): Haarpunkte, durch die der Blick in die Mundoeffnung geht (Sehstrahl auf die Lippenebene projiziert), werden nicht gezeichnet;
+				// fuer Haare mit Wurzel unter der Unterlippe gilt das auch fuer die Unterlippe selbst (kein Haar vor der Lippe)
+				vec3 q4 = pl + dl;
+				vec3 eye_l = (kopf_welt_inv * vec4(INV_VIEW_MATRIX[3].xyz, 1.0)).xyz;
+				vec3 rd = q4 - eye_l;
+				float vorn = 1.0;      // Test 38: keine z-Bedingung (Kinnhaare liegen bei geoeffnetem Mund hinter der Lippenebene, sind aber vor den Unterzaehnen sichtbar)
+				vec2 pp = q4.xy;
+				if (abs(rd.z) > 1e-5) {
+					float tp = (mund_z - eye_l.z) / rd.z;
+					pp = (eye_l + rd * tp).xy;
+				}
+				float e_auf = supernorm((pp - mund.xy) / (mund.zw * mix(vec2(1.30, 1.08), vec2(1.05, 0.95), starr) * drin_gross));
+				float e_lip = supernorm((pp - mund.xy) / vec2(mund.z * 1.20, mund.w + 0.0060) * drin_gross);
+				float d_auf = 1.0 - smoothstep(0.85, 1.0, e_auf);
+				float d_lip = (1.0 - smoothstep(0.85, 1.0, e_lip)) * step(pp.y, mund.y) * unter_lippe;
+				v_drin = 0.0;      // Test 41: keine Ellipsen-Sperre mehr (Schnurrbart-Ueberhang ist erlaubt); Unterbart wird ueber die Maske der echten Oeffnung begrenzt
+				v_unter = unter_lippe;
+				p += mat3(kopf_welt) * dl;
 			}
-			// Test 33: Mundoeffnung als Hindernis fuer alle Straehnen: Punkte vor der Oeffnung werden in y ueber/unter den Lippenrand geschoben
-			vec3 q3 = pl + dl;
-			// Test 37: echte Sperre fuer ALLE Straehnen, deren Wurzel unter der Unterlippe sitzt (Haupt, Uebergang, Kinn) sowie Schnurrbart/Kinn/Wange: kein Haar vor Zaehnen oder Mundoeffnung
-			vec3 wurzel_l = (kopf_welt_inv * vec4(texelFetch(positions, ivec2((gi - kk) % w, (gi - kk) / w), 0).xyz, 1.0)).xyz;
-			float unter_lippe = step(wurzel_l.y, -0.034);      // Test 38: jede Wurzel unterhalb der Lippe, unabhaengig von x
-			float unten = step(wurzel_l.y, -0.030);      // Wurzel unter dem Mund: Haar wird nur nach unten geschoben, Wurzel darueber: nur nach oben (sonst Streifen quer durch die Oeffnung)
-			float rand_y = mund.w + mix(0.0015, 0.0055, unten);      // unten grosszuegiger (Unterzaehne reichen unter den Mundring)
-			vec2 e3 = (q3.xy - mund.xy) / vec2(mund.z + 0.0030, rand_y);
-			float seitlich = 1.0 - smoothstep(mund.z - 0.004, mund.z + 0.002, abs(wurzel_l.x));      // Wurzeln seitlich ausserhalb der Oeffnung: nicht ueber die Oeffnung ziehen (Geisterlinien)
-			float f3 = (1.0 - starr) * max(step(0.5, schnurr_hoch) * seitlich, unter_lippe) * (1.0 - smoothstep(0.90, 1.15, length(e3))) * smoothstep(0.0032, 0.0045, mund.w) * smoothstep(mund_z - 0.008, mund_z - 0.002, q3.z);
-			float ziel_y = mund.y + (unten > 0.5 ? -1.0 : 1.0) * (rand_y + (unten > 0.5 ? 0.0010 : 0.0));
-			dl.y += (ziel_y - q3.y) * f3 * ab * korrektur;
-			// Test 38 (harte Regel): Haarpunkte, durch die der Blick in die Mundoeffnung geht (Sehstrahl auf die Lippenebene projiziert), werden nicht gezeichnet;
-			// fuer Haare mit Wurzel unter der Unterlippe gilt das auch fuer die Unterlippe selbst (kein Haar vor der Lippe)
-			vec3 q4 = pl + dl;
-			vec3 eye_l = (kopf_welt_inv * vec4(INV_VIEW_MATRIX[3].xyz, 1.0)).xyz;
-			vec3 rd = q4 - eye_l;
-			float vorn = 1.0;      // Test 38: keine z-Bedingung (Kinnhaare liegen bei geoeffnetem Mund hinter der Lippenebene, sind aber vor den Unterzaehnen sichtbar)
-			vec2 pp = q4.xy;
-			if (abs(rd.z) > 1e-5) {
-				float tp = (mund_z - eye_l.z) / rd.z;
-				pp = (eye_l + rd * tp).xy;
-			}
-			float e_auf = supernorm((pp - mund.xy) / (mund.zw * mix(vec2(1.30, 1.08), vec2(1.05, 0.95), starr) * drin_gross));
-			float e_lip = supernorm((pp - mund.xy) / vec2(mund.z * 1.20, mund.w + 0.0060) * drin_gross);
-			float d_auf = 1.0 - smoothstep(0.85, 1.0, e_auf);
-			float d_lip = (1.0 - smoothstep(0.85, 1.0, e_lip)) * step(pp.y, mund.y) * unter_lippe;
-			v_drin = 0.0;      // Test 41: keine Ellipsen-Sperre mehr (Schnurrbart-Ueberhang ist erlaubt); Unterbart wird ueber die Maske der echten Oeffnung begrenzt
-			v_unter = unter_lippe;
-			p += mat3(kopf_welt) * dl;
 		}
+		if (band_n > 0) {
+			vec3 pb2 = (kopf_welt_inv * vec4(p, 1.0)).xyz;
+			int bn = 0;
+			if (band_n > 1 && distance(pb2.xz, band_mitte[1].xz) < distance(pb2.xz, band_mitte[0].xz)) {
+				bn = 1;
+			}
+			vec3 rb = pb2 - band_mitte[bn];
+			if (rb.y < 0.020 && rb.y > -0.030) {
+				float xm = max(rb.y - 0.002, 0.0) * 1000.0;      // mm ueber der Bandoberkante
+				float frei = 0.96 + 0.09 * xm + 0.004 * xm * xm;      // Huellkurve des Trichters in Ruhe (gemessen am Bezugskopf, in Buendel-Halbachsen)
+				float eb = length(rb.xz / band_achsen);
+				if (eb > frei) {
+					float fb = mix(1.0, frei / eb, 1.0 - smoothstep(0.016, 0.020, rb.y));
+					pb2.xz = band_mitte[bn].xz + rb.xz * fb;
+					p = (kopf_welt * vec4(pb2, 1.0)).xyz;
+				}
+			}
+		}
+		t = normalize(mix(t, mat3(kopf_delta) * t, mw));
 	}
-	if (band_n > 0) {
-		vec3 pb2 = (kopf_welt_inv * vec4(p, 1.0)).xyz;
-		int bn = 0;
-		if (band_n > 1 && distance(pb2.xz, band_mitte[1].xz) < distance(pb2.xz, band_mitte[0].xz)) {
-			bn = 1;
-		}
-		vec3 rb = pb2 - band_mitte[bn];
-		if (rb.y < 0.020 && rb.y > -0.030) {
-			float xm = max(rb.y - 0.002, 0.0) * 1000.0;      // mm ueber der Bandoberkante
-			float frei = 0.96 + 0.09 * xm + 0.004 * xm * xm;      // Huellkurve des Trichters in Ruhe (gemessen am Bezugskopf, in Buendel-Halbachsen)
-			float eb = length(rb.xz / band_achsen);
-			if (eb > frei) {
-				float fb = mix(1.0, frei / eb, 1.0 - smoothstep(0.016, 0.020, rb.y));
-				pb2.xz = band_mitte[bn].xz + rb.xz * fb;
-				p = (kopf_welt * vec4(pb2, 1.0)).xyz;
-			}
-		}
-	}
-	t = normalize(mix(t, mat3(kopf_delta) * t, mw));
 
 	netz_ort = haarnetz ? (kopf_welt_inv * vec4(p, 1.0)).xyz - vec3(0.0, 0.036, 0.010) : vec3(0.0);
 	v_t = float(gi % verts_per_strand) / float(verts_per_strand - 1);

@@ -138,10 +138,7 @@ func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, ha
 	_sim_halter.global_transform = global_transform
 	_gk = _skelett_bauen([])
 	_kopfdaten_laden()
-	var offen := form in ["m02", "m03", "m04", "m07", "m09", "m10", "f03", "f10"]
 	_physik = {
-		"starr": {"teile": ["haupt"], "global": 0.86 if offen else 0.98, "lokal": 0.94,
-			"vsp": 0.96, "range": 1.0, "schwerkraft": 0.24 if offen else 0.05, "daempfung": 0.86},
 		"folge": {"haupt": {"num_follow_hairs": 6, "follow_radius": 0.00152, "tip_separation": 0.23,
 			"lod_enabled": true, "lod_start_distance": 0.6, "lod_end_distance": 2.6}},
 		"darstellung": {"haupt": {"fiber_radius": 0.00041, "fiber_ratio": 0.095, "tip_fade": 0.31, "wurzel_fade": 0.078, "wurzel_haut": 1.0,
@@ -154,6 +151,13 @@ func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, ha
 	mat.set_shader_parameter("folge_n", 7)
 	mat.set_shader_parameter("kand_n", 0)
 	mat.set_shader_parameter("haarnetz", form == "f08")
+	# Die Kopfhaarsteuerung übernimmt den Takt und die Materialparameter.
+	var regler: Node = load("res://scripts/HaarBartPhysik.cs").new()
+	add_child(regler)
+	if not regler.call("Einrichten", _sim_halter, _haare[0], mat, form, tfx):
+		return false
+	set_process(false)
+	set_physics_process(false)
 	_skalp = haut
 	_ansatz = ShaderMaterial.new()
 	_ansatz.shader = load("res://assets/shader/haar_ansatz.gdshader")

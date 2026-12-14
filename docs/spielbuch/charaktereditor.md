@@ -34,6 +34,8 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 
 Im Reiter **Haar und Bart** könnt ihr zehn Frisuren je Geschlecht anprobieren. Dreht den Kopf, um Flechten und Knoten von hinten zu sehen. „Ohne Haar“ zeigt wieder den bloßen Kopf. Die Haarfarbe gilt auch für die Frisur. Beim Wechsel der Kopfform bleibt eure Wahl erhalten. Beim Zurücksetzen oder Wechsel von Volk oder Geschlecht entfällt sie. Die Frisur bleibt eine Vorschau und wird nicht gespeichert.
 
+Beim Drehen des Kopfes schwingen offene Längen und lose Zöpfe nach. Bei kürzeren Frisuren bewegen sich nur die Spitzen. Hochgesteckte Flechten und Knoten sitzen fest.
+
 ## Bart
 
 Im Reiter **Bart** (bei Menschen **Haar und Bart**) seht ihr die Vorschläge für euer Volk und Geschlecht. Darunter stehen alle elf Bärte. „Kein Bart“ ist voreingestellt. Wenn ihr keinen Bart tragen könnt, sind die Formen grau und oben steht der Grund. Die Haarfarbe könnt ihr trotzdem einstellen.
