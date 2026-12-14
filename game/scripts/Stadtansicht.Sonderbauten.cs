@@ -356,6 +356,7 @@ public partial class Stadtansicht
         // Arkade (x ±5,4, y −10,55 … 3 vom Ursprung, Mitte 3,775 m vor dem Ursprung), kürzer als der des Doms der übrigen Karten: der Chor mit Altar
         // rückt um 3,7 m vor. Beim Hineinsehen gehen Chor und Langhausdach („Dach“), Türme und Portalwand („Turm“) und die Wände zur Kamera weg.
         if (DomNeuDatei(g) is { } neubau) { DomNeuBauen(g, neubau); return; } // Neubau mit Innenraum im Haus (Stadtansicht.Domneubau.cs)
+        if (g.Katalog == "koelner_dom" && DomKoelnHalleDa()) { DomNeuBauen(g, NeubauOrdner + "koelner_dom", koeln: true); return; } // Köln: neue Halle im Haus (Stadtansicht.Domkoeln.cs)
         var koeln = g.Katalog == "koelner_dom";
         var lage = ModellLage(g);
         var p = lage.Origin;
@@ -527,6 +528,7 @@ public partial class Stadtansicht
         var glaubeAktiv = w.Glaube.IstAktiv;
         Konfession? stadtglaube = glaubeAktiv ? w.Glaube.Stadtglaube : Konfession.Katholisch;
         var istSimultan = glaubeAktiv && stadtglaube is null;
+        if (DomGlaubeOption is { Gesetzt: true } vorgabe) (glaubeAktiv, stadtglaube, istSimultan) = (true, vorgabe.Glaube, vorgabe.Glaube is null); // Prüfhilfe --domglaube
 
         // Messe: Wer keine Kirche eines Hauses besucht hat, kommt in den Dom.
         var k = w.Kirchenwesen;

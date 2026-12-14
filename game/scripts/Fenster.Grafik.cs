@@ -786,6 +786,7 @@ public partial class Fenster
         PixelStartoptionen(optionen); // --pixellook=0|2|3, --pixelgluehen=0|1 (Fenster.Pixel.cs)
         if (optionen.GetValueOrDefault("automatisch") == "1") AutomatischWaehlen();
         if (Zahl("messung", out var messung) && messung > 0) MessungStarten(messung);
+        Brandvolumen.Vorladen(); // erst jetzt gelten auch --voreinstellung und --wettereffekte
     }
 }
 
