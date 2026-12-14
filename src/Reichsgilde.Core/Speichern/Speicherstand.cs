@@ -370,6 +370,10 @@ public sealed record BlitzStand
 /// <summary>Ein Einschlag: Zeit, Ziel (Betrieb per Name, Bewohner per Kontonummer), Schwere und Ursache.</summary>
 public sealed record BlitzeinschlagStand
 {
+    /// <summary>Fehlt bei alten Bränden, Übersprüngen und ohne erreichbares Wasser. Keine nachträgliche Schadensänderung.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Reichsgilde.Core.Gefahren.Loeschplan? Kette { get; init; }
+
     public long Minute { get; init; }
     public long BrandEnde { get; init; }
     public string Kennung { get; init; } = "";

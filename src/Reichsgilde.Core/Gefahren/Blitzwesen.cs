@@ -47,6 +47,8 @@ public enum Brandursache { Blitz, Uebersprung }
 /// <param name="BrandEnde">Ab dieser Spielminute brennt es nicht mehr (gelöscht oder ausgebrannt).</param>
 public sealed record Blitzeinschlag(long Minute, long BrandEnde, Blitzziel Ziel)
 {
+    internal Loeschplan? Kette { get; init; }
+
     /// <summary>Wie schwer (0 = leicht … 1 = schwer): aus der gewürfelten Brenndauer, mit Wächter kleiner (<see cref="Blitzwesen.Schwere"/>).</summary>
     public double Schwere { get; init; }
 
@@ -67,8 +69,7 @@ public sealed record Blitzeinschlag(long Minute, long BrandEnde, Blitzziel Ziel)
 /// Blitzschlag im Gewitter (Wunsch des Nutzers vom 2.11.2026, Festlegungen des Teamleiters): Mitten in jedem Gewitter – wenn es über der Stadt
 /// steht (<see cref="Wetterabschnitt.Mitte"/>) – schlägt der Blitz mit <see cref="BlitzDaten.Chance"/> in ein Gebäude der Stadt ein. Jedes
 /// Gebäude kann es treffen, hohe und solche auf Anhöhen öfter (<see cref="BlitzDaten.Hoehen"/>), die Häuser der Spieler eingeschlossen. Das
-/// Gebäude brennt 1–3 Spielstunden (<see cref="BlitzDaten.DauerMinuten"/>), dann ist es gelöscht oder ausgebrannt. Kein Überspringen auf
-/// Nachbarhäuser (später).
+/// Gebäude brennt bis zu drei Spielstunden (<see cref="BlitzDaten.DauerMinuten"/>). Die Eimerkette und Wächter verkürzen die Zeit.
 ///
 /// <b>Schaden (Variante B, Nutzer 3.11.2026):</b> Eine Werkstatt repariert ab dem Einschlag statt zu arbeiten (<see cref="Betrieb.SabotageMinuten"/>,
 /// wie nach einer Sabotage), zahlt eine Reparatur nach ihrem Bauwert und verliert einen Teil ihres Lagers; ein Wohnhaus verliert bis zur
@@ -133,6 +134,18 @@ public sealed class Blitzwesen
 
     /// <summary>Sprünge, die schon gewürfelt sind, aber erst noch kommen (für Tests; das Bild zeigt sie erst, wenn sie in <see cref="Einschlaege"/> stehen).</summary>
     public IReadOnlyList<Blitzeinschlag> Anstehend => _anstehend;
+
+    /// <summary>Aktive Ketten einschließlich Abbau. Die Darstellung liest nur, die Spielminute bestimmt die Phase.</summary>
+    public IEnumerable<Eimerkette> Eimerketten
+    {
+        get
+        {
+            var jetzt = _w.Uhr.VergangeneMinuten;
+            foreach (var e in Einschlaege)
+                if (e.Kette is { } kette && jetzt >= e.Minute && jetzt < e.BrandEnde + Loeschplan.Abbau)
+                    yield return kette.Lesen(e, jetzt);
+        }
+    }
 
     /// <summary>Das Feuer, das gerade in diesem Gebäude brennt (Kennung wie <see cref="Blitzziel.Kennung"/>) – oder null.</summary>
     public Blitzeinschlag? Brand(string kennung) =>
@@ -305,6 +318,8 @@ public sealed class Blitzwesen
 
         foreach (var g in karte.Gebaeude)
         {
+            // Auch mit älteren Blitzdaten ohne Höhenangabe sind Brunnen niemals Ziele.
+            if (g.Katalog is Stadtkarte.MarktKatalog or Loeschweg.Ziehbrunnen) continue;
             var (x, z) = (g.Punkt[0], g.Punkt[1]);
             switch (g.Art)
             {
@@ -399,8 +414,12 @@ public sealed class Blitzwesen
     /// </summary>
     private Blitzeinschlag Einschlagen(Blitzziel ziel, long minute, int dauer, Zufallsquelle zufall, bool wirken, long nachrechnenBis = 0)
     {
+        // Schaden und Sprünge werden sofort gebucht bzw. gewürfelt. Darum den Nachschub
+        // einmal vorab ausrechnen, unabhängig von Bildern, Spielerzahl und Spieltempo.
+        var kette = Loeschweg.Planen(_w, ziel, minute);
+        if (kette is not null) dauer = kette.Loeschdauer(dauer, Daten!.DauerMinuten[0]);
         var bewacht = Bewacht(ziel) ? Daten!.WaechterFaktor : 1;
-        var e = new Blitzeinschlag(minute, minute + Brenndauer(ziel, dauer), ziel) { Schwere = Schwere(dauer) * bewacht };
+        var e = new Blitzeinschlag(minute, minute + Brenndauer(ziel, dauer), ziel) { Schwere = Schwere(dauer) * bewacht, Kette = kette };
         _einschlaege.Add(e);
         if (Daten!.Sprung is { } sprung)
             foreach (var j in SpruengeWuerfeln(e, dauer, zufall, sprung))
@@ -627,7 +646,7 @@ public sealed class Blitzwesen
     {
         var jahresbeginn = bis / Spielzeit.MinutenProTag * Spielzeit.MinutenProTag;
         if (_einschlaege.Count > 0 && _einschlaege[0].Minute < jahresbeginn)
-            _einschlaege.RemoveAll(e => e.Minute < jahresbeginn && e.BrandEnde < bis); // strikt: in der Minute BrandEnde kommt noch die Meldung „brennt nicht mehr“
+            _einschlaege.RemoveAll(e => e.Minute < jahresbeginn && e.BrandEnde < bis && (e.Kette is null || e.BrandEnde + Loeschplan.Abbau <= bis));
         if (_bekanntBis >= 0 || !IstAktiv) return;
         _bekanntBis = bis;
         // auch das Vorjahr: ein Feuer vom späten Abend brennt über den Jahreswechsel (23 → 4 Uhr) hinaus (Befund der Prüfung, gut ein Viertel der Einschläge)
@@ -650,6 +669,7 @@ public sealed class Blitzwesen
             Minute = e.Minute, BrandEnde = e.BrandEnde, Kennung = e.Ziel.Kennung, Name = e.Ziel.Name, X = e.Ziel.X, Z = e.Ziel.Z,
             Hoehe = e.Ziel.Hoehe, Boden = e.Ziel.Boden, Betrieb = e.Ziel.Betrieb?.Name,
             Bewohner = e.Ziel.Bewohner is { } k ? nummer(k) : null, Schwere = e.Schwere, Ursache = e.Ursache, Von = e.Von, Stadtbau = e.Ziel.Stadtbau,
+            Kette = e.Kette,
         };
         var jetzt = _w.Uhr.VergangeneMinuten;
         var instand = _instandBis.Where(x => x.Value > jetzt).OrderBy(x => x.Key, StringComparer.Ordinal).ToDictionary(x => x.Key, x => x.Value);
@@ -681,6 +701,7 @@ public sealed class Blitzwesen
             return new Blitzeinschlag(x.Minute, x.BrandEnde, new Blitzziel(x.Kennung, x.Name, x.X, x.Z, x.Hoehe, x.Boden, betrieb, bewohner) { Stadtbau = x.Stadtbau })
             {
                 Schwere = x.Schwere, Ursache = x.Ursache, Von = x.Von,
+                Kette = x.Kette is { } plan ? plan with { Weg = plan.Weg.ToList().AsReadOnly(), Plaetze = plan.Plaetze.ToList().AsReadOnly() } : null,
             };
         }
         _einschlaege.AddRange(s.Einschlaege.Select(Einschlag));
