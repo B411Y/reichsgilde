@@ -3,6 +3,8 @@
 // Alpha-Cards der Strohkanten (Rathaus: Schieferkanten) aus (Alpha Scissor, kante_schwelle).
 
 #include "res://assets/shader/wetter.gdshaderinc"
+#include "res://assets/shader/fremd/auflage.gdshaderinc"
+uniform bool s7_mauer = false;
 
 uniform sampler2DArray albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
@@ -152,7 +154,7 @@ float efeu_rauschen(vec3 p) {
 
 void vertex() {
 	welt_ort = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	welt_normale = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	welt_normale = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	fuss_hoehe = VERTEX.y;
 	modell_ort = VERTEX;
 #ifdef ZEILE
@@ -239,19 +241,26 @@ void fragment() {
 
 	float rauheit = orm.g;
 	vec3 schimmer = vec3(0.0);
+	float s7_matt = 0.0;
 	float schnee = 0.0;   // wie weit Schnee die Fläche deckt: dort keine Halme (Normale) und keine Verdeckung der Textur
 	if (wetter_an > 0.5) {
 		// Wetter wie bei den übrigen Modellen: dach = Ort in der Dachebene (Meter; das Strohband ist 4 m breit, eine Stufe 1,55 m hoch)
 		bool stroh = haus_baender > 0.5 && UV.y < 0.25;
-		vec3 wn = normalize(welt_normale);
+		bool auflage = s7_aktiv() && !efeu && (s7_mauer || stroh);
+		vec3 oben_n = normalize(welt_normale);
+		vec3 wn = oben_n;
 		// Das steile Strohdach (52°) hält den Schnee wie die flacheren Dächer der übrigen Häuser: Normale für das Wetter etwas aufgerichtet
 		if (stroh && wn.y > 0.2) wn = normalize(wn + vec3(0.0, 0.45 + 0.9 * step(0.001, wetter_dach), 0.0));   // bei Schnee wie ein flaches Dach: geschlossene Decke
 		vec3 wn_neu = wn;
 		vec2 dach = vec2(UV.x * 4.0, (0.1875 - UV.y) / 0.1875 * 1.55);
 		vec3 trocken = final_color;
-		wetter_flaeche(final_color, rauheit, wn_neu, schimmer, wn, wn, welt_ort, dach, 1.55, stroh ? 1.0 : 0.0, 1.0 - orm.r, fuss_hoehe, TIME, false);
+		wetter_flaeche(final_color, rauheit, wn_neu, schimmer, wn, wn, welt_ort, dach, 1.55, stroh ? 1.0 : 0.0, 1.0 - orm.r, fuss_hoehe, TIME, false, auflage);
 		if (wn_neu != wn) NORMAL = normalize(mat3(VIEW_MATRIX) * wn_neu);
-		if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(final_color - trocken, vec3(0.3, 0.59, 0.11)));
+		if (auflage) {
+			vec2 anteil = s7_bauwerk(final_color, rauheit, schimmer, welt_ort, oben_n);
+			schnee = anteil.y;
+			s7_matt = max(anteil.x, schnee);
+		} else if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(final_color - trocken, vec3(0.3, 0.59, 0.11)));
 	}
 
 	ALBEDO = final_color;
@@ -260,15 +269,15 @@ void fragment() {
 	EMISSION = schimmer;
 	if (scharf) {
 		rauheit = max(rauheit, mix(0.85, 0.45, orm.b));   // matt; Metall (Beschläge, Messing) behält etwas Glanz
-		SPECULAR = 0.25;
 	}
+	SPECULAR = (scharf ? 0.25 : 0.5) * (1.0 - s7_matt);
 
 	// Kombiniert Trim-Sheet-AO mit der individuellen Haus-AO (UV2)
 	// Stroh nimmt weniger Umgebungslicht an (ao_stroh): sonst sind die Dächer nachts heller als die übrigen Strohdächer; Schnee hebt das auf
 	float grund = mix(ao_grund * (haus_baender > 0.5 && UV.y < 0.25 ? ao_stroh : 1.0), 1.0, schnee);
 	AO = grund * mix(orm.r, 1.0, schnee) * mix(1.0, house_ao, ao_uv2_strength * (1.0 - schnee));
 	ROUGHNESS = rauheit;
-	METALLIC = orm.b;
+	METALLIC = orm.b * (1.0 - s7_matt);
 #ifdef STROHKANTE
 	ALPHA = tex.a;
 	ALPHA_SCISSOR_THRESHOLD = kante_schwelle;

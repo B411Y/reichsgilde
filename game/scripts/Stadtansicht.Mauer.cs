@@ -92,6 +92,7 @@ public partial class Stadtansicht
         stoff.SetShaderParameter("orm_tex", GD.Load<TextureLayered>(MauerTexturen + "mauer_koeln_ebenen_orm.png"));
         stoff.SetShaderParameter("ao_uv2_tex", GD.Load<TextureLayered>(MauerTexturen + "mauer_koeln_ao_atlas.png"));
         stoff.SetShaderParameter("wetter_an", 1f);
+        MauerAuflage(stoff);
         stoff.SetShaderParameter("stroh_dach", 0f);                  // Platten statt Stroh: keine Halmstriche
         stoff.SetShaderParameter("ao_stroh", 1f);                    // die Platten nehmen Umgebungslicht wie die Wände
         stoff.SetShaderParameter("stein_je_ebene", false);           // eigenes Blatt: die Steinbänder stehen in stein_baender
@@ -99,6 +100,12 @@ public partial class Stadtansicht
         stoff.SetShaderParameter("band_rein_eigen", 1f);             // Pixel-Look: Bänder rein lesen (keine Streifen je Schnitt der Flächen)
         stoff.SetShaderParameter("pixel_look", Fenster.PixelLookAn ? 1f : 0f);
         return _neubauStoffe[schluessel] = stoff;
+    }
+
+    private static void MauerAuflage(ShaderMaterial stoff)
+    {
+        stoff.SetShaderParameter("s7_mauer", true);
+        stoff.SetShaderParameter("s7_auftrag", new Vector2(0.19f, 0.78f));
     }
 
     /// <summary>Setzt im Netz das Trim-Material auf die Flächen „Mauerstein“ (nur der Kölner Baukasten hat sie; stadtmauer.glb bleibt, wie es ist); gibt die Zahl der Flächen zurück.</summary>
@@ -110,6 +117,12 @@ public partial class Stadtansicht
             {
                 netz.SurfaceSetMaterial(i, MauerTrimStoff());
                 anzahl++;
+            }
+            else if (netz.SurfaceGetMaterial(i) is BaseMaterial3D { ResourceName: "Bruchstein dunkel" or "Haustein" or "Sandstein" } quelle
+                     && _oberflaeche?.Ableiten(quelle) is { } mauer)
+            {
+                // Nur die Steinmaterialien dieses Baukastens, kein gleichnamiger Putz oder Stein anderer Modelle.
+                MauerAuflage(mauer);
             }
         return anzahl;
     }

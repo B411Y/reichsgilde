@@ -10,6 +10,7 @@
 shader_type spatial;
 
 #include "res://assets/shader/wetter.gdshaderinc"
+#include "res://assets/shader/fremd/auflage.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform vec4 albedo_farbe : source_color = vec4(1.0);   // Stufe 2 trägt nur Farbe (keine Textur): Weiß mal Textur bzw. die Farbe
@@ -17,6 +18,7 @@ uniform sampler2D ao_tex : filter_linear, hint_default_white;   // Boden-AO auf 
 uniform float ao_vorhanden = 0.0;                         // 1, wenn die PNG neben dem Modell geladen ist
 uniform float ao_licht = 0.5;                             // Wie stark die AO auch das Licht dämpft (wie AOLightAffect des Standardmaterials)
 uniform float rauheit = 0.92;
+uniform bool s7_dach = false;
 uniform float stroh_dach = 0.0;                           // 1 beim Material „Stroh“: steiles Dach, Schnee wie dort
 uniform vec3 russ_tint : source_color = vec3(1.0);        // Brandschaden; 1 = ohne
 uniform float wetter_an = 1.0;                            // 0 für Innenansichten (kein Wetter im Haus)
@@ -27,7 +29,7 @@ varying float fuss_hoehe;
 
 void vertex() {
 	welt_ort = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	welt_normale = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	welt_normale = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	fuss_hoehe = VERTEX.y;
 }
 
@@ -36,10 +38,13 @@ void fragment() {
 	vec3 farbe = tex.rgb * russ_tint;
 	float rau = rauheit;
 	vec3 schimmer = vec3(0.0);
+	float s7_matt = 0.0;
 	float schnee = 0.0;
 	if (wetter_an > 0.5) {
 		bool stroh = stroh_dach > 0.5;
-		vec3 wn = normalize(welt_normale);
+		bool auflage = s7_aktiv() && s7_dach;
+		vec3 oben_n = normalize(welt_normale);
+		vec3 wn = oben_n;
 		// wie im Trim-Shader: das steile Strohdach hält den Schnee wie ein flaches (Normale für das Wetter aufgerichtet)
 		if (stroh && wn.y > 0.2) wn = normalize(wn + vec3(0.0, 0.45 + 0.9 * step(0.001, wetter_dach), 0.0));
 		vec3 wn_neu = wn;
@@ -47,14 +52,19 @@ void fragment() {
 		vec2 quer = normalize(vec2(-wn.z, wn.x) + vec2(0.0001, 0.0));
 		vec2 dach = vec2(dot(welt_ort.xz, quer), welt_ort.y / max(sqrt(max(1.0 - wn.y * wn.y, 0.0)), 0.35));
 		vec3 trocken = farbe;
-		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0, stroh ? 1.0 : 0.0, 0.5, fuss_hoehe, TIME, false);
+		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0, stroh ? 1.0 : 0.0, 0.5, fuss_hoehe, TIME, false, auflage);
 		if (wn_neu != wn) NORMAL = normalize(mat3(VIEW_MATRIX) * wn_neu);
-		if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)));
+		if (auflage) {
+			vec2 anteil = s7_bauwerk(farbe, rau, schimmer, welt_ort, oben_n);
+			schnee = anteil.y;
+			s7_matt = max(anteil.x, schnee);
+		} else if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)));
 	}
 	ALBEDO = farbe;
 	EMISSION = schimmer;
 	ROUGHNESS = rau;
 	METALLIC = 0.0;
+	SPECULAR = 0.5 * (1.0 - s7_matt);
 	if (ao_vorhanden > 0.5) {
 		AO = mix(texture(ao_tex, UV2).r, 1.0, schnee);   // Schnee deckt die gebackene Verdeckung
 		AO_LIGHT_AFFECT = ao_licht;

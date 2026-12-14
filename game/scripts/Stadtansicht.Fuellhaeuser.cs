@@ -251,6 +251,7 @@ public partial class Stadtansicht
         if (vorlage.AlbedoTexture is { } tex) stoff.SetShaderParameter("albedo_tex", tex);
         stoff.SetShaderParameter("albedo_farbe", vorlage.AlbedoTexture is null ? vorlage.AlbedoColor : Colors.White);
         stoff.SetShaderParameter("rauheit", vorlage.Roughness);
+        stoff.SetShaderParameter("s7_dach", vorlage.ResourceName is "Stroh" or "Dachziegel");
         stoff.SetShaderParameter("stroh_dach", vorlage.ResourceName == "Stroh" ? 1f : 0f);
         if (ao is not null)
         {

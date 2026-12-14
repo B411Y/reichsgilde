@@ -8,6 +8,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "res://assets/shader/wetter.gdshaderinc"
+#include "res://assets/shader/fremd/auflage.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform float rauheit = 0.95;
@@ -23,7 +24,7 @@ varying float fuss_hoehe;
 
 void vertex() {
 	welt_ort = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	welt_normale = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	welt_normale = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	fuss_hoehe = VERTEX.y;
 }
 
@@ -31,9 +32,12 @@ void fragment() {
 	vec3 farbe = texture(albedo_tex, UV).rgb * russ_tint * mix(vec3(1.0), COLOR.rgb, vertex_tint);
 	float rau = rauheit;
 	vec3 schimmer = vec3(0.0);
+	float s7_matt = 0.0;
 	float schnee = 0.0;
 	if (wetter_an > 0.5) {
-		vec3 wn = normalize(welt_normale);
+		bool auflage = s7_aktiv();
+		vec3 oben_n = normalize(welt_normale);
+		vec3 wn = oben_n;
 		// wie im Trim-Shader: das steile Strohdach hält den Schnee wie ein flaches (Normale für das Wetter aufgerichtet)
 		bool brett_senkrecht = vertex_tint > 0.5 && COLOR.r < 0.9 && abs(wn.y) < 0.4;      // senkrechte Holzbretter (Ortgangbrett) halten keinen Schnee
 		if (wn.y > -0.3 && !brett_senkrecht) wn = normalize(wn + vec3(0.0, 0.7 + 0.9 * step(0.001, wetter_dach), 0.0));   // auch Firstkappe und Ortgangkanten halten Schnee
@@ -41,14 +45,19 @@ void fragment() {
 		vec2 quer = normalize(vec2(-wn.z, wn.x) + vec2(0.0001, 0.0));
 		vec2 dach = vec2(dot(welt_ort.xz, quer), welt_ort.y / max(sqrt(max(1.0 - wn.y * wn.y, 0.0)), 0.35));
 		vec3 trocken = farbe;
-		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0, 1.0, 0.5, fuss_hoehe, TIME, false);
+		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0, 1.0, 0.5, fuss_hoehe, TIME, false, auflage);
 		if (wn_neu != wn) NORMAL = normalize(mat3(VIEW_MATRIX) * wn_neu);
-		if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)));
+		if (auflage) {
+			vec2 anteil = s7_bauwerk(farbe, rau, schimmer, welt_ort, oben_n);
+			schnee = anteil.y;
+			s7_matt = max(anteil.x, schnee);
+		} else if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)));
 	}
 	ALBEDO = farbe;
 	EMISSION = schimmer;
 	ROUGHNESS = rau;
 	METALLIC = 0.0;
+	SPECULAR = 0.5 * (1.0 - s7_matt);
 	AO = mix(mix(1.0, COLOR.r, ao_staerke), 1.0, schnee);   // Schnee deckt die eingemalte Verdeckung
 	AO_LIGHT_AFFECT = ao_licht;
 }
