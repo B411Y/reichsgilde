@@ -68,6 +68,10 @@ public sealed class BlitzDaten
     /// <summary>Überspringen auf Nachbarhäuser (Nutzer 3.11.2026). Null = es springt nicht (Daten bis 70).</summary>
     public BlitzSprungDaten? Sprung { get; init; }
 
+    /// <summary>Fehlt in alten Daten. Dann gilt die gewürfelte Brenndauer mit dem bisherigen Wächterbonus.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EimerketteDaten? Eimerkette { get; init; }
+
     /// <summary>
     /// Brennt eine Kirche (Betrieb) bzw. der Dom, fällt dort die Messe aus (Nutzer 22.11.2026, A1/B1): die Kirche, solange sie brennt und danach
     /// still steht; der Dom bis zur Instandsetzung (<see cref="InstandMinuten"/> nach dem Feuer). Die Gemeinde geht in die übrigen Kirchen.
@@ -103,6 +107,7 @@ public sealed class BlitzDaten
                 f.Add($"blitz.{name} braucht [leicht, schwer] mit 0 ≤ leicht ≤ schwer{(name == "lagerAnteil" ? " ≤ 1" : "")}.");
         if (WaechterFaktor is <= 0 or > 1) f.Add("blitz.waechterFaktor muss größer als 0 und höchstens 1 sein.");
         Sprung?.Pruefen(f);
+        Eimerkette?.Pruefen(f);
         foreach (var (kennung, bau) in Stadtbau.OrderBy(x => x.Key, StringComparer.Ordinal))
             if (bau.Reparatur is not { Length: 2 } r || r[0] < 0 || r[1] < r[0])
                 f.Add($"blitz.stadtbau.{kennung}.reparatur braucht [leicht, schwer] mit 0 ≤ leicht ≤ schwer.");
@@ -165,5 +170,39 @@ public sealed class BlitzSprungDaten
         if (ChanceJeStunde is < 0 or > 1 || WaechterFaktor is < 0 or > 1) f.Add("blitz.sprung.chanceJeStunde und waechterFaktor liegen zwischen 0 und 1.");
         if (DauerFaktor is <= 0 or > 1 || SchwereFaktor is < 0 or > 1) f.Add("blitz.sprung.dauerFaktor (größer als 0) und schwereFaktor liegen zwischen 0 und 1.");
         if (ErsterWurf < 0 || WurfAbstand <= 0 || ZuschlagJeMeter < 0) f.Add("blitz.sprung.ersterWurf und zuschlagJeMeter dürfen nicht negativ sein, wurfAbstand muss größer als 0 sein.");
+    }
+}
+
+/// <summary>Abstände in Metern, Geschwindigkeiten in Metern je Sekunde. Aufbau und Abbau in Spielminuten.</summary>
+public sealed record EimerketteDaten
+{
+    public int AufbauMinuten { get; init; }
+    public int AbbauMinuten { get; init; }
+    public double SchwallSekunden { get; init; }
+    public double TempoVoll { get; init; }
+    public double TempoLeer { get; init; }
+    /// <summary>Zeit zum Füllen und Wechseln zusätzlich zu beiden Laufwegen.</summary>
+    public double UmlaufSekunden { get; init; }
+    public double Abstand { get; init; }
+    public double AbstandMin { get; init; }
+    public double AbstandMax { get; init; }
+    public double Reihenabstand { get; init; }
+    public double Mindestbreite { get; init; }
+    public double Schuettabstand { get; init; }
+    public int PlaetzeJeReihe { get; init; }
+    public int TraegerMin { get; init; }
+    public int TraegerMax { get; init; }
+    public double MeterJeTraeger { get; init; }
+    public double MinutenJeEimer { get; init; }
+
+    internal void Pruefen(List<string> f)
+    {
+        if (AufbauMinuten <= 0 || AbbauMinuten <= 0 || PlaetzeJeReihe < 2 || TraegerMin < 1 || TraegerMax < TraegerMin)
+            f.Add("blitz.eimerkette braucht positive Zeiten, mindestens zwei Plätze und gültige Trägerzahlen.");
+        if (new[] { SchwallSekunden, TempoVoll, TempoLeer, UmlaufSekunden, Abstand, AbstandMin, AbstandMax,
+                Reihenabstand, Mindestbreite, Schuettabstand, MeterJeTraeger, MinutenJeEimer }.Any(x => !double.IsFinite(x) || x <= 0))
+            f.Add("Zeiten, Geschwindigkeiten und Abstände in blitz.eimerkette müssen positiv und endlich sein.");
+        if (AbstandMin > Abstand || Abstand > AbstandMax || Reihenabstand >= Mindestbreite)
+            f.Add("Abstände und Mindestbreite in blitz.eimerkette passen nicht zusammen.");
     }
 }

@@ -450,7 +450,7 @@ public sealed partial class Bauwesen
         return OhneVorplatz(r).Ueberlappt(f) || r.Ueberlappt(OhneVorplatz(f));
     }
 
-    private Rechteck OhneVorplatz(Rechteck r)
+    internal Rechteck OhneVorplatz(Rechteck r)
     {
         var vor = Daten!.Raster;
         return r with { Ax = r.Ax + r.Tx * vor, Az = r.Az + r.Tz * vor, Tiefe = r.Tiefe - vor };
