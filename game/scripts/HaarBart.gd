@@ -87,7 +87,7 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 	_welt.name = "Kollider"
 	_welt.top_level = true
 	add_child(_welt)
-	_gk = _skelett_bauen([]) if _daten.get("zwergin", false) else _gesichtsknochen_bauen(_sim_halter)
+	_gk = _skelett_bauen([], _sim_halter) if _daten.get("zwergin", false) else _gesichtsknochen_bauen(_sim_halter)
 	_kopfdaten_laden()
 	_decal_bauen()
 	if _daten.get("zwergin", false):
@@ -194,7 +194,7 @@ func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, ha
 	_sim_halter.top_level = true
 	add_child(_sim_halter)
 	_sim_halter.global_transform = global_transform
-	_gk = _skelett_bauen([])
+	_gk = _skelett_bauen([], _sim_halter)
 	_kopfdaten_laden()
 	_physik = {
 		"folge": {"haupt": {"num_follow_hairs": 6, "follow_radius": 0.00152, "tip_separation": 0.23,
@@ -301,9 +301,9 @@ func _gesichtsknochen_bauen(eltern: Node3D) -> Skeleton3D:
 	var daten := _json(String(_daten["knochen"]), true)
 	if daten.is_empty():
 		return null
-	return _skelett_bauen(daten["knochen"])
+	return _skelett_bauen(daten["knochen"], eltern)
 
-func _skelett_bauen(knochen: Array) -> Skeleton3D:
+func _skelett_bauen(knochen: Array, eltern: Node3D) -> Skeleton3D:
 	var skel := Skeleton3D.new()
 	skel.name = "Gesichtsknochen"
 	eltern.add_child(skel)

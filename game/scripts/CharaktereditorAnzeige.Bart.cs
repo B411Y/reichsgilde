@@ -17,10 +17,12 @@ public partial class CharaktereditorAnzeige
     private Color? _prueffarbe;
 
     private string _frisur = "";
+    private readonly Dictionary<string, Button> _frisurKnoepfe = new();
     private Label? _frisurHinweis;
 
     private void FrisurenBauen(Node liste)
     {
+        _frisurKnoepfe.Clear();
         _frisurHinweis = null;
         _reiter.SetTabTitle(_bartSeite.GetIndex(), _volk == Volk.Mensch || (_volk == Volk.Zwerg && _geschlecht == Geschlecht.Frau) ? "Haar und Bart" : "Bart");
         if (_volk != Volk.Mensch) return;
@@ -38,6 +40,7 @@ public partial class CharaktereditorAnzeige
             knopf.ToggleMode = true;
             knopf.ButtonGroup = gruppe;
             knopf.ButtonPressed = id == _frisur;
+            _frisurKnoepfe[id] = knopf;
             knopf.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             knopf.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         }
@@ -47,6 +50,18 @@ public partial class CharaktereditorAnzeige
         _frisurHinweis = EditorStil.Text(liste, "", "EdHinweis");
         _frisurHinweis.AutowrapMode = TextServer.AutowrapMode.WordSmart;
     }
+
+    /// <summary><c>--editorfrisur=&lt;Kennung&gt;</c> (z. B. <c>f01</c>, <c>m02</c>): wählt die Frisur für Prüfbilder, nur bei Menschen.</summary>
+    public void FrisurAusOption(string id)
+    {
+        if (_volk != Volk.Mensch) return;
+        _frisur = id.ToLowerInvariant();
+        if (_frisurKnoepfe.TryGetValue(_frisur, out var knopf)) knopf.ButtonPressed = true;
+        FrisurZeigen();
+    }
+
+    /// <summary><c>--editorbewegung</c>: siehe <see cref="KopfVorschau.BewegungSetzen"/>.</summary>
+    public void BewegungAusOption(string art) => _vorschau.BewegungSetzen(art.ToLowerInvariant());
 
     private void FrisurZeigen()
     {

@@ -422,6 +422,41 @@ public partial class KopfVorschau : SubViewportContainer
 
     private void Drehen() => _drehpunkt.Rotation = new Vector3(_neigung, _gier, 0);
 
+    // Nur für Prüfläufe (--editorbewegung): der Kopf bewegt sich selbst, damit Haar- und Bartphysik ohne Maus zu sehen ist.
+    private string _bewegung = "";
+    private double _bewegungZeit;
+
+    /// <summary><c>drehen</c>, <c>nicken</c>, <c>gehen</c> oder <c>ablauf</c> (2 s Ruhe, Drehen ±45°, Nicken ±18°, Gehen, 3 s Ruhe); leer = aus.</summary>
+    public void BewegungSetzen(string art)
+    {
+        _bewegung = art;
+        _bewegungZeit = 0;
+        SetProcess(art.Length > 0);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_bewegung.Length == 0) return;
+        _bewegungZeit += delta;
+        var t = _bewegungZeit;
+        if (_bewegung == "ablauf") t = t % 11.0;
+        float gier = _gier, neigung = _neigung;
+        var versatz = Vector3.Zero;
+        bool Phase(string name, double von, double bis) => _bewegung == name || (_bewegung == "ablauf" && t >= von && t < bis);
+        double Lauf(double von, double bis) => _bewegung == "ablauf" ? (t - von) / (bis - von) : (_bewegungZeit % 2.0) / 2.0;
+        if (Phase("drehen", 2, 4)) gier = Mathf.DegToRad(-45f + 90f * (float)(0.5 - 0.5 * Math.Cos(Math.PI * Lauf(2, 4))));
+        else if (_bewegung == "ablauf" && t >= 4 && t < 6) gier = Mathf.DegToRad(45f);
+        else if (_bewegung == "ablauf" && t >= 6) gier = Mathf.DegToRad(45f);
+        if (Phase("nicken", 4, 6)) neigung = Mathf.DegToRad(18f * (float)Math.Sin(2 * Math.PI * Lauf(4, 6)));
+        if (Phase("gehen", 6, 8))
+        {
+            var l = 2 * Math.PI * Lauf(6, 8) * 2; // zwei Schritte in 2 s
+            versatz = new Vector3(0.012f * (float)Math.Sin(l / 2), 0.014f * (float)Math.Abs(Math.Sin(l)), 0);
+        }
+        _drehpunkt.Rotation = new Vector3(neigung, gier, 0);
+        _drehpunkt.Position = versatz;
+    }
+
     public override void _GuiInput(InputEvent e)
     {
         switch (e)
