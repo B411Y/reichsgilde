@@ -16,7 +16,7 @@ public sealed class LagerAnzeige : InnenTafel
         b.Zutaten.Keys.Concat(b.Artdaten.Produkte).Append(b.Produkt).Concat(b.Lager.Keys).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
 
     protected override string Stand(Stadtwirtschaft w, Betrieb b) =>
-        b.LagerKapazitaetJeWare + "|" + b.HatEinrichtung("Regale") + "|" + (w.Bank.IstBankbetrieb(b) ? $"{Math.Round(w.Bank.Kasse(b))}:{Math.Round(w.Bank.Rahmen(b))}:{string.Join(",", b.Einrichtung.OrderBy(x => x))}" : "") + "|" + string.Join(";", Waren(b).Select(x => $"{x}:{b.ImLager(x)}:{b.HaeltZurueck(x)}"));
+        Zahlenformat.Knapp(w.Baupreis(b.Konto, 1)) + "|" + b.LagerKapazitaetJeWare + "|" + b.HatEinrichtung("Regale") + "|" + (w.Bank.IstBankbetrieb(b) ? $"{Math.Round(w.Bank.Kasse(b))}:{Math.Round(w.Bank.Rahmen(b))}:{string.Join(",", b.Einrichtung.OrderBy(x => x))}" : "") + "|" + string.Join(";", Waren(b).Select(x => $"{x}:{b.ImLager(x)}:{b.HaeltZurueck(x)}"));
 
     protected override void Aufbauen(Stadtwirtschaft w, Betrieb b)
     {
@@ -63,7 +63,7 @@ public sealed class LagerAnzeige : InnenTafel
         Kopf("Waffenkammer", b, "Hellebarden, Rüstungen und Schilde stellt die Stadt – hier lagert keine Ware.");
         var regale = w.Werkstaetten.Einrichtungsliste(b).FirstOrDefault(e => e.Kennung == "Regale");
         if (regale is null) return;
-        Text(Inhalt, regale.Gekauft ? $"{regale.Name} (gekauft): {regale.Wirkung}" : $"{regale.Name} ({Zahlenformat.Ganz(regale.Preis)} {w.Daten.Allgemein.Waehrung}, an der Waffenwand unter „Einrichtung“): {regale.Wirkung}",
+        Text(Inhalt, regale.Gekauft ? $"{regale.Name} (gekauft): {regale.Wirkung}" : $"{regale.Name} ({Zahlenformat.Ganz(w.Baupreis(b.Konto, regale.Preis))} {w.Daten.Allgemein.Waehrung}, an der Waffenwand unter „Einrichtung“): {regale.Wirkung}",
             14, regale.Gekauft ? Gruen : Hell, 660);
     }
 
@@ -78,7 +78,7 @@ public sealed class LagerAnzeige : InnenTafel
         foreach (var kennung in new[] { "Pfandkammer", "Kassenschrank", "Eisentuer" })
         {
             if (w.Werkstaetten.Einrichtungsliste(b).FirstOrDefault(e => e.Kennung == kennung) is not { } stueck) continue;
-            Text(Inhalt, stueck.Gekauft ? $"{stueck.Name} (gekauft): {stueck.Wirkung}" : $"{stueck.Name} ({Zahlenformat.Ganz(stueck.Preis)} {waehrung}, am Wandschrank unter „Einrichtung“): {stueck.Wirkung}",
+            Text(Inhalt, stueck.Gekauft ? $"{stueck.Name} (gekauft): {stueck.Wirkung}" : $"{stueck.Name} ({Zahlenformat.Ganz(w.Baupreis(b.Konto, stueck.Preis))} {waehrung}, am Wandschrank unter „Einrichtung“): {stueck.Wirkung}",
                 14, stueck.Gekauft ? Gruen : Hell, 660);
         }
     }
