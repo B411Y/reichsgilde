@@ -402,6 +402,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Tooltip am Rand | Würde der Tooltip am Regler unter der Hand liegen, steht er über dem Regler. | 03.12.2026 |
 | `--portraets` | Kein Fehler im Code: Mit `--charaktereditor=2` hält es Volk, Geschlecht und Regler; ohne diese Option setzt der Editor zurück (jetzt in `STARTOPTIONEN.md`). | 03.12.2026 |
 
+### Talentbaum (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Oberfläche | Die Einrichtung öffnet über Kurzübersicht bzw. Wohnhaustafel und drinnen über das Fach „Talentbaum“, auch im eigenen Wohnhaus. Die Werkzeugwand bleibt erreichbar. Die Kurzübersicht blendet den Knopf bei fehlendem Katalog aus. | 13.12.2026 |
+| Gestaltung | `TalentbaumAnsicht` nutzt das gemeinsame `fenster_thema.tres`, die vorhandenen Holzschnitt-Icons und den Rollbereich unter der Zeitleiste. Gold ist kaufbar, Grün vorhanden, Grau gesperrt, Rotbraun vorübergehend nicht verfügbar. Nur goldene Knöpfe senden Befehle. Die Lebensweise nutzt dasselbe Raster mit Punkten. | 13.12.2026 |
+| Hinweise | Das ganze Feld eines Stücks trägt den festheftbaren Hinweis. Bei Kassenänderungen bleibt die Quelle auch im Wohnhaus erhalten. Beim Halten der Maustaste wartet der Neuaufbau. Hausapotheke und angestellter Hauswächter haben eigene Beschriftungen. | 13.12.2026 |
 ### Haar H4 (PR offen)
 
 | Thema | Entscheidung | Datum |

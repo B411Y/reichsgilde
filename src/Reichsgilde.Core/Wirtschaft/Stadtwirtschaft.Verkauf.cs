@@ -368,6 +368,6 @@ public sealed partial class Stadtwirtschaft
     private void AbgegebeneWiederherstellen(List<FreieLiegenschaftStand>? s)
     {
         foreach (var l in s ?? new())
-            _abgegeben.Add(FreieLiegenschaft(l.Name, l.Art, l.Kaufpreis, l.MindestStand, l.Einrichtung));
+            _abgegeben.Add(FreieLiegenschaft(l.Name, l.Art, l.Kaufpreis, l.MindestStand, l.Einrichtung?.Select(EinrichtungDaten.AktuelleKennung).ToList()));
     }
 }

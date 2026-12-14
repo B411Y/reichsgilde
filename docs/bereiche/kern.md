@@ -79,7 +79,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Neue Partie) Mehrspieler: `ZugWurf` und `SpielerWuerfeln` gelten für den einen Menschen (Hof 1); für mehrere Menschen braucht es je Platz einen Wurf (wie bei `NeuePartie.Hofstelle`, siehe oben).
 
 - (von Sound) **Gefahrenmeldung der Wache mit Art:** `Wachwesen` (Razzia, Streife) meldet nur Text (`_w.Melden(text)`, Art `Sonstiges`); die Musik („Nahe Bedrohung“) kann „Gefahrenmeldung der Wache beim Spieler“ deshalb nicht erkennen. Vorschlag: eine eigene `Meldungsart.Bedrohung` (Wichtigkeit hoch, `Haus` = Betroffener) für Warnungen der Wache vor einer Tat am eigenen Haus; die Musik hängt sie dann an Anlass Gefahr. Der Kampf (Überfall abgewehrt, Wächter vereitelt Einbruch, Dieb gestellt) läuft schon über `Vorfallbuch.Neu`, braucht nichts.
-- Räume im Wohnhaus: Die Spalte „Ansehen“ des Talentbaums im Wohnhaus hat nur noch zwei Stücke (Wappen, Stube) – die Bibliothek ist ein Raum. Ob ein neues drittes Stück kommt, entscheidet der Nutzer
 - (Klappbrücke) Läuft der Schiffshandel wieder (`schiffshandel.aktiv`), kommt kein Zierschiff, und die Klappbrücke bleibt zu – die echten Schiffe kennen keine Durchfahrt (ihre Fahrt rechnet nur Minuten bis zur fernen Stadt). Wenn nötig: Durchfahrten der Schiffe an der Brücke im Kern rechnen.
 - (Klappbrücke) In Köln fährt heute kein Karren über den Rhein (jedes Haus hat seinen Markt auf seiner Seite, zum Hafen ist es immer weiter). Die Wartezeit greift erst, wenn sich das ändert (Karte, Märkte, Bauort); gemessen nur auf der Prüfkarte.
 - (Lagen, Balancing) Parfumeur (−4,7 %) und Steinmetz (−4,0 %) liegen mit den Lagen knapp außerhalb ±3 % (60 Startwerte, Fehler etwa ±2 %); beide hängen an zwei Rohwaren mit vollem Gewicht. Möglicher Hebel: Jasmin bzw. Bruchstein auf 0,5 – erst mit mehr Startwerten messen. „Harte“ und „Milde Jahre“ mit allen Lagen sind noch nicht gemessen.
@@ -243,3 +242,18 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Spielstand | Kein neues Format: Die Art steht als Text im Spielstand; alte Stände laden unverändert (sie haben nur keine Urteile). Wer einen neuen Stand in einem alten Spiel lädt, scheitert am unbekannten Wert – Spielstände gelten nur vorwärts. Alte Stände von vor der Chronik ergänzen Urteile nicht aus dem Verlauf. Keine Datenversion, keine Wirkung auf die Wirtschaft (die Simulation liest die Chronik nie). | 14.12.2026 |
 | Oberfläche | Offen-Punkt in `oberflaeche.md`: Bezeichnung „Urteil“ und Farbe in `FamilienAnzeige` (bis dahin „Ereignis“). | 14.12.2026 |
 | Tests | Neu `HauschronikUrteilTests` (Schuldspruch: Jahr, Oberhaupt, Text, öffentlich, nicht beim Kläger, übersteht Speichern; Freispruch: kein Eintrag). | 14.12.2026 |
+### Blitzhöhen Kölner Rathaus und Dom (K-1, Datenversion 108, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auftrag | Nutzer „K1 Empfehlung“: Rathaus und Dom wurden mit #620 neu gebaut (Turm 30 m, Dom 60,6 m); die Blitzhöhen folgen den Modellen. | 14.12.2026 |
+| Daten | `blitz.hoehen`: `koelner_rathaus` 16 → 30, `koelner_dom` 50 → 60. Datenversion 107 → 108. Die Höhe ändert nur die Zielwahl (höhere Bauten werden öfter getroffen), nicht ob es einschlägt; kein anderer Wert geändert. Spielstände laden unverändert. | 14.12.2026 |
+| Tests | `BlitzKoelnTests` prüft Rathaus 30 m und neu den Dom 60 m (Daten und Blitzziele der Köln-Partie); Datenversion 108 in den Datentests. Gleichheitstest grün. Keine Messung (nur die Zielwahl in Köln verschiebt sich). | 14.12.2026 |
+### Talentbaum (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Die drei Spalten und drei Gebäudestufen aus PR #224 gelten für alle zehn Stadtberufe und das Wohnhaus. Je Feld sind mehrere Stücke möglich. Umland und Schreiber haben weiterhin keine Einrichtung. Der Nutzer hat am 30.11. die zwei Stücke unter „Ansehen“ bestätigt. Die Bibliothek bleibt ein Raum. | 13.12.2026 |
+| Preis | Beide Baumabfragen verwenden für Kaufpreis und Amortisation den Baumeister-Rabatt wie der Befehl. Die KI plant wie bisher zum Listenpreis. Der Hauswächter kostet Jahreslohn und lässt sich nur anstellen, wenn die Partie Einbrüche ins Wohnhaus kennt. | 13.12.2026 |
+| Spielstand | Besitz und Wirkungen kommen aus den eingebetteten Daten. Bei fehlenden Spalten ordnet die Abfrage die alten Kennungen ein. Die Umbenennung von Wasserhammer in Schleifstein gilt auch im Katalog und in abgegebenen Betrieben. Datenversion 107, Format und Balancing unverändert. | 13.12.2026 |
+| Tests | `TalentbaumTests` prüft die vollständige Kaufreihenfolge der Stadtberufe, Doppelkauf, Rabatt, Jahreslohn, alten Besitz und vorgemerkte Befehle mit Laden und Prüfsumme. | 13.12.2026 |
