@@ -77,6 +77,7 @@
     <Compile Include="..\..\game\scripts\KlinkeFolge.cs" Link="Handschuh\KlinkeFolge.cs" />
     <Compile Include="..\..\game\scripts\RathausGegenstaende.cs" Link="Rathaus\RathausGegenstaende.cs" />
     <Compile Include="..\..\game\scripts\Staendeleiter.cs" Link="Rathaus\Staendeleiter.cs" />
+    <Compile Include="..\..\game\scripts\Domlicht.cs" Link="Dom\Domlicht.cs" />
     <Compile Include="..\..\game\scripts\SteinMip.cs" Link="Rathaus\SteinMip.cs" />
     <!-- Lautheits-Angleichung der Oberflächenklänge (Ton Schritt 7) – KlangLautheitTests.cs -->
     <Compile Include="..\..\game\scripts\KlangLautheitModell.cs" Link="Handschuh\KlangLautheitModell.cs" />
