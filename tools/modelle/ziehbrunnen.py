@@ -1,57 +1,20 @@
-"""Festes Kartenobjekt. Aufruf: python ziehbrunnen.py <leerer Ausgabeordner>
-Erzeugt zwei eigenständige GLBs und die identische eingebettete Atlas-PNG.
-Benötigt NumPy und Pillow. Alle Materialien entstehen hier aus Zahlenfeldern.
+"""Fester Ziehbrunnen. python ziehbrunnen.py <neuer Ausgabeordner>
+Nur NumPy. UV-Bänder nach neubau/rathaus_trimsheet.py (BAENDER_RATHAUS).
+Die Stadtansicht bindet die gemeinsamen Rathaus-Texturen an beide Detailstufen.
 """
 from pathlib import Path
-import sys, io, math, struct, random, json
+import math, struct, random, json, sys
 from math import sin, cos, pi
 import numpy as np
-from PIL import Image
 
-def atlas():
-    rng = np.random.default_rng(1400)
-    n = 256
-    y, x = np.indices((n, n)) / n
-    def noise(w, h=None):
-        raw = rng.standard_normal((h or w, w)).astype('f')
-        return np.asarray(Image.fromarray(raw).resize((n,n),Image.Resampling.BICUBIC))
-    palette = ['908475','ab9e85','827b6a','9b907d','b8aa8e','978c78','726e5e','4d4941',
-               '855433','67422a','b08250','495456','586267','41494e','c3a36a','315554']
-    result = Image.new('RGB',(1024,1024))
-    for k,color in enumerate(palette):
-        col=np.array(list(bytes.fromhex(color)),dtype=float)
-        grain=noise(n)
-        mottled=noise(6)*6+noise(17)*6+noise(38)*5+noise(99)*4+grain*5
-        tint=np.zeros((n,n,3))
-        if k<8:
-            value=mottled+noise(4)*4+np.sin(29*y+noise(6)*1.3)*2
-            value-=np.maximum(0,noise(115)-1.0)*23
-            moss=np.clip((noise(7)+.42*noise(26)+.24*grain-1.0)*.58,0,1)
-            tint=moss[:,:,None]*[-33,-18,-38]
-            value-=12*np.exp(-np.minimum.reduce([x,y,1-x,1-y])*18)
-        elif k in (8,9,10):
-            a=x+.009*noise(5,3)+.011*np.sin(y*9+x*3)
-            for u,v in ((.22,.42),(.76,.71)):
-                radius=np.hypot((x-u)*1.35,(y-v)*.58)
-                a+=(x-u)*.75*np.exp(-radius*24)
-            value=.42*mottled+noise(88,5)*11+noise(175,16)*5+np.sin(240*a)*4
-            value-=np.clip(np.sin(160*a+noise(7))-.81,0,.2)*90
-            value-=np.maximum(0,noise(96,4)-1.14)*19
-        elif k in (11,12):
-            value=mottled*.8+noise(6,19)*5+noise(76,8)*3
-            tint=np.clip(noise(9)+.32*grain-.46,0,1)[:,:,None]*[29,21,-12]
-        elif k==13:
-            value=mottled*.7+7*noise(4,20)
-            tint=np.clip(.75*noise(5)+.6*noise(17)-.8,0,1)[:,:,None]*[53,16,-7]
-        elif k==14:
-            value=grain*5+10*np.sin((x+y*4)*44)+6*np.sin((x+y)*84)+noise(16,6)*4
-        else:
-            value=.3*mottled+noise(9,65)*7+noise(4,18)*9
-        cell=np.clip(col[None,None,:]+tint+value[:,:,None],0,255).astype('uint8')
-        result.paste(Image.fromarray(cell),((k%4)*n,(k//4)*n))
-    out=io.BytesIO()
-    result.save(out,format='PNG')
-    return out.getvalue()
+# V oben nach unten, Wiederholbreite in Metern und lineare Tönung je Fläche.
+STEIN=(.600,.700,4.)
+HOLZ=(.250,.3333,4.)
+PLANKEN=(.700,.775,4.)
+DACH=(.000,.1875,4.)
+EISEN=(.950,1.,2.)
+BAENDER=[STEIN]*7+[(.850,.950,4.),HOLZ,(.3333,.4167,4.),PLANKEN,DACH,DACH,EISEN,(.775,.850,4.),EISEN]
+HELL=[.84,.96,.69,.79,1.08,.88,.65,.24,1.,.76,1.,1.,.85,1.,.90,1.]
 
 def vec(v):
     return np.array(v,dtype=float)
@@ -64,18 +27,31 @@ def game(p):
 
 class Mesh:
     def __init__(self):
-        self.p=[];self.n=[];self.uv=[];self.i=[]
+        self.p=[];self.n=[];self.farbe=[];self.uv=[];self.i=[]
     def face(self,points,material,uv=None):
         p=np.array(points,dtype=float)
         normal=unit(np.cross(p[1]-p[0],p[2]-p[0]))
-        if uv is None:
-            u=unit(p[1]-p[0]); v=np.cross(normal,u)
-            uv=p@np.stack([u,v],axis=1)
-            uv=(uv-uv.min(axis=0))/np.maximum(np.ptp(uv,axis=0),.001)
+        # Die Holzmaserung läuft entlang des Balkens, Schiefer quer zur Dachneigung.
+        u=unit(p[1]-p[0])
+        v=np.cross(normal,u)
+        if material in (8,9,10,14) and len(p)==4:
+            u=unit(p[3]-p[0])
+            v=np.cross(normal,u)
+        uv=p@np.stack([u,v],axis=1)
+        uv-=uv.min(axis=0)
         idx=len(self.p)
+        lo,hi,breite=BAENDER[material]
+        # Innenabstand zum Nachbarband gegen Ausbluten bei Mipmaps.
+        versatz=((idx*37+material*19)%113)/113
+        farbe=np.array([1.,.97,.91])*HELL[material]
+        if material in (11,12,13):farbe=np.ones(3)*HELL[material]
+        if material==14:farbe=np.array([.78,.51,.23])
+        if material==15:farbe=np.array([.035,.13,.14])
         for a,b in zip(p,uv):
             self.p.append(game(a)); self.n.append(game(normal))
-            self.uv.append(((material%4+.05+.90*b[0])/4,(material//4+.05+.90*b[1])/4))
+            y=(b[1]-.5*uv[:,1].max())/breite
+            self.uv.append((versatz+b[0]/breite,(lo+hi)*.5+np.clip(y,-.40*(hi-lo),.40*(hi-lo))))
+            self.farbe.append((*np.minimum(1,farbe),0. if material==15 else 1.))
         for k in range(1,len(p)-1):self.i.extend([idx,idx+k,idx+k+1])
     def bands(self,rings,mat,caps=True):
         n=len(rings[0])
@@ -105,7 +81,7 @@ class Mesh:
         shape=[(-x,-y),(x,-y),(x,y),(-x,y)]
         if e:shape=[(-x+e,-y),(x-e,-y),(x,-y+e),(x,y-e),(x-e,y),(-x+e,y),(-x,y-e),(-x,-y+e)]
         self.bands([[p+u*s+v*t for s,t in shape] for p in (a,b)],mat)
-    def save(self,path,png,far):
+    def save(self,path,far):
         buf=bytearray()
         j={'asset':{'version':'2.0','generator':'Reichsgilde · Ziehbrunnen'},
            'scene':0,'scenes':[{'nodes':[0]}],
@@ -113,10 +89,8 @@ class Mesh:
                     {'name':('Brunnen_Fern' if far else 'Brunnen_Nah'),'mesh':0},
                     {'name':'Wasser_Entnahme','translation':[0,0,1.30]},
                     {'name':'Wasser_Eimer','translation':[0,1.03,.72]}],
-           'meshes':[{'name':'Ziehbrunnen','primitives':[{'attributes':{'POSITION':0,'NORMAL':1,'TEXCOORD_0':2},'indices':3,'material':0}]}],
-           'materials':[{'name':'Ziehbrunnen_Atlas','pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.91,'baseColorTexture':{'index':0}}}],
-           'textures':[{'source':0,'sampler':0}],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':33071,'wrapT':33071}],
-           'images':[{'name':'ziehbrunnen_atlas','mimeType':'image/png','bufferView':4}],
+           'meshes':[{'name':'Ziehbrunnen','primitives':[{'attributes':{'POSITION':0,'NORMAL':1,'TEXCOORD_0':2,'COLOR_0':4},'indices':3,'material':0}]}],
+           'materials':[{'name':'Ziehbrunnen_Trim','pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.91}}],
            'accessors':[],'bufferViews':[]}
         def append(raw,target=None):
             view={'buffer':0,'byteOffset':len(buf),'byteLength':len(raw)}
@@ -124,16 +98,15 @@ class Mesh:
             j['bufferViews'].append(view)
             buf.extend(raw);buf.extend(bytes((-len(buf))%4))
         assert len(self.p)<65536
-        for i,arr in enumerate((self.p,self.n,self.uv,self.i)):
+        for i,arr in enumerate((self.p,self.n,self.uv,self.i,self.farbe)):
             data=np.array(arr,dtype='<u2' if i==3 else '<f4')
             assert np.isfinite(data).all()
             append(data.tobytes(),34963 if i==3 else 34962)
-            acc={'bufferView':i,'componentType':5123 if i==3 else 5126,'count':len(data),'type':['VEC3','VEC3','VEC2','SCALAR'][i]}
+            acc={'bufferView':i,'componentType':5123 if i==3 else 5126,'count':len(data),'type':['VEC3','VEC3','VEC2','SCALAR','VEC4'][i]}
             if i==0:
                 acc.update(min=data.min(axis=0).tolist(),max=data.max(axis=0).tolist())
                 print('Abmessungen',np.ptp(data,axis=0))
             j['accessors'].append(acc)
-        append(png)
         j['buffers']=[{'byteLength':len(buf)}]
         raw=json.dumps(j,separators=(',',':'),ensure_ascii=False).encode()
         raw+=b' '*((-len(raw))%4)
@@ -261,7 +234,5 @@ def build(far=False):
 if __name__=='__main__':
     dest=Path(sys.argv[1])
     dest.mkdir(parents=True,exist_ok=True)
-    png=atlas()
-    with (dest/'ziehbrunnen_atlas.png').open('xb') as f:f.write(png)
     for far in [False,True]:
-        build(far).save(dest/('ziehbrunnen_fern.glb' if far else 'ziehbrunnen.glb'),png,far)
+        build(far).save(dest/('ziehbrunnen_fern.glb' if far else 'ziehbrunnen.glb'),far)

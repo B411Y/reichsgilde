@@ -1653,17 +1653,9 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Relief | Fries mit Trauben und Rundbögen gut lesbar in allen Stufen (Normale); Parallax in Hoch und Ultra schwach. `HeightmapScale` 4,5 gelassen. |
 | Blickhöhe | Aus dem Westportal zeigte der Anker `Blick_Ziel` zu hoch; Ziel jetzt 2,4 m (Schwelle, Bänke, Altar und oberes Fenster zugleich im Bild). |
 | Messung (Hoch, Westportal-Blick, 20 s, Vsync 60) | Halle Hoch: 446–449 Zeichenaufrufe, GPU 5,6 ms; Ultra: 450, GPU 5,6 ms; Hoch mit Pixel-Look: 899–903, GPU 5,2 ms; zum Vergleich die Stadt (Köln, Hoch): 667, GPU 5,9 ms. Alle 60 Bilder/s, keine neuen Pipelines. |
-### Brunnen (PR folgt; Branch darstellung/brunnen, 14.12.2026)
+### Feste Ziehbrunnen · 14.12.2026
 
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Feste Brunnen | Nutzer: Brunnen sind fest, Spieler bauen keine. Der Ziehbrunnen (`ziehbrunnen`, Astra) ist ein Sonderbau im Katalog (2,4 × 2,1 m, `gebaeude/ziehbrunnen.glb`) und steht nur auf Karten: in Köln aus dem Stadtskript, in eigenen Karten über die Gebäudepalette der Kartenwerkstatt (Gruppe „Sonderbauten“, ohne Zutun, weil sie den Katalog nach Art liest). Im Bau-Menü der Spieler steht er nicht (der Katalog dort kennt nur Betriebe und Wohnhäuser). Der Gesundheitsausbau `brunnen` bleibt davon getrennt. | 14.12.2026 |
-| Marktbrunnen | Die drei Kölner Marktbrunnen sind Teil des Modells `marktplatz.glb` (mit Wasser- und Strahl-Shader, `Stadtansicht.Brunnen.cs`) und bleiben unverändert; auf die Märkte kommt kein Ziehbrunnen. | 14.12.2026 |
-| Köln: neun Standorte | `tools/Kartenbau/Staedte/Koeln.Brunnen.cs` setzt neun Ziehbrunnen (Plätze aus Astras `plaetze_2.csv`, Front zur Gasse) nach den Wahrzeichen, vor den Bauzonen; die Zonen sparen sie aus. `game/karten/koeln.json` und die Vorschaubilder sind neu erzeugt (`bauen koeln --ueberschreiben`), Kartenprüfung 0 Fehler, 3 Hinweise wie vorher. | 14.12.2026 |
-| Fernmodell | `ziehbrunnen_fern.glb` (900 Dreiecke) liegt bereit, wird aber noch nicht umgeschaltet. | 14.12.2026 |
-
-Offen zu dieser Entscheidung:
-
-- (von kern) Blitzziele: `blitz.hoehen` in `wirtschaft.json` braucht `"ziehbrunnen": 0`, sonst zählt der Brunnen als Blitzziel mit Standardhöhe (Astra, `Blitzwesen.cs`); nicht von der Darstellung geändert.
-- Eimerkette, bewegliche Haspel, Wasserweg zum Brandhaus: Planung in `Austausch\codex\eimerkette\PLAN_ANBINDUNG_3.md`, nicht umgesetzt.
-- Katalogbild für die Palette (`assets/oberflaeche/katalog/ziehbrunnen.png`) fehlt; die Palette rendert es beim ersten Aufklappen.
+- Jede Marktinstanz in Spiel und Werkstatt trägt denselben Ziehbrunnen. Das ursprüngliche Becken mit Trog, Eis und Strahl bleibt in der Marktdatei unsichtbar. Der neue Schacht zeigt ruhiges Wasser, bei Frost Eisfarbe.
+- Die vier Kölner Gassenbrunnen und die drei Marktbrunnen teilen die Rathaustexturen und den Materialzustand. Beim Netzwechsel bleiben Entnahme, Eimer und Kollision am Ort. Siehe [Modelle](../architektur/modelle.md).
+- BR-5 ist für die spätere Eimerkette entschieden. Der Holzeimer am Seil schöpft, der Helfer füllt am Rand in den Löscheimer um. Haspel und Eimer sind derzeit statisch. Die vorhandene Gesundheitsmaßnahme ist davon getrennt.
+- Die Palette rendert das Vorschaubild beim ersten Aufklappen. Spiel- und Werkstattansicht im Klicktest prüfen.

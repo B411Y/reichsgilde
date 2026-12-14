@@ -1,0 +1,44 @@
+using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Kartenwerkstatt;
+
+static class FesteBrunnenTests
+{
+    static Gebaeudekatalog Katalog() => Gebaeudekatalog.AusDatei(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "katalog.json"));
+
+    public static IEnumerable<(string, Action)> Alle()
+    {
+        yield return ("Marktbrunnen – Werkstatthinweis nur ohne Markt und Fließgewässer", () =>
+        {
+            static bool Warnung(Kartenentwurf e) => Kartenpruefung.Pruefen(e)
+                .Any(b => b.Regel == "marktbrunnen" && b.Schwere == Schwere.Hinweis);
+            var e = Kartenentwurf.Neu("probe", "Probe", 300, 300, Katalog());
+            Pruefe.Wahr(Warnung(e), "Ohne Wasser warnen");
+            e.Setzen("ziehbrunnen", -40, 0);
+            Pruefe.Wahr(Warnung(e), "Ein Gassenbrunnen ersetzt den Markt nicht.");
+            e.Setzen("markt", 0, 0);
+            Pruefe.Wahr(!Warnung(e), "Der Markt bringt einen Brunnen mit");
+            var fluss = Kartenentwurf.Neu("fluss", "Fluss", 300, 300, Katalog());
+            fluss.FlussAnlegen(new[] { new Kartenort(0, -150), new Kartenort(0, 150) }, breite: 10);
+            Pruefe.Wahr(!Warnung(fluss), "Am Fluss ist keine Warnung nötig");
+        });
+        yield return ("Marktbrunnen – Köln mit Neumarkt, vier Gassenbrunnen und mindestens 50 m Abstand", () =>
+        {
+            var k = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
+            var maerkte = k.Marktplaetze.ToArray();
+            Pruefe.Gleich(3, maerkte.Length);
+            Pruefe.Wahr(maerkte.Any(m => m.Name == "Neumarkt" && m.Kennung == "MarktDeutz"), "Neumarkt in Deutz");
+            Pruefe.Wahr(maerkte.All(m => m.Baustein?.Modell == "gebaeude/marktplatz"), "Alle Marktplätze nutzen das Marktmodell");
+            var gassen = k.Gebaeude.Where(g => g.Katalog == "ziehbrunnen").ToArray();
+            Pruefe.Gleich(4, gassen.Length);
+            Pruefe.Wahr(gassen.All(g => g.Art == Bausteinart.Sonderbau && g.Baustein?.Modell == "gebaeude/ziehbrunnen"), "Fester Sonderbau der Werkstatt");
+            var orte = maerkte.Concat(gassen).ToArray();
+            for (var i = 0; i < orte.Length; ++i)
+            foreach (var b in orte.Skip(i + 1))
+            {
+                var x = orte[i].Punkt[0] - b.Punkt[0];
+                var z = orte[i].Punkt[1] - b.Punkt[1];
+                Pruefe.Wahr(x * x + z * z >= 50 * 50, $"{orte[i].Name} und {b.Name}");
+            }
+        });
+    }
+}

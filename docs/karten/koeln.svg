@@ -739,10 +739,10 @@
 <polygon points="-30,-90 -26,-90 -26,-92 -22,-92 -22,-94 -18,-94 -18,-96 -10,-96 -10,-98 -6,-98 -6,-92 18,-92 18,-68 20,-68 20,-66 34,-66 34,-64 -30,-64" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-30,-58 -6,-58 -6,-54 -4,-54 -4,-52 6,-52 6,-58 34,-58 34,-26 -30,-26" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-30,-18 -4,-18 -4,-12 -30,-12" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
-<polygon points="-30,-4 -4,-4 -4,8 -26,8 -26,6 -30,6" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
-<polygon points="-30,46 -26,46 -26,44 8,44 8,54 -30,54" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
+<polygon points="-30,-4 -4,-4 -4,8 -30,8" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
+<polygon points="-30,44 8,44 8,54 -30,54" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="4,-18 34,-18 34,4 4,4" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
-<polygon points="14,44 24,44 24,46 30,46 30,44 34,44 34,54 14,54" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
+<polygon points="14,44 34,44 34,54 14,54" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="40,-80 42,-80 42,-76 44,-76 44,-74 46,-74 46,-70 48,-70 48,-66 50,-66 50,-64 42,-64 42,-44 50,-44 50,-30 48,-30 48,-18 50,-18 50,4 40,4" fill="#EBD3CB" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-122,-16 -120,-16 -120,-28 -118,-28 -118,-36 -116,-36 -116,-44 -114,-44 -114,-50 -112,-50 -112,-54 -110,-54 -110,-60 -108,-60 -108,-64 -106,-64 -106,-68 -100,-68 -100,-66 -102,-66 -102,-62 -104,-62 -104,-58 -106,-58 -106,-54 -108,-54 -108,-48 -110,-48 -110,-44 -112,-44 -112,-36 -114,-36 -114,-26 -116,-26 -116,-10 -118,-10 -118,-4 -122,-4" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-122,4 -118,4 -118,10 -116,10 -116,26 -114,26 -114,36 -112,36 -112,44 -110,44 -110,48 -108,48 -108,54 -106,54 -106,58 -104,58 -104,62 -102,62 -102,66 -100,66 -100,68 -106,68 -106,64 -108,64 -108,60 -110,60 -110,54 -112,54 -112,50 -114,50 -114,44 -116,44 -116,36 -118,36 -118,28 -120,28 -120,16 -122,16" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
@@ -1059,9 +1059,6 @@
 <polygon points="158,-6 182,-6 182,18 158,18" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
 <circle cx="170" cy="18" r="0.9" fill="#A3262A"/>
 <text x="170" y="7" font-size="3" text-anchor="middle" fill="#1F2326">Neumarkt</text>
-<polygon points="-28.45,8.8 -28.45,11.2 -30.55,11.2 -30.55,8.8" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
-<circle cx="-30.55" cy="10" r="0.9" fill="#A3262A"/>
-<text x="-29.5" y="11" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Hohe Straße Süd</text>
 <polygon points="-0.3,-56.45 -2.7,-56.45 -2.7,-58.55 -0.3,-58.55" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
 <circle cx="-1.5" cy="-58.55" r="0.9" fill="#A3262A"/>
 <text x="-1.5" y="-56.5" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Trankgasse</text>
@@ -1074,18 +1071,6 @@
 <polygon points="-28.45,-123.45 -28.45,-121.05 -30.55,-121.05 -30.55,-123.45" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
 <circle cx="-30.55" cy="-122.25" r="0.9" fill="#A3262A"/>
 <text x="-29.5" y="-121.25" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Hohe Straße Nord</text>
-<polygon points="13.45,13.55 11.05,13.55 11.05,11.45 13.45,11.45" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
-<circle cx="12.25" cy="11.45" r="0.9" fill="#A3262A"/>
-<text x="12.25" y="13.5" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Brückenstraße</text>
-<polygon points="26.45,42.2 26.45,39.8 28.55,39.8 28.55,42.2" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
-<circle cx="28.55" cy="41" r="0.9" fill="#A3262A"/>
-<text x="27.5" y="42" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Rheingasse</text>
-<polygon points="-28.45,39.8 -28.45,42.2 -30.55,42.2 -30.55,39.8" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
-<circle cx="-30.55" cy="41" r="0.9" fill="#A3262A"/>
-<text x="-29.5" y="42" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Hohe Straße Mitte</text>
-<polygon points="34.03,-93.55 31.85,-92.54 30.97,-94.45 33.15,-95.46" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
-<circle cx="32.06" cy="-94.95" r="0.9" fill="#A3262A"/>
-<text x="32.5" y="-93" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Unter Fettenhennen</text>
 <polygon points="21,-69.8 21,-91.8 34,-91.8 34,-69.8" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
 <circle cx="34" cy="-80.8" r="0.9" fill="#A3262A"/>
 <text x="27.5" y="-79.8" font-size="3" text-anchor="middle" fill="#1F2326">Rathaus</text>
@@ -1176,10 +1161,10 @@
 <text x="-4" y="-84" font-size="6" text-anchor="middle" fill="#6B6E66">K4</text>
 <text x="0" y="-50" font-size="6" text-anchor="middle" fill="#6B6E66">K5</text>
 <text x="-17" y="-15" font-size="6" text-anchor="middle" fill="#6B6E66">K6</text>
-<text x="-20" y="3" font-size="6" text-anchor="middle" fill="#6B6E66">K7</text>
-<text x="-16" y="48" font-size="6" text-anchor="middle" fill="#6B6E66">K8</text>
+<text x="-17" y="2" font-size="6" text-anchor="middle" fill="#6B6E66">K7</text>
+<text x="-11" y="49" font-size="6" text-anchor="middle" fill="#6B6E66">K8</text>
 <text x="19" y="-7" font-size="6" text-anchor="middle" fill="#6B6E66">K9</text>
-<text x="26" y="47" font-size="6" text-anchor="middle" fill="#6B6E66">K10</text>
+<text x="24" y="49" font-size="6" text-anchor="middle" fill="#6B6E66">K10</text>
 <text x="46" y="-52" font-size="6" text-anchor="middle" fill="#6B6E66">K11</text>
 <text x="-111" y="-44" font-size="6" text-anchor="middle" fill="#6B6E66">M1</text>
 <text x="-111" y="44" font-size="6" text-anchor="middle" fill="#6B6E66">M2</text>

@@ -306,7 +306,7 @@ public sealed partial class Koeln : Stadtskript
         // Hausreihe vor dem Tor) und in Deutz
         foreach (var m in Maerkte) Haus("markt", m.Name, m.Ort.X, m.Ort.Z, kennung: m.Kennung);
         MarktPflastern();
-        ZiehbrunnenSetzen();   // neun feste Brunnen in den Gassen (Koeln.Brunnen.cs)
+        ZiehbrunnenSetzen();   // vier feste Brunnen in den Gassen (Koeln.Brunnen.cs)
 
         // Kölner Rathaus (Paket 3: Saalbau mit dem Hansasaal und der Ratsturm im Bau, 22 × 13 m) am Alter Markt wie in Köln (Entscheidung des
         // Nutzers, 9.11.2026; bis dahin bei −20 | −44 in der Altstadt): südlich des Platzes zwischen Unter Fettenhennen, Rheingasse und Trankgasse,

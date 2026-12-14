@@ -722,6 +722,8 @@ public static class Kartenpruefung
         /// </summary>
         private void Marktplaetze()
         {
+            if (!_e.Gebaeude.Any(g => g.Katalog == Stadtkarte.MarktKatalog) && !_e.Fluesse.Any())
+                Hinweis("marktbrunnen", "Kein Marktbrunnen und kein Fließgewässer. Setze einen Marktplatz mit festem Brunnen oder zeichne einen Fluss oder Bach ein.", null);
             foreach (var g in _e.Gebaeude.Where(g => g.Katalog == Stadtkarte.MarktKatalog))
             {
                 var ecken = g.Ecken();
