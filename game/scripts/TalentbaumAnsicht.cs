@@ -7,33 +7,15 @@ namespace Reichsgilde;
 /// <summary>
 /// Der Talentbaum der Einrichtung (PR #224), gemeinsam für Betriebe (<see cref="EinrichtenAnzeige"/>) und das Wohnhaus (<see cref="WohnhausBaumAnzeige"/>):
 /// drei Spalten × drei Reihen (Reihe = Gebäudestufe), je Stück ein Knopf mit Icon und Rahmen nach Zustand (gekauft grün, kaufbar golden,
-/// gerade nicht möglich blass golden, gesperrt grau), dazu Linien von der Voraussetzung zum Stück. Reihen über der Gebäudestufe liegen grau.
-/// Ein Klick kauft (der Befehl geht über <paramref name="klick"/>); der Hinweis mit Wirkung, Preis, Voraussetzung und Amortisation ist ein gewöhnlicher
+/// gerade nicht möglich rotbraun, gesperrt grau), dazu Linien von der Voraussetzung zum Stück. Reihen über der Gebäudestufe liegen grau.
+/// Ein Klick kauft (der Befehl geht über den Boten); der Hinweis mit Wirkung, Preis, Voraussetzung und Amortisation ist ein gewöhnlicher
 /// Tooltip, also festheftbar und mit Lexikon-Verweisen.
 ///
 /// Icons: <c>res://assets/oberflaeche/icons/einrichtung_&lt;kennung&gt;.png</c>, solange es die nicht gibt, ein ähnliches Waren-Icon (<see cref="Ersatz"/>)
-/// oder ein Buchstabe.
+/// oder allein der Name.
 /// </summary>
 public static partial class TalentbaumAnsicht
 {
-    private static readonly Color Gold = new(0.95f, 0.82f, 0.45f);
-    private static readonly Color Grau = new(0.72f, 0.72f, 0.72f);
-    private static readonly Color Gruen = new(0.55f, 0.85f, 0.5f);
-    private static readonly Color Rot = new(0.95f, 0.45f, 0.4f);
-    private static readonly Color Hell = new(0.92f, 0.88f, 0.80f);
-
-    /// <summary>Gesperrte Stücke: Farbe fast weg, dunkler (der Alphakanal bleibt).</summary>
-    private static readonly ShaderMaterial Entsaettigt = new()
-    {
-        Shader = new Shader
-        {
-            Code = "shader_type canvas_item;\nvoid fragment() { vec4 c = texture(TEXTURE, UV) * COLOR; float g = dot(c.rgb, vec3(0.299, 0.587, 0.114)); COLOR = vec4(mix(vec3(g), c.rgb, 0.15) * 0.65, c.a); }",
-        },
-    };
-
-    private const int Knopf = 80;
-    private const int StueckBreite = 104;
-
     /// <summary>Waren-Icons als Platzhalter, bis es eigene Einrichtungs-Icons gibt (Kennung → Datei ohne Endung in assets/oberflaeche/icons).</summary>
     private static readonly Dictionary<string, string> Ersatz = new()
     {
@@ -49,104 +31,116 @@ public static partial class TalentbaumAnsicht
     /// </summary>
     public sealed record BaumTexte(Func<BaumStueck, string> Preis, Func<BaumStueck, string> Tipp, Func<BaumStueck, Texture2D?> Bild);
 
-    /// <summary>Baut den Baum. <paramref name="reihenName"/> nennt die Reihe (z. B. „Stufe 1“ oder der Name der Wohnhausstufe).</summary>
+    /// <summary>Gemeinsamer Rahmen beider Einrichtungstafeln. Der Rollbereich begrenzt die natürliche Größe auf das Sichtfeld.</summary>
+    public static (PanelContainer Tafel, VBoxContainer Inhalt) Fenster(string schluessel, string titel)
+    {
+        var tafel = new PanelContainer { Theme = FensterStil.Thema };
+        var rand = new MarginContainer { ThemeTypeVariation = "TafelRand" };
+        tafel.AddChild(rand);
+        var inhalt = new VBoxContainer
+        {
+            ThemeTypeVariation = "TafelSeite",
+            CustomMinimumSize = new Vector2(FensterStil.Mass("breite", "BaumRaster"), 0),
+        };
+        rand.AddChild(inhalt); // Schließen über das Kreuz im festen Fensterkopf oder Esc
+        Rollbereich.Einhuellen(tafel);
+        Fensterrahmen.Anmelden(tafel, schluessel, titel: titel);
+        tafel.Hide();
+        return (tafel, inhalt);
+    }
+
+    /// <summary>Ändert sich einer der sichtbaren Werte, werden auch die festgehefteten Hinweise aktualisiert.</summary>
+    public static string Stand(Einrichtungsbaum baum, double kasse) =>
+        $"{baum.Stufe}|{Zahlenformat.Ganz(kasse)}|" + string.Join(";", baum.Stuecke.Select(e =>
+            $"{e.Kennung}:{e.Zustand}:{Zahlenformat.Ganz(e.Preis)}:{e.Verboten}:{Zahlenformat.Ganz(e.MehrgewinnJeJahr)}:{(e.Amortisationsjahre is { } j ? Zahlenformat.Kommazahl(j) : "")}"));
+
+    public static void Einrichtung(VBoxContainer inhalt, Einrichtungsbaum baum, string name, double kasse, string waehrung,
+        Func<int, string> reihenName, Action<BaumStueck> kauf)
+    {
+        FensterStil.Text(inhalt, $"{name} · {Zahlenformat.Ganz(kasse)} {waehrung} in der Kasse", "TafelName",
+            FensterStil.Mass("breite", "BaumRaster"), zentriert: true);
+        if (baum.Stuecke.Count == 0)
+        {
+            FensterStil.Text(inhalt, "Hier gibt es keine Einrichtung zu kaufen.", "TafelText", zentriert: true);
+            return;
+        }
+        inhalt.AddChild(Bauen(baum, waehrung, reihenName, kauf));
+        FensterStil.Text(inhalt, "Gold zum Kaufen anklicken · Grün vorhanden · Grau gesperrt · Rotbraun derzeit zu teuer oder im Umbau",
+            "TafelText", FensterStil.Mass("breite", "BaumRaster"), zentriert: true);
+    }
+
+    /// <summary>Eine Zeile je Stufe, in einem Feld können mehrere Stücke nebeneinander liegen.</summary>
     public static Control Bauen(Einrichtungsbaum baum, string waehrung, Func<int, string> reihenName, Action<BaumStueck> klick, BaumTexte? texte = null)
     {
-        var feld = new Linienfeld();
-        var raster = new GridContainer { Columns = baum.Spalten.Count + 1 };
-        raster.AddThemeConstantOverride("h_separation", 8);
-        raster.AddThemeConstantOverride("v_separation", 8);
-        feld.AddChild(raster);
-
-        raster.AddChild(new Control { CustomMinimumSize = new Vector2(70, 0) });
+        var feld = new Linienfeld { Theme = FensterStil.Thema, ThemeTypeVariation = "BaumRaster", Columns = baum.Spalten.Count + 1 };
+        feld.AddChild(new Control());
         foreach (var spalte in baum.Spalten)
-        {
-            var kopf = Hauptmenue.Text(raster, spalte, 15, Gold, zentriert: true);
-            kopf.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        }
+            FensterStil.Text(feld, spalte, "BaumKopf", zentriert: true);
 
         for (var reihe = 1; reihe <= baum.Reihen; reihe++)
         {
             var frei = baum.Stufe >= reihe;
-            var name = Hauptmenue.Text(raster, reihenName(reihe) + (frei ? "" : "\ngesperrt"), 12, frei ? Hell : Grau);
-            name.CustomMinimumSize = new Vector2(70, 0);
+            var name = FensterStil.Text(feld, reihenName(reihe) + (frei ? "" : "\ngesperrt"), frei ? "BaumKopf" : "BaumGrau");
             name.VerticalAlignment = VerticalAlignment.Center;
             foreach (var spalte in baum.Spalten)
             {
-                var zelle = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(StueckBreite, Knopf + 44) };
-                foreach (var seite in new[] { "left", "right", "top", "bottom" }) zelle.AddThemeConstantOverride($"margin_{seite}", 4);
-                var grund = frei ? new Color(0.17f, 0.15f, 0.12f) : new Color(0.10f, 0.10f, 0.10f);
-                feld.Zelle(zelle, grund, new Color(0.35f, 0.30f, 0.22f, frei ? 0.7f : 0.3f));
-                zelle.SetMeta(FensterStil.Stoff, FensterStil.Dunkel); // die Zelle bleibt eine dunkle Fläche: ihre Schrift bleibt hell, auch im Fenster auf Pergament
-                raster.AddChild(zelle);
-                var inhalt = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-                inhalt.AddThemeConstantOverride("separation", 6);
+                var zelle = new MarginContainer { ThemeTypeVariation = "BaumPolster", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                feld.Zelle(zelle, frei);
+                var inhalt = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, ThemeTypeVariation = "TafelReiheEng" };
                 zelle.AddChild(inhalt);
-                foreach (var stueck in baum.Stuecke.Where(s => s.Spalte == spalte && s.Reihe == reihe))
-                    feld.Merken(stueck.Kennung, Stueck(inhalt, baum, stueck, waehrung, klick, grund, texte), stueck.Voraussetzung,
-                        baum.Stuecke.FirstOrDefault(x => x.Kennung == stueck.Voraussetzung)?.Zustand == Baumzustand.Gekauft);
+                foreach (var s in baum.Stuecke.Where(s => s.Spalte == spalte && s.Reihe == reihe))
+                {
+                    var knopf = Stueck(inhalt, baum, s, waehrung, klick, texte);
+                    feld.Merken(s, knopf);
+                }
             }
         }
         return feld;
     }
 
-    private static Button Stueck(Container eltern, Einrichtungsbaum baum, BaumStueck s, string waehrung, Action<BaumStueck> klick, Color grund, BaumTexte? texte)
+    private static Button Stueck(Container eltern, Einrichtungsbaum baum, BaumStueck s, string waehrung, Action<BaumStueck> klick, BaumTexte? texte)
     {
-        var spalte = new VBoxContainer { CustomMinimumSize = new Vector2(StueckBreite - 8, 0) };
-        spalte.AddThemeConstantOverride("separation", 0);
-        eltern.AddChild(spalte);
-        var gesperrt = s.Zustand is Baumzustand.Gesperrt or Baumzustand.NichtJetzt;
-        var icon = texte is not null ? texte.Bild(s) : Icon(s.Kennung);
-        var hatIcon = icon is not null;
-        // Der Rahmen im Icon zeigt die Stufe; der Zustand zeigt sich an Farbe (gesperrt: entsättigt und dunkel), Schein beim Darüberfahren (kaufbar) und Haken (gekauft)
-        StyleBox Kasten(bool schein) => new StyleBoxFlat
-        {
-            BgColor = hatIcon ? new Color(0, 0, 0, 0) : new Color(0.24f, 0.19f, 0.12f),
-            BorderColor = schein ? Gold : new Color(0, 0, 0, 0), BorderWidthBottom = 2, BorderWidthLeft = 2, BorderWidthRight = 2, BorderWidthTop = 2,
-            CornerRadiusBottomLeft = 5, CornerRadiusBottomRight = 5, CornerRadiusTopLeft = 5, CornerRadiusTopRight = 5,
-            ShadowColor = schein ? new Color(Gold, 0.55f) : new Color(0, 0, 0, 0), ShadowSize = schein ? 8 : 0,
-        };
+        // Knopf und Inhalt teilen sich dieselbe Fläche. Bild und Text reichen die Maus bis zum Knopf durch.
+        var platz = new MarginContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        eltern.AddChild(platz);
+        var kaufbar = s.Zustand == Baumzustand.Kaufbar;
         var knopf = new Button
         {
-            CustomMinimumSize = new Vector2(Knopf, Knopf), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, FocusMode = Control.FocusModeEnum.None,
-            ExpandIcon = true, IconAlignment = HorizontalAlignment.Center, VerticalIconAlignment = VerticalAlignment.Center,
-            MouseDefaultCursorShape = s.Zustand == Baumzustand.Gekauft ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand,
+            ThemeTypeVariation = "Baum" + s.Zustand, Disabled = !kaufbar,
+            MouseDefaultCursorShape = kaufbar ? Control.CursorShape.PointingHand : Control.CursorShape.Arrow,
             TooltipText = texte is not null ? texte.Tipp(s) : Tipp(baum, s, waehrung),
         };
-        var scheinMoeglich = s.Zustand == Baumzustand.Kaufbar;
-        foreach (var art in new[] { "normal", "pressed", "disabled", "focus" }) knopf.AddThemeStyleboxOverride(art, Kasten(false));
-        knopf.AddThemeStyleboxOverride("hover", Kasten(scheinMoeglich));
-        knopf.AddThemeConstantOverride("icon_max_width", Knopf);
-        if (gesperrt) knopf.Material = Entsaettigt;
-        if (icon is not null) knopf.Icon = icon;
-        else
+        if (kaufbar) knopf.Pressed += () => klick(s);
+        platz.AddChild(knopf);
+        var rand = new MarginContainer { ThemeTypeVariation = "BaumPolster", MouseFilter = Control.MouseFilterEnum.Ignore };
+        platz.AddChild(rand);
+        var inhalt = new VBoxContainer { ThemeTypeVariation = "TafelDicht", MouseFilter = Control.MouseFilterEnum.Ignore };
+        rand.AddChild(inhalt);
+        var gesperrt = s.Zustand == Baumzustand.Gesperrt;
+        var icon = texte is not null ? texte.Bild(s) : Icon(s.Kennung);
+        if (icon is not null)
         {
-            knopf.Text = s.Name.Length > 0 ? s.Name[..1] : "?"; // Platzhalter, bis das Icon da ist
-            knopf.AddThemeFontSizeOverride("font_size", 30);
-            knopf.AddThemeColorOverride("font_color", Hell);
-        }
-        if (s.Zustand == Baumzustand.Gekauft)
-            knopf.Draw += () =>
+            var bild = new TextureRect
             {
-                // kleiner grüner Haken unten rechts auf dunklem Grund
-                var m = knopf.Size - new Vector2(13, 13);
-                knopf.DrawCircle(m, 10, new Color(0.08f, 0.14f, 0.07f, 0.92f));
-                knopf.DrawArc(m, 10, 0, Mathf.Tau, 20, Gruen, 1.5f, true);
-                knopf.DrawPolyline(new[] { m + new Vector2(-5, 0), m + new Vector2(-1.5f, 4), m + new Vector2(5, -4) }, Gruen, 2.2f, true);
+                Texture = icon, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                CustomMinimumSize = Vector2.One * FensterStil.Mass("bild", "BaumRaster"),
+                SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-        knopf.Pressed += () => { if (s.Zustand != Baumzustand.Gekauft) klick(s); };
-        spalte.AddChild(knopf);
-
-        var name = Hauptmenue.Text(spalte, s.Name, s.Name.Length > 14 ? 9 : 10, gesperrt ? Grau : Hell, zentriert: true, umbruchBreite: StueckBreite - 8);
-        // Hintergrund wie die Zelle: die Linien laufen dahinter und tauchen nur zwischen den Reihen auf
-        name.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = grund });
-        name.AutowrapMode = TextServer.AutowrapMode.WordSmart; // nur an Wortgrenzen umbrechen
-        name.TooltipText = knopf.TooltipText;
-        name.MouseFilter = Control.MouseFilterEnum.Pass;
-        var preis = texte is not null ? texte.Preis(s) : s.Zustand == Baumzustand.Gekauft ? "gekauft"
-            : s.Jaehrlich ? $"{Zahlenformat.Ganz(s.Preis)} im Jahr" : Zahlenformat.Ganz(s.Preis) + " " + waehrung;
-        var preisZeile = Hauptmenue.Text(spalte, preis, 11, s.Zustand switch { Baumzustand.Gekauft => Gruen, Baumzustand.Kaufbar => Gold, Baumzustand.NichtJetzt => Rot, _ => Grau }, zentriert: true);
-        preisZeile.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = grund });
+            if (gesperrt) bild.SelfModulate = FensterStil.Farbe("gedaempft", "BaumRaster");
+            inhalt.AddChild(bild);
+        }
+        var breite = FensterStil.Mass("knoten", "BaumRaster");
+        FensterStil.Text(inhalt, s.Name, gesperrt ? "BaumGrau" : "TafelText", breite, zentriert: true).MouseFilter = Control.MouseFilterEnum.Ignore;
+        var preis = texte is not null ? texte.Preis(s) : s.Zustand == Baumzustand.Gekauft
+            ? s.Vorhanden switch { "Hausapotheke" => "vorhanden", "Hauswaechter" => "angestellt", _ => "gekauft" }
+            : s.Jaehrlich ? $"{Zahlenformat.Ganz(s.Preis)} im Jahr" : $"{Zahlenformat.Ganz(s.Preis)} {waehrung}";
+        var typ = s.Zustand switch
+        {
+            Baumzustand.Gekauft => "TafelGut", Baumzustand.Kaufbar => "TafelAkzent",
+            Baumzustand.NichtJetzt => "TafelWarnung", _ => "BaumGrau",
+        };
+        FensterStil.Text(inhalt, preis, typ, zentriert: true).MouseFilter = Control.MouseFilterEnum.Ignore;
         return knopf;
     }
 
@@ -157,61 +151,57 @@ public static partial class TalentbaumAnsicht
     public static string Tipp(Einrichtungsbaum baum, BaumStueck s, string waehrung)
     {
         var zeilen = new List<string> { s.Name, s.Wirkung };
-        zeilen.Add(s.Jaehrlich ? $"Lohn: {Zahlenformat.Ganz(s.Preis)} {waehrung} im Jahr" : $"Preis: {Zahlenformat.Ganz(s.Preis)} {waehrung}");
+        if (s.Vorhanden == "Hausapotheke") zeilen.Add("Gehört zu jedem Wohnhaus.");
+        else if (s.Jaehrlich) zeilen.Add($"Lohn von {Zahlenformat.Ganz(s.Preis)} {waehrung} im Jahr");
+        else if (s.Zustand != Baumzustand.Gekauft) zeilen.Add($"Kostet {Zahlenformat.Ganz(s.Preis)} {waehrung}");
         zeilen.Add($"Ab Gebäudestufe {s.Reihe}");
-        if (s.Voraussetzung is { } v) zeilen.Add("Braucht: " + (baum.Stuecke.FirstOrDefault(x => x.Kennung == v)?.Name ?? v));
-        if (s.Zustand != Baumzustand.Gekauft)
-        {
-            if (s.Amortisationsjahre is { } jahre && s.MehrgewinnJeJahr > 0)
-                zeilen.Add($"Rechnet sich nach etwa {Zahlenformat.Kommazahl(jahre)} Jahren (bringt heute rund {Zahlenformat.Ganz(s.MehrgewinnJeJahr)} {waehrung} im Jahr mehr)");
-        }
-        zeilen.Add(s.Zustand == Baumzustand.Gekauft ? "Schon gekauft." : s.Verboten is { } g ? "Gerade nicht möglich: " + g : "Ein Klick kauft es.");
+        if (s.Voraussetzung is { } v) zeilen.Add("Benötigt " + (baum.Stuecke.FirstOrDefault(x => x.Kennung == v)?.Name ?? v));
+        if (s.Amortisationsjahre is { } jahre && s.MehrgewinnJeJahr > 0)
+            zeilen.Add($"Rechnet sich nach etwa {Zahlenformat.Kommazahl(jahre)} Jahren bei rund {Zahlenformat.Ganz(s.MehrgewinnJeJahr)} {waehrung} mehr im Jahr.");
+        if (s.Vorhanden != "Hausapotheke")
+            zeilen.Add(s.Zustand == Baumzustand.Gekauft ? (s.Jaehrlich ? "Schon angestellt." : "Schon gekauft.")
+                : s.Verboten ?? (s.Jaehrlich ? "Ein Klick stellt ihn ein." : "Ein Klick kauft das Stück."));
         return string.Join("\n", zeilen);
     }
 
-    /// <summary>Hält den Baum, zeichnet die Zellen und die Linien von den Voraussetzungen zu den Stücken – beides hinter den Knöpfen und Beschriftungen.</summary>
-    private sealed partial class Linienfeld : Container
+    /// <summary>Das Raster zeichnet hinter den Knöpfen. Neu zeichnen erst bei einer Änderung der Anordnung.</summary>
+    private sealed partial class Linienfeld : GridContainer
     {
-        private readonly Dictionary<string, Control> _knoepfe = new();
-        private readonly List<(string Von, string Nach, bool Erfuellt)> _linien = new();
-        private readonly List<(Control Zelle, Color Grund, Color Rand)> _zellen = new();
+        private readonly Dictionary<string, (Button Knopf, Baumzustand Zustand)> _knoepfe = new();
+        private readonly List<(string Von, Button Nach)> _linien = new();
+        private readonly List<(Control Zelle, bool Frei)> _zellen = new();
 
-        public Linienfeld() { MouseFilter = MouseFilterEnum.Ignore; }
-
-        public void Zelle(Control zelle, Color grund, Color rand) => _zellen.Add((zelle, grund, rand));
-
-        public void Merken(string kennung, Control knopf, string? voraussetzung, bool erfuellt)
+        public void Zelle(Control zelle, bool frei)
         {
-            _knoepfe[kennung] = knopf;
-            if (voraussetzung is not null) _linien.Add((voraussetzung, kennung, erfuellt));
+            AddChild(zelle);
+            _zellen.Add((zelle, frei));
+            zelle.ItemRectChanged += QueueRedraw;
         }
 
-        public override Vector2 _GetMinimumSize() => GetChildCount() > 0 && GetChild(0) is Control c ? c.GetCombinedMinimumSize() : Vector2.Zero;
-
-        public override void _Notification(int was)
+        public void Merken(BaumStueck s, Button knopf)
         {
-            if (was != NotificationSortChildren) return;
-            foreach (var kind in GetChildren()) if (kind is Control c) FitChildInRect(c, new Rect2(Vector2.Zero, Size));
+            _knoepfe[s.Kennung] = (knopf, s.Zustand);
+            if (s.Voraussetzung is { } vor) _linien.Add((vor, knopf));
+            knopf.ItemRectChanged += QueueRedraw;
+            // Die Gruppe kann sich innerhalb der Zelle verschieben, ohne die Knopfgröße zu ändern.
+            knopf.GetParent<Control>().ItemRectChanged += QueueRedraw;
         }
-
-        public override void _Process(double delta) => QueueRedraw();
 
         public override void _Draw()
         {
-            foreach (var (zelle, grund, rand) in _zellen)
+            foreach (var (zelle, frei) in _zellen)
+                DrawStyleBox(GetThemeStylebox(frei ? "frei" : "gesperrt", "BaumRaster"), zelle.GetRect());
+
+            var lokal = GetGlobalTransform().AffineInverse();
+            foreach (var (von, nach) in _linien)
             {
-                var r = new Rect2(zelle.GlobalPosition - GlobalPosition, zelle.Size);
-                DrawRect(r, grund);
-                DrawRect(r, rand, false, 1);
-            }
-            foreach (var (von, nach, erfuellt) in _linien)
-            {
-                if (!_knoepfe.TryGetValue(von, out var a) || !_knoepfe.TryGetValue(nach, out var b)) continue;
-                var anfang = a.GlobalPosition - GlobalPosition + new Vector2(a.Size.X / 2, a.Size.Y);
-                var ende = b.GlobalPosition - GlobalPosition + new Vector2(b.Size.X / 2, 0);
+                if (!_knoepfe.TryGetValue(von, out var a)) continue;
+                var anfang = lokal * (a.Knopf.GetGlobalTransform() * new Vector2(a.Knopf.Size.X / 2, a.Knopf.Size.Y));
+                var ende = lokal * (nach.GetGlobalTransform() * new Vector2(nach.Size.X / 2, 0));
                 var mitte = (anfang.Y + ende.Y) / 2;
-                // Knick in halber Höhe, damit die Linie auch zwischen verschiedenen Spalten sauber läuft
-                DrawPolyline(new[] { anfang, new Vector2(anfang.X, mitte), new Vector2(ende.X, mitte), ende }, erfuellt ? Gold : new Color(0.5f, 0.5f, 0.5f), 2, true);
+                var farbe = FensterStil.Farbe(a.Zustand == Baumzustand.Gekauft ? "erfuellt" : "offen", "BaumRaster");
+                DrawPolyline(new[] { anfang, new Vector2(anfang.X, mitte), new Vector2(ende.X, mitte), ende },
+                    farbe, FensterStil.Mass("strich", "BaumRaster"), true);
             }
         }
     }
