@@ -39,7 +39,7 @@ public sealed class WerkstattDaten
 
     /// <summary>
     /// Die Spalten des Talentbaums der Einrichtung (PR #224), z. B. Werkstatt, Lager &amp; Handel, Schutz &amp; Personal; die Reihen sind die
-    /// Gebäudestufen. Jedes Stück nennt seine Spalte (<see cref="EinrichtungDaten.Spalte"/>). Leer: ohne Baum (ältere Daten).
+    /// Gebäudestufen. Jedes Stück nennt seine Spalte (<see cref="EinrichtungDaten.Spalte"/>). Leer: Einordnung nach Kennung (ältere Daten).
     /// </summary>
     public List<string> Spalten { get; init; } = new();
 
@@ -173,7 +173,11 @@ public sealed class BefoerderungDaten
 /// </summary>
 public sealed class EinrichtungDaten
 {
-    public string Kennung { get; init; } = "";
+    // PR #224: Auch der eingebettete Katalog kann noch die frühere Kennung tragen.
+    internal static string AktuelleKennung(string kennung) => kennung == "Wasserhammer" ? "Schleifstein" : kennung;
+
+    private readonly string _kennung = "";
+    public string Kennung { get => _kennung; init => _kennung = AktuelleKennung(value); }
     public string Name { get; init; } = "";
     public double Preis { get; init; }
 

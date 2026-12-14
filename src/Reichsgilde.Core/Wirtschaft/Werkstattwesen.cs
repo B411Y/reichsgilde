@@ -60,7 +60,27 @@ public sealed record BaumStueck(string Kennung, string Name, string Spalte, int 
 
 /// <summary>Der Talentbaum der Einrichtung eines Betriebs oder des Wohnhauses: Spalten × Reihen (Gebäudestufen) und die Stücke darin.</summary>
 /// <param name="Stufe">Die Stufe des Gebäudes jetzt (Reihen darüber sind gesperrt).</param>
-public sealed record Einrichtungsbaum(IReadOnlyList<string> Spalten, int Reihen, int Stufe, IReadOnlyList<BaumStueck> Stuecke);
+public sealed record Einrichtungsbaum(IReadOnlyList<string> Spalten, int Reihen, int Stufe, IReadOnlyList<BaumStueck> Stuecke)
+{
+    // Vor PR #224 enthielten Spielstände die Stücke samt Preisen und Wirkungen, aber keine Spalten.
+    // Nur ihre Lage im Baum ergänzen. Der eingebettete Katalog bleibt maßgeblich.
+    internal static readonly IReadOnlyList<string> Betriebsspalten = Array.AsReadOnly(new[] { "Werkstatt", "Lager & Handel", "Schutz & Personal" });
+    internal static readonly IReadOnlyList<string> Hausspalten = Array.AsReadOnly(new[] { "Haushalt", "Ansehen", "Schutz" });
+
+    internal static string Spalte(EinrichtungDaten e, IReadOnlyList<string> spalten)
+    {
+        if (e.Spalte is { } spalte && spalten.Contains(spalte)) return spalte;
+        var index = e.Kennung switch
+        {
+            "Regale" or "Goldwaage" or "Pfandkammer" or "Kassenschrank" or "Ladentheke"
+                or "Hauswappen" or "Stube" or "Bibliothek" => 1,
+            "Schuerzen" or "Handschuhe" or "Loeschfass" or "Eisentuer" or "Verkleidung" or "Lehrlingsstube"
+                or "Hauswaechter" or "Riegel" or "Hund" => 2,
+            _ => 0,
+        };
+        return spalten[index < spalten.Count ? index : 0];
+    }
+}
 
 /// <summary>Eine Ware in Arbeit: wie viele daran arbeiten, wie weit das angefangene Stück ist.</summary>
 /// <param name="Fortschritt">Anteil am angefangenen Stück (0 bis 1).</param>
@@ -225,16 +245,17 @@ public sealed class Werkstattwesen
     {
         if (Daten is not { } d || !KannEinrichtung(b)) return new Einrichtungsbaum(Array.Empty<string>(), 3, b.Stufe, Array.Empty<BaumStueck>());
         var stuecke = d.EinrichtungFuer(b.Artdaten.Beruf);
-        var spalten = d.Spalten.Count > 0 ? d.Spalten : stuecke.Select(e => e.Spalte ?? "").Distinct().ToList();
+        var spalten = d.Spalten.Count > 0 ? d.Spalten : Einrichtungsbaum.Betriebsspalten;
         return new Einrichtungsbaum(spalten, 3, b.Stufe, stuecke.Select(e =>
         {
             var gekauft = b.HatEinrichtung(e.Kennung);
             var verboten = gekauft ? null : EinrichtungVerboten(b, e.Kennung);
             var gesperrt = b.Stufe < e.AbStufe || (e.Voraussetzung is { } v && !b.HatEinrichtung(v));
             var mehr = ErwarteterMehrgewinnJeJahr(b, e.Kennung);
-            return new BaumStueck(e.Kennung, e.Name, e.Spalte ?? spalten.FirstOrDefault() ?? "", e.AbStufe, e.Preis, e.Voraussetzung, e.Wirkung.Text(),
+            var preis = _w.Baupreis(b.Konto, e.Preis);
+            return new BaumStueck(e.Kennung, e.Name, Einrichtungsbaum.Spalte(e, spalten), e.AbStufe, preis, e.Voraussetzung, e.Wirkung.Text(),
                 gekauft ? Baumzustand.Gekauft : verboten is null ? Baumzustand.Kaufbar : gesperrt ? Baumzustand.Gesperrt : Baumzustand.NichtJetzt,
-                verboten, mehr, mehr > 0 ? e.Preis / mehr : null);
+                verboten, mehr, mehr > 0 ? preis / mehr : null);
         }).ToList());
     }
 
@@ -725,7 +746,7 @@ public sealed class Werkstattwesen
     private double Erloeswert(Betrieb b) =>
         Jahresmengen(b).Sum(x => x.Menge * _w.Markt[x.Ware].Preis * _w.HafenFaktor(b, x.Ware)) * (1 - _w.SteuersatzMarkt(b.Konto)) * b.PreisFaktor * _w.Familien.VerkaufsFaktor(b.Konto);
 
-    /// <summary>Nach wie vielen Jahren sich das Stück bezahlt macht: Preis ÷ <see cref="ErwarteterMehrgewinnJeJahr"/> – null ohne Mehrgewinn.</summary>
+    /// <summary>Planung der KI zum Listenpreis (der Baum zeigt den persönlichen Kaufpreis): Preis ÷ <see cref="ErwarteterMehrgewinnJeJahr"/> – null ohne Mehrgewinn.</summary>
     public double? Amortisationsjahre(Betrieb b, string kennung) =>
         Daten?.Stueck(b.Artdaten.Beruf, kennung) is { } e && ErwarteterMehrgewinnJeJahr(b, kennung) is var mehr and > 0 ? e.Preis / mehr : null;
 

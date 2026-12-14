@@ -79,7 +79,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Neue Partie) Mehrspieler: `ZugWurf` und `SpielerWuerfeln` gelten für den einen Menschen (Hof 1); für mehrere Menschen braucht es je Platz einen Wurf (wie bei `NeuePartie.Hofstelle`, siehe oben).
 
 - (von Sound) **Gefahrenmeldung der Wache mit Art:** `Wachwesen` (Razzia, Streife) meldet nur Text (`_w.Melden(text)`, Art `Sonstiges`); die Musik („Nahe Bedrohung“) kann „Gefahrenmeldung der Wache beim Spieler“ deshalb nicht erkennen. Vorschlag: eine eigene `Meldungsart.Bedrohung` (Wichtigkeit hoch, `Haus` = Betroffener) für Warnungen der Wache vor einer Tat am eigenen Haus; die Musik hängt sie dann an Anlass Gefahr. Der Kampf (Überfall abgewehrt, Wächter vereitelt Einbruch, Dieb gestellt) läuft schon über `Vorfallbuch.Neu`, braucht nichts.
-- Räume im Wohnhaus: Die Spalte „Ansehen“ des Talentbaums im Wohnhaus hat nur noch zwei Stücke (Wappen, Stube) – die Bibliothek ist ein Raum. Ob ein neues drittes Stück kommt, entscheidet der Nutzer
 - (Klappbrücke) Läuft der Schiffshandel wieder (`schiffshandel.aktiv`), kommt kein Zierschiff, und die Klappbrücke bleibt zu – die echten Schiffe kennen keine Durchfahrt (ihre Fahrt rechnet nur Minuten bis zur fernen Stadt). Wenn nötig: Durchfahrten der Schiffe an der Brücke im Kern rechnen.
 - (Klappbrücke) In Köln fährt heute kein Karren über den Rhein (jedes Haus hat seinen Markt auf seiner Seite, zum Hafen ist es immer weiter). Die Wartezeit greift erst, wenn sich das ändert (Karte, Märkte, Bauort); gemessen nur auf der Prüfkarte.
 - (Lagen, Balancing) Parfumeur (−4,7 %) und Steinmetz (−4,0 %) liegen mit den Lagen knapp außerhalb ±3 % (60 Startwerte, Fehler etwa ±2 %); beide hängen an zwei Rohwaren mit vollem Gewicht. Möglicher Hebel: Jasmin bzw. Bruchstein auf 0,5 – erst mit mehr Startwerten messen. „Harte“ und „Milde Jahre“ mit allen Lagen sind noch nicht gemessen.
@@ -233,3 +232,12 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Spielstand | `PersonStand.Bart` (Text) und `.Bartfarbe` (`[Helligkeit, Rot]`), nur geschrieben, wenn gesetzt: alte Stände laden und speichern zeichengleich, Datenversion bleibt. Nur am Oberhaupt des Spielers, nicht vererbt. Mehrspieler: Eingang nur über `NeuePartie`, kein Zufall; `Zustandspruefsumme` erfasst die Felder über den Spielstand. | 12.12.2026 |
 | Tests | Neu `BartwahlTests` (Katalog, Regel, Ablehnungen Elb-Mann/Elbin/Menschenfrau/Halblingfrau, erlaubt Zwergin mit `zwergin_kurz` und `bartzopf`, Mann mit `zwergin_kurz`, Spielstand alt und neu). `Spielstandfelder.OhneEditorkopf` entfernt auch `Bart`/`Bartfarbe`. | 12.12.2026 |
 | Offen | (an darstellung) `zwergin_kurz` zeigt auf Werkstatt `zwergin_kurz_r4` (60 ist „alt, Runde 1“); bitte in H3/H5 bestätigen. Laut Werkstatt-Gedächtnis sind Halblingsbärte, Schnurrbart, Kinnbart und Zwerginnen-Kurzbart noch Entwurf; der Auftrag nennt sie abgenommen. | 12.12.2026 |
+
+### Talentbaum (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Die drei Spalten und drei Gebäudestufen aus PR #224 gelten für alle zehn Stadtberufe und das Wohnhaus. Je Feld sind mehrere Stücke möglich. Umland und Schreiber haben weiterhin keine Einrichtung. Der Nutzer hat am 30.11. die zwei Stücke unter „Ansehen“ bestätigt. Die Bibliothek bleibt ein Raum. | 13.12.2026 |
+| Preis | Beide Baumabfragen verwenden für Kaufpreis und Amortisation den Baumeister-Rabatt wie der Befehl. Die KI plant wie bisher zum Listenpreis. Der Hauswächter kostet Jahreslohn und lässt sich nur anstellen, wenn die Partie Einbrüche ins Wohnhaus kennt. | 13.12.2026 |
+| Spielstand | Besitz und Wirkungen kommen aus den eingebetteten Daten. Bei fehlenden Spalten ordnet die Abfrage die alten Kennungen ein. Die Umbenennung von Wasserhammer in Schleifstein gilt auch im Katalog und in abgegebenen Betrieben. Datenversion 107, Format und Balancing unverändert. | 13.12.2026 |
+| Tests | `TalentbaumTests` prüft die vollständige Kaufreihenfolge der Stadtberufe, Doppelkauf, Rabatt, Jahreslohn, alten Besitz und vorgemerkte Befehle mit Laden und Prüfsumme. | 13.12.2026 |
