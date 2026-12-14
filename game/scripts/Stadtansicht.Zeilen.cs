@@ -200,13 +200,25 @@ public partial class Stadtansicht
         _zeilenDaecher.Add((Knoten("Dach", dachNah, _zeilenDachNah), Knoten("DachFern", dachFern, !_zeilenDachNah)));
     }
 
-    /// <summary>Das Material der Strohdächer: <c>strohdach.gdshader</c> mit der Tripo-Textur, Schnee, Nässe und Ruß-Tönung.</summary>
+    /// <summary>Das Material der Strohdächer: <c>strohdach.gdshader</c> mit CC0-Reet für v3i, Schnee, Nässe und Ruß-Tönung.</summary>
     private ShaderMaterial ZeilenStrohStoff()
     {
         if (_zeilenStroh is not null) return _zeilenStroh;
         var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/strohdach.gdshader"), ResourceName = "Strohdach" };
-        stoff.SetShaderParameter("albedo_tex", NeubauTextur<Texture2D>(StrohdachSuffix is "_v3d" or "_v3f" or "_v3g" or "_v3h" or "_v3i" ? "strohdach_tripo_albedo_v3d.jpg" : "strohdach_tripo_albedo.jpg")   /* v3d: dazu ein Feld mit unserer Balkentextur */);
-        stoff.SetShaderParameter("vertex_tint", StrohdachSuffix is "_v3b" or "_v3c" ? 1f : 0f);   // die Holzbretter der Fassungen v3b und v3c tragen ihren Ton in COLOR (v3i: Grauwerte in COLOR bleiben ungenutzt, die Tönung machte die Fransen dunkel und olivgrün)
+        if (StrohdachSuffix == "_v3i")
+        {
+            stoff.SetShaderParameter("albedo_tex", NeubauTextur<Texture2D>("strohdach_cc0_albedo.png"));
+            stoff.SetShaderParameter("normal_tex", NeubauTextur<Texture2D>("strohdach_cc0_normal.png"));
+            stoff.SetShaderParameter("normal_staerke", 1.0f);
+            stoff.SetShaderParameter("halmsaum", true);
+        }
+        else
+        {
+            var albedo = StrohdachSuffix is "_v3d" or "_v3f" or "_v3g" or "_v3h"
+                ? "strohdach_tripo_albedo_v3d.jpg" : "strohdach_tripo_albedo.jpg";
+            stoff.SetShaderParameter("albedo_tex", NeubauTextur<Texture2D>(albedo));
+        }
+        stoff.SetShaderParameter("vertex_tint", StrohdachSuffix is "_v3b" or "_v3c" ? 1f : 0f);   // die Holzbretter der Fassungen v3b und v3c tragen ihren Ton in COLOR
         return _zeilenStroh = stoff;
     }
 
