@@ -3,6 +3,12 @@
  "bemerkung": "Aufstellung der Kirchenmoebel im Koelner Dom (Astra/Codex, R6). Lage in Metern im Blender-Rahmen der Halle (+Y zum Altar, Z oben); das Spiel setzt (X, Z, -Y). Drehung in Grad um die Hochachse. Nutzung: game/scripts/Stadtansicht.Domkoeln.cs.",
  "standplaetze": {"Anker_Bischof":[0.659,9.166,0.4],"Anker_Pfarrer":[-0.34,7.328,0.4]},
  "sitzplaetze": {"Glaeubig_1":1,"Glaeubig_2":0,"Glaeubig_3":1,"Glaeubig_4":1,"Glaeubig_5":0,"Glaeubig_6":0,"Glaeubig_7":1,"Glaeubig_8":0,"Glaeubig_9":1,"Glaeubig_10":1,"Glaeubig_11":0,"Glaeubig_12":0,"Glaeubig_13":1,"Glaeubig_14":0,"Glaeubig_15":1,"Glaeubig_16":1,"Glaeubig_17":0,"Glaeubig_18":0,"Glaeubig_19":1,"Glaeubig_20":0,"Glaeubig_21":1,"Glaeubig_22":1,"Glaeubig_23":0,"Glaeubig_24":0,"Glaeubig_25":1,"Glaeubig_26":1,"Glaeubig_27":0,"Glaeubig_28":0,"Glaeubig_29":1,"Glaeubig_30":0},
+ "lichtgruppen": [
+  {"name":"Kerzenschein_Links","dochte":["Feuer_Kerze_3"],"energie":1.55,"reichweite":4.6},
+  {"name":"Kerzenschein_Rechts","dochte":["Feuer_Kerze_6"],"energie":1.55,"reichweite":4.6},
+  {"name":"Kerzenschein_Chor","dochte":["Feuer_Kerze_1","Feuer_Kerze_4"],"energie":2.1,"reichweite":5.2},
+  {"name":"Kerzenschein_Altar","dochte":["Feuer_Altarkerze_1","Feuer_Altarkerze_2","Anker_Abendmahlskerze_leuchter_klein_3","Anker_Abendmahlskerze_leuchter_klein_4"],"energie":2.35,"reichweite":5.0}
+ ],
  "instanzen": [
   {"id":"bank_2_1","prop":"bank_2","lage":[-1.454,-4.05,0.1],"drehung":0,"gruppe":"Fest","anker":{"Anker_Bank":"Anker_Bank_bank_2_1","Glaeubig_1":"Glaeubig_3","Glaeubig_2":"Glaeubig_4"}},
   {"id":"bank_2_2","prop":"bank_2","lage":[-1.454,-5.4,0.1],"drehung":0,"gruppe":"Fest","anker":{"Anker_Bank":"Anker_Bank_bank_2_2","Glaeubig_1":"Glaeubig_9","Glaeubig_2":"Glaeubig_10"}},

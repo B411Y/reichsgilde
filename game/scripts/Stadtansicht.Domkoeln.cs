@@ -122,15 +122,16 @@ public partial class Stadtansicht
     /// Richtet die Halle ein (aus <see cref="DomNeuBauen"/>, nachdem sie unter <paramref name="raum"/> steht): Scheiben, Relief, Möbel und Standplätze.
     /// Gibt in die Ausgabe (<c>[domkoeln]</c>) die Zahl der Möbelstücke und Sitzplätze.
     /// </summary>
-    private void DomKoelnEinrichten(Node3D raum)
+    private void DomKoelnEinrichten(Node3D raum, DomKoelnLicht licht)
     {
-        DomKoelnGlasSetzen(raum);
+        DomKoelnGlasSetzen(raum, licht);
         DomKoelnReliefEinrichten(raum);
         var stuecke = 0;
         try
         {
             using var dok = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(DomKoelnPlan));
             stuecke = DomKoelnMoebelStellen(raum, dok.RootElement);
+            licht.GruppenAnlegen(raum, dok.RootElement);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
         {
@@ -140,7 +141,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>Die Scheiben der Halle: blass grünes Waldglas und einzelne honigfarbene Felder, durchsichtig, ohne Schattenwurf.</summary>
-    private void DomKoelnGlasSetzen(Node3D raum)
+    private static void DomKoelnGlasSetzen(Node3D raum, DomKoelnLicht licht)
     {
         // Farbe und Leuchten wie in den glTF-Materialien (Glas_Dom, Glas_Honig); die UV der Scheiben sind nicht metrisch (konstante Farbe im Atlas),
         // darum nicht butzenglas.gdshader (Stadtansicht.Domneubau.cs), sondern ein einfaches durchscheinendes Material
@@ -164,7 +165,84 @@ public partial class Stadtansicht
                 EmissionEnergyMultiplier = 0.5f,
             };
             for (var i = 0; i < (glas.Mesh?.GetSurfaceCount() ?? 0); i++) glas.SetSurfaceOverrideMaterial(i, stoff);
+            licht.Glas.Add((stoff, farbe, leuchten));
             glas.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; // die Sonne fällt durch die Fenster
+        }
+    }
+
+    /// <summary>Nur für die Lebensdauer dieses InteriorRoot. Alle Anker werden einmal beim Einrichten aufgelöst.</summary>
+    private sealed class DomKoelnLicht
+    {
+        public readonly List<OmniLight3D> Raum = new();
+        public readonly List<(StandardMaterial3D Stoff, Color Tag, Color Leuchten)> Glas = new();
+        public readonly List<Node3D> Flammen = new();
+        private readonly List<(OmniLight3D Licht, Node3D[] Dochte, float Energie)> _gruppen = new();
+        private Domlicht? _zuletzt;
+
+        public bool Brennt => _zuletzt is { Flammengroesse: > 0.001f };
+
+        public void GruppenAnlegen(Node3D raum, JsonElement plan)
+        {
+            foreach (var gruppe in plan.GetProperty("lichtgruppen").EnumerateArray())
+            {
+                var dochte = gruppe.GetProperty("dochte").EnumerateArray()
+                    .Select(x => raum.FindChild(x.GetString()!, true, false)).OfType<Node3D>().ToArray();
+                if (dochte.Length == 0) continue;
+                var licht = new OmniLight3D
+                {
+                    Name = gruppe.GetProperty("name").GetString()!,
+                    LightColor = new Color(1f, 0.59f, 0.25f),
+                    LightEnergy = 0f, LightIndirectEnergy = GlutGi, ShadowEnabled = false, Visible = false,
+                    OmniRange = gruppe.GetProperty("reichweite").GetSingle(),
+                };
+                raum.AddChild(licht);
+                _gruppen.Add((licht, dochte, gruppe.GetProperty("energie").GetSingle()));
+            }
+        }
+
+        public void Nachfuehren(Domlicht wert)
+        {
+            if (_zuletzt != wert)
+            {
+                _zuletzt = wert;
+                var farbe = new Color(0.95f, 0.88f, 0.76f).Lerp(new Color(0.54f, 0.66f, 0.94f), wert.Abend);
+                foreach (var licht in Raum)
+                {
+                    licht.LightEnergy = wert.Grundlicht(DomKoelnLichtstaerke);
+                    licht.LightColor = farbe;
+                }
+                foreach (var (stoff, tag, leuchten) in Glas)
+                {
+                    stoff.AlbedoColor = tag.Lerp(new Color(0.14f, 0.24f, 0.46f, 0.62f), wert.Abend)
+                        .Lerp(new Color(0.045f, 0.085f, 0.18f, 0.69f), wert.Nacht);
+                    stoff.Emission = leuchten.Lerp(new Color(0.18f, 0.31f, 0.57f), wert.Abend)
+                        .Lerp(new Color(0.10f, 0.18f, 0.35f), wert.Nacht);
+                    stoff.EmissionEnergyMultiplier = 0.50f - 0.22f * wert.Nacht;
+                }
+                // Ein unsichtbarer Halter bleibt invertierbar. Die Feuerliste schaltet die Flammen selbst.
+                if (Brennt)
+                    foreach (var halter in Flammen) halter.Scale = Vector3.One * wert.Flammengroesse;
+            }
+
+            // Erst nach dem Konfessionswechsel mitteln. Verdeckte Tische tragen kein Licht bei.
+            for (var i = 0; i < _gruppen.Count; i++)
+            {
+                var (licht, dochte, energie) = _gruppen[i];
+                var summe = Vector3.Zero;
+                var zahl = 0;
+                if (Brennt && wert.Schein > 0f)
+                    foreach (var docht in dochte)
+                        if (docht.IsVisibleInTree())
+                        {
+                            summe += docht.GlobalPosition;
+                            zahl++;
+                        }
+                if (licht.Visible != (zahl > 0)) licht.Visible = zahl > 0;
+                if (zahl == 0) continue;
+                licht.GlobalPosition = summe / zahl + Vector3.Up * 0.09f;
+                var flackern = Feuer.Flackerwert((float)Feuer.Zeit, 137u + (uint)i * 37u);
+                licht.LightEnergy = wert.Kerzenstaerke(energie, flackern);
+            }
         }
     }
 
