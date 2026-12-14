@@ -54,7 +54,11 @@ var _koll_hals: Node3D
 var _koll_huelle: Node3D
 var _farbe := Color(0.459, 0.240, 0.109)
 # Zeilen in kopfdaten.bin (Werkstatt v8, FORMEN27, nullbasiert).
-const IDLE_FORMEN := {"jawOpen": 4, "mouthFunnel": 14, "noseSneerLeft": 11}
+const IDLE_FORMEN := {
+	"mouthSmileLeft": 0, "mouthSmileRight": 1, "cheekSquintLeft": 2, "cheekSquintRight": 3,
+	"jawOpen": 4, "mouthPressLeft": 9, "mouthPressRight": 10,
+	"noseSneerLeft": 11, "noseSneerRight": 12, "mouthFunnel": 14
+}
 var _form_index := {}
 var _knochen_delta := {}
 var _mund_delta := {}
@@ -159,6 +163,7 @@ func haar_anzahl() -> int:
 func _exit_tree() -> void:
 	if _kopf_mi != null and is_instance_valid(_kopf_mi):
 		_kopf_mi.material_overlay = null
+		_kopf_mi.set_instance_shader_parameter("hals_bart", false)
 
 # ---------- Dateien ----------
 
@@ -320,6 +325,7 @@ func _decal_bauen() -> void:
 	_decal_mat.set_shader_parameter("lippenabstand", load(_ordner + String(_daten["lippenabstand"])))
 	_decal_mat.set_shader_parameter("lip_sc", 1.0)
 	_kopf_mi.material_overlay = _decal_mat
+	_kopf_mi.set_instance_shader_parameter("hals_bart", true)
 
 # ---------- Haar-Knoten ----------
 
@@ -688,8 +694,10 @@ func _process(dt: float) -> void:
 	var delta := kw * _sim_halter.global_transform.affine_inverse()
 	var kw_p := Projection(kw)
 	var kw_i := Projection(kw.affine_inverse())
+	var hals: Variant = _kopf_mi.get_instance_shader_parameter("hals_rueck") if _kopf_mi != null else null
 	for h in _haare:
 		var m := (h as Node3D).get_meta("mat") as ShaderMaterial
+		m.set_shader_parameter("hals_rueck", hals if hals is Vector4 else Vector4(0, 0, 0, 1))
 		m.set_shader_parameter("kopf_delta", delta)
 		m.set_shader_parameter("kopf_welt", kw_p)
 		m.set_shader_parameter("kopf_welt_inv", kw_i)

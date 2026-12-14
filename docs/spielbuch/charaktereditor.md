@@ -21,7 +21,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 
 ## Gesicht
 
-In der Vorschau blinzelt euer Oberhaupt und schaut sich gelegentlich um. Mal hebt es den Blick oder senkt ihn, mal bewegt es Lippen und Kiefer oder legt den Kopf schräg und zieht eine Braue hoch. Ihr könnt den Kopf dabei weiter drehen und zoomen. Die Bewegungen ändern eure Einstellungen nicht.
+In der Vorschau beobachtet euer Oberhaupt etwas am Bildrand, hebt eine Braue oder schaut sich nur mit den Augen um. Manchmal atmet es tief ein, murmelt, verdreht gelangweilt die Augen oder lächelt schief. Dazwischen bleibt es länger ruhig. Ihr könnt den Kopf jederzeit drehen und zoomen. Die Mimik verändert eure Einstellungen nicht.
 
 - **4 Gesichter je Volk und Geschlecht**.
 - Frisuren zur Wahl, Augenbrauen, Augenfarbe, Bart (optional).

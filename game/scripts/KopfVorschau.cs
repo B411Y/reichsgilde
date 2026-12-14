@@ -19,6 +19,7 @@ public partial class KopfVorschau : SubViewportContainer
     private readonly Node3D _haltung = new();
     private readonly KopfIdle _idle = new(IdleOption());
     private readonly List<(MeshInstance3D Netz, int Index, Func<KopfPose, float> Wert)> _mimik = new();
+    private MeshInstance3D? _hautNetz;
     private MeshInstance3D? _wimpern;
     private Action<float>? _kiefer;
     private KopfPose _pose;
@@ -80,7 +81,8 @@ public partial class KopfVorschau : SubViewportContainer
         _mimik.Clear();
         _kiefer = null;
         _wimpern = null;
-        _haltung.Rotation = Vector3.Zero;
+        _hautNetz = null;
+        _haltung.Transform = Transform3D.Identity;
         _pose = default;
         _kopfName = name;
         _platzhalter = false;
@@ -128,6 +130,7 @@ public partial class KopfVorschau : SubViewportContainer
                 var i = m.FindBlendShapeByName(name);
                 if (i >= 0) _mimik.Add((m, i, wert));
             }
+            if (m.Name.ToString().EndsWith("_Kopf", StringComparison.Ordinal)) _hautNetz = m;
             // Bei diesen fünf v6-Netzen ziehen einzelne Wimpern beim Blinzeln quer über das Auge.
             // Nur die Wimpern ausblenden, die Lider selbst schließen ganz normal.
             if (m.Name.ToString() is "z_m1_Wimpern" or "z_m2_Wimpern" or "z_w1_Wimpern" or "z_w2_Wimpern" or "z_w3_Wimpern")
@@ -147,8 +150,17 @@ public partial class KopfVorschau : SubViewportContainer
             Binden("eyeLookDownRight", p => Math.Max(0, -p.BlickY));
             Binden("jawOpen", p => p.Kiefer);
             Binden("mouthFunnel", p => p.Lippen);
-            Binden("browOuterUpLeft", p => p.Braue);
-            Binden("noseSneerLeft", p => p.Nase);
+            Binden("browOuterUpLeft", p => Math.Max(0, p.Braue));
+            Binden("browOuterUpRight", p => Math.Max(0, -p.Braue));
+            Binden("mouthSmileLeft", p => Math.Max(p.Laecheln, -.5f * p.Laecheln));
+            Binden("mouthSmileRight", p => Math.Max(-p.Laecheln, .5f * p.Laecheln));
+            foreach (var seite in new[] { "Left", "Right" })
+            {
+                Binden("noseSneer" + seite, p => p.Nase);
+                Binden("mouthPress" + seite, p => p.Pressen);
+                Binden("cheekSquint" + seite, p => p.Wange);
+                Binden("eyeSquint" + seite, p => p.Enge);
+            }
         }
 
         // Untere Zähne und Zunge hängen am Kiefer. Die v6o-Ohrkorrektur verwendet dieselben Kieferdaten wie v6.
@@ -187,7 +199,14 @@ public partial class KopfVorschau : SubViewportContainer
         if (_kopf is null || _platzhalter || !IsVisibleInTree()) return;
         var neu = _idle.Schritt(delta);
         if (neu == _pose) return;
-        _haltung.RotationDegrees = new Vector3(neu.Nicken, neu.Gier, neu.Schraeg);
+        if (neu.Nicken != _pose.Nicken || neu.Gier != _pose.Gier || neu.Schraeg != _pose.Schraeg)
+        {
+            // Der Modellursprung ist das gemeinsame Gelenk von Kopf und Bartrahmen.
+            _haltung.RotationDegrees = new Vector3(neu.Nicken, neu.Gier, neu.Schraeg);
+            _haltung.Position = _kopf.Position - _haltung.Basis * _kopf.Position;
+            var q = _haltung.Quaternion.Inverse();
+            _hautNetz?.SetInstanceShaderParameter("hals_rueck", new Vector4(q.X, q.Y, q.Z, q.W));
+        }
         foreach (var (netz, i, wert) in _mimik)
             if (wert(neu) != wert(_pose)) netz.SetBlendShapeValue(i, wert(neu));
         if (_wimpern != null && neu.Lid != _pose.Lid) _wimpern.Transparency = Math.Min(1, neu.Lid * 1.6f);
