@@ -41,8 +41,8 @@ void fragment() {
     float rauch = 0.085 * smoothstep(0.0, 0.13, s) * (1.0-smoothstep(0.16, 1.0, s))
         * (1.0-smoothstep(0.0, radius + pixel*0.5, abs(x-drift))) * min(1.0, radius/pixel);
     float licht = feuer + (1.0-feuer)*hof;
-    ALBEDO = vec3(0.0);
-    EMISSION = (licht * glut * (1.0+0.06*puls) + rauch * vec3(0.48, 0.43, 0.37))
+    // unshaded: Godot gibt nur ALBEDO aus (EMISSION blieb schwarz, die Flamme war im Spiel eine dunkle Silhouette)
+    ALBEDO = (licht * glut * (1.0+0.06*puls) + rauch * vec3(0.48, 0.43, 0.37))
         / max(licht+rauch, 0.0001);
     ALPHA = min(1.0, licht+rauch);
 }
