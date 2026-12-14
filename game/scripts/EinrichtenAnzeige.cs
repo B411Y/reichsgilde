@@ -1,5 +1,3 @@
-using Godot;
-using Reichsgilde.Core;
 using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
@@ -11,22 +9,12 @@ namespace Reichsgilde;
 /// </summary>
 public sealed class EinrichtenAnzeige : InnenTafel
 {
-    public EinrichtenAnzeige() : base(960) { }
+    public EinrichtenAnzeige() : base(TalentbaumAnsicht.Fenster(nameof(EinrichtenAnzeige), "Einrichtung des Betriebs")) { }
 
     protected override string Stand(Stadtwirtschaft w, Betrieb b) =>
-        $"{b.Stufe}|{(int)b.Konto.Vermoegen / 10}|" + string.Join(";", w.Werkstaetten.Baum(b).Stuecke.Select(e => $"{e.Kennung}:{e.Zustand}:{(int)e.MehrgewinnJeJahr}"));
+        TalentbaumAnsicht.Stand(w.Werkstaetten.Baum(b), b.Konto.Vermoegen);
 
-    protected override void Aufbauen(Stadtwirtschaft w, Betrieb b)
-    {
-        var baum = w.Werkstaetten.Baum(b);
-        var waehrung = w.Daten.Allgemein.Waehrung;
-        Kopf("Einrichtung", b, $"In der Kasse: {Zahlenformat.Ganz(b.Konto.Vermoegen)} {waehrung}");
-        if (baum.Stuecke.Count == 0) Text(Inhalt, "Für diese Werkstatt gibt es nichts zu kaufen.", 14, Grau);
-        else
-        {
-            Inhalt.AddChild(TalentbaumAnsicht.Bauen(baum, waehrung, r => $"Stufe {r}", s => Befehlen(new EinrichtungKaufen(b.Name, s.Kennung))));
-            Text(Inhalt, "Ein Klick auf ein Stück kauft es. Bunte Stücke kann man kaufen (beim Darüberfahren leuchten sie golden), ein grüner Haken heißt gekauft, dunkle sind gesperrt. "
-                + "Der Rahmen im Bild zeigt die Stufe (Stein, Silber, Gold); Linien zeigen, was vorher da sein muss.", 12, Grau, 840);
-        }
-    }
+    protected override void Aufbauen(Stadtwirtschaft w, Betrieb b) =>
+        TalentbaumAnsicht.Einrichtung(Inhalt, w.Werkstaetten.Baum(b), $"{b.Name} · {b.Artdaten.Name}", b.Konto.Vermoegen,
+            w.Daten.Allgemein.Waehrung, r => $"Stufe {r}", s => Befehlen(new EinrichtungKaufen(b.Name, s.Kennung)));
 }

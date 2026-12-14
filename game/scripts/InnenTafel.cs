@@ -46,6 +46,9 @@ public abstract class InnenTafel
     private string _stand = "";
     private double _seitAufbau;
 
+    /// <summary>Eine schon über das Fensterthema eingerichtete Tafel mit eigenem Rahmen.</summary>
+    protected InnenTafel((PanelContainer Tafel, VBoxContainer Inhalt) fenster) => (Tafel, Inhalt) = fenster;
+
     protected InnenTafel(int breite)
     {
         var (tafel, spalte) = Hauptmenue.Tafel(breite);

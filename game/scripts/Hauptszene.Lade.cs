@@ -98,7 +98,7 @@ public partial class Hauptszene
         _fachLexikon.Zustand.Text = "Nachschlagen";
         var innenRechts = Faecher(rechts);
         _fachKarren = Fach(innenRechts, "karren", "Karren", "Die Karren dieser Werkstatt", () => FachOeffnen("karren", KarrenInhalt));
-        _fachTalentbaum = Fach(innenRechts, "talentbaum", "Talentbaum", "Der Talentbaum der Einrichtung dieser Werkstatt", () => FachOeffnen("talentbaum", TalentbaumInhalt));
+        _fachTalentbaum = Fach(innenRechts, "talentbaum", "Talentbaum", "Einrichtung des eigenen Betriebs oder Wohnhauses", () => FachOeffnen("talentbaum", TalentbaumInhalt));
         _fachStadt = Fach(innenRechts, "stadt", "Zur Stadt", "Zurück in die Stadt (Esc)", () => _stadt.InnenansichtVerlassenMitBlende());
         _faecherStadt = new Control[] { stadtLinks, stadtRechts };
         _faecherInnen = new Control[] { innenLinks, innenRechts };
@@ -363,10 +363,11 @@ public partial class Hauptszene
         FachFreigeben(_fachFamilie, mitSpieler);
         FachFreigeben(_fachRat, w.Rat.IstAktiv && mitSpieler);
         FachFreigeben(_fachBauen, w.Bauen.IstAktiv && mitSpieler);
-        // Drinnen: Die Fächer der Werkstatt gelten nur im eigenen Betrieb (Rathaus, Dom, Wohnhaus und fremde Werkstätten haben sie nicht)
+        // Der Talentbaum ist auch im eigenen Wohnhaus erreichbar.
         var eigener = _stadt.InnenBetrieb is { } innen && innen.Konto == _spieler ? innen : null;
-        foreach (var fach in new[] { _fachPersonal, _fachProduktion, _fachLager, _fachKarren, _fachTalentbaum })
+        foreach (var fach in new[] { _fachPersonal, _fachProduktion, _fachLager, _fachKarren })
             FachFreigeben(fach, eigener is not null);
+        FachFreigeben(_fachTalentbaum, eigener is not null || ImEigenenWohnhaus);
         Setzen(_fachProduktion.Zustand, eigener is { IstWerkstatt: true } ? eigener.Produkt : "");
 
         var eigene = w.Betriebe.Where(b => b.Konto == _spieler).ToList();
