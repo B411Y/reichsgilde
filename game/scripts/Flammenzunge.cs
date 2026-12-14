@@ -182,7 +182,7 @@ void fragment() {
         var skala = Mathf.Max(wuchs, 0.001f);
         if (!Mathf.IsEqualApprox(_traufe.Scale.X, skala)) _traufe.Scale = Vector3.One * skala;
         // nur ein weicher Hauch (Sorte Uebergreifen): die Traufenflamme hat kein Volumen, ihre Brand-Ballen stünden als einzelne, gleich große Wölkchen neben dem Volumenrauch
-        var rauch = Mathf.Clamp(wuchs * 0.9f, 0f, 1f) * 0.35f;
+        var rauch = Mathf.Clamp(wuchs * 0.9f, 0f, 1f) * 0.7f;
         if (Mathf.Abs(_traufe.RauchStaerke - rauch) > 0.01f) _traufe.RauchStaerke = rauch;
     }
 

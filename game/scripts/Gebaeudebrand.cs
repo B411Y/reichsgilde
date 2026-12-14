@@ -268,7 +268,7 @@ public sealed partial class Gebaeudebrand : Node3D
                 {
                     // Dachherde: nur ein weicher Hauch (eigene Sorte, große Ballen mit geringer Deckung), Fenster gar nicht
                     if (!st.Fenster && feuer.Sorte != RauchSorte.Uebergreifen) feuer.Sorte = RauchSorte.Uebergreifen;
-                    rauch = st.Fenster ? 0f : rauch * 0.35f;
+                    rauch = st.Fenster ? 0f : rauch * 0.7f;
                 }
                 if (Mathf.Abs(feuer.RauchStaerke - rauch) > 0.01f) feuer.RauchStaerke = rauch;
             }

@@ -316,8 +316,8 @@ public partial class Kaminrauch : Node3D
         RauchSorte.Esse => (0.45f, 0.45f, 0.70f, 0.8f, 0.2f),
         RauchSorte.Brand => (1.00f, 0.85f, 3.00f, 1.0f, 0.5f),
         RauchSorte.Fensterbrand => (0.80f, 0.80f, 1.50f, 1.0f, 0.4f),
-        // sehr große Ballen mit geringer Deckung: sie wachsen ineinander, kein einzelner Ball bleibt als Fleck stehen
-        RauchSorte.Uebergreifen => (0.10f, 0.60f, 4.50f, 0.3f, 0.05f),
+        // sehr große Ballen mit geringer Deckung: sie wachsen ineinander, kein einzelner Ball bleibt als Fleck stehen; Glut bei Tag 0,3 macht den Rauch nachts sichtbar (vom Feuer angeleuchtet, kein roter Kern am Fuß)
+        RauchSorte.Uebergreifen => (0.40f, 0.35f, 4.50f, 0.0f, 0.30f),
         _ => (0.55f, 0.20f, 1f, 0.7f, 0f),
     };
 
