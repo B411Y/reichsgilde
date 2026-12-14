@@ -152,16 +152,22 @@ public partial class KopfVorschau : SubViewportContainer
             Binden("mouthFunnel", p => p.Lippen);
             Binden("browOuterUpLeft", p => Math.Max(0, p.Braue));
             Binden("browOuterUpRight", p => Math.Max(0, -p.Braue));
-            Binden("mouthSmileLeft", p => Math.Max(p.Laecheln, -.5f * p.Laecheln));
-            Binden("mouthSmileRight", p => Math.Max(-p.Laecheln, .5f * p.Laecheln));
+            Binden("mouthSmileLeft", p => p.LaechelnLinks);
+            Binden("mouthSmileRight", p => p.LaechelnRechts);
+            Binden("cheekSquintLeft", p => p.WangeLinks);
+            Binden("cheekSquintRight", p => p.WangeRechts);
             foreach (var seite in new[] { "Left", "Right" })
             {
                 Binden("noseSneer" + seite, p => p.Nase);
                 Binden("mouthPress" + seite, p => p.Pressen);
-                Binden("cheekSquint" + seite, p => p.Wange);
                 Binden("eyeSquint" + seite, p => p.Enge);
             }
         }
+
+        if (_hautNetz is null)
+            GD.PushWarning($"{pfad} enthält kein *_Kopf-Netz. Die Halskorrektur fehlt.");
+        else if (!_hautNetz.Transform.IsEqualApprox(Transform3D.Identity))
+            GD.PushWarning($"{pfad} hat eine lokale Transformation am *_Kopf-Netz. Die Halskorrektur setzt Identität voraus.");
 
         // Untere Zähne und Zunge hängen am Kiefer. Die v6o-Ohrkorrektur verwendet dieselben Kieferdaten wie v6.
         var sk = modell.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault();
