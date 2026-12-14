@@ -13,7 +13,7 @@ namespace Reichsgilde.Core.Dynastie;
 public sealed record StammbaumKnoten(Person Person, IReadOnlyList<Person> Ehepartner, IReadOnlyList<StammbaumKnoten> Kinder);
 
 /// <summary>Was ein Eintrag der Hauschronik erzählt (bestimmt Farbe und Zeichen in der Oberfläche). Steht im Spielstand als Name – neue Werte kommen hinten dazu.</summary>
-public enum Chronikart { Gruendung, Geburt, Heirat, Tod, Erbe, Amt, Geheimnis, Entscheidung, Sonstiges, Brand }
+public enum Chronikart { Gruendung, Geburt, Heirat, Tod, Erbe, Amt, Geheimnis, Entscheidung, Sonstiges, Brand, Urteil }
 
 /// <summary>Ein Eintrag der Hauschronik. <paramref name="Person"/> ist die Personennummer, wenn eine Person im Mittelpunkt steht (Porträt, Klick).</summary>
 public sealed record Chronikeintrag(int Jahr, Chronikart Art, string Text, int? Person);
@@ -105,7 +105,7 @@ public sealed partial class Familienbuch
     /// Die Hauschronik, das neueste Jahr zuerst. Sie entsteht aus zwei Quellen, beide dauerhaft:
     /// <list type="bullet">
     /// <item>den Personen selbst – Geburt, Tod, Erbfolge (Todesjahr eines früheren Oberhaupts, Nachfolger) und der Anfang des Hauses;</item>
-    /// <item>der gespeicherten Chronik des Hauses (<see cref="Familie.Hauschronik"/>): Heirat, Amt und Stand, Geheimnis, Brand, Entscheidungen mit Folgen.</item>
+    /// <item>der gespeicherten Chronik des Hauses (<see cref="Familie.Hauschronik"/>): Heirat, Amt und Stand, Geheimnis, Brand, Entscheidungen mit Folgen, Urteile gegen das Haus.</item>
     /// </list>
     /// Vertrauliche Einträge (<see cref="Hauschronikeintrag.Vertraulich"/>) stehen nur für <paramref name="betrachter"/> = das Haus selbst darin.
     /// </summary>
