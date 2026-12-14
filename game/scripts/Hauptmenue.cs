@@ -143,6 +143,7 @@ public partial class Hauptmenue : Node
             NeuePartieOeffnen();
             Zeigen(_neu);
         }
+        if (editorSchritt > 0 && OS.GetCmdlineUserArgs().Contains("--editorohnestadt=1")) GetNode<Stadtansicht>("%Stadt").OhneHintergrund = true; // nur für Messungen: keine Stadt hinter dem Editor
         if (editorSchritt > 0) // --charaktereditor=1|2 (Bildschirmfotos und Klicktest)
         {
             _startoptionenGenutzt = true;
