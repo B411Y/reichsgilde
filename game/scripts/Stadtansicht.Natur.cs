@@ -46,7 +46,11 @@ public partial class Stadtansicht
             else
             {
                 LaubMelden(netz);
-                if (IstOriginalBaum(datei)) BaumNetzFassen(netz, knoten); // Originalbäume: Wind und Jahreszeit im Shader (Stadtansicht.Baeume.cs)
+                if (datei == "natur/natur_buesche" || (IstBodenDatei(datei) && knoten.StartsWith("Gras", StringComparison.Ordinal)))
+                    _oberflaeche?.PflanzenNetzVormerken(netz);
+                else if (IstBodenDatei(datei) && knoten.StartsWith("KitGras", StringComparison.Ordinal))
+                    _oberflaeche?.PflanzenNetzVormerken(netz, kopie => BaumWindStoffe(kopie, halme: true));
+                else if (IstOriginalBaum(datei)) BaumNetzFassen(netz, knoten); // Originalbäume: Wind und Jahreszeit im Shader (Stadtansicht.Baeume.cs)
                 else if (IstBaumDatei(datei) && datei.Contains("kit")) BaumWindStoffe(netz); // die Kit-Bäume wiegen sich im Wind (baum_wind.gdshader)
             }
         }
@@ -92,6 +96,9 @@ public partial class Stadtansicht
                 if (!zellen.TryGetValue(zelle, out var liste)) zellen[zelle] = liste = new();
                 liste.Add(lage);
             }
+            // Auch Karten ohne Felspinsel (z. B. Köln) streuen Felsbrocken und Findlinge.
+            var streufels = datei == "natur/natur_kit_steine" && knoten.StartsWith("KitFels", StringComparison.Ordinal)
+                ? StreufelsStoff(netz) : null;
             foreach (var ((zx, zz), liste) in zellen.OrderBy(z => z.Key.Item1).ThenBy(z => z.Key.Item2))
             {
                 if (IstOriginalBaum(datei)) // nah und fern, nach Zoom umgeschaltet (Stadtansicht.Baeume.cs)
@@ -100,8 +107,20 @@ public partial class Stadtansicht
                     if (nahTeil is not null && EgoNaturArt(datei) != EgoFormArt.Keine) _egoNaturTeile.Add((nahTeil, datei));
                     continue;
                 }
-                var vielfach = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = netz, InstanceCount = liste.Count };
-                for (var i = 0; i < liste.Count; i++) vielfach.SetInstanceTransform(i, liste[i]);
+                var vielfach = new MultiMesh
+                {
+                    TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = netz,
+                    UseCustomData = streufels is not null, InstanceCount = liste.Count,
+                };
+                for (var i = 0; i < liste.Count; i++)
+                {
+                    vielfach.SetInstanceTransform(i, liste[i]);
+                    if (streufels is null) continue;
+                    var ort = liste[i].Origin;
+                    var n = BodenNormale(ort.X, ort.Z);
+                    var schicht = BodenRaster?.Textur(ort.X, ort.Z) ?? Bodentextur.Wiese;
+                    vielfach.SetInstanceCustomData(i, new Color(n.X, n.Y, n.Z, (int)schicht));
+                }
                 // Bäume und Büsche haben eine kahle Fassung „<Name>_Winter“ (Tanne, Ginster und Wacholder nicht): im Winter tauscht JahreszeitSetzen das Netz
                 if ((IstBaumDatei(datei) || datei is "natur/natur_buesche") && NaturNetz(datei, knoten + "_Winter", pflicht: false) is { } winter)
                 {
@@ -110,10 +129,11 @@ public partial class Stadtansicht
                 }
                 var teil = new MultiMeshInstance3D
                 {
-                    Name = $"{knoten}_{zx}_{zz}",
+                    Name = $"{knoten}_{zx}_{zz}", MaterialOverride = _felsrandAn ? streufels : null,
                     Multimesh = vielfach,
                     CastShadow = IstBodenDatei(datei) ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On,
                 };
+                if (streufels is not null) _streufelsen.Add((teil, streufels));
                 natur.AddChild(teil);
                 if (EgoNaturArt(datei) != EgoFormArt.Keine) _egoNaturTeile.Add((teil, datei)); // für die Kollision der Ego-Perspektive (Stadtansicht.EgoHindernisse.cs)
                 NaturDetailMelden(teil, datei); // Natur-Dichte und Sichtweite der Feinheiten (Stadtansicht.Grafik.cs)
@@ -273,10 +293,10 @@ public partial class Stadtansicht
     /// Krone schwankt, Blätter und Nadeln flattern (Stärke aus <c>wetter_wind</c>, je Baum eigene Phase aus dem Ort). Nur je Netz einmal (das Netz ist zwischengespeichert).
     /// Die Höhe des Baums im Modell steuert, wie viel von der Krone schwankt.
     /// </summary>
-    private void BaumWindStoffe(Mesh netz)
+    private void BaumWindStoffe(Mesh netz, bool halme = false)
     {
         var shader = GD.Load<Shader>("res://assets/shader/baum_wind.gdshader");
-        var hoehe = Mathf.Max(netz.GetAabb().End.Y, 1f);
+        var hoehe = Mathf.Max(netz.GetAabb().End.Y, halme ? 0.1f : 1f);
         for (var i = 0; i < netz.GetSurfaceCount(); i++)
         {
             if (netz.SurfaceGetMaterial(i) is not BaseMaterial3D quelle) continue;
@@ -292,6 +312,7 @@ public partial class Stadtansicht
             m.SetShaderParameter("eckenfarbe", quelle.VertexColorUseAsAlbedo);
             m.SetShaderParameter("eckenfarbe_srgb", quelle.VertexColorIsSrgb);
             m.SetShaderParameter("hoehe", hoehe);
+            if (halme) m.SetShaderParameter("halme", true);
             m.SetShaderParameter("flattern", quelle.Transparency == BaseMaterial3D.TransparencyEnum.AlphaScissor ? 1f : 0f); // Blätter und Nadeln
             netz.SurfaceSetMaterial(i, m);
             if (!_baumWindStoffe.TryGetValue(quelle, out var liste)) _baumWindStoffe[quelle] = liste = new();

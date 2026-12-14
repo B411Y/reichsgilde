@@ -10,6 +10,9 @@ render_mode cull_disabled;   // Die Modelle aus Blender sind doppelseitig (wie f
 // Wetter (PR #195): Laub im Wind, Schnee auf Dächern, Nässe – nur die drei markierten Stellen unten
 #include "res://assets/shader/wetter.gdshaderinc"
 
+#include "res://assets/shader/fremd/wind.gdshaderinc"
+uniform float pflanzenhoehe = 0.0; // nur Büsche und Grasbüschel der Karte
+
 // Grundfarbe: aus dem alten Material (farbe), mal der Eckenfarbe der GLB (Material „Farben“ und „Figur“).
 uniform vec4 farbe : source_color = vec4(1.0);
 uniform bool eckenfarbe = false;
@@ -137,7 +140,9 @@ void vertex() {
 	v_bib = art_aus_uv ? code / 16 - 1 : -1;
 	v_zone = int(round(UV.x));
 	v_reihen = zonen ? 0 : int(round(UV.x));   // 1: Dachfläche ohne Modellreihen (bausteine.py, Netz.objekt) – der Shader zeichnet sie
-	if (v_art == 8 && !zonen) VERTEX += wetter_laub(VERTEX, welt, MODEL_MATRIX, TIME); // Wetter: Laub im Wind
+	if (pflanzenhoehe > 0.0 && s1_effekte.z > 0.0) {
+		VERTEX += pflanzenwind(VERTEX, welt, MODEL_MATRIX, pflanzenhoehe, TIME);
+	} else if (v_art == 8 && !zonen) VERTEX += wetter_laub(VERTEX, welt, MODEL_MATRIX, TIME); // Wetter: Laub im Wind
 }
 
 // Ein Wert der Schicht: (Wert − 128) / 127, also −1 … 1 mit 0 bei 128. Mit den Ableitungen von außen (textureGrad), denn gelesen
