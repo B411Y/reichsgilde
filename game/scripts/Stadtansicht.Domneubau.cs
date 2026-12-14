@@ -227,6 +227,7 @@ public partial class Stadtansicht
         DomKoelnAussenZeigen(false); // Köln: die ganze Außenhülle weg, die Halle steht allein (Stadtansicht.Domkoeln.cs)
         var auge = wurzel.FindChild("Blick_Auge", true, false) as Node3D;
         NeubauKameraSetzen(auge, wurzel.FindChild("Blick_Ziel", true, false) as Node3D);
+        DomBlickOption(wurzel);
         GD.Print($"[domneu] Domschiff im Haus, Kamera {(auge is null ? "ohne Anker" : _raumKamera.GlobalPosition.ToString("0.00"))}");
     }
 }

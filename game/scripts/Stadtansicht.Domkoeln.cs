@@ -57,6 +57,31 @@ public partial class Stadtansicht
         _ => (null, false),
     };
 
+    /// <summary>
+    /// Startoption <c>--domblick=x,y,z,zx,zy,zz</c> (Prüfhilfe für Bilder): Die Raumkamera im Dom steht an diesem Ort und sieht auf dieses Ziel
+    /// (Meter im Raum des Doms, Godot-Achsen: x rechts, y oben, z zum Portal; Westportal = 0,1.7,15.1).
+    /// </summary>
+    private void DomBlickOption(Node3D wurzel)
+    {
+        if (NeubauOption("--domblick") is not { Length: > 0 } text)
+        {
+            // Köln: Blick aus der Turmhalle ein Stück tiefer als der Anker „Blick_Ziel“ (Konzept: Schwelle, Altar und obere Chorfenster zugleich im Bild)
+            if (_domKoelnAussen.Count > 0 && wurzel.FindChild("Blick_Auge", true, false) is Node3D auge)
+            {
+                _raumKamera.LookAtFromPosition(auge.GlobalPosition, wurzel.ToGlobal(new Vector3(0, DomKoelnBlickHoehe, -8)), Vector3.Up);
+                _neubauBlickGrund = _raumKamera.GlobalTransform;
+            }
+            return;
+        }
+        var w = text.Split(',').Select(t => float.TryParse(t, System.Globalization.CultureInfo.InvariantCulture, out var f) ? f : 0f).ToArray();
+        if (w.Length != 6) return;
+        _raumKamera.LookAtFromPosition(wurzel.ToGlobal(new Vector3(w[0], w[1], w[2])), wurzel.ToGlobal(new Vector3(w[3], w[4], w[5])), Vector3.Up);
+        _neubauBlickGrund = _raumKamera.GlobalTransform;
+    }
+
+    /// <summary>Höhe des Blickziels im Chor (Meter) beim Eintritt im Westportal.</summary>
+    private const float DomKoelnBlickHoehe = 2.4f;
+
     private readonly List<Node3D> _domKoelnAussen = new();
     private StandardMaterial3D? _domKoelnRelief;   // Material der Relieftafeln (eigene Kopie mit Höhenkarte)
 
