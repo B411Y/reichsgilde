@@ -33,6 +33,7 @@ public partial class BetriebsUebersicht : VBoxContainer
     private readonly List<string> _waren = new();
     private Label _angaben = null!;
     private Button _hinein = null!;
+    private Button _einrichten = null!;
     private Button _mehrKnopf = null!;
     private BetriebsVerwaltung _verwaltung = null!;
     private string? _behebenTafel;
@@ -98,9 +99,9 @@ public partial class BetriebsUebersicht : VBoxContainer
                                TooltipText = "Drinnen: Produktion, Personal, Lager, Karren und Einrichtung (auch Doppelklick aufs Haus)" };
         _hinein.Pressed += () => { if (_betrieb is not null) HineinGewuenscht?.Invoke(_betrieb, null); };
         knoepfe.AddChild(_hinein);
-        var einrichten = new Button { Text = "Einrichtung", FocusMode = FocusModeEnum.None, TooltipText = "Der Talentbaum der Einrichtung: Werkzeug, Lager, Schutz und Personal kaufen" };
-        einrichten.Pressed += () => { if (_betrieb is not null) EinrichtungGewuenscht?.Invoke(_betrieb); };
-        knoepfe.AddChild(einrichten);
+        _einrichten = new Button { Text = "Einrichtung", FocusMode = FocusModeEnum.None, TooltipText = "Der Talentbaum der Einrichtung: Werkzeug, Lager, Schutz und Personal kaufen" };
+        _einrichten.Pressed += () => { if (_betrieb is not null) EinrichtungGewuenscht?.Invoke(_betrieb); };
+        knoepfe.AddChild(_einrichten);
         _mehrKnopf = new Button { Text = "…", ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(44, 0),
                                   TooltipText = "Mehr: Auskünfte und weitere Verwaltung des Betriebs" };
         _mehrKnopf.Toggled += an => _verwaltung.Visible = an && _betrieb is not null;
@@ -197,6 +198,7 @@ public partial class BetriebsUebersicht : VBoxContainer
         if (!Visible || _betrieb is not { } b || _simulation?.Wirtschaft is not { } w) return;
         var waehrung = w.Daten.Allgemein.Waehrung;
         var innen = _hatInnenansicht(b);
+        _einrichten.Visible = w.Werkstaetten.KannEinrichtung(b) && w.Werkstaetten.Daten?.EinrichtungFuer(b.Artdaten.Beruf).Count > 0;
 
         var (_, lang, warnung, tafel) = Zustand(b);
         var zustand = (warnung ? "⚠ " : "✔ ") + lang;
