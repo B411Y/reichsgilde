@@ -157,6 +157,8 @@ public partial class KopfVorschau : SubViewportContainer
             Binden("mouthRight", p => Math.Max(0, -p.MundX));
             Binden("mouthSmileLeft", p => p.LaechelnLinks);
             Binden("mouthSmileRight", p => p.LaechelnRechts);
+            Binden("eyeSquintLeft", p => p.EngeLinks);
+            Binden("eyeSquintRight", p => p.EngeRechts);
             Binden("cheekSquintLeft", p => p.WangeLinks);
             Binden("cheekSquintRight", p => p.WangeRechts);
             foreach (var seite in new[] { "Left", "Right" })
@@ -166,7 +168,6 @@ public partial class KopfVorschau : SubViewportContainer
                 Binden("browDown" + seite, p => p.BrauenTief);
                 Binden("mouthFrown" + seite, p => p.MundwinkelTief);
                 Binden("eyeWide" + seite, p => p.Weite);
-                Binden("eyeSquint" + seite, p => p.Enge);
             }
         }
 
