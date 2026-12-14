@@ -40,6 +40,8 @@ vec3 oklab_zu_lin(vec3 c) {
 		-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
 }
 
+#include "res://assets/shader/kopf_hals.gdshaderinc"
+
 void fragment() {
 	vec3 alb = texture(albedo_bild, UV).rgb;
 	vec3 mk = texture(hautmaske, UV).rgb;
