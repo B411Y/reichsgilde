@@ -5,23 +5,25 @@ namespace Reichsgilde.Core.Gefahren;
 
 internal sealed partial class Loeschweg
 {
+    private const double Brunnenrand = 0.03;
+
     internal IEnumerable<Wasserquelle> Quellen()
     {
         foreach (var g in _karte.Gebaeude)
         {
             Kartenort Anker(double x, double z)
             {
-                var d = Kartengeometrie.Dreh(x * g.Massstab, z * g.Massstab, g.Drehung);
+                var d = Kartengeometrie.Dreh(x, z, g.Drehung);
                 return new(g.Punkt[0] + d.X, g.Punkt[1] + d.Z);
             }
-            if (g.Katalog == Ziehbrunnen)
-                yield return new(Wasserquellenart.Ziehbrunnen, g.Kennung, 0, Anker(0, 1.30));
+            if (g.Katalog == Ziehbrunnen && g.Baustein?.Groesse is { Length: 2 } mass)
+                yield return new(Wasserquellenart.Ziehbrunnen, g.Kennung, 0, Anker(0, mass[1] / 2 * g.Massstab + Koerper + Brunnenrand));
             if (g.Katalog != Stadtkarte.MarktKatalog) continue;
             // Die Vorderseite bleibt für den Trog frei. An den anderen Seiten am Beckenrand stehen.
             for (var i = 1; i < 16; i++)
             {
                 var p = Kartengeometrie.Dreh(0, MarktRadius + 0.55, i * 360.0 / 16);
-                yield return new(Wasserquellenart.Marktbrunnen, g.Kennung, i, Anker(p.X, p.Z));
+                yield return new(Wasserquellenart.Marktbrunnen, g.Kennung, i, Anker(p.X * g.Massstab, p.Z * g.Massstab));
             }
         }
 

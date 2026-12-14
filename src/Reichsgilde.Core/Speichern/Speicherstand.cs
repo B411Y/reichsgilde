@@ -367,12 +367,18 @@ public sealed record BlitzStand
     public Dictionary<string, long>? Instand { get; init; }
 }
 
+// Feldnamen sind Speicherformat. Die Regeln der Kette stehen einmal in den Wirtschaftsdaten der Partie.
+public sealed record LoeschortStand(double X, double Z);
+public sealed record KettenplatzStand(LoeschortStand Voll, LoeschortStand Leer);
+public sealed record WasserquelleStand(Reichsgilde.Core.Gefahren.Wasserquellenart Art, string Kennung, int Kantenindex, LoeschortStand Ort);
+public sealed record LoeschplanStand(WasserquelleStand Quelle, List<LoeschortStand> Weg, List<KettenplatzStand> Plaetze, double Traegerweg);
+
 /// <summary>Ein Einschlag: Zeit, Ziel (Betrieb per Name, Bewohner per Kontonummer), Schwere und Ursache.</summary>
 public sealed record BlitzeinschlagStand
 {
     /// <summary>Fehlt bei alten Bränden, Übersprüngen und ohne erreichbares Wasser. Keine nachträgliche Schadensänderung.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Reichsgilde.Core.Gefahren.Loeschplan? Kette { get; init; }
+    public LoeschplanStand? Kette { get; init; }
 
     public long Minute { get; init; }
     public long BrandEnde { get; init; }

@@ -44,7 +44,7 @@ internal sealed partial class Loeschweg
                     var d = Kartengeometrie.Dreh(j * 3, tiefe / 2 + abstand, haus.DrehungGrad + 90 * i);
                     return new(haus.X + d.X, haus.Z + d.Z);
                 }
-                var p = Vor(1.6);
+                var p = Vor(_daten.Schuettabstand);
                 if (Frei(Vor(Koerper), p)) yield return p;
             }
         }
@@ -102,12 +102,15 @@ internal sealed partial class Loeschweg
     // endet die Doppelreihe. Dann übernehmen Träger bis zum letzten sicheren Platzpaar.
     internal Loeschplan Aufstellen(Wasserquelle quelle, List<Kartenort> weg)
     {
-        const double abstand = 1.05, halb = 2.1 / 2, achse = 0.6;
+        var abstand = _daten.Abstand;
+        var halb = _daten.Mindestbreite / 2;
+        var achse = _daten.Reihenabstand / 2;
+        var abschnitte = _daten.PlaetzeJeReihe - 1;
         var laenge = 0.0;
         for (var i = 1; i < weg.Count; i++) laenge += weg[i - 1].Abstand(weg[i]);
         var paare = new List<Kettenplatz>();
-        var anzahl = Math.Min(24, (int)Math.Round(laenge / abstand));
-        var schritt = anzahl == 0 ? 0 : Math.Min(24 * abstand, laenge) / anzahl;
+        var anzahl = Math.Min(abschnitte, (int)Math.Round(laenge / abstand));
+        var schritt = anzahl == 0 ? 0 : Math.Min(abschnitte * abstand, laenge) / anzahl;
         var ende = weg.Count - 1;
         var schon = 0.0;
         for (var i = 0; i <= anzahl && ende > 0; i++)
@@ -127,9 +130,13 @@ internal sealed partial class Loeschweg
             if (paare.Count > 0)
             {
                 var alt = paare[^1];
-                // Die 2,1 m gelten quer zur Reihe. Längs darf der Schöpfer direkt am Brunnen stehen.
+                // Die Mindestbreite gilt quer zur Reihe. Längs darf der Schöpfer direkt am Brunnen stehen.
                 Kartenort Rand(Kartenort innen, Kartenort aussen) => Zwischen(innen, aussen, (halb + achse) / (2 * achse));
-                bool Passt(Kartenort x, Kartenort y) => x.Abstand(y) is >= 0.8 and <= 1.2 && Frei(x, y);
+                bool Passt(Kartenort x, Kartenort y)
+                {
+                    var meter = x.Abstand(y);
+                    return meter >= _daten.AbstandMin && meter <= _daten.AbstandMax && Frei(x, y);
+                }
                 if (!Passt(alt.Voll, paar.Voll) || !Passt(alt.Leer, paar.Leer) ||
                     !Frei(Rand(alt.Leer, alt.Voll), Seitlich(halb), 0) ||
                     !Frei(Rand(alt.Voll, alt.Leer), Seitlich(-halb), 0)) break;
@@ -144,13 +151,13 @@ internal sealed partial class Loeschweg
         }
         paare.Reverse();
         var rest = laenge - (paare.Count - 1) * schritt;
-        return new(quelle, weg.AsReadOnly(), paare.AsReadOnly(), rest < 1e-6 ? 0 : rest);
+        return new(quelle, weg.AsReadOnly(), paare.AsReadOnly(), rest < 1e-6 ? 0 : rest, _daten);
     }
 
     private bool Breit(Kartenort p)
     {
         foreach (var weg in _karte.Wege)
-            if (weg.BreiteWirksam < 2.1 && weg.Abstand(p.X, p.Z) <= weg.BreiteWirksam / 2)
+            if (weg.BreiteWirksam < _daten.Mindestbreite && weg.Abstand(p.X, p.Z) <= weg.BreiteWirksam / 2)
                 return false;
         return true;
     }

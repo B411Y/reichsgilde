@@ -12,6 +12,7 @@ internal sealed partial class Loeschweg
     private const double MarktRadius = 2.8;
     private const double Koerper = 0.22;
     private readonly Stadtkarte _karte;
+    private readonly EimerketteDaten _daten;
     private readonly List<Sperre> _sperren = new();
     private readonly List<Kartenort> _knoten = new();
     private readonly List<(Kartenort Mitte, double Radius)> _brunnen = new();
@@ -54,9 +55,10 @@ internal sealed partial class Loeschweg
             _knoten.AddRange((haus with { Breite = haus.Breite + 0.64, Tiefe = haus.Tiefe + 0.64 }).Ecken());
     }
 
-    internal Loeschweg(Stadtkarte karte, Bauwesen? bau = null, bool toreZu = false, bool klappeOffen = false)
+    internal Loeschweg(Stadtkarte karte, EimerketteDaten daten, Bauwesen? bau = null, bool toreZu = false, bool klappeOffen = false)
     {
         _karte = karte;
+        _daten = daten;
         _klappeOffen = klappeOffen;
         _bruecken = karte.Wasserplan.Bruecken.Where(b => b.Quert).ToArray();
         foreach (var g in karte.Gebaeude)
@@ -110,7 +112,7 @@ internal sealed partial class Loeschweg
     private static Hausflaeche Haus(Bauwesen bau, Grundstueck g) =>
         g.Kennung is null ? bau.OhneVorplatz(Bauwesen.RechteckVon(g)).Flaeche : bau.Flaeche(g);
 
-    internal static Loeschplan? Planen(Stadtwirtschaft w, Blitzziel ziel, long minute)
+    internal static Loeschplan? Planen(Stadtwirtschaft w, Blitzziel ziel, long minute, EimerketteDaten daten)
     {
         var karte = w.Karte!;
         var haus = karte.GebaeudeMit(ziel.Kennung) is { } g ? Flaeche(g) : null;
@@ -119,7 +121,7 @@ internal sealed partial class Loeschweg
         if (ziel.Kennung.StartsWith("grundstueck:", StringComparison.Ordinal) &&
             w.Bauen.Grundstuecke.FirstOrDefault(p => "grundstueck:" + p.Nummer.ToString(Zahlenformat.Deutsch) == ziel.Kennung) is { } gs)
             haus = Haus(w.Bauen, gs);
-        var weg = new Loeschweg(karte, w.Bauen, w.Daten.Logistik.Tore?.IstZu(new Spielzeit(minute)) == true, w.Klappbruecke.IstOffen(minute));
+        var weg = new Loeschweg(karte, daten, w.Bauen, w.Daten.Logistik.Tore?.IstZu(new Spielzeit(minute)) == true, w.Klappbruecke.IstOffen(minute));
         return weg.Suchen(haus ?? new(ziel.X, ziel.Z, 2 * ziel.HalbX, 2 * ziel.HalbZ, 0));
     }
 
@@ -132,7 +134,7 @@ internal sealed partial class Loeschweg
         return false;
     }
 
-    private bool Frei(Kartenort a, Kartenort b, double luft = Koerper)
+    internal bool Frei(Kartenort a, Kartenort b, double luft = Koerper)
     {
         var feld = _karte.Kartengrenzen.Spielfeld;
         if (!feld.Enthaelt(a) || !feld.Enthaelt(b)) return false;
