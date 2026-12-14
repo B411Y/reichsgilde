@@ -10,7 +10,7 @@ namespace Reichsgilde.Core.Tests;
 /// <summary>
 /// Paket 3 der Dome (12.12.2026): Die Greybox trägt den katholischen Neubau-Dom als Gebäude der Karte (Katalog <c>dom_katholisch</c>, 20 × 38 m)
 /// statt des alten Doms (12,5 × 30,2 m mit Versatz) – Nutzer 23.11.2026: „Flächen vergrößern statt stauchen, außen fest je Karte“. Dazu die
-/// Blitz-Daten der beiden Neubau-Dome (Datenversion 107). Den Baustein tauscht <see cref="Kartenentwurf.BausteinSetzen"/> (<c>BausteinTauschTests</c>).
+/// Blitz-Daten der beiden Neubau-Dome (seit Datenversion 107). Den Baustein tauscht <see cref="Kartenentwurf.BausteinSetzen"/> (<c>BausteinTauschTests</c>).
 /// </summary>
 static class GreyboxDomTests
 {
@@ -58,7 +58,7 @@ static class GreyboxDomTests
         yield return ("Greybox-Dom: Blitz-Daten – beide Neubau-Dome so hoch wie der alte Dom und Stadtbau der Art Dom (Datenversion 107); der Dom der Greybox ist für das Blitzwesen der Dom", () =>
         {
             var b = Daten.Value.Blitz!;
-            Pruefe.Gleich(107, Daten.Value.Version);
+            Pruefe.Gleich(108, Daten.Value.Version);
             foreach (var kennung in new[] { "dom_katholisch", "dom_evangelisch" })
             {
                 Pruefe.Wahr(Katalog.Value.Finde(kennung) is { Art: Bausteinart.Sonderbau, Groesse: [20, 38] }, kennung + " im Katalog");

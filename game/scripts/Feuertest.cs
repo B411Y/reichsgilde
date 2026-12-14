@@ -108,6 +108,7 @@ public partial class Feuertest : Node
             var teile = arg.TrimStart('-').Split('=', 2);
             if (teile.Length == 2) _optionen[teile[0]] = teile[1];
         }
+        Fenster.StartoptionenAnwenden(_optionen);
         _tag = Option("feuertag", "0") == "1";
         if (float.TryParse(Option("feuerminute", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var minute)) _festeMinute = minute;
         if (float.TryParse(Option("feuertempo", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tempo) && tempo > 0f) _ablaufTempo = tempo;
@@ -515,10 +516,12 @@ public partial class Feuertest : Node
             u = (u.Quelle, u.Ziel, zunge, u.Text);
             _uebergreifen = u;
         }
-        u.Quelle.Setzen(BrandVerlauf.Rechnen(minute, BrennMinuten, GlimmMinuten));
+        var sonne = _sonne.GlobalBasis.Z.Normalized();
+        u.Quelle.Setzen(BrandVerlauf.Rechnen(minute, BrennMinuten, GlimmMinuten), sonne);
         // Das Nachbarhaus brennt ab der Sprungminute mit eigenem Ablauf (davor kein Feuer)
-        u.Ziel.Setzen(minute < SprungMinute ? new BrandStand(0f, 0f, 0f, 0f, "Anfang") : BrandVerlauf.Rechnen(minute - SprungMinute, BrennMinuten, GlimmMinuten));
-        u.Zunge!.Setzen((minute - (SprungMinute - Flammenzunge.Vorlauf)) / Flammenzunge.Vorlauf, (minute - SprungMinute) / Flammenzunge.Nachlauf);
+        u.Ziel.Setzen(minute < SprungMinute ? new BrandStand(0f, 0f, 0f, 0f, "Anfang") : BrandVerlauf.Rechnen(minute - SprungMinute, BrennMinuten, GlimmMinuten), sonne);
+        u.Zunge!.Visible = _zeigen;
+        u.Zunge.Setzen((minute - (SprungMinute - Flammenzunge.Vorlauf)) / Flammenzunge.Vorlauf, (minute - SprungMinute) / Flammenzunge.Nachlauf);
         u.Text.Text = $"Minute {minute:0}: " + (minute < SprungMinute - Flammenzunge.Vorlauf ? "brennt" : minute < SprungMinute ? "Zunge kündigt den Sprung an" : "Nachbar brennt seit " + (minute - SprungMinute).ToString("0"));
     }
 
@@ -613,6 +616,8 @@ public partial class Feuertest : Node
     private void ZeigenSetzen()
     {
         foreach (var f in _feuer) f.Visible = _zeigen;
+        foreach (var brand in _brandHaeuser) brand.Haus.Visible = _zeigen;
+        if (_uebergreifen is { } sprung) sprung.Quelle.Visible = sprung.Ziel.Visible = _zeigen;
         BeschriftungSetzen();
     }
 
@@ -653,7 +658,7 @@ public partial class Feuertest : Node
     {
         var kopf = _fackeln > 0
             ? $"Feuertest – Messung: {_fackeln} Fackeln{(_zeigen ? "" : " (ohne Feuer, nur Pfähle)")}"
-            : "Feuertest – so brennt es im Spiel (alle Grafikstufen): Flamme aus der Simulation, Rauch und Funken im Shader";
+            : "Feuertest – Gebäudebrand ab Mittel mit 3D-Flammen und Rauch";
         var paar = _fackeln > 0 ? "" : $"   {_paar + 1}: {Paare[_paar].Name}";
         _anzeige.Text = $"{kopf}\nSicht: {_sicht}{paar}   {(_tag ? "Tag" : "Nacht")}   Lichter: {(_licht ? "an" : "aus")}   Feuer: {(_zeigen ? "an" : "aus")}   Bilder/s: {fps:F0}";
     }
@@ -695,7 +700,7 @@ public partial class Feuertest : Node
         {
             var t = minute ?? _ablaufMinute;
             var stand = BrandVerlauf.Rechnen(t, BrennMinuten, GlimmMinuten);
-            haus.Setzen(stand);
+            haus.Setzen(stand, _sonne.GlobalBasis.Z.Normalized());
             if (minute is null) text.Text = $"Ablauf: {stand.Phase}, Minute {t:0} (Flamme {stand.Flamme:0.00}, Glut {stand.Glut:0.00})";
         }
     }

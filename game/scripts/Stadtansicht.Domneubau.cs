@@ -40,7 +40,10 @@ public partial class Stadtansicht
     /// </summary>
     private sealed record DomNeuMasse(Vector3 Klick, Vector3 Schild, (float X, float Z, float Kante, float Hoehe)[] Tuerme);
 
-    private static DomNeuMasse DomNeuMasseVon(string datei) => datei.EndsWith("dom_evangelisch")
+    private static DomNeuMasse DomNeuMasseVon(string datei) => datei.EndsWith("koelner_dom")
+        // Köln (Stadtansicht.Domkoeln.cs): Klickfläche und Schild wie bei der Greybox (Mitte 3,775 m vor dem Ursprung); Chor und Türme als Zusatzflächen unten
+        ? new DomNeuMasse(new Vector3(12.4f, 32, 13.6f), new Vector3(0, 46, -4.425f), Array.Empty<(float X, float Z, float Kante, float Hoehe)>())
+        : datei.EndsWith("dom_evangelisch")
         // belegte Fläche 18,2 × 37,9 m (Langhaus, Achteck, Chor, Vorhalle), Zeltdach des Achtecks 23,6 m; ein runder Turm (6,9 m) vorn links, 31,4 m mit Knauf
         ? new DomNeuMasse(new Vector3(18.2f, 24, 37.9f), new Vector3(-5.6f, 35, 15.5f), new[] { (-5.6f, 15.5f, 6.9f, 31.4f) })
         // Langhaus 15,8 m breit, Querhaus 18,8 m, 35 m lang, Türme 5,6 × 5,6 m vorn, 42 m mit Kreuz
@@ -69,7 +72,8 @@ public partial class Stadtansicht
     /// <summary>Blickrichtung eines Ankers im „InteriorRoot“ (Drehung um die Hochachse, 0 = Norden wie bei allen Plätzen).</summary>
     private static float DomNeuBlick(Node3D wurzel, Node3D anker) => (wurzel.GlobalTransform.AffineInverse() * anker.GlobalTransform).Basis.GetEuler().Y;
 
-    private void DomNeuBauen(Kartengebaeude g, string datei)
+    /// <param name="koeln">Der Kölner Dom: Hülle <c>gebaeude/koelner_dom</c> und Halle <c>koelner_dom_innen</c> (Stadtansicht.Domkoeln.cs), <paramref name="datei"/> nennt nur den Ordner der Halle.</param>
+    private void DomNeuBauen(Kartengebaeude g, string datei, bool koeln = false)
     {
         var lage = ModellLage(g);
         var p = lage.Origin;
@@ -77,8 +81,9 @@ public partial class Stadtansicht
         var basis = new Basis(Vector3.Up, drehung);
         var masse = DomNeuMasseVon(datei);
         var a = SonderbauAnlegen("Dom", string.IsNullOrEmpty(g.Name) ? "Dom" : g.Name, p, masse.Klick, basis * masse.Schild,
-            zoom: 32, reichweite: 17, raumansicht: true, drehung: drehung);
-        var huelle = ModellEinsetzen(datei, this, p, new ModellZustand(), "Dom");
+            zoom: koeln ? 24 : 32, reichweite: koeln ? 13 : 17, raumansicht: true, drehung: drehung);
+        if (koeln) ((Node3D)a.Aussenklick!.GetParent()).Position += basis * new Vector3(0, 0, 3.775f); // die Klickfläche wie bisher über der Mitte des Langhauses
+        var huelle = ModellEinsetzen(koeln ? g.Baustein?.Modell ?? DomKoelnHuelle : datei, this, p, new ModellZustand(), "Dom");
         if (huelle is null || Modell(datei + "_innen") is not { } szene)
         {
             GD.PushWarning($"Dom: {datei} oder der Innenraum fehlt.");
@@ -89,12 +94,14 @@ public partial class Stadtansicht
         FenstergruppeSetzen(huelle, Fenstergruppe.Kirche);
         a.Huelle = huelle.Wurzel;
         _domNeuHuelle = huelle.Wurzel;
-        // Stein in seiner eigenen Farbe: kein Putzton und keine Akzentfarbe aus dem Standort
-        foreach (var teil in huelle.Wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
-        {
-            teil.SetInstanceShaderParameter("plaster_tint", new Color(1, 1, 1));
-            teil.SetInstanceShaderParameter("accent_tint", new Color(1, 1, 1));
-        }
+        // Stein in seiner eigenen Farbe: kein Putzton und keine Akzentfarbe aus dem Standort (die Kölner Hülle hat ihr eigenes Material)
+        if (!koeln)
+            foreach (var teil in huelle.Wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+            {
+                teil.SetInstanceShaderParameter("plaster_tint", new Color(1, 1, 1));
+                teil.SetInstanceShaderParameter("accent_tint", new Color(1, 1, 1));
+            }
+        if (koeln) DomKoelnHuelleMerken(a, huelle.Wurzel, p, basis, drehung);
         foreach (var t in masse.Tuerme)
             a.ZusatzKlicks.Add(Klickflaeche("Dom", p + basis * new Vector3(t.X, t.Hoehe / 2, t.Z), new Vector3(t.Kante, t.Hoehe, t.Kante), drehung: drehung)); // die Türme
         a.Raeume.Add(new Raum(RaumDomschiff, "Domschiff", Vector3.Zero, new Vector3(5, 4, 6)));
@@ -105,13 +112,17 @@ public partial class Stadtansicht
         var raum = szene.Instantiate<Node3D>();
         raum.Name = "Raum_dom";
         wurzel.AddChild(raum);
-        NeubauEinkleiden(datei + "_innen", raum);
+        var domlicht = koeln ? new DomKoelnLicht() : null;
+        if (domlicht is not null) DomKoelnEinrichten(raum, domlicht); // Halle mit eigenen Materialien, Kirchenmöbel und Anker (Stadtansicht.Domkoeln.cs)
+        else NeubauEinkleiden(datei + "_innen", raum);
         // Farbiges Glas (Nutzer, 23.11.2026): dasselbe Butzenglas mit kräftigem blauviolettem Ton statt des grünlichen Waldglases; der Blick
         // hinaus bleibt (das Glas tönt das Bild dahinter nur)
+        // (Köln: Glas und Relief setzt DomKoelnEinrichten – die Scheiben der Halle haben keine Butzen-UV)
         _domNeuGlas ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/butzenglas.gdshader"), ResourceName = "Domglas" };
         _domNeuGlas.SetShaderParameter("glasfarbe", new Color(0.50f, 0.52f, 0.92f));
-        foreach (var glas in raum.FindChildren("Glas_*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
-            for (var i = 0; i < (glas.Mesh?.GetSurfaceCount() ?? 0); i++) glas.SetSurfaceOverrideMaterial(i, _domNeuGlas);
+        if (!koeln)
+            foreach (var glas in raum.FindChildren("Glas_*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+                for (var i = 0; i < (glas.Mesh?.GetSurfaceCount() ?? 0); i++) glas.SetSurfaceOverrideMaterial(i, _domNeuGlas);
         a.Innen?.QueueFree(); // die leere Bühne unter der Stadt wird nicht gebraucht
         a.Innen = wurzel;
         _domNeuInnen = wurzel;
@@ -119,25 +130,31 @@ public partial class Stadtansicht
         Vector3 Ort(Node3D anker) => DomNeuOrt(a, wurzel, anker);
 
         var messe = new bool[1];
-        // Licht: Grundlicht unter den Gewölben (ohne Schatten), zur Messe der Schein der Kerzen im Chor
-        foreach (var licht in raum.FindChildren("Licht_Raum_*", nameof(Node3D), true, false).OfType<Node3D>())
-            licht.AddChild(new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = 2.6f, OmniRange = 18f, ShadowEnabled = false });
+        // In Köln beleuchten Stadthimmel und Sonne die Halle. Punktlichter nur an den Dochten.
+        if (!koeln)
+            foreach (var licht in raum.FindChildren("Licht_Raum_*", nameof(Node3D), true, false).OfType<Node3D>())
+                licht.AddChild(new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = 2.6f, OmniRange = 18f, ShadowEnabled = false });
         // Portal von innen: führt hinaus wie die Haustür
         if (Anker("Tuer_Dom_Stadt") is { } tuer)
         {
             var flaeche = Klickflaeche(NeubauAusgang, wurzel.ToLocal(tuer.GlobalPosition), new Vector3(ExtraZahlKomma(tuer, "breite", 2.4f), ExtraZahlKomma(tuer, "hoehe", 3.6f), 0.5f), wurzel);
             a.Raumklicks.Add(flaeche);
         }
-        foreach (var kerze in raum.FindChildren("Feuer_Kerze_*", nameof(Node3D), true, false).OfType<Node3D>())
-            Kerzenflamme(a, Ort(kerze), () => messe[0], wurzel);
-
         // Einrichtung je Stadtglaube: die Netze des Modells und je ein Knoten für Figuren und Flammen
         var katholisch = new Node3D { Name = "Katholisch" };
         var evangelisch = new Node3D { Name = "Evangelisch" };
         wurzel.AddChild(katholisch);
         wurzel.AddChild(evangelisch);
-        foreach (var kerze in raum.FindChildren("Feuer_Altarkerze_*", nameof(Node3D), true, false).OfType<Node3D>())
-            Kerzenflamme(a, Ort(kerze), () => messe[0], katholisch);
+        if (!koeln)
+        {
+            void Docht(Node3D kerze, Node3D eltern) => Kerzenflamme(a, Ort(kerze), () => messe[0], eltern);
+            foreach (var kerze in raum.FindChildren("Feuer_Kerze_*", nameof(Node3D), true, false).OfType<Node3D>())
+                Docht(kerze, wurzel);
+            foreach (var kerze in raum.FindChildren("Feuer_Altarkerze_*", nameof(Node3D), true, false).OfType<Node3D>())
+                Docht(kerze, katholisch);
+            foreach (var kerze in raum.FindChildren("Anker_Abendmahlskerze_*", nameof(Node3D), true, false).OfType<Node3D>())
+                Docht(kerze, evangelisch);
+        }
         var teileKatholisch = new[] { Anker("Einrichtung_Katholisch"), Anker("Weihrauch"), katholisch };
         var teileEvangelisch = new[] { Anker("Einrichtung_Evangelisch"), evangelisch };
         var kreuz = Anker("Kreuz_Evangelisch");
@@ -155,7 +172,7 @@ public partial class Stadtansicht
         var pfarrer = InnenFigurBauen(a, pfarrerPlatz, FigurenBaukasten.Statist("Dom:Pfarrer", Volk.Mensch, false, "Prediger", Kopfbedeckung.Barett), "Stehen", "Stehen", eltern: evangelisch);
         a.Besucher.Add(bischof);
         a.Besucher.Add(pfarrer);
-        if (bischofAnker is not null)
+        if (!koeln && bischofAnker is not null)
             FeuerAnlegen(a, Ort(bischofAnker) + new Vector3(0, 2.6f, 0), null, lichtAn: 1.8f, lichtAus: 0.25f, an: () => messe[0], reichweite: 11);
 
         // Sitzplätze der Gemeinde aus den Ankern, vorn zuerst
@@ -170,7 +187,7 @@ public partial class Stadtansicht
         // Tafel über dem Mittelgang: scharf auch im Pixel-Look (wie die Schilder des Rathauses, RathausNeuTexteScharf)
         var tafel = new Label3D
         {
-            Position = new Vector3(0, 5.6f, 2), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true, FixedSize = true,
+            Position = koeln ? new Vector3(0, 5f, 8f) : new Vector3(0, 5.6f, 2), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true, FixedSize = true,
             PixelSize = SchildPixel, FontSize = 48, OutlineSize = 12, LineSpacing = 2,
             Modulate = new Color(1f, 0.93f, 0.72f), OutlineModulate = new Color(0.10f, 0.07f, 0.05f),
             TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic, RenderPriority = 10,
@@ -178,7 +195,7 @@ public partial class Stadtansicht
         wurzel.AddChild(tafel);
         _rathausNeuTexte.Add(tafel);
         a.Infotafel = tafel;
-        GD.Print($"[domneu] {datei}: {sitzplaetze.Count} Sitzplätze, Kanzel {(kanzel is null ? "fehlt" : "da")}, Portal {(Anker("Tuer_Dom_Stadt") is null ? "fehlt" : "da")}");
+        GD.Print($"[domneu] {datei}{(koeln ? " (Köln)" : "")}: {sitzplaetze.Count} Sitzplätze, Kanzel {(kanzel is null ? "fehlt" : "da")}, Portal {(Anker("Tuer_Dom_Stadt") is null ? "fehlt" : "da")}");
 
         a.Zustand = (zeit, arbeitszeit, aktiv) =>
         {
@@ -188,6 +205,8 @@ public partial class Stadtansicht
             foreach (var teil in teileEvangelisch) if (teil is not null) teil.Visible = zeigtEvangelisch;
             if (schranke is not null) schranke.Visible = istSimultan;
             if (kreuz is not null) kreuz.Visible = zeigtEvangelisch && !istSimultan; // in der Simultankirche steht das Retabel dahinter
+            domlicht?.Nachfuehren(Domlicht.Bei(_gezeigteStimmung?.Hell ?? 1f, _daemmerung, messe[0]),
+                zeigtKatholisch, istSimultan, _domKerzenschatten);
             bischof.Koerper.Visible = arbeitszeit;
             pfarrer.Koerper.Visible = arbeitszeit;
             // Zur Messe predigt der Pfarrer von der Kanzel.
@@ -212,8 +231,10 @@ public partial class Stadtansicht
         wurzel.Visible = true;
         wurzel.ProcessMode = ProcessModeEnum.Inherit;
         if (_domNeuHuelle?.FindChild("Scheiben", true, false) is Node3D scheiben) scheiben.Visible = false;
+        DomKoelnAussenZeigen(false); // Köln: die ganze Außenhülle weg, die Halle steht allein (Stadtansicht.Domkoeln.cs)
         var auge = wurzel.FindChild("Blick_Auge", true, false) as Node3D;
         NeubauKameraSetzen(auge, wurzel.FindChild("Blick_Ziel", true, false) as Node3D);
+        DomBlickOption(wurzel);
         GD.Print($"[domneu] Domschiff im Haus, Kamera {(auge is null ? "ohne Anker" : _raumKamera.GlobalPosition.ToString("0.00"))}");
     }
 }

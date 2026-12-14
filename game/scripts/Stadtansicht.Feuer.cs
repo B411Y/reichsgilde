@@ -7,7 +7,7 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Feuer in der Stadt (Phase 2 „Feuer und Flammen“, Teil der <c>partial class Stadtansicht</c>). Alle Flammen und aller Rauch sind <see cref="Feuer"/>-Knoten
-/// in der einen Fassung, die der Nutzer gewählt hat (Flipbook der Simulation, Rauch im Shader, für alle Grafikstufen gleich):
+/// in der einen Fassung, die der Nutzer gewählt hat (beim Gebäudebrand ab Mittel zusätzlich 3D-Volumen):
 /// <list type="bullet">
 /// <item><b>Kaminrauch</b>: Die Modelle haben (noch) keine Anker für Schornsteine; das Spiel findet sie selbst (<see cref="SchornsteineSuchen"/>: ein
 /// gemauerter Schaft mit quadratischem Kopf auf dem Dach, über dem nichts liegt) – einmal je Modelldatei. Knoten „Anker_Schornstein…“ im Modell gehen vor. Wohnhäuser heizen und kochen
@@ -596,10 +596,10 @@ public partial class Stadtansicht
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
 
     /// <summary>Brennt oder schwelt es dort gerade (nach dem Ausbruch zur Spielminute <paramref name="start"/>)? Nach einem Blitzschlag brennt es so lange, wie der Kern sagt.</summary>
-    private bool BrandLaeuft(long start, long jetzt) => jetzt >= start && jetzt < FlammenEnde(start) + GlimmMinuten;
+    private bool BrandLaeuft(string kennung, long start, long jetzt) => jetzt >= start && jetzt < FlammenEnde(kennung, start) + GlimmMinuten;
 
     /// <summary>Bis wann Flammen aus dem Haus schlagen, das zur Spielminute <paramref name="start"/> Feuer fing: nach einem Blitzschlag bis zum Ende im Kern, sonst <see cref="BrennMinuten"/>.</summary>
-    private long FlammenEnde(long start) => BlitzUm(start) is { } e ? e.BrandEnde : start + BrennMinuten;
+    private long FlammenEnde(string kennung, long start) => BlitzUm(kennung, start) is { } e ? e.BrandEnde : start + BrennMinuten;
 
     /// <summary>
     /// Zündet das Modell an (Auftrag „Feuer überall“): Flammen aus den Fenstern und aus dem Dach, Brandflecken und Glut auf dem Dach, Rauch, Funken und Licht;
@@ -615,13 +615,13 @@ public partial class Stadtansicht
             var (min, max) = ModellUmriss(modell.Wurzel);
             if (min.X > max.X) return;
         }
-        var blitz = BlitzUm(start) is not null; // Blitzschlag: mehr Fenster und Herde, größere Flammen
+        var blitz = BlitzUm(kennung, start) is not null; // Blitzschlag: mehr Fenster und Herde, größere Flammen
         var saat = kennung.Aggregate(17, (h, c) => h * 31 + c);
         var fenster = anker?.Fenster ?? FensterAnkerSuchen(modell, blitz ? 9 : 5, saat);
         var dach = anker?.Dach ?? DachAnkerSuchen(modell, blitz ? 10 : 7, saat, blitz ? 1.35f : 1f);
         var haus = Gebaeudebrand.Bauen(fenster, dach, saat);
         modell.Wurzel.AddChild(haus);
-        var brand = new Brand { Wurzel = haus, Start = start, FlammenEnde = FlammenEnde(start), Haus = haus };
+        var brand = new Brand { Wurzel = haus, Start = start, FlammenEnde = FlammenEnde(kennung, start), Haus = haus };
         _braende[kennung] = brand;
         GD.Print($"[feuer] Brand: {kennung} ab Spielminute {start} ({haus.Fenster} Fenster, {haus.Daecher} Dachstellen; Dach: {string.Join(", ", dach.Select(d => $"y {d.Punkt.Y:0.0} Neigung {Mathf.RadToDeg(Mathf.Acos(Mathf.Clamp(d.Normale.Normalized().Y, -1f, 1f))):0}°"))})");
     }
@@ -779,7 +779,7 @@ public partial class Stadtansicht
         _sabotageGesehen[b] = minuten;
         // Blitzschlag (Stadtansicht.Blitzbrand.cs): Der Kern kennt Beginn und Ende; nach dem Laden brennt ein laufendes Feuer weiter
         var blitz = BlitzBrandIn(b);
-        if (blitz is not null && !BrandLaeuft(blitz.Minute, jetzt)) blitz = null; // ein alter Blitz zählt nicht (ein Anschlag später im Jahr brennt mit eigener Dauer)
+        if (blitz is not null && !BrandLaeuft(b.Name, blitz.Minute, jetzt)) blitz = null; // ein alter Blitz zählt nicht (ein Anschlag später im Jahr brennt mit eigener Dauer)
         if (blitz is not null && !_braende.ContainsKey(b.Name)) neu = true;
         if (neu) BrandAnbringen(b.Name, modell, blitz?.Minute ?? jetzt);
         var russ = minuten > 0 || _braende.ContainsKey(b.Name);
@@ -826,7 +826,7 @@ public partial class Stadtansicht
                 GD.Print($"[feuer] Brand {kennung}: {stand.Phase} (Spielminute {jetzt}, Flamme {stand.Flamme:0.00}, Glut {stand.Glut:0.00})");
             }
             brand.Flammen = stand.Flamme > 0.02f;
-            brand.Haus?.Setzen(stand);
+            brand.Haus?.Setzen(stand, _sonne.GlobalBasis.Z.Normalized());
             // Der Brandschaden (Stadtansicht.Brandschaden.cs) wächst mit dem Brand: erst Ruß aufs Dach, dann verkohlen Holz und Wände – voll am Ende des Vollbrands
             if (brand.Wurzel.GetParent() is { } modellKnoten && _brandgrade.TryGetValue(modellKnoten.GetInstanceId(), out var grad))
                 grad.Setzen(BrandVerlauf.RussDach(t, brennMinuten), BrandVerlauf.Verkohlung(t, brennMinuten));

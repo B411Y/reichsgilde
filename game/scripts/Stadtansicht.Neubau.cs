@@ -774,6 +774,7 @@ public partial class Stadtansicht
         _neubauInnen = null;
         NeubauEindringlingeAn();
         RathausNeuEindringlingeZeigen(true);   // Rathaus: was in die Räume ragt, wieder einblenden (Stadtansicht.Rathausneubau.cs)
+        DomKoelnAussenZeigen(true);            // Kölner Dom: die Außenhülle wieder an (Stadtansicht.Domkoeln.cs)
         if (IsInstanceValid(wurzel))
         {
             wurzel.Visible = false;
