@@ -76,6 +76,7 @@ public partial class Stadtansicht
             if (!_baumStoffe.TryGetValue(schluessel, out var eintrag))
             {
                 var m = Baumjahr.Neu(quelle, hoehe);
+                if (art is "Hasel" or "Holunder" or "Weissdorn") m.SetShaderParameter("strauch", true);
                 Baumjahr.Jahr(m, art, zeit);
                 _baumStoffe[schluessel] = eintrag = (m, art);
             }
