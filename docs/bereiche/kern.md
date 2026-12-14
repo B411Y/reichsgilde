@@ -233,6 +233,15 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Tests | Neu `BartwahlTests` (Katalog, Regel, Ablehnungen Elb-Mann/Elbin/Menschenfrau/Halblingfrau, erlaubt Zwergin mit `zwergin_kurz` und `bartzopf`, Mann mit `zwergin_kurz`, Spielstand alt und neu). `Spielstandfelder.OhneEditorkopf` entfernt auch `Bart`/`Bartfarbe`. | 12.12.2026 |
 | Offen | (an darstellung) `zwergin_kurz` zeigt auf Werkstatt `zwergin_kurz_r4` (60 ist „alt, Runde 1“); bitte in H3/H5 bestätigen. Laut Werkstatt-Gedächtnis sind Halblingsbärte, Schnurrbart, Kinnbart und Zwerginnen-Kurzbart noch Entwurf; der Auftrag nennt sie abgenommen. | 12.12.2026 |
 
+### Hauschronik: Urteile (C-1, 14.12.2026, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auftrag | Nutzer „C1 Empfehlung“: dauerhafte Hauschronik je Haus (Vorhaben a aus der Fragenrunde Charaktersystem Teil 3). Befund: Sie ist seit Datenversion 83 gebaut und gemergt (`Familienbuch.Hauschronik.cs`, Familienbuch-Reiter „Chronik“): Hochzeit, Geburt, Tod, Erbfolge, Amt gewonnen/verloren, Standesaufstieg, Geheimnis entdeckt/bloßgestellt, Entscheidung mit Folgen, Brand; eigener Abschnitt im Spielstand, alte Stände ergänzen sie aus dem Verlauf. | 14.12.2026 |
+| Umfang (Frage 2) | Empfehlung umgesetzt: Von der empfohlenen Liste fehlte nur „Urteil gegen das Haus“. Neu `Chronikart.Urteil` (ans Ende der Aufzählung): Ein Schuldspruch am Gerichtstag (`Stadtgericht.Gerichtstag`) trägt „Das Stadtgericht verurteilt … wegen …: Buße …, Pranger …“ beim Beklagten ein, Person das Oberhaupt, öffentlich (wie die Meldung), Wichtigkeit 2 wie ein Geheimnis. Ein Freispruch und der Kläger bekommen keinen Eintrag. Obergrenze bleibt 400 je Haus (Daten, seit Version 83; die Empfehlung „etwa 200“ war ohne Kenntnis davon geschrieben). | 14.12.2026 |
+| Spielstand | Kein neues Format: Die Art steht als Text im Spielstand; alte Stände laden unverändert (sie haben nur keine Urteile). Wer einen neuen Stand in einem alten Spiel lädt, scheitert am unbekannten Wert – Spielstände gelten nur vorwärts. Alte Stände von vor der Chronik ergänzen Urteile nicht aus dem Verlauf. Keine Datenversion, keine Wirkung auf die Wirtschaft (die Simulation liest die Chronik nie). | 14.12.2026 |
+| Oberfläche | Offen-Punkt in `oberflaeche.md`: Bezeichnung „Urteil“ und Farbe in `FamilienAnzeige` (bis dahin „Ereignis“). | 14.12.2026 |
+| Tests | Neu `HauschronikUrteilTests` (Schuldspruch: Jahr, Oberhaupt, Text, öffentlich, nicht beim Kläger, übersteht Speichern; Freispruch: kein Eintrag). | 14.12.2026 |
 ### Blitzhöhen Kölner Rathaus und Dom (K-1, Datenversion 108, PR #…)
 
 | Thema | Entscheidung | Datum |
