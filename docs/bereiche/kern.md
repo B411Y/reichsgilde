@@ -120,6 +120,25 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt dort).
 
+### Eimerkette und Blitzschaden (14.12.2026, Datenversion 109, PR #…)
+
+Gemessen auf **main `2f509674` + diesem PR** mit `dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen eimerkette 20 20`. Je Karte 20 Startwerte (101, 202, …, 2020) × 20 Jahre × zwei Varianten, zusammen 1.600 Spieljahre. Der Schmied wird von der KI mit einem Betrieb geführt. Für die Vergleichspartie fehlt allein `blitz.eimerkette` in den Wirtschaftsdaten. Blitzchance, Schadensregeln, Wächter und Sprungwürfe sind in beiden Varianten aktiv.
+
+| Karte | Kette | Brände/Jahr | davon Sprünge/Jahr | Brennminuten/Jahr | Minuten/Brand | Schaden in Gulden/Jahr |
+|---|---|---:|---:|---:|---:|---:|
+| Testkarte Greybox | ohne | 0,0750 | 0,0300 | 7,85 | 104,63 | 15,62 |
+| Testkarte Greybox | mit | 0,0725 | 0,0275 | 6,83 | 94,21 | 12,69 |
+| Köln | ohne | 0,0725 | 0,0275 | 8,00 | 110,28 | 18,94 |
+| Köln | mit | 0,0675 | 0,0225 | 7,06 | 104,52 | 17,05 |
+
+Je Karte gab es in beiden Varianten 18 Blitzeinschläge. Alle 36 Ursprungsbrände fanden mit den neuen Regeln eine Quelle. Die Sprünge gingen auf der Testkarte von 12 auf 11 und in Köln von 11 auf 9 zurück. Gezählt wird jeder ausgebrochene Brand einschließlich der Kulissen mit seiner vollen Dauer ab Ausbruch. Auf beiden Karten zusammen sanken die Brennminuten von 6.337 auf 5.554 (−12,4 %).
+
+Der Schaden umfasst bezahlte Reparaturen von Stadt und Häusern sowie verbrannte Ware zum Marktpreis beim Ausbruch. Stillstand und Ansehensverlust sind nicht in Gulden umgerechnet. Nur fünf Brände auf der Testkarte und vier in Köln kosteten je Variante Geld. Die Beträge sanken auf der Testkarte von 6.249,75 auf 5.076,83 Gulden (−18,8 %) und in Köln von 7.574,52 auf 6.819,96 Gulden (−10,0 %), zusammen um 13,9 %. Bei so wenigen kostspieligen Treffern kann ein einzelner Brand den Kartenvergleich stark verändern.
+
+**Gegenprobe an Werkstätten.** `messen eimerkette werkstatt 40` löst beim Start je einen Entwicklerblitz auf die eigene Schmiede aus, mit drei Rivalen und den Startwerten 101, 202, …, 4040. Pro Karte und Variante 40 Treffer, getrennt von der Jahresmessung. Es zählt nur der direkte Schaden. Ohne Kette waren es auf beiden Karten im Mittel 113,60 Minuten und 584,55 Gulden je Treffer. Mit Kette waren es auf der Testkarte 93,00 Minuten und 494,43 Gulden (−15,4 % Schaden), in Köln 104,83 Minuten und 546,18 Gulden (−6,6 %). Für alle 80 Treffer mit Kettenregel gab es einen Weg.
+
+**Entscheidung.** 19 Spielminuten Aufbau und eine Spielminute je Eimer bleiben bestehen. Die Kette verkürzt die Brände und verhindert einzelne Übersprünge. Beide Messungen liegen deutlich unter der Schwelle von 40 % Schadensrückgang. Der Mindestschaden und die von den Laufwegen abhängige Lieferzeit lassen auch bei erreichbarem Wasser erhebliche Kosten übrig. Für eine Feinabstimmung auf einen festen Prozentsatz sind die natürlichen Geldschäden zu selten.
+
 ### Füllhäuser im Kern: nicht bewohnbar, nicht zu kaufen, nicht zu überbauen (05.12.2026, PR #…)
 
 | Thema | Entscheidung | Datum |
@@ -258,13 +277,13 @@ Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt
 | Spielstand | Besitz und Wirkungen kommen aus den eingebetteten Daten. Bei fehlenden Spalten ordnet die Abfrage die alten Kennungen ein. Die Umbenennung von Wasserhammer in Schleifstein gilt auch im Katalog und in abgegebenen Betrieben. Datenversion 107, Format und Balancing unverändert. | 13.12.2026 |
 | Tests | `TalentbaumTests` prüft die vollständige Kaufreihenfolge der Stadtberufe, Doppelkauf, Rabatt, Jahreslohn, alten Besitz und vorgemerkte Befehle mit Laden und Prüfsumme. | 13.12.2026 |
 
-### Eimerkette am Ursprungshaus, Teil 1 (PR #…)
+### Eimerkette am Ursprungshaus, Teil 1 (Datenversion 109, PR #…)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Auftrag | Der Kern berechnet beim Einschlag die Kette und ihre Wirkung. Die Darstellung liest später `Blitzwesen.Eimerketten`. Bei einem Übersprung bleibt die Kette am ersten Haus. Ab der Glut kommt kein Wasser mehr. | 14.12.2026 |
 | Wasserweg | Kürzester begehbarer Weg im Sichtgraphen, Gleichstand nach Kartenkennung und Kantenindex. Marktbrunnen, feste `ziehbrunnen` und Ufer einschließlich Rhein und Bächen. Brunnen sind weder Bauoption noch Blitz- oder Sprungziel. Die Karten und der Katalog folgen separat. | 14.12.2026 |
 | Helfer | Bis zu 25 je Richtung, Abstand rund 1,05 m, mindestens 2,10 m freie Breite. Zwei bis vier Träger überbrücken den Rest. Auf engen Wegen tragen sie direkt zum Schütter. | 14.12.2026 |
-| Vorläufige Rechenwerte | 19 Spielminuten Aufbau, zwei Sekunden je Schwall bei Nachschub, sechs Spielminuten Abbau. Eine Spielminute je ausgeschüttetem Eimer bis zur bisherigen Mindestdauer vor dem Wächterbonus. Kürzere Dauer wirkt über die vorhandenen Regeln auf Schaden und Sprünge. Keine neue Zufallsziehung. | 14.12.2026 |
-| Spielstand | Quelle, Weg und Plätze stehen im optionalen Kettenplan am Einschlag. Bei bestehenden gespeicherten Bränden ohne Kette bleiben die früheren Ergebnisse gültig. Datenversion 108 und Speicherformat unverändert. | 14.12.2026 |
-| Tests | `EimerketteTests` prüft Quellen, Umwege, Gleichstand, Engstelle, Liefertakt, Brandwirkung, Laden und Prüfsumme. | 14.12.2026 |
+| Rechenwerte in `blitz.eimerkette` | 19 Spielminuten Aufbau, zwei Sekunden je Schwall bei Nachschub, sechs Spielminuten Abbau. Eine Spielminute je ausgeschüttetem Eimer bis zur bisherigen Mindestdauer vor dem Wächterbonus. Kürzere Dauer wirkt über die vorhandenen Regeln auf Schaden und Sprünge. Keine neue Zufallsziehung. | 14.12.2026 |
+| Spielstand | Quelle, Weg, Plätze und Trägerweg stehen im optionalen `LoeschplanStand` am Einschlag. Bei bestehenden gespeicherten Bränden ohne Kette bleiben die früheren Ergebnisse gültig. Das Speicherformat behält seine Version. Fehlt `blitz.eimerkette` in den Wirtschaftsdaten, entstehen auch künftig keine Ketten. | 14.12.2026 |
+| Tests | `EimerketteTests` prüft Quellen und Maßstab, Umwege, Gleichstand, Tor, Klappbrücke, Engstelle, geänderte Werte, Liefertakt, Werkstatt, Wächterbonus, Abbau im Folgejahr, Altdaten, Laden und Prüfsumme. | 14.12.2026 |

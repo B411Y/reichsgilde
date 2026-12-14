@@ -1,4 +1,8 @@
 using System.Text.Json.Nodes;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Entwickler;
+using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Wirtschaft;
 
 /// <summary>Je Startwert dieselbe Messpartie zweimal. Nur blitz.eimerkette fehlt im Vergleichslauf.</summary>
@@ -9,6 +13,16 @@ static class Eimerkettenmessung
         public int Braende, Spruenge, Ketten, MitSchaden;
         public long Minuten;
         public double Schaden;
+
+        public void Erfassen(Reichsgilde.Core.Gefahren.Blitzeinschlag e, double schaden)
+        {
+            Braende++;
+            if (e.IstUebersprung) Spruenge++;
+            if (e.Kette != null) Ketten++;
+            if (schaden > 0) MitSchaden++;
+            Minuten += e.BrandEnde - e.Minute;
+            Schaden += schaden;
+        }
     }
 
     internal static string OhneKette(string json)
@@ -19,14 +33,43 @@ static class Eimerkettenmessung
         return daten.ToJsonString();
     }
 
+    // Nur der erste Treffer in der eigenen Werkstatt. Diese Probe zählt weder Jahre noch Folgebrände.
+    private static void Werkstaetten(Messquellen ohne, Messquellen mit, int anzahl)
+    {
+        Console.WriteLine("Karte | Kette | Treffer | Ketten | Minuten/Treffer | Gulden/Treffer");
+        foreach (var karte in new[] { "greybox", "koeln" })
+        foreach (var q in new[] { ohne, mit })
+        {
+            var b = new Bilanz();
+            for (int i = 1; i <= anzahl; i++)
+            {
+                var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = i * 101,
+                    Siegbedingung = Siegbedingung.Endlos }, Wirtschaftsdaten.AusJson(q.Wirtschaft), new NeuePartie(Beruf: "Schmied"),
+                    karte: Stadtkarte.AusJson(q.Karte(karte), Gebaeudekatalog.AusJson(q.Katalog)));
+                sim.EntwicklerErlaubt = true;
+                sim.Wirtschaft!.Blitz.Brandschaden += b.Erfassen;
+                var treffer = sim.Bote.SofortAusfuehren(spieler, new EntwicklerBlitz("werkstatt"));
+                if (!treffer.Erfolg) throw new InvalidOperationException(treffer.Meldung);
+            }
+            Console.WriteLine($"{karte} | {(q == mit ? "mit" : "ohne")} | {b.Braende} | {b.Ketten} | {(double)b.Minuten / anzahl:0.00} | {b.Schaden / anzahl:0.00}");
+        }
+    }
+
     public static int Erstellen(string[] args)
     {
-        int jahre = args.Length > 0 ? int.Parse(args[0]) : 20;
+        bool werkstatt = args.FirstOrDefault() == "werkstatt";
+        int jahre = args.Length > 0 && !werkstatt ? int.Parse(args[0]) : 20;
         int anzahl = args.Length > 1 ? int.Parse(args[1]) : 20;
         var mit = new Messquellen();
         var ohne = new Messquellen(anpassen: OhneKette);
         Console.WriteLine($"main {Balancingbericht.Git("rev-parse --short origin/main")}, Stand {Balancingbericht.Git("rev-parse --short HEAD")}, " +
-            $"Datenversion {Wirtschaftsdaten.AusJson(mit.Wirtschaft).Version}, Schmied, {jahre} Jahre, Startwerte 101 × 1 bis {anzahl}");
+            $"Datenversion {Wirtschaftsdaten.AusJson(mit.Wirtschaft).Version}, Schmied, Startwerte 101 × 1 bis {anzahl}");
+        if (werkstatt)
+        {
+            Werkstaetten(ohne, mit, anzahl);
+            return 0;
+        }
+        Console.WriteLine($"{jahre} Jahre je Partie");
         Console.WriteLine("Karte | Kette | Brände | Sprünge | Ketten | mit Schaden | Minuten | Gulden | Brände/Jahr | Sprünge/Jahr | Minuten/Jahr | Minuten/Brand | Gulden/Jahr");
         foreach (var karte in new[] { "greybox", "koeln" })
         {
@@ -41,15 +84,7 @@ static class Eimerkettenmessung
                 {
                     if (angemeldet) return;
                     angemeldet = true;
-                    w.Blitz.Brandschaden += (e, schaden) =>
-                    {
-                        b.Braende++;
-                        if (e.IstUebersprung) b.Spruenge++;
-                        if (e.Kette != null) b.Ketten++;
-                        if (schaden > 0) b.MitSchaden++;
-                        b.Minuten += e.BrandEnde - e.Minute;
-                        b.Schaden += schaden;
-                    };
+                    w.Blitz.Brandschaden += b.Erfassen;
                 });
                 if (ergebnis.Fehler is { } fehler) throw new InvalidOperationException(fehler);
                 var n = Interlocked.Increment(ref fertig);

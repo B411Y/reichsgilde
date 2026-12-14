@@ -15,6 +15,7 @@ using Reichsgilde.Core.Wirtschaft;
 ///          … -- messen karren [Karte …]   (Fahrzeiten der Karren je Betrieb, siehe Karrenmessung.cs)
 ///          … -- messen selbstfahrer [Jahre] [Startwerte] [--karten=greybox,koeln]   (Karren selbst gefahren gegen automatisch, siehe Selbstfahrermessung.cs)
 ///          … -- messen bauorte [Karte …]   (Fahrzeit an jedem Werkstatt-Bauort, siehe Bauortmessung.cs)
+///          … -- messen eimerkette werkstatt 40   (nur Treffer in der eigenen Werkstatt)
 ///          … -- messen eimerkette 20 20   (gleiche Partien mit und ohne Löschkette)
 ///          … -- messen blitz 20 8 [--karten=…] [--berufe=…]   (Blitzschaden mit/ohne, Sprünge je Partie, siehe Blitzmessung.cs)
 ///          … -- messen meldungen 20 8 [--karten=…] [--rollen=…]   (Meldungen je Spieljahr nach Art und Stufe, siehe Meldungsmessung.cs)
