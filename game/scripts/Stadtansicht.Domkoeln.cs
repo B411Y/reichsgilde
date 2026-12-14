@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using Godot;
+using Reichsgilde.Core.Glaube;
+
+namespace Reichsgilde;
+
+/// <summary>
+/// Die Innenhalle des Kölner Doms (R6, Astra/Codex) und die Kirchenmöbel – Teil der <c>partial class Stadtansicht</c>.
+///
+/// Die Halle <c>gebaeude/neubau/koelner_dom_innen.glb</c> ist ein eigener, vollständiger Innenraum (Turmhalle, Langhaus mit Arkaden, Vierung,
+/// Querhaus, Chor mit Umgang, Gewölbe, Boden) im Maß der Kölner Hülle: Ursprung wie die Hülle (Mitte der Fläche 14 × 34 m), Portal bei +Z, Altar bei −Z.
+/// Sie hängt wie die Neubau-Dome als „InteriorRoot“ im Haus (<see cref="DomNeuBauen"/> mit <c>koeln: true</c>); beim Betreten werden die fünf Knoten
+/// der Außenhülle (<c>Dach</c>, <c>Turm</c>, <c>Wand_links</c>, <c>Wand_rechts</c>, <c>Wand_vorne</c>) ausgeblendet, beim Verlassen kommen sie zurück
+/// (<see cref="DomKoelnAussenZeigen"/>). Hülle, Türanker, Klickflächen und Außenmaterialien bleiben unverändert.
+///
+/// Material: die glTF-Materialien der Halle (Albedo, Normalen, ORM auf einem Atlas, Raum-AO auf UV2) bleiben, wie Godot sie importiert – kein Trim-Shader.
+/// Die Scheiben bekommen je ein durchsichtiges Standardmaterial (ohne Schattenwurf: die Sonne fällt durch), die Relieftafeln (Eichenfries mit
+/// Trauben, Maßwerk) im Hoch- und Ultra-Boden zusätzlich Parallax aus der Höhenkarte <c>tafel_hoehe.png</c> (<see cref="DomKoelnReliefNachfuehren"/>;
+/// im Pixel-Look und in niedrigen Stufen aus, wie die Relief-Texturen der Oberfläche).
+///
+/// Die Möbel stehen in <c>game/daten/dom_koeln_aufstellung.json</c> (Maße im Blender-Rahmen der Halle, das Spiel setzt (X, Z, −Y)): je Stück
+/// ein Modell aus <c>gebaeude/neubau/kirchenmoebel/</c>, gesammelt unter den Gruppenknoten der Neubau-Dome (<c>Einrichtung_Katholisch</c>,
+/// <c>Weihrauch</c>, <c>Einrichtung_Evangelisch</c>, <c>Kreuz_Evangelisch</c>, <c>Einrichtung_Simultan</c>; die feste Ausstattung unter
+/// <c>Moebel_Fest</c>). Die Anker der Stücke tragen danach die Namen, die <see cref="DomNeuBauen"/> kennt: <c>Glaeubig_&lt;n&gt;</c> (30 Plätze,
+/// vorn zuerst, <c>links</c> je Platz), <c>Predigt_1</c>, <c>Feuer_Kerze_&lt;n&gt;</c>, <c>Feuer_Altarkerze_&lt;n&gt;</c>,
+/// <c>Anker_Abendmahlskerze_&lt;n&gt;</c>; dazu <c>Anker_Bischof</c> und <c>Anker_Pfarrer</c> aus den Standplätzen der Datei. Welche Einrichtung
+/// sichtbar ist, entscheidet wie bei den anderen Domen der Stadtglaube (<see cref="DomZustandSetzen"/>).
+/// </summary>
+public partial class Stadtansicht
+{
+    /// <summary>Außenmodell des Kölner Doms, falls der Katalog keines nennt.</summary>
+    private const string DomKoelnHuelle = "gebaeude/koelner_dom";
+
+    private const string DomKoelnHalle = "gebaeude/neubau/koelner_dom_innen";
+    private const string DomKoelnMoebel = "gebaeude/neubau/kirchenmoebel/";
+    private const string DomKoelnPlan = "res://daten/dom_koeln_aufstellung.json";
+    private const string DomKoelnHoehe = "res://assets/modelle/gebaeude/neubau/blatt/tafel_hoehe.png";
+
+    /// <summary>Grundlicht unter den Gewölben (drei Lichter der Halle, ohne Schatten): Stärke und Reichweite – größer als bei den Neubau-Domen, die Halle ist 27 m hoch.</summary>
+    private const float DomKoelnLichtstaerke = 2.6f, DomKoelnLichtreichweite = 24f;
+
+    /// <summary>Die Knoten der Außenhülle, die in der Halle weg sind.</summary>
+    private static readonly string[] DomKoelnAussenNamen = { "Dach", "Turm", "Wand_links", "Wand_rechts", "Wand_vorne" };
+
+    /// <summary>
+    /// Startoption <c>--domglaube=katholisch|evangelisch|gemeinsam</c> (Prüfhilfe für Bilder und Klicktest, nur Darstellung): Der Dom zeigt die Einrichtung dieses
+    /// Glaubens, gleich was der Stadtglaube ist (<c>gemeinsam</c> = Simultankirche mit beiden Tischen und der Schranke). Gilt für jeden Dom mit Einrichtungsknoten.
+    /// </summary>
+    private static readonly (Konfession? Glaube, bool Gesetzt) DomGlaubeOption = NeubauOption("--domglaube") switch
+    {
+        "katholisch" => (Konfession.Katholisch, true),
+        "evangelisch" => (Konfession.Evangelisch, true),
+        "gemeinsam" => (null, true),
+        _ => (null, false),
+    };
+
+    private readonly List<Node3D> _domKoelnAussen = new();
+    private StandardMaterial3D? _domKoelnRelief;   // Material der Relieftafeln (eigene Kopie mit Höhenkarte)
+
+    /// <summary>Gibt es die Halle? Sonst bleibt der Dom Kölns beim bisherigen Aufbau aus Grundkörpern (Stadtansicht.Sonderbauten.cs).</summary>
+    private static bool DomKoelnHalleDa() => ResourceLoader.Exists($"res://assets/modelle/{DomKoelnHalle}.glb");
+
+    /// <summary>Merkt sich die fünf Knoten der Außenhülle, die in der Halle weggehen (<see cref="DomKoelnAussenZeigen"/>).</summary>
+    private void DomKoelnHuelleMerken(SonderbauAnsicht a, Node3D huelle, Vector3 p, Basis basis, float drehung)
+    {
+        _domKoelnAussen.Clear();
+        foreach (var name in DomKoelnAussenNamen)
+            if (huelle.FindChild(name, false, false) is Node3D knoten) _domKoelnAussen.Add(knoten);
+        // Chor und Türme klickbar wie bisher (die Hülle bleibt in der Stadt unverändert)
+        a.ZusatzKlicks.Add(Klickflaeche("Dom", p + basis * new Vector3(0, 17, -9.5f), new Vector3(14, 34, 13.5f), drehung: drehung));      // der Chor
+        a.ZusatzKlicks.Add(Klickflaeche("Dom", p + basis * new Vector3(0, 30.3f, 13.7f), new Vector3(13.8f, 60.6f, 5.6f), drehung: drehung)); // die Türme
+    }
+
+    /// <summary>Außenhülle des Kölner Doms ein- oder ausblenden: in der Halle aus, danach wieder an. Ohne Halle im Bild tut es nichts.</summary>
+    private void DomKoelnAussenZeigen(bool sichtbar)
+    {
+        foreach (var knoten in _domKoelnAussen)
+            if (IsInstanceValid(knoten)) knoten.Visible = sichtbar;
+    }
+
+    /// <summary>Gibt die Parallax-Stufe der Relieftafeln vor: 0 aus, sonst Schritte (Hoch 4, Ultra 8) – nur im Boden „Hoch“ und ohne Pixel-Look.</summary>
+    private void DomKoelnReliefNachfuehren()
+    {
+        if (_domKoelnRelief is not { } stoff) return;
+        var schritte = Fenster.AktuelleBodenqualitaet == Bodenqualitaet.Hoch && !Fenster.PixelLookAn
+            ? (Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra ? 8 : 4) : 0;
+        stoff.HeightmapEnabled = schritte > 0;
+        if (schritte == 0) return;
+        stoff.HeightmapMinLayers = schritte;
+        stoff.HeightmapMaxLayers = schritte * 2;
+    }
+
+    /// <summary>
+    /// Richtet die Halle ein (aus <see cref="DomNeuBauen"/>, nachdem sie unter <paramref name="raum"/> steht): Scheiben, Relief, Möbel und Standplätze.
+    /// Gibt in die Ausgabe (<c>[domkoeln]</c>) die Zahl der Möbelstücke und Sitzplätze.
+    /// </summary>
+    private void DomKoelnEinrichten(Node3D raum)
+    {
+        DomKoelnGlasSetzen(raum);
+        DomKoelnReliefEinrichten(raum);
+        var stuecke = 0;
+        try
+        {
+            using var dok = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(DomKoelnPlan));
+            stuecke = DomKoelnMoebelStellen(raum, dok.RootElement);
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            GD.PushError($"Kölner Dom: die Aufstellung {DomKoelnPlan} ist nicht lesbar: {e.Message}");
+        }
+        GD.Print($"[domkoeln] Halle: {stuecke} Möbelstücke, {raum.FindChildren("Glaeubig_*", nameof(Node3D), true, false).Count} Sitzplätze");
+    }
+
+    /// <summary>Die Scheiben der Halle: blass grünes Waldglas und einzelne honigfarbene Felder, durchsichtig, ohne Schattenwurf.</summary>
+    private void DomKoelnGlasSetzen(Node3D raum)
+    {
+        // Farbe und Leuchten wie in den glTF-Materialien (Glas_Dom, Glas_Honig); die UV der Scheiben sind nicht metrisch (konstante Farbe im Atlas),
+        // darum nicht butzenglas.gdshader (Stadtansicht.Domneubau.cs), sondern ein einfaches durchscheinendes Material
+        var sorten = new (string Teil, Color Farbe, Color Leuchten)[]
+        {
+            ("Glas_Dom", new Color(0.55f, 0.80f, 0.64f, 0.45f), new Color(0.25f, 0.44f, 0.28f)),
+            ("Glas_Honig", new Color(0.95f, 0.70f, 0.30f, 0.50f), new Color(0.68f, 0.382f, 0.074f)),
+        };
+        foreach (var (teil, farbe, leuchten) in sorten)
+        {
+            if (raum.FindChild(teil, true, false) is not MeshInstance3D glas) continue;
+            var stoff = new StandardMaterial3D
+            {
+                ResourceName = teil + "_Koeln",
+                AlbedoColor = farbe,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+                Roughness = 0.85f,
+                EmissionEnabled = true,
+                Emission = leuchten,
+                EmissionEnergyMultiplier = 0.5f,
+            };
+            for (var i = 0; i < (glas.Mesh?.GetSurfaceCount() ?? 0); i++) glas.SetSurfaceOverrideMaterial(i, stoff);
+            glas.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; // die Sonne fällt durch die Fenster
+        }
+    }
+
+    /// <summary>Die Relieftafeln bekommen eine eigene Kopie ihres Materials mit der Höhenkarte (Parallax nur auf Wunsch der Grafikstufe).</summary>
+    private void DomKoelnReliefEinrichten(Node3D raum)
+    {
+        _domKoelnRelief = null;
+        if (raum.FindChild("Relieftafeln", true, false) is not MeshInstance3D tafel || tafel.Mesh is not { } netz) return;
+        if (!ResourceLoader.Exists(DomKoelnHoehe)) return;
+        var hoehe = GD.Load<Texture2D>(DomKoelnHoehe);
+        for (var i = 0; i < netz.GetSurfaceCount(); i++)
+        {
+            if (netz.SurfaceGetMaterial(i) is not StandardMaterial3D vorlage) continue;
+            var kopie = (StandardMaterial3D)vorlage.Duplicate();
+            kopie.HeightmapTexture = hoehe;
+            kopie.HeightmapScale = 4.5f;          // Godot misst in cm: 45 mm Tiefe der Tafeln (Material-Zusatz heightScaleMeters 0,045)
+            kopie.HeightmapDeepParallax = true;
+            kopie.HeightmapEnabled = false;       // an macht DomKoelnReliefNachfuehren
+            tafel.SetSurfaceOverrideMaterial(i, kopie);
+            _domKoelnRelief = kopie;
+        }
+        DomKoelnReliefNachfuehren();
+    }
+
+    /// <summary>Blender (X, Y, Z) im Rahmen der Halle → Godot (X, Z, −Y).</summary>
+    private static Vector3 DomKoelnOrt(JsonElement lage) => new((float)lage[0].GetDouble(), (float)lage[2].GetDouble(), -(float)lage[1].GetDouble());
+
+    /// <summary>
+    /// Stellt die Möbel nach der Aufstellung und benennt ihre Anker um. Gibt die Zahl der Stücke zurück.
+    /// </summary>
+    private int DomKoelnMoebelStellen(Node3D raum, JsonElement plan)
+    {
+        var links = plan.GetProperty("sitzplaetze");
+        var gruppen = new Dictionary<string, Node3D>();
+        Node3D Gruppe(string name)
+        {
+            if (gruppen.TryGetValue(name, out var vorhanden)) return vorhanden;
+            var knoten = new Node3D { Name = name == "Fest" ? "Moebel_Fest" : name };
+            raum.AddChild(knoten);
+            return gruppen[name] = knoten;
+        }
+
+        var zahl = 0;
+        foreach (var stueck in plan.GetProperty("instanzen").EnumerateArray())
+        {
+            var prop = stueck.GetProperty("prop").GetString()!;
+            if (Modell(DomKoelnMoebel + prop) is not { } szene) continue;
+            var modell = szene.Instantiate<Node3D>();
+            modell.Name = stueck.GetProperty("id").GetString()!;
+            var ort = DomKoelnOrt(stueck.GetProperty("lage"));
+            modell.Rotation = new Vector3(0, Mathf.DegToRad((float)stueck.GetProperty("drehung").GetDouble()), 0);
+            var gruppe = Gruppe(stueck.GetProperty("gruppe").GetString()!);
+            // Die Ampel schwingt um ihren Aufhängepunkt: Der Gruppenknoten „Weihrauch“ liegt dort, das Modell (Ursprung am Haken) darin
+            if (gruppe.Name == "Weihrauch") gruppe.Position = ort;
+            else modell.Position = ort;
+            gruppe.AddChild(modell);
+            foreach (var anker in stueck.GetProperty("anker").EnumerateObject())
+            {
+                if (modell.FindChild(anker.Name, true, false) is not Node3D knoten) continue;
+                var neu = anker.Value.GetString()!;
+                knoten.Name = neu;
+                // die Seite des Platzes gilt je Einbau (Katholiken links, Evangelische rechts in der Simultankirche), nicht je Bank
+                if (neu.StartsWith("Glaeubig_", StringComparison.Ordinal))
+                    knoten.SetMeta("extras", new Godot.Collections.Dictionary { { "links", links.TryGetProperty(neu, out var l) ? l.GetInt32() : 0 } });
+            }
+            zahl++;
+        }
+
+        // Standplätze der Geistlichen: im Chor, dem Schiff zugewandt (Blick nach +Z, wie die Figuren der Neubau-Dome)
+        foreach (var platz in plan.GetProperty("standplaetze").EnumerateObject())
+            raum.AddChild(new Node3D { Name = platz.Name, Position = DomKoelnOrt(platz.Value), Rotation = new Vector3(0, Sued, 0) });
+        return zahl;
+    }
+}
