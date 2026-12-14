@@ -12,7 +12,7 @@ Keine Hausfarbe, keine Zustände, keine Anker. Materialien, die die Material-Bib
 Sandstein, Bruchstein, Eisen, Fels …), bekommen im Spiel ihre Oberflächentextur; neue Namen (Erde, Kohl, Schnee …) bleiben
 einfarbig, ihre Form trägt die Struktur.
 
-Alles deterministisch (Zufall nur aus festen Saaten). Nichts stammt aus Fremdmodellen.
+Alles deterministisch (Zufall nur aus festen Saaten). Der Heuschober nutzt den vorhandenen Strohdachatlas.
 """
 
 import math
@@ -643,6 +643,160 @@ def geruempel(netz, st, saat, winter=False):
 #  Heuschober
 # ─────────────────────────────────────────────────────────────────────────────
 
+# Strohfelder des vorhandenen Dachatlas, Pixel ab der linken oberen Ecke.
+# Die lange Seite folgt den Halmen. Die Ausschnitte enthalten nur Stroh.
+HEUFELDER = ((368, 1241, False), (1484, 616, False), (161, 725, False),
+             (1497, 748, False), (1185, 1754, False), (1238, 490, True),
+             (1399, 276, True), (481, 1048, True), (889, 442, True), (635, 1797, True))
+HEUBILD = "../../texturen/neubau/strohdach_tripo_albedo_v3d.jpg"
+
+
+def randhalme(netz, st, ringe, saat):
+    """Schmale Spitzen sitzen an den Ringkanten. Die alte Hülle begrenzt sie."""
+    z = rng(saat + 451)
+    grenzen = [(min(p[i] for reihe in ringe for p in reihe),
+                max(p[i] for reihe in ringe for p in reihe)) for i in range(2)]
+    for k in range(len(ringe[0])):
+        for j in range(12 if saat == 41 else 20):
+            i = 0 if j < 4 else z.randrange(1, len(ringe) - 2)
+            a, b = ringe[i][k - 1], ringe[i][k]
+            t = z.uniform(.07, .93)
+            wurzel = ringe[i + 1][k - 1].lerp(ringe[i + 1][k], t)
+            unten = a.lerp(b, t)
+            radial = Vector((unten.x, unten.y, 0)).normalized()
+            entlang = (b - a).normalized()
+            spitze = wurzel.lerp(unten, z.uniform(.78, 1.37))
+            spitze += radial * z.uniform(.043, .151 if i == 0 else .080)
+            spitze += entlang * z.uniform(-.041, .041)
+            spitze.z = max(spitze.z, .004 if saat == 41 else .105)
+            if any(not lo < spitze[d] < hi for d, (lo, hi) in enumerate(grenzen)):
+                continue
+            if i:
+                wurzel = wurzel.lerp(unten, z.uniform(-.22, .30))
+            wurzel -= radial * .012
+            breite = entlang * z.uniform(.0045, .014)
+            netz.vieleck((wurzel - breite, spitze, wurzel + breite), st["Heu"], immer=True)
+
+
+def heufasern(obj, bild):
+    """Gleicher Maßstab je Tangentialebene. Die Faser folgt Falllinie bzw. Ballenachse."""
+    import numpy as np
+    me = obj.data
+    z = np.random.default_rng(841 if obj.name.startswith("Heuhaufen") else 842)
+    uv = me.uv_layers.new(name="UVMap")
+    me.materials.append(bs.stoff("Schoberheu"))
+    felder = np.array(HEUFELDER)
+    auswahl, kanten, werte, nachbarn = {}, {}, {}, {}
+    for p in me.polygons:
+        if me.materials[p.material_index].name not in ("Heu", "Stroh", "Strohkante"):
+            continue
+        p.material_index = len(me.materials) - 1
+        achse = Vector((0, 0, 1))
+        if obj.name.startswith("Strohballen") and abs(p.normal.x) < .75:
+            achse = Vector((1, 0, 0))
+        quer = achse.cross(p.normal)
+        if quer.length < .20:
+            quer = Vector((1, 0, 0)).cross(p.normal)
+        quer.normalize()
+        hoch = p.normal.cross(quer)
+        punkte = [me.vertices[i].co for i in p.vertices]
+        xy = np.array([(q.dot(quer), -q.dot(hoch)) for q in punkte])
+        breite = np.ptp(xy, axis=0)
+        grenze = np.array([32, 78])
+        dichte = min(61., min(grenze / np.maximum(.001, breite)))
+        xy = (xy - xy.min(0) - breite * .5) * dichte
+        # Auf dem Mantel mehrere Ausschnitte vergleichen. Halmspitzen sind einzeln.
+        anzahl = 60 if p.area > .006 else 1
+        feld = felder[np.arange(anzahl) % len(felder)] if anzahl > 1 else felder[[z.integers(len(felder))]]
+        versatz = z.uniform(-.5, .5, (anzahl, 2)) * (grenze - breite * dichte)
+        lokal = xy[None] + [18, 41] + versatz[:, None]
+        gedreht = np.stack((82 - lokal[:, :, 1], lokal[:, :, 0]), axis=-1)
+        pixel = feld[:, None, :2] + np.where(feld[:, None, 2:] > 0, gedreht, lokal)
+        auswahl[p.index] = pixel
+        if anzahl == 1:
+            continue
+        # Farbwerte beiderseits jeder Kante. Nur der Ort im Atlas wird gewählt.
+        t = np.linspace(.05, .95, 10)[:, None]
+        proben = pixel[:, :, None] * (1 - t) + np.roll(pixel, -1, axis=1)[:, :, None] * t
+        x, y = proben.astype(int).transpose(3, 0, 1, 2)
+        rgb = bild[y, x]
+        werte[p.index] = 2.3 * ((rgb.mean((1, 2)) - [.772, .705, .49]) ** 2).mean(1)
+        # Faserreiche Stellen bevorzugen. Das Gefälle quer zum Halm soll
+        # stärker sein als das entlang der Falllinie.
+        raster = np.linspace(.08, .92, 12)
+        feldmitte = pixel.mean(axis=1)
+        punkte = feldmitte[:, None, None] + np.stack(np.meshgrid(raster, raster), axis=-1) * 18 - 9
+        x, y = punkte.astype(int).transpose(3, 0, 1, 2)
+        hell = bild[y, x, 1]
+        querwert = np.abs(np.diff(hell, axis=2)).mean((1, 2))
+        hochwert = np.abs(np.diff(hell, axis=1)).mean((1, 2))
+        struktur = np.where(feld[:, 2], hochwert - .55 * querwert, querwert - .55 * hochwert)
+        werte[p.index] -= .23 * struktur + z.uniform(0, .0018, anzahl)
+        nachbarn[p.index] = []
+        for j, a in enumerate(p.vertices):
+            b = p.vertices[(j + 1) % len(p.vertices)]
+            key = (tuple(me.vertices[a].co), tuple(me.vertices[b].co))
+            if key[::-1] in kanten:
+                i, alt = kanten[key[::-1]]
+                fehler = ((rgb[:, None, j] - alt[None, :, ::-1]) ** 2).mean((2, 3))
+                nachbarn[p.index].append((i, fehler))
+                nachbarn[i].append((p.index, fehler.T))
+            kanten[key] = (p.index, rgb[:, j])
+    wahl = {i: int(k.argmin()) for i, k in werte.items()}
+    for reihe in (list(werte), reversed(werte), list(werte)):
+        for i in reihe:
+            kosten = werte[i].copy()
+            for j, fehler in nachbarn[i]:
+                kosten += fehler[:, wahl[j]]
+            wahl[i] = int(kosten.argmin())
+    for i, pixel in auswahl.items():
+        for index, (u, v) in zip(me.polygons[i].loop_indices, pixel[wahl.get(i, 0)]):
+            uv.data[index].uv = (u / 2048, 1 - v / 2048)
+    me.update()
+
+
+def schober_export(name, objekte):
+    """Den externen Bildpfad im GLB eintragen. Der Standardexport lässt Bilder aus."""
+    import json
+    import struct
+    import tempfile
+    from pathlib import Path
+
+    bs.FARBEN["Schoberheu"] = (.94, .94, .88)
+    basis = {"Heuhaufen": 506, "Strohballen": 509, "Strohmiete": 1043,
+             "Heuhaufen_Winter": 738, "Strohballen_Winter": 777, "Strohmiete_Winter": 1315}
+    import numpy as np
+    ziel = Path(bs.modellpfad(name))
+    atlas = bpy.data.images.load(str((ziel.parent / HEUBILD).resolve()), check_existing=True)
+    assert tuple(atlas.size) == (2048, 2048)
+    farben = np.empty(2048 * 2048 * 4, dtype='f')
+    atlas.pixels.foreach_get(farben)
+    bild = farben.reshape(2048, 2048, 4)[::-1, :, :3] ** (1 / 2.2)
+    for obj in objekte:
+        heufasern(obj, bild)
+        assert 2 * len(obj.data.loop_triangles) <= 3 * basis[obj.name]
+    ordner = bs.MODELLE
+    try:
+        bs.MODELLE = tempfile.mkdtemp(prefix="schober_")
+        daten = Path(bs.exportieren(name, objekte)).read_bytes()
+    finally:
+        bs.MODELLE = ordner
+    ende = 20 + struct.unpack_from("<I", daten, 12)[0]
+    gltf = json.loads(daten[20:ende])
+    assert not gltf.get("images") and not gltf.get("textures")
+    gltf["images"] = [{"uri": HEUBILD}]
+    gltf["textures"] = [{"source": 0}]
+    heu, = (m for m in gltf["materials"] if m["name"] == "Schoberheu")
+    heu["pbrMetallicRoughness"]["baseColorTexture"] = {"index": 0}
+    kopf = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+    kopf += b" " * (-len(kopf) % 4)
+    with ziel.open("xb") as aus:
+        aus.write(struct.pack("<4sIII4s", b"glTF", 2, 20 + len(kopf) + len(daten) - ende, len(kopf), b"JSON"))
+        aus.write(kopf)
+        aus.write(daten[ende:])
+    return str(ziel)
+
+
 def heuhaufen(netz, st, saat, winter=False):
     z = rng(saat)
     ringe = kuppel(netz, st, (0, 0, 0), 1.3, 1.15, 1.45, ("Heu", "Heu", "Stroh"),
@@ -654,6 +808,7 @@ def heuhaufen(netz, st, saat, winter=False):
     gabel(netz, st, (0.55, -0.55, 0.95), (0.55, -0.4, 1.0), 1.7)
     if winter:
         schnee(netz, st, (0, 0, 0.85), 0.78, 0.7, 0.62, saat=saat, n=10)
+    randhalme(netz, st, ringe, saat)
 
 
 def strohballen(netz, st, saat, winter=False):
@@ -710,6 +865,7 @@ def strohmiete(netz, st, saat, winter=False):
     if winter:
         schnee(netz, st, (0, 0, 1.45), 0.9, 0.9, 1.25, saat=saat, n=14)
         schnee(netz, st, (0, 0, top + 0.82), 0.06, 0.06, 0.05, saat=saat + 1, n=5)
+    randhalme(netz, st, ringe, saat)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1082,7 +1238,8 @@ def main():
             funde = bs.deckungsgleich([o])
             if funde:
                 print(f"  DECKUNG {o.name}: {len(funde)}", [(tuple(round(c, 2) for c in f[0]), round(f[3], 3)) for f in funde[:3]])
-        print("geschrieben:", bs.exportieren(name, alle))
+        export = schober_export if gruppe == "heuschober" else bs.exportieren
+        print("geschrieben:", export(name, alle))
         if "--ohne-bilder" in sys.argv:
             continue
         import fuellung_vorschau as fv
