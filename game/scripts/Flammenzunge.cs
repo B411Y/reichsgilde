@@ -121,6 +121,7 @@ void fragment() {
         _traufe = Feuer.Neu(FeuerVorgabe.Dachherd, false, Streu(_saat, 5), 0.8f);
         _traufe.Ausrichtung = FeuerAusrichtung.Hochachse;
         _traufe.Aussen = true;
+        _traufe.Sorte = RauchSorte.Uebergreifen;
         _traufe.Scale = Vector3.One * 0.001f;
         AddChild(_traufe);
         _traufe.GlobalPosition = _nach;
@@ -180,8 +181,8 @@ void fragment() {
         if (_traufe.FlammeAn != an2) _traufe.FlammeAn = an2;
         var skala = Mathf.Max(wuchs, 0.001f);
         if (!Mathf.IsEqualApprox(_traufe.Scale.X, skala)) _traufe.Scale = Vector3.One * skala;
-        // kein Ballenrauch: die Traufenflamme hat kein Volumen, ihre Ballen stünden als einzelne, gleich große Wölkchen neben dem Volumenrauch; ab der Zündung qualmt das Nachbarhaus selbst
-        var rauch = 0f;
+        // nur ein weicher Hauch (Sorte Uebergreifen): die Traufenflamme hat kein Volumen, ihre Brand-Ballen stünden als einzelne, gleich große Wölkchen neben dem Volumenrauch
+        var rauch = Mathf.Clamp(wuchs * 0.9f, 0f, 1f) * 0.35f;
         if (Mathf.Abs(_traufe.RauchStaerke - rauch) > 0.01f) _traufe.RauchStaerke = rauch;
     }
 
