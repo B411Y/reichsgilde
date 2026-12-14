@@ -116,7 +116,6 @@ public partial class Hauptmenue
         if (EditorOption("editorregler") is { } regler) _editor.ReglerAusOption(regler);
         if (EditorOption("editorfarben") == "alle") _editor.AlleFarbenSetzen(true);
         if (EditorOption("editorbart") is { } bart) _editor.BartAusOption(bart);
-        if (EditorOption("editorfrisur") is { } frisur) _editor.FrisurAusOption(frisur);
         if (EditorOption("editorbewegung") is { } bewegung) _editor.BewegungAusOption(bewegung);
         if (EditorOption("editorreiter") is { } reiter)
         {
