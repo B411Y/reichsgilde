@@ -38,7 +38,7 @@ void fragment() {
 	float rau = felsrauheit;
 	vec3 schimmer = vec3(0.0);
 	vec2 anteil = vec2(0.0);
-	if (s7_aktiv()) anteil = s7_bauwerk(farbe, rau, schimmer, v_ort, n);
+	if (s7_aktiv()) anteil = s7_auflage(farbe, rau, schimmer, v_ort, n, vec3(0.074, 0.091, 0.033), 1.0);
 	ALBEDO = farbe;
 	SPECULAR = 0.5 * (1.0 - max(anteil.x, anteil.y));
 	ROUGHNESS = rau;

@@ -115,6 +115,7 @@ instance uniform int ao_ebene = 0;   // Ebene im Array der AO-Atlanten (Gruppe, 
 // Zufall des Efeus je Haus (EfeuZufall.cs, 21.11.2026): x = Versatz des Rauschfelds 0..1, y = Dichte (Anteil bewachsen, über 1 = nichts ausblenden),
 // z = Farbton -1..1 (Grün gelblicher bzw. bläulicher). Wirkt nur auf Blattkarten (efeu_blatt).
 instance uniform vec3 efeu_zufall = vec3(0.0, 2.0, 0.0);
+instance uniform float s7_traufe = -100.0; // lokale Höhe aus TraufPunkte
 #endif
 
 // Brandschaden als Variante (Kopie des Materials, Stadtansicht.Brandschaden.cs): Ruß tönt die Farbe wie früher die Albedofarbe des
@@ -242,7 +243,7 @@ void fragment() {
 	float rauheit = orm.g;
 	vec3 schimmer = vec3(0.0);
 	float s7_matt = 0.0;
-	float schnee = 0.0;   // wie weit Schnee die Fläche deckt: dort keine Halme (Normale) und keine Verdeckung der Textur
+	float schnee = 0.0;   // Glättung von Normalen und Verdeckung unter Schnee
 	if (wetter_an > 0.5) {
 		// Wetter wie bei den übrigen Modellen: dach = Ort in der Dachebene (Meter; das Strohband ist 4 m breit, eine Stufe 1,55 m hoch)
 		bool stroh = haus_baender > 0.5 && UV.y < 0.25;
@@ -257,9 +258,18 @@ void fragment() {
 		wetter_flaeche(final_color, rauheit, wn_neu, schimmer, wn, wn, welt_ort, dach, 1.55, stroh ? 1.0 : 0.0, 1.0 - orm.r, fuss_hoehe, TIME, false, auflage);
 		if (wn_neu != wn) NORMAL = normalize(mat3(VIEW_MATRIX) * wn_neu);
 		if (auflage) {
-			vec2 anteil = s7_bauwerk(final_color, rauheit, schimmer, welt_ort, oben_n);
-			schnee = anteil.y;
-			s7_matt = max(anteil.x, schnee);
+			float fuge = s7_fuge(trocken, orm.r * mix(1.0, house_ao, ao_uv2_strength), 0.0, length(normal_tx.xy * 2.0 - 1.0));
+#ifdef ZEILE
+			float rand = s7_traufrand(COLOR.a * 12.0);
+#else
+			float rand = s7_traufrand(fuss_hoehe - s7_traufe);
+#endif
+#ifdef STROHKANTE
+			rand = 1.0; // Fransen und Ortgang
+#endif
+			vec2 anteil = s7_bauwerk(final_color, rauheit, schimmer, welt_ort, oben_n, s7_mauer, fuge, rand);
+			schnee = anteil.y * (s7_mauer ? 1.0 : s7_dach_glattung);
+			s7_matt = max(anteil.x, anteil.y);
 		} else if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(final_color - trocken, vec3(0.3, 0.59, 0.11)));
 	}
 

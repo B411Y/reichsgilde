@@ -105,7 +105,7 @@ public partial class Stadtansicht
     private static void MauerAuflage(ShaderMaterial stoff)
     {
         stoff.SetShaderParameter("s7_mauer", true);
-        stoff.SetShaderParameter("s7_auftrag", new Vector2(0.19f, 0.78f));
+        stoff.SetShaderParameter("s7_auftrag", new Vector2(0.44f, 0.78f));
     }
 
     /// <summary>Setzt im Netz das Trim-Material auf die Flächen „Mauerstein“ (nur der Kölner Baukasten hat sie; stadtmauer.glb bleibt, wie es ist); gibt die Zahl der Flächen zurück.</summary>

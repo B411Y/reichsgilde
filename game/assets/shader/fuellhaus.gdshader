@@ -1,9 +1,7 @@
 // Füllhäuser und L-Eckhäuser (Stadtansicht.Fuellhaeuser.cs): schlanker Ersatz des Standardmaterials, damit auch sie Wetter tragen.
 // Die Modelle haben je Haus eine eigene Albedo-Textur (Wand, Dach), die gebackene Boden-AO liegt auf UV2 (PNG neben dem Modell);
-// eine Normalentextur gibt es nicht. Der Schnee ist derselbe wie bei den Zeilenhäusern: wetter_flaeche (wetter.gdshaderinc) mit den
-// globalen Werten wetter_schnee, wetter_dach und wetter_flaechen und denselben Grenzwerten wie building_trim.gdshaderinc – Schnee auf
-// allem, was nach oben zeigt, das steile Strohdach hält ihn wie ein flacheres Dach. Reihenhöhe 0: die Tripo-Dächer haben keine regelmäßigen Ziegelreihen,
-// also keine Reihen- und Fleckenoptik (verwaschenes Karo, rote Fetzen), sondern eine geschlossene Decke, Ziegel höchstens an steilen Kanten. Nässe kommt über dieselbe Funktion.
+// eine Normalentextur gibt es nicht. S7 nutzt die gemalten Striche und die AO für Schnee und Moos.
+// Das bisherige Wetter auf Niedrig nutzt Reihenhöhe 0 für eine geschlossene Decke ohne Ziegelraster.
 // Brandschaden: russ_tint tönt die Farbe wie im Trim-Shader (Stadtansicht.Feuer.cs, FuellRussStoff). Das Fenstermaterial („Fenster“, Nachtlicht)
 // bleibt bei FensterStoff und kommt nicht hierher. Keine festen Farben außer denen der Wetterfunktion; der Pixel-Look ist die niedrige
 // Auflösung des ganzen Bildes und braucht hier nichts.
@@ -19,6 +17,7 @@ uniform float ao_vorhanden = 0.0;                         // 1, wenn die PNG neb
 uniform float ao_licht = 0.5;                             // Wie stark die AO auch das Licht dämpft (wie AOLightAffect des Standardmaterials)
 uniform float rauheit = 0.92;
 uniform bool s7_dach = false;
+uniform float s7_traufe = -100.0;
 uniform float stroh_dach = 0.0;                           // 1 beim Material „Stroh“: steiles Dach, Schnee wie dort
 uniform vec3 russ_tint : source_color = vec3(1.0);        // Brandschaden; 1 = ohne
 uniform float wetter_an = 1.0;                            // 0 für Innenansichten (kein Wetter im Haus)
@@ -40,6 +39,7 @@ void fragment() {
 	vec3 schimmer = vec3(0.0);
 	float s7_matt = 0.0;
 	float schnee = 0.0;
+	float verdeckung = ao_vorhanden > 0.5 ? texture(ao_tex, UV2).r : 1.0;
 	if (wetter_an > 0.5) {
 		bool stroh = stroh_dach > 0.5;
 		bool auflage = s7_aktiv() && s7_dach;
@@ -55,9 +55,10 @@ void fragment() {
 		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0, stroh ? 1.0 : 0.0, 0.5, fuss_hoehe, TIME, false, auflage);
 		if (wn_neu != wn) NORMAL = normalize(mat3(VIEW_MATRIX) * wn_neu);
 		if (auflage) {
-			vec2 anteil = s7_bauwerk(farbe, rau, schimmer, welt_ort, oben_n);
-			schnee = anteil.y;
-			s7_matt = max(anteil.x, schnee);
+			float fuge = s7_fuge(trocken, verdeckung, 0.0, 0.0);
+			vec2 anteil = s7_bauwerk(farbe, rau, schimmer, welt_ort, oben_n, false, fuge, s7_traufrand(fuss_hoehe - s7_traufe));
+			schnee = anteil.y * s7_dach_glattung;
+			s7_matt = max(anteil.x, anteil.y);
 		} else if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)));
 	}
 	ALBEDO = farbe;
@@ -66,7 +67,7 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.5 * (1.0 - s7_matt);
 	if (ao_vorhanden > 0.5) {
-		AO = mix(texture(ao_tex, UV2).r, 1.0, schnee);   // Schnee deckt die gebackene Verdeckung
+		AO = mix(verdeckung, 1.0, schnee);   // Schnee deckt die gebackene Verdeckung
 		AO_LIGHT_AFFECT = ao_licht;
 	}
 }

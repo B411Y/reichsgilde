@@ -1,6 +1,6 @@
 // Strohdächer der Häuserzeilen (Tripo-Dach per Hautübertrag, Stadtansicht.Zeilen.cs, tools/modelle/neubau/tripo_dach.py).
 // Vorlage ist fuellhaus.gdshader: die Albedo ist die handgemalte Tripo-Textur der Dachinseln (keine Ebene, keine Trim-Bänder), die weiche
-// Verdeckung (Höhlungen im Stroh) liegt je Ecke in COLOR, kein UV2. Schnee, Nässe und Ruß wie dort: wetter_flaeche (wetter.gdshaderinc) mit den
+// Verdeckung liegt in COLOR.r, der Höhenabstand zur Traufe in COLOR.a (S7Zeilendach), kein UV2. Schnee, Nässe und Ruß wie dort: wetter_flaeche (wetter.gdshaderinc) mit den
 // globalen Werten wetter_schnee, wetter_dach und wetter_flaechen, das steile Strohdach hält den Schnee wie ein flaches (stroh_dach = 1);
 // russ_tint tönt die Farbe (Brandschaden, 1 = ohne). Beidseitig (cull_disabled), weil die Strohhalme dünne Flächen sind.
 // Keine festen Farben außer denen der Wetterfunktion; der Pixel-Look ist die niedrige Auflösung des ganzen Bildes und braucht hier nichts.
@@ -14,6 +14,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform float rauheit = 0.95;
 uniform float vertex_tint = 0.0;                         // 1: COLOR.rgb tönt die Albedo (Holzbretter der Fassung v3b); 0: COLOR ignorieren (ältere Dateien ohne Farben)
 uniform float ao_staerke = 0.0;                           // 0 = keine eingemalte Verdeckung aus COLOR
+uniform float s7_halm_ao : hint_range(0.0, 1.0) = 0.0; // v3i trägt die Schatten der Halmbündel in COLOR.r
 uniform float ao_licht = 0.5;                             // Wie stark die Verdeckung auch das Licht dämpft (wie AOLightAffect)
 uniform vec3 russ_tint : source_color = vec3(1.0);        // Brandschaden; 1 = ohne
 uniform float wetter_an = 1.0;                            // 0 für Innenansichten (kein Wetter im Haus)
@@ -34,6 +35,7 @@ void fragment() {
 	vec3 schimmer = vec3(0.0);
 	float s7_matt = 0.0;
 	float schnee = 0.0;
+	float verdeckung = mix(1.0, COLOR.r, ao_staerke);
 	if (wetter_an > 0.5) {
 		bool auflage = s7_aktiv();
 		vec3 oben_n = normalize(welt_normale);
@@ -48,9 +50,10 @@ void fragment() {
 		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0, 1.0, 0.5, fuss_hoehe, TIME, false, auflage);
 		if (wn_neu != wn) NORMAL = normalize(mat3(VIEW_MATRIX) * wn_neu);
 		if (auflage) {
-			vec2 anteil = s7_bauwerk(farbe, rau, schimmer, welt_ort, oben_n);
-			schnee = anteil.y;
-			s7_matt = max(anteil.x, schnee);
+			float fuge = s7_fuge(trocken, mix(verdeckung, COLOR.r, s7_halm_ao), 0.0, 0.0);
+			vec2 anteil = s7_bauwerk(farbe, rau, schimmer, welt_ort, oben_n, false, fuge, s7_traufrand(COLOR.a * 12.0));
+			schnee = anteil.y * s7_dach_glattung;
+			s7_matt = max(anteil.x, anteil.y);
 		} else if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)));
 	}
 	ALBEDO = farbe;
@@ -58,6 +61,6 @@ void fragment() {
 	ROUGHNESS = rau;
 	METALLIC = 0.0;
 	SPECULAR = 0.5 * (1.0 - s7_matt);
-	AO = mix(mix(1.0, COLOR.r, ao_staerke), 1.0, schnee);   // Schnee deckt die eingemalte Verdeckung
+	AO = mix(verdeckung, 1.0, schnee);   // Schnee deckt die eingemalte Verdeckung
 	AO_LIGHT_AFFECT = ao_licht;
 }

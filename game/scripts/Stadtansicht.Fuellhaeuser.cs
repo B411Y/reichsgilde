@@ -228,6 +228,8 @@ public partial class Stadtansicht
                     var pfad = $"res://assets/modelle/{datei}_ao.png";
                     var ao = ResourceLoader.Exists(pfad) ? GD.Load<Texture2D>(pfad) : null;
                     mit = FuellStoffBauen(stoff, ao);
+                    if (stoff.ResourceName is "Stroh" or "Dachziegel")
+                        mit.SetShaderParameter("s7_traufe", S7Traufhoehe(netz.SurfaceGetArrays(i)));
                     _fuellStoffe[(datei, stoff.ResourceName)] = mit;
                 }
                 if (teil.GetSurfaceOverrideMaterial(i) is null) teil.SetSurfaceOverrideMaterial(i, mit);

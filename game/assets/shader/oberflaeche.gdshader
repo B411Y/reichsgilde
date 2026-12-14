@@ -187,6 +187,7 @@ void fragment() {
 		else if (v_zone == 6) grund = bart ? mix(haut.rgb, haar.rgb, 0.7) : haut.rgb;
 	}
 	float rau = rauheit;   // Rauheit nach Bibliothek bzw. Modell; das Wetter (Nässe) ändert sie danach
+	float kantenabstand = 1e6;
 	float tiefe = 0.5;     // Tiefe der Textur der Bibliothek (0 oben … 1 Fuge, Rinne); das Wetter hält dort das Wasser länger
 	float ao_aus = 1.0;    // Verdeckung der Relief-Textur (AO)
 	int b = (art_aus_uv && v_bib >= 0) ? v_bib : bib;
@@ -246,6 +247,7 @@ void fragment() {
 			vec3 kn = (kante_d.x <= kante_d.y && kante_d.x <= kante_d.z) ? kante_n0 : (kante_d.y <= kante_d.z ? kante_n1 : kante_n2);
 			if (dot(kn, kn) > 0.5 && kd < 1000.0) {
 				float km = kd * mass;
+				kantenabstand = km;
 				kante_nah = (1.0 - smoothstep(0.0, max(KANTE_BREITE, 2.0 * wpp), km)) * kanten_staerke;
 				kante_dunkel = (1.0 - smoothstep(0.0, max(KANTE_SCHATTEN_BREITE, wpp), km)) * kanten_staerke;
 				vec3 n2 = normalize(kn);
@@ -400,9 +402,10 @@ void fragment() {
 				tiefe, ort.y * smass, TIME, bib_stufe >= 1, auflage);
 		if (sb >= 0 && sb < BIB_MAX && bib_stufe >= 1 && rel_schicht[sb] > 0) grund = mix(trocken, grund, rel_nass[sb]);   // Relief-Stoffe: Nässe je Stoff weniger dunkel
 		if (auflage) {
-			vec2 anteil = s7_bauwerk(grund, rau, gl, welt, oben_n);
+			float fuge = s7_fuge(trocken, ao_aus, tiefe, length(wnorm - oben_n));
+			vec2 anteil = s7_bauwerk(grund, rau, gl, welt, oben_n, s7_mauer, fuge, s7_traufrand(kantenabstand));
 			s7_matt = max(anteil.x, anteil.y);
-			wnorm_neu = normalize(mix(wnorm_neu, oben_n, anteil.y));
+			wnorm_neu = normalize(mix(wnorm_neu, oben_n, anteil.y * (s7_mauer ? 1.0 : s7_dach_glattung)));
 		}
 		EMISSION += gl;
 		if (wnorm_neu != wnorm) NORMAL = normalize(mat3(VIEW_MATRIX) * wnorm_neu);   // Regentropfen auf flachen Flächen
