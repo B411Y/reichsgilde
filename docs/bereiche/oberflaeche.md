@@ -420,3 +420,11 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Farben H4-2 | Dunkelbraun kühler, Rot als gedämpftes Kupferbraun. Referenz für Blond ist der sichtbare Honigton im Klicktest. Beim Übergang vom Farbfeld zum Shader die Farbe einmal linearisieren und als Zahlenvektor übergeben. Kein Filmic, Haut und Licht bleiben unverändert. | 13.12.2026 |
 | Kamera H4-2 | Auf Nutzerwunsch orthografisch. Ersetzt den Abstandszoom vom 03.12. Mausrad und Plus/Minus ändern die Bildhöhe im Rahmen des Themas. Links ziehen dreht weiterhin. Bei 41d bekommen die drei Goldzöpfe unten zusätzlichen Platz. | 13.12.2026 |
 | Prüfung | `--editorreiter=bart` oder `3`, zusammen mit `--charaktereditor=2`. Nach H4-2 Farben, Zoom und vollständigen Vollbart bei 1080p, 21:9 und Steam Deck erneut prüfen. | 13.12.2026 |
+
+### Kopfbewegungen im Charaktereditor (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Vorschau | Vier zurückhaltende Bewegungen für alle Völker, zufällig ohne direkte Wiederholung. Der Lidschlag läuft unabhängig. Mit `--kopfidle=0` bleibt der Kopf für Vergleichsbilder ruhig, `1` bis `4` wiederholen je eine Bewegung. | 14.12.2026 |
+| Bart und Mimik | Gemeinsame Haltung unter der manuellen Drehung. Die Mimik folgt den Formschlüsseln des geladenen Kopfes. Kinn, Zopfansätze und Lippenhindernis folgen den vorhandenen Bartdaten. | 14.12.2026 |
+| Wimpern | Bei z_m1, z_m2, z_w1, z_w2 und z_w3 ziehen einzelne Wimpern beim Lidschlag weit aus der Form. Bis zur Freigabe einer Modellkorrektur blendet die Vorschau dort nur die Wimpern beim Schließen weich aus. | 14.12.2026 |
