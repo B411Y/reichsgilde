@@ -69,6 +69,10 @@ Je Stadt ein Abschnitt in gleichem Raster: Lage, Geschichte um 1400, Wahrzeichen
 - Die **Türme** und das **Langhaus** sind Gemeinschaftswerk von Zwergen und Elben (Fiktion): zwei gleiche, gestufte Türme von 58 m mit Achteck und steinernem Helm, feines Maßwerk und schlanke Fialen auch dort. Menschenwerk und Elbenwerk unterscheiden sich im Spiel nur noch in der Feinheit des Maßwerks (ein Dom-Stein).
 - Eine eigene Dombauhütte gibt es im Spiel nicht mehr (der Dom ist fertig).
 
+**Im Innern.** Wer durch das Westportal tritt, geht auf der Arbeit der Zwerge. Sie schlugen die Platten für das Langhaus und legten zwei dunkle Bänder aus Basalt hinein. Wo sich die Wege zum Chor und zu den Seitenfenstern kreuzen, greifen die Steine wie die Zähne eines Kammes ineinander.
+
+Die Menschen zimmerten die Bänke und das Chorgestühl und schmiedeten die Leuchter. Hoch über den Köpfen, wo die steinernen Ranken der Elben zum Gewölbe aufsteigen, schnitzten Halblinge aus den Flusstälern kleine Rundbögen und schwere Trauben in die Eiche. Wer ihre Arbeit sehen will, muss in den Dom hineingehen.
+
 **Das Stapelhaus.** Das echte Fischkaufhaus stammt erst von 1558; hier steht um 1400 ein **Gemeinschaftswerk von Menschen und Zwergen** am Rhein (Fiktion): Die Zwerge müssen ihr **Erz und Eisen** unter dem Stapelrecht in Köln verkaufen und wiegen lassen. Eine lange Halle mit Treppengiebeln zum Rhein, zwergischer Basaltsockel, eiserne Beschläge, eine große **Stadtwaage**. **Halblinge** sind Weinhändler und Wirte darin – der Rheinwein ist belegt, die Halblinge sind unsere Zutat.
 
 **Wahrzeichen im Spiel.** Die Kennungen stammen aus `game/karten/koeln.json`; die Modelle kommen in drei Paketen (siehe `docs/bereiche/leveldesign.md`, „Köln-Wahrzeichen“; die drei romanischen Kirchen seit 9.11.2026, steinsichtig aus Tuff und Trachyt, ohne Spur der Völker; St. Severin und St. Kunibert stehen seit 11.11.2026 nicht mehr in Köln: eine Kirche je Glaube und Stadt, ihre Modelle bleiben im Katalog für andere Städte).
