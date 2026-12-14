@@ -241,6 +241,9 @@ public sealed partial class Gebaeudebrand : Node3D
         var nass = Mathf.Clamp(Feuer.Regen, 0f, 1f);
         fern *= 1f - 0.3f * nass;
         var fensterNr = 0;
+        // Hat das Haus Volumenrauch, tragen ihn die Stellen mit Volumen; die kleinen Herde (Dachherde ohne Volumen) blasen sonst einzelne, gleich große Ballen
+        // (Kaminrauch) neben die weiche Säule. Sie bekommen nur noch einen Hauch, damit der Rauch ins Volumen übergeht statt zu flecken.
+        var volumenAmHaus = _stellen.Any(x => x.Volumen != null);
         foreach (var st in _stellen)
         {
             var f = Weich((s.Flamme - st.Schwelle) / (st.Fenster ? 0.12f : 0.2f)); // Fenster springen schnell an: schon im Anfang sieht man Flammen
@@ -261,6 +264,7 @@ public sealed partial class Gebaeudebrand : Node3D
                     volumen.Setzen(f * (1f - 0.3f * nass), rauch, gross * fern, sonne ?? Vector3.Up);
                     rauch = 0f;
                 }
+                else if (volumenAmHaus) rauch *= 0.1f;
                 if (Mathf.Abs(feuer.RauchStaerke - rauch) > 0.01f) feuer.RauchStaerke = rauch;
             }
             if (st.Flaeche is { } flaeche)
