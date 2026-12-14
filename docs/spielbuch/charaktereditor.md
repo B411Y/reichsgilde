@@ -1,6 +1,6 @@
 # Charaktereditor
 
-Beim Start einer neuen Partie gestaltet ihr euer Oberhaupt. Seit dem 13.12.2026 könnt ihr neben Gesicht und Haut auch Haarfarbe, Bartform, Bartfarbe und Bartwuchs wählen. Körper und Frisuren sind noch in Arbeit.
+Beim Start einer neuen Partie gestaltet ihr euer Oberhaupt. Seit dem 13.12.2026 könnt ihr neben Gesicht und Haut auch Haarfarbe, Bartform, Bartfarbe und Bartwuchs wählen. Menschen können zusätzlich eine Frisur anprobieren.
 
 ## Wer wird gebaut
 
@@ -22,7 +22,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 ## Gesicht
 
 - **4 Gesichter je Volk und Geschlecht**.
-- Frisuren zur Wahl, Augenbrauen, Augenfarbe, Bart (optional).
+- Frisuren für die übrigen Völker, Augenbrauen, Augenfarbe, Bart (optional).
 - **Schichten** für Dreck, Tätowierung, Schminke und Narben.
 - **Formregler** für Nase, Augen, Ohren, Mund, Kinn, Wangen und Brauen. Es sind eigene Formschlüssel, nicht die Mimik. Seit dem 03.12.2026 hat jeder Formschlüssel der Köpfe ein Gen, neu sind abstehende Ohren, Ohrenhöhe, Augenhöhe, Nasenspitze, Mundhöhe und Kinnlänge. In der Mitte des Volkes steht der Kopf so da, wie er modelliert ist.
 - Die Regler für Größe, Abstand vom Kopf und Höhe bewegen nur die Ohren. Der Ansatz geht weich in die Kopfhaut über. Hinterkopf und Scheitel bleiben in ihrer ursprünglichen Form.
@@ -30,9 +30,13 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 - **Alter** als Regler, gekoppelt an Form und Textur. Halblinge 20 bis 90 Jahre, Menschen 18 bis 75. Haare werden vorerst nur grau; der zurückweichende Haaransatz kommt später.
 - **Zahnpflege** in gleichmäßigen Stufen 0 / 0,25 / 0,5 / 0,75 / 1.
 
+## Frisuren für Menschen
+
+Im Reiter **Haar und Bart** könnt ihr zehn Frisuren je Geschlecht anprobieren. Dreht den Kopf, um Flechten und Knoten von hinten zu sehen. „Ohne Haar“ zeigt wieder den bloßen Kopf. Die Haarfarbe gilt auch für die Frisur. Beim Wechsel der Kopfform bleibt eure Wahl erhalten. Beim Zurücksetzen oder Wechsel von Volk oder Geschlecht entfällt sie. Die Frisur bleibt eine Vorschau und wird nicht gespeichert.
+
 ## Bart
 
-Im Reiter **Bart** seht ihr oben die Vorschläge für euer Volk und Geschlecht. Darunter stehen alle elf Bärte. „Kein Bart“ ist voreingestellt. Wenn ihr keinen Bart tragen könnt, sind die Formen grau und oben steht der Grund. Die Haarfarbe könnt ihr trotzdem einstellen.
+Im Reiter **Bart** (bei Menschen **Haar und Bart**) seht ihr die Vorschläge für euer Volk und Geschlecht. Darunter stehen alle elf Bärte. „Kein Bart“ ist voreingestellt. Wenn ihr keinen Bart tragen könnt, sind die Formen grau und oben steht der Grund. Die Haarfarbe könnt ihr trotzdem einstellen.
 
 In der **3D-Vorschau** seht ihr bisher den Vollbart mit Goldzöpfen und den Kurzbart am ersten Kopf des Zwergenmanns. Bei anderen Kombinationen erscheint ein Hinweis. Die Partie merkt sich eure Wahl auch dann, wenn der Kopf in der Vorschau glatt bleibt.
 

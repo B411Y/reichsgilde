@@ -1,0 +1,181 @@
+{
+  "datenstand": 82,
+  "formen": {
+    "m": {
+      "m01": "Topfschnitt",
+      "m02": "Pagenkopf",
+      "m03": "Haarrolle",
+      "m04": "Schulterlang mit Mittelscheitel",
+      "m05": "Kurz geschoren",
+      "m06": "Stirnfransen",
+      "m07": "Krauskopf",
+      "m08": "Tonsur",
+      "m09": "Zerzaust",
+      "m10": "Halbglatze mit Kranz"
+    },
+    "w": {
+      "f01": "Zwei Zöpfe",
+      "f02": "Ein Zopf",
+      "f03": "Offen",
+      "f04": "Flechtkranz",
+      "f05": "Schnecken",
+      "f06": "Zopfsäulen",
+      "f07": "Nackenknoten",
+      "f08": "Haarnetz",
+      "f09": "Hohe Stirn",
+      "f10": "Krause Locken"
+    }
+  },
+  "koepfe": {
+    "mensch_m1": {
+      "ordner": "res://assets/modelle/figuren/frisuren/m/",
+      "skalp": "m_m1.bin",
+      "unterkante": {
+        "m01": 0.02982,
+        "m02": -0.10635,
+        "m03": -0.04403,
+        "m04": -0.17953,
+        "m05": -0.02102,
+        "m06": -0.06155,
+        "m07": -0.12369,
+        "m08": -0.02701,
+        "m09": -0.09781,
+        "m10": -0.15268
+      }
+    },
+    "mensch_m2": {
+      "ordner": "res://assets/modelle/figuren/frisuren/m/",
+      "skalp": "m_m2.bin",
+      "unterkante": {
+        "m01": 0.02982,
+        "m02": -0.10635,
+        "m03": -0.04403,
+        "m04": -0.17953,
+        "m05": -0.02102,
+        "m06": -0.06155,
+        "m07": -0.12369,
+        "m08": -0.02701,
+        "m09": -0.09781,
+        "m10": -0.15268
+      }
+    },
+    "mensch_m3": {
+      "ordner": "res://assets/modelle/figuren/frisuren/m/",
+      "skalp": "m_m3.bin",
+      "unterkante": {
+        "m01": 0.02982,
+        "m02": -0.10635,
+        "m03": -0.04403,
+        "m04": -0.17953,
+        "m05": -0.02102,
+        "m06": -0.06155,
+        "m07": -0.12369,
+        "m08": -0.02701,
+        "m09": -0.09781,
+        "m10": -0.15268
+      }
+    },
+    "mensch_m4": {
+      "ordner": "res://assets/modelle/figuren/frisuren/m/",
+      "skalp": "m_m4.bin",
+      "unterkante": {
+        "m01": 0.02982,
+        "m02": -0.10635,
+        "m03": -0.04403,
+        "m04": -0.17953,
+        "m05": -0.02102,
+        "m06": -0.06155,
+        "m07": -0.12369,
+        "m08": -0.02701,
+        "m09": -0.09781,
+        "m10": -0.15268
+      }
+    },
+    "mensch_w1": {
+      "ordner": "res://assets/modelle/figuren/frisuren/f/",
+      "skalp": "m_w1.bin",
+      "unterkante": {
+        "f01": -0.24777,
+        "f02": -0.2828,
+        "f03": -0.26614,
+        "f04": -0.01846,
+        "f05": -0.02536,
+        "f06": -0.0361,
+        "f07": -0.05526,
+        "f08": -0.04117,
+        "f09": -0.01828,
+        "f10": -0.25003
+      }
+    },
+    "mensch_w2": {
+      "ordner": "res://assets/modelle/figuren/frisuren/f/",
+      "skalp": "m_w2.bin",
+      "unterkante": {
+        "f01": -0.24777,
+        "f02": -0.2828,
+        "f03": -0.26614,
+        "f04": -0.01846,
+        "f05": -0.02536,
+        "f06": -0.0361,
+        "f07": -0.05526,
+        "f08": -0.04117,
+        "f09": -0.01828,
+        "f10": -0.25003
+      }
+    },
+    "mensch_w3": {
+      "ordner": "res://assets/modelle/figuren/frisuren/f/",
+      "skalp": "m_w3.bin",
+      "unterkante": {
+        "f01": -0.24777,
+        "f02": -0.2828,
+        "f03": -0.26614,
+        "f04": -0.01846,
+        "f05": -0.02536,
+        "f06": -0.0361,
+        "f07": -0.05526,
+        "f08": -0.04117,
+        "f09": -0.01828,
+        "f10": -0.25003
+      }
+    },
+    "mensch_w4": {
+      "ordner": "res://assets/modelle/figuren/frisuren/f/",
+      "skalp": "m_w4.bin",
+      "unterkante": {
+        "f01": -0.24777,
+        "f02": -0.2828,
+        "f03": -0.26614,
+        "f04": -0.01846,
+        "f05": -0.02536,
+        "f06": -0.0361,
+        "f07": -0.05526,
+        "f08": -0.04117,
+        "f09": -0.01828,
+        "f10": -0.25003
+      }
+    }
+  },
+  "oberkante": {
+    "f01": 0.14135,
+    "f02": 0.14172,
+    "f03": 0.13726,
+    "f04": 0.16082,
+    "f05": 0.14184,
+    "f06": 0.16534,
+    "f07": 0.14111,
+    "f08": 0.14996,
+    "f09": 0.1712,
+    "f10": 0.15838,
+    "m01": 0.14245,
+    "m02": 0.13818,
+    "m03": 0.13806,
+    "m04": 0.13757,
+    "m05": 0.13989,
+    "m06": 0.14611,
+    "m07": 0.15448,
+    "m08": 0.10522,
+    "m09": 0.14569,
+    "m10": 0.13159
+  }
+}

@@ -110,12 +110,68 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 	print("[haar] Bart gebaut: ", rezept.get("name", ""), " Teile=", zahl, " Zopfketten=", _zk.size(), " Skala=", global_transform.basis.get_scale())
 	return true
 
+## Eigene Instanz für Kopfhaar. Der Bart behält sein Overlay und seine eigene Farbe.
+var _skalp: Material
+var _ansatz: ShaderMaterial
+
+func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, haut: Material, farbe: Color) -> bool:
+	if haut == null or not ClassDB.class_exists("TressFXHair"):
+		return false
+	_ordner = ordner
+	_cache = cache
+	var tfx := cache + "/" + form + ".tfx"
+	var bindung := _entpacken(form + ".tfxbone")
+	var ankerpfad := cache + "/" + form + ".anker"
+	var decal := load(ordner + form + ".png") as Texture2D
+	if tfx == "" or bindung == "" or ankerpfad == "" or decal == null or _entpacken(skalp) == "":
+		return false
+	var d := FileAccess.open(ankerpfad, FileAccess.READ)
+	if d == null or d.get_length() == 0 or d.get_length() % 32 != 0:
+		return false
+	var n := int(d.get_length() / 32)
+	# 41d-Wurzeldreieck und baryzentrische Gewichte. Keine Korrektur gegen Lippen oder Kiefer.
+	var anker := ImageTexture.create_from_image(Image.create_from_data(2, n, false, Image.FORMAT_RGBAF, d.get_buffer(n * 32)))
+	_daten = {"kopfdaten": skalp, "material": {"k_diffuse": 0.74}}
+	_sim_halter = Node3D.new()
+	_sim_halter.top_level = true
+	add_child(_sim_halter)
+	_sim_halter.global_transform = global_transform
+	_gk = _skelett_bauen([])
+	_kopfdaten_laden()
+	var offen := form in ["m02", "m03", "m04", "m07", "m09", "m10", "f03", "f10"]
+	_physik = {
+		"starr": {"teile": ["haupt"], "global": 0.86 if offen else 0.98, "lokal": 0.94,
+			"vsp": 0.96, "range": 1.0, "schwerkraft": 0.24 if offen else 0.05, "daempfung": 0.86},
+		"folge": {"haupt": {"num_follow_hairs": 6, "follow_radius": 0.00152, "tip_separation": 0.23,
+			"lod_enabled": true, "lod_start_distance": 0.6, "lod_end_distance": 2.6}},
+		"darstellung": {"haupt": {"fiber_radius": 0.00041, "fiber_ratio": 0.095, "tip_fade": 0.31, "wurzel_fade": 0.078, "wurzel_haut": 1.0,
+			"starr": 1.0, "maske_an": 0.0, "mund_an": 0.0, "root_shadow": 0.32,
+			"lod_start": 0.6, "lod_end": 2.6, "lod_width_multiplier": 1.85}}
+	}
+	_bart_bauen("haupt", tfx)
+	var mat := _haar_mats[0] as ShaderMaterial
+	mat.set_shader_parameter("anker", anker)
+	mat.set_shader_parameter("folge_n", 7)
+	mat.set_shader_parameter("kand_n", 0)
+	mat.set_shader_parameter("haarnetz", form == "f08")
+	_skalp = haut
+	_ansatz = ShaderMaterial.new()
+	_ansatz.shader = load("res://assets/shader/haar_ansatz.gdshader")
+	_ansatz.set_shader_parameter("ansatz", decal)
+	_ansatz.next_pass = haut.next_pass
+	haut.next_pass = _ansatz
+	farbe_setzen(farbe)
+	_bereit = true
+	return true
+
 func farbe_setzen(farbe: Color) -> void:
 	_farbe = farbe
 	# Ein Color kann als 3D-Materialparameter nochmals linearisiert werden. Der vec4 bekommt
 	# die Zahlen direkt, auch beim Wechsel zwischen Material- und Instanzparameter.
 	var rgb := farbe.srgb_to_linear()
 	var lin := Vector4(rgb.r, rgb.g, rgb.b, rgb.a)
+	if _ansatz != null:
+		_ansatz.set_shader_parameter(HAARFARBE, lin)
 	# TressFXHair ist ein Node3D, kein GeometryInstance3D: der Instanzparameter geht dort nicht. Darum hat jeder Bart ein eigenes Strähnen-Shader-Objekt,
 	# in dem `haarfarbe` ein gewöhnlicher Parameter ist (siehe _strand_shader); die übrigen Netze (Haut-Decal, Zöpfe) nehmen den Instanzparameter.
 	for m in _haar_mats:
@@ -144,6 +200,8 @@ func haar_anzahl() -> int:
 	return _haare.size()
 
 func _exit_tree() -> void:
+	if _skalp != null and _skalp.next_pass == _ansatz:
+		_skalp.next_pass = _ansatz.next_pass
 	if _kopf_mi != null and is_instance_valid(_kopf_mi):
 		_kopf_mi.material_overlay = null
 
@@ -181,13 +239,16 @@ func _gesichtsknochen_bauen(eltern: Node3D) -> Skeleton3D:
 	var daten := _json(String(_daten["knochen"]), true)
 	if daten.is_empty():
 		return null
+	return _skelett_bauen(daten["knochen"])
+
+func _skelett_bauen(knochen: Array) -> Skeleton3D:
 	var skel := Skeleton3D.new()
 	skel.name = "Gesichtsknochen"
 	eltern.add_child(skel)
 	skel.add_bone("BK_Kopf")
 	skel.set_bone_rest(0, Transform3D(Basis.IDENTITY, Vector3.ZERO))
 	skel.set_bone_pose_position(0, Vector3.ZERO)
-	for b in daten["knochen"]:
+	for b in knochen:
 		var idx := skel.get_bone_count()
 		skel.add_bone(String(b["name"]))
 		var a: Array = b["anker"]

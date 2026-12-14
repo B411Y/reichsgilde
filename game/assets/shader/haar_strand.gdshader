@@ -68,6 +68,8 @@ uniform float mitnahme_ende : hint_range(0.0, 1.0) = 0.6;
 
 varying vec3 v_tangent; // view space
 varying vec3 v_color;
+uniform bool haarnetz = false;
+varying vec3 netz_ort;
 varying float v_t; // 0 root .. 1 tip
 varying float v_side; // -1 .. 1 across the ribbon
 varying float v_half_width; // true strand half width, pixels
@@ -263,6 +265,7 @@ void vertex() {
 	}
 	t = normalize(mix(t, mat3(kopf_delta) * t, mw));
 
+	netz_ort = haarnetz ? (kopf_welt_inv * vec4(p, 1.0)).xyz - vec3(0.0, 0.036, 0.010) : vec3(0.0);
 	v_t = float(gi % verts_per_strand) / float(verts_per_strand - 1);
 	float ratio = (thin_tip ? mix(1.0, fiber_ratio, v_t) : 1.0) * mix(wurzel_duenn, 1.0, smoothstep(0.0, wurzel_anteil, v_t));
 	vec3 eye = INV_VIEW_MATRIX[3].xyz;
@@ -315,6 +318,17 @@ void fragment() {
 		}
 	}
 	ALBEDO = v_color;
+	if (haarnetz) {
+		vec3 n = normalize(netz_ort);
+		float h = dot(n, vec3(0.0, 0.62, -0.785));
+		vec2 uv = vec2(n.x, 0.785 * n.y + 0.62 * n.z) / max(0.1, 1.0 + h);
+		vec2 faden = abs(fract(18.0 * vec2(uv.x + uv.y, uv.x - uv.y) + 0.5) - 0.5);
+		float gitter = 1.0 - smoothstep(0.036, 0.091, min(faden.x, faden.y));
+		float saum = 1.0 - smoothstep(0.012, 0.032, abs(h + 0.025));
+		float knoten = smoothstep(0.029, 0.037, length(n.xy * 0.093 + vec2(0.0, 0.025)));
+		float netz = max(gitter, saum) * smoothstep(-0.058, -0.033, h) * knoten;
+		ALBEDO = mix(v_color, vec3(0.625, 0.337, 0.093), 0.86 * netz);
+	}
 	float dist = abs(v_side) * v_expanded;
 	ALPHA = clamp((v_expanded - dist) / max(expand_pixels, 1e-3), 0.0, 1.0);
 	if (tip_fade > 0.0) {

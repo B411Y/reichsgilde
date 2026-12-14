@@ -16,6 +16,46 @@ public partial class CharaktereditorAnzeige
     private string _bartKopf = "";
     private Color? _prueffarbe;
 
+    private string _frisur = "";
+    private Label? _frisurHinweis;
+
+    private void FrisurenBauen(Node liste)
+    {
+        _frisurHinweis = null;
+        _reiter.SetTabTitle(_bartSeite.GetIndex(), _volk == Volk.Mensch ? "Haar und Bart" : "Bart");
+        if (_volk != Volk.Mensch) return;
+
+        EditorStil.Text(liste, "Frisur", "EdGruppe");
+        var raster = BartRaster(liste);
+        var gruppe = new ButtonGroup();
+        void Knopf(string id, string name)
+        {
+            var knopf = EditorStil.Knopf(raster, name, () =>
+            {
+                _frisur = id;
+                FrisurZeigen();
+            }, "EdBartKnopf", name, breite: "");
+            knopf.ToggleMode = true;
+            knopf.ButtonGroup = gruppe;
+            knopf.ButtonPressed = id == _frisur;
+            knopf.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            knopf.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        }
+        Knopf("", "Ohne Haar");
+        foreach (var (id, name) in KopfVorschau.FrisurenFuer(_geschlecht == Geschlecht.Mann ? "m" : "w"))
+            Knopf(id, name);
+        _frisurHinweis = EditorStil.Text(liste, "", "EdHinweis");
+        _frisurHinweis.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+    }
+
+    private void FrisurZeigen()
+    {
+        var ok = _vorschau.FrisurSetzen(_frisur, HaarFarbe.AusWerten(Wahl.Haarfarbe));
+        if (_frisurHinweis is null) return;
+        _frisurHinweis.Visible = !ok;
+        _frisurHinweis.Text = ok ? "" : "Für die Haarvorschau werden Kopfdaten und TressFX benötigt.";
+    }
+
     private void BartSeiteBauen()
     {
         UiHilfe.KinderEntfernen(_bartSeite);
@@ -35,6 +75,7 @@ public partial class CharaktereditorAnzeige
         var liste = EditorStil.Container<VBoxContainer>(scroll, "EdSpalte");
         liste.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
+        FrisurenBauen(liste);
         EditorStil.Text(liste, $"Startauswahl · {_volk.Mehrzahl()}", "EdGruppe");
         var start = BartRaster(liste);
         BartKnopf(start, Bartkatalog.KeinBart, "Kein Bart");
@@ -161,6 +202,7 @@ public partial class CharaktereditorAnzeige
     private Color BartFarbmuster()
     {
         _haarMuster.Color = HaarFarbe.AusWerten(Wahl.Haarfarbe);
+        _vorschau.HaarfarbeSetzen(_haarMuster.Color);
         var ton = Wahl.Bartton;
         var farbe = _prueffarbe ?? HaarFarbe.AusWerten(ton);
         if (_bartMuster != null) _bartMuster.Color = farbe;

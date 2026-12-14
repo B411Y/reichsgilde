@@ -26,6 +26,119 @@ public partial class KopfVorschau : SubViewportContainer
     private string _kopfName = "";
     private HaarBartKopf? _bart;
 
+    private ShaderMaterial? _kopfhaut;
+
+    // Die Form gehört nur zur Vorschau. Die Haarfarbe kommt aus den vorhandenen Genen.
+    private static System.Text.Json.JsonDocument? _frisuren;
+    private Node3D? _frisur;
+    private string _form = "";
+    private float? _haarUnten;
+    private float _haarObenCm, _zugabeCm;
+
+    private static System.Text.Json.JsonDocument? Frisuren()
+    {
+        if (_frisuren is not null) return _frisuren;
+        try
+        {
+            return _frisuren = System.Text.Json.JsonDocument.Parse(
+                Godot.FileAccess.GetFileAsString("res://daten/haar_frisuren.json"));
+        }
+        catch (System.Text.Json.JsonException fehler)
+        {
+            GD.PushWarning($"[haar] Frisurenkatalog fehlt oder ist unlesbar. {fehler.Message}");
+            return null;
+        }
+    }
+
+    public static IEnumerable<(string Id, string Name)> FrisurenFuer(string gruppe)
+    {
+        if (Frisuren() is not { } daten ||
+            !daten.RootElement.GetProperty("formen").TryGetProperty(gruppe, out var formen)) yield break;
+        foreach (var form in formen.EnumerateObject()) yield return (form.Name, form.Value.GetString()!);
+    }
+
+    private void FrisurAbnehmen()
+    {
+        if (_frisur is not null)
+        {
+            _drehpunkt.RemoveChild(_frisur);
+            _frisur.Free();
+            _frisur = null;
+        }
+        _form = "";
+        _haarUnten = null;
+        _haarObenCm = 0;
+    }
+
+    public void HaarfarbeSetzen(Color farbe) => _frisur?.Call("farbe_setzen", farbe);
+
+    // Der Cache ist je Datenstand und Kopf getrennt, auch wenn vier Köpfe dieselben Quellen verwenden.
+    private static bool KopfhaarBereit(string ordner, string skalp, string id, string cache)
+    {
+        if (DirAccess.MakeDirRecursiveAbsolute(cache) != Error.Ok) return false;
+        string tfx = cache + "/" + id + ".tfx", anker = cache + "/" + id + ".anker";
+        if (Godot.FileAccess.FileExists(tfx) && Godot.FileAccess.FileExists(anker)) return true;
+
+        static void Ablegen(string pfad, byte[] daten)
+        {
+            using var datei = Godot.FileAccess.Open(pfad, Godot.FileAccess.ModeFlags.Write);
+            if (datei is null || !datei.StoreBuffer(daten)) throw new System.IO.IOException(pfad);
+        }
+        try
+        {
+            byte[] Lesen(string name) => HaarAnpassung.Entpacken(Godot.FileAccess.GetFileAsBytes(ordner + name + ".gz"));
+            var straehnen = Lesen(id + ".tfx");
+            var dreiecke = HaarAnpassung.Einpassen(straehnen, Lesen(skalp));
+            Ablegen(tfx, straehnen);
+            Ablegen(anker, dreiecke);
+            return true;
+        }
+        catch (Exception fehler) when (fehler is System.IO.IOException or System.IO.InvalidDataException)
+        {
+            GD.PushWarning($"[haar] {skalp} {id} – {fehler.Message}");
+            return false;
+        }
+    }
+
+    public bool FrisurSetzen(string id, Color farbe)
+    {
+        if (id == _form)
+        {
+            HaarfarbeSetzen(farbe);
+            return true;
+        }
+        FrisurAbnehmen();
+        BildEinpassen();
+        if (id.Length == 0) return true;
+        if (_kopf is null || _platzhalter || _kopfhaut is null || !HaarBartKopf.TressfxDa ||
+            Frisuren() is not { } daten ||
+            !daten.RootElement.GetProperty("koepfe").TryGetProperty(_kopfName, out var eintrag) ||
+            !eintrag.GetProperty("unterkante").TryGetProperty(id, out var unten)) return false;
+
+        var ordner = eintrag.GetProperty("ordner").GetString()!;
+        var skalp = eintrag.GetProperty("skalp").GetString()!;
+        var cache = $"user://haar_cache/{daten.RootElement.GetProperty("datenstand").GetInt32()}/{_kopfName}";
+        if (!KopfhaarBereit(ordner, skalp, id, cache)) return false;
+        if (GD.Load<GDScript>("res://scripts/HaarBart.gd").New().AsGodotObject() is not Node3D haar) return false;
+        haar.Name = "Kopfhaar";
+        haar.Position = _kopf.Position;
+        haar.Scale = _kopf.Scale * HaarBartKopf.KopfraumFaktor;
+        _drehpunkt.AddChild(haar);
+        if (!haar.Call("frisur_bauen", ordner, cache, skalp, id, _kopfhaut, farbe).AsBool())
+        {
+            _drehpunkt.RemoveChild(haar);
+            haar.Free();
+            return false;
+        }
+        _frisur = haar;
+        _form = id;
+        var oben = daten.RootElement.GetProperty("oberkante").GetProperty(id).GetSingle();
+        _haarObenCm = (haar.Position.Y + oben * haar.Scale.Y) * 100f;
+        _haarUnten = (haar.Position.Y + unten.GetSingle() * haar.Scale.Y) * 100f;
+        BildEinpassen();
+        return true;
+    }
+
     public bool PlatzhalterAktiv => _platzhalter;
 
     public KopfVorschau()
@@ -65,6 +178,8 @@ public partial class KopfVorschau : SubViewportContainer
     /// </summary>
     public bool KopfLaden(string name)
     {
+        FrisurAbnehmen();
+        _kopfhaut = null;
         _bart?.Entfernen();
         BildEinpassen();
         _kopf?.QueueFree();
@@ -141,7 +256,7 @@ public partial class KopfVorschau : SubViewportContainer
     /// Hautfarben-Shader auf das Hautmaterial („…_Haut“ am Netz „…_Kopf“) und auf die Ohren (eigene Netze „…Ohr_L/R“, ohne Maske: alles Haut), wie im Kopfpaket beschrieben;
     /// gibt die Materialien zurück (leer ohne Shader, Maske oder Bezug). Bezug der Ohren: <c>hautbezug_ohr</c> der Zeile, sonst der des Kopfes.
     /// </summary>
-    private static List<ShaderMaterial> HautShaderAnwenden(Node modell, KopfZeile zeile)
+    private List<ShaderMaterial> HautShaderAnwenden(Node modell, KopfZeile zeile)
     {
         var liste = new List<ShaderMaterial>();
         if (zeile.Hautbezug.Length != 3 || !ResourceLoader.Exists(EditorKoepfe.HautShader) || !ResourceLoader.Exists(zeile.Hautmaske)) return liste;
@@ -174,7 +289,7 @@ public partial class KopfVorschau : SubViewportContainer
                 m.SetShaderParameter("lippen_anteil", EditorKoepfe.LippenAnteil);
                 mi.SetSurfaceOverrideMaterial(s, m);
                 liste.Add(m);
-                if (kopf) break;
+                if (kopf) { _kopfhaut = m; break; }
             }
         }
         return liste;
@@ -279,10 +394,13 @@ public partial class KopfVorschau : SubViewportContainer
     private void BildEinpassen()
     {
         var unten = _bart?.Unterkante is { } y ? (_bart.Position.Y + y * _bart.Scale.Y) * 100f : (float?)null;
-        var ueberstand = _ausschnitt.UeberstandCm(unten);
-        if (ueberstand == _ueberstandCm) return;
+        var ueberstand = Math.Max(_ausschnitt.UeberstandCm(unten), _ausschnitt.UeberstandCm(_haarUnten));
+        // Hohe Knoten und Locken brauchen auch oben Platz. Den Zoom beim Farbwechsel erhalten.
+        var zugabe = Math.Max(0f, 2 * (_haarObenCm + 1.5f) - _ausschnitt.StartCm);
+        if (ueberstand == _ueberstandCm && zugabe == _zugabeCm) return;
+        _zugabeCm = zugabe;
         _ueberstandCm = ueberstand;
-        ZoomSetzen(_ausschnitt.StartCm + ueberstand);
+        ZoomSetzen(_ausschnitt.StartCm + ueberstand + _zugabeCm);
     }
 
     /// <summary>Ansicht für Prüfbilder: Drehung in Grad und sichtbare Höhe in cm (0 = unverändert).</summary>
