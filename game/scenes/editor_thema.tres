@@ -155,6 +155,9 @@ EdMasse/constants/name_breite = 120
 EdMasse/constants/regler_breite = 140
 EdMasse/constants/regler_schritt = 4
 EdMasse/constants/farbfeld = 88
+EdMasse/constants/bart_spalten = 2
+EdMasse/constants/bart_farbfeld = 42
+EdMasse/constants/bart_schritt = 1
 EdMasse/constants/spalte_abstand = 10
 EdMasse/constants/vorschau_hoehe_schmal = 320
 EdMasse/constants/blatt_hoehe_schmal = 380
@@ -168,7 +171,8 @@ EdMasse/constants/knopf_breite = 200
 EdMasse/constants/knopf_hoehe = 44
 EdMasse/constants/zoom_nah = 14
 EdMasse/constants/zoom_fern = 60
-EdMasse/constants/zoom_start = 22
+EdMasse/constants/zoom_start = 30
+EdMasse/constants/kamera_abstand = 50
 EdMasse/constants/neigung_max = 30
 EdMasse/constants/maus_empfindlichkeit = 40
 EdMasse/constants/kopf_hoehe = 24
@@ -219,6 +223,15 @@ EdKnopf/colors/font_color = Color(0.9, 0.88, 0.82, 1)
 EdKnopf/colors/font_hover_color = Color(1, 0.96, 0.84, 1)
 EdKnopf/colors/font_pressed_color = Color(1, 0.96, 0.84, 1)
 EdKnopf/colors/font_hover_pressed_color = Color(1, 0.96, 0.84, 1)
+
+EdBartListe/base_type = &"GridContainer"
+EdBartListe/constants/h_separation = 8
+EdBartListe/constants/v_separation = 6
+
+EdBartKnopf/base_type = &"EdKnopf"
+EdBartKnopf/font_sizes/font_size = 15
+EdBartKnopf/colors/font_disabled_color = Color(0.61, 0.6, 0.57, 1)
+EdBartKnopf/styles/disabled = SubResource("ReiterAus")
 
 EdSchritt/base_type = &"Button"
 EdSchritt/styles/normal = SubResource("ReiterAus")

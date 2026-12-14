@@ -276,7 +276,7 @@ internal sealed class Oberflaechendetails
         return _abgeleitet[quelle] = Erzeugen(quelle);
     }
 
-    private ShaderMaterial? Erzeugen(Material quelle)
+    private ShaderMaterial? Erzeugen(Material quelle, float pflanzenhoehe = 0f)
     {
         if (quelle is not BaseMaterial3D stoff) return null; // auch das Figurenmaterial: das hängt von der Figur ab (FigurStoff)
         var name = stoff.ResourceName;
@@ -286,9 +286,10 @@ internal sealed class Oberflaechendetails
         var jeFlaeche = JeFlaeche.Contains(name);
         var art = ArtVon(name);
         var inBibliothek = _bibliothek.TryGetValue(name, out var schicht);
-        if (art == 0 && !jeFlaeche && !inBibliothek) return null; // ohne Struktur sähe das Material genauso aus wie vorher
+        if (art == 0 && !jeFlaeche && !inBibliothek && pflanzenhoehe == 0f) return null; // ohne Struktur sähe das Material genauso aus wie vorher
 
         var ziel = Neu(name);
+        if (pflanzenhoehe > 0f) ziel.SetShaderParameter("pflanzenhoehe", pflanzenhoehe);
         ziel.SetShaderParameter("farbe", stoff.AlbedoColor);
         ziel.SetShaderParameter("eckenfarbe", jeFlaeche || stoff.VertexColorUseAsAlbedo);
         ziel.SetShaderParameter("art_aus_uv", jeFlaeche);
@@ -460,6 +461,25 @@ internal sealed class Oberflaechendetails
     // ═════════════════════════════════════════════════════════════════════════
     //  MultiMesh
     // ═════════════════════════════════════════════════════════════════════════
+
+    /// <summary>Eigene Fassung je Netz, weil auch Hecken und Gebäude das Laubmaterial teilen.
+    /// Jahreszeit und Bibliotheksstufe folgen wie bei allen anderen Oberflächen über den Spiegel.</summary>
+    public void PflanzenNetzVormerken(Mesh original, Action<Mesh>? kit = null)
+    {
+        if (_netze.ContainsKey(original)) return;
+        // Nur MultiMeshes erhalten die Kopie über Netz(). Das Backen von Restflächen braucht das Original.
+        var kopie = (Mesh)original.Duplicate();
+        if (kit is not null) kit(kopie); // Blattkarten mit Transparenz
+        else
+        {
+            var hoehe = Mathf.Max(original.GetAabb().End.Y, 0.1f);
+            for (var i = 0; i < original.GetSurfaceCount(); i++)
+                if (original.SurfaceGetMaterial(i) is BaseMaterial3D quelle && Erzeugen(quelle, hoehe) is { } stoff)
+                    kopie.SurfaceSetMaterial(i, stoff);
+        }
+        _netzOriginale[kopie] = original;
+        _netze[original] = kopie;
+    }
 
     /// <summary>
     /// Das Netz mit den Materialien mit Struktur: eine Kopie des Originals, einmal je Netz. Ein Netz, das schon eine Kopie ist, bleibt,

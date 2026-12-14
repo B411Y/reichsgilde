@@ -30,6 +30,8 @@ public partial class Stadtansicht
 
     private Image? _felsGelaendeBild;
     private ImageTexture? _felsGelaendeTextur;
+    private Image? _felsBodenBild;
+    private ImageTexture? _felsBodenTextur;
 
     /// <summary>Das Rechteck des Bildes in Rasterpunkten: erster Punkt und Zahl je Richtung.</summary>
     private (int I0, int J0, int Breite, int Tiefe) _felsGelaendeFeld;
@@ -97,9 +99,28 @@ public partial class Stadtansicht
         return bild;
     }
 
+    /// <summary>Am Felsfuß zählen die Gewichte am Kontakt, auch wenn die Wand mehrere Bodenschichten
+    /// überspannt. Gleiches Rechteck wie das Höhenbild, aber ein Punkt je Meter statt je zwei Meter.</summary>
+    private Image FelsBodenGewichte(int i0, int j0, int breite, int tiefe)
+    {
+        var daten = (BodenRaster ?? LeererBoden).Splat(2 * i0, 2 * j0, 2 * breite, 2 * tiefe, 0);
+        return Image.CreateFromData(2 * breite, 2 * tiefe, false, Image.Format.Rgba8, daten);
+    }
+
+    private void FelsBodenBauen()
+    {
+        var f = _felsGelaendeFeld;
+        _felsBodenBild = FelsBodenGewichte(f.I0, f.J0, f.Breite, f.Tiefe);
+        _felsBodenTextur = ImageTexture.CreateFromImage(_felsBodenBild);
+        RenderingServer.GlobalShaderParameterSet("fels_boden", _felsBodenTextur);
+    }
+
     private void FelsGelaendeBauen((int I0, int J0, int Breite, int Tiefe) f)
     {
         _felsGelaendeFeld = f;
+        _felsBodenBild = null;
+        _felsBodenTextur = null;
+        if (_felsrandAn) FelsBodenBauen();
         _felsGelaendeBild = FelsGelaendeHoehen(f.I0, f.J0, f.Breite, f.Tiefe);
         _felsGelaendeTextur = ImageTexture.CreateFromImage(_felsGelaendeBild);
         var a = (float)Hoehenraster.Abstand;
@@ -109,8 +130,8 @@ public partial class Stadtansicht
             new Vector4(f.I0 * a - a / 2, f.J0 * a - a / 2, 1f / (f.Breite * a), 1f / (f.Tiefe * a)));
     }
 
-    /// <summary>Liest die Höhen im Rechteck (Meter) neu ins Bild und lädt es hoch.</summary>
-    private void FelsGelaendeAusschnitt(Rect2 rect)
+    /// <summary>Liest die Höhen oder Bodengewichte im Rechteck (Meter) neu ins Bild und lädt es hoch.</summary>
+    private void FelsGelaendeAusschnitt(Rect2 rect, bool boden = false)
     {
         var f = _felsGelaendeFeld;
         var a = Hoehenraster.Abstand;
@@ -120,7 +141,15 @@ public partial class Stadtansicht
         var j1 = Math.Min(f.J0 + f.Tiefe - 1, (int)Math.Ceiling(rect.End.Y / a) + 1);
         if (i0 > i1 || j0 > j1) return;
         var (b, t) = (i1 - i0 + 1, j1 - j0 + 1);
-        var stueck = FelsGelaendeHoehen(i0, j0, b, t);
+        if (boden)
+        {
+            if (_felsBodenBild is null) return; // erstmalig bei Boden Hoch anlegen
+            using var gewichte = FelsBodenGewichte(i0, j0, b, t);
+            _felsBodenBild.BlitRect(gewichte, new Rect2I(0, 0, 2 * b, 2 * t), new Vector2I(2 * (i0 - f.I0), 2 * (j0 - f.J0)));
+            _felsBodenTextur!.Update(_felsBodenBild);
+            return;
+        }
+        using var stueck = FelsGelaendeHoehen(i0, j0, b, t);
         _felsGelaendeBild!.BlitRect(stueck, new Rect2I(0, 0, b, t), new Vector2I(i0 - f.I0, j0 - f.J0));
         _felsGelaendeTextur!.Update(_felsGelaendeBild);
     }
@@ -132,6 +161,9 @@ public partial class Stadtansicht
         RenderingServer.GlobalShaderParameterSet("fels_gelaende_feld", Vector4.Zero);
         // die Textur nicht festhalten: ein Punkt statt des ganzen Bildes
         RenderingServer.GlobalShaderParameterSet("fels_gelaende", ImageTexture.CreateFromImage(Image.CreateEmpty(1, 1, false, Image.Format.Rh)));
+        RenderingServer.GlobalShaderParameterSet("fels_boden", ImageTexture.CreateFromImage(Image.CreateEmpty(1, 1, false, Image.Format.Rgba8)));
+        _felsBodenBild = null;
+        _felsBodenTextur = null;
         _felsGelaendeBild = null;
         _felsGelaendeTextur = null;
     }

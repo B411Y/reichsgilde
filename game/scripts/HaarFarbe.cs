@@ -17,6 +17,18 @@ public static class HaarFarbe
     /// <summary>Graues Haar (wie <c>Stadtansicht.GrauesHaar</c>).</summary>
     public static readonly Color Grau = new(0.62f, 0.60f, 0.58f);
 
+    // Prüftöne für --editorbart und die Vergleichsreihe von --haartest, alle im Rahmen der Zwerge.
+    public static readonly Bartfarbe Dunkelbraun = new(75, 95);
+    public static readonly Bartfarbe Rot = new(110, 207);
+    public static readonly Bartfarbe Blond = new(175, 0);
+
+    /// <summary>Gemeinsamer sRGB-Ton für Farbfeld, Strähnen, Haut-Decal und Zöpfe. Erst im Bart-Baustein wird linearisiert.</summary>
+    public static Color AusWerten(Bartfarbe wert)
+    {
+        var rgb = Haarpalette.Srgb(wert);
+        return new Color(rgb.X, rgb.Y, rgb.Z);
+    }
+
     /// <summary>Kopfhaarfarbe (sRGB) einer Figur: grau ab dem Greisenalter, sonst das Haar des Rezepts; „kahl“ ohne Farb-Gene fällt auf Mittelbraun.</summary>
     public static Color Kopfhaar(FigurRezept r)
     {
@@ -25,7 +37,7 @@ public static class HaarFarbe
         return PortraetAnzeige.Farbe(haar);
     }
 
-    /// <summary>Bartfarbe (sRGB): eine Spur dunkler als das Kopfhaar, mit „haar_rot“ etwas röter (Regel wie <c>ProbeBartton</c>, aber milder: Blond bleibt blond); graues Haar bleibt grau. Bartfarbe als eigener Wert folgt in H2.</summary>
+    /// <summary>Bartfarbe (sRGB): eine Spur dunkler als das Kopfhaar, mit „haar_rot“ etwas röter (Regel wie <c>ProbeBartton</c>, aber milder: Blond bleibt blond); graues Haar bleibt grau. Für den Editor siehe AusWerten.</summary>
     public static Color Bart(Color haar, Erbgut erbgut)
     {
         if (haar == Grau) return new Color(haar.R * 0.95f, haar.G * 0.95f, haar.B * 0.95f);

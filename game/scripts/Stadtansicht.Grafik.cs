@@ -40,6 +40,7 @@ public partial class Stadtansicht
     private void GrafikAufgeben()
     {
         Fenster.GrafikGeaendert -= GrafikNachfuehren;
+        RenderingServer.GlobalShaderParameterSet("s1_effekte", Vector3.Zero);
         PixelAufgeben(); // das Fenster zeichnet wieder 3D (Stadtansicht.Pixel.cs)
     }
 
@@ -51,6 +52,7 @@ public partial class Stadtansicht
         DunstAnwenden();
         _tiltShiftFuer = null;
         NaturDetailAnwenden();
+        ShaderS1Setzen(S1Vergleich);
         BodenqualitaetNachfuehren(); // Shader des Bodens und Grasbüschel (Stadtansicht.Boden.cs)
         OberflaecheStufeNachfuehren(); // Material-Bibliothek der Modelle (Stadtansicht.Oberflaechendetails.cs)
         WasserStufeNachfuehren(); // Stufe des Wassers aus der Voreinstellung (Stadtansicht.Wasser.cs)
@@ -75,6 +77,7 @@ public partial class Stadtansicht
         FelsenBild();   // Feinheit und Schatten der Felsen nach Zoom (Stadtansicht.Felsen.cs)
         KulisseBild();  // Dunst der Kulissenberge nach Tageszeit und Wetter, Namen der Gipfel (Stadtansicht.Kulisse.cs)
         HimmelBild(delta); // Himmel, Fernland und Luftperspektive nur mit perspektivischer Kamera (Ego, freie Kamera; Stadtansicht.Himmel.cs)
+        ShaderS1Messen(delta); // --s1vergleich=1 (Stadtansicht.ShaderS1.cs)
         FelsmessungSchritt(delta); // --felsvergleich=1 (Stadtansicht.Felsmessung.cs)
     }
 

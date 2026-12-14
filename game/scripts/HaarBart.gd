@@ -112,7 +112,10 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 
 func farbe_setzen(farbe: Color) -> void:
 	_farbe = farbe
-	var lin := farbe.srgb_to_linear()
+	# Ein Color kann als 3D-Materialparameter nochmals linearisiert werden. Der vec4 bekommt
+	# die Zahlen direkt, auch beim Wechsel zwischen Material- und Instanzparameter.
+	var rgb := farbe.srgb_to_linear()
+	var lin := Vector4(rgb.r, rgb.g, rgb.b, rgb.a)
 	# TressFXHair ist ein Node3D, kein GeometryInstance3D: der Instanzparameter geht dort nicht. Darum hat jeder Bart ein eigenes Strähnen-Shader-Objekt,
 	# in dem `haarfarbe` ein gewöhnlicher Parameter ist (siehe _strand_shader); die übrigen Netze (Haut-Decal, Zöpfe) nehmen den Instanzparameter.
 	for m in _haar_mats:

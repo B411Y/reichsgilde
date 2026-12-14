@@ -57,8 +57,8 @@ public partial class Haartest : Node
             ShadowEnabled = true, DirectionalShadowMaxDistance = 6, ShadowBias = 0.01f,
         });
 
-        // Obere Reihe: die vier Haarfarben der Werkstatt (dunkelbraun, rot, blond, grau; dort ist die Bartfarbe die Haarfarbe selbst) für den Farbvergleich mit Werkstatt v7
-        var farben = new[] { new Color(0.459f, 0.240f, 0.109f), new Color(0.62f, 0.20f, 0.07f), new Color(0.80f, 0.62f, 0.32f), new Color(0.60f, 0.60f, 0.60f) };
+        // Obere Reihe: dieselben Prüftöne wie --editorbart, hier unter Werkstatt-Licht.
+        var farben = new[] { HaarFarbe.AusWerten(HaarFarbe.Dunkelbraun), HaarFarbe.AusWerten(HaarFarbe.Rot), HaarFarbe.AusWerten(HaarFarbe.Blond), HaarFarbe.Grau };
         var strand = BartMaterial(strang, verlauf);
         for (var i = 0; i < Eimer; i++)
             KopfMitBart(new Vector3((i - 1.5f) * 0.62f, 1.7f, 0), i, strang, strand, farben[i]);
