@@ -435,7 +435,104 @@ content_margin_top = 8.0
 content_margin_right = 10.0
 content_margin_bottom = 8.0
 
+
+; Talentbaum auf Pergament. Die äußere Linie zeigt den Zustand, der Holzschnitt im Inneren behält seinen Stufenrahmen.
+
+[sub_resource type="StyleBoxFlat" id="BaumReiheZu"]
+bg_color = Color(0.22, 0.215, 0.205, 0.16)
+border_color = Color(0.25, 0.22, 0.2, 0.35)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+
+[sub_resource type="StyleBoxFlat" id="BaumReiheFrei"]
+bg_color = Color(0.43, 0.25, 0.07, 0.08)
+border_color = Color(0.35, 0.18, 0.05, 0.38)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+
+[sub_resource type="StyleBoxFlat" id="BaumKaufbar"]
+bg_color = Color(0.98, 0.82, 0.46, 0.55)
+border_color = Color(0.62, 0.35, 0.035, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+
+[sub_resource type="StyleBoxFlat" id="BaumHover"]
+bg_color = Color(1, 0.89, 0.61, 0.94)
+border_color = Color(0.42, 0.17, 0.015, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+
+[sub_resource type="StyleBoxFlat" id="BaumGekauft"]
+bg_color = Color(0.76, 0.81, 0.54, 0.78)
+border_color = Color(0.18, 0.36, 0.11, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+
+[sub_resource type="StyleBoxFlat" id="BaumNichtJetzt"]
+bg_color = Color(0.91, 0.76, 0.57, 0.72)
+border_color = Color(0.56, 0.25, 0.15, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+
+[sub_resource type="StyleBoxFlat" id="BaumGesperrt"]
+bg_color = Color(0.79, 0.76, 0.68, 0.88)
+border_color = Color(0.33, 0.31, 0.28, 0.85)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+
 [resource]
+
+BaumRaster/base_type = &"GridContainer"
+BaumRaster/constants/h_separation = 10
+BaumRaster/constants/v_separation = 12
+BaumRaster/constants/breite = 880
+BaumRaster/constants/knoten = 120
+BaumRaster/constants/bild = 52
+BaumRaster/constants/strich = 3
+BaumRaster/colors/erfuellt = Color(0.165, 0.335, 0.10, 1)
+BaumRaster/colors/offen = Color(0.32, 0.27, 0.21, 1)
+BaumRaster/colors/gedaempft = Color(0.62, 0.62, 0.62, 0.86)
+BaumRaster/styles/gesperrt = SubResource("BaumReiheZu")
+BaumRaster/styles/frei = SubResource("BaumReiheFrei")
+BaumPolster/base_type = &"MarginContainer"
+BaumPolster/constants/margin_top = 4
+BaumPolster/constants/margin_bottom = 4
+BaumPolster/constants/margin_left = 4
+BaumPolster/constants/margin_right = 4
+BaumKopf/base_type = &"Label"
+BaumKopf/fonts/font = SubResource("Fett")
+BaumKopf/font_sizes/font_size = 17
+BaumKopf/colors/font_color = Color(0.353, 0.114, 0.078, 1)
+BaumGrau/base_type = &"Label"
+BaumGrau/font_sizes/font_size = 15
+BaumGrau/colors/font_color = Color(0.235, 0.21, 0.185, 1)
+BaumKaufbar/base_type = &"Button"
+BaumKaufbar/styles/normal = SubResource("BaumKaufbar")
+BaumKaufbar/styles/pressed = SubResource("BaumHover")
+BaumKaufbar/styles/hover = SubResource("BaumHover")
+BaumKaufbar/styles/hover_pressed = SubResource("BaumHover")
+BaumKaufbar/styles/focus = SubResource("BaumHover")
+BaumGekauft/base_type = &"Button"
+BaumGekauft/styles/disabled = SubResource("BaumGekauft")
+BaumNichtJetzt/base_type = &"Button"
+BaumNichtJetzt/styles/disabled = SubResource("BaumNichtJetzt")
+BaumGesperrt/base_type = &"Button"
+BaumGesperrt/styles/disabled = SubResource("BaumGesperrt")
+
 ; ── Was Fensterkleid zeichnet: Grund, Kopf, Rand ──
 FensterTafel/base_type = &"PanelContainer"
 FensterTafel/styles/panel = SubResource("TafelRand")
