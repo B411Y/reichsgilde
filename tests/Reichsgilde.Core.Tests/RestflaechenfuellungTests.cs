@@ -235,7 +235,8 @@ static class RestflaechenfuellungTests
             Pruefe.Gleich("R18, R21", string.Join(", ", (karte.Restflaechen ?? new()).Where(r => r.Thema == "pferch").Select(r => r.Kennung)));
             Pruefe.Gleich(1, mit.GetValueOrDefault("steinmetzplatz")); // seit 21.11.2026 (neue Restflächen nach „nur der Dom“) fällt das Los auf einen Steinmetzplatz, vorher 0
             Pruefe.Wahr(mit.GetValueOrDefault("taubenschlag") is >= 0 and <= 3, "Köln: wenige Taubenschläge – " + uebersicht);
-            foreach (var (thema, zahl) in new[] { ("hof", 1), ("pferch", 3), ("wasserstelle", 0), ("heuschober", 2) })   // seit den Häuserzeilen (22.11.2026; 23 Restflächen, zwei Pferche fest in R18 und R21, der Würfel legt einen dritten; Wasserstellen 0, weil die Flächen am Ufer jetzt Bauzone sind) 1, 3, 0, 2; seit dem Aufräumen (16.11.2026; 32 Restflächen, zwei Pferche fest in der Karte: R27 und R30, seit 21.11.2026 R21 und R24 bei 26 Restflächen; die Karte legt sie fest, der Würfel zählt dort nicht) 1, 2, 3, 3; mit den alten Plätzen (31 Restflächen) 1, 0, 3, 2
+            foreach (var (thema, zahl) in new[] { ("hof", 1), ("pferch", 3), ("wasserstelle", 0), ("heuschober", 3) })   // seit den neun Ziehbrunnen (14.12.2026; die Zonen weichen ihnen, der Würfel fällt anders) Heuschober 3, vorher 2
+            //   // seit den Häuserzeilen (22.11.2026; 23 Restflächen, zwei Pferche fest in R18 und R21, der Würfel legt einen dritten; Wasserstellen 0, weil die Flächen am Ufer jetzt Bauzone sind) 1, 3, 0, 2; seit dem Aufräumen (16.11.2026; 32 Restflächen, zwei Pferche fest in der Karte: R27 und R30, seit 21.11.2026 R21 und R24 bei 26 Restflächen; die Karte legt sie fest, der Würfel zählt dort nicht) 1, 2, 3, 3; mit den alten Plätzen (31 Restflächen) 1, 0, 3, 2
                 Pruefe.Gleich(zahl, mit.GetValueOrDefault(thema), thema + " – " + uebersicht);
         }),
 

@@ -128,7 +128,7 @@ static class ZeilenFolgenTests
         var (_, koeln) = Stadt("koeln");
         var (unter, alle) = Gassen(koeln);
         var (ohne, _) = Gassen(Stadt("koeln", BauenTests.OhneZeilen(Json.Value)).W);
-        Pruefe.Wahr(alle > 50 && unter is >= 2 and <= 7 && ohne > 20, $"Köln, Gassenstücke unter „halten“: {unter} von {alle} (vor den Häuserzeilen 7), ohne die Zeilen {ohne}");
+        Pruefe.Wahr(alle > 50 && unter is >= 2 and <= 7 && ohne > 10, $"Köln, Gassenstücke unter „halten“: {unter} von {alle} (vor den Häuserzeilen 7; ohne die Zeilen seit den neun Ziehbrunnen 13, vorher über 20), ohne die Zeilen {ohne}");
 
         // Der Fußverkehr kommt aus der Belegung am Partiebeginn: Ein Neubau über der Zeile und das Laden ändern ihn nicht
         var (sim, w) = Stadt("greybox");
