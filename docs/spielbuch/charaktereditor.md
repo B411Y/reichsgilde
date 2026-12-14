@@ -25,6 +25,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 - Frisuren zur Wahl, Augenbrauen, Augenfarbe, Bart (optional).
 - **Schichten** für Dreck, Tätowierung, Schminke und Narben.
 - **Formregler** für Nase, Augen, Ohren, Mund, Kinn, Wangen und Brauen. Es sind eigene Formschlüssel, nicht die Mimik. Seit dem 03.12.2026 hat jeder Formschlüssel der Köpfe ein Gen, neu sind abstehende Ohren, Ohrenhöhe, Augenhöhe, Nasenspitze, Mundhöhe und Kinnlänge. In der Mitte des Volkes steht der Kopf so da, wie er modelliert ist.
+- Die Regler für Größe, Abstand vom Kopf und Höhe bewegen nur die Ohren. Der Ansatz geht weich in die Kopfhaut über. Hinterkopf und Scheitel bleiben in ihrer ursprünglichen Form.
 - Die Grenzen sind **weit**: Hässliche Figuren sind ausdrücklich erlaubt. Verhindert werden nur kaputte Netze und Durchstöße.
 - **Alter** als Regler, gekoppelt an Form und Textur. Halblinge 20 bis 90 Jahre, Menschen 18 bis 75. Haare werden vorerst nur grau; der zurückweichende Haaransatz kommt später.
 - **Zahnpflege** in gleichmäßigen Stufen 0 / 0,25 / 0,5 / 0,75 / 1.

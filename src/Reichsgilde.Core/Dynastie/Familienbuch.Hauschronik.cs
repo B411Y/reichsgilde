@@ -34,7 +34,7 @@ public sealed partial class Familienbuch
     public static int ChronikWichtigkeit(Chronikart art) => art switch
     {
         Chronikart.Gruendung or Chronikart.Geburt or Chronikart.Tod or Chronikart.Erbe or Chronikart.Heirat or Chronikart.Amt => 3,
-        Chronikart.Geheimnis => 2,
+        Chronikart.Geheimnis or Chronikart.Urteil => 2,
         Chronikart.Brand or Chronikart.Entscheidung => 1,
         _ => 0,
     };
