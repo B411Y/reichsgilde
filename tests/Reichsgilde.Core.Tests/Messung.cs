@@ -15,6 +15,8 @@ using Reichsgilde.Core.Wirtschaft;
 ///          … -- messen karren [Karte …]   (Fahrzeiten der Karren je Betrieb, siehe Karrenmessung.cs)
 ///          … -- messen selbstfahrer [Jahre] [Startwerte] [--karten=greybox,koeln]   (Karren selbst gefahren gegen automatisch, siehe Selbstfahrermessung.cs)
 ///          … -- messen bauorte [Karte …]   (Fahrzeit an jedem Werkstatt-Bauort, siehe Bauortmessung.cs)
+///          … -- messen eimerkette werkstatt 40   (nur Treffer in der eigenen Werkstatt)
+///          … -- messen eimerkette 20 20   (gleiche Partien mit und ohne Löschkette)
 ///          … -- messen blitz 20 8 [--karten=…] [--berufe=…]   (Blitzschaden mit/ohne, Sprünge je Partie, siehe Blitzmessung.cs)
 ///          … -- messen meldungen 20 8 [--karten=…] [--rollen=…]   (Meldungen je Spieljahr nach Art und Stufe, siehe Meldungsmessung.cs)
 ///          … -- messen hafen 20 4 [--karten=…] [--ohne-hafenziel] [--handgeld=N]   (Karren zum Hafen und Handgeld, siehe Hafenmessung.cs)
@@ -43,6 +45,8 @@ static class Messung
         // Fahrzeit an allen Werkstatt-Bauorten (Befund H2 der Prüfung von phase5/gehtempo): … -- messen bauorte [Karte …] – siehe Bauortmessung.cs
         if (args.Length > 0 && args[0] == "bauorte")
             return Bauortmessung.Erstellen(args[1..]);
+        if (args.Length > 0 && args[0] == "eimerkette")
+            return Eimerkettenmessung.Erstellen(args[1..]);
         // Blitzschaden und Übersprung (3.11.2026): … -- messen blitz [Jahre] [Startwerte] [--karten=…] [--berufe=…] – siehe Blitzmessung.cs
         if (args.Length > 0 && args[0] == "blitz")
             return Blitzmessung.Erstellen(args[1..]);
