@@ -135,5 +135,16 @@ static class ZeilenbelegungTests
             Pruefe.Wahr(plan.All(h => h.Parzelle != p3.Kennung), "3-m-Rest ohne Haus");
             Pruefe.Wahr(plan.All(h => h.Parzelle != p1.Kennung), "das Grundstück plant die Darstellung nicht");
         }),
+        ("Zeilenbelegung: nach einem schrägen Anschnitt ragt kein Giebel über das Reststück", () =>
+        {
+            var p = Koeln.Value.Fronten.Parzellen.First(p => p.Art == Parzellenart.Eckhaus && p.Breite >= 8);
+            foreach (var breite in new[] { 3.99, 5.99, 7.99 })
+            {
+                var rest = new Zeilenbelegung.Stueck(p.Kennung, 0, breite, Zeilenbelegung.Art.Kulisse);
+                var plan = Plan(new[] { rest });
+                Pruefe.Gleich(breite < 4 ? 0 : 1, plan.Count);
+                Pruefe.Wahr(plan.All(h => h.Breite <= breite), $"Giebel breiter als {breite} m");
+            }
+        }),
     };
 }

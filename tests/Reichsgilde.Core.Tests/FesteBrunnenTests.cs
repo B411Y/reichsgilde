@@ -7,7 +7,7 @@ static class FesteBrunnenTests
 
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Marktbrunnen – Werkstatthinweis nur ohne Markt und Fließgewässer", () =>
+        yield return ("Marktbrunnen – Werkstatthinweis nur ohne Markt und Gewässer", () =>
         {
             static bool Warnung(Kartenentwurf e) => Kartenpruefung.Pruefen(e)
                 .Any(b => b.Regel == "marktbrunnen" && b.Schwere == Schwere.Hinweis);
@@ -17,6 +17,12 @@ static class FesteBrunnenTests
             Pruefe.Wahr(Warnung(e), "Ein Gassenbrunnen ersetzt den Markt nicht.");
             e.Setzen("markt", 0, 0);
             Pruefe.Wahr(!Warnung(e), "Der Markt bringt einen Brunnen mit");
+            foreach (var art in new[] { "see", "teich" })
+            {
+                var see = Kartenentwurf.Neu(art, "Weiher", 300, 300, Katalog());
+                see.SeeAnlegen(new[] { new Kartenort(-20, -20), new Kartenort(20, -20), new Kartenort(0, 20) }, art);
+                Pruefe.Wahr(!Warnung(see), $"Ein {art} allein genügt");
+            }
             var fluss = Kartenentwurf.Neu("fluss", "Fluss", 300, 300, Katalog());
             fluss.FlussAnlegen(new[] { new Kartenort(0, -150), new Kartenort(0, 150) }, breite: 10);
             Pruefe.Wahr(!Warnung(fluss), "Am Fluss ist keine Warnung nötig");

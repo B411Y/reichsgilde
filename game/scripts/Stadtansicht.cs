@@ -307,11 +307,10 @@ public partial class Stadtansicht : Node3D
         var platz = _wirtschaft?.Bauen.PlatzVon(betrieb)
                     ?? (_karte?.PlatzVon(betrieb) is { } fest ? new Reichsgilde.Core.Bauen.Betriebsplatz(betrieb, fest, null) : null);
         if (platz is null) return null;
-        var (x, z) = platz.Punkt;
-        var groesse = platz.Gebaeude is { } g ? GroesseVon(g)
-            : new Vector2((float)platz.Grundstueck!.Grundriss.Breite, (float)platz.Grundstueck.Grundriss.Tiefe);
-        var drehung = Mathf.DegToRad((float)platz.DrehungGrad);
-        return new Platz(AufFundament(new Vector3((float)x, 0, (float)z), drehung, groesse), drehung, groesse, platz.Gebaeude); // Mitte auf der Höhe des Fußbodens
+        var f = platz.Flaeche;
+        var groesse = new Vector2((float)f.Breite, (float)f.Tiefe);
+        var drehung = DrehungY(f);
+        return new Platz(AufFundament(Mitte3(f), drehung, groesse), drehung, groesse, platz.Gebaeude); // Mitte auf der Höhe des Fußbodens
     }
 
     /// <summary>Der Hof vor der Tür einer Werkstatt: die Stelle, wo Karren losfahren und Gäste ankommen (null, wenn der Betrieb nirgends steht).</summary>
@@ -692,6 +691,16 @@ public partial class Stadtansicht : Node3D
     /// </summary>
     private string WerkstattModellDatei(string beruf) => Katalog?.Werkstatt(beruf)?.Modell ?? "gebaeude/" + beruf.ToLowerInvariant();
 
+    private static void WerkstattEinpassen(ModellInstanz? modell, Platz p)
+    {
+        if (modell is null || p.Gebaeude is not null) return;
+        // Der Karren hält auf dem Vorplatz, sein Anker bleibt an der im Katalog angegebenen Stelle.
+        var anker = modell.Wurzel.FindChild("Anker_Karren", true, false) as Node3D;
+        var halt = anker?.GlobalPosition;
+        modell.Wurzel.Transform *= ModellImPlatz(Hauslage.Werkstatt(p.Groesse.X, p.Groesse.Y));
+        if (anker is not null && halt is { } ort) anker.GlobalPosition = ort;
+    }
+
     /// <summary>Die Betriebsstufe der Modelle (Knoten „Stufe1“ bis „Stufe3“).</summary>
     private static int Modellstufe(int stufe) => _modellstufeVorgabe ?? Math.Clamp(stufe, 1, 3);
 
@@ -709,6 +718,7 @@ public partial class Stadtansicht : Node3D
         var vorher = GetChildCount(); // alles ab hier kommt in die Gruppe des leeren Hauses
         var modell = ModellEinsetzen(WerkstattModellDatei(art.Beruf), this, p.Mitte,
                                      new ModellZustand(Stufe: Modellstufe(art.Stufe), Leerstand: true));
+        WerkstattEinpassen(modell, p);
         Verkaufsschild(p.Mitte + new Vector3(3.5f, 0, p.Groesse.Y / 2 - 0.4f), frei.IstPacht); // rechts vom Tor: links stehen in den Modellen Vordach und Karrenplatz
 
         var kennung = LiegenschaftKennung(frei.Name);
@@ -747,6 +757,7 @@ public partial class Stadtansicht : Node3D
         var modell = ModellEinsetzen(WerkstattModellDatei(betrieb.Artdaten.Beruf), this, p.Mitte,
                                      new ModellZustand(Stufe: Modellstufe(betrieb.Stufe), Geruest: betrieb.UmbauMinuten > 0, Besitzer: besitzer), betrieb.Name);
 
+        WerkstattEinpassen(modell, p);
         // Klickfläche: das Gebäude des Modells (Halle und Anbauten), nicht der Hof ringsum
         Klickflaeche(BetriebsKennung(betrieb), p.Mitte + new Vector3(0, 5, 0), new Vector3(14, 10, 12));
         var schild = Beschriftung(betrieb.Name, p.Mitte + new Vector3(0, 13, 1), 44, kennung: BetriebsKennung(betrieb));

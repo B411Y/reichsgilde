@@ -12,8 +12,8 @@ namespace Reichsgilde;
 ///
 ///   • Welche Parzellen Füllhäuser tragen (etwa jedes vierte Haus, nie mehr als <see cref="MaxReihe"/> nebeneinander, dazu die L-Eckhäuser), rechnet
 ///     der Kern fest aus der Karte (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan"/>); er sperrt sie für Einwohner, Neubau und Abriss. Hier nur das Aussehen.
-///   • Die Modelle haben ihre eigene Breite; die Kulisse eines Platzes ist 4, 6 oder 8 m breit. Das Modell wird in der Breite auf den Platz gestaucht oder
-///     gestreckt, höchstens um ein Fünftel (<see cref="StreckMin"/>, <see cref="StreckMax"/>); zwei Plätze nebeneinander (zusammen 10 bis 14 m), die der
+///   • Die Modelle haben ihre eigene Breite; die Kulisse eines Platzes ist 4, 6 oder 8 m breit. Die Auswahl vergleicht Platz und Nennbreite
+///     mit einem Spiel von einem Fünftel (<see cref="StreckMin"/>, <see cref="StreckMax"/>); zwei Plätze nebeneinander (zusammen 10 bis 14 m), die der
 ///     Kern als Paar festlegt, bekommen ein breites Haus, damit auch die 10,5 und 12 m breiten Modelle vorkommen.
 /// </summary>
 public static class Fuellhaeuser
@@ -53,7 +53,7 @@ public static class Fuellhaeuser
     /// <summary>Nie mehr als so viele Füllhäuser nebeneinander (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan.MaxReihe"/>).</summary>
     public const int MaxReihe = Reichsgilde.Core.Bauen.Fuellhausplan.MaxReihe;
 
-    /// <summary>Um wie viel das Modell in der Breite höchstens gestaucht (Faktor) bzw. gestreckt wird.</summary>
+    /// <summary>Verhältnis von Platz und Nennbreite bei der Auswahl vor der Türdrehung.</summary>
     public const float StreckMin = 0.8f, StreckMax = 1.2f;
 
     /// <summary>Breitester einzelner Platz (m, größtes Giebelhaus <see cref="Reichsgilde.Core.Bauen.Fuellhausplan.Koerperbreite"/>).</summary>

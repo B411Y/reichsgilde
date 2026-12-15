@@ -135,6 +135,10 @@ static class FuellhausplanTests
                 var ansicht = Zeilenbelegung.Planen(f, stuecke, Array.Empty<Rechteck>(), karte.Wege, new Zeilenbelegung.Mischung(g, 0), null, plan);
                 var fuell = ansicht.Where(h => Fuellhaeuser.Ist(h.Modul)).ToList();
                 Pruefe.Gleich(plan.Eckhaeuser.Count, fuell.Count(h => Fuellhaeuser.IstEckL(h.Modul)), $"{name}: alle L-Eckhäuser gezeichnet");
+                foreach (var e in plan.Eckhaeuser)
+                    foreach (var h in ansicht.Where(h => h.Parzelle != e.Ecke))
+                        Pruefe.Wahr(!e.Rechteck.Ueberlappt(new Rechteck(h.Ox, h.Oz, h.Ex, h.Ez, h.Tx, h.Tz, h.Breite, h.TiefeWirksam)),
+                            $"{name}: L-Eckhaus {e.Ecke} schneidet {h.Parzelle}");
                 foreach (var k in plan.Parzellen)
                 {
                     var p = f.Finde(k)!;

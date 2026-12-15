@@ -68,8 +68,10 @@ public partial class Stadtansicht
         if (Katalog?.Wohnhaus(stufe) is { Modell: { } datei } baustein)
         {
             datei = NeubauModell(datei, mitte, volk); // Probe --neubauprobe=1: neues Wohnhaus statt des Fachwerkhauses, Grundform fest aus dem Platz (Stadtansicht.Neubau.cs)
-            var instanz = ModellEinsetzen(datei, g, new Vector3(0, 0, vorne - ModellFront(baustein)),
+            var instanz = ModellEinsetzen(datei, g, Vector3.Zero,
                 new ModellZustand(Geruest: imBau || (brand && brennt is null), Leerstand: leer, Brand: brand, Besitzer: farbe), ankerKennung ?? kennung);
+            if (instanz is not null)
+                instanz.Wurzel.Transform = ModellImPlatz(Hauslage.Wohnhaus(datei, platzBreite, platzTiefe, vorne - ModellFront(baustein)));
             NeubauMerken(kennung, datei, instanz);
             // Ein Quader um das ganze Haus verdeckt, was hinter ihm liegt, an den Ecken über dem schrägen Dach (Köln: der Steg des Rheinkrans zeigte „Haus Overstolz“):
             // Der Klickkörper umschließt deshalb nur den Grundriss des Modells und drei Viertel seiner Höhe (Dachspitze und Fahnenmast sind trotzdem zu treffen: der Strahl läuft dahinter hindurch).

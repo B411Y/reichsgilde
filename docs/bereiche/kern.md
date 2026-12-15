@@ -316,3 +316,10 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 |---|---|---|
 | Geometrie | In der Platzmitte steht derselbe Ziehbrunnen wie in den Gassen. Sperre und Schöpfplatz folgen Drehung und Maßstab des Markts. Bei Maßstab 1 liegt die einzige Entnahmestelle 1,30 m vorn. Die Quelle behält die Art `Marktbrunnen` und die Platzkennung, ihr Kantenindex ist 0. | 15.12.2026 |
 | Spielstand | Nur neue Einschläge planen den Weg neu. Laufende Ketten behalten ihren gespeicherten Löschplan einschließlich früherer Ringpunkte. Datenversion 109 und Speicherformat bleiben gleich, da sich weder Wirtschaftsdaten noch gespeicherte Felder ändern. | 15.12.2026 |
+
+### Gebäude an Straßenfronten
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Betriebsplatz | Bei eingerasteten Werkstätten gilt der Winkel der Front. Bauvorschau, Karren und Darstellung nutzen dieselbe Fläche. Ein schräger Hof kann dadurch eine andere Zufahrt und Fahrzeit haben. Gespeicherte Rechtecke und Datenversion bleiben erhalten. | 15.12.2026 |
+| Flächen | Kern und Darstellung bestimmen das größte passende Giebelmodul mit der Toleranz des Trennachsentests. Das L-Eckhaus muss einschließlich Hof frei sein. Bei schiefem Anschluss darf der betroffene Flügel bis zu 30 cm kürzer werden, solange mindestens 80 % des Nennmaßes bleiben. | 15.12.2026 |
