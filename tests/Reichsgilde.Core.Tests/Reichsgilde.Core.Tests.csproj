@@ -111,6 +111,7 @@
     <!-- Behangton der Steinhaus-Stube zur Hausfarbe (gedaempfte Faerberfarben) – BehangfarbeTests.cs -->
     <Compile Include="..\..\game\scripts\Behangfarbe.cs" Link="Neubau\Behangfarbe.cs" />
     <Compile Include="..\..\game\scripts\Loeschablauf.cs" Link="Feuer\Loeschablauf.cs" />
+    <Compile Include="..\..\game\scripts\Griffgeometrie.cs" Link="Feuer\Griffgeometrie.cs" />
     <Compile Include="..\..\game\scripts\Brandfolge.cs" Link="Feuer\Brandfolge.cs" />
   </ItemGroup>
 </Project>
