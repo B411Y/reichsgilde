@@ -123,6 +123,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _volk = volk;
         _geschlecht = geschlecht;
         _gesetzt = true;
+        _frisur = "";
         Wahl = new EditorWahl(volk, geschlecht);
         Aufbauen();
         _hinweis.Text = hinweis ? "Volk oder Geschlecht haben sich geändert: Kopf, Haut, Haar und Bart stehen wieder auf dem Vorschlag des Volkes." : "";
@@ -133,6 +134,12 @@ public partial class CharaktereditorAnzeige : VBoxContainer
     public void NeuStart()
     {
         _besucht = false;
+        if (_frisur.Length > 0)
+        {
+            _frisur = "";
+            BartSeiteBauen();
+            FrisurZeigen();
+        }
         _hinweis.Text = "";
     }
 
@@ -163,6 +170,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
     /// <summary>„Zurücksetzen“: Kopf, Gesichtsregler und Haut wieder auf den Vorschlag des Volkes.</summary>
     private void Zuruecksetzen()
     {
+        _frisur = "";
         Wahl = new EditorWahl(_volk, _geschlecht);
         _hinweis.Text = "";
         Aufbauen();
@@ -226,6 +234,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _kopfHinweis.Text = da || EditorStil.ReglerOhneKopf ? "" : $"Für {_volk.Einzahl()} ({(_geschlecht == Geschlecht.Mann ? "Mann" : "Frau")}) gibt es noch keinen Kopf. Die Partie lässt sich trotzdem starten.";
         _bartKopf = da ? kopf!.Name : "";
         BartZeigen();
+        FrisurZeigen();
         ReglerBauen(); // der neue Kopf kann andere Formschlüssel haben
     }
 
@@ -423,6 +432,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         HautZeigen();
         BartSeiteBauen();
         BartZeigen();
+        FrisurZeigen();
     }
 
     /// <summary>Für Bilder (<c>--editorkopf=1..4</c>): wählt das Gesicht mit dieser Nummer, wenn es für Volk und Geschlecht ein Modell gibt.</summary>

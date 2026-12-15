@@ -1,0 +1,109 @@
+// TFX-Leitsträhnen als deckende Bänder. Die MSAA-Proben des Kopfeditors glätten den Rand.
+shader_type spatial;
+render_mode world_vertex_coords, cull_disabled;
+uniform vec4 haarfarbe = vec4(0.12, 0.08, 0.05, 1.0);
+uniform float fiber_radius = 0.00094;
+uniform float breite = 1.0;
+uniform float k_diffuse = 0.74;
+uniform int kopf_art = 1;
+uniform float spitzen_ab = 0.7;
+uniform sampler2D positions : filter_nearest;
+uniform bool kinnanker = false;
+uniform sampler2D anker : filter_nearest;
+uniform sampler2D formtex : filter_nearest;
+uniform float formw[16];
+uniform int zopf_ab = 8192;
+uniform vec3 zopf_versatz[20];
+uniform vec4 kapsel_a[3];
+uniform vec4 kapsel_b[3];
+varying vec3 farbe;
+varying vec3 tangente;
+
+vec3 hautdelta(int v) {
+    vec3 d = vec3(0.0);
+    for (int i = 0; i < 16; i++) {
+        if (formw[i] != 0.0) { d += formw[i] * texelFetch(formtex, ivec2(v, i + 1), 0).xyz; }
+    }
+    return d;
+}
+
+vec3 verschiebung(int j, int start) {
+    float u = clamp(float(j - 5) * (9.0 / 26.0), 0.0, 9.0);
+    int k = min(int(u), 8);
+    return mix(zopf_versatz[start + k], zopf_versatz[start + k + 1], u - float(k));
+}
+
+vec3 huelle(vec3 p) {
+    for (int i = 0; i < 3; i++) {
+        vec3 a = kapsel_a[i].xyz;
+        vec3 ab = kapsel_b[i].xyz - a;
+        vec3 lot = a + ab * clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-10), 0.0, 1.0);
+        vec3 d = p - lot;
+        float r = kapsel_a[i].w + 0.001;
+        float l2 = dot(d, d);
+        if (l2 < r*r) { p = lot + r * (l2 < 1e-12 ? vec3(0.0, 0.0, -1.0) : d * inversesqrt(l2)); }
+    }
+    return p;
+}
+
+vec3 richtung(float wert) {
+    float x = floor(wert / 4096.0);
+    vec2 e = vec2(x, wert - x * 4096.0) / 4095.0 * 2.0 - 1.0;
+    vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y));
+    n.xy -= sign(n.xy) * max(-n.z, 0.0);
+    return normalize(n);
+}
+
+void vertex() {
+    int g = int(abs(UV.x) + 0.5) - 1;
+    int j = int(abs(UV.y) + 0.5) - 1;
+    float u = float(j) / 31.0;
+    vec3 p = VERTEX;
+    vec3 t = normalize(NORMAL);
+    if (kinnanker && j < (g >= zopf_ab ? 6 : 25)) {
+        ivec3 ind = ivec3(texelFetch(anker, ivec2(0, g), 0).xyz);
+        vec2 bc = texelFetch(anker, ivec2(1, g), 0).xy;
+        vec3 d = hautdelta(ind.x) * (1.0 - bc.x - bc.y) + hautdelta(ind.y) * bc.x + hautdelta(ind.z) * bc.y;
+        p += mat3(MODEL_MATRIX) * d * (1.0 - smoothstep(1.0, g >= zopf_ab ? 6.0 : 25.0, float(j)));
+    }
+    if (kopf_art == 4 && g >= zopf_ab && j > 5) {
+        p += verschiebung(j, UV.x < 0.0 ? 10 : 0);
+        p = huelle(p);
+    }
+    if ((kopf_art == 2 || kopf_art == 3) && u > spitzen_ab) {
+        ivec2 groesse = textureSize(positions, 0);
+        int gi = g * 32 + j;
+        if (groesse.x > 0 && gi >= 0 && gi < groesse.x * groesse.y) {
+            vec4 sim = texelFetch(positions, ivec2(gi % groesse.x, gi / groesse.x), 0);
+            if (dot(sim.xyz, sim.xyz) > 1e-12 && distance(sim.xyz, p) < 0.5) {
+                float anteil = smoothstep(spitzen_ab, spitzen_ab + 0.16, u);
+                p = mix(p, sim.xyz, anteil);
+                t = normalize(mix(t, richtung(sim.w), anteil));
+            }
+        }
+        p = huelle(p);
+    }
+    vec3 blick = PROJECTION_MATRIX[3][3] == 1.0 ? -INV_VIEW_MATRIX[2].xyz : normalize(p - INV_VIEW_MATRIX[3].xyz);
+    vec3 quer = cross(t, blick);
+    quer = dot(quer, quer) < 1e-8 ? INV_VIEW_MATRIX[0].xyz : normalize(quer);
+    float r = fiber_radius * breite * length(MODEL_MATRIX[0].xyz);
+    r *= mix(0.42, 1.0, smoothstep(0.0, 0.15, u)) * (1.0 - 0.58 * u) * (1.0 - 0.93 * smoothstep(0.78, 1.0, u));
+    VERTEX = p + quer * sign(UV.y) * r;
+    NORMAL = normalize(cross(quer, t));
+    tangente = mat3(VIEW_MATRIX) * t;
+    float h = fract(float(g) * 0.618034);
+    farbe = haarfarbe.rgb * (0.82 + 0.36 * h) * mix(0.70, 1.08, smoothstep(0.0, 0.65, u));
+}
+
+void fragment() {
+    ALBEDO = farbe;
+    ROUGHNESS = 0.82;
+}
+
+void light() {
+    float l = dot(tangente, LIGHT);
+    float h = dot(tangente, normalize(LIGHT + VIEW));
+    vec3 licht = LIGHT_COLOR * ATTENUATION / PI;
+    DIFFUSE_LIGHT += k_diffuse * sqrt(max(0.0, 1.0 - l*l)) * licht;
+    SPECULAR_LIGHT += 0.018 * pow(max(0.0, 1.0 - h*h), 12.0) * licht;
+}
