@@ -131,11 +131,12 @@ public partial class Stadtansicht
         /// <summary>&gt; 0: Die Figur läuft im Takt des Raums, so viele Sekunden dauert ihre Schleife (<see cref="RaumTakt"/>); 0: eigene Phase.</summary>
         public double Takt { get; init; }
         public Node3D? WerkstueckAnker { get; set; }
-        /// <summary>Das Stück in Arbeit: ein grauer Quader als Kind des Ankers, oder – hat <c>Werkstueck_&lt;n&gt;</c> Netze mit dem Material „Fluessigkeit“ – der Anker selbst (samt Blasen, Tropfen).</summary>
+        /// <summary>Das Stück in Arbeit: ein Modell oder ein grauer Quader als Kind des Ankers, oder – hat <c>Werkstueck_&lt;n&gt;</c> Netze mit dem Material „Fluessigkeit“ – der Anker selbst (samt Blasen, Tropfen).</summary>
         public Node3D? Werkstueck { get; set; }
         /// <summary>Das Material des Stücks (Quader oder Flüssigkeit; eigene Kopie je Platz), das die Farbe der Ware trägt.</summary>
         public StandardMaterial3D? WerkstueckStoff { get; set; }
-        public string WerkstueckWare { get; set; } = "";
+        public MeshInstance3D? Platte { get; set; }
+        public Dictionary<string, Node3D?> Formen { get; } = new();
     }
 
     /// <summary>Dampf über einem Gefäß (Knoten <c>Dampf_&lt;n&gt;</c>): steigt auf, solange am zugehörigen Arbeitsplatz gearbeitet wird.</summary>
@@ -152,6 +153,7 @@ public partial class Stadtansicht
     {
         public required Node3D Anker { get; init; }
         public required Node3D[] Gefaesse { get; init; }
+        public required List<MeshInstance3D> Farbteile { get; init; }
         public required StandardMaterial3D Stoff { get; init; }
         public required CollisionShape3D Klick { get; init; }
         public required Label3D Schild { get; init; }
@@ -344,7 +346,7 @@ public partial class Stadtansicht
                 continue;
             }
             plan.WerkstueckStoff = Material(Colors.Gray);
-            plan.Werkstueck = new MeshInstance3D
+            plan.Werkstueck = plan.Platte = new MeshInstance3D
             {
                 Mesh = new BoxMesh { Size = new Vector3(0.42f, 0.08f, 0.22f) },
                 MaterialOverride = plan.WerkstueckStoff,
@@ -364,6 +366,7 @@ public partial class Stadtansicht
         InnenFlammenAnlegen(md, wurzel, datei, dauerfeuer, altFlammen); // Kamin, Kerzen, Esse und Feuerlöcher mit echter Flamme (Stadtansicht.Feuer.cs)
         GiFensterGewichten(md.Lichter.Where(l => l.Art == LichtArt.Fenster).Select(l => l.Licht)); // viele Fenster in einem Raum: jedes trägt weniger zu SDFGI bei (Stadtansicht.GlobaleBeleuchtung.cs)
         md.Auslageplaetze.Sort((x, y) => NummerImNamen(x).CompareTo(NummerImNamen(y)));
+        FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
         RaumEbeneUebernehmen(wurzel); // alles, was bis hier im Modell steht, auch Lichter, Werkstücke, Dampf und Flammen
         InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
 
@@ -968,19 +971,20 @@ public partial class Stadtansicht
             if (arbeiter.Ring.Visible != gewaehlt) arbeiter.Ring.Visible = gewaehlt;
             werkstueckStand.Add($"{arbeiter.Platz.Nr}:{(arbeitet1 ? zeile.Ware : "")}");
         }
-        var stueck = string.Join(",", werkstueckStand);
+        var stueck = $"{stufe}|" + string.Join(",", werkstueckStand);
         if (stueck == md.WerkstueckStand) return;
         md.WerkstueckStand = stueck;
         foreach (var platz in md.Plaetze)
         {
             if (platz.Werkstueck is null) continue;
             var ware = werkstueckStand.FirstOrDefault(s => s.StartsWith($"{platz.Nr}:"))?.Split(':', 2)[1] ?? "";
-            platz.Werkstueck.Visible = ware != "" && platz.AbStufe <= stufe;
-            if (ware != "" && ware != platz.WerkstueckWare)
+            if (ware != "" && platz.AbStufe <= stufe)
             {
-                platz.WerkstueckWare = ware;
+                WerkstueckWechseln(platz, b.Artdaten.Beruf, ware, stufe);
                 platz.WerkstueckStoff!.AlbedoColor = WerkstueckFarbe(a.Stil, platz.Nr, ware);
+                platz.Werkstueck.Visible = true;
             }
+            else platz.Werkstueck.Visible = false;
         }
     }
 
@@ -1169,8 +1173,8 @@ public partial class Stadtansicht
             var platz = md.Auslagen[i];
             if (platz is null)
             {
-                if (menge <= 0) continue; // gebaut wird mit dem ersten Stück im Lager
-                md.Auslagen[i] = platz = AuslageBauen(a, md.Auslageplaetze[i]);
+                if (menge <= 0 || !IstDaAbStufe(md.Auslageplaetze[i], md, md.Stufe)) continue;
+                md.Auslagen[i] = platz = AuslageBauen(a, md.Auslageplaetze[i], md.Stufe);
             }
             var kapazitaet = Math.Max(1, b.LagerKapazitaetJeWare);
             var stand = $"{ware}|{menge}/{kapazitaet}";
@@ -1181,6 +1185,7 @@ public partial class Stadtansicht
                 {
                     platz.Ware = ware;
                     platz.Stoff.AlbedoColor = Warenfarbe(ware);
+                    foreach (var teil in platz.Farbteile) teil.SetInstanceShaderParameter("warenfarbe", platz.Stoff.AlbedoColor.SrgbToLinear());
                     platz.Klick.GetParent().SetMeta("innen", "ware:" + ware);
                 }
                 var anzahl = menge <= 0 ? 0 : Math.Clamp((int)Math.Ceiling(AuslageReihe * menge / (double)kapazitaet), 1, AuslageReihe);
@@ -1199,13 +1204,14 @@ public partial class Stadtansicht
     /// Flakon mit Kugelstöpsel und schlanke Phiole, alle unsichtbar, bis Ware da ist.
     /// Die Farbe der Ware trägt ein Material je Reihe, Hals, Kork und Deckel sind aus dunklem Holz und Wachs, die Stöpsel der Flakons aus Messing.
     /// </summary>
-    private AuslagePlatz AuslageBauen(BetriebsAnsicht a, Node3D anker)
+    private AuslagePlatz AuslageBauen(BetriebsAnsicht a, Node3D anker, int stufe)
     {
         var stoff = Material(Colors.White);
         stoff.Roughness = 0.45f;
         _auslageKork ??= Material(new Color(0.34f, 0.23f, 0.14f));
         _auslageMessing ??= Material(new Color(0.72f, 0.56f, 0.24f));
         var duft = a.Stil == Werkstil.Siederei;
+        var farbteile = new List<MeshInstance3D>();
         var gefaesse = new Node3D[AuslageReihe];
         for (var i = 0; i < AuslageReihe; i++)
         {
@@ -1215,6 +1221,9 @@ public partial class Stadtansicht
                 RotationDegrees = new Vector3(0, i * 53 % 360, 0),
                 Visible = false,
             };
+            anker.AddChild(gefaess);
+            gefaesse[i] = gefaess;
+            if (RegalPropAnlegen(a.Betrieb.Artdaten.Beruf, anker, stufe, i, gefaess, farbteile)) continue;
             MeshInstance3D Teil(string art, float hoehe, StandardMaterial3D material) => new() { Mesh = AuslageNetz(art), MaterialOverride = material, Position = new Vector3(0, hoehe, 0) };
             if (duft && i % 2 == 0) // Flakon: achteckiger Bauch, Hals, Kugelstöpsel aus Messing
             {
@@ -1238,8 +1247,6 @@ public partial class Stadtansicht
                 gefaess.AddChild(Teil("Tiegel", 0.0525f, stoff));
                 gefaess.AddChild(Teil("Deckel", 0.12f, _auslageKork));
             }
-            anker.AddChild(gefaess);
-            gefaesse[i] = gefaess;
         }
         var schild = Beschriftung("", Vector3.Zero, 12, anker);
         schild.Position = new Vector3(0, 0.38f, 0);
@@ -1251,7 +1258,7 @@ public partial class Stadtansicht
         anker.AddChild(koerper);
         a.Raumklicks.Add(form);
         RaumEbeneUebernehmen(anker);
-        return new AuslagePlatz { Anker = anker, Gefaesse = gefaesse, Stoff = stoff, Klick = form, Schild = schild };
+        return new AuslagePlatz { Anker = anker, Gefaesse = gefaesse, Farbteile = farbteile, Stoff = stoff, Klick = form, Schild = schild };
     }
 
     // ═════════════════════════════════════════════════════════════════════════
