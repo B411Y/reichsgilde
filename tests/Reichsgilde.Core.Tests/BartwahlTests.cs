@@ -26,6 +26,7 @@ static class BartwahlTests
     {
         "zwerg_vollbart_41d", "kurzbart9", "bartzopf", "gabelbart", "mensch_vollbart", "zwergin_kurz", "schnurrbart", "mensch_kurzbart",
         "kinnbart", "halbling_kurzbart", "halbling_koteletten",
+        "zwergin_flaum", "zwergin_paar", "zwergin_lang",
     };
 
     static readonly NeuePartie Zwerg = new(Volk: Volk.Zwerg, Geschlecht: Geschlecht.Mann, Bart: "bartzopf", Bartfarbe: new Bartfarbe(60, 150),
@@ -33,21 +34,22 @@ static class BartwahlTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Bartwahl: Katalog – die elf abgenommenen Bärte mit fester Kennung in fester Reihenfolge, jede einmal, „kein“ ist keine Bartform", () =>
+        ("Bartwahl: Katalog – die elf bisherigen und drei neuen Bärte mit fester Kennung in fester Reihenfolge, jede einmal, „kein“ ist keine Bartform", () =>
         {
             Pruefe.Gleich(string.Join(",", Abgenommen), string.Join(",", Bartkatalog.Baerte.Select(b => b.Kennung)));
             Pruefe.Gleich(Bartkatalog.Baerte.Count, Bartkatalog.Baerte.Select(b => b.Kennung).Distinct().Count());
             Pruefe.Gleich(null, Bartkatalog.Bart(Bartkatalog.KeinBart));
-            Pruefe.Gleich("zwergin_kurz", string.Join(",", Bartkatalog.Baerte.Where(b => b.Geschlecht == Geschlecht.Frau).Select(b => b.Kennung)));
+            Pruefe.Gleich("zwergin_kurz,zwergin_flaum,zwergin_paar,zwergin_lang", string.Join(",", Bartkatalog.Baerte.Where(b => b.Geschlecht == Geschlecht.Frau).Select(b => b.Kennung)));
         }),
 
-        ("Bartwahl: Wer darf – Männer der Menschen, Zwerge und Halblinge und die Zwerginnen jeden Bart (auch Zwerginnen-Kurzbart am Mann), Elben keinen", () =>
+        ("Bartwahl: Wer darf – Männer der Menschen, Zwerge und Halblinge und die Zwerginnen alle bisherigen Bärte (auch Zwerginnen-Kurzbart am Mann), Elben keinen", () =>
         {
             foreach (var (volk, g) in new[] { (Volk.Mensch, Geschlecht.Mann), (Volk.Zwerg, Geschlecht.Mann), (Volk.Halbling, Geschlecht.Mann), (Volk.Zwerg, Geschlecht.Frau) })
             {
-                Pruefe.Gleich(Bartkatalog.Baerte.Count, Bartkatalog.BaerteFuer(volk, g).Count);
+                Pruefe.Gleich(g == Geschlecht.Frau ? 14 : 11, Bartkatalog.BaerteFuer(volk, g).Count);
                 foreach (var b in Bartkatalog.Baerte)
-                    Pruefe.Gleich(null, Bartkatalog.Verboten(Erbgutvorlage.Standard, volk, g, b.Kennung, null));
+                    Pruefe.Gleich(g == Geschlecht.Frau || !b.NurZwergin,
+                        Bartkatalog.Verboten(Erbgutvorlage.Standard, volk, g, b.Kennung, null) is null);
             }
             foreach (var (volk, g) in new[] { (Volk.Elb, Geschlecht.Mann), (Volk.Elb, Geschlecht.Frau), (Volk.Mensch, Geschlecht.Frau),
                          (Volk.Halbling, Geschlecht.Frau), (Volk.Ork, Geschlecht.Mann), (Volk.Oger, Geschlecht.Mann) })

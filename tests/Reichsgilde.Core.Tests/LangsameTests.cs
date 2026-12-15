@@ -47,6 +47,7 @@ static class LangsameTests
         ("GesundheitTests", "Etwa 15 % der Familienmitglieder erkranken", 1),
         ("GleichheitTests", "Startwert", 4),
         ("GreyboxTests", "Bauorte – genau die gültigen Rasterstellen", 1),
+        ("HaarStreifenTests", "20 Formen in drei Stufen", 1),                         // alle 60 Bandnetze aufbauen (15.12.2026)
         ("HafenAufschlagTests", "verkauft Silberringe", 1),
         ("HausfarbeWappenTests", "Keine zwei Häuser in derselben Farbe", 1),
         ("KapazitaetInHaeppchenTests", "nach je 40 zufälligen Änderungen", 1),
