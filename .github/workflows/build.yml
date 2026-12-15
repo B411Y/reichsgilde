@@ -2,7 +2,7 @@
 #  Automatische Prüfung für Reichsgilde (GitHub Actions)
 #
 #  Läuft bei jedem Pull Request und jeder Änderung auf "main":
-#    1. Bauen auf Windows UND Linux; alle Tests unter Linux, unter Windows nur der Gleichheitstest
+#    1. Bauen und alle Tests auf Windows und Linux
 #    2. Gleichheit: Beide Systeme müssen im Gleichheitstest dieselben Prüfsummen ergeben (Mehrspieler)
 #    3. Das Spiel für Windows und Linux exportieren und kurz starten (gleichzeitig mit 1.)
 #
@@ -62,10 +62,10 @@ jobs:
       - name: Projektmappe bauen
         run: dotnet build Reichsgilde.sln --configuration Debug
 
-      # Den vollen Testsatz braucht es nur einmal: Er läuft unter Linux. Windows führt nur den Gleichheitstest aus
-      # (--klasse=GleichheitTests), denn dessen Prüfsummen vergleicht der Job „Gleichheit Linux/Windows“ mit denen von Linux.
+      # Beide Rechner prüfen alle Tests seriell. Nur das Testprojekt und seine Abhängigkeiten
+      # zusätzlich in Release bauen. Die Pakete hat der Debug-Bau der Projektmappe schon geholt.
       - name: Tests ausführen
-        run: dotnet run --project tests/Reichsgilde.Core.Tests --no-build ${{ matrix.os == 'windows-latest' && '-- --klasse=GleichheitTests' || '' }}
+        run: dotnet run --project tests/Reichsgilde.Core.Tests --configuration Release --no-restore
         env:
           # Der Gleichheitstest (Mehrspieler M1, GleichheitTests.cs) schreibt seine Prüfsummen hierher.
           GLEICHHEIT_PRUEFSUMME_DATEI: ${{ runner.temp }}/gleichheit-pruefsumme.txt

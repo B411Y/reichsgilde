@@ -153,3 +153,11 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 | Bedienung | Desktop-Verknüpfung „Reichsgilde – 1 Stunde freigeben“ (legt `einrichten.ps1` an) oder `reichsgilde-freigabe [Minuten]`; `reichsgilde-freigabe 0` beendet vorzeitig; Endzeit in `%LOCALAPPDATA%\Reichsgilde\FREIGABE_BIS` | 09.12.2026 |
 | Vorrang | In `frage.ps1` kommt die Zeitfreigabe als Schritt 2b nach KI-Prüfung (Code 2) und Notschalter (Code 3); beides gilt weiter vorrangig | 09.12.2026 |
 | Test | Auf dem PC von der Außenstelle getestet (09.12.): Freigabe gesetzt, `frage.ps1` liefert Code 0 ohne Fenster; Klicktest-Reihen liefen damit durch | 09.12.2026 |
+
+### Vollständige Windows-Tests (P-4, ersetzt die Windows-Auswahl aus PR #466)
+
+| Frage | Entscheidung |
+|---|---|
+| Umfang | Windows und Linux führen alle Tests aus. Der einzelne Gleichheitstest deckte Fehler mit Windows-Zeilenenden wie in PR #641 nicht ab. |
+| Dauer | Beide Matrixjobs laufen gleichzeitig. Nach dem Debug-Bau der Projektmappe baut jeder nur das Testprojekt samt Abhängigkeiten in Release mit den bereits aufgelösten Paketen. Die Tests laufen je System seriell. |
+| Pflichtprüfungen | Die vier Namen, der parallele Export und der Vergleich der Prüfsummendateien bleiben unverändert. |
