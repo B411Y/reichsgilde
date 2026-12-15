@@ -34,6 +34,119 @@ public partial class KopfVorschau : SubViewportContainer
     private string _kopfName = "";
     private HaarBartKopf? _bart;
 
+    private ShaderMaterial? _kopfhaut;
+
+    // Die Form gehört nur zur Vorschau. Die Haarfarbe kommt aus den vorhandenen Genen.
+    private static System.Text.Json.JsonDocument? _frisuren;
+    private Node3D? _frisur;
+    private string _form = "";
+    private float? _haarUnten;
+    private float _haarObenCm, _zugabeCm;
+
+    private static System.Text.Json.JsonDocument? Frisuren()
+    {
+        if (_frisuren is not null) return _frisuren;
+        try
+        {
+            return _frisuren = System.Text.Json.JsonDocument.Parse(
+                Godot.FileAccess.GetFileAsString("res://daten/haar_frisuren.json"));
+        }
+        catch (System.Text.Json.JsonException fehler)
+        {
+            GD.PushWarning($"[haar] Frisurenkatalog fehlt oder ist unlesbar. {fehler.Message}");
+            return null;
+        }
+    }
+
+    public static IEnumerable<(string Id, string Name)> FrisurenFuer(string gruppe)
+    {
+        if (Frisuren() is not { } daten ||
+            !daten.RootElement.GetProperty("formen").TryGetProperty(gruppe, out var formen)) yield break;
+        foreach (var form in formen.EnumerateObject()) yield return (form.Name, form.Value.GetString()!);
+    }
+
+    private void FrisurAbnehmen()
+    {
+        if (_frisur is not null)
+        {
+            _drehpunkt.RemoveChild(_frisur);
+            _frisur.Free();
+            _frisur = null;
+        }
+        _form = "";
+        _haarUnten = null;
+        _haarObenCm = 0;
+    }
+
+    public void HaarfarbeSetzen(Color farbe) => _frisur?.Call("farbe_setzen", farbe);
+
+    // Der Cache ist je Datenstand und Kopf getrennt, auch wenn vier Köpfe dieselben Quellen verwenden.
+    private static bool KopfhaarBereit(string ordner, string skalp, string id, string cache)
+    {
+        if (DirAccess.MakeDirRecursiveAbsolute(cache) != Error.Ok) return false;
+        string tfx = cache + "/" + id + ".tfx", anker = cache + "/" + id + ".anker";
+        if (Godot.FileAccess.FileExists(tfx) && Godot.FileAccess.FileExists(anker)) return true;
+
+        static void Ablegen(string pfad, byte[] daten)
+        {
+            using var datei = Godot.FileAccess.Open(pfad, Godot.FileAccess.ModeFlags.Write);
+            if (datei is null || !datei.StoreBuffer(daten)) throw new System.IO.IOException(pfad);
+        }
+        try
+        {
+            byte[] Lesen(string name) => HaarAnpassung.Entpacken(Godot.FileAccess.GetFileAsBytes(ordner + name + ".gz"));
+            var straehnen = Lesen(id + ".tfx");
+            var dreiecke = HaarAnpassung.Einpassen(straehnen, Lesen(skalp));
+            Ablegen(tfx, straehnen);
+            Ablegen(anker, dreiecke);
+            return true;
+        }
+        catch (Exception fehler) when (fehler is System.IO.IOException or System.IO.InvalidDataException)
+        {
+            GD.PushWarning($"[haar] {skalp} {id} – {fehler.Message}");
+            return false;
+        }
+    }
+
+    public bool FrisurSetzen(string id, Color farbe)
+    {
+        if (id == _form)
+        {
+            HaarfarbeSetzen(farbe);
+            return true;
+        }
+        FrisurAbnehmen();
+        BildEinpassen();
+        if (id.Length == 0) return true;
+        if (_kopf is null || _platzhalter || _kopfhaut is null || !HaarBartKopf.TressfxDa ||
+            Frisuren() is not { } daten ||
+            !daten.RootElement.GetProperty("koepfe").TryGetProperty(_kopfName, out var eintrag) ||
+            !eintrag.GetProperty("unterkante").TryGetProperty(id, out var unten)) return false;
+
+        var ordner = eintrag.GetProperty("ordner").GetString()!;
+        var skalp = eintrag.GetProperty("skalp").GetString()!;
+        var cache = $"user://haar_cache/{daten.RootElement.GetProperty("datenstand").GetInt32()}/{_kopfName}";
+        if (!KopfhaarBereit(ordner, skalp, id, cache)) return false;
+        if (GD.Load<GDScript>("res://scripts/HaarBart.gd").New().AsGodotObject() is not Node3D haar) return false;
+        haar.Name = "Kopfhaar";
+        haar.Position = _kopf.Position;
+        haar.Scale = _kopf.Scale * HaarBartKopf.KopfraumFaktor;
+        _drehpunkt.AddChild(haar);
+        if (!haar.Call("frisur_bauen", ordner, cache, skalp, id, _kopfhaut, farbe).AsBool())
+        {
+            _drehpunkt.RemoveChild(haar);
+            haar.Free();
+            return false;
+        }
+        _frisur = haar;
+        _form = id;
+        var oben = daten.RootElement.GetProperty("oberkante").GetProperty(id).GetSingle();
+        _haarObenCm = (haar.Position.Y + oben * haar.Scale.Y) * 100f;
+        _haarUnten = (haar.Position.Y + unten.GetSingle() * haar.Scale.Y) * 100f;
+        BildEinpassen();
+        return true;
+    }
+
     public bool PlatzhalterAktiv => _platzhalter;
 
     public KopfVorschau()
@@ -44,6 +157,7 @@ public partial class KopfVorschau : SubViewportContainer
         CustomMinimumSize = new Vector2(EditorStil.Mass("vorschau_breite"), EditorStil.Mass("vorschau_hoehe"));
         SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _fenster.OwnWorld3D = true;
+        _fenster.SetMeta("kopfeditor", true);
         _fenster.Msaa3D = Viewport.Msaa.Msaa4X;
         _fenster.HandleInputLocally = true;
         AddChild(_fenster);
@@ -74,6 +188,8 @@ public partial class KopfVorschau : SubViewportContainer
     /// </summary>
     public bool KopfLaden(string name)
     {
+        FrisurAbnehmen();
+        _kopfhaut = null;
         _bart?.Entfernen();
         BildEinpassen();
         _kopf?.QueueFree();
@@ -209,6 +325,7 @@ public partial class KopfVorschau : SubViewportContainer
 
     public override void _Process(double delta)
     {
+        BewegungSchritt(delta);
         if (_kopf is null || _platzhalter || !IsVisibleInTree()) return;
         var neu = _idle.Schritt(delta);
         if (neu == _pose) return;
@@ -271,7 +388,7 @@ public partial class KopfVorschau : SubViewportContainer
     /// Hautfarben-Shader auf das Hautmaterial („…_Haut“ am Netz „…_Kopf“) und auf die Ohren (eigene Netze „…Ohr_L/R“, ohne Maske: alles Haut), wie im Kopfpaket beschrieben;
     /// gibt die Materialien zurück (leer ohne Shader, Maske oder Bezug). Bezug der Ohren: <c>hautbezug_ohr</c> der Zeile, sonst der des Kopfes.
     /// </summary>
-    private static List<ShaderMaterial> HautShaderAnwenden(Node modell, KopfZeile zeile)
+    private List<ShaderMaterial> HautShaderAnwenden(Node modell, KopfZeile zeile)
     {
         var liste = new List<ShaderMaterial>();
         if (zeile.Hautbezug.Length != 3 || !ResourceLoader.Exists(EditorKoepfe.HautShader) || !ResourceLoader.Exists(zeile.Hautmaske)) return liste;
@@ -304,7 +421,7 @@ public partial class KopfVorschau : SubViewportContainer
                 m.SetShaderParameter("lippen_anteil", EditorKoepfe.LippenAnteil);
                 mi.SetSurfaceOverrideMaterial(s, m);
                 liste.Add(m);
-                if (kopf) break;
+                if (kopf) { _kopfhaut = m; break; }
             }
         }
         return liste;
@@ -409,10 +526,13 @@ public partial class KopfVorschau : SubViewportContainer
     private void BildEinpassen()
     {
         var unten = _bart?.Unterkante is { } y ? (_bart.Position.Y + y * _bart.Scale.Y) * 100f : (float?)null;
-        var ueberstand = _ausschnitt.UeberstandCm(unten);
-        if (ueberstand == _ueberstandCm) return;
+        var ueberstand = Math.Max(_ausschnitt.UeberstandCm(unten), _ausschnitt.UeberstandCm(_haarUnten));
+        // Hohe Knoten und Locken brauchen auch oben Platz. Den Zoom beim Farbwechsel erhalten.
+        var zugabe = Math.Max(0f, 2 * (_haarObenCm + 1.5f) - _ausschnitt.StartCm);
+        if (ueberstand == _ueberstandCm && zugabe == _zugabeCm) return;
+        _zugabeCm = zugabe;
         _ueberstandCm = ueberstand;
-        ZoomSetzen(_ausschnitt.StartCm + ueberstand);
+        ZoomSetzen(_ausschnitt.StartCm + ueberstand + _zugabeCm);
     }
 
     /// <summary>Ansicht für Prüfbilder: Drehung in Grad und sichtbare Höhe in cm (0 = unverändert).</summary>
@@ -433,6 +553,42 @@ public partial class KopfVorschau : SubViewportContainer
     private void Zoomen(bool naeher) => ZoomSetzen(_kamera.Size * 100f * (naeher ? 0.92f : 1.08f));
 
     private void Drehen() => _drehpunkt.Rotation = new Vector3(_neigung, _gier, 0);
+
+    // Nur für Prüfläufe (--editorbewegung): der Kopf bewegt sich selbst, damit Haar- und Bartphysik ohne Maus zu sehen ist.
+    private string _bewegung = "";
+    private double _bewegungZeit;
+
+    /// <summary><c>drehen</c>, <c>nicken</c>, <c>gehen</c> oder <c>ablauf</c> (2 s Ruhe, Drehen ±45°, Nicken ±18°, Gehen, 3 s Ruhe); leer = aus.</summary>
+    public void BewegungSetzen(string art)
+    {
+        _bewegung = art;
+        _bewegungZeit = 0;
+        if (art.Length > 0) SetProcess(true);   // die Kopf-Idles brauchen _Process weiter, daher hier nie abschalten
+    }
+
+    /// <summary>Prüfbewegung (--editorbewegung) je Bild; aufgerufen aus <see cref="_Process"/>.</summary>
+    private void BewegungSchritt(double delta)
+    {
+        if (_bewegung.Length == 0) return;
+        _bewegungZeit += delta;
+        var t = _bewegungZeit;
+        if (_bewegung == "ablauf") t = t % 11.0;
+        float gier = _gier, neigung = _neigung;
+        var versatz = Vector3.Zero;
+        bool Phase(string name, double von, double bis) => _bewegung == name || (_bewegung == "ablauf" && t >= von && t < bis);
+        double Lauf(double von, double bis) => _bewegung == "ablauf" ? (t - von) / (bis - von) : (_bewegungZeit % 2.0) / 2.0;
+        if (Phase("drehen", 2, 4)) gier = Mathf.DegToRad(-45f + 90f * (float)(0.5 - 0.5 * Math.Cos(Math.PI * Lauf(2, 4))));
+        else if (_bewegung == "ablauf" && t >= 4 && t < 6) gier = Mathf.DegToRad(45f);
+        else if (_bewegung == "ablauf" && t >= 6) gier = Mathf.DegToRad(45f);
+        if (Phase("nicken", 4, 6)) neigung = Mathf.DegToRad(18f * (float)Math.Sin(2 * Math.PI * Lauf(4, 6)));
+        if (Phase("gehen", 6, 8))
+        {
+            var l = 2 * Math.PI * Lauf(6, 8) * 2; // zwei Schritte in 2 s
+            versatz = new Vector3(0.012f * (float)Math.Sin(l / 2), 0.014f * (float)Math.Abs(Math.Sin(l)), 0);
+        }
+        _drehpunkt.Rotation = new Vector3(neigung, gier, 0);
+        _drehpunkt.Position = versatz;
+    }
 
     public override void _GuiInput(InputEvent e)
     {
