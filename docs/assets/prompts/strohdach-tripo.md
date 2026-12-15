@@ -68,3 +68,5 @@ Prüfung: `tools/modelle/neubau/tripo_dach_pruefung.py`.
 ## Übertragung von Fix 10 auf 27 weitere Dachformen (15.12.2026)
 
 `tools/modelle/neubau/strohdach_fix10.py` tastet das Relief des bereits abgenommenen `strohdach_mensch_s1_v3i.glb` ab. Der Generator `tripo_dach_v3.huelle_v3i` baut daraus die angepassten Nah- und Fernnetze in `strohdach_fix10.glb`. Die Texturen bleiben das eingefärbte CC0-Reet „Thatch Roof Angled“ von Poly Haven. Kein neuer KI-Aufruf.
+
+Die reduzierte Fassung vom 15.12.2026 verwendet weiter die gleiche Vorlage. Sie behält die Linien am First, vergrößert den Abstand quer zur Faser und beschränkt die Fransen der neuen Zeilenmodule auf freie Kanten. Für den G8-Knick entsteht je Volk ein eigenes Paar ohne hintere Fransen. Zusammen enthält die Datei 29 Dachpaare.

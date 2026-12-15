@@ -17,6 +17,8 @@ def grundmodelle():
         satz = volk + '_s1'
         for modul in ('k_g4', 'k_g6', 'k_g8', 'k_t6', 'k_t8', 'eck', 'kappe_offen', 'tor', 'hinterhaus'):
             yield satz + '_' + modul, ZEILEN / f'zeile_{satz}.glb', modul
+            if modul == 'k_g8':
+                yield satz + '_k_g8_knick', ZEILEN / f'zeile_{satz}.glb', modul
         for nr in range(1, 5):
             name = f'wohnhaus_{satz}_g{nr}'
             yield name, MODELLE / 'gebaeude/neubau' / (name + '.glb'), 'Dach'
@@ -74,6 +76,11 @@ def pruefen(j, b, name, modul, fern):
         assert lo <= x.min() and x.max() <= hi, (k, x.min(), x.max())
         if modul == 'eck':
             assert v[:, 2].min() >= -8, k
+        if modul.startswith('k_g') and name != 'k_g6':
+            # Fransen gibt es nur straßen- und hofseitig. Am Knick bleibt hinten die geschlossene Hülle.
+            z_saum = v[f[saum.all(axis=1)], 2].mean(axis=1)
+            assert (z_saum > 0).any() and ((z_saum > 0) | (z_saum < -8)).all(), k
+            assert bool((z_saum < -8).any()) == (not name.endswith('_knick')), k
         if modul == 'k_g8':
             # Entspricht Abschluss.Reet im ZeilenSammler. Der Knick darf
             # den Hofüberstand nur hinten einziehen, auch am gedrehten G8.
@@ -83,12 +90,33 @@ def pruefen(j, b, name, modul, fern):
     return len(f)
 
 
+def stadtvergleich(zahlen):
+    """Fester Startplan vom 14.12.2026 gegen 89d0301b, nur Deckung vor dem Import.
+    Alle G8 als Gerade gezählt (obere Grenze). Die PC-Füllungen bleiben konstant.
+    """
+    namen = [f'{volk}_s1_k_g{b}' for volk in VOLK for b in (4, 6, 8)] + ['kraeutergarten']
+    print('\n| Startplan | LOD | Bisher | Fix 10 | Änderung |')
+    print('|---|---:|---:|---:|---:|')
+    for stadt, anzahl, fuellung in (
+        ('Köln', (14, 13, 12, 4, 5, 8, 2), 33),
+        ('Greybox', (3, 0, 6, 1, 2, 1, 1), 8),
+        ('Messstadt', (6, 6, 8, 0, 3, 3, 2), 19),
+        ('Probestadt', (8, 3, 6, 0, 2, 3, 0), 14),
+    ):
+        for lod, fest in enumerate((7746, 8138)):
+            alt, neu = [fuellung * fest + sum(n * zahlen[m][lod][i] for m, n in zip(namen, anzahl))
+                        for i in (0, 1)]
+            print(f'| {stadt} | {lod} | {alt} | {neu} | {100 * (neu / alt - 1):+.2f} % |')
+            assert neu * 100 <= alt * (110 if lod == 0 else 105), (stadt, lod, alt, neu)
+
+
 def main():
     zusatz = lesen(ZEILEN / 'strohdach_fix10.glb')
     pilot = lesen(ZEILEN / 'strohdach_mensch_s1_v3i.glb')
     print('| Modell | Bisher nah | Fix 10 nah | Bisher fern | Fix 10 fern |')
     print('|---|---:|---:|---:|---:|')
     namen = set()
+    zahlen = {}
     for name, pfad, modul in grundmodelle():
         alt = bestand(pfad, modul)
         g6 = name == 'mensch_s1_k_g6'
@@ -96,8 +124,13 @@ def main():
         assert fern < nah, name
         if not g6:
             namen.add(name)
-        print(f'| {name} | {nah if g6 else alt} | {nah} | {fern if g6 else alt} | {fern} |')
+        zahlen[name] = ((nah if g6 else alt, nah), (fern if g6 else alt, fern))
+        print(f'| {name} | {zahlen[name][0][0]} | {nah} | {zahlen[name][1][0]} | {fern} |')
+        if name.endswith('_knick'):
+            gerade = zahlen[name.removesuffix('_knick')]
+            assert nah < gerade[0][1] and fern < gerade[1][1], name
     assert len(zusatz[0]['nodes']) == 2 * len(namen)
+    stadtvergleich(zahlen)
 
 
 if __name__ == '__main__':

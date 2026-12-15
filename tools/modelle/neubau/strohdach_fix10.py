@@ -15,7 +15,7 @@ from mathutils import Matrix
 sys.path.insert(0, str(Path(__file__).parent))
 import glbmesh
 import tripo_dach
-from tripo_dach_v3 import huelle_v3i
+from tripo_dach_v3 import Dachraster, huelle_v3i
 import zeile_module as zeile
 import wohnhaus_mensch_s1_g1 as g1
 import wohnhaus_mensch_s1 as mensch
@@ -40,18 +40,20 @@ def vorlage():
     return v, f
 
 
-def raster(breite, laenge, nahhaus, fern):
-    # B: weniger Stützpunkte an Rand, First und im Feld. Der Doppelumschlag
-    # der Alpha-Maske bleibt in beiden Stufen vollständig erhalten.
-    if fern and not nahhaus:
-        ecke, schritt, feld = 2, .60, .46
-    elif fern or not nahhaus:
-        ecke, schritt, feld = 4, .26, .21
+def raster(breite, laenge, nahhaus, fern, saum, schnitt):
+    # Die Lagen laufen quer zum Gefälle. Entlang der Fasern dichter
+    # abtasten, damit die Schatten der überlappenden Reihen stehen bleiben.
+    if nahhaus:
+        ecke, rand, feld, quer = (2, .48, .26, .50) if fern else (4, .21, .14, .23)
+    elif schnitt:
+        ecke, rand, feld, quer = (1, .95, .47, .83) if fern else (2, .49, .24, .45)
     else:
-        ecke, schritt, feld = 7, .125, .134
-    laengs = max(3, round(laenge / schritt))
-    quer = 2 * max(2, round(breite / (2 * schritt)))
-    return ecke, laengs, quer, feld, laengs + 1
+        ecke, rand, feld, quer = (1, 2.45, .74, 2.35) if fern else (1, 1.65, .49, 1.50)
+    laengs = max(3, round(laenge / rand))
+    quer_n = 2 * max(2, round(breite / (1.3 * rand)))
+    first = max(3, round(laenge / quer) + 1)
+    return Dachraster(ecke, laengs, quer_n, feld, quer, first, fern, saum,
+                      9 if schnitt else 0)
 
 
 def sattel(quelle, name, fern, halb, vorn, hinten, first, tg, *, nahhaus=False,
@@ -132,8 +134,13 @@ def sattel(quelle, name, fern, halb, vorn, hinten, first, tg, *, nahhaus=False,
             # Hinteres Ende des Zwerchdachs in der Deckung versenken.
             y[:] = vorn + (y - vorn) / (hinten - vorn) * (kehle(fuss) - vorn)
 
+    saum = ('ecke' if links is not None else 'querbau' if kehle else 'giebel' if bohlen and not buendig
+            else 'traufe' if buendig else 'rundum')
+    if '_k_g8_knick_' in name:
+        saum = 'strasse'
+    g = raster(breite, y1 - y0, nahhaus, fern, saum, walm or kehle)
     return huelle_v3i(roh, name, breite, y0, y1, first, tg, fern or not nahhaus,
-                      rasterung=raster(breite, y1 - y0, nahhaus, fern), zuschnitt=zuschnitt)
+                      rasterung=g, zuschnitt=zuschnitt)
 
 
 def drehen(mesh, winkel, x=0., y=0.):
@@ -205,11 +212,12 @@ def bauen():
     for satz in ('mensch_s1', 'halbling_s1'):
         zeile.stil(satz)
         for modul in ('k_g4', 'k_g6', 'k_g8', 'k_t6', 'k_t8', 'kappe_offen', 'eck', 'hinterhaus', 'tor'):
-            if satz == 'mensch_s1' and modul == 'k_g6':
-                continue
             for fern in (False, True):
-                name = satz + '_' + modul + '_dach' + ('_fern' if fern else '')
-                yield name, [zeilendach(quelle, name, modul, fern)]
+                if satz == 'mensch_s1' and modul == 'k_g6':
+                    continue  # die freigegebene Nahform bleibt erhalten
+                for variante in (('', '_knick') if modul == 'k_g8' else ('',)):
+                    name = satz + '_' + modul + variante + '_dach' + ('_fern' if fern else '')
+                    yield name, [zeilendach(quelle, name, modul, fern)]
     for volk in ('mensch', 'halbling'):
         if volk == 'halbling':
             halbling.masse_anlegen()

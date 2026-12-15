@@ -21,7 +21,8 @@ public partial class Stadtansicht
 
     /// <summary>Netzdaten eines Moduls: je Fläche die Arrays und die Art (trim, kante, fenster).</summary>
     private sealed record ZeilenModul(List<(Godot.Collections.Array Felder, string Art)> Flaechen, Vector3? Tuer,
-        Godot.Collections.Array? Dach = null, Godot.Collections.Array? DachFern = null)
+        Godot.Collections.Array? Dach = null, Godot.Collections.Array? DachFern = null,
+        (Godot.Collections.Array Nah, Godot.Collections.Array Fern)? Knick = null)
     {
         public void Anhaengen(Dictionary<string, ZeilenSammler> sammler, ZeilenSammler nah, ZeilenSammler fern,
             Transform3D lage, bool buendig, Color putz, Color akzent)
@@ -30,8 +31,10 @@ public partial class Stadtansicht
                 sammler[art].Hinzu(felder, lage, putz, akzent, buendig && art == "trim" ? Abschluss.Bohlen : Abschluss.Frei);
             if (Dach is null || DachFern is null) return;
             var hinten = buendig ? Abschluss.Reet : Abschluss.Frei;
-            nah.Hinzu(Dach, lage, Colors.White, Colors.White, hinten);
-            fern.Hinzu(DachFern, lage, Colors.White, Colors.White, hinten);
+            // Das Eckpaar endet an der Querzeile ohne hinteren Fransenstreifen.
+            var (nahNetz, fernNetz) = buendig && Knick is { } ecke ? ecke : (Dach, DachFern);
+            nah.Hinzu(nahNetz, lage, Colors.White, Colors.White, hinten);
+            fern.Hinzu(fernNetz, lage, Colors.White, Colors.White, hinten);
         }
     }
 
@@ -40,7 +43,7 @@ public partial class Stadtansicht
     private readonly Dictionary<string, Dictionary<string, ZeilenModul>> _zeilenSaetze = new();
     private readonly List<ShaderMaterial> _zeilenStoffe = new();
     private ShaderMaterial? _zeilenTrim, _zeilenKante, _zeilenStroh;
-    /// <summary>Strohdächer aus <c>strohdach_fix10.py</c> und dem G6-Pilot: je Zeile ein Knoten „Dach“ (nah) und „DachFern“ (vereinfachtes Netz, ab Zoom <see cref="BaumNahBis"/>).</summary>
+    /// <summary>Strohdächer aus <c>strohdach_fix10.py</c> und dem G6-Pilot: je Zeile ein Knoten „Dach“ (nah) und „DachFern“ (vereinfachtes Netz, ab mittlerem Zoom).</summary>
     private readonly List<(MeshInstance3D Nah, MeshInstance3D Fern)> _zeilenDaecher = new();
     private bool _zeilenDachNah = true;
     /// <summary>Startoption <c>--strohdach=0</c>: die alte Deckung aus dem Trim-Sheet statt des Strohdachs (zum Vergleichen).</summary>
@@ -92,7 +95,8 @@ public partial class Stadtansicht
                 flaechen.Add((felder, art));
             }
             var tuerKnoten = wurzel.GetNodeOrNull<Node3D>("Tuer_" + teil.Name);
-            module[teil.Name] = new ZeilenModul(flaechen, tuerKnoten?.Position, hatDach ? dach.Nah : null, hatDach ? dach.Fern : null);
+            module[teil.Name] = new ZeilenModul(flaechen, tuerKnoten?.Position, hatDach ? dach.Nah : null, hatDach ? dach.Fern : null,
+                hatDach && modul == "k_g8" && _reet.TryGetValue(satz + "_k_g8_knick", out var knick) ? knick : null);
         }
         wurzel.QueueFree();
         return _zeilenSaetze[satz] = module;
@@ -253,11 +257,15 @@ public partial class Stadtansicht
         return _zeilenStroh = stoff;
     }
 
-    /// <summary>Jedes Bild: Stufe der Strohdächer nach dem Zoom (wie die Bäume: nah bis <see cref="BaumNahBis"/> mit Spielraum, mit Perspektive immer nah).</summary>
+    // 25 m zeigt die Nahform, bei 50 m gilt bereits das Fernnetz. Die zwei
+    // Grenzen verhindern einen Wechsel bei jedem kleinen Zoomschritt.
+    private const float DachNahBis = 42f, DachSpielraum = 4f;
+
+    /// <summary>Die Perspektivkamera bleibt auch über den Zeilen auf dem Nahnetz.</summary>
     private void ZeilenDaecherAktualisieren()
     {
         if (_zeilenDaecher.Count == 0 && _einzelDaecher.Count == 0) return;
-        var nah = _kamera.Projection == Camera3D.ProjectionType.Perspective || _kamera.Size <= (_zeilenDachNah ? BaumNahBis + BaumSpielraum : BaumNahBis - BaumSpielraum);
+        var nah = _kamera.Projection == Camera3D.ProjectionType.Perspective || _kamera.Size <= (_zeilenDachNah ? DachNahBis + DachSpielraum : DachNahBis - DachSpielraum);
         if (nah == _zeilenDachNah) return;
         _zeilenDachNah = nah;
         _zeilenDaecher.RemoveAll(d => !IsInstanceValid(d.Nah));

@@ -25,6 +25,7 @@ Schreibt `strohdach_<satz>_v3.glb` (Knoten `<modul>_dach`, `<modul>_dach_fern`);
   * Stirnbretter und Deckel mit dem dunklen Holz der Tripo-Textur belegt (Holzbrett statt gekacheltem Stroh, Ausschnitt je Stueck verschoben).
 """
 import math
+from dataclasses import dataclass
 import os
 import sys
 
@@ -123,6 +124,19 @@ def fenster_passend(px, ziel, breite=0.10, hoehe=0.07, raster=0.02):
     return (u0, u0 + breite, v0, v0 + hoehe)
 
 
+@dataclass(frozen=True)
+class Dachraster:
+    ecke: int
+    laengs: int
+    quer: int
+    raster: float           # entlang der Fasern
+    abstand: float          # quer zu den Fasern
+    first: int
+    fern: bool
+    saum: str               # rundum, giebel, strasse, traufe, ecke, querbau
+    unterseite: int = 0
+
+
 def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zuschnitt=None):
     """Gemeinsame Haut für Deckung, Wulst und Gesims. Fernstufe direkt aus dem Relief."""
     import bpy
@@ -145,17 +159,21 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
     # Rundung knapp vor dem Bohlenende beginnen, der Rand überdeckt die Ecke.
     y0, y1 = y0 - .003, y1 + .003
     ecken = [(rechts, y0), (rechts, y1), (links, y1), (links, y0)]
-    bogen_n, laengs, quer_n, raster, first_n = rasterung or (
-        (6, 48, 38, .149, 37) if fern else (10, 94, 70, .121, 93))
+    g = rasterung or (Dachraster(6, 48, 38, .149, .149, 37, True, 'rundum', 16) if fern else
+                      Dachraster(10, 94, 70, .121, .121, 93, False, 'rundum', 16))
+    raster = g.raster
     for i, (x, y) in enumerate(ecken):
         a = (i - 1) * math.pi / 2
-        for b in np.linspace(a, a + math.pi / 2, bogen_n, endpoint=False):
+        for b in np.linspace(a, a + math.pi / 2, g.ecke, endpoint=False):
             rand.append((x, y, math.cos(b), math.sin(b)))
         u, v = ecken[(i + 1) % 4]
-        n = laengs if i % 2 == 0 else quer_n
+        n = g.laengs if i % 2 == 0 else g.quer
         for t in np.arange(n) / n:
             # Leicht versetzte Bündel, First und Ecken bleiben fest.
-            if t != 0 and (i % 2 == 0 or t != .5):
+            if rasterung and i % 2 and n >= 4 and abs(abs(t - .5) * n - 1) < 1e-6 and w >= 2.:
+                # Ein Stützpunkt auf jeder Schulter, auch bei weitem Randraster.
+                t = .5 + math.copysign(min(.34 / abs(u - x), 1 / n), t - .5)
+            elif t != 0 and (i % 2 == 0 or t != .5):
                 t += .18 * math.sin(t * n * 2.137) / n
             rand.append((x + t * (u - x), y + t * (v - y), round(math.cos(a + math.pi / 2)), round(math.sin(a + math.pi / 2))))
     rand = np.array(rand)
@@ -164,13 +182,13 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
     # Pro Zelle bevorzugt einen sichtbaren Originalpunkt, sonst einen Rasterpunkt.
     innen = {}
     zufall = np.random.default_rng(1160)
-    for y in np.arange(y0 - .075, y1 + .10, raster):
+    for y in np.arange(y0 - .075, y1 + .10, g.abstand):
         for x in np.arange(mitte, rechts + .115, raster):
             for u in (x, w - x):
-                innen[round((u - mitte) / raster), round(y / raster)] = (u, y + zufall.uniform(-.009, .009))
+                innen[round((u - mitte) / raster), round(y / g.abstand)] = (u, y + zufall.uniform(-.009, .009))
     for x, y, z in punkte:
         if links - .105 < x < rechts + .105 and y0 - .105 < y < y1 + .105:
-            k = round((x - mitte) / raster), round(y / raster)
+            k = round((x - mitte) / raster), round(y / g.abstand)
             if k[0] and k in innen:
                 p = treffer(x, y)[0]
                 if p and abs(p.z - z) < .004:
@@ -180,11 +198,16 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
 
     innen = [p for p in innen.values() if abs(p[0] - mitte) > .55]
     ablagen = [0, .12, .27, .45] if fern else [0, .06, .13, .22, .33, .45]
-    ys = np.linspace(y0 - .098, y1 + .098, first_n)
+    if rasterung:
+        ablagen = [0, .34] if g.fern else [0, .18, .45]
+    ys = np.linspace(y0 - .098, y1 + .098, g.first)
+    if rasterung and g.abstand > 1:
+        # Der Rand selbst trägt schon die Enden der Firstlinie.
+        ys = ys[1:-1]
     reihen = [(mitte + d, y) for y in ys for d in [-a for a in ablagen[:0:-1]] + ablagen]
     # Größere Dreiecke zwischen den Bündeln, feinere Schultern und Ecken.
     # Der äußere Ring bleibt für die gemeinsame Alpha-Kontur unverändert.
-    if not fern:
+    if not fern and not rasterung:
         for u, v in list(innen):
             dist = min(u - links, rechts - u)
             ende = min(v - y0, y1 - v)
@@ -194,7 +217,18 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
                 if abs(u - mitte) > .53:
                     reihen.append((u, v))
     xy = np.vstack([saum, np.asarray(innen).reshape(-1, 2), reihen])
-    vs, _, fs, _, _, _ = delaunay_2d_cdt([Vector(v) for v in xy], [], [list(range(n))], 1, .003)
+    kanten = []
+    if rasterung:
+        # Am dünnen Raster würde die Delaunay-Diagonale teils die Kuppe
+        # unterqueren. Die parallelen Linien halten die Rundung durchgehend.
+        spalten = 2 * len(ablagen) - 1
+        beginn = n + len(innen)
+        kanten = [(i, i + spalten) for i in range(beginn, len(xy) - spalten)]
+        enden = np.flatnonzero(abs(saum[:, 0] - mitte) < 1e-6)
+        for ende in enden:
+            reihe = beginn if saum[ende, 1] < y0 else len(xy) - spalten
+            kanten.append((int(ende), reihe + spalten // 2))
+    vs, _, fs, _, _, _ = delaunay_2d_cdt([Vector(v) for v in xy], kanten, [list(range(n))], 1, .003)
     xy, decke = np.array(vs), np.array(fs)
     assert np.allclose(xy[:n], saum, atol=1e-6)
     x, y = xy.T
@@ -271,9 +305,12 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
     oben += (krone - oben) * weich((1.02 - dx) / .68)
     top = np.column_stack([xy, oben])
     innen_unten = [(mitte + u, v) for u in (-2.32, -1.16, 0, 1.16, 2.32) if abs(u) < mitte - .25
-                    for v in np.linspace(y0 + .072, y1 - .072, 16)]
-    grund = np.vstack([saum, innen_unten])
-    unten, _, sohle, _, _, _ = delaunay_2d_cdt([Vector(v) for v in grund], [], [list(range(n))], 1, .003)
+                    for v in np.linspace(y0 + .072, y1 - .072, g.unterseite)]
+    grund = np.vstack([saum, np.asarray(innen_unten).reshape(-1, 2)])
+    # Zwei ebene Sparrenflächen brauchen nur die gemeinsame Firstkante.
+    # Bei Walm und Kehle bleiben Stützpunkte unter den schrägen Schnitten.
+    naht = [] if innen_unten else [np.flatnonzero(abs(saum[:, 0] - mitte) < 1e-6).tolist()]
+    unten, _, sohle, _, _, _ = delaunay_2d_cdt([Vector(v) for v in grund], naht, [list(range(n))], 1, .003)
     unten = np.array(unten)
     assert np.allclose(unten[:n], saum, atol=1e-6)
     boden = np.column_stack([unten, first + .01 - abs(unten[:, 0] - mitte) * tg])
@@ -331,7 +368,19 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
     # Durchlaufende Bogenlänge, ganze Wiederholungen, keine Naht zur ersten Ecke.
     kontur = basis + normal * breite[:, None]
     strecke = np.linalg.norm(np.diff(np.vstack([kontur, kontur[0]]), axis=0), axis=1)
+    # Am Nachbarn gehen die beiden Alpha-Streifen in das deckende
+    # Profil über. Beide Enden der Falte bleiben mit der Hülle vernäht.
+    sichtbar = {
+        'rundum': np.ones(n, dtype=bool),
+        'giebel': abs(normal[:, 1]) > .7,
+        'strasse': normal[:, 1] < -.7,
+        'traufe': quer > .7,
+        'ecke': (normal[:, 0] > .7) | (normal[:, 1] < -.7),
+        'querbau': normal[:, 1] < .7,
+    }[g.saum]
     maske = []
+    ringe = range(8) if not rasterung else ((1, 2, 3, 4, 7) if g.fern else (0, 2, 3, 4, 5, 7))
+    teile = np.zeros(3, dtype=int)  # Ortgang, Traufe, Alpha-Saum
     u = np.r_[0., np.cumsum(strecke)] / strecke.sum() * round(strecke.sum() / 1.85)
     streifen = np.column_stack([u[:-1], u[:-1], u[1:], u[1:]])
     a = k
@@ -340,7 +389,8 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
     richtung = normal[:, ::-1].copy()
     richtung[:, 0] *= .83
     richtung[:, 0] -= .16 * quer * seite[:n] * faecher[:n]
-    for j, (anteil, fall) in enumerate(profil):
+    for j in ringe:
+        anteil, fall = profil[j]
         if j == len(profil) - 1:
             b = len(xy) + k
         else:
@@ -349,15 +399,21 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
             hoehe = fuss + .087 if fall is None else oben[:n] + (tief - oben[:n]) * fall
             b = sum(map(len, pos)) + k
             pos.append(np.column_stack([ring, hoehe]))
+        if j in (3, 4):
+            b = np.where(sichtbar, b, a)
         quad = np.column_stack([a, b, b[folge], a[folge]])
         schnitt = [[0, 1, 2], [0, 2, 3]]
         if j == 4:
             schnitt = [[0, 1, 3], [1, 2, 3]]
-        flaechen.append(quad[:, schnitt].reshape(-1, 3))
+        dreiecke = quad[:, schnitt].reshape(-1, 3)
+        aktiv = (dreiecke != np.roll(dreiecke, 1, axis=1)).all(axis=1)
+        flaechen.append(dreiecke[aktiv])
 
         # Über die Rundung abwickeln. An den Ecken drehen die Randnormalen
         # stetig mit. Die einzige Schnittlinie liegt an der Unterseite.
         jetzt = boden[:n] if j == len(profil) - 1 else pos[-1]
+        if j in (3, 4):
+            jetzt = np.where(sichtbar[:, None], jetzt, vorher)
         weg = np.linalg.norm(jetzt - vorher, axis=1)
         weg = (.5 * weg + .25 * (np.roll(weg, -1) + np.roll(weg, 1)))
         neu = alt + richtung * weg[:, None]
@@ -369,8 +425,12 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
             if j == 4:
                 v = v[[1, 0, 3, 2]]
             band = np.stack([streifen, np.broadcast_to(v, streifen.shape)], axis=2)
-            maske.append(band[:, schnitt].reshape(-1, 3, 2))
-        textur.append(feld[:, schnitt].reshape(-1, 3, 2))
+            maske.append(band[:, schnitt].reshape(-1, 3, 2)[aktiv])
+            teile[2] += aktiv.sum()
+        else:
+            ort = np.repeat(quer < .7, 2)
+            teile[:2] += [(aktiv & ort).sum(), (aktiv & ~ort).sum()]
+        textur.append(feld[:, schnitt].reshape(-1, 3, 2)[aktiv])
         if j == 4:
             neu = ansatz_uv
         if j == 2:
@@ -388,8 +448,8 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
     # Die erste UV bleibt bis über den Ansatz der Fransen hinweg stetig.
     uv2 = np.zeros((len(mesh.polygons), 3, 2), dtype='f')
     uv2[:, :, 1] = 1.
-    start = len(decke) + len(sohle) + 3 * 2 * n
-    uv2[start:start + 4 * n] = np.vstack(maske)
+    start = len(decke) + len(sohle) + ringe.index(3) * 2 * n
+    uv2[start:start + teile[2]] = np.vstack(maske)
     mesh.uv_layers.new(name='Saum').data.foreach_set('uv', uv2.ravel())
     mesh.uv_layers.active_index = 0
     farbe = mesh.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
@@ -402,7 +462,7 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
     ton = np.clip(ton, .04, .96)
     bodenton = np.full((len(boden), 3), .5)
     bodenton[:n] = ton[:n]
-    werte = np.vstack([ton, bodenton] + [ton[:n]] * (len(profil) - 1))
+    werte = np.vstack([ton, bodenton] + [ton[:n]] * (len(ringe) - 1))
     rgba[:, :3] = werte[np.vstack(flaechen).ravel()]
     farbe.data.foreach_set('color', rgba.ravel())
     mesh.color_attributes.active_color = farbe
@@ -412,7 +472,10 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zus
     assert len(mesh.polygons) <= (9000 if fern else 18000)
     mesh.update()
     mesh.set_sharp_from_angle(angle=math.radians(52))
-    print(name, len(mesh.polygons), 'Dreiecke')
+    firstband = int((dx[decke].mean(axis=1) <= .45).sum()) if 'hinterhaus' not in name else 0
+    ort, trauf, fransen = teile
+    print(name, len(mesh.polygons), 'Dreiecke', 'Feld', len(decke) - firstband, 'Fransen', fransen,
+          'First', firstband, 'Ortgang', ort, 'Traufe', trauf, 'Unterseite', len(sohle))
     return mesh
 
 

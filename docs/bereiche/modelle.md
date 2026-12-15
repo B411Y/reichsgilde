@@ -62,7 +62,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 - (von Modelle, an Oberfläche) Ork und Oger stehen nicht in `Hauptmenue.Spielbare`, die Köpfe `ork_m1` und `oger_m1` sind im Editor nur mit einem örtlichen Prüfpatch gesehen (Bilder in Ordnung); sie erscheinen erst, wenn die Völker wählbar sind. Heller Halssaum (Albedo, Vorschlag „Halsangleich“ im B-Kanal der Maske) und die Haut bei dunkler Wahl bleiben offen (Grafik-PC).
 
-- (von Modelle) Fix 10 auf dem Grafik-PC mit frischem Import prüfen. Besonders wichtig sind Brandwände am G8-Knick, die Unterseite aus der Wohnstube, die Zwerchhauskehlen und die Bildzeit. Im Kölner Startplan steigt die Dreieckszahl der Strohdeckung trotz Fassung B um 48,0 % nah und 21,7 % fern (Bestandsliste vom 14.12. einschließlich unveränderter Füllung).
+- (von Modelle) Fix 10 auf dem Grafik-PC mit frischem Import prüfen. Besonders wichtig sind Brandwände am G8-Knick, die Unterseite aus der Wohnstube, die Zwerchhauskehlen und die Bildzeit. Die reduzierte Fassung bleibt in den vier Startplänen unter +10 % nah und +5 % fern. Den Wechsel bei 42 ± 4 m sowie das G8-Eckpaar ohne hintere Fransen besonders prüfen.
 
 ## Entscheidungen
 
@@ -513,3 +513,11 @@ Offen: andere Module (`k_g4`, `k_g8`, `k_t*`) tragen weiter das alte Dach, Ausro
 | Deckung | Der abgenommene G6-Pilot aus PR #638 liefert das Relief. Die übrigen 27 Formen verwenden denselben Generator für Reihen, First und Saum. Die leichte Fassung B hat ein Raster passend zu den Dachmaßen. Die acht Wohnhäuser des Neubaus bekommen in der Nähe ein engeres Raster. | 15.12.2026 |
 | Anschluss | Bei Zeilen bleiben die Seiten innerhalb der Parzelle. Überstand an den Stirnseiten nur zur Straße und zum Hof, am G8-Knick hinten bündig. Die Traufhöhe des Satzes bestimmt die Untergrenze der Bohlenrückseiten. Hauslage und Türanker bleiben erhalten. | 15.12.2026 |
 | Stufen | Pro Form ein Nahnetz und ein leichteres Fernnetz. Zeilen teilen je Abschnitt den Zeichenaufruf. Beim Einzelhaus bleibt die Dachunterseite an den Sparren und die Rußkopie beim Netzwechsel erhalten. | 15.12.2026 |
+
+### Budget für Strohdach Fix 10 (Branch phase5/stroh-fix10-ueberall)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Dachraster | Gröbere Unterteilung quer zur Faser, in der Ferne drei statt fünf Stützlinien am First. Die Randprofile lassen verdeckte Fransen aus. An G8-Ecken entfällt auch die hintere Falte. Unter ebenen Sattelflächen bleibt nur die Firstkante zwischen den beiden Hälften nötig. | 15.12.2026 |
+| Sichtweite | Eigenständige Schwellen für das Reet. Beim Herauszoomen über 46 m wird das Fernnetz sichtbar, bei höchstens 38 m wieder das Nahnetz. Die abgenommene menschliche G6-Form bleibt erhalten. | 15.12.2026 |
+| Vergleich | Die alte Strohdeckung aus dem Startplan vom 14.12. mit konstanten Füllhäusern ist die Bezugsgröße. Köln erreicht höchstens +4,07 % nah und +2,68 % fern. Greybox ist mit +9,76 % und +4,81 % am knappsten. Das GLB-Prüfskript prüft alle vier Pläne je Detailstufe. | 15.12.2026 |
