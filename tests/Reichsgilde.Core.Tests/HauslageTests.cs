@@ -14,6 +14,11 @@ static class HauslageTests
     public static IEnumerable<(string, Action)> Alle()
     {
         yield return ("Neubau – alle Wohnformen und Werkstätten passen samt Gerüst hinter den gemeinsamen Vorplatz", Modelle);
+        yield return ("Köln – Zeilenprobe 6 und Fülltest stehen frei und haben einen Eingang vorn", () =>
+        {
+            var foto = Pruefen("koeln", fotoprobe: true);
+            Leer(foto.Schnitte.Concat(foto.Tueren).ToList());
+        });
         foreach (var (name, datei) in new[] { ("Köln", "koeln"), ("Greybox", "greybox"), ("Messstadt", "messstadt"), ("Probestadt", "probestadt") })
         {
             var stadt = new Lazy<Befund>(() => Pruefen(datei));
@@ -57,7 +62,7 @@ static class HauslageTests
         Leer(befund.Tueren);
     }
 
-    static Befund Pruefen(string name)
+    static Befund Pruefen(string name, bool fotoprobe = false)
     {
         var daten = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
         var pfad = Datenpfad.Karte(name);
@@ -133,6 +138,45 @@ static class HauslageTests
             bauten.Add(new(ort, Huelle(r, lage, Lies(datei).Huelle())));
             Strasse(ort, r, 2, karte, befund);
         }
+        // Ohne Startgrundstücke stehen im Menü auch die später freigeräumten Kulissen.
+        var start = f.Parzellen.Where(p => !p.StartFrei)
+            .Select(p => new Zeilenbelegung.Stueck(p.Kennung, 0, p.Breite, Zeilenbelegung.Art.Kulisse)).ToList();
+        var v = b.Zeilendaten!.Vorgaben();
+        var menu = Fuellhausplan.Planen(f, karte, v);
+        List<Zeilenbelegung.Haus> Vorschau(Zeilenbelegung.Mischung m) =>
+            Zeilenbelegung.Planen(f, start, Array.Empty<Rechteck>(), karte.Wege, m, v, menu, alleKulissen: fotoprobe);
+
+        if (fotoprobe)
+        {
+            // Der PC-Fund bei (−38 | 25) mischt eine zusätzliche Probezeile mit den echten Häusern.
+            // Ein freier Ort allein genügt nicht. Alle vier Dächer werden gegeneinander und gegen die Stadt geprüft.
+            var ort = Hauslage.Probenort(karte, b, (-38, 25), Zeilenplan.StrohprobeFlaeche, new())
+                ?? throw new InvalidOperationException("Kein Platz für Zeilenprobe 6");
+            var probe = Zeilenplan.Strohprobe(ort.X, ort.Z, "mensch_s1");
+            var lagen = Zeilenplan.Planen(probe.Linie, true, probe.Haeuser, out var gestellt);
+            Pruefe.Gleich(4, gestellt);
+            var haeuser = lagen.Where(l => l.Parzelle >= 0 && Zeilenplan.Breite(l.Modul) > 0).ToList();
+            Pruefe.Gleich(4, haeuser.Count);
+            foreach (var l in haeuser)
+            {
+                Pruefe.Wahr(l.Tx == 0 && l.Tz == -1 && l.Oz == probe.Linie[0].Z, "Probe muss zur eigenen Vorderlinie zeigen");
+                var teile = lagen.Where(t => t.Parzelle == l.Parzelle);
+                Giebel($"Probe {l.Parzelle}", new(l.Ox, l.Oz, l.Ex, l.Ez, l.Tx, l.Tz, l.Breite, Zeilenplan.Tiefe),
+                    l.Satz, l.Modul, teile, bauten, null);
+            }
+            Zeilen(plan, bauten);
+            Vergleichen(bauten, "Zeilenprobe 6", befund);
+
+            // Alle Kulissen ohne Startgrundstücke. In der laufenden Partie sind die
+            // meisten Plätze bereits bewohnt, dort greift --fuelltest=1 kaum noch.
+            var voll = Vorschau(Zeilenbelegung.MischungFuer(gewichte, Vorschau(new(gewichte, 0))));
+            Pruefe.Wahr(voll.Count(h => Fuellhaeuser.Ist(h.Modul)) > plan.Count(h => Fuellhaeuser.Ist(h.Modul)),
+                "Der Fülltest muss zusätzliche Kulissen belegen");
+            Zeilen(voll, fest);
+            Vergleichen(fest, "Fülltest", befund);
+            return befund;
+        }
+
         Zeilen(plan, bauten);
         Vergleichen(bauten, "Partie", befund);
 
@@ -160,13 +204,6 @@ static class HauslageTests
 
         Pruefe.Wahr(anzahl > 0, name + " hat keine geprüften Neubauorte");
 
-        // Ohne Startgrundstücke stehen im Menü auch die später freigeräumten Kulissen.
-        var start = f.Parzellen.Where(p => !p.StartFrei)
-            .Select(p => new Zeilenbelegung.Stueck(p.Kennung, 0, p.Breite, Zeilenbelegung.Art.Kulisse)).ToList();
-        var v = b.Zeilendaten!.Vorgaben();
-        var menu = Fuellhausplan.Planen(f, karte, v);
-        List<Zeilenbelegung.Haus> Vorschau(Zeilenbelegung.Mischung m) =>
-            Zeilenbelegung.Planen(f, start, Array.Empty<Rechteck>(), karte.Wege, m, v, menu);
         Zeilen(Vorschau(Zeilenbelegung.MischungFuer(gewichte, Vorschau(new(gewichte, 0)))), fest);
         Vergleichen(fest, "Menü", befund);
         return befund;
@@ -183,33 +220,60 @@ static class HauslageTests
                     var pf = $"gebaeude/fuellhaus/{art.Datei}_lod";
                     var m = Lies(pf + "0");
                     var suffix = h.Modul == "f_t8_ziegel" ? "_3" : "";
-                    var normal = m.Anker("Anker_Tuer" + suffix) - m.Anker("Tuer_" + h.Modul[2..] + suffix);
+                    var schwelle = m.Anker("Tuer_" + h.Modul[2..] + suffix);
+                    var normal = m.Anker("Anker_Tuer" + suffix) - schwelle;
                     var links = Fuellhaeuser.IstEckL(h.Modul) && art.Stroh;
                     Tuer(ort, lage, normal, links, befund);
-                    ziel.Add(new(ort, Huelle(r, lage, Enumerable.Range(0, 3).SelectMany(i => Lies(pf + i).Huelle()), true)));
+                    var (x, z) = lage.Punkt(schwelle.X, schwelle.Z);
+                    if (links ? x >= r.Breite / 2 : -z >= r.Tiefe / 2)
+                        befund.Tueren.Add(ort + " – Schwelle hinter der Hausmitte");
+                    var dach = Huelle(r, lage, Enumerable.Range(0, 3).SelectMany(i => Lies(pf + i).Huelle()), true);
+                    ImPlatz(ort, r, dach, Fuellhaeuser.IstEckL(h.Modul) ? 0 : 0.01);
+                    ziel.Add(new(ort, dach));
                     if (links) r = new(r.Ax, r.Az, r.Tx, r.Tz, r.Rx, r.Rz, r.Tiefe, r.Breite);
                 }
                 else
                 {
-                    var m = Lies($"gebaeude/zeilen/zeile_{h.Satz}");
-                    var lage = Hauslage.Zeile(h.Satz, h.Breite);
-                    var punkte = new List<Vector3>();
-                    foreach (var teil in Zeilenplan.Glied(h.Satz, h.Modul, 0, 0, 1, 0, 0, -1, 0, h.NachbarLinks, h.NachbarRechts))
-                    {
-                        var ecken = m.Huelle(n => n == teil.Modul || n.StartsWith(teil.Modul + "_", StringComparison.Ordinal));
-                        foreach (var p in ecken) punkte.Add(teil.Gespiegelt ? p with { X = teil.Breite - p.X } : p);
-                    }
-                    if (h.Satz == "mensch_s1" && h.Modul == "k_g6")
-                        punkte.AddRange(Lies("gebaeude/zeilen/strohdach_mensch_s1_v3i").Huelle());
-                    foreach (var suffix in new[] { "", "_a", "_b", "_c" })
-                    {
-                        var tuer = m.Anker("Tuer_" + h.Modul + suffix);
-                        if (Math.Abs(tuer.Z) > 0.001 || tuer.X < 0 || tuer.X > r.Breite) befund.Tueren.Add(ort + suffix);
-                    }
-                    ziel.Add(new(ort, Huelle(r, lage, punkte, true), h.Parzelle));
+                    var teile = Zeilenplan.Glied(h.Satz, h.Modul, 0, 0, 1, 0, 0, -1, 0, h.NachbarLinks, h.NachbarRechts);
+                    Giebel(ort, r, h.Satz, h.Modul, teile, ziel, h.Parzelle);
                 }
                 Strasse(ort, r, 0, karte, befund);
             }
+        }
+
+        void Giebel(string ort, Rechteck r, string satz, string modul, IEnumerable<Zeilenplan.Lage> teile,
+            List<Bau> ziel, string? parzelle)
+        {
+            var m = Lies($"gebaeude/zeilen/zeile_{satz}");
+            var lage = Hauslage.Zeile(satz, r.Breite);
+            var punkte = new List<Vector3>();
+            foreach (var teil in teile)
+            {
+                var ecken = m.Huelle(n => n == teil.Modul || n.StartsWith(teil.Modul + "_", StringComparison.Ordinal));
+                foreach (var p in ecken) punkte.Add(teil.Gespiegelt ? p with { X = teil.Breite - p.X } : p);
+            }
+            if (satz == "mensch_s1" && modul == "k_g6")
+                punkte.AddRange(Lies("gebaeude/zeilen/strohdach_mensch_s1_v3i").Huelle());
+            foreach (var suffix in new[] { "", "_a", "_b", "_c" })
+            {
+                var tuer = m.Anker("Tuer_" + modul + suffix);
+                var (x, z) = lage.Punkt(tuer.X, tuer.Z);
+                if (Math.Abs(tuer.Z) > 0.001 || x < 0 || x > r.Breite || -z >= r.Tiefe / 2 || lage.Zz <= 0)
+                    befund.Tueren.Add(ort + suffix);
+            }
+            var dach = Huelle(r, lage, punkte, true);
+            ImPlatz(ort, r, dach);
+            ziel.Add(new(ort, dach, parzelle));
+        }
+
+        // Auch am freien Zeilenende und ohne Nachbar darf kein Dach die Platzgrenze überschreiten.
+        void ImPlatz(string ort, Rechteck r, Rechteck dach, double seitenrand = 0)
+        {
+            var (dx, dz) = (dach.Ax - r.Ax, dach.Az - r.Az);
+            var u = dx * r.Rx + dz * r.Rz;
+            var t = dx * r.Tx + dz * r.Tz;
+            if (u < seitenrand - 1e-6 || t < -1e-6 || u + dach.Breite > r.Breite - seitenrand + 1e-6 || t + dach.Tiefe > r.Tiefe + 1e-6)
+                befund.Schnitte.Add($"{ort} – Platzgrenze oder Seitenabstand verletzt bei ({r.Ax:F2} | {r.Az:F2})");
         }
     }
 

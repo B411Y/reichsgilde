@@ -473,7 +473,7 @@ public partial class Stadtansicht
             && float.TryParse(xz[1], System.Globalization.CultureInfo.InvariantCulture, out var z)) ort = new Vector2(x, z);
         var platz = teile[0] switch
         {
-            "6" => new Reichsgilde.Core.Bauen.Kartenrechteck(-14, 0, 14, 8),
+            "6" => Zeilenplan.StrohprobeFlaeche,
             "5" => new Reichsgilde.Core.Bauen.Kartenrechteck(-30, -106, 8, 8),
             "4" => new Reichsgilde.Core.Bauen.Kartenrechteck(-26, -40, 8, 8),
             "3" => new Reichsgilde.Core.Bauen.Kartenrechteck(-18, -20, 8, 40),
@@ -489,8 +489,8 @@ public partial class Stadtansicht
         var knick = (ort.X + 8, ort.Y + 8);
         if (teile[0] == "6")
         {
-            // gerade Zeile aus vier Giebelhäusern von 6 m (Pilot Strohdach): Zeile 40 m nach Osten, die Häuser stehen links (nördlich)
-            ZeileBauen("Probe", new List<(float, float)> { (ort.X - 14, ort.Y + 8), (ort.X + 14, ort.Y + 8) }, true, new List<Zeilenplan.Haus> { new(s, B(6)), new(s, B(6)), new(s, B(6)), new(s, B(6)) });
+            var stroh = Zeilenplan.Strohprobe(ort.X, ort.Y, s);
+            ZeileBauen("Probe", stroh.Linie, true, stroh.Haeuser);
             return;
         }
         if (teile[0] == "2")

@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using Reichsgilde.Core.Bauen;
 
 namespace Reichsgilde;
 
@@ -40,14 +43,18 @@ public readonly record struct Hauslage(double Xx, double Xz, double Zx, double Z
         // Bei einer seitlichen Tür wird die ursprüngliche Breite zur Tiefe. Kurze Häuser
         // bleiben vorn an der Straße und erhalten hinten einen Hof.
         var gedreht = Math.Min(tiefe, art.Breite);
+        // Die Nachbarwand darf am selben Rand stehen. Ein Zentimeter je Seite hält auch
+        // nach der Umrechnung in Godots float-Koordinaten die beiden Dachkanten getrennt.
+        const double fuge = 0.01;
+        breite -= 2 * fuge;
         var x = breite / art.Breite;
         var z = tiefe / dach;
         return art.Modul switch
         {
-            "f_g8_ziegel" or "f_t8_ziegel" => new(-x, 0, 0, -z, breite, -8.4 * z),
+            "f_g8_ziegel" or "f_t8_ziegel" => new(-x, 0, 0, -z, fuge + breite, -8.4 * z),
             "f_g4_stroh" or "f_t6_stroh" or "f_t6_ziegel" or "f_t8_stroh" =>
-                new(0, gedreht / art.Breite, -breite / dach, 0, 0.4 * breite / dach, -gedreht),
-            _ => new(x, 0, 0, z, 0, -0.4 * z),
+                new(0, gedreht / art.Breite, -breite / dach, 0, fuge + 0.4 * breite / dach, -gedreht),
+            _ => new(x, 0, 0, z, fuge, -0.4 * z),
         };
     }
 
@@ -79,5 +86,43 @@ public readonly record struct Hauslage(double Xx, double Xz, double Zx, double Z
         var sz = Math.Min(1, (tiefe - rand) / mass.Tiefe);
         var hinten = (mass.Tiefe * sz - tiefe) / 2;
         return new(Math.Min(1, breite / mass.Breite), 0, 0, sz, 0, Math.Clamp(versatz, hinten, Math.Max(hinten, -hinten - rand)));
+    }
+
+    /// <summary>Freier Platz für eine zusätzliche Fotoreihe. Dieselben Sperren und dieselbe Suchfolge in Spiel und Test.</summary>
+    public static (float X, float Z)? Probenort(Stadtkarte karte, Bauwesen b, (float X, float Z) wunsch,
+        Kartenrechteck relativ, List<Kartenrechteck> proben)
+    {
+        var sperren = new List<Kartenrechteck>(proben);
+        void Sperren(Reichsgilde.Core.Bauen.Rechteck r, double rand = 0)
+        {
+            var (x0, z0, x1, z1) = r.Rahmen();
+            sperren.Add(new Kartenrechteck(x0, z0, x1, z1).Vergroessert(rand));
+        }
+        foreach (var g in karte.Gebaeude)
+            if (g.Grundriss is { } r) Sperren(Reichsgilde.Core.Bauen.Rechteck.Von(r), 6); // Umland einschließlich Hof und Zaun
+        foreach (var g in b.Grundstuecke) Sperren(g.Front ?? Reichsgilde.Core.Bauen.Rechteck.Von(g.Grundriss));
+        foreach (var p in b.Zeilenplaetze) Sperren(p.Rechteck);
+        foreach (var e in b.FuellhaeuserJetzt().Eckhaeuser) Sperren(e.Rechteck);
+        var feld = karte.Kartengrenzen.Spielfeld;
+        var wasser = karte.Gelaendeform.Wasser;
+        bool Frei(Kartenrechteck a)
+        {
+            if (!feld.Enthaelt(a.X0, a.Z0) || !feld.Enthaelt(a.X1, a.Z1) || sperren.Any(s => s.Ueberdeckt(a))) return false;
+            for (double x = a.X0; x <= a.X1; x += 4)
+                for (double z = a.Z0; z <= a.Z1; z += 4)
+                    if (wasser.IstWasser(x, z)) return false;
+            return true;
+        }
+        for (int ring = 0; ring * 4 <= Math.Max(feld.Breite, feld.Tiefe); ring++)
+            for (int i = -ring; i <= ring; i++)
+                for (int j = -ring; j <= ring; j += Math.Abs(i) == ring ? 1 : 2 * ring)
+                {
+                    var ort = (X: wunsch.X + 4 * i, Z: wunsch.Z + 4 * j);
+                    var a = new Kartenrechteck(ort.X + relativ.X0, ort.Z + relativ.Z0, ort.X + relativ.X1, ort.Z + relativ.Z1);
+                    if (!Frei(a)) continue;
+                    proben.Add(a);
+                    return ort;
+                }
+        return null;
     }
 }

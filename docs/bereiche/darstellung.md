@@ -1681,3 +1681,10 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 - Die Darstellung passt die gesamte Baugruppe mit den Überständen in den Platz ein. Das gilt auch für das zusätzliche Strohdach und beide Entfernungen, für alle drei Füllhausstufen, bei Wohnhäusern auch für den Innenraum. Die Probereihen suchen bei belegter Fläche eine freie Stelle und protokollieren die Koordinaten unter `[hausprobe]`.
 - Die Füllhausauswahl nutzt weiterhin die Nennbreite. Bei seitlichen Türen wird die Dachtiefe nach der Drehung zur Fassadenbreite. Besonders das alte `f_g4_stroh` braucht im eigenen Bausatz eine schmale Straßenfront. Vor der Abnahme die Proportionen im Bild prüfen.
 - Modellübergabe für `HauslageTests` je Eingang mit benannter Schwelle und Außenanker oder zusammengehörigen Innen- und Außenankern. Bei Hofanlagen den Zugang zur Straße getrennt von inneren Türen kennzeichnen. Ein einzelner Punkt belegt keine Öffnungsrichtung.
+
+### PC-Abgleich der Hauszeilen (15.12.2026)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Dachkanten | Im Modell der geraden Füllhäuser sind bei der ursprünglichen Streckung beide Seiten bis zur Parzellengrenze belegt. Ein Zentimeter Abstand je Seite trennt die Traufen auch bei gerundeten Weltkoordinaten. | 15.12.2026 |
+| Fotoproben | Zeilenprobe 6 gegen die vorhandenen Gebäude und die vier Giebel untereinander prüfen. Die künstliche Zeile hat eine eigene Vorderlinie. Separat die zusätzliche Belegung aller Kulissen mit `--fuelltest=1` prüfen. | 15.12.2026 |

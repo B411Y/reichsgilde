@@ -792,39 +792,11 @@ public partial class Stadtansicht
     private Vector2? Probenort(Vector2 wunsch, Kartenrechteck relativ)
     {
         if (_karte is null || _wirtschaft is null) return wunsch;
-        var b = _wirtschaft.Bauen;
-        var sperren = new List<Kartenrechteck>(_proben);
-        void Sperren(Reichsgilde.Core.Bauen.Rechteck r, double rand = 0)
+        if (Hauslage.Probenort(_karte, _wirtschaft.Bauen, (wunsch.X, wunsch.Y), relativ, _proben) is { } ort)
         {
-            var (x0, z0, x1, z1) = r.Rahmen();
-            sperren.Add(new Kartenrechteck(x0, z0, x1, z1).Vergroessert(rand));
+            GD.Print($"[hausprobe] Wunsch {wunsch}, freie Stelle {ort}");
+            return new Vector2(ort.X, ort.Z);
         }
-        foreach (var g in _karte.Gebaeude)
-            if (g.Grundriss is { } r) Sperren(Reichsgilde.Core.Bauen.Rechteck.Von(r), 6); // Umland einschließlich Hof und Zaun
-        foreach (var g in b.Grundstuecke) Sperren(g.Front ?? Reichsgilde.Core.Bauen.Rechteck.Von(g.Grundriss));
-        foreach (var p in b.Zeilenplaetze) Sperren(p.Rechteck);
-        foreach (var e in b.FuellhaeuserJetzt().Eckhaeuser) Sperren(e.Rechteck);
-        var feld = _karte.Kartengrenzen.Spielfeld;
-        var wasser = _karte.Gelaendeform.Wasser;
-        bool Frei(Kartenrechteck a)
-        {
-            if (!feld.Enthaelt(a.X0, a.Z0) || !feld.Enthaelt(a.X1, a.Z1) || sperren.Any(s => s.Ueberdeckt(a))) return false;
-            for (double x = a.X0; x <= a.X1; x += 4)
-                for (double z = a.Z0; z <= a.Z1; z += 4)
-                    if (wasser.IstWasser(x, z)) return false;
-            return true;
-        }
-        for (int ring = 0; ring * 4 <= Math.Max(feld.Breite, feld.Tiefe); ring++)
-            for (int i = -ring; i <= ring; i++)
-                for (int j = -ring; j <= ring; j += Math.Abs(i) == ring ? 1 : 2 * ring)
-                {
-                    var ort = wunsch + new Vector2(4 * i, 4 * j);
-                    var a = new Kartenrechteck(ort.X + relativ.X0, ort.Y + relativ.Z0, ort.X + relativ.X1, ort.Y + relativ.Z1);
-                    if (!Frei(a)) continue;
-                    _proben.Add(a);
-                    GD.Print($"[hausprobe] Wunsch {wunsch}, freie Stelle {ort}");
-                    return ort;
-                }
         GD.PushWarning("[hausprobe] Keine freie Fläche für die Probe gefunden.");
         return null;
     }
