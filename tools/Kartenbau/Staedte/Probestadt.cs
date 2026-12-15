@@ -144,6 +144,8 @@ public sealed class Probestadt : Stadtskript
         E.KameraStartSetzen(P(0, 0), 110);
 
         // ── Bauzonen aus dem Raster (nach Wegen, Gebäuden, Mauer, Wasser und Gelände) ──
+        // Der Querbau öffnet sich nach Westen. Der Fußweg verbindet das Portal mit dem Ring.
+        E.WegAnlegen(Wegklasse.Fussweg, new[] { P(-21, 26), P(-21, MauerZ - Ring) }, glatt: false, name: "Domweg");
         E.BauzonenAusRaster();
     }
 

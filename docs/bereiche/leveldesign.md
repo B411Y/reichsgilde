@@ -169,3 +169,10 @@ Die Kartenregeln selbst stehen in `docs/LEVELDESIGN.md`.
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Kartenwerkstatt | Schon ein See oder Teich genügt wie ein Fluss oder Bach für die Wasserprüfung. Ein einzelner Gassenbrunnen ersetzt den Markt weiterhin nicht. | 15.12.2026 |
+
+### Eingänge an der Straße
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Domweg | In Probe- und Messstadt bleibt der evangelische Dom quer mit Portal nach Westen. Der zwei Meter breite Fußweg verbindet den Eingang mit der Ringstraße. Das Raster teilt die südliche Bauzone am Weg. Köln und Greybox behalten ihre Kartendaten. | 15.12.2026 |
+| Kontrolle | Für jede mitgelieferte Stadt prüft `HauslageTests` die Baugruppen einschließlich Dach und die Straßenfront in der Partie und der Kartenansicht ohne Startgrundstücke. | 15.12.2026 |
