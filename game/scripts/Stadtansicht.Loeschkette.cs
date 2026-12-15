@@ -27,6 +27,7 @@ public partial class Stadtansicht
         public Handziel? Links, Rechts;
         public bool Greift;
         public int? Wirbel;
+        public Kettenknie? Knie;
         public Kettenarm? ArmLinks, ArmRechts;
     }
 
@@ -49,6 +50,8 @@ public partial class Stadtansicht
         public Loeschphase Phase;
         public long Minute;
         public int ErsterSchwall;
+        public int Abwurf = -1;
+        public Vector3 Abwurfort;
         public bool Fern, ZielGeprueft;
     }
 
@@ -195,6 +198,8 @@ public partial class Stadtansicht
             pfad = Anmarsch(k, i, ziel, budget);
         }
         if (figur is null) return null;
+        // Auch beim Zurückzoomen von 50 auf genau 25 den Fingergriff zeigen.
+        if (figur.Finger is { } finger) finger.AnKette = true;
         var laenge = Gassennetz.Laenge(pfad);
         var spaetestens = Mathf.Max(0, frist - laenge / tempo);
         return new Helfer
@@ -283,7 +288,7 @@ public partial class Stadtansicht
             else if (i >= a.Fest) TraegerStellen(k, i, h, t);
             else Stellen(h, h.Platz, h.Blick);
         }
-        EimerVorbereiten(k, t);
+        var wurf = EimerVorbereiten(k, t);
         var aktiv = false;
         foreach (var h in k.Leute)
         {
@@ -292,7 +297,7 @@ public partial class Stadtansicht
             var vat = k.Fern && _probeVat && ProbeArtGebacken(f.ProbeArt);
             f.ProbeNah = !vat;
             if (f.Modell.Visible == vat) f.Modell.Visible = !vat;
-            var halt = vat && h.AmOrt && h.Pose.Art is Reichen or Rueckgabe or Schuetten or Fuellen;
+            var halt = k.Fern && h.AmOrt && h.Pose.Art is Reichen or Rueckgabe or Schuetten or Fuellen;
             var gang = halt ? "Tragen" : h.Fort ? "Gehen" : !h.AmOrt && t + a.Aufbau <= h.Los ? "Stehen" :
                 !h.AmOrt ? h.Pose.MitEimer ? "Tragen" : "Eilen" :
                 h.Pose.Art == Tragen ? "Tragen" : h.Pose.Art == Rueckweg ? "Eilen" : "Stehen";
@@ -302,7 +307,7 @@ public partial class Stadtansicht
             // Die Drehung zum Griff folgt weiter der Übergabe, die Füße stehen.
             if (halt) f.Phase = f.Dauer * 0.25;
             FigurBewegen(f, halt ? 0 : dt);
-            h.Greift = !vat && (h.Links.HasValue || h.Rechts.HasValue);
+            h.Greift = !k.Fern && (h.Links.HasValue || h.Rechts.HasValue);
             aktiv |= h.Greift;
         }
         var start = k.Griffzeiten != null ? Stopwatch.GetTimestamp() : 0;
@@ -317,6 +322,7 @@ public partial class Stadtansicht
         k.Griffzeiten?.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
         foreach (var h in k.Leute)
             if (h.Pose.MitEimer && IsInstanceValid(h.Knoten)) h.Eimer.Zeichnen(k);
+        SchwallZeigen(k, t, wurf.Richtung, wurf.Heiss);
         k.Probe?.Melden(a.Plan.BrandId, t);
         k.Eimer.Ende();
     }
@@ -363,6 +369,7 @@ public partial class Stadtansicht
         foreach (var h in k.Leute)
         {
             if (h == null) continue;
+            if (h.Figur.Finger is { } finger) finger.AnKette = false;
             if (h.Passant is { } p)
             {
                 p.Eingezogen = false;

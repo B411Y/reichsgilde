@@ -50,6 +50,20 @@ internal static class Griffgeometrie
     internal static Quaternion Lokal(Quaternion eltern, Quaternion welt) =>
         Einheit(Quaternion.Conjugate(Einheit(eltern)) * Einheit(welt));
 
+    // Im Griffraum liegt der Bügel auf X. Die vier Grundglieder laufen ohne
+    // seitliche Spreizung bis vor die Stange. Ab dort schließt sich jeder Finger
+    // entlang der Tangente seines eigenen Kontaktkreises um den Bügel.
+    internal static (Vector3 Grund, Vector3 Ende) Beugen(Vector3 von, float laenge, float radius)
+    {
+        var y = Math.Clamp((radius + 0.003f - von.Y) / MathF.Max(0.001f, laenge), -0.18f, 0.65f);
+        var grund = new Vector3(0, y, MathF.Sqrt(1 - y * y));
+        var p = von + grund * laenge;
+        var r = MathF.Sqrt(p.Y * p.Y + p.Z * p.Z);
+        var winkel = MathF.Atan2(p.Z, p.Y) + MathF.Acos(radius / MathF.Max(radius, r));
+        winkel = Math.Clamp(winkel, 0.38f, 1.52f);
+        return (grund, new Vector3(0, -MathF.Sin(winkel), MathF.Cos(winkel)));
+    }
+
     // Die Reichweite gilt für das Handgelenk. Mit Hand- und Bügelversatz
     // verschiebt sich die Kugel so, dass sie die erlaubten Bügelmitten beschreibt.
     internal readonly record struct Bereich(Vector3 Mitte, float Radius)

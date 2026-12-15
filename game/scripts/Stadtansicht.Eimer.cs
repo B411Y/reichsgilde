@@ -37,7 +37,7 @@ public partial class Stadtansicht
         void Eisen(Vector3 a, Vector3 b)
         {
             var achse = (b - a).Normalized();
-            Vector3 Rand(int i) => Vector3.Back.Rotated(achse, i * Mathf.Tau / 6) * 0.012f;
+            Vector3 Rand(int i) => Vector3.Back.Rotated(achse, i * Mathf.Tau / 6) * Eimergruppe.GriffRadius;
             void Ecke(Vector3 p, int i)
             {
                 var r = Rand(i);
@@ -60,6 +60,7 @@ public partial class Stadtansicht
 
     private sealed class Eimergruppe
     {
+        public const float GriffRadius = 0.012f;
         private readonly MultiMesh _rumpf, _griff, _wasser, _strahl;
         private readonly Mesh[] _holz, _eisen;
         private int _zahl, _voll, _band;

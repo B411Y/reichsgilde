@@ -42,7 +42,7 @@ public partial class Stadtansicht
     private static Vector3 Tragegriff(Helfer h) =>
         h.Knoten.Position + Vector3.Up * (h.Hoehe - 0.09f) + h.Knoten.Basis.Z * 0.36f;
 
-    private void EimerVorbereiten(Loeschkette k, double t)
+    private (Vector3 Richtung, bool Heiss) EimerVorbereiten(Loeschkette k, double t)
     {
         var a = k.Ablauf;
         var schuetter = k.Leute[a.Schuetter];
@@ -160,7 +160,7 @@ public partial class Stadtansicht
             if (u > 0.91f && i + 1 < a.Fest && k.Leute[i + 1].AmOrt && !k.Leute[i + 1].Pose.MitEimer)
                 k.Leute[i + 1].Rechts = new(eimer, mass);
         }
-        SchwallZeigen(k, t, vor, brand?.Haus is { Stand.Flamme: > 0 } feuer && IsInstanceValid(feuer));
+        return (vor, brand?.Haus is { Stand.Flamme: > 0 } feuer && IsInstanceValid(feuer));
     }
 
     private void SchwallZeigen(Loeschkette k, double t, Vector3 vor, bool heiss)
@@ -172,7 +172,19 @@ public partial class Stadtansicht
         k.Schwall.Visible = fliegt && heiss && (!k.Fern || _kamera.Size < 100);
         if (!fliegt) return;
         var h = k.Leute[a.Schuetter];
-        var start = Ausgussgriff(h, vor) + vor * 0.11f - Vector3.Up * 0.26f;
+        if (k.Abwurf != j)
+        {
+            k.Abwurf = j;
+            // Den Ursprung einmal an der korrigierten Lippe abnehmen. Der
+            // fliegende Schwall folgt dem zurückschwingenden Eimer nicht.
+            if (h.Pose.Lieferung == j && h.Pose.MitEimer && seit < 0.24f)
+            {
+                var neigung = h.Eimer.Blick * new Basis(Vector3.Right, h.Eimer.Kippen);
+                k.Abwurfort = h.Eimer.Griff - Vector3.Up * 0.15f + neigung.Z * (k.Fern ? 0.225f : 0.15f);
+            }
+            else k.Abwurfort = Ausgussgriff(h, vor) + vor * 0.11f - Vector3.Up * 0.26f;
+        }
+        var start = k.Abwurfort;
         var hoehe = k.Ziel.Y - h.Platz.Y < 1 ? start.Y + 0.8f : k.Ziel.Y;
         var ziel = new Vector3(k.Ziel.X, hoehe, k.Ziel.Z);
         var blick = Blickbasis(vor);

@@ -62,10 +62,10 @@ void vertex() {
 	vec4 vp = VIEW_MATRIX * (MODEL_MATRIX * vec4(pos, 1.0));
 	vec2 ecke = (UV - 0.5) * 2.0 * groesse;
 	// Ausrichtung in der Bildebene. Wasser zieht kurze, gerichtete Spuren.
-	vec2 v = (VIEW_MATRIX * (MODEL_MATRIX * vec4(tempo, 0.0))).xy;
-	if (dot(v, v) > 0.0001) {
-		vec2 achse = normalize(v);
-		ecke = vec2(achse.y, -achse.x) * ecke.x + achse * ecke.y * (1.0 + min(1.6, length(v) * 0.35));
+	vec2 bildtempo = (VIEW_MATRIX * (MODEL_MATRIX * vec4(tempo, 0.0))).xy;
+	if (dot(bildtempo, bildtempo) > 0.0001) {
+		vec2 achse = normalize(bildtempo);
+		ecke = vec2(achse.y, -achse.x) * ecke.x + achse * ecke.y * (1.0 + min(1.6, length(bildtempo) * 0.35));
 	}
 	vp.xy += ecke;
 	POSITION = PROJECTION_MATRIX * vp;

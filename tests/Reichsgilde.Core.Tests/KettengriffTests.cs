@@ -61,6 +61,24 @@ static class KettengriffTests
             Normiert(Rahmen(UnitX, UnitX));
             Normiert(Rahmen(Zero, Zero));
         }),
+        ("Kettengriff: Finger schließen quer zum Bügel ohne das Eisen zu schneiden", () =>
+        {
+            foreach (var mass in new[] { 0.65f, 0.85f, 1, 1.25f })
+            foreach (var laenge in new[] { 0.023f, 0.030f, 0.040f, 0.047f })
+            {
+                var radius = 0.012f / mass + 0.008f;
+                var von = new Vector3(0.026f, 0.016f, -radius);
+                var (eins, zwei) = Beugen(von, laenge, radius);
+                Pruefe.Wahr(eins.X == 0 && zwei.X == 0 && eins.Z > 0 && zwei.Y < 0, "quer und zur Handfläche");
+                Pruefe.Ungefaehr(1, eins.Length(), 1e-6);
+                Pruefe.Ungefaehr(1, zwei.Length(), 1e-6);
+                for (int j = 0; j <= 20; j++)
+                {
+                    var punkt = von + eins * (laenge * Math.Min(1, j / 10f)) + zwei * (Math.Max(0, j - 10) * 0.003f);
+                    Pruefe.Wahr(MathF.Sqrt(punkt.Y * punkt.Y + punkt.Z * punkt.Z) * mass > 0.012f, "kein Glied im Eisen");
+                }
+            }
+        }),
         ("Kettengriff: Bügel zum gemeinsamen Greifbereich führen, auch beim Füllen", () =>
         {
             var links = new Bereich(new(-0.41f, 1.18f, 0), 0.46f);

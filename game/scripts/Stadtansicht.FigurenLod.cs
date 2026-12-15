@@ -28,6 +28,7 @@ public partial class Stadtansicht
         public FigurStufe Stufe { get; set; } = FigurStufe.Nah;
         public float Gewicht { get; set; } = 1f;
         public bool Faust { get; set; }
+        public bool AnKette { get; set; }
     }
 
     /// <summary>Faust-Haut je voller Haut (die Häute einer .glb teilen sich alle Figuren derselben Datei).</summary>
@@ -91,6 +92,7 @@ public partial class Stadtansicht
             if (f.Finger is not { } s || !IsInstanceValid(f.Modell)) { (weg ??= new()).Add(f); continue; }
             float? abstand = auge is { } a && f.Modell.IsInsideTree() ? (f.Modell.GlobalPosition - a).Length() : null;
             s.Stufe = erzwungen is { } e && !s.Innen && _kamera.Size < FigurenHalbeRateAb ? e
+                : s.AnKette && auge == null && _kamera.Size <= FigurenLod.NahBisZoom ? FigurStufe.Nah
                 : FigurenLod.Waehlen(s.Stufe, s.Innen, _kamera.Size, FigurenHalbeRateAb, abstand);
             s.Gewicht = FigurenLod.FingerGewicht(s.Gewicht, s.Stufe, (float)sekunden);
             var faust = s.Gewicht <= 0f;
