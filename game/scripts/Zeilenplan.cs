@@ -269,7 +269,7 @@ public static class Zeilenplan
     }
 
     /// <summary>Das größte Giebelhaus, das auf <paramref name="breite"/> Meter passt (4, 6 oder 8 m), sonst leer (unter 4 m).</summary>
-    public static string KoerperFuer(double breite) => breite >= 8 - 0.05 ? "k_g8" : breite >= 6 - 0.05 ? "k_g6" : breite >= 4 - 0.05 ? "k_g4" : "";
+    public static string KoerperFuer(double breite) => Koerper(Zeilenart.Buerger, (int)Reichsgilde.Core.Bauen.Fuellhausplan.Koerperbreite(breite));
 
     /// <summary>
     /// Die Module EINES Hauses, dessen Lage schon feststeht (Häuserzeilen aus dem Kern: jede Parzelle hat ihren eigenen Rahmen):

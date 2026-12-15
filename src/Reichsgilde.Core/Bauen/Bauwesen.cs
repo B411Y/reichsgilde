@@ -28,11 +28,16 @@ public enum Grundstuecksart
 /// </summary>
 public sealed record Betriebsplatz(string Betrieb, Kartengebaeude? Gebaeude, Grundstueck? Grundstueck)
 {
+    /// <summary>Der tatsächliche Platz. An schrägen Straßen ist der Grundriss nur der umschließende Kasten.</summary>
+    public Hausflaeche Flaeche => Gebaeude is { } g
+        ? new Hausflaeche(g.Punkt[0], g.Punkt[1], (g.Baustein?.Groesse?[0] ?? 0) * g.Massstab, (g.Baustein?.Groesse?[1] ?? 0) * g.Massstab, g.Drehung)
+        : Grundstueck!.Front?.Flaeche ?? Hausflaeche.Von(Grundstueck.Grundriss);
+
     /// <summary>Mitte der Fläche [x, z].</summary>
-    public (double X, double Z) Punkt => Gebaeude is { } g ? (g.Punkt[0], g.Punkt[1]) : (Grundstueck!.Grundriss.X, Grundstueck.Grundriss.Z);
+    public (double X, double Z) Punkt => (Flaeche.X, Flaeche.Z);
 
     /// <summary>Drehung in Grad wie Godot <c>Rotation.Y</c> (0 = Vorderseite nach Süden).</summary>
-    public double DrehungGrad => Gebaeude?.Drehung ?? Grundstueck!.Grundriss.Drehung * 90;
+    public double DrehungGrad => Flaeche.DrehungGrad;
 }
 
 /// <summary>
@@ -301,7 +306,7 @@ public sealed partial class Bauwesen
     /// mit dem <see cref="Grundriss(BauBefehl)"/>.
     /// </summary>
     public Betriebsplatz PlatzAmBauort(WerkstattBauen ort) =>
-        new("", null, new Grundstueck(-1, Grundriss(ort), Grundstuecksart.Werkstatt, null, null));
+        new("", null, new Grundstueck(-1, Grundriss(ort), Grundstuecksart.Werkstatt, null, null) { Front = FrontRechteck(ort) });
 
     /// <summary>Das leerstehende Wohnhaus eines bankrotten oder erloschenen Hauses (null: lebt noch, schon verkauft oder kein Platz).</summary>
     public Grundstueck? Leerstand(Konto leer) => !leer.IstAktiv ? Wohnhaus(leer) : null;

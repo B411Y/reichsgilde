@@ -86,7 +86,7 @@ public static class Zeilenbelegung
                 foreach (var s in liste.OrderBy(x => x.Von))
                 {
                     var breite = s.Bis - s.Von;
-                    var ecke = p.Art == Parzellenart.Eckhaus && s.Von < 0.05 && s.Bis > p.Breite - 0.05 && p.Breite >= Zeilenplan.Tiefe - 0.05;
+                    var ecke = p.Art == Parzellenart.Eckhaus && s.Von < 1e-6 && s.Bis > p.Breite - 1e-6 && breite >= Zeilenplan.Tiefe - 1e-6;
                     var modul = ecke ? "k_g8" : Zeilenplan.KoerperFuer(breite);
                     if (modul.Length == 0) continue;
                     var mb = (double)Zeilenplan.Breite(modul);

@@ -318,7 +318,7 @@ public partial class Stadtansicht
             var mitteX = l.Ox + l.Ex * l.Breite / 2f + l.Tx * Zeilenplan.Tiefe / 2f;
             var mitteZ = l.Oz + l.Ez * l.Breite / 2f + l.Tz * Zeilenplan.Tiefe / 2f;
             var y = BodenHoehe(mitteX, mitteZ);
-            var lage = ZeilenLage(l, y);
+            var lage = ZeilenModellLage(l, y);
             foreach (var (felder, art) in modul.Flaechen)
                 sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
             if (modul.Dach is not null && modul.DachFern is not null)
@@ -356,6 +356,16 @@ public partial class Stadtansicht
                  + $"{netz.GetSurfaceCount()} Flächen, {sammler.Values.Sum(s => s.Dreiecke)} Dreiecke, {dachNah.Dreiecke} Dreiecke Strohdach (Fern {dachFern.Dreiecke}), {tueren} Türen, {variantenGenutzt} Module mit Variante"
                  + (gewaehlt.Count > 0 ? ": " + string.Join(" ", gewaehlt.Values) : ""));
         return knoten;
+    }
+
+    private static Transform3D ModellImPlatz(Hauslage h) => new(
+        new Basis(new Vector3((float)h.Xx, 0, (float)h.Xz), Vector3.Up, new Vector3((float)h.Zx, 0, (float)h.Zz)),
+        new Vector3((float)h.X, 0, (float)h.Z));
+
+    private static Transform3D ZeilenModellLage(Zeilenplan.Lage l, float y)
+    {
+        var lage = ZeilenLage(l, y);
+        return l.Parzelle < 0 ? lage : lage * ModellImPlatz(Hauslage.Zeile(l.Satz, l.Breite));
     }
 
     /// <summary>Lage eines Moduls: Modul-x entlang der Gasse, Modul-z zur Gasse (die GLB hat die Tiefe bei −z), gespiegelt x → Breite − x.</summary>
@@ -461,6 +471,16 @@ public partial class Stadtansicht
         if (teile.Length == 2 && teile[1].Split(',') is { Length: 2 } xz
             && float.TryParse(xz[0], System.Globalization.CultureInfo.InvariantCulture, out var x)
             && float.TryParse(xz[1], System.Globalization.CultureInfo.InvariantCulture, out var z)) ort = new Vector2(x, z);
+        var platz = teile[0] switch
+        {
+            "6" => new Reichsgilde.Core.Bauen.Kartenrechteck(-14, 0, 14, 8),
+            "5" => new Reichsgilde.Core.Bauen.Kartenrechteck(-30, -106, 8, 8),
+            "4" => new Reichsgilde.Core.Bauen.Kartenrechteck(-26, -40, 8, 8),
+            "3" => new Reichsgilde.Core.Bauen.Kartenrechteck(-18, -20, 8, 40),
+            _ => new Reichsgilde.Core.Bauen.Kartenrechteck(-18, -20, 26, 8),
+        };
+        if (Probenort(ort, platz) is not { } frei) return;
+        ort = frei;
         if (teile[0] is "4" or "5") { ZeilenProbeVoelker(teile[0] == "5", ort); return; }
         var s = ZeilenProbeSatz;
         string B(int breite) => Zeilenplan.Koerper(Zeilenplan.Zeilenart.Buerger, breite);

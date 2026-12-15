@@ -1,0 +1,275 @@
+using Rechteck = Reichsgilde.Core.Bauen.Rechteck;
+using Reichsgilde;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Buerger;
+using Reichsgilde.Core.Partie;
+using Reichsgilde.Core.Wirtschaft;
+using System.Numerics;
+
+static class HauslageTests
+{
+    sealed record Bau(string Name, Rechteck Dach, string? Parzelle = null);
+    sealed record Befund(List<string> Schnitte, List<string> Tueren);
+    public static IEnumerable<(string, Action)> Alle()
+    {
+        yield return ("Neubau – alle Wohnformen und Werkstätten passen samt Gerüst hinter den gemeinsamen Vorplatz", Modelle);
+        foreach (var (name, datei) in new[] { ("Köln", "koeln"), ("Greybox", "greybox"), ("Messstadt", "messstadt"), ("Probestadt", "probestadt") })
+        {
+            var stadt = new Lazy<Befund>(() => Pruefen(datei));
+            yield return (name + " – keine Gebäudeüberschneidung einschließlich Dach", () => Leer(stadt.Value.Schnitte));
+            yield return (name + " – Tür zeigt zur Straße", () => Leer(stadt.Value.Tueren));
+        }
+    }
+
+    static void Leer(List<string> fehler) => Pruefe.Wahr(fehler.Count == 0, string.Join("\n", fehler));
+
+    static void Modelle()
+    {
+        var befund = new Befund(new(), new());
+        var katalog = Gebaeudekatalog.AusDatei(Stadtkarte.KatalogZu(Datenpfad.Karte("koeln")));
+        foreach (var typ in katalog.Bausteine.Where(t => t.Art is Bausteinart.Werkstatt or Bausteinart.Wohnhaus))
+        {
+            var (b, t) = (typ.Groesse![0], typ.Groesse[1]);
+            void Passt(Hausmodell modell, Hauslage lage)
+            {
+                var h = Huelle(Rahmen(new(0, 0, b, t, 0)), lage, modell.Huelle()).Rahmen();
+                Pruefe.Wahr(h.X0 >= -b / 2 - 1e-6 && h.X1 <= b / 2 + 1e-6 &&
+                            h.Z0 >= -t / 2 - 1e-6 && h.Z1 <= t / 2 - 1 + 1e-6, $"{modell.Datei} {h}");
+            }
+            if (typ.Art == Bausteinart.Werkstatt)
+            {
+                var modell = new Hausmodell(typ.Modell!);
+                Passt(modell, Hauslage.Werkstatt(b, t));
+                Pruefe.Wahr(modell.Anker("Anker_Tuer").Z > 0, modell.Datei);
+                continue;
+            }
+            foreach (var volk in Zeilenbelegung.Voelker)
+                for (int form = 1; form <= (typ.Stufe >= 3 ? 1 : 4); form++)
+                {
+                    var pfad = $"gebaeude/neubau/wohnhaus_{volk}_s{typ.Stufe + 1}_g{form}";
+                    var modell = new Hausmodell(pfad);
+                    var lage = Hauslage.Wohnhaus(pfad, b, t, 0);
+                    Passt(modell, lage);
+                    Tuer(pfad, lage, modell.Anker("Anker_Tuer") - new Hausmodell(pfad + "_innen").Anker("Tuer_Innen"), false, befund);
+                }
+        }
+        Leer(befund.Tueren);
+    }
+
+    static Befund Pruefen(string name)
+    {
+        var daten = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
+        var pfad = Datenpfad.Karte(name);
+        var karte = Stadtkarte.AusDatei(pfad);
+        var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
+            daten, new NeuePartie(Rivalen: Math.Min(7, Kartenhaeuser.Anzahl(File.ReadAllText(pfad)))), karte: karte);
+        sim.Tick();
+        var w = sim.Wirtschaft!;
+        var b = w.Bauen;
+        var f = b.ZeilenFronten!;
+        var gewichte = new[] { Volk.Mensch, Volk.Zwerg, Volk.Elb, Volk.Halbling }
+            .Select(v => (v.ToString().ToLowerInvariant(), daten.Buerger!.Voelker[v])).ToList();
+        var stuecke = new List<Zeilenbelegung.Stueck>();
+        foreach (var p in b.Zeilenplaetze.Where(p => p.Zustand != Zeilenzustand.Frei))
+        {
+            var h = w.Einwohnerschaft.HausAufPlatz(p.Nummer);
+            if (h is null) stuecke.Add(new(p.Parzelle.Kennung, p.Von, p.Bis, Zeilenbelegung.Art.Kulisse));
+            else
+            {
+                var volk = w.Einwohnerschaft.Bewohner(h.Nummer).GroupBy(e => e.Volk).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).FirstOrDefault()?.Key;
+                stuecke.Add(new(p.Parzelle.Kennung, p.Von, p.Bis, Zeilenbelegung.Art.Einwohnerhaus, volk?.ToString().ToLowerInvariant(),
+                    h.Art switch { Hausart.Ratsherrenhaus => 3, Hausart.Buergerhaus => 2, _ => 1 }, h.Nummer));
+            }
+        }
+        var grund = b.Grundstuecke.Where(g => g.Zustand != Bauzustand.Bauplatz).ToList();
+        var flaechen = grund.Select(g => g.Front ?? Rechteck.Von(g.Grundriss)).ToList();
+        var fuell = b.FuellhaeuserJetzt();
+        List<Zeilenbelegung.Haus> Plan(Zeilenbelegung.Mischung m) =>
+            Zeilenbelegung.Planen(f, stuecke, flaechen, karte.Wege, m, b.Zeilendaten!.Vorgaben(), fuell);
+        var plan = Plan(Zeilenbelegung.MischungFuer(gewichte, Plan(new(gewichte, 0))));
+        var befund = new Befund(new(), new());
+        var modelle = new Dictionary<string, Hausmodell>(StringComparer.Ordinal);
+        Hausmodell Lies(string datei) => modelle.TryGetValue(datei, out var m) ? m : modelle[datei] = new(datei);
+        var fest = new List<Bau>();
+        foreach (var g in karte.Gebaeude.Where(g => g.Art != Bausteinart.Berg))
+        {
+            var typ = g.Baustein!;
+            var m = Lies(typ.Modell!);
+            var (x, z) = (g.Punkt[0], g.Punkt[1]);
+            var r = Rahmen(new(x, z, typ.Groesse![0] * g.Massstab, typ.Groesse[1] * g.Massstab, g.Drehung));
+            var lage = new Hauslage(g.Massstab, 0, 0, g.Massstab, (typ.Versatz?[0] ?? 0) * g.Massstab, (typ.Versatz?[1] ?? 0) * g.Massstab);
+            var teile = m.Huelle(n => typ.Modell != "umland/umland_stellen" || n == typ.Knoten);
+            fest.Add(new(g.Kennung, Huelle(r, lage, teile)));
+            if (g.Katalog is "markt" or "ziehbrunnen") continue;
+            // Die +Z-Front eines Hofes ist sein Zugang. Anker_Tuer kann im Hof liegen (z. B. Stollen).
+            m.Anker("Anker_Tuer");
+            Strasse(g.Kennung, r, 0, karte, befund);
+        }
+
+        var bauten = new List<Bau>(fest);
+        foreach (var g in grund)
+        {
+            var werk = g.Art == Grundstuecksart.Werkstatt;
+            var fl = werk ? b.PlatzVon(g.Betrieb!)!.Flaeche : b.Flaeche(g);
+            var r = Rahmen(fl);
+            string datei;
+            var lage = new Hauslage(1, 0, 0, 1, 0, 0);
+            if (werk)
+            {
+                lage = Hauslage.Werkstatt(fl.Breite, fl.Tiefe);
+                datei = karte.Katalog!.Werkstatt(daten.Art(g.Betriebsart!.Value).Beruf)!.Modell!;
+                if (Lies(datei).Anker("Anker_Tuer").Z <= 0) befund.Tueren.Add(datei);
+            }
+            else
+            {
+                var volk = w.Familien.Von(g.Besitzer!)?.Oberhaupt.Volk ?? Volk.Mensch;
+                var form = g.Stufe >= 3 ? 1 : 1 + Hauslage.PlatzSaat((float)fl.X, (float)fl.Z) % 4;
+                datei = $"gebaeude/neubau/wohnhaus_{volk.ToString().ToLowerInvariant()}_s{g.Stufe + 1}_g{form}";
+                lage = Hauslage.Wohnhaus(datei, fl.Breite, fl.Tiefe, 0);
+                Tuer(datei, lage, Lies(datei).Anker("Anker_Tuer") - Lies(datei + "_innen").Anker("Tuer_Innen"), false, befund);
+            }
+            var ort = $"{g.Nummer} {datei}";
+            bauten.Add(new(ort, Huelle(r, lage, Lies(datei).Huelle())));
+            Strasse(ort, r, 2, karte, befund);
+        }
+        Zeilen(plan, bauten);
+        Vergleichen(bauten, "Partie", befund);
+
+        // Alle zugelassenen Frontstellen je Baugröße getrennt gegen den Bestand.
+        // Kulissen an der Baustelle weichen. Ihre übrig bleibenden Stücke plant der Kern neu.
+        var suche = new Bauwesen.Platzsuche(karte);
+        var anzahl = 0;
+        foreach (var vorlage in new BauBefehl[] { new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0),
+                     new WohnhausBauen(0, 0, 0, 0), new WohnhausBauen(3, 0, 0, 0), new WohnhausBauen(4, 0, 0, 0) })
+        {
+            foreach (var (stelle, r) in b.Frontstellen(f, b.Mass(vorlage)!.Breite, vorlage))
+            {
+                var befehl = vorlage with { Front = stelle, X = r.X, Z = r.Z, Drehung = r.Umschliessend().Drehung };
+                if (b.PlatzVerboten(befehl, suche) is not null) continue;
+                anzahl++;
+                var ort = $"Neubau {stelle} {r.Breite} × {r.Tiefe}";
+                Strasse(ort, r, 2, karte, befund);
+                var weichen = b.Abriss(befehl).Weichen;
+                var huelle = r with { Ax = r.Ax + r.Tx, Az = r.Az + r.Tz, Tiefe = r.Tiefe - 1 };
+                foreach (var alt in bauten)
+                    if (huelle.Ueberlappt(alt.Dach) && !weichen.Any(p => p.Parzelle.Kennung == alt.Parzelle))
+                        befund.Schnitte.Add($"{ort} × {alt.Name}");
+            }
+        }
+
+        Pruefe.Wahr(anzahl > 0, name + " hat keine geprüften Neubauorte");
+
+        // Ohne Startgrundstücke stehen im Menü auch die später freigeräumten Kulissen.
+        var start = f.Parzellen.Where(p => !p.StartFrei)
+            .Select(p => new Zeilenbelegung.Stueck(p.Kennung, 0, p.Breite, Zeilenbelegung.Art.Kulisse)).ToList();
+        var v = b.Zeilendaten!.Vorgaben();
+        var menu = Fuellhausplan.Planen(f, karte, v);
+        List<Zeilenbelegung.Haus> Vorschau(Zeilenbelegung.Mischung m) =>
+            Zeilenbelegung.Planen(f, start, Array.Empty<Rechteck>(), karte.Wege, m, v, menu);
+        Zeilen(Vorschau(Zeilenbelegung.MischungFuer(gewichte, Vorschau(new(gewichte, 0)))), fest);
+        Vergleichen(fest, "Menü", befund);
+        return befund;
+
+        void Zeilen(List<Zeilenbelegung.Haus> haeuser, List<Bau> ziel)
+        {
+            foreach (var h in haeuser)
+            {
+                var ort = $"{h.Parzelle} {h.Modul} {h.Satz}";
+                var r = new Rechteck(h.Ox, h.Oz, h.Ex, h.Ez, h.Tx, h.Tz, h.Breite, h.TiefeWirksam);
+                if (Fuellhaeuser.Von(h.Modul) is { } art)
+                {
+                    var lage = Hauslage.Fuellhaus(art, r.Breite, r.Tiefe);
+                    var pf = $"gebaeude/fuellhaus/{art.Datei}_lod";
+                    var m = Lies(pf + "0");
+                    var suffix = h.Modul == "f_t8_ziegel" ? "_3" : "";
+                    var normal = m.Anker("Anker_Tuer" + suffix) - m.Anker("Tuer_" + h.Modul[2..] + suffix);
+                    var links = Fuellhaeuser.IstEckL(h.Modul) && art.Stroh;
+                    Tuer(ort, lage, normal, links, befund);
+                    ziel.Add(new(ort, Huelle(r, lage, Enumerable.Range(0, 3).SelectMany(i => Lies(pf + i).Huelle()), true)));
+                    if (links) r = new(r.Ax, r.Az, r.Tx, r.Tz, r.Rx, r.Rz, r.Tiefe, r.Breite);
+                }
+                else
+                {
+                    var m = Lies($"gebaeude/zeilen/zeile_{h.Satz}");
+                    var lage = Hauslage.Zeile(h.Satz, h.Breite);
+                    var punkte = new List<Vector3>();
+                    foreach (var teil in Zeilenplan.Glied(h.Satz, h.Modul, 0, 0, 1, 0, 0, -1, 0, h.NachbarLinks, h.NachbarRechts))
+                    {
+                        var ecken = m.Huelle(n => n == teil.Modul || n.StartsWith(teil.Modul + "_", StringComparison.Ordinal));
+                        foreach (var p in ecken) punkte.Add(teil.Gespiegelt ? p with { X = teil.Breite - p.X } : p);
+                    }
+                    if (h.Satz == "mensch_s1" && h.Modul == "k_g6")
+                        punkte.AddRange(Lies("gebaeude/zeilen/strohdach_mensch_s1_v3i").Huelle());
+                    foreach (var suffix in new[] { "", "_a", "_b", "_c" })
+                    {
+                        var tuer = m.Anker("Tuer_" + h.Modul + suffix);
+                        if (Math.Abs(tuer.Z) > 0.001 || tuer.X < 0 || tuer.X > r.Breite) befund.Tueren.Add(ort + suffix);
+                    }
+                    ziel.Add(new(ort, Huelle(r, lage, punkte, true), h.Parzelle));
+                }
+                Strasse(ort, r, 0, karte, befund);
+            }
+        }
+    }
+
+    static void Tuer(string ort, Hauslage lage, Vector3 normal, bool links, Befund befund)
+    {
+        var (x, z) = lage.Punkt(normal.X, normal.Z);
+        if (links ? x >= lage.X || Math.Abs(z - lage.Z) > 0.001 : z <= lage.Z || Math.Abs(x - lage.X) > 0.001)
+            befund.Tueren.Add(ort + " – Modell zeigt zur falschen Seite");
+    }
+
+    static Rechteck Rahmen(Hausflaeche f)
+    {
+        var (x, z) = f.Vorne;
+        return new(f.Eingang.X - z * f.Breite / 2, f.Eingang.Z + x * f.Breite / 2, z, -x, -x, -z, f.Breite, f.Tiefe);
+    }
+
+    static Rechteck Huelle(Rechteck r, Hauslage lage, IEnumerable<Vector3> punkte, bool zeile = false)
+    {
+        var ecken = punkte.Select(p => lage.Punkt(p.X, p.Z)).ToList();
+        var x = ecken.Min(p => p.X);
+        var z = ecken.Max(p => p.Z);
+        var (ax, az) = r.Punkt(x + (zeile ? 0 : r.Breite / 2), -z + (zeile ? 0 : r.Tiefe / 2));
+        return r with { Ax = ax, Az = az, Breite = ecken.Max(p => p.X) - x, Tiefe = z - ecken.Min(p => p.Z) };
+    }
+
+    static void Vergleichen(List<Bau> alle, string stand, Befund befund)
+    {
+        static string Ort(Bau h) => $"{h.Name} ({h.Dach.X:F2} | {h.Dach.Z:F2})";
+        for (int i = 0; i < alle.Count; i++)
+            for (int j = 0; j < i; j++)
+                if (alle[i].Dach.Ueberlappt(alle[j].Dach))
+                    befund.Schnitte.Add($"{stand} – {Ort(alle[i])} × {Ort(alle[j])}");
+    }
+
+    // Kürzestes Lot ab Fassadenmitte, einschließlich Endpunkten von Stichwegen.
+    static void Strasse(string ort, Rechteck r, double vorplatz, Stadtkarte karte, Befund befund)
+    {
+        var (x, z) = r.Punkt(r.Breite / 2, vorplatz);
+        var best = double.PositiveInfinity;
+        var passt = false;
+        string weg = "";
+        foreach (var w in karte.Wege)
+            for (int i = 1; i < w.Verlauf.Count; i++)
+            {
+                var a = w.Verlauf[i - 1];
+                var b = w.Verlauf[i];
+                var (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+                var q = dx * dx + dz * dz;
+                var t = q == 0 ? 0 : Math.Clamp(((x - a[0]) * dx + (z - a[1]) * dz) / q, 0, 1);
+                var (u, v) = (a[0] + t * dx - x, a[1] + t * dz - z);
+                var d = u * u + v * v;
+                if (d >= best) continue;
+                best = d;
+                weg = w.Name;
+                var vor = -r.Tx * u - r.Tz * v;
+                var quer = Math.Abs(r.Rx * u + r.Rz * v);
+                // Auch wenn ein Wegende knapp in den Hof reicht, muss die Fahrbahn die
+                // Vorderseite erreichen. Ein Weg hinter dem Haus genügt nie.
+                passt = vor + w.BreiteWirksam / 2 > 0 && quer <= r.Breite / 2 + w.BreiteWirksam / 2;
+            }
+        if (!passt) befund.Tueren.Add($"{ort} ({x:F2} | {z:F2}) – nächster Weg {weg}");
+    }
+}

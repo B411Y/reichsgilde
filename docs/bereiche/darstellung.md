@@ -1674,3 +1674,10 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 - Die vier Kölner Gassenbrunnen und die drei Marktbrunnen teilen die Rathaustexturen und den Materialzustand. Beim Netzwechsel bleiben Entnahme, Eimer und Kollision am Ort. Siehe [Modelle](../architektur/modelle.md).
 - BR-5 ist für die spätere Eimerkette entschieden. Der Holzeimer am Seil schöpft, der Helfer füllt am Rand in den Löscheimer um. Haspel und Eimer sind derzeit statisch. Die vorhandene Gesundheitsmaßnahme ist davon getrennt.
 - Die Palette rendert das Vorschaubild beim ersten Aufklappen. Spiel- und Werkstattansicht im Klicktest prüfen.
+
+### Hausfront, Tür und Dach
+
+- Nutzerentscheidung vom 15.12.2026. Gebäude dürfen sich nicht überschneiden. Mindestens eine Eingangstür muss zur Straße oder Gasse zeigen.
+- Die Darstellung passt die gesamte Baugruppe mit den Überständen in den Platz ein. Das gilt auch für das zusätzliche Strohdach und beide Entfernungen, für alle drei Füllhausstufen, bei Wohnhäusern auch für den Innenraum. Die Probereihen suchen bei belegter Fläche eine freie Stelle und protokollieren die Koordinaten unter `[hausprobe]`.
+- Die Füllhausauswahl nutzt weiterhin die Nennbreite. Bei seitlichen Türen wird die Dachtiefe nach der Drehung zur Fassadenbreite. Besonders das alte `f_g4_stroh` braucht im eigenen Bausatz eine schmale Straßenfront. Vor der Abnahme die Proportionen im Bild prüfen.
+- Modellübergabe für `HauslageTests` je Eingang mit benannter Schwelle und Außenanker oder zusammengehörigen Innen- und Außenankern. Bei Hofanlagen den Zugang zur Straße getrennt von inneren Türen kennzeichnen. Ein einzelner Punkt belegt keine Öffnungsrichtung.
