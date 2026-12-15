@@ -55,8 +55,24 @@ void fragment() {
 		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0, stroh ? 1.0 : 0.0, 0.5, fuss_hoehe, TIME, false, auflage);
 		if (wn_neu != wn) NORMAL = normalize(mat3(VIEW_MATRIX) * wn_neu);
 		if (auflage) {
+			// An den Ziegelstößen kippen die Ecknormalen teils bis unter den
+			// Horizont. Schnee folgt dort der tatsächlichen Dachfläche. Die
+			// Ableitungen im einheitlichen Materialzweig vor der Neigungsprüfung bilden.
+			vec3 schnee_n = oben_n;
+			if (!stroh && s7_decke > 0.0) {
+				vec3 flaeche = cross(dFdx(welt_ort), dFdy(welt_ort));
+				if (dot(flaeche, mat3(INV_VIEW_MATRIX) * VIEW) < 0.0) flaeche = -flaeche;
+				flaeche /= max(length(flaeche), 0.00000001);
+				if (flaeche.y > 0.12 && flaeche.y > oben_n.y) schnee_n = flaeche;
+			}
 			float fuge = s7_fuge(trocken, verdeckung, 0.0, 0.0);
-			vec2 anteil = s7_bauwerk(farbe, rau, schimmer, welt_ort, oben_n, false, fuge, s7_traufrand(fuss_hoehe - s7_traufe));
+			vec2 anteil = s7_bauwerk_getrennt(farbe, rau, schimmer, welt_ort, oben_n, false,
+					fuge, fuge, s7_traufrand(fuss_hoehe - s7_traufe), schnee_n.y);
+			// Die dunkle Beleuchtung gekippter Ecken mit der örtlichen Schneedecke ausblenden.
+			if (schnee_n.y > oben_n.y) {
+				float glattung = smoothstep(0.0, 0.5, schnee_n.y - oben_n.y) * smoothstep(0.0, 0.4, anteil.y);
+				NORMAL = normalize(mix(NORMAL, mat3(VIEW_MATRIX) * schnee_n, glattung));
+			}
 			schnee = anteil.y * s7_dach_glattung;
 			s7_matt = max(anteil.x, anteil.y);
 		} else if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)));

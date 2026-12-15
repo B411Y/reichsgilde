@@ -207,8 +207,6 @@ public partial class Stadtansicht
         stoff.SetShaderParameter("normal_staerke", 1.0f);
         stoff.SetShaderParameter("halmsaum", true);
         stoff.SetShaderParameter("vertex_tint", 0f);
-        // S7: Die Grauwerte der Halmbündel in COLOR.r beeinflussen nur die Moos- bzw. Schneeschicht, die Grundfarbe bleibt unangetastet.
-        stoff.SetShaderParameter("s7_halm_ao", 1f);
         return _zeilenStroh = stoff;
     }
 

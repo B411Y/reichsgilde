@@ -40,8 +40,8 @@ float s7_traufrand(float hoehe) {
 // n ist die ursprüngliche Weltnormale, vor der Ausrichtung für Regen oder feines Relief.
 // Rückgabe: Deckung von Moos und Schnee, auch für Glanz, Relief und Verdeckung.
 vec2 s7_schicht(inout vec3 farbe, inout float rau, inout vec3 schimmer, vec3 p, vec3 n,
-		vec3 gruen, float bewuchs, bool bauwerk, bool mauer, float fuge, float rand) {
-	if (n.y <= 0.12) return vec2(0.0);
+		vec3 gruen, float bewuchs, bool bauwerk, bool mauer, float moosfuge, float schneefuge, float rand, float schnee_y) {
+	if (max(n.y, schnee_y) <= 0.12) return vec2(0.0);
 	vec3 w = n * n;
 	w *= w;
 	w /= w.x + w.y + w.z;
@@ -52,17 +52,17 @@ vec2 s7_schicht(inout vec3 farbe, inout float rau, inout vec3 schimmer, vec3 p, 
 	float polster = smoothstep(0.34, 0.74, fleck) * bewuchs;
 	if (bauwerk) {
 		// In Fugen wachsen die Polster weiter in die hellen Zwischenräume. Der Fugenschatten bleibt.
-		float rille = s7_fugenmoos * fuge;
+		float rille = s7_fugenmoos * moosfuge;
 		polster = smoothstep(0.25, 0.72, fleck + 0.38 * rille) * (1.0 - s7_fugenmoos + rille);
 	}
 	polster *= oben * s7_auftrag.x;
 	// Bei Tauwetter bleiben einzelne helle Inseln. Auch bei voller Decke bleiben die Fugen lesbar.
 	float schnee = smoothstep(0.04, 0.84, s7_decke + (fleck - 0.5) * 0.56)
-			* smoothstep(0.0, 0.28, s7_decke) * smoothstep(0.12, 0.57, n.y) * s7_auftrag.y;
+			* smoothstep(0.0, 0.28, s7_decke) * smoothstep(0.12, 0.57, schnee_y) * s7_auftrag.y;
 	if (bauwerk && !mauer) {
 		// Diese Masken bleiben auch bei voller Winterdecke wirksam.
 		schnee *= mix(1.0, smoothstep(0.19, 0.76, fleck), s7_dach_flecken);
-		schnee *= (1.0 - s7_dach_struktur * fuge) * (1.0 - s7_dach_rand * rand);
+		schnee *= (1.0 - s7_dach_struktur * schneefuge) * (1.0 - s7_dach_rand * rand);
 	}
 	farbe = mix(farbe, gruen * (0.77 + 0.41 * pinsel), polster);
 	farbe = mix(farbe, mix(vec3(0.57, 0.61, 0.66), vec3(0.79, 0.79, 0.76), fleck), schnee);
@@ -74,10 +74,16 @@ vec2 s7_schicht(inout vec3 farbe, inout float rau, inout vec3 schimmer, vec3 p, 
 
 vec2 s7_auflage(inout vec3 farbe, inout float rau, inout vec3 schimmer, vec3 p, vec3 n,
 		vec3 gruen, float bewuchs) {
-	return s7_schicht(farbe, rau, schimmer, p, n, gruen, bewuchs, false, false, 0.0, 0.0);
+	return s7_schicht(farbe, rau, schimmer, p, n, gruen, bewuchs, false, false, 0.0, 0.0, 0.0, n.y);
+}
+
+vec2 s7_bauwerk_getrennt(inout vec3 farbe, inout float rau, inout vec3 schimmer, vec3 p, vec3 n,
+		bool mauer, float moosfuge, float schneefuge, float rand, float schnee_y) {
+	return s7_schicht(farbe, rau, schimmer, p, n, s7_moosfarbe * (1.0 - 0.42 * moosfuge),
+			1.0, true, mauer, moosfuge, schneefuge, rand, schnee_y);
 }
 
 vec2 s7_bauwerk(inout vec3 farbe, inout float rau, inout vec3 schimmer, vec3 p, vec3 n,
 		bool mauer, float fuge, float rand) {
-	return s7_schicht(farbe, rau, schimmer, p, n, s7_moosfarbe * (1.0 - 0.42 * fuge), 1.0, true, mauer, fuge, rand);
+	return s7_bauwerk_getrennt(farbe, rau, schimmer, p, n, mauer, fuge, fuge, rand, n.y);
 }
