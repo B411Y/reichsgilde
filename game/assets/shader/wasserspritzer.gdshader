@@ -1,5 +1,5 @@
 // Wasserspritzer (Wasserspritzer.cs, Löschkette): ein Schwall Tropfen aus einem Eimer. Die Flugbahn rechnet dieser Shader aus der Zeit seit dem Ausguss und der Nummer
-// des Tropfens (COLOR.r): Bogen nach vorn (+Z des Knotens, die Länge ist seine Skalierung in Z), Aufschlag, Spritzen nach allen Seiten, dazu etwas Dampf.
+// des Tropfens (COLOR.r). Der Feueranker liegt in lokalen Metern vor dem Eimer (+Z).
 // Alle Flächen des Netzes liegen im Ursprung; hier werden sie zur Kamera gedreht und verschoben. POSITION wird immer gesetzt.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled;
@@ -8,6 +8,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled;
 
 uniform float zeit = 0.0;
 uniform float umgebung = 1.0;
+uniform vec3 aufschlag;
 
 varying float helle;
 varying float dampf;
@@ -27,7 +28,7 @@ void vertex() {
 	dampf = step(0.8, id);
 	float tau = zeit - id * 0.24;
 	float flug = 0.455 + 0.07 * h1;
-	vec3 ziel = vec3((h2 - 0.5) * 0.28, 0.8 + (h3 - 0.5) * 0.38, 1.0);
+	vec3 ziel = aufschlag + vec3((h2 - 0.5) * 0.28, (h3 - 0.5) * 0.38, 0.0);
 	vec3 pos = vec3(0.0);
 	vec3 tempo = vec3(0.0);
 	float groesse = 0.0;
@@ -50,13 +51,13 @@ void vertex() {
 			helle = 1.0 - l;
 		}
 	} else {
-		// Dampf: steigt von der Stelle, an der das Wasser trifft, wird größer und verfliegt
-		float tt = tau - flug;
-		if (tt >= 0.0 && tt < 1.2) {
-			float l = tt / 1.2;
-			pos = ziel + vec3((h5 - 0.5) * 0.35, 0.15 + tt * 0.8, -0.1 - 0.1 * tt);
-			groesse = 0.26 + 0.50 * l;
-			helle = 0.42 * (1.0 - l) * smoothstep(0.0, 0.22, l);
+		// Kurze, dichte Stöße ab dem ersten Auftreffen des Wasserbands.
+		float tt = zeit - 0.49 - 0.16 * h1;
+		if (tt >= 0.0 && tt < 0.55) {
+			float l = tt / 0.55;
+			pos = aufschlag + vec3((h2 - 0.5) * (0.23 + 0.18 * l), tt * (0.85 + 0.45 * h3), -0.06 - 0.08 * l);
+			groesse = 0.10 + 0.06 * h4 + 0.12 * l;
+			helle = 0.78 * smoothstep(0.0, 0.10, l) * (1.0 - smoothstep(0.22, 1.0, l));
 		}
 	}
 	vec4 vp = VIEW_MATRIX * (MODEL_MATRIX * vec4(pos, 1.0));
@@ -74,10 +75,10 @@ void vertex() {
 void fragment() {
 	float d = length(kante - 0.5) * 2.0;
 	float rand = clamp(fwidth(d), 0.08, 0.45);
-	float rund = 1.0 - smoothstep(mix(1.0 - rand, 0.35, dampf), 1.0, d);
+	float rund = 1.0 - smoothstep(mix(1.0 - rand, 0.62, dampf), 1.0, d);
 	float tag = 0.4 + 0.6 * umgebung;
 	vec3 wasser = mix(vec3(0.40, 0.69, 0.84), vec3(0.96, 0.99, 1.0), kante.y) * tag;
 	vec3 nebel = vec3(0.92, 0.93, 0.95) * tag;
 	ALBEDO = mix(wasser, nebel, dampf);
-	ALPHA = rund * helle * mix(0.9, 0.5, dampf);
+	ALPHA = rund * helle * 0.9;
 }

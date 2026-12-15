@@ -47,22 +47,19 @@ public partial class Stadtansicht
         var a = k.Ablauf;
         var schuetter = k.Leute[a.Schuetter];
         _braende.TryGetValue(k.Brandkennung, out var brand);
-        if (!k.ZielGeprueft && brand != null && IsInstanceValid(brand.Wurzel))
+        var feuer = brand?.Haus is { } haus && IsInstanceValid(haus) && haus.Stand.Flamme > 0 ? haus : null;
+        // Schon beim Ausholen zielen. Während des Flugs bleibt der Anker fest,
+        // auch wenn an einem näheren Fenster gerade eine Flamme anspringt.
+        var schwall = a.LetzterSchwall(t + 0.7 * a.Schritt);
+        if (feuer != null && schwall >= k.ErsterSchwall && k.ZielFuerSchwall != schwall)
         {
-            k.ZielGeprueft = true;
-            // Die Anker sind im Modellraum, auch bei gedrehten Häusern und Hauszeilen.
-            // Bei einem unerreichbaren Fenster bleibt das Wandstück unter dem Brand.
-            var ort = GlobalTransform.AffineInverse() * brand.Wurzel.GlobalTransform;
-            var bester = 3.2f;
-            foreach (var anker in brand.Oeffnungen)
+            k.ZielFuerSchwall = schwall;
+            var ort = GlobalTransform.AffineInverse() * feuer.GlobalTransform;
+            if (feuer.Loeschziel(ort, schuetter.Platz) is { } ziel)
             {
-                var punkt = ort * anker.Mitte;
-                var abstand = Flach(schuetter.Platz - punkt);
-                var meter = abstand.Length();
-                if (meter < 0.9f || meter >= bester || punkt.Y - schuetter.Platz.Y is < 1.1f or > 3.1f) continue;
-                if ((ort.Basis * anker.Normale).Normalized().Dot(abstand.Normalized()) < 0.5f) continue;
-                bester = meter;
-                k.Ziel = punkt;
+                if (k.Probe != null && k.Ziel != ziel)
+                    GD.Print($"[loeschziel] {a.Plan.BrandId} Schwall {schwall}, Feueranker {ziel}, Höhe über Stand {ziel.Y - schuetter.Platz.Y:0.00} m");
+                k.Ziel = ziel;
             }
         }
         var vor = Flach(k.Ziel - schuetter.Platz).Normalized();
@@ -160,7 +157,7 @@ public partial class Stadtansicht
             if (u > 0.91f && i + 1 < a.Fest && k.Leute[i + 1].AmOrt && !k.Leute[i + 1].Pose.MitEimer)
                 k.Leute[i + 1].Rechts = new(eimer, mass);
         }
-        return (vor, brand?.Haus is { Stand.Flamme: > 0 } feuer && IsInstanceValid(feuer));
+        return (vor, feuer != null);
     }
 
     private void SchwallZeigen(Loeschkette k, double t, Vector3 vor, bool heiss)
@@ -183,15 +180,11 @@ public partial class Stadtansicht
                 k.Abwurfort = h.Eimer.Griff - Vector3.Up * 0.15f + neigung.Z * (k.Fern ? 0.225f : 0.15f);
             }
             else k.Abwurfort = Ausgussgriff(h, vor) + vor * 0.11f - Vector3.Up * 0.26f;
+            k.Aufschlag = k.Ziel;
+            k.Schwall.Flugbahn(k.Abwurfort, k.Aufschlag);
         }
         var start = k.Abwurfort;
-        var hoehe = k.Ziel.Y - h.Platz.Y < 1 ? start.Y + 0.8f : k.Ziel.Y;
-        var ziel = new Vector3(k.Ziel.X, hoehe, k.Ziel.Z);
-        var blick = Blickbasis(vor);
-        // Das Spritzernetz erreicht z=1 bei y=0,8. Die Scherung passt die
-        // Zielhöhe an und lässt die vertikale Beschleunigung unverändert.
-        blick.Z = Flach(ziel - start) + Vector3.Up * (hoehe - start.Y - 0.8f);
-        k.Schwall.Transform = new(blick, start);
+        var ziel = k.Aufschlag;
         k.Schwall.Impuls(seit);
         // Das ausgetretene Wasser behält seine Flugbahn, auch wenn die Hände zurückschwingen.
         const float flug = 0.49f;

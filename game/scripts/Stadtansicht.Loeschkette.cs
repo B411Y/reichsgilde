@@ -51,8 +51,9 @@ public partial class Stadtansicht
         public long Minute;
         public int ErsterSchwall;
         public int Abwurf = -1;
-        public Vector3 Abwurfort;
-        public bool Fern, ZielGeprueft;
+        public Vector3 Abwurfort, Aufschlag;
+        public bool Fern;
+        public int ZielFuerSchwall = -1;
     }
 
     private static Vector3 Stadtpunkt(Kartenort p) => new((float)p.X, 0, (float)p.Z);
@@ -110,7 +111,7 @@ public partial class Stadtansicht
         }
         var stand = k.Leute[a.Schuetter].Platz;
         var normal = Flach(k.Haus - stand).Normalized();
-        k.Ziel = stand + normal * (float)daten.Schuettabstand;
+        k.Ziel = stand + normal * (float)daten.Schuettabstand + Vector3.Up * (k.Leute[a.Schuetter].Hoehe + 0.8f);
         var mitte = (k.Leute[0].Platz + stand) / 2;
         var probe = Wasserarten.Startoption("eimerkette");
         if (probe is "1" or "haus" or "wasser" || Wasserarten.Startoption("kettenblick") == "1")

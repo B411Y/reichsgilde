@@ -582,7 +582,6 @@ public partial class Stadtansicht
         public required long FlammenEnde { get; init; }
         /// <summary>Der Brand am Haus (Flammen aus Fenstern und Dach, Brandflecken); null nur in alten Aufrufen.</summary>
         public Gebaeudebrand? Haus { get; init; }
-        public IReadOnlyList<FensterAnker> Oeffnungen { get; init; } = Array.Empty<FensterAnker>();
         public string Phase { get; set; } = "";
         public bool Flammen { get; set; } = true;
     }
@@ -622,7 +621,7 @@ public partial class Stadtansicht
         var dach = anker?.Dach ?? DachAnkerSuchen(modell, blitz ? 10 : 7, saat, blitz ? 1.35f : 1f);
         var haus = Gebaeudebrand.Bauen(fenster, dach, saat);
         modell.Wurzel.AddChild(haus);
-        var brand = new Brand { Wurzel = haus, Start = start, FlammenEnde = FlammenEnde(kennung, start), Haus = haus, Oeffnungen = fenster };
+        var brand = new Brand { Wurzel = haus, Start = start, FlammenEnde = FlammenEnde(kennung, start), Haus = haus };
         _braende[kennung] = brand;
         GD.Print($"[feuer] Brand: {kennung} ab Spielminute {start} ({haus.Fenster} Fenster, {haus.Daecher} Dachstellen; Dach: {string.Join(", ", dach.Select(d => $"y {d.Punkt.Y:0.0} Neigung {Mathf.RadToDeg(Mathf.Acos(Mathf.Clamp(d.Normale.Normalized().Y, -1f, 1f))):0}°"))})");
     }
