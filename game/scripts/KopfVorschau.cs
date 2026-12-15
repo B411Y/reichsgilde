@@ -1,4 +1,5 @@
 using Godot;
+using System.Text.Json;
 
 namespace Reichsgilde;
 
@@ -15,6 +16,13 @@ public partial class KopfVorschau : SubViewportContainer
 {
     private readonly SubViewport _fenster = new();
     private readonly Node3D _drehpunkt = new();
+    private readonly Node3D _haltung = new();
+    private readonly KopfIdle _idle = new(IdleOption());
+    private readonly List<(MeshInstance3D Netz, int Index, Func<KopfPose, float> Wert)> _mimik = new();
+    private MeshInstance3D? _hautNetz;
+    private MeshInstance3D? _wimpern;
+    private Action<float>? _kiefer;
+    private KopfPose _pose;
     private readonly Camera3D _kamera = new() { Projection = Camera3D.ProjectionType.Orthogonal, KeepAspect = Camera3D.KeepAspectEnum.Height };
     private readonly KopfAusschnitt _ausschnitt = new(EditorStil.Mass("kopf_hoehe"), EditorStil.Mass("zoom_start"),
         EditorStil.Mass("zoom_nah"), EditorStil.Mass("zoom_fern"));
@@ -162,6 +170,7 @@ public partial class KopfVorschau : SubViewportContainer
             AmbientLightEnergy = 1f,
         } });
         _fenster.AddChild(_drehpunkt);
+        _drehpunkt.AddChild(_haltung);
         _kamera.Position = new Vector3(0, 0, EditorStil.Mass("kamera_abstand") / 100f);
         ZoomSetzen(_ausschnitt.StartCm);
         _fenster.AddChild(_kamera);
@@ -185,6 +194,12 @@ public partial class KopfVorschau : SubViewportContainer
         BildEinpassen();
         _kopf?.QueueFree();
         _kopf = null;
+        _mimik.Clear();
+        _kiefer = null;
+        _wimpern = null;
+        _hautNetz = null;
+        _haltung.Transform = Transform3D.Identity;
+        _pose = default;
         _kopfName = name;
         _platzhalter = false;
         _hautMaterialien = new();
@@ -192,6 +207,7 @@ public partial class KopfVorschau : SubViewportContainer
         if (EditorKoepfe.Fehlt(name) is null && zeile is not null && GD.Load<PackedScene>(zeile.Modell) is { } szene && szene.Instantiate() is Node3D modell)
         {
             _kopf = modell;
+            MimikBinden(modell, zeile.Modell);
             _hautMaterialien = HautShaderAnwenden(modell, zeile);
             EditorKoepfe.Abgleich(name, Formschluessel(), Editorgene.Where(g => EditorKoepfe.Form(g.Kennung) is null).Select(g => g.Kennung));
         }
@@ -207,10 +223,124 @@ public partial class KopfVorschau : SubViewportContainer
             _platzhalter = true;
             return false;
         }
-        _drehpunkt.AddChild(_kopf);
+        _haltung.AddChild(_kopf);
         Einpassen();
         HautSetzen(_haut);
         return !_platzhalter;
+    }
+
+    private static int IdleOption()
+    {
+        const string prefix = "--kopfidle=";
+        var arg = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith(prefix, StringComparison.Ordinal));
+        return arg != null && int.TryParse(arg[prefix.Length..], out var probe) ? probe : -1;
+    }
+
+    private void MimikBinden(Node3D modell, string pfad)
+    {
+        // Einmal je Kopf auflösen. Auch Tränenrand, Wimpern und Lidschatten folgen der Haut.
+        foreach (var m in Netze(modell))
+        {
+            void Binden(string name, Func<KopfPose, float> wert)
+            {
+                var i = m.FindBlendShapeByName(name);
+                if (i >= 0) _mimik.Add((m, i, wert));
+            }
+            if (m.Name.ToString().EndsWith("_Kopf", StringComparison.Ordinal)) _hautNetz = m;
+            // Bei diesen fünf v6-Netzen ziehen einzelne Wimpern beim Blinzeln quer über das Auge.
+            // Nur die Wimpern ausblenden, die Lider selbst schließen ganz normal.
+            if (m.Name.ToString() is "z_m1_Wimpern" or "z_m2_Wimpern" or "z_w1_Wimpern" or "z_w2_Wimpern" or "z_w3_Wimpern")
+                _wimpern = m;
+            else
+            {
+                Binden("eyeBlinkLeft", p => p.Lid);
+                Binden("eyeBlinkRight", p => p.Lid);
+            }
+            Binden("eyeLookOutLeft", p => Math.Max(0, p.BlickX));
+            Binden("eyeLookInRight", p => Math.Max(0, p.BlickX));
+            Binden("eyeLookInLeft", p => Math.Max(0, -p.BlickX));
+            Binden("eyeLookOutRight", p => Math.Max(0, -p.BlickX));
+            Binden("eyeLookUpLeft", p => Math.Max(0, p.BlickY));
+            Binden("eyeLookUpRight", p => Math.Max(0, p.BlickY));
+            Binden("eyeLookDownLeft", p => Math.Max(0, -p.BlickY));
+            Binden("eyeLookDownRight", p => Math.Max(0, -p.BlickY));
+            Binden("jawOpen", p => p.Kiefer);
+            Binden("mouthFunnel", p => p.Lippen);
+            Binden("browOuterUpLeft", p => p.BrauenHoch + Math.Max(0, p.Braue));
+            Binden("browOuterUpRight", p => p.BrauenHoch + Math.Max(0, -p.Braue));
+            Binden("browInnerUp", p => p.Stirn);
+            Binden("mouthLeft", p => Math.Max(0, p.MundX));
+            Binden("mouthRight", p => Math.Max(0, -p.MundX));
+            Binden("mouthSmileLeft", p => p.LaechelnLinks);
+            Binden("mouthSmileRight", p => p.LaechelnRechts);
+            Binden("eyeSquintLeft", p => p.EngeLinks);
+            Binden("eyeSquintRight", p => p.EngeRechts);
+            Binden("cheekSquintLeft", p => p.WangeLinks);
+            Binden("cheekSquintRight", p => p.WangeRechts);
+            foreach (var seite in new[] { "Left", "Right" })
+            {
+                Binden("noseSneer" + seite, p => p.Nase);
+                Binden("mouthPress" + seite, p => p.Pressen);
+                Binden("browDown" + seite, p => p.BrauenTief);
+                Binden("mouthFrown" + seite, p => p.MundwinkelTief);
+                Binden("eyeWide" + seite, p => p.Weite);
+            }
+        }
+
+        if (_hautNetz is null)
+            GD.PushWarning($"{pfad} enthält kein *_Kopf-Netz. Die Halskorrektur fehlt.");
+        else if (!_hautNetz.Transform.IsEqualApprox(Transform3D.Identity))
+            GD.PushWarning($"{pfad} hat eine lokale Transformation am *_Kopf-Netz. Die Halskorrektur setzt Identität voraus.");
+
+        // Untere Zähne und Zunge hängen am Kiefer. Die v6o-Ohrkorrektur verwendet dieselben Kieferdaten wie v6.
+        var sk = modell.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault();
+        if (sk is null) return;
+        var id = sk.FindBone("Kiefer");
+        if (id < 0) return;
+        var datei = pfad.Replace("_kopf_v6o.glb", "_v6_kiefer.json").Replace("_kopf_v6.glb", "_v6_kiefer.json");
+        if (datei == pfad || !Godot.FileAccess.FileExists(datei)) return;
+        try
+        {
+            using var json = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(datei));
+            var offen = json.RootElement.GetProperty("anteile").GetProperty("jawOpen");
+            static Vector3 Vektor(JsonElement v) => new(v[0].GetSingle(), v[1].GetSingle(), v[2].GetSingle());
+            // Kopfraum in das lokale System des Elternknochens umrechnen.
+            var eltern = sk.GetBoneParent(id);
+            var lokal = eltern < 0 ? Basis.Identity : sk.GetBoneGlobalRest(eltern).Basis.Inverse();
+            var achse = (lokal * Vektor(offen.GetProperty("achse"))).Normalized();
+            var weg = lokal * Vektor(offen.GetProperty("verschiebung"));
+            var winkel = Mathf.DegToRad(offen.GetProperty("winkel_grad").GetSingle());
+            var ruhe = sk.GetBoneRest(id);
+            _kiefer = wert =>
+            {
+                sk.SetBonePosePosition(id, ruhe.Origin + weg * wert);
+                sk.SetBonePoseRotation(id, new Quaternion(achse, winkel * wert) * ruhe.Basis.GetRotationQuaternion());
+            };
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException or FormatException)
+        {
+            GD.PushWarning($"[editor] Kieferdaten {datei} unlesbar: {e.Message}");
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_kopf is null || _platzhalter || !IsVisibleInTree()) return;
+        var neu = _idle.Schritt(delta);
+        if (neu == _pose) return;
+        if (neu.Nicken != _pose.Nicken || neu.Gier != _pose.Gier || neu.Schraeg != _pose.Schraeg)
+        {
+            // Der Modellursprung ist das gemeinsame Gelenk von Kopf und Bartrahmen.
+            _haltung.RotationDegrees = new Vector3(neu.Nicken, neu.Gier, neu.Schraeg);
+            _haltung.Position = _kopf.Position - _haltung.Basis * _kopf.Position;
+            var q = _haltung.Quaternion.Inverse();
+            _hautNetz?.SetInstanceShaderParameter("hals_rueck", new Vector4(q.X, q.Y, q.Z, q.W));
+        }
+        foreach (var (netz, i, wert) in _mimik)
+            if (wert(neu) != wert(_pose)) netz.SetBlendShapeValue(i, wert(neu));
+        if (_wimpern != null && neu.Lid != _pose.Lid) _wimpern.Transparency = Math.Min(1, neu.Lid * 1.6f);
+        if (neu.Kiefer != _pose.Kiefer) _kiefer?.Invoke(neu.Kiefer);
+        _pose = neu;
     }
 
     /// <summary>Zeigt die gewählte Form, sofern der geladene Kopf sie unterstützt. Leer räumt auch das Haut-Decal ab.</summary>
@@ -219,7 +349,7 @@ public partial class KopfVorschau : SubViewportContainer
         if (_bart is null)
         {
             _bart = new HaarBartKopf { Name = "Bartrahmen" };
-            _drehpunkt.AddChild(_bart);
+            _haltung.AddChild(_bart);
         }
         if (_kopf is null || _platzhalter || kennung.Length == 0)
         {

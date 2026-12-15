@@ -53,6 +53,15 @@ public abstract class Stadtskript
         E.Daten = daten;
         if (Rand is { } rand) E.RandbreiteSetzen(rand);
         Anlegen();
+        // Jeder Markt enthält genau einen festen Ziehbrunnen. Das Modell wird auch in der
+        // Kartenwerkstatt mittig ergänzt. Kein zweites Gebäude auf die Marktfläche legen.
+        foreach (var markt in E.Gebaeude.Where(g => g.Katalog == Stadtkarte.MarktKatalog))
+        {
+            if (markt.Baustein?.Modell != "gebaeude/marktplatz" || katalog.Finde("ziehbrunnen")?.Modell != "gebaeude/ziehbrunnen")
+                throw new InvalidOperationException("Für den festen Marktbrunnen fehlen Marktplatz oder Ziehbrunnen im Katalog.");
+            if (E.Gebaeude.Any(g => g.Katalog == "ziehbrunnen" && g.X == markt.X && g.Z == markt.Z))
+                throw new InvalidOperationException($"Der Markt {markt.Kennung} hat bereits einen festen Brunnen.");
+        }
         if (RandVorschlag is { } startwert) E.RandVorschlagen(startwert);
         return E;
     }

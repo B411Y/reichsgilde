@@ -53,6 +53,21 @@ var _zk := {}
 var _koll_hals: Node3D
 var _koll_huelle: Node3D
 var _farbe := Color(0.459, 0.240, 0.109)
+# Zeilen in kopfdaten.bin (Werkstatt v8, FORMEN27, nullbasiert).
+const IDLE_FORMEN := {
+	"mouthSmileLeft": 0, "mouthSmileRight": 1, "cheekSquintLeft": 2, "cheekSquintRight": 3,
+	"jawOpen": 4, "mouthFrownLeft": 7, "mouthFrownRight": 8, "mouthPressLeft": 9, "mouthPressRight": 10,
+	"noseSneerLeft": 11, "noseSneerRight": 12, "mouthFunnel": 14,
+	# Seitlicher Mundversatz liegt nur in den Gesichtsknochen vor.
+	"mouthLeft": -1, "mouthRight": -1
+}
+var _form_index := {}
+var _formwerte := {}
+var _mund_seitlich := {}
+var _knochen_delta := {}
+var _mund_delta := {}
+var _gewichte := PackedFloat32Array()
+var _kinn := Vector3.ZERO
 var _k27_rest := PackedFloat32Array()
 var _k27_ring := PackedInt32Array()
 var _k27_formtex: ImageTexture
@@ -89,6 +104,12 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 	_welt.name = "Kollider"
 	_welt.top_level = true
 	add_child(_welt)
+	_gewichte.resize(16)
+	if _kopf_mi != null:
+		for form in IDLE_FORMEN:
+			var idx := _kopf_mi.find_blend_shape_by_name(form)
+			if idx >= 0:
+				_form_index[form] = idx
 	if not _daten.get("zwergin", false):
 		_gk = _gesichtsknochen_bauen(_sim_halter)
 	_kopfdaten_laden()
@@ -262,6 +283,7 @@ func _exit_tree() -> void:
 		_skalp.next_pass = _ansatz.next_pass
 	if _kopf_mi != null and is_instance_valid(_kopf_mi):
 		_kopf_mi.material_overlay = null
+		_kopf_mi.set_instance_shader_parameter("hals_bart", false)
 
 # ---------- Dateien ----------
 
@@ -313,6 +335,15 @@ func _skelett_bauen(knochen: Array, eltern: Node3D) -> Skeleton3D:
 		var anker := Vector3(a[0], a[1], a[2])
 		skel.set_bone_rest(idx, Transform3D(Basis.IDENTITY, anker))
 		skel.set_bone_pose_position(idx, anker)
+		var delta := {}
+		for form in _form_index:
+			var d: Array = b["formen"].get(form, [])
+			if d.size() == 3:
+				delta[form] = Vector3(d[0], d[1], d[2])
+				# Für Formen ohne Texturzeile das Lippenhindernis mit den Mundwinkeln verschieben.
+				if IDLE_FORMEN[form] < 0 and b["name"] in ["BK_Mundwinkel_L", "BK_Mundwinkel_R"]:
+					_mund_seitlich[form] = _mund_seitlich.get(form, Vector3.ZERO) + delta[form] * 0.5
+		_knochen_delta[idx] = delta
 	# ein winziges gebundenes Netz hält die Skelett-Aktualisierung des Addons am Laufen (Test 25 der Werkstatt)
 	var mi := MeshInstance3D.new()
 	var am := ArrayMesh.new()
@@ -352,28 +383,68 @@ func _kopfdaten_laden() -> void:
 		floats[v * 4 + 2] = _k27_rest[v * 3 + 2]
 	for s in ns:
 		var arr := d.get_buffer(nv * 12).to_float32_array()
+		if s in IDLE_FORMEN.values():
+			var ring := PackedVector3Array()
+			for v in _k27_ring:
+				ring.append(Vector3(arr[v * 3], arr[v * 3 + 1], arr[v * 3 + 2]))
+			_mund_delta[s] = ring
 		for v in nv:
 			var o: int = (nv * (s + 1) + v) * 4
 			floats[o] = arr[v * 3]
 			floats[o + 1] = arr[v * 3 + 1]
 			floats[o + 2] = arr[v * 3 + 2]
 	_k27_formtex = ImageTexture.create_from_image(Image.create_from_data(nv, ns + 1, false, Image.FORMAT_RGBAF, floats.to_byte_array()))
-	# Mund in Ruhe (alle Formwerte 0): Mitte und Halbachsen der Lippenöffnung, Lippenebene
-	var xmin := 1e9
-	var xmax := -1e9
-	var ymin := 1e9
-	var ymax := -1e9
+	_mund_nachfuehren()
+
+# Dieselben Werte wie auf der Haut. Aus der Ruhelage berechnen, damit sich kein Versatz aufsummiert.
+func _mimik_nachfuehren() -> void:
+	var neu := false
+	for form in _form_index:
+		var w := _kopf_mi.get_blend_shape_value(_form_index[form])
+		var slot: int = IDLE_FORMEN[form]
+		if w != _formwerte.get(form, 0.0):
+			_formwerte[form] = w
+			if slot >= 0:
+				_gewichte[slot] = w
+			neu = true
+	if not neu:
+		return
+	for idx in _knochen_delta:
+		var d := Vector3.ZERO
+		var formen: Dictionary = _knochen_delta[idx]
+		for form in formen:
+			d += (formen[form] as Vector3) * float(_formwerte.get(form, 0.0))
+		_gk.set_bone_pose_position(idx, _gk.get_bone_rest(idx).origin + d)
+		if _gk.get_bone_name(idx) == "BK_Kinn_M":
+			_kinn = d
+	_mund_nachfuehren()
+	for m in _haar_mats:
+		(m as ShaderMaterial).set_shader_parameter("formw", _gewichte)
+		(m as ShaderMaterial).set_shader_parameter("mund", _k27_mu)
+		(m as ShaderMaterial).set_shader_parameter("mund_z", _k27_mz)
+
+# Hautanker und Lippenhindernis auf denselben verformten Mundring legen.
+func _mund_nachfuehren() -> void:
+	if _k27_ring.is_empty():
+		return
+	var klein := Vector3.INF
+	var gross := -Vector3.INF
 	var zs := 0.0
-	for v in _k27_ring:
-		var p := Vector3(_k27_rest[v * 3], _k27_rest[v * 3 + 1], _k27_rest[v * 3 + 2])
-		xmin = minf(xmin, p.x)
-		xmax = maxf(xmax, p.x)
-		ymin = minf(ymin, p.y)
-		ymax = maxf(ymax, p.y)
+	for i in _k27_ring.size():
+		var v := _k27_ring[i] * 3
+		var p := Vector3(_k27_rest[v], _k27_rest[v + 1], _k27_rest[v + 2])
+		for slot in _mund_delta:
+			p += (_mund_delta[slot] as PackedVector3Array)[i] * _gewichte[slot]
+		klein = klein.min(p)
+		gross = gross.max(p)
 		zs += p.z
-	if not _k27_ring.is_empty():
-		_k27_mu = Vector4((xmin + xmax) * 0.5, (ymin + ymax) * 0.5, (xmax - xmin) * 0.5 + 0.001, (ymax - ymin) * 0.5 + 0.0005)
-		_k27_mz = zs / float(_k27_ring.size()) - 0.002
+	var versatz := Vector3.ZERO
+	for form in _mund_seitlich:
+		versatz += (_mund_seitlich[form] as Vector3) * float(_formwerte.get(form, 0.0))
+	var mitte := (klein + gross) * 0.5 + versatz
+	var radius := (gross - klein) * 0.5
+	_k27_mu = Vector4(mitte.x, mitte.y, radius.x + 0.001, radius.y + 0.0005)
+	_k27_mz = zs / float(_k27_ring.size()) - 0.002 + versatz.z
 
 # ---------- Decal ----------
 
@@ -386,6 +457,7 @@ func _decal_bauen() -> void:
 	_decal_mat.set_shader_parameter("lippenabstand", load(_ordner + String(_daten["lippenabstand"])))
 	_decal_mat.set_shader_parameter("lip_sc", 1.0)
 	_kopf_mi.material_overlay = _decal_mat
+	_kopf_mi.set_instance_shader_parameter("hals_bart", true)
 
 # ---------- Haar-Knoten ----------
 
@@ -406,7 +478,7 @@ func _haar_material(teil: String) -> ShaderMaterial:
 	m.shader = _strand_shader_holen()
 	m.set_shader_parameter("formtex", _k27_formtex)
 	m.set_shader_parameter("korrektur", 1.0)
-	m.set_shader_parameter("formw", PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
+	m.set_shader_parameter("formw", _gewichte)
 	m.set_shader_parameter("anker", ImageTexture.create_from_image(Image.create(12, 1, false, Image.FORMAT_RGBAF)))
 	m.set_shader_parameter("mund", _k27_mu)
 	m.set_shader_parameter("mund_z", _k27_mz)
@@ -736,7 +808,7 @@ func _kette_schritt() -> void:
 		var rest_h: Array = z["rest_h"]
 		var om: Array = z["omega"]
 		var lang: Array = z["len"]
-		var w0: Vector3 = H * (rest_h[0] as Vector3)
+		var w0: Vector3 = H * ((rest_h[0] as Vector3) + _kinn)
 		var hist: Array = z["wurzel_hist"]
 		var a_roh: Vector3 = (w0 - 2.0 * (hist[0] as Vector3) + (hist[1] as Vector3)) / (dt * dt)
 		z["wurzel_hist"] = [w0, hist[0]]
@@ -748,7 +820,7 @@ func _kette_schritt() -> void:
 		var zeta: float = z["zeta"]
 		for k in range(1, 7):
 			var o: float = om[k]
-			var ziel: Vector3 = H * ((rest_h[k] as Vector3) + Vector3(0.0, ZK_SCHWERKRAFT / (o * o), 0.0))
+			var ziel: Vector3 = H * ((rest_h[k] as Vector3) + _kinn + Vector3(0.0, ZK_SCHWERKRAFT / (o * o), 0.0))
 			var acc: Vector3 = o * o * (ziel - (p[k] as Vector3)) + extra
 			var vel: Vector3 = (v[k] as Vector3) + acc * dt
 			vel *= exp(-2.0 * zeta * o * dt)
@@ -811,7 +883,7 @@ func _kette_knochen(z: Dictionary) -> void:
 func _zopf_wurzeln_nachfuehren() -> void:
 	for n in _zk:
 		var z: Dictionary = _zk[n]
-		(z["p"] as Array)[0] = global_transform * ((z["rest_h"] as Array)[0] as Vector3)
+		(z["p"] as Array)[0] = global_transform * (((z["rest_h"] as Array)[0] as Vector3) + _kinn)
 		_kette_knochen(z)
 
 # ---------- je Bild ----------
@@ -822,6 +894,7 @@ func _process(dt: float) -> void:
 	if not _bart_formen.is_empty():
 		_bartformen_folgen()
 		return
+	_mimik_nachfuehren()
 	var jetzt := Time.get_ticks_usec()
 	var echt := clampf(float(jetzt - _letzt_us) / 1.0e6, 0.0001, 0.25) if _letzt_us > 0 else 1.0 / 60.0
 	_letzt_us = jetzt
@@ -838,8 +911,10 @@ func _process(dt: float) -> void:
 	var delta := kw * _sim_halter.global_transform.affine_inverse()
 	var kw_p := Projection(kw)
 	var kw_i := Projection(kw.affine_inverse())
+	var hals: Variant = _kopf_mi.get_instance_shader_parameter("hals_rueck") if _kopf_mi != null else null
 	for h in _haare:
 		var m := (h as Node3D).get_meta("mat") as ShaderMaterial
+		m.set_shader_parameter("hals_rueck", hals if hals is Vector4 else Vector4(0, 0, 0, 1))
 		m.set_shader_parameter("kopf_delta", delta)
 		m.set_shader_parameter("kopf_welt", kw_p)
 		m.set_shader_parameter("kopf_welt_inv", kw_i)

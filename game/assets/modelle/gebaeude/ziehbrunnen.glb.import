@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://i2lfjnghwa5r"
-path="res://.godot/imported/strohdach_mensch_s1_v3e.glb-08711d2c7aa527d34909bbefe2dbaceb.scn"
+uid="uid://fhtjlmrnu00v"
+path="res://.godot/imported/ziehbrunnen.glb-85f93ab503e2d16ce939c45ff6563c9e.scn"
 
 [deps]
 
-source_file="res://assets/modelle/gebaeude/zeilen/strohdach_mensch_s1_v3e.glb"
-dest_files=["res://.godot/imported/strohdach_mensch_s1_v3e.glb-08711d2c7aa527d34909bbefe2dbaceb.scn"]
+source_file="res://assets/modelle/gebaeude/ziehbrunnen.glb"
+dest_files=["res://.godot/imported/ziehbrunnen.glb-85f93ab503e2d16ce939c45ff6563c9e.scn"]
 
 [params]
 
