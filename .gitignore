@@ -47,3 +47,6 @@ game/assets/modelle/figuren/baerte/z_m1/zopf_mischform_*.png.import
 
 # Gekaufte GameDev.tv-Texturen (Lizenz: keine Weitergabe einzelner Dateien): nur lokal, tools/assets/privat_holen.py
 game/assets/privat/
+# Godot schreibt die eingebetteten Atlanten des Ziehbrunnens beim Import neben die GLB; sie stecken schon in der GLB
+game/assets/modelle/gebaeude/ziehbrunnen*_ziehbrunnen_atlas.png
+game/assets/modelle/gebaeude/ziehbrunnen*_ziehbrunnen_atlas.png.import
