@@ -1676,6 +1676,8 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Auswahl zur Sichtprüfung | Mittlere Wände B, Findling, Block und Kuppe A. Die bisherigen Modelle bleiben mit `--felsen=alt` erreichbar. Der Grubenberg und die Kulisse bleiben unverändert. | 15.12.2026 |
 | Modelle | Fünf Baukästen unter `assets/modelle/felsen_lithi/` mit vier gemeinsamen Farbbildern. Die Namen der Katalogteile und die Stufen 0/1/2 bleiben erhalten. Bei vollständiger Formenfolge der Stempel Rippe und Große Wand werden die Seitenrippen und der zweite Schuttkegel getrennt geladen. Das Kartenformat bleibt gleich. | 15.12.2026 |
 | Material | Weg B mit Malfilter 3 und Rauheit 1. S7 liest die Grundfarbe über UV0, die Gesteinstöne und Moosstärke kommen weiter aus `gestein.json`. Nur gebackene Modelle und Farbbilder aus LITHI Personal. | 15.12.2026 |
+| LI-1 | Gemalte Pinsel- und Streufelsen heller im Ton der Gesteinsart, dezentes Fugenmoos und weicherer Schnee wie auf Dächern. Die vorhandenen Farbbilder liefern die Struktur. | 15.12.2026 |
+
 ### Feste Ziehbrunnen · 14.12.2026
 
 - Jede Marktinstanz in Spiel und Werkstatt trägt denselben Ziehbrunnen. Das ursprüngliche Becken mit Trog, Eis und Strahl bleibt in der Marktdatei unsichtbar. Der neue Schacht zeigt ruhiges Wasser, bei Frost Eisfarbe.

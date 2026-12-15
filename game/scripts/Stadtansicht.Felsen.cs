@@ -137,7 +137,8 @@ public partial class Stadtansicht
             || !BodenShaderLaden() || _bodenTexturen is null) return null;
         var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/streufels.gdshader") };
         stoff.SetShaderParameter("felsfarbe", farbe);
-        stoff.SetShaderParameter("s7_auftrag", new Vector2(0.28f, 0.9f));
+        stoff.SetShaderParameter("gemalt", LithiFelsen);
+        stoff.SetShaderParameter("s7_auftrag", LithiFelsen ? new Vector2(0.15f, 0.62f) : new Vector2(0.28f, 0.9f));
         stoff.SetShaderParameter("felsrauheit", quelle.Roughness);
         if (LithiFelsen) stoff.SetShaderParameter("felsspiegelung", 0f);
         stoff.SetShaderParameter("steinhoehe", netz.GetAabb().Size.Y);
