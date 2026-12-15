@@ -1668,3 +1668,9 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Relief | Fries mit Trauben und Rundbögen gut lesbar in allen Stufen (Normale); Parallax in Hoch und Ultra schwach. `HeightmapScale` 4,5 gelassen. |
 | Blickhöhe | Aus dem Westportal zeigte der Anker `Blick_Ziel` zu hoch; Ziel jetzt 2,4 m (Schwelle, Bänke, Altar und oberes Fenster zugleich im Bild). |
 | Messung (Hoch, Westportal-Blick, 20 s, Vsync 60) | Halle Hoch: 446–449 Zeichenaufrufe, GPU 5,6 ms; Ultra: 450, GPU 5,6 ms; Hoch mit Pixel-Look: 899–903, GPU 5,2 ms; zum Vergleich die Stadt (Köln, Hoch): 667, GPU 5,9 ms. Alle 60 Bilder/s, keine neuen Pipelines. |
+### Feste Ziehbrunnen · 14.12.2026
+
+- Jede Marktinstanz in Spiel und Werkstatt trägt denselben Ziehbrunnen. Das ursprüngliche Becken mit Trog, Eis und Strahl bleibt in der Marktdatei unsichtbar. Der neue Schacht zeigt ruhiges Wasser, bei Frost Eisfarbe.
+- Die vier Kölner Gassenbrunnen und die drei Marktbrunnen teilen die Rathaustexturen und den Materialzustand. Beim Netzwechsel bleiben Entnahme, Eimer und Kollision am Ort. Siehe [Modelle](../architektur/modelle.md).
+- BR-5 ist für die spätere Eimerkette entschieden. Der Holzeimer am Seil schöpft, der Helfer füllt am Rand in den Löscheimer um. Haspel und Eimer sind derzeit statisch. Die vorhandene Gesundheitsmaßnahme ist davon getrennt.
+- Die Palette rendert das Vorschaubild beim ersten Aufklappen. Spiel- und Werkstattansicht im Klicktest prüfen.

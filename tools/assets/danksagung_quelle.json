@@ -251,7 +251,8 @@
           "hinweis": "Aufnahmen und Materialien, vom Spiel zu einem Texturatlas gepackt und in Farbe und Kontrast angepasst.",
           "pflicht": false,
           "deckt": [
-            "game/assets/texturen/modelle/relief_"
+            "game/assets/texturen/modelle/relief_",
+            "game/assets/texturen/neubau/strohdach_cc0_"
           ]
         },
         {

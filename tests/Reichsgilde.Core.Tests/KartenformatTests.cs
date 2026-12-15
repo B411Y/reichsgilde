@@ -86,6 +86,8 @@ static class KartenformatTests
             fehlen.RemoveAll(d => d.StartsWith("bruecke/"));
             // Ohne Katalog: die Vergleichsfassung des Felswand-Satzes vor R7 (natur/natur_felswand_alt38, Startoption --felswand-fassung=alt38, Felspinsel D5); liegt nicht im Repository, nur lokal im Klon für Vergleichsbilder.
             fehlen.RemoveAll(d => d == "natur/natur_felswand_alt38");
+            // Ohne Katalog: die Fernstufe des Ziehbrunnens (gebaeude/ziehbrunnen_fern, 900 Dreiecke); der Katalog nennt die Nahstufe; auf die Fernstufe schaltet Stadtansicht.Brunnen.cs ab Zoom 50 selbst um (Darstellung, 14.12.2026).
+            fehlen.RemoveAll(d => d == "gebaeude/ziehbrunnen_fern");
             Pruefe.Wahr(fehlen.Count == 0, "Modelle ohne Baustein im Katalog: " + string.Join(", ", fehlen));
         }),
 

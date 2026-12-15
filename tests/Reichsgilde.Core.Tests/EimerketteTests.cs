@@ -29,7 +29,7 @@ static class EimerketteTests
         return new Loeschweg(karte, daten ?? Werte).Aufstellen(q, new() { q.Ort, new(0, 0) });
     }
 
-    private static (Simulation, Konto) Partie(string karte = "greybox", bool sprungSicher = false, bool alteDaten = false)
+    internal static (Simulation, Konto) Partie(string karte = "greybox", bool sprungSicher = false, bool alteDaten = false)
     {
         var json = File.ReadAllText(Datenpfad.Wirtschaft());
         if (alteDaten)
@@ -46,7 +46,7 @@ static class EimerketteTests
         return (sim, spieler);
     }
 
-    private static void Blitz(Simulation sim, Konto spieler, string ziel)
+    internal static void Blitz(Simulation sim, Konto spieler, string ziel)
     {
         var e = sim.Bote.SofortAusfuehren(spieler, new EntwicklerBlitz(ziel));
         Pruefe.Wahr(e.Erfolg, e.Meldung);
@@ -103,12 +103,16 @@ static class EimerketteTests
             Pruefe.Wahr(!new Loeschweg(karte, Werte, klappeOffen: true).Frei(b.Anfang, b.Ende), "Durchfahrt offen");
         }),
 
-        ("Eimerkette: Markt ist begehbar, bei gleichem Abstand entscheidet der Randindex", () =>
+        ("Eimerkette: gedrehter Markt mit freiem Pflaster und genau einem Schöpfplatz vorn", () =>
         {
-            var karte = new Stadtkarte { Gebaeude = { new() { Kennung = "Platz", Katalog = "markt", Punkt = new double[] { 0, -18 } } } };
-            var k = new Loeschweg(karte, Werte).Suchen(Haus)!;
-            Pruefe.Gleich((Wasserquellenart.Marktbrunnen, 1), (k.Quelle.Art, k.Quelle.Kantenindex));
-            Pruefe.Ungefaehr(3.35, k.Weg[0].Abstand(new(0, -18)), 1e-8);
+            var karte = new Stadtkarte { Gebaeude = { new() { Kennung = "Platz", Katalog = "markt", Punkt = new double[] { -18, 0 }, Drehung = 90 } } };
+            var weg = new Loeschweg(karte, Werte);
+            var quelle = weg.Quellen().Single();
+            Pruefe.Gleich((Wasserquellenart.Marktbrunnen, "Platz", 0), (quelle.Art, quelle.Kennung, quelle.Kantenindex));
+            Pruefe.Wahr(quelle.Ort.Abstand(new(-16.7, 0)) < 1e-8, "Wasser_Entnahme liegt 1,30 m östlich der Mitte");
+            Pruefe.Gleich(quelle.Ort, weg.Suchen(Haus)!.Weg[0]);
+            Pruefe.Wahr(!weg.Frei(new(-18, 1.15), new(-18, 1.15), 0), "halbe Breite 1,20 m sperrt");
+            Pruefe.Wahr(weg.Frei(new(-16.9, -2), new(-16.9, 2), 0), "Pflaster vor der halben Tiefe 1,05 m ist frei");
         }),
 
         ("Eimerkette: um die Mauer herum, ein längerer Luftweg gewinnt gegen den Umweg", () =>

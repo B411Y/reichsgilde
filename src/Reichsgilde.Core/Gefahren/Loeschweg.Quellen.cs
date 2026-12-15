@@ -7,25 +7,25 @@ internal sealed partial class Loeschweg
 {
     private const double Brunnenrand = 0.03;
 
+    // Der Ziehbrunnen steht im lokalen Ursprung des Markts und übernimmt dessen Drehung und Maßstab.
+    private void BrunnenSetzen(Kartengebaeude g)
+    {
+        var markt = g.Katalog == Stadtkarte.MarktKatalog;
+        var baustein = markt ? _karte.Katalog?.Finde(Ziehbrunnen) : g.Baustein;
+        // Ältere Karten können einen Markt ohne eigenen Ziehbrunnen-Eintrag im Katalog haben.
+        var (breite, tiefe) = baustein?.Groesse is { Length: 2 } m ? (m[0], m[1]) : (2.4, 2.1);
+        var brunnen = new Hausflaeche(g.Punkt[0], g.Punkt[1], breite * g.Massstab, tiefe * g.Massstab, g.Drehung);
+        Sperren(brunnen);
+
+        var abstand = brunnen.Tiefe / 2 + Koerper + Brunnenrand;
+        var (x, z) = brunnen.Vorne;
+        var ort = new Kartenort(brunnen.X + x * abstand, brunnen.Z + z * abstand);
+        _brunnen.Add(new(markt ? Wasserquellenart.Marktbrunnen : Wasserquellenart.Ziehbrunnen, g.Kennung, 0, ort));
+    }
+
     internal IEnumerable<Wasserquelle> Quellen()
     {
-        foreach (var g in _karte.Gebaeude)
-        {
-            Kartenort Anker(double x, double z)
-            {
-                var d = Kartengeometrie.Dreh(x, z, g.Drehung);
-                return new(g.Punkt[0] + d.X, g.Punkt[1] + d.Z);
-            }
-            if (g.Katalog == Ziehbrunnen && g.Baustein?.Groesse is { Length: 2 } mass)
-                yield return new(Wasserquellenart.Ziehbrunnen, g.Kennung, 0, Anker(0, mass[1] / 2 * g.Massstab + Koerper + Brunnenrand));
-            if (g.Katalog != Stadtkarte.MarktKatalog) continue;
-            // Die Vorderseite bleibt für den Trog frei. An den anderen Seiten am Beckenrand stehen.
-            for (var i = 1; i < 16; i++)
-            {
-                var p = Kartengeometrie.Dreh(0, MarktRadius + 0.55, i * 360.0 / 16);
-                yield return new(Wasserquellenart.Marktbrunnen, g.Kennung, i, Anker(p.X * g.Massstab, p.Z * g.Massstab));
-            }
-        }
+        foreach (var quelle in _brunnen) yield return quelle;
 
         var wasser = _karte.Gelaendeform.Wasser;
         foreach (var lauf in wasser.Laeufe)

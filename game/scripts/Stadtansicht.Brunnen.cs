@@ -1,91 +1,84 @@
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using Reichsgilde.Core.Zeit;
 
 namespace Reichsgilde;
 
-/// <summary>
-/// Der Marktbrunnen (Teil der <c>partial class Stadtansicht</c>): Das Modell des Marktplatzes (<c>marktplatz.glb</c>, gebaut von <c>tools/modelle/brunnen.py</c>) hat den Brunnen
-/// in fünf Netzen: <c>Brunnen</c> und <c>Brunnen_Trog</c> (Stein), <c>Brunnen_Wasser</c> (Becken und Trog), <c>Brunnen_Strahl</c> (vier Strahlen und der Überlauf) und
-/// <c>Brunnen_Eis</c> (Winter). Hier bekommen Wasser und Strahl ihre Shader (<c>brunnenwasser.gdshader</c>, <c>brunnenstrahl.gdshader</c>), und die Netze folgen der Jahreszeit
-/// und dem Zoom:
-/// <list type="bullet">
-/// <item><b>Sommer:</b> Wasser und Strahl sichtbar, das Eis nicht. <b>Winter:</b> Eis (mit Eiszapfen und Schnee), kein Wasser, kein Strahl.</item>
-/// <item><b>Zoom über 60 m:</b> der Strahl ist aus (man sähe ihn nicht) und das Wasser ohne Wellenringe.</item>
-/// <item><b>Grafikstufe:</b> beide Shader folgen der Einstellung „Boden“ (wie die Pfützen): Niedrig ruhig und glatt, Mittel mit Himmelsspiegelung, Hoch mit laufenden Streifen und Ringen.</item>
-/// </list>
-/// Wasser und Strahl sind je <b>ein</b> Stoff mit eigenem Shader und werden nicht zusammengelegt (die Schattenproxys fassen nur Netze mit mehreren Flächen zusammen; der Strahl und das
-/// Wasser haben je eine). Strahl und Wasser werfen keinen Schatten. Der ganze Brunnen kostet etwa 14 Zeichenaufrufe (vier Stoffe Stein, Trog, Wasser, Strahl, je zwei).
-/// </summary>
+/// <summary>Ein gemeinsames Modell für den festen Marktbrunnen und die frei gesetzten Gassenbrunnen.</summary>
 public partial class Stadtansicht
 {
-    private const string BrunnenWasserPfad = "res://assets/shader/brunnenwasser.gdshader";
-    private const string BrunnenStrahlPfad = "res://assets/shader/brunnenstrahl.gdshader";
-    /// <summary>Ab diesem Zoom (Meter, Bildhöhe) ist der Strahl aus und das Wasser ohne Ringe.</summary>
-    private const float BrunnenFernAbZoom = 60f;
+    private const string ZiehbrunnenDatei = "gebaeude/ziehbrunnen";
+    private const float BrunnenStandradius = 1.0f;
+    private readonly List<Node3D> _brunnen = new(); // nur Marktbrunnen für den Ego-Block
+    private readonly List<(MeshInstance3D Teil, Mesh Nah)> _ziehbrunnen = new();
+    private ShaderMaterial? _ziehbrunnenStoff;
+    private bool _brunnenFern;
 
-    private ShaderMaterial? _brunnenWasserStoff, _brunnenStrahlStoff;
-    private readonly List<(MeshInstance3D Wasser, MeshInstance3D? Strahl, MeshInstance3D? Eis)> _brunnen = new();
-    private bool? _brunnenNah;
-
-    private ShaderMaterial? BrunnenStoff(ref ShaderMaterial? zeiger, string pfad, string name)
+    // COLOR.a unterscheidet die zwei kleinen Wasserflächen vom Trim. Die Rathaus-Arrays
+    // kommen aus demselben Ressourcenspeicher wie am Gebäude. Kein eigener Texturatlas.
+    private ShaderMaterial ZiehbrunnenStoff()
     {
-        if (zeiger is not null) return zeiger;
-        if (!ResourceLoader.Exists(pfad)) return null;
-        zeiger = new ShaderMaterial { Shader = GD.Load<Shader>(pfad), ResourceName = name };
-        zeiger.SetShaderParameter("stufe", (int)Fenster.AktuelleBodenqualitaet);
-        return zeiger;
+        if (_ziehbrunnenStoff is not null) return _ziehbrunnenStoff;
+        var stoff = new ShaderMaterial { ResourceName = "Ziehbrunnen", Shader = new Shader { Code = """
+            shader_type spatial;
+            uniform sampler2DArray farbe : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+            uniform sampler2DArray normale : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+            uniform sampler2DArray orm : filter_linear_mipmap_anisotropic, repeat_enable;
+            uniform bool winter = false;
+            void fragment() {
+                vec3 uvw = vec3(UV, 0.0);
+                vec3 detail = texture(orm, uvw).rgb;
+                if (COLOR.a < 0.5) {
+                    ALBEDO = winter ? vec3(0.44, 0.58, 0.63) : COLOR.rgb;
+                    ROUGHNESS = winter ? 0.42 : 0.14;
+                } else {
+                    ALBEDO = texture(farbe, uvw).rgb * COLOR.rgb;
+                    NORMAL_MAP = texture(normale, uvw).rgb;
+                    AO = detail.r;
+                    ROUGHNESS = detail.g;
+                    METALLIC = detail.b;
+                }
+            }
+            """ } };
+        stoff.SetShaderParameter("farbe", NeubauTextur<TextureLayered>("rathaus_ebenen_albedo.png"));
+        stoff.SetShaderParameter("normale", NeubauTextur<TextureLayered>("rathaus_ebenen_normal.png"));
+        stoff.SetShaderParameter("orm", NeubauTextur<TextureLayered>("rathaus_ebenen_orm.png"));
+        stoff.SetShaderParameter("winter", _jahreszeit == Jahreszeit.Winter);
+        return _ziehbrunnenStoff = stoff;
     }
 
-    /// <summary>Die Stufe der Brunnen-Shader folgt der Einstellung „Boden“ (aus <see cref="BodenqualitaetNachfuehren"/>).</summary>
-    private void BrunnenStufeSetzen()
+    private void MarktbrunnenEinsetzen(Node3D markt)
     {
-        _brunnenWasserStoff?.SetShaderParameter("stufe", (int)Fenster.AktuelleBodenqualitaet);
-        _brunnenStrahlStoff?.SetShaderParameter("stufe", (int)Fenster.AktuelleBodenqualitaet);
+        // Die fünf alten Netze bleiben in der ursprünglichen GLB. Keine Registrierung
+        // für den Strahl-Shader oder die alte Winterumschaltung, auch in der Werkstatt.
+        foreach (var kind in markt.GetChildren())
+            if (kind is MeshInstance3D teil && teil.Name.ToString() is "Brunnen" or "Brunnen_Trog" or "Brunnen_Wasser" or "Brunnen_Strahl" or "Brunnen_Eis")
+                teil.Visible = false;
+        if (Modell(ZiehbrunnenDatei)?.Instantiate<Node3D>() is not { } brunnen) return;
+        markt.AddChild(brunnen);
+        brunnen.Transform = Transform3D.Identity;
+        _brunnen.Add(brunnen);
+        brunnen.TreeExiting += () => _brunnen.Remove(brunnen);
+        ZiehbrunnenEinrichten(brunnen);
     }
 
-    /// <summary>Belegt die Netze „Brunnen_Wasser“ und „Brunnen_Strahl“ des frisch eingesetzten Marktplatzes mit den Shadern und merkt sich die Netze für Jahreszeit und Zoom.</summary>
-    private void BrunnenEinrichten(Node3D wurzel)
+    private void ZiehbrunnenEinrichten(Node3D wurzel)
     {
-        var teile = wurzel.GetChildren().OfType<MeshInstance3D>().ToDictionary(t => t.Name.ToString(), t => t);
-        if (!teile.TryGetValue("Brunnen_Wasser", out var wasser)) return;
-        var wStoff = BrunnenStoff(ref _brunnenWasserStoff, BrunnenWasserPfad, "Brunnenwasser");
-        for (var i = 0; i < wasser.Mesh.GetSurfaceCount() && wStoff is not null; i++) wasser.SetSurfaceOverrideMaterial(i, wStoff);
-        wasser.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; // das Wasser liegt im Becken, sein Schatten wäre nur ein unnützer Aufruf in der Schattenkarte
-        teile.TryGetValue("Brunnen_Strahl", out var strahl);
-        if (strahl is not null)
-        {
-            var sStoff = BrunnenStoff(ref _brunnenStrahlStoff, BrunnenStrahlPfad, "Brunnenstrahl");
-            for (var i = 0; i < strahl.Mesh.GetSurfaceCount() && sStoff is not null; i++) strahl.SetSurfaceOverrideMaterial(i, sStoff);
-            strahl.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-        }
-        teile.TryGetValue("Brunnen_Eis", out var eis);
-        _brunnen.Add((wasser, strahl, eis));
-        _brunnenNah = null;
-        BrunnenSichtbar();
+        if (wurzel.FindChild("Brunnen_Nah", true, false) is not MeshInstance3D teil) return;
+        teil.MaterialOverride = ZiehbrunnenStoff();
+        var eintrag = (teil, teil.Mesh);
+        _ziehbrunnen.Add(eintrag);
+        teil.TreeExiting += () => _ziehbrunnen.Remove(eintrag);
+        if (_brunnenFern && NaturNetz(ZiehbrunnenDatei + "_fern", "Brunnen_Fern") is { } fern) teil.Mesh = fern;
     }
 
-    /// <summary>Jahreszeit und Zoom: Sommer Wasser und Strahl (nah), Winter das Eis; Strahl und Ringe nur nah.</summary>
-    private void BrunnenSichtbar()
-    {
-        _brunnen.RemoveAll(b => !IsInstanceValid(b.Wasser));
-        var winter = _jahreszeit == Jahreszeit.Winter;
-        var nah = _kamera is not null && _kamera.Size <= BrunnenFernAbZoom && _raum is null;
-        foreach (var (wasser, strahl, eis) in _brunnen)
-        {
-            wasser.Visible = !winter;
-            if (strahl is not null) strahl.Visible = !winter && nah;
-            if (eis is not null) eis.Visible = winter;
-        }
-        _brunnenWasserStoff?.SetShaderParameter("ringe", nah ? 1f : 0f);
-        _brunnenNah = nah;
-    }
-
-    /// <summary>Jedes Bild (aus <see cref="FuellungNachZoom"/>): bei Wechsel zwischen nah und fern die Netze nachführen.</summary>
     private void BrunnenNachZoom()
     {
-        if (_brunnen.Count == 0 || _kamera is null) return;
-        if (_brunnenNah != (_kamera.Size <= BrunnenFernAbZoom && _raum is null)) BrunnenSichtbar();
+        if (_kamera is null || _ziehbrunnen.Count == 0) return;
+        var fern = _raum is null && _ego is null && _kamera.Size >= (_brunnenFern ? 47f : 50f);
+        if (fern == _brunnenFern) return;
+        var netz = fern ? NaturNetz(ZiehbrunnenDatei + "_fern", "Brunnen_Fern") : null;
+        foreach (var (teil, nah) in _ziehbrunnen) teil.Mesh = netz ?? nah;
+        _brunnenFern = fern;
     }
 }
