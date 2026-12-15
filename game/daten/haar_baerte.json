@@ -1,6 +1,6 @@
 {
-  "beschreibung": "Bartdaten je Kopf für die Darstellung (Etappe H3, Haar und Bärte ins Spiel). Schlüssel = feste Kennung aus Bartkatalog.Baerte (Kern, H2). Die Dateien liegen gepackt (gzip) unter ordner; das Spiel entpackt sie beim ersten Laden nach user://haar_cache/. Nur abgenommene Bärte (Werkstatt Fassung 8). material = Shader-Werte der Strähnen, abgestimmt auf das Licht des Charaktereditors (H4-2, k_diffuse 0,74 bei einmaliger Linearisierung der Farbfelder, ohne Filmic). Elben tragen nie Bart; Köpfe ohne Eintrag bei einem Bart zeigen ihn nicht.",
-  "datenstand": 1,
+  "beschreibung": "Bartdaten je Kopf für die Darstellung (Etappe H3, Haar und Bärte ins Spiel). Schlüssel = feste Kennung aus Bartkatalog.Baerte (Kern, H2). Die Dateien liegen gepackt (gzip) unter ordner; das Spiel entpackt sie beim ersten Laden nach user://haar_cache/. Werkstatt Fassung 8 und drei Zwerginnenformen. material = Shader-Werte der Strähnen, abgestimmt auf das Licht des Charaktereditors (H4-2, k_diffuse 0,74 bei einmaliger Linearisierung der Farbfelder, ohne Filmic). Elben tragen nie Bart; Köpfe ohne Eintrag bei einem Bart zeigen ihn nicht.",
+  "datenstand": 2,
   "koepfe": {
     "zwerg_m1": {
       "ordner": "res://assets/modelle/figuren/baerte/z_m1/",
@@ -16,6 +16,14 @@
           "dateimuster": "vollbart_{teil}.tfx",
           "decal": "decal_textur.png",
           "unterkante_m": -0.237,
+          "editor_lod": {
+            "haupt": "/4cRQgihhBBCCCGEEEJIK4QVYyg5hBBC+DmEEN4IIYQQQgghhBBCCCGEEEIIMYQQXgghhFBHCCGEEELoM4QQYgjthBBCCyGEMEMIIcQ0YgghhBBCCCGEEELIIYYQQgghhJB+TiGEEML6IYwwQggx7B/C+an0H0JIIcQwQgghhJBC+D+EGEIIIYQQfgohhBBCCOf1EEIoIYQQQggnhBBDCCGEEEYII5QeQggzhBBCCCGEEEIoJYQQQgghhBBCLiGHEEIIIYQQQgg5hBJCOCGE0m8IIYQQQlgrhBBCCCGEEEIIIYQQRg/hxBD+H+G1EPKNIYQQQgghjBhCiCeEEUIIIYS6Rwjh/xBCCCGE0NKLIYQWQghhhBBCDTGEEEII+YZQQgw1hBBCCCGEEEIIIYRYYg8hhBBCCCGEEEYIIYQQQgjh/xBCCCHEHEII/4cQwv8h3B9CCCGEMGIIIdwacguhhP9DCCGEEEIIIYQQQihnhBBWajuEEFIIIYQYQgghhBBCmKWEEEKIIYQQQih/hhBCCCOEEEIIIYQ/Qn8hxBBCCLnsF0IIIYz/UwkhhBBCCDGOmUIIIfwfQgghxPx3CPuFEEIIIYQQQgghhBBCCOH/EEIIIYT/QoghhBBCCCGEMEOYI4QQQihplrB/DCH8H0YIIYQwQghhhBBCCCGMGUIIIYQQQgghhBBCCHeEEEIIIYRfQwghhNzC6SGEEGMI9/99Q/gnhBB+CCGE/f8PIZQQQgghhBBCCCGEEP6eq9cQQgglhBBCuCWEEMLJIYQQQgihhBBSCSGEEEIIodQQQighhBBCCCGEEEIIIYQQQgghhBBCGCGEEEIII4QQQgjhvpNCCCGEEEoIIdQRQggh1BFCCCGEEEIooYQQQgghhBBCCCGEMEIIIYQQQggx9BHCCO2/H0IIIYQQQgglhHRDCCGGEELIOYYQY2ghlBTCDyGEEEIIIYQQUghhhFBCCCGFEEIIIYRdQwjh3xBCCLWHEEKYL4QQQgh1lPZC+Pf/GEIIIYQQQgghhBBCCCGEEML/IYwQQgj/hhFCCCGEEEIIJYQQwo0pxRBKSCGEEEIIJYQQQgihpBDSeDOlEOIMIYRX2gshhBBCGCGEEEKIN4SwYwgrhJBCC62GEGoIIYRQQggxhBJDSP2kEEIIIYwQQgghpPNDCCGEEEIIoYQQQggh1BBCCCGEFEL4P4QQQgghhBBCCCGEEEIIIYQQwqghhBBLCL+HEFIMceUQQgghhBFCCCGEEEIIIYV7Qwj/p/V/CCGEEEIYIYQQQgkhhBRCCKH3EFIIof8Q/g4hhBDCuimEEMIKIYSyQ5ohhBBCCCOEEEIIIYYQ+g8hhBBCCCGEFWIIIYQQQgghhBBiC+GkEEJoJYQQwv//hhBCCHeHEEIIIYQQwv8hhBBCCCGE0EIIIYQQQgghhHBqCCGEEEIIvYR8Q1grhPZDCAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+            "uebergang": "oYQQwgwhhBBCCCGEEEIIIYQQQgghhBBOLGHGEEKKIYQQQgghhJBDCiGEEEIMIYQQQgghhBBCCCGEt0MIYY4QQvi/hBBGGDOGcEII6/8QQgghhL1DCCGEEEIsIfyS9m7/h/lCCP+HWMaYIewQQvgh7D9CiCmEEEINIYQQQggxhBDC/z+kEEoM74cQQgghhBDKGWPO/2MIIYT/+x8hhBBCCCGEEFIIYf3yewghjRBCCOG+EFb4ffwfQgjh/xBCCCHmE0IIIYQQUghphBBCCKGO8H/fIYQQQgihpJBmDCGEGEIIIYQwQiglhBBCCCGEEEIIIdQ7QggjhBhGOCHuGkYIIYRxRwghhBBCCCGEEOLY/YcQWggh/B9CKSGEEOKII4RfQwghhBDCCCGEUEMII4UQQgshlFDCDzEEAAAAAAAAAAA=",
+            "schnauzer": "y7N/SfJlX9q0SdKkSdZkSZYvT5IkW5IkTZIk6fslyfIvTZKke98nSZYky9fs6bL96d/837/kb7P87bd82f8t/58vfb8mSZL/T/On7dv3yZN8f/YtX/YnWZIuSfI3XZdtyZP8SZIkXZJ0abo1zZY3aZYnSbKnSZYtX/L+ybp0bbIkWZLladq2TZYlWdKvSdtkSZo+6Zok/Z4tSZanaZIkaZYkyZ4kW5YkyZIkSZIkSZIkb5KkSZYkbZL8WbIkCwAA",
+            "wange": "vxEZURERVT0RERERExERFRERERER1RERERE5EXkR1fsR0f8REREREREREd11lVERNRERERERkREREREREZEREZEREf8d/5sZcTn/kRF7kRURERERGd9xERFTERH/EfsREf8bEVkRlREREZ8RETMVETEREVsRk9+REVERERP/ERH/cREREREREfeRERExERERERGTERFbGxHbERFR/xEV8xET+fMRMxERMxEVcRERETF7/xeRERERERHd/xH/kTERERERkRExERE/UVURMRERGRER9xEREV8ZEbMREV8RERER/xEREXsZ/5EREf0REREREfsRExEzFRExNxERERG5URERERURURH/EREdkX0ROVsR/1ERkRHfEQAAAAAAAAAA",
+            "kinn": "t/v/0f9zPx9bmVFd/3ndMVFXX5GRVRX/M9W//1UR0xE7FRX/AAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+            "kotelette": "WRH/NX1/M/97uRFT//8XdRGZf3cx9xEZu9l3EzWzFRERmd9buxO/MZH9c51fEVkREV1VM3//GXOf93NXE7X/vxER1fm//f15c1EX+xHbEdsAAAAMBAAEAAhAAAAAAAAA"
+          },
           "zopf": true
         },
         "kurzbart9": {
@@ -23,6 +31,218 @@
           "dateimuster": "kurzbart9_{teil}.tfx",
           "decal": "decal_textur_kurz9.png",
           "physik": "kurzbart9_physik.json",
+          "zopf": false
+        }
+      }
+    },
+    "zwerg_w1": {
+      "ordner": "res://assets/modelle/figuren/baerte/z_w1/",
+      "zwergin": true,
+      "kopfdaten": "kopfdaten.bin",
+      "lippenabstand": "lippenabstand.png",
+      "formen": [
+        "jawOpen",
+        "mouthClose",
+        "jawForward",
+        "mouthFunnel",
+        "mouthSmileLeft",
+        "mouthSmileRight",
+        "mouthFrownLeft",
+        "mouthFrownRight",
+        "mouthPressLeft",
+        "mouthPressRight",
+        "GR_kinn_laenge",
+        "GR_kinn_vor",
+        "GR_mund_breite",
+        "GR_mund_hoehe",
+        "GR_lippe_unten",
+        "GR_wangen_knochen"
+      ],
+      "material": {
+        "k_diffuse": 0.74
+      },
+      "baerte": {
+        "zwergin_flaum": {
+          "name": "Kinnflaum",
+          "profil": "zwergin_flaum",
+          "dateimuster": "flaum_{teil}.tfx",
+          "decal": "flaum_haupt.png",
+          "unterkante_m": -0.10044,
+          "zopf": false
+        },
+        "zwergin_paar": {
+          "name": "Zwei Kinnzöpfe",
+          "profil": "zwergin_paar",
+          "dateimuster": "paar_{teil}.tfx",
+          "decal": "paar_haupt.png",
+          "unterkante_m": -0.19443,
+          "zopf": false
+        },
+        "zwergin_lang": {
+          "name": "Langer Flechtbart",
+          "profil": "zwergin_lang",
+          "dateimuster": "lang_{teil}.tfx",
+          "decal": "lang_haupt.png",
+          "unterkante_m": -0.27845,
+          "zopf": false
+        }
+      }
+    },
+    "zwerg_w2": {
+      "ordner": "res://assets/modelle/figuren/baerte/z_w2/",
+      "zwergin": true,
+      "kopfdaten": "kopfdaten.bin",
+      "lippenabstand": "lippenabstand.png",
+      "formen": [
+        "jawOpen",
+        "mouthClose",
+        "jawForward",
+        "mouthFunnel",
+        "mouthSmileLeft",
+        "mouthSmileRight",
+        "mouthFrownLeft",
+        "mouthFrownRight",
+        "mouthPressLeft",
+        "mouthPressRight",
+        "GR_kinn_laenge",
+        "GR_kinn_vor",
+        "GR_mund_breite",
+        "GR_mund_hoehe",
+        "GR_lippe_unten",
+        "GR_wangen_knochen"
+      ],
+      "material": {
+        "k_diffuse": 0.74
+      },
+      "baerte": {
+        "zwergin_flaum": {
+          "name": "Kinnflaum",
+          "profil": "zwergin_flaum",
+          "dateimuster": "flaum_{teil}.tfx",
+          "decal": "flaum_haupt.png",
+          "unterkante_m": -0.10215,
+          "zopf": false
+        },
+        "zwergin_paar": {
+          "name": "Zwei Kinnzöpfe",
+          "profil": "zwergin_paar",
+          "dateimuster": "paar_{teil}.tfx",
+          "decal": "paar_haupt.png",
+          "unterkante_m": -0.19443,
+          "zopf": false
+        },
+        "zwergin_lang": {
+          "name": "Langer Flechtbart",
+          "profil": "zwergin_lang",
+          "dateimuster": "lang_{teil}.tfx",
+          "decal": "lang_haupt.png",
+          "unterkante_m": -0.27845,
+          "zopf": false
+        }
+      }
+    },
+    "zwerg_w3": {
+      "ordner": "res://assets/modelle/figuren/baerte/z_w3/",
+      "zwergin": true,
+      "kopfdaten": "kopfdaten.bin",
+      "lippenabstand": "lippenabstand.png",
+      "formen": [
+        "jawOpen",
+        "mouthClose",
+        "jawForward",
+        "mouthFunnel",
+        "mouthSmileLeft",
+        "mouthSmileRight",
+        "mouthFrownLeft",
+        "mouthFrownRight",
+        "mouthPressLeft",
+        "mouthPressRight",
+        "GR_kinn_laenge",
+        "GR_kinn_vor",
+        "GR_mund_breite",
+        "GR_mund_hoehe",
+        "GR_lippe_unten",
+        "GR_wangen_knochen"
+      ],
+      "material": {
+        "k_diffuse": 0.74
+      },
+      "baerte": {
+        "zwergin_flaum": {
+          "name": "Kinnflaum",
+          "profil": "zwergin_flaum",
+          "dateimuster": "flaum_{teil}.tfx",
+          "decal": "flaum_haupt.png",
+          "unterkante_m": -0.10224,
+          "zopf": false
+        },
+        "zwergin_paar": {
+          "name": "Zwei Kinnzöpfe",
+          "profil": "zwergin_paar",
+          "dateimuster": "paar_{teil}.tfx",
+          "decal": "paar_haupt.png",
+          "unterkante_m": -0.19443,
+          "zopf": false
+        },
+        "zwergin_lang": {
+          "name": "Langer Flechtbart",
+          "profil": "zwergin_lang",
+          "dateimuster": "lang_{teil}.tfx",
+          "decal": "lang_haupt.png",
+          "unterkante_m": -0.27845,
+          "zopf": false
+        }
+      }
+    },
+    "zwerg_w4": {
+      "ordner": "res://assets/modelle/figuren/baerte/z_w4/",
+      "zwergin": true,
+      "kopfdaten": "kopfdaten.bin",
+      "lippenabstand": "lippenabstand.png",
+      "formen": [
+        "jawOpen",
+        "mouthClose",
+        "jawForward",
+        "mouthFunnel",
+        "mouthSmileLeft",
+        "mouthSmileRight",
+        "mouthFrownLeft",
+        "mouthFrownRight",
+        "mouthPressLeft",
+        "mouthPressRight",
+        "GR_kinn_laenge",
+        "GR_kinn_vor",
+        "GR_mund_breite",
+        "GR_mund_hoehe",
+        "GR_lippe_unten",
+        "GR_wangen_knochen"
+      ],
+      "material": {
+        "k_diffuse": 0.74
+      },
+      "baerte": {
+        "zwergin_flaum": {
+          "name": "Kinnflaum",
+          "profil": "zwergin_flaum",
+          "dateimuster": "flaum_{teil}.tfx",
+          "decal": "flaum_haupt.png",
+          "unterkante_m": -0.10496,
+          "zopf": false
+        },
+        "zwergin_paar": {
+          "name": "Zwei Kinnzöpfe",
+          "profil": "zwergin_paar",
+          "dateimuster": "paar_{teil}.tfx",
+          "decal": "paar_haupt.png",
+          "unterkante_m": -0.19443,
+          "zopf": false
+        },
+        "zwergin_lang": {
+          "name": "Langer Flechtbart",
+          "profil": "zwergin_lang",
+          "dateimuster": "lang_{teil}.tfx",
+          "decal": "lang_haupt.png",
+          "unterkante_m": -0.27845,
           "zopf": false
         }
       }

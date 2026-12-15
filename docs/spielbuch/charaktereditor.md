@@ -1,6 +1,6 @@
 # Charaktereditor
 
-Beim Start einer neuen Partie gestaltet ihr euer Oberhaupt. Seit dem 13.12.2026 könnt ihr neben Gesicht und Haut auch Haarfarbe, Bartform, Bartfarbe und Bartwuchs wählen. Körper und Frisuren sind noch in Arbeit.
+Beim Start einer neuen Partie gestaltet ihr euer Oberhaupt. Seit dem 13.12.2026 könnt ihr neben Gesicht und Haut auch Haarfarbe, Bartform, Bartfarbe und Bartwuchs wählen. Menschen können zusätzlich eine Frisur anprobieren.
 
 ## Wer wird gebaut
 
@@ -24,7 +24,7 @@ Das Aussehen wird gespeichert, ist aber vorerst **nur im Editor** zu sehen, nich
 In der Vorschau beobachtet euer Oberhaupt etwas am Bildrand, hebt eine Braue oder schaut sich nur mit den Augen um. Manchmal atmet es tief ein, murmelt, verdreht gelangweilt die Augen oder lächelt schief. Beim Nachdenken neigt es den Kopf zur Seite. Manchmal fällt ihm etwas auf und es reißt überrascht die Augen auf. Ist es zufrieden, lächelt es und nickt kurz. Am leichten Heben und Senken des Kopfes seht ihr, wie es atmet. Ihr könnt den Kopf jederzeit drehen und zoomen. Die Mimik verändert eure Einstellungen nicht.
 
 - **4 Gesichter je Volk und Geschlecht**.
-- Frisuren zur Wahl, Augenbrauen, Augenfarbe, Bart (optional).
+- Frisuren für die übrigen Völker, Augenbrauen, Augenfarbe, Bart (optional).
 - **Schichten** für Dreck, Tätowierung, Schminke und Narben.
 - **Formregler** für Nase, Augen, Ohren, Mund, Kinn, Wangen und Brauen. Es sind eigene Formschlüssel, nicht die Mimik. Seit dem 03.12.2026 hat jeder Formschlüssel der Köpfe ein Gen, neu sind abstehende Ohren, Ohrenhöhe, Augenhöhe, Nasenspitze, Mundhöhe und Kinnlänge. In der Mitte des Volkes steht der Kopf so da, wie er modelliert ist.
 - Die Regler für Größe, Abstand vom Kopf und Höhe bewegen nur die Ohren. Der Ansatz geht weich in die Kopfhaut über. Hinterkopf und Scheitel bleiben in ihrer ursprünglichen Form.
@@ -32,13 +32,19 @@ In der Vorschau beobachtet euer Oberhaupt etwas am Bildrand, hebt eine Braue ode
 - **Alter** als Regler, gekoppelt an Form und Textur. Halblinge 20 bis 90 Jahre, Menschen 18 bis 75. Haare werden vorerst nur grau; der zurückweichende Haaransatz kommt später.
 - **Zahnpflege** in gleichmäßigen Stufen 0 / 0,25 / 0,5 / 0,75 / 1.
 
+## Frisuren für Menschen
+
+Im Reiter **Haar und Bart** könnt ihr zehn Frisuren je Geschlecht anprobieren. Dreht den Kopf, um Flechten und Knoten von hinten zu sehen. „Ohne Haar“ zeigt wieder den bloßen Kopf. Die Haarfarbe gilt auch für die Frisur. Beim Wechsel der Kopfform bleibt eure Wahl erhalten. Beim Zurücksetzen oder Wechsel von Volk oder Geschlecht entfällt sie. Die Frisur bleibt eine Vorschau und wird nicht gespeichert.
+
+Beim Drehen des Kopfes schwingen offene Längen und lose Zöpfe nach. Bei kürzeren Frisuren bewegen sich nur die Spitzen. Hochgesteckte Flechten und Knoten sitzen fest.
+
 ## Bart
 
-Im Reiter **Bart** seht ihr oben die Vorschläge für euer Volk und Geschlecht. Darunter stehen alle elf Bärte. „Kein Bart“ ist voreingestellt. Wenn ihr keinen Bart tragen könnt, sind die Formen grau und oben steht der Grund. Die Haarfarbe könnt ihr trotzdem einstellen.
+Im Reiter **Bart** (bei Menschen und Zwerginnen **Haar und Bart**) seht ihr die Vorschläge für euer Volk und Geschlecht. Darunter stehen die elf gemeinsamen Bärte und bei Zwerginnen zusätzlich die drei eigenen Formen. „Kein Bart“ ist voreingestellt. Wenn ihr keinen Bart tragen könnt, sind die Formen grau und oben steht der Grund. Die Haarfarbe könnt ihr trotzdem einstellen.
 
-In der **3D-Vorschau** seht ihr bisher den Vollbart mit Goldzöpfen und den Kurzbart am ersten Kopf des Zwergenmanns. Bei anderen Kombinationen erscheint ein Hinweis. Die Partie merkt sich eure Wahl auch dann, wenn der Kopf in der Vorschau glatt bleibt.
+In der **3D-Vorschau** seht ihr auf allen vier Zwerginnenköpfen Kinnflaum, zwei Kinnzöpfe und einen langen Flechtbart. Nur Zwerginnen können diese drei Formen wählen. Außerdem seht ihr den Vollbart mit Goldzöpfen und den Kurzbart am ersten Kopf des Zwergenmanns. Bei anderen Kombinationen erscheint ein Hinweis. Die Partie merkt sich eure Wahl auch dann, wenn der Kopf in der Vorschau glatt bleibt.
 
-- **Wer Bart trägt:** die Männer der Menschen, Zwerge und Halblinge und von den Frauen nur die Zwerginnen. Wer Bart tragen darf, wählt jeden Bart der Liste, Zwerginnen also auch die Männerbärte und Männer auch den Zwerginnen-Kurzbart. Elben tragen nie Bart, weder Männer noch Frauen. „Kein Bart“ geht für alle.
+- **Wer Bart trägt:** die Männer der Menschen, Zwerge und Halblinge und von den Frauen nur die Zwerginnen. Wer Bart tragen darf, wählt unter den elf gemeinsamen Formen, Zwerginnen also auch die Männerbärte und Männer auch den Zwerginnen-Kurzbart. Elben tragen nie Bart, weder Männer noch Frauen. „Kein Bart“ geht für alle.
 - **Die Bärte:** Vollbart mit Goldzöpfen, Kurzbart, Bartzopf, Gabelbart, Menschen-Vollbart, Schnurrbart, Menschen-Kurzbart, Kinnbart, Halbling-Kurzbart, Halbling-Koteletten und Zwerginnen-Kurzbart.
 - **Haarfarbe und Bartfarbe** haben je zwei Regler für Helligkeit und Rotanteil. Die Farbfelder zeigen euch die Töne im Rahmen eures Volkes. Die Bartfarbe folgt der Haarfarbe, bis ihr einen der Bartfarbregler bewegt. Das gemalte Porträt hat seine eigene Haarfarbe.
 - Die Vorschau zeigt Kopf und Bart orthografisch. Beim Wechsel zum Vollbart erweitert sich der Bildausschnitt bis unter die Goldzöpfe. Zoomt ihr heran, rückt das Gesicht wieder in die Mitte.

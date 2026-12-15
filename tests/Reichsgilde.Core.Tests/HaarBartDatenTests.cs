@@ -37,16 +37,19 @@ static class HaarBartDatenTests
             foreach (var kopf in d.RootElement.GetProperty("koepfe").EnumerateObject())
             {
                 var ordner = kopf.Value.GetProperty("ordner").GetString()!;
-                foreach (var feld in new[] { "kopfdaten", "huelle" })
+                bool zwergin = kopf.Name.StartsWith("zwerg_w", StringComparison.Ordinal);
+                foreach (var feld in zwergin ? new[] { "kopfdaten" } : new[] { "kopfdaten", "huelle" })
                     Pruefe.Wahr(File.Exists(Pfad(ordner + kopf.Value.GetProperty(feld).GetString() + ".gz")), $"{kopf.Name}: {feld}");
-                foreach (var feld in new[] { "knochen", "lippenabstand", "zopf_modell" })
+                foreach (var feld in zwergin ? new[] { "lippenabstand" } : new[] { "knochen", "lippenabstand", "zopf_modell" })
                     Pruefe.Wahr(File.Exists(Pfad(ordner + kopf.Value.GetProperty(feld).GetString())), $"{kopf.Name}: {feld}");
                 foreach (var bart in kopf.Value.GetProperty("baerte").EnumerateObject())
                 {
                     var muster = bart.Value.GetProperty("dateimuster").GetString()!;
-                    foreach (var teil in Teile)
+                    foreach (var teil in zwergin ? new[] { "haupt" } : Teile)
                     {
                         var tfx = muster.Replace("{teil}", teil);
+                        if (zwergin)
+                            Pruefe.Wahr(File.Exists(Pfad(ordner + tfx.Replace(".tfx", ".anker") + ".gz")), bart.Name);
                         Pruefe.Wahr(File.Exists(Pfad(ordner + tfx + ".gz")), $"{bart.Name}: {tfx}");
                         Pruefe.Wahr(File.Exists(Pfad(ordner + tfx.Replace(".tfx", ".tfxbone") + ".gz")), $"{bart.Name}: {teil} tfxbone");
                     }
