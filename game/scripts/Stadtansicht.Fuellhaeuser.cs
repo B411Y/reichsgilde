@@ -34,6 +34,44 @@ public partial class Stadtansicht
     /// <summary>Ein Füllhaus: Knoten, die drei Stufen und die Türen (beliebig viele „Anker_Tuer…“, später Mietshaus-Reihen).</summary>
     private sealed record Fuellhaus(Node3D Wurzel, Node3D Stufe0, Node3D? Stufe1, Node3D? Stufe2, IReadOnlyList<Node3D> Tueren);
 
+    // Eine Variante pro tatsächlich benutzter Kombination. Keine Veränderung
+    // der geteilten GLB und keine zusätzlichen Materialgruppen.
+    private readonly Dictionary<(Mesh, Traufprofil), ArrayMesh> _fuellTraufen = new();
+
+    private void FuellTraufe(Node3D wurzel, Traufprofil profil)
+    {
+        if (profil.Seiten == default) return;
+        foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            if (teil.Mesh is not ArrayMesh quelle) continue;
+            if (!_fuellTraufen.TryGetValue((quelle, profil), out var ziel))
+            {
+                ziel = new ArrayMesh { ResourceName = quelle.ResourceName };
+                for (int i = 0; i < quelle.GetSurfaceCount(); i++)
+                {
+                    var daten = quelle.SurfaceGetArrays(i);
+                    var stoff = quelle.SurfaceGetMaterial(i);
+                    if (stoff?.ResourceName is "Stroh" or "Dachziegel")
+                    {
+                        var ecken = daten[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+                        for (int j = 0; j < ecken.Length; j++) ecken[j] = profil.Punkt(ecken[j]);
+                        daten[(int)Mesh.ArrayType.Vertex] = ecken;
+                    }
+                    ziel.AddSurfaceFromArrays(quelle.SurfaceGetPrimitiveType(i), daten);
+                    ziel.SurfaceSetMaterial(i, stoff);
+                    ziel.SurfaceSetName(i, quelle.SurfaceGetName(i));
+                }
+                _fuellTraufen[(quelle, profil)] = ziel;
+            }
+            // ModellEinsetzen kann das Nachtlicht der Fenster schon gebunden haben.
+            var stoffe = new Material?[quelle.GetSurfaceCount()];
+            for (int i = 0; i < stoffe.Length; i++) stoffe[i] = teil.GetSurfaceOverrideMaterial(i);
+            teil.Mesh = ziel;
+            for (int i = 0; i < stoffe.Length; i++)
+                if (stoffe[i] is { } stoff) teil.SetSurfaceOverrideMaterial(i, stoff);
+        }
+    }
+
     private readonly Dictionary<string, List<Fuellhaus>> _fuellhaeuser = new();
     private readonly Dictionary<(string, string), ShaderMaterial> _fuellStoffe = new();
     private int _fuellStufe = -1;
@@ -74,12 +112,15 @@ public partial class Stadtansicht
         var datei = FuellOrdner + art.Datei;
         var stufe0 = ModellEinsetzen(datei + "_lod0", wurzel, Vector3.Zero, new ModellZustand(), kennung);
         if (stufe0 is null) { GD.PushWarning($"[fuellhaus] {datei}_lod0 fehlt"); return; }
+        var profil = new Traufprofil(art.Breite, eckL ? art.Breite : Zeilenplan.Tiefe, Traufen(h));
+        FuellTraufe(stufe0.Wurzel, profil);
         FuellStoffeSetzen(stufe0.Wurzel, datei + "_lod0", false);
         Node3D? Leicht(int stufe, bool fenster)
         {
             if (Modell($"{datei}_lod{stufe}")?.Instantiate<Node3D>() is not { } n) return null;
             n.Name = "Stufe" + stufe;
             wurzel.AddChild(n);
+            FuellTraufe(n, profil);
             FuellStoffeSetzen(n, $"{datei}_lod{stufe}", fenster);
             return n;
         }

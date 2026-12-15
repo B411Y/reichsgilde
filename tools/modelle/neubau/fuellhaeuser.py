@@ -1,7 +1,7 @@
 """Füllhäuser aus dem Zeilenbaukasten. Blender -b -t 6 --python fuellhaeuser.py -- ZIEL --satz
 Benötigt Pillow im Python-Pfad. Ein Einzelmodul dient nur zur Vorschau mit eigenem Atlas.
 Ausgabe relativ zu ZIEL mit Projektpfaden. Nur in ein neues Ziel schreiben.
-Nutzt das abgenommene v3i-Netz und ausschließlich die gespeicherten Ankerdaten der Parzellen.
+Nutzt das abgenommene v3i-Netz und die Ankerdaten der Parzellen. Der Eingang entsteht an der Straßenfront.
 """
 from pathlib import Path
 import math
@@ -36,6 +36,18 @@ MASSE = {
     'eck_l_ziegel': (14., 7.794, .35),
     'eck_l_stroh': (14., 7.7, .35),
 }
+
+
+# Gemeinsame Schnittstelle zum Zeilenplan. Godot schaut entlang -Z, die Straße liegt bei +Z.
+TUER_NAME = 'Tuer_Anker'
+
+
+def strassentuer(modul):
+    """Schwellenmitte (X, Tiefe). Im schmalsten Giebel liegt die Tür neben dem Fenster."""
+    if modul.startswith('eck_l'):
+        return 10.12, .35
+    x = {'g4_stroh': 1.89, 'g4_ziegel': 3.03243, 'g6_stroh': 3.87395}.get(modul, MASSE[modul][0] / 2)
+    return x, .51 if modul.startswith('t') else .36 if modul in ('g4_ziegel', 'g6_stroh', 'g6_ziegel') else .38
 
 
 def fix10(lod):
@@ -308,17 +320,16 @@ def bau(modul, lod, leicht):
     if lod == 2 and eck:
         return E.haus_lod2()
     marker = ANKER['f_'+modul+'_lod0'][1]
-    tueren = [Vector((x, -z, 0)) for a in marker if a['name'].startswith('Tuer_') for x, y, z in [a['translation']]]
+    tx, ty = strassentuer(modul)
     fenster = [Vector((x, -z, 0)) for a in marker if a['name'].startswith('Anker_Fenster')
                for x, y, z in [a['translation']] if y < 3.]
     x0, x1 = ein, w-ein
     y0, y1 = (.51, 7.49) if quer else (.38, 7.62)
-    if not quer and not eck:
-        for ort in tueren:
-            if ort.y < 1:
-                y0 = max(.36, ort.y)
-            if ort.y > 7:
-                y1 = min(7.64, ort.y)
+    if not eck:
+        y0 = ty
+        for a in marker:
+            if a['name'].startswith('Tuer_') and a['translation'][2] < -7:
+                y1 = min(7.64, -a['translation'][2])
     span = 7.76 if eck else 8.8 if quer else w
     rand = .50 if eck else y0+.4 if quer else ein
     hoehe = 3.08 if reet else 3.36
@@ -326,7 +337,7 @@ def bau(modul, lod, leicht):
     innen_first = first - (.76 if reet else Z.S['dick'] * math.hypot(1, tg))
     hoehe = innen_first - tg * (span/2-rand)
     if eck:
-        # Hof wie beim Ziegel-Eckhaus, Anker der Tür am westlichen Giebel.
+        # Hof wie beim Ziegel-Eckhaus, Eingang am vorderen Giebel.
         a, b = 6.24+rand, w-rand
         c, d = 6.30+rand*7.7/7.76, w-rand*7.7/7.76
         umriss = [(a,.35), (b,.35), (b,d), (.35,d), (.35,c), (a,c)]
@@ -351,7 +362,7 @@ def bau(modul, lod, leicht):
             continue
         def achsen(punkte):
             return sorted((p-o).dot(u) for p in punkte if abs((p-o).dot(eb.n())) < .65 and .66 < (p-o).dot(u) < b-.66)
-        tore = achsen(tueren)
+        tore = [tx - xx] if j == 0 else []
         oeff = [(s-.48,s+.48,0,2.15,'tuer') for s in tore]
         fa, fz = Z.fenster_hoehen(0., hoehe, True)
         felder = achsen(fenster)
@@ -610,9 +621,16 @@ def ziegelprofil(attrs, loops, lod):
 
 
 def export(obj, datei, lod, feld):
-    """Ein Netz, Materialgruppen, AO-UV und die unveränderten Transformationsknoten."""
+    """Schwelle, Vorplatz und Geometrie aller Stufen folgen derselben Tür."""
     name, anker = ANKER[datei.stem]
-    nodes = [dict(name=name, mesh=0)] + anker
+    modul = datei.stem[2:-5]
+    tx, ty = strassentuer(modul)
+    def behalten(a):
+        if a['name'].startswith(('Anker_Tuer', 'Tuer_')):
+            return False
+        x, y, z = a['translation']
+        return not (a['name'].startswith('Anker_Fenster') and y < 3 and z > -1 and abs(x - tx) < 1.14)
+    nodes = [dict(name=name, mesh=0)] + [a for a in anker if behalten(a)]
     prim = []
     doc = dict(asset=dict(version='2.0', generator='Reichsgilde · Zeilenbaukasten'),
                scene=0, scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes,
@@ -651,9 +669,18 @@ def export(obj, datei, lod, feld):
         achse = 2 if datei.name.startswith('f_t') else 0
         v = punkte[:,achse]
         breit = 8.8 if achse == 2 else MASSE[datei.stem[2:-5]][0]
-        v[:] = (v-v.min()) * breit / (v.max()-v.min()) - (8.4 if achse == 2 else 0.)
+        def skalieren(x):
+            return (x-v.min()) * breit / (v.max()-v.min()) - (8.4 if achse == 2 else 0.)
+        if achse == 2:
+            ty = float(-skalieren(-ty))
+        else:
+            tx = float(skalieren(tx))
+        v[:] = skalieren(v)
     if lod == 2 and 'eck_l_stroh' in datei.name:
         punkte[:,1] *= MASSE['eck_l_stroh'][1] / punkte[:,1].max()
+    nodes.extend([dict(name=TUER_NAME, translation=[tx, 0., -ty], rotation=[0, 1, 0, 0]),
+                  dict(name='Anker_Tuer', translation=[tx, .02, .2-ty], rotation=[0, 1, 0, 0])])
+    doc['scenes'][0]['nodes'] = list(range(len(nodes)))
     position = punkte[[l.vertex_index for l in mesh.loops]]
     normal = spiel(werte(mesh.corner_normals,'vector',3))
     uv = [werte(a.data,'uv',2) * [1,-1] + [0,1] for a in mesh.uv_layers]
@@ -672,6 +699,14 @@ def export(obj, datei, lod, feld):
             attrs.update(TEXCOORD_0=uv[0], TEXCOORD_1=versatz + uv[1]*skala)
             if nm in ('Stroh','Dachziegel'):
                 attrs['COLOR_0'] = werte(mesh.color_attributes['Col'].data,'color',4)
+        if lod == 2 and nm.startswith('Fuellhaus_'):
+            # Zwei Dreiecke im Wandmaterial, 2 cm vor dem groben Fernkörper.
+            p = [[tx + dx, y, .02-ty] for dx, y in ((-.48,0),(.48,0),(.48,2.15),(-.48,2.15))]
+            start = len(position)
+            attrs = dict(POSITION=np.vstack([position, p]),
+                         NORMAL=np.vstack([normal, [[0,0,1]] * 4]),
+                         COLOR_0=np.vstack([np.ones((start,4)), [[.31,.24,.18,1.]] * 4]))
+            loops = np.r_[loops, start + np.array([0,1,2,0,2,3])]
         if nm == 'Dachziegel' and lod < 2:
             attrs, loops = ziegelprofil(attrs, loops, lod)
         _, erste, index = np.unique(np.column_stack(list(attrs.values()))[loops].astype('f'), axis=0,

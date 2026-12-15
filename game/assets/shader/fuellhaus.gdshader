@@ -59,7 +59,8 @@ void fragment() {
 		tex.rgb = 1.18 * mix(tex.rgb, vec3(hell), 0.16);
 	} else if (sockel) {
 		tex.rgb = tex.rgb * 1.78 + vec3(0.012);
-	} else if (ao_vorhanden > 0.5) {
+	} else if (ao_vorhanden > 0.5 || (!ziegel_dach && stroh_dach < 0.5)) {
+		// In LOD2 liegen die zwei dunklen Türdreiecke direkt im Wandmaterial.
 		tex.rgb *= COLOR.rgb;
 	}
 	// Ein vorhandenes S2-Blatt für Wand und Ziegel. Reet und Fernstufe ohne Texturzugriff.
