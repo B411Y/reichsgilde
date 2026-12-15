@@ -147,122 +147,126 @@ void vertex() {
 	int strand = lod_bucket + (hair_vertex / verts_per_strand) * LOD_BUCKETS;
 	int gi = strand * verts_per_strand + hair_vertex % verts_per_strand;
 	float side = float(VERTEX_ID & 1) * 2.0 - 1.0;
-	int w = textureSize(positions, 0).x;
-	vec4 d = texelFetch(positions, ivec2(gi % w, gi / w), 0);
-	vec3 p = d.xyz;
+	vec3 p;
+	vec3 t;
 	v_drin = 0.0;
 	v_unter = 0.0;
-	vec3 t = unpack_tangent(d.w);
-	float vt0 = float(gi % verts_per_strand) / float(verts_per_strand - 1);
-	float mw = 1.0 - smoothstep(mitnahme_voll, mitnahme_ende, vt0);
-	p = mix(p, (kopf_delta * vec4(p, 1.0)).xyz, mw);
-	if (korrektur > 0.0) {
-		int kk = hair_vertex % verts_per_strand;
-		int gruppe = strand / folge_n;
-		vec3 wurzel_l = (kopf_welt_inv * kopf_delta * vec4(texelFetch(positions, ivec2((gi - kk) % w, (gi - kk) / w), 0).xyz, 1.0)).xyz;
-		if (wurzel_haut > 0.5) {
-			// Das Addon rundet auf volle Gruppen auf und wiederholt den letzten Guide.
-			ivec2 groesse = textureSize(wurzelbild, 0);
-			int g = min(gruppe, groesse.y - 1);
-			vec4 ruhe = texelFetch(wurzelbild, ivec2(0, g), 0);
-			// Unsichtbare Platzhalter im Schädelinneren bleiben dort.
-			if (ruhe.w > 0.0005) {
-				vec3 ziel = ruhe.xyz;
-				for (int s = 1; s < groesse.x; s++) {
-					if (hautwerte[s - 1] != 0.0) {
-						ziel += hautwerte[s - 1] * texelFetch(wurzelbild, ivec2(s, g), 0).xyz;
+	{
+		int w = textureSize(positions, 0).x;
+		vec4 d = texelFetch(positions, ivec2(gi % w, gi / w), 0);
+		p = d.xyz;
+		t = unpack_tangent(d.w);
+		float vt0 = float(gi % verts_per_strand) / float(verts_per_strand - 1);
+		float mw = 1.0 - smoothstep(mitnahme_voll, mitnahme_ende, vt0);
+		p = mix(p, (kopf_delta * vec4(p, 1.0)).xyz, mw);
+		if (korrektur > 0.0) {
+			int kk = hair_vertex % verts_per_strand;
+			int gruppe = strand / folge_n;
+			vec3 wurzel_l = (kopf_welt_inv * kopf_delta * vec4(texelFetch(positions, ivec2((gi - kk) % w, (gi - kk) / w), 0).xyz, 1.0)).xyz;
+			if (wurzel_haut > 0.5) {
+				// Das Addon rundet auf volle Gruppen auf und wiederholt den letzten Guide.
+				ivec2 groesse = textureSize(wurzelbild, 0);
+				int g = min(gruppe, groesse.y - 1);
+				vec4 ruhe = texelFetch(wurzelbild, ivec2(0, g), 0);
+				// Unsichtbare Platzhalter im Schädelinneren bleiben dort.
+				if (ruhe.w > 0.0005) {
+					vec3 ziel = ruhe.xyz;
+					for (int s = 1; s < groesse.x; s++) {
+						if (hautwerte[s - 1] != 0.0) {
+							ziel += hautwerte[s - 1] * texelFetch(wurzelbild, ivec2(s, g), 0).xyz;
+						}
 					}
-				}
-				// Nur den Restfehler nach Knochen und Kopftakt ausgleichen. Am Ansatz
-				// treffen auch Folgehaare die Haut, dann entfaltet sich der Fächer.
-				int id = gruppe * folge_n * verts_per_strand;
-				vec3 leit = (kopf_welt_inv * kopf_delta * vec4(texelFetch(positions, ivec2(id % w, id / w), 0).xyz, 1.0)).xyz;
-				vec3 basis = mix(wurzel_l, leit, smoothstep(0.0, 3.0, float(kk)));
-				float frei = smoothstep(0.012, 0.100, vt0 * ruhe.w) * (1.0 - starr);
-				p += mat3(kopf_welt) * ((ziel - basis) * (1.0 - frei));
-				wurzel_l = ziel;
-			}
-		}
-		if (kk >= 2) {
-			vec3 pl = (kopf_welt_inv * vec4(p, 1.0)).xyz;
-			vec3 dl = vec3(0.0);
-			float ab = smoothstep(0.0, 1.5, float(kk));
-			int guide = min(gruppe, textureSize(anker, 0).y - 1);
-			float bester = 0.0;
-			vec3 beste = vec3(0.0);
-			for (int c = 0; c < kand_n; c++) {
-				vec4 a0 = texelFetch(anker, ivec2(12 * kk + 2 * c, guide), 0);
-				vec4 a1 = texelFetch(anker, ivec2(12 * kk + 2 * c + 1, guide), 0);
-				if (a1.w > 0.5) {
-					vec3 pa = netzpunkt(int(a0.x));
-					vec3 pb = netzpunkt(int(a0.y));
-					vec3 pc = netzpunkt(int(a0.z));
-					vec3 n0 = cross(pb - pa, pc - pa);
-					vec3 sn = normalize(n0) * a0.w;
-					float hh = dot(pl - pa, sn);
-					vec3 e0 = pb - pa;
-					vec3 e1 = pc - pa;
-					vec3 e2 = pl - sn * hh - pa;
-					float d00 = dot(e0, e0);
-					float d01 = dot(e0, e1);
-					float d11 = dot(e1, e1);
-					float d20 = dot(e2, e0);
-					float d21 = dot(e2, e1);
-					float den = d00 * d11 - d01 * d01;
-					float bv = (d11 * d20 - d01 * d21) / den;
-					float bw = (d00 * d21 - d01 * d20) / den;
-					float bu = 1.0 - bv - bw;
-					float drin = smoothstep(-1.2, -0.3, min(min(bu, bv), bw));
-					float schub = max(klar_min - hh, 0.0) * drin * (1.0 - smoothstep(0.015, 0.030, -hh));
-					if (schub > bester) {
-						bester = schub;
-						beste = sn;
-					}
+					// Nur den Restfehler nach Knochen und Kopftakt ausgleichen. Am Ansatz
+					// treffen auch Folgehaare die Haut, dann entfaltet sich der Fächer.
+					int id = gruppe * folge_n * verts_per_strand;
+					vec3 leit = (kopf_welt_inv * kopf_delta * vec4(texelFetch(positions, ivec2(id % w, id / w), 0).xyz, 1.0)).xyz;
+					vec3 basis = mix(wurzel_l, leit, smoothstep(0.0, 3.0, float(kk)));
+					float frei = smoothstep(0.012, 0.100, vt0 * ruhe.w) * (1.0 - starr);
+					p += mat3(kopf_welt) * ((ziel - basis) * (1.0 - frei));
+					wurzel_l = ziel;
 				}
 			}
-			dl += beste * min(bester, max_schub) * ab * korrektur;
-			// Mundoeffnung: Haarpunkte hinter der Lippenebene innerhalb der Oeffnung werden auf die Lippenebene gehoben
-			vec3 q = pl + dl;
-			vec2 e = (q.xy - mund.xy) / mund.zw;
-			float innen = 1.0 - smoothstep(0.85, 1.0, length(e));
-			float hinter = mund_z + 0.0004 - q.z;
-			if (hinter > 0.0 && hinter < 0.03) {
-				dl.z += hinter * innen * mund_an * ab * korrektur;
+			if (kk >= 2) {
+				vec3 pl = (kopf_welt_inv * vec4(p, 1.0)).xyz;
+				vec3 dl = vec3(0.0);
+				float ab = smoothstep(0.0, 1.5, float(kk));
+				int guide = min(gruppe, textureSize(anker, 0).y - 1);
+				float bester = 0.0;
+				vec3 beste = vec3(0.0);
+				for (int c = 0; c < kand_n; c++) {
+					vec4 a0 = texelFetch(anker, ivec2(12 * kk + 2 * c, guide), 0);
+					vec4 a1 = texelFetch(anker, ivec2(12 * kk + 2 * c + 1, guide), 0);
+					if (a1.w > 0.5) {
+						vec3 pa = netzpunkt(int(a0.x));
+						vec3 pb = netzpunkt(int(a0.y));
+						vec3 pc = netzpunkt(int(a0.z));
+						vec3 n0 = cross(pb - pa, pc - pa);
+						vec3 sn = normalize(n0) * a0.w;
+						float hh = dot(pl - pa, sn);
+						vec3 e0 = pb - pa;
+						vec3 e1 = pc - pa;
+						vec3 e2 = pl - sn * hh - pa;
+						float d00 = dot(e0, e0);
+						float d01 = dot(e0, e1);
+						float d11 = dot(e1, e1);
+						float d20 = dot(e2, e0);
+						float d21 = dot(e2, e1);
+						float den = d00 * d11 - d01 * d01;
+						float bv = (d11 * d20 - d01 * d21) / den;
+						float bw = (d00 * d21 - d01 * d20) / den;
+						float bu = 1.0 - bv - bw;
+						float drin = smoothstep(-1.2, -0.3, min(min(bu, bv), bw));
+						float schub = max(klar_min - hh, 0.0) * drin * (1.0 - smoothstep(0.015, 0.030, -hh));
+						if (schub > bester) {
+							bester = schub;
+							beste = sn;
+						}
+					}
+				}
+				dl += beste * min(bester, max_schub) * ab * korrektur;
+				// Mundoeffnung: Haarpunkte hinter der Lippenebene innerhalb der Oeffnung werden auf die Lippenebene gehoben
+				vec3 q = pl + dl;
+				vec2 e = (q.xy - mund.xy) / mund.zw;
+				float innen = 1.0 - smoothstep(0.85, 1.0, length(e));
+				float hinter = mund_z + 0.0004 - q.z;
+				if (hinter > 0.0 && hinter < 0.03) {
+					dl.z += hinter * innen * mund_an * ab * korrektur;
+				}
+				// Test 33: Mundoeffnung als Hindernis fuer alle Straehnen: Punkte vor der Oeffnung werden in y ueber/unter den Lippenrand geschoben
+				vec3 q3 = pl + dl;
+				// Test 37: echte Sperre fuer ALLE Straehnen, deren Wurzel unter der Unterlippe sitzt (Haupt, Uebergang, Kinn) sowie Schnurrbart/Kinn/Wange: kein Haar vor Zaehnen oder Mundoeffnung
+				float unten = step(wurzel_l.y, mund.y) * (1.0 - starr);
+				float unter_lippe = unten;
+				float rand_y = mund.w + mix(0.0015, 0.0055, unten);      // unten grosszuegiger (Unterzaehne reichen unter den Mundring)
+				vec2 e3 = (q3.xy - mund.xy) / vec2(mund.z + 0.0030, rand_y);
+				float seitlich = 1.0 - smoothstep(mund.z - 0.004, mund.z + 0.002, abs(wurzel_l.x - mund.x));      // Wurzeln seitlich ausserhalb der Oeffnung: nicht ueber die Oeffnung ziehen (Geisterlinien)
+				float f3 = (1.0 - starr) * max(step(0.5, schnurr_hoch) * seitlich, unter_lippe) * (1.0 - smoothstep(0.90, 1.15, length(e3))) * smoothstep(0.0032, 0.0045, mund.w) * smoothstep(mund_z - 0.008, mund_z - 0.002, q3.z);
+				float ziel_y = mund.y + (unten > 0.5 ? -1.0 : 1.0) * (rand_y + (unten > 0.5 ? 0.0010 : 0.0));
+				dl.y += (ziel_y - q3.y) * f3 * ab * korrektur;
+				v_unter = unter_lippe;
+				p += mat3(kopf_welt) * dl;
 			}
-			// Test 33: Mundoeffnung als Hindernis fuer alle Straehnen: Punkte vor der Oeffnung werden in y ueber/unter den Lippenrand geschoben
-			vec3 q3 = pl + dl;
-			// Test 37: echte Sperre fuer ALLE Straehnen, deren Wurzel unter der Unterlippe sitzt (Haupt, Uebergang, Kinn) sowie Schnurrbart/Kinn/Wange: kein Haar vor Zaehnen oder Mundoeffnung
-			float unten = step(wurzel_l.y, mund.y) * (1.0 - starr);
-			float unter_lippe = unten;
-			float rand_y = mund.w + mix(0.0015, 0.0055, unten);      // unten grosszuegiger (Unterzaehne reichen unter den Mundring)
-			vec2 e3 = (q3.xy - mund.xy) / vec2(mund.z + 0.0030, rand_y);
-			float seitlich = 1.0 - smoothstep(mund.z - 0.004, mund.z + 0.002, abs(wurzel_l.x - mund.x));      // Wurzeln seitlich ausserhalb der Oeffnung: nicht ueber die Oeffnung ziehen (Geisterlinien)
-			float f3 = (1.0 - starr) * max(step(0.5, schnurr_hoch) * seitlich, unter_lippe) * (1.0 - smoothstep(0.90, 1.15, length(e3))) * smoothstep(0.0032, 0.0045, mund.w) * smoothstep(mund_z - 0.008, mund_z - 0.002, q3.z);
-			float ziel_y = mund.y + (unten > 0.5 ? -1.0 : 1.0) * (rand_y + (unten > 0.5 ? 0.0010 : 0.0));
-			dl.y += (ziel_y - q3.y) * f3 * ab * korrektur;
-			v_unter = unter_lippe;
-			p += mat3(kopf_welt) * dl;
 		}
-	}
-	if (band_n > 0) {
-		vec3 pb2 = (kopf_welt_inv * vec4(p, 1.0)).xyz;
-		int bn = 0;
-		if (band_n > 1 && distance(pb2.xz, band_mitte[1].xz) < distance(pb2.xz, band_mitte[0].xz)) {
-			bn = 1;
-		}
-		vec3 rb = pb2 - band_mitte[bn];
-		if (rb.y < 0.020 && rb.y > -0.030) {
-			float xm = max(rb.y - 0.002, 0.0) * 1000.0;      // mm ueber der Bandoberkante
-			float frei = 0.96 + 0.09 * xm + 0.004 * xm * xm;      // Huellkurve des Trichters in Ruhe (gemessen am Bezugskopf, in Buendel-Halbachsen)
-			float eb = length(rb.xz / band_achsen);
-			if (eb > frei) {
-				float fb = mix(1.0, frei / eb, 1.0 - smoothstep(0.016, 0.020, rb.y));
-				pb2.xz = band_mitte[bn].xz + rb.xz * fb;
-				p = (kopf_welt * vec4(pb2, 1.0)).xyz;
+		if (band_n > 0) {
+			vec3 pb2 = (kopf_welt_inv * vec4(p, 1.0)).xyz;
+			int bn = 0;
+			if (band_n > 1 && distance(pb2.xz, band_mitte[1].xz) < distance(pb2.xz, band_mitte[0].xz)) {
+				bn = 1;
+			}
+			vec3 rb = pb2 - band_mitte[bn];
+			if (rb.y < 0.020 && rb.y > -0.030) {
+				float xm = max(rb.y - 0.002, 0.0) * 1000.0;      // mm ueber der Bandoberkante
+				float frei = 0.96 + 0.09 * xm + 0.004 * xm * xm;      // Huellkurve des Trichters in Ruhe (gemessen am Bezugskopf, in Buendel-Halbachsen)
+				float eb = length(rb.xz / band_achsen);
+				if (eb > frei) {
+					float fb = mix(1.0, frei / eb, 1.0 - smoothstep(0.016, 0.020, rb.y));
+					pb2.xz = band_mitte[bn].xz + rb.xz * fb;
+					p = (kopf_welt * vec4(pb2, 1.0)).xyz;
+				}
 			}
 		}
+		t = normalize(mix(t, mat3(kopf_delta) * t, mw));
 	}
-	t = normalize(mix(t, mat3(kopf_delta) * t, mw));
 
 	// Nur die halsnahen Haare folgen der Haut am Übergang. Außen und an den Spitzen
 	// wirkt weiter die Simulation. Bei ruhigem Kopf ist die Korrektur null.

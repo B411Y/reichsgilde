@@ -74,6 +74,7 @@ var _k27_formtex: ImageTexture
 var _k27_mu := Vector4(0.0, -0.028, 0.02, 0.005)
 var _k27_mz := 0.105
 var _bereit := false
+var _editor_41d := false
 var _letzt_us := 0
 var _wurzel_hist := {}
 var _acc_physik := 0.0
@@ -86,6 +87,7 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 		return false
 	_daten = daten
 	_rezept = rezept
+	_editor_41d = rezept.has("editor_lod") and get_viewport().has_meta("kopfeditor")
 	_ordner = String(daten["ordner"])
 	_kopf_mi = kopf_mi
 	_farbe = farbe
@@ -108,10 +110,13 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 			var idx := _kopf_mi.find_blend_shape_by_name(form)
 			if idx >= 0:
 				_form_index[form] = idx
-	_gk = _gesichtsknochen_bauen(_sim_halter)
+	if not _daten.get("zwergin", false):
+		_gk = _gesichtsknochen_bauen(_sim_halter)
 	_kopfdaten_laden()
 	_haut_laden()
 	_decal_bauen()
+	if _daten.get("zwergin", false):
+		return _zwergin_bauen()
 	var zahl := 0
 	for teil in TEILE:
 		var tfx := _entpacken(String(rezept["dateimuster"]).replace("{teil}", teil))
@@ -132,12 +137,121 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 	print("[haar] Bart gebaut: ", rezept.get("name", ""), " Teile=", zahl, " Zopfketten=", _zk.size(), " Skala=", global_transform.basis.get_scale())
 	return true
 
+# Die Zwerginnen haben einen gemeinsamen Hauptteil pro Form. Eine Zeile des
+# Ankerbilds speichert Hautdreieck und baryzentrische Gewichte jeder Wurzel.
+var _bart_formen := PackedInt32Array()
+var _bart_gewichte := PackedFloat32Array()
+
+func _zwergin_bauen() -> bool:
+	if _kopf_mi == null or _k27_formtex == null:
+		return false
+	var teil := String(_rezept["dateimuster"]).replace("{teil}", "haupt")
+	var tfx := _entpacken(teil)
+	var ankerpfad := _entpacken(teil.replace(".tfx", ".anker"))
+	if tfx == "" or ankerpfad == "" or _entpacken(teil.replace(".tfx", ".tfxbone")) == "":
+		return false
+	var roh := FileAccess.get_file_as_bytes(ankerpfad)
+	var n := int(roh.size() / 32)
+	if n == 0 or roh.size() != n * 32:
+		return false
+	var quelle := FileAccess.open(tfx, FileAccess.READ)
+	if quelle == null or quelle.get_length() < 160 or n > 8192:
+		return false
+	quelle.seek(4)
+	if quelle.get_32() != n or quelle.get_32() != 32:
+		return false
+	var anker := ImageTexture.create_from_image(Image.create_from_data(2, n, false, Image.FORMAT_RGBAF, roh))
+	var kurz := String(_rezept["profil"]) == "zwergin_flaum"
+	for form in _daten["formen"]:
+		_bart_formen.append(_kopf_mi.find_blend_shape_by_name(String(form)))
+	if _bart_formen.size() != 16:
+		return false
+	_bart_gewichte.resize(16)
+	if not _band_bauen(String(_rezept["profil"]), tfx, anker, 0.00042 if kurz else 0.00067):
+		return false
+	_decal_mat.set_shader_parameter("staerke", 0.56 if kurz else 0.82)
+	farbe_setzen(_farbe)
+	set_physics_process(false)
+	_bereit = true
+	return true
+
+func _bartformen_folgen() -> void:
+	var neu := false
+	for i in _bart_formen.size():
+		var idx := _bart_formen[i]
+		var wert := _kopf_mi.get_blend_shape_value(idx) if idx >= 0 else 0.0
+		if _bart_gewichte[i] != wert:
+			_bart_gewichte[i] = wert
+			neu = true
+	if neu:
+		(_haar_mats[0] as ShaderMaterial).set_shader_parameter("formw", _bart_gewichte)
+
+func _band_bauen(form: String, tfx: String, anker: ImageTexture, radius: float) -> bool:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shader/haar_band.gdshader")
+	mat.set_shader_parameter("fiber_radius", radius)
+	mat.set_shader_parameter("kinnanker", anker != null)
+	if anker != null:
+		mat.set_shader_parameter("anker", anker)
+		mat.set_shader_parameter("formtex", _k27_formtex)
+		mat.set_shader_parameter("formw", _bart_gewichte)
+	_haar_mats.append(mat)
+	var regler: Node = load("res://scripts/HaarBartPhysik.cs").new()
+	add_child(regler)
+	if not regler.call("Einrichten", _sim_halter, mat, form, tfx):
+		return false
+	_haare.append(regler)
+	set_physics_process(false)
+	return true
+
+## Eigene Instanz für Kopfhaar. Der Bart behält sein Overlay und seine eigene Farbe.
+var _skalp: Material
+var _ansatz: ShaderMaterial
+
+func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, haut: Material, farbe: Color) -> bool:
+	if haut == null or not ClassDB.class_exists("TressFXHair"):
+		return false
+	_ordner = ordner
+	_cache = cache
+	var tfx := cache + "/" + form + ".tfx"
+	var bindung := _entpacken(form + ".tfxbone")
+	var ankerpfad := cache + "/" + form + ".anker"
+	var decal := load(ordner + form + ".png") as Texture2D
+	if tfx == "" or bindung == "" or ankerpfad == "" or decal == null or _entpacken(skalp) == "":
+		return false
+	var d := FileAccess.open(ankerpfad, FileAccess.READ)
+	if d == null or d.get_length() == 0 or d.get_length() % 32 != 0:
+		return false
+	var n := int(d.get_length() / 32)
+	# HaarAnpassung hat die Wurzeln bereits in die TFX-Ruheform eingepasst.
+	if n > 8192:
+		return false
+	_sim_halter = Node3D.new()
+	_sim_halter.top_level = true
+	add_child(_sim_halter)
+	_sim_halter.global_transform = global_transform
+	if not _band_bauen(form, tfx, null, 0.00094):
+		return false
+	set_process(false)
+	set_physics_process(false)
+	_skalp = haut
+	_ansatz = ShaderMaterial.new()
+	_ansatz.shader = load("res://assets/shader/haar_ansatz.gdshader")
+	_ansatz.set_shader_parameter("ansatz", decal)
+	_ansatz.next_pass = haut.next_pass
+	haut.next_pass = _ansatz
+	farbe_setzen(farbe)
+	_bereit = true
+	return true
+
 func farbe_setzen(farbe: Color) -> void:
 	_farbe = farbe
 	# Ein Color kann als 3D-Materialparameter nochmals linearisiert werden. Der vec4 bekommt
 	# die Zahlen direkt, auch beim Wechsel zwischen Material- und Instanzparameter.
 	var rgb := farbe.srgb_to_linear()
 	var lin := Vector4(rgb.r, rgb.g, rgb.b, rgb.a)
+	if _ansatz != null:
+		_ansatz.set_shader_parameter(HAARFARBE, lin)
 	# TressFXHair ist ein Node3D, kein GeometryInstance3D: der Instanzparameter geht dort nicht. Darum hat jeder Bart ein eigenes Strähnen-Shader-Objekt,
 	# in dem `haarfarbe` ein gewöhnlicher Parameter ist (siehe _strand_shader); die übrigen Netze (Haut-Decal, Zöpfe) nehmen den Instanzparameter.
 	for m in _haar_mats:
@@ -166,6 +280,8 @@ func haar_anzahl() -> int:
 	return _haare.size()
 
 func _exit_tree() -> void:
+	if _skalp != null and _skalp.next_pass == _ansatz:
+		_skalp.next_pass = _ansatz.next_pass
 	if _kopf_mi != null and is_instance_valid(_kopf_mi):
 		_kopf_mi.material_overlay = null
 		_kopf_mi.set_instance_shader_parameter("hals_bart", false)
@@ -204,13 +320,16 @@ func _gesichtsknochen_bauen(eltern: Node3D) -> Skeleton3D:
 	var daten := _json(String(_daten["knochen"]), true)
 	if daten.is_empty():
 		return null
+	return _skelett_bauen(daten["knochen"], eltern)
+
+func _skelett_bauen(knochen: Array, eltern: Node3D) -> Skeleton3D:
 	var skel := Skeleton3D.new()
 	skel.name = "Gesichtsknochen"
 	eltern.add_child(skel)
 	skel.add_bone("BK_Kopf")
 	skel.set_bone_rest(0, Transform3D(Basis.IDENTITY, Vector3.ZERO))
 	skel.set_bone_pose_position(0, Vector3.ZERO)
-	for b in daten["knochen"]:
+	for b in knochen:
 		var idx := skel.get_bone_count()
 		skel.add_bone(String(b["name"]))
 		var a: Array = b["anker"]
@@ -236,6 +355,7 @@ func _gesichtsknochen_bauen(eltern: Node3D) -> Skeleton3D:
 	arr[Mesh.ARRAY_WEIGHTS] = PackedFloat32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0])
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	mi.mesh = am
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	skel.add_child(mi)
 	mi.skeleton = mi.get_path_to(skel)
 	mi.skin = skel.create_skin_from_rest_transforms()
@@ -554,7 +674,78 @@ func _bart_bauen(teil: String, tfx: String) -> void:
 	_wurzeln_setzen(tfx, mat0)
 	if teil == "kotelette" or teil == "kinn" or teil == "wange":
 		_anker_setzen(h, mat0)
+	if _editor_41d:
+		_vollbart_stufe(h, teil, mat0)
 	_haare.append(h)
+
+# Nur für die Vorschau des 41d. Ein Bit je globaler TressFX-Strähne.
+# Die vier Teilnetze benutzen VERTEX_ID und lod_bucket als Adresse in der
+# Positionstextur. Nur die Indexliste kürzen, niemals die Punkte umnummerieren.
+func _vollbart_stufe(haar: Node3D, teil: String, mat: ShaderMaterial) -> void:
+	var maske := Marshalls.base64_to_raw(String(_rezept["editor_lod"].get(teil, "")))
+	var datei := FileAccess.open(String(haar.get("tfx_path")), FileAccess.READ)
+	if datei == null or datei.get_length() < 160:
+		return
+	datei.seek(4)
+	var leit := datei.get_32()
+	var punkte := datei.get_32()
+	var gruppe := int(haar.get("num_follow_hairs")) + 1
+	var zahl := (leit - leit % 64 + 64) * gruppe
+	if punkte != 16 or maske.size() * 8 != zahl:
+		push_warning("[haar] 41d: unerwartete Daten für " + teil)
+		return
+	# Hauptteil, Übergang und Schnauzer haben keine Ankerdatei. Die
+	# Mundkorrektur bleibt aktiv, die Suche im leeren Ankerbild entfällt.
+	if teil in ["haupt", "uebergang", "schnauzer"]:
+		mat.set_shader_parameter("kand_n", 0)
+	var neu := {}
+	for kind in haar.get_children(true):
+		var mi := kind as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.mesh.get_surface_count() != 1:
+			return
+		var b := int(mi.get_instance_shader_parameter("lod_bucket"))
+		var daten := mi.mesh.surface_get_arrays(0)
+		var alt: PackedInt32Array = daten[Mesh.ARRAY_INDEX]
+		var je := 6 * (punkte - 1)
+		if b < 0 or b >= 4 or alt.size() * 4 != zahl * je:
+			return
+		var index := PackedInt32Array()
+		for i in range(b, zahl, 4):
+			if (maske[i >> 3] & (1 << (i & 7))) == 0:
+				continue
+			var ab := (i >> 2) * je
+			index.append_array(alt.slice(ab, ab + je))
+		if index.is_empty():
+			return
+		daten[Mesh.ARRAY_INDEX] = index
+		var band := ArrayMesh.new()
+		band.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, daten)
+		neu[mi] = band
+	if neu.size() == 4:
+		for mi in neu:
+			mi.mesh = neu[mi]
+
+# Nach dem Ausschwingen bleibt die letzte Simulationstextur stehen.
+# Zöpfe, Farbwechsel und Skinning laufen unabhängig weiter.
+var _ruhe_41d := 0.0
+var _pose_41d := Transform3D.IDENTITY
+var _schlaeft_41d := false
+
+func _vollbart_takt(dt: float) -> void:
+	if _pose_41d != global_transform:
+		_pose_41d = global_transform
+		_ruhe_41d = 0.0
+	else:
+		_ruhe_41d += minf(dt, 4.0 * TAKT)
+	var pause := _ruhe_41d >= 2.0
+	if _schlaeft_41d == pause:
+		return
+	_schlaeft_41d = pause
+	for haar in _haare:
+		haar.set_process(not pause)
+	for k in [_koll_hals, _koll_huelle]:
+		if k != null:
+			k.set_process(not pause)
 
 func _anker_setzen(h: Node, m: ShaderMaterial) -> void:
 	var pfad := String(h.get("tfx_path")).replace(".tfx", ".anker")
@@ -564,6 +755,15 @@ func _anker_setzen(h: Node, m: ShaderMaterial) -> void:
 	var n := d.get_32()
 	var vps := d.get_32()
 	var roh := d.get_buffer(n * vps * 192)
+	if _editor_41d and n > 0 and vps == 16 and roh.size() == n * vps * 192:
+		# TressFX wiederholt die letzte Leitsträhne bis zur nächsten 64er-Grenze.
+		# Einige ihrer Folgehaare bilden die Außenkante. Nur die zusätzlichen
+		# Texturzeilen erhalten eine Kopie des zugehörigen letzten Hautankers.
+		var letzte := roh.slice((n - 1) * vps * 192)
+		var zusatz := 64 - (n % 64)
+		for i in zusatz:
+			roh.append_array(letzte)
+		n += zusatz
 	m.set_shader_parameter("anker", ImageTexture.create_from_image(Image.create_from_data(12 * vps, n, false, Image.FORMAT_RGBAF, roh)))
 	m.set_shader_parameter("kand_n", 6)
 	var teil := String(h.get_meta("teil", ""))
@@ -792,10 +992,15 @@ func _zopf_wurzeln_nachfuehren() -> void:
 func _process(dt: float) -> void:
 	if not _bereit:
 		return
+	if not _bart_formen.is_empty():
+		_bartformen_folgen()
+		return
 	_mimik_nachfuehren()
 	var jetzt := Time.get_ticks_usec()
 	var echt := clampf(float(jetzt - _letzt_us) / 1.0e6, 0.0001, 0.25) if _letzt_us > 0 else 1.0 / 60.0
 	_letzt_us = jetzt
+	if _editor_41d:
+		_vollbart_takt(dt)
 	_hals_nachfuehren()
 	# Takt mitzählen wie das Addon: nur in einem Takt-Bild rechnet die Simulation; der Sim-Halter tastet den Kopf nur dann ab, dazwischen schiebt der Shader
 	# (kopf_delta) den Haaransatz mit dem Kopf mit. Sonst schwebt der Bart bei hoher Bildrate von der Haut weg.
