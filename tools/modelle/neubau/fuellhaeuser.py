@@ -38,8 +38,12 @@ MASSE = {
 }
 
 
-# Gemeinsame Schnittstelle zum Zeilenplan. Godot schaut entlang -Z, die Straße liegt bei +Z.
-TUER_NAME = 'Tuer_Anker'
+def tuer_paar(modul, x, tiefe):
+    # Die Außenseite ergibt sich aus dem Weg von der Schwelle zum Vorplatz.
+    # Beim T8 Ziegel trägt der Zugang der breiten Fassade im NAS-Prüfer die Nummer 3.
+    suffix = '_3' if modul == 't8_ziegel' else ''
+    return (dict(name='Tuer_' + modul + suffix, translation=[x, 0., -tiefe], rotation=[0, 1, 0, 0]),
+            dict(name='Anker_Tuer' + suffix, translation=[x, .02, .2-tiefe], rotation=[0, 1, 0, 0]))
 
 
 def strassentuer(modul):
@@ -678,8 +682,7 @@ def export(obj, datei, lod, feld):
         v[:] = skalieren(v)
     if lod == 2 and 'eck_l_stroh' in datei.name:
         punkte[:,1] *= MASSE['eck_l_stroh'][1] / punkte[:,1].max()
-    nodes.extend([dict(name=TUER_NAME, translation=[tx, 0., -ty], rotation=[0, 1, 0, 0]),
-                  dict(name='Anker_Tuer', translation=[tx, .02, .2-ty], rotation=[0, 1, 0, 0])])
+    nodes.extend(tuer_paar(modul, tx, ty))
     doc['scenes'][0]['nodes'] = list(range(len(nodes)))
     position = punkte[[l.vertex_index for l in mesh.loops]]
     normal = spiel(werte(mesh.corner_normals,'vector',3))

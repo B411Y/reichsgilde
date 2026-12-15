@@ -17,7 +17,7 @@ namespace Reichsgilde;
 ///
 /// Fenster: Stufe 0 und 1 tragen das Material „Fenster“ der Wohnhäuser (Nachtlicht, <see cref="FensterStoff"/>). Brand und Ruß wie bei jedem Modell
 /// (<see cref="ModellEinsetzen"/>: Dachmaterial „Stroh“ bzw. „Dachziegel“ im Ruß, Fenster und Dach für die Flammen); Schornsteine rauchen über „Anker_Schornstein“.
-/// Der Boden-AO (zweite UV-Ebene) liegt im gemeinsamen Atlas feld_ao.png. Türen: alle Knoten „Anker_Tuer…“ (<see cref="Fuellhaus.Tueren"/>); die Häuser sind nicht
+/// Der Boden-AO (zweite UV-Ebene) liegt im gemeinsamen Atlas feld_ao.png. Türen: Paare aus Schwelle und Vorplatz (<see cref="Fuellhaus.Tueren"/>); die Häuser sind nicht
 /// betretbar (keine Klickfläche, kein Platz im Kern, kein Weg zur Tür). Schnee im Winter: alle Flächen außer „Fenster“ tragen <c>fuellhaus.gdshader</c> (<see cref="FuellStoffBauen"/>: Albedo, AO auf UV2, Wetter der Zeilenhäuser).
 /// Startoptionen: <c>--fuelltest=1</c> (jede Kulisse ein Füllhaus, zum Messen), <c>--fuellhaeuser=0</c> (keine Füllhäuser), <c>--brand=fuellhaus</c> (das erste brennt).
 /// </summary>
@@ -31,8 +31,37 @@ public partial class Stadtansicht
     /// <summary>Ego- und freie Kamera: bis so viele Meter Abstand die Stufe 0, danach bis <see cref="ZeilenFernAbstand"/> die Stufe 1, dann Stufe 2.</summary>
     private const float FuellNah = 60f;
 
-    /// <summary>Ein Füllhaus: Knoten, die drei Stufen und die Türen (beliebig viele „Anker_Tuer…“, später Mietshaus-Reihen).</summary>
-    private sealed record Fuellhaus(Node3D Wurzel, Node3D Stufe0, Node3D? Stufe1, Node3D? Stufe2, IReadOnlyList<Node3D> Tueren);
+    private sealed record FuellEingang(Node3D Schwelle, Node3D Vorplatz, Vector3 AussenLokal);
+    private sealed record Fuellhaus(Node3D Wurzel, Node3D Stufe0, Node3D? Stufe1, Node3D? Stufe2, IReadOnlyList<FuellEingang> Tueren);
+
+    // Beide Knoten liegen im selben Modellrahmen. Die 2 cm Höhe des Vorplatzes
+    // bleiben bei der Bestimmung der Straßenrichtung außer Betracht.
+    private static List<FuellEingang> FuellEingaenge(Node3D wurzel, string modul)
+    {
+        const string prefix = "Anker_Tuer";
+        var liste = new List<FuellEingang>();
+        foreach (var a in wurzel.FindChildren(prefix + "*", nameof(Node3D), true, false).OfType<Node3D>())
+        {
+            var suffix = a.Name.ToString()[prefix.Length..];
+            var name = "Tuer_" + modul[2..] + suffix;
+            var schwelle = a.GetParent().GetNodeOrNull<Node3D>(name);
+            if (schwelle is null)
+            {
+                GD.PushWarning($"[fuellhaus] {name} fehlt zu {a.Name}");
+                continue;
+            }
+            var richtung = a.Position - schwelle.Position;
+            richtung.Y = 0;
+            if (richtung.IsZeroApprox())
+            {
+                GD.PushWarning($"[fuellhaus] {name} ohne Außenrichtung");
+                continue;
+            }
+            liste.Add(new FuellEingang(schwelle, a, richtung.Normalized()));
+        }
+        if (liste.Count == 0) GD.PushWarning($"[fuellhaus] {modul} ohne gültigen Hauseingang");
+        return liste;
+    }
 
     // Eine Variante pro tatsächlich benutzter Kombination. Keine Veränderung
     // der geteilten GLB und keine zusätzlichen Materialgruppen.
@@ -126,7 +155,7 @@ public partial class Stadtansicht
         }
         var stufe1 = Leicht(1, true);
         var stufe2 = Leicht(2, false);
-        var tueren = stufe0.Wurzel.FindChildren("Anker_Tuer*", nameof(Node3D), true, false).OfType<Node3D>().ToList();
+        var tueren = FuellEingaenge(stufe0.Wurzel, art.Modul);
         if (!_fuellhaeuser.TryGetValue(abschnitt, out var liste)) _fuellhaeuser[abschnitt] = liste = new List<Fuellhaus>();
         liste.Add(new Fuellhaus(wurzel, stufe0.Wurzel, stufe1, stufe2, tueren));
         _fuellStufe = -1; // im nächsten Bild für das neue Haus setzen
