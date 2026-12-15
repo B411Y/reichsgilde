@@ -8,11 +8,12 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "res://assets/shader/wetter.gdshaderinc"
+uniform bool halmsaum = false;
+#define S7_REET
 #include "res://assets/shader/fremd/auflage.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform bool halmsaum = false;
 uniform float normal_staerke = 0.0;
 uniform float rauheit = 0.95;
 uniform float vertex_tint = 0.0;                         // 1: COLOR.rgb tönt die Albedo (Holzbretter der Fassung v3b); 0: COLOR ignorieren (ältere Dateien ohne Farben)

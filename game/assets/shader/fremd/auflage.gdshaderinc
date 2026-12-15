@@ -49,13 +49,23 @@ vec2 s7_schicht(inout vec3 farbe, inout float rau, inout vec3 schimmer, vec3 p, 
 	float feld = w_rausch(p.xz * 0.37 + p.y * vec2(0.15, -0.21));
 	float fleck = 0.65 * pinsel + 0.35 * feld;
 	float oben = smoothstep(0.12, 0.72, n.y);
-	float polster = smoothstep(0.34, 0.74, fleck) * bewuchs;
+	float polster = smoothstep(0.34, 0.74, fleck);
 	if (bauwerk) {
 		// In Fugen wachsen die Polster weiter in die hellen Zwischenräume. Der Fugenschatten bleibt.
 		float rille = s7_fugenmoos * moosfuge;
 		polster = smoothstep(0.25, 0.72, fleck + 0.38 * rille) * (1.0 - s7_fugenmoos + rille);
 	}
-	polster *= oben * s7_auftrag.x;
+	polster *= bewuchs * oben * s7_auftrag.x;
+#ifdef S7_REET
+	// Zwischen den Polstern bleibt das Reet vollständig frei. Die Halme
+	// brechen nur den Rand auf. Bei voller Schneedecke gilt das bisherige Bild.
+	if (halmsaum) {
+		float insel = smoothstep(0.59, 0.69, fleck + 0.045 * moosfuge);
+		float frei = 1.0 - smoothstep(0.25, 1.0, s7_decke);
+		polster = mix(polster, insel * oben * min(1.0, 1.6 * s7_auftrag.x), frei);
+		gruen *= mix(vec3(1.0), vec3(0.55, 1.0, 0.72), frei);
+	}
+#endif
 	// Bei Tauwetter bleiben einzelne helle Inseln. Auch bei voller Decke bleiben die Fugen lesbar.
 	float schnee = smoothstep(0.04, 0.84, s7_decke + (fleck - 0.5) * 0.56)
 			* smoothstep(0.0, 0.28, s7_decke) * smoothstep(0.12, 0.57, schnee_y) * s7_auftrag.y;
