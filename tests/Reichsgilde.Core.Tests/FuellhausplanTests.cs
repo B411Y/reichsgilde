@@ -17,15 +17,10 @@ static class FuellhausplanTests
 {
     static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
 
-    /// <summary>Eine Partie mit allen KI-Häusern der Karte (wie im Spiel); die Einwohner ziehen in der ersten Minute ein.</summary>
-    static (Simulation Sim, Stadtwirtschaft W) Partie(string karte, int startwert = 1400)
-    {
-        var rivalen = Kartenhaeuser.Anzahl(File.ReadAllText(Datenpfad.Karte(karte)));
-        var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos },
-            Daten.Value, new NeuePartie(Rivalen: rivalen), karte: Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
-        sim.Tick();
-        return (sim, sim.Wirtschaft!);
-    }
+    static readonly TestStartkarten Startkarten = new();
+
+    static (Simulation Sim, Stadtwirtschaft W) Partie(string karte, int startwert = 1400) =>
+        Startkarten.Partie(Daten.Value, karte, startwert);
 
     static Konto Bauherr(Stadtwirtschaft w)
     {
@@ -140,6 +135,10 @@ static class FuellhausplanTests
                 var ansicht = Zeilenbelegung.Planen(f, stuecke, Array.Empty<Rechteck>(), karte.Wege, new Zeilenbelegung.Mischung(g, 0), null, plan);
                 var fuell = ansicht.Where(h => Fuellhaeuser.Ist(h.Modul)).ToList();
                 Pruefe.Gleich(plan.Eckhaeuser.Count, fuell.Count(h => Fuellhaeuser.IstEckL(h.Modul)), $"{name}: alle L-Eckhäuser gezeichnet");
+                foreach (var e in plan.Eckhaeuser)
+                    foreach (var h in ansicht.Where(h => h.Parzelle != e.Ecke))
+                        Pruefe.Wahr(!e.Rechteck.Ueberlappt(new Rechteck(h.Ox, h.Oz, h.Ex, h.Ez, h.Tx, h.Tz, h.Breite, h.TiefeWirksam)),
+                            $"{name}: L-Eckhaus {e.Ecke} schneidet {h.Parzelle}");
                 foreach (var k in plan.Parzellen)
                 {
                     var p = f.Finde(k)!;

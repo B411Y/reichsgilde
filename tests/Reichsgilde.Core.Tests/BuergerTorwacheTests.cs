@@ -13,23 +13,20 @@ using Reichsgilde.Core.Zeit;
 /// </summary>
 static class BuergerTorwacheTests
 {
-    static readonly Lazy<string> Text = new(() => File.ReadAllText(Datenpfad.Wirtschaft()));
+    static readonly Lazy<Wirtschaftsdaten> Standard = new(() => Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson));
 
     static Wirtschaftsdaten Daten(bool mitTorwache = true)
     {
-        var json = JsonNode.Parse(Text.Value)!.AsObject();
-        if (!mitTorwache) json["buerger"]!.AsObject().Remove("torwache");
+        if (mitTorwache) return Standard.Value;
+        var json = JsonNode.Parse(Testdaten.WirtschaftJson)!.AsObject();
+        json["buerger"]!.AsObject().Remove("torwache");
         return Wirtschaftsdaten.AusJson(json.ToJsonString());
     }
 
-    static (Simulation Sim, Stadtwirtschaft W) Partie(Wirtschaftsdaten daten, string? karte, int startwert = 1400)
-    {
-        var rivalen = karte is null ? 0 : Kartenhaeuser.Anzahl(File.ReadAllText(Datenpfad.Karte(karte)));
-        var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos },
-            daten, rivalen > 0 ? new NeuePartie(Rivalen: rivalen) : new NeuePartie(), karte: karte is null ? null : Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
-        sim.Tick(); // die Einwohner und die Torwache ziehen ein
-        return (sim, sim.Wirtschaft!);
-    }
+    static readonly TestStartkarten Startkarten = new();
+
+    static (Simulation Sim, Stadtwirtschaft W) Partie(Wirtschaftsdaten daten, string? karte, int startwert = 1400) =>
+        Startkarten.Partie(daten, karte, startwert);
 
     static void Bis(Simulation sim, int uhrzeit)
     {
@@ -273,10 +270,10 @@ static class BuergerTorwacheTests
 
         ("Torwache: Daten werden geprüft (Rolle mit Gewicht 0, Zeiten in der richtigen Reihenfolge)", () =>
         {
-            var json = JsonNode.Parse(Text.Value)!.AsObject();
+            var json = JsonNode.Parse(Testdaten.WirtschaftJson)!.AsObject();
             json["buerger"]!["torwache"]!["nachtAb"] = 12;
             Pruefe.Wirft(() => Wirtschaftsdaten.AusJson(json.ToJsonString()));
-            json = JsonNode.Parse(Text.Value)!.AsObject();
+            json = JsonNode.Parse(Testdaten.WirtschaftJson)!.AsObject();
             json["buerger"]!["rollen"]!["Torwächter"]!["gewicht"] = 1;
             Pruefe.Wirft(() => Wirtschaftsdaten.AusJson(json.ToJsonString()));
         }),

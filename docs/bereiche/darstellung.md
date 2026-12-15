@@ -1689,3 +1689,19 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 - Die vier Kölner Gassenbrunnen und die drei Marktbrunnen teilen die Rathaustexturen und den Materialzustand. Beim Netzwechsel bleiben Entnahme, Eimer und Kollision am Ort. Siehe [Modelle](../architektur/modelle.md).
 - BR-5 ist für die spätere Eimerkette entschieden. Der Holzeimer am Seil schöpft, der Helfer füllt am Rand in den Löscheimer um. Haspel und Eimer sind derzeit statisch. Die vorhandene Gesundheitsmaßnahme ist davon getrennt.
 - Die Palette rendert das Vorschaubild beim ersten Aufklappen. Spiel- und Werkstattansicht im Klicktest prüfen.
+
+### Hausfront, Tür und Dach
+
+- Nutzerentscheidung vom 15.12.2026. Gebäude dürfen sich nicht überschneiden. Mindestens eine Eingangstür muss zur Straße oder Gasse zeigen.
+- Die Darstellung passt die gesamte Baugruppe mit den Überständen in den Platz ein. Das gilt auch für das zusätzliche Strohdach und beide Entfernungen, für alle drei Füllhausstufen, bei Wohnhäusern auch für den Innenraum. Die Probereihen suchen bei belegter Fläche eine freie Stelle und protokollieren die Koordinaten unter `[hausprobe]`.
+- Die Füllhausauswahl nutzt weiterhin die Nennbreite. Bei seitlichen Türen wird die Dachtiefe nach der Drehung zur Fassadenbreite. Besonders das alte `f_g4_stroh` braucht im eigenen Bausatz eine schmale Straßenfront. Vor der Abnahme die Proportionen im Bild prüfen.
+- Modellübergabe für `HauslageTests` je Eingang mit benannter Schwelle und Außenanker oder zusammengehörigen Innen- und Außenankern. Bei Hofanlagen den Zugang zur Straße getrennt von inneren Türen kennzeichnen. Ein einzelner Punkt belegt keine Öffnungsrichtung.
+
+### PC-Abgleich der Hauszeilen (15.12.2026)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Dachkanten | Im Modell der geraden Füllhäuser sind bei der ursprünglichen Streckung beide Seiten bis zur Parzellengrenze belegt. Ein Zentimeter Abstand je Seite trennt die Traufen auch bei gerundeten Weltkoordinaten. | 15.12.2026 |
+| Fotoproben | Zeilenprobe 6 gegen die vorhandenen Gebäude und die vier Giebel untereinander prüfen. Der Wunschort ist der Ausgangspunkt für die Suche nach einer freien 24-m-Front an einer echten Straße. Ohne Platz entfällt die Probe mit Warnung. Separat die zusätzliche Belegung aller Kulissen mit `--fuelltest=1` prüfen. | 15.12.2026 |
+| Türseite | An der rechtwinkligen Ecke zählt der nähere Straßenrand ab Parzellenmitte. Bei gleichem Abstand entscheidet die feste Parzellenwahl. Für den Test zählen die gedrehten Schwellen und die Geometrie aller vier Giebelvarianten. | 15.12.2026 |
+| Strohgiebel | Das Füllhaus `f_g6_stroh` hat zwei sichtbare Türen gegenüber. Bei freier Rückseite in der Zeile bekommt der Platz ein Strohhaus mit nur einer Tür zur Straße. Die Wahl der Füllplätze im Kern bleibt gleich. | 15.12.2026 |

@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.Json.Nodes;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Dynastie;
@@ -36,14 +35,6 @@ static class ErbgutTests
             .Concat(w.Familien.Kandidaten.Select(k => k.Person)).OrderBy(p => p.Nummer);
 
     static string Bild(Stadtwirtschaft w) => string.Join(";", AllePersonen(w).Select(p => $"{p.Nummer}:{p.Erbgut.AlsText()}"));
-
-    static string AlterStand()
-    {
-        var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-            "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
-        using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-        return Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd());
-    }
 
     /// <summary>Alle Allele liegen in den Grenzen des Volkes.</summary>
     static void InGrenzen(Erbgut e, Volk volk, string wer)
@@ -404,7 +395,7 @@ static class ErbgutTests
 
         ("Erbgut: Ein alter Spielstand ohne Erbgut lädt – fest aus dem Startwert jeder Person, Kinder erben von ihren Eltern, alle anderen Würfe bleiben", () =>
         {
-            var json = AlterStand();
+            var json = Testdaten.Greybox1406.Value;
             var alt = JsonNode.Parse(json)!.AsObject();
             var altFamilien = alt["Wirtschaft"]!["Familien"]!;
             Pruefe.Wahr(altFamilien["ErbgutGene"] is null && altFamilien["Personen"]!.AsArray().All(p => p!["Erbgut"] is null), "Der alte Spielstand hat schon Erbgut");

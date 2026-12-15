@@ -98,7 +98,9 @@ static class KartenbauTests
                 // seit den Startgebäuden an den Straßenfronten (11.12.2026, wie das Startortlos; die Greybox hat dort nur Platz für 4 Häuser, also ein Befund mehr):
                 // Köln vorher 0 / 100 / 2.584 / −16.396.698, Greybox 2 / 81 / 1.676 / −8.869.180, Probestadt 0 / 100 / 2.584 / 5.660.104, Messstadt 0 / 100 / 2.584 / −18.036.675
                 // seit dem Neubau-Dom in der Greybox (Paket 3 der Dome, 12.12.2026): Greybox vorher 3 / 77 / 1.522 / −8.045.581
-                ("koeln", 0, 100, 2488, -29638848L), ("greybox", 3, 76, 1492, -6475669L), ("probestadt", 0, 99, 2432, -2453200L), ("messstadt", 0, 100, 2488, -12538926L),
+                // Domweg zum Westportal (15.12.2026): unveränderte Anzahlen, andere Lage der Plätze.
+                // Bisher Probestadt −2.453.200, Messstadt −12.538.926.
+                ("koeln", 0, 100, 2488, -29638848L), ("greybox", 3, 76, 1492, -6475669L), ("probestadt", 0, 99, 2432, -2792513L), ("messstadt", 0, 100, 2488, -13212332L),
             };
             var gemessen = erwartet.Select(x =>
             {
@@ -338,7 +340,9 @@ static class KartenbauTests
             Pruefe.Gleich(null, Stadtskript.Finde("atlantis"));
             var e = new Probestadt().Bauen(Katalog.Value, Daten.Value);
             var ring = e.Wege.Single(w => w.Name == "Ringstraße");
-            Pruefe.Gleich("(-57 | -42), (57 | -42), (57 | 42), (-57 | 42), (-57 | -42)", string.Join(", ", ring.Punkte), "13 m innerhalb der Mauer");
+            Pruefe.Gleich("(-57 | -42), (57 | -42), (57 | 42), (-21 | 42), (-57 | 42), (-57 | -42)", string.Join(", ", ring.Punkte), "13 m innerhalb der Mauer mit Abzweig am Domweg");
+            var domweg = e.Wege.Single(w => w.Name == "Domweg");
+            Pruefe.Wahr(domweg.Punkte.SequenceEqual(new[] { O(-21, 26), ring.Punkte[3] }), "Der Domweg verbindet das Westportal mit der Ringstraße");
             // Die Hilfe Häuserreihe (die Karten haben seit den Häuserzeilen, 22.11.2026, keine Einwohnerplätze mehr; das Skript der Probe setzt sie wie früher
             // die Probestadt): Vorderseite nach Süden zur Ringstraße, der Eingang 0,5 m neben dem Straßenrand, in gleichen Abständen
             var nord = new ReihenProbe(ring.BreiteWirksam).Bauen(Katalog.Value, Daten.Value).Gebaeude.Where(g => g.Katalog == "einwohnerplatz_ring").OrderBy(g => g.X).ToList();

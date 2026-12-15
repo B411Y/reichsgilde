@@ -11,8 +11,7 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class KirchenstartTests
 {
-    static readonly string Json = File.ReadAllText(Datenpfad.Wirtschaft());
-    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Json));
+    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson));
 
     static Partieeinstellungen Einstellungen(int startwert) =>
         Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert };
@@ -60,10 +59,11 @@ static class KirchenstartTests
 
         ("Kirchenstart: Spieler kein Prediger – höchstens ein KI-Prediger, nie mehr als eine Kirche; in manchen Partien gibt es einen", () =>
         {
+            var karte = Karte(0); // Nur der Startwert wechselt. Jede Partie erhält ihre eigene Belegung.
             var mitKirche = 0;
             for (var s = 1; s <= 100; s++)
             {
-                var w = Partie(Karte(0), new NeuePartie(Beruf: "Schmied", Rivalen: 3), s);
+                var w = Partie(karte, new NeuePartie(Beruf: "Schmied", Rivalen: 3), s);
                 Pruefe.Wahr(Kirchen(w) <= 1, $"Startwert {s}: {Kirchen(w)} Kirchen");
                 if (Kirchen(w) == 1) mitKirche++;
             }

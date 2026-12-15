@@ -15,15 +15,10 @@ static class BuergerZeilenTests
 {
     static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
 
-    /// <summary>Eine Partie mit allen KI-Häusern der Karte (wie im Spiel); die Einwohner ziehen in der ersten Minute ein.</summary>
-    static (Simulation Sim, Stadtwirtschaft W) Partie(string karte, int startwert = 1400)
-    {
-        var rivalen = Kartenhaeuser.Anzahl(File.ReadAllText(Datenpfad.Karte(karte)));
-        var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos },
-            Daten.Value, new NeuePartie(Rivalen: rivalen), karte: Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
-        sim.Tick();
-        return (sim, sim.Wirtschaft!);
-    }
+    static readonly TestStartkarten Startkarten = new();
+
+    static (Simulation Sim, Stadtwirtschaft W) Partie(string karte, int startwert = 1400) =>
+        Startkarten.Partie(Daten.Value, karte, startwert);
 
     /// <summary>Ein reiches Haus, das Gießereien bauen darf.</summary>
     static Konto Bauherr(Stadtwirtschaft w)

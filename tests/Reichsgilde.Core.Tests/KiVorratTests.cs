@@ -16,7 +16,7 @@ static class KiVorratTests
 
     static readonly Lazy<string> Json = new(() =>
     {
-        var json = File.ReadAllText(Datenpfad.Wirtschaft());
+        var json = Testdaten.WirtschaftJson;
         Pruefe.Wahr(json.Contains(VorratZeile), "ki.vorrat steht nicht wie erwartet in wirtschaft.json");
         return json;
     });
@@ -28,6 +28,7 @@ static class KiVorratTests
     /// <summary>Die Daten ohne Abschnitt ki.vorrat (für Tests, die bitgleich mit dem Kern davor rechnen).</summary>
     public static string OhneVorrat(string json)
     {
+        json = TestJson.MitLf(json);
         var a = json.IndexOf(",\n    \"vorrat\": {", StringComparison.Ordinal);
         Pruefe.Wahr(a >= 0, "ki.vorrat steht nicht wie erwartet in wirtschaft.json");
         var e = json.IndexOf('}', a);

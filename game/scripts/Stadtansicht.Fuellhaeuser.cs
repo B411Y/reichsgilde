@@ -10,8 +10,8 @@ namespace Reichsgilde;
 /// <summary>
 /// Füllhäuser (Nutzer, 05.12.2026) – ein Teil der <c>partial class Stadtansicht</c>: eingeschossige Kulissenhäuser in den Zeilen
 /// (<see cref="Fuellhaeuser"/> wählt, <see cref="Zeilenbelegung"/> plant). Sie sind EIGENE Objekte (nicht im Netz des Abschnitts): je Haus ein Knoten mit
-/// drei Stufen aus eigenen Dateien (<c>gebaeude/fuellhaus/f_&lt;modul&gt;_lod0|1|2.glb</c>, Zeilenbaukasten für Menschen), das Modell in der Breite auf den
-/// Platz gestreckt (höchstens um ein Fünftel). Die Stufen sind eigene Dateien, darum zeigen sie Skript und Sichtweite (nicht Godots Netz-Stufen, die
+/// drei Stufen aus eigenen Dateien (<c>gebaeude/fuellhaus/f_&lt;modul&gt;_lod0|1|2.glb</c>, Tripo, Modelle für Menschen), alle Stufen mit demselben Eingang zur Straße
+/// und mit Dach in den Platz eingepasst (Hauslage). Die Stufen sind eigene Dateien, darum zeigen sie Skript und Sichtweite (nicht Godots Netz-Stufen, die
 /// beim Import abgeschaltet sind): mit der Spielkamera (orthogonal) nach dem Zoom (Bildhöhe unter <see cref="FuellStufe1Zoom"/> die feine Stufe 0, darüber
 /// Stufe 1, beim Klotznetz der Zeilen Stufe 2), mit Ego- und freier Kamera nach dem Abstand (<see cref="FuellNah"/>, <see cref="ZeilenFernAbstand"/>).
 ///
@@ -133,9 +133,9 @@ public partial class Stadtansicht
         var gerade = ZeilenLage(new Zeilenplan.Lage(h.Satz, h.Modul, (float)h.Ox, (float)h.Oz, (float)h.Ex, (float)h.Ez, (float)h.Tx, (float)h.Tz, breite, false, index), y);
         var eckL = Fuellhaeuser.IstEckL(h.Modul);
         var tiefe = (float)h.TiefeWirksam;
-        var sx = breite / art.Breite;
-        var sz = eckL ? tiefe / art.Breite : 1f;   // das L-Eckhaus ist in beiden Richtungen auf seine Größe gestreckt, die Füllhäuser nur in der Breite
-        var wurzel = new Node3D { Name = $"Fuellhaus_{index}", Transform = new Transform3D(gerade.Basis * Basis.FromScale(new Vector3(sx, 1f, sz)), gerade.Origin) };
+        var lage = Hauslage.Fuellhaus(art, breite, tiefe);
+        var (sx, sz) = ((float)lage.Xx, (float)lage.Zz); // nur für die beiden Flügel des L
+        var wurzel = new Node3D { Name = $"Fuellhaus_{index}", Transform = gerade * ModellImPlatz(lage) };
         knoten.AddChild(wurzel);
         var kennung = $"fuellhaus:{abschnitt}:{index}";
         var datei = FuellOrdner + art.Datei;
@@ -173,10 +173,10 @@ public partial class Stadtansicht
         if (eckL)
         {
             var (platzU, platzV) = ((float)Fuellhaeuser.EckPlatzU, (float)Fuellhaeuser.EckPlatzV);
-            rechtecke.Add((platzU * sx, breite, 0f, tiefe));
-            rechtecke.Add((0f, platzU * sx, platzV * sz, tiefe));
+            rechtecke.Add(((float)lage.X + platzU * sx, breite, 0f, tiefe));
+            rechtecke.Add((0f, (float)lage.X + platzU * sx, platzV * sz - (float)lage.Z, tiefe));
         }
-        else rechtecke.Add((0f, breite, 0f, Zeilenplan.Tiefe));
+        else rechtecke.Add((0f, breite, 0f, lage.Xz != 0 ? -(float)lage.Z : tiefe));
         foreach (var (u0, u1, v0, v1) in rechtecke)
         {
             var (uc, vc) = ((u0 + u1) / 2f, (v0 + v1) / 2f);

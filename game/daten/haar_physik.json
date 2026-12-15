@@ -1,0 +1,129 @@
+{
+  "stufen": {
+    "Keine": {
+      "lokal": 1,
+      "vsp": 1,
+      "schwerkraft": 0,
+      "daempfung": 1,
+      "laengen": 0,
+      "lokal_schritte": 0,
+      "spitzen_ab": 1,
+      "global": 1,
+      "range": 1
+    },
+    "Leicht": {
+      "lokal": 0.84,
+      "vsp": 0.87,
+      "schwerkraft": 0.65,
+      "daempfung": 0.68,
+      "laengen": 4,
+      "lokal_schritte": 2,
+      "spitzen_ab": 0.7,
+      "global": 0.79,
+      "range": 0.76
+    },
+    "Voll": {
+      "lokal": 0.54,
+      "vsp": 0.42,
+      "schwerkraft": 1.5,
+      "daempfung": 0.36,
+      "laengen": 7,
+      "lokal_schritte": 4,
+      "spitzen_ab": 0.14,
+      "global": 0.31,
+      "range": 0.42
+    }
+  },
+  "zopf": {
+    "schwerkraft": 9.81,
+    "daempfung": 0.13,
+    "fuehrung": 0.33,
+    "laengen": 12
+  },
+  "baerte": {
+    "zwergin_flaum": {
+      "stufe": "Leicht"
+    },
+    "zwergin_paar": {
+      "stufe": "Voll",
+      "ketten": 2,
+      "ab_leitstraehne": 768,
+      "radius": 0.0115
+    },
+    "zwergin_lang": {
+      "stufe": "Voll",
+      "ketten": 1,
+      "ab_leitstraehne": 768,
+      "radius": 0.016
+    }
+  },
+  "formen": {
+    "m01": {
+      "stufe": "Keine"
+    },
+    "m02": {
+      "stufe": "Leicht"
+    },
+    "m03": {
+      "stufe": "Leicht"
+    },
+    "m04": {
+      "stufe": "Voll",
+      "editor_lod": "lcE/D8Gbnvcu/T30jS/uEk9XnmXh4Zv03/OoELqg79nR9r5bfkYH+/04zFnVqJZzh/7vO9FI/9Rj+VuytekV+yWLWz/gEZOuPy63fOs2fM3Mc73t9mV60NjzthLyu52fOPy1q+Qg9j1e/4X2cr5phrv94u7sHIHZ+/97/TzjStsNk23WsOHyeb2PFuGjIL7r27DuUKBoQM6+vaJlQepF0R7sGG3XVx3vad13vz2NMb3h8+XM/237BrVdekyrTWdyFisGlNkdX++fWGxdWqIH9JA+5ebYmZbeP0Bx59bL+wvq+tGvYe0dm/QP+EzzX15QFbq2pfCulWdkz0rxM0TWY737Dnbz/fl15q3j6T8MH7fHtcbMv0G18d+zhMtlb6OPxe43PK32MkIb/P5OX+otGM+N7e1/dPR7dkinXb+Nfo1X8GJ3T56/XzP0Pcb6RYsV"
+    },
+    "m05": {
+      "stufe": "Keine"
+    },
+    "m06": {
+      "stufe": "Leicht"
+    },
+    "m07": {
+      "stufe": "Voll"
+    },
+    "m08": {
+      "stufe": "Keine"
+    },
+    "m09": {
+      "stufe": "Leicht"
+    },
+    "m10": {
+      "stufe": "Voll"
+    },
+    "f01": {
+      "stufe": "Voll",
+      "ketten": 2,
+      "ab_leitstraehne": 1664,
+      "radius": 0.02
+    },
+    "f02": {
+      "stufe": "Voll",
+      "ketten": 1,
+      "ab_leitstraehne": 1664,
+      "radius": 0.025
+    },
+    "f03": {
+      "stufe": "Voll"
+    },
+    "f04": {
+      "stufe": "Keine"
+    },
+    "f05": {
+      "stufe": "Keine"
+    },
+    "f06": {
+      "stufe": "Keine"
+    },
+    "f07": {
+      "stufe": "Keine"
+    },
+    "f08": {
+      "stufe": "Keine"
+    },
+    "f09": {
+      "stufe": "Keine"
+    },
+    "f10": {
+      "stufe": "Voll"
+    }
+  }
+}

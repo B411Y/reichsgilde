@@ -15,13 +15,13 @@ using Reichsgilde.Core.Zeit;
 /// </summary>
 static class BlitzTests
 {
-    static readonly Lazy<string> Json = new(() => File.ReadAllText(Datenpfad.Wirtschaft()));
+    static readonly Lazy<Stadtkarte> Greybox = Testdaten.Startkarte("greybox");
     static readonly DateTime Zeitpunkt = new(2026, 11, 2, 12, 0, 0);
 
     /// <summary>Die echten Daten mit einer anderen Chance je Gewitter (1 = jedes Gewitter schlägt ein).</summary>
     static Wirtschaftsdaten MitChance(double chance)
     {
-        var json = Json.Value;
+        var json = Testdaten.WirtschaftJson;
         const string alt = "\"blitz\": {\n    \"chance\": 0.25,";
         Pruefe.Wahr(json.Contains(alt), "blitz.chance 0,25 in wirtschaft.json");
         return Wirtschaftsdaten.AusJson(json.Replace(alt, $"\"blitz\": {{\n    \"chance\": {chance.ToString(System.Globalization.CultureInfo.InvariantCulture)},"));
@@ -30,7 +30,7 @@ static class BlitzTests
     static (Simulation Sim, Konto Spieler) Partie(Wirtschaftsdaten daten, int startwert = 1400, string karte = "greybox")
     {
         var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos },
-            daten, new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
+            daten, new NeuePartie(), karte: karte == "greybox" ? Greybox.Value : Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
         return (sim, spieler);
     }
 
@@ -43,8 +43,8 @@ static class BlitzTests
         throw new Exception("Kein Gewitter in 40 Jahren");
     }
 
-    /// <summary>Der erste Startwert ab 1400, dessen erstes Gewitter eine Werkstatt trifft (auf main 10f77b45, 07.11.2026).</summary>
-    const int BekannterTreffer = 1433;
+    /// <summary>Werkstatttreffer im ersten Gewitter auf 0af037c9 (15.12.2026).</summary>
+    const int BekannterTreffer = 1415;
 
     /// <summary>
     /// Eine Partie (Chance 1), deren erstes Gewitter eine Werkstatt mit Besitzer trifft – gesucht ab Startwert 1400, damit der Test nicht von der Zielwahl
@@ -57,14 +57,13 @@ static class BlitzTests
     }
 
     /// <summary>
-    /// Der Startwert dazu (Chance 1): einmal gesucht und für beide Tests gemerkt – die Suche spielt je Startwert bis zum ersten Gewitter. Zuerst der
-    /// zuletzt gefundene (<see cref="BekannterTreffer"/>), dann wie bisher ab 1400: Trifft er nicht mehr, sucht der Test weiter (Testzeit, 07.11.2026:
-    /// die Suche ab 1400 spielte 34 Partien). Gesucht wird mit genau den Daten der Tests (<see cref="MitChance"/> 1).
+    /// Beide Tests brauchen denselben Startwert. Zuerst den letzten Treffer mit den echten Testdaten
+    /// prüfen. Falls sich das Ziel geändert hat, weiter den gesamten Bereich ab 1400 durchsuchen.
     /// </summary>
     static readonly Lazy<int> StartwertMitWerkstattTreffer = new(() =>
     {
         var daten = MitChance(1);
-        foreach (var startwert in Enumerable.Range(1400, 40).Prepend(BekannterTreffer))
+        foreach (var startwert in Enumerable.Range(1400, 40).Prepend(BekannterTreffer).Distinct())
         {
             var (probe, _) = Partie(daten, startwert);
             BisMinute(probe, ErstesGewitter(probe.Wirtschaft!) + 1);
@@ -106,7 +105,7 @@ static class BlitzTests
 
         ("Blitz: Daten – Chance 0,25 je Gewitter, Brand 60–180 Minuten, Stillstand mindestens so lang wie das längste Feuer, Kirchen hoch, Markt 0", () =>
         {
-            var d = Wirtschaftsdaten.AusJson(Json.Value).Blitz!;
+            var d = Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson).Blitz!;
             Pruefe.Gleich(0.25, d.Chance);
             Pruefe.Gleich((60, 180), (d.DauerMinuten[0], d.DauerMinuten[1]));
             Pruefe.Wahr(d.StillstandMinuten >= d.DauerMinuten[1], "Stillstand ≥ längstes Feuer");
@@ -174,7 +173,7 @@ static class BlitzTests
             Pruefe.Wahr(Enumerable.Range(0, 20).Sum(j => w.Blitz.Gewitterminuten(j).Count()) >= 4, "Gewitter gibt es");
             BisMinute(sim, 20L * Spielzeit.MinutenProTag);
             Pruefe.Gleich(0, zaehler);
-            var ohne = Wirtschaftsdaten.AusJson(Json.Value.Replace("\"blitz\": {", "\"blitzAus\": {"));
+            var ohne = Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson.Replace("\"blitz\": {", "\"blitzAus\": {"));
             Pruefe.Wahr(ohne.Blitz is null, "ohne Abschnitt");
             Pruefe.Wahr(!Partie(ohne).Sim.Wirtschaft!.Blitz.IstAktiv, "aus");
         }),
@@ -246,7 +245,9 @@ static class BlitzTests
 
         ("Blitz: Ein Feuer vom späten Abend brennt über den Jahreswechsel – mit Meldung „brennt nicht mehr“, und nach dem Laden um 4 Uhr brennt es weiter", () =>
         {
-            var (sim, spieler) = Partie(MitChance(1));
+            // Bei 1444 kommt das späte Gewitter schon im ersten Jahr. Einschlag, Jahreswechsel,
+            // Laden und Ende des Brandes laufen vollständig über die echte Simulation.
+            var (sim, spieler) = Partie(MitChance(1), startwert: 1444);
             var w = sim.Wirtschaft!;
             var meldungen = new List<string>();
             w.Meldung += m => meldungen.Add(m);

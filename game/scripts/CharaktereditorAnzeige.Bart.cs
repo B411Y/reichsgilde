@@ -16,6 +16,61 @@ public partial class CharaktereditorAnzeige
     private string _bartKopf = "";
     private Color? _prueffarbe;
 
+    private string _frisur = "";
+    private readonly Dictionary<string, Button> _frisurKnoepfe = new();
+    private Label? _frisurHinweis;
+
+    private void FrisurenBauen(Node liste)
+    {
+        _frisurKnoepfe.Clear();
+        _frisurHinweis = null;
+        _reiter.SetTabTitle(_bartSeite.GetIndex(), _volk == Volk.Mensch || (_volk == Volk.Zwerg && _geschlecht == Geschlecht.Frau) ? "Haar und Bart" : "Bart");
+        if (_volk != Volk.Mensch) return;
+
+        EditorStil.Text(liste, "Frisur", "EdGruppe");
+        var raster = BartRaster(liste);
+        var gruppe = new ButtonGroup();
+        void Knopf(string id, string name)
+        {
+            var knopf = EditorStil.Knopf(raster, name, () =>
+            {
+                _frisur = id;
+                FrisurZeigen();
+            }, "EdBartKnopf", name, breite: "");
+            knopf.ToggleMode = true;
+            knopf.ButtonGroup = gruppe;
+            knopf.ButtonPressed = id == _frisur;
+            _frisurKnoepfe[id] = knopf;
+            knopf.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            knopf.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        }
+        Knopf("", "Ohne Haar");
+        foreach (var (id, name) in KopfVorschau.FrisurenFuer(_geschlecht == Geschlecht.Mann ? "m" : "w"))
+            Knopf(id, name);
+        _frisurHinweis = EditorStil.Text(liste, "", "EdHinweis");
+        _frisurHinweis.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+    }
+
+    /// <summary><c>--editorfrisur=&lt;Kennung&gt;</c> (z. B. <c>f01</c>, <c>m02</c>): wählt die Frisur für Prüfbilder, nur bei Menschen.</summary>
+    public void FrisurAusOption(string id)
+    {
+        if (_volk != Volk.Mensch) return;
+        _frisur = id.ToLowerInvariant();
+        if (_frisurKnoepfe.TryGetValue(_frisur, out var knopf)) knopf.ButtonPressed = true;
+        FrisurZeigen();
+    }
+
+    /// <summary><c>--editorbewegung</c>: siehe <see cref="KopfVorschau.BewegungSetzen"/>.</summary>
+    public void BewegungAusOption(string art) => _vorschau.BewegungSetzen(art.ToLowerInvariant());
+
+    private void FrisurZeigen()
+    {
+        var ok = _vorschau.FrisurSetzen(_frisur, HaarFarbe.AusWerten(Wahl.Haarfarbe));
+        if (_frisurHinweis is null) return;
+        _frisurHinweis.Visible = !ok;
+        _frisurHinweis.Text = ok ? "" : "Für die Haarvorschau werden Kopfdaten und TressFX benötigt.";
+    }
+
     private void BartSeiteBauen()
     {
         UiHilfe.KinderEntfernen(_bartSeite);
@@ -35,6 +90,7 @@ public partial class CharaktereditorAnzeige
         var liste = EditorStil.Container<VBoxContainer>(scroll, "EdSpalte");
         liste.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
+        FrisurenBauen(liste);
         EditorStil.Text(liste, $"Startauswahl · {_volk.Mehrzahl()}", "EdGruppe");
         var start = BartRaster(liste);
         BartKnopf(start, Bartkatalog.KeinBart, "Kein Bart");
@@ -42,7 +98,9 @@ public partial class CharaktereditorAnzeige
 
         EditorStil.Text(liste, "Alle Bärte", "EdGruppe");
         var alle = BartRaster(liste);
-        foreach (var bart in Bartkatalog.Baerte) BartKnopf(alle, bart.Kennung, bart.Name);
+        foreach (var bart in Bartkatalog.Baerte)
+            if (!bart.NurZwergin || BartVerbot(bart.Kennung) is null)
+                BartKnopf(alle, bart.Kennung, bart.Name);
 
         if (Wahl.Bartwuchs is { } wuchs)
         {
@@ -161,6 +219,7 @@ public partial class CharaktereditorAnzeige
     private Color BartFarbmuster()
     {
         _haarMuster.Color = HaarFarbe.AusWerten(Wahl.Haarfarbe);
+        _vorschau.HaarfarbeSetzen(_haarMuster.Color);
         var ton = Wahl.Bartton;
         var farbe = _prueffarbe ?? HaarFarbe.AusWerten(ton);
         if (_bartMuster != null) _bartMuster.Color = farbe;

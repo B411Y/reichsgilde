@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.Json.Nodes;
 using Reichsgilde;
 using Reichsgilde.Core;
@@ -483,10 +482,7 @@ static class GeheimnisMeldungTests
             Pruefe.Wahr(w2.Meldungsverlauf.Any(m => m.GeheimnisArt is null), "die alten Meldungen bleiben ohne Art");
 
             // Greybox, Herbst 1406, Datenversion 55: kein Feld, auch nach einem Jahr
-            var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-                "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
-            using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-            var (greybox, greyboxSpieler) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
+            var (greybox, greyboxSpieler) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             JahrBeenden(greybox);
             var nachJahr = Speicherung.Speichern(greybox, greyboxSpieler, Zeitpunkt);
             Pruefe.Wahr(!nachJahr.Contains("\"GeheimnisArt\"", StringComparison.Ordinal), "Greybox 1406: kein Feld");

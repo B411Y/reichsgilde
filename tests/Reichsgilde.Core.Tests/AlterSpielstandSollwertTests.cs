@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -53,10 +52,7 @@ static class AlterSpielstandSollwertTests
     {
         ("Alter Spielstand (Greybox, Herbst 1406, Datenversion 55): drei Jahre weiter bitgleich mit dem Kern auf main 880e3387 (SHA-256 ohne Daten, Karte, Meldungen, Erbgut und Grundstücksverwaltung; Sollwerte von main f7890512)", () =>
         {
-            var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-                "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
-            using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-            var (sim, _) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
+            var (sim, _) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             Pruefe.Gleich(55, sim.Wirtschaft!.Daten.Version);
             for (var jahr = 0; jahr < Sollwerte.Length; jahr++)
             {

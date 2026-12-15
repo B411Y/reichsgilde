@@ -15,27 +15,14 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class FeuersteuerTests
 {
-    static readonly Lazy<string> Json = new(() => File.ReadAllText(Datenpfad.Wirtschaft()));
+    static readonly Lazy<Wirtschaftsdaten> OhneBlitz = Testdaten.OhneGewitterUndSprung();
+    static readonly Lazy<Stadtkarte> Greybox = Testdaten.Startkarte("greybox");
     static readonly DateTime Zeitpunkt = new(2026, 11, 22, 12, 0, 0);
-
-    static readonly (string, string) OhneGewitter = ("\"chance\": 0.25,\n    \"dauerMinuten\"", "\"chance\": 0,\n    \"dauerMinuten\"");
-    static readonly (string, string) SpringtNie = ("\"chanceJeStunde\": 0.15", "\"chanceJeStunde\": 0");
-
-    static Wirtschaftsdaten Mit(params (string Alt, string Neu)[] ersetzen)
-    {
-        var json = Json.Value;
-        foreach (var (alt, neu) in ersetzen)
-        {
-            Pruefe.Wahr(json.Split(alt).Length == 2, $"„{alt}“ genau einmal in wirtschaft.json");
-            json = json.Replace(alt, neu);
-        }
-        return Wirtschaftsdaten.AusJson(json);
-    }
 
     /// <summary>Die Daten ohne „blitz.feuersteuer“ (wie bis Datenversion 95).</summary>
     static Wirtschaftsdaten OhneFeuersteuer()
     {
-        var knoten = JsonNode.Parse(Json.Value.Replace(OhneGewitter.Item1, OhneGewitter.Item2).Replace(SpringtNie.Item1, SpringtNie.Item2))!;
+        var knoten = JsonNode.Parse(Testdaten.OhneGewitterUndSprungJson.Value)!;
         Pruefe.Wahr(knoten["blitz"]!.AsObject().Remove("feuersteuer"), "feuersteuer in den Daten");
         return Wirtschaftsdaten.AusJson(knoten.ToJsonString());
     }
@@ -43,7 +30,7 @@ static class FeuersteuerTests
     /// <summary>Die Daten ohne Stadtkasse („politik.kasse“): Dann zahlt das Haus wie früher alles selbst.</summary>
     static Wirtschaftsdaten OhneKasse()
     {
-        var knoten = JsonNode.Parse(Json.Value.Replace(OhneGewitter.Item1, OhneGewitter.Item2).Replace(SpringtNie.Item1, SpringtNie.Item2))!;
+        var knoten = JsonNode.Parse(Testdaten.OhneGewitterUndSprungJson.Value)!;
         Pruefe.Wahr(knoten["politik"]!.AsObject().Remove("kasse"), "politik.kasse in den Daten");
         return Wirtschaftsdaten.AusJson(knoten.ToJsonString());
     }
@@ -51,7 +38,7 @@ static class FeuersteuerTests
     static (Simulation Sim, Konto Spieler) Partie(Wirtschaftsdaten? daten = null)
     {
         var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
-            daten ?? Mit(OhneGewitter, SpringtNie), new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            daten ?? OhneBlitz.Value, new NeuePartie(), karte: Greybox.Value);
         sim.EntwicklerErlaubt = true;
         BisMinute(sim, 300);
         return (sim, spieler);
@@ -84,13 +71,13 @@ static class FeuersteuerTests
     {
         ("Feuersteuer: Daten – 0,05 Prozentpunkte auf die Umsatzsteuer, ohne Wert keine; negativ oder zu hoch ist ein Datenfehler", () =>
         {
-            var d = Wirtschaftsdaten.AusJson(Json.Value);
+            var d = Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson);
             Pruefe.Wahr(d.Version >= 96, "Datenversion");
             Pruefe.Ungefaehr(0.0005, d.Blitz!.Feuersteuer, 1e-12);
             Pruefe.Ungefaehr(0, OhneFeuersteuer().Blitz!.Feuersteuer, 1e-12);
             foreach (var falsch in new[] { "-0.01", "0.1" })
             {
-                Pruefe.WirftMitMeldung(() => Mit(("\"feuersteuer\": 0.0005", $"\"feuersteuer\": {falsch}")), "blitz.feuersteuer");
+                Pruefe.WirftMitMeldung(() => Testdaten.Mit(("\"feuersteuer\": 0.0005", $"\"feuersteuer\": {falsch}")), "blitz.feuersteuer");
             }
         }),
 
