@@ -384,6 +384,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Fokus | Tab, Pfeile und Esc nur in den neuen Tafeln (`FocusMode.All`); der Rest des Hauptmenüs bleibt ohne Fokus. Pfeil links/rechts dreht den Kopf, wenn die Vorschau angewählt ist. | selbst entschieden 02.12.2026 |
 | Kopf fehlt | Gibt es für Volk und Geschlecht keinen Kopf (keine Zeile, kein Modell), zeigt die Vorschau einen Hinweis statt eines leeren Bildes; die Partie lässt sich trotzdem starten. | Teamleiter 02.12.2026 |
 | Ohren | Kopf, Körper und Ohren nutzen dieselbe Hautlogik: Die Ohrnetze der Elben (`…_Elbenohr_L/R`) und Orks (`…_Ohr_L/R`) haben ein eigenes Material ohne „_Haut“; sie bekommen denselben Shader mit eigener Albedo und Normalmap, ohne Maske (alles Haut), Bezug zuerst der des Kopfes, optional `hautbezug_ohr` in `editor_koepfe.json`. Lippen, Augen, Brauen, Bartansatz, Narben und Hauer bleiben. Menschen, Zwerge, Halblinge und Oger haben die Ohren im Kopfnetz (schon gefärbt). | Nutzer 03.12.2026 |
+| Menschenköpfe | Alle acht verwenden die rohe Tripo2-Albedo vom 14.12.2026 mit ursprünglicher Schattierung. Maske und OKLab-Hautbezug stammen aus derselben 2048er Textur vor der Angleichung des Halsrands. | 14.12.2026 |
 | Hautfarbe der Vorschau | Mit dem Hautfarben-Shader des Kopfpakets (Zielfarbe in sRGB); Gen → Farbe ist vorläufig eine Mischung aus vier Farben des Themas. | selbst entschieden 02.12.2026 |
 
 ### Charaktereditor, Feinschliff (Branch phase5/editor-feinschliff)
@@ -421,3 +422,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Farben H4-2 | Dunkelbraun kühler, Rot als gedämpftes Kupferbraun. Referenz für Blond ist der sichtbare Honigton im Klicktest. Beim Übergang vom Farbfeld zum Shader die Farbe einmal linearisieren und als Zahlenvektor übergeben. Kein Filmic, Haut und Licht bleiben unverändert. | 13.12.2026 |
 | Kamera H4-2 | Auf Nutzerwunsch orthografisch. Ersetzt den Abstandszoom vom 03.12. Mausrad und Plus/Minus ändern die Bildhöhe im Rahmen des Themas. Links ziehen dreht weiterhin. Bei 41d bekommen die drei Goldzöpfe unten zusätzlichen Platz. | 13.12.2026 |
 | Prüfung | `--editorreiter=bart` oder `3`, zusammen mit `--charaktereditor=2`. Nach H4-2 Farben, Zoom und vollständigen Vollbart bei 1080p, 21:9 und Steam Deck erneut prüfen. | 13.12.2026 |
+
+### Kopfbewegungen im Charaktereditor (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Vorschau | Neun ruhige Folgen für alle Völker mit kurzen Blicksprüngen, sechs unterschiedlich betonten Silben und schiefem Lächeln bis in die Augen. Keine direkte Wiederholung, Seitenwechsel nach Zufall. Die Figur atmet durchgehend. In den Pausen von 3,5 bis 8 Sekunden blinzelt sie und wechselt ab und zu den Blick. Der Halsansatz bleibt fest. `--kopfidle=0` hält still, `1` bis `6` wiederholen eine Folge, `7` spiegelt das Beobachten. `8` bis `10` zeigen Nachdenken, Überraschung und Zufriedenheit, `11` eine Pause. | 14.12.2026 |
+| Hals | Die Augen führen die Bewegung an. Beim Beobachten folgen die Drehung bis 12 Grad, die Neigung bis 5 Grad und die gleichseitige Braue. Der untere Halsrand bleibt stehen. Beim Drehen von Hand bewegt sich die ganze Büste. | 14.12.2026 |
+| Bart und Mimik | Gemeinsame Haltung unter der manuellen Drehung. Die Mimik folgt den Formschlüsseln des geladenen Kopfes. Kinn, Zopfansätze und Lippenhindernis folgen den vorhandenen Bartdaten. | 14.12.2026 |
+| Wimpern | Bei z_m1, z_m2, z_w1, z_w2 und z_w3 ziehen einzelne Wimpern beim Lidschlag weit aus der Form. Bis zur Freigabe einer Modellkorrektur blendet die Vorschau dort nur die Wimpern beim Schließen weich aus. | 14.12.2026 |

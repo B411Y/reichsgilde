@@ -5,17 +5,17 @@
   2048
  ],
  "hautbezug_oklab": [
-  0.7686,
-  0.0465,
-  0.0559
+  0.7802,
+  0.0345,
+  0.0468
  ],
- "hautbezug_srgb": "#daa78a",
+ "hautbezug_srgb": "#d6ae95",
  "bezug_texel": 2430,
- "maske_mittel_belegt": 0.9984,
+ "maske_mittel_belegt": 0.9982,
  "ausgenommen_prozent_belegt": {
-  "lippen": 0.135,
-  "brauen": 0.015,
-  "augen": 0.011,
+  "lippen": 0.14,
+  "brauen": 0.02,
+  "augen": 0.015,
   "bartansatz": 0.0
  },
  "uv_belegt_prozent": 59.0,

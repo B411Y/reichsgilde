@@ -56,7 +56,7 @@ public partial class Stadtansicht
         public Marktflaeche? Flaeche { get; set; }
         /// <summary>Mitte (x, z) und Halbmesser des Brunnenbeckens (Meter).</summary>
         public Vector3 Brunnen { get; set; }
-        public float BrunnenRadius { get; set; } = 2f;
+        public float BrunnenRadius { get; set; } = BrunnenStandradius;
 
         /// <summary>Wegpunkte des Rundgangs und ihr Abstand vom ersten (Meter, entlang des Weges).</summary>
         public Vector3[] Rundgang { get; set; } = Array.Empty<Vector3>();
@@ -144,20 +144,25 @@ public partial class Stadtansicht
                              .ToDictionary(k => k.Name.ToString(), k => platz.Wurzel.Transform * k.Transform);
             for (var n = 1; anker.TryGetValue($"Anker_Stand{n}", out var lage); n++)
                 StandAufbauen(lage, n - 1, ansicht);
+            // Nur ein Entnahmeplatz an der Front statt der vier alten Beckenanker.
+            if (platz.Wurzel.FindChild("Wasser_Entnahme", true, false) is Node3D entnahme)
+            {
+                var ort = platz.Wurzel.Transform * platz.Wurzel.ToLocal(entnahme.GlobalPosition);
+                var zum = ansicht.Lage.Origin - ort;
+                _marktstellen.Add(new Marktstelle(ort, Mathf.Atan2(zum.X, zum.Z), "Stehen") { Platz = ansicht, Art = Marktbummel.Art.Brunnen });
+            }
             var gruppen = new List<(int Gruppe, Vector3 Ort)>();
             foreach (var (name, lage) in anker.OrderBy(x => x.Key, StringComparer.Ordinal))
             {
                 var blick = Blickwinkel(lage);
-                if (name.StartsWith("Anker_Brunnen")) _marktstellen.Add(new Marktstelle(lage.Origin, blick, "Stehen") { Platz = ansicht, Art = Marktbummel.Art.Brunnen });
-                else if (name.StartsWith("Anker_Sitz")) _marktstellen.Add(new Marktstelle(lage.Origin, blick, "Sitzen") { Platz = ansicht, Art = Marktbummel.Art.Bank });
+                if (name.StartsWith("Anker_Sitz")) _marktstellen.Add(new Marktstelle(lage.Origin, blick, "Sitzen") { Platz = ansicht, Art = Marktbummel.Art.Bank });
                 else if (name.StartsWith("Anker_Plausch") && int.TryParse(name["Anker_Plausch".Length..].Split('_')[0], out var gruppe))
                 {
                     if (MarktV2) _marktstellen.Add(new Marktstelle(lage.Origin, blick, "Reden", Gruppe: ansicht.Nummer * 100 + gruppe) { Platz = ansicht, Art = Marktbummel.Art.Gruppe }); // die Runden verschiedener Plätze nie verwechseln
                     else gruppen.Add((gruppe, lage.Origin));
                 }
             }
-            MarktHindernisseSammeln(platz.Wurzel, anker, ansicht);
-            BrunnenEinrichten(platz.Wurzel); // Wasser, Strahl und Eis des Brunnens (Stadtansicht.Brunnen.cs)
+            MarktHindernisseSammeln(anker, ansicht);
             if (!MarktV2) MarktV3Aufbauen(ansicht, anker, gruppen); // Gesprächsgruppen zu viert, Brunnenrand, Schaustellen, freie Fläche (Stadtansicht.Marktbummel.cs)
             // Rundgang: Anker_Weg1 … Anker_Weg12 in Laufrichtung; an jedem Wegpunkt beginnt ein Schlendernder
             var rundgang = Enumerable.Range(1, 99).Select(n => anker.TryGetValue($"Anker_Weg{n}", out var w) ? (Vector3?)w.Origin : null)
@@ -359,28 +364,15 @@ public partial class Stadtansicht
     private const float Wegrand = 0.3f;
 
     /// <summary>
-    /// Sammelt, was auf dem Pflaster im Weg steht, aus dem Modell: den Brunnen (höchste Punkte des Pflasters nahe der Mitte, mit Eimer),
+    /// Sammelt, was auf dem Pflaster im Weg steht, aus dem Modell: den festen Steinkranz,
     /// die Bänke (je zwei Sitzanker; drei Kreise längs der Bank) und das Marktkreuz (Lage aus <c>tools/modelle/markt.py</c>, ein Anker fehlt).
     /// Die Stände kommen in <see cref="StandAufbauen"/> dazu.
     /// </summary>
-    private void MarktHindernisseSammeln(Node3D wurzel, Dictionary<string, Transform3D> anker, MarktplatzAnsicht platz)
+    private void MarktHindernisseSammeln(Dictionary<string, Transform3D> anker, MarktplatzAnsicht platz)
     {
-        var brunnen = 0f;
-        foreach (var teil in wurzel.GetChildren().OfType<MeshInstance3D>())
-        {
-            if (teil.Name.ToString().StartsWith("Brunnen_")) continue; // Wasser, Strahl, Eis, Trog (der Trog ist ein eigenes Hindernis, siehe unten)
-            var lage = wurzel.Transform * teil.Transform;
-            foreach (var ecke in teil.Mesh.GetFaces())
-            {
-                var p = lage * ecke;
-                var abstand = new Vector2(p.X - platz.Mitte.X, p.Z - platz.Mitte.Z).Length();
-                if (p.Y > 0.1f && abstand < 4f) brunnen = Mathf.Max(brunnen, abstand);
-            }
-        }
-        _marktHindernisse.Add((platz.Mitte, Mathf.Max(brunnen, 2f)));
-        if (anker.TryGetValue("Anker_Trog", out var trog)) // Viehtrog 1,9 × 0,8 m: drei Kreise längs
-            foreach (var d in new[] { -0.6f, 0f, 0.6f })
-                _marktHindernisse.Add((trog.Origin + trog.Basis.X.Normalized() * d, 0.6f));
+        platz.Brunnen = platz.Mitte;
+        platz.BrunnenRadius = BrunnenStandradius * platz.Lage.Basis.X.Length();
+        _marktHindernisse.Add((platz.Mitte, platz.BrunnenRadius));
         _marktHindernisse.Add((platz.Lage * new Vector3(-10.4f, 0, 10.4f), 1.0f)); // das Marktkreuz (Lage im Modell)
         for (var n = 1; anker.TryGetValue($"Anker_Sitz{2 * n - 1}", out var a) && anker.TryGetValue($"Anker_Sitz{2 * n}", out var b); n++)
         {

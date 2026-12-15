@@ -248,7 +248,8 @@ public sealed class Wegebau
         var karte = _w.Karte!;
         var d = Daten!;
         var maerkte = karte.Marktplaetze.Select(g => new Kartenort(g.Punkt[0], g.Punkt[1])).ToList(); // alle Marktplätze der Stadt
-        var fussorte = karte.Gebaeude.Select(g => (Ort: new Kartenort(g.Punkt[0], g.Punkt[1]), Gewicht: d.Verkehr.FussGewicht.GetValueOrDefault(g.Art)))
+        // Feste Wasserstellen erzeugen keinen eigenen Grundverkehr wie Rathaus oder Dom.
+        var fussorte = karte.Gebaeude.Where(g => g.Katalog != "ziehbrunnen").Select(g => (Ort: new Kartenort(g.Punkt[0], g.Punkt[1]), Gewicht: d.Verkehr.FussGewicht.GetValueOrDefault(g.Art)))
             .Where(x => x.Gewicht > 0).ToList();
         // Häuserzeilen: Die Einwohner wohnen an den Fronten statt auf Einwohnerplätzen. Es gilt die Belegung am Partiebeginn (reine Rechnung aus der
         // Karte, wie bisher die Plätze der Karte): Dieser Start wird bei Bedarf und nach jedem Laden neu gerechnet – die laufende Belegung ergäbe

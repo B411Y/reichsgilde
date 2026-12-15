@@ -5,18 +5,18 @@
   2048
  ],
  "hautbezug_oklab": [
-  0.6576,
-  0.0496,
-  0.0615
+  0.7575,
+  0.046,
+  0.0634
  ],
- "hautbezug_srgb": "#b98465",
+ "hautbezug_srgb": "#d8a381",
  "bezug_texel": 3239,
- "maske_mittel_belegt": 0.9981,
+ "maske_mittel_belegt": 0.9971,
  "ausgenommen_prozent_belegt": {
-  "lippen": 0.106,
-  "brauen": 0.059,
-  "augen": 0.017,
-  "bartansatz": 0.007
+  "lippen": 0.115,
+  "brauen": 0.127,
+  "augen": 0.025,
+  "bartansatz": 0.022
  },
  "uv_belegt_prozent": 59.0,
  "narben": "keine Zone (am Kopf nicht erkannt; bei Bedarf von Hand)"
