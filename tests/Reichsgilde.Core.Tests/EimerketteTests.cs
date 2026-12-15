@@ -268,7 +268,7 @@ static class EimerketteTests
             Pruefe.Wahr(blitz.Anstehend.Count > 0 && blitz.Anstehend.All(j => j.Minute < e.BrandEnde), "Sprung während des Feuers");
             var k = blitz.Eimerketten.Single();
             Pruefe.Gleich((e.Ziel.Kennung, e.Minute, e.BrandEnde, Loeschphase.Aufbau), (k.BrandId, k.Start, k.Ende, k.Phase));
-            while (sim.Zeit.VergangeneMinuten < k.Start + Werte.AufbauMinuten + 3) sim.Tick();
+            while (sim.Zeit.VergangeneMinuten < k.Start + (k.Hilfe?.AufbauMinuten ?? Werte.AufbauMinuten) + 3) sim.Tick();
             var aktiv = blitz.Eimerketten.Single();
             Pruefe.Gleich(Loeschphase.Loeschen, aktiv.Phase);
             var json = Speicherung.Speichern(sim, spieler, DateTime.UnixEpoch);

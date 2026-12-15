@@ -111,7 +111,8 @@ internal sealed partial class Loeschweg
     private static Hausflaeche Haus(Bauwesen bau, Grundstueck g) =>
         g.Kennung is null ? bau.OhneVorplatz(Bauwesen.RechteckVon(g)).Flaeche : bau.Flaeche(g);
 
-    internal static Loeschplan? Planen(Stadtwirtschaft w, Blitzziel ziel, long minute, EimerketteDaten daten)
+    internal static Loeschplan? Planen(Stadtwirtschaft w, Blitzziel ziel, long minute, EimerketteDaten daten,
+        IEnumerable<Blitzeinschlag>? bisher = null)
     {
         var karte = w.Karte!;
         var haus = karte.GebaeudeMit(ziel.Kennung) is { } g ? Flaeche(g) : null;
@@ -120,8 +121,13 @@ internal sealed partial class Loeschweg
         if (ziel.Kennung.StartsWith("grundstueck:", StringComparison.Ordinal) &&
             w.Bauen.Grundstuecke.FirstOrDefault(p => "grundstueck:" + p.Nummer.ToString(Zahlenformat.Deutsch) == ziel.Kennung) is { } gs)
             haus = Haus(w.Bauen, gs);
+        var alarm = daten.Alarm;
+        if (alarm != null && alarm.Nacht(minute))
+            daten = daten with { PlaetzeJeReihe = Math.Min(daten.PlaetzeJeReihe, alarm.NachtPlaetze) };
         var weg = new Loeschweg(karte, daten, w.Bauen, w.Daten.Logistik.Tore?.IstZu(new Spielzeit(minute)) == true, w.Klappbruecke.IstOffen(minute));
-        return weg.Suchen(haus ?? new(ziel.X, ziel.Z, 2 * ziel.HalbX, 2 * ziel.HalbZ, 0));
+        var plan = weg.Suchen(haus ?? new(ziel.X, ziel.Z, 2 * ziel.HalbX, 2 * ziel.HalbZ, 0));
+        if (plan == null || alarm == null) return plan;
+        return plan with { Hilfe = weg.HelferRufen(w, minute, plan, alarm, bisher ?? []) };
     }
 
     private bool AufBruecke(Kartenort p, double luft, bool entnahme = false)

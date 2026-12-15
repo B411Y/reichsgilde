@@ -50,6 +50,8 @@ static class LangsameTests
         ("FuellhausplanTests", "Startorte dürfen Füllhaus-Parzellen", 1),               // 3 s: Köln speichern und laden (05.12.2026)
         ("EditorBartTests", "NeuePartie übernimmt die Zwergin", 1),                    // 4–5 s einzeln: drei Starts mit Prüfsumme (13.12.2026)
         ("HaarStreifenTests", "20 Formen in drei Stufen", 1),                         // alle 60 Bandnetze aufbauen (15.12.2026)
+        ("BrandhilfeTests", "Laden vor Alarm", 1),                                    // zwei Spielstände und vier Prüfsummen
+        ("BrandhilfeTests", "Entdeckung an Tagesgrenzen", 1),                         // Einzelstart mit Hausbrand
         ("MarktbrunnenLoeschwegTests", null, 2),                                       // einzeln 4,4 s für Köln und 5,7 s mit Laden (15.12.2026)
     };
 

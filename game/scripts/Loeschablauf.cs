@@ -22,7 +22,7 @@ internal sealed class Loeschablauf
     public int Fest => Reihe == 1 ? 1 : 2 * Reihe;
     public int Anzahl => Fest + Plan.Traeger;
     public int Vorrat => Math.Max(1, Reihe / 2);
-    public double Aufbau => Daten.AufbauMinuten * Taktgeber.SekundenJeSpielminute;
+    public double Aufbau => (Plan.Hilfe?.AufbauMinuten ?? Daten.AufbauMinuten) * Taktgeber.SekundenJeSpielminute;
     public double Abbau => Daten.AbbauMinuten * Taktgeber.SekundenJeSpielminute;
     public double Ende => (Plan.Ende - Plan.Start) * Taktgeber.SekundenJeSpielminute - Aufbau;
     public double Schritt => Daten.SchwallSekunden / 2;
