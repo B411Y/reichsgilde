@@ -287,3 +287,10 @@ Der Schaden umfasst bezahlte Reparaturen von Stadt und Häusern sowie verbrannte
 | Rechenwerte in `blitz.eimerkette` | 19 Spielminuten Aufbau, zwei Sekunden je Schwall bei Nachschub, sechs Spielminuten Abbau. Eine Spielminute je ausgeschüttetem Eimer bis zur bisherigen Mindestdauer vor dem Wächterbonus. Kürzere Dauer wirkt über die vorhandenen Regeln auf Schaden und Sprünge. Keine neue Zufallsziehung. | 14.12.2026 |
 | Spielstand | Quelle, Weg, Plätze und Trägerweg stehen im optionalen `LoeschplanStand` am Einschlag. Bei bestehenden gespeicherten Bränden ohne Kette bleiben die früheren Ergebnisse gültig. Das Speicherformat behält seine Version. Fehlt `blitz.eimerkette` in den Wirtschaftsdaten, entstehen auch künftig keine Ketten. | 14.12.2026 |
 | Tests | `EimerketteTests` prüft Quellen und Maßstab, Umwege, Gleichstand, Tor, Klappbrücke, Engstelle, geänderte Werte, Liefertakt, Werkstatt, Wächterbonus, Abbau im Folgejahr, Altdaten, Laden und Prüfsumme. | 14.12.2026 |
+
+### Marktbrunnen im Löschweg (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Geometrie | In der Platzmitte steht derselbe Ziehbrunnen wie in den Gassen. Sperre und Schöpfplatz folgen Drehung und Maßstab des Markts. Bei Maßstab 1 liegt die einzige Entnahmestelle 1,30 m vorn. Die Quelle behält die Art `Marktbrunnen` und die Platzkennung, ihr Kantenindex ist 0. | 15.12.2026 |
+| Spielstand | Nur neue Einschläge planen den Weg neu. Laufende Ketten behalten ihren gespeicherten Löschplan einschließlich früherer Ringpunkte. Datenversion 109 und Speicherformat bleiben gleich, da sich weder Wirtschaftsdaten noch gespeicherte Felder ändern. | 15.12.2026 |
