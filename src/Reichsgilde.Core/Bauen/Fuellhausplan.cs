@@ -202,9 +202,10 @@ public sealed class Fuellhausplan
         foreach (var (k, f) in eckRahmen)
         {
             if ((Streuwert(haeuser[k].P.Kennung + "|eckl") >> 8) % 2 != 0 || haeuser[k].Werkstattzone) continue;
-            (double U, double V) Lok(double x, double z) => ((x - f.Ox) * f.Ex + (z - f.Oz) * f.Ez, (x - f.Ox) * f.Tx + (z - f.Oz) * f.Tz);
+            var fo = f;
+            (double U, double V) Lok(double x, double z) => ((x - fo.Ox) * fo.Ex + (z - fo.Oz) * fo.Ez, (x - fo.Ox) * fo.Tx + (z - fo.Oz) * fo.Tz);
             int n1 = -1, n2 = -1;
-            double w1 = 0, w2 = 0;
+            double w1 = 0, w2 = 0, vor1 = 0, vor2 = 0;
             const double platz = HausTiefe; // die Ecke selbst: Parzelle 8 × 8 m
             for (var i = 0; i < haeuser.Count; i++)
             {
@@ -218,14 +219,19 @@ public sealed class Fuellhausplan
                         u0 = Math.Min(u0, u); u1 = Math.Max(u1, u); v0 = Math.Min(v0, w); v1 = Math.Max(v1, w);
                     }
                 // Die Fronten zweier Straßen liegen nicht ganz auf einer Linie: bis 2,5 m Abstand zur Ecke und 3 m Versatz nach vorn gelten noch als Nachbar
-                if (u0 is >= platz - 0.1 and <= platz + 2.5 && v0 is >= -3.0 and <= 0.6 && v1 is >= 4 and <= 9.5 && u1 - u0 is >= 3.9 and <= 8.1) { n1 = i; w1 = u1; }
-                else if (v0 is >= platz - 0.1 and <= platz + 2.5 && u0 is >= -3.0 and <= 0.6 && u1 is >= 4 and <= 9.5 && v1 - v0 is >= 3.9 and <= 8.1) { n2 = i; w2 = v1; }
+                if (u0 is >= platz - 0.1 and <= platz + 2.5 && v0 is >= -3.0 and <= 0.6 && v1 is >= 4 and <= 9.5 && u1 - u0 is >= 3.9 and <= 8.1) { n1 = i; w1 = u1; vor1 = Math.Min(0, v0); }
+                else if (v0 is >= platz - 0.1 and <= platz + 2.5 && u0 is >= -3.0 and <= 0.6 && u1 is >= 4 and <= 9.5 && v1 - v0 is >= 3.9 and <= 8.1) { n2 = i; w2 = v1; vor2 = Math.Min(0, u0); }
             }
             if (w1 / EckMass is < 0.8 or > 1.25 || w2 / EckMass is < 0.8 or > 1.25) continue;
             if (n1 < 0 || n2 < 0 || haeuser[n1].Werkstattzone || haeuser[n2].Werkstattzone) continue;
+            // Der Rahmen schließt bündig mit den Fronten der beiden Nachbarreihen ab (nicht 1 bis 3 m dahinter): die Tür liegt sonst weiter als ein Vorplatz von der Straße
+            // höchstens bis zur größten Streckung des Modells (1,25-fach)
+            (vor1, vor2) = (Math.Max(vor1, w2 - 1.25 * EckMass), Math.Max(vor2, w1 - 1.25 * EckMass));
+            fo = (fo.Ox + fo.Ex * vor2 + fo.Tx * vor1, fo.Oz + fo.Ez * vor2 + fo.Tz * vor1, fo.Ex, fo.Ez, fo.Tx, fo.Tz);
+            (w1, w2) = (w1 - vor2, w2 - vor1);
             // Der reservierte Rahmen schließt den Hof ein. Auch schmale Schnitte zwischen
             // zwei Rasterproben und der hintere Flügel einer früheren Ecke müssen frei bleiben.
-            var rahmen = new Rechteck(f.Ox, f.Oz, f.Ex, f.Ez, f.Tx, f.Tz, w1, w2);
+            var rahmen = new Rechteck(fo.Ox, fo.Oz, fo.Ex, fo.Ez, fo.Tx, fo.Tz, w1, w2);
             var frei = true;
             for (var i = 0; i < haeuser.Count && frei; i++)
             {
@@ -248,7 +254,7 @@ public sealed class Fuellhausplan
             }
             if (!frei || ecken.Any(e => rahmen.Ueberlappt(e.Haus.Rechteck))) continue;
             var eckhaus = new FuellEckhaus(haeuser[k].P.Kennung, haeuser[n1].P.Kennung, haeuser[n2].P.Kennung,
-                f.Ox, f.Oz, f.Ex, f.Ez, f.Tx, f.Tz, rahmen.Breite, rahmen.Tiefe);
+                fo.Ox, fo.Oz, fo.Ex, fo.Ez, fo.Tx, fo.Tz, rahmen.Breite, rahmen.Tiefe);
             weg[n1] = weg[n2] = true;
             ecken.Add((k, eckhaus));
         }
