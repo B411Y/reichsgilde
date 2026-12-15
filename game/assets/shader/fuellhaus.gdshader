@@ -17,6 +17,8 @@ uniform float ao_vorhanden = 0.0;                         // 1, wenn die PNG neb
 uniform float ao_licht = 0.5;                             // Wie stark die AO auch das Licht dämpft (wie AOLightAffect des Standardmaterials)
 uniform float rauheit = 0.92;
 uniform bool s7_dach = false;
+uniform bool s7_hat_stoesse = false;
+uniform sampler2D s7_stoesse : filter_nearest, repeat_disable;
 uniform float s7_traufe = -100.0;
 uniform float stroh_dach = 0.0;                           // 1 beim Material „Stroh“: steiles Dach, Schnee wie dort
 uniform vec3 russ_tint : source_color = vec3(1.0);        // Brandschaden; 1 = ohne
@@ -25,11 +27,18 @@ uniform float wetter_an = 1.0;                            // 0 für Innenansicht
 varying vec3 welt_ort;
 varying vec3 welt_normale;
 varying float fuss_hoehe;
+varying vec3 stoss_normale;
 
 void vertex() {
 	welt_ort = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	welt_normale = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	fuss_hoehe = VERTEX.y;
+	stoss_normale = vec3(0.0);
+	if (s7_hat_stoesse && s7_decke > 0.0) {
+		int breite = textureSize(s7_stoesse, 0).x;
+		vec4 nachbar = texelFetch(s7_stoesse, ivec2(VERTEX_ID % breite, VERTEX_ID / breite), 0);
+		stoss_normale = MODEL_NORMAL_MATRIX * (nachbar.rgb * 2.0 - 1.0) * nachbar.a;
+	}
 }
 
 void fragment() {
@@ -42,7 +51,11 @@ void fragment() {
 	float verdeckung = ao_vorhanden > 0.5 ? texture(ao_tex, UV2).r : 1.0;
 	if (wetter_an > 0.5) {
 		bool stroh = stroh_dach > 0.5;
-		bool auflage = s7_aktiv() && s7_dach;
+		// Steile Ziegellippen gehören zum Wandmaterial. Nur rötliche Stellen direkt
+		// an der Deckung übernehmen deren Neigung, ohne Moos auf die Wand zu ziehen.
+		bool stoss = s7_hat_stoesse && stoss_normale.y > 0.08 && fuss_hoehe >= s7_traufe - 0.08
+				&& tex.r > 1.8 * max(tex.g, tex.b);
+		bool auflage = s7_aktiv() && (s7_dach || stoss);
 		vec3 oben_n = normalize(welt_normale);
 		vec3 wn = oben_n;
 		// wie im Trim-Shader: das steile Strohdach hält den Schnee wie ein flaches (Normale für das Wetter aufgerichtet)
@@ -55,8 +68,39 @@ void fragment() {
 		wetter_flaeche(farbe, rau, wn_neu, schimmer, wn, wn, welt_ort, dach, 0.0, stroh ? 1.0 : 0.0, 0.5, fuss_hoehe, TIME, false, auflage);
 		if (wn_neu != wn) NORMAL = normalize(mat3(VIEW_MATRIX) * wn_neu);
 		if (auflage) {
+			// An den Ziegelstößen kippen die Ecknormalen teils bis unter den
+			// Horizont. Schnee folgt dort der tatsächlichen Dachfläche. Die
+			// Ableitungen im einheitlichen Materialzweig vor der Neigungsprüfung bilden.
+			vec3 schnee_n = oben_n;
+			if (s7_dach && !stroh && s7_decke > 0.0) {
+				vec3 flaeche = cross(dFdx(welt_ort), dFdy(welt_ort));
+				if (dot(flaeche, mat3(INV_VIEW_MATRIX) * VIEW) < 0.0) flaeche = -flaeche;
+				flaeche /= max(length(flaeche), 0.00000001);
+				if (flaeche.y > 0.12 && flaeche.y > oben_n.y) schnee_n = flaeche;
+			}
 			float fuge = s7_fuge(trocken, verdeckung, 0.0, 0.0);
-			vec2 anteil = s7_bauwerk(farbe, rau, schimmer, welt_ort, oben_n, false, fuge, s7_traufrand(fuss_hoehe - s7_traufe));
+			float rand = s7_traufrand(fuss_hoehe - s7_traufe);
+			vec2 anteil;
+			if (stoss) {
+				schnee_n = normalize(stoss_normale);
+				anteil = s7_schicht(farbe, rau, schimmer, welt_ort, schnee_n, vec3(0.0),
+						0.0, true, false, 0.0, fuge, rand, schnee_n.y);
+			} else {
+				anteil = s7_bauwerk_getrennt(farbe, rau, schimmer, welt_ort, oben_n, false,
+						fuge, fuge, rand, schnee_n.y);
+			}
+			// Wie beim bisherigen Wetterschnee die durchscheinende Ziegelfarbe
+			// am dünnen Schneerand entsättigen. Die Helligkeit bleibt erhalten.
+			if (!stroh) {
+				float grau = dot(farbe, vec3(0.30, 0.59, 0.11));
+				farbe = mix(farbe, vec3(grau), 0.7 * rand * smoothstep(0.0, 0.10, anteil.y));
+			}
+			// Die dunkle Beleuchtung gekippter Ecken mit der örtlichen Schneedecke ausblenden.
+			if (stoss || schnee_n.y > oben_n.y) {
+				float glattung = stoss ? smoothstep(0.0, 0.16, anteil.y)
+						: smoothstep(0.0, 0.5, schnee_n.y - oben_n.y) * smoothstep(0.0, 0.4, anteil.y);
+				NORMAL = normalize(mix(NORMAL, mat3(VIEW_MATRIX) * schnee_n, glattung));
+			}
 			schnee = anteil.y * s7_dach_glattung;
 			s7_matt = max(anteil.x, anteil.y);
 		} else if (wetter_dach > 0.001) schnee = smoothstep(0.03, 0.3, dot(farbe - trocken, vec3(0.3, 0.59, 0.11)));

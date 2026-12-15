@@ -29,13 +29,10 @@ public partial class Stadtansicht
     /// <summary>Strohdächer (Tripo, Hautübertrag; <c>tools/modelle/neubau/tripo_dach.py</c>): je Zeile ein Knoten „Dach“ (nah) und „DachFern“ (halbe Dreieckszahl, ab Zoom <see cref="BaumNahBis"/>).</summary>
     private readonly List<(MeshInstance3D Nah, MeshInstance3D Fern)> _zeilenDaecher = new();
     private bool _zeilenDachNah = true;
-    /// <summary>Startoption <c>--strohdach=0</c>: die alte Deckung aus dem Trim-Sheet statt des Tripo-Strohdachs (zum Vergleichen).</summary>
+    /// <summary>Startoption <c>--strohdach=0</c>: die alte Deckung aus dem Trim-Sheet statt des Strohdachs (zum Vergleichen).</summary>
     private static readonly bool StrohdachAus = NeubauOption("--strohdach") == "0";
-    /// <summary>
-    /// Datei des Strohdachs: Standard <c>strohdach_&lt;satz&gt;_v3i.glb</c> (Tripo-Dach 1:1 aufgesetzt, Holzgesims, unregelmäßige Strohwulst und Halmbündel am Ortgang mit Schatten, <c>tripo_dach_v3.py --fassung=v3i</c>; <c>--strohdach=10</c> = v3h, <c>9</c> = v3g, <c>8</c> = v3f, <c>7</c> = v3e, <c>6</c> = v3d, <c>5</c> = v3c, <c>4</c> = v3b);
-    /// <c>--strohdach=3</c> die dritte (<c>_v3</c>, Stirnbretter mit Strohmuster, Stroh am Ortgang bis unter die Giebelkante), <c>--strohdach=2</c> die zweite Fassung (<c>_v2</c>, Saum nur 15 cm über der Wand, Tripo-Schornstein), <c>--strohdach=1</c> die erste (Hautübertrag, ohne Zusatz).
-    /// </summary>
-    private static readonly string StrohdachSuffix = NeubauOption("--strohdach") switch { "1" => "", "2" => "_v2", "3" => "_v3", "4" => "_v3b", "5" => "_v3c", "6" => "_v3d", "7" => "_v3e", "8" => "_v3f", "9" => "_v3g", "10" => "_v3h", _ => "_v3i" };
+    /// <summary>Datei des Strohdachs: <c>strohdach_&lt;satz&gt;_v3i.glb</c> (CC0-Reet, Bündel nach dem Tripo-Vorbild, Fransen per Alpha; <c>tripo_dach_v3.py --fassung=v3i</c>). Die älteren Vergleichsfassungen sind entfernt (Nutzer 14.12.2026).</summary>
+    private const string StrohdachSuffix = "_v3i";
     private const string StrohdachOrdner = "gebaeude/zeilen/strohdach_";
 
     /// <summary>Die Module eines Satzes aus der GLB (einmal gelesen).</summary>
@@ -59,9 +56,8 @@ public partial class Stadtansicht
                 var name = netz.SurfaceGetMaterial(i)?.ResourceName ?? "";
                 if (hatDach && name is "Stroh" or "Strohkante") continue;
                 var felder = netz.SurfaceGetArrays(i);
-                if (hatDach && name == "Bruchstein" && StrohdachSuffix == "_v2") felder = OhneSchornstein(felder);   // das Tripo-Dach bringt seinen eigenen Schornstein mit
-                if (hatDach && name == "Fachwerk" && StrohdachSuffix is "_v2" or "_v3" or "_v3b" or "_v3c" or "_v3d" or "_v3e" or "_v3f" or "_v3g" or "_v3h" or "_v3i") felder = OhneWindbretter(felder);     // und seine eigenen Windbretter am Ortgang
-                if (hatDach && name is "Fachwerk" or "Lehmputz" && StrohdachSuffix is "_v3" or "_v3b" or "_v3c" or "_v3d" or "_v3e" or "_v3f" or "_v3g" or "_v3h" or "_v3i") felder = MitBohlenRueckseite(felder);   // Dachunterseite (Bohlen) und Giebelspitzen auch von innen sichtbar: kein Blick ins Haus durch Lücken im Stroh
+                if (hatDach && name == "Fachwerk") felder = OhneWindbretter(felder);     // das Strohdach bringt seine eigenen Windbretter am Ortgang mit
+                if (hatDach && name is "Fachwerk" or "Lehmputz") felder = MitBohlenRueckseite(felder);   // Dachunterseite (Bohlen) und Giebelspitzen auch von innen sichtbar: kein Blick ins Haus durch Lücken im Stroh
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
                 if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
                 if (name is "Stroh" or "Dachziegel" or "Schiefer")
@@ -74,24 +70,6 @@ public partial class Stadtansicht
         wurzel.QueueFree();
         return _zeilenSaetze[satz] = module;
     }
-
-    /// <summary>
-    /// Schornstein des Moduls (Bruchstein über der Traufe, <c>zeile_module.schornstein</c>) aus den Flächen nehmen: Dreiecke, deren Ecken alle höher als
-    /// <see cref="StrohdachSchornsteinAb"/> liegen. Pilot (Modul <c>k_g6</c>, Satz <c>mensch_s1</c>, Traufe 5,6 m); beim Ausrollen aus dem Satz lesen.
-    /// </summary>
-    private static Godot.Collections.Array OhneSchornstein(Godot.Collections.Array felder)
-    {
-        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-        var index = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
-        var neu = new List<int>(index.Length);
-        for (var i = 0; i + 2 < index.Length; i += 3)
-            if (!(ecken[index[i]].Y > StrohdachSchornsteinAb && ecken[index[i + 1]].Y > StrohdachSchornsteinAb && ecken[index[i + 2]].Y > StrohdachSchornsteinAb))
-            { neu.Add(index[i]); neu.Add(index[i + 1]); neu.Add(index[i + 2]); }
-        var kopie = (Godot.Collections.Array)felder.Duplicate();
-        kopie[(int)Mesh.ArrayType.Index] = neu.ToArray();
-        return kopie;
-    }
-    private const float StrohdachSchornsteinAb = 5.5f;
 
     /// <summary>
     /// Windbretter des Moduls am Ortgang (<c>zeile_module._koerper_giebel</c>, senkrechte Bretter in der Ebene z = 0,7 m und z = −8,3 m, über der Traufe) aus den
@@ -219,15 +197,16 @@ public partial class Stadtansicht
         _zeilenDaecher.Add((Knoten("Dach", dachNah, _zeilenDachNah), Knoten("DachFern", dachFern, !_zeilenDachNah)));
     }
 
-    /// <summary>Das Material der Strohdächer: <c>strohdach.gdshader</c> mit der Tripo-Textur, Schnee, Nässe und Ruß-Tönung.</summary>
+    /// <summary>Das Material der Strohdächer: <c>strohdach.gdshader</c> mit CC0-Reet für v3i, Schnee, Nässe und Ruß-Tönung.</summary>
     private ShaderMaterial ZeilenStrohStoff()
     {
         if (_zeilenStroh is not null) return _zeilenStroh;
         var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/strohdach.gdshader"), ResourceName = "Strohdach" };
-        stoff.SetShaderParameter("albedo_tex", NeubauTextur<Texture2D>(StrohdachSuffix is "_v3d" or "_v3f" or "_v3g" or "_v3h" or "_v3i" ? "strohdach_tripo_albedo_v3d.jpg" : "strohdach_tripo_albedo.jpg")   /* v3d: dazu ein Feld mit unserer Balkentextur */);
-        stoff.SetShaderParameter("vertex_tint", StrohdachSuffix is "_v3b" or "_v3c" ? 1f : 0f);   // die Holzbretter der Fassungen v3b und v3c tragen ihren Ton in COLOR (v3i: Grauwerte in COLOR bleiben ungenutzt, die Tönung machte die Fransen dunkel und olivgrün)
-        // Die Grauwerte der Fransen beeinflussen nur die Schicht, die Grundfarbe bleibt unangetastet.
-        stoff.SetShaderParameter("s7_halm_ao", StrohdachSuffix == "_v3i" ? 1f : 0f);
+        stoff.SetShaderParameter("albedo_tex", NeubauTextur<Texture2D>("strohdach_cc0_albedo.png"));
+        stoff.SetShaderParameter("normal_tex", NeubauTextur<Texture2D>("strohdach_cc0_normal.png"));
+        stoff.SetShaderParameter("normal_staerke", 1.0f);
+        stoff.SetShaderParameter("halmsaum", true);
+        stoff.SetShaderParameter("vertex_tint", 0f);
         return _zeilenStroh = stoff;
     }
 

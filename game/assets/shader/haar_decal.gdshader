@@ -18,6 +18,8 @@ uniform vec3 lippenfarbe : source_color = vec3(0.62, 0.17, 0.15);   // Test 30: 
 uniform float lippen_staerke : hint_range(0.0, 1.0) = 0.62;
 uniform float glanz : hint_range(0.0, 1.0) = 0.35;
 
+#include "res://assets/shader/kopf_hals.gdshaderinc"
+
 void fragment() {
 	vec3 t = texture(bart, UV).rgb;
 	float cov = t.r;

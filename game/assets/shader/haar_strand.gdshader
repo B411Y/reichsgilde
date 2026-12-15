@@ -133,6 +133,10 @@ float supernorm(vec2 v) {
 	return pow(a.x * a.x * a.x + a.y * a.y * a.y, 1.0 / 3.0);
 }
 
+#define HAAR_STRAEHNEN
+#include "res://assets/shader/kopf_hals.gdshaderinc"
+uniform vec4 hals_rueck = vec4(0.0, 0.0, 0.0, 1.0);
+
 void vertex() {
 	int hair_vertex = VERTEX_ID >> 1;
 	int strand = lod_bucket + (hair_vertex / verts_per_strand) * LOD_BUCKETS;
@@ -263,6 +267,15 @@ void vertex() {
 	}
 	t = normalize(mix(t, mat3(kopf_delta) * t, mw));
 
+	// Nur die halsnahen Haare folgen der Haut am Übergang. Außen und an den Spitzen
+	// wirkt weiter die Simulation. Bei ruhigem Kopf ist die Korrektur null.
+	if (hals_rueck.w < 1.0) {
+		vec3 lokal = (kopf_welt_inv * vec4(p, 1.0)).xyz;
+		float abstand = length(lokal.xz - vec2(0.0, 0.005));
+		float hals = (1.0 - kopfgewicht(lokal * 10.0, true))
+			* (1.0 - smoothstep(0.062, 0.078, abstand)) * (1.0 - smoothstep(0.147, 0.177, -lokal.y));
+		p += mat3(kopf_welt) * ((hals_drehen(lokal, hals_rueck) - lokal) * hals);
+	}
 	v_t = float(gi % verts_per_strand) / float(verts_per_strand - 1);
 	float ratio = (thin_tip ? mix(1.0, fiber_ratio, v_t) : 1.0) * mix(wurzel_duenn, 1.0, smoothstep(0.0, wurzel_anteil, v_t));
 	vec3 eye = INV_VIEW_MATRIX[3].xyz;
