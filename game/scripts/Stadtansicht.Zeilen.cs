@@ -60,6 +60,8 @@ public partial class Stadtansicht
                 if (hatDach && name is "Fachwerk" or "Lehmputz") felder = MitBohlenRueckseite(felder);   // Dachunterseite (Bohlen) und Giebelspitzen auch von innen sichtbar: kein Blick ins Haus durch Lücken im Stroh
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
                 if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
+                if (name is "Stroh" or "Dachziegel" or "Schiefer")
+                    S7Zeilendach(felder, S7Traufhoehe(felder));
                 flaechen.Add((felder, art));
             }
             var tuerKnoten = wurzel.GetNodeOrNull<Node3D>("Tuer_" + teil.Name);
@@ -142,6 +144,18 @@ public partial class Stadtansicht
         return kopie;
     }
 
+    // Vor dem Verschmelzen je Modul einmal den Höhenabstand im freien Farb-Alpha ablegen.
+    // 12 m mit rund 5 cm Auflösung. Der Alpha-Schnitt der Fransen kommt aus der Textur.
+    private static void S7Zeilendach(Godot.Collections.Array felder, float traufe)
+    {
+        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var kanal = (int)Mesh.ArrayType.Color;
+        var farben = felder[kanal].VariantType == Variant.Type.Nil ? new Color[ecken.Length] : felder[kanal].AsColorArray();
+        for (var i = 0; i < ecken.Length; i++)
+            farben[i].A = Mathf.Clamp((ecken[i].Y - traufe) / 12f, 0f, 1f);
+        felder[kanal] = farben;
+    }
+
     /// <summary>Die Tripo-Strohdächer eines Satzes (Knoten „&lt;modul&gt;_dach“ und „&lt;modul&gt;_dach_fern“ der Datei <c>strohdach_&lt;satz&gt;.glb</c>), leer ohne Datei.</summary>
     private Dictionary<string, (Godot.Collections.Array Nah, Godot.Collections.Array Fern)> StrohdaecherLesen(string satz)
     {
@@ -153,7 +167,12 @@ public partial class Stadtansicht
             var name = kind.Name.ToString();
             if (kind is not MeshInstance3D { Mesh: ArrayMesh netz } || !name.EndsWith("_dach") || netz.GetSurfaceCount() == 0) continue;
             var fern = wurzel.GetNodeOrNull<MeshInstance3D>(name + "_fern")?.Mesh as ArrayMesh;
-            aus[name] = (netz.SurfaceGetArrays(0), (fern ?? netz).SurfaceGetArrays(0));
+            var nahDaten = netz.SurfaceGetArrays(0);
+            var fernDaten = (fern ?? netz).SurfaceGetArrays(0);
+            var traufe = S7Traufhoehe(nahDaten);
+            S7Zeilendach(nahDaten, traufe);
+            S7Zeilendach(fernDaten, traufe);
+            aus[name] = (nahDaten, fernDaten);
         }
         wurzel.QueueFree();
         return aus;

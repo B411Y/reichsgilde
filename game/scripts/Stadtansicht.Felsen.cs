@@ -14,8 +14,8 @@ namespace Reichsgilde;
 /// <item><b>Feinheit</b>: Die Netze <c>&lt;Form&gt;_0/1/2</c> aus <c>natur/natur_felsen.glb</c> (F1) wechseln mit dem Zoom der Spielkamera bzw. mit dem
 /// Abstand der freien Kamera zur Zelle (<see cref="FelsStufe"/>, mit Spielraum gegen Flackern). <b>Schatten</b> wirft nur die feine Stufe
 /// (F8), also nur nah; weit herausgezoomt sind die Felsen klein und ohne.</item>
-/// <item><b>Material</b>: das Fels-Material aus F2 (<see cref="Gesteinsarten"/>) mit den gebackenen Atlanten und Vertexfarben der F1-Formen, eins je
-/// Gesteinsart für alle Stücke; dreiseitig nur auf Boden „Hoch“ (F8), sonst eine Richtung. Nässe und Schnee über <c>wetter.gdshaderinc</c>.
+/// <item><b>Material</b>: das Fels-Material aus F2 (<see cref="Gesteinsarten"/>) mit den gebackenen Atlanten und Vertexfarben der F1-Formen, alternativ mit gemalter GLB-Albedo auf UV0. Ein Stoff je Art und Atlas oder Bild.
+/// Die Gesteinsstruktur ist nur auf Boden „Hoch“ dreiseitig, die Auflage aus Moos und Schnee ab Mittel.
 /// Die Einsinktiefe und die Höhe des Stücks in Metern gehen als Instanzdaten (x, y) an den Shader: Er zeichnet dort, wo das Stück aus dem Boden kommt,
 /// einen Moossaum und den Übergang zur Bodenfarbe (R1; die Höhe über dem Gelände liest er aus dem Höhenbild, Stadtansicht.Felsgelaende.cs).</item>
 /// <item><b>Werkstatt</b>: einzelne Stücke wählen (Strahl gegen den Kasten des Netzes, sonst die Grundfläche unter der Maus), ziehen, mit dem Gizmo (Felsgizmo.cs) drehen und
@@ -55,7 +55,7 @@ public partial class Stadtansicht
         public List<object> Stuecke { get; } = new();
 
         /// <summary>Je Form und Gestein ein Teil; <c>Schutt</c>: die Schuttsteine vor den Stücken (F6, ohne Schatten, nur nah).</summary>
-        public List<(MultiMeshInstance3D Teil, string Form, bool Schutt)> Teile { get; } = new();
+        public List<(MultiMeshInstance3D Teil, string Form, string Gestein, bool Schutt)> Teile { get; } = new();
         public Vector3 Mitte { get; set; }
         public int Stufe { get; set; } = -1;
         public bool Neu { get; set; } = true;
@@ -67,7 +67,7 @@ public partial class Stadtansicht
     private readonly Dictionary<object, (int I, int J)> _felsZelleVon = new();
     private readonly Dictionary<object, (MultiMesh Vielfach, int Index)> _felsInstanz = new();
     private readonly Dictionary<object, Transform3D> _felsLagen = new();
-    private readonly Dictionary<string, ShaderMaterial> _felsStoffe = new();
+    private readonly Dictionary<(string Gestein, bool Wand, Texture2D? Bild), ShaderMaterial> _felsStoffe = new();
     private readonly Dictionary<string, Aabb> _felsKaesten = new();
     private bool _felsZellenNeu;
     private bool _felsDreiseitig = FelsDreiseitigGewuenscht;
@@ -90,7 +90,7 @@ public partial class Stadtansicht
     private Mesh? FelsNetz(string form, int stufe)
     {
         if (Felsformen.Finde(form) is not { } f || NaturNetz(FelsDatei(f.Modell), $"{f.Knoten}_{Math.Clamp(stufe, 0, 2)}") is not { } netz) return null;
-        if (netz is ArrayMesh a && a.GetSurfaceCount() > 0 && a.SurfaceGetMaterial(0) is not null) a.SurfaceSetMaterial(0, null);
+        if (netz is ArrayMesh a && a.GetSurfaceCount() > 0 && a.SurfaceGetMaterial(0) is BaseMaterial3D { AlbedoTexture: null }) a.SurfaceSetMaterial(0, null);
         return netz;
     }
 
@@ -109,20 +109,24 @@ public partial class Stadtansicht
             || !BodenShaderLaden() || _bodenTexturen is null) return null;
         var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/streufels.gdshader") };
         stoff.SetShaderParameter("felsfarbe", farbe);
+        stoff.SetShaderParameter("s7_auftrag", new Vector2(0.28f, 0.9f));
         stoff.SetShaderParameter("felsrauheit", quelle.Roughness);
         stoff.SetShaderParameter("steinhoehe", netz.GetAabb().Size.Y);
         stoff.SetShaderParameter("texturen", _bodenTexturen);
         return stoff;
     }
 
-    /// <summary>Das Fels-Material einer Gesteinsart für die Atlanten einer Form (eins je Art und Modell, für alle Stücke geteilt).</summary>
-    private ShaderMaterial FelsStoff(string gestein, string form)
+    /// <summary>Ein GLB-Farbbild bleibt am Netz. Mehrere Formen und Stufen mit demselben Bild teilen den Stoff.</summary>
+    private ShaderMaterial FelsStoff(string gestein, string form, Mesh netz)
     {
         var wand = FelsModellVon(form) == Felsformen.ModellWand;
-        var schluessel = wand ? gestein + "|wand" : gestein;
+        var bild = netz.GetSurfaceCount() == 1 && netz is ArrayMesh a
+            && (a.SurfaceGetFormat(0) & Mesh.ArrayFormat.FormatTexUV) != 0
+            ? (netz.SurfaceGetMaterial(0) as BaseMaterial3D)?.AlbedoTexture : null;
+        var schluessel = (gestein, wand, bild);
         if (!_felsStoffe.TryGetValue(schluessel, out var stoff))
         {
-            _felsStoffe[schluessel] = stoff = Gesteinsarten.Material(Gesteinsarten.Nach(gestein), _felsDreiseitig, f1: true, wand: wand); // die Stufe stellt FelsenStufeNachfuehren für alle um
+            _felsStoffe[schluessel] = stoff = Gesteinsarten.Material(Gesteinsarten.Nach(gestein), _felsDreiseitig, f1: true, wand: wand, grundbild: bild);
             if (BodenShaderLaden() && _bodenTexturen is not null)
             {
                 stoff.SetShaderParameter("texturen", _bodenTexturen);
@@ -254,7 +258,7 @@ public partial class Stadtansicht
     /// <summary>Eine Zelle neu: je Form und Gesteinsart ein MultiMesh in der Stufe, die zuletzt galt (die nächste Prüfung stellt sie richtig).</summary>
     private void FelsZelleBauen(Felszelle zelle)
     {
-        foreach (var (teil, _, _) in zelle.Teile) teil.QueueFree();
+        foreach (var (teil, _, _, _) in zelle.Teile) teil.QueueFree();
         zelle.Teile.Clear();
         zelle.Neu = false;
         if (zelle.Stuecke.Count == 0) return;
@@ -293,11 +297,11 @@ public partial class Stadtansicht
             }
             var teil = new MultiMeshInstance3D
             {
-                Name = "Schutt", Multimesh = vielfach, MaterialOverride = FelsStoff(gestein, Felsboden.Schuttform), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Name = "Schutt", Multimesh = vielfach, MaterialOverride = FelsStoff(gestein, Felsboden.Schuttform, netz), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 Visible = stufe < 2,
             };
             zelle.Knoten.AddChild(teil);
-            zelle.Teile.Add((teil, Felsboden.Schuttform, true));
+            zelle.Teile.Add((teil, Felsboden.Schuttform, gestein, true));
         }
         foreach (var ((form, gestein), stuecke) in gruppen)
         {
@@ -318,11 +322,11 @@ public partial class Stadtansicht
             }
             var teil = new MultiMeshInstance3D
             {
-                Name = form, Multimesh = vielfach, MaterialOverride = FelsStoff(gestein, form),
+                Name = form, Multimesh = vielfach, MaterialOverride = FelsStoff(gestein, form, netz),
                 CastShadow = stufe <= FelsSchattenBisStufe ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
             };
             zelle.Knoten.AddChild(teil);
-            zelle.Teile.Add((teil, form, false));
+            zelle.Teile.Add((teil, form, gestein, false));
         }
         zelle.Mitte = summe / Math.Max(1, zelle.Stuecke.Count);
     }
@@ -354,9 +358,13 @@ public partial class Stadtansicht
             if (stufe == zelle.Stufe) continue;
             zelle.Stufe = stufe;
             var schatten = stufe <= FelsSchattenBisStufe ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
-            foreach (var (teil, form, schutt) in zelle.Teile)
+            foreach (var (teil, form, gestein, schutt) in zelle.Teile)
             {
-                if (FelsNetz(form, stufe) is { } netz) teil.Multimesh.Mesh = netz;
+                if (FelsNetz(form, stufe) is { } netz)
+                {
+                    teil.Multimesh.Mesh = netz;
+                    teil.MaterialOverride = FelsStoff(gestein, form, netz);
+                }
                 teil.CastShadow = schutt ? GeometryInstance3D.ShadowCastingSetting.Off : schatten;
                 if (schutt) teil.Visible = stufe < 2;
             }

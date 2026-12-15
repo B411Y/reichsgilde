@@ -75,6 +75,7 @@ public partial class Felstest : Node3D
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); // Bildrate messen, nicht die Bildschirmfrequenz
         RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true);
         _hoch = _optionen.GetValueOrDefault("felsstufe", "hoch") != "niedrig";
+        AuflageSetzen();
         _zeit = _optionen.GetValueOrDefault("tageszeit", "tag") switch { "abend" => Tageszeit.Abend, "nacht" => Tageszeit.Nacht, _ => Tageszeit.Tag };
         double.TryParse(_optionen.GetValueOrDefault("felsende", "0"), NumberStyles.Float, CultureInfo.InvariantCulture, out _ende);
 
@@ -511,9 +512,18 @@ public partial class Felstest : Node3D
                         $"Bilder/s: {_fpsLetzte:F0}   Grafikkarte: {_gpuLetzte:F2} ms";
     }
 
+    private void AuflageSetzen()
+    {
+        var probe = _optionen.GetValueOrDefault("s7");
+        RenderingServer.GlobalShaderParameterSet("s7_decke", !_hoch || probe == "aus" ? -1f : probe == "schnee" ? 1f : 0f);
+    }
+
+    public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet("s7_decke", -1f);
+
     private void StufeSetzen(bool hoch)
     {
         _hoch = hoch;
+        AuflageSetzen();
         foreach (var m in _stoffe) Gesteinsarten.StufeSetzen(m, hoch);
         AnzeigeAktualisieren();
     }

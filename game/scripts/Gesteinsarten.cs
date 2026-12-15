@@ -22,6 +22,7 @@ public sealed record Gestein(
 public static class Gesteinsarten
 {
     public const string Pfad = "res://daten/gestein.json";
+    private const string ShaderGemalt = "res://assets/shader/fels_gemalt.gdshader";
     public const string ShaderHoch = "res://assets/shader/fels.gdshader";
     public const string ShaderNiedrig = "res://assets/shader/fels_niedrig.gdshader";
     public const string StrukturEigen = "res://assets/texturen/fels/fels_struktur.png";
@@ -112,14 +113,16 @@ public static class Gesteinsarten
     /// <summary>
     /// Ein neues Fels-Material für <paramref name="gestein"/>. <paramref name="dreiseitig"/>: Struktur von drei Seiten (Mittel und höher) oder aus einer
     /// Richtung (Niedrig). <paramref name="f1"/>: für die echten Felsformen (Atlas über UV0 und Vertexfarben), nicht für Platzhalter ohne beides; <paramref name="wand"/>: mit den Atlanten des Felswand-Satzes statt denen der F1-Formen.
+    /// Bei <paramref name="grundbild"/> belegt die gemalte Albedo UV0. Die Form braucht dann keine F1-Atlanten.
     /// </summary>
-    public static ShaderMaterial Material(Gestein gestein, bool dreiseitig, bool frisch = false, float frischBis = 1000f, bool f1 = false, bool wand = false)
+    public static ShaderMaterial Material(Gestein gestein, bool dreiseitig, bool frisch = false, float frischBis = 1000f, bool f1 = false, bool wand = false, Texture2D? grundbild = null)
     {
-        var m = new ShaderMaterial { Shader = GD.Load<Shader>(dreiseitig ? ShaderHoch : ShaderNiedrig) };
-        m.SetShaderParameter("struktur", GD.Load<Texture2D>(StrukturPfad));
-        if (f1)
+        var m = new ShaderMaterial { Shader = GD.Load<Shader>(grundbild is not null ? ShaderGemalt : dreiseitig ? ShaderHoch : ShaderNiedrig) };
+        if (grundbild is not null) m.SetShaderParameter("grundbild", grundbild);
+        else m.SetShaderParameter("struktur", GD.Load<Texture2D>(StrukturPfad));
+        m.SetShaderParameter("f1_netz", f1); // auch die gemalten Formen tragen Instanzdaten für den Felsfuß
+        if (f1 && grundbild is null)
         {
-            m.SetShaderParameter("f1_netz", true);
             m.SetShaderParameter("atlas_normal", GD.Load<Texture2D>(wand ? WandNormalPfad : AtlasNormalPfad));
             m.SetShaderParameter("atlas_hoehlung", GD.Load<Texture2D>(wand ? WandHoehlungPfad : AtlasHoehlungPfad));
         }
@@ -141,6 +144,7 @@ public static class Gesteinsarten
         m.SetShaderParameter("kantenrundung", g.Kantenrundung);
         m.SetShaderParameter("rauheit", g.Rauheit);
         m.SetShaderParameter("moos", g.Moos);
+        m.SetShaderParameter("s7_auftrag", new Vector2(0.65f * g.Moos, 0.9f));
         m.SetShaderParameter("flechten", g.Flechten);
         m.SetShaderParameter("flechte_farbe", g.FlechteFarbe);
         m.SetShaderParameter("efeu", g.Efeu);
@@ -166,5 +170,8 @@ public static class Gesteinsarten
     }
 
     /// <summary>Wechselt ein Fels-Material zwischen dreiseitig (Mittel und höher) und einer Richtung (Niedrig); die Werte bleiben.</summary>
-    public static void StufeSetzen(ShaderMaterial m, bool dreiseitig) => m.Shader = GD.Load<Shader>(dreiseitig ? ShaderHoch : ShaderNiedrig);
+    public static void StufeSetzen(ShaderMaterial m, bool dreiseitig)
+    {
+        if (m.Shader.ResourcePath != ShaderGemalt) m.Shader = GD.Load<Shader>(dreiseitig ? ShaderHoch : ShaderNiedrig);
+    }
 }

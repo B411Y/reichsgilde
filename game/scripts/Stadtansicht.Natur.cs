@@ -129,7 +129,7 @@ public partial class Stadtansicht
                 }
                 var teil = new MultiMeshInstance3D
                 {
-                    Name = $"{knoten}_{zx}_{zz}", MaterialOverride = _felsrandAn ? streufels : null,
+                    Name = $"{knoten}_{zx}_{zz}", MaterialOverride = StreufelsShaderAn ? streufels : null,
                     Multimesh = vielfach,
                     CastShadow = IstBodenDatei(datei) ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On,
                 };
