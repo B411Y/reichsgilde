@@ -204,10 +204,7 @@ static class MarktplaetzeTests
 
         ("Mehrere Marktplätze: Ein alter Spielstand (Greybox, Herbst 1406) lädt mit seiner Karte – ein Marktplatz, jeder Betrieb mit Weg fährt dorthin", () =>
         {
-            var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-                "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
-            using var gz = new System.IO.Compression.GZipStream(File.OpenRead(datei), System.IO.Compression.CompressionMode.Decompress);
-            var (sim, _) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
+            var (sim, _) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             var w = sim.Wirtschaft!;
             Pruefe.Gleich(1, w.Karte!.Marktplaetze.Count);
             Pruefe.Gleich(0, Karrennetz.Marktlinien(w.Karte).Count);

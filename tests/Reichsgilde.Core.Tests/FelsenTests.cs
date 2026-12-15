@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -71,14 +70,6 @@ static class FelsenTests
         {
             (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (vorher, vorherUi);
         }
-    }
-
-    static string AlterSpielstand()
-    {
-        var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Datenordner))!, "tests", "Reichsgilde.Core.Tests", "Spielstaende",
-            "format2-greybox-herbst1406.json.gz");
-        using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-        return Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd());
     }
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
@@ -362,7 +353,7 @@ static class FelsenTests
 
         ("Felsen: Alter Spielstand lädt und schreibt ohne Felsen; ein Spielstand mit Felsen lädt sie wieder, Byte für Byte", () =>
         {
-            var (alt, altSpieler) = Speicherung.Laden(AlterSpielstand());
+            var (alt, altSpieler) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             var zeit = new DateTime(2026, 11, 1, 12, 0, 0);
             var json = Speicherung.Speichern(alt, altSpieler, zeit);
             Pruefe.Wahr(!json.Contains("\"Felsen\""), "kein Feld Felsen im alten Stand");

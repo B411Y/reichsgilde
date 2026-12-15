@@ -15,7 +15,7 @@ using Reichsgilde.Core.Zeit;
 /// </summary>
 static class BuergerDichteTests
 {
-    static readonly Lazy<string> Text = new(() => File.ReadAllText(Datenpfad.Wirtschaft()));
+    static readonly Lazy<Wirtschaftsdaten> Standard = new(() => Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson));
 
     /// <summary>
     /// Die Daten mit Häuserzeilen (seit 22.11.2026; die Karten haben keine Einwohnerplätze und Kulissenhäuser mehr): Die Hausplätze kommen aus der
@@ -23,9 +23,10 @@ static class BuergerDichteTests
     /// </summary>
     static Wirtschaftsdaten Daten(Action<JsonObject>? aendern = null)
     {
-        var json = JsonNode.Parse(Text.Value)!.AsObject();
+        if (aendern is null) return Standard.Value;
+        var json = JsonNode.Parse(Testdaten.WirtschaftJson)!.AsObject();
         // (bis 22.11.2026 ohne Häuserzeilen: json.Remove("zeilen") – die Karten haben seitdem keine Einwohnerplätze und Kulissen mehr)
-        aendern?.Invoke(json["buerger"]!.AsObject());
+        aendern(json["buerger"]!.AsObject());
         return Wirtschaftsdaten.AusJson(json.ToJsonString());
     }
 
@@ -34,15 +35,10 @@ static class BuergerDichteTests
         foreach (var feld in Buergermessung.NeueFelder) b.Remove(feld);
     }
 
-    /// <summary>Eine Partie mit allen KI-Häusern der Karte (Köln: 7, Greybox: 3) – wie im Spiel.</summary>
-    static (Simulation Sim, Stadtwirtschaft W) Partie(Wirtschaftsdaten daten, string? karte, int startwert = 1400)
-    {
-        var rivalen = karte is null ? 0 : Kartenhaeuser.Anzahl(File.ReadAllText(Datenpfad.Karte(karte)));
-        var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos },
-            daten, rivalen > 0 ? new NeuePartie(Rivalen: rivalen) : new NeuePartie(), karte: karte is null ? null : Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
-        sim.Tick(); // die Einwohner ziehen ein
-        return (sim, sim.Wirtschaft!);
-    }
+    static readonly TestStartkarten Startkarten = new();
+
+    static (Simulation Sim, Stadtwirtschaft W) Partie(Wirtschaftsdaten daten, string? karte, int startwert = 1400) =>
+        Startkarten.Partie(daten, karte, startwert);
 
     static int Gewoehnliche(Stadtwirtschaft w) => w.Einwohnerschaft.Einwohner.Count(e => e.Herkunft == Herkunft.Stadt);
 
