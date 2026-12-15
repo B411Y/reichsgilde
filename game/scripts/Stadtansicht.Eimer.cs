@@ -82,9 +82,9 @@ public partial class Stadtansicht
             _rumpf = Gruppe("Dauben", _holz[0], anzahl);
             _griff = Gruppe("Buegel", _eisen[0], anzahl);
             _wasser = Gruppe("Spiegel", stadt.NaturNetz(datei, "Wasser")!, anzahl);
-            _strahl = Gruppe("Wasserband", new CylinderMesh { TopRadius = 0.044f, BottomRadius = 0.036f,
+            _strahl = Gruppe("Wasserband", new CylinderMesh { TopRadius = 0.055f, BottomRadius = 0.055f,
                 Height = 1, RadialSegments = 7, Rings = 0, Material = new StandardMaterial3D {
-                    AlbedoColor = new Color("96cadb"), Roughness = 0.21f } }, 16);
+                    AlbedoColor = new Color("a8ddee"), Roughness = 0.15f } }, 16);
         }
 
         public void Beginn(bool fern)
@@ -118,8 +118,8 @@ public partial class Stadtansicht
         {
             var v = nach - von;
             if (v.LengthSquared() < 1e-7f || _band >= 16) return;
-            var achse = new Basis(new Quaternion(Vector3.Up, v.Normalized()));
-            _strahl.SetInstanceTransform(_band++, new(achse.ScaledLocal(new(1, v.Length() + 0.006f, 1)), (von + nach) / 2));
+            var achse = new Basis(Gelenk(Griffgeometrie.Ausrichten(Meter(Vector3.Up), Meter(v))));
+            _strahl.SetInstanceTransform(_band++, new(achse.ScaledLocal(new(1, v.Length() + 0.012f, 1)), (von + nach) / 2));
         }
 
         public void Ende()
