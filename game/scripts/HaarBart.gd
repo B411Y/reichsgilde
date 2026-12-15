@@ -59,6 +59,7 @@ var _k27_formtex: ImageTexture
 var _k27_mu := Vector4(0.0, -0.028, 0.02, 0.005)
 var _k27_mz := 0.105
 var _bereit := false
+var _editor_41d := false
 var _letzt_us := 0
 var _wurzel_hist := {}
 var _acc_physik := 0.0
@@ -71,6 +72,7 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 		return false
 	_daten = daten
 	_rezept = rezept
+	_editor_41d = rezept.has("editor_lod") and get_viewport().has_meta("kopfeditor")
 	_ordner = String(daten["ordner"])
 	_kopf_mi = kopf_mi
 	_farbe = farbe
@@ -497,7 +499,78 @@ func _bart_bauen(teil: String, tfx: String) -> void:
 	h.set_meta("mat", mat0)
 	if teil == "kotelette" or teil == "kinn" or teil == "wange":
 		_anker_setzen(h, mat0)
+	if _editor_41d:
+		_vollbart_stufe(h, teil, mat0)
 	_haare.append(h)
+
+# Nur für die Vorschau des 41d. Ein Bit je globaler TressFX-Strähne.
+# Die vier Teilnetze benutzen VERTEX_ID und lod_bucket als Adresse in der
+# Positionstextur. Nur die Indexliste kürzen, niemals die Punkte umnummerieren.
+func _vollbart_stufe(haar: Node3D, teil: String, mat: ShaderMaterial) -> void:
+	var maske := Marshalls.base64_to_raw(String(_rezept["editor_lod"].get(teil, "")))
+	var datei := FileAccess.open(String(haar.get("tfx_path")), FileAccess.READ)
+	if datei == null or datei.get_length() < 160:
+		return
+	datei.seek(4)
+	var leit := datei.get_32()
+	var punkte := datei.get_32()
+	var gruppe := int(haar.get("num_follow_hairs")) + 1
+	var zahl := (leit - leit % 64 + 64) * gruppe
+	if punkte != 16 or maske.size() * 8 != zahl:
+		push_warning("[haar] 41d: unerwartete Daten für " + teil)
+		return
+	# Hauptteil, Übergang und Schnauzer haben keine Ankerdatei. Die
+	# Mundkorrektur bleibt aktiv, die Suche im leeren Ankerbild entfällt.
+	if teil in ["haupt", "uebergang", "schnauzer"]:
+		mat.set_shader_parameter("kand_n", 0)
+	var neu := {}
+	for kind in haar.get_children(true):
+		var mi := kind as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.mesh.get_surface_count() != 1:
+			return
+		var b := int(mi.get_instance_shader_parameter("lod_bucket"))
+		var daten := mi.mesh.surface_get_arrays(0)
+		var alt: PackedInt32Array = daten[Mesh.ARRAY_INDEX]
+		var je := 6 * (punkte - 1)
+		if b < 0 or b >= 4 or alt.size() * 4 != zahl * je:
+			return
+		var index := PackedInt32Array()
+		for i in range(b, zahl, 4):
+			if (maske[i >> 3] & (1 << (i & 7))) == 0:
+				continue
+			var ab := (i >> 2) * je
+			index.append_array(alt.slice(ab, ab + je))
+		if index.is_empty():
+			return
+		daten[Mesh.ARRAY_INDEX] = index
+		var band := ArrayMesh.new()
+		band.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, daten)
+		neu[mi] = band
+	if neu.size() == 4:
+		for mi in neu:
+			mi.mesh = neu[mi]
+
+# Nach dem Ausschwingen bleibt die letzte Simulationstextur stehen.
+# Zöpfe, Farbwechsel und Skinning laufen unabhängig weiter.
+var _ruhe_41d := 0.0
+var _pose_41d := Transform3D.IDENTITY
+var _schlaeft_41d := false
+
+func _vollbart_takt(dt: float) -> void:
+	if _pose_41d != global_transform:
+		_pose_41d = global_transform
+		_ruhe_41d = 0.0
+	else:
+		_ruhe_41d += minf(dt, 4.0 * TAKT)
+	var pause := _ruhe_41d >= 2.0
+	if _schlaeft_41d == pause:
+		return
+	_schlaeft_41d = pause
+	for haar in _haare:
+		haar.set_process(not pause)
+	for k in [_koll_hals, _koll_huelle]:
+		if k != null:
+			k.set_process(not pause)
 
 func _anker_setzen(h: Node, m: ShaderMaterial) -> void:
 	var pfad := String(h.get("tfx_path")).replace(".tfx", ".anker")
@@ -508,6 +581,15 @@ func _anker_setzen(h: Node, m: ShaderMaterial) -> void:
 	var n := d.get_32()
 	var vps := d.get_32()
 	var roh := d.get_buffer(n * vps * 192)
+	if _editor_41d and n > 0 and vps == 16 and roh.size() == n * vps * 192:
+		# TressFX wiederholt die letzte Leitsträhne bis zur nächsten 64er-Grenze.
+		# Einige ihrer Folgehaare bilden die Außenkante. Nur die zusätzlichen
+		# Texturzeilen erhalten eine Kopie des zugehörigen letzten Hautankers.
+		var letzte := roh.slice((n - 1) * vps * 192)
+		var zusatz := 64 - (n % 64)
+		for i in zusatz:
+			roh.append_array(letzte)
+		n += zusatz
 	m.set_shader_parameter("anker", ImageTexture.create_from_image(Image.create_from_data(12 * vps, n, false, Image.FORMAT_RGBAF, roh)))
 	m.set_shader_parameter("folge_n", int(h.get("num_follow_hairs")) + 1)
 	m.set_shader_parameter("kand_n", 6)
@@ -743,6 +825,8 @@ func _process(dt: float) -> void:
 	var jetzt := Time.get_ticks_usec()
 	var echt := clampf(float(jetzt - _letzt_us) / 1.0e6, 0.0001, 0.25) if _letzt_us > 0 else 1.0 / 60.0
 	_letzt_us = jetzt
+	if _editor_41d:
+		_vollbart_takt(dt)
 	_hals_nachfuehren()
 	# Takt mitzählen wie das Addon: nur in einem Takt-Bild rechnet die Simulation; der Sim-Halter tastet den Kopf nur dann ab, dazwischen schiebt der Shader
 	# (kopf_delta) den Haaransatz mit dem Kopf mit. Sonst schwebt der Bart bei hoher Bildrate von der Haut weg.

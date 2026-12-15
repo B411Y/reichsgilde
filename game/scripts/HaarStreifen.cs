@@ -85,6 +85,21 @@ internal static class HaarStreifen
         return netz;
     }
 
+    // Auswahl aus vollständigen Bändern. UV behält die ursprüngliche Position
+    // der Leitsträhne in der TressFX-Textur. Auch die Endpunkte bleiben identisch.
+    internal static Netz EditorM04(Netz netz, string auswahl)
+    {
+        const int punkte = 16, proBand = 6 * (punkte - 1);
+        var bits = Convert.FromBase64String(auswahl);
+        if (bits.Length * 8 * 2 * punkte != netz.Ort.Length || bits.Length * 8 * proBand != netz.Index.Length)
+            return netz;
+        var index = new List<int>(netz.Index.Length);
+        for (int i = 0; i < bits.Length * 8; i++)
+            if ((bits[i >> 3] & (1 << (i & 7))) != 0)
+                for (int k = 0; k < proBand; k++) index.Add(netz.Index[i * proBand + k]);
+        return index.Count > 0 ? netz with { Index = index.ToArray() } : netz;
+    }
+
     // F08. Die ersten 1664 Leitsträhnen bilden das gekämmte Haar, der Knoten bleibt außerhalb.
     // Eine zusammenhängende Haube mit Pol am Hinterkopf. Maximalradius je Winkelzelle,
     // kleine Lücken mit dem Nachbarwert überbrücken. UV in Bogenmaß, ohne Naht am Pol.

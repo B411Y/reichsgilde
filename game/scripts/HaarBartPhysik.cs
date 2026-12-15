@@ -34,6 +34,9 @@ public sealed partial class HaarBartPhysik : Node
     private MeshInstance3D? _netz;
     private HaarStreifen.Stufe? _fest, _stufe;
     private bool _fern;
+    private Transform3D _poseM04;
+    private double _ruheM04;
+    private bool _pauseM04;
 
     private static ArrayMesh Zeichnen(HaarStreifen.Netz netz)
     {
@@ -149,8 +152,10 @@ public sealed partial class HaarBartPhysik : Node
             if (_fest is { } fest ? stufeBild != fest : stufeBild == HaarStreifen.Stufe.Editor) continue;
             var plan = HaarStreifen.Auswahl(form, stufeBild);
             var netz = HaarStreifen.Bauen(punkte, plan, start, ketten == 2);
+            if (form == "m04" && stufeBild == HaarStreifen.Stufe.Editor)
+                netz = HaarStreifen.EditorM04(netz, eintrag.GetProperty("editor_lod").GetString()!);
             _stufen[(int)stufeBild] = Zeichnen(netz);
-            GD.Print($"[haar] {form} {stufeBild} Bänder={netz.Ort.Length / (2 * plan.Punkte)} Punkte={netz.Ort.Length / 2} Dreiecke={netz.Index.Length / 3}");
+            GD.Print($"[haar] {form} {stufeBild} Bänder={netz.Index.Length / (6 * (plan.Punkte - 1))} Punkte={netz.Index.Length / (6 * (plan.Punkte - 1)) * plan.Punkte} Dreiecke={netz.Index.Length / 3}");
         }
         if (form == "f08" && _fest != HaarStreifen.Stufe.Fern)
         {
@@ -270,6 +275,21 @@ public sealed partial class HaarBartPhysik : Node
                 _haar.SetProcess(nah);
                 foreach (var s in _sdf) s.SetProcess(nah);
             }
+        }
+        if (_form == "m04" && _stufe == HaarStreifen.Stufe.Editor && _haar != null)
+        {
+            // Im Stand die letzte Positionstextur behalten. Beim Drehen ohne
+            // reset_positions weiterrechnen, damit die Längen nicht springen.
+            _ruheM04 = !nah || start || tr != _poseM04 ? 0 : _ruheM04 + Math.Min(delta, 3.0 / 60);
+            _poseM04 = tr;
+            bool pause = _ruheM04 >= 1.8;
+            if (pause != _pauseM04)
+            {
+                _pauseM04 = pause;
+                _haar.SetProcess(nah && !pause);
+                foreach (var sdf in _sdf) sdf.SetProcess(nah && !pause);
+            }
+            if (pause) return;
         }
         if (!nah) return;
         var dreh = tr.Basis.Orthonormalized().GetRotationQuaternion();
