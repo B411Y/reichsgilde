@@ -144,7 +144,8 @@ public static class Gesteinsarten
         m.SetShaderParameter("kantenrundung", g.Kantenrundung);
         m.SetShaderParameter("rauheit", g.Rauheit);
         m.SetShaderParameter("moos", g.Moos);
-        m.SetShaderParameter("s7_auftrag", new Vector2(0.65f * g.Moos, 0.9f));
+        m.SetShaderParameter("s7_auftrag", m.Shader.ResourcePath == ShaderGemalt
+            ? new Vector2(0.35f * g.Moos, 0.62f) : new Vector2(0.65f * g.Moos, 0.9f));
         m.SetShaderParameter("flechten", g.Flechten);
         m.SetShaderParameter("flechte_farbe", g.FlechteFarbe);
         m.SetShaderParameter("efeu", g.Efeu);
