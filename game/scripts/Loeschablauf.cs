@@ -107,7 +107,9 @@ internal sealed class Loeschablauf
         var dauer = (fuellt || i == Schuetter ? 2 : 1) * s;
         var lokal = (fuellt ? t : Math.Max(-0.7 * s, t)) - anfang * s;
         var j = LetzterSchwall(lokal);
-        if (j < 0 || aus && Schwall(j) >= Ende && i == Schuetter) return default;
+        // Die mitgebrachten Eimer sind beim Anmarsch bereits in der Reihe.
+        // Der Schöpfer beginnt erst mit der ersten echten Nachlieferung.
+        if (j < 0 || fuellt && j < Vorrat || aus && Schwall(j) >= Ende && i == Schuetter) return default;
         var seit = lokal - Schwall(j);
         if (seit + Grenze >= dauer) return default;
         var u = Math.Max(0, seit / dauer);

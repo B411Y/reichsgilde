@@ -48,7 +48,7 @@ static class LoeschablaufTests
         {
             foreach (var a in new[] { Beispiel(2), Beispiel(15, takt: 3), Beispiel(25), Beispiel(25, 4), Beispiel(1, 2) })
             {
-                for (int bild = 0; bild < 24 * 120; bild++)
+                for (int bild = -(int)(24 * a.Aufbau); bild < 24 * 120; bild++)
                 {
                     var t = bild / 24.0;
                     var belegt = new HashSet<int>();
@@ -56,6 +56,7 @@ static class LoeschablaufTests
                     {
                         var p = a.AmPlatz(i, t);
                         if (!p.MitEimer) continue;
+                        if (p.Art == Fuellen) Pruefe.Wahr(p.Lieferung >= a.Vorrat, "Vorrat wird mitgebracht");
                         Pruefe.Wahr(p.Anteil is >= 0 and <= 1, "gültige Pose");
                         Pruefe.Wahr(belegt.Add(p.Lieferung), "kein doppelter Besitzer");
                         if (p.Art == Rueckgabe) Pruefe.Wahr(t > a.Schwall(p.Lieferung), "erst leeren");
