@@ -215,13 +215,13 @@ public partial class Stadtansicht
                 neuGebaut++;
                 _passanten[e.Nummer] = p = Ladezeit.Zaehlen("Passant bauen", () => PassantBauen(e));
             }
+            if (p.Eingezogen) continue; // Helfer der Löschkette: Lage, Gang und Pose bestimmt sie (Stadtansicht.Loeschkette.cs)
             if (!darf)
             {
                 p.ImBildMerk = false;
                 PassantVerbergen(p, e.Nummer);
                 continue;
             }
-            if (p.Eingezogen) continue; // Helfer der Löschkette: Lage, Gang und Pose bestimmt sie (Stadtansicht.Loeschkette.cs)
             // Weit außerhalb von Bild und Rand (Passantendeckel.Rand) wird nur jedes achte Bild gerechnet (Plan, Weg, Lage); die Lage folgt dem Plan, nichts geht verloren
             if (!ImBild(p.Knoten.Position, Passantendeckel.Rand) && (p.Nummer + _figurenBild) % Passantendeckel.FernJedes != 0)
             {
@@ -383,8 +383,6 @@ public partial class Stadtansicht
         Profil(7); // Messung (nur mit --passantennaehe)
         PassantenHervorheben();
         Profil(8); // Hervorheben
-        ProbeVatZeichnen(); // nur mit --passantenprobe (Stadtansicht.Passantenprobe.cs)
-        ProbeMelden(delta);
         PassantNahFolgen(delta); // nur mit --passantnah (Stadtansicht.Passantnah.cs)
         KarrenKurveFolgen(delta); // nur mit --karrenkurve (Stadtansicht.Karrenkurve.cs)
         _passantenZeit += _passantenUhr.Elapsed.TotalMilliseconds;

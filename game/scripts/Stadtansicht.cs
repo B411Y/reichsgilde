@@ -879,6 +879,9 @@ public partial class Stadtansicht : Node3D
         NachtdiebeAktualisieren(w, zeit, bruchteil, delta); // Einbruch und Banden bei Nacht (Stadtansicht.Nachtdiebe.cs)
         DiebzeichenAktualisieren(); // Zeichen über den eigenen Dieben (Stadtansicht.Diebzeichen.cs)
         BlitzbrandAktualisieren(w, zeit.VergangeneMinuten, bruchteil, delta); // Blitzschlag: Strahl, Feuer, Ruß, Löschkette (Stadtansicht.Blitzbrand.cs)
+        // Erst nach der Kettenpose zeichnen, damit auch gebackene Geber und Eimer dasselbe Bild zeigen.
+        ProbeVatZeichnen();
+        ProbeMelden(delta);
         RathausUhrAktualisieren(zeit, bruchteil); // Stundenzeiger der Turmuhr des Kölner Rathauses (Stadtansicht.Rathausuhr.cs)
         Ladezeit.Phase("im Bild: Wachen, Diebe, Blitz");
         FeuerAktualisieren(w, zeit, bruchteil, delta); // Kaminrauch und brennende Häuser (Stadtansicht.Feuer.cs)

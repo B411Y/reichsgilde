@@ -4,15 +4,15 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Wasser aus einem Eimer, das gegen ein brennendes Haus geschüttet wird (Löschkette, <c>Stadtansicht.Loeschkette.cs</c>): ein Schwall Tropfen fliegt in einem
-/// Bogen nach vorn (lokal +Z, Länge = Skalierung in Z, ein Meter bei 1), spritzt am Ziel auseinander, dazu ein Hauch Dampf; alle 2,6 Sekunden ein Schwall. Ein
+/// Bogen nach vorn (lokal +Z, Länge = Skalierung in Z, ein Meter bei 1), spritzt am Ziel auseinander, dazu ein Hauch Dampf; ein Impuls je Ausguss. Ein
 /// einziges Netz aus 48 Flächen, die Flugbahn rechnet der Shader (<c>wasserspritzer.gdshader</c>): ein Zeichenaufruf, keine Arbeit des Prozessors, kein Partikelsystem.
-/// Netz und Material sind für alle Spritzer gemeinsam (die Uhr kommt von <see cref="Feuer"/>).
+/// Das Netz ist geteilt. Jede Kette steuert ihre eigene Flugzeit ab dem Ausguss.
 /// </summary>
 public sealed partial class Wasserspritzer : Node3D
 {
     private const int Tropfen = 48;
     private static ArrayMesh? _netz;
-    private static ShaderMaterial? _material;
+    private ShaderMaterial _material = null!;
 
     private static ArrayMesh Netz()
     {
@@ -45,13 +45,15 @@ public sealed partial class Wasserspritzer : Node3D
         return _netz = netz;
     }
 
+    public void Impuls(float seit)
+    {
+        _material.SetShaderParameter("zeit", seit);
+        _material.SetShaderParameter("umgebung", Feuer.Umgebung);
+    }
+
     public override void _Ready()
     {
-        if (_material is null)
-        {
-            _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/wasserspritzer.gdshader") };
-            Feuer.Zeitgeber(_material);   // gemeinsame Uhr und Tag/Nacht wie bei den Flammen
-        }
+        _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/wasserspritzer.gdshader") };
         AddChild(new MeshInstance3D
         {
             Name = "Tropfen", Mesh = Netz(), MaterialOverride = _material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 4f,

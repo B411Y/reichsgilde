@@ -39,7 +39,7 @@ public partial class Stadtansicht
         // In großen Städten weicht nur aus, wer im Bild oder nahe daran ist (12 m Rand) – sonst sieht es keiner (Bürgerdichte)
         var nurImBild = _passanten.Count > VieleFiguren;
         foreach (var p in _passanten.Values)
-            if ((p.Knoten.Visible || p.WartetDrinnen && p.Stand is null) && (p.Stand is not null || p.Pfad.Length > 0)
+            if (!p.Eingezogen && (p.Knoten.Visible || p.WartetDrinnen && p.Stand is null) && (p.Stand is not null || p.Pfad.Length > 0)
                 && (!nurImBild || ImBild(p.Knoten.Position, 12f))) _ausweichListe.Add(p);
         if (_ausweichFiguren.Length < _ausweichListe.Count) _ausweichFiguren = new Passantenausweichen.Figur[_ausweichListe.Count * 2];
         for (var i = 0; i < _ausweichListe.Count; i++)
@@ -54,7 +54,18 @@ public partial class Stadtansicht
                 Seitlich = p.Seitlich, Seite = p.Seite, Bremse = laeuft ? p.Bremse : 1, Haltezeit = p.Haltezeit,
             };
         }
-        _ausweichen.Schritt(_ausweichFiguren, _ausweichListe.Count, sekunden);
+        var anzahl = _ausweichListe.Count;
+        foreach (var brand in _blitze.Values)
+            if (brand.Kette is { } k)
+                foreach (var h in k.Leute)
+                {
+                    if (!IsInstanceValid(h.Knoten) || !ImBild(h.Knoten.Position, 12)) continue;
+                    if (anzahl == _ausweichFiguren.Length) Array.Resize(ref _ausweichFiguren, anzahl * 2);
+                    var ort = h.Knoten.Position;
+                    _ausweichFiguren[anzahl++] = new Passantenausweichen.Figur
+                        { X = ort.X, Z = ort.Z, Radius = 0.26f, Nummer = h.Figur.Nummer };
+                }
+        _ausweichen.Schritt(_ausweichFiguren, anzahl, sekunden);
         var ticksJeSekunde = _simulation!.Takt.TicksProSekunde;
         for (var i = 0; i < _ausweichListe.Count; i++)
         {

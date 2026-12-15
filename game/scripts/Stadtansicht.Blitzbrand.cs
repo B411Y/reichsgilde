@@ -69,6 +69,7 @@ public partial class Stadtansicht
     private void BlitzbrandAktualisieren(Stadtwirtschaft w, long jetzt, double bruchteil, double delta)
     {
         StrahlNachfuehren(delta);
+        BrunnenZurueckstellen();
         if (!w.Blitz.IstAktiv) { _blitzeGesehen = true; return; }
         var einschlaege = w.Blitz.Einschlaege;
         BrandspruengeAktualisieren(w, jetzt, bruchteil); // das Übergreifen aufs Nachbarhaus ankündigen (Stadtansicht.Brandsprung.cs)
@@ -82,7 +83,9 @@ public partial class Stadtansicht
                 var frisch = _blitzeGesehen && jetzt - e.Minute <= 2 + bildMinuten;
                 GD.Print($"[blitz] Einschlag {e.Ziel.Kennung} ({e.Ziel.Name}) bei {e.Ziel.X:0.#},{e.Ziel.Z:0.#} um Spielminute {e.Minute}, brennt bis {e.BrandEnde}, Modell {(a.Modell is null ? "nicht gefunden" : a.Modell.Wurzel.Name)}{(frisch ? "" : " (nach dem Laden)")}");
                 if (frisch && !e.IstUebersprung) EinschlagZeigen(e, a.Modell); // ein übergesprungenes Feuer kommt ohne Blitz (die Glocke läutet schon)
-                if (e.BrenntUm(jetzt) && !e.IstUebersprung) a.Kette = LoeschketteBeginnen(e, a.Modell); // die Eimerkette bleibt vorerst beim ersten Haus
+                if (!e.IstUebersprung && w.Blitz.Daten?.Eimerkette is { } daten &&
+                    w.Blitz.Eimerketten.FirstOrDefault(k => Loeschablauf.Passt(k, e)) is { } plan)
+                    a.Kette = LoeschketteBeginnen(e, plan, daten, frisch, jetzt, jetzt + bruchteil);
             }
             if (a.Hier && a.Modell is null && e.Ziel.Kennung.StartsWith("zeile:", StringComparison.Ordinal) && a.Zeile is null && _zeilenSperren.Count > 0)
             {
@@ -113,7 +116,24 @@ public partial class Stadtansicht
                     BrandschadenSetzen(modell, true);
                 }
             }
-            if (a.Kette is { } kette) LoeschketteAktualisieren(kette, jetzt + bruchteil, delta);
+            if (a.Kette is { } kette)
+            {
+                if (kette.Minute != jetzt)
+                {
+                    kette.Minute = jetzt;
+                    var stand = w.Blitz.Eimerketten.FirstOrDefault(k => Loeschablauf.Passt(k, e));
+                    if (stand == null)
+                    {
+                        LoeschketteEntfernen(kette);
+                        a.Kette = null;
+                        continue;
+                    }
+                    if (stand.Phase != kette.Phase)
+                        GD.Print($"[blitz] Kette {stand.BrandId}@{stand.Start} {stand.Phase}, geliefert {stand.Geliefert}");
+                    kette.Phase = stand.Phase;
+                }
+                LoeschketteAktualisieren(kette, jetzt + bruchteil);
+            }
         }
         // Die Feuerglocke läutet, solange irgendwo ein Blitzfeuer brennt; dann klingt sie aus
         if (KlangSturmlaeuten.Laeutet && !einschlaege.Any(e => e.BrenntUm(jetzt))) KlangSturmlaeuten.Beenden();
