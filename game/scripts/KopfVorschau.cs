@@ -149,6 +149,7 @@ public partial class KopfVorschau : SubViewportContainer
         CustomMinimumSize = new Vector2(EditorStil.Mass("vorschau_breite"), EditorStil.Mass("vorschau_hoehe"));
         SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _fenster.OwnWorld3D = true;
+        _fenster.SetMeta("kopfeditor", true);
         _fenster.Msaa3D = Viewport.Msaa.Msaa4X;
         _fenster.HandleInputLocally = true;
         AddChild(_fenster);

@@ -68,8 +68,6 @@ uniform float mitnahme_ende : hint_range(0.0, 1.0) = 0.6;
 
 varying vec3 v_tangent; // view space
 varying vec3 v_color;
-uniform bool haarnetz = false;
-varying vec3 netz_ort;
 varying float v_t; // 0 root .. 1 tip
 varying float v_side; // -1 .. 1 across the ribbon
 varying float v_half_width; // true strand half width, pixels
@@ -135,88 +133,6 @@ float supernorm(vec2 v) {
 	return pow(a.x * a.x * a.x + a.y * a.y * a.y, 1.0 / 3.0);
 }
 
-// Kopfhaar. 0 behält den Bartpfad, 1 ist die Ruheform ohne Compute,
-// 2 freie Spitzen, 3 offene Längen, 4 gemeinsame Zopfketten.
-uniform int kopf_art = 0;
-uniform bool kinnanker = false;
-uniform sampler2D kopf_ruhe : filter_nearest, repeat_disable;
-uniform float spitzen_ab = 0.7;
-uniform int zopf_ab = 1664;
-uniform bool zopf_paar = false;
-uniform vec3 zopf_versatz[20];
-uniform vec4 kapsel_a[3];
-uniform vec4 kapsel_b[3];
-
-vec3 kettenweg(int j, int start) {
-	float u = clamp((float(j) - 5.0) * (9.0 / 26.0), 0.0, 9.0);
-	int k = min(int(u), 8);
-	return mix(zopf_versatz[start + k], zopf_versatz[start + k + 1], u - float(k));
-}
-
-// Auch die Folgehaare und interpolierten Spitzen außerhalb der Hüllen halten.
-vec3 huelle(vec3 p) {
-	for (int i = 0; i < 3; i++) {
-		vec3 a = kapsel_a[i].xyz;
-		vec3 ab = kapsel_b[i].xyz - a;
-		vec3 lot = a + ab * clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-10), 0.0, 1.0);
-		vec3 d = p - lot;
-		float r = kapsel_a[i].w + 0.0008;
-		float l2 = dot(d, d);
-		if (l2 < r*r) {
-			p = lot + r * (l2 < 1e-12 ? vec3(0.0, 0.0, -1.0) : d * inversesqrt(l2));
-		}
-	}
-	return p;
-}
-
-void kopfhaar(int strand, int gi, out vec3 p, out vec3 t) {
-	int j = gi % verts_per_strand;
-	// Das Addon rundet auf die nächste 64er-Gruppe auf und dupliziert die letzte Leitsträhne.
-	int g = min(strand / folge_n, textureSize(kopf_ruhe, 0).y - 1);
-	int f = strand % folge_n;
-	vec3 lokal = texelFetch(kopf_ruhe, ivec2(j, g), 0).xyz;
-	if (kinnanker) {
-		// 41d-Hautdreieck. Vom bewegten Kinn zum freien Zopf weich auslaufen.
-		vec3 ind = texelFetch(anker, ivec2(0, g), 0).xyz;
-		vec2 bc = texelFetch(anker, ivec2(1, g), 0).xy;
-		vec3 haut = netzpunkt(int(ind.x)) * (1.0 - bc.x - bc.y)
-			+ netzpunkt(int(ind.y)) * bc.x + netzpunkt(int(ind.z)) * bc.y;
-		vec3 ruhe = texelFetch(kopf_ruhe, ivec2(0, g), 0).xyz;
-		float mit = 1.0 - smoothstep(1.0, g >= zopf_ab && kopf_art == 4 ? 6.0 : 25.0, float(j));
-		lokal += (haut - ruhe) * mit;
-	}
-	if (f > 0) {
-		lokal += texelFetch(kopf_ruhe, ivec2(31 + f, g), 0).xyz * (1.0 + 0.23 * float(j) / 32.0);
-	}
-	int a = max(j - 1, 0);
-	int b = min(j + 1, 31);
-	vec3 richtung = texelFetch(kopf_ruhe, ivec2(b, g), 0).xyz - texelFetch(kopf_ruhe, ivec2(a, g), 0).xyz;
-	p = (kopf_welt * vec4(lokal, 1.0)).xyz;
-	t = mat3(kopf_welt) * richtung;
-	if (kopf_art == 4 && g >= zopf_ab && j >= 5) {
-		int start = (zopf_paar && texelFetch(kopf_ruhe, ivec2(0, g), 0).x > 0.0) ? 10 : 0;
-		p += kettenweg(j, start);
-		t += kettenweg(b, start) - kettenweg(a, start);
-		if (j > 5) { p = huelle(p); }
-	}
-	t = normalize(t);
-	if (kopf_art == 2 || kopf_art == 3) {
-		float u = float(j) / 31.0;
-		float frei = smoothstep(spitzen_ab, spitzen_ab + 0.16, u);
-		if (frei > 0.0) {
-			ivec2 groesse = textureSize(positions, 0);
-			if (groesse.x > 0 && gi < groesse.x * groesse.y) {
-				vec4 sim = texelFetch(positions, ivec2(gi % groesse.x, gi / groesse.x), 0);
-				if (dot(sim.xyz, sim.xyz) > 1e-12 && distance(sim.xyz, p) < 0.5) {
-					p = mix(p, sim.xyz, frei);
-					t = normalize(mix(t, unpack_tangent(sim.w), frei));
-				}
-			}
-			p = huelle(p);
-		}
-	}
-}
-
 void vertex() {
 	int hair_vertex = VERTEX_ID >> 1;
 	int strand = lod_bucket + (hair_vertex / verts_per_strand) * LOD_BUCKETS;
@@ -226,9 +142,7 @@ void vertex() {
 	vec3 t;
 	v_drin = 0.0;
 	v_unter = 0.0;
-	if (kopf_art > 0) {
-		kopfhaar(strand, gi, p, t);
-	} else {
+	{
 		int w = textureSize(positions, 0).x;
 		vec4 d = texelFetch(positions, ivec2(gi % w, gi / w), 0);
 		p = d.xyz;
@@ -353,7 +267,6 @@ void vertex() {
 		t = normalize(mix(t, mat3(kopf_delta) * t, mw));
 	}
 
-	netz_ort = haarnetz ? (kopf_welt_inv * vec4(p, 1.0)).xyz - vec3(0.0, 0.036, 0.010) : vec3(0.0);
 	v_t = float(gi % verts_per_strand) / float(verts_per_strand - 1);
 	float ratio = (thin_tip ? mix(1.0, fiber_ratio, v_t) : 1.0) * mix(wurzel_duenn, 1.0, smoothstep(0.0, wurzel_anteil, v_t));
 	vec3 eye = INV_VIEW_MATRIX[3].xyz;
@@ -406,17 +319,6 @@ void fragment() {
 		}
 	}
 	ALBEDO = v_color;
-	if (haarnetz) {
-		vec3 n = normalize(netz_ort);
-		float h = dot(n, vec3(0.0, 0.62, -0.785));
-		vec2 uv = vec2(n.x, 0.785 * n.y + 0.62 * n.z) / max(0.1, 1.0 + h);
-		vec2 faden = abs(fract(18.0 * vec2(uv.x + uv.y, uv.x - uv.y) + 0.5) - 0.5);
-		float gitter = 1.0 - smoothstep(0.036, 0.091, min(faden.x, faden.y));
-		float saum = 1.0 - smoothstep(0.012, 0.032, abs(h + 0.025));
-		float knoten = smoothstep(0.029, 0.037, length(n.xy * 0.093 + vec2(0.0, 0.025)));
-		float netz = max(gitter, saum) * smoothstep(-0.058, -0.033, h) * knoten;
-		ALBEDO = mix(v_color, vec3(0.625, 0.337, 0.093), 0.86 * netz);
-	}
 	float dist = abs(v_side) * v_expanded;
 	ALPHA = clamp((v_expanded - dist) / max(expand_pixels, 1e-3), 0.0, 1.0);
 	if (tip_fade > 0.0) {

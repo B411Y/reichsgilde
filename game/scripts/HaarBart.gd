@@ -87,7 +87,8 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 	_welt.name = "Kollider"
 	_welt.top_level = true
 	add_child(_welt)
-	_gk = _skelett_bauen([], _sim_halter) if _daten.get("zwergin", false) else _gesichtsknochen_bauen(_sim_halter)
+	if not _daten.get("zwergin", false):
+		_gk = _gesichtsknochen_bauen(_sim_halter)
 	_kopfdaten_laden()
 	_decal_bauen()
 	if _daten.get("zwergin", false):
@@ -129,27 +130,20 @@ func _zwergin_bauen() -> bool:
 	var n := int(roh.size() / 32)
 	if n == 0 or roh.size() != n * 32:
 		return false
+	var quelle := FileAccess.open(tfx, FileAccess.READ)
+	if quelle == null or quelle.get_length() < 160 or n > 8192:
+		return false
+	quelle.seek(4)
+	if quelle.get_32() != n or quelle.get_32() != 32:
+		return false
 	var anker := ImageTexture.create_from_image(Image.create_from_data(2, n, false, Image.FORMAT_RGBAF, roh))
 	var kurz := String(_rezept["profil"]) == "zwergin_flaum"
-	_physik = {
-		"folge": {"haupt": {"num_follow_hairs": 6, "follow_radius": 0.00068, "tip_separation": 0.23,
-			"lod_enabled": true, "lod_start_distance": 0.6, "lod_end_distance": 2.6}},
-		"darstellung": {"haupt": {"fiber_radius": 0.00024 if kurz else 0.00034, "fiber_ratio": 0.085,
-			"tip_fade": 0.39 if kurz else 0.23, "wurzel_fade": 0.13, "root_shadow": 0.29}}
-	}
-	_bart_bauen("haupt", tfx)
-	var mat := _haar_mats[0] as ShaderMaterial
-	mat.set_shader_parameter("anker", anker)
-	mat.set_shader_parameter("folge_n", 7)
-	mat.set_shader_parameter("kinnanker", true)
 	for form in _daten["formen"]:
 		_bart_formen.append(_kopf_mi.find_blend_shape_by_name(String(form)))
 	if _bart_formen.size() != 16:
 		return false
 	_bart_gewichte.resize(16)
-	var regler: Node = load("res://scripts/HaarBartPhysik.cs").new()
-	add_child(regler)
-	if not regler.call("Einrichten", _sim_halter, _haare[0], mat, String(_rezept["profil"]), tfx):
+	if not _band_bauen(String(_rezept["profil"]), tfx, anker, 0.00042 if kurz else 0.00067):
 		return false
 	_decal_mat.set_shader_parameter("staerke", 0.56 if kurz else 0.82)
 	farbe_setzen(_farbe)
@@ -167,6 +161,24 @@ func _bartformen_folgen() -> void:
 			neu = true
 	if neu:
 		(_haar_mats[0] as ShaderMaterial).set_shader_parameter("formw", _bart_gewichte)
+
+func _band_bauen(form: String, tfx: String, anker: ImageTexture, radius: float) -> bool:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shader/haar_band.gdshader")
+	mat.set_shader_parameter("fiber_radius", radius)
+	mat.set_shader_parameter("kinnanker", anker != null)
+	if anker != null:
+		mat.set_shader_parameter("anker", anker)
+		mat.set_shader_parameter("formtex", _k27_formtex)
+		mat.set_shader_parameter("formw", _bart_gewichte)
+	_haar_mats.append(mat)
+	var regler: Node = load("res://scripts/HaarBartPhysik.cs").new()
+	add_child(regler)
+	if not regler.call("Einrichten", _sim_halter, mat, form, tfx):
+		return false
+	_haare.append(regler)
+	set_physics_process(false)
+	return true
 
 ## Eigene Instanz für Kopfhaar. Der Bart behält sein Overlay und seine eigene Farbe.
 var _skalp: Material
@@ -187,32 +199,14 @@ func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, ha
 	if d == null or d.get_length() == 0 or d.get_length() % 32 != 0:
 		return false
 	var n := int(d.get_length() / 32)
-	# 41d-Wurzeldreieck und baryzentrische Gewichte. Keine Korrektur gegen Lippen oder Kiefer.
-	var anker := ImageTexture.create_from_image(Image.create_from_data(2, n, false, Image.FORMAT_RGBAF, d.get_buffer(n * 32)))
-	_daten = {"kopfdaten": skalp, "material": {"k_diffuse": 0.74}}
+	# HaarAnpassung hat die Wurzeln bereits in die TFX-Ruheform eingepasst.
+	if n > 8192:
+		return false
 	_sim_halter = Node3D.new()
 	_sim_halter.top_level = true
 	add_child(_sim_halter)
 	_sim_halter.global_transform = global_transform
-	_gk = _skelett_bauen([], _sim_halter)
-	_kopfdaten_laden()
-	_physik = {
-		"folge": {"haupt": {"num_follow_hairs": 6, "follow_radius": 0.00152, "tip_separation": 0.23,
-			"lod_enabled": true, "lod_start_distance": 0.6, "lod_end_distance": 2.6}},
-		"darstellung": {"haupt": {"fiber_radius": 0.00041, "fiber_ratio": 0.095, "tip_fade": 0.31, "wurzel_fade": 0.078, "wurzel_haut": 1.0,
-			"starr": 1.0, "maske_an": 0.0, "mund_an": 0.0, "root_shadow": 0.32,
-			"lod_start": 0.6, "lod_end": 2.6, "lod_width_multiplier": 1.85}}
-	}
-	_bart_bauen("haupt", tfx)
-	var mat := _haar_mats[0] as ShaderMaterial
-	mat.set_shader_parameter("anker", anker)
-	mat.set_shader_parameter("folge_n", 7)
-	mat.set_shader_parameter("kand_n", 0)
-	mat.set_shader_parameter("haarnetz", form == "f08")
-	# Die Kopfhaarsteuerung übernimmt den Takt und die Materialparameter.
-	var regler: Node = load("res://scripts/HaarBartPhysik.cs").new()
-	add_child(regler)
-	if not regler.call("Einrichten", _sim_halter, _haare[0], mat, form, tfx):
+	if not _band_bauen(form, tfx, null, 0.00094):
 		return false
 	set_process(false)
 	set_physics_process(false)
@@ -327,6 +321,7 @@ func _skelett_bauen(knochen: Array, eltern: Node3D) -> Skeleton3D:
 	arr[Mesh.ARRAY_WEIGHTS] = PackedFloat32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0])
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	mi.mesh = am
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	skel.add_child(mi)
 	mi.skeleton = mi.get_path_to(skel)
 	mi.skin = skel.create_skin_from_rest_transforms()

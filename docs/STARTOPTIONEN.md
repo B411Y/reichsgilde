@@ -299,6 +299,7 @@ Die Testszene `scenes/Feuertest.tscn` (`Feuertest.cs`) zeigt die Feuerarten nebe
 | `--haarwert` | `name:zahl[,…]` | Setzt Shader-Werte der Strähnen-Materialien ohne Neubau, zur Abstimmung: in der Testszene `--haartest` und beim Bart im Editor (`--editorbart`); `zopf_<name>` stellt den Zopf-Shader ein | Darstellung |
 | `--editorfrisur` | `<Kennung>` | Schritt 2 (`--charaktereditor=2 --portraets=Mensch,mann\|frau`): wählt eine Frisur (`m01`–`m10`, `f01`–`f10`) für Prüfbilder; nur bei Menschen und mit Vulkan und TressFX; `CharaktereditorAnzeige.Bart.cs` | Spiel |
 | `--editorohnestadt` | `1` | Schritt 2 (`--charaktereditor=2`): die Stadt hinter dem Editor wird nicht gebaut; für saubere GPU-Messungen der Kopfvorschau (`--haarmessung=1`); `Hauptmenue.cs` | Spiel |
+| `--haarstufe` | `editor\|nah\|fern` | Erzwingt zum Vergleich eine Zeichenstufe für Menschenfrisuren und Zwerginnenbärte. Ohne Angabe nutzt die Kopfvorschau die Editorstufe. In der Ferne ruht die Physik. | Spiel |
 | `--editorbewegung` | `drehen\|nicken\|gehen\|ablauf` | Schritt 2: der Kopf der Vorschau bewegt sich selbst (Drehen ±45°, Nicken ±18°, Gehen 14 mm Hub und 12 mm seitlich; `ablauf` = 2 s Ruhe, Drehen, Nicken, Gehen, Ruhe, 11 s Schleife), damit Haar- und Bartphysik ohne Maus zu prüfen sind; `KopfVorschau.cs` | Spiel |
 | `--haarmessung` | `1` | Schreibt nach 4 s Anlauf über 6 s die mittlere GPU- und CPU-Zeit des Viewports der Vorschau als `[haar] MESSUNG …` ins Protokoll (zusammen mit `--editorbart`; ohne Bart = Vergleichswert) | Darstellung |
 

@@ -10,7 +10,8 @@ namespace Reichsgilde;
 /// <summary>Kopfhaar und Zwerginnenbärte der Nahvorschau. Läuft nach der Kopfpose, vor SDF (90) und TressFX (100).</summary>
 public sealed partial class HaarBartPhysik : Node
 {
-    private Node3D _kopf = null!, _halter = null!, _haar = null!;
+    private Node3D _kopf = null!, _halter = null!;
+    private Node3D? _haar;
     private ShaderMaterial _mat = null!;
     private int _art, _kosten, _iter;
     private float _g, _d, _halt;
@@ -28,18 +29,103 @@ public sealed partial class HaarBartPhysik : Node
     private static int _frei;
     private static Vector3 God(V p) => new(p.X, p.Y, p.Z);
 
-    public bool Einrichten(Node3D halter, Node3D haar, ShaderMaterial mat, string form, string pfad)
+    private readonly ArrayMesh?[] _stufen = new ArrayMesh?[3];
+    private MeshInstance3D _band = null!;
+    private MeshInstance3D? _netz;
+    private HaarStreifen.Stufe? _fest, _stufe;
+    private bool _fern;
+
+    private static ArrayMesh Zeichnen(HaarStreifen.Netz netz)
+    {
+        using var daten = new Godot.Collections.Array();
+        daten.Resize((int)Mesh.ArrayType.Max);
+        daten[(int)Mesh.ArrayType.Vertex] = Array.ConvertAll(netz.Ort, God);
+        daten[(int)Mesh.ArrayType.Normal] = Array.ConvertAll(netz.Tangente, God);
+        daten[(int)Mesh.ArrayType.TexUV] = Array.ConvertAll(netz.Kennung, v => new Vector2(v.X, v.Y));
+        daten[(int)Mesh.ArrayType.Index] = netz.Index;
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten);
+        return mesh;
+    }
+
+    private static MeshInstance3D Anzeige(Node3D kopf, Material mat)
+    {
+        var mi = new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            CustomAabb = new Aabb(-Vector3.One * .55f, Vector3.One * 1.1f), MaterialOverride = mat };
+        kopf.AddChild(mi);
+        return mi;
+    }
+
+    private HaarStreifen.Stufe Ansicht()
+    {
+        if (_fest is { } stufe) return stufe;
+        var kamera = GetViewport().GetCamera3D();
+        float grenze = _fern ? 1.45f : 1.6f;
+        _fern = kamera == null || kamera.GlobalPosition.DistanceSquaredTo(_kopf.GlobalPosition) > grenze * grenze;
+        return _fern ? HaarStreifen.Stufe.Fern : HaarStreifen.Stufe.Nah;
+    }
+
+    private void Umschalten()
+    {
+        var stufe = Ansicht();
+        if (_stufe == stufe) return;
+        _stufe = stufe;
+        _band.Mesh = _stufen[(int)stufe];
+        _mat.SetShaderParameter("breite", HaarStreifen.Auswahl(_form, stufe).Breite);
+        if (_netz != null) _netz.Visible = stufe != HaarStreifen.Stufe.Fern;
+    }
+
+    private string _form = "";
+    private Action? _starten;
+
+    // Nur offene Längen und Spitzen brauchen die native Simulation. Die vier internen
+    // Streifen bleiben unsichtbar. Ihr Material enthält die vom Addon verwaltete Positionstextur.
+    private ShaderMaterial? Simulation(string pfad)
+    {
+        var haar = (Node3D)ClassDB.Instantiate("TressFXHair").AsGodotObject();
+        _haar = haar;
+        _halter.AddChild(haar);
+        haar.SetProcess(false);
+        haar.Set("material", _mat);
+        haar.Set("import_scale", 1f);
+        haar.Set("num_follow_hairs", 0);
+        haar.Set("cast_hair_shadows", false);
+        haar.Set("fixed_timestep", true);
+        haar.Set("fixed_step_hz", 60f);
+        var skel = _kopf.Call("_skelett_bauen", new Godot.Collections.Array(), _halter).AsGodotObject();
+        haar.Set("hair_skeleton", skel);
+        haar.Set("tfxbone_path", pfad.Replace(".tfx", ".tfxbone"));
+        haar.Set("tfx_path", pfad);
+        ShaderMaterial? aktiv = null;
+        int zahl = 0;
+        foreach (var kind in haar.GetChildren(true))
+            if (kind is MeshInstance3D mi)
+            {
+                mi.Visible = false;
+                aktiv ??= mi.MaterialOverride as ShaderMaterial;
+                zahl++;
+            }
+        return zahl == 4 ? aktiv : null;
+    }
+
+    public bool Einrichten(Node3D halter, ShaderMaterial mat, string form, string pfad)
     {
         _kopf = GetParent<Node3D>();
         _halter = halter;
-        _haar = haar;
+        _form = form;
+        _fest = OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--haarstufe=", StringComparison.Ordinal)) switch
+        {
+            "--haarstufe=fern" => HaarStreifen.Stufe.Fern,
+            "--haarstufe=nah" => HaarStreifen.Stufe.Nah,
+            "--haarstufe=editor" => HaarStreifen.Stufe.Editor,
+            _ => GetViewport().HasMeta("kopfeditor") ? HaarStreifen.Stufe.Editor : null
+        };
         _mat = mat;
         ProcessPriority = 80;
-        _haar.SetProcess(false);
         var roh = Godot.FileAccess.GetFileAsBytes(pfad);
         if (roh.Length < 160 || BitConverter.ToInt32(roh, 8) != 32) return false;
         int n = BitConverter.ToInt32(roh, 4), ab = BitConverter.ToInt32(roh, 12);
-        if (n < 1 || n > 8192 || ab < 0 || ab > roh.Length - 512 * n) return false;
+        if (n < 1 || n > 8192 || ab != 160 || ab > roh.Length - 512 * n) return false;
         var punkte = MemoryMarshal.Cast<byte, V4>(roh.AsSpan(ab, n * 512));
         using var datei = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://daten/haar_physik.json"));
         var daten = datei.RootElement;
@@ -53,16 +139,28 @@ public sealed partial class HaarBartPhysik : Node
         _g = p.GetProperty("schwerkraft").GetSingle();
         _d = p.GetProperty("daempfung").GetSingle();
         _iter = p.GetProperty("laengen").GetInt32();
-        _mat.SetShaderParameter("kopf_ruhe", Ruhebild(punkte, n, _bart ? .00068f : .00152f));
         _mat.SetShaderParameter("kopf_art", 1);
         _mat.SetShaderParameter("spitzen_ab", p.GetProperty("spitzen_ab").GetSingle());
-        // Das Addon legt die Streifen schon beim Laden an. Ohne Simulationsschritt
-        // setzt es aber keine Ausdehnung für die zunächst leeren Streifennetze.
-        foreach (var kind in haar.GetChildren(true))
-            if (kind is MeshInstance3D mi) mi.CustomAabb = new Aabb(-Vector3.One * .5f, Vector3.One);
+        int start = ketten == 0 ? n : eintrag.GetProperty("ab_leitstraehne").GetInt32();
+        if (ketten is < 0 or > 2 || start < 0 || (ketten > 0 && start >= n)) return false;
+        _band = Anzeige(_kopf, _mat);
+        foreach (var stufeBild in Enum.GetValues<HaarStreifen.Stufe>())
+        {
+            if (_fest is { } fest ? stufeBild != fest : stufeBild == HaarStreifen.Stufe.Editor) continue;
+            var plan = HaarStreifen.Auswahl(form, stufeBild);
+            var netz = HaarStreifen.Bauen(punkte, plan, start, ketten == 2);
+            _stufen[(int)stufeBild] = Zeichnen(netz);
+            GD.Print($"[haar] {form} {stufeBild} Bänder={netz.Ort.Length / (2 * plan.Punkte)} Punkte={netz.Ort.Length / 2} Dreiecke={netz.Index.Length / 3}");
+        }
+        if (form == "f08" && _fest != HaarStreifen.Stufe.Fern)
+        {
+            if (n < 1664) return false;
+            _netz = Anzeige(_kopf, new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_netz.gdshader") });
+            _netz.Mesh = Zeichnen(HaarStreifen.Haube(punkte));
+        }
+        Umschalten();
         if (ketten > 0)
         {
-            int start = eintrag.GetProperty("ab_leitstraehne").GetInt32();
             float radius = eintrag.GetProperty("radius").GetSingle();
             var z = daten.GetProperty("zopf");
             _g = z.GetProperty("schwerkraft").GetSingle();
@@ -70,76 +168,62 @@ public sealed partial class HaarBartPhysik : Node
             _halt = z.GetProperty("fuehrung").GetSingle();
             _iter = z.GetProperty("laengen").GetInt32();
             _mat.SetShaderParameter("zopf_ab", start);
-            _mat.SetShaderParameter("zopf_paar", ketten == 2);
             for (int i = 0; i < ketten; i++)
                 _ketten.Add(new(punkte, start, ketten == 1 ? 0 : 2 * i - 1, radius));
         }
-        else if (_art > 1)
+        else if (_art is 2 or 3 && _fest != HaarStreifen.Stufe.Fern)
         {
-            haar.Set("gravity", _g);
-            haar.Set("damping", _d);
-            haar.Set("global_stiffness", p.GetProperty("global").GetSingle());
-            haar.Set("local_stiffness", p.GetProperty("lokal").GetSingle());
-            haar.Set("global_range", p.GetProperty("range").GetSingle());
-            haar.Set("vsp_coeff", p.GetProperty("vsp").GetSingle());
-            haar.Set("length_iterations", _iter);
-            haar.Set("local_iterations", p.GetProperty("lokal_schritte").GetInt32());
-            haar.Set("collision_skip_root_vertices", _art == 2 ? 22 : 5);
-            haar.Set("max_substeps", 3);
-            haar.Set("wind_magnitude", 0f);
-            Kapseln(Q.Identity, V.Zero);
-            if (ClassDB.ClassExists("TressFXCollisionMesh"))
-            {
-                var liste = new Godot.Collections.Array();
-                foreach (var h in _huelle)
-                {
-                    var knoten = (Node3D)ClassDB.Instantiate("TressFXCollisionMesh").AsGodotObject();
-                    knoten.TopLevel = true;
-                    knoten.Set("num_cells_x", 48);
-                    knoten.Set("push_limit", .25f);
-                    knoten.Set("collision_margin", 0f);
-                    knoten.Set("mesh", new CapsuleMesh { Radius = h.Radius,
-                        Height = V.Distance(h.A, h.B) + 2 * h.Radius, RadialSegments = 16, Rings = 6 });
-                    _kopf.AddChild(knoten);
-                    knoten.SetProcess(false);
-                    _sdf.Add(knoten);
-                    liste.Add(knoten);
-                }
-                haar.Set("collision_meshes", liste);
-            }
+            // Im Spiel erst beim ersten freien Nahplatz native Puffer und Kollision anlegen.
+            var parameter = p.Clone();
+            _starten = () => Starten(pfad, parameter);
         }
-        Pose();
         GD.Print($"[haar] {form} {stufe} Ketten={ketten} Leitsträhnen={n}");
         return true;
     }
 
-    // Dieselbe Reihenfolge und derselbe Zufallsstart wie _generate_follow_hairs.
-    // 32 Ruhepunkte und sechs Folgehaar-Versätze pro Zeile, auch bei abgeschaltetem Compute.
-    private static ImageTexture Ruhebild(ReadOnlySpan<V4> haare, int n, float radius)
-    {
-        var texel = new V4[n * 38];
-        using var rng = new RandomNumberGenerator { Seed = 0 };
-        for (int i = 0; i < n; i++)
-        {
-            var zeile = haare.Slice(i * 32, 32);
-            zeile.CopyTo(texel.AsSpan(i * 38));
-            var v = zeile[1] - zeile[0];
-            var d = V.Normalize(new V(v.X, v.Y, v.Z));
-            var a = V.Normalize(Math.Abs(d.Z) > .707f ? new V(0, -d.Z, d.Y) : new V(-d.Y, d.X, 0));
-            var b = V.Cross(d, a);
-            for (int j = 0; j < 6; j++)
-                texel[i * 38 + 32 + j] = new V4(a * rng.RandfRange(-radius, radius)
-                    + b * rng.RandfRange(-radius, radius), 0);
-        }
-        using var bild = Image.CreateFromData(38, n, false, Image.Format.Rgbaf, MemoryMarshal.AsBytes(texel.AsSpan()).ToArray());
-        return ImageTexture.CreateFromImage(bild);
-    }
-
-    private void Pose()
+    private void Starten(string pfad, JsonElement p)
     {
         _halter.GlobalTransform = _kopf.GlobalTransform;
-        _mat.SetShaderParameter("kopf_welt", new Projection(_kopf.GlobalTransform));
-        _mat.SetShaderParameter("kopf_welt_inv", new Projection(_kopf.GlobalTransform.AffineInverse()));
+        var material = Simulation(pfad);
+        if (material == null || _haar == null)
+        {
+            GD.PushError($"[haar] {_form} TressFX-Material fehlt, bleibe in der Ruheform");
+            _art = 1;
+            return;
+        }
+        _band.MaterialOverride = material;
+        var haar = _haar;
+        haar.Set("gravity", _g);
+        haar.Set("damping", _d);
+        haar.Set("global_stiffness", p.GetProperty("global").GetSingle());
+        haar.Set("local_stiffness", p.GetProperty("lokal").GetSingle());
+        haar.Set("global_range", p.GetProperty("range").GetSingle());
+        haar.Set("vsp_coeff", p.GetProperty("vsp").GetSingle());
+        haar.Set("length_iterations", _iter);
+        haar.Set("local_iterations", p.GetProperty("lokal_schritte").GetInt32());
+        haar.Set("collision_skip_root_vertices", _art == 2 ? 22 : 5);
+        haar.Set("max_substeps", 3);
+        haar.Set("wind_magnitude", 0f);
+        Kapseln(Q.Identity, V.Zero);
+        if (ClassDB.ClassExists("TressFXCollisionMesh"))
+        {
+            var liste = new Godot.Collections.Array();
+            foreach (var h in _huelle)
+            {
+                var knoten = (Node3D)ClassDB.Instantiate("TressFXCollisionMesh").AsGodotObject();
+                knoten.TopLevel = true;
+                knoten.Set("num_cells_x", 48);
+                knoten.Set("push_limit", .25f);
+                knoten.Set("collision_margin", 0f);
+                knoten.Set("mesh", new CapsuleMesh { Radius = h.Radius,
+                    Height = V.Distance(h.A, h.B) + 2 * h.Radius, RadialSegments = 16, Rings = 6 });
+                _kopf.AddChild(knoten);
+                knoten.SetProcess(false);
+                _sdf.Add(knoten);
+                liste.Add(knoten);
+            }
+            haar.Set("collision_meshes", liste);
+        }
     }
 
     private void Kapseln(Q drehung, V ort)
@@ -150,7 +234,7 @@ public sealed partial class HaarBartPhysik : Node
 
     private bool Nah()
     {
-        if (!_kopf.IsVisibleInTree() || GetViewport().GetCamera3D() is not { } kamera ||
+        if (_stufe == HaarStreifen.Stufe.Fern || !_kopf.IsVisibleInTree() || GetViewport().GetCamera3D() is not { } kamera ||
             kamera.GlobalPosition.DistanceSquaredTo(_kopf.GlobalPosition) > 1.6f * 1.6f ||
             !kamera.IsPositionInFrustum(_kopf.GlobalPosition)) return false;
         // Stabil in Szenenreihenfolge. Eine volle oder zwei leichte Nahsimulationen.
@@ -163,15 +247,24 @@ public sealed partial class HaarBartPhysik : Node
 
     public override void _Process(double delta)
     {
-        Pose();
+        Umschalten();
         if (_art == 1) return;
-        bool nah = Nah();
+        var tr = _kopf.GlobalTransform;
+        float faktor = tr.Basis.Scale.Y;
+        bool nah = float.IsFinite(faktor) && faktor > 1e-6f && Nah();
+        if (nah && _starten != null)
+        {
+            _starten();
+            _starten = null;
+            if (_art == 1) return;
+        }
+        if (nah && _haar != null) _halter.GlobalTransform = tr;
         bool start = !_aktiv && nah;
         if (nah != _aktiv)
         {
             _aktiv = nah;
             _mat.SetShaderParameter("kopf_art", nah ? _art : 1);
-            if (_ketten.Count == 0)
+            if (_haar != null)
             {
                 if (nah) _haar.Call("reset_positions");
                 _haar.SetProcess(nah);
@@ -179,8 +272,6 @@ public sealed partial class HaarBartPhysik : Node
             }
         }
         if (!nah) return;
-        var tr = _kopf.GlobalTransform;
-        float faktor = tr.Basis.Scale.Y;
         var dreh = tr.Basis.Orthonormalized().GetRotationQuaternion();
         var q = new Q(dreh.X, dreh.Y, dreh.Z, dreh.W);
         var ort = new V(tr.Origin.X, tr.Origin.Y, tr.Origin.Z) / faktor;
