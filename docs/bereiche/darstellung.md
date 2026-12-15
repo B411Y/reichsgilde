@@ -464,6 +464,16 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Relief | Fries mit Trauben und Rundbögen gut lesbar in allen Stufen (Normale); Parallax in Hoch und Ultra schwach. `HeightmapScale` 4,5 gelassen. |
 | Blickhöhe | Aus dem Westportal zeigte der Anker `Blick_Ziel` zu hoch; Ziel jetzt 2,4 m (Schwelle, Bänke, Altar und oberes Fenster zugleich im Bild). |
 | Messung (Hoch, Westportal-Blick, 20 s, Vsync 60) | Halle Hoch: 446–449 Zeichenaufrufe, GPU 5,6 ms; Ultra: 450, GPU 5,6 ms; Hoch mit Pixel-Look: 899–903, GPU 5,2 ms; zum Vergleich die Stadt (Köln, Hoch): 667, GPU 5,9 ms. Alle 60 Bilder/s, keine neuen Pipelines. |
+
+### Lithi-Felsen (Branch darstellung/lithi-felsen, PR nach S7)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auswahl zur Sichtprüfung | Mittlere Wände B, Findling, Block und Kuppe A. Die bisherigen Modelle bleiben mit `--felsen=alt` erreichbar. Der Grubenberg und die Kulisse bleiben unverändert. | 15.12.2026 |
+| Modelle | Fünf Baukästen unter `assets/modelle/felsen_lithi/` mit vier gemeinsamen Farbbildern. Die Namen der Katalogteile und die Stufen 0/1/2 bleiben erhalten. Bei vollständiger Formenfolge der Stempel Rippe und Große Wand werden die Seitenrippen und der zweite Schuttkegel getrennt geladen. Das Kartenformat bleibt gleich. | 15.12.2026 |
+| Material | Weg B mit Malfilter 3 und Rauheit 1. S7 liest die Grundfarbe über UV0, die Gesteinstöne und Moosstärke kommen weiter aus `gestein.json`. Nur gebackene Modelle und Farbbilder aus LITHI Personal. | 15.12.2026 |
+| LI-1 | Gemalte Pinsel- und Streufelsen heller im Ton der Gesteinsart, dezentes Fugenmoos und weicherer Schnee wie auf Dächern. Die vorhandenen Farbbilder liefern die Struktur. | 15.12.2026 |
+
 ### Feste Ziehbrunnen · 14.12.2026
 
 - Jede Marktinstanz in Spiel und Werkstatt trägt denselben Ziehbrunnen. Das ursprüngliche Becken mit Trog, Eis und Strahl bleibt in der Marktdatei unsichtbar. Der neue Schacht zeigt ruhiges Wasser, bei Frost Eisfarbe.

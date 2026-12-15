@@ -37,6 +37,7 @@
 #include "res://assets/shader/fremd/auflage.gdshaderinc"
 
 #ifdef GEMALT
+#include "res://assets/shader/fels_gemalt.gdshaderinc"
 uniform sampler2D grundbild : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 #endif
 uniform sampler2D struktur : hint_default_white, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -162,7 +163,8 @@ void fragment() {
 #ifdef GEMALT
 	// Die UV-Inseln gehören dem Farbbild. F1-Atlanten, Bänder und gebackene Vertexkanäle passen hier nicht.
 	vec3 ton = mix(farbe_dunkel.rgb, farbe_hell.rgb, 0.5);
-	vec3 albedo = texture(grundbild, UV).rgb * mix(vec3(1.0), ton / 0.18, 0.22);
+	float malrinne;
+	vec3 albedo = fels_malfarbe(texture(grundbild, UV).rgb, ton, malrinne);
 	vec3 nw = n, nf = n;
 	float rau = rauheit, ao = 1.0;
 	float fugeMaske = 0.0, kluft = 0.0, rinne = 0.0, tiefeStueck = 0.0;
@@ -422,13 +424,24 @@ void fragment() {
 
 	vec2 anteil = vec2(0.0);
 	if (auflage) {
+#ifdef GEMALT
+		anteil = fels_auflage(albedo, rough, gl, p, n, moosFarbe, bewuchs, malrinne);
+#else
 		anteil = s7_auflage(albedo, rough, gl, p, n, moosFarbe, bewuchs);
+#endif
 		nw = normalize(mix(nw, n, 0.65 * max(anteil.x, anteil.y)));
 	}
 	ALBEDO = albedo;
-	ROUGHNESS = clamp(rough, 0.0, 1.0);
 	METALLIC = 0.0;
+#ifdef GEMALT
+	// Weg B bleibt auch bei Nässe matt. Wetter und S7 ändern die Farbe.
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	gl = vec3(0.0);
+#else
+	ROUGHNESS = clamp(rough, 0.0, 1.0);
 	SPECULAR = 0.35 * (1.0 - max(anteil.x, anteil.y));
+#endif
 	AO = clamp(ao, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.35;
 	EMISSION = gl;
