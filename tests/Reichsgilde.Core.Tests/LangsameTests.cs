@@ -16,67 +16,59 @@ static class LangsameTests
     /// <summary>Klasse, Namensmuster (null = alle Tests der Klasse) und wie viele Tests der Eintrag trifft.</summary>
     public static readonly (string Klasse, string? Test, int Anzahl)[] Liste =
     {
-        // P-4, 15.12.2026 auf Basis 0af037c9 (Release, NAS, seriell). Richtwert je Test etwa drei Sekunden.
-        // Bei stark wechselnder NAS-Last auch die Wiederholungen und die Prozesszeit berücksichtigen.
-        ("AhtnentumTests", "Ahtnentum Spielstand", 1),
-        ("AktionspunkteTests", "hält sich an die AP", 1),
-        ("AlteKartenfelderTests", "Die Kartenwerkstatt öffnet die alte Karte", 1),
-        ("AlteKartenfelderTests", "Ladeprobe – Karte kaputt", 1),
-        ("AussehenTests", "Kinder im Spiel tragen ein Gesicht ihrer Eltern", 1),
-        ("Balancing2Tests", "Gelingt in der ganzen Nacht nichts, bleibt eine Spur", 1),
-        ("BalancingberichtNeuTests", "Spitzel je Haus und Jahr", 1),
-        ("BauortsucheTests", "Rechtecke um Bauzonen und Wege", 1),
-        ("BlitzschadenTests", "Sprung ist deterministisch", 1),
-        ("BlitzSprungZeitTests", "Sprünge liegen nur auf", 1),
-        ("BlitzTests", "Chance 0 – zwanzig Jahre", 1),
-        ("BlitzTests", "Gleicher Startwert, gleiche Einschläge", 1),
-        ("BodenTests", "Der Boden der Karte liegt im Spielstand", 1),
-        ("BuergerDichteTests", "Bürgerdichte und Tagesplan berühren die Wirtschaft", 1),
-        ("BuergerHafenarbeitTests", "Hafenarbeit berührt die Wirtschaft", 1),
-        ("BuergerHafenarbeitTests", "Solange getragen wird", 1),
-        ("BuergerTorwacheTests", "Torwache berührt die Wirtschaft", 1),
-        ("DynastieTests", "Haus Eisenbart wirbt und heiratet", 1),
-        ("ErbgutTests", "Kinder im Spiel erben von", 1),
-        ("ErbgutTests", "Volksgrenzen halten", 1),
-        ("ErbgutTests", "Zwerginnen meist ohne Bart", 1),
-        ("FelsfuellungTests", "Kartenskript felsen --fuellen", 1),
-        ("FelsHangStreuenTests", "Zufällige große Wände", 1),
-        ("FelsKartenskriptTests", "Kartenskript setzt eine Drachenfels", 1),
-        ("FrontsucheTests", "Frontorte in allen vier Karten", 1),
-        ("FuellhausplanTests", "Füllhäuser über zehn Jahre", 1),
-        ("GesundheitTests", "Etwa 15 % der Familienmitglieder erkranken", 1),
-        ("GleichheitTests", "Startwert", 4),
-        ("GreyboxTests", "Bauorte – genau die gültigen Rasterstellen", 1),
-        ("HaarStreifenTests", "20 Formen in drei Stufen", 1),                         // alle 60 Bandnetze aufbauen (15.12.2026)
-        ("HafenAufschlagTests", "verkauft Silberringe", 1),
-        ("HausfarbeWappenTests", "Keine zwei Häuser in derselben Farbe", 1),
-        ("KapazitaetInHaeppchenTests", "nach je 40 zufälligen Änderungen", 1),
-        ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),
-        ("KirchenstartTests", "Kirchenstart: Spieler", 2),
-        ("KlangUmgebungTests", "Umgebungsklänge: die Selbstprüfung", 2),
-        ("LogistikTests", "Normale Eskorte halbiert den Raub", 1),
-        ("PassantenspurTests", "die Füße rutschen nicht", 1),
-        ("PruefungInkrementellTests", "das Bett nach einem Weg oder einer Mauer", 1),
-        ("PruefungInkrementellTests", "ein halbes Netz der Startwege", 1),
-        ("PruefungInkrementellTests", "Startwege in Häppchen Zahl für Zahl", 1),
-        ("PruefungInkrementellTests", "zufälligen Änderungen (auch mitten im Lauf)", 1),
-        ("WappenEindeutigTests", "gewürfelte Häuser tragen nie dasselbe Wappen", 1),
-        ("WappenKiZufallTests", "Greybox und Köln, 1 bis höchste KI-Zahl", 1),
-        ("WasserTests", "Kartenskript – fluss, see, faehre", 1),
-        ("WegebauTests", "Kartenskript „belag“", 1),
-        ("WegebauTests", "Tempo – auf Fahrweg", 1),
-        ("ZufallsgegnerTests", "Die Farbe des Spielers ist vergeben", 1),
-        ("ZufallsgegnerTests", "Ein Wappen aus „Erweitert“", 1),
-        ("ZufallsgegnerTests", "Eine ältere Karte mit festen Häusern", 1),
-        ("ZufallsgegnerTests", "Gleicher Startwert, gleiche Gegner", 1),
-        ("ZufallsgegnerTests", "Köln mit drei Gegnern", 1),
-        ("ZufallsgegnerTests", "Namen – die Kölner Geschlechter", 1),
-        ("ZufallsgegnerTests", "So viele Gegner wie gewählt", 1),
-        ("ZufallsgegnerTests", "Umland-Startplätze – mit N Gegnern", 1),
-        ("ZwischenspeicherTests", "Bauorte in einer Greybox-Partie", 1),
-        ("ZwischenspeicherTests", "Bauorte in einer Köln-Partie", 1),
-        ("ZwischenspeicherTests", "Karrennetz – die gemerkte", 1),
-        ("ZwischenspeicherTests", "PlatzVerboten mit gemerkter Platzsuche", 1),
+        // NAS, 15.12.2026, Release, seriell auf a19ba071. Ab 2,8 s, bei Grenzfällen
+        // Median aus dem Gesamtlauf und zwei Wiederholungen. „Einzeln“ steht für den Median
+        // dreier Einzelstarts. Einzige Ausnahme unter der Grenze sind die Haarstreifen aus main.
+        ("AhtnentumTests", "Ahtnentum Spielstand", 1),                                      // 2,8 s, alter und neuer Spielstand mit Glaubensanteilen
+        ("AktionspunkteTests", "hält sich an die AP", 1),                                   // 5,2 s, KI mit Aktionspunkten über 15 Jahre
+        ("AlteKartenfelderTests", "Ladeprobe – Karte kaputt", 1),                           // 6,5 s, Startwege unterbrochen, repariert und neu berechnet
+        ("AussehenTests", "Kinder im Spiel tragen ein Gesicht ihrer Eltern", 1),            // 8,4 s, Aussehen der Kinder über 20 und zweimal 15 Jahre
+        ("Balancing2Tests", "Gelingt in der ganzen Nacht nichts, bleibt eine Spur", 1),     // 5,8 s, Spuren in 200 Gaunernächten
+        ("BalancingberichtNeuTests", "Spitzel je Haus und Jahr", 1),                        // 5,1 s, Spitzelkosten im Jahresbericht mit KI-Schiffen
+        ("BauortsucheTests", "Rechtecke um Bauzonen und Wege", 1),                          // 4,2 s, Bauzonen und Wege mit und ohne Vorauswahl
+        ("BlitzschadenTests", "Sprung ist deterministisch", 1),                             // 2,9 s, zweimal acht Jahre Köln mit Brandsprüngen
+        ("BlitzSprungZeitTests", "Sprünge liegen nur auf", 1),                              // 7,3 s, 120 Einschläge mit Abständen zu den Nachbarn
+        ("BlitzTests", "Chance 0 – zwanzig Jahre", 1),                                      // 5,9 s, 20 Jahre Greybox ohne Einschlag
+        ("BlitzTests", "Gleicher Startwert, gleiche Einschläge", 1),                        // 3,7 s, zweimal acht Jahre Köln mit Gewittern
+        ("BodenTests", "Der Boden der Karte liegt im Spielstand", 1),                       // 3,6 s, Bodenraster speichern und wieder laden
+        ("BuergerDichteTests", "Bürgerdichte und Tagesplan berühren die Wirtschaft", 1),    // 3,2 s, Köln und Greybox je zwei Jahre mit und ohne Tagesplan
+        ("BuergerHafenarbeitTests", "Hafenarbeit berührt die Wirtschaft", 1),               // 3,1 s, zwei Karten je drei Jahre mit und ohne Hafenarbeit
+        ("DynastieTests", "Haus Eisenbart wirbt und heiratet", 1),                          // 16,7 s, zehn Zwergenhäuser je 20 Jahre
+        ("ErbgutTests", "Kinder im Spiel erben von", 1),                                    // 3,3 s, Erbgänge in der Partie samt Laden und Prüfsumme
+        ("ErbgutTests", "Zwerginnen meist ohne Bart", 1),                                   // 2,8 s, Bartverteilung nach Volk und Geschlecht
+        ("FelsfuellungTests", "Kartenskript felsen --fuellen", 1),                          // 6,7 s, Drachenfels mit Hügel und Schutthalde füllen
+        ("FelsKartenskriptTests", "Kartenskript setzt eine Drachenfels", 1),                // 3,6 s, Drachenfels stempeln, streuen und laden
+        ("FuellhausplanTests", "Füllhäuser über zehn Jahre", 1),                            // 3,4 s, zehn Jahre Köln mit allen KI-Häusern
+        ("GesundheitTests", "Etwa 15 % der Familienmitglieder erkranken", 1),               // 5,5 s, Erkrankungen über 60 Startwerte
+        ("GleichheitTests", "Startwert", 4),                                                // 4,8–7,4 s, je drei Läufe mit Ländereinstellung und Ladepunkten
+        ("GreyboxTests", "Bauorte – genau die gültigen Rasterstellen", 1),                  // 3,9 s, alle Rasterstellen gegen die vollständige Bauortsuche
+        ("HaarStreifenTests", "20 Formen in drei Stufen", 1),                               // 1,2 s einzeln, 60 Bandnetze (aus main beibehalten)
+        ("HafenAufschlagTests", "verkauft Silberringe", 1),                                 // 3,9 s, sechs Kölner Fahrten mit und ohne Aufschlag
+        ("HausfarbeWappenTests", "Keine zwei Häuser in derselben Farbe", 1),                // 27,3 s, 25 Starts je Kombination aus Karte und KI-Zahl
+        ("KapazitaetInHaeppchenTests", "nach je 40 zufälligen Änderungen", 1),              // 2,8 s, je 40 Änderungen in drei Städten
+        ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),                           // 5,4 s, Marktbauorte in zwei Kölner Partien belegen
+        ("KirchenstartTests", "Kirchenstart: Spieler", 2),                                  // 6,6–7,0 s, je 100 Starts mit und ohne Prediger
+        ("KlangUmgebungTests", "Umgebungsklänge: die Selbstprüfung", 2),                    // 13,7–14,7 s, Klang-Selbstprüfung mit und ohne Kurvenfehler
+        ("LogistikTests", "Normale Eskorte halbiert den Raub", 1),                          // 3,7 s, Raubstatistik über 300 Jahre
+        ("PruefungInkrementellTests", "das Bett nach einem Weg oder einer Mauer", 1),       // 8,1 s, Geländebett Punkt für Punkt gegen Neuberechnung
+        ("PruefungInkrementellTests", "ein halbes Netz der Startwege", 1),                  // 2,9 s, Teilnetz nach Boden- und Wegänderungen
+        ("PruefungInkrementellTests", "Startwege in Häppchen Zahl für Zahl", 1),            // 5,6 s, Kölner Startwege je Runde zweimal rechnen
+        ("PruefungInkrementellTests", "zufälligen Änderungen (auch mitten im Lauf)", 1),    // 28,0 s, volle Prüfung nach jeder zufälligen Änderung
+        ("StartwegpruefungTests", "ein Gebäude ohne Startplatz", 1),                        // 7,8 s einzeln, mehrfache Netzberechnung bei Ladefehlern
+        ("WappenEindeutigTests", "gewürfelte Häuser tragen nie dasselbe Wappen", 1),        // 117,8 s, vier Karten mit je 200 Starts
+        ("WappenKiZufallTests", "Greybox und Köln, 1 bis höchste KI-Zahl", 1),              // 66,2 s, jedes Spielerwappen bei jeder KI-Zahl auf zwei Karten
+        ("ZufallsgegnerTests", "Die Farbe des Spielers ist vergeben", 1),                   // 6,3 s, 20 Starts mit wechselnden Spielerfarben
+        ("ZufallsgegnerTests", "Ein Wappen aus „Erweitert“", 1),                            // 6,4 s, 20 Starts mit festem KI-Wappen
+        ("ZufallsgegnerTests", "Eine ältere Karte mit festen Häusern", 1),                  // 8,6 s, neue und alte Karte über 200 Ticks vergleichen
+        ("ZufallsgegnerTests", "Gleicher Startwert, gleiche Gegner", 1),                    // 3,4 s, Kölner Besetzungen für zwölf Startwerte vergleichen
+        ("ZufallsgegnerTests", "Köln mit drei Gegnern", 1),                                 // 6,0 s, 25 Kölner Starts mit drei Gegnern
+        ("ZufallsgegnerTests", "Namen – die Kölner Geschlechter", 1),                       // 13,7 s, Kölner Namen über 60 Startwerte
+        ("ZufallsgegnerTests", "So viele Gegner wie gewählt", 1),                           // 2,8 s, alle Gegnerzahlen auf vier Karten
+        ("ZufallsgegnerTests", "Umland-Startplätze – mit N Gegnern", 1),                    // 8,4 s, Umlandbetriebe für 15 Startwerte je Schwierigkeit
+        ("ZwischenspeicherTests", "Bauorte in einer Greybox-Partie", 1),                    // 3,5 s, drei Jahre Bauorte mit und ohne Zwischenspeicher
+        ("ZwischenspeicherTests", "Bauorte in einer Köln-Partie", 1),                       // 10,4 s, zwei Jahre Kölner Bauorte mit allen KI-Häusern
+        ("ZwischenspeicherTests", "Karrennetz – die gemerkte", 1),                          // 3,0 s, gemerkte und neu gesuchte Karrenfahrten vergleichen
+        ("ZwischenspeicherTests", "PlatzVerboten mit gemerkter Platzsuche", 1),             // 5,8 s, jede Rasterstelle mit und ohne Platzsuche
     };
 
     public static bool IstLangsam(Testfall test) =>
