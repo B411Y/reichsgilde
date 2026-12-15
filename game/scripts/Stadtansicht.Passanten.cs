@@ -204,7 +204,7 @@ public partial class Stadtansicht
         DeckelVorbereiten(); // Schwelle aus Zoom, Regler und Deckel (Passantendeckel); zählt auch die Figuren im Bild
         foreach (var e in einwohner)
         {
-            var darf = Passantendeckel.Gezeigt(e.Nummer, _deckelSchwelle); // stabile Teilmenge über die Nummer (Zoom, Regler „Menge der Passanten“, Deckel)
+            var darf = Passantendeckel.Gezeigt(e.Nummer, _deckelSchwelle) && !_brandnachbarn.Contains(e.Nummer); // stabile Teilmenge über die Nummer (Zoom, Regler „Menge der Passanten“, Deckel)
             if (!_passanten.TryGetValue(e.Nummer, out var p))
             {
                 // Nur Sichtbare werden gebaut: wer nicht zur Teilmenge gehört oder weit außerhalb von Bild und Rand ist, bekommt noch keine Figur

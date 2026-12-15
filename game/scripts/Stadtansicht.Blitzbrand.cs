@@ -46,12 +46,35 @@ public partial class Stadtansicht
         /// <summary>Brennt im Weg dieser Datei (nicht Werkstatt, nicht Wohnhaus eines Hauses)?</summary>
         public bool Hier { get; init; }
         public bool Russ { get; set; }
+        public required long? Alarmminute { get; init; }
+        public bool AufbauBegonnen { get; set; }
         public Loeschkette? Kette { get; set; }
         /// <summary>Haus der Zeilen: Träger des Feuers (leerer Knoten bei Null) samt den Ankern für Fenster und Dach, <see cref="ZeilenAnker"/>.</summary>
         public ModellInstanz? Zeile { get; set; }
         /// <summary>Haus der Zeilen, das ein Füllhaus (eigenes Modell) ist: sein Brandschaden (<see cref="ZeilenBrandschadenSetzen"/>), den der Jahreswechsel wieder abnimmt.</summary>
         public ModellInstanz? Fuell { get; set; }
         public (List<FensterAnker> Fenster, List<DachAnker> Dach)? Anker { get; set; }
+    }
+
+    private readonly HashSet<int> _brandnachbarn = new();
+
+    private FigurRezept? HelferRezept(Eimerkette plan, int i)
+    {
+        if (plan.Hilfe?.Helfer[i] is not { } h || _simulation?.Wirtschaft is not { } w) return null;
+        if (h.Art == Helferart.Nachbar && w.Einwohnerschaft.Nummer(h.Nummer) is { } e)
+            return FigurenBaukasten.Von(e, _simulation.Zeit.Jahr);
+        if (h.Art == Helferart.Arbeiter && w.Betriebe.FirstOrDefault(b => b.Name == h.Herkunft)?.ArbeiterNr(h.Nummer) is { } a)
+            return FigurenBaukasten.Von(a, h.Herkunft, w.Personal, plan.Start);
+        return null;
+    }
+
+    // Die Aufstellung kann den Endpunkt längs der Reihe versetzen oder am Ufer verteilen.
+    private Vector3[] ZugangZumPlatz(Brandhelfer h, Vector3 platz)
+    {
+        var weg = h.Weg.Select(Stadtpunkt).ToArray();
+        if (ZugangFrei(weg[^2], platz)) weg[^1] = platz;
+        else return [.. weg, platz];
+        return weg;
     }
 
     private readonly Dictionary<Blitzeinschlag, Blitzansicht> _blitze = new(ReferenceEqualityComparer.Instance);
@@ -73,19 +96,41 @@ public partial class Stadtansicht
         if (!w.Blitz.IstAktiv) { _blitzeGesehen = true; return; }
         var einschlaege = w.Blitz.Einschlaege;
         BrandspruengeAktualisieren(w, jetzt, bruchteil); // das Übergreifen aufs Nachbarhaus ankündigen (Stadtansicht.Brandsprung.cs)
+        Blitzeinschlag? alarmbrand = null;
+        var sprungBrennt = false;
         foreach (var e in einschlaege)
         {
             if (!_blitze.TryGetValue(e, out var a))
             {
                 var hier = e.Ziel.Betrieb is null && e.Ziel.Bewohner is null;
-                _blitze[e] = a = new Blitzansicht { Einschlag = e, Hier = hier, Modell = ModellBei((float)e.Ziel.X, (float)e.Ziel.Z) };
+                _blitze[e] = a = new Blitzansicht { Einschlag = e, Alarmminute = w.Blitz.Alarmminute(e), Hier = hier, Modell = ModellBei((float)e.Ziel.X, (float)e.Ziel.Z) };
                 var bildMinuten = _simulation is { } sim ? (long)Math.Ceiling(delta * sim.Takt.TicksProSekunde) : 0; // so viele Spielminuten kann ein Bild dauern (hohes Tempo, wenige Bilder je Sekunde, Bildfolge mit --fixed-fps)
                 var frisch = _blitzeGesehen && jetzt - e.Minute <= 2 + bildMinuten;
                 GD.Print($"[blitz] Einschlag {e.Ziel.Kennung} ({e.Ziel.Name}) bei {e.Ziel.X:0.#},{e.Ziel.Z:0.#} um Spielminute {e.Minute}, brennt bis {e.BrandEnde}, Modell {(a.Modell is null ? "nicht gefunden" : a.Modell.Wurzel.Name)}{(frisch ? "" : " (nach dem Laden)")}");
                 if (frisch && !e.IstUebersprung) EinschlagZeigen(e, a.Modell); // ein übergesprungenes Feuer kommt ohne Blitz (die Glocke läutet schon)
-                if (!e.IstUebersprung && w.Blitz.Daten?.Eimerkette is { } daten &&
+            }
+            if (e.BrenntUm(jetzt))
+            {
+                if (a.Alarmminute <= jetzt) alarmbrand ??= e;
+                if (e.IstUebersprung) sprungBrennt = true;
+            }
+            if (!a.AufbauBegonnen && a.Alarmminute is { } alarm &&
+                (jetzt >= alarm || w.Blitz.Daten?.Eimerkette?.Alarm == null))
+            {
+                a.AufbauBegonnen = true;
+                if (w.Blitz.Daten?.Eimerkette is { } daten &&
                     w.Blitz.Eimerketten.FirstOrDefault(k => Loeschablauf.Passt(k, e)) is { } plan)
-                    a.Kette = LoeschketteBeginnen(e, plan, daten, frisch, jetzt, jetzt + bruchteil);
+                {
+                    a.Kette = LoeschketteBeginnen(e, plan, daten, _blitzeGesehen && jetzt <= alarm, jetzt, jetzt + bruchteil);
+                    if (a.Kette != null && plan.Hilfe is { } hilfe)
+                    {
+                        foreach (var h in hilfe.Helfer)
+                            if (h.Art == Helferart.Nachbar) _brandnachbarn.Add(h.Nummer);
+                        GD.Print($"[blitz] {plan.BrandId} Alarm {alarm}, erster Schwall {plan.Start + hilfe.AufbauMinuten}, " +
+                            $"{hilfe.Helfer.Count(h => h.Art == Helferart.Nachbar)} Nachbarn, " +
+                            $"{hilfe.Helfer.Count(h => h.Art == Helferart.Arbeiter)} Arbeiter, Wache {hilfe.Wache?.Herkunft ?? "keine"}");
+                    }
+                }
             }
             if (a.Hier && a.Modell is null && e.Ziel.Kennung.StartsWith("zeile:", StringComparison.Ordinal) && a.Zeile is null && _zeilenSperren.Count > 0)
             {
@@ -135,8 +180,15 @@ public partial class Stadtansicht
                 LoeschketteAktualisieren(kette, jetzt + bruchteil);
             }
         }
-        // Die Feuerglocke läutet, solange irgendwo ein Blitzfeuer brennt; dann klingt sie aus
-        if (KlangSturmlaeuten.Laeutet && !einschlaege.Any(e => e.BrenntUm(jetzt))) KlangSturmlaeuten.Beenden();
+        // Eine gemeinsame Schleife. Beim Laden nur den laufenden Alarm aufnehmen, keinen Donner nachholen.
+        if (alarmbrand != null && !KlangSturmlaeuten.Laeutet)
+        {
+            var ziel = alarmbrand.Ziel;
+            var ort = new Vector3((float)ziel.X, 0, (float)ziel.Z);
+            KlangSturmlaeuten.Laeuten(this, NaechsteKirche(ort), ziel.Name);
+        }
+        else if (alarmbrand == null && !sprungBrennt && KlangSturmlaeuten.Laeutet)
+            KlangSturmlaeuten.Beenden();
         _blitzeGesehen = true;
         // Zum Jahreswechsel vergisst der Kern die alten Einschläge: Ruß ab, übrige Helfer weg
         if (_blitze.Count == 0) return;
@@ -340,16 +392,7 @@ public partial class Stadtansicht
         var spitze = Dachspitze(e, modell);
         StrahlBauen(spitze, (uint)(e.Minute * 2654435761L ^ e.Ziel.Kennung.Length * 40503));
         BlitzEinschlag(spitze); // hellster Blitz, direkter Donner (Stadtansicht.Entwickler.cs, KlangUmgebung)
-        // Feuerglocke: die nächste Kirche, ein paar Sekunden nach dem Einschlag (5–9 s)
-        var kirche = NaechsteKirche(spitze);
-        var warten = 5f + (e.Minute % 5);
-        GetTree().CreateTimer(warten).Timeout += () =>
-        {
-            // nicht mehr nach dem Wechsel ins Menü oder einem Laden, und nicht, wenn das Feuer schon aus ist
-            if (IsInstanceValid(this) && IsInsideTree() && _simulation is { } sim && e.BrenntUm(sim.Zeit.VergangeneMinuten))
-                KlangSturmlaeuten.Laeuten(this, kirche, e.Ziel.Name);
-        };
-        GD.Print($"[blitz] Strahl auf {spitze}, Feuerglocke in {warten:0} s von {kirche}");
+        GD.Print($"[blitz] Strahl auf {spitze}");
     }
 
     /// <summary>Die Mitte der nächsten Kirche oder des Doms (sonst des Marktplatzes), in Höhe des Turms.</summary>
