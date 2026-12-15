@@ -1473,6 +1473,17 @@ Zwei Ideen aus dem Binbun-Sky-Paket (CC0), nur als Idee, ohne Code und ohne Raus
 
 ### Füllhäuser in den Häuserzeilen (Branch phase5/fuellhaeuser, ohne PR-Nummer)
 
+**Stand 15.12.2026, Runde 4.** Die acht geraden Füllhäuser und beide L-Ecken verwenden den eigenen Zeilenbaukasten. Die früheren Angaben zu Komplettmodellen und Dreieckszahlen in den folgenden Entscheidungstabellen sind historisch.
+
+- Blender im Hintergrund mit `--python tools/modelle/neubau/fuellhaeuser.py -- ZIEL --satz` und Pillow im Python-Pfad baut alle 30 GLBs und `feld_ao.png`. Nur das Verzeichnis `ZIEL/game` übernehmen. `ZIEL/backen` enthält die Zwischenbilder. Einzelmodule dienen der Vorschau. `fuellhaus_anker.json` sichert die Knoten und Transformationen.
+- Alle GLBs sind bildfrei. `FuellStoffBauen` bindet Trim oder Reet. UV2 adressiert den gemeinsamen Graustufenatlas mit 4096 × 3584 Pixeln und zwei Pixeln Rand je Feld. Bei LOD1 sind die AO-Felder halb so breit und die Strohprofile und Ziegelreihen gröber unterteilt. LOD2 trägt nur Materialfarben.
+- Alle Module tragen den Feldsteinsockel v2 aus `feldstein.py`, in LOD1 vereinfacht. Die ersten beiden Stufen verwenden den S2-Trim-Atlas, Fensterlicht und Boden-AO auf UV2. Das L bleibt 14 × 14 m mit 6,24 × 6,30 m Hof an der Dachkante.
+- Stroh übernimmt die Deckung von `strohdach_mensch_s1_v3i.glb` (Fix 10) und die CC0-Albedo. Der U-Versatz um 24 Kacheln markiert die Alpha-Falte für `fuellhaus.gdshader`. COLOR trägt die Bündeltönung. Die übrige Dachhaut bleibt deckend.
+- Die geraden Ziegelhäuser erhalten eine Gaube und einen Kaminabschluss. COLOR trägt bei den Ziegeln Farbunterschiede und Schmutzspuren an Traufe und Kehle. Die Ziegellagen schließen wie an der L-Ecke bündig. Einzelne Ziegel stehen in LOD0 leicht vor. Diese Pfannen tragen U + 24 und sinken bei Schnee in die durchgehende Dachfläche. Das Material Dachziegel erhält im Shader eine leicht hellere, weniger gesättigte Farbe.
+- Der Feldsteinsockel bleibt 45 cm hoch. Im Bruchsteinband am Wandfuß hellt der Shader den Stein auf und berücksichtigt die gebackene Bodenverdeckung zu 40 %. Die Geländehöhe bleibt erhalten.
+- Die bisherigen GLB-Dateinamen, Platzbreiten, Anker und Umschaltabstände bleiben gültig. Alle älteren Zeilendächer sind über `--strohdach=1` bis `10` weiter anwählbar. `0` zeigt die Trim-Deckung.
+
+
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Auftrag | Nutzer: Häuserreihen mit Häusern, die nur ein Geschoss plus höchstens ein Dachgeschoss haben, reine Füllhäuser, die Spieler und NPC-Spieler nicht nutzen können. Freigegeben: etwa jedes dritte Haus, nie mehr als drei nebeneinander, fest aus dem Streuwert; Fenster leuchten nachts; Füllhäuser können brennen; nicht betretbar, nicht kaufbar; vorerst nur Menschen (acht Modelle über Tripo, andere Völker später) | 05.12.2026 |

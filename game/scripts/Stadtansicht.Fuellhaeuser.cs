@@ -10,14 +10,14 @@ namespace Reichsgilde;
 /// <summary>
 /// Füllhäuser (Nutzer, 05.12.2026) – ein Teil der <c>partial class Stadtansicht</c>: eingeschossige Kulissenhäuser in den Zeilen
 /// (<see cref="Fuellhaeuser"/> wählt, <see cref="Zeilenbelegung"/> plant). Sie sind EIGENE Objekte (nicht im Netz des Abschnitts): je Haus ein Knoten mit
-/// drei Stufen aus eigenen Dateien (<c>gebaeude/fuellhaus/f_&lt;modul&gt;_lod0|1|2.glb</c>, Tripo, Modelle für Menschen), das Modell in der Breite auf den
+/// drei Stufen aus eigenen Dateien (<c>gebaeude/fuellhaus/f_&lt;modul&gt;_lod0|1|2.glb</c>, Zeilenbaukasten für Menschen), das Modell in der Breite auf den
 /// Platz gestreckt (höchstens um ein Fünftel). Die Stufen sind eigene Dateien, darum zeigen sie Skript und Sichtweite (nicht Godots Netz-Stufen, die
 /// beim Import abgeschaltet sind): mit der Spielkamera (orthogonal) nach dem Zoom (Bildhöhe unter <see cref="FuellStufe1Zoom"/> die feine Stufe 0, darüber
 /// Stufe 1, beim Klotznetz der Zeilen Stufe 2), mit Ego- und freier Kamera nach dem Abstand (<see cref="FuellNah"/>, <see cref="ZeilenFernAbstand"/>).
 ///
 /// Fenster: Stufe 0 und 1 tragen das Material „Fenster“ der Wohnhäuser (Nachtlicht, <see cref="FensterStoff"/>). Brand und Ruß wie bei jedem Modell
 /// (<see cref="ModellEinsetzen"/>: Dachmaterial „Stroh“ bzw. „Dachziegel“ im Ruß, Fenster und Dach für die Flammen); Schornsteine rauchen über „Anker_Schornstein“.
-/// Der Boden-AO (zweite UV-Ebene) steht in einer eigenen PNG je Haus. Türen: alle Knoten „Anker_Tuer…“ (<see cref="Fuellhaus.Tueren"/>); die Häuser sind nicht
+/// Der Boden-AO (zweite UV-Ebene) liegt im gemeinsamen Atlas feld_ao.png. Türen: alle Knoten „Anker_Tuer…“ (<see cref="Fuellhaus.Tueren"/>); die Häuser sind nicht
 /// betretbar (keine Klickfläche, kein Platz im Kern, kein Weg zur Tür). Schnee im Winter: alle Flächen außer „Fenster“ tragen <c>fuellhaus.gdshader</c> (<see cref="FuellStoffBauen"/>: Albedo, AO auf UV2, Wetter der Zeilenhäuser).
 /// Startoptionen: <c>--fuelltest=1</c> (jede Kulisse ein Füllhaus, zum Messen), <c>--fuellhaeuser=0</c> (keine Füllhäuser), <c>--brand=fuellhaus</c> (das erste brennt).
 /// </summary>
@@ -207,7 +207,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Gibt den Flächen mit Textur (Wand, Dach) den Boden-AO aus der PNG neben dem Modell (zweite UV-Ebene), je Datei einmal; das Material „Fenster“ bekommt
+    /// Bindet die gemeinsamen Farbtexturen und den AO-Atlas auf UV2 in Stufe 0 und 1. Das Material „Fenster“ bekommt
     /// auf Wunsch (<paramref name="fenster"/>, Stufe 1) das Nachtlicht der Wohnhäuser (Stufe 0 macht <see cref="ModellEinsetzen"/> selbst).
     /// </summary>
     private void FuellStoffeSetzen(Node3D wurzel, string datei, bool fenster)
@@ -225,8 +225,8 @@ public partial class Stadtansicht
                 }
                 if (!_fuellStoffe.TryGetValue((datei, stoff.ResourceName), out var mit))
                 {
-                    var pfad = $"res://assets/modelle/{datei}_ao.png";
-                    var ao = ResourceLoader.Exists(pfad) ? GD.Load<Texture2D>(pfad) : null;
+                    var ao = datei.EndsWith("_lod2", System.StringComparison.Ordinal)
+                        ? null : GD.Load<Texture2D>("res://assets/modelle/gebaeude/fuellhaus/feld_ao.png");
                     mit = FuellStoffBauen(stoff, ao);
                     _fuellStoffe[(datei, stoff.ResourceName)] = mit;
                 }
@@ -248,10 +248,17 @@ public partial class Stadtansicht
     {
         _fuellShader ??= GD.Load<Shader>("res://assets/shader/fuellhaus.gdshader");
         var stoff = new ShaderMaterial { ResourceName = vorlage.ResourceName, Shader = _fuellShader };
-        if (vorlage.AlbedoTexture is { } tex) stoff.SetShaderParameter("albedo_tex", tex);
-        stoff.SetShaderParameter("albedo_farbe", vorlage.AlbedoTexture is null ? vorlage.AlbedoColor : Colors.White);
+        if (ao is not null)
+        {
+            var pfad = vorlage.ResourceName == "Stroh"
+                ? "res://assets/texturen/neubau/strohdach_cc0_albedo.png"
+                : "res://assets/texturen/neubau/trim_s2_albedo.png";
+            stoff.SetShaderParameter("albedo_tex", GD.Load<Texture2D>(pfad));
+        }
+        stoff.SetShaderParameter("albedo_farbe", ao is null ? vorlage.AlbedoColor : Colors.White);
         stoff.SetShaderParameter("rauheit", vorlage.Roughness);
         stoff.SetShaderParameter("stroh_dach", vorlage.ResourceName == "Stroh" ? 1f : 0f);
+        stoff.SetShaderParameter("ziegel_dach", vorlage.ResourceName == "Dachziegel");
         if (ao is not null)
         {
             stoff.SetShaderParameter("ao_tex", ao);

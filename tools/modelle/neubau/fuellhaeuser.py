@@ -1,0 +1,599 @@
+"""Füllhäuser aus dem Zeilenbaukasten. Blender -b -t 6 --python fuellhaeuser.py -- ZIEL --satz
+Benötigt Pillow im Python-Pfad. Ein Einzelmodul dient nur zur Vorschau mit eigenem Atlas.
+Ausgabe relativ zu ZIEL mit Projektpfaden. Nur in ein neues Ziel schreiben.
+Nutzt das abgenommene v3i-Netz und ausschließlich die gespeicherten Ankerdaten der Parzellen.
+"""
+from pathlib import Path
+import math
+import sys
+import json
+import struct
+import time
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+sys.dont_write_bytecode = True
+HIER = Path(__file__).resolve().parent
+PROJEKT = HIER.parents[2]
+sys.path.insert(0, str(HIER))
+import eck_l as E
+Z = E.Z
+MODELLE = Path('game/assets/modelle/gebaeude')
+ANKER = json.loads((HIER / 'fuellhaus_anker.json').read_text(encoding='utf8'))
+# Die gesonderte G6-Studie verwendet die Anker der vorhandenen G6-Parzelle.
+for stufe in range(3):
+    key = 'f_g6_stroh_lod'+str(stufe)
+    ANKER[key.replace('stroh','ziegel')] = json.loads(json.dumps(ANKER[key]).replace('g6_stroh','g6_ziegel'))
+# Breite, Höhe der Silhouette, Rücksprung an den beiden Seiten.
+MASSE = {
+    'g4_stroh': (5., 6.2, .88), 'g4_ziegel': (6., 6.2, .61),
+    'g6_stroh': (7.5, 7.4, .75), 'g8_ziegel': (8.5, 7.8, .70),
+    't6_stroh': (10., 7.8, 1.10), 't6_ziegel': (8.5, 7.8, .67),
+    't8_stroh': (10.5, 7.8, .94), 't8_ziegel': (12., 7.8, .66),
+    'g6_ziegel': (7.5, 7.4, .75),  # gesonderte Studie, kein Eintrag in der Spielauswahl
+    'eck_l_ziegel': (14., 7.794, .35),
+    'eck_l_stroh': (14., 7.7, .35),
+}
+
+
+def fix10(lod):
+    data = (PROJEKT / MODELLE / 'zeilen/strohdach_mensch_s1_v3i.glb').read_bytes()
+    n = struct.unpack_from('<I', data, 12)[0]
+    doc = json.loads(data[20:20+n])
+    def lese(i):
+        a = doc['accessors'][i]
+        b = doc['bufferViews'][a['bufferView']]
+        k = {'VEC3': 3, 'VEC4': 4, 'VEC2': 2, 'SCALAR': 1}[a['type']]
+        typ = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}[a['componentType']]
+        start = 28+n+b.get('byteOffset', 0)+a.get('byteOffset', 0)
+        return np.frombuffer(data, typ, count=a['count']*k, offset=start).reshape(-1, k)
+    m = doc['meshes'][lod]['primitives'][0]
+    a = {k: lese(v) for k, v in m['attributes'].items()}
+    p = a['POSITION'][:, [0, 2, 1]] * [1., -1., 1.]
+    uv = a['TEXCOORD_0'].astype(float)
+    band = a['TEXCOORD_1']
+    # Ein ganzzahliger U-Versatz markiert nur die Alpha-Falte. UV2 bleibt komplett für AO.
+    rand = band[:, 1] > .5
+    uv[rand] = band[rand] + [24, 0]
+    rgb = a['COLOR_0'][:, :3]
+    farbe = rgb / np.iinfo(rgb.dtype).max
+    return np.c_[p, uv, farbe], lese(m['indices']).reshape(-1, 3)
+
+
+
+def reet_leicht(p, ind, eck, fern):
+    """Stützpunkte aus Fix 10 neu verbinden. Alle acht Profilzüge teilen die gleiche Auswahl."""
+    from mathutils.geometry import delaunay_2d_cdt
+    n = 368
+    assert len(ind) == 16546
+    rand = ind[-16*n:].reshape(8, n, 2, 3)
+    assert np.all(p[rand[3:5], 3] > 15)
+    # Ecken und First der beiden Giebel behalten. Im Eckhaus teilen zwei
+    # gekürzte Häute das Budget. Die Fernstufe braucht weniger Längsreihen.
+    schritt = (7 if fern else 5) if eck else (5 if fern else 2)
+    raster = (.31 if fern else .246) if eck else (.246 if fern else .157)
+    auswahl = []
+    i = 0
+    for breite in (94, 70, 94, 70):
+        auswahl.extend(range(i, i+10, min(5, schritt)))
+        i += 10
+        auswahl.extend(range(i, i+breite, schritt))
+        if breite == 70:
+            auswahl.append(i+breite//2)
+        i += breite
+    # Die vier Spitzen bestimmen die unveränderte Hüllbox.
+    spitzen = p[rand[3,:,0,1],:2]
+    auswahl.extend(spitzen.argmin(0))
+    auswahl.extend(spitzen.argmax(0))
+    auswahl = sorted(set(auswahl))
+    neu = []
+    for j, ring in enumerate(rand):
+        for a,b in zip(auswahl, auswahl[1:]+[n]):
+            # Bei der letzten Kante den UV-Endwert des letzten Segments benutzen.
+            if j == 4:
+                quad = [ring[a,0,0],ring[a,0,1],ring[b-1,1,1],ring[b-1,1,2]]
+                schnitt = [[0,1,3],[1,2,3]]
+            else:
+                quad = [ring[a,0,0],ring[a,0,1],ring[b-1,0,2],ring[b-1,1,2]]
+                schnitt = [[0,1,2],[0,2,3]]
+            neu.extend(np.array(quad)[schnitt])
+    # Die Oberseite enthält die Originalhöhen, Farbwerte und UVs. Pro
+    # Rasterfeld den Punkt mit dem kleinsten Abstand zur Mitte behalten.
+    grenze = len(ind) - 16*n
+    boden = n + 2*80 - 2
+    for unten, stueck in [(False, ind[:grenze-boden]), (True, ind[grenze-boden:grenze])]:
+        aussen = rand[7 if unten else 0, :, 0, 1 if unten else 0]
+        kante = set(map(tuple,p[aussen,:2]))
+        innen = {}
+        for k in np.unique(stueck):
+            x, y = p[k,:2]
+            if (x,y) in kante or not (.16 < x < 5.84 and -.80 < y < 8.40):
+                continue
+            u, v = round((x-3)/raster), round(y/raster)
+            dist = ((x-3)-u*raster)**2 + (y-v*raster)**2
+            key = (x,y) if unten else (u,v)
+            if key not in innen or dist < innen[key][0]:
+                innen[key] = dist, k
+        ids = np.r_[aussen[auswahl], [t[1] for t in innen.values()]].astype(int)
+        xy = p[ids,:2]
+        vs, _, fs, *_ = delaunay_2d_cdt([Vector(v) for v in xy], [], [list(range(len(auswahl)))], 1, .00001)
+        assert np.allclose(vs, xy, atol=1e-5)
+        tri = ids[np.array(fs)]
+        neu.extend(tri[:,::-1] if unten else tri)
+    return np.array(neu)
+
+
+def stroh(d, lod, quer, eck, breite, first, rueck, leicht):
+    reduzieren = (leicht and lod == 0) or lod == 1
+    p, ind = fix10(0 if reduzieren else lod)
+    if reduzieren:
+        ind = reet_leicht(p, ind, eck, lod == 1)
+    x, y, z = p[:, :3].T
+    # Der First, die untere Dachfläche und der Grundriss teilen dieselbe Abbildung.
+    span = 7.76 if eck else 8.8 if quer else breite
+    laenge = 14.45 if eck else breite if quer else 8.8
+    faktor = span / (x.max()-x.min())
+    tg = (first - .76 - 3.08) / (span / 2 - rueck)
+    vorgabe = math.tan(math.radians(50))
+    z[:] = first - .76 + (z - (5.6 + 2.75 * vorgabe + .01)) * (tg*faktor / vorgabe)
+    x[:] = (x - x.min()) * faktor
+    y[:] = (y - y.min()) * laenge / (y.max()-y.min())
+    if quer:
+        p[:, :2] = np.c_[breite - y, x - .4]
+    else:
+        x += 6.24 if eck else 0.
+        y -= .45 if eck else .4
+
+    def flaeche(q):
+        d.flaechen.append(([tuple(k[:3]) for k in q], [tuple(k[3:5]) for k in q],
+                           'Stroh', [tuple(k[5:8]) for k in q], True))
+
+    if not eck:
+        for tri in ind:
+            flaeche(p[tri])
+        return
+    # Gemeinsamer Gehrungsschnitt durch beide Dachhäute. Den zweiten Flügel
+    # aus derselben Schnittlinie spiegeln, inklusive UVs und Bündeltönung.
+    def delta(k):
+        return (k[0]-6.24) / 7.76 - (k[1]-6.30) / 7.70
+    for tri in ind:
+        poly = p[tri]
+        q = []
+        for i, b in enumerate(poly):
+            a = poly[i-1]
+            u, v = delta(a), delta(b)
+            if (u < 0) != (v < 0):
+                q.append(a + (b-a) * (u / (u-v)))
+            if v >= 0:
+                q.append(b)
+        for i in range(1, len(q)-1):
+            t = np.array([q[0], q[i], q[i+1]])
+            flaeche(t)
+            t[:, :2] = np.c_[6.24+(t[:, 1]-6.30)*7.76/7.70, 6.30+(t[:, 0]-6.24)*7.70/7.76]
+            flaeche(t[::-1])
+
+
+
+def gaube(haus, dach, modul, lod, w, first, tg):
+    """Giebelgaube wie wohnhaus_mensch_s23, in Ortskoordinaten der Zeilenwand."""
+    quer = modul.startswith('t')
+    seite = {'g4_ziegel':3.05,'g6_ziegel':2.5,'g8_ziegel':4.8,
+             't6_ziegel':5.2,'t8_ziegel':4.55}[modul]
+    halb = .78
+    span = 8.8 if quer else w
+    fuss = span*.16
+    mitte = Vector((seite, fuss-.4, 0) if quer else (w-fuss, seite, 0))
+    u = Vector((1,0,0) if quer else (0,1,0))
+    innen = Vector((-u.y,u.x,0))
+    def p(x,y,z):
+        return mitte + u*x + innen*y + Vector((0,0,z))
+    z0 = first - (span/2-fuss)*tg
+    traufe = z0+1.12
+    spitze = traufe+.78
+    kern = p(0,.35,z0+.65)
+    vorn = Z.Ebene(p(0,0,0),u,(0,0,1),kern)
+    loch = (-.36,.36,z0+.32,z0+.92)
+    Z.S['holzlage'] = None
+    poly = [(-halb,z0-.09),(halb,z0-.09),(halb,traufe),(0,spitze),(-halb,traufe)]
+    Z.gefachflaeche(haus,vorn,poly,1.3,[loch],.29)
+    Z.fenster(haus,vorn,loch,laeden=False)
+    for x in (-.71,.71):
+        haus.brett('Fachwerk',p(x,0,z0),p(x,0,traufe),.12,-innen,'balken_b',tiefe=.045)
+    for z in (z0+.12,traufe-.04):
+        haus.brett('Fachwerk',p(-.65,0,z),p(.65,0,z),.11,-innen,'balken_a',tiefe=.04)
+    for s in (-1,1):
+        eb = Z.Ebene(p(s*halb,0,0),innen,(0,0,1),kern)
+        Z.gefachflaeche(haus,eb,[(0,z0-.09),(1.21/tg,traufe),(0,traufe)],1.3,[],.35)
+        # Dachflächen bis knapp in die Hauptdeckung ziehen, damit die Kehle schließt.
+        h = .95*math.sqrt(2)
+        Z.dachflaeche(dach,[(0,0), (1.38/tg+.12,0), (2.33/tg+.12,h), (0,h)],
+                      p(s*.95,-.12,traufe+.01), innen, -s*u+Vector((0,0,1)),
+                      kern, kanten=(0,3), karten=False, stirn=False)
+    Z.first(dach,p(0,-.12,spitze+.18),p(0,2.18/tg,spitze+.18),
+            u*.16-Vector((0,0,.11)), -u*.16-Vector((0,0,.11)),kern)
+    return mitte, innen, u, tg
+
+
+def patina(dach, modul, lod, gaubenlage):
+    """Vorhandene Ziegelreihen unterteilen. Kein zusätzliches Material oder Bild."""
+    import random
+    rnd = random.Random(730+sum(map(ord,modul)))
+    neu = []
+    farben = []
+    eck = modul.startswith('eck')
+    grund = 3.2 if eck else min(q.z for t in dach.flaechen for q in t[0])+.18
+    def alter(q, ton):
+        x,y,z = q
+        nass = max(0.,1-max(0.,z-grund)/1.02)
+        if eck and x >= 6.1 and y >= 6.16 and x < E.XA and y < E.YB:
+            nass += .92*math.exp(-((x-6.24-(y-6.3)*7.76/7.7)/.36)**2)
+        elif gaubenlage:
+            o,v,u,tg = gaubenlage
+            ab = (q-o).dot(v)
+            dist = abs((q-o).dot(u))
+            if -.08 < ab < 2.2/tg:
+                nass += .85*math.exp(-((dist-max(0.,2.08-ab*tg))/.36)**2)
+        staerke = min(1.,nass)*(.64+.23*math.sin(3*x+4*y)+.13*math.cos(7*y-5*x))
+        return np.clip([ton-.64*staerke, ton+.065+.15*staerke, ton+.034-.23*staerke],.28,1.)
+    def ablegen(pts,uv,ton):
+        neu.append((pts,uv,'Stroh',None,False))
+        farben.extend(alter(q,ton) for q in pts)
+    for t in dach.flaechen:
+        pts,uv,stoff,_,_ = t
+        norm = (pts[1]-pts[0]).cross(pts[2]-pts[0]).normalized()
+        if len(pts)!=4 or norm.z < .25 or stoff!='Stroh':
+            neu.append(t)
+            farben.extend([(.88,.9,.88)]*len(pts))
+            continue
+        j = max(range(4),key=lambda i:(pts[(i+1)%4]-pts[i]).length)
+        a,b,c,d = [pts[(i+j)%4] for i in range(4)]
+        u,v,w,x = [Vector(uv[(i+j)%4]) for i in range(4)]
+        n = max(1,round((b-a).length/(.48 if lod==0 else 1.7)))
+        for k in range(n):
+            l,r = k/n,(k+1)/n
+            p0,p1,p2,p3 = a.lerp(b,l),a.lerp(b,r),d.lerp(c,r),d.lerp(c,l)
+            coords = [u.lerp(v,l),u.lerp(v,r),x.lerp(w,r),x.lerp(w,l)]
+            ton = rnd.uniform(.72,.99)
+            ablegen([p0,p1,p2,p3],coords,ton)
+            if not lod and n>=6 and rnd.random()<.056:
+                # Wenige angeschobene Pfannen vor der durchlaufenden Lage, 8 bis 26 mm.
+                links = rnd.uniform(.07,.38)
+                def schmal(a,b):
+                    return [a.lerp(b,links), a.lerp(b,links+.44)]
+                basis = schmal(p0,p1)+schmal(p3,p2)[::-1]
+                tex = schmal(coords[0],coords[1])+schmal(coords[3],coords[2])[::-1]
+                # Wie beim Reet kennzeichnet der U-Versatz um ganze Kacheln nur den Zusatz.
+                # Im Winter sinken diese Pfannen in die lückenlose Grundfläche.
+                tex = [q + Vector((24.,0.)) for q in tex]
+                unten = min(q.z for q in basis)
+                kante = [q+norm*(.026 if q.z<unten+.035 else .008) for q in basis]
+                ablegen(kante,tex,rnd.uniform(.78,.97))
+                for i in range(4):
+                    ablegen([basis[i-1],basis[i],kante[i],kante[i-1]],
+                            [tex[i-1],tex[i],tex[i]+Vector((0,.001)),tex[i-1]+Vector((0,.001))],.62)
+    dach.flaechen = neu
+    return farben
+
+# Die 25-mm-Stirnen zwischen den Reihen würden nach unten zeigen und im Schnee
+# dunkle Linien bilden. Wie bei der L-Ecke bleiben Lagen, Patina und Einzelrelief.
+def ziegel(d, lod, quer, w, first, tg):
+    span, laenge = (8.8, w) if quer else (w, 8.8)
+    def punkt(x, y, z):
+        return Vector((w-y, x-.4, z) if quer else (x, y-.4, z))
+    innen = punkt(span/2, laenge/2, 2)
+    for seite in (-1, 1):
+        a = punkt(0, laenge, first-span*tg/2) if seite < 0 else punkt(span, 0, first-span*tg/2)
+        b = punkt(0, 0, a.z) if seite < 0 else punkt(span, laenge, a.z)
+        c = punkt(span/2, 0 if seite < 0 else laenge, first)
+        h = (c-b).length
+        Z.dachflaeche(d, [(0, 0), (laenge, 0), (laenge, h), (0, h)], a, b-a, c-b, innen,
+                      kanten=(0, 1, 3), karten=False, stirn=False)
+    a, b = punkt(span/2, 0, first), punkt(span/2, laenge, first)
+    r = punkt(span/2+.35, 0, first-.35*tg+.1) - a
+    l = punkt(span/2-.35, 0, first-.35*tg+.1) - a
+    Z.first(d, a, b, l, r, innen)
+
+
+def bau(modul, lod, leicht):
+    w, first, ein = MASSE[modul]
+    quer, eck = modul[0] == 't', modul[0] == 'e'
+    reet = modul.endswith('stroh')
+    E.MODUL = modul
+    E.stil_setzen(lod)
+    Z.FELDSTEIN = lod < 2
+    if modul == 'eck_l_ziegel':
+        return E.haus_lod2() if lod == 2 else E.haus_bauen(lod)[:2]
+    haus, dach = (Z.Teil(name, Z.BA, saat=i) for i, name in enumerate(('haus', 'dach'), 77))
+    if lod == 2 and eck:
+        return E.haus_lod2()
+    marker = ANKER['f_'+modul+'_lod0'][1]
+    tueren = [Vector((x, -z, 0)) for a in marker if a['name'].startswith('Tuer_') for x, y, z in [a['translation']]]
+    fenster = [Vector((x, -z, 0)) for a in marker if a['name'].startswith('Anker_Fenster')
+               for x, y, z in [a['translation']] if y < 3.]
+    x0, x1 = ein, w-ein
+    y0, y1 = (.51, 7.49) if quer else (.38, 7.62)
+    if not quer and not eck:
+        for ort in tueren:
+            if ort.y < 1:
+                y0 = max(.36, ort.y)
+            if ort.y > 7:
+                y1 = min(7.64, ort.y)
+    span = 7.76 if eck else 8.8 if quer else w
+    rand = .50 if eck else y0+.4 if quer else ein
+    hoehe = 3.08 if reet else 3.36
+    tg = (first - (.76 if reet else .20) - hoehe) / (span/2 - rand)
+    innen_first = first - (.76 if reet else Z.S['dick'] * math.hypot(1, tg))
+    hoehe = innen_first - tg * (span/2-rand)
+    if eck:
+        # Hof wie beim Ziegel-Eckhaus, Anker der Tür am westlichen Giebel.
+        a, b = 6.24+rand, w-rand
+        c, d = 6.30+rand*7.7/7.76, w-rand*7.7/7.76
+        umriss = [(a,.35), (b,.35), (b,d), (.35,d), (.35,c), (a,c)]
+        giebel = (0, 3)
+        for x0,x1,y0,y1 in [(a,b,.35,d),(.35,a,c,d)]:
+            haus.vieleck('Bruchstein', [Vector((x,y,0)) for x,y in [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]],
+                         [(0.,.5)]*4, weg_von=(x0,y0,1))
+    else:
+        umriss = [(x0,y0), (x1,y0), (x1,y1), (x0,y1)]
+        giebel = (1, 3) if quer else (0, 2)
+        haus.vieleck('Bruchstein', [Vector((x,y,0)) for x,y in umriss], [(0.,.5)]*4, weg_von=(w/2,4,1))
+    for j, (xx, yy) in enumerate(umriss):
+        o = Vector((xx, yy, 0))
+        v = Vector((*umriss[(j+1) % len(umriss)],0))-o
+        b, u = v.length, v.normalized()
+        innen = o + Vector((-u.y, u.x, 1))
+        eb = Z.Ebene(o, u, (0,0,1), innen)
+        if lod == 2:
+            ob = first - (span/2-rand)*tg
+            poly = [(0,0), (b,0), (b,ob)] + ([(b/2,first)] if j in giebel else []) + [(0,ob)]
+            haus.vieleck('Lehmputz', [eb.p(s,z) for s,z in poly], [(0.,.5)]*len(poly), weg_von=innen)
+            continue
+        def achsen(punkte):
+            return sorted((p-o).dot(u) for p in punkte if abs((p-o).dot(eb.n())) < .65 and .66 < (p-o).dot(u) < b-.66)
+        tore = achsen(tueren)
+        oeff = [(s-.48,s+.48,0,2.15,'tuer') for s in tore]
+        fa, fz = Z.fenster_hoehen(0., hoehe, True)
+        felder = achsen(fenster)
+        if not felder:
+            felder = [b*.25,b*.75] if b >= 4.5 else [b/2]
+        for s in felder:
+            if all(s+.40 < l-.26 or s-.40 > r+.26 for l,r,*_ in oeff):
+                oeff.append((s-.40,s+.40,fa,fz,'fenster'))
+        Z.geschoss(haus, eb, b, 0., hoehe, sorted(oeff), 'fachwerk', [], modul,
+                    sockel=True, hoch=0. if j in giebel else .10)
+        if j in giebel:
+            # Giebel und Kehlbalken erhalten dieselbe Neigung wie die Dachunterseite.
+            poly = [(0,hoehe),(b,hoehe),(b,hoehe+.10),(b/2,innen_first+.10),(0,hoehe+.10)]
+            loch = (b/2-.30,b/2+.30,hoehe+.46,hoehe+1.23)
+            Z.gefachflaeche(haus, eb, poly, innen_first-hoehe, [loch], haus.zufall.random())
+            Z.giebel_holzlage(haus, eb, b, hoehe, innen_first, b/2, loch)
+    if lod == 2:
+        for side in (-1,1):
+            def punkt(i,k):
+                s = span/2 + side*(1-k)*span/2
+                x, y = (w*i,s-.4) if quer else (s,8.8*i-.4)
+                return Vector((x,y,first-(1-k)*span/2*tg))
+            dach.vieleck('Stroh', [punkt(i,k) for i,k in [(0,0),(1,0),(1,1),(0,1)]], [(0.,.5)]*4, weg_von=(w/2,4,1))
+    else:
+        x, z, y = next(a['translation'] for a in marker if a['name']=='Anker_Schornstein')
+        Z.schornstein(haus, x, -y, first-2.2, z-(.15 if reet else .28))
+        if not reet:
+            # Offener Kranz unter dem unveränderten Rauchanker.
+            for s in (-1,1):
+                u, v = x+s*.21, -y+s*.21
+                haus.kasten('Bruchstein',(u-.065,-y-.275,z-.181),(u+.065,-y+.275,z-.05),'bruchstein')
+                haus.kasten('Bruchstein',(x-.145,v-.065,z-.181),(x+.145,v+.065,z-.05),'bruchstein')
+        if reet:
+            stroh(dach, lod, quer, eck, w, first, rand, leicht)
+        else:
+            ziegel(dach, lod, quer, w, first, tg)
+    return haus, dach
+
+def sockel_fern(haus):
+    """Gleicher Umriss und dieselben Fugen. Pro Stein nur noch ein Fächer."""
+    teile = []
+    for i, t in enumerate(haus.flaechen):
+        if t[2] == 'Bruchstein' and t[4]:
+            # feldstein._stein liefert nacheinander Mitte und zwei Flankendreiecke.
+            if not teile or teile[-1][2] != 'Bruchstein' or not teile[-1][4]:
+                beginn = i
+            if (i-beginn) % 3:
+                continue
+            if (i-beginn) % 21 == 0:
+                stein = haus.flaechen[i:i+21]
+                mitte, textur = next((p, uv) for p, uv in zip(t[0], t[1])
+                                    if p in stein[3][0] and p in stein[6][0])
+                richtung = sum(((f[0][1]-f[0][0]).cross(f[0][2]-f[0][0]) for f in stein), Vector())
+            flanke = haus.flaechen[i+1]
+            paar = [(q,uv) for q,uv in zip(flanke[0],flanke[1]) if q not in t[0]]
+            assert len(paar) == 2
+            punkte = [mitte, paar[0][0], paar[1][0]]
+            uv = [textur, paar[0][1], paar[1][1]]
+            if (punkte[1]-punkte[0]).cross(punkte[2]-punkte[0]).dot(richtung) < 0:
+                punkte.reverse()
+                uv.reverse()
+            teile.append((punkte, uv, *t[2:]))
+        else:
+            teile.append(t)
+    haus.flaechen = teile
+
+
+def objekt(modul, lod, name, leicht):
+    haus, dach = bau(modul,lod,leicht)
+    if lod == 1:
+        sockel_fern(haus)
+    wand = 'Fuellhaus_'+modul
+    reet = modul.endswith('stroh')
+    decke = 'Stroh' if reet else 'Dachziegel'
+    mats = {m: bpy.data.materials.new(m) for m in [wand, decke, 'Fenster']}
+    for m in mats.values():
+        m.use_nodes = True
+    abb = {s: ('Fenster' if s == 'Fenster' else wand) for s in E.ABB_HAUS}
+    if not reet and lod < 2:
+        lage = None
+        if modul != 'eck_l_ziegel':
+            w, first, ein = MASSE[modul]
+            quer = modul.startswith('t')
+            tg = (first-.20-3.36)/(3.49 if quer else w/2-ein)
+            lage = gaube(haus,dach,modul,lod,w,first,tg)
+        farbwerte = patina(dach,modul,lod,lage)
+    obj = E.netz_bauen(name, [(haus,abb), (dach,{s:decke for s in E.ABB_DACH})], mats)
+    if lod < 2:
+        mesh = obj.data
+        farbe = mesh.color_attributes.new(name='Col', type='FLOAT_COLOR', domain='CORNER')
+        werte = np.ones((len(mesh.loops),4),dtype='f')
+        werte[:,:3] = .5
+        if reet:
+            werte[-len(dach.flaechen)*3:,:3] = np.asarray([t[3] for t in dach.flaechen]).reshape(-1,3)
+        else:
+            werte[-len(farbwerte):,:3] = farbwerte
+        farbe.data.foreach_set('color',werte.ravel())
+        for p in mesh.polygons:
+            p.use_smooth = reet and mesh.materials[p.material_index].name == decke
+    # Die Steine teilen geglättete Flanken. Holz und Ausfachung bleiben scharf.
+    for i, t in enumerate(haus.flaechen):
+        if t[2] == 'Bruchstein' and t[4]:
+            obj.data.polygons[i].use_smooth = True
+    return obj
+
+def export(obj, datei, lod, feld):
+    """Ein Netz, Materialgruppen, AO-UV und die unveränderten Transformationsknoten."""
+    name, anker = ANKER[datei.stem]
+    nodes = [dict(name=name, mesh=0)] + anker
+    prim = []
+    doc = dict(asset=dict(version='2.0', generator='Reichsgilde · Zeilenbaukasten'),
+               scene=0, scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes,
+               meshes=[dict(name=name, primitives=prim)], materials=[], accessors=[], bufferViews=[])
+    buf = bytearray()
+
+    def block(b):
+        doc['bufferViews'].append(dict(buffer=0, byteLength=len(b), byteOffset=len(buf)))
+        buf.extend(b)
+        buf.extend(bytes(-len(buf) % 4))
+        return len(doc['bufferViews'])-1
+
+    def daten(a, typ=5126):
+        a = np.ascontiguousarray(a, dtype={5126:'<f4',5123:'<u2',5121:'u1'}[typ])
+        acc = dict(bufferView=block(a.tobytes()), count=len(a), componentType=typ,
+                   type='SCALAR' if a.ndim == 1 else 'VEC'+str(a.shape[1]))
+        assert np.isfinite(a).all()
+        if typ != 5126 and a.ndim == 2:
+            acc['normalized'] = True
+        elif a.ndim == 2:
+            acc.update(min=a.min(0).tolist(), max=a.max(0).tolist())
+        doc['accessors'].append(acc)
+        return len(doc['accessors'])-1
+
+    mesh = obj.data
+    mesh.calc_loop_triangles()
+    def werte(seq, key, k):
+        a = np.empty(len(seq)*k, dtype='f')
+        seq.foreach_get(key, a)
+        return a.reshape(-1,k)
+    def spiel(a):
+        return a[:,[0,2,1]] * [1,1,-1]
+    punkte = spiel(werte(mesh.vertices,'co',3))
+    # Die vorstehenden Einzelpfannen liegen ebenfalls in der Hüllbox.
+    if 'ziegel' in datei.name and lod == 0 and 'eck_l' not in datei.name:
+        achse = 2 if datei.name.startswith('f_t') else 0
+        v = punkte[:,achse]
+        breit = 8.8 if achse == 2 else MASSE[datei.stem[2:-5]][0]
+        v[:] = (v-v.min()) * breit / (v.max()-v.min()) - (8.4 if achse == 2 else 0.)
+    if lod == 2 and 'eck_l_stroh' in datei.name:
+        punkte[:,1] *= MASSE['eck_l_stroh'][1] / punkte[:,1].max()
+    position = punkte[[l.vertex_index for l in mesh.loops]]
+    normal = spiel(werte(mesh.corner_normals,'vector',3))
+    uv = [werte(a.data,'uv',2) * [1,-1] + [0,1] for a in mesh.uv_layers]
+    for i, mat in enumerate(mesh.materials):
+        nm = mat.name
+        pbr = dict(metallicFactor=0, roughnessFactor=.2 if nm=='Fenster' else .92)
+        if nm == 'Fenster':
+            pbr['baseColorFactor'] = [.09,.11,.14,1.]
+        elif lod == 2:
+            pbr['baseColorFactor'] = {'Stroh':[.28,.197,.056,1.], 'Dachziegel':[.245,.071,.036,1.]}.get(nm,[.305,.24,.167,1.])
+        doc['materials'].append(dict(name=nm,pbrMetallicRoughness=pbr,doubleSided=True))
+        loops = np.array([t.loops[:] for t in mesh.loop_triangles if t.material_index==i]).ravel()
+        attrs = {'POSITION':position,'NORMAL':normal}
+        if lod < 2:
+            versatz, skala = feld
+            attrs.update(TEXCOORD_0=uv[0], TEXCOORD_1=versatz + uv[1]*skala)
+            if nm in ('Stroh','Dachziegel'):
+                attrs['COLOR_0'] = werte(mesh.color_attributes['Col'].data,'color',4)
+        _, erste, index = np.unique(np.column_stack(list(attrs.values()))[loops].astype('f'), axis=0,
+                                    return_index=True, return_inverse=True)
+        a = {}
+        for k, v in attrs.items():
+            x = v[loops[erste]]
+            if k == 'TEXCOORD_1':
+                assert x.min() >= 0 and x.max() <= 1
+                a[k] = daten(np.rint(x*65535), 5123)
+            elif k == 'COLOR_0' and x.min() >= 0 and x.max() <= 1:
+                a[k] = daten(np.rint(x*255), 5121)
+            else:
+                a[k] = daten(x)
+        assert index.max() < 65535
+        prim.append(dict(attributes=a, indices=daten(index.ravel(),5123), material=i))
+    doc['buffers'] = [dict(byteLength=len(buf))]
+    text = json.dumps(doc, separators=(',',':')).encode()
+    text += b' ' * (-len(text) % 4)
+    with datei.open('xb') as f:
+        f.write(struct.pack('<4sIII4s',b'glTF',2,28+len(buf)+len(text),len(text),b'JSON'))
+        f.write(text)
+        f.write(struct.pack('<I4s',len(buf),b'BIN\x00'))
+        f.write(buf)
+    print('EXPORT', datei.name, len(mesh.loop_triangles), flush=True)
+
+
+def bauen(ziel, module, leicht=True):
+    from PIL import Image
+    # Zehn Nahfelder und zehn halbe Kantenlängen für die Mittelstufe.
+    # Zwei Pixel Schutzrand pro Seite für lineares Filtern ohne Mipmaps.
+    atlas = Image.new('L', (4096, 3584), 255)
+    groesse = np.asarray(atlas.size)
+    zwischen = ziel / 'backen'
+    zwischen.mkdir(parents=True, exist_ok=False)
+    ordner = ziel / MODELLE / 'fuellhaus'
+    ordner.mkdir(parents=True,exist_ok=True)
+    for nummer, modul in enumerate(module):
+        for lod in range(3):
+            beginn = time.monotonic()
+            name = 'f_'+modul+'_lod'+str(lod)
+            datei, ao = ordner/(name+'.glb'), zwischen/(name+'_ao.png')
+            feld = None
+            assert not datei.exists() and not ao.exists()
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            bpy.context.preferences.filepaths.save_version = 0
+            obj = objekt(modul,lod,name,leicht)
+            if lod < 2:
+                bpy.ops.mesh.primitive_plane_add(size=70, location=(0,0,-.002))
+                boden = bpy.context.object
+                boden.data.materials.append(bpy.data.materials.new('Boden'))
+                E.cycles_geraet = lambda: 'CPU'
+                E.UEBERABTASTUNG = 1
+                E.uv2_und_ao(obj,boden,str(ao),1024,samples=12)
+                i, spalten = (nummer,4) if lod == 0 else (44+nummer,8)
+                seite = 4096//spalten
+                x, y = (i%spalten)*seite, (i//spalten)*seite
+                with Image.open(ao) as src:
+                    grau = src.getchannel(0).resize((seite-4,)*2, Image.Resampling.BICUBIC)
+                atlas.paste(Image.fromarray(np.pad(np.asarray(grau),2,mode='edge')), (x,y))
+                feld = (np.array([x+2,y+2])/groesse, (seite-4)/groesse)
+            export(obj,datei,lod,feld)
+            print('DAUER', name, round(time.monotonic()-beginn,2),flush=True)
+
+
+    with (ordner / 'feld_ao.png').open('xb') as f:
+        atlas.save(f, format='PNG', compress_level=9)
+
+
+if __name__ == '__main__':
+    ziel, *module = sys.argv[sys.argv.index('--')+1:]
+    if module == ['--satz']:
+        module = sorted(m for m in MASSE if m != 'g6_ziegel')
+    else:
+        module = [m for m in module if m != '--leicht']
+    if not module or len(module) > 10:
+        raise SystemExit('Bitte --satz oder bis zu zehn Module angeben.')
+    bauen(Path(ziel), module)
