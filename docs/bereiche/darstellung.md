@@ -407,6 +407,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Kölner Dom innen) Die Halle läuft im Pixel-Look wie alle Standardmaterialien über den Vollbild-Pass; die Pixel-Mip des Trim-Shaders (`pixel_look`) gibt es hier nicht. Feine Bänder (Stufenmuster im Boden, Fries) auf Übersprechen in Pixel 2 und 3 prüfen, gegebenenfalls eine Pixel-Textur-Variante
 - (Kölner Dom innen) 17 Möbel + Halle: Dreiecke gesamt etwa 66.000 (Astra: katholisch 66.284, evangelisch 65.032, gemeinsam 67.788) – das frühere Budget (17.000) ist überschritten; Zeichenaufrufe und GPU-Zeit in Hoch/Ultra mit `--neubaumessung` messen, bei Bedarf Fries vereinfachen
 - (Kölner Dom innen, Lizenz und Lore) `WELT.md`: Absatz „Im Innern“ aus dem Konzept (Vorschlag, Nutzer DI-4: im PR mitliefern); der Nutzer gibt ihn frei oder ändert ihn
+- (LITHI-Felsen, PR nach #646) Bei Zoom 25 zeigt die zentrale Felswand scharfe dunkle, lochartige Flecken, auch im Pixel-Look (N4-Klicktest 15.12.2026). Mit Astra untersuchen: AO, Normalmap oder Löcher im Netz.
 
 ## Entscheidungen
 
