@@ -40,7 +40,7 @@ static class SpeicherTests
             Ticken(sim, (long)(3.5 * Spielzeit.MinutenProTag) + 17);
             var json = Speicherung.Speichern(sim, spieler, Zeitpunkt);
             var (geladen, geladenerSpieler) = Speicherung.Laden(json);
-            Pruefe.Gleich(json, Speicherung.Speichern(geladen, geladenerSpieler, Zeitpunkt));
+            TestJson.Gleich(json, Speicherung.Speichern(geladen, geladenerSpieler, Zeitpunkt));
             Pruefe.Gleich(spieler.Inhaber, geladenerSpieler!.Inhaber);
         }),
 
@@ -57,13 +57,7 @@ static class SpeicherTests
 
             var a = Speicherung.Speichern(original, spieler, Zeitpunkt);
             var b = Speicherung.Speichern(kopie, kopieSpieler, Zeitpunkt);
-            if (a != b)
-            {
-                var zeilenA = a.Split('\n');
-                var zeilenB = b.Split('\n');
-                var erste = Enumerable.Range(0, Math.Min(zeilenA.Length, zeilenB.Length)).First(i => zeilenA[i] != zeilenB[i]);
-                throw new Exception($"Partien laufen auseinander, erste Abweichung in Zeile {erste + 1}:\n  {zeilenA[erste].Trim()}\n  {zeilenB[erste].Trim()}");
-            }
+            TestJson.Gleich(a, b);
             Pruefe.Wahr(original.Wirtschaft!.Konten.Any(k => k.Stand > 0), "In 8½ Jahren sollte jemand aufgestiegen sein (Test zu kurz?)");
         }),
 

@@ -12,7 +12,7 @@ namespace Reichsgilde;
 /// verschmolzen (Flächen: Trim, Strohkanten, Fenster): Ebene, AO-Ebene, Putz- und Akzentfarbe trägt jede Ecke (CUSTOM0/1,
 /// <c>building_trim_zeile.gdshader</c>), so stehen Häuser verschiedener Völker und Stufen in einer Zeile mit einem Material.
 /// Die Türen liegen als Knoten „Tuer_&lt;Parzelle&gt;“ an der Zeile, die Sperrfläche ist der Grundriss des Erdgeschosses je Haus.
-/// Startoption <c>--zeilenprobe=&lt;1|2|3|4|5&gt;[@x,z]</c>: feste Probezeilen (ohne Kern, ohne Kartenänderung).
+/// Startoption <c>--zeilenprobe=&lt;1|2|3|4|5|6&gt;[@x,z]</c>: feste Probezeilen (ohne Kern, ohne Kartenänderung).
 /// </summary>
 public partial class Stadtansicht
 {
@@ -318,7 +318,7 @@ public partial class Stadtansicht
             var mitteX = l.Ox + l.Ex * l.Breite / 2f + l.Tx * Zeilenplan.Tiefe / 2f;
             var mitteZ = l.Oz + l.Ez * l.Breite / 2f + l.Tz * Zeilenplan.Tiefe / 2f;
             var y = BodenHoehe(mitteX, mitteZ);
-            var lage = ZeilenLage(l, y);
+            var lage = ZeilenModellLage(l, y);
             foreach (var (felder, art) in modul.Flaechen)
                 sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
             if (modul.Dach is not null && modul.DachFern is not null)
@@ -356,6 +356,16 @@ public partial class Stadtansicht
                  + $"{netz.GetSurfaceCount()} Flächen, {sammler.Values.Sum(s => s.Dreiecke)} Dreiecke, {dachNah.Dreiecke} Dreiecke Strohdach (Fern {dachFern.Dreiecke}), {tueren} Türen, {variantenGenutzt} Module mit Variante"
                  + (gewaehlt.Count > 0 ? ": " + string.Join(" ", gewaehlt.Values) : ""));
         return knoten;
+    }
+
+    private static Transform3D ModellImPlatz(Hauslage h) => new(
+        new Basis(new Vector3((float)h.Xx, 0, (float)h.Xz), Vector3.Up, new Vector3((float)h.Zx, 0, (float)h.Zz)),
+        new Vector3((float)h.X, 0, (float)h.Z));
+
+    private static Transform3D ZeilenModellLage(Zeilenplan.Lage l, float y)
+    {
+        var lage = ZeilenLage(l, y);
+        return l.Parzelle < 0 ? lage : lage * ModellImPlatz(Hauslage.Zeile(l.Satz, l.Breite));
     }
 
     /// <summary>Lage eines Moduls: Modul-x entlang der Gasse, Modul-z zur Gasse (die GLB hat die Tiefe bei −z), gespiegelt x → Breite − x.</summary>
@@ -446,7 +456,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Startoption <c>--zeilenprobe=&lt;1|2|3|4|5&gt;[@x,z]</c> (aus <see cref="NeubauProbeStarten"/>; 4 und 5: <see cref="ZeilenProbeVoelker"/>): Probezeilen um die Stelle x,z
+    /// Startoption <c>--zeilenprobe=&lt;1|2|3|4|5|6&gt;[@x,z]</c> (aus <see cref="NeubauProbeStarten"/>; 4 und 5: <see cref="ZeilenProbeVoelker"/>): Probezeilen um die Stelle x,z
     /// (Standard −38, 22), ohne Kern und ohne Kartenänderung. <c>1</c>: Zeile mit rechtem Knick, die Häuser links der Laufrichtung –
     /// Schenkel A Bürgerhäuser mit dem Giebel zur Gasse (6, 4, 8 m; Traufgassen dazwischen) und das Giebelhaus an der Ecke, Schenkel B um die Ecke
     /// eine Kulissenzeile, seit dem 21.11.2026 ebenfalls mit dem Giebel zur Gasse (6, 8, 6 m). <c>2</c>: dieselbe Zeile mit schrägem Knick (45°) – statt des
@@ -461,18 +471,34 @@ public partial class Stadtansicht
         if (teile.Length == 2 && teile[1].Split(',') is { Length: 2 } xz
             && float.TryParse(xz[0], System.Globalization.CultureInfo.InvariantCulture, out var x)
             && float.TryParse(xz[1], System.Globalization.CultureInfo.InvariantCulture, out var z)) ort = new Vector2(x, z);
+        if (teile[0] == "6")
+        {
+            if (_karte is null || _wirtschaft is null ||
+                Hauslage.Probenfront(_karte, _wirtschaft.Bauen, (ort.X, ort.Y), _proben) is not { } front)
+            {
+                GD.PushWarning("[hausprobe] Keine freie Straßenfront für die vier Giebel gefunden.");
+                return;
+            }
+            GD.Print($"[hausprobe] Wunsch {ort}, Mitte {new Vector2((float)front.X, (float)front.Z)}, zur Straße {new Vector2(-(float)front.Tx, -(float)front.Tz)}");
+            var stroh = Zeilenplan.Strohprobe(front, ZeilenProbeSatz);
+            ZeileBauen("Probe", stroh.Linie, true, stroh.Haeuser);
+            return;
+        }
+        var platz = teile[0] switch
+        {
+            "5" => new Reichsgilde.Core.Bauen.Kartenrechteck(-30, -106, 8, 8),
+            "4" => new Reichsgilde.Core.Bauen.Kartenrechteck(-26, -40, 8, 8),
+            "3" => new Reichsgilde.Core.Bauen.Kartenrechteck(-18, -20, 8, 40),
+            _ => new Reichsgilde.Core.Bauen.Kartenrechteck(-18, -20, 26, 8),
+        };
+        if (Probenort(ort, platz) is not { } frei) return;
+        ort = frei;
         if (teile[0] is "4" or "5") { ZeilenProbeVoelker(teile[0] == "5", ort); return; }
         var s = ZeilenProbeSatz;
         string B(int breite) => Zeilenplan.Koerper(Zeilenplan.Zeilenart.Buerger, breite);
         string K(int breite) => Zeilenplan.Koerper(Zeilenplan.Zeilenart.Kulisse, breite);
         var anfang = (ort.X - 18, ort.Y + 8);
         var knick = (ort.X + 8, ort.Y + 8);
-        if (teile[0] == "6")
-        {
-            // gerade Zeile aus vier Giebelhäusern von 6 m (Pilot Strohdach): Zeile 40 m nach Osten, die Häuser stehen links (nördlich)
-            ZeileBauen("Probe", new List<(float, float)> { (ort.X - 14, ort.Y + 8), (ort.X + 14, ort.Y + 8) }, true, new List<Zeilenplan.Haus> { new(s, B(6)), new(s, B(6)), new(s, B(6)), new(s, B(6)) });
-            return;
-        }
         if (teile[0] == "2")
         {
             // schräger Knick: 45° nach links, Innenwinkel 135° – je Schenkel bleiben 3,3 m frei, dort steht das Keilstück

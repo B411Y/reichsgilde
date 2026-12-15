@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.Json.Nodes;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
@@ -64,15 +63,6 @@ static class FahrzeitWeglaengeTests
     }
 
     static readonly string[] Arten = { "Handkarren", "Pferdekarren", "Großer Pferdekarren" };
-
-    /// <summary>Ein Spielstand von vor Datenversion 65 (Greybox, Herbst 1406, mit festen Fahrzeiten gespeichert; siehe UhrumstellungTests).</summary>
-    static readonly Lazy<string> AlterStand = new(() =>
-    {
-        var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-            "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
-        using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-        return Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd());
-    });
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
@@ -177,7 +167,7 @@ static class FahrzeitWeglaengeTests
 
         ("Fahrzeit: Ein alter Spielstand bringt seine Daten mit (ohne logistik.weglaenge) – er fährt weiter mit der festen Fahrzeit, Karren unterwegs kommen zur gespeicherten Zeit an", () =>
         {
-            var (sim, _) = Speicherung.Laden(AlterStand.Value);
+            var (sim, _) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             var w = sim.Wirtschaft!;
             Pruefe.Wahr(w.Daten.Logistik.Weglaenge is null && w.Daten.Version < 65, $"Daten des Spielstands (Version {w.Daten.Version})");
             // die feste Zeit mit Steigung und Belag gemittelt, wie bis Datenversion 64 – für alle Karrenarten gleich

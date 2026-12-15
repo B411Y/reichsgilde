@@ -24,6 +24,9 @@
     <Compile Include="..\..\game\scripts\Arbeitertracht.cs" Link="Arbeitertracht\Arbeitertracht.cs" />
     <Compile Include="..\..\game\scripts\EditorWahl.cs" Link="Charaktereditor\EditorWahl.cs" />
     <Compile Include="..\..\game\scripts\Haarpalette.cs" Link="Charaktereditor\Haarpalette.cs" />
+    <Compile Include="..\..\game\scripts\HaarAnpassung.cs" Link="Charaktereditor\HaarAnpassung.cs" />
+    <Compile Include="..\..\game\scripts\HaarBartKette.cs" Link="Charaktereditor\HaarBartKette.cs" />
+    <Compile Include="..\..\game\scripts\HaarStreifen.cs" Link="Charaktereditor\HaarStreifen.cs" />
     <Compile Include="..\..\game\scripts\KopfAusschnitt.cs" Link="Charaktereditor\KopfAusschnitt.cs" />
     <Compile Include="..\..\game\scripts\KopfIdle.cs" Link="Charaktereditor\KopfIdle.cs" />
     <!-- Der Figuren-Baukasten: Rezept und Trachtkatalog aller Figuren aus den Personendaten (ohne Godot) – FigurenBaukastenTests.cs -->
@@ -34,6 +37,7 @@
     <Compile Include="..\..\game\scripts\ArbeitsTritt.cs" Link="Arbeitertracht\ArbeitsTritt.cs" />
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->
     <Compile Include="..\..\game\scripts\Gehtempo.cs" Link="Gehtempo\Gehtempo.cs" />
+    <Compile Include="..\..\game\scripts\Hauslage.cs" Link="Neubau\Hauslage.cs" />
     <!-- Grundfläche von Stadtpalais und Stadthof (ohne Godot) – NeubauFlaecheTests.cs -->
     <Compile Include="..\..\game\scripts\NeubauFlaeche.cs" Link="Gehtempo\NeubauFlaeche.cs" />
     <!-- Zäune der Umlandstellen als Kisten der Ego-Perspektive (Zaun blockiert, Tor und Lücke offen) – EgoZaunTests.cs -->

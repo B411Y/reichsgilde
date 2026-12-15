@@ -16,10 +16,11 @@ using Reichsgilde.Core.Zeit;
 static class ZeilenFolgenTests
 {
     static readonly Lazy<string> Json = new(() => Datenpfad.OhneAktionspunkte());
+    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Json.Value));
 
     static (Simulation Sim, Stadtwirtschaft W) Stadt(string karte, string? json = null)
     {
-        var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: Wirtschaftsdaten.AusJson(json ?? Json.Value));
+        var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: json is null ? Daten.Value : Wirtschaftsdaten.AusJson(json));
         sim.Wirtschaft!.KarteSetzen(karte.StartsWith('{') ? Stadtkarte.AusJson(karte, Gebaeudekatalog.AusJson(BauenTests.KatalogJson)) : Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
         return (sim, sim.Wirtschaft);
     }
@@ -36,6 +37,24 @@ static class ZeilenFolgenTests
     static void Ticken(Simulation sim, int minuten)
     {
         for (var i = 0; i < minuten; i++) sim.Tick();
+    }
+
+    // Die Frist ist eine Zwischenprüfung. Auch ohne offene Lücke laufen alle Folgejahre
+    // bis zur ursprünglichen Belegungsprüfung weiter.
+    static long? FristUndFolgejahre(Simulation sim, int dauer = 5 * Spielzeit.MinutenProTag)
+    {
+        var b = sim.Wirtschaft!.Bauen;
+        var frist = b.Zeilenplaetze.Max(p => p.FreiBis);
+        if (frist is { } letzte)
+        {
+            var minuten = letzte - sim.Zeit.VergangeneMinuten + 1;
+            Pruefe.Wahr(minuten > 0 && minuten <= dauer, $"Ungültige Restfrist: {minuten} Minuten");
+            Ticken(sim, (int)minuten);
+            Pruefe.Wahr(b.Zeilenplaetze.All(p => p.FreiBis is null), "Alle Lückenfristen abgelaufen");
+            dauer -= (int)minuten;
+        }
+        Ticken(sim, dauer);
+        return frist;
     }
 
     /// <summary>Hauptstraße vor der Mauer (Einzelhäuser), die Stadt selbst liegt weit im Süden.</summary>
@@ -194,7 +213,7 @@ static class ZeilenFolgenTests
         Ticken(sim, Spielzeit.MinutenProTag + 300);
         List<Zeilenplatz> Hier() => b.Zeilenplaetze.Where(p => p.Parzelle.Kennung == parzelle).ToList();
         Pruefe.Wahr(Hier().Any(p => p.FreiBis is not null && p.Breite < 3), "schmale Lücke mit Frist");
-        Ticken(sim, 5 * Spielzeit.MinutenProTag);
+        FristUndFolgejahre(sim);
         Pruefe.Gleich(1, Hier().Count, "ein Haus auf der Parzelle");
         Pruefe.Wahr(Hier()[0] is { Zustand: not Zeilenzustand.Frei, FreiBis: null } p1 && Math.Abs(p1.Breite - breite) < 1e-6, "so breit wie vorher");
         var (kopie, _) = Speicherung.Laden(Speicherung.Speichern(sim, k, DateTime.UnixEpoch));
@@ -295,7 +314,7 @@ static class ZeilenFolgenTests
                 Wegziehen(sim, k[i], wann);
                 BelegungStimmt(w, wann);
             }
-            Ticken(sim, 5 * Spielzeit.MinutenProTag);
+            FristUndFolgejahre(sim);
             BelegungStimmt(w, $"Abrisse {string.Join(" ", reihenfolge)}, Lücken geschlossen");
         }
     }
@@ -329,7 +348,7 @@ static class ZeilenFolgenTests
                 faelle++;
                 var vorher = b.Zeilenplaetze.Select(p => p.Nummer).ToHashSet();
                 Wegziehen(sim, k1, fall);
-                Ticken(sim, 5 * Spielzeit.MinutenProTag);
+                FristUndFolgejahre(sim);
                 BelegungStimmt(w, fall);
                 foreach (var p in b.Zeilenplaetze.Where(p => p.Zustand != Zeilenzustand.Frei && !vorher.Contains(p.Nummer)))
                 {
@@ -364,15 +383,20 @@ static class ZeilenFolgenTests
         Pruefe.Gleich(Belegung(w), Belegung(kopie.Wirtschaft!), "nach dem Laden");
 
         // Nach der Frist stehen dort Kulissen, keine in B; gespielt wie geladen
-        Ticken(sim, 5 * Spielzeit.MinutenProTag);
-        Ticken(kopie, 5 * Spielzeit.MinutenProTag);
+        var frist = FristUndFolgejahre(sim);
+        var geladen = FristUndFolgejahre(kopie);
+        Pruefe.Gleich(frist, geladen, "gleiche Frist nach dem Laden");
+        Pruefe.Gleich(sim.Zeit.VergangeneMinuten, kopie.Zeit.VergangeneMinuten, "gleiche Spielminute nach fünf Jahren");
         BelegungStimmt(w, "Lücken geschlossen");
         BelegungStimmt(kopie.Wirtschaft!, "Lücken geschlossen, geladen");
         Pruefe.Gleich(Belegung(w), Belegung(kopie.Wirtschaft!), "weitergespielt wie geladen");
 
         // Auch B weg: Der geteilte Rest gehört wieder zu seiner Parzelle
         Pruefe.Wahr(w.Ausfuehren(k2, b.Frontorte(k2, new WohnhausBauen(0, 0, 0, 0)).Last()).Erfolg, "B zieht um");
-        Ticken(sim, 6 * Spielzeit.MinutenProTag);
+        const int bisAbriss = Spielzeit.MinutenProTag + 300;
+        Ticken(sim, bisAbriss);
+        Pruefe.Gleich(frei, b.Grundstuecke.Count, "B ist abgerissen");
+        FristUndFolgejahre(sim, 6 * Spielzeit.MinutenProTag - bisAbriss);
         BelegungStimmt(w, "B abgerissen");
     }
 

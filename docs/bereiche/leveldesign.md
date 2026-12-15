@@ -2,7 +2,7 @@
 
 ### Köln und eigene Karten · 14.12.2026
 
-Jeder Baustein `markt` enthält genau einen festen Ziehbrunnen in der Mitte. Drehung und Maßstab folgen dem Platz, auch in eigenen Karten. Keine zweite Belegung in der Karten-JSON. `Stadtskript.Bauen` prüft die Modellzuordnung und weist einen doppelten Eintrag in der Mitte ab. Fehlen Markt und Fließgewässer zugleich, warnt die Kartenwerkstatt. Ein einzelner Gassenbrunnen ersetzt den Markt für diese Regel nicht.
+Jeder Baustein `markt` enthält genau einen festen Ziehbrunnen in der Mitte. Drehung und Maßstab folgen dem Platz, auch in eigenen Karten. Keine zweite Belegung in der Karten-JSON. `Stadtskript.Bauen` prüft die Modellzuordnung und weist einen doppelten Eintrag in der Mitte ab. Fehlen Markt und Gewässer zugleich, warnt die Kartenwerkstatt. Ein einzelner Gassenbrunnen ersetzt den Markt für diese Regel nicht.
 
 Köln hat drei Marktbrunnen (Heumarkt, Alter Markt, Neumarkt in Deutz) und vier Gassenbrunnen an Trankgasse, Bayenstraße, Wollgasse und Hoher Straße Nord. 50 m Mindestabstand der Mittelpunkte als Kölner Entwurfswert entsprechen zwei Kettenreichweiten von rund 25 m. Tatsächlich mindestens 63,19 m. Keine zusätzlichen Brunnen am Domplatz. Die Gassenbrunnen vor der Zonenbildung setzen. Die laufende Partie bietet dafür keinen Baubefehl.
 
@@ -163,3 +163,16 @@ Die Kartenregeln selbst stehen in `docs/LEVELDESIGN.md`.
 | Tests | Alle 2.419 grün. Angepasst mit Grund: `KiUmlandTests` (zwei Tests: Köln hat keine Liegenschaft mehr an der Höchstdauer, sie prüfen jetzt „nah und fast voll weggebracht“, der Fall „Höchstdauer“ ist ohne weitere Karte nicht mehr abgedeckt), `KiStandortTests` (Messstadt: der Luftlinien-erste Ort ist seit dem Dom nicht mehr weit, die Prüfung „nie langsamer als der erste“ bleibt), `KartenbauTests` (Prüfsummen Probestadt 99 statt 100 Plätze, Messstadt), `BausteinTauschTests` (tauscht den Dom statt der Kirche). | 12.12.2026 |
 | F0 Reihenfolge | Nutzer 11.12.2026 („Alle Empfehlung“): Reihenfolge vom 23.11. halten – erst Dome in Karten, dann das Kölner Rathaus. Paket 3 ist damit bestätigt. | 11.12.2026 |
 | Offen | Die Namen der drei verlegten Liegenschaften; ein Test für eine Liegenschaft an der Höchstdauer (spiel-ki). | 12.12.2026 |
+
+### Marktbrunnen und stehende Gewässer (KS-1, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Kartenwerkstatt | Schon ein See oder Teich genügt wie ein Fluss oder Bach für die Wasserprüfung. Ein einzelner Gassenbrunnen ersetzt den Markt weiterhin nicht. | 15.12.2026 |
+
+### Eingänge an der Straße
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Domweg | In Probe- und Messstadt bleibt der evangelische Dom quer mit Portal nach Westen. Der zwei Meter breite gepflasterte Fußweg verbindet den Eingang mit der Ringstraße. Das Raster teilt die südliche Bauzone am Weg. Köln und Greybox behalten ihre Kartendaten. | 15.12.2026 |
+| Kontrolle | Für jede mitgelieferte Stadt prüft `HauslageTests` die Baugruppen einschließlich Dach und die Straßenfront in der Partie und der Kartenansicht ohne Startgrundstücke. | 15.12.2026 |

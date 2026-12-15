@@ -39,6 +39,8 @@ public partial class Stadtansicht
     private List<(Vector2 Mitte, float Drehung, Vector2 Halb)> BaulandSperren()
     {
         var liste = GrasSperrflaechen();
+        foreach (var p in _proben)
+            liste.Add((new Vector2((float)p.Mitte.X, (float)p.Mitte.Z), 0f, new Vector2((float)p.Breite / 2, (float)p.Tiefe / 2)));
         if (BaulandProbeOption?.Split(',') is { Length: 4 } t
             && float.TryParse(t[0], System.Globalization.CultureInfo.InvariantCulture, out var x) && float.TryParse(t[1], System.Globalization.CultureInfo.InvariantCulture, out var z)
             && double.TryParse(t[2], System.Globalization.CultureInfo.InvariantCulture, out var ein) && double.TryParse(t[3], System.Globalization.CultureInfo.InvariantCulture, out var aus)

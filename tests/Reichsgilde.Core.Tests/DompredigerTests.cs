@@ -14,7 +14,7 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class DompredigerTests
 {
-    static readonly string Json = File.ReadAllText(Datenpfad.Wirtschaft());
+    static readonly string Json = Testdaten.WirtschaftJson;
     static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Json));
 
     /// <summary>Dieselben Daten ohne Dom-Amt (wie vor Datenversion 86) – für die Gegenprobe.</summary>

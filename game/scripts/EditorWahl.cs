@@ -12,7 +12,8 @@ public sealed class EditorWahl
     public EditorWahl(Volk volk, Geschlecht geschlecht)
     {
         Kopf = Kopfkatalog.KoepfeFuer(volk, geschlecht).FirstOrDefault()?.Kennung ?? 0;
-        Startbaerte = Bartkatalog.Baerte.Where(b => b.Volk == volk && b.Geschlecht == geschlecht).ToList();
+        Startbaerte = Bartkatalog.BaerteFuer(volk, geschlecht)
+            .Where(b => b.Volk == volk && b.Geschlecht == geschlecht && (geschlecht != Geschlecht.Frau || b.NurZwergin)).ToList();
         if (Bartkatalog.DarfBart(volk, geschlecht))
         {
             var wuchs = Erbgutvorlage.Standard.Gen("bartwuchs")!;
