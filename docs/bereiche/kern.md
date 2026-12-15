@@ -116,6 +116,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
+### Alarm und Brandhilfe, Eimerkette Teil 3 (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Entdeckung | Vorläufig 7 Spielminuten, von 20 Uhr bis vor 6 Uhr 12 Minuten, bei Nacht höchstens 16 Plätze je Reihe. Es zählt die Uhrzeit des Einschlags. Der Alarm gilt auch ohne erreichbares Wasser. Funkenflug löst keinen zweiten Ruf aus. | 15.12.2026 |
+| Aufbau | Erst nach dem Ruf laufen anwesende Nachbarn, Arbeiter im Dienst und ergänzend Leute aus der Gasse los. Der erste Schwall folgt frühestens nach 19 Spielminuten und erst nach Ankunft der Kette samt Vorlauf. Die Doppelreihe bleibt bis zum Ursprung ausgerichtet. | 15.12.2026 |
+| Wache | Ein zur Alarmminute eingeteilter Torposten ordnet, wenn sein Weg frei ist. Der Faktor 0,67 bleibt den Haus- und Werkstattwächtern vorbehalten. Keine neue Gelegenheit zum Diebstahl, kein Abzug von Arbeitszeit und kein neuer Zufallswurf. | 15.12.2026 |
+| Laden | `blitz.eimerkette.alarm` und `LoeschplanStand.Hilfe` sind optional. Die mitgespeicherten Daten trennen die Regeln ohne Versionsvergleich. Datenversion 109 und Format 5 bleiben erhalten. Frühere Brände behalten ihre Ergebnisse. | 15.12.2026 |
+
 ## Messungen
 
 Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt dort).
@@ -138,6 +147,19 @@ Der Schaden umfasst bezahlte Reparaturen von Stadt und Häusern sowie verbrannte
 **Gegenprobe an Werkstätten.** `messen eimerkette werkstatt 40` löst beim Start je einen Entwicklerblitz auf die eigene Schmiede aus, mit drei Rivalen und den Startwerten 101, 202, …, 4040. Pro Karte und Variante 40 Treffer, getrennt von der Jahresmessung. Es zählt nur der direkte Schaden. Ohne Kette waren es auf beiden Karten im Mittel 113,60 Minuten und 584,55 Gulden je Treffer. Mit Kette waren es auf der Testkarte 93,00 Minuten und 494,43 Gulden (−15,4 % Schaden), in Köln 104,83 Minuten und 546,18 Gulden (−6,6 %). Für alle 80 Treffer mit Kettenregel gab es einen Weg.
 
 **Entscheidung.** 19 Spielminuten Aufbau und eine Spielminute je Eimer bleiben bestehen. Die Kette verkürzt die Brände und verhindert einzelne Übersprünge. Beide Messungen liegen deutlich unter der Schwelle von 40 % Schadensrückgang. Der Mindestschaden und die von den Laufwegen abhängige Lieferzeit lassen auch bei erreichbarem Wasser erhebliche Kosten übrig. Für eine Feinabstimmung auf einen festen Prozentsatz sind die natürlichen Geldschäden zu selten.
+
+### Brandschaden mit Alarm gegen Teil 1 (15.12.2026, PR offen)
+
+Gemessen auf **main `5df39378` + Teil 2 `e00a1cf3` + Teil 3** mit `dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen eimerkette alarm 20 20`. NAS mit vier Kernen, niedriger Priorität und drei Messpartien gleichzeitig. Schmied, 20 Startwerte (101 bis 2020 in Schritten zu 101) mit je 20 Jahren auf beiden Karten, zusammen 1.600 Spieljahre. Für Teil 1 fehlt ausschließlich `blitz.eimerkette.alarm`. So sind Brunnen, Karten und übrige Regeln in beiden Läufen gleich.
+
+| Karte | Teil | Brände | Sprünge | Davon Brände mit Schaden | Brennminuten | Gulden gesamt | Gulden/Jahr |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Testkarte | 1 | 29 | 11 | 5 | 2.834 | 5.428,97 | 13,57 |
+| Testkarte | 3 | 29 | 11 | 5 | 2.856 | 5.513,60 | 13,78 |
+| Köln | 1 | 25 | 7 | 3 | 2.585 | 4.268,13 | 10,67 |
+| Köln | 3 | 25 | 7 | 3 | 2.614 | 4.380,14 | 10,95 |
+
+Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparaturen und Lagerverluste steigen auf der Testkarte um 1,56 %, in Köln um 2,62 %, zusammen um 2,03 %. Der Anmarsch schwächt die Löschwirkung leicht. Daher bleiben der Takt, die Wirkung je Eimer und der Wächterfaktor unverändert. Nur acht Brände je Variante kosteten Geld. Der Vergleich eignet sich für die Richtung, die genaue Prozentzahl hängt stark von den Treffern ab.
 
 ### Füllhäuser im Kern: nicht bewohnbar, nicht zu kaufen, nicht zu überbauen (05.12.2026, PR #…)
 

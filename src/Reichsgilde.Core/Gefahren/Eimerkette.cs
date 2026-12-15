@@ -16,11 +16,17 @@ public readonly record struct Kettenplatz(Kartenort Voll, Kartenort Leer);
 /// <summary>Lesebild eines Ursprungsbrandes. BrandId und Start (Einschlagminute) identifizieren ihn zusammen.
 /// Ende ist der Beginn der Glut. Der Weg läuft von der Quelle zum Schüttplatz.</summary>
 public sealed record Eimerkette(string BrandId, long Start, long Ende, Loeschphase Phase, Wasserquelle Quelle,
-    IReadOnlyList<Kartenort> Weg, IReadOnlyList<Kettenplatz> Plaetze, int Traeger, double LieferabstandSekunden, int Geliefert);
+    IReadOnlyList<Kartenort> Weg, IReadOnlyList<Kettenplatz> Plaetze, int Traeger, double LieferabstandSekunden, int Geliefert)
+{
+    public Brandhilfe? Hilfe { get; init; }
+}
 
 /// <summary>Einmal beim Einschlag festgelegt. Auch nach einem Umbau bleibt beim Laden derselbe Weg gültig.</summary>
 internal sealed record Loeschplan(Wasserquelle Quelle, IReadOnlyList<Kartenort> Weg, IReadOnlyList<Kettenplatz> Plaetze, double Traegerweg, EimerketteDaten Daten)
 {
+    internal Brandhilfe? Hilfe { get; init; }
+    private int Aufbau => Hilfe?.AufbauMinuten ?? Daten.AufbauMinuten;
+
     internal int Traeger => Traegerweg <= 0 ? 0 :
         Math.Clamp((int)Math.Ceiling(Traegerweg / Daten.MeterJeTraeger), Daten.TraegerMin, Daten.TraegerMax);
 
@@ -29,8 +35,8 @@ internal sealed record Loeschplan(Wasserquelle Quelle, IReadOnlyList<Kartenort> 
 
     internal int Eimer(long minuten)
     {
-        if (minuten < Daten.AufbauMinuten) return 0;
-        var sekunden = (minuten - Daten.AufbauMinuten) * Taktgeber.SekundenJeSpielminute;
+        if (minuten < Aufbau) return 0;
+        var sekunden = (minuten - Aufbau) * Taktgeber.SekundenJeSpielminute;
         var takt = 1 + (int)(sekunden / Daten.SchwallSekunden);
         // Mitgebrachte Eimer an jedem zweiten Platz. Der erste Nachschub muss erst bis zum Haus gelangen.
         var vorrat = Math.Max(1, Plaetze.Count / 2);
@@ -57,7 +63,7 @@ internal sealed record Loeschplan(Wasserquelle Quelle, IReadOnlyList<Kartenort> 
     {
         static LoeschortStand Ort(Kartenort p) => new(p.X, p.Z);
         return new(new(Quelle.Art, Quelle.Kennung, Quelle.Kantenindex, Ort(Quelle.Ort)),
-            Weg.Select(Ort).ToList(), Plaetze.Select(p => new KettenplatzStand(Ort(p.Voll), Ort(p.Leer))).ToList(), Traegerweg);
+            Weg.Select(Ort).ToList(), Plaetze.Select(p => new KettenplatzStand(Ort(p.Voll), Ort(p.Leer))).ToList(), Traegerweg) { Hilfe = Hilfe };
     }
 
     internal static Loeschplan Laden(LoeschplanStand stand, EimerketteDaten daten)
@@ -65,14 +71,14 @@ internal sealed record Loeschplan(Wasserquelle Quelle, IReadOnlyList<Kartenort> 
         static Kartenort Ort(LoeschortStand p) => new(p.X, p.Z);
         var q = stand.Quelle;
         return new(new(q.Art, q.Kennung, q.Kantenindex, Ort(q.Ort)), stand.Weg.Select(Ort).ToList().AsReadOnly(),
-            stand.Plaetze.Select(p => new Kettenplatz(Ort(p.Voll), Ort(p.Leer))).ToList().AsReadOnly(), stand.Traegerweg, daten);
+            stand.Plaetze.Select(p => new Kettenplatz(Ort(p.Voll), Ort(p.Leer))).ToList().AsReadOnly(), stand.Traegerweg, daten) { Hilfe = stand.Hilfe };
     }
 
     internal Eimerkette Lesen(Blitzeinschlag e, long jetzt)
     {
         var phase = jetzt >= e.BrandEnde ? Loeschphase.Abbau :
-            jetzt - e.Minute < Daten.AufbauMinuten ? Loeschphase.Aufbau : Loeschphase.Loeschen;
+            jetzt - e.Minute < Aufbau ? Loeschphase.Aufbau : Loeschphase.Loeschen;
         return new(e.Ziel.Kennung, e.Minute, e.BrandEnde, phase, Quelle, Weg, Plaetze, Traeger, Lieferabstand,
-            Eimer(Math.Min(jetzt, e.BrandEnde - 1) - e.Minute));
+            Eimer(Math.Min(jetzt, e.BrandEnde - 1) - e.Minute)) { Hilfe = Hilfe };
     }
 }

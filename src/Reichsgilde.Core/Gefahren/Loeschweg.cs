@@ -55,11 +55,19 @@ internal sealed partial class Loeschweg
     // beim Entnehmen. Gleiche Längen entscheiden die sortierte Quelle, danach feste Knotennummern.
     private Loeschplan? Kuerzester(Kartenort[] start, Kartenort[] ecken, Wasserquelle[] quellen, double grenze)
     {
-        var orte = quellen.Select(q => q.Ort).Concat(ecken).Concat(start).ToArray();
-        var ersteFassade = quellen.Length + ecken.Length;
+        var weg = Sichtweg(start, ecken, quellen.Select(q => q.Ort).ToArray(), grenze, i => EntnahmeMoeglich(quellen[i]));
+        return weg is { } w ? Aufstellen(quellen[w.Index], w.Pfad) : null;
+    }
+
+    // Vom gewählten Ziel zurück zum Start. Auch der Torposten nutzt die geprüften Sichtverbindungen.
+    private (int Index, List<Kartenort> Pfad)? Sichtweg(Kartenort[] start, Kartenort[] ecken,
+        Kartenort[] ziele, double grenze, Func<int, bool> erreichbar)
+    {
+        var orte = ziele.Concat(ecken).Concat(start).ToArray();
+        var ersteFassade = ziele.Length + ecken.Length;
         var rest = new double[orte.Length];
-        for (int i = quellen.Length; i < ersteFassade; i++)
-            rest[i] = quellen.Min(q => orte[i].Abstand(q.Ort));
+        for (int i = ziele.Length; i < ersteFassade; i++)
+            rest[i] = ziele.Min(q => orte[i].Abstand(q));
         var fertig = new bool[orte.Length];
         var vorher = new int[orte.Length];
         var offen = new PriorityQueue<(int Von, int Nach, double Weg), (double Schaetzung, int Ziel, int Von)>();
@@ -76,9 +84,9 @@ internal sealed partial class Loeschweg
             if (von >= 0 && !Frei(orte[von], orte[nach])) continue;
             fertig[nach] = true;
             vorher[nach] = von;
-            if (nach < quellen.Length)
+            if (nach < ziele.Length)
             {
-                if (!EntnahmeMoeglich(quellen[nach])) continue;
+                if (!erreichbar(nach)) continue;
                 if (beste < 0 || nach < beste) beste = nach;
                 grenze = Math.Min(grenze, weg);
                 continue;
@@ -95,7 +103,7 @@ internal sealed partial class Loeschweg
         var pfad = new List<Kartenort>();
         for (var i = beste; i >= 0; i = vorher[i])
             if (pfad.Count == 0 || pfad[^1].Abstand(orte[i]) > gleich) pfad.Add(orte[i]);
-        return Aufstellen(quellen[beste], pfad);
+        return (beste, pfad);
     }
 
     // Vom Haus rückwärts. Vor einer Engstelle oder einem für die Hände zu scharfen Knick

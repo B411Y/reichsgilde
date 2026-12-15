@@ -1205,7 +1205,7 @@ public partial class Stadtansicht
             foreach (var brand in _blitze.Values)
                 if (brand.Kette is { Fern: true } k)
                     foreach (var h in k.Leute)
-                        if (!h.Figur.ProbeNah && IsInstanceValid(h.Knoten) && ProbeArtGebacken(h.Figur.ProbeArt))
+                        if (!h.Figur.ProbeNah && IsInstanceValid(h.Knoten) && h.Knoten.Visible && ProbeArtGebacken(h.Figur.ProbeArt))
                             ProbeVatEintragen(h.Figur, h.Knoten.Position, kette: true);
             foreach (var m in _probeMessfiguren) ProbeVatEintragen(m.Figur, m.Knoten.Position);
             KarrenVatEintragen(); // Zieher und Zugtiere der Karren (Stadtansicht.Zugtiere.cs)

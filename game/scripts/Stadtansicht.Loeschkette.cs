@@ -37,6 +37,7 @@ public partial class Stadtansicht
         public required Node3D Wurzel;
         public required Helfer[] Leute;
         public required Vector3[] Weg;
+        public Vector3[]? Wachweg;
         public required Vector3 Haus;
         public required string Brandkennung;
         public required Eimergruppe Eimer;
@@ -81,7 +82,7 @@ public partial class Stadtansicht
         WasserstelleFinden(k);
         // Im laufenden Spiel nur geeignete Fußgänger aus der Nähe. Nach Laden niemanden
         // von der Straße an einen bereits besetzten Platz versetzen.
-        var frei = frisch ? _passanten.Values.Where(p => !p.Eingezogen && !p.Traegt && !p.Gebeugt &&
+        var frei = plan.Hilfe == null && frisch ? _passanten.Values.Where(p => !p.Eingezogen && !p.Traegt && !p.Gebeugt &&
             p.Figur is { Probe: true, Bewegung: "Gehen" or "Stehen" or "Eilen", ProbeBettler: false } f &&
             p.Licht is not { An: true } && IsInstanceValid(p.Knoten) && p.Knoten.IsVisibleInTree() &&
             _probeTrachten.TryGetValue(f, out var tracht) && !tracht.Zubehoer.Contains("stab")).ToList() : new List<Passant>();
@@ -193,21 +194,33 @@ public partial class Stadtansicht
             knoten = new Node3D { Name = $"Helfer_{i}" };
             k.Wurzel.AddChild(knoten);
             var volk = (i % 9) switch { 2 => Volk.Zwerg, 4 => Volk.Elb, 6 => Volk.Halbling, _ => Volk.Mensch };
-            var rezept = FigurenBaukasten.Statist($"Kette:{a.Plan.BrandId}:{a.Plan.Start}:{i}", volk, i % 3 == 1);
+            var rezept = HelferRezept(a.Plan, i) ?? FigurenBaukasten.Statist($"Kette:{a.Plan.BrandId}:{a.Plan.Start}:{i}", volk, i % 3 == 1);
             figur = BaukastenProbeEinsetzen(knoten, rezept, innen: false);
-            _probeErbgut.Remove((volk, rezept.Nummer));
-            pfad = Anmarsch(k, i, ziel, budget);
+            _probeErbgut.Remove((rezept.Volk, rezept.Nummer));
+            pfad = a.Plan.Hilfe is { } hilfe ? ZugangZumPlatz(hilfe.Helfer[i], ziel) : Anmarsch(k, i, ziel, budget);
         }
         if (figur is null) return null;
         // Auch beim Zurückzoomen von 50 auf genau 25 den Fingergriff zeigen.
         if (figur.Finger is { } finger) finger.AnKette = true;
         var laenge = Gassennetz.Laenge(pfad);
-        var spaetestens = Mathf.Max(0, frist - laenge / tempo);
+        var ruf = a.Plan.Hilfe?.Helfer[i];
+        float los;
+        if (ruf != null)
+        {
+            los = (float)ruf.Abmarsch;
+            if (laenge > 0 && ruf.Ankunft > ruf.Abmarsch)
+                tempo = laenge / (float)(ruf.Ankunft - ruf.Abmarsch);
+        }
+        else
+        {
+            var spaetestens = Mathf.Max(0, frist - laenge / tempo);
+            los = i <= a.Schuetter && a.Schuetter - i < 3 ? 0 : spaetestens * ((i * 13 + 5) % 29 / 29f);
+        }
         return new Helfer
         {
             Knoten = knoten, Figur = figur, Platz = platz, Anmarsch = pfad, Passant = p,
             Laenge = laenge, Tempo = tempo, Hoehe = Mathf.Clamp(figur.Kniehoehe * 2.25f, 0.76f, 1.36f),
-            Los = i <= a.Schuetter && a.Schuetter - i < 3 ? 0 : spaetestens * ((i * 13 + 5) % 29 / 29f)
+            Los = los
         };
     }
 
@@ -255,6 +268,16 @@ public partial class Stadtansicht
             h.Pose = a.AmPlatz(i, t);
             h.AmOrt = true;
             var zeit = t + a.Aufbau - h.Los;
+            if (a.Plan.Hilfe != null)
+            {
+                h.Knoten.Visible = zeit >= 0;
+                if (!h.Knoten.Visible)
+                {
+                    h.AmOrt = false;
+                    h.Pose = default;
+                    continue;
+                }
+            }
             var aufbruch = a.Ende + (i == a.Schuetter ? 0.8 * a.Schritt : 0.18 + i % 6 * 0.09);
             var fertig = abbau && t >= aufbruch;
             if (fertig)
@@ -293,7 +316,7 @@ public partial class Stadtansicht
         var aktiv = false;
         foreach (var h in k.Leute)
         {
-            if (!IsInstanceValid(h.Knoten) || !ImBild(h.Knoten.Position, 2)) continue;
+            if (!IsInstanceValid(h.Knoten) || !h.Knoten.Visible || !ImBild(h.Knoten.Position, 2)) continue;
             var f = h.Figur;
             var vat = k.Fern && _probeVat && ProbeArtGebacken(f.ProbeArt);
             f.ProbeNah = !vat;
@@ -380,6 +403,9 @@ public partial class Stadtansicht
             }
             else _probeTrachten.Remove(h.Figur);
         }
+        if (k.Ablauf.Plan.Hilfe is { } hilfe)
+            foreach (var h in hilfe.Helfer)
+                if (h.Art == Helferart.Nachbar) _brandnachbarn.Remove(h.Nummer);
         if (IsInstanceValid(k.Wurzel)) k.Wurzel.QueueFree();
         GD.Print($"[blitz] Löschkette an {k.Ablauf.Plan.BrandId} aufgelöst");
     }
