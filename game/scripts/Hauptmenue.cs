@@ -143,6 +143,7 @@ public partial class Hauptmenue : Node
             NeuePartieOeffnen();
             Zeigen(_neu);
         }
+        if (editorSchritt > 0 && OS.GetCmdlineUserArgs().Contains("--editorohnestadt=1")) GetNode<Stadtansicht>("%Stadt").OhneHintergrund = true; // nur für Messungen: keine Stadt hinter dem Editor
         if (editorSchritt > 0) // --charaktereditor=1|2 (Bildschirmfotos und Klicktest)
         {
             _startoptionenGenutzt = true;
@@ -162,6 +163,7 @@ public partial class Hauptmenue : Node
             PortraetOptionAnwenden(portraetOption["--portraets=".Length..]);
             if (editorSchritt == 2) EditorOptionenAnwenden(); // Volk und Geschlecht setzen den Editor zurück: Optionen erst danach anwenden
             if (editorSchritt == 2) _editor.NeuStart(); // der Wechsel durch die Startoption ist kein Wechsel des Spielers: kein Hinweis
+            if (editorSchritt == 2 && EditorOption("editorfrisur") is { } frisur) _editor.FrisurAusOption(frisur); // nach NeuStart, das die Frisur zurücksetzt
             // --blinzeln=zu|offen|<0..1>: die Augen für das Bildschirmfoto festhalten (sonst blinzelt das Bild zufällig)
             var blinzeln = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--blinzeln="));
             if (blinzeln is not null) _portraet.BlinzelnFesthalten(blinzeln.EndsWith("zu") ? 1f : float.TryParse(blinzeln["--blinzeln=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var teil) ? Math.Clamp(teil, 0f, 1f) : 0f);
