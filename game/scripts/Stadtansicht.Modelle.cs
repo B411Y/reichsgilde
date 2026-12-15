@@ -30,6 +30,9 @@ public partial class Stadtansicht
     /// </summary>
     private PackedScene? Modell(string datei)
     {
+        // Nur den Ladepfad umschalten. Katalog, Streuung, Kollision und Sichtweite behalten ihre Kennungen.
+        if (LithiFelsen && datei is "natur/natur_felsen" or "natur/natur_felswand" or "natur/natur_kit_steine" or "natur/natur_steine" or "wasser/wasser_steine")
+            datei = "felsen_lithi/" + datei.Split('/')[1];
         if (_modellSzenen.TryGetValue(datei, out var szene)) return szene;
         var pfad = $"res://assets/modelle/{datei}.glb";
         var anfang = Ladezeit.Uhr();
