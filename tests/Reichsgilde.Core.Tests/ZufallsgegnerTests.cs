@@ -102,6 +102,10 @@ static class ZufallsgegnerTests
                 Pruefe.Gleich(4, h.Select(x => x.Wappen).Append(spieler.Wappen!).Distinct().Count(), $"Startwert {startwert}: Wappen");
                 var farben = h.Select(x => x.Farbe).Append(sim.Wirtschaft.Karte!.Startbelegung.Farbe(spieler.Inhaber, istSpieler: true)).ToList();
                 Pruefe.Wahr(farben.All(f => f is not null) && farben.Distinct().Count() == 4, $"Startwert {startwert}: Farben {string.Join(", ", farben)}");
+                // Dieselben 25 Partien wie für HausfarbeWappenTests. Auch der Abruf je Konto muss vier Farben liefern.
+                var start = sim.Wirtschaft.Karte.Startbelegung;
+                var kontofarben = sim.Wirtschaft.Konten.Select(k => start.Farbe(k.Inhaber, k == spieler));
+                Pruefe.Gleich(4, kontofarben.Distinct().Count(), $"Startwert {startwert}: Hausfarben der Konten");
                 foreach (var x in h)
                 {
                     Pruefe.Gleich(x.Wappen.Hausfarbe(), x.Farbe, x.Name);

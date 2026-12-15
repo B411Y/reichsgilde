@@ -17,27 +17,14 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class BlitzStadtbauTests
 {
-    static readonly Lazy<string> Json = new(() => File.ReadAllText(Datenpfad.Wirtschaft()));
+    static readonly Lazy<Wirtschaftsdaten> OhneBlitz = Testdaten.OhneGewitterUndSprung();
+    static readonly Lazy<Stadtkarte> Greybox = Testdaten.Startkarte("greybox");
     static readonly DateTime Zeitpunkt = new(2026, 11, 22, 12, 0, 0);
-
-    static Wirtschaftsdaten Mit(params (string Alt, string Neu)[] ersetzen)
-    {
-        var json = Json.Value;
-        foreach (var (alt, neu) in ersetzen)
-        {
-            Pruefe.Wahr(json.Split(alt).Length == 2, $"„{alt}“ genau einmal in wirtschaft.json");
-            json = json.Replace(alt, neu);
-        }
-        return Wirtschaftsdaten.AusJson(json);
-    }
-
-    static readonly (string, string) OhneGewitter = ("\"chance\": 0.25,\n    \"dauerMinuten\"", "\"chance\": 0,\n    \"dauerMinuten\"");
-    static readonly (string, string) SpringtNie = ("\"chanceJeStunde\": 0.15", "\"chanceJeStunde\": 0");
 
     /// <summary>Die Daten wie vor Datenversion 95: ohne „ohneMesse“ und „stadtbau“.</summary>
     static Wirtschaftsdaten Alt()
     {
-        var knoten = JsonNode.Parse(Json.Value.Replace(OhneGewitter.Item1, OhneGewitter.Item2).Replace(SpringtNie.Item1, SpringtNie.Item2))!;
+        var knoten = JsonNode.Parse(Testdaten.OhneGewitterUndSprungJson.Value)!;
         var blitz = knoten["blitz"]!.AsObject();
         blitz.Remove("ohneMesse");
         blitz.Remove("stadtbau");
@@ -47,7 +34,7 @@ static class BlitzStadtbauTests
     static (Simulation Sim, Konto Spieler) Partie(Wirtschaftsdaten? daten = null, int startwert = 1400, NeuePartie? neu = null)
     {
         var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos },
-            daten ?? Mit(OhneGewitter, SpringtNie), neu ?? new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            daten ?? OhneBlitz.Value, neu ?? new NeuePartie(), karte: Greybox.Value);
         sim.EntwicklerErlaubt = true;
         return (sim, spieler);
     }
@@ -84,7 +71,7 @@ static class BlitzStadtbauTests
     {
         ("Blitz Stadtbau: Daten – Dom 400–1.000, Rathaus 300–800 aus der Stadtkasse, Messe fällt aus", () =>
         {
-            var d = Wirtschaftsdaten.AusJson(Json.Value);
+            var d = Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson);
             Pruefe.Wahr(d.Version >= 95, "Datenversion");
             var b = d.Blitz!;
             Pruefe.Wahr(b.OhneMesse, "ohneMesse");

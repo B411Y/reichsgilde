@@ -1,4 +1,8 @@
 using System.Text.Json.Nodes;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Partie;
+using Reichsgilde.Core.Wirtschaft;
 
 /// <summary>
 /// Wie viele KI-Häuser Tests und Messungen auf einer Karte aufstellen, wenn sie „alle Häuser der Karte“ meinen. Bis zum 17.11.2026 nannte die
@@ -17,6 +21,39 @@ static class Kartenhaeuser
 }
 
 /// <summary>
+/// Eine Instanz je Testklasse, auch im Parallellauf. Nur die Vorlagen für Partieaufbau und die Anzahl der KI-Häuser merken.
+/// Der Partieaufbau erzeugt für jede Partie eine eigene Karte mit ihrer Startbelegung.
+/// </summary>
+sealed class TestStartkarten
+{
+    readonly Dictionary<string, (Stadtkarte Karte, int Rivalen)> _vorlagen = new(StringComparer.Ordinal);
+
+    public (Simulation Sim, Stadtwirtschaft W) Partie(Wirtschaftsdaten daten, string? kennung, int startwert)
+    {
+        Stadtkarte? karte = null;
+        NeuePartie neu;
+        if (kennung is not null)
+        {
+            if (!_vorlagen.TryGetValue(kennung, out var vorlage))
+            {
+                var pfad = Datenpfad.Karte(kennung);
+                var text = File.ReadAllText(pfad);
+                var katalog = Gebaeudekatalog.AusDatei(Stadtkarte.KatalogZu(pfad));
+                vorlage = (Stadtkarte.AusJson(text, katalog), Kartenhaeuser.Anzahl(text));
+                _vorlagen.Add(kennung, vorlage);
+            }
+            karte = vorlage.Karte;
+            neu = new NeuePartie(Rivalen: vorlage.Rivalen);
+        }
+        else neu = new NeuePartie();
+        var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos },
+            daten, neu, karte: karte);
+        sim.Tick(); // die Einwohner ziehen ein
+        return (sim, sim.Wirtschaft!);
+    }
+}
+
+/// <summary>
 /// Die Karten des Spiels, wie sie bis zum 17.11.2026 waren: mit festen KI-Häusern im Abschnitt „start“ (Köln sieben, Greybox drei, Messstadt
 /// acht, Probestadt zwei; die Abschnitte liegen unter Kartenvorlagen/). Für Tests, die bestimmte Häuser brauchen (feste Aufstellung
 /// <c>Aufstellungsart.Vorgabe</c>, Haus Eisenbart mit seiner Grube …) – und zugleich der Beleg, dass eine ältere Karte weiter lädt und läuft.
@@ -25,14 +62,26 @@ static class Kartenhaeuser
 static class Altkarte
 {
     static readonly object Schloss = new();
+    static readonly Dictionary<string, string> Texte = new(StringComparer.Ordinal);
 
     /// <summary>Der Text der Karte mit den festen Häusern von früher.</summary>
     public static string Text(string kennung)
     {
-        var neu = File.ReadAllText(Datenpfad.Karte(kennung));
+        lock (Schloss)
+        {
+            if (Texte.TryGetValue(kennung, out var bekannt)) return bekannt;
+            var text = Zusammensetzen(kennung);
+            Texte.Add(kennung, text);
+            return text;
+        }
+    }
+
+    static string Zusammensetzen(string kennung)
+    {
+        var neu = TestJson.MitLf(File.ReadAllText(Datenpfad.Karte(kennung)));
         var ordner = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
             "tests", "Reichsgilde.Core.Tests", "Kartenvorlagen");
-        var start = File.ReadAllText(Path.Combine(ordner, $"start-{kennung}.json"));
+        var start = TestJson.MitLf(File.ReadAllText(Path.Combine(ordner, $"start-{kennung}.json")));
         var von = neu.IndexOf("\n \"start\": {", StringComparison.Ordinal) + 1;
         var bis = System.Text.RegularExpressions.Regex.Match(neu[(von + 5)..], "\n \"[a-z]").Index + von + 5 + 1;
         return neu[..von] + start + neu[bis..];
