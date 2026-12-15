@@ -394,7 +394,7 @@ Hier stehen die Entscheidungsabschnitte, die vor dem 27.10.2026 abgeschlossen wu
 | Leistungszeichen | Eine Flamme (Glut, Hitze) im Holzschnitt-Stil, gezeichnet in `Oberflaechenstil.LeistungsSymbol()` (20×20, Umriss, Schraffur, Handfarbe 0,75 px versetzt), also kein Asset und kein Protokolleintrag. Ein vorhandenes Icon passte nicht (die Waren-Knöpfe sind Waren). Gesetzt bei: Dropdown-Einträgen MSAA 2×/4×/8×, Umgebungsverdeckung Hoch, Gras Sehr dicht, Morgendunst Hoch (Zeichen in der Liste und im geschlossenen Feld) und dem Schalter indirektes Licht. Nicht gesetzt, wo der Text „kostet etwas“ sagt (Bloom, Unschärfe). Der dunkle Umriss geht auf dem dunklen Tafelgrund fast unter; die Flamme liest sich vor allem an der Farbe. | 29.10.2026 |
 | Schalter | Aus: Grund (0,33 / 0,27 / 0,20) heller als die Tafel (0,12), Rand fast hell (0,92 / 0,84 / 0,66), Knopf cremeweiß links; an: golden, Knopf rechts. Dazu das Häkchenfeld heller. Ein Klick auf die Beschriftung schaltet auch. | 29.10.2026 |
 | Pfeilzeichen | „▸“ und „▾“ fehlen der Schrift der Knöpfe (Kästchen im Klicktest), deshalb steht „Erweitert aufklappen“ bzw. „zuklappen“ im Knopf. | 29.10.2026 |
-| Grafikschnittstelle | Nur unter Windows (`--schnittstellezeigen=1` zeigt die Zeile zum Ansehen). `project.godot` bekommt `application/config/project_settings_override="user://grafikschnittstelle.cfg"`; die Einstellung schreibt dorthin `rendering_device/driver.windows`. Belegt mit Godot 4.7.2 (Kopf-Skript ohne Fenster: ohne Datei `vulkan`, mit der Datei `d3d12`) und im Godot-Quelltext (`ProjectSettings::setup` lädt die Datei vor `Main::setup`). Rückfall: Godot selbst (`fallback_to_vulkan`, Grundwert an) bei Startfehler, dazu unser Vermerk gegen spätere Abstürze (`Grafikschnittstelle.cs`, Beschreibung in ARCHITEKTUR). Standard bleibt Vulkan. Nur der Nutzer kann DirectX 12 prüfen: [Testanleitung](../testanleitung-d3d12.md). | 29.10.2026 |
+| Grafikschnittstelle | Nur unter Windows (`--schnittstellezeigen=1` zeigt die Zeile zum Ansehen). `project.godot` bekommt `application/config/project_settings_override="user://grafikschnittstelle.cfg"`; die Einstellung schreibt dorthin `rendering_device/driver.windows`. Belegt mit Godot 4.7.2 (Kopf-Skript ohne Fenster: ohne Datei `vulkan`, mit der Datei `d3d12`) und im Godot-Quelltext (`ProjectSettings::setup` lädt die Datei vor `Main::setup`). Rückfall: Godot selbst (`fallback_to_vulkan`, Grundwert an) bei Startfehler, dazu unser Vermerk gegen spätere Abstürze (`Grafikschnittstelle.cs`, Beschreibung in ARCHITEKTUR). Standard bleibt Vulkan. Nur der Nutzer kann DirectX 12 prüfen: [Testanleitung](../../testanleitung-d3d12.md). | 29.10.2026 |
 
 ### Ladebildschirm (PR #261)
 
@@ -709,7 +709,7 @@ Hier stehen die Entscheidungsabschnitte, die vor dem 27.10.2026 abgeschlossen wu
 | Leistungszeichen | Eine Flamme (Glut, Hitze) im Holzschnitt-Stil, gezeichnet in `Oberflaechenstil.LeistungsSymbol()` (20×20, Umriss, Schraffur, Handfarbe 0,75 px versetzt), also kein Asset und kein Protokolleintrag. Ein vorhandenes Icon passte nicht (die Waren-Knöpfe sind Waren). Gesetzt bei: Dropdown-Einträgen MSAA 2×/4×/8×, Umgebungsverdeckung Hoch, Gras Sehr dicht, Morgendunst Hoch (Zeichen in der Liste und im geschlossenen Feld) und dem Schalter indirektes Licht. Nicht gesetzt, wo der Text „kostet etwas“ sagt (Bloom, Unschärfe). Der dunkle Umriss geht auf dem dunklen Tafelgrund fast unter; die Flamme liest sich vor allem an der Farbe. | 29.10.2026 |
 | Schalter | Aus: Grund (0,33 / 0,27 / 0,20) heller als die Tafel (0,12), Rand fast hell (0,92 / 0,84 / 0,66), Knopf cremeweiß links; an: golden, Knopf rechts. Dazu das Häkchenfeld heller. Ein Klick auf die Beschriftung schaltet auch. | 29.10.2026 |
 | Pfeilzeichen | „▸“ und „▾“ fehlen der Schrift der Knöpfe (Kästchen im Klicktest), deshalb steht „Erweitert aufklappen“ bzw. „zuklappen“ im Knopf. | 29.10.2026 |
-| Grafikschnittstelle | Nur unter Windows (`--schnittstellezeigen=1` zeigt die Zeile zum Ansehen). `project.godot` bekommt `application/config/project_settings_override="user://grafikschnittstelle.cfg"`; die Einstellung schreibt dorthin `rendering_device/driver.windows`. Belegt mit Godot 4.7.2 (Kopf-Skript ohne Fenster: ohne Datei `vulkan`, mit der Datei `d3d12`) und im Godot-Quelltext (`ProjectSettings::setup` lädt die Datei vor `Main::setup`). Rückfall: Godot selbst (`fallback_to_vulkan`, Grundwert an) bei Startfehler, dazu unser Vermerk gegen spätere Abstürze (`Grafikschnittstelle.cs`, Beschreibung in ARCHITEKTUR). Standard bleibt Vulkan. Nur der Nutzer kann DirectX 12 prüfen: [Testanleitung](../testanleitung-d3d12.md). | 29.10.2026 |
+| Grafikschnittstelle | Nur unter Windows (`--schnittstellezeigen=1` zeigt die Zeile zum Ansehen). `project.godot` bekommt `application/config/project_settings_override="user://grafikschnittstelle.cfg"`; die Einstellung schreibt dorthin `rendering_device/driver.windows`. Belegt mit Godot 4.7.2 (Kopf-Skript ohne Fenster: ohne Datei `vulkan`, mit der Datei `d3d12`) und im Godot-Quelltext (`ProjectSettings::setup` lädt die Datei vor `Main::setup`). Rückfall: Godot selbst (`fallback_to_vulkan`, Grundwert an) bei Startfehler, dazu unser Vermerk gegen spätere Abstürze (`Grafikschnittstelle.cs`, Beschreibung in ARCHITEKTUR). Standard bleibt Vulkan. Nur der Nutzer kann DirectX 12 prüfen: [Testanleitung](../../testanleitung-d3d12.md). | 29.10.2026 |
 ### Ladebildschirm (PR #261)
 
 | Thema | Entscheidung | Datum |
@@ -1153,3 +1153,287 @@ Hier stehen die Entscheidungsabschnitte, die vor dem 27.10.2026 abgeschlossen wu
 | Größe | Nutzerwunsch: der Zeiger ist bei 1080p jetzt 64 statt 48 Pixel (`Mauszeiger.GroesseWaehlen`: unter 0,75 → 48, unter 1,35 → 64, sonst 80). Bühne, Zeigerpunkt, Spiegel-Ebenen und „?“ leiten sich aus der Größe ab und wachsen mit | 11.11.2026 |
 | Prüfung | Ohne Klicktest auf Wunsch des Nutzers | 11.11.2026 |
 | Faust | Übergänge in die Ziehen-Faust und zurück (`Uebergang_*_Greifen`, `Greifen_*`) auf 0,12 s gekürzt: Tempo = Cliplänge der Datei / 0,12 (`HandschuhModell.FaustUebergangSekunden`), glb unverändert. Vorher (Tempo 1,8): Ruhe→Greifen 0,69 s, Greifen→Ruhe 0,56 s, Zeigen↔Greifen 0,28 s | 11.11.2026 |
+
+## Entscheidungen (gemergt, verschoben 15.12.2026)
+
+### Ratskammer mit Reitern (Branch phase5/ratskammer, Ratssitzung und Ratsbaum PR 2)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Reiter | Die Ratskammer hat vier Reiter: Ämter (vorerst das alte Raster mit Laufbahn, Wahlstimme und Domprediger; der Baum kommt in PR 3), Anträge (Tagesordnung, Statut, Wegbau, letzte Sitzung), Stadtglaube (nur mit Glaubenssystem), Kasse (nur mit Stadtkasse; Haushalt, Bauten, Fest, Anträge zu Steuer, Bau, Fest). Der Reiter bleibt beim Aufbau erhalten. `Oeffnen(Reiter?)`, `--rat=1\|aemter\|antraege\|stadtglaube\|kasse`. | 14.11.2026 |
+| Kurzübersicht | Die RathausTafel hat keine Reiter mehr, sondern drei Felder: Stadtkasse (Stand, Steuersatz, Knopf „Kasse ansehen“), Nächste Ratssitzung (Zahl der Anträge, Knopf „Anträge und Stimmen“, „Letzte Ratssitzung ansehen“), Euer Amt (die Befugnis wie bisher, bis der Baum sie in PR 3 an den eigenen Knoten holt, F7). Der Haushalt und die Bauten der Stadt zogen in den Reiter Kasse. `--rathaus=1` wählt das Rathaus (der Reitername entfällt). | 14.11.2026 |
+| Bewerbung zurückziehen | Knopf „Bewerbung zurückziehen“ unter der eigenen Bewerbung (Befehl `BewerbungZurueckziehen`, ohne AP-Erstattung, der Tooltip sagt es). | 14.11.2026 |
+| Zentrales Thema | Aussehen steht in `game/scenes/rat_thema.tres` mit Typ-Varianten (RatTafel, RatReiter, RatTitel, RatAmtknopf …), `RatStil.cs` ist die Brücke; Aufbau in ARCHITEKTUR.md, Abschnitt „Das Thema der Ratskammer“. Gilt für alle neuen Elemente; die älteren Abschnitte der Ratskammer sind noch nicht umgestellt. | 14.11.2026 |
+
+### Tooltips der Talente mit Zahlen (Branch fix/attribut-tooltips)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Was „Attribut“ ist | Die Attribute des Charakters sind die fünf **Talente** (Verhandeln, Handwerkskunst, Bei Nacht und Nebel, Kampf, Rhetorik). Jedes hat im Charakterfenster und in der Familienübersicht (Oberhaupt-Zeile, je Talent ein eigenes Feld) einen Tooltip mit einem Satz, der Wirkung je Stern und der Wirkung beim jetzigen Stand („+3 % je Stern (jetzt 4 Sterne: +12 %)“). | 14.11.2026 |
+| Woher die Zahlen | Keine Zahl ist abgeschrieben: `Talentwirkungen.Zeilen` (Kern, nur lesend) liefert sie aus denselben Daten, mit denen `Familienbuch`, Geheimnis-, Glaubens- und Kirchenwesen rechnen; `TalentTipp` (Oberfläche) setzt den Text. Ein Test (`TalentwirkungenTests`) hält Tooltip und Simulation gleich. Wirken tut nur das Talent des Oberhaupts; bei anderen Personen steht „Als Oberhaupt: …“. | 14.11.2026 |
+| Was nicht „Qualität“ ist | Handwerkskunst erhöht die **Leistung** (Arbeitstempo) aller Arbeitskräfte, nicht die Warenqualität; der Tooltip sagt es so. | 14.11.2026 |
+| Charakterzüge | Der Tooltip hatte schon Beschreibung und Wirkungstext aus den Daten; neu steht die Meinungswirkung (`Charakterzug.Meinungstext`: Punkte über Träger desselben Zugs, des Gegenteils und bei allen anderen) dabei. | 14.11.2026 |
+| Aussehen | Die Tooltips laufen über den Autoload `Tooltips` (Tafel, Schrift, Festheften). Aussehen steht seit 22.11.2026 in `tooltip_thema.tres`; Zahlen werden nicht farbig hervorgehoben, weil `Tooltips` BBCode entschärft. Eine Hervorhebung wäre eine Änderung am Autoload, nicht an der Anzeige. | 14.11.2026 |
+
+### Platzwahl am Start (Branch phase5/nur-bauzonen-oberflaeche)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ablauf | Eine Partie aus dem Menü beginnt mit `NeuePartie(Startwahl: true)`: Die Bautafel zeigt „Euer Platz in der Stadt“, Schritt 1 Wohnhaus, Schritt 2 Werkstatt des Berufs, mit dem Umriss des Baumodus (grün/rot mit Grund, R dreht, Fahrweg-Marken bei der Werkstatt). Erlaubt ist, was der Kern erlaubt (alle Bauzonen, wie ein Neubau). | 16.11.2026 |
+| Rückfrage | Ein Klick öffnet wie beim Neubau die Rückfrage, hier ohne Rechnung und Bauzeit, Knopf „Platz wählen“ (der Platz lässt sich danach nicht mehr verschieben). | 16.11.2026 |
+| Zeit | Im Einzelspiel ruht die Zeit über den Haltegrund „die Platzwahl“ schon vor dem ersten Tick; Pause und Tempo sind gesperrt, der Tooltip der Pause nennt den Grund. | 16.11.2026 |
+| Kein Abbruch | Die Tafel hat kein „Zurück“ und keinen Wege-Modus; Esc öffnet das Spielmenü. Schließt etwas die Tafel, öffnet sie sich wieder. | 16.11.2026 |
+| Menü | Die Zeile „Hofstelle“ unter „Erweitert“ ist entfernt; die Kennzahlen der Kartenwahl nennen keine Höfe und Werkstattplätze mehr (höchstens n KI-Gegner, Fluss, Hafen, Maße). | 16.11.2026 |
+| Startoptionen | Ohne Menü wird das Haus gelost wie bisher (Klicktests behalten ihren Betrieb); `--startwahl=1` verlangt die Wahl (`--bauort2` setzt im Klicktest den Umriss der Werkstatt). `--hofstelle` wird nicht mehr gelesen. | 16.11.2026 |
+| Kamera und Hinweis | Mit Platzwahl beginnt der Blick im Blick der Karte; der Brief zum Personalbuch kommt nach der Wahl. | 16.11.2026 |
+
+### 3D-Schriftrollen in der Meldungsleiste (Branch phase5/schriftrolle-meldungen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Weg 1 | Die 3D-Schriftrolle ersetzt schon jetzt die Wachssiegel in der heutigen Ecke unten rechts; der Umbau zur Zunftlade kommt später (Nutzer). Stufe, Einstellungen und Code heißen weiter „Siegel“. | 17.11.2026 |
+| Verhalten | Neue Meldung: Rolle erscheint geschlossen, rollt auf (Clip `aufrollen`) mit einem kurzen Sprung, dann steht das Symbol mit farbigem Rand der Meldungsart darauf. Sie bleibt offen, bis die Meldung erledigt ist; dann nur `zurollen` und weg, ohne Sprung (Nutzer, zweite Runde). Klick wie bisher. | 17.11.2026 |
+| Neigung und Leerlauf | 14° schräg nach oben zum Spieler, fest. Im Leerlauf dreht sich die offene Rolle nur um die Hochachse Y nach links und rechts, höchstens 2°, je Rolle eigene Phase und eigenes Tempo; X und Z bewegen sich nicht (Nutzer, zweite Runde; vorher alle drei Achsen bis 5°). | 17.11.2026 |
+| Eine Bühne | Ein gemeinsamer SubViewport für alle Rollen (12 Plätze), eigene Szene `schriftrolle_buehne.tscn`; Maße, Zeiten und Farben im Thema `meldung_thema.tres`, nichts davon im Code. | 17.11.2026 |
+| Symbol | Viereckige Marke auf der Symbolfläche: Rand in der Farbe der Art, heller Grund, schwarzer Umriss, Schraffur, Zeichen in Tinte (dieselben Zeichen wie die Siegel). | 17.11.2026 |
+| Abschalten | Kein neuer Schalter: „Siegel und Briefe bewegen“ (Einstellungen, Meldungen) gilt auch für die Rollen – aus: sofort offen, still, ohne Zurollen. | 17.11.2026 |
+| Pause und Tafeln | Die Rollen gehören zur Oberfläche und laufen unabhängig vom Spieltempo weiter, auch wenn das Spiel pausiert; ist die Ecke verdeckt (große Tafel, Ratssitzung), ruht die Bühne. | 17.11.2026 |
+| Unverändert | Größe des Feldes (56 Pixel), höchstens sieben Meldungen, Zähler, Tooltip; das Porträt sitzt etwas tiefer und weiter links, damit es das Zeichen nicht verdeckt; die zentrale Einblendung und der Fuß der Briefe zeigen weiter das Wachssiegel. | 17.11.2026 |
+
+### 3D-Briefe für Meldungen (Branch phase5/briefe-meldungen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Briefe statt Rollen | Um 1400 gab es gefaltete Briefe mit Wachssiegel, keine Rollen: In der Meldungsleiste liegt statt der Schriftrolle ein kleiner Faltbrief (`brief_klein.glb`). Die Schriftrolle bleibt im Spiel (Modell, Bühne, Ablauf, Thema-Maße `rolle_…`); die Bühne kennt jetzt beide Modelle (Nutzer). | 17.11.2026 |
+| Siegel | Das Wachs trägt die Farbe der Meldungsart (wie bisher Rand der Marke), das Zeichen ist eingedrückt (Wachs um 60 % abgedunkelt; dieselben Zeichen wie die gezeichneten Siegel). Weil das Siegel im Modell in der Leiste nur etwa 13 Pixel groß wäre, vergrößert die Oberfläche es um seine Mitte auf 175 % (Maß `brief_siegel_prozent`; selbst entschieden, damit Farbe und Zeichen lesbar sind). | 17.11.2026 |
+| Verhalten in der Leiste | Erscheinen mit leichtem Hüpfen; Leerlauf nur Drehung um Y, höchstens 2°, je Brief zeitversetzt; Weggehen ohne Hüpfen (kurzes Ausblenden). Neigung 12° nach oben zum Spieler, fest (Nutzer). | 17.11.2026 |
+| Öffnen | Klick: Der große Brief (`brief_gross.glb`) erscheint zu in der Bildmitte, das Siegel bricht, er faltet sich auf (0,9 s). Ab 0,733 s liegt der Inhalt als Bild auf der Inhaltsfläche, offen liegt genau darüber die echte 2D-Tafel (scharfer Text, Knöpfe). Erledigt (Weglegen, ✕, Esc): zufalten ohne Hüpfen und weg (Nutzer). | 17.11.2026 |
+| Ein Fenster | Es bleibt bei dem einen Brief-Fenster: Auch Briefe, die von selbst kommen (Stufe „Brief“, nach der Einblendung), falten sich jetzt in der Bildmitte auf statt rechts unten aufzugehen (selbst entschieden; dem Teamleiter gemeldet). Stapel, Blättern, Aufschub während der Ratssitzung und alle Knöpfe wie bisher. | 17.11.2026 |
+| Größe und Strecken | Die Tafel ist 372 Pixel breit (= Inhaltsfläche 0,26 m; das Blatt damit 429 × 601 Pixel bei 1600 × 900, früheres Fenster 484 Pixel breit). Lange Briefe strecken das Blatt bis 0,60 m (859 Pixel) nach der Streckregel des Modells; was dann noch nicht passt, rollt. Kurze Briefe füllen das Blatt nicht: Knöpfe und Siegel stehen unten am Blatt. | 17.11.2026 |
+| Abschalten | Kein neuer Schalter: „Siegel und Briefe bewegen“ aus – Faltbriefe stehen sofort da und still, der große Brief liegt sofort offen da und ist sofort weg. | 17.11.2026 |
+| Unverändert | Feld 56 Pixel, höchstens sieben Meldungen, Zähler, Tooltip, Porträt am Siegel, Töne; die zentrale Einblendung und der Fuß der Briefe zeigen weiter das gezeichnete Wachssiegel bzw. die Medaille des Geheimnisses. | 17.11.2026 |
+
+### 3D-Bücher mit Kamera-Schwenk in den Innenansichten (Branch phase5/buecher-innen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Vorgabe | Klick auf ein Buch im Raum: Die Kamera schwenkt in 0,8 s abgebremst hin, das Buch steht groß im Bild und klappt in 3D auf; darüber liegt die echte 2D-Tafel. Reiterwechsel blättert um, Esc oder Klick neben das Buch klappt es zu (ohne Hüpfen), die Kamera fährt zurück. Während des Schwenks ist nichts anklickbar (Nutzer). | 17.11.2026 |
+| Drei Bücher | Personalbuch auf dem Lesepult (Werkraum jeder Werkstatt) → Personaltafel; Familienbuch auf dem Stubentisch (Wohnstube) → Familienbuch, das Wappenfeld trägt die Hausfarbe; Kontorbuch am Schreibpult (Werkraum) → Bericht mit Jahresrechnung, Rivalen, Umsätzen und Verlauf (das ist die heutige Tafel zu Einnahmen und Ausgaben; der ganze Jahresbericht bleibt ihr Knopf). | 17.11.2026 |
+| Eigene Kamera | Eine eigene „Buchkamera“ in der Raumansicht, nicht die Raumkamera und nicht die Bühne der Schriftrollen (`SchriftrollenBuehne` bleibt unberührt, der Auftrag „3D-Briefe“ läuft parallel). Das Buch bleibt auf seinem Pult; die Kamera blickt senkrecht auf die Doppelseite, das Buch füllt höchstens 80 % der Bildhöhe. | 17.11.2026 |
+| Tafel über dem Buch | Die Tafel öffnet sich erst, wenn die Seiten flach liegen (Zeiten des Modells). Alle drei Tafeln öffnen wie gewohnt in der Bildmitte (Fensterrahmen), also über dem Buch. Die Tafeln behalten ihr heutiges Aussehen (dunkler Grund), das Buch rahmt sie. | 17.11.2026 |
+| Umblättern | Nur Familienbuch (Familie, Stammbaum, Chronik) und Bericht (vier Reiter) haben Reiter; die Personaltafel hat keine, dort blättert nichts (nichts dazuerfunden). Beim Blättern ist die Tafel weg, bis das Blatt liegt (Zeiten des Modells), der Inhalt wechselt währenddessen. Nach rechts liegende Reiter blättern vor, die anderen zurück. | 17.11.2026 |
+| Abschalten | Kein neuer Schalter: „Siegel und Briefe bewegen“ (Einstellungen, Meldungen) gilt auch für die Bücher – aus: kein Schwenk, kein Klappen, kein Blättern, das Buch steht sofort offen im Bild und ist sofort wieder zu. Der Tooltip nennt die Bücher. | 17.11.2026 |
+| Pulte | Das Lesepult ersetzt den alten Ständer `Bedienung_Personal_Buch` am selben Ort in derselben Richtung (seine Klickfläche und sein Schild bleiben). Das Schreibpult steht je Werkstatt an einer freien Wandstelle im Werkraum (Tabelle `SchreibpultPlaetze`), nicht vor Türen, Hoftor oder Arbeitsplätzen; geprüft mit Stufe 3. In der Schänke ist es eng: Das Pult steht knapp neben der Haustür. | 17.11.2026 |
+| Fremde Häuser | Personal- und Kontorbuch öffnen sich nur in der eigenen Werkstatt (wie bisher die Tafeln), sonst kommt die bekannte Zeile im Protokoll. | 17.11.2026 |
+
+### UI-Umbau „Zunftlade“, Teil 1: Lade und Zeitleiste nach Entwurf 3 (Branch phase5/zunftlade-1)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Konzept | Konzept D „Zunftlade“ (Entwurf 3): die Lade unten mittig mit Porträt-Fach und Fächern; etwa ein Viertel des Bildes (Nutzer). | 18.11.2026 |
+| Genau nach Entwurf | Die erste Fassung (Werte als Raster, Betriebe als Fach, Knöpfe der alten Leiste) wich dem Nutzer zu stark ab („die Knopf-Zuordnung ist ganz anders“). Teil 1 folgt jetzt dem Entwurf in Anordnung, Zuordnung, Maßen und Abständen; die Fächer kommen schon mit Teil 1. Was im Spiel fehlt oder nicht passt, wird nicht erfunden, sondern gemeldet (Nutzer). | 19.11.2026 |
+| Lade | 1280 × 210, Steinrand 16 oben und seitlich; je Seite eine Schiene (40) und drei Fächer. Links: Gulden, Ansehen, Stress; Fächer Familie, Betriebe, Bauen – drinnen Personal, Produktion, Lager. Rechts: AP, kleine Knöpfe Markt, Hinterzimmer, Menü; Fächer Rat, Bericht, Lexikon – drinnen Karren, Talentbaum, Zur Stadt. Mitte: Porträt im Steinbogen (232 × 214), Namensschild „Vorname · Stand“. | 19.11.2026 |
+| Zeitleiste | Oben mittig, 840 breit: das Tagesband ganz oben (24 hoch, heller Strich als Zeiger), darunter links Pause und 1×–8×, rechts Jahreszeit, Jahr, Uhrzeit, Tagesabschnitt und Wetter (Nutzer). Sonne, Mond und die goldene Linie der Arbeitszeit entfallen dort, weil der Entwurf sie nicht hat. | 19.11.2026 |
+| Stoffe | Rand aus Stein, Hauptflächen aus abgenutztem Holz, Schilder und (ab Teil 2) Fenster auf Pergament. **Keine selbst hinzugerechneten Effekte**: nur, was aus freien Texturen kommt – keine Verläufe, Schatten, Kerben, Flecken. Keine Löwen oder Seitenfiguren, der Nutzer liefert später etwas (Nutzer). Darum weicht das Spiel hier bewusst vom Entwurf ab: Dessen CSS legt Verläufe und Schatten über Holz, Fächer und Knöpfe, und sein Holz hat hinzugerechnete Kerben, Flecken und Krugringe. | 18.11.2026 |
+| Meldungen | Rechts an der Lade angedockt und frei schwebend; es bleiben die 3D-Faltbriefe (der Entwurf zeigt Schriftrollen). **Kein Knopf „Verlauf“** (Nutzer). Der Reiter „Verlauf“ im Bericht bleibt. | 18.11.2026 |
+| Ersetzt, nicht doppelt | Kopfzeile und Betriebsleiste entfallen ganz, ohne Einstellung zum Umschalten (im Auftrag erlaubt, nicht gebraucht). | 18.11.2026 |
+| Thema | Alles Aussehen in `game/scenes/zunftlade_thema.tres` (Regel vom 14.11.2026), auch die Maße; der Code nennt nur Namen. Schrift in der Lade nie unter 15 (am Steam Deck bei Oberfläche 80 % sind das 12 Pixel). | 18.11.2026 |
+| Fach „Betriebe“ | Der Entwurf öffnet ein Fenster mit Liste und Befehlen (das kommt mit den Lade-Fenstern). Bis dahin klappt das Fach über der Lade die Liste der eigenen Betriebe auf, mit den Knöpfen der alten Leiste (selbst entschieden, damit nichts verloren geht). | 19.11.2026 |
+| Zeichen | Die Zeichen der Fächer und Knöpfe sind die SVG-Zeichen des Entwurfs (schlichte Platzhalter, kein Holzschnitt), als Dateien übernommen und protokolliert (selbst entschieden: so entspricht das Spiel dem Entwurf, bis es Holzschnitt-Zeichen gibt). | 19.11.2026 |
+| Nicht im Entwurf | Ohne Platz in der Lade und darum ohne Knopf: Hafen (bleibt per Klick auf den Hafen), Entwickler (F12), die Zeile mit der Blickrichtung, das Wappen (der Entwurf hat den Wappen-Platz ausdrücklich gestrichen), der anklickbare Hinweis „n Punkte frei“ (steht jetzt als Zustand im Fach „Familie“). | 19.11.2026 |
+| Teststufen des Tempos | 16× und 32× stehen nur mit den Entwickler-Optionen in der Zeitleiste, die Tasten 5 und 6 wirken immer (selbst entschieden, weil der Nutzer „1×–8×“ festgelegt hat). | 18.11.2026 |
+| Raumleiste | Als Holzschild links über der Lade (wie das Schild im Entwurf), nur noch die Räume; „Zur Stadt“ ist ein Fach. | 19.11.2026 |
+| Schriften | Es bleibt bei Alegreya und Germania One; die Grenze Gotisch des Entwurfs kommt nicht dazu (selbst entschieden: keine neue Schrift ohne Auftrag). | 18.11.2026 |
+
+### UI-Umbau „Zunftlade“, Teil 2: Fenster und Tafeln auf Pergament (Branch phase5/zunftlade-2)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Stoff | Jedes Fenster: Rand aus Stein (16), Kopf aus Holz (46) mit Titel in Gold und rundem Schließknopf, Leib aus Pergament, Schrift in dunkler Tinte – wie im Entwurf. Ohne Verlauf, ohne Schatten, ohne Innenschatten (Nutzer: keine hinzugerechneten Effekte). | 19.11.2026 |
+| Ein Kleid für alle | `Fensterkleid` hängt an jeder Tafel, die sich beim `Fensterrahmen` anmeldet; die Tafeln selbst sind nicht umgebaut. Der Titel kommt aus der Überschrift der Tafel (sie wandert in den Kopf) oder wird beim Anmelden genannt; eine Tafel ohne Überschrift (Auswahl) hat keinen Kopf (selbst entschieden). | 19.11.2026 |
+| Eigenes Thema | `game/scenes/fenster_thema.tres` neben `zunftlade_thema.tres` (selbst entschieden, abweichend vom Plan „alles im Thema der Lade“): Es setzt die Grundtypen für alles auf dem Pergament; im Thema der Lade träfen sie auch die Lade. Ein eigenes Thema der Tafel (Rat) wird darübergemischt. | 19.11.2026 |
+| Tinte | Helle Farben der alten Tafeln werden zentral in Tintenfarben umgerechnet statt an rund 800 Stellen von Hand (selbst entschieden: derselbe Weg wie die Lesbarkeit in `Schriften.cs`): Schrift → Tinte, Grau → leise Tinte, Gold → Rotbraun (Akzent), Rot → Warnung, Grün → gut; dunkle Kästen → durchscheinendes Braun. Mindestkontrast 4,5 : 1 gegen die mittlere Farbe des Pergaments. | 19.11.2026 |
+| Knöpfe | Holz der Fächer mit schlichter Kante als Textur (`knopf.webp`), der gewählte golden (`knopf_an.webp`), gesperrt grau – ohne den Verlauf des Entwurfs. Die gestrichelte Kante gesperrter Befehle gibt es in Godot nicht: durchgezogen. | 19.11.2026 |
+| Lage | Unterkante der Fenster 310 über dem Bildrand (Entwurf), Breite und Höhe wie die Tafel sie braucht (die feste Größe 1280 × 530 bekommen die Lade-Fenster mit Teil 3). Hohe Fenster reichen von der Zeitleiste bis an die Lade. | 19.11.2026 |
+| Hinweise | Holztafel (Holz der Lade unter dunklem Schleier, Kante je Seite, festgeheftet golden), 360 breit. Zweite Ebene: die Verweise aufs Lexikon, die es schon gab. Am Feld Gulden steht jetzt der Gewinn des laufenden Jahres mit Posten (Entwurf: Jahressaldo) aus `Jahresbilanz.Gewinn`; die Zeile „Haushalt“ des Entwurfs fehlt, weil der Kern sie erst am Jahresende bucht. | 19.11.2026 |
+| Rat | `rat_thema.tres`: Schrift auf dem Grund der Tafel in Tinte, Reiter wie die Fenster; die Knoten des Ämterbaums bleiben dunkle Karten auf ihrem Pergamentbild. Stimmrunde im Fensterkleid; Spruchband und Ratsbuch der Sitzung in Pergamentfarbe. | 20.11.2026 |
+| Ausnahmen | Kein Kleid: 3D-Faltbrief (Nutzer: 3D-Briefe bleiben), Entscheidungsbrief (Teil 4), Hinterzimmer (anderer Auftrag, eigenes Thema; darum per Liste im Fensterrahmen ausgenommen statt in dessen Datei). | 19.11.2026 |
+
+### UI-Umbau „Zunftlade“, Teil 3: Lade-Fenster der Fächer (Branch phase5/zunftlade-3)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Hafen, Entwickler | Kein Hafen-Knopf (der Hafen öffnet per Klick aufs Gebäude), Entwickler bleibt F12 (Nutzer). | 19.11.2026 |
+| Ein Fenster | Alle Fächer und der Knopf „Markt“ füllen dasselbe Lade-Fenster: 1280 × 530, Unterkante 310 über dem Bildrand, Inhalt höchstens 760 breit – wie im Entwurf. Aufbau: Einleitung, Kurzwerte, Befehle. | 20.11.2026 |
+| Befehle | Ein Befehl zeigt Titel, Kosten (Gulden, AP) und Wirkung; gesperrt: grau mit Schloss, Grund und nächstem Schritt aus den Verbots-Abfragen des Kerns. Sofort wirken nur Befehle, die der Kern als Befehl hat (Wohnhaus ausbauen, Lehrling einstellen, Einrichtung kaufen); alles andere öffnet das ausführliche Fenster (selbst entschieden: nichts erfinden, nichts doppelt bauen). | 20.11.2026 |
+| Kein Eingriff im Kern | Die im Plan genannten Abfragen gibt es schon: Jahressaldo = `Jahresbilanz.Gewinn` des laufenden Jahres, Sitzung = Jahresende (`Stadtrat.StimmrundeFrist`, `Sitzungsvorschau`), Lagerstand = `Betrieb.ImLager` und `LagerKapazitaetJeWare`. „Freie Bauplätze“ gibt es seit „nur noch Bauzonen“ nicht mehr. | 20.11.2026 |
+| Zustandszeilen | Familie: offene Briefe, sonst freie Punkte · Betriebe: läuft/steht · Bauen: „Ausbau läuft“ · Rat: Amt, „tagt am Jahresende“, „Stimmrunde läuft“ · Bericht: „Jahr +312“ · Personal: „1 von 2“ · Lager: Stück bzw. „Lager voll“ · Karren: „unterwegs“/„am Betrieb“ · Talentbaum: „n Stücke zu haben“. | 20.11.2026 |
+| Liste der Betriebe | Die Liste über der Lade aus Teil 1 ist entfallen; ihr Inhalt steht im Lade-Fenster „Betriebe“ (ohne Doppelklick: zwei Befehle je Betrieb). | 20.11.2026 |
+| Porträt | Ein Klick aufs Porträt öffnet bis Teil 4 das Lade-Fenster „Familie“. | 20.11.2026 |
+
+### UI-Umbau „Zunftlade“, Teil 4: Charakterseite und Entscheidungsbrief (Branch phase5/zunftlade-4)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Charakterseite | Klick aufs Porträt der Lade öffnet die Charakterseite des Oberhaupts (zweiter Klick schließt): Fenster in der Größe der Lade-Fenster, Name im Kopf, Reiter Überblick · Lebensweg · Stammbaum · Chronik, drei Spalten wie im Entwurf (Porträt · Werte und Züge · Talente mit „Üben“ und Familie). | 20.11.2026 |
+| Wiederverwendung | Kein zweites Fenster: `CharakterAnzeige` baut für das eigene Oberhaupt die Seite, sonst das bisherige Fenster; Lebensweg, Sterne, Medaillons der Züge und Stressbalken sind dieselben Bausteine (selbst entschieden). Die Medaillons bleiben kräftig gemalt (Nutzer, 28.10.2026). | 20.11.2026 |
+| Stammbaum, Chronik | Die beiden Reiter öffnen das Familienbuch auf dem Reiter; sie werden nicht ein zweites Mal gebaut (selbst entschieden). | 20.11.2026 |
+| Entscheidungsbrief | Im neuen Stoff an der Stelle der Lade-Fenster: links Absender, Text, Frist; rechts die Wahlen als Befehle mit ihren Folgen, „endgültig“ statt roter Schrift. Farbband und Wachssiegel im Fuß entfallen (der Entwurf hat sie nicht); das Feder-Siegel der Meldungsleiste bleibt. | 20.11.2026 |
+
+### UI-Umbau „Zunftlade“, Teil 5: Formate und Skalierung (Branch phase5/zunftlade-5)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bezug | Die Oberfläche ist für 1920 × 1080 gezeichnet. Neue Einstellung „Größe nach Fensterhöhe“ (Standard an): Faktor = Fensterhöhe / 1080, begrenzt auf 0,8 bis 2; der Regler „Größe der Oberfläche“ (75–200 %) gilt von dort aus weiter (Plan: automatisch, weiter von Hand einstellbar). | 20.11.2026 |
+| Untergrenze | 0,8 (Steam Deck 1280 × 800: genau 80 %, die Lade füllt dann die Breite). Kleinere Fenster bekommen keine kleinere Oberfläche, die Tafeln rollen (selbst entschieden: Schrift mindestens 12 Pixel am Gerät geht vor). | 20.11.2026 |
+| Mindestschrift | `Schriften.MindestGroesse` von 14 auf 15: Bei 80 % sind das 12 Pixel. Betrifft die kleinsten Texte aller Tafeln (Tabellenköpfe, Hilfezeilen). | 20.11.2026 |
+| 21:9 | Lade, Zeitleiste und Fenster stehen immer in der Bildmitte. Neue Einstellung „Randabstand rechts“ (0–600 Einheiten, Standard 0) für die Tafeln am rechten Rand; es gibt links keine Eck-Elemente mehr (Schild der Räume und Meldungen hängen an der Lade). Kein automatischer Wert (selbst entschieden: nichts dazuerfinden). | 20.11.2026 |
+| Handbuch | Die vier Bilder des Kapitels Steuerung sind neu aufgenommen (1600 × 900, Oberfläche dabei 83 %) und neu nummeriert; `tools/handbuch/aufnehmen.sh` und `bilder.json` sind an Lade, Zeitleiste und Startoptionen angepasst (begründete Ausnahme im Bereich infra: es sind die Werkzeuge dieser Bilder). | 20.11.2026 |
+
+
+### Hinterzimmer als „Schwarzes Buch“, Schritt 1 (Branch phase5/hinterzimmer-buch)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aufbau (Nutzer, Variante C des Entwurfs vom 18.11.) | Ein Haus je Doppelseite statt aller Häuser untereinander. Vier Lesebänder rechts als Kapitel: „Heute Nacht“, „Die Häuser“, „Eigene Leute“, „Wachen, Briefe“. Register über dem Buch und Blätterknöpfe am Fuß wechseln das Haus; Kapitel und Haus bleiben über Schließen und Öffnen erhalten. Schritt 1 ist nur die 2D-Tafel, das Buchmodell folgt. | 19.11.2026 |
+| Doppelseite eines Hauses | Links Steckbrief (Wappen, Oberhaupt, Stand und Ansehen, Vermögen, Beweise), je Betrieb Diebstahl, Sabotage und Einbruch der eigenen Leute, Wohnhaus (Einbruch, Brand), Karren im Umland (Überfall). Rechts Oberhaupt (Krötenschleim, Giftdolche), Ruf und Rat (Hetzschrift, Blume der Zwietracht), Erpressung. | 19.11.2026 |
+| Tat-Zeile | Feste Spalten: Name und Folge, Chance in Prozent mit Balken, Preis und Aktionspunkte, Knopf. Schwere Vergehen (Überfall, Giftdolch, Entführung) tragen die Marke „Kerker“. Bestelltes steht golden in der Zeile. Zahlen stehen nicht mehr im Knopftext. | 19.11.2026 |
+| Gesperrtes sofort sichtbar (wichtigster Befund) | Rote Sperrleiste direkt unter dem Titel, wenn der Raum „Hinterzimmer“ fehlt oder das Oberhaupt im Kerker sitzt: Überschrift „Gesperrt: Banden anheuern, Erpresserbriefe schreiben.“, Grund aus dem Kern (`Wohnungswesen.BefehlOhneRaum`), nächster Schritt (`RaumAnbauenVerboten`), Knopf „Zum Wohnhaus“. Betroffene Zeilen sind grau mit „gesperrt“ statt eines Knopfs. Zu Spielbeginn betrifft das Banden und Erpresserbriefe; Gift, Hetzschrift und Zwietracht brauchen den Raum laut Daten nicht und bleiben bestellbar. | 19.11.2026 |
+| Eigener Grund in der Zeile (selbst entschieden) | Was nur eine Tat sperrt, steht rot an Stelle der Folge, der Knopf ist gesperrt: „Erst ab 3 Beweisen – ihr habt 0“, „Das Haus hat keine Karren im Umland“ (die Zeile Überfall steht jetzt immer da), „Erst ab Unterschlupf“, fehlende Aktionspunkte, die Gründe des Kerns (`Diebeswesen.Verboten`, `GiftVerboten`, `ZwietrachtVerboten`). | 19.11.2026 |
+| Rückmeldung und Post oben | Die Antwort auf den letzten Befehl (grün oder rot) steht über dem Buch statt unter der Tafel. Wartet ein Brief an euch, steht eine goldene Zeile mit „Zu den Briefen“ oben. | 19.11.2026 |
+| Regeltext | Steht im Kapitel „Heute Nacht“ am Fuß der rechten Seite und im Tooltip des Titels; auf dem Einband stehen Aktionspunkte und die Zahl des Bestellten. | 19.11.2026 |
+| Höhe (Nutzer: ohne Rollen bei 1600 × 900 und 1920 × 1080) | Die Hausseite passt bei beiden Auflösungen ohne Rollen, auch mit Sperrzettel und als Dieb (Zeile „Einbruch (eigene Leute)“): Titel und Aktionspunkte stehen neben dem Buch auf dem Einband statt darüber, der Sperrzettel hat zwei Zeilen, der Steckbrief zwei Zeilen neben dem Wappen, Wohnhaus und Karren sind eine Gruppe „Wohnhaus und Umland“, die Folge-Texte sind einzeilig (Einzelheiten im Tooltip), der Knopf „Schließen“ am Fuß entfällt (✕ und Esc bleiben). Alle Kapitel haben dieselbe Mindesthöhe, das Buch springt beim Kapitelwechsel nicht. Grenze: Ein Haus mit zwei oder mehr Betrieben braucht bei 1600 × 900 mehr Platz, dann rollt die Tafel. | 19.11.2026 |
+| Klicktest | Vulkan auf der Grafikkarte nach frischem Import, auf dem Stand mit der Zunftlade (20.11.2026), 1600 × 900: Spielbeginn ohne Raum, zweites Haus über das Register, mit Raum (Diebstahl bestellt, Rückmeldung als Zettel, Zähler), „Heute Nacht“, Erpresserbrief an euch im Kapitel „Wachen, Briefe“ (mit Siegel), Dieb mit „Eigene Leute“ und Hausseite; 1920 × 1080: ohne und mit Raum. Nicht geprüft: eigener Erpresserbrief mit 3 Beweisen, Schutzgeld und Entführung ab höherer Stufe, Kerker, Tooltips, mehr als drei Häuser im Register, Oberflächengröße über 100 %. | 20.11.2026 |
+| Abstand zum Entwurf (ehrlich) | Gleich: Ledereinband mit innerer Linie, zwei pergamentfarbene Seiten mit Falz, vier Lesebänder in den Farben des Entwurfs rechts, Register über der rechten Seite, Tintenfarben, Zeichen vor jeder Tat und an den Bändern, rote Initiale, gepunktete Zeilenlinien, Marke „Kerker“, Gruppentitel in gebrochener Schrift mit Linie, dunkle Knöpfe, Blättern am Seitenfuß. Anders: Wappen statt Bildnis-Kasten, Bänder rechteckig (ohne Schwalbenschwanz) und auf dem Einband statt frei neben dem Buch, das Buch ist breiter, die Seite ist ruhiges Papier statt der gefleckten Pergament-Aufnahme des Entwurfs (Wunsch des Nutzers), Falz als Linie mit Schatten statt Verlauf, keine Seitenzahl, Preis und AP in einer Spalte, Auswahlliste im dunklen Standardstil. Die Zeichen sind bei gesperrten Taten blass und mit 27 Pixeln klein. | 20.11.2026 |
+| Briefe an euch (selbst entschieden) | Bleiben mit „Zahlen“ und „Ablehnen“ im Kapitel „Wachen, Briefe“, damit keine Funktion entfällt; die Frage „nur Verweis“ steht unter „Offen“. | 19.11.2026 |
+| Thema | Eigenes Thema `hinterzimmer_thema.tres` mit `HinterzimmerStil` nach dem Muster der Ratskammer: keine Farbe und keine Größe im Code. Fensterrahmen und andere Themen sind unberührt. | 19.11.2026 |
+| Aussehen als Buch (Nutzer: „sieht mit UI nicht wie ein Buch aus“) | Kein dunkles Standardfenster mehr. Die Tafel ist der Ledereinband mit Prägelinie; darauf der Buchblock mit zwei Pergamentseiten und Falz; Schrift in dunkler Tinte (Farben des Entwurfs: Tinte `#24180d`, zweite Tinte `#5d4826`, Rot); Überschriften der Gruppen in gebrochener Schrift mit Tintenlinie; Knöpfe dunkel mit heller Schrift wie im Entwurf. Vier Lesebänder in den Farben des Entwurfs (Rot, Blau, Grün, Ocker) hängen am rechten Buchrand, das aufgeschlagene ragt weiter heraus. Register der Häuser als Pergamentreiter über der rechten Seite, Blättern am Fuß der Seiten. Titel, Aktionspunkte und Bestelltes stehen golden bzw. hell auf dem Einband über den Lesebändern, ✕ und Nadel des Fensterrahmens in der Ecke des Einbands. Sperre, Post und Rückmeldung sind Zettel über dem Buch. | 19.11.2026 |
+| Texturen (Nutzer: nur frei, keine hinzugerechneten Effekte; 20.11.: „ruhigeres Pergament“) | Seiten: ambientCG „Paper 002“ (Lennart Demes, CC0), helles Papier mit feinen, gleichmäßigen Einschlüssen, im Thema pergamentfarben getönt (`modulate_color`); zwei Ausschnitte gleicher Größe für links und rechts, ohne Verzerrung. Die erste Wahl, die Commons-Aufnahme „Pergament.1.jpg“ (Haarseite mit kräftigem Fleckenmuster), wirkte hinter der Schrift zu unruhig und ist entfernt. Leder: Poly Haven „Brown Leather“ (Rob Tuytel, CC0). Beide Dateien unverändert übernommen (Prüfsummen in `game/assets/oberflaeche/hinterzimmer/HERKUNFT.md`). Schatten von Falz und Buchblock sind Schatten der Themenflächen, nichts ist in die Bilder gerechnet. Protokollzeile und Danksagung eingetragen. | 20.11.2026 |
+| Zeichen, Initiale, Punktlinien (Nutzer, 20.11.: „Zeichen bitte“) | Die 16 Zeichen des Entwurfs als SVG wie bei der Zunftlade (aus dem Entwurf herausgelöst, im Protokoll als KI-Inhalt, `docs/assets/prompts/hinterzimmer_zeichen.md`): farbiger Kreis und dunkle Striche vor jeder Tat, vier davon mit hellem Strich an den Lesebändern. Seitentitel mit roter, größerer Initiale; gepunktete Linie zwischen den Taten einer Gruppe. Dafür ist die Seite 34 Pixel breiter. | 20.11.2026 |
+| Startoptionen | `--hinterzimmer=<1\|nacht\|haeuser\|leute\|schutz>` öffnet auf einem Kapitel; `--raumanbauen=<Kennung>` baut für den Klicktest den Raum an (nach `--aufsteigen=1 --vermoegen=30000`). | 19.11.2026 |
+
+### Raum anbauen in der Wohnhaus-Tafel (Branch phase5/raum-anbauen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Knopf | Reiter „Haus“ der Wohnhaus-Tafel: Liste „Räume zum Anbauen (endgültig)“, je wählbarem Raum Name, Wirkung, Preis (`Baupreis`) und „Anbauen“. Gesperrt: ausgegraut, Grund aus `RaumAnbauenVerboten` plus nächster Schritt („das Wohnhaus ausbauen“ bzw. „Geld zurücklegen“). | 20.11.2026 |
+| Rückfrage | Selbst entschieden: im Tafelzeilen-Platz statt eigenem Dialog – ein Klick auf „Anbauen“ ersetzt den Knopf durch „Endgültig, 700 Gulden. Anbauen?“ mit Ja/Nein; Ja sendet `RaumAnbauen`. Wirkungstexte der Räume stehen in der Oberfläche (`RaumWirkung`), nicht in den Daten. | 20.11.2026 |
+
+### UI-Umbau „Zunftlade“, Rest: Menü über der Lade, plastische Zeichen (Branch phase5/zunftlade-rest)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Spielmenü, Einstellungen, Hilfe | Stehen wie die Fenster über der Lade: waagrecht in der Bildmitte, Unterkante `fenster_unten` (310) über dem Bildrand; eine hohe Tafel (Einstellungen) rollt zwischen Zeitleiste und Lade. Neuer Behälter `UeberLade` statt `Hauptmenue.Mitte()`, die Lage rechnet `Fensterrahmen.LageUeberLade` für beide. Der Stoff (Steinrand, Pergament, Holzkopf) war seit Teil 2 schon derselbe. Im Hauptmenü bleiben die Einstellungen in der Bildmitte (dort gibt es keine Lade). | 20.11.2026 |
+| Zeichen der Fächer | Plastisch statt Holzschnitt (Nutzer: die Oberfläche ist seit dem Neudesign plastisch). Nach zwei Proben eigener Zeichnungen hat der Nutzer freie Zeichen aus dem Netz gewählt: 15 Zeichen von game-icons.net (Lorc, Delapouite; CC BY 3.0), in Beschlag-Machart. Zuordnung: Familie three-friends, Betriebe anvil-impact, Bauen hammer-nails, Rat round-table, Bericht scroll-unfurled, Lexikon open-book, Personal person, Produktion gear-hammer, Lager wooden-crate, Karren cartwheel, Talentbaum tree-growth, Zur Stadt medieval-gate, Markt scales, Hinterzimmer domino-mask, Menü cog. | 20.11.2026 |
+| Machart | `tools/oberflaeche/zunftlade_zeichen.py` zeichnet die fremden Formen als alten Messingbeschlag: Schlagschatten, Schmutzrand, Licht- und Schattenkante als versetzte Flächen, Licht von links oben, alle Punkte sanft verzogen (feste Welle, kein Zufall); kein Filter, kein Verlauf, kein Shader. Dellen, Kratzer und blanke Stellen der eigenen Probe sind entfallen (selbst entschieden: sie waren je Form von Hand gesetzt). Quellen unverändert in `tools/oberflaeche/zunftlade_zeichen_quellen/`. | 20.11.2026 |
+| Namensnennung | CC BY 3.0 verlangt sie: „Icons made by Lorc and Delapouite. Available on https://game-icons.net“ steht in der Danksagung des Spiels (`danksagung_quelle.json`), im Asset-Protokoll und in `HERKUNFT.md`. | 20.11.2026 |
+| Größe | Im Fach 32 statt 26 Einheiten (`symbol_fach`; selbst entschieden: die dunkleren Zeichen mit Kanten brauchen die Fläche, um lesbar zu bleiben), an den kleinen Knöpfen weiter 18. Gulden, Ansehen, Pause, Weiter, Schloss und Gefahr sind keine Fächer und bleiben die schlichten Zeichen des Entwurfs. | 20.11.2026 |
+
+### Flackernde Tafeln, offene Auswahllisten, wandernde Auswahltafel (Branch fix/ui-flackern)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Lade-Fenster | Ursache des Flackerns (Ratsfenster, Betriebe usw.): Der Inhalt wurde bei jedem Zahlenwechsel neu gebaut (der Rat zählt die Zeit bis zur Sitzung mit), und ein neuer Text mit Zeilenumbruch misst ein Bild lang mit Breite 0 – das Fenster sprang auf die dreifache Höhe. Jetzt baut `LadeFensterAnzeige` nur bei geändertem Gerüst (Titel, Zeilennamen, Befehle) neu; sonst tauscht sie Texte und Aktion an Ort und Stelle (`LadeBefehlKnopf.Auffrischen`). | 21.11.2026 |
+| Rollbereich | Allgemein für alle Tafeln: Eine neue Größe gilt erst, wenn sie zwei Bilder hintereinander gemessen wurde (außer beim ersten Messen). Ein Ausreißer von einem Bild nach einem Neuaufbau verändert Tafel und Lage nicht mehr. | 21.11.2026 |
+| Auswahlliste | Ursache: `InnenTafel.PopupOffen` sah die Liste eines `OptionButton` nie (innerer Knoten, `GetChildren()` ohne `true`), die Tafel baute sich unter der offenen Liste neu auf (Preise und Fortschritt ändern sich ständig). Jetzt `GetChildren(true)`; dazu kein Neuaufbau, solange die linke Maustaste gedrückt ist. Der Fortschrittsbalken der Produktionstafel wird an Ort und Stelle nachgezogen und steht nicht mehr im Gerüst. | 21.11.2026 |
+| Auswahltafel | Ursache des Mitwanderns: Ihre Lage wurde jedes Bild mit dem aktuellen Bild des Handschuhs neu gerechnet (`Mauszeiger.ZeigerBereich`, ändert sich mit Neigung und Haltung). Das Zeigerbild wird jetzt beim Öffnen eingefroren (`Tooltips.Lage` mit Zeigerbild, `Tipp.Zeiger`, Klickort in `Hauptszene`). Gilt auch für lose Tooltips. | 21.11.2026 |
+
+### Meldungen nur als Brief (Branch phase5/meldungen-nur-brief)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Einblendung | Das Pergament-Fenster mit Siegel, Titel und Text entfällt ganz (`EinblendungAnzeige`, `Einblendungsreihe`, ihre Tests, Varianten und Maße im Thema). Jede Meldung der Stufe Siegel oder Brief erscheint nur als geschlossener Faltbrief in der Ecke; Ton bleibt (Siegel-Klopfer, Glocke bei Gefahr). | Nutzer 21.11.2026 |
+| Öffnen | Nur per Klick auf den Faltbrief; `BriefAnzeige.Einreihen` (öffnete von selbst), der Aufschub hinter Sitzung und Stimmrunde (`Briefaufschub`, `Briefphase`, `BriefAnzeige.Ruht`) und ihre Tests sind samt dem ungenutzten `EinzelBrief` entfernt (die Ecke ist dort ohnehin verdeckt). | Nutzer 21.11.2026 |
+| Tempo | Aufklappen mit `brief_gross_tempo_prozent` = 400 (statt Clip-Länge, etwa 0,23 s); bei „Siegel und Briefe bewegen“ aus weiter sofort offen. Der Schalter bleibt, sein Hilfetext stimmt weiter. | selbst entschieden |
+| Schließen | ✕, „Weglegen“, „Hinsehen“ und der Zielknopf legen den ganzen Stapel weg, ohne Zufalten (`BriefAnzeige.Weglegen`). | Nutzer 21.11.2026 |
+| Stufe Brief | Gleicher Weg wie Siegel (stapelt nach Thema); Jahresbericht, Nacht, Starthinweis, Fristbrief sind eigene Faltbriefe mit Schlüssel `brief:…`, ohne Stapel. | selbst entschieden |
+
+
+### Briefablage im Kontorbuch (Branch phase5/briefablage)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ort | Der Reiter „Verlauf“ des Berichts (Kontorbuch, Lade-Fach „Bericht“) heißt **Briefablage**; kein neuer Knopf. Startoption `--bericht=protokoll` bleibt | 22.11.2026 |
+| Speicherung | Die Ablage liest `Stadtwirtschaft.Meldungsverlauf` (500 Meldungen, schon im Spielstand); nach dem Laden bleibt sie. Kern und `Speicherstand.cs` unverändert; mehr als 500 würde eine Kern-Änderung brauchen | 22.11.2026 |
+| Eintrag | Datum, Absender (`Art.Absender`), Betreff (`Art.Titel`), Text (höchstens 3 Zeilen); Ablage in Typ-Varianten der Zunftlade (`LadeText`, `LadeTextLeise`, `LadeTextWarnung`, `LadeKnopfKlein`), Maße `ablage_*` in `zunftlade_thema.tres` | 22.11.2026 |
+| Filter | Herkunft (Alles, Mein Haus, Rivalen) und Art (die sechs Themen aus `meldungen.json`) zugleich; 60 Einträge, „Ältere Briefe“ mehr | 22.11.2026 |
+| Klick | Legt den Brief wie damals auf (`Hauptszene.AblageBriefOeffnen`: Absender, Betreff, Text, Porträt, Zielknopf), statt gleich zum Ziel zu springen | 22.11.2026 |
+
+### Tooltips schlicht (Branch phase5/tooltips-schlicht)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aussehen | Die Tooltips sind schlicht (Wunsch des Nutzers): dunkler einfarbiger Grund mit dünnem goldenem Rand wie das Hauptmenü, helle Schrift, Überschrift in Gold; kein Holz, kein Pergament. Es ist nur `game/scenes/tooltip_thema.tres` geändert (Grund-Kachel entfällt, `schleier` deckt fast voll, `kante_breite` 1, alle Seiten in Gold, `kante_fest` helleres Gold); `Tooltips.cs` unverändert. Das Holz der Lade bleibt im Zunftlade-Thema. | 22.11.2026 |
+| Zweite Ebene | Unterstrichene Begriffe öffnen weiter einen zweiten Tooltip derselben schlichten Art. | 22.11.2026 |
+| Nicht angefasst | Hauptmenü, Kartenwerkstatt, Fenster und Tafeln (Pergament). Der kleine Bauplatz-Hinweis der Baumodus-Tafel (`BauAnzeige`, eigener Stilkasten im Code) war schon dunkel mit goldenem Rand. | 22.11.2026 |
+| Kürzungen | Lange Tooltip-Texte wurden nur gesichtet, nicht gekürzt; Vorschläge siehe Liste des Teamleiters (Einstellungen-Beleuchtung, Familien-Glaube, Zeitstrahl, Wohnhaus, AP-Liste). | 22.11.2026 |
+
+### Ahtnentum in der Oberfläche (Branch phase5/ahtnentum)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Glaubenswahl | Neue Partie: alle vier Bekenntnisse im Feld „Glaube“, nicht mögliche ausgegraut mit dem Grund aus `GlaubeDaten.StartglaubeVerboten` im Tooltip; Orks und Oger zeigen nur den Naturglauben. KI-Zeilen: dieselbe Sperre, sobald ein Volk gewählt ist (Glaube springt sonst auf „zufällig“). | 23.11.2026 |
+| Kern-Ergänzung | `StartglaubeVerboten` und `AufnahmeGrund` liegen jetzt auch in `GlaubeDaten` (öffentlich), damit das Hauptmenü ohne Welt fragen kann; `Glaubenswesen` delegiert. Verhalten unverändert. | 23.11.2026 |
+| Familienbuch | Übertritt-Knöpfe für alle anderen Bekenntnisse (Grund aus `KonvertierenVerboten` als Tooltip), Stammbaum/Brautschau mit `Kurzname()`; Heirat: Folge „Paar und Kinder werden neuahtnisch“ im Tooltip der Volk-Spalte und von „Heiraten“, Sperre als „Kirche im Weg“ mit Grund. | 23.11.2026 |
+| Rat, Dom | Ratsantrag Stadtglaube: alle vier Bekenntnisse; Dom-Infotext nennt Altahtnen und Neuahtnen. Konfessionszeichen (Grafik) nicht gemacht, nichts erfunden. | 23.11.2026 |
+
+### Knopf „Entwickler“ im Spielmenü (Branch phase5/entwickler-knopf)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Knopf | Im Spielmenü steht „Entwickler (F12)“ (nach „Hilfe“), nur sichtbar mit dem Haken „Entwickler-Optionen“ (`Entwickler.Aktiv`); Klick schließt das Menü (Pause wie vorher) und öffnet das Fenster. Der Haken auf der Starttafel bleibt. | 23.11.2026 |
+| Betriebsleiste | Der alte Knopf in der Betriebsleiste fehlt zu Recht: Kopfzeile und Betriebsleiste entfielen mit dem Zunftlade-Umbau (18.11.2026); nur Kommentare erwähnten ihn noch, jetzt berichtigt. | 23.11.2026 |
+
+### Karren selbst fahren (Paket K2, Branch phase5/karren-selbst)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Tafeln | Zwei Tafeln auf dem Grund `InnenTafel` (Basis `KarrenTafel`): Transportmenü `KarrenFahrtAnzeige` (alle Karren des Hauses ankreuzen, Ziel aus der Liste, Eskorte je Fahrt, „Losschicken“ und „Zurück zum Heimatbetrieb“), Ladefenster `KarrenLadeAnzeige` (laden, abladen, „Alles abladen“) (K2b, 23.11.: das Handelsfenster entfällt, gehandelt wird nur im Marktmenü, siehe „Handel im Marktmenü“). Karren werden über Heimatbetrieb und Nummer angesprochen; eine Auswahl über mehrere Heimatbetriebe sendet einen Befehl je Betrieb. Maße, Farben und Schrift aus `fenster_thema.tres` (Maße „karren_…“, Farben `FensterStil.Farbe`). | 23.11.2026 |
+| Zugänge | „Karren fahren …“ im Bedienfeld (ersetzt „Handel am Markt …“, solange selbst gefahren wird), in der Zunftlade (Fach „Karren“), im Karrenhof; `--tafel=fahrt\|laden` mit `--innen` (`handel` öffnet das Marktmenü). Aus dem Transportmenü führen „Beladen …“ in das Ladefenster und „Handeln …“ (am Markt) ins Marktmenü mit diesem Karren vorgewählt. | 23.11.2026 |
+| Schnittstelle K3 | `KarrenFahrtAnzeige.ZielWahlImBild(bool)` meldet, dass die Wahl im Bild beginnt oder endet; die Stadtansicht ruft nach dem Klick aufs Gebäude `ZielSetzen(betriebsname)` (null = Markt); `ZielGewaehlt(name)` meldet jedes gewählte Ziel. Die Tafel wird über `Hauptszene._fahrtTafel` erreicht. | 23.11.2026 |
+| Handelsauftrag | Wo `VerwalterhandelVerboten(spieler)` einen Grund nennt, fehlt der Handelsauftrag im Marktfenster (`MarktAnzeige`) und der Knopf im Bedienfeld. | 23.11.2026 |
+| Handel im Marktmenü (K2b) | Nutzer 23.11.: gehandelt wird nur im Marktmenü und nur mit eigenem Karren am Markt (`MarktAnzeige.Karren.cs`): Karren wählen, Ladung und freie Flächen, verkaufen aus der Ladung, kaufen in die Ladung (`KarrenHandeln`, Gründe aus `KarrenHandelnVerboten`); ohne Karren am Markt der Hinweis „Kein Karren am Markt – schicke einen Karren her, um zu handeln.“ Der Block ersetzt im Selbstfahren das Handelsfenster; beim Selbstfahren gibt es weiter keinen Handelsauftrag (Kern: `VerwalterhandelVerboten`). Kasse nach Verkauf: Erlös minus Marktsteuer (5 %), kein Fehler; die Meldung nennt den Erlös vor Steuer. | 23.11.2026 |
+| Neue Partien | Menü „Neue Partie“ und Start ohne Menü setzen `KarrenSelbstFahren = true`; `--karrenselbst=0` schaltet es für einen Start aus. Entwicklerfenster: Haken „Karren fahren automatisch“ (`EntwicklerKarrenAutomatisch`), der Stand kommt aus `Stadtwirtschaft.KarrenAutomatisch`. | 23.11.2026 |
+| Meldung | Neue Art „KarrenAngekommen“ in `meldungen.json` (Thema Handel, eigenes Haus als Siegel, sonst nur Verlauf, ohne Textmuster über die Kern-Art). | 23.11.2026 |
+
+### Karren selbst fahren: Hafen und Einkauf ohne Spanne (K4, Branch phase5/karren-k4)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Hafen als Ziel | Das Transportmenü (`KarrenFahrtAnzeige`) führt „Hafen“ in der Zielliste, wo `Schiffahrt.KarrenZumHafen` gilt (im Winter und bei Eis „Hafen (geschlossen)“, nur mit Hinweis); `Losschicken` sendet `KarrenLosschicken(…, Hafen: true)`, gesperrte Knöpfe nennen den Grund aus `KarrenLosschickenVerboten(…, hafen)`. `ZielSetzen`, `ZielVorgeben` und `ZielGewaehlt` tragen jetzt zusätzlich das Hafen-Flag. | 24.11.2026 |
+| Ziel im Bild | Die Wahl im Bild (`Stadtansicht.Karrenziel.cs`) nimmt auch einen Klick auf Hafen und Hafenbauten an (Kennung `hafen:`), mit Ring am Liegeplatz und Namen unter der Maus; ohne Karrenhafen die Absage „In dieser Stadt fahren Karren nicht zum Hafen“. | 24.11.2026 |
+| Marktmenü | Karren am Hafen handeln im selben Fenster (Text „Markt oder Hafen“, Karrenliste mit Ort); der Hinweis „Einkauf zum Marktpreis ohne Händlerspanne“ steht über dem Kaufen, der Preis kommt aus `Stadtwirtschaft.KarrenKaufpreis` (nicht mehr `HandKaufpreis`). Der Handelsauftrag des Verwalters bleibt bei `HandKaufpreis`. | 24.11.2026 |
+| Bild (K3, klein) | Fahrten Markt ↔ Hafen und von/zu einem anderen Betrieb mit Hafen zeichnet `Stadtansicht.Karrenfahrt.cs` als Sonderfahrt: Halt des einen Handelsorts, Strecke des Kerns (`StreckeZwischenHandelsorten`), Halt des anderen; der Halt am Hafen ist das Ende des Hafenwegs. | 24.11.2026 |
+
+### Starthinweis zum Lehrling (PR #580)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Hinweis | Zum Partiestart liegt ein Brief des Haushofmeisters da: „Eure Werkstatt hat einen Lehrling – im Personalbuch stellt Ihr weitere ein.“ (Wortlaut nach Betriebsart); der Zielknopf öffnet das Personalbuch. Der Weg stand seit PR #318 in `Hauptszene.Starthinweis.cs` und blieb nur im Offen-Punkt von kern.md stehen; jetzt dort gestrichen, Doku zu `--starthinweis` angeglichen. Nur neue Partie, kein Spielstand; jeder Mensch bekommt ihn zu seiner Werkstatt. Die KI stellt weiter sofort ein (Frage „KI ebenfalls mit Lehrling starten?“ entschieden: nein, Offen-Punkt in kern.md gestrichen). | Nutzer 30.11.2026 |
+
+### Bauvorschau an der Front mit Abriss-Geld (Häuserzeilen PR 6, Branch phase5/zeilen-oberflaeche-6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Einrasten | Bei Zeilen rastet der Umriss zuerst an der Front ein (`AnDieFront`, bis 16 m; die Oberfläche schickt `BauBefehl.Front`), sonst frei auf dem Raster. Die freie Form bleibt (Frage 3 im Kern: Abschaffen erst, wenn alle nur die Frontform schicken – das ist Sache des Kerns). | 22.11.2026 |
+| Anzeige | Orange Marken auf weichenden Kulissen und Einwohnerhäusern, Text am Umriss mit Abriss-Geld, Platzwahl-Tafel mit „Geld reicht / es fehlen“, Rückfrage mit eigener Zeile „Abriss-Geld“ (Tooltip nach Art und Lage), Bauzeit mit Abriss, Hinweis auf den Umzug des Haushalts. Alles liest `Bauvorschau` bzw. `Bauen.Abriss`; Preise stehen nur im Kern. | 22.11.2026 |
+| Spielstand zu alt | Die Liste nennt „Spielstand zu alt“ und rät zur neuen Partie; die Meldung beim Laden stammt aus dem Kern. | 22.11.2026 |
+| Aufräumen | Die Kartenwerkstatt fragt die gestrichene Regel „einwohnerplaetze“ nicht mehr ab (Tooltip und Klick-Sprung entfernt). | 22.11.2026 |
+
+### Alte Tafeln auf das Thema, Gruppe 1: Wohnhaus, Bericht, Verkauf (Branch phase5/tafeln-thema-1)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | `WohnhausAnzeige`, `BerichtAnzeige` und `VerkaufAnzeige` haben keine festen Farben, Schriftgrößen, Abstände und Breiten mehr im Code; Beschriftungen, Knöpfe, Auswahlfelder, Reiter, Spalten, Ränder und der Hinweiskasten im Verkaufsfenster sind Typvariationen in `fenster_thema.tres` (`Tafel…`), die Breiten stehen in `FensterMasse` (`wohnhaus_breite`, `bericht_breite`, `verkauf_breite`, `tafel_kopf_platz` …). Der dunkle Kasten der Tafel selbst entfällt, das Fensterkleid liefert Pergament und Rand. | 02.12.2026 |
+| Schriftgrößen | Die Typen tragen die **wirksamen** Größen von vorher: `Schriften.Einrichten` hob die Überschreibungen von 12–14 auf 15 (Text +1, mindestens 15), Beschriftungen mit Typvariation fasst es nicht an – darum steht 15 (statt 13/14) im Thema, 16 für 15, 18 für 17, bei Überschriften ab 20 die Größe unverändert mit Germania One. Die Wohnraum-Typen sind von 13/14 auf 15 gezogen (sie waren vorher nur im Thema kleiner als auf dem Bild). | 02.12.2026 |
+| Farben | Gold → `akzent`, Grau → `tinte_leise`, Rot → `warnung`, Grün → `gut`, helle Schrift → `tinte` – so wie `FensterStil.Tinte` sie bisher umrechnete. Ausnahme Wohnhaus und Bericht: siehe Zeile „Nebentext“. Die Wechsel (Vermögen negativ, Gewinn negativ, Haus inaktiv) tauschen die Typvariation statt der Farbe. | 02.12.2026 |
+| Nebentext | Das Grau 0,75 (Wohnhaus, Bericht; `WohnhausAnzeige.cs` und `BerichtAnzeige.cs` auf `main`) war über der Helligkeit 0,72 und wurde auf dem Pergament zur **Tinte** (0,141 / 0,094 / 0,051); beim Umzug wurde es `tinte_leise` (0,333 / 0,251 / 0,122) und damit heller. Wieder so dunkel wie vorher: neue Typvariationen `TafelNeben` und `TafelNebenGross` im Thema (Farbe wie `tinte`), nur in Wohnhaus und Bericht benutzt. Ebenso bleibt „Räume zum Anbauen (endgültig)“ und die Rückfrage „Endgültig, … Anbauen?“ in Akzentrot, aber nicht fett (`TafelAkzent`) wie auf `main`, nicht in der fetten Schrift von `WohnraumTitel`. `TafelLeise` bleibt für das Verkaufsfenster, dessen Grau 0,72 schon vorher `tinte_leise` wurde (unverändert). | Teamleiter 03.12.2026 (Frage 23) |
+| Hilfen | `FensterStil.Text(eltern, text, typ, umbruch, zentriert)` ersetzt `Hauptmenue.Text(…, Größe, Farbe)` für diese Tafeln; `UiHilfe.MitWappen` hat eine Überladung mit Typ. Nicht umgebaut: Farben aus Daten (Punkte der Briefablage nach Meldungsthema) und selbst Gezeichnetes (`Federmarke`, `Punkt`). | 02.12.2026 |
+
+### Alte Tafeln auf das Thema, Gruppe 2: Markt mit Karren, Hafen, Familie (Branch phase5/tafeln-thema-2)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | `MarktAnzeige` (mit Handelsauftrag und Karrenhandel), `HafenAnzeige` und `FamilienAnzeige` haben keine festen Farben, Schriftgrößen, Abstände und Breiten mehr im Code; Typvariationen `Tafel…` und Maße `markt_…`, `hafen_…`, `familie_…` in `fenster_thema.tres`, Typen aus Gruppe 1 wiederverwendet (Neues siehe `docs/architektur/oberflaeche.md`). Die dunklen Kästen der Tafeln entfallen wie in Gruppe 1; Kacheln und Handelsrahmen bekommen die umgerechnete Pergamentfläche als Typ. | 04.12.2026 |
+| Farben und Größen | Wie in Gruppe 1 die wirksamen Werte von vorher: Gold → akzent, Grau 0,72 → leise, Grau 0,75 (Hafen) → Tinte (`TafelNeben`), Grün → gut, Rot → warnung, Hell → Tinte; 12 bis 14 → 15, 16 → 17 (`TafelGruppe`), 18 → 19. Preise, Meldungen, Laderaum, Gewinn und Druck tauschen die Typvariation statt der Farbe. Chronikfarben Blau und Violett als `TafelChronikAmt` und `TafelChronikEntscheidung` (so dunkel gerechnet wie vorher). Knöpfe und Auswahlfelder ohne eigene Größe bleiben unberührt. | 04.12.2026 |
+| Stand | Code übersetzt (Kopie ohne Fehler), 2367 Tests grün. Der Klicktest mit Pixelvergleich gegen main steht aus: Der freie Grafikspeicher lag über 3 Stunden bei 1250 MB (Grenze 1500). Vorher-Bilder aus main liegen für 1920×1080 vor, Anleitung zum Wiederholen steht im Bericht. Hafen: Schiffe und Ferne Städte gibt es nur mit `schiffshandel.aktiv` = true (Standard false), für den Test lokal umlegen und nicht einchecken. | 04.12.2026 |

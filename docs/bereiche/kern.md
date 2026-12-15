@@ -1,6 +1,7 @@
 # Bereich Kern – Offen und Entscheidungen
 
 > **Archiv:** Ältere und abgelöste Entscheidungen (bis PR #254 und PR #259, dazu PR #288, #294 und #301, am 15.11.2026 die Abschnitte „Hofstellen“ bis „Startaufstellung“ sowie „Dauerhafte Hauschronik“ bis „Domprediger“, am 24.11.2026 „Ratsbaum“ bis „Platzprüfung“ am Ende) stehen in [archiv/kern.md](archiv/kern.md). Weitere gemergte Abschnitte (bis 16.11.2026) stehen **wörtlich** am Ende des Archivs unter „Entscheidungen (gemergt, verschoben 16.11.2026)“ und „… 01.12.2026“ (Hausfarbe bis Feuersteuer), am 05.12.2026 „Ahtnentum“ bis „Dieb und Geldleiher gebremst“ (wörtlich am Ende), am 10.12.2026 „Charaktereditor“ und „Häuserzeilen PR 1“ bis „Berufe global“ (wörtlich am Ende unter „… 10.12.2026“); Verweise in Code und Doku auf Abschnitte dieser Datei gelten auch dort. Zum Arbeiten genügt diese Datei; das Archiv nur bei Bedarf lesen.
+> [Archiv vom 15.12.2026](archiv/kern.md#entscheidungen-gemergt-verschoben-15122026) – unter anderem Häuserzeilen, Brandsprung und Talentbaum.
 
 **Nur der Kern-Chat schreibt hier.** Ausnahme: Ein anderer Bereich darf unter „Offen“ eine Zeile mit „(von …)“ anhängen, wenn er hier etwas braucht.
 
@@ -298,6 +299,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Preis | Beide Baumabfragen verwenden für Kaufpreis und Amortisation den Baumeister-Rabatt wie der Befehl. Die KI plant wie bisher zum Listenpreis. Der Hauswächter kostet Jahreslohn und lässt sich nur anstellen, wenn die Partie Einbrüche ins Wohnhaus kennt. | 13.12.2026 |
 | Spielstand | Besitz und Wirkungen kommen aus den eingebetteten Daten. Bei fehlenden Spalten ordnet die Abfrage die alten Kennungen ein. Die Umbenennung von Wasserhammer in Schleifstein gilt auch im Katalog und in abgegebenen Betrieben. Datenversion 107, Format und Balancing unverändert. | 13.12.2026 |
 | Tests | `TalentbaumTests` prüft die vollständige Kaufreihenfolge der Stadtberufe, Doppelkauf, Rabatt, Jahreslohn, alten Besitz und vorgemerkte Befehle mit Laden und Prüfsumme. | 13.12.2026 |
+## Entscheidungen
 
 ### Eimerkette am Ursprungshaus, Teil 1 (Datenversion 109, PR #…)
 
