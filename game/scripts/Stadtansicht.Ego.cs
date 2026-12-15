@@ -286,14 +286,10 @@ public partial class Stadtansicht
                 if (kind is CollisionShape3D { Disabled: false, Shape: BoxShape3D kiste } form)
                     _egoKlickHindernisse.Add(EgoHindernisVon(koerper.GlobalTransform * form.Transform, kiste.Size / 2f));
         }
-        // der Marktbrunnen (Netz „Brunnen_Wasser“: Becken und Trog) hat keine Klickfläche; er steht als Block von 3 m Höhe da (Stadtansicht.Brunnen.cs)
-        _brunnen.RemoveAll(b => !IsInstanceValid(b.Wasser));
-        foreach (var (wasser, _, _) in _brunnen)
-        {
-            var netz = wasser.GetAabb();
-            var h = EgoHindernisVon(wasser.GlobalTransform * new Transform3D(Basis.Identity, netz.GetCenter()), netz.Size / 2f);
-            _egoKlickHindernisse.Add(h with { Unten = wasser.GlobalPosition.Y - 2f, Oben = wasser.GlobalPosition.Y + 3f });
-        }
+        // Fester Steinkranz, ohne das frühere Becken und den Trog.
+        foreach (var brunnen in _brunnen)
+            _egoKlickHindernisse.Add(EgoHindernisVon(brunnen.GlobalTransform.TranslatedLocal(Vector3.Up * 1.47f),
+                new Vector3(BrunnenStandradius, 1.47f, BrunnenStandradius)));
     }
 
     /// <summary>Ein Hindernis aus der Lage eines Quaders (nur die Drehung um die Hochachse und die Streckung zählen) und seinen halben Maßen.</summary>
