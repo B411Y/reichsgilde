@@ -1672,5 +1672,14 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 
 - Jede Marktinstanz in Spiel und Werkstatt trägt denselben Ziehbrunnen. Das ursprüngliche Becken mit Trog, Eis und Strahl bleibt in der Marktdatei unsichtbar. Der neue Schacht zeigt ruhiges Wasser, bei Frost Eisfarbe.
 - Die vier Kölner Gassenbrunnen und die drei Marktbrunnen teilen die Rathaustexturen und den Materialzustand. Beim Netzwechsel bleiben Entnahme, Eimer und Kollision am Ort. Siehe [Modelle](../architektur/modelle.md).
-- BR-5 ist für die spätere Eimerkette entschieden. Der Holzeimer am Seil schöpft, der Helfer füllt am Rand in den Löscheimer um. Haspel und Eimer sind derzeit statisch. Die vorhandene Gesundheitsmaßnahme ist davon getrennt.
+- BR-5 ist für die spätere Eimerkette entschieden. Der Holzeimer am Seil schöpft, der Helfer füllt am Rand in den Löscheimer um. In der Fassung vom 14.12. sind Haspel und Eimer noch statisch. Die vorhandene Gesundheitsmaßnahme ist davon getrennt.
 - Die Palette rendert das Vorschaubild beim ersten Aufklappen. Spiel- und Werkstattansicht im Klicktest prüfen.
+
+### Löschkette am Ursprungshaus, Teil 2 (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Besetzung | Die gespeicherten Plätze und die Quelle aus #633 und #636 gelten auch nach dem Laden. Beide Reihen zählen bis zu 25 Personen. Auf engen Wegen steht nur ein Schütter. Zwei bis vier Träger pendeln auf dem übrigen Weg. Freie Passanten helfen zuerst, Statisten ergänzen sie. | 15.12.2026 |
+| Bewegung | Spielminute und Bruchteil steuern Anmarsch, Übergaben, Schwall und Abbau. Die Arme der Nahfiguren folgen den Griffpunkten. Am Brunnen bewegt sich der feste Holzeimer am Seil und gießt am Rand um. Am Ufer schöpft der Helfer direkt. | 15.12.2026 |
+| Zoom | Nah und in Ego 30 cm Durchmesser, ab Zoom 50 außerhalb Ego 45 cm bei gleichem Handgriff. Die Fernstufe verwendet vorhandene VAT-Posen. Es kommen keine Clipplätze und keine Texturzeilen hinzu. | 15.12.2026 |
+| Prüfung | CPU-Tests unter `LoeschablaufTests`. Am Grafik-PC mit [Startoptionen](../STARTOPTIONEN.md) Griffkontakt, Schöpfen, Rücklauf, Abbau und Bildzeiten für bis zu 54 Helfer prüfen. | 15.12.2026 |
