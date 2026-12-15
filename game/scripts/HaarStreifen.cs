@@ -6,31 +6,37 @@ namespace Reichsgilde;
 internal static class HaarStreifen
 {
     internal enum Stufe { Editor, Nah, Fern }
-    internal readonly record struct Plan(int Schritt, int Punkte, float Breite);
+    internal readonly record struct Plan(int Schritt, int Punkte, float Breite, bool Silberring = false);
     internal static Plan Auswahl(string form, Stufe stufe)
     {
         bool fein = form is "f01" or "f02" or "f04" or "f05" or "f06" or "f10" or "m07"
             or "zwergin_paar" or "zwergin_lang";
         bool kurz = form is "m01" or "m05" or "m06" or "m08" or "zwergin_flaum";
-        return stufe switch
+        Plan plan = stufe switch
         {
             Stufe.Editor => new(1, fein ? 24 : kurz ? 10 : 16, 1),
             Stufe.Nah => new(4, fein ? 16 : kurz ? 6 : 10, 1.8f),
             _ => new(20, fein ? 8 : 5, 4)
         };
+        return plan with { Silberring = form == "zwergin_lang" };
     }
 
     internal sealed record Netz(Vector3[] Ort, Vector3[] Tangente, Vector2[] Kennung, int[] Index);
     private static Vector3 Ort(Vector4 v) => new(v.X, v.Y, v.Z);
 
     // Gekrümmte Abschnitte zuerst verfeinern. Auch in der Ferne bleiben Ansatz und Spitze erhalten.
-    private static void Unterteilen(ReadOnlySpan<Vector4> p, Span<int> teil, bool zopf)
+    private static void Unterteilen(ReadOnlySpan<Vector4> p, Span<int> teil, bool zopf, bool ring)
     {
         teil[0] = 0;
         teil[1] = zopf ? 5 : 31;
         teil[^1] = 31;
         if (zopf) teil[2] = 31;
-        for (int n = zopf ? 3 : 2; n < teil.Length; n++)
+        // Beide Ringränder und die Einschnürung auch in der Fernstufe behalten.
+        if (ring)
+        {
+            teil[2] = 27; teil[3] = 28; teil[4] = 29; teil[5] = 31;
+        }
+        for (int n = ring ? 6 : zopf ? 3 : 2; n < teil.Length; n++)
         {
             float max = -1;
             int neu = 0, platz = 0;
@@ -55,7 +61,7 @@ internal static class HaarStreifen
     {
         int n = p.Length / 32;
         if (n is < 1 or > 8192 || n * 32 != p.Length || plan.Punkte is < 3 or > 32 ||
-            plan.Schritt < 1 || zopfAb < 0 || zopfAb > n) throw new InvalidDataException("Streifenmaße");
+            plan.Schritt < 1 || (plan.Silberring && plan.Punkte < 6) || zopfAb < 0 || zopfAb > n) throw new InvalidDataException("Streifenmaße");
         int zahl = (n + plan.Schritt - 1) / plan.Schritt;
         int v = zahl * plan.Punkte * 2;
         var netz = new Netz(new Vector3[v], new Vector3[v], new Vector2[v], new int[zahl * (plan.Punkte - 1) * 6]);
@@ -64,7 +70,7 @@ internal static class HaarStreifen
         for (int g = 0; g < n; g += plan.Schritt)
         {
             var haar = p.Slice(g * 32, 32);
-            Unterteilen(haar, teil, g >= zopfAb);
+            Unterteilen(haar, teil, g >= zopfAb, plan.Silberring && g >= zopfAb);
             // Das Vorzeichen der Kennung wählt die Zopfkette. Null bleibt unbenutzt.
             int id = (paar && haar[0].X > 0 ? -1 : 1) * (g + 1);
             foreach (int j in teil)

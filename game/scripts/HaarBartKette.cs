@@ -21,9 +21,9 @@ internal readonly record struct HaarKapsel(Vector3 A, Vector3 B, float Radius)
     }
 
     // Kinn dreht mit dem Kopf, Hals und obere Brust bleiben unter dem Drehpunkt.
-    internal static void KinnHalsBrust(Span<HaarKapsel> aus, Quaternion drehung, Vector3 ort)
+    internal static void KinnHalsBrust(Span<HaarKapsel> aus, Quaternion drehung, Vector3 ort, Vector3 kinn = default)
     {
-        Vector3 Kinn(float x) => ort + Vector3.Transform(new Vector3(x, -.050f, .081f), drehung);
+        Vector3 Kinn(float x) => ort + Vector3.Transform(new Vector3(x, -.050f, .081f) + kinn, drehung);
         aus[0] = new(Kinn(-.022f), Kinn(.022f), .019f);
         aus[1] = new(ort + new Vector3(0, -.067f, .010f), ort + new Vector3(0, -.156f, .010f), .052f);
         aus[2] = new(ort + new Vector3(-.133f, -.221f, .012f), ort + new Vector3(.133f, -.221f, .012f), .078f);
@@ -76,6 +76,35 @@ internal sealed class HaarBartKette
             _ruhe[k] /= n;
             if (k > 0) _laenge[k] = Vector3.Distance(_ruhe[k - 1], _ruhe[k]);
         }
+    }
+
+    // Mittlere Bewegung der Aufhängung aus denselben Hautdreiecken wie im Bandshader.
+    // Einmal bei der Auswahl ausrechnen, pro Bild bleiben nur die 16 Formgewichte.
+    internal static Vector3[] Kinnformen(ReadOnlySpan<Vector4> anker, ReadOnlySpan<Vector4> netz, int ab)
+    {
+        int n = anker.Length / 2, nv = netz.Length / 17;
+        if (ab < 0 || ab >= n || nv == 0 || netz.Length != nv * 17) return [];
+        var summe = new float[nv];
+        for (int j = ab; j < n; j++)
+        {
+            var a = anker[2 * j];
+            var w = anker[2 * j + 1];
+            if ((uint)a.X >= nv || (uint)a.Y >= nv || (uint)a.Z >= nv) return [];
+            summe[(int)a.X] += 1 - w.X - w.Y;
+            summe[(int)a.Y] += w.X;
+            summe[(int)a.Z] += w.Y;
+        }
+        var formen = new Vector3[16];
+        for (int v = 0; v < nv; v++)
+        {
+            if (summe[v] == 0) continue;
+            for (int i = 0; i < formen.Length; i++)
+            {
+                var p = netz[(i + 1) * nv + v];
+                formen[i] += new Vector3(p.X, p.Y, p.Z) * (summe[v] / (n - ab));
+            }
+        }
+        return formen;
     }
 
     internal void Start(Quaternion q, Vector3 ort)

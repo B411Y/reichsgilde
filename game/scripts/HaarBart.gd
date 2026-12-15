@@ -141,6 +141,7 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 # Ankerbilds speichert Hautdreieck und baryzentrische Gewichte jeder Wurzel.
 var _bart_formen := PackedInt32Array()
 var _bart_gewichte := PackedFloat32Array()
+var _kinnnetz := PackedFloat32Array()
 
 func _zwergin_bauen() -> bool:
 	if _kopf_mi == null or _k27_formtex == null:
@@ -167,9 +168,12 @@ func _zwergin_bauen() -> bool:
 	if _bart_formen.size() != 16:
 		return false
 	_bart_gewichte.resize(16)
-	if not _band_bauen(String(_rezept["profil"]), tfx, anker, 0.00042 if kurz else 0.00067):
+	if not _band_bauen(String(_rezept["profil"]), tfx, anker, 0.00060 if kurz else 0.00067):
 		return false
-	_decal_mat.set_shader_parameter("staerke", 0.56 if kurz else 0.82)
+	if not _haare[0].call("KinnBinden", roh.to_float32_array(), _kinnnetz):
+		return false
+	_kinnnetz = PackedFloat32Array()
+	_decal_mat.set_shader_parameter("staerke", 0.76 if kurz else 0.82)
 	farbe_setzen(_farbe)
 	set_physics_process(false)
 	_bereit = true
@@ -184,7 +188,10 @@ func _bartformen_folgen() -> void:
 			_bart_gewichte[i] = wert
 			neu = true
 	if neu:
-		(_haar_mats[0] as ShaderMaterial).set_shader_parameter("formw", _bart_gewichte)
+		_haare[0].call("KinnSetzen", _bart_gewichte)
+
+func _band_material_setzen(mat: ShaderMaterial) -> void:
+	_haar_mats[0] = mat
 
 func _band_bauen(form: String, tfx: String, anker: ImageTexture, radius: float) -> bool:
 	var mat := ShaderMaterial.new()
@@ -489,6 +496,8 @@ func _kopfdaten_laden() -> void:
 			floats[o] = arr[v * 3]
 			floats[o + 1] = arr[v * 3 + 1]
 			floats[o + 2] = arr[v * 3 + 2]
+	if _daten.get("zwergin", false):
+		_kinnnetz = floats
 	_k27_formtex = ImageTexture.create_from_image(Image.create_from_data(nv, ns + 1, false, Image.FORMAT_RGBAF, floats.to_byte_array()))
 	_mund_nachfuehren()
 

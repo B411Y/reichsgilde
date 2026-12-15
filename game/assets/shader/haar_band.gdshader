@@ -12,6 +12,9 @@ uniform bool kinnanker = false;
 uniform sampler2D anker : filter_nearest;
 uniform sampler2D formtex : filter_nearest;
 uniform float formw[16];
+uniform vec3 kinnweg = vec3(0.0);
+uniform vec3 ring_mitte = vec3(0.0);
+uniform vec3 ring_achse = vec3(0.0);
 uniform int zopf_ab = 8192;
 uniform vec3 zopf_versatz[20];
 uniform vec4 kapsel_a[3];
@@ -60,15 +63,29 @@ void vertex() {
     float u = float(j) / 31.0;
     vec3 p = VERTEX;
     vec3 t = normalize(NORMAL);
-    if (kinnanker && j < (g >= zopf_ab ? 6 : 25)) {
+    bool flechte = g >= zopf_ab;
+    vec3 kinn = mat3(MODEL_MATRIX) * kinnweg;
+    if (kinnanker && !flechte && j >= 25) { p += kinn; }
+    if (kinnanker && j < (flechte ? 5 : 25)) {
         ivec3 ind = ivec3(texelFetch(anker, ivec2(0, g), 0).xyz);
         vec2 bc = texelFetch(anker, ivec2(1, g), 0).xy;
         vec3 d = hautdelta(ind.x) * (1.0 - bc.x - bc.y) + hautdelta(ind.y) * bc.x + hautdelta(ind.z) * bc.y;
-        p += mat3(MODEL_MATRIX) * d * (1.0 - smoothstep(1.0, g >= zopf_ab ? 6.0 : 25.0, float(j)));
+        // Vom individuellen Hautdreieck zum gemeinsamen Kettenansatz.
+        p += mix(mat3(MODEL_MATRIX) * d, kinn, smoothstep(1.0, flechte ? 5.0 : 25.0, float(j)));
     }
-    if (kopf_art == 4 && g >= zopf_ab && j > 5) {
-        p += verschiebung(j, UV.x < 0.0 ? 10 : 0);
-        p = huelle(p);
+    if (flechte && j >= 5 && (kinnanker || kopf_art == 4)) {
+        p += kopf_art == 4 ? verschiebung(j, UV.x < 0.0 ? 10 : 0) : kinn;
+        if (kopf_art == 4 && j > 5) { p = huelle(p); }
+        if (j >= 27 && j <= 29 && dot(ring_achse, ring_achse) > 0.5) {
+            // Die drei Querschnitte drehen mit dem Ring. Platz für die Bandbreite
+            // lassen, selbst in der vierfach breiten Fernstufe.
+            float mass = length(MODEL_MATRIX[0].xyz);
+            vec3 d = p - ring_mitte;
+            vec3 radial = d - ring_achse * dot(d, ring_achse);
+            float frei = (0.0050 - fiber_radius * breite * 0.36) * mass;
+            p = ring_mitte + ring_achse * (float(j - 28) * 0.0058 * mass)
+                + radial * min(1.0, frei / max(length(radial), 1e-9));
+        }
     }
     if ((kopf_art == 2 || kopf_art == 3) && u > spitzen_ab) {
         ivec2 groesse = textureSize(positions, 0);
