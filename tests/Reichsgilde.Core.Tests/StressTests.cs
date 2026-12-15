@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.Json.Nodes;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Dynastie;
@@ -680,10 +679,7 @@ static class StressTests
 
         ("Stress: alter Spielstand (Greybox 1406, Datenversion 55) lädt mit seinen Daten, läuft ein Jahr, speichert und lädt gleich – ohne Stress", () =>
         {
-            var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-                "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
-            using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-            var (sim, spieler) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
+            var (sim, spieler) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             Pruefe.Wahr(!sim.Wirtschaft!.Familien.HatStresswesen, "Daten 55 ohne Stress");
             JahrBeenden(sim);
             var zeitpunkt = new DateTime(2026, 11, 9, 12, 0, 0);

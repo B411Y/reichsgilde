@@ -134,7 +134,7 @@ static class BalancingTests
 
         ("Einwohner: Daten werden geprüft (nicht negativ, Bezug mindestens ein Haus)", () =>
         {
-            var json = File.ReadAllText(Datenpfad.Wirtschaft());
+            var json = Testdaten.WirtschaftJson;
             foreach (var (falsch, meldung) in new[]
                      {
                          ("\"stadt\": { \"einwohnerGrund\": -1, \"einwohnerJeHaus\": 25, \"bezugHaeuser\": 4 }", "nicht negativ"),
@@ -155,7 +155,7 @@ static class BalancingTests
                 Pruefe.Ungefaehr(0.5, d.Art(art).ErfahrungFaktor, 1e-12);
             foreach (var art in new[] { Betriebsart.Giesserei, Betriebsart.Wechselstube, Betriebsart.Kirche, Betriebsart.Mine, Betriebsart.Wachturm })
                 Pruefe.Ungefaehr(1, d.Art(art).ErfahrungFaktor, 1e-12);
-            var json = File.ReadAllText(Datenpfad.Wirtschaft()).Replace("\"ausbauKosten\": 2500, \"erfahrungFaktor\": 0.5 }", "\"ausbauKosten\": 2500, \"erfahrungFaktor\": 1.5 }");
+            var json = Testdaten.WirtschaftJson.Replace("\"ausbauKosten\": 2500, \"erfahrungFaktor\": 0.5 }", "\"ausbauKosten\": 2500, \"erfahrungFaktor\": 1.5 }");
             Pruefe.WirftMitMeldung(() => Wirtschaftsdaten.AusJson(json), "erfahrungFaktor muss zwischen 0 und 1 liegen");
         }),
 

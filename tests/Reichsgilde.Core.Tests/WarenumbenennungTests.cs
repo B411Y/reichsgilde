@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.RegularExpressions;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
@@ -14,14 +13,6 @@ using Reichsgilde.Core.Wirtschaft;
 
 static class WarenumbenennungTests
 {
-    static readonly Lazy<string> AlterStand = new(() =>
-    {
-        var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-            "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
-        using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-        return Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd());
-    });
-
     static int Anzahl(string text, string wort) => Regex.Matches(text, $@"\b{wort}\b").Count;
 
     static void Ticken(Simulation sim, int minuten)
@@ -42,7 +33,7 @@ static class WarenumbenennungTests
 
         ("Dolch statt Rapier: Ein alter Spielstand mit Rapieren lädt – Daten, Werkstätten, Lager, Markt, Karren und Chronik heißen danach Dolch", () =>
         {
-            var json = AlterStand.Value;
+            var json = Testdaten.Greybox1406.Value;
             Pruefe.Wahr(Anzahl(json, "Rapier") >= 15, $"Rapier im alten Spielstand: {Anzahl(json, "Rapier")}");
             var (sim, spieler) = Speicherung.Laden(json);
             var w = sim.Wirtschaft!;
@@ -65,7 +56,7 @@ static class WarenumbenennungTests
         ("Dolch statt Rapier und Meinungen (PR #231): Ein alter Spielstand mit Rapieren und Gunst lädt – beides wird umgerechnet", () =>
         {
             // Der alte Spielstand ist von vor PR #231: Ulrich Wendelstein hat Gunst 6 für Konto 1, Meinungen gibt es noch nicht.
-            var json = AlterStand.Value;
+            var json = Testdaten.Greybox1406.Value;
             var alt = System.Text.Json.Nodes.JsonNode.Parse(json)!["Wirtschaft"]!;
             Pruefe.Wahr(alt["Meinungen"] is null, "alter Spielstand ohne Meinungen");
             var gunst = alt["Rat"]!["Gunst"]!.AsArray().Single()!;
@@ -88,7 +79,7 @@ static class WarenumbenennungTests
         ("Dolch statt Rapier: Umbenannt geladen = nie umbenannt – derselbe Spielstand, Wurf für Wurf gleich weiter", () =>
         {
             // Bezug: der alte Spielstand, einmal geladen und mit „Dolch“ gespeichert. Daraus wieder ein „alter“ mit Rapieren.
-            var (sim, spieler) = Speicherung.Laden(AlterStand.Value);
+            var (sim, spieler) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             Ticken(sim, 120);
             var bezug = Speicherung.Speichern(sim, spieler, DateTime.UnixEpoch);
             Pruefe.Wahr(!bezug.Contains("\"Dolch\": \""), "kein Giftanschlag geplant (dessen Feld heißt „Dolch“)");

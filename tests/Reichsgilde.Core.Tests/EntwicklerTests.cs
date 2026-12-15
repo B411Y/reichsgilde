@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Dynastie;
 using Reichsgilde.Core.Entwickler;
@@ -16,14 +15,6 @@ static class EntwicklerTests
 {
     static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
     static readonly DateTime Zeitpunkt = new(2026, 10, 29, 12, 0, 0);
-
-    static readonly Lazy<string> AlterStand = new(() =>
-    {
-        var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-            "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
-        using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-        return Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd());
-    });
 
     /// <summary>Eine Partie mit eingeschalteten Entwickler-Optionen (<paramref name="erlaubt"/>), nach 300 Minuten (09:00).</summary>
     static (Simulation Sim, Konto Spieler) NeuePartie(bool erlaubt = true, int startwert = 1400)
@@ -53,15 +44,6 @@ static class EntwicklerTests
     static Familie Familie(Simulation sim, Konto konto) => sim.Wirtschaft!.Familien.Von(konto)!;
     static string Stand(Simulation sim, Konto? spieler = null) => Speicherung.Speichern(sim, spieler, Zeitpunkt);
 
-    static void GleicherStand(string a, string b)
-    {
-        if (a == b) return;
-        var za = a.Split('\n');
-        var zb = b.Split('\n');
-        var erste = Enumerable.Range(0, Math.Min(za.Length, zb.Length)).FirstOrDefault(i => za[i] != zb[i]);
-        throw new Exception($"Spielstände weichen ab, erste Abweichung in Zeile {erste + 1}:\n  {za[erste].Trim()}\n  {zb[erste].Trim()}");
-    }
-
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Entwickler: Gesperrt lehnt der Kern jeden Entwicklerbefehl ab und ändert nichts – auch Vorspulen nicht", () =>
@@ -72,7 +54,7 @@ static class EntwicklerTests
             Abgelehnt(sim, spieler, new EntwicklerTod(Familie(sim, spieler).Oberhaupt.Nummer), "gesperrt");
             Pruefe.Wahr(!sim.Vorspulen(10).Erfolg, "Vorspulen hätte gesperrt sein sollen.");
             Pruefe.Gleich(false, sim.MitEntwicklerhilfe);
-            GleicherStand(vorher, Stand(sim));
+            TestJson.Gleich(vorher, Stand(sim));
             // direkt an der Wirtschaft vorbei am Boten genauso
             Pruefe.Wahr(!sim.Wirtschaft!.Ausfuehren(spieler, new EntwicklerGulden(1000)).Erfolg, "Ausfuehren hätte gesperrt sein sollen.");
             // ohne Wirtschaft gibt es keine Erlaubnis
@@ -303,9 +285,9 @@ static class EntwicklerTests
             geladen.EntwicklerErlaubt = false;
             Pruefe.Gleich(true, Speicherung.Kopf(Stand(geladen, gs)).MitEntwicklerhilfe);
             // Ein alter Spielstand (Format 2) kennt beides nicht
-            var (alt, _) = Speicherung.Laden(AlterStand.Value);
+            var (alt, _) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             Pruefe.Gleich((false, false), (alt.MitEntwicklerhilfe, alt.EntwicklerErlaubt));
-            Pruefe.Gleich(false, Speicherung.Kopf(AlterStand.Value).MitEntwicklerhilfe);
+            Pruefe.Gleich(false, Speicherung.Kopf(Testdaten.Greybox1406.Value).MitEntwicklerhilfe);
         }),
 
         ("Entwickler: Kein Entwicklerbefehl und kein Vorspulen während der Ratssitzung – danach wieder", () =>
@@ -355,7 +337,7 @@ static class EntwicklerTests
             Abgelehnt(sim, spieler, new EntwicklerGeburt(Geschlecht.Frau, rivale.Inhaber), "nicht mehr im Spiel");
             Abgelehnt(sim, spieler, new EntwicklerHeirat(null, rivale.Inhaber), "nicht mehr im Spiel");
             Pruefe.Wahr(o.Lebt && o.Todesursache is null, "Die Ablehnung hat die Person verändert.");
-            GleicherStand(vorher, Stand(sim));
+            TestJson.Gleich(vorher, Stand(sim));
             Pruefe.Gleich(false, sim.MitEntwicklerhilfe);
             // Gulden gehen auch an ein bankrottes Haus
             Ok(sim, spieler, new EntwicklerGulden(100, rivale.Inhaber));
@@ -405,7 +387,7 @@ static class EntwicklerTests
             // Vorspulen rechnet genau wie Ticks
             var (b, _) = NeuePartie();
             while (b.Zeit.VergangeneMinuten < sim.Zeit.VergangeneMinuten) b.Tick();
-            GleicherStand(Stand(b), Stand(sim));
+            TestJson.Gleich(Stand(b), Stand(sim));
         }),
 
         ("Prüfsumme: gleich bei gleicher Partie, ohne Speicherzeit, Titel, Tempo, Spielerkonto und Warteschlange; anders nach einer Änderung", () =>
@@ -445,7 +427,7 @@ static class EntwicklerTests
                 Pruefe.Wahr(e.Zeilen.Count >= 2 + e.Betriebe.Count + e.Entscheidungen.Count, $"Zeilen fehlen bei {e.Haus}.");
                 Pruefe.Wahr(e.Zeilen[0].StartsWith(e.Haus, StringComparison.Ordinal), "Kopfzeile ohne Haus: " + e.Zeilen[0]);
             }
-            GleicherStand(vorher, Stand(sim));
+            TestJson.Gleich(vorher, Stand(sim));
         }),
 
         ("Befehlsprotokoll: Aufzeichnen und Abspielen mit Entwicklerbefehlen und Vorspulen ergibt denselben Spielstand", () =>
@@ -473,7 +455,7 @@ static class EntwicklerTests
             Pruefe.Gleich(10, protokoll.Befehle.Count);
             Pruefe.Wahr(sim.MitEntwicklerhilfe, "Kennzeichen fehlt.");
             var nachgerechnet = Befehlsprotokoll.AusJson(protokoll.AlsJson()).Abspielen();
-            GleicherStand(Stand(sim), Stand(nachgerechnet));
+            TestJson.Gleich(Stand(sim), Stand(nachgerechnet));
             Pruefe.Gleich(Zustandspruefsumme.Berechnen(sim), Zustandspruefsumme.Berechnen(nachgerechnet));
             // Gegenprobe: gesperrt abgespielt liefe es anders – die Sperre gehört darum in den Anfangszustand
             Pruefe.Wahr(protokoll.Anfangszustand.Contains("\"EntwicklerErlaubt\": true", StringComparison.Ordinal), "Die Sperre fehlt im Anfangszustand.");

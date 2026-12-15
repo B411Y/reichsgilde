@@ -28,16 +28,6 @@ static class BefehlsboteTests
 
     static string Stand(Simulation sim) => Speicherung.Speichern(sim, zeitpunkt: Zeitpunkt);
 
-    /// <summary>Vergleicht zwei Spielstände und nennt die erste abweichende Zeile.</summary>
-    static void GleicherStand(string a, string b)
-    {
-        if (a == b) return;
-        var za = a.Split('\n');
-        var zb = b.Split('\n');
-        var erste = Enumerable.Range(0, Math.Min(za.Length, zb.Length)).FirstOrDefault(i => za[i] != zb[i]);
-        throw new Exception($"Spielstände weichen ab, erste Abweichung in Zeile {erste + 1}:\n  {za[erste].Trim()}\n  {zb[erste].Trim()}");
-    }
-
     /// <summary>Ein Beispielwert für jeden Typ, den ein Befehl trägt (für den Test „jede Befehlsart“).</summary>
     static object? Beispiel(Type typ)
     {
@@ -73,7 +63,7 @@ static class BefehlsboteTests
             Ticken(a, 2000);
             Ticken(b, 2000);
             Pruefe.Gleich(1, aufrufe);
-            GleicherStand(Stand(b), Stand(a));
+            TestJson.Gleich(Stand(b), Stand(a));
         }),
 
         ("Befehlsbote: Ziel-Tick in der Zukunft wirkt am Anfang dieses Ticks – wie ein Befehl nach so vielen Ticks", () =>
@@ -100,7 +90,7 @@ static class BefehlsboteTests
             Ticken(b, 1);
             Ticken(a, 1500);
             Ticken(b, 1500);
-            GleicherStand(Stand(b), Stand(a));
+            TestJson.Gleich(Stand(b), Stand(a));
         }),
 
         ("Befehlsbote: Reihenfolge im selben Tick – Ziel-Tick, dann Haus, dann laufende Nummer", () =>
@@ -187,7 +177,7 @@ static class BefehlsboteTests
             Ticken(geladen, 1200);
             Pruefe.Gleich(0, geladen.Bote.Warteschlange.Count);
             Pruefe.Gleich(true, Werkstatt(geladen, geladenerSpieler!).Waechter);
-            GleicherStand(Speicherung.Speichern(sim, spieler, Zeitpunkt), Speicherung.Speichern(geladen, geladenerSpieler, Zeitpunkt));
+            TestJson.Gleich(Speicherung.Speichern(sim, spieler, Zeitpunkt), Speicherung.Speichern(geladen, geladenerSpieler, Zeitpunkt));
         }),
 
         ("Befehlsbote: Spielstand ohne Warteschlange (leer oder alt) – kein Feld, leere Schlange", () =>
@@ -265,10 +255,10 @@ static class BefehlsboteTests
             Pruefe.Wahr(sim.Zeit.Jahr == 1401, "Die Aufzeichnung sollte über den Jahreswechsel gehen.");
 
             var nachgerechnet = protokoll.Abspielen();
-            GleicherStand(Stand(sim), Stand(nachgerechnet));
+            TestJson.Gleich(Stand(sim), Stand(nachgerechnet));
             // auch nach dem Weg über den JSON-Text
             var gelesen = Befehlsprotokoll.AusJson(protokoll.AlsJson());
-            GleicherStand(Stand(sim), Stand(gelesen.Abspielen()));
+            TestJson.Gleich(Stand(sim), Stand(gelesen.Abspielen()));
             Pruefe.Gleich(protokoll.AlsJson(), gelesen.AlsJson());
         }),
 
@@ -283,7 +273,7 @@ static class BefehlsboteTests
             var protokoll = sim.Bote.AufzeichnungBeenden();
             Pruefe.Gleich(1, sim.Bote.Warteschlange.Count);
             Pruefe.Gleich(protokoll.Endtick, sim.Bote.Warteschlange[0].ZielTick);
-            GleicherStand(Stand(sim), Stand(protokoll.Abspielen()));
+            TestJson.Gleich(Stand(sim), Stand(protokoll.Abspielen()));
         }),
 
         ("Befehlsprotokoll: Über die Ratssitzung bleibt es vollständig – die Stimme aus der Stimmrunde wartet ihren Tick ab, das Abspielen stimmt", () =>
@@ -309,7 +299,7 @@ static class BefehlsboteTests
             Pruefe.Gleich((bool?)false, w.Rat.LetzteRatssitzung!.Abgehalten.Single(p => p.Thema == Reichsgilde.Core.Politik.Sitzungsthema.Statut).Stimmen.Single(x => x.Haus == spieler).Ja);
             var protokoll = sim.Bote.AufzeichnungBeenden();
             Pruefe.Wahr(protokoll.IstVollstaendig, "Die Sitzung braucht keine Schritte außer Befehlen: " + protokoll.Luecke);
-            GleicherStand(Stand(sim), Stand(protokoll.Abspielen()));
+            TestJson.Gleich(Stand(sim), Stand(protokoll.Abspielen()));
         }),
         ("Befehlsbote: Während eines Ticks wirkt nichts sofort – der Befehl wartet auf den nächsten Tick, das Abspielen stimmt", () =>
         {
@@ -339,7 +329,7 @@ static class BefehlsboteTests
             Pruefe.Gleich(0, sim.Bote.Warteschlange.Count);
             var protokoll = sim.Bote.AufzeichnungBeenden();
             Pruefe.Wahr(protokoll.Befehle.All(e => !e.Sofort), "Im Tick eingereiht ist nie sofort.");
-            GleicherStand(Stand(sim), Stand(protokoll.Abspielen()));
+            TestJson.Gleich(Stand(sim), Stand(protokoll.Abspielen()));
         }),
 
         ("Befehlsbote: Ein wartender Befehl für den Tick nach dem Jahreswechsel wirkt nach der Ratssitzung, nicht in ihr", () =>
@@ -383,7 +373,7 @@ static class BefehlsboteTests
             Pruefe.Wahr(nachher.Erfolg, nachher.Meldung);
             var protokoll = sim.Bote.AufzeichnungBeenden();
             Pruefe.Wahr(protokoll.IstVollstaendig, "Die Siegbedingung rechnet jede Partie selbst nach: " + protokoll.Luecke);
-            GleicherStand(Stand(sim), Stand(protokoll.Abspielen()));
+            TestJson.Gleich(Stand(sim), Stand(protokoll.Abspielen()));
 
             var (zweite, spieler2) = NeuePartie();
             Ticken(zweite, 10);
@@ -448,7 +438,7 @@ static class BefehlsboteTests
             Pruefe.Gleich(sim.Zeit.VergangeneMinuten + 1, sim.Bote.Warteschlange[0].ZielTick); // Tick +1, dann + Verzögerung 1
             Ticken(sim, 2);
             Pruefe.Gleich("0s,1s,2s,3w,4w", string.Join(",", reihe));
-            GleicherStand(Stand(sim), Stand(sim.Bote.AufzeichnungBeenden().Abspielen()));
+            TestJson.Gleich(Stand(sim), Stand(sim.Bote.AufzeichnungBeenden().Abspielen()));
         }),
 
         ("Befehlsbote: Reihenfolge im Tick – sofortige vor wartenden, dann Haus vor Nummer (auch beim Abspielen)", () =>

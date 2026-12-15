@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Compression;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Reichsgilde;
@@ -103,9 +102,6 @@ static class MeldungTests
     static bool NeuAngesagt(Meldung m) =>
         m.Text.StartsWith("Blitzschlag! ", StringComparison.Ordinal) || m.Text.StartsWith("Funkenflug! ", StringComparison.Ordinal)
         || m.Text.Contains(" ist bankrott!", StringComparison.Ordinal) || m.Text.Contains(" ist erloschen", StringComparison.Ordinal);
-
-    static string Spielstandordner() => Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-        "tests", "Reichsgilde.Core.Tests", "Spielstaende");
 
     static readonly DateTime Zeitpunkt = new(2026, 11, 6, 12, 0, 0);
 
@@ -260,8 +256,7 @@ static class MeldungTests
             Pruefe.Wahr(ohne.Wirtschaft.Meldungsverlauf.All(m => m.Minute == ohne.Zeit.VergangeneMinuten - 1 || m.Minute == ohne.Zeit.VergangeneMinuten), "nur Neues");
 
             // Alter Spielstand (Format 2, Datenversion 55): lädt ohne Verlauf, danach füllt er sich
-            using var gz = new GZipStream(File.OpenRead(Path.Combine(Spielstandordner(), "format2-greybox-herbst1406.json.gz")), CompressionMode.Decompress);
-            var (alt, _) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
+            var (alt, _) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             Pruefe.Gleich(0, alt.Wirtschaft!.Meldungsverlauf.Count);
             TicksBisJahr(alt);
             Pruefe.Wahr(alt.Wirtschaft.Meldungsverlauf.Count > 0, "nach einem Jahr gibt es Meldungen");

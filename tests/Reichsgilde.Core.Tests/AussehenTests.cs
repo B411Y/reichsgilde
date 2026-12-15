@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.Json.Nodes;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Dynastie;
@@ -33,14 +32,6 @@ static class AussehenTests
 
     static Person Elternteil(int nummer, Volk volk, Geschlecht g, Aussehen a) =>
         new(nummer, "Test", "Muster", volk, g, 1380) { Aussehen = a };
-
-    static string AlterStand()
-    {
-        var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-            "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
-        using var gz = new GZipStream(File.OpenRead(datei), CompressionMode.Decompress);
-        return Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd());
-    }
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
@@ -211,7 +202,7 @@ static class AussehenTests
 
         ("Aussehen: Ein alter Spielstand ohne Aussehen lädt – festes Aussehen aus Nummer und Volk, die Würfe der Partie bleiben", () =>
         {
-            var json = AlterStand();
+            var json = Testdaten.Greybox1406.Value;
             var alt = JsonNode.Parse(json)!.AsObject();
             var altFamilien = alt["Wirtschaft"]!["Familien"]!;
             Pruefe.Wahr(altFamilien["Personen"]!.AsArray().All(p => p!["Gesicht"] is null), "Der alte Spielstand hat schon Aussehen");
