@@ -25,6 +25,21 @@ public partial class Stadtansicht
             uniform sampler2DArray normale : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
             uniform sampler2DArray orm : filter_linear_mipmap_anisotropic, repeat_enable;
             uniform bool winter = false;
+            // Nah- und Fernmodell aus tools/modelle/ziehbrunnen.py haben dieselben
+            // Lagegrenzen. Nur der Kübel um (0, 0.116) und das freie Seil bewegen sich.
+            instance uniform vec3 hub = vec3(0.0);
+            void vertex() {
+                if (VERTEX.y > 0.80 && VERTEX.y < 1.37 && length(VERTEX.xz - vec2(0.0, 0.116)) < 0.21) {
+                    vec3 mitte = vec3(0.0, 1.13, 0.116);
+                    float c = cos(hub.z);
+                    float s = sin(hub.z);
+                    mat2 kippen = mat2(vec2(c, s), vec2(-s, c));
+                    VERTEX.yz = mitte.yz + kippen * (VERTEX.yz - mitte.yz) + hub.xy;
+                    NORMAL.yz = kippen * NORMAL.yz;
+                    TANGENT.yz = kippen * TANGENT.yz;
+                    BINORMAL.yz = kippen * BINORMAL.yz;
+                }
+            }
             void fragment() {
                 vec3 uvw = vec3(UV, 0.0);
                 vec3 detail = texture(orm, uvw).rgb;
