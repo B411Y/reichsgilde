@@ -1687,4 +1687,6 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Dachkanten | Im Modell der geraden Füllhäuser sind bei der ursprünglichen Streckung beide Seiten bis zur Parzellengrenze belegt. Ein Zentimeter Abstand je Seite trennt die Traufen auch bei gerundeten Weltkoordinaten. | 15.12.2026 |
-| Fotoproben | Zeilenprobe 6 gegen die vorhandenen Gebäude und die vier Giebel untereinander prüfen. Die künstliche Zeile hat eine eigene Vorderlinie. Separat die zusätzliche Belegung aller Kulissen mit `--fuelltest=1` prüfen. | 15.12.2026 |
+| Fotoproben | Zeilenprobe 6 gegen die vorhandenen Gebäude und die vier Giebel untereinander prüfen. Der Wunschort ist der Ausgangspunkt für die Suche nach einer freien 24-m-Front an einer echten Straße. Ohne Platz entfällt die Probe mit Warnung. Separat die zusätzliche Belegung aller Kulissen mit `--fuelltest=1` prüfen. | 15.12.2026 |
+| Türseite | An der rechtwinkligen Ecke zählt der nähere Straßenrand ab Parzellenmitte. Bei gleichem Abstand entscheidet die feste Parzellenwahl. Für den Test zählen die gedrehten Schwellen und die Geometrie aller vier Giebelvarianten. | 15.12.2026 |
+| Strohgiebel | Das Füllhaus `f_g6_stroh` hat zwei sichtbare Türen gegenüber. Bei freier Rückseite in der Zeile bekommt der Platz ein Strohhaus mit nur einer Tür zur Straße. Die Wahl der Füllplätze im Kern bleibt gleich. | 15.12.2026 |

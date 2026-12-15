@@ -37,7 +37,7 @@
   {"name": "Weg zur Fähre", "klasse": "feldweg", "linie": [[-130, 46], [-130, 97], [-130, 113]], "gefahr": 1, "breite": 3},
   {"name": "Weg nach Süden", "klasse": "feldweg", "linie": [[-130, 137], [-130, 200], [-150, 280], [-160, 440]], "gefahr": 1, "breite": 3, "kurve": "glatt"},
   {"name": "Weg zum Hafen", "klasse": "feldweg", "linie": [[-130, 97], [-90, 97]], "gefahr": 1, "breite": 3},
-  {"name": "Domweg", "klasse": "fussweg", "linie": [[-21, 26], [-21, 42]], "gefahr": 1, "breite": 2}
+  {"name": "Domweg", "klasse": "fussweg", "linie": [[-21, 26], [-21, 42]], "gefahr": 1, "breite": 2, "belag": [{"von": 0, "stufe": "pflaster"}]}
  ],
  "bauzonen": [
   {

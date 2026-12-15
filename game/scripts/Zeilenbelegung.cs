@@ -12,7 +12,7 @@ namespace Reichsgilde;
 /// steht und ob links und rechts ein Nachbar Kante an Kante anschließt. Die Lage rechnet der Kern, hier wird nichts verschoben.
 ///
 ///   • Modul: das größte Giebelhaus, das auf das Stück passt (4, 6, 8 m), bündig am linken Rand von der Straße aus; eine ganze Eckparzelle
-///     trägt ein ganz normales Giebelhaus (8 m), dessen Giebel zufällig (fest aus der Parzelle) zur eigenen Straße oder zum Querweg zeigt. Stücke unter 4 m bleiben leer.
+///     trägt ein ganz normales Giebelhaus (8 m), dessen Eingang zur näheren der beiden Straßen zeigt. Stücke unter 4 m bleiben leer.
 ///   • Nachbar: ein anderes Haus (Zeilenhaus oder Grundstück) berührt die Seite – geprüft in halber Tiefe 0,4 m neben der Wand. So schließen
 ///     auch das Haus an der Ecke und das erste Haus der Querstraße und die Neubauten der Spieler (eigene Modelle) als Glied der Zeile an.
 ///   • Volk: ein Einwohnerhaus nach seinen Bewohnern; eine Kulisse nach der Völkermischung der Einwohner (Gewichte), fest aus Parzelle und
@@ -98,16 +98,15 @@ public static class Zeilenbelegung
                     var eckGiebel = 0;
                     if (ecke)
                     {
-                        // Ecke: ein ganz normales Giebelhaus (8 × 8 m); sein Giebel zeigt je Parzelle fest, aber zufällig zur eigenen Straße oder zum Querweg
+                        // Ecke: ein ganz normales Giebelhaus (8 × 8 m); sein Giebel zeigt zur näheren Straße
                         // (dann ist der Rahmen um 90° gedreht: Vorderseite am Querweg, Grundfläche bleibt dieselbe).
                         // Der Querweg liegt von der Straße aus rechts, wenn er am Ende der Parzelle liegt und die Häuser links stehen (sonst umgekehrt).
-                        var querRechts = Fuellhausplan.QuerwegAmEnde(p, a.Weg, wege, v) == links;
-                        if (Zeilenplan.Streuwert(p.Kennung + "|eckgiebel") % 2 == 0) eckGiebel = 1;
-                        else
+                        if (Querfront(p, ex, ez, wege, v) is { } querRechts)
                         {
                             eckGiebel = 2;
                             (ox, oz, ex, ez, tx, tz) = Zeilenplan.EckeGedreht(ox, oz, ex, ez, tx, tz, mb, querRechts);
                         }
+                        else eckGiebel = 1;
                     }
                     roh.Add((new Haus(a.Kennung, "", modul, ox, oz, ex, ez, tx, tz, mb, false, false, eckGiebel,
                         s.Art == Art.Einwohnerhaus ? s.Haus : 0, p.Kennung, s.Von, a.Zeile, s.Volk is not null), s, p));
@@ -146,6 +145,12 @@ public static class Zeilenbelegung
             var mitteT = Zeilenplan.Tiefe / 2;
             var links = Beruehrt(k, h.Ox - h.Ex * 0.4 + h.Tx * mitteT, h.Oz - h.Ez * 0.4 + h.Tz * mitteT);
             var rechts = Beruehrt(k, h.Ox + h.Ex * (h.Breite + 0.4) + h.Tx * mitteT, h.Oz + h.Ez * (h.Breite + 0.4) + h.Tz * mitteT);
+            // Der Strohgiebel mit zwei gleichwertigen Außentüren bleibt für Einzelhäuser
+            // und geschlossene Höfe. In der Zeile mit freiem Rücken nur eine Straßentür.
+            if (h.Zeile && h.Modul == "f_g6_stroh" &&
+                !Beruehrt(k, h.Ox + h.Ex * h.Breite / 2 + h.Tx * (h.TiefeWirksam + 1),
+                             h.Oz + h.Ez * h.Breite / 2 + h.Tz * (h.TiefeWirksam + 1)))
+                h = h with { Modul = h.Breite <= 6 ? "f_g4_stroh" : "f_t6_stroh" };
             roh[k] = roh[k] with { H = h with { NachbarLinks = links, NachbarRechts = rechts } };
         }
 
@@ -161,6 +166,34 @@ public static class Zeilenbelegung
             aus.Add(h with { Satz = satz });
         }
         return aus;
+    }
+
+    // Vom Mittelpunkt der quadratischen Parzelle zu den Straßenrändern messen.
+    // Eine Messung erst ab dem gedrehten Giebel würde die getroffene Wahl bevorzugen.
+    static bool? Querfront(Parzelle p, double ex, double ez, IReadOnlyList<Kartenweg> wege, Frontvorgaben v)
+    {
+        double vorne = double.PositiveInfinity, quer = double.PositiveInfinity;
+        bool rechts = false;
+        foreach (var w in wege)
+        {
+            if (!Frontvorgaben.HatFront(w.Klasse) || w.Verlauf.Count < 2) continue;
+            var (stelle, abstand) = Wegbelag.Projektion(w.Verlauf, p.X, p.Z);
+            var ort = Wegbelag.Punkt(w.Verlauf, stelle);
+            var (x, z) = (ort.X - p.X, ort.Z - p.Z);
+            var rand = abstand - w.BreiteWirksam / 2;
+            var tiefe = x * p.Tx + z * p.Tz;
+            if (Math.Abs(tiefe) <= abstand * v.EckeKosinus)
+            {
+                if (rand >= quer) continue;
+                quer = rand;
+                rechts = x * ex + z * ez > 0;
+            }
+            else if (tiefe < 0) vorne = Math.Min(vorne, rand);
+        }
+        // Nur bei zwei gleich nahen Fronten entscheidet weiterhin die feste Parzellenwahl.
+        if (quer < vorne - 1e-6 ||
+            (Math.Abs(quer - vorne) <= 1e-6 && Zeilenplan.Streuwert(p.Kennung + "|eckgiebel") % 2 != 0)) return rechts;
+        return null;
     }
 
     /// <summary>

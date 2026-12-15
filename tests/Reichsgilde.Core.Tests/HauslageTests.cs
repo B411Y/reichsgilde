@@ -14,7 +14,24 @@ static class HauslageTests
     public static IEnumerable<(string, Action)> Alle()
     {
         yield return ("Neubau – alle Wohnformen und Werkstätten passen samt Gerüst hinter den gemeinsamen Vorplatz", Modelle);
-        yield return ("Köln – Zeilenprobe 6 und Fülltest stehen frei und haben einen Eingang vorn", () =>
+        yield return ("Straßenfront – Feldweg und Trampelpfad ersetzen keine Gasse, ein gepflasterter Zugang zählt", () =>
+        {
+            var haus = new Rechteck(0, 0, 1, 0, 0, -1, 6, 8);
+            int Fehler(Wegklasse klasse, bool pflaster = false)
+            {
+                var karte = new Stadtkarte();
+                karte.Wege.Add(new Kartenweg { Klasse = klasse, Breite = 2, Linie = new() { new[] { 0d, 2d }, new[] { 6d, 2d } },
+                    Belag = pflaster ? new() { new() { Stufe = Belagstufe.Pflaster } } : null });
+                var befund = new Befund(new(), new());
+                Strasse("Testhaus", haus, 0, karte, befund, 3);
+                return befund.Tueren.Count;
+            }
+            Pruefe.Gleich(1, Fehler(Wegklasse.Feldweg));
+            Pruefe.Gleich(1, Fehler(Wegklasse.Fussweg));
+            Pruefe.Gleich(0, Fehler(Wegklasse.Fussweg, true));
+            Pruefe.Gleich(0, Fehler(Wegklasse.Gasse));
+        });
+        yield return ("Köln – Zeilenprobe 6 und Fülltest stehen frei und haben einen Eingang zur Straße", () =>
         {
             var foto = Pruefen("koeln", fotoprobe: true);
             Leer(foto.Schnitte.Concat(foto.Tueren).ToList());
@@ -67,8 +84,12 @@ static class HauslageTests
         var daten = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
         var pfad = Datenpfad.Karte(name);
         var karte = Stadtkarte.AusDatei(pfad);
-        var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
-            daten, new NeuePartie(Rivalen: Math.Min(7, Kartenhaeuser.Anzahl(File.ReadAllText(pfad)))), karte: karte);
+        // Die Bilder vom PC entstanden beim Direktstart ohne Menü (Hauptszene, drei Rivalen).
+        var startpartie = fotoprobe ? new NeuePartie(Beruf: "Schmied", Rivalen: 3)
+            : new NeuePartie(Rivalen: Math.Min(7, Kartenhaeuser.Anzahl(File.ReadAllText(pfad))));
+        var einstellungen = fotoprobe ? Partieeinstellungen.Standard with { KarrenSelbstFahren = true }
+            : Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos };
+        var (sim, _) = Partieaufbau.Erstellen(einstellungen, daten, startpartie, karte: karte);
         sim.Tick();
         var w = sim.Wirtschaft!;
         var b = w.Bauen;
@@ -90,8 +111,8 @@ static class HauslageTests
         var grund = b.Grundstuecke.Where(g => g.Zustand != Bauzustand.Bauplatz).ToList();
         var flaechen = grund.Select(g => g.Front ?? Rechteck.Von(g.Grundriss)).ToList();
         var fuell = b.FuellhaeuserJetzt();
-        List<Zeilenbelegung.Haus> Plan(Zeilenbelegung.Mischung m) =>
-            Zeilenbelegung.Planen(f, stuecke, flaechen, karte.Wege, m, b.Zeilendaten!.Vorgaben(), fuell);
+        List<Zeilenbelegung.Haus> Plan(Zeilenbelegung.Mischung m, bool alleKulissen = false) =>
+            Zeilenbelegung.Planen(f, stuecke, flaechen, karte.Wege, m, b.Zeilendaten!.Vorgaben(), fuell, alleKulissen);
         var plan = Plan(Zeilenbelegung.MischungFuer(gewichte, Plan(new(gewichte, 0))));
         var befund = new Befund(new(), new());
         var modelle = new Dictionary<string, Hausmodell>(StringComparer.Ordinal);
@@ -109,7 +130,8 @@ static class HauslageTests
             if (g.Katalog is "markt" or "ziehbrunnen") continue;
             // Die +Z-Front eines Hofes ist sein Zugang. Anker_Tuer kann im Hof liegen (z. B. Stollen).
             m.Anker("Anker_Tuer");
-            Strasse(g.Kennung, r, 0, karte, befund);
+            // Das Hafenbecken hat einen landseitigen Karrenanschluss, auch außerhalb der Stadt.
+            Strasse(g.Kennung, r, 0, karte, befund, hafen: g.Katalog == "hafenplatz");
         }
 
         var bauten = new List<Bau>(fest);
@@ -148,18 +170,22 @@ static class HauslageTests
 
         if (fotoprobe)
         {
-            // Der PC-Fund bei (−38 | 25) mischt eine zusätzliche Probezeile mit den echten Häusern.
+            var mitFuelltest = new List<Bau>(bauten);
+            var direkt = Plan(Zeilenbelegung.MischungFuer(gewichte, Plan(new(gewichte, 0), true)), true);
+            Zeilen(direkt, mitFuelltest);
+            Vergleichen(mitFuelltest, "Direktstart mit Fülltest", befund);
+
+            // Die Kamera steht bei (−38 | 25), der Standardwunsch der Zeilenprobe bei (−38 | 22).
             // Ein freier Ort allein genügt nicht. Alle vier Dächer werden gegeneinander und gegen die Stadt geprüft.
-            var ort = Hauslage.Probenort(karte, b, (-38, 25), Zeilenplan.StrohprobeFlaeche, new())
+            var ort = Hauslage.Probenfront(karte, b, (-38, 22), new())
                 ?? throw new InvalidOperationException("Kein Platz für Zeilenprobe 6");
-            var probe = Zeilenplan.Strohprobe(ort.X, ort.Z, "mensch_s1");
+            var probe = Zeilenplan.Strohprobe(ort, "mensch_s1");
             var lagen = Zeilenplan.Planen(probe.Linie, true, probe.Haeuser, out var gestellt);
             Pruefe.Gleich(4, gestellt);
             var haeuser = lagen.Where(l => l.Parzelle >= 0 && Zeilenplan.Breite(l.Modul) > 0).ToList();
             Pruefe.Gleich(4, haeuser.Count);
             foreach (var l in haeuser)
             {
-                Pruefe.Wahr(l.Tx == 0 && l.Tz == -1 && l.Oz == probe.Linie[0].Z, "Probe muss zur eigenen Vorderlinie zeigen");
                 var teile = lagen.Where(t => t.Parzelle == l.Parzelle);
                 Giebel($"Probe {l.Parzelle}", new(l.Ox, l.Oz, l.Ex, l.Ez, l.Tx, l.Tz, l.Breite, Zeilenplan.Tiefe),
                     l.Satz, l.Modul, teile, bauten, null);
@@ -210,10 +236,12 @@ static class HauslageTests
 
         void Zeilen(List<Zeilenbelegung.Haus> haeuser, List<Bau> ziel)
         {
+            static Rechteck Platz(Zeilenbelegung.Haus h) =>
+                new(h.Ox, h.Oz, h.Ex, h.Ez, h.Tx, h.Tz, h.Breite, h.TiefeWirksam);
             foreach (var h in haeuser)
             {
                 var ort = $"{h.Parzelle} {h.Modul} {h.Satz}";
-                var r = new Rechteck(h.Ox, h.Oz, h.Ex, h.Ez, h.Tx, h.Tz, h.Breite, h.TiefeWirksam);
+                var r = Platz(h);
                 if (Fuellhaeuser.Von(h.Modul) is { } art)
                 {
                     var lage = Hauslage.Fuellhaus(art, r.Breite, r.Tiefe);
@@ -231,13 +259,24 @@ static class HauslageTests
                     ImPlatz(ort, r, dach, Fuellhaeuser.IstEckL(h.Modul) ? 0 : 0.01);
                     ziel.Add(new(ort, dach));
                     if (links) r = new(r.Ax, r.Az, r.Tx, r.Tz, r.Rx, r.Rz, r.Tiefe, r.Breite);
+                    Strasse(ort, r, links ? x : -z, karte, befund, links ? -z : x);
+                    // Bildprüfung Trankgasse: Bei freiem Rücken und passender Alternative
+                    // soll auch von der Wiese aus kein zweiter Haupteingang zu sehen sein.
+                    if (h.Zeile && art.Stroh && !links && m.HatAnker("Tuer_" + h.Modul[2..] + "_2"))
+                    {
+                        var hinten = r.Punkt(r.Breite / 2, r.Tiefe + 1);
+                        var grundstueck = ziel != fest && flaechen.Any(fl => Innen(fl, hinten));
+                        if (!grundstueck && !haeuser.Any(n => n != h && Innen(Platz(n), hinten)))
+                            befund.Tueren.Add(ort + " – zweite Strohtür zur freien Rückseite");
+                    }
                 }
                 else
                 {
                     var teile = Zeilenplan.Glied(h.Satz, h.Modul, 0, 0, 1, 0, 0, -1, 0, h.NachbarLinks, h.NachbarRechts);
                     Giebel(ort, r, h.Satz, h.Modul, teile, ziel, h.Parzelle);
                 }
-                Strasse(ort, r, 0, karte, befund);
+                if (h.EckGiebel != 0 && !Fuellhaeuser.Ist(h.Modul))
+                    Strasse(ort, r, r.Tiefe / 2, karte, befund, r.Breite / 2);
             }
         }
 
@@ -258,6 +297,7 @@ static class HauslageTests
             {
                 var tuer = m.Anker("Tuer_" + modul + suffix);
                 var (x, z) = lage.Punkt(tuer.X, tuer.Z);
+                Strasse(ort + suffix, r, -z, karte, befund, x, 0.48 * lage.Xx);
                 if (Math.Abs(tuer.Z) > 0.001 || x < 0 || x > r.Breite || -z >= r.Tiefe / 2 || lage.Zz <= 0)
                     befund.Tueren.Add(ort + suffix);
             }
@@ -276,6 +316,10 @@ static class HauslageTests
                 befund.Schnitte.Add($"{ort} – Platzgrenze oder Seitenabstand verletzt bei ({r.Ax:F2} | {r.Az:F2})");
         }
     }
+
+    static bool Innen(Rechteck r, (double X, double Z) p) =>
+        Math.Abs((p.X - r.X) * r.Rx + (p.Z - r.Z) * r.Rz) < r.Breite / 2 &&
+        Math.Abs((p.X - r.X) * r.Tx + (p.Z - r.Z) * r.Tz) < r.Tiefe / 2;
 
     static void Tuer(string ort, Hauslage lage, Vector3 normal, bool links, Befund befund)
     {
@@ -308,14 +352,18 @@ static class HauslageTests
                     befund.Schnitte.Add($"{stand} – {Ort(alle[i])} × {Ort(alle[j])}");
     }
 
-    // Kürzestes Lot ab Fassadenmitte, einschließlich Endpunkten von Stichwegen.
-    static void Strasse(string ort, Rechteck r, double vorplatz, Stadtkarte karte, Befund befund)
+    // Abstand zum Fahrbahnrand, nicht zur Achse. Bei zwei gleich nahen Straßen
+    // genügt eine passende. Für Zeilen gilt die Schwelle jeder Variante.
+    // Am quadratischen Eckhaus wird zusätzlich unabhängig von der Drehung ab Mitte gemessen.
+    static void Strasse(string ort, Rechteck r, double vorplatz, Stadtkarte karte, Befund befund, double? schwelle = null, double halbeTuer = 0, bool hafen = false)
     {
-        var (x, z) = r.Punkt(r.Breite / 2, vorplatz);
+        var (x, z) = r.Punkt(schwelle ?? r.Breite / 2, vorplatz);
         var best = double.PositiveInfinity;
         var passt = false;
         string weg = "";
-        foreach (var w in karte.Wege)
+        foreach (var w in karte.Wege.Where(w => hafen ? w.IstKarrenstrasse :
+                     Frontvorgaben.HatFront(w.Klasse) || (w.Klasse == Wegklasse.Fussweg && w.Belag is not null &&
+                     Wegbelag.StufeBei(w.Klasse, w.Laenge, w.Belag, Wegbelag.Projektion(w.Verlauf, x, z).Stelle).Stufe == Belagstufe.Pflaster)))
             for (int i = 1; i < w.Verlauf.Count; i++)
             {
                 var a = w.Verlauf[i - 1];
@@ -324,16 +372,18 @@ static class HauslageTests
                 var q = dx * dx + dz * dz;
                 var t = q == 0 ? 0 : Math.Clamp(((x - a[0]) * dx + (z - a[1]) * dz) / q, 0, 1);
                 var (u, v) = (a[0] + t * dx - x, a[1] + t * dz - z);
-                var d = u * u + v * v;
-                if (d >= best) continue;
+                var d = Math.Sqrt(u * u + v * v) - w.BreiteWirksam / 2;
+                if (d > best + 1e-5 || (passt && d >= best - 1e-5)) continue;
                 best = d;
                 weg = w.Name;
                 var vor = -r.Tx * u - r.Tz * v;
                 var quer = Math.Abs(r.Rx * u + r.Rz * v);
                 // Auch wenn ein Wegende knapp in den Hof reicht, muss die Fahrbahn die
                 // Vorderseite erreichen. Ein Weg hinter dem Haus genügt nie.
-                passt = vor + w.BreiteWirksam / 2 > 0 && quer <= r.Breite / 2 + w.BreiteWirksam / 2;
+                passt = schwelle.HasValue
+                    ? vor > 0 && quer <= w.BreiteWirksam / 2 + halbeTuer && d <= vorplatz + 1
+                    : vor + w.BreiteWirksam / 2 > 0 && quer <= r.Breite / 2 + w.BreiteWirksam / 2;
             }
-        if (!passt) befund.Tueren.Add($"{ort} ({x:F2} | {z:F2}) – nächster Weg {weg}");
+        if (!passt) befund.Tueren.Add($"{ort} ({x:F2} | {z:F2}) – nächste Straße {weg}, Rand {best:F2} m");
     }
 }

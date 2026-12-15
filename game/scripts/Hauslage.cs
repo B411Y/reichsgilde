@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Reichsgilde.Core.Bauen;
+using KernRechteck = Reichsgilde.Core.Bauen.Rechteck;
 
 namespace Reichsgilde;
 
@@ -92,17 +93,7 @@ public readonly record struct Hauslage(double Xx, double Xz, double Zx, double Z
     public static (float X, float Z)? Probenort(Stadtkarte karte, Bauwesen b, (float X, float Z) wunsch,
         Kartenrechteck relativ, List<Kartenrechteck> proben)
     {
-        var sperren = new List<Kartenrechteck>(proben);
-        void Sperren(Reichsgilde.Core.Bauen.Rechteck r, double rand = 0)
-        {
-            var (x0, z0, x1, z1) = r.Rahmen();
-            sperren.Add(new Kartenrechteck(x0, z0, x1, z1).Vergroessert(rand));
-        }
-        foreach (var g in karte.Gebaeude)
-            if (g.Grundriss is { } r) Sperren(Reichsgilde.Core.Bauen.Rechteck.Von(r), 6); // Umland einschließlich Hof und Zaun
-        foreach (var g in b.Grundstuecke) Sperren(g.Front ?? Reichsgilde.Core.Bauen.Rechteck.Von(g.Grundriss));
-        foreach (var p in b.Zeilenplaetze) Sperren(p.Rechteck);
-        foreach (var e in b.FuellhaeuserJetzt().Eckhaeuser) Sperren(e.Rechteck);
+        var sperren = Sperren(karte, b, proben);
         var feld = karte.Kartengrenzen.Spielfeld;
         var wasser = karte.Gelaendeform.Wasser;
         bool Frei(Kartenrechteck a)
@@ -124,5 +115,98 @@ public readonly record struct Hauslage(double Xx, double Xz, double Zx, double Z
                     return ort;
                 }
         return null;
+    }
+
+    static List<Kartenrechteck> Sperren(Stadtkarte karte, Bauwesen b, List<Kartenrechteck> proben)
+    {
+        var sperren = new List<Kartenrechteck>(proben);
+        void Hinzufuegen(KernRechteck r, double rand = 0)
+        {
+            var (x0, z0, x1, z1) = r.Rahmen();
+            sperren.Add(new Kartenrechteck(x0, z0, x1, z1).Vergroessert(rand));
+        }
+        foreach (var g in karte.Gebaeude)
+            if (g.Grundriss is { } r) Hinzufuegen(KernRechteck.Von(r), 6); // Umland einschließlich Hof und Zaun
+        foreach (var g in b.Grundstuecke) Hinzufuegen(g.Front ?? KernRechteck.Von(g.Grundriss));
+        foreach (var p in b.Zeilenplaetze) Hinzufuegen(p.Rechteck);
+        foreach (var e in b.FuellhaeuserJetzt().Eckhaeuser) Hinzufuegen(e.Rechteck);
+        return sperren;
+    }
+
+    /// <summary>Vier Probehäuser direkt an der nächstgelegenen freien geraden Straßenfront.
+    /// Die freie Fläche schließt den Zugang bis zum Fahrbahnrand ein.</summary>
+    public static KernRechteck? Probenfront(Stadtkarte karte, Bauwesen b, (float X, float Z) wunsch, List<Kartenrechteck> proben)
+    {
+        const double breite = 24, tiefe = Zeilenplan.Tiefe, abstand = 0.5;
+        var sperren = Sperren(karte, b, proben);
+        var feld = karte.Kartengrenzen.Spielfeld;
+        var wasser = karte.Gelaendeform.Wasser;
+        foreach (var rest in karte.RestflaechenOderLeer())
+            foreach (var (i, j) in Restflaechenfuellung.Felder(rest))
+                sperren.Add(new Kartenrechteck(i * 2, j * 2, i * 2 + 2, j * 2 + 2));
+        var streifen = new List<KernRechteck>();
+        void Belegt(IReadOnlyList<double[]> linie, double rand, bool geschlossen)
+        {
+            for (int i = 1; i < linie.Count + (geschlossen ? 1 : 0); i++)
+            {
+                var a = linie[i - 1];
+                var c = linie[i % linie.Count];
+                double x = c[0] - a[0], z = c[1] - a[1];
+                var l = Math.Sqrt(x * x + z * z);
+                if (l < 0.001) continue;
+                x /= l;
+                z /= l;
+                streifen.Add(new(a[0] - (x + z) * rand, a[1] - (z - x) * rand, x, z, z, -x, l + 2 * rand, 2 * rand));
+            }
+        }
+        foreach (var m in karte.Mauern) Belegt(m.Linie, 4, m.Geschlossen);
+        foreach (var w in karte.Wege) Belegt(w.Verlauf, w.BreiteWirksam / 2, false);
+        var best = double.PositiveInfinity;
+        KernRechteck? platz = null;
+        foreach (var w in karte.Wege.Where(w => Frontvorgaben.HatFront(w.Klasse)))
+        {
+            // Auch glatte Straßen sind möglich. Ihre kurzen Kurvensegmente zu einer
+            // Sehne verbinden und den echten Rand über die ganze Reihe kontrollieren.
+            var laenge = w.Laenge;
+            for (double u = 0; u <= laenge - breite; u += 2)
+            {
+                var a = Wegbelag.Punkt(w.Verlauf, u);
+                var c = Wegbelag.Punkt(w.Verlauf, u + breite);
+                double x = c.X - a.X, z = c.Z - a.Z;
+                var l = Math.Sqrt(x * x + z * z);
+                if (l < breite - 0.1) continue;
+                x /= l;
+                z /= l;
+                for (int seite = -1; seite <= 1; seite += 2)
+                {
+                    var v = (w.BreiteWirksam / 2 + abstand) * seite;
+                    var s = (l - breite * seite) / 2;
+                    var r = new KernRechteck(a.X + x * s + z * v, a.Z + z * s - x * v,
+                        x * seite, z * seite, z * seite, -x * seite, breite, tiefe);
+                    var d = (r.X - wunsch.X) * (r.X - wunsch.X) + (r.Z - wunsch.Z) * (r.Z - wunsch.Z);
+                    if (d >= best) continue;
+                    var (x0, z0, x1, z1) = r.Rahmen();
+                    var rahmen = new Kartenrechteck(x0, z0, x1, z1).Vergroessert(abstand);
+                    if (!feld.Enthaelt(rahmen.X0, rahmen.Z0) || !feld.Enthaelt(rahmen.X1, rahmen.Z1) ||
+                        sperren.Any(h => h.Ueberdeckt(rahmen)) || streifen.Any(h => h.Ueberlappt(r))) continue;
+                    if (r.Ecken().Any(e => wasser.IstWasser(e.X, e.Z)) || wasser.IstWasser(r.X, r.Z)) continue;
+                    bool AmRand(int meter)
+                    {
+                        var punkt = r.Punkt(meter, 0);
+                        var rand = Wegbelag.Projektion(w.Verlauf, punkt.X, punkt.Z).Abstand - w.BreiteWirksam / 2;
+                        return rand is >= 0.1 and <= 0.9;
+                    }
+                    if (!Enumerable.Range(0, (int)breite + 1).All(AmRand)) continue;
+                    best = d;
+                    platz = r;
+                }
+            }
+        }
+        if (platz is { } p)
+        {
+            var (x0, z0, x1, z1) = p.Rahmen();
+            proben.Add(new Kartenrechteck(x0, z0, x1, z1).Vergroessert(abstand));
+        }
+        return platz;
     }
 }

@@ -113,13 +113,12 @@ public static class Zeilenplan
         public bool Leer => Modul.Length == 0;
     }
 
-    /// <summary>Zeilenprobe 6. Vier Strohgiebel entlang einer eigenen, nach Osten laufenden Gasse.</summary>
-    public static readonly Core.Bauen.Kartenrechteck StrohprobeFlaeche = new(-14, 0, 14, Tiefe);
-
-    public static ((float X, float Z)[] Linie, Haus[] Haeuser) Strohprobe(float x, float z, string satz)
+    /// <summary>Zeilenprobe 6. Vier Strohgiebel entlang einer freien Kartenstraße.</summary>
+    public static ((float X, float Z)[] Linie, Haus[] Haeuser) Strohprobe(Core.Bauen.Rechteck r, string satz)
     {
         var haus = new Haus(satz, Koerper(Zeilenart.Buerger, 6));
-        return (new[] { (x - 14, z + Tiefe), (x + 14, z + Tiefe) }, new[] { haus, haus, haus, haus });
+        var (x, z) = r.Punkt(r.Breite, 0);
+        return (new[] { ((float)r.Ax, (float)r.Az), ((float)x, (float)z) }, new[] { haus, haus, haus, haus });
     }
 
     /// <summary>Ein gestelltes Modul im Rahmen einer geraden Strecke: X0 = linke Kante der Parzelle (von der Gasse aus), Gespiegelt =
