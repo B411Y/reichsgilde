@@ -5,6 +5,46 @@ namespace Reichsgilde;
 
 public partial class Stadtansicht
 {
+    private bool StandFrei(Vector3 p) =>
+        !(_begehbar?.Abstand(p.X, p.Z) < Begehbarkeit.Koerper ||
+          PlatzBei(p)?.Flaeche?.Abstand(p.X, p.Z) < Begehbarkeit.Koerper ||
+          _karte?.Gelaendeform.Wasser.IstWasser(p.X, p.Z) == true);
+
+    private sealed record Uferzugang(Vector3 Stand, Vector3 Rand, Vector3[] Weg);
+
+    // Einmal beim Aufbau. Am Fluss und See kann jeder Träger selbst schöpfen.
+    // Die Fächerwege münden direkt wieder in den ersten freien Wegabschnitt.
+    private Uferzugang? UferStellen(Loeschkette k, int i, Vector3 platz)
+    {
+        var a = k.Ablauf;
+        var traeger = i >= a.Fest;
+        if (a.Plan.Quelle.Art != Wasserquellenart.Ufer || _karte?.Gelaendeform.Wasser is not { } wasser ||
+            !traeger && (i != 0 || a.Plan.Traeger > 0)) return null;
+        var hinaus = Flach(k.Rand - k.Quelle).Normalized();
+        var entlang = Vector3.Up.Cross(hinaus);
+        for (int nr = 0; nr < (traeger ? 11 : 1); nr++)
+        {
+            var ansatz = platz + entlang * (0.95f * Loeschablauf.Uferplatz(nr));
+            for (int j = -5; j <= 14; j++)
+            {
+                var punkt = ansatz + hinaus * (0.10f * j);
+                if (wasser.An(punkt.X, punkt.Z) is not { } w) continue;
+                if ((w.Name.Length > 0 ? w.Name : $"wasser:{w.Nummer}") != a.Plan.Quelle.Kennung) break;
+                var rand = new Vector3(punkt.X, (float)w.Spiegel, punkt.Z);
+                if (!traeger) return new(platz, rand, []);
+                var stand = Flach(punkt - hinaus * 0.48f);
+                if (!StandFrei(stand) || k.Leute.Any(h => h != null && Flach(stand - h.Platz).Length() < 0.77f)) break;
+                var ort = AufFuss(stand);
+                if (Mathf.Abs(ort.Y - rand.Y) > 1.2f) break;
+                var anschluss = k.Weg[0].MoveToward(k.Weg[1], 3.2f);
+                if (!ZugangFrei(stand, anschluss)) break;
+                Vector3[] weg = anschluss == k.Weg[1] ? [stand, .. k.Weg[1..]] : [stand, anschluss, .. k.Weg[1..]];
+                return new(ort, rand, weg);
+            }
+        }
+        return null; // An einer Engstelle bleibt die Warteschlange auf dem Kernweg.
+    }
+
     private void WasserstelleFinden(Loeschkette k)
     {
         var weg = k.Ablauf.Plan.Weg;
@@ -61,7 +101,7 @@ public partial class Stadtansicht
         {
             // Am Ufer den Löscheimer selbst eintauchen.
             wasser = Abschnitt(0.34f, 0.59f);
-            return k.Rand + Vector3.Up * (0.25f + 0.76f * (1 - Abschnitt(0.1f, 0.38f) + Abschnitt(0.45f, 0.8f)));
+            return (h.Wasserrand ?? k.Rand) + Vector3.Up * (0.25f + 0.76f * (1 - Abschnitt(0.1f, 0.38f) + Abschnitt(0.45f, 0.8f)));
         }
 
         // Unterkante des Holzeimers in Ruhe 85 cm, Schachtwasser 35 cm, Rand 92 cm.

@@ -95,7 +95,7 @@ public partial class Stadtansicht
                 {
                     case Fuellen when !abbau:
                         var ziel = Schoepfen(k, h, u, out wasser);
-                        var quelle = Flach(k.Rand - h.Knoten.Position).Normalized();
+                        var quelle = Flach((h.Wasserrand ?? k.Rand) - h.Knoten.Position).Normalized();
                         var wenden = Mathf.SmoothStep(0, 0.28f, u) - Mathf.SmoothStep(0.73f, 1, u);
                         blick = Blickbasis(h.Blick.Lerp(quelle, wenden));
                         griff = an.Lerp(ziel, Mathf.SmoothStep(0, 0.28f, u)).Lerp(ab, Mathf.SmoothStep(0.73f, 1, u));
