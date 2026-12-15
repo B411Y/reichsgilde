@@ -57,6 +57,12 @@ public sealed class Fuellhausplan
     /// <summary>Seitenlänge des L-Eckhauses im Modell (m); gestreckt wird es auf 0,8- bis 1,25-fach.</summary>
     public const double EckMass = 14;
 
+    /// <summary>
+    /// Größte Streckung des L-Eckhauses (Faktor auf <see cref="EckMass"/>). Rückt der Rahmen bündig an die Front der Nachbarreihen vor, wächst er höchstens bis hierhin:
+    /// ohne diese Grenze entstünde in Köln ein L-Eckhaus von 17,8 × 15 m (Test „L-Eckhaus Köln“) und die Zahl der bebauten Plätze änderte sich (165 → 167).
+    /// </summary>
+    public const double HoechsteStreckungLEcke = 1.25;
+
     /// <summary>Haustiefe aller Zeilenhäuser (m, wie <c>Zeilenplan.Tiefe</c> der Darstellung).</summary>
     public const double HausTiefe = 8;
 
@@ -222,11 +228,11 @@ public sealed class Fuellhausplan
                 if (u0 is >= platz - 0.1 and <= platz + 2.5 && v0 is >= -3.0 and <= 0.6 && v1 is >= 4 and <= 9.5 && u1 - u0 is >= 3.9 and <= 8.1) { n1 = i; w1 = u1; vor1 = Math.Min(0, v0); }
                 else if (v0 is >= platz - 0.1 and <= platz + 2.5 && u0 is >= -3.0 and <= 0.6 && u1 is >= 4 and <= 9.5 && v1 - v0 is >= 3.9 and <= 8.1) { n2 = i; w2 = v1; vor2 = Math.Min(0, u0); }
             }
-            if (w1 / EckMass is < 0.8 or > 1.25 || w2 / EckMass is < 0.8 or > 1.25) continue;
+            if (w1 / EckMass is < 0.8 or > HoechsteStreckungLEcke || w2 / EckMass is < 0.8 or > HoechsteStreckungLEcke) continue;
             if (n1 < 0 || n2 < 0 || haeuser[n1].Werkstattzone || haeuser[n2].Werkstattzone) continue;
             // Der Rahmen schließt bündig mit den Fronten der beiden Nachbarreihen ab (nicht 1 bis 3 m dahinter): die Tür liegt sonst weiter als ein Vorplatz von der Straße
-            // höchstens bis zur größten Streckung des Modells (1,25-fach)
-            (vor1, vor2) = (Math.Max(vor1, w2 - 1.25 * EckMass), Math.Max(vor2, w1 - 1.25 * EckMass));
+            // höchstens bis zur größten Streckung des Modells (HoechsteStreckungLEcke)
+            (vor1, vor2) = (Math.Max(vor1, w2 - HoechsteStreckungLEcke * EckMass), Math.Max(vor2, w1 - HoechsteStreckungLEcke * EckMass));
             fo = (fo.Ox + fo.Ex * vor2 + fo.Tx * vor1, fo.Oz + fo.Ez * vor2 + fo.Tz * vor1, fo.Ex, fo.Ez, fo.Tx, fo.Tz);
             (w1, w2) = (w1 - vor2, w2 - vor1);
             // Der reservierte Rahmen schließt den Hof ein. Auch schmale Schnitte zwischen
