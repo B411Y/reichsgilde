@@ -53,7 +53,7 @@ public partial class Stadtansicht
         _bewegteBrunnen.Clear();
     }
 
-    private Vector3 Schoepfen(Loeschkette k, float u, out float wasser)
+    private Vector3 Schoepfen(Loeschkette k, Helfer h, float u, out float wasser)
     {
         float Abschnitt(float an, float aus) => Mathf.SmoothStep(an, aus, u);
         wasser = Abschnitt(0.55f, 0.74f);
@@ -76,7 +76,7 @@ public partial class Stadtansicht
         var ort = GlobalTransform.AffineInverse() * b.GlobalTransform;
         var lippe = ort * (new Vector3(0, 1.13f + hub.X, 0.116f + hub.Y)
             + new Vector3(0, 0.024f, 0.16f).Rotated(Vector3.Right, winkel));
-        if (u > 0.55f && u < 0.74f) k.Eimer.Band(lippe, ziel - Vector3.Up * 0.04f);
+        if (u > 0.55f && u < 0.74f) h.Eimer.Lippe = lippe;
         return ziel + Vector3.Up * 0.15f;
     }
 }

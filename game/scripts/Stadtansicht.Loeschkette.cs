@@ -1,4 +1,5 @@
 using Godot;
+using System.Diagnostics;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Gefahren;
 using Reichsgilde.Core.Kartenwerkstatt;
@@ -19,7 +20,10 @@ public partial class Stadtansicht
         public Vector3 Blick, Rueckstart;
         public bool AmOrt, Fort;
         public Loeschablauf.Pose Pose;
-        public Vector3? Links, Rechts;
+        public readonly Eimerhaltung Eimer = new();
+        public Handziel? Links, Rechts;
+        public bool Greift;
+        public int? Wirbel;
         public Kettenarm? ArmLinks, ArmRechts;
     }
 
@@ -34,6 +38,7 @@ public partial class Stadtansicht
         public required Eimergruppe Eimer;
         public required Wasserspritzer Schwall;
         public Griffprobe? Probe;
+        public readonly List<double>? Griffzeiten = ProbeAktiv && Wasserarten.Startoption("messung") != null ? new() : null;
         public MeshInstance3D? Brunnen;
         public Vector3 Quelle, Rand, Ziel;
         public float Weglaenge;
@@ -220,6 +225,9 @@ public partial class Stadtansicht
                 k.Leute[i] = h = ersatz;
             }
             h.Links = h.Rechts = null;
+            h.Greift = false;
+            h.Eimer.Erste = h.Eimer.Zweite = null;
+            h.Eimer.Lippe = null;
             h.Pose = a.AmPlatz(i, t);
             h.AmOrt = true;
             var zeit = t + a.Aufbau - h.Los;
@@ -257,26 +265,40 @@ public partial class Stadtansicht
             else if (i >= a.Fest) TraegerStellen(k, i, h, t);
             else Stellen(h, h.Platz, h.Blick);
         }
-        EimerZeigen(k, t);
+        EimerVorbereiten(k, t);
+        var aktiv = false;
         foreach (var h in k.Leute)
         {
             if (!IsInstanceValid(h.Knoten) || !ImBild(h.Knoten.Position, 2)) continue;
             var f = h.Figur;
             var vat = k.Fern && _probeVat && ProbeArtGebacken(f.ProbeArt);
             f.ProbeNah = !vat;
-            f.Modell.Visible = !vat;
+            if (f.Modell.Visible == vat) f.Modell.Visible = !vat;
             var halt = vat && h.AmOrt && h.Pose.Art is Reichen or Rueckgabe or Schuetten or Fuellen;
             var gang = halt ? "Tragen" : h.Fort ? "Gehen" : !h.AmOrt && t + a.Aufbau <= h.Los ? "Stehen" :
                 !h.AmOrt ? h.Pose.MitEimer ? "Tragen" : "Eilen" :
                 h.Pose.Art == Tragen ? "Tragen" : h.Pose.Art == Rueckweg ? "Eilen" : "Stehen";
             BewegungSetzen(f, gang, 1 / f.Beinfaktor);
-            if (f.Werkzeuge.TryGetValue("Last", out var last)) last.Visible = false;
+            if (f.Werkzeuge.TryGetValue("Last", out var last) && last.Visible) last.Visible = false;
             // In der VAT eine Haltepose aus dem gebackenen Tragegang ohne Kiste.
             // Die Drehung zum Griff folgt weiter der Übergabe, die Füße stehen.
             if (halt) f.Phase = f.Dauer * 0.25;
             FigurBewegen(f, halt ? 0 : dt);
-            if (!vat) Kettengriff(h, k.Probe);
+            h.Greift = !vat && (h.Links.HasValue || h.Rechts.HasValue);
+            aktiv |= h.Greift;
         }
+        var start = k.Griffzeiten != null ? Stopwatch.GetTimestamp() : 0;
+        if (aktiv)
+        {
+            var stadt = GlobalTransform.AffineInverse();
+            foreach (var h in k.Leute)
+                if (h.Greift) Kettengriff(h, stadt);
+            foreach (var h in k.Leute)
+                if (h.Eimer.Erste != null) h.Eimer.Anpassen(k);
+        }
+        k.Griffzeiten?.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        foreach (var h in k.Leute)
+            if (h.Pose.MitEimer && IsInstanceValid(h.Knoten)) h.Eimer.Zeichnen(k);
         k.Probe?.Melden(a.Plan.BrandId, t);
         k.Eimer.Ende();
     }
