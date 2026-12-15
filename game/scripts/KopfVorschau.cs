@@ -325,6 +325,7 @@ public partial class KopfVorschau : SubViewportContainer
 
     public override void _Process(double delta)
     {
+        BewegungSchritt(delta);
         if (_kopf is null || _platzhalter || !IsVisibleInTree()) return;
         var neu = _idle.Schritt(delta);
         if (neu == _pose) return;
@@ -562,10 +563,11 @@ public partial class KopfVorschau : SubViewportContainer
     {
         _bewegung = art;
         _bewegungZeit = 0;
-        SetProcess(art.Length > 0);
+        if (art.Length > 0) SetProcess(true);   // die Kopf-Idles brauchen _Process weiter, daher hier nie abschalten
     }
 
-    public override void _Process(double delta)
+    /// <summary>Prüfbewegung (--editorbewegung) je Bild; aufgerufen aus <see cref="_Process"/>.</summary>
+    private void BewegungSchritt(double delta)
     {
         if (_bewegung.Length == 0) return;
         _bewegungZeit += delta;
