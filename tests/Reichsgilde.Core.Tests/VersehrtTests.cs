@@ -14,20 +14,8 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class VersehrtTests
 {
-    static readonly Lazy<string> Json = new(() => File.ReadAllText(Datenpfad.Wirtschaft()));
-    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Json.Value));
-
-    /// <summary>Die echten Daten, Texte ersetzt (jeder muss genau einmal vorkommen).</summary>
-    static Wirtschaftsdaten Mit(params (string Alt, string Neu)[] ersetzen)
-    {
-        var json = Json.Value;
-        foreach (var (alt, neu) in ersetzen)
-        {
-            Pruefe.Wahr(json.Split(alt).Length == 2, $"„{alt}“ genau einmal in wirtschaft.json");
-            json = json.Replace(alt, neu);
-        }
-        return Wirtschaftsdaten.AusJson(json);
-    }
+    static readonly Lazy<Stadtkarte> Greybox = Testdaten.Startkarte("greybox");
+    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson));
 
     static Simulation NeueSimulation(Wirtschaftsdaten? daten = null, int startwert = 1400) =>
         new(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert }, wirtschaftsdaten: daten ?? Daten.Value);
@@ -80,11 +68,11 @@ static class VersehrtTests
 
         ("Versehrungen: Daten werden geprüft – unbekannte Aktivität, Anlass ohne Wert, verdraengt bei Angeborenen, unbekannter Zug in verdraengt", () =>
         {
-            Pruefe.WirftMitMeldung(() => Mit(("\"unglueck:Zechen\": 0.05", "\"unglueck:Tanzen\": 0.05")), "Aktivität „Tanzen“");
-            Pruefe.WirftMitMeldung(() => Mit(("\"unglueck:Zechen\": 0.05", "\"unglueck\": 0.05")), "Anlass „unglueck“");
-            Pruefe.WirftMitMeldung(() => Mit(("\"kerker\": 0.05", "\"kerker:Turm\": 0.05")), "Anlass „kerker:Turm“");
-            Pruefe.WirftMitMeldung(() => Mit(("\"verdraengt\": [ \"Schoen\" ]", "\"verdraengt\": [ \"Bucklig\" ]")), "Zug „Bucklig“");
-            Pruefe.WirftMitMeldung(() => Mit(("\"talente\": { \"Rhetorik\": 1 }, \"chance\": 0.04,", "\"talente\": { \"Rhetorik\": 1 }, \"verdraengt\": [ \"Klug\" ], \"chance\": 0.04,")),
+            Pruefe.WirftMitMeldung(() => Testdaten.Mit(("\"unglueck:Zechen\": 0.05", "\"unglueck:Tanzen\": 0.05")), "Aktivität „Tanzen“");
+            Pruefe.WirftMitMeldung(() => Testdaten.Mit(("\"unglueck:Zechen\": 0.05", "\"unglueck\": 0.05")), "Anlass „unglueck“");
+            Pruefe.WirftMitMeldung(() => Testdaten.Mit(("\"kerker\": 0.05", "\"kerker:Turm\": 0.05")), "Anlass „kerker:Turm“");
+            Pruefe.WirftMitMeldung(() => Testdaten.Mit(("\"verdraengt\": [ \"Schoen\" ]", "\"verdraengt\": [ \"Bucklig\" ]")), "Zug „Bucklig“");
+            Pruefe.WirftMitMeldung(() => Testdaten.Mit(("\"talente\": { \"Rhetorik\": 1 }, \"chance\": 0.04,", "\"talente\": { \"Rhetorik\": 1 }, \"verdraengt\": [ \"Klug\" ], \"chance\": 0.04,")),
                 "nur für erworbene Züge");
         }),
 
@@ -130,7 +118,7 @@ static class VersehrtTests
         {
             foreach (var (gefahr, erwartet) in new[] { ("1", true), ("0", false) })
             {
-                var w = NeueSimulation(Mit(("\"unglueck:Zechen\": 0.05", "\"unglueck:Zechen\": 1"),
+                var w = NeueSimulation(Testdaten.Mit(("\"unglueck:Zechen\": 0.05", "\"unglueck:Zechen\": 1"),
                     ("\"gefahr\": 0.15, \"unglueck\": \"Rausch und Rauferei\"", $"\"gefahr\": {gefahr}, \"unglueck\": \"Rausch und Rauferei\""))).Wirtschaft!;
                 var raufereien = 0;
                 for (var i = 0; i < 5; i++)
@@ -150,7 +138,7 @@ static class VersehrtTests
         {
             foreach (var (chance, erwartet) in new[] { ("1", true), ("0", false) })
             {
-                var w = NeueSimulation(Mit(("\"entfuehrung\": 0.1", $"\"entfuehrung\": {chance}"))).Wirtschaft!;
+                var w = NeueSimulation(Testdaten.Mit(("\"entfuehrung\": 0.1", $"\"entfuehrung\": {chance}"))).Wirtschaft!;
                 var dieb = w.KontoEroeffnen("Familie Elster", startvermoegen: 1000);
                 var (opfer, f) = Haus(w, "Haus Opfer");
                 var tochter = w.Familien.KindAufnehmen(opfer, 20);
@@ -166,7 +154,7 @@ static class VersehrtTests
         {
             foreach (var (chance, erwartet) in new[] { ("1", true), ("0", false) })
             {
-                var sim = NeueSimulation(Mit(("\"kerker\": 0.05", $"\"kerker\": {chance}")));
+                var sim = NeueSimulation(Testdaten.Mit(("\"kerker\": 0.05", $"\"kerker\": {chance}")));
                 var w = sim.Wirtschaft!;
                 var (a, fa) = Haus(w, "Haus Absitzen");
                 var (b, fb) = Haus(w, "Haus Kaution");
@@ -189,10 +177,9 @@ static class VersehrtTests
         {
             foreach (var (chance, erwartet) in new[] { ("1", true), ("0", false) })
             {
-                var daten = Mit(("\"brand\": 0.1, \"blitz\": 0.1", $"\"brand\": 0.1, \"blitz\": {chance}"), ("\"chance\": 0.25,\n    \"dauerMinuten\"", "\"chance\": 0,\n    \"dauerMinuten\""),
-                    ("\"chanceJeStunde\": 0.15", "\"chanceJeStunde\": 0"));
+                var daten = Testdaten.Mit(("\"brand\": 0.1, \"blitz\": 0.1", $"\"brand\": 0.1, \"blitz\": {chance}"), Testdaten.OhneGewitter, Testdaten.SpringtNie);
                 var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
-                    daten, new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+                    daten, new NeuePartie(), karte: Greybox.Value);
                 sim.EntwicklerErlaubt = true;
                 while (sim.Zeit.VergangeneMinuten < 300) sim.Tick();
                 var o = sim.Wirtschaft!.Familien.Von(spieler)!.Oberhaupt;

@@ -13,23 +13,20 @@ using Reichsgilde.Core.Zeit;
 /// </summary>
 static class BuergerHafenarbeitTests
 {
-    static readonly Lazy<string> Text = new(() => File.ReadAllText(Datenpfad.Wirtschaft()));
+    static readonly Lazy<Wirtschaftsdaten> Standard = new(() => Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson));
 
     static Wirtschaftsdaten Daten(bool mitHafenarbeit = true)
     {
-        var json = JsonNode.Parse(Text.Value)!.AsObject();
-        if (!mitHafenarbeit) json["buerger"]!.AsObject().Remove("hafenarbeit");
+        if (mitHafenarbeit) return Standard.Value;
+        var json = JsonNode.Parse(Testdaten.WirtschaftJson)!.AsObject();
+        json["buerger"]!.AsObject().Remove("hafenarbeit");
         return Wirtschaftsdaten.AusJson(json.ToJsonString());
     }
 
-    static (Simulation Sim, Stadtwirtschaft W) Partie(Wirtschaftsdaten daten, string karte, int startwert = 1400)
-    {
-        var rivalen = Kartenhaeuser.Anzahl(File.ReadAllText(Datenpfad.Karte(karte)));
-        var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos },
-            daten, rivalen > 0 ? new NeuePartie(Rivalen: rivalen) : new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
-        sim.Tick();
-        return (sim, sim.Wirtschaft!);
-    }
+    static readonly TestStartkarten Startkarten = new();
+
+    static (Simulation Sim, Stadtwirtschaft W) Partie(Wirtschaftsdaten daten, string karte, int startwert = 1400) =>
+        Startkarten.Partie(daten, karte, startwert);
 
     static void BisMinute(Simulation sim, long minute)
     {
@@ -262,7 +259,7 @@ static class BuergerHafenarbeitTests
 
         ("Hafenarbeit: Ist die Rolle der Träger eine, die nicht am Markt arbeitet (Knecht), holt die Hafenarbeit niemanden von der Arbeit – und die Wirtschaft bleibt gleich", () =>
         {
-            var json = JsonNode.Parse(Text.Value)!.AsObject();
+            var json = JsonNode.Parse(Testdaten.WirtschaftJson)!.AsObject();
             json["buerger"]!["hafenarbeit"]!["rolle"] = "Knecht";
             var mitKnecht = Wirtschaftsdaten.AusJson(json.ToJsonString());
             var (simA, a) = Partie(Daten(mitHafenarbeit: false), "koeln", startwert: 31);
@@ -333,12 +330,12 @@ static class BuergerHafenarbeitTests
         {
             void Falsch(Action<JsonObject> aendern)
             {
-                var json = JsonNode.Parse(Text.Value)!.AsObject();
+                var json = JsonNode.Parse(Testdaten.WirtschaftJson)!.AsObject();
                 aendern(json["buerger"]!["hafenarbeit"]!.AsObject());
                 Pruefe.Wirft(() => Wirtschaftsdaten.AusJson(json.ToJsonString()));
             }
             Falsch(h => h["rolle"] = "Fährmann");
-            var mitHafenrolle = JsonNode.Parse(Text.Value)!.AsObject();
+            var mitHafenrolle = JsonNode.Parse(Testdaten.WirtschaftJson)!.AsObject();
             mitHafenrolle["buerger"]!["rollen"]!["Tagelöhner"]!["arbeitsort"] = "Hafen";
             Pruefe.Wirft(() => Wirtschaftsdaten.AusJson(mitHafenrolle.ToJsonString()));
             Falsch(h => h["traegerVon"] = 0);

@@ -157,10 +157,7 @@ static class HauschronikTests
             var (neu, _) = Speicherung.Laden(Speicherung.Speichern(sim, konto));
             Pruefe.Gleich(0, neu.Wirtschaft!.Familien.Von(neu.Wirtschaft.Konten[w.Konten.ToList().IndexOf(konto)])!.Hauschronik.Count);
             // Der echte alte Spielstand (Greybox, Herbst 1406, Datenversion 55) lädt und speichert die Chronik danach mit.
-            var datei = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-                "tests", "Reichsgilde.Core.Tests", "Spielstaende", "format2-greybox-herbst1406.json.gz");
-            using var gz = new System.IO.Compression.GZipStream(File.OpenRead(datei), System.IO.Compression.CompressionMode.Decompress);
-            var (greybox, _) = Speicherung.Laden(Speicherung.AltesFormatHeben(new StreamReader(gz).ReadToEnd()));
+            var (greybox, _) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             var gw = greybox.Wirtschaft!;
             Pruefe.Wahr(gw.Konten.Select(gw.Familien.Von).OfType<Familie>().Any(), "keine Familien im alten Spielstand");
             var wieder = JsonNode.Parse(Speicherung.Speichern(greybox))!;

@@ -18,30 +18,17 @@ using Reichsgilde.Core.Zeit;
 /// </summary>
 static class BlitzschadenTests
 {
-    static readonly Lazy<string> Json = new(() => File.ReadAllText(Datenpfad.Wirtschaft()));
+    static readonly Lazy<Wirtschaftsdaten> OhneBlitz = Testdaten.OhneGewitterUndSprung();
+    static readonly Lazy<Stadtkarte> Greybox = Testdaten.Startkarte("greybox");
     static readonly DateTime Zeitpunkt = new(2026, 11, 3, 12, 0, 0);
 
-    /// <summary>Die echten Daten, ein Wert ersetzt (Text muss genau einmal vorkommen).</summary>
-    static Wirtschaftsdaten Mit(params (string Alt, string Neu)[] ersetzen)
-    {
-        var json = Json.Value;
-        foreach (var (alt, neu) in ersetzen)
-        {
-            Pruefe.Wahr(json.Split(alt).Length == 2, $"„{alt}“ genau einmal in wirtschaft.json");
-            json = json.Replace(alt, neu);
-        }
-        return Wirtschaftsdaten.AusJson(json);
-    }
-
-    static readonly (string, string) OhneGewitter = ("\"chance\": 0.25,\n    \"dauerMinuten\"", "\"chance\": 0,\n    \"dauerMinuten\"");
     static readonly (string, string) Gewitter1 = ("\"chance\": 0.25,\n    \"dauerMinuten\"", "\"chance\": 1,\n    \"dauerMinuten\"");
-    static readonly (string, string) SpringtNie = ("\"chanceJeStunde\": 0.15", "\"chanceJeStunde\": 0");
     static readonly (string, string) SpringtImmer = ("\"chanceJeStunde\": 0.15", "\"chanceJeStunde\": 1");
 
     static (Simulation Sim, Konto Spieler) Partie(Wirtschaftsdaten daten, int startwert = 1400, string karte = "greybox")
     {
         var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos },
-            daten, new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
+            daten, new NeuePartie(), karte: karte == "greybox" ? Greybox.Value : Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
         sim.EntwicklerErlaubt = true;
         return (sim, spieler);
     }
@@ -98,7 +85,7 @@ static class BlitzschadenTests
     {
         ("Blitzschaden: Daten – Reparatur 10–25 % vom Bauwert (mindestens 100), Lager 10–40 %, Wächter ein Drittel kürzer, Sprung 6 m / 15 %; ohne Werte keine Wirkung", () =>
         {
-            var d = Wirtschaftsdaten.AusJson(Json.Value).Blitz!;
+            var d = Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson).Blitz!;
             Pruefe.Gleich((0.10, 0.25, 100.0), (d.ReparaturAnteil[0], d.ReparaturAnteil[1], d.Reparatur));
             Pruefe.Gleich((0.10, 0.40), (d.LagerAnteil[0], d.LagerAnteil[1]));
             Pruefe.Gleich(0.67, d.WaechterFaktor);
@@ -115,14 +102,14 @@ static class BlitzschadenTests
 
         ("Blitzschaden: Schwere aus der gewürfelten Dauer – 60 Minuten leicht (0), 120 halb, 180 schwer (1)", () =>
         {
-            var (sim, _) = Partie(Mit(OhneGewitter));
+            var (sim, _) = Partie(Testdaten.Mit(Testdaten.OhneGewitter));
             var b = sim.Wirtschaft!.Blitz;
             Pruefe.Gleich((0.0, 0.5, 1.0), (b.Schwere(60), b.Schwere(120), b.Schwere(180)));
         }),
 
         ("Blitzschaden: Werkstatt – Reparatur nach Bauwert und Schwere, ein Teil jeder Ware im Lager verbrennt (ganze Stück, abgerundet), Meldung nennt beides", () =>
         {
-            var (sim, spieler) = Partie(Mit(OhneGewitter, SpringtNie));
+            var (sim, spieler) = Partie(OhneBlitz.Value);
             BisMinute(sim, 300);
             var w = sim.Wirtschaft!;
             var b = w.Betriebe.First(x => x.Konto == spieler && x.IstWerkstatt);
@@ -149,7 +136,7 @@ static class BlitzschadenTests
 
         ("Blitzschaden: Wohnhaus – Ansehen fehlt wie bisher, Reparatur = Brandschaden der Brandstiftung × (0,5 … 1 nach Schwere)", () =>
         {
-            var (sim, spieler) = Partie(Mit(OhneGewitter, SpringtNie));
+            var (sim, spieler) = Partie(OhneBlitz.Value);
             BisMinute(sim, 300);
             var w = sim.Wirtschaft!;
             var geld = spieler.Vermoegen;
@@ -167,7 +154,7 @@ static class BlitzschadenTests
         {
             Blitzeinschlag Lauf(bool waechter, out double reparatur)
             {
-                var (sim, spieler) = Partie(Mit(OhneGewitter, SpringtNie));
+                var (sim, spieler) = Partie(OhneBlitz.Value);
                 BisMinute(sim, 300);
                 var b = sim.Wirtschaft!.Betriebe.First(x => x.Konto == spieler && x.IstWerkstatt);
                 b.Waechter = waechter;
@@ -179,7 +166,7 @@ static class BlitzschadenTests
             }
             var ohne = Lauf(false, out var r1);
             var mit = Lauf(true, out var r2);
-            var d = Wirtschaftsdaten.AusJson(Json.Value).Blitz!;
+            var d = Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson).Blitz!;
             Pruefe.Gleich((long)Math.Max(1, Math.Round((ohne.BrandEnde - ohne.Minute) * d.WaechterFaktor)), mit.BrandEnde - mit.Minute, "kürzer");
             Pruefe.Ungefaehr(ohne.Schwere * d.WaechterFaktor, mit.Schwere, 1e-12);
             Pruefe.Wahr(r2 <= r1, $"Reparatur mit Wächter {r2} ≤ ohne {r1}");
@@ -187,7 +174,7 @@ static class BlitzschadenTests
 
         ("Blitzschaden: Alte Werte (Daten 68: Reparatur 0, keine Anteile, kein Sprung) – nur Stillstand, kein Geld, kein Lager (Verhalten wie bisher)", () =>
         {
-            var knoten = JsonNode.Parse(Json.Value)!;
+            var knoten = JsonNode.Parse(Testdaten.WirtschaftJson)!;
             var blitz = knoten["blitz"]!.AsObject();
             foreach (var feld in new[] { "reparaturAnteil", "lagerAnteil", "waechterFaktor", "wohnhausAnteil", "sprung" }) blitz.Remove(feld);
             blitz["reparatur"] = 0;
@@ -209,7 +196,7 @@ static class BlitzschadenTests
 
         ("Blitzschaden: Sprung (Chance 1) – jeder Nachbar fängt beim ersten Wurf Feuer (45 min plus 2,5 min je Meter), kürzer und leichter, und springt nicht weiter", () =>
         {
-            var (sim, spieler) = Partie(Mit(OhneGewitter, SpringtImmer));
+            var (sim, spieler) = Partie(Testdaten.Mit(Testdaten.OhneGewitter, SpringtImmer));
             BisMinute(sim, 300);
             var w = sim.Wirtschaft!;
             var (ziel, nachbarn) = MitNachbarn(w);
@@ -243,7 +230,7 @@ static class BlitzschadenTests
 
         ("Blitzschaden: Sprung auf eine Werkstatt bucht deren Schaden erst, wenn das Feuer überspringt", () =>
         {
-            var (sim, spieler) = Partie(Mit(OhneGewitter, SpringtImmer));
+            var (sim, spieler) = Partie(Testdaten.Mit(Testdaten.OhneGewitter, SpringtImmer));
             BisMinute(sim, 300);
             var w = sim.Wirtschaft!;
             var nachbar = default(Blitzziel);
@@ -267,7 +254,7 @@ static class BlitzschadenTests
         {
             string Lauf()
             {
-                var (sim, _) = Partie(Mit(Gewitter1, ("\"chanceJeStunde\": 0.15", "\"chanceJeStunde\": 0.6")), startwert: 1401, karte: "koeln");
+                var (sim, _) = Partie(Testdaten.Mit(Gewitter1, ("\"chanceJeStunde\": 0.15", "\"chanceJeStunde\": 0.6")), startwert: 1401, karte: "koeln");
                 var liste = new List<string>();
                 sim.Wirtschaft!.Meldung += m => { if (m.StartsWith("Blitzschlag!") || m.StartsWith("Funkenflug!")) liste.Add($"{sim.Zeit.VergangeneMinuten} {m}"); };
                 BisMinute(sim, 8L * Spielzeit.MinutenProTag);
@@ -279,7 +266,7 @@ static class BlitzschadenTests
 
         ("Blitzschaden: Speichern und Laden mitten im Brand – Einschlag aus dem Spielstand (Entwicklerblitz, Betrieb per Name), Sprung wartet und wirkt einmal", () =>
         {
-            var (sim, spieler) = Partie(Mit(OhneGewitter, SpringtImmer));
+            var (sim, spieler) = Partie(Testdaten.Mit(Testdaten.OhneGewitter, SpringtImmer));
             BisMinute(sim, 300);
             var w = sim.Wirtschaft!;
             var (ziel, nachbarn) = MitNachbarn(w, z => z.Betrieb is not null);
@@ -313,7 +300,7 @@ static class BlitzschadenTests
 
         ("Blitzschaden: Wohnhaus aus dem Spielstand – Bewohner per Kontonummer, das Bild findet den Brandbeginn (WohnhausBrand) auch nach dem Laden", () =>
         {
-            var (sim, spieler) = Partie(Mit(OhneGewitter, SpringtNie));
+            var (sim, spieler) = Partie(OhneBlitz.Value);
             BisMinute(sim, 300);
             var e = Blitz(sim, spieler, "haus");
             BisMinute(sim, 330);
@@ -327,7 +314,7 @@ static class BlitzschadenTests
         ("Blitzschaden: Alter Spielstand ohne Feld – Daten 68 bis 70 rechnen nach wie bisher, Daten 67 beginnen ohne Einschläge (keine Geisterfeuer)", () =>
         {
             // Ein Gewitter mit Chance 1, Spielstand mitten im Brand – dann das Feld „Blitz“ entfernen
-            var daten = Mit(Gewitter1, SpringtNie);
+            var daten = Testdaten.Mit(Gewitter1, Testdaten.SpringtNie);
             var (sim, spieler) = Partie(daten);
             var w = sim.Wirtschaft!;
             long gewitter = -1;
@@ -356,7 +343,7 @@ static class BlitzschadenTests
 
         ("Blitzschaden: Entwicklerblitz übersteht das Laden (früher verschwand das Feuer)", () =>
         {
-            var (sim, spieler) = Partie(Mit(OhneGewitter, SpringtNie));
+            var (sim, spieler) = Partie(OhneBlitz.Value);
             BisMinute(sim, 300);
             var e = Blitz(sim, spieler, "Rathaus");
             BisMinute(sim, 320);

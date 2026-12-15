@@ -107,7 +107,7 @@ static class BartwahlTests
             var b = Oberhaupt(kopie, kopieSpieler);
             Pruefe.Gleich("bartzopf", b.Bart);
             Pruefe.Gleich(new Bartfarbe(60, 150), b.Bartfarbe);
-            Pruefe.Gleich(json, Speicherung.Speichern(kopie, kopieSpieler, Zeitpunkt));
+            TestJson.Gleich(json, Speicherung.Speichern(kopie, kopieSpieler, Zeitpunkt));
 
             // Alter Stand: ohne die zwei Felder. Er lädt, die Person hat keinen Bart gewählt, und gespeichert kommt er zeichengleich zurück.
             var knoten = JsonNode.Parse(json)!;
@@ -130,7 +130,7 @@ static class BartwahlTests
             var c = Oberhaupt(alt, altSpieler);
             Pruefe.Gleich(null, c.Bart);
             Pruefe.Gleich(null, c.Bartfarbe);
-            Pruefe.Gleich(altJson, Speicherung.Speichern(alt, altSpieler, Zeitpunkt));
+            TestJson.Gleich(altJson, Speicherung.Speichern(alt, altSpieler, Zeitpunkt));
 
             // Eine kaputte Bartfarbe (ein Wert zu viel) wird beim Laden gemeldet. Über die Knoten statt über den Text,
             // denn eingerücktes JSON bricht mit Environment.NewLine um (unter Windows "\r\n").

@@ -9,6 +9,13 @@ using Reichsgilde.Core.Zeit;
 /// </summary>
 static class Datenpfad
 {
+    // Nur die unveränderten Standardvarianten merken. Mitgegebenes JSON wird immer eigens verarbeitet.
+    static readonly Lazy<string> OhneJahreszeitenText = new(() => OhneTextabschnitt(Testdaten.WirtschaftJson, "jahreszeiten"));
+    static readonly Lazy<string> OhneAktionspunkteText = new(() => OhneAktionspunkte(OhneJahreszeiten()));
+    static readonly Lazy<string> OhneStadtText = new(() => AbschnittEntfernen(OhneJahreszeiten(), "stadt"));
+
+    static string Ausgangstext(string? json) => json is null ? Testdaten.WirtschaftJson : TestJson.MitLf(json);
+
     /// <summary>Sucht game/daten/wirtschaft.json, egal von wo aus die Tests gestartet werden.</summary>
     public static string Wirtschaft()
     {
@@ -32,20 +39,8 @@ static class Datenpfad
     /// Die echten Daten ohne Abschnitt „jahreszeiten“ (Datenversion 69), als Text mit derselben Formatierung (Tests ersetzen darin Zeilen) – für
     /// Tests einer Mechanik, die im Frühling 1400 laufen und ohne Schlamm, Frühjahrsmarkt und Winter rechnen. Die Jahreszeiten prüft JahreszeitenTests.
     /// </summary>
-    public static string OhneJahreszeiten(string? json = null)
-    {
-        json ??= File.ReadAllText(Wirtschaft());
-        const string anfang = "\n  \"jahreszeiten\": {";
-        var a = json.IndexOf(anfang, StringComparison.Ordinal);
-        if (a < 0)
-            return System.Text.Json.Nodes.JsonNode.Parse(json)!["jahreszeiten"] is null ? json
-                : throw new InvalidDataException("Abschnitt „jahreszeiten“ steht nicht wie erwartet in den Daten – Datenpfad.OhneJahreszeiten anpassen.");
-        var e = json.IndexOf("\n  },", a, StringComparison.Ordinal);
-        if (e < 0) throw new InvalidDataException("Ende des Abschnitts „jahreszeiten“ nicht gefunden.");
-        var ohne = json[..a] + json[(e + "\n  },".Length)..];
-        if (System.Text.Json.Nodes.JsonNode.Parse(ohne)!["jahreszeiten"] is not null) throw new InvalidDataException("„jahreszeiten“ nicht entfernt.");
-        return ohne;
-    }
+    public static string OhneJahreszeiten(string? json = null) =>
+        json is null ? OhneJahreszeitenText.Value : OhneTextabschnitt(TestJson.MitLf(json), "jahreszeiten");
 
     /// <summary>
     /// Die echten Daten ohne die Abschnitte „ernte“ (Datenversion 91, Erntejahr und Teuerung) und „lagen“ (Datenversion 92, braucht „ernte“), als
@@ -59,7 +54,7 @@ static class Datenpfad
     /// </summary>
     public static string OhneFeuersteuer(string? json = null)
     {
-        json ??= File.ReadAllText(Wirtschaft());
+        json = Ausgangstext(json);
         const string zeile = ",\n    \"feuersteuer\": ";
         var a = json.IndexOf(zeile, StringComparison.Ordinal);
         if (a < 0) throw new InvalidDataException("„blitz.feuersteuer“ steht nicht wie erwartet in den Daten – Datenpfad.OhneFeuersteuer anpassen.");
@@ -74,7 +69,7 @@ static class Datenpfad
     /// </summary>
     public static string OhneAhtnentum(string? json = null)
     {
-        json ??= File.ReadAllText(Wirtschaft());
+        json = Ausgangstext(json);
         var ersetzen = new (string Neu, string Alt)[]
         {
             ("\"Elb\": { \"Katholisch\": 0.35, \"Evangelisch\": 0.15, \"Altahtnisch\": 0.25, \"Neuahtnisch\": 0.25 }", "\"Elb\": { \"Katholisch\": 0.7, \"Evangelisch\": 0.3 }"),
@@ -109,7 +104,7 @@ static class Datenpfad
     /// </summary>
     public static string OhneVerweilen(string? json = null)
     {
-        json ??= File.ReadAllText(Wirtschaft());
+        json = Ausgangstext(json);
         const string zeile = "\n    \"verweilenMinuten\": 20,";
         if (!json.Contains(zeile, StringComparison.Ordinal))
             throw new InvalidDataException("„logistik.verweilenMinuten“ steht nicht wie erwartet in den Daten – Datenpfad.OhneVerweilen anpassen.");
@@ -122,7 +117,7 @@ static class Datenpfad
     /// </summary>
     public static string OhneBremseDiebGeldleiher(string? json = null)
     {
-        json ??= File.ReadAllText(Wirtschaft());
+        json = Ausgangstext(json);
         foreach (var (neu, alt) in new[]
                  {
                      ("\"fangJeStunde\": 0.03, \"fangJeStufe\": [ 1, 0.33, 0.2 ]", "\"fangJeStunde\": 0.009, \"fangJeStufe\": [ 1, 0.8, 0.6 ]"),
@@ -140,7 +135,7 @@ static class Datenpfad
     }
 
     /// <summary>Die echten Daten ohne Abschnitt „lagen“ (Datenversion 92): nur die Ernte, wie in Datenversion 91 (mit deren Werten aus „ernte“).</summary>
-    public static string OhneLagen(string? json = null) => OhneTextabschnitt(json ?? File.ReadAllText(Wirtschaft()), "lagen");
+    public static string OhneLagen(string? json = null) => OhneTextabschnitt(Ausgangstext(json), "lagen");
 
     private static string OhneTextabschnitt(string json, string name)
     {
@@ -162,7 +157,7 @@ static class Datenpfad
     /// </summary>
     public static string MitSchiffshandel(string? json = null)
     {
-        json ??= File.ReadAllText(Wirtschaft());
+        json = Ausgangstext(json);
         const string aus = "\"schiffshandel\": {\n    \"aktiv\": false,", an = "\"schiffshandel\": {\n    \"aktiv\": true,";
         if (json.Contains(an, StringComparison.Ordinal)) return json;
         return json.Contains(aus, StringComparison.Ordinal) ? json.Replace(aus, an)
@@ -176,7 +171,7 @@ static class Datenpfad
     public static string OhneHafenziel(string? json = null)
     {
         // (als Text, damit die Form der Datei bleibt und MitSchiffshandel danach noch greift)
-        json ??= File.ReadAllText(Wirtschaft());
+        json = Ausgangstext(json);
         const string an = "\"karrenZumHafen\": true", aus = "\"karrenZumHafen\": false";
         if (json.Contains(an, StringComparison.Ordinal)) return json.Replace(an, aus);
         return System.Text.Json.Nodes.JsonNode.Parse(json)!["schiffshandel"]?["karrenZumHafen"] is null || json.Contains(aus, StringComparison.Ordinal) ? json
@@ -190,7 +185,7 @@ static class Datenpfad
     /// </summary>
     public static string OhneRaeume(string? json = null)
     {
-        json ??= File.ReadAllText(Wirtschaft());
+        json = Ausgangstext(json);
         var start = json.IndexOf("\"raeume\": {", StringComparison.Ordinal);
         if (start < 0) return json;
         var komma = json.LastIndexOf(',', start);
@@ -207,7 +202,7 @@ static class Datenpfad
     public static string MitHandgeld(string? json, double handgeld)
     {
         // (als Text, damit die Form der Datei bleibt): den Wert ersetzen oder nach „startJeBetrieb“ einfügen
-        json ??= File.ReadAllText(Wirtschaft());
+        json = Ausgangstext(json);
         var wert = handgeld.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var treffer = System.Text.RegularExpressions.Regex.Match(json, "\"handgeld\": [0-9.]+");
         if (treffer.Success) return json.Remove(treffer.Index, treffer.Length).Insert(treffer.Index, $"\"handgeld\": {wert}");
@@ -225,7 +220,7 @@ static class Datenpfad
     /// </summary>
     public static string WieVorVoelkerbonusDrei(string? json = null)
     {
-        json ??= File.ReadAllText(Wirtschaft());
+        json = Ausgangstext(json);
         string Ersetzen(string text, string alt, string neu) => text.Contains(alt, StringComparison.Ordinal) ? text.Replace(alt, neu)
             : throw new InvalidDataException($"„{alt}“ steht nicht wie erwartet in den Daten – Datenpfad.WieVorVoelkerbonusDrei anpassen.");
         foreach (var (alt, neu) in VoelkerbonusDrei) json = Ersetzen(json, neu, alt);
@@ -276,11 +271,14 @@ static class Datenpfad
     /// Die echten Daten ohne Aktionspunkte – für Tests, die eine Mechanik (Rat, Gericht …) mit vielen Zügen
     /// im selben Jahr prüfen. Die AP-Regeln selbst prüfen die AktionspunkteTests.
     /// </summary>
-    public static string OhneAktionspunkte(string? json = null)
+    public static string OhneAktionspunkte(string? json = null) =>
+        json is null ? OhneAktionspunkteText.Value : AbschnittEntfernen(json, "aktionspunkte");
+
+    static string AbschnittEntfernen(string json, string name)
     {
-        var knoten = System.Text.Json.Nodes.JsonNode.Parse(json ?? OhneJahreszeiten(),
+        var knoten = System.Text.Json.Nodes.JsonNode.Parse(json,
             documentOptions: new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true })!;
-        knoten.AsObject().Remove("aktionspunkte");
+        knoten.AsObject().Remove(name);
         return knoten.ToJsonString();
     }
 
@@ -289,13 +287,7 @@ static class Datenpfad
     /// für Proben mit nur einem oder zwei Häusern, die die Referenzwerte des Wirtschaftsmodells nachrechnen. Ohne Jahreszeiten (die Referenzwerte
     /// gelten für ein Jahr ohne Winter, Ernte und Festmarkt).
     /// </summary>
-    public static string OhneStadt()
-    {
-        var knoten = System.Text.Json.Nodes.JsonNode.Parse(OhneJahreszeiten(),
-            documentOptions: new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true })!;
-        knoten.AsObject().Remove("stadt");
-        return knoten.ToJsonString();
-    }
+    public static string OhneStadt() => OhneStadtText.Value;
 }
 
 static class WirtschaftTests
