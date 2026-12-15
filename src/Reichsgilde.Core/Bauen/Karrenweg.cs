@@ -52,17 +52,17 @@ public sealed record Karrenweg(IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fah
     /// </summary>
     public static (Kartenort Anker, Kartenort Hof) Start(Betriebsplatz platz, Betriebsart art, BetriebsartDaten daten, Gebaeudekatalog? katalog)
     {
-        var (x, z) = platz.Punkt;
-        var drehung = platz.DrehungGrad;
+        var flaeche = platz.Flaeche;
+        var drehung = flaeche.DrehungGrad;
         Kartenort Bei(Kartenort ursprung, double lx, double lz)
         {
             var d = Kartengeometrie.Dreh(lx, lz, drehung);
             return new Kartenort(ursprung.X + d.X, ursprung.Z + d.Z);
         }
-        var mitte = new Kartenort(x, z);
+        var mitte = new Kartenort(flaeche.X, flaeche.Z);
         if (daten.InDerStadt)
         {
-            var tiefe = platz.Gebaeude is { } g ? (g.Baustein?.Groesse is { Length: 2 } gr ? gr[1] * g.Massstab : 0) : platz.Grundstueck!.Grundriss.Tiefe;
+            var tiefe = flaeche.Tiefe;
             var hof = Bei(mitte, 0, tiefe / 2 - HofVorKante);
             return (katalog?.Werkstatt(daten.Beruf)?.KarrenAnker is { Length: 2 } a ? Bei(mitte, a[0], a[1]) : hof, hof);
         }

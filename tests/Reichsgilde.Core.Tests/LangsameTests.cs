@@ -45,6 +45,10 @@ static class LangsameTests
         ("HaarStreifenTests", "20 Formen in drei Stufen", 1),                               // 1,2 s einzeln, 60 Bandnetze (aus main beibehalten)
         ("HafenAufschlagTests", "verkauft Silberringe", 1),                                 // 3,9 s, sechs Kölner Fahrten mit und ohne Aufschlag
         ("HausfarbeWappenTests", "Keine zwei Häuser in derselben Farbe", 1),                // 27,3 s, 25 Starts je Kombination aus Karte und KI-Zahl
+        ("HauslageTests", "Köln", 3),                                                  // Partie, Menü und alle Neubauorte, je nach Filter einmal geteilt
+        ("HauslageTests", "Greybox", 2),
+        ("HauslageTests", "Messstadt", 2),
+        ("HauslageTests", "Probestadt", 2),
         ("KapazitaetInHaeppchenTests", "nach je 40 zufälligen Änderungen", 1),              // 2,8 s, je 40 Änderungen in drei Städten
         ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),                           // 5,4 s, Marktbauorte in zwei Kölner Partien belegen
         ("KirchenstartTests", "Kirchenstart: Spieler", 2),                                  // 6,6–7,0 s, je 100 Starts mit und ohne Prediger

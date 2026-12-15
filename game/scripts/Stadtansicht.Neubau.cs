@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Wirtschaft;
+using Reichsgilde.Core.Bauen;
 
 namespace Reichsgilde;
 
@@ -95,15 +96,7 @@ public partial class Stadtansicht
     /// Feste Zufallszahl eines Platzes (auf einen halben Meter gerundet): in jeder Partie und auf jedem Rechner dieselbe, anders
     /// als <c>HashCode.Combine</c>, das je Programmstart anders würfelt. Nur Darstellung – der Kern kennt die Grundform nicht.
     /// </summary>
-    private static uint NeubauPlatzSaat(Vector3 ort)
-    {
-        unchecked
-        {
-            var h = (uint)Mathf.RoundToInt(ort.X * 2) * 0x9E3779B1u ^ ((uint)Mathf.RoundToInt(ort.Z * 2) + 0x7F4A7C15u) * 0x85EBCA6Bu;
-            h ^= h >> 15; h *= 0xC2B2AE35u; h ^= h >> 13;
-            return h;
-        }
-    }
+    private static uint NeubauPlatzSaat(Vector3 ort) => Hauslage.PlatzSaat(ort.X, ort.Z);
 
     /// <summary>Die Grundform des Wohnhauses auf einem Platz: mit <c>--neubauform</c> die gewählte, sonst fest zufällig aus dem Platz.
     /// Stadtpalais und Stadthof (Stufe 4 und 5) gibt es nur in Grundform 1.</summary>
@@ -792,6 +785,22 @@ public partial class Stadtansicht
     //  Probe: Häuserreihe und Messung (nur mit Startoption)
     // ═════════════════════════════════════════════════════════════════════════
 
+    private readonly List<Kartenrechteck> _proben = new();
+
+    // Fotoproben sind zusätzliche Häuser. Schon der Standard (0,0) liegt in der Greybox mitten auf dem Markt.
+    // Den gewünschten Ort zuerst versuchen, dann im 4-m-Raster nach außen suchen. Keine belegte Stelle überbauen.
+    private Vector2? Probenort(Vector2 wunsch, Kartenrechteck relativ)
+    {
+        if (_karte is null || _wirtschaft is null) return wunsch;
+        if (Hauslage.Probenort(_karte, _wirtschaft.Bauen, (wunsch.X, wunsch.Y), relativ, _proben) is { } ort)
+        {
+            GD.Print($"[hausprobe] Wunsch {wunsch}, freie Stelle {ort}");
+            return new Vector2(ort.X, ort.Z);
+        }
+        GD.PushWarning("[hausprobe] Keine freie Fläche für die Probe gefunden.");
+        return null;
+    }
+
     /// <summary>
     /// Startoptionen der Probe, einmal nach dem Aufbau der Stadt.
     /// <c>--neubaureihe=alt|neu|beide[@x,z]</c>: 16 Häuser im Raster 4 × 4 um die Stelle x,z (beide: links acht alte, rechts acht neue);
@@ -809,19 +818,24 @@ public partial class Stadtansicht
             if (teile.Length > 1 && teile[1].Split(',') is { Length: 2 } xz
                 && float.TryParse(xz[0], System.Globalization.CultureInfo.InvariantCulture, out var x)
                 && float.TryParse(xz[1], System.Globalization.CultureInfo.InvariantCulture, out var z)) ort = new Vector3(x, 0, z);
+            var reihenstufe = NeubauStufeFest > 0 ? NeubauStufeFest : 1;
+            var groesse = reihenstufe switch { 5 => new Vector2(16, 14), 4 => new Vector2(12, 10), _ => new Vector2(8, 10) };
+            var schritt = groesse + Vector2.One;
+            if (Probenort(new Vector2(ort.X, ort.Z), new(-2 * schritt.X, -2 * schritt.Y, 2 * schritt.X, 2 * schritt.Y)) is not { } frei) return;
+            ort = new Vector3(frei.X, 0, frei.Y);
             var brand = NeubauOption("--neubaubrand") is "1";
             for (var i = 0; i < 16; i++)
             {
                 var (spalte, zeile) = (i % 4, i / 4);
-                var mitte = ort + new Vector3((spalte - 1.5f) * 8.5f, 0, (zeile - 1.5f) * 11f);
+                var mitte = ort + new Vector3((spalte - 1.5f) * schritt.X, 0, (zeile - 1.5f) * schritt.Y);
                 // Ohne --neubauform steht je Spalte eine Grundform (1 bis 4), bei „beide“ in den zwei neuen Spalten je Haus die nächste
-                var reihenstufe = NeubauStufeFest > 0 ? NeubauStufeFest : 1;
                 var neu = NeubauWohnhausForm(reihenstufe >= 4 ? 1 : NeubauFormFest > 0 ? NeubauFormFest : teile[0] == "beide" ? 1 + (i / 4 * 2 + spalte) % NeubauGrundformen : spalte + 1, reihenstufe, NeubauVolkFest);
                 var datei = teile[0] switch { "neu" => neu, "beide" => spalte < 2 ? AltesWohnhaus : neu, _ => AltesWohnhaus };
-                var g = new Node3D { Name = $"Neubaureihe_{i}", Position = AufFundament(mitte, 0, new Vector2(8, 10)) };
+                var g = new Node3D { Name = $"Neubaureihe_{i}", Position = AufFundament(mitte, 0, groesse) };
                 AddChild(g);
-                GruppenSockel(g, 0, new Vector2(8, 10)); // am Hang ein Bruchsteinsockel wie bei den Spielhäusern (Stadtansicht.Gelaende.cs)
-                ModellEinsetzen(datei, g, new Vector3(0, 0, 0), new ModellZustand(Brand: brand && i % 4 is 1 or 2, Geruest: brand && i % 4 == 2, Leerstand: brand && i % 4 == 3, Besitzer: i % 3 == 0 ? Spieler : Rivale));
+                GruppenSockel(g, 0, groesse); // am Hang ein Bruchsteinsockel wie bei den Spielhäusern (Stadtansicht.Gelaende.cs)
+                var haus = ModellEinsetzen(datei, g, Vector3.Zero, new ModellZustand(Brand: brand && i % 4 is 1 or 2, Geruest: brand && i % 4 == 2, Leerstand: brand && i % 4 == 3, Besitzer: i % 3 == 0 ? Spieler : Rivale));
+                if (haus is not null) haus.Wurzel.Transform = ModellImPlatz(Hauslage.Wohnhaus(datei, groesse.X, groesse.Y, 0));
             }
         }
         if (NeubauOption("--neubaumessung") is { Length: > 0 } vorlauf)

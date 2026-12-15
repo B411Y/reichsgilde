@@ -113,6 +113,14 @@ public static class Zeilenplan
         public bool Leer => Modul.Length == 0;
     }
 
+    /// <summary>Zeilenprobe 6. Vier Strohgiebel entlang einer freien Kartenstraße.</summary>
+    public static ((float X, float Z)[] Linie, Haus[] Haeuser) Strohprobe(Core.Bauen.Rechteck r, string satz)
+    {
+        var haus = new Haus(satz, Koerper(Zeilenart.Buerger, 6));
+        var (x, z) = r.Punkt(r.Breite, 0);
+        return (new[] { ((float)r.Ax, (float)r.Az), ((float)x, (float)z) }, new[] { haus, haus, haus, haus });
+    }
+
     /// <summary>Ein gestelltes Modul im Rahmen einer geraden Strecke: X0 = linke Kante der Parzelle (von der Gasse aus), Gespiegelt =
     /// rechte Seite (das Spiel spiegelt x → Breite − x), Parzelle = Index des Hauses in der Zeile (−1: Keilstück).</summary>
     public readonly record struct Stueck(string Satz, string Modul, float X0, float Breite, bool Gespiegelt, int Parzelle);
@@ -269,7 +277,7 @@ public static class Zeilenplan
     }
 
     /// <summary>Das größte Giebelhaus, das auf <paramref name="breite"/> Meter passt (4, 6 oder 8 m), sonst leer (unter 4 m).</summary>
-    public static string KoerperFuer(double breite) => breite >= 8 - 0.05 ? "k_g8" : breite >= 6 - 0.05 ? "k_g6" : breite >= 4 - 0.05 ? "k_g4" : "";
+    public static string KoerperFuer(double breite) => Koerper(Zeilenart.Buerger, (int)Reichsgilde.Core.Bauen.Fuellhausplan.Koerperbreite(breite));
 
     /// <summary>
     /// Die Module EINES Hauses, dessen Lage schon feststeht (Häuserzeilen aus dem Kern: jede Parzelle hat ihren eigenen Rahmen):
