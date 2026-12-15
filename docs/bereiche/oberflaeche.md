@@ -384,6 +384,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Fokus | Tab, Pfeile und Esc nur in den neuen Tafeln (`FocusMode.All`); der Rest des Hauptmenüs bleibt ohne Fokus. Pfeil links/rechts dreht den Kopf, wenn die Vorschau angewählt ist. | selbst entschieden 02.12.2026 |
 | Kopf fehlt | Gibt es für Volk und Geschlecht keinen Kopf (keine Zeile, kein Modell), zeigt die Vorschau einen Hinweis statt eines leeren Bildes; die Partie lässt sich trotzdem starten. | Teamleiter 02.12.2026 |
 | Ohren | Kopf, Körper und Ohren nutzen dieselbe Hautlogik: Die Ohrnetze der Elben (`…_Elbenohr_L/R`) und Orks (`…_Ohr_L/R`) haben ein eigenes Material ohne „_Haut“; sie bekommen denselben Shader mit eigener Albedo und Normalmap, ohne Maske (alles Haut), Bezug zuerst der des Kopfes, optional `hautbezug_ohr` in `editor_koepfe.json`. Lippen, Augen, Brauen, Bartansatz, Narben und Hauer bleiben. Menschen, Zwerge, Halblinge und Oger haben die Ohren im Kopfnetz (schon gefärbt). | Nutzer 03.12.2026 |
+| Menschenköpfe | Alle acht verwenden die rohe Tripo2-Albedo vom 14.12.2026 mit ursprünglicher Schattierung. Maske und OKLab-Hautbezug stammen aus derselben 2048er Textur vor der Angleichung des Halsrands. | 14.12.2026 |
 | Hautfarbe der Vorschau | Mit dem Hautfarben-Shader des Kopfpakets (Zielfarbe in sRGB); Gen → Farbe ist vorläufig eine Mischung aus vier Farben des Themas. | selbst entschieden 02.12.2026 |
 
 ### Charaktereditor, Feinschliff (Branch phase5/editor-feinschliff)
