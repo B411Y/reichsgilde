@@ -131,6 +131,9 @@ public sealed class Messstadt : Stadtskript
             new Lagegebiet(Lage.Kern, Rechteck(-(MauerX - Ring), -(MauerZ - Ring), MauerX - Ring, MauerZ - Ring), "innerhalb der Ringstraße"),
             new Lagegebiet(Lage.Mauerring, Rechteck(-MauerX, -MauerZ, MauerX, MauerZ), "zwischen Ringstraße und Mauer"),
         });
+        // Der Querbau öffnet sich nach Westen. Der gepflasterte Fußweg verbindet das Portal mit dem Ring.
+        var domweg = E.WegAnlegen(Wegklasse.Fussweg, new[] { P(-21, 26), P(-21, MauerZ - Ring) }, glatt: false, name: "Domweg");
+        E.BelagSetzen(domweg, Belagstufe.Pflaster);
         E.BauzonenAusRaster();
         E.KameraStartSetzen(P(0, 0), 140);
     }

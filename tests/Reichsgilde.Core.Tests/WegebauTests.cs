@@ -94,9 +94,18 @@ static class WegebauTests
                 Pruefe.Wahr(false, "bis vor von muss ein Fehler sein");
             }
             catch (KartenFehler) { }
-            // Greybox, Köln, Messstadt: kein Belag in der Datei – alles nach der Vorgabe
-            foreach (var kennung in new[] { "greybox", "koeln", "messstadt", "probestadt" })
+            // Die alten Karten behalten die Klassenvorgaben. In den beiden Teststädten
+            // hat nur der Zugang zum Westportal einen eigenen Belag, auf ganzer Länge.
+            foreach (var kennung in new[] { "greybox", "koeln" })
                 Pruefe.Wahr(!File.ReadAllText(Datenpfad.Karte(kennung)).Contains("\"belag\""), kennung);
+            foreach (var kennung in new[] { "messstadt", "probestadt" })
+            {
+                var stadt = Stadtkarte.AusDatei(Datenpfad.Karte(kennung));
+                var domweg = stadt.Wege.Single(w => w.Belag is not null);
+                Pruefe.Gleich("Domweg", domweg.Name, kennung);
+                Pruefe.Gleich(Wegklasse.Fussweg, domweg.Klasse, kennung);
+                Pruefe.Wahr(domweg.Belag is [{ Von: 0, Bis: null, Stufe: Belagstufe.Pflaster }], kennung);
+            }
         }),
 
         ("Wegbelag: Tempo – auf Fahrweg (Bezug) Länge ÷ Tempo, Pflaster höchstens 15 % schneller, Kies schneller, Trampelpfad langsamer; ohne „wegebau“ kein Belag", () =>

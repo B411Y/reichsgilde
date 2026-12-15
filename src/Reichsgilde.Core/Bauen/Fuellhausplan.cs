@@ -143,7 +143,7 @@ public sealed class Fuellhausplan
     }
 
     /// <summary>Breite des größten Giebelhauses, das auf das Stück passt (4, 6, 8 m), 0 unter 4 m – wie <c>Zeilenplan.KoerperFuer</c>.</summary>
-    public static double Koerperbreite(double breite) => breite >= 8 - 0.05 ? 8 : breite >= 6 - 0.05 ? 6 : breite >= 4 - 0.05 ? 4 : 0;
+    public static double Koerperbreite(double breite) => breite >= 8 - 1e-6 ? 8 : breite >= 6 - 1e-6 ? 6 : breite >= 4 - 1e-6 ? 4 : 0;
 
     /// <summary>Der Rahmen eines Giebelhauses an der Ecke, um 90° gedreht (Vorderseite am Querweg) – wie <c>Zeilenplan.EckeGedreht</c>.</summary>
     public static (double Ox, double Oz, double Ex, double Ez, double Tx, double Tz) EckeGedreht(double ox, double oz, double ex, double ez, double tx, double tz,
@@ -172,7 +172,7 @@ public sealed class Fuellhausplan
             {
                 if (p.StartFrei) continue;
                 double von = 0, bis = p.Breite, breite = bis - von;
-                var ecke = p.Art == Parzellenart.Eckhaus && p.Breite >= HausTiefe - 0.05;
+                var ecke = p.Art == Parzellenart.Eckhaus && p.Breite >= HausTiefe - 1e-6;
                 var mb = ecke ? 8 : Koerperbreite(breite);
                 if (mb <= 0) continue;
                 var links = Math.Abs(p.Tx - p.Rz) < 1e-3 && Math.Abs(p.Tz + p.Rx) < 1e-3;
@@ -223,20 +223,34 @@ public sealed class Fuellhausplan
             }
             if (w1 / EckMass is < 0.8 or > 1.25 || w2 / EckMass is < 0.8 or > 1.25) continue;
             if (n1 < 0 || n2 < 0 || haeuser[n1].Werkstattzone || haeuser[n2].Werkstattzone) continue;
-            // das ganze Haus (Flügel A: u ab 6, Flügel B: v ab 6) im Raster von 0,6 m muss frei sein von anderen Häusern
+            // Der reservierte Rahmen schließt den Hof ein. Auch schmale Schnitte zwischen
+            // zwei Rasterproben und der hintere Flügel einer früheren Ecke müssen frei bleiben.
+            var rahmen = new Rechteck(f.Ox, f.Oz, f.Ex, f.Ez, f.Tx, f.Tz, w1, w2);
             var frei = true;
-            for (var u = 0.3; u < w1 && frei; u += 0.6)
-                for (var w = 0.3; w < w2; w += 0.6)
-                {
-                    if (u < 6 && w < 6) continue; // der Platz an der Ecke
-                    var (x, z) = (f.Ox + f.Ex * u + f.Tx * w, f.Oz + f.Ez * u + f.Tz * w);
-                    for (var i = 0; i < haeuser.Count && frei; i++)
-                        if (i != k && i != n1 && i != n2 && !weg[i] && Innen(haeuser[i].Rechteck, x, z)) frei = false;
-                    if (!frei) break;
-                }
-            if (!frei) continue;
+            for (var i = 0; i < haeuser.Count && frei; i++)
+            {
+                if (i == k || i == n1 || i == n2 || weg[i]) continue;
+                var nachbar = haeuser[i].Rechteck;
+                if (!rahmen.Ueberlappt(nachbar)) continue;
+                // Schräger Anschluss: Der nächste Giebel beginnt teils vor dem Ende der
+                // Nachbarparzelle. Nur den überstehenden Flügel bis zur Dachkante kürzen.
+                var eckpunkte = nachbar.Ecken().Select(p => Lok(p.X, p.Z)).ToArray();
+                var u = eckpunkte.Min(p => p.U);
+                var t = eckpunkte.Min(p => p.V);
+                // Höchstens die halbe frühere Rasterweite nachgeben. Ein größerer Schnitt
+                // würde aus bisher bewohnten Plätzen neue Kulissen machen.
+                var passtU = u >= Math.Max(0.8 * EckMass, w1 - 0.3);
+                var passtT = t >= Math.Max(0.8 * EckMass, w2 - 0.3);
+                if (!passtU && !passtT) frei = false;
+                else if (!passtT || (passtU && rahmen.Breite - u <= rahmen.Tiefe - t))
+                    rahmen = rahmen with { Breite = u };
+                else rahmen = rahmen with { Tiefe = t };
+            }
+            if (!frei || ecken.Any(e => rahmen.Ueberlappt(e.Haus.Rechteck))) continue;
+            var eckhaus = new FuellEckhaus(haeuser[k].P.Kennung, haeuser[n1].P.Kennung, haeuser[n2].P.Kennung,
+                f.Ox, f.Oz, f.Ex, f.Ez, f.Tx, f.Tz, rahmen.Breite, rahmen.Tiefe);
             weg[n1] = weg[n2] = true;
-            ecken.Add((k, new FuellEckhaus(haeuser[k].P.Kennung, haeuser[n1].P.Kennung, haeuser[n2].P.Kennung, f.Ox, f.Oz, f.Ex, f.Ez, f.Tx, f.Tz, w1, w2)));
+            ecken.Add((k, eckhaus));
         }
 
         // 3. Füllhäuser je Abschnitt nach dem Streuwert (ohne die Nachbarn der L-Eckhäuser); Ecken sind keine
@@ -334,13 +348,5 @@ public sealed class Fuellhausplan
         var t = l2 < 1e-12 ? 0 : Math.Clamp(((px - ax) * dx + (pz - az) * dz) / l2, 0, 1);
         var (qx, qz) = (ax + dx * t - px, az + dz * t - pz);
         return Math.Sqrt(qx * qx + qz * qz);
-    }
-
-    private static bool Innen(Rechteck r, double x, double z)
-    {
-        var (dx, dz) = (x - r.Ax, z - r.Az);
-        var u = dx * r.Rx + dz * r.Rz;
-        var w = dx * r.Tx + dz * r.Tz;
-        return u > 0.01 && u < r.Breite - 0.01 && w > 0.01 && w < r.Tiefe - 0.01;
     }
 }

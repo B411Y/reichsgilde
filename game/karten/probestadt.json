@@ -26,7 +26,7 @@
  ],
  "wege": [
   {"name": "Hauptstraße", "klasse": "haupt", "linie": [[-70, 0], [70, 0]], "gefahr": 1, "breite": 5},
-  {"name": "Ringstraße", "klasse": "ring", "linie": [[-57, -42], [57, -42], [57, 42], [-57, 42], [-57, -42]], "gefahr": 1, "breite": 3},
+  {"name": "Ringstraße", "klasse": "ring", "linie": [[-57, -42], [57, -42], [57, 42], [-21, 42], [-57, 42], [-57, -42]], "gefahr": 1, "breite": 3},
   {"name": "Landstraße nach Osten", "klasse": "land", "linie": [[70, 0], [190, 0]], "gefahr": 1, "breite": 4},
   {"name": "Landstraße nach Westen", "klasse": "land", "linie": [[-70, 0], [-190, 0]], "gefahr": 1, "breite": 4},
   {"name": "Feldweg Ost-Nord", "klasse": "feldweg", "linie": [[190, 0], [190, -46], [76, -46]], "gefahr": 1, "breite": 3},
@@ -36,7 +36,8 @@
   {"name": "Waldweg", "klasse": "fussweg", "linie": [[-190, -46], [-165, -78], [-140, -100], [-130, -132]], "gefahr": 1, "breite": 2, "kurve": "glatt"},
   {"name": "Weg zur Fähre", "klasse": "feldweg", "linie": [[-130, 46], [-130, 97], [-130, 113]], "gefahr": 1, "breite": 3},
   {"name": "Weg nach Süden", "klasse": "feldweg", "linie": [[-130, 137], [-130, 200], [-150, 280], [-160, 440]], "gefahr": 1, "breite": 3, "kurve": "glatt"},
-  {"name": "Weg zum Hafen", "klasse": "feldweg", "linie": [[-130, 97], [-90, 97]], "gefahr": 1, "breite": 3}
+  {"name": "Weg zum Hafen", "klasse": "feldweg", "linie": [[-130, 97], [-90, 97]], "gefahr": 1, "breite": 3},
+  {"name": "Domweg", "klasse": "fussweg", "linie": [[-21, 26], [-21, 42]], "gefahr": 1, "breite": 2, "belag": [{"von": 0, "stufe": "pflaster"}]}
  ],
  "bauzonen": [
   {
@@ -45,12 +46,8 @@
    "flaeche": [[-54, -40], [54, -40], [54, -4], [14, -4], [14, -14], [10, -14], [10, -26], [-10, -26], [-10, -14], [-14, -14], [-14, -4], [-54, -4]],
    "berechnet": true
   },
-  {
-   "kennung": "K2",
-   "art": "kern",
-   "flaeche": [[-54, 4], [-14, 4], [-14, 12], [-20, 12], [-20, 14], [-22, 14], [-22, 38], [22, 38], [22, 14], [14, 14], [14, 4], [54, 4], [54, 40], [-54, 40]],
-   "berechnet": true
-  },
+  {"kennung": "K2", "art": "kern", "flaeche": [[-54, 4], [-14, 4], [-14, 12], [-20, 12], [-20, 14], [-22, 14], [-22, 24], [-24, 24], [-24, 40], [-54, 40]], "berechnet": true},
+  {"kennung": "K3", "art": "kern", "flaeche": [[-18, 38], [22, 38], [22, 14], [14, 14], [14, 4], [54, 4], [54, 40], [-18, 40]], "berechnet": true},
   {"kennung": "M1", "art": "mauerring", "flaeche": [[-68, -52], [68, -52], [68, -4], [60, -4], [60, -44], [-60, -44], [-60, -4], [-68, -4]], "berechnet": true},
   {"kennung": "M2", "art": "mauerring", "flaeche": [[-68, 4], [-60, 4], [-60, 44], [60, 44], [60, 4], [68, 4], [68, 52], [-68, 52]], "berechnet": true},
   {"kennung": "V1", "art": "vorstadt", "flaeche": [[-188, -44], [-76, -44], [-76, -4], [-188, -4]], "berechnet": true},
