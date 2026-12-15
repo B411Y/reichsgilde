@@ -340,7 +340,9 @@ static class KartenbauTests
             Pruefe.Gleich(null, Stadtskript.Finde("atlantis"));
             var e = new Probestadt().Bauen(Katalog.Value, Daten.Value);
             var ring = e.Wege.Single(w => w.Name == "Ringstraße");
-            Pruefe.Gleich("(-57 | -42), (57 | -42), (57 | 42), (-57 | 42), (-57 | -42)", string.Join(", ", ring.Punkte), "13 m innerhalb der Mauer");
+            Pruefe.Gleich("(-57 | -42), (57 | -42), (57 | 42), (-21 | 42), (-57 | 42), (-57 | -42)", string.Join(", ", ring.Punkte), "13 m innerhalb der Mauer mit Abzweig am Domweg");
+            var domweg = e.Wege.Single(w => w.Name == "Domweg");
+            Pruefe.Wahr(domweg.Punkte.SequenceEqual(new[] { O(-21, 26), ring.Punkte[3] }), "Der Domweg verbindet das Westportal mit der Ringstraße");
             // Die Hilfe Häuserreihe (die Karten haben seit den Häuserzeilen, 22.11.2026, keine Einwohnerplätze mehr; das Skript der Probe setzt sie wie früher
             // die Probestadt): Vorderseite nach Süden zur Ringstraße, der Eingang 0,5 m neben dem Straßenrand, in gleichen Abständen
             var nord = new ReihenProbe(ring.BreiteWirksam).Bauen(Katalog.Value, Daten.Value).Gebaeude.Where(g => g.Katalog == "einwohnerplatz_ring").OrderBy(g => g.X).ToList();
