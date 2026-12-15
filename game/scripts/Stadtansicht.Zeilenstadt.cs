@@ -321,13 +321,9 @@ public partial class Stadtansicht
                     : Zeilenplan.VariantenName(l.Modul, koerper ? wahl[i] : Zeilenplan.Variante("", schluessel, l.Modul + (l.Gespiegelt ? "|r" : "|l"), anzahl));
                 if (!module.TryGetValue(name, out var modul)) continue;
                 var lage = ZeilenLage(l, y);
-                foreach (var (felder, art) in modul.Flaechen)
-                    sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
-                if (modul.Dach is not null && modul.DachFern is not null)
-                {
-                    dachNah.Hinzu(modul.Dach, lage, Colors.White, Colors.White);      // Tripo-Strohdach (Stadtansicht.Zeilen.cs, ZeilenDachKnoten)
-                    dachFern.Hinzu(modul.DachFern, lage, Colors.White, Colors.White);
-                }
+                var buendig = modul.Dach is not null && l.Modul == "k_g8" && h.EckGiebel != 0;
+                modul.Anhaengen(sammler, dachNah, dachFern, lage, buendig,
+                    new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
                 if (!koerper) continue;
                 var gerade = ZeilenLage(l with { Gespiegelt = false }, y);
                 if (h.Einwohnerhaus > 0 && modul.Tuer is { } tuer) ZeilenTuerSetzen(knoten, h, gerade.Basis, lage * tuer);

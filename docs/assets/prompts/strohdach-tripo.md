@@ -64,3 +64,7 @@ Prüfung: `tools/modelle/neubau/tripo_dach_pruefung.py`.
 ## Weg v3h (Teamleiter 09.12.2026, Nutzer will „grisselig“)
 
 `tripo_dach_v3.py --fassung=v3h`: Geometrie wie v3g, nur die Fransen: 2 bis 3 Büschel je Kantenstück aus 5 bis 10 Halmen, Längen 0,08 bis 0,45 m, Ansatz auf der Wulstoberfläche (Ringe 2 bis 9, vorn oben bis unten), Richtung nach außen und unten (Knick bei flachen Halmen kann die Spitze um höchstens etwa 2 cm anheben), keine Halme nach oben, 10 Prozent der Kantenstücke ohne Fransen. Kein Tripo-Aufruf.
+
+## Übertragung von Fix 10 auf 27 weitere Dachformen (15.12.2026)
+
+`tools/modelle/neubau/strohdach_fix10.py` tastet das Relief des bereits abgenommenen `strohdach_mensch_s1_v3i.glb` ab. Der Generator `tripo_dach_v3.huelle_v3i` baut daraus die angepassten Nah- und Fernnetze in `strohdach_fix10.glb`. Die Texturen bleiben das eingefärbte CC0-Reet „Thatch Roof Angled“ von Poly Haven. Kein neuer KI-Aufruf.

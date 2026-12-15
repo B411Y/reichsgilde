@@ -62,6 +62,8 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 - (von Modelle, an Oberfläche) Ork und Oger stehen nicht in `Hauptmenue.Spielbare`, die Köpfe `ork_m1` und `oger_m1` sind im Editor nur mit einem örtlichen Prüfpatch gesehen (Bilder in Ordnung); sie erscheinen erst, wenn die Völker wählbar sind. Heller Halssaum (Albedo, Vorschlag „Halsangleich“ im B-Kanal der Maske) und die Haut bei dunkler Wahl bleiben offen (Grafik-PC).
 
+- (von Modelle) Fix 10 auf dem Grafik-PC mit frischem Import prüfen. Besonders wichtig sind Brandwände am G8-Knick, die Unterseite aus der Wohnstube, die Zwerchhauskehlen und die Bildzeit. Im Kölner Startplan steigt die Dreieckszahl der Strohdeckung trotz Fassung B um 48,0 % nah und 21,7 % fern (Bestandsliste vom 14.12. einschließlich unveränderter Füllung).
+
 ## Entscheidungen
 
 ### Tripo-Möbel in der Stube Mensch S1 (Branch phase5/moebel-tripo-s1)
@@ -503,3 +505,11 @@ Offen: andere Module (`k_g4`, `k_g8`, `k_t*`) tragen weiter das alte Dach, Ausro
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | UV beim Import | Die 36 einfarbigen Wimpernnetze mit 1.623 Formzielen bekommen eine frontale UV-Projektion. Die UVs liegen in einem zusätzlichen Datenblock. Alle 522 Primitive haben damit UVs. Die bisherigen Binärdaten einschließlich der acht Menschen-Albedos aus PR #637 bleiben bytegleich. | 15.12.2026 |
+
+### Strohdach Fix 10 auf Zeilen und Einzelhäusern (Branch phase5/stroh-fix10-ueberall)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Deckung | Der abgenommene G6-Pilot aus PR #638 liefert das Relief. Die übrigen 27 Formen verwenden denselben Generator für Reihen, First und Saum. Die leichte Fassung B hat ein Raster passend zu den Dachmaßen. Die acht Wohnhäuser des Neubaus bekommen in der Nähe ein engeres Raster. | 15.12.2026 |
+| Anschluss | Bei Zeilen bleiben die Seiten innerhalb der Parzelle. Überstand an den Stirnseiten nur zur Straße und zum Hof, am G8-Knick hinten bündig. Die Traufhöhe des Satzes bestimmt die Untergrenze der Bohlenrückseiten. Hauslage und Türanker bleiben erhalten. | 15.12.2026 |
+| Stufen | Pro Form ein Nahnetz und ein leichteres Fernnetz. Zeilen teilen je Abschnitt den Zeichenaufruf. Beim Einzelhaus bleibt die Dachunterseite an den Sparren und die Rußkopie beim Netzwechsel erhalten. | 15.12.2026 |

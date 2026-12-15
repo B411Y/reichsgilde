@@ -123,7 +123,7 @@ def fenster_passend(px, ziel, breite=0.10, hoehe=0.07, raster=0.02):
     return (u0, u0 + breite, v0, v0 + hoehe)
 
 
-def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern):
+def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern, *, rasterung=None, zuschnitt=None):
     """Gemeinsame Haut für Deckung, Wulst und Gesims. Fernstufe direkt aus dem Relief."""
     import bpy
     from mathutils import Vector
@@ -145,12 +145,14 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern):
     # Rundung knapp vor dem Bohlenende beginnen, der Rand überdeckt die Ecke.
     y0, y1 = y0 - .003, y1 + .003
     ecken = [(rechts, y0), (rechts, y1), (links, y1), (links, y0)]
+    bogen_n, laengs, quer_n, raster, first_n = rasterung or (
+        (6, 48, 38, .149, 37) if fern else (10, 94, 70, .121, 93))
     for i, (x, y) in enumerate(ecken):
         a = (i - 1) * math.pi / 2
-        for b in np.linspace(a, a + math.pi / 2, 6 if fern else 10, endpoint=False):
+        for b in np.linspace(a, a + math.pi / 2, bogen_n, endpoint=False):
             rand.append((x, y, math.cos(b), math.sin(b)))
         u, v = ecken[(i + 1) % 4]
-        n = (48 if fern else 94) if i % 2 == 0 else (38 if fern else 70)
+        n = laengs if i % 2 == 0 else quer_n
         for t in np.arange(n) / n:
             # Leicht versetzte Bündel, First und Ecken bleiben fest.
             if t != 0 and (i % 2 == 0 or t != .5):
@@ -160,7 +162,6 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern):
     basis, normal = rand[:, :2], rand[:, 2:]
     n = len(rand)
     # Pro Zelle bevorzugt einen sichtbaren Originalpunkt, sonst einen Rasterpunkt.
-    raster = .149 if fern else .121
     innen = {}
     zufall = np.random.default_rng(1160)
     for y in np.arange(y0 - .075, y1 + .10, raster):
@@ -179,7 +180,7 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern):
 
     innen = [p for p in innen.values() if abs(p[0] - mitte) > .55]
     ablagen = [0, .12, .27, .45] if fern else [0, .06, .13, .22, .33, .45]
-    ys = np.linspace(y0 - .098, y1 + .098, 37 if fern else 93)
+    ys = np.linspace(y0 - .098, y1 + .098, first_n)
     reihen = [(mitte + d, y) for y in ys for d in [-a for a in ablagen[:0:-1]] + ablagen]
     # Größere Dreiecke zwischen den Bündeln, feinere Schultern und Ecken.
     # Der äußere Ring bleibt für die gemeinsame Alpha-Kontur unverändert.
@@ -192,7 +193,7 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern):
                 v += math.copysign(raster / 2, (y0 + y1) / 2 - v)
                 if abs(u - mitte) > .53:
                     reihen.append((u, v))
-    xy = np.vstack([saum, innen, reihen])
+    xy = np.vstack([saum, np.asarray(innen).reshape(-1, 2), reihen])
     vs, _, fs, _, _, _ = delaunay_2d_cdt([Vector(v) for v in xy], [], [list(range(n))], 1, .003)
     xy, decke = np.array(vs), np.array(fs)
     assert np.allclose(xy[:n], saum, atol=1e-6)
@@ -269,7 +270,7 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern):
     oben = z0 + h
     oben += (krone - oben) * weich((1.02 - dx) / .68)
     top = np.column_stack([xy, oben])
-    innen_unten = [(mitte + u, v) for u in (-2.32, -1.16, 0, 1.16, 2.32)
+    innen_unten = [(mitte + u, v) for u in (-2.32, -1.16, 0, 1.16, 2.32) if abs(u) < mitte - .25
                     for v in np.linspace(y0 + .072, y1 - .072, 16)]
     grund = np.vstack([saum, innen_unten])
     unten, _, sohle, _, _, _ = delaunay_2d_cdt([Vector(v) for v in grund], [], [list(range(n))], 1, .003)
@@ -377,7 +378,10 @@ def huelle_v3i(vorlage, name, w, y0, y1, first, tg, fern):
         a, vorher, alt = b, jetzt, neu
 
     mesh = bpy.data.meshes.new(vorlage.name.removesuffix('_vorlage'))
-    mesh.from_pydata(np.vstack(pos).tolist(), [], np.vstack(flaechen).tolist())
+    punkte = np.vstack(pos)
+    if zuschnitt:
+        zuschnitt(punkte, flaechen, textur, len(xy), len(boden))
+    mesh.from_pydata(punkte.tolist(), [], np.vstack(flaechen).tolist())
     mesh.materials.append(vorlage.materials[0])
     mesh.uv_layers.new(name=vorlage.uv_layers.active.name).data.foreach_set('uv', (np.vstack(textur) / 1.85).astype('f').ravel())
     # Zweite UV nur für den Saum. (0, 1) wird im GLB zu (0, 0).
