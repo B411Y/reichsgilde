@@ -293,7 +293,7 @@ public partial class Stadtansicht
     /// </summary>
     private void FuellungNachZoom(double delta)
     {
-        BrunnenNachZoom(); // Strahl des Marktbrunnens nur nah (Stadtansicht.Brunnen.cs)
+        BrunnenNachZoom(); // Detailstufe der Ziehbrunnen (Stadtansicht.Brunnen.cs)
         if (Wasserarten.Startoption("fuellung") == "vergleich") FuellungVergleich();
         BaulandNachfuehren(delta);
         if (_fuellKarte is null || _fuellZellen.Count == 0) return;

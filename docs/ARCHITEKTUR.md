@@ -1,5 +1,7 @@
 # Architektur – wie Reichsgilde aufgebaut ist
 
+**Feste Brunnen** · Der Katalog führt den Ziehbrunnen als Sonderbau. Die Stadtansicht setzt ihn außerdem als Kind jedes Marktplatzes ein. [Modell und Detailstufen](architektur/modelle.md) · [Kartenregel](LEVELDESIGN.md) · [Markt und Bewegung](architektur/stadtplan.md)
+
 Dieses Dokument erklärt die Grundidee hinter dem Code. Es wächst mit dem Projekt. Was das Spiel kann, steht im [Spielbuch](spielbuch/README.md); Projektstruktur, Tests und Export in [ENTWICKLUNG.md](ENTWICKLUNG.md).
 
 ## Die wichtigste Regel: Simulation und Darstellung sind getrennt
@@ -65,5 +67,5 @@ Die ausführliche Beschreibung liegt in `docs/architektur/`. Ein Mitglied liest 
 | [darstellung.md](architektur/darstellung.md) | Kamera, Licht, Räume und Innenansichten, Sonderbauten, Pixel-Look, Wetter, Vögel, private Texturen | darstellung |
 | [modelle.md](architektur/modelle.md) | Blender-Skripte, Material-Bibliothek, Relief-Texturen, Kanten | darstellung (Modelle) |
 | [stadtplan.md](architektur/stadtplan.md) | Liegenschaften und Stadtplan, Straßenfronten und Häuserzeilen, Kartenwerkstatt, Gelände, Wasser, Felsen, Wege, Karren, Natur | darstellung, leveldesign, kern |
-| [oberflaeche.md](architektur/oberflaeche.md) | Tafeln, Fenster, Einstellungen, Ton, Meldungen, Ladebildschirm | oberflaeche, sound |
+| [oberflaeche.md](architektur/oberflaeche.md) | Tafeln, Fenster, Charaktereditor mit Kopfbewegungen, Mimik und durchgehendem Atem, Einstellungen, Ton, Meldungen, Ladebildschirm | oberflaeche, sound |
 | [infra.md](architektur/infra.md) | Fremd-Erweiterungen (GDExtension) selbst bauen | infra |
