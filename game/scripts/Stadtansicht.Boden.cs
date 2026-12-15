@@ -42,7 +42,7 @@ public partial class Stadtansicht
     /// <summary>Die Stufe, mit der die Stoffe der Kacheln gebaut sind.</summary>
     private Bodenqualitaet _bodenStufe = Bodenqualitaet.Hoch;
 
-    /// <summary>Der Stoff der flachen Streifen um die Kacheln (nur Wiese): sonst endete die Textur der Wiese an der letzten Kachel.</summary>
+    /// <summary>Der Stoff der Streifen um die Kacheln (Wiese und Hangfels): sonst endete die Textur der Wiese an der letzten Kachel.</summary>
     private ShaderMaterial? _bodenRandStoff;
 
     /// <summary>Texturen des Bodens (Texture2DArray je Datei, elf Schichten untereinander, <c>tools/oberflaeche/bodentexturen_blender.py</c>): RGB Farbe
@@ -111,7 +111,7 @@ public partial class Stadtansicht
         return stoff;
     }
 
-    /// <summary>Der Stoff der flachen Streifen um die Kacheln: die Wiese des Boden-Shaders (ohne Bilder), oder die einfarbige, wenn er fehlt.</summary>
+    /// <summary>Der Stoff der Streifen um die Kacheln: Wiese und Hangfels des Boden-Shaders (ohne Bilder), oder die einfarbige, wenn er fehlt.</summary>
     private Material BodenRandStoff()
     {
         if (!BodenShaderLaden()) return Material(Wiese);

@@ -207,7 +207,7 @@ public partial class Stadtansicht
     {
         if (lage.Art is not { Modell: { } datei, Knoten: { } knoten }) return;
         var name = knoten + lage.Variante;
-        var ort = new Vector3((float)lage.X, BodenHoehe((float)lage.X, (float)lage.Z), (float)lage.Z);
+        var ort = new Vector3((float)lage.X, PflanzenHoehe((float)lage.X, (float)lage.Z), (float)lage.Z);
         if (BaumAlt && IstOriginalBaum(datei)) (datei, name) = AltBaum(name); // nur Vergleiche (Stadtansicht.Baeume.cs)
         NaturSetzen(datei, name, ort, Mathf.DegToRad((float)lage.Drehung), (float)lage.Massstab);
     }
