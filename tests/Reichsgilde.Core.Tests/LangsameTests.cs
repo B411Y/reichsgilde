@@ -16,41 +16,63 @@ static class LangsameTests
     /// <summary>Klasse, Namensmuster (null = alle Tests der Klasse) und wie viele Tests der Eintrag trifft.</summary>
     public static readonly (string Klasse, string? Test, int Anzahl)[] Liste =
     {
-        // Gemessen am 07.11.2026 auf main 10f77b45 + Testkürzung (--zeiten=250, NAS, Last 4–17): jeder Test hier lief allein etwa 3 s oder mehr
-        // (vorher 30 Einträge; schneller geworden und gestrichen: Bauorte in Köln, Probestadtvorlage, Blitz-Startwert, Torwache seit #354).
-        // Neue langsame Tests unten anhängen.
-        ("KlangUmgebungTests", "Umgebungsklänge: die Selbstprüfung", 2),               // je 6–7 s (vorher 14 s)
-        ("DynastieTests", "Haus Eisenbart wirbt und heiratet", 1),                      // 10 s: 10 Partien × 20 Jahre, Statistik
-        ("AussehenTests", "Kinder im Spiel tragen ein Gesicht ihrer Eltern", 1),        // 5–10 s: 20 + 2 × 15 Jahre
-        ("GleichheitTests", "Startwert", 4),                                            // 4 Partien, zusammen 14 s
-        ("Balancing2Tests", "Gelingt in der ganzen Nacht nichts, bleibt eine Spur", 1), // 3–6 s: 200 Nächte, Statistik
-        ("GesundheitTests", "Etwa 15 % der Familienmitglieder erkranken", 1),          // 3–5 s: 60 Startwerte, Statistik
-        ("AktionspunkteTests", "hält sich an die AP", 1),                               // 3–5 s: 15 Jahre KI
-        ("LogistikTests", "Normale Eskorte halbiert den Raub", 1),                      // 2–5 s: 300 Jahre, Statistik
-        ("FahrzeitAmBauortTests", "Köln – vor dem Bau dieselbe Fahrzeit", 1),           // 3 s (vorher 22 s)
-        ("GreyboxTests", "Bauorte – genau die gültigen Rasterstellen", 1),              // 3 s: jede Rasterstelle der Stadt
-        ("StartwegpruefungTests", "ein Gebäude ohne Startplatz rechnet nichts neu", 1), // 3 s: Startwege in Köln
-        ("BlitzTests", "Ein Feuer vom späten Abend brennt über den Jahreswechsel", 1),  // 3 s
-        ("PruefungInkrementellTests", "zufälligen Änderungen (auch mitten im Lauf)", 1), // 10–15 s: volle Prüfung frisch geöffnet nach jeder Änderung
-        ("PruefungInkrementellTests", "Startwege in Häppchen Zahl für Zahl", 1),         // 4 s: Startwege zweimal je Runde (Köln)
-        ("PruefungInkrementellTests", "das Bett nach einem Weg oder einer Mauer", 1),    // 4–5 s: Bett Punkt für Punkt gegen eine frisch geöffnete Karte
-        ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),                       // 6 s: Bauorte in Köln belegen, zwei Städte (spiel-ki)
-        ("HafenAufschlagTests", "verkauft Silberringe", 1),                             // 4 s: sechs Kölner Fahrten mit und ohne Aufschlag
-        ("ZeilenFolgenTests", "Zwei Häuser teilen sich den Rest", 1),                   // 8 s: Köln, 2 × 5 und 6 Jahre (03.12.2026)
-        ("ZeilenFolgenTests", "Drei Häuser nebeneinander", 1),                          // 4–7 s: Köln, drei Reihenfolgen zu 8 Jahren (03.12.2026)
-        ("ZeilenFolgenTests", "Vor der Mauer steht nach dem Abriss", 1),                // 3 s: neun kleine Partien zu 7 Jahren (03.12.2026)
-        ("FrontsucheTests", "Frontorte in allen vier Karten", 1),                       // Köln jede Frontstelle auch ohne Vorauswahl der Wege (03.12.2026)
-        ("ZwischenspeicherTests", "Bauorte in einer Greybox-Partie", 1),               // 3 s: drei Jahre, Bauorte ohne Speicher alle vier Stunden (14.11.2026)
-        ("ZwischenspeicherTests", "Bauorte in einer Köln-Partie", 1),                  // 3 s: zwei Jahre Köln, Bauorte ohne Speicher zweimal am Tag
-        ("KlappbrueckeTests", "Karren warten in der Partie", 1),                       // 8 s: bis zu drei Jahre Köln-Prüfkarte, Spielstand, Gegenprobe (15.11.2026)
-        ("HausfarbeWappenTests", "Keine zwei Häuser in derselben Farbe", 1),          // 18 s: 13 Fälle × 25 Partien (17.11.2026)
-        ("KiBriefSpeichernTests", null, 1),                                             // 12 s: bis zu drei Jahre bis zum Brief, Speichern, zweimal ein Jahr weiter (spiel-ki, 30.11.2026)
-        ("FuellhausplanTests", "Füllhäuser über zehn Jahre", 1),                        // 9 s: zehn Jahre Köln mit allen KI-Häusern (05.12.2026)
-        ("FuellhausplanTests", "Füllhäuser in der Partie", 1),                          // 6 s: Köln, Frontorte zweier Vorlagen (05.12.2026)
-        ("FuellhausplanTests", "Startorte dürfen Füllhaus-Parzellen", 1),               // 3 s: Köln speichern und laden (05.12.2026)
-        ("EditorBartTests", "NeuePartie übernimmt die Zwergin", 1),                    // 4–5 s einzeln: drei Starts mit Prüfsumme (13.12.2026)
-        ("HaarStreifenTests", "20 Formen in drei Stufen", 1),                         // alle 60 Bandnetze aufbauen (15.12.2026)
-        ("MarktbrunnenLoeschwegTests", null, 2),                                       // einzeln 4,4 s für Köln und 5,7 s mit Laden (15.12.2026)
+        // NAS, 15.12.2026, Release, seriell auf a19ba071. Ab 2,8 s, bei Grenzfällen
+        // Median aus dem Gesamtlauf und zwei Wiederholungen. „Einzeln“ steht für den Median
+        // dreier Einzelstarts. Einzige Ausnahme unter der Grenze sind die Haarstreifen aus main.
+        ("AhtnentumTests", "Ahtnentum Spielstand", 1),                                      // 2,8 s, alter und neuer Spielstand mit Glaubensanteilen
+        ("AktionspunkteTests", "hält sich an die AP", 1),                                   // 5,2 s, KI mit Aktionspunkten über 15 Jahre
+        ("AlteKartenfelderTests", "Ladeprobe – Karte kaputt", 1),                           // 6,5 s, Startwege unterbrochen, repariert und neu berechnet
+        ("AussehenTests", "Kinder im Spiel tragen ein Gesicht ihrer Eltern", 1),            // 8,4 s, Aussehen der Kinder über 20 und zweimal 15 Jahre
+        ("Balancing2Tests", "Gelingt in der ganzen Nacht nichts, bleibt eine Spur", 1),     // 5,8 s, Spuren in 200 Gaunernächten
+        ("BalancingberichtNeuTests", "Spitzel je Haus und Jahr", 1),                        // 5,1 s, Spitzelkosten im Jahresbericht mit KI-Schiffen
+        ("BauortsucheTests", "Rechtecke um Bauzonen und Wege", 1),                          // 4,2 s, Bauzonen und Wege mit und ohne Vorauswahl
+        ("BlitzschadenTests", "Sprung ist deterministisch", 1),                             // 2,9 s, zweimal acht Jahre Köln mit Brandsprüngen
+        ("BlitzSprungZeitTests", "Sprünge liegen nur auf", 1),                              // 7,3 s, 120 Einschläge mit Abständen zu den Nachbarn
+        ("BlitzTests", "Chance 0 – zwanzig Jahre", 1),                                      // 5,9 s, 20 Jahre Greybox ohne Einschlag
+        ("BlitzTests", "Gleicher Startwert, gleiche Einschläge", 1),                        // 3,7 s, zweimal acht Jahre Köln mit Gewittern
+        ("BodenTests", "Der Boden der Karte liegt im Spielstand", 1),                       // 3,6 s, Bodenraster speichern und wieder laden
+        ("BuergerDichteTests", "Bürgerdichte und Tagesplan berühren die Wirtschaft", 1),    // 3,2 s, Köln und Greybox je zwei Jahre mit und ohne Tagesplan
+        ("BuergerHafenarbeitTests", "Hafenarbeit berührt die Wirtschaft", 1),               // 3,1 s, zwei Karten je drei Jahre mit und ohne Hafenarbeit
+        ("DynastieTests", "Haus Eisenbart wirbt und heiratet", 1),                          // 16,7 s, zehn Zwergenhäuser je 20 Jahre
+        ("ErbgutTests", "Kinder im Spiel erben von", 1),                                    // 3,3 s, Erbgänge in der Partie samt Laden und Prüfsumme
+        ("ErbgutTests", "Zwerginnen meist ohne Bart", 1),                                   // 2,8 s, Bartverteilung nach Volk und Geschlecht
+        ("FelsfuellungTests", "Kartenskript felsen --fuellen", 1),                          // 6,7 s, Drachenfels mit Hügel und Schutthalde füllen
+        ("FelsKartenskriptTests", "Kartenskript setzt eine Drachenfels", 1),                // 3,6 s, Drachenfels stempeln, streuen und laden
+        ("FuellhausplanTests", "Füllhäuser über zehn Jahre", 1),                            // 3,4 s, zehn Jahre Köln mit allen KI-Häusern
+        ("GesundheitTests", "Etwa 15 % der Familienmitglieder erkranken", 1),               // 5,5 s, Erkrankungen über 60 Startwerte
+        ("GleichheitTests", "Startwert", 4),                                                // 4,8–7,4 s, je drei Läufe mit Ländereinstellung und Ladepunkten
+        ("GreyboxTests", "Bauorte – genau die gültigen Rasterstellen", 1),                  // 3,9 s, alle Rasterstellen gegen die vollständige Bauortsuche
+        ("HaarStreifenTests", "20 Formen in drei Stufen", 1),                               // 1,2 s einzeln, 60 Bandnetze (aus main beibehalten)
+        ("HafenAufschlagTests", "verkauft Silberringe", 1),                                 // 3,9 s, sechs Kölner Fahrten mit und ohne Aufschlag
+        ("HausfarbeWappenTests", "Keine zwei Häuser in derselben Farbe", 1),                // 27,3 s, 25 Starts je Kombination aus Karte und KI-Zahl
+        ("HauslageTests", "Köln", 3),                                                  // Partie, Menü und alle Neubauorte, je nach Filter einmal geteilt
+        ("HauslageTests", "Greybox", 2),
+        ("HauslageTests", "Messstadt", 2),
+        ("HauslageTests", "Probestadt", 2),
+        ("KapazitaetInHaeppchenTests", "nach je 40 zufälligen Änderungen", 1),              // 2,8 s, je 40 Änderungen in drei Städten
+        ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),                           // 5,4 s, Marktbauorte in zwei Kölner Partien belegen
+        ("KirchenstartTests", "Kirchenstart: Spieler", 2),                                  // 6,6–7,0 s, je 100 Starts mit und ohne Prediger
+        ("KlangUmgebungTests", "Umgebungsklänge: die Selbstprüfung", 2),                    // 13,7–14,7 s, Klang-Selbstprüfung mit und ohne Kurvenfehler
+        ("LogistikTests", "Normale Eskorte halbiert den Raub", 1),                          // 3,7 s, Raubstatistik über 300 Jahre
+        ("PruefungInkrementellTests", "das Bett nach einem Weg oder einer Mauer", 1),       // 8,1 s, Geländebett Punkt für Punkt gegen Neuberechnung
+        ("PruefungInkrementellTests", "ein halbes Netz der Startwege", 1),                  // 2,9 s, Teilnetz nach Boden- und Wegänderungen
+        ("PruefungInkrementellTests", "Startwege in Häppchen Zahl für Zahl", 1),            // 5,6 s, Kölner Startwege je Runde zweimal rechnen
+        ("PruefungInkrementellTests", "zufälligen Änderungen (auch mitten im Lauf)", 1),    // 28,0 s, volle Prüfung nach jeder zufälligen Änderung
+        ("StartwegpruefungTests", "ein Gebäude ohne Startplatz", 1),                        // 7,8 s einzeln, mehrfache Netzberechnung bei Ladefehlern
+        ("WappenEindeutigTests", "gewürfelte Häuser tragen nie dasselbe Wappen", 1),        // 117,8 s, vier Karten mit je 200 Starts
+        ("WappenKiZufallTests", "Greybox und Köln, 1 bis höchste KI-Zahl", 1),              // 66,2 s, jedes Spielerwappen bei jeder KI-Zahl auf zwei Karten
+        ("ZufallsgegnerTests", "Die Farbe des Spielers ist vergeben", 1),                   // 6,3 s, 20 Starts mit wechselnden Spielerfarben
+        ("ZufallsgegnerTests", "Ein Wappen aus „Erweitert“", 1),                            // 6,4 s, 20 Starts mit festem KI-Wappen
+        ("ZufallsgegnerTests", "Eine ältere Karte mit festen Häusern", 1),                  // 8,6 s, neue und alte Karte über 200 Ticks vergleichen
+        ("ZufallsgegnerTests", "Gleicher Startwert, gleiche Gegner", 1),                    // 3,4 s, Kölner Besetzungen für zwölf Startwerte vergleichen
+        ("ZufallsgegnerTests", "Köln mit drei Gegnern", 1),                                 // 6,0 s, 25 Kölner Starts mit drei Gegnern
+        ("ZufallsgegnerTests", "Namen – die Kölner Geschlechter", 1),                       // 13,7 s, Kölner Namen über 60 Startwerte
+        ("ZufallsgegnerTests", "So viele Gegner wie gewählt", 1),                           // 2,8 s, alle Gegnerzahlen auf vier Karten
+        ("ZufallsgegnerTests", "Umland-Startplätze – mit N Gegnern", 1),                    // 8,4 s, Umlandbetriebe für 15 Startwerte je Schwierigkeit
+        ("ZwischenspeicherTests", "Bauorte in einer Greybox-Partie", 1),                    // 3,5 s, drei Jahre Bauorte mit und ohne Zwischenspeicher
+        ("ZwischenspeicherTests", "Bauorte in einer Köln-Partie", 1),                       // 10,4 s, zwei Jahre Kölner Bauorte mit allen KI-Häusern
+        ("ZwischenspeicherTests", "Karrennetz – die gemerkte", 1),                          // 3,0 s, gemerkte und neu gesuchte Karrenfahrten vergleichen
+        ("ZwischenspeicherTests", "PlatzVerboten mit gemerkter Platzsuche", 1),             // 5,8 s, jede Rasterstelle mit und ohne Platzsuche
     };
 
     public static bool IstLangsam(Testfall test) =>

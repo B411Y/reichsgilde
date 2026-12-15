@@ -11,7 +11,7 @@ using Reichsgilde.Core.Wirtschaft;
 /// <summary>Tests für Glaube und Konfessionen: Startglaube, Glaubensnähe im Rat, Mischehe, Konvertieren, Messe, Bekehrung, Stadtglaube, KI, Speichern.</summary>
 static class GlaubeTests
 {
-    static readonly string Json = File.ReadAllText(Datenpfad.Wirtschaft());
+    static readonly string Json = Testdaten.WirtschaftJson;
     static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Json));
 
     static Simulation NeueSimulation(Wirtschaftsdaten? daten = null) =>
