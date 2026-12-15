@@ -252,6 +252,9 @@ public partial class Stadtansicht
         stoff.SetShaderParameter("albedo_tex", NeubauTextur<Texture2D>("strohdach_cc0_albedo.png"));
         stoff.SetShaderParameter("normal_tex", NeubauTextur<Texture2D>("strohdach_cc0_normal.png"));
         stoff.SetShaderParameter("normal_staerke", 1.0f);
+        // Auch bei voller S7-Decke das ganze Fleckenprofil nutzen. Sonst bleibt
+        // zwischen den Flecken auf glattem Reet 58 % des Schneeauftrags stehen.
+        stoff.SetShaderParameter("s7_dach_flecken", 1f);
         stoff.SetShaderParameter("halmsaum", true);
         stoff.SetShaderParameter("vertex_tint", 0f);
         return _zeilenStroh = stoff;
