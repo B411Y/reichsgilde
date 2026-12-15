@@ -9,13 +9,12 @@ namespace Reichsgilde.Core.Gefahren;
 internal sealed partial class Loeschweg
 {
     internal const string Ziehbrunnen = "ziehbrunnen";
-    private const double MarktRadius = 2.8;
     private const double Koerper = 0.22;
     private readonly Stadtkarte _karte;
     private readonly EimerketteDaten _daten;
     private readonly List<Sperre> _sperren = new();
     private readonly List<Kartenort> _knoten = new();
-    private readonly List<(Kartenort Mitte, double Radius)> _brunnen = new();
+    private readonly List<Wasserquelle> _brunnen = new();
     private readonly Wasserquerung[] _bruecken;
     private readonly bool _klappeOffen;
 
@@ -63,9 +62,9 @@ internal sealed partial class Loeschweg
         _bruecken = karte.Wasserplan.Bruecken.Where(b => b.Quert).ToArray();
         foreach (var g in karte.Gebaeude)
         {
-            if (g.Katalog == Stadtkarte.MarktKatalog)
+            if (g.Katalog is Stadtkarte.MarktKatalog or Ziehbrunnen)
             {
-                _brunnen.Add((Kartenort.Aus(g.Punkt), MarktRadius * g.Massstab));
+                BrunnenSetzen(g);
                 continue; // Das Pflaster ist frei.
             }
             if (g.Art is Bausteinart.Umlandstelle or Bausteinart.Wohnhausplatz or Bausteinart.Werkstattplatz) continue;
@@ -140,8 +139,6 @@ internal sealed partial class Loeschweg
         if (!feld.Enthaelt(a) || !feld.Enthaelt(b)) return false;
         foreach (var sperre in _sperren)
             if (sperre.Schneidet(a, b, luft)) return false;
-        foreach (var (mitte, radius) in _brunnen)
-            if (Kartengeometrie.AbstandStrecke(mitte, a, b) < radius + luft) return false;
 
         var form = _karte.Gelaendeform;
         if (form.IstFlach) return true;
