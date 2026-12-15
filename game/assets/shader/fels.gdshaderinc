@@ -426,9 +426,16 @@ void fragment() {
 		nw = normalize(mix(nw, n, 0.65 * max(anteil.x, anteil.y)));
 	}
 	ALBEDO = albedo;
-	ROUGHNESS = clamp(rough, 0.0, 1.0);
 	METALLIC = 0.0;
+#ifdef GEMALT
+	// Weg B bleibt auch bei Nässe matt. Wetter und S7 ändern die Farbe.
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	gl = vec3(0.0);
+#else
+	ROUGHNESS = clamp(rough, 0.0, 1.0);
 	SPECULAR = 0.35 * (1.0 - max(anteil.x, anteil.y));
+#endif
 	AO = clamp(ao, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.35;
 	EMISSION = gl;
