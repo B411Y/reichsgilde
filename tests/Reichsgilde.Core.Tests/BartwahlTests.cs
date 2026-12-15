@@ -132,8 +132,23 @@ static class BartwahlTests
             Pruefe.Gleich(null, c.Bartfarbe);
             Pruefe.Gleich(altJson, Speicherung.Speichern(alt, altSpieler, Zeitpunkt));
 
-            // Eine kaputte Bartfarbe wird beim Laden gemeldet.
-            Pruefe.WirftMitMeldung(() => Speicherung.Laden(json.Replace("\"Bartfarbe\": [\n", "\"Bartfarbe\": [\n 1,\n")), "Bartfarbe");
+            // Eine kaputte Bartfarbe (ein Wert zu viel) wird beim Laden gemeldet. Über die Knoten statt über den Text,
+            // denn eingerücktes JSON bricht mit Environment.NewLine um (unter Windows "\r\n").
+            var kaputt = JsonNode.Parse(json)!;
+            var verlaengert = 0;
+            void Verlaengern(JsonNode? n)
+            {
+                if (n is JsonObject o)
+                {
+                    if (o["Bartfarbe"] is JsonArray farbe) { farbe.Insert(0, 1); verlaengert++; }
+                    foreach (var (_, kind) in o) Verlaengern(kind);
+                }
+                else if (n is JsonArray r)
+                    foreach (var kind in r) Verlaengern(kind);
+            }
+            Verlaengern(kaputt);
+            Pruefe.Wahr(verlaengert > 0, "keine Bartfarbe im Spielstand gefunden");
+            Pruefe.WirftMitMeldung(() => Speicherung.Laden(kaputt.ToJsonString(Speicherung.Optionen)), "Bartfarbe");
         }),
     };
 }

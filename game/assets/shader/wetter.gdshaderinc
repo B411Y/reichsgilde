@@ -444,7 +444,7 @@ void wetter_dach_nass(inout vec3 c, inout float rau, inout vec3 gl, vec2 dach, f
 // Schnee liegt in der Dachebene und nicht in der Welt-x/z-Ebene (dort würde er an Schrägen gestreckt): Aus der Nähe in Reihen gegliedert – die
 // Flecken laufen mit den Reihen, in jeder Reihenkante liegt er dichter –, mit wachsendem Abstand (fwidth der Reihen) wird das Muster weich zu einer
 // ruhigen Decke gemittelt; mit reihe = 0 gilt immer die ruhige, geschlossene Decke (Dächer ohne Reihen). Auf flachen Flächen (Mauerkronen) gibt es keine Reihen, dort gilt dasselbe Fleckenmuster ohne Kanten.
-void wetter_flaeche(inout vec3 c, inout float rau, inout vec3 nw, inout vec3 gl, vec3 wn, vec3 wg, vec3 wp, vec2 dach, float reihe, float dachstoff, float tiefe, float hoehe, float zeit, bool ringe) {
+void wetter_flaeche(inout vec3 c, inout float rau, inout vec3 nw, inout vec3 gl, vec3 wn, vec3 wg, vec3 wp, vec2 dach, float reihe, float dachstoff, float tiefe, float hoehe, float zeit, bool ringe, bool eigener_schnee) {
 	if (wetter_flaechen < 0.5) return;
 	float px = max(max(fwidth(wp.x), fwidth(wp.y)), fwidth(wp.z));   // Meter je Bildpunkt, vor jeder Verzweigung
 	float pv = dach.y / max(reihe, 0.05);
@@ -476,7 +476,7 @@ void wetter_flaeche(inout vec3 c, inout float rau, inout vec3 nw, inout vec3 gl,
 			}
 		}
 	}
-	if (wetter_dach > 0.001) {
+	if (!eigener_schnee && wetter_dach > 0.001) {
 		float fr = fract(pv);
 		float flach = smoothstep(0.9, 0.98, wn.y);               // Mauerkronen, Plätze: keine Reihen
 		float kante = mix(1.0 - smoothstep(0.0, 0.4, fr), 0.35, flach);   // unten in jeder Reihe, wo sie unter der nächsten liegt

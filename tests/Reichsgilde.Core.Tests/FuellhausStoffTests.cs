@@ -10,7 +10,7 @@ static class FuellhausStoffTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Füllhaus-Stoff: Shader ruft wetter_flaeche mit den Grenzwerten des Trim-Shaders, Schnee deckt die AO, Ruß und Innenansicht", () =>
+        ("Füllhaus-Stoff: Shader ruft wetter_flaeche mit den Grenzwerten des Trim-Shaders, Schnee dämpft die AO, Ruß und Innenansicht", () =>
         {
             var shader = File.ReadAllText(Path.Combine(Spielordner(), "assets", "shader", "fuellhaus.gdshader"));
             var trim = File.ReadAllText(Path.Combine(Spielordner(), "assets", "shader", "building_trim.gdshaderinc"));
@@ -22,7 +22,9 @@ static class FuellhausStoffTests
             Pruefe.Wahr(File.ReadAllText(Path.Combine(Spielordner(), "assets", "shader", "wetter.gdshaderinc")).Contains("if (reihe <= 0.0) fein = 0.0;"), "Reihenhöhe 0 gibt die geschlossene Schneedecke");
             var eck = File.ReadAllText(Path.Combine(Spielordner(), "scripts", "Stadtansicht.Fuellhaeuser.cs"));
             Pruefe.Wahr(eck.Contains("new Decal") && !eck.Contains("new PlaneMesh") && eck.Contains("EckPflasterJahreszeit"), "Eckplatz: keine Bodenplatte, Pflaster als Decal, im Winter liegt der Schnee der Karte");
-            Pruefe.Wahr(shader.Contains("AO = mix(texture(ao_tex, UV2).r, 1.0, schnee)"), "Schnee deckt die gebackene Verdeckung");
+            Pruefe.Wahr(shader.Contains("ao_vorhanden > 0.5 ? texture(ao_tex, UV2).r : 1.0") && shader.Contains("AO = mix(verdeckung, 1.0, schnee)"), "Schnee dämpft die gebackene Verdeckung");
+            Pruefe.Wahr(shader.Contains("s7_fuge(trocken, verdeckung") && shader.Contains("schnee = anteil.y * s7_dach_glattung") &&
+                        shader.Contains("s7_traufrand(fuss_hoehe - s7_traufe)") && eck.Contains("SetShaderParameter(\"s7_traufe\", S7Traufhoehe"), "S7 nutzt die AO auch für die Schneedicke und spart die Traufe aus");
             Pruefe.Wahr(shader.Contains("uniform vec3 russ_tint") && shader.Contains("uniform float wetter_an"), "Ruß und Innenansicht");
         }),
         ("Füllhaus-Stoff: Spiel setzt den Shader für alle Flächen außer „Fenster“ (Nachtlicht), Brandschaden hat eine eigene Variante", () =>
