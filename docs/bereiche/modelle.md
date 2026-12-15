@@ -498,3 +498,8 @@ Teamleiter 07.12.2026 nach dem Prüfer zu v3 (Nutzer hat nur noch einen Versuch 
 
 Offen: andere Module (`k_g4`, `k_g8`, `k_t*`) tragen weiter das alte Dach, Ausrollen nach Freigabe; rund 12.500 Dreiecke je Haus mit Dach, in der Stadt mehrere Häuser (Messung am Spiel fehlt).
 
+### Wimpern der Editor-Köpfe (Branch phase5/kopf-wimpern-uv)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| UV beim Import | Die 36 einfarbigen Wimpernnetze mit 1.623 Formzielen bekommen eine frontale UV-Projektion. Die UVs liegen in einem zusätzlichen Datenblock. Alle 522 Primitive haben damit UVs. Die bisherigen Binärdaten einschließlich der acht Menschen-Albedos aus PR #637 bleiben bytegleich. | 15.12.2026 |
