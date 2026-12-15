@@ -77,7 +77,12 @@ uniform vec3 kennfarbe = vec3(1.0);
 uniform float drin_debug = 0.0;   // Test 38: Diagnose, 1 = markierte Haarpunkte gruen statt verworfen
 uniform float drin_gross = 1.0;   // Test 38: Diagnose, Ellipsen vergroessern
 uniform float starr = 0.0;
-uniform float wurzel_haut = 0.0;      // Test 41d: 1 = Haaransatz (Wurzel und erste Segmente) bleibt am Hautpunkt des Anker-Dreiecks, auch bei Mimik
+uniform float wurzel_haut = 0.0;
+uniform sampler2D wurzelbild : filter_nearest, repeat_disable;
+uniform float hautwerte[16];
+varying vec3 v_mund;
+uniform vec4 lippen[24];
+uniform bool lippenrand = false;
 uniform float maske_an = 1.0;      // Test 41b: 0 = Maske aus (nur zum Vergleich)
 uniform sampler2D maske : filter_nearest, hint_default_black, repeat_disable;      // Test 41: Maske der echten Mundoeffnung (R = Hohlraum, G = Unterlippenzone)       // Test 38: 1 = keine Hindernis-Korrektur (Schnurrbart-Ueberhang geht starr mit der Oberlippe)
 varying float v_drin;
@@ -153,27 +158,36 @@ void vertex() {
 	p = mix(p, (kopf_delta * vec4(p, 1.0)).xyz, mw);
 	if (korrektur > 0.0) {
 		int kk = hair_vertex % verts_per_strand;
-		if (wurzel_haut > 0.5 && kk < 5) {
-			int guide_w = strand / folge_n;
-			vec4 wa0 = texelFetch(anker, ivec2(0, guide_w), 0);
-			vec4 wa1 = texelFetch(anker, ivec2(1, guide_w), 0);
-			if (wa1.w > 0.5) {
-				vec3 qa = netzpunkt(int(wa0.x));
-				vec3 qb = netzpunkt(int(wa0.y));
-				vec3 qc = netzpunkt(int(wa0.z));
-				vec3 qn = normalize(cross(qb - qa, qc - qa)) * wa0.w;
-				vec3 ziel_w = qa * (1.0 - wa1.x - wa1.y) + qb * wa1.x + qc * wa1.y + qn * wa1.z;
-				int gi_w = (guide_w * folge_n) * verts_per_strand;
-				vec3 wurzel_sim = (kopf_welt_inv * vec4(texelFetch(positions, ivec2(gi_w % w, gi_w / w), 0).xyz, 1.0)).xyz;
-				float wk = (kk <= 1) ? 1.0 : ((kk == 2) ? 0.7 : ((kk == 3) ? 0.4 : 0.2));
-				p += mat3(kopf_welt) * ((ziel_w - wurzel_sim) * wk);
+		int gruppe = strand / folge_n;
+		vec3 wurzel_l = (kopf_welt_inv * kopf_delta * vec4(texelFetch(positions, ivec2((gi - kk) % w, (gi - kk) / w), 0).xyz, 1.0)).xyz;
+		if (wurzel_haut > 0.5) {
+			// Das Addon rundet auf volle Gruppen auf und wiederholt den letzten Guide.
+			ivec2 groesse = textureSize(wurzelbild, 0);
+			int g = min(gruppe, groesse.y - 1);
+			vec4 ruhe = texelFetch(wurzelbild, ivec2(0, g), 0);
+			// Unsichtbare Platzhalter im Schädelinneren bleiben dort.
+			if (ruhe.w > 0.0005) {
+				vec3 ziel = ruhe.xyz;
+				for (int s = 1; s < groesse.x; s++) {
+					if (hautwerte[s - 1] != 0.0) {
+						ziel += hautwerte[s - 1] * texelFetch(wurzelbild, ivec2(s, g), 0).xyz;
+					}
+				}
+				// Nur den Restfehler nach Knochen und Kopftakt ausgleichen. Am Ansatz
+				// treffen auch Folgehaare die Haut, dann entfaltet sich der Fächer.
+				int id = gruppe * folge_n * verts_per_strand;
+				vec3 leit = (kopf_welt_inv * kopf_delta * vec4(texelFetch(positions, ivec2(id % w, id / w), 0).xyz, 1.0)).xyz;
+				vec3 basis = mix(wurzel_l, leit, smoothstep(0.0, 3.0, float(kk)));
+				float frei = smoothstep(0.012, 0.100, vt0 * ruhe.w) * (1.0 - starr);
+				p += mat3(kopf_welt) * ((ziel - basis) * (1.0 - frei));
+				wurzel_l = ziel;
 			}
 		}
 		if (kk >= 2) {
 			vec3 pl = (kopf_welt_inv * vec4(p, 1.0)).xyz;
 			vec3 dl = vec3(0.0);
 			float ab = smoothstep(0.0, 1.5, float(kk));
-			int guide = strand / folge_n;
+			int guide = min(gruppe, textureSize(anker, 0).y - 1);
 			float bester = 0.0;
 			vec3 beste = vec3(0.0);
 			for (int c = 0; c < kand_n; c++) {
@@ -218,31 +232,14 @@ void vertex() {
 			// Test 33: Mundoeffnung als Hindernis fuer alle Straehnen: Punkte vor der Oeffnung werden in y ueber/unter den Lippenrand geschoben
 			vec3 q3 = pl + dl;
 			// Test 37: echte Sperre fuer ALLE Straehnen, deren Wurzel unter der Unterlippe sitzt (Haupt, Uebergang, Kinn) sowie Schnurrbart/Kinn/Wange: kein Haar vor Zaehnen oder Mundoeffnung
-			vec3 wurzel_l = (kopf_welt_inv * vec4(texelFetch(positions, ivec2((gi - kk) % w, (gi - kk) / w), 0).xyz, 1.0)).xyz;
-			float unter_lippe = step(wurzel_l.y, -0.034);      // Test 38: jede Wurzel unterhalb der Lippe, unabhaengig von x
-			float unten = step(wurzel_l.y, -0.030);      // Wurzel unter dem Mund: Haar wird nur nach unten geschoben, Wurzel darueber: nur nach oben (sonst Streifen quer durch die Oeffnung)
+			float unten = step(wurzel_l.y, mund.y) * (1.0 - starr);
+			float unter_lippe = unten;
 			float rand_y = mund.w + mix(0.0015, 0.0055, unten);      // unten grosszuegiger (Unterzaehne reichen unter den Mundring)
 			vec2 e3 = (q3.xy - mund.xy) / vec2(mund.z + 0.0030, rand_y);
-			float seitlich = 1.0 - smoothstep(mund.z - 0.004, mund.z + 0.002, abs(wurzel_l.x));      // Wurzeln seitlich ausserhalb der Oeffnung: nicht ueber die Oeffnung ziehen (Geisterlinien)
+			float seitlich = 1.0 - smoothstep(mund.z - 0.004, mund.z + 0.002, abs(wurzel_l.x - mund.x));      // Wurzeln seitlich ausserhalb der Oeffnung: nicht ueber die Oeffnung ziehen (Geisterlinien)
 			float f3 = (1.0 - starr) * max(step(0.5, schnurr_hoch) * seitlich, unter_lippe) * (1.0 - smoothstep(0.90, 1.15, length(e3))) * smoothstep(0.0032, 0.0045, mund.w) * smoothstep(mund_z - 0.008, mund_z - 0.002, q3.z);
 			float ziel_y = mund.y + (unten > 0.5 ? -1.0 : 1.0) * (rand_y + (unten > 0.5 ? 0.0010 : 0.0));
 			dl.y += (ziel_y - q3.y) * f3 * ab * korrektur;
-			// Test 38 (harte Regel): Haarpunkte, durch die der Blick in die Mundoeffnung geht (Sehstrahl auf die Lippenebene projiziert), werden nicht gezeichnet;
-			// fuer Haare mit Wurzel unter der Unterlippe gilt das auch fuer die Unterlippe selbst (kein Haar vor der Lippe)
-			vec3 q4 = pl + dl;
-			vec3 eye_l = (kopf_welt_inv * vec4(INV_VIEW_MATRIX[3].xyz, 1.0)).xyz;
-			vec3 rd = q4 - eye_l;
-			float vorn = 1.0;      // Test 38: keine z-Bedingung (Kinnhaare liegen bei geoeffnetem Mund hinter der Lippenebene, sind aber vor den Unterzaehnen sichtbar)
-			vec2 pp = q4.xy;
-			if (abs(rd.z) > 1e-5) {
-				float tp = (mund_z - eye_l.z) / rd.z;
-				pp = (eye_l + rd * tp).xy;
-			}
-			float e_auf = supernorm((pp - mund.xy) / (mund.zw * mix(vec2(1.30, 1.08), vec2(1.05, 0.95), starr) * drin_gross));
-			float e_lip = supernorm((pp - mund.xy) / vec2(mund.z * 1.20, mund.w + 0.0060) * drin_gross);
-			float d_auf = 1.0 - smoothstep(0.85, 1.0, e_auf);
-			float d_lip = (1.0 - smoothstep(0.85, 1.0, e_lip)) * step(pp.y, mund.y) * unter_lippe;
-			v_drin = 0.0;      // Test 41: keine Ellipsen-Sperre mehr (Schnurrbart-Ueberhang ist erlaubt); Unterbart wird ueber die Maske der echten Oeffnung begrenzt
 			v_unter = unter_lippe;
 			p += mat3(kopf_welt) * dl;
 		}
@@ -276,6 +273,8 @@ void vertex() {
 			* (1.0 - smoothstep(0.062, 0.078, abstand)) * (1.0 - smoothstep(0.147, 0.177, -lokal.y));
 		p += mat3(kopf_welt) * ((hals_drehen(lokal, hals_rueck) - lokal) * hals);
 	}
+	// Auch das Innere langer Segmente gegen den bewegten Lippenbereich prüfen.
+	v_mund = (kopf_welt_inv * vec4(p, 1.0)).xyz;
 	v_t = float(gi % verts_per_strand) / float(verts_per_strand - 1);
 	float ratio = (thin_tip ? mix(1.0, fiber_ratio, v_t) : 1.0) * mix(wurzel_duenn, 1.0, smoothstep(0.0, wurzel_anteil, v_t));
 	vec3 eye = INV_VIEW_MATRIX[3].xyz;
@@ -317,7 +316,32 @@ void vertex() {
 // Coverage across the ribbon: 1 inside the true strand, fading to 0 over the expand_pixels
 // outside it. (TressFX's ComputeCoverage also multiplies by a strand opacity for its OIT
 // accumulation; here the ramp alone is the alpha and base_color.a is unused.)
+// Den Schnitt durch die Lippenöffnung am Haarpunkt bestimmen, auch im
+// Inneren eines Segments. Etwas Platz für Ober- und Unterlippe lassen.
+bool vor_lippen(vec3 p) {
+	if (p.z < mund_z - 0.024 || abs(p.x - mund.x) > 0.045 || abs(p.y - mund.y) > 0.045) {
+		return false;
+	}
+	if (!lippenrand) {
+		return supernorm((p.xy - mund.xy) / (mund.zw + vec2(0.004))) < 1.0;
+	}
+	float unten = 1.0;
+	float oben = -1.0;
+	for (int i = 0; i < 24; i++) {
+		vec4 k = lippen[i];
+		if ((k.x <= p.x) != (k.z <= p.x)) {
+			float y = mix(k.y, k.w, (p.x - k.x) / (k.z - k.x));
+			unten = min(unten, y);
+			oben = max(oben, y);
+		}
+	}
+	return p.y > unten - 0.004 && p.y < oben + 0.003;
+}
+
 void fragment() {
+	if (wurzel_haut > 0.5 && mund_an > 0.5 && vor_lippen(v_mund)) {
+		discard;
+	}
 	if ((v_drin > 0.5 && drin_debug < 0.5) || kenn_an > 1.5) {
 		discard;
 	}

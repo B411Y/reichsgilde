@@ -110,6 +110,7 @@ func bauen(daten: Dictionary, rezept: Dictionary, datenstand: int, kopf_mi: Mesh
 				_form_index[form] = idx
 	_gk = _gesichtsknochen_bauen(_sim_halter)
 	_kopfdaten_laden()
+	_haut_laden()
 	_decal_bauen()
 	var zahl := 0
 	for teil in TEILE:
@@ -240,6 +241,101 @@ func _gesichtsknochen_bauen(eltern: Node3D) -> Skeleton3D:
 	mi.skin = skel.create_skin_from_rest_transforms()
 	return skel
 
+# Die Werkstatt hat je nach Kopf eine andere Topologie und Formreihenfolge.
+# Deshalb direkt die erste Hautoberfläche nehmen, genau wie das Kopf-Decal.
+var _haut := PackedByteArray()
+var _dreiecke := PackedInt32Array()
+var _punkte := 0
+var _hautformen := PackedStringArray()
+var _hautwerte := PackedFloat32Array()
+
+func _haut_laden() -> void:
+	if _kopf_mi == null or _kopf_mi.mesh == null or _daten.get("zwergin", false):
+		return
+	var mesh := _kopf_mi.mesh as ArrayMesh
+	if mesh == null or mesh.get_surface_count() == 0:
+		return
+	var netz := mesh.surface_get_arrays(0)
+	var formen := mesh.surface_get_blend_shape_arrays(0)
+	var ruhe: PackedVector3Array = netz[Mesh.ARRAY_VERTEX]
+	_dreiecke = netz[Mesh.ARRAY_INDEX]
+	_punkte = ruhe.size()
+	_hautwerte.resize(16)
+	# Modell -> Werkstatt (KopfraumFaktor). In NORMALIZED stehen absolute Ziele.
+	var mass := Transform3D.IDENTITY.scaled(Vector3.ONE * 0.1)
+	_haut = (mass * ruhe).to_byte_array()
+	for form in _form_index:
+		var idx: int = _form_index[form]
+		if idx >= formen.size():
+			continue
+		var delta: PackedVector3Array = formen[idx][Mesh.ARRAY_VERTEX]
+		if mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED:
+			for i in _punkte:
+				delta[i] -= ruhe[i]
+		_hautformen.append(form)
+		_haut.append_array((mass * delta).to_byte_array())
+
+	_lippen_laden()
+
+# Die 24 offenen Kanten am Mund der v6-Köpfe. Innenflächen und UV-Nähte
+# außerhalb der Mundregion spielen für den Lippenschutz keine Rolle.
+var _lippenformen := PackedVector4Array()
+var _lippen := PackedVector4Array()
+
+func _lippen_laden() -> void:
+	var haut := _haut.to_vector3_array()
+	var rand := {}
+	for i in range(0, _dreiecke.size(), 3):
+		for j in 3:
+			var a := _dreiecke[i + j]
+			var b := _dreiecke[i + (j + 1) % 3]
+			var kante := Vector2i(mini(a, b), maxi(a, b))
+			if rand.has(kante):
+				rand.erase(kante)
+			else:
+				rand[kante] = true
+	var mund: Array[Vector2i] = []
+	for kante in rand:
+		var p: Vector3 = (haut[kante.x] + haut[kante.y]) * 0.5
+		if absf(p.x) < 0.035 and p.y > -0.050 and p.y < -0.010 and p.z > 0.080:
+			mund.append(kante)
+	if mund.size() != 24:
+		return # Andere Topologie: beim bewegten Mundhindernis bleiben.
+	for i in _hautformen.size() + 1:
+		for kante in mund:
+			var a: Vector3 = haut[i * _punkte + kante.x]
+			var b: Vector3 = haut[i * _punkte + kante.y]
+			_lippenformen.append(Vector4(a.x, a.y, b.x, b.y))
+	_lippen = _lippenformen.slice(0, 24)
+
+func _lippen_folgen() -> void:
+	for j in _lippen.size():
+		var kante := _lippenformen[j]
+		for i in _hautformen.size():
+			if _hautwerte[i] != 0.0:
+				kante += _lippenformen[24 * (1 + i) + j] * _hautwerte[i]
+		_lippen[j] = kante
+
+func _lippenschutz(mat: ShaderMaterial) -> void:
+	if not _lippen.is_empty():
+		mat.set_shader_parameter("lippen", _lippen)
+		mat.set_shader_parameter("lippenrand", true)
+
+func _wurzeln_setzen(tfx: String, mat: ShaderMaterial) -> void:
+	if _haut.is_empty():
+		return
+	var bild: PackedFloat32Array = get_parent().call("BartWurzeln", FileAccess.get_file_as_bytes(tfx), _haut, _dreiecke, _punkte)
+	if bild.is_empty():
+		push_warning("[haar] Ungültige Hautbindung für " + tfx)
+		return
+	var breite := 1 + _hautformen.size()
+	var n := int(bild.size() / (4 * breite))
+	var img := Image.create_from_data(breite, n, false, Image.FORMAT_RGBAF, bild.to_byte_array())
+	mat.set_shader_parameter("wurzelbild", ImageTexture.create_from_image(img))
+	mat.set_shader_parameter("hautwerte", _hautwerte)
+	mat.set_shader_parameter("wurzel_haut", 1.0)
+	_lippenschutz(mat)
+
 func _kopfdaten_laden() -> void:
 	var pfad := _entpacken(String(_daten["kopfdaten"]))
 	if pfad == "":
@@ -298,7 +394,12 @@ func _mimik_nachfuehren() -> void:
 		if _gk.get_bone_name(idx) == "BK_Kinn_M":
 			_kinn = d
 	_mund_nachfuehren()
+	for i in _hautformen.size():
+		_hautwerte[i] = _formwerte.get(_hautformen[i], 0.0)
+	_lippen_folgen()
 	for m in _haar_mats:
+		_lippenschutz(m as ShaderMaterial)
+		(m as ShaderMaterial).set_shader_parameter("hautwerte", _hautwerte)
 		(m as ShaderMaterial).set_shader_parameter("formw", _gewichte)
 		(m as ShaderMaterial).set_shader_parameter("mund", _k27_mu)
 		(m as ShaderMaterial).set_shader_parameter("mund_z", _k27_mz)
@@ -375,7 +476,7 @@ func _haar_material(teil: String) -> ShaderMaterial:
 		m.set_shader_parameter("fiber_ratio", 0.12)
 		m.set_shader_parameter("tip_fade", 0.55)
 	m.set_shader_parameter("starr", 1.0 if teil == "schnauzer" else 0.0)
-	m.set_shader_parameter("wurzel_haut", 1.0 if teil == "schnauzer" else 0.0)
+	m.set_shader_parameter("kand_n", 0)
 	m.set_shader_parameter("k_diffuse", 0.30)
 	m.set_shader_parameter("k_spec1", 0.01)
 	m.set_shader_parameter("spec_exp1", 30.0)
@@ -449,6 +550,8 @@ func _bart_bauen(teil: String, tfx: String) -> void:
 		h.set("tfxbone_path", tfx.replace(".tfx", ".tfxbone"))
 	h.set("tfx_path", tfx)
 	h.set_meta("mat", mat0)
+	mat0.set_shader_parameter("folge_n", int(h.get("num_follow_hairs")) + 1)
+	_wurzeln_setzen(tfx, mat0)
 	if teil == "kotelette" or teil == "kinn" or teil == "wange":
 		_anker_setzen(h, mat0)
 	_haare.append(h)
@@ -456,14 +559,12 @@ func _bart_bauen(teil: String, tfx: String) -> void:
 func _anker_setzen(h: Node, m: ShaderMaterial) -> void:
 	var pfad := String(h.get("tfx_path")).replace(".tfx", ".anker")
 	if not FileAccess.file_exists(pfad):
-		m.set_shader_parameter("korrektur", 0.0)
 		return
 	var d := FileAccess.open(pfad, FileAccess.READ)
 	var n := d.get_32()
 	var vps := d.get_32()
 	var roh := d.get_buffer(n * vps * 192)
 	m.set_shader_parameter("anker", ImageTexture.create_from_image(Image.create_from_data(12 * vps, n, false, Image.FORMAT_RGBAF, roh)))
-	m.set_shader_parameter("folge_n", int(h.get("num_follow_hairs")) + 1)
 	m.set_shader_parameter("kand_n", 6)
 	var teil := String(h.get_meta("teil", ""))
 	m.set_shader_parameter("klar_min", 0.0010 if teil == "schnauzer" else 0.0006)

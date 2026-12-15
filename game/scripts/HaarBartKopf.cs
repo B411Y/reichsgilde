@@ -140,6 +140,10 @@ public sealed partial class HaarBartKopf : Node3D
     /// <summary>Anzahl der TressFX-Knoten (Teile des Barts), 0 ohne Bart.</summary>
     public int HaarKnoten => _baustein is null ? 0 : _baustein.Call("haar_anzahl").AsInt32();
 
+    /// <summary>Einmalige Hautbindung für HaarBart.gd. Die CPU liest keine Simulationspunkte zurück.</summary>
+    public float[] BartWurzeln(byte[] tfx, byte[] haut, int[] index, int punkte) =>
+        BartAnsatz.Binden(tfx, haut, index, punkte);
+
     private static Godot.Collections.Dictionary Json(JsonElement e) =>
         Godot.Json.ParseString(e.GetRawText()).AsGodotDictionary();
 }
