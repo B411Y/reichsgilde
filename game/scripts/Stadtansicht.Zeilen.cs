@@ -35,6 +35,31 @@ public partial class Stadtansicht
     private const string StrohdachSuffix = "_v3i";
     private const string StrohdachOrdner = "gebaeude/zeilen/strohdach_";
 
+    // Nur geschlossene Seiten. Die Zeile wird später gespiegelt und ins Gelände
+    // gesetzt, daher lokale Meter vor dem Zusammenfassen in Grün und Blau ablegen.
+    // U + 32 kennzeichnet den Putz, ohne seine Textur oder die AO zu verschieben.
+    private static void ZeilenBlindwand(string modul, Godot.Collections.Array felder)
+    {
+        bool seite = modul == "seite_blind";
+        if (!seite && modul != "eck" && !modul.StartsWith("eck_", System.StringComparison.Ordinal)) return;
+        var ort = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var n = felder[(int)Mesh.ArrayType.Normal].AsVector3Array();
+        var uv = felder[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+        int kanal = (int)Mesh.ArrayType.Color;
+        var farben = felder[kanal].VariantType == Variant.Type.Nil ? new Color[ort.Length] : felder[kanal].AsColorArray();
+        for (int i = 0; i < ort.Length; i++)
+        {
+            bool links = n[i].X < -0.999f && Mathf.Abs(ort[i].X - (seite ? 0.25f : 0f)) < 0.005f;
+            bool hinten = !seite && n[i].Z < -0.999f && Mathf.Abs(ort[i].Z + 8f) < 0.005f;
+            if (!links && !hinten) continue;
+            uv[i].X += 32f;
+            farben[i].G = (links ? ort[i].Z + 8f : 8.4f - ort[i].X) / 8.4f;
+            farben[i].B = ort[i].Y / 8.5f;
+        }
+        felder[(int)Mesh.ArrayType.TexUV] = uv;
+        felder[kanal] = farben;
+    }
+
     /// <summary>Die Module eines Satzes aus der GLB (einmal gelesen).</summary>
     private Dictionary<string, ZeilenModul>? ZeilenModule(string satz)
     {
@@ -56,6 +81,7 @@ public partial class Stadtansicht
                 var name = netz.SurfaceGetMaterial(i)?.ResourceName ?? "";
                 if (hatDach && name is "Stroh" or "Strohkante") continue;
                 var felder = netz.SurfaceGetArrays(i);
+                if (name == "Lehmputz") ZeilenBlindwand(teil.Name.ToString(), felder);
                 if (hatDach && name == "Fachwerk") felder = OhneWindbretter(felder);     // das Strohdach bringt seine eigenen Windbretter am Ortgang mit
                 if (hatDach && name is "Fachwerk" or "Lehmputz") felder = MitBohlenRueckseite(felder);   // Dachunterseite (Bohlen) und Giebelspitzen auch von innen sichtbar: kein Blick ins Haus durch Lücken im Stroh
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };

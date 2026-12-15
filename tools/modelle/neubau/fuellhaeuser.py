@@ -276,8 +276,7 @@ def patina(dach, modul, lod, gaubenlage):
     dach.flaechen = neu
     return farben
 
-# Die 25-mm-Stirnen zwischen den Reihen würden nach unten zeigen und im Schnee
-# dunkle Linien bilden. Wie bei der L-Ecke bleiben Lagen, Patina und Einzelrelief.
+# Geschlossene Grundhaut für AO und Schnee. Das Ziegelprofil entsteht nach dem Backen.
 def ziegel(d, lod, quer, w, first, tg):
     span, laenge = (8.8, w) if quer else (w, 8.8)
     def punkt(x, y, z):
@@ -458,6 +457,158 @@ def objekt(modul, lod, name, leicht):
             obj.data.polygons[i].use_smooth = True
     return obj
 
+def ziegelprofil(attrs, loops, lod):
+    """Überdeckung nach dem AO-Backen. UV2 bleibt auf der geschlossenen Dachhaut.
+    Im Sommer zeichnet die Stirn den Schatten. Im Schnee schließt COLOR.a die Stufen.
+    Die äußere Traufkante bleibt innerhalb der Parzelle.
+    """
+    import random
+    zufall = random.Random(2615)
+    roh = np.column_stack(list(attrs.values()))[loops].astype(float).reshape(-1, 3, 14)
+    # Position, Normale, UV, UV2, RGBA. Spielkoordinaten, Y zeigt nach oben.
+    p, n, uv = roh[:, :, :3], roh[:, :, 3:6], roh[:, :, 6:8]
+    hoch = np.array([0., 1., 0.])
+    extra = []
+    def einheit(v):
+        return v / max(np.linalg.norm(v), 1e-10)
+    def flaeche(ecken, richtung, ton=1.):
+        a = np.array(ecken)
+        norm = einheit(np.cross(a[1,:3]-a[0,:3], a[2,:3]-a[0,:3]))
+        if np.dot(norm, richtung) < 0:
+            a = a[::-1]
+            norm = -norm
+        a[:,3:6] = norm
+        a[:,10:13] *= ton
+        extra.append(a[[0,1,2]])
+        if len(a) == 4:
+            extra.append(a[[0,2,3]])
+
+    # Die alten Ziegelstirnen deckten auch die hölzerne Unterkonstruktion ab.
+    # An Traufe und Ortgang liegt darunter jetzt das Brett aus dem S2-Atlas.
+    v = uv[:,:,1]
+    stirn = ((np.abs(n[:,0,1]) < .001) & (np.abs(v.min(1)-.23) < .0001)
+             & (np.abs(v.max(1)-.245) < .0001))
+    traufen = []
+    for i in np.flatnonzero(stirn):
+        oben = p[i,v[i] > .24]
+        if len(oben) == 2 and abs(oben[0,1]-oben[1,1]) < .0001:
+            traufen.append((oben[0].copy(), oben[1].copy(), n[i,0].copy()))
+        v[i] = np.where(v[i] > .24, .343, .405)
+    assert len(traufen) == 4
+    # Den Brettabschluss hinter die Ziegel rücken. Alle gemeinsamen Eckpunkte
+    # einschließlich der Untersicht und der Kehle erfahren dieselbe Verschiebung.
+    original = p.copy()
+    for a,b,aus in traufen:
+        axis = einheit(b-a)
+        s = (original-a) @ axis
+        dist = (original-a) @ aus
+        h = original[:,:,1]-a[1]
+        rand = ((s >= -.0001) & (s <= np.linalg.norm(b-a)+.0001) &
+                (np.abs(dist) < .0001) & (h >= -.30) & (h <= .0001))
+        p[rand] -= .059*aus
+
+    # Die Oberseite jeder Lage bleibt am Kopf auf der Grundfläche. An ihrer
+    # Unterkante entsteht eine echte Nase. Innenkanten der Teilstücke entfallen.
+    reihen = {}
+    profil = ((n[:,0,1] > .25) & (v.min(1) >= .1874) & (v.max(1) <= .2501)
+              & (uv[:,:,0].min(1) < 15) & (np.abs(v.max(1)-.25) < .0001))
+    for i in np.flatnonzero(profil):
+        unten = v[i] > .2499
+        aus = einheit(n[i,0]*[1.,0.,1.])
+        ort = original[i,unten][0]
+        key = tuple(np.round([*aus, ort[1], ort@aus], 3))
+        if key not in reihen:
+            traufe = any(abs(ort[1]-a[1]) < .0002 and abs((ort-a)@richtung)<.0002
+                         and aus@richtung>.99 for a,b,richtung in traufen)
+            reihen[key] = (traufe, aus, [], [])
+        traufe, _, fuss, kopf = reihen[key]
+        hebung = .043 if traufe else .032
+        p[i,unten,1] += hebung
+        if not traufe:
+            roh[i,unten,13] = 0.
+        fuss.extend(roh[i,unten])
+        kopf.extend(roh[i,~unten])
+
+    # Schon vorhandene einzeln angehobene Pfannen folgen dem Neigungswechsel.
+    einzeln = uv[:,:,0].min(1) > 15.
+    f = np.clip((v[einzeln]-.1875)/.0625,0,1)
+    p[einzeln,:,1] += .032*f
+    roh[einzeln,:,13] = 1.-f
+
+    def traufziegel(a, b, aus):
+        # Schmale, versetzt gebrannte Biber mit gefasten Ecken. Unterseite und
+        # Schnitt schließen am zurückgesetzten Brett. Keine zusätzliche Textur.
+        breite = np.linalg.norm(b[:3]-a[:3])
+        anzahl = max(1, round(breite/.215))
+        # Je Spitze eine einzelne Tonpfanne aus dem S2-Band zwischen zwei Fugen.
+        fugen = (88,136,181,231,275,316,356,402,451,492,535)
+        for k in range(anzahl):
+            tiefe = zufall.uniform(.048,.059)
+            farbe = zufall.uniform(.85,1.0)
+            dicke = zufall.uniform(.023,.030)
+            j = zufall.randrange(len(fugen)-1)
+            def punkt(t,weg):
+                q = a+(b-a)*((k+t)/anzahl)
+                q[:3] += aus*weg - hoch*weg*.83
+                q[6] = (fugen[j]+3+t*(fugen[j+1]-fugen[j]-6))/2048.
+                q[7] = .224+weg*.34
+                q[10:13] = [.92,.92,.89]
+                return q
+            ring = [punkt(.008,0),punkt(.992,0),punkt(.978,tiefe*.64),
+                    punkt(.84,tiefe),punkt(.16,tiefe),punkt(.022,tiefe*.64)]
+            basis = np.array(ring)
+            basis[:,:3] -= hoch*dicke
+            basis[:,7] -= .007
+            # Mittleres Stück und die beiden abgeschrägten Ecken.
+            for kontur,richtung,ton in ((ring,hoch,farbe),(basis,-hoch,.53)):
+                flaeche([kontur[i] for i in (0,1,2,5)],richtung,ton)
+                flaeche([kontur[i] for i in (5,2,3,4)],richtung,ton)
+            for i in range(1,6):
+                j = (i+1)%6
+                r = (ring[i][:3]+ring[j][:3]-ring[0][:3]-ring[1][:3])*.5
+                flaeche([ring[i],ring[j],basis[j],basis[i]],r,farbe*.79)
+
+    for traufe, aus, fuss, kopf in reihen.values():
+        axis = np.cross(aus,hoch)
+        def sortierung(q):return q[:3]@axis
+        a,b = min(fuss,key=sortierung).copy(),max(fuss,key=sortierung).copy()
+        if np.linalg.norm(a[:3]-b[:3]) < .0001:continue
+        # Deckung geradlinig schließen, auch an den schrägen Ortgängen der L-Ecke.
+        # Die AO-Koordinaten verschiedener Inseln dürfen nicht interpoliert werden.
+        b[8:10] = a[8:10]
+        def unten(q):
+            x = q.copy()
+            x[1] -= .043 if traufe else .032
+            x[7] -= .008
+            x[13] = 1.
+            return x
+        flaeche([a,b,unten(b),unten(a)],aus,.62)
+        if kopf:
+            for e,h,richtung in ((a,min(kopf,key=sortierung),-axis),(b,max(kopf,key=sortierung),axis)):
+                h = h.copy()
+                h[8:10] = e[8:10]
+                if np.linalg.norm(np.cross(h[:3]-e[:3],hoch)) > .0001:
+                    flaeche([e,unten(e),h],richtung,.83)
+        if traufe:
+            if not lod:
+                traufziegel(a,b,aus)
+            else:
+                # Dieselbe Schattenkante im Mittelabstand als durchgehende Leiste.
+                c,d = a.copy(),b.copy()
+                for q in (c,d):
+                    q[:3] += .055*aus-.046*hoch
+                    q[7] -= .012
+                flaeche([a,b,d,c],hoch)
+                flaeche([c,d,unten(d),unten(c)],aus,.72)
+                flaeche([unten(a),unten(b),unten(d),unten(c)],-hoch,.56)
+                flaeche([a,c,unten(c),unten(a)],-axis)
+                flaeche([b,d,unten(d),unten(b)],axis)
+    x = np.concatenate((roh,np.array(extra))).reshape(-1,14)
+    assert sum(1 for r in reihen.values() if r[0]) == 4
+    return dict(POSITION=x[:,:3],NORMAL=x[:,3:6],TEXCOORD_0=x[:,6:8],
+                TEXCOORD_1=x[:,8:10],COLOR_0=x[:,10:14]), np.arange(len(x))
+
+
 def export(obj, datei, lod, feld):
     """Ein Netz, Materialgruppen, AO-UV und die unveränderten Transformationsknoten."""
     name, anker = ANKER[datei.stem]
@@ -521,6 +672,8 @@ def export(obj, datei, lod, feld):
             attrs.update(TEXCOORD_0=uv[0], TEXCOORD_1=versatz + uv[1]*skala)
             if nm in ('Stroh','Dachziegel'):
                 attrs['COLOR_0'] = werte(mesh.color_attributes['Col'].data,'color',4)
+        if nm == 'Dachziegel' and lod < 2:
+            attrs, loops = ziegelprofil(attrs, loops, lod)
         _, erste, index = np.unique(np.column_stack(list(attrs.values()))[loops].astype('f'), axis=0,
                                     return_index=True, return_inverse=True)
         a = {}
@@ -543,7 +696,7 @@ def export(obj, datei, lod, feld):
         f.write(text)
         f.write(struct.pack('<I4s',len(buf),b'BIN\x00'))
         f.write(buf)
-    print('EXPORT', datei.name, len(mesh.loop_triangles), flush=True)
+    print('EXPORT', datei.name, sum(doc['accessors'][q['indices']]['count']//3 for q in prim), flush=True)
 
 
 def bauen(ziel, module, leicht=True):

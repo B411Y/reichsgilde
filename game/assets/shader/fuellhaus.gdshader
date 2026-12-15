@@ -8,9 +8,11 @@ shader_type spatial;
 uniform bool halmsaum = false;
 #define S7_REET
 #include "res://assets/shader/fremd/auflage.gdshaderinc"
+#include "res://assets/shader/hausrelief.gdshaderinc"
 
 uniform float s7_traufe = -100.0;
 
+uniform sampler2D relief_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform vec4 albedo_farbe : source_color = vec4(1.0);   // Stufe 2 trägt nur Farbe (keine Textur): Weiß mal Textur bzw. die Farbe
 uniform sampler2D ao_tex : filter_linear, hint_default_white;   // Boden-AO auf UV2
@@ -27,13 +29,11 @@ varying vec3 welt_normale;
 varying float fuss_hoehe;
 
 void vertex() {
-	// Nur die aufgesetzten Einzelpfannen haben U + 24 auf dem Ziegeldach.
-	// Bei geschlossener Schneedecke verschwinden sie unter der durchgehenden
-	// Lage, auch im Schattenpass. Die Dachunterseite bleibt unverändert.
-	if (ziegel_dach && UV.x > 15.0 && wetter_an > 0.5 && wetter_flaechen > 0.5) {
-		// Auch die erzwungene Schneelage im Sommer und die Tauphase berücksichtigen.
+	// Die Reihen schließen auch im Schattenpass. Die äußere Traufreihe bleibt.
+	if (ziegel_dach && ao_vorhanden > 0.5 && wetter_an > 0.5 && wetter_flaechen > 0.5) {
 		float decke = s7_aktiv() ? s7_decke : wetter_dach;
-		VERTEX.y -= 0.055 * smoothstep(0.28, 0.45, decke);
+		float hub = 0.032 * (1.0 - COLOR.a) + (UV.x > 15.0 ? 0.055 : 0.0);
+		VERTEX.y -= hub * smoothstep(0.28, 0.45, decke);
 	}
 	welt_ort = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	welt_normale = normalize(MODEL_NORMAL_MATRIX * NORMAL);
@@ -61,6 +61,20 @@ void fragment() {
 		tex.rgb = tex.rgb * 1.78 + vec3(0.012);
 	} else if (ao_vorhanden > 0.5) {
 		tex.rgb *= COLOR.rgb;
+	}
+	// Ein vorhandenes S2-Blatt für Wand und Ziegel. Reet und Fernstufe ohne Texturzugriff.
+	vec3 karte = vec3(0.5, 0.5, 1.0);
+	float relief = 0.0;
+	if (ao_vorhanden > 0.5 && !halmsaum) {
+		karte = texture(relief_tex, UV).rgb;
+		relief = 1.0 - smoothstep(5.5, 7.8, textureQueryLod(relief_tex, UV).y);
+		if (ziegel_dach && UV.y >= 0.1875 && UV.y < 0.25) {
+			karte.xy = mix(vec2(0.5), karte.xy, 0.67);
+		} else {
+			vec3 pigment = tex.rgb;
+			hausrelief(pigment, karte, UV.y, relief, UV.y >= 0.85);
+			tex.rgb = pigment;
+		}
 	}
 	vec3 farbe = tex.rgb * russ_tint;
 	float rau = rauheit;
@@ -121,6 +135,8 @@ void fragment() {
 			}
 		}
 	}
+	NORMAL_MAP = karte;
+	NORMAL_MAP_DEPTH = relief * (1.0 - schnee);
 	ALBEDO = farbe;
 	EMISSION = schimmer;
 	ROUGHNESS = rau;

@@ -256,6 +256,8 @@ public partial class Stadtansicht
                 ? "res://assets/texturen/neubau/strohdach_cc0_albedo.png"
                 : "res://assets/texturen/neubau/trim_s2_albedo.png";
             stoff.SetShaderParameter("albedo_tex", GD.Load<Texture2D>(pfad));
+            if (vorlage.ResourceName != "Stroh")
+                stoff.SetShaderParameter("relief_tex", GD.Load<Texture2D>("res://assets/texturen/neubau/trim_s2_normal.png"));
         }
         stoff.SetShaderParameter("albedo_farbe", ao is null ? vorlage.AlbedoColor : Colors.White);
         stoff.SetShaderParameter("rauheit", vorlage.Roughness);
