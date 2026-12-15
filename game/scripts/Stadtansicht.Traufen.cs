@@ -45,7 +45,7 @@ public partial class Stadtansicht
     private const float TropfGiebelKleiner = 0.25f;
 
     private readonly List<(Node3D Modell, Vector3[] Punkte, (Vector3 A, Vector3 B)[] Kanten)> _traufModelle = new();
-    private readonly Dictionary<Mesh, (Vector3[] Punkte, (Vector3 A, Vector3 B)[] Kanten)> _traufPunkte = new();
+    private readonly Dictionary<Mesh, (Vector3[] Punkte, (Vector3 A, Vector3 B)[] Kanten, float Hoehe)> _traufPunkte = new();
 
     /// <summary>Eine Fensterscheibe im Raum des Modells: Mitte der Unterkante, Richtung nach außen (waagerecht) und halbe Breite (m).</summary>
     private readonly record struct Fensterscheibe(MeshInstance3D Teil, Vector3 Fuss, Vector3 Aussen, float Halb);
@@ -102,6 +102,9 @@ public partial class Stadtansicht
             if (teil.Mesh is not { } netz) continue;
             if (!_traufPunkte.TryGetValue(netz, out var traufe)) _traufPunkte[netz] = traufe = TraufPunkte(netz);
             if (traufe.Punkte.Length == 0) continue;
+            // Nur eine echte waagerechte Traufe zählt. Auch bei trockenem Wetter verfügbar.
+            if (traufe.Hoehe != float.MaxValue && _neubauNetze.Contains(netz))
+                teil.SetInstanceShaderParameter("s7_traufe", traufe.Hoehe);
             var lage = Transform3D.Identity; // Netz in den Raum des Modells (über die lokalen Lagen, das Modell muss noch nicht im Baum stehen)
             for (Node? k = teil; k is Node3D knoten && k != modell; k = k.GetParent()) lage = knoten.Transform * lage;
             foreach (var p in traufe.Punkte) alle.Add(lage * p);
@@ -115,7 +118,7 @@ public partial class Stadtansicht
     /// Die Tropfstellen einer Traufe aus einem Netz (im Raum des Netzes): die tiefsten waagerechten Kanten der schrägen Dachdreiecke, alle ~1,2 m ein Punkt.
     /// Dazu die Kanten selbst (für die nasse Tropfkante am Boden); eine Giebel-Tropfstelle ist eine Kante der Länge 0.
     /// </summary>
-    private static (Vector3[] Punkte, (Vector3 A, Vector3 B)[] Kanten) TraufPunkte(Mesh netz)
+    private static (Vector3[] Punkte, (Vector3 A, Vector3 B)[] Kanten, float Hoehe) TraufPunkte(Mesh netz)
     {
         var kanten = new List<(Vector3 A, Vector3 B)>();
         var schraegKanten = new Dictionary<((int, int, int), (int, int, int)), (Vector3 A, Vector3 B, int Zahl)>(); // alle Kanten der schrägen Dreiecke, Zahl = wie oft sie vorkommen
@@ -177,7 +180,22 @@ public partial class Stadtansicht
         if (giebel.Count > 8) giebel = giebel.Where((_, i) => i % ((giebel.Count + 7) / 8) == 0).ToList();
         traufe.AddRange(giebel);
         traufKanten.AddRange(giebel.Select(g => (g, g)));
-        return (traufe.ToArray(), traufKanten.ToArray());
+        return (traufe.ToArray(), traufKanten.ToArray(), tiefstes);
+    }
+
+    // Zeilen- und Füllhausdächer haben auch gemalte, unregelmäßige Ränder. Einmal beim Laden
+    // das erste Perzentil der geneigten Oberseiten bestimmen, damit einzelne Halme nicht die Traufe versetzen.
+    private static float S7Traufhoehe(Godot.Collections.Array felder)
+    {
+        if (felder[(int)Mesh.ArrayType.Normal].VariantType == Variant.Type.Nil) return -100f;
+        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var normalen = felder[(int)Mesh.ArrayType.Normal].AsVector3Array();
+        var hoehen = new List<float>(ecken.Length);
+        for (var i = 0; i < ecken.Length; i++)
+            if (normalen[i].Y is > 0.25f and < 0.95f) hoehen.Add(ecken[i].Y);
+        if (hoehen.Count == 0) return -100f; // keine erkennbare Traufe, kein Randabzug
+        hoehen.Sort();
+        return hoehen[hoehen.Count / 100];
     }
 
     private static (int, int, int) Raster(Vector3 p) => (Mathf.RoundToInt(p.X * 50), Mathf.RoundToInt(p.Y * 50), Mathf.RoundToInt(p.Z * 50));

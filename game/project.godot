@@ -40,6 +40,11 @@ project/solution_directory="../"
 
 [shader_globals]
 
+s7_decke={
+"type": "float",
+"value": -1.0
+}
+
 s1_effekte={
 "type": "vec3",
 "value": Vector3(0, 0, 0)

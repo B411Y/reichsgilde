@@ -20,8 +20,8 @@ public partial class Stadtansicht
         var gestein = _entwurf.Grundgestein.Wirksam;
         foreach (var form in Felsformen.Alle)
         {
-            for (var stufe = 0; stufe <= 2; stufe++) FelsNetz(form.Kennung, stufe);
-            FelsStoff(gestein, form.Kennung);
+            for (var stufe = 0; stufe <= 2; stufe++)
+                if (FelsNetz(form.Kennung, stufe) is { } netz) FelsStoff(gestein, form.Kennung, netz);
         }
         foreach (var art in PinselArten.Keys)
             if (_entwurf.Katalog.Finde(art) is { Modell: { } datei, Knoten: { } knoten }) NaturNetz(datei, knoten + 1, pflicht: false);
@@ -44,7 +44,7 @@ public partial class Stadtansicht
         });
         if (FelsNetz("block", 1) is { } fels)
         {
-            _wsVorwaermen.AddChild(new MeshInstance3D { Mesh = fels, MaterialOverride = FelsStoff(gestein, "block"), Position = new Vector3(3, 0, 0) });
+            _wsVorwaermen.AddChild(new MeshInstance3D { Mesh = fels, MaterialOverride = FelsStoff(gestein, "block", fels), Position = new Vector3(3, 0, 0) });
             _wsVorwaermen.AddChild(new MeshInstance3D
             {
                 Mesh = fels, MaterialOverride = Transparent(new Color(0.92f, 0.9f, 0.82f), 0.55f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,

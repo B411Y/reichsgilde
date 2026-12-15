@@ -34,7 +34,11 @@
 // flachen (ab Mittel), Schnee auf allem, was nach oben zeigt. Die Platzhalter der Testszene (f1_netz = false) haben weder Atlas noch Vertexfarben.
 
 #include "res://assets/shader/wetter.gdshaderinc"
+#include "res://assets/shader/fremd/auflage.gdshaderinc"
 
+#ifdef GEMALT
+uniform sampler2D grundbild : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+#endif
 uniform sampler2D struktur : hint_default_white, repeat_enable, filter_linear_mipmap_anisotropic;
 // Die gebackene Form der F1-Felsen (Atlas über UV0, ohne sRGB) und ob das Netz sie hat
 uniform bool f1_netz = false;
@@ -120,7 +124,9 @@ void vertex() {
 	// kleine Steine (Schutt) höchstens 30 % ihrer Höhe, sonst wären sie ganz bodenfarben
 	v_steinhoehe = INSTANCE_CUSTOM.y;
 	v_fuss = INSTANCE_CUSTOM.y > 0.0 ? min(clamp(0.2 * INSTANCE_CUSTOM.y, 0.35, 1.0), 0.3 * INSTANCE_CUSTOM.y) : fuss_hoehe;
+#ifndef GEMALT
 	v_makro = vec2(wertrauschen(v_welt * 0.067 + vec3(3.1, 1.7, 5.3)), wertrauschen(v_welt * 0.017 + vec3(7.7, 2.9, 0.4)));
+#endif
 }
 
 // Neigung aus der Textur: kodiert wie tools/oberflaeche/texturen.py (128 ± 127)
@@ -137,7 +143,7 @@ float linienabstand(float x, float a) {
 void fragment() {
 	vec3 p = v_welt;
 	vec3 n = normalize(v_normale);
-	float relief = mix(1.5, 0.55, kantenrundung);
+	bool auflage = s7_aktiv();
 
 	// Höhe über dem Gelände an genau diesem Punkt (siehe Kopf); ohne Höhenbild wie bisher
 	float ueber = f1_netz ? v_ueber : 1.0;
@@ -151,6 +157,21 @@ void fragment() {
 			fussAn = 1.0;
 		}
 	}
+	float fr = frisch ? 1.0 - smoothstep(frisch_bis - 0.25, frisch_bis + 0.25, p.y) : 0.0;
+	float bewuchs = 1.0 - fr;
+#ifdef GEMALT
+	// Die UV-Inseln gehören dem Farbbild. F1-Atlanten, Bänder und gebackene Vertexkanäle passen hier nicht.
+	vec3 ton = mix(farbe_dunkel.rgb, farbe_hell.rgb, 0.5);
+	vec3 albedo = texture(grundbild, UV).rgb * mix(vec3(1.0), ton / 0.18, 0.22);
+	vec3 nw = n, nf = n;
+	float rau = rauheit, ao = 1.0;
+	float fugeMaske = 0.0, kluft = 0.0, rinne = 0.0, tiefeStueck = 0.0;
+	float moosMaske = 0.0, efeuMaske = 0.0, flechteMaske = 0.0;
+	float nord = clamp(-n.z, 0.0, 1.0), h = 0.5, fleck = 0.5;
+	float klumpen = w_rausch(p.xz * 1.9);
+	vec3 moosFarbe = mix(moos_farbe.rgb, moos_trocken.rgb, 0.3);
+#else
+	float relief = mix(1.5, 0.55, kantenrundung);
 	// Makrovariation: zwei große Wellen in der Welt (etwa 15 und 60 m)
 	float m15 = v_makro.x;
 	float m60 = v_makro.y;
@@ -283,7 +304,6 @@ void fragment() {
 	farbe = mix(farbe, farbe * vec3(1.12, 0.92, 0.78), wasch * eisen * 0.8);
 
 	// ── 7. frisch gebrochen (vor dem Bewuchs, weil es ihn wegnimmt) ──
-	float fr = frisch ? 1.0 - smoothstep(frisch_bis - 0.25, frisch_bis + 0.25, p.y) : 0.0;
 	if (fr > 0.0) {
 		vec3 hell = mix(farbe_hell.rgb, farbe, 0.4) * (1.0 + frisch_aufhellen);
 		farbe = mix(farbe, hell, fr);
@@ -296,8 +316,6 @@ void fragment() {
 		ao = mix(ao, 1.0 - 0.25 * kluft - 0.15 * (1.0 - h), fr);
 		rau = mix(rau, frisch_rauheit, fr);
 	}
-	float bewuchs = 1.0 - fr;
-
 	// ── 4. Moos ── (R1) als Polster nach der Weltlage statt eines gleichmäßigen Teppichs: auf Oberseiten und Absätzen, auf der Nordseite, in
 	// Rinnen und Klüften; die Richtung kommt überwiegend aus der Grundform (nicht aus der feinen Körnung, die sonst Tarnflecken streut). Wo
 	// es wächst, entscheiden zusätzlich große Zonen (m15) und Klumpen von etwa einem halben Meter.
@@ -315,6 +333,8 @@ void fragment() {
 	mooswert += 0.45 * moos * saum * (0.5 + nord + 0.5 * tiefeStueck);
 	float moosRoh = mooswert + (klumpen - 0.5) * 0.55 + (fleck - 0.5) * 0.35;
 	float moosMaske = smoothstep(0.4, 0.56, moosRoh) * bewuchs;
+	// S7 übernimmt die Oberseiten. In Rinnen und am senkrechten Fuß bleibt der alte Bewuchs.
+	if (auflage) moosMaske *= 1.0 - smoothstep(0.0, 0.12, n.y);
 	vec3 moosFarbe = mix(moos_farbe.rgb, moos_trocken.rgb, clamp(fleck * 0.9 - 0.35 + oben * 0.15 - nord * 0.4 + (zone - 0.5) * -0.3, 0.0, 0.7));
 	moosFarbe *= (0.8 + 0.4 * h) * (0.78 + 0.22 * smoothstep(0.45, 0.8, moosRoh));   // Polster: am Rand dunkler, in der Mitte voll
 
@@ -340,6 +360,8 @@ void fragment() {
 	albedo = mix(albedo, efeu_farbe.rgb * (0.7 + 0.5 * fleck), efeuMaske);
 	// Moos und Efeu glätten das Relief (Polster), Flechten liegen flach auf
 	nw = normalize(mix(nw, nf, max(moosMaske, efeuMaske) * 0.6));   // zur Grundform, nicht zur groben Geometrie
+
+#endif
 
 	// Ableitungen immer vor der Verzweigung nehmen, auch an der Saumgrenze.
 	vec2 randort = p.xz + n.xz * max(ueber, 0.0);
@@ -394,14 +416,19 @@ void fragment() {
 #else
 	bool tropfen = false;
 #endif
-	wetter_flaeche(albedo, rough, nw, gl, nw, n, p, vec2(dot(p, su), dot(p, sv)), 0.3, 0.0, tiefeNass, ueber, TIME, tropfen);
+	wetter_flaeche(albedo, rough, nw, gl, nw, n, p, vec2(dot(p, su), dot(p, sv)), 0.3, 0.0, tiefeNass, ueber, TIME, tropfen, auflage);
 	// Fels saugt mehr Wasser als Putz und Ziegel: nass noch etwas dunkler (Flechten und Moos weniger, sie halten das Wasser an der Oberfläche)
 	albedo *= 1.0 - 0.22 * wetter_naesse * wetter_flaechen * (1.0 - 0.5 * max(moosMaske, flechteMaske));
 
+	vec2 anteil = vec2(0.0);
+	if (auflage) {
+		anteil = s7_auflage(albedo, rough, gl, p, n, moosFarbe, bewuchs);
+		nw = normalize(mix(nw, n, 0.65 * max(anteil.x, anteil.y)));
+	}
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(rough, 0.0, 1.0);
 	METALLIC = 0.0;
-	SPECULAR = 0.35;
+	SPECULAR = 0.35 * (1.0 - max(anteil.x, anteil.y));
 	AO = clamp(ao, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.35;
 	EMISSION = gl;

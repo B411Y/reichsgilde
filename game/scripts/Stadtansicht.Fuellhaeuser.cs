@@ -228,6 +228,8 @@ public partial class Stadtansicht
                     var ao = datei.EndsWith("_lod2", System.StringComparison.Ordinal)
                         ? null : GD.Load<Texture2D>("res://assets/modelle/gebaeude/fuellhaus/feld_ao.png");
                     mit = FuellStoffBauen(stoff, ao);
+                    if (stoff.ResourceName is "Stroh" or "Dachziegel")
+                        mit.SetShaderParameter("s7_traufe", S7Traufhoehe(netz.SurfaceGetArrays(i)));
                     _fuellStoffe[(datei, stoff.ResourceName)] = mit;
                 }
                 if (teil.GetSurfaceOverrideMaterial(i) is null) teil.SetSurfaceOverrideMaterial(i, mit);
@@ -257,6 +259,8 @@ public partial class Stadtansicht
         }
         stoff.SetShaderParameter("albedo_farbe", ao is null ? vorlage.AlbedoColor : Colors.White);
         stoff.SetShaderParameter("rauheit", vorlage.Roughness);
+        // Nur das Reet der beiden texturierten Stufen trägt den Halmrand und die Bündeltönung.
+        stoff.SetShaderParameter("halmsaum", vorlage.ResourceName == "Stroh" && ao is not null);
         stoff.SetShaderParameter("stroh_dach", vorlage.ResourceName == "Stroh" ? 1f : 0f);
         stoff.SetShaderParameter("ziegel_dach", vorlage.ResourceName == "Dachziegel");
         if (ao is not null)
