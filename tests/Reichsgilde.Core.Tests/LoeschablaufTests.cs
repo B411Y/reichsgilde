@@ -11,7 +11,7 @@ static class LoeschablaufTests
     private static Loeschablauf Beispiel(int n, int traeger = 0, double takt = 2)
     {
         var daten = new EimerketteDaten { AufbauMinuten = 19, AbbauMinuten = 6, SchwallSekunden = takt,
-            TempoVoll = 1, TempoLeer = 2, UmlaufSekunden = 4 };
+            TempoVoll = 1, TempoLeer = 2, UmlaufSekunden = 4, AbstandMin = 0.8, AbstandMax = 1.2 };
         var paare = Enumerable.Range(0, n).Select(i => new Kettenplatz(new(i, n == 1 ? 0 : -0.6), new(i, n == 1 ? 0 : 0.6))).ToArray();
         Kartenort[] weg = traeger == 0 ? [new(0, 0), new(n - 1, 0)] : [new(-10, -6), new(-10, 0), new(n - 1, 0)];
         var quelle = new Wasserquelle(Wasserquellenart.Ufer, "Rhein", 0, weg[0]);
@@ -21,6 +21,24 @@ static class LoeschablaufTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
+        ("Löschbild: versetzte Reihen behalten Breite und Anschlüsse, Uferplätze unterscheiden sich", () =>
+        {
+            foreach (var n in new[] { 1, 2, 3, 10, 25 })
+            {
+                var a = Beispiel(n, 4);
+                for (int i = 0; i < a.Fest; i++)
+                {
+                    var p = a.Reihenpunkt(i);
+                    Pruefe.Gleich(a.Platz(i).Z, p.Z);
+                    if (i % n == 0 || i % n == n - 1) Pruefe.Gleich(a.Platz(i), p);
+                    else Pruefe.Ungefaehr(0.4, Math.Abs(a.Reihenpunkt(a.Fest - 1 - i).X - p.X), 1e-7);
+                    if (i % n > 0) Pruefe.Wahr(p.Abstand(a.Reihenpunkt(i - 1)) is >= 0.799999 and <= 1.200001,
+                        "Abstand zwischen Gebern");
+                }
+            }
+            Pruefe.Wahr(Enumerable.Range(0, 4).Select(Loeschablauf.Uferplatz).SequenceEqual(new[] { 0, 1, -1, 2 }),
+                "vom Schöpfplatz abwechselnd nach beiden Seiten");
+        }),
         ("Löschbild: Voll- und Leerreihe in Gegenrichtung, Träger bis zum Knick und Anschluss", () =>
         {
             var a = Beispiel(25, 4);

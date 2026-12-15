@@ -1,4 +1,7 @@
 using Godot;
+using Armrotation = System.Numerics.Quaternion;
+using Armpunkt = System.Numerics.Vector3;
+using static Reichsgilde.Griffgeometrie;
 
 namespace Reichsgilde;
 
@@ -34,112 +37,268 @@ public partial class Stadtansicht
         }
     }
 
-    /// <summary>Nach der manuellen Clipauswertung im selben Bild. Gelenklängen,
-    /// Handfläche (+Z) und Fingerachsen aus dem jeweiligen Spielrig.</summary>
+    private static Armpunkt Meter(Vector3 v) => new(v.X, v.Y, v.Z);
+    private static Vector3 Stadt(Armpunkt p) => new(p.X, p.Y, p.Z);
+    private static Armrotation Kettendrehung(Basis b) => Griffgeometrie.Rahmen(Meter(b.X), Meter(b.Y));
+    private static Quaternion Gelenk(Armrotation q) => new(q.X, q.Y, q.Z, q.W);
+
+    // Die beiden Marken gehören demselben Bügel, auch während der Übergabe.
+    // Zuerst Clips und Schultern auswerten, danach die erreichbare Bügelmitte
+    // bestimmen. Zuletzt beide Arme und den Eimer mit genau dieser Mitte zeichnen.
+    private readonly record struct Handziel(Eimerhaltung Haltung, Vector3 Versatz, bool Stuetzt = false)
+    {
+        public Vector3 Ort => Haltung.Griff + Versatz;
+    }
+
+    private sealed class Eimerhaltung
+    {
+        public Vector3 Griff;
+        public Basis Blick;
+        public float Kippen, Wasser;
+        public Vector3? Lippe;
+        public Kettenarm? Erste, Zweite;
+
+        public void Anlegen(Kettenarm arm)
+        {
+            if (Erste == null) Erste = arm;
+            else Zweite = arm;
+        }
+
+        public void Anpassen(Loeschkette k)
+        {
+            if (Erste is { } a)
+            {
+                var ziel = Meter(Griff);
+                if (Zweite is { } b)
+                {
+                    if (a.Stuetzt) (a, b) = (b, a);
+                    var v = b.Raum.Mitte - a.Raum.Mitte;
+                    var zuWeit = v.Length() - a.Raum.Radius - b.Raum.Radius;
+                    if (zuWeit > 0 && a.Person != b.Person)
+                    {
+                        // Ein kleiner Schritt aus dem Stand bei besonders kurzen Armen.
+                        // Der nächste Stand entsteht wieder vom Kernplatz aus.
+                        var richtung = Flach(Stadt(v));
+                        var weg = Mathf.Min(0.16f, (zuWeit + 0.002f) * v.Length() / Mathf.Max(0.01f, 2 * richtung.Length()));
+                        var schritt = richtung.Normalized() * weg;
+                        a.Nachtreten(schritt);
+                        b.Nachtreten(-schritt);
+                    }
+                    ziel = Griffgeometrie.Gemeinsam(ziel, a.Raum, b.Raum);
+                    b.Stellen(ziel, k.Probe);
+                }
+                else ziel = a.Raum.Begrenzen(ziel);
+                a.Stellen(ziel, k.Probe);
+                Griff = Stadt(ziel);
+            }
+        }
+
+        public void Zeichnen(Loeschkette k)
+        {
+            k.Eimer.Zeigen(Griff, Blick, Kippen, Wasser);
+            if (Lippe is { } lippe) k.Eimer.Band(lippe, Griff - Vector3.Up * 0.20f);
+        }
+    }
+
+    // Einmal je Rig die bereits an den Werkzeugen erprobte geschlossene Hand
+    // des Schöpfclips lesen. Kein zweites Beugen auf eine animierte Fingerpose.
+    private readonly Dictionary<int, Dictionary<string, Quaternion>> _kettenFinger = new();
+
+    private Dictionary<string, Quaternion> Faustpose(Figur f)
+    {
+        if (_kettenFinger.TryGetValue(f.ProbeArt, out var pose)) return pose;
+        pose = new();
+        var clip = f.Spieler.GetAnimation("Schoepfen");
+        for (int i = 0; i < clip.GetTrackCount(); i++)
+        {
+            if (clip.TrackGetType(i) != Animation.TrackType.Rotation3D) continue;
+            var name = clip.TrackGetPath(i).GetConcatenatedSubNames().ToString();
+            if (IstFinger(name)) pose[name] = clip.RotationTrackInterpolate(i, 0).Normalized();
+        }
+        return _kettenFinger[f.ProbeArt] = pose;
+    }
+
     private sealed class Kettenarm
     {
-        private readonly int _oben, _unten, _hand;
+        public readonly Helfer Person;
+        private readonly Skeleton3D _sk;
+        private readonly int _oben, _unten, _hand, _eltern;
         private readonly float _seite;
-        private readonly List<(int Index, Quaternion Ruhe, Quaternion Griff)> _finger = new();
+        private readonly List<(int Index, Quaternion Griff)> _finger = new();
+        private readonly Armrotation _handImGriff;
+        private readonly Vector3 _marke;
+        private Transform3D _ort;
+        private Transform3D _o, _u, _h;
+        private Armrotation _faust;
+        private Vector3 _versatz;
+        public Bereich Raum;
+        public bool Stuetzt;
 
-        public Kettenarm(Skeleton3D sk, bool links, int art)
+        public Kettenarm(Helfer h, Skeleton3D sk, bool links, Dictionary<string, Quaternion> pose)
         {
+            Person = h;
+            _sk = sk;
             var name = links ? "Left" : "Right";
             _seite = links ? 1 : -1;
             _oben = sk.FindBone(name + "UpperArm");
             _unten = sk.FindBone(name + "LowerArm");
             _hand = sk.FindBone(name + "Hand");
-            if (_hand < 0) return;
-            var hand = sk.GetBoneGlobalRest(_hand);
-            var anteil = art is 2 or 3 or 4 or 5 or 8 or 9 ? 0.55f : 1f;
-            // Die halbe Faust wie in tools/modelle/passanten_arbeit.py.
-            foreach (var finger in FingerNamen)
+            _eltern = sk.GetBoneParent(_oben);
+            // Die Knöchel verlaufen schräg durch den lokalen Handraum. Ihre
+            // Querachse muss am Bügel entlang zeigen, nicht zum Ellbogen.
+            var hand = sk.GetBoneGlobalRest(_hand).AffineInverse();
+            Vector3 Ansatz(string finger) => hand * sk.GetBoneGlobalRest(sk.FindBone(name + finger + "Proximal")).Origin;
+            var zeige = Ansatz("Index");
+            var klein = Ansatz("Little");
+            var mitte = (zeige + Ansatz("Middle") + Ansatz("Ring") + klein) * 0.25f;
+            var achse = Griffgeometrie.Rahmen(Meter((klein - zeige) * _seite), Meter(mitte));
+            _handImGriff = Armrotation.Conjugate(achse);
+            var mass = Mathf.Clamp(sk.GlobalTransform.Basis.X.Length(), 0.55f, 1.6f);
+            var radius = Eimergruppe.GriffRadius / mass + 0.008f; // bis zur Mitte des Fingers
+            _marke = mitte + Stadt(Armpunkt.Transform(new Armpunkt(0, -0.017f, radius), achse));
+            foreach (var glied in new[] { "ThumbMetacarpal", "ThumbProximal" })
+                if (pose.TryGetValue(name + glied, out var daumen))
+                    _finger.Add((sk.FindBone(name + glied), daumen));
+            foreach (var finger in new[] { "Index", "Middle", "Ring", "Little" })
             {
-                var daumen = finger == "Thumb";
-                for (int j = 0; j < 2; j++)
-                {
-                    var glied = daumen ? j == 0 ? "Metacarpal" : "Proximal" : j == 0 ? "Proximal" : "Intermediate";
-                    var index = sk.FindBone(name + finger + glied);
-                    if (index < 0) continue;
-                    var basis = sk.GetBoneGlobalRest(index).Basis.Orthonormalized();
-                    var achse = basis.Inverse() * (daumen ? basis.Y : hand.Basis.Y).Cross(hand.Basis.Z).Normalized();
-                    if (achse.IsZeroApprox()) continue;
-                    var ruhe = sk.GetBoneRest(index).Basis.GetRotationQuaternion();
-                    var winkel = (daumen ? 15 : 38) + j * 5;
-                    _finger.Add((index, ruhe, ruhe * new Quaternion(achse.Normalized(), Mathf.DegToRad(winkel * anteil))));
-                }
+                var wurzel = name + finger + "Proximal";
+                var zwischen = name + finger + "Intermediate";
+                if (!pose.TryGetValue(wurzel, out var grund) || !pose.TryGetValue(zwischen, out var ende)) continue;
+                var index = sk.FindBone(zwischen);
+                var laenge = sk.GetBoneRest(index).Origin.Length();
+                var von = Armpunkt.Transform(Meter(Ansatz(finger) - _marke), _handImGriff);
+                var (eins, zwei) = Griffgeometrie.Beugen(von, laenge, radius);
+                // Die Verdrehung um die Fingerachse aus dem Clip bewahren.
+                // Erst Grundglied, dann das zweite Glied im neuen Elternraum.
+                var quer = Gelenk(achse);
+                var erstes = (Gelenk(Griffgeometrie.Ausrichten(Meter(grund * Vector3.Up), Meter(quer * Stadt(eins)))) * grund).Normalized();
+                var zweites = (Gelenk(Griffgeometrie.Ausrichten(Meter(ende * Vector3.Up),
+                    Meter(erstes.Inverse() * (quer * Stadt(zwei))))) * ende).Normalized();
+                _finger.Add((sk.FindBone(wurzel), erstes));
+                _finger.Add((index, zweites));
             }
         }
 
-        public void Stellen(Skeleton3D sk, Transform3D lokal, Vector3? griff, bool stuetze, Helfer h, Griffprobe? probe)
+        public void Vorbereiten(Transform3D ort, Handziel ziel, float fingergewicht)
         {
-            if (_hand < 0 || _oben < 0 || _unten < 0) return;
-            foreach (var glied in _finger)
-                sk.SetBonePoseRotation(glied.Index, griff.HasValue && !stuetze ? glied.Griff : glied.Ruhe);
-            if (griff is not { } punkt) return;
-            var oben = sk.GetBoneGlobalPose(_oben);
-            var unten = sk.GetBoneGlobalPose(_unten);
-            var hand = sk.GetBoneGlobalPose(_hand);
-            var a = oben.Origin.DistanceTo(unten.Origin);
-            var b = unten.Origin.DistanceTo(hand.Origin);
-            var ziel = lokal * punkt;
-            var vor = (ziel - oben.Origin).Normalized();
-            if (vor.IsZeroApprox() || a < 0.01f || b < 0.01f) return;
-            var hoch = lokal.Basis.Y.Normalized();
-            var rechts = vor.Cross(hoch).Normalized();
-            if (rechts.IsZeroApprox()) rechts = Vector3.Right;
-            var finger = new Basis(rechts, vor, rechts.Cross(vor)).Orthonormalized();
-            if (!stuetze) finger *= new Basis(Vector3.Up, Mathf.Pi);
-            // Die Hand reicht 8 cm über das Gelenk, der Henkel liegt in der Handfläche.
-            var marke = new Vector3(0, 0.08f, 0.022f);
-            var gelenk = ziel - finger * marke;
-            var achse = (gelenk - oben.Origin).Normalized();
-            var laenge = Mathf.Clamp(gelenk.DistanceTo(oben.Origin), Mathf.Abs(a - b) + 0.001f, a + b - 0.001f);
-            var pol = new Vector3(_seite, -1.3f, -0.5f);
-            var quer = (pol - achse * pol.Dot(achse)).Normalized();
-            var x = (a * a + laenge * laenge - b * b) / (2 * laenge);
-            var ellbogen = oben.Origin + achse * x + quer * Mathf.Sqrt(Mathf.Max(0, a * a - x * x));
-            var ende = oben.Origin + achse * laenge;
-            var dreh = new Quaternion((unten.Origin - oben.Origin).Normalized(), (ellbogen - oben.Origin).Normalized());
-            var beuge = new Quaternion((hand.Origin - unten.Origin).Normalized(), (ende - ellbogen).Normalized());
-            sk.SetBoneGlobalPose(_oben, new(new Basis(dreh) * oben.Basis, oben.Origin));
-            sk.SetBoneGlobalPose(_unten, new(new Basis(beuge) * unten.Basis, ellbogen));
-            sk.SetBoneGlobalPose(_hand, new(finger, ende));
-            if (!stuetze && probe != null)
+            _ort = ort;
+            _versatz = ziel.Versatz;
+            Stuetzt = ziel.Stuetzt;
+            _o = ort * _sk.GetBoneGlobalPose(_oben);
+            _u = ort * _sk.GetBoneGlobalPose(_unten);
+            _h = ort * _sk.GetBoneGlobalPose(_hand);
+            var blick = ziel.Haltung.Blick;
+            var x = blick.X;
+            if (x.Dot(Person.Knoten.Basis.X) < 0) x = -x;
+            var vor = x.Cross(Vector3.Up);
+            var senken = Mathf.Clamp((_o.Origin.Y - ziel.Ort.Y) * 1.15f, -0.45f, 1.3f);
+            var griff = Griffgeometrie.Rahmen(Meter(Stuetzt ? -x : x), Meter(vor - Vector3.Up * senken));
+            _faust = Griffgeometrie.Einheit(griff * _handImGriff);
+            var marke = Armpunkt.Transform(Meter(_marke) * ort.Basis.X.Length(), _faust);
+            var radius = _o.Origin.DistanceTo(_u.Origin) + _u.Origin.DistanceTo(_h.Origin) - 0.002f;
+            Raum = new(Meter(_o.Origin - _versatz) + marke, radius);
+            ziel.Haltung.Anlegen(this);
+            if (Stuetzt || fingergewicht <= 0) return;
+            foreach (var (index, rotation) in _finger)
+                _sk.SetBonePoseRotation(index, fingergewicht >= 1 ? rotation :
+                    _sk.GetBonePoseRotation(index).Normalized().Slerp(rotation, fingergewicht).Normalized());
+        }
+
+        public void Nachtreten(Vector3 schritt)
+        {
+            Person.Knoten.Position += schritt;
+            _ort.Origin += schritt;
+            _o.Origin += schritt;
+            _u.Origin += schritt;
+            _h.Origin += schritt;
+            Raum = Raum with { Mitte = Raum.Mitte + Meter(schritt) };
+        }
+
+        public void Stellen(Armpunkt griff, Griffprobe? probe)
+        {
+            var s = Meter(_o.Origin);
+            var ziel = s + (griff - Raum.Mitte);
+            var pol = Person.Knoten.Basis * new Vector3(_seite, -1.3f, -0.5f);
+            var pose = Griffgeometrie.Loesen(s, Meter(_u.Origin), Meter(_h.Origin), ziel, Meter(pol),
+                Kettendrehung(_ort.Basis * _sk.GetBoneGlobalPose(_eltern).Basis), Kettendrehung(_o.Basis), Kettendrehung(_u.Basis), _faust);
+            // Nur lokale Einheitsquaternionen schreiben. Die interpolierten
+            // Skalen und Positionen des Clips bleiben an ihren Knochen.
+            _sk.SetBonePoseRotation(_oben, Gelenk(pose.Oben));
+            _sk.SetBonePoseRotation(_unten, Gelenk(pose.Unten));
+            _sk.SetBonePoseRotation(_hand, Gelenk(pose.Hand));
+            if (!Stuetzt && probe != null)
             {
-                var ist = sk.GetBoneGlobalPose(_hand) * marke;
-                probe.Messen((lokal.Basis.Inverse() * (ist - ziel)).Length(), h);
+                var ist = _ort * (_sk.GetBoneGlobalPose(_hand) * _marke);
+                probe.Messen(ist.DistanceTo(Stadt(griff) + _versatz), Person);
             }
         }
     }
 
-    private void Kettengriff(Helfer h, Griffprobe? probe)
+    // Beim Aufnehmen und Eintauchen reicht die Vorbeuge allein nicht bis an
+    // die Wasserlinie. Die Hüfte absenken, beide Füße am Ort des Clips halten.
+    private sealed class Kettenknie(Skeleton3D sk)
     {
-        if (h.Figur.Finger is not { } stufe) return;
-        var sk = stufe.Skelett;
-        h.ArmLinks ??= new Kettenarm(sk, true, h.Figur.ProbeArt);
-        h.ArmRechts ??= new Kettenarm(sk, false, h.Figur.ProbeArt);
-        var lokal = sk.GlobalTransform.AffineInverse() * GlobalTransform;
-        if (h.AmOrt && (h.Rechts ?? h.Links) is { } griff)
+        private readonly int _huefte = sk.FindBone("Hips");
+        private readonly int _links = sk.FindBone("LeftUpperLeg");
+        private readonly int _rechts = sk.FindBone("RightUpperLeg");
+        private readonly int _knieL = sk.FindBone("LeftLowerLeg");
+        private readonly int _knieR = sk.FindBone("RightLowerLeg");
+        private readonly int _fussL = sk.FindBone("LeftFoot");
+        private readonly int _fussR = sk.FindBone("RightFoot");
+
+        public void Senken(Transform3D ort, Basis blick, float tiefe)
         {
-            // Gegenlage zur Last. Zum Ufer tiefer aus der Hüfte nach vorn beugen.
-            // Die Grundclips stellen Spine vor jeder Korrektur neu.
-            var index = sk.FindBone("Spine");
+            var hub = Vector3.Up * tiefe;
+            var r = ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(_huefte)).Basis;
+            sk.SetBonePosePosition(_huefte, sk.GetBonePosePosition(_huefte) - r.Inverse() * hub);
+            var eltern = Kettendrehung(ort.Basis * sk.GetBoneGlobalPose(_huefte).Basis);
+            void Beugen(int bein, int knie, int fuss, float seite)
+            {
+                var o = ort * sk.GetBoneGlobalPose(bein);
+                var u = ort * sk.GetBoneGlobalPose(knie);
+                var f = ort * sk.GetBoneGlobalPose(fuss);
+                var pose = Griffgeometrie.Loesen(Meter(o.Origin), Meter(u.Origin), Meter(f.Origin),
+                    Meter(f.Origin + hub), Meter(blick.Z + blick.X * seite), eltern,
+                    Kettendrehung(o.Basis), Kettendrehung(u.Basis), Kettendrehung(f.Basis));
+                sk.SetBonePoseRotation(bein, Gelenk(pose.Oben));
+                sk.SetBonePoseRotation(knie, Gelenk(pose.Unten));
+                sk.SetBonePoseRotation(fuss, Gelenk(pose.Hand));
+            }
+            Beugen(_links, _knieL, _fussL, 0.18f);
+            Beugen(_rechts, _knieR, _fussR, -0.18f);
+        }
+    }
+
+    private void Kettengriff(Helfer h, Transform3D stadt)
+    {
+        if (h.Figur.Finger is not { } stufe || (h.Rechts ?? h.Links) is not { } ziel) return;
+        var sk = stufe.Skelett;
+        var ort = stadt * sk.GlobalTransform;
+        if (h.AmOrt)
+        {
+            var index = h.Wirbel ??= sk.FindBone("Spine");
             if (index >= 0)
             {
-                var wirbel = sk.GetBoneGlobalPose(index);
+                var griff = ziel.Ort;
                 var ab = Mathf.Clamp(h.Hoehe - (griff.Y - h.Knoten.Position.Y), 0, 0.92f);
+                var tiefe = Mathf.Min(0.35f * ort.Basis.X.Length(), Mathf.Max(0, ab - 0.28f) * 0.72f);
+                if (tiefe > 0.001f)
+                    (h.Knie ??= new Kettenknie(sk)).Senken(ort, h.Knoten.Basis, tiefe);
                 var zumGriff = Flach(griff - h.Knoten.Position);
                 var reichweite = Mathf.Max(0, zumGriff.Length() - h.Hoehe * 0.38f);
-                var rad = Mathf.Min(1.18f, 0.10f + ab * 1.15f + reichweite * 0.85f);
+                var rad = Mathf.Min(1.38f, 0.10f + ab * 1.35f + reichweite * 1.05f);
                 var seite = Vector3.Up.Cross(zumGriff).Normalized();
                 if (seite.IsZeroApprox()) seite = h.Knoten.Basis.X;
-                var neigen = new Basis((lokal.Basis * seite).Normalized(), rad);
-                sk.SetBoneGlobalPose(index, new(neigen * wirbel.Basis, wirbel.Origin));
+                var eltern = Kettendrehung(ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(index)).Basis);
+                var neigen = Armrotation.CreateFromAxisAngle(Meter(seite), rad);
+                var wirbel = Kettendrehung(ort.Basis * sk.GetBoneGlobalPose(index).Basis);
+                sk.SetBonePoseRotation(index, Gelenk(Griffgeometrie.Lokal(eltern, neigen * wirbel)));
             }
         }
-        var stuetze = h.Pose is { Art: Loeschablauf.Arbeit.Schuetten, Anteil: > 0.28 and < 0.83 } && h.AmOrt;
-        h.ArmLinks.Stellen(sk, lokal, h.Links, stuetze, h, probe);
-        h.ArmRechts.Stellen(sk, lokal, h.Rechts, false, h, probe);
+        var gewicht = stufe.Faust ? 0 : stufe.Gewicht;
+        if (h.Rechts is { } rechts)
+            (h.ArmRechts ??= new Kettenarm(h, sk, false, Faustpose(h.Figur))).Vorbereiten(ort, rechts, gewicht);
+        if (h.Links is { } links)
+            (h.ArmLinks ??= new Kettenarm(h, sk, true, Faustpose(h.Figur))).Vorbereiten(ort, links, gewicht);
     }
 }

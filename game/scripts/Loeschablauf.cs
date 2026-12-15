@@ -75,6 +75,24 @@ internal sealed class Loeschablauf
     public Kartenort Platz(int i) => i >= Fest ? Plan.Quelle.Ort :
         i < Reihe ? Plan.Plaetze[i].Voll : Plan.Plaetze[Fest - 1 - i].Leer;
 
+    // Knapp ein Fünftel Schritt vor zum nächsten Geber. Die beiden Reihen
+    // laufen gegensinnig und bleiben auf ihren geprüften Achsen. An den Enden
+    // bleiben alle vier Anschlüsse stehen, auch bei einer sehr kurzen Kette.
+    public Kartenort Reihenpunkt(int i)
+    {
+        var p = Platz(i);
+        if (i >= Fest || i % Reihe == 0 || i % Reihe == Reihe - 1) return p;
+        var nach = Platz(i + 1);
+        var d = p.Abstand(nach);
+        var luft = Math.Min(d - Daten.AbstandMin, Daten.AbstandMax - p.Abstand(Platz(i - 1)));
+        if (luft <= 0 || d <= 0) return p;
+        var u = Math.Min(0.20, luft / d);
+        return new(p.X + (nach.X - p.X) * u, p.Z + (nach.Z - p.Z) * u);
+    }
+
+    // Auf beiden Seiten der Entnahme abwechselnd längs des Ufers suchen.
+    public static int Uferplatz(int index) => index % 2 == 0 ? -index / 2 : (index + 1) / 2;
+
     // Die ersten Eimer kommen mit den Gebern. Danach begrenzt der Kern-Lieferabstand
     // den Nachschub. Schütter und Schöpfer haben je einen ganzen Takt, die Geber je einen halben.
     private double Vorlauf => (Reihe + (Plan.Traeger == 0 ? 1.2 : 0.2)) * Schritt;

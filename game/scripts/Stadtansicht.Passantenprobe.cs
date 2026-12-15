@@ -1425,6 +1425,13 @@ public partial class Stadtansicht
                 else vat++;
             }
             GD.Print($"[kettenprobe] {k.Ablauf.Plan.BrandId}, {k.Phase}, im Bild {nah} Skelette und {vat} VAT von {k.Leute.Length} Helfern");
+            if (k.Griffzeiten is { Count: > 0 } zeiten)
+            {
+                zeiten.Sort();
+                GD.Print($"[kettenarm] {k.Ablauf.Plan.BrandId}, {zeiten.Count} Bilder, Arm-IK CPU in ms, " +
+                    $"Median {zeiten[(zeiten.Count - 1) / 2]:0.000}, P95 {zeiten[(int)Math.Ceiling(0.95 * zeiten.Count) - 1]:0.000}, Maximum {zeiten[^1]:0.000}");
+                zeiten.Clear();
+            }
         }
         var gpu = RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid()) + (Fenster.PixelGpuZeit?.Invoke() ?? 0);
         GD.Print($"[passantenprobe] Stufe {(_probeVat ? (_probeFern ? "VAT fern" : "VAT nah") : "Skelett")}, Zoom {_kamera.Size:0}, Probefiguren {_probeTrachten.Count} " +

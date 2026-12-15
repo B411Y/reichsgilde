@@ -1,4 +1,5 @@
 using Godot;
+using System.Diagnostics;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Gefahren;
 using Reichsgilde.Core.Kartenwerkstatt;
@@ -15,11 +16,18 @@ public partial class Stadtansicht
         public Passant? Passant;
         public required Vector3 Platz;
         public required Vector3[] Anmarsch;
+        public Vector3[]? Uferweg;
+        public Vector3? Wasserrand;
+        public float Uferlaenge;
         public float Laenge, Los, Tempo, Hoehe, Traegermeter;
         public Vector3 Blick, Rueckstart;
         public bool AmOrt, Fort;
         public Loeschablauf.Pose Pose;
-        public Vector3? Links, Rechts;
+        public readonly Eimerhaltung Eimer = new();
+        public Handziel? Links, Rechts;
+        public bool Greift;
+        public int? Wirbel;
+        public Kettenknie? Knie;
         public Kettenarm? ArmLinks, ArmRechts;
     }
 
@@ -34,6 +42,7 @@ public partial class Stadtansicht
         public required Eimergruppe Eimer;
         public required Wasserspritzer Schwall;
         public Griffprobe? Probe;
+        public readonly List<double>? Griffzeiten = ProbeAktiv && Wasserarten.Startoption("messung") != null ? new() : null;
         public MeshInstance3D? Brunnen;
         public Vector3 Quelle, Rand, Ziel;
         public float Weglaenge;
@@ -41,6 +50,8 @@ public partial class Stadtansicht
         public Loeschphase Phase;
         public long Minute;
         public int ErsterSchwall;
+        public int Abwurf = -1;
+        public Vector3 Abwurfort;
         public bool Fern, ZielGeprueft;
     }
 
@@ -76,12 +87,26 @@ public partial class Stadtansicht
 
         foreach (var i in a.Besetzung())
         {
-            var platz = AufFuss(Stadtpunkt(a.Platz(i)));
+            var punkt = Stadtpunkt(a.Reihenpunkt(i));
+            if (!StandFrei(punkt)) punkt = Stadtpunkt(a.Platz(i));
+            var platz = AufFuss(punkt);
+            var ufer = UferStellen(k, i, platz);
+            if (ufer != null) platz = ufer.Stand;
             var h = HelferEinsetzen(k, i, platz, frei);
             if (h is null) { LoeschketteEntfernen(k); return null; }
+            if (ufer != null)
+            {
+                h.Wasserrand = ufer.Rand;
+                h.Uferweg = ufer.Weg;
+                h.Uferlaenge = Gassennetz.Laenge(ufer.Weg);
+            }
             k.Leute[i] = h;
-            var gegen = i < a.Fest && a.Reihe > 1 ? Stadtpunkt(a.Platz(a.Fest - 1 - i)) : k.Haus;
-            h.Blick = Flach(gegen - platz).Normalized();
+            h.Blick = Flach(k.Haus - platz).Normalized();
+        }
+        for (int i = 0; a.Reihe > 1 && i < a.Fest; i++)
+        {
+            var h = k.Leute[i];
+            h.Blick = Flach(k.Leute[a.Fest - 1 - i].Platz - h.Platz).Normalized();
         }
         var stand = k.Leute[a.Schuetter].Platz;
         var normal = Flach(k.Haus - stand).Normalized();
@@ -173,6 +198,8 @@ public partial class Stadtansicht
             pfad = Anmarsch(k, i, ziel, budget);
         }
         if (figur is null) return null;
+        // Auch beim Zurückzoomen von 50 auf genau 25 den Fingergriff zeigen.
+        if (figur.Finger is { } finger) finger.AnKette = true;
         var laenge = Gassennetz.Laenge(pfad);
         var spaetestens = Mathf.Max(0, frist - laenge / tempo);
         return new Helfer
@@ -217,9 +244,13 @@ public partial class Stadtansicht
                 var ersatz = HelferEinsetzen(k, i, h.Platz, new());
                 if (ersatz == null) continue;
                 ersatz.Blick = h.Blick;
+                (ersatz.Uferweg, ersatz.Uferlaenge, ersatz.Wasserrand) = (h.Uferweg, h.Uferlaenge, h.Wasserrand);
                 k.Leute[i] = h = ersatz;
             }
             h.Links = h.Rechts = null;
+            h.Greift = false;
+            h.Eimer.Erste = h.Eimer.Zweite = null;
+            h.Eimer.Lippe = null;
             h.Pose = a.AmPlatz(i, t);
             h.AmOrt = true;
             var zeit = t + a.Aufbau - h.Los;
@@ -237,8 +268,8 @@ public partial class Stadtansicht
                 }
                 var u = (float)Math.Clamp((t - aufbruch) / a.Abbau, 0, 1);
                 var zurQuelle = i >= a.Fest && k.Weglaenge > 0.01f && Flach(h.Rueckstart - k.Quelle).Length() > 0.5f;
-                var pfad = zurQuelle ? k.Weg : h.Anmarsch;
-                var laenge = zurQuelle ? k.Weglaenge : h.Laenge;
+                var pfad = zurQuelle ? h.Uferweg ?? k.Weg : h.Anmarsch;
+                var laenge = zurQuelle ? h.Uferweg != null ? h.Uferlaenge : k.Weglaenge : h.Laenge;
                 var von = zurQuelle ? h.Traegermeter : h.Laenge;
                 var meter = von - u * (float)a.Abbau * GehenTempo;
                 var ort = Gassennetz.PunktAuf(pfad, meter / Mathf.Max(0.01f, laenge), laenge);
@@ -257,26 +288,41 @@ public partial class Stadtansicht
             else if (i >= a.Fest) TraegerStellen(k, i, h, t);
             else Stellen(h, h.Platz, h.Blick);
         }
-        EimerZeigen(k, t);
+        var wurf = EimerVorbereiten(k, t);
+        var aktiv = false;
         foreach (var h in k.Leute)
         {
             if (!IsInstanceValid(h.Knoten) || !ImBild(h.Knoten.Position, 2)) continue;
             var f = h.Figur;
             var vat = k.Fern && _probeVat && ProbeArtGebacken(f.ProbeArt);
             f.ProbeNah = !vat;
-            f.Modell.Visible = !vat;
-            var halt = vat && h.AmOrt && h.Pose.Art is Reichen or Rueckgabe or Schuetten or Fuellen;
+            if (f.Modell.Visible == vat) f.Modell.Visible = !vat;
+            var halt = k.Fern && h.AmOrt && h.Pose.Art is Reichen or Rueckgabe or Schuetten or Fuellen;
             var gang = halt ? "Tragen" : h.Fort ? "Gehen" : !h.AmOrt && t + a.Aufbau <= h.Los ? "Stehen" :
                 !h.AmOrt ? h.Pose.MitEimer ? "Tragen" : "Eilen" :
                 h.Pose.Art == Tragen ? "Tragen" : h.Pose.Art == Rueckweg ? "Eilen" : "Stehen";
             BewegungSetzen(f, gang, 1 / f.Beinfaktor);
-            if (f.Werkzeuge.TryGetValue("Last", out var last)) last.Visible = false;
+            if (f.Werkzeuge.TryGetValue("Last", out var last) && last.Visible) last.Visible = false;
             // In der VAT eine Haltepose aus dem gebackenen Tragegang ohne Kiste.
             // Die Drehung zum Griff folgt weiter der Übergabe, die Füße stehen.
             if (halt) f.Phase = f.Dauer * 0.25;
             FigurBewegen(f, halt ? 0 : dt);
-            if (!vat) Kettengriff(h, k.Probe);
+            h.Greift = !k.Fern && (h.Links.HasValue || h.Rechts.HasValue);
+            aktiv |= h.Greift;
         }
+        var start = k.Griffzeiten != null ? Stopwatch.GetTimestamp() : 0;
+        if (aktiv)
+        {
+            var stadt = GlobalTransform.AffineInverse();
+            foreach (var h in k.Leute)
+                if (h.Greift) Kettengriff(h, stadt);
+            foreach (var h in k.Leute)
+                if (h.Eimer.Erste != null) h.Eimer.Anpassen(k);
+        }
+        k.Griffzeiten?.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        foreach (var h in k.Leute)
+            if (h.Pose.MitEimer && IsInstanceValid(h.Knoten)) h.Eimer.Zeichnen(k);
+        SchwallZeigen(k, t, wurf.Richtung, wurf.Heiss);
         k.Probe?.Melden(a.Plan.BrandId, t);
         k.Eimer.Ende();
     }
@@ -292,16 +338,18 @@ public partial class Stadtansicht
         var u = (float)h.Pose.Anteil;
         var start = k.Ablauf.StartTraeger(i - k.Ablauf.Fest);
         var vor = h.Pose.Art switch { Tragen => u, Rueckweg => 1 - u, Warten when t >= start => 1, _ => 0 };
-        var ende = Mathf.Max(0, k.Weglaenge - (k.Ablauf.Reihe == 1 ? 0.83f : 0.44f));
+        var pfad = h.Uferweg ?? k.Weg;
+        var laenge = h.Uferweg != null ? h.Uferlaenge : k.Weglaenge;
+        var ende = Mathf.Max(0, laenge - (k.Ablauf.Reihe == 1 ? 0.83f : 0.44f));
         var s = h.Traegermeter = vor * ende;
-        Vector3 Bei(float meter) => Gassennetz.PunktAuf(k.Weg, meter / Mathf.Max(0.001f, k.Weglaenge), k.Weglaenge);
+        Vector3 Bei(float meter) => Gassennetz.PunktAuf(pfad, meter / Mathf.Max(0.001f, laenge), laenge);
         var richtung = (Bei(s + 0.2f) - Bei(s - 0.2f)).Normalized();
         var seite = new Vector3(richtung.Z, 0, -richtung.X);
         var ort = Bei(s);
         var spur = h.Pose.Art == Rueckweg ? -1 : 1;
         var versetzt = ort + seite * (spur * 0.25f * Mathf.Sin(vor * Mathf.Pi));
         if (_begehbar?.Zunah(versetzt.X, versetzt.Z) != true && _karte?.Gelaendeform.Wasser.IstWasser(versetzt.X, versetzt.Z) != true) ort = versetzt;
-        if (h.Pose.Art == Warten && vor == 0 && i > k.Ablauf.Fest)
+        if (h.Uferweg == null && h.Pose.Art == Warten && vor == 0 && i > k.Ablauf.Fest)
         {
             var noch = start - t;
             ort += richtung * Math.Min(1, (float)noch) * (0.65f * (i - k.Ablauf.Fest));
@@ -309,7 +357,7 @@ public partial class Stadtansicht
         var blick = richtung * spur;
         if (s < 0.6f)
         {
-            var quelle = Flach(k.Rand - k.Quelle).Normalized();
+            var quelle = Flach((h.Wasserrand ?? k.Rand) - h.Platz).Normalized();
             var wenden = Mathf.SmoothStep(0, Mathf.Clamp(ende, 0.001f, 0.6f), s);
             blick = quelle.Rotated(Vector3.Up, quelle.SignedAngleTo(blick, Vector3.Up) * wenden);
         }
@@ -321,6 +369,7 @@ public partial class Stadtansicht
         foreach (var h in k.Leute)
         {
             if (h == null) continue;
+            if (h.Figur.Finger is { } finger) finger.AnKette = false;
             if (h.Passant is { } p)
             {
                 p.Eingezogen = false;

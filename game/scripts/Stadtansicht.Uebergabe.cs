@@ -30,6 +30,8 @@ public partial class Stadtansicht
         var weg = a.Reihe > 1 ? ende.Platz - k.Leute[a.Fest - 2].Platz : k.Quelle - ende.Platz;
         var hinten = Flach(weg).Normalized();
         var innen = a.Reihe > 1 ? ende.Blick : hinten.Cross(Vector3.Up);
+        if (a.Plan.Traeger == 0 && a.Reihe > 1)
+            return (ende.Platz + k.Leute[0].Platz) / 2 + hinten * 0.12f + Vector3.Up * (0.43f + nummer * 0.105f);
         return ende.Platz + hinten * (0.44f + 0.39f * (nummer % 2)) +
             innen * 0.25f + Vector3.Up * (0.43f + 0.105f * (nummer / 2));
     }
@@ -40,7 +42,7 @@ public partial class Stadtansicht
     private static Vector3 Tragegriff(Helfer h) =>
         h.Knoten.Position + Vector3.Up * (h.Hoehe - 0.09f) + h.Knoten.Basis.Z * 0.36f;
 
-    private void EimerZeigen(Loeschkette k, double t)
+    private (Vector3 Richtung, bool Heiss) EimerVorbereiten(Loeschkette k, double t)
     {
         var a = k.Ablauf;
         var schuetter = k.Leute[a.Schuetter];
@@ -92,8 +94,8 @@ public partial class Stadtansicht
                 switch (pose.Art)
                 {
                     case Fuellen when !abbau:
-                        var ziel = Schoepfen(k, u, out wasser);
-                        var quelle = Flach(k.Rand - h.Platz).Normalized();
+                        var ziel = Schoepfen(k, h, u, out wasser);
+                        var quelle = Flach((h.Wasserrand ?? k.Rand) - h.Knoten.Position).Normalized();
                         var wenden = Mathf.SmoothStep(0, 0.28f, u) - Mathf.SmoothStep(0.73f, 1, u);
                         blick = Blickbasis(h.Blick.Lerp(quelle, wenden));
                         griff = an.Lerp(ziel, Mathf.SmoothStep(0, 0.28f, u)).Lerp(ab, Mathf.SmoothStep(0.73f, 1, u));
@@ -137,20 +139,28 @@ public partial class Stadtansicht
             }
             if (abbau && i != a.Schuetter)
                 griff = griff.Lerp(Tragegriff(h), Mathf.SmoothStep(0, 0.22f, (float)(t - a.Ende)));
-            k.Eimer.Zeigen(griff, blick, kippen, wasser);
+            var eimer = h.Eimer;
+            (eimer.Griff, eimer.Blick, eimer.Kippen, eimer.Wasser) = (griff, blick, kippen, wasser);
             var mass = blick.X * 0.07f;
-            if (!bleibt || u <= 0.61f || pose.Art is Schuetten or Fuellen) h.Rechts = griff - mass;
-            if (!bleibt || u >= 0.39f || pose.Art == Fuellen) h.Links = griff + mass;
+            // Bei der Übergabe liegt die eigene Hand auf der näheren Hälfte.
+            // Nur im Alleingriff gleitet sie zur anderen Marke. Zwei Hände
+            // desselben Helfers lassen die zweite Marke rechtzeitig frei.
+            var rechts = bleibt ? 1 - 2 * Mathf.SmoothStep(0.10f, 0.35f, u) : -1;
+            var links = bleibt ? 1 - 2 * Mathf.SmoothStep(0.68f, 0.90f, u) : 1;
+            if (!bleibt || u <= 0.61f || pose.Art == Schuetten && u < 0.83f)
+                h.Rechts = new(eimer, mass * rechts);
+            if (!bleibt || u >= 0.39f || pose.Art == Fuellen && u >= 0.36f)
+                h.Links = new(eimer, mass * links);
             if (pose.Art == Schuetten && u is > 0.28f and < 0.83f && h.AmOrt)
-                h.Links = griff - Vector3.Up * 0.15f - (blick * new Basis(Vector3.Right, kippen)).Y * 0.28f;
+                h.Links = new(eimer, -Vector3.Up * 0.15f - (blick * new Basis(Vector3.Right, kippen)).Y * 0.28f, true);
             if (!bleibt) continue;
             // Die zweite Hand liegt vor und nach dem Wechsel kurz mit am Henkel.
             if (u < 0.09f && i > 0 && k.Leute[i - 1].AmOrt && !k.Leute[i - 1].Pose.MitEimer)
-                k.Leute[i - 1].Links = griff + mass;
+                k.Leute[i - 1].Links = new(eimer, -mass);
             if (u > 0.91f && i + 1 < a.Fest && k.Leute[i + 1].AmOrt && !k.Leute[i + 1].Pose.MitEimer)
-                k.Leute[i + 1].Rechts = griff - mass;
+                k.Leute[i + 1].Rechts = new(eimer, mass);
         }
-        SchwallZeigen(k, t, vor, brand?.Haus is { Stand.Flamme: > 0 } feuer && IsInstanceValid(feuer));
+        return (vor, brand?.Haus is { Stand.Flamme: > 0 } feuer && IsInstanceValid(feuer));
     }
 
     private void SchwallZeigen(Loeschkette k, double t, Vector3 vor, bool heiss)
@@ -162,7 +172,19 @@ public partial class Stadtansicht
         k.Schwall.Visible = fliegt && heiss && (!k.Fern || _kamera.Size < 100);
         if (!fliegt) return;
         var h = k.Leute[a.Schuetter];
-        var start = Ausgussgriff(h, vor) + vor * 0.11f - Vector3.Up * 0.26f;
+        if (k.Abwurf != j)
+        {
+            k.Abwurf = j;
+            // Den Ursprung einmal an der korrigierten Lippe abnehmen. Der
+            // fliegende Schwall folgt dem zurückschwingenden Eimer nicht.
+            if (h.Pose.Lieferung == j && h.Pose.MitEimer && seit < 0.24f)
+            {
+                var neigung = h.Eimer.Blick * new Basis(Vector3.Right, h.Eimer.Kippen);
+                k.Abwurfort = h.Eimer.Griff - Vector3.Up * 0.15f + neigung.Z * (k.Fern ? 0.225f : 0.15f);
+            }
+            else k.Abwurfort = Ausgussgriff(h, vor) + vor * 0.11f - Vector3.Up * 0.26f;
+        }
+        var start = k.Abwurfort;
         var hoehe = k.Ziel.Y - h.Platz.Y < 1 ? start.Y + 0.8f : k.Ziel.Y;
         var ziel = new Vector3(k.Ziel.X, hoehe, k.Ziel.Z);
         var blick = Blickbasis(vor);
