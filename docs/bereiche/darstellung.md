@@ -1685,3 +1685,11 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Griff nach PC-Test | Die Armkorrektur schreibt nur lokale normierte Drehungen. Beide Hände und der gezeichnete Bügel teilen den erreichbaren Griffpunkt. Die Schöpfpose liefert die Grundstellung der Finger. Bei Zoom 25 schließt die Hand auch nach der Rückkehr aus der Ferne. | 15.12.2026 |
 | Aufstellung und Wasser | Die Reihen bleiben 1,20 m auseinander und stehen längs versetzt. Am Fluss und See suchen die Träger getrennte Zugänge am gleichen Ufer. Ein gebündeltes Band und gerichtete Tropfen zeigen den Ausguss. | 15.12.2026 |
 | Prüfung | CPU-Tests unter `LoeschablaufTests` und `KettengriffTests`. Am Grafik-PC mit [Startoptionen](../STARTOPTIONEN.md) Griffkontakt, Schöpfen, Rücklauf, Abbau und Bildzeiten für bis zu 54 Helfer prüfen. | 15.12.2026 |
+
+### Sturmläuten und Anmarsch der Eimerkette, Teil 3 (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Glocke | Die nächste Kirche läutet ab der Alarmminute des Kerns mit dem vorhandenen `glocke_sturm.ogg`. Die Schleife gilt gemeinsam für mehrere Feuer. Beim Laden setzt ein laufender Alarm wieder ein. Der Timer in Echtzeit entfällt. | 15.12.2026 |
+| Helfer | Der Kern bestimmt Wege und Zeiten. Das Bild passt den letzten Schritt an Reihe und Ufer an. Nachbarn und Arbeiter kommen aus dem Baukasten, Nachbarn pausieren als Passanten. Für alte Pläne bleibt die bisherige Besetzung bestehen. | 15.12.2026 |
+| Torwache | Ein Posten folgt dem gespeicherten Weg, blickt abwechselnd zur Reihe und zum Haus und kehrt beim Abbau um. Eine laufende Festnahme geht vor. Der kurze Abbau kann den Rückweg abschneiden. Prüfung am Grafik-PC mit zwei Bränden, Pause, Laden und Zoom steht aus. | 15.12.2026 |
