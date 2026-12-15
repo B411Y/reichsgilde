@@ -228,6 +228,10 @@ public partial class Stadtansicht
                     var pfad = $"res://assets/modelle/{datei}_ao.png";
                     var ao = ResourceLoader.Exists(pfad) ? GD.Load<Texture2D>(pfad) : null;
                     mit = FuellStoffBauen(stoff, ao);
+                    if (stoff.ResourceName is "Stroh" or "Dachziegel")
+                        mit.SetShaderParameter("s7_traufe", S7Traufhoehe(netz.SurfaceGetArrays(i)));
+                    else if (stoff.ResourceName.StartsWith("Fuellhaus_") && stoff.AlbedoTexture is not null)
+                        S7Ziegelstoesse(mit, netz, i);
                     _fuellStoffe[(datei, stoff.ResourceName)] = mit;
                 }
                 if (teil.GetSurfaceOverrideMaterial(i) is null) teil.SetSurfaceOverrideMaterial(i, mit);
@@ -236,6 +240,76 @@ public partial class Stadtansicht
     }
 
     private static Shader? _fuellShader;
+
+    // Bei den modellierten Ziegeln liegen die steilen Stöße im Wandmaterial. Über die räumlich
+    // benachbarten Dachecken erhalten sie die Neigung der Deckung. Einmal je Modell und Stufe.
+    private static void S7Ziegelstoesse(ShaderMaterial stoff, Mesh netz, int wand)
+    {
+        var dach = Enumerable.Range(0, netz.GetSurfaceCount())
+            .FirstOrDefault(i => netz.SurfaceGetMaterial(i)?.ResourceName == "Dachziegel", -1);
+        if (dach < 0) return;
+        var felder = netz.SurfaceGetArrays(dach);
+        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var indizes = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
+        var normalen = new Vector3[ecken.Length];
+        for (var i = 0; i + 2 < indizes.Length; i += 3)
+        {
+            var a = indizes[i];
+            var b = indizes[i + 1];
+            var c = indizes[i + 2];
+            var n = (ecken[c] - ecken[a]).Cross(ecken[b] - ecken[a]);
+            if (n.Y <= 0f) continue;
+            normalen[a] += n;
+            normalen[b] += n;
+            normalen[c] += n;
+        }
+
+        // Bis zu 16 cm überbrücken, auch an vereinfachten Kanten der Fernstufe.
+        const float radius = 0.16f;
+        static Vector3I Zelle(Vector3 p) => (Vector3I)(p / radius).Floor();
+        var raster = new Dictionary<Vector3I, List<int>>();
+        for (var i = 0; i < ecken.Length; i++)
+        {
+            if (normalen[i].Y <= 0f) continue;
+            var z = Zelle(ecken[i]);
+            if (!raster.TryGetValue(z, out var liste)) raster[z] = liste = new();
+            liste.Add(i);
+        }
+        var punkte = netz.SurfaceGetArrays(wand)[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        const int breite = 256;
+        using var bild = Image.CreateEmpty(breite, (punkte.Length + breite - 1) / breite, false, Image.Format.Rgba8);
+        bild.Fill(new Color(0, 0, 0, 0));
+        var hatGemeinsameEcke = false;
+        for (var i = 0; i < punkte.Length; i++)
+        {
+            var p = punkte[i];
+            var zelle = Zelle(p);
+            var abstand = radius * radius;
+            var nah = -1;
+            for (var x = -1; x <= 1; x++)
+            for (var y = -1; y <= 1; y++)
+            for (var z = -1; z <= 1; z++)
+            {
+                if (!raster.TryGetValue(zelle + new Vector3I(x, y, z), out var liste)) continue;
+                foreach (var j in liste)
+                {
+                    var d = p.DistanceSquaredTo(ecken[j]);
+                    if (d >= abstand) continue;
+                    abstand = d;
+                    nah = j;
+                }
+            }
+            if (nah < 0) continue;
+            var n = normalen[nah].Normalized() * 0.5f + Vector3.One * 0.5f;
+            bild.SetPixel(i % breite, i / breite, new Color(n.X, n.Y, n.Z, 1));
+            // Durch getrennte Kompression der Flächen schwanken gleiche Positionen um Bruchteile eines Millimeters.
+            if (abstand < 0.002f * 0.002f) hatGemeinsameEcke = true;
+        }
+        if (!hatGemeinsameEcke) return;
+        stoff.SetShaderParameter("s7_stoesse", ImageTexture.CreateFromImage(bild));
+        stoff.SetShaderParameter("s7_hat_stoesse", true);
+        stoff.SetShaderParameter("s7_traufe", S7Traufhoehe(felder));
+    }
 
     /// <summary>Ist das Material eines der Füllhaus-Shader-Materialien (<c>fuellhaus.gdshader</c>)?</summary>
     private static bool FuellIstStoff(ShaderMaterial stoff) => _fuellShader is not null && stoff.Shader == _fuellShader;
@@ -251,6 +325,7 @@ public partial class Stadtansicht
         if (vorlage.AlbedoTexture is { } tex) stoff.SetShaderParameter("albedo_tex", tex);
         stoff.SetShaderParameter("albedo_farbe", vorlage.AlbedoTexture is null ? vorlage.AlbedoColor : Colors.White);
         stoff.SetShaderParameter("rauheit", vorlage.Roughness);
+        stoff.SetShaderParameter("s7_dach", vorlage.ResourceName is "Stroh" or "Dachziegel");
         stoff.SetShaderParameter("stroh_dach", vorlage.ResourceName == "Stroh" ? 1f : 0f);
         if (ao is not null)
         {

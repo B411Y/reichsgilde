@@ -9,6 +9,8 @@ render_mode cull_disabled;   // Die Modelle aus Blender sind doppelseitig (wie f
 
 // Wetter (PR #195): Laub im Wind, Schnee auf Dächern, Nässe – nur die drei markierten Stellen unten
 #include "res://assets/shader/wetter.gdshaderinc"
+#include "res://assets/shader/fremd/auflage.gdshaderinc"
+uniform bool s7_mauer = false;
 
 #include "res://assets/shader/fremd/wind.gdshaderinc"
 uniform float pflanzenhoehe = 0.0; // nur Büsche und Grasbüschel der Karte
@@ -185,6 +187,7 @@ void fragment() {
 		else if (v_zone == 6) grund = bart ? mix(haut.rgb, haar.rgb, 0.7) : haut.rgb;
 	}
 	float rau = rauheit;   // Rauheit nach Bibliothek bzw. Modell; das Wetter (Nässe) ändert sie danach
+	float kantenabstand = 1e6;
 	float tiefe = 0.5;     // Tiefe der Textur der Bibliothek (0 oben … 1 Fuge, Rinne); das Wetter hält dort das Wasser länger
 	float ao_aus = 1.0;    // Verdeckung der Relief-Textur (AO)
 	int b = (art_aus_uv && v_bib >= 0) ? v_bib : bib;
@@ -244,6 +247,7 @@ void fragment() {
 			vec3 kn = (kante_d.x <= kante_d.y && kante_d.x <= kante_d.z) ? kante_n0 : (kante_d.y <= kante_d.z ? kante_n1 : kante_n2);
 			if (dot(kn, kn) > 0.5 && kd < 1000.0) {
 				float km = kd * mass;
+				kantenabstand = km;
 				kante_nah = (1.0 - smoothstep(0.0, max(KANTE_BREITE, 2.0 * wpp), km)) * kanten_staerke;
 				kante_dunkel = (1.0 - smoothstep(0.0, max(KANTE_SCHATTEN_BREITE, wpp), km)) * kanten_staerke;
 				vec3 n2 = normalize(kn);
@@ -373,6 +377,7 @@ void fragment() {
 			NORMAL = normalize(NORMAL + sicht * RELIEF[i]);
 		}
 	}
+	float s7_matt = 0.0;
 	if (!zonen) {
 		// Wetter: Schnee und Nässe. Der Schnee liegt in der Ebene der Fläche (wie die Reihen der Bibliothek): u waagerecht, v hinauf; Reihenhöhe
 		// aus der Bibliothek (Dächer ohne Angabe: 0,3 m)
@@ -391,9 +396,17 @@ void fragment() {
 		// steilen Turmhelm als Dach (nach der Neigung allein wäre sie eine Wand)
 		float dachstoff = (sb >= 0 && sb < BIB_MAX) ? (bib_projektion[sb] == 2 ? 1.0 : (bib_projektion[sb] == 1 ? 0.5 : 0.0)) : 0.0;
 		vec3 trocken = grund;
-		wetter_flaeche(grund, rau, wnorm_neu, gl, wnorm, normalize(mat3(MODEL_MATRIX) * ort_n), welt, vec2(dot(ort, su), dot(ort, sv)) * smass, sreihe, dachstoff,
-				tiefe, ort.y * smass, TIME, bib_stufe >= 1);
+		bool auflage = s7_aktiv() && (s7_mauer || dachstoff > 0.0);
+		vec3 oben_n = normalize(MODEL_NORMAL_MATRIX * ort_n);
+		wetter_flaeche(grund, rau, wnorm_neu, gl, wnorm, oben_n, welt, vec2(dot(ort, su), dot(ort, sv)) * smass, sreihe, dachstoff,
+				tiefe, ort.y * smass, TIME, bib_stufe >= 1, auflage);
 		if (sb >= 0 && sb < BIB_MAX && bib_stufe >= 1 && rel_schicht[sb] > 0) grund = mix(trocken, grund, rel_nass[sb]);   // Relief-Stoffe: Nässe je Stoff weniger dunkel
+		if (auflage) {
+			float fuge = s7_fuge(trocken, ao_aus, tiefe, length(wnorm - oben_n));
+			vec2 anteil = s7_bauwerk(grund, rau, gl, welt, oben_n, s7_mauer, fuge, s7_traufrand(kantenabstand));
+			s7_matt = max(anteil.x, anteil.y);
+			wnorm_neu = normalize(mix(wnorm_neu, oben_n, anteil.y * (s7_mauer ? 1.0 : s7_dach_glattung)));
+		}
 		EMISSION += gl;
 		if (wnorm_neu != wnorm) NORMAL = normalize(mat3(VIEW_MATRIX) * wnorm_neu);   // Regentropfen auf flachen Flächen
 	}
@@ -401,6 +414,6 @@ void fragment() {
 	AO = mix(1.0, ao_aus, REL_AO_UMGEBUNG);
 	AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = rau;
-	METALLIC = metall;
-	SPECULAR = glanz;
+	METALLIC = metall * (1.0 - s7_matt);
+	SPECULAR = glanz * (1.0 - s7_matt);
 }

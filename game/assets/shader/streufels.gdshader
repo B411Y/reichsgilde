@@ -4,6 +4,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://assets/shader/wetter.gdshaderinc"
+#include "res://assets/shader/fremd/auflage.gdshaderinc"
 #include "res://assets/shader/fremd/felsrand.gdshaderinc"
 
 uniform sampler2D felsfarbe : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -34,7 +35,12 @@ void fragment() {
 	if (breite > 0.0 && v_ueber < breite) {
 		felsrand(farbe, nw, v_ort, n, v_ueber, breite, v_schicht, 1.0, dx, dy);
 	}
+	float rau = felsrauheit;
+	vec3 schimmer = vec3(0.0);
+	vec2 anteil = vec2(0.0);
+	if (s7_aktiv()) anteil = s7_auflage(farbe, rau, schimmer, v_ort, n, vec3(0.074, 0.091, 0.033), 1.0);
 	ALBEDO = farbe;
-	ROUGHNESS = felsrauheit;
+	SPECULAR = 0.5 * (1.0 - max(anteil.x, anteil.y));
+	ROUGHNESS = rau;
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 }

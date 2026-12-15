@@ -1,4 +1,4 @@
-# Shader für Boden, Fels und Wind
+# Shader für Boden, Fels, Wind und Oberflächen
 
 Aus den Stationen 3, 8 und 10 der Shaderprobe vom 13.12.2026 (Stand `7e7df5ae`). Die Lizenzen gelten für den Code. Bilder, Videos und Modelle der Quellseiten wurden nicht übernommen.
 
@@ -7,6 +7,15 @@ Aus den Stationen 3, 8 und 10 der Shaderprobe vom 13.12.2026 (Stand `7e7df5ae`).
 | 3 | [hex.gdshaderinc](https://godotshaders.com/shader/stochastic-hex-tiling-mikkelsens-adaptation/) | nodding_sloth | MIT | Gleiche Gewichte für Farbe, Höhe, Normale und Rauheit. Ganzzahliger Hash und Weltprojektion der Geländekacheln. |
 | 8 | [felsrand.gdshaderinc](https://godotshaders.com/shader/terrain-mesh-blending-godot-4-3/) | waffleawt / kmitt91 | MIT | Schmaler Übergang im deckenden Felsmaterial mit Bodenatlas, Geländeabstand und nach Steinhöhe begrenztem Saum. |
 | 10 | [wind.gdshaderinc](https://godotshaders.com/shader/wind-area-effect/) | Maaack | CC0 | Zwei wandernde Wellen für Gras und Büsche, Wetterrichtung, feste Wurzeln und lokale Biegung der MultiMeshes. |
+
+## S7 · Moos und Schnee
+
+[auflage.gdshaderinc](auflage.gdshaderinc) ist eine eigene Umsetzung unter der MIT-Lizenz des Projekts. Zwei Beispiele aus der Recherche vom 13.12.2026 dienten als Anregung. Der dortige Shadercode steht jeweils unter CC0 1.0. Die Auflage verwendet das Rauschen aus `wetter.gdshaderinc` und benötigt keine fremden Bilder oder Codefragmente.
+
+| Beispiel auf Godot Shaders | Anregung |
+|---|---|
+| [Triplanar normal mix shader + detail options](https://godotshaders.com/shader/triplanar-normal-mix-shader-detail-option/) | Drei Projektionen mit Gewichten aus der Weltnormale |
+| [Snow-Covered Surface](https://godotshaders.com/shader/snow-covered-surface/) | Schneedecke nach der Neigung der Oberfläche |
 
 ## Hinweise der Quellseiten im Wortlaut
 
