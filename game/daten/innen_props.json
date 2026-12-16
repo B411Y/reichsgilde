@@ -2,12 +2,12 @@
   {
     "id": "kohlenschaufel", "beruf": "Schmied", "spalte": 1, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/kohlenschaufel.glb", "abStufe": 1, "massstab": 0.69,
-    "anker": ["Raum_Werk"], "platz": "Kohlenkorb", "positionen": [[2.25, 0, -1.62]]
+    "anker": ["Raum_Werk"], "platz": "Kohlenkorb", "positionen": [[2.52, 0, -1.47]]
   },
   {
     "id": "sortierbord", "beruf": "Schmied", "spalte": 2, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/sortierbord.glb", "abStufe": 1, "massstab": 0.66,
-    "anker": ["Bedienung_Produktion_Werkbank"], "platz": "Stirnseite", "positionen": [[4.12, 0, 0.26]],
+    "anker": ["Bedienung_Produktion_Werkbank"], "platz": "Stirnseite", "positionen": [[4.12, 0, 0.4]],
     "drehung": -90
   },
   {
@@ -18,7 +18,7 @@
   {
     "id": "beschlag", "beruf": "Schmied", "spalte": 4, "art": "Werkstueck",
     "datei": "res://assets/modelle/innen/props/beschlag.glb", "abStufe": 1, "massstab": 0.32,
-    "anker": ["Werkstueck_1", "Werkstueck_2", "Werkstueck_3", "Werkstueck_4"], "platz": "Arbeitsplatz", "positionen": [[0, -0.04, 0]],
+    "anker": ["Werkstueck_1", "Werkstueck_2", "Werkstueck_3", "Werkstueck_4"], "platz": "Arbeitsplatz", "positionen": [[0, 0, 0]],
     "ware": "Beschlag"
   },
   {
@@ -36,8 +36,8 @@
   },
   {
     "id": "trockenstaender", "beruf": "Tischler", "spalte": 2, "art": "Fest",
-    "datei": "res://assets/modelle/innen/props/trockenstaender.glb", "abStufe": 1, "massstab": 1.12,
-    "anker": ["Raum_Werk"], "platz": "Wand neben dem Leimtisch", "positionen": [[3.69, 0, -0.52]],
+    "datei": "res://assets/modelle/innen/props/trockenstaender.glb", "abStufe": 1, "massstab": 0.78,
+    "anker": ["Raum_Werk"], "platz": "Wand neben dem Leimtisch", "positionen": [[3.66, 0, -0.2]],
     "drehung": -90
   },
   {
@@ -62,7 +62,7 @@
   {
     "id": "setzwaage", "beruf": "Steinmetz", "spalte": 1, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/setzwaage.glb", "abStufe": 1, "massstab": 0.45,
-    "anker": ["Raum_Werk"], "platz": "Wand neben dem Schablonentisch", "positionen": [[3.94, 1.44, 0.69]],
+    "anker": ["Raum_Werk"], "platz": "Wand neben dem Schablonentisch", "positionen": [[3.969, 1.44, 0.69]],
     "drehung": -90
   },
   {
@@ -84,8 +84,8 @@
   },
   {
     "id": "sandtrichter", "beruf": "Steinmetz", "spalte": 5, "art": "Kaufstueck",
-    "datei": "res://assets/modelle/innen/props/sandtrichter.glb", "abStufe": 3, "massstab": 0.32,
-    "anker": ["Einrichtung_Steinsaege"], "platz": "Auf dem festen Sägestell", "positionen": [[2.47, 1.89, 2.95]],
+    "datei": "res://assets/modelle/innen/props/sandtrichter.glb", "abStufe": 3, "massstab": 0.72,
+    "anker": ["Einrichtung_Steinsaege"], "platz": "Auf dem festen Sägestell", "positionen": [[2.47, 1.91, 2.95]],
     "drehung": 180,
     "koerper": [[2.31, 1.88, 2.79, 2.63, 2.08, 3.11]],
     "materialien": ["Farben"]
@@ -93,12 +93,12 @@
   {
     "id": "filterbeutel", "beruf": "Alchimist", "spalte": 1, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/filterbeutel.glb", "abStufe": 1, "massstab": 0.31,
-    "anker": ["Bedienung_Produktion_Kraeutertisch"], "platz": "Linkes Tischende", "positionen": [[-3.21, 0.49, -0.53]]
+    "anker": ["Bedienung_Produktion_Kraeutertisch"], "platz": "Untere Ablage zwischen den Körben", "positionen": [[-2.475, 0.255, -0.53]]
   },
   {
     "id": "wurzelschrank", "beruf": "Alchimist", "spalte": 2, "art": "Fest",
-    "datei": "res://assets/modelle/innen/props/wurzelschrank.glb", "abStufe": 1, "massstab": 1.32,
-    "anker": ["Raum_Werk"], "platz": "Wand am Kräutertisch", "positionen": [[-3.79, 0, -0.55]],
+    "datei": "res://assets/modelle/innen/props/wurzelschrank.glb", "abStufe": 1, "massstab": 0.88,
+    "anker": ["Raum_Werk"], "platz": "Zwischen Hoftor und Personalbuch", "positionen": [[-3.65, 0, 1.99]],
     "drehung": 90
   },
   {
@@ -125,12 +125,12 @@
   {
     "id": "malzschaufel", "beruf": "Wirt", "spalte": 1, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/malzschaufel.glb", "abStufe": 1, "massstab": 0.81,
-    "anker": ["Raum_Kueche"], "platz": "Malzsäcke", "positionen": [[5.77, 0, -3.08]]
+    "anker": ["Raum_Kueche"], "platz": "Malzsäcke", "positionen": [[5.31, 0, -2]]
   },
   {
     "id": "abtropfgestell", "beruf": "Wirt", "spalte": 2, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/abtropfgestell.glb", "abStufe": 1, "massstab": 0.48,
-    "anker": ["Bedienung_Lager_Theke"], "platz": "Thekenende neben dem Zapfplatz", "positionen": [[-0.91, 1.05, -2.48]]
+    "anker": ["Bedienung_Lager_Theke"], "platz": "Thekenende neben dem Zapfplatz", "positionen": [[-0.91, 1.05, -2.245]]
   },
   {
     "id": "mahlzeit", "beruf": "Wirt", "spalte": 3, "art": "Fest",
@@ -159,20 +159,20 @@
   {
     "id": "papierfach", "beruf": "Prediger", "spalte": 2, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/papierfach.glb", "abStufe": 1, "massstab": 0.71,
-    "anker": ["Raum_Werk"], "platz": "Wand neben der Bütte", "positionen": [[-10.06, 1.31, -2.16]],
+    "anker": ["Raum_Werk"], "platz": "Wand neben der Bütte", "positionen": [[-10.041, 1.31, -2.16]],
     "drehung": 90
   },
   {
     "id": "garnknaeuel", "beruf": "Prediger", "spalte": 3, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/garnknaeuel.glb", "abStufe": 2, "massstab": 0.084,
-    "anker": ["Raum_Skriptorium"], "platz": "Vorderes Schreibpult", "positionen": [[6.104, 0.758, -0.05]],
+    "anker": ["Raum_Skriptorium"], "platz": "Vorderes Schreibpult", "positionen": [[6.104, 0.7576, -0.104]],
     "drehung": 90,
     "neigung": -30
   },
   {
     "id": "lumpenkorb", "beruf": "Prediger", "spalte": 4, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/lumpenkorb.glb", "abStufe": 1, "massstab": 0.65,
-    "anker": ["Raum_Werk"], "platz": "Neben der Bütte", "positionen": [[-7.9, 0, -1.55]],
+    "anker": ["Raum_Werk"], "platz": "Neben der Bütte", "positionen": [[-8, 0, -1.55]],
     "koerper": [[-8.24, -0.01, -1.89, -7.56, 0.59, -1.21]],
     "erhalten": [[-7.66, -0.01, -1.87, -7.23, 0.4, -1.43]]
   },
@@ -215,7 +215,7 @@
   {
     "id": "bluetensieb", "beruf": "Parfumeur", "spalte": 1, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/bluetensieb.glb", "abStufe": 1, "massstab": 0.28,
-    "anker": ["Bedienung_Produktion_Mischtisch"], "platz": "Seitlich am Mischtisch", "positionen": [[-3.21, 0.48, -0.89]]
+    "anker": ["Bedienung_Produktion_Mischtisch"], "platz": "Rechte Ablage am Mischtisch", "positionen": [[-1.73, 0.255, -0.89]]
   },
   {
     "id": "phiolengestell", "beruf": "Parfumeur", "spalte": 2, "art": "Fest",
@@ -250,13 +250,13 @@
   },
   {
     "id": "sortierfach", "beruf": "Geldleiher", "spalte": 2, "art": "Fest",
-    "datei": "res://assets/modelle/innen/props/sortierfach.glb", "abStufe": 1, "massstab": 0.54,
-    "anker": ["Raum_Pfand"], "platz": "Hinter dem Pfandtisch", "positionen": [[-4.02, 0.78, -7.53]]
+    "datei": "res://assets/modelle/innen/props/sortierfach.glb", "abStufe": 1, "massstab": 0.42,
+    "anker": ["Raum_Pfand"], "platz": "Auf der hinteren Kante des Pfandtischs", "positionen": [[-3.91, 0.78, -7.52]]
   },
   {
     "id": "kerbhoelzer", "beruf": "Geldleiher", "spalte": 3, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/kerbhoelzer.glb", "abStufe": 1, "massstab": 0.17,
-    "anker": ["Raum_Werk"], "platz": "Am Schreibpult", "positionen": [[-0.5, 0.757, -3.298]],
+    "anker": ["Raum_Werk"], "platz": "Am Schreibpult", "positionen": [[-0.5, 0.75644, -3.298]],
     "neigung": -30
   },
   {
@@ -274,7 +274,7 @@
   {
     "id": "kleiderbuerste", "beruf": "Gardist", "spalte": 1, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/kleiderbuerste.glb", "abStufe": 1, "massstab": 0.24,
-    "anker": ["Raum_Werk"], "platz": "Haken neben den Mänteln", "positionen": [[-2.94, 1.53, 3.92]],
+    "anker": ["Raum_Werk"], "platz": "Am Mantelhaken", "positionen": [[-3.2, 1.801, 3.9]],
     "drehung": 180
   },
   {
@@ -286,7 +286,7 @@
   {
     "id": "botenrolle", "beruf": "Gardist", "spalte": 3, "art": "Fest",
     "datei": "res://assets/modelle/innen/props/botenrolle.glb", "abStufe": 1, "massstab": 0.23,
-    "anker": ["Raum_Werk"], "platz": "Zweites Schreibpult", "positionen": [[1.38, 0.763, 2.012]],
+    "anker": ["Raum_Werk"], "platz": "Zweites Schreibpult", "positionen": [[1.38, 0.76222, 2.012]],
     "neigung": -30
   },
   {
