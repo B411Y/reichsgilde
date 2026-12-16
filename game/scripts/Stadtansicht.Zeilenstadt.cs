@@ -322,7 +322,9 @@ public partial class Stadtansicht
                 if (!module.TryGetValue(name, out var modul)) continue;
                 var lage = ZeilenModellLage(l, y);
                 var buendig = modul.Dach is not null && l.Modul == "k_g8" && h.EckGiebel != 0;
+                var profil = Traufprofil.Modul(l, Traufen(h));
                 modul.Anhaengen(sammler, dachNah, dachFern, lage, buendig,
+                    buendig ? profil with { Seiten = profil.Seiten with { Hinten = false } } : profil,
                     new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
                 if (!koerper) continue;
                 var gerade = ZeilenLage(l with { Gespiegelt = false }, y);

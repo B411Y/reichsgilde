@@ -10,8 +10,8 @@ public partial class Stadtansicht
     private float _s7Schnee = -1f;
     private bool S7An => Fenster.AktuelleBodenqualitaet != Bodenqualitaet.Niedrig && S7Probe != "aus" && !_s7VergleichAus;
 
-    // Die kleinen Streufelsen teilen ein Material für den Bodenübergang und die Auflage.
-    private bool StreufelsShaderAn => _felsrandAn || S7An;
+    // Bei Lithi liefert der Shader auch ohne Bodenübergang und Auflage den Gesteinston.
+    private bool StreufelsShaderAn => LithiFelsen || _felsrandAn || S7An;
 
     private void StreufelsShaderSetzen()
     {

@@ -27,38 +27,26 @@ public readonly record struct Hauslage(double Xx, double Xz, double Zx, double Z
         return new(sx, 0, 0, sz, rand * sx, -vorn * sz);
     }
 
-    /// <summary>Füllhaus ab Vorderkante links, inklusive Dach. Beim L bleiben beide Straßenfronten und der Hof erhalten.</summary>
+    /// <summary>
+    /// Füllhaus ab Vorderkante links, inklusive Dach (neue Modelle, <c>tools/modelle/neubau/fuellhaeuser.py</c>): alle Stufen belegen z = −8,4 … +0,4 und
+    /// x = 0 … Nennbreite, Eingang zur Straße (+Z); beim L-Eckhaus (Hülle aus den Dateien gemessen) bleiben beide Straßenfronten und der Hof erhalten.
+    /// </summary>
     public static Hauslage Fuellhaus(Fuellhaeuser.Art art, double breite, double tiefe)
     {
         if (Fuellhaeuser.IstEckL(art.Modul))
         {
-            var (links, rechts, vorn, hinten) = art.Stroh ? (0.46, 14.40, 0.51, 14.43) : (0.04, 14.0, 0.04, 14.0);
+            var (links, rechts, vorn, hinten) = art.Stroh ? (0.564, 14.0, 0.45, 14.0) : (0.03, 14.02, 0.03, 14.02);
             var sx = breite / (links + rechts);
             var sz = tiefe / (vorn + hinten);
             return new(sx, 0, 0, sz, links * sx, -vorn * sz);
         }
 
-        // LOD 0–2 belegen z = −8,4 … +0,4. Tuer_… → Anker_Tuer… bestimmt die Außenseite,
-        // beim Mietshaus mit drei Türen nehmen wir die der breiten Fassade.
-        const double dach = 8.8;
-        // Bei einer seitlichen Tür wird die ursprüngliche Breite zur Tiefe. Kurze Häuser
-        // bleiben vorn an der Straße und erhalten hinten einen Hof.
-        var gedreht = Math.Min(tiefe, art.Breite);
-        // Die Nachbarwand darf am selben Rand stehen. Ein Zentimeter je Seite hält auch
-        // nach der Umrechnung in Godots float-Koordinaten die beiden Dachkanten getrennt.
-        const double fuge = 0.01;
+        // Ein Zentimeter je Seite hält auch nach der Umrechnung in Godots float-Koordinaten die beiden Dachkanten
+        // benachbarter Häuser getrennt.
+        const double dach = 8.8, fuge = 0.01;
         breite -= 2 * fuge;
-        var x = breite / art.Breite;
-        var z = tiefe / dach;
-        return art.Modul switch
-        {
-            "f_g8_ziegel" or "f_t8_ziegel" => new(-x, 0, 0, -z, fuge + breite, -8.4 * z),
-            "f_g4_stroh" or "f_t6_stroh" or "f_t6_ziegel" or "f_t8_stroh" =>
-                new(0, gedreht / art.Breite, -breite / dach, 0, fuge + 0.4 * breite / dach, -gedreht),
-            _ => new(x, 0, 0, z, fuge, -0.4 * z),
-        };
+        return new(breite / art.Breite, 0, 0, tiefe / dach, fuge, -0.4 * tiefe / dach);
     }
-
     public static uint PlatzSaat(float x, float z)
     {
         unchecked

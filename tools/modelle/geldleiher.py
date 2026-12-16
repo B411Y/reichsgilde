@@ -172,11 +172,18 @@ def laubengang(netz, st, M, L, H, boegen, dicke=0.5, teile=6):
                    for i in range(1, teile)]
         umriss += [(u + r, k), (u + r, 0.0)]
     umriss += [(halb, 0.0), (halb, H), (-halb, H)]
-    bs.platte(netz, M, umriss, 0.0, dicke, st["Sandstein"])
-    for u, b, h in boegen:                                         # Schlussstein und Kämpfer
-        netz.quader((u, -0.04, h + 0.12), (0.26, 0.08, 0.3), st["Sandstein"], M, ohne=("+y",))
-        for s in (-1, 1):
-            netz.quader((u + s * (b / 2 + 0.06), -0.03, h - b / 2), (0.32, 0.06, 0.14), st["Sandstein"], M, ohne=("+y",))
+    # Von unten sieht man die Laibung und die Unterseiten der Steine. Die beiden
+    # mittleren Bogenstücke fallen sonst unter die Neigungsgrenze von Netz.vieleck.
+    vorher = netz.alle
+    netz.alle = True
+    try:
+        bs.platte(netz, M, umriss, 0.0, dicke, st["Sandstein"])
+        for u, b, h in boegen:                                         # Schlussstein und Kämpfer
+            netz.quader((u, -0.04, h + 0.12), (0.26, 0.08, 0.3), st["Sandstein"], M, ohne=("+y",))
+            for s in (-1, 1):
+                netz.quader((u + s * (b / 2 + 0.06), -0.03, h - b / 2), (0.32, 0.06, 0.14), st["Sandstein"], M, ohne=("+y",))
+    finally:
+        netz.alle = vorher
 
 
 def treppengiebel(netz, st, M, dach, oeffnungen, vorne, stufen=5, oben_halb=0.45, dicke=0.4):

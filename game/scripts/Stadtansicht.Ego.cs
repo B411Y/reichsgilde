@@ -170,6 +170,7 @@ public partial class Stadtansicht
         _ego.Aufstellen(start, gier ?? _kameraDrehung.RotationDegrees.Y, nick);
         _ego.MakeCurrent();
         _freieKamera = _ego;
+        VerdeckungFuerKamera(_umgebung.Environment, perspektivisch: true);
         _freiGemeldet = true; // die Ortsmeldung der freien Kamera ist hier nicht gemeint
         _kamerafahrt?.Kill();
         GD.Print($"[ego] Start bei {start.X:0.0},{start.Y:0.0}, Boden {BodenHoehe(start.X, start.Y):0.0}, Fuß {FussHoehe(start.X, start.Y):0.0}; Hindernisse: {_egoKlickHindernisse.Count} Gebäude, {_egoMauern.Count} Mauerteile, {_egoKleineZahl} kleine (Bäume, Zäune, Stände …)");
@@ -192,6 +193,7 @@ public partial class Stadtansicht
         Input.MouseMode = Input.MouseModeEnum.Visible;
 
         _freieKamera = m.FreieKamera;
+        VerdeckungFuerKamera(_umgebung.Environment, perspektivisch: _freieKamera is not null);
         _kamerafahrt?.Kill();
         _kameraDrehung.Position = m.Blickpunkt;
         _kameraDrehung.RotationDegrees = m.Drehung;
