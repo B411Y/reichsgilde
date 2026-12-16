@@ -46,7 +46,7 @@ internal static class OberflaechenKanten
             var format = (Mesh.ArrayFormat)(((ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)
                 | ((ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift)
                 | ((ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom2Shift));
-            neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, flaeche, null, null, format);
+            neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, flaeche, null, Reichsgilde.Dachreihen.Fernstufe(original, f, flaeche), format);
             neu.SurfaceSetMaterial(f, original.SurfaceGetMaterial(f));
         }
         return irgendeine ? neu : null;

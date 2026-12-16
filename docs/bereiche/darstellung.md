@@ -1731,6 +1731,12 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Büschel bei Boden Hoch | An gepflasterten Wegen außerhalb der Stadt liegt das Band auf der Wiesenseite bei 20–70 cm Abstand im Wegeraster. Auch Waldboden, Moos und Schlamm zählen als Nachbarn der Wiese. Gemalte Pflasterflächen bleiben ausgespart. | 15.12.2026 |
 | Kartenrand | Die äußere Höhenzeile läuft bis zum Ende der Kachel weiter. Vier Streifen schließen im jeweiligen Netzabstand an und laufen im Dunst auf Höhe null aus. Ihre Normalen steuern den Hangfels des vorhandenen Bodenshaders. Auf Höhe null genügt je Seite ein Viereck. | 15.12.2026 |
 
+### Schiefer und Schindeln (darstellung/daecher-3d)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Dachprofil | Ziegeldächer bleiben unverändert. Schiefer und Schindeln erhalten auf langen, glatten Feldern echte, gekippte Reihen mit erhöhtem Trauffuß, Stirnflächen und gefalteten Abdeckungen. Auch die kleinen Schindeldächer an Wegkreuz, Grabkreuz und Fährglocke sind erfasst. Die Modellfarben, Stroh, Bleidach des Kölner Doms und Füllhaus-LOD bleiben erhalten. | 16.12.2026 |
+| Darstellung | Der gemeinsame Baustein `Dachreihen.cs` erzeugt die Nahfassung je Netz beim Laden. Der Fernindex verweist auf die ursprüngliche Fläche. Das Material betont die Überdeckung in der Nähe und blendet den Kontrast über die projizierte Reihenbreite aus. Die bisher betonten Schieferbänder der Wohnhäuser behalten einen helleren Saum und Kontaktschatten. | 16.12.2026 |
 ### Höhe der Wohn- und Füllhäuser (phase5/wohnhaussystem-n9)
 
 | Thema | Entscheidung | Datum |
