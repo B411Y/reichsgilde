@@ -9,7 +9,7 @@ Objekte im GLB wie bei den anderen Wohnhäusern: Haus, Wappen, Fahne, Leerstand 
 (die beiden letzten standardmäßig aus).
 
 Ein Patrizierhaus aus Stein (Blender: Z oben, Gasse bei -Y):
-    7 × 7,4 m, drei Geschosse aus Haustein mit Eckquader und Gesimse aus Sandstein,
+    7 × 7,4 m, zwei Geschosse aus Haustein mit Eckquader und Gesimse aus Sandstein,
     Treppengiebel zur Gasse und zum Hof, steiles Schieferdach mit Gauben an beiden Traufseiten,
     Rundbogenportal mit Freitreppe, Steinfenster mit Kreuzstock in der Hausfarbe,
     großes Wappen über dem Portal, Laterne am Portal.
@@ -29,8 +29,8 @@ FLAECHE = (8.0, 10.0)
 # ── Maße (Meter) ─────────────────────────────────────────────────────────────
 HX, VORN, HINTEN = 3.5, -3.0, 4.4         # x ±3,5, y von -3 bis 4,4
 Z_SOCKEL = 0.5
-GESCHOSSE = (3.1, 2.8, 2.6)               # Erdgeschoss, 1. und 2. Obergeschoss
-Z_TRAUFE = Z_SOCKEL + sum(GESCHOSSE)      # 9,0
+GESCHOSSE = (3.1, 2.8)               # Erdgeschoss und Obergeschoss
+Z_TRAUFE = Z_SOCKEL + sum(GESCHOSSE)      # 6,4
 H_WAND = sum(GESCHOSSE)
 NEIGUNG = 55
 GIEBEL_DICKE = 0.45
@@ -43,12 +43,12 @@ def bauen():
     oeffnungen = []
     y_mitte = (VORN + HINTEN) / 2
     tief = HINTEN - VORN
-    v1, v2 = GESCHOSSE[0], GESCHOSSE[0] + GESCHOSSE[1]       # Geschossgrenzen im Wandsystem
+    v1 = GESCHOSSE[0]
 
     # ── Sockel, Baukörper, Gesimse, Eckquader ─────────────────────────────────
     haus.quader((0, y_mitte, Z_SOCKEL / 2), (2 * HX + 0.12, tief + 0.12, Z_SOCKEL), st["Bruchstein dunkel"])
     haus.quader((0, y_mitte, Z_SOCKEL + H_WAND / 2), (2 * HX, tief, H_WAND), st["Haustein"], ohne=("+z",))
-    for z, h, vor in ((Z_SOCKEL - 0.06, 0.12, 0.09), (Z_SOCKEL + v1, 0.16, 0.07), (Z_SOCKEL + v2, 0.16, 0.07),
+    for z, h, vor in ((Z_SOCKEL - 0.06, 0.12, 0.09), (Z_SOCKEL + v1, 0.16, 0.07),
                       (Z_TRAUFE, 0.26, 0.13)):
         bs.gesims(haus, st, -HX, HX, VORN, HINTEN, z, hoehe=h, vor=vor)
     for sx in (-1, 1):
@@ -63,7 +63,6 @@ def bauen():
     F = "fenster"
     eg = dict(v=0.95, b=0.95, h=1.4)
     og1 = dict(v=v1 + 0.7, b=0.95, h=1.45)
-    og2 = dict(v=v2 + 0.6, b=0.9, h=1.3)
 
     def fenster(M, liste, verdachung=False):
         for o in liste:
@@ -72,14 +71,11 @@ def bauen():
 
     fenster(M_vorn, [Oeffnung(F, u, **eg) for u in (-2.2, 2.2)])
     fenster(M_vorn, [Oeffnung(F, u, **og1) for u in (-2.2, 2.2)], verdachung=True)
-    fenster(M_vorn, [Oeffnung(F, u, **og2) for u in (-2.2, 0.0, 2.2)])
     for M in (M_rechts, M_links):
         fenster(M, [Oeffnung(F, u, **eg) for u in (-1.9, 1.9)])
         fenster(M, [Oeffnung(F, u, **og1) for u in (-1.9, 1.9)], verdachung=True)
-        fenster(M, [Oeffnung(F, u, **og2) for u in (-1.9, 1.9)])
     fenster(M_hinten, [Oeffnung(F, 1.8, **eg)])
     fenster(M_hinten, [Oeffnung(F, u, **og1) for u in (-1.8, 1.8)], verdachung=True)
-    fenster(M_hinten, [Oeffnung(F, u, **og2) for u in (-1.8, 1.8)])
     # Rundbogenportal mit Freitreppe, Hintertür mit Sandsteinsturz
     tor = Oeffnung("tuer", 0.0, 0.0, 1.5, 2.75)
     bs.portal(haus, M_vorn, tor, st)
@@ -124,10 +120,10 @@ def bauen():
                  (0.3, HINTEN + 0.15)):
         bs.buschel(leer, st, Vector((x, y, 0)), groesse=0.55)
 
-    # ── Gerüst vor der Gassenseite über alle drei Geschosse ──────────────────
+    # ── Gerüst vor der Gassenseite über beide Geschosse ──────────────────
     geruest = bs.Netz("Geruest")
     bs.baugeruest(geruest, st, x0=-HX - 0.15, x1=HX + 0.15, y_innen=VORN - 0.3, y_aussen=VORN - 1.2,
-                  ebenen=(2.5, 5.0, 7.5), hoehe_innen=9.4, hoehe_aussen=10.0)
+                  ebenen=(2.5, 5.0), hoehe_innen=Z_TRAUFE + 0.4, hoehe_aussen=Z_TRAUFE + 1.0)
 
     # Ankerpunkt: auf der obersten Stufe der Freitreppe vor dem Portal, Blick ins Haus
     tuer = bs.anker("Anker_Tuer", (0.0, VORN - 0.2, 0.5))
@@ -136,7 +132,7 @@ def bauen():
 
 def treppengiebel(netz, st, M, dach, oeffnungen, stufen=5, oben_halb=0.45):
     """Treppengiebel über der Traufe: Mauerscheibe mit Stufen, die über das Dach hinausragen,
-    Sandsteinplatten auf jeder Stufe und drei kleine Fenster. Gibt die Höhe des
+    Sandsteinplatten auf jeder Stufe und zwei kleine Fenster. Gibt die Höhe des
     obersten Blocks über der Traufe zurück (für die Fahne)."""
     th = math.radians(NEIGUNG)
     tan = math.tan(th)
@@ -161,8 +157,7 @@ def treppengiebel(netz, st, M, dach, oeffnungen, stufen=5, oben_halb=0.45):
             netz.quader((s * (grenzen[k] + grenzen[k + 1]) / 2, GIEBEL_DICKE / 2, hoehen[k] + 0.05),
                         (b + 0.12, GIEBEL_DICKE + 0.12, 0.1), st["Sandstein"], M)
     netz.quader((0, GIEBEL_DICKE / 2, spitze + 0.06), (2 * oben_halb + 0.14, GIEBEL_DICKE + 0.14, 0.12), st["Sandstein"], M)
-    for o in (Oeffnung("fenster", -1.25, 0.75, 0.7, 1.05), Oeffnung("fenster", 1.25, 0.75, 0.7, 1.05),
-              Oeffnung("fenster", 0.0, 2.55, 0.55, 0.85)):
+    for o in (Oeffnung("fenster", -1.25, 0.75, 0.7, 1.05), Oeffnung("fenster", 1.25, 0.75, 0.7, 1.05)):
         bs.gewaende(netz, M, o, st)
         oeffnungen.append((M, o))
     return spitze + 0.12

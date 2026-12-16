@@ -1737,3 +1737,10 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 |---|---|---|
 | Dachprofil | Ziegeldächer bleiben unverändert. Schiefer und Schindeln erhalten auf langen, glatten Feldern echte, gekippte Reihen mit erhöhtem Trauffuß, Stirnflächen und gefalteten Abdeckungen. Auch die kleinen Schindeldächer an Wegkreuz, Grabkreuz und Fährglocke sind erfasst. Die Modellfarben, Stroh, Bleidach des Kölner Doms und Füllhaus-LOD bleiben erhalten. | 16.12.2026 |
 | Darstellung | Der gemeinsame Baustein `Dachreihen.cs` erzeugt die Nahfassung je Netz beim Laden. Der Fernindex verweist auf die ursprüngliche Fläche. Das Material betont die Überdeckung in der Nähe und blendet den Kontrast über die projizierte Reihenbreite aus. Die bisher betonten Schieferbänder der Wohnhäuser behalten einen helleren Saum und Kontaktschatten. | 16.12.2026 |
+### Höhe der Wohn- und Füllhäuser (phase5/wohnhaussystem-n9)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Geschosse | Höchstens Erdgeschoss, ein Obergeschoss und ein Dachgeschoss. Als Obergrenze für die Wandkrone gelten 6,40 m ab Gelände, abgeleitet aus den zweigeschossigen Zeilen von Mensch und Elb (3,40 + 3,00 m). First, Giebelspitzen und Schornsteine zählen nicht als Geschoss. | 16.12.2026 |
+| Zeilen und Füllhäuser | Stufe 3 verliert bei Mensch und Elb je 2,50 m, beim Zwerg 2,40 m. Neue Traufen 5,90 / 5,90 / 5,60 m. Beim Halbling bleiben es 6,00 m. Alle elf Füllhäuser einschließlich Schmalhaus und L-Ecken bleiben einstöckig mit Dach. | 16.12.2026 |
+| Einzelhäuser | Stadtpalais und Stadthof enden am Boden des Dachgeschosses. Traufe S4 / S5 in Metern bei Mensch 5,70 / 5,30, Zwerg 5,30 / 5,30, Elb 5,55 / 5,30 und Halbling 4,70 / 4,70. Die separate Bibliotheksansicht behält ihre bisherige Bodenhöhe. Altes Steinhaus 6,40 m, Ratsherrenhaus 6,25 m. | 16.12.2026 |
