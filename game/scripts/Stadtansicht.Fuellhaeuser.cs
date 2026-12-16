@@ -67,9 +67,9 @@ public partial class Stadtansicht
     // der geteilten GLB und keine zusätzlichen Materialgruppen.
     private readonly Dictionary<(Mesh, Traufprofil), ArrayMesh> _fuellTraufen = new();
 
-    private void FuellTraufe(Node3D wurzel, Traufprofil profil, bool fern = false)
+    private void FuellTraufe(Node3D wurzel, Traufprofil profil, bool fern = false, bool ziegelNah = false)
     {
-        if (profil.Seiten == default && !fern) return;
+        if (profil.Seiten == default && !fern && !ziegelNah) return;
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
             if (teil.Mesh is not ArrayMesh quelle) continue;
@@ -80,6 +80,7 @@ public partial class Stadtansicht
                 {
                     var daten = quelle.SurfaceGetArrays(i);
                     var stoff = quelle.SurfaceGetMaterial(i);
+                    var ziegelFern = ziegelNah && stoff?.ResourceName == "Dachziegel" ? Dachreihen.Ziegelmodul(daten) : null;
                     if (stoff?.ResourceName is "Stroh" or "Dachziegel")
                     {
                         var ecken = daten[(int)Mesh.ArrayType.Vertex].AsVector3Array();
@@ -87,7 +88,8 @@ public partial class Stadtansicht
                         daten[(int)Mesh.ArrayType.Vertex] = ecken;
                         if (fern && stoff.ResourceName == "Stroh") Fernreet(daten);
                     }
-                    ziel.AddSurfaceFromArrays(quelle.SurfaceGetPrimitiveType(i), daten);
+                    ziel.AddSurfaceFromArrays(quelle.SurfaceGetPrimitiveType(i), daten, null,
+                        ziegelFern is null ? null : new Godot.Collections.Dictionary { [Dachreihen.ZiegelFehler] = ziegelFern });
                     ziel.SurfaceSetMaterial(i, stoff);
                     ziel.SurfaceSetName(i, quelle.SurfaceGetName(i));
                 }
@@ -143,7 +145,7 @@ public partial class Stadtansicht
         var stufe0 = ModellEinsetzen(datei + "_lod0", wurzel, Vector3.Zero, new ModellZustand(), kennung);
         if (stufe0 is null) { GD.PushWarning($"[fuellhaus] {datei}_lod0 fehlt"); return; }
         var profil = new Traufprofil(art.Breite, eckL ? art.Breite : Zeilenplan.Tiefe, Traufen(h));
-        FuellTraufe(stufe0.Wurzel, profil);
+        FuellTraufe(stufe0.Wurzel, profil, ziegelNah: !art.Stroh);
         FuellStoffeSetzen(stufe0.Wurzel, datei + "_lod0", false);
         Node3D? Leicht(int stufe, bool fenster)
         {

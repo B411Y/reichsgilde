@@ -1731,6 +1731,13 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Büschel bei Boden Hoch | An gepflasterten Wegen außerhalb der Stadt liegt das Band auf der Wiesenseite bei 20–70 cm Abstand im Wegeraster. Auch Waldboden, Moos und Schlamm zählen als Nachbarn der Wiese. Gemalte Pflasterflächen bleiben ausgespart. | 15.12.2026 |
 | Kartenrand | Die äußere Höhenzeile läuft bis zum Ende der Kachel weiter. Vier Streifen schließen im jeweiligen Netzabstand an und laufen im Dunst auf Höhe null aus. Ihre Normalen steuern den Hangfels des vorhandenen Bodenshaders. Auf Höhe null genügt je Seite ein Viereck. | 15.12.2026 |
 
+### Tonziegel (darstellung/ziegel-3d)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Hohlziegel R3 | Einzelne gewölbte Pfannen mit leichtem Versatz und wechselnden Ausschnitten der vorhandenen Textur. Überlappende Kappen auf dem First, offene Bögen mit sichtbarer Latte und Sparrenköpfen an der Traufe. Die Fernmodelle bleiben erhalten. | 16.12.2026 |
+| Hohlziegel R4 | Die Pfannen folgen der alten Texturteilung. Das Relief gibt 23 Spalten auf 1,25 m vor, das Hausblatt 46 Spalten je U-Einheit. Bei mittlerem Abstand übernimmt die alte Deckung die Dachfläche. Firstkappen und Gebälk bleiben sichtbar. Die Traufe nutzt bei den Hausblättern in dieser Stufe den vorhandenen Rand. In der Nähe haben alle Pfannen wieder einzelne offene Bögen an der Traufe. | 16.12.2026 |
+
 ### Schiefer und Schindeln (darstellung/daecher-3d)
 
 | Thema | Entscheidung | Datum |

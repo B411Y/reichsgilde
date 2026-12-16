@@ -142,6 +142,11 @@ void vertex() {
 	v_bib = art_aus_uv ? code / 16 - 1 : -1;
 	v_zone = int(round(UV.x));
 	v_reihen = zonen ? 0 : int(round(UV.x));   // 1: Dachfläche ohne Modellreihen (bausteine.py, Netz.objekt) – der Shader zeichnet sie
+	// Dachreihen codiert die Spalte der Tontextur in UV.x, Holz mit −3 und Mörtel mit −4.
+	if (art == 5 && !art_aus_uv && !zonen && (v_reihen == -2 || v_reihen == -3 || v_reihen == -4)) {
+		if (v_reihen == -2) ort_n = vec3(UV2.x, sqrt(max(0.0, 1.0 - dot(UV2, UV2))), UV2.y);
+		kante_d = vec3(10000.0);
+	}
 	if (pflanzenhoehe > 0.0 && s1_effekte.z > 0.0) {
 		VERTEX += pflanzenwind(VERTEX, welt, MODEL_MATRIX, pflanzenhoehe, TIME);
 	} else if (v_art == 8 && !zonen) VERTEX += wetter_laub(VERTEX, welt, MODEL_MATRIX, TIME); // Wetter: Laub im Wind
@@ -177,7 +182,17 @@ vec2 rel_versatz(vec2 uv, vec2 gx, vec2 gy, vec3 sicht, float schicht, float tie
 
 void fragment() {
 	vec3 grund = farbe.rgb;
-	if (eckenfarbe) grund *= eckfarbe;
+	bool tonpfanne = art == 5 && !art_aus_uv && !zonen && v_reihen == -2;
+	bool gebaelk = art == 5 && !art_aus_uv && !zonen && (v_reihen == -3 || v_reihen == -4);
+	if (eckenfarbe || tonpfanne) grund *= eckfarbe;
+	if (gebaelk) grund = eckfarbe;
+	// Alpha läuft vom vorderen Rand bis unter die nächste Pfanne. Der
+	// schmale dunkle Saum wird in der Ferne weich ausgeblendet.
+	if (tonpfanne) {
+		float nah = 1.0 - smoothstep(0.05, 0.22, fwidth(COLOR.a));
+		float saum = 1.0 - smoothstep(0.018, 0.06, COLOR.a);
+		grund *= 1.0 - 0.78 * saum * nah;
+	}
 	if (zonen) {
 		if (v_zone == 1) grund = gewand.rgb;
 		else if (v_zone == 2) grund = beinkleid.rgb;
@@ -191,6 +206,7 @@ void fragment() {
 	float tiefe = 0.5;     // Tiefe der Textur der Bibliothek (0 oben … 1 Fuge, Rinne); das Wetter hält dort das Wasser länger
 	float ao_aus = 1.0;    // Verdeckung der Relief-Textur (AO)
 	int b = (art_aus_uv && v_bib >= 0) ? v_bib : bib;
+	if (gebaelk && b >= 0) b = v_reihen == -3 ? 4 : 2; // Fachwerkholz und Kalkputz
 	if (b >= 0 && b < BIB_MAX && bib_stufe > 0) {
 		int rs = rel_schicht[b] - 1;       // Schicht im Relief-Array, −1: die bisherige Textur
 		bool rel = rs >= 0;
@@ -210,6 +226,7 @@ void fragment() {
 		u = liegend ? vec3(1.0, 0.0, 0.0) : normalize(u);
 		vec3 v = liegend ? vec3(0.0, 0.0, -sign(n.y + 1e-4)) : cross(n, u);
 		vec2 uv = vec2(dot(ort, u), -dot(ort, v)) * s;
+		if (tonpfanne) uv = vec2((-2.0 - UV.x) * 2.5, UV.y);
 		vec2 uv_dx = dFdx(uv), uv_dy = dFdy(uv);
 		float reihe = 0.0;
 		float kante = 1.0;
@@ -243,7 +260,7 @@ void fragment() {
 				kante = 1.0 - BIB_REIHE_KANTE * (weich ? 1.0 - 0.6 * bib_pixel : 1.0) * (1.0 - smoothstep(0.0, 0.12 + breite, fr)) * (1.0 - smoothstep(0.25, 0.6, breite));
 				kippen = BIB_REIHE_NEIGUNG * (weich ? 1.0 - 0.6 * bib_pixel : 1.0) * (1.0 - smoothstep(0.25, 0.6, breite));
 			}
-			uv.x += d * 7.31 + 0.37 * sin(d * 113.0) + 0.23 * sin(d * 271.0);
+			if (!tonpfanne) uv.x += d * 7.31 + 0.37 * sin(d * 113.0) + 0.23 * sin(d * 271.0);
 			reihe = sin(d * 157.0 + 1.3 * sin(d * 59.0));
 		}
 		// Kanten: Abstand zur naechsten echten Kante (Meter) und die Projektion der Nachbarflaeche dort (gleiche Regeln wie oben, mit deren Normale). Ohne Kantendaten
@@ -291,7 +308,7 @@ void fragment() {
 			staerke = (1.0 - grob) * (1.0 - 0.55 * pix);
 			grob = max(grob, 0.55 * pix);   // Fugenfarbe und AO im Pixel-Look auf 45 %
 			// Parallax (nur Hoch und Ultra, nur ganz nah): die Textur um den Versatz verschieben, ehe Farbe, Normale und AO gelesen werden
-			if (bib_pom > 0 && bib_pixel < 0.5 && bib_stufe >= 2 && rel_tiefe[b] > 0.0) {
+			if (!tonpfanne && bib_pom > 0 && bib_pixel < 0.5 && bib_stufe >= 2 && rel_tiefe[b] > 0.0) {
 				float weit = (1.0 - smoothstep(REL_POM_NAH, REL_POM_FERN, mpp)) * (1.0 - kante_nah);
 				if (weit > 0.0) {
 					vec3 vw = normalize(transpose(mat3(MODEL_MATRIX)) * (mat3(INV_VIEW_MATRIX) * VIEW));   // Blick zur Kamera in Objektkoordinaten
