@@ -490,7 +490,7 @@ public partial class Stadtansicht
     private const float ProbeStehenUnterTakt = 0.08f;
 
     /// <summary>
-    /// <see cref="BewegungSetzen"/> für die Probe: Gehen, Eilen und Gebeugt nehmen „Gehen“, Tragen „Tragen“ (mit Kiste), Reden, Sitzen, Hacken und
+    /// <see cref="BewegungSetzen"/> für die Probe: Gehen, Eilen (außer an der Kette) und Gebeugt nehmen „Gehen“, Tragen „Tragen“ (mit Kiste), Reden, Sitzen, Hacken und
     /// Buecken ihren Clip (Hacken mit Axt), alles andere „Stehen“. Der Takt gleicht das Tempo an, damit die Füße nicht rutschen.
     /// </summary>
     /// <summary>
@@ -513,6 +513,12 @@ public partial class Stadtansicht
         }
         else if (bewegung is "Ziehen") { klip = "Stehen"; probeTakt = 1; }
         else if (bewegung == "SitzenBock") { klip = bewegung; probeTakt = 1; } // der Kutscher auf dem Bock (auch beim Halt)
+        else if (bewegung == "Eilen" && f.ProbeNah && f.Finger?.AnKette == true && f.Spieler.HasAnimation("Eilen"))
+        {
+            // Der Eilclip hat einen eigenen Laufschritt. Die ferne VAT kennt nur Gehen.
+            klip = "Eilen";
+            probeTakt = Mathf.Clamp(takt, 0.78f, 1.35f);
+        }
         else if (bewegung is "Gehen" or "Eilen" or "Gebeugt" or "Tragen" && takt >= ProbeStehenUnterTakt)
         {
             var grund = bewegung switch { "Eilen" => EilenTempo, "Gebeugt" => GebeugtTempo, "Tragen" => TragenTempo, _ => GehenTempo };

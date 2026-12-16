@@ -13,7 +13,14 @@ public partial class Stadtansicht
     {
         private int _zahl, _daneben, _art;
         private double _bis = double.NaN;
-        private float _maximum;
+        private float _maximum, _fussfehler;
+        private int _fuesse;
+
+        public void Fuss(float fehler)
+        {
+            _fuesse++;
+            _fussfehler = Mathf.Max(_fussfehler, fehler);
+        }
         private Loeschablauf.Arbeit _pose;
 
         public void Messen(float meter, Helfer h)
@@ -30,7 +37,9 @@ public partial class Stadtansicht
             if (t < _bis) return;
             if (_zahl > 0)
                 GD.Print($"[kettengriff] {id} bei {t:0.00} s, {_daneben} von {_zahl} Handzielen ab 1 mm, " +
-                    $"Maximum {_maximum * 1000:0.00} mm bei Rig {_art}, {_pose}");
+                    $"Maximum {_maximum * 1000:0.00} mm bei Rig {_art}, {_pose}, " +
+                    $"{_fuesse} Standfüße bis {_fussfehler * 1000:0.00} mm");
+            _fussfehler = _fuesse = 0;
             _bis = t + 2;
             _zahl = _daneben = 0;
             _maximum = 0;
@@ -72,18 +81,6 @@ public partial class Stadtansicht
                 if (Zweite is { } b)
                 {
                     if (a.Gewicht < b.Gewicht || a.Stuetzt) (a, b) = (b, a);
-                    var v = b.Raum.Mitte - a.Raum.Mitte;
-                    var zuWeit = v.Length() - a.Raum.Radius - b.Raum.Radius;
-                    if (zuWeit > 0 && a.Person != b.Person)
-                    {
-                        // Ein kleiner Schritt aus dem Stand bei besonders kurzen Armen.
-                        // Der nächste Stand entsteht wieder vom Kernplatz aus.
-                        var richtung = Flach(Stadt(v));
-                        var weg = Mathf.Min(0.16f, (zuWeit + 0.002f) * v.Length() / Mathf.Max(0.01f, 2 * richtung.Length()));
-                        var schritt = richtung.Normalized() * weg * b.Gewicht;
-                        a.Nachtreten(schritt);
-                        b.Nachtreten(-schritt);
-                    }
                     ziel = Armpunkt.Lerp(a.Raum.Begrenzen(ziel), Griffgeometrie.Gemeinsam(ziel, a.Raum, b.Raum), b.Gewicht);
                     b.Stellen(ziel, k.Probe);
                 }
@@ -209,16 +206,6 @@ public partial class Stadtansicht
                     _sk.GetBonePoseRotation(index).Normalized().Slerp(rotation, fingergewicht).Normalized());
         }
 
-        public void Nachtreten(Vector3 schritt)
-        {
-            Person.Knoten.Position += schritt;
-            _ort.Origin += schritt;
-            _o.Origin += schritt;
-            _u.Origin += schritt;
-            _h.Origin += schritt;
-            Raum = Raum with { Mitte = Raum.Mitte + Meter(schritt) };
-        }
-
         public void Stellen(Armpunkt griff, Griffprobe? probe)
         {
             var s = Meter(_o.Origin);
@@ -241,8 +228,8 @@ public partial class Stadtansicht
         }
     }
 
-    // Beim Aufnehmen und Eintauchen reicht die Vorbeuge allein nicht bis an
-    // die Wasserlinie. Die Hüfte absenken, beide Füße am Ort des Clips halten.
+    // Die Füße der Reihe haben feste Ziele. Beim zusätzlichen Absenken
+    // für tiefe Griffe bleiben die bereits erreichten Fußpunkte erhalten.
     private sealed class Kettenknie(Skeleton3D sk)
     {
         private readonly int _huefte = sk.FindBone("Hips");
@@ -252,6 +239,137 @@ public partial class Stadtansicht
         private readonly int _knieR = sk.FindBone("RightLowerLeg");
         private readonly int _fussL = sk.FindBone("LeftFoot");
         private readonly int _fussR = sk.FindBone("RightFoot");
+
+        private readonly int _kopf = sk.FindBone("Head");
+        private Transform3D? _standL, _standR;
+        private int[]? _saum, _enden;
+
+        private int[] Bahnen(int glied) => Enumerable.Range(0, 8)
+            .Select(i => sk.FindBone(FigurenLod.StoffKnochen(i, glied))).ToArray();
+
+        // Unter den langen Röcken sind nur die Schuhe modelliert. Beim
+        // Eilen den Saum so weit öffnen, wie der aktuelle Ausfallschritt reicht.
+        public void Laufsaum(Transform3D ort, Basis blick)
+        {
+            _saum ??= Bahnen(0);
+            _enden ??= Bahnen(3);
+            var becken = ort * sk.GetBoneGlobalPose(_huefte);
+            var achse = (becken.Basis.Orthonormalized().Inverse() * blick.X).Normalized();
+            var mass = ort.Basis.X.Length();
+            float Vor(int j) => (ort * sk.GetBoneGlobalPose(j).Origin - becken.Origin).Dot(blick.Z);
+            var l = Vor(_fussL);
+            var r = Vor(_fussR);
+            for (int i = 0; i < _saum.Length; i++)
+            {
+                var j = _saum[i];
+                if (j < 0 || _enden[i] < 0) continue;
+                var ende = ort * sk.GetBoneGlobalPose(_enden[i]).Origin;
+                var tiefe = (ende - becken.Origin).Dot(blick.Z);
+                var vorne = i < 4;
+                var weg = vorne ? Mathf.Max(0, Mathf.Max(l, r) + 0.075f * mass - tiefe) :
+                    Mathf.Min(0, Mathf.Min(l, r) - 0.065f * mass - tiefe);
+                var laenge = Mathf.Max(0.35f * mass, becken.Origin.Y - ende.Y);
+                var winkel = Mathf.Clamp(-weg / laenge, -0.65f, 0.65f);
+                sk.SetBonePoseRotation(j, (new Quaternion(achse, winkel) * sk.GetBonePoseRotation(j)).Normalized());
+            }
+        }
+
+        // Die Ruhepose liefert die Sohlenhöhe des jeweiligen Rigs. Vor dem
+        // Überblenden vom Laufen abnehmen, danach in Stadtkoordinaten festhalten.
+        public void StandMerken(Helfer h, Transform3D ort)
+        {
+            if (_standL.HasValue) return;
+            var blick = Blickbasis(h.Blick);
+            var gerade = blick * h.Knoten.Basis.Inverse() * ort.Basis;
+            Transform3D Fuss(int index, float seite)
+            {
+                var f = sk.GetBoneGlobalPose(index);
+                var breite = h.Schritt ? 0.19f : 0.29f + 0.045f * h.Schwung;
+                var punkt = h.Platz + blick.X * (seite * breite * ort.Basis.X.Length());
+                punkt.Y = (ort * f.Origin).Y;
+                return new(gerade * f.Basis, punkt);
+            }
+            _standL = Fuss(_fussL, 1);
+            _standR = Fuss(_fussR, -1);
+        }
+
+        public void Stellen(Helfer h, Transform3D ort, Griffprobe? probe)
+        {
+            var blick = Blickbasis(h.Blick);
+            var mass = ort.Basis.X.Length();
+            var links = _standL!.Value;
+            var rechts = _standR!.Value;
+            // Die linke Seite der Figur liegt entlang der Reihe zum Brand.
+            // Der linke Fuß hebt sich auf dem Hin- und Rückweg in einem Bogen.
+            links.Origin += (blick.X * (0.25f * h.Tritt) +
+                Vector3.Up * (0.095f * Mathf.Sin(Mathf.Pi * h.Tritt))) * mass;
+            var seitlich = h.Verlagerung * (0.105f + h.Schwung * 0.035f);
+            if (h.Schritt && seitlich > 0) seitlich += h.Tritt * 0.055f;
+            var versatz = blick.X * (seitlich * mass);
+            var tiefe = 0.025f * mass * Mathf.Abs(h.Verlagerung);
+            // So weit in die Knie gehen, dass auch das gestreckte Bein reicht.
+            // Gemessene Knochenlängen halten die Sohlen bei kleinen Völkern am Boden.
+            void Pruefen(int bein, int knie, int fuss, Vector3 ziel)
+            {
+                var o = ort * sk.GetBoneGlobalPose(bein).Origin;
+                var u = ort * sk.GetBoneGlobalPose(knie).Origin;
+                var f = ort * sk.GetBoneGlobalPose(fuss).Origin;
+                var laenge = o.DistanceTo(u) + u.DistanceTo(f) - 0.003f;
+                var hoehe = Mathf.Sqrt(Mathf.Max(0, laenge * laenge - Flach(o + versatz - ziel).LengthSquared()));
+                tiefe = Mathf.Max(tiefe, o.Y - ziel.Y - hoehe);
+            }
+            Pruefen(_links, _knieL, _fussL, links.Origin);
+            Pruefen(_rechts, _knieR, _fussR, rechts.Origin);
+            var r = ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(_huefte)).Basis;
+            sk.SetBonePosePosition(_huefte, sk.GetBonePosePosition(_huefte) +
+                r.Inverse() * (versatz - Vector3.Up * tiefe) * h.Stand);
+            var eltern = Kettendrehung(ort.Basis * sk.GetBoneGlobalPose(_huefte).Basis);
+            void Beugen(int bein, int knie, int fuss, float seite, Transform3D ziel)
+            {
+                var o = ort * sk.GetBoneGlobalPose(bein);
+                var u = ort * sk.GetBoneGlobalPose(knie);
+                var f = ort * sk.GetBoneGlobalPose(fuss);
+                var pose = Griffgeometrie.Loesen(Meter(o.Origin), Meter(u.Origin), Meter(f.Origin),
+                    Meter(ziel.Origin), Meter(blick.Z + blick.X * seite), eltern,
+                    Kettendrehung(o.Basis), Kettendrehung(u.Basis), Kettendrehung(ziel.Basis));
+                void Mischen(int j, Armrotation q) => sk.SetBonePoseRotation(j,
+                    sk.GetBonePoseRotation(j).Normalized().Slerp(Gelenk(q), h.Stand).Normalized());
+                Mischen(bein, pose.Oben);
+                Mischen(knie, pose.Unten);
+                Mischen(fuss, pose.Hand);
+                if (probe != null && h.Stand == 1 && (seite < 0 || h.Tritt is 0 or 1))
+                    probe.Fuss((ort * sk.GetBoneGlobalPose(fuss).Origin).DistanceTo(ziel.Origin));
+            }
+            Beugen(_links, _knieL, _fussL, 0.26f, links);
+            Beugen(_rechts, _knieR, _fussR, -0.26f, rechts);
+            if (h.Figur.Stoff != null)
+            {
+                // Die geraden und ungeraden Stoffbahnen gehören abwechselnd
+                // zum linken und rechten Bein (passanten_stoff.py).
+                _saum ??= Bahnen(0);
+                var becken = (ort.Basis * sk.GetBoneGlobalPose(_huefte).Basis).Orthonormalized();
+                var achse = becken.Inverse() * blick.Z;
+                for (int i = 0; i < _saum.Length; i++)
+                {
+                    var j = _saum[i];
+                    if (j < 0) continue;
+                    var linksseitig = i % 2 == 0;
+                    var fuss = linksseitig ? links : rechts;
+                    var seit = (fuss.Origin - h.Platz - versatz).Dot(blick.X) / mass;
+                    var ausstellen = seit - (linksseitig ? 0.19f : -0.19f);
+                    sk.SetBonePoseRotation(j, (new Quaternion(achse.Normalized(), ausstellen * h.Stand) *
+                        sk.GetBonePoseRotation(j)).Normalized());
+                }
+            }
+            if (_kopf < 0 || h.Aufmerksamkeit <= 0) return;
+            var drehung = h.Blick.SignedAngleTo(h.Knoten.Basis.Z, Vector3.Up);
+            var winkel = Mathf.Clamp(h.Schauen - drehung, -1.02f, 1.02f);
+            var rahmen = (ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(_kopf)).Basis).Orthonormalized();
+            var nicken = new Quaternion(blick.X, 0.14f * h.Aufmerksamkeit);
+            var schauen = new Quaternion(Vector3.Up, winkel * h.Aufmerksamkeit);
+            var lokal = rahmen.GetRotationQuaternion();
+            sk.SetBonePoseRotation(_kopf, (lokal.Inverse() * schauen * nicken * lokal * sk.GetBonePoseRotation(_kopf)).Normalized());
+        }
 
         public void Senken(Transform3D ort, Basis blick, float tiefe)
         {
@@ -294,7 +412,7 @@ public partial class Stadtansicht
                     (h.Knie ??= new Kettenknie(sk)).Senken(ort, h.Knoten.Basis, tiefe);
                 var zumGriff = Flach(griff - h.Knoten.Position);
                 var reichweite = Mathf.Max(0, zumGriff.Length() - h.Hoehe * 0.38f);
-                var rad = Mathf.Min(1.38f, 0.10f + ab * 1.35f + reichweite * 1.05f) * gewichtung;
+                var rad = Mathf.Min(1.38f, 0.10f + ab * 1.35f + reichweite * 1.05f + 0.36f * h.Rueckgabe) * gewichtung;
                 var seite = Vector3.Up.Cross(zumGriff).Normalized();
                 if (seite.IsZeroApprox()) seite = h.Knoten.Basis.X;
                 var eltern = Kettendrehung(ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(index)).Basis);

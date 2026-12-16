@@ -80,7 +80,8 @@ public partial class Stadtansicht
                     wasser = 1 - S(0.6f, 0.72f);
                     break;
                 case Reichen:
-                    var v = S(0.10f, 0.90f);
+                    // Den Schwung variieren, die gemeinsamen Haltezeiten beibehalten.
+                    var v = S(0.10f + 0.08f * h.Schwung, 0.82f + 0.08f * h.Schwung);
                     griff = an.Lerp(ab, v) + (hoch - (an + ab) / 2 - Vector3.Up * 0.045f) * (4 * v * (1 - v));
                     kippen = 0.035f * Mathf.Sin(Mathf.Tau * v);
                     break;
