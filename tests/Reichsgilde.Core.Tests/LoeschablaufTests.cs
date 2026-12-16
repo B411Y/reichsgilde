@@ -98,9 +98,14 @@ static class LoeschablaufTests
             Pruefe.Wahr(a.Reihe > plan.Daten.PlaetzeJeReihe, "lange Reihe");
             for (var m = 0; m < 180; m++)
                 Pruefe.Gleich(plan.Eimer(m), Math.Max(0, 1 + a.LetzterSchwall(a.Sekunden(a.Plan.Start + m))));
+            Pruefe.Wahr(Enumerable.Range(1, a.Schuetter - 1).Any(i =>
+                Math.Abs(a.Griffdauer(i, 0) - a.Griffdauer(i, 1)) > 0.15 * a.Weitergabe), "wechselnder Takt");
             for (int i = 0; i < a.Schuetter; i++)
             {
-                var wechsel = -1.2 * a.Schritt - (a.Schuetter - 1 - i) * a.Weitergabe;
+                var wechsel = a.Uebernahme(i + 1, 0);
+                var soll = -1.2 * a.Schritt - (a.Schuetter - 1 - i) * a.Weitergabe;
+                Pruefe.Wahr(wechsel >= soll - 1e-8 && wechsel <= soll + 0.6 * a.Weitergabe + 1e-8, "begrenztes Zögern");
+                if (i == 0 || i == a.Schuetter - 1) Pruefe.Ungefaehr(soll, wechsel, 1e-8);
                 Pruefe.Gleich(0, a.AmPlatz(i, wechsel - 0.001).Lieferung);
                 Pruefe.Wahr(a.AmPlatz(i + 1, wechsel).MitEimer && !a.AmPlatz(i, wechsel).MitEimer, "genau ein Besitzer");
             }

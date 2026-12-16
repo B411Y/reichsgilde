@@ -44,7 +44,7 @@ public partial class Stadtansicht
             }
         }
         var vor = Flach(k.Ziel - schuetter.Platz).Normalized();
-        for (int i = 0; i < k.Leute.Length; i++)
+        for (int i = 0; i < a.Anzahl; i++)
         {
             var h = k.Leute[i];
             var pose = h.Pose;
@@ -58,7 +58,7 @@ public partial class Stadtansicht
             var blick = Blickbasis(h.Blick);
             var kippen = 0f;
             var wasser = 1f;
-            var dauer = (float)(pose.Art == Rueckweg ? a.Laufzeit : pose.Art == Reichen ? a.Weitergabe : 2 * a.Schritt);
+            var dauer = (float)(pose.Art == Rueckweg ? a.Laufzeit : a.Griffdauer(i, pose.Lieferung));
             var seit = u * dauer;
             var noch = dauer - seit;
             float S(float von, float bis) => Mathf.SmoothStep(von, bis, u);
@@ -81,7 +81,8 @@ public partial class Stadtansicht
                     break;
                 case Reichen:
                     // Den Schwung variieren, die gemeinsamen Haltezeiten beibehalten.
-                    var v = S(0.10f + 0.08f * h.Schwung, 0.82f + 0.08f * h.Schwung);
+                    var pause = Mathf.Clamp((dauer / (float)a.Weitergabe - 1) * 0.36f, 0, 0.22f);
+                    var v = S(0.10f + 0.08f * h.Schwung + pause, 0.82f + 0.08f * h.Schwung);
                     griff = an.Lerp(ab, v) + (hoch - (an + ab) / 2 - Vector3.Up * 0.045f) * (4 * v * (1 - v));
                     kippen = 0.035f * Mathf.Sin(Mathf.Tau * v);
                     break;
@@ -158,9 +159,12 @@ public partial class Stadtansicht
             k.Aufschlag = k.Ziel;
             k.Schwall.Flugbahn(k.Abwurfort, k.Aufschlag);
         }
-        var start = k.Abwurfort;
-        var ziel = k.Aufschlag;
-        k.Schwall.Impuls(seit);
+        Wasserflug(k, k.Schwall, k.Abwurfort, k.Aufschlag, seit);
+    }
+
+    private static void Wasserflug(Loeschkette k, Wasserspritzer strahl, Vector3 start, Vector3 ziel, float seit)
+    {
+        strahl.Impuls(seit);
         // Das ausgetretene Wasser behält seine Flugbahn, auch wenn die Hände zurückschwingen.
         const float flug = 0.49f;
         Vector3 Bogen(float alter)

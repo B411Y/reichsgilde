@@ -19,6 +19,8 @@ public partial class Stadtansicht
         public float Laenge, Los, Tempo, Hoehe, Traegermeter;
         public Vector3 Blick, Rueckstart;
         public bool AmOrt, Fort;
+        public Nebenrolle? Nebenrolle;
+        public string? Gang;
         public Loeschablauf.Pose Pose;
         public readonly Eimerhaltung Eimer = new();
         public Handziel? Links, Rechts;
@@ -96,7 +98,7 @@ public partial class Stadtansicht
 
         foreach (var i in a.Besetzung())
         {
-            var platz = AufFuss(Stadtpunkt(a.Platz(i)));
+            var platz = Kettenplatz(k, i);
             var h = HelferEinsetzen(k, i, platz, frei);
             if (h is null) { LoeschketteEntfernen(k); return null; }
             k.Leute[i] = h;
@@ -119,6 +121,7 @@ public partial class Stadtansicht
             var fokus = probe switch { "haus" => stand, "wasser" => k.Quelle, _ => mitte };
             KameraSetzen(fokus.X, fokus.Z, probe is "haus" or "wasser" ? 25 : Mathf.Clamp(stand.DistanceTo(mitte) * 2 + 12, 25, 50));
         }
+        UmstehendeEinsetzen(k);
         GD.Print($"[blitz] Kette {plan.BrandId}@{plan.Start} {plan.Phase}, {plan.Quelle.Art} {plan.Quelle.Kennung} {k.Quelle}, " +
             $"Kopf {k.Leute[0].Platz}, Schütter {stand}, {a.Fest} feste Helfer + {plan.Traeger} Leergutläufer, " +
             $"{k.Leute.Count(h => h.Passant != null)} Passanten, Nachschub alle {plan.LieferabstandSekunden:0.00} s");
@@ -222,6 +225,14 @@ public partial class Stadtansicht
             var spaetestens = Mathf.Max(0, frist - laenge / tempo);
             los = i <= a.Schuetter && a.Schuetter - i < 3 ? 0 : spaetestens * ((i * 13 + 5) % 29 / 29f);
         }
+        // Mancher bricht verspätet auf. Auch der Nachzügler muss vor dem
+        // ersten Griff bereits stehen. Seine Laufgeschwindigkeit bleibt gleich.
+        if (i > 0 && i < a.Schuetter && tempo > 0)
+        {
+            var luft = (float)(a.Aufbau + a.Uebernahme(i, 0)) - los - laenge / tempo - 0.65f;
+            var z = Streuung(i + 73, a.Plan.Start) % 100;
+            los += Mathf.Clamp(luft, 0, 6) * (z < 38 ? 0.45f + z / 70f : 0);
+        }
         return new Helfer
         {
             Knoten = knoten, Figur = figur, Platz = platz, Anmarsch = pfad, Passant = p,
@@ -258,6 +269,11 @@ public partial class Stadtansicht
         for (int i = 0; i < k.Leute.Length; i++)
         {
             var h = k.Leute[i];
+            if (h.Nebenrolle is { } rolle)
+            {
+                NebenfigurStellen(k, h, rolle, t, dt);
+                continue;
+            }
             if (!IsInstanceValid(h.Knoten) || h.Knoten.IsQueuedForDeletion())
             {
                 // Ein weggezogener Einwohner lässt keine Lücke zwischen zwei Händen zurück.
@@ -345,9 +361,9 @@ public partial class Stadtansicht
             f.ProbeNah = !vat;
             if (f.Modell.Visible == vat) f.Modell.Visible = !vat;
             var halt = vat && h.AmOrt && h.Pose.Art is Reichen or Schuetten or Fuellen;
-            var gang = halt ? "Tragen" : h.Fort ? "Gehen" : !h.AmOrt && t + a.Aufbau <= h.Los ? "Stehen" :
+            var gang = halt ? "Tragen" : h.Gang ?? (h.Fort ? "Gehen" : !h.AmOrt && t + a.Aufbau <= h.Los ? "Stehen" :
                 !h.AmOrt ? h.Pose.MitEimer ? "Tragen" : "Eilen" :
-                h.Pose.Art is Hinweg or Rueckweg ? "Eilen" : "Stehen";
+                h.Pose.Art is Hinweg or Rueckweg ? "Eilen" : "Stehen");
             var sk = vat ? null : f.Finger?.Skelett;
             if (sk != null && f.Bewegung != gang && h.LetzterBlick.HasValue)
             {
@@ -363,7 +379,7 @@ public partial class Stadtansicht
             if (halt) f.Phase = f.Dauer * 0.25;
             FigurBewegen(f, halt ? 0 : dt);
             var gewicht = Mathf.Max(h.Links?.Gewicht ?? 0, h.Rechts?.Gewicht ?? 0);
-            if (h.AmOrt && h.Pose.Art is not (Rueckweg or Hinweg) && (h.Rechts ?? h.Links) is { } ziel)
+            if (h.Nebenrolle == null && h.AmOrt && h.Pose.Art is not (Rueckweg or Hinweg) && (h.Rechts ?? h.Links) is { } ziel)
             {
                 var richtung = Flach(ziel.Haltung.Griff - h.Knoten.Position);
                 if (richtung.LengthSquared() > 0.0001f)
@@ -375,12 +391,14 @@ public partial class Stadtansicht
                     h.Knoten.Basis = drehen.Slerp(Blickbasis(h.Blick).Rotated(Vector3.Up, 1.24f), h.Rueckgabe);
                 }
             }
-            if (h.LetzterBlick is { } alt)
+            if (h.Nebenrolle?.Schwall == null && h.LetzterBlick is { } alt)
                 h.Knoten.Basis = alt.Slerp(h.Knoten.Basis, 1 - Mathf.Exp(-15 * (float)dt));
             h.LetzterBlick = h.Knoten.Basis;
             if (sk != null)
             {
-                if (h.AmOrt && h.Pose.Art == Warten && gewicht < 1)
+                if (h.Nebenrolle is { Schwall: null } gaffer && gang == "Stehen")
+                    Gaffen(h, sk, gaffer, (float)t);
+                else if (h.AmOrt && h.Pose.Art == Warten && gewicht < 1)
                     Wartehaltung(h, sk, (float)t, (1 - gewicht) * (1 - h.Aufmerksamkeit));
                 if (h.Stand > 0)
                 {
@@ -414,6 +432,9 @@ public partial class Stadtansicht
         foreach (var h in k.Leute)
             if (h.Pose.MitEimer && IsInstanceValid(h.Knoten)) h.Eimer.Zeichnen(k);
         SchwallZeigen(k, t, wurf.Richtung, wurf.Heiss);
+        foreach (var h in k.Leute)
+            if (h.Nebenrolle is { Schwall: { } strahl } lauf)
+                Einzelwurf(k, h, lauf, strahl, wurf.Heiss);
         k.Probe?.Melden(a.Plan.BrandId, t);
         k.Eimer.Ende();
     }
@@ -423,12 +444,11 @@ public partial class Stadtansicht
     private static void Kettenbewegung(Loeschkette k, Helfer h, int i, double t)
     {
         var a = k.Ablauf;
-        var dauer = i == 0 || i == a.Schuetter ? 2 * a.Schritt : a.Weitergabe;
-        var lokal = t + (i == 0 ? a.Vorlauf : (a.Schuetter - i) * a.Weitergabe + 1.2 * a.Schritt);
-        var nr = a.LetzterSchwall(lokal + 0.85);
+        var nr = a.LetzterGriff(i, t + 0.85);
         var schwall = a.Schwall(nr);
+        var dauer = a.Griffdauer(i, nr);
         var aktiv = nr >= 0 && schwall < a.Ende && t < a.Ende;
-        var vor = (float)(lokal - schwall);
+        var vor = (float)(t - a.Uebernahme(i, nr));
         var u = (float)(vor / dauer);
         var nach = vor - (float)dauer;
         h.Aufmerksamkeit = aktiv ? Mathf.SmoothStep(-0.82f, -0.31f, vor) *

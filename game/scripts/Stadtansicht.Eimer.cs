@@ -60,6 +60,8 @@ public partial class Stadtansicht
 
     private sealed class Eimergruppe
     {
+        // Je zehn Segmente für Reihe und zwei Einzelwürfe, dazu die Entnahme.
+        private const int Wasserbaender = 32;
         public const float GriffRadius = 0.012f;
         private readonly MultiMesh _rumpf, _griff, _wasser, _strahl;
         private readonly Mesh[] _holz, _eisen;
@@ -85,7 +87,7 @@ public partial class Stadtansicht
             _wasser = Gruppe("Spiegel", stadt.NaturNetz(datei, "Wasser")!, anzahl);
             _strahl = Gruppe("Wasserband", new CylinderMesh { TopRadius = 0.055f, BottomRadius = 0.055f,
                 Height = 1, RadialSegments = 7, Rings = 0, Material = new StandardMaterial3D {
-                    AlbedoColor = new Color("a8ddee"), Roughness = 0.15f } }, 16);
+                    AlbedoColor = new Color("a8ddee"), Roughness = 0.15f } }, Wasserbaender);
         }
 
         public void Beginn(bool fern)
@@ -118,7 +120,7 @@ public partial class Stadtansicht
         public void Band(Vector3 von, Vector3 nach)
         {
             var v = nach - von;
-            if (v.LengthSquared() < 1e-7f || _band >= 16) return;
+            if (v.LengthSquared() < 1e-7f || _band >= Wasserbaender) return;
             var achse = new Basis(Gelenk(Griffgeometrie.Ausrichten(Meter(Vector3.Up), Meter(v))));
             _strahl.SetInstanceTransform(_band++, new(achse.ScaledLocal(new(1, v.Length() + 0.012f, 1)), (von + nach) / 2));
         }

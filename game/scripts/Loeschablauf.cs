@@ -62,18 +62,39 @@ internal sealed class Loeschablauf
     public double Abholzeit(int j) => Schwall(j) + 0.8 * Schritt;
     public double StartTraeger(int nummer) => Abholzeit(nummer) - Halt;
 
+    // Nur für das Bild. Beide Hände lesen dieselbe Grenze. Die Entnahme,
+    // der erste Griff, der Wurf und die Leergutzeiten bleiben beim Kern.
+    public double Uebernahme(int i, int j)
+    {
+        if (i == 0) return Schwall(j) - Vorlauf;
+        var zeit = Schwall(j) - (Schuetter - i) * Weitergabe - 1.2 * Schritt;
+        if (i == 1 || i == Schuetter) return zeit;
+        var x = unchecked((uint)(Plan.Start + j * 7919 + i * 131) * 2654435761u);
+        x = unchecked((x ^ (x >> 16)) * 2246822519u);
+        var zaudern = (x & 1023) / 1023.0;
+        return zeit + Weitergabe * 0.60 * zaudern * zaudern;
+    }
+
+    public double Griffdauer(int i, int j) => i == 0 || i == Schuetter ? 2 * Schritt :
+        Uebernahme(i + 1, j) - Uebernahme(i, j);
+
+    public int LetzterGriff(int i, double t)
+    {
+        var j = LetzterSchwall(t + (i == 0 ? Vorlauf : (Schuetter - i) * Weitergabe + 1.2 * Schritt));
+        return t + Grenze < Uebernahme(i, j) ? j - 1 : j;
+    }
+
     public Pose AmPlatz(int i, double t)
     {
         if (i >= Fest) return Pendeln(i - Fest, Math.Min(t, Ende));
         if (t >= Ende && i != Schuetter) t = Ende;
-        var lokal = t + (i == 0 ? Vorlauf : (Schuetter - i) * Weitergabe + 1.2 * Schritt);
-        var j = LetzterSchwall(lokal);
+        var j = LetzterGriff(i, t);
         if (j < 0 || Schwall(j) >= Ende) return default;
-        var seit = Math.Max(0, lokal - Schwall(j));
+        var seit = Math.Max(0, t - Uebernahme(i, j));
         if (i == 0 && seit + Grenze < 2 * Schritt) return new(Arbeit.Fuellen, seit / (2 * Schritt), j);
         if (Reihe == 1) seit -= 2 * Schritt;
         else if (i == 0) return default;
-        var dauer = i == Schuetter ? 2 * Schritt : Weitergabe;
+        var dauer = Griffdauer(i, j);
         if (seit + Grenze >= dauer) return default;
         return new(i == Schuetter ? Arbeit.Schuetten : Arbeit.Reichen, Math.Max(0, seit / dauer), j);
     }
