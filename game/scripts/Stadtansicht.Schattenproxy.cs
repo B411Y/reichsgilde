@@ -10,7 +10,7 @@ namespace Reichsgilde;
 ///
 /// <b>Darum</b> bekommt jedes Netz eines Modells (<see cref="ModellEinsetzen"/>) mit zwei oder mehr Flächen einen <b>Schattenwerfer</b>: eine Kopie der Form mit allen Flächen zu
 /// <b>einer</b> verschmolzen (<c>MultiMeshInstance3D</c> mit einer Instanz, nur Schatten, Name „Schattenproxy“), das Original wirft selbst keinen Schatten mehr.
-/// Der Schatten ist derselbe (gleiche Dreiecke, alle Modelle sind doppelseitig und undurchsichtig), das Bild ändert sich nicht. Das Netz bleibt für die Ansicht, was es war:
+/// Ziegeldächer werfen den Schatten ihrer mittleren Stufe mit First und Traufe. Die übrigen Dreiecke bleiben gleich. Das Netz bleibt für die Ansicht, was es war:
 /// Auswahl, Fenster, Material, Sichtbarkeit (der Werfer hängt als Kind am Netz und folgt ihm).
 ///
 /// <b>Als <c>MultiMeshInstance3D</c> statt <c>MeshInstance3D</c>,</b> damit die vielen Suchläufe über alle <c>MeshInstance3D</c> eines Modells (Schornsteine, Fenster, Traufen,
@@ -107,6 +107,14 @@ public partial class Stadtansicht
                 if (punkte.Length == 0) continue;
                 var vorhanden = felder[(int)Mesh.ArrayType.Index];
                 var versatz = ecken.Count;
+                int abschluss = Dachreihen.SchattenIndizes(mesh, i);
+                if (abschluss > 0 && vorhanden.VariantType != Variant.Type.Nil)
+                {
+                    var index = vorhanden.AsInt32Array()[..abschluss];
+                    ecken.AddRange(punkte[..(index.Max() + 1)]);
+                    foreach (var k in index) indizes.Add(versatz + k);
+                    continue;
+                }
                 ecken.AddRange(punkte);
                 if (vorhanden.VariantType == Variant.Type.Nil)
                     for (var k = 0; k < punkte.Length; k++) indizes.Add(versatz + k);

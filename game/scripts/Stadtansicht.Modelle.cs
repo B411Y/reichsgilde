@@ -46,6 +46,67 @@ public partial class Stadtansicht
     //  Einsetzen
     // ═════════════════════════════════════════════════════════════════════════
 
+    // Die beiden Detailstufen teilen sich den Hauskörper. Genau ein Dach bleibt am Haus,
+    // damit Brand, Innenansicht und Wetter keine zweite Hülle finden.
+    private readonly Dictionary<Mesh, (Mesh Koerper, Mesh Nah, Mesh Fern)> _reetNetze = new();
+    private readonly List<(MeshInstance3D Teil, Mesh Nah, Mesh Fern)> _einzelDaecher = new();
+
+    private MeshInstance3D? EinzelStrohdach(string datei, Node3D modell)
+    {
+        if (StrohdachAus || !(datei is AltesWohnhaus or "umland/kraeutergarten"
+            || datei.StartsWith(NeubauOrdner + "wohnhaus_mensch_s1_g")
+            || datei.StartsWith(NeubauOrdner + "wohnhaus_halbling_s1_g"))) return null;
+        var knoten = datei.StartsWith(NeubauOrdner) ? "Dach" : "Haus";
+        if (modell.GetNodeOrNull<MeshInstance3D>(knoten) is not { Mesh: ArrayMesh netz } teil) return null;
+        if (!_reetNetze.TryGetValue(netz, out var fertig))
+        {
+            StrohdaecherLesen();
+            if (!_reet.TryGetValue(datei.GetFile(), out var dach)) return null;
+            // Wie FensterNetz: die unveränderten Flächen samt Import-LODs übernehmen.
+            // Das alte Schattennetz enthält ebenfalls die alte Deckung und entfällt.
+            var flaechen = netz.Get("_surfaces").AsGodotArray();
+            if (flaechen.Count != netz.GetSurfaceCount()) return null;
+            var vorher = flaechen.Count;
+            for (var i = vorher - 1; i >= 0; i--)
+            {
+                var stoff = netz.SurfaceGetMaterial(i);
+                if (stoff?.ResourceName is "Stroh" or "Strohkante" or "Firstsoden")
+                    flaechen.RemoveAt(i);
+                else if (datei == "umland/kraeutergarten" && stoff?.ResourceName == "Farben")
+                {
+                    // landbau.huette: Die gezahnten Holzenden des alten Dachprismas
+                    // stecken im gemeinsamen Farbnetz der Hütte, nicht im Stroh.
+                    var daten = OhneDachbretter(netz.SurfaceGetArrays(i), v => v.Y < 2.2f ? 0
+                        : Mathf.Abs(v.X + 9.7f) < .02f ? 1 : Mathf.Abs(v.X + 4.9f) < .02f ? 2 : 0);
+                    var holz = new ArrayMesh();
+                    holz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten);
+                    holz.SurfaceSetMaterial(0, stoff);
+                    flaechen[i] = holz.Get("_surfaces").AsGodotArray()[0];
+                }
+            }
+            if (flaechen.Count == vorher || flaechen.Count == 0) return null;
+            var rest = new ArrayMesh { ResourceName = netz.ResourceName };
+            rest.Set("_surfaces", flaechen);
+            if (rest.GetSurfaceCount() != flaechen.Count) return null;
+            var grund = new StandardMaterial3D { ResourceName = "Stroh" };
+            var tropfen = TraufPunkte(netz); // lange Originalkanten statt einzelner Fransen
+            Mesh Deckung(Godot.Collections.Array felder)
+            {
+                var m = new ArrayMesh();
+                m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder);
+                m.SurfaceSetMaterial(0, grund);
+                _traufPunkte[m] = tropfen;
+                return m;
+            }
+            _reetNetze[netz] = fertig = (rest, Deckung(dach.Nah), Deckung(dach.Fern));
+        }
+        teil.Mesh = fertig.Koerper;
+        var reet = new MeshInstance3D { Name = "Reet", Mesh = _zeilenDachNah ? fertig.Nah : fertig.Fern };
+        teil.AddChild(reet);
+        _einzelDaecher.Add((reet, fertig.Nah, fertig.Fern));
+        return reet;
+    }
+
     /// <summary>
     /// Welche Zustandsknoten eines Modells sichtbar sind. Ein Modell kennt „Stufe1“–„Stufe3“ (genau eine sichtbar), „Variante1“–„Variante3“
     /// (genau eine sichtbar), „Geruest“, „Leerstand“ sowie „Wappen“ und „Fahne“ (nur mit Besitzer, nie im Leerstand).
@@ -84,6 +145,7 @@ public partial class Stadtansicht
         modell.Position = lage;
         eltern.AddChild(modell);
         var glas = ModellGlas(datei, modell);
+        var reet = EinzelStrohdach(datei, modell);
         var glut = new List<StandardMaterial3D>();
         var glutAn = 2.5f;
         var fenster = new List<(MeshInstance3D, int)>();
@@ -117,6 +179,8 @@ public partial class Stadtansicht
             }
             if (teil.Mesh is not { } mesh) continue;
             if (!zustand.Leerstand) teil.Mesh = mesh = FensterNetz(mesh); // jedes Fenster mit eigener Kennung (Fensterlicht unten)
+            if (!datei.StartsWith("gebaeude/fuellhaus/") && !datei.StartsWith("gebaeude/zeilen/"))
+                teil.Mesh = mesh = Dachnetz(mesh, datei);
             for (var i = 0; i < mesh.GetSurfaceCount(); i++)
             {
                 if (mesh.SurfaceGetMaterial(i) is not BaseMaterial3D stoff) continue;
@@ -153,6 +217,7 @@ public partial class Stadtansicht
             }
         }
         NeubauEinkleiden(datei, modell); // Neubau der Gebäude: Trim-Sheet-Shader und Farben je Haus (Stadtansicht.Neubau.cs); andere Modelle unberührt
+        reet?.SetSurfaceOverrideMaterial(0, ZeilenStrohStoff());
         BodenfleckAnlegen(datei, modell); // Bodenübergang je Gebäudeart: Decal rund um die Grundfläche (Stadtansicht.Bodenfleck.cs)
         TraufenMelden(modell, fenster); // Tropfen an der Dachkante bei Regen, Schutz der Wände unter Traufe und Fensterbänken (Stadtansicht.Traufen.cs)
         BaumMarkerEinsetzen(modell, modell); // Kit-Bäume an den Markern „Baum_…“ (Stadtansicht.Natur.cs)
@@ -263,6 +328,16 @@ public partial class Stadtansicht
     private readonly Dictionary<Fenstergruppe, ShaderMaterial> _fensterStoffe = new();
     private readonly Dictionary<Fenstergruppe, (float Helligkeit, float Anteil, float Nacht)> _fensterGestellt = new();
     private readonly Dictionary<Mesh, Mesh> _fensterNetze = new();
+    private readonly Dictionary<Mesh, Mesh> _dachnetze = new();
+
+    private Mesh Dachnetz(Mesh original, string datei)
+    {
+        if (_dachnetze.TryGetValue(original, out var fertig)) return fertig;
+        bool rat = IstKoelnRathaus(datei);
+        bool neubau = datei.StartsWith(NeubauOrdner);
+        int? ebene = neubau ? Steinebenen.AusDatei(datei)?.Ebene : null;
+        return _dachnetze[original] = Dachreihen.Decken(original, rat || neubau, rat, ebene);
+    }
     private readonly Dictionary<string, Material> _modellGlas = new();
     private (Color Farbe, float Rauheit) _fensterGlas = (new Color(0.09f, 0.11f, 0.14f), 0.2f);
     private float _fensterLicht;      // 0 = aus (Tag), 1 = volle Nacht

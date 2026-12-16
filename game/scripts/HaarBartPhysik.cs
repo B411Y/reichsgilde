@@ -18,7 +18,10 @@ public sealed partial class HaarBartPhysik : Node
     private double _rest;
     private bool _aktiv;
     private bool _bart;
-    private V _zuletzt;
+    private Node3D? _koerper;
+    private V _zuletzt, _kinn, _letztesKinn;
+    private V[] _kinnformen = [];
+    private int _zopfAb;
     private Q _drehung;
     private readonly HaarKapsel[] _huelle = new HaarKapsel[3];
     private readonly Vector4[] _anfang = new Vector4[3], _ende = new Vector4[3];
@@ -31,12 +34,48 @@ public sealed partial class HaarBartPhysik : Node
 
     private readonly ArrayMesh?[] _stufen = new ArrayMesh?[3];
     private MeshInstance3D _band = null!;
-    private MeshInstance3D? _netz;
+    private MeshInstance3D? _netz, _silberring;
+
     private HaarStreifen.Stufe? _fest, _stufe;
     private bool _fern;
     private Transform3D _poseM04;
     private double _ruheM04;
     private bool _pauseM04;
+
+    private V Aufhaengung(Q q, V ort) => ort + V.Transform(_kinn, q);
+
+    public bool KinnBinden(float[] anker, float[] netz)
+    {
+        _kinnformen = HaarBartKette.Kinnformen(MemoryMarshal.Cast<float, V4>(anker),
+            MemoryMarshal.Cast<float, V4>(netz), _zopfAb);
+        return _kinnformen.Length == 16;
+    }
+
+    public void KinnSetzen(float[] formen)
+    {
+        _kinn = V.Zero;
+        for (int i = 0; i < _kinnformen.Length; i++) _kinn += _kinnformen[i] * formen[i];
+        _mat.SetShaderParameter("formw", formen);
+        _mat.SetShaderParameter("kinnweg", God(_kinn));
+    }
+
+    // Die Engstelle bei TFX-Punkt 28 liegt auf Kettenglied 8. Das Band und der
+    // Torus verwenden dieselbe Achse, auch ohne Nahsimulation und beim Stufenwechsel.
+    private void RingSetzen(Vector3 mitte, Vector3 unten, float mass)
+    {
+        if (_silberring == null) return;
+        var achse = unten.LengthSquared() > 1e-12f ? unten.Normalized() : Vector3.Down;
+        var basis = new Basis(new Quaternion(Vector3.Down, achse));
+        _silberring.GlobalTransform = new Transform3D(basis * Basis.FromScale(new Vector3(1, 2.4f, 1) * mass), mitte);
+        _mat.SetShaderParameter("ring_mitte", mitte);
+        _mat.SetShaderParameter("ring_achse", achse);
+    }
+
+    private void RingRuhe(Transform3D tr)
+    {
+        var k = _ketten[0];
+        RingSetzen(tr * God(k.Ruhe(8) + _kinn), tr.Basis * God(k.Ruhe(9) - k.Ruhe(7)), tr.Basis.Scale.Y);
+    }
 
     private static ArrayMesh Zeichnen(HaarStreifen.Netz netz)
     {
@@ -133,6 +172,7 @@ public sealed partial class HaarBartPhysik : Node
         using var datei = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://daten/haar_physik.json"));
         var daten = datei.RootElement;
         _bart = daten.GetProperty("baerte").TryGetProperty(form, out var eintrag);
+        if (_bart) _koerper = (_kopf.GetParent() as HaarBartKopf)?.Koerper;
         if (!_bart && !daten.GetProperty("formen").TryGetProperty(form, out eintrag)) return false;
         string stufe = eintrag.GetProperty("stufe").GetString()!;
         var p = daten.GetProperty("stufen").GetProperty(stufe);
@@ -143,6 +183,7 @@ public sealed partial class HaarBartPhysik : Node
         _d = p.GetProperty("daempfung").GetSingle();
         _iter = p.GetProperty("laengen").GetInt32();
         _mat.SetShaderParameter("kopf_art", 1);
+        _mat.SetShaderParameter("flaum", form == "zwergin_flaum");
         _mat.SetShaderParameter("spitzen_ab", p.GetProperty("spitzen_ab").GetSingle());
         int start = ketten == 0 ? n : eintrag.GetProperty("ab_leitstraehne").GetInt32();
         if (ketten is < 0 or > 2 || start < 0 || (ketten > 0 && start >= n)) return false;
@@ -172,9 +213,23 @@ public sealed partial class HaarBartPhysik : Node
             _d = z.GetProperty("daempfung").GetSingle();
             _halt = z.GetProperty("fuehrung").GetSingle();
             _iter = z.GetProperty("laengen").GetInt32();
+            _zopfAb = start;
             _mat.SetShaderParameter("zopf_ab", start);
             for (int i = 0; i < ketten; i++)
                 _ketten.Add(new(punkte, start, ketten == 1 ? 0 : 2 * i - 1, radius));
+            if (form == "zwergin_lang")
+            {
+                _silberring = Anzeige(_kopf, new StandardMaterial3D
+                {
+                    AlbedoColor = new Color("b4bec9"), Metallic = .86f, Roughness = .36f
+                });
+                _silberring.Name = "Silberring";
+                _silberring.Mesh = new TorusMesh
+                {
+                    InnerRadius = .0052f, OuterRadius = .0076f, Rings = 32, RingSegments = 12
+                };
+                RingRuhe(_kopf.GlobalTransform);
+            }
         }
         else if (_art is 2 or 3 && _fest != HaarStreifen.Stufe.Fern)
         {
@@ -186,9 +241,12 @@ public sealed partial class HaarBartPhysik : Node
         return true;
     }
 
+    // Beim Flaum folgen auch die simulierten Spitzen demselben Kinn wie die Kapsel.
+    private Transform3D Simulationspose(Transform3D tr) => _bart ? tr.TranslatedLocal(God(_kinn)) : tr;
+
     private void Starten(string pfad, JsonElement p)
     {
-        _halter.GlobalTransform = _kopf.GlobalTransform;
+        _halter.GlobalTransform = Simulationspose(_kopf.GlobalTransform);
         var material = Simulation(pfad);
         if (material == null || _haar == null)
         {
@@ -197,6 +255,13 @@ public sealed partial class HaarBartPhysik : Node
             return;
         }
         _band.MaterialOverride = material;
+        // TressFX kann das Material mit der Positionstextur duplizieren.
+        // Auch dann müssen Farbe, Mimik und Stufe am sichtbaren Flaum ankommen.
+        if (_bart && material != _mat)
+        {
+            _mat = material;
+            _kopf.Call("_band_material_setzen", material);
+        }
         var haar = _haar;
         haar.Set("gravity", _g);
         haar.Set("damping", _d);
@@ -231,9 +296,9 @@ public sealed partial class HaarBartPhysik : Node
         }
     }
 
-    private void Kapseln(Q drehung, V ort)
+    private void Kapseln(Q drehung, V ort, Q? koerper = null)
     {
-        if (_bart) HaarKapsel.KinnHalsBrust(_huelle, drehung, ort);
+        if (_bart) HaarKapsel.KinnHalsBrust(_huelle, drehung, ort, _kinn, koerper);
         else HaarKapsel.Koerper(_huelle, drehung, ort);
     }
 
@@ -263,7 +328,7 @@ public sealed partial class HaarBartPhysik : Node
             _starten = null;
             if (_art == 1) return;
         }
-        if (nah && _haar != null) _halter.GlobalTransform = tr;
+        if (nah && _haar != null) _halter.GlobalTransform = Simulationspose(tr);
         bool start = !_aktiv && nah;
         if (nah != _aktiv)
         {
@@ -291,11 +356,17 @@ public sealed partial class HaarBartPhysik : Node
             }
             if (pause) return;
         }
-        if (!nah) return;
+        if (!nah)
+        {
+            if (_silberring != null && faktor > 1e-6f) RingRuhe(tr);
+            return;
+        }
         var dreh = tr.Basis.Orthonormalized().GetRotationQuaternion();
         var q = new Q(dreh.X, dreh.Y, dreh.Z, dreh.W);
         var ort = new V(tr.Origin.X, tr.Origin.Y, tr.Origin.Z) / faktor;
-        Kapseln(q, ort);
+        var rumpf = _koerper?.GlobalBasis.GetRotationQuaternion() ?? Quaternion.Identity;
+        var koerper = new Q(rumpf.X, rumpf.Y, rumpf.Z, rumpf.W);
+        Kapseln(q, ort, koerper);
         for (int i = 0; i < 3; i++)
         {
             var h = _huelle[i];
@@ -314,7 +385,8 @@ public sealed partial class HaarBartPhysik : Node
         if (_ketten.Count == 0) return;
         if (start || delta > .15 || V.DistanceSquared(_zuletzt, ort) > .04f || Math.Abs(Q.Dot(q, _drehung)) < .85f)
         {
-            foreach (var k in _ketten) k.Start(q, ort);
+            foreach (var k in _ketten) k.Start(q, Aufhaengung(q, ort));
+            _letztesKinn = _kinn;
             _rest = 0;
             _zuletzt = ort;
             _drehung = q;
@@ -327,17 +399,23 @@ public sealed partial class HaarBartPhysik : Node
             float u = (float)j / schritte;
             var rot = Q.Slerp(_drehung, q, u);
             var pos = V.Lerp(_zuletzt, ort, u);
-            Kapseln(rot, pos);
-            foreach (var k in _ketten) k.Takt(rot, pos, _huelle, _g, _d, _halt, _iter);
+            Kapseln(rot, pos, koerper);
+            var wurzel = pos + V.Transform(V.Lerp(_letztesKinn, _kinn, u), rot);
+            foreach (var k in _ketten) k.Takt(rot, wurzel, _huelle, _g, _d, _halt, _iter);
         }
-        if (schritte > 0) { _zuletzt = ort; _drehung = q; }
+        if (schritte > 0) { _zuletzt = ort; _drehung = q; _letztesKinn = _kinn; }
         for (int j = 0; j < _ketten.Count; j++)
         {
             var k = _ketten[j];
             for (int i = 0; i < HaarBartKette.Anzahl; i++)
-                _versatz[j * HaarBartKette.Anzahl + i] = i == 0 ? Vector3.Zero :
+                _versatz[j * HaarBartKette.Anzahl + i] = i == 0 ? God(V.Transform(_kinn, q)) * faktor :
                     God(k.Ort[i] - ort - V.Transform(k.Ruhe(i), q)) * faktor;
         }
         _mat.SetShaderParameter("zopf_versatz", _versatz);
+        if (_silberring != null)
+        {
+            var punkte = _ketten[0].Ort;
+            RingSetzen(God(punkte[8]) * faktor, God(punkte[9] - punkte[7]), faktor);
+        }
     }
 }

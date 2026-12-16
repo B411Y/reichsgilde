@@ -62,6 +62,8 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 - (von Modelle, an Oberfläche) Ork und Oger stehen nicht in `Hauptmenue.Spielbare`, die Köpfe `ork_m1` und `oger_m1` sind im Editor nur mit einem örtlichen Prüfpatch gesehen (Bilder in Ordnung); sie erscheinen erst, wenn die Völker wählbar sind. Heller Halssaum (Albedo, Vorschlag „Halsangleich“ im B-Kanal der Maske) und die Haut bei dunkler Wahl bleiben offen (Grafik-PC).
 
+- (von Modelle) Fix 10 auf dem Grafik-PC mit frischem Import prüfen. Besonders wichtig sind Brandwände am G8-Knick, die Unterseite aus der Wohnstube, die Zwerchhauskehlen und die Bildzeit. Die reduzierte Fassung bleibt in den vier Startplänen unter +10 % nah und +5 % fern. Den Wechsel bei 42 ± 4 m sowie das G8-Eckpaar ohne hintere Fransen besonders prüfen.
+
 ## Entscheidungen
 
 ### Tripo-Möbel in der Stube Mensch S1 (Branch phase5/moebel-tripo-s1)
@@ -94,3 +96,26 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | UV beim Import | Die 36 einfarbigen Wimpernnetze mit 1.623 Formzielen bekommen eine frontale UV-Projektion. Die UVs liegen in einem zusätzlichen Datenblock. Alle 522 Primitive haben damit UVs. Die bisherigen Binärdaten einschließlich der acht Menschen-Albedos aus PR #637 bleiben bytegleich. | 15.12.2026 |
+
+### Strohdach Fix 10 auf Zeilen und Einzelhäusern (Branch phase5/stroh-fix10-ueberall)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Deckung | Der abgenommene G6-Pilot aus PR #638 liefert das Relief. Die übrigen 27 Formen verwenden denselben Generator für Reihen, First und Saum. Die leichte Fassung B hat ein Raster passend zu den Dachmaßen. Die acht Wohnhäuser des Neubaus bekommen in der Nähe ein engeres Raster. | 15.12.2026 |
+| Anschluss | Bei Zeilen bleiben die Seiten innerhalb der Parzelle. Überstand an den Stirnseiten nur zur Straße und zum Hof, am G8-Knick hinten bündig. Die Traufhöhe des Satzes bestimmt die Untergrenze der Bohlenrückseiten. Hauslage und Türanker bleiben erhalten. | 15.12.2026 |
+| Stufen | Pro Form ein Nahnetz und ein leichteres Fernnetz. Zeilen teilen je Abschnitt den Zeichenaufruf. Beim Einzelhaus bleibt die Dachunterseite an den Sparren und die Rußkopie beim Netzwechsel erhalten. | 15.12.2026 |
+
+### Budget für Strohdach Fix 10 (Branch phase5/stroh-fix10-ueberall)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Dachraster | Gröbere Unterteilung quer zur Faser, in der Ferne drei statt fünf Stützlinien am First. Die Randprofile lassen verdeckte Fransen aus. An G8-Ecken entfällt auch die hintere Falte. Unter ebenen Sattelflächen bleibt nur die Firstkante zwischen den beiden Hälften nötig. | 15.12.2026 |
+| Sichtweite | Eigenständige Schwellen für das Reet. Beim Herauszoomen über 46 m wird das Fernnetz sichtbar, bei höchstens 38 m wieder das Nahnetz. Die abgenommene menschliche G6-Form bleibt erhalten. | 15.12.2026 |
+| Vergleich | Die alte Strohdeckung aus dem Startplan vom 14.12. mit konstanten Füllhäusern ist die Bezugsgröße. Köln erreicht höchstens +4,07 % nah und +2,68 % fern. Greybox ist mit +9,76 % und +4,81 % am knappsten. Das GLB-Prüfskript prüft alle vier Pläne je Detailstufe. | 15.12.2026 |
+### Wohnhäuser und schmale Kulissen (phase5/wohnhaussystem-n9)
+
+| Was | Entscheidung / Stand | Datum |
+|---|---|---|
+| Wohnhäuser | 56 Außenhüllen mit Feldstein, 56 Türpaaren und zehn Tonziegel-Hauptdächern mit einzelnen Traufpfannen. Nach dem Packen der AO einmal `wohnhaus_sockel.py` auf die Rohfassungen anwenden. S4 und S5 weiterhin nur G1. | 16.12.2026 |
+| Schmalhaus | Nur angeschnittene Kulissen in Reihen ab 3 und unter 4 m. `f_g3_ziegel` nutzt den Füllhausgenerator und AO-Felder 54/55. Kein neuer gesperrter Platz. Blindwand und Brandkappe auch auf Stein mit Fachwerk im Shader. | 16.12.2026 |
+| Prüfung | In vier Startstädten maximal +1,963 % Dreiecke für modulare Wohnhäuser in Nahsicht. Sichtprüfung auf dem Grafik-PC und Zusammenführung des getrennten Fix-10-Zweigs stehen aus. | 16.12.2026 |

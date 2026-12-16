@@ -349,7 +349,7 @@ public partial class KopfVorschau : SubViewportContainer
     {
         if (_bart is null)
         {
-            _bart = new HaarBartKopf { Name = "Bartrahmen" };
+            _bart = new HaarBartKopf { Name = "Bartrahmen", Koerper = _drehpunkt };
             _haltung.AddChild(_bart);
         }
         if (_kopf is null || _platzhalter || kennung.Length == 0)

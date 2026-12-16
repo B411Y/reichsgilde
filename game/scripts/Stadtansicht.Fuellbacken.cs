@@ -273,6 +273,7 @@ public partial class Stadtansicht
             foreach (var n in namen)
             {
                 var netz = (kasten.FindChild(n, true, false) as MeshInstance3D)?.Mesh;
+                if (netz is not null && gruppe.Key.StartsWith("props/fuellung_")) netz = Dachnetz(netz, gruppe.Key);
                 if (netz is not null) LaubMelden(netz);
                 _naturNetze[(gruppe.Key, n)] = netz;
             }

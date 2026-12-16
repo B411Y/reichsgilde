@@ -61,7 +61,7 @@ class Haus:
     # ── Fensterplan ───────────────────────────────────────────────────────────────────────────────────────────────
     def etagen(self):
         S = self.S
-        return [("eg", ZB, S["z_eg_decke"]), ("og1", S["z_og1"], S["z_og1_decke"]), ("og2", S["z_og2"], S["z_og2_decke"])]
+        return [("eg", ZB, S["z_eg_decke"]), ("og1", S["z_og1"], S["z_og1_decke"])]
 
     def plan(self):
         S, W = self.S, self.W
@@ -77,18 +77,16 @@ class Haus:
         for g, zb, _ in self.etagen()[1:]:
             for ach in S["achsen"] + [("paar", mod_x)]:
                 f("vorn", ach[0], ach[1], zb + fz[0], zb + fz[1])
-        vorn1, rechts1 = M.modul_fenster_welt(self.stufe, 1)
-        vorn2, rechts2 = M.modul_fenster_welt(self.stufe, 2)
+        _, rechts1 = M.modul_fenster_welt(self.stufe, 1)
         t0 = self.y0
-        links_y = {4: {"eg": [0.2], "og1": [-0.6, 2.0], "og2": [-0.6, 2.0]}, 5: {"eg": [-0.6], "og1": [-0.6], "og2": [-0.6]}}[self.stufe]
-        rechts_y = {4: {"eg": [-1.4, 1.9], "og1": [2.7], "og2": [2.7]}, 5: {"eg": [], "og1": [], "og2": []}}[self.stufe]
+        links_y = {4: {"eg": [0.2], "og1": [-0.6, 2.0]}, 5: {"eg": [-0.6], "og1": [-0.6]}}[self.stufe]
+        rechts_y = {4: {"eg": [-1.4, 1.9], "og1": [2.7]}, 5: {"eg": [], "og1": []}}[self.stufe]
         for g, zb, _ in self.etagen():
             z = eg_z if g == "eg" else (zb + fz[0], zb + fz[1])
             for y in links_y[g]: f("links", "einzel", y, *z)
             for y in rechts_y[g]: f("rechts", "einzel", y, *z)
-        for g, r in (("og1", rechts1), ("og2", rechts2)):
-            (a, bb), (z0, z1) = r
-            self.fenster.append(("rechts", Fenster(W["rechts"], [(a - t0, bb - t0)], z0, z1)))
+        (a, bb), (z0, z1) = rechts1
+        self.fenster.append(("rechts", Fenster(W["rechts"], [(a - t0, bb - t0)], z0, z1)))
         b = self.x1 - self.x0
         xs = [self.x0 + b * q for q in (0.25, 0.55, 0.85)]
         for g, zb, _ in self.etagen():
@@ -346,7 +344,7 @@ class Haus:
     def gerueststrecke(self, g, w, s0, s1, hoch, abstand=1.15, innen=0.32):
         """Baugeruest vor der Wand `w` von s0 bis s1: Staender im Raster, Laengsriegel, Beplankung auf drei Ebenen, Gelaender, Diagonale."""
         S = self.S
-        eb = (S["z_eg_decke"] + 0.20, S["z_og1_decke"] + 0.25, S["z_og2_decke"] + 0.20)
+        eb = (S["z_eg_decke"] + 0.20, S["z_og1_decke"] + 0.25)
         n = max(1, int(round((s1 - s0) / 2.4)))
         ss = [s0 + k * (s1 - s0) / n for k in range(n + 1)]
         for s in ss:

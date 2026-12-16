@@ -9,9 +9,13 @@ uniform int kopf_art = 1;
 uniform float spitzen_ab = 0.7;
 uniform sampler2D positions : filter_nearest;
 uniform bool kinnanker = false;
+uniform bool flaum = false;
 uniform sampler2D anker : filter_nearest;
 uniform sampler2D formtex : filter_nearest;
 uniform float formw[16];
+uniform vec3 kinnweg = vec3(0.0);
+uniform vec3 ring_mitte = vec3(0.0);
+uniform vec3 ring_achse = vec3(0.0);
 uniform int zopf_ab = 8192;
 uniform vec3 zopf_versatz[20];
 uniform vec4 kapsel_a[3];
@@ -60,17 +64,32 @@ void vertex() {
     float u = float(j) / 31.0;
     vec3 p = VERTEX;
     vec3 t = normalize(NORMAL);
-    if (kinnanker && j < (g >= zopf_ab ? 6 : 25)) {
+    bool flechte = g >= zopf_ab;
+    vec3 kinn = mat3(MODEL_MATRIX) * kinnweg;
+    if (kinnanker && !flechte && j >= 25) { p += kinn; }
+    if (kinnanker && j < (flechte ? 5 : 25)) {
         ivec3 ind = ivec3(texelFetch(anker, ivec2(0, g), 0).xyz);
         vec2 bc = texelFetch(anker, ivec2(1, g), 0).xy;
         vec3 d = hautdelta(ind.x) * (1.0 - bc.x - bc.y) + hautdelta(ind.y) * bc.x + hautdelta(ind.z) * bc.y;
-        p += mat3(MODEL_MATRIX) * d * (1.0 - smoothstep(1.0, g >= zopf_ab ? 6.0 : 25.0, float(j)));
+        // Vom individuellen Hautdreieck zum gemeinsamen Kettenansatz.
+        p += mix(mat3(MODEL_MATRIX) * d, kinn, smoothstep(1.0, flechte ? 5.0 : 25.0, float(j)));
     }
-    if (kopf_art == 4 && g >= zopf_ab && j > 5) {
-        p += verschiebung(j, UV.x < 0.0 ? 10 : 0);
-        p = huelle(p);
+    if (flechte && j >= 5 && (kinnanker || kopf_art == 4)) {
+        p += kopf_art == 4 ? verschiebung(j, UV.x < 0.0 ? 10 : 0) : kinn;
+        if (kopf_art == 4 && j > 5) { p = huelle(p); }
+        if (j >= 27 && j <= 29 && dot(ring_achse, ring_achse) > 0.5) {
+            // Die drei Querschnitte drehen mit dem Ring. Platz für die Bandbreite
+            // lassen, selbst in der vierfach breiten Fernstufe.
+            float mass = length(MODEL_MATRIX[0].xyz);
+            vec3 d = p - ring_mitte;
+            vec3 radial = d - ring_achse * dot(d, ring_achse);
+            float frei = (0.0050 - fiber_radius * breite * 0.36) * mass;
+            p = ring_mitte + ring_achse * (float(j - 28) * 0.0058 * mass)
+                + radial * min(1.0, frei / max(length(radial), 1e-9));
+        }
     }
     if ((kopf_art == 2 || kopf_art == 3) && u > spitzen_ab) {
+        vec3 ruhe = p;
         ivec2 groesse = textureSize(positions, 0);
         int gi = g * 32 + j;
         if (groesse.x > 0 && gi >= 0 && gi < groesse.x * groesse.y) {
@@ -82,16 +101,36 @@ void vertex() {
             }
         }
         p = huelle(p);
+        if (flaum) {
+            // Die grobe Kinnkapsel reicht an den kurzen Seitenhaaren bis über
+            // die Haut. Ihre Korrektur weich einblenden und auf 1,5 mm begrenzen.
+            vec3 weg = p - ruhe;
+            float grenze = 0.0015 * length(MODEL_MATRIX[0].xyz);
+            p = ruhe + weg * min(1.0, grenze / max(length(weg), 1e-9))
+                * smoothstep(spitzen_ab, 1.0, u);
+        }
     }
     vec3 blick = PROJECTION_MATRIX[3][3] == 1.0 ? -INV_VIEW_MATRIX[2].xyz : normalize(p - INV_VIEW_MATRIX[3].xyz);
     vec3 quer = cross(t, blick);
     quer = dot(quer, quer) < 1e-8 ? INV_VIEW_MATRIX[0].xyz : normalize(quer);
     float r = fiber_radius * breite * length(MODEL_MATRIX[0].xyz);
     r *= mix(0.42, 1.0, smoothstep(0.0, 0.15, u)) * (1.0 - 0.58 * u) * (1.0 - 0.93 * smoothstep(0.78, 1.0, u));
+    float h = fract(float(g) * 0.618034);
+    if (flaum) {
+        // Zwei feinere Haare je Hautanker. Erst über der Haut auffächern,
+        // mit dem Kopf drehen und beide Spitzen weiter der Simulation folgen lassen.
+        float winkel = float(g) * 2.399963;
+        float seite = sign(UV.x);
+        float abstand = mix(0.00055, 0.00115, fract(float(g) * 0.414214));
+        p += mat3(MODEL_MATRIX) * vec3(cos(winkel), 0.0, sin(winkel))
+            * seite * abstand * smoothstep(0.0, 0.20, u);
+        h = fract(h + seite * 0.25);
+        r *= mix(0.06, 0.62, smoothstep(0.0, 0.40, u)) * (0.8 + 0.4 * h);
+        h = mix(0.5, h, 0.5);
+    }
     VERTEX = p + quer * sign(UV.y) * r;
     NORMAL = normalize(cross(quer, t));
     tangente = mat3(VIEW_MATRIX) * t;
-    float h = fract(float(g) * 0.618034);
     farbe = haarfarbe.rgb * (0.82 + 0.36 * h) * mix(0.70, 1.08, smoothstep(0.0, 0.65, u));
 }
 
