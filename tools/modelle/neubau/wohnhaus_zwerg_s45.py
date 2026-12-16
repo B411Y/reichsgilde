@@ -65,7 +65,7 @@ class Haus:
     # ── Fensterplan ───────────────────────────────────────────────────────────────────────────────────────────────
     def etagen(self):
         S = self.S
-        return [("eg", ZB, S["z_eg_decke"]), ("og1", S["z_og1"], S["z_og1_decke"]), ("og2", S["z_og2"], S["z_og2_decke"])]
+        return [("eg", ZB, S["z_eg_decke"]), ("og1", S["z_og1"], S["z_og1_decke"])]
 
     def plan(self):
         S, W = self.S, self.W
@@ -82,26 +82,24 @@ class Haus:
                 if len(ach) > 2 and g not in ach[2]: continue
                 f("vorn", art, x, zb + fz[0], zb + fz[1])
         b = self.x1 - self.x0
-        vorn1, rechts1 = M.modul_fenster_welt(self.stufe, 1)
-        vorn2, rechts2 = M.modul_fenster_welt(self.stufe, 2)
+        _, rechts1 = M.modul_fenster_welt(self.stufe, 1)
         t0 = self.y0
         if self.stufe == 4:
-            links_y = {"eg": [-1.4, 1.9], "og1": [-1.4, 1.9], "og2": [-1.4, 1.9]}
-            rechts_y = {"eg": [-1.4, 1.9], "og1": [2.7], "og2": [2.7]}
-            xs_h = {"eg": [-3.4, -1.9, 1.9, 3.4], "og1": [-3.4, -1.9, 1.9, 3.4], "og2": [-3.4, -1.9, 1.9, 3.4]}
+            links_y = {"eg": [-1.4, 1.9], "og1": [-1.4, 1.9]}
+            rechts_y = {"eg": [-1.4, 1.9], "og1": [2.7]}
+            xs_h = {"eg": [-3.4, -1.9, 1.9, 3.4], "og1": [-3.4, -1.9, 1.9, 3.4]}
         else:
-            links_y = {"eg": [-0.6], "og1": [-0.6], "og2": [-0.6]}
-            rechts_y = {"eg": [], "og1": [], "og2": []}
+            links_y = {"eg": [-0.6], "og1": [-0.6]}
+            rechts_y = {"eg": [], "og1": []}
             xs = [self.x0 + b * q for q in (0.25, 0.55, 0.85)]
-            xs_h = {"eg": xs[1:], "og1": xs, "og2": xs}
+            xs_h = {"eg": xs[1:], "og1": xs}
         for g, zb, _ in self.etagen():
             z = eg_z if g == "eg" else (zb + fz[0], zb + fz[1])
             for y in links_y[g]: f("links", "einzel", y, *z)
             for y in rechts_y[g]: f("rechts", "einzel", y, *z)
             for x in xs_h[g]: f("hinten", "einzel", x, *z)
-        for g, r in (("og1", rechts1), ("og2", rechts2)):
-            (a, bb), (z0, z1) = r
-            self.fenster.append(("rechts", Fenster(W["rechts"], [(a - t0, bb - t0)], z0, z1)))
+        (a, bb), (z0, z1) = rechts1
+        self.fenster.append(("rechts", Fenster(W["rechts"], [(a - t0, bb - t0)], z0, z1)))
 
     # ── Mauern ────────────────────────────────────────────────────────────────────────────────────────────────────
     def segs(self, name, sperr):
@@ -112,7 +110,8 @@ class Haus:
 
     def waende(self):
         S, W, h = self.S, self.W, self.h
-        gurte = (S["z_eg_decke"], S["z_og1_decke"] + 0.075)
+        # An der Traufe bildet der Kragsteinfries selbst das Deckband.
+        gurte = (S["z_eg_decke"],)
         for name, w in W.items():
             oeff = [l for wn, fz_ in self.fenster if wn == name for l in fz_.loecher()]
             if name == "vorn" and self.stufe == 5:
@@ -166,13 +165,10 @@ class Haus:
             sw = w.seite(s_, r["vor"], links)
             TL.steinwand(h, sw, -0.10, S["traufe"], [], band=DUNKEL, kurs=None, laibung=False)
             ZT.sockelgesims(h, sw, -0.02, sw.breite, S["sockel"] - 0.14, S["sockel"], vor=0.08, band=LICHT)
-        fz = M.FENSTER_Z_REL
-        fr = Fenster(WR, fenster_paar(sm, M.LICHT, M.PFEILER, 1), S["z_og2"] + fz[0], S["z_og2"] + fz[1], tief=0.40)     # Fenster in der Mitte des 2. Obergeschosses
-        self.fenster.append(("risalit", fr))
         TL.steinwand(h, WR, -0.10, S["sockel"], [self.portal_loch], band=DUNKEL, kurs=None, laibung=False)
-        TL.steinwand(h, WR, S["sockel"], S["traufe"], [self.portal_loch] + fr.loecher(), band=DUNKEL, kurs=None, laibung=True)
+        TL.steinwand(h, WR, S["sockel"], S["traufe"], [self.portal_loch], band=DUNKEL, kurs=None, laibung=True)
         ZT.portal_segment(h, WR, sm, licht, ZB, zk, stufen=3, doppel=True, tuer_tief=0.25)
-        gurte = (S["z_eg_decke"], S["z_og1_decke"] + 0.075)
+        gurte = (S["z_eg_decke"],)
         ZT.sockelgesims(h, WR, -0.06, WR.breite + 0.06, S["sockel"] - 0.14, S["sockel"], vor=0.08, band=LICHT, luecken=[(sm - licht / 2 - 0.20, sm + licht / 2 + 0.20)])
         for zg in gurte:
             TL.gesims(h, WR, -0.06, WR.breite + 0.06, zg - 0.06, zg + 0.09, vor=0.06, band=LICHT)
@@ -187,7 +183,7 @@ class Haus:
         # Eckrisalite (Tuerme)
         e = S["eckturm"]
         gz = (S["z_eg_decke"], S["z_og1_decke"] + 0.075)
-        schl_v = [(1.55, 2.35), (3.45, 4.35), (5.85, 6.75)]
+        schl_v = [(1.55, 2.35), (3.45, 4.35)]
         for rechts in (True, False):
             if rechts: x0, x1 = e["x0"], e["x1"]
             else: x0, x1 = -e["x1"], -e["x0"]
@@ -327,7 +323,7 @@ class Haus:
             xs = (self.x0 - 0.1, (self.x0 + self.x1) / 2, self.x1 + 0.1)
         ya = yi - 0.38 if self.stufe == 4 else yi - 0.80
         hoch = S["traufe"] + 0.5
-        eb = (S["z_eg_decke"] + 0.20, S["z_og1_decke"] + 0.25, S["z_og2_decke"] + 0.20)
+        eb = (S["z_eg_decke"] + 0.20, S["z_og1_decke"] + 0.25)
         for x in xs:
             g.stab("Fachwerk", (x, yi, 0), (x, yi, hoch), 0.09, "balken_a")
             g.stab("Fachwerk", (x, ya, 0), (x, ya, hoch + 0.7), 0.09, "balken_a")

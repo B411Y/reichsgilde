@@ -1,5 +1,9 @@
 # Wohnhaushüllen und Restkulissen
 
+## Geschosse
+
+Höchstens EG, ein OG und ein Dachgeschoss. Bei Stufe 4 und 5 beginnt die separate Bibliotheksansicht auf Traufhöhe. Für die verkürzten Sätze am 16.12.2026 in Blender 5.2.5 LTS auf CPU die Überabtastung `wohnhaus_mensch_s1_g1.UEBERABTASTUNG` vor dem Aufruf auf 2 gesetzt, mit 96 Samples und unveränderter Atlasgröße. Die Gruppen `wohnhaus_<volk>_s45` mit `trimsheet_ebenen.py --array=haeuser --nur-ao` und die Zeilen mit `zeile_ao_ebenen.py` packen. Beim Zwerg S5 ist das Deckband des Torbaus nur 1,14 Atlaspixel breit. Die äußere Reihe am linken Rand (x = −4,46 bis −4,40 m, Höhe 6 m) erhielt nach der Strahlprüfung in `uv2_pruefung.py` den Wert 0,35 (65 Texel, PNG-Koordinaten x 1729 bis 1793, y 1328, nur für diese Abwicklung). Im Test `WohnhausHoeheTests` zählt die größte zusammenhängende Deckung je Haus.
+
 ## Reihenfolge der Erzeugung
 
 1. Die Volksskripte erzeugen Hülle, Stube und weitere Räume wie bisher. Die besonderen Maße der hohen Stufen stehen in [LIESMICH_s45.md](LIESMICH_s45.md). Die AO der Hüllen fertig backen und in die vorgesehenen Atlasbereiche packen.

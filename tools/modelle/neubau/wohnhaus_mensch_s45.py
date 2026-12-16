@@ -8,7 +8,7 @@ Schreibt <ziel>/wohnhaus_mensch_s<stufe>_g1.glb (Knoten Haus, Dach, Scheiben, Wa
 und <ziel>/wohnhaus_mensch_s<stufe>_g1_innen.glb (Wohnstube gross, im Spiel „InteriorRoot“). Hinterzimmer und Bibliothek: raeume_s45.py.
 Masse: wohnhaus_mensch_s45_masse.py. Bauteile: wohnhaus_s45_teile.py, Unterbau: wohnhaus_s45_basis.py.
 
-Stadtpalais (s4): Patrizierhaus mit zwei Treppengiebeln (Quader aus Haustein ueber Bruchsteinsockel), drei Geschosse, Utlucht rechts im
+Stadtpalais (s4): Patrizierhaus mit zwei Treppengiebeln (Quader aus Haustein ueber Bruchsteinsockel), zwei Vollgeschosse, Utlucht rechts im
 1. Obergeschoss, Rundbogenportal links, Treppenturm hinten links, zwei Schlote. Stadthof (s5): Koelner Hofanlage - Haupthaus mit breitem
 Treppengiebel, Torbau mit Durchfahrt, Strassenmauer, Hof mit Brunnen, Stall. Gleiche Trimsheets, Stoffe und Masstab wie Stufe 3.
 """
@@ -55,7 +55,7 @@ class Haus:
     # ── Fensterplan ───────────────────────────────────────────────────────────────────────────────────────────────
     def etagen(self):
         S = self.S
-        return [("eg", ZB, S["z_eg_decke"]), ("og1", S["z_og1"], S["z_og1_decke"]), ("og2", S["z_og2"], S["z_og2_decke"])]
+        return [("eg", ZB, S["z_eg_decke"]), ("og1", S["z_og1"], S["z_og1_decke"])]
 
     def plan(self):
         S, W = self.S, self.W
@@ -70,26 +70,23 @@ class Haus:
         for g, zb, _ in self.etagen()[1:]:
             for ach in S["achsen"]:
                 art, x = ach[0], ach[1]
-                if len(ach) > 2 and g not in ach[2]: continue
                 kw = {}
                 if g == "og1" and self.stufe == 4 and abs(x - S["utlucht"]["sm"]) < 0.01: kw = dict(art="offen", ohne_gewaende=True, ohne_kreuz=True)
                 f("vorn", art, x, zb + fz[0], zb + fz[1], **kw)
         # Seiten und Rueckseite
         b = self.x1 - self.x0
-        vorn1, rechts1 = M.modul_fenster_welt(self.stufe, 1)
-        vorn2, rechts2 = M.modul_fenster_welt(self.stufe, 2)
+        _, rechts1 = M.modul_fenster_welt(self.stufe, 1)
         t0 = self.y0
-        links_y = {4: {"eg": [0.2], "og1": [-0.6, 2.0], "og2": [-0.6, 2.0]}, 5: {"eg": [-0.6], "og1": [-0.6], "og2": [-0.6]}}[self.stufe]
+        links_y = {4: {"eg": [0.2], "og1": [-0.6, 2.0]}, 5: {"eg": [-0.6], "og1": [-0.6]}}[self.stufe]
         for g, zb, _ in self.etagen():
             z = eg_z if g == "eg" else (zb + fz[0], zb + fz[1])
             for y in links_y[g]: f("links", "einzel", y, *z)
-        rechts_y = {4: {"eg": [-1.4, 1.9], "og1": [2.7], "og2": [2.7]}, 5: {"eg": [], "og1": [], "og2": []}}[self.stufe]
+        rechts_y = {4: {"eg": [-1.4, 1.9], "og1": [2.7]}, 5: {"eg": [], "og1": []}}[self.stufe]
         for g, zb, _ in self.etagen():
             z = eg_z if g == "eg" else (zb + fz[0], zb + fz[1])
             for y in rechts_y[g]: f("rechts", "einzel", y, *z)
-        for g, r in (("og1", rechts1), ("og2", rechts2)):
-            (a, bb), (z0, z1) = r
-            self.fenster.append(("rechts", Fenster(W["rechts"], [(a - t0, bb - t0)], z0, z1)))
+        (a, bb), (z0, z1) = rechts1
+        self.fenster.append(("rechts", Fenster(W["rechts"], [(a - t0, bb - t0)], z0, z1)))
         xs = [self.x0 + b * q for q in (0.25, 0.55, 0.85)]
         for g, zb, _ in self.etagen():
             z = eg_z if g == "eg" else (zb + fz[0], zb + fz[1])
@@ -182,7 +179,9 @@ class Haus:
                     if self.stufe == 5 and name == "vorn":
                         lo = [(sc - 1.55 - fb / 2, sc - 1.55 + fb / 2, z0, z0 + fh), (sc + 1.55 - fb / 2, sc + 1.55 + fb / 2, z0, z0 + fh),
                               (sc - fb / 2, sc + fb / 2, z0 + 0.9, z0 + 0.9 + fh)]
+                # Beim Stadthof sitzt die linke Fiale schon auf der höheren Platte des Torbaus.
                 TL.treppengiebel(self.h, w, sc, zt, n, zh, br, dicke, band=WERK, fenster=lo, fialen=fialen,
+                                 innen_ecke=(self.stufe == 5 and name == "vorn", False),
                                  ohne_fuss_seite=(i > 0, i < d_ - 1), fiale_hoch=0.30 if self.stufe == 4 else 0.26, fiale_helm=0.36 if self.stufe == 4 else 0.30)
                 for a0, a1, c0, c1 in lo:
                     wd = Wand(w.o, w.e, w.breite, w.n, tiefe=dicke)
@@ -221,9 +220,9 @@ class Haus:
         mx, my, r = S["turm"]
         TL.turm_achteck(self.h, self.h, mx, my, r, 0.0, S["traufe"] + (1.7 if self.stufe == 4 else 1.4), 2.4 if self.stufe == 4 else 2.2)
         self.turm_top = S["traufe"] + (1.7 if self.stufe == 4 else 1.4) + (2.4 if self.stufe == 4 else 2.2)
-        # Schlitzfenster (Glas) an drei Seiten in drei Hoehen
+        # Schlitzfenster (Glas) an drei Seiten in zwei Hoehen
         a = math.radians(22.5)
-        for hz in (2.0, 4.6, 7.2):
+        for hz in (2.0, 4.6):
             for k in (1, 2, 3):          # nach hinten und Westen: der Turm sitzt hinten links
                 ang = math.pi / 8 + 2 * math.pi * k / 8
                 nx, ny = math.cos(ang), math.sin(ang)
@@ -312,7 +311,7 @@ class Haus:
         yi, ya = self.y0 - 0.30, self.y0 - 1.10
         xs = (self.x0 - 0.1, (self.x0 + self.x1) / 2, self.x1 + 0.1)
         hoch = S["traufe"] + 0.5
-        eb = (S["z_eg_decke"] + 0.20, S["z_og1_decke"] + 0.25, S["z_og2_decke"] + 0.20)
+        eb = (S["z_eg_decke"] + 0.20, S["z_og1_decke"] + 0.25)
         for x in xs:
             g.stab("Fachwerk", (x, yi, 0), (x, yi, hoch), 0.09, "balken_a")
             g.stab("Fachwerk", (x, ya, 0), (x, ya, hoch + 0.7), 0.09, "balken_a")
