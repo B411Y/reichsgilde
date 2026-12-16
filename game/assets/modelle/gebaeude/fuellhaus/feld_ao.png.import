@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bojvwiey6s2p1"
-path="res://.godot/imported/f_g8_ziegel_lod0_ao.png-110da35ad266e0b0f6de1bbdd8c97e66.ctex"
+uid="uid://bq4vf8hs37cxm"
+path="res://.godot/imported/feld_ao.png-54d8af74768ad64288584ebdc91aeccb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/modelle/gebaeude/fuellhaus/f_g8_ziegel_lod0_ao.png"
-dest_files=["res://.godot/imported/f_g8_ziegel_lod0_ao.png-110da35ad266e0b0f6de1bbdd8c97e66.ctex"]
+source_file="res://assets/modelle/gebaeude/fuellhaus/feld_ao.png"
+dest_files=["res://.godot/imported/feld_ao.png-54d8af74768ad64288584ebdc91aeccb.ctex"]
 
 [params]
 
