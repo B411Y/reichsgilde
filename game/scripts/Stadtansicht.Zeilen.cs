@@ -20,15 +20,15 @@ public partial class Stadtansicht
     private static readonly string? ZeilenProbe = NeubauOption("--zeilenprobe");
 
     /// <summary>Netzdaten eines Moduls: je Fläche die Arrays und die Art (trim, kante, fenster).</summary>
-    private sealed record ZeilenModul(List<(Godot.Collections.Array Felder, string Art)> Flaechen, Vector3? Tuer,
+    private sealed record ZeilenModul(List<(Godot.Collections.Array Felder, string Art, int Grundzahl)> Flaechen, Vector3? Tuer,
         Godot.Collections.Array? Dach = null, Godot.Collections.Array? DachFern = null,
         (Godot.Collections.Array Nah, Godot.Collections.Array Fern)? Knick = null)
     {
         public void Anhaengen(Dictionary<string, ZeilenSammler> sammler, ZeilenSammler nah, ZeilenSammler fern,
             Transform3D lage, bool buendig, Traufprofil profil, Color putz, Color akzent)
         {
-            foreach (var (felder, art) in Flaechen)
-                sammler[art].Hinzu(felder, lage, putz, akzent, profil, buendig && art == "trim" ? Abschluss.Bohlen : Abschluss.Frei);
+            foreach (var (felder, art, grundzahl) in Flaechen)
+                sammler[art].Hinzu(felder, lage, putz, akzent, profil, buendig && art == "trim" ? Abschluss.Bohlen : Abschluss.Frei, grundzahl);
             if (Dach is null || DachFern is null) return;
             var hinten = buendig ? Abschluss.Reet : Abschluss.Frei;
             // Das Eckpaar endet an der Querzeile ohne hinteren Fransenstreifen.
@@ -86,11 +86,13 @@ public partial class Stadtansicht
         var wurzel = szene.Instantiate<Node3D>();
         var module = new Dictionary<string, ZeilenModul>();
         var masse = Zeilenplan.SatzVon(satz);
+        var (volk, stufe) = ZeilenVolk(satz);
+        bool ton = Steinebenen.Ebene(volk, stufe) is 1 or 5;
         if (satz is "mensch_s1" or "halbling_s1") StrohdaecherLesen();
         foreach (var kind in wurzel.GetChildren())
         {
             if (kind is not MeshInstance3D { Mesh: ArrayMesh netz } teil) continue;
-            var flaechen = new List<(Godot.Collections.Array, string)>();
+            var flaechen = new List<(Godot.Collections.Array, string, int)>();
             // Nur den Variantenbuchstaben abtrennen. eck_a nutzt eck, kappe_offen behält den ganzen Namen.
             var modul = teil.Name.ToString();
             if (modul.EndsWith("_a") || modul.EndsWith("_b") || modul.EndsWith("_c")) modul = modul[..^2];
@@ -117,9 +119,14 @@ public partial class Stadtansicht
                     felder = OhneDachbretter(felder, v => v.X < -.25f || v.X > 4.25f ? 1 : 0);
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
                 if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
+                int grundzahl = 0;
                 if (name is "Stroh" or "Dachziegel" or "Schiefer")
+                {
+                    // Auch das Ziegelband liegt auf dem Modulmaterial „Stroh“.
+                    if (ton) grundzahl = Dachreihen.Ziegelmodul(felder)?.Length ?? 0;
                     S7Zeilendach(felder, S7Traufhoehe(felder));
-                flaechen.Add((felder, art));
+                }
+                flaechen.Add((felder, art, grundzahl));
             }
             var tuerKnoten = wurzel.GetNodeOrNull<Node3D>("Tuer_" + teil.Name);
             module[teil.Name] = new ZeilenModul(flaechen, tuerKnoten?.Position, hatDach ? dach.Nah : null, hatDach ? dach.Fern : null,
@@ -538,10 +545,11 @@ public partial class Stadtansicht
         readonly List<Vector2> _uv = new(), _uv2 = new();
         readonly List<Color> _farben = new();
         readonly List<int> _index = new();
+        List<int>? _fern;
         public bool Leer => _index.Count == 0;
         public int Dreiecke => _index.Count / 3;
 
-public void Hinzu(Godot.Collections.Array felder, Transform3D lage, Color c0, Color c1, Traufprofil profil, Abschluss hinten = Abschluss.Frei)
+        public void Hinzu(Godot.Collections.Array felder, Transform3D lage, Color c0, Color c1, Traufprofil profil, Abschluss hinten = Abschluss.Frei, int grundzahl = 0)
         {
             var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
             var normalen = felder[(int)Mesh.ArrayType.Normal].AsVector3Array();
@@ -576,11 +584,17 @@ public void Hinzu(Godot.Collections.Array felder, Transform3D lage, Color c0, Co
                 _c0.AddRange(new[] { c0.R, c0.G, c0.B, c0.A });
                 _c1.AddRange(new[] { c1.R, c1.G, c1.B, c1.A });
             }
+            // Erst ab der ersten Tonfläche lohnt ein zweiter Index. Er enthält
+            // auch alle vorherigen und nachfolgenden Teile der Häuserzeile.
+            if (grundzahl > 0) _fern ??= new List<int>(_index);
+            int beginn = _index.Count;
             for (var i = 0; i + 2 < index.Length; i += 3)
             {
                 if (spiegel) { _index.Add(start + index[i]); _index.Add(start + index[i + 2]); _index.Add(start + index[i + 1]); }
                 else { _index.Add(start + index[i]); _index.Add(start + index[i + 1]); _index.Add(start + index[i + 2]); }
             }
+            if (_fern is not null)
+                _fern.AddRange(_index.GetRange(beginn, grundzahl > 0 ? grundzahl : _index.Count - beginn));
         }
 
         public void Anhaengen(ArrayMesh netz, bool fenster)
@@ -610,7 +624,9 @@ public void Hinzu(Godot.Collections.Array felder, Transform3D lage, Color c0, Co
             felder[(int)Mesh.ArrayType.Index] = index;
             var format = fenster ? 0 : ((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)
                                      | ((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift);
-            netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder, null, null, (Mesh.ArrayFormat)format);
+            netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder, null,
+                _fern is null ? null : new Godot.Collections.Dictionary { [Dachreihen.ZiegelFehler] = _fern.ToArray() },
+                (Mesh.ArrayFormat)format);
         }
     }
 
