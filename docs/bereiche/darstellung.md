@@ -1716,6 +1716,11 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Türseite | An der rechtwinkligen Ecke zählt der nähere Straßenrand ab Parzellenmitte. Bei gleichem Abstand entscheidet die feste Parzellenwahl. Für den Test zählen die gedrehten Schwellen und die Geometrie aller vier Giebelvarianten. | 15.12.2026 |
 | Strohgiebel | Das Füllhaus `f_g6_stroh` hat zwei sichtbare Türen gegenüber. Bei freier Rückseite in der Zeile bekommt der Platz ein Strohhaus mit nur einer Tür zur Straße. Die Wahl der Füllplätze im Kern bleibt gleich. | 15.12.2026 |
 
+### LITHI-Felswand: keine automatischen Detailstufen (PR folgt)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Dunkle Flecken bei Zoom 25 | Ursache war das von Godot beim Import automatisch vereinfachte Netz der Felswand (`natur_felswand.glb`), das auch den Schatten wirft. Im Import gilt jetzt `meshes/generate_lods=false`; die Felswand nutzt immer das volle Netz. Astra-Untersuchung und GPU-Gegenprobe am Grafik-PC. | 16.12.2026 |
 ### Gelände an Höfen, Wegen und Kartenrändern (PR folgt, phase5/gelaende-restpunkte)
 
 | Thema | Entscheidung | Datum |
