@@ -152,7 +152,7 @@ public partial class Stadtansicht
                 && float.TryParse(blick[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bx)
                 && float.TryParse(blick[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bz))
                 mitte = new Vector3(bx, 0, bz);
-            var knoten = new Node3D { Name = "Pruefhilfe_Figur", Position = mitte };
+            var knoten = new Node3D { Name = "Pruefhilfe_Figur", Position = AufFuss(mitte) };
             _passantenEbene.AddChild(knoten);
             var rezept = FigurenBaukasten.Statist("Pruefhilfe:draussen", p.Volk, p.Frau, p.Clip == "Hueten" ? "Hirte" : "Gast");
             _figurProbeDraussen = BaukastenFigurEinsetzen(knoten, rezept, p.Clip, p.Clip);

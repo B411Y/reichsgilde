@@ -255,7 +255,7 @@ public partial class Stadtansicht
                 var name = teil.Knoten[(int)(Restflaechenfuellung.Zufall(folge, lfd * 5 + 1) * teil.Knoten.Length)];
                 var lokal = new Transform3D(new Basis(Vector3.Up, dreh).Scaled(Vector3.One * groesse), new Vector3(ort.X, 0, ort.Y));
                 var welt = kastenLage * lokal;
-                welt.Origin = new Vector3(welt.Origin.X, BodenHoehe(welt.Origin.X, welt.Origin.Z), welt.Origin.Z);
+                welt.Origin = new Vector3(welt.Origin.X, PflanzenHoehe(welt.Origin.X, welt.Origin.Z), welt.Origin.Z);
                 teile.Add(new Fuellteil(teil.Datei, name, welt, teil.Schatten, teil.Klein, teil.Sommer, teil.Gross));
             }
             float Gr(int lfd, float streuung) =>
