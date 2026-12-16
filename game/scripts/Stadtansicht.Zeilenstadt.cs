@@ -322,8 +322,8 @@ public partial class Stadtansicht
                 if (!module.TryGetValue(name, out var modul)) continue;
                 var lage = ZeilenModellLage(l, y);
                 var profil = Traufprofil.Modul(l, Traufen(h));
-                foreach (var (felder, art) in modul.Flaechen)
-                    sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene), profil);
+                foreach (var (felder, art, grundzahl) in modul.Flaechen)
+                    sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene), profil, grundzahl);
                 if (modul.Dach is not null && modul.DachFern is not null)
                 {
                     dachNah.Hinzu(modul.Dach, lage, Colors.White, Colors.White, profil);      // Tripo-Strohdach (Stadtansicht.Zeilen.cs, ZeilenDachKnoten)

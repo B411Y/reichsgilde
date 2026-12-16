@@ -1735,7 +1735,8 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Rundung | Die bestehende Ziegeltextur samt Farbvariation bleibt erhalten. Vier Segmente wölben die vorhandenen Dachreihen und die einzelnen Spalten am glatten Vordach. Die Fernstufe verwendet die bisherigen Dreiecke. Bei Füllhäusern und Hauszeilen sind es drei Segmente je Reihe im Nahmodell. Die separaten Fernmodelle bleiben erhalten. | 16.12.2026 |
+| Hohlziegel R3 | Einzelne gewölbte Pfannen mit leichtem Versatz und wechselnden Ausschnitten der vorhandenen Textur. Überlappende Kappen auf dem First, offene Bögen mit sichtbarer Latte und Sparrenköpfen an der Traufe. Die Fernmodelle bleiben erhalten. | 16.12.2026 |
+| Hohlziegel R4 | Die Pfannen folgen der alten Texturteilung. Das Relief gibt 23 Spalten auf 1,25 m vor, das Hausblatt 46 Spalten je U-Einheit. Bei mittlerem Abstand übernimmt die alte Deckung die Dachfläche. Firstkappen und Gebälk bleiben sichtbar. Die Traufe nutzt bei den Hausblättern in dieser Stufe den vorhandenen Rand. In der Nähe haben alle Pfannen wieder einzelne offene Bögen an der Traufe. | 16.12.2026 |
 
 ### Schiefer und Schindeln (darstellung/daecher-3d)
 

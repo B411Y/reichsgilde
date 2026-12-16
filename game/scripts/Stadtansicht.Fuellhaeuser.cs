@@ -80,14 +80,15 @@ public partial class Stadtansicht
                 {
                     var daten = quelle.SurfaceGetArrays(i);
                     var stoff = quelle.SurfaceGetMaterial(i);
-                    if (ziegelNah && stoff?.ResourceName == "Dachziegel") Dachreihen.Ziegelmodul(daten);
+                    var fern = ziegelNah && stoff?.ResourceName == "Dachziegel" ? Dachreihen.Ziegelmodul(daten) : null;
                     if (stoff?.ResourceName is "Stroh" or "Dachziegel")
                     {
                         var ecken = daten[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                         for (int j = 0; j < ecken.Length; j++) ecken[j] = profil.Punkt(ecken[j]);
                         daten[(int)Mesh.ArrayType.Vertex] = ecken;
                     }
-                    ziel.AddSurfaceFromArrays(quelle.SurfaceGetPrimitiveType(i), daten);
+                    ziel.AddSurfaceFromArrays(quelle.SurfaceGetPrimitiveType(i), daten, null,
+                        fern is null ? null : new Godot.Collections.Dictionary { [Dachreihen.ZiegelFehler] = fern });
                     ziel.SurfaceSetMaterial(i, stoff);
                     ziel.SurfaceSetName(i, quelle.SurfaceGetName(i));
                 }
