@@ -5,10 +5,13 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://assets/shader/wetter.gdshaderinc"
 #include "res://assets/shader/fremd/auflage.gdshaderinc"
+#include "res://assets/shader/fels_gemalt.gdshaderinc"
 #include "res://assets/shader/fremd/felsrand.gdshaderinc"
 
 uniform sampler2D felsfarbe : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float felsrauheit = 0.85;
+uniform float felsspiegelung = 0.5;
+uniform bool gemalt = false;
 uniform float steinhoehe = 1.0;
 varying vec3 v_ort;
 varying vec3 v_normale;
@@ -26,6 +29,8 @@ void vertex() {
 
 void fragment() {
 	vec3 farbe = texture(felsfarbe, UV).rgb;
+	float malrinne = 0.0;
+	if (gemalt) farbe = fels_malfarbe(farbe, mix(boden_gestein_dunkel, boden_gestein_hell, 0.5), malrinne);
 	vec3 n = normalize(v_normale);
 	vec3 nw = n;
 	float breite = randhoehe(v_hoehe);
@@ -38,9 +43,13 @@ void fragment() {
 	float rau = felsrauheit;
 	vec3 schimmer = vec3(0.0);
 	vec2 anteil = vec2(0.0);
-	if (s7_aktiv()) anteil = s7_auflage(farbe, rau, schimmer, v_ort, n, vec3(0.074, 0.091, 0.033), 1.0);
+	if (s7_aktiv()) {
+		vec3 gruen = vec3(0.074, 0.091, 0.033);
+		if (gemalt) anteil = fels_auflage(farbe, rau, schimmer, v_ort, n, gruen, 1.0, malrinne);
+		else anteil = s7_auflage(farbe, rau, schimmer, v_ort, n, gruen, 1.0);
+	}
 	ALBEDO = farbe;
-	SPECULAR = 0.5 * (1.0 - max(anteil.x, anteil.y));
+	SPECULAR = felsspiegelung * (1.0 - max(anteil.x, anteil.y));
 	ROUGHNESS = rau;
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 }

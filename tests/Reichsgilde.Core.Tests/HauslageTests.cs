@@ -250,7 +250,7 @@ static class HauslageTests
                     var suffix = h.Modul == "f_t8_ziegel" ? "_3" : "";
                     var schwelle = m.Anker("Tuer_" + h.Modul[2..] + suffix);
                     var normal = m.Anker("Anker_Tuer" + suffix) - schwelle;
-                    var links = Fuellhaeuser.IstEckL(h.Modul) && art.Stroh;
+                    var links = false; // alle neuen Füllhäuser, auch das Stroh-Eckhaus, haben ihren Eingang an der Vorderseite
                     Tuer(ort, lage, normal, links, befund);
                     var (x, z) = lage.Punkt(schwelle.X, schwelle.Z);
                     if (links ? x >= r.Breite / 2 : -z >= r.Tiefe / 2)

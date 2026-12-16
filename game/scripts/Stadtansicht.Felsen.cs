@@ -25,9 +25,11 @@ namespace Reichsgilde;
 /// </summary>
 public partial class Stadtansicht
 {
+    private static readonly bool LithiFelsen = Wasserarten.Startoption("felsen") != "alt";
+
     /// <summary>Ein Felsstück, wie es gezeichnet wird (aus der Karte oder dem Entwurf), mit der Gesteinsart, die gilt.</summary>
     private readonly record struct Felsbild(string Form, string Gestein, double X, double Z, double Drehung, double Massstab, double Neigung,
-        double Einsinken, double KippenX, double KippenZ, double AchseX = 1, double AchseY = 1, double AchseZ = 1, double Versatz = 0);
+        double Einsinken, double KippenX, double KippenZ, double AchseX = 1, double AchseY = 1, double AchseZ = 1, double Versatz = 0, int Stempelteil = 0);
 
     /// <summary>Das Modell einer Form: die F1-Formen aus <c>natur_felsen</c>, die des Felswand-Satzes aus <c>natur_felswand</c>.</summary>
     private static string FelsModellVon(string form) => Felsformen.Finde(form)?.Modell ?? Felsformen.ModellF1;
@@ -55,7 +57,7 @@ public partial class Stadtansicht
         public List<object> Stuecke { get; } = new();
 
         /// <summary>Je Form und Gestein ein Teil; <c>Schutt</c>: die Schuttsteine vor den Stücken (F6, ohne Schatten, nur nah).</summary>
-        public List<(MultiMeshInstance3D Teil, string Form, string Gestein, bool Schutt)> Teile { get; } = new();
+        public List<(MultiMeshInstance3D Teil, string Form, string Gestein, bool Schutt, int Stempelteil)> Teile { get; } = new();
         public Vector3 Mitte { get; set; }
         public int Stufe { get; set; } = -1;
         public bool Neu { get; set; } = true;
@@ -87,11 +89,37 @@ public partial class Stadtansicht
     /// Fels-Material als Override, und ohne Flächenmaterial lässt die Material-Bibliothek (Oberflaechendetails) das Netz, wie es ist – mit den
     /// Schattennetzen des Imports.
     /// </summary>
-    private Mesh? FelsNetz(string form, int stufe)
+    private Mesh? FelsNetz(string form, int stufe, int stempelteil = 0)
     {
-        if (Felsformen.Finde(form) is not { } f || NaturNetz(FelsDatei(f.Modell), $"{f.Knoten}_{Math.Clamp(stufe, 0, 2)}") is not { } netz) return null;
+        if (Felsformen.Finde(form) is not { } f) return null;
+        var knoten = $"{f.Knoten}_{Math.Clamp(stufe, 0, 2)}";
+        if (stempelteil != 0) knoten += $"_Teil{stempelteil}";
+        if (NaturNetz(FelsDatei(f.Modell), knoten) is not { } netz) return null;
         if (netz is ArrayMesh a && a.GetSurfaceCount() > 0 && a.SurfaceGetMaterial(0) is BaseMaterial3D { AlbedoTexture: null }) a.SurfaceSetMaterial(0, null);
         return netz;
+    }
+
+    // Karten speichern Einzelstücke in Stempelreihenfolge, auch ohne Gruppennummer. Nur bei vollständiger
+    // Formenfolge die abweichenden Seitenrippen bzw. den zweiten Schuttkegel nehmen. Keine neue Karteneigenschaft.
+    private static int FelsStempelteil<T>(IReadOnlyList<T> liste, int i, Func<T, string?> form)
+    {
+        if (!LithiFelsen) return 0;
+        bool Passt(string gruppe, int teil)
+        {
+            var start = i - teil + 1;
+            var vorlage = Felsformen.Gruppe(gruppe)!.Stuecke;
+            if (start < 0 || start + vorlage.Count > liste.Count) return false;
+            for (var j = 0; j < vorlage.Count; j++)
+                if (form(liste[start + j]) != vorlage[j].Form) return false;
+            return true;
+        }
+        return form(liste[i]) switch
+        {
+            "rippe" when Passt("rippe", 2) => 2,
+            "rippe" when Passt("rippe", 3) => 3,
+            "schuttkegel" when Gesteinsarten.WandFassung == "" && Passt("wandgross", 8) => 8,
+            _ => 0,
+        };
     }
 
     /// <summary>Der Kasten des Netzes (mittlere Stufe) im Modell – für den Treffer der Maus.</summary>
@@ -109,8 +137,10 @@ public partial class Stadtansicht
             || !BodenShaderLaden() || _bodenTexturen is null) return null;
         var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/streufels.gdshader") };
         stoff.SetShaderParameter("felsfarbe", farbe);
-        stoff.SetShaderParameter("s7_auftrag", new Vector2(0.28f, 0.9f));
+        stoff.SetShaderParameter("gemalt", LithiFelsen);
+        stoff.SetShaderParameter("s7_auftrag", LithiFelsen ? new Vector2(0.15f, 0.62f) : new Vector2(0.28f, 0.9f));
         stoff.SetShaderParameter("felsrauheit", quelle.Roughness);
+        if (LithiFelsen) stoff.SetShaderParameter("felsspiegelung", 0f);
         stoff.SetShaderParameter("steinhoehe", netz.GetAabb().Size.Y);
         stoff.SetShaderParameter("texturen", _bodenTexturen);
         return stoff;
@@ -245,6 +275,20 @@ public partial class Stadtansicht
         FelsGelaendeNachziehen(); // das Gelände unter den Felsen für den Fuß im Shader (Stadtansicht.Felsgelaende.cs)
         if (!_felsZellenNeu) return;
         _felsZellenNeu = false;
+        // Auch beim Auflösen und Wiederherstellen eines Stempels über Zellgrenzen hinweg.
+        if (LithiFelsen && _entwurf is not null)
+        {
+            var liste = _entwurf.Felsen;
+            for (var i = 0; i < liste.Count; i++)
+            {
+                var f = liste[i];
+                if (f.Form is not ("rippe" or "schuttkegel") || !_felsBilder.TryGetValue(f, out var bild)) continue;
+                var teil = FelsStempelteil(liste, i, static s => s.Form);
+                if (bild.Stempelteil == teil) continue;
+                _felsBilder[f] = bild with { Stempelteil = teil };
+                _felsZellen[_felsZelleVon[f]].Neu = true;
+            }
+        }
         foreach (var (ort, zelle) in _felsZellen.ToList())
         {
             if (!zelle.Neu) continue;
@@ -258,17 +302,17 @@ public partial class Stadtansicht
     /// <summary>Eine Zelle neu: je Form und Gesteinsart ein MultiMesh in der Stufe, die zuletzt galt (die nächste Prüfung stellt sie richtig).</summary>
     private void FelsZelleBauen(Felszelle zelle)
     {
-        foreach (var (teil, _, _, _) in zelle.Teile) teil.QueueFree();
+        foreach (var (teil, _, _, _, _) in zelle.Teile) teil.QueueFree();
         zelle.Teile.Clear();
         zelle.Neu = false;
         if (zelle.Stuecke.Count == 0) return;
         var stufe = zelle.Stufe < 0 ? 1 : zelle.Stufe;
-        var gruppen = new List<((string Form, string Gestein) Art, List<object> Stuecke)>();
+        var gruppen = new List<((string Form, string Gestein, int Stempelteil) Art, List<object> Stuecke)>();
         var summe = Vector3.Zero;
         foreach (var s in zelle.Stuecke)
         {
             var b = _felsBilder[s];
-            var art = (b.Form, b.Gestein);
+            var art = (b.Form, b.Gestein, b.Stempelteil);
             var gruppe = gruppen.FindIndex(g => g.Art == art);
             if (gruppe < 0) gruppen.Add((art, new List<object> { s }));
             else gruppen[gruppe].Stuecke.Add(s);
@@ -301,11 +345,11 @@ public partial class Stadtansicht
                 Visible = stufe < 2,
             };
             zelle.Knoten.AddChild(teil);
-            zelle.Teile.Add((teil, Felsboden.Schuttform, gestein, true));
+            zelle.Teile.Add((teil, Felsboden.Schuttform, gestein, true, 0));
         }
-        foreach (var ((form, gestein), stuecke) in gruppen)
+        foreach (var ((form, gestein, stempelteil), stuecke) in gruppen)
         {
-            if (FelsNetz(form, stufe) is not { } netz) continue;
+            if (FelsNetz(form, stufe, stempelteil) is not { } netz) continue;
             var vielfach = new MultiMesh
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = netz, InstanceCount = stuecke.Count,
@@ -326,7 +370,7 @@ public partial class Stadtansicht
                 CastShadow = stufe <= FelsSchattenBisStufe ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
             };
             zelle.Knoten.AddChild(teil);
-            zelle.Teile.Add((teil, form, gestein, false));
+            zelle.Teile.Add((teil, form, gestein, false, stempelteil));
         }
         zelle.Mitte = summe / Math.Max(1, zelle.Stuecke.Count);
     }
@@ -358,9 +402,9 @@ public partial class Stadtansicht
             if (stufe == zelle.Stufe) continue;
             zelle.Stufe = stufe;
             var schatten = stufe <= FelsSchattenBisStufe ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
-            foreach (var (teil, form, gestein, schutt) in zelle.Teile)
+            foreach (var (teil, form, gestein, schutt, stempelteil) in zelle.Teile)
             {
-                if (FelsNetz(form, stufe) is { } netz)
+                if (FelsNetz(form, stufe, stempelteil) is { } netz)
                 {
                     teil.Multimesh.Mesh = netz;
                     teil.MaterialOverride = FelsStoff(gestein, form, netz);
@@ -391,7 +435,8 @@ public partial class Stadtansicht
             var gestein = Felsformen.IstGestein(s.Gestein) ? s.Gestein! : grund;
             FelsSetzen(i, new Felsbild(s.Form, gestein, p[0], p[1], s.Drehung, s.Massstab, s.Neigung, s.Einsinken,
                 s.Kippen is { Length: 2 } k ? k[0] : 0, s.Kippen is { Length: 2 } k2 ? k2[1] : 0,
-                s.Achsen is { Length: 3 } a ? a[0] : 1, s.Achsen is { Length: 3 } a2 ? a2[1] : 1, s.Achsen is { Length: 3 } a3 ? a3[2] : 1, s.Versatz));
+                s.Achsen is { Length: 3 } a ? a[0] : 1, s.Achsen is { Length: 3 } a2 ? a2[1] : 1, s.Achsen is { Length: 3 } a3 ? a3[2] : 1, s.Versatz,
+                FelsStempelteil(stuecke, i, static x => x?.Form)));
         }
         FelsenNachziehen();
     }

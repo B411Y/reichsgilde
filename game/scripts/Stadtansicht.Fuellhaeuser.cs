@@ -17,7 +17,7 @@ namespace Reichsgilde;
 ///
 /// Fenster: Stufe 0 und 1 tragen das Material „Fenster“ der Wohnhäuser (Nachtlicht, <see cref="FensterStoff"/>). Brand und Ruß wie bei jedem Modell
 /// (<see cref="ModellEinsetzen"/>: Dachmaterial „Stroh“ bzw. „Dachziegel“ im Ruß, Fenster und Dach für die Flammen); Schornsteine rauchen über „Anker_Schornstein“.
-/// Der Boden-AO (zweite UV-Ebene) steht in einer eigenen PNG je Haus. Türen: alle Knoten „Anker_Tuer…“ (<see cref="Fuellhaus.Tueren"/>); die Häuser sind nicht
+/// Der Boden-AO (zweite UV-Ebene) liegt im gemeinsamen Atlas feld_ao.png. Türen: Paare aus Schwelle und Vorplatz (<see cref="Fuellhaus.Tueren"/>); die Häuser sind nicht
 /// betretbar (keine Klickfläche, kein Platz im Kern, kein Weg zur Tür). Schnee im Winter: alle Flächen außer „Fenster“ tragen <c>fuellhaus.gdshader</c> (<see cref="FuellStoffBauen"/>: Albedo, AO auf UV2, Wetter der Zeilenhäuser).
 /// Startoptionen: <c>--fuelltest=1</c> (jede Kulisse ein Füllhaus, zum Messen), <c>--fuellhaeuser=0</c> (keine Füllhäuser), <c>--brand=fuellhaus</c> (das erste brennt).
 /// </summary>
@@ -31,8 +31,75 @@ public partial class Stadtansicht
     /// <summary>Ego- und freie Kamera: bis so viele Meter Abstand die Stufe 0, danach bis <see cref="ZeilenFernAbstand"/> die Stufe 1, dann Stufe 2.</summary>
     private const float FuellNah = 60f;
 
-    /// <summary>Ein Füllhaus: Knoten, die drei Stufen und die Türen (beliebig viele „Anker_Tuer…“, später Mietshaus-Reihen).</summary>
-    private sealed record Fuellhaus(Node3D Wurzel, Node3D Stufe0, Node3D? Stufe1, Node3D? Stufe2, IReadOnlyList<Node3D> Tueren);
+    private sealed record FuellEingang(Node3D Schwelle, Node3D Vorplatz, Vector3 AussenLokal);
+    private sealed record Fuellhaus(Node3D Wurzel, Node3D Stufe0, Node3D? Stufe1, Node3D? Stufe2, IReadOnlyList<FuellEingang> Tueren);
+
+    // Beide Knoten liegen im selben Modellrahmen. Die 2 cm Höhe des Vorplatzes
+    // bleiben bei der Bestimmung der Straßenrichtung außer Betracht.
+    private static List<FuellEingang> FuellEingaenge(Node3D wurzel, string modul)
+    {
+        const string prefix = "Anker_Tuer";
+        var liste = new List<FuellEingang>();
+        foreach (var a in wurzel.FindChildren(prefix + "*", nameof(Node3D), true, false).OfType<Node3D>())
+        {
+            var suffix = a.Name.ToString()[prefix.Length..];
+            var name = "Tuer_" + modul[2..] + suffix;
+            var schwelle = a.GetParent().GetNodeOrNull<Node3D>(name);
+            if (schwelle is null)
+            {
+                GD.PushWarning($"[fuellhaus] {name} fehlt zu {a.Name}");
+                continue;
+            }
+            var richtung = a.Position - schwelle.Position;
+            richtung.Y = 0;
+            if (richtung.IsZeroApprox())
+            {
+                GD.PushWarning($"[fuellhaus] {name} ohne Außenrichtung");
+                continue;
+            }
+            liste.Add(new FuellEingang(schwelle, a, richtung.Normalized()));
+        }
+        if (liste.Count == 0) GD.PushWarning($"[fuellhaus] {modul} ohne gültigen Hauseingang");
+        return liste;
+    }
+
+    // Eine Variante pro tatsächlich benutzter Kombination. Keine Veränderung
+    // der geteilten GLB und keine zusätzlichen Materialgruppen.
+    private readonly Dictionary<(Mesh, Traufprofil), ArrayMesh> _fuellTraufen = new();
+
+    private void FuellTraufe(Node3D wurzel, Traufprofil profil)
+    {
+        if (profil.Seiten == default) return;
+        foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            if (teil.Mesh is not ArrayMesh quelle) continue;
+            if (!_fuellTraufen.TryGetValue((quelle, profil), out var ziel))
+            {
+                ziel = new ArrayMesh { ResourceName = quelle.ResourceName };
+                for (int i = 0; i < quelle.GetSurfaceCount(); i++)
+                {
+                    var daten = quelle.SurfaceGetArrays(i);
+                    var stoff = quelle.SurfaceGetMaterial(i);
+                    if (stoff?.ResourceName is "Stroh" or "Dachziegel")
+                    {
+                        var ecken = daten[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+                        for (int j = 0; j < ecken.Length; j++) ecken[j] = profil.Punkt(ecken[j]);
+                        daten[(int)Mesh.ArrayType.Vertex] = ecken;
+                    }
+                    ziel.AddSurfaceFromArrays(quelle.SurfaceGetPrimitiveType(i), daten);
+                    ziel.SurfaceSetMaterial(i, stoff);
+                    ziel.SurfaceSetName(i, quelle.SurfaceGetName(i));
+                }
+                _fuellTraufen[(quelle, profil)] = ziel;
+            }
+            // ModellEinsetzen kann das Nachtlicht der Fenster schon gebunden haben.
+            var stoffe = new Material?[quelle.GetSurfaceCount()];
+            for (int i = 0; i < stoffe.Length; i++) stoffe[i] = teil.GetSurfaceOverrideMaterial(i);
+            teil.Mesh = ziel;
+            for (int i = 0; i < stoffe.Length; i++)
+                if (stoffe[i] is { } stoff) teil.SetSurfaceOverrideMaterial(i, stoff);
+        }
+    }
 
     private readonly Dictionary<string, List<Fuellhaus>> _fuellhaeuser = new();
     private readonly Dictionary<(string, string), ShaderMaterial> _fuellStoffe = new();
@@ -74,18 +141,21 @@ public partial class Stadtansicht
         var datei = FuellOrdner + art.Datei;
         var stufe0 = ModellEinsetzen(datei + "_lod0", wurzel, Vector3.Zero, new ModellZustand(), kennung);
         if (stufe0 is null) { GD.PushWarning($"[fuellhaus] {datei}_lod0 fehlt"); return; }
+        var profil = new Traufprofil(art.Breite, eckL ? art.Breite : Zeilenplan.Tiefe, Traufen(h));
+        FuellTraufe(stufe0.Wurzel, profil);
         FuellStoffeSetzen(stufe0.Wurzel, datei + "_lod0", false);
         Node3D? Leicht(int stufe, bool fenster)
         {
             if (Modell($"{datei}_lod{stufe}")?.Instantiate<Node3D>() is not { } n) return null;
             n.Name = "Stufe" + stufe;
             wurzel.AddChild(n);
+            FuellTraufe(n, profil);
             FuellStoffeSetzen(n, $"{datei}_lod{stufe}", fenster);
             return n;
         }
         var stufe1 = Leicht(1, true);
         var stufe2 = Leicht(2, false);
-        var tueren = stufe0.Wurzel.FindChildren("Anker_Tuer*", nameof(Node3D), true, false).OfType<Node3D>().ToList();
+        var tueren = FuellEingaenge(stufe0.Wurzel, art.Modul);
         if (!_fuellhaeuser.TryGetValue(abschnitt, out var liste)) _fuellhaeuser[abschnitt] = liste = new List<Fuellhaus>();
         liste.Add(new Fuellhaus(wurzel, stufe0.Wurzel, stufe1, stufe2, tueren));
         _fuellStufe = -1; // im nächsten Bild für das neue Haus setzen
@@ -207,7 +277,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Gibt den Flächen mit Textur (Wand, Dach) den Boden-AO aus der PNG neben dem Modell (zweite UV-Ebene), je Datei einmal; das Material „Fenster“ bekommt
+    /// Bindet die gemeinsamen Farbtexturen und den AO-Atlas auf UV2 in Stufe 0 und 1. Das Material „Fenster“ bekommt
     /// auf Wunsch (<paramref name="fenster"/>, Stufe 1) das Nachtlicht der Wohnhäuser (Stufe 0 macht <see cref="ModellEinsetzen"/> selbst).
     /// </summary>
     private void FuellStoffeSetzen(Node3D wurzel, string datei, bool fenster)
@@ -225,13 +295,11 @@ public partial class Stadtansicht
                 }
                 if (!_fuellStoffe.TryGetValue((datei, stoff.ResourceName), out var mit))
                 {
-                    var pfad = $"res://assets/modelle/{datei}_ao.png";
-                    var ao = ResourceLoader.Exists(pfad) ? GD.Load<Texture2D>(pfad) : null;
+                    var ao = datei.EndsWith("_lod2", System.StringComparison.Ordinal)
+                        ? null : GD.Load<Texture2D>("res://assets/modelle/gebaeude/fuellhaus/feld_ao.png");
                     mit = FuellStoffBauen(stoff, ao);
                     if (stoff.ResourceName is "Stroh" or "Dachziegel")
                         mit.SetShaderParameter("s7_traufe", S7Traufhoehe(netz.SurfaceGetArrays(i)));
-                    else if (stoff.ResourceName.StartsWith("Fuellhaus_") && stoff.AlbedoTexture is not null)
-                        S7Ziegelstoesse(mit, netz, i);
                     _fuellStoffe[(datei, stoff.ResourceName)] = mit;
                 }
                 if (teil.GetSurfaceOverrideMaterial(i) is null) teil.SetSurfaceOverrideMaterial(i, mit);
@@ -240,76 +308,6 @@ public partial class Stadtansicht
     }
 
     private static Shader? _fuellShader;
-
-    // Bei den modellierten Ziegeln liegen die steilen Stöße im Wandmaterial. Über die räumlich
-    // benachbarten Dachecken erhalten sie die Neigung der Deckung. Einmal je Modell und Stufe.
-    private static void S7Ziegelstoesse(ShaderMaterial stoff, Mesh netz, int wand)
-    {
-        var dach = Enumerable.Range(0, netz.GetSurfaceCount())
-            .FirstOrDefault(i => netz.SurfaceGetMaterial(i)?.ResourceName == "Dachziegel", -1);
-        if (dach < 0) return;
-        var felder = netz.SurfaceGetArrays(dach);
-        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-        var indizes = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
-        var normalen = new Vector3[ecken.Length];
-        for (var i = 0; i + 2 < indizes.Length; i += 3)
-        {
-            var a = indizes[i];
-            var b = indizes[i + 1];
-            var c = indizes[i + 2];
-            var n = (ecken[c] - ecken[a]).Cross(ecken[b] - ecken[a]);
-            if (n.Y <= 0f) continue;
-            normalen[a] += n;
-            normalen[b] += n;
-            normalen[c] += n;
-        }
-
-        // Bis zu 16 cm überbrücken, auch an vereinfachten Kanten der Fernstufe.
-        const float radius = 0.16f;
-        static Vector3I Zelle(Vector3 p) => (Vector3I)(p / radius).Floor();
-        var raster = new Dictionary<Vector3I, List<int>>();
-        for (var i = 0; i < ecken.Length; i++)
-        {
-            if (normalen[i].Y <= 0f) continue;
-            var z = Zelle(ecken[i]);
-            if (!raster.TryGetValue(z, out var liste)) raster[z] = liste = new();
-            liste.Add(i);
-        }
-        var punkte = netz.SurfaceGetArrays(wand)[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-        const int breite = 256;
-        using var bild = Image.CreateEmpty(breite, (punkte.Length + breite - 1) / breite, false, Image.Format.Rgba8);
-        bild.Fill(new Color(0, 0, 0, 0));
-        var hatGemeinsameEcke = false;
-        for (var i = 0; i < punkte.Length; i++)
-        {
-            var p = punkte[i];
-            var zelle = Zelle(p);
-            var abstand = radius * radius;
-            var nah = -1;
-            for (var x = -1; x <= 1; x++)
-            for (var y = -1; y <= 1; y++)
-            for (var z = -1; z <= 1; z++)
-            {
-                if (!raster.TryGetValue(zelle + new Vector3I(x, y, z), out var liste)) continue;
-                foreach (var j in liste)
-                {
-                    var d = p.DistanceSquaredTo(ecken[j]);
-                    if (d >= abstand) continue;
-                    abstand = d;
-                    nah = j;
-                }
-            }
-            if (nah < 0) continue;
-            var n = normalen[nah].Normalized() * 0.5f + Vector3.One * 0.5f;
-            bild.SetPixel(i % breite, i / breite, new Color(n.X, n.Y, n.Z, 1));
-            // Durch getrennte Kompression der Flächen schwanken gleiche Positionen um Bruchteile eines Millimeters.
-            if (abstand < 0.002f * 0.002f) hatGemeinsameEcke = true;
-        }
-        if (!hatGemeinsameEcke) return;
-        stoff.SetShaderParameter("s7_stoesse", ImageTexture.CreateFromImage(bild));
-        stoff.SetShaderParameter("s7_hat_stoesse", true);
-        stoff.SetShaderParameter("s7_traufe", S7Traufhoehe(felder));
-    }
 
     /// <summary>Ist das Material eines der Füllhaus-Shader-Materialien (<c>fuellhaus.gdshader</c>)?</summary>
     private static bool FuellIstStoff(ShaderMaterial stoff) => _fuellShader is not null && stoff.Shader == _fuellShader;
@@ -322,11 +320,21 @@ public partial class Stadtansicht
     {
         _fuellShader ??= GD.Load<Shader>("res://assets/shader/fuellhaus.gdshader");
         var stoff = new ShaderMaterial { ResourceName = vorlage.ResourceName, Shader = _fuellShader };
-        if (vorlage.AlbedoTexture is { } tex) stoff.SetShaderParameter("albedo_tex", tex);
-        stoff.SetShaderParameter("albedo_farbe", vorlage.AlbedoTexture is null ? vorlage.AlbedoColor : Colors.White);
+        if (ao is not null)
+        {
+            var pfad = vorlage.ResourceName == "Stroh"
+                ? "res://assets/texturen/neubau/strohdach_cc0_albedo.png"
+                : "res://assets/texturen/neubau/trim_s2_albedo.png";
+            stoff.SetShaderParameter("albedo_tex", GD.Load<Texture2D>(pfad));
+            if (vorlage.ResourceName != "Stroh")
+                stoff.SetShaderParameter("relief_tex", GD.Load<Texture2D>("res://assets/texturen/neubau/trim_s2_normal.png"));
+        }
+        stoff.SetShaderParameter("albedo_farbe", ao is null ? vorlage.AlbedoColor : Colors.White);
         stoff.SetShaderParameter("rauheit", vorlage.Roughness);
-        stoff.SetShaderParameter("s7_dach", vorlage.ResourceName is "Stroh" or "Dachziegel");
+        // Nur das Reet der beiden texturierten Stufen trägt den Halmrand und die Bündeltönung.
+        stoff.SetShaderParameter("halmsaum", vorlage.ResourceName == "Stroh" && ao is not null);
         stoff.SetShaderParameter("stroh_dach", vorlage.ResourceName == "Stroh" ? 1f : 0f);
+        stoff.SetShaderParameter("ziegel_dach", vorlage.ResourceName == "Dachziegel");
         if (ao is not null)
         {
             stoff.SetShaderParameter("ao_tex", ao);
