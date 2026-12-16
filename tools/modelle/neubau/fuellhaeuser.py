@@ -678,7 +678,7 @@ def anschluesse(modul, lod, stoff, attrs, loops, atlas):
         kontakt((y.max(1) > 4.81) & (n[:, 1] >= 0) & (attrs['TEXCOORD_0'][ind, 1].max(1) <= .251), 128)
     if stoff != 'Fuellhaus_' + modul:
         return loops
-    if modul == 't6_ziegel':
+    if modul in ('t6_ziegel', 'g4_stroh'):
         # Die Schwelle teilt sich bisher die Ebene mit der Bodenplatte.
         # Vorn bündig lassen, zum Türblatt hin um zwei Zentimeter ansteigen.
         schwelle = (y.max(1) < .001) & (n[:, 1] > .99) & (np.ptp(x, axis=1) > .8)
@@ -691,16 +691,28 @@ def anschluesse(modul, lod, stoff, attrs, loops, atlas):
         attrs['POSITION'][ids, 1] = (pos[:, 2].max() - pos[:, 2]) * steigung
         attrs['NORMAL'][ids] = np.array([0., 1., steigung]) / math.hypot(1., steigung)
         kontakt(schwelle, 130)
-    if lod == 0 and modul in ('g4_stroh', 'g8_ziegel'):
-        # Giebel und Flanke treffen sich an der rechten vorderen Hausecke.
-        # Jeweils die 5 cm tiefe Stirn liegt vollständig im Nachbarholz.
+    if lod == 0 and modul in ('g4_stroh', 'g8_ziegel', 't6_ziegel'):
+        # Die 5 cm tiefen Stirnen liegen auf Eckständer, Rähm und
+        # Fußholz der Nachbarwand. Nur diese Flächen auslassen.
         hoch = np.ptp(y, axis=1) > 2
         vorn = (n[:, 2] > .99) & hoch
-        rechts = (n[:, 0] > .99) & hoch
-        ecke = (x.max(1) > x[vorn].max() - .001) & (z.max(1) > z[vorn].max() - .001)
-        stirn = ecke & ((vorn & (np.ptp(x, axis=1) < .051)) | (rechts & (np.ptp(z, axis=1) < .051)))
-        assert stirn.sum() == 4
-        kontakt(ecke & (vorn | rechts) & ~stirn, 100)
+        stirn = np.zeros(len(ind), dtype=bool)
+        for seite in ((1, -1) if modul == 'g4_stroh' else (1,)):
+            flanke = (seite * n[:, 0] > .99) & hoch
+            quer = seite * x
+            ecke = (quer.max(1) > quer[vorn].max() - .001) & (z.max(1) > z[vorn].max() - .001)
+            doppelt = ecke & ((vorn & (np.ptp(x, axis=1) < .051)) | (flanke & (np.ptp(z, axis=1) < .051)))
+            assert doppelt.sum() == 4
+            kontakt(ecke & (vorn | flanke) & ~doppelt, 100)
+            stirn |= doppelt
+            if modul in ('g4_stroh', 't6_ziegel'):
+                fuss = ecke & np.isclose(y.min(1), .45) & np.isclose(y.max(1), .63)
+                front = fuss & (n[:, 2] > .99)
+                seitenwand = fuss & (seite * n[:, 0] > .99)
+                ende = (front & (np.ptp(x, axis=1) < .051)) | (seitenwand & (np.ptp(z, axis=1) < .051))
+                assert ende.sum() == 4
+                kontakt((front | seitenwand) & ~ende, 80)
+                stirn |= ende
         if modul == 'g4_stroh':
             # Obere Schmalseite der ersten Strebe unter dem Halmsaum.
             strebe = (x.min(1) > x[vorn].max() - .06) & (z.min(1) > -1.05) & (y.min(1) > 2.5)
