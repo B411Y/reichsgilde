@@ -55,7 +55,7 @@ class Haus:
 
     def etagen(self):
         S = self.S
-        return [("eg", ZB, S["z_eg_decke"]), ("og1", S["z_og1"], S["z_og1_decke"]), ("og2", S["z_og2"], S["z_og2_decke"])]
+        return [("eg", ZB, S["z_eg_decke"]), ("og1", S["z_og1"], S["z_og1_decke"])]
 
     # -- Fensterplan ------------------------------------------------------------------------------------------------------------------
     def plan(self):
@@ -70,16 +70,14 @@ class Haus:
         for g, zb, _ in self.etagen()[1:]:
             for art, x in S["achsen"]: f("vorn", art, x, zb + fz[0], zb + fz[1])
         b = self.x1 - self.x0
-        vorn1, rechts1 = M.modul_fenster_welt(self.stufe, 1)
-        vorn2, rechts2 = M.modul_fenster_welt(self.stufe, 2)
+        _, rechts1 = M.modul_fenster_welt(self.stufe, 1)
         t0 = self.y0
         for g, zb, _ in self.etagen():
             z = eg_z if g == "eg" else (zb + fz[0], zb + fz[1])
             for y in S["links_y"][g]: f("links", "einzel", y, *z)
             for y in S["rechts_y"][g]: f("rechts", "einzel", y, *z)
-        for g, r in (("og1", rechts1), ("og2", rechts2)):
-            (a, bb), (z0, z1) = r
-            self.fenster.append(("rechts", Fenster(W["rechts"], [(a - t0, bb - t0)], z0, z1)))
+        (a, bb), (z0, z1) = rechts1
+        self.fenster.append(("rechts", Fenster(W["rechts"], [(a - t0, bb - t0)], z0, z1)))
         xs = [self.x0 + b * q for q in (0.25, 0.55, 0.80)]
         for g, zb, _ in self.etagen():
             z = eg_z if g == "eg" else (zb + fz[0], zb + fz[1])
@@ -283,7 +281,7 @@ class Haus:
         yi, ya = self.y0 - 0.30, self.y0 - 1.10
         xs = (self.x0 - 0.1, (self.x0 + self.x1) / 2, self.x1 + 0.1)
         hoch = S["traufe"] + 0.5
-        eb = (S["z_eg_decke"] + 0.20, S["z_og1_decke"] + 0.25, S["z_og2_decke"] + 0.20)
+        eb = (S["z_eg_decke"] + 0.20, S["z_og1_decke"] + 0.25)
         for x in xs:
             g.stab("Fachwerk", (x, yi, 0), (x, yi, hoch), 0.09, "balken_a")
             g.stab("Fachwerk", (x, ya, 0), (x, ya, hoch + 0.7), 0.09, "balken_a")

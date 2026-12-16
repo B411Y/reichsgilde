@@ -15,7 +15,7 @@ stehen weder leer noch werden sie ausgebaut. Tür und Fensterkreuze tragen „Ha
 das Spiel kann sie je Haus umfärben.
 
 Aufbau wie bisher im Spiel (Stein, Giebel zur Gasse, Erker), Blender: Z oben, Gasse bei -Y:
-    Haus 7,1 × 7,4 m (mit Dachüberstand im 8-m-Raster), drei Geschosse, Front bei y = -3 (2 m Vorplatz), steiles Dach mit dem Giebel
+    Haus 7,1 × 7,4 m (mit Dachüberstand im 8-m-Raster), zwei Geschosse, Front bei y = -3 (2 m Vorplatz), steiles Dach mit dem Giebel
     zur Gasse, Rundbogentür mit Stufen links, Steinfenster mit Kreuzstock.
 """
 
@@ -42,9 +42,9 @@ HX, VORN, HINTEN = 3.55, -3.0, 4.4
 TIEF = HINTEN - VORN
 Y_MITTE = (VORN + HINTEN) / 2
 Z_SOCKEL = 0.45
-GESCHOSSE = (3.1, 2.7, 2.5)
+GESCHOSSE = (3.1, 2.7)
 H_WAND = sum(GESCHOSSE)
-Z_TRAUFE = Z_SOCKEL + H_WAND               # 8,75
+Z_TRAUFE = Z_SOCKEL + H_WAND               # 6,25
 Z_GESIMS = 0.22
 NEIGUNG = 56
 TUER_U = -1.6                              # Tür links der Mitte, in allen Varianten gleich (Anker)
@@ -70,10 +70,10 @@ def bauen():
 
 def haus(netz, st, v):
     stein = st[v["stein"]]
-    v1, v2 = GESCHOSSE[0], GESCHOSSE[0] + GESCHOSSE[1]
+    v1 = GESCHOSSE[0]
     netz.quader((0, Y_MITTE, Z_SOCKEL / 2), (2 * HX + 0.12, TIEF + 0.12, Z_SOCKEL), st["Bruchstein dunkel"])
     netz.quader((0, Y_MITTE, Z_SOCKEL + H_WAND / 2), (2 * HX, TIEF, H_WAND), stein, ohne=("+z",))
-    for z, h, vor in ((Z_SOCKEL - 0.05, 0.1, 0.08), (Z_SOCKEL + v1, 0.15, 0.06), (Z_SOCKEL + v2, 0.15, 0.06),
+    for z, h, vor in ((Z_SOCKEL - 0.05, 0.1, 0.08), (Z_SOCKEL + v1, 0.15, 0.06),
                       (Z_TRAUFE, Z_GESIMS, 0.11)):
         bs.gesims(netz, st, -HX, HX, VORN, HINTEN, z, hoehe=h, vor=vor)
     for sx in (-1, 1):
@@ -89,7 +89,6 @@ def haus(netz, st, v):
     F = "fenster"
     eg = dict(v=1.0, b=0.9, h=1.35)
     og1 = dict(v=v1 + 0.6, b=0.9, h=1.5)
-    og2 = dict(v=v2 + 0.5, b=0.85, h=1.25)
     leer = []
 
     def fenster(M, liste, verdachung=False):
@@ -107,7 +106,6 @@ def haus(netz, st, v):
     else:
         oben = (0.4, 2.3)
     fenster(M_vorn, [Oeffnung(F, u, **og1) for u in oben], verdachung=True)
-    fenster(M_vorn, [Oeffnung(F, u, **og2) for u in oben])
     tuer = Oeffnung("tuer", TUER_U, 0.0, 1.25, 2.6)
     bs.portal(netz, M_vorn, tuer, st)
     for k, (tiefe, hoehe) in enumerate(((0.75, 0.15), (0.45, 0.29), (0.2, 0.43))):
@@ -116,10 +114,8 @@ def haus(netz, st, v):
     for M in (M_r, M_l):
         fenster(M, [Oeffnung(F, u, **eg) for u in (-1.8, 1.8)])
         fenster(M, [Oeffnung(F, u, **og1) for u in (-1.8, 1.8)], verdachung=True)
-        fenster(M, [Oeffnung(F, u, **og2) for u in (-1.8, 1.8)])
     fenster(M_hinten, [Oeffnung(F, u, **eg) for u in (-1.8,)])
     fenster(M_hinten, [Oeffnung(F, u, **og1) for u in (-1.8, 1.8)], verdachung=True)
-    fenster(M_hinten, [Oeffnung(F, u, **og2) for u in (-1.8, 1.8)])
     hinten = Oeffnung("tuer", 1.6, 0.0, 1.0, 2.1)
     bs.tuer(netz, M_hinten, hinten, st)
     netz.quader((1.6, -0.03, 2.2), (1.35, 0.1, 0.2), st["Sandstein"], M_hinten, ohne=("+y",))
@@ -130,7 +126,7 @@ def haus(netz, st, v):
                          ortgang=-0.22, enden=v["stein"], first_dicke=0.2,
                          matrix=drehung, **v["dach"])
     z_dach0 = Z_GESIMS + dach["dicke"] / math.cos(math.radians(NEIGUNG))
-    giebelfenster = [Oeffnung(F, u, 0.8, 0.75, 1.15) for u in (-1.2, 1.2)] + [Oeffnung(F, 0.0, 2.9, 0.6, 0.95)]
+    giebelfenster = [Oeffnung(F, u, 0.8, 0.75, 1.15) for u in (-1.2, 1.2)]
     for y, seite in ((VORN, "vorne"), (HINTEN, "hinten")):
         M = bs.wandmatrix((0, y, Z_TRAUFE), seite)
         if v["giebel"] == "treppe":
@@ -145,33 +141,33 @@ def haus(netz, st, v):
     netz.quader((xs, ys, z_dach + hoehe + 0.06), (0.82, 0.82, 0.12), st["Sandstein"])
 
     if erker == "mitte":
-        kastenerker(netz, st, leer, 0.0, 1.0, Z_SOCKEL + v1 + 0.15, Z_SOCKEL + v2 + 2.15, v["stein"], v["dach"])
+        kastenerker(netz, st, leer, 0.0, 1.0, Z_SOCKEL + v1 + 0.15, Z_TRAUFE - 0.25, v["stein"], v["dach"])
     elif erker == "tuer":
-        kastenerker(netz, st, leer, TUER_U, 0.85, Z_SOCKEL + v1 + 0.15, Z_SOCKEL + v2 + 2.15, v["stein"], v["dach"])
+        kastenerker(netz, st, leer, TUER_U, 0.85, Z_SOCKEL + v1 + 0.15, Z_TRAUFE - 0.25, v["stein"], v["dach"])
     else:
         eckerker(netz, st, leer, v["stein"])
 
 
 def kastenerker(netz, st, leer, u, halb, z0, z1, stoff, dach, tief=0.6):
-    """Rechteckiger Erker vor der Gassenseite über zwei Geschosse: Steinkörper auf zwei Kragsteinen,
+    """Rechteckiger Erker vor der Gassenseite im Obergeschoss: Steinkörper auf zwei Kragsteinen,
     Fenster vorn und an den Seiten, Gesimse, oben ein kleines Pultdach."""
     y0 = VORN - tief
     netz.quader((u, VORN - tief / 2, (z0 + z1) / 2), (2 * halb, tief, z1 - z0), st[stoff], ohne=("+y",))
     for sx in (-1, 1):
         for k, (b, t, h) in enumerate(((0.4, 0.52, 0.15), (0.32, 0.36, 0.15), (0.24, 0.2, 0.15))):
             netz.quader((u + sx * (halb - 0.24), VORN - t / 2, z0 - 0.095 - 0.15 * k), (b, t, h), st["Sandstein"], ohne=("+y",))
-    for z, h, vor in ((z0, 0.12, 0.05), (Z_SOCKEL + GESCHOSSE[0] + GESCHOSSE[1], 0.12, 0.05), (z1 - 0.16, 0.16, 0.08)):
+    for z, h, vor in ((z0, 0.12, 0.05), (z1 - 0.16, 0.16, 0.08)):
         netz.quader((u, VORN - (tief + vor) / 2, z + h / 2 - 0.02), (2 * halb + 2 * vor, tief + vor, h), st["Sandstein"],
                     ohne=("+y",))
     M_v = bs.wandmatrix((u, y0, Z_SOCKEL), "vorne")
     M_r = bs.wandmatrix((u + halb, VORN - tief / 2, Z_SOCKEL), "rechts")
     M_l = bs.wandmatrix((u - halb, VORN - tief / 2, Z_SOCKEL), "links")
-    v1, v2 = GESCHOSSE[0], GESCHOSSE[0] + GESCHOSSE[1]
-    for v, h in ((v1 + 0.65, 1.4), (v2 + 0.45, 1.2)):
-        for M, o in [(M_v, Oeffnung("fenster", 0.0, v, 2 * halb - 0.65, h))] + [(M, Oeffnung("fenster", 0.0, v, 0.3, h))
-                                                                                for M in (M_r, M_l)]:
-            bs.gewaende(netz, M, o, st, kreuz=o.b > 0.5)
-            leer.append((M, o))
+    v1 = GESCHOSSE[0]
+    v, h = v1 + 0.65, 1.4
+    for M, o in [(M_v, Oeffnung("fenster", 0.0, v, 2 * halb - 0.65, h))] + [(M, Oeffnung("fenster", 0.0, v, 0.3, h))
+                                                                            for M in (M_r, M_l)]:
+        bs.gewaende(netz, M, o, st, kreuz=o.b > 0.5)
+        leer.append((M, o))
     hoch, tief_z = z1 + 0.7, z1 + 0.05
     profil = [(VORN + 0.01, hoch), (y0 - 0.15, tief_z), (y0 - 0.15, tief_z + 0.11), (VORN + 0.01, hoch + 0.11)]
     netz.prisma(profil, u - halb - 0.18, u + halb + 0.18, st[dach["deckung"]], m_enden=st[dach["kante"]])
@@ -188,11 +184,11 @@ def eckerker(netz, st, leer, stoff):
     for k in range(3):
         b = 2 * halb - 0.25 * (k + 1)
         netz.quader((m.x - 0.1 * (k + 1), m.y + 0.1 * (k + 1), z0 - 0.08 - 0.16 * k), (b, b, 0.16), st["Sandstein"])
-    for z, h, vor in ((z0, 0.12, 0.05), (Z_SOCKEL + GESCHOSSE[0] + GESCHOSSE[1] + 0.03, 0.12, 0.05), (z1 - 0.16, 0.16, 0.08)):
+    for z, h, vor in ((z0, 0.12, 0.05), (Z_TRAUFE + 0.03, 0.12, 0.05), (z1 - 0.16, 0.16, 0.08)):
         netz.quader((m.x, m.y, z + h / 2 - 0.02), (2 * halb + 2 * vor, 2 * halb + 2 * vor, h), st["Sandstein"])
-    v1, v2 = GESCHOSSE[0], GESCHOSSE[0] + GESCHOSSE[1]
+    v1 = GESCHOSSE[0]
     for M in (bs.wandmatrix((m.x, m.y - halb, Z_SOCKEL), "vorne"), bs.wandmatrix((m.x + halb, m.y, Z_SOCKEL), "rechts")):
-        for v, h in ((v1 + 0.6, 1.3), (v2 + 0.4, 1.15), (H_WAND + 0.25, 0.7)):
+        for v, h in ((v1 + 0.6, 1.3), (H_WAND + 0.25, 0.7)):
             o = Oeffnung("fenster", 0.0, v, 0.55, h)
             bs.gewaende(netz, M, o, st, kreuz=False)
             leer.append((M, o))

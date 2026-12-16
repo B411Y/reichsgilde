@@ -18,6 +18,9 @@ namespace Reichsgilde;
 /// </summary>
 public static class Fuellhaeuser
 {
+    /// <summary>Nur für schmale Kulissenreste in einer Zeile. Nimmt weder an der Modellwahl noch an der Paarbildung teil.</summary>
+    public static readonly Art Schmalhaus = new("f_g3_ziegel", 3f, false);
+
     /// <summary>Ein Füllhaus-Modell: Name der Datei (ohne Stufe), natürliche Breite (m), Tiefe 8 m wie alle Häuser.</summary>
     public sealed record Art(string Modul, float Breite, bool Stroh, string? DateiName = null)
     {
@@ -70,7 +73,8 @@ public static class Fuellhaeuser
     /// <summary>Ist das Modul ein Füllhaus (Name beginnt mit „f_“; die Zeilenmodule heißen „k_…“, „seite_…“)?</summary>
     public static bool Ist(string modul) => modul.StartsWith("f_", StringComparison.Ordinal);
 
-    public static Art? Von(string modul) => Array.Find(Alle, a => a.Modul == modul) ?? Array.Find(EckL, a => a.Modul == modul);
+    public static Art? Von(string modul) => modul == Schmalhaus.Modul ? Schmalhaus
+        : Array.Find(Alle, a => a.Modul == modul) ?? Array.Find(EckL, a => a.Modul == modul);
 
     /// <summary>Welche Häuser einer Zeile Füllhäuser sein wollen – die Rechnung steht im Kern (<see cref="Reichsgilde.Core.Bauen.Fuellhausplan.Bestimmen"/>).</summary>
     public static bool[] Bestimmen(IReadOnlyList<string> schluessel)

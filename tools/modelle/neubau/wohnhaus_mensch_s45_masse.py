@@ -28,9 +28,9 @@ STUFEN = {
     4: dict(
         name="Stadtpalais", platz=(12.0, 10.0), front=-3.0,
         x0=-5.2, x1=5.2, y0=-3.0, y1=4.0,                           # Hauskoerper 10,4 x 7,0
-        z_eg_decke=3.00, z_og1=3.15, z_og1_decke=5.55, z_og2=5.70, z_og2_decke=8.10, traufe=8.25,
+        z_eg_decke=3.00, z_og1=3.15, z_og1_decke=5.55, traufe=5.70, z_dg_decke=8.10,
         sockel=0.90, giebel_stufen=5, giebel_hoehe=0.675, dicke_vorn=0.36, dicke_hinten=0.30,
-        achsen=[("paar", -2.82), ("paar", -0.22), ("paar", 2.38), ("einzel", 3.95, ("og2",))],      # Fenster zur Gasse (x), Obergeschosse
+        achsen=[("paar", -2.82), ("paar", -0.22), ("paar", 2.38)],      # Fenster zur Gasse (x), Obergeschoss
         eg_fenster=[("paar", -2.00), ("paar", 2.38), ("einzel", 3.95)], portal=-3.80,
         stube=dict(x0=-4.98, x1=1.02, y0=-2.78, y1=2.22),               # 6,0 x 5,0 innen
         modul=dict(dx=3.00, dy=-0.40),                                   # Verschiebung des Raummoduls (Mittelpunkt x, Vorderkante)
@@ -39,7 +39,7 @@ STUFEN = {
     5: dict(
         name="Stadthof", platz=(16.0, 14.0), front=-5.0,
         x0=-0.4, x1=7.6, y0=-5.0, y1=3.0,                           # Haupthaus 8,0 x 8,0, RECHTS im Platz (Torbau und Hof links; Regel W4: Raummodule an freier Aussenwand)
-        z_eg_decke=2.60, z_og1=2.75, z_og1_decke=5.15, z_og2=5.30, z_og2_decke=7.70, traufe=7.85,
+        z_eg_decke=2.60, z_og1=2.75, z_og1_decke=5.15, traufe=5.30, z_dg_decke=7.70,
         sockel=0.90, giebel_stufen=6, giebel_hoehe=0.64, dicke_vorn=0.36, dicke_hinten=0.30,
         achsen=[("paar", 2.18), ("paar", 4.78)],
         eg_fenster=[("paar", 3.20), ("einzel", 4.90), ("einzel", 6.25)], portal=1.05,
@@ -100,9 +100,9 @@ def tan_dach(stufe):
 
 
 def modul_boden(stufe, geschoss):
-    """Fussbodenhoehe des Raummoduls im Geschoss 1 oder 2 (Obergeschoss)."""
+    """Fussbodenhoehe des Raummoduls im Obergeschoss (1) oder in der separaten Dachraumszene (2)."""
     S = STUFEN[stufe]
-    return S["z_og1"] if geschoss == 1 else S["z_og2"]
+    return S["z_og1"] if geschoss == 1 else S["traufe"]
 
 
 def modul_versatz(stufe, geschoss):
@@ -137,16 +137,16 @@ def soll_ist(stufe):
     for g in (1, 2):
         dx, dy, dz = modul_versatz(stufe, g)
         zb = modul_boden(stufe, g)
-        p(f"Raum Obergeschoss {g}: Modulboden", f(zb), f(MODUL_BODEN + dz), abs(MODUL_BODEN + dz - zb) < 1e-9)
+        p(f"Raum {'OG' if g == 1 else 'DG'}: Modulboden", f(zb), f(MODUL_BODEN + dz), abs(MODUL_BODEN + dz - zb) < 1e-9)
         decke = zb + MODUL_LICHT
-        grenze = S["z_og1_decke"] if g == 1 else S["z_og2_decke"]
-        p(f"Raum Obergeschoss {g}: Decke unter Balkenlage", f"<= {f(grenze)}", f(decke), decke <= grenze + 1e-6)
+        grenze = S["z_og1_decke"] if g == 1 else S["z_dg_decke"]
+        p(f"Raum {'OG' if g == 1 else 'DG'}: Decke unter Balkenlage", f"<= {f(grenze)}", f(decke), decke <= grenze + 1e-6)
         x1 = dx + MODUL_IX
-        p(f"Raum Obergeschoss {g}: rechtsbuendig an der Innenseite der rechten Wand", f(S["x1"] - T), f(x1), abs(x1 - (S["x1"] - T)) < 1e-6)
+        p(f"Raum {'OG' if g == 1 else 'DG'}: rechtsbuendig an der Innenseite der rechten Wand", f(S["x1"] - T), f(x1), abs(x1 - (S["x1"] - T)) < 1e-6)
         yv = dy + MODUL_IV
-        p(f"Raum Obergeschoss {g}: vorn an der Innenseite der Gassenwand", f(S["y0"] + T), f(yv), abs(yv - (S["y0"] + T)) < 1e-6)
+        p(f"Raum {'OG' if g == 1 else 'DG'}: vorn an der Innenseite der Gassenwand", f(S["y0"] + T), f(yv), abs(yv - (S["y0"] + T)) < 1e-6)
         yh = dy + MODUL_IH
-        p(f"Raum Obergeschoss {g}: hinten im Haus", f"<= {f(S['y1'] - T)}", f(yh), yh <= S["y1"] - T)
+        p(f"Raum {'OG' if g == 1 else 'DG'}: hinten im Haus", f"<= {f(S['y1'] - T)}", f(yh), yh <= S["y1"] - T)
     if "torbau" in S:
         p("Raummodule an freier Aussenwand: Torbau steht nicht an der rechten Wand (Regel W4)", f"Torbau rechts <= {f(S['x0'])}", f(S["torbau"]["x1"]), S["torbau"]["x1"] <= S["x0"] + 1e-6)
     ng = NEIGUNG_GRAD[stufe]
