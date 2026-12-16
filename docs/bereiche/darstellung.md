@@ -1730,3 +1730,10 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Fundamente | Die Fußhöhe steigt in den letzten 80 cm vor einer Platte weich an, auch an gedrehten Ecken. Die Bruchsteinwand bleibt senkrecht. Die Abfrage nutzt 32-m-Zellen und gibt Brücken, Stegen und Furten Vorrang. | 15.12.2026 |
 | Büschel bei Boden Hoch | An gepflasterten Wegen außerhalb der Stadt liegt das Band auf der Wiesenseite bei 20–70 cm Abstand im Wegeraster. Auch Waldboden, Moos und Schlamm zählen als Nachbarn der Wiese. Gemalte Pflasterflächen bleiben ausgespart. | 15.12.2026 |
 | Kartenrand | Die äußere Höhenzeile läuft bis zum Ende der Kachel weiter. Vier Streifen schließen im jeweiligen Netzabstand an und laufen im Dunst auf Höhe null aus. Ihre Normalen steuern den Hangfels des vorhandenen Bodenshaders. Auf Höhe null genügt je Seite ein Viereck. | 15.12.2026 |
+
+### Deckung der harten Dächer (darstellung/daecher-3d)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Dachprofil | Ziegel, Schiefer und Schindeln erhalten auf langen, glatten Feldern echte, gekippte Reihen mit erhöhtem Trauffuß, Stirnflächen und gefalteten Abdeckungen. Auch die kleinen Schindeldächer an Wegkreuz, Grabkreuz und Fährglocke sind erfasst. Die Modellfarben, Stroh, Bleidach des Kölner Doms und Füllhaus-LOD bleiben erhalten. | 16.12.2026 |
+| Darstellung | Der gemeinsame Baustein `Dachreihen.cs` erzeugt die Nahfassung je Netz beim Laden. Der Fernindex verweist auf die ursprüngliche Fläche. Das Material betont die Überdeckung in der Nähe und blendet den Kontrast über die projizierte Reihenbreite aus. Die Hausbänder der Stufen 2 bis 5 erhalten einen helleren Saum und Kontaktschatten. | 16.12.2026 |

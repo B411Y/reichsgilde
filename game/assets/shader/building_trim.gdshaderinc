@@ -222,6 +222,16 @@ void fragment() {
 
 	// Außenwände aller Hausstufen. Eigene Blätter, Efeu und Innenräume ausnehmen.
 	if (haus_baender > 0.5 && stein_je_ebene && !efeu && wetter_an > 0.5) {
+#ifndef ZEILE
+		// Ziegel und Schiefer belegen je Lage ein Band mit 384 Texeln. Die bereits ermittelte
+		// Mip-Stufe blendet den Schatten unter der nächsten Lage bei zwei Bildpunkten aus.
+		if (UV.y >= 0.0 && UV.y < 0.1875 && eb % 3 != 0 && welt_normale.y > 0.08 && welt_normale.y < 0.98) {
+			float lage = UV.y / 0.1875;
+			float saum = smoothstep(0.82, 1.0, lage);
+			float schatten = 1.0 - smoothstep(0.0, 0.24, lage);
+			final_color *= 1.0 + (1.0 - smoothstep(6.2, 7.6, lod)) * (0.12 * saum - 0.30 * schatten);
+		}
+#endif
 		float nah = (1.0 - smoothstep(5.5, 7.8, lod)) * (1.0 - 0.6 * pixel_look);
 		hausrelief(final_color, normal_tx, UV.y, nah, stein);
 	}

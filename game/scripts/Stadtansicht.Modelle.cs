@@ -117,6 +117,8 @@ public partial class Stadtansicht
             }
             if (teil.Mesh is not { } mesh) continue;
             if (!zustand.Leerstand) teil.Mesh = mesh = FensterNetz(mesh); // jedes Fenster mit eigener Kennung (Fensterlicht unten)
+            if (!datei.StartsWith("gebaeude/fuellhaus/") && !datei.StartsWith("gebaeude/zeilen/"))
+                teil.Mesh = mesh = Dachnetz(mesh, datei);
             for (var i = 0; i < mesh.GetSurfaceCount(); i++)
             {
                 if (mesh.SurfaceGetMaterial(i) is not BaseMaterial3D stoff) continue;
@@ -263,6 +265,14 @@ public partial class Stadtansicht
     private readonly Dictionary<Fenstergruppe, ShaderMaterial> _fensterStoffe = new();
     private readonly Dictionary<Fenstergruppe, (float Helligkeit, float Anteil, float Nacht)> _fensterGestellt = new();
     private readonly Dictionary<Mesh, Mesh> _fensterNetze = new();
+    private readonly Dictionary<Mesh, Mesh> _dachnetze = new();
+
+    private Mesh Dachnetz(Mesh original, string datei)
+    {
+        if (_dachnetze.TryGetValue(original, out var fertig)) return fertig;
+        bool rat = IstKoelnRathaus(datei);
+        return _dachnetze[original] = Dachreihen.Decken(original, rat || datei.StartsWith(NeubauOrdner), rat);
+    }
     private readonly Dictionary<string, Material> _modellGlas = new();
     private (Color Farbe, float Rauheit) _fensterGlas = (new Color(0.09f, 0.11f, 0.14f), 0.2f);
     private float _fensterLicht;      // 0 = aus (Tag), 1 = volle Nacht
