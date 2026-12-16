@@ -9,7 +9,7 @@ static class InnenPropTests
 
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Innen-Props: fünf Spalten je Beruf, eindeutige IDs, passende Anker, Waren und Kaufstufen", Katalog);
+        yield return ("Innen-Props: sechs Spalten je Beruf, eindeutige IDs, passende Anker, Waren und Kaufstufen", Katalog);
         yield return ("Innen-Props: Körper liegen in den Netzen, Ketten, Feuer, Wasser und Zubehör bleiben", Koerper);
         yield return ("Innen-Props: Wechsel je Platz, Regalformen und Rückfall ohne Datei mit einmaliger Meldung", Wechsel);
     }
@@ -20,13 +20,14 @@ static class InnenPropTests
         using var daten = JsonDocument.Parse(File.ReadAllText(Datenpfad.Wirtschaft()), new() { CommentHandling = JsonCommentHandling.Skip });
         var wirtschaft = daten.RootElement;
         var einrichtung = wirtschaft.GetProperty("werkstatt").GetProperty("einrichtung");
-        Pruefe.Gleich(50, props.Length);
-        Pruefe.Gleich(50, props.Select(p => p.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Pruefe.Gleich(60, props.Length);
+        Pruefe.Gleich(60, props.Select(p => p.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Pruefe.Gleich(10, props.Select(p => p.Beruf).Distinct().Count());
         foreach (var gruppe in props.GroupBy(p => p.Beruf))
         {
             var beruf = gruppe.Key;
-            Pruefe.Gleich("12345", string.Concat(gruppe.Select(p => p.Spalte).Order()), beruf);
+            Pruefe.Gleich("123456", string.Concat(gruppe.Select(p => p.Spalte).Order()), beruf);
+            Pruefe.Wahr(gruppe.Single(p => p.Spalte == 6).Art == InnenPropArt.Fest, beruf);
             var art = wirtschaft.GetProperty("berufe").GetProperty(beruf).GetProperty("werkstatt").GetString()!;
             var betrieb = wirtschaft.GetProperty("betriebsarten").GetProperty(art);
             using var modell = Innenmodell(beruf).Modell;
