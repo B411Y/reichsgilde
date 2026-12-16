@@ -6,7 +6,7 @@ namespace Reichsgilde;
 internal static class HaarStreifen
 {
     internal enum Stufe { Editor, Nah, Fern }
-    internal readonly record struct Plan(int Schritt, int Punkte, float Breite, bool Silberring = false);
+    internal readonly record struct Plan(int Schritt, int Punkte, float Breite, bool Silberring = false, bool Flaum = false);
     internal static Plan Auswahl(string form, Stufe stufe)
     {
         bool fein = form is "f01" or "f02" or "f04" or "f05" or "f06" or "f10" or "m07"
@@ -18,7 +18,7 @@ internal static class HaarStreifen
             Stufe.Nah => new(4, fein ? 16 : kurz ? 6 : 10, 1.8f),
             _ => new(20, fein ? 8 : 5, 4)
         };
-        return plan with { Silberring = form == "zwergin_lang" };
+        return plan with { Silberring = form == "zwergin_lang", Flaum = form == "zwergin_flaum" };
     }
 
     internal sealed record Netz(Vector3[] Ort, Vector3[] Tangente, Vector2[] Kennung, int[] Index);
@@ -62,7 +62,8 @@ internal static class HaarStreifen
         int n = p.Length / 32;
         if (n is < 1 or > 8192 || n * 32 != p.Length || plan.Punkte is < 3 or > 32 ||
             plan.Schritt < 1 || (plan.Silberring && plan.Punkte < 6) || zopfAb < 0 || zopfAb > n) throw new InvalidDataException("Streifenmaße");
-        int zahl = (n + plan.Schritt - 1) / plan.Schritt;
+        int proHaar = plan.Flaum ? 2 : 1;
+        int zahl = (n + plan.Schritt - 1) / plan.Schritt * proHaar;
         int v = zahl * plan.Punkte * 2;
         var netz = new Netz(new Vector3[v], new Vector3[v], new Vector2[v], new int[zahl * (plan.Punkte - 1) * 6]);
         Span<int> teil = stackalloc int[plan.Punkte];
@@ -71,15 +72,17 @@ internal static class HaarStreifen
         {
             var haar = p.Slice(g * 32, 32);
             Unterteilen(haar, teil, g >= zopfAb, plan.Silberring && g >= zopfAb);
-            // Das Vorzeichen der Kennung wählt die Zopfkette. Null bleibt unbenutzt.
+            // Bei Zöpfen wählt das Vorzeichen die Kette, beim Flaum das Begleithaar.
             int id = (paar && haar[0].X > 0 ? -1 : 1) * (g + 1);
+            for (int band = 0; band < proHaar; band++)
             foreach (int j in teil)
             {
                 var t = Ort(haar[Math.Min(31, j + 1)]) - Ort(haar[Math.Max(0, j - 1)]);
                 netz.Ort[e] = netz.Ort[e + 1] = Ort(haar[j]);
                 netz.Tangente[e] = netz.Tangente[e + 1] = t.LengthSquared() > 1e-16f ? Vector3.Normalize(t) : -Vector3.UnitY;
-                netz.Kennung[e] = new(id, -(j + 1));
-                netz.Kennung[e + 1] = new(id, j + 1);
+                int kennung = band == 0 ? id : -id;
+                netz.Kennung[e] = new(kennung, -(j + 1));
+                netz.Kennung[e + 1] = new(kennung, j + 1);
                 if (j != 31)
                 {
                     netz.Index[a++] = e; netz.Index[a++] = e + 1; netz.Index[a++] = e + 2;

@@ -19,6 +19,9 @@ public sealed partial class HaarBartKopf : Node3D
 
     private Node3D? _baustein;
 
+    // Der Ansichtsdrehpunkt dreht den ganzen Körper, die Kopfpose darunter nur das Gesicht.
+    internal Node3D? Koerper { get; init; }
+
     private double _messZeit, _messGpu, _messCpu;
     private int _messAnzahl;
     private bool _messGeschrieben;

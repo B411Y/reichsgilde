@@ -20,13 +20,15 @@ internal readonly record struct HaarKapsel(Vector3 A, Vector3 B, float Radius)
         return lot + (l < 1e-7f ? -Vector3.UnitZ : d / l) * r;
     }
 
-    // Kinn dreht mit dem Kopf, Hals und obere Brust bleiben unter dem Drehpunkt.
-    internal static void KinnHalsBrust(Span<HaarKapsel> aus, Quaternion drehung, Vector3 ort, Vector3 kinn = default)
+    // Die Ansicht dreht den ganzen Körper. Nur das Kinn folgt zusätzlich der Kopfpose.
+    internal static void KinnHalsBrust(Span<HaarKapsel> aus, Quaternion drehung, Vector3 ort,
+        Vector3 kinn = default, Quaternion? koerper = null)
     {
         Vector3 Kinn(float x) => ort + Vector3.Transform(new Vector3(x, -.050f, .081f) + kinn, drehung);
+        Vector3 Rumpf(float x, float y, float z) => ort + Vector3.Transform(new Vector3(x, y, z), koerper ?? Quaternion.Identity);
         aus[0] = new(Kinn(-.022f), Kinn(.022f), .019f);
-        aus[1] = new(ort + new Vector3(0, -.067f, .010f), ort + new Vector3(0, -.156f, .010f), .052f);
-        aus[2] = new(ort + new Vector3(-.133f, -.221f, .012f), ort + new Vector3(.133f, -.221f, .012f), .078f);
+        aus[1] = new(Rumpf(0, -.067f, .010f), Rumpf(0, -.156f, .010f), .052f);
+        aus[2] = new(Rumpf(-.133f, -.221f, .012f), Rumpf(.133f, -.221f, .012f), .078f);
     }
 
     internal static void Koerper(Span<HaarKapsel> aus, Quaternion drehung, Vector3 ort)
