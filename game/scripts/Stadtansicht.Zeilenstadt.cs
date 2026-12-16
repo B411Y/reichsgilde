@@ -15,7 +15,7 @@ namespace Reichsgilde;
 ///   • Quelle: in der Partie die Fronten und Plätze des Kerns (<c>Bauwesen.ZeilenFronten</c>, <c>Zeilenplaetze</c>, Einwohner auf den Plätzen,
 ///     Grundstücke als Nachbarn); im Hauptmenü die Fronten der Karte mit der Startbelegung (alle bebauten Parzellen als Kulissen).
 ///   • Je Abschnitt der Front EIN Netz (Trim, Strohkanten, Fenster) und dazu die Fernstufe: ein Klotznetz (Körper und Satteldach je Haus,
-///     Eckenfarben, eine Fläche) statt des Netzes: mit der Spielkamera (orthogonal) ab dem Zoom <see cref="ZeilenFernZoom"/> für alle Zeilen,
+///     Eckenfarben und eine gemeinsame Fläche für Reet) statt des Netzes: mit der Spielkamera (orthogonal) ab dem Zoom <see cref="ZeilenFernZoom"/> für alle Zeilen,
 ///     mit Ego- und freier Kamera (Perspektive) je Abschnitt ab <see cref="ZeilenFernAbstand"/> Metern (Sichtweite des Knotens, ohne Überblendung).
 ///   • Meldet der Kern <c>ZeilenGeaendert</c> (Neubau, Abriss, Lücke wieder Kulisse, Einzug), wird im nächsten Bild neu geplant und nur der
 ///     Abschnitt neu gebaut, dessen Häuser sich geändert haben (Vergleich der Pläne).
@@ -295,6 +295,7 @@ public partial class Stadtansicht
         var koerperListe = new List<(Transform3D, Vector2, ZeilenMass?)>();
         var klotz = new SurfaceTool();
         klotz.Begin(Mesh.PrimitiveType.Triangles);
+        SurfaceTool? reet = null;
         for (var i = 0; i < haeuser.Count; i++)
         {
             var h = haeuser[i];
@@ -321,14 +322,11 @@ public partial class Stadtansicht
                     : Zeilenplan.VariantenName(l.Modul, koerper ? wahl[i] : Zeilenplan.Variante("", schluessel, l.Modul + (l.Gespiegelt ? "|r" : "|l"), anzahl));
                 if (!module.TryGetValue(name, out var modul)) continue;
                 var lage = ZeilenModellLage(l, y);
+                var buendig = modul.Dach is not null && l.Modul == "k_g8" && h.EckGiebel != 0;
                 var profil = Traufprofil.Modul(l, Traufen(h));
-                foreach (var (felder, art) in modul.Flaechen)
-                    sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene), profil);
-                if (modul.Dach is not null && modul.DachFern is not null)
-                {
-                    dachNah.Hinzu(modul.Dach, lage, Colors.White, Colors.White, profil);      // Tripo-Strohdach (Stadtansicht.Zeilen.cs, ZeilenDachKnoten)
-                    dachFern.Hinzu(modul.DachFern, lage, Colors.White, Colors.White, profil);
-                }
+                modul.Anhaengen(sammler, dachNah, dachFern, lage, buendig,
+                    buendig ? profil with { Seiten = profil.Seiten with { Hinten = false } } : profil,
+                    new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
                 if (!koerper) continue;
                 var gerade = ZeilenLage(l with { Gespiegelt = false }, y);
                 if (h.Einwohnerhaus > 0 && modul.Tuer is { } tuer) ZeilenTuerSetzen(knoten, h, gerade.Basis, lage * tuer);
@@ -351,7 +349,7 @@ public partial class Stadtansicht
                 }
                 sperren.Add((new Vector2((float)mx, (float)mz), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(l.Breite / 2f, Zeilenplan.Tiefe / 2f)));
             }
-            ZeilenKlotz(klotz, h, y, putz);
+            ZeilenKlotz(klotz, ref reet, h, y, putz);
         }
         var netz = new ArrayMesh { ResourceName = "Zeile_" + abschnitt };
         foreach (var (art, s) in sammler)
@@ -365,7 +363,16 @@ public partial class Stadtansicht
         knoten.AddChild(nah);
         ZeilenDachKnoten(knoten, abschnitt, dachNah, dachFern);
         {
-            var fern = new MeshInstance3D { Name = "Klotz", Mesh = klotz.Commit(), MaterialOverride = ZeilenKlotzStoff(), Visible = false };
+            klotz.SetMaterial(ZeilenKlotzStoff());
+            var fernnetz = klotz.Commit();
+            if (reet is not null)
+            {
+                var daten = reet.CommitToArrays();
+                Fernreet(daten);
+                fernnetz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten);
+                fernnetz.SurfaceSetMaterial(fernnetz.GetSurfaceCount() - 1, ZeilenStrohStoff());
+            }
+            var fern = new MeshInstance3D { Name = "Klotz", Mesh = fernnetz, Visible = false };
             knoten.AddChild(fern);
             _zeilenFernModus = -1; // im nächsten Bild für den neuen Abschnitt setzen
         }
@@ -396,7 +403,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>Fernstufe: Körper (Traufhöhe des Satzes) und Satteldach mit dem First in die Tiefe (Giebel zur Straße), Wand in der Putzfarbe.</summary>
-    private void ZeilenKlotz(SurfaceTool st, Zeilenbelegung.Haus h, float y, Color putz)
+    private void ZeilenKlotz(SurfaceTool st, ref SurfaceTool? reet, Zeilenbelegung.Haus h, float y, Color putz)
     {
         if (Zeilenplan.SatzVon(h.Satz) is not { } satz) return;
         var e = new Vector3((float)h.Ex, 0, (float)h.Ez);
@@ -415,6 +422,7 @@ public partial class Stadtansicht
             _ => new Color(0.38f, 0.20f, 0.14f),
         };
         var up = Vector3.Up;
+        var stroh = false;
         void Viereck(Vector3 a, Vector3 b2, Vector3 c, Vector3 d, Vector3 normale, Color farbe)
         {
             Dreieck(a, b2, c, normale, farbe);
@@ -425,7 +433,11 @@ public partial class Stadtansicht
             st.SetColor(farbe); st.SetNormal(normale);
             // Godot zeichnet Dreiecke im Uhrzeigersinn (von außen gesehen) als Vorderseite: die Reihenfolge nach der Normalen richten
             var reihe = (b2 - a).Cross(c - a).Dot(normale) > 0 ? new[] { a, c, b2 } : new[] { a, b2, c };
-            foreach (var p in reihe) st.AddVertex(p);
+            foreach (var p in reihe)
+            {
+                if (stroh) st.SetColor(new Color(.5f, .5f, .5f, Mathf.Clamp((p.Y - y - hoch) / 12f, 0f, 1f)));
+                st.AddVertex(p);
+            }
         }
         var v0 = o; var v1 = o + e * b; var v2 = v1 + t * tief; var v3 = o + t * tief;
         var h0 = up * hoch;
@@ -439,6 +451,17 @@ public partial class Stadtansicht
         Dreieck(v2 + h0, v3 + h0, mitteHinten, t, wand);
         var nl = (-e * satz.NeigungGiebel + up).Normalized();
         var nr = (e * satz.NeigungGiebel + up).Normalized();
+        // Nur echte Reetmodule. Auch Schindeln und Ziegel heißen im Trim teils „Stroh“.
+        if (_reet.ContainsKey(h.Satz + "_" + h.Modul))
+        {
+            if (reet is null)
+            {
+                reet = new SurfaceTool();
+                reet.Begin(Mesh.PrimitiveType.Triangles);
+            }
+            st = reet;
+            stroh = true;
+        }
         Viereck(v0 + h0, mitteVorn, mitteHinten, v3 + h0, nl, dach);
         Viereck(mitteVorn, v1 + h0, v2 + h0, mitteHinten, nr, dach);
     }
