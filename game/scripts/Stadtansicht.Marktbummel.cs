@@ -176,13 +176,14 @@ public partial class Stadtansicht
         // wer schon geht und nur noch 15 m vor einem Platz ist, bekommt den Weg auf jeden Fall (sonst ginge sie die rohe Linie durch Stände)
         if (!WegsucheFrei() && !(p.Stand is null && p.Knoten.Visible && _maerkte.Any(m => m.Halb > 0 && m.Abstand(p.Knoten.Position) < 15))) return false;
         var uhr = System.Diagnostics.Stopwatch.StartNew();
-        var alt = p.Laenge;
+        var alt = p.Gehstrecke;
         p.Pfad = UeberDenPlatz(p.Pfad, p.Nummer).ToArray();
         p.Laenge = Gassennetz.Laenge(p.Pfad);
+        HangLesen(p);
         p.Mitte = null;
         p.PlatzOffen = false;
         if (alt > 0.01f && p.LaufEnde > p.LaufStart)
-            p.LaufEnde = p.LaufStart + (p.LaufEnde - p.LaufStart) * p.Laenge / alt; // gleiches Tempo; wer schon geht, bleibt an seiner Stelle
+            p.LaufEnde = p.LaufStart + (p.LaufEnde - p.LaufStart) * p.Gehstrecke / alt; // gleiches Tempo; wer schon geht, bleibt an seiner Stelle
         if (!SpurAlt && p.Pfad.Length > 0 && (_passanten.Count <= VieleFiguren || VorBild(p))) MitteAnlegen(p); // Bodenmeter über die nächsten Bilder verteilt (BodenmeterFuellen); in großen Städten erst im Vorlauf
         _wegsucheMs += uhr.Elapsed.TotalMilliseconds;
         return true;
@@ -477,12 +478,13 @@ public partial class Stadtansicht
         pfad.Add(bis);
         p.Pfad = pfad.ToArray();
         p.Laenge = Gassennetz.Laenge(p.Pfad);
+        HangLesen(p);
         p.Mitte = null;
         p.VersatzStart = Vector3.Zero;
         (p.Ausweichen, p.Seitlich, p.Seite, p.Rueckstand, p.SeitRate, p.Haltezeit, p.Bremse) = (0, 0, 0, 0, 0, 0, 1);
         var sekundenJeMinute = _simulation!.Takt.RundenDauerSekunden / Reichsgilde.Core.Zeit.Spielzeit.MinutenProTag;
         var tempo = p.Gehtempo * Marktbummel.Tempoanteil(p.Nummer, zaehler, p.BummelAnkunft);
-        (p.LaufStart, p.LaufEnde) = (minuteGenau, minuteGenau + p.Laenge / Math.Max(tempo * sekundenJeMinute, 1e-3));
+        (p.LaufStart, p.LaufEnde) = (minuteGenau, minuteGenau + p.Gehstrecke / Math.Max(tempo * sekundenJeMinute, 1e-3));
         p.ImBummel = true;
         _bummelGaenge++;
         Laufen(p, p.Nummer, minuteGenau, _simulation.Takt.TicksProSekunde);

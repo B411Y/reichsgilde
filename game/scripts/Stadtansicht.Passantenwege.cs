@@ -115,9 +115,10 @@ public partial class Stadtansicht
         }
         p.Pfad = pfad.ToArray();
         p.Laenge = Gassennetz.Laenge(p.Pfad);
+        HangLesen(p);
         var sekundenJeMinute = _simulation!.Takt.RundenDauerSekunden / Reichsgilde.Core.Zeit.Spielzeit.MinutenProTag;
         p.Verzoegerung = 0;
-        (p.LaufStart, p.LaufEnde) = Gehtempo.Weitergehen(p.Laenge, p.Gehtempo * sekundenJeMinute, minuteGenau, weg.Ankunft);
+        (p.LaufStart, p.LaufEnde) = Gehtempo.Weitergehen(p.Gehstrecke, p.Gehtempo * sekundenJeMinute, minuteGenau, weg.Ankunft);
     }
 
     /// <summary>Der Anschluss wie vor dem 1.11.2026 (<c>--passantenspur=v1</c>, zum Vergleichen): zum nächsten Knoten, über das Netz zum Anfang, dann der Weg.</summary>
