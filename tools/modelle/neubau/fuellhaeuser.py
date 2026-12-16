@@ -647,7 +647,69 @@ def ziegelprofil(attrs, loops, lod, anzahl_traufen=4):
                 TEXCOORD_1=x[:,8:10],COLOR_0=x[:,10:14]), np.arange(len(x))
 
 
-def export(obj, datei, lod, feld):
+def anschluesse(modul, lod, stoff, attrs, loops, atlas):
+    """Nach dem Backen: doppelte Stirnflächen vermeiden und die verdeckten
+    Kontaktstellen der nun sichtbaren Hölzer und Pfannen nachführen."""
+    from PIL import ImageDraw, ImageChops
+
+    ind = loops.reshape(-1, 3)
+    p = attrs['POSITION'][ind]
+    n = attrs['NORMAL'][ind[:, 0]]
+    x, y, z = p.transpose(2, 0, 1)
+
+    def kontakt(auswahl, minimum):
+        # Nur die UV2-Dreiecke des Anschlusses samt linearem Filterrand.
+        # Die vor dem Profilieren gebackene AO ist hier teils völlig schwarz.
+        uv = attrs['TEXCOORD_1'][ind[auswahl]] * atlas.size
+        assert len(uv)
+        a, b = np.floor(uv.min((0, 1))).astype(int) - 1
+        c, d = np.ceil(uv.max((0, 1))).astype(int) + 2
+        feld = atlas.crop((a, b, c, d))
+        maske = feld.copy()
+        zeichner = ImageDraw.Draw(maske)
+        for dreieck in uv - [a, b]:
+            punkte = [tuple(q) for q in dreieck.astype(int).tolist()]
+            zeichner.polygon(punkte, fill=minimum)
+            zeichner.line(punkte + punkte[:1], fill=minimum, width=3)
+        atlas.paste(ImageChops.lighter(feld, maske), (a, b))
+
+    if modul == 'g3_ziegel' and stoff == 'Dachziegel':
+        # Nach dem Anheben der Reihen ragen die oberen Nasen aus der Firstkappe.
+        kontakt((y.max(1) > 4.81) & (n[:, 1] >= 0) & (attrs['TEXCOORD_0'][ind, 1].max(1) <= .251), 128)
+    if stoff != 'Fuellhaus_' + modul:
+        return loops
+    if modul == 't6_ziegel':
+        # Die Schwelle teilt sich bisher die Ebene mit der Bodenplatte.
+        # Vorn bündig lassen, zum Türblatt hin um zwei Zentimeter ansteigen.
+        schwelle = (y.max(1) < .001) & (n[:, 1] > .99) & (np.ptp(x, axis=1) > .8)
+        assert schwelle.sum() == 2
+        ids = np.unique(ind[schwelle])
+        pos = attrs['POSITION'][ids]
+        tiefe = np.ptp(pos[:, 2])
+        assert abs(tiefe - .14) < .001
+        steigung = .02 / tiefe
+        attrs['POSITION'][ids, 1] = (pos[:, 2].max() - pos[:, 2]) * steigung
+        attrs['NORMAL'][ids] = np.array([0., 1., steigung]) / math.hypot(1., steigung)
+        kontakt(schwelle, 130)
+    if lod == 0 and modul in ('g4_stroh', 'g8_ziegel'):
+        # Giebel und Flanke treffen sich an der rechten vorderen Hausecke.
+        # Jeweils die 5 cm tiefe Stirn liegt vollständig im Nachbarholz.
+        hoch = np.ptp(y, axis=1) > 2
+        vorn = (n[:, 2] > .99) & hoch
+        rechts = (n[:, 0] > .99) & hoch
+        ecke = (x.max(1) > x[vorn].max() - .001) & (z.max(1) > z[vorn].max() - .001)
+        stirn = ecke & ((vorn & (np.ptp(x, axis=1) < .051)) | (rechts & (np.ptp(z, axis=1) < .051)))
+        assert stirn.sum() == 4
+        kontakt(ecke & (vorn | rechts) & ~stirn, 100)
+        if modul == 'g4_stroh':
+            # Obere Schmalseite der ersten Strebe unter dem Halmsaum.
+            strebe = (x.min(1) > x[vorn].max() - .06) & (z.min(1) > -1.05) & (y.min(1) > 2.5)
+            kontakt(strebe & (n[:, 1] > .7) & (n[:, 2] > .5), 100)
+        return ind[~stirn].ravel()
+    return loops
+
+
+def export(obj, datei, lod, feld, atlas):
     """Schwelle, Vorplatz und Geometrie aller Stufen folgen derselben Tür."""
     name, anker = ANKER[datei.stem]
     modul = datei.stem[2:-5]
@@ -736,6 +798,8 @@ def export(obj, datei, lod, feld):
         if nm == 'Dachziegel' and lod < 2:
             # Das schmale Satteldach hat keine Gaube und damit nur zwei Traufen.
             attrs, loops = ziegelprofil(attrs, loops, lod, 2 if modul == 'g3_ziegel' else 4)
+        if lod < 2 and modul in ('g3_ziegel', 'g4_stroh', 'g8_ziegel', 't6_ziegel'):
+            loops = anschluesse(modul, lod, nm, attrs, loops, atlas)
         _, erste, index = np.unique(np.column_stack(list(attrs.values()))[loops].astype('f'), axis=0,
                                     return_index=True, return_inverse=True)
         a = {}
@@ -802,7 +866,7 @@ def bauen(ziel, module, leicht=True):
                     grau = src.getchannel(0).resize((seite-4,)*2, Image.Resampling.BICUBIC)
                 atlas.paste(Image.fromarray(np.pad(np.asarray(grau),2,mode='edge')), (x,y))
                 feld = (np.array([x+2,y+2])/groesse, (seite-4)/groesse)
-            export(obj,datei,lod,feld)
+            export(obj,datei,lod,feld,atlas)
             print('DAUER', name, round(time.monotonic()-beginn,2),flush=True)
 
 
