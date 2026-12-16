@@ -7,8 +7,7 @@ Nach dem Muster von wohnhaus_mensch_s45_masse.py (diese Datei wird nur gelesen, 
 y = -3 bzw. -5. Raummodule (3,96 x 4,56 m) rechts vorn, rechtsbuendig an der Innenseite der rechten Aussenwand: die rechte Wand und die Gassenwand
 vor dem Modul bleiben frei (Regel W4); beim Stadthof liegt das Haupthaus deshalb RECHTS im Platz, Gartenmauer, Laubengang und Hof links.
 
-Abweichungen vom Plan (Elb): Traufe s4 8,10 m statt 7,6 m (zwei Raummodule mit 2,40 m licht uebereinander brauchen mit der Stube drei Geschosse bis
-7,95 m; der Mensch liegt bei 8,25 m), Dach s4 55 Grad (Plan 58), s5 40 Grad (Plan: Krone ca. 12 m bei Kern-Blitzhoehe 12 m).
+Traufe am Dachboden. Die Bibliothek ist eine separate Innenansicht.
 """
 import math
 import sys
@@ -31,7 +30,7 @@ STUFEN = {
     4: dict(
         name="Stadtpalais", platz=(12.0, 10.0), front=-3.0,
         x0=-4.8, x1=4.8, y0=-3.0, y1=3.8,                           # Hauskoerper 9,6 x 6,8
-        z_eg_decke=2.85, z_og1=3.00, z_og1_decke=5.40, z_og2=5.55, z_og2_decke=7.95, traufe=8.10,
+        z_eg_decke=2.85, z_og1=3.00, z_og1_decke=5.40, traufe=5.55, z_dg_decke=7.95,
         sockel=1.0, dicke_vorn=0.36, dicke_hinten=0.30,
         achsen=[("paar", -3.20), ("paar", -0.80)],                  # OG-Fenster zur Gasse links vom Raummodul (das Paar des Moduls kommt aus modul_fenster_welt)
         eg_fenster=[("paar", -1.90), ("paar", 2.00), ("einzel", 3.65)], portal=-3.60,
@@ -44,7 +43,7 @@ STUFEN = {
     5: dict(
         name="Stadthof", platz=(16.0, 14.0), front=-5.0,
         x0=0.0, x1=7.6, y0=-5.0, y1=2.6,                            # Haupthaus 7,6 x 7,6, RECHTS im Platz (Regel W4)
-        z_eg_decke=2.60, z_og1=2.75, z_og1_decke=5.15, z_og2=5.30, z_og2_decke=7.70, traufe=7.85,
+        z_eg_decke=2.60, z_og1=2.75, z_og1_decke=5.15, traufe=5.30, z_dg_decke=7.70,
         sockel=1.0, dicke_vorn=0.36, dicke_hinten=0.30,
         achsen=[("paar", 2.40)],
         eg_fenster=[("paar", 3.30), ("einzel", 5.00), ("einzel", 6.50)], portal=1.45,
@@ -106,7 +105,7 @@ def tan_dach(stufe):
 
 def modul_boden(stufe, geschoss):
     S = STUFEN[stufe]
-    return S["z_og1"] if geschoss == 1 else S["z_og2"]
+    return S["z_og1"] if geschoss == 1 else S["traufe"]
 
 
 def modul_versatz(stufe, geschoss):
@@ -152,18 +151,18 @@ def soll_ist(stufe):
     for g in (1, 2):
         dx, dy, dz = modul_versatz(stufe, g)
         zb = modul_boden(stufe, g)
-        p(f"Raum Obergeschoss {g}: Modulboden", f(zb), f(MODUL_BODEN + dz), abs(MODUL_BODEN + dz - zb) < 1e-9)
+        p(f"Raum {'OG' if g == 1 else 'DG'}: Modulboden", f(zb), f(MODUL_BODEN + dz), abs(MODUL_BODEN + dz - zb) < 1e-9)
         decke = zb + MODUL_LICHT
-        grenze = S["z_og1_decke"] if g == 1 else S["z_og2_decke"]
-        p(f"Raum Obergeschoss {g}: Decke unter Balkenlage", f"<= {f(grenze)}", f(decke), decke <= grenze + 1e-6)
+        grenze = S["z_og1_decke"] if g == 1 else S["z_dg_decke"]
+        p(f"Raum {'OG' if g == 1 else 'DG'}: Decke unter Balkenlage", f"<= {f(grenze)}", f(decke), decke <= grenze + 1e-6)
         x1 = dx + MODUL_IX
-        p(f"Raum Obergeschoss {g}: rechtsbuendig an der Innenseite der rechten Wand", f(S["x1"] - T), f(x1), abs(x1 - (S["x1"] - T)) < 1e-6)
+        p(f"Raum {'OG' if g == 1 else 'DG'}: rechtsbuendig an der Innenseite der rechten Wand", f(S["x1"] - T), f(x1), abs(x1 - (S["x1"] - T)) < 1e-6)
         yv = dy + MODUL_IV
-        p(f"Raum Obergeschoss {g}: vorn an der Innenseite der Gassenwand", f(S["y0"] + T), f(yv), abs(yv - (S["y0"] + T)) < 1e-6)
+        p(f"Raum {'OG' if g == 1 else 'DG'}: vorn an der Innenseite der Gassenwand", f(S["y0"] + T), f(yv), abs(yv - (S["y0"] + T)) < 1e-6)
         yh = dy + MODUL_IH
-        p(f"Raum Obergeschoss {g}: hinten im Haus", f"<= {f(S['y1'] - T)}", f(yh), yh <= S["y1"] - T)
+        p(f"Raum {'OG' if g == 1 else 'DG'}: hinten im Haus", f"<= {f(S['y1'] - T)}", f(yh), yh <= S["y1"] - T)
         h_ = MODUL_LICHT
-        p(f"Raum Obergeschoss {g}: Raumhoehe fuer Elben", f">= {f(ELB_GROESST + 0.30)}", f(h_), h_ >= ELB_GROESST + 0.30)
+        p(f"Raum {'OG' if g == 1 else 'DG'}: Raumhoehe fuer Elben", f">= {f(ELB_GROESST + 0.30)}", f(h_), h_ >= ELB_GROESST + 0.30)
     if "mauer" in S:
         m = S["mauer"]
         p("Raummodule an freier Aussenwand: Gartenmauer und Laubengang stehen links des Haupthauses (Regel W4)", f"Mauer rechts <= {f(S['x0'])}", f(m["x1"]), m["x1"] <= S["x0"] + 1e-6)

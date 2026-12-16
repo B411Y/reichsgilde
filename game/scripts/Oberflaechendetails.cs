@@ -494,7 +494,9 @@ internal sealed class Oberflaechendetails
         var neu = new ArrayMesh();
         for (var i = 0; i < original.GetSurfaceCount(); i++)
         {
-            neu.AddSurfaceFromArrays((original as ArrayMesh)?.SurfaceGetPrimitiveType(i) ?? Mesh.PrimitiveType.Triangles, original.SurfaceGetArrays(i));
+            var daten = original.SurfaceGetArrays(i);
+            neu.AddSurfaceFromArrays((original as ArrayMesh)?.SurfaceGetPrimitiveType(i) ?? Mesh.PrimitiveType.Triangles,
+                daten, null, Dachreihen.Fernstufe(original, i, daten));
             var stoff = original.SurfaceGetMaterial(i);
             neu.SurfaceSetMaterial(i, Ableiten(stoff) ?? stoff);
         }
