@@ -43,7 +43,7 @@ In der Mitte jedes Marktplatzes steht ein **Ziehbrunnen**. In Köln findet ihr i
 
 Diese Brunnen gehören zur [Karte](kartenwerkstatt.md), können kein Feuer fangen und lassen sich während der Partie nicht bauen. Der [Stadtrat](stand-rat-und-glaube.md) kann unabhängig davon einen Brunnen gegen Krankheiten beschließen. Auch die dekorativen Wasserstellen auf freien Flächen zählen nicht als Löschwasserquellen.
 
-**Woher kommt das Wasser?** Beim Blitzeinschlag zählt der kürzeste begehbare Weg zum brennenden Haus. Er beginnt an der offenen Seite eines festen Brunnens oder an einem erreichbaren Ufer, in Köln etwa am Rhein oder am Duffesbach. Liegt eine Mauer im Weg, kann ein weiter entfernter Brunnen günstiger sein. Der Spielstand hält Quelle und Weg für diesen Brand fest.
+**Woher kommt das Wasser?** Beim Blitzeinschlag zählt der kürzeste begehbare Weg zum brennenden Haus. Er beginnt an der offenen Seite eines festen Brunnens oder an einem erreichbaren Ufer, in Köln etwa am Rhein oder am Duffesbach. Liegt eine Mauer im Weg, kann ein weiter entfernter Brunnen günstiger sein. Im Kräuter- und Duftgarten reicht die Kette bis zur Hütte. Der kleine Teich im Kräutergarten ist Zierde. Der Spielstand hält Quelle und Weg für diesen Brand fest.
 
 **Wie schnell wird gelöscht?** Der Aufbau dauert mindestens 19 Spielminuten, lange Anmarschwege der Helfer verzögern den ersten Schwall. In einer Reihe reichen bis zu 25 Helfer volle Eimer zum Haus, nachts höchstens 16, in der zweiten wandern die leeren zurück. Wo der Weg zu lang oder für zwei Reihen zu eng ist, überbrücken zwei bis vier Läufer die Strecke. In besonders engen Gassen tragen sie die Eimer direkt zum Haus. Die ersten Eimer bringen die Helfer mit. Je länger der Laufweg, desto langsamer kommt Wasser nach.
 

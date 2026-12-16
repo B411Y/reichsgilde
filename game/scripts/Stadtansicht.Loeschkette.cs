@@ -74,7 +74,9 @@ public partial class Stadtansicht
         var k = new Loeschkette
         {
             Ablauf = a, Wurzel = wurzel, Leute = new Helfer[a.Anzahl], Weg = weg, Weglaenge = Gassennetz.Laenge(weg),
-            Haus = new((float)e.Ziel.X, 0, (float)e.Ziel.Z), Quelle = AufFuss(weg[0]),
+            Haus = _karte?.GebaeudeMit(plan.BrandId)?.Gartenhuette is { } huette
+                ? new((float)huette.X, 0, (float)huette.Z) : new((float)e.Ziel.X, 0, (float)e.Ziel.Z),
+            Quelle = AufFuss(weg[0]),
             Brandkennung = e.Ziel.Betrieb?.Name ?? (e.Ziel.Bewohner is { } haus ? WohnhausKennung(haus) : "blitz:" + plan.BrandId),
             Eimer = new Eimergruppe(this, wurzel, a.Anzahl + a.Vorrat + 2), Schwall = spritzer, Minute = jetzt, Phase = plan.Phase,
             ErsterSchwall = frisch ? 0 : Math.Max(0, a.LetzterSchwall(a.Sekunden(minute)) + 1)

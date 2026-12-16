@@ -5,9 +5,9 @@ namespace Reichsgilde.Core.Gefahren;
 
 internal sealed partial class Loeschweg
 {
-    internal Loeschplan? Suchen(Hausflaeche haus)
+    internal Loeschplan? Suchen(Hausflaeche haus, bool garten = false)
     {
-        var start = Fassaden(haus).ToArray();
+        var start = Fassaden(haus, garten).ToArray();
         if (start.Length == 0) return null;
         var quellen = Quellen().Where(q => _karte.Kartengrenzen.Spielfeld.Enthaelt(q.Ort))
             .OrderBy(q => q.Kennung, StringComparer.Ordinal).ThenBy(q => q.Kantenindex).ToArray();
@@ -29,19 +29,21 @@ internal sealed partial class Loeschweg
         }
     }
 
-    private IEnumerable<Kartenort> Fassaden(Hausflaeche haus)
+    private IEnumerable<Kartenort> Fassaden(Hausflaeche haus, bool garten)
     {
         for (var i = 0; i < 4; i++)
         {
             var breite = i % 2 == 0 ? haus.Breite : haus.Tiefe;
             var tiefe = i % 2 == 0 ? haus.Tiefe : haus.Breite;
-            var n = (int)(breite / 6);
+            // Auch neben der Mitte einer kurzen Hüttenwand kann ein freier Streifen liegen.
+            var raster = garten ? (breite - _daten.Mindestbreite) / 2 : 3;
+            var n = garten ? (raster > 0 ? 1 : 0) : (int)(breite / 6);
             for (int j = -n; j <= n; j++)
             {
                 // Zwischen Stand und Fassade darf weder eine Mauer noch ein zweites Haus liegen.
                 Kartenort Vor(double abstand)
                 {
-                    var d = Kartengeometrie.Dreh(j * 3, tiefe / 2 + abstand, haus.DrehungGrad + 90 * i);
+                    var d = Kartengeometrie.Dreh(j * raster, tiefe / 2 + abstand, haus.DrehungGrad + 90 * i);
                     return new(haus.X + d.X, haus.Z + d.Z);
                 }
                 var p = Vor(_daten.Schuettabstand);

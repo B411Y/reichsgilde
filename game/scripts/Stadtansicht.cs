@@ -473,6 +473,7 @@ public partial class Stadtansicht : Node3D
         yield return new Ladeschritt(0.99f, "Die Bürger ziehen ein …");
         foreach (var frei in w.FreieLiegenschaften)
             FreienPlatzZeigen(frei);
+        if (karte != null) UebrigeUmlandmodelle(karte);
         Ladezeit.Marke("Szene: freie Plätze");
         WohnhausRaeumeAnlegen(); // Wohnstube und Kontor im eigenen Wohnhaus (Stadtansicht.Wohnhaus.cs)
         NeubauProbeStarten(); // nur mit Startoption: Häuserreihe und Messung der Neubau-Probe (Stadtansicht.Neubau.cs)
