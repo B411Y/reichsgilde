@@ -152,18 +152,22 @@ static class EimerketteTests
             Pruefe.Wahr(!karte.Gelaendeform.Wasser.IstWasser(p.X, p.Z), "trockene Füße");
         }),
 
-        ("Eimerkette: eine Reihe mit 25 Plätzen und freier Rückspur auch in der Engstelle", () =>
+        ("Eimerkette: eine Reihe mit 19 Plätzen auf 25,2 m und freier Rückspur auch in der Engstelle", () =>
         {
             var k = Gerade(25.2, 2.1);
-            Pruefe.Gleich((25, 1), (k.Plaetze.Count, k.Traeger));
+            Pruefe.Gleich((19, 1), (k.Plaetze.Count, k.Traeger));
             for (int i = 0; i < k.Plaetze.Count; i++)
             {
                 var p = k.Plaetze[i];
                 Pruefe.Ungefaehr(0.9, p.Voll.Abstand(p.Leer), 1e-9);
-                if (i > 0) Pruefe.Ungefaehr(1.05, p.Voll.Abstand(k.Plaetze[i - 1].Voll), 1e-9);
+                if (i > 0) Pruefe.Ungefaehr(1.4, p.Voll.Abstand(k.Plaetze[i - 1].Voll), 1e-9);
             }
+            var vorher = Gerade(25.2, daten: Werte with { Abstand = 1.05, AbstandMin = 0.8, AbstandMax = 1.2 });
+            Pruefe.Gleich(25, vorher.Plaetze.Count);
+            var geladen = Loeschplan.Laden(vorher.Sichern(), Werte);
+            Pruefe.Wahr(vorher.Plaetze.SequenceEqual(geladen.Plaetze), "laufender Einsatz behält seine Standplätze");
             var eng = Gerade(25.2, 2.09);
-            Pruefe.Gleich(25, eng.Plaetze.Count);
+            Pruefe.Gleich(19, eng.Plaetze.Count);
             Pruefe.Gleich(eng.Quelle.Ort, eng.Plaetze[0].Voll);
             Pruefe.Gleich(eng.Weg[^1], eng.Plaetze[^1].Voll);
             Pruefe.Ungefaehr(25.2, eng.Traegerweg, 1e-9);
@@ -172,10 +176,10 @@ static class EimerketteTests
         ("Eimerkette: ein bis vier Leergutläufer, Weg und Umlauf begrenzen die Löschwirkung", () =>
         {
             var nah = Gerade(12.6);
-            var weit = Gerade(65.2);
-            Pruefe.Gleich((1, 2, 3, 4), (nah.Traeger, Gerade(29).Traeger, weit.Traeger, Gerade(105).Traeger));
+            var weit = Gerade(70.2);
+            Pruefe.Gleich((1, 2, 3, 4), (nah.Traeger, Gerade(36).Traeger, weit.Traeger, Gerade(105).Traeger));
             Pruefe.Ungefaehr(2 * 12.6 / 2.6 + 4, nah.Lieferabstand, 1e-9);
-            Pruefe.Ungefaehr((2 * 65.2 / 2.6 + 4) / 3, weit.Lieferabstand, 1e-9);
+            Pruefe.Ungefaehr((2 * 70.2 / 2.6 + 4) / 3, weit.Lieferabstand, 1e-9);
             Pruefe.Gleich(0, nah.Eimer(Werte.AufbauMinuten - 1));
             Pruefe.Gleich(1, nah.Eimer(Werte.AufbauMinuten));
             Pruefe.Wahr(nah.Loeschdauer(180, 60) < weit.Loeschdauer(180, 60) && weit.Loeschdauer(180, 60) < 180, "schneller gelöscht");
