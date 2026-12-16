@@ -357,7 +357,7 @@ public partial class Stadtansicht
                 kinder.Add(neu);
             }
             var mi = kinder[i];
-            mi.Mesh = FelsNetz(l.Form, 1);
+            mi.Mesh = FelsNetz(l.Form, 1, FelsStempelteil(lagen, i, static s => s.Form));
             mi.Transform = FelsLage(new Felsbild(l.Form, "", l.X, l.Z, l.Drehung, l.Massstab, l.Neigung, l.Einsinken, l.KippenX, l.KippenZ,
                 l.AchseX, l.AchseY, l.AchseZ, l.Versatz));
             mi.Visible = mi.Mesh is not null;
