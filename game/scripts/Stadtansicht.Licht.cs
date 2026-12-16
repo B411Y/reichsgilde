@@ -469,7 +469,7 @@ public partial class Stadtansicht
     private const float VerdeckungReichweite = 2f, VerdeckungStaerke = 6f, VerdeckungKontrast = 1.2f, VerdeckungDirektesLicht = 0.7f;
 
     /// <summary>
-    /// Dieselben Werte für die Raumansicht: Dort steht eine perspektivische Kamera nah an kleinen Räumen, 2 m Reichweite
+    /// Raumansicht, freie Kamera und Ego sehen Fugen und Traufgassen aus der Nähe. 2 m Reichweite
     /// würden ganze Wände und Böden abdunkeln (geprüft in der Schmiede). Darum kleiner und schwächer: Nur Ecken, Möbelfüße
     /// und die Kante zwischen Wand und Boden werden dunkler.
     /// </summary>
@@ -478,14 +478,19 @@ public partial class Stadtansicht
     /// <summary>Reichweite (Meter) und Stärke des indirekten Lichts; es soll nur ein wenig Farbe von nahen Flächen zurückgeben, nichts verschmieren.</summary>
     private const float IndirektReichweite = 4f, IndirektStaerke = 2f;
 
+    private static void VerdeckungFuerKamera(Godot.Environment umgebung, bool perspektivisch)
+    {
+        umgebung.SsaoRadius = perspektivisch ? RaumVerdeckungReichweite : VerdeckungReichweite;
+        umgebung.SsaoIntensity = perspektivisch ? RaumVerdeckungStaerke : VerdeckungStaerke;
+        umgebung.SsaoLightAffect = perspektivisch ? RaumVerdeckungDirektesLicht : VerdeckungDirektesLicht;
+    }
+
     /// <summary>Stellt SSAO, SSIL und SDFGI einer Umgebung (Stadt oder Raumansicht) nach der Einstellung ein.</summary>
-    internal static void VerdeckungAnwenden(Godot.Environment umgebung, bool raum = false)
+    private void VerdeckungAnwenden(Godot.Environment umgebung, bool raum = false)
     {
         umgebung.SsaoEnabled = Fenster.AktuelleUmgebungsverdeckung != Umgebungsverdeckung.Aus;
-        umgebung.SsaoRadius = raum ? RaumVerdeckungReichweite : VerdeckungReichweite;
-        umgebung.SsaoIntensity = raum ? RaumVerdeckungStaerke : VerdeckungStaerke;
+        VerdeckungFuerKamera(umgebung, raum || _freieKamera is not null);
         umgebung.SsaoPower = VerdeckungKontrast;
-        umgebung.SsaoLightAffect = raum ? RaumVerdeckungDirektesLicht : VerdeckungDirektesLicht;
         umgebung.SsilEnabled = Fenster.IndirektesLichtAn;
         umgebung.SsilRadius = IndirektReichweite;
         umgebung.SsilIntensity = IndirektStaerke;
