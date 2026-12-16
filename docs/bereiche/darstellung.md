@@ -404,6 +404,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Kölner Dom innen) Die Halle läuft im Pixel-Look wie alle Standardmaterialien über den Vollbild-Pass; die Pixel-Mip des Trim-Shaders (`pixel_look`) gibt es hier nicht. Feine Bänder (Stufenmuster im Boden, Fries) auf Übersprechen in Pixel 2 und 3 prüfen, gegebenenfalls eine Pixel-Textur-Variante
 - (Kölner Dom innen) 17 Möbel + Halle: Dreiecke gesamt etwa 66.000 (Astra: katholisch 66.284, evangelisch 65.032, gemeinsam 67.788) – das frühere Budget (17.000) ist überschritten; Zeichenaufrufe und GPU-Zeit in Hoch/Ultra mit `--neubaumessung` messen, bei Bedarf Fries vereinfachen
 - (Kölner Dom innen, Lizenz und Lore) `WELT.md`: Absatz „Im Innern“ aus dem Konzept (Vorschlag, Nutzer DI-4: im PR mitliefern); der Nutzer gibt ihn frei oder ändert ihn
+- (Gelände, N4-Klicktest 16.12.2026) Auf den Kölner Erdwegen liegen dunkle Schachbrett- bzw. Dither-Flecken, z. B. am Gang Kunibert bei Zoom 25. Der Fehler steht schon auf main 124235b2 und kommt nicht vom Gelände-Zweig.
+- (Gelände, N4-Klicktest 16.12.2026) Die Prüffigur am Hofsaum (Hirte, `hof_saum_figur`) meldet sich im Log, ist im Bild aber nicht zu sehen, auch auf main. Die Prüfoption untersuchen.
 
 ## Entscheidungen
 
