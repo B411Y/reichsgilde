@@ -35,6 +35,31 @@ public partial class Stadtansicht
     private const string StrohdachSuffix = "_v3i";
     private const string StrohdachOrdner = "gebaeude/zeilen/strohdach_";
 
+    // Nur geschlossene Seiten. Die Zeile wird später gespiegelt und ins Gelände
+    // gesetzt, daher lokale Meter vor dem Zusammenfassen in Grün und Blau ablegen.
+    // U + 32 kennzeichnet den Putz, ohne seine Textur oder die AO zu verschieben.
+    private static void ZeilenBlindwand(string modul, Godot.Collections.Array felder)
+    {
+        bool seite = modul == "seite_blind";
+        if (!seite && modul != "eck" && !modul.StartsWith("eck_", System.StringComparison.Ordinal)) return;
+        var ort = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var n = felder[(int)Mesh.ArrayType.Normal].AsVector3Array();
+        var uv = felder[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+        int kanal = (int)Mesh.ArrayType.Color;
+        var farben = felder[kanal].VariantType == Variant.Type.Nil ? new Color[ort.Length] : felder[kanal].AsColorArray();
+        for (int i = 0; i < ort.Length; i++)
+        {
+            bool links = n[i].X < -0.999f && Mathf.Abs(ort[i].X - (seite ? 0.25f : 0f)) < 0.005f;
+            bool hinten = !seite && n[i].Z < -0.999f && Mathf.Abs(ort[i].Z + 8f) < 0.005f;
+            if (!links && !hinten) continue;
+            uv[i].X += 32f;
+            farben[i].G = (links ? ort[i].Z + 8f : 8.4f - ort[i].X) / 8.4f;
+            farben[i].B = ort[i].Y / 8.5f;
+        }
+        felder[(int)Mesh.ArrayType.TexUV] = uv;
+        felder[kanal] = farben;
+    }
+
     /// <summary>Die Module eines Satzes aus der GLB (einmal gelesen).</summary>
     private Dictionary<string, ZeilenModul>? ZeilenModule(string satz)
     {
@@ -56,6 +81,7 @@ public partial class Stadtansicht
                 var name = netz.SurfaceGetMaterial(i)?.ResourceName ?? "";
                 if (hatDach && name is "Stroh" or "Strohkante") continue;
                 var felder = netz.SurfaceGetArrays(i);
+                if (name == "Lehmputz") ZeilenBlindwand(teil.Name.ToString(), felder);
                 if (hatDach && name == "Fachwerk") felder = OhneWindbretter(felder);     // das Strohdach bringt seine eigenen Windbretter am Ortgang mit
                 if (hatDach && name is "Fachwerk" or "Lehmputz") felder = MitBohlenRueckseite(felder);   // Dachunterseite (Bohlen) und Giebelspitzen auch von innen sichtbar: kein Blick ins Haus durch Lücken im Stroh
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
@@ -296,8 +322,14 @@ public partial class Stadtansicht
         for (var i = 0; i < koerperLagen.Count; i++) koerperVariante[koerperLagen[i].Parzelle] = wahl[i];
         var variantenGenutzt = 0;
         var gewaehlt = new SortedDictionary<int, string>();   // Körpervariante je Parzelle, fürs Log
+        // Probezeilen ohne Zeilenbelegung. Blinde Seiten und Brandkappen
+        // kennzeichnen hier die Anschlüsse am selben Haus.
+        var anschluss = lagen.Where(l => l.Modul is "seite_blind" or "kappe_brand")
+            .Select(l => (l.Parzelle, l.Gespiegelt)).ToHashSet();
         foreach (var l in lagen)
         {
+            var profil = Traufprofil.Modul(l, new(anschluss.Contains((l.Parzelle, false)),
+                anschluss.Contains((l.Parzelle, true)), Hinten: false));
             if (ZeilenModule(l.Satz) is not { } module) continue;
             var anzahl = Varianten(l.Satz, l.Modul);
             var name = l.Modul;
@@ -320,11 +352,11 @@ public partial class Stadtansicht
             var y = BodenHoehe(mitteX, mitteZ);
             var lage = ZeilenModellLage(l, y);
             foreach (var (felder, art) in modul.Flaechen)
-                sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene));
+                sammler[art].Hinzu(felder, lage, new Color(putz.R, putz.G, putz.B, ebene), new Color(akzent.R, akzent.G, akzent.B, aoEbene), profil);
             if (modul.Dach is not null && modul.DachFern is not null)
             {
-                dachNah.Hinzu(modul.Dach, lage, Colors.White, Colors.White);
-                dachFern.Hinzu(modul.DachFern, lage, Colors.White, Colors.White);
+                dachNah.Hinzu(modul.Dach, lage, Colors.White, Colors.White, profil);
+                dachFern.Hinzu(modul.DachFern, lage, Colors.White, Colors.White, profil);
             }
             // Körper (Haus) oder Seitenstück?
             var koerper = Zeilenplan.Breite(l.Modul) > 0 && l.Parzelle >= 0;
@@ -378,6 +410,39 @@ public partial class Stadtansicht
         return new Transform3D(new Basis(ex, Vector3.Up, ez), ursprung);
     }
 
+    // Alle Angaben im ungestreckten Parzellenrahmen. +Z schaut zur Straße.
+    // Eine freie Seite lässt das Original unverändert. Die Rückseite bleibt
+    // bis zur Lieferung des dritten Nachbarbits durch den Plan geschlossen.
+    public readonly record struct Traufseiten(bool Links, bool Rechts, bool Hinten);
+    private static Traufseiten Traufen(Zeilenbelegung.Haus h) =>
+        new(h.NachbarLinks, h.NachbarRechts, Hinten: true);
+
+    public readonly record struct Traufprofil(float Breite, float Tiefe, Traufseiten Seiten)
+    {
+        // Stetig mit Steigung 1 am Ansatz. Selbst bei langem Überstand bleiben
+        // Saum, Brett und Untersicht getrennt und mindestens 1 cm im eigenen Feld.
+        private static float Rand(float d) => 0.01f + 0.15f * 0.15f / (0.31f - d);
+
+        public Vector3 Punkt(Vector3 p)
+        {
+            if (Seiten.Links && p.X < 0.16f) p.X = Rand(p.X);
+            if (Seiten.Rechts && p.X > Breite - 0.16f) p.X = Breite - Rand(Breite - p.X);
+            if (Seiten.Hinten && p.Z < 0.16f - Tiefe) p.Z = Rand(Tiefe + p.Z) - Tiefe;
+            return p;
+        }
+
+        public static Traufprofil Modul(Zeilenplan.Lage l, Traufseiten s)
+        {
+            if (l.Parzelle < 0 || l.Breite <= 0f) return default;
+            // Aneinanderstoßende Traufhäuser teilen bereits die gleiche Kante.
+            // Das gilt auch für die zugehörigen Brandkappen. Keine Lücke öffnen.
+            if (l.Modul.StartsWith("k_t", System.StringComparison.Ordinal) || l.Modul == "kappe_brand")
+                s = new(false, false, s.Hinten);
+            if (l.Gespiegelt) s = new(s.Rechts, s.Links, s.Hinten);
+            return new(l.Breite, Zeilenplan.Tiefe, s);
+        }
+    }
+
     /// <summary>Sammelt die Flächen einer Art aus vielen Modulen in ein Netz (Ecken in die Lage gerechnet, gespiegelte mit umgedrehtem Umlauf).</summary>
     private sealed class ZeilenSammler
     {
@@ -389,7 +454,7 @@ public partial class Stadtansicht
         public bool Leer => _index.Count == 0;
         public int Dreiecke => _index.Count / 3;
 
-        public void Hinzu(Godot.Collections.Array felder, Transform3D lage, Color c0, Color c1)
+        public void Hinzu(Godot.Collections.Array felder, Transform3D lage, Color c0, Color c1, Traufprofil profil)
         {
             var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
             var normalen = felder[(int)Mesh.ArrayType.Normal].AsVector3Array();
@@ -403,7 +468,7 @@ public partial class Stadtansicht
             var start = _ecken.Count;
             for (var i = 0; i < ecken.Length; i++)
             {
-                _ecken.Add(lage * ecken[i]);
+                _ecken.Add(lage * profil.Punkt(ecken[i]));
                 _normalen.Add((normBasis * normalen[i]).Normalized());
                 if (tangenten is not null)
                 {

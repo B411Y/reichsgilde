@@ -4,6 +4,7 @@
 
 #include "res://assets/shader/wetter.gdshaderinc"
 #include "res://assets/shader/fremd/auflage.gdshaderinc"
+#include "res://assets/shader/hausrelief.gdshaderinc"
 uniform bool s7_mauer = false;
 
 uniform sampler2DArray albedo_tex : source_color, filter_linear_mipmap_anisotropic;
@@ -219,6 +220,12 @@ void fragment() {
 		final_color *= 0.82 + 0.18 * floor(zufall * 3.0);   // drei Stufen: dunkel, mittel, hell
 	}
 
+	// Außenwände aller Hausstufen. Eigene Blätter, Efeu und Innenräume ausnehmen.
+	if (haus_baender > 0.5 && stein_je_ebene && !efeu && wetter_an > 0.5) {
+		float nah = (1.0 - smoothstep(5.5, 7.8, lod)) * (1.0 - 0.6 * pixel_look);
+		hausrelief(final_color, normal_tx, UV.y, nah, stein);
+	}
+
 	// 1. Variation über Trim-Sheet-Bänder (UV.y)
 	if (haus_baender < 0.5) {
 	} else if (UV.y >= 0.25 && UV.y < 0.50) {
@@ -226,6 +233,44 @@ void fragment() {
 	} else if (UV.y >= 0.50 && UV.y < 0.70) {
 		final_color *= plaster_tint;
 	}
+
+#ifdef ZEILE
+	// Die Rückseiten bleiben an der Parzellengrenze. Ständer, Riegel und
+	// Streben lesen dasselbe Holz wie die Fassade. Explizites Mip gegen Flimmern.
+	if (UV.x > 30.0 && UV.y >= 0.499 && UV.y <= 0.701) {
+		vec2 ort = COLOR.gb * vec2(8.4, 8.5);
+		float stock = (eb == 1 || eb == 8) ? 3.4 : (eb == 6 ? 3.2 : 3.0);
+		float hoehe = (eb == 1 || eb == 8) ? 3.0 : (eb == 6 ? 2.8 : 2.6);
+		float mitte = ort.y - stock;
+		float y = mitte < 0.0 ? mitte / (stock - 0.44) : mitte / hoehe;
+		float x = (ort.x - 0.075) / 1.375;
+		float pfosten = (fract(x + 0.5) - 0.5) * 1.375;
+		float riegel = (fract(2.0 * y + 0.5) - 0.5) * 0.5 * (mitte < 0.0 ? stock - 0.44 : hoehe);
+		float strebe = (abs(x - 3.0) - 3.0 + fract(y)) * 1.21;
+		float abstand = abs(pfosten) - 0.075;
+		vec2 achse = vec2(0.0, 1.0);
+		float quer = pfosten;
+		if (abs(riegel) - 0.071 < abstand) {
+			abstand = abs(riegel) - 0.071;
+			achse = vec2(1.0, 0.0);
+			quer = -riegel;
+		}
+		if (abs(strebe) - 0.061 < abstand && ort.y > 0.44) {
+			abstand = abs(strebe) - 0.061;
+			achse = vec2(x < 3.0 ? 0.46 : -0.46, 0.888);
+			quer = x < 3.0 ? -strebe : strebe;
+		}
+		float breite = clamp(exp2(lod) / 512.0, 0.009, 0.10);
+		float maske = 1.0 - smoothstep(-breite, breite, abstand);
+		vec3 holz_uv = vec3(dot(ort, achse) * 0.25, 0.375 + clamp(quer, -0.075, 0.075) * 0.48, float(eb));
+		vec3 holz = textureLod(albedo_tex, holz_uv, clamp(lod + pixel_look, 0.0, 6.0)).rgb;
+		float schatten = 0.73 + 0.27 * smoothstep(0.0, 0.064 + breite, abstand);
+		final_color = mix(final_color * schatten, holz * 1.12, maske);
+		vec2 fase = vec2(achse.y, achse.x) * (sign(quer) * 0.18 * maske * smoothstep(-0.04, 0.0, abstand));
+		normal_tx.xy = mix(normal_tx.xy, vec2(0.5), 0.8 * maske) + fase;
+		orm.g = max(orm.g, 0.84);
+	}
+#endif
 
 	// 2. Variation über Vertex-Color-Maske (z.B. Fensterläden auf Rot-Kanal)
 	final_color = mix(final_color, final_color * accent_tint, COLOR.r);
