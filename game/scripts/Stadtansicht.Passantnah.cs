@@ -53,7 +53,7 @@ public partial class Stadtansicht
         var tiefst = float.MaxValue;
         foreach (var s in f.Modell.FindChildren("*", nameof(Skeleton3D), true, false))
         {
-            if (s is not Skeleton3D skelett) continue;
+            if (s is not Skeleton3D skelett || !skelett.IsVisibleInTree()) continue;
             for (var i = 0; i < skelett.GetBoneCount(); i++)
             {
                 var name = skelett.GetBoneName(i).ToLowerInvariant();
@@ -71,7 +71,7 @@ public partial class Stadtansicht
         var tiefst = float.MaxValue;
         foreach (var teil in f.Teile)
         {
-            if (!IsInstanceValid(teil) || !teil.Visible) continue;
+            if (!IsInstanceValid(teil) || !teil.IsVisibleInTree()) continue;
             var kasten = teil.GlobalTransform * teil.GetAabb();
             tiefst = Mathf.Min(tiefst, kasten.Position.Y - f.Modell.GlobalPosition.Y);
         }
