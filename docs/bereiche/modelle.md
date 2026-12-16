@@ -94,3 +94,11 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | UV beim Import | Die 36 einfarbigen Wimpernnetze mit 1.623 Formzielen bekommen eine frontale UV-Projektion. Die UVs liegen in einem zusätzlichen Datenblock. Alle 522 Primitive haben damit UVs. Die bisherigen Binärdaten einschließlich der acht Menschen-Albedos aus PR #637 bleiben bytegleich. | 15.12.2026 |
+
+### Wohnhäuser und schmale Kulissen (phase5/wohnhaussystem-n9)
+
+| Was | Entscheidung / Stand | Datum |
+|---|---|---|
+| Wohnhäuser | 56 Außenhüllen mit Feldstein, 56 Türpaaren und zehn Tonziegel-Hauptdächern mit einzelnen Traufpfannen. Nach dem Packen der AO einmal `wohnhaus_sockel.py` auf die Rohfassungen anwenden. S4 und S5 weiterhin nur G1. | 16.12.2026 |
+| Schmalhaus | Nur angeschnittene Kulissen in Reihen ab 3 und unter 4 m. `f_g3_ziegel` nutzt den Füllhausgenerator und AO-Felder 54/55. Kein neuer gesperrter Platz. Blindwand und Brandkappe auch auf Stein mit Fachwerk im Shader. | 16.12.2026 |
+| Prüfung | In vier Startstädten maximal +1,963 % Dreiecke für modulare Wohnhäuser in Nahsicht. Sichtprüfung auf dem Grafik-PC und Zusammenführung des getrennten Fix-10-Zweigs stehen aus. | 16.12.2026 |

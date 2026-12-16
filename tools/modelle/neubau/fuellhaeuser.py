@@ -1,5 +1,6 @@
-"""Füllhäuser aus dem Zeilenbaukasten. Blender -b -t 6 --python fuellhaeuser.py -- ZIEL --satz
-Benötigt Pillow im Python-Pfad. Ein Einzelmodul dient nur zur Vorschau mit eigenem Atlas.
+"""Füllhäuser aus dem Zeilenbaukasten. Blender -b -t 4 --python fuellhaeuser.py -- ZIEL --satz
+Benötigt Pillow im Python-Pfad. Bei g3_ziegel allein bleiben die übrigen Felder des Projektatlas
+erhalten. Andere einzelne Module dienen zur Vorschau mit eigenem Atlas.
 Ausgabe relativ zu ZIEL mit Projektpfaden. Nur in ein neues Ziel schreiben.
 Nutzt das abgenommene v3i-Netz und die Ankerdaten der Parzellen. Der Eingang entsteht an der Straßenfront.
 """
@@ -28,6 +29,7 @@ for stufe in range(3):
     ANKER[key.replace('stroh','ziegel')] = json.loads(json.dumps(ANKER[key]).replace('g6_stroh','g6_ziegel'))
 # Breite, Höhe der Silhouette, Rücksprung an den beiden Seiten.
 MASSE = {
+    'g3_ziegel': (3., 5.34, .27),  # ausschließlich angeschnittene Kulissenzeilen
     'g4_stroh': (5., 6.2, .88), 'g4_ziegel': (6., 6.2, .61),
     'g6_stroh': (7.5, 7.4, .75), 'g8_ziegel': (8.5, 7.8, .70),
     't6_stroh': (10., 7.8, 1.10), 't6_ziegel': (8.5, 7.8, .67),
@@ -37,17 +39,29 @@ MASSE = {
     'eck_l_stroh': (14., 7.7, .35),
 }
 
+for stufe in range(3):
+    name = 'g3_ziegel_lod' + str(stufe)
+    ANKER['f_' + name] = [name, [
+        dict(name='Anker_Schornstein', translation=[1.68, 6.04, -5.3]),
+        dict(name='Anker_Dach1', translation=[1.5, 5.34, -4.]),
+        dict(name='Anker_Fenster1', translation=[1.5, 4.12, -.38]),
+        dict(name='Anker_Fenster2', translation=[1.5, 1.65, -7.62]),
+        dict(name='Anker_Fenster3', translation=[1.5, 4.12, -7.62]),
+    ]]
 
-def tuer_paar(modul, x, tiefe):
+
+def tuer_paar(modul, x, tiefe, hoehe=0., links=False):
     # Die Außenseite ergibt sich aus dem Weg von der Schwelle zum Vorplatz.
     # Beim T8 Ziegel trägt der Zugang der breiten Fassade im NAS-Prüfer die Nummer 3.
     suffix = '_3' if modul == 't8_ziegel' else ''
-    return (dict(name='Tuer_' + modul + suffix, translation=[x, 0., -tiefe], rotation=[0, 1, 0, 0]),
-            dict(name='Anker_Tuer' + suffix, translation=[x, .02, .2-tiefe], rotation=[0, 1, 0, 0]))
+    drehung = [0, math.sqrt(.5), 0, math.sqrt(.5)] if links else [0, 1, 0, 0]
+    vorplatz = [x-.2, hoehe+.02, -tiefe] if links else [x, hoehe+.02, .2-tiefe]
+    return (dict(name='Tuer_' + modul + suffix, translation=[x, hoehe, -tiefe], rotation=drehung),
+            dict(name='Anker_Tuer' + suffix, translation=vorplatz, rotation=drehung))
 
 
 def strassentuer(modul):
-    """Schwellenmitte (X, Tiefe). Im schmalsten Giebel liegt die Tür neben dem Fenster."""
+    """Schwellenmitte (X, Tiefe). Im 3-m-Giebel liegt die Tür mittig, im G4 neben dem Fenster."""
     if modul.startswith('eck_l'):
         return 10.12, .35
     x = {'g4_stroh': 1.89, 'g4_ziegel': 3.03243, 'g6_stroh': 3.87395}.get(modul, MASSE[modul][0] / 2)
@@ -370,7 +384,10 @@ def bau(modul, lod, leicht):
         oeff = [(s-.48,s+.48,0,2.15,'tuer') for s in tore]
         fa, fz = Z.fenster_hoehen(0., hoehe, True)
         felder = achsen(fenster)
-        if not felder:
+        if modul == 'g3_ziegel' and j != 2:
+            # Nur die Tür vorn und geschlossene Fachwerk-Brandwände an beiden Seiten.
+            felder = []
+        elif not felder:
             felder = [b*.25,b*.75] if b >= 4.5 else [b/2]
         for s in felder:
             if all(s+.40 < l-.26 or s-.40 > r+.26 for l,r,*_ in oeff):
@@ -447,7 +464,7 @@ def objekt(modul, lod, name, leicht):
     abb = {s: ('Fenster' if s == 'Fenster' else wand) for s in E.ABB_HAUS}
     if not reet and lod < 2:
         lage = None
-        if modul != 'eck_l_ziegel':
+        if modul not in ('eck_l_ziegel', 'g3_ziegel'):
             w, first, ein = MASSE[modul]
             quer = modul.startswith('t')
             tg = (first-.20-3.36)/(3.49 if quer else w/2-ein)
@@ -472,7 +489,55 @@ def objekt(modul, lod, name, leicht):
             obj.data.polygons[i].use_smooth = True
     return obj
 
-def ziegelprofil(attrs, loops, lod):
+def profilflaeche(extra, ecken, richtung, ton=1.):
+    a = np.array(ecken)
+    norm = np.cross(a[1,:3]-a[0,:3], a[2,:3]-a[0,:3])
+    norm /= max(np.linalg.norm(norm), 1e-10)
+    if np.dot(norm, richtung) < 0:
+        a = a[::-1]
+        norm = -norm
+    a[:,3:6] = norm
+    a[:,10:13] *= ton
+    extra.append(a[[0,1,2]])
+    if len(a) == 4:
+        extra.append(a[[0,2,3]])
+
+def traufziegel(a, b, aus, zufall, flaeche):
+    """Gemeinsame Pfannen an der Traufe von Füll- und Wohnhäusern (Spielkoordinaten)."""
+    hoch = np.array([0., 1., 0.])
+    # Schmale, versetzt gebrannte Biber mit gefasten Ecken. Unterseite und
+    # Schnitt schließen am zurückgesetzten Brett. Keine zusätzliche Textur.
+    breite = np.linalg.norm(b[:3]-a[:3])
+    anzahl = max(1, round(breite/.215))
+    # Je Spitze eine einzelne Tonpfanne aus dem S2-Band zwischen zwei Fugen.
+    fugen = (88,136,181,231,275,316,356,402,451,492,535)
+    for k in range(anzahl):
+        tiefe = zufall.uniform(.048,.059)
+        farbe = zufall.uniform(.85,1.0)
+        dicke = zufall.uniform(.023,.030)
+        j = zufall.randrange(len(fugen)-1)
+        def punkt(t,weg):
+            q = a+(b-a)*((k+t)/anzahl)
+            q[:3] += aus*weg - hoch*weg*.83
+            q[6] = (fugen[j]+3+t*(fugen[j+1]-fugen[j]-6))/2048.
+            q[7] = .224+weg*.34
+            q[10:13] = [.92,.92,.89]
+            return q
+        ring = [punkt(.008,0),punkt(.992,0),punkt(.978,tiefe*.64),
+                punkt(.84,tiefe),punkt(.16,tiefe),punkt(.022,tiefe*.64)]
+        basis = np.array(ring)
+        basis[:,:3] -= hoch*dicke
+        basis[:,7] -= .007
+        # Mittleres Stück und die beiden abgeschrägten Ecken.
+        for kontur,richtung,ton in ((ring,hoch,farbe),(basis,-hoch,.53)):
+            flaeche([kontur[i] for i in (0,1,2,5)],richtung,ton)
+            flaeche([kontur[i] for i in (5,2,3,4)],richtung,ton)
+        for i in range(1,6):
+            j = (i+1)%6
+            r = (ring[i][:3]+ring[j][:3]-ring[0][:3]-ring[1][:3])*.5
+            flaeche([ring[i],ring[j],basis[j],basis[i]],r,farbe*.79)
+
+def ziegelprofil(attrs, loops, lod, anzahl_traufen=4):
     """Überdeckung nach dem AO-Backen. UV2 bleibt auf der geschlossenen Dachhaut.
     Im Sommer zeichnet die Stirn den Schatten. Im Schnee schließt COLOR.a die Stufen.
     Die äußere Traufkante bleibt innerhalb der Parzelle.
@@ -487,16 +552,7 @@ def ziegelprofil(attrs, loops, lod):
     def einheit(v):
         return v / max(np.linalg.norm(v), 1e-10)
     def flaeche(ecken, richtung, ton=1.):
-        a = np.array(ecken)
-        norm = einheit(np.cross(a[1,:3]-a[0,:3], a[2,:3]-a[0,:3]))
-        if np.dot(norm, richtung) < 0:
-            a = a[::-1]
-            norm = -norm
-        a[:,3:6] = norm
-        a[:,10:13] *= ton
-        extra.append(a[[0,1,2]])
-        if len(a) == 4:
-            extra.append(a[[0,2,3]])
+        profilflaeche(extra, ecken, richtung, ton)
 
     # Die alten Ziegelstirnen deckten auch die hölzerne Unterkonstruktion ab.
     # An Traufe und Ortgang liegt darunter jetzt das Brett aus dem S2-Atlas.
@@ -509,7 +565,7 @@ def ziegelprofil(attrs, loops, lod):
         if len(oben) == 2 and abs(oben[0,1]-oben[1,1]) < .0001:
             traufen.append((oben[0].copy(), oben[1].copy(), n[i,0].copy()))
         v[i] = np.where(v[i] > .24, .343, .405)
-    assert len(traufen) == 4
+    assert len(traufen) == anzahl_traufen, len(traufen)
     # Den Brettabschluss hinter die Ziegel rücken. Alle gemeinsamen Eckpunkte
     # einschließlich der Untersicht und der Kehle erfahren dieselbe Verschiebung.
     original = p.copy()
@@ -550,39 +606,6 @@ def ziegelprofil(attrs, loops, lod):
     p[einzeln,:,1] += .032*f
     roh[einzeln,:,13] = 1.-f
 
-    def traufziegel(a, b, aus):
-        # Schmale, versetzt gebrannte Biber mit gefasten Ecken. Unterseite und
-        # Schnitt schließen am zurückgesetzten Brett. Keine zusätzliche Textur.
-        breite = np.linalg.norm(b[:3]-a[:3])
-        anzahl = max(1, round(breite/.215))
-        # Je Spitze eine einzelne Tonpfanne aus dem S2-Band zwischen zwei Fugen.
-        fugen = (88,136,181,231,275,316,356,402,451,492,535)
-        for k in range(anzahl):
-            tiefe = zufall.uniform(.048,.059)
-            farbe = zufall.uniform(.85,1.0)
-            dicke = zufall.uniform(.023,.030)
-            j = zufall.randrange(len(fugen)-1)
-            def punkt(t,weg):
-                q = a+(b-a)*((k+t)/anzahl)
-                q[:3] += aus*weg - hoch*weg*.83
-                q[6] = (fugen[j]+3+t*(fugen[j+1]-fugen[j]-6))/2048.
-                q[7] = .224+weg*.34
-                q[10:13] = [.92,.92,.89]
-                return q
-            ring = [punkt(.008,0),punkt(.992,0),punkt(.978,tiefe*.64),
-                    punkt(.84,tiefe),punkt(.16,tiefe),punkt(.022,tiefe*.64)]
-            basis = np.array(ring)
-            basis[:,:3] -= hoch*dicke
-            basis[:,7] -= .007
-            # Mittleres Stück und die beiden abgeschrägten Ecken.
-            for kontur,richtung,ton in ((ring,hoch,farbe),(basis,-hoch,.53)):
-                flaeche([kontur[i] for i in (0,1,2,5)],richtung,ton)
-                flaeche([kontur[i] for i in (5,2,3,4)],richtung,ton)
-            for i in range(1,6):
-                j = (i+1)%6
-                r = (ring[i][:3]+ring[j][:3]-ring[0][:3]-ring[1][:3])*.5
-                flaeche([ring[i],ring[j],basis[j],basis[i]],r,farbe*.79)
-
     for traufe, aus, fuss, kopf in reihen.values():
         axis = np.cross(aus,hoch)
         def sortierung(q):return q[:3]@axis
@@ -606,7 +629,7 @@ def ziegelprofil(attrs, loops, lod):
                     flaeche([e,unten(e),h],richtung,.83)
         if traufe:
             if not lod:
-                traufziegel(a,b,aus)
+                traufziegel(a, b, aus, zufall, flaeche)
             else:
                 # Dieselbe Schattenkante im Mittelabstand als durchgehende Leiste.
                 c,d = a.copy(),b.copy()
@@ -619,7 +642,7 @@ def ziegelprofil(attrs, loops, lod):
                 flaeche([a,c,unten(c),unten(a)],-axis)
                 flaeche([b,d,unten(d),unten(b)],axis)
     x = np.concatenate((roh,np.array(extra))).reshape(-1,14)
-    assert sum(1 for r in reihen.values() if r[0]) == 4
+    assert sum(1 for r in reihen.values() if r[0]) == anzahl_traufen
     return dict(POSITION=x[:,:3],NORMAL=x[:,3:6],TEXCOORD_0=x[:,6:8],
                 TEXCOORD_1=x[:,8:10],COLOR_0=x[:,10:14]), np.arange(len(x))
 
@@ -711,7 +734,8 @@ def export(obj, datei, lod, feld):
                          COLOR_0=np.vstack([np.ones((start,4)), [[.31,.24,.18,1.]] * 4]))
             loops = np.r_[loops, start + np.array([0,1,2,0,2,3])]
         if nm == 'Dachziegel' and lod < 2:
-            attrs, loops = ziegelprofil(attrs, loops, lod)
+            # Das schmale Satteldach hat keine Gaube und damit nur zwei Traufen.
+            attrs, loops = ziegelprofil(attrs, loops, lod, 2 if modul == 'g3_ziegel' else 4)
         _, erste, index = np.unique(np.column_stack(list(attrs.values()))[loops].astype('f'), axis=0,
                                     return_index=True, return_inverse=True)
         a = {}
@@ -739,9 +763,14 @@ def export(obj, datei, lod, feld):
 
 def bauen(ziel, module, leicht=True):
     from PIL import Image
-    # Zehn Nahfelder und zehn halbe Kantenlängen für die Mittelstufe.
+    # Die letzten zwei freien 512er-Felder 54/55 gehören dem Schmalhaus.
+    # Beim Einzelbau bleiben alle bestehenden Belegungen pixelgenau erhalten.
     # Zwei Pixel Schutzrand pro Seite für lineares Filtern ohne Mipmaps.
-    atlas = Image.new('L', (4096, 3584), 255)
+    if module == ['g3_ziegel']:
+        with Image.open(PROJEKT / MODELLE / 'fuellhaus/feld_ao.png') as alt:
+            atlas = alt.copy()
+    else:
+        atlas = Image.new('L', (4096, 3584), 255)
     groesse = np.asarray(atlas.size)
     zwischen = ziel / 'backen'
     zwischen.mkdir(parents=True, exist_ok=False)
@@ -765,6 +794,8 @@ def bauen(ziel, module, leicht=True):
                 E.UEBERABTASTUNG = 1
                 E.uv2_und_ao(obj,boden,str(ao),1024,samples=12)
                 i, spalten = (nummer,4) if lod == 0 else (44+nummer,8)
+                if modul == 'g3_ziegel':
+                    i, spalten = 54 + lod, 8
                 seite = 4096//spalten
                 x, y = (i%spalten)*seite, (i//spalten)*seite
                 with Image.open(ao) as src:
@@ -782,9 +813,10 @@ def bauen(ziel, module, leicht=True):
 if __name__ == '__main__':
     ziel, *module = sys.argv[sys.argv.index('--')+1:]
     if module == ['--satz']:
-        module = sorted(m for m in MASSE if m != 'g6_ziegel')
+        module = sorted(m for m in MASSE if m not in ('g6_ziegel', 'g3_ziegel')) + ['g3_ziegel']
     else:
         module = [m for m in module if m != '--leicht']
-    if not module or len(module) > 10:
-        raise SystemExit('Bitte --satz oder bis zu zehn Module angeben.')
+    if (not module or len(set(module)) != len(module) or len(module) > 10 + ('g3_ziegel' in module)
+            or ('g3_ziegel' in module and module[-1] != 'g3_ziegel')):
+        raise SystemExit('Bitte --satz oder bis zu zehn verschiedene Module und optional zuletzt g3_ziegel angeben.')
     bauen(Path(ziel), module)
