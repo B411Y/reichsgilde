@@ -220,7 +220,19 @@ void fragment() {
 			// von Reihe zu Reihe um einige Zentimeter. Daraus je Reihe ein Versatz der Spalten (Fugen versetzt wie beim Decken, kein
 			// Karomuster) und ein Helligkeitsunterschied. Stetig in d statt eines Würfels: Rechenrauschen verschiebt nichts sichtbar.
 			float d = dot(ort, n);
-			if (v_reihen == 1) {
+			// Das ganze Profil einer Lage erhält denselben Versatz. Aus der komprimierten
+			// Dreiecksnormalen berechnet würde er an der Diagonale einer Dachplatte springen.
+			if (v_reihen >= 2 && !zonen) {
+				int lage_nr = v_reihen / 2;
+				d = float(lage_nr - 1) * 0.0537;
+				// Die ganze Lage hat dieselbe Nummer. Nur auf ihr die Breite im Bild bestimmen.
+				float lage = clamp(UV.x - float(lage_nr * 2), 0.0, 1.0);
+				float breite = fwidth(UV.x);
+				float nah = 1.0 - smoothstep(0.23, 0.62, breite);
+				float saum = 1.0 - smoothstep(0.0, 0.14 + breite, lage);
+				float schatten = smoothstep(0.77 - breite * 0.5, 1.0, lage);
+				kante = 1.0 + nah * (0.13 * saum - 0.34 * schatten);
+			} else if (v_reihen == 1) {
 				// Dachfläche ohne Modellreihen (Turmhelm, Pultdach, Halle): die Reihen hier zeichnen – je Reihe ein Sprung in d wie
 				// beim Sägezahn, an der Unterkante dunkler (Stoß und Schatten der Reihe darüber) und die Reihe leicht gekippt.
 				float pv = dot(ort, v) / bib_reihe[b];

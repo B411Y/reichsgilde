@@ -222,6 +222,17 @@ void fragment() {
 
 	// Außenwände aller Hausstufen. Eigene Blätter, Efeu und Innenräume ausnehmen.
 	if (haus_baender > 0.5 && stein_je_ebene && !efeu && wetter_an > 0.5) {
+#ifndef ZEILE
+		// Die Tonziegel (Mensch S2 und Zwerg ab S3) behalten das ursprüngliche Band. Die
+		// Mip-Stufe blendet den Schatten unter der nächsten Lage bei zwei Bildpunkten aus.
+		bool schieferband = eb == 2 || eb == 4 || eb == 8 || eb == 10 || eb == 11;
+		if (UV.y >= 0.0 && UV.y < 0.1875 && schieferband && welt_normale.y > 0.08 && welt_normale.y < 0.98) {
+			float lage = UV.y / 0.1875;
+			float saum = smoothstep(0.82, 1.0, lage);
+			float schatten = 1.0 - smoothstep(0.0, 0.24, lage);
+			final_color *= 1.0 + (1.0 - smoothstep(6.2, 7.6, lod)) * (0.12 * saum - 0.30 * schatten);
+		}
+#endif
 		float nah = (1.0 - smoothstep(5.5, 7.8, lod)) * (1.0 - 0.6 * pixel_look);
 		hausrelief(final_color, normal_tx, UV.y, nah, stein);
 	}
@@ -237,10 +248,20 @@ void fragment() {
 #ifdef ZEILE
 	// Die Rückseiten bleiben an der Parzellengrenze. Ständer, Riegel und
 	// Streben lesen dasselbe Holz wie die Fassade. Explizites Mip gegen Flimmern.
-	if (UV.x > 30.0 && UV.y >= 0.499 && UV.y <= 0.701) {
+	if (UV.x > 30.0 && COLOR.b * 8.5 > 0.42 && ((UV.y >= 0.499 && UV.y <= 0.701) || (UV.y >= 0.849 && UV.y <= 0.951))) {
 		vec2 ort = COLOR.gb * vec2(8.4, 8.5);
-		float stock = (eb == 1 || eb == 8) ? 3.4 : (eb == 6 ? 3.2 : 3.0);
-		float hoehe = (eb == 1 || eb == 8) ? 3.0 : (eb == 6 ? 2.8 : 2.6);
+		// Geschosshöhen wie zeile_module.SAETZE, Reihenfolge wie Steinebenen.Haeuser.
+		bool hoch = eb == 1 || eb == 8;
+		bool dreigeschossig = eb == 2 || eb == 9;
+		bool mittel = eb == 6 || eb == 11;
+		float stock = (hoch || dreigeschossig) ? 3.4 : (mittel ? 3.2 : (eb == 3 ? 2.8 : 3.0));
+		float hoehe = hoch ? 3.0 : (mittel ? 2.8 : (dreigeschossig ? 2.5 : 2.6));
+		if (eb == 3) hoehe = 2.4;
+		if (eb == 7) hoehe = 1.0;
+		if (eb == 5 && ort.y >= 5.6) {
+			stock = 5.6;
+			hoehe = 2.4;
+		}
 		float mitte = ort.y - stock;
 		float y = mitte < 0.0 ? mitte / (stock - 0.44) : mitte / hoehe;
 		float x = (ort.x - 0.075) / 1.375;
@@ -261,10 +282,10 @@ void fragment() {
 			quer = x < 3.0 ? -strebe : strebe;
 		}
 		float breite = clamp(exp2(lod) / 512.0, 0.009, 0.10);
-		float maske = 1.0 - smoothstep(-breite, breite, abstand);
+		float maske = (1.0 - smoothstep(-breite, breite, abstand)) * smoothstep(0.42, 0.45, ort.y);
 		vec3 holz_uv = vec3(dot(ort, achse) * 0.25, 0.375 + clamp(quer, -0.075, 0.075) * 0.48, float(eb));
 		vec3 holz = textureLod(albedo_tex, holz_uv, clamp(lod + pixel_look, 0.0, 6.0)).rgb;
-		float schatten = 0.73 + 0.27 * smoothstep(0.0, 0.064 + breite, abstand);
+		float schatten = 1.0 - 0.27 * (1.0 - smoothstep(0.0, 0.064 + breite, abstand)) * smoothstep(0.42, 0.45, ort.y);
 		final_color = mix(final_color * schatten, holz * 1.12, maske);
 		vec2 fase = vec2(achse.y, achse.x) * (sign(quer) * 0.18 * maske * smoothstep(-0.04, 0.0, abstand));
 		normal_tx.xy = mix(normal_tx.xy, vec2(0.5), 0.8 * maske) + fase;
