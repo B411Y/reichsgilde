@@ -66,16 +66,24 @@ vec2 s7_schicht(inout vec3 farbe, inout float rau, inout vec3 schimmer, vec3 p, 
 		gruen *= mix(vec3(1.0), vec3(0.55, 1.0, 0.72), frei);
 	}
 #endif
+	// Auf Reet folgt der Schnee eher dem großen Feld als den kurzen Strichen
+	// und wechselnden Bündelnormalen. Die engere Wertespanne mildert helle Kuppen.
+	float schneefleck = fleck;
+#ifdef S7_REET
+	if (halmsaum) {
+		schneefleck = 0.46 + 0.68 * (mix(feld, pinsel, 0.28) - 0.5);
+	}
+#endif
 	// Bei Tauwetter bleiben einzelne helle Inseln. Auch bei voller Decke bleiben die Fugen lesbar.
-	float schnee = smoothstep(0.04, 0.84, s7_decke + (fleck - 0.5) * 0.56)
+	float schnee = smoothstep(0.04, 0.84, s7_decke + (schneefleck - 0.5) * 0.56)
 			* smoothstep(0.0, 0.28, s7_decke) * smoothstep(0.12, 0.57, schnee_y) * s7_auftrag.y;
 	if (bauwerk && !mauer) {
 		// Diese Masken bleiben auch bei voller Winterdecke wirksam.
-		schnee *= mix(1.0, smoothstep(0.19, 0.76, fleck), s7_dach_flecken);
+		schnee *= mix(1.0, smoothstep(0.19, 0.76, schneefleck), s7_dach_flecken);
 		schnee *= (1.0 - s7_dach_struktur * schneefuge) * (1.0 - s7_dach_rand * rand);
 	}
 	farbe = mix(farbe, gruen * (0.77 + 0.41 * pinsel), polster);
-	farbe = mix(farbe, mix(vec3(0.57, 0.61, 0.66), vec3(0.79, 0.79, 0.76), fleck), schnee);
+	farbe = mix(farbe, mix(vec3(0.57, 0.61, 0.66), vec3(0.79, 0.79, 0.76), schneefleck), schnee);
 	float deckung = max(polster, schnee);
 	rau = mix(rau, 1.0, deckung);
 	schimmer *= 1.0 - deckung;
