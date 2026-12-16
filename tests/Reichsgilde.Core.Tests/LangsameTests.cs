@@ -53,6 +53,7 @@ static class LangsameTests
         ("BrandhilfeTests", "Laden vor Alarm", 1),                                    // zwei Spielstände und vier Prüfsummen
         ("BrandhilfeTests", "Entdeckung an Tagesgrenzen", 1),                         // Einzelstart mit Hausbrand
         ("MarktbrunnenLoeschwegTests", null, 2),                                       // einzeln 4,4 s für Köln und 5,7 s mit Laden (15.12.2026)
+        ("BrandhilfeSpeicherTests", null, 3),                                        // Spielstände mit laufendem Brand und Vergleichslauf (16.12.2026)
     };
 
     public static bool IstLangsam(Testfall test) =>
