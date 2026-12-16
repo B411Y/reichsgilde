@@ -18,6 +18,7 @@ uniform float ao_licht = 0.5;                             // Wie stark die AO au
 uniform float rauheit = 0.92;
 uniform bool s7_dach = false;
 uniform bool s7_hat_stoesse = false;
+uniform bool s7_strohsaum = false;
 uniform sampler2D s7_stoesse : filter_nearest, repeat_disable;
 uniform float s7_traufe = -100.0;
 uniform float stroh_dach = 0.0;                           // 1 beim Material „Stroh“: steiles Dach, Schnee wie dort
@@ -51,10 +52,10 @@ void fragment() {
 	float verdeckung = ao_vorhanden > 0.5 ? texture(ao_tex, UV2).r : 1.0;
 	if (wetter_an > 0.5) {
 		bool stroh = stroh_dach > 0.5;
-		// Steile Ziegellippen gehören zum Wandmaterial. Nur rötliche Stellen direkt
-		// an der Deckung übernehmen deren Neigung, ohne Moos auf die Wand zu ziehen.
+		// Auch Strohbüschel im Wandmaterial brauchen die fleckige Dachauflage.
+		// Der Rotfilter gilt nur für Ziegellippen. Beide bleiben ohne Wandmoos.
 		bool stoss = s7_hat_stoesse && stoss_normale.y > 0.08 && fuss_hoehe >= s7_traufe - 0.08
-				&& tex.r > 1.8 * max(tex.g, tex.b);
+				&& (s7_strohsaum || tex.r > 1.8 * max(tex.g, tex.b));
 		bool auflage = s7_aktiv() && (s7_dach || stoss);
 		vec3 oben_n = normalize(welt_normale);
 		vec3 wn = oben_n;
@@ -91,7 +92,7 @@ void fragment() {
 			}
 			// Wie beim bisherigen Wetterschnee die durchscheinende Ziegelfarbe
 			// am dünnen Schneerand entsättigen. Die Helligkeit bleibt erhalten.
-			if (!stroh) {
+			if (!stroh && !s7_strohsaum) {
 				float grau = dot(farbe, vec3(0.30, 0.59, 0.11));
 				farbe = mix(farbe, vec3(grau), 0.7 * rand * smoothstep(0.0, 0.10, anteil.y));
 			}

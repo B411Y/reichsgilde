@@ -231,7 +231,7 @@ public partial class Stadtansicht
                     if (stoff.ResourceName is "Stroh" or "Dachziegel")
                         mit.SetShaderParameter("s7_traufe", S7Traufhoehe(netz.SurfaceGetArrays(i)));
                     else if (stoff.ResourceName.StartsWith("Fuellhaus_") && stoff.AlbedoTexture is not null)
-                        S7Ziegelstoesse(mit, netz, i);
+                        S7Dachstoesse(mit, netz, i);
                     _fuellStoffe[(datei, stoff.ResourceName)] = mit;
                 }
                 if (teil.GetSurfaceOverrideMaterial(i) is null) teil.SetSurfaceOverrideMaterial(i, mit);
@@ -241,12 +241,12 @@ public partial class Stadtansicht
 
     private static Shader? _fuellShader;
 
-    // Bei den modellierten Ziegeln liegen die steilen Stöße im Wandmaterial. Über die räumlich
+    // Ziegellippen und einzelne Strohbüschel liegen im Wandmaterial. Über die räumlich
     // benachbarten Dachecken erhalten sie die Neigung der Deckung. Einmal je Modell und Stufe.
-    private static void S7Ziegelstoesse(ShaderMaterial stoff, Mesh netz, int wand)
+    private static void S7Dachstoesse(ShaderMaterial stoff, Mesh netz, int wand)
     {
         var dach = Enumerable.Range(0, netz.GetSurfaceCount())
-            .FirstOrDefault(i => netz.SurfaceGetMaterial(i)?.ResourceName == "Dachziegel", -1);
+            .FirstOrDefault(i => netz.SurfaceGetMaterial(i)?.ResourceName is "Dachziegel" or "Stroh", -1);
         if (dach < 0) return;
         var felder = netz.SurfaceGetArrays(dach);
         var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
@@ -308,7 +308,20 @@ public partial class Stadtansicht
         if (!hatGemeinsameEcke) return;
         stoff.SetShaderParameter("s7_stoesse", ImageTexture.CreateFromImage(bild));
         stoff.SetShaderParameter("s7_hat_stoesse", true);
+        if (netz.SurfaceGetMaterial(dach)?.ResourceName == "Stroh")
+        {
+            stoff.SetShaderParameter("s7_strohsaum", true);
+            S7Strohschnee(stoff);
+        }
         stoff.SetShaderParameter("s7_traufe", S7Traufhoehe(felder));
+    }
+
+    // Gleiche Flecken wie auf dem Reet. Die gemalten Halme haben weniger Fugenabzug
+    // als das Reet mit Bündelfarben. 0,56 gleicht die mittlere Deckung an, Moos bleibt bei 0,34.
+    private static void S7Strohschnee(ShaderMaterial stoff)
+    {
+        stoff.SetShaderParameter("s7_dach_flecken", 1f);
+        stoff.SetShaderParameter("s7_auftrag", new Vector2(0.34f, 0.56f));
     }
 
     /// <summary>Ist das Material eines der Füllhaus-Shader-Materialien (<c>fuellhaus.gdshader</c>)?</summary>
@@ -327,6 +340,7 @@ public partial class Stadtansicht
         stoff.SetShaderParameter("rauheit", vorlage.Roughness);
         stoff.SetShaderParameter("s7_dach", vorlage.ResourceName is "Stroh" or "Dachziegel");
         stoff.SetShaderParameter("stroh_dach", vorlage.ResourceName == "Stroh" ? 1f : 0f);
+        if (vorlage.ResourceName == "Stroh") S7Strohschnee(stoff);
         if (ao is not null)
         {
             stoff.SetShaderParameter("ao_tex", ao);
