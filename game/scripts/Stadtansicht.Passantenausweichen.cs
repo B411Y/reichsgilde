@@ -75,7 +75,7 @@ public partial class Stadtansicht
             p.SeitRate = (f.Seitlich - p.Seitlich) / sekunden;
             (p.Seitlich, p.Seite, p.Bremse, p.Haltezeit) = (f.Seitlich, f.Seite, f.Bremse, f.Haltezeit);
             // gebremst bleibt sie hinter ihrem Plan zurück, frei holt sie auf (Meter auf dem Boden)
-            var tempo = (float)((p.Mitte?.Bodenlaenge ?? p.Laenge) * ticksJeSekunde / Math.Max(p.LaufEnde - p.LaufStart, 1e-6));
+            var tempo = (float)((p.Mitte?.Bodenlaenge ?? p.Laenge) * p.Hangtempo * ticksJeSekunde / Math.Max(p.LaufEnde - p.LaufStart, 1e-6));
             // (nach dem Planende wächst er nicht mehr – sonst ginge sie rückwärts –, und sie holt ihn in ihrem eigenen, gebremsten Tempo auf)
             if (minuteGenau >= p.LaufEnde) p.Rueckstand = Mathf.Max(0, p.Rueckstand - p.Bremse * tempo * sekunden);
             else if (p.Bremse < 0.999f) p.Rueckstand += (1 - p.Bremse) * tempo * sekunden;
