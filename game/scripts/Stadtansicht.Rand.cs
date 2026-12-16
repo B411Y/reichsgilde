@@ -395,7 +395,7 @@ public partial class Stadtansicht
         var uhrPflanzen = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            r.Pflanzen = FeldPflanzenBauer.Rechnen(parzellen, maske, (x, z) => BodenHoehe(x, z), fuss - 0.02f, PflanzenNetz(), po); // Stadtansicht.Feldpflanzen.cs
+            r.Pflanzen = FeldPflanzenBauer.Rechnen(parzellen, maske, PflanzenHoehe, fuss - 0.02f, PflanzenNetz(), po); // Stadtansicht.Feldpflanzen.cs
         }
         finally
         {
@@ -537,7 +537,7 @@ public partial class Stadtansicht
                     if (!merk.TryGetValue((q.X, q.Y), out var w))
                     {
                         var e3 = zurueck * new Vector3(q.X - mitte.X, 0, q.Y - mitte.Y);
-                        merk[(q.X, q.Y)] = w = (BodenHoehe(q.X, q.Y) + fuss, BodenNormale(q.X, q.Y), new Vector2(e3.X, e3.Z), Mathf.Clamp(maske.Abstand(q.X, q.Y), 0f, FeldRandMax));
+                        merk[(q.X, q.Y)] = w = (PflanzenHoehe(q.X, q.Y) + fuss, BodenNormale(q.X, q.Y), new Vector2(e3.X, e3.Z), Mathf.Clamp(maske.Abstand(q.X, q.Y), 0f, FeldRandMax));
                     }
                     ecken[anfang + i] = new Vector3(q.X, w.Hoehe, q.Y);
                     normalen[anfang + i] = w.Normale;
