@@ -1,4 +1,6 @@
 using Godot;
+using Boeschung = Reichsgilde.Gelaendebild.Boeschung;
+using Trittplatte = Reichsgilde.Gelaendebild.Fundament;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Kartenwerkstatt;
 
@@ -38,7 +40,7 @@ public partial class Stadtansicht
     private Node3D? _gelaendeKnoten;
     private readonly Dictionary<(int I, int J), MeshInstance3D> _gelaendeKacheln = new();
 
-    /// <summary>Die flachen Streifen ringsum (Stoff: <see cref="BodenRandStoff"/>).</summary>
+    /// <summary>Die Streifen ringsum (Stoff: <see cref="BodenRandStoff"/>).</summary>
     private readonly List<MeshInstance3D> _bodenStreifen = new();
 
     /// <summary>Hatte der Boden beim letzten Aufbau Höhen? Wechselt das (erster Pinselstrich, Rückgängig bis zum Anfang), wird der Boden ganz neu gebaut.</summary>
@@ -62,10 +64,11 @@ public partial class Stadtansicht
         var (i, j) = ((int)Mathf.Floor(fx), (int)Mathf.Floor(fz));
         var (tx, tz) = (fx - i, fz - j);
         var a = (float)_gelaende!.Punkthoehe(i, j);
-        var d = (float)_gelaende.Punkthoehe(i + 1, j + 1);
+        var c = (float)_gelaende.Punkthoehe(i + 1, j + 1);
+        // Nur den tatsächlich gebrauchten dritten Punkt lesen.
         return tx >= tz
-            ? a + ((float)_gelaende.Punkthoehe(i + 1, j) - a) * tx + (d - (float)_gelaende.Punkthoehe(i + 1, j)) * tz
-            : a + (d - (float)_gelaende.Punkthoehe(i, j + 1)) * tx + ((float)_gelaende.Punkthoehe(i, j + 1) - a) * tz;
+            ? Gelaendebild.Dreieck(a, (float)_gelaende.Punkthoehe(i + 1, j), c, 0, tx, tz)
+            : Gelaendebild.Dreieck(a, 0, c, (float)_gelaende.Punkthoehe(i, j + 1), tx, tz);
     }
 
     private float BodenHoehe(Vector3 p) => BodenHoehe(p.X, p.Z);
@@ -86,8 +89,18 @@ public partial class Stadtansicht
     //  Fundamente
     // ═════════════════════════════════════════════════════════════════════════
 
-    /// <summary>Die Grundfläche eines Gebäudes mit Höhe des Fußbodens, wie sie für Figuren und Karren gilt (<see cref="FussHoehe"/>).</summary>
-    private readonly List<(Vector2[] Ecken, Rect2 Rahmen, float Hoehe)> _fundamente = new();
+    // Kleine Zellen statt einer Suche über alle Fundamente je Figur und Bild.
+    private const float SockelZelle = 32f;
+    private static int SockelIndex(float x) => (int)MathF.Floor(x / SockelZelle);
+    private readonly Dictionary<(int, int), List<Trittplatte>> _fundamente = new();
+    private readonly List<Boeschung> _boeschungen = new();
+
+    private float PflanzenHoehe(float x, float z)
+    {
+        var h = BodenHoehe(x, z);
+        foreach (var netz in _boeschungen) h = netz.Hoehe(x, z, h);
+        return h;
+    }
 
     /// <summary>Die Ecken einer Fläche (Mitte, Drehung im Bogenmaß wie <c>Rotation.Y</c>, Breite, Tiefe) – dieselbe Rechnung wie im Kern (<c>GebaeudeEcken</c>).</summary>
     private static Kartenort[] FlaechenEcken(Vector3 mitte, float drehung, Vector2 groesse)
@@ -137,7 +150,7 @@ public partial class Stadtansicht
     /// <summary>
     /// Der Sockel aus Bruchstein unter einem Gebäude: ein Quader von der Höhe des Fußbodens (lokal y = 0) <paramref name="tiefe"/> Meter nach unten, etwas
     /// in den Boden hinein, auf der Fläche des Gebäudes. <paramref name="mitte"/> und <paramref name="drehung"/> sind lokal im Knoten <paramref name="eltern"/>.
-    /// Merkt die Fläche für <see cref="FussHoehe"/>. Unter 12 cm Unterschied braucht es keinen Sockel (null).
+    /// Unter 12 cm Unterschied braucht es keinen Sockel (null).
     /// </summary>
     private MeshInstance3D? SockelBauen(Node3D eltern, Vector3 mitte, float drehung, Vector2 groesse, float tiefe, bool erde = false)
     {
@@ -188,61 +201,67 @@ public partial class Stadtansicht
     /// <summary>
     /// Der Erdsockel eines Umlandplatzes am Hang als Böschung statt als Quader: oben eine ebene Fläche auf der Höhe des Fußbodens, ringsum ein Netz, das in einem
     /// weichen Übergang (bis <see cref="BoeschungBreite"/> m, am Rand mit Rauschen) von dieser Höhe auf die des Bodens sinkt und knapp unter ihm endet. Wo der Boden
-    /// höher liegt, verdeckt er das Netz. Rein Darstellung: Boden, Wege und <see cref="FussHoehe"/> bleiben, wie sie sind. Die Punkte stehen in Weltkoordinaten, <paramref name="eltern"/> ist die Stadt (am Ursprung).
+    /// höher liegt, verdeckt er das Netz. Figuren und Pflanzen lesen dieselben Dreiecke. Die Punkte stehen in Weltkoordinaten, <paramref name="eltern"/> ist die Stadt (am Ursprung).
     /// </summary>
     private MeshInstance3D? BoeschungBauen(Node3D eltern, Vector3 mitte, float drehung, Vector2 groesse, float tiefe, int saat)
     {
         if (tiefe < SockelMindestTiefe || groesse == Vector2.Zero) return null;
         const float schritt = 1f, unter = 0.04f;
-        var (halb, grad) = (groesse / 2f - new Vector2(0.075f, 0.075f), drehung * 180f / Mathf.Pi);
-        var (sinus, kosinus) = (Mathf.Sin(-drehung), Mathf.Cos(-drehung));
-        var rand = BoeschungBreite * 1.35f;
+        var halb = groesse / 2f - new Vector2(0.075f, 0.075f);
+        var (sinus, kosinus) = (Mathf.Sin(drehung), Mathf.Cos(drehung));
+        var rand = BoeschungBreite * 1.35f + 0.5f; // bis zu einem halben Meter Versatz durch das Runden des Ursprungs
         var zellen = (int)Mathf.Ceil((Mathf.Max(halb.X, halb.Y) * 1.42f + rand) / schritt);
         // eine Stelle (x, z in Weltkoordinaten): wie weit sie ausserhalb des Rechtecks liegt, und die Höhe des Netzes dort
-        float Hoehe(float x, float z)
+        (float Y, float Gras) Hoehe(float x, float z)
         {
             var (dx, dz) = (x - mitte.X, z - mitte.Z);
             var (lx, lz) = (dx * kosinus - dz * sinus, dx * sinus + dz * kosinus); // ins Rechteck gedreht
             var (ax, az) = (Mathf.Max(Mathf.Abs(lx) - halb.X, 0f), Mathf.Max(Mathf.Abs(lz) - halb.Y, 0f));
             var abstand = Mathf.Sqrt(ax * ax + az * az);
-            if (abstand <= 0f) return mitte.Y;
+            if (abstand <= 0f) return (mitte.Y, 0);
             // so breit, wie das Gefälle an der nächsten Stelle der Kante es braucht (etwa 1 : 2,5), höchstens BoeschungBreite: Wo der Boden fast ebenso hoch liegt, bleibt nur ein schmaler Saum
             var (kx, kz) = (Mathf.Clamp(lx, -halb.X, halb.X), Mathf.Clamp(lz, -halb.Y, halb.Y));
             var kante = BodenHoehe(mitte.X + kx * kosinus + kz * sinus, mitte.Z - kx * sinus + kz * kosinus);
             var reichweite = Mathf.Clamp((mitte.Y - kante) * 2.5f + 1f, 1f, BoeschungBreite) * (1f + 0.3f * BoeschungRauschen(x, z, saat));
             var s = Mathf.Clamp(abstand / reichweite, 0f, 1f);
             var boden = BodenHoehe(x, z);
-            if (s >= 1f) return boden - unter;
+            if (s >= 1f) return (boden - unter, 1);
             s = s * s * (3f - 2f * s);
-            return Mathf.Lerp(mitte.Y, boden, s) - unter * s;
+            return (Mathf.Lerp(mitte.Y, boden, s) - unter * s, s);
         }
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
         var hoehen = new float[2 * zellen + 1, 2 * zellen + 1];
-        var (ux, uz) = (mitte.X - zellen * schritt, mitte.Z - zellen * schritt);
+        // Ganze Meter teilen auch die 2-m-Dreiecke des Geländes exakt. Ausgelassene Zellen bleiben überall darunter.
+        var (ux, uz) = (Mathf.RoundToInt(mitte.X) - zellen, Mathf.RoundToInt(mitte.Z) - zellen);
+        var gras = new float[2 * zellen + 1, 2 * zellen + 1];
         for (var i = 0; i <= 2 * zellen; i++)
             for (var j = 0; j <= 2 * zellen; j++)
-                hoehen[i, j] = Hoehe(ux + i * schritt, uz + j * schritt);
+                (hoehen[i, j], gras[i, j]) = Hoehe(ux + i * schritt, uz + j * schritt);
         for (var i = 0; i < 2 * zellen; i++)
             for (var j = 0; j < 2 * zellen; j++)
             {
                 var (x0, z0, x1, z1) = (ux + i * schritt, uz + j * schritt, ux + (i + 1) * schritt, uz + (j + 1) * schritt);
                 var (a, b, c, d) = (hoehen[i, j], hoehen[i + 1, j], hoehen[i + 1, j + 1], hoehen[i, j + 1]);
-                // Zelle ganz im Boden (alles unter ihm, nirgends sichtbar) auslassen
-                if (a <= BodenHoehe(x0, z0) - unter + 0.001f && b <= BodenHoehe(x1, z0) - unter + 0.001f
-                    && c <= BodenHoehe(x1, z1) - unter + 0.001f && d <= BodenHoehe(x0, z1) - unter + 0.001f
-                    && a < mitte.Y - 0.001f && b < mitte.Y - 0.001f && c < mitte.Y - 0.001f && d < mitte.Y - 0.001f) continue;
-                var (pa, pb, pc, pd) = (new Vector3(x0, a, z0), new Vector3(x1, b, z0), new Vector3(x1, c, z1), new Vector3(x0, d, z1));
-                var (ua, ub, uc, ud) = (new Vector2(x0, z0) / 4f, new Vector2(x1, z0) / 4f, new Vector2(x1, z1) / 4f, new Vector2(x0, z1) / 4f);
-                // Diagonale wie im Boden (links oben nach rechts unten), im Uhrzeigersinn von oben gesehen = Vorderseite in Godot
-                foreach (var (p, uv) in new[] { (pa, ua), (pb, ub), (pc, uc), (pa, ua), (pc, uc), (pd, ud) })
-                {
-                    st.SetUV(uv);
-                    st.AddVertex(p);
-                }
+                var (ga, gb, gc, gd) = (gras[i, j], gras[i + 1, j], gras[i + 1, j + 1], gras[i, j + 1]);
+                if (ga == 1 && gb == 1 && gc == 1 && gd == 1) continue;
+                // Diagonale und Eckenfolge wie in Gelaendebild.Dreieck.
+                Ecke(x0, a, z0, ga); Ecke(x1, b, z0, gb); Ecke(x1, c, z1, gc);
+                Ecke(x0, a, z0, ga); Ecke(x1, c, z1, gc); Ecke(x0, d, z1, gd);
             }
+        void Ecke(float x, float y, float z, float anteil)
+        {
+            st.SetColor(Weg.Lerp(Wiese, anteil));
+            st.SetUV(new Vector2(x, z) / 4f);
+            st.AddVertex(new Vector3(x, y, z));
+        }
         st.GenerateNormals();
-        var netz = new MeshInstance3D { Name = "Boeschung", Mesh = st.Commit(), MaterialOverride = Material(Weg) };
+        var stoff = Material(Weg); // Erdstruktur behalten, die Farbe kommt aus den Ecken
+        stoff.AlbedoColor = Colors.White;
+        stoff.VertexColorUseAsAlbedo = true;
+        stoff.VertexColorIsSrgb = true;
+        var netz = new MeshInstance3D { Name = "Boeschung", Mesh = st.Commit(), MaterialOverride = stoff };
+        _boeschungen.Add(new Boeschung(ux, uz, hoehen));
         eltern.AddChild(netz);
         return netz;
     }
@@ -252,12 +271,12 @@ public partial class Stadtansicht
     {
         var (hoehe, tiefe) = FundamentVon(g);
         if (hoehe == 0 && tiefe == 0) return;
-        FundamentMerken(Punkt3(g.Punkt), DrehungVon(g), GroesseVon(g), hoehe);
         var erde = g.Art is Bausteinart.Umlandbetrieb or Bausteinart.Umlandstelle && g.Baustein?.Modell?.StartsWith("wasser/") != true;
         var mitte = new Vector3((float)g.Punkt[0], hoehe, (float)g.Punkt[1]);
-        if (erde && !SockelQuader)
-            BoeschungBauen(this, mitte, DrehungVon(g), GroesseVon(g), tiefe, (int)Restflaechenfuellung.Wuerfel(g.Kennung, 5));
-        else SockelBauen(this, mitte, DrehungVon(g), GroesseVon(g), tiefe, erde);
+        if (erde && !SockelQuader && BoeschungBauen(this, mitte, DrehungVon(g), GroesseVon(g), tiefe,
+                (int)Restflaechenfuellung.Wuerfel(g.Kennung, 5)) is not null) return;
+        FundamentMerken(mitte, DrehungVon(g), GroesseVon(g), hoehe);
+        SockelBauen(this, mitte, DrehungVon(g), GroesseVon(g), tiefe, erde);
     }
 
     /// <summary>Mit <c>--sockelquader=1</c> bleibt der alte Quader aus Erde unter Umlandplätzen (nur für Vergleiche).</summary>
@@ -291,16 +310,19 @@ public partial class Stadtansicht
     private void FundamentMerken(Vector3 mitte, float drehung, Vector2 groesse, float hoehe)
     {
         if (groesse == Vector2.Zero) return;
-        var ecken = FlaechenEcken(mitte, drehung, groesse).Select(V2).ToArray();
-        var rahmen = new Rect2(ecken[0], Vector2.Zero);
-        foreach (var e in ecken) rahmen = rahmen.Expand(e);
-        _fundamente.RemoveAll(f => f.Ecken[0].DistanceTo(ecken[0]) < 0.01f && f.Ecken[2].DistanceTo(ecken[2]) < 0.01f);
-        _fundamente.Add((ecken, rahmen, hoehe));
+        var platte = new Trittplatte(mitte.X, mitte.Z, groesse.X / 2, groesse.Y / 2, MathF.Sin(drehung), MathF.Cos(drehung), hoehe);
+        var r = groesse.Length() / 2 + Trittplatte.Schritt;
+        for (var j = SockelIndex(mitte.Z - r); j <= SockelIndex(mitte.Z + r); j++)
+            for (var i = SockelIndex(mitte.X - r); i <= SockelIndex(mitte.X + r); i++)
+            {
+                if (!_fundamente.TryGetValue((i, j), out var liste)) _fundamente[(i, j)] = liste = new();
+                liste.RemoveAll(f => f.X == platte.X && f.Z == platte.Z && f.HalbX == platte.HalbX && f.HalbZ == platte.HalbZ);
+                liste.Add(platte);
+            }
     }
 
     /// <summary>
-    /// Wo Figuren und Karren stehen: die Höhe des Bodens, auf einer Grundfläche mit Fundament (Marktplatz, Hof, Haus) die Höhe des Fußbodens. Ohne
-    /// Gelände immer 0.
+    /// Figuren und Karren folgen Deck, Böschung oder Boden. Eine Schrittlänge vor dem Fundament beginnt der Übergang zum Fußboden.
     /// </summary>
     private float FussHoehe(float x, float z) => FussHoehe(x, z, true);
 
@@ -308,13 +330,11 @@ public partial class Stadtansicht
     {
         if (!BodenBewegt) return 0f;
         if (DeckHoehe(x, z) is { } deck) return waten ? deck - WatTiefe(x, z) : deck; // Brücke, Steg, Fähre (Stadtansicht.Wasser.Uebergaenge.cs); in einer Furt waten Figuren
-        if (_fundamente.Count > 0)
-        {
-            var p = new Vector2(x, z);
-            foreach (var (ecken, rahmen, hoehe) in _fundamente)
-                if (rahmen.HasPoint(p) && Geometry2D.IsPointInPolygon(p, ecken)) return hoehe;
-        }
-        return BodenHoehe(x, z);
+        var boden = PflanzenHoehe(x, z);
+        var h = boden;
+        if (_fundamente.TryGetValue((SockelIndex(x), SockelIndex(z)), out var platten))
+            foreach (var platte in platten) h = MathF.Max(h, platte.Tritt(x, z, boden));
+        return h;
     }
 
     private float FussHoehe(Vector3 p) => FussHoehe(p.X, p.Z);
@@ -328,7 +348,7 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Zeichnet den Boden unter <paramref name="eltern"/>: bei einer flachen Karte die eine Ebene (wie bisher), sonst die Kacheln über der ganzen Karte und
-    /// ringsum die flache Zugabe (<paramref name="zugabe"/>: so weit liegt Boden über die Außenkante hinaus).
+    /// ringsum die auslaufende Zugabe (<paramref name="zugabe"/>: so weit liegt Boden über die Außenkante hinaus).
     /// </summary>
     private void GelaendeBauen(Node3D eltern, Kartenrechteck aussen, float zugabe)
     {
@@ -357,23 +377,112 @@ public partial class Stadtansicht
             for (var ti = ti0; ti <= ti1; ti++)
                 GelaendeKachelBauen(ti, tj);
         _splatVorrat = null;
-        // ringsum flach: über die Kacheln hinaus bis zur Zugabe (ein Streifen je Seite, Ecken zu den Streifen Nord und Süd)
-        var k = KachelRechteck(ti0, tj0, ti1, tj1);
-        void Streifen(string name, double x0, double z0, double x1, double z1)
+        foreach (var seite in new[] { "Nord", "Sued", "West", "Ost" })
         {
-            if (x1 - x0 < 0.01 || z1 - z0 < 0.01) return;
-            var streifen = new MeshInstance3D
-            {
-                Name = name, Mesh = new PlaneMesh { Size = new Vector2((float)(x1 - x0), (float)(z1 - z0)) }, MaterialOverride = BodenRandStoff(),
-                Position = new Vector3((float)(x0 + x1) / 2, 0f, (float)(z0 + z1) / 2),
-            };
+            var streifen = new MeshInstance3D { Name = "Wiese_" + seite, MaterialOverride = BodenRandStoff() };
             eltern.AddChild(streifen);
             _bodenStreifen.Add(streifen);
         }
-        Streifen("Wiese_Nord", gross.X0, gross.Z0, gross.X1, k.Z0);
-        Streifen("Wiese_Sued", gross.X0, k.Z1, gross.X1, gross.Z1);
-        Streifen("Wiese_West", gross.X0, k.Z0, k.X0, k.Z1);
-        Streifen("Wiese_Ost", k.X1, k.Z0, gross.X1, k.Z1);
+        RandnetzeBauen(aussen, gross);
+    }
+
+    /// <summary>Die vier Streifen übernehmen die Randpunkte im Schritt der jeweiligen Kachel. An den Ecken
+    /// treffen Nord/Süd und West/Ost mit denselben Höhen aufeinander. Auf Nullhöhe genügt ein Viereck.</summary>
+    private void RandnetzeBauen(Kartenrechteck aussen, Kartenrechteck gross, Kartenrechteck? aenderung = null)
+    {
+        var (i0, j0, i1, j1) = KachelBereich(aussen);
+        var k = KachelRechteck(i0, j0, i1, j1);
+        var (li, ob, re, un) = Hoehenraster.Punkte(aussen);
+        const int n = KachelZellen;
+        const float raster = (float)Hoehenraster.Abstand;
+        for (int seite = 0; seite < _bodenStreifen.Count; seite++)
+        {
+            if (aenderung is { } r && (seite switch
+                {
+                    0 => r.Z0 > aussen.Z0, 1 => r.Z1 < aussen.Z1,
+                    2 => r.X0 > aussen.X0, _ => r.X1 < aussen.X1,
+                })) continue;
+            bool quer = seite < 2;
+            int fest = seite switch { 0 => j0, 1 => j1, 2 => i0, _ => i1 };
+            int rand = (fest + seite % 2) * n;
+            var entlang = new List<float>();
+            for (int t = quer ? i0 : j0; t <= (quer ? i1 : j1); t++)
+            {
+                int schritt = quer ? KachelSchritt(t, fest) : KachelSchritt(fest, t);
+                for (int a = 0; a < n; a += schritt) entlang.Add((t * n + a) * raster);
+            }
+            entlang.Add((float)(quer ? k.X1 : k.Z1));
+            // Eine kurze Fortsetzung, dann bis 96 m ins Flache. Die Zugabe ist immer mindestens 172 m breit.
+            static List<float> Auslauf(double innen, double aussen)
+            {
+                int vor = Math.Sign(aussen - innen);
+                var werte = new List<float> { (float)innen, (float)innen + vor * 8, (float)innen + vor * 96, (float)aussen };
+                if (vor < 0) werte.Reverse();
+                return werte;
+            }
+            var auslauf = seite switch
+            {
+                0 => Auslauf(k.Z0, gross.Z0), 1 => Auslauf(k.Z1, gross.Z1),
+                2 => Auslauf(k.X0, gross.X0), _ => Auslauf(k.X1, gross.X1),
+            };
+            if (quer)
+            {
+                entlang.InsertRange(0, Auslauf(k.X0, gross.X0).Take(3));
+                entlang.AddRange(Auslauf(k.X1, gross.X1).Skip(1));
+            }
+            var xs = quer ? entlang : auslauf;
+            var zs = quer ? auslauf : entlang;
+            var h = new float[entlang.Count];
+            bool flach = true;
+            if (BodenBewegt)
+                for (int a = 0; a < entlang.Count; a++)
+                {
+                    int ort = (int)(entlang[a] / raster);
+                    h[a] = (float)_gelaende!.Punkthoehe(Math.Clamp(quer ? ort : rand, li, re), Math.Clamp(quer ? rand : ort, ob, un));
+                    flach &= h[a] == 0;
+                }
+            var knoten = _bodenStreifen[seite];
+            if (flach)
+            {
+                knoten.Mesh = new PlaneMesh { Size = new Vector2(xs[^1] - xs[0], zs[^1] - zs[0]) };
+                knoten.Position = new Vector3((xs[0] + xs[^1]) / 2, 0, (zs[0] + zs[^1]) / 2);
+                continue;
+            }
+            int breite = xs.Count, tiefe = zs.Count;
+            var punkte = new Vector3[breite * tiefe];
+            var normalen = new Vector3[punkte.Length];
+            var indizes = new int[6 * (breite - 1) * (tiefe - 1)];
+            int index = 0;
+            for (int j = 0; j < tiefe; j++)
+                for (int i = 0; i < breite; i++)
+                {
+                    float x = xs[i], z = zs[j];
+                    bool fern = x < k.X0 - 8 || x > k.X1 + 8 || z < k.Z0 - 8 || z > k.Z1 + 8;
+                    int a = j * breite + i;
+                    punkte[a] = new Vector3(x, fern ? 0 : h[quer ? i : j], z);
+                    if (i == 0 || j == 0) continue;
+                    int b = a - breite - 1;
+                    indizes[index++] = b; indizes[index++] = b + 1; indizes[index++] = a;
+                    indizes[index++] = b; indizes[index++] = a; indizes[index++] = a - 1;
+                }
+            for (int j = 0; j < tiefe; j++)
+                for (int i = 0; i < breite; i++)
+                {
+                    int a = j * breite + i;
+                    var dx = punkte[i + 1 < breite ? a + 1 : a] - punkte[i > 0 ? a - 1 : a];
+                    var dz = punkte[j + 1 < tiefe ? a + breite : a] - punkte[j > 0 ? a - breite : a];
+                    normalen[a] = dz.Cross(dx).Normalized(); // der Boden-Shader zeichnet an Steilhängen Fels
+                }
+            var arrays = new Godot.Collections.Array();
+            arrays.Resize((int)Mesh.ArrayType.Max);
+            arrays[(int)Mesh.ArrayType.Vertex] = punkte;
+            arrays[(int)Mesh.ArrayType.Normal] = normalen;
+            arrays[(int)Mesh.ArrayType.Index] = indizes;
+            var netz = new ArrayMesh();
+            netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            knoten.Position = Vector3.Zero;
+            knoten.Mesh = netz;
+        }
     }
 
     /// <summary>Die Kacheln (Kachelindex), die eine Karte deckt.</summary>
@@ -421,6 +530,9 @@ public partial class Stadtansicht
         for (var j = Math.Max(j0, b0); j <= Math.Min(j1, b1); j++)
             for (var i = Math.Max(i0, a0); i <= Math.Min(i1, a1); i++)
                 GelaendeKachelBauen(i, j);
+        var k = _grenzen.Aussen;
+        if (weit.X0 <= k.X0 || weit.Z0 <= k.Z0 || weit.X1 >= k.X1 || weit.Z1 >= k.Z1)
+            RandnetzeBauen(k, k.Vergroessert(RandZugabe), weit);
     }
 
     /// <summary>Wie fein eine Kachel gezeichnet wird: Schritt in Rasterpunkten (1 = jeder Punkt, 2 = jeder zweite). Im Spiel weit vom Spielfeld gröber.</summary>
@@ -461,12 +573,24 @@ public partial class Stadtansicht
         kachel.CastShadow = flach ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On;
     }
 
+    private float[] KachelHoehen(int ti, int tj, int rand)
+    {
+        int i = ti * KachelZellen - rand, j = tj * KachelZellen - rand, n = KachelZellen + 1 + 2 * rand;
+        var h = _gelaende!.Ausschnitt(i, j, n, n);
+        if (_grenzen is { } g)
+        {
+            var (li, ob, re, un) = Hoehenraster.Punkte(g.Aussen);
+            Gelaendebild.RandFortsetzen(h, n, li - i, ob - j, re - i, un - j);
+        }
+        return h;
+    }
+
     /// <summary>Das Netz einer Kachel: ein Viereck, wenn sie (samt der Zellen zur nächsten) ganz flach ist, sonst ein Netz mit Normalen.</summary>
     private (ArrayMesh Netz, bool Flach) KachelNetz(int ti, int tj)
     {
         const int n = KachelZellen, rand = KachelRand, breite = n + 1 + 2 * rand;
         var uhrAusschnitt = Pinselmessung.Uhr();
-        var hoehen = _gelaende!.Ausschnitt(n * ti - rand, n * tj - rand, breite, breite);
+        var hoehen = KachelHoehen(ti, tj, rand);
         Pinselmessung.Dazu("    Gelände: Ausschnitt (Kern)", uhrAusschnitt);
         float H(int i, int j) => hoehen[(j + rand) * breite + i + rand];
         const double kachel = n * Hoehenraster.Abstand;
