@@ -142,6 +142,15 @@ void vertex() {
 	v_bib = art_aus_uv ? code / 16 - 1 : -1;
 	v_zone = int(round(UV.x));
 	v_reihen = zonen ? 0 : int(round(UV.x));   // 1: Dachfläche ohne Modellreihen (bausteine.py, Netz.objekt) – der Shader zeichnet sie
+	// Dachreihen.Ziegelbogen: Mit der ursprünglichen Ebene projizieren.
+	// Nur die Beleuchtung folgt der Rundung. Das bisherige Reihenkennzeichen
+	// steckt im ganzzahligen Anteil, der Rest ist der Hub in Metern.
+	if (art == 5 && !art_aus_uv && !zonen && (v_reihen == -2 || v_reihen == -3)) {
+		ort_n = vec3(UV2.x, sqrt(max(0.0, 1.0 - dot(UV2, UV2))), UV2.y);
+		ort -= ort_n * (float(v_reihen) - UV.x);
+		v_reihen = -2 - v_reihen;
+		kante_d = vec3(10000.0); // keine Nachbarprojektion zwischen den Facetten
+	}
 	if (pflanzenhoehe > 0.0 && s1_effekte.z > 0.0) {
 		VERTEX += pflanzenwind(VERTEX, welt, MODEL_MATRIX, pflanzenhoehe, TIME);
 	} else if (v_art == 8 && !zonen) VERTEX += wetter_laub(VERTEX, welt, MODEL_MATRIX, TIME); // Wetter: Laub im Wind

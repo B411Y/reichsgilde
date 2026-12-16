@@ -1731,6 +1731,12 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Büschel bei Boden Hoch | An gepflasterten Wegen außerhalb der Stadt liegt das Band auf der Wiesenseite bei 20–70 cm Abstand im Wegeraster. Auch Waldboden, Moos und Schlamm zählen als Nachbarn der Wiese. Gemalte Pflasterflächen bleiben ausgespart. | 15.12.2026 |
 | Kartenrand | Die äußere Höhenzeile läuft bis zum Ende der Kachel weiter. Vier Streifen schließen im jeweiligen Netzabstand an und laufen im Dunst auf Höhe null aus. Ihre Normalen steuern den Hangfels des vorhandenen Bodenshaders. Auf Höhe null genügt je Seite ein Viereck. | 15.12.2026 |
 
+### Tonziegel (darstellung/ziegel-3d)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Rundung | Die bestehende Ziegeltextur samt Farbvariation bleibt erhalten. Vier Segmente wölben die vorhandenen Dachreihen und die einzelnen Spalten am glatten Vordach. Die Fernstufe verwendet die bisherigen Dreiecke. Bei Füllhäusern und Hauszeilen sind es drei Segmente je Reihe im Nahmodell. Die separaten Fernmodelle bleiben erhalten. | 16.12.2026 |
+
 ### Schiefer und Schindeln (darstellung/daecher-3d)
 
 | Thema | Entscheidung | Datum |

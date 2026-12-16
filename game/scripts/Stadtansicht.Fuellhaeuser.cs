@@ -67,9 +67,9 @@ public partial class Stadtansicht
     // der geteilten GLB und keine zusätzlichen Materialgruppen.
     private readonly Dictionary<(Mesh, Traufprofil), ArrayMesh> _fuellTraufen = new();
 
-    private void FuellTraufe(Node3D wurzel, Traufprofil profil)
+    private void FuellTraufe(Node3D wurzel, Traufprofil profil, bool ziegelNah = false)
     {
-        if (profil.Seiten == default) return;
+        if (profil.Seiten == default && !ziegelNah) return;
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
             if (teil.Mesh is not ArrayMesh quelle) continue;
@@ -80,6 +80,7 @@ public partial class Stadtansicht
                 {
                     var daten = quelle.SurfaceGetArrays(i);
                     var stoff = quelle.SurfaceGetMaterial(i);
+                    if (ziegelNah && stoff?.ResourceName == "Dachziegel") Dachreihen.Ziegelmodul(daten);
                     if (stoff?.ResourceName is "Stroh" or "Dachziegel")
                     {
                         var ecken = daten[(int)Mesh.ArrayType.Vertex].AsVector3Array();
@@ -142,7 +143,7 @@ public partial class Stadtansicht
         var stufe0 = ModellEinsetzen(datei + "_lod0", wurzel, Vector3.Zero, new ModellZustand(), kennung);
         if (stufe0 is null) { GD.PushWarning($"[fuellhaus] {datei}_lod0 fehlt"); return; }
         var profil = new Traufprofil(art.Breite, eckL ? art.Breite : Zeilenplan.Tiefe, Traufen(h));
-        FuellTraufe(stufe0.Wurzel, profil);
+        FuellTraufe(stufe0.Wurzel, profil, ziegelNah: !art.Stroh);
         FuellStoffeSetzen(stufe0.Wurzel, datei + "_lod0", false);
         Node3D? Leicht(int stufe, bool fenster)
         {

@@ -36,7 +36,7 @@ internal static class Dachreihen
         public Ecke Heben(float h) => this with { Ort = Ort + Vector3.Up * h };
     }
 
-    private const bool Ziegelreihen = false;
+    private const bool Ziegelreihen = true;
 
     public static Mesh Decken(Mesh original, bool trim, bool rat, int? hausebene = null)
     {
@@ -49,8 +49,9 @@ internal static class Dachreihen
             // Bei Wohnhäusern bestimmt das Texturblatt die Deckung. Das gleiche Netzmaterial
             // heißt etwa bei Zwergen trotz Schiefer in Stufe 2 "Dachziegel" und umgekehrt
             // in Stufe 3 "Schiefer". Das abgenommene Reihenmaß folgt weiter dem Netz.
-            if (!Ziegelreihen && (hausebene is null ? stoff == "Dachziegel" : hausebene is 1 or 5))
-                continue;
+            bool ziegel = hausebene is null ? stoff == "Dachziegel"
+                : hausebene is 1 or 5 && stoff is "Dachziegel" or "Schiefer";
+            if (ziegel && !Ziegelreihen) continue;
             float mass = stoff switch
             {
                 "Dachziegel" => 0.45f,
@@ -61,7 +62,7 @@ internal static class Dachreihen
             };
             if (mass == 0 || netz.SurfaceGetPrimitiveType(i) != Mesh.PrimitiveType.Triangles) continue;
             var daten = netz.SurfaceGetArrays(i);
-            var fern = Reihen(daten, mass, trim, rat);
+            var fern = Reihen(daten, mass, trim, rat, ziegel);
             if (fern is null) continue;
             // Wie FensterNetz: fremde Oberflächen samt LOD und eigenen Kanälen im Originalformat lassen.
             flaechen ??= netz.Get("_surfaces").AsGodotArray();
@@ -83,7 +84,15 @@ internal static class Dachreihen
         return kopie;
     }
 
-    private static int[]? Reihen(Feld a, float mass, bool trim, bool rat)
+    // Zeilen und Füllhäuser schalten ihre Fernmodelle selbst. Nur das bereits
+    // ausgewählte Nahmodul erhält die zusätzlichen Flächen, noch vor dem
+    // Zusammenbau der Straße und der Anpassung an die benachbarte Traufe.
+    public static void Ziegelmodul(Feld daten)
+    {
+        if (Ziegelreihen) Reihen(daten, 0.45f, trim: true, rat: false, ziegel: true, modul: true);
+    }
+
+    private static int[]? Reihen(Feld a, float mass, bool trim, bool rat, bool ziegel, bool modul = false)
     {
         bool Hat(Typ t) => a[(int)t].VariantType != Variant.Type.Nil;
         if (!Hat(Typ.Normal) || Hat(Typ.Bones) || Hat(Typ.Custom0) || Hat(Typ.Custom1) || Hat(Typ.Custom2) || Hat(Typ.Custom3)) return null;
@@ -91,11 +100,16 @@ internal static class Dachreihen
         var index = Hat(Typ.Index) ? a[(int)Typ.Index].AsInt32Array() : Enumerable.Range(0, pos.Length).ToArray();
         // Wegkreuz, Grabkreuz und Fährglocke haben zwei glatte Schindelfelder ohne Reihenmarkierung.
         bool klein = !trim && mass == 0.28f && index.Length == 12;
-        if (!klein && !Hat(Typ.TexUV)) return null;
+        // Klassische Tonziegel ohne UV-Kanal liegen auf fertigen Modellreihen.
+        // Wie im Shader ist der Vorgabewert für deren Reihenkennung null.
+        if (!klein && (!ziegel || trim) && !Hat(Typ.TexUV)) return null;
         var uv = Hat(Typ.TexUV) ? a[(int)Typ.TexUV].AsVector2Array() : new Vector2[pos.Length];
-        if (!klein && !trim && !uv.Any(p => Mathf.IsEqualApprox(p.X, 1))) return null;
+        if (!ziegel && !klein && !trim && !uv.Any(p => Mathf.IsEqualApprox(p.X, 1))) return null;
         var nor = a[(int)Typ.Normal].AsVector3Array();
         var atlas = Hat(Typ.TexUV2) ? a[(int)Typ.TexUV2].AsVector2Array() : null;
+        // Für die ursprüngliche Projektionsnormale ist UV2 nur bei den
+        // klassischen Modellen frei. Neubauten behalten ihren AO-Atlas.
+        if (ziegel && !trim) atlas = new Vector2[pos.Length];
         var farbe = Hat(Typ.Color) ? a[(int)Typ.Color].AsColorArray() : null;
         var tang = Hat(Typ.Tangent) ? a[(int)Typ.Tangent].AsFloat32Array() : null;
         var zusatz = new List<Ecke>();
@@ -138,13 +152,18 @@ internal static class Dachreihen
             var r = Punkt(index[i+2]);
             // Klassische Modelle: Markierung aus bausteine.reihen_markieren.
             // Trim: nur Dachband, keine Stirnen, Firstbleche oder bereits kurzen Keile.
-            if (trim ? Mathf.Max(p.Uv.Y, Mathf.Max(q.Uv.Y, r.Uv.Y)) > (rat ? 0.251f : 0.189f)
-                     : !klein && (p.Uv.X < 0.99f || q.Uv.X < 0.99f || r.Uv.X < 0.99f)) continue;
+            if (!ziegel && (trim ? Mathf.Max(p.Uv.Y, Mathf.Max(q.Uv.Y, r.Uv.Y)) > (rat ? 0.251f : 0.189f)
+                     : !klein && (p.Uv.X < 0.99f || q.Uv.X < 0.99f || r.Uv.X < 0.99f))) continue;
             var n = (r.Ort - p.Ort).Cross(q.Ort - p.Ort).Normalized();
             if (n.Y < 0.025f || n.Y > 0.998f) continue;
             if (q.Ort.Y < p.Ort.Y) (p, q) = (q, p);
             if (r.Ort.Y < q.Ort.Y) (q, r) = (r, q);
             if (q.Ort.Y < p.Ort.Y) (p, q) = (q, p);
+            if (ziegel)
+            {
+                Ziegelbogen(p, q, r, n, trim ? n : nor[index[i]].Normalized(), trim, modul, Dreieck);
+                continue;
+            }
             float hoehe = r.Ort.Y - p.Ort.Y;
             float laenge = hoehe / Mathf.Sqrt(1 - n.Y*n.Y);
             if (laenge < (klein ? 0.14f : trim ? 1.0f : 0.89f)) continue;
@@ -227,12 +246,132 @@ internal static class Dachreihen
         if (zusatz.Count == 0) return null;
         a[(int)Typ.Vertex] = pos.Concat(zusatz.Select(e => e.Ort)).ToArray();
         a[(int)Typ.Normal] = nor.Concat(normalen).ToArray();
-        a[(int)Typ.TexUV] = uv.Concat(zusatz.Select(e => trim || e.Uv.X > 1.5f ? e.Uv : new Vector2(0, e.Uv.Y))).ToArray();
+        a[(int)Typ.TexUV] = uv.Concat(zusatz.Select(e => ziegel || trim || e.Uv.X > 1.5f ? e.Uv : new Vector2(0, e.Uv.Y))).ToArray();
         if (atlas is not null) a[(int)Typ.TexUV2] = atlas.Concat(zusatz.Select(e => e.Atlas)).ToArray();
         if (farbe is not null) a[(int)Typ.Color] = farbe.Concat(zusatz.Select(e => e.Farbe)).ToArray();
         if (tang is not null) a[(int)Typ.Tangent] = tang.Concat(zusatz.SelectMany(e =>
             new[] { e.Tangente.X, e.Tangente.Y, e.Tangente.Z, e.Tangente.W })).ToArray();
         a[(int)Typ.Index] = index.Concat(ind).ToArray();
         return index;
+    }
+
+    // Die vorhandenen Stufen geben die Reihen vor. Drei bis vier Sehnen spannen einen
+    // flachen Bogen zwischen ihren beiden Kanten. Bei Walmdächern werden die
+    // schrägen Ränder auf denselben Höhen geschnitten wie die Felddiagonale.
+    private static void Ziegelbogen(Ecke p, Ecke q, Ecke r, Vector3 n, Vector3 projektion,
+        bool trim, bool modul, Action<Ecke, Ecke, Ecke, Vector3> dreieck)
+    {
+        float hoehe = r.Ort.Y - p.Ort.Y;
+        float tiefe = hoehe / Mathf.Sqrt(1 - n.Y * n.Y);
+        if (tiefe < 0.095f || tiefe > 1.8f) return; // Stirnseiten, Einzelteile und Unterbau
+        if (trim && Mathf.Max(p.Uv.Y, Mathf.Max(q.Uv.Y, r.Uv.Y)) > 0.251f) return;
+        // Die Module zerlegen eine Lage in viele nebeneinanderliegende Stücke.
+        // Einzelpfannen und Firstteile tragen nur Ausschnitte des Dachbands.
+        if (modul && (Mathf.Max(p.Uv.Y, Mathf.Max(q.Uv.Y, r.Uv.Y)) < 0.249f ||
+                      Mathf.Min(p.Uv.Y, Mathf.Min(q.Uv.Y, r.Uv.Y)) > 0.189f)) return;
+        float mitte = (q.Ort.Y - p.Ort.Y) / hoehe;
+        Ecke Rand(float t) => t == mitte ? q : t < mitte
+            ? p.Bei(q, t / mitte) : q.Bei(r, (t - mitte) / (1 - mitte));
+
+        // Auf ebenen, markierten Pultdächern liegen die Reihen nur im Shader.
+        // Der Spaltenversatz wechselt dort an jeder 45-cm-Grenze.
+        if (!trim && p.Uv.X == 1 && q.Uv.X == 1 && r.Uv.X == 1)
+        {
+            // Das rechteckige Feld einmal von seiner waagerechten Traufe aus aufbauen.
+            if (mitte > 0.001f) return;
+            var u = Vector3.Up.Cross(projektion).Normalized();
+            var v = projektion.Cross(u);
+            float unten = p.Ort.Dot(v), oben = r.Ort.Dot(v);
+            for (int k = Mathf.FloorToInt(unten / 0.45f); k * 0.45f < oben; k++)
+            {
+                float a = Mathf.Max(unten, k * 0.45f), b = Mathf.Min(oben, (k + 1) * 0.45f);
+                if (b - a < 0.0001f) continue;
+                float d = k * 0.0537f;
+                float versatz = d * 7.31f + 0.37f * Mathf.Sin(d * 113) + 0.23f * Mathf.Sin(d * 271);
+                // 23 Tonpfannen je 1,25 m der bestehenden Relieftextur.
+                const float breite = 1.25f / 23;
+                float start = (0.87f - 23 * versatz) * breite;
+                float links = Mathf.Min(p.Ort.Dot(u), Mathf.Min(q.Ort.Dot(u), r.Ort.Dot(u)));
+                float rechts = Mathf.Max(p.Ort.Dot(u), Mathf.Max(q.Ort.Dot(u), r.Ort.Dot(u)));
+                for (int j = Mathf.FloorToInt((links - start) / breite); start + j * breite < rechts; j++)
+                {
+                    float x = start + j * breite;
+                    for (int s = 0; s < 4; s++)
+                    {
+                        float l = Mathf.Max(links, x + s * breite / 4);
+                        float h = Mathf.Min(rechts, x + (s + 1) * breite / 4);
+                        if (h - l < 0.00001f) continue;
+                        float Hub(float t)
+                        {
+                            float radius = 2 * (t - x) / breite - 1;
+                            return 0.012f * Mathf.Max(0, 1 - radius * radius);
+                        }
+                        Ecke Ort(float t, float y, float hub) => Woelben(p with
+                        {
+                            Ort = p.Ort + u * (t - p.Ort.Dot(u)) + v * (y - unten)
+                        }, hub);
+                        var la = Ort(l, a, Hub(l)); var ha = Ort(h, a, Hub(h));
+                        var lb = Ort(l, b, Hub(l)); var hb = Ort(h, b, Hub(h));
+                        dreieck(la, ha, lb, n);
+                        dreieck(ha, hb, lb, n);
+                        dreieck(la, ha, Ort(l, a, 0), -v);
+                        dreieck(ha, Ort(h, a, 0), Ort(l, a, 0), -v);
+                        dreieck(lb, hb, Ort(l, b, 0), v);
+                        dreieck(hb, Ort(h, b, 0), Ort(l, b, 0), v);
+                        // Am Ortgang schließt auch eine angeschnittene Pfanne.
+                        if (l == links)
+                        {
+                            dreieck(la, lb, Ort(l, a, 0), -u);
+                            dreieck(lb, Ort(l, b, 0), Ort(l, a, 0), -u);
+                        }
+                        if (h == rechts)
+                        {
+                            dreieck(ha, hb, Ort(h, a, 0), u);
+                            dreieck(hb, Ort(h, b, 0), Ort(h, a, 0), u);
+                        }
+                    }
+                }
+            }
+            return;
+        }
+
+        // Im Trim bleiben UV, AO-Atlas und Eckfarben interpoliert. Die klassische
+        // Materialbibliothek projiziert anhand der ursprünglichen Ebene (UV2).
+        Ecke Woelben(Ecke e, float hub)
+        {
+            var ort = e.Ort + projektion * hub;
+            return trim ? e with { Ort = ort } : e with
+            {
+                Ort = ort, Uv = new Vector2(-2 - p.Uv.X - hub, e.Uv.Y),
+                Atlas = new Vector2(projektion.X, projektion.Z)
+            };
+        }
+        float Bogen(float t) => Mathf.Min(0.021f, tiefe * 0.063f) * 4 * t * (1 - t);
+        void Streifen(float a, float b)
+        {
+            var l = Woelben(p.Bei(r, a), Bogen(a));
+            var h = Woelben(Rand(a), Bogen(a));
+            var o = Woelben(p.Bei(r, b), Bogen(b));
+            var e = Woelben(Rand(b), Bogen(b));
+            dreieck(l, h, o, n);
+            dreieck(h, e, o, n);
+            // Bei einem Reihenpaar verläuft p-r auf der gemeinsamen Diagonale.
+            // Nur den äußeren, schrägen Rand der Lage bis zum Grund schließen.
+            if (!modul && (mitte < 0.001f || mitte > 0.999f))
+            {
+                var seite = (h.Ort - l.Ort) + (e.Ort - o.Ort);
+                var fuss = Woelben(Rand(a), 0);
+                var kopf = Woelben(Rand(b), 0);
+                dreieck(h, e, fuss, seite);
+                dreieck(e, kopf, fuss, seite);
+            }
+        }
+        int segmente = modul ? 3 : 4;
+        for (int i = 0; i < segmente; i++)
+        {
+            float a = (float)i / segmente, b = (float)(i + 1) / segmente;
+            if (a < mitte && mitte < b) { Streifen(a, mitte); Streifen(mitte, b); }
+            else Streifen(a, b);
+        }
     }
 }

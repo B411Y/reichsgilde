@@ -70,6 +70,8 @@ public partial class Stadtansicht
         var wurzel = szene.Instantiate<Node3D>();
         var module = new Dictionary<string, ZeilenModul>();
         var daecher = StrohdaecherLesen(satz);
+        var (volk, stufe) = ZeilenVolk(satz);
+        bool ton = Steinebenen.Ebene(volk, stufe) is 1 or 5;
         foreach (var kind in wurzel.GetChildren())
         {
             if (kind is not MeshInstance3D { Mesh: ArrayMesh netz } teil) continue;
@@ -88,7 +90,11 @@ public partial class Stadtansicht
                 var art = name switch { "Fenster" => "fenster", "Strohkante" or "Schieferkante" => "kante", _ => "trim" };
                 if (art == "kante") _zeilenDach[satz] = name; // Dachart des Satzes für die Fernstufe (Stadtansicht.Zeilenstadt.cs)
                 if (name is "Stroh" or "Dachziegel" or "Schiefer")
+                {
+                    // Auch das Ziegelband liegt auf dem Modulmaterial „Stroh“.
+                    if (ton) Dachreihen.Ziegelmodul(felder);
                     S7Zeilendach(felder, S7Traufhoehe(felder));
+                }
                 flaechen.Add((felder, art));
             }
             var tuerKnoten = wurzel.GetNodeOrNull<Node3D>("Tuer_" + teil.Name);
