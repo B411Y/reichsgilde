@@ -286,6 +286,35 @@ public partial class Stadtansicht
         return _zeilenStroh = stoff;
     }
 
+    // Die äußerste Fernstufe hat nur ebene Dachflächen. Ein Meter pro Kachel wie
+    // beim Pilot, Halme im Gefälle, neutraler Bündelton und kein Alpha-Saum.
+    // Bei zusammengefassten Zeilen ist der Traufabstand je Haus schon in Alpha.
+    private static void Fernreet(Godot.Collections.Array daten)
+    {
+        var ecken = daten[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var normalen = daten[(int)Mesh.ArrayType.Normal].AsVector3Array();
+        var uv = new Vector2[ecken.Length];
+        var tangenten = new float[4 * ecken.Length];
+        if (daten[(int)Mesh.ArrayType.Color].VariantType == Variant.Type.Nil)
+            S7Zeilendach(daten, S7Traufhoehe(daten));
+        var ton = daten[(int)Mesh.ArrayType.Color].AsColorArray();
+        for (var i = 0; i < ecken.Length; i++)
+        {
+            var n = normalen[i];
+            var quer = new Vector3(n.Z, 0, -n.X);
+            var sinus = quer.Length();
+            quer = sinus > 0.001f ? quer / sinus : Vector3.Right;
+            uv[i] = new Vector2(quer.Dot(ecken[i]), n.Cross(quer).Dot(ecken[i]));
+            tangenten[4 * i] = quer.X;
+            tangenten[4 * i + 2] = quer.Z;
+            tangenten[4 * i + 3] = 1f;
+            ton[i] = new Color(.5f, .5f, .5f, ton[i].A);
+        }
+        daten[(int)Mesh.ArrayType.TexUV] = uv;
+        daten[(int)Mesh.ArrayType.Tangent] = tangenten;
+        daten[(int)Mesh.ArrayType.Color] = ton;
+    }
+
     // 25 m zeigt die Nahform, bei 50 m gilt bereits das Fernnetz. Die zwei
     // Grenzen verhindern einen Wechsel bei jedem kleinen Zoomschritt.
     private const float DachNahBis = 42f, DachSpielraum = 4f;

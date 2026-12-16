@@ -67,9 +67,9 @@ public partial class Stadtansicht
     // der geteilten GLB und keine zusätzlichen Materialgruppen.
     private readonly Dictionary<(Mesh, Traufprofil), ArrayMesh> _fuellTraufen = new();
 
-    private void FuellTraufe(Node3D wurzel, Traufprofil profil)
+    private void FuellTraufe(Node3D wurzel, Traufprofil profil, bool fern = false)
     {
-        if (profil.Seiten == default) return;
+        if (profil.Seiten == default && !fern) return;
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
             if (teil.Mesh is not ArrayMesh quelle) continue;
@@ -85,6 +85,7 @@ public partial class Stadtansicht
                         var ecken = daten[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                         for (int j = 0; j < ecken.Length; j++) ecken[j] = profil.Punkt(ecken[j]);
                         daten[(int)Mesh.ArrayType.Vertex] = ecken;
+                        if (fern && stoff.ResourceName == "Stroh") Fernreet(daten);
                     }
                     ziel.AddSurfaceFromArrays(quelle.SurfaceGetPrimitiveType(i), daten);
                     ziel.SurfaceSetMaterial(i, stoff);
@@ -149,7 +150,7 @@ public partial class Stadtansicht
             if (Modell($"{datei}_lod{stufe}")?.Instantiate<Node3D>() is not { } n) return null;
             n.Name = "Stufe" + stufe;
             wurzel.AddChild(n);
-            FuellTraufe(n, profil);
+            FuellTraufe(n, profil, fern: stufe == 2);
             FuellStoffeSetzen(n, $"{datei}_lod{stufe}", fenster);
             return n;
         }
@@ -291,6 +292,13 @@ public partial class Stadtansicht
                 if (stoff.ResourceName == "Fenster")
                 {
                     if (fenster) teil.SetSurfaceOverrideMaterial(i, FensterStoff(Fenstergruppe.Wohnen, stoff));
+                    continue;
+                }
+                // LOD2 hat keinen AO-Atlas und keine Saumfalte. Die vier bzw. acht
+                // Dreiecke tragen dieselbe Reettextur und S7-Maske wie die Zeile.
+                if (stoff.ResourceName == "Stroh" && datei.EndsWith("_lod2", System.StringComparison.Ordinal))
+                {
+                    teil.SetSurfaceOverrideMaterial(i, ZeilenStrohStoff());
                     continue;
                 }
                 if (!_fuellStoffe.TryGetValue((datei, stoff.ResourceName), out var mit))
