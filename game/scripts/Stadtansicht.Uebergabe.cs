@@ -5,35 +5,16 @@ namespace Reichsgilde;
 
 public partial class Stadtansicht
 {
-    // Pro Grenzpunkt nur ein Weltziel. Der Griff geht bei u=1 in u=0 des
-    // Nachbarn über, auch wenn zwischen zwei Bildern mehrere Wechsel liegen.
-    private static Vector3 Wechselgriff(Loeschkette k, int grenze)
-    {
-        var a = k.Ablauf;
-        if (a.Plan.Traeger > 0 && (grenze == 0 || grenze == a.Fest))
-        {
-            var h = k.Leute[grenze == 0 ? 0 : a.Fest - 1];
-            var richtung = (k.Weg[^2] - k.Weg[^1]).Normalized();
-            return h.Platz + Flach(k.Weg[^1] - h.Platz) * 0.53f + richtung * (a.Reihe == 1 ? 0.42f : 0.24f)
-                + Vector3.Up * h.Hoehe;
-        }
-        var links = k.Leute[(grenze + a.Fest - 1) % a.Fest];
-        var rechts = k.Leute[grenze % a.Fest];
-        var innen = (links.Blick + rechts.Blick) * 0.15f;
-        return (links.Platz + rechts.Platz) / 2 + innen + Vector3.Up * ((links.Hoehe + rechts.Hoehe) / 2);
-    }
+    // Beide Beteiligten benutzen auch beim Wechsel des Besitzers dieselbe
+    // Griffmitte und Bügelachse. Der Eimer ruht kurz zwischen den Händen.
+    private static Vector3 Wechselgriff(Helfer von, Helfer nach) =>
+        (von.Platz + nach.Platz) / 2 + (von.Blick + nach.Blick) * 0.15f
+        + Vector3.Up * ((von.Hoehe + nach.Hoehe) / 2);
 
-    private static Vector3 Ablage(Loeschkette k, int nummer)
+    private static Vector3 Leergriff(Loeschkette k)
     {
-        var a = k.Ablauf;
-        var ende = k.Leute[a.Fest - 1];
-        var weg = a.Reihe > 1 ? ende.Platz - k.Leute[a.Fest - 2].Platz : k.Quelle - ende.Platz;
-        var hinten = Flach(weg).Normalized();
-        var innen = a.Reihe > 1 ? ende.Blick : hinten.Cross(Vector3.Up);
-        if (a.Plan.Traeger == 0 && a.Reihe > 1)
-            return (ende.Platz + k.Leute[0].Platz) / 2 + hinten * 0.12f + Vector3.Up * (0.43f + nummer * 0.105f);
-        return ende.Platz + hinten * (0.44f + 0.39f * (nummer % 2)) +
-            innen * 0.25f + Vector3.Up * (0.43f + 0.105f * (nummer / 2));
+        var h = k.Leute[k.Ablauf.Schuetter];
+        return (h.Platz + k.Leute[k.Ablauf.Fest].Platz) / 2 + Vector3.Up * h.Hoehe;
     }
 
     private static Vector3 Ausgussgriff(Helfer h, Vector3 vor) =>
@@ -63,99 +44,92 @@ public partial class Stadtansicht
             }
         }
         var vor = Flach(k.Ziel - schuetter.Platz).Normalized();
-        var abbau = k.Phase == Reichsgilde.Core.Gefahren.Loeschphase.Abbau;
-        var abgestellt = a.Leergut(Math.Min(t, a.Ende));
-        for (int j = 0; j < abgestellt; j++)
-            k.Eimer.Zeigen(Ablage(k, j), Basis.Identity, 0, 0);
         for (int i = 0; i < k.Leute.Length; i++)
         {
             var h = k.Leute[i];
             var pose = h.Pose;
-            if (!pose.MitEimer || !IsInstanceValid(h.Knoten)) continue;
+            if (!pose.MitEimer || !h.AmOrt || !IsInstanceValid(h.Knoten)) continue;
             var u = (float)pose.Anteil;
-            var griff = Tragegriff(h);
-            var blick = h.Knoten.Basis;
-            var kippen = 0f;
-            var wasser = pose.Art is Rueckgabe or Rueckweg || abbau && pose.Art == Fuellen ? 0f : 1f;
-            var bleibt = h.AmOrt && i < a.Fest;
-            var an = bleibt ? Wechselgriff(k, i) : griff;
-            var ab = bleibt ? Wechselgriff(k, i + 1) : griff;
-            var hoch = h.Platz + Vector3.Up * h.Hoehe + h.Blick * 0.32f;
-            if (h.AmOrt)
-            {
-                if (i == a.Fest - 1 && pose.Art is Rueckgabe or Schuetten &&
-                    a.Abholzeit(pose.Lieferung) > t + (1 - pose.Anteil) * a.Schritt * (a.Reihe == 1 ? 2 : 1) + 1e-6)
-                    ab = Ablage(k, abgestellt);
-                if (i == 0 && pose.Art == Fuellen && pose.Lieferung < a.Vorrat + a.Reihe + 1)
-                    an = Ablage(k, abgestellt);
-                switch (pose.Art)
-                {
-                    case Fuellen when !abbau:
-                        var ziel = Schoepfen(k, h, u, out wasser);
-                        var quelle = Flach((h.Wasserrand ?? k.Rand) - h.Knoten.Position).Normalized();
-                        var wenden = Mathf.SmoothStep(0, 0.28f, u) - Mathf.SmoothStep(0.73f, 1, u);
-                        blick = Blickbasis(h.Blick.Lerp(quelle, wenden));
-                        griff = an.Lerp(ziel, Mathf.SmoothStep(0, 0.28f, u)).Lerp(ab, Mathf.SmoothStep(0.73f, 1, u));
-                        break;
-                    case Schuetten:
-                        var schwung = Mathf.SmoothStep(0.19f, 0.56f, u) - Mathf.SmoothStep(0.74f, 1, u);
-                        blick = Blickbasis(h.Blick.Lerp(vor, schwung));
-                        griff = an.Lerp(hoch, Mathf.SmoothStep(0, 0.3f, u))
-                            .Lerp(Ausgussgriff(h, vor), schwung).Lerp(ab, Mathf.SmoothStep(0.75f, 1, u));
-                        kippen = 1.94f * (Mathf.SmoothStep(0.55f, 0.72f, u) - Mathf.SmoothStep(0.75f, 0.97f, u));
-                        wasser = 1 - Mathf.SmoothStep(0.6f, 0.72f, u);
-                        break;
-                    case Reichen:
-                    case Rueckgabe:
-                        griff = u < 0.5f ? an.Lerp(hoch, Mathf.SmoothStep(0, 0.5f, u)) :
-                            hoch.Lerp(ab, Mathf.SmoothStep(0.5f, 1, u));
-                        griff.Y -= 0.055f * Mathf.Sin(Mathf.Pi * u);
-                        kippen = (pose.Art == Rueckgabe ? 0.14f : 0.04f) * Mathf.Sin(Mathf.Tau * u);
-                        break;
-                    case Tragen:
-                        griff = griff.Lerp(Wechselgriff(k, 0), Mathf.SmoothStep(0.82f, 1, u));
-                        break;
-                    case Rueckweg:
-                        var rueckgabe = a.Schwall(pose.Lieferung) + (a.Reihe == 1 ? 0.8 : a.Reihe + 0.8) * a.Schritt;
-                        var nehmen = a.Abholzeit(pose.Lieferung) > rueckgabe + 1e-6 ? Ablage(k, abgestellt) : Wechselgriff(k, a.Fest);
-                        griff = nehmen.Lerp(griff, Mathf.SmoothStep(0, 0.17f, u));
-                        break;
-                }
-                if (bleibt)
-                {
-                    var zumGriff = Flach(griff - h.Platz).Normalized();
-                    var anteil = pose.Art is Schuetten or Fuellen ? 0.92f : k.Fern ? 0.86f : 0.38f;
-                    h.Knoten.Basis = Blickbasis(h.Blick.Lerp(zumGriff, anteil));
-                }
-            }
-            // Während des Aufbaus beim Aufstellen weich aus der Tragehaltung in den ersten Griff.
-            if (t < 0 && bleibt)
-            {
-                var seit = (float)(t + a.Aufbau - h.Los) - h.Laenge / h.Tempo;
-                griff = Tragegriff(h).Lerp(griff, Mathf.SmoothStep(0, 0.45f, seit));
-            }
-            if (abbau && i != a.Schuetter)
-                griff = griff.Lerp(Tragegriff(h), Mathf.SmoothStep(0, 0.22f, (float)(t - a.Ende)));
             var eimer = h.Eimer;
+            var hoch = h.Platz + Vector3.Up * h.Hoehe + h.Blick * 0.32f;
+            var an = i > 0 && i < a.Fest ? Wechselgriff(k.Leute[i - 1], h) : hoch;
+            var ab = i < a.Schuetter ? Wechselgriff(h, k.Leute[i + 1]) : a.Plan.Traeger > 0 ? Leergriff(k) : hoch;
+            var griff = hoch;
+            var blick = Blickbasis(h.Blick);
+            var kippen = 0f;
+            var wasser = 1f;
+            var dauer = (float)(pose.Art == Rueckweg ? a.Laufzeit : pose.Art == Reichen ? a.Weitergabe : 2 * a.Schritt);
+            var seit = u * dauer;
+            var noch = dauer - seit;
+            float S(float von, float bis) => Mathf.SmoothStep(von, bis, u);
+            switch (pose.Art)
+            {
+                case Fuellen:
+                    var ziel = Schoepfen(k, h, u, out wasser);
+                    var quelle = Flach(k.Rand - h.Platz).Normalized();
+                    var wenden = S(0, 0.28f) - S(0.69f, 0.95f);
+                    blick = blick.Slerp(Blickbasis(quelle), wenden);
+                    griff = hoch.Lerp(ziel, S(0, 0.28f)).Lerp(ab, S(0.70f, 0.95f));
+                    break;
+                case Schuetten:
+                    var schwung = S(0.19f, 0.56f) - S(0.74f, 0.97f);
+                    blick = blick.Slerp(Blickbasis(vor), schwung);
+                    griff = an.Lerp(hoch, S(0.05f, 0.3f))
+                        .Lerp(Ausgussgriff(h, vor), schwung).Lerp(ab, S(0.75f, 0.97f));
+                    kippen = 1.94f * (S(0.55f, 0.72f) - S(0.75f, 0.97f));
+                    wasser = 1 - S(0.6f, 0.72f);
+                    break;
+                case Reichen:
+                    var v = S(0.10f, 0.90f);
+                    griff = an.Lerp(ab, v) + (hoch - (an + ab) / 2 - Vector3.Up * 0.045f) * (4 * v * (1 - v));
+                    kippen = 0.035f * Mathf.Sin(Mathf.Tau * v);
+                    break;
+                case Rueckweg:
+                    var nehmen = Mathf.SmoothStep(0, 0.25f, seit);
+                    var abstellen = 1 - Mathf.SmoothStep(0, 0.38f, noch);
+                    var unten = AufFuss(Flach(h.Knoten.Position)) + h.Knoten.Basis.Z * 0.30f + Vector3.Up * 0.43f;
+                    griff = ab.Lerp(Tragegriff(h), nehmen).Lerp(unten, abstellen);
+                    blick = Blickbasis(schuetter.Blick).Slerp(h.Knoten.Basis, nehmen);
+                    wasser = 0;
+                    break;
+            }
+            if (i < a.Fest)
+            {
+                if (i > 0) blick = Blickbasis(k.Leute[i - 1].Blick + h.Blick).Slerp(blick, S(0.10f, 0.42f));
+                if (i < a.Schuetter) blick = blick.Slerp(Blickbasis(k.Leute[i + 1].Blick + h.Blick), S(0.58f, 0.90f));
+            }
             (eimer.Griff, eimer.Blick, eimer.Kippen, eimer.Wasser) = (griff, blick, kippen, wasser);
             var mass = blick.X * 0.07f;
-            // Bei der Übergabe liegt die eigene Hand auf der näheren Hälfte.
-            // Nur im Alleingriff gleitet sie zur anderen Marke. Zwei Hände
-            // desselben Helfers lassen die zweite Marke rechtzeitig frei.
-            var rechts = bleibt ? 1 - 2 * Mathf.SmoothStep(0.10f, 0.35f, u) : -1;
-            var links = bleibt ? 1 - 2 * Mathf.SmoothStep(0.68f, 0.90f, u) : 1;
-            if (!bleibt || u <= 0.61f || pose.Art == Schuetten && u < 0.83f)
-                h.Rechts = new(eimer, mass * rechts);
-            if (!bleibt || u >= 0.39f || pose.Art == Fuellen && u >= 0.36f)
-                h.Links = new(eimer, mass * links);
-            if (pose.Art == Schuetten && u is > 0.28f and < 0.83f && h.AmOrt)
-                h.Links = new(eimer, -Vector3.Up * 0.15f - (blick * new Basis(Vector3.Right, kippen)).Y * 0.28f, true);
-            if (!bleibt) continue;
-            // Die zweite Hand liegt vor und nach dem Wechsel kurz mit am Henkel.
-            if (u < 0.09f && i > 0 && k.Leute[i - 1].AmOrt && !k.Leute[i - 1].Pose.MitEimer)
-                k.Leute[i - 1].Links = new(eimer, -mass);
-            if (u > 0.91f && i + 1 < a.Fest && k.Leute[i + 1].AmOrt && !k.Leute[i + 1].Pose.MitEimer)
-                k.Leute[i + 1].Rechts = new(eimer, mass);
+            if (pose.Art == Rueckweg)
+            {
+                h.Rechts = new(eimer, mass * (1 - 2 * Mathf.SmoothStep(0.09f, 0.30f, seit)));
+                var dazu = Mathf.SmoothStep(0.30f, 0.50f, seit);
+                if (dazu > 0) h.Links = new(eimer, mass, dazu);
+                if (seit < 0.27f) schuetter.Links = new(eimer, -mass, 1 - Mathf.SmoothStep(0.07f, 0.27f, seit));
+                continue;
+            }
+
+            // Eine Hand bleibt stets fest. Erst die freie Hand schließen, dann
+            // die andere öffnen. In der Mitte liegen beide am eigenen Bügel.
+            var werfen = pose.Art == Schuetten;
+            var rechts = 1 - (werfen ? S(0.74f, 0.87f) : S(0.54f, 0.71f));
+            var links = werfen ? S(0.16f, 0.32f) : S(0.27f, 0.46f);
+            if (rechts > 0) h.Rechts = new(eimer, mass * (1 - 2 * S(0.11f, 0.27f)), rechts);
+            if (links > 0)
+            {
+                var boden = -Vector3.Up * 0.15f - (blick * new Basis(Vector3.Right, kippen)).Y * 0.28f;
+                var stuetze = werfen ? S(0.16f, 0.32f) - S(0.74f, 0.89f) : 0;
+                var versatz = mass * (1 - 2 * S(0.71f, 0.88f));
+                h.Links = new(eimer, versatz.Lerp(boden, stuetze), links, stuetze);
+            }
+            var fenster = Mathf.Min(0.27f, dauer * 0.27f);
+            float Anteil(float z) => 1 - Mathf.SmoothStep(fenster * 0.36f, fenster, z);
+            if (seit < fenster && i > 0 && k.Leute[i - 1].AmOrt)
+                k.Leute[i - 1].Links = new(eimer, -mass, Anteil(seit));
+            if (noch < fenster && i < a.Schuetter && k.Leute[i + 1].AmOrt)
+                k.Leute[i + 1].Rechts = new(eimer, mass, Anteil(noch));
+            if (noch < 0.26f && werfen && a.Plan.Traeger > 0)
+                k.Leute[a.Fest + pose.Lieferung % a.Plan.Traeger].Rechts = new(eimer, mass, Anteil(noch));
         }
         return (vor, feuer != null);
     }

@@ -8,63 +8,55 @@ using static Reichsgilde.Loeschablauf.Arbeit;
 
 static class LoeschablaufTests
 {
-    private static Loeschablauf Beispiel(int n, int traeger = 0, double takt = 2)
+    private static Loeschablauf Beispiel(int n, int traeger = 1, double takt = 2)
     {
-        var daten = new EimerketteDaten { AufbauMinuten = 19, AbbauMinuten = 6, SchwallSekunden = takt,
-            TempoVoll = 1, TempoLeer = 2, UmlaufSekunden = 4, AbstandMin = 0.8, AbstandMax = 1.2 };
-        var paare = Enumerable.Range(0, n).Select(i => new Kettenplatz(new(i, n == 1 ? 0 : -0.6), new(i, n == 1 ? 0 : 0.6))).ToArray();
-        Kartenort[] weg = traeger == 0 ? [new(0, 0), new(n - 1, 0)] : [new(-10, -6), new(-10, 0), new(n - 1, 0)];
+        var daten = new EimerketteDaten { AufbauMinuten = 60, AbbauMinuten = 6, SchwallSekunden = takt,
+            PlaetzeJeReihe = 25, TempoVoll = 1, TempoLeer = 2, UmlaufSekunden = 4, AbstandMin = 0.8, AbstandMax = 1.2 };
+        var orte = Enumerable.Range(0, n).Select(i => new Kettenplatz(new(i, 0), new(i, 0.9))).ToArray();
+        Kartenort[] weg = [new(0, 0), new(n - 1, 0)];
         var quelle = new Wasserquelle(Wasserquellenart.Ufer, "Rhein", 0, weg[0]);
-        return new(new("Haus", 30, 600, Loeschphase.Aufbau, quelle, weg, paare, traeger,
-            traeger == 0 ? takt : 28.0 / traeger, 0), daten);
+        return new(new("Haus", 30, 600, Loeschphase.Aufbau, quelle, weg, orte, traeger,
+            Math.Max(2 * takt, (n + 3.0) / Math.Max(1, traeger)), 0), daten);
     }
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Löschbild: versetzte Reihen behalten Breite und Anschlüsse, Uferplätze unterscheiden sich", () =>
+        ("Löschbild: eine Reihe von der Entnahme bis zur Wand, Läufer daneben", () =>
         {
-            foreach (var n in new[] { 1, 2, 3, 10, 25 })
+            foreach (var n in new[] { 2, 3, 10, 25, 80 })
             {
-                var a = Beispiel(n, 4);
-                for (int i = 0; i < a.Fest; i++)
+                var a = Beispiel(n);
+                Pruefe.Gleich(n, a.Fest);
+                Pruefe.Gleich(a.Plan.Quelle.Ort, a.Platz(0));
+                Pruefe.Gleich(a.Plan.Weg[^1], a.Platz(a.Schuetter));
+                for (int i = 0; i < n; i++)
                 {
-                    var p = a.Reihenpunkt(i);
-                    Pruefe.Gleich(a.Platz(i).Z, p.Z);
-                    if (i % n == 0 || i % n == n - 1) Pruefe.Gleich(a.Platz(i), p);
-                    else Pruefe.Ungefaehr(0.4, Math.Abs(a.Reihenpunkt(a.Fest - 1 - i).X - p.X), 1e-7);
-                    if (i % n > 0) Pruefe.Wahr(p.Abstand(a.Reihenpunkt(i - 1)) is >= 0.799999 and <= 1.200001,
-                        "Abstand zwischen Gebern");
+                    Pruefe.Gleich(a.Plan.Plaetze[i].Voll, a.Platz(i));
+                    Pruefe.Ungefaehr(0.9, a.Laufweg[i].Abstand(a.Platz(i)), 1e-8);
+                    if (i > 0) Pruefe.Ungefaehr(1, a.Platz(i).Abstand(a.Platz(i - 1)), 1e-8);
                 }
             }
-            Pruefe.Wahr(Enumerable.Range(0, 4).Select(Loeschablauf.Uferplatz).SequenceEqual(new[] { 0, 1, -1, 2 }),
-                "vom Schöpfplatz abwechselnd nach beiden Seiten");
         }),
-        ("Löschbild: Voll- und Leerreihe in Gegenrichtung, Träger bis zum Knick und Anschluss", () =>
+        ("Löschbild: Besetzung und erste Lieferung ohne mitgebrachte volle Eimer", () =>
         {
             var a = Beispiel(25, 4);
-            Pruefe.Gleich(54, a.Anzahl);
-            Pruefe.Wahr(a.Besetzung().Order().SequenceEqual(Enumerable.Range(0, 54)), "alle genau einmal");
+            Pruefe.Gleich(29, a.Anzahl);
+            Pruefe.Wahr(a.Besetzung().Order().SequenceEqual(Enumerable.Range(0, 29)), "alle genau einmal");
             Pruefe.Gleich(24, a.Besetzung().First());
-            for (int i = 0; i < 25; i++)
-            {
-                Pruefe.Gleich(a.Plan.Plaetze[i].Voll, a.Platz(i));
-                Pruefe.Gleich(a.Plan.Plaetze[i].Leer, a.Platz(49 - i));
-            }
-            Pruefe.Gleich(new Kartenort(-10, 0), a.Laufweg[1]);
-            Pruefe.Gleich(new Kartenort(0, 0), a.Laufweg[^1]);
-            Pruefe.Gleich(a.Plan.Quelle.Ort, a.Platz(53));
-            Pruefe.Gleich(Fuellen, a.AmPlatz(50, 0).Art);
-            Pruefe.Gleich(Tragen, a.AmPlatz(50, 10).Art);
-            Pruefe.Gleich(12, a.AmPlatz(0, 17.1).Lieferung);
-            Pruefe.Gleich(Rueckweg, a.AmPlatz(50, 22).Art);
-            Pruefe.Wahr(!a.AmPlatz(50, 22).MitEimer, "erster Rückweg vor der Leerreihe");
-            Pruefe.Gleich(0, a.AmPlatz(51, 29).Lieferung);
-            Pruefe.Ungefaehr(42, a.Schwall(12), 1e-8);
+            Pruefe.Gleich(new Kartenort(24, 0.9), a.Platz(25));
+            Pruefe.Wahr(a.Besetzung().All(i => !a.AmPlatz(i, -26.21).MitEimer), "Anmarsch ohne Eimer");
+            Pruefe.Gleich(Fuellen, a.AmPlatz(0, -26.2).Art);
+            Pruefe.Gleich(Reichen, a.AmPlatz(1, -24.2).Art);
+            Pruefe.Gleich(Schuetten, a.AmPlatz(24, -1.2).Art);
+            Pruefe.Gleich(Rueckweg, a.AmPlatz(25, 0.8).Art);
+            Pruefe.Gleich(AmWasser, a.AmPlatz(25, 12.81).Art);
+            Pruefe.Gleich(Hinweg, a.AmPlatz(25, 14.81).Art);
+            Pruefe.Wahr(!a.AmPlatz(25, 15).MitEimer, "mit freien Händen zum Feuer");
             Pruefe.Ungefaehr(7, a.Schwall(13) - a.Schwall(12), 1e-8);
         }),
-        ("Löschbild: eine Hand je Eimer, Übergabe nach einem halben Takt, Leergut erst nach Ausguss", () =>
+        ("Löschbild: jeder Eimer genau einmal von der Quelle bis zum Rückweg", () =>
         {
-            foreach (var a in new[] { Beispiel(2), Beispiel(15, takt: 3), Beispiel(25), Beispiel(25, 4), Beispiel(1, 2) })
+            foreach (var a in new[] { Beispiel(2), Beispiel(15, takt: 3), Beispiel(25), Beispiel(25, 4), Beispiel(1, 0) })
             {
                 for (int bild = -(int)(24 * a.Aufbau); bild < 24 * 120; bild++)
                 {
@@ -74,40 +66,50 @@ static class LoeschablaufTests
                     {
                         var p = a.AmPlatz(i, t);
                         if (!p.MitEimer) continue;
-                        if (p.Art == Fuellen) Pruefe.Wahr(p.Lieferung >= a.Vorrat, "Vorrat wird mitgebracht");
                         Pruefe.Wahr(p.Anteil is >= 0 and <= 1, "gültige Pose");
                         Pruefe.Wahr(belegt.Add(p.Lieferung), "kein doppelter Besitzer");
-                        if (p.Art == Rueckgabe) Pruefe.Wahr(t > a.Schwall(p.Lieferung), "erst leeren");
+                        if (i >= a.Fest) Pruefe.Wahr(p.Art == Rueckweg && t > a.Schwall(p.Lieferung), "nur leer laufen");
+                        if (p.Art == Fuellen) Pruefe.Gleich(0, i);
                     }
+                    for (int j = 0; j <= a.LetzterSchwall(t + a.Vorlauf); j++)
+                        Pruefe.Gleich(t < a.Abholzeit(j) + a.Laufzeit - 1e-8, belegt.Contains(j));
                 }
             }
-            var b = Beispiel(15, takt: 3);
-            Pruefe.Gleich(1, b.AmPlatz(12, -1).Lieferung);
-            Pruefe.Gleich(1, b.AmPlatz(13, 0).Lieferung);
-            Pruefe.Gleich(1, b.AmPlatz(14, 3).Lieferung);
-            Pruefe.Gleich(1, b.AmPlatz(15, 4.3).Lieferung);
-            Pruefe.Gleich(3, Beispiel(1, 2).Anzahl);
         }),
-        ("Löschbild: Leergut wartet bei ausbleibendem Nachschub und läuft in Reihenfolge zurück", () =>
+        ("Löschbild: Leergut nach Ausguss reihum ohne Lücke am Schütter", () =>
         {
             var a = Beispiel(25, 4);
-            Pruefe.Gleich(0, a.Leergut(25.79));
-            Pruefe.Gleich(0, a.Leergut(25.8));
-            Pruefe.Gleich(1, a.Leergut(27.81));
-            Pruefe.Gleich(3, a.Leergut(32));
-            Pruefe.Gleich(2, a.Leergut(32.8));
             for (var j = 0; j < 20; j++)
             {
-                var t = a.Abholzeit(j) + 0.01;
+                var t = a.Abholzeit(j);
+                Pruefe.Gleich(j, a.AmPlatz(a.Schuetter, t - 0.001).Lieferung);
+                Pruefe.Gleich(j, a.AmPlatz(a.Fest + j % 4, t).Lieferung);
                 Pruefe.Gleich(1, Enumerable.Range(a.Fest, 4).Count(i =>
                     a.AmPlatz(i, t) is { Art: Rueckweg } p && p.Lieferung == j));
+            }
+        }),
+        ("Löschbild: lange Reihe und Kern zählen dieselben Schwallzeiten", () =>
+        {
+            var (sim, spieler) = EimerketteTests.Partie();
+            EimerketteTests.Blitz(sim, spieler, "haus");
+            var blitz = sim.Wirtschaft!.Blitz;
+            var plan = blitz.Einschlaege.Single().Kette!;
+            var a = new Loeschablauf(blitz.Eimerketten.Single(), plan.Daten);
+            Pruefe.Wahr(a.Reihe > plan.Daten.PlaetzeJeReihe, "lange Reihe");
+            for (var m = 0; m < 180; m++)
+                Pruefe.Gleich(plan.Eimer(m), Math.Max(0, 1 + a.LetzterSchwall(a.Sekunden(a.Plan.Start + m))));
+            for (int i = 0; i < a.Schuetter; i++)
+            {
+                var wechsel = -1.2 * a.Schritt - (a.Schuetter - 1 - i) * a.Weitergabe;
+                Pruefe.Gleich(0, a.AmPlatz(i, wechsel - 0.001).Lieferung);
+                Pruefe.Wahr(a.AmPlatz(i + 1, wechsel).MitEimer && !a.AmPlatz(i, wechsel).MitEimer, "genau ein Besitzer");
             }
         }),
         ("Löschbild: Aufbau, Pause, Abbau und Zoom ohne Zeitversatz", () =>
         {
             var a = Beispiel(12);
-            Pruefe.Gleich(Loeschphase.Aufbau, a.Phase(a.Sekunden(48.9)));
-            Pruefe.Gleich(Loeschphase.Loeschen, a.Phase(a.Sekunden(49)));
+            Pruefe.Gleich(Loeschphase.Aufbau, a.Phase(a.Sekunden(89.9)));
+            Pruefe.Gleich(Loeschphase.Loeschen, a.Phase(a.Sekunden(90)));
             Pruefe.Gleich(Schuetten, a.AmPlatz(a.Schuetter, 0).Art);
             var pose = a.AmPlatz(1, a.Sekunden(66.625));
             Pruefe.Wahr(!Loeschablauf.Fern(49.99f, false) && Loeschablauf.Fern(50, false) && !Loeschablauf.Fern(80, true), "50 außer Ego");

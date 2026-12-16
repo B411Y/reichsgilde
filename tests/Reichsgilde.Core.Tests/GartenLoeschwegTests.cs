@@ -29,17 +29,18 @@ static class GartenLoeschwegTests
                 for (int i = 1; i < k.Weg.Count; i++)
                     Pruefe.Wahr(weg.Frei(k.Weg[i - 1], k.Weg[i]), id);
                 var bild = new Loeschablauf(k.Lesen(new(20, 200, ziel), 60), daten);
-                Pruefe.Gleich(daten.Alarm!.NachtPlaetze, bild.Reihe);
-                Pruefe.Gleich(k.Quelle.Ort, bild.Laufweg[0]);
-                Pruefe.Ungefaehr(daten.Reihenabstand / 2, bild.Laufweg[^1].Abstand(bild.Platz(0)), 1e-6);
+                Pruefe.Wahr(bild.Reihe > daten.Alarm!.NachtPlaetze, "Reihe über die alte Nachtgrenze hinaus");
+                Pruefe.Gleich(k.Quelle.Ort, bild.Platz(0));
+                Pruefe.Gleich(k.Plaetze[^1].Leer, bild.Laufweg[^1]);
                 for (int i = 0; i < bild.Fest; i++)
                 {
-                    var p = bild.Reihenpunkt(i);
+                    var p = bild.Platz(i);
                     Pruefe.Wahr(weg.Frei(p, p), id);
-                    if (i % bild.Reihe == 0) continue;
-                    var davor = bild.Reihenpunkt(i - 1);
+                    if (i == 0) continue;
+                    Pruefe.Wahr(weg.Frei(bild.Laufweg[i - 1], bild.Laufweg[i]), "freier Rückweg");
+                    var davor = bild.Platz(i - 1);
                     Pruefe.Wahr(weg.Frei(davor, p) && davor.Abstand(p) >= daten.AbstandMin - 1e-6 &&
-                        davor.Abstand(p) <= daten.AbstandMax + 1e-6, id);
+                        davor.Abstand(p) <= daten.AbstandMax + 1e-6, $"{id} {i} {davor.Abstand(p)} frei={weg.Frei(davor,p)} Weg {string.Join(", ", k.Weg)}");
                 }
                 // Unabhängig vom Plan an den tatsächlichen Modellwänden messen.
                 double ZurWand(Kartenort p)
@@ -50,11 +51,10 @@ static class GartenLoeschwegTests
                     var dz = ort.Z - Math.Clamp(ort.Z, hinten, vorne);
                     return Math.Sqrt(dx * dx + dz * dz);
                 }
-                // Das Wegende liegt mittig zwischen den beiden seitlich versetzten Reihen.
                 Pruefe.Ungefaehr(daten.Schuettabstand, ZurWand(k.Weg[^1]), 1e-6);
-                var stand = bild.Reihenpunkt(bild.Schuetter);
-                Pruefe.Ungefaehr(daten.Reihenabstand / 2, stand.Abstand(k.Weg[^1]), 1e-6);
-                Pruefe.Wahr(Math.Abs(ZurWand(stand) - daten.Schuettabstand) <= daten.Reihenabstand / 2 + 1e-6, id);
+                var stand = bild.Platz(bild.Schuetter);
+                Pruefe.Gleich(k.Weg[^1], stand);
+                Pruefe.Ungefaehr(daten.Schuettabstand, ZurWand(stand), 1e-6);
             }
         });
 
@@ -73,7 +73,7 @@ static class GartenLoeschwegTests
             var k = new Loeschweg(karte, daten).Suchen(g.Gartenhuette!.Value, garten: true)!;
             Pruefe.Gleich(Wasserquellenart.Ziehbrunnen, k.Quelle.Art);
             Pruefe.Gleich(k.Quelle.Ort, k.Weg[0]);
-            Pruefe.Gleich(0, k.Traeger);
+            Pruefe.Gleich(1, k.Traeger);
             var wand = Kartengeometrie.Dreh(-9.4, 3.5, g.Drehung);
             Pruefe.Ungefaehr(daten.Schuettabstand, k.Weg[^1].Abstand(new(g.Punkt[0] + wand.X, g.Punkt[1] + wand.Z)), 1e-6);
         });

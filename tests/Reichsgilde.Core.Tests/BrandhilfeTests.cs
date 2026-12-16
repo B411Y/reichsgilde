@@ -51,7 +51,7 @@ static class BrandhilfeTests
                 Pruefe.Gleich(bild.Platz(i), p.Weg[^1]);
                 Pruefe.Wahr(karte.Frei(p.Weg[0], p.Weg[^1]), "freier Zugang");
                 Pruefe.Wahr(p.Abmarsch >= 7 * Taktgeber.SekundenJeSpielminute && p.Ankunft >= p.Abmarsch &&
-                    p.Ankunft < bild.Aufbau, "Ankunft nach dem Alarm und vor dem Löschen");
+                    p.Ankunft < bild.Aufbau && !bild.AmPlatz(i, p.Ankunft - bild.Aufbau).MitEimer, "Ankunft nach dem Alarm und vor dem Löschen");
             }
             var plan = w.Blitz.Einschlaege.Single().Kette!;
             Pruefe.Gleich(0, plan.Eimer(h.AufbauMinuten - 1));
@@ -75,7 +75,7 @@ static class BrandhilfeTests
             foreach (var k in ketten)
             {
                 var h = k.Hilfe!;
-                Pruefe.Wahr(k.Plaetze.Count <= 16 && h.Helfer.All(x => x.Art != Helferart.Arbeiter), "Nachtbesetzung");
+                Pruefe.Wahr(k.Plaetze.Count + k.Traeger == h.Helfer.Count && k.Plaetze[0].Voll == k.Quelle.Ort && h.Helfer.All(x => x.Art != Helferart.Arbeiter), "Nachtbesetzung");
                 foreach (var n in h.Helfer.Where(p => p.Art == Helferart.Nachbar))
                 {
                     Pruefe.Wahr(nummern.Add(n.Nummer) && w.Einwohnerschaft.Nummer(n.Nummer)?.Wo(k.Start)?.Ort == Stadtort.Heim, "anwesender Nachbar");

@@ -524,7 +524,7 @@ public partial class Stadtansicht
         {
             // Arbeitsbewegungen (passanten_arbeit.py) haben ihren Clip unter dem Namen des alten Rigs
             klip = bewegung is "Reden" or "Sitzen" or "Hacken" or "Buecken" or "Kauern" or "Betteln" || f.Spieler.HasAnimation(bewegung) ? bewegung : "Stehen";
-            if (f.ProbeBettler && klip is "Stehen" or "Reden" or "Sitzen") klip = "Betteln"; // Schritt 2: der Bettler kauert und streckt die Hand aus
+            if (f.ProbeBettler && f.Finger?.AnKette != true && klip is "Stehen" or "Reden" or "Sitzen") klip = "Betteln"; // Schritt 2: der Bettler kauert und streckt die Hand aus
             probeTakt = 1;
         }
         f.Takt = probeTakt;

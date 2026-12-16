@@ -45,7 +45,7 @@ public partial class Stadtansicht
     // Die beiden Marken gehören demselben Bügel, auch während der Übergabe.
     // Zuerst Clips und Schultern auswerten, danach die erreichbare Bügelmitte
     // bestimmen. Zuletzt beide Arme und den Eimer mit genau dieser Mitte zeichnen.
-    private readonly record struct Handziel(Eimerhaltung Haltung, Vector3 Versatz, bool Stuetzt = false)
+    private readonly record struct Handziel(Eimerhaltung Haltung, Vector3 Versatz, float Gewicht = 1, float Stuetze = 0)
     {
         public Vector3 Ort => Haltung.Griff + Versatz;
     }
@@ -71,7 +71,7 @@ public partial class Stadtansicht
                 var ziel = Meter(Griff);
                 if (Zweite is { } b)
                 {
-                    if (a.Stuetzt) (a, b) = (b, a);
+                    if (a.Gewicht < b.Gewicht || a.Stuetzt) (a, b) = (b, a);
                     var v = b.Raum.Mitte - a.Raum.Mitte;
                     var zuWeit = v.Length() - a.Raum.Radius - b.Raum.Radius;
                     if (zuWeit > 0 && a.Person != b.Person)
@@ -80,11 +80,11 @@ public partial class Stadtansicht
                         // Der nächste Stand entsteht wieder vom Kernplatz aus.
                         var richtung = Flach(Stadt(v));
                         var weg = Mathf.Min(0.16f, (zuWeit + 0.002f) * v.Length() / Mathf.Max(0.01f, 2 * richtung.Length()));
-                        var schritt = richtung.Normalized() * weg;
+                        var schritt = richtung.Normalized() * weg * b.Gewicht;
                         a.Nachtreten(schritt);
                         b.Nachtreten(-schritt);
                     }
-                    ziel = Griffgeometrie.Gemeinsam(ziel, a.Raum, b.Raum);
+                    ziel = Armpunkt.Lerp(a.Raum.Begrenzen(ziel), Griffgeometrie.Gemeinsam(ziel, a.Raum, b.Raum), b.Gewicht);
                     b.Stellen(ziel, k.Probe);
                 }
                 else ziel = a.Raum.Begrenzen(ziel);
@@ -133,6 +133,7 @@ public partial class Stadtansicht
         private Vector3 _versatz;
         public Bereich Raum;
         public bool Stuetzt;
+        public float Gewicht;
 
         public Kettenarm(Helfer h, Skeleton3D sk, bool links, Dictionary<string, Quaternion> pose)
         {
@@ -183,7 +184,9 @@ public partial class Stadtansicht
         {
             _ort = ort;
             _versatz = ziel.Versatz;
-            Stuetzt = ziel.Stuetzt;
+            Stuetzt = ziel.Stuetze > 0;
+            Gewicht = ziel.Gewicht;
+            fingergewicht *= Gewicht;
             _o = ort * _sk.GetBoneGlobalPose(_oben);
             _u = ort * _sk.GetBoneGlobalPose(_unten);
             _h = ort * _sk.GetBoneGlobalPose(_hand);
@@ -192,13 +195,15 @@ public partial class Stadtansicht
             if (x.Dot(Person.Knoten.Basis.X) < 0) x = -x;
             var vor = x.Cross(Vector3.Up);
             var senken = Mathf.Clamp((_o.Origin.Y - ziel.Ort.Y) * 1.15f, -0.45f, 1.3f);
-            var griff = Griffgeometrie.Rahmen(Meter(Stuetzt ? -x : x), Meter(vor - Vector3.Up * senken));
+            var griff = Griffgeometrie.Rahmen(Meter(x), Meter(vor - Vector3.Up * senken));
+            if (Stuetzt) griff = Armrotation.Normalize(griff * Armrotation.CreateFromAxisAngle(Armpunkt.UnitY, Mathf.Pi * ziel.Stuetze));
             _faust = Griffgeometrie.Einheit(griff * _handImGriff);
             var marke = Armpunkt.Transform(Meter(_marke) * ort.Basis.X.Length(), _faust);
             var radius = _o.Origin.DistanceTo(_u.Origin) + _u.Origin.DistanceTo(_h.Origin) - 0.002f;
             Raum = new(Meter(_o.Origin - _versatz) + marke, radius);
             ziel.Haltung.Anlegen(this);
-            if (Stuetzt || fingergewicht <= 0) return;
+            fingergewicht *= 1 - ziel.Stuetze;
+            if (fingergewicht <= 0) return;
             foreach (var (index, rotation) in _finger)
                 _sk.SetBonePoseRotation(index, fingergewicht >= 1 ? rotation :
                     _sk.GetBonePoseRotation(index).Normalized().Slerp(rotation, fingergewicht).Normalized());
@@ -223,10 +228,12 @@ public partial class Stadtansicht
                 Kettendrehung(_ort.Basis * _sk.GetBoneGlobalPose(_eltern).Basis), Kettendrehung(_o.Basis), Kettendrehung(_u.Basis), _faust);
             // Nur lokale Einheitsquaternionen schreiben. Die interpolierten
             // Skalen und Positionen des Clips bleiben an ihren Knochen.
-            _sk.SetBonePoseRotation(_oben, Gelenk(pose.Oben));
-            _sk.SetBonePoseRotation(_unten, Gelenk(pose.Unten));
-            _sk.SetBonePoseRotation(_hand, Gelenk(pose.Hand));
-            if (!Stuetzt && probe != null)
+            void Mischen(int knochen, Armrotation q) => _sk.SetBonePoseRotation(knochen,
+                _sk.GetBonePoseRotation(knochen).Normalized().Slerp(Gelenk(q), Gewicht).Normalized());
+            Mischen(_oben, pose.Oben);
+            Mischen(_unten, pose.Unten);
+            Mischen(_hand, pose.Hand);
+            if (!Stuetzt && Gewicht >= 1 && probe != null)
             {
                 var ist = _ort * (_sk.GetBoneGlobalPose(_hand) * _marke);
                 probe.Messen(ist.DistanceTo(Stadt(griff) + _versatz), Person);
@@ -279,14 +286,15 @@ public partial class Stadtansicht
             var index = h.Wirbel ??= sk.FindBone("Spine");
             if (index >= 0)
             {
-                var griff = ziel.Ort;
+                var griff = ziel.Haltung.Griff;
+                var gewichtung = Mathf.Max(h.Links?.Gewicht ?? 0, h.Rechts?.Gewicht ?? 0);
                 var ab = Mathf.Clamp(h.Hoehe - (griff.Y - h.Knoten.Position.Y), 0, 0.92f);
-                var tiefe = Mathf.Min(0.35f * ort.Basis.X.Length(), Mathf.Max(0, ab - 0.28f) * 0.72f);
+                var tiefe = Mathf.Min(0.35f * ort.Basis.X.Length(), Mathf.Max(0, ab - 0.28f) * 0.72f) * gewichtung;
                 if (tiefe > 0.001f)
                     (h.Knie ??= new Kettenknie(sk)).Senken(ort, h.Knoten.Basis, tiefe);
                 var zumGriff = Flach(griff - h.Knoten.Position);
                 var reichweite = Mathf.Max(0, zumGriff.Length() - h.Hoehe * 0.38f);
-                var rad = Mathf.Min(1.38f, 0.10f + ab * 1.35f + reichweite * 1.05f);
+                var rad = Mathf.Min(1.38f, 0.10f + ab * 1.35f + reichweite * 1.05f) * gewichtung;
                 var seite = Vector3.Up.Cross(zumGriff).Normalized();
                 if (seite.IsZeroApprox()) seite = h.Knoten.Basis.X;
                 var eltern = Kettendrehung(ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(index)).Basis);

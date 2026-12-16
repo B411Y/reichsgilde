@@ -152,8 +152,6 @@ internal sealed partial class Loeschweg
             w.Bauen.Grundstuecke.FirstOrDefault(p => "grundstueck:" + p.Nummer.ToString(Zahlenformat.Deutsch) == ziel.Kennung) is { } gs)
             haus = Haus(w.Bauen, gs);
         var alarm = daten.Alarm;
-        if (alarm != null && alarm.Nacht(minute))
-            daten = daten with { PlaetzeJeReihe = Math.Min(daten.PlaetzeJeReihe, alarm.NachtPlaetze) };
         var weg = new Loeschweg(karte, daten, w.Bauen, w.Daten.Logistik.Tore?.IstZu(new Spielzeit(minute)) == true,
             w.Klappbruecke.IstOffen(minute), w.Betriebe);
         var plan = weg.Suchen(haus ?? new(ziel.X, ziel.Z, 2 * ziel.HalbX, 2 * ziel.HalbZ, 0), huette != null);

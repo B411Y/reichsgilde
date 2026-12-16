@@ -39,7 +39,7 @@ public enum Helferart { Nachbar, Arbeiter, Gasse, Torwache }
 public sealed record Brandhelfer(Helferart Art, string Herkunft, int Nummer, IReadOnlyList<Kartenort> Weg,
     double Abmarsch, double Ankunft);
 
-/// <summary>Reihenfolge der Plätze im Spielstand: voll zum Haus, leer zurück, dann die Träger.
+/// <summary>Reihenfolge der Plätze im Spielstand: vom Wasser zum Haus, danach die Leergutläufer.
 /// Der Posten ordnet neben der Reihe. Niemand wartet mit dem Löschen auf ihn.</summary>
 public sealed record Brandhilfe(long Alarmminute, int AufbauMinuten, IReadOnlyList<Brandhelfer> Helfer, Brandhelfer? Wache);
 
@@ -90,18 +90,19 @@ internal sealed partial class Loeschweg
         var beginn = (alarmminute - minute) * Taktgeber.SekundenJeSpielminute;
         var leute = Nachbarschaft(w, minute).Where(b => !belegt.Contains((b.Art == Helferart.Arbeiter ? b.Herkunft : null, b.Nummer))).ToList();
         var reihe = plan.Plaetze.Count;
-        var fest = reihe == 1 ? 1 : 2 * reihe;
+        var fest = reihe;
+        var vorlauf = Eimerkette.Vorlauf(reihe, _daten);
+        var schritt = Eimerkette.Weitergabe(reihe, _daten);
         var helfer = new Brandhelfer[fest + plan.Traeger];
         var bereit = 0.0;
         var gassen = _karte.Wege.SelectMany(w => w.Verlauf.Select(Kartenort.Aus)).Distinct().ToArray();
         for (var rang = 0; rang < helfer.Length; rang++)
         {
-            // Der Schütter und seine Geber zuerst. Jeder zweite bringt schon einen vollen Eimer mit.
-            var i = rang < reihe ? reihe - 1 - rang : rang;
-            var ziel = i >= fest ? plan.Quelle.Ort : i < reihe ? plan.Plaetze[i].Voll : plan.Plaetze[fest - 1 - i].Leer;
-            var voll = rang % 2 == 0 && rang / 2 < Math.Max(1, reihe / 2);
-            var tempo = voll ? _daten.TempoVoll : _daten.TempoLeer;
-            var radius = alarm.Umkreis * tempo / _daten.TempoLeer;
+            // Alle kommen mit freien Händen. Läufer warten auf der Rückspur.
+            var i = rang;
+            var ziel = i < fest ? plan.Plaetze[i].Voll : plan.Plaetze[fest - 1 - (i - fest)].Leer;
+            var tempo = _daten.TempoLeer;
+            var radius = alarm.Umkreis;
             var person = leute.Where(b => b.Ort.Abstand(ziel) <= radius)
                 .OrderBy(b => b.Ort.Abstand(ziel)).ThenBy(b => b.Herkunft, StringComparer.Ordinal).ThenBy(b => b.Nummer)
                 .FirstOrDefault(b => Frei(b.Ort, ziel));
@@ -111,11 +112,14 @@ internal sealed partial class Loeschweg
             var an = los + von.Abstand(ziel) / tempo;
             helfer[i] = new(person?.Art ?? Helferart.Gasse, person?.Herkunft ?? "Gasse", person?.Nummer ?? 0,
                 Array.AsReadOnly(new[] { von, ziel }), los, an);
-            bereit = Math.Max(bereit, an);
+            // Erst am Wasser beginnen. Weiter hinten darf die Besetzung noch
+            // eintreffen, solange sie vor der ersten Annahme bereitsteht.
+            var bisGriff = i == 0 ? 0 : i >= fest ? vorlauf : _daten.SchwallSekunden + (i - 1) * schritt;
+            bereit = Math.Max(bereit, an - bisGriff);
         }
         // Auch die erste Schöpfbewegung und der Griff vor dem Schwall müssen nach der Ankunft liegen.
         var aufbau = Math.Max(_daten.AufbauMinuten,
-            (int)Math.Ceiling((bereit + 1.2 * _daten.SchwallSekunden) / Taktgeber.SekundenJeSpielminute));
+            (int)Math.Ceiling((bereit + 0.6 + vorlauf) / Taktgeber.SekundenJeSpielminute));
         var wache = Ordner(w.Einwohnerschaft.Torwache, alarmminute, beginn, plan, alarm.WacheUmkreis, belegt);
         return new(alarmminute, aufbau, Array.AsReadOnly(helfer), wache);
     }
