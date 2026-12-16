@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Godot;
 using Reichsgilde.Core.Buerger;
+using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Dynastie;
 
@@ -84,6 +85,17 @@ public partial class Stadtansicht
         public Weg? VonZeitFuer { get; set; }
         /// <summary>Eigenes Gehtempo in Metern je echter Sekunde bei Tempo 1 (<see cref="Reichsgilde.Gehtempo"/>).</summary>
         public float Gehtempo { get; init; }
+        public Hangweg? Hang;
+        public float Gehstrecke => Hang?.Dauer ?? Laenge;
+        public float Hangtempo { get; set; } = 1;
+
+        public float Weganteil(double minute)
+        {
+            float zeit = (float)Math.Clamp((minute - LaufStart) / Math.Max(LaufEnde - LaufStart, 1e-9), 0, 1);
+            var (anteil, tempo) = Hang?.Bei(zeit) ?? (zeit, 1f);
+            Hangtempo = tempo;
+            return anteil;
+        }
         /// <summary>Bild, für das <see cref="NaheWert"/> und <see cref="VorWert"/> (nah am Bild: 40 m, Vorlauf: 90 m) gerechnet sind.</summary>
         public int NaheStempo { get; set; } = -1;
         public Vector3[]? NaheFuer { get; set; }
@@ -269,6 +281,7 @@ public partial class Stadtansicht
                 {
                     p.Pfad = PfadBauen(weg, e, p, AufDemRundgang(p.AlteMarktstelle) ? p.LaufStart : weg.Abmarsch, AufDemRundgang(p.Marktstelle) ? p.LaufEnde : weg.Ankunft);
                     p.Laenge = Gassennetz.Laenge(p.Pfad);
+                    LaufPlanen(p, weg);
                 }
                 if (weiter is { } strecke && p.Pfad.Length > 0 && (figurImBild || NeuerWegImBild(p, minuteGenau))) Weitergehen(p, weg, altPfad, strecke, minuteGenau);
                 var bodenUhr = ProfilMessen ? Stopwatch.StartNew() : null;
@@ -614,7 +627,7 @@ public partial class Stadtansicht
         var weiter = Gassennetz.PunktAuf(p.Pfad, Mathf.Min(1, anteil + fenster), p.Laenge);
         var richtung = weiter - hier;
         // Meter je echter Sekunde (mit Spieltempo) auf dem Boden, wie geplant, und wirklich (gebremst)
-        var tempo = (float)((SpurV1 ? laenge : mitte!.Bodenlaenge) * ticksJeSekunde / Math.Max(p.LaufEnde - p.LaufStart, 1e-6));
+        var tempo = (float)((SpurV1 ? laenge : mitte!.Bodenlaenge) * p.Hangtempo * ticksJeSekunde / Math.Max(p.LaufEnde - p.LaufStart, 1e-6));
         var wirklich = tempo * p.Bremse;
         var bodenfaktor = 1f; // Weg auf dem Boden je Meter Mittellinie: seitlich versetzt geht die Figur etwas weiter, ihre Schritte laufen entsprechend schneller
         if (richtung.LengthSquared() > 1e-6f)
@@ -743,7 +756,7 @@ public partial class Stadtansicht
     /// </summary>
     private float StreckeJetzt(Passant p, double minuteGenau)
     {
-        var anteil = (float)Math.Clamp((minuteGenau - p.LaufStart) / Math.Max(p.LaufEnde - p.LaufStart, 1e-9), 0, 1);
+        var anteil = p.Weganteil(minuteGenau);
         if (SpurAlt) return Mathf.Clamp(anteil * p.Laenge - p.Rueckstand, 0, p.Laenge);
         // In großen Städten (Bürgerdichte) geht, wer weit außerhalb des Bildes ist und noch keine fertige Tabelle hat, nach den Metern des Pfades
         if (_passanten.Count > VieleFiguren && p.Mitte is not { Fertig: true } && !NaheBild(p)) return Mathf.Clamp(anteil * p.Laenge - p.Rueckstand, 0, p.Laenge);
@@ -810,7 +823,7 @@ public partial class Stadtansicht
     /// </summary>
     private void LaufenGrob(Passant p, double minuteGenau)
     {
-        var anteilZeit = (float)Math.Clamp((minuteGenau - p.LaufStart) / Math.Max(p.LaufEnde - p.LaufStart, 1e-9), 0, 1);
+        var anteilZeit = p.Weganteil(minuteGenau);
         var strecke = Mathf.Clamp(anteilZeit * p.Laenge - p.Rueckstand, 0, p.Laenge);
         p.AmRand = Mathf.Min(strecke, p.Laenge - strecke);
         var anteil = p.Laenge > 0 ? strecke / p.Laenge : 1;
@@ -860,6 +873,33 @@ public partial class Stadtansicht
         }
     }
 
+    /// <summary>Nur beim Planen, in einem Durchgang über die Pfadstücke. Auch lange Geraden über einen Hügel abtasten.
+    /// Die Höhen folgen der Gehfläche einschließlich Brücken. Keine zusätzliche Geländesuche je Bild.</summary>
+    private void HangLesen(Passant p)
+    {
+        p.Hang = null;
+        p.Hangtempo = 1;
+        if (!BodenBewegt || p.Laenge <= 0 || p.Pfad.Length < 2) return;
+        var h = FussHoehe(p.Pfad[0]);
+        float von = 0;
+        for (int i = 1; i < p.Pfad.Length; i++)
+        {
+            var a = p.Pfad[i - 1];
+            var b = p.Pfad[i];
+            var laenge = a.DistanceTo(b);
+            int teile = Mathf.CeilToInt(laenge / (float)Hoehenraster.Abstand);
+            float start = von;
+            for (int k = 1; k <= teile; k++)
+            {
+                float t = (float)k / teile;
+                float bis = start + laenge * t;
+                float neu = FussHoehe(a.Lerp(b, t));
+                Hangweg.Anfuegen(ref p.Hang, von, bis, neu - h);
+                (von, h) = (bis, neu);
+            }
+        }
+    }
+
     /// <summary>
     /// Plant den Gang einer Figur mit ihrem eigenen, festen Tempo (<see cref="Gehtempo.Planen"/>): pünktlich, wenn die Zeit reicht, sonst früher
     /// los und höchstens 1,3-mal so schnell, und wenn auch das nicht reicht, kommt sie später an, als der Kern sie zählt.
@@ -870,8 +910,9 @@ public partial class Stadtansicht
     /// </summary>
     private void LaufPlanen(Passant p, Weg weg)
     {
-                p.Verzoegerung = SpurV1 ? 0 : Passantenspur.Losgehversatz(p.Nummer);
-        (p.LaufStart, p.LaufEnde) = Gehtempo.Planen(p.Laenge, Gehtempo.MeterJeSpielminute(p.Gehtempo, _simulation!.Takt.RundenDauerSekunden), weg.Abmarsch + p.Verzoegerung, weg.Ankunft + p.Verzoegerung);
+        HangLesen(p);
+        p.Verzoegerung = SpurV1 ? 0 : Passantenspur.Losgehversatz(p.Nummer);
+        (p.LaufStart, p.LaufEnde) = Gehtempo.Planen(p.Gehstrecke, Gehtempo.MeterJeSpielminute(p.Gehtempo, _simulation!.Takt.RundenDauerSekunden), weg.Abmarsch + p.Verzoegerung, weg.Ankunft + p.Verzoegerung);
     }
 
     /// <summary>
@@ -894,7 +935,7 @@ public partial class Stadtansicht
         if (p.Pfad.Length == 0) return false;
         // auf dem Gelände, wo die Figur gezeichnet würde (die Punkte des Pfads liegen auf Höhe 0 – am Hochufer sonst am Bildrand falsch)
         if (ImBild(AufFuss(p.Pfad[0]))) return true;
-        var anteil = p.LaufEnde > p.LaufStart ? (float)Math.Clamp((minuteGenau - p.LaufStart) / (p.LaufEnde - p.LaufStart), 0, 1) : 1f;
+        var anteil = p.Weganteil(minuteGenau);
         return ImBild(AufFuss(Gassennetz.PunktAuf(p.Pfad, anteil)));
     }
 

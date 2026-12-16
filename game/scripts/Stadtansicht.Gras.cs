@@ -327,7 +327,7 @@ public partial class Stadtansicht
         var flaechen = GrasSperrflaechen();
         var masken = _grasMasken.Where(m => IsInstanceValid(m.Key) && !m.Key.IsQueuedForDeletion()).Select(m => m.Value).ToArray();
         // die Höhen der Rasterpunkte je Kachel am Stück (der Kern rechnet das Bett der Wege dabei nach, das geht nicht parallel)
-        var hoehen = liste.Select(k => BodenBewegt ? _gelaende!.Ausschnitt(k.I * KachelZellen - 1, k.J * KachelZellen - 1, GrasRaster, GrasRaster) : null).ToArray();
+        var hoehen = liste.Select(k => BodenBewegt ? KachelHoehen(k.I, k.J, 1) : null).ToArray();
         Ladezeit.Dazu("Gras: Vorbereiten und Höhen", uhrGras);
         Pinselmessung.Dazu("  Gras: sammeln (Freiraum, Wasser, Höhen)", messen);
         messen = Pinselmessung.Uhr();
@@ -670,6 +670,19 @@ public partial class Stadtansicht
         {
             if (_grasKacheln.Remove(kachel, out var weg) && IsInstanceValid(weg.Knoten)) weg.Knoten.QueueFree();
             return;
+        }
+        // Nur die Ausschnitte der Böschungen im fertigen 1-m-Höhenbild anheben, auch am Kachelrand.
+        var (bildX, bildZ) = (kachel.I * KachelZellen * 2 - 1, kachel.J * KachelZellen * 2 - 1);
+        foreach (var netz in _boeschungen)
+        {
+            int dx = netz.X - bildX, dz = netz.Z - bildZ;
+            for (int j = Math.Max(0, -dz); j < Math.Min(netz.Tiefe, BodenBild - dz); j++)
+                for (int i = Math.Max(0, -dx); i < Math.Min(netz.Breite, BodenBild - dx); i++)
+                {
+                    int o = ((j + dz) * BodenBild + i + dx) * 4 + 1;
+                    e.Daten[o] = MathF.Max(e.Daten[o], netz.Punkte[i, j]);
+                    e.Oben = MathF.Max(e.Oben, e.Daten[o]);
+                }
         }
         if (!_grasKacheln.TryGetValue(kachel, out var k))
         {
