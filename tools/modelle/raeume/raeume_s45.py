@@ -5,7 +5,7 @@
 
 Ohne --volk wird das Volk aus dem Hausnamen gelesen. Die Raummodule sind die der Stufe 2/3 des Volkes (Mensch: raeume_s23.py, sonst
 raeume_<volk>_s23.py; gleiche Moebel, gleiche Masse, gleiche Fenster: Paar zur Gasse und ein Fenster in der rechten Wand, Tuer zum Flur links);
-dieses Skript legt sie nur an ihren Platz im Haus der Stufe 4/5: Hinterzimmer im 1. Obergeschoss, Bibliothek im 2. Obergeschoss (rechteckige
+dieses Skript legt sie nur an ihren Platz im Haus der Stufe 4/5: Hinterzimmer im Obergeschoss, separate Bibliotheksansicht auf Hoehe des Dachbodens (rechteckige
 Bibliothek, nicht die Dachbibliothek). Den Versatz liefert `modul_versatz(stufe, geschoss)` aus wohnhaus_<volk>_s45_masse.py; ein neues
 Volk braucht nur diese Masse-Datei. Regel: Raummodule liegen nur an freien Aussenwaenden (rechte Wand und Gassenwand ohne Anbau davor).
 Die gebackene Verdeckung ist die der Zellen „hinterzimmer_s23“ und „bibliothek_s23“ im Atlas der Raeume des Volkes (das Modul ist gleich):

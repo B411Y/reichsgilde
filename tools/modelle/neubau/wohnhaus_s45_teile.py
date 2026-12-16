@@ -334,7 +334,7 @@ def treppengiebel(h, w, sc, zt, stufen, hoehe, breiten, dicke, kurs_je_stufe=2, 
     """Treppengiebel aus Haustein: vor der Wand `w` (Wandflaeche = Aussenseite des Giebels, Mauer geht `dicke` nach innen), Mitte bei sc.
     `breiten[k]` halbe Breite der Stufe k, `hoehe` Stufenhoehe; jede Stufe aus `kurs_je_stufe` Lagen (Band-Hoehe gestaucht, damit die
     Fugen mit den Schultern fluchten). `fenster` = Liste von Loechern (s0, s1, z0, z1) in der Mauer (mit Laibung und Gewaende; Scheiben macht der Aufrufer). `ohne_fuss_seite` laesst bei der untersten Stufe die Seitenflaeche links/rechts weg (dort
-    stoesst ein zweiter Giebel an)."""
+    stoesst ein zweiter Giebel an). Bei `innen_ecke` traegt der Nachbargiebel die gemeinsame Fiale."""
     gl = []
     for k in range(stufen):
         za, zb = zt + k * hoehe, zt + (k + 1) * hoehe
@@ -373,7 +373,8 @@ def treppengiebel(h, w, sc, zt, stufen, hoehe, breiten, dicke, kurs_je_stufe=2, 
             _platte(h, w, a, b, 0.05, -dicke - 0.03, zb, zb + deckplatte, band)
         if fialen and k + 1 < stufen:
             for sx in (-1, 1):
-                if k + 1 < stufen and k >= 0 and not (k == 0 and ohne_fuss_seite[0 if sx < 0 else 1]):
+                seite = 0 if sx < 0 else 1
+                if k != 0 or not (ohne_fuss_seite[seite] or innen_ecke[seite]):
                     fiale(h, w, sc + sx * (wk - 0.02), 0.0 - 0.04, zb + deckplatte, hoch=fiale_hoch, helm=fiale_helm, tief=dicke + 0.04)
     zob = zt + stufen * hoehe
     if fialen:

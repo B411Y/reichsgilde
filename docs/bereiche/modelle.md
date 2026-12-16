@@ -112,3 +112,10 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Dachraster | Gröbere Unterteilung quer zur Faser, in der Ferne drei statt fünf Stützlinien am First. Die Randprofile lassen verdeckte Fransen aus. An G8-Ecken entfällt auch die hintere Falte. Unter ebenen Sattelflächen bleibt nur die Firstkante zwischen den beiden Hälften nötig. | 15.12.2026 |
 | Sichtweite | Eigenständige Schwellen für das Reet. Beim Herauszoomen über 46 m wird das Fernnetz sichtbar, bei höchstens 38 m wieder das Nahnetz. Die abgenommene menschliche G6-Form bleibt erhalten. | 15.12.2026 |
 | Vergleich | Die alte Strohdeckung aus dem Startplan vom 14.12. mit konstanten Füllhäusern ist die Bezugsgröße. Köln erreicht höchstens +4,07 % nah und +2,68 % fern. Greybox ist mit +9,76 % und +4,81 % am knappsten. Das GLB-Prüfskript prüft alle vier Pläne je Detailstufe. | 15.12.2026 |
+### Wohnhäuser und schmale Kulissen (phase5/wohnhaussystem-n9)
+
+| Was | Entscheidung / Stand | Datum |
+|---|---|---|
+| Wohnhäuser | 56 Außenhüllen mit Feldstein, 56 Türpaaren und zehn Tonziegel-Hauptdächern mit einzelnen Traufpfannen. Nach dem Packen der AO einmal `wohnhaus_sockel.py` auf die Rohfassungen anwenden. S4 und S5 weiterhin nur G1. | 16.12.2026 |
+| Schmalhaus | Nur angeschnittene Kulissen in Reihen ab 3 und unter 4 m. `f_g3_ziegel` nutzt den Füllhausgenerator und AO-Felder 54/55. Kein neuer gesperrter Platz. Blindwand und Brandkappe auch auf Stein mit Fachwerk im Shader. | 16.12.2026 |
+| Prüfung | In vier Startstädten maximal +1,963 % Dreiecke für modulare Wohnhäuser in Nahsicht. Sichtprüfung auf dem Grafik-PC und Zusammenführung des getrennten Fix-10-Zweigs stehen aus. | 16.12.2026 |
