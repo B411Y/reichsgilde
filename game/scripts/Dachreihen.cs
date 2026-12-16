@@ -36,7 +36,9 @@ internal static class Dachreihen
         public Ecke Heben(float h) => this with { Ort = Ort + Vector3.Up * h };
     }
 
-    public static Mesh Decken(Mesh original, bool trim, bool rat)
+    private const bool Ziegelreihen = false;
+
+    public static Mesh Decken(Mesh original, bool trim, bool rat, int? hausebene = null)
     {
         if (original is not ArrayMesh netz || netz.GetBlendShapeCount() != 0) return original;
         Feld? flaechen = null;
@@ -44,6 +46,11 @@ internal static class Dachreihen
         for (int i = 0; i < netz.GetSurfaceCount(); i++)
         {
             var stoff = netz.SurfaceGetMaterial(i)?.ResourceName;
+            // Bei Wohnhäusern bestimmt das Texturblatt die Deckung. Das gleiche Netzmaterial
+            // heißt etwa bei Zwergen trotz Schiefer in Stufe 2 "Dachziegel" und umgekehrt
+            // in Stufe 3 "Schiefer". Das abgenommene Reihenmaß folgt weiter dem Netz.
+            if (!Ziegelreihen && (hausebene is null ? stoff == "Dachziegel" : hausebene is 1 or 5))
+                continue;
             float mass = stoff switch
             {
                 "Dachziegel" => 0.45f,

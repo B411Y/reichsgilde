@@ -271,7 +271,9 @@ public partial class Stadtansicht
     {
         if (_dachnetze.TryGetValue(original, out var fertig)) return fertig;
         bool rat = IstKoelnRathaus(datei);
-        return _dachnetze[original] = Dachreihen.Decken(original, rat || datei.StartsWith(NeubauOrdner), rat);
+        bool neubau = datei.StartsWith(NeubauOrdner);
+        int? ebene = neubau ? Steinebenen.AusDatei(datei)?.Ebene : null;
+        return _dachnetze[original] = Dachreihen.Decken(original, rat || neubau, rat, ebene);
     }
     private readonly Dictionary<string, Material> _modellGlas = new();
     private (Color Farbe, float Rauheit) _fensterGlas = (new Color(0.09f, 0.11f, 0.14f), 0.2f);

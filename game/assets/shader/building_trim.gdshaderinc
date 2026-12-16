@@ -223,9 +223,10 @@ void fragment() {
 	// Außenwände aller Hausstufen. Eigene Blätter, Efeu und Innenräume ausnehmen.
 	if (haus_baender > 0.5 && stein_je_ebene && !efeu && wetter_an > 0.5) {
 #ifndef ZEILE
-		// Ziegel und Schiefer belegen je Lage ein Band mit 384 Texeln. Die bereits ermittelte
+		// Die Tonziegel (Mensch S2 und Zwerg ab S3) behalten das ursprüngliche Band. Die
 		// Mip-Stufe blendet den Schatten unter der nächsten Lage bei zwei Bildpunkten aus.
-		if (UV.y >= 0.0 && UV.y < 0.1875 && eb % 3 != 0 && welt_normale.y > 0.08 && welt_normale.y < 0.98) {
+		bool schieferband = eb == 2 || eb == 4 || eb == 8 || eb == 10 || eb == 11;
+		if (UV.y >= 0.0 && UV.y < 0.1875 && schieferband && welt_normale.y > 0.08 && welt_normale.y < 0.98) {
 			float lage = UV.y / 0.1875;
 			float saum = smoothstep(0.82, 1.0, lage);
 			float schatten = 1.0 - smoothstep(0.0, 0.24, lage);
