@@ -16,7 +16,7 @@ Wortlaut der Regel vor der Angabe an der Quelle prüfen; die Zusammenfassung sta
 
 ## Ausgeliefert und für Spieler sichtbar (Pre-Generated)
 
-Zusammen: 168 × Audio, 1837 × Bild, 123 × Modell, 3 × Textur.
+Zusammen: 168 × Audio, 1837 × Bild, 137 × Modell, 3 × Textur.
 
 | Inhalt | Anzahl | Art | Werkzeug | Modell | Bemerkung |
 |---|---|---|---|---|---|
@@ -178,6 +178,20 @@ Zusammen: 168 × Audio, 1837 × Bild, 123 × Modell, 3 × Textur.
 | `game/assets/modelle/innen/props/wurzelschrank.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Alchimist – wurzelschrank (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/zeichenpult.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Steinmetz – zeichenpult (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/zieheisen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Schmied – zieheisen (Innenraum, LOD0) |
+| `game/assets/modelle/props/fuellung_stadt_anbindebalken.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Anbindebalken mit Sattel |
+| `game/assets/modelle/props/fuellung_stadt_beschlagstand.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Beschlagstand |
+| `game/assets/modelle/props/fuellung_stadt_fischbank.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Fischbank |
+| `game/assets/modelle/props/fuellung_stadt_fischernetz.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Fischernetz auf Böcken |
+| `game/assets/modelle/props/fuellung_stadt_garnstaender.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Garnständer |
+| `game/assets/modelle/props/fuellung_stadt_gerberrahmen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Gerberrahmen |
+| `game/assets/modelle/props/fuellung_stadt_kuppelbackofen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Kuppelbackofen |
+| `game/assets/modelle/props/fuellung_stadt_reisigbesen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Reisigbesen im Bündel |
+| `game/assets/modelle/props/fuellung_stadt_setzschild.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Setzschild der Torwache |
+| `game/assets/modelle/props/fuellung_stadt_stockanker.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Stockanker auf Holzauflage |
+| `game/assets/modelle/props/fuellung_stadt_toepferauslage.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Töpferauslage |
+| `game/assets/modelle/props/fuellung_stadt_totenbahre.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Leere Totenbahre |
+| `game/assets/modelle/props/fuellung_stadt_tuchspannrahmen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Tuchspannrahmen |
+| `game/assets/modelle/props/fuellung_stadt_weidenreusen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Köln, Weidenreusen |
 | `game/assets/modelle/zeiger/handschuh_zeiger.glb` | 1 | Modell | Pixal3D (pixal3d.cpp, Windows-CUDA-Build) über AssetFurnace (Einzelbild zu 3D, Hintergrund per BiRefNet-lite); danach Blender 5.2.3 (-b: Voxel-Neuaufbau, Dezimierung auf 5373 Dreiecke, Textur neu gebacken, Rig mit MPFB-Fingerskelett, Gewichte, Umriss-Hülle, Hilfe-Marke, Anker, zehn Aktionen) mit Skripten aus tools/modelle/handschuh/ | Pixal3D-sv Q8_0 (raven38/pixal3d-sv-q8_0-v1), Seed 7, 12 Schritte, Auflösung 1024; Bildencoder DINOv3 ViT-L/16 (Meta DINOv3 License); BiRefNet-lite (MIT); AssetFurnace (Apache-2.0); MPFB 2.0.18 (Skelett und Gewichte, CC0); Blender 5.2.3 | 3D-Handschuh als Mauszeiger (game/scripts/HandschuhZeiger.cs), Stand v6; Falten (Eckenfarbe) und Zeigerpunkt Anker_Spitze und Anker_Text (Handkante, Haltung Text); Umriss-Hülle und Hilfe-Marke sind eigene Skript-Geometrie (kein KI-Inhalt). Messwerkzeug MediaPipe 1.2.2 (Apache-2.0) mit hand_landmarker.task (Google): nur Auswertung von Videos der Hand des Nutzers, keine Ausgabe im Spiel, nichts davon im Repository; Lizenz am 10.11.2026 vom Teamleiter geprüft. Hand des Nutzers (Videos, Skizze) nicht im Repository |
 | `game/assets/modelle/zeiger/handschuh_zeiger_lo_farbe3.png` | 1 | Textur | Pixal3D (pixal3d.cpp, Windows-CUDA-Build) über AssetFurnace (Einzelbild zu 3D, Hintergrund per BiRefNet-lite); danach Blender 5.2.3 (-b: Voxel-Neuaufbau, Dezimierung auf 5373 Dreiecke, Textur neu gebacken, Rig mit MPFB-Fingerskelett, Gewichte, Umriss-Hülle, Hilfe-Marke, Anker, zehn Aktionen) mit Skripten aus tools/modelle/handschuh/ | Pixal3D-sv Q8_0 (raven38/pixal3d-sv-q8_0-v1), Seed 7, 12 Schritte, Auflösung 1024; Bildencoder DINOv3 ViT-L/16 (Meta DINOv3 License); BiRefNet-lite (MIT); AssetFurnace (Apache-2.0); MPFB 2.0.18 (Skelett und Gewichte, CC0); Blender 5.2.3 | Farbtextur (Leder) des 3D-Handschuhs; dieselbe Textur steckt in handschuh_zeiger.glb. Vorlage und Lizenzlage wie bei der .glb |
 | `game/assets/oberflaeche/geheimnisse/*.png` | 4 | Bild | ComfyUI auf dem Grafik-PC des Nutzers: Qwen-Image 2512 (Text zu Bild) mit eigener Holzschnitt-LoRA holzschnitt_v1 | qwen-image-2512-Q4_K_M.gguf (Qwen-Image 2512; Quelle der Datei unbekannt); LoRA holzschnitt_v1 (Stand 2250 von 3000 Schritten Stärke 1.0) | Geheimnis-Siegel Ehebruch (Seed 2), Ketzerei, Mord, Schulden (Seed 1), 768 px, 26 Schritte, Runde 2 der Entwürfe; ComfyUI v0.42.0, Sampler euler/simple, cfg 4.0, shift 3.0, ohne Lightning |
