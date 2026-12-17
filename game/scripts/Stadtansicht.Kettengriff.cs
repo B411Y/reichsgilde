@@ -279,14 +279,12 @@ public partial class Stadtansicht
         public void StandMerken(Helfer h, Transform3D ort)
         {
             if (_standL.HasValue) return;
-            var blick = Blickbasis(h.Blick);
-            var gerade = blick * h.Knoten.Basis.Inverse() * ort.Basis;
+            var gerade = h.Knoten.Basis.Inverse() * ort.Basis;
             Transform3D Fuss(int index, float seite)
             {
                 var f = sk.GetBoneGlobalPose(index);
-                var breite = h.Schritt ? 0.19f : 0.29f + 0.045f * h.Schwung;
-                var punkt = h.Platz + blick.X * (seite * breite * ort.Basis.X.Length());
-                punkt.Y = (ort * f.Origin).Y;
+                var punkt = Vector3.Right * (seite * 0.16f * ort.Basis.X.Length());
+                punkt.Y = (ort * f.Origin).Y - h.Knoten.Position.Y;
                 return new(gerade * f.Basis, punkt);
             }
             _standL = Fuss(_fussL, 1);
@@ -295,18 +293,12 @@ public partial class Stadtansicht
 
         public void Stellen(Helfer h, Transform3D ort, Griffprobe? probe)
         {
-            var blick = Blickbasis(h.Blick);
+            var blick = h.Knoten.Basis;
             var mass = ort.Basis.X.Length();
-            var links = _standL!.Value;
-            var rechts = _standR!.Value;
-            // Die linke Seite der Figur liegt entlang der Reihe zum Brand.
-            // Der linke Fuß hebt sich auf dem Hin- und Rückweg in einem Bogen.
-            links.Origin += (blick.X * (0.25f * h.Tritt) +
-                Vector3.Up * (0.095f * Mathf.Sin(Mathf.Pi * h.Tritt))) * mass;
-            var seitlich = h.Verlagerung * (0.105f + h.Schwung * 0.035f);
-            if (h.Schritt && seitlich > 0) seitlich += h.Tritt * 0.055f;
-            var versatz = blick.X * (seitlich * mass);
-            var tiefe = 0.025f * mass * Mathf.Abs(h.Verlagerung);
+            var links = h.FussLinks * _standL!.Value;
+            var rechts = h.FussRechts * _standR!.Value;
+            var versatz = Flach((links.Origin + rechts.Origin) / 2 - h.Knoten.Position) * 0.38f;
+            var tiefe = 0.025f * mass * h.Aufmerksamkeit;
             // So weit in die Knie gehen, dass auch das gestreckte Bein reicht.
             // Gemessene Knochenlängen halten die Sohlen bei kleinen Völkern am Boden.
             void Pruefen(int bein, int knie, int fuss, Vector3 ziel)
@@ -337,7 +329,7 @@ public partial class Stadtansicht
                 Mischen(bein, pose.Oben);
                 Mischen(knie, pose.Unten);
                 Mischen(fuss, pose.Hand);
-                if (probe != null && h.Stand == 1 && (seite < 0 || h.Tritt is 0 or 1))
+                if (probe != null && h.Stand == 1 && Mathf.Abs(ziel.Origin.Y - h.Knoten.Position.Y - _standL.Value.Origin.Y) < 0.015f)
                     probe.Fuss((ort * sk.GetBoneGlobalPose(fuss).Origin).DistanceTo(ziel.Origin));
             }
             Beugen(_links, _knieL, _fussL, 0.26f, links);
@@ -355,20 +347,17 @@ public partial class Stadtansicht
                     if (j < 0) continue;
                     var linksseitig = i % 2 == 0;
                     var fuss = linksseitig ? links : rechts;
-                    var seit = (fuss.Origin - h.Platz - versatz).Dot(blick.X) / mass;
+                    var seit = (fuss.Origin - h.Knoten.Position - versatz).Dot(blick.X) / mass;
                     var ausstellen = seit - (linksseitig ? 0.19f : -0.19f);
                     sk.SetBonePoseRotation(j, (new Quaternion(achse.Normalized(), ausstellen * h.Stand) *
                         sk.GetBonePoseRotation(j)).Normalized());
                 }
             }
             if (_kopf < 0 || h.Aufmerksamkeit <= 0) return;
-            var drehung = h.Blick.SignedAngleTo(h.Knoten.Basis.Z, Vector3.Up);
-            var winkel = Mathf.Clamp(h.Schauen - drehung, -1.02f, 1.02f);
             var rahmen = (ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(_kopf)).Basis).Orthonormalized();
             var nicken = new Quaternion(blick.X, 0.14f * h.Aufmerksamkeit);
-            var schauen = new Quaternion(Vector3.Up, winkel * h.Aufmerksamkeit);
             var lokal = rahmen.GetRotationQuaternion();
-            sk.SetBonePoseRotation(_kopf, (lokal.Inverse() * schauen * nicken * lokal * sk.GetBonePoseRotation(_kopf)).Normalized());
+            sk.SetBonePoseRotation(_kopf, (lokal.Inverse() * nicken * lokal * sk.GetBonePoseRotation(_kopf)).Normalized());
         }
 
         public void Senken(Transform3D ort, Basis blick, float tiefe)
@@ -412,7 +401,7 @@ public partial class Stadtansicht
                     (h.Knie ??= new Kettenknie(sk)).Senken(ort, h.Knoten.Basis, tiefe);
                 var zumGriff = Flach(griff - h.Knoten.Position);
                 var reichweite = Mathf.Max(0, zumGriff.Length() - h.Hoehe * 0.38f);
-                var rad = Mathf.Min(1.38f, 0.10f + ab * 1.35f + reichweite * 1.05f + 0.36f * h.Rueckgabe) * gewichtung;
+                var rad = Mathf.Min(1.38f, 0.10f + ab * 1.35f + reichweite * 1.05f) * gewichtung;
                 var seite = Vector3.Up.Cross(zumGriff).Normalized();
                 if (seite.IsZeroApprox()) seite = h.Knoten.Basis.X;
                 var eltern = Kettendrehung(ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(index)).Basis);

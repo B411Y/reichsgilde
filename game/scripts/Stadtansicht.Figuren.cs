@@ -60,6 +60,8 @@ public partial class Stadtansicht
         /// <summary>Probefigur im Innenraum (Baukasten, <c>innen: true</c>): nie gebacken, das Skelett wird immer gestellt – auch wenn draußen die VAT
         /// für ihre Art läuft (sonst stand sie in der Ruhelage der Datei mit 42° abgespreizten Armen, NAS-Klicktest 2).</summary>
         public bool ProbeInnen { get; init; }
+        public Func<Nahkoerper>? KoerperBauen { get; set; }
+        public Nahkoerper? Koerper { get; set; }
         /// <summary>Fingerknochen und ihre Stufe (Stadtansicht.FigurenLod.cs); null bei Figuren ohne Finger.</summary>
         public FingerStufe? Finger { get; set; }
         /// <summary>Federketten von Rock, Kleid und Schürze (Stadtansicht.Stoff.cs); null bei Figuren ohne Kettenknochen.</summary>
@@ -235,6 +237,7 @@ public partial class Stadtansicht
     {
         f.Phase = (f.Phase + sekunden * f.Takt) % f.Dauer;
         if (f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt]) { f.Neu = false; return; } // gebacken: der Shader liest die Phase, das Skelett bleibt stehen (Innenfiguren nie)
+        if (KoerperStellen(f, sekunden)) { f.Neu = false; return; }
         f.Spieler.Seek(f.Anfang + f.Phase, true);
         StoffNachPose(f); // nach einem Clipwechsel beginnt die Stofffeder aus der gebackenen Haltung (Stadtansicht.Stoff.cs)
         FingerMischen(f); // Überblendung Griff ↔ Ruhehand (Stadtansicht.FigurenLod.cs)

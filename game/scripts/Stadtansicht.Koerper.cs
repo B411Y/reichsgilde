@@ -1,0 +1,127 @@
+using Godot;
+
+namespace Reichsgilde;
+
+public partial class Stadtansicht
+{
+    // Reihenfolge wie ProbeArten. Ork, Oger und Zugtiere behalten ihre eigenen Modelle.
+    // Meter pro Sekunde bei unverändertem Modellmaßstab aus der Gangmessung N-7 R5.
+    private sealed record Koerperdaten(string Datei, string Gang, float Tempo, float Hoehe);
+    private static readonly Koerperdaten?[] Koerperarten =
+    {
+        new("m_m1", "Walk_M", 1.233341f, 1.804f), new("m_w1", "Walk_W", 1.109679f, 1.663f),
+        null, null,
+        new("z_m1", "Walk_M", 0.671384f, 1.325f), new("z_w1", "Walk_W", 0.572889f, 1.283f),
+        new("e_m1", "Walk_M", 1.343291f, 1.980f), new("e_w1", "Walk_W", 1.263831f, 1.881f),
+        new("h_m1", "Walk_M", 0.557415f, 1.100f), new("h_w1", "Walk_W", 0.466799f, 1.046f),
+    };
+
+    // Erst für tatsächlich sichtbare Skelette anlegen. Die VAT braucht weder das Netz noch die Achselsteuerung.
+    private sealed class Nahkoerper
+    {
+        public required Node3D Modell { get; init; }
+        public required Skeleton3D Skelett { get; init; }
+        public required Skeleton3D Arbeit { get; init; }
+        public required AnimationPlayer Spieler { get; init; }
+        public required double Dauer { get; init; }
+        public required float Taktfaktor { get; init; }
+        public required Transform3D[] Stand { get; init; }
+        public required int Brust { get; init; }
+        public double Phase { get; set; }
+        public bool Steht { get; set; }
+    }
+
+    private readonly Dictionary<string, Transform3D[]> _standposen = new();
+
+    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art)
+    {
+        var arbeit = f.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
+        var modell = Modell($"figuren/koerper/{art.Datei}")!.Instantiate<Node3D>();
+        var skelett = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
+        var spieler = modell.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().Single();
+        var teile = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToArray();
+        var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
+        var daten = ProbeArten[f.ProbeArt];
+        // Der Elternknoten skaliert bereits das Arbeitsmodell auf die Größe dieses Einwohners.
+        var faktor = daten.Hoehe > 0 ? daten.Hoehe / art.Hoehe : 1f;
+        modell.Scale = Vector3.One * faktor;
+        modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf });
+        f.Modell.AddChild(modell);
+        foreach (var teil in teile)
+        {
+            // Details im Mund und am Lid sind erst in der Ego-Ansicht erkennbar.
+            // Die orthogonale Stadtkamera steht 150 m vom Blickpunkt entfernt.
+            var name = teil.Name.ToString();
+            if (name.Contains("_Zaehne_") || name.EndsWith("_Zunge") || name.EndsWith("_Wimpern")
+                || name.EndsWith("_Lidschatten") || name.EndsWith("_Traenenrand"))
+                teil.VisibilityRangeEnd = ProbeEgoNahRadius;
+            teil.CastShadow = f.Teile[0].CastShadow;
+            teil.MaterialOverlay = f.Teile[0].MaterialOverlay;
+            f.Teile.Add(teil);
+        }
+        spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+        var gang = spieler.GetAnimation(art.Gang);
+        gang.LoopMode = Animation.LoopModeEnum.Linear;
+        spieler.Play(art.Gang);
+        var dauer = gang.Length;
+        if (!_standposen.TryGetValue(art.Datei, out var stand))
+            _standposen[art.Datei] = stand = Standpose(skelett, spieler, dauer);
+        return new Nahkoerper
+        {
+            Modell = modell, Arbeit = arbeit, Skelett = skelett, Spieler = spieler, Dauer = dauer,
+            Taktfaktor = daten.GehTempo / (art.Tempo * faktor), Phase = (Streuung(f.Nummer, 131) & 0xFFFF) / 65536.0 * dauer,
+            Stand = stand, Brust = skelett.FindBone("spine_03"),
+        };
+    }
+
+    // Geprüfte Standpose der Stufe 20. Gegenüberliegende Gangphasen mitteln, Arme etwas vom Becken lösen.
+    private static Transform3D[] Standpose(Skeleton3D sk, AnimationPlayer spieler, double dauer)
+    {
+        var pose = new Transform3D[sk.GetBoneCount()];
+        var viertel = Math.Floor(dauer * 30 / 4 + 0.001) / 30;
+        spieler.Seek(viertel, true);
+        for (var i = 0; i < pose.Length; i++) pose[i] = sk.GetBonePose(i);
+        spieler.Seek(viertel + dauer / 2, true);
+        for (var i = 0; i < pose.Length; i++)
+        {
+            var name = sk.GetBoneName(i).ToString().Split('_')[0];
+            var ruhe = sk.GetBoneRest(i);
+            pose[i] = name is "clavicle" or "upperarm" or "lowerarm" or "hand" or "thumb" or "middle" or "pinky" or "ring" or "index"
+                ? pose[i].InterpolateWith(sk.GetBonePose(i), 0.5f) : ruhe;
+            if (name == "upperarm") pose[i] = pose[i].InterpolateWith(ruhe, 0.038f);
+        }
+        return pose;
+    }
+
+    private static bool KoerperStellen(Figur f, double sekunden)
+    {
+        if (f.KoerperBauen is null) return false;
+        // Für Last und Werkzeug bleibt das Skelett mit den passenden Handgriffen zuständig.
+        // Auch beim Warten benutzt die Kette das Arbeitsrig für Hände, Schritte
+        // und Gesten. Sonst bleibt dessen letzte Pose unter dem Nahkörper stehen.
+        var frei = f.KiKlip is "Gehen" or "Stehen" or "Reden" && !f.ProbeRuecklast && f.Finger?.AnKette != true;
+        if (!frei && f.Koerper is null) return false;
+        var k = f.Koerper ??= f.KoerperBauen();
+        if (k.Arbeit.Visible == frei)
+        {
+            k.Arbeit.Visible = !frei;
+            k.Modell.Visible = frei;
+        }
+        if (!frei) return false;
+        if (f.KiKlip == "Gehen")
+        {
+            k.Phase = (k.Phase + sekunden * f.Takt * k.Taktfaktor) % k.Dauer;
+            k.Spieler.Seek(k.Phase, true);
+            k.Steht = false;
+        }
+        else
+        {
+            if (!k.Steht)
+                for (var i = 0; i < k.Stand.Length; i++) k.Skelett.SetBonePose(i, k.Stand[i]);
+            k.Steht = true;
+            var atem = Mathf.DegToRad(1.25f) * (float)Math.Sin(Math.Tau * f.Phase / f.Dauer);
+            k.Skelett.SetBonePoseRotation(k.Brust, k.Stand[k.Brust].Basis.GetRotationQuaternion() * new Quaternion(Vector3.Right, atem));
+        }
+        return true;
+    }
+}

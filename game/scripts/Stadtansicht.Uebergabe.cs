@@ -8,7 +8,7 @@ public partial class Stadtansicht
     // Beide Beteiligten benutzen auch beim Wechsel des Besitzers dieselbe
     // Griffmitte und Bügelachse. Der Eimer ruht kurz zwischen den Händen.
     private static Vector3 Wechselgriff(Helfer von, Helfer nach) =>
-        (von.Platz + nach.Platz) / 2 + (von.Blick + nach.Blick) * 0.15f
+        (von.Platz + nach.Annahme) / 2
         + Vector3.Up * ((von.Hoehe + nach.Hoehe) / 2);
 
     private static Vector3 Leergriff(Loeschkette k)
@@ -82,8 +82,9 @@ public partial class Stadtansicht
                 case Reichen:
                     // Den Schwung variieren, die gemeinsamen Haltezeiten beibehalten.
                     var pause = Mathf.Clamp((dauer / (float)a.Weitergabe - 1) * 0.36f, 0, 0.22f);
-                    var v = S(0.10f + 0.08f * h.Schwung + pause, 0.82f + 0.08f * h.Schwung);
-                    griff = an.Lerp(ab, v) + (hoch - (an + ab) / 2 - Vector3.Up * 0.045f) * (4 * v * (1 - v));
+                    var v = S(0.12f + 0.06f * h.Schwung + pause, 0.86f);
+                    var tragen = Tragegriff(h) + Vector3.Up * 0.045f;
+                    griff = an.Lerp(tragen, S(0.12f, 0.38f)).Lerp(ab, Mathf.SmoothStep(0.58f, 1, v));
                     kippen = 0.035f * Mathf.Sin(Mathf.Tau * v);
                     break;
                 case Rueckweg:
@@ -128,8 +129,11 @@ public partial class Stadtansicht
             float Anteil(float z) => 1 - Mathf.SmoothStep(fenster * 0.36f, fenster, z);
             if (seit < fenster && i > 0 && k.Leute[i - 1].AmOrt)
                 k.Leute[i - 1].Links = new(eimer, -mass, Anteil(seit));
-            if (noch < fenster && i < a.Schuetter && k.Leute[i + 1].AmOrt)
-                k.Leute[i + 1].Rechts = new(eimer, mass, Anteil(noch));
+            // Die Rechte erst am angekommenen Bügel schließen. Bei der
+            // Übernahme hält die Linke des Gebers ihn noch kurz fest.
+            var kontakt = Mathf.Min(0.095f, dauer * (i == 0 ? 0.05f : 0.14f));
+            if (noch < kontakt && i < a.Schuetter && k.Leute[i + 1].AmOrt)
+                k.Leute[i + 1].Rechts = new(eimer, mass, 1 - Mathf.SmoothStep(0, kontakt, noch));
             if (noch < 0.26f && werfen && a.Plan.Traeger > 0)
                 k.Leute[a.Fest + pose.Lieferung % a.Plan.Traeger].Rechts = new(eimer, mass, Anteil(noch));
         }

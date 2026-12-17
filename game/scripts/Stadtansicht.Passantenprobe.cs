@@ -371,6 +371,8 @@ public partial class Stadtansicht
         StoffAnlegen(figur, modell, innen); // Rock mit Kettenknochen: Federwahl (Stadtansicht.Stoff.cs)
         if (!innen)
         {
+            if (art < Koerperarten.Length && Koerperarten[art] is { } koerper)
+                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper);
             _probeTrachten[figur] = new ProbeTracht(art, variante, ProbeFarbe(aussehen.Gewand), ProbeFarbe(aussehen.Beinkleid), ProbeFarbe(aussehen.Haut),
                 ProbeFarbe(aussehen.Haar), ProbeFarbe(aussehen.Kopffarbe), fuss, zubehoer, bart, bart ? ProbeFarbe(bartton) : 0);
             ProbeArtAnfordern(art);

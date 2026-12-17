@@ -407,6 +407,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Gelände, N4-Klicktest 16.12.2026) Auf den Kölner Erdwegen liegen dunkle Schachbrett- bzw. Dither-Flecken, z. B. am Gang Kunibert bei Zoom 25. Der Fehler steht schon auf main 124235b2 und kommt nicht vom Gelände-Zweig.
 - (Gelände, N4-Klicktest 16.12.2026) Die Prüffigur am Hofsaum (Hirte, `hof_saum_figur`) meldet sich im Log, ist im Bild aber nicht zu sehen, auch auf main. Die Prüfoption untersuchen.
 
+- Passanten, Körper Stufe 20. In der Nahsicht Halslinie, kantige Achselschatten und Hosensaum besonders bei Zwergen und Halblingen nacharbeiten.
+- Vor den Arbeitsclips die Achselform bei nach vorn und unten gerichtetem Arm prüfen. Ab etwa 32° Vorschwung lässt sie nach, ab 45° fehlt sie. Den Übergang von 32° bis 44°, diagonale Posen und die Reihenfolge nach einer möglichen inversen Kinematik prüfen.
+- Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
+
 ## Entscheidungen
 
 ### Wasser W1–W5 nach Empfehlung (Nutzer 09.12.2026 über den Teamleiter: „W1 bis W5 komplett Empfehlung“; Branch phase5/wasser-empfehlungen)

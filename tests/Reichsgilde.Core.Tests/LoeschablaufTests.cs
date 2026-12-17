@@ -110,6 +110,33 @@ static class LoeschablaufTests
                 Pruefe.Wahr(a.AmPlatz(i + 1, wechsel).MitEimer && !a.AmPlatz(i, wechsel).MitEimer, "genau ein Besitzer");
             }
         }),
+        ("Löschbild: zum Geber gehen, dann übernehmen und zum eigenen Platz zurückkehren", () =>
+        {
+            foreach (var a in new[] { Beispiel(2), Beispiel(15), Beispiel(25, 4), Beispiel(80) })
+            for (int i = 1; i < a.Fest; i++)
+            for (int j = 0; j < 8; j++)
+            {
+                var an = a.Uebernahme(i, j);
+                if (a.Schwall(j) >= a.Ende)
+                {
+                    Pruefe.Wahr(!a.AmPlatz(i, an).MitEimer, "nach dem letzten Schwall keine weitere Lieferung");
+                    continue;
+                }
+                var ab = an + a.Griffdauer(i, j);
+                var weg = a.Abholen(i, j, 1.15);
+                Pruefe.Wahr(weg.Los < weg.Dort && weg.Dort < an && an < weg.Wenden &&
+                    weg.Wenden < weg.Zurueck && weg.Zurueck < ab, "erst ankommen, dann nehmen und weiterreichen");
+                var vorher = a.AmPlatz(i - 1, an - 0.001);
+                Pruefe.Wahr(!a.AmPlatz(i, weg.Dort).MitEimer && !a.AmPlatz(i, an - 0.001).MitEimer &&
+                    vorher.MitEimer && vorher.Lieferung == j, "der Eimer bleibt bis zur Übergabe beim Geber");
+                var danach = a.AmPlatz(i, an);
+                Pruefe.Wahr(danach.MitEimer && danach.Lieferung == j && !a.AmPlatz(i - 1, an).MitEimer,
+                    "genau beim Wechsel übernimmt der Empfänger");
+                Pruefe.Wahr(a.AmPlatz(i, weg.Wenden).MitEimer, "erst mit dem Eimer wenden");
+                Pruefe.Gleich(j, a.AmPlatz(i, weg.Wenden).Lieferung);
+                Pruefe.Wahr(ab < a.Abholen(i, j + 1, 0.8).Los, "kein Überschneiden mit der nächsten Lieferung");
+            }
+        }),
         ("Löschbild: Aufbau, Pause, Abbau und Zoom ohne Zeitversatz", () =>
         {
             var a = Beispiel(12);

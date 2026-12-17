@@ -78,6 +78,18 @@ internal sealed class Loeschablauf
     public double Griffdauer(int i, int j) => i == 0 || i == Schuetter ? 2 * Schritt :
         Uebernahme(i + 1, j) - Uebernahme(i, j);
 
+    // Nur für die Bewegung. Der Weg zum Geber endet vor dem gemeinsamen Griff.
+    // Auf dem Rückweg bleibt am Ende Zeit zum Anbieten des Eimers.
+    public (double Los, double Dort, double Wenden, double Zurueck) Abholen(int i, int j, double meter)
+    {
+        var an = Uebernahme(i, j);
+        var dauer = Griffdauer(i, j);
+        var luft = an - (Uebernahme(i, j - 1) + Griffdauer(i, j - 1));
+        var vor = Math.Min(0.65 * luft, 0.42 + meter / 1.45);
+        var hin = Math.Min(0.12, vor * 0.25);
+        return (an - vor, an - hin, an + dauer * 0.12, an + dauer * 0.86);
+    }
+
     public int LetzterGriff(int i, double t)
     {
         var j = LetzterSchwall(t + (i == 0 ? Vorlauf : (Schuetter - i) * Weitergabe + 1.2 * Schritt));

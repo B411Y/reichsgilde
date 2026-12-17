@@ -16,7 +16,8 @@ public partial class Stadtansicht
         public Wasserspritzer? Schwall;
         public Vector3 Ursprung, Ziel;
         public int Wurf = -1;
-        public bool Zeigt;
+        public bool Zeigt, Wache;
+        public float Eintreffen;
     }
 
     private Vector3 Kettenplatz(Loeschkette k, int i)
@@ -28,14 +29,18 @@ public partial class Stadtansicht
         var nach = Flach(k.Leute[i + 1].Platz);
         var entlang = (nach - vor).Normalized();
         var zufall = Streuung(i + 153, a.Plan.Start);
-        var quer = ((zufall & 255) / 255f - 0.5f) * 0.52f;
-        var schritt = (((zufall >> 8) & 255) / 255f - 0.5f) * 0.25f;
+        // Unregelmäßig auf beiden Seiten der Wegmitte warten. Die
+        // Läuferspuren bleiben frei, auch auf der Innenseite einer Kurve.
+        var seite = i % 2 == 0 ? 1 : -1;
+        var quer = seite * (0.25f + (zufall & 255) / 255f * 0.38f);
+        var schritt = (((zufall >> 8) & 255) / 255f - 0.5f) * 0.68f;
         var versatz = entlang * schritt + entlang.Cross(Vector3.Up) * quer;
-        foreach (var faktor in new[] { 1f, 0.5f })
+        foreach (var faktor in new[] { 1f, 0.68f, 0.35f })
         {
             var p = ort + versatz * faktor;
-            bool Reichweite(Vector3 q) => p.DistanceTo(q) is >= 0.92f and <= 1.55f;
-            if (Reichweite(vor) && Reichweite(nach) && StandFrei(p) && ZugangFrei(vor, p) && ZugangFrei(p, nach))
+            bool Reichweite(Vector3 q) => p.DistanceTo(q) is >= 1.09f and <= 2.24f;
+            if (Reichweite(vor) && Reichweite(nach) && p.DistanceTo(k.Weg[i]) >= 0.68f &&
+                StandFrei(p) && ZugangFrei(ort, p) && ZugangFrei(vor, p) && ZugangFrei(p, nach))
                 return AufFuss(p);
         }
         return AufFuss(ort);
@@ -54,7 +59,7 @@ public partial class Stadtansicht
             var quer = entlang.Normalized().Cross(Vector3.Up);
             var abstand = i == 0 ? 0.82f : i == a.Schuetter ? 1.08f : breite;
             var q = p + quer * abstand;
-            if (!StandFrei(q) || i > 0 && !ZugangFrei(weg[i - 1], q)) return null;
+            if (Flach(k.Leute[i].Platz - q).Length() < 0.60f || !StandFrei(q) || i > 0 && !ZugangFrei(weg[i - 1], q)) return null;
             weg[i] = q;
         }
         return weg;
@@ -69,11 +74,12 @@ public partial class Stadtansicht
             int i = leute.Count;
             var knoten = new Node3D { Name = $"Umfeld_{i}" };
             k.Wurzel.AddChild(knoten);
-            var rezept = FigurenBaukasten.Statist($"Umfeld:{a.Plan.BrandId}:{a.Plan.Start}:{i}", Volk.Mensch, frau);
+            var rezept = FigurenBaukasten.Statist($"Umfeld:{a.Plan.BrandId}:{a.Plan.Start}:{i}", Volk.Mensch, frau, r.Wache ? "Torwächter" : "Gast");
+            if (r.Wache) rezept = rezept with { Tracht = rezept.Tracht with { Last = Last.Keine } };
             var figur = BaukastenProbeEinsetzen(knoten, rezept, innen: false);
             _probeErbgut.Remove((rezept.Volk, rezept.Nummer));
             if (figur == null) return;
-            if (figur.Finger is { } finger) finger.AnKette = r.Schwall != null;
+            if (figur.Finger is { } finger) finger.AnKette = true;
             leute.Add(new Helfer
             {
                 Knoten = knoten, Figur = figur, Platz = AufFuss(r.Hin[0]), Anmarsch = r.Hin,
@@ -81,11 +87,11 @@ public partial class Stadtansicht
                 Neigung = Streuung(i, a.Plan.Start), Nebenrolle = r
             });
             if (k.Probe != null)
-                GD.Print($"[umfeld] {knoten.Name} {(r.Schwall != null ? "Läufer" : "Gaffer")} {r.Hin[0]} bis {r.Hin[^1]}, Start {r.Start:0.00}, Takt {r.Periode:0.00}");
+                GD.Print($"[umfeld] {knoten.Name} {(r.Schwall != null ? "Läufer" : "Wache")} {r.Hin[0]} bis {r.Hin[^1]}, Start {r.Start:0.00}, Takt {r.Periode:0.00}");
         }
 
         if (a.Fest >= 3 && a.Plan.Quelle.Art != Wasserquellenart.Ufer &&
-            (Nebenweg(k, 1.12f) ?? Nebenweg(k, 0.91f)) is { } hin)
+            (Nebenweg(k, 1.32f) ?? Nebenweg(k, 1.12f)) is { } hin)
         {
             var rueck = Nebenweg(k, 1.98f) ?? Nebenweg(k, 1.78f) ?? hin;
             var meter = Gassennetz.Laenge(hin);
@@ -108,26 +114,121 @@ public partial class Stadtansicht
             }
         }
 
-        // Kurze, begehbare Stücke am Rand der Reihe. Einer weist aufs Haus,
-        // ein anderer traut sich ein paar Schritte vor und kehrt wieder um.
-        for (int j = 0; j < 3 && a.Fest >= 2; j++)
+        // Nur freie Passanten aus der Umgebung, keine weiteren Statisten
+        // als Publikum. Die Torwache des Plans bleibt bei den Helfern.
+        var frei = _passanten.Values.Where(p => !p.Eingezogen && !p.Traegt && !p.Gebeugt &&
+            p.Figur is { Probe: true, Bewegung: "Gehen" or "Stehen" or "Eilen", ProbeBettler: false } &&
+            p.Licht is not { An: true } && IsInstanceValid(p.Knoten) && p.Knoten.IsVisibleInTree() &&
+            Flach(p.Knoten.Position - k.Haus).Length() <= 34 &&
+            a.Plan.Hilfe?.Helfer.Any(h => h.Art == Helferart.Nachbar && h.Nummer == p.Nummer) != true &&
+            a.Plan.Hilfe?.Wache?.Nummer != p.Nummer).OrderBy(p => p.Nummer).ToList();
+        if (frei.Count >= 3 && a.Fest >= 2 && k.Phase != Loeschphase.Abbau)
+            ZuschauerSammeln(k, leute, frei, Einsetzen);
+        k.Leute = leute.ToArray();
+    }
+
+    private void ZuschauerSammeln(Loeschkette k, List<Helfer> leute, List<Passant> frei, Action<Nebenrolle, bool> einsetzen)
+    {
+        var a = k.Ablauf;
+        var ende = Flach(k.Leute[a.Schuetter].Platz);
+        bool Sicher(Vector3 p) => p.DistanceTo(k.Haus) >= 8 && p.DistanceTo(ende) >= 5 &&
+            k.Leute.All(h => Flach(h.Platz - p).Length() >= 1.65f) && StandFrei(p);
+        // Eine kurze Streife zwischen den beiden Gruppen. Alle Standorte,
+        // der Schritt vor die Gruppe und der ganze Wachweg müssen frei sein.
+        const float strecke = 3.36f, halbzeit = 5.6f;
+        for (int i = a.Schuetter - 1; i >= Math.Max(0, a.Schuetter - 14); i--)
         {
-            int i = (int)(a.Schuetter * (0.36f + 0.22f * j));
-            var punkt = Stadtpunkt(a.Platz(i));
-            var vor = (Stadtpunkt(a.Platz(i + 1)) - punkt).Normalized();
-            var z = Streuung(351 + j, a.Plan.Start);
+            var mitte = Stadtpunkt(a.Platz(i));
+            var vor = (Stadtpunkt(a.Platz(i + 1)) - mitte).Normalized();
             foreach (var seite in new[] { -1, 1 })
             {
-                var p = punkt + vor.Cross(Vector3.Up) * (seite * (2.65f + z % 80 / 100f));
-                if (!StandFrei(p) || leute.Any(h => Flach(h.Platz - p).Length() < 1.25f)) continue;
-                var q = p + vor * 1.95f;
-                if (j == 0 || !StandFrei(q) || !ZugangFrei(p, q)) q = p;
-                Einsetzen(new Nebenrolle { Hin = [p, q], Zurueck = [q, p], Zeigt = j != 1,
-                    Start = z % 53 / 10f, Periode = 6.8f + (z >> 8) % 46 / 10f }, j == 1);
-                break;
+                var quer = vor.Cross(Vector3.Up) * seite;
+                var rechts = mitte + quer * 3.15f;
+                var links = rechts - vor * strecke;
+                if (!Sicher(rechts) || !Sicher(links) || !ZugangFrei(links, rechts)) continue;
+                var gruppe = new List<(Passant Person, Vector3 Platz, Vector3 Ziel, int Seite, int Rang)>();
+                for (int j = 0; j < 2; j++)
+                {
+                    var punkt = j == 0 ? rechts : links;
+                    int vorher = gruppe.Count;
+                    foreach (var (seit, tiefe) in new[] { (0f, 2.08f), (0.83f, 2.32f), (-0.75f, 2.69f), (0.32f, 3.14f) })
+                    {
+                        var platz = punkt + quer * tiefe + vor * seit;
+                        var ziel = seit == 0 ? punkt + quer * 0.96f : platz;
+                        if (!Sicher(platz) || !Sicher(ziel) || !ZugangFrei(platz, punkt)) continue;
+                        var p = frei.Where(p => gruppe.All(g => g.Person != p))
+                            .OrderBy(p => Flach(p.Knoten.Position).DistanceSquaredTo(platz))
+                            .FirstOrDefault(p => Flach(p.Knoten.Position - platz).Length() <= 22 &&
+                                ZugangFrei(Flach(p.Knoten.Position), platz));
+                        if (p == null) continue;
+                        gruppe.Add((p, platz, ziel, j, gruppe.Count - vorher));
+                        if (gruppe.Count - vorher == 3) break;
+                    }
+                    if (gruppe.Count - vorher < 2) gruppe.RemoveRange(vorher, gruppe.Count - vorher);
+                }
+                if (gruppe.Count < 3 || gruppe.All(g => g.Ziel == g.Platz)) continue;
+                var start = -(float)a.Aufbau + gruppe.Max(g => Flach(g.Person.Knoten.Position - g.Platz).Length()) / GehenTempo + 0.65f;
+                einsetzen(new Nebenrolle { Wache = true, Hin = [links, rechts], Zurueck = [rechts, links],
+                    Start = start, Periode = halbzeit * 2, Ziel = quer }, false);
+                foreach (var (p, platz, ziel, seiteNr, rang) in gruppe)
+                {
+                    p.Eingezogen = true;
+                    if (p.Figur?.Finger is { } finger) finger.AnKette = true;
+                    var von = Flach(p.Knoten.Position);
+                    var meter = von.DistanceTo(platz);
+                    var r = new Nebenrolle { Hin = [platz, ziel], Zurueck = [platz, von],
+                        HinwegMeter = meter, Eintreffen = -(float)a.Aufbau + meter / GehenTempo,
+                        Start = start + seiteNr * halbzeit + rang * 1.27f, Periode = halbzeit * 2, Zeigt = rang == 1 };
+                    leute.Add(new Helfer { Knoten = p.Knoten, Figur = p.Figur!, Passant = p, Platz = platz,
+                        Anmarsch = [von, platz], Nebenrolle = r, Neigung = Streuung(p.Nummer, a.Plan.Start) });
+                    if (k.Probe != null) GD.Print($"[umfeld] Gruppe {seiteNr + 1}, {platz} bis {ziel}, Abstand {ziel.DistanceTo(k.Haus):0.0} m");
+                }
+                return;
             }
         }
-        k.Leute = leute.ToArray();
+    }
+
+    private void StreifeUndZuschauer(Loeschkette k, Helfer h, Nebenrolle r, float t)
+    {
+        var p = r.Hin[0];
+        var weg = r.Hin[1] - p;
+        var u = Mathf.PosMod(t - r.Start, r.Periode);
+        if (r.Wache)
+        {
+            // Bis die Zuschauer eintreffen, an der ersten Station warten.
+            if (t < r.Start)
+            {
+                Stellen(h, p, r.Ziel);
+                return;
+            }
+            var zurueck = u >= r.Periode / 2;
+            if (zurueck) u -= r.Periode / 2;
+            var schritt = Mathf.Min(1, u * GehenTempo / weg.Length());
+            var blick = schritt < 1 ? (zurueck ? -weg : weg) : r.Ziel;
+            if (schritt < 1) h.Gang = "Gehen";
+            Stellen(h, p + weg * (zurueck ? 1 - schritt : schritt), blick);
+            return;
+        }
+        if (t < r.Eintreffen || t >= k.Ablauf.Ende)
+        {
+            var ab = t >= k.Ablauf.Ende;
+            var rest = ab ? t - (float)k.Ablauf.Ende : r.Eintreffen - t;
+            var anteil = Mathf.Clamp(rest * GehenTempo / Mathf.Max(0.01f, r.HinwegMeter), 0, 1);
+            if (anteil < 1) h.Gang = "Gehen";
+            Stellen(h, p.Lerp(r.Zurueck[1], anteil), (r.Zurueck[1] - p) * (ab ? 1 : -1));
+            return;
+        }
+        // Der Neugierige geht auf die Absperrung zu. Die Wache ist nach
+        // 2,4 Sekunden dort. Auf ihr Zeichen kehrt er zur Gruppe zurück.
+        var schrittVor = t < r.Start ? 0 : Mathf.Clamp(u - 1.46f, 0, 1) - Mathf.Clamp(u - 3.55f, 0, 1);
+        p += weg * schrittVor;
+        var schauen = Flach(k.Haus - p).Normalized().Rotated(Vector3.Up, 0.21f * Mathf.Sin(u * 1.27f));
+        if (!weg.IsZeroApprox() && schrittVor > 0)
+        {
+            if (schrittVor < 1) h.Gang = "Gehen";
+            schauen = u < 3.55f ? weg : -weg;
+        }
+        Stellen(h, p, schauen);
     }
 
     private void NebenfigurStellen(Loeschkette k, Helfer h, Nebenrolle r, double t, double dt)
@@ -146,16 +247,7 @@ public partial class Stadtansicht
         var p = r.Hin[0];
         if (r.Schwall == null)
         {
-            var weg = r.Hin[1] - p;
-            var schritt = Mathf.Clamp(u / 1.4f, 0, 1) - Mathf.Clamp((u - 3.1f) / 1.4f, 0, 1);
-            p += weg * schritt;
-            var blick = Flach(k.Haus - p).Normalized().Rotated(Vector3.Up, 0.52f * Mathf.Sin(u * 1.27f));
-            if (schritt is > 0 and < 1 && !weg.IsZeroApprox())
-            {
-                h.Gang = "Gehen";
-                blick = u < 2 ? weg : -weg;
-            }
-            Stellen(h, p, blick);
+            StreifeUndZuschauer(k, h, r, (float)t);
             return;
         }
 
@@ -276,7 +368,18 @@ public partial class Stadtansicht
             var lokal = eltern.Inverse() * (h.Knoten.GlobalBasis * achse).Normalized();
             sk.SetBonePoseRotation(j, (new Quaternion(lokal.Normalized(), winkel) * sk.GetBonePoseRotation(j)).Normalized());
         }
-        Drehen("Head", Vector3.Up, 0.72f * Mathf.Sin(u * 2.8f) * (1 - heben));
+        if (r.Wache)
+        {
+            if (t < r.Start) return;
+            u %= r.Periode / 2;
+            var halt = Mathf.SmoothStep(2.42f, 2.85f, u) - Mathf.SmoothStep(4.21f, 4.84f, u);
+            Drehen("RightUpperArm", Vector3.Right, -1.61f * halt);
+            Drehen("RightLowerArm", Vector3.Right, -0.65f * halt);
+            Drehen("LeftUpperArm", Vector3.Back, -1.18f * halt);
+            Drehen("Head", Vector3.Up, 0.36f * Mathf.Sin(u * 3));
+            return;
+        }
+        Drehen("Head", Vector3.Up, 0.48f * Mathf.Sin(u * 2.8f) * (1 - heben));
         Drehen("Head", Vector3.Right, -0.27f);
         if (r.Zeigt) Drehen("RightUpperArm", Vector3.Right, -1.72f * heben);
         else Drehen("LeftLowerArm", Vector3.Right, -1.13f * heben);

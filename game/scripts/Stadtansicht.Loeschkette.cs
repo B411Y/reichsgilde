@@ -17,7 +17,8 @@ public partial class Stadtansicht
         public required Vector3 Platz;
         public required Vector3[] Anmarsch;
         public float Laenge, Los, Tempo, Hoehe, Traegermeter;
-        public Vector3 Blick, Rueckstart;
+        public Vector3 Blick, Rueckstart, Annahme;
+        public Transform3D FussLinks, FussRechts;
         public bool AmOrt, Fort;
         public Nebenrolle? Nebenrolle;
         public string? Gang;
@@ -27,10 +28,10 @@ public partial class Stadtansicht
         public bool Greift;
         public int? Wirbel;
         public uint Neigung;
-        public float Lauftempo, Rueckgabe;
+        public float Lauftempo;
         public bool Schritt => (Neigung & 8) != 0;
         public float Schwung => (Neigung % 19) / 18f;
-        public float Stand, Tritt, Verlagerung, Schauen, Aufmerksamkeit;
+        public float Stand, Aufmerksamkeit;
         public Basis? LetzterBlick;
         public Transform3D[]? Vorpose;
         public double Wechsel;
@@ -109,6 +110,12 @@ public partial class Stadtansicht
             var h = k.Leute[i];
             var entlang = k.Leute[Math.Min(a.Schuetter, i + 1)].Platz - k.Leute[Math.Max(0, i - 1)].Platz;
             h.Blick = Flach(entlang).Cross(Vector3.Up).Normalized();
+            h.Annahme = h.Platz;
+            if (i == 0) continue;
+            var geber = k.Leute[i - 1];
+            var strecke = Flach(h.Platz - geber.Platz);
+            var abstand = Mathf.Clamp((h.Hoehe + geber.Hoehe) * 0.46f, 0.80f, 1.04f);
+            h.Annahme = AufFuss(Flach(geber.Platz) + strecke.LimitLength(abstand));
         }
         var stand = k.Leute[a.Schuetter].Platz;
         var normal = Flach(k.Haus - stand).Normalized();
@@ -121,6 +128,9 @@ public partial class Stadtansicht
             var fokus = probe switch { "haus" => stand, "wasser" => k.Quelle, _ => mitte };
             KameraSetzen(fokus.X, fokus.Z, probe is "haus" or "wasser" ? 25 : Mathf.Clamp(stand.DistanceTo(mitte) * 2 + 12, 25, 50));
         }
+        if (k.Probe != null)
+            for (int i = 1; i < a.Fest; i++)
+                GD.Print($"[abholen] {i} Platz {k.Leute[i].Platz}, Griff {k.Leute[i].Annahme}, Weg {k.Leute[i].Platz.DistanceTo(k.Leute[i].Annahme):0.00} m");
         UmstehendeEinsetzen(k);
         GD.Print($"[blitz] Kette {plan.BrandId}@{plan.Start} {plan.Phase}, {plan.Quelle.Art} {plan.Quelle.Kennung} {k.Quelle}, " +
             $"Kopf {k.Leute[0].Platz}, Schütter {stand}, {a.Fest} feste Helfer + {plan.Traeger} Leergutläufer, " +
@@ -271,7 +281,8 @@ public partial class Stadtansicht
             var h = k.Leute[i];
             if (h.Nebenrolle is { } rolle)
             {
-                NebenfigurStellen(k, h, rolle, t, dt);
+                if (IsInstanceValid(h.Knoten) && !h.Knoten.IsQueuedForDeletion()) NebenfigurStellen(k, h, rolle, t, dt);
+                else h.Greift = false;
                 continue;
             }
             if (!IsInstanceValid(h.Knoten) || h.Knoten.IsQueuedForDeletion())
@@ -280,6 +291,7 @@ public partial class Stadtansicht
                 var ersatz = HelferEinsetzen(k, i, h.Platz, new());
                 if (ersatz == null) continue;
                 ersatz.Blick = h.Blick;
+                ersatz.Annahme = h.Annahme;
                 k.Leute[i] = h = ersatz;
             }
             h.Links = h.Rechts = null;
@@ -290,7 +302,7 @@ public partial class Stadtansicht
             h.AmOrt = true;
             var zeit = t + a.Aufbau - h.Los;
             h.Lauftempo = EilenTempo;
-            h.Stand = h.Rueckgabe = 0;
+            h.Stand = 0;
             if (a.Plan.Hilfe != null)
             {
                 h.Knoten.Visible = zeit >= 0;
@@ -384,14 +396,13 @@ public partial class Stadtansicht
                 var richtung = Flach(ziel.Haltung.Griff - h.Knoten.Position);
                 if (richtung.LengthSquared() > 0.0001f)
                 {
-                    // Der Läufer wartet hinter dem Schütter. Über die linke
-                    // Schulter wenden, damit die Drehung nicht um 180° springt.
-                    var drehen = h.Knoten.Basis.Slerp(Blickbasis(richtung),
-                        gewicht * (halt || h.Stand == 0 ? 0.86f : 0.34f));
-                    h.Knoten.Basis = drehen.Slerp(Blickbasis(h.Blick).Rotated(Vector3.Up, 1.24f), h.Rueckgabe);
+                    // Die feste Reihe dreht sich bereits mit beiden Füßen.
+                    if (h.Stand == 0 || a.Reihe == 1)
+                        h.Knoten.Basis = h.Knoten.Basis.Slerp(Blickbasis(richtung),
+                            gewicht * (halt || h.Stand == 0 ? 0.86f : 0.34f));
                 }
             }
-            if (h.Nebenrolle?.Schwall == null && h.LetzterBlick is { } alt)
+            if (h.Stand == 0 && h.Nebenrolle?.Schwall == null && h.LetzterBlick is { } alt)
                 h.Knoten.Basis = alt.Slerp(h.Knoten.Basis, 1 - Mathf.Exp(-15 * (float)dt));
             h.LetzterBlick = h.Knoten.Basis;
             if (sk != null)
@@ -439,36 +450,92 @@ public partial class Stadtansicht
         k.Eimer.Ende();
     }
 
-    // Der nächste Griff kündigt sich schon vor dem Handkontakt an. Für den
-    // Rückschritt bleibt der letzte Griff noch kurz nach dem Loslassen maßgeblich.
-    private static void Kettenbewegung(Loeschkette k, Helfer h, int i, double t)
+    // Die Füße setzen nacheinander auf. Zwischen zwei Schritten bleibt eine
+    // Sohle am Boden. Alle Ziele folgen der Spielzeit, auch nach einem Zeitsprung.
+    private void Kettenbewegung(Loeschkette k, Helfer h, int i, double t)
     {
         var a = k.Ablauf;
-        var nr = a.LetzterGriff(i, t + 0.85);
-        var schwall = a.Schwall(nr);
+        if (a.Reihe == 1)
+        {
+            h.FussLinks = h.FussRechts = new(Blickbasis(h.Blick), h.Platz);
+            return;
+        }
+        var nr = a.LetzterGriff(i, t);
+        if (nr < 0 || t >= a.Uebernahme(i, nr) + a.Griffdauer(i, nr) + 0.8) nr++;
+        var an = a.Uebernahme(i, nr);
         var dauer = a.Griffdauer(i, nr);
-        var aktiv = nr >= 0 && schwall < a.Ende && t < a.Ende;
-        var vor = (float)(t - a.Uebernahme(i, nr));
-        var u = (float)(vor / dauer);
-        var nach = vor - (float)dauer;
-        h.Aufmerksamkeit = aktiv ? Mathf.SmoothStep(-0.82f, -0.31f, vor) *
-            (1 - Mathf.SmoothStep(0.18f, 0.78f, nach)) : 0;
-        var wechsel = 0.32f + 0.14f * h.Schwung;
-        var drehen = Mathf.SmoothStep(wechsel - 0.22f, wechsel + 0.22f, u);
+        var ab = an + dauer;
+        var weg = h.Platz.DistanceTo(h.Annahme);
+        var zeit = a.Abholen(i, nr, weg);
         var von = i == 0 ? k.Rand : k.Leute[i - 1].Platz;
         var zu = i == a.Schuetter ? k.Ziel : k.Leute[i + 1].Platz;
-        float Winkel(Vector3 p) => Mathf.Clamp(h.Blick.SignedAngleTo(Flach(p - h.Platz).Normalized(), Vector3.Up), -1.32f, 1.32f);
-        h.Schauen = Mathf.Lerp(Winkel(von), Winkel(zu), drehen);
-        if (aktiv && i == a.Schuetter && a.Plan.Traeger > 0)
+        float Winkel(Vector3 p) => h.Blick.SignedAngleTo(Flach(p - h.Platz).Normalized(), Vector3.Up);
+        var holen = Winkel(von);
+        var geben = Winkel(zu);
+        var warten = holen * (0.45f + 0.47f * h.Schwung);
+        var leer = i == a.Schuetter && a.Plan.Traeger > 0;
+        var aktiv = nr >= 0 && a.Schwall(nr) < a.Ende;
+        var phase = 0f;
+        int schritte = 2;
+        float Anteil(double beginn, double ende) => Mathf.Clamp((float)((t - beginn) / (ende - beginn)), 0, 1);
+        Vector3 start = h.Platz, ziel = h.Platz;
+        float links = warten, rechts = warten;
+        if (aktiv && t >= zeit.Los)
         {
-            h.Rueckgabe = Mathf.SmoothStep(0.71f, 0.91f, u) * (1 - Mathf.SmoothStep(0.07f, 0.27f, nach));
-            h.Schauen = Mathf.Lerp(h.Schauen, 2.25f, h.Rueckgabe);
+            if (t <= zeit.Wenden)
+            {
+                phase = Anteil(zeit.Los, zeit.Dort);
+                rechts = holen;
+                ziel = h.Annahme;
+                if (weg > 0.72f) schritte = 3;
+            }
+            else if (t <= ab)
+            {
+                var fuellen = i == 0;
+                var werfen = i == a.Schuetter;
+                phase = fuellen ? Anteil(an + 0.68 * dauer, ab - 0.04) :
+                    werfen ? Anteil(zeit.Wenden, an + 0.53 * dauer) : Anteil(zeit.Wenden, zeit.Zurueck);
+                start = h.Annahme;
+                links = holen;
+                rechts = geben;
+                schritte = 3;
+                if (leer && t > an + 0.73 * dauer)
+                {
+                    links = geben;
+                    rechts = Winkel(k.Leute[a.Fest].Platz);
+                    phase = Anteil(an + 0.73 * dauer, an + 0.94 * dauer);
+                    schritte = 2;
+                }
+            }
+            else
+            {
+                phase = Anteil(ab + 0.18, ab + 0.75);
+                links = leer ? Winkel(k.Leute[a.Fest].Platz) : geben;
+                schritte = 3;
+            }
         }
-        var geber = i > 0 && i < a.Schuetter;
-        var mitte = 0.50f + 0.10f * (h.Schwung - 0.5f);
-        h.Verlagerung = geber ? h.Aufmerksamkeit * (2 * Mathf.SmoothStep(mitte - 0.34f, mitte + 0.34f, u) - 1) : 0;
-        h.Tritt = geber && h.Schritt && aktiv ? Mathf.SmoothStep(0.22f, 0.71f, u) *
-            (1 - Mathf.SmoothStep(0.19f, 0.67f, nach)) : 0;
+        h.Aufmerksamkeit = aktiv ? Anteil(zeit.Los, zeit.Dort) * (1 - Anteil(ab + 0.15, ab + 0.75)) : 0;
+        Transform3D Stand(float x)
+        {
+            var u = Mathf.SmoothStep(0, 1, x);
+            var winkel = Mathf.LerpAngle(links, rechts, u);
+            return new(Blickbasis(h.Blick.Rotated(Vector3.Up, winkel)), start.Lerp(ziel, u));
+        }
+        Transform3D Fuss(int seite)
+        {
+            var schritt = phase * schritte;
+            var nr = 2 * Mathf.FloorToInt((schritt - seite) / 2) + seite;
+            var alt = Stand(nr <= 1 ? 0 : nr >= schritte ? 1 : (nr - 0.5f) / schritte);
+            var neu = Stand(nr < 0 ? 0 : nr + 2 >= schritte ? 1 : (nr + 1.5f) / schritte);
+            var u = Mathf.Clamp(schritt - nr, 0, 1);
+            var fuss = alt.InterpolateWith(neu, Mathf.SmoothStep(0, 1, u));
+            fuss.Origin.Y += 0.085f * Mathf.Sin(Mathf.Pi * u);
+            return fuss;
+        }
+        var stand = Stand(phase);
+        Stellen(h, stand.Origin, stand.Basis.Z);
+        h.FussLinks = Fuss(h.Schritt ? 1 : 0);
+        h.FussRechts = Fuss(h.Schritt ? 0 : 1);
     }
 
     // Auf dem Standclip, in der Zeit der Kette. Die Streuung gehört nur
@@ -547,7 +614,12 @@ public partial class Stadtansicht
         if (h.Pose.Art == Warten) blick = zumSchuetter;
         if (h.Pose.Art == Rueckweg)
             blick = zumSchuetter.Lerp(blick, Mathf.SmoothStep(0.08f, 0.38f, u * (float)a.Laufzeit));
-        Stellen(h, ort, blick);
+        // Zur Leerübergabe den letzten kleinen Schritt an den Schütter heran
+        // machen und erst beim Abwenden wieder auf die Laufspur zurücktreten.
+        var nahe = 1 - Mathf.SmoothStep(0, 0.42f, laenge - s);
+        var schritt = Mathf.Clamp(Flach(k.Leute[a.Schuetter].Platz - ort).Length() - 0.76f, 0, 0.14f);
+        var griffplatz = ort + zumSchuetter * (nahe * schritt);
+        Stellen(h, nahe > 0 && StandFrei(griffplatz) ? griffplatz : ort, blick);
     }
 
     private void LoeschketteEntfernen(Loeschkette k)

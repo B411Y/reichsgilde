@@ -77,7 +77,8 @@ public partial class Stadtansicht
             var s = f.Stoff!;
             // Beim Eilclip und den Seitenschritten der Kette folgt der Saum
             // den Beinen direkt. Nachfedern kann hier einen Schuh freilegen.
-            var nah = f.Finger?.AnKette != true && f.Modell.IsInsideTree() && f.Modell.IsVisibleInTree() && (s.Innen || f.Finger is not { Stufe: not FigurStufe.Nah });
+            var nah = f.Koerper?.Modell.Visible != true && f.Finger?.AnKette != true &&
+                f.Modell.IsInsideTree() && f.Modell.IsVisibleInTree() && (s.Innen || f.Finger is not { Stufe: not FigurStufe.Nah });
             var abstand = -1f;
             if (nah)
             {
