@@ -31,12 +31,12 @@ public partial class Stadtansicht
         public float Lauftempo;
         public bool Schritt => (Neigung & 8) != 0;
         public float Schwung => (Neigung % 19) / 18f;
-        public float Stand, Aufmerksamkeit;
+        public float Stand, Aufmerksamkeit, Kopfwendung, Blickkontakt, Anbieten;
         public Basis? LetzterBlick;
         public Transform3D[]? Vorpose;
         public double Wechsel;
         public Kettenknie? Knie;
-        public Kettenarm? ArmLinks, ArmRechts;
+        public Kettenarm? ArmLinks, ArmRechts, Kurbelarm;
     }
 
     private sealed class Loeschkette
@@ -281,11 +281,7 @@ public partial class Stadtansicht
         for (int i = 0; i < k.Leute.Length; i++)
         {
             var h = k.Leute[i];
-            if (h == k.Knecht)
-            {
-                Kurbeln(k, h, t);
-                continue;
-            }
+            if (h == k.Knecht) continue;
             if (h.Nebenrolle is { } rolle)
             {
                 if (IsInstanceValid(h.Knoten) && !h.Knoten.IsQueuedForDeletion()) NebenfigurStellen(k, h, rolle, t, dt);
@@ -309,7 +305,7 @@ public partial class Stadtansicht
             h.AmOrt = true;
             var zeit = t + a.Aufbau - h.Los;
             h.Lauftempo = EilenTempo;
-            h.Stand = 0;
+            h.Stand = h.Kopfwendung = h.Blickkontakt = h.Anbieten = 0;
             if (a.Plan.Hilfe != null)
             {
                 h.Knoten.Visible = zeit >= 0;
@@ -366,10 +362,17 @@ public partial class Stadtansicht
             {
                 Stellen(h, h.Platz, h.Blick);
                 h.Stand = Mathf.SmoothStep(0, 0.25f, (float)zeit - h.Laenge / h.Tempo);
-                Kettenbewegung(k, h, i, t);
             }
         }
+        // Vom Haus her auswerten. Der Geber sieht die aktuelle Position des
+        // nächsten Helfers, auch wenn dieser erst einen Schritt herankommt.
+        for (int i = a.Schuetter; i >= 0; i--)
+        {
+            var h = k.Leute[i];
+            if (h.AmOrt && IsInstanceValid(h.Knoten)) Kettenbewegung(k, h, i, t);
+        }
         var wurf = EimerVorbereiten(k, t);
+        if (k.Knecht is { } knecht) Kurbeln(k, knecht, t);
         var aktiv = false;
         var stadt = GlobalTransform.AffineInverse();
         foreach (var h in k.Leute)
@@ -416,7 +419,7 @@ public partial class Stadtansicht
             {
                 if (h.Nebenrolle is { Schwall: null } gaffer && gang == "Stehen")
                     Gaffen(h, sk, gaffer, (float)t);
-                else if (h.AmOrt && h.Pose.Art == Warten && gewicht < 1)
+                else if (h != k.Knecht && h.AmOrt && h.Pose.Art == Warten && gewicht < 1)
                     Wartehaltung(h, sk, (float)t, (1 - gewicht) * (1 - h.Aufmerksamkeit));
                 if (h.Stand > 0)
                 {
@@ -479,6 +482,9 @@ public partial class Stadtansicht
         float Winkel(Vector3 p) => h.Blick.SignedAngleTo(Flach(p - h.Platz).Normalized(), Vector3.Up);
         var holen = Winkel(von);
         var geben = Winkel(zu);
+        var kopf = 0f;
+        var seitenstand = 0f;
+        var sucht = false;
         var warten = holen * (0.45f + 0.47f * h.Schwung);
         var leer = i == a.Schuetter && a.Plan.Traeger > 0;
         var aktiv = nr >= 0 && a.Schwall(nr) < a.Ende;
@@ -500,12 +506,47 @@ public partial class Stadtansicht
             {
                 var fuellen = i == 0;
                 var werfen = i == a.Schuetter;
-                phase = fuellen ? Anteil(an + 0.68 * dauer, ab - 0.04) :
-                    werfen ? Anteil(zeit.Wenden, an + 0.53 * dauer) : Anteil(zeit.Wenden, zeit.Zurueck);
                 start = h.Annahme;
                 links = holen;
                 rechts = geben;
                 schritte = 3;
+                if (werfen)
+                    phase = Anteil(zeit.Wenden, an + 0.53 * dauer);
+                else
+                {
+                    var nach = k.Leute[i + 1];
+                    var u = Anteil(fuellen ? an + 0.665 * dauer : zeit.Wenden, ab);
+                    var bereit = nach.AmOrt && IsInstanceValid(nach.Knoten) && nach.Knoten.Visible;
+                    // Zunächst mit dem Eimer aus der Annahme zurücktreten.
+                    // Die Seitwärtsstellung kennt nur die Seite der Reihe.
+                    var loesen = Mathf.SmoothStep(0, 0.43f, u);
+                    var seite = Mathf.Sign(Mathf.AngleDifference(holen, geben));
+                    seitenstand = holen + seite * 1.48f;
+                    var ort = start.Lerp(h.Platz, 0.5f * loesen);
+                    var bogen = seite * Mathf.Pi;
+                    if (bereit)
+                    {
+                        var richtung = Flach(nach.Knoten.Position - ort);
+                        var winkel = h.Blick.SignedAngleTo(richtung.Normalized(), Vector3.Up);
+                        bogen = Mathf.AngleDifference(holen, winkel);
+                        if (Mathf.Abs(bogen) > 2.85f && bogen * seite < 0) bogen += seite * Mathf.Tau;
+                    }
+                    var blick = Loeschablauf.Suchblick.Bei(u, bogen, Streuung(i + 53, a.Plan.Start + nr * 7919L));
+                    var wenden = bereit ? (float)blick.Wende : 0;
+                    schritte = 4;
+                    phase = 0.5f * (loesen + wenden);
+                    rechts = holen + Mathf.AngleDifference(holen, geben);
+                    sucht = true;
+                    kopf = holen + (float)blick.Blick;
+                    h.Blickkontakt = bereit ? (float)blick.Kontakt : 0;
+                    if (h.Blickkontakt > 0)
+                    {
+                        // Der Nehmer hebt den Blick vom Bügel zum Geber.
+                        nach.Blickkontakt = h.Blickkontakt;
+                        nach.Aufmerksamkeit = Mathf.Max(nach.Aufmerksamkeit, h.Blickkontakt);
+                    }
+                    h.Anbieten = Mathf.SmoothStep(0.06f, 0.96f, wenden);
+                }
                 if (leer && t > an + 0.73 * dauer)
                 {
                     links = geben;
@@ -526,23 +567,34 @@ public partial class Stadtansicht
         {
             var u = Mathf.SmoothStep(0, 1, x);
             var winkel = Mathf.LerpAngle(links, rechts, u);
+            if (sucht)
+                winkel = x <= 0.5f ? Mathf.Lerp(links, seitenstand, Mathf.SmoothStep(0, 0.5f, x)) :
+                    Mathf.Lerp(seitenstand, rechts, Mathf.SmoothStep(0.5f, 1, x));
             return new(Blickbasis(h.Blick.Rotated(Vector3.Up, winkel)), start.Lerp(ziel, u));
         }
-        Transform3D Fuss(int seite)
-        {
-            var schritt = phase * schritte;
-            var nr = 2 * Mathf.FloorToInt((schritt - seite) / 2) + seite;
-            var alt = Stand(nr <= 1 ? 0 : nr >= schritte ? 1 : (nr - 0.5f) / schritte);
-            var neu = Stand(nr < 0 ? 0 : nr + 2 >= schritte ? 1 : (nr + 1.5f) / schritte);
-            var u = Mathf.Clamp(schritt - nr, 0, 1);
-            var fuss = alt.InterpolateWith(neu, Mathf.SmoothStep(0, 1, u));
-            fuss.Origin.Y += 0.085f * Mathf.Sin(Mathf.Pi * u);
-            return fuss;
-        }
         var stand = Stand(phase);
+        if (sucht)
+        {
+            var blickziel = h.Blick.Rotated(Vector3.Up, kopf);
+            if (h.Blickkontakt > 0)
+                blickziel = blickziel.Lerp(Flach(k.Leute[i + 1].Knoten.Position - stand.Origin).Normalized(), h.Blickkontakt);
+            h.Kopfwendung = Mathf.Clamp(stand.Basis.Z.SignedAngleTo(blickziel, Vector3.Up), -1.65f, 1.65f);
+        }
         Stellen(h, stand.Origin, stand.Basis.Z);
-        h.FussLinks = Fuss(h.Schritt ? 1 : 0);
-        h.FussRechts = Fuss(h.Schritt ? 0 : 1);
+        h.FussLinks = Kettenschritt(Stand, phase, schritte, h.Schritt ? 1 : 0);
+        h.FussRechts = Kettenschritt(Stand, phase, schritte, h.Schritt ? 0 : 1);
+    }
+
+    private static Transform3D Kettenschritt(Func<float, Transform3D> stand, float phase, int schritte, int seite)
+    {
+        var schritt = phase * schritte;
+        var nr = 2 * Mathf.FloorToInt((schritt - seite) / 2) + seite;
+        var alt = stand(nr <= 1 ? 0 : nr >= schritte ? 1 : (nr - 0.5f) / schritte);
+        var neu = stand(nr < 0 ? 0 : nr + 2 >= schritte ? 1 : (nr + 1.5f) / schritte);
+        var u = Mathf.Clamp(schritt - nr, 0, 1);
+        var fuss = alt.InterpolateWith(neu, Mathf.SmoothStep(0, 1, u));
+        fuss.Origin.Y += 0.085f * Mathf.Sin(Mathf.Pi * u);
+        return fuss;
     }
 
     // Auf dem Standclip, in der Zeit der Kette. Die Streuung gehört nur

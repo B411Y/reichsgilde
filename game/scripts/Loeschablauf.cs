@@ -130,6 +130,46 @@ internal sealed class Loeschablauf
         return default;
     }
 
+    // Winkel in Radiant ab der Blickrichtung beim Annehmen. Bis zur
+    // Sichtgrenze streicht der Blick mit festem Tempo über die Reihe.
+    // Erst innerhalb des Blickfelds folgen Fixieren, Halt und Körperdrehung.
+    internal readonly record struct Suchblick(double Blick, double Wende, double Kontakt)
+    {
+        public const double HalbesSichtfeld = 0.93;
+        public static Suchblick Bei(double u, double winkel, uint zufall)
+        {
+            double S(double x)
+            {
+                x = Math.Clamp(x, 0, 1);
+                return x * x * (3 - 2 * x);
+            }
+            var bogen = Math.Abs(winkel);
+            var sichtbar = Math.Max(0, bogen - HalbesSichtfeld);
+            var rast = 0.38 + (zufall & 255) / 510.0;
+            var pause = 0.036 + ((zufall >> 8) & 255) / 4250.0;
+            var halt = 0.085 + ((zufall >> 16) & 255) / 5100.0;
+            var an = 0.025 + ((zufall >> 24) & 255) / 6375.0;
+            const double tempo = 10;
+            var suche = Math.Max(0, u - an);
+            var weg = Math.Min(rast, sichtbar);
+            var zeit = weg / tempo;
+            var blick = weg * S(suche / Math.Max(0.001, zeit));
+            if (sichtbar > rast)
+            {
+                zeit += pause;
+                var rest = (sichtbar - rast) / tempo;
+                blick += (sichtbar - rast) * S((suche - zeit) / rest);
+                zeit += rest;
+            }
+            if (suche < zeit) return new(Math.CopySign(blick, winkel), 0, 0);
+            var erkennen = S((u - an - zeit) / 0.10);
+            var los = an + zeit + 0.10 + halt;
+            var wende = Math.Clamp((u - los) / (0.95 - los), 0, 1);
+            return new(Math.CopySign(sichtbar + (bogen - sichtbar) * erkennen, winkel),
+                wende, erkennen * (1 - S(wende)));
+        }
+    }
+
     // Der Holzeimer läuft dem Griff am Rand voraus. Eine freie Lücke vor
     // der Entnahme nutzen, ohne dem vorigen Schöpfer den Eimer zu entziehen.
     internal readonly record struct Brunnenhub(float Hoehe, float Auszug, float Kippen, float Wasser)
@@ -147,14 +187,19 @@ internal sealed class Loeschablauf
             // Bis zur Schachtsohle und wieder über den Steinrand heben.
             // Bei kurzer Folge bleibt der Zeitpunkt des Ausgießens gleich.
             var hub = (anteil + vor) / (0.40 + vor);
-            var tiefe = Math.Clamp(hub / 0.44, 0, 1);
-            var hoch = Math.Clamp((hub - 0.49) / 0.51, 0, 1);
-            var unten = tiefe * tiefe * (3 - 2 * tiefe);
-            var oben = hoch * hoch * (3 - 2 * hoch);
-            return new((float)(-0.76 * (unten - oben) + 0.18 * (oben - S(0.91, 1))),
-                (float)(0.70 * (S(0.39, 0.56) - S(0.78, 0.94))),
-                (float)(1.34 * (S(0.50, 0.66) - S(0.71, 0.82))),
-                (float)(unten - S(0.54, 0.70)));
+            // Sanft anfahren und bremsen, dazwischen nahezu gleichmäßig kurbeln.
+            static double Kurve(double x)
+            {
+                x = Math.Clamp(x, 0, 1);
+                return x < 0.2 ? x * x / 0.32 : x > 0.8 ? 1 - (1 - x) * (1 - x) / 0.32 : (x - 0.1) / 0.8;
+            }
+            var unten = Kurve(hub / 0.44);
+            var oben = Kurve((hub - 0.49) / 0.51);
+            const double tiefe = 1.25 * Math.Tau * 0.123;
+            return new((float)(-tiefe * (unten - oben) + 0.18 * (oben - S(0.94, 1))),
+                (float)(0.78 * (S(0.405, 0.54) - S(0.765, 0.935))),
+                (float)(1.48 * (S(0.49, 0.65) - S(0.71, 0.81))),
+                (float)(S(-vor + (0.40 + vor) * 0.36, -vor + (0.40 + vor) * 0.44) - S(0.54, 0.70)));
         }
     }
 

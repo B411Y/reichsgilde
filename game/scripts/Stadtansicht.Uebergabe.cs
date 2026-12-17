@@ -67,9 +67,11 @@ public partial class Stadtansicht
                 case Fuellen:
                     var ziel = Schoepfen(k, u, out wasser);
                     var quelle = Flach(k.Rand - h.Platz).Normalized();
-                    var wenden = S(0, 0.28f) - S(0.69f, 0.95f);
+                    var weiter = a.Reihe == 1 ? S(0.72f, 0.98f) : h.Anbieten;
+                    var wenden = S(0, 0.28f) * (1 - weiter);
                     blick = blick.Slerp(Blickbasis(quelle), wenden);
-                    griff = hoch.Lerp(ziel, S(0, 0.28f)).Lerp(ab, S(0.70f, 0.95f));
+                    griff = hoch.Lerp(ziel, S(0, 0.28f))
+                        .Lerp(Tragegriff(h), S(0.70f, 0.86f)).Lerp(ab, weiter);
                     break;
                 case Schuetten:
                     var schwung = S(0.19f, 0.56f) - S(0.74f, 0.97f);
@@ -84,7 +86,7 @@ public partial class Stadtansicht
                     var pause = Mathf.Clamp((dauer / (float)a.Weitergabe - 1) * 0.36f, 0, 0.22f);
                     var v = S(0.12f + 0.06f * h.Schwung + pause, 0.86f);
                     var tragen = Tragegriff(h) + Vector3.Up * 0.045f;
-                    griff = an.Lerp(tragen, S(0.12f, 0.38f)).Lerp(ab, Mathf.SmoothStep(0.58f, 1, v));
+                    griff = an.Lerp(tragen, S(0.12f, 0.38f)).Lerp(ab, h.Anbieten);
                     kippen = 0.035f * Mathf.Sin(Mathf.Tau * v);
                     break;
                 case Rueckweg:
@@ -99,7 +101,7 @@ public partial class Stadtansicht
             if (i < a.Fest)
             {
                 if (i > 0) blick = Blickbasis(k.Leute[i - 1].Blick + h.Blick).Slerp(blick, S(0.10f, 0.42f));
-                if (i < a.Schuetter) blick = blick.Slerp(Blickbasis(k.Leute[i + 1].Blick + h.Blick), S(0.58f, 0.90f));
+                if (i < a.Schuetter) blick = blick.Slerp(Blickbasis(k.Leute[i + 1].Blick + h.Blick), h.Anbieten);
             }
             (eimer.Griff, eimer.Blick, eimer.Kippen, eimer.Wasser) = (griff, blick, kippen, wasser);
             var mass = blick.X * 0.07f;

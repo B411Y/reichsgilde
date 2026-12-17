@@ -26,7 +26,8 @@ public partial class Stadtansicht
             uniform sampler2DArray orm : filter_linear_mipmap_anisotropic, repeat_enable;
             uniform bool winter = false;
             // Maße beider Netze aus tools/modelle/ziehbrunnen.py. Der Knoten
-            // und der Henkel bleiben über der Kippachse. Nur der Kübel kippt.
+            // bleibt an der Welle hängen, wenn der Knecht den Bügel abnimmt.
+            // Das Hanfseil liegt im Texturband unter dem Eisen des Henkels.
             instance uniform vec4 hub = vec4(0.0);
             instance uniform float kurbel = 0.0;
             void vertex() {
@@ -41,6 +42,7 @@ public partial class Stadtansicht
                 if (eimer || welle) {
                     bool henkel = eimer && VERTEX.y > 1.119 && VERTEX.y < 1.33
                         && abs(VERTEX.z - 0.116) < 0.018 && UV.y > 0.95;
+                    bool knoten = eimer && VERTEX.y > 1.29 && UV.y < 0.95;
                     float winkel = welle ? kurbel : (henkel || VERTEX.y > 1.29 ? 0.0 : hub.z);
                     float c = cos(winkel);
                     float s = sin(winkel);
@@ -51,7 +53,7 @@ public partial class Stadtansicht
                         VERTEX.xz = vec2(0.0, 0.116) + (VERTEX.xz - vec2(0.0, 0.116)) * (0.90 + 0.10 * hub.w);
                     }
                     VERTEX.yz = punkt + drehen * (VERTEX.yz - punkt);
-                    if (eimer) VERTEX.yz += hub.xy;
+                    if (eimer) VERTEX.yz += vec2(hub.x, knoten ? 0.0 : hub.y);
                     NORMAL.yz = drehen * NORMAL.yz;
                     TANGENT.yz = drehen * TANGENT.yz;
                     BINORMAL.yz = drehen * BINORMAL.yz;

@@ -97,7 +97,9 @@ public partial class Stadtansicht
             var meter = Gassennetz.Laenge(hin);
             var leer = Gassennetz.Laenge(rueck);
             var takt = (float)a.Plan.LieferabstandSekunden;
-            var anzahl = hin != rueck && takt >= 12 && meter > 7 ? 2 : 1;
+            // Zwischen zwei Entnahmen braucht der Knecht Zeit für den
+            // Rückweg zur Kurbel, den nächsten Hub und den Weg zum Rand.
+            var anzahl = Math.Clamp(Mathf.FloorToInt(takt / 6.1f) - 1, 0, hin != rueck && meter > 7 ? 2 : 1);
             for (int j = 0; j < anzahl; j++)
             {
                 var z = Streuung(237 + j, a.Plan.Start);
@@ -106,7 +108,7 @@ public partial class Stadtansicht
                 // Wegen erst in einer späteren freien Lücke zurückkommen.
                 var dauer = 4.5f + meter / tempo + leer / (tempo + 0.32f);
                 var periode = Mathf.Ceil(dauer / takt) * takt;
-                var start = -(float)a.Vorlauf + 2.42f + j * 0.39f * takt + (z >> 8) % 70 / 100f;
+                var start = -(float)a.Vorlauf + (j + 1) * takt / (anzahl + 1);
                 var strahl = new Wasserspritzer { Name = $"Einzelwurf_{j}", Visible = false };
                 k.Wurzel.AddChild(strahl);
                 Einsetzen(new Nebenrolle { Hin = hin, Zurueck = rueck, HinwegMeter = meter, RueckwegMeter = leer,

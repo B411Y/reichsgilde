@@ -1,6 +1,6 @@
 # Architektur – wie Reichsgilde aufgebaut ist
 
-**Feste Brunnen** · Der Katalog führt den Ziehbrunnen als Sonderbau. Die Stadtansicht setzt ihn außerdem als Kind jedes Marktplatzes ein. [Modell und Detailstufen](architektur/modelle.md) · [Kartenregel](LEVELDESIGN.md) · [Markt und Bewegung](architektur/stadtplan.md)
+**Feste Brunnen** · Der Katalog führt den Ziehbrunnen als Sonderbau. Die Stadtansicht setzt ihn außerdem als Kind jedes Marktplatzes ein. Beim Löschen liest die Ansicht die Lieferzeiten aus dem Kern. `Loeschablauf.Suchblick` steuert den Blick vor der Übergabe. `Stadtansicht.Schoepfen.cs` setzt Kurbel, Seil, Hände und beide Füllstände nach demselben Hub. Die Schritte zum Brunnenrand und die Drehungen der Reihe nutzen dieselben Fußziele. [Modell und Detailstufen](architektur/modelle.md) · [Kartenregel](LEVELDESIGN.md) · [Markt und Bewegung](architektur/stadtplan.md)
 
 Dieses Dokument erklärt die Grundidee hinter dem Code. Es wächst mit dem Projekt. Was das Spiel kann, steht im [Spielbuch](spielbuch/README.md); Projektstruktur, Tests und Export in [ENTWICKLUNG.md](ENTWICKLUNG.md).
 

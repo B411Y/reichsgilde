@@ -54,7 +54,7 @@ public partial class Stadtansicht
     // Die beiden Marken gehören demselben Bügel, auch während der Übergabe.
     // Zuerst Clips und Schultern auswerten, danach die erreichbare Bügelmitte
     // bestimmen. Zuletzt beide Arme und den Eimer mit genau dieser Mitte zeichnen.
-    private readonly record struct Handziel(Eimerhaltung Haltung, Vector3 Versatz, float Gewicht = 1, float Stuetze = 0, bool Kurbel = false)
+    private readonly record struct Handziel(Eimerhaltung Haltung, Vector3 Versatz, float Gewicht = 1, float Stuetze = 0, bool Kurbel = false, bool Brunnen = false)
     {
         public Vector3 Ort => Haltung.Griff + Versatz;
     }
@@ -190,6 +190,9 @@ public partial class Stadtansicht
             var blick = ziel.Haltung.Blick;
             var x = blick.X;
             if (!ziel.Kurbel && x.Dot(Person.Knoten.Basis.X) < 0) x = -x;
+            // Die Stützhand von der Seite unter den Boden schieben.
+            // Von vorn würde der Ärmel beim Kippen in die Öffnung ragen.
+            if (ziel.Brunnen && Stuetzt) x = -blick.Z;
             var vor = x.Cross(Vector3.Up);
             var senken = Mathf.Clamp((_o.Origin.Y - ziel.Ort.Y) * 1.15f, -0.45f, 1.3f);
             // An der Kurbel zeigt die Faust entlang des Griffs. Beim
@@ -203,7 +206,7 @@ public partial class Stadtansicht
             Raum = new(Meter(_o.Origin - _versatz) + marke, radius);
             // Die Kurbel hat einen festen Radius. Hier folgt die Hand
             // der Mechanik, während ein getragener Bügel den Händen folgt.
-            if (!ziel.Kurbel) ziel.Haltung.Anlegen(this);
+            if (!ziel.Kurbel && !ziel.Brunnen) ziel.Haltung.Anlegen(this);
             fingergewicht *= 1 - ziel.Stuetze;
             if (fingergewicht <= 0) return;
             foreach (var (index, rotation) in _finger)
@@ -216,6 +219,8 @@ public partial class Stadtansicht
             var s = Meter(_o.Origin);
             var ziel = s + (griff - Raum.Mitte);
             var pol = Person.Knoten.Basis * new Vector3(_seite, -1.3f, -0.5f);
+            if (Stuetzt && Person.Links is { Brunnen: true } boden)
+                pol = -boden.Haltung.Blick.X - Vector3.Up * 0.75f;
             var pose = Griffgeometrie.Loesen(s, Meter(_u.Origin), Meter(_h.Origin), ziel, Meter(pol),
                 Kettendrehung(_ort.Basis * _sk.GetBoneGlobalPose(_eltern).Basis), Kettendrehung(_o.Basis), Kettendrehung(_u.Basis), _faust);
             // Nur lokale Einheitsquaternionen schreiben. Die interpolierten
@@ -303,6 +308,13 @@ public partial class Stadtansicht
             var links = h.FussLinks * _standL!.Value;
             var rechts = h.FussRechts * _standR!.Value;
             var versatz = Flach((links.Origin + rechts.Origin) / 2 - h.Knoten.Position) * 0.38f;
+            // Beim Griff in den Schacht verlagert der Knecht sein Gewicht
+            // über die Zehen. Die Sohlen bleiben auf denselben Pflastersteinen.
+            if (h.Rechts is { Brunnen: true } hand)
+            {
+                var zumHenkel = Flach(hand.Ort - h.Knoten.Position);
+                versatz += zumHenkel.Normalized() * (0.105f * hand.Gewicht * Mathf.SmoothStep(0.39f, 0.82f, zumHenkel.Length()));
+            }
             var tiefe = 0.025f * mass * h.Aufmerksamkeit;
             // So weit in die Knie gehen, dass auch das gestreckte Bein reicht.
             // Gemessene Knochenlängen halten die Sohlen bei kleinen Völkern am Boden.
@@ -359,8 +371,16 @@ public partial class Stadtansicht
                 }
             }
             if (_kopf < 0 || h.Aufmerksamkeit <= 0) return;
+            var wirbel = h.Wirbel ??= sk.FindBone("Spine");
+            if (h.Kopfwendung != 0 && wirbel >= 0)
+            {
+                var oben = (ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(wirbel)).Basis).Orthonormalized();
+                var drehen = new Quaternion((oben.Inverse() * Vector3.Up).Normalized(), 0.36f * h.Kopfwendung);
+                sk.SetBonePoseRotation(wirbel, (drehen * sk.GetBonePoseRotation(wirbel)).Normalized());
+            }
             var rahmen = (ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(_kopf)).Basis).Orthonormalized();
-            var nicken = new Quaternion(blick.X, 0.14f * h.Aufmerksamkeit);
+            var nicken = new Quaternion(Vector3.Up, 0.64f * h.Kopfwendung)
+                * new Quaternion(blick.X, 0.14f * h.Aufmerksamkeit - 0.21f * h.Blickkontakt);
             var lokal = rahmen.GetRotationQuaternion();
             sk.SetBonePoseRotation(_kopf, (lokal.Inverse() * nicken * lokal * sk.GetBonePoseRotation(_kopf)).Normalized());
         }
@@ -407,7 +427,9 @@ public partial class Stadtansicht
                 var zumGriff = Flach(griff - h.Knoten.Position);
                 var reichweite = Mathf.Max(0, zumGriff.Length() - h.Hoehe * 0.38f);
                 var rad = Mathf.Min(1.38f, 0.10f + ab * 1.35f + reichweite * 1.05f) * gewichtung;
-                if (ziel.Kurbel) rad = 0.045f + 0.14f * Mathf.SmoothStep(0, 0.62f, h.Knoten.Position.Y + 2.01f - griff.Y);
+                if (ziel.Brunnen)
+                    rad = Mathf.Clamp((zumGriff.Length() - 0.42f) * 1.65f, 0.15f, 0.99f) * gewichtung;
+                if (ziel.Kurbel) rad = (0.045f + 0.14f * Mathf.SmoothStep(0, 0.62f, h.Knoten.Position.Y + 2.01f - griff.Y)) * gewichtung;
                 var seite = Vector3.Up.Cross(zumGriff).Normalized();
                 if (seite.IsZeroApprox()) seite = h.Knoten.Basis.X;
                 var eltern = Kettendrehung(ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(index)).Basis);
@@ -419,8 +441,19 @@ public partial class Stadtansicht
         var gewicht = stufe.Faust ? 0 : stufe.Gewicht;
         if (h.Rechts is { } rechts)
             (h.ArmRechts ??= new Kettenarm(h, sk, false, Faustpose(h.Figur))).Vorbereiten(ort, rechts, gewicht);
-        if (h.Links is { } links)
-            (h.ArmLinks ??= new Kettenarm(h, sk, true, Faustpose(h.Figur), links.Kurbel)).Vorbereiten(ort, links, gewicht);
-        if (ziel.Kurbel) h.ArmLinks!.Stellen(Meter(ziel.Ort), probe);
+        if (h.Links is { Kurbel: true } knauf)
+        {
+            // Der dicke Kurbelgriff braucht eine weiter geöffnete Faust als der Bügel.
+            h.Kurbelarm ??= new Kettenarm(h, sk, true, Faustpose(h.Figur), true);
+            h.Kurbelarm.Vorbereiten(ort, knauf, gewicht);
+            h.Kurbelarm.Stellen(Meter(knauf.Ort), probe);
+        }
+        else if (h.Links is { } links)
+            (h.ArmLinks ??= new Kettenarm(h, sk, true, Faustpose(h.Figur))).Vorbereiten(ort, links, gewicht);
+        if (ziel.Brunnen)
+        {
+            h.ArmRechts!.Stellen(Meter(ziel.Haltung.Griff), probe);
+            if (h.Links.HasValue) h.ArmLinks!.Stellen(Meter(ziel.Haltung.Griff), probe);
+        }
     }
 }
