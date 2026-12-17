@@ -65,7 +65,7 @@ public partial class Stadtansicht
             switch (pose.Art)
             {
                 case Fuellen:
-                    var ziel = Schoepfen(k, h, u, out wasser);
+                    var ziel = Schoepfen(k, u, out wasser);
                     var quelle = Flach(k.Rand - h.Platz).Normalized();
                     var wenden = S(0, 0.28f) - S(0.69f, 0.95f);
                     blick = blick.Slerp(Blickbasis(quelle), wenden);

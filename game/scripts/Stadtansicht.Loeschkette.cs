@@ -53,6 +53,7 @@ public partial class Stadtansicht
         public Griffprobe? Probe;
         public readonly List<double>? Griffzeiten = ProbeAktiv && Wasserarten.Startoption("messung") != null ? new() : null;
         public MeshInstance3D? Brunnen;
+        public Helfer? Knecht;
         public Vector3 Quelle, Rand, Ziel;
         public float Weglaenge;
         public double LetzteZeit = double.NaN;
@@ -132,6 +133,7 @@ public partial class Stadtansicht
             for (int i = 1; i < a.Fest; i++)
                 GD.Print($"[abholen] {i} Platz {k.Leute[i].Platz}, Griff {k.Leute[i].Annahme}, Weg {k.Leute[i].Platz.DistanceTo(k.Leute[i].Annahme):0.00} m");
         UmstehendeEinsetzen(k);
+        BrunnenknechtEinsetzen(k);
         GD.Print($"[blitz] Kette {plan.BrandId}@{plan.Start} {plan.Phase}, {plan.Quelle.Art} {plan.Quelle.Kennung} {k.Quelle}, " +
             $"Kopf {k.Leute[0].Platz}, Schütter {stand}, {a.Fest} feste Helfer + {plan.Traeger} Leergutläufer, " +
             $"{k.Leute.Count(h => h.Passant != null)} Passanten, Nachschub alle {plan.LieferabstandSekunden:0.00} s");
@@ -279,6 +281,11 @@ public partial class Stadtansicht
         for (int i = 0; i < k.Leute.Length; i++)
         {
             var h = k.Leute[i];
+            if (h == k.Knecht)
+            {
+                Kurbeln(k, h, t);
+                continue;
+            }
             if (h.Nebenrolle is { } rolle)
             {
                 if (IsInstanceValid(h.Knoten) && !h.Knoten.IsQueuedForDeletion()) NebenfigurStellen(k, h, rolle, t, dt);
@@ -435,7 +442,7 @@ public partial class Stadtansicht
         if (aktiv)
         {
             foreach (var h in k.Leute)
-                if (h.Greift) Kettengriff(h, stadt);
+                if (h.Greift) Kettengriff(h, stadt, k.Probe);
             foreach (var h in k.Leute)
                 if (h.Eimer.Erste != null) h.Eimer.Anpassen(k);
         }

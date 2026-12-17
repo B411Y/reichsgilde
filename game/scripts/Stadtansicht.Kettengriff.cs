@@ -54,7 +54,7 @@ public partial class Stadtansicht
     // Die beiden Marken gehören demselben Bügel, auch während der Übergabe.
     // Zuerst Clips und Schultern auswerten, danach die erreichbare Bügelmitte
     // bestimmen. Zuletzt beide Arme und den Eimer mit genau dieser Mitte zeichnen.
-    private readonly record struct Handziel(Eimerhaltung Haltung, Vector3 Versatz, float Gewicht = 1, float Stuetze = 0)
+    private readonly record struct Handziel(Eimerhaltung Haltung, Vector3 Versatz, float Gewicht = 1, float Stuetze = 0, bool Kurbel = false)
     {
         public Vector3 Ort => Haltung.Griff + Versatz;
     }
@@ -132,7 +132,7 @@ public partial class Stadtansicht
         public bool Stuetzt;
         public float Gewicht;
 
-        public Kettenarm(Helfer h, Skeleton3D sk, bool links, Dictionary<string, Quaternion> pose)
+        public Kettenarm(Helfer h, Skeleton3D sk, bool links, Dictionary<string, Quaternion> pose, bool kurbel = false)
         {
             Person = h;
             _sk = sk;
@@ -152,7 +152,7 @@ public partial class Stadtansicht
             var achse = Griffgeometrie.Rahmen(Meter((klein - zeige) * _seite), Meter(mitte));
             _handImGriff = Armrotation.Conjugate(achse);
             var mass = Mathf.Clamp(sk.GlobalTransform.Basis.X.Length(), 0.55f, 1.6f);
-            var radius = Eimergruppe.GriffRadius / mass + 0.008f; // bis zur Mitte des Fingers
+            var radius = (kurbel ? 0.034f : Eimergruppe.GriffRadius) / mass + 0.008f; // bis zur Mitte des Fingers
             _marke = mitte + Stadt(Armpunkt.Transform(new Armpunkt(0, -0.017f, radius), achse));
             foreach (var glied in new[] { "ThumbMetacarpal", "ThumbProximal" })
                 if (pose.TryGetValue(name + glied, out var daumen))
@@ -189,16 +189,21 @@ public partial class Stadtansicht
             _h = ort * _sk.GetBoneGlobalPose(_hand);
             var blick = ziel.Haltung.Blick;
             var x = blick.X;
-            if (x.Dot(Person.Knoten.Basis.X) < 0) x = -x;
+            if (!ziel.Kurbel && x.Dot(Person.Knoten.Basis.X) < 0) x = -x;
             var vor = x.Cross(Vector3.Up);
             var senken = Mathf.Clamp((_o.Origin.Y - ziel.Ort.Y) * 1.15f, -0.45f, 1.3f);
+            // An der Kurbel zeigt die Faust entlang des Griffs. Beim
+            // Hochgreifen das Handgelenk mit dem Unterarm aufrichten.
+            if (ziel.Kurbel) senken = Mathf.Clamp((_o.Origin.Y - ziel.Ort.Y) * 4, -2, 1);
             var griff = Griffgeometrie.Rahmen(Meter(x), Meter(vor - Vector3.Up * senken));
             if (Stuetzt) griff = Armrotation.Normalize(griff * Armrotation.CreateFromAxisAngle(Armpunkt.UnitY, Mathf.Pi * ziel.Stuetze));
             _faust = Griffgeometrie.Einheit(griff * _handImGriff);
             var marke = Armpunkt.Transform(Meter(_marke) * ort.Basis.X.Length(), _faust);
             var radius = _o.Origin.DistanceTo(_u.Origin) + _u.Origin.DistanceTo(_h.Origin) - 0.002f;
             Raum = new(Meter(_o.Origin - _versatz) + marke, radius);
-            ziel.Haltung.Anlegen(this);
+            // Die Kurbel hat einen festen Radius. Hier folgt die Hand
+            // der Mechanik, während ein getragener Bügel den Händen folgt.
+            if (!ziel.Kurbel) ziel.Haltung.Anlegen(this);
             fingergewicht *= 1 - ziel.Stuetze;
             if (fingergewicht <= 0) return;
             foreach (var (index, rotation) in _finger)
@@ -383,7 +388,7 @@ public partial class Stadtansicht
         }
     }
 
-    private void Kettengriff(Helfer h, Transform3D stadt)
+    private void Kettengriff(Helfer h, Transform3D stadt, Griffprobe? probe)
     {
         if (h.Figur.Finger is not { } stufe || (h.Rechts ?? h.Links) is not { } ziel) return;
         var sk = stufe.Skelett;
@@ -402,6 +407,7 @@ public partial class Stadtansicht
                 var zumGriff = Flach(griff - h.Knoten.Position);
                 var reichweite = Mathf.Max(0, zumGriff.Length() - h.Hoehe * 0.38f);
                 var rad = Mathf.Min(1.38f, 0.10f + ab * 1.35f + reichweite * 1.05f) * gewichtung;
+                if (ziel.Kurbel) rad = 0.045f + 0.14f * Mathf.SmoothStep(0, 0.62f, h.Knoten.Position.Y + 2.01f - griff.Y);
                 var seite = Vector3.Up.Cross(zumGriff).Normalized();
                 if (seite.IsZeroApprox()) seite = h.Knoten.Basis.X;
                 var eltern = Kettendrehung(ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(index)).Basis);
@@ -414,6 +420,7 @@ public partial class Stadtansicht
         if (h.Rechts is { } rechts)
             (h.ArmRechts ??= new Kettenarm(h, sk, false, Faustpose(h.Figur))).Vorbereiten(ort, rechts, gewicht);
         if (h.Links is { } links)
-            (h.ArmLinks ??= new Kettenarm(h, sk, true, Faustpose(h.Figur))).Vorbereiten(ort, links, gewicht);
+            (h.ArmLinks ??= new Kettenarm(h, sk, true, Faustpose(h.Figur), links.Kurbel)).Vorbereiten(ort, links, gewicht);
+        if (ziel.Kurbel) h.ArmLinks!.Stellen(Meter(ziel.Ort), probe);
     }
 }

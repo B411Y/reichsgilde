@@ -251,7 +251,7 @@ public partial class Stadtansicht
             return;
         }
 
-        const float fuellen = 1.85f, werfen = 1.65f;
+        const float fuellen = EinzelFuellen, werfen = 1.65f;
         var voll = r.HinwegMeter / r.Tempo;
         var leer = r.RueckwegMeter / (r.Tempo + 0.32f);
         var ausguss = fuellen + voll;
@@ -319,7 +319,7 @@ public partial class Stadtansicht
         var stuetze = 0f;
         if (h.Pose.Art == Fuellen)
         {
-            var ziel = Schoepfen(k, h, u, out e.Wasser);
+            var ziel = Schoepfen(k, u, out e.Wasser);
             e.Griff = e.Griff.Lerp(ziel, S(0, 0.31f) - S(0.74f, 1));
         }
         if (h.Pose.Art == Schuetten)

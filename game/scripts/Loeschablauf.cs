@@ -130,5 +130,33 @@ internal sealed class Loeschablauf
         return default;
     }
 
+    // Der Holzeimer läuft dem Griff am Rand voraus. Eine freie Lücke vor
+    // der Entnahme nutzen, ohne dem vorigen Schöpfer den Eimer zu entziehen.
+    internal readonly record struct Brunnenhub(float Hoehe, float Auszug, float Kippen, float Wasser)
+    {
+        public double Seilweg => Math.Sqrt((0.376 - Hoehe) * (0.376 - Hoehe) + Auszug * Auszug) - 0.376;
+        public float Winkel => (float)(Seilweg / 0.123); // Radius der Hanfwicklung in Metern
+
+        public static Brunnenhub Bei(double anteil, double vor)
+        {
+            double S(double von, double bis)
+            {
+                var x = Math.Clamp((anteil - von) / (bis - von), 0, 1);
+                return x * x * (3 - 2 * x);
+            }
+            // Bis zur Schachtsohle und wieder über den Steinrand heben.
+            // Bei kurzer Folge bleibt der Zeitpunkt des Ausgießens gleich.
+            var hub = (anteil + vor) / (0.40 + vor);
+            var tiefe = Math.Clamp(hub / 0.44, 0, 1);
+            var hoch = Math.Clamp((hub - 0.49) / 0.51, 0, 1);
+            var unten = tiefe * tiefe * (3 - 2 * tiefe);
+            var oben = hoch * hoch * (3 - 2 * hoch);
+            return new((float)(-0.76 * (unten - oben) + 0.18 * (oben - S(0.91, 1))),
+                (float)(0.70 * (S(0.39, 0.56) - S(0.78, 0.94))),
+                (float)(1.34 * (S(0.50, 0.66) - S(0.71, 0.82))),
+                (float)(unten - S(0.54, 0.70)));
+        }
+    }
+
     public static bool Fern(float zoom, bool ego) => !ego && zoom >= 50;
 }
