@@ -652,11 +652,11 @@ vec4 weg(vec3 p3, vec3 n, vec3 dpx, vec3 dpy, float kante, vec4 grund, float gr,
 			pf = mix(pf, grund.rgb * 0.85, fuge * (1.0 - smoothstep(-1.2, -0.3, e + n2 * 0.4)) * 0.6 * stadt);
 			pf *= 1.0 - 0.18 * rillen(sp, 0.2, n2 * 0.05) * stadt;
 		}
-		// Randsteine: ein Streifen von 0,3 m an der Kante, Steine von etwa 0,5 m, grauer und gröber als das Pflaster
-		float randstein = (1.0 - smoothstep(-0.32 - b, -0.32 + b, e)) * kern;
+		// e ist im Weg negativ. Nur die äußeren 32 cm tragen gröbere Steine im Farbton des Pflasters.
+		float randstein = smoothstep(-0.32 - b, -0.32 + b, e) * kern;
 		vec2 rz = p * 2.2;
 		float ton = hash(floor(rz));
-		vec3 rs = vec3(dot(ps.fh.rgb, vec3(0.33))) * mix(0.72, 0.95, ton) * vec3(1.0, 0.99, 0.96);
+		vec3 rs = ps.fh.rgb * mix(0.72, 0.95, ton);
 		float rfuge = 1.0 - smoothstep(0.0, 0.05, min(min(fract(rz.x), 1.0 - fract(rz.x)), min(fract(rz.y), 1.0 - fract(rz.y))));
 		rs = mix(rs, rs * 0.55, rfuge * 0.7);
 		float fugenrinne = 1.0 - smoothstep(0.0, 0.05, abs(e + 0.32));
