@@ -176,6 +176,8 @@ public sealed class BlitzSprungDaten
 /// <summary>Abstände in Metern, Geschwindigkeiten in Metern je Sekunde. Aufbau und Abbau in Spielminuten.</summary>
 public sealed record EimerketteDaten
 {
+    // Teil 1 hat bereits eine Eimerkette. Auch beim erneuten Speichern bleibt der Alarm dort ausgespart.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Alarmdaten? Alarm { get; init; }
     public int AufbauMinuten { get; init; }
     public int AbbauMinuten { get; init; }
