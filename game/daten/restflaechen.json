@@ -2,6 +2,22 @@
   "version": 1,
   "_hinweis": "Untergründe: \"untergruende\" gibt je Thema Varianten (je Variante die Bodenstempel, Felder siehe bodenstempel.json; der Stempel deckt alle Felder der Restfläche, die Variante wählt der feste Würfel; Randgestrüpp bleibt Wiese). Rezepte der Restflächen-Füllung (nur Darstellung, Stadtansicht.Restflaechen.cs). Maße in Metern im Kasten: x entlang der langen Seite, z quer, Mitte = 0; ein Feld = 2 m. Formate: 1x1 2x2 m, 1x2 4x2, 2x2 4x4, 1x3 6x2, 1x4 8x2, 1x5 10x2, 2x3 6x4, 3x3 6x6 (Hochkant wird gedreht). Gedrehte Kästen und 180°-Wenden würfelt die Stadtansicht je Ort.",
   "modelle": {"dorf": "props/props_dorf", "ding": "props/props_gegenstaende", "boden": "natur/natur_boden", "kitboden": "natur/natur_kit_boden", "busch": "natur/natur_buesche", "holz": "natur/natur_holz", "stein": "natur/natur_steine", "kitstein": "natur/natur_kit_steine", "baum": "natur/natur_original_baeume", "kirchhof": "props/fuellung_kirchhof", "holzplatz": "props/fuellung_holzplatz", "heuschober": "props/fuellung_heuschober", "bildstock": "props/fuellung_bildstock", "kit": "props/props_fuellung_kit", "tiere": "props/fuellung_tiere", "hof": "props/fuellung_hof", "hof2": "props/fuellung_hof2", "pferch": "props/fuellung_pferch", "wasser": "props/fuellung_wasserstelle", "steinmetz": "props/fuellung_steinmetz", "taube": "props/fuellung_taube"},
+  "ortsrezepte": {
+    "koeln": [
+      {"flaeche": "R1", "kasten": [-10, 30, 4, 1], "teile": [{"m": "props/fuellung_stadt_tuchspannrahmen", "k": "stadt_tuchspannrahmen_0", "x": -1.91, "z": 0.35, "dreh": 0, "schatten": true, "gross": true}, {"m": "props/fuellung_stadt_reisigbesen", "k": "stadt_reisigbesen_0", "x": 2.39, "z": 0.12, "dreh": -13, "schatten": true, "gross": true}]},
+      {"flaeche": "R2", "kasten": [1, -29, 2, 3], "teile": [{"m": "props/fuellung_stadt_kuppelbackofen", "k": "stadt_kuppelbackofen_0", "x": 0.41, "z": 1.49, "dreh": 0, "schatten": true, "gross": true}]},
+      {"flaeche": "R3", "kasten": [3, 30, 3, 2], "teile": [{"m": "props/fuellung_stadt_totenbahre", "k": "stadt_totenbahre_0", "x": -1.27, "z": 1.04, "dreh": 0, "schatten": true, "gross": false}]},
+      {"flaeche": "R3", "kasten": [6, 30, 4, 1], "teile": [{"m": "props/fuellung_stadt_garnstaender", "k": "stadt_garnstaender_0", "x": 2.13, "z": 0.14, "dreh": 0, "schatten": true, "gross": true}]},
+      {"flaeche": "R4", "kasten": [20, 6, 5, 1], "teile": [{"m": "props/fuellung_stadt_fischernetz", "k": "stadt_fischernetz_0", "x": -2.61, "z": 0.08, "dreh": 0, "schatten": true, "gross": true}, {"m": "props/fuellung_stadt_stockanker", "k": "stadt_stockanker_0", "x": 2.98, "z": 0, "dreh": 9, "schatten": true, "gross": true}]},
+      {"flaeche": "R5", "kasten": [20, 23, 2, 1], "teile": [{"m": "props/fuellung_stadt_fischbank", "k": "stadt_fischbank_0", "x": 0.79, "z": -0.08, "dreh": -5, "schatten": true, "gross": false}]},
+      {"flaeche": "R5", "kasten": [20, 24, 1, 1], "teile": [{"m": "props/fuellung_stadt_weidenreusen", "k": "stadt_weidenreusen_0", "x": 0, "z": 0, "dreh": -6, "schatten": true, "gross": false}]},
+      {"flaeche": "R6", "kasten": [-41, 11, 3, 1], "teile": [{"m": "props/fuellung_stadt_gerberrahmen", "k": "stadt_gerberrahmen_0", "x": 1.41, "z": 0.03, "dreh": 0, "schatten": true, "gross": true}]},
+      {"flaeche": "R7", "kasten": [-27, 18, 1, 1], "teile": [{"m": "props/fuellung_stadt_toepferauslage", "k": "stadt_toepferauslage_0", "x": 0, "z": 0, "dreh": -4, "schatten": true, "gross": false}]},
+      {"flaeche": "R15", "kasten": [-10, 91, 1, 3], "teile": [{"m": "props/fuellung_stadt_anbindebalken", "k": "stadt_anbindebalken_0", "x": 0, "z": -1.07, "dreh": 90, "schatten": true, "gross": true}]},
+      {"flaeche": "R16", "kasten": [-9, 75, 1, 1], "teile": [{"m": "props/fuellung_stadt_setzschild", "k": "stadt_setzschild_0", "x": -0.16, "z": 0.06, "dreh": -27, "schatten": true, "gross": true}]},
+      {"flaeche": "R17", "kasten": [-4, 102, 1, 2], "teile": [{"m": "props/fuellung_stadt_beschlagstand", "k": "stadt_beschlagstand_0", "x": 0, "z": 0, "dreh": 90, "schatten": true, "gross": true}]}
+    ]
+  },
   "nachbarn": {
     "wohnen": {"garten": 56, "werkhof": 8, "randgestruepp": 16, "bildstock": 8, "heuschober": 6, "holzplatz": 6, "hof": 10, "pferch": 8, "wasserstelle": 8},
     "werkstatt": {"werkhof": 40, "garten": 8, "randgestruepp": 17, "holzplatz": 20, "heuschober": 10, "bildstock": 5, "hof": 22, "pferch": 14, "wasserstelle": 6},
