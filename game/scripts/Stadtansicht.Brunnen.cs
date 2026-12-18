@@ -28,32 +28,31 @@ public partial class Stadtansicht
             // Maße beider Netze aus tools/modelle/ziehbrunnen.py. Der Knoten
             // bleibt an der Welle hängen, wenn der Knecht den Bügel abnimmt.
             // Das Hanfseil liegt im Texturband unter dem Eisen des Henkels.
-            instance uniform vec4 hub = vec4(0.0);
+            instance uniform vec2 hub = vec2(0.0);
             instance uniform float kurbel = 0.0;
             void vertex() {
                 vec2 achse = vec2(1.682, 0.0);
-                vec2 mitte = vec2(1.13, 0.116);
                 bool eimer = VERTEX.y > 0.80 && VERTEX.y < 1.37 && length(VERTEX.xz - vec2(0.0, 0.116)) < 0.21;
                 // Oberes Seilende liegt tangential auf der Wicklung, das
                 // untere Ende gehört zum Knoten. Dazwischen spannt das Netz.
                 bool seil = abs(VERTEX.y - 1.69) < 0.003 && abs(VERTEX.x) < 0.04 && VERTEX.z > 0.095;
                 bool welle = !seil && ((abs(VERTEX.x) > 0.895 && length(VERTEX.yz - achse) < 0.42)
                     || (abs(VERTEX.x) < 0.56 && length(VERTEX.yz - achse) < 0.14));
-                if (eimer || welle) {
-                    bool henkel = eimer && VERTEX.y > 1.119 && VERTEX.y < 1.33
-                        && abs(VERTEX.z - 0.116) < 0.018 && UV.y > 0.95;
-                    bool knoten = eimer && VERTEX.y > 1.29 && UV.y < 0.95;
-                    float winkel = welle ? kurbel : (henkel || VERTEX.y > 1.29 ? 0.0 : hub.z);
-                    float c = cos(winkel);
-                    float s = sin(winkel);
-                    mat2 drehen = mat2(vec2(c, s), vec2(-s, c));
-                    vec2 punkt = welle ? achse : mitte;
-                    if (eimer && COLOR.a < 0.5) {
-                        VERTEX.y -= 0.24 * (1.0 - hub.w);
-                        VERTEX.xz = vec2(0.0, 0.116) + (VERTEX.xz - vec2(0.0, 0.116)) * (0.90 + 0.10 * hub.w);
+                if (eimer) {
+                    bool knoten = VERTEX.y > 1.29 && UV.y < 0.95;
+                    // Während des Einsatzes zeichnet die Kette den beweglichen
+                    // Eimer von der Schachtsohle bis zum Haus mit demselben Netz.
+                    if (knoten) VERTEX.y += hub.x;
+                    else if (hub.y > 0.5) VERTEX = vec3(0.0);
+                    else if (COLOR.a < 0.5) {
+                        VERTEX.y -= 0.24;
+                        VERTEX.xz = vec2(0.0, 0.116) + (VERTEX.xz - vec2(0.0, 0.116)) * 0.90;
                     }
-                    VERTEX.yz = punkt + drehen * (VERTEX.yz - punkt);
-                    if (eimer) VERTEX.yz += vec2(hub.x, knoten ? 0.0 : hub.y);
+                } else if (welle) {
+                    float c = cos(kurbel);
+                    float s = sin(kurbel);
+                    mat2 drehen = mat2(vec2(c, s), vec2(-s, c));
+                    VERTEX.yz = achse + drehen * (VERTEX.yz - achse);
                     NORMAL.yz = drehen * NORMAL.yz;
                     TANGENT.yz = drehen * TANGENT.yz;
                     BINORMAL.yz = drehen * BINORMAL.yz;

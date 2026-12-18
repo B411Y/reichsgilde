@@ -170,24 +170,18 @@ internal sealed class Loeschablauf
         }
     }
 
-    // Der Holzeimer läuft dem Griff am Rand voraus. Eine freie Lücke vor
-    // der Entnahme nutzen, ohne dem vorigen Schöpfer den Eimer zu entziehen.
-    internal readonly record struct Brunnenhub(float Hoehe, float Auszug, float Kippen, float Wasser)
+    // Die Welle bewegt nur das lotrechte Seil. Nach dem Abhängen folgt
+    // derselbe Eimer dem Henkel bis zur ersten Hand der Reihe.
+    internal readonly record struct Brunnenhub(float Hoehe, float Wasser)
     {
-        public double Seilweg => Math.Sqrt((0.376 - Hoehe) * (0.376 - Hoehe) + Auszug * Auszug) - 0.376;
-        public float Winkel => (float)(Seilweg / 0.123); // Radius der Hanfwicklung in Metern
+        public const double Kurbelzeit = 6.15;
+        public const double WechselEnde = 1.24;
+        public const double Nehmen = 0.68;
+        public const double Radius = 0.123;
+        public float Winkel => (float)(-Hoehe / Radius);
 
-        public static Brunnenhub Bei(double anteil, double vor)
+        public static Brunnenhub Bei(double hub, bool folge)
         {
-            double S(double von, double bis)
-            {
-                var x = Math.Clamp((anteil - von) / (bis - von), 0, 1);
-                return x * x * (3 - 2 * x);
-            }
-            // Bis zur Schachtsohle und wieder über den Steinrand heben.
-            // Bei kurzer Folge bleibt der Zeitpunkt des Ausgießens gleich.
-            var hub = (anteil + vor) / (0.40 + vor);
-            // Sanft anfahren und bremsen, dazwischen nahezu gleichmäßig kurbeln.
             static double Kurve(double x)
             {
                 x = Math.Clamp(x, 0, 1);
@@ -195,12 +189,40 @@ internal sealed class Loeschablauf
             }
             var unten = Kurve(hub / 0.44);
             var oben = Kurve((hub - 0.49) / 0.51);
-            const double tiefe = 1.25 * Math.Tau * 0.123;
-            return new((float)(-tiefe * (unten - oben) + 0.18 * (oben - S(0.94, 1))),
-                (float)(0.78 * (S(0.405, 0.54) - S(0.765, 0.935))),
-                (float)(1.48 * (S(0.49, 0.65) - S(0.71, 0.81))),
-                (float)(S(-vor + (0.40 + vor) * 0.36, -vor + (0.40 + vor) * 0.44) - S(0.54, 0.70)));
+            const double tiefe = 2.25 * Math.Tau * Radius;
+            // Nach dem ersten Hub hängt das Leergut bereits über dem Kranz.
+            return new((float)((folge ? 0.18 * (1 - unten) : 0) - tiefe * (unten - oben) + 0.18 * oben),
+                (float)Kurve((hub - 0.36) / 0.08));
         }
+
+        // Zeit relativ zur Übernahme. Der Knecht greift jeweils zuerst
+        // am ruhenden Bügel und hebt ihn über die Öffnung des Hakens.
+        public static float Ziehen(double u) => Glatt(0.19, 0.43, u);
+        public static float Einhaengen(double u) => Glatt(Nehmen, 1.09, u);
+        public static float Anheben(double u) => 0.045f * (Glatt(0.13, 0.19, u) - Glatt(0.22, 0.38, u)
+            + Glatt(0.89, 1.04, u) - Glatt(1.09, 1.15, u));
+        public static float Halten(double u) => Glatt(0, 0.13, u) - Glatt(0.48, 0.57, u)
+            + Glatt(0.58, Nehmen, u) - Glatt(1.15, WechselEnde, u);
+        public static float Annehmen(double u) => Glatt(0.35, 0.46, u);
+
+        private static float Glatt(double a, double b, double u)
+        {
+            var x = Math.Clamp((u - a) / (b - a), 0, 1);
+            return (float)(x * x * (3 - 2 * x));
+        }
+    }
+
+    // Schon vor der ersten Rückkehr liegen genügend Eimer am Kranz.
+    // Aus dem Plan rekonstruierbar, auch nach Laden oder Vorspulen.
+    public double Rueckgabe(int j) => Abholzeit(j) + Laufzeit;
+    public double Entnahme(int j) => Uebernahme(0, j) + Brunnenhub.Nehmen * 2 * Schritt;
+    public int Vorrat(double t)
+    {
+        var takt = Plan.LieferabstandSekunden;
+        var anfang = (int)Math.Ceiling((Rueckgabe(0) + 0.6 - Entnahme(0)) / takt);
+        var genommen = Math.Max(0, 1 + LetzterSchwall(t - Entnahme(0)));
+        var zurueck = Math.Max(0, 1 + LetzterSchwall(t - Rueckgabe(0)));
+        return anfang + zurueck - genommen;
     }
 
     public static bool Fern(float zoom, bool ego) => !ego && zoom >= 50;

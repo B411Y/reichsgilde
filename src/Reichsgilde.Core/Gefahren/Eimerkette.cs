@@ -39,8 +39,17 @@ internal sealed record Loeschplan(Wasserquelle Quelle, IReadOnlyList<Kartenort> 
     internal int Traeger => Plaetze.Count == 1 ? 0 : Plaetze.Count <= Daten.PlaetzeJeReihe ? 1 :
         Math.Clamp((int)Math.Ceiling((Plaetze.Count - 1.0) / (Daten.PlaetzeJeReihe - 1)), Daten.TraegerMin, Daten.TraegerMax);
 
-    internal double Lieferabstand => Traeger == 0 ? 2 * Daten.SchwallSekunden :
-        Math.Max(1.5 * Daten.SchwallSekunden, (2 * Traegerweg / Daten.TempoLeer + Daten.UmlaufSekunden) / Traeger);
+    // Auch bei einem kurzen Rückweg muss der Knecht den Eimer wechseln
+    // und die volle Seillänge ab- und aufwickeln können.
+    internal double Lieferabstand
+    {
+        get
+        {
+            var umlauf = Traeger == 0 ? 2 * Daten.SchwallSekunden :
+                Math.Max(1.5 * Daten.SchwallSekunden, (2 * Traegerweg / Daten.TempoLeer + Daten.UmlaufSekunden) / Traeger);
+            return Quelle.Art == Wasserquellenart.Ufer ? umlauf : Math.Max(6.6, umlauf);
+        }
+    }
 
     internal int Eimer(long minuten)
     {

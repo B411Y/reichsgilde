@@ -99,7 +99,7 @@ public partial class Stadtansicht
             var takt = (float)a.Plan.LieferabstandSekunden;
             // Zwischen zwei Entnahmen braucht der Knecht Zeit für den
             // Rückweg zur Kurbel, den nächsten Hub und den Weg zum Rand.
-            var anzahl = Math.Clamp(Mathf.FloorToInt(takt / 6.1f) - 1, 0, hin != rueck && meter > 7 ? 2 : 1);
+            var anzahl = Math.Clamp(Mathf.FloorToInt(takt / 11.6f) - 1, 0, hin != rueck && meter > 7 ? 2 : 1);
             for (int j = 0; j < anzahl; j++)
             {
                 var z = Streuung(237 + j, a.Plan.Start);
@@ -237,7 +237,7 @@ public partial class Stadtansicht
     {
         h.Links = h.Rechts = null;
         h.Eimer.Erste = h.Eimer.Zweite = null;
-        h.Eimer.Lippe = null;
+        h.Eimer.Fest = 0;
         h.Greift = false;
         h.Pose = default;
         h.Gang = "Stehen";
@@ -321,6 +321,16 @@ public partial class Stadtansicht
         var stuetze = 0f;
         if (h.Pose.Art == Fuellen)
         {
+            if (k.Winde is { } winde)
+            {
+                var nehmen = S(0.57f, 0.95f);
+                e.Griff = winde.Angebot(true).Lerp(e.Griff, nehmen);
+                e.Blick = winde.Buegel.Slerp(e.Blick, nehmen);
+                e.Wasser = 1;
+                h.Rechts = new(e, e.Blick.X * (0.07f - 0.14f * S(0.57f, 0.75f)));
+                h.Links = new(e, e.Blick.X * 0.07f, S(0.75f, 0.90f));
+                return;
+            }
             var ziel = Schoepfen(k, u, out e.Wasser);
             e.Griff = e.Griff.Lerp(ziel, S(0, 0.31f) - S(0.74f, 1));
         }

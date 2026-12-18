@@ -65,6 +65,14 @@ public partial class Stadtansicht
             switch (pose.Art)
             {
                 case Fuellen:
+                    if (k.Winde is { } winde)
+                    {
+                        var abheben = S(0.57f, 0.79f);
+                        var geben = a.Reihe == 1 ? S(0.78f, 0.98f) : h.Anbieten;
+                        blick = winde.Buegel.Slerp(blick, abheben);
+                        griff = winde.Angebot(false).Lerp(Tragegriff(h), abheben).Lerp(a.Reihe == 1 ? hoch : ab, geben);
+                        break;
+                    }
                     var ziel = Schoepfen(k, u, out wasser);
                     var quelle = Flach(k.Rand - h.Platz).Normalized();
                     var weiter = a.Reihe == 1 ? S(0.72f, 0.98f) : h.Anbieten;
@@ -91,12 +99,31 @@ public partial class Stadtansicht
                     break;
                 case Rueckweg:
                     var nehmen = Mathf.SmoothStep(0, 0.25f, seit);
-                    var abstellen = 1 - Mathf.SmoothStep(0, 0.38f, noch);
-                    var unten = AufFuss(Flach(h.Knoten.Position)) + h.Knoten.Basis.Z * 0.30f + Vector3.Up * 0.43f;
-                    griff = ab.Lerp(Tragegriff(h), nehmen).Lerp(unten, abstellen);
+                    griff = ab.Lerp(Tragegriff(h), nehmen);
                     blick = Blickbasis(schuetter.Blick).Slerp(h.Knoten.Basis, nehmen);
+                    if (k.Winde is { } rueckgabe)
+                    {
+                        var stapel = rueckgabe.Ablage(a.Vorrat(a.Rueckgabe(pose.Lieferung)) - 1);
+                        var legen = 1 - Mathf.SmoothStep(0, 0.60f, noch);
+                        griff = griff.Lerp(stapel, legen);
+                        blick = blick.Slerp(rueckgabe.Buegel, legen);
+                        eimer.Fest = 1 - Mathf.SmoothStep(0, 0.18f, noch);
+                    }
+                    else
+                    {
+                        var unten = AufFuss(Flach(h.Knoten.Position)) + h.Knoten.Basis.Z * 0.30f + Vector3.Up * 0.43f;
+                        griff = griff.Lerp(unten, 1 - Mathf.SmoothStep(0, 0.38f, noch));
+                    }
                     wasser = 0;
                     break;
+            }
+            // Ohne Läufer legt der Schütter das Leergut selbst zurück.
+            if (pose.Art == Schuetten && a.Plan.Traeger == 0 && k.Winde is { } allein)
+            {
+                var legen = S(0.76f, 1);
+                griff = griff.Lerp(allein.Ablage(a.Vorrat(a.Rueckgabe(pose.Lieferung)) - 1), legen);
+                blick = blick.Slerp(allein.Buegel, legen);
+                eimer.Fest = S(0.90f, 1);
             }
             if (i < a.Fest)
             {
@@ -119,12 +146,19 @@ public partial class Stadtansicht
             var werfen = pose.Art == Schuetten;
             var rechts = 1 - (werfen ? S(0.74f, 0.87f) : S(0.54f, 0.71f));
             var links = werfen ? S(0.16f, 0.32f) : S(0.27f, 0.46f);
-            if (rechts > 0) h.Rechts = new(eimer, mass * (1 - 2 * S(0.11f, 0.27f)), rechts);
+            var brunnen = pose.Art == Fuellen && k.Winde.HasValue;
+            if (brunnen)
+            {
+                rechts = 1 - S(0.71f, 0.81f);
+                links = S(0.58f, 0.70f);
+                if (rechts > 0) h.Rechts = new(eimer, mass, rechts);
+            }
+            else if (rechts > 0) h.Rechts = new(eimer, mass * (1 - 2 * S(0.11f, 0.27f)), rechts);
             if (links > 0)
             {
                 var boden = -Vector3.Up * 0.15f - (blick * new Basis(Vector3.Right, kippen)).Y * 0.28f;
                 var stuetze = werfen ? S(0.16f, 0.32f) - S(0.74f, 0.89f) : 0;
-                var versatz = mass * (1 - 2 * S(0.71f, 0.88f));
+                var versatz = brunnen ? -mass : mass * (1 - 2 * S(0.71f, 0.88f));
                 h.Links = new(eimer, versatz.Lerp(boden, stuetze), links, stuetze);
             }
             var fenster = Mathf.Min(0.27f, dauer * 0.27f);

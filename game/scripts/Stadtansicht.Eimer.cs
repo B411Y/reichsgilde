@@ -58,10 +58,36 @@ public partial class Stadtansicht
         return flaeche.Commit();
     }
 
+    // Der Haken öffnet zum Rand. Der Henkel muss über die kurze Spitze.
+    private static MeshInstance3D Eimerhaken()
+    {
+        using var flaeche = new SurfaceTool();
+        flaeche.Begin(Mesh.PrimitiveType.Triangles);
+        Vector3[] bahn = [new(0, 0.037f, 0), new(0, 0.018f, -0.026f), new(0, -0.012f, -0.026f),
+            new(0, -0.021f, 0), new(0, -0.012f, 0.026f), new(0, 0.015f, 0.026f)];
+        for (int j = 1; j < bahn.Length; j++)
+        {
+            var achse = (bahn[j] - bahn[j - 1]).Normalized();
+            void Ecke(int n, int i)
+            {
+                var r = Vector3.Right.Rotated(achse, i * Mathf.Tau / 6);
+                flaeche.SetNormal(r);
+                flaeche.AddVertex(bahn[n] + r * 0.009f);
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                Ecke(j - 1, i); Ecke(j, i); Ecke(j, i + 1);
+                Ecke(j - 1, i); Ecke(j, i + 1); Ecke(j - 1, i + 1);
+            }
+        }
+        flaeche.SetMaterial(new StandardMaterial3D { AlbedoColor = new Color("403832"), Metallic = 0.6f });
+        return new MeshInstance3D { Name = "Seilhaken", Mesh = flaeche.Commit() };
+    }
+
     private sealed class Eimergruppe
     {
-        // Je zehn Segmente für Reihe und zwei Einzelwürfe, dazu die Entnahme.
-        private const int Wasserbaender = 32;
+        // Je zehn Segmente für Reihe und zwei Einzelwürfe.
+        private const int Wasserbaender = 30;
         public const float GriffRadius = 0.012f;
         private readonly MultiMesh _rumpf, _griff, _wasser, _strahl;
         private readonly Mesh[] _holz, _eisen;

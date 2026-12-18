@@ -54,6 +54,8 @@ public partial class Stadtansicht
         public readonly List<double>? Griffzeiten = ProbeAktiv && Wasserarten.Startoption("messung") != null ? new() : null;
         public MeshInstance3D? Brunnen;
         public Helfer? Knecht;
+        public MeshInstance3D? Haken;
+        public Brunnenlage? Winde;
         public Vector3 Quelle, Rand, Ziel;
         public float Weglaenge;
         public double LetzteZeit = double.NaN;
@@ -87,7 +89,7 @@ public partial class Stadtansicht
                 ? new((float)huette.X, 0, (float)huette.Z) : new((float)e.Ziel.X, 0, (float)e.Ziel.Z),
             Quelle = AufFuss(Stadtpunkt(plan.Quelle.Ort)),
             Brandkennung = e.Ziel.Betrieb?.Name ?? (e.Ziel.Bewohner is { } haus ? WohnhausKennung(haus) : "blitz:" + plan.BrandId),
-            Eimer = new Eimergruppe(this, wurzel, a.Anzahl + 2), Schwall = spritzer, Minute = jetzt, Phase = plan.Phase,
+            Eimer = new Eimergruppe(this, wurzel, a.Anzahl + 3 + a.Vorrat(-a.Vorlauf - 1)), Schwall = spritzer, Minute = jetzt, Phase = plan.Phase,
             ErsterSchwall = frisch ? 0 : Math.Max(0, a.LetzterSchwall(a.Sekunden(minute)) + 1)
         };
         WasserstelleFinden(k);
@@ -277,6 +279,8 @@ public partial class Stadtansicht
         k.LetzteZeit = t;
         k.Fern = Loeschablauf.Fern(_kamera.Size, _ego != null);
         k.Eimer.Beginn(k.Fern);
+        k.Winde = k.Knecht != null && k.Brunnen is { } b && IsInstanceValid(b)
+            ? new Brunnenlage(GlobalTransform.AffineInverse() * b.GlobalTransform) : null;
         var abbau = k.Phase == Loeschphase.Abbau;
         for (int i = 0; i < k.Leute.Length; i++)
         {
@@ -300,7 +304,7 @@ public partial class Stadtansicht
             h.Links = h.Rechts = null;
             h.Greift = false;
             h.Eimer.Erste = h.Eimer.Zweite = null;
-            h.Eimer.Lippe = null;
+            h.Eimer.Fest = 0;
             h.Pose = a.AmPlatz(i, t);
             h.AmOrt = true;
             var zeit = t + a.Aufbau - h.Los;
@@ -515,7 +519,7 @@ public partial class Stadtansicht
                 else
                 {
                     var nach = k.Leute[i + 1];
-                    var u = Anteil(fuellen ? an + 0.665 * dauer : zeit.Wenden, ab);
+                    var u = Anteil(fuellen ? an + (k.Knecht == null ? 0.665 : 0.55) * dauer : zeit.Wenden, ab);
                     var bereit = nach.AmOrt && IsInstanceValid(nach.Knoten) && nach.Knoten.Visible;
                     // Zunächst mit dem Eimer aus der Annahme zurücktreten.
                     // Die Seitwärtsstellung kennt nur die Seite der Reihe.

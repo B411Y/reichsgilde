@@ -1,4 +1,5 @@
 using Godot;
+using Hub = Reichsgilde.Loeschablauf.Brunnenhub;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Gefahren;
 
@@ -49,7 +50,7 @@ public partial class Stadtansicht
     }
 
     // Bei geteilten Quellen ist immer nur ein Knecht zu sehen. Wer schon
-    // gießt, hat Vorrang vor dem nächsten Hub und vor einer wartenden Reihe.
+    // den Henkel hält, hat Vorrang vor dem nächsten Hub und vor einer wartenden Reihe.
     private readonly Dictionary<MeshInstance3D, (Helfer Knecht, int Rang, Vector3 Mitte, Vector3 Rand, Vector3 Kurbel)> _bewegteBrunnen = new();
 
     private void BrunnenZurueckstellen()
@@ -57,7 +58,7 @@ public partial class Stadtansicht
         foreach (var b in _bewegteBrunnen.Keys)
             if (IsInstanceValid(b))
             {
-                b.SetInstanceShaderParameter("hub", Vector4.Zero);
+                b.SetInstanceShaderParameter("hub", Vector2.Zero);
                 b.SetInstanceShaderParameter("kurbel", 0f);
             }
         _bewegteBrunnen.Clear();
@@ -81,6 +82,8 @@ public partial class Stadtansicht
             Knoten = knoten, Figur = figur, Platz = k.Quelle, Anmarsch = [],
             Hoehe = 1.08f, Gang = "Stehen", AmOrt = true, Stand = 1
         };
+        k.Haken = Eimerhaken();
+        k.Wurzel.AddChild(k.Haken);
         k.Leute = [.. k.Leute, k.Knecht];
     }
 
@@ -89,10 +92,13 @@ public partial class Stadtansicht
     private void Kurbeln(Loeschkette k, Helfer h, double t)
     {
         h.Greift = false;
-        h.Eimer.Erste = null;
+        h.Eimer.Erste = h.Eimer.Zweite = null;
+        h.Eimer.Fest = 0;
+        h.Pose = default;
+        k.Haken!.Visible = false;
         h.Links = h.Rechts = null;
         var a = k.Ablauf;
-        if (k.Brunnen is not { } b || !IsInstanceValid(b) || t >= a.Ende)
+        if (k.Brunnen is not { } b || k.Winde is not { } winde || t >= a.Ende)
         {
             h.Knoten.Visible = false;
             return;
@@ -102,25 +108,25 @@ public partial class Stadtansicht
         // Die freie Zeit davor gehört dem Rückweg, dem Hub und dem Gang zum Rand.
         var dauer = 2 * a.Schritt;
         var nr = Math.Max(0, a.LetzterGriff(0, t));
-        if (t >= a.Uebernahme(0, nr) + dauer) nr++;
+        if (t >= a.Uebernahme(0, nr) + dauer * Hub.WechselEnde) nr++;
         var start = a.Schwall(nr) < a.Ende ? a.Uebernahme(0, nr) : double.PositiveInfinity;
-        var frei = nr > 0 ? a.Uebernahme(0, nr - 1) + dauer : -a.Aufbau;
+        var frei = nr > 0 ? a.Uebernahme(0, nr - 1) + dauer * Hub.WechselEnde : -a.Aufbau;
         Helfer nehmer = k.Leute[0];
         foreach (var person in k.Leute)
         {
             if (person.Nebenrolle is not { Schwall: not null } r) continue;
             var j = Math.Max(0, Math.Floor((t - r.Start) / r.Periode));
-            if (t >= r.Start + j * r.Periode + EinzelFuellen) j++;
+            if (t >= r.Start + j * r.Periode + EinzelFuellen * Hub.WechselEnde) j++;
             var an = r.Start + j * r.Periode;
-            if (j > 0) frei = Math.Max(frei, an - r.Periode + EinzelFuellen);
+            if (j > 0) frei = Math.Max(frei, an - r.Periode + EinzelFuellen * Hub.WechselEnde);
             if (an >= start || an >= a.Ende) continue;
             (start, dauer, nehmer) = (an, EinzelFuellen, person);
         }
         var rueckweg = frei > -a.Aufbau;
         var luecke = start - frei;
-        var gehen = Math.Clamp(luecke * 0.28, 0.01, 1.24);
-        var vor = Math.Min(4.95, luecke - (rueckweg ? gehen : 0));
-        var aktiv = t >= start - vor;
+        var gehen = Math.Clamp(luecke * (rueckweg ? 0.18 : 0.22), 0.01, 1.24);
+        var drehen = Math.Min(Hub.Kurbelzeit, Math.Max(0.01, luecke - (rueckweg ? 2 : 1) * gehen));
+        var aktiv = t >= start - drehen - gehen;
         var rang = t >= start ? 2 : aktiv ? 1 : 0;
         if (_bewegteBrunnen.TryGetValue(b, out var bisher))
         {
@@ -131,27 +137,11 @@ public partial class Stadtansicht
             }
             bisher.Knecht.Knoten.Visible = false;
         }
-        // Seil erst aufwickeln, dann den Griff loslassen. Bis die rechte
-        // Hand geschlossen ist, bleibt der volle Eimer unter der Welle.
-        var u = (float)((t - start) / dauer);
-        double hubzeit = 0;
-        if (aktiv)
-        {
-            if (u < 0 && vor > gehen)
-                hubzeit = 0.40 * Math.Clamp((t - start + vor) / (vor - gehen), 0, 1);
-            else if (u < 0.49f)
-                hubzeit = 0.40 + 0.14 * Math.Clamp((u - 0.24) / 0.25, 0, 1);
-            else if (u < 0.70f)
-                hubzeit = 0.54 + 0.16 * (u - 0.49) / 0.21;
-            else hubzeit = u;
-        }
-        var hub = Loeschablauf.Brunnenhub.Bei(hubzeit, 0);
-        b.SetInstanceShaderParameter("hub", new Vector4(hub.Hoehe, hub.Auszug, hub.Kippen, hub.Wasser));
-        // Beim Ausgießen ist der Henkel ausgehakt. Der Knoten hängt
-        // lotrecht unter der Welle, die Kurbel steht solange still.
-        var seil = hub with { Auszug = 0 };
-        b.SetInstanceShaderParameter("kurbel", seil.Winkel);
-        var ort = GlobalTransform.AffineInverse() * b.GlobalTransform;
+        var u = (t - start) / dauer;
+        var hub = Hub.Bei(1 + (t - start + gehen) / drehen, rueckweg);
+        b.SetInstanceShaderParameter("hub", new Vector2(hub.Hoehe, 1));
+        b.SetInstanceShaderParameter("kurbel", hub.Winkel);
+        var ort = winde.Ort;
         var achse = ort.Basis.X.Normalized();
         var rand = ort.Basis.Z.Normalized();
         var mitte = ort * new Vector3(1.075f, 1.682f, 0);
@@ -168,56 +158,85 @@ public partial class Stadtansicht
             var winkel = Mathf.Lerp(-0.1455f, 1.108f, x);
             var radius = Mathf.Lerp(1.38f, 1.07f, x * x);
             var punkt = ort.Origin + (achse * Mathf.Cos(winkel) + rand * Mathf.Sin(winkel)) * radius;
-            var blick = -achse.Rotated(Vector3.Up, -1.02f * Mathf.SmoothStep(0.28f, 1, x));
-            return new(Blickbasis(blick), AufFuss(Flach(punkt)));
+            var richtung = -achse.Rotated(Vector3.Up, -1.02f * Mathf.SmoothStep(0.28f, 1, x));
+            return new(Blickbasis(richtung), AufFuss(Flach(punkt)));
         }
         var stand = Stand(weg);
         h.Knoten.Transform = stand;
         h.FussLinks = Kettenschritt(Stand, weg, 4, 0);
         h.FussRechts = Kettenschritt(Stand, weg, 4, 1);
-        h.Aufmerksamkeit = Mathf.Lerp(0.5f + 0.45f * Mathf.Cos(seil.Winkel), 1, weg);
+        h.Aufmerksamkeit = Mathf.Lerp(0.5f + 0.45f * Mathf.Cos(hub.Winkel), 1, weg);
         var anKurbel = 1 - Mathf.SmoothStep(0, 0.21f, weg);
         if (anKurbel > 0)
         {
-            h.Eimer.Griff = mitte + ort.Basis * new Vector3(0, -0.302f, 0.161f).Rotated(Vector3.Right, seil.Winkel);
-            h.Eimer.Blick = ort.Basis.Orthonormalized().Rotated(Vector3.Up, Mathf.Pi);
+            h.Eimer.Griff = mitte + ort.Basis * new Vector3(0, -0.302f, 0.161f).Rotated(Vector3.Right, hub.Winkel);
+            h.Eimer.Blick = winde.Buegel;
             h.Links = new(h.Eimer, Vector3.Zero, anKurbel, Kurbel: true);
         }
-        if (u is < 0 or >= 1) return;
-
-        var drehpunkt = new Vector3(0, 1.13f + hub.Hoehe, 0.116f + hub.Auszug);
-        Vector3 AmKuebel(Vector3 p) => ort * (drehpunkt + p.Rotated(Vector3.Right, hub.Kippen));
-        if (nehmer.Pose.Art == Loeschablauf.Arbeit.Fuellen && hubzeit > 0.54)
+        var blick = winde.Buegel;
+        var haken = ort * new Vector3(0, 1.306f + hub.Hoehe, 0.116f);
+        k.Haken.Transform = new(ort.Basis.Orthonormalized(), haken);
+        k.Haken.Visible = true;
+        var vorrat = a.Vorrat(t);
+        for (int i = 0; i < vorrat; i++) k.Eimer.Zeigen(winde.Ablage(i), blick, 0, 0);
+        if (u < 0)
         {
-            // Der Löscheimer bekommt genau das Wasser, das der Holzeimer verliert.
-            nehmer.Eimer.Wasser = 1 - hub.Wasser;
-            if (hub.Wasser > 0) nehmer.Eimer.Lippe = AmKuebel(new(0, 0.024f, 0.16f));
+            k.Eimer.Zeigen(haken, blick, 0, hub.Wasser);
+            return;
         }
 
-        // Am Bogen neben dem Seilknoten greifen. Die Linke kommt unter
-        // den Boden und hebt ihn bis zum Guss. Erst am Seil wieder lösen.
-        var greifen = Mathf.SmoothStep(0, 0.235f, u) - Mathf.SmoothStep(0.935f, 1, u);
-        if (greifen <= 0) return;
-        h.Eimer.Griff = ort * (drehpunkt + new Vector3(0.070f, 0.158f, 0));
-        h.Eimer.Blick = ort.Basis.Orthonormalized().Rotated(Vector3.Up, Mathf.Pi);
-        h.Rechts = new(h.Eimer, Vector3.Zero, greifen, Brunnen: true);
-        var stuetzen = Mathf.SmoothStep(0.30f, 0.435f, u) - Mathf.SmoothStep(0.79f, 0.90f, u);
-        if (stuetzen > 0)
-            h.Links = new(h.Eimer, AmKuebel(new(0.157f, -0.267f, 0.018f)) - h.Eimer.Griff,
-                stuetzen, 1, Brunnen: true);
+        // Der volle Eimer gehört ab dem ersten Griff zur selben Haltung
+        // wie beim Weiterreichen. Beide Hände korrigieren nur eine Bügelmitte.
+        var einzel = nehmer.Nebenrolle != null;
+        var voll = nehmer.Eimer;
+        var leer = h.Eimer;
+        var angebot = winde.Angebot(einzel);
+        if (u < 0.57)
+        {
+            voll.Griff = haken.Lerp(angebot, Hub.Ziehen(u)) + Vector3.Up * Hub.Anheben(u);
+            voll.Blick = blick;
+            voll.Fest = 1 - Hub.Ziehen(u);
+            voll.Wasser = 1;
+            voll.Kippen = 0;
+            nehmer.Links = nehmer.Rechts = null;
+            if (Hub.Annehmen(u) > 0) nehmer.Rechts = new(voll, blick.X * 0.07f, Hub.Annehmen(u));
+            if (Hub.Halten(u) > 0) h.Rechts = new(voll, -blick.X * 0.07f, Hub.Halten(u), Brunnen: true);
+        }
+
+        // Ein Einzelläufer stellt seinen eigenen Eimer links ab. Die Reihe
+        // nimmt den obersten der rechts ineinandergestellten Rückläufer.
+        var ablage = einzel ? ort * new Vector3(-0.33f, 1.347f, 0.66f) :
+            winde.Ablage(a.Vorrat(a.Entnahme(nr)));
+        leer.Blick = blick;
+        leer.Fest = 1 - Mathf.SmoothStep(0.68f, 0.80f, (float)u) + Mathf.SmoothStep(0.94f, 1.06f, (float)u);
+        leer.Wasser = leer.Kippen = 0;
+        leer.Griff = ablage.Lerp(haken, Hub.Einhaengen(u)) + Vector3.Up * Hub.Anheben(u);
+        if (einzel && u < 0.35)
+        {
+            var abstellen = Mathf.SmoothStep(0, 0.26f, (float)u);
+            leer.Fest = abstellen;
+            leer.Griff = Tragegriff(nehmer).Lerp(ablage, abstellen);
+            leer.Blick = nehmer.Knoten.Basis.Slerp(blick, abstellen);
+            nehmer.Links = new(leer, leer.Blick.X * 0.07f, 1 - Mathf.SmoothStep(0.26f, 0.35f, (float)u));
+        }
+        if (u >= 0.58 && Hub.Halten(u) > 0)
+            h.Rechts = new(leer, -blick.X * 0.07f, Hub.Halten(u), Brunnen: true);
+        if (einzel || t + 1e-8 >= a.Entnahme(nr))
+            h.Pose = new(Loeschablauf.Arbeit.AmWasser, 0, nr);
     }
 
-    private Vector3 Schoepfen(Loeschkette k, float u, out float wasser)
+    private readonly record struct Brunnenlage(Transform3D Ort)
+    {
+        public Basis Buegel => Ort.Basis.Orthonormalized().Rotated(Vector3.Up, Mathf.Pi);
+        public Vector3 Angebot(bool einzel) => Ort * new Vector3(einzel ? -0.22f : 0.10f, 1.405f, 0.86f);
+        public Vector3 Ablage(int index) =>
+            Ort * new Vector3(0.48f, 0.917f, 0.56f) + Vector3.Up * (0.43f + 0.065f * index);
+    }
+
+    private static Vector3 Schoepfen(Loeschkette k, float u, out float wasser)
     {
         float Abschnitt(float an, float aus) => Mathf.SmoothStep(an, aus, u);
-        if (k.Brunnen is not { } b || !IsInstanceValid(b))
-        {
-            // Am Ufer den Löscheimer selbst eintauchen.
-            wasser = Abschnitt(0.34f, 0.59f);
-            return k.Rand + Vector3.Up * (0.25f + 0.76f * (1 - Abschnitt(0.1f, 0.38f) + Abschnitt(0.45f, 0.8f)));
-        }
-
-        wasser = 0; // Erst der Guss des Knechts füllt diesen Eimer.
-        return k.Rand + Flach(k.Quelle - k.Rand).Normalized() * 0.39f - Vector3.Up * 0.025f;
+        wasser = Abschnitt(0.34f, 0.59f);
+        return k.Rand + Vector3.Up * (0.25f + 0.76f * (1 - Abschnitt(0.1f, 0.38f) + Abschnitt(0.45f, 0.8f)));
     }
 }

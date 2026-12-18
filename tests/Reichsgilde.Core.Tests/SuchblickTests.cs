@@ -23,16 +23,17 @@ static class SuchblickTests
             }
             Pruefe.Wahr(Blick.Bei(0.22, 3, 0) != Blick.Bei(0.22, 3, uint.MaxValue), "verschiedene Suchpausen");
         }),
-        ("Brunnen: mehr als eine volle Umdrehung in beide Richtungen vor dem Greifen", () =>
+        ("Brunnen: eine zusätzliche volle Umdrehung in beide Richtungen vor dem Greifen", () =>
         {
-            var grund = Hub.Bei(0.18, 0);
-            var rand = Hub.Bei(0.4, 0);
-            Pruefe.Wahr(grund.Winkel >= Math.Tau && grund.Winkel - rand.Winkel >= Math.Tau, "voller Kurbelweg");
+            var grund = Hub.Bei(0.45, false);
+            var rand = Hub.Bei(1, false);
+            Pruefe.Ungefaehr(2.25 * Math.Tau, grund.Winkel, 1e-6);
+            Pruefe.Ungefaehr(2.25 * Math.Tau + 0.18 / Hub.Radius, grund.Winkel - rand.Winkel, 1e-6);
             for (int i = 0; i <= 1000; i++)
             {
-                var h = Hub.Bei(i / 1000.0, 0);
-                if (h.Auszug > 0) Pruefe.Wahr(h.Hoehe > 0.15, "erst hoch, dann heranziehen");
-                if (i > 540 && i < 700) Pruefe.Wahr(h.Kippen > 0 && h.Auszug > 0.75, "Guss am Rand");
+                var u = i / 1000.0;
+                if (Hub.Ziehen(u) > 0) Pruefe.Wahr(rand.Hoehe > 0.15 && rand.Wasser == 1, "erst hoch, dann heranziehen");
+                if (i > 540 && i < 700) Pruefe.Wahr(Hub.Ziehen(u) == 1 && Hub.Annehmen(u) == 1, "voll übernommen");
             }
         })
     };

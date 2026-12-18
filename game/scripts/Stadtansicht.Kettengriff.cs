@@ -63,8 +63,7 @@ public partial class Stadtansicht
     {
         public Vector3 Griff;
         public Basis Blick;
-        public float Kippen, Wasser;
-        public Vector3? Lippe;
+        public float Kippen, Wasser, Fest;
         public Kettenarm? Erste, Zweite;
 
         public void Anlegen(Kettenarm arm)
@@ -78,13 +77,17 @@ public partial class Stadtansicht
             if (Erste is { } a)
             {
                 var ziel = Meter(Griff);
-                if (Zweite is { } b)
+                var b = Zweite;
+                if (b != null)
                 {
                     if (a.Gewicht < b.Gewicht || a.Stuetzt) (a, b) = (b, a);
                     ziel = Armpunkt.Lerp(a.Raum.Begrenzen(ziel), Griffgeometrie.Gemeinsam(ziel, a.Raum, b.Raum), b.Gewicht);
-                    b.Stellen(ziel, k.Probe);
                 }
                 else ziel = a.Raum.Begrenzen(ziel);
+                // Am Haken und beim Abstellen darf die Reichweitenkorrektur
+                // den Eimer nicht vom festen Auflagepunkt fortziehen.
+                ziel = Armpunkt.Lerp(ziel, Meter(Griff), Fest);
+                b?.Stellen(ziel, k.Probe);
                 a.Stellen(ziel, k.Probe);
                 Griff = Stadt(ziel);
             }
@@ -93,7 +96,6 @@ public partial class Stadtansicht
         public void Zeichnen(Loeschkette k)
         {
             k.Eimer.Zeigen(Griff, Blick, Kippen, Wasser);
-            if (Lippe is { } lippe) k.Eimer.Band(lippe, Griff - Vector3.Up * 0.20f);
         }
     }
 
@@ -192,7 +194,6 @@ public partial class Stadtansicht
             if (!ziel.Kurbel && x.Dot(Person.Knoten.Basis.X) < 0) x = -x;
             // Die Stützhand von der Seite unter den Boden schieben.
             // Von vorn würde der Ärmel beim Kippen in die Öffnung ragen.
-            if (ziel.Brunnen && Stuetzt) x = -blick.Z;
             var vor = x.Cross(Vector3.Up);
             var senken = Mathf.Clamp((_o.Origin.Y - ziel.Ort.Y) * 1.15f, -0.45f, 1.3f);
             // An der Kurbel zeigt die Faust entlang des Griffs. Beim
@@ -206,7 +207,7 @@ public partial class Stadtansicht
             Raum = new(Meter(_o.Origin - _versatz) + marke, radius);
             // Die Kurbel hat einen festen Radius. Hier folgt die Hand
             // der Mechanik, während ein getragener Bügel den Händen folgt.
-            if (!ziel.Kurbel && !ziel.Brunnen) ziel.Haltung.Anlegen(this);
+            if (!ziel.Kurbel) ziel.Haltung.Anlegen(this);
             fingergewicht *= 1 - ziel.Stuetze;
             if (fingergewicht <= 0) return;
             foreach (var (index, rotation) in _finger)
@@ -219,8 +220,6 @@ public partial class Stadtansicht
             var s = Meter(_o.Origin);
             var ziel = s + (griff - Raum.Mitte);
             var pol = Person.Knoten.Basis * new Vector3(_seite, -1.3f, -0.5f);
-            if (Stuetzt && Person.Links is { Brunnen: true } boden)
-                pol = -boden.Haltung.Blick.X - Vector3.Up * 0.75f;
             var pose = Griffgeometrie.Loesen(s, Meter(_u.Origin), Meter(_h.Origin), ziel, Meter(pol),
                 Kettendrehung(_ort.Basis * _sk.GetBoneGlobalPose(_eltern).Basis), Kettendrehung(_o.Basis), Kettendrehung(_u.Basis), _faust);
             // Nur lokale Einheitsquaternionen schreiben. Die interpolierten
@@ -450,10 +449,5 @@ public partial class Stadtansicht
         }
         else if (h.Links is { } links)
             (h.ArmLinks ??= new Kettenarm(h, sk, true, Faustpose(h.Figur))).Vorbereiten(ort, links, gewicht);
-        if (ziel.Brunnen)
-        {
-            h.ArmRechts!.Stellen(Meter(ziel.Haltung.Griff), probe);
-            if (h.Links.HasValue) h.ArmLinks!.Stellen(Meter(ziel.Haltung.Griff), probe);
-        }
     }
 }
