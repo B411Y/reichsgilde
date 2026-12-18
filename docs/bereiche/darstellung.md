@@ -1780,3 +1780,10 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Geschosse | Höchstens Erdgeschoss, ein Obergeschoss und ein Dachgeschoss. Als Obergrenze für die Wandkrone gelten 6,40 m ab Gelände, abgeleitet aus den zweigeschossigen Zeilen von Mensch und Elb (3,40 + 3,00 m). First, Giebelspitzen und Schornsteine zählen nicht als Geschoss. | 16.12.2026 |
 | Zeilen und Füllhäuser | Stufe 3 verliert bei Mensch und Elb je 2,50 m, beim Zwerg 2,40 m. Neue Traufen 5,90 / 5,90 / 5,60 m. Beim Halbling bleiben es 6,00 m. Alle elf Füllhäuser einschließlich Schmalhaus und L-Ecken bleiben einstöckig mit Dach. | 16.12.2026 |
 | Einzelhäuser | Stadtpalais und Stadthof enden am Boden des Dachgeschosses. Traufe S4 / S5 in Metern bei Mensch 5,70 / 5,30, Zwerg 5,30 / 5,30, Elb 5,55 / 5,30 und Halbling 4,70 / 4,70. Die separate Bibliotheksansicht behält ihre bisherige Bodenhöhe. Altes Steinhaus 6,40 m, Ratsherrenhaus 6,25 m. | 16.12.2026 |
+
+### Imposter für Fernbäume (Branch darstellung/imposter-schalter)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Grafik → Erweitert | Eigener Schalter für die vier Fichtenvarianten, standardmäßig aus. IM-2 zeigte weniger Zeichenaufrufe, aber keine kürzere GPU-Zeit. Ohne lokale Erweiterung oder vollständige Fichtenbilder bleibt der Schalter mit Hinweis gesperrt. | 17.12.2026 |
+| Lizenz | Ultimate Imposters 1.5.2 erlaubt kommerzielle und nichtkommerzielle Projektnutzung und untersagt die Weitergabe des Plugins. Für eingebettete Laufzeitteile fehlt eine ausdrückliche Ausnahme. Add-on und davon abhängige Backdaten bleiben privat und aus den Spielpaketen ausgeschlossen. Vor einer Auslieferung mit Laufzeitteilen die Freigabe des Anbieters einholen. | 17.12.2026 |

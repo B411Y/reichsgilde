@@ -56,7 +56,7 @@ public partial class Stadtansicht
     internal static bool IstOriginalBaum(string datei) => datei == Baumjahr.Modell;
 
     private readonly Dictionary<string, (ShaderMaterial Stoff, string Art)> _baumStoffe = new();
-    private readonly List<(MultiMeshInstance3D Nah, MultiMeshInstance3D? Fern)> _baumStufen = new();
+    private readonly List<(MultiMeshInstance3D Nah, MultiMeshInstance3D? Fern, string Art, Mesh? Fernnetz)> _baumStufen = new();
     private bool _baumNah = true;
     private readonly List<Vector3> _laubOrte = new();
     private GpuParticles3D? _fallLaub;
@@ -127,7 +127,9 @@ public partial class Stadtansicht
         var nah = Teil("", netz, winterNah, _baumNah);
         var fern = fernNetz is null ? null : Teil("_fern", fernNetz, winterFern, !_baumNah);
         if (_baumStufen.Count > 96) _baumStufen.RemoveAll(s => !IsInstanceValid(s.Nah));
-        _baumStufen.Add((nah, fern));
+        _baumStufen.Add((nah, fern, knoten, fernNetz));
+        if (fern is not null && _fernbaumKarten.TryGetValue(knoten, out var karte))
+            karte.Anwenden(fern);
         if (!marker && Baumjahr.Art(knoten) is "Eiche" or "Buche" or "Kirsche" or "Apfel")
             foreach (var l in lagen) _laubOrte.Add(l.Origin);
         return nah;
@@ -141,12 +143,13 @@ public partial class Stadtansicht
         {
             _baumNah = nah;
             _baumStufen.RemoveAll(s => !IsInstanceValid(s.Nah));
-            foreach (var (n, f) in _baumStufen)
+            foreach (var (n, f, _, _) in _baumStufen)
             {
                 n.Visible = nah;
                 if (f is not null && IsInstanceValid(f)) f.Visible = !nah;
             }
         }
+        FernbaumKartenNachfuehren();
         FallendesLaubAktualisieren(delta);
     }
 
