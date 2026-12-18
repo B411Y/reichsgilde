@@ -524,7 +524,8 @@ Schicht stadtlehm(vec2 p, vec3 n, vec2 dx, vec2 dy, inout float hoehe) {
 // Schritt 5i: Der Rand wird auf WEG_UEBERHANG Metern nach der Höhe entschieden (breiter, ausgefranster Überhang), davor liegt auf dem Weg eine
 // Schattenkante – beides nur, soweit der Boden daneben Wiese ist (gw).
 vec4 weg(vec3 p3, vec3 n, vec3 dpx, vec3 dpy, float kante, vec4 grund, float gr, float gw, float grau, float e, float dm, float st, vec4 sp,
-		float austritt, float zustand, float pb, float sg, float erdab, inout float hoehe, inout vec3 nw) {
+		float austritt, float zustand, float pb, float sg, float erdab, inout float hoehe, inout vec3 nw, out vec2 gassenpflaster) {
+	gassenpflaster = vec2(0.0); // Deckung und Texturhöhe für Pfützen
 	vec2 p = p3.xz;
 	vec2 dx = dpx.xz;
 	vec2 dy = dpy.xz;
@@ -652,11 +653,11 @@ vec4 weg(vec3 p3, vec3 n, vec3 dpx, vec3 dpy, float kante, vec4 grund, float gr,
 			pf = mix(pf, grund.rgb * 0.85, fuge * (1.0 - smoothstep(-1.2, -0.3, e + n2 * 0.4)) * 0.6 * stadt);
 			pf *= 1.0 - 0.18 * rillen(sp, 0.2, n2 * 0.05) * stadt;
 		}
-		// Randsteine: ein Streifen von 0,3 m an der Kante, Steine von etwa 0,5 m, grauer und gröber als das Pflaster
-		float randstein = (1.0 - smoothstep(-0.32 - b, -0.32 + b, e)) * kern;
+		// e ist im Weg negativ. Nur die äußeren 32 cm tragen gröbere Steine im Farbton des Pflasters.
+		float randstein = smoothstep(-0.32 - b, -0.32 + b, e) * kern;
 		vec2 rz = p * 2.2;
 		float ton = hash(floor(rz));
-		vec3 rs = vec3(dot(ps.fh.rgb, vec3(0.33))) * mix(0.72, 0.95, ton) * vec3(1.0, 0.99, 0.96);
+		vec3 rs = ps.fh.rgb * mix(0.72, 0.95, ton);
 		float rfuge = 1.0 - smoothstep(0.0, 0.05, min(min(fract(rz.x), 1.0 - fract(rz.x)), min(fract(rz.y), 1.0 - fract(rz.y))));
 		rs = mix(rs, rs * 0.55, rfuge * 0.7);
 		float fugenrinne = 1.0 - smoothstep(0.0, 0.05, abs(e + 0.32));
@@ -670,6 +671,7 @@ vec4 weg(vec3 p3, vec3 n, vec3 dpx, vec3 dpy, float kante, vec4 grund, float gr,
 			erdig = smoothstep(0.0, 0.25, (1.0 - x) * 0.9 + n2 * 0.5 + n3 * 0.3 + fuge * 0.5 - 0.2);
 			pf = mix(pf, erde.fh.rgb * mix(0.78, 0.95, n3 + 0.5), erdig);
 		}
+		gassenpflaster = vec2(kern * w_pf * stadt * (1.0 - erdig) * (1.0 - fehlt), ps.fh.a);
 		hoehe += (0.05 * randstein - 0.03 * fugenrinne * kern) * (1.0 - erdig) * w_pf;
 		vec3 boden = mix(grund.rgb, grund.rgb * 0.8, 1.0 - smoothstep(0.0, 0.15, e)); // ein dunkler Saum vor der Kante
 		farbe += mix(boden, pf, kern) * w_pf;
@@ -936,6 +938,7 @@ void fragment() {
 
 	vec3 farbe = fh.rgb;
 	float hoehe = 0.0; // Unebenheit in Metern, wirkt nur aufs Licht (Wege; in Hoch ohne Normalenbild auch die Texturhöhe)
+	vec2 gassenpflaster = vec2(0.0);
 	float auf_weg = 0.0; // für das Wetter: 1 mitten auf einem Weg (dort ist der Schnee ausgetreten, dort stehen Pfützen)
 	if (wege_an) {
 		float e = ws.g * 8.0 - 6.0;
@@ -952,7 +955,7 @@ void fragment() {
 		}
 		if (e < 1.9) {
 			vec4 wg = weg(p3, n, dpx, dpy, kante, vec4(farbe, fh.a), gr, wiese, rau, e, ws.r * 10.0, ws.b * 4.0, sp, info.r, info.g, pflaster,
-					info.b, info.a * 4.0, hoehe, nw);
+					info.b, info.a * 4.0, hoehe, nw, gassenpflaster);
 			farbe = mix(wg.rgb, farbe, marktpflaster);
 			rau = mix(wg.a, rau, marktpflaster);
 			farbe *= 1.0 - 0.62 * absatz_seite; // die Seite des Absatzes liegt im Schatten
@@ -973,7 +976,15 @@ void fragment() {
 	vec4 sch_f = vec4(0.0);
 	vec3 sch_n = vec3(0.0);
 	if (schnee_privat && wetter_schnee > 0.001) schnee_lesen(welt, dpx.xz, dpy.xz, sch_f, sch_n);
-	wetter_boden(farbe, rau, nw, leuchten, welt, n, auf_weg, stadtgrund, 1.0 - fh.a, wiese, BODEN_STUFE, TIME, traufe, clamp(land, 0.0, 1.0), sch_f, sch_n);
+	float wetterhoehe = fh.a;
+	// Im Gassenkern fehlt die Grundschicht (nur_stadt). Für Regen zählt das Relief der Steine
+	// wie am Markt, ohne zusätzliche Wegpfützen. Schnee behält die ausgetretene Wegmitte.
+	if (wetter_naesse > 0.001 && wetter_schnee <= 0.001) {
+		float deckung = gassenpflaster.x * (1.0 - marktpflaster);
+		wetterhoehe = mix(fh.a, gassenpflaster.y, deckung);
+		auf_weg *= 1.0 - deckung;
+	}
+	wetter_boden(farbe, rau, nw, leuchten, welt, n, auf_weg, stadtgrund, 1.0 - wetterhoehe, wiese, BODEN_STUFE, TIME, traufe, clamp(land, 0.0, 1.0), sch_f, sch_n);
 	ALBEDO = farbe;
 	EMISSION = leuchten;
 	ROUGHNESS = clamp(rau, 0.0, 1.0);
