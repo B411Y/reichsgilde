@@ -45,6 +45,9 @@ public partial class Stadtansicht
         public readonly Dictionary<string, (string[] Themen, int[] Gewichte)> Erweiterung = new();
         public string? Ersetzt;
         public readonly Dictionary<string, Dictionary<string, List<Rezeptteil>>> Themen = new();
+        // Ortsrezepte ersetzen genau einen Kasten. Nach einem Kartenumbau müssen Lage UND Maße noch passen.
+        public readonly Dictionary<(string Karte, string Flaeche, Fuellkasten Kasten), List<Rezeptteil>> Ortsrezepte = new();
+        public readonly Dictionary<string, SortedSet<string>> Ortsmodelle = new(StringComparer.Ordinal);
         public readonly SortedSet<string> Baukaesten = new(StringComparer.Ordinal);
         /// <summary>Thema → größte Fläche (in Feldern), auf der es noch gewählt wird (der Bildstock steht nur an kleinen Ecken, nicht auf großen Plätzen).</summary>
         public readonly Dictionary<string, int> HoechstensFelder = new();
@@ -96,6 +99,18 @@ public partial class Stadtansicht
                     formate[format] = teile!.AsArray().Select(t => TeilLesen(t!.AsObject(), modelle, r.Baukaesten)).ToList();
                 r.Themen[thema] = formate;
             }
+            if (wurzel["ortsrezepte"] is JsonObject orte)
+                foreach (var (karte, eintraege) in orte)
+                {
+                    var dateien = r.Ortsmodelle[karte] = new(StringComparer.Ordinal);
+                    foreach (var ort in eintraege!.AsArray())
+                    {
+                        var k = ort!["kasten"]!.AsArray();
+                        var kasten = new Fuellkasten(k[0]!.GetValue<int>(), k[1]!.GetValue<int>(), k[2]!.GetValue<int>(), k[3]!.GetValue<int>());
+                        var schluessel = (karte, ort["flaeche"]!.GetValue<string>(), kasten);
+                        r.Ortsrezepte.Add(schluessel, ort["teile"]!.AsArray().Select(t => TeilLesen(t!.AsObject(), modelle, dateien)).ToList());
+                    }
+                }
             if (wurzel["hoechstens_felder"] is JsonObject grenzen)
                 foreach (var (thema, felder) in grenzen) r.HoechstensFelder[thema] = felder!.GetValue<int>();
             if (wurzel["fern_stoffe"] is JsonObject fern)
@@ -158,7 +173,9 @@ public partial class Stadtansicht
     private void RestflaechenVorladen(Stadtkarte karte)
     {
         if (FuellungAus || karte.Restflaechen is not { Count: > 0 } || FuellRezepte() is not { } rezepte) return;
-        foreach (var datei in rezepte.Baukaesten)
+        IEnumerable<string> modelle = rezepte.Baukaesten;
+        if (rezepte.Ortsmodelle.TryGetValue(karte.Kennung, out var zusatz)) modelle = modelle.Union(zusatz);
+        foreach (var datei in modelle)
         {
             var pfad = $"res://assets/modelle/{datei}.glb";
             if (_modellSzenen.ContainsKey(datei) || !ResourceLoader.Exists(pfad)) continue;
@@ -245,6 +262,13 @@ public partial class Stadtansicht
     {
         var teile = new List<Fuellteil>(anordnung.Count * 3);
         var (kastenLage, wuerfel) = KastenLage(karte, flaeche, kasten);
+        // Feste Blickrichtung am Kai und an den Gassen. x/z sind Meter ab Kastenmitte in Kartenachsen.
+        if (_fuellRezepte is { } rezepte && rezepte.Ortsrezepte.TryGetValue((karte, flaeche, kasten), out var ortsteile)
+            && Wasserarten.Startoption("fuellthema") is null)
+        {
+            anordnung = ortsteile;
+            kastenLage = new Transform3D(Basis.Identity, kastenLage.Origin);
+        }
         var nummer = 0;
         foreach (var teil in anordnung)
         {
