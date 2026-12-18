@@ -2,7 +2,7 @@ using Godot;
 
 namespace Reichsgilde;
 
-// KS-6. Die Ketten rechnen in unskalierten Modellmetern. Ein Glied folgt dem
+// KS-8. Die Ketten rechnen in unskalierten Modellmetern. Ein Glied folgt dem
 // vorigen, die acht Bahnen teilen einen geschlossenen, weich gewichteten Saum.
 internal sealed class KleiderFeder
 {
@@ -105,10 +105,10 @@ internal sealed class KleiderFeder
             var rechts = Schnitt(r, kr, fr);
             var mitte = (links + rechts) * .5f;
             float halb = Math.Abs(links.Z - rechts.Z) * .5f;
-            float rx = lang ? g switch { 0 => .139f, 1 => .199f, 2 => .236f, _ => .304f }
-                            : g switch { 0 => .166f, 1 => .194f, 2 => .218f, _ => .238f };
-            float rz = lang ? g switch { 0 => .109f, 1 => .171f, 2 => .195f, _ => .24f }
-                            : g switch { 0 => .134f, 1 => .162f, 2 => .19f, _ => .193f };
+            float rx = lang ? g switch { 0 => .124f, 1 => .199f, 2 => .236f, _ => .304f }
+                            : g switch { 0 => .151f, 1 => .194f, 2 => .218f, _ => .238f };
+            float rz = lang ? g switch { 0 => .096f, 1 => .171f, 2 => .195f, _ => .24f }
+                            : g switch { 0 => .118f, 1 => .162f, 2 => .19f, _ => .193f };
             if (g == 0) mitte = bund;
             else
             {

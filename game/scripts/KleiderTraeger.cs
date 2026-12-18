@@ -6,6 +6,9 @@ internal sealed class KleiderTraeger
 {
     internal readonly KleiderFeder Feder = new();
     internal readonly MeshInstance3D Saum;
+    internal readonly MeshInstance3D[] Teile;
+    internal readonly Vector4 Auswahl;
+    private readonly int _zipfel;
     internal readonly Skeleton3D Sk;
     internal readonly bool Lang;
     internal readonly int Erster;
@@ -19,7 +22,7 @@ internal sealed class KleiderTraeger
     internal readonly KleiderVat Vat;
 
     internal KleiderTraeger(Node3D modell, Skeleton3D sk, MeshInstance3D rumpf,
-        AnimationPlayer spieler, double dauer, Transform3D[] stand, bool lang, KleiderVat? vorrat)
+        AnimationPlayer spieler, double dauer, Transform3D[] stand, bool lang, KleiderVat? vorrat, Vector4 auswahl=default)
     {
         _modell = modell;
         Sk = sk;
@@ -28,6 +31,7 @@ internal sealed class KleiderTraeger
         _arme = new[] { sk.FindBone("upperarm_l"), sk.FindBone("upperarm_r") };
         Erster = sk.GetBoneCount();
         Ruhe = KleiderFeder.Form(sk, lang, true);
+        var beine=KleiderNetz.Beine(sk,rumpf,lang);
         rumpf.Mesh = KleiderNetz.Oberteil(rumpf,lang);
         for (int i=0; i<Ruhe.Length; i++)
         {
@@ -38,6 +42,11 @@ internal sealed class KleiderTraeger
             sk.ResetBonePose(Erster+i);
         }
         Saum = KleiderNetz.Saum(sk,lang,Ruhe,Erster);
+        Auswahl=auswahl;
+        _zipfel=lang ? -1 : GugelBinden();
+        Teile=[new KleiderZubehoer(sk,lang).Schuhe(),beine,KleiderNetz.Saum(sk,lang,Ruhe,Erster,true),
+            Saum,new KleiderZubehoer(sk,lang).Kopf(_zipfel)];
+        foreach (var teil in Teile.Append(rumpf)) teil.SetInstanceShaderParameter("wahl",Auswahl);
         _stand = Ruhe;
         int n=(int)Math.Round(dauer*30);
         if (vorrat == null)
@@ -56,17 +65,45 @@ internal sealed class KleiderTraeger
                 else spieler.Seek(j*dauer/n,true);
                 var grund = j==n ? _stand : (_grund[j]=KleiderFeder.Form(sk,lang));
                 Binden(grund);
+                Zipfel(j==n ? 0 : j/(float)n,j==n ? 0 : 1,0);
                 Armfreiheit();
                 steuerung.Aktualisieren();
                 Vat.Backen(j,sk);
             }
             Vat.Fertig();
-            GD.Print($"[KS6] {modell.Name} {spieler.CurrentAnimation} {dauer:F4}s, {n} Gangbilder + Stand, {sk.GetBoneCount()} Knochen, Maß {sk.GlobalBasis.Scale}, Kette {sk.GetBoneGlobalRest(Erster).Basis.Scale}");
+            GD.Print($"[KS8] {modell.Name} {spieler.CurrentAnimation} {dauer:F4}s, {n} Gangbilder + Stand, {sk.GetBoneCount()} Knochen, Maß {sk.GlobalBasis.Scale}, Kette {sk.GetBoneGlobalRest(Erster).Basis.Scale}");
         }
         else
         {
             Vat = vorrat;
             _grund = vorrat.Grund;
+        }
+    }
+
+    private int GugelBinden()
+    {
+        int start=Sk.GetBoneCount(), eltern=Sk.FindBone("Head");
+        Vector3[] bahn=[new(0,1.81f,-.049f),new(0,1.774f,-.128f),new(0,1.666f,-.206f)];
+        for(int i=0;i<bahn.Length;i++)
+        {
+            Sk.AddBone($"Gugel_{i}");
+            Sk.SetBoneParent(start+i,eltern);
+            Sk.SetBoneRest(start+i,Sk.GetBoneGlobalRest(eltern).AffineInverse()*new Transform3D(Basis.Identity,bahn[i]));
+            Sk.ResetBonePose(start+i);
+            eltern=start+i;
+        }
+        return start;
+    }
+
+    // Gebackene Grundbewegung und nah der gedämpfte Nachlauf der hinteren Bahn.
+    private void Zipfel(float phase, float gehen, float nachlauf)
+    {
+        if (_zipfel<0) return;
+        for(int i=0;i<2;i++)
+        {
+            float winkel=.062f*gehen*Mathf.Sin(Mathf.Tau*phase-.65f*i)+Mathf.Clamp(nachlauf*4,-.085f,.085f);
+            var ruhe=Sk.GetBoneRest(_zipfel+i).Basis;
+            Sk.SetBonePoseRotation(_zipfel+i,(ruhe*new Basis(Vector3.Up,winkel)).Orthonormalized().GetRotationQuaternion());
         }
     }
 
@@ -102,5 +139,6 @@ internal sealed class KleiderTraeger
         Feder.Stellen(_ziel,_modell.GlobalTransform,dt,Lang);
         for (int i=0;i<_ziel.Length;i++) _ziel[i]+=Feder.Versatz[i];
         Binden(_ziel);
+        Zipfel((float)phase,gehen,Feder.Versatz[4*KleiderFeder.Reihen+3].X);
     }
 }

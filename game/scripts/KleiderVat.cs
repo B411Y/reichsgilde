@@ -46,6 +46,7 @@ internal sealed class KleiderVat
             foreach (var feld in new[]{A.Vertex,A.Normal,A.TexUV,A.TexUV2,A.Index}) fern[(int)feld]=a[(int)feld];
             netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,fern);
             var mat=teil.GetActiveMaterial(i);
+            if (mat is ShaderMaterial schnitt) zone=schnitt.GetShaderParameter("zone").AsInt32();
             Stoff=KleiderNetz.Stoff(lang,zone,true,mat as BaseMaterial3D);
             if (mat is ShaderMaterial nah)
                 foreach (var name in new[]{"ton","haut"}) Stoff.SetShaderParameter(name,nah.GetShaderParameter(name));
@@ -112,13 +113,14 @@ internal sealed class KleiderVat
     internal void Fertig()
     {
         foreach (var f in _flaechen) f.Fertig(Grund.Length+1);
-        GD.Print($"[KS6] VAT {_flaechen.Count} Flächen, {_flaechen.Sum(f=>f.Lage.Length+f.Richtung.Length)} Byte");
+        GD.Print($"[KS8] VAT {_flaechen.Count} Flächen, {_flaechen.Sum(f=>f.Lage.Length+f.Richtung.Length)} Byte");
         _flaechen.Clear();
     }
-    internal MeshInstance3D Instanz(Node3D eltern)
+    internal MeshInstance3D Instanz(Node3D eltern, Vector4 auswahl=default)
     {
         var fern=new MeshInstance3D { Name="Stufe20VAT", Mesh=_netz, Visible=false };
         eltern.AddChild(fern);
+        fern.SetInstanceShaderParameter("wahl",auswahl);
         return fern;
     }
     internal void Zeigen(MeshInstance3D fern, double phase, bool geht)

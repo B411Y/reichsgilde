@@ -37,7 +37,7 @@ public partial class Stadtansicht
     private readonly Dictionary<string, Transform3D[]> _standposen = new();
     private readonly Dictionary<string, KleiderVat> _kleiderVat = new();
 
-    // KS-6 ist auf ausdrücklich gestartete Passantenproben beschränkt.
+    // KS-8 ist auf ausdrücklich gestartete Passantenproben beschränkt.
     private static bool Kleiderprobe(Figur f) => ProbeOption != null && f.ProbeArt is 0 or 1
         && !f.ProbeInnen && !f.ProbeRuecklast && f.KoerperBauen != null;
 
@@ -79,11 +79,15 @@ public partial class Stadtansicht
         if (Kleiderprobe(f))
         {
             kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, dauer, stand,
-                f.ProbeArt == 1, _kleiderVat.GetValueOrDefault(art.Datei));
+                f.ProbeArt == 1, _kleiderVat.GetValueOrDefault(art.Datei),KleiderKatalog.Wahl(f.Nummer,Streuung));
             _kleiderVat[art.Datei] = kleid.Vat;
-            kleid.Saum.CastShadow = f.Teile[0].CastShadow;
-            f.Teile.Add(kleid.Saum);
-            fern = kleid.Vat.Instanz(f.Modell.GetParent<Node3D>());
+            foreach (var teil in kleid.Teile)
+            {
+                teil.CastShadow = f.Teile[0].CastShadow;
+                teil.MaterialOverlay = f.Teile[0].MaterialOverlay;
+                f.Teile.Add(teil);
+            }
+            fern = kleid.Vat.Instanz(f.Modell.GetParent<Node3D>(),kleid.Auswahl);
             f.Teile.Add(fern);
             if (f.Stoff == null)
             {
