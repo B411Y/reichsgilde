@@ -75,7 +75,7 @@ public partial class Stadtansicht
         foreach (var f in _stoffFiguren)
         {
             var s = f.Stoff!;
-            var nah = f.Modell.IsInsideTree() && f.Modell.IsVisibleInTree() && (s.Innen || f.Finger is not { Stufe: not FigurStufe.Nah });
+            var nah = f.Koerper?.Modell.Visible != true && f.Modell.IsInsideTree() && f.Modell.IsVisibleInTree() && (s.Innen || f.Finger is not { Stufe: not FigurStufe.Nah });
             var abstand = -1f;
             if (nah)
             {

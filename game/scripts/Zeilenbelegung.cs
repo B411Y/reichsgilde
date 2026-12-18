@@ -12,7 +12,8 @@ namespace Reichsgilde;
 /// steht und ob links und rechts ein Nachbar Kante an Kante anschließt. Die Lage rechnet der Kern, hier wird nichts verschoben.
 ///
 ///   • Modul: das größte Giebelhaus, das auf das Stück passt (4, 6, 8 m), bündig am linken Rand von der Straße aus; eine ganze Eckparzelle
-///     trägt ein ganz normales Giebelhaus (8 m), dessen Eingang zur näheren der beiden Straßen zeigt. Stücke unter 4 m bleiben leer.
+///     trägt ein ganz normales Giebelhaus (8 m), dessen Eingang zur näheren der beiden Straßen zeigt. Auf schmalen Kulissenresten
+///     in Zeilen passt ab 3 m der kleine Ziegelgiebel aus dem Füllhausbaukasten.
 ///   • Nachbar: ein anderes Haus (Zeilenhaus oder Grundstück) berührt die Seite – geprüft in halber Tiefe 0,4 m neben der Wand. So schließen
 ///     auch das Haus an der Ecke und das erste Haus der Querstraße und die Neubauten der Spieler (eigene Modelle) als Glied der Zeile an.
 ///   • Volk: ein Einwohnerhaus nach seinen Bewohnern; eine Kulisse nach der Völkermischung der Einwohner (Gewichte), fest aus Parzelle und
@@ -87,9 +88,12 @@ public static class Zeilenbelegung
                 {
                     var breite = s.Bis - s.Von;
                     var ecke = p.Art == Parzellenart.Eckhaus && s.Von < 1e-6 && s.Bis > p.Breite - 1e-6 && breite >= Zeilenplan.Tiefe - 1e-6;
-                    var modul = ecke ? "k_g8" : Zeilenplan.KoerperFuer(breite);
+                    var schmal = fuellhaeuser is not null && a.Zeile && p.Art == Parzellenart.Zeilenhaus &&
+                        s is { Art: Art.Kulisse, Volk: null, Haus: 0 } && breite >= Fuellhaeuser.Schmalhaus.Breite &&
+                        breite < 4 && breite < p.Breite;
+                    var modul = schmal ? Fuellhaeuser.Schmalhaus.Modul : ecke ? "k_g8" : Zeilenplan.KoerperFuer(breite);
                     if (modul.Length == 0) continue;
-                    var mb = (double)Zeilenplan.Breite(modul);
+                    var mb = schmal ? Fuellhaeuser.Schmalhaus.Breite : (double)Zeilenplan.Breite(modul);
                     var links = Math.Abs(p.Tx - p.Rz) < 1e-3 && Math.Abs(p.Tz + p.Rx) < 1e-3; // Häuser links der Laufrichtung: rechts von der Straße = R
                     var (ox, oz, ex, ez) = links
                         ? (p.Ax + p.Rx * s.Von, p.Az + p.Rz * s.Von, p.Rx, p.Rz)

@@ -406,6 +406,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Kölner Dom innen, Lizenz und Lore) `WELT.md`: Absatz „Im Innern“ aus dem Konzept (Vorschlag, Nutzer DI-4: im PR mitliefern); der Nutzer gibt ihn frei oder ändert ihn
 - (Gelände, N4-Klicktest 16.12.2026) Die Prüffigur am Hofsaum (Hirte, `hof_saum_figur`) meldet sich im Log, ist im Bild aber nicht zu sehen, auch auf main. Die Prüfoption untersuchen.
 
+- Passanten, Körper Stufe 20. In der Nahsicht Halslinie, kantige Achselschatten und Hosensaum besonders bei Zwergen und Halblingen nacharbeiten.
+- Vor den Arbeitsclips die Achselform bei nach vorn und unten gerichtetem Arm prüfen. Ab etwa 32° Vorschwung lässt sie nach, ab 45° fehlt sie. Den Übergang von 32° bis 44°, diagonale Posen und die Reihenfolge nach einer möglichen inversen Kinematik prüfen.
+- Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
+
 ## Entscheidungen
 
 ### Wasser W1–W5 nach Empfehlung (Nutzer 09.12.2026 über den Teamleiter: „W1 bis W5 komplett Empfehlung“; Branch phase5/wasser-empfehlungen)
@@ -1736,3 +1740,23 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 |---|---|---|
 | Stadtlehm | Bei Zoom 25 ergab das Raster der Kieskörner mit 12 mm Höhensprung in der isolierten Rechenprobe dunkle Karos. `stadtlehm` mittelt die Farbe unterhalb der sichtbaren Korngröße und blendet das Relief erst in Nahsicht ein. Wegbeläge, Splatmaps und Texturen bleiben gleich. | 16.12.2026 |
 | Sichtprüfung | Köln, `--blick=30,-144,25` neben der Rheingasse und N4-Blick `gang_kunibert`. Bildvergleich und GPU-Zeit auf dem Grafik-PC stehen aus. | 16.12.2026 |
+### Tonziegel (darstellung/ziegel-3d)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Hohlziegel R3 | Einzelne gewölbte Pfannen mit leichtem Versatz und wechselnden Ausschnitten der vorhandenen Textur. Überlappende Kappen auf dem First, offene Bögen mit sichtbarer Latte und Sparrenköpfen an der Traufe. Die Fernmodelle bleiben erhalten. | 16.12.2026 |
+| Hohlziegel R4 | Die Pfannen folgen der alten Texturteilung. Das Relief gibt 23 Spalten auf 1,25 m vor, das Hausblatt 46 Spalten je U-Einheit. Bei mittlerem Abstand übernimmt die alte Deckung die Dachfläche. Firstkappen und Gebälk bleiben sichtbar. Die Traufe nutzt bei den Hausblättern in dieser Stufe den vorhandenen Rand. In der Nähe haben alle Pfannen wieder einzelne offene Bögen an der Traufe. | 16.12.2026 |
+
+### Schiefer und Schindeln (darstellung/daecher-3d)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Dachprofil | Ziegeldächer bleiben unverändert. Schiefer und Schindeln erhalten auf langen, glatten Feldern echte, gekippte Reihen mit erhöhtem Trauffuß, Stirnflächen und gefalteten Abdeckungen. Auch die kleinen Schindeldächer an Wegkreuz, Grabkreuz und Fährglocke sind erfasst. Die Modellfarben, Stroh, Bleidach des Kölner Doms und Füllhaus-LOD bleiben erhalten. | 16.12.2026 |
+| Darstellung | Der gemeinsame Baustein `Dachreihen.cs` erzeugt die Nahfassung je Netz beim Laden. Der Fernindex verweist auf die ursprüngliche Fläche. Das Material betont die Überdeckung in der Nähe und blendet den Kontrast über die projizierte Reihenbreite aus. Die bisher betonten Schieferbänder der Wohnhäuser behalten einen helleren Saum und Kontaktschatten. | 16.12.2026 |
+### Höhe der Wohn- und Füllhäuser (phase5/wohnhaussystem-n9)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Geschosse | Höchstens Erdgeschoss, ein Obergeschoss und ein Dachgeschoss. Als Obergrenze für die Wandkrone gelten 6,40 m ab Gelände, abgeleitet aus den zweigeschossigen Zeilen von Mensch und Elb (3,40 + 3,00 m). First, Giebelspitzen und Schornsteine zählen nicht als Geschoss. | 16.12.2026 |
+| Zeilen und Füllhäuser | Stufe 3 verliert bei Mensch und Elb je 2,50 m, beim Zwerg 2,40 m. Neue Traufen 5,90 / 5,90 / 5,60 m. Beim Halbling bleiben es 6,00 m. Alle elf Füllhäuser einschließlich Schmalhaus und L-Ecken bleiben einstöckig mit Dach. | 16.12.2026 |
+| Einzelhäuser | Stadtpalais und Stadthof enden am Boden des Dachgeschosses. Traufe S4 / S5 in Metern bei Mensch 5,70 / 5,30, Zwerg 5,30 / 5,30, Elb 5,55 / 5,30 und Halbling 4,70 / 4,70. Die separate Bibliotheksansicht behält ihre bisherige Bodenhöhe. Altes Steinhaus 6,40 m, Ratsherrenhaus 6,25 m. | 16.12.2026 |

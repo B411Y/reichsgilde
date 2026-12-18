@@ -42,6 +42,8 @@ public partial class Stadtansicht
     {
         if (_mauerteile.TryGetValue(datei, out var teile)) return teile;
         if (Modell(datei)?.Instantiate<Node3D>() is not { } kasten) return _mauerteile[datei] = null;
+        foreach (var teil in kasten.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+            if (teil.Mesh is { } original) teil.Mesh = Dachnetz(original, datei);
         Mesh? Netz(string name) => (kasten.FindChild(name, true, false) as MeshInstance3D)?.Mesh;
         var stueck = Netz("Mauerstueck");
         var turm = Netz("Mauerturm");

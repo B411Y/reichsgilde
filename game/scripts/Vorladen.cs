@@ -42,6 +42,8 @@ public static class Vorladen
     /// </summary>
     private static readonly string[] Modelle = new[]
     {
+        "figuren/koerper/m_m1", "figuren/koerper/m_w1", "figuren/koerper/z_m1", "figuren/koerper/z_w1",
+        "figuren/koerper/e_m1", "figuren/koerper/e_w1", "figuren/koerper/h_m1", "figuren/koerper/h_w1",
         "figuren/probe/passant_probe", "figuren/probe/passant_probe_frau", "figuren/probe/passant_probe_elb", "figuren/probe/passant_probe_elbin",
         "figuren/probe/passant_probe_halbling", "figuren/probe/passant_probe_halblingin", "figuren/probe/passant_probe_zwerg", "figuren/probe/passant_probe_zwergin",
         "gebaeude/neubau/rathaus", "gebaeude/koelner_rathaus", "gebaeude/neubau/rathaus_eingangshalle_innen", "gebaeude/neubau/rathaus_amtsstube_innen",

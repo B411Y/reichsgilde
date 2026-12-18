@@ -67,9 +67,9 @@ public partial class Stadtansicht
     // der geteilten GLB und keine zusätzlichen Materialgruppen.
     private readonly Dictionary<(Mesh, Traufprofil), ArrayMesh> _fuellTraufen = new();
 
-    private void FuellTraufe(Node3D wurzel, Traufprofil profil)
+    private void FuellTraufe(Node3D wurzel, Traufprofil profil, bool fern = false, bool ziegelNah = false)
     {
-        if (profil.Seiten == default) return;
+        if (profil.Seiten == default && !fern && !ziegelNah) return;
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
             if (teil.Mesh is not ArrayMesh quelle) continue;
@@ -80,13 +80,16 @@ public partial class Stadtansicht
                 {
                     var daten = quelle.SurfaceGetArrays(i);
                     var stoff = quelle.SurfaceGetMaterial(i);
+                    var ziegelFern = ziegelNah && stoff?.ResourceName == "Dachziegel" ? Dachreihen.Ziegelmodul(daten) : null;
                     if (stoff?.ResourceName is "Stroh" or "Dachziegel")
                     {
                         var ecken = daten[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                         for (int j = 0; j < ecken.Length; j++) ecken[j] = profil.Punkt(ecken[j]);
                         daten[(int)Mesh.ArrayType.Vertex] = ecken;
+                        if (fern && stoff.ResourceName == "Stroh") Fernreet(daten);
                     }
-                    ziel.AddSurfaceFromArrays(quelle.SurfaceGetPrimitiveType(i), daten);
+                    ziel.AddSurfaceFromArrays(quelle.SurfaceGetPrimitiveType(i), daten, null,
+                        ziegelFern is null ? null : new Godot.Collections.Dictionary { [Dachreihen.ZiegelFehler] = ziegelFern });
                     ziel.SurfaceSetMaterial(i, stoff);
                     ziel.SurfaceSetName(i, quelle.SurfaceGetName(i));
                 }
@@ -142,14 +145,14 @@ public partial class Stadtansicht
         var stufe0 = ModellEinsetzen(datei + "_lod0", wurzel, Vector3.Zero, new ModellZustand(), kennung);
         if (stufe0 is null) { GD.PushWarning($"[fuellhaus] {datei}_lod0 fehlt"); return; }
         var profil = new Traufprofil(art.Breite, eckL ? art.Breite : Zeilenplan.Tiefe, Traufen(h));
-        FuellTraufe(stufe0.Wurzel, profil);
+        FuellTraufe(stufe0.Wurzel, profil, ziegelNah: !art.Stroh);
         FuellStoffeSetzen(stufe0.Wurzel, datei + "_lod0", false);
         Node3D? Leicht(int stufe, bool fenster)
         {
             if (Modell($"{datei}_lod{stufe}")?.Instantiate<Node3D>() is not { } n) return null;
             n.Name = "Stufe" + stufe;
             wurzel.AddChild(n);
-            FuellTraufe(n, profil);
+            FuellTraufe(n, profil, fern: stufe == 2);
             FuellStoffeSetzen(n, $"{datei}_lod{stufe}", fenster);
             return n;
         }
@@ -293,6 +296,13 @@ public partial class Stadtansicht
                     if (fenster) teil.SetSurfaceOverrideMaterial(i, FensterStoff(Fenstergruppe.Wohnen, stoff));
                     continue;
                 }
+                // LOD2 hat keinen AO-Atlas und keine Saumfalte. Die vier bzw. acht
+                // Dreiecke tragen dieselbe Reettextur und S7-Maske wie die Zeile.
+                if (stoff.ResourceName == "Stroh" && datei.EndsWith("_lod2", System.StringComparison.Ordinal))
+                {
+                    teil.SetSurfaceOverrideMaterial(i, ZeilenStrohStoff());
+                    continue;
+                }
                 if (!_fuellStoffe.TryGetValue((datei, stoff.ResourceName), out var mit))
                 {
                     var ao = datei.EndsWith("_lod2", System.StringComparison.Ordinal)
@@ -335,6 +345,8 @@ public partial class Stadtansicht
         stoff.SetShaderParameter("halmsaum", vorlage.ResourceName == "Stroh" && ao is not null);
         stoff.SetShaderParameter("stroh_dach", vorlage.ResourceName == "Stroh" ? 1f : 0f);
         stoff.SetShaderParameter("ziegel_dach", vorlage.ResourceName == "Dachziegel");
+        // Reet wie im Zeilendach: auch bei voller S7-Decke das ganze Fleckenprofil nutzen, auf großen und kleinen Dächern gleich.
+        if (vorlage.ResourceName == "Stroh") stoff.SetShaderParameter("s7_dach_flecken", 1f);
         if (ao is not null)
         {
             stoff.SetShaderParameter("ao_tex", ao);
