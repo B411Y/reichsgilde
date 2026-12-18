@@ -122,6 +122,7 @@ public partial class Fenster
         BildrateSetzen(Wert("bildrate", 0).AsInt32(), false);
         VsyncSetzen(Art("vsync", VSync.An), false);
         DynamischeAufloesungSetzen(Wert("dynamisch", 0).AsInt32(), false);
+        FernbaumImposterAn = Wert("fernbaum_imposter", false).AsBool() && FernbaumImposter.Verfuegbar;
         NaturDichteSetzen(Wert("natur", hoch.Natur).AsInt32(), false);
         PassantenMengeSetzen(Wert("passanten", hoch.Passanten).AsInt32(), false);
         FeinheitenSetzen(Art("feinheiten", hoch.Feinheiten), false);
@@ -267,6 +268,17 @@ public partial class Fenster
     public static int PassantenMenge { get; private set; } = 100;
 
     public static Feinheiten AktuelleFeinheiten { get; private set; } = Feinheiten.Weit;
+
+    /// <summary>Lokale Wahl unabhängig von der Grafikstufe. Ohne die Erweiterung bleiben die Fernmodelle erhalten.</summary>
+    public static bool FernbaumImposterAn { get; private set; }
+
+    public static void FernbaumImposterSetzen(bool an)
+    {
+        if (!FernbaumImposter.Verfuegbar) return;
+        FernbaumImposterAn = an;
+        Speichern("fernbaum_imposter", an);
+        Melden();
+    }
 
     public static void NaturDichteSetzen(int prozent, bool speichern = true)
     {

@@ -224,6 +224,8 @@ public sealed class EinstellungenAnzeige
     private readonly HSlider _fsrRegler;
     private readonly Label _fsrWert;
     private readonly HSlider _natur;
+    private readonly CheckButton _fernbaumImposter;
+    private readonly Label _fernbaumHinweis;
     private readonly Label _naturWert;
     private readonly HSlider _passanten;
     private readonly Label _passantenWert;
@@ -422,6 +424,14 @@ public sealed class EinstellungenAnzeige
             Fenster.NaturDichteSetzen(wert);
             Auffrischen();
         }, () => "Anteil von Gras, Kräutern, Büschen, Steinen und Holz vor der Stadt; Bäume dünnen nur halb so stark aus.");
+        _fernbaumImposter = Schalter(e, "Imposter für Fernbäume",
+            () => "Zeigt entfernte Fichten als Bilder aus mehreren Blickwinkeln. Die Äste bewegen sich dann nicht im Wind. Nahe Bäume bleiben unverändert.",
+            an =>
+            {
+                Fenster.FernbaumImposterSetzen(an);
+                Auffrischen();
+            });
+        _fernbaumHinweis = Hinweis(e, "");
         (_passanten, _passantenWert, _) = Regler(e, "Passanten", 25, 100, 5, " %", wert =>
         {
             Fenster.PassantenMengeSetzen(wert);
@@ -848,6 +858,11 @@ public sealed class EinstellungenAnzeige
         _fsrZeile.Visible = Fenster.FsrAn && Fenster.DynamischeAufloesung == 0; // die dynamische Auflösung wählt selbst
         WertSetzen(_fsrRegler, _fsrWert, Fenster.Renderaufloesung, " %");
         WertSetzen(_natur, _naturWert, Fenster.NaturDichte, " %");
+        _fernbaumImposter.Disabled = !FernbaumImposter.Verfuegbar;
+        _fernbaumImposter.GetParent<Control>().Modulate = _fernbaumImposter.Disabled ? Colors.Gray : Colors.White;
+        _fernbaumImposter.SetPressedNoSignal(!_fernbaumImposter.Disabled && Fenster.FernbaumImposterAn);
+        _fernbaumHinweis.Text = FernbaumImposter.Hinweis;
+        _fernbaumHinweis.Visible = _fernbaumImposter.Disabled;
         WertSetzen(_passanten, _passantenWert, Fenster.PassantenMenge, " %");
         _feinheiten.Select(Array.FindIndex(Sichtweiten, f => f.Stufe == Fenster.AktuelleFeinheiten));
 
@@ -987,7 +1002,7 @@ public sealed class EinstellungenAnzeige
         if (zeile.GetChildren().OfType<Label>().FirstOrDefault() is { } name)
             name.GuiInput += ereignis =>
             {
-                if (ereignis is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) schalter.ButtonPressed = !schalter.ButtonPressed;
+                if (!schalter.Disabled && ereignis is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) schalter.ButtonPressed = !schalter.ButtonPressed;
             };
         if (teuer) zeile.AddChild(Symbol());
         return schalter;

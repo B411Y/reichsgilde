@@ -1763,3 +1763,9 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Wo wirkt die Verschiebung? | Nur mit Ultra ohne Pixel-Look im aktiven Modellraum eines Betriebs. Die Schmiede aus PO-1 hatte eine eigene Testhülle. Im Spiel liegen dort Lehm oder Backstein. Die Arrestzelle der Wache bietet beide echten Motive. | 18.12.2026 |
 | Woher kommt die Höhe? | Ältere Raumhüllen haben nur Farbcodes. Steinplatten erhalten die Schicht `quader`, Bruchsteinwände `bruchstein`. Die Alpha-Höhe verschiebt das Netz entlang der Normalen. Am Plattenrand bleibt das Netz fest, nach unten ist bei 4 mm Schluss, da der Mörtel 6 mm tiefer liegt. | 18.12.2026 |
 | Kosten und Übergang | Sichtbereich und Entfernung begrenzen das Raster auf höchstens 24.000 Rasterdreiecke pro Raum. Zielabstand 24 oder 40 mm. Von 2,2 bis 4 m geht die Verschiebung in POM über. Außen bleibt der bisherige Shaderpfad. Bildvergleich auf der NAS, die Grenze von +10 % GPU gegenüber POM Ultra ist anschließend am PC zu prüfen. | 18.12.2026 |
+### Imposter für Fernbäume (Branch darstellung/imposter-schalter)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Grafik → Erweitert | Eigener Schalter für die vier Fichtenvarianten, standardmäßig aus. IM-2 zeigte weniger Zeichenaufrufe, aber keine kürzere GPU-Zeit. Ohne lokale Erweiterung oder vollständige Fichtenbilder bleibt der Schalter mit Hinweis gesperrt. | 17.12.2026 |
+| Lizenz | Ultimate Imposters 1.5.2 erlaubt kommerzielle und nichtkommerzielle Projektnutzung und untersagt die Weitergabe des Plugins. Für eingebettete Laufzeitteile fehlt eine ausdrückliche Ausnahme. Add-on und davon abhängige Backdaten bleiben privat und aus den Spielpaketen ausgeschlossen. Vor einer Auslieferung mit Laufzeitteilen die Freigabe des Anbieters einholen. | 17.12.2026 |
