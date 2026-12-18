@@ -495,14 +495,27 @@ Schicht stadtlehm(vec2 p, vec3 n, vec2 dx, vec2 dy, inout float hoehe) {
 	c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.38) * mix(0.76, 0.9, n1) * mix(0.9, 1.08, gross);   // festgetreten: grauer, dunkler
 	float fleck = smoothstep(0.62, 0.82, n1 + n2 * 0.25);
 	c = mix(c, c * vec3(0.72, 0.66, 0.62), fleck * 0.6);                                                 // dunklere, erdige Stellen
-	// Kies: Flecken mit hellen und dunklen Körnern (etwa 8 cm)
+	// Kies: 6 cm große Körner im 8,3-cm-Raster. Unter vier Bildpunkten pro Korn macht
+	// der Höhensprung über dFdx/dFdy ein dunkles Schachbrett. Nur aus der Nähe einzeln zeichnen.
 	float kies = smoothstep(0.72, 0.84, rausch(p * 0.55 + 17.0) + n2 * 0.3);
 	if (kies > 0.0) {
-		vec2 zelle = p * 12.0;
-		float h = hash(floor(zelle));
-		float korn = step(length(fract(zelle) - 0.5), 0.36) * step(1.0 - kies * 0.75, h);
-		c = mix(c, vec3(dot(c, vec3(0.33))) * mix(0.75, 1.35, hash(floor(zelle) + 7.0)), korn * 0.85);
-		hoehe += 0.012 * korn;
+		// Flächenmittel aus Kreisfläche, Belegungswahrscheinlichkeit und Deckung. Mittlerer Ton 1,05.
+		const float radius = 0.36;
+		float belegung = kies * 0.75;
+		vec3 grau = vec3(dot(c, vec3(0.33)));
+		vec3 fern = mix(c, grau * 1.05, PI * radius * radius * belegung * 0.85);
+		float pixel2 = max(dot(dx, dx), dot(dy, dy));
+		if (pixel2 < 0.015 * 0.015) {
+			float detail = 1.0 - smoothstep(0.010, 0.015, sqrt(pixel2));
+			vec2 zelle = p * 12.0;
+			float h = hash(floor(zelle));
+			float korn = step(length(fract(zelle) - 0.5), radius) * step(1.0 - belegung, h);
+			vec3 nah = mix(c, grau * mix(0.75, 1.35, hash(floor(zelle) + 7.0)), korn * 0.85);
+			c = mix(fern, nah, detail);
+			hoehe += 0.012 * korn * detail;
+		} else {
+			c = fern;
+		}
 	}
 	// Pfützenmulden: kleine Senken (einige Meter, selten), feucht am Rand, Wasser in der Mitte
 	float mulde = rausch(p * 0.27 + 31.0) * 0.8 + (n2 + 0.5) * 0.2;
