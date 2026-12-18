@@ -174,11 +174,11 @@ public partial class Stadtansicht
     //  Backen
     // ═════════════════════════════════════════════════════════════════════════
 
-    /// <summary>Das Netz eines Teils in der Jahreszeit: im Winter die kahle Fassung, wo es eine gibt.</summary>
+    /// <summary>Das Netz eines Teils in der Jahreszeit: im Winter die kahle oder verschneite Fassung der gewählten Detailstufe, wo es eine gibt.</summary>
     private Mesh? FuellNetz(Fuellteil t, bool winter, int stufe = 0)
     {
-        if (Stadtgegenstand(t.Datei)) return NaturNetz(t.Datei, Stufenname(t.Knoten, stufe));
-        return winter && HatWinterfassung(t.Datei) && NaturNetz(t.Datei, t.Knoten + "_Winter", pflicht: false) is { } kahl ? kahl : NaturNetz(t.Datei, t.Knoten);
+        var name = Stadtgegenstand(t.Datei) ? Stufenname(t.Knoten, stufe) : t.Knoten;
+        return winter && HatWinterfassung(t.Datei) && NaturNetz(t.Datei, name + "_Winter", pflicht: false) is { } winterNetz ? winterNetz : NaturNetz(t.Datei, name);
     }
 
     private static bool Stadtgegenstand(string datei) => datei.StartsWith("props/fuellung_stadt_", StringComparison.Ordinal);
@@ -275,7 +275,7 @@ public partial class Stadtansicht
             var namen = gruppe.Select(g => g.Knoten).ToList();
             if (Stadtgegenstand(gruppe.Key))
                 namen.AddRange(namen.SelectMany(n => new[] { Stufenname(n, 1), Stufenname(n, 2) }).ToList());
-            else if (HatWinterfassung(gruppe.Key)) namen.AddRange(namen.Select(n => n + "_Winter").ToList());
+            if (HatWinterfassung(gruppe.Key)) namen.AddRange(namen.Select(n => n + "_Winter").ToList());
             namen = namen.Where(n => !_naturNetze.ContainsKey((gruppe.Key, n))).Distinct().ToList();
             if (namen.Count == 0 || Modell(gruppe.Key)?.Instantiate<Node3D>() is not { } kasten) continue;
             foreach (var n in namen)
