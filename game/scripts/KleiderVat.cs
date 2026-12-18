@@ -113,7 +113,7 @@ internal sealed class KleiderVat
     internal void Fertig()
     {
         foreach (var f in _flaechen) f.Fertig(Grund.Length+1);
-        GD.Print($"[KS8] VAT {_flaechen.Count} Flächen, {_flaechen.Sum(f=>f.Lage.Length+f.Richtung.Length)} Byte");
+        GD.Print($"[KS9] VAT {_flaechen.Count} Flächen, {_flaechen.Sum(f=>f.Lage.Length+f.Richtung.Length)} Byte");
         _flaechen.Clear();
     }
     internal MeshInstance3D Instanz(Node3D eltern, Vector4 auswahl=default)

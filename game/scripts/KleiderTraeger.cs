@@ -32,7 +32,6 @@ internal sealed class KleiderTraeger
         Erster = sk.GetBoneCount();
         Ruhe = KleiderFeder.Form(sk, lang, true);
         var beine=KleiderNetz.Beine(sk,rumpf,lang);
-        rumpf.Mesh = KleiderNetz.Oberteil(rumpf,lang);
         for (int i=0; i<Ruhe.Length; i++)
         {
             sk.AddBone(FigurenLod.StoffKnochen(i/4,i%4));
@@ -41,6 +40,7 @@ internal sealed class KleiderTraeger
             sk.SetBoneRest(Erster+i,sk.GetBoneGlobalRest(eltern).AffineInverse()*new Transform3D(Basis.Identity,Ruhe[i]));
             sk.ResetBonePose(Erster+i);
         }
+        rumpf.Mesh = KleiderNetz.Oberteil(rumpf,lang,Ruhe,Erster);
         Saum = KleiderNetz.Saum(sk,lang,Ruhe,Erster);
         Auswahl=auswahl;
         _zipfel=lang ? -1 : GugelBinden();
@@ -71,7 +71,7 @@ internal sealed class KleiderTraeger
                 Vat.Backen(j,sk);
             }
             Vat.Fertig();
-            GD.Print($"[KS8] {modell.Name} {spieler.CurrentAnimation} {dauer:F4}s, {n} Gangbilder + Stand, {sk.GetBoneCount()} Knochen, Maß {sk.GlobalBasis.Scale}, Kette {sk.GetBoneGlobalRest(Erster).Basis.Scale}");
+            GD.Print($"[KS9] {modell.Name} {spieler.CurrentAnimation} {dauer:F4}s, {n} Gangbilder + Stand, {sk.GetBoneCount()} Knochen, Maß {sk.GlobalBasis.Scale}, Kette {sk.GetBoneGlobalRest(Erster).Basis.Scale}");
         }
         else
         {
