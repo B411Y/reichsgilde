@@ -276,7 +276,22 @@ internal sealed class Oberflaechendetails
         return _abgeleitet[quelle] = Erzeugen(quelle);
     }
 
-    private ShaderMaterial? Erzeugen(Material quelle, float pflanzenhoehe = 0f)
+    // Nur die abgetrennten Steinflächen bekommen die Variante mit Höhenabfrage im Vertex-Shader.
+    private ShaderMaterial? _innenstein;
+
+    public ShaderMaterial? InnensteinStoff(out int boden, out int wand)
+    {
+        boden = wand = -1;
+        if (_relFarbe is null || !_bibliothek.TryGetValue("Haustein", out var platte)
+            || !_bibliothek.TryGetValue("Bruchstein", out var mauer)
+            || _relSchicht[platte.Nummer] == 0 || _relSchicht[mauer.Nummer] == 0) return null;
+        boden = platte.Nummer;
+        wand = mauer.Nummer;
+        return _innenstein ??= Erzeugen(new StandardMaterial3D { ResourceName = "Farben", Roughness = 1f },
+            variante: new Shader { Code = "#define INNENSTEIN\n" + _shader.Code });
+    }
+
+    private ShaderMaterial? Erzeugen(Material quelle, float pflanzenhoehe = 0f, Shader? variante = null)
     {
         if (quelle is not BaseMaterial3D stoff) return null; // auch das Figurenmaterial: das hängt von der Figur ab (FigurStoff)
         var name = stoff.ResourceName;
@@ -288,7 +303,7 @@ internal sealed class Oberflaechendetails
         var inBibliothek = _bibliothek.TryGetValue(name, out var schicht);
         if (art == 0 && !jeFlaeche && !inBibliothek && pflanzenhoehe == 0f) return null; // ohne Struktur sähe das Material genauso aus wie vorher
 
-        var ziel = Neu(name);
+        var ziel = Neu(name, variante);
         if (pflanzenhoehe > 0f) ziel.SetShaderParameter("pflanzenhoehe", pflanzenhoehe);
         ziel.SetShaderParameter("farbe", stoff.AlbedoColor);
         ziel.SetShaderParameter("eckenfarbe", jeFlaeche || stoff.VertexColorUseAsAlbedo);
@@ -358,9 +373,9 @@ internal sealed class Oberflaechendetails
         return _trachten[tracht] = figur;
     }
 
-    private ShaderMaterial Neu(string name)
+    private ShaderMaterial Neu(string name, Shader? variante = null)
     {
-        var material = new ShaderMaterial { Shader = _shader, ResourceName = name };
+        var material = new ShaderMaterial { Shader = variante ?? _shader, ResourceName = name };
         material.SetShaderParameter("strukturen", _strukturen);
         return material;
     }
@@ -393,9 +408,12 @@ internal sealed class Oberflaechendetails
     /// ein <see cref="GeometryInstance3D.MaterialOverride"/> gilt für alle Flächen, sonst je Fläche die Überschreibung des Knotens
     /// oder das Material des Netzes. Wiederholbar: Nach einer Änderung am Knoten stellt ein neuer Aufruf alles wieder richtig.
     /// </summary>
-    public void Umstellen(MeshInstance3D knoten)
+    public void Umstellen(MeshInstance3D knoten, bool kantenVorhanden = false)
     {
-        KantenEinbauen(knoten);
+        // Die Nahnetze wechseln mit dem Blick. Ihr fertiges Material liegt direkt auf
+        // der Instanz, der Kantenspeicher darf diese kurzlebigen Netze nicht festhalten.
+        if (_innenstein != null && knoten.MaterialOverride == _innenstein) return;
+        if (!kantenVorhanden) KantenEinbauen(knoten);
         if (knoten.Mesh is not { } netz) return;
         var instanz = knoten.GetInstance();
         if (knoten.MaterialOverride is { } alles)

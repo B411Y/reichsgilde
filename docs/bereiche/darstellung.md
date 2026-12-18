@@ -1755,3 +1755,11 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Geschosse | Höchstens Erdgeschoss, ein Obergeschoss und ein Dachgeschoss. Als Obergrenze für die Wandkrone gelten 6,40 m ab Gelände, abgeleitet aus den zweigeschossigen Zeilen von Mensch und Elb (3,40 + 3,00 m). First, Giebelspitzen und Schornsteine zählen nicht als Geschoss. | 16.12.2026 |
 | Zeilen und Füllhäuser | Stufe 3 verliert bei Mensch und Elb je 2,50 m, beim Zwerg 2,40 m. Neue Traufen 5,90 / 5,90 / 5,60 m. Beim Halbling bleiben es 6,00 m. Alle elf Füllhäuser einschließlich Schmalhaus und L-Ecken bleiben einstöckig mit Dach. | 16.12.2026 |
 | Einzelhäuser | Stadtpalais und Stadthof enden am Boden des Dachgeschosses. Traufe S4 / S5 in Metern bei Mensch 5,70 / 5,30, Zwerg 5,30 / 5,30, Elb 5,55 / 5,30 und Halbling 4,70 / 4,70. Die separate Bibliotheksansicht behält ihre bisherige Bodenhöhe. Altes Steinhaus 6,40 m, Ratsherrenhaus 6,25 m. | 16.12.2026 |
+
+### Steinboden und Bruchstein im Nahbereich (Branch darstellung/displacement-innen)
+
+| Frage | Entscheidung | Datum |
+|---|---|---|
+| Wo wirkt die Verschiebung? | Nur mit Ultra ohne Pixel-Look im aktiven Modellraum eines Betriebs. Die Schmiede aus PO-1 hatte eine eigene Testhülle. Im Spiel liegen dort Lehm oder Backstein. Die Arrestzelle der Wache bietet beide echten Motive. | 18.12.2026 |
+| Woher kommt die Höhe? | Ältere Raumhüllen haben nur Farbcodes. Steinplatten erhalten die Schicht `quader`, Bruchsteinwände `bruchstein`. Die Alpha-Höhe verschiebt das Netz entlang der Normalen. Am Plattenrand bleibt das Netz fest, nach unten ist bei 4 mm Schluss, da der Mörtel 6 mm tiefer liegt. | 18.12.2026 |
+| Kosten und Übergang | Sichtbereich und Entfernung begrenzen das Raster auf höchstens 24.000 Rasterdreiecke pro Raum. Zielabstand 24 oder 40 mm. Von 2,2 bis 4 m geht die Verschiebung in POM über. Außen bleibt der bisherige Shaderpfad. Bildvergleich auf der NAS, die Grenze von +10 % GPU gegenüber POM Ultra ist anschließend am PC zu prüfen. | 18.12.2026 |

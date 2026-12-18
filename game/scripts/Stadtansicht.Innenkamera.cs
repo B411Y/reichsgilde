@@ -145,6 +145,22 @@ public partial class Stadtansicht
     /// <summary>Wählt den Blickpunkt mit diesem Kürzel („0", „L1", „R2", „O1" …) im gezeigten Raum, sofort (Startoption --innenblick). Gibt false zurück, wenn es ihn nicht gibt.</summary>
     public bool InnenBlickWaehlen(string kuerzel)
     {
+        // Reproduzierbare Nah- und Streifwinkel für den Vergleich mit POM in der Arrestzelle.
+        if (_raum is { Kennung: RaumZelle, Raumhuelle: { } huelle } && kuerzel.StartsWith("stein-"))
+        {
+            (Vector3 auge, Vector3 ziel) = kuerzel switch
+            {
+                "stein-boden" => (new Vector3(-4.2f, 0.85f, -5.8f), new Vector3(-4, 0, -6.5f)),
+                "stein-boden-flach" => (new Vector3(-4.2f, 0.22f, -5.2f), new Vector3(-4, 0, -6.8f)),
+                "stein-wand" => (new Vector3(-3.3f, 1.4f, -6.1f), new Vector3(-2.2f, 1.35f, -6.2f)),
+                "stein-wand-flach" => (new Vector3(-2.45f, 1.4f, -5.1f), new Vector3(-2.2f, 1.35f, -6.8f)),
+                _ => default,
+            };
+            if (auge == ziel) return false;
+            _raumKamera.LookAtFromPosition(huelle.ToGlobal(auge), huelle.ToGlobal(ziel), Vector3.Up);
+            _blickZiel = _raumKamera.GlobalTransform;
+            return true;
+        }
         if (_raum?.Blicke?.FirstOrDefault(b => b.Kuerzel.Equals(kuerzel, StringComparison.OrdinalIgnoreCase)) is not { } blick) return false;
         BlickSetzen(blick, true);
         return true;

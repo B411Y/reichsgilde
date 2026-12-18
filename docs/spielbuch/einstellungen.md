@@ -18,6 +18,8 @@ Die Tafel **Einstellungen** (Hauptmenü und Spielmenü) hat fünf Reiter: **Graf
 | Hoch | SMAA | Hoch | Mittel | An | Aus | An | Hoch | Dicht | 100 %, Feinheiten nah | Leicht | An | Niedrig | Hoch |
 | Ultra | MSAA 4× | Hoch | Hoch, mit indirektem Licht | An | Aus | An | Hoch | Sehr dicht | 100 %, Feinheiten weit | Leicht | An | Hoch | Hoch |
 
+Mit **Ultra** heben sich aus der Nähe einzelne Steine im Boden und in Bruchsteinwänden von Betriebsräumen ab. Am besten siehst du die Kanten beim flachen Blick über die Steinplatten der Wachstube. Ab vier Metern übernimmt wieder die Tiefenwirkung der Textur. Im Pixel-Look bleibt das feinere Netz aus. Draußen ändert sich nichts.
+
 Mit **Boden Hoch** (Voreinstellungen *Hoch* und *Ultra*) wiederholen sich die Muster auf großen Wiesen, Erde, Waldboden und Sand weniger auffällig. Am Fuß von Felsen geht der Boden in einem schmalen Saum in den Stein über. Windböen ziehen über das Gras und bewegen die Büsche mit. Bei *Niedrig* und *Mittel* bleibt die einfachere Windbewegung. Die Menge der Halme bestimmt weiterhin der Regler **Gras**.
 
 **Wasser** hat keinen eigenen Regler, es folgt der Voreinstellung (bei „Eigene“ der Stufe, der die Regler am meisten gleichen): *Niedrig* ohne Brechung, Tiefenbild und Lichtnetze und mit nur einer Kräuselkarte – Farbe, Durchsicht und Uferschaum kommen aus dem Abstand zum Ufer; *Mittel* mit Tiefe (Grund im Flachen durchsichtig, Schaum auch an Pfeilern und Steinen) und Lichtnetzen, ohne Brechung und Regenringe; *Hoch* dazu Brechung (der Grund verzieht sich unter den Wellen, am teuersten) und Regenringe; *Ultra* wie Hoch mit doppelt so feinem Wassernetz, sodass sich auch die kürzeren Wellen als Bewegung der Fläche zeigen.
