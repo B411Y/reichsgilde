@@ -1704,6 +1704,13 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 - BR-5 ist für die spätere Eimerkette entschieden. Der Holzeimer am Seil schöpft, der Helfer füllt am Rand in den Löscheimer um. In der Fassung vom 14.12. sind Haspel und Eimer noch statisch. Die vorhandene Gesundheitsmaßnahme ist davon getrennt.
 - Die Palette rendert das Vorschaubild beim ersten Aufklappen. Spiel- und Werkstattansicht im Klicktest prüfen.
 
+### Eimer neben dem Brunnen (PR #659)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Übergabe | Der Knecht nimmt den vollen Eimer vom Haken und reicht ihn aufrecht am Bügel weiter. Das ersetzt die frühere Planung zum Umfüllen am Rand. | 18.12.2026 |
+| Leergut | Die leeren Eimer der Reihe stehen nebeneinander auf dem Boden. Drei Plätze genügen für die Kölner Probe. Jeder Läufer füllt eine Lücke, sobald sein Eimer aufsetzt. Die Ansicht benötigt dafür keinen zusätzlichen Spielstand. | 18.12.2026 |
+
 ### Löschkette am Ursprungshaus, Teil 2 (PR offen)
 
 | Thema | Entscheidung | Datum |

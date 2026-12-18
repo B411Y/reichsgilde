@@ -108,9 +108,9 @@ public partial class Stadtansicht
         // Die freie Zeit davor gehört dem Rückweg, dem Hub und dem Gang zum Rand.
         var dauer = 2 * a.Schritt;
         var nr = Math.Max(0, a.LetzterGriff(0, t));
-        if (t >= a.Uebernahme(0, nr) + dauer * Hub.WechselEnde) nr++;
+        if (t >= a.Uebernahme(0, nr) + a.Wechselzeit) nr++;
         var start = a.Schwall(nr) < a.Ende ? a.Uebernahme(0, nr) : double.PositiveInfinity;
-        var frei = nr > 0 ? a.Uebernahme(0, nr - 1) + dauer * Hub.WechselEnde : -a.Aufbau;
+        var frei = nr > 0 ? a.Uebernahme(0, nr - 1) + a.Wechselzeit : -a.Aufbau;
         Helfer nehmer = k.Leute[0];
         foreach (var person in k.Leute)
         {
@@ -137,7 +137,8 @@ public partial class Stadtansicht
             }
             bisher.Knecht.Knoten.Visible = false;
         }
-        var u = (t - start) / dauer;
+        var einzel = nehmer.Nebenrolle != null;
+        var u = einzel ? (t - start) / dauer : a.Wechselphase(t - start);
         var hub = Hub.Bei(1 + (t - start + gehen) / drehen, rueckweg);
         b.SetInstanceShaderParameter("hub", new Vector2(hub.Hoehe, 1));
         b.SetInstanceShaderParameter("kurbel", hub.Winkel);
@@ -161,10 +162,27 @@ public partial class Stadtansicht
             var richtung = -achse.Rotated(Vector3.Up, -1.02f * Mathf.SmoothStep(0.28f, 1, x));
             return new(Blickbasis(richtung), AufFuss(Flach(punkt)));
         }
-        var stand = Stand(weg);
-        h.Knoten.Transform = stand;
-        h.FussLinks = Kettenschritt(Stand, weg, 4, 0);
-        h.FussRechts = Kettenschritt(Stand, weg, 4, 1);
+        // Vom Haken zur Bodenreihe und auf denselben Tritten zurück.
+        // Der Knecht steht innen, die Läufer setzen von außen ab.
+        var ablage = einzel ? ort * new Vector3(-0.33f, 1.347f, 0.66f) : Bodenplatz(k, winde, a.Stellplatz(nr));
+        var nehmen = einzel ? 0 : Mathf.SmoothStep(0.57f, 0.65f, (float)u)
+            - Mathf.SmoothStep(0.78f, 0.99f, (float)u);
+        if (nehmen > 0)
+        {
+            var von = Stand(1);
+            var vor = winde.Ablageblick.Z;
+            var bis = new Transform3D(Blickbasis(-vor), AufFuss(Flach(ablage + vor * 0.48f)));
+            Transform3D Schritt(float x) => von.InterpolateWith(bis, Mathf.SmoothStep(0, 1, x));
+            h.Knoten.Transform = Schritt(nehmen);
+            h.FussLinks = Kettenschritt(Schritt, nehmen, 3, 0);
+            h.FussRechts = Kettenschritt(Schritt, nehmen, 3, 1);
+        }
+        else
+        {
+            h.Knoten.Transform = Stand(weg);
+            h.FussLinks = Kettenschritt(Stand, weg, 4, 0);
+            h.FussRechts = Kettenschritt(Stand, weg, 4, 1);
+        }
         h.Aufmerksamkeit = Mathf.Lerp(0.5f + 0.45f * Mathf.Cos(hub.Winkel), 1, weg);
         var anKurbel = 1 - Mathf.SmoothStep(0, 0.21f, weg);
         if (anKurbel > 0)
@@ -178,7 +196,11 @@ public partial class Stadtansicht
         k.Haken.Transform = new(ort.Basis.Orthonormalized(), haken);
         k.Haken.Visible = true;
         var vorrat = a.Vorrat(t);
-        for (int i = 0; i < vorrat; i++) k.Eimer.Zeigen(winde.Ablage(i), blick, 0, 0);
+        for (int i = 0; i < vorrat; i++)
+        {
+            var platz = a.BelegterPlatz(t, i);
+            k.Eimer.Zeigen(Bodenplatz(k, winde, platz), winde.Ablageblick, 0, 0);
+        }
         if (u < 0)
         {
             k.Eimer.Zeigen(haken, blick, 0, hub.Wasser);
@@ -187,7 +209,6 @@ public partial class Stadtansicht
 
         // Der volle Eimer gehört ab dem ersten Griff zur selben Haltung
         // wie beim Weiterreichen. Beide Hände korrigieren nur eine Bügelmitte.
-        var einzel = nehmer.Nebenrolle != null;
         var voll = nehmer.Eimer;
         var leer = h.Eimer;
         var angebot = winde.Angebot(einzel);
@@ -203,14 +224,23 @@ public partial class Stadtansicht
             if (Hub.Halten(u) > 0) h.Rechts = new(voll, -blick.X * 0.07f, Hub.Halten(u), Brunnen: true);
         }
 
-        // Ein Einzelläufer stellt seinen eigenen Eimer links ab. Die Reihe
-        // nimmt den obersten der rechts ineinandergestellten Rückläufer.
-        var ablage = einzel ? ort * new Vector3(-0.33f, 1.347f, 0.66f) :
-            winde.Ablage(a.Vorrat(a.Entnahme(nr)));
-        leer.Blick = blick;
-        leer.Fest = 1 - Mathf.SmoothStep(0.68f, 0.80f, (float)u) + Mathf.SmoothStep(0.94f, 1.06f, (float)u);
         leer.Wasser = leer.Kippen = 0;
-        leer.Griff = ablage.Lerp(haken, Hub.Einhaengen(u)) + Vector3.Up * Hub.Anheben(u);
+        leer.Fest = 1 - Mathf.SmoothStep(0.68f, 0.78f, (float)u) + Mathf.SmoothStep(0.99f, 1.04f, (float)u);
+        if (einzel)
+        {
+            leer.Blick = blick;
+            leer.Griff = ablage.Lerp(haken, Hub.Einhaengen(u)) + Vector3.Up * Hub.Anheben(u);
+        }
+        else
+        {
+            // Erst senkrecht aus der Reihe heben. Beim Wenden bleibt der
+            // Eimer vor dem Körper und erreicht den Kranz schon über Randhöhe.
+            var heben = Mathf.SmoothStep((float)Hub.Nehmen, 0.79f, (float)u);
+            var reichen = Mathf.SmoothStep(0.92f, 1.04f, (float)u);
+            var tragen = h.Knoten.Position + h.Knoten.Basis.Z * 0.48f + Vector3.Up * 1.40f;
+            leer.Griff = ablage.Lerp(tragen, heben).Lerp(haken, reichen) + Vector3.Up * Hub.Anheben(u);
+            leer.Blick = blick.Slerp(winde.Ablageblick.Rotated(Vector3.Up, Mathf.Pi), nehmen);
+        }
         if (einzel && u < 0.35)
         {
             var abstellen = Mathf.SmoothStep(0, 0.26f, (float)u);
@@ -220,7 +250,7 @@ public partial class Stadtansicht
             nehmer.Links = new(leer, leer.Blick.X * 0.07f, 1 - Mathf.SmoothStep(0.26f, 0.35f, (float)u));
         }
         if (u >= 0.58 && Hub.Halten(u) > 0)
-            h.Rechts = new(leer, -blick.X * 0.07f, Hub.Halten(u), Brunnen: true);
+            h.Rechts = new(leer, -leer.Blick.X * 0.07f, Hub.Halten(u), Brunnen: einzel || u >= 0.79);
         if (einzel || t + 1e-8 >= a.Entnahme(nr))
             h.Pose = new(Loeschablauf.Arbeit.AmWasser, 0, nr);
     }
@@ -229,8 +259,16 @@ public partial class Stadtansicht
     {
         public Basis Buegel => Ort.Basis.Orthonormalized().Rotated(Vector3.Up, Mathf.Pi);
         public Vector3 Angebot(bool einzel) => Ort * new Vector3(einzel ? -0.22f : 0.10f, 1.405f, 0.86f);
-        public Vector3 Ablage(int index) =>
-            Ort * new Vector3(0.48f, 0.917f, 0.56f) + Vector3.Up * (0.43f + 0.065f * index);
+        public Basis Ablageblick => Ort.Basis.Orthonormalized().Rotated(Vector3.Up, -Mathf.Pi / 2);
+    }
+
+    private Vector3 Bodenplatz(Loeschkette k, Brunnenlage winde, int platz)
+    {
+        var achsen = winde.Ort.Basis.Orthonormalized();
+        var lokal = k.Ablauf.Plan.Traeger == 0
+            ? new Vector3(0.46f + platz * 0.48f, 0, 1.64f)
+            : new Vector3(1.70f, 0, 0.84f + platz * 0.48f);
+        return AufFuss(Flach(winde.Ort.Origin + achsen * lokal)) + Vector3.Up * 0.43f;
     }
 
     private static Vector3 Schoepfen(Loeschkette k, float u, out float wasser)

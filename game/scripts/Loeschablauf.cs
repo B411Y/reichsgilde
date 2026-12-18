@@ -113,15 +113,19 @@ internal sealed class Loeschablauf
 
     // Ein Läufer nimmt den leeren Eimer beim Schütter, setzt ihn am Wasser
     // ab und kehrt mit freien Händen zurück. Keine zweite Kette, kein Volltransport.
-    private Pose Pendeln(int nummer, double t)
+    public int LaeuferLieferung(int nummer, double t)
     {
         var runde = Plan.Traeger * Plan.LieferabstandSekunden;
+        return nummer + (int)Math.Floor((t - Abholzeit(nummer) + Grenze) / runde) * Plan.Traeger;
+    }
+
+    private Pose Pendeln(int nummer, double t)
+    {
         var seit = t - Abholzeit(nummer);
         if (seit < -Grenze) return default;
-        var nr = (int)Math.Floor((seit + Grenze) / runde);
-        var j = nummer + nr * Plan.Traeger;
+        var j = LaeuferLieferung(nummer, t);
         if (Schwall(j) >= Ende) return default;
-        var u = Math.Max(0, seit - nr * runde);
+        var u = Math.Max(0, t - Abholzeit(j));
         if (u < Laufzeit) return new(Arbeit.Rueckweg, u / Laufzeit, j);
         u -= Laufzeit;
         if (u < Halt) return new(Arbeit.AmWasser, u / Halt);
@@ -212,18 +216,33 @@ internal sealed class Loeschablauf
         }
     }
 
-    // Schon vor der ersten Rückkehr liegen genügend Eimer am Kranz.
+    // Der Weg zur Bodenreihe beginnt erst nach der Übergabe des vollen
+    // Eimers. Die Zusatzzeit verteilt sich auf Hinweg, Aufheben und Rückweg.
+    // Auf kurzen Strecken bleibt Platz für den nächsten Hub.
+    public double Bodenweg => Math.Clamp(Plan.LieferabstandSekunden - 6.6, 0.6, 1.6);
+    public double Wechselzeit => 2 * Schritt * Brunnenhub.WechselEnde + Bodenweg;
+    public double Wechselphase(double seit)
+    {
+        const double los = 0.57, hoch = Brunnenhub.Nehmen, amHaken = 1.04;
+        var dauer = 2 * Schritt;
+        var nehmen = hoch * dauer + Bodenweg / 2;
+        var dort = amHaken * dauer + Bodenweg;
+        if (seit <= los * dauer) return seit / dauer;
+        if (seit < nehmen) return los + (hoch - los) * (seit - los * dauer) / (nehmen - los * dauer);
+        if (seit < dort) return hoch + (amHaken - hoch) * (seit - nehmen) / (dort - nehmen);
+        return (seit - Bodenweg) / dauer;
+    }
+
+    // Jede Lieferung räumt einen Platz und füllt genau diesen wieder auf.
+    // Auf langen Wegen können mehr als drei Eimer zugleich unterwegs sein.
     // Aus dem Plan rekonstruierbar, auch nach Laden oder Vorspulen.
     public double Rueckgabe(int j) => Abholzeit(j) + Laufzeit;
-    public double Entnahme(int j) => Uebernahme(0, j) + Brunnenhub.Nehmen * 2 * Schritt;
-    public int Vorrat(double t)
-    {
-        var takt = Plan.LieferabstandSekunden;
-        var anfang = (int)Math.Ceiling((Rueckgabe(0) + 0.6 - Entnahme(0)) / takt);
-        var genommen = Math.Max(0, 1 + LetzterSchwall(t - Entnahme(0)));
-        var zurueck = Math.Max(0, 1 + LetzterSchwall(t - Rueckgabe(0)));
-        return anfang + zurueck - genommen;
-    }
+    public double Entnahme(int j) => Uebernahme(0, j) + Brunnenhub.Nehmen * 2 * Schritt + Bodenweg / 2;
+    public int Stellplaetze => Math.Max(3, (int)Math.Ceiling((Rueckgabe(0) + 0.6 - Entnahme(0)) / Plan.LieferabstandSekunden));
+    public int Stellplatz(int j) => Plan.Traeger == 0 ? 0 : j % Stellplaetze;
+    private int Entnommen(double t) => Math.Max(0, 1 + LetzterSchwall(t - Entnahme(0)));
+    public int BelegterPlatz(double t, int index) => Plan.Traeger == 0 ? Stellplaetze - 1 - index : Stellplatz(Entnommen(t) + index);
+    public int Vorrat(double t) => Stellplaetze + Math.Max(0, 1 + LetzterSchwall(t - Rueckgabe(0))) - Entnommen(t);
 
     public static bool Fern(float zoom, bool ego) => !ego && zoom >= 50;
 }

@@ -89,7 +89,7 @@ public partial class Stadtansicht
                 ? new((float)huette.X, 0, (float)huette.Z) : new((float)e.Ziel.X, 0, (float)e.Ziel.Z),
             Quelle = AufFuss(Stadtpunkt(plan.Quelle.Ort)),
             Brandkennung = e.Ziel.Betrieb?.Name ?? (e.Ziel.Bewohner is { } haus ? WohnhausKennung(haus) : "blitz:" + plan.BrandId),
-            Eimer = new Eimergruppe(this, wurzel, a.Anzahl + 3 + a.Vorrat(-a.Vorlauf - 1)), Schwall = spritzer, Minute = jetzt, Phase = plan.Phase,
+            Eimer = new Eimergruppe(this, wurzel, a.Anzahl + 3 + a.Stellplaetze), Schwall = spritzer, Minute = jetzt, Phase = plan.Phase,
             ErsterSchwall = frisch ? 0 : Math.Max(0, a.LetzterSchwall(a.Sekunden(minute)) + 1)
         };
         WasserstelleFinden(k);
@@ -425,6 +425,10 @@ public partial class Stadtansicht
                     Gaffen(h, sk, gaffer, (float)t);
                 else if (h != k.Knecht && h.AmOrt && h.Pose.Art == Warten && gewicht < 1)
                     Wartehaltung(h, sk, (float)t, (1 - gewicht) * (1 - h.Aufmerksamkeit));
+                // Während der Annahme die freien Unterarme vor dem Gürtel
+                // halten. Der jeweilige Griff übernimmt danach stufenlos.
+                if (h == k.Leute[0] && k.Winde != null && h.AmOrt)
+                    ArmeBereit(h, sk);
                 if (h.Stand > 0)
                 {
                     h.Knie ??= new Kettenknie(sk);
@@ -606,17 +610,7 @@ public partial class Stadtansicht
     private static void Wartehaltung(Helfer h, Skeleton3D sk, float t, float gewicht)
     {
         var phase = t * (0.90f + (h.Neigung % 17) * 0.015f) + (h.Neigung % 127) * 0.17f;
-        void Drehen(string name, Vector3 achse, float winkel)
-        {
-            var j = sk.FindBone(name);
-            if (j < 0) return;
-            // Die Achsen der Unterarme sind je Rig und Seite unterschiedlich.
-            // Im Blickrahmen der Figur beugen beide Hände nach vorn.
-            var eltern = (sk.GlobalBasis * sk.GetBoneGlobalPose(sk.GetBoneParent(j)).Basis).Orthonormalized();
-            var lokal = eltern.Inverse() * (h.Knoten.GlobalBasis * achse).Normalized();
-            sk.SetBonePoseRotation(j, (new Quaternion(lokal.Normalized(), winkel * gewicht) *
-                sk.GetBonePoseRotation(j)).Normalized());
-        }
+        void Drehen(string name, Vector3 achse, float winkel) => Kettengelenk(h, sk, name, achse, winkel, gewicht);
         switch (h.Neigung % 3)
         {
             case 0: // Unruhig vorwippen und die Arme anziehen.
@@ -637,6 +631,27 @@ public partial class Stadtansicht
                 Drehen("RightLowerArm", Vector3.Right, -0.95f);
                 break;
         }
+    }
+
+    private static void Kettengelenk(Helfer h, Skeleton3D sk, string name, Vector3 achse, float winkel, float gewicht)
+    {
+        var j = sk.FindBone(name);
+        if (j < 0) return;
+        // Die Achsen der Unterarme sind je Rig und Seite unterschiedlich.
+        // Im Blickrahmen der Figur beugen beide Hände nach vorn.
+        var eltern = (sk.GlobalBasis * sk.GetBoneGlobalPose(sk.GetBoneParent(j)).Basis).Orthonormalized();
+        var lokal = eltern.Inverse() * (h.Knoten.GlobalBasis * achse).Normalized();
+        sk.SetBonePoseRotation(j, (new Quaternion(lokal.Normalized(), winkel * gewicht) *
+            sk.GetBonePoseRotation(j)).Normalized());
+    }
+
+    private static void ArmeBereit(Helfer h, Skeleton3D sk)
+    {
+        var beugen = Mathf.Lerp(-0.38f, -0.68f, h.Aufmerksamkeit);
+        Kettengelenk(h, sk, "LeftUpperArm", Vector3.Back, 0.28f, 1);
+        Kettengelenk(h, sk, "RightUpperArm", Vector3.Back, -0.28f, 1);
+        Kettengelenk(h, sk, "LeftLowerArm", Vector3.Right, beugen, 1);
+        Kettengelenk(h, sk, "RightLowerArm", Vector3.Right, beugen, 1);
     }
 
     private void Stellen(Helfer h, Vector3 ort, Vector3 blick)
@@ -682,7 +697,41 @@ public partial class Stadtansicht
         var nahe = 1 - Mathf.SmoothStep(0, 0.42f, laenge - s);
         var schritt = Mathf.Clamp(Flach(k.Leute[a.Schuetter].Platz - ort).Length() - 0.76f, 0, 0.14f);
         var griffplatz = ort + zumSchuetter * (nahe * schritt);
-        Stellen(h, nahe > 0 && StandFrei(griffplatz) ? griffplatz : ort, blick);
+        if (nahe > 0 && StandFrei(griffplatz)) ort = griffplatz;
+        h.Gang = null;
+        if (k.Winde is { } winde && h.Pose.Art is Rueckweg or AmWasser or Hinweg)
+        {
+            // Der letzte Schritt endet vor dem freien Bodenplatz. Beim
+            // Aufrichten bleibt der Stand erhalten, erst dann zurück zur Spur.
+            var j = a.LaeuferLieferung(nr, t);
+            var bis = (float)(a.Rueckgabe(j) - t);
+            var los = (float)a.Halt + bis;
+            var rest = Mathf.Max(bis, -los);
+            var schrittzeit = (float)Math.Min(1.75, a.Laufzeit * 0.8);
+            var an = 1 - Mathf.SmoothStep(0, schrittzeit, rest);
+            if (an > 0)
+            {
+                var platz = Bodenplatz(k, winde, a.Stellplatz(j));
+                var vor = winde.Ablageblick.Z;
+                var stand = platz - vor * Mathf.Clamp(h.Hoehe * 0.45f, 0.37f, 0.50f);
+                // Erst außen an den stehenden Eimern vorbeilaufen, dann
+                // einschwenken. Auf direktem Weg schneidet der Rock den
+                // letzten Bügel, wenn der erste Platz der Reihe frei ist.
+                var aussen = stand - vor * 0.24f;
+                var bogen = 1 - Mathf.SmoothStep(0.52f * schrittzeit, schrittzeit, rest);
+                ort += vor * (aussen - ort).Dot(vor) * bogen;
+                ort = ort.Lerp(stand, an);
+                var drehen = 1 - Mathf.SmoothStep(0, schrittzeit * 0.42f, rest);
+                blick = Blickbasis(blick).Slerp(winde.Ablageblick, drehen).Z;
+                if (rest < 0.40f)
+                {
+                    h.Gang = "Stehen";
+                    h.Stand = 1 - Mathf.SmoothStep(0, 0.38f, rest);
+                    h.FussLinks = h.FussRechts = new(winde.Ablageblick, AufFuss(Flach(stand)));
+                }
+            }
+        }
+        Stellen(h, ort, blick);
     }
 
     private void LoeschketteEntfernen(Loeschkette k)

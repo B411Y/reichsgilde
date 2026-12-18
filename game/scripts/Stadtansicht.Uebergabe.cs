@@ -48,7 +48,24 @@ public partial class Stadtansicht
         {
             var h = k.Leute[i];
             var pose = h.Pose;
-            if (!pose.MitEimer || !h.AmOrt || !IsInstanceValid(h.Knoten)) continue;
+            if (!h.AmOrt || !IsInstanceValid(h.Knoten)) continue;
+            if (pose.Art == AmWasser && k.Winde is { } ablage)
+            {
+                // Ab dem Aufsetzen zeichnet die Bodenreihe den Eimer.
+                // Beide Hände lösen sich noch am selben unbewegten Bügel.
+                var los = (float)(pose.Anteil * a.Halt);
+                var halten = 1 - Mathf.SmoothStep(0.06f, 0.44f, los);
+                if (halten > 0)
+                {
+                    var j = a.LaeuferLieferung(i - a.Fest, t);
+                    h.Eimer.Griff = Bodenplatz(k, ablage, a.Stellplatz(j));
+                    h.Eimer.Blick = ablage.Ablageblick;
+                    h.Eimer.Fest = 1;
+                    h.Rechts = new(h.Eimer, -h.Eimer.Blick.X * 0.07f, halten);
+                    h.Links = new(h.Eimer, h.Eimer.Blick.X * 0.07f, halten);
+                }
+            }
+            if (!pose.MitEimer) continue;
             var u = (float)pose.Anteil;
             var eimer = h.Eimer;
             var hoch = h.Platz + Vector3.Up * h.Hoehe + h.Blick * 0.32f;
@@ -103,10 +120,10 @@ public partial class Stadtansicht
                     blick = Blickbasis(schuetter.Blick).Slerp(h.Knoten.Basis, nehmen);
                     if (k.Winde is { } rueckgabe)
                     {
-                        var stapel = rueckgabe.Ablage(a.Vorrat(a.Rueckgabe(pose.Lieferung)) - 1);
+                        var platz = Bodenplatz(k, rueckgabe, a.Stellplatz(pose.Lieferung));
                         var legen = 1 - Mathf.SmoothStep(0, 0.60f, noch);
-                        griff = griff.Lerp(stapel, legen);
-                        blick = blick.Slerp(rueckgabe.Buegel, legen);
+                        griff = griff.Lerp(platz, legen);
+                        blick = blick.Slerp(rueckgabe.Ablageblick, legen);
                         eimer.Fest = 1 - Mathf.SmoothStep(0, 0.18f, noch);
                     }
                     else
@@ -121,8 +138,8 @@ public partial class Stadtansicht
             if (pose.Art == Schuetten && a.Plan.Traeger == 0 && k.Winde is { } allein)
             {
                 var legen = S(0.76f, 1);
-                griff = griff.Lerp(allein.Ablage(a.Vorrat(a.Rueckgabe(pose.Lieferung)) - 1), legen);
-                blick = blick.Slerp(allein.Buegel, legen);
+                griff = griff.Lerp(Bodenplatz(k, allein, 0), legen);
+                blick = blick.Slerp(allein.Ablageblick, legen);
                 eimer.Fest = S(0.90f, 1);
             }
             if (i < a.Fest)
