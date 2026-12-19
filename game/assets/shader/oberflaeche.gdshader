@@ -124,6 +124,7 @@ varying flat vec3 kante_n1;
 varying flat vec3 kante_n2;
 
 #ifdef INNENSTEIN
+uniform vec2 stein_abstand;
 varying float netzanteil;
 #endif
 
@@ -147,7 +148,7 @@ void vertex() {
 #ifdef INNENSTEIN
 	// Nur Plattenoberseiten und senkrechte Innenwände. Projektion wie im Fragment,
 	// ort bleibt auf der Grundfläche. UV2.x hält Ränder und Fernflächen fest.
-	netzanteil = UV2.x * (1.0 - smoothstep(2.2, 4.0, distance(welt, CAMERA_POSITION_WORLD)));
+	netzanteil = UV2.x * (1.0 - smoothstep(stein_abstand.x, stein_abstand.y, distance(welt, CAMERA_POSITION_WORLD)));
 	if (netzanteil > 0.0) {
 		vec2 stein_uv = NORMAL.y > 0.7 ? ort.xz : vec2(dot(ort, cross(vec3(0.0, 1.0, 0.0), NORMAL)), -ort.y);
 		float hoehe = textureLod(rel_farbe, vec3(stein_uv / bib_kacheln[v_bib], float(rel_schicht[v_bib] - 1)), 0.0).a;

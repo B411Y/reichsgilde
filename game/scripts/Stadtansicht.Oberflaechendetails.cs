@@ -91,18 +91,20 @@ public partial class Stadtansicht
 
     private MeshInstance3D? _steinraum;
     private Innenstein? _innenstein;
+    private readonly bool _nurInnenPom = OS.GetCmdlineUserArgs().Contains("--innenrelief=pom");
 
     private void OberflaecheBild()
     {
         if (_oberflaeche is null) return;
         _oberflaeche.Abgleichen();
         // Acht POM-Schritte gibt es ausschließlich bei Ultra. Raumhuelle ist nur im aktiven Modellraum gesetzt.
-        var raum = _oberflaeche.Parallax == 8 && !_oberflaeche.Pixel ? _raum?.Raumhuelle : null;
+        var relief = new Innenrelief(_oberflaeche.Parallax, _oberflaeche.Pixel, _nurInnenPom);
+        var raum = relief.Stein ? _raum?.Raumhuelle : null;
         if (raum != _steinraum)
         {
             _innenstein?.Zuruecksetzen(_oberflaeche);
             _steinraum = raum;
-            _innenstein = raum is null ? null : Innenstein.Anlegen(raum, _oberflaeche);
+            _innenstein = raum is null ? null : Innenstein.Anlegen(raum, _oberflaeche, relief);
         }
         _innenstein?.Aktualisieren(_raumKamera);
     }

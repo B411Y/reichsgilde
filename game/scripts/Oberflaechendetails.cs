@@ -278,6 +278,25 @@ internal sealed class Oberflaechendetails
 
     // Nur die abgetrennten Steinflächen bekommen die Variante mit Höhenabfrage im Vertex-Shader.
     private ShaderMaterial? _innenstein;
+    private byte[]? _plattenhoehen;
+
+    // Einmalig nur die Bodenschicht des tatsächlich geladenen Texturarrays lesen.
+    public (byte[] Alpha, Vector2I Mass, float Kachel, float Tiefe) Plattenhoehen(int boden)
+    {
+        var mass = new Vector2I(_relFarbe!.GetWidth(), _relFarbe.GetHeight());
+        if (_plattenhoehen is null)
+        {
+            using var bild = _relFarbe.GetLayerData(_relSchicht[boden] - 1);
+            // Der Dummy-Renderer im Headless-Test liefert keine Texturdaten.
+            if (bild is null || bild.IsEmpty() || (bild.IsCompressed() && bild.Decompress() != Error.Ok))
+                return (Array.Empty<byte>(), mass, _bibKacheln[boden], _relTiefe[boden]);
+            bild.Convert(Image.Format.Rgba8);
+            var rgba = bild.GetData();
+            _plattenhoehen = new byte[mass.X * mass.Y];
+            for (int i = 0; i < _plattenhoehen.Length; i++) _plattenhoehen[i] = rgba[4 * i + 3];
+        }
+        return (_plattenhoehen, mass, _bibKacheln[boden], _relTiefe[boden]);
+    }
 
     public ShaderMaterial? InnensteinStoff(out int boden, out int wand)
     {
@@ -287,8 +306,13 @@ internal sealed class Oberflaechendetails
             || _relSchicht[platte.Nummer] == 0 || _relSchicht[mauer.Nummer] == 0) return null;
         boden = platte.Nummer;
         wand = mauer.Nummer;
-        return _innenstein ??= Erzeugen(new StandardMaterial3D { ResourceName = "Farben", Roughness = 1f },
-            variante: new Shader { Code = "#define INNENSTEIN\n" + _shader.Code });
+        if (_innenstein is null)
+        {
+            _innenstein = Erzeugen(new StandardMaterial3D { ResourceName = "Farben", Roughness = 1f },
+                variante: new Shader { Code = "#define INNENSTEIN\n" + _shader.Code });
+            _innenstein?.SetShaderParameter("stein_abstand", new Vector2(Innenrelief.Nah, Innenrelief.Fern));
+        }
+        return _innenstein;
     }
 
     private ShaderMaterial? Erzeugen(Material quelle, float pflanzenhoehe = 0f, Shader? variante = null)

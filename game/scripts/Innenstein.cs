@@ -9,7 +9,10 @@ internal sealed class Innenstein
     private readonly MeshInstance3D _raum, _stein;
     private readonly ArrayMesh _original;
     private readonly List<Feld> _felder = new();
-    private readonly bool _nurPom = OS.GetCmdlineUserArgs().Contains("--innenrelief=pom");
+    private readonly Innenrelief _relief;
+    private readonly List<Auflage> _auflagen = new();
+    private readonly List<(MeshInstance3D Teil, Mesh Original)> _kinder = new();
+    private (byte[] Alpha, Vector2I Mass, float Kachel, float Tiefe) _boden;
     private readonly bool _protokoll = OS.GetCmdlineUserArgs().Contains("--innenlog=1");
     private Transform3D _blick;
     private Vector2 _bild;
@@ -27,19 +30,20 @@ internal sealed class Innenstein
         }
     }
 
-    private Innenstein(MeshInstance3D raum, ArrayMesh original, ShaderMaterial stoff)
+    private Innenstein(MeshInstance3D raum, ArrayMesh original, ShaderMaterial stoff, Innenrelief relief)
     {
+        _relief = relief;
         _raum = raum;
         _original = original;
         _stein = new MeshInstance3D { Name = "Innenstein", Layers = raum.Layers, MaterialOverride = stoff,
             CastShadow = raum.CastShadow, ExtraCullMargin = 0.02f };
     }
 
-    public static Innenstein? Anlegen(MeshInstance3D raum, Oberflaechendetails details)
+    public static Innenstein? Anlegen(MeshInstance3D raum, Oberflaechendetails details, Innenrelief relief)
     {
         if (raum.Mesh is not ArrayMesh original || raum.MaterialOverride != null || raum.Skin != null
             || original.GetBlendShapeCount() != 0 || details.InnensteinStoff(out int boden, out int wand) is not { } stoff) return null;
-        var stein = new Innenstein(raum, original, stoff);
+        var stein = new Innenstein(raum, original, stoff, relief);
         var geaendert = new Dictionary<int, Godot.Collections.Array>();
         for (int i = 0; i < original.GetSurfaceCount(); i++)
         {
@@ -65,6 +69,14 @@ internal sealed class Innenstein
         }
         raum.Mesh = rest;
         details.Umstellen(raum, kantenVorhanden: true);
+        if (relief.Verschieben && stein._felder.FirstOrDefault(f => f.N == Vector3.Up) is { N.Y: 1 } platte)
+        {
+            stein.AuflagenSuchen(raum, rest, details, platte.Start.Y);
+            foreach (var kind in raum.GetChildren().OfType<MeshInstance3D>())
+                if (kind.Name.ToString() is ("Einrichtung_Hunde" or "Stufe3") && kind.Mesh is ArrayMesh netz)
+                    stein.AuflagenSuchen(kind, netz, details, platte.Start.Y);
+            if (stein._auflagen.Count > 0) stein._boden = details.Plattenhoehen(boden);
+        }
         raum.AddChild(stein._stein);
         return stein;
     }
@@ -76,6 +88,11 @@ internal sealed class Innenstein
         _stein.QueueFree();
         _raum.Mesh = _original;
         details.Umstellen(_raum);
+        foreach (var (teil, original) in _kinder)
+        {
+            teil.Mesh = original;
+            details.Umstellen(teil);
+        }
     }
 
     // Die alten GLB tragen noch keine Bibliotheksnummer. Erkennungsmerkmale aus prediger_innen.steinplatten
@@ -148,7 +165,7 @@ internal sealed class Innenstein
             {
                 var links = schritt * new Vector2(x, y);
                 var mitte = f.Ort(links + schritt * 0.5f);
-                if (mitte.DistanceTo(auge) > 4f + radius) continue;
+                if (mitte.DistanceTo(auge) > Innenrelief.Fern + radius) continue;
                 bool sichtbar = true;
                 foreach (var ebene in ebenen)
                     if (ebene.DistanceTo(mitte) > radius) { sichtbar = false; break; }
@@ -163,7 +180,7 @@ internal sealed class Innenstein
     {
         var blick = kamera.GlobalTransform;
         var bild = kamera.GetViewport().GetVisibleRect().Size;
-        if (_stein.Mesh != null && (_nurPom || (bild == _bild && blick.Origin.DistanceSquaredTo(_blick.Origin) < 0.09f
+        if (_stein.Mesh != null && (!_relief.Verschieben || (bild == _bild && blick.Origin.DistanceSquaredTo(_blick.Origin) < 0.09f
             && blick.Basis.Z.Dot(_blick.Basis.Z) > 0.995f))) return;
         _blick = blick;
         _bild = bild;
@@ -175,14 +192,14 @@ internal sealed class Innenstein
         int platten = 0, waende = 0;
         foreach (var f in _felder.OrderBy(f => f.Abstand(auge)))
         {
-            var nah = _nurPom ? default : Ausschnitt(f, auge, ebenen);
+            var nah = _relief.Verschieben ? Ausschnitt(f, auge, ebenen) : default;
             if (!nah.HasArea() || frei < 4)
             {
                 netz.Rechteck(f, Vector2.Zero, f.Mass);
                 continue;
             }
             float abstand = f.Abstand(auge);
-            float weite = abstand < 2.2f ? 0.024f : 0.04f;
+            float weite = abstand < Innenrelief.Nah ? 0.024f : 0.04f;
             int nx = Math.Max(2, Mathf.CeilToInt(nah.Size.X / weite));
             int ny = Math.Max(2, Mathf.CeilToInt(nah.Size.Y / weite));
             // Bei einer ausgedehnten Wand auch Platz für den Boden lassen.
@@ -203,14 +220,121 @@ internal sealed class Innenstein
             var a = nah.Position;
             var b = nah.End;
             netz.Rechteck(f, a, b, nx, ny);
+            if (f.N == Vector3.Up)
+                foreach (var auflage in _auflagen) auflage.Absetzen(f, a, b, nx, ny, auge, this);
             netz.Rechteck(f, Vector2.Zero, new(f.Mass.X, a.Y));
             netz.Rechteck(f, new(0, b.Y), f.Mass);
             netz.Rechteck(f, new(0, a.Y), new(a.X, b.Y));
             netz.Rechteck(f, new(b.X, a.Y), new(f.Mass.X, b.Y));
         }
+        foreach (var auflage in _auflagen) auflage.Uebertragen();
         _stein.Mesh = netz.Bauen();
         if (_protokoll)
-            GD.Print($"[innenstein] {_raum.Name} POM={_nurPom}, {_felder.Count} Flächen, Raster: {platten} Platten, {waende} Wände, {(MaxZellen - frei) * 2} Dreiecke");
+            GD.Print($"[innenstein] {_raum.Name} POM={_relief.NurPom}, {_felder.Count} Flächen, Raster: {platten} Platten, {waende} Wände, {(MaxZellen - frei) * 2} Dreiecke, {_auflagen.Count} Auflagen");
+    }
+
+    // Lose Halme gehören zum Raum oder zum Hundelager. Läufer und Grabplatten haben
+    // eine 8 mm starke Basis. Den unteren Saum am Boden lassen, das Muster mitnehmen.
+    private void AuflagenSuchen(MeshInstance3D teil, ArrayMesh netz, Oberflaechendetails details, float y)
+    {
+        for (int i = 0; i < netz.GetSurfaceCount(); i++)
+        {
+            if (netz.SurfaceGetMaterial(i)?.ResourceName != "Farben"
+                || netz.SurfaceGetFormat(i).HasFlag(Mesh.ArrayFormat.FlagCompressAttributes)) continue;
+            var a = netz.SurfaceGetArrays(i);
+            var p = a[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            var farbe = a[(int)Mesh.ArrayType.Color].AsColorArray();
+            var normal = a[(int)Mesh.ArrayType.Normal].AsVector3Array();
+            var ind = a[(int)Mesh.ArrayType.Index];
+            var index = ind.VariantType == Variant.Type.Nil ? Enumerable.Range(0, p.Length).ToArray() : ind.AsInt32Array();
+            var gruppen = new List<Auflage>();
+            bool Farbe(int k, float r, float g, float b) => Math.Abs(farbe[k].R - r) < .009f
+                && Math.Abs(farbe[k].G - g) < .009f && Math.Abs(farbe[k].B - b) < .009f;
+            Vector2 Ort(int k) => new(p[k].X, -p[k].Z);
+            for (int j = 0; j < index.Length; j += 3)
+            {
+                int k = index[j], l = index[j + 1], m = index[j + 2];
+                if (normal[k].Y < .999f) continue;
+                float h = p[k].Y - y;
+                if (h is > .001f and < .004f && Farbe(k, .72f, .63f, .40f))
+                {
+                    // Die Dreiecke eines Halms teilen die Diagonale, auch im entindizierten Netz.
+                    var halm = gruppen.LastOrDefault(g => g.Ecken.Any(e => p[e] == p[k] || p[e] == p[l] || p[e] == p[m]));
+                    if (halm == null) gruppen.Add(halm = new Auflage(new Rect2(Ort(k), Vector2.Zero)));
+                    halm.Feld = halm.Feld.Expand(Ort(k)).Expand(Ort(l)).Expand(Ort(m));
+                    halm.Ecken.UnionWith(new[] { k, l, m });
+                }
+                else if (Math.Abs(h - .008f) < .0005f && (Farbe(k, .55f, .13f, .14f) || Farbe(k, .74f, .64f, .48f)))
+                {
+                    var feld = new Rect2(Ort(k), Vector2.Zero).Expand(Ort(l)).Expand(Ort(m)).Grow(.0005f);
+                    if (gruppen.Any(g => g.Feld.IsEqualApprox(feld))) continue;
+                    var platte = new Auflage(feld);
+                    for (int e = 0; e < p.Length; e++)
+                        if (p[e].Y - y is > .007f and < .012f && feld.HasPoint(Ort(e))
+                            && (farbe[e] == farbe[k] || Farbe(e, .32f, .29f, .25f) || Farbe(e, .15f, .20f, .38f)))
+                            platte.Ecken.Add(e);
+                    gruppen.Add(platte);
+                }
+            }
+            if (gruppen.Count == 0) continue;
+            if (teil != _raum)
+            {
+                _kinder.Add((teil, netz));
+                netz = (ArrayMesh)netz.Duplicate();
+                teil.Mesh = netz;
+                details.Umstellen(teil, kantenVorhanden: true);
+            }
+            foreach (var g in gruppen)
+            {
+                g.Ziel = (netz, i, p);
+                _auflagen.Add(g);
+            }
+        }
+    }
+
+    // Wie textureLod(..., 0) im Shader, mit Wiederholung und bilinearer Filterung.
+    private float Hub(Vector3 ort, Vector3 auge)
+    {
+        var (alpha, mass, kachel, tiefe) = _boden;
+        if (alpha.Length == 0) return 0;
+        var uv = new Vector2(ort.X, ort.Z) / kachel * mass - Vector2.One * .5f;
+        var f = uv - uv.Floor();
+        var a = (Vector2I)uv.Floor().PosMod(mass);
+        var b = (a + Vector2I.One) % mass;
+        float Zeile(int y) => Mathf.Lerp(alpha[y * mass.X + a.X], alpha[y * mass.X + b.X], f.X);
+        return _relief.Auflagehub(Mathf.Lerp(Zeile(a.Y), Zeile(b.Y), f.Y) / 255f, tiefe, auge.DistanceTo(ort));
+    }
+
+    private sealed class Auflage(Rect2 feld)
+    {
+        public Rect2 Feld = feld;
+        public readonly HashSet<int> Ecken = new();
+        public (ArrayMesh Netz, int Flaeche, Vector3[] Orte) Ziel;
+        private float _hub, _vorher;
+
+        // Nur innere Rasterpunkte können sich heben. Die höchste berührte Zelle trägt das ganze Stück.
+        public void Absetzen(Feld f, Vector2 a, Vector2 b, int nx, int ny, Vector3 auge, Innenstein stein)
+        {
+            var start = new Vector2(f.Start.X, -f.Start.Z);
+            var schnitt = Feld.Intersection(new Rect2(start + a, b - a));
+            if (!schnitt.HasArea()) return;
+            var schritt = (b - a) / new Vector2(nx, ny);
+            var von = ((schnitt.Position - start - a) / schritt).Floor().Max(Vector2.One);
+            var bis = ((schnitt.End - start - a) / schritt).Ceil().Min(new Vector2(nx - 1, ny - 1));
+            for (int y = (int)von.Y; y <= bis.Y; y++)
+                for (int x = (int)von.X; x <= bis.X; x++)
+                    _hub = Math.Max(_hub, stein.Hub(f.Ort(a + schritt * new Vector2(x, y)), auge));
+        }
+
+        public void Uebertragen()
+        {
+            // Positionspuffer ohne Kompression: nur Y im jeweiligen XYZ-Tripel ändern.
+            if (_hub != _vorher)
+                foreach (int i in Ecken)
+                    Ziel.Netz.SurfaceUpdateVertexRegion(Ziel.Flaeche, (3 * i + 1) * sizeof(float), BitConverter.GetBytes(Ziel.Orte[i].Y + _hub));
+            _vorher = _hub;
+            _hub = 0;
+        }
     }
 
     private sealed class Raster
