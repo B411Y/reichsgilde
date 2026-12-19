@@ -430,6 +430,11 @@ public partial class Stadtansicht
                 if (k.Winde != null && h.AmOrt)
                 {
                     if (h == k.Leute[0]) ArmeBereit(h, sk, 1);
+                    // Schon vor der tiefen Beuge den Greifarm an der Schürze
+                    // vorbeiführen. Am Bügel übernimmt die Griffpose vollständig.
+                    else if (h.Rechts is { AmSockel: true } hand)
+                        Kettengelenk(h, sk, "RightUpperArm", new Vector3(1, 0, 0.45f), -0.83f,
+                            Mathf.SmoothStep(0, 0.28f, hand.Gewicht));
                     // Beim Loslassen in eine Haltung neben dem Rock überblenden.
                     // Bis zum Abtritt am Sockel bleiben die Hände frei vom Saum.
                     else if (h != k.Knecht && h.Nebenrolle == null && h.Stand > 0 &&
