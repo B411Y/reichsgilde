@@ -1789,12 +1789,12 @@ Im freien Gehen wählt die Einwohnernummer dauerhaft einen von drei Gängen für
 
 | Gang | Bewegung |
 |---|---|
-| Bestand | Männergang 16 und Frauengang 17 auf Stufe 20 im Original. Ork und Oger behalten ihre Posen mit einem leichten Zeitausgleich zwischen den Beinen. |
-| Gemächlich | Kürzere Schritte, geringerer Armschwung, längere Lastübernahme. Jeder Fuß stützt 63 % des Umlaufs. |
-| Zügig | Höhere Kadenz, mehr Armschwung, deutlicherer Vorhalt des Oberkörpers. Jeder Fuß stützt 56,5 % des Umlaufs. |
+| Bestand | Männergang 16 und Frauengang 17 auf Stufe 20 im Original. Ork und Oger setzen mit ihrem längsten Schritt auf. Die Wurzel hält den Ballen fest, die Winkel stammen aus dem bisherigen Gang. |
+| Gemächlich bzw. wiegend | Kurzer Schritt, ruhige Arme und 63 % Stützzeit. Außer bei Menschen richtet sich der Oberkörper auf, der Kopf hebt sich und das Becken schwingt weiter zur belasteten Seite. Besonders ausgeprägt bei Ork und Oger. |
+| Zügig | Mehr Vorlage und Armgegenschwung, kräftigerer Abstoß, 56,5 % Stützzeit. Ork und Oger gehen mit etwas kürzeren Schritten als im Bestand und höherer Kadenz. Bei den übrigen Körpern ist dies der längste Schritt. |
 
 Wie bei der Betrachtung einer Muybridge-Bildfolge sind Aufsetzen, Gewichtsübernahme, Abrollen und freier Schwung getrennt zu beurteilen. Beide Füße tragen zweimal pro Umlauf gemeinsam. Bei den neuen Gängen kippt das Becken mit der Belastung. Die Beinlösung führt den Standfuß zurück und berücksichtigt die jeweilige Sohlenhöhe. Schrittlänge mal Schritte pro Sekunde ergibt das Tempo. Die Wegstrecke bestimmt die abgespielte Phase auch beim Ausweichen.
 
 Die Stofffedern der menschlichen Garnituren und die daraus gebackenen Bilder folgen dem jeweiligen Gang. Die anderen Körper nutzen ihre vorhandenen Kleidungsstufen. Offenes Elbenhaar kommt aus der Haarzone des zugehörigen Nahmodells. In der Ferne laufen die sichtbaren Teile mit den gebackenen Körpern.
 
-Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpunkten je Umlauf den größten horizontalen Abstand zwischen zwei Positionen desselben belasteten Ballens messen. Das Standfenster reicht von 13 bis 44 % auf Stufe 20 und von 13 bis 49 % beim Arbeitsmodell, jeweils um einen halben Umlauf versetzt. Ziel unter 2 cm. Die Rechnung der Fernstufe interpoliert die auf halbe Genauigkeit gerundeten Gelenkpositionen im Bildtakt der Textur. Abrollen und Stufenwechsel zusätzlich im Bild prüfen.
+Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpunkten je Umlauf den größten horizontalen Abstand zwischen zwei Positionen desselben belasteten Ballens messen. Das Standfenster reicht von 13 bis 44 % auf Stufe 20 und von 13 bis 49 % beim Arbeitsmodell, jeweils um einen halben Umlauf versetzt. Grenze unter 0,1 cm je Gang und Stufe. Die Rechnung der Fernstufe interpoliert die auf halbe Genauigkeit gerundeten Gelenkpositionen im Bildtakt der Textur. Abrollen und Stufenwechsel zusätzlich im Bild prüfen. Für den Vergleich bei gleicher Phase die mittlere Neigung der Strecke vom Becken zum Kopf, den Winkelbereich des Oberarms und die seitliche Spannweite des Beckens messen. Menschen behalten ihre Profile einschließlich der geringeren Unterschiede im Seitwiegen.

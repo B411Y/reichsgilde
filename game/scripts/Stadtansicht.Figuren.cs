@@ -256,8 +256,7 @@ public partial class Stadtansicht
             return;
         }
         if (KoerperStellen(f, sekunden, false)) { f.Neu = false; return; }
-        var zeit = f.GehtFrei ? f.Dauer * PassantenGang.Abspielphase(f.ProbeArt, f.Gang, f.Phase / f.Dauer) : f.Phase;
-        f.Spieler.Seek(f.Anfang + zeit, true);
+        f.Spieler.Seek(f.Anfang + f.Phase, true);
         StoffNachPose(f); // nach einem Clipwechsel beginnt die Stofffeder aus der gebackenen Haltung (Stadtansicht.Stoff.cs)
         FingerMischen(f); // Überblendung Griff ↔ Ruhehand (Stadtansicht.FigurenLod.cs)
         f.Neu = false;

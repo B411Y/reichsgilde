@@ -147,8 +147,7 @@ public partial class Stadtansicht
     /// <summary>Die Clips einer Art: die der Menschen oder die der Zugtiere.</summary>
     private static string[] ProbeKlipsVon(int art) => ProbeArten[art].Klips ?? (art switch
     {
-        2 or 3 => GrosseGehklips,
-        >= 4 and < ProbeErsteTierart => KleineGehklips,
+        >= 2 and < ProbeErsteTierart => FreieGehklips,
         _ => ProbeKlips
     });
 
@@ -170,15 +169,11 @@ public partial class Stadtansicht
     /// <summary>Die Clips der Probe in der Reihenfolge ihrer Zeilen in der VAT-Textur (wie BEWEGUNGEN im Blender-Skript).</summary>
     private static readonly string[] ProbeKlips = { "Stehen", "Gehen", "Tragen", "Reden", "Sitzen", "Hacken", "Buecken", "Kauern", "Betteln", "Ziehen", "Nebenhergehen", "SitzenBock" };
 
-    // Hinter den zwölf festen Plätzen bleiben vier freie Zeilenadressen im Shader.
-    // Ork und Oger haben den Bestand bereits auf Platz 1, die übrigen
-    // Arbeitsmodelle brauchen für den freien Gang auch die Schrittlänge von Stufe 20.
-    private static readonly string[] GrosseGehklips = [.. ProbeKlips, "Gang1/Schritt", "Gang2/Schritt"];
-    private static readonly string[] KleineGehklips = [.. GrosseGehklips, "Gang0/Schritt"];
+    // Platz 1 bleibt für den unveränderten Arbeitsclip mit Rückenlast frei.
+    // Freies Gehen nutzt drei eigene Schleifen, auch für den fußfesten Bestand.
+    private static readonly string[] FreieGehklips = [.. ProbeKlips, "Gang1/Schritt", "Gang2/Schritt", "Gang0/Schritt"];
 
-    private static int GangZeile(Figur f) => f.Gang == 0
-        ? (ProbeKleinesVolk(f.ProbeArt) ? ProbeKlips.Length + 2 : 1)
-        : ProbeKlips.Length + f.Gang - 1;
+    private static int GangZeile(Figur f) => f.ProbeArt < 2 ? 1 : ProbeKlips.Length + (f.Gang + 2) % 3;
 
     /// <summary>Fußformen (eigene Netze „Fuss_&lt;form&gt;“, nah und fern dieselben): Halbschuh aus Leder, Holzschuh, barfuß (nur Bettler).</summary>
     private static readonly string[] ProbeFussformen = { "halb", "holz", "barfuss" };
@@ -897,7 +892,9 @@ public partial class Stadtansicht
                 }
                 else
                 {
-                    daten = ProbeVatRechnen(name, arrays, skin, skelett, Haltungen(), zeilen);
+                    int saumAb = art is 5 or 7 or 9 && (name.StartsWith("Fern_") || name.StartsWith("Nah_"))
+                        ? _probeKlipZeilen[art][ProbeKlips.Length].Start : zeilen;
+                    daten = ProbeVatRechnen(name, arrays, skin, skelett, Haltungen(), zeilen, saumAb);
                     gerechnet = true;
                     if (Wasserarten.Startoption("probepruefen") is "1" && name is "Nah_cotte" or "Nah_wams" or "Nah_haube")
                         ProbeZwischenbildFehler(art, name, arrays, skin, skelett, spieler, zuWurzel);
@@ -990,7 +987,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>Häutet ein Netz für alle Zeilen (Bilder aller Clips): Lage als Halbfloat (RGBAH), Normale als RGBA8, dazu der Umriss.</summary>
-    private static ProbeVatDaten ProbeVatRechnen(string name, Godot.Collections.Array arrays, Skin skin, Skeleton3D skelett, List<Transform3D[]> haltungen, int zeilen)
+    private static ProbeVatDaten ProbeVatRechnen(string name, Godot.Collections.Array arrays, Skin skin, Skeleton3D skelett, List<Transform3D[]> haltungen, int zeilen, int saumAb)
     {
         var ecken = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
         var normalen = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
@@ -1002,8 +999,39 @@ public partial class Stadtansicht
         var richtung = new byte[ecken.Length * zeilen * 4]; // RGBA8
         var haut = new Transform3D[bindKnochen.Length];
         var kasten = new Aabb(ecken[0], Vector3.Zero);
+        // Die langen Röcke der drei Arbeitsmodelle hängen fast nur am
+        // Oberschenkel. Beim freien Gehen den Saum bis zum Knie weich an
+        // beide Knöchel anpassen. Zone 2 (Beine) und die Schuhe bleiben fest.
+        var saum = new (float Anteil, float Vorne)[saumAb < zeilen ? ecken.Length : 0];
+        int links = -1, rechts = -1;
+        if (saumAb < zeilen)
+        {
+            links = skelett.FindBone("LeftFoot");
+            rechts = skelett.FindBone("RightFoot");
+            var uv = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+            float rand = ecken.Where((_, i) => Mathf.RoundToInt(uv[i].X) == 1).Min(p => p.Y);
+            for (int e = 0; e < ecken.Length; e++)
+            {
+                var v = ecken[e];
+                if (Mathf.RoundToInt(uv[e].X) > 1 || v.Y > rand + .36f) continue;
+                float anteil = Mathf.Clamp(1 - (v.Y - rand) / .36f, 0, 1);
+                saum[e] = (anteil, Mathf.SmoothStep(-.06f, .115f, v.Z));
+            }
+        }
         for (var z = 0; z < zeilen; z++)
         {
+            // Ferse und Rist unter dem Saum halten, Zehen bleiben sichtbar.
+            float vorn = 0, hinten = 0;
+            if (z >= saumAb)
+            {
+                var l = haltungen[z][links].Origin;
+                var r = haltungen[z][rechts].Origin;
+                // Beim Durchschwingen hebt der Rist die vordere Bahn an.
+                // Auch zwischen den gebackenen Posen Platz für die Schuhkappe lassen.
+                float hub = Mathf.SmoothStep(.09f, .18f, Math.Max(l.Y, r.Y));
+                vorn = Math.Max(.19f, Math.Max(l.Z, r.Z) + .09f) + .032f * hub;
+                hinten = Math.Min(-.14f, Math.Min(l.Z, r.Z) - .105f);
+            }
             for (var b = 0; b < haut.Length; b++) haut[b] = haltungen[z][bindKnochen[b]] * skin.GetBindPose(b);
             for (var e = 0; e < ecken.Length; e++)
             {
@@ -1018,6 +1046,15 @@ public partial class Stadtansicht
                     nr += w * (t.Basis * normalen[e]);
                 }
                 nr = nr.Normalized();
+                if (z >= saumAb && saum[e].Anteil > 0)
+                {
+                    var (anteil, vorne) = saum[e];
+                    var v = ecken[e];
+                    float bahn = Mathf.Lerp(hinten, vorn, vorne) + .16f * (v.Z - .03f);
+                    p.Z = Mathf.Lerp(p.Z, bahn, anteil);
+                    p.X = Mathf.Lerp(p.X, v.X * 1.04f, anteil);
+                    p.Y = Math.Max(p.Y, .123f);
+                }
                 kasten = kasten.Expand(p);
                 var o = (z * ecken.Length + e) * 8;
                 HalbSchreiben(lage, o, p.X); HalbSchreiben(lage, o + 2, p.Y); HalbSchreiben(lage, o + 4, p.Z); HalbSchreiben(lage, o + 6, 1f);
@@ -1276,7 +1313,6 @@ public partial class Stadtansicht
         var netzName = $"{tracht.Art}:{(_probeFern ? "Fern" : "Nah")}_{ProbeArten[tracht.Art].Varianten[tracht.Variante]}";
         var (_, bilder) = _probeKlipZeilen[tracht.Art][klip];
         double phase = f.Phase / f.Dauer;
-        if (f.GehtFrei) phase = PassantenGang.Abspielphase(f.ProbeArt, f.Gang, phase);
         var bild = (float)(phase * bilder); // Stand in der Schleife, in Bildern
         var farben = tracht.Gewand + 128f * tracht.Beinkleid + 16384f * tracht.Haut;
         var haar = tracht.Haar + (tracht.Bart ? 128f : 0f);
