@@ -55,6 +55,16 @@ public static class FigurenBaukasten
         variante is "wams" or "sack" ||
         kopf == Kopfbedeckung.Keine && variante is not ("gugel" or "kutte" or "gebende");
 
+    // Dieselbe ererbte Bartwahl am Arbeitsmodell und auf Stufe 20.
+    // Zwerginnen haben eigene, auf das Kinn des Nahkopfs eingepasste Formen.
+    internal static string? Nahbart(int art, string? zubehoer) => (art, zubehoer) switch
+    {
+        (4, "bart" or "bartzopf" or "bartgabel") => zubehoer,
+        (5, "bartzopf") => "zwergin_lang",
+        (5, "bartkurz") => "zwergin_flaum",
+        _ => null,
+    };
+
     // Die Stufe 20 hat nur für Menschen eigene Kopfbedeckungen.
     internal static bool StadtKopfPasst(int art, Kopfbedeckung kopf, string variante) =>
         KopfFrei(kopf, variante) ||

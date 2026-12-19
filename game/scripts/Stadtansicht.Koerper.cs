@@ -41,7 +41,7 @@ public partial class Stadtansicht
     private static bool Stadtgewand(Figur f) => f.KoerperBauen != null
         && FigurenLod.Stadtgewand(f.ProbeArt, f.ProbeInnen, f.ProbeRuecklast, f.KiKlip);
 
-    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar)
+    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar, string? bartnetz, Color bartton)
     {
         var arbeit = f.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
         var modell = Modell($"figuren/koerper/{art.Datei}")!.Instantiate<Node3D>();
@@ -68,6 +68,8 @@ public partial class Stadtansicht
             f.Teile.Add(teil);
         }
         FrisurAnlegen(f, skelett, frisur, haar, innen: false, nah: true);
+        if (FigurenBaukasten.Nahbart(f.ProbeArt, bartnetz) is { } bart)
+            NahbartAnlegen(f, skelett, bart, bartton);
         spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
         var gang = spieler.GetAnimation(art.Gang);
         gang.LoopMode = Animation.LoopModeEnum.Linear;
@@ -106,6 +108,100 @@ public partial class Stadtansicht
             Taktfaktor = daten.GehTempo / (art.Tempo * faktor), Phase = (Streuung(f.Nummer, 131) & 0xFFFF) / 65536.0 * dauer,
             Stand = stand, Brust = skelett.FindBone("spine_03"),
         };
+    }
+
+    // In der Arbeitsdatei folgen die einzelnen Zopfglieder teils der Brust.
+    // Am neuen Kopf die losen Teile einmal je Form entlang der Schwerkraft
+    // überlappend setzen. Die Arbeitsnetze und die VAT bleiben unangetastet.
+    private readonly Dictionary<Mesh, ArrayMesh> _nahbaerte = new();
+
+    private ArrayMesh NahbartNetz(Mesh quelle, string bart)
+    {
+        if (_nahbaerte.TryGetValue(quelle, out var netz)) return netz;
+        using var a = quelle.SurfaceGetArrays(0);
+        var p = a[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        if (bart != "bart")
+        {
+            // Über gemeinsame Eckorte zusammenfassen, auch an geteilten Normalen.
+            var index = a[(int)Mesh.ArrayType.Index].AsInt32Array();
+            var gruppe = p.Distinct().ToDictionary(v => v, v => v);
+            Vector3 Wurzel(Vector3 v)
+            {
+                while (gruppe[v] != v) v = gruppe[v];
+                return v;
+            }
+            for (int i = 0; i < index.Length; i += 3)
+            {
+                var v = Wurzel(p[index[i]]);
+                gruppe[Wurzel(p[index[i+1]])] = v;
+                gruppe[Wurzel(p[index[i+2]])] = v;
+            }
+            var teile = Enumerable.Range(0, p.Length).GroupBy(i => Wurzel(p[i]));
+            foreach (var teil in teile)
+            {
+                var grenzen = new Aabb(teil.Key, Vector3.Zero);
+                foreach (int i in teil) grenzen = grenzen.Expand(p[i]);
+                if (grenzen.Size.Y > .04f) continue; // zusammenhängender Kinnbart
+                var mitte = grenzen.GetCenter();
+                float achse = bart == "bartgabel" ? Math.Sign(mitte.X) * .017f : 0;
+                float seitlich = bart == "bartgabel" ? Math.Sign(mitte.X) * .022f : 0;
+                float oben = bart == "bartgabel" ? 1.323f : 1.298f;
+                float tiefe = oben - mitte.Y;
+                var ziel = new Vector3(achse + (mitte.X - seitlich) * .55f,
+                    oben - tiefe * .76f, .177f + .022f * Mathf.SmoothStep(0, .14f, tiefe));
+                foreach (int i in teil) p[i] += ziel - mitte;
+            }
+        }
+        // Unter der Unterlippe wölbt sich das Kinn weiter vor als am Arbeitskopf.
+        for (int i = 0; i < p.Length; i++)
+            p[i].Z += .009f * Mathf.SmoothStep(1.35f, 1.40f, p[i].Y)
+                * (1 - Mathf.SmoothStep(.018f, .05f, Mathf.Abs(p[i].X)));
+        a[(int)Mesh.ArrayType.Vertex] = p;
+        a[(int)Mesh.ArrayType.Bones] = default;
+        a[(int)Mesh.ArrayType.Weights] = default;
+        netz = new ArrayMesh();
+        netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a);
+        return _nahbaerte[quelle] = netz;
+    }
+
+    // Das Zubehör am Arbeitsskelett verschwindet mit ihm. Der zweite Bart hängt
+    // ausschließlich am Kopf der Stufe 20 und wechselt so mit der ganzen Figur.
+    private void NahbartAnlegen(Figur f, Skeleton3D sk, string bart, Color ton)
+    {
+        var halter = new BoneAttachment3D { Name = "Barthalter", BoneName = "Head" };
+        sk.AddChild(halter);
+        var sitz = HaarSitze[f.ProbeArt];
+        var lage = sk.GetBoneGlobalRest(sk.FindBone("Head")).AffineInverse() * sitz.Lage(true);
+        if (f.ProbeArt == 4)
+        {
+            // Die drei Männerbärte liegen im Ruheraum des Arbeitsmodells.
+            // Das Netz ohne dessen Knochenbindung auf den neuen Kopf setzen.
+            var alt = f.Teile.Single(t => t.Name == "Zub_" + bart);
+            var teil = new MeshInstance3D
+            {
+                Name = "Nah_" + bart, Mesh = NahbartNetz(alt.Mesh, bart),
+                // Das Kinn liegt im neuen Kopfraum 36 mm tiefer als am Arbeitskopf.
+                Transform = lage.TranslatedLocal(new Vector3(0, -.036f, .002f)) * sitz.Lage(false).AffineInverse(),
+                MaterialOverride = alt.MaterialOverride, MaterialOverlay = alt.MaterialOverlay,
+                CastShadow = alt.CastShadow,
+            };
+            halter.AddChild(teil);
+            f.Teile.Add(teil);
+            return;
+        }
+
+        var kinn = new Node3D { Name = bart, Transform = lage };
+        halter.AddChild(kinn);
+        var regler = new HaarBartPhysik();
+        kinn.AddChild(regler);
+        var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_band.gdshader") };
+        var linear = ton.SrgbToLinear();
+        stoff.SetShaderParameter("haarfarbe", new Vector4(linear.R, linear.G, linear.B, 1));
+        stoff.SetShaderParameter("fiber_radius", bart == "zwergin_lang" ? .00067f : .00060f);
+        string form = bart == "zwergin_lang" ? "lang" : "flaum";
+        if (!regler.Stadtbart(f.Modell, stoff, bart, $"res://assets/modelle/figuren/baerte/z_w1/{form}_haupt.tfx.gz"))
+            GD.PushError($"Zwerginnenbart {bart} konnte nicht geladen werden.");
+        f.Teile.AddRange(kinn.GetChildren().OfType<MeshInstance3D>());
     }
 
     // Geprüfte Standpose der Stufe 20. Gegenüberliegende Gangphasen mitteln, Arme etwas vom Becken lösen.

@@ -17,7 +17,7 @@ public sealed partial class HaarBartPhysik : Node
     private float _g, _d, _halt;
     private double _rest;
     private bool _aktiv;
-    private bool _bart;
+    private bool _bart, _stadtbart;
     private Node3D? _koerper;
     private V _zuletzt, _kinn, _letztesKinn;
     private V[] _kinnformen = [];
@@ -151,7 +151,15 @@ public sealed partial class HaarBartPhysik : Node
         return zahl == 4 ? aktiv : null;
     }
 
-    public bool Einrichten(Node3D halter, ShaderMaterial mat, string form, string pfad)
+    public bool Einrichten(Node3D halter, ShaderMaterial mat, string form, string pfad) =>
+        BaenderAnlegen(halter, mat, form, pfad, null);
+
+    // Draußen keine TressFX-Instanz. Die lange Flechte nutzt dieselbe Schwerkraft,
+    // Kollision und Ringposition wie in der Vorschau, der kurze Flaum die Ruheform.
+    internal bool Stadtbart(Node3D rumpf, ShaderMaterial mat, string form, string pfad) =>
+        BaenderAnlegen(rumpf, mat, form, pfad, rumpf);
+
+    private bool BaenderAnlegen(Node3D halter, ShaderMaterial mat, string form, string pfad, Node3D? rumpf)
     {
         _kopf = GetParent<Node3D>();
         _halter = halter;
@@ -164,17 +172,26 @@ public sealed partial class HaarBartPhysik : Node
             _ => GetViewport().HasMeta("kopfeditor") ? HaarStreifen.Stufe.Editor :
                 _kopf.GetParent() is BoneAttachment3D ? HaarStreifen.Stufe.Nah : null
         };
+        _stadtbart = rumpf != null;
+        if (_stadtbart) _fest = form == "zwergin_lang" ? null : HaarStreifen.Stufe.Fern;
         _mat = mat;
         ProcessPriority = 80;
         var roh = Godot.FileAccess.GetFileAsBytes(pfad);
+        if (rumpf != null) roh = HaarAnpassung.Entpacken(roh);
         if (roh.Length < 160 || BitConverter.ToInt32(roh, 8) != 32) return false;
         int n = BitConverter.ToInt32(roh, 4), ab = BitConverter.ToInt32(roh, 12);
         if (n < 1 || n > 8192 || ab != 160 || ab > roh.Length - 512 * n) return false;
         var punkte = MemoryMarshal.Cast<byte, V4>(roh.AsSpan(ab, n * 512));
+        // Am Stufe-20-Körper liegt die Brust weiter vorn als am Vorschaubild.
+        // Ab dem Kinn die freie Flechte über die Brust führen. Wurzeln bleiben
+        // am Kopf, Ring und Kette entstehen aus denselben angepassten Punkten.
+        if (_stadtbart && form == "zwergin_lang")
+            foreach (ref var punkt in punkte)
+                punkt.Z += .044f * Mathf.SmoothStep(.075f, .21f, -punkt.Y);
         using var datei = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://daten/haar_physik.json"));
         var daten = datei.RootElement;
         _bart = daten.GetProperty("baerte").TryGetProperty(form, out var eintrag);
-        if (_bart) _koerper = (_kopf.GetParent() as HaarBartKopf)?.Koerper;
+        if (_bart) _koerper = rumpf ?? (_kopf.GetParent() as HaarBartKopf)?.Koerper;
         if (!_bart && !daten.GetProperty("formen").TryGetProperty(form, out eintrag)) return false;
         string stufe = eintrag.GetProperty("stufe").GetString()!;
         var p = daten.GetProperty("stufen").GetProperty(stufe);
@@ -302,6 +319,12 @@ public sealed partial class HaarBartPhysik : Node
     {
         if (_bart) HaarKapsel.KinnHalsBrust(_huelle, drehung, ort, _kinn, koerper);
         else HaarKapsel.Koerper(_huelle, drehung, ort);
+        if (_stadtbart)
+        {
+            var brust = _huelle[2];
+            var vor = V.Transform(V.UnitZ * .044f, koerper ?? Q.Identity);
+            _huelle[2] = brust with { A = brust.A + vor, B = brust.B + vor };
+        }
     }
 
     private bool Nah()

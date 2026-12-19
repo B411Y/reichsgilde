@@ -21,7 +21,6 @@ static class FrisurKleidungTests
         {
             for (int art = 0; art < 10; art++)
             {
-                Pruefe.Gleich(art < 2, FigurenLod.StadtschnittVorhanden(art));
                 Pruefe.Gleich(art == 0, FigurenBaukasten.StadtKopfPasst(art, Kopfbedeckung.Kapuze, "gugel"));
                 Pruefe.Gleich(art == 1, FigurenBaukasten.StadtKopfPasst(art, Kopfbedeckung.Haube, "haube"));
                 Pruefe.Gleich(false, FigurenBaukasten.StadtKopfPasst(art, Kopfbedeckung.Kapuze, "kutte"));

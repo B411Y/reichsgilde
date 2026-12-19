@@ -319,7 +319,8 @@ public partial class Stadtansicht
             variante = Array.IndexOf(daten.Varianten, "offen");
         var fuss = unfrei ? 2 : ProbeFussFuer(rolle, nummer); // Orks und Oger barfuß
         var zubehoer = ProbeZubehoerFuer(aussehen, daten.Varianten[variante]);
-        if (ProbeBartnetzFuer(aussehen, nummer) is { } bartnetz) zubehoer = zubehoer.Append(bartnetz).ToArray();
+        var bartnetz = ProbeBartnetzFuer(aussehen, nummer);
+        if (bartnetz != null) zubehoer = zubehoer.Append(bartnetz).ToArray();
         bool frei = FigurenBaukasten.KopfFrei(aussehen.Kopf, daten.Varianten[variante]);
         var frisur = frei ? KopfVorschau.FormFuer(HaarSitze[art].Gruppe, ProbeErbgut(aussehen.Volk, nummer).SichtbarerWert("frisur")) : "";
         if (innen && !aussenFest && !HaarBartKopf.TressfxDa) frisur = "";
@@ -403,10 +404,9 @@ public partial class Stadtansicht
         StoffAnlegen(figur, modell, innen); // Rock mit Kettenknochen: Federwahl (Stadtansicht.Stoff.cs)
         if (!innen)
         {
-            // Ein Wechsel zur Stufe 20 ohne passenden Schnitt würde die Tracht samt Bart ausblenden.
-            if (FigurenLod.StadtschnittVorhanden(art) && FigurenBaukasten.StadtKopfPasst(art, aussehen.Kopf, daten.Varianten[variante])
+            if (FigurenBaukasten.StadtKopfPasst(art, aussehen.Kopf, daten.Varianten[variante])
                 && !aussehen.Schuerze && aussehen.Last == Last.Keine && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
-                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar);
+                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton);
             _probeTrachten[figur] = new ProbeTracht(art, variante, ProbeFarbe(aussehen.Gewand), ProbeFarbe(aussehen.Beinkleid), ProbeFarbe(aussehen.Haut),
                 ProbeFarbe(aussehen.Haar), ProbeFarbe(aussehen.Kopffarbe), fuss, zubehoer, bart, bart ? ProbeFarbe(bartton) : 0, frisur, aussehen.Haar);
             ProbeArtAnfordern(art);
