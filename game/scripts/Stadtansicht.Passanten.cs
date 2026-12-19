@@ -193,13 +193,16 @@ public partial class Stadtansicht
         FigurenBildVorbereiten(); // Sichtfeld und Bildrate der Figuren (Stadtansicht.Figuren.cs)
         ProbeStufeWaehlen();      // nur mit --passantenprobe: Skelett oder gebacken (Stadtansicht.Passantenprobe.cs)
         FingerStufenWaehlen(delta); // Fingerknochen nah/mittel (Stadtansicht.FigurenLod.cs)
-        StoffFedernWaehlen();       // Rock und Kleid: die nächsten nahen Figuren federn (Stadtansicht.Stoff.cs)
         _figurenBewegt = 0;
         var sekunden = _simulation is { Takt.IstPausiert: false } ? delta : 0; // in der Pause stehen auch die Bewegungen still
         _bildSekunden = sekunden;
         _marktUhr += sekunden;
         MarktAktualisieren(minuteGenau, sekunden); // Auslagen und Verkäufer (Stadtansicht.Markt.cs)
-        if (_simulation?.Wirtschaft?.Einwohnerschaft is not { IstAktiv: true } einwohnerschaft || !_wohnhaeuserGebaut) return;
+        if (_simulation?.Wirtschaft?.Einwohnerschaft is not { IstAktiv: true } einwohnerschaft || !_wohnhaeuserGebaut)
+        {
+            StoffFedernWaehlen();
+            return;
+        }
         _passantenEbene ??= NeueEbene();
         ProbeMessfigurenAktualisieren(sekunden, delta); // nur mit --passantenprobe=<n> (Stadtansicht.Passantenprobe.cs)
         var ticksJeSekunde = _simulation.Takt.TicksProSekunde;
@@ -397,6 +400,7 @@ public partial class Stadtansicht
         PassantenHervorheben();
         Profil(8); // Hervorheben
         ProbeVatZeichnen(); // nur mit --passantenprobe (Stadtansicht.Passantenprobe.cs)
+        StoffFedernWaehlen(); // erst nach Modellwechsel und Pose, auch bei der Rückkehr aus VAT
         ProbeMelden(delta);
         PassantNahFolgen(delta); // nur mit --passantnah (Stadtansicht.Passantnah.cs)
         KarrenKurveFolgen(delta); // nur mit --karrenkurve (Stadtansicht.Karrenkurve.cs)

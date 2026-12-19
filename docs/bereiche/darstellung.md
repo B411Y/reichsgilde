@@ -1767,3 +1767,11 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 |---|---|---|
 | Grafik → Erweitert | Eigener Schalter für die vier Fichtenvarianten, standardmäßig aus. IM-2 zeigte weniger Zeichenaufrufe, aber keine kürzere GPU-Zeit. Ohne lokale Erweiterung oder vollständige Fichtenbilder bleibt der Schalter mit Hinweis gesperrt. | 17.12.2026 |
 | Lizenz | Ultimate Imposters 1.5.2 erlaubt kommerzielle und nichtkommerzielle Projektnutzung und untersagt die Weitergabe des Plugins. Für eingebettete Laufzeitteile fehlt eine ausdrückliche Ausnahme. Add-on und davon abhängige Backdaten bleiben privat und aus den Spielpaketen ausgeschlossen. Vor einer Auslieferung mit Laufzeitteilen die Freigabe des Anbieters einholen. | 17.12.2026 |
+
+### Kleidungssystem
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
+| Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
+| Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
