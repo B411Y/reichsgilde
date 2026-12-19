@@ -41,6 +41,9 @@ public partial class Stadtansicht
     {
         if (_oberflaeche is null) return;
         GetTree().NodeAdded -= OberflaecheKnotenNeu;
+        _innenstein?.Zuruecksetzen(_oberflaeche);
+        _innenstein = null;
+        _steinraum = null;
         foreach (var teil in FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>()) Oberflaechendetails.Zuruecksetzen(teil);
         foreach (var teil in FindChildren("*", nameof(MultiMeshInstance3D), true, false).OfType<MultiMeshInstance3D>()) _oberflaeche.Zuruecksetzen(teil);
         _oberflaeche = null;
@@ -86,6 +89,23 @@ public partial class Stadtansicht
         DomKoelnReliefNachfuehren(); // Reliefs der Kölner Halle: Parallax nur in Hoch und Ultra (Stadtansicht.Domkoeln.cs)
     }
 
-    /// <summary>Jedes Bild: umgefärbte Materialien nachziehen.</summary>
-    private void OberflaecheBild() => _oberflaeche?.Abgleichen();
+    private MeshInstance3D? _steinraum;
+    private Innenstein? _innenstein;
+    private readonly bool _nurInnenPom = OS.GetCmdlineUserArgs().Contains("--innenrelief=pom");
+
+    private void OberflaecheBild()
+    {
+        if (_oberflaeche is null) return;
+        _oberflaeche.Abgleichen();
+        // Acht POM-Schritte gibt es ausschließlich bei Ultra. Raumhuelle ist nur im aktiven Modellraum gesetzt.
+        var relief = new Innenrelief(_oberflaeche.Parallax, _oberflaeche.Pixel, _nurInnenPom);
+        var raum = relief.Stein ? _raum?.Raumhuelle : null;
+        if (raum != _steinraum)
+        {
+            _innenstein?.Zuruecksetzen(_oberflaeche);
+            _steinraum = raum;
+            _innenstein = raum is null ? null : Innenstein.Anlegen(raum, _oberflaeche, relief);
+        }
+        _innenstein?.Aktualisieren(_raumKamera);
+    }
 }

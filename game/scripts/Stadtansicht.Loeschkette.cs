@@ -441,7 +441,7 @@ public partial class Stadtansicht
                     else for (int j = 0; j < altpose.Length; j++)
                         sk.SetBonePose(j, altpose[j].InterpolateWith(sk.GetBonePose(j), anteil));
                 }
-                if (f.Stoff != null && f.KiKlip == "Eilen")
+                if (f.Stoff is { NurKleid: false } && f.KiKlip == "Eilen")
                     (h.Knie ??= new Kettenknie(sk)).Laufsaum(stadt * sk.GlobalTransform, h.Knoten.Basis);
                 if (h.Stand > 0)
                     h.Knie!.Stellen(h, stadt * sk.GlobalTransform, k.Probe);

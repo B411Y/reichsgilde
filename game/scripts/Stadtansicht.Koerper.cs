@@ -29,9 +29,17 @@ public partial class Stadtansicht
         public required int Brust { get; init; }
         public double Phase { get; set; }
         public bool Steht { get; set; }
+        public KleiderTraeger? Kleid { get; init; }
+        public MeshInstance3D? Fern { get; init; }
+        public float Ganganteil { get; set; } = -1;
     }
 
     private readonly Dictionary<string, Transform3D[]> _standposen = new();
+    private readonly Dictionary<string, KleiderVat> _kleiderVat = new();
+
+    // Stadtspiel und Messfiguren nutzen denselben Schnitt und dieselben Farbplätze.
+    private static bool Stadtgewand(Figur f) => f.KoerperBauen != null && f.Finger?.AnKette != true
+        && FigurenLod.Stadtgewand(f.ProbeArt, f.ProbeInnen, f.ProbeRuecklast, f.KiKlip);
 
     private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art)
     {
@@ -66,8 +74,30 @@ public partial class Stadtansicht
         var dauer = gang.Length;
         if (!_standposen.TryGetValue(art.Datei, out var stand))
             _standposen[art.Datei] = stand = Standpose(skelett, spieler, dauer);
+        KleiderTraeger? kleid = null;
+        MeshInstance3D? fern = null;
+        if (Stadtgewand(f))
+        {
+            kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, dauer, stand,
+                f.ProbeArt == 1, _kleiderVat.GetValueOrDefault(art.Datei),KleiderKatalog.Wahl(f.Nummer,Streuung));
+            _kleiderVat[art.Datei] = kleid.Vat;
+            foreach (var teil in kleid.Teile)
+            {
+                teil.CastShadow = f.Teile[0].CastShadow;
+                teil.MaterialOverlay = f.Teile[0].MaterialOverlay;
+                f.Teile.Add(teil);
+            }
+            fern = kleid.Vat.Instanz(f.Modell.GetParent<Node3D>(),kleid.Auswahl);
+            f.Teile.Add(fern);
+            if (f.Stoff == null)
+            {
+                f.Stoff = new StoffFederung { Skelett = skelett, NurKleid = true };
+                _stoffFiguren.Add(f);
+            }
+        }
         return new Nahkoerper
         {
+            Kleid = kleid, Fern = fern,
             Modell = modell, Arbeit = arbeit, Skelett = skelett, Spieler = spieler, Dauer = dauer,
             Taktfaktor = daten.GehTempo / (art.Tempo * faktor), Phase = (Streuung(f.Nummer, 131) & 0xFFFF) / 65536.0 * dauer,
             Stand = stand, Brust = skelett.FindBone("spine_03"),
@@ -93,21 +123,47 @@ public partial class Stadtansicht
         return pose;
     }
 
-    private static bool KoerperStellen(Figur f, double sekunden)
+    private static bool KoerperStellen(Figur f, double sekunden, bool gebacken)
     {
         if (f.KoerperBauen is null) return false;
         // Für Last und Werkzeug bleibt das Skelett mit den passenden Handgriffen zuständig.
         // Auch beim Warten benutzt die Kette das Arbeitsrig für Hände, Schritte
         // und Gesten. Sonst bleibt dessen letzte Pose unter dem Nahkörper stehen.
-        var frei = f.KiKlip is "Gehen" or "Stehen" or "Reden" && !f.ProbeRuecklast && f.Finger?.AnKette != true;
+        var frei = FigurenLod.FreiePose(f.KiKlip, f.ProbeRuecklast) && f.Finger?.AnKette != true;
         if (!frei && f.Koerper is null) return false;
         var k = f.Koerper ??= f.KoerperBauen();
-        if (k.Arbeit.Visible == frei)
+        if (k.Kleid != null)
+        {
+            if (k.Modell.Visible != frei || gebacken) k.Kleid.Feder.Reset();
+            if (frei && f.KiKlip == "Gehen")
+                k.Phase = (k.Phase + sekunden * f.Takt * k.Taktfaktor) % k.Dauer;
+            if (gebacken) { k.Ganganteil = -1; return true; }
+        }
+        // Bei erster Anlage in der VAT können beide Kinder des verborgenen
+        // Modells auf sichtbar stehen. Auch bei Rückkehr in einen Arbeitsclip
+        // darf immer nur eines davon erscheinen.
+        if (k.Arbeit.Visible == frei || k.Modell.Visible != frei)
         {
             k.Arbeit.Visible = !frei;
             k.Modell.Visible = frei;
         }
-        if (!frei) return false;
+        if (!frei) { k.Ganganteil = -1; return false; }
+        if (k.Kleid != null)
+        {
+            float ziel = f.KiKlip == "Gehen" ? 1 : 0;
+            k.Ganganteil = k.Ganganteil < 0 ? ziel : Mathf.MoveToward(k.Ganganteil, ziel, (float)sekunden / .23f);
+            k.Spieler.Seek(k.Phase, true);
+            if (k.Ganganteil < 1)
+            {
+                for (int i = 0; i < k.Stand.Length; i++)
+                    k.Skelett.SetBonePose(i, k.Stand[i].InterpolateWith(k.Skelett.GetBonePose(i), k.Ganganteil));
+                float winkel = Mathf.DegToRad(1.25f) * (float)Math.Sin(Math.Tau * f.Phase / f.Dauer) * (1-k.Ganganteil);
+                k.Skelett.SetBonePoseRotation(k.Brust, k.Skelett.GetBonePoseRotation(k.Brust) * new Quaternion(Vector3.Right, winkel));
+            }
+            k.Kleid.Stellen(k.Phase / k.Dauer, k.Ganganteil, (float)sekunden);
+            StoffNachPose(f);
+            return true;
+        }
         if (f.KiKlip == "Gehen")
         {
             k.Phase = (k.Phase + sekunden * f.Takt * k.Taktfaktor) % k.Dauer;

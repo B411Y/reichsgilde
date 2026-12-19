@@ -379,7 +379,7 @@ public partial class Stadtansicht
                 var abStufe = raumKnoten is null ? vorgabe : ExtraZahl(raumKnoten, "stufe", vorgabe);
                 if (raumKnoten is not null && abStufe > 1 && md.StufenKnoten.All(x => x.Knoten != raumKnoten)) md.StufenKnoten.Add((raumKnoten, abStufe)); // ohne extras: die Vorgabe der Tabelle
                 a.Raeume.Add(new Raum(kennung, name, Vector3.Zero, Vector3.Zero, // Mitte und Maße braucht nur der alte Raum aus Grundkörpern: Wände und Lage stehen im Modell, die Kamera folgt den Blickpunkten
-                    abStufe > 1 ? () => Modellstufe(a.Betrieb.Stufe) >= abStufe : null, blicke));
+                    abStufe > 1 ? () => Modellstufe(a.Betrieb.Stufe) >= abStufe : null, blicke, raumKnoten as MeshInstance3D));
             }
         KontorUndWohnstubeAnlegen(a, WandVon(stil));
     }

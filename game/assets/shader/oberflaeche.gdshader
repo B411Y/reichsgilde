@@ -123,6 +123,11 @@ varying flat vec3 kante_n0;            // Normale der Nachbarflaeche je Kante, (
 varying flat vec3 kante_n1;
 varying flat vec3 kante_n2;
 
+#ifdef INNENSTEIN
+uniform vec2 stein_abstand;
+varying float netzanteil;
+#endif
+
 void vertex() {
 	// Eckenfarben stehen als sRGB-Werte in der GLB: Der Compatibility-Renderer rechnet in sRGB, Forward+ linear (wie figur.gdshader)
 	eckfarbe = COLOR.rgb;
@@ -140,6 +145,20 @@ void vertex() {
 	int code = art_aus_uv ? int(round(UV.y)) : art;
 	v_art = art_aus_uv ? code % 16 : art;
 	v_bib = art_aus_uv ? code / 16 - 1 : -1;
+#ifdef INNENSTEIN
+	// Nur Plattenoberseiten und senkrechte Innenwände. Projektion wie im Fragment,
+	// ort bleibt auf der Grundfläche. UV2.x hält Ränder und Fernflächen fest.
+	netzanteil = UV2.x * (1.0 - smoothstep(stein_abstand.x, stein_abstand.y, distance(welt, CAMERA_POSITION_WORLD)));
+	if (netzanteil > 0.0) {
+		vec2 stein_uv = NORMAL.y > 0.7 ? ort.xz : vec2(dot(ort, cross(vec3(0.0, 1.0, 0.0), NORMAL)), -ort.y);
+		float hoehe = textureLod(rel_farbe, vec3(stein_uv / bib_kacheln[v_bib], float(rel_schicht[v_bib] - 1)), 0.0).a;
+		float hub = (hoehe - 0.5) * rel_tiefe[v_bib];
+		// Unter jeder Platte liegt der Mörtel nur 6 mm tiefer.
+		if (NORMAL.y > 0.7) hub = max(hub, -0.004);
+		VERTEX += NORMAL * hub * netzanteil;
+		welt = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	}
+#endif
 	v_zone = int(round(UV.x));
 	v_reihen = zonen ? 0 : int(round(UV.x));   // 1: Dachfläche ohne Modellreihen (bausteine.py, Netz.objekt) – der Shader zeichnet sie
 	// Dachreihen codiert die Spalte der Tontextur in UV.x, Holz mit −3 und Mörtel mit −4.
@@ -310,6 +329,9 @@ void fragment() {
 			// Parallax (nur Hoch und Ultra, nur ganz nah): die Textur um den Versatz verschieben, ehe Farbe, Normale und AO gelesen werden
 			if (!tonpfanne && bib_pom > 0 && bib_pixel < 0.5 && bib_stufe >= 2 && rel_tiefe[b] > 0.0) {
 				float weit = (1.0 - smoothstep(REL_POM_NAH, REL_POM_FERN, mpp)) * (1.0 - kante_nah);
+#ifdef INNENSTEIN
+				weit *= 1.0 - netzanteil;
+#endif
 				if (weit > 0.0) {
 					vec3 vw = normalize(transpose(mat3(MODEL_MATRIX)) * (mat3(INV_VIEW_MATRIX) * VIEW));   // Blick zur Kamera in Objektkoordinaten
 					uv += rel_versatz(uv, uv_dx, uv_dy, vec3(dot(vw, u), -dot(vw, v), dot(vw, n)), float(rs), rel_tiefe[b] * s * weit, bib_pom);

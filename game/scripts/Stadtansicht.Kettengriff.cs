@@ -366,7 +366,7 @@ public partial class Stadtansicht
             }
             Beugen(_links, _knieL, _fussL, 0.26f, links);
             Beugen(_rechts, _knieR, _fussR, -0.26f, rechts);
-            if (h.Figur.Stoff != null)
+            if (h.Figur.Stoff is { NurKleid: false })
             {
                 // Die geraden und ungeraden Stoffbahnen gehören abwechselnd
                 // zum linken und rechten Bein (passanten_stoff.py).

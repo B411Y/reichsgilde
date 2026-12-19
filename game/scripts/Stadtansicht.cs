@@ -846,7 +846,11 @@ public partial class Stadtansicht : Node3D
         TiereAktualisieren(zeit.UhrzeitInMinuten + (float)bruchteil, delta, _simulation.Takt.IstPausiert); // Hühner, Hunde, Katzen: Stadtansicht.Tiere.cs
 
         Ladezeit.Phase("im Bild: Tiere");
-        if (_simulation.Wirtschaft is not { } w) return;
+        if (_simulation.Wirtschaft is not { } w)
+        {
+            StoffFedernWaehlen();
+            return;
+        }
         var arbeitszeit = w.IstArbeitszeit(zeit);
         if (!_simulation.Takt.IstPausiert) _animationszeit += delta;
 
@@ -893,6 +897,7 @@ public partial class Stadtansicht : Node3D
         BlitzbrandAktualisieren(w, zeit.VergangeneMinuten, bruchteil, delta); // Blitzschlag: Strahl, Feuer, Ruß, Löschkette (Stadtansicht.Blitzbrand.cs)
         // Erst nach der Kettenpose zeichnen, damit auch gebackene Geber und Eimer dasselbe Bild zeigen.
         ProbeVatZeichnen();
+        StoffFedernWaehlen(); // erst nach Modellwechsel und Kettenpose, auch bei der Rückkehr aus VAT
         ProbeMelden(delta);
         RathausUhrAktualisieren(zeit, bruchteil); // Stundenzeiger der Turmuhr des Kölner Rathauses (Stadtansicht.Rathausuhr.cs)
         Ladezeit.Phase("im Bild: Wachen, Diebe, Blitz");
