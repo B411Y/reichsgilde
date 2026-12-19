@@ -359,10 +359,10 @@ public partial class Stadtansicht
             {
                 // Weit herausgezoomt (Zoomstufe 50 und 100): Die volle Rechnung (Spur, Ecken, Platz) nur jedes dritte oder vierte Bild, gestaffelt nach der Nummer;
                 // dazwischen schiebt die Figur sich mit ihrer letzten Geschwindigkeit weiter (Höhe und Blick bleiben) – im nächsten vollen Bild gilt wieder der Plan, es driftet nichts
-                // Vor Wänden, Ecken und am Wegende sofort die volle Schrittprüfung: Die Schätzung lief dort sonst in Hausflächen oder über das Ziel hinaus (W-2, 19.12.2026)
+                // Vor Wänden, Ecken und am Wegende bleibt sie bis zum nächsten vollen Bild stehen: Die Schätzung lief dort sonst in Hausflächen oder über
+                // das Ziel hinaus (W-2, 19.12.2026). Volle Rechnung statt Stehen kostete in Köln bei Zoom 50 ein Drittel der Bildrate (enge Gassen: fast jede Figur ist nah an einer Wand).
                 var schaetzung = p.Knoten.Position + p.Geschwindigkeit * (float)sekunden;
-                if (p.Geschwindigkeit != Vector3.Zero && SchaetzungUnsicher(p, schaetzung)) Laufen(p, e.Nummer, minuteGenau, ticksJeSekunde);
-                else if (p.Geschwindigkeit != Vector3.Zero) p.Knoten.Position = MarktAbstandHalten(p, schaetzung);
+                if (p.Geschwindigkeit != Vector3.Zero && !SchaetzungUnsicher(p, schaetzung)) p.Knoten.Position = MarktAbstandHalten(p, schaetzung);
                 Profil(3);
             }
             else
@@ -1110,12 +1110,12 @@ public partial class Stadtansicht
         _ => null,
     };
 
-    /// <summary>Näher als so viele Meter an einem Knick oder am Ende des Pfades schätzt die Figur bei Zoom 50 nicht, sondern läuft voll.</summary>
+    /// <summary>Näher als so viele Meter an einem Knick oder am Ende des Pfades schätzt die Figur bei Zoom 50 nicht, sondern wartet auf das nächste volle Bild.</summary>
     private const float SchaetzAbstandKnick = 2.5f;
 
     /// <summary>
     /// Ob die geschätzte Lage zwischen zwei vollen Bildern (Zoomstufe 50 und 100) zu nah an einer Sperrfläche oder an einem Knick bzw. dem Ende des Pfades
-    /// liegt – dort rechnet die Figur das Bild voll (Spur, Ecken, Wände).
+    /// liegt – dort bleibt die Figur bis zum nächsten vollen Bild stehen (Spur, Ecken, Wände rechnet dann <see cref="Laufen"/>).
     /// </summary>
     private bool SchaetzungUnsicher(Passant p, Vector3 schaetzung)
     {
