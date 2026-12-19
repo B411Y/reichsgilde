@@ -1246,8 +1246,11 @@ public partial class Stadtansicht
     // alten Beleuchtungsbild) ist darum zurückgenommen: Sie hätte jetzt die Eigenfarbe des Bodens unter die Figuren gelegt.
 
     /// <summary>Einmal je Bild nach den Passanten: alle sichtbaren Probefiguren im Bild in die MultiMeshes schreiben (Lage, Clip, Bild, Farben).</summary>
+    private readonly List<MeshInstance3D> _kleiderImBild = new();
     private void ProbeVatZeichnen()
     {
+        foreach (var alt in _kleiderImBild) if (IsInstanceValid(alt)) alt.Visible = false;
+        _kleiderImBild.Clear();
         if (!ProbeAktiv || _probeVatNetze is null) return;
         foreach (var v in _probeVatNetze.Values) v.Anzahl = 0;
         _probeGezeichnet = 0;
@@ -1280,6 +1283,16 @@ public partial class Stadtansicht
     private void ProbeVatEintragen(Figur f, Vector3 lage)
     {
         if (!_probeTrachten.TryGetValue(f, out var tracht) || !ImBild(lage, 2f)) return;
+        if (Stadtgewand(f) && ProbeArtGebacken(f.ProbeArt))
+        {
+            var k = f.Koerper ??= f.KoerperBauen!();
+            var fern = k.Fern!;
+            fern.GlobalTransform = k.Modell.GlobalTransform;
+            k.Kleid!.Vat.Zeigen(fern, k.Phase / k.Dauer, f.KiKlip == "Gehen");
+            _kleiderImBild.Add(fern);
+            _probeGezeichnet++;
+            return;
+        }
         var klip = Array.IndexOf(ProbeKlips, f.KiKlip);
         if (klip < 0) klip = 0;
         var netzName = $"{tracht.Art}:{(_probeFern ? "Fern" : "Nah")}_{ProbeArten[tracht.Art].Varianten[tracht.Variante]}";
@@ -1468,7 +1481,8 @@ public partial class Stadtansicht
         _probeSkelettSichtbar = _probeTrachten.Keys.Count(f => IsInstanceValid(f.Modell) && f.Modell.IsVisibleInTree());
         var gpu = RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid()) + (Fenster.PixelGpuZeit?.Invoke() ?? 0);
         GD.Print($"[passantenprobe] Stufe {(_probeVat ? (_probeFern ? "VAT fern" : "VAT nah") : "Skelett")}, Zoom {_kamera.Size:0}, Probefiguren {_probeTrachten.Count} " +
-                 $"(Messfiguren {_probeMessfiguren.Count}), im Bild gezeichnet als VAT {_probeGezeichnet}, Skelette sichtbar {_probeSkelettSichtbar}, " +
+                 $"(Messfiguren {_probeMessfiguren.Count}, ausgelassen {_probeMessAusgelassen}), im Bild gezeichnet als VAT {_probeGezeichnet}, Skelette sichtbar {_probeSkelettSichtbar}, " +
+                 $"Stadtgewänder sichtbar {_kleiderImBild.Count + _probeTrachten.Keys.Count(f => f.Koerper?.Kleid != null && IsInstanceValid(f.Modell) && f.Koerper.Modell.IsVisibleInTree())}, davon VAT {_kleiderImBild.Count}, " +
                  $"Messfiguren-Rechnung {_probeMs / _probeBilder:0.00} ms je Bild, {Engine.GetFramesPerSecond()} Bilder/s, GPU (letztes Bild, nur mit --messung) {gpu:0.00} ms, " +
                  $"{RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} Zeichenaufrufe; {FingerStufenZaehlen()}; {StoffZaehlen()}");
         // Stillstand (NAS 09.11.: eine nahe Figur blieb in der Gehpose stehen): im Bild, mit Gehclip, aber seit der letzten Zeile dieselbe Phase

@@ -1777,3 +1777,10 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Haarfarbe | Alle sechs Völker behalten beim Wechsel der Ansicht dieselbe Grundfarbe. Schwarz für Orks ergibt sich aus der Volkspalette. Oger können auch dunkelbraunes Haar tragen. | 19.12.2026 |
 | Haarkarten | Die Kappe hat geschlossene Nähte. Darüber liegen überlappende Karten mit Alphaverlauf und geglätteten Normalen. Dutt und Zöpfe folgen den Leitsträhnen. Die Unterlage ist am Skelett und in der gebackenen Stufe gleich. | 19.12.2026 |
 | Zwerginnen | Der Silberring gehört zur eigenständigen Bartwahl „Langer Flechtbart“. Der alte Kurzbart der Passantin saß vor dem Mund. Er wird jetzt am Kinn eingepasst. | 19.12.2026 |
+### Kleidungssystem
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
+| Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
+| Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |

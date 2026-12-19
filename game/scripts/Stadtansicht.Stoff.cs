@@ -24,6 +24,7 @@ public partial class Stadtansicht
     {
         public required Skeleton3D Skelett { get; init; }
         public bool Innen { get; init; }
+        public bool NurKleid { get; init; }
         public SpringBoneSimulator3D? Feder { get; set; }
         /// <summary>Nach dem nächsten Stellen der Pose neu beginnen (Clipwechsel).</summary>
         public bool NeuBeginnen { get; set; }
@@ -75,7 +76,15 @@ public partial class Stadtansicht
         foreach (var f in _stoffFiguren)
         {
             var s = f.Stoff!;
-            var nah = f.Koerper?.Modell.Visible != true && f.Modell.IsInsideTree() && f.Modell.IsVisibleInTree() && (s.Innen || f.Finger is not { Stufe: not FigurStufe.Nah });
+            bool koerper = f.Koerper?.Modell.Visible == true;
+            var stoff = f.Koerper?.Kleid?.Feder;
+            var nah = (koerper ? stoff != null : !s.NurKleid) && f.Modell.IsInsideTree() && f.Modell.IsVisibleInTree()
+                && (s.Innen || f.Finger is not { Stufe: not FigurStufe.Nah });
+            if (stoff != null && (!koerper || !f.Modell.IsVisibleInTree()))
+            {
+                stoff.Aktiv = false;
+                stoff.Reset();
+            }
             var abstand = -1f;
             if (nah)
             {
@@ -91,12 +100,25 @@ public partial class Stadtansicht
                 s.Lage = ort;
             }
             _stoffAbstand.Add(abstand);
-            _stoffBisher.Add(s.Feder is not null);
+            _stoffBisher.Add(s.Feder is not null || stoff?.Belegt == true);
         }
         var wahl = FigurenLod.StoffWaehlen(_stoffAbstand, _stoffBisher, StoffFederGrenze);
+        // Ausblendende Säume belegen ihren Platz noch, bevor eine andere Figur ihn bekommt.
+        int frei = StoffFederGrenze;
+        for (int i = 0; i < _stoffFiguren.Count; i++)
+            if ((wahl[i] && _stoffBisher[i]) || _stoffFiguren[i].Koerper?.Kleid?.Feder.Belegt == true) frei--;
+        foreach (var i in Enumerable.Range(0,wahl.Length).Where(i => wahl[i] && !_stoffBisher[i]).OrderBy(i => _stoffAbstand[i]))
+            if (frei-- <= 0) wahl[i] = false;
         for (var i = 0; i < _stoffFiguren.Count; i++)
         {
             var s = _stoffFiguren[i].Stoff!;
+            if (_stoffFiguren[i].Koerper is { Kleid: { } kleid, Modell.Visible: true })
+            {
+                if (s.Feder is { } alt && IsInstanceValid(alt)) alt.QueueFree();
+                s.Feder = null;
+                kleid.Feder.Aktiv = wahl[i];
+                continue;
+            }
             if (wahl[i] && s.Feder is null)
             {
                 s.Feder = StoffFederBauen(s.Skelett);
@@ -117,7 +139,11 @@ public partial class Stadtansicht
     }
 
     /// <summary>Für die Messzeile: Figuren mit Rock und wie viele davon gerade federn.</summary>
-    private string StoffZaehlen() => $"Stoff {_stoffFiguren.Count(f => f.Stoff?.Feder is not null)} von {_stoffFiguren.Count} mit Feder";
+    private string StoffZaehlen()
+    {
+        int neu = _stoffFiguren.Count(f => f.Koerper?.Kleid?.Feder.Belegt == true);
+        return $"Stoff {neu + _stoffFiguren.Count(f => f.Stoff?.Feder is not null)} von {_stoffFiguren.Count} mit Feder, KS6 {neu * KleiderFeder.Bahnen} aktive Ketten";
+    }
 
     /// <summary>Feder mit acht Bahnen und den Kollisionskörpern der Beine als Kind des Skeletts.</summary>
     private static SpringBoneSimulator3D StoffFederBauen(Skeleton3D skelett)
