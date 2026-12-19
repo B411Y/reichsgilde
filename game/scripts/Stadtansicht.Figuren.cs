@@ -57,6 +57,7 @@ public partial class Stadtansicht
         public bool ProbeRuecklast { get; init; }
         /// <summary>Probefigur nah vor der Ego-Kamera: auch in der VAT-Stufe mit Skelett gezeichnet (Stadtansicht.Passantenprobe.cs).</summary>
         public bool ProbeNah { get; set; }
+        public bool GewandFern { get; set; }
         /// <summary>Probefigur im Innenraum (Baukasten, <c>innen: true</c>): nie gebacken, das Skelett wird immer gestellt – auch wenn draußen die VAT
         /// für ihre Art läuft (sonst stand sie in der Ruhelage der Datei mit 42° abgespreizten Armen, NAS-Klicktest 2).</summary>
         public bool ProbeInnen { get; init; }
@@ -316,7 +317,16 @@ public partial class Stadtansicht
     {
         f.Aufgespart += sekunden;
         if (lage is { } l && !ImBild(l)) return;
-        if (!f.Neu && !Stadtgewand(f) && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
+        var gewand = Stadtgewand(f);
+        if (gewand && !_probeVat && ProbeStufe == "auto" && _ego is null && ProbeArtGebacken(f.ProbeArt))
+        {
+            // Orthogonale Kamera: Abstand zur Blickachse wie bei der Stofffeder.
+            var v = f.Modell.GlobalPosition - _kamera.GlobalPosition;
+            var achse = _kamera.GlobalBasis.Z;
+            f.GewandFern = FigurenLod.GewandFern(f.GewandFern, _kamera.Size, (v - achse * v.Dot(achse)).Length());
+        }
+        else f.GewandFern = false;
+        if (!f.Neu && !gewand && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
         FigurBewegen(f, f.Aufgespart);
         f.Aufgespart = 0;
         _figurenBewegt++;

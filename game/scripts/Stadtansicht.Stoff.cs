@@ -78,7 +78,7 @@ public partial class Stadtansicht
             var s = f.Stoff!;
             bool koerper = f.Koerper?.Modell.Visible == true;
             var stoff = f.Koerper?.Kleid?.Feder;
-            var nah = (koerper ? stoff != null : !s.NurKleid) && f.Modell.IsInsideTree() && f.Modell.IsVisibleInTree()
+            var nah = !f.GewandFern && (koerper ? stoff != null : !s.NurKleid) && f.Modell.IsInsideTree() && f.Modell.IsVisibleInTree()
                 && (s.Innen || f.Finger is not { Stufe: not FigurStufe.Nah });
             if (stoff != null && (!koerper || !f.Modell.IsVisibleInTree()))
             {

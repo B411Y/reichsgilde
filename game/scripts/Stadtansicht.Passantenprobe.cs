@@ -1203,12 +1203,14 @@ public partial class Stadtansicht
         if (!ProbeAktiv || _probeVatNetze is null) return;
         foreach (var v in _probeVatNetze.Values) v.Anzahl = 0;
         _probeGezeichnet = 0;
-        if (_probeVat && !_stadtVerdeckt)
+        if (!_stadtVerdeckt)
         {
             foreach (var p in _passanten.Values)
-                if (p.Figur is { Probe: true, ProbeNah: false } f && p.Knoten.Visible) ProbeVatEintragen(f, p.Knoten.Position);
-            foreach (var m in _probeMessfiguren) ProbeVatEintragen(m.Figur, m.Knoten.Position);
-            KarrenVatEintragen(); // Zieher und Zugtiere der Karren (Stadtansicht.Zugtiere.cs)
+                if (p.Figur is { Probe: true, ProbeNah: false } f && (_probeVat || f.GewandFern) && p.Knoten.Visible)
+                    ProbeVatEintragen(f, p.Knoten.Position);
+            foreach (var m in _probeMessfiguren)
+                if (_probeVat || m.Figur.GewandFern) ProbeVatEintragen(m.Figur, m.Knoten.Position);
+            if (_probeVat) KarrenVatEintragen(); // Zieher und Zugtiere der Karren (Stadtansicht.Zugtiere.cs)
         }
         var schatten = _passantenSchatten ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
         foreach (var v in _probeVatNetze.Values)
@@ -1237,11 +1239,12 @@ public partial class Stadtansicht
             var k = f.Koerper ??= f.KoerperBauen!();
             var fern = k.Fern!;
             fern.GlobalTransform = k.Modell.GlobalTransform;
-            k.Kleid!.Vat.Zeigen(fern, k.Phase / k.Dauer, f.KiKlip == "Gehen");
+            k.Kleid!.Vat.Zeigen(fern, k.Phase / k.Dauer, k.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : k.Ganganteil);
             _kleiderImBild.Add(fern);
             _probeGezeichnet++;
             return;
         }
+        if (!_probeVat) return;
         var klip = Array.IndexOf(ProbeKlips, f.KiKlip);
         if (klip < 0) klip = 0;
         var netzName = $"{tracht.Art}:{(_probeFern ? "Fern" : "Nah")}_{ProbeArten[tracht.Art].Varianten[tracht.Variante]}";
