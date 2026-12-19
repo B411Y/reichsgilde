@@ -29,7 +29,8 @@ public partial class Stadtansicht
     /// <summary>Ein Raum: Kennung (für Klicks), Name (Raumleiste), Mitte relativ zur Gebäudemitte, Innenmaße (Breite, Höhe, Tiefe).
     /// <paramref name="Zugaenglich"/>: nur betretbar, solange das gilt (z. B. nur im eigenen Haus).
     /// <paramref name="Blicke"/>: bei Räumen aus Modellen die festen Blickpunkte der Kamera (Stadtansicht.Innenkamera.cs), der erste ist der Standard.</summary>
-    private sealed record Raum(string Kennung, string Name, Vector3 Mitte, Vector3 Masse, Func<bool>? Zugaenglich = null, List<Blickpunkt>? Blicke = null);
+    private sealed record Raum(string Kennung, string Name, Vector3 Mitte, Vector3 Masse, Func<bool>? Zugaenglich = null,
+        List<Blickpunkt>? Blicke = null, MeshInstance3D? Raumhuelle = null);
 
     /// <summary>Kennungen der Werkstatträume (Klick in der Raumansicht).</summary>
     public const string RaumWerk = "raum:werk", RaumLager = "raum:lager", RaumSaege = "raum:saege", RaumHuette = "raum:huette", RaumLaden = "raum:laden", RaumTurm = "raum:turm", RaumPavillon = "raum:pavillon", RaumKueche = "raum:kueche", RaumSaal = "raum:saal", RaumKirche = "raum:kirche", RaumSkriptorium = "raum:skriptorium", RaumSchatzkammer = "raum:schatzkammer", RaumSchlafboden = "raum:schlafboden", RaumGildenhalle = "raum:gildenhalle", RaumZelle = "raum:zelle", RaumUebung = "raum:uebung", RaumHauptmann = "raum:hauptmann", RaumPfand = "raum:pfand", RaumBankkontor = "raum:bankkontor", RaumEmpfang = "raum:empfang", RaumTresor = "raum:tresor", RaumKontor = "raum:kontor", RaumWohnstube = "raum:wohnstube";
