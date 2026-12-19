@@ -427,8 +427,15 @@ public partial class Stadtansicht
                     Wartehaltung(h, sk, (float)t, (1 - gewicht) * (1 - h.Aufmerksamkeit));
                 // Während der Annahme die freien Unterarme vor dem Gürtel
                 // halten. Der jeweilige Griff übernimmt danach stufenlos.
-                if (h == k.Leute[0] && k.Winde != null && h.AmOrt)
-                    ArmeBereit(h, sk);
+                if (k.Winde != null && h.AmOrt)
+                {
+                    if (h == k.Leute[0]) ArmeBereit(h, sk, 1);
+                    // Beim Loslassen in eine Haltung neben dem Rock überblenden.
+                    // Bis zum Abtritt am Sockel bleiben die Hände frei vom Saum.
+                    else if (h != k.Knecht && h.Nebenrolle == null && h.Stand > 0 &&
+                        h.Pose.Art is AmWasser or Hinweg)
+                        ArmeBereit(h, sk, h.Stand);
+                }
                 if (h.Stand > 0)
                 {
                     h.Knie ??= new Kettenknie(sk);
@@ -645,13 +652,13 @@ public partial class Stadtansicht
             sk.GetBonePoseRotation(j)).Normalized());
     }
 
-    private static void ArmeBereit(Helfer h, Skeleton3D sk)
+    private static void ArmeBereit(Helfer h, Skeleton3D sk, float gewicht)
     {
         var beugen = Mathf.Lerp(-0.38f, -0.68f, h.Aufmerksamkeit);
-        Kettengelenk(h, sk, "LeftUpperArm", Vector3.Back, 0.28f, 1);
-        Kettengelenk(h, sk, "RightUpperArm", Vector3.Back, -0.28f, 1);
-        Kettengelenk(h, sk, "LeftLowerArm", Vector3.Right, beugen, 1);
-        Kettengelenk(h, sk, "RightLowerArm", Vector3.Right, beugen, 1);
+        Kettengelenk(h, sk, "LeftUpperArm", Vector3.Back, 0.28f, gewicht);
+        Kettengelenk(h, sk, "RightUpperArm", Vector3.Back, -0.28f, gewicht);
+        Kettengelenk(h, sk, "LeftLowerArm", Vector3.Right, beugen, gewicht);
+        Kettengelenk(h, sk, "RightLowerArm", Vector3.Right, beugen, gewicht);
     }
 
     private void Stellen(Helfer h, Vector3 ort, Vector3 blick)
