@@ -711,7 +711,7 @@ public partial class Stadtansicht
             var an = 1 - Mathf.SmoothStep(0, schrittzeit, rest);
             if (an > 0)
             {
-                var platz = Bodenplatz(k, winde, a.Stellplatz(j));
+                var platz = Bodenplatz(winde, a.Stellplatz(j));
                 var vor = winde.Ablageblick.Z;
                 var stand = platz - vor * Mathf.Clamp(h.Hoehe * 0.45f, 0.37f, 0.50f);
                 // Erst außen an den stehenden Eimern vorbeilaufen, dann

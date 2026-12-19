@@ -156,26 +156,35 @@ public partial class Stadtansicht
         if (rueckweg) weg = Mathf.Max(weg, 1 - Mathf.Clamp((float)((t - frei) / gehen), 0, 1));
         Transform3D Stand(float x)
         {
-            var winkel = Mathf.Lerp(-0.1455f, 1.108f, x);
-            var radius = Mathf.Lerp(1.38f, 1.07f, x * x);
+            // Auf dem Weg von der Kurbel zuerst außen um die Eimer,
+            // erst am Ende der Reihe an den Kranz treten.
+            var winkel = Mathf.Lerp(-0.1455f, 1.108f, Mathf.Min(1, x / 0.82f));
+            var radius = 1.38f + 0.29f * Mathf.SmoothStep(0, 0.22f, x)
+                - 0.60f * Mathf.SmoothStep(0.66f, 1, x);
             var punkt = ort.Origin + (achse * Mathf.Cos(winkel) + rand * Mathf.Sin(winkel)) * radius;
             var richtung = -achse.Rotated(Vector3.Up, -1.02f * Mathf.SmoothStep(0.28f, 1, x));
             return new(Blickbasis(richtung), AufFuss(Flach(punkt)));
         }
-        // Vom Haken zur Bodenreihe und auf denselben Tritten zurück.
-        // Der Knecht steht innen, die Läufer setzen von außen ab.
-        var ablage = einzel ? ort * new Vector3(-0.33f, 1.347f, 0.66f) : Bodenplatz(k, winde, a.Stellplatz(nr));
+        // Am Kranz bleiben. Für den nächsten Bügel genügt Bücken,
+        // für einen weiter entfernten ein halber Schritt mit dem rechten Fuß.
+        var ablage = einzel ? ort * new Vector3(-0.33f, 1.347f, 0.66f) : Bodenplatz(winde, a.Stellplatz(nr));
         var nehmen = einzel ? 0 : Mathf.SmoothStep(0.57f, 0.65f, (float)u)
             - Mathf.SmoothStep(0.78f, 0.99f, (float)u);
         if (nehmen > 0)
         {
             var von = Stand(1);
-            var vor = winde.Ablageblick.Z;
-            var bis = new Transform3D(Blickbasis(-vor), AufFuss(Flach(ablage + vor * 0.48f)));
-            Transform3D Schritt(float x) => von.InterpolateWith(bis, Mathf.SmoothStep(0, 1, x));
-            h.Knoten.Transform = Schritt(nehmen);
-            h.FussLinks = Kettenschritt(Schritt, nehmen, 3, 0);
-            h.FussRechts = Kettenschritt(Schritt, nehmen, 3, 1);
+            var ziel = Flach(ablage - von.Origin);
+            var schritt = Mathf.Clamp(ziel.Length() - 0.49f, 0, 0.30f);
+            var versatz = achse * (schritt * nehmen);
+            // Leicht nach außen öffnen, damit das rechte Knie beim Bücken
+            // neben dem Kübel bleibt. Der linke Fuß bleibt am Haken stehen.
+            var richtung = (ziel - versatz).Rotated(Vector3.Up, -0.46f);
+            var drehung = von.Basis.Slerp(Blickbasis(richtung), nehmen);
+            h.Knoten.Transform = new(drehung, AufFuss(Flach(von.Origin + versatz)));
+            h.FussLinks = von;
+            var tritt = von.Origin + versatz * (0.6f * nehmen) + rand * (0.04f * nehmen);
+            h.FussRechts = new(drehung, AufFuss(Flach(tritt)) +
+                Vector3.Up * (0.05f * Mathf.Sin(Mathf.Pi * nehmen)));
         }
         else
         {
@@ -199,7 +208,7 @@ public partial class Stadtansicht
         for (int i = 0; i < vorrat; i++)
         {
             var platz = a.BelegterPlatz(t, i);
-            k.Eimer.Zeigen(Bodenplatz(k, winde, platz), winde.Ablageblick, 0, 0);
+            k.Eimer.Zeigen(Bodenplatz(winde, platz), winde.Ablageblick, 0, 0, amSockel: true);
         }
         if (u < 0)
         {
@@ -237,8 +246,10 @@ public partial class Stadtansicht
             // Eimer vor dem Körper und erreicht den Kranz schon über Randhöhe.
             var heben = Mathf.SmoothStep((float)Hub.Nehmen, 0.79f, (float)u);
             var reichen = Mathf.SmoothStep(0.92f, 1.04f, (float)u);
+            var oben = ablage + Vector3.Up * 0.97f;
             var tragen = h.Knoten.Position + h.Knoten.Basis.Z * 0.48f + Vector3.Up * 1.40f;
-            leer.Griff = ablage.Lerp(tragen, heben).Lerp(haken, reichen) + Vector3.Up * Hub.Anheben(u);
+            leer.Griff = ablage.Lerp(oben, heben).Lerp(tragen, heben * (1 - nehmen)).Lerp(haken, reichen)
+                + Vector3.Up * Hub.Anheben(u);
             leer.Blick = blick.Slerp(winde.Ablageblick.Rotated(Vector3.Up, Mathf.Pi), nehmen);
         }
         if (einzel && u < 0.35)
@@ -250,7 +261,8 @@ public partial class Stadtansicht
             nehmer.Links = new(leer, leer.Blick.X * 0.07f, 1 - Mathf.SmoothStep(0.26f, 0.35f, (float)u));
         }
         if (u >= 0.58 && Hub.Halten(u) > 0)
-            h.Rechts = new(leer, -leer.Blick.X * 0.07f, Hub.Halten(u), Brunnen: einzel || u >= 0.79);
+            h.Rechts = new(leer, -leer.Blick.X * 0.07f, Hub.Halten(u),
+                Brunnen: einzel || u >= 0.79, AmSockel: !einzel && u < 0.79);
         if (einzel || t + 1e-8 >= a.Entnahme(nr))
             h.Pose = new(Loeschablauf.Arbeit.AmWasser, 0, nr);
     }
@@ -262,13 +274,14 @@ public partial class Stadtansicht
         public Basis Ablageblick => Ort.Basis.Orthonormalized().Rotated(Vector3.Up, -Mathf.Pi / 2);
     }
 
-    private Vector3 Bodenplatz(Loeschkette k, Brunnenlage winde, int platz)
+    private Vector3 Bodenplatz(Brunnenlage winde, int platz)
     {
-        var achsen = winde.Ort.Basis.Orthonormalized();
-        var lokal = k.Ablauf.Plan.Traeger == 0
-            ? new Vector3(0.46f + platz * 0.48f, 0, 1.64f)
-            : new Vector3(1.70f, 0, 0.84f + platz * 0.48f);
-        return AufFuss(Flach(winde.Ort.Origin + achsen * lokal)) + Vector3.Up * 0.43f;
+        // Sockelradius knapp 1 m (ziehbrunnen.py), dazu der halbe
+        // Eimerdurchmesser und 2 cm Luft. Den Bogen in Stadtmetern teilen.
+        var radius = winde.Ort.Basis.X.Length() + 0.17f + 0.36f * (platz / 3);
+        var winkel = 0.74f - (platz % 3) * 0.36f / radius;
+        var radial = winde.Ort.Basis.X.Normalized().Rotated(Vector3.Up, -winkel);
+        return AufFuss(Flach(winde.Ort.Origin + radial * radius)) + Vector3.Up * 0.43f;
     }
 
     private static Vector3 Schoepfen(Loeschkette k, float u, out float wasser)

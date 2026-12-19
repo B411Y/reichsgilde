@@ -126,13 +126,15 @@ public partial class Stadtansicht
             _griff.Mesh = _eisen[fern ? 1 : 0];
         }
 
-        public void Zeigen(Vector3 griff, Basis blick, float kippen, float fuellung)
+        public void Zeigen(Vector3 griff, Basis blick, float kippen, float fuellung, bool amSockel = false)
         {
             var achse = griff - Vector3.Up * 0.15f;
             var neigung = blick * new Basis(Vector3.Right, kippen);
             var boden = achse - neigung.Y * 0.28f;
-            var breit = new Vector3(_breite, 1, _breite);
-            _griff.SetInstanceTransform(_zahl, new(blick, griff));
+            // Auf dem engen Sockelbogen dürfen sich die Kübel auch bei Zoom 50 nicht überlappen.
+            var breit = amSockel ? Vector3.One : new Vector3(_breite, 1, _breite);
+            var buegel = amSockel && _fern ? blick.ScaledLocal(new(1 / _breite, 1, 1)) : blick;
+            _griff.SetInstanceTransform(_zahl, new(buegel, griff));
             _rumpf.SetInstanceTransform(_zahl++, new(neigung.ScaledLocal(breit), boden));
             if (fuellung > 0.01f)
             {

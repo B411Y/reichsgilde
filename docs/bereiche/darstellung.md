@@ -1710,8 +1710,11 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 |---|---|---|
 | Übergabe | Der Knecht nimmt den vollen Eimer vom Haken und reicht ihn aufrecht am Bügel weiter. Das ersetzt die frühere Planung zum Umfüllen am Rand. | 18.12.2026 |
 | Leergut | Die leeren Eimer der Reihe stehen nebeneinander auf dem Boden. Drei Plätze genügen für die Kölner Probe. Jeder Läufer füllt eine Lücke, sobald sein Eimer aufsetzt. Die Ansicht benötigt dafür keinen zusätzlichen Spielstand. | 18.12.2026 |
+| Sockel | Die drei Eimer stehen im Bogen direkt am Fuß des Brunnens. Der Knecht bückt sich oder tritt höchstens einen halben Schritt zur Seite. Läufer stellen die Eimer von außen auf dieselben Plätze zurück. | 19.12.2026 |
 
-### Löschkette am Ursprungshaus, Teil 2 (PR offen)
+### Löschkette am Ursprungshaus, Teil 2 (PR #659)
+
+Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neueren Entscheidungen unter [Eimer neben dem Brunnen](#eimer-neben-dem-brunnen-pr-659) und der Ablauf im [Spielbuch](../spielbuch/stadt-und-ansicht.md#brunnen-und-eimerkette).
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

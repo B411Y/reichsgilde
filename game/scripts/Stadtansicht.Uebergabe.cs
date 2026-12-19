@@ -58,7 +58,7 @@ public partial class Stadtansicht
                 if (halten > 0)
                 {
                     var j = a.LaeuferLieferung(i - a.Fest, t);
-                    h.Eimer.Griff = Bodenplatz(k, ablage, a.Stellplatz(j));
+                    h.Eimer.Griff = Bodenplatz(ablage, a.Stellplatz(j));
                     h.Eimer.Blick = ablage.Ablageblick;
                     h.Eimer.Fest = 1;
                     h.Rechts = new(h.Eimer, -h.Eimer.Blick.X * 0.07f, halten);
@@ -120,7 +120,7 @@ public partial class Stadtansicht
                     blick = Blickbasis(schuetter.Blick).Slerp(h.Knoten.Basis, nehmen);
                     if (k.Winde is { } rueckgabe)
                     {
-                        var platz = Bodenplatz(k, rueckgabe, a.Stellplatz(pose.Lieferung));
+                        var platz = Bodenplatz(rueckgabe, a.Stellplatz(pose.Lieferung));
                         var legen = 1 - Mathf.SmoothStep(0, 0.60f, noch);
                         griff = griff.Lerp(platz, legen);
                         blick = blick.Slerp(rueckgabe.Ablageblick, legen);
@@ -138,7 +138,7 @@ public partial class Stadtansicht
             if (pose.Art == Schuetten && a.Plan.Traeger == 0 && k.Winde is { } allein)
             {
                 var legen = S(0.76f, 1);
-                griff = griff.Lerp(Bodenplatz(k, allein, 0), legen);
+                griff = griff.Lerp(Bodenplatz(allein, 0), legen);
                 blick = blick.Slerp(allein.Ablageblick, legen);
                 eimer.Fest = S(0.90f, 1);
             }

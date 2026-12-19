@@ -54,7 +54,7 @@ public partial class Stadtansicht
     // Die beiden Marken gehören demselben Bügel, auch während der Übergabe.
     // Zuerst Clips und Schultern auswerten, danach die erreichbare Bügelmitte
     // bestimmen. Zuletzt beide Arme und den Eimer mit genau dieser Mitte zeichnen.
-    private readonly record struct Handziel(Eimerhaltung Haltung, Vector3 Versatz, float Gewicht = 1, float Stuetze = 0, bool Kurbel = false, bool Brunnen = false)
+    private readonly record struct Handziel(Eimerhaltung Haltung, Vector3 Versatz, float Gewicht = 1, float Stuetze = 0, bool Kurbel = false, bool Brunnen = false, bool AmSockel = false)
     {
         public Vector3 Ort => Haltung.Griff + Versatz;
     }
@@ -205,6 +205,22 @@ public partial class Stadtansicht
             var marke = Armpunkt.Transform(Meter(_marke) * ort.Basis.X.Length(), _faust);
             var radius = _o.Origin.DistanceTo(_u.Origin) + _u.Origin.DistanceTo(_h.Origin) - 0.002f;
             Raum = new(Meter(_o.Origin - _versatz) + marke, radius);
+            if (ziel.AmSockel)
+            {
+                // Der Bügel liegt fest. Was bis zum hintersten Platz fehlt,
+                // holt der Knecht aus der Hüfte, beide Sohlen bleiben stehen.
+                var punkt = Meter(ziel.Haltung.Griff);
+                var rest = (punkt - Raum.Begrenzen(punkt)) * Gewicht;
+                var weg = Stadt(rest);
+                if (!weg.IsZeroApprox())
+                {
+                    Person.Knie!.Senken(ort, Person.Knoten.Basis, -weg, true);
+                    _o.Origin += weg;
+                    _u.Origin += weg;
+                    _h.Origin += weg;
+                    Raum = new(Raum.Mitte + rest, radius);
+                }
+            }
             // Die Kurbel hat einen festen Radius. Hier folgt die Hand
             // der Mechanik, während ein getragener Bügel den Händen folgt.
             if (!ziel.Kurbel) ziel.Haltung.Anlegen(this);
@@ -384,9 +400,8 @@ public partial class Stadtansicht
             sk.SetBonePoseRotation(_kopf, (lokal.Inverse() * nicken * lokal * sk.GetBonePoseRotation(_kopf)).Normalized());
         }
 
-        public void Senken(Transform3D ort, Basis blick, float tiefe)
+        public void Senken(Transform3D ort, Basis blick, Vector3 hub, bool amSockel)
         {
-            var hub = Vector3.Up * tiefe;
             var r = ort.Basis * sk.GetBoneGlobalPose(sk.GetBoneParent(_huefte)).Basis;
             sk.SetBonePosePosition(_huefte, sk.GetBonePosePosition(_huefte) - r.Inverse() * hub);
             var eltern = Kettendrehung(ort.Basis * sk.GetBoneGlobalPose(_huefte).Basis);
@@ -403,7 +418,7 @@ public partial class Stadtansicht
                 sk.SetBonePoseRotation(fuss, Gelenk(pose.Hand));
             }
             Beugen(_links, _knieL, _fussL, 0.18f);
-            Beugen(_rechts, _knieR, _fussR, -0.18f);
+            Beugen(_rechts, _knieR, _fussR, amSockel ? -0.90f : -0.18f);
         }
     }
 
@@ -421,11 +436,15 @@ public partial class Stadtansicht
                 var gewichtung = Mathf.Max(h.Links?.Gewicht ?? 0, h.Rechts?.Gewicht ?? 0);
                 var ab = Mathf.Clamp(h.Hoehe - (griff.Y - h.Knoten.Position.Y), 0, 0.92f);
                 var tiefe = Mathf.Min(0.35f * ort.Basis.X.Length(), Mathf.Max(0, ab - 0.28f) * 0.72f) * gewichtung;
+                // Zum Eimer am Sockel aus der Hüfte nach vorn beugen.
+                // Das rechte Knie bleibt seitlich neben der kurzen Schürze.
+                if (ziel.AmSockel) tiefe *= 0.42f;
                 if (tiefe > 0.001f)
-                    (h.Knie ??= new Kettenknie(sk)).Senken(ort, h.Knoten.Basis, tiefe);
+                    (h.Knie ??= new Kettenknie(sk)).Senken(ort, h.Knoten.Basis, Vector3.Up * tiefe, ziel.AmSockel);
                 var zumGriff = Flach(griff - h.Knoten.Position);
                 var reichweite = Mathf.Max(0, zumGriff.Length() - h.Hoehe * 0.38f);
                 var rad = Mathf.Min(1.38f, 0.10f + ab * 1.35f + reichweite * 1.05f) * gewichtung;
+                if (ziel.AmSockel) rad = Mathf.Min(1.38f, 0.10f + ab * 1.96f) * gewichtung;
                 if (ziel.Brunnen)
                     rad = Mathf.Clamp((zumGriff.Length() - 0.42f) * 1.65f, 0.15f, 0.99f) * gewichtung;
                 if (ziel.Kurbel) rad = (0.045f + 0.14f * Mathf.SmoothStep(0, 0.62f, h.Knoten.Position.Y + 2.01f - griff.Y)) * gewichtung;
