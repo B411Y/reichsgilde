@@ -32,10 +32,15 @@ internal static class KleiderNetz
             uniform bool gebacken;
             uniform bool lang;
             instance uniform vec3 zeile;
+            instance uniform bool kopf_frei;
             varying vec2 schnitt;
             void vertex() {
                 schnitt = UV2;
-                if (gebacken) {
+                // Eine gemeinsame VAT für beide Varianten. Bei freiem Kopf die
+                // Dreiecke von Gugel oder Leinenhaube auf einen Punkt legen.
+                if (zone==4 && kopf_frei) {
+                    VERTEX = vec3(0.);
+                } else if (gebacken) {
                     ivec2 a = ivec2(VERTEX_ID, int(zeile.x));
                     ivec2 b = ivec2(VERTEX_ID, int(zeile.y));
                     VERTEX = mix(texelFetch(lage,a,0).xyz, texelFetch(lage,b,0).xyz, zeile.z);

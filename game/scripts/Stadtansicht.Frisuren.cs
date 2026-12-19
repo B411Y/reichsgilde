@@ -97,6 +97,9 @@ public partial class Stadtansicht
                     farben.Add(new Color(ton, ton, ton));
                     uv.Add(geschlossen ? new Vector2(.24f + .52f * seite, v * .61f) : new Vector2(seite, v));
                 }
+                // Der Kranz der Halbglatze endet an den Schläfen. Seine vorderen
+                // Verbindungsstücke würden quer über Augen und Nasenrücken laufen.
+                if (id == "m10" && i < 56 && (punkte[l].Z + punkte[l+1].Z) * .5f > .065f) continue;
                 if (j > 0) index.AddRange(new[] { l-2, l-1, l, l, l-1, l+1 });
             }
         }

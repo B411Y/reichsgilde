@@ -49,6 +49,18 @@ public sealed record FigurRezept(string Kennung, int Nummer, Volk Volk, bool Fra
 
 public static class FigurenBaukasten
 {
+    // Bei Frauen steckt die Haube im Arbeitsnetz. Ohne Kopfbedeckung wird sie dort
+    // ausgeschnitten. Gugel, Kutte und Gebende sind dagegen Teil der gewählten Tracht.
+    internal static bool KopfFrei(Kopfbedeckung kopf, string variante) =>
+        variante is "wams" or "sack" ||
+        kopf == Kopfbedeckung.Keine && variante is not ("gugel" or "kutte" or "gebende");
+
+    // Die Stufe 20 hat nur für Menschen eigene Kopfbedeckungen.
+    internal static bool StadtKopfPasst(int art, Kopfbedeckung kopf, string variante) =>
+        KopfFrei(kopf, variante) ||
+        art == 0 && variante == "gugel" && kopf is Kopfbedeckung.Keine or Kopfbedeckung.Kapuze ||
+        art == 1 && variante == "haube" && kopf == Kopfbedeckung.Haube;
+
     /// <summary>Ab diesem Alter (Menschenjahre) graues Haar.</summary>
     public const int GrauAb = 55;
 

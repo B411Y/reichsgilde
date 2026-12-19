@@ -8,6 +8,10 @@ namespace Reichsgilde;
 internal sealed class KleiderVat
 {
     internal readonly Vector3[][] Grund;
+    // Bewegung aus dem Binderaum für die separaten Haarkarten, einschließlich Stand.
+    private readonly Transform3D[] _kopfPosen;
+    private readonly Transform3D _kopfInvers;
+    private readonly int _kopf;
     private readonly ArrayMesh _netz = new();
     private readonly List<Flaeche> _flaechen = new();
 
@@ -98,6 +102,9 @@ internal sealed class KleiderVat
     internal KleiderVat(MeshInstance3D[] teile, MeshInstance3D rumpf, MeshInstance3D saum, Skeleton3D sk, bool lang, Vector3[][] grund)
     {
         Grund=grund;
+        _kopf=sk.FindBone("Head");
+        _kopfInvers=sk.GetBoneGlobalRest(_kopf).AffineInverse();
+        _kopfPosen=new Transform3D[grund.Length+1];
         foreach (var teil in teile)
         for (int i=0;i<teil.Mesh.GetSurfaceCount();i++)
         {
@@ -108,6 +115,7 @@ internal sealed class KleiderVat
     }
     internal void Backen(int bild, Skeleton3D sk)
     {
+        _kopfPosen[bild]=sk.GetBoneGlobalPose(_kopf)*_kopfInvers;
         foreach (var f in _flaechen) f.Backen(bild,sk);
     }
     internal void Fertig()
@@ -123,12 +131,13 @@ internal sealed class KleiderVat
         fern.SetInstanceShaderParameter("wahl",auswahl);
         return fern;
     }
-    internal void Zeigen(MeshInstance3D fern, double phase, bool geht)
+    internal Transform3D Zeigen(MeshInstance3D fern, double phase, bool geht)
     {
         float bild=(float)(phase*Grund.Length)%Grund.Length;
         var zeile=geht ? new Vector3((int)bild,((int)bild+1)%Grund.Length,bild-(int)bild)
             : new Vector3(Grund.Length,Grund.Length,0);
         fern.SetInstanceShaderParameter("zeile",zeile);
         fern.Visible=true;
+        return _kopfPosen[(int)zeile.X].InterpolateWith(_kopfPosen[(int)zeile.Y],zeile.Z);
     }
 }

@@ -68,9 +68,11 @@ public static class FigurenLod
     public static bool FreiePose(string klip, bool ruecklast) =>
         !ruecklast && klip is "Gehen" or "Stehen" or "Reden";
 
+    internal static bool StadtschnittVorhanden(int art) => art is 0 or 1;
+
     /// <summary>Die beiden menschlichen Außenkörper (Reihenfolge der ProbeArten) tragen die neuen Schnitte in allen Detailstufen.</summary>
     public static bool Stadtgewand(int art, bool innen, bool ruecklast, string klip) =>
-        art is 0 or 1 && !innen && FreiePose(klip, ruecklast);
+        StadtschnittVorhanden(art) && !innen && FreiePose(klip, ruecklast);
 
     /// <summary>Bahnen je Rock und Glieder je Bahn; die Knochen heißen <c>Stoff_&lt;Bahn&gt;_&lt;Glied&gt;</c>, Glied 3 ist der Endknochen am Saum.</summary>
     public const int StoffBahnen = 8, StoffGlieder = 3;

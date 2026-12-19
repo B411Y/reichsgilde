@@ -84,11 +84,14 @@ public partial class Stadtansicht
             _kleiderVat[art.Datei] = kleid.Vat;
             foreach (var teil in kleid.Teile)
             {
+                if (frisur.Length > 0 && teil.Name == KleiderKatalog.Name(kleid.Lang, 4))
+                    teil.Visible = false;
                 teil.CastShadow = f.Teile[0].CastShadow;
                 teil.MaterialOverlay = f.Teile[0].MaterialOverlay;
                 f.Teile.Add(teil);
             }
             fern = kleid.Vat.Instanz(f.Modell.GetParent<Node3D>(),kleid.Auswahl);
+            fern.SetInstanceShaderParameter("kopf_frei", frisur.Length > 0);
             f.Teile.Add(fern);
             if (f.Stoff == null)
             {
