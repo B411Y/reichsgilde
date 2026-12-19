@@ -236,8 +236,14 @@ public partial class Stadtansicht
     private static void FigurBewegen(Figur f, double sekunden)
     {
         f.Phase = (f.Phase + sekunden * f.Takt) % f.Dauer;
-        if (f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt]) { f.Neu = false; return; } // gebacken: der Shader liest die Phase, das Skelett bleibt stehen (Innenfiguren nie)
-        if (KoerperStellen(f, sekunden)) { f.Neu = false; return; }
+        bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
+        if (vat)
+        {
+            if (Stadtgewand(f)) KoerperStellen(f, sekunden, true);
+            f.Neu = false;
+            return;
+        }
+        if (KoerperStellen(f, sekunden, false)) { f.Neu = false; return; }
         f.Spieler.Seek(f.Anfang + f.Phase, true);
         StoffNachPose(f); // nach einem Clipwechsel beginnt die Stofffeder aus der gebackenen Haltung (Stadtansicht.Stoff.cs)
         FingerMischen(f); // Überblendung Griff ↔ Ruhehand (Stadtansicht.FigurenLod.cs)
@@ -310,7 +316,7 @@ public partial class Stadtansicht
     {
         f.Aufgespart += sekunden;
         if (lage is { } l && !ImBild(l)) return;
-        if (!f.Neu && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
+        if (!f.Neu && !Stadtgewand(f) && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
         FigurBewegen(f, f.Aufgespart);
         f.Aufgespart = 0;
         _figurenBewegt++;
