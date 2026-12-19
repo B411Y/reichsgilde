@@ -404,7 +404,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Kölner Dom innen) Die Halle läuft im Pixel-Look wie alle Standardmaterialien über den Vollbild-Pass; die Pixel-Mip des Trim-Shaders (`pixel_look`) gibt es hier nicht. Feine Bänder (Stufenmuster im Boden, Fries) auf Übersprechen in Pixel 2 und 3 prüfen, gegebenenfalls eine Pixel-Textur-Variante
 - (Kölner Dom innen) 17 Möbel + Halle: Dreiecke gesamt etwa 66.000 (Astra: katholisch 66.284, evangelisch 65.032, gemeinsam 67.788) – das frühere Budget (17.000) ist überschritten; Zeichenaufrufe und GPU-Zeit in Hoch/Ultra mit `--neubaumessung` messen, bei Bedarf Fries vereinfachen
 - (Kölner Dom innen, Lizenz und Lore) `WELT.md`: Absatz „Im Innern“ aus dem Konzept (Vorschlag, Nutzer DI-4: im PR mitliefern); der Nutzer gibt ihn frei oder ändert ihn
-- (Gelände, N4-Klicktest 16.12.2026) Auf den Kölner Erdwegen liegen dunkle Schachbrett- bzw. Dither-Flecken, z. B. am Gang Kunibert bei Zoom 25. Der Fehler steht schon auf main 124235b2 und kommt nicht vom Gelände-Zweig.
 - (Gelände, N4-Klicktest 16.12.2026) Die Prüffigur am Hofsaum (Hirte, `hof_saum_figur`) meldet sich im Log, ist im Bild aber nicht zu sehen, auch auf main. Die Prüfoption untersuchen.
 
 - Passanten, Körper Stufe 20. In der Nahsicht Halslinie, kantige Achselschatten und Hosensaum besonders bei Zwergen und Halblingen nacharbeiten.
@@ -1763,6 +1762,12 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Büschel bei Boden Hoch | An gepflasterten Wegen außerhalb der Stadt liegt das Band auf der Wiesenseite bei 20–70 cm Abstand im Wegeraster. Auch Waldboden, Moos und Schlamm zählen als Nachbarn der Wiese. Gemalte Pflasterflächen bleiben ausgespart. | 15.12.2026 |
 | Kartenrand | Die äußere Höhenzeile läuft bis zum Ende der Kachel weiter. Vier Streifen schließen im jeweiligen Netzabstand an und laufen im Dunst auf Höhe null aus. Ihre Normalen steuern den Hangfels des vorhandenen Bodenshaders. Auf Höhe null genügt je Seite ein Viereck. | 15.12.2026 |
 
+### Erdweg-Flecken am Kunibertstor (PR folgt, phase5/erdweg-flecken)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Stadtlehm | Bei Zoom 25 ergab das Raster der Kieskörner mit 12 mm Höhensprung in der isolierten Rechenprobe dunkle Karos. `stadtlehm` mittelt die Farbe unterhalb der sichtbaren Korngröße und blendet das Relief erst in Nahsicht ein. Wegbeläge, Splatmaps und Texturen bleiben gleich. | 16.12.2026 |
+| Sichtprüfung | Köln, `--blick=30,-144,25` neben der Rheingasse und N4-Blick `gang_kunibert`. Bildvergleich und GPU-Zeit auf dem Grafik-PC stehen aus. | 16.12.2026 |
 ### Tonziegel (darstellung/ziegel-3d)
 
 | Thema | Entscheidung | Datum |
