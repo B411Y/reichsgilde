@@ -110,7 +110,7 @@ public partial class Stadtansicht
     private static Color ProbeBartton(Color haar, Volk volk, int nummer)
     {
         var rot = ProbeErbgut(volk, nummer).SichtbarerWert("haar_rot") / 255f;
-        if (haar == ProbeGrau || haar == GrauesHaar) return new Color(haar.R * 0.92f, haar.G * 0.92f, haar.B * 0.92f);
+        if (haar == GrauesHaar) return new Color(haar.R * 0.92f, haar.G * 0.92f, haar.B * 0.92f);
         return new Color(Math.Min(1f, haar.R * (0.88f + 0.30f * rot)), haar.G * (0.76f - 0.10f * rot), haar.B * (0.68f - 0.14f * rot));
     }
 
@@ -244,7 +244,7 @@ public partial class Stadtansicht
     private bool _probeFern, _probeVatVersucht;
 
     /// <summary>Wie eine Probefigur in der VAT-Stufe aussieht (Datei, Netz-Variante, Palettenplätze der fünf Farben).</summary>
-    private sealed record ProbeTracht(int Art, int Variante, int Gewand, int Beinkleid, int Haut, int Haar, int Kopf, int Fuss, string[] Zubehoer, bool Bart, int BartFarbe, string Frisur);
+    private sealed record ProbeTracht(int Art, int Variante, int Gewand, int Beinkleid, int Haut, int Haar, int Kopf, int Fuss, string[] Zubehoer, bool Bart, int BartFarbe, string Frisur, Color HaarTon);
 
     /// <summary>Figurstoffe mit Bart (Zone 6 in Haarfarbe), je Stoff ohne Bart einmal angelegt.</summary>
     private readonly Dictionary<ShaderMaterial, ShaderMaterial> _probeBartStoffe = new();
@@ -279,13 +279,6 @@ public partial class Stadtansicht
         new(0.50f, 0.47f, 0.38f), new(0.46f, 0.43f, 0.35f), new(0.55f, 0.52f, 0.43f),
         new(0.62f, 0.48f, 0.28f), new(0.40f, 0.50f, 0.60f), new(0.60f, 0.40f, 0.36f), new(0.38f, 0.46f, 0.32f), new(0.30f, 0.22f, 0.17f),
     };
-    /// <summary>Natürliche Haarfarben (sRGB): dunkelbraun, braun, schwarz, hellbraun, dunkelblond, rotblond; Alte grau (Klicktest 08.11.: Haar wirkte weiß).</summary>
-    private static readonly Color[] ProbeHaarfarben =
-    {
-        new(0.20f, 0.13f, 0.08f), new(0.30f, 0.20f, 0.12f), new(0.09f, 0.08f, 0.07f), new(0.40f, 0.28f, 0.16f), new(0.52f, 0.40f, 0.22f), new(0.48f, 0.26f, 0.13f),
-    };
-    private static readonly Color ProbeGrau = new(0.50f, 0.48f, 0.46f);
-
     /// <summary>Hautfarben je Volk (sRGB), bei Menschen etwas gestreut; kräftiger als die Hautfarbe der Blender-Figuren, die im Spiel fast weiß wirkte.</summary>
     private static Color ProbeHaut(Volk volk, int nummer) => volk switch
     {
@@ -349,8 +342,6 @@ public partial class Stadtansicht
                 : aussehen.Frau && daten.Varianten[variante] is "haube" or "bettler" ? ProbeHauben[Streuung(nummer, 227) % ProbeHauben.Length]
                 : aussehen.Frau || aussehen.Schuerze ? ProbeLeinen[Streuung(nummer, 227) % ProbeLeinen.Length] : ProbeGewandfarben[Streuung(nummer, 229) % ProbeGewandfarben.Length],
             Haut = ProbeHaut(aussehen.Volk, nummer),
-            // Haar: wie es die Figur mitbringt (Baukasten: aus dem Aussehen der Person, sonst aus den Farb-Genen); Alte grau, Orks und Oger schwarz
-            Haar = aussehen.Haar == GrauesHaar ? ProbeGrau : unfrei ? ProbeHaarfarben[2] : aussehen.Haar,
         };
         var (_, huefte, _, groesse) = FigurMasse(aussehen.Volk);
         // Der Frauenkörper ist schon kleiner gebaut: dieselben Völkerfaktoren, aber kein zweites Verkleinern
@@ -416,7 +407,7 @@ public partial class Stadtansicht
             if (frei && !aussehen.Schuerze && aussehen.Last == Last.Keine && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
                 figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar);
             _probeTrachten[figur] = new ProbeTracht(art, variante, ProbeFarbe(aussehen.Gewand), ProbeFarbe(aussehen.Beinkleid), ProbeFarbe(aussehen.Haut),
-                ProbeFarbe(aussehen.Haar), ProbeFarbe(aussehen.Kopffarbe), fuss, zubehoer, bart, bart ? ProbeFarbe(bartton) : 0, frisur);
+                ProbeFarbe(aussehen.Haar), ProbeFarbe(aussehen.Kopffarbe), fuss, zubehoer, bart, bart ? ProbeFarbe(bartton) : 0, frisur, aussehen.Haar);
             ProbeArtAnfordern(art);
             if (_probeVat && ProbeArtGebacken(art)) modell.Visible = false;
         }

@@ -22,14 +22,13 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Das Aussehen (Farben und Tracht) aus dem Rezept: Gewand aus dem Katalog oder nach der Figurnummer aus der Palette, Haar wie im Rezept (grau im
-    /// Alter; „kahl“ aus der Palette des Volks), Haut nach Volk.
+    /// Alter, sonst Editorfarbe oder Palette), Haut nach Volk.
     /// </summary>
     private static FigurAussehen AussehenAusRezept(FigurRezept r)
     {
         var n = (long)r.Nummer;
         var gewand = r.Tracht.Gewand is { } g ? Farbe(g) : Gewandfarben[n * 7 % Gewandfarben.Length];
-        var haare = Haarfarben(r.Volk);
-        var haar = r.Grau ? GrauesHaar : r.Haar == Haarfarbe.Kahl ? haare[n * 5 % haare.Length] : PortraetAnzeige.Farbe(r.Haar);
+        var haar = HaarFarbe.Kopfhaar(r);
         return new FigurAussehen(r.Volk, r.Frau, gewand, Beinkleidfarben[n * 3 % Beinkleidfarben.Length], HautVon(r.Volk), haar,
             r.Tracht.Kopffarbe is { } k ? Farbe(k) : gewand, r.Tracht.Kopf, r.Tracht.Last, r.Tracht.Schuerze);
     }

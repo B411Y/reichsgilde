@@ -239,7 +239,8 @@ public partial class Stadtansicht
         if (n <= 0) return;
         int i = (int)bild % n;
         var pose = posen[start+i].InterpolateWith(posen[start+(i+1)%n], bild % 1);
-        var farbe = _probePalette[tracht.Haar].SrgbToLinear();
+        // Wie beim Skelett direkt aus dem Aussehen, auch wenn die begrenzte Trachtpalette voll ist.
+        var farbe = tracht.HaarTon.SrgbToLinear();
         var grund = tracht.Frisur is "m08" or "m10" ? _probePalette[tracht.Haut].SrgbToLinear() : farbe;
         Eintragen("Hinterkopf", lage * pose * Unterhaar(tracht.Art), grund.R, grund.G, grund.B, 1);
         Eintragen("Karten_" + tracht.Frisur, lage * pose, farbe.R, farbe.G, farbe.B, 1);

@@ -41,7 +41,11 @@ public sealed record Trachtteile(Farbwert? Gewand, Kopfbedeckung Kopf, Last Last
 /// <param name="Haar">Haarfarbe: aus dem Aussehen der Person, wo es das gibt, sonst aus den Farb-Genen (<see cref="FigurenBaukasten.HaarAusGenen"/>).</param>
 /// <param name="Rolle">Schlüssel im Trachtkatalog (Rollen des Kerns wie „Knecht“, dazu „Oberhaupt“, „Familie“, „Arbeiter.…“, „Fuhrmann“, „Gast“).</param>
 /// <param name="Erbgut">Echtes Erbgut der Person (Familie) oder fest gewürfelt aus der Figurnummer (alle anderen).</param>
-public sealed record FigurRezept(string Kennung, int Nummer, Volk Volk, bool Frau, bool Kind, bool Grau, Haarfarbe Haar, string Rolle, Trachtteile Tracht, Erbgut Erbgut);
+public sealed record FigurRezept(string Kennung, int Nummer, Volk Volk, bool Frau, bool Kind, bool Grau, Haarfarbe Haar, string Rolle, Trachtteile Tracht, Erbgut Erbgut)
+{
+    /// <summary>Exakter Farbton eines im Editor gestalteten Kopfes, unabhängig von der groben Porträtpalette.</summary>
+    public Bartfarbe? EditorHaar { get; init; }
+}
 
 public static class FigurenBaukasten
 {
@@ -128,13 +132,16 @@ public static class FigurenBaukasten
             Tracht(e.Rolle, frau), erbgut);
     }
 
+    public static Bartfarbe? EditorHaar(Person? p) => p?.Kopf is null ? null :
+        new Bartfarbe(p.Erbgut.SichtbarerWert(Bartkatalog.HaarHelligkeit), p.Erbgut.SichtbarerWert(Bartkatalog.HaarRot));
+
     /// <summary>Eine Person der Familie (Familienbuch): ihr echtes Erbgut, ihr Haar wie im Porträt; das Oberhaupt in der Farbe des Hauses.</summary>
     public static FigurRezept Von(Person p, int jahr, bool volljaehrig, bool oberhaupt, Farbwert hausfarbe)
     {
         var frau = p.Geschlecht == Geschlecht.Frau;
         var rolle = oberhaupt ? "Oberhaupt" : "Familie";
         return new FigurRezept(p.Kennung, Figurnummer(p.Kennung), p.Volk, frau, !volljaehrig, p.Alter(jahr) >= GrauAb, HaarVon(p.Aussehen.Haar, p.Erbgut, p.Volk),
-            rolle, Tracht(rolle, frau, hausfarbe), p.Erbgut);
+            rolle, Tracht(rolle, frau, hausfarbe), p.Erbgut) { EditorHaar = EditorHaar(p) };
     }
 
     /// <summary>Ein Arbeiter eines Betriebs: Kennung aus Betrieb und Nummer, Haar wie im Porträt, Tracht nach der Stufe der Laufbahn.</summary>

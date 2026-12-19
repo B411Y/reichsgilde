@@ -212,8 +212,7 @@ public partial class PortraetAnzeige : Control
         AddChild(bild);
         bild.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var farbe = alter == Altersstufe.Alt ? HaarFarbe.Grau :
-            p?.Kopf != null ? HaarFarbe.AusWerten(new Bartfarbe(p.Erbgut.SichtbarerWert(Bartkatalog.HaarHelligkeit),
-                p.Erbgut.SichtbarerWert(Bartkatalog.HaarRot))) :
+            FigurenBaukasten.EditorHaar(p) is { } ton ? HaarFarbe.AusWerten(ton) :
             Farbe(aussehen.Haar == Haarfarbe.Kahl ? Haarfarbe.Schwarz : aussehen.Haar);
         if (!bild.KopfLaden(kopf) || !bild.FrisurSetzen(form, farbe))
         {
