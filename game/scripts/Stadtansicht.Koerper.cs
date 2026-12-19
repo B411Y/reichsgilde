@@ -37,9 +37,9 @@ public partial class Stadtansicht
     private readonly Dictionary<string, Transform3D[]> _standposen = new();
     private readonly Dictionary<string, KleiderVat> _kleiderVat = new();
 
-    // KS-8 ist auf ausdrücklich gestartete Passantenproben beschränkt.
-    private static bool Kleiderprobe(Figur f) => ProbeOption != null && f.ProbeArt is 0 or 1
-        && !f.ProbeInnen && !f.ProbeRuecklast && f.KoerperBauen != null;
+    // Stadtspiel und Messfiguren nutzen denselben Schnitt und dieselben Farbplätze.
+    private static bool Stadtgewand(Figur f) => f.KoerperBauen != null
+        && FigurenLod.Stadtgewand(f.ProbeArt, f.ProbeInnen, f.ProbeRuecklast, f.KiKlip);
 
     private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art)
     {
@@ -76,7 +76,7 @@ public partial class Stadtansicht
             _standposen[art.Datei] = stand = Standpose(skelett, spieler, dauer);
         KleiderTraeger? kleid = null;
         MeshInstance3D? fern = null;
-        if (Kleiderprobe(f))
+        if (Stadtgewand(f))
         {
             kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, dauer, stand,
                 f.ProbeArt == 1, _kleiderVat.GetValueOrDefault(art.Datei),KleiderKatalog.Wahl(f.Nummer,Streuung));
@@ -127,7 +127,7 @@ public partial class Stadtansicht
     {
         if (f.KoerperBauen is null) return false;
         // Für Last und Werkzeug bleibt das Skelett mit den passenden Handgriffen zuständig.
-        var frei = f.KiKlip is "Gehen" or "Stehen" or "Reden" && !f.ProbeRuecklast;
+        var frei = FigurenLod.FreiePose(f.KiKlip, f.ProbeRuecklast);
         if (!frei && f.Koerper is null) return false;
         var k = f.Koerper ??= f.KoerperBauen();
         if (k.Kleid != null)
@@ -137,7 +137,10 @@ public partial class Stadtansicht
                 k.Phase = (k.Phase + sekunden * f.Takt * k.Taktfaktor) % k.Dauer;
             if (gebacken) { k.Ganganteil = -1; return true; }
         }
-        if (k.Arbeit.Visible == frei)
+        // Bei erster Anlage in der VAT können beide Kinder des verborgenen
+        // Modells auf sichtbar stehen. Auch bei Rückkehr in einen Arbeitsclip
+        // darf immer nur eines davon erscheinen.
+        if (k.Arbeit.Visible == frei || k.Modell.Visible != frei)
         {
             k.Arbeit.Visible = !frei;
             k.Modell.Visible = frei;

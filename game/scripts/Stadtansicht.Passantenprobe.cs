@@ -1232,7 +1232,7 @@ public partial class Stadtansicht
     private void ProbeVatEintragen(Figur f, Vector3 lage)
     {
         if (!_probeTrachten.TryGetValue(f, out var tracht) || !ImBild(lage, 2f)) return;
-        if (Kleiderprobe(f) && f.KiKlip is "Gehen" or "Stehen" or "Reden" && ProbeArtGebacken(f.ProbeArt))
+        if (Stadtgewand(f) && ProbeArtGebacken(f.ProbeArt))
         {
             var k = f.Koerper ??= f.KoerperBauen!();
             var fern = k.Fern!;
@@ -1426,7 +1426,7 @@ public partial class Stadtansicht
         var gpu = RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid()) + (Fenster.PixelGpuZeit?.Invoke() ?? 0);
         GD.Print($"[passantenprobe] Stufe {(_probeVat ? (_probeFern ? "VAT fern" : "VAT nah") : "Skelett")}, Zoom {_kamera.Size:0}, Probefiguren {_probeTrachten.Count} " +
                  $"(Messfiguren {_probeMessfiguren.Count}, ausgelassen {_probeMessAusgelassen}), im Bild gezeichnet als VAT {_probeGezeichnet}, Skelette sichtbar {_probeSkelettSichtbar}, " +
-                 $"KS6 sichtbar {_kleiderImBild.Count + _probeTrachten.Keys.Count(f => f.Koerper?.Kleid != null && IsInstanceValid(f.Modell) && f.Koerper.Modell.IsVisibleInTree())}, davon VAT {_kleiderImBild.Count}, " +
+                 $"Stadtgewänder sichtbar {_kleiderImBild.Count + _probeTrachten.Keys.Count(f => f.Koerper?.Kleid != null && IsInstanceValid(f.Modell) && f.Koerper.Modell.IsVisibleInTree())}, davon VAT {_kleiderImBild.Count}, " +
                  $"Messfiguren-Rechnung {_probeMs / _probeBilder:0.00} ms je Bild, {Engine.GetFramesPerSecond()} Bilder/s, GPU (letztes Bild, nur mit --messung) {gpu:0.00} ms, " +
                  $"{RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} Zeichenaufrufe; {FingerStufenZaehlen()}; {StoffZaehlen()}");
         // Stillstand (NAS 09.11.: eine nahe Figur blieb in der Gehpose stehen): im Bild, mit Gehclip, aber seit der letzten Zeile dieselbe Phase

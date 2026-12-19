@@ -239,7 +239,7 @@ public partial class Stadtansicht
         bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
         if (vat)
         {
-            if (Kleiderprobe(f)) KoerperStellen(f, sekunden, true);
+            if (Stadtgewand(f)) KoerperStellen(f, sekunden, true);
             f.Neu = false;
             return;
         }
@@ -316,7 +316,7 @@ public partial class Stadtansicht
     {
         f.Aufgespart += sekunden;
         if (lage is { } l && !ImBild(l)) return;
-        if (!f.Neu && !Kleiderprobe(f) && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
+        if (!f.Neu && !Stadtgewand(f) && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
         FigurBewegen(f, f.Aufgespart);
         f.Aufgespart = 0;
         _figurenBewegt++;
