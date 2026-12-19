@@ -33,7 +33,7 @@ public partial class Stadtansicht
 
     private readonly Dictionary<string, Transform3D[]> _standposen = new();
 
-    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art)
+    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar)
     {
         var arbeit = f.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
         var modell = Modell($"figuren/koerper/{art.Datei}")!.Instantiate<Node3D>();
@@ -59,6 +59,7 @@ public partial class Stadtansicht
             teil.MaterialOverlay = f.Teile[0].MaterialOverlay;
             f.Teile.Add(teil);
         }
+        FrisurAnlegen(f, skelett, frisur, haar, innen: false, nah: true);
         spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
         var gang = spieler.GetAnimation(art.Gang);
         gang.LoopMode = Animation.LoopModeEnum.Linear;

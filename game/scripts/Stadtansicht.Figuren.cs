@@ -145,12 +145,12 @@ public partial class Stadtansicht
     /// das Material <c>figur.gdshader</c> der Tracht (Zonen im Modell, Farben als Uniforms, <see cref="FigurStoff"/>). Hacke und Stab bleiben versteckt da, bis eine
     /// Bewegung sie braucht; alle übrigen Teile werden gelöscht. Null, wenn das Modell fehlt.
     /// </summary>
-    private Figur? FigurEinsetzen(Node3D eltern, FigurAussehen aussehen, int nummer)
+    private Figur? FigurEinsetzen(Node3D eltern, FigurAussehen aussehen, int nummer, bool aussen = false)
     {
         // Ein Baukasten für alle Figuren (Nutzer 15.11.2026): Mit den Probefiguren (Standard) baut jede Stelle, die bisher das alte Rig lud
         // (Wechselstube, Wachstube, Diebesversteck, Werkräume, Ratssitzung, Barde, Prediger, Markt, Wachen, Diebe, Schiffer …), die Figur mit
         // Passanten-Skelett – immer gestellt, mit Werkzeugen, Arbeitsclips, Hockern und den Zielformen des Rocks. Nur mit --passantenprobe=0 das alte Rig.
-        if (ProbeAktiv && ProbefigurEinsetzen(eltern, aussehen, nummer, null, innen: true) is { } baukasten)
+        if (ProbeAktiv && ProbefigurEinsetzen(eltern, aussehen, nummer, null, innen: true, aussenFest: aussen) is { } baukasten)
         {
             if (aussehen.Last == Last.Hellebarde && baukasten.Werkzeuge.TryGetValue("Hellebarde", out var hellebarde))
             {

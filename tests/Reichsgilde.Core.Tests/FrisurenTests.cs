@@ -45,19 +45,19 @@ static class FrisurenTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Frisuren: 20 Formen auf acht Menschenköpfen, Wurzeln und Grenzen", () =>
+        ("Frisuren: 100 Formen auf 36 Köpfen, Wurzeln und Grenzen", () =>
         {
             var spiel = Spielordner();
             using var k = JsonDocument.Parse(File.ReadAllText(Path.Combine(spiel, "daten/haar_frisuren.json")));
             using var e = JsonDocument.Parse(File.ReadAllText(Path.Combine(spiel, "daten/editor_koepfe.json")));
-            var menschen = e.RootElement.GetProperty("koepfe").EnumerateArray()
-                .Select(x => x.GetProperty("kopf").GetString()!).Where(x => x.StartsWith("mensch_")).ToHashSet();
+            var erwartet = e.RootElement.GetProperty("koepfe").EnumerateArray()
+                .Select(x => x.GetProperty("kopf").GetString()!).Where(x => !string.IsNullOrEmpty(x)).ToHashSet();
             var koepfe = k.RootElement.GetProperty("koepfe");
-            Pruefe.Wahr(menschen.Count == 8 && menschen.SetEquals(koepfe.EnumerateObject().Select(x => x.Name)), "nur Menschen");
+            Pruefe.Wahr(erwartet.Count == 36 && erwartet.SetEquals(koepfe.EnumerateObject().Select(x => x.Name)), "alle vorgesehenen Köpfe");
             var quellen = new HashSet<string>();
             foreach (var kopf in koepfe.EnumerateObject())
             {
-                string g = kopf.Name[^2].ToString();
+                string g = kopf.Name.StartsWith("mensch_") ? kopf.Name[^2].ToString() : kopf.Name[..^1];
                 var formen = k.RootElement.GetProperty("formen").GetProperty(g).EnumerateObject().ToList();
                 var unten = kopf.Value.GetProperty("unterkante");
                 Pruefe.Wahr(formen.Count == 10 && unten.EnumerateObject().Count() == 10, kopf.Name);
@@ -67,11 +67,46 @@ static class FrisurenTests
                 {
                     var pfad = Path.Combine(ordner, form.Name);
                     quellen.Add(pfad);
-                    Pruefe.Wahr(form.Name.StartsWith(g == "w" ? "f" : "m") && File.Exists(pfad + ".png"), pfad);
+                    var prefix = g switch { "w" => "f", "m" => "m", "ork_m" => "orkm", "oger_m" => "ogerm", _ => $"{g[0]}{g[^1]}" };
+                    Pruefe.Wahr(form.Name.StartsWith(prefix) && File.Exists(pfad + ".png"), pfad);
+                    var karte = Path.Combine(spiel, "assets/modelle/figuren/frisuren/karten", form.Name + ".karte");
+                    using var leser = new BinaryReader(new MemoryStream(Lesen(karte)));
+                    var zahl = leser.ReadInt32();
+                    Pruefe.Wahr(zahl is >= 56 and <= 128, karte);
+                    var rand = new List<(short X, short Y, short Z)>();
+                    var anfang = new List<(short X, short Y, short Z)>();
+                    for (int j = 0; j < zahl; j++)
+                    {
+                        int kennung = leser.ReadByte(), punkte = kennung & 127;
+                        if (j < 56) Pruefe.Wahr((kennung >= 128) == (j < 28), karte + " Kappe und Deckhaar");
+                        Pruefe.Wahr(punkte is >= 2 and <= 32, karte);
+                        for (int a = 0; a < punkte; a++)
+                        {
+                            (short, short, short) Punkt()
+                            {
+                                var x = leser.ReadInt16();
+                                var y = leser.ReadInt16();
+                                var z = leser.ReadInt16();
+                                Pruefe.Wahr(Math.Abs((int)x) < 16000 && Math.Abs((int)y) < 16000 && Math.Abs((int)z) < 16000, karte);
+                                return (x, y, z);
+                            }
+                            var links = Punkt();
+                            var rechts = Punkt();
+                            if (j >= 28) continue;
+                            if (j == 0) { anfang.Add(links); rand.Add(rechts); }
+                            else
+                            {
+                                Pruefe.Wahr(rand.Count == punkte && rand[a] == links, karte + " Naht");
+                                rand[a] = rechts;
+                            }
+                        }
+                        if (j == 27) Pruefe.Wahr(rand.SequenceEqual(anfang), karte + " Ringschluss");
+                    }
+                    Pruefe.Gleich(leser.BaseStream.Length, leser.BaseStream.Position);
                     Pruefen(pfad, basis, unten.GetProperty(form.Name).GetSingle());
                 }
             }
-            Pruefe.Wahr(quellen.Count == 20, "je Form eine gemeinsame Quelle");
+            Pruefe.Wahr(quellen.Count == 100, "je Form eine gemeinsame Quelle");
         }),
         ("Frisuren: ungültige Daten ablehnen", () =>
         {
@@ -87,7 +122,11 @@ static class FrisurenTests
                 x.Contains("figuren/frisuren/*/*.gz")) == 2, "Exportfilter");
             var daten = Directory.GetFiles(Path.Combine(spiel, "assets/modelle/figuren/frisuren"), "*", SearchOption.AllDirectories)
                 .Where(x => x.EndsWith(".gz") || x.EndsWith(".png")).ToArray();
-            Pruefe.Wahr(daten.Length == 68 && daten.Sum(x => new FileInfo(x).Length) < 20_000_000, "Frisuren unter 20 MB");
+            var menschen = daten.Where(x => new FileInfo(x).Directory!.Name is "m" or "f").ToList();
+            Pruefe.Wahr(menschen.Count == 68 && menschen.Sum(x => new FileInfo(x).Length) < 20_000_000, "Menschen unter 20 MB");
+            Pruefe.Gleich(436, daten.Length);
+            foreach (var gruppe in daten.GroupBy(Path.GetDirectoryName))
+                Pruefe.Wahr(gruppe.Sum(x => new FileInfo(x).Length) < 20_000_000, gruppe.Key!);
         }),
     };
 }

@@ -9,7 +9,7 @@ internal static class HaarStreifen
     internal readonly record struct Plan(int Schritt, int Punkte, float Breite, bool Silberring = false, bool Flaum = false);
     internal static Plan Auswahl(string form, Stufe stufe)
     {
-        bool fein = form is "f01" or "f02" or "f04" or "f05" or "f06" or "f10" or "m07"
+        bool fein = form.Length > 3 && !form.StartsWith("zwergin_") || form is "f01" or "f02" or "f04" or "f05" or "f06" or "f10" or "m07"
             or "zwergin_paar" or "zwergin_lang";
         bool kurz = form is "m01" or "m05" or "m06" or "m08" or "zwergin_flaum";
         Plan plan = stufe switch

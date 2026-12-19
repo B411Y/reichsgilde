@@ -1,6 +1,6 @@
 # Charaktereditor
 
-Beim Start einer neuen Partie gestaltet ihr euer Oberhaupt. Ihr wählt Kopfform, Gesichtszüge, Haut und Haarfarbe. Je nach Volk und Geschlecht könnt ihr außerdem einen Bart wählen. Bei Menschen könnt ihr Frisuren anprobieren.
+Beim Start einer neuen Partie gestaltet ihr euer Oberhaupt. Ihr wählt Kopfform, Gesichtszüge, Haut und Haarfarbe. Je nach Volk und Geschlecht könnt ihr außerdem einen Bart wählen. Für jedes spielbare Volk stehen zehn Frisuren je Geschlecht bereit.
 
 ## Wer wird gebaut
 
@@ -17,14 +17,14 @@ Beim Start einer Partie gibt es zwei Schritte wie bei *Crusader Kings 3*:
 
 Die Gesichtsregler stellen die Gene des [Erbguts](erbgut.md) ein, jedes von 0 bis 255, auch weit außerhalb dessen, was im Volk üblich ist. Einzige Ausnahme sind die **Hauer**: Menschen, Zwerge, Elben und Halblinge bekommen keine. Was nicht eingestellt ist, wird gewürfelt. Kinder erben die Gene, bleiben aber im Rahmen ihres Volkes. Eine frei gewählte Hautfarbe („Alle Farben erlauben“) gilt nur für den eigenen Charakter und wird nicht vererbt.
 
-Den 3D-Kopf seht ihr vorerst **nur im Editor**. Für das gemalte Porträt in der Partie trefft ihr eine eigene Wahl. Die Partie speichert die Gesichtsregler, die Haarfarbe und eure Bartwahl. Die anprobierte Frisur wird nicht gespeichert.
+Das große Porträt im Editor zeigt eure Büste. Die Partie übernimmt die gewählte Frisur über das Erbgut. Für Kinder und bei fehlender 3D-Vorschau bleiben die gemalten Porträts erhalten.
 
 ## Gesicht
 
 **Kopfbewegungen in der Vorschau.** Euer Oberhaupt atmet und blinzelt auch dann, wenn ihr die Maus ruhen lasst. Wandert der Blick zum Bildrand, bewegen sich zuerst die Augen. Dann folgt der Kopf, und eine Braue hebt sich. Zwischen den neun wechselnden Bewegungsfolgen gibt es kurze Pausen. Mal neigt die Figur nachdenklich den Kopf, mal murmelt sie, verdreht die Augen oder lächelt und nickt. Ihr könnt die Büste dabei jederzeit drehen und zoomen. Die Mimik lässt eure Gesichtsregler unverändert.
 
 - **4 Gesichter je Volk und Geschlecht**.
-- Die [Frisur](#frisuren-für-menschen) könnt ihr bei Menschen ausprobieren. Welche [Bärte](#bart) zur Wahl stehen, hängt von Volk und Geschlecht ab.
+- Die [Frisur](#frisuren) könnt ihr auf allen vier Köpfen ausprobieren. Welche [Bärte](#bart) zur Wahl stehen, hängt von Volk und Geschlecht ab.
 - **Schichten** für Dreck, Tätowierung, Schminke und Narben.
 - **Formregler** für Nase, Augen, Ohren, Mund, Kinn, Wangen und Brauen. Es sind eigene Formschlüssel, nicht die Mimik. Seit dem 03.12.2026 hat jeder Formschlüssel der Köpfe ein Gen, neu sind abstehende Ohren, Ohrenhöhe, Augenhöhe, Nasenspitze, Mundhöhe und Kinnlänge. In der Mitte des Volkes steht der Kopf so da, wie er modelliert ist.
 - Die Regler für Größe, Abstand vom Kopf und Höhe bewegen nur die Ohren. Der Ansatz geht weich in die Kopfhaut über. Hinterkopf und Scheitel bleiben in ihrer ursprünglichen Form.
@@ -32,15 +32,15 @@ Den 3D-Kopf seht ihr vorerst **nur im Editor**. Für das gemalte Porträt in der
 - **Alter** als Regler, gekoppelt an Form und Textur. Halblinge 20 bis 90 Jahre, Menschen 18 bis 75. Haare werden vorerst nur grau; der zurückweichende Haaransatz kommt später.
 - **Zahnpflege** in gleichmäßigen Stufen 0 / 0,25 / 0,5 / 0,75 / 1.
 
-## Frisuren für Menschen
+## Frisuren
 
-Im Reiter **Haar und Bart** könnt ihr bei Menschen zwischen zehn Frisuren je Geschlecht wählen. Bei Männern findet ihr etwa Pagenkopf, Tonsur und schulterlanges Haar mit Mittelscheitel, bei Frauen unter anderem zwei Zöpfe, Flechtkranz und Nackenknoten. „Ohne Haar“ zeigt wieder den bloßen Kopf. Wechselt ihr die Kopfform, bleibt die Frisur erhalten. „Zurücksetzen“ oder ein Wechsel von Volk oder Geschlecht hebt die Auswahl auf.
+Im Reiter **Haar** oder **Haar und Bart** findet ihr zehn Frisuren. Menschen tragen unter anderem Pagenkopf und Flechtkranz. Bei Zwergen gibt es kräftige Zöpfe und Knoten, bei Elben lange feine Strähnen und bei Halblingen kurze Locken. „Ohne Haar“ zeigt den bloßen Kopf im Editor und überlässt die Form beim Spielstart dem Erbgut. Wechselt ihr die Kopfform, bleibt die Frisur erhalten. „Zurücksetzen“ oder ein Wechsel von Volk oder Geschlecht hebt die Auswahl auf.
 
-**Haarphysik.** Probiert bei einer Frau die Frisur „Offen“ oder „Zwei Zöpfe“ aus und dreht die Büste mit gedrückter linker Maustaste zur Seite. Wenn ihr anhaltet, schwingen die losen Haare noch kurz nach. Bei kurzen Frisuren bewegen sich vor allem die Spitzen. Hochgesteckte Flechten und Knoten sitzen fest. Die Haarfarbe lässt sich auch bei aufgesetzter Frisur ändern.
+**Haarphysik.** Probiert bei einer Menschenfrau die Frisur „Offen“ oder „Zwei Zöpfe“ aus und dreht die Büste mit gedrückter linker Maustaste zur Seite. Wenn ihr anhaltet, schwingen die losen Haare noch kurz nach. Bei kurzen Frisuren bewegen sich vor allem die Spitzen. Hochgesteckte Flechten und Knoten sitzen fest. Die Haarfarbe lässt sich auch bei aufgesetzter Frisur ändern.
 
 ## Bart
 
-Im Reiter **Bart** (bei Menschen und Zwerginnen **Haar und Bart**) seht ihr die Vorschläge für euer Volk und Geschlecht. Darunter stehen die elf gemeinsamen Bärte und bei Zwerginnen zusätzlich die drei eigenen Formen. „Kein Bart“ ist voreingestellt. Wenn ihr keinen Bart tragen könnt, sind die Formen grau und oben steht der Grund. Die Haarfarbe könnt ihr trotzdem einstellen.
+Im Reiter **Haar und Bart** seht ihr die Vorschläge für euer Volk und Geschlecht. Darunter stehen die elf gemeinsamen Bärte und bei Zwerginnen zusätzlich die drei eigenen Formen. Wählt ihr den „Langen Flechtbart“, fasst ein Silberring die Spitze zusammen. Beim Wechsel der Frisur bleibt der Bart erhalten. „Kein Bart“ ist voreingestellt. Wer keinen Bart tragen kann, sieht nur die Haarwahl. Die Haarfarbe könnt ihr trotzdem einstellen.
 
 In der **3D-Vorschau** seht ihr auf allen vier Zwerginnenköpfen Kinnflaum, zwei Kinnzöpfe und einen langen Flechtbart mit einem silbernen Ring. Nur Zwerginnen können diese drei Formen wählen. Außerdem seht ihr den Vollbart mit Goldzöpfen und den Kurzbart am ersten Kopf des Zwergenmanns. Bei anderen Kombinationen erscheint ein Hinweis. Die Partie merkt sich eure Wahl auch dann, wenn der Kopf in der Vorschau glatt bleibt.
 
@@ -65,7 +65,7 @@ In der **3D-Vorschau** seht ihr auf allen vier Zwerginnenköpfen Kinnflaum, zwei
 
 ## Bedienung beim Partiestart
 
-„Neue Partie“ hat zwei Schritte, oben als Schrittleiste: **1 Dynastie** (Name des Hauses, Wappen, Volk, Glaube, Startberuf, KI-Gegner) und **2 Oberhaupt**. In Schritt 2 stehen links der 3D-Kopf (mit gedrückter linker Maustaste drehen, mit dem Mausrad oder Plus und Minus zoomen) und rechts die Reiter: **Gesicht** (eine von vier Kopfformen, dazu die Gesichtsregler; es erscheinen nur Regler, die der gewählte Kopf auch umsetzen kann), **Haut** (im Rahmen des Volkes; „Alle Farben erlauben“ öffnet einen freien Farbwähler), **Porträt** (Gesicht, Haar- und Augenfarbe des gemalten Porträts, das in der Partie gilt) und **Bart** (Form, Wuchs, Haar- und Bartfarbe). Bei Menschen und Zwerginnen heißt der letzte Reiter **Haar und Bart**. Unter dem Kopf würfelt „Zufall“ Gesicht und Haut innerhalb der Grenzen des Volkes (die Kopfform bleibt), „Zurücksetzen“ stellt alles auf den Vorschlag des Volkes. Wechselt ihr Volk oder Geschlecht, stehen Kopf, Regler, Haut, Haar und Bart ebenfalls wieder auf dem Vorschlag des Volkes. Ist das Fenster zu schmal (Hochformat), stehen Kopf und Reiter untereinander. Mit Tab, Pfeiltasten und Esc lässt sich alles ohne Maus bedienen. Den Kopf seht ihr vorerst nur im Editor.
+„Neue Partie“ hat zwei Schritte, oben als Schrittleiste: **1 Dynastie** (Name des Hauses, Wappen, Volk, Glaube, Startberuf, KI-Gegner) und **2 Oberhaupt**. In Schritt 2 stehen links der 3D-Kopf (mit gedrückter linker Maustaste drehen, mit dem Mausrad oder Plus und Minus zoomen) und rechts die Reiter: **Gesicht** (eine von vier Kopfformen, dazu die Gesichtsregler; es erscheinen nur Regler, die der gewählte Kopf auch umsetzen kann), **Haut** (im Rahmen des Volkes; „Alle Farben erlauben“ öffnet einen freien Farbwähler), **Porträt** (Vorschau und gemaltes Ersatzbild) und **Haar** oder **Haar und Bart** (Frisur, Farbe und gegebenenfalls Bartwuchs und Bartform). Unter dem Kopf würfelt „Zufall“ Gesicht und Haut innerhalb der Grenzen des Volkes (die Kopfform bleibt), „Zurücksetzen“ stellt alles auf den Vorschlag des Volkes. Wechselt ihr Volk oder Geschlecht, stehen Kopf, Regler, Haut, Haar und Bart ebenfalls wieder auf dem Vorschlag des Volkes. Ist das Fenster zu schmal (Hochformat), stehen Kopf und Reiter untereinander. Mit Tab, Pfeiltasten und Esc lässt sich alles ohne Maus bedienen. Den gewählten Kopf erkennt ihr später im Porträt wieder.
 
 ## Technik
 
@@ -79,7 +79,7 @@ In der **3D-Vorschau** seht ihr auf allen vier Zwerginnenköpfen Kinnflaum, zwei
 
 - FaceBuilder Low, vom Nutzer bearbeitet.
 - Textur aus Tripo nach dem Ablauf: Artwork, Gemini-Rundumansicht, Tripo, dann unser Rezept v3.
-- **Vorhanden sind alle 36 Köpfe** (Fassung v6, Halsrand angeglichen, Elben mit Ohrnaht-Korrektur): je Volk (Mensch, Zwerg, Elb, Halbling) vier Gesichter für Mann und Frau; dazu zwei Ork- und zwei Ogerköpfe für Passanten und spätere Porträts (Orks und Oger sind nicht spielbar und erscheinen im Editor nicht). Alle acht Menschenköpfe tragen die neue Hauttextur aus Tripo. Ohne Kopf meldet der Editor „fehlt“ und die Partie lässt sich trotzdem starten.
+- **Vorhanden sind alle 36 Köpfe** (Fassung v6, Halsrand angeglichen, Elben mit Ohrnaht-Korrektur): je Volk (Mensch, Zwerg, Elb, Halbling) vier Gesichter für Mann und Frau; dazu zwei Ork- und zwei Ogerköpfe für Passanten und Porträts (Orks und Oger sind nicht spielbar und erscheinen im Editor nicht). Alle acht Menschenköpfe tragen die neue Hauttextur aus Tripo. Ohne Kopf meldet der Editor „fehlt“ und die Partie lässt sich trotzdem starten.
 
 ## Vorschlag, offen
 

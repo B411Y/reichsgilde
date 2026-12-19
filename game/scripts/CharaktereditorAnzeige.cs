@@ -34,6 +34,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
 
     private static IReadOnlyList<GenVorlage> Editorgene => Kopfkatalog.Editorgene(Erbgutvorlage.Standard);
 
+    internal Texture2D KopfBild => _vorschau.Bild;
     public EditorWahl Wahl { get; private set; } = new(Volk.Mensch, Geschlecht.Mann);
 
     /// <summary>Der Reiter-Container, damit der Hauptmenü-Teil den Reiter „Porträt“ anhängen kann.</summary>

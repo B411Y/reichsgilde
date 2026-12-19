@@ -1,5 +1,5 @@
 {
-  "datenstand": 84,
+  "datenstand": 92,
   "formen": {
     "m": {
       "m01": "Topfschnitt",
@@ -24,6 +24,102 @@
       "f08": "Haarnetz",
       "f09": "Hohe Stirn",
       "f10": "Krause Locken"
+    },
+    "zwerg_m": {
+      "zm01": "Schmiedezopf",
+      "zm02": "Doppelzopf",
+      "zm03": "Kammflechte",
+      "zm04": "Hoher Bund",
+      "zm05": "Wellenmähne",
+      "zm06": "Vier Zöpfe",
+      "zm07": "Stirnkranz",
+      "zm08": "Kurze Flechten",
+      "zm09": "Seitenschopf",
+      "zm10": "Rückenkamm"
+    },
+    "zwerg_w": {
+      "zw01": "Bergkrone",
+      "zw02": "Schläfenrollen",
+      "zw03": "Schulterzöpfe",
+      "zw04": "Nackenrolle",
+      "zw05": "Breite Flechte",
+      "zw06": "Zwillingsknoten",
+      "zw07": "Halboffen",
+      "zw08": "Seitenflechte",
+      "zw09": "Flechtbogen",
+      "zw10": "Zopfkranz"
+    },
+    "elb_m": {
+      "em01": "Seidenschweif",
+      "em02": "Schläfenbänder",
+      "em03": "Waldbogen",
+      "em04": "Tiefer Bund",
+      "em05": "Windsträhnen",
+      "em06": "Sternreif",
+      "em07": "Hochgebunden",
+      "em08": "Zwei Flechten",
+      "em09": "Quellfall",
+      "em10": "Abendknoten"
+    },
+    "elb_w": {
+      "ew01": "Mondfall",
+      "ew02": "Blütenreif",
+      "ew03": "Schwanenhals",
+      "ew04": "Seitenwelle",
+      "ew05": "Lichtkranz",
+      "ew06": "Langer Schleier",
+      "ew07": "Blattknoten",
+      "ew08": "Zwillingsbund",
+      "ew09": "Farnflechten",
+      "ew10": "Flusswellen"
+    },
+    "halbling_m": {
+      "hm01": "Kurze Locken",
+      "hm02": "Haselkopf",
+      "hm03": "Stirnwirbel",
+      "hm04": "Windkrause",
+      "hm05": "Sommerschnitt",
+      "hm06": "Krause Stirn",
+      "hm07": "Bürste",
+      "hm08": "Wuschelkopf",
+      "hm09": "Nackenschopf",
+      "hm10": "Hügelkamm"
+    },
+    "halbling_w": {
+      "hw01": "Lockenpony",
+      "hw02": "Zwei Knöpfe",
+      "hw03": "Wiesenkranz",
+      "hw04": "Kleine Zöpfe",
+      "hw05": "Apfelknoten",
+      "hw06": "Korkenzieher",
+      "hw07": "Ohrkringel",
+      "hw08": "Sonntagsbund",
+      "hw09": "Rankenbogen",
+      "hw10": "Ringellocken"
+    },
+    "ork_m": {
+      "orkm01": "Stachelgrat",
+      "orkm02": "Nackenstrick",
+      "orkm03": "Sturmkamm",
+      "orkm04": "Raue Bürste",
+      "orkm05": "Stirnkeil",
+      "orkm06": "Rückenschweif",
+      "orkm07": "Scherenzöpfe",
+      "orkm08": "Knotengrat",
+      "orkm09": "Wildmähne",
+      "orkm10": "Vier Stricke"
+    },
+    "oger_m": {
+      "ogerm01": "Stoppelkopf",
+      "ogerm02": "Fellschopf",
+      "ogerm03": "Bergknoten",
+      "ogerm04": "Sturmfell",
+      "ogerm05": "Nackenwulst",
+      "ogerm06": "Borstenzopf",
+      "ogerm07": "Zottelstirn",
+      "ogerm08": "Doppelwulst",
+      "ogerm09": "Keilflechte",
+      "ogerm10": "Strubbelkopf"
     }
   },
   "koepfe": {
@@ -154,6 +250,454 @@
         "f09": -0.01828,
         "f10": -0.25003
       }
+    },
+    "zwerg_m1": {
+      "ordner": "res://assets/modelle/figuren/frisuren/zwerg_m/",
+      "skalp": "z_m1.bin",
+      "unterkante": {
+        "zm01": -0.23482,
+        "zm02": -0.21577,
+        "zm03": -0.04475,
+        "zm04": -0.03236,
+        "zm05": -0.14137,
+        "zm06": -0.21577,
+        "zm07": -0.0594,
+        "zm08": -0.12782,
+        "zm09": -0.21577,
+        "zm10": -0.15883
+      }
+    },
+    "zwerg_m2": {
+      "ordner": "res://assets/modelle/figuren/frisuren/zwerg_m/",
+      "skalp": "z_m2.bin",
+      "unterkante": {
+        "zm01": -0.23482,
+        "zm02": -0.21577,
+        "zm03": -0.04475,
+        "zm04": -0.03236,
+        "zm05": -0.14137,
+        "zm06": -0.21577,
+        "zm07": -0.0594,
+        "zm08": -0.12782,
+        "zm09": -0.21577,
+        "zm10": -0.15883
+      }
+    },
+    "zwerg_m3": {
+      "ordner": "res://assets/modelle/figuren/frisuren/zwerg_m/",
+      "skalp": "z_m3.bin",
+      "unterkante": {
+        "zm01": -0.23482,
+        "zm02": -0.21577,
+        "zm03": -0.04475,
+        "zm04": -0.03236,
+        "zm05": -0.14137,
+        "zm06": -0.21577,
+        "zm07": -0.0594,
+        "zm08": -0.12782,
+        "zm09": -0.21577,
+        "zm10": -0.15883
+      }
+    },
+    "zwerg_m4": {
+      "ordner": "res://assets/modelle/figuren/frisuren/zwerg_m/",
+      "skalp": "z_m4.bin",
+      "unterkante": {
+        "zm01": -0.23482,
+        "zm02": -0.21577,
+        "zm03": -0.04475,
+        "zm04": -0.03236,
+        "zm05": -0.14137,
+        "zm06": -0.21577,
+        "zm07": -0.0594,
+        "zm08": -0.12782,
+        "zm09": -0.21577,
+        "zm10": -0.15883
+      }
+    },
+    "zwerg_w1": {
+      "ordner": "res://assets/modelle/figuren/frisuren/zwerg_w/",
+      "skalp": "z_w1.bin",
+      "unterkante": {
+        "zw01": -0.03077,
+        "zw02": -0.02839,
+        "zw03": -0.21577,
+        "zw04": -0.0594,
+        "zw05": -0.23482,
+        "zw06": -0.0301,
+        "zw07": -0.15364,
+        "zw08": -0.21577,
+        "zw09": -0.12782,
+        "zw10": -0.21577
+      }
+    },
+    "zwerg_w2": {
+      "ordner": "res://assets/modelle/figuren/frisuren/zwerg_w/",
+      "skalp": "z_w2.bin",
+      "unterkante": {
+        "zw01": -0.03077,
+        "zw02": -0.02839,
+        "zw03": -0.21577,
+        "zw04": -0.0594,
+        "zw05": -0.23482,
+        "zw06": -0.0301,
+        "zw07": -0.15364,
+        "zw08": -0.21577,
+        "zw09": -0.12782,
+        "zw10": -0.21577
+      }
+    },
+    "zwerg_w3": {
+      "ordner": "res://assets/modelle/figuren/frisuren/zwerg_w/",
+      "skalp": "z_w3.bin",
+      "unterkante": {
+        "zw01": -0.03077,
+        "zw02": -0.02839,
+        "zw03": -0.21577,
+        "zw04": -0.0594,
+        "zw05": -0.23482,
+        "zw06": -0.0301,
+        "zw07": -0.15364,
+        "zw08": -0.21577,
+        "zw09": -0.12782,
+        "zw10": -0.21577
+      }
+    },
+    "zwerg_w4": {
+      "ordner": "res://assets/modelle/figuren/frisuren/zwerg_w/",
+      "skalp": "z_w4.bin",
+      "unterkante": {
+        "zw01": -0.03077,
+        "zw02": -0.02839,
+        "zw03": -0.21577,
+        "zw04": -0.0594,
+        "zw05": -0.23482,
+        "zw06": -0.0301,
+        "zw07": -0.15364,
+        "zw08": -0.21577,
+        "zw09": -0.12782,
+        "zw10": -0.21577
+      }
+    },
+    "elb_m1": {
+      "ordner": "res://assets/modelle/figuren/frisuren/elb_m/",
+      "skalp": "e_m1.bin",
+      "unterkante": {
+        "em01": -0.25386,
+        "em02": -0.25783,
+        "em03": -0.25374,
+        "em04": -0.15883,
+        "em05": -0.25783,
+        "em06": -0.15327,
+        "em07": -0.25496,
+        "em08": -0.25783,
+        "em09": -0.2541,
+        "em10": -0.25783
+      }
+    },
+    "elb_m2": {
+      "ordner": "res://assets/modelle/figuren/frisuren/elb_m/",
+      "skalp": "e_m2.bin",
+      "unterkante": {
+        "em01": -0.25386,
+        "em02": -0.25783,
+        "em03": -0.25374,
+        "em04": -0.15883,
+        "em05": -0.25783,
+        "em06": -0.15327,
+        "em07": -0.25496,
+        "em08": -0.25783,
+        "em09": -0.2541,
+        "em10": -0.25783
+      }
+    },
+    "elb_m3": {
+      "ordner": "res://assets/modelle/figuren/frisuren/elb_m/",
+      "skalp": "e_m3.bin",
+      "unterkante": {
+        "em01": -0.25386,
+        "em02": -0.25783,
+        "em03": -0.25374,
+        "em04": -0.15883,
+        "em05": -0.25783,
+        "em06": -0.15327,
+        "em07": -0.25496,
+        "em08": -0.25783,
+        "em09": -0.2541,
+        "em10": -0.25783
+      }
+    },
+    "elb_m4": {
+      "ordner": "res://assets/modelle/figuren/frisuren/elb_m/",
+      "skalp": "e_m4.bin",
+      "unterkante": {
+        "em01": -0.25386,
+        "em02": -0.25783,
+        "em03": -0.25374,
+        "em04": -0.15883,
+        "em05": -0.25783,
+        "em06": -0.15327,
+        "em07": -0.25496,
+        "em08": -0.25783,
+        "em09": -0.2541,
+        "em10": -0.25783
+      }
+    },
+    "elb_w1": {
+      "ordner": "res://assets/modelle/figuren/frisuren/elb_w/",
+      "skalp": "e_w1.bin",
+      "unterkante": {
+        "ew01": -0.25783,
+        "ew02": -0.25538,
+        "ew03": -0.25783,
+        "ew04": -0.21577,
+        "ew05": -0.25783,
+        "ew06": -0.25447,
+        "ew07": -0.15382,
+        "ew08": -0.2527,
+        "ew09": -0.25783,
+        "ew10": -0.25575
+      }
+    },
+    "elb_w2": {
+      "ordner": "res://assets/modelle/figuren/frisuren/elb_w/",
+      "skalp": "e_w2.bin",
+      "unterkante": {
+        "ew01": -0.25783,
+        "ew02": -0.25538,
+        "ew03": -0.25783,
+        "ew04": -0.21577,
+        "ew05": -0.25783,
+        "ew06": -0.25447,
+        "ew07": -0.15382,
+        "ew08": -0.2527,
+        "ew09": -0.25783,
+        "ew10": -0.25575
+      }
+    },
+    "elb_w3": {
+      "ordner": "res://assets/modelle/figuren/frisuren/elb_w/",
+      "skalp": "e_w3.bin",
+      "unterkante": {
+        "ew01": -0.25783,
+        "ew02": -0.25538,
+        "ew03": -0.25783,
+        "ew04": -0.21577,
+        "ew05": -0.25783,
+        "ew06": -0.25447,
+        "ew07": -0.15382,
+        "ew08": -0.2527,
+        "ew09": -0.25783,
+        "ew10": -0.25575
+      }
+    },
+    "elb_w4": {
+      "ordner": "res://assets/modelle/figuren/frisuren/elb_w/",
+      "skalp": "e_w4.bin",
+      "unterkante": {
+        "ew01": -0.25783,
+        "ew02": -0.25538,
+        "ew03": -0.25783,
+        "ew04": -0.21577,
+        "ew05": -0.25783,
+        "ew06": -0.25447,
+        "ew07": -0.15382,
+        "ew08": -0.2527,
+        "ew09": -0.25783,
+        "ew10": -0.25575
+      }
+    },
+    "halbling_m1": {
+      "ordner": "res://assets/modelle/figuren/frisuren/halbling_m/",
+      "skalp": "h_m1.bin",
+      "unterkante": {
+        "hm01": -0.04732,
+        "hm02": -0.06392,
+        "hm03": -0.0475,
+        "hm04": -0.03908,
+        "hm05": -0.04725,
+        "hm06": -0.06325,
+        "hm07": -0.04683,
+        "hm08": -0.06312,
+        "hm09": -0.0594,
+        "hm10": -0.04927
+      }
+    },
+    "halbling_m2": {
+      "ordner": "res://assets/modelle/figuren/frisuren/halbling_m/",
+      "skalp": "h_m2.bin",
+      "unterkante": {
+        "hm01": -0.04732,
+        "hm02": -0.06392,
+        "hm03": -0.0475,
+        "hm04": -0.03908,
+        "hm05": -0.04725,
+        "hm06": -0.06325,
+        "hm07": -0.04683,
+        "hm08": -0.06312,
+        "hm09": -0.0594,
+        "hm10": -0.04927
+      }
+    },
+    "halbling_m3": {
+      "ordner": "res://assets/modelle/figuren/frisuren/halbling_m/",
+      "skalp": "h_m3.bin",
+      "unterkante": {
+        "hm01": -0.04732,
+        "hm02": -0.06392,
+        "hm03": -0.0475,
+        "hm04": -0.03908,
+        "hm05": -0.04725,
+        "hm06": -0.06325,
+        "hm07": -0.04683,
+        "hm08": -0.06312,
+        "hm09": -0.0594,
+        "hm10": -0.04927
+      }
+    },
+    "halbling_m4": {
+      "ordner": "res://assets/modelle/figuren/frisuren/halbling_m/",
+      "skalp": "h_m4.bin",
+      "unterkante": {
+        "hm01": -0.04732,
+        "hm02": -0.06392,
+        "hm03": -0.0475,
+        "hm04": -0.03908,
+        "hm05": -0.04725,
+        "hm06": -0.06325,
+        "hm07": -0.04683,
+        "hm08": -0.06312,
+        "hm09": -0.0594,
+        "hm10": -0.04927
+      }
+    },
+    "halbling_w1": {
+      "ordner": "res://assets/modelle/figuren/frisuren/halbling_w/",
+      "skalp": "h_w1.bin",
+      "unterkante": {
+        "hw01": -0.03877,
+        "hw02": -0.03828,
+        "hw03": -0.06398,
+        "hw04": -0.1418,
+        "hw05": -0.03834,
+        "hw06": -0.06325,
+        "hw07": -0.04042,
+        "hw08": -0.06337,
+        "hw09": -0.03914,
+        "hw10": -0.06349
+      }
+    },
+    "halbling_w2": {
+      "ordner": "res://assets/modelle/figuren/frisuren/halbling_w/",
+      "skalp": "h_w2.bin",
+      "unterkante": {
+        "hw01": -0.03877,
+        "hw02": -0.03828,
+        "hw03": -0.06398,
+        "hw04": -0.1418,
+        "hw05": -0.03834,
+        "hw06": -0.06325,
+        "hw07": -0.04042,
+        "hw08": -0.06337,
+        "hw09": -0.03914,
+        "hw10": -0.06349
+      }
+    },
+    "halbling_w3": {
+      "ordner": "res://assets/modelle/figuren/frisuren/halbling_w/",
+      "skalp": "h_w3.bin",
+      "unterkante": {
+        "hw01": -0.03877,
+        "hw02": -0.03828,
+        "hw03": -0.06398,
+        "hw04": -0.1418,
+        "hw05": -0.03834,
+        "hw06": -0.06325,
+        "hw07": -0.04042,
+        "hw08": -0.06337,
+        "hw09": -0.03914,
+        "hw10": -0.06349
+      }
+    },
+    "halbling_w4": {
+      "ordner": "res://assets/modelle/figuren/frisuren/halbling_w/",
+      "skalp": "h_w4.bin",
+      "unterkante": {
+        "hw01": -0.03877,
+        "hw02": -0.03828,
+        "hw03": -0.06398,
+        "hw04": -0.1418,
+        "hw05": -0.03834,
+        "hw06": -0.06325,
+        "hw07": -0.04042,
+        "hw08": -0.06337,
+        "hw09": -0.03914,
+        "hw10": -0.06349
+      }
+    },
+    "ork_m1": {
+      "ordner": "res://assets/modelle/figuren/frisuren/ork_m/",
+      "skalp": "ork_m1.bin",
+      "unterkante": {
+        "orkm01": -0.04402,
+        "orkm02": -0.15883,
+        "orkm03": -0.0442,
+        "orkm04": -0.02992,
+        "orkm05": -0.04439,
+        "orkm06": -0.15883,
+        "orkm07": -0.1418,
+        "orkm08": -0.04445,
+        "orkm09": -0.14259,
+        "orkm10": -0.18178
+      }
+    },
+    "ork_m2": {
+      "ordner": "res://assets/modelle/figuren/frisuren/ork_m/",
+      "skalp": "ork_m2.bin",
+      "unterkante": {
+        "orkm01": -0.04402,
+        "orkm02": -0.15883,
+        "orkm03": -0.0442,
+        "orkm04": -0.02992,
+        "orkm05": -0.04439,
+        "orkm06": -0.15883,
+        "orkm07": -0.1418,
+        "orkm08": -0.04445,
+        "orkm09": -0.14259,
+        "orkm10": -0.18178
+      }
+    },
+    "oger_m1": {
+      "ordner": "res://assets/modelle/figuren/frisuren/oger_m/",
+      "skalp": "oger_m1.bin",
+      "unterkante": {
+        "ogerm01": -0.0417,
+        "ogerm02": -0.08009,
+        "ogerm03": -0.02778,
+        "ogerm04": -0.02852,
+        "ogerm05": -0.0594,
+        "ogerm06": -0.23482,
+        "ogerm07": -0.14259,
+        "ogerm08": -0.02968,
+        "ogerm09": -0.23482,
+        "ogerm10": -0.08052
+      }
+    },
+    "oger_m2": {
+      "ordner": "res://assets/modelle/figuren/frisuren/oger_m/",
+      "skalp": "oger_m2.bin",
+      "unterkante": {
+        "ogerm01": -0.0417,
+        "ogerm02": -0.08009,
+        "ogerm03": -0.02778,
+        "ogerm04": -0.02852,
+        "ogerm05": -0.0594,
+        "ogerm06": -0.23482,
+        "ogerm07": -0.14259,
+        "ogerm08": -0.02968,
+        "ogerm09": -0.23482,
+        "ogerm10": -0.08052
+      }
     }
   },
   "oberkante": {
@@ -176,6 +720,86 @@
     "m07": 0.15448,
     "m08": 0.10522,
     "m09": 0.14569,
-    "m10": 0.13159
+    "m10": 0.13159,
+    "zm01": 0.13716,
+    "zm02": 0.1382,
+    "zm03": 0.15902,
+    "zm04": 0.15926,
+    "zm05": 0.13912,
+    "zm06": 0.13796,
+    "zm07": 0.15248,
+    "zm08": 0.1371,
+    "zm09": 0.1382,
+    "zm10": 0.15902,
+    "zw01": 0.16371,
+    "zw02": 0.14388,
+    "zw03": 0.14333,
+    "zw04": 0.14174,
+    "zw05": 0.14772,
+    "zw06": 0.14925,
+    "zw07": 0.15358,
+    "zw08": 0.14168,
+    "zw09": 0.14833,
+    "zw10": 0.14223,
+    "em01": 0.14919,
+    "em02": 0.14699,
+    "em03": 0.14894,
+    "em04": 0.14925,
+    "em05": 0.14785,
+    "em06": 0.14754,
+    "em07": 0.17141,
+    "em08": 0.15023,
+    "em09": 0.14894,
+    "em10": 0.1487,
+    "ew01": 0.14431,
+    "ew02": 0.14315,
+    "ew03": 0.16622,
+    "ew04": 0.14406,
+    "ew05": 0.14492,
+    "ew06": 0.14351,
+    "ew07": 0.14406,
+    "ew08": 0.15218,
+    "ew09": 0.14424,
+    "ew10": 0.14223,
+    "hm01": 0.14894,
+    "hm02": 0.14919,
+    "hm03": 0.14949,
+    "hm04": 0.15206,
+    "hm05": 0.15017,
+    "hm06": 0.14864,
+    "hm07": 0.1512,
+    "hm08": 0.15035,
+    "hm09": 0.14974,
+    "hm10": 0.17073,
+    "hw01": 0.14382,
+    "hw02": 0.15346,
+    "hw03": 0.144,
+    "hw04": 0.14394,
+    "hw05": 0.16774,
+    "hw06": 0.14473,
+    "hw07": 0.14504,
+    "hw08": 0.14479,
+    "hw09": 0.15151,
+    "hw10": 0.14522,
+    "orkm01": 0.14351,
+    "orkm02": 0.12319,
+    "orkm03": 0.14382,
+    "orkm04": 0.12593,
+    "orkm05": 0.14357,
+    "orkm06": 0.12801,
+    "orkm07": 0.12679,
+    "orkm08": 0.14492,
+    "orkm09": 0.12978,
+    "orkm10": 0.1227,
+    "ogerm01": 0.1194,
+    "ogerm02": 0.12331,
+    "ogerm03": 0.14016,
+    "ogerm04": 0.12715,
+    "ogerm05": 0.11879,
+    "ogerm06": 0.12343,
+    "ogerm07": 0.12136,
+    "ogerm08": 0.12606,
+    "ogerm09": 0.13985,
+    "ogerm10": 0.12654
   }
 }

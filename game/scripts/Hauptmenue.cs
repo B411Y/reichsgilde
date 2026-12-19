@@ -307,6 +307,7 @@ public partial class Hauptmenue : Node
         var geschlecht = (Geschlecht)_geschlecht.GetSelectedId();
         _editor?.Setzen(volk, geschlecht); // Schritt 2: Kopf, Regler und Haut richten sich nach Volk und Geschlecht
         _portraet.Zeigen(volk, geschlecht, GewaehltesAussehen, Altersstufe.Mittel, Kleidung.Schlicht, Standgruppe.Gemeiner);
+        if (_editor != null && HaarBartKopf.TressfxDa) _portraet.EditorBild(_editor.KopfBild);
         for (var i = 0; i < _gesichter.Count; i++)
         {
             _gesichter[i].Bild.Zeigen(volk, geschlecht, new Aussehen(i, _haar, _augen), Altersstufe.Mittel, Kleidung.Schlicht, Standgruppe.Gemeiner);

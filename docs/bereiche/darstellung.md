@@ -1767,3 +1767,12 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 |---|---|---|
 | Grafik → Erweitert | Eigener Schalter für die vier Fichtenvarianten, standardmäßig aus. IM-2 zeigte weniger Zeichenaufrufe, aber keine kürzere GPU-Zeit. Ohne lokale Erweiterung oder vollständige Fichtenbilder bleibt der Schalter mit Hinweis gesperrt. | 17.12.2026 |
 | Lizenz | Ultimate Imposters 1.5.2 erlaubt kommerzielle und nichtkommerzielle Projektnutzung und untersagt die Weitergabe des Plugins. Für eingebettete Laufzeitteile fehlt eine ausdrückliche Ausnahme. Add-on und davon abhängige Backdaten bleiben privat und aus den Spielpaketen ausgeschlossen. Vor einer Auslieferung mit Laufzeitteilen die Freigabe des Anbieters einholen. | 17.12.2026 |
+
+### Frisuren nach Volk und Ansicht (FR-1/FR-2, PR folgt)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auswahl | Je zehn Formen für Männer und Frauen der vier spielbaren Völker und je zehn für Orks und Oger als Männer. Das vorhandene Gen `frisur` ordnet den Wert über `Wert × 10 / 256` einer Form zu. | 19.12.2026 |
+| Darstellung | TressFX im Editor, in 3D-Porträts und innen. Draußen tragen freie Köpfe Haarkarten, auch in der gebackenen Stufe. Bei Kopfbedeckungen bleiben die eingepassten Säume der Tracht. Für Ork und Oger gilt ihr eigenes Skelett. Die abgenommenen Köpfe bleiben unverändert. Die Haarmaske verwendet einen Folgepass, damit das Haut-Overlay für den Bart frei bleibt. | 19.12.2026 |
+| Haarkarten | Die Kappe hat geschlossene Nähte. Darüber liegen überlappende Karten mit Alphaverlauf und geglätteten Normalen. Dutt und Zöpfe folgen den Leitsträhnen. Die Unterlage ist am Skelett und in der gebackenen Stufe gleich. | 19.12.2026 |
+| Zwerginnen | Der Silberring gehört zur eigenständigen Bartwahl „Langer Flechtbart“. Der alte Kurzbart der Passantin saß vor dem Mund. Er wird jetzt am Kinn eingepasst. | 19.12.2026 |

@@ -39,6 +39,7 @@ public sealed partial class HaarBartPhysik : Node
     private HaarStreifen.Stufe? _fest, _stufe;
     private bool _fern;
     private Transform3D _poseM04;
+    private Transform3D? _letzteHaarpose;
     private double _ruheM04;
     private bool _pauseM04;
 
@@ -160,7 +161,8 @@ public sealed partial class HaarBartPhysik : Node
             "--haarstufe=fern" => HaarStreifen.Stufe.Fern,
             "--haarstufe=nah" => HaarStreifen.Stufe.Nah,
             "--haarstufe=editor" => HaarStreifen.Stufe.Editor,
-            _ => GetViewport().HasMeta("kopfeditor") ? HaarStreifen.Stufe.Editor : null
+            _ => GetViewport().HasMeta("kopfeditor") ? HaarStreifen.Stufe.Editor :
+                _kopf.GetParent() is BoneAttachment3D ? HaarStreifen.Stufe.Nah : null
         };
         _mat = mat;
         ProcessPriority = 80;
@@ -257,7 +259,7 @@ public sealed partial class HaarBartPhysik : Node
         _band.MaterialOverride = material;
         // TressFX kann das Material mit der Positionstextur duplizieren.
         // Auch dann müssen Farbe, Mimik und Stufe am sichtbaren Flaum ankommen.
-        if (_bart && material != _mat)
+        if (material != _mat)
         {
             _mat = material;
             _kopf.Call("_band_material_setzen", material);
@@ -322,6 +324,11 @@ public sealed partial class HaarBartPhysik : Node
         var tr = _kopf.GlobalTransform;
         float faktor = tr.Basis.Scale.Y;
         bool nah = float.IsFinite(faktor) && faktor > 1e-6f && Nah();
+        // Ein sprunghafter Ansichtswechsel darf keine Geschwindigkeit an die Spitzen weitergeben.
+        if (!_bart && _haar != null && _letzteHaarpose is { } alt &&
+            (tr.Origin.DistanceSquaredTo(alt.Origin) > .09f || tr.Basis.Z.Normalized().Dot(alt.Basis.Z.Normalized()) < .75f))
+            nah = false;
+        _letzteHaarpose = tr;
         if (nah && _starten != null)
         {
             _starten();

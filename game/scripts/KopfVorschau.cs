@@ -1,4 +1,6 @@
 using Godot;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Dynastie;
 using System.Text.Json;
 
 namespace Reichsgilde;
@@ -36,7 +38,16 @@ public partial class KopfVorschau : SubViewportContainer
 
     private ShaderMaterial? _kopfhaut;
 
-    // Die Form gehört nur zur Vorschau. Die Haarfarbe kommt aus den vorhandenen Genen.
+    internal static string Haargruppe(Volk volk, Geschlecht geschlecht)
+    {
+        var g = geschlecht == Geschlecht.Frau ? "w" : "m";
+        return volk == Volk.Mensch ? g : volk.ToString().ToLowerInvariant() + "_" + g;
+    }
+
+    internal static string FormFuer(string gruppe, int wert) =>
+        FrisurenFuer(gruppe).ElementAtOrDefault(wert * 10 / 256).Id ?? "";
+
+    // Pro Kopf und Form teilen sich Editor, Porträt und Innenraum nur die Ruheform.
     private static System.Text.Json.JsonDocument? _frisuren;
     private Node3D? _frisur;
     private string _form = "";
@@ -69,7 +80,7 @@ public partial class KopfVorschau : SubViewportContainer
     {
         if (_frisur is not null)
         {
-            _drehpunkt.RemoveChild(_frisur);
+            _haltung.RemoveChild(_frisur);
             _frisur.Free();
             _frisur = null;
         }
@@ -118,33 +129,58 @@ public partial class KopfVorschau : SubViewportContainer
         FrisurAbnehmen();
         BildEinpassen();
         if (id.Length == 0) return true;
-        if (_kopf is null || _platzhalter || _kopfhaut is null || !HaarBartKopf.TressfxDa ||
+        if (_kopf is null || _platzhalter || _kopfhaut is null) return false;
+        var lage = new Transform3D(Basis.FromScale(_kopf.Scale * HaarBartKopf.KopfraumFaktor), _kopf.Position);
+        if (HaarAnlegen(_haltung, lage, _kopfName, id, _kopfhaut, farbe) is not { } haar) return false;
+        _frisur = haar;
+        _form = id;
+        var katalog = Frisuren()!.RootElement;
+        var oben = katalog.GetProperty("oberkante").GetProperty(id).GetSingle();
+        var unten = katalog.GetProperty("koepfe").GetProperty(_kopfName).GetProperty("unterkante").GetProperty(id).GetSingle();
+        _haarObenCm = (haar.Position.Y + oben * haar.Scale.Y) * 100f;
+        _haarUnten = (haar.Position.Y + unten * haar.Scale.Y) * 100f;
+        BildEinpassen();
+        return true;
+    }
+
+    internal static Node3D? HaarAnlegen(Node3D eltern, Transform3D lage, string kopf, string id, Material? haut, Color farbe)
+    {
+        if (!HaarBartKopf.TressfxDa ||
             Frisuren() is not { } daten ||
-            !daten.RootElement.GetProperty("koepfe").TryGetProperty(_kopfName, out var eintrag) ||
-            !eintrag.GetProperty("unterkante").TryGetProperty(id, out var unten)) return false;
+            !daten.RootElement.GetProperty("koepfe").TryGetProperty(kopf, out var eintrag) ||
+            !eintrag.GetProperty("unterkante").TryGetProperty(id, out _)) return null;
 
         var ordner = eintrag.GetProperty("ordner").GetString()!;
         var skalp = eintrag.GetProperty("skalp").GetString()!;
-        var cache = $"user://haar_cache/{daten.RootElement.GetProperty("datenstand").GetInt32()}/{_kopfName}";
-        if (!KopfhaarBereit(ordner, skalp, id, cache)) return false;
-        if (GD.Load<GDScript>("res://scripts/HaarBart.gd").New().AsGodotObject() is not Node3D haar) return false;
+        var cache = $"user://haar_cache/{daten.RootElement.GetProperty("datenstand").GetInt32()}/{kopf}";
+        if (!KopfhaarBereit(ordner, skalp, id, cache)) return null;
+        if (GD.Load<GDScript>("res://scripts/HaarBart.gd").New().AsGodotObject() is not Node3D haar) return null;
         haar.Name = "Kopfhaar";
-        haar.Position = _kopf.Position;
-        haar.Scale = _kopf.Scale * HaarBartKopf.KopfraumFaktor;
-        _drehpunkt.AddChild(haar);
-        if (!haar.Call("frisur_bauen", ordner, cache, skalp, id, _kopfhaut, farbe).AsBool())
+        haar.Transform = lage;
+        eltern.AddChild(haar);
+        if (!haar.Call("frisur_bauen", ordner, cache, skalp, id, haut is null ? default(Variant) : haut, farbe).AsBool())
         {
-            _drehpunkt.RemoveChild(haar);
+            eltern.RemoveChild(haar);
             haar.Free();
-            return false;
+            return null;
         }
-        _frisur = haar;
-        _form = id;
-        var oben = daten.RootElement.GetProperty("oberkante").GetProperty(id).GetSingle();
-        _haarObenCm = (haar.Position.Y + oben * haar.Scale.Y) * 100f;
-        _haarUnten = (haar.Position.Y + unten.GetSingle() * haar.Scale.Y) * 100f;
-        BildEinpassen();
-        return true;
+        return haar;
+    }
+
+    internal Texture2D Bild => _fenster.GetTexture();
+
+    internal void AlsPortraet(bool lebendig)
+    {
+        CustomMinimumSize = Vector2.Zero;
+        MouseFilter = MouseFilterEnum.Ignore;
+        FocusMode = FocusModeEnum.None;
+        _fenster.GuiDisableInput = true;
+        _fenster.TransparentBg = true;
+        if (!lebendig)
+        {
+            _fenster.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            ProcessMode = ProcessModeEnum.Disabled;
+        }
     }
 
     public bool PlatzhalterAktiv => _platzhalter;

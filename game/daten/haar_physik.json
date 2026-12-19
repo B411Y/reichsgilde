@@ -124,6 +124,246 @@
     },
     "f10": {
       "stufe": "Voll"
+    },
+    "zm01": {
+      "stufe": "Leicht"
+    },
+    "zm02": {
+      "stufe": "Leicht"
+    },
+    "zm03": {
+      "stufe": "Keine"
+    },
+    "zm04": {
+      "stufe": "Keine"
+    },
+    "zm05": {
+      "stufe": "Voll"
+    },
+    "zm06": {
+      "stufe": "Leicht"
+    },
+    "zm07": {
+      "stufe": "Keine"
+    },
+    "zm08": {
+      "stufe": "Leicht"
+    },
+    "zm09": {
+      "stufe": "Leicht"
+    },
+    "zm10": {
+      "stufe": "Leicht"
+    },
+    "zw01": {
+      "stufe": "Keine"
+    },
+    "zw02": {
+      "stufe": "Keine"
+    },
+    "zw03": {
+      "stufe": "Leicht"
+    },
+    "zw04": {
+      "stufe": "Keine"
+    },
+    "zw05": {
+      "stufe": "Leicht"
+    },
+    "zw06": {
+      "stufe": "Keine"
+    },
+    "zw07": {
+      "stufe": "Leicht"
+    },
+    "zw08": {
+      "stufe": "Leicht"
+    },
+    "zw09": {
+      "stufe": "Leicht"
+    },
+    "zw10": {
+      "stufe": "Leicht"
+    },
+    "em01": {
+      "stufe": "Voll"
+    },
+    "em02": {
+      "stufe": "Leicht"
+    },
+    "em03": {
+      "stufe": "Leicht"
+    },
+    "em04": {
+      "stufe": "Leicht"
+    },
+    "em05": {
+      "stufe": "Leicht"
+    },
+    "em06": {
+      "stufe": "Leicht"
+    },
+    "em07": {
+      "stufe": "Leicht"
+    },
+    "em08": {
+      "stufe": "Leicht"
+    },
+    "em09": {
+      "stufe": "Leicht"
+    },
+    "em10": {
+      "stufe": "Leicht"
+    },
+    "ew01": {
+      "stufe": "Leicht"
+    },
+    "ew02": {
+      "stufe": "Leicht"
+    },
+    "ew03": {
+      "stufe": "Leicht"
+    },
+    "ew04": {
+      "stufe": "Leicht"
+    },
+    "ew05": {
+      "stufe": "Leicht"
+    },
+    "ew06": {
+      "stufe": "Leicht"
+    },
+    "ew07": {
+      "stufe": "Leicht"
+    },
+    "ew08": {
+      "stufe": "Leicht"
+    },
+    "ew09": {
+      "stufe": "Leicht"
+    },
+    "ew10": {
+      "stufe": "Leicht"
+    },
+    "hm01": {
+      "stufe": "Leicht"
+    },
+    "hm02": {
+      "stufe": "Voll"
+    },
+    "hm03": {
+      "stufe": "Leicht"
+    },
+    "hm04": {
+      "stufe": "Leicht"
+    },
+    "hm05": {
+      "stufe": "Keine"
+    },
+    "hm06": {
+      "stufe": "Leicht"
+    },
+    "hm07": {
+      "stufe": "Leicht"
+    },
+    "hm08": {
+      "stufe": "Leicht"
+    },
+    "hm09": {
+      "stufe": "Leicht"
+    },
+    "hm10": {
+      "stufe": "Leicht"
+    },
+    "hw01": {
+      "stufe": "Leicht"
+    },
+    "hw02": {
+      "stufe": "Leicht"
+    },
+    "hw03": {
+      "stufe": "Keine"
+    },
+    "hw04": {
+      "stufe": "Leicht"
+    },
+    "hw05": {
+      "stufe": "Leicht"
+    },
+    "hw06": {
+      "stufe": "Leicht"
+    },
+    "hw07": {
+      "stufe": "Keine"
+    },
+    "hw08": {
+      "stufe": "Keine"
+    },
+    "hw09": {
+      "stufe": "Leicht"
+    },
+    "hw10": {
+      "stufe": "Keine"
+    },
+    "orkm01": {
+      "stufe": "Leicht"
+    },
+    "orkm02": {
+      "stufe": "Leicht"
+    },
+    "orkm03": {
+      "stufe": "Leicht"
+    },
+    "orkm04": {
+      "stufe": "Leicht"
+    },
+    "orkm05": {
+      "stufe": "Leicht"
+    },
+    "orkm06": {
+      "stufe": "Leicht"
+    },
+    "orkm07": {
+      "stufe": "Leicht"
+    },
+    "orkm08": {
+      "stufe": "Keine"
+    },
+    "orkm09": {
+      "stufe": "Leicht"
+    },
+    "orkm10": {
+      "stufe": "Keine"
+    },
+    "ogerm01": {
+      "stufe": "Keine"
+    },
+    "ogerm02": {
+      "stufe": "Leicht"
+    },
+    "ogerm03": {
+      "stufe": "Leicht"
+    },
+    "ogerm04": {
+      "stufe": "Leicht"
+    },
+    "ogerm05": {
+      "stufe": "Keine"
+    },
+    "ogerm06": {
+      "stufe": "Leicht"
+    },
+    "ogerm07": {
+      "stufe": "Leicht"
+    },
+    "ogerm08": {
+      "stufe": "Leicht"
+    },
+    "ogerm09": {
+      "stufe": "Leicht"
+    },
+    "ogerm10": {
+      "stufe": "Leicht"
     }
   }
 }

@@ -24,7 +24,7 @@ static class HaarPhysikTests
         var stufen = datei.RootElement.GetProperty("stufen");
         var ids = katalog.RootElement.GetProperty("formen").EnumerateObject()
             .SelectMany(g => g.Value.EnumerateObject()).Select(f => f.Name).ToArray();
-        Pruefe.Wahr(ids.Length == 20 && formen.EnumerateObject().Count() == ids.Length, "Alle Formen");
+        Pruefe.Wahr(ids.Length == 100 && formen.EnumerateObject().Count() == ids.Length, "Alle Formen");
         foreach (var id in ids)
         {
             var f = formen.GetProperty(id);
@@ -36,7 +36,8 @@ static class HaarPhysikTests
             foreach (var name in new[] { "global", "lokal", "range", "vsp", "daempfung", "spitzen_ab" })
                 Pruefe.Wahr(p.GetProperty(name).GetSingle() is >= 0 and <= 1, id + name);
             Pruefe.Wahr((id is "f01" or "f02") == f.TryGetProperty("ketten", out _), id);
-            if (id is "m01" or "m05" or "m08" or "f04" or "f05" or "f06" or "f07" or "f08" or "f09")
+            if (id.Length > 3) Pruefe.Wahr(stufe is "Keine" or "Leicht" or "Voll", id);
+            else if (id is "m01" or "m05" or "m08" or "f04" or "f05" or "f06" or "f07" or "f08" or "f09")
                 Pruefe.Wahr(!aktiv, id);
             else if (id is "m02" or "m03" or "m06" or "m09")
                 Pruefe.Wahr(stufe == "Leicht" && p.GetProperty("spitzen_ab").GetSingle() >= .65f, id);
@@ -98,7 +99,7 @@ static class HaarPhysikTests
 
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Haarphysik – Zuordnung und Parameter aller 20 Formen", Stufen);
+        yield return ("Haarphysik – Zuordnung und Parameter aller 100 Formen", Stufen);
         yield return ("Haarphysik – zwölf Zopfketten drehen, nicken und ausschwingen", Bewegung);
     }
 }

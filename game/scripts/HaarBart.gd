@@ -216,7 +216,7 @@ var _skalp: Material
 var _ansatz: ShaderMaterial
 
 func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, haut: Material, farbe: Color) -> bool:
-	if haut == null or not ClassDB.class_exists("TressFXHair"):
+	if not ClassDB.class_exists("TressFXHair"):
 		return false
 	_ordner = ordner
 	_cache = cache
@@ -241,6 +241,11 @@ func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, ha
 		return false
 	set_process(false)
 	set_physics_process(false)
+	# Die Arbeitsfiguren haben andere UV und ein gemeinsames Material. Kein Hautdurchgang dort.
+	if haut == null:
+		farbe_setzen(farbe)
+		_bereit = true
+		return true
 	_skalp = haut
 	_ansatz = ShaderMaterial.new()
 	_ansatz.shader = load("res://assets/shader/haar_ansatz.gdshader")

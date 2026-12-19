@@ -157,7 +157,7 @@ public partial class Stadtansicht
                 var knotenFigur = new Node3D { Name = "Helfer" + n, Position = AufFuss(herkunft) };
                 wurzel.AddChild(knotenFigur);
                 var nummer = 90000 + (int)(saat % 5000) * 16 + n;
-                var figur = FigurEinsetzen(knotenFigur, AussehenAusNummer(nummer), nummer);
+                var figur = FigurEinsetzen(knotenFigur, AussehenAusNummer(nummer), nummer, aussen: true);
                 h = new Helfer { Knoten = knotenFigur, Figur = figur, Herkunft = herkunft, Platz = stelle, Blick = blick, Schuettet = schuettet, Losgehen = 0.4f * n };
                 HelferPfad(h, herkunft, stelle);
             }
