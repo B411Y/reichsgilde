@@ -1782,3 +1782,9 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
+
+### Später Abmarsch nach erschöpftem Planungsbudget (Branch darstellung/passanten-planung)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Sprung am Kölner Domportal | Muss ein neuer Weg auf freies Planungsbudget warten (2 ms je Bild) und ist der alte Weg schon zu Ende, geht eine sichtbar dastehende Figur jetzt los und braucht so lange wie geplant (`Gehtempo.AbmarschAbJetzt`). Vorher holte der erste Schritt die verstrichene Zeit auf einmal nach (bis 24 m Sprung). Die Ankunft verschiebt sich um die Wartezeit; der Kern bleibt unverändert. | 19.12.2026 |
