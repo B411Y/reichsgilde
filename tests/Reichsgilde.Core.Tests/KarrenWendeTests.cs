@@ -42,17 +42,18 @@ static class KarrenWendeTests
             var anfang = achse + kurs * (float)lauf.Deichsel;
             lauf.Setzen(anfang.X, anfang.Y, kurs.X, kurs.Y);
             lauf.Marktwende(0, gross ? 1.22 : 1.75);
+            var hof = halt - kurs * 76;
+            frei.Planen(new[] { hof, halt }, 0, kurs, hof, d, hinten ? gross ? 9.27f : 7.3f : 0, gross ? 9.27f : 7.3f, sperren, []);
             bool vorher = false, gedreht = false;
             for (int i = 0; i <= 600; i++)
             {
                 var soll = frei.Soll(lauf);
                 var alt = frei.Umrisse(soll);
                 vorher |= sperren.Any(r => Schneidet(r, alt.Wagen) || Schneidet(r, alt.Zug));
-                var pose = frei.Weiter(soll, sperren, 0.05f, i == 0);
+                var pose = frei.Fahren(i == 0 ? 1 : 0, false, 0.05f, [], null);
                 var (wagen, zug) = frei.Umrisse(pose);
                 Pruefe.Wahr(!sperren.Any(r => Schneidet(r, wagen) || Schneidet(r, zug)), $"Deutzer Freiheit, Schritt {i}");
                 gedreht |= Vector2.Dot(pose.Vor, kurs) < -0.95f;
-                if (i == 0) frei.Wenden(sperren, hinten);
                 var ziel = achse - kurs * ((float)lauf.Deichsel + i * 0.02f);
                 lauf.Weiter(ziel.X, ziel.Y, -kurs.X, -kurs.Y, 0.05);
             }
@@ -154,6 +155,71 @@ static class KarrenWendeTests
         return false;
     }
 
+    // Ganze Fahrten in der Reihenfolge von Stadtansicht. Auch in Kurven müssen
+    // sich Wagen und Zug auf mindestens einer Trennachse voneinander lösen.
+    static void Rundfahrt(string ort, IReadOnlyList<Kartenort> punkte, float spur, List<Rechteck> sperren, string typ, int anzahl)
+    {
+        var weg = punkte.Select(p => new Vector2((float)p.X, (float)p.Z)).ToArray();
+        var laenge = weg.Zip(weg.Skip(1), Vector2.Distance).Sum();
+        var achse = Vector2.Normalize(weg[1] - weg[0]);
+        bool hand = typ == "Handkarren", gross = typ == "Großer Pferdekarren";
+        var typen = Enumerable.Repeat(typ, anzahl).ToArray();
+        float wende = Gespannlauf.Wendeabstand(typ);
+        var reihe = new Karrenfreiraum[anzahl];
+        var park = new List<Rechteck>();
+        var hinten = Karrenabstand.KarrenHaltRueckstand(typen, 0);
+        for (int i = 0; i < anzahl; i++)
+        {
+            var lauf = hand ? new Gespannlauf(2.635, 0, 80, 1) : new Gespannlauf(gross ? 4.265 : 3.94, gross ? 2.2 : 0, 30, 3, 40);
+            float quer = (i - (anzahl - 1) / 2f) * (spur == 0 ? 4 : hand ? 2.1f : gross ? 2.9f : 2.7f);
+            var hof = weg[0] + new Vector2(-achse.Y, achse.X) * quer;
+            reihe[i] = new Karrenfreiraum(lauf);
+            reihe[i].Planen(weg, spur, achse, hof, wende, Karrenabstand.KarrenHaltRueckstand(typen, i), hinten, sperren, park);
+            reihe[i].HofBelegen(park);
+        }
+        var nachbarn = reihe.Select(k => reihe.Where(a => a != k).ToArray()).ToArray();
+        var vorher = new List<(string, float)>();
+        const float ds = 0.1f;
+        int n = (int)Math.Ceiling(laenge / ds);
+        foreach (bool hin in new[] { true, false })
+        {
+            for (int j = 0; j <= n + 500; j++)
+            {
+                var anteil = Math.Min(1, j * ds / laenge);
+                if (!hin) anteil = 1 - anteil;
+                bool amHof = !hin && j >= n;
+                for (int i = 0; i < anzahl; i++)
+                {
+                    var k = reihe[i];
+                    var alt = k.Bild;
+                    float r = Karrenabstand.KarrenHaltRueckstand(typen, i);
+                    float soll = Gespannlauf.Halteanteil(anteil, laenge, r, wende) * laenge;
+                    vorher.Clear();
+                    for (int a = 0; a < anzahl; a++)
+                        if (hin ? a > i : a < i) vorher.Add((typ, reihe[a].Meter));
+                    float ziel = k.Fahrstelle(anteil, soll, laenge, r, wende, hin, typ, vorher, ds, alt is null || amHof);
+                    int v = hin ? i + 1 : i - 1;
+                    var p = k.Fahren(amHof ? 0 : ziel, hin || amHof, ds * 2.5f, nachbarn[i],
+                        v >= 0 && v < anzahl ? reihe[v] : null);
+                    if (alt is { } q && (Vector2.Distance(p.Mitte, q.Mitte) > ds * 2.51f ||
+                        Math.Abs(MathF.IEEERemainder(p.Winkel - q.Winkel, MathF.Tau)) > ds))
+                        throw new Exception($"Sprung {ort} {typ} {i} bei {j}");
+                    var (wagen, zug) = k.Umrisse(p);
+                    foreach (var b in sperren)
+                        if (Schneidet(wagen, b) || Schneidet(zug, b)) throw new Exception($"Hindernis {ort} {typ} {i} bei {j}");
+                    for (int a = 0; a < i; a++)
+                    {
+                        var (w, z) = reihe[a].Umrisse(reihe[a].Bild!.Value);
+                        if (Schneidet(wagen, w) || Schneidet(wagen, z) || Schneidet(zug, w) || Schneidet(zug, z))
+                            throw new Exception($"Wagenkontakt {ort} {typ} {a}/{i} bei {j}");
+                    }
+                }
+            }
+            foreach (var k in reihe)
+                Pruefe.Gleich(hin ? k.Halt : k.Hof, k.Bild!.Value, $"Endlage {ort} {typ} {anzahl} Hin={hin}");
+        }
+    }
+
     static void Pruefen(string kennung)
     {
         var karte = Stadtkarte.AusDatei(Datenpfad.Karte(kennung));
@@ -166,13 +232,16 @@ static class KarrenWendeTests
         haus.BerufLernen("Schmied");
         w.Wohnen.HauswertAktualisieren(haus);
         var halte = karte.Marktplaetze.ToDictionary(m => m, _ => new Dictionary<(Vector2 Ort, Vector2 Kurs, float Spur), IReadOnlyList<Kartenort>>());
+        var kurzeWege = new List<(Kartengebaeude Markt, IReadOnlyList<Kartenort> Weg, float Spur)>();
         void Erfassen(Kartengebaeude markt, IReadOnlyList<Kartenort> weg, float spur)
         {
             var ende = weg[^1];
             var davor = weg[^2];
             var delta = new Vector2((float)(ende.X - davor.X), (float)(ende.Z - davor.Z));
             if (delta.LengthSquared() < 1e-8f) return;
-            halte[markt].TryAdd((new Vector2((float)ende.X, (float)ende.Z), Vector2.Normalize(delta), spur), weg);
+            if (!halte[markt].TryAdd((new Vector2((float)ende.X, (float)ende.Z), Vector2.Normalize(delta), spur), weg)
+                && weg.Zip(weg.Skip(1), (a, b) => a.Abstand(b)).Sum() < 40)
+                kurzeWege.Add((markt, weg, spur));
         }
         foreach (var ort in w.Bauen.Bauorte(haus, new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0)).Cast<WerkstattBauen>())
             foreach (var f in w.FahrwegeAmBauort(ort)) Erfassen(f.Markt, f.Punkte, 0.9f);
@@ -185,11 +254,25 @@ static class KarrenWendeTests
             var staende = Staende(markt);
             foreach (var typ in new[] { "Handkarren", "Pferdekarren", "Großer Pferdekarren" })
             {
+                foreach (var kurz in kurzeWege.Where(k => k.Markt == markt))
+                    foreach (var anzahl in new[] { 2, 3 })
+                        Rundfahrt($"{kennung} {markt.Name} Hof {kurz.Weg[0]}", kurz.Weg, kurz.Spur, staende, typ, anzahl);
                 int alt = 0, neu = 0, hinten = 0;
                 var wende = Gespannlauf.Wendeabstand(typ);
                 var abstand = typ == "Handkarren" ? 4.61f : typ == "Pferdekarren" ? 7.3f : 9.27f;
                 foreach (var (halt, weg) in orte)
                 {
+                    var umfeld = new List<Rechteck>(staende);
+                    if (markt.Name == "Alter Markt" && Math.Abs(halt.Ort.Y + 125.5f) < 0.01f)
+                    {
+                        // Engstelle Rheingasse, Zufahrten 11 und 12, Startwert 42.
+                        umfeld.Add(new(30, -144, 0, -1, 2, 4));
+                        umfeld.Add(new(29.82379f, -130, 0, -1, 3.75f, 3.524229f));
+                        umfeld.Add(new(44.17621f, -136, 0, 1, 3.75f, 3.524229f));
+                        umfeld.Add(new(44, -130, 0, 1, 2, 4));
+                    }
+                    foreach (var anzahl in new[] { 2, 3 })
+                        Rundfahrt($"{kennung} {markt.Name} {halt.Ort}", weg, halt.Spur, umfeld, typ, anzahl);
                     if (Trifft(typ, weg, halt.Spur, 0, staende)) alt++;
                     if (Trifft(typ, weg, halt.Spur, wende, staende)) neu++;
                     if (Trifft(typ, weg, halt.Spur, wende, staende, abstand)) hinten++;

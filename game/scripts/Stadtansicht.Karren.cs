@@ -1,4 +1,5 @@
 using Godot;
+using static Reichsgilde.Karrenabstand;
 using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
@@ -40,6 +41,8 @@ public partial class Stadtansicht
         /// <summary>Die Schleppkurve (Gespannlauf.cs): Zugtier am Weg, Wagen hängt nach. Null ohne Modell.</summary>
         public Gespannlauf? Lauf { get; init; }
         public Karrenfreiraum? Freiraum { get; set; }
+        public List<Marktflaeche.Rechteck>? Umfeld { get; set; }
+        public string? Reihe { get; set; }
         public bool FahrerSichtbar { get; set; } = true;
         /// <summary>„Ladung1“ bis „LadungN“ des Modells (Kisten, Säcke, Fässer): so viele sichtbar, wie Sorten geladen sind.</summary>
         public required MeshInstance3D[] Ladung { get; init; }
@@ -119,71 +122,13 @@ public partial class Stadtansicht
     /// <summary>So weit (in Metern) darf ein Karren außerhalb des Bildes stehen und wird noch animiert (seine Tiere sind rund 5 m lang).</summary>
     private const float KarrenRandMeter = 6f;
 
-    /// <summary>Luft (Meter) zwischen zwei Gespannen in der Reihe auf dem Weg.</summary>
-    private const float KarrenLuft = 0.8f;
-
     /// <summary>Alter Abstand (Meter) der wartenden Karren am Hof nebeneinander (nur noch für die Messung „vorher“): jetzt gilt <see cref="KarrenHofQuer"/>.</summary>
     private const float KarrenHofBreite = 2.6f;
 
     /// <summary>Bis zu welcher Strecke (Meter) ab dem Hof ein Karren aus seinem Platz am Hof auf den Weg einschwenkt.</summary>
     private const float KarrenEinschwenken = 6f;
 
-    /// <summary>
-    /// Länge des Gespanns vor und hinter dem Ursprung des Karrens (Meter, Fahrtrichtung vorn), gemessen aus den Modellen (Karren und Zugtier an den Ankern,
-    /// <c>tools/modelle/karren.py</c>, Messung <c>karren_neu_pruefen.py</c>): Großer Pferdekarren 7,25 + 1,22 (Zugpunkt 6,47 m vor der Hinterachse, Kopf des Pferds 0,78 m vor dem Ring), Pferdekarren 4,75 + 1,75 (Zugpunkt 3,94 m), Handkarren 2,93 (mit Zieher) + 0,88.
-    /// </summary>
-    internal static (float Vorn, float Hinten) KarrenGespann(string typ) => typ switch
-    {
-        "Großer Pferdekarren" => (7.25f, 1.22f),
-        "Pferdekarren" => (4.75f, 1.75f),
-        _ => (2.93f, 0.88f),
-    };
-
-    /// <summary>Reihenabstand zweier Gespanne (Meter), gültig in beiden Fahrtrichtungen: max(vorn + hinten des anderen) + Luft.</summary>
-    internal static float KarrenReihenabstand(string typA, string typB)
-    {
-        var (va, ha) = KarrenGespann(typA);
-        var (vb, hb) = KarrenGespann(typB);
-        return Math.Max(va + hb, vb + ha) + KarrenLuft;
-    }
-
-    /// <summary>
-    /// Bis zu dieser Strecke (Meter vom Hof) bleibt der Karren auf seinem Platz neben den anderen: Beim Losfahren, bis sein Heck am Bug des lÃ¤ngsten anderen Gespanns
-    /// vorbei ist, beim Heimkommen (<paramref name="ankunft"/>), bis sein Bug an dessen Bug vorbei ist (Bug = Gespann vorn); ohne andere Karren 0.
-    /// </summary>
-    internal static float KarrenHofZone(IReadOnlyList<string> typen, int nummer, bool ankunft)
-    {
-        if (typen.Count < 2) return 0f;
-        var laengster = 0f;
-        for (var i = 0; i < typen.Count; i++) if (i != nummer) laengster = Math.Max(laengster, KarrenGespann(typen[i]).Vorn);
-        var (vorn, hinten) = KarrenGespann(typen[nummer]);
-        return laengster + (ankunft ? vorn : hinten) + 0.3f;
-    }
-
-    /// <summary>Wie weit (Meter) der Karren Nr. <paramref name="nummer"/> am Markt hinter dem ersten Halteplatz steht: die Summe der Reihenabstände bis zum letzten Karren des Betriebs.</summary>
-    internal static float KarrenHaltRueckstand(IReadOnlyList<string> typen, int nummer)
-    {
-        var summe = 0f;
-        for (var i = nummer; i < typen.Count - 1; i++) summe += KarrenReihenabstand(typen[i], typen[i + 1]);
-        return summe;
-    }
-
-    /// <summary>
-    /// Folgeregel unterwegs: Wohin darf der Karren (<paramref name="ich"/>, Karrenart <paramref name="typ"/>) höchstens fahren, ohne einem Karren desselben Betriebs
-    /// in gleicher Richtung auf demselben Weg näher zu kommen als Gespannlänge vorn + hinten des Vordermanns + Luft? Gibt die Stelle (Meter) zurück, die er
-    /// nicht überschreitet (Hinfahrt: nach oben, Rückfahrt: nach unten); <paramref name="ziel"/> bleibt unverändert, wenn keiner im Weg ist.
-    /// Wartende am Hof (nicht auf dem Weg) zählen nicht, sie stehen nebeneinander.
-    /// </summary>
-    internal static float KarrenFolgen(float ziel, bool zumMarkt, string typ, IEnumerable<(string Typ, float Meter)> vorleute)
-    {
-        var (vorn, _) = KarrenGespann(typ);
-        foreach (var (andereTyp, meter) in vorleute)
-        {
-            var luecke = vorn + KarrenGespann(andereTyp).Hinten + KarrenLuft;
-            ziel = zumMarkt ? Math.Min(ziel, meter - luecke) : Math.Max(ziel, meter + luecke);
-        }
-        return ziel;
-    }
+    internal static (float Vorn, float Hinten) KarrenGespann(string typ) => Karrenabstand.KarrenGespann(typ);
 
     /// <summary>So weit (Meter) neben der Mitte des Weges fahren die Karren: auf ihrer rechten Seite (Rechtsverkehr, Schritt 5d).</summary>
     private const float KarrenSpur = 0.9f;
@@ -379,7 +324,7 @@ public partial class Stadtansicht
     private void KarrenAnimieren(Karren karren, KarrenAnsicht ansicht, float geschwindigkeit, double delta)
     {
         var faehrt = karren.Faehrt(_simulation!.Zeit);
-        var rollt = faehrt && geschwindigkeit > 0.05f;
+        var rollt = (faehrt || ansicht.Freiraum is not null) && geschwindigkeit > 0.05f;
         KarrenRaederDrehen(ansicht, rollt ? geschwindigkeit : 0f, delta);
         if (ansicht.Stuetze is { } stuetze && ansicht.StuetzeSichtbar != !rollt)
         {
@@ -458,6 +403,16 @@ public partial class Stadtansicht
         var wunsch = zug.Etappe == Etappe.Hof ? 0f : Stelle((float)zug.Weg(hin, zurueck)) * laenge;
         if (halt is { } schranke && zug.Etappe != Etappe.Hof) wunsch = zug.ZumMarkt ? Math.Min(wunsch, schranke) : Math.Max(wunsch, schranke);
         var amHalt = zug.Etappe is Etappe.Hin or Etappe.Zurueck && zug.Weg(hin, zurueck) * laenge >= laenge - rueckstand - 0.01f;
+        if (!zumHafen && ansicht.Markt is not null && _begehbar is not null && gezeigt.Lauf is not null &&
+            weg.Length > 1 && laenge > 0.01f && !KarrenStarr)
+        {
+            Marktfahrt(karren, nummer, ansicht, gezeigt, weg, typen, laenge, (float)zug.Weg(hin, zurueck),
+                wunsch, rueckstand, wende, delta, neu);
+            KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
+            KarrenLadungZeigen(karren, gezeigt);
+            KarrenAnimieren(karren, gezeigt, gezeigt.Geschwindigkeit, delta);
+            return;
+        }
         var zone = KarrenHofZone(typen, nummer, !zug.ZumMarkt);
         var vorleute = ansicht.Betrieb.Karren
             .Select((k, i) => (k, i))
@@ -537,25 +492,118 @@ public partial class Stadtansicht
             }
         }
 
-        var amMarkt = !zumHafen && ansicht.Markt is not null && zug.Etappe != Etappe.Hof
-            && _begehbar is not null && laenge - gezeigt.Meter <= 32;
-        var umfeld = amMarkt ? MarktUmfeld(weg[^1]) : null;
-        if (wendet && umfeld is not null) gezeigt.Freiraum?.Wenden(umfeld, rueckstand > 0);
-        var voraus = umfeld is not null && !zug.ZumMarkt && nummer > 0 &&
-            _karren.TryGetValue(ansicht.Betrieb.Karren[nummer - 1], out var anderer) && !anderer.ZumMarkt &&
-            ReferenceEquals(anderer.WegRef, weg) ? anderer.Freiraum : null;
-        KarrenPoseSetzen(gezeigt, ziel, blick, neu || ausSonder || zug.Etappe == Etappe.Hof, imBild, delta, umfeld, voraus);
+        KarrenPoseSetzen(gezeigt, ziel, blick, neu || ausSonder || zug.Etappe == Etappe.Hof, imBild, delta);
         KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
         KarrenLadungZeigen(karren, gezeigt);
 
         KarrenAnimieren(karren, gezeigt, gezeigt.Geschwindigkeit, delta);
     }
 
+    // Die Wende gehört zur Fahrt. Auch hinter der 32-m-Grenze und beim Erreichen
+    // der Etappe Hof bleibt der gezeichnete Weg erhalten, bis er abgefahren ist.
+    private void Marktfahrt(Karren karren, int nummer, BetriebsAnsicht ansicht, KarrenAnsicht bild, Vector3[] weg,
+        List<string> typen, float laenge, float anteil, float wunsch, float rueckstand, float wende, double delta, bool neu)
+    {
+        var zug = bild.Zug;
+        var umfeld = MarktUmfeld(weg[^1]);
+        var arten = string.Join('|', typen);
+        if (bild.Freiraum is null || bild.WegRef != weg || bild.Reihe != arten ||
+            (bild.Umfeld != umfeld && zug.Etappe == Etappe.Hof && bild.Freiraum.Bild == bild.Freiraum.Hof))
+        {
+            var punkte = Array.ConvertAll(weg, p => new System.Numerics.Vector2(p.X, p.Z));
+            var achse = (weg[1] - weg[0]).Normalized();
+            var hof = ansicht.Hof;
+            if (ansicht.KarrenReihe is { } reihe)
+            {
+                // In der Greybox ist das erste Stück nur wenige Zentimeter lang
+                // und verläuft fast parallel zur Hofreihe. Zum Rangieren dort
+                // rechtwinklig aus den Buchten fahren, vom Gebäude weg.
+                var normal = new Vector3(-reihe.Z, 0, reihe.X).Normalized();
+                if (Math.Abs(normal.Dot(achse)) * reihe.Length() < 3)
+                {
+                    achse = normal.Dot(hof - ansicht.Mitte) < 0 ? -normal : normal;
+                    // In dieser Stellung zeigt das Heck auf das Modell (z. B.
+                    // die Erzhalde). Vom vorderen Drehpunkt bis zum Heck zählt
+                    // beim Drehschemel zusätzlich der Radstand.
+                    var rechts = new Vector3(-achse.Z, 0, achse.X);
+                    var quer = Enumerable.Range(0, typen.Count)
+                        .Select(i => (i - (typen.Count - 1) / 2f) * reihe.Dot(rechts)).ToArray();
+                    var hindernisse = KarrenHofHindernisse(ansicht, hof, achse, rechts);
+                    var versatz = KarrenHofVersatz(typen, quer, hindernisse);
+                    if (versatz > 0) hof += achse * Math.Min(KarrenHofVersatzMax, versatz + (float)bild.Lauf!.Radstand);
+                }
+                hof += reihe * (nummer - (typen.Count - 1) / 2f);
+            }
+            else
+            {
+                var lage = KarrenHofLage(ansicht, weg, typen);
+                achse = lage.Achse;
+                hof = weg[0] + achse * lage.Versatz + new Vector3(-achse.Z, 0, achse.X) * lage.Quer[nummer];
+            }
+            var park = new List<Marktflaeche.Rechteck>();
+            for (int i = 0; i < nummer; i++)
+                if (_karren.TryGetValue(ansicht.Betrieb.Karren[i], out var a) && a.WegRef == weg)
+                    a.Freiraum?.HofBelegen(park);
+            var plan = new Karrenfreiraum(bild.Lauf!);
+            plan.Planen(punkte, ansicht.KarrenReihe is null ? KarrenSpur : 0, new(achse.X, achse.Z),
+                new(hof.X, hof.Z), wende, rueckstand, KarrenHaltRueckstand(typen, 0), umfeld, park);
+            bild.Freiraum = plan;
+            bild.Umfeld = umfeld;
+            bild.Reihe = arten;
+            neu = true;
+        }
+
+        // Höhere Nummern fahren zuerst hinaus, niedrigere zuerst heim. Die
+        // Reihenfolge bleibt auch bei gleichzeitigem Start und gleichen Metern stabil.
+        var fahrt = bild.Freiraum;
+        var andere = new List<Karrenfreiraum>();
+        var vorleute = new List<(string, float)>();
+        Karrenfreiraum? voraus = null;
+        // Im Kern kann der Zug schon am Hof sein, während der zweite Wagen
+        // noch dreht. Bis er eingeparkt hat, bleibt er für den dritten voraus.
+        bool hofhalt = zug.Etappe == Etappe.Hof;
+        bool hinaus = zug.ZumMarkt && !hofhalt;
+        for (int i = 0; i < typen.Count; i++)
+        {
+            if (i == nummer || !_karren.TryGetValue(ansicht.Betrieb.Karren[i], out var a) ||
+                a.WegRef != weg || a.Freiraum is not { } nachbar) continue;
+            andere.Add(nachbar);
+            if (hinaus ? i < nummer : i > nummer) continue;
+            if (a.AufWeg && a.ZumMarkt == hinaus)
+                vorleute.Add((typen[i], nachbar.Meter));
+            else if (!hofhalt) continue;
+            if (!hinaus || voraus is null) voraus = nachbar;
+        }
+        var sekunden = _simulation!.Takt.IstPausiert ? 0f : (float)delta;
+        if (bild.Geschwindigkeit > 0.01f) bild.Tempo = bild.Geschwindigkeit;
+        float ds = sekunden * Math.Max(1f, bild.Tempo);
+        float fort = fahrt.Fahrstelle(anteil, wunsch, laenge, rueckstand, wende, hinaus, karren.Typ, vorleute, ds, neu || hofhalt);
+        var alt = fahrt.Bild;
+        var pose = fahrt.Fahren(hofhalt ? 0 : fort, zug.ZumMarkt, ds * 2.5f, andere, voraus);
+        bild.AufWeg = !hofhalt || pose != fahrt.Hof;
+        bild.ZumMarkt = hinaus;
+        bild.WegRef = weg;
+        bild.Meter = hofhalt ? 0 : Math.Max(0, fahrt.Meter);
+        if (alt is { } vorher && sekunden > 0)
+            bild.Geschwindigkeit = Math.Max(System.Numerics.Vector2.Distance(vorher.Mitte, pose.Mitte),
+                System.Numerics.Vector2.Distance(vorher.Vor, pose.Vor) * 3) / sekunden;
+
+        var lauf = bild.Lauf!;
+        var vorn = fahrt.Achse(pose);
+        var hinten = vorn - pose.Wagen * (float)lauf.Radstand;
+        var tier = vorn + pose.Vor * (float)lauf.Deichsel;
+        lauf.Setzen(tier.X, tier.Y, pose.Vor.X, pose.Vor.Y);
+        if (bild.Vorderwagen is { } schemel) schemel.Rotation = new Vector3(0, pose.Knick, 0);
+        bild.Wurzel.Position = AufFuss(new Vector3(hinten.X, 0, hinten.Y), waten: false);
+        bild.Wurzel.Rotation = new Vector3(0, Mathf.Atan2(pose.Wagen.X, pose.Wagen.Y), 0);
+        KarrenAusbringen(bild, Vector3.Zero);
+    }
+
     /// <summary>
     /// Setzt den Karren an den Zugpunkt <paramref name="ziel"/> mit Blick auf <paramref name="blick"/>: Schleppkurve (Gespannlauf.cs: Zugtier am Weg, Wagen hängt nach),
     /// Boden, Nicken am Hang und das Gespann. <paramref name="setzen"/>: gleich dort (neu, am Hof, unbeobachtet), sonst folgt das Gespann der Kurve.
     /// </summary>
-    private void KarrenPoseSetzen(KarrenAnsicht gezeigt, Vector3 ziel, Vector3 blick, bool setzen, bool imBild, double delta, List<Marktflaeche.Rechteck>? umfeld = null, Karrenfreiraum? voraus = null)
+    private void KarrenPoseSetzen(KarrenAnsicht gezeigt, Vector3 ziel, Vector3 blick, bool setzen, bool imBild, double delta)
     {
         var sim = _simulation!;
         var knoten = gezeigt.Wurzel;
@@ -566,7 +614,7 @@ public partial class Stadtansicht
         // Schleppkurve (Gespannlauf.cs): ziel ist jetzt der Zugpunkt. Das Tier läuft den Weg, der Wagen hängt an der Deichsel und folgt nach der Traktrix, ohne
         // Glättung nach Bildzeit: gleiches Bild bei 30 und 144 Bildern. Am Hof, unbeobachtet oder neu steht das Gespann gestreckt hinter dem Zugpunkt.
         var quer = Vector3.Zero;
-        if (umfeld is null) gezeigt.Freiraum = null;
+        gezeigt.Freiraum = null;
         var fahrtRichtung = blick - ziel;
         fahrtRichtung.Y = 0;
         if (gezeigt.Lauf is { } lauf && fahrtRichtung.LengthSquared() > 1e-6f)
@@ -591,18 +639,6 @@ public partial class Stadtansicht
             }
             var (qx, qz) = lauf.Wendeversatz();
             quer = new Vector3((float)qx, 0, (float)qz);
-            if (umfeld is not null)
-            {
-                var frei = gezeigt.Freiraum ??= new Karrenfreiraum(lauf);
-                var pose = frei.Weiter(frei.Soll(lauf), umfeld, (float)sekunden * Math.Max(gezeigt.Tempo, 1f) * 2.5f,
-                    setzen || !imBild || KarrenStarr, voraus);
-                var vorn = frei.Achse(pose);
-                var hinten = vorn - pose.Wagen * (float)lauf.Radstand;
-                achse = new Vector3(hinten.X, 0, hinten.Y);
-                quer = Vector3.Zero;
-                gier = Mathf.Atan2(pose.Wagen.X, pose.Wagen.Y);
-                if (gezeigt.Vorderwagen is { } schemel) schemel.Rotation = new Vector3(0, pose.Knick, 0);
-            }
             knoten.Position = AufFuss(achse + quer, waten: false);
             knoten.Rotation = new Vector3(0, gier, 0); // das Nicken kommt gleich
         }
@@ -611,6 +647,12 @@ public partial class Stadtansicht
             knoten.Position = AufFuss(ziel, waten: false);
             if (fahrtRichtung.LengthSquared() > 1e-6f) knoten.Rotation = new Vector3(0, Mathf.Atan2(fahrtRichtung.X, fahrtRichtung.Z), 0);
         }
+        KarrenAusbringen(gezeigt, quer);
+    }
+
+    private void KarrenAusbringen(KarrenAnsicht gezeigt, Vector3 quer)
+    {
+        var knoten = gezeigt.Wurzel;
         if (BodenBewegt) // am Hang nickt der Karren mit dem Gefälle (3 m vor und hinter der Achse)
         {
             var vorne = new Vector3(Mathf.Sin(knoten.Rotation.Y), 0, Mathf.Cos(knoten.Rotation.Y));
