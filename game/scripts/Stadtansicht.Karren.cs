@@ -442,13 +442,15 @@ public partial class Stadtansicht
         var halt = !neu && karren.WartetAnBruecke(sim.Zeit) ? KlappbrueckeHaltMeter(weg, zug.ZumMarkt, karren.Typ) : null;
         var steht = halt is { } h && zug.Etappe is Etappe.Hin or Etappe.Zurueck && (zug.ZumMarkt ? zug.Weg(hin, zurueck) * laenge >= h - 0.05f : zug.Weg(hin, zurueck) * laenge <= h + 0.05f);
         KlappbrueckeWartenMelden(karren, steht, halt);
-        if (neu || ausSonder) zug.Abgleichen(karren.Zustand, kernAnteil, hin, zurueck);
+        // Nachts aufgeschobene Fahrt ins Umland: Der Kern hält den Karren bis zur Toröffnung in der Stadt, das Bild auch (sonst liefe er ohne Fahrt voraus)
+        var torWartet = karren.Zustand == KarrenZustand.ZumBetrieb && karren.WartetAmTor(sim.Zeit);
+        if (neu || ausSonder) zug.Abgleichen(karren.Zustand, kernAnteil, hin, zurueck, torWartet);
         else
         {
-            zug.Weiter(sim.Takt.IstPausiert || steht ? 0 : delta * sim.Takt.TicksProSekunde, karren.Zustand, hin, zurueck);
+            zug.Weiter(sim.Takt.IstPausiert || steht ? 0 : delta * sim.Takt.TicksProSekunde, karren.Zustand, hin, zurueck, torWartet);
             // Sieht keiner hin (der Karren und der Ort, an dem der Kern ihn hätte, liegen außerhalb des Bildes), gilt der Kern
             if (!KarrenImBild(knoten.GlobalPosition) && !KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Stelle((float)kernAnteil))))))
-                zug.Abgleichen(karren.Zustand, kernAnteil, hin, zurueck);
+                zug.Abgleichen(karren.Zustand, kernAnteil, hin, zurueck, torWartet);
         }
         gezeigt.Geschwindigkeit = sim.Takt.IstPausiert ? 0 : (float)(zug.MeterJeMinute(hin, zurueck) * sim.Takt.TicksProSekunde);
         if (steht) gezeigt.Geschwindigkeit = 0;                       // wartet vor der Schranke: die Räder stehen
