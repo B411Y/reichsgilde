@@ -88,6 +88,7 @@
     <Compile Include="..\..\game\scripts\Domlicht.cs" Link="Dom\Domlicht.cs" />
     <Compile Include="..\..\game\scripts\SteinMip.cs" Link="Rathaus\SteinMip.cs" />
     <Compile Include="..\..\game\scripts\Innenrelief.cs" Link="Darstellung\Innenrelief.cs" />
+    <Compile Include="..\..\game\scripts\Torwege.cs" Link="Darstellung\Torwege.cs" />
     <!-- Lautheits-Angleichung der Oberflächenklänge (Ton Schritt 7) – KlangLautheitTests.cs -->
     <Compile Include="..\..\game\scripts\KlangLautheitModell.cs" Link="Handschuh\KlangLautheitModell.cs" />
     <!-- Zuordnung Übergang zu Türklang – KlangTuerTests.cs -->
