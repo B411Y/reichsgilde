@@ -17,7 +17,6 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 - `berg_grube.glb` kommt in Godot ohne `vertex_color_use_as_albedo` an (die Umlandbetriebe mit denselben Importeinstellungen nicht): Das Spiel setzt es in `FarbenEinrichten` selbst; den Grund beim Modell-Chat klären, falls weitere Dateien mit einem einzigen Material „Farben“ folgen
 
-- (für den Modell-Agenten) Die Docstrings in `tools/modelle/` (`bausteine.py`, `figuren.py`, `innenausbau.py`, `schmied_innen.py`, `tischler_innen.py`, `steinmetz_innen.py`) sprechen noch von „Holzschnitt“ (Materialart, Schraffur, Umriss); gemeint sind jetzt die Oberflächendetails. Die Tabelle liegt unter `game/daten/materialarten.json`, dort liest sie `bausteine.materialart`.
 
 - Wege und Stadtboden (Schritt 5j): Der Stadtlehm hat keine eigene Textur im Blender-Skript: Er ist die Lehm-Textur, im Shader grauer und dunkler, mit Körnern und Pfützen. Eine eigene Schicht („Stadtlehm“: Tritte, Hufspuren, Stroh, Unrat) wäre die zwölfte im Texture2DArray (Import, Gewichte, Rangfolge)
 
@@ -35,7 +34,6 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 - (Neubau Rathaus) `tools/modelle/pruefen.py` kennt weiter den Modus `--innen --sonderbau` (früher für `rathaus_innen.glb`), er hat jetzt keine Datei mehr. Das Katalogbild `oberflaeche/katalog/rathaus.png` zeigt seit 15.11.2026 den Neubau (NAS, Vulkan)
 
-- (Baukasten) Arbeitsbewegungen für das Passanten-Skelett (nächster Auftrag): die 35 Clips des alten Rigs (Haemmern, Blasebalg, Schleifen, Feinarbeit, Hobeln, Saegen, Drechseln, Gatter, Behauen, Bildhauen, Moersern, Ruehren, Destillieren, Mischen, Pressen, Zapfen, Trinken, Laute, Kerzenziehen, Schoepfen, Schreiben, Predigen, Beten, Knien, Knacken, Zaehlen, Schlafen, Putzen, Fechten, Rechnen, Wiegen, Kutschieren, Hueten, Eilen, Gebeugt) und die Werkzeugnetze fehlen dem Passanten-Skelett. Erst danach können Werkstatt-Arbeiter, Prediger, Kniende, Barde und Schreiber umziehen und `figur_<volk>.glb`, `ArbeiterBauen`, `GastBauen`, `FigurBauen`, `PersonBauen` entfallen. Die alten Modelle bleiben bis dahin für diese Figuren und für Markt-Verkäufer, Schiffer, Taschendiebe, Torwache, Nachtwächter, Löschkette, Bank, Wache und Diebesnest.
 
 - (Baukasten) Noch Kapseln aus Grundkörpern: Schreiber im Kontor ohne Familie, Gericht (Richter, Parteien), Kerker (Gefangene, Wächter), Amtsstube, Bischof und Pfarrer im Dom, Rückfall-Werkstätten ohne `.glb`; noch altes Rig ohne Rezept: Bank, Wache, Diebesnest, Markt, Schiffe, Taschendiebe, Torwache, Nachtwächter, Löschkette (nicht beauftragt).
 
@@ -63,6 +61,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Modelle, an Oberfläche) Ork und Oger stehen nicht in `Hauptmenue.Spielbare`, die Köpfe `ork_m1` und `oger_m1` sind im Editor nur mit einem örtlichen Prüfpatch gesehen (Bilder in Ordnung); sie erscheinen erst, wenn die Völker wählbar sind. Heller Halssaum (Albedo, Vorschlag „Halsangleich“ im B-Kanal der Maske) und die Haut bei dunkler Wahl bleiben offen (Grafik-PC).
 
 - (von Modelle) Fix 10 auf dem Grafik-PC mit frischem Import prüfen. Besonders wichtig sind Brandwände am G8-Knick, die Unterseite aus der Wohnstube, die Zwerchhauskehlen und die Bildzeit. Die reduzierte Fassung bleibt in den vier Startplänen unter +10 % nah und +5 % fern. Den Wechsel bei 42 ± 4 m sowie das G8-Eckpaar ohne hintere Fransen besonders prüfen.
+- (von Infra, Doku-Aufräumen 20.12.2026) `darstellung_dreiecke_zwerg_elb_s3.md` und `darstellung_geometrie_zwerg_elb_s3.md` liegen jetzt unter `docs/modelle/` statt `docs/bereiche/`; der Docstring in `tools/modelle/neubau/dreiecke_zaehler.py` nennt noch den alten Pfad (Code nicht angefasst).
 
 ## Entscheidungen
 

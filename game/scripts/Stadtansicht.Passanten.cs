@@ -283,6 +283,9 @@ public partial class Stadtansicht
                     LaufPlanen(p, weg);
                 }
                 if (weiter is { } strecke && p.Pfad.Length > 0 && (figurImBild || NeuerWegImBild(p, minuteGenau))) Weitergehen(p, weg, altPfad, strecke, minuteGenau);
+                // Sichtbar dastehend ohne Anschluss (alter Weg schon zu Ende) und spät geplant: jetzt losgehen statt die verstrichene Zeit nachzuholen
+                if (weiter is null && p.Pfad.Length > 0)
+                    (p.LaufStart, p.LaufEnde) = Gehtempo.AbmarschAbJetzt(p.LaufStart, p.LaufEnde, minuteGenau, p.Knoten.Visible && ImBild(p.Knoten.Position));
                 var bodenUhr = ProfilMessen ? Stopwatch.StartNew() : null;
                 if (!SpurAlt && p.Pfad.Length > 0 && (!viele || VorBild(p))) MitteAnlegen(p); // Mittellinie gleich hier, Bodenmeter über die nächsten Bilder verteilt (BodenmeterFuellen); in großen Städten erst, wenn die Figur dem Bild nahe kommt (Vorlauf, siehe unten)
                 if (bodenUhr is not null) _bodenMax = Math.Max(_bodenMax, bodenUhr.Elapsed.TotalMilliseconds);
