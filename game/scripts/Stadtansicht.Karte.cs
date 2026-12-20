@@ -385,7 +385,7 @@ public partial class Stadtansicht
             if (WegeschichtMoeglich) Ladezeit.Teil("WegeAnlegen: WegBelagZeichnen", () => WegBelagZeichnen(nummer, punkte, breite, neuAuchGleich: true)); // in den Boden eingebacken (Stadtansicht.Wegeschicht.cs, Wegbelag.cs)
             else WegZeichnen(punkte, breite, weg.IstGlatt, luecken: WegLuecken(nummer), boden: WegBoden(nummer)); // unter Brücken kein Band, in Furten eben (Stadtansicht.Wasser.Uebergaenge.cs)
             for (var i = 0; i + 1 < punkte.Length; i++) _wegStrecken.Add((punkte[i], punkte[i + 1], breite));
-            Ladezeit.Teil("WegeAnlegen: Gassennetz", () => _netz.Weg(weg.IstGlatt ? NetzPunkte(punkte) : punkte));
+            Ladezeit.Teil("WegeAnlegen: Gassennetz", () => _netz.Weg(DurchDieTore(weg.IstGlatt ? NetzPunkte(punkte) : punkte)));
         }
     }
 
@@ -434,6 +434,18 @@ public partial class Stadtansicht
             if (punkte[i].DistanceTo(liste[^1]) >= 2 && punkte[i].DistanceTo(punkte[^1]) >= 2) liste.Add(punkte[i]);
         liste.Add(punkte[^1]);
         return liste.ToArray();
+    }
+
+    /// <summary>
+    /// Die Netzlinie eines Weges, der an einem Tor beginnt oder endet: erst gerade durch den Bogen bis vor die Torburg, dann weiter (<see cref="Torwege"/>,
+    /// W-2, 19.12.2026). Gezeichnet wird der Weg wie in der Karte; nur die Passanten gehen nicht mehr durch die Torflanke.
+    /// </summary>
+    private Vector3[] DurchDieTore(Vector3[] punkte)
+    {
+        if (!KollisionsFix || _tore.Count == 0) return punkte;
+        var tore = _tore.Select(t => { var a = new Vector3(t.Aussen.X, 0, t.Aussen.Z).Normalized(); return (t.Ort.X, t.Ort.Z, a.X, a.Z); }).ToList();
+        var linie = Torwege.Begradigen(punkte.Select(p => (p.X, p.Z)).ToList(), tore);
+        return linie.Count == punkte.Length ? punkte : linie.Select(p => new Vector3(p.X, 0, p.Z)).ToArray();
     }
 
     /// <summary>

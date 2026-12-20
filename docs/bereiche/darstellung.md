@@ -409,6 +409,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Passanten, Körper Stufe 20. In der Nahsicht Halslinie, kantige Achselschatten und Hosensaum besonders bei Zwergen und Halblingen nacharbeiten.
 - Vor den Arbeitsclips die Achselform bei nach vorn und unten gerichtetem Arm prüfen. Ab etwa 32° Vorschwung lässt sie nach, ab 45° fehlt sie. Den Übergang von 32° bis 44°, diagonale Posen und die Reihenfolge nach einer möglichen inversen Kinematik prüfen.
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
+- (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
 
 ## Entscheidungen
 
@@ -1788,3 +1789,10 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Sprung am Kölner Domportal | Muss ein neuer Weg auf freies Planungsbudget warten (2 ms je Bild) und ist der alte Weg schon zu Ende, geht eine sichtbar dastehende Figur jetzt los und braucht so lange wie geplant (`Gehtempo.AbmarschAbJetzt`). Vorher holte der erste Schritt die verstrichene Zeit auf einmal nach (bis 24 m Sprung). Die Ankunft verschiebt sich um die Wartezeit; der Kern bleibt unverändert. | 19.12.2026 |
+### Passanten an den Toren und Zoomstufe 50 (W-2; Branch darstellung/kollision-tore)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Tore | Wege, die an einem Tor beginnen und schräg weiterführen, gehen im Gassennetz erst 5,5 m gerade durch den Bogen (Greybox-Westtor, Köln Venloer und Bonner Straße). Die Karten bleiben unverändert, weil ein anderer Kartenweg Bauzonen, Kapazität und Fahrzeiten des Kerns verschoben hätte. | 19.12.2026 |
+| Platz am Tor | Wer „am Tor“ wartet, steht ganz vor der Torburg (5,5–9,5 m vor der Mauer, 3–5 m neben der Straße) und geht erst gerade hinaus, dann seitlich. | 19.12.2026 |
+| Zoomstufe 50 | Die Schätzung zwischen zwei vollen Bildern gilt nicht nahe an Wänden, Knicken und dem Wegende; dort rechnet die Figur jedes Bild voll. | 19.12.2026 |
