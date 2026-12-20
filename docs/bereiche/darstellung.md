@@ -414,6 +414,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
+### Karren am geschlossenen Tor (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bildfehler | Nachts vom Markt ins Umland geschickte Karren liefen im Bild ohne Fahrt (kein Fuhrmann, keine Raddrehung) bis zum Hof voraus, während der Kern sie bis 4 Uhr in der Stadt hielt (Befund W-3 Paket 5). Jetzt bleibt der Zug am Markt, solange `Karren.WartetAmTor` im Zustand „zum Betrieb“ gilt; auch der Abgleich außer Sicht stellt ihn dorthin. Nur Darstellung, Kern unverändert. | 20.12.2026 |
+| Grenze | Stadteinwärts wartet der Kern erst bei der geplanten Ankunft vor dem Tor; das Bild kann dann schon am Markt stehen und dort warten. Bleibt so (kein Vorauslaufen ohne Fahrt). | 20.12.2026 |
+
 ### Wasser W1–W5 nach Empfehlung (Nutzer 09.12.2026 über den Teamleiter: „W1 bis W5 komplett Empfehlung“; Branch phase5/wasser-empfehlungen)
 
 | Thema | Entscheidung | Datum |
