@@ -272,11 +272,11 @@ public partial class Stadtansicht
     /// Frauen-Datei; Völker sind vorerst nur gleichmäßig skaliert.
     /// </summary>
     /// <param name="innen">Figur eines Innenraums (Baukasten): bleibt immer beim Skelett, kommt nicht in die gebackene Stufe (VAT) und backt nichts nach.</param>
-    private Figur? ProbefigurEinsetzen(Node3D eltern, FigurAussehen aussehen, int nummer, string? rolle = null, bool innen = false)
+    private Figur? ProbefigurEinsetzen(Node3D eltern, FigurAussehen aussehen, int nummer, string? rolle = null, bool innen = false, bool geleit = false)
     {
         // Zum Ansehen: --passantenvolk=<Zwerg|Elb|Halbling|Mensch|Ork|Oger> macht alle Passanten zu diesem Volk, --passantenfrau=1 alle zu Frauen
-        if (ProbeVolkErzwingen is { } erzwungen) aussehen = aussehen with { Volk = erzwungen };
-        if (ProbeFrauenErzwingen) aussehen = aussehen with { Frau = true };
+        if (!geleit && ProbeVolkErzwingen is { } erzwungen) aussehen = aussehen with { Volk = erzwungen };
+        if (!geleit && ProbeFrauenErzwingen) aussehen = aussehen with { Frau = true };
         var art = ProbeArtVon(aussehen);
         var daten = ProbeArten[art];
         var unfrei = art is 2 or 3; // Orks und Oger
@@ -284,6 +284,8 @@ public partial class Stadtansicht
         var bettler = rolle == "Bettler";
         var variante = Array.IndexOf(daten.Varianten, bettler ? "bettler"
             : !aussehen.Frau && rolle == "Mönch" ? "kutte" : !aussehen.Frau && rolle == "Ratsherr" ? "rock" : "");
+        // Die Gewichte der Geleittrachten passen zum kurzen Männergewand.
+        if (geleit) variante = Array.IndexOf(daten.Varianten, "cotte");
         if (variante < 0) variante = unfrei ? 0 : ProbeVarianteFuer(aussehen, nummer);
         // Elbinnen tragen das Haar oft offen (statt Haube), wenn nichts auf dem Kopf sitzt
         if (art == 7 && daten.Varianten[variante] == "haube" && aussehen.Kopf == Kopfbedeckung.Keine && Streuung(nummer, 311) % 2 == 0)
@@ -300,9 +302,9 @@ public partial class Stadtansicht
             || art == 8 && ProbeErbgut(aussehen.Volk, nummer).SichtbarerWert("bartwuchs", Geschlecht.Mann) >= 55; // Halblinge: nur mit kräftigem Wuchs Stoppeln
         // Woran man die Rolle erkennt, bleibt (Ratsherr rot, Mönch braun, Bote blau, Witwe schwarz, Bettler grau); sonst gedeckte Pflanzenfarben
         // Das Oberhaupt eines Hauses trägt die Farbe seines Hauses (Baukasten: in Kontor, Wohnstube und Ratssitzung dieselbe)
-        var eigeneFarbe = rolle is "Ratsherr" or "Bürgersohn" or "Mönch" or "Witwer" or "Bote" or "Bettler" or "Oberhaupt";
+        var eigeneFarbe = geleit || rolle is "Ratsherr" or "Bürgersohn" or "Mönch" or "Witwer" or "Bote" or "Bettler" or "Oberhaupt";
         // Kopffarbe: Schwarz (Barett, Witwe) und Weiß (Nonne) bleiben; Hauben und Schürzen in Leinen, Gugeln der Männer in Gewandfarben
-        var festeKopffarbe = aussehen.Kopffarbe == Schwarz || aussehen.Kopffarbe.R > 0.85f;
+        var festeKopffarbe = geleit || aussehen.Kopffarbe == Schwarz || aussehen.Kopffarbe.R > 0.85f;
         aussehen = aussehen with
         {
             Gewand = unfrei ? (art == 2 ? ProbeLeder[Streuung(nummer, 211) % ProbeLeder.Length] : ProbeSackleinen[Streuung(nummer, 211) % ProbeSackleinen.Length])
@@ -350,7 +352,7 @@ public partial class Stadtansicht
         {
             var name = teil.Name.ToString();
             if (name != $"Nah_{daten.Varianten[variante]}" && name != $"Fuss_{ProbeFussformen[fuss]}" && name != "Last" && name != "Werkzeug"
-                && !(name.StartsWith("Zub_") && zubehoer.Contains(name[4..])) && !(innen && ProbeNurSkelett(name))) { teil.QueueFree(); continue; }
+                && !(name.StartsWith("Zub_") && zubehoer.Contains(name[4..])) && !(innen && (geleit ? name == "Hellebarde" && aussehen.Last == Last.Hellebarde : ProbeNurSkelett(name)))) { teil.QueueFree(); continue; }
             teil.MaterialOverride = stoff;
             if (name.StartsWith("Zub_bart") && teil.Mesh is ArrayMesh bartMesh)
             {
