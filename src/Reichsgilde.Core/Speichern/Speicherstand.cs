@@ -371,7 +371,11 @@ public sealed record BlitzStand
 public sealed record LoeschortStand(double X, double Z);
 public sealed record KettenplatzStand(LoeschortStand Voll, LoeschortStand Leer);
 public sealed record WasserquelleStand(Reichsgilde.Core.Gefahren.Wasserquellenart Art, string Kennung, int Kantenindex, LoeschortStand Ort);
-public sealed record LoeschplanStand(WasserquelleStand Quelle, List<LoeschortStand> Weg, List<KettenplatzStand> Plaetze, double Traegerweg);
+public sealed record LoeschplanStand(WasserquelleStand Quelle, List<LoeschortStand> Weg, List<KettenplatzStand> Plaetze, double Traegerweg)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Gefahren.Brandhilfe? Hilfe { get; init; }
+}
 
 /// <summary>Ein Einschlag: Zeit, Ziel (Betrieb per Name, Bewohner per Kontonummer), Schwere und Ursache.</summary>
 public sealed record BlitzeinschlagStand

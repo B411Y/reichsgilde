@@ -286,6 +286,23 @@ public sealed class Kartengebaeude
     [JsonIgnore]
     public string Art => Baustein?.Art ?? "";
 
+    // Teilfläche im Modell, +Z nach vorn. Wie ModellLage in der Stadtansicht.
+    internal Hausflaeche Teilflaeche(double x, double z, double breite, double tiefe)
+    {
+        if (Baustein?.Versatz is [var dx, var dz]) { x += dx; z += dz; }
+        var d = Kartengeometrie.Dreh(x * Massstab, z * Massstab, Drehung);
+        return new(Punkt[0] + d.X, Punkt[1] + d.Z, breite * Massstab, tiefe * Massstab, Drehung);
+    }
+
+    /// <summary>Die Hüttenwände innerhalb des Gartens (tools/modelle/kraeutergarten.py und duftgarten.py).</summary>
+    [JsonIgnore]
+    public Hausflaeche? Gartenhuette => Baustein?.Modell switch
+    {
+        "umland/kraeutergarten" => Teilflaeche(-7.3, 3.5, 4.2, 4.2),
+        "umland/duftgarten" => Teilflaeche(-7.4, 4.0, 4.0, 4.0),
+        _ => null
+    };
+
     /// <summary>Steht die Vorderseite in einer der vier Himmelsrichtungen?</summary>
     [JsonIgnore]
     public bool IstRechtwinklig => Math.Abs(Drehung / 90 - Math.Round(Drehung / 90)) < 1e-6;

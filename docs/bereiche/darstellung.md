@@ -408,7 +408,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - Passanten, Körper Stufe 20. In der Nahsicht Halslinie, kantige Achselschatten und Hosensaum besonders bei Zwergen und Halblingen nacharbeiten.
 - Vor den Arbeitsclips die Achselform bei nach vorn und unten gerichtetem Arm prüfen. Ab etwa 32° Vorschwung lässt sie nach, ab 45° fehlt sie. Den Übergang von 32° bis 44°, diagonale Posen und die Reihenfolge nach einer möglichen inversen Kinematik prüfen.
+- Die drei Gangarten je Körper sind unter „Gangarten der Passanten“ beschrieben.
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
+- (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
 
 ## Entscheidungen
 
@@ -1710,9 +1712,37 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 
 - Jede Marktinstanz in Spiel und Werkstatt trägt denselben Ziehbrunnen. Das ursprüngliche Becken mit Trog, Eis und Strahl bleibt in der Marktdatei unsichtbar. Der neue Schacht zeigt ruhiges Wasser, bei Frost Eisfarbe.
 - Die vier Kölner Gassenbrunnen und die drei Marktbrunnen teilen die Rathaustexturen und den Materialzustand. Beim Netzwechsel bleiben Entnahme, Eimer und Kollision am Ort. Siehe [Modelle](../architektur/modelle.md).
-- BR-5 ist für die spätere Eimerkette entschieden. Der Holzeimer am Seil schöpft, der Helfer füllt am Rand in den Löscheimer um. Haspel und Eimer sind derzeit statisch. Die vorhandene Gesundheitsmaßnahme ist davon getrennt.
+- BR-5 ist für die spätere Eimerkette entschieden. Der Holzeimer am Seil schöpft, der Helfer füllt am Rand in den Löscheimer um. In der Fassung vom 14.12. sind Haspel und Eimer noch statisch. Die vorhandene Gesundheitsmaßnahme ist davon getrennt.
 - Die Palette rendert das Vorschaubild beim ersten Aufklappen. Spiel- und Werkstattansicht im Klicktest prüfen.
 
+### Eimer neben dem Brunnen (PR #659)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Übergabe | Der Knecht nimmt den vollen Eimer vom Haken und reicht ihn aufrecht am Bügel weiter. Das ersetzt die frühere Planung zum Umfüllen am Rand. | 18.12.2026 |
+| Leergut | Die leeren Eimer der Reihe stehen nebeneinander auf dem Boden. Drei Plätze genügen für die Kölner Probe. Jeder Läufer füllt eine Lücke, sobald sein Eimer aufsetzt. Die Ansicht benötigt dafür keinen zusätzlichen Spielstand. | 18.12.2026 |
+| Sockel | Die drei Eimer stehen im Bogen direkt am Fuß des Brunnens. Der Knecht bückt sich oder tritt höchstens einen halben Schritt zur Seite. Läufer stellen die Eimer von außen auf dieselben Plätze zurück. | 19.12.2026 |
+
+### Löschkette am Ursprungshaus, Teil 2 (PR #659)
+
+Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neueren Entscheidungen unter [Eimer neben dem Brunnen](#eimer-neben-dem-brunnen-pr-659) und der Ablauf im [Spielbuch](../spielbuch/stadt-und-ansicht.md#brunnen-und-eimerkette).
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Besetzung | Die gespeicherten Plätze und die Quelle aus #633 und #636 gelten auch nach dem Laden. Beide Reihen zählen bis zu 25 Personen. Auf engen Wegen steht nur ein Schütter. Zwei bis vier Träger pendeln auf dem übrigen Weg. Freie Passanten helfen zuerst, Statisten ergänzen sie. | 15.12.2026 |
+| Bewegung | Spielminute und Bruchteil steuern Anmarsch, Übergaben, Schwall und Abbau. Die Arme der Nahfiguren folgen den Griffpunkten. Am Brunnen bewegt sich der feste Holzeimer am Seil und gießt am Rand um. Am Ufer schöpft der Helfer direkt. | 15.12.2026 |
+| Zoom | Nah und in Ego 30 cm Durchmesser, ab Zoom 50 außerhalb Ego 45 cm bei gleichem Handgriff. Die Fernstufe verwendet vorhandene VAT-Posen. Es kommen keine Clipplätze und keine Texturzeilen hinzu. | 15.12.2026 |
+| Griff nach PC-Test | Die Armkorrektur schreibt nur lokale normierte Drehungen. Beide Hände und der gezeichnete Bügel teilen den erreichbaren Griffpunkt. Die Schöpfpose liefert die Grundstellung der Finger. Bei Zoom 25 schließt die Hand auch nach der Rückkehr aus der Ferne. | 15.12.2026 |
+| Aufstellung und Wasser | Die Reihen bleiben 1,20 m auseinander und stehen längs versetzt. Am Fluss und See suchen die Träger getrennte Zugänge am gleichen Ufer. Ein gebündeltes Band und gerichtete Tropfen zeigen den Ausguss. | 15.12.2026 |
+| Prüfung | CPU-Tests unter `LoeschablaufTests` und `KettengriffTests`. Am Grafik-PC mit [Startoptionen](../STARTOPTIONEN.md) Griffkontakt, Schöpfen, Rücklauf, Abbau und Bildzeiten für bis zu 54 Helfer prüfen. | 15.12.2026 |
+
+### Sturmläuten und Anmarsch der Eimerkette, Teil 3 (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Glocke | Die nächste Kirche läutet ab der Alarmminute des Kerns mit dem vorhandenen `glocke_sturm.ogg`. Die Schleife gilt gemeinsam für mehrere Feuer. Beim Laden setzt ein laufender Alarm wieder ein. Der Timer in Echtzeit entfällt. | 15.12.2026 |
+| Helfer | Der Kern bestimmt Wege und Zeiten. Das Bild passt den letzten Schritt an Reihe und Ufer an. Nachbarn und Arbeiter kommen aus dem Baukasten, Nachbarn pausieren als Passanten. Für alte Pläne bleibt die bisherige Besetzung bestehen. | 15.12.2026 |
+| Torwache | Ein Posten folgt dem gespeicherten Weg, blickt abwechselnd zur Reihe und zum Haus und kehrt beim Abbau um. Eine laufende Festnahme geht vor. Der kurze Abbau kann den Rückweg abschneiden. Prüfung am Grafik-PC mit zwei Bränden, Pause, Laden und Zoom steht aus. | 15.12.2026 |
 ### Hausfront, Tür und Dach
 
 - Nutzerentscheidung vom 15.12.2026. Gebäude dürfen sich nicht überschneiden. Mindestens eine Eingangstür muss zur Straße oder Gasse zeigen.
@@ -1792,3 +1822,26 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
+
+### Gangarten der Passanten
+
+Im freien Gehen wählt die Einwohnernummer dauerhaft einen von drei Gängen für jeden der zehn Körper. Mensch, Zwerg, Elb und Halbling haben je zwei Körper, Ork und Oger je einen. Beim Anhalten, Anlaufen und Wechsel der Entfernung bleibt die Wahl erhalten. Arbeit, Last und Innenräume haben eigene Bewegungen.
+
+| Gang | Bewegung |
+|---|---|
+| Bestand | Männergang 16 und Frauengang 17 auf Stufe 20 im Original. Ork und Oger setzen mit ihrem längsten Schritt auf. Die Wurzel hält den Ballen fest, die Winkel stammen aus dem bisherigen Gang. |
+| Gemächlich bzw. wiegend | Kurzer Schritt, ruhige Arme und 63 % Stützzeit. Außer bei Menschen richtet sich der Oberkörper auf, der Kopf hebt sich und das Becken schwingt weiter zur belasteten Seite. Besonders ausgeprägt bei Ork und Oger. |
+| Zügig | Mehr Vorlage und Armgegenschwung, kräftigerer Abstoß, 56,5 % Stützzeit. Ork und Oger gehen mit etwas kürzeren Schritten als im Bestand und höherer Kadenz. Bei den übrigen Körpern ist dies der längste Schritt. |
+
+Wie bei der Betrachtung einer Muybridge-Bildfolge sind Aufsetzen, Gewichtsübernahme, Abrollen und freier Schwung getrennt zu beurteilen. Beide Füße tragen zweimal pro Umlauf gemeinsam. Bei den neuen Gängen kippt das Becken mit der Belastung. Die Beinlösung führt den Standfuß zurück und berücksichtigt die jeweilige Sohlenhöhe. Schrittlänge mal Schritte pro Sekunde ergibt das Tempo. Die Wegstrecke bestimmt die abgespielte Phase auch beim Ausweichen.
+
+Die Stofffedern der menschlichen Garnituren und die daraus gebackenen Bilder folgen dem jeweiligen Gang. Die anderen Körper nutzen ihre vorhandenen Kleidungsstufen. Offenes Elbenhaar kommt aus der Haarzone des zugehörigen Nahmodells. In der Ferne laufen die sichtbaren Teile mit den gebackenen Körpern.
+
+Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpunkten je Umlauf den größten horizontalen Abstand zwischen zwei Positionen desselben belasteten Ballens messen. Das Standfenster reicht von 13 bis 44 % auf Stufe 20 und von 13 bis 49 % beim Arbeitsmodell, jeweils um einen halben Umlauf versetzt. Grenze unter 0,1 cm je Gang und Stufe. Die Rechnung der Fernstufe interpoliert die auf halbe Genauigkeit gerundeten Gelenkpositionen im Bildtakt der Textur. Abrollen und Stufenwechsel zusätzlich im Bild prüfen. Für den Vergleich bei gleicher Phase die mittlere Neigung der Strecke vom Becken zum Kopf, den Winkelbereich des Oberarms und die seitliche Spannweite des Beckens messen. Menschen behalten ihre Profile einschließlich der geringeren Unterschiede im Seitwiegen.
+### Passanten an den Toren und Zoomstufe 50 (W-2; Branch darstellung/kollision-tore)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Tore | Wege, die an einem Tor beginnen und schräg weiterführen, gehen im Gassennetz erst 5,5 m gerade durch den Bogen (Greybox-Westtor, Köln Venloer und Bonner Straße). Die Karten bleiben unverändert, weil ein anderer Kartenweg Bauzonen, Kapazität und Fahrzeiten des Kerns verschoben hätte. | 19.12.2026 |
+| Platz am Tor | Wer „am Tor“ wartet, steht ganz vor der Torburg (5,5–9,5 m vor der Mauer, 3–5 m neben der Straße) und geht erst gerade hinaus, dann seitlich. | 19.12.2026 |
+| Zoomstufe 50 | Die Schätzung zwischen zwei vollen Bildern gilt nicht nahe an Wänden, Knicken und dem Wegende; dort rechnet die Figur jedes Bild voll. | 19.12.2026 |

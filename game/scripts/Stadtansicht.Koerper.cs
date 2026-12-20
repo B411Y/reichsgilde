@@ -5,15 +5,15 @@ namespace Reichsgilde;
 public partial class Stadtansicht
 {
     // Reihenfolge wie ProbeArten. Ork, Oger und Zugtiere behalten ihre eigenen Modelle.
-    // Meter pro Sekunde bei unverändertem Modellmaßstab aus der Gangmessung N-7 R5.
-    private sealed record Koerperdaten(string Datei, string Gang, float Tempo, float Hoehe);
+    // Gangmaße in PassantenGang, Körperhöhen aus N-7 R5.
+    private sealed record Koerperdaten(string Datei, string Gang, float Hoehe);
     private static readonly Koerperdaten?[] Koerperarten =
     {
-        new("m_m1", "Walk_M", 1.233341f, 1.804f), new("m_w1", "Walk_W", 1.109679f, 1.663f),
+        new("m_m1", "Walk_M", 1.804f), new("m_w1", "Walk_W", 1.663f),
         null, null,
-        new("z_m1", "Walk_M", 0.671384f, 1.325f), new("z_w1", "Walk_W", 0.572889f, 1.283f),
-        new("e_m1", "Walk_M", 1.343291f, 1.980f), new("e_w1", "Walk_W", 1.263831f, 1.881f),
-        new("h_m1", "Walk_M", 0.557415f, 1.100f), new("h_w1", "Walk_W", 0.466799f, 1.046f),
+        new("z_m1", "Walk_M", 1.325f), new("z_w1", "Walk_W", 1.283f),
+        new("e_m1", "Walk_M", 1.980f), new("e_w1", "Walk_W", 1.881f),
+        new("h_m1", "Walk_M", 1.100f), new("h_w1", "Walk_W", 1.046f),
     };
 
     // Erst für tatsächlich sichtbare Skelette anlegen. Die VAT braucht weder das Netz noch die Achselsteuerung.
@@ -24,7 +24,6 @@ public partial class Stadtansicht
         public required Skeleton3D Arbeit { get; init; }
         public required AnimationPlayer Spieler { get; init; }
         public required double Dauer { get; init; }
-        public required float Taktfaktor { get; init; }
         public required Transform3D[] Stand { get; init; }
         public required int Brust { get; init; }
         public double Phase { get; set; }
@@ -35,11 +34,17 @@ public partial class Stadtansicht
     }
 
     private readonly Dictionary<string, Transform3D[]> _standposen = new();
-    private readonly Dictionary<string, KleiderVat> _kleiderVat = new();
+    private readonly PassantenGangBau _gangbau = new();
+    private readonly Dictionary<(string Datei, int Gang), KleiderVat> _kleiderVat = new();
 
     // Stadtspiel und Messfiguren nutzen denselben Schnitt und dieselben Farbplätze.
-    private static bool Stadtgewand(Figur f) => f.KoerperBauen != null
+    private static bool Stadtgewand(Figur f) => f.KoerperBauen != null && f.Finger?.AnKette != true
         && FigurenLod.Stadtgewand(f.ProbeArt, f.ProbeInnen, f.ProbeRuecklast, f.KiKlip);
+
+    private static float Koerperfaktor(int art) =>
+        Koerperarten[art] is { } k && ProbeArten[art].Hoehe > 0 ? ProbeArten[art].Hoehe / k.Hoehe : 1f;
+
+    private static float GangMass(Figur f) => f.Modell.Scale.Y * Koerperfaktor(f.ProbeArt);
 
     private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art)
     {
@@ -49,12 +54,19 @@ public partial class Stadtansicht
         var spieler = modell.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().Single();
         var teile = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToArray();
         var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
-        var daten = ProbeArten[f.ProbeArt];
         // Der Elternknoten skaliert bereits das Arbeitsmodell auf die Größe dieses Einwohners.
-        var faktor = daten.Hoehe > 0 ? daten.Hoehe / art.Hoehe : 1f;
+        var faktor = Koerperfaktor(f.ProbeArt);
         modell.Scale = Vector3.One * faktor;
         modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf });
         f.Modell.AddChild(modell);
+        if (f.ProbeArt is 6 or 7 && f.Teile.FirstOrDefault(t => t.Name == "Zub_langhaar") is { } bahnen)
+        {
+            var kopf = f.Teile.First(t => t.Name.ToString().StartsWith("Nah_", StringComparison.Ordinal));
+            var haar = PassantenGangHaar.Anlegen(skelett, kopf, bahnen, f.ProbeArt == 7);
+            haar.CastShadow = bahnen.CastShadow;
+            haar.MaterialOverlay = bahnen.MaterialOverlay;
+            f.Teile.Add(haar);
+        }
         foreach (var teil in teile)
         {
             // Details im Mund und am Lid sind erst in der Ego-Ansicht erkennbar.
@@ -74,13 +86,18 @@ public partial class Stadtansicht
         var dauer = gang.Length;
         if (!_standposen.TryGetValue(art.Datei, out var stand))
             _standposen[art.Datei] = stand = Standpose(skelett, spieler, dauer);
+        var variante = f.Gang;
+        var nameGang = _gangbau.Einrichten(skelett, spieler, f.ProbeArt, variante);
+        spieler.Play(nameGang);
+        dauer = spieler.GetAnimation(nameGang).Length;
+        var schluessel = (art.Datei, variante);
         KleiderTraeger? kleid = null;
         MeshInstance3D? fern = null;
         if (Stadtgewand(f))
         {
             kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, dauer, stand,
-                f.ProbeArt == 1, _kleiderVat.GetValueOrDefault(art.Datei),KleiderKatalog.Wahl(f.Nummer,Streuung));
-            _kleiderVat[art.Datei] = kleid.Vat;
+                f.ProbeArt == 1, _kleiderVat.GetValueOrDefault(schluessel),KleiderKatalog.Wahl(f.Nummer,Streuung));
+            _kleiderVat[schluessel] = kleid.Vat;
             foreach (var teil in kleid.Teile)
             {
                 teil.CastShadow = f.Teile[0].CastShadow;
@@ -99,7 +116,7 @@ public partial class Stadtansicht
         {
             Kleid = kleid, Fern = fern,
             Modell = modell, Arbeit = arbeit, Skelett = skelett, Spieler = spieler, Dauer = dauer,
-            Taktfaktor = daten.GehTempo / (art.Tempo * faktor), Phase = (Streuung(f.Nummer, 131) & 0xFFFF) / 65536.0 * dauer,
+            Phase = f.Phase / f.Dauer * dauer,
             Stand = stand, Brust = skelett.FindBone("spine_03"),
         };
     }
@@ -127,14 +144,15 @@ public partial class Stadtansicht
     {
         if (f.KoerperBauen is null) return false;
         // Für Last und Werkzeug bleibt das Skelett mit den passenden Handgriffen zuständig.
-        var frei = FigurenLod.FreiePose(f.KiKlip, f.ProbeRuecklast);
+        // Auch beim Warten benutzt die Kette das Arbeitsrig für Hände, Schritte
+        // und Gesten. Sonst bleibt dessen letzte Pose unter dem Nahkörper stehen.
+        var frei = FigurenLod.FreiePose(f.KiKlip, f.ProbeRuecklast) && f.Finger?.AnKette != true;
         if (!frei && f.Koerper is null) return false;
         var k = f.Koerper ??= f.KoerperBauen();
+        if (f.GehtFrei) k.Phase = f.Phase / f.Dauer * k.Dauer;
         if (k.Kleid != null)
         {
             if (k.Modell.Visible != frei || gebacken) k.Kleid.Feder.Reset();
-            if (frei && f.KiKlip == "Gehen")
-                k.Phase = (k.Phase + sekunden * f.Takt * k.Taktfaktor) % k.Dauer;
             if (gebacken) { k.Ganganteil = -1; return true; }
         }
         // Bei erster Anlage in der VAT können beide Kinder des verborgenen
@@ -164,7 +182,6 @@ public partial class Stadtansicht
         }
         if (f.KiKlip == "Gehen")
         {
-            k.Phase = (k.Phase + sekunden * f.Takt * k.Taktfaktor) % k.Dauer;
             k.Spieler.Seek(k.Phase, true);
             k.Steht = false;
         }

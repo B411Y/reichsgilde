@@ -121,6 +121,35 @@ public sealed partial class Gebaeudebrand : Node3D
     /// <summary>Alle Feuer des Brands (Fenster und Dach); für Wechsel der Ebene und Messungen.</summary>
     public IEnumerable<Feuer> Feuerknoten => _stellen.Where(s => s.Feuer is not null).Select(s => s.Feuer!);
 
+    // Dieselben Öffnungen und Dachflecken wie im Bild. Die Flamme jeder Stelle
+    // springt bei einer eigenen Schwelle an. Die Höhe ist kein Ausschlussgrund.
+    public Vector3? Loeschziel(Transform3D zurStadt, Vector3 stand)
+    {
+        Vector3? ziel = null;
+        var besterRang = int.MaxValue;
+        var kuerzesteStrecke = float.MaxValue;
+        foreach (var st in _stellen)
+        {
+            if (st.Flaeche is not { Visible: true } flaeche) continue;
+            var punkt = zurStadt * flaeche.Position;
+            var normale = (zurStadt.Basis * (st.Fenster ? flaeche.Basis.Z : flaeche.Basis.Y)).Normalized();
+            // Bei einem Eckhaus zählt die zugewandte Fassade. Ein Wurf fast
+            // parallel zur Seitenwand würde am Vorsprung der Ecke hängen.
+            var zumSchuetter = stand - punkt;
+            zumSchuetter.Y = 0;
+            // Bis etwa 70° zur Normalen bleibt auch ein seitlich versetztes
+            // Fenster vor dem Dach erreichbar.
+            if (st.Fenster && normale.Dot(zumSchuetter.Normalized()) < 0.35f) continue;
+            var rang = (st.Feuer?.FlammeAn == true ? 0 : 2) + (st.Fenster ? 0 : 1);
+            var strecke = stand.DistanceSquaredTo(punkt);
+            if (rang > besterRang || rang == besterRang && strecke >= kuerzesteStrecke) continue;
+            besterRang = rang;
+            kuerzesteStrecke = strecke;
+            ziel = punkt + normale * 0.08f;
+        }
+        return ziel;
+    }
+
     private static ShaderMaterial Material(int modus)
     {
         var m = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/brand_oeffnung.gdshader"), RenderPriority = 2 };

@@ -73,6 +73,10 @@ static class LangsameTests
         ("ZwischenspeicherTests", "Bauorte in einer Köln-Partie", 1),                       // 10,4 s, zwei Jahre Kölner Bauorte mit allen KI-Häusern
         ("ZwischenspeicherTests", "Karrennetz – die gemerkte", 1),                          // 3,0 s, gemerkte und neu gesuchte Karrenfahrten vergleichen
         ("ZwischenspeicherTests", "PlatzVerboten mit gemerkter Platzsuche", 1),             // 5,8 s, jede Rasterstelle mit und ohne Platzsuche
+        ("BrandhilfeTests", "Laden vor Alarm", 1),                                    // zwei Spielstände und vier Prüfsummen
+        ("BrandhilfeTests", "Entdeckung an Tagesgrenzen", 1),                         // Einzelstart mit Hausbrand
+        ("MarktbrunnenLoeschwegTests", null, 2),                                       // einzeln 4,4 s für Köln und 5,7 s mit Laden (15.12.2026)
+        ("BrandhilfeSpeicherTests", null, 3),                                        // Spielstände mit laufendem Brand und Vergleichslauf (16.12.2026)
     };
 
     public static bool IstLangsam(Testfall test) =>
