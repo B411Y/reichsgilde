@@ -77,6 +77,14 @@ public static class Gehtempo
     }
 
     /// <summary>
+    /// Ein neuer Weg, der später geplant wurde als sein Abmarsch (Zeitbudget der Wegsuche erschöpft), für eine Figur, die sichtbar dasteht und nicht an
+    /// einen laufenden Weg anschließt: Sie geht jetzt los und braucht so lange wie geplant – sonst holte der erste Schritt die verstrichene Zeit auf
+    /// einmal nach, und sie spränge mitten auf den neuen Weg (Kölner Domportal, bis 24 m; 19.12.2026). Sonst bleibt der Plan.
+    /// </summary>
+    public static (double Start, double Ende) AbmarschAbJetzt(double start, double ende, double jetzt, bool sichtbarOhneAnschluss) =>
+        sichtbarOhneAnschluss && start < jetzt ? (jetzt, ende + (jetzt - start)) : (start, ende);
+
+    /// <summary>
     /// Eine Figur, die schon unterwegs ist und weitergeht (ihr neuer Weg schließt an die Stelle an, an der sie ist): Sie geht sofort los, ohne zu
     /// warten, und endet nach ihrer eigenen Gehzeit – es sei denn, der Kern erwartet sie früher, dann beeilt sie sich wie bei <see cref="Planen"/>.
     /// </summary>

@@ -1813,6 +1813,11 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
 
+### Später Abmarsch nach erschöpftem Planungsbudget (Branch darstellung/passanten-planung)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Sprung am Kölner Domportal | Muss ein neuer Weg auf freies Planungsbudget warten (2 ms je Bild) und ist der alte Weg schon zu Ende, geht eine sichtbar dastehende Figur jetzt los und braucht so lange wie geplant (`Gehtempo.AbmarschAbJetzt`). Vorher holte der erste Schritt die verstrichene Zeit auf einmal nach (bis 24 m Sprung). Die Ankunft verschiebt sich um die Wartezeit; der Kern bleibt unverändert. | 19.12.2026 |
 ### Gangarten der Passanten
 
 Im freien Gehen wählt die Einwohnernummer dauerhaft einen von drei Gängen für jeden der zehn Körper. Mensch, Zwerg, Elb und Halbling haben je zwei Körper, Ork und Oger je einen. Beim Anhalten, Anlaufen und Wechsel der Entfernung bleibt die Wahl erhalten. Arbeit, Last und Innenräume haben eigene Bewegungen.
