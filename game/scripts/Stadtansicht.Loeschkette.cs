@@ -1,376 +1,770 @@
 using Godot;
+using System.Diagnostics;
+using Reichsgilde.Core;
 using Reichsgilde.Core.Gefahren;
+using Reichsgilde.Core.Kartenwerkstatt;
+using static Reichsgilde.Loeschablauf.Arbeit;
 
 namespace Reichsgilde;
 
-/// <summary>
-/// Die Löschkette beim Blitzschlag (Teil der <c>partial class Stadtansicht</c>): <b>nur Darstellung</b>, der Kern weiß davon nichts – ob und wie lange
-/// es brennt, entscheidet er allein (<see cref="Blitzwesen"/>).
-///
-/// Brennt ein Haus, laufen 8–15 Leute aus der Nähe herbei (Passanten, bei Bedarf ergänzt): Sie kommen über die
-/// Gassen von Knoten 25–70 m entfernt, stellen sich in einer Reihe zwischen Wasser und Haus auf – vom Brunnen des nächsten Marktes oder vom
-/// Ufer des nächsten Flusses, ist das Wasser weiter als die Kette reicht, steht sie am Haus und die Eimer kommen von hinten – und reichen Eimer von
-/// Hand zu Hand; die vorderen zwei schütten. Ist das Feuer aus, gehen alle zurück und verschwinden dort, wo sie herkamen. Die Eimer
-/// (Modell <c>requisiten/eimer</c>) gehen voll zum Haus und leer zurück.
-/// </summary>
 public partial class Stadtansicht
 {
-    /// <summary>Abstand der Leute in der Kette (Meter).</summary>
-    private const float KettenAbstand = 1.7f;
-
-    /// <summary>So viele Leute stehen mindestens in der Kette (zu wenige Passanten: eigene Figuren füllen auf) und so weit stehen sie höchstens auseinander – sonst wäre die Kette bei weitem Wasser nicht zu erkennen.</summary>
-    private const int KettenMindestens = 8;
-    private const float KettenAbstandMax = 3.4f;
-
-    /// <summary>So schnell wandert ein Eimer die Kette entlang (Meter je echter Sekunde, bei Tempo 1).</summary>
-    private const float EimerTempo = 1.6f;
-
     private sealed class Helfer
     {
-        public required Node3D Knoten { get; init; }
-        public Figur? Figur { get; init; }
-        /// <summary>Der eingezogene Passant (die Figur gehört dann ihm, nicht der Kette); null bei einer eigenen Figur (nur Reserve, wenn zu wenige Passanten in der Nähe sind).</summary>
-        public Passant? Passant { get; init; }
-        /// <summary>Wasserspritzer beim Schütten (nur bei den Schüttern, ein Zeichenaufruf).</summary>
-        public Wasserspritzer? Spritzer { get; set; }
-        public Node3D? Trageeimer;
-        public required Vector3 Herkunft { get; init; }
-        public required Vector3 Platz { get; init; }
-        /// <summary>Blickrichtung am Platz (Winkel um die Hochachse).</summary>
-        public float Blick { get; init; }
-        public bool Schuettet { get; init; }
-        public Vector3[] Pfad { get; set; } = Array.Empty<Vector3>();
-        public float Laenge { get; set; }
-        public float Strecke { get; set; }
-        /// <summary>0 = kommt, 1 = steht in der Kette, 2 = geht zurück, 3 = fort.</summary>
-        public int Stand { get; set; }
-        /// <summary>Wann sie losläuft (echte Sekunden nach dem Beginn der Kette) – nicht alle zugleich.</summary>
-        public float Losgehen { get; init; }
+        public required Node3D Knoten;
+        public required Figur Figur;
+        public Passant? Passant;
+        public required Vector3 Platz;
+        public required Vector3[] Anmarsch;
+        public float Laenge, Los, Tempo, Hoehe, Traegermeter;
+        public Vector3 Blick, Rueckstart, Annahme;
+        public Transform3D FussLinks, FussRechts;
+        public bool AmOrt, Fort;
+        public Nebenrolle? Nebenrolle;
+        public string? Gang;
+        public Loeschablauf.Pose Pose;
+        public readonly Eimerhaltung Eimer = new();
+        public Handziel? Links, Rechts;
+        public bool Greift;
+        public int? Wirbel;
+        public uint Neigung;
+        public float Lauftempo;
+        public bool Schritt => (Neigung & 8) != 0;
+        public float Schwung => (Neigung % 19) / 18f;
+        public float Stand, Aufmerksamkeit, Kopfwendung, Blickkontakt, Anbieten;
+        public Basis? LetzterBlick;
+        public Transform3D[]? Vorpose;
+        public double Wechsel;
+        public Kettenknie? Knie;
+        public Kettenarm? ArmLinks, ArmRechts, Kurbelarm;
     }
 
     private sealed class Loeschkette
     {
-        public required Blitzeinschlag Einschlag { get; init; }
-        public required Node3D Wurzel { get; init; }
-        public List<Helfer> Helfer { get; } = new();
-        public List<Node3D> Eimer { get; } = new();
-        /// <summary>Die Plätze der Kette vom Wasser (0) zum Haus.</summary>
-        public Vector3[] Kette { get; set; } = Array.Empty<Vector3>();
-        public float Zeit { get; set; }
-        /// <summary>Abstand der Leute in dieser Kette (Meter): so dicht wie möglich, so weit wie nötig, damit sie das Wasser erreicht.</summary>
-        public float Abstand { get; set; } = KettenAbstand;
-        public bool Fertig { get; set; }
+        public required Loeschablauf Ablauf;
+        public required Node3D Wurzel;
+        public required Helfer[] Leute;
+        public required Vector3[] Weg;
+        public Vector3[]? Wachweg;
+        public required Vector3 Haus;
+        public required string Brandkennung;
+        public required Eimergruppe Eimer;
+        public required Wasserspritzer Schwall;
+        public Griffprobe? Probe;
+        public readonly List<double>? Griffzeiten = ProbeAktiv && Wasserarten.Startoption("messung") != null ? new() : null;
+        public MeshInstance3D? Brunnen;
+        public Helfer? Knecht;
+        public MeshInstance3D? Haken;
+        public Brunnenlage? Winde;
+        public Vector3 Quelle, Rand, Ziel;
+        public float Weglaenge;
+        public double LetzteZeit = double.NaN;
+        public Loeschphase Phase;
+        public long Minute;
+        public int ErsterSchwall;
+        public int Abwurf = -1;
+        public Vector3 Abwurfort, Aufschlag;
+        public bool Fern;
+        public int ZielFuerSchwall = -1;
     }
 
-    /// <summary>
-    /// Ein Eimer: das Modell <c>requisiten/eimer.glb</c> (Knoten „Eimer_0“ nah, „Eimer_1“ fern und „Wasser“, Ursprung Bodenmitte). <paramref name="voll"/>: mit Wasser
-    /// (Hinweg zum Haus), sonst leer (Rückweg zum Wasser). Fehlt die Datei, bleibt ein leerer Knoten (das Spiel meldet den Fehler).
-    /// </summary>
-    private Node3D EimerBauen(Node3D eltern, bool voll)
-    {
-        var eimer = Modell("requisiten/eimer")?.Instantiate<Node3D>() ?? new Node3D();
-        eimer.Name = voll ? "EimerVoll" : "EimerLeer";
-        if (eimer.FindChild("Wasser", true, false) is Node3D wasser) wasser.Visible = voll;
-        // zwei Stufen: Eimer_0 (194 Dreiecke) bis 25 m vor der Kamera, darüber Eimer_1 (82); das Wasser nur nah
-        const float Stufenwechsel = 25f, Uebergang = 2f;
-        if (eimer.FindChild("Eimer_0", true, false) is GeometryInstance3D nah)
-            (nah.VisibilityRangeEnd, nah.VisibilityRangeEndMargin) = (Stufenwechsel, Uebergang);
-        if (eimer.FindChild("Eimer_1", true, false) is GeometryInstance3D fern)
-            (fern.VisibilityRangeBegin, fern.VisibilityRangeBeginMargin) = (Stufenwechsel, Uebergang);
-        if (eimer.FindChild("Wasser", true, false) is GeometryInstance3D wasserNetz)
-            (wasserNetz.VisibilityRangeEnd, wasserNetz.VisibilityRangeEndMargin) = (Stufenwechsel, Uebergang);
-        foreach (var teil in eimer.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
-            teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-        eltern.AddChild(eimer);
-        return eimer;
-    }
+    private static Vector3 Stadtpunkt(Kartenort p) => new((float)p.X, 0, (float)p.Z);
+    private static Vector3 Flach(Vector3 v) => new(v.X, 0, v.Z);
+    private static Basis Blickbasis(Vector3 v) => new(Vector3.Up, Mathf.Atan2(v.X, v.Z));
 
-    /// <summary>Beginnt die Löschkette an einem brennenden Haus; null, wenn es kein Gassennetz gibt.</summary>
-    private Loeschkette? LoeschketteBeginnen(Blitzeinschlag e, ModellInstanz? modell)
+    private Loeschkette? LoeschketteBeginnen(Blitzeinschlag e, Eimerkette plan, EimerketteDaten daten,
+        bool frisch, long jetzt, double minute)
     {
-        if (_netz.Knoten.Count == 0) return null;
-        var haus = new Vector3((float)e.Ziel.X, 0, (float)e.Ziel.Z);
-        var halb = e.Ziel.HalbX > 0 && e.Ziel.HalbZ > 0 ? (float)Math.Min(e.Ziel.HalbX, e.Ziel.HalbZ) : 4f; // ohne Modell (Haus der Zeilen) die halbe Breite des Hauses aus dem Kern
-        if (modell is not null && IsInstanceValid(modell.Wurzel))
-        {
-            var (min, max) = WeltUmriss(modell.Wurzel);
-            if (min.X <= max.X)
-            {
-                haus = new Vector3((min.X + max.X) / 2, 0, (min.Z + max.Z) / 2);
-                halb = Mathf.Min(max.X - min.X, max.Z - min.Z) / 2;
-            }
-        }
-        var wasser = NaechstesWasser(haus);
-        var saat = (uint)(e.Minute * 2246822519L) ^ (uint)e.Ziel.Kennung.Sum(c => c * 31);
-        var anzahl = 6 + (int)(saat % 10); // 6–15
-        // Die Helfer sind echte Passanten aus der Nähe (Wunsch des Nutzers: keine eigenen Figuren); nur wenn kaum jemand unterwegs ist, ergänzen eigene Figuren auf mindestens vier
-        var echte = PassantenFuerKette(haus, anzahl);
-        anzahl = Math.Max(Math.Max(echte.Count, anzahl), KettenMindestens);
-        // Die Kette: vom Rand des Hauses (der Seite zum Wasser) zum Wasser; reicht sie nicht, beginnt sie am Haus
-        var richtung = new Vector3(wasser.X - haus.X, 0, wasser.Z - haus.Z);
-        if (richtung.LengthSquared() < 1) richtung = Vector3.Back;
-        var weit = richtung.Length();
-        richtung /= weit;
-        var vorne = haus + richtung * (halb + 1.6f);
-        var platz = Mathf.Max(0, weit - halb - 1.6f - 1.2f);
-        var glieder = Math.Clamp((int)(platz / KettenAbstand) + 1, 2, anzahl);
-        // Reicht die Kette bei engem Stand nicht bis zum Wasser, stehen die Leute weiter auseinander (bis KettenAbstandMax)
-        var abstand = glieder > 1 ? Mathf.Clamp(platz / (glieder - 1), KettenAbstand, KettenAbstandMax) : KettenAbstand;
-        glieder = Math.Clamp(glieder, 2, anzahl);
-        var quer = new Vector3(-richtung.Z, 0, richtung.X);
-        var kette = new Vector3[glieder];
-        for (var i = 0; i < glieder; i++)
-        {
-            // vom Wasser (0) zum Haus (glieder − 1); ein leichtes Schlängeln, die Leute stehen nicht wie mit dem Lineal
-            var k = glieder - 1 - i;
-            var p = vorne + richtung * (k * abstand) + quer * (0.35f * Mathf.Sin(k * 1.7f + saat % 7));
-            kette[i] = AufFuss(p);
-        }
-        var wurzel = new Node3D { Name = "Loeschkette_" + e.Ziel.Kennung };
+        if (plan.Plaetze.Count == 0 || plan.Weg.Count == 0 || Wasserarten.Startoption("eimerkette") == "0") return null;
+        var a = new Loeschablauf(plan, daten);
+        var wurzel = new Node3D { Name = $"Loeschkette_{plan.Start}" };
         AddChild(wurzel);
-        var lk = new Loeschkette { Einschlag = e, Wurzel = wurzel, Kette = kette, Abstand = abstand };
-        // Herkunft: Knoten des Gassennetzes 25–70 m vom Haus, gestreut
-        var knoten = Enumerable.Range(0, _netz.Knoten.Count)
-            .Select(i => (I: i, D: new Vector2(_netz.Knoten[i].X - haus.X, _netz.Knoten[i].Z - haus.Z).Length()))
-            .Where(x => x.D is > 25f and < 70f).OrderBy(x => (x.I * 2654435761u) ^ saat).Take(anzahl).Select(x => x.I).ToList();
-        if (knoten.Count == 0) knoten.Add(NaechsterKnoten(haus + richtung * 30f));
-        for (var n = 0; n < anzahl; n++)
+        var spritzer = new Wasserspritzer { Name = "Schwall", Visible = false };
+        wurzel.AddChild(spritzer);
+        var weg = a.Laufweg.Select(Stadtpunkt).ToArray();
+        var k = new Loeschkette
         {
-            // die ersten bilden die Kette (vom Haus her), wer übrig ist, schüttet mit am Haus
-            var inKette = n < glieder;
-            var stelle = inKette ? kette[glieder - 1 - n] : AufFuss(vorne + quer * ((n - glieder) % 2 == 0 ? 1.4f : -1.4f) * (1 + (n - glieder) / 2) - richtung * 0.4f);
-            var schuettet = !inKette || n <= 1;
-            var blick = schuettet ? Mathf.Atan2(-richtung.X, -richtung.Z) : Mathf.Atan2(quer.X, quer.Z) + (n % 2 == 0 ? 0 : Mathf.Pi);
-            Helfer h;
-            if (n < echte.Count)
-            {
-                // ein echter Passant: er geht von dort los, wo er gerade ist (mit seiner Figur, Tracht und Nummer)
-                var p = echte[n];
-                p.Eingezogen = true;
-                var hier = new Vector3(p.Knoten.Position.X, 0, p.Knoten.Position.Z);
-                h = new Helfer { Knoten = p.Knoten, Figur = p.Figur, Passant = p, Herkunft = hier, Platz = stelle, Blick = blick, Schuettet = schuettet, Losgehen = 0.4f * n };
-                HelferPfad(h, hier, stelle);
-            }
-            else
-            {
-                var herkunft = _netz.Knoten[knoten[n % knoten.Count]];
-                var knotenFigur = new Node3D { Name = "Helfer" + n, Position = AufFuss(herkunft) };
-                wurzel.AddChild(knotenFigur);
-                var nummer = 90000 + (int)(saat % 5000) * 16 + n;
-                var figur = FigurEinsetzen(knotenFigur, AussehenAusNummer(nummer), nummer);
-                h = new Helfer { Knoten = knotenFigur, Figur = figur, Herkunft = herkunft, Platz = stelle, Blick = blick, Schuettet = schuettet, Losgehen = 0.4f * n };
-                HelferPfad(h, herkunft, stelle);
-            }
-            if (schuettet)
-            {
-                h.Spritzer = new Wasserspritzer { Name = "Spritzer", Visible = false, Position = new Vector3(0, 1.05f, 0.35f), Scale = new Vector3(1f, 1f, 2.2f) };
-                h.Knoten.AddChild(h.Spritzer);
-            }
-            // Eimer am rechten Arm auf dem Hinweg. Er gehört der Kette, auch bei geliehenen Figuren.
-            h.Trageeimer = EimerBauen(wurzel, voll: false);
-            h.Trageeimer.Visible = false;
-            h.Trageeimer.Scale = Vector3.One * 1.45f;
-            lk.Helfer.Add(h);
-        }
-        for (var i = 0; i < 2 * Math.Max(1, glieder / 2); i++)
+            Ablauf = a, Wurzel = wurzel, Leute = new Helfer[a.Anzahl], Weg = weg, Weglaenge = Gassennetz.Laenge(weg),
+            Haus = _karte?.GebaeudeMit(plan.BrandId)?.Gartenhuette is { } huette
+                ? new((float)huette.X, 0, (float)huette.Z) : new((float)e.Ziel.X, 0, (float)e.Ziel.Z),
+            Quelle = AufFuss(Stadtpunkt(plan.Quelle.Ort)),
+            Brandkennung = e.Ziel.Betrieb?.Name ?? (e.Ziel.Bewohner is { } haus ? WohnhausKennung(haus) : "blitz:" + plan.BrandId),
+            Eimer = new Eimergruppe(this, wurzel, a.Anzahl + 3 + a.Stellplaetze), Schwall = spritzer, Minute = jetzt, Phase = plan.Phase,
+            ErsterSchwall = frisch ? 0 : Math.Max(0, a.LetzterSchwall(a.Sekunden(minute)) + 1)
+        };
+        WasserstelleFinden(k);
+        // Im laufenden Spiel nur geeignete Fußgänger aus der Nähe. Nach Laden niemanden
+        // von der Straße an einen bereits besetzten Platz versetzen.
+        var frei = plan.Hilfe == null && frisch ? _passanten.Values.Where(p => !p.Eingezogen && !p.Traegt && !p.Gebeugt &&
+            p.Figur is { Probe: true, Bewegung: "Gehen" or "Stehen" or "Eilen", ProbeBettler: false } f &&
+            p.Licht is not { An: true } && IsInstanceValid(p.Knoten) && p.Knoten.IsVisibleInTree() &&
+            _probeTrachten.TryGetValue(f, out var tracht) && !tracht.Zubehoer.Contains("stab")).ToList() : new List<Passant>();
+
+        foreach (var i in a.Besetzung())
         {
-            var eimer = EimerBauen(wurzel, voll: i % 2 == 0); // gerade voll zum Haus, ungerade leer zurück
-            eimer.Visible = false;
-            lk.Eimer.Add(eimer);
+            var platz = Kettenplatz(k, i);
+            var h = HelferEinsetzen(k, i, platz, frei);
+            if (h is null) { LoeschketteEntfernen(k); return null; }
+            k.Leute[i] = h;
+            h.Blick = Flach(k.Haus - platz).Normalized();
         }
-        if (OS.GetCmdlineUserArgs().Contains("--kettenblick=1"))
+        for (int i = 0; a.Reihe > 1 && i < a.Fest; i++)
         {
-            // Startoption --kettenblick=1: die Kamera auf die Mitte zwischen Haus und Wasser stellen (zum Ansehen der Kette)
-            var mitte = (haus + kette[0]) * 0.5f;
-            KameraSetzen(mitte.X, mitte.Z, Mathf.Clamp(25f + (glieder - 1) * abstand * 0.8f, 30f, 50f));
+            var h = k.Leute[i];
+            var entlang = k.Leute[Math.Min(a.Schuetter, i + 1)].Platz - k.Leute[Math.Max(0, i - 1)].Platz;
+            h.Blick = Flach(entlang).Cross(Vector3.Up).Normalized();
+            h.Annahme = h.Platz;
+            if (i == 0) continue;
+            var geber = k.Leute[i - 1];
+            var strecke = Flach(h.Platz - geber.Platz);
+            var abstand = Mathf.Clamp((h.Hoehe + geber.Hoehe) * 0.46f, 0.80f, 1.04f);
+            h.Annahme = AufFuss(Flach(geber.Platz) + strecke.LimitLength(abstand));
         }
-        GD.Print($"[blitz] Kette: Abstand {abstand:0.0} m, erster Platz {kette[0]}, letzter {kette[^1]}, Haus {haus}, {2 * Math.Max(1, glieder / 2)} Eimer, Schütter {lk.Helfer.Count(x => x.Schuettet)}");
-        GD.Print($"[blitz] Löschkette an {e.Ziel.Kennung}: {anzahl} Leute ({echte.Count} echte Passanten), {glieder} in der Kette, Wasser {wasser} ({weit:0} m)");
-        return lk;
+        var stand = k.Leute[a.Schuetter].Platz;
+        var normal = Flach(k.Haus - stand).Normalized();
+        k.Ziel = stand + normal * (float)daten.Schuettabstand + Vector3.Up * (k.Leute[a.Schuetter].Hoehe + 0.8f);
+        var mitte = (k.Leute[0].Platz + stand) / 2;
+        var probe = Wasserarten.Startoption("eimerkette");
+        if (probe is "1" or "haus" or "wasser" || Wasserarten.Startoption("kettenblick") == "1")
+        {
+            k.Probe = new Griffprobe();
+            var fokus = probe switch { "haus" => stand, "wasser" => k.Quelle, _ => mitte };
+            KameraSetzen(fokus.X, fokus.Z, probe is "haus" or "wasser" ? 25 : Mathf.Clamp(stand.DistanceTo(mitte) * 2 + 12, 25, 50));
+        }
+        if (k.Probe != null)
+            for (int i = 1; i < a.Fest; i++)
+                GD.Print($"[abholen] {i} Platz {k.Leute[i].Platz}, Griff {k.Leute[i].Annahme}, Weg {k.Leute[i].Platz.DistanceTo(k.Leute[i].Annahme):0.00} m");
+        UmstehendeEinsetzen(k);
+        BrunnenknechtEinsetzen(k);
+        GD.Print($"[blitz] Kette {plan.BrandId}@{plan.Start} {plan.Phase}, {plan.Quelle.Art} {plan.Quelle.Kennung} {k.Quelle}, " +
+            $"Kopf {k.Leute[0].Platz}, Schütter {stand}, {a.Fest} feste Helfer + {plan.Traeger} Leergutläufer, " +
+            $"{k.Leute.Count(h => h.Passant != null)} Passanten, Nachschub alle {plan.LieferabstandSekunden:0.00} s");
+        return k;
     }
 
-    /// <summary>Die sichtbaren Passanten 12–90 m um das Haus, die nächsten zuerst (höchstens <paramref name="anzahl"/>); wer gerade in einer anderen Löschkette steht, zählt nicht.</summary>
-    private List<Passant> PassantenFuerKette(Vector3 haus, int anzahl) =>
-        _passanten.Values
-            .Where(p => !p.Eingezogen && p.Figur is not null && IsInstanceValid(p.Knoten) && p.Knoten.Visible && p.Knoten.IsInsideTree())
-            .Select(p => (P: p, D: new Vector2(p.Knoten.Position.X - haus.X, p.Knoten.Position.Z - haus.Z).Length()))
-            .Where(x => x.D is > 12f and < 90f)
-            .OrderBy(x => x.D).Take(anzahl).Select(x => x.P).ToList();
-
-    /// <summary>Der Helfer ist fertig: ein Passant geht wieder seinen Weg (die Planung der Passanten übernimmt), eine eigene Figur verschwindet.</summary>
-    private static void HelferFreigeben(Helfer h)
+    // Kurzer, freier Anschluss an eine Gasse. Keine neuen Netzknoten. Bei fehlendem
+    // Zugang über den bereits geprüften Abschnitt der Kette anlaufen.
+    private bool ZugangFrei(Vector3 von, Vector3 nach)
     {
-        if (h.Spritzer is not null && IsInstanceValid(h.Spritzer)) h.Spritzer.Visible = false;
-        if (h.Passant is { } p) p.Eingezogen = false;
-        else h.Knoten.Visible = false;
-    }
-
-    /// <summary>Der Weg über die Gassen von <paramref name="von"/> zum Platz <paramref name="nach"/>, das letzte Stück quer über den Platz.</summary>
-    private void HelferPfad(Helfer h, Vector3 von, Vector3 nach)
-    {
-        // Nur vorhandene Knoten (NaechsterKnoten, Stadtansicht.Passantenwege.cs): KnotenBei legte neue an und ließe alle Passanten ihre Wege neu suchen (Befund der Prüfung)
-        var a = NaechsterKnoten(von);
-        var b = NaechsterKnoten(nach);
-        var pfad = new List<Vector3> { von };
-        if (a >= 0 && b >= 0 && a != b) pfad.AddRange(_netz.Pfad(a, b));
-        pfad.Add(nach);
-        if (!MarktV2 && BeruehrtPlatz(pfad))
-            pfad = UeberDenPlatz(pfad, h.Passant?.Nummer ?? 0);
-        h.Pfad = pfad.Select(p => new Vector3(p.X, 0, p.Z)).ToArray();
-        h.Laenge = Gassennetz.Laenge(h.Pfad);
-        h.Strecke = 0;
-    }
-
-    /// <summary>Wasser zum Löschen: der Brunnen des nächsten Marktes oder das Ufer des nächsten Flusses bzw. Bachs, was näher ist.</summary>
-    private Vector3 NaechstesWasser(Vector3 haus)
-    {
-        var bestes = haus + new Vector3(0, 0, 30);
-        var abstand = float.MaxValue;
-        foreach (var m in _maerkte)
+        var n = Math.Max(1, (int)Math.Ceiling(Flach(nach - von).Length() / 0.3f));
+        for (int i = 1; i < n; i++)
         {
-            var d = new Vector2(m.Brunnen.X - haus.X, m.Brunnen.Z - haus.Z).Length() - m.BrunnenRadius;
-            if (d < abstand) (bestes, abstand) = (m.Brunnen, d);
+            var p = von.Lerp(nach, i / (float)n);
+            if (_begehbar?.Abstand(p.X, p.Z) < Begehbarkeit.Koerper ||
+                PlatzBei(p)?.Flaeche?.Abstand(p.X, p.Z) < Begehbarkeit.Koerper ||
+                _karte?.Gelaendeform.Wasser.IstWasser(p.X, p.Z) == true) return false;
         }
-        foreach (var g in _karte?.Wasser ?? new List<Reichsgilde.Core.Bauen.Gewaesser>())
+        return true;
+    }
+
+    private Helfer? HelferEinsetzen(Loeschkette k, int i, Vector3 platz, List<Passant> frei)
+    {
+        var a = k.Ablauf;
+        var tempo = EilenTempo;
+        var ziel = Flach(platz);
+        var frist = (float)a.Aufbau - 0.6f;
+        frist = Mathf.Max(0.1f, frist - (float)a.Vorlauf);
+        var budget = Math.Clamp(tempo * frist, 1, 90);
+        // Ankunftszeit über freie Verbindung oder Gassen vergleichen. Begrenzte
+        // Kandidatenzahl, kein Pfadbau im Bildertakt.
+        Passant? p = null;
+        Vector3[]? zugang = null;
+        var beste = budget;
+        foreach (var (person, abstand) in frei.Select(p => (P: p, D: Flach(p.Knoten.Position).DistanceTo(ziel)))
+            .Where(x => x.D >= 12 && x.D <= budget).OrderBy(x => x.D).ThenBy(x => x.P.Nummer).Take(4))
         {
-            if (!g.IstLinie || g.Linie is not { Count: >= 2 } linie) continue;
-            for (var i = 0; i + 1 < linie.Count; i++)
+            if (abstand > beste) break;
+            var von = Flach(person.Knoten.Position);
+            if (ZugangFrei(von, ziel))
             {
-                var (ax, az, bx, bz) = ((float)linie[i][0], (float)linie[i][1], (float)linie[i + 1][0], (float)linie[i + 1][1]);
-                var ab = new Vector2(bx - ax, bz - az);
-                var t = ab.LengthSquared() > 0 ? Mathf.Clamp(new Vector2(haus.X - ax, haus.Z - az).Dot(ab) / ab.LengthSquared(), 0, 1) : 0;
-                var p = new Vector2(ax, az) + ab * t;
-                var breite = linie[i].Length > 2 ? (float)linie[i][2] : g.Breite > 0 ? (float)g.Breite : 8f;
-                var zumHaus = new Vector2(haus.X, haus.Z) - p;
-                var d = zumHaus.Length() - breite / 2;
-                if (d >= abstand || zumHaus.LengthSquared() < 1e-4f) continue;
-                var ufer = p + zumHaus.Normalized() * (breite / 2 + 1f);
-                (bestes, abstand) = (new Vector3(ufer.X, 0, ufer.Y), d);
+                p = person;
+                zugang = [von, ziel];
+                break;
             }
+            if (_netz.Knoten.Count == 0) continue;
+            var start = NaechsterKnoten(von);
+            var ende = NaechsterKnoten(ziel);
+            if (start < 0 || ende < 0) continue;
+            var gassen = _netz.Pfad(start, ende);
+            if (gassen.Length == 0) continue;
+            Vector3[] weg = [von, .. gassen, ziel];
+            var umweg = Gassennetz.Laenge(weg);
+            if (umweg >= beste || !ZugangFrei(von, gassen[0]) || !ZugangFrei(gassen[^1], ziel)) continue;
+            (p, zugang, beste) = (person, weg, umweg);
         }
-        return bestes;
+        Node3D knoten;
+        Figur? figur;
+        Vector3[] pfad;
+        if (p != null)
+        {
+            frei.Remove(p);
+            p.Eingezogen = true;
+            knoten = p.Knoten;
+            figur = p.Figur;
+            pfad = zugang!;
+        }
+        else
+        {
+            knoten = new Node3D { Name = $"Helfer_{i}" };
+            k.Wurzel.AddChild(knoten);
+            var volk = (i % 9) switch { 2 => Volk.Zwerg, 4 => Volk.Elb, 6 => Volk.Halbling, _ => Volk.Mensch };
+            var rezept = HelferRezept(a.Plan, i) ?? FigurenBaukasten.Statist($"Kette:{a.Plan.BrandId}:{a.Plan.Start}:{i}", volk, i % 3 == 1);
+            figur = BaukastenProbeEinsetzen(knoten, rezept, innen: false);
+            _probeErbgut.Remove((rezept.Volk, rezept.Nummer));
+            pfad = a.Plan.Hilfe is { } hilfe ? ZugangZumPlatz(hilfe.Helfer[i], ziel) : Anmarsch(k, i, ziel, budget);
+        }
+        if (figur is null) return null;
+        // Auch beim Zurückzoomen von 50 auf genau 25 den Fingergriff zeigen.
+        if (figur.Finger is { } finger) finger.AnKette = true;
+        // Aus einer gemeinsamen Tür in einem flachen Bogen auf den eigenen Platz
+        // zulaufen. Nur über freie Teilstücke und innerhalb der Ankunftsfrist.
+        if (pfad.Length == 2 && a.Plan.Hilfe != null && pfad[0].DistanceTo(ziel) > 3)
+        {
+            var quer = (ziel - pfad[0]).Normalized().Cross(Vector3.Up);
+            var mitte = pfad[0].Lerp(ziel, 0.55f) + quer * ((i % 3 - 1) * 0.72f);
+            if (i % 3 != 1 && StandFrei(mitte) && ZugangFrei(pfad[0], mitte) && ZugangFrei(mitte, ziel))
+                pfad = [pfad[0], mitte, ziel];
+        }
+        var laenge = Gassennetz.Laenge(pfad);
+        var ruf = a.Plan.Hilfe?.Helfer[i];
+        float los;
+        if (ruf != null)
+        {
+            los = (float)ruf.Abmarsch;
+            if (laenge > 0 && ruf.Ankunft > ruf.Abmarsch)
+                tempo = laenge / (float)(ruf.Ankunft - ruf.Abmarsch);
+        }
+        else
+        {
+            var spaetestens = Mathf.Max(0, frist - laenge / tempo);
+            los = i <= a.Schuetter && a.Schuetter - i < 3 ? 0 : spaetestens * ((i * 13 + 5) % 29 / 29f);
+        }
+        // Mancher bricht verspätet auf. Auch der Nachzügler muss vor dem
+        // ersten Griff bereits stehen. Seine Laufgeschwindigkeit bleibt gleich.
+        if (i > 0 && i < a.Schuetter && tempo > 0)
+        {
+            var luft = (float)(a.Aufbau + a.Uebernahme(i, 0)) - los - laenge / tempo - 0.65f;
+            var z = Streuung(i + 73, a.Plan.Start) % 100;
+            los += Mathf.Clamp(luft, 0, 6) * (z < 38 ? 0.45f + z / 70f : 0);
+        }
+        return new Helfer
+        {
+            Knoten = knoten, Figur = figur, Platz = platz, Anmarsch = pfad, Passant = p,
+            Laenge = laenge, Tempo = tempo, Hoehe = Mathf.Clamp(figur.Kniehoehe * 2.25f, 0.76f, 1.36f),
+            Neigung = Streuung(i + 1, a.Plan.Start), Los = los
+        };
     }
 
-    /// <summary>Jedes Bild: Leute laufen herbei, reichen Eimer, schütten; nach dem Feuer zurück und fort.</summary>
-    private void LoeschketteAktualisieren(Loeschkette lk, double minuteGenau, double delta)
+    private Vector3[] Anmarsch(Loeschkette k, int i, Vector3 ziel, float budget)
     {
-        if (lk.Fertig || !IsInstanceValid(lk.Wurzel)) return;
-        var echt = _simulation is { Takt.IstPausiert: false, Ratssitzung: null } ? (float)delta : 0f; // in der Pause und während der Ratssitzung steht alles
-        var tempo = (float)Math.Clamp(_simulation?.Takt.Tempo ?? 1, 0.5, 4);
-        var sekunden = echt * tempo; // im schnellen Spiel laufen und reichen sie schneller, sonst wären sie erst da, wenn es aus ist
-        lk.Zeit += sekunden;
-        var brennt = minuteGenau < lk.Einschlag.BrandEnde;
-        var alleFort = true;
-        foreach (var h in lk.Helfer)
+        var a = k.Ablauf;
+        var knoten = _netz.Knoten.Where(p => Flach(p - ziel).Length() is > 3 and < 90 && Flach(p - ziel).Length() <= budget)
+            .OrderBy(p => Mathf.Abs(Flach(p - ziel).Length() - budget * 0.7f)).Take(12)
+            .Where(p => ZugangFrei(p, ziel)).Take(4).ToArray();
+        if (knoten.Length > 0) return [Flach(knoten[i % knoten.Length]), ziel];
+        for (int j = 0; j < 20; j++)
         {
-            // Einwohner können während eines langen Brandes wegziehen.
-            if (!IsInstanceValid(h.Knoten))
+            var v = new Vector3(0, 0, budget * (0.85f - j * 0.04f)).Rotated(Vector3.Up, (i + j) * 2.4f);
+            if (ZugangFrei(ziel + v, ziel)) return [ziel + v, ziel];
+        }
+        var nachbar = i > 0 && i < a.Fest ? i - 1 : a.Schuetter;
+        return [Stadtpunkt(a.Platz(nachbar)), ziel];
+    }
+
+    private void LoeschketteAktualisieren(Loeschkette k, double minute)
+    {
+        var a = k.Ablauf;
+        var t = a.Sekunden(minute);
+        var dt = double.IsNaN(k.LetzteZeit) ? 0 : Math.Max(0, t - k.LetzteZeit);
+        k.LetzteZeit = t;
+        k.Fern = Loeschablauf.Fern(_kamera.Size, _ego != null);
+        k.Eimer.Beginn(k.Fern);
+        k.Winde = k.Knecht != null && k.Brunnen is { } b && IsInstanceValid(b)
+            ? new Brunnenlage(GlobalTransform.AffineInverse() * b.GlobalTransform) : null;
+        var abbau = k.Phase == Loeschphase.Abbau;
+        for (int i = 0; i < k.Leute.Length; i++)
+        {
+            var h = k.Leute[i];
+            if (h == k.Knecht) continue;
+            if (h.Nebenrolle is { } rolle)
             {
-                if (h.Trageeimer is { } eimerFort) eimerFort.Visible = false;
-                h.Stand = 3;
+                if (IsInstanceValid(h.Knoten) && !h.Knoten.IsQueuedForDeletion()) NebenfigurStellen(k, h, rolle, t, dt);
+                else h.Greift = false;
                 continue;
             }
-            if (!brennt && h.Stand < 2)
+            if (!IsInstanceValid(h.Knoten) || h.Knoten.IsQueuedForDeletion())
             {
-                h.Stand = 2; // das Feuer ist aus: zurück, wo sie herkam
-                HelferPfad(h, h.Knoten.Position, h.Herkunft);
+                // Ein weggezogener Einwohner lässt keine Lücke zwischen zwei Händen zurück.
+                var ersatz = HelferEinsetzen(k, i, h.Platz, new());
+                if (ersatz == null) continue;
+                ersatz.Blick = h.Blick;
+                ersatz.Annahme = h.Annahme;
+                k.Leute[i] = h = ersatz;
             }
-            if (h.Stand == 3) continue;
-            if (h.Trageeimer is { } getragen && h.Stand != 0) getragen.Visible = false;
-            alleFort = false;
-            if (h.Passant is not null && h.Figur is { } pf)
+            h.Links = h.Rechts = null;
+            h.Greift = false;
+            h.Eimer.Erste = h.Eimer.Zweite = null;
+            h.Eimer.Fest = 0;
+            h.Pose = a.AmPlatz(i, t);
+            h.AmOrt = true;
+            var zeit = t + a.Aufbau - h.Los;
+            h.Lauftempo = EilenTempo;
+            h.Stand = h.Kopfwendung = h.Blickkontakt = h.Anbieten = 0;
+            if (a.Plan.Hilfe != null)
             {
-                // Die Planung der Passanten überspringt den Helfer, also auch ihre Sichtbarkeit: die Figur zeigen (gebackene Probefiguren zeichnet das MultiMesh)
-                var zeigen = !(pf.Probe && _probeVat && !pf.ProbeNah);
-                if (pf.Modell.Visible != zeigen) pf.Modell.Visible = zeigen;
-            }
-            if (h.Spritzer is { } spritzer) spritzer.Visible = h.Stand == 1 && brennt;
-            if (h.Stand == 1)
-            {
-                if (h.Figur is { } f)
+                h.Knoten.Visible = zeit >= 0;
+                if (!h.Knoten.Visible)
                 {
-                    BewegungSetzen(f, h.Schuettet || EimerNahe(lk, h.Platz) ? "Buecken" : "Stehen", 1.4f * tempo);
-                    FigurImBildBewegen(f, h.Knoten.Position, echt);
+                    h.AmOrt = false;
+                    h.Pose = default;
+                    continue;
                 }
-                continue;
             }
-            if (h.Stand == 0 && lk.Zeit < h.Losgehen) continue;
-            // laufen: eilig hin, gemächlich zurück
-            var eilig = h.Stand == 0;
-            h.Strecke += sekunden * (eilig ? EilenTempo : GehenTempo);
-            var anteil = h.Laenge > 0 ? Mathf.Min(1, h.Strecke / h.Laenge) : 1;
-            var hier = Gassennetz.PunktAuf(h.Pfad, anteil, h.Laenge);
-            var weiter = Gassennetz.PunktAuf(h.Pfad, Mathf.Min(1, anteil + 0.4f / Mathf.Max(h.Laenge, 0.4f)), h.Laenge);
-            var r = weiter - hier;
-            if (r.LengthSquared() > 1e-6f) h.Knoten.Rotation = new Vector3(0, Mathf.Atan2(r.X, r.Z), 0);
-            h.Knoten.Position = AufFuss(hier);
-            if (eilig && anteil < 1 && h.Trageeimer is { } eimer)
+            var aufbruch = a.Ende + (i == a.Schuetter ? 0.8 * a.Schritt : 0.18 + i % 6 * 0.09);
+            var fertig = abbau && t >= aufbruch;
+            if (fertig)
             {
-                eimer.Visible = true;
-                eimer.Position = h.Knoten.Position + h.Knoten.Basis * new Vector3(0.43f, 0.51f, 0.1f * Mathf.Sin(h.Strecke * 4f));
+                if (!h.Fort)
+                {
+                    // Auch direkt nach Laden in der Glut vom letzten Arbeitsort losgehen.
+                    if (i >= a.Fest) TraegerStellen(k, i, h, a.Ende);
+                    else Stellen(h, h.Platz, h.Blick);
+                    h.Rueckstart = h.Knoten.Position;
+                    h.Fort = true;
+                }
+                var u = (float)Math.Clamp((t - aufbruch) / a.Abbau, 0, 1);
+                var zurQuelle = i >= a.Fest && k.Weglaenge > 0.01f && Flach(h.Rueckstart - k.Quelle).Length() > 0.5f;
+                var pfad = zurQuelle ? k.Weg : h.Anmarsch;
+                var laenge = zurQuelle ? k.Weglaenge : h.Laenge;
+                var von = zurQuelle ? h.Traegermeter : h.Laenge;
+                var meter = von - u * (float)a.Abbau * GehenTempo;
+                var ort = Gassennetz.PunktAuf(pfad, meter / Mathf.Max(0.01f, laenge), laenge);
+                var weiter = Gassennetz.PunktAuf(pfad, (meter - 0.3f) / Mathf.Max(0.01f, laenge), laenge);
+                Stellen(h, ort, weiter - ort);
+                h.AmOrt = false;
+                h.Pose = default;
             }
-            if (h.Figur is { } figur)
+            else if (!abbau && h.Laenge > 0 && zeit * h.Tempo < h.Laenge)
             {
-                BewegungSetzen(figur, eilig ? "Eilen" : "Gehen", tempo / figur.Beinfaktor); // Schritt passend zum Tempo (wie die Streife)
-                FigurImBildBewegen(figur, h.Knoten.Position, echt);
+                // Den letzten halben Schritt abbremsen. Die Fläche unter der
+                // Geschwindigkeitskurve bleibt genau die Länge des Anmarschs.
+                var dauer = h.Laenge / h.Tempo;
+                var bremse = Mathf.Min(0.32f, dauer * 0.3f);
+                var rest = Mathf.Min(dauer, dauer - (float)zeit);
+                var spitze = h.Laenge / (dauer - bremse / 2);
+                h.Lauftempo = spitze * Mathf.Min(1, rest / bremse);
+                var u = rest < bremse ? 1 - rest * h.Lauftempo / (2 * h.Laenge) :
+                    Mathf.Max(0, (float)zeit * spitze / h.Laenge);
+                var ort = Gassennetz.PunktAuf(h.Anmarsch, u, h.Laenge);
+                var weiter = Gassennetz.PunktAuf(h.Anmarsch, u + 0.3f / h.Laenge, h.Laenge);
+                Stellen(h, ort, weiter - ort);
+                h.AmOrt = false;
+                h.Pose = default;
             }
-            if (anteil < 1) continue;
-            if (h.Stand == 0)
+            else if (i >= a.Fest) TraegerStellen(k, i, h, t);
+            else
             {
-                h.Stand = 1;
-                if (h.Trageeimer is { } abgegeben) abgegeben.Visible = false;
-                h.Knoten.Position = h.Platz;
-                h.Knoten.Rotation = new Vector3(0, h.Blick, 0);
+                Stellen(h, h.Platz, h.Blick);
+                h.Stand = Mathf.SmoothStep(0, 0.25f, (float)zeit - h.Laenge / h.Tempo);
+            }
+        }
+        // Vom Haus her auswerten. Der Geber sieht die aktuelle Position des
+        // nächsten Helfers, auch wenn dieser erst einen Schritt herankommt.
+        for (int i = a.Schuetter; i >= 0; i--)
+        {
+            var h = k.Leute[i];
+            if (h.AmOrt && IsInstanceValid(h.Knoten)) Kettenbewegung(k, h, i, t);
+        }
+        var wurf = EimerVorbereiten(k, t);
+        if (k.Knecht is { } knecht) Kurbeln(k, knecht, t);
+        var aktiv = false;
+        var stadt = GlobalTransform.AffineInverse();
+        foreach (var h in k.Leute)
+        {
+            if (!IsInstanceValid(h.Knoten) || !h.Knoten.Visible || !ImBild(h.Knoten.Position, 2)) continue;
+            var f = h.Figur;
+            var vat = k.Fern && _kamera.Size >= 100 && _probeVat && ProbeArtGebacken(f.ProbeArt);
+            f.ProbeNah = !vat;
+            if (f.Modell.Visible == vat) f.Modell.Visible = !vat;
+            var halt = vat && h.AmOrt && h.Pose.Art is Reichen or Schuetten or Fuellen;
+            var gang = halt ? "Tragen" : h.Gang ?? (h.Fort ? "Gehen" : !h.AmOrt && t + a.Aufbau <= h.Los ? "Stehen" :
+                !h.AmOrt ? h.Pose.MitEimer ? "Tragen" : "Eilen" :
+                h.Pose.Art is Hinweg or Rueckweg ? "Eilen" : "Stehen");
+            var sk = vat ? null : f.Finger?.Skelett;
+            if (sk != null && f.Bewegung != gang && h.LetzterBlick.HasValue)
+            {
+                h.Vorpose = new Transform3D[sk.GetBoneCount()];
+                for (int j = 0; j < h.Vorpose.Length; j++) h.Vorpose[j] = sk.GetBonePose(j);
+                h.Wechsel = t;
+            }
+            var takt = gang == "Eilen" ? h.Lauftempo / EilenTempo : 1;
+            BewegungSetzen(f, gang, takt / f.Beinfaktor);
+            if (f.Werkzeuge.TryGetValue("Last", out var last) && last.Visible) last.Visible = false;
+            // In der VAT eine Haltepose aus dem gebackenen Tragegang ohne Kiste.
+            // Die Drehung zum Griff folgt weiter der Übergabe, die Füße stehen.
+            if (halt) f.Phase = f.Dauer * 0.25;
+            FigurBewegen(f, halt ? 0 : dt);
+            var gewicht = Mathf.Max(h.Links?.Gewicht ?? 0, h.Rechts?.Gewicht ?? 0);
+            if (h.Nebenrolle == null && h.AmOrt && h.Pose.Art is not (Rueckweg or Hinweg) && (h.Rechts ?? h.Links) is { } ziel)
+            {
+                var richtung = Flach(ziel.Haltung.Griff - h.Knoten.Position);
+                if (richtung.LengthSquared() > 0.0001f)
+                {
+                    // Die feste Reihe dreht sich bereits mit beiden Füßen.
+                    if (h.Stand == 0 || a.Reihe == 1)
+                        h.Knoten.Basis = h.Knoten.Basis.Slerp(Blickbasis(richtung),
+                            gewicht * (halt || h.Stand == 0 ? 0.86f : 0.34f));
+                }
+            }
+            if (h.Stand == 0 && h.Nebenrolle?.Schwall == null && h.LetzterBlick is { } alt)
+                h.Knoten.Basis = alt.Slerp(h.Knoten.Basis, 1 - Mathf.Exp(-15 * (float)dt));
+            h.LetzterBlick = h.Knoten.Basis;
+            if (sk != null)
+            {
+                if (h.Nebenrolle is { Schwall: null } gaffer && gang == "Stehen")
+                    Gaffen(h, sk, gaffer, (float)t);
+                else if (h != k.Knecht && h.AmOrt && h.Pose.Art == Warten && gewicht < 1)
+                    Wartehaltung(h, sk, (float)t, (1 - gewicht) * (1 - h.Aufmerksamkeit));
+                // Während der Annahme die freien Unterarme vor dem Gürtel
+                // halten. Der jeweilige Griff übernimmt danach stufenlos.
+                if (k.Winde != null && h.AmOrt)
+                {
+                    if (h == k.Leute[0]) ArmeBereit(h, sk, 1);
+                    // Schon vor der tiefen Beuge den Greifarm an der Schürze
+                    // vorbeiführen. Am Bügel übernimmt die Griffpose vollständig.
+                    else if (h.Rechts is { AmSockel: true } hand)
+                        Kettengelenk(h, sk, "RightUpperArm", new Vector3(1, 0, 0.45f), -0.83f,
+                            Mathf.SmoothStep(0, 0.28f, hand.Gewicht));
+                    // Beim Loslassen in eine Haltung neben dem Rock überblenden.
+                    // Bis zum Abtritt am Sockel bleiben die Hände frei vom Saum.
+                    else if (h != k.Knecht && h.Nebenrolle == null && h.Stand > 0 &&
+                        h.Pose.Art is AmWasser or Hinweg)
+                        ArmeBereit(h, sk, h.Stand);
+                }
+                if (h.Stand > 0)
+                {
+                    h.Knie ??= new Kettenknie(sk);
+                    h.Knie.StandMerken(h, stadt * sk.GlobalTransform);
+                }
+                if (h.Vorpose is { } altpose)
+                {
+                    var anteil = Mathf.SmoothStep(0, 0.22f, (float)(t - h.Wechsel));
+                    if (anteil >= 1) h.Vorpose = null;
+                    else for (int j = 0; j < altpose.Length; j++)
+                        sk.SetBonePose(j, altpose[j].InterpolateWith(sk.GetBonePose(j), anteil));
+                }
+                if (f.Stoff is { NurKleid: false } && f.KiKlip == "Eilen")
+                    (h.Knie ??= new Kettenknie(sk)).Laufsaum(stadt * sk.GlobalTransform, h.Knoten.Basis);
+                if (h.Stand > 0)
+                    h.Knie!.Stellen(h, stadt * sk.GlobalTransform, k.Probe);
+            }
+            h.Greift = sk != null && gewicht > 0;
+            aktiv |= h.Greift;
+        }
+        var start = k.Griffzeiten != null ? Stopwatch.GetTimestamp() : 0;
+        if (aktiv)
+        {
+            foreach (var h in k.Leute)
+                if (h.Greift) Kettengriff(h, stadt, k.Probe);
+            foreach (var h in k.Leute)
+                if (h.Eimer.Erste != null) h.Eimer.Anpassen(k);
+        }
+        k.Griffzeiten?.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        foreach (var h in k.Leute)
+            if (h.Pose.MitEimer && IsInstanceValid(h.Knoten)) h.Eimer.Zeichnen(k);
+        SchwallZeigen(k, t, wurf.Richtung, wurf.Heiss);
+        foreach (var h in k.Leute)
+            if (h.Nebenrolle is { Schwall: { } strahl } lauf)
+                Einzelwurf(k, h, lauf, strahl, wurf.Heiss);
+        k.Probe?.Melden(a.Plan.BrandId, t);
+        k.Eimer.Ende();
+    }
+
+    // Die Füße setzen nacheinander auf. Zwischen zwei Schritten bleibt eine
+    // Sohle am Boden. Alle Ziele folgen der Spielzeit, auch nach einem Zeitsprung.
+    private void Kettenbewegung(Loeschkette k, Helfer h, int i, double t)
+    {
+        var a = k.Ablauf;
+        if (a.Reihe == 1)
+        {
+            h.FussLinks = h.FussRechts = new(Blickbasis(h.Blick), h.Platz);
+            return;
+        }
+        var nr = a.LetzterGriff(i, t);
+        if (nr < 0 || t >= a.Uebernahme(i, nr) + a.Griffdauer(i, nr) + 0.8) nr++;
+        var an = a.Uebernahme(i, nr);
+        var dauer = a.Griffdauer(i, nr);
+        var ab = an + dauer;
+        var weg = h.Platz.DistanceTo(h.Annahme);
+        var zeit = a.Abholen(i, nr, weg);
+        var von = i == 0 ? k.Rand : k.Leute[i - 1].Platz;
+        var zu = i == a.Schuetter ? k.Ziel : k.Leute[i + 1].Platz;
+        float Winkel(Vector3 p) => h.Blick.SignedAngleTo(Flach(p - h.Platz).Normalized(), Vector3.Up);
+        var holen = Winkel(von);
+        var geben = Winkel(zu);
+        var kopf = 0f;
+        var seitenstand = 0f;
+        var sucht = false;
+        var warten = holen * (0.45f + 0.47f * h.Schwung);
+        var leer = i == a.Schuetter && a.Plan.Traeger > 0;
+        var aktiv = nr >= 0 && a.Schwall(nr) < a.Ende;
+        var phase = 0f;
+        int schritte = 2;
+        float Anteil(double beginn, double ende) => Mathf.Clamp((float)((t - beginn) / (ende - beginn)), 0, 1);
+        Vector3 start = h.Platz, ziel = h.Platz;
+        float links = warten, rechts = warten;
+        if (aktiv && t >= zeit.Los)
+        {
+            if (t <= zeit.Wenden)
+            {
+                phase = Anteil(zeit.Los, zeit.Dort);
+                rechts = holen;
+                ziel = h.Annahme;
+                if (weg > 0.72f) schritte = 3;
+            }
+            else if (t <= ab)
+            {
+                var fuellen = i == 0;
+                var werfen = i == a.Schuetter;
+                start = h.Annahme;
+                links = holen;
+                rechts = geben;
+                schritte = 3;
+                if (werfen)
+                    phase = Anteil(zeit.Wenden, an + 0.53 * dauer);
+                else
+                {
+                    var nach = k.Leute[i + 1];
+                    var u = Anteil(fuellen ? an + (k.Knecht == null ? 0.665 : 0.55) * dauer : zeit.Wenden, ab);
+                    var bereit = nach.AmOrt && IsInstanceValid(nach.Knoten) && nach.Knoten.Visible;
+                    // Zunächst mit dem Eimer aus der Annahme zurücktreten.
+                    // Die Seitwärtsstellung kennt nur die Seite der Reihe.
+                    var loesen = Mathf.SmoothStep(0, 0.43f, u);
+                    var seite = Mathf.Sign(Mathf.AngleDifference(holen, geben));
+                    seitenstand = holen + seite * 1.48f;
+                    var ort = start.Lerp(h.Platz, 0.5f * loesen);
+                    var bogen = seite * Mathf.Pi;
+                    if (bereit)
+                    {
+                        var richtung = Flach(nach.Knoten.Position - ort);
+                        var winkel = h.Blick.SignedAngleTo(richtung.Normalized(), Vector3.Up);
+                        bogen = Mathf.AngleDifference(holen, winkel);
+                        if (Mathf.Abs(bogen) > 2.85f && bogen * seite < 0) bogen += seite * Mathf.Tau;
+                    }
+                    var blick = Loeschablauf.Suchblick.Bei(u, bogen, Streuung(i + 53, a.Plan.Start + nr * 7919L));
+                    var wenden = bereit ? (float)blick.Wende : 0;
+                    schritte = 4;
+                    phase = 0.5f * (loesen + wenden);
+                    rechts = holen + Mathf.AngleDifference(holen, geben);
+                    sucht = true;
+                    kopf = holen + (float)blick.Blick;
+                    h.Blickkontakt = bereit ? (float)blick.Kontakt : 0;
+                    if (h.Blickkontakt > 0)
+                    {
+                        // Der Nehmer hebt den Blick vom Bügel zum Geber.
+                        nach.Blickkontakt = h.Blickkontakt;
+                        nach.Aufmerksamkeit = Mathf.Max(nach.Aufmerksamkeit, h.Blickkontakt);
+                    }
+                    h.Anbieten = Mathf.SmoothStep(0.06f, 0.96f, wenden);
+                }
+                if (leer && t > an + 0.73 * dauer)
+                {
+                    links = geben;
+                    rechts = Winkel(k.Leute[a.Fest].Platz);
+                    phase = Anteil(an + 0.73 * dauer, an + 0.94 * dauer);
+                    schritte = 2;
+                }
             }
             else
             {
-                h.Stand = 3;
-                HelferFreigeben(h);
+                phase = Anteil(ab + 0.18, ab + 0.75);
+                links = leer ? Winkel(k.Leute[a.Fest].Platz) : geben;
+                schritte = 3;
             }
         }
-        EimerBewegen(lk, brennt);
-        if (!alleFort) return;
-        LoeschketteEntfernen(lk);
+        h.Aufmerksamkeit = aktiv ? Anteil(zeit.Los, zeit.Dort) * (1 - Anteil(ab + 0.15, ab + 0.75)) : 0;
+        Transform3D Stand(float x)
+        {
+            var u = Mathf.SmoothStep(0, 1, x);
+            var winkel = Mathf.LerpAngle(links, rechts, u);
+            if (sucht)
+                winkel = x <= 0.5f ? Mathf.Lerp(links, seitenstand, Mathf.SmoothStep(0, 0.5f, x)) :
+                    Mathf.Lerp(seitenstand, rechts, Mathf.SmoothStep(0.5f, 1, x));
+            return new(Blickbasis(h.Blick.Rotated(Vector3.Up, winkel)), start.Lerp(ziel, u));
+        }
+        var stand = Stand(phase);
+        if (sucht)
+        {
+            var blickziel = h.Blick.Rotated(Vector3.Up, kopf);
+            if (h.Blickkontakt > 0)
+                blickziel = blickziel.Lerp(Flach(k.Leute[i + 1].Knoten.Position - stand.Origin).Normalized(), h.Blickkontakt);
+            h.Kopfwendung = Mathf.Clamp(stand.Basis.Z.SignedAngleTo(blickziel, Vector3.Up), -1.65f, 1.65f);
+        }
+        Stellen(h, stand.Origin, stand.Basis.Z);
+        h.FussLinks = Kettenschritt(Stand, phase, schritte, h.Schritt ? 1 : 0);
+        h.FussRechts = Kettenschritt(Stand, phase, schritte, h.Schritt ? 0 : 1);
     }
 
-    /// <summary>
-    /// Die Eimer wandern gleichmäßig verteilt vom Wasser zum Haus, je Stück zwischen zwei Leuten in einem kleinen Bogen (von Hand zu Hand); vorn
-    /// werden sie geleert; die leeren wandern auf der anderen Seite der Reihe zurück zum Wasser. Erst, wenn die Kette steht.
-    /// </summary>
-    private void EimerBewegen(Loeschkette lk, bool brennt)
+    private static Transform3D Kettenschritt(Func<float, Transform3D> stand, float phase, int schritte, int seite)
     {
-        var steht = brennt && lk.Helfer.Count(h => h.Stand == 1) >= Math.Max(2, Math.Min(lk.Kette.Length, lk.Helfer.Count) * 2 / 3); // die Eimer wandern, sobald zwei Drittel der Kette stehen (Nachzügler stören nicht)
-        var n = lk.Kette.Length;
-        for (var i = 0; i < lk.Eimer.Count; i++)
+        var schritt = phase * schritte;
+        var nr = 2 * Mathf.FloorToInt((schritt - seite) / 2) + seite;
+        var alt = stand(nr <= 1 ? 0 : nr >= schritte ? 1 : (nr - 0.5f) / schritte);
+        var neu = stand(nr < 0 ? 0 : nr + 2 >= schritte ? 1 : (nr + 1.5f) / schritte);
+        var u = Mathf.Clamp(schritt - nr, 0, 1);
+        var fuss = alt.InterpolateWith(neu, Mathf.SmoothStep(0, 1, u));
+        fuss.Origin.Y += 0.085f * Mathf.Sin(Mathf.Pi * u);
+        return fuss;
+    }
+
+    // Auf dem Standclip, in der Zeit der Kette. Die Streuung gehört nur
+    // zur Ansicht. Bei nahendem Bügel übernimmt stufenlos das Handziel.
+    private static void Wartehaltung(Helfer h, Skeleton3D sk, float t, float gewicht)
+    {
+        var phase = t * (0.90f + (h.Neigung % 17) * 0.015f) + (h.Neigung % 127) * 0.17f;
+        void Drehen(string name, Vector3 achse, float winkel) => Kettengelenk(h, sk, name, achse, winkel, gewicht);
+        switch (h.Neigung % 3)
         {
-            var eimer = lk.Eimer[i];
-            if (!steht || n < 2) { eimer.Visible = false; continue; }
-            var weg = (n - 1) * lk.Abstand;
-            var zurueck = i % 2 == 1; // leer vom Haus zum Wasser, etwas versetzt auf der anderen Seite der Reihe
-            var s = (lk.Zeit * EimerTempo + (i / 2) * weg / Math.Max(1, lk.Eimer.Count / 2)) % weg;
-            if (zurueck) s = weg - s;
-            var stueck = Mathf.Clamp((int)(s / lk.Abstand), 0, n - 2);
-            var t = Mathf.Clamp(s / lk.Abstand - stueck, 0, 1);
-            var p = lk.Kette[stueck].Lerp(lk.Kette[stueck + 1], t);
-            var laengs = lk.Kette[stueck + 1] - lk.Kette[stueck];
-            var quer = new Vector3(-laengs.Z, 0, laengs.X).Normalized() * (zurueck ? -0.3f : 0.3f);
-            eimer.Position = p + quer + new Vector3(0, 0.85f + 0.3f * Mathf.Sin(t * Mathf.Pi), 0); // auf Brusthöhe, von Hand zu Hand im Bogen
-            eimer.Scale = Vector3.One * 2.3f;      // deutlich sichtbar (F2, Nutzer 09.12.2026: bei Zoom 25–30 war er mit 1,7 noch kaum zu sehen; ein Eimer von 0,3 m ist ein Fleck)
-            eimer.Rotation = new Vector3(0, Mathf.Atan2(laengs.X, laengs.Z), 0);
-            eimer.Visible = true;
+            case 0: // Unruhig vorwippen und die Arme anziehen.
+                var puls = 0.5f + 0.5f * Mathf.Sin(phase * 7.5f);
+                Drehen("Spine", Vector3.Right, 0.09f + puls * 0.10f);
+                Drehen("RightLowerArm", Vector3.Right, -0.22f - puls * 0.24f);
+                Drehen("LeftLowerArm", Vector3.Right, -0.35f + puls * 0.17f);
+                break;
+            case 1: // Nach rechts zum ankommenden Eimer blicken.
+                var schauen = 0.52f + 0.45f * Mathf.Sin(phase * 2.6f);
+                Drehen("Spine", Vector3.Up, -0.30f * schauen);
+                Drehen("Head", Vector3.Up, -0.62f * schauen);
+                Drehen("Head", Vector3.Right, 0.16f * schauen);
+                break;
+            default: // Gewicht auf die andere Seite, beide Hände bereit.
+                Drehen("Spine", Vector3.Back, 0.12f * Mathf.Sin(phase * 2.1f));
+                Drehen("LeftLowerArm", Vector3.Right, -0.95f);
+                Drehen("RightLowerArm", Vector3.Right, -0.95f);
+                break;
         }
     }
 
-    /// <summary>Ist gerade ein Eimer bei diesem Platz (dann bückt sich die Figur und reicht ihn weiter)?</summary>
-    private static bool EimerNahe(Loeschkette lk, Vector3 platz) =>
-        lk.Eimer.Any(e => e.Visible && new Vector2(e.Position.X - platz.X, e.Position.Z - platz.Z).LengthSquared() < 0.45f * 0.45f);
-
-    private void LoeschketteEntfernen(Loeschkette lk)
+    private static void Kettengelenk(Helfer h, Skeleton3D sk, string name, Vector3 achse, float winkel, float gewicht)
     {
-        if (lk.Fertig) return;
-        lk.Fertig = true;
-        foreach (var h in lk.Helfer.Where(h => h.Stand != 3)) HelferFreigeben(h); // Passanten gehen wieder ihren Weg (ihre Knoten hängen nicht an der Kette)
-        if (IsInstanceValid(lk.Wurzel)) lk.Wurzel.QueueFree();
-        GD.Print($"[blitz] Löschkette an {lk.Einschlag.Ziel.Kennung} aufgelöst");
+        var j = sk.FindBone(name);
+        if (j < 0) return;
+        // Die Achsen der Unterarme sind je Rig und Seite unterschiedlich.
+        // Im Blickrahmen der Figur beugen beide Hände nach vorn.
+        var eltern = (sk.GlobalBasis * sk.GetBoneGlobalPose(sk.GetBoneParent(j)).Basis).Orthonormalized();
+        var lokal = eltern.Inverse() * (h.Knoten.GlobalBasis * achse).Normalized();
+        sk.SetBonePoseRotation(j, (new Quaternion(lokal.Normalized(), winkel * gewicht) *
+            sk.GetBonePoseRotation(j)).Normalized());
+    }
+
+    private static void ArmeBereit(Helfer h, Skeleton3D sk, float gewicht)
+    {
+        var beugen = Mathf.Lerp(-0.38f, -0.68f, h.Aufmerksamkeit);
+        Kettengelenk(h, sk, "LeftUpperArm", Vector3.Back, 0.28f, gewicht);
+        Kettengelenk(h, sk, "RightUpperArm", Vector3.Back, -0.28f, gewicht);
+        Kettengelenk(h, sk, "LeftLowerArm", Vector3.Right, beugen, gewicht);
+        Kettengelenk(h, sk, "RightLowerArm", Vector3.Right, beugen, gewicht);
+    }
+
+    private void Stellen(Helfer h, Vector3 ort, Vector3 blick)
+    {
+        h.Knoten.Position = AufFuss(Flach(ort));
+        if (Flach(blick).LengthSquared() > 1e-6f) h.Knoten.Basis = Blickbasis(blick);
+    }
+
+    private void TraegerStellen(Loeschkette k, int i, Helfer h, double t)
+    {
+        var a = k.Ablauf;
+        var nr = i - a.Fest;
+        var u = (float)h.Pose.Anteil;
+        var laenge = k.Weglaenge;
+        if (laenge < 0.001f) { Stellen(h, h.Platz, h.Blick); return; }
+        // Am Griff abbremsen. Erst nach dem gemeinsamen Halt vom Schütter lösen.
+        var rand = Mathf.Min(0.25f, 0.32f / (float)a.Laufzeit);
+        var weganteil = u < rand ? u * u / (2 * rand) :
+            u > 1 - rand ? 1 - rand - (1 - u) * (1 - u) / (2 * rand) : u - rand / 2;
+        weganteil /= 1 - rand;
+        var s = h.Pose.Art switch { Rueckweg => 1 - weganteil, Hinweg => weganteil, AmWasser => 0, _ => 1 } * laenge;
+        if (t < a.Abholzeit(nr))
+        {
+            var rest = 0f;
+            for (int j = 0; j < nr; j++) rest += k.Weg[^(j + 1)].DistanceTo(k.Weg[^(j + 2)]);
+            s -= rest * (1 - Mathf.SmoothStep(0, 1, (float)(t - a.StartTraeger(nr))));
+        }
+        h.Traegermeter = s;
+        Vector3 Bei(float meter) => Gassennetz.PunktAuf(k.Weg, meter / laenge, laenge);
+        var richtung = (Bei(s + 0.25f) - Bei(s - 0.25f)).Normalized();
+        var ort = Bei(s);
+        var spur = h.Pose.Art == Hinweg ? -1 : 1;
+        var seite = new Vector3(richtung.Z, 0, -richtung.X);
+        var neben = ort + seite * (spur * 0.24f * Mathf.Sin(Mathf.Pi * s / laenge));
+        if (StandFrei(neben)) ort = neben;
+        var blick = h.Pose.Art == AmWasser ? richtung : -richtung * spur;
+        var zumSchuetter = Flach(k.Leute[a.Schuetter].Platz - ort).Normalized();
+        if (h.Pose.Art == Warten) blick = zumSchuetter;
+        if (h.Pose.Art == Rueckweg)
+            blick = zumSchuetter.Lerp(blick, Mathf.SmoothStep(0.08f, 0.38f, u * (float)a.Laufzeit));
+        // Zur Leerübergabe den letzten kleinen Schritt an den Schütter heran
+        // machen und erst beim Abwenden wieder auf die Laufspur zurücktreten.
+        var nahe = 1 - Mathf.SmoothStep(0, 0.42f, laenge - s);
+        var schritt = Mathf.Clamp(Flach(k.Leute[a.Schuetter].Platz - ort).Length() - 0.76f, 0, 0.14f);
+        var griffplatz = ort + zumSchuetter * (nahe * schritt);
+        if (nahe > 0 && StandFrei(griffplatz)) ort = griffplatz;
+        h.Gang = null;
+        if (k.Winde is { } winde && h.Pose.Art is Rueckweg or AmWasser or Hinweg)
+        {
+            // Der letzte Schritt endet vor dem freien Bodenplatz. Beim
+            // Aufrichten bleibt der Stand erhalten, erst dann zurück zur Spur.
+            var j = a.LaeuferLieferung(nr, t);
+            var bis = (float)(a.Rueckgabe(j) - t);
+            var los = (float)a.Halt + bis;
+            var rest = Mathf.Max(bis, -los);
+            var schrittzeit = (float)Math.Min(1.75, a.Laufzeit * 0.8);
+            var an = 1 - Mathf.SmoothStep(0, schrittzeit, rest);
+            if (an > 0)
+            {
+                var platz = Bodenplatz(winde, a.Stellplatz(j));
+                var vor = winde.Ablageblick.Z;
+                var stand = platz - vor * Mathf.Clamp(h.Hoehe * 0.45f, 0.37f, 0.50f);
+                // Erst außen an den stehenden Eimern vorbeilaufen, dann
+                // einschwenken. Auf direktem Weg schneidet der Rock den
+                // letzten Bügel, wenn der erste Platz der Reihe frei ist.
+                var aussen = stand - vor * 0.24f;
+                var bogen = 1 - Mathf.SmoothStep(0.52f * schrittzeit, schrittzeit, rest);
+                ort += vor * (aussen - ort).Dot(vor) * bogen;
+                ort = ort.Lerp(stand, an);
+                var drehen = 1 - Mathf.SmoothStep(0, schrittzeit * 0.42f, rest);
+                blick = Blickbasis(blick).Slerp(winde.Ablageblick, drehen).Z;
+                if (rest < 0.40f)
+                {
+                    h.Gang = "Stehen";
+                    h.Stand = 1 - Mathf.SmoothStep(0, 0.38f, rest);
+                    h.FussLinks = h.FussRechts = new(winde.Ablageblick, AufFuss(Flach(stand)));
+                }
+            }
+        }
+        Stellen(h, ort, blick);
+    }
+
+    private void LoeschketteEntfernen(Loeschkette k)
+    {
+        foreach (var h in k.Leute)
+        {
+            if (h == null) continue;
+            if (h.Figur.Finger is { } finger) finger.AnKette = false;
+            if (h.Passant is { } p)
+            {
+                p.Eingezogen = false;
+                h.Figur.ProbeNah = false;
+                h.Figur.Neu = true;
+                if (IsInstanceValid(h.Figur.Modell)) h.Figur.Modell.Visible = !(_probeVat && ProbeArtGebacken(h.Figur.ProbeArt));
+            }
+            else _probeTrachten.Remove(h.Figur);
+        }
+        if (k.Ablauf.Plan.Hilfe is { } hilfe)
+            foreach (var h in hilfe.Helfer)
+                if (h.Art == Helferart.Nachbar) _brandnachbarn.Remove(h.Nummer);
+        if (IsInstanceValid(k.Wurzel)) k.Wurzel.QueueFree();
+        GD.Print($"[blitz] Löschkette an {k.Ablauf.Plan.BrandId} aufgelöst");
     }
 }

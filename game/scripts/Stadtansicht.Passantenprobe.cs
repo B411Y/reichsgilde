@@ -474,7 +474,7 @@ public partial class Stadtansicht
         var auge = _ego is { } ego && _probeVat ? ego.GlobalPosition : (Vector3?)null;
         foreach (var p in _passanten.Values)
         {
-            if (p.Figur is not { Probe: true } f) continue;
+            if (p.Eingezogen || p.Figur is not { Probe: true } f) continue;
             var nah = auge is { } a && p.Knoten.IsInsideTree() && (p.Knoten.GlobalPosition - a).LengthSquared() < ProbeEgoNahRadius * ProbeEgoNahRadius;
             if (nah == f.ProbeNah) continue;
             f.ProbeNah = nah;
@@ -509,7 +509,7 @@ public partial class Stadtansicht
     private const float ProbeStehenUnterTakt = 0.08f;
 
     /// <summary>
-    /// <see cref="BewegungSetzen"/> für die Probe: Gehen, Eilen und Gebeugt nehmen „Gehen“, Tragen „Tragen“ (mit Kiste), Reden, Sitzen, Hacken und
+    /// <see cref="BewegungSetzen"/> für die Probe: Gehen, Eilen (außer an der Kette) und Gebeugt nehmen „Gehen“, Tragen „Tragen“ (mit Kiste), Reden, Sitzen, Hacken und
     /// Buecken ihren Clip (Hacken mit Axt), alles andere „Stehen“. Der Takt gleicht das Tempo an, damit die Füße nicht rutschen.
     /// </summary>
     /// <summary>
@@ -532,6 +532,12 @@ public partial class Stadtansicht
         }
         else if (bewegung is "Ziehen") { klip = "Stehen"; probeTakt = 1; }
         else if (bewegung == "SitzenBock") { klip = bewegung; probeTakt = 1; } // der Kutscher auf dem Bock (auch beim Halt)
+        else if (bewegung == "Eilen" && f.ProbeNah && f.Finger?.AnKette == true && f.Spieler.HasAnimation("Eilen"))
+        {
+            // Der Eilclip hat einen eigenen Laufschritt. Die ferne VAT kennt nur Gehen.
+            klip = "Eilen";
+            probeTakt = Mathf.Clamp(takt, 0.78f, 1.35f);
+        }
         else if (bewegung is "Gehen" or "Eilen" or "Gebeugt" or "Tragen" && takt >= ProbeStehenUnterTakt)
         {
             var grund = bewegung switch { "Eilen" => EilenTempo, "Gebeugt" => GebeugtTempo, "Tragen" => TragenTempo, _ => GehenTempo };
@@ -543,7 +549,7 @@ public partial class Stadtansicht
         {
             // Arbeitsbewegungen (passanten_arbeit.py) haben ihren Clip unter dem Namen des alten Rigs
             klip = bewegung is "Reden" or "Sitzen" or "Hacken" or "Buecken" or "Kauern" or "Betteln" || f.Spieler.HasAnimation(bewegung) ? bewegung : "Stehen";
-            if (f.ProbeBettler && klip is "Stehen" or "Reden" or "Sitzen") klip = "Betteln"; // Schritt 2: der Bettler kauert und streckt die Hand aus
+            if (f.ProbeBettler && f.Finger?.AnKette != true && klip is "Stehen" or "Reden" or "Sitzen") klip = "Betteln"; // Schritt 2: der Bettler kauert und streckt die Hand aus
             probeTakt = 1;
         }
         f.Takt = probeTakt;
@@ -1272,7 +1278,12 @@ public partial class Stadtansicht
         if (_probeVat && !_stadtVerdeckt)
         {
             foreach (var p in _passanten.Values)
-                if (p.Figur is { Probe: true, ProbeNah: false } f && p.Knoten.Visible) ProbeVatEintragen(f, p.Knoten.Position);
+                if (!p.Eingezogen && p.Figur is { Probe: true, ProbeNah: false } f && p.Knoten.Visible) ProbeVatEintragen(f, p.Knoten.Position);
+            foreach (var brand in _blitze.Values)
+                if (brand.Kette is { Fern: true } k)
+                    foreach (var h in k.Leute)
+                        if (!h.Figur.ProbeNah && IsInstanceValid(h.Knoten) && h.Knoten.Visible && ProbeArtGebacken(h.Figur.ProbeArt))
+                            ProbeVatEintragen(h.Figur, h.Knoten.Position, kette: true);
             foreach (var m in _probeMessfiguren) ProbeVatEintragen(m.Figur, m.Knoten.Position);
             KarrenVatEintragen(); // Zieher und Zugtiere der Karren (Stadtansicht.Zugtiere.cs)
         }
@@ -1295,7 +1306,7 @@ public partial class Stadtansicht
         return aus;
     }
 
-    private void ProbeVatEintragen(Figur f, Vector3 lage)
+    private void ProbeVatEintragen(Figur f, Vector3 lage, bool kette = false)
     {
         if (!_probeTrachten.TryGetValue(f, out var tracht) || !ImBild(lage, 2f)) return;
         if (Stadtgewand(f) && ProbeArtGebacken(f.ProbeArt))
@@ -1319,7 +1330,7 @@ public partial class Stadtansicht
         var xf = f.Modell.GlobalTransform;
         Eintragen(netzName, xf, bild, klip + 16f * tracht.Kopf, farben, haar); // y: Clip und Kopffarbe, z: Farben, w: Haar und Bart (figur_vat.gdshader)
         Eintragen($"{tracht.Art}:Fuss_{ProbeFussformen[tracht.Fuss]}", xf, bild, klip + 16f * tracht.Kopf, farben, haar); // Füße (nah und fern dieselben)
-        if (klip == 2) Eintragen($"{tracht.Art}:Last", xf, bild, klip, farben); // die Kiste beim Tragen
+        if (!kette && klip == 2) Eintragen($"{tracht.Art}:Last", xf, bild, klip, farben); // die Kiste beim Tragen
         if (klip == 5) Eintragen($"{tracht.Art}:Werkzeug", xf, bild, klip, farben); // die Axt beim Hacken
         foreach (var z in tracht.Zubehoer) Eintragen($"{tracht.Art}:Zub_{z}", xf, bild, klip + 16f * tracht.Kopf, farben, z.StartsWith("bart") ? tracht.BartFarbe : haar); // Berufszubehör, Bärte im eigenen Ton
         _probeGezeichnet++;
@@ -1491,6 +1502,26 @@ public partial class Stadtansicht
         _probeMeldeZeit += delta;
         if (_probeMeldeZeit < 10) return;
         _probeSkelettSichtbar = _probeTrachten.Keys.Count(f => IsInstanceValid(f.Modell) && f.Modell.IsVisibleInTree());
+        foreach (var brand in _blitze.Values)
+        {
+            if (brand.Kette is not { } k) continue;
+            var nah = 0;
+            var vat = 0;
+            foreach (var h in k.Leute)
+            {
+                if (!IsInstanceValid(h.Knoten) || _stadtVerdeckt || !ImBild(h.Knoten.Position, 2)) continue;
+                if (h.Figur.ProbeNah) nah++;
+                else vat++;
+            }
+            GD.Print($"[kettenprobe] {k.Ablauf.Plan.BrandId}, {k.Phase}, im Bild {nah} Skelette und {vat} VAT von {k.Leute.Length} Helfern");
+            if (k.Griffzeiten is { Count: > 0 } zeiten)
+            {
+                zeiten.Sort();
+                GD.Print($"[kettenarm] {k.Ablauf.Plan.BrandId}, {zeiten.Count} Bilder, Arm-IK CPU in ms, " +
+                    $"Median {zeiten[(zeiten.Count - 1) / 2]:0.000}, P95 {zeiten[(int)Math.Ceiling(0.95 * zeiten.Count) - 1]:0.000}, Maximum {zeiten[^1]:0.000}");
+                zeiten.Clear();
+            }
+        }
         var gpu = RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid()) + (Fenster.PixelGpuZeit?.Invoke() ?? 0);
         GD.Print($"[passantenprobe] Stufe {(_probeVat ? (_probeFern ? "VAT fern" : "VAT nah") : "Skelett")}, Zoom {_kamera.Size:0}, Probefiguren {_probeTrachten.Count} " +
                  $"(Messfiguren {_probeMessfiguren.Count}, ausgelassen {_probeMessAusgelassen}), im Bild gezeichnet als VAT {_probeGezeichnet}, Skelette sichtbar {_probeSkelettSichtbar}, " +
@@ -1503,7 +1534,7 @@ public partial class Stadtansicht
         var jetzt = new Dictionary<Figur, double>();
         foreach (var p in _passanten.Values)
         {
-            if (p.Figur is not { Probe: true } f || !p.Knoten.Visible || !ImBild(p.Knoten.Position)) continue;
+            if (p.Eingezogen || p.Figur is not { Probe: true } f || !p.Knoten.Visible || !ImBild(p.Knoten.Position)) continue;
             if (f.KiKlip is not ("Gehen" or "Tragen")) continue;
             gehend++;
             if (_probeLetztePhase.TryGetValue(f, out var vorher) && vorher == f.Phase) still++;

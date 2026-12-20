@@ -160,6 +160,30 @@ public partial class Stadtansicht
     private double _torMs;
     private int _torBilder;
 
+    // Derselbe Posten wird vom Tor zum Brand geführt, auch wenn nur der Brand im Bild ist.
+    private (Vector3 Ort, Vector3 Blick, bool Laeuft)? Brandposten(int nummer, double minute)
+    {
+        foreach (var b in _blitze.Values)
+        {
+            if (b.Kette is not { } k || k.Ablauf.Plan.Hilfe?.Wache is not { } h || h.Nummer != nummer) continue;
+            var zeit = (minute - k.Ablauf.Plan.Start) * Taktgeber.SekundenJeSpielminute;
+            if (zeit < h.Abmarsch) continue;
+            var ende = (k.Ablauf.Plan.Ende - k.Ablauf.Plan.Start) * Taktgeber.SekundenJeSpielminute;
+            var lauf = Math.Min(zeit, Math.Min(ende, h.Ankunft)) - h.Abmarsch - Math.Max(0, zeit - ende);
+            if (lauf < 0) return null;
+            var u = Math.Min(1, lauf / Math.Max(0.001, h.Ankunft - h.Abmarsch));
+            k.Wachweg ??= h.Weg.Select(Stadtpunkt).ToArray();
+            var laenge = Gassennetz.Laenge(k.Wachweg);
+            var ort = Gassennetz.PunktAuf(k.Wachweg, (float)u, laenge);
+            // Neben dem Schütter wendet sich die Wache abwechselnd dem Nachschub und dem Brand zu.
+            var nachschub = ((int)((zeit - h.Ankunft) / (2 * k.Ablauf.Daten.SchwallSekunden)) & 1) == 0;
+            var blick = u >= 1 ? (nachschub ? k.Leute[0].Platz : k.Haus) - ort :
+                Gassennetz.PunktAuf(k.Wachweg, (float)u + 0.01f, laenge) - Gassennetz.PunktAuf(k.Wachweg, (float)u - 0.01f, laenge);
+            return (AufFuss(ort), zeit > ende ? -blick : blick, u < 1);
+        }
+        return null;
+    }
+
     private void TorwacheRechnen(Stadtwirtschaft w, Spielzeit zeit, double bruchteil, double delta)
     {
         if (_simulation is null || TorwacheAus || w.Einwohnerschaft is not { IstAktiv: true } ew || !ew.Torwache.IstAktiv || _tore.Count == 0)
@@ -188,15 +212,17 @@ public partial class Stadtansicht
             _torposten.TryGetValue(nummer, out var posten);
             if (posten is { Abgeordnet: not null }) continue; // er fasst gerade einen Dieb: die Festnahme führt ihn (Stadtansicht.Taschendiebe.cs)
             var verstecken = true;
-            if (PassantGezeigt(nummer) && TorlageVon(wache.Tor) is { } lage && ImBild(lage.Anker, TorBildRand))
+            var einsatz = Brandposten(nummer, zeit.VergangeneMinuten + bruchteil);
+            if (TorlageVon(wache.Tor) is { } lage && (einsatz is { } brand ? ImBild(brand.Ort, TorBildRand) :
+                PassantGezeigt(nummer) && ImBild(lage.Anker, TorBildRand)))
             {
                 var (dienst, anteil) = ew.Torwache.Dienst(wache, minute, tag);
                 if (posten is not null) posten.Dienst = dienst;
-                if (dienst != Wachdienst.Frei)
+                if (einsatz != null || dienst != Wachdienst.Frei)
                 {
                     posten ??= TorpostenBauen(wache);
-                    posten.Dienst = dienst;
-                    verstecken = !TorpostenStellen(posten, lage, dienst, (float)anteil, minute, laenge, sekunden, tempoMal, an);
+                    posten.Dienst = einsatz == null ? dienst : Wachdienst.Anmarsch;
+                    verstecken = !TorpostenStellen(posten, lage, dienst, (float)anteil, minute, laenge, sekunden, tempoMal, an, einsatz);
                 }
             }
             if (verstecken && posten is { Sichtbar: true })
@@ -234,7 +260,8 @@ public partial class Stadtansicht
     }
 
     /// <summary>Setzt einen Wächter an seine Stelle. Gibt false zurück, wenn er (noch) nicht zu zeigen ist.</summary>
-    private bool TorpostenStellen(Torposten posten, Torlage lage, Wachdienst dienst, float anteil, double minute, float laenge, double sekunden, float tempoMal, bool laterne)
+    private bool TorpostenStellen(Torposten posten, Torlage lage, Wachdienst dienst, float anteil, double minute, float laenge, double sekunden, float tempoMal, bool laterne,
+        (Vector3 Ort, Vector3 Blick, bool Laeuft)? einsatz)
     {
         var wache = posten.Wache;
         if (posten.Figur is null)
@@ -251,7 +278,17 @@ public partial class Stadtansicht
         float blick;
         Vector3 ort = stand;
 
-        if (dienst == Wachdienst.Posten)
+        if (einsatz is { } brand)
+        {
+            ort = brand.Ort;
+            blick = Mathf.Atan2(brand.Blick.X, brand.Blick.Z);
+            if (brand.Laeuft)
+            {
+                bewegung = "Eilen";
+                takt = tempoMal / figur.Beinfaktor;
+            }
+        }
+        else if (dienst == Wachdienst.Posten)
         {
             // Grundhaltung: schräg zur Durchfahrt hin und nach draußen; naht jemand, ihm zu
             var seite = wache.Platz % 2 == 0 ? -1f : 1f;

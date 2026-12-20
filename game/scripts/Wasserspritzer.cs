@@ -4,15 +4,16 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Wasser aus einem Eimer, das gegen ein brennendes Haus geschüttet wird (Löschkette, <c>Stadtansicht.Loeschkette.cs</c>): ein Schwall Tropfen fliegt in einem
-/// Bogen nach vorn (lokal +Z, Länge = Skalierung in Z, ein Meter bei 1), spritzt am Ziel auseinander, dazu ein Hauch Dampf; alle 2,6 Sekunden ein Schwall. Ein
+/// Bogen nach vorn (lokal +Z), spritzt am Ziel auseinander und dampft kurz auf. Ein
 /// einziges Netz aus 48 Flächen, die Flugbahn rechnet der Shader (<c>wasserspritzer.gdshader</c>): ein Zeichenaufruf, keine Arbeit des Prozessors, kein Partikelsystem.
-/// Netz und Material sind für alle Spritzer gemeinsam (die Uhr kommt von <see cref="Feuer"/>).
+/// Das Netz ist geteilt. Jede Kette steuert ihre eigene Flugzeit ab dem Ausguss.
 /// </summary>
 public sealed partial class Wasserspritzer : Node3D
 {
     private const int Tropfen = 48;
     private static ArrayMesh? _netz;
-    private static ShaderMaterial? _material;
+    private ShaderMaterial _material = null!;
+    private MeshInstance3D _tropfen = null!;
 
     private static ArrayMesh Netz()
     {
@@ -41,20 +42,34 @@ public sealed partial class Wasserspritzer : Node3D
         felder[(int)Mesh.ArrayType.Index] = index;
         var netz = new ArrayMesh();
         netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder);
-        netz.CustomAabb = new Aabb(new Vector3(-2, -1, -1), new Vector3(4, 4, 3)); // die Ecken liegen alle im Ursprung: die Form sagt der Shader nicht, darum die Hülle von Hand
         return _netz = netz;
+    }
+
+    // Keine Scherung entlang der Flugbahn. So steigt der Dampf auch bei
+    // hohen Fenstern senkrecht auf und Spritzer bleiben gleich groß.
+    public void Flugbahn(Vector3 start, Vector3 ziel)
+    {
+        var weg = ziel - start;
+        Transform = new Transform3D(new Basis(Vector3.Up, Mathf.Atan2(weg.X, weg.Z)), start);
+        var lokal = new Vector3(0, weg.Y, new Vector2(weg.X, weg.Z).Length());
+        _material.SetShaderParameter("aufschlag", lokal);
+        _tropfen.CustomAabb = new Aabb(Vector3.Zero, lokal).Abs().Grow(1.5f);
+    }
+
+    public void Impuls(float seit)
+    {
+        _material.SetShaderParameter("zeit", seit);
+        _material.SetShaderParameter("umgebung", Feuer.Umgebung);
     }
 
     public override void _Ready()
     {
-        if (_material is null)
+        // Vor der glühenden Öffnung (2) und dem Brandvolumen (3) sichtbar.
+        _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/wasserspritzer.gdshader"), RenderPriority = 4 };
+        _tropfen = new MeshInstance3D
         {
-            _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/wasserspritzer.gdshader") };
-            Feuer.Zeitgeber(_material);   // gemeinsame Uhr und Tag/Nacht wie bei den Flammen
-        }
-        AddChild(new MeshInstance3D
-        {
-            Name = "Tropfen", Mesh = Netz(), MaterialOverride = _material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 4f,
-        });
+            Name = "Tropfen", Mesh = Netz(), MaterialOverride = _material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        AddChild(_tropfen);
     }
 }
