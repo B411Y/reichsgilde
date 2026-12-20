@@ -559,6 +559,28 @@ static partial class Balancingbericht
             befunde.Add("Gaunerei (Hinterzimmer, Strategie der KI): " + string.Join(", ", hinterzimmer.Select(x =>
                 $"{((string)x!["art"]!).Replace("Hinterzimmer: ", "")} {Zahl((double)x["jePartieUndJahr"]!, "0.00")}/Jahr" +
                 (x["erfolgschanceMittel"] is { } c ? $" zu {Zahl((double)c! * 100, "0")} %" : ""))) + ".");
+        // Begleitschutz (W-3 Paket 3): Raub nach Herkunft und je Eskorte-Stufe, über alle fehlerfreien Partien des Berichts
+        var raubarten = new JsonObject(allePartien.SelectMany(r => r.Raubarten.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal).Select(art =>
+            new KeyValuePair<string, JsonNode?>(art, R(allePartien.Sum(r => r.Raubarten.GetValueOrDefault(art)) / Math.Max(1, allePartien.Count * e.Jahre), 1))));
+        var geleit = new JsonArray(allePartien.SelectMany(r => r.Geleit.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal).Select(stufe =>
+        {
+            var z = allePartien.Select(r => r.Geleit.GetValueOrDefault(stufe)).OfType<Geleitzaehler>().ToList();
+            int fahrten = z.Sum(x => x.Fahrten), angriffe = z.Sum(x => x.Angriffe), abgewehrt = z.Sum(x => x.Abgewehrt);
+            double verlust = z.Sum(x => x.Verlust);
+            return (JsonNode)new JsonObject
+            {
+                ["eskorte"] = stufe, ["fahrtenUmland"] = fahrten, ["fahrtenStadt"] = z.Sum(x => x.FahrtenStadt),
+                ["angriffe"] = angriffe, ["davonHinterhalte"] = z.Sum(x => x.Hinterhalte), ["abgewehrt"] = abgewehrt,
+                ["angriffeJeFahrt"] = fahrten > 0 ? R(angriffe / (double)fahrten, 4) : null,
+                ["verlustJeFahrt"] = fahrten > 0 ? R(verlust / fahrten, 2) : null,
+                ["abwehrquote"] = angriffe > 0 ? R(abgewehrt / (double)angriffe, 3) : null,
+                ["verlorenerWert"] = R(verlust, 0), ["kosten"] = R(z.Sum(x => x.Kosten), 0), ["kostenInDerStadt"] = R(z.Sum(x => x.KostenStadt), 0),
+            };
+        }).ToArray());
+        if (allePartien.Count > 0)
+            befunde.Add("Raub je Partie und Jahr (alle Häuser): " + string.Join(", ", raubarten.Select(x => $"{x.Key} {Zahl((double)x.Value!, "0")}")) +
+                        "; Geleit: " + string.Join(", ", geleit.Select(x => $"{(string)x!["eskorte"]!} {(int)x["fahrtenUmland"]!} Umlandfahrten, " +
+                        $"{(int)x["angriffe"]!} Angriffe, {(int)x["abgewehrt"]!} abgewehrt")) + ".");
         Console.WriteLine($"7 Gauner, Wache, Bank: Dieb-Gewinn {string.Join(", ", diebGewinn.Select(x => $"{x.Key.Item1}{(x.Key.Item2 ? " mit Wache" : "")} {Text(x.Value)}"))}");
         return new JsonObject
         {
@@ -567,12 +589,16 @@ static partial class Balancingbericht
                              "als Gardist (Abschnitt Berufe); Schaden der KI-Häuser (Raub + Schaden je Jahr) gegen die Partien mit dem Spieler als Schmied. Bank: der " +
                              "Spieler als Geldleiher; Kredite und Wucher über alle Partien des Berichts. Gaunerei: Aufträge im Hinterzimmer aus den Partien des " +
                              "Bezugsspielers (Abschnitt KI-Stärke, vier KI-geführte Häuser), eigene Diebe aus den wagemutigen Dieben; Erfolgschance = Mittel der " +
-                             "Chancen in der Minute vor der Ausführung (Überfälle ohne: sie hängt am Karren).",
+                             "Chancen in der Minute vor der Ausführung (Überfälle ohne: sie hängt am Karren). Raub: alle Häuser aller Partien je Partie und Jahr, nach " +
+                             "der Meldung, die ihn begleitet. Geleit: je Eskorte-Stufe beladene Abfahrten (Umland bzw. nur Stadt), Angriffe aus dem Vorfallbuch " +
+                             "(Zufallsüberfall und Hinterhalt), Kosten aller beladenen Fahrten (W-3 Paket 3, nur gelesen).",
             ["dieb"] = diebe,
             ["wache"] = wacheJson,
             ["bank"] = bank,
             ["gaunereiHinterzimmer"] = hinterzimmer,
             ["gaunereiEigeneDiebe"] = eigeneDiebe,
+            ["raubJePartieUndJahr"] = raubarten,
+            ["geleit"] = geleit,
         };
     }
 }

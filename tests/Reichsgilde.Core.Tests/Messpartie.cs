@@ -140,6 +140,9 @@ sealed class Partieergebnis
     public readonly List<double> Kassenstand = new();
     public readonly List<int> Steuersatz = new();
     public readonly SortedDictionary<Reichsgilde.Core.Politik.Kassenposten, double> Kassenposten = new();
+    /// <summary>Raub aller Häuser nach Herkunft und Begleitschutz je Eskorte-Stufe über die ganze Partie (W-3 Paket 3, <see cref="Geleitmessung"/>).</summary>
+    public readonly SortedDictionary<string, double> Raubarten = new(StringComparer.Ordinal);
+    public readonly SortedDictionary<string, Geleitzaehler> Geleit = new(StringComparer.Ordinal);
     public string? Fehler;
 
     public Hausverlauf Spieler => Haeuser[0];
@@ -200,6 +203,7 @@ static class Messpartie
             daten, neu, karte: karte);
         var w = sim.Wirtschaft!;
         w.Meldung += m => KarrenZaehlen(ergebnis, m);
+        var geleit = new Geleitmessung(w, ergebnis);
 
         if (a.WachhausBeimErsten && w.Konten.Count > 1)
         {
@@ -282,8 +286,11 @@ static class Messpartie
                 if (minute == Spielzeit.MinutenProTag - 1)
                     foreach (var b in w.Betriebe) fahrten[b] = b.Karren.Sum(k => k.FahrtenImJahr);
                 jeMinute?.Invoke(w);
+                geleit.VorDemTakt();
                 sim.Tick();
+                geleit.NachDemTakt();
             }
+            geleit.Jahresende();
             BetriebeAufzeichnen(w, ergebnis, j, fahrten, seit);
             jahresende?.Invoke(w, j);
 

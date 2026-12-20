@@ -1526,9 +1526,11 @@
     "wohnhausAnteil": [0.5, 1.0],
     "sprung": { "abstand": 6, "chanceJeStunde": 0.15, "ersterWurf": 45, "wurfAbstand": 60, "zuschlagJeMeter": 2.5, "waechterFaktor": 0.5, "dauerFaktor": 0.5, "schwereFaktor": 0.5 },
     "eimerkette": {
+      "alarm": { "tagMinuten": 7, "nachtMinuten": 12, "tagAb": 6, "nachtAb": 20,
+        "nachtPlaetze": 16, "umkreis": 30, "wacheUmkreis": 150, "staffelSekunden": 0.14 },
       "aufbauMinuten": 19, "abbauMinuten": 6, "schwallSekunden": 2,
       "tempoVoll": 0.95, "tempoLeer": 2.6, "umlaufSekunden": 4,
-      "abstand": 1.05, "abstandMin": 0.8, "abstandMax": 1.2, "reihenabstand": 1.2, "mindestbreite": 2.1, "schuettabstand": 1.6,
+      "abstand": 1.4, "abstandMin": 0.95, "abstandMax": 1.55, "reihenabstand": 1.2, "mindestbreite": 2.1, "schuettabstand": 1.6,
       "plaetzeJeReihe": 25, "traegerMin": 2, "traegerMax": 4, "meterJeTraeger": 5,
       "minutenJeEimer": 1
     },
