@@ -406,8 +406,10 @@ public partial class Stadtansicht
         // Gespannlänge: der letzte Karren ganz vorn, die übrigen je einen Reihenabstand dahinter
         var typen = ansicht.Betrieb.Karren.Select(k => k.Typ).ToList();
         var rueckstand = KarrenHaltRueckstand(typen, nummer);
-        var spaet = laenge > 0 ? rueckstand / laenge : 0f;
-        float Stelle(float anteil) => Math.Clamp(Math.Min(anteil, 1f - spaet), 0f, 1f);
+        // Die letzte Nummer steht vorn. Die ganze Reihe um deren Wendebedarf zurücknehmen,
+        // damit auch bei ungleichen Gespannen die Abstände bleiben. Die Fahrprofile bleiben gleich.
+        var wende = !zumHafen && ansicht.Markt is not null ? Gespannlauf.Wendeabstand(typen[^1]) : 0f;
+        float Stelle(float anteil) => Gespannlauf.Halteanteil(anteil, laenge, rueckstand, wende);
         // Der Karren fährt im Tempo seiner Art (Nutzer, 31.10.2026: Hand 1,0, Pferdekarren 0,8, Großer Pferdekarren 1,3 m/s bei Tempo 1) – nie gestreckt: Der Kern
         // rechnet seine Fahrzeit seit Datenversion 65 nach Weglänge mit demselben Tempo und auf demselben Weg (Halteplatz, Hof, Zubringer, Wege,
         // Halt vor dem Pflaster), bei der Standard-Rundendauer kommen beide bis auf die Rundung auf ganze Minuten zugleich an. Wer früher da ist
@@ -456,6 +458,8 @@ public partial class Stadtansicht
             var schritt = sim.Takt.IstPausiert ? 0f : (float)delta * Math.Max(gezeigt.Tempo, 1f);
             gezeigt.Meter = stelleM > vorherM ? Math.Min(stelleM, vorherM + schritt) : Math.Max(stelleM, vorherM - schritt);
         }
+        if (!zumHafen && ansicht.Markt is not null && gezeigt.AufWeg && gezeigt.ZumMarkt && !zug.ZumMarkt && gezeigt.Art.Pferd)
+            gezeigt.Lauf?.Marktwende(ansicht.KarrenReihe is null ? KarrenSpur : 0, KarrenGespann(karren.Typ).Hinten);
         gezeigt.AufWeg = zug.Etappe != Etappe.Hof;
         gezeigt.ZumMarkt = zug.ZumMarkt;
         gezeigt.WegRef = weg;
@@ -466,8 +470,9 @@ public partial class Stadtansicht
             gezeigt.Geschwindigkeit = Math.Min(gezeigt.Geschwindigkeit, Math.Abs(gezeigt.Meter - vorherM) / (float)delta);
         // Hofreihe (Stadtansicht.KarrenHof.cs): der Platz am Hof liegt um den Versatz weiter auf dem Weg, damit das Heck nicht im Sockel steht; der Rest des Weges wird entsprechend gestaucht
         var hofLage = ansicht.KarrenReihe is null && weg.Length > 1 ? KarrenHofLage(ansicht, weg, typen) : (Quer: Array.Empty<float>(), Versatz: 0f, Achse: Vector3.Zero);
-        var versatz = laenge > hofLage.Versatz + 2f ? hofLage.Versatz : 0f;
-        var meterAnteil = laenge > 0 ? (versatz + gezeigt.Meter * (laenge - versatz) / laenge) / laenge : 0f;
+        var bisHalt = laenge - wende;
+        var versatz = bisHalt > hofLage.Versatz + 2f ? hofLage.Versatz : 0f;
+        var meterAnteil = laenge > 0 ? (gezeigt.Meter + versatz * (1f - gezeigt.Meter / Math.Max(bisHalt, 1f))) / laenge : 0f;
         Vector3 ziel;
         Vector3 blick;
         var hofGewicht = 0f;
@@ -534,6 +539,7 @@ public partial class Stadtansicht
         // fängt nur noch echte Sprünge ab (Abfahrt vom Hof, Ankunft, Tempowechsel).
         // Schleppkurve (Gespannlauf.cs): ziel ist jetzt der Zugpunkt. Das Tier läuft den Weg, der Wagen hängt an der Deichsel und folgt nach der Traktrix, ohne
         // Glättung nach Bildzeit: gleiches Bild bei 30 und 144 Bildern. Am Hof, unbeobachtet oder neu steht das Gespann gestreckt hinter dem Zugpunkt.
+        var quer = Vector3.Zero;
         var fahrtRichtung = blick - ziel;
         fahrtRichtung.Y = 0;
         if (gezeigt.Lauf is { } lauf && fahrtRichtung.LengthSquared() > 1e-6f)
@@ -556,7 +562,9 @@ public partial class Stadtansicht
                 vorder.Rotation = new Vector3(0, Mathf.Wrap(gier - kasten, -Mathf.Pi, Mathf.Pi), 0);
                 gier = kasten;
             }
-            knoten.Position = AufFuss(achse, waten: false);
+            var (qx, qz) = lauf.Wendeversatz();
+            quer = new Vector3((float)qx, 0, (float)qz);
+            knoten.Position = AufFuss(achse + quer, waten: false);
             knoten.Rotation = new Vector3(0, gier, 0); // das Nicken kommt gleich
         }
         else
@@ -571,7 +579,7 @@ public partial class Stadtansicht
             var nick = -Mathf.Atan2(vorn - hinten, 3f);
             knoten.Rotation = new Vector3(nick, knoten.Rotation.Y, 0);
         }
-        KarrenGespannSetzen(gezeigt);
+        KarrenGespannSetzen(gezeigt, quer);
 
     }
 
@@ -731,11 +739,11 @@ public partial class Stadtansicht
     /// Setzt Zugtiere und Zieher an den Zugpunkt der Schleppkurve: Sie laufen den Weg (Kurs des Zugtiers), der Karren hängt an ihnen
     /// (der Anker am Deichselende liegt auf dem Zugpunkt). Der Kutscher auf dem Bock bleibt am Wagen.
     /// </summary>
-    private void KarrenGespannSetzen(KarrenAnsicht k)
+    private void KarrenGespannSetzen(KarrenAnsicht k, Vector3 quer)
     {
         if (k.Lauf is not { } lauf) return;
         var kurs = k.Art.TierFolgtDeichsel ? new Vector3((float)lauf.DeichselX, 0, (float)lauf.DeichselZ) : new Vector3((float)lauf.KursX, 0, (float)lauf.KursZ); // Schere/Mittelbaum: das Gespann geht in Richtung der Deichsel
-        var zug = new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ);
+        var zug = new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ) + quer;
         zug = AufFuss(zug);
         var basis = new Basis(Vector3.Up, Mathf.Atan2(kurs.X, kurs.Z));
         if (BodenBewegt) // am Hang nickt auch das Tier (1,2 m vor und hinter dem Zugpunkt)

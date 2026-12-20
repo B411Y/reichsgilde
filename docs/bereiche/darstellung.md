@@ -1835,3 +1835,11 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Tore | Wege, die an einem Tor beginnen und schräg weiterführen, gehen im Gassennetz erst 5,5 m gerade durch den Bogen (Greybox-Westtor, Köln Venloer und Bonner Straße). Die Karten bleiben unverändert, weil ein anderer Kartenweg Bauzonen, Kapazität und Fahrzeiten des Kerns verschoben hätte. | 19.12.2026 |
 | Platz am Tor | Wer „am Tor“ wartet, steht ganz vor der Torburg (5,5–9,5 m vor der Mauer, 3–5 m neben der Straße) und geht erst gerade hinaus, dann seitlich. | 19.12.2026 |
 | Zoomstufe 50 | Die Schätzung zwischen zwei vollen Bildern gilt nicht nahe an Wänden, Knicken und dem Wegende; dort rechnet die Figur jedes Bild voll. | 19.12.2026 |
+
+### Karren wenden frei (Branch darstellung/karren-wende)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Halt am Markt | Am Kernhalt 3,5 m vor dem Pflaster stand die Achse. Pferd und ausschwenkendes Heck erreichten beim Wenden die Stände. Die Darstellung nimmt die Reihe je nach vorderstem Wagen um 4,7 m (Pferdekarren) oder 5,8 m (Großer Pferdekarren) zurück. Beim Handkarren bleibt der Halt gleich. | 20.12.2026 |
+| Wende | Der Versatz wächst auf dem letzten Stück gleichmäßig und geht auf der Rückfahrt wieder zurück. Die Mitte zwischen Pferdekopf und Heck bleibt beim Wenden auf der Zufahrt. Sobald die Pferde der Rückspur folgen, geht die seitliche Korrektur über eine Gespannlänge zurück. | 20.12.2026 |
+| Prüfung | Kernweg, Fahrzeiten und Hafen bleiben gleich. `KarrenWendeTests` prüft beide Plätze der Reihe gegen die gedrehten Standumrisse aller sechs Märkte. | 20.12.2026 |

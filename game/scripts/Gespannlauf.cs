@@ -18,6 +18,27 @@ public sealed class Gespannlauf
     /// <summary>Liegt das Ziel näher als so viele Meter am Zugpunkt, steht der Zugpunkt gleich dort (Folgen); darüber läuft das Tier hin (Aufholen, Wenden).</summary>
     public const double Schnapp = 0.3;
 
+    /// <summary>
+    /// Abstand der vordersten Achse hinter dem Markthalt (Meter). Beim Wenden reicht die Schleppkurve
+    /// einschließlich Heck und Rädern bei den Pferdewagen bis 9,5 bzw. 10,6 m vor die Achse.
+    /// Vom Kernhalt bis zu den Standumrissen bleiben gut 5 m. Der Handkarren kommt ohne Versatz aus.
+    /// </summary>
+    internal static float Wendeabstand(string vorderster) => vorderster switch
+    {
+        "Großer Pferdekarren" => 5.8f,
+        "Pferdekarren" => 4.7f,
+        _ => 0f,
+    };
+
+    /// <summary>Stelle auf dem Weg bis zum eigenen Halt. Auf den letzten drei Wendebreiten den
+    /// Versatz gleichmäßig aufbauen, damit der vorderste Wagen bei der Rückfahrt sofort anrollt.</summary>
+    internal static float Halteanteil(float anteil, float laenge, float rueckstand, float wende)
+    {
+        if (laenge <= 0) return 0;
+        var abzug = Math.Max(0, wende - (1f - anteil) * laenge / 3);
+        return Math.Max(0, Math.Min(anteil - abzug / laenge, 1f - (rueckstand + wende) / laenge));
+    }
+
     /// <summary>Abstand Zugpunkt bis Drehpunkt (Einachser: Achsmitte; Vierradwagen: Vorderachse).</summary>
     public double Deichsel { get; }
     /// <summary>Abstand Vorderachse bis Hinterachse; 0 = Einachser bzw. starres Fahrzeug.</summary>
@@ -48,6 +69,30 @@ public sealed class Gespannlauf
     public double WagenZ { get; private set; } = 1;
     public bool Bereit { get; private set; }
 
+    // Beim Wenden läuft der Zugpunkt bis zu zwei Bogenradien seitlich aus der Gasse.
+    // Die ganze Pose gemeinsam um die Mitte zwischen Pferdekopf und Heck führen.
+    private double _querX, _querZ, _mitte, _spur, _heck, _rest;
+    private double Gespannlaenge => Deichsel + Radstand + _heck + 0.81;
+    private double Querlage => ((ZugX + 0.81 * DeichselX + HintenX - _heck * WagenX) * _querX
+                              + (ZugZ + 0.81 * DeichselZ + HintenZ - _heck * WagenZ) * _querZ) / 2;
+
+    internal void Marktwende(double spur, double heck)
+    {
+        (_querX, _querZ) = (-KursZ, KursX);
+        _heck = heck;
+        _mitte = Querlage;
+        _spur = spur;
+        _rest = Gespannlaenge;
+    }
+
+    internal (double X, double Z) Wendeversatz()
+    {
+        if (_rest <= 0) return default;
+        var richtung = DeichselZ * _querX - DeichselX * _querZ;
+        var d = (_mitte - _spur * (1 + richtung) - Querlage) * _rest / Gespannlaenge;
+        return (d * _querX, d * _querZ);
+    }
+
     public Gespannlauf(double deichsel, double radstand, double knickMaxGrad, double kleinsterBogen, double wagenKnickMaxGrad = 180)
     {
         WagenKnickMax = Math.Min(wagenKnickMaxGrad, 180) * Math.PI / 180.0;
@@ -67,6 +112,7 @@ public sealed class Gespannlauf
     /// <summary>Hart setzen: das Gespann steht gestreckt hinter dem Zugpunkt in Richtung des Kurses.</summary>
     public void Setzen(double zugX, double zugZ, double kursX, double kursZ)
     {
+        _rest = 0;
         Norm(ref kursX, ref kursZ, 0, 1);
         (ZugX, ZugZ, KursX, KursZ) = (zugX, zugZ, kursX, kursZ);
         (DeichselX, DeichselZ) = (kursX, kursZ);
@@ -88,6 +134,8 @@ public sealed class Gespannlauf
         var abstand = Math.Sqrt(dx * dx + dz * dz);
         if (abstand <= Schnapp)
         {
+            // Erst wenn das Pferd die Rückspur erreicht hat, die Korrektur über eine Gespannlänge abbauen.
+            if (_rest > 0) _rest = Math.Max(0, _rest - abstand);
             var n = Math.Max(1, (int)Math.Ceiling(abstand / Schritt));
             var (x0, z0) = (ZugX, ZugZ);
             for (var i = 1; i <= n; i++)
