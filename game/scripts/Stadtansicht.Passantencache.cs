@@ -23,7 +23,7 @@ public partial class Stadtansicht
     private sealed record ProbeVatDaten(string Name, int Ecken, int Zeilen, Aabb Kasten, byte[] Lage, byte[] Richtung);
 
     /// <summary>Fassung des Backens und des Dateiformats; erhöhen, wenn sich am Ergebnis etwas ändert, das der Schlüssel nicht sieht.</summary>
-    private const int ProbeCacheFassung = 1;
+    private const int ProbeCacheFassung = 2;
     private const uint ProbeCacheKennung = 0x54564752; // „RGVT“
 
     private static readonly bool ProbeCacheAn = Wasserarten.Startoption("probecache") is not ("0" or "aus");

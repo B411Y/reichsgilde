@@ -1364,7 +1364,7 @@ public partial class Stadtansicht
         {
             Knoten = knoten, Figur = figur,
             Gebeugt = gebeugt, Traegt = tracht.Last is Last.Kiepe or Last.Buendel,
-            Nummer = e.Nummer, Versatz = ((e.Nummer * 37 % 9) - 4) * 0.22f, Gehtempo = GehtempoVon(e, gebeugt, tracht.Last is Last.Kiepe or Last.Buendel),
+            Nummer = e.Nummer, Versatz = ((e.Nummer * 37 % 9) - 4) * 0.22f, Gehtempo = GehtempoVon(e, gebeugt, tracht.Last is Last.Kiepe or Last.Buendel, figur),
             Radius = KoerperRadius(e.Volk),
         };
     }
@@ -1479,13 +1479,18 @@ public partial class Stadtansicht
     };
 
     /// <summary>
-    /// Gehtempo in Metern je echter Sekunde (bei Tempo 1), fest nach der Nummer (<see cref="Gehtempo"/>): 1,3 m/s, ±10 % je Person; Alte (gebeugt),
-    /// Bettler und Witwer 1,0, Boten 1,8; wer eine Last trägt, ist etwas langsamer.
+    /// Gehtempo in Metern je echter Sekunde (bei Tempo 1), fest nach der Nummer (<see cref="Gehtempo"/>). Bezogen auf 1,3 m/s, ±10 % je Person. Alte (gebeugt),
+    /// Bettler und Witwer 1,0, Boten 1,8. Ohne Last skaliert das Tempo mit dem Gang und der Körpergröße.
     /// </summary>
-    private static float GehtempoVon(Einwohner e, bool gebeugt, bool traegt)
+    private static float GehtempoVon(Einwohner e, bool gebeugt, bool traegt, Figur? figur)
     {
         var zahl = Streuung(e.Nummer, 977);
         var feinheit = ((zahl >> 16) & 0xFFFF) / 65535f;
-        return Gehtempo.Mit(Gehtempo.Grund(e.Rolle, gebeugt, traegt), feinheit);
+        var grund = Gehtempo.Grund(e.Rolle, gebeugt, traegt);
+        // Nur den Laufplan der Darstellung anpassen. Bei Zeitdruck zählt
+        // weiterhin der tatsächlich zurückgelegte Weg für den Schritttakt.
+        if (figur is { Probe: true, ProbeRuecklast: false } && !traegt)
+            grund *= PassantenGang.Profil(figur.ProbeArt, figur.Gang).Tempo * GangMass(figur) / Gehtempo.Gehen;
+        return Gehtempo.Mit(grund, feinheit);
     }
 }
