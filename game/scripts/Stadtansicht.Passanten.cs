@@ -198,11 +198,7 @@ public partial class Stadtansicht
         _bildSekunden = sekunden;
         _marktUhr += sekunden;
         MarktAktualisieren(minuteGenau, sekunden); // Auslagen und Verkäufer (Stadtansicht.Markt.cs)
-        if (_simulation?.Wirtschaft?.Einwohnerschaft is not { IstAktiv: true } einwohnerschaft || !_wohnhaeuserGebaut)
-        {
-            StoffFedernWaehlen();
-            return;
-        }
+        if (_simulation?.Wirtschaft?.Einwohnerschaft is not { IstAktiv: true } einwohnerschaft || !_wohnhaeuserGebaut) return;
         _passantenEbene ??= NeueEbene();
         ProbeMessfigurenAktualisieren(sekunden, delta); // nur mit --passantenprobe=<n> (Stadtansicht.Passantenprobe.cs)
         var ticksJeSekunde = _simulation.Takt.TicksProSekunde;
@@ -219,7 +215,7 @@ public partial class Stadtansicht
         DeckelVorbereiten(); // Schwelle aus Zoom, Regler und Deckel (Passantendeckel); zählt auch die Figuren im Bild
         foreach (var e in einwohner)
         {
-            var darf = Passantendeckel.Gezeigt(e.Nummer, _deckelSchwelle); // stabile Teilmenge über die Nummer (Zoom, Regler „Menge der Passanten“, Deckel)
+            var darf = Passantendeckel.Gezeigt(e.Nummer, _deckelSchwelle) && !_brandnachbarn.Contains(e.Nummer); // stabile Teilmenge über die Nummer (Zoom, Regler „Menge der Passanten“, Deckel)
             if (!_passanten.TryGetValue(e.Nummer, out var p))
             {
                 // Nur Sichtbare werden gebaut: wer nicht zur Teilmenge gehört oder weit außerhalb von Bild und Rand ist, bekommt noch keine Figur
@@ -230,13 +226,13 @@ public partial class Stadtansicht
                 neuGebaut++;
                 _passanten[e.Nummer] = p = Ladezeit.Zaehlen("Passant bauen", () => PassantBauen(e));
             }
+            if (p.Eingezogen) continue; // Helfer der Löschkette: Lage, Gang und Pose bestimmt sie (Stadtansicht.Loeschkette.cs)
             if (!darf)
             {
                 p.ImBildMerk = false;
                 PassantVerbergen(p, e.Nummer);
                 continue;
             }
-            if (p.Eingezogen) continue; // Helfer der Löschkette: Lage, Gang und Pose bestimmt sie (Stadtansicht.Loeschkette.cs)
             // Weit außerhalb von Bild und Rand (Passantendeckel.Rand) wird nur jedes achte Bild gerechnet (Plan, Weg, Lage); die Lage folgt dem Plan, nichts geht verloren
             if (!ImBild(p.Knoten.Position, Passantendeckel.Rand) && (p.Nummer + _figurenBild) % Passantendeckel.FernJedes != 0)
             {
@@ -287,6 +283,9 @@ public partial class Stadtansicht
                     LaufPlanen(p, weg);
                 }
                 if (weiter is { } strecke && p.Pfad.Length > 0 && (figurImBild || NeuerWegImBild(p, minuteGenau))) Weitergehen(p, weg, altPfad, strecke, minuteGenau);
+                // Sichtbar dastehend ohne Anschluss (alter Weg schon zu Ende) und spät geplant: jetzt losgehen statt die verstrichene Zeit nachzuholen
+                if (weiter is null && p.Pfad.Length > 0)
+                    (p.LaufStart, p.LaufEnde) = Gehtempo.AbmarschAbJetzt(p.LaufStart, p.LaufEnde, minuteGenau, p.Knoten.Visible && ImBild(p.Knoten.Position));
                 var bodenUhr = ProfilMessen ? Stopwatch.StartNew() : null;
                 if (!SpurAlt && p.Pfad.Length > 0 && (!viele || VorBild(p))) MitteAnlegen(p); // Mittellinie gleich hier, Bodenmeter über die nächsten Bilder verteilt (BodenmeterFuellen); in großen Städten erst, wenn die Figur dem Bild nahe kommt (Vorlauf, siehe unten)
                 if (bodenUhr is not null) _bodenMax = Math.Max(_bodenMax, bodenUhr.Elapsed.TotalMilliseconds);
@@ -402,9 +401,6 @@ public partial class Stadtansicht
         Profil(7); // Messung (nur mit --passantennaehe)
         PassantenHervorheben();
         Profil(8); // Hervorheben
-        ProbeVatZeichnen(); // nur mit --passantenprobe (Stadtansicht.Passantenprobe.cs)
-        StoffFedernWaehlen(); // erst nach Modellwechsel und Pose, auch bei der Rückkehr aus VAT
-        ProbeMelden(delta);
         PassantNahFolgen(delta); // nur mit --passantnah (Stadtansicht.Passantnah.cs)
         KarrenKurveFolgen(delta); // nur mit --karrenkurve (Stadtansicht.Karrenkurve.cs)
         _passantenZeit += _passantenUhr.Elapsed.TotalMilliseconds;

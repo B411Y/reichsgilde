@@ -18,18 +18,17 @@ internal static class Ueberfall
     internal static void Wuerfeln(Karren karren, EskorteDaten eskorte, Spielzeit zeit, Stadtwirtschaft w)
     {
         var daten = w.Daten.Logistik;
-        var chance = daten.Ueberfall.ChanceTag * w.Wache.Landstrassenfaktor; // Wachtürme halten die Landstraße sicherer
-        if (zeit.Tagesphase == Tagesphase.DunkleNacht)
-            chance *= daten.Ueberfall.FaktorNacht;
+        // Wachtürme halten die Landstraße sicherer, in der Dunklen Nacht ist sie gefährlicher.
+        var chance = Geleitrechnung.Angriffschance(daten.Ueberfall, w.Wache.Landstrassenfaktor, zeit.Tagesphase == Tagesphase.DunkleNacht);
 
-        if (w.Zufall.NextDouble() >= Math.Min(1, chance))
+        if (w.Zufall.NextDouble() >= chance)
             return;
 
         var bande = BandeWaehlen(daten.Banden, w.Zufall);
         // Kampf des Oberhaupts: seine Leute verteidigen die Karren mit.
-        var schutz = Math.Min(0.95, eskorte.Schutz + w.Familien.KarrenSchutz(karren.Heimat.Konto));
-        var erfolgschance = Math.Min(1, bande.Staerke * (1 - schutz) * w.Wache.UeberfallFaktor(eskorte)
-                                        * w.Familien.Lebenswirkung(karren.Heimat.Konto).UeberfallFaktor); // Wegekundig (Lebensweise)
+        var schutz = Geleitrechnung.Schutz(eskorte.Schutz, w.Familien.KarrenSchutz(karren.Heimat.Konto));
+        var erfolgschance = Geleitrechnung.Erfolgschance(bande.Staerke, schutz, w.Wache.UeberfallFaktor(eskorte),
+            w.Familien.Lebenswirkung(karren.Heimat.Konto).UeberfallFaktor, hoechstensEins: true); // Wegekundig (Lebensweise)
         var wer = $"{(bande.Wild ? "Eine wilde " : "Eine Bande „")}{bande.Name}{(bande.Wild ? "" : "“")} ({bande.ZusammensetzungText})";
         // Selbst gefahren auch von einem Betrieb zum anderen (VonBetrieb/ZielBetrieb; null = Heimat bzw. Markt).
         var wo = karren.Zustand == KarrenZustand.ZumMarkt ? $"auf dem Weg von {karren.VonBetrieb ?? karren.Heimat.Name} zum Markt"

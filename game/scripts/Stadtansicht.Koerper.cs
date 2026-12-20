@@ -38,7 +38,7 @@ public partial class Stadtansicht
     private readonly Dictionary<(string Datei, int Gang), KleiderVat> _kleiderVat = new();
 
     // Stadtspiel und Messfiguren nutzen denselben Schnitt und dieselben Farbplätze.
-    private static bool Stadtgewand(Figur f) => f.KoerperBauen != null
+    private static bool Stadtgewand(Figur f) => f.KoerperBauen != null && f.Finger?.AnKette != true
         && FigurenLod.Stadtgewand(f.ProbeArt, f.ProbeInnen, f.ProbeRuecklast, f.KiKlip);
 
     private static float Koerperfaktor(int art) =>
@@ -146,7 +146,9 @@ public partial class Stadtansicht
     {
         if (f.KoerperBauen is null) return false;
         // Für Last und Werkzeug bleibt das Skelett mit den passenden Handgriffen zuständig.
-        var frei = FigurenLod.FreiePose(f.KiKlip, f.ProbeRuecklast);
+        // Auch beim Warten benutzt die Kette das Arbeitsrig für Hände, Schritte
+        // und Gesten. Sonst bleibt dessen letzte Pose unter dem Nahkörper stehen.
+        var frei = FigurenLod.FreiePose(f.KiKlip, f.ProbeRuecklast) && f.Finger?.AnKette != true;
         if (!frei && f.Koerper is null) return false;
         var k = f.Koerper ??= f.KoerperBauen();
         if (f.GehtFrei) k.Phase = f.Phase / f.Dauer * k.Dauer;

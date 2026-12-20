@@ -63,7 +63,7 @@ static class EimerketteTests
                 Pruefe.Gleich("A", k.Quelle.Kennung);
                 Pruefe.Ungefaehr(-13.7, k.Quelle.Ort.X, 1e-8);
                 Pruefe.Ungefaehr(-3.6, k.Weg[^1].X, 1e-8);
-                Pruefe.Gleich(0, k.Traeger, "direkt am Anker reicht die Doppelreihe");
+                Pruefe.Gleich(1, k.Traeger, "ein Läufer für Leergut");
                 karte.Gebaeude.Reverse();
             }
         }),
@@ -152,32 +152,50 @@ static class EimerketteTests
             Pruefe.Wahr(!karte.Gelaendeform.Wasser.IstWasser(p.X, p.Z), "trockene Füße");
         }),
 
-        ("Eimerkette: zwei Reihen mit je 25 Plätzen, 1,05 m längs und 1,20 m quer ab 2,1 m Breite", () =>
+        ("Eimerkette: eine Reihe mit 19 Plätzen auf 25,2 m und freier Rückspur auch in der Engstelle", () =>
         {
             var k = Gerade(25.2, 2.1);
-            Pruefe.Gleich((25, 0), (k.Plaetze.Count, k.Traeger));
+            Pruefe.Gleich((19, 1), (k.Plaetze.Count, k.Traeger));
             for (int i = 0; i < k.Plaetze.Count; i++)
             {
                 var p = k.Plaetze[i];
-                Pruefe.Ungefaehr(1.2, p.Voll.Abstand(p.Leer), 1e-9);
-                if (i > 0) Pruefe.Ungefaehr(1.05, p.Voll.Abstand(k.Plaetze[i - 1].Voll), 1e-9);
+                Pruefe.Ungefaehr(0.9, p.Voll.Abstand(p.Leer), 1e-9);
+                if (i > 0) Pruefe.Ungefaehr(1.4, p.Voll.Abstand(k.Plaetze[i - 1].Voll), 1e-9);
             }
+            var vorher = Gerade(25.2, daten: Werte with { Abstand = 1.05, AbstandMin = 0.8, AbstandMax = 1.2 });
+            Pruefe.Gleich(25, vorher.Plaetze.Count);
+            var geladen = Loeschplan.Laden(vorher.Sichern(), Werte);
+            Pruefe.Wahr(vorher.Plaetze.SequenceEqual(geladen.Plaetze), "laufender Einsatz behält seine Standplätze");
             var eng = Gerade(25.2, 2.09);
-            Pruefe.Gleich(1, eng.Plaetze.Count);
+            Pruefe.Gleich(19, eng.Plaetze.Count);
+            Pruefe.Gleich(eng.Quelle.Ort, eng.Plaetze[0].Voll);
+            Pruefe.Gleich(eng.Weg[^1], eng.Plaetze[^1].Voll);
             Pruefe.Ungefaehr(25.2, eng.Traegerweg, 1e-9);
         }),
 
-        ("Eimerkette: zwei bis vier Träger, Anlauf und Nachschub begrenzen die Löschwirkung", () =>
+        ("Eimerkette: ein bis vier Leergutläufer, Weg und Umlauf begrenzen die Löschwirkung", () =>
         {
             var nah = Gerade(12.6);
-            var weit = Gerade(65.2);
-            Pruefe.Gleich((2, 3, 4), (Gerade(29).Traeger, Gerade(38).Traeger, weit.Traeger));
-            Pruefe.Ungefaehr(2, nah.Lieferabstand, 1e-9);
-            Pruefe.Ungefaehr((40 / 0.95 + 40 / 2.6 + 4) / 4, weit.Lieferabstand, 1e-9);
+            var weit = Gerade(70.2);
+            Pruefe.Gleich((1, 2, 3, 4), (nah.Traeger, Gerade(36).Traeger, weit.Traeger, Gerade(105).Traeger));
+            Pruefe.Ungefaehr(2 * 12.6 / 2.6 + 4, nah.Lieferabstand, 1e-9);
+            Pruefe.Ungefaehr((2 * 70.2 / 2.6 + 4) / 3, weit.Lieferabstand, 1e-9);
             Pruefe.Gleich(0, nah.Eimer(Werte.AufbauMinuten - 1));
             Pruefe.Gleich(1, nah.Eimer(Werte.AufbauMinuten));
             Pruefe.Wahr(nah.Loeschdauer(180, 60) < weit.Loeschdauer(180, 60) && weit.Loeschdauer(180, 60) < 180, "schneller gelöscht");
             Pruefe.Gleich(60, nah.Loeschdauer(60, 60));
+        }),
+
+        ("Eimerkette: früherer Teilweg wird vom gespeicherten Wasserort aus durchgehend besetzt", () =>
+        {
+            var alt = Gerade(38);
+            var stand = (alt with { Plaetze = alt.Plaetze.Skip(12).ToArray() }).Sichern();
+            var neu = Loeschplan.Laden(stand, Werte);
+            Pruefe.Gleich(alt.Quelle.Ort, neu.Plaetze[0].Voll);
+            Pruefe.Gleich(alt.Weg[^1], neu.Plaetze[^1].Voll);
+            Pruefe.Gleich(alt.Plaetze.Count, neu.Plaetze.Count);
+            Pruefe.Gleich(2, neu.Traeger);
+            Pruefe.Wahr(alt.Weg.SequenceEqual(neu.Weg), "keine neue Wegsuche");
         }),
 
         ("Eimerkette: geänderte Daten steuern Aufstellung, Lieferung und Löschwirkung", () =>
@@ -185,9 +203,9 @@ static class EimerketteTests
             var daten = Werte with { PlaetzeJeReihe = 5, Abstand = 1, AufbauMinuten = 30, TraegerMin = 3, TraegerMax = 3,
                 SchwallSekunden = 3, TempoVoll = 1, TempoLeer = 2, UmlaufSekunden = 6, MinutenJeEimer = 2 };
             var plan = Gerade(14, daten: daten);
-            Pruefe.Gleich((5, 3), (plan.Plaetze.Count, plan.Traeger));
-            Pruefe.Ungefaehr((10 + 5 + 6) / 3.0, plan.Lieferabstand, 1e-10);
-            Pruefe.Gleich((0, 1, 2), (plan.Eimer(29), plan.Eimer(30), plan.Eimer(34)));
+            Pruefe.Gleich((15, 3), (plan.Plaetze.Count, plan.Traeger));
+            Pruefe.Ungefaehr((14 + 6) / 3.0, plan.Lieferabstand, 1e-10);
+            Pruefe.Gleich((0, 1, 1, 2), (plan.Eimer(29), plan.Eimer(30), plan.Eimer(38), plan.Eimer(39)));
             var einfach = plan with { Daten = daten with { MinutenJeEimer = 1 } };
             Pruefe.Wahr(plan.Loeschdauer(180, 60) < einfach.Loeschdauer(180, 60), "mehr Wirkung je Eimer");
             var fehler = new List<string>();
@@ -263,12 +281,12 @@ static class EimerketteTests
             Pruefe.Wahr(e.Kette is not null, "Der Vorplatz vor dem Wohnhaus hält die Ringgasse frei");
             var wurf = new Zufallsquelle(Reichsgilde.Core.Dynastie.Zugwuerfel.Mischen(1400, 0, 0x426C69) ^ 0x5bd1e995);
             var dauer = 60 + wurf.Next(121);
-            Pruefe.Wahr(e.BrandEnde - e.Minute < dauer, "Wasser verkürzt den tatsächlich gewürfelten Brand");
+            Pruefe.Wahr(e.BrandEnde - e.Minute < dauer, $"Wasser verkürzt den tatsächlich gewürfelten Brand ({dauer}, Aufbau {e.Kette!.Hilfe?.AufbauMinuten}, Plätze {e.Kette.Plaetze.Count})");
             Pruefe.Gleich((long)e.Kette!.Loeschdauer(dauer, 60), e.BrandEnde - e.Minute);
             Pruefe.Wahr(blitz.Anstehend.Count > 0 && blitz.Anstehend.All(j => j.Minute < e.BrandEnde), "Sprung während des Feuers");
             var k = blitz.Eimerketten.Single();
             Pruefe.Gleich((e.Ziel.Kennung, e.Minute, e.BrandEnde, Loeschphase.Aufbau), (k.BrandId, k.Start, k.Ende, k.Phase));
-            while (sim.Zeit.VergangeneMinuten < k.Start + Werte.AufbauMinuten + 3) sim.Tick();
+            while (sim.Zeit.VergangeneMinuten < k.Start + (k.Hilfe?.AufbauMinuten ?? Werte.AufbauMinuten) + 3) sim.Tick();
             var aktiv = blitz.Eimerketten.Single();
             Pruefe.Gleich(Loeschphase.Loeschen, aktiv.Phase);
             var json = Speicherung.Speichern(sim, spieler, DateTime.UnixEpoch);
@@ -279,7 +297,10 @@ static class EimerketteTests
             var alt = JsonNode.Parse(json)!;
             alt["Wirtschaft"]!["Blitz"]!["Einschlaege"]![0]!.AsObject().Remove("Kette");
             var vorher = Speicherung.Laden(alt.ToJsonString()).Item1.Wirtschaft!.Blitz;
-            Pruefe.Gleich(k.Ende, vorher.Einschlaege.Single().BrandEnde);
+            // Beim längeren Aufbau ist der garantierte Übersprung in Minute 60 bereits eingetreten.
+            Pruefe.Gleich(blitz.Einschlaege.Count, vorher.Einschlaege.Count);
+            Pruefe.Gleich(k.Ende, vorher.Einschlaege.Single(x => !x.IstUebersprung).BrandEnde);
+            Pruefe.Wahr(vorher.Einschlaege.Where(x => x.IstUebersprung).All(x => x.Kette == null), "kein Nachschub am Sprungziel");
             Pruefe.Wahr(!vorher.Eimerketten.Any(), "kein rückwirkendes Löschen");
             while (sim.Zeit.VergangeneMinuten < k.Ende + Werte.AbbauMinuten)
             {

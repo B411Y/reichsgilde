@@ -54,7 +54,8 @@ internal sealed partial class Loeschweg
             _knoten.AddRange((haus with { Breite = haus.Breite + 0.64, Tiefe = haus.Tiefe + 0.64 }).Ecken());
     }
 
-    internal Loeschweg(Stadtkarte karte, EimerketteDaten daten, Bauwesen? bau = null, bool toreZu = false, bool klappeOffen = false)
+    internal Loeschweg(Stadtkarte karte, EimerketteDaten daten, Bauwesen? bau = null, bool toreZu = false,
+        bool klappeOffen = false, IEnumerable<Betrieb>? betriebe = null)
     {
         _karte = karte;
         _daten = daten;
@@ -68,6 +69,12 @@ internal sealed partial class Loeschweg
                 continue; // Das Pflaster ist frei.
             }
             if (g.Art is Bausteinart.Umlandstelle or Bausteinart.Wohnhausplatz or Bausteinart.Werkstattplatz) continue;
+            if (g.Gartenhuette is { } huette)
+            {
+                Sperren(huette);
+                GartenSperren(g, betriebe?.Any(b => b.Name == g.Betrieb) ?? true);
+                continue;
+            }
             if (Flaeche(g) is { } haus) Sperren(haus);
         }
         if (bau is not null)
@@ -104,6 +111,27 @@ internal sealed partial class Loeschweg
         }
     }
 
+    // Der Katalog umschließt den ganzen Garten. Zwischen Hütte und Beeten bleibt ein Durchgang.
+    private void GartenSperren(Kartengebaeude g, bool inBetrieb)
+    {
+        if (g.Baustein?.Modell == "umland/kraeutergarten")
+        {
+            Sperren(g.Teilflaeche(3.2, -1.5, 12.8, 11.8)); // Beete und Teich
+            Sperren(g.Teilflaeche(-7.6, -5, 0.48, 0.48)); // Stamm
+            if (inBetrieb) Sperren(g.Teilflaeche(-3.6, -5, 3.2, 0.8)); // Trockengestell
+            Sperren(g.Teilflaeche(-7, 7.4, 5.2, 0.16)); // Flechtzaun mit Tor
+            Sperren(g.Teilflaeche(3.5, 7.4, 12.2, 0.16));
+            Sperren(g.Teilflaeche(9.6, 0, 0.16, 14.8));
+        }
+        else
+        {
+            Sperren(g.Teilflaeche(3.25, -0.85, 12.9, 13.1)); // Beete und Laube
+            if (inBetrieb) Sperren(g.Teilflaeche(-6, -2.6, 3, 0.8)); // Trockengestell
+            Sperren(g.Teilflaeche(0, -7.7, 19.4, 0.3)); // Trockenmauer
+            Sperren(g.Teilflaeche(9.7, 0, 0.3, 15.4));
+        }
+    }
+
     private static Hausflaeche? Flaeche(Kartengebaeude g) => g.Baustein?.Groesse is { Length: 2 } m
         ? new(g.Punkt[0], g.Punkt[1], m[0] * g.Massstab, m[1] * g.Massstab, g.Drehung) : null;
 
@@ -111,17 +139,24 @@ internal sealed partial class Loeschweg
     private static Hausflaeche Haus(Bauwesen bau, Grundstueck g) =>
         g.Kennung is null ? bau.OhneVorplatz(Bauwesen.RechteckVon(g)).Flaeche : bau.Flaeche(g);
 
-    internal static Loeschplan? Planen(Stadtwirtschaft w, Blitzziel ziel, long minute, EimerketteDaten daten)
+    internal static Loeschplan? Planen(Stadtwirtschaft w, Blitzziel ziel, long minute, EimerketteDaten daten,
+        IEnumerable<Blitzeinschlag>? bisher = null)
     {
         var karte = w.Karte!;
-        var haus = karte.GebaeudeMit(ziel.Kennung) is { } g ? Flaeche(g) : null;
+        var gebaeude = karte.GebaeudeMit(ziel.Kennung);
+        var huette = gebaeude?.Gartenhuette;
+        var haus = huette ?? (gebaeude is { } g ? Flaeche(g) : null);
         if (ziel.Kennung.StartsWith("zeile:", StringComparison.Ordinal))
             haus = w.Bauen.Zeilenplaetze.FirstOrDefault(p => "zeile:" + Zahlenformat.Ganz(p.Nummer) == ziel.Kennung)?.Rechteck.Flaeche;
         if (ziel.Kennung.StartsWith("grundstueck:", StringComparison.Ordinal) &&
             w.Bauen.Grundstuecke.FirstOrDefault(p => "grundstueck:" + p.Nummer.ToString(Zahlenformat.Deutsch) == ziel.Kennung) is { } gs)
             haus = Haus(w.Bauen, gs);
-        var weg = new Loeschweg(karte, daten, w.Bauen, w.Daten.Logistik.Tore?.IstZu(new Spielzeit(minute)) == true, w.Klappbruecke.IstOffen(minute));
-        return weg.Suchen(haus ?? new(ziel.X, ziel.Z, 2 * ziel.HalbX, 2 * ziel.HalbZ, 0));
+        var alarm = daten.Alarm;
+        var weg = new Loeschweg(karte, daten, w.Bauen, w.Daten.Logistik.Tore?.IstZu(new Spielzeit(minute)) == true,
+            w.Klappbruecke.IstOffen(minute), w.Betriebe);
+        var plan = weg.Suchen(haus ?? new(ziel.X, ziel.Z, 2 * ziel.HalbX, 2 * ziel.HalbZ, 0), huette != null);
+        if (plan == null || alarm == null) return plan;
+        return plan with { Hilfe = weg.HelferRufen(w, minute, plan, alarm, bisher ?? []) };
     }
 
     private bool AufBruecke(Kartenort p, double luft, bool entnahme = false)

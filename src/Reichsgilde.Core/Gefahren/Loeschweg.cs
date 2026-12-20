@@ -5,9 +5,9 @@ namespace Reichsgilde.Core.Gefahren;
 
 internal sealed partial class Loeschweg
 {
-    internal Loeschplan? Suchen(Hausflaeche haus)
+    internal Loeschplan? Suchen(Hausflaeche haus, bool garten = false)
     {
-        var start = Fassaden(haus).ToArray();
+        var start = Fassaden(haus, garten).ToArray();
         if (start.Length == 0) return null;
         var quellen = Quellen().Where(q => _karte.Kartengrenzen.Spielfeld.Enthaelt(q.Ort))
             .OrderBy(q => q.Kennung, StringComparer.Ordinal).ThenBy(q => q.Kantenindex).ToArray();
@@ -29,19 +29,21 @@ internal sealed partial class Loeschweg
         }
     }
 
-    private IEnumerable<Kartenort> Fassaden(Hausflaeche haus)
+    private IEnumerable<Kartenort> Fassaden(Hausflaeche haus, bool garten)
     {
         for (var i = 0; i < 4; i++)
         {
             var breite = i % 2 == 0 ? haus.Breite : haus.Tiefe;
             var tiefe = i % 2 == 0 ? haus.Tiefe : haus.Breite;
-            var n = (int)(breite / 6);
+            // Auch neben der Mitte einer kurzen Hüttenwand kann ein freier Streifen liegen.
+            var raster = garten ? (breite - _daten.Mindestbreite) / 2 : 3;
+            var n = garten ? (raster > 0 ? 1 : 0) : (int)(breite / 6);
             for (int j = -n; j <= n; j++)
             {
                 // Zwischen Stand und Fassade darf weder eine Mauer noch ein zweites Haus liegen.
                 Kartenort Vor(double abstand)
                 {
-                    var d = Kartengeometrie.Dreh(j * 3, tiefe / 2 + abstand, haus.DrehungGrad + 90 * i);
+                    var d = Kartengeometrie.Dreh(j * raster, tiefe / 2 + abstand, haus.DrehungGrad + 90 * i);
                     return new(haus.X + d.X, haus.Z + d.Z);
                 }
                 var p = Vor(_daten.Schuettabstand);
@@ -55,11 +57,19 @@ internal sealed partial class Loeschweg
     // beim Entnehmen. Gleiche Längen entscheiden die sortierte Quelle, danach feste Knotennummern.
     private Loeschplan? Kuerzester(Kartenort[] start, Kartenort[] ecken, Wasserquelle[] quellen, double grenze)
     {
-        var orte = quellen.Select(q => q.Ort).Concat(ecken).Concat(start).ToArray();
-        var ersteFassade = quellen.Length + ecken.Length;
+        var weg = Sichtweg(start, ecken, quellen.Select(q => q.Ort).ToArray(), grenze, i => EntnahmeMoeglich(quellen[i]));
+        return weg is { } w ? Aufstellen(quellen[w.Index], w.Pfad) : null;
+    }
+
+    // Vom gewählten Ziel zurück zum Start. Auch der Torposten nutzt die geprüften Sichtverbindungen.
+    private (int Index, List<Kartenort> Pfad)? Sichtweg(Kartenort[] start, Kartenort[] ecken,
+        Kartenort[] ziele, double grenze, Func<int, bool> erreichbar)
+    {
+        var orte = ziele.Concat(ecken).Concat(start).ToArray();
+        var ersteFassade = ziele.Length + ecken.Length;
         var rest = new double[orte.Length];
-        for (int i = quellen.Length; i < ersteFassade; i++)
-            rest[i] = quellen.Min(q => orte[i].Abstand(q.Ort));
+        for (int i = ziele.Length; i < ersteFassade; i++)
+            rest[i] = ziele.Min(q => orte[i].Abstand(q));
         var fertig = new bool[orte.Length];
         var vorher = new int[orte.Length];
         var offen = new PriorityQueue<(int Von, int Nach, double Weg), (double Schaetzung, int Ziel, int Von)>();
@@ -76,9 +86,9 @@ internal sealed partial class Loeschweg
             if (von >= 0 && !Frei(orte[von], orte[nach])) continue;
             fertig[nach] = true;
             vorher[nach] = von;
-            if (nach < quellen.Length)
+            if (nach < ziele.Length)
             {
-                if (!EntnahmeMoeglich(quellen[nach])) continue;
+                if (!erreichbar(nach)) continue;
                 if (beste < 0 || nach < beste) beste = nach;
                 grenze = Math.Min(grenze, weg);
                 continue;
@@ -95,70 +105,56 @@ internal sealed partial class Loeschweg
         var pfad = new List<Kartenort>();
         for (var i = beste; i >= 0; i = vorher[i])
             if (pfad.Count == 0 || pfad[^1].Abstand(orte[i]) > gleich) pfad.Add(orte[i]);
-        return Aufstellen(quellen[beste], pfad);
+        return (beste, pfad);
     }
 
-    // Vom Haus rückwärts. Vor einer Engstelle oder einem für die Hände zu scharfen Knick
-    // endet die Doppelreihe. Dann übernehmen Träger bis zum letzten sicheren Platzpaar.
-    internal Loeschplan Aufstellen(Wasserquelle quelle, List<Kartenort> weg)
+    // Die geprüfte Sichtlinie trägt die ganze Reihe. An jeder Ecke steht ein Geber,
+    // damit weder ein Eimer noch der Rücklauf eine gesperrte Ecke abschneidet.
+    internal Loeschplan Aufstellen(Wasserquelle quelle, List<Kartenort> weg) =>
+        Aufstellen(quelle, weg, _daten, (a, b) => Frei(a, b));
+
+    internal static Loeschplan Aufstellen(Wasserquelle quelle, List<Kartenort> weg, EimerketteDaten daten,
+        Func<Kartenort, Kartenort, bool>? frei)
     {
-        var abstand = _daten.Abstand;
-        var halb = _daten.Mindestbreite / 2;
-        var achse = _daten.Reihenabstand / 2;
-        var abschnitte = _daten.PlaetzeJeReihe - 1;
-        var laenge = 0.0;
-        for (var i = 1; i < weg.Count; i++) laenge += weg[i - 1].Abstand(weg[i]);
-        var paare = new List<Kettenplatz>();
-        var anzahl = Math.Min(abschnitte, (int)Math.Round(laenge / abstand));
-        var schritt = anzahl == 0 ? 0 : Math.Min(abschnitte * abstand, laenge) / anzahl;
-        var ende = weg.Count - 1;
-        var schon = 0.0;
-        for (var i = 0; i <= anzahl && ende > 0; i++)
+        var plaetze = new List<Kettenplatz>();
+        var meter = 0.0;
+        for (int i = 1; i < weg.Count; i++)
         {
-            var stelle = i * schritt;
-            while (ende > 1 && schon + weg[ende].Abstand(weg[ende - 1]) < stelle)
-            {
-                schon += weg[ende].Abstand(weg[ende - 1]);
-                ende--;
-            }
-            var (a, b) = (weg[ende], weg[ende - 1]);
+            var a = weg[i - 1];
+            var b = weg[i];
             var d = a.Abstand(b);
-            var p = Zwischen(a, b, (stelle - schon) / d);
-            Kartenort Seitlich(double s) => new(p.X - s * (b.Z - a.Z) / d, p.Z + s * (b.X - a.X) / d);
-            var paar = new Kettenplatz(Seitlich(achse), Seitlich(-achse));
-            if (!Frei(Seitlich(halb), Seitlich(-halb), 0) || !Breit(p)) break;
-            if (paare.Count > 0)
+            if (d < 1e-8) continue;
+            var n = Math.Max(1, Math.Max((int)Math.Ceiling(d / daten.AbstandMax - 1e-8),
+                Math.Min((int)Math.Floor(d / daten.AbstandMin + 1e-8), (int)Math.Round(d / daten.Abstand))));
+            for (int j = plaetze.Count == 0 ? 0 : 1; j <= n; j++)
             {
-                var alt = paare[^1];
-                // Die Mindestbreite gilt quer zur Reihe. Längs darf der Schöpfer direkt am Brunnen stehen.
-                Kartenort Rand(Kartenort innen, Kartenort aussen) => Zwischen(innen, aussen, (halb + achse) / (2 * achse));
-                bool Passt(Kartenort x, Kartenort y)
+                var p = j == n ? b : Zwischen(a, b, (double)j / n);
+                // Bei einem Reststück zwischen einem und zwei Griffabständen
+                // ist die Mitte zu eng. Ein kleiner freier Bogen schafft Platz.
+                if (n == 2 && j == 1 && d / 2 < daten.AbstandMin && frei != null)
                 {
-                    var meter = x.Abstand(y);
-                    return meter >= _daten.AbstandMin && meter <= _daten.AbstandMax && Frei(x, y);
+                    var r = Math.Sqrt(daten.AbstandMin * daten.AbstandMin - d * d / 4) + 0.01;
+                    foreach (var seite in new[] { r, -r })
+                    {
+                        var ecke = new Kartenort(p.X + (b.Z - a.Z) * seite / d, p.Z - (b.X - a.X) * seite / d);
+                        if (frei(a, ecke) && frei(ecke, b)) { p = ecke; break; }
+                    }
                 }
-                if (!Passt(alt.Voll, paar.Voll) || !Passt(alt.Leer, paar.Leer) ||
-                    !Frei(Rand(alt.Leer, alt.Voll), Seitlich(halb), 0) ||
-                    !Frei(Rand(alt.Voll, alt.Leer), Seitlich(-halb), 0)) break;
+                // Der Läufer passiert die Rücken der Geber. An Hindernissen auf den
+                // sicheren Weg einziehen. Auch die nächste Verbindung muss frei bleiben.
+                var leer = p;
+                var vor = plaetze.Count == 0 ? p : plaetze[^1].Leer;
+                var nach = j < n ? Zwischen(a, b, (j + 1.0) / n) : i + 1 < weg.Count ? weg[i + 1] : p;
+                for (var quer = daten.Reihenabstand * 0.75; frei != null && quer >= 0.45; quer -= 0.15)
+                {
+                    var q = new Kartenort(p.X + (b.Z - a.Z) * quer / d, p.Z - (b.X - a.X) * quer / d);
+                    if (frei(p, q) && frei(vor, q) && frei(q, nach)) { leer = q; break; }
+                }
+                if (plaetze.Count > 0) meter += vor.Abstand(leer);
+                plaetze.Add(new(p, leer));
             }
-            paare.Add(paar);
         }
-        if (paare.Count < 2)
-        {
-            // Nur ein Schütter, keine zweite Reihe. Die beiden Übergabepunkte fallen zusammen.
-            paare.Clear();
-            paare.Add(new(weg[^1], weg[^1]));
-        }
-        paare.Reverse();
-        var rest = laenge - (paare.Count - 1) * schritt;
-        return new(quelle, weg.AsReadOnly(), paare.AsReadOnly(), rest < 1e-6 ? 0 : rest, _daten);
-    }
-
-    private bool Breit(Kartenort p)
-    {
-        foreach (var weg in _karte.Wege)
-            if (weg.BreiteWirksam < _daten.Mindestbreite && weg.Abstand(p.X, p.Z) <= weg.BreiteWirksam / 2)
-                return false;
-        return true;
+        if (plaetze.Count == 0) plaetze.Add(new(quelle.Ort, quelle.Ort));
+        return new(quelle, weg.AsReadOnly(), plaetze.AsReadOnly(), meter, daten);
     }
 }

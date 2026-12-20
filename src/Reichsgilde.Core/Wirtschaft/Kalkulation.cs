@@ -65,6 +65,7 @@ public static class Kalkulation
     /// Erwartete Kosten einer beladenen Umland-Fahrt mit dieser Eskorte:
     /// Eskortenlohn + Chance auf Überfall × Erfolgschance der Banden × Wert der Ladung × Vorsicht.
     /// Gerechnet wird mit der Tageschance (nachts ist sie höher); beim Geleit der Wache mit ihren Kettenhemden.
+    /// Über <see cref="Geleitrechnung"/>, ausdrücklich ohne Hausschutz und Deckel, ohne Nacht, Landstraßenfaktor und Lebensweise.
     /// </summary>
     public static double ErwarteteFahrtkosten(Stadtwirtschaft w, string eskorte, double ladungswert, double vorsicht = 1)
     {
@@ -72,8 +73,9 @@ public static class Kalkulation
         var schutz = l.Eskorten[eskorte].Schutz;
         var faktor = w.Wache.UeberfallFaktor(l.Eskorten[eskorte]);
         var gewichte = l.Banden.Sum(b => b.Gewicht);
-        var erfolg = gewichte <= 0 ? 0 : l.Banden.Sum(b => b.Gewicht * Math.Min(1, b.Staerke * (1 - schutz) * faktor)) / gewichte;
-        var verlust = Math.Min(1, l.Ueberfall.ChanceTag) * erfolg * ladungswert;
+        var erfolg = gewichte <= 0 ? 0 : l.Banden.Sum(b => b.Gewicht
+            * Geleitrechnung.Erfolgschance(b.Staerke, schutz, faktor, lebensFaktor: 1, hoechstensEins: true)) / gewichte;
+        var verlust = Geleitrechnung.Angriffschance(l.Ueberfall, landstrassenfaktor: 1, nacht: false) * erfolg * ladungswert;
         return l.Eskorten[eskorte].KostenJeFahrt + verlust * vorsicht;
     }
 

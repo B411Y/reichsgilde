@@ -135,6 +135,15 @@ public sealed class Blitzwesen
     /// <summary>Sprünge, die schon gewürfelt sind, aber erst noch kommen (für Tests; das Bild zeigt sie erst, wenn sie in <see cref="Einschlaege"/> stehen).</summary>
     public IReadOnlyList<Blitzeinschlag> Anstehend => _anstehend;
 
+    /// <summary>Spielminute des Sturmläutens, auch ohne Wasserweg. Für alte Daten die bisherige Wartezeit bei Standardtempo.</summary>
+    public long? Alarmminute(Blitzeinschlag e)
+    {
+        if (e.IstUebersprung) return null;
+        if (e.Kette?.Hilfe is { } hilfe) return hilfe.Alarmminute;
+        return e.Minute + (Daten?.Eimerkette?.Alarm?.Verzug(e.Minute)
+            ?? (int)Math.Ceiling((5 + e.Minute % 5) / Taktgeber.SekundenJeSpielminute));
+    }
+
     /// <summary>Aktive Ketten einschließlich Abbau. Die Darstellung liest nur, die Spielminute bestimmt die Phase.</summary>
     public IEnumerable<Eimerkette> Eimerketten
     {
@@ -416,7 +425,7 @@ public sealed class Blitzwesen
     {
         // Schaden und Sprünge werden sofort gebucht bzw. gewürfelt. Darum den Nachschub
         // einmal vorab ausrechnen, unabhängig von Bildern, Spielerzahl und Spieltempo.
-        var kette = Daten!.Eimerkette is { } daten ? Loeschweg.Planen(_w, ziel, minute, daten) : null;
+        var kette = Daten!.Eimerkette is { } daten ? Loeschweg.Planen(_w, ziel, minute, daten, _einschlaege) : null;
         if (kette is not null) dauer = kette.Loeschdauer(dauer, Daten!.DauerMinuten[0]);
         var bewacht = Bewacht(ziel) ? Daten!.WaechterFaktor : 1;
         var e = new Blitzeinschlag(minute, minute + Brenndauer(ziel, dauer), ziel) { Schwere = Schwere(dauer) * bewacht, Kette = kette };
