@@ -69,7 +69,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Kartenprüfung) Das Netz der Startwege rechnet nach Geländestrichen nicht neu (Entscheidung vor „Kartenprüfung inkrementell“: die Länge hängt nicht an der Höhe). Ein Strich am Wasser kann aber über Spiegel und Tiefe eine Querung zwischen Furt und Brücke wechseln (Furt zählt für die Wahl des Weges zehnfach) – dann sähe eine frisch geöffnete Karte andere Startwege, bis sich ein Weg ändert. Der Test mit zufälligen Strichen fand keinen Fall. Empfehlung: so lassen; sonst das Netz auch nach Strichen neu, die ein Gewässer berühren (in Häppchen, Köln etwa 60 ms verteilt).
 - (Kartenprüfung) Längste Häppchen in Köln nach einem neuen Weg (Messhilfe auf diesem Zweig): ein Weg im Wasserplan bis 4–6 ms (der lange Weg am Rhein, je 0,5 m abgetastet), ein Startweg bis 2–5 ms (eine Wegsuche im Netz), die Karte der Startwege lesen 3–8 ms; frisch geöffnet einzelne bis 20 ms (kalter Code, Speicherbereinigung). Kleiner ginge nur, wenn diese Rechnungen selbst Pausen bekämen.
 - (Stress, 3c) Die Geheimnisse bringen ihre Stressquellen über `Familienbuch.StressAendern` bzw. `StressTat` mit (neue Ereignisnamen in `StressDaten.Ereignisse` ergänzen).
-- (Personal-Nacharbeit) Die Gulden-Rechnung von Dieb und Wache stützt sich auf Annahmen (WIRTSCHAFTSMODELL „Personal-Nacharbeit“): Das Diebesgut zählt nur, was am Markt verkauft wurde (zu wenig: Hehler und Kasse fehlen); Spuren (eine Buße sinkt wie die Spuren), Streife (Blitz im Brandschaden) und Geleit (Schiffe und Beschlagnahme im Raub) versprechen eher zu viel; das Kopfgeld aus Urteilen ist um das geschätzte Kopfgeld für Taschendiebe vermindert. Genauer ginge es mit getrennten Feldern im Diebes- und Wachbuch (Spielstand). Der statische Einrichtungsteil des Balancing-Berichts rechnet diese Stücke noch nach eigenen Regeln (ohne Zahl); die Eigenschaften zeigt er schon mit der neuen Rechnung.
+- (Personal-Nacharbeit) Die Gulden-Rechnung von Dieb und Wache stützt sich auf Annahmen (WIRTSCHAFTSMODELL „Personal-Nacharbeit“): Das Diebesgut zählt nur, was am Markt verkauft wurde (zu wenig: Hehler und Kasse fehlen); Spuren (eine Buße sinkt wie die Spuren), Streife (Blitz im Brandschaden) und Geleit (Schiffe und Beschlagnahme im Raub) versprechen eher zu viel (`messen bericht` Abschnitt 7 teilt den Raub seit W-3 nach Herkunft auf); das Kopfgeld aus Urteilen ist um das geschätzte Kopfgeld für Taschendiebe vermindert. Genauer ginge es mit getrennten Feldern im Diebes- und Wachbuch (Spielstand). Der statische Einrichtungsteil des Balancing-Berichts rechnet diese Stücke noch nach eigenen Regeln (ohne Zahl); die Eigenschaften zeigt er schon mit der neuen Rechnung.
 - (Versehrungen) **Einarmig** ist nicht gebaut (Entscheidung des Nutzers, 14.11.2026): kommt erst mit einem Kampf-Ereignis (Duell, Fehde, Krieg), das einen Anlass dafür liefert. Vorschlag aus dem Entwurf: Handwerk −1, Kampf −1, Meinung −5, Bild leerer Ärmel.
 - (Versehrungen, an Oberfläche) Medaillons für Entstellt, Einäugig, Lahm, Verkrüppelte Hand (`res://assets/oberflaeche/zuege/<kennung>.png`, Rahmen „erworben“), Lexikon „Charakterzüge“, Hinweis beim Medicus „verhindert Lahm“.
 - (Versehrungen, an Darstellung) Porträt-Ebenen (Narbe, Brandmal, Augenklappe) und Baukasten (Zusatzpose, Zubehör, Hinken-Clip) nach `Charakterzug.Versehrung` bzw. `Familienbuch.Versehrungen(person)`.
@@ -139,6 +139,14 @@ Der Schaden umfasst bezahlte Reparaturen von Stadt und Häusern sowie verbrannte
 **Entscheidung.** 19 Spielminuten Aufbau und eine Spielminute je Eimer bleiben bestehen. Die Kette verkürzt die Brände und verhindert einzelne Übersprünge. Beide Messungen liegen deutlich unter der Schwelle von 40 % Schadensrückgang. Der Mindestschaden und die von den Laufwegen abhängige Lieferzeit lassen auch bei erreichbarem Wasser erhebliche Kosten übrig. Für eine Feinabstimmung auf einen festen Prozentsatz sind die natürlichen Geldschäden zu selten.
 
 ## Entscheidungen
+
+### Begleitschutz: eine Formel (W-3, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Formel | `Geleitrechnung` rechnet Angriffschance, Schutz (Deckel 0,95) und Erfolgschance für Überfall, Hinterhalt und Vorschau. Reihenfolge wörtlich, Würfe unverändert; abgeschaltete Teile stehen ausdrücklich als Faktor 1 bzw. `nacht: false`, der Deckel bei 1 als Schalter (Hinterhalt ohne). Keine neue Datenversion. | 20.12.2026 |
+| Messung | `messen bericht` Abschnitt 7: Raub nach Herkunft und Geleit je Eskorte-Stufe (Fahrten, Angriffe, abgewehrt, Verlust, Kosten). Nur Ausgabe, keine gespeicherten Zähler. | 20.12.2026 |
+| Flusspiraten | `Schiffahrt` rechnet ihren Schutz weiter selbst (nicht Teil von W-3). | 20.12.2026 |
 
 ### Eimerkette am Ursprungshaus, Teil 1 (Datenversion 109, PR #…)
 
