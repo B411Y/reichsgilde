@@ -12,8 +12,53 @@ static class KarrenWendeTests
 {
     public static IEnumerable<(string, Action)> Alle()
     {
+        yield return ("Karren wenden vor der Hausecke am Neumarkt", Hausecke);
         foreach (var karte in new[] { "greybox", "koeln", "messstadt", "probestadt" })
             yield return ($"Karren wenden frei vor den Marktständen in {karte}", () => Pruefen(karte));
+    }
+
+    // Sperrflächen aus BegehbarkeitPflegen, Köln, Startwert 42. Der bisherige
+    // Standtest allein blieb hier trotz Kontakt an der Deutzer Freiheit grün.
+    static void Hausecke()
+    {
+        var sperren = new List<Rechteck>
+        {
+            new(188.40054f, 9.288074f, -0.9787619f, 0.2050003f, 4, 4),
+            new(188.66296f, -5.2419686f, 0.9786536f, -0.20551671f, 3.75f, 3.524229f),
+            new(194.5349f, -6.475069f, 0.97865355f, -0.2055167f, 1.75f, 3.524229f),
+            new(196.26675f, 7.8205404f, -0.97876185f, 0.20500028f, 3.75f, 3.524229f),
+        };
+        var markt = Stadtkarte.AusDatei(Datenpfad.Karte("koeln")).Marktplaetze.Single(m => m.Name == "Neumarkt");
+        sperren.AddRange(Staende(markt));
+        var kurs = Vector2.Normalize(new Vector2(-1, 0.209722f));
+        var halt = new Vector2(185.5f, 2.7493055f);
+        foreach (var gross in new[] { false, true })
+        foreach (var hinten in new[] { false, true })
+        {
+            var lauf = new Gespannlauf(gross ? 4.265 : 3.94, gross ? 2.2 : 0, 30, 3, 40);
+            var frei = new Karrenfreiraum(lauf);
+            var d = Gespannlauf.Wendeabstand(gross ? "Großer Pferdekarren" : "Pferdekarren");
+            var achse = halt - kurs * (d + (hinten ? gross ? 9.27f : 7.3f : 0));
+            var anfang = achse + kurs * (float)lauf.Deichsel;
+            lauf.Setzen(anfang.X, anfang.Y, kurs.X, kurs.Y);
+            lauf.Marktwende(0, gross ? 1.22 : 1.75);
+            bool vorher = false, gedreht = false;
+            for (int i = 0; i <= 600; i++)
+            {
+                var soll = frei.Soll(lauf);
+                var alt = frei.Umrisse(soll);
+                vorher |= sperren.Any(r => Schneidet(r, alt.Wagen) || Schneidet(r, alt.Zug));
+                var pose = frei.Weiter(soll, sperren, 0.05f, i == 0);
+                var (wagen, zug) = frei.Umrisse(pose);
+                Pruefe.Wahr(!sperren.Any(r => Schneidet(r, wagen) || Schneidet(r, zug)), $"Deutzer Freiheit, Schritt {i}");
+                gedreht |= Vector2.Dot(pose.Vor, kurs) < -0.95f;
+                if (i == 0) frei.Wenden(sperren, hinten);
+                var ziel = achse - kurs * ((float)lauf.Deichsel + i * 0.02f);
+                lauf.Weiter(ziel.X, ziel.Y, -kurs.X, -kurs.Y, 0.05);
+            }
+            Pruefe.Wahr(vorher, "Gegenprobe an der Hausecke");
+            Pruefe.Wahr(gedreht, "Gespann muss tatsächlich wenden");
+        }
     }
 
     // Rückwärts vom Halt entlang der tatsächlichen Zufahrt. Bei negativem Abstand

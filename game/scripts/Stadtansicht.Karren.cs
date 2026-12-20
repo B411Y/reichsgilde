@@ -39,6 +39,7 @@ public partial class Stadtansicht
         public Node3D? Vorderwagen { get; init; }
         /// <summary>Die Schleppkurve (Gespannlauf.cs): Zugtier am Weg, Wagen hängt nach. Null ohne Modell.</summary>
         public Gespannlauf? Lauf { get; init; }
+        public Karrenfreiraum? Freiraum { get; set; }
         public bool FahrerSichtbar { get; set; } = true;
         /// <summary>„Ladung1“ bis „LadungN“ des Modells (Kisten, Säcke, Fässer): so viele sichtbar, wie Sorten geladen sind.</summary>
         public required MeshInstance3D[] Ladung { get; init; }
@@ -186,6 +187,21 @@ public partial class Stadtansicht
 
     /// <summary>So weit (Meter) neben der Mitte des Weges fahren die Karren: auf ihrer rechten Seite (Rechtsverkehr, Schritt 5d).</summary>
     private const float KarrenSpur = 0.9f;
+
+    // Die Sperrflächen stehen erst nach dem Aufbau der Wohnhäuser fest.
+    // BegehbarkeitPflegen verwirft den Ausschnitt bei jedem Umbau.
+    private readonly Dictionary<Vector3, List<Marktflaeche.Rechteck>> _karrenUmfeld = new();
+
+    private List<Marktflaeche.Rechteck> MarktUmfeld(Vector3 halt)
+    {
+        if (_karrenUmfeld.TryGetValue(halt, out var liste)) return liste;
+        liste = _begehbar!.Sperrflaechen().Where(r => r.Abstand(halt.X, halt.Z) <= 64).Distinct().ToList();
+        foreach (var m in _maerkte) liste.AddRange((m.Flaeche ?? StandFlaeche(m)).Staende);
+        // Brunnen, Marktkreuz und Bänke. Für Stände gelten oben die genaueren Rechtecke.
+        foreach (var (ort, radius) in _marktHindernisse)
+            if (radius is not (0.95f or 0.5f)) liste.Add(new(ort.X, ort.Z, 1, 0, radius, radius));
+        return _karrenUmfeld[halt] = liste;
+    }
 
     private KarrenAnsicht KarrenErzeugen(Karren karren, Color besitzer, int nummer)
     {
@@ -458,7 +474,8 @@ public partial class Stadtansicht
             var schritt = sim.Takt.IstPausiert ? 0f : (float)delta * Math.Max(gezeigt.Tempo, 1f);
             gezeigt.Meter = stelleM > vorherM ? Math.Min(stelleM, vorherM + schritt) : Math.Max(stelleM, vorherM - schritt);
         }
-        if (!zumHafen && ansicht.Markt is not null && gezeigt.AufWeg && gezeigt.ZumMarkt && !zug.ZumMarkt && gezeigt.Art.Pferd)
+        var wendet = !zumHafen && ansicht.Markt is not null && gezeigt.AufWeg && gezeigt.ZumMarkt && !zug.ZumMarkt;
+        if (wendet && gezeigt.Art.Pferd)
             gezeigt.Lauf?.Marktwende(ansicht.KarrenReihe is null ? KarrenSpur : 0, KarrenGespann(karren.Typ).Hinten);
         gezeigt.AufWeg = zug.Etappe != Etappe.Hof;
         gezeigt.ZumMarkt = zug.ZumMarkt;
@@ -518,7 +535,14 @@ public partial class Stadtansicht
             }
         }
 
-        KarrenPoseSetzen(gezeigt, ziel, blick, neu || ausSonder || zug.Etappe == Etappe.Hof, imBild, delta);
+        var amMarkt = !zumHafen && ansicht.Markt is not null && zug.Etappe != Etappe.Hof
+            && _begehbar is not null && laenge - gezeigt.Meter <= 32;
+        var umfeld = amMarkt ? MarktUmfeld(weg[^1]) : null;
+        if (wendet && umfeld is not null) gezeigt.Freiraum?.Wenden(umfeld, rueckstand > 0);
+        var voraus = umfeld is not null && !zug.ZumMarkt && nummer > 0 &&
+            _karren.TryGetValue(ansicht.Betrieb.Karren[nummer - 1], out var anderer) && !anderer.ZumMarkt &&
+            ReferenceEquals(anderer.WegRef, weg) ? anderer.Freiraum : null;
+        KarrenPoseSetzen(gezeigt, ziel, blick, neu || ausSonder || zug.Etappe == Etappe.Hof, imBild, delta, umfeld, voraus);
         KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
         KarrenLadungZeigen(karren, gezeigt);
 
@@ -529,7 +553,7 @@ public partial class Stadtansicht
     /// Setzt den Karren an den Zugpunkt <paramref name="ziel"/> mit Blick auf <paramref name="blick"/>: Schleppkurve (Gespannlauf.cs: Zugtier am Weg, Wagen hängt nach),
     /// Boden, Nicken am Hang und das Gespann. <paramref name="setzen"/>: gleich dort (neu, am Hof, unbeobachtet), sonst folgt das Gespann der Kurve.
     /// </summary>
-    private void KarrenPoseSetzen(KarrenAnsicht gezeigt, Vector3 ziel, Vector3 blick, bool setzen, bool imBild, double delta)
+    private void KarrenPoseSetzen(KarrenAnsicht gezeigt, Vector3 ziel, Vector3 blick, bool setzen, bool imBild, double delta, List<Marktflaeche.Rechteck>? umfeld = null, Karrenfreiraum? voraus = null)
     {
         var sim = _simulation!;
         var knoten = gezeigt.Wurzel;
@@ -540,6 +564,7 @@ public partial class Stadtansicht
         // Schleppkurve (Gespannlauf.cs): ziel ist jetzt der Zugpunkt. Das Tier läuft den Weg, der Wagen hängt an der Deichsel und folgt nach der Traktrix, ohne
         // Glättung nach Bildzeit: gleiches Bild bei 30 und 144 Bildern. Am Hof, unbeobachtet oder neu steht das Gespann gestreckt hinter dem Zugpunkt.
         var quer = Vector3.Zero;
+        if (umfeld is null) gezeigt.Freiraum = null;
         var fahrtRichtung = blick - ziel;
         fahrtRichtung.Y = 0;
         if (gezeigt.Lauf is { } lauf && fahrtRichtung.LengthSquared() > 1e-6f)
@@ -564,6 +589,18 @@ public partial class Stadtansicht
             }
             var (qx, qz) = lauf.Wendeversatz();
             quer = new Vector3((float)qx, 0, (float)qz);
+            if (umfeld is not null)
+            {
+                var frei = gezeigt.Freiraum ??= new Karrenfreiraum(lauf);
+                var pose = frei.Weiter(frei.Soll(lauf), umfeld, (float)sekunden * Math.Max(gezeigt.Tempo, 1f) * 2.5f,
+                    setzen || !imBild || KarrenStarr, voraus);
+                var vorn = frei.Achse(pose);
+                var hinten = vorn - pose.Wagen * (float)lauf.Radstand;
+                achse = new Vector3(hinten.X, 0, hinten.Y);
+                quer = Vector3.Zero;
+                gier = Mathf.Atan2(pose.Wagen.X, pose.Wagen.Y);
+                if (gezeigt.Vorderwagen is { } schemel) schemel.Rotation = new Vector3(0, pose.Knick, 0);
+            }
             knoten.Position = AufFuss(achse + quer, waten: false);
             knoten.Rotation = new Vector3(0, gier, 0); // das Nicken kommt gleich
         }
@@ -744,6 +781,12 @@ public partial class Stadtansicht
         if (k.Lauf is not { } lauf) return;
         var kurs = k.Art.TierFolgtDeichsel ? new Vector3((float)lauf.DeichselX, 0, (float)lauf.DeichselZ) : new Vector3((float)lauf.KursX, 0, (float)lauf.KursZ); // Schere/Mittelbaum: das Gespann geht in Richtung der Deichsel
         var zug = new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ) + quer;
+        if (k.Freiraum is { Bild: { } pose } frei)
+        {
+            var ort = frei.Achse(pose) + pose.Vor * (float)lauf.Deichsel;
+            zug = new Vector3(ort.X, 0, ort.Y);
+            kurs = new Vector3(pose.Vor.X, 0, pose.Vor.Y);
+        }
         zug = AufFuss(zug);
         var basis = new Basis(Vector3.Up, Mathf.Atan2(kurs.X, kurs.Z));
         if (BodenBewegt) // am Hang nickt auch das Tier (1,2 m vor und hinter dem Zugpunkt)
