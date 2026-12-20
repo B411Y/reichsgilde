@@ -5,7 +5,7 @@ using Reichsgilde.Core.Entwickler;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Wirtschaft;
 
-/// <summary>Je Startwert dieselbe Messpartie zweimal. Nur blitz.eimerkette fehlt im Vergleichslauf.</summary>
+/// <summary>Je Startwert dieselbe Messpartie zweimal. Im Vergleich fehlt die ganze Kette oder nur ihr Alarm (Teil 1).</summary>
 static class Eimerkettenmessung
 {
     private sealed class Bilanz
@@ -33,6 +33,14 @@ static class Eimerkettenmessung
         return daten.ToJsonString();
     }
 
+    internal static string TeilEins(string json)
+    {
+        var daten = JsonNode.Parse(json)!;
+        if (!daten["blitz"]!["eimerkette"]!.AsObject().Remove("alarm"))
+            throw new InvalidOperationException("blitz.eimerkette.alarm fehlt in den Ausgangsdaten.");
+        return daten.ToJsonString();
+    }
+
     // Nur der erste Treffer in der eigenen Werkstatt. Diese Probe zählt weder Jahre noch Folgebrände.
     private static void Werkstaetten(Messquellen ohne, Messquellen mit, int anzahl)
     {
@@ -57,13 +65,16 @@ static class Eimerkettenmessung
 
     public static int Erstellen(string[] args)
     {
+        bool alarm = args.FirstOrDefault() == "alarm";
+        if (alarm) args = args[1..];
         bool werkstatt = args.FirstOrDefault() == "werkstatt";
         int jahre = args.Length > 0 && !werkstatt ? int.Parse(args[0]) : 20;
         int anzahl = args.Length > 1 ? int.Parse(args[1]) : 20;
         var mit = new Messquellen();
-        var ohne = new Messquellen(anpassen: OhneKette);
-        Console.WriteLine($"main {Balancingbericht.Git("rev-parse --short origin/main")}, Stand {Balancingbericht.Git("rev-parse --short HEAD")}, " +
+        var ohne = new Messquellen(anpassen: alarm ? TeilEins : OhneKette);
+        Console.WriteLine($"main {Balancingbericht.Git("merge-base HEAD origin/main")}, Stand {Balancingbericht.Git("rev-parse --short HEAD")}, " +
             $"Datenversion {Wirtschaftsdaten.AusJson(mit.Wirtschaft).Version}, Schmied, Startwerte 101 × 1 bis {anzahl}");
+        if (alarm) Console.WriteLine("ohne = Teil 1, mit = Teil 3 (Alarm und Herkunft)");
         if (werkstatt)
         {
             Werkstaetten(ohne, mit, anzahl);

@@ -325,7 +325,7 @@ public partial class Hauptszene : Node
         lade.Schliessen();
         _umgebungBereit = true;
         if (_einschlagNach is { } einschlagSekunden) GetTree().CreateTimer(einschlagSekunden).Timeout += () => _stadt.BlitzEinschlag(_stadt.KlangMarktMitte + new Godot.Vector3(8, 0, 6));
-        BlitzschlagVorgeben(optionen); // --blitzschlag=<Gebäude>[@Sekunden] (Hauptszene.Blitz.cs)
+        BlitzschlagVorgeben(); // --blitzschlag darf mehrfach vorkommen (Hauptszene.Blitz.cs)
         Ladezeit.BilderMessen(GetTree(), "Partie"); // --ladezeit=1: die ersten sichtbaren Bilder (Ladezeit.cs)
     }
 
