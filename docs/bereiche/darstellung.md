@@ -1779,10 +1779,10 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Auswahl | Je zehn Formen für Männer und Frauen der vier spielbaren Völker und je zehn für Orks und Oger als Männer. Das vorhandene Gen `frisur` ordnet den Wert über `Wert × 10 / 256` einer Form zu. | 19.12.2026 |
-| Darstellung | TressFX im Editor, in 3D-Porträts und innen. Draußen tragen freie Köpfe Haarkarten, auch in der gebackenen Stufe. Bei Kopfbedeckungen bleiben die eingepassten Säume der Tracht. Für Ork und Oger gilt ihr eigenes Skelett. Die abgenommenen Köpfe bleiben unverändert. Die Haarmaske verwendet einen Folgepass, damit das Haut-Overlay für den Bart frei bleibt. | 19.12.2026 |
+| Auswahl | Je zehn Formen für Männer und Frauen der vier spielbaren Völker. Orks und Oger tragen vorerst Glatze (Nutzer 20.12.2026); ihre Frisuren sind entfernt. Das vorhandene Gen `frisur` ordnet den Wert über `Wert × 10 / 256` einer Form zu. | 19.12.2026 |
+| Darstellung | TressFX im Editor, in 3D-Porträts und innen. Draußen tragen freie Köpfe Haarkarten, auch in der gebackenen Stufe. Bei Kopfbedeckungen bleiben die eingepassten Säume der Tracht. Die abgenommenen Köpfe bleiben unverändert. Die Haarmaske verwendet einen Folgepass, damit das Haut-Overlay für den Bart frei bleibt. | 19.12.2026 |
 | Frisuren und Stadtgewand | Die Tracht bestimmt, ob Gugel oder Haube den Kopf bedecken. Bei freiem Haar folgen die Karten auch in der Kleider-VAT dem Kopfknochen. | 19.12.2026 |
-| Haarfarbe | Alle sechs Völker behalten beim Wechsel der Ansicht dieselbe Grundfarbe. Schwarz für Orks ergibt sich aus der Volkspalette. Oger können auch dunkelbraunes Haar tragen. | 19.12.2026 |
+| Haarfarbe | Alle Völker mit Haar behalten beim Wechsel der Ansicht dieselbe Grundfarbe. | 19.12.2026 |
 | Haarkarten | Die Kappe hat geschlossene Nähte. Darüber liegen überlappende Karten mit Alphaverlauf und geglätteten Normalen. Dutt und Zöpfe folgen den Leitsträhnen. Die Unterlage ist am Skelett und in der gebackenen Stufe gleich. | 19.12.2026 |
 | Zwerginnen | Der Silberring gehört zur eigenständigen Bartwahl „Langer Flechtbart“. Der alte Kurzbart der Passantin saß vor dem Mund. Er wird jetzt am Kinn eingepasst. | 19.12.2026 |
 ### Kleidungssystem

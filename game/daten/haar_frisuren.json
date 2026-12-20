@@ -96,30 +96,6 @@
       "hw08": "Sonntagsbund",
       "hw09": "Rankenbogen",
       "hw10": "Ringellocken"
-    },
-    "ork_m": {
-      "orkm01": "Stachelgrat",
-      "orkm02": "Nackenstrick",
-      "orkm03": "Sturmkamm",
-      "orkm04": "Raue Bürste",
-      "orkm05": "Stirnkeil",
-      "orkm06": "Rückenschweif",
-      "orkm07": "Scherenzöpfe",
-      "orkm08": "Knotengrat",
-      "orkm09": "Wildmähne",
-      "orkm10": "Vier Stricke"
-    },
-    "oger_m": {
-      "ogerm01": "Stoppelkopf",
-      "ogerm02": "Fellschopf",
-      "ogerm03": "Bergknoten",
-      "ogerm04": "Sturmfell",
-      "ogerm05": "Nackenwulst",
-      "ogerm06": "Borstenzopf",
-      "ogerm07": "Zottelstirn",
-      "ogerm08": "Doppelwulst",
-      "ogerm09": "Keilflechte",
-      "ogerm10": "Strubbelkopf"
     }
   },
   "koepfe": {
@@ -634,70 +610,6 @@
         "hw09": -0.03914,
         "hw10": -0.06349
       }
-    },
-    "ork_m1": {
-      "ordner": "res://assets/modelle/figuren/frisuren/ork_m/",
-      "skalp": "ork_m1.bin",
-      "unterkante": {
-        "orkm01": -0.04402,
-        "orkm02": -0.15883,
-        "orkm03": -0.0442,
-        "orkm04": -0.02992,
-        "orkm05": -0.04439,
-        "orkm06": -0.15883,
-        "orkm07": -0.1418,
-        "orkm08": -0.04445,
-        "orkm09": -0.14259,
-        "orkm10": -0.18178
-      }
-    },
-    "ork_m2": {
-      "ordner": "res://assets/modelle/figuren/frisuren/ork_m/",
-      "skalp": "ork_m2.bin",
-      "unterkante": {
-        "orkm01": -0.04402,
-        "orkm02": -0.15883,
-        "orkm03": -0.0442,
-        "orkm04": -0.02992,
-        "orkm05": -0.04439,
-        "orkm06": -0.15883,
-        "orkm07": -0.1418,
-        "orkm08": -0.04445,
-        "orkm09": -0.14259,
-        "orkm10": -0.18178
-      }
-    },
-    "oger_m1": {
-      "ordner": "res://assets/modelle/figuren/frisuren/oger_m/",
-      "skalp": "oger_m1.bin",
-      "unterkante": {
-        "ogerm01": -0.0417,
-        "ogerm02": -0.08009,
-        "ogerm03": -0.02778,
-        "ogerm04": -0.02852,
-        "ogerm05": -0.0594,
-        "ogerm06": -0.23482,
-        "ogerm07": -0.14259,
-        "ogerm08": -0.02968,
-        "ogerm09": -0.23482,
-        "ogerm10": -0.08052
-      }
-    },
-    "oger_m2": {
-      "ordner": "res://assets/modelle/figuren/frisuren/oger_m/",
-      "skalp": "oger_m2.bin",
-      "unterkante": {
-        "ogerm01": -0.0417,
-        "ogerm02": -0.08009,
-        "ogerm03": -0.02778,
-        "ogerm04": -0.02852,
-        "ogerm05": -0.0594,
-        "ogerm06": -0.23482,
-        "ogerm07": -0.14259,
-        "ogerm08": -0.02968,
-        "ogerm09": -0.23482,
-        "ogerm10": -0.08052
-      }
     }
   },
   "oberkante": {
@@ -780,26 +692,6 @@
     "hw07": 0.14504,
     "hw08": 0.14479,
     "hw09": 0.15151,
-    "hw10": 0.14522,
-    "orkm01": 0.14351,
-    "orkm02": 0.12319,
-    "orkm03": 0.14382,
-    "orkm04": 0.12593,
-    "orkm05": 0.14357,
-    "orkm06": 0.12801,
-    "orkm07": 0.12679,
-    "orkm08": 0.14492,
-    "orkm09": 0.12978,
-    "orkm10": 0.1227,
-    "ogerm01": 0.1194,
-    "ogerm02": 0.12331,
-    "ogerm03": 0.14016,
-    "ogerm04": 0.12715,
-    "ogerm05": 0.11879,
-    "ogerm06": 0.12343,
-    "ogerm07": 0.12136,
-    "ogerm08": 0.12606,
-    "ogerm09": 0.13985,
-    "ogerm10": 0.12654
+    "hw10": 0.14522
   }
 }

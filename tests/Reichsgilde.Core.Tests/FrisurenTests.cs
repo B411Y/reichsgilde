@@ -45,15 +45,20 @@ static class FrisurenTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Frisuren: 100 Formen auf 36 Köpfen, Wurzeln und Grenzen", () =>
+        ("Frisuren: 80 Formen auf 32 Köpfen, Wurzeln und Grenzen; Orks und Oger kahl", () =>
         {
             var spiel = Spielordner();
             using var k = JsonDocument.Parse(File.ReadAllText(Path.Combine(spiel, "daten/haar_frisuren.json")));
             using var e = JsonDocument.Parse(File.ReadAllText(Path.Combine(spiel, "daten/editor_koepfe.json")));
             var erwartet = e.RootElement.GetProperty("koepfe").EnumerateArray()
                 .Select(x => x.GetProperty("kopf").GetString()!).Where(x => !string.IsNullOrEmpty(x)).ToHashSet();
+            // Orks und Oger tragen vorerst Glatze (Nutzer 20.12.2026): ihre Köpfe haben keine Frisuren.
+            var kahl = erwartet.Where(x => x.StartsWith("ork_") || x.StartsWith("oger_")).ToList();
+            Pruefe.Wahr(kahl.Count == 4, "zwei Ork- und zwei Ogerköpfe im Editor-Katalog");
+            erwartet.ExceptWith(kahl);
+            Pruefe.Wahr(!k.RootElement.GetProperty("formen").EnumerateObject().Any(x => x.Name.StartsWith("ork") || x.Name.StartsWith("oger")), "keine Ork- und Ogerfrisuren");
             var koepfe = k.RootElement.GetProperty("koepfe");
-            Pruefe.Wahr(erwartet.Count == 36 && erwartet.SetEquals(koepfe.EnumerateObject().Select(x => x.Name)), "alle vorgesehenen Köpfe");
+            Pruefe.Wahr(erwartet.Count == 32 && erwartet.SetEquals(koepfe.EnumerateObject().Select(x => x.Name)), "alle vorgesehenen Köpfe");
             var quellen = new HashSet<string>();
             foreach (var kopf in koepfe.EnumerateObject())
             {
@@ -67,7 +72,7 @@ static class FrisurenTests
                 {
                     var pfad = Path.Combine(ordner, form.Name);
                     quellen.Add(pfad);
-                    var prefix = g switch { "w" => "f", "m" => "m", "ork_m" => "orkm", "oger_m" => "ogerm", _ => $"{g[0]}{g[^1]}" };
+                    var prefix = g switch { "w" => "f", "m" => "m", _ => $"{g[0]}{g[^1]}" };
                     Pruefe.Wahr(form.Name.StartsWith(prefix) && File.Exists(pfad + ".png"), pfad);
                     var karte = Path.Combine(spiel, "assets/modelle/figuren/frisuren/karten", form.Name + ".karte");
                     using var leser = new BinaryReader(new MemoryStream(Lesen(karte)));
@@ -106,7 +111,7 @@ static class FrisurenTests
                     Pruefen(pfad, basis, unten.GetProperty(form.Name).GetSingle());
                 }
             }
-            Pruefe.Wahr(quellen.Count == 100, "je Form eine gemeinsame Quelle");
+            Pruefe.Wahr(quellen.Count == 80, "je Form eine gemeinsame Quelle");
         }),
         ("Frisuren: ungültige Daten ablehnen", () =>
         {
@@ -124,7 +129,7 @@ static class FrisurenTests
                 .Where(x => x.EndsWith(".gz") || x.EndsWith(".png")).ToArray();
             var menschen = daten.Where(x => new FileInfo(x).Directory!.Name is "m" or "f").ToList();
             Pruefe.Wahr(menschen.Count == 68 && menschen.Sum(x => new FileInfo(x).Length) < 20_000_000, "Menschen unter 20 MB");
-            Pruefe.Gleich(436, daten.Length);
+            Pruefe.Gleich(352, daten.Length); // ohne Ork- und Ogerfrisuren (Glatze, Nutzer 20.12.2026)
             foreach (var gruppe in daten.GroupBy(Path.GetDirectoryName))
                 Pruefe.Wahr(gruppe.Sum(x => new FileInfo(x).Length) < 20_000_000, gruppe.Key!);
         }),
