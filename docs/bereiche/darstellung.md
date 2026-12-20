@@ -1782,3 +1782,11 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
+
+### Kopfbedeckungen eng (KP-1)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Menschen | Stadtgewand und Arbeitskleidung erhalten eigene Schnitte für Mann und Frau. Die Gugel lässt am Scheitel rund 10 mm frei und verdeckt das Kopfhaar. Die Leinenkappe endet am Nacken und hat 12 mm breite Bänder. Die Krempe bleibt über dem Haar, der Bauch des Baretts ist 20 mm schmaler. | 20.12.2026 |
+| Bewegung | Der Kopf führt die Kuppe. Hals, Brust und Schultern übernehmen den Kragen. Die beiden Zipfelgelenke im Stadtgewand folgen der neuen Bahn. Die gebackene Bewegung nutzt dieselben Gewichte. Beim Arbeiten weicht der rechte Unterarm kurz aus, wenn die Hand an Kinn oder Krempe vorbeigeht. | 20.12.2026 |
+| Prüfung | `tools/modelle/kp1_kontakt.py` misst die Menschenmodelle in Blender auf der CPU. Die elf Kopfgesten aus der Vorschau sind zusätzliche Belastungsproben. Die weiteren Völker bleiben unverändert. | 20.12.2026 |

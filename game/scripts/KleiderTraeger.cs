@@ -45,7 +45,7 @@ internal sealed class KleiderTraeger
         Auswahl=auswahl;
         _zipfel=lang ? -1 : GugelBinden();
         Teile=[new KleiderZubehoer(sk,lang).Schuhe(),beine,KleiderNetz.Saum(sk,lang,Ruhe,Erster,true),
-            Saum,new KleiderZubehoer(sk,lang).Kopf(_zipfel)];
+            Saum,new KleiderZubehoer(sk,lang).Kopf()];
         foreach (var teil in Teile.Append(rumpf)) teil.SetInstanceShaderParameter("wahl",Auswahl);
         _stand = Ruhe;
         int n=(int)Math.Round(dauer*30);
@@ -83,7 +83,7 @@ internal sealed class KleiderTraeger
     private int GugelBinden()
     {
         int start=Sk.GetBoneCount(), eltern=Sk.FindBone("Head");
-        Vector3[] bahn=[new(0,1.81f,-.049f),new(0,1.774f,-.128f),new(0,1.666f,-.206f)];
+        var bahn = KleiderZubehoer.Zipfelbahn();
         for(int i=0;i<bahn.Length;i++)
         {
             Sk.AddBone($"Gugel_{i}");
