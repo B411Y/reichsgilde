@@ -34,6 +34,7 @@
     <Compile Include="..\..\game\scripts\FigurenBaukasten.cs" Link="Arbeitertracht\FigurenBaukasten.cs" />
     <!-- Detailstufen der Figuren mit Fingerknochen (Nah/Mittel/Fern, Hysterese, Überblendung, ohne Godot) – FigurenLodTests.cs -->
     <Compile Include="..\..\game\scripts\FigurenLod.cs" Link="Arbeitertracht\FigurenLod.cs" />
+    <Compile Include="..\..\game\scripts\PassantenGang.cs" Link="Arbeitertracht\PassantenGang.cs" />
     <!-- Tritt und Standort der kleinen Völker am Arbeitsplatz (Tabelle game/daten/arbeitstritt.json, ohne Godot) – ArbeitsTrittTests.cs -->
     <Compile Include="..\..\game\scripts\ArbeitsTritt.cs" Link="Arbeitertracht\ArbeitsTritt.cs" />
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->
@@ -88,6 +89,7 @@
     <Compile Include="..\..\game\scripts\Domlicht.cs" Link="Dom\Domlicht.cs" />
     <Compile Include="..\..\game\scripts\SteinMip.cs" Link="Rathaus\SteinMip.cs" />
     <Compile Include="..\..\game\scripts\Innenrelief.cs" Link="Darstellung\Innenrelief.cs" />
+    <Compile Include="..\..\game\scripts\Torwege.cs" Link="Darstellung\Torwege.cs" />
     <!-- Lautheits-Angleichung der Oberflächenklänge (Ton Schritt 7) – KlangLautheitTests.cs -->
     <Compile Include="..\..\game\scripts\KlangLautheitModell.cs" Link="Handschuh\KlangLautheitModell.cs" />
     <!-- Zuordnung Übergang zu Türklang – KlangTuerTests.cs -->

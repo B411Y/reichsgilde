@@ -355,7 +355,10 @@ public partial class Stadtansicht
             {
                 // Weit herausgezoomt (Zoomstufe 50 und 100): Die volle Rechnung (Spur, Ecken, Platz) nur jedes dritte oder vierte Bild, gestaffelt nach der Nummer;
                 // dazwischen schiebt die Figur sich mit ihrer letzten Geschwindigkeit weiter (Höhe und Blick bleiben) – im nächsten vollen Bild gilt wieder der Plan, es driftet nichts
-                if (p.Geschwindigkeit != Vector3.Zero) p.Knoten.Position = MarktAbstandHalten(p, p.Knoten.Position + p.Geschwindigkeit * (float)sekunden);
+                // Vor Wänden, Ecken und am Wegende sofort die volle Schrittprüfung: Die Schätzung lief dort sonst in Hausflächen oder über das Ziel hinaus (W-2, 19.12.2026)
+                var schaetzung = p.Knoten.Position + p.Geschwindigkeit * (float)sekunden;
+                if (p.Geschwindigkeit != Vector3.Zero && SchaetzungUnsicher(p, schaetzung)) Laufen(p, e.Nummer, minuteGenau, ticksJeSekunde);
+                else if (p.Geschwindigkeit != Vector3.Zero) p.Knoten.Position = MarktAbstandHalten(p, schaetzung);
                 Profil(3);
             }
             else
@@ -1070,6 +1073,9 @@ public partial class Stadtansicht
         if (Wasserarten.Startoption("kollisionsprobe") is "1" && pfad.Count <= 2 && vonEnde is { } v0 && nachEnde is { } n0 && v0.DistanceTo(n0) > 25f)
             GD.Print($"[kp] KURZ Netzpfad {pfad.Count} Punkte ({string.Join(" ", pfad.Select(q => $"{q.X:0},{q.Z:0}"))}) von {v0.X:0},{v0.Z:0} nach {n0.X:0},{n0.Z:0}, {weg.Von.Ort}>{weg.Nach.Ort} {weg.Nach.Stelle}; Anlauf Nach {string.Join(" ", Anlaeufe(weg.Nach, e, weg.Ankunft, nachEnde).Select(a => $"{_netz.Knoten[a.Knoten].X:0},{_netz.Knoten[a.Knoten].Z:0}"))}");
         if (pfad.Count == 0) return Array.Empty<Vector3>();
+        // Am Tor erst gerade durch den Bogen bis vor die Torburg, dann seitlich zum Platz – sonst schnitt die Gerade vom Tor zum Platz den Turm (W-2, 19.12.2026)
+        if (_tore.Count > 0 && weg.Von.Ort == Stadtort.Tor && vonEnde is not null) pfad.Insert(0, TorVorplatz(_tore[0]));
+        if (_tore.Count > 0 && weg.Nach.Ort == Stadtort.Tor && nachEnde is not null) pfad.Add(TorVorplatz(_tore[0]));
         if (vonEnde is { } vorn) pfad.Insert(0, vorn);
         else if (TuerVon(weg.Von) is { } ausgang) pfad.Insert(0, ausgang); // kommt aus der Tür des Modells (mit der Höhe der Stufen)
         if (nachEnde is { } hinten) pfad.Add(hinten);
@@ -1096,6 +1102,28 @@ public partial class Stadtansicht
         Stadtort.Rathaus => TuerAnker("Rathaus"),
         _ => null,
     };
+
+    /// <summary>Näher als so viele Meter an einem Knick oder am Ende des Pfades schätzt die Figur bei Zoom 50 nicht, sondern läuft voll.</summary>
+    private const float SchaetzAbstandKnick = 2.5f;
+
+    /// <summary>
+    /// Ob die geschätzte Lage zwischen zwei vollen Bildern (Zoomstufe 50 und 100) zu nah an einer Sperrfläche oder an einem Knick bzw. dem Ende des Pfades
+    /// liegt – dort rechnet die Figur das Bild voll (Spur, Ecken, Wände).
+    /// </summary>
+    private bool SchaetzungUnsicher(Passant p, Vector3 schaetzung)
+    {
+        if (KollisionsFix && _begehbar is { } b && b.Zunah(schaetzung.X, schaetzung.Z)) return true;
+        var pfad = p.Pfad;
+        for (var i = 1; i < pfad.Length; i++)
+            if (new Vector2(pfad[i].X - schaetzung.X, pfad[i].Z - schaetzung.Z).Length() < SchaetzAbstandKnick) return true;
+        return false;
+    }
+
+    /// <summary>So weit (Meter) vor der Mauerlinie endet die Torburg samt Körperradius: Der Torbogen ist 9 m lang (Stadtansicht.Begehbarkeit.cs).</summary>
+    internal const float TorVorAussen = 5.5f;
+
+    /// <summary>Der Punkt gerade vor dem Torbogen draußen, von dem aus man seitlich zum Platz am Tor geht.</summary>
+    private static Vector3 TorVorplatz((string Name, Vector3 Ort, Vector3 Aussen) tor) => tor.Ort + tor.Aussen.Normalized() * TorVorAussen;
 
     /// <summary>Anfang oder Ende einer Strecke draußen: auf dem Markt die Stelle (am Boden, auch bei einer Bank), sonst der Verweilpunkt.</summary>
     private Vector3 StreckenEnde(Aufenthalt a, Einwohner e, int marktstelle, long zeitpunkt, double minute)
@@ -1132,9 +1160,9 @@ public partial class Stadtansicht
         {
             // Markt (nur, wenn alle Stellen besetzt sind): zwischen den Ständen (Marktplatz 24 × 24 m), nicht in Brunnen, Kreuz, Bank oder Stand
             Stadtort.Markt => FreierPunktAufDemMarkt(zahl, MarktFuer(e)),
-            // Tor: vor dem ersten Tor der Karte (Greybox: Osttor) neben der Straße
-            Stadtort.Tor when _tore.Count > 0 => _tore[0].Ort + _tore[0].Aussen * (3 + Teil(0) * 4)
-                                                 + _tore[0].Aussen.Cross(Vector3.Up) * ((Teil(16) < 0.5f ? -1 : 1) * (3 + Teil(8) * 2)),
+            // Tor: vor dem ersten Tor der Karte (Greybox: Osttor) neben der Straße – ganz vor der Torburg, nicht in ihren Türmen (W-2, 19.12.2026)
+            Stadtort.Tor when _tore.Count > 0 => TorVorplatz(_tore[0]) + _tore[0].Aussen.Normalized() * (Teil(0) * 4)
+                                                 + _tore[0].Aussen.Normalized().Cross(Vector3.Up) * ((Teil(16) < 0.5f ? -1 : 1) * (3 + Teil(8) * 2)),
             // Umland: auf der Weide, zwischen den Furchen, bei Reisig und Stümpfen im Wald (UmlandPlatz)
             Stadtort.Umland when a.Stelle is { } s && _umlandstellen.ContainsKey(s) => UmlandPlatz(s, zahl).Ort,
             // Hafen: auf dem Kai hinter dem Steg, von dort trägt er (Stadtansicht.Hafenarbeit.cs)
@@ -1329,7 +1357,7 @@ public partial class Stadtansicht
         {
             Knoten = knoten, Figur = figur,
             Gebeugt = gebeugt, Traegt = tracht.Last is Last.Kiepe or Last.Buendel,
-            Nummer = e.Nummer, Versatz = ((e.Nummer * 37 % 9) - 4) * 0.22f, Gehtempo = GehtempoVon(e, gebeugt, tracht.Last is Last.Kiepe or Last.Buendel),
+            Nummer = e.Nummer, Versatz = ((e.Nummer * 37 % 9) - 4) * 0.22f, Gehtempo = GehtempoVon(e, gebeugt, tracht.Last is Last.Kiepe or Last.Buendel, figur),
             Radius = KoerperRadius(e.Volk),
         };
     }
@@ -1444,13 +1472,18 @@ public partial class Stadtansicht
     };
 
     /// <summary>
-    /// Gehtempo in Metern je echter Sekunde (bei Tempo 1), fest nach der Nummer (<see cref="Gehtempo"/>): 1,3 m/s, ±10 % je Person; Alte (gebeugt),
-    /// Bettler und Witwer 1,0, Boten 1,8; wer eine Last trägt, ist etwas langsamer.
+    /// Gehtempo in Metern je echter Sekunde (bei Tempo 1), fest nach der Nummer (<see cref="Gehtempo"/>). Bezogen auf 1,3 m/s, ±10 % je Person. Alte (gebeugt),
+    /// Bettler und Witwer 1,0, Boten 1,8. Ohne Last skaliert das Tempo mit dem Gang und der Körpergröße.
     /// </summary>
-    private static float GehtempoVon(Einwohner e, bool gebeugt, bool traegt)
+    private static float GehtempoVon(Einwohner e, bool gebeugt, bool traegt, Figur? figur)
     {
         var zahl = Streuung(e.Nummer, 977);
         var feinheit = ((zahl >> 16) & 0xFFFF) / 65535f;
-        return Gehtempo.Mit(Gehtempo.Grund(e.Rolle, gebeugt, traegt), feinheit);
+        var grund = Gehtempo.Grund(e.Rolle, gebeugt, traegt);
+        // Nur den Laufplan der Darstellung anpassen. Bei Zeitdruck zählt
+        // weiterhin der tatsächlich zurückgelegte Weg für den Schritttakt.
+        if (figur is { Probe: true, ProbeRuecklast: false } && !traegt)
+            grund *= PassantenGang.Profil(figur.ProbeArt, figur.Gang).Tempo * GangMass(figur) / Gehtempo.Gehen;
+        return Gehtempo.Mit(grund, feinheit);
     }
 }
