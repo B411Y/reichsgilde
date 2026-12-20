@@ -116,6 +116,20 @@ public partial class Stadtansicht
         };
     }
 
+    // Bei wenigen KI-Häusern bleiben Startplätze außerhalb der Wirtschaft. Sie stehen
+    // trotzdem auf der Karte und können brennen. Kein Pachtschild ohne echtes Angebot.
+    private void UebrigeUmlandmodelle(Stadtkarte karte)
+    {
+        foreach (var g in karte.GebaeudeDerArt(Bausteinart.Umlandbetrieb))
+        {
+            if (g.Baustein?.Modell is not { } datei || g.Betrieb is { } name &&
+                (_freiePlaetze.ContainsKey(name) || _betriebe.Keys.Any(b => b.Name == name))) continue;
+            var gruppe = new Node3D { Name = "Umland_" + g.Kennung, Transform = ModellLage(g) };
+            AddChild(gruppe);
+            ModellEinsetzen(datei, gruppe, Vector3.Zero, new ModellZustand(Leerstand: true));
+        }
+    }
+
     /// <summary>
     /// Wo der Verkaufsschild-Pfosten eines freien Platzes steht (lokal im gedrehten Modell): neben dem Ende des Weges, ein Stück vor dem
     /// Halteplatz, zur Seite hin, wo mehr Platz ist – so verdeckt er weder den Weg noch das Tor.
