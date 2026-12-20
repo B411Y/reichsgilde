@@ -50,6 +50,7 @@
     <Compile Include="..\..\game\scripts\LagenTexte.cs" Link="Tooltips\LagenTexte.cs" />
     <Compile Include="..\..\game\scripts\TooltipLage.cs" Link="Tooltips\TooltipLage.cs" />
     <Compile Include="..\..\game\scripts\BetriebsKnoepfe.cs" Link="Tooltips\BetriebsKnoepfe.cs" />
+    <Compile Include="..\..\game\scripts\Geleitvorschau.cs" Link="Tooltips\Geleitvorschau.cs" />
     <!-- Einbruch und Banden bei Nacht (Wachen und Diebe, Paket P4) – NachtgangTests.cs -->
     <Compile Include="..\..\game\scripts\Nachtgang.cs" Link="Gehtempo\Nachtgang.cs" />
     <!-- Diebe weichen der Streife aus (Fenster und Bahn, nur Bild) – AusweichgangTests.cs -->

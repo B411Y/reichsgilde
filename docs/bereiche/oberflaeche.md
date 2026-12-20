@@ -153,3 +153,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Hals | Die Augen führen die Bewegung an. Beim Beobachten folgen die Drehung bis 12 Grad, die Neigung bis 5 Grad und die gleichseitige Braue. Der untere Halsrand bleibt stehen. Beim Drehen von Hand bewegt sich die ganze Büste. | 14.12.2026 |
 | Bart und Mimik | Gemeinsame Haltung unter der manuellen Drehung. Die Mimik folgt den Formschlüsseln des geladenen Kopfes. Kinn, Zopfansätze und Lippenhindernis folgen den vorhandenen Bartdaten. | 14.12.2026 |
 | Wimpern | Bei z_m1, z_m2, z_w1, z_w2 und z_w3 ziehen einzelne Wimpern beim Lidschlag weit aus der Form. Bis zur Freigabe einer Modellkorrektur blendet die Vorschau dort nur die Wimpern beim Schließen weich aus. | 14.12.2026 |
+
+### Vorschau Begleitschutz (W-3)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Eskorte | Betriebsverwaltung und Transportmenü zeigen je Stufe den Lohn, die Verlustchance je beladener Umlandfahrt und den erwarteten Warenverlust zum aktuellen Marktpreis. Für mehrere Karren werden Lohn und Verlust addiert. Die Prozentzahl gilt für einen Karren. | 20.12.2026 |
+| Hinweise | Die Tafel nennt Tagesphase, Stadtfahrt und fehlende Geleitstube. Der Tooltip nennt nur wirksame Schutzmittel. Die Rechnung nutzt die Gewichte der Banden und alle Faktoren des Zufallsüberfalls. Die Kalkulation der KI bleibt unverändert. | 20.12.2026 |
