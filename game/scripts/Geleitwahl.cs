@@ -16,7 +16,9 @@ internal sealed class Geleitwahl
 
     public Geleitwahl(Container zeile, Container spalte, Stadtwirtschaft w, Action<string> waehlen)
     {
-        _namen = w.Daten.Logistik.Eskorten.Keys.ToList();
+        // Nach Schutz geordnet (Keine, Normal, Stadtwache, Schwer), bei Gleichstand nach Preis und Name.
+        _namen = w.Daten.Logistik.Eskorten.OrderBy(e => e.Value.Schutz).ThenBy(e => e.Value.KostenJeFahrt)
+            .ThenBy(e => e.Key, StringComparer.Ordinal).Select(e => e.Key).ToList();
         _liste = new OptionButton { FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         zeile.AddChild(_liste);
         foreach (var name in _namen) _liste.AddItem(name);
