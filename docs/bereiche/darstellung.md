@@ -408,6 +408,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - Passanten, Körper Stufe 20. In der Nahsicht Halslinie, kantige Achselschatten und Hosensaum besonders bei Zwergen und Halblingen nacharbeiten.
 - Vor den Arbeitsclips die Achselform bei nach vorn und unten gerichtetem Arm prüfen. Ab etwa 32° Vorschwung lässt sie nach, ab 45° fehlt sie. Den Übergang von 32° bis 44°, diagonale Posen und die Reihenfolge nach einer möglichen inversen Kinematik prüfen.
+- Die drei Gangarten je Körper sind unter „Gangarten der Passanten“ beschrieben.
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
 
@@ -1784,6 +1785,21 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
 
+### Gangarten der Passanten
+
+Im freien Gehen wählt die Einwohnernummer dauerhaft einen von drei Gängen für jeden der zehn Körper. Mensch, Zwerg, Elb und Halbling haben je zwei Körper, Ork und Oger je einen. Beim Anhalten, Anlaufen und Wechsel der Entfernung bleibt die Wahl erhalten. Arbeit, Last und Innenräume haben eigene Bewegungen.
+
+| Gang | Bewegung |
+|---|---|
+| Bestand | Männergang 16 und Frauengang 17 auf Stufe 20 im Original. Ork und Oger setzen mit ihrem längsten Schritt auf. Die Wurzel hält den Ballen fest, die Winkel stammen aus dem bisherigen Gang. |
+| Gemächlich bzw. wiegend | Kurzer Schritt, ruhige Arme und 63 % Stützzeit. Außer bei Menschen richtet sich der Oberkörper auf, der Kopf hebt sich und das Becken schwingt weiter zur belasteten Seite. Besonders ausgeprägt bei Ork und Oger. |
+| Zügig | Mehr Vorlage und Armgegenschwung, kräftigerer Abstoß, 56,5 % Stützzeit. Ork und Oger gehen mit etwas kürzeren Schritten als im Bestand und höherer Kadenz. Bei den übrigen Körpern ist dies der längste Schritt. |
+
+Wie bei der Betrachtung einer Muybridge-Bildfolge sind Aufsetzen, Gewichtsübernahme, Abrollen und freier Schwung getrennt zu beurteilen. Beide Füße tragen zweimal pro Umlauf gemeinsam. Bei den neuen Gängen kippt das Becken mit der Belastung. Die Beinlösung führt den Standfuß zurück und berücksichtigt die jeweilige Sohlenhöhe. Schrittlänge mal Schritte pro Sekunde ergibt das Tempo. Die Wegstrecke bestimmt die abgespielte Phase auch beim Ausweichen.
+
+Die Stofffedern der menschlichen Garnituren und die daraus gebackenen Bilder folgen dem jeweiligen Gang. Die anderen Körper nutzen ihre vorhandenen Kleidungsstufen. Offenes Elbenhaar kommt aus der Haarzone des zugehörigen Nahmodells. In der Ferne laufen die sichtbaren Teile mit den gebackenen Körpern.
+
+Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpunkten je Umlauf den größten horizontalen Abstand zwischen zwei Positionen desselben belasteten Ballens messen. Das Standfenster reicht von 13 bis 44 % auf Stufe 20 und von 13 bis 49 % beim Arbeitsmodell, jeweils um einen halben Umlauf versetzt. Grenze unter 0,1 cm je Gang und Stufe. Die Rechnung der Fernstufe interpoliert die auf halbe Genauigkeit gerundeten Gelenkpositionen im Bildtakt der Textur. Abrollen und Stufenwechsel zusätzlich im Bild prüfen. Für den Vergleich bei gleicher Phase die mittlere Neigung der Strecke vom Becken zum Kopf, den Winkelbereich des Oberarms und die seitliche Spannweite des Beckens messen. Menschen behalten ihre Profile einschließlich der geringeren Unterschiede im Seitwiegen.
 ### Passanten an den Toren und Zoomstufe 50 (W-2; Branch darstellung/kollision-tore)
 
 | Thema | Entscheidung | Datum |
