@@ -146,22 +146,40 @@ class Schnitt:
      vor=row
     self.stuecke['Band'+str(seite)]=len(self.f)
   else:
+   # Geschlossener Wollschlauch, in mm. Die Naht beginnt am vorhandenen
+   # Hinterkopfpunkt. Die Ringebene folgt der Tangente der Falllinie.
    self.kette=[]
-   for j in range(15):
-    t=j/14;row=[]
-    y=(1767 if stadt else 1717)-t*(161 if stadt else 112)
-    z=(-89 if stadt else -39)-(43 if stadt else 46)*(1-math.exp(-7*t))-10*t
-    if j in [0,7,14]:self.kette.append([0,y,z])
-    b=glatt((t-.35)/.56)
-    w={self.kopf:1} if not stadt else {len(self.names)-2:1-b,len(self.names)-1:b}
-    for k in range(5):
-     v=(k-2)/2
-     p=[v*(13-7*t)+5*math.sin(4*t),y-3*v*v*t,z+2*v*v-3*math.cos(t*9)]
-     if j==0 and k==2:
-      row.append(rows[3][m//2]);continue
-     row.append(self.punkt(p,[k/4,t],w))
-    if j:self.verbinden(vor,row)
-    vor=row
+   naht=rows[3][m//2]
+   ursprung=np.array(self.x[naht])
+   laenge=261 if stadt else 244
+   def mitte(t):
+    return ursprung+np.array([0.,-laenge*t*(.24+.76*t),
+     -(40 if stadt else 43)*(1-(1-t)**6)+13*math.sin(math.pi*t**2)**2-(29 if stadt else 20)*t**7])
+   vor=[naht]*13
+   for j in range(25):
+    t=(j+1)/25
+    p=mitte(t)
+    if j==0:self.kette.append(ursprung.tolist())
+    if j in (14,24):self.kette.append(p.tolist())
+    dy,dz=(mitte(t+.0001)-mitte(t-.0001))[1:]
+    quer=norm(np.array([0.,-dz,dy]))
+    u=(t-.04)/.96
+    breit=14-10.5*u**1.45
+    dick=8-6*u**1.85
+    if stadt:
+     a=glatt((u-.04)/.36);b=glatt((u-.43)/.48)
+     w={self.kopf:1-a,len(self.names)-2:a-b,len(self.names)-1:b}
+    else:
+     a=glatt((u-.48)/.52);b=glatt((u-.71)/.29)
+     w={self.kopf:1-a,self.hals:a-.65*b,self.brust:.65*b}
+    row=[]
+    for k in range(12):
+     phi=math.tau*k/12
+     punkt=p+[breit*math.cos(phi),0,0]+quer*dick*math.sin(phi)
+     row.append(self.punkt(punkt,[.5+.5*math.cos(phi),t],w))
+    row.append(row[0]);self.verbinden(vor,row);vor=row
+   ende=self.punkt(p+2*norm(mitte(1)-mitte(.999)),[.5,1],w)
+   self.verbinden(vor,[ende]*13)
    self.stuecke['Zipfel']=len(self.f)
   self.x=np.array(self.x);self.f=np.array(self.f);self.n=normal(self.x,self.f)
   self.b=np.zeros((len(self.x),4),np.uint8);self.a=np.zeros_like(self.b,dtype=np.float32)
