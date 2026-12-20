@@ -2,6 +2,7 @@
 
 > **Archiv:** Ältere und abgelöste Entscheidungen (bis PR #254 und PR #259, dazu PR #288, #294 und #301, am 15.11.2026 die Abschnitte „Hofstellen“ bis „Startaufstellung“ sowie „Dauerhafte Hauschronik“ bis „Domprediger“, am 24.11.2026 „Ratsbaum“ bis „Platzprüfung“ am Ende) stehen in [archiv/kern.md](archiv/kern.md). Weitere gemergte Abschnitte (bis 16.11.2026) stehen **wörtlich** am Ende des Archivs unter „Entscheidungen (gemergt, verschoben 16.11.2026)“ und „… 01.12.2026“ (Hausfarbe bis Feuersteuer), am 05.12.2026 „Ahtnentum“ bis „Dieb und Geldleiher gebremst“ (wörtlich am Ende), am 10.12.2026 „Charaktereditor“ und „Häuserzeilen PR 1“ bis „Berufe global“ (wörtlich am Ende unter „… 10.12.2026“); Verweise in Code und Doku auf Abschnitte dieser Datei gelten auch dort. Zum Arbeiten genügt diese Datei; das Archiv nur bei Bedarf lesen.
 > [Archiv vom 15.12.2026](archiv/kern.md#entscheidungen-gemergt-verschoben-15122026) – unter anderem Häuserzeilen, Brandsprung und Talentbaum.
+> [Archiv vom 20.12.2026](archiv/kern.md#messungen-verschoben-20122026) – Messung „Eimerkette und Blitzschaden“ (14.12.2026, PR #633).
 
 **Nur der Kern-Chat schreibt hier.** Ausnahme: Ein anderer Bereich darf unter „Offen“ eine Zeile mit „(von …)“ anhängen, wenn er hier etwas braucht.
 
@@ -22,12 +23,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (–) Unfälle und Laune im Umland (Grube, Steinbruch …) und in Betrieben ohne Ware – bisher nur in Werkstätten mit Ware (PR #152)
 - (Nutzer) Ohne Karte (`messen 30 20`, Köln) baut die KI nicht, und seit Datenversion 40 gibt es dort keine Werkstatt mehr zu kaufen außer verkauften oder denen untergegangener Häuser: Vermögen der KI-Häuser −9 bis −20 % (PR #162). Das Spiel startet immer mit der Greybox, deshalb keine Änderung; sollte eine Stadt ohne Bauzonen je gespielt werden, braucht es eine Entscheidung (z. B. Werkstätten dort wieder unter `liegenschaften` oder Bauen auch ohne Karte)
 - Umlandmodelle sind größer als ihre Fläche im Katalog (Grube, Holzschlag, Steinbruch, Klosterhof 22 × 18 statt 16 × 14 bzw. 18 × 16; Gärten 20 × 16 statt 16 × 14; Bauernhof 26 × 20 statt 20 × 16; Wachturm 12 × 12 statt 4 × 4). Entweder die Modelle schrumpfen oder die Bauzonen rücken ab und der Katalog nimmt die Modellmaße – dann neu messen (PR #163)
-- Köln hat noch keine Startbelegung (`start`) und keine Umlandbetriebe als Gebäude; bis dahin gilt dort der Ersatz ohne Plätze (PR #163)
 - (Nutzer, Balancing) Z6 (Statut C +15–25 %) ist verfehlt, schon vor PR #177 (+2 %, jetzt 0 %): Bei den Warenwerten bleibt der Geselle die beste Kraft – Ziel anpassen oder Statut C stärken
 - (Balancing) Statisch (Startpreise) noch außerhalb ±15 %, simuliert im Band: Gardist −34 bis −39 % (die Rechnung kennt Geleit- und Kopfgeld nicht, ≈ 370 im Jahr), Parfumeur +21 bis +28 %, Wirt −16 bis −23 %, Dieb ab Stufe 2 +23/+24 % (die Rechnung kennt Fang und Gericht nicht), Schmied Stufe 1 +15 %, Geldleiher Stufe 1 −15 % (PR #177, Messung 3)
 - (Balancing) Einrichtung über 5 Jahren, nicht Teil der Entscheidung zu PR #177: Rechenbretter 8 J., Lederhandschuhe von Wirt und Prediger 9–10 J., Löschfass (die KI gibt fast keine Sabotage in Auftrag)
-- (Balancing) Der Wirt kommt mit einem Betrieb erst nach Ø 13,4 Jahren zum Bürger (3 von 30 im Ziel 8–12), holt nach dem Ausbau auf; der Dieb nach 7,5. Z2 gilt für den Schmied – ob auch Wirt und Dieb ins Ziel sollen, entscheidet der Nutzer (PR #177, Messung 3)
-- (Nutzer, Balancing) Familie (≈ 350 im Jahr) und Gericht (≈ 470, fast ganz Spitzel der KI: 300 fast jedes Jahr) kosten ein Haus mit einem Betrieb ein Fünftel seines Gewinns – gewollt, kein Fehler (Diagnose in WIRTSCHAFTSMODELL, „Balancing-Messung 2“); zu entscheiden, ob die KI weniger Spitzel ansetzt
 - (Balancing) Im Bericht misst „Einrichtung simuliert“ seit dem Einrichtungskauf der KI nur den Vorsprung durch den früheren Kauf (die Vergleichspartie kauft zum Jahresende nach); für eine Aussage über die Stücke braucht die Vergleichspartie einen Messspieler ohne Einrichtungskauf (PR #177)
 - (Schiffshandel) Die KI handelt nur über den Markt; Ware aus eigenen Lagern verschiffen (Hinfracht) bzw. Rohstoffe für die eigenen Werkstätten heimbringen könnte sie später (PR #199)
 - (Balancing) Statisch (Startpreise) außerhalb ±15 %, simuliert im Band: Dieb +19 / +31 / +31 % (die Rechnung kennt Fang und Gericht nicht), Parfumeur +21 / +17 / +16 %, Gardist −26 / −26 / −22 % (ohne Geleit- und Kopfgeld), Wirt ab Stufe 2 −19 / −26 % (Messung 6)
@@ -71,15 +69,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Stress, 3c) Die Geheimnisse bringen ihre Stressquellen über `Familienbuch.StressAendern` bzw. `StressTat` mit (neue Ereignisnamen in `StressDaten.Ereignisse` ergänzen).
 - (Personal-Nacharbeit) Die Gulden-Rechnung von Dieb und Wache stützt sich auf Annahmen (WIRTSCHAFTSMODELL „Personal-Nacharbeit“): Das Diebesgut zählt nur, was am Markt verkauft wurde (zu wenig: Hehler und Kasse fehlen); Spuren (eine Buße sinkt wie die Spuren), Streife (Blitz im Brandschaden) und Geleit (Schiffe und Beschlagnahme im Raub) versprechen eher zu viel; das Kopfgeld aus Urteilen ist um das geschätzte Kopfgeld für Taschendiebe vermindert. Genauer ginge es mit getrennten Feldern im Diebes- und Wachbuch (Spielstand). Der statische Einrichtungsteil des Balancing-Berichts rechnet diese Stücke noch nach eigenen Regeln (ohne Zahl); die Eigenschaften zeigt er schon mit der neuen Rechnung.
 - (Versehrungen) **Einarmig** ist nicht gebaut (Entscheidung des Nutzers, 14.11.2026): kommt erst mit einem Kampf-Ereignis (Duell, Fehde, Krieg), das einen Anlass dafür liefert. Vorschlag aus dem Entwurf: Handwerk −1, Kampf −1, Meinung −5, Bild leerer Ärmel.
-- (Versehrungen, an Oberfläche) Medaillons für Entstellt, Einäugig, Lahm, Verkrüppelte Hand (`res://assets/oberflaeche/zuege/<kennung>.png`, Rahmen „erworben“), Lexikon „Charakterzüge“, Hinweis beim Medicus „verhindert Lahm“.
 - (Versehrungen, an Darstellung) Porträt-Ebenen (Narbe, Brandmal, Augenklappe) und Baukasten (Zusatzpose, Zubehör, Hinken-Clip) nach `Charakterzug.Versehrung` bzw. `Familienbuch.Versehrungen(person)`.
 - (Entscheidungen) `messen meldungen` zählt die Entscheidungen noch nicht (Plan N11, Abschnitt 5).
 - (Balancing, Startaufstellung) Entscheidung Nutzer 11.11.2026: SO LASSEN – die gelosten KI-Häuser sind erstmal schwächer (Messung `messen bericht 20 20`, 900 Partien, main fd6861b8 + 1a/1b 4d9104d5 → mit 1c: KI ÷ Bezug (Median) 1,18 → 0,92, auf „Schwer“ 1,86 → 1,03; Berufe außerhalb ±15 % vorher nur Gardist −21 %, nachher Steinmetz +16 %, Prediger +23 %, Dieb −16 %, Gardist −26 %; 8 Häuser: Vermögen je KI-Haus −39 % → −3 % gegen allein; JSON-Dateien nicht im Repo, Zahlen in WIRTSCHAFTSMODELL „Startaufstellung“). Balancing später gesammelt. Als Option dann: Umland-Startplätze für Duftgarten, Klosterhof und Wachturm in die Karten (Leveldesign), danach neu messen; sonst KI für Dieb/Gardist/Geldleiher stärken (spiel-ki).
 - (Neue Partie) Messung der KI-Stärke Leicht und Schwer (`kiStaerke`, Datenversion 85) mit `messen bericht` – die Werte sind maßvoll gesetzt, aber ungemessen. Empfehlung: einen Abschnitt „KI-Stärke je Stufe“ im Bericht ergänzen.
-- (Neue Partie) Zwei Schalter mit ähnlichem Namen: `Partieeinstellungen.Schwierigkeit` (Normal/Schwer = KI-Häuser mit Umlandbetrieb) und neu `NeuePartie.KiStaerke` (Leicht/Normal/Schwer). Empfehlung: im Menü (PR 2) die alte „Schwierigkeit“ unter „Erweitert“ als „KI-Häuser mit Umland“ führen.
 - (Neue Partie) Mehrspieler: `ZugWurf` und `SpielerWuerfeln` gelten für den einen Menschen (Hof 1); für mehrere Menschen braucht es je Platz einen Wurf (wie bei `NeuePartie.Hofstelle`, siehe oben).
 
-- (von Sound) **Gefahrenmeldung der Wache mit Art:** `Wachwesen` (Razzia, Streife) meldet nur Text (`_w.Melden(text)`, Art `Sonstiges`); die Musik („Nahe Bedrohung“) kann „Gefahrenmeldung der Wache beim Spieler“ deshalb nicht erkennen. Vorschlag: eine eigene `Meldungsart.Bedrohung` (Wichtigkeit hoch, `Haus` = Betroffener) für Warnungen der Wache vor einer Tat am eigenen Haus; die Musik hängt sie dann an Anlass Gefahr. Der Kampf (Überfall abgewehrt, Wächter vereitelt Einbruch, Dieb gestellt) läuft schon über `Vorfallbuch.Neu`, braucht nichts.
 - (Klappbrücke) Läuft der Schiffshandel wieder (`schiffshandel.aktiv`), kommt kein Zierschiff, und die Klappbrücke bleibt zu – die echten Schiffe kennen keine Durchfahrt (ihre Fahrt rechnet nur Minuten bis zur fernen Stadt). Wenn nötig: Durchfahrten der Schiffe an der Brücke im Kern rechnen.
 - (Klappbrücke) In Köln fährt heute kein Karren über den Rhein (jedes Haus hat seinen Markt auf seiner Seite, zum Hafen ist es immer weiter). Die Wartezeit greift erst, wenn sich das ändert (Karte, Märkte, Bauort); gemessen nur auf der Prüfkarte.
 - (Lagen, Balancing) Parfumeur (−4,7 %) und Steinmetz (−4,0 %) liegen mit den Lagen knapp außerhalb ±3 % (60 Startwerte, Fehler etwa ±2 %); beide hängen an zwei Rohwaren mit vollem Gewicht. Möglicher Hebel: Jasmin bzw. Bruchstein auf 0,5 – erst mit mehr Startwerten messen. „Harte“ und „Milde Jahre“ mit allen Lagen sind noch nicht gemessen.
@@ -99,13 +94,11 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Karren selbst) Nach K4 (Hafen, Einkauf ohne Spanne) liegt der Selbstfahrer etwa gleichauf mit dem Verwalter (WIRTSCHAFTSMODELL „Selbstfahrer“, Abschnitt K4); Verweilen bleibt 20 (Nutzer 24.11.2026). Fahrt Markt ↔ Hafen rechnet mit Marktplatz und Hafen des Heimatbetriebs (nicht des Betriebs, von dem der Karren kam).
 - (Karren selbst) Strecke Betrieb → Betrieb hat noch keinen Kartenverlauf für das Bild (nur Stücke für Fahrzeit und Klappbrücke); Meister als dritter Fall von `FaehrtAutomatisch` (mit Budget).
 - (Balancing, Gerechtigkeit) Nach „Dieb und Geldleiher gebremst“ liegen normal geführt drei Berufe knapp außerhalb ±10 % gegen das Mittel: Schmied −12 %, Steinmetz +11 %, Prediger +13 % (main fa9585e9 + PR, 30 Startwerte). Ihr Vermögen in Gulden ist kaum anders, das Mittel sank um 8 %; der Fehler des Mittels liegt bei ±6 % je Beruf. Empfehlung: so lassen; sicher prüfen ginge mit `messen bericht 20 60 --teile=1`. Entscheidung des Nutzers.
-- (Balancing, Führungsstil) Wagemutig geführt verlieren sieben Berufe schon auf main 35–48 % gegen das Mittel (jetzt 34–39 %; Dieb −21 %, Geldleiher −14 %, Wirt −15 %): Die wagemutige KI begeht selbst Taten (Gaunerei ≈ −100 statt +30 im Jahr) und verliert vor Gericht (≈ −290 statt −150). Kein Wirtschaftswert – an spiel-ki (Offen dort).
 - (Charaktereditor) Namen der Kopfformen (`Kopfkatalog`, „mensch_m1“) mit dem Kopfpaket des Grafik-PCs abgleichen; die Kennungen im Spielstand bleiben. Der Katalog nennt 4 Köpfe je Volk und Geschlecht (48), die Probe des Grafik-PCs hatte 29: Fehlt ein Kopf im Paket, muss er aus dem Katalog.
 - (Häuserzeilen PR 1) Noch nicht gebaut: Völker der Kulissen (Halblinge am Zeilenende, nach den Einwohnern – in PR 3 nicht gebaut, Frage 11 in `bereiche/spiel-ki.md`), Keilstück an schrägen Knicken (die Front endet dort; heute nur in `Zeilenplan` der Darstellung).
 - (Häuserzeilen PR 2) Die Kapazitätsprüfung (`Kapazitaetspruefung`, Kartenwerkstatt) steht noch auf dem freien 2-m-Raster, auch ihr Teil „Start“ (das Startlos rechnet seit 08.12.2026 an den Fronten); dazu zählt ihre Pflicht noch Einwohnerhäuser, die es mit den Zeilen nicht mehr gibt. Designfrage beim Teamleiter (Empfehlung: Teil „Start“ = `Startortlos.Haeuser`, Einwohnerhäuser aus der Pflicht nehmen, Werkstätten der Pflicht an den Fronten). (Die freie Form im Spiel ist seit H12 abgeschafft, siehe Entscheidung „H12“.)
 - (Häuserzeilen PR 2) Ein Brand zerstört heute kein Haus: Der Blitz trifft seit 02.12.2026 auch die Häuser der Zeilen („ein Bürgerhaus“, Kennung `zeile:<Nummer>`), ohne Schaden wie vorher die Kulissen der Karte; Wohnhäuser werden instand gesetzt. Lücken entstehen darum nur nach Abriss. Sollen Häuser der Zeilen abbrennen, wäre die Lücke derselbe Weg wie nach einem Abriss.
 - (Häuserzeilen PR 2) Mit Format 5 lädt das Spiel keine älteren Spielstände mehr; die Umwandlungen alter Stände (Uhrumstellung, Warenumbenennung, Karte in Format 1, Bauplätze, alte Werkstattplätze, Festsaal) laufen nur noch in Tests über `Speicherung.AltesFormatHeben`. Aufräumen (Code und Tests) als eigener Schritt, wenn der Nutzer will.
-- (Häuserzeilen PR 2) Die Werte im Abschnitt „zeilen“ stimmen mit den Vorgaben von PR 1 überein; ändert man sie, rechnet das Bauwesen eigene Fronten (`Stadtkarte.FrontenMit`) – die Darstellung muss dann dieselben nehmen (`Bauwesen.ZeilenFronten`).
 - (H12) Das 2-m-Raster des Bauwesens bleibt für Daten ohne Abschnitt „zeilen“ (nur Tests). Ganz entfernen (Code `FreieOrte`, `Startstellen`, Raster-Teil von `PlatzVerboten`, Tests auf die Fronten umschreiben) wäre ein eigener, größerer Schritt; Empfehlung: erst mit der Kapazitätsprüfung auf den Fronten. Entscheidung des Nutzers.
 - (H12) Die Greybox hat für eine neue Werkstatt nur 9 Stellen an den Fronten (5 ohne Abriss-Geld); mit der freien Form waren es deutlich mehr. Ob sie mehr Karrenstraßen-Front im Stadtinneren braucht: an Leveldesign.
 - (Häuserzeilen, 03.12.2026) Spielstände mit Datenversion 103, in denen nach einem Abriss schon eine Kulisse in ein anderes Haus hineingewachsen ist, werden beim Laden nicht geheilt (dritte Prüfung, N-2); neue Fälle entstehen nicht mehr.
@@ -119,28 +112,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 Messungen des Kerns stehen in `docs/WIRTSCHAFTSMODELL.md` (nur der Kern schreibt dort).
 
-### Eimerkette und Blitzschaden (14.12.2026, Datenversion 109, PR #…)
-
-Gemessen auf **main `2f509674` + diesem PR** mit `dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen eimerkette 20 20`. Je Karte 20 Startwerte (101, 202, …, 2020) × 20 Jahre × zwei Varianten, zusammen 1.600 Spieljahre. Der Schmied wird von der KI mit einem Betrieb geführt. Für die Vergleichspartie fehlt allein `blitz.eimerkette` in den Wirtschaftsdaten. Blitzchance, Schadensregeln, Wächter und Sprungwürfe sind in beiden Varianten aktiv.
-
-| Karte | Kette | Brände/Jahr | davon Sprünge/Jahr | Brennminuten/Jahr | Minuten/Brand | Schaden in Gulden/Jahr |
-|---|---|---:|---:|---:|---:|---:|
-| Testkarte Greybox | ohne | 0,0750 | 0,0300 | 7,85 | 104,63 | 15,62 |
-| Testkarte Greybox | mit | 0,0725 | 0,0275 | 6,83 | 94,21 | 12,69 |
-| Köln | ohne | 0,0725 | 0,0275 | 8,00 | 110,28 | 18,94 |
-| Köln | mit | 0,0675 | 0,0225 | 7,06 | 104,52 | 17,05 |
-
-Je Karte gab es in beiden Varianten 18 Blitzeinschläge. Alle 36 Ursprungsbrände fanden mit den neuen Regeln eine Quelle. Die Sprünge gingen auf der Testkarte von 12 auf 11 und in Köln von 11 auf 9 zurück. Gezählt wird jeder ausgebrochene Brand einschließlich der Kulissen mit seiner vollen Dauer ab Ausbruch. Auf beiden Karten zusammen sanken die Brennminuten von 6.337 auf 5.554 (−12,4 %).
-
-Der Schaden umfasst bezahlte Reparaturen von Stadt und Häusern sowie verbrannte Ware zum Marktpreis beim Ausbruch. Stillstand und Ansehensverlust sind nicht in Gulden umgerechnet. Nur fünf Brände auf der Testkarte und vier in Köln kosteten je Variante Geld. Die Beträge sanken auf der Testkarte von 6.249,75 auf 5.076,83 Gulden (−18,8 %) und in Köln von 7.574,52 auf 6.819,96 Gulden (−10,0 %), zusammen um 13,9 %. Bei so wenigen kostspieligen Treffern kann ein einzelner Brand den Kartenvergleich stark verändern.
-
-**Gegenprobe an Werkstätten.** `messen eimerkette werkstatt 40` löst beim Start je einen Entwicklerblitz auf die eigene Schmiede aus, mit drei Rivalen und den Startwerten 101, 202, …, 4040. Pro Karte und Variante 40 Treffer, getrennt von der Jahresmessung. Es zählt nur der direkte Schaden. Ohne Kette waren es auf beiden Karten im Mittel 113,60 Minuten und 584,55 Gulden je Treffer. Mit Kette waren es auf der Testkarte 93,00 Minuten und 494,43 Gulden (−15,4 % Schaden), in Köln 104,83 Minuten und 546,18 Gulden (−6,6 %). Für alle 80 Treffer mit Kettenregel gab es einen Weg.
-
-**Entscheidung.** 19 Spielminuten Aufbau und eine Spielminute je Eimer bleiben bestehen. Die Kette verkürzt die Brände und verhindert einzelne Übersprünge. Beide Messungen liegen deutlich unter der Schwelle von 40 % Schadensrückgang. Der Mindestschaden und die von den Laufwegen abhängige Lieferzeit lassen auch bei erreichbarem Wasser erhebliche Kosten übrig. Für eine Feinabstimmung auf einen festen Prozentsatz sind die natürlichen Geldschäden zu selten.
-
 ## Entscheidungen
 
-### Eimerkette am Ursprungshaus, Teil 1 (Datenversion 109, PR #…)
+### Eimerkette am Ursprungshaus, Teil 1 (Datenversion 109, PR #633)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -151,7 +125,7 @@ Der Schaden umfasst bezahlte Reparaturen von Stadt und Häusern sowie verbrannte
 | Spielstand | Quelle, Weg, Plätze und Trägerweg stehen im optionalen `LoeschplanStand` am Einschlag. Bei bestehenden gespeicherten Bränden ohne Kette bleiben die früheren Ergebnisse gültig. Das Speicherformat behält seine Version. Fehlt `blitz.eimerkette` in den Wirtschaftsdaten, entstehen auch künftig keine Ketten. | 14.12.2026 |
 | Tests | `EimerketteTests` prüft Quellen und Maßstab, Umwege, Gleichstand, Tor, Klappbrücke, Engstelle, geänderte Werte, Liefertakt, Werkstatt, Wächterbonus, Abbau im Folgejahr, Altdaten, Laden und Prüfsumme. | 14.12.2026 |
 
-### Marktbrunnen im Löschweg (PR #…)
+### Marktbrunnen im Löschweg (PR #636)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
