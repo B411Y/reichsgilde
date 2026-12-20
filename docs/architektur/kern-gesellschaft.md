@@ -201,7 +201,7 @@ Das Stadtgericht (`src/Reichsgilde.Core/Justiz/Stadtgericht.cs`) gehört zur Sta
 - **Ausbau am Platz:** `Betrieb.Ausbauen` wechselt `Art` und `Artdaten` sofort (Plätze, Produkte, Unterhalt), das Produkt bleibt. Danach ruht die Arbeit `UmbauMinuten` lang; diese Minuten zählen nicht als Stillstand (sonst kaufte die KI Karren).
 - **Grad 6:** `ApBonus(konto)` gibt in `AktionspunkteVerteilen` einen AP mehr je Runde.
 - **Gold** ist eine reine Marktware (wie Kräuterschnaps), gebraucht für Goldkette, Prunkschwert und Prunktruhe.
-- **KI:** `Meisterpruefung` zur Politikstunde (nach Familie und Verteidigung), sobald Erfahrung und Reserve reichen; `Ausbauen` stündlich vor `Expandieren`, wenn `Kalkulation.AusbauMehrgewinn` die Kosten in `MaxAmortisationJahre` einspielt. Werkstätten ab Stufe 2 kaufen Ochsenkarren nach (mehr Zutatensorten) – ohne Fahrzeit nach Weglänge; mit ihr nach Durchfluss (oben, „Karren nach Durchfluss“).
+- **KI:** `Meisterpruefung` zur Politikstunde (nach Familie und Verteidigung), sobald Erfahrung und Reserve reichen; `Ausbauen` stündlich vor `Expandieren`, wenn `Kalkulation.AusbauMehrgewinn` die Kosten in `MaxAmortisationJahre` einspielt. Werkstätten ab Stufe 2 kaufen Pferdekarren (bis Datenversion 97 „Ochsenkarren“) nach (mehr Zutatensorten) – ohne Fahrzeit nach Weglänge; mit ihr nach Durchfluss (oben, „Karren nach Durchfluss“).
 - **Darstellung:** `Stadtansicht.StufeZeigen` zeigt im Werkstattmodell den Knoten „Stufe1“ bis „Stufe3“ der Betriebsstufe (`ModellStufeSetzen`), während des Umbaus den Knoten „Geruest“. Die Grundfläche bleibt gleich. Kontor: Grad, Erfahrung und Prüfungsknopf je Beruf; Betriebsverwaltung: Stufe und Ausbauknopf mit erwartetem Mehrgewinn.
 
 ## Gesundheit

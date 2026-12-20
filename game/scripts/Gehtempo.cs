@@ -252,8 +252,10 @@ public sealed class Karrenzug
 
     private KarrenZustand _kern = KarrenZustand.AmBetrieb;
 
-    /// <summary>Lässt den Zug <paramref name="minuten"/> Spielminuten weiterfahren; <paramref name="kern"/> ist der Zustand des Karrens im Kern.</summary>
-    public void Weiter(double minuten, KarrenZustand kern, Fahrprofil hin, Fahrprofil zurueck)
+    /// <summary>Lässt den Zug <paramref name="minuten"/> Spielminuten weiterfahren; <paramref name="kern"/> ist der Zustand des Karrens im Kern.
+    /// <paramref name="torWartet"/>: Der Kern hat die Rückfahrt ins Umland aufgeschoben, bis das Stadttor aufgeht (<c>Karren.WartetAmTor</c> im Zustand
+    /// „zum Betrieb“). Dann bleibt der Zug am Markt stehen und fährt erst los, wenn der Kern ihn losschickt.</summary>
+    public void Weiter(double minuten, KarrenZustand kern, Fahrprofil hin, Fahrprofil zurueck, bool torWartet = false)
     {
         if (kern == KarrenZustand.ZumMarkt && _kern != KarrenZustand.ZumMarkt) FahrtOffen = true;
         _kern = kern;
@@ -273,6 +275,7 @@ public sealed class Karrenzug
                     break;
                 case Etappe.Markt:
                     if (kern is KarrenZustand.ZumMarkt or KarrenZustand.AmMarkt) return; // der Kern hat noch nicht verkauft bzw. der Karren verweilt (KI) oder steht, bis der Spieler ihn zurückschickt
+                    if (torWartet) return; // nachts zu: Er wartet in der Stadt, bis das Tor aufgeht
                     (Etappe, Minute) = (Etappe.Zurueck, 0);
                     break;
                 default:
@@ -288,10 +291,11 @@ public sealed class Karrenzug
     /// Setzt den Zug auf den Ort des Kerns: <paramref name="kernWeg"/> ist der Anteil des Weges vom Hof zum Markt (0 bis 1), an dem der Kern den
     /// Karren hat. Der Zug trägt keine offene Fahrt mehr in sich.
     /// </summary>
-    public void Abgleichen(KarrenZustand kern, double kernWeg, Fahrprofil hin, Fahrprofil zurueck)
+    public void Abgleichen(KarrenZustand kern, double kernWeg, Fahrprofil hin, Fahrprofil zurueck, bool torWartet = false)
     {
         _kern = kern;
         FahrtOffen = false;
+        if (torWartet && kern == KarrenZustand.ZumBetrieb) { (Etappe, Minute) = (Etappe.Markt, 0); return; } // wartet in der Stadt auf das Tor
         switch (kern)
         {
             case KarrenZustand.AmBetrieb:

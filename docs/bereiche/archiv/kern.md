@@ -2096,3 +2096,24 @@ Gemessen: main 58687265 (Datenversion 101) gegen `phase5/haeuserzeilen-karten` 4
 | Spielstand | Kein neues Format: Die Art steht als Text im Spielstand; alte Stände laden unverändert (sie haben nur keine Urteile). Wer einen neuen Stand in einem alten Spiel lädt, scheitert am unbekannten Wert – Spielstände gelten nur vorwärts. Alte Stände von vor der Chronik ergänzen Urteile nicht aus dem Verlauf. Keine Datenversion, keine Wirkung auf die Wirtschaft (die Simulation liest die Chronik nie). | 14.12.2026 |
 | Oberfläche | Offen-Punkt in `oberflaeche.md`: Bezeichnung „Urteil“ und Farbe in `FamilienAnzeige` (bis dahin „Ereignis“). | 14.12.2026 |
 | Tests | Neu `HauschronikUrteilTests` (Schuldspruch: Jahr, Oberhaupt, Text, öffentlich, nicht beim Kläger, übersteht Speichern; Freispruch: kein Eintrag). | 14.12.2026 |
+
+## Messungen (verschoben 20.12.2026)
+
+### Eimerkette und Blitzschaden (14.12.2026, Datenversion 109, PR #633)
+
+Gemessen auf **main `2f509674` + diesem PR** mit `dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen eimerkette 20 20`. Je Karte 20 Startwerte (101, 202, …, 2020) × 20 Jahre × zwei Varianten, zusammen 1.600 Spieljahre. Der Schmied wird von der KI mit einem Betrieb geführt. Für die Vergleichspartie fehlt allein `blitz.eimerkette` in den Wirtschaftsdaten. Blitzchance, Schadensregeln, Wächter und Sprungwürfe sind in beiden Varianten aktiv.
+
+| Karte | Kette | Brände/Jahr | davon Sprünge/Jahr | Brennminuten/Jahr | Minuten/Brand | Schaden in Gulden/Jahr |
+|---|---|---:|---:|---:|---:|---:|
+| Testkarte Greybox | ohne | 0,0750 | 0,0300 | 7,85 | 104,63 | 15,62 |
+| Testkarte Greybox | mit | 0,0725 | 0,0275 | 6,83 | 94,21 | 12,69 |
+| Köln | ohne | 0,0725 | 0,0275 | 8,00 | 110,28 | 18,94 |
+| Köln | mit | 0,0675 | 0,0225 | 7,06 | 104,52 | 17,05 |
+
+Je Karte gab es in beiden Varianten 18 Blitzeinschläge. Alle 36 Ursprungsbrände fanden mit den neuen Regeln eine Quelle. Die Sprünge gingen auf der Testkarte von 12 auf 11 und in Köln von 11 auf 9 zurück. Gezählt wird jeder ausgebrochene Brand einschließlich der Kulissen mit seiner vollen Dauer ab Ausbruch. Auf beiden Karten zusammen sanken die Brennminuten von 6.337 auf 5.554 (−12,4 %).
+
+Der Schaden umfasst bezahlte Reparaturen von Stadt und Häusern sowie verbrannte Ware zum Marktpreis beim Ausbruch. Stillstand und Ansehensverlust sind nicht in Gulden umgerechnet. Nur fünf Brände auf der Testkarte und vier in Köln kosteten je Variante Geld. Die Beträge sanken auf der Testkarte von 6.249,75 auf 5.076,83 Gulden (−18,8 %) und in Köln von 7.574,52 auf 6.819,96 Gulden (−10,0 %), zusammen um 13,9 %. Bei so wenigen kostspieligen Treffern kann ein einzelner Brand den Kartenvergleich stark verändern.
+
+**Gegenprobe an Werkstätten.** `messen eimerkette werkstatt 40` löst beim Start je einen Entwicklerblitz auf die eigene Schmiede aus, mit drei Rivalen und den Startwerten 101, 202, …, 4040. Pro Karte und Variante 40 Treffer, getrennt von der Jahresmessung. Es zählt nur der direkte Schaden. Ohne Kette waren es auf beiden Karten im Mittel 113,60 Minuten und 584,55 Gulden je Treffer. Mit Kette waren es auf der Testkarte 93,00 Minuten und 494,43 Gulden (−15,4 % Schaden), in Köln 104,83 Minuten und 546,18 Gulden (−6,6 %). Für alle 80 Treffer mit Kettenregel gab es einen Weg.
+
+**Entscheidung.** 19 Spielminuten Aufbau und eine Spielminute je Eimer bleiben bestehen. Die Kette verkürzt die Brände und verhindert einzelne Übersprünge. Beide Messungen liegen deutlich unter der Schwelle von 40 % Schadensrückgang. Der Mindestschaden und die von den Laufwegen abhängige Lieferzeit lassen auch bei erreichbarem Wasser erhebliche Kosten übrig. Für eine Feinabstimmung auf einen festen Prozentsatz sind die natürlichen Geldschäden zu selten.
