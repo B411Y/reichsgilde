@@ -5,19 +5,39 @@ namespace Reichsgilde;
 // Feste Platzfolge. Alle Farbsätze teilen die Haut, die Webmuster und die VAT.
 internal static class KleiderKatalog
 {
-    private sealed record Schnitt(string Name, params string[] Toene);
+    private sealed record Schnitt(string Name, params string[] Toene)
+    {
+        // Bis zu drei zusätzliche Kragen- oder Schulterkapseln im lokalen Kopfraum.
+        internal HaarKapsel[] Kapseln { get; init; } = [];
+    }
+
+    internal static HaarKapsel[] Kollision(string name) =>
+        Teile.FirstOrDefault(t => t.Name == name)?.Kapseln ?? [];
     private static readonly Schnitt[] Teile =
     [
         new("wendeschuh", "503C30", "624738", "795741", "453933", "705342"),
         new("beinlinge", "605B50", "515E66", "645047", "5D614B", "49474A"),
         new("leinenhemd", "C3B79E", "B9AD96", "C9BFA9", "ABA28F", "BBA787"),
-        new("wollkittel", "874F42", "495E6B", "666B4D", "927345", "675044"),
-        new("gugel", "594A3B", "4E5959", "71483E", "696548", "49434A"),
+        new("wollkittel", "874F42", "495E6B", "666B4D", "927345", "675044")
+        {
+            Kapseln = [new(new(0,-.125f,-.012f),new(0,-.153f,-.017f),.054f)]
+        },
+        new("gugel", "594A3B", "4E5959", "71483E", "696548", "49434A")
+        {
+            Kapseln = [new(new(0,-.074f,-.004f),new(0,-.13f,-.018f),.055f),
+                new(new(-.105f,-.172f,-.034f),new(.105f,-.172f,-.034f),.056f)]
+        },
         new("riemenschuh", "664739", "805B42", "513D33", "72503D", "443936"),
         new("wollstrumpf", "93866F", "746B5E", "676D67", "786359", "57585A"),
         new("langhemd", "C8B99E", "B4A88F", "C2B49A", "BFB59F", "AE9C80"),
-        new("arbeitskleid", "804C42", "455E6B", "636B50", "866341", "65515B"),
-        new("leinenhaube", "C2B292", "B4A588", "BBAE98", "AA9C82", "BCA581"),
+        new("arbeitskleid", "804C42", "455E6B", "636B50", "866341", "65515B")
+        {
+            Kapseln = [new(new(0,-.125f,-.006f),new(0,-.155f,-.009f),.048f)]
+        },
+        new("leinenhaube", "C2B292", "B4A588", "BBAE98", "AA9C82", "BCA581")
+        {
+            Kapseln = [new(new(-.023f,-.034f,-.04f),new(.023f,-.034f,-.04f),.012f)]
+        },
     ];
 
     internal static Vector4 Wahl(int nummer, Func<int,long,uint> streuung)

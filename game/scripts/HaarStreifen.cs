@@ -57,7 +57,7 @@ internal static class HaarStreifen
         }
     }
 
-    internal static Netz Bauen(ReadOnlySpan<Vector4> p, Plan plan, int zopfAb, bool paar)
+    internal static Netz Bauen(ReadOnlySpan<Vector4> p, Plan plan, int zopfAb, bool paar, bool vier = false)
     {
         int n = p.Length / 32;
         if (n is < 1 or > 8192 || n * 32 != p.Length || plan.Punkte is < 3 or > 32 ||
@@ -73,7 +73,8 @@ internal static class HaarStreifen
             var haar = p.Slice(g * 32, 32);
             Unterteilen(haar, teil, g >= zopfAb, plan.Silberring && g >= zopfAb);
             // Bei Zöpfen wählt das Vorzeichen die Kette, beim Flaum das Begleithaar.
-            int id = (paar && haar[0].X > 0 ? -1 : 1) * (g + 1);
+            int reihe = vier && g >= zopfAb && haar[5].Z >= -.04f ? 8192 : 0;
+            int id = (paar && haar[0].X > 0 ? -1 : 1) * (g + 1 + reihe);
             for (int band = 0; band < proHaar; band++)
             foreach (int j in teil)
             {

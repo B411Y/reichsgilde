@@ -29,7 +29,7 @@ public partial class Stadtansicht
     };
 
     private readonly Dictionary<string, ArrayMesh> _haarkarten = new();
-    private readonly Dictionary<Color, StandardMaterial3D> _kartenFarben = new();
+    private readonly Dictionary<(Color, string), ShaderMaterial> _kartenFarben = new();
     private readonly Dictionary<int, Transform3D[]> _haarPosen = new();
     private readonly Dictionary<ArrayMesh, ArrayMesh> _ohneHaube = new();
 
@@ -63,24 +63,25 @@ public partial class Stadtansicht
     }
 
     // Pro Karte zwei Randpunkte je Querschnitt, Int16 in 1/32 mm. Keine TFX-Daten im Außenpfad.
-    private ArrayMesh Karte(string id)
+    private static string KartenName(string id, HaarRuhe.Schnitt schnitt, HaarRuhe.Stufe stufe) =>
+        $"Karten_{id}_{schnitt}_{stufe}";
+
+    private ArrayMesh Karte(string id, HaarRuhe.Schnitt schnitt, HaarRuhe.Stufe stufe)
     {
-        if (_haarkarten.TryGetValue(id, out var fertig)) return fertig;
+        var key = KartenName(id, schnitt, stufe);
+        if (_haarkarten.TryGetValue(key, out var fertig)) return fertig;
         var pfad = $"res://assets/modelle/figuren/frisuren/karten/{id}.karte.gz";
-        using var r = new BinaryReader(new MemoryStream(HaarAnpassung.Entpacken(Godot.FileAccess.GetFileAsBytes(pfad))));
-        var anzahl = r.ReadInt32();
+        var roh = HaarAnpassung.Entpacken(Godot.FileAccess.GetFileAsBytes(pfad));
         var punkte = new List<Vector3>();
         var normalen = new List<Vector3>();
         var farben = new List<Color>();
         var uv = new List<Vector2>();
         var index = new List<int>();
-        for (int i = 0; i < anzahl; i++)
+        foreach (var karte in HaarRuhe.Karten(roh, schnitt, stufe))
         {
-            // Bit 7 kennzeichnet geschlossene Karten an Kappe, Knoten und Flechten.
-            int kennung = r.ReadByte(), n = kennung & 127, start = punkte.Count;
-            bool geschlossen = (kennung & 128) != 0;
-            for (int j = 0; j < n * 2; j++)
-                punkte.Add(new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 32000f);
+            int i = karte.Nummer, n = karte.Punkte.Length / 2, start = punkte.Count;
+            bool geschlossen = karte.Deckend;
+            foreach (var v in karte.Punkte) punkte.Add(new Vector3(v.X, v.Y, v.Z));
             for (int j = 0; j < n; j++)
             {
                 int l = start + 2 * j;
@@ -88,7 +89,8 @@ public partial class Stadtansicht
                 var weg = punkte[j + 1 < n ? l + 2 : l] - punkte[j > 0 ? l - 2 : l];
                 var normal = weg.Cross(quer).Normalized();
                 float v = (float)j / (n - 1);
-                float ton = .92f + .07f * ((i * 13) % 17) / 16f;
+                float ton = (.79f + .16f * ((i * 13) % 17) / 16f) * (.79f + .31f * v);
+                if (geschlossen && i < 28) ton *= .85f;
                 for (int seite = 0; seite < 2; seite++)
                 {
                     var p = punkte[l + seite];
@@ -118,43 +120,59 @@ public partial class Stadtansicht
         a[(int)Mesh.ArrayType.Index] = index.ToArray();
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a);
-        return _haarkarten[id] = mesh;
+        return _haarkarten[key] = mesh;
     }
 
     private ImageTexture? _straehnen;
 
     private static ImageTexture Kartenmuster()
     {
-        var bild = Image.CreateEmpty(64, 64, false, Image.Format.Rgba8);
-        for (int x = 0; x < 64; x++)
+        const int n = 256;
+        var bild = Image.CreateEmpty(n, n, false, Image.Format.Rgba8);
+        for (int x = 0; x < n; x++)
+        for (int y = 0; y < n; y++)
         {
-            float spitze = .85f + .15f * ((x * 19) % 31) / 30;
-            for (int y = 0; y < 64; y++)
-            {
-                float u = x + 1.4f * Mathf.Sin(y * .14f + x * .03f);
-                float ton = .94f + .04f * Mathf.Sin(2.4f * u) + .02f * Mathf.Sin(.63f * u);
-                var rand = Mathf.SmoothStep(0, 12, Mathf.Min(u, 63 - u));
-                var ende = Mathf.SmoothStep(0, .15f, spitze - y / 64f);
-                bild.SetPixel(x, y, new Color(ton, ton, ton, rand * ende));
-            }
+            float v = y / 255f;
+            float u = x + 3.8f * Mathf.Sin(v * 7 + x * .014f) + 1.7f * Mathf.Cos(v * 12 + .04f * x);
+            float gruppe = .5f + .5f * Mathf.Sin(.24f * u + .5f * Mathf.Sin(.07f * u));
+            float faser = .5f + .5f * Mathf.Sin(1.7f * u + .64f * Mathf.Sin(3.1f * u));
+            float ende = .78f + .15f * gruppe + .07f * faser;
+            float ton = .68f + .18f * gruppe + .14f * faser;
+            float alpha = Mathf.SmoothStep(0, 33, Mathf.Min(u, 255 - u))
+                * Mathf.SmoothStep(0, .13f, ende - v) * (.57f + .43f * faser);
+            bild.SetPixel(x, y, new Color(ton, ton, ton, alpha));
         }
         bild.GenerateMipmaps();
         return ImageTexture.CreateFromImage(bild);
     }
 
-    private StandardMaterial3D Kartenfarbe(Color farbe)
+    private static string HaarKleid(string id, HaarRuhe.Schnitt schnitt) => schnitt switch
     {
-        var key = farbe;
+        HaarRuhe.Schnitt.Gugel => "gugel",
+        HaarRuhe.Schnitt.Haube => "leinenhaube",
+        _ => id[0] == 'f' || id[1] == 'w' ? "arbeitskleid" : "wollkittel"
+    };
+
+    private ShaderMaterial Kartenfarbe(Color farbe, string kleid = "")
+    {
+        var key = (farbe, kleid);
         if (_kartenFarben.TryGetValue(key, out var mat)) return mat;
-        return _kartenFarben[key] = new StandardMaterial3D
+        mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_karten.gdshader") };
+        mat.SetShaderParameter("haarton", farbe);
+        mat.SetShaderParameter("muster", _straehnen ??= Kartenmuster());
+        var stoff = KleiderKatalog.Kollision(kleid);
+        var a = new Vector4[3];
+        var b = new Vector3[3];
+        for (int i = 0; i < stoff.Length; i++)
         {
-            VertexColorUseAsAlbedo = true, AlbedoColor = farbe,
-            AlbedoTexture = _straehnen ??= Kartenmuster(), Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
-            AlphaScissorThreshold = .29f, AlphaAntialiasingEdge = .21f,
-            AlphaAntialiasingMode = BaseMaterial3D.AlphaAntiAliasing.AlphaToCoverage,
-            TextureRepeat = false, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-            Roughness = .86f, MetallicSpecular = .18f,
-        };
+            var c = stoff[i];
+            a[i] = new(c.A.X, c.A.Y, c.A.Z, c.Radius);
+            b[i] = new(c.B.X, c.B.Y, c.B.Z);
+        }
+        mat.SetShaderParameter("zahl", stoff.Length);
+        mat.SetShaderParameter("anfang", a);
+        mat.SetShaderParameter("ende", b);
+        return _kartenFarben[key] = mat;
     }
 
     // Beim alten Arbeitsmodell ersetzt die Haube einen Teil des Schädels.
@@ -169,7 +187,7 @@ public partial class Stadtansicht
         _ => new(Basis.FromScale(new Vector3(.076f, .092f, .086f)), new Vector3(0, .033f, .004f)),
     };
 
-    private void FrisurAnlegen(Figur f, Skeleton3D sk, string id, Color farbe, bool innen, bool nah, Color haut = default)
+    private void FrisurAnlegen(Figur f, Skeleton3D sk, string id, Color farbe, bool innen, bool nah, HaarRuhe.Schnitt schnitt, Color haut = default)
     {
         if (id.Length == 0) return;
         var knochen = sk.FindBone("Head");
@@ -178,7 +196,8 @@ public partial class Stadtansicht
         var halter = new BoneAttachment3D { Name = "Haarhalter", BoneName = "Head" };
         sk.AddChild(halter);
         var lage = sk.GetBoneGlobalRest(knochen).AffineInverse() * sitz.Lage(nah);
-        if (!nah)
+        string kleid = HaarKleid(id, schnitt);
+        if (!nah && schnitt == HaarRuhe.Schnitt.Frei)
         {
             var grund = new MeshInstance3D
             {
@@ -189,15 +208,15 @@ public partial class Stadtansicht
             halter.AddChild(grund);
             f.Teile.Add(grund);
         }
-        if (innen)
+        if (innen && schnitt == HaarRuhe.Schnitt.Frei)
         {
-            KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe);
+            KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe, kleid);
             return;
         }
         var haar = new MeshInstance3D
         {
-            Name = "Haarkarten_" + id, Mesh = Karte(id), Transform = lage,
-            MaterialOverride = Kartenfarbe(farbe), CastShadow = f.Teile[0].CastShadow,
+            Name = "Haarkarten_" + id, Mesh = Karte(id, schnitt, HaarRuhe.Stufe.Nah), Transform = lage,
+            MaterialOverride = Kartenfarbe(farbe, kleid), CastShadow = f.Teile[0].CastShadow,
             MaterialOverlay = f.Teile[0].MaterialOverlay,
         };
         halter.AddChild(haar);
@@ -216,7 +235,9 @@ public partial class Stadtansicht
         if (!_probeVatNetze!.ContainsKey("Hinterkopf"))
             Anlegen("Hinterkopf", _schaedel, new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = .9f, MetallicSpecular = .18f });
         foreach (var (id, _) in KopfVorschau.FrisurenFuer(sitz.Gruppe))
-            Anlegen("Karten_" + id, Karte(id), Kartenfarbe(Colors.White));
+        foreach (var schnitt in new[] { HaarRuhe.Schnitt.Frei, HaarRuhe.Schnitt.Haube })
+        foreach (var stufe in new[] { HaarRuhe.Stufe.Mittel, HaarRuhe.Stufe.Fern })
+            Anlegen(KartenName(id, schnitt, stufe), Karte(id, schnitt, stufe), Kartenfarbe(Colors.White, HaarKleid(id, schnitt)));
 
         void Anlegen(string name, Mesh netz, Material stoff)
         {
@@ -245,7 +266,7 @@ public partial class Stadtansicht
         // Wie beim Skelett direkt aus dem Aussehen, auch wenn die begrenzte Trachtpalette voll ist.
         var farbe = tracht.HaarTon.SrgbToLinear();
         var grund = tracht.Frisur is "m08" or "m10" ? _probePalette[tracht.Haut].SrgbToLinear() : farbe;
-        Eintragen("Hinterkopf", lage * pose * Unterhaar(tracht.Art), grund.R, grund.G, grund.B, 1);
-        Eintragen("Karten_" + tracht.Frisur, lage * pose, farbe.R, farbe.G, farbe.B, 1);
+        if (tracht.Schnitt == HaarRuhe.Schnitt.Frei) Eintragen("Hinterkopf", lage * pose * Unterhaar(tracht.Art), grund.R, grund.G, grund.B, 1);
+        Eintragen(KartenName(tracht.Frisur, tracht.Schnitt, _probeFern ? HaarRuhe.Stufe.Fern : HaarRuhe.Stufe.Mittel), lage * pose, farbe.R, farbe.G, farbe.B, 1);
     }
 }

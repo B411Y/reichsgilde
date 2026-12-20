@@ -1792,3 +1792,13 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 | Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
+
+### Frisuren-Umbau
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Form | Die 80 Frisuren für Menschen, Elben, Halblinge und Zwerge teilen sich je Gruppe vier Kopfnetze. Offene Längen folgen Nacken und Schultern. Knoten und Flechtkränze bleiben fest. Orks und Oger bleiben kahl. | 20.12.2026 |
+| Bewegung | Sieben Kapseln je Kopf beschreiben Schädel, Hinterkopf, Hals, Nacken, Schulter, Rücken und Brust. Nach der UV-Anpassung muss die Ruheform mindestens 1 mm Abstand halten. Jeder freie Kopfzopf hat ein Gelenk am Ansatz. Der Kleiderkatalog ergänzt die Kollision am Kragen. | 20.12.2026 |
+| Kopfbedeckung | Unter der Gugel bleibt das Haar nach Kopfplan B2 vollständig verdeckt. Für Hüte und Leinenhauben entstehen die Randhaare und heraushängenden Enden aus der jeweiligen Kartenform. | 20.12.2026 |
+| Entfernung | Nah am Skelett bleiben alle Karten. Mittel und fern verwenden ausgedünnte Karten mit denselben Kopfposen wie die gebackene Bewegung. Die Spitzen laufen gestaffelt aus. Nachschwingen der Karten und Wind bleiben aus. | 20.12.2026 |
+| Bart | Auf Stufe 20 tragen die drei Netzbärte des Zwergenmanns über dem Kern zwei Lagen abwärts gerichteter Strähnen. Die Bartwahl, die Sperre für Haut-Decals und die abgenommenen Kopfnetze bleiben erhalten. | 20.12.2026 |

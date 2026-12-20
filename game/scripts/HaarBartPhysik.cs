@@ -23,8 +23,11 @@ public sealed partial class HaarBartPhysik : Node
     private V[] _kinnformen = [];
     private int _zopfAb;
     private Q _drehung;
-    private readonly HaarKapsel[] _huelle = new HaarKapsel[3];
-    private readonly Vector4[] _anfang = new Vector4[3], _ende = new Vector4[3];
+    private HaarKapsel[] _huelle = new HaarKapsel[3];
+    private HaarKapsel[] _lokal = [];
+    private readonly Vector4[] _winkel = new Vector4[4];
+    private readonly Vector3[] _gelenk = new Vector3[4];
+    private readonly Vector4[] _anfang = new Vector4[10], _ende = new Vector4[10];
     private readonly List<Node3D> _sdf = new();
     private readonly List<HaarBartKette> _ketten = new();
     private readonly Vector3[] _versatz = new Vector3[2 * HaarBartKette.Anzahl];
@@ -195,7 +198,19 @@ public sealed partial class HaarBartPhysik : Node
         if (!_bart && !daten.GetProperty("formen").TryGetProperty(form, out eintrag)) return false;
         string stufe = eintrag.GetProperty("stufe").GetString()!;
         var p = daten.GetProperty("stufen").GetProperty(stufe);
-        int ketten = eintrag.TryGetProperty("ketten", out var k) ? k.GetInt32() : 0;
+        int ketten = eintrag.TryGetProperty("ketten", out var k) || eintrag.TryGetProperty("staebe", out k) ? k.GetInt32() : 0;
+        if (!_bart)
+        {
+            using var katalog = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://daten/haar_frisuren.json"));
+            var kopf = katalog.RootElement.GetProperty("koepfe").GetProperty(_kopf.GetMeta("haar_kopf").AsString());
+            var stoff = KleiderKatalog.Kollision(_kopf.GetMeta("haar_kleidung").AsString());
+            _lokal = [.. HaarRuhe.Lesen(kopf), .. stoff];
+            _huelle = new HaarKapsel[_lokal.Length];
+            _koerper = _kopf.GetParent() is BoneAttachment3D halterKopf ? halterKopf.GetParent<Node3D>() : null;
+            _mat.SetShaderParameter("fest_ab", eintrag.TryGetProperty("fest_ab", out var festAb) ? festAb.GetInt32() : n);
+            _mat.SetShaderParameter("fest_bis", eintrag.TryGetProperty("fest_bis", out var festBis) ? festBis.GetInt32() : n);
+        }
+        _mat.SetShaderParameter("kapsel_zahl", _huelle.Length);
         _art = stufe == "Keine" ? 1 : stufe == "Leicht" ? 2 : ketten > 0 ? 4 : 3;
         _kosten = stufe == "Voll" ? 2 : 1;
         _g = p.GetProperty("schwerkraft").GetSingle();
@@ -205,13 +220,13 @@ public sealed partial class HaarBartPhysik : Node
         _mat.SetShaderParameter("flaum", form == "zwergin_flaum");
         _mat.SetShaderParameter("spitzen_ab", p.GetProperty("spitzen_ab").GetSingle());
         int start = ketten == 0 ? n : eintrag.GetProperty("ab_leitstraehne").GetInt32();
-        if (ketten is < 0 or > 2 || start < 0 || (ketten > 0 && start >= n)) return false;
+        if (ketten is < 0 or > 4 or 3 || start < 0 || (ketten > 0 && start >= n)) return false;
         _band = Anzeige(_kopf, _mat);
         foreach (var stufeBild in Enum.GetValues<HaarStreifen.Stufe>())
         {
             if (_fest is { } fest ? stufeBild != fest : stufeBild == HaarStreifen.Stufe.Editor) continue;
             var plan = HaarStreifen.Auswahl(form, stufeBild);
-            var netz = HaarStreifen.Bauen(punkte, plan, start, ketten == 2);
+            var netz = HaarStreifen.Bauen(punkte, plan, start, ketten >= 2, ketten == 4);
             if (form == "m04" && stufeBild == HaarStreifen.Stufe.Editor)
                 netz = HaarStreifen.EditorM04(netz, eintrag.GetProperty("editor_lod").GetString()!);
             _stufen[(int)stufeBild] = Zeichnen(netz);
@@ -234,8 +249,10 @@ public sealed partial class HaarBartPhysik : Node
             _iter = z.GetProperty("laengen").GetInt32();
             _zopfAb = start;
             _mat.SetShaderParameter("zopf_ab", start);
+            _mat.SetShaderParameter("stab", !_bart);
             for (int i = 0; i < ketten; i++)
-                _ketten.Add(new(punkte, start, ketten == 1 ? 0 : 2 * i - 1, radius));
+                _ketten.Add(new(punkte, start, ketten == 1 ? 0 : 2 * (i % 2) - 1, radius,
+                    !_bart, ketten == 4 ? (i < 2 ? -1 : 1) : 0));
             if (form == "zwergin_lang")
             {
                 _silberring = Anzeige(_kopf, new StandardMaterial3D
@@ -292,7 +309,8 @@ public sealed partial class HaarBartPhysik : Node
         haar.Set("local_iterations", p.GetProperty("lokal_schritte").GetInt32());
         haar.Set("collision_skip_root_vertices", _art == 2 ? 22 : 5);
         haar.Set("max_substeps", 3);
-        haar.Set("wind_magnitude", 0f);
+        // P5 bleibt ohne Wetterfreigabe abgeschaltet.
+        haar.Set("wind_magnitude", p.TryGetProperty("wind_magnitude", out var wind) ? wind.GetSingle() : 0f);
         Kapseln(Q.Identity, V.Zero);
         if (ClassDB.ClassExists("TressFXCollisionMesh"))
         {
@@ -318,7 +336,12 @@ public sealed partial class HaarBartPhysik : Node
     private void Kapseln(Q drehung, V ort, Q? koerper = null)
     {
         if (_bart) HaarKapsel.KinnHalsBrust(_huelle, drehung, ort, _kinn, koerper);
-        else HaarKapsel.Koerper(_huelle, drehung, ort);
+        else for (int i = 0; i < _lokal.Length; i++)
+        {
+            var c = _lokal[i];
+            var q = i < 2 ? drehung : koerper ?? Q.Identity;
+            _huelle[i] = new(ort + V.Transform(c.A, q), ort + V.Transform(c.B, q), c.Radius);
+        }
         if (_stadtbart)
         {
             var brust = _huelle[2];
@@ -397,7 +420,7 @@ public sealed partial class HaarBartPhysik : Node
         var rumpf = _koerper?.GlobalBasis.GetRotationQuaternion() ?? Quaternion.Identity;
         var koerper = new Q(rumpf.X, rumpf.Y, rumpf.Z, rumpf.W);
         Kapseln(q, ort, koerper);
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < _huelle.Length; i++)
         {
             var h = _huelle[i];
             var a = God(h.A) * faktor;
@@ -437,11 +460,23 @@ public sealed partial class HaarBartPhysik : Node
         for (int j = 0; j < _ketten.Count; j++)
         {
             var k = _ketten[j];
+            if (!_bart)
+            {
+                var winkel = k.Lage * Q.Inverse(q);
+                _winkel[j] = new(winkel.X, winkel.Y, winkel.Z, winkel.W);
+                _gelenk[j] = God(ort + V.Transform(k.Ruhe(0), q)) * faktor;
+                continue;
+            }
             for (int i = 0; i < HaarBartKette.Anzahl; i++)
                 _versatz[j * HaarBartKette.Anzahl + i] = i == 0 ? God(V.Transform(_kinn, q)) * faktor :
                     God(k.Ort[i] - ort - V.Transform(k.Ruhe(i), q)) * faktor;
         }
-        _mat.SetShaderParameter("zopf_versatz", _versatz);
+        if (!_bart)
+        {
+            _mat.SetShaderParameter("stab_winkel", _winkel);
+            _mat.SetShaderParameter("stab_gelenk", _gelenk);
+        }
+        else _mat.SetShaderParameter("zopf_versatz", _versatz);
         if (_silberring != null)
         {
             var punkte = _ketten[0].Ort;

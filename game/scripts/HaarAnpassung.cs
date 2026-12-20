@@ -103,3 +103,101 @@ internal static class HaarAnpassung
         return roh;
     }
 }
+
+// Katalog, TFX, Karten und Tests rechnen im selben lokalen Kopfraum in Metern.
+internal static class HaarRuhe
+{
+    internal static HaarKapsel[] Lesen(System.Text.Json.JsonElement kopf)
+    {
+        var daten = kopf.GetProperty("kapseln");
+        if (daten.GetArrayLength() != 7) throw new InvalidDataException("Schädel, Hinterkopf, Hals, Nacken, Schulter, Rücken, Brust");
+        return daten.EnumerateArray().Select(c =>
+        {
+            var a = new Vector3(c[0].GetSingle(), c[1].GetSingle(), c[2].GetSingle());
+            var b = new Vector3(c[3].GetSingle(), c[4].GetSingle(), c[5].GetSingle());
+            var r = c[6].GetSingle();
+            if (!(r > 0 && r < .15f && Vector3.DistanceSquared(a,b) > 1e-9f))
+                throw new InvalidDataException("Ungültige Haarkapsel");
+            return new HaarKapsel(a, b, r);
+        }).ToArray();
+    }
+
+    // Nach dem UV-Transfer verbleibende Kontakte auflösen. Hautanker bleiben unverändert.
+    internal static void Setzen(byte[] tfx, ReadOnlySpan<HaarKapsel> koerper)
+    {
+        var p = MemoryMarshal.Cast<byte,Vector4>(tfx.AsSpan(160, BitConverter.ToInt32(tfx,4) * 512));
+        for (int i = 1; i < p.Length; i++)
+        {
+            if (i % 32 == 0) continue;
+            var ort = new Vector3(p[i].X, p[i].Y, p[i].Z);
+            for (int r = 0; r < 8; r++)
+            {
+                var alt = ort;
+                foreach (var k in koerper) ort = k.Aussen(ort, .0014f);
+                if (ort == alt) break;
+            }
+            p[i] = new(ort, p[i].W);
+        }
+    }
+
+    internal enum Schnitt { Frei, Haube, Gugel }
+    internal enum Stufe { Nah, Mittel, Fern }
+    internal readonly record struct Karte(int Nummer, bool Deckend, Vector3[] Punkte);
+
+    // Unter der Gugel bleibt das Kopfhaar vollständig verdeckt. Bei Leinen und Hüten
+    // dürfen zusätzlich Nackenhaar und freie Längen unter dem Saum austreten.
+    internal static bool Freigabe(Vector3 p, Schnitt schnitt) =>
+        schnitt == Schnitt.Frei || schnitt == Schnitt.Haube &&
+            (p.Y <= -.016f || p.Y <= .048f && p.Z >= .023f && Math.Abs(p.X) >= .033f ||
+             p.Y <= .091f && p.Y >= .062f && p.Z >= .067f);
+
+    internal static IEnumerable<Karte> Karten(byte[] daten, Schnitt schnitt, Stufe stufe)
+    {
+        if (schnitt == Schnitt.Gugel) yield break;
+        using var r = new BinaryReader(new MemoryStream(daten));
+        int zahl = r.ReadInt32();
+        int schritt = 1 << (int)stufe;
+        for (int i = 0; i < zahl; i++)
+        {
+            int typ = r.ReadByte(), n = typ & 127;
+            bool kern = (typ & 128) != 0;
+            var p = new Vector3[2 * n];
+            for (int j = 0; j < p.Length; j++) p[j] = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 32000;
+            if (schnitt == Schnitt.Haube && i < 28)
+            {
+                // Schmale Härchen aus der tatsächlichen Schläfenkontur,
+                // keine verdeckte Kuppe. Beide Seiten der Stirn aussparen.
+                var v = (p[^1] + p[^2]) * .5f;
+                if (Math.Abs(v.X) < .042f && v.Z > .072f && v.Y > .065f)
+                {
+                    var q = new Vector3(.003f, 0, -.0008f * Math.Sign(v.X));
+                    var unten = v - new Vector3(.002f, .006f + (i % 3) * .001f, -.002f);
+                    Vector3[] stirn = [v-q, v+q, unten-q*.4f, unten+q*.4f];
+                    if (stirn.All(x => Freigabe(x, schnitt))) yield return new(i, false, stirn);
+                    continue;
+                }
+                if (Math.Abs(v.X) < .043f || v.Z < .031f || v.Z > .086f) continue;
+                v.Y = Math.Min(.048f, v.Y);
+                var spitze = v - new Vector3(.003f * Math.Sign(v.X), .018f + .002f * (i % 4), .004f);
+                var quer = new Vector3(.002f * Math.Sign(v.X), 0, -.003f);
+                p = [v - quer, v + quer, spitze - quer * .3f, spitze + quer * .3f];
+                if (p.All(x => Freigabe(x, schnitt))) yield return new(i, false, p);
+                continue;
+            }
+            if (schnitt == Schnitt.Haube && i < 56) continue;
+            if (stufe == Stufe.Fern && !kern && i < 56) continue;
+            if (stufe != Stufe.Nah && !kern && i >= 56 && i % schritt != 0) continue;
+            int ab = n;
+            if (schnitt == Schnitt.Frei) ab = 0;
+            else while (ab > 0 && p[2*ab-2].Y <= -.016f && p[2*ab-1].Y <= -.016f) ab--;
+            if (n - ab < 2) continue;
+            var aus = new List<Vector3>();
+            for (int j = ab; j < n - 1; j += schritt)
+            {
+                aus.Add(p[2*j]); aus.Add(p[2*j+1]);
+            }
+            aus.Add(p[^2]); aus.Add(p[^1]);
+            yield return new(i, kern, aus.ToArray());
+        }
+    }
+}

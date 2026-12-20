@@ -92,7 +92,7 @@ public partial class KopfVorschau : SubViewportContainer
     public void HaarfarbeSetzen(Color farbe) => _frisur?.Call("farbe_setzen", farbe);
 
     // Der Cache ist je Datenstand und Kopf getrennt, auch wenn vier Köpfe dieselben Quellen verwenden.
-    private static bool KopfhaarBereit(string ordner, string skalp, string id, string cache)
+    private static bool KopfhaarBereit(string ordner, string skalp, string id, string cache, System.Text.Json.JsonElement eintrag)
     {
         if (DirAccess.MakeDirRecursiveAbsolute(cache) != Error.Ok) return false;
         string tfx = cache + "/" + id + ".tfx", anker = cache + "/" + id + ".anker";
@@ -108,6 +108,7 @@ public partial class KopfVorschau : SubViewportContainer
             byte[] Lesen(string name) => HaarAnpassung.Entpacken(Godot.FileAccess.GetFileAsBytes(ordner + name + ".gz"));
             var straehnen = Lesen(id + ".tfx");
             var dreiecke = HaarAnpassung.Einpassen(straehnen, Lesen(skalp));
+            HaarRuhe.Setzen(straehnen, HaarRuhe.Lesen(eintrag));
             Ablegen(tfx, straehnen);
             Ablegen(anker, dreiecke);
             return true;
@@ -143,7 +144,7 @@ public partial class KopfVorschau : SubViewportContainer
         return true;
     }
 
-    internal static Node3D? HaarAnlegen(Node3D eltern, Transform3D lage, string kopf, string id, Material? haut, Color farbe)
+    internal static Node3D? HaarAnlegen(Node3D eltern, Transform3D lage, string kopf, string id, Material? haut, Color farbe, string kleidung = "")
     {
         if (!HaarBartKopf.TressfxDa ||
             Frisuren() is not { } daten ||
@@ -153,9 +154,11 @@ public partial class KopfVorschau : SubViewportContainer
         var ordner = eintrag.GetProperty("ordner").GetString()!;
         var skalp = eintrag.GetProperty("skalp").GetString()!;
         var cache = $"user://haar_cache/{daten.RootElement.GetProperty("datenstand").GetInt32()}/{kopf}";
-        if (!KopfhaarBereit(ordner, skalp, id, cache)) return null;
+        if (!KopfhaarBereit(ordner, skalp, id, cache, eintrag)) return null;
         if (GD.Load<GDScript>("res://scripts/HaarBart.gd").New().AsGodotObject() is not Node3D haar) return null;
         haar.Name = "Kopfhaar";
+        haar.SetMeta("haar_kopf", kopf);
+        haar.SetMeta("haar_kleidung", kleidung);
         haar.Transform = lage;
         eltern.AddChild(haar);
         if (!haar.Call("frisur_bauen", ordner, cache, skalp, id, haut is null ? default(Variant) : haut, farbe).AsBool())
