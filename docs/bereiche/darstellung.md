@@ -657,6 +657,11 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Abstand | Helfer auf dem Anmarsch und auf dem Rückweg halten mindestens 0,65 m Mittenabstand (`Kettenabstand.cs`, `KettenabstandTests`): Sie rücken quer zur Gehrichtung weich auseinander, ein Gehender weicht einem Stehenden (am Platz, Träger) ganz aus. Träger weichen wie Gehende aus. Der gezeigte Versatz folgt mit höchstens 1,5 m/s (kein Sprung) und läuft beim Ankommen weich aus; die Seite eines Paares bleibt beim Kreuzen. Vor einem Hindernis wird der Versatz gekürzt statt ausgesetzt (kein Zittern). Bildprüfung 21.12.2026: `Austausch/n4/eimerkette_fix/`. | 21.12.2026 |
+### Glühwürmchen und Fensterstaub (S4, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 6 | Stadtansicht.S4 setzt MultiMeshes in feste Uferzellen außerhalb der Mauern und an die Innenscheiben der Neubauten. Station 6 animiert die Punkte im Shader. Hoch zeigt 64 Punkte je Uferzelle, Ultra 128. | 21.12.2026 |
 ### Räume hinter den Scheiben (S3, A6)
 
 | Thema | Entscheidung | Datum |
