@@ -582,7 +582,7 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 |---|---|---|
 | Menschen | Stadtgugel und Leinenkappe liegen am Scheitel rund 4 bzw. 5 mm über der Haut. Die Arbeitskleidung hat eigene Schnitte. Unter der Gugel bleibt das Kopfhaar ausgeblendet. Die Leinenkappe hat einen flacheren Stirnrand und 12 mm breite Bänder. | 21.12.2026 |
 | Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und fallenden Zipfel. Die Stadtgugel nutzt zwei Gelenke mit Nachlauf, die Arbeitsgugel geht von Kopf zu Hals und Brust über. Die Spitze übernimmt die Gewichte des letzten Rings. Walk_M bleibt unverändert. | 21.12.2026 |
-| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. Die menschliche Arbeitsfigur trägt bei entsprechender Tracht ein neu geformtes Barett im vorhandenen Zubehörplatz. | 21.12.2026 |
+| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. SI-3 entfernt den Zubehörplatz aus allen zehn Arbeitsmodellen und das Barett aus den vier alten Figuren. Nur männliche Stadtmenschen tragen den Schnitt. | 21.12.2026 |
 | Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Blender übernimmt Bindungen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
 
 ### Später Abmarsch nach erschöpftem Planungsbudget (Branch darstellung/passanten-planung)

@@ -1161,7 +1161,7 @@ public partial class Stadtansicht
         {
             Kopfputz.Helm => new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.1f, BottomRadius = 0.23f, Height = 0.2f }, MaterialOverride = Metall(new Color(0.55f, 0.57f, 0.62f)), Position = new Vector3(0, 1.68f, 0) },
             Kopfputz.Kapuze => new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.24f, Height = 0.5f }, MaterialOverride = Material(kleidung), Position = new Vector3(0, 1.55f, 0.07f) },
-            Kopfputz.Barett => new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.24f, BottomRadius = 0.2f, Height = 0.08f }, MaterialOverride = Material(new Color(0.12f, 0.10f, 0.10f)), Position = new Vector3(0, 1.7f, 0) },
+            Kopfputz.Barett => null, // Nur das Stadtgewand auf Stufe 20 hat ein Barett.
             Kopfputz.Kappe => new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.18f, BottomRadius = 0.21f, Height = 0.12f }, MaterialOverride = Material(Leinen), Position = new Vector3(0, 1.66f, 0) },
             Kopfputz.Mitra => new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.04f, BottomRadius = 0.2f, Height = 0.45f, RadialSegments = 4 }, MaterialOverride = Material(Leinen), Position = new Vector3(0, 1.85f, 0) },
             _ => null,

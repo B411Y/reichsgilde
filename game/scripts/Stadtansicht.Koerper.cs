@@ -91,8 +91,7 @@ public partial class Stadtansicht
         spieler.Play(nameGang);
         dauer = spieler.GetAnimation(nameGang).Length;
         // Das Barett hat eine eigene Topologie und deshalb eine eigene VAT.
-        bool barett = f.ProbeArt == 0 && _probeTrachten.TryGetValue(f, out var tracht)
-            && tracht.Zubehoer.Contains("barett");
+        bool barett = _probeTrachten.TryGetValue(f, out var tracht) && tracht.Stadtbarett;
         var schluessel = (art.Datei, variante, barett);
         KleiderTraeger? kleid = null;
         MeshInstance3D? fern = null;

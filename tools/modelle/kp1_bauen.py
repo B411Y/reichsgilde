@@ -9,6 +9,7 @@ import numpy as np
 sys.dont_write_bytecode=True
 D=Path(__file__).parent
 sys.path.insert(0,str(Path.cwd()/'tools/modelle'))
+from barett_entfernen import entfernen
 from kp1_kontakt import Glb, wege, daten, zeigen, roh, norm, glatt
 
 def sculta(name,mitte,code):
@@ -193,17 +194,16 @@ def schreiben(g,d,name):
     g.b.extend(bytes(-len(g.b)%4))
     text=json.dumps(j,separators=(',',':')).encode()
     text+=b' '*(-len(text)%4)
+    kopf=struct.pack('<4sIIII',b'glTF',2,len(text)+len(g.b)+28,len(text),0x4e4f534a)
+    # Auch ältere KP-1-Vorlagen dürfen keinen alten Zubehörplatz zurückbringen.
     with name.open('xb') as f:
-        f.write(struct.pack('<4sIIII',b'glTF',2,len(text)+len(g.b)+28,len(text),0x4e4f534a))
-        f.write(text);f.write(struct.pack('<I4s',len(g.b),b'BIN\0'));f.write(g.b)
+        f.write(entfernen(kopf+text+struct.pack('<I4s',len(g.b),b'BIN\0')+g.b))
 
 
 
 # Radien der Hüte in X und Z, Versatz und Faltenmaß in mm.
 PROFILE={
 (0,'barett'):[(1731,85,103,0,0,0),(1741,85,103,0,0,0),(1744,86,103,0,0,0),(1747,96,109,-3,1,.6),(1755,103,111,-6,5,1.3),(1768,105,109,-7,7,1.4),(1781,99,102,-7,7,1),(1793,85,87,-6,5,.7),(1802,65,68,-4,3,.45),(1808,37,42,-2,1,.25),(1810,.0002,.0002,0,0,0)],
-(2,'barett'):[(1696,101,118,0,0,0),(1706,101,118,0,0,0),(1709,102,118,0,0,0),(1711,109,120,-3,1,.6),(1718,112,121,-5,4,1),(1726,111,118,-6,5,1.3),(1736,103,110,-5,4,1),(1745,89,97,-4,3,.7),(1751,68,78,-3,1,.5),(1754,41,49,-2,0,.2),(1755,.0002,.0002,0,0,0)],
-(3,'barett'):[(1554,89,107),(1579,109,115),(1592,107,112),(1604,93,99),(1610,64,71),(1612,.0002,.0002)],
 (2,'eisenhut'):[(1665,188,183),(1675,109,126),(1720,108,124),(1745,86,102),(1754,54,68),(1756,.0002,.0002)],
 (3,'eisenhut'):[(1512,200,195),(1534,93,111),(1576,92,109),(1603,79,93),(1611,47,58),(1614,.0002,.0002)],
 (2,'stroh'):[(1667,190,185),(1685,107,124),(1737,103,120),(1756,74,87),(1758,.0002,.0002)],
@@ -244,7 +244,7 @@ def arbeit(id,g,teil):
             wahl,f=np.unique(f[zone[f[:,0]]!=5],return_inverse=True)
             z=stoff(teil,[65535]*4,[5,-255])
             teile[name]=(name,wahl,z,np.vstack([f.reshape(-1,3),teil[1]+len(wahl)]))
-    for art in ('barett','eisenhut','stroh'):
+    for art in ('eisenhut','stroh'):
         name='Zub_'+art
         a,_=daten(g,name)
         h=hut(id,g,art)

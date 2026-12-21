@@ -182,7 +182,7 @@ public partial class Stadtansicht
         var stoff = FigurStoff(aussehen);
         var kopf = aussehen.Kopf switch
         {
-            Kopfbedeckung.Strohhut => "Strohhut", Kopfbedeckung.Barett => "Barett", Kopfbedeckung.Kapuze => "Kapuze",
+            Kopfbedeckung.Strohhut => "Strohhut", Kopfbedeckung.Kapuze => "Kapuze",
             Kopfbedeckung.Haube => "Haube", Kopfbedeckung.Schleier => "Schleier", Kopfbedeckung.Eisenhut => "Eisenhut", _ => "",
         };
         var last = aussehen.Last switch { Last.Kiepe => "Kiepe", Last.Buendel => "Buendel", Last.Tasche => "Tasche", Last.Hellebarde => "Hellebarde", _ => "" };

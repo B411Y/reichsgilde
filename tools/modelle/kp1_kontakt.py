@@ -136,7 +136,7 @@ def testpaare(id,g,s,stufe):
    if id==3 or name in ('gugel','kutte'):
     yield z,zeigen(g,z,[5]),[('Körper',rumpf)]
    if name not in ('gugel','kutte'):
-    for hut in ('barett','eisenhut','stroh'):
+    for hut in ('eisenhut','stroh'):
      yield z+'+'+hut,zeigen(g,'Zub_'+hut),[('Unterbau',zeigen(g,z))]
 
 def roh(g,id,ort,zusatz=''):

@@ -36,7 +36,7 @@ BREIT_NETZE = ("Fuss_halb", "Fuss_holz", "Fuss_barfuss")   # werden breiter (wen
 
 # Datei → (seitlich, vorn/hinten): Rock und Hüfte unterhalb der Taille
 ROCK = {"passant_probe_halblingin.glb": (0.80, 0.82)}
-ROCK_NETZE_OHNE = ("Fuss_", "Last", "Werkzeug", "Zub_stab", "Zub_kiepe", "Zub_buendel", "Zub_barett", "Zub_eisenhut", "Zub_stroh")
+ROCK_NETZE_OHNE = ("Fuss_", "Last", "Werkzeug", "Zub_stab", "Zub_kiepe", "Zub_buendel", "Zub_eisenhut", "Zub_stroh")
 ARME = {"LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"}
 
 

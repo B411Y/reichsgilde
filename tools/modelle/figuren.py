@@ -11,7 +11,7 @@ Inhalt je Datei (Blender: Z oben, Blick nach -Y; im Spiel Y oben, Blick nach +Z)
                     („L“ ist die linke Seite der Figur). Jeder Teil hängt starr an genau einem Knochen.
     Koerper_Mann    Wams bis zur Mitte des Oberschenkels, Beinkleid, Schuhe, Gürtel; beim Zwerg mit Bart
     Koerper_Frau    Kleid bis über die Knöchel, Zopf
-    Trachtteile     Strohhut, Barett, Kapuze, Haube, Schleier, Schuerze, Kiepe, Buendel, Tasche, Stab, Hacke, Hammer,
+    Trachtteile     Strohhut, Kapuze, Haube, Schleier, Schuerze, Kiepe, Buendel, Tasche, Stab, Hacke, Hammer,
                     Hobel, Saege, Drechseleisen, Schlaegel, Meissel, Stoessel, Kelle, Flakon, Krug, Laute, Feder, Sieb,
                     Dochtstab, Dietrich, Muenzbeutel, Lappen, Uebungsschwert, Rechenpfennig, Muenze, Eisenhut, Waffenrock,
                     Hellebarde (Wachen-Tracht der Torwächter, 05.11.2026: Eisenhut am Kopf, Zone 0 Eisen; Waffenrock als
@@ -121,7 +121,7 @@ VOELKER = {
                      oberarm=0.2, unterarm=0.26, fuss=0.24, tiefe=0.11),
 }
 ZONEN = {"Gewand": 1, "Beinkleid": 2, "Haut": 3, "Haar": 4, "Kopfbedeckung": 5}   # alle übrigen Stoffe: Zone 0
-TRACHT = ["Strohhut", "Barett", "Kapuze", "Haube", "Schleier", "Schuerze", "Kiepe", "Buendel", "Tasche", "Stab", "Hacke", "Hammer",
+TRACHT = ["Strohhut", "Kapuze", "Haube", "Schleier", "Schuerze", "Kiepe", "Buendel", "Tasche", "Stab", "Hacke", "Hammer",
           "Hobel", "Saege", "Drechseleisen", "Schlaegel", "Meissel", "Stoessel", "Kelle", "Flakon", "Krug", "Laute", "Feder", "Sieb",
           "Dochtstab", "Dietrich", "Muenzbeutel", "Lappen", "Uebungsschwert", "Rechenpfennig", "Muenze",
           "Eisenhut", "Waffenrock", "Hellebarde"]
@@ -372,10 +372,6 @@ def tracht(name, st, p):
         with t.an("Kopf") as n:
             ringe(n, st, [(kopf_m + r * 0.45, r * 2.6, r * 2.6), (kopf_m + r * 0.55, r * 2.5, r * 2.5)], "Stroh", n=10)
             ringe(n, st, [(kopf_m + r * 0.55, r * 1.05, r * 1.05), (kopf_m + r * 1.35, r * 0.8, r * 0.8)], "Stroh", n=8)
-    elif name == "Barett":
-        with t.an("Kopf") as n:
-            ringe(n, st, [(kopf_m + r * 0.55, r * 1.08, r * 1.08), (kopf_m + r * 0.85, r * 1.35, r * 1.3, r * 0.1),
-                          (kopf_m + r * 1.0, r * 1.25, r * 1.2, r * 0.1)], "Kopfbedeckung", n=8)
     elif name in ("Kapuze", "Schleier", "Haube"):
         with t.an("Kopf") as n:
             if name == "Haube":
@@ -2746,7 +2742,7 @@ def kopie(ske, objekte, ort, dreh=0.0):
 
 WACHE = ["Eisenhut", "Waffenrock", "Hellebarde"]
 TRACHTEN_BILD = [   # Volk, Frau, Teile, Gewand, Kopfbedeckung – wie die Rollen im Spiel
-    ("mensch", False, ["Barett"], (0.55, 0.12, 0.12), (0.12, 0.11, 0.12)),          # Ratsherr
+    ("mensch", False, [], (0.55, 0.12, 0.12), (0.12, 0.11, 0.12)),          # Ratsherr
     ("mensch", True, ["Haube", "Schuerze"], (0.58, 0.45, 0.30), (0.78, 0.74, 0.64)),  # Magd
     ("mensch", False, ["Kapuze"], (0.36, 0.24, 0.14), (0.36, 0.24, 0.14)),          # Mönch
     ("mensch", False, ["Strohhut", "Stab"], (0.40, 0.36, 0.24), (0.78, 0.66, 0.40)),  # Hirte
