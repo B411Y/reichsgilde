@@ -663,6 +663,11 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Wind | Der schmiedeeiserne Ausleger bleibt fest. Nur der Knoten `Wappen` pendelt um die Achse durch beide Ringe. `NasenschilderBewegen` nutzt den dargestellten Wetterwind, die Bildzeit und die Hausposition. Die Winkelregel steht in `Schildpendel.cs` (ohne Godot, `SchildpendelTests.cs`): bis Wind 0,2 ruhig, bei 0,5 (windig, Regen) ±4°, bei 1,0 (Sturm) ±8°, dazwischen linear. Keine Änderung der Simulation. |
 | Licht und Feuer | `Anker_Schornstein` über dem Zug, `Glut` auf dem flachen Bett, `Fenster` für die Nachtgruppe. Die Stoffe mit Präfix `Schmied_` sind je nach Bauteil Dach, Wand oder Holz zugeordnet. |
 | Fernstufe | Bei 25 m Nahdetails, bei 50 m Fernfassung. Ein gemeinsamer Satz mit 19 eingebetteten Texturen und einer separaten Reliefkarte à 256 × 256. Beide Stufen nutzen dasselbe Modell und dieselben Materialien. Vulkan-Einzelmessung ohne Schatten auf einer RTX 4080 mit 21.816 bzw. 11.324 Dreiecken, 69 bzw. 48 Zeichenaufrufen. Das kombinierte Modell belegt zusätzlich 6,07 MiB, davon 5 MiB für Texturen. Der Vorgänger außen belegt 0,35 MiB zusätzlich. |
+### Morgen- und Abenddunst (S5, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 7 | Runde 2 verwendet den Uferabstand und die Geländehöhe gegenüber dem 20-m-Ring. Auf ebenem Boden klingt der Zusatzdunst bis 9 m vom Ufer ab, in feuchten Senken bis 20 m. Kuppen bleiben frei. Die Schwaden ziehen mit dem Wind. Gedrehte Rauschfelder und höchstens 30 % Deckkraft je Schicht vor Gewichtung (zuerst 22 %; Nutzer S5-2: kräftiger) lassen das Wasser durchscheinen. Der Wetternebel bleibt unverändert. | 21.12.2026 |
 ### Eimerkette: Abstand beim Anmarsch (G-4, PR #…)
 
 | Thema | Entscheidung | Datum |

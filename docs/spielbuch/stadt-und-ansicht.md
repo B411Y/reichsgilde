@@ -95,6 +95,7 @@ Wer den vollen Eimer übernimmt, schaut sich kurz um. Sobald der nächste Helfer
 
 ## Licht und Oberflächen
 
+Ab der Grafikstufe Hoch ziehen an ruhigen Morgen und Abenden dünne Schwaden über das Wasser. Am Ufer halten sie sich besonders in feuchten Senken.
 Im Umland glimmen nachts Glühwürmchen über den Uferwiesen. Wenn die Sonne durchs Fenster einer Wohnstube fällt, schweben im Licht kleine Staubkörner.
 Ab Hoch sind hinter den Wohnfenstern Stuben, Schlafzimmer, Bibliotheken und Festsäle angedeutet. Die Farben und Materialien folgen dem Volk des Hauses. Die Bewohner werfen weiterhin Schatten im Kerzenlicht. Auf Hoch und Ultra seht Ihr hinter den farbigen Scheiben des Kölner Doms die Pfeiler und das Gewölbe im Kerzenschein.
 

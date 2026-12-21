@@ -131,6 +131,7 @@
     <Compile Include="..\..\game\scripts\Brandfolge.cs" Link="Feuer\Brandfolge.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\game\scripts\Dunstzeit.cs" Link="Darstellung\Dunstzeit.cs" />
     <Compile Include="..\..\game\scripts\Schwarmzeit.cs" Link="Darstellung\Schwarmzeit.cs" />
     <Compile Include="..\..\game\scripts\Stubenwahl.cs" Link="Darstellung\Stubenwahl.cs" />
   </ItemGroup>
