@@ -24,13 +24,11 @@ Plan (Schritte in dieser Reihenfolge):
 
 - Gesprächsrunden mit der Stimm-KI im Stil von Gothic 1 (kurz, derb, direkt) – Nutzerwunsch, nach den freien Aufnahmen. Die Gesprächsliste `game/daten/gespraeche.json` ist dafür vorbereitet (Anlass → Dateien); ebenso ein gesprochener Ruf des Nachtwächters („Hört, ihr Leut, …“) statt des Horns allein.
 - (Umgebung) Gesprächsfetzen: nur 14 Stück aus zwei arabischen CC0-Aufnahmen (sounds_from_palestine, Straße bei Nacht, Familie), zum Teil mit Straßenhintergrund trotz Entrauschen; mehr und sauberere Aufnahmen (Stable Audio Open auf dem Grafik-PC oder freie Aufnahmen aus einem Markt) wären besser.
-- (Umgebung) Namensnennung der CC-BY-Quellen im Spiel: klankbeeld (Glocke Noteman, auch das Sturmläuten beim Blitzschlag), poots (Frösche), juskiddink (Horn) gehören in eine Liste der Mitwirkenden im Spiel (Danksagung); bis dahin nur in `HERKUNFT.md` und im Protokoll.
 - (Umgebung) Glocken ohne Vorlage der Kölner Glockenordnung: Die Zeiten folgen den Regeln des Spiels (8, 10, 20, 22 Uhr); eine echte Quelle zu Köln um 1400 (Rügeglocke, Feuerglocke, Torschluss) fehlt, die Websuche fand nur allgemeine Belege (Türmer, Feuerglocke, Wächter mit Horn, Glocke als Zeitzeichen).
 
 - Eigenes, helleres Geläut je romanische Kirche in Köln (Ort und Pegel je Kirche gibt es seit 10.11.2026, der Klang ist noch überall derselbe Dom-Aufnahme); Dom bleibt am tiefsten.
 - (Umgebung) Donner: Der Tiefpass sitzt am Bus (ein Wert für alle gleichzeitig klingenden Schläge, der zuletzt gesetzte gilt); mit dichten Blitzen über der Stadt klingt der ferne Donner dann kurz heller.
 
-- **Blitzeinschlag → Gebäudebrand** (Spielmechanik, nicht Ton): `Stadtansicht.BlitzEinschlag(Vector3 ort)` ist die Andockstelle (hellster Blitz aus der Richtung des Orts, brachiale Einschlag-Aufnahme ohne Verzögerung, Abstand aus dem Ort); die Mechanik „Einschlag setzt ein Haus in Brand“ kommt später (Kern, siehe `docs/bereiche/kern.md`).
 - (Gespräche) Gesprächsrunden von Passanten im Stil von Gothic 1 (kurz, derb, direkt), lageabhängig: Stil- und Bauleitfaden steht in `docs/ton/gespraeche-stil.md` (Stilregeln, Aufbau, Bedingungen mit Fundstellen im Kern, Wiederholungsregeln, Datenformat als Block `runden` in `game/daten/gespraeche.json`, Stimm-KI-Hinweise, 30 eigene Beispielzeilen). Offen: Nutzerurteil zu den Fragen im Abschnitt 10 des Leitfadens (Verständlichkeit, Umfang, Derbheit), dann Umsetzung in Schritten: Lagebild und Auswahl (Test), Stimmen-Vorlagen, 40 Runden erzeugen, Untertitel. Vom Teamleiter zu beauftragen: Rollen je Gruppe aus der Stadtansicht (darstellung), Schalter und Untertitel (oberflaeche).
 - (Umgebung) Regen nur gemessen, nicht gehört (Hörprobe 7 liegt beim Nutzer): Pegel (Regen im Freien klar über der Stadt-Grundschicht), Ziegeldach statt Blech, Traufe. Die Dachaufnahme (466241, vom Dachboden, mit etwas Verkehr und Wind im Hintergrund, Hochpass 180 Hz) und die 16 s lange Traufe (622847, hörbar wiederkehrend) sind die schwächsten Stellen; Schindel- und Strohdach bleiben offen, bis es brauchbare CC0-Aufnahmen gibt (gesucht: „rain thatched roof“ ergab nichts Passendes).
 - Blitzschlag: Rufe und Stimmengewirr an der Löschkette (CC0 suchen)
@@ -40,8 +38,6 @@ Plan (Schritte in dieser Reihenfolge):
 - (Musik) **Pausen in Echtzeit-Minuten:** Der Auftrag nannte „1–3 Spielminuten“; eine Spielminute dauert bei Tempo 1 etwa 0,8 s, das wäre keine Pause. Gewählt: Immer 1–3, Oft 3–6, Selten 8–15 Echtzeit-Minuten (`MusikModell.PauseGrenzen`, eine Tabelle); Entscheidung des Nutzers, falls anders gewünscht.
 - (Musik) **Fehlende Auslöser im Kern:** „Brand löschen“, „Kampf der Wache“ und eine **Gefahrenmeldung der Wache** meldet der Kern nicht (die Wache meldet nur Text ohne Art); die Gefahrenmeldung der Wache steht als „(von Sound)“ in `kern.md`; Kampf läuft über `Vorfallbuch.Neu` (siehe Runde 2, Kampf); einen **Aufstand** gibt es nicht (Platzhalter: Pestjahr, `Hauptszene.MusikAufstand`, später umhängen); „Heirat im eigenen Haus“ und „Tod im eigenen Haus“ kommen aus den Meldungen. Kein Eingriff in den Kern nötig.
 - (Musik) Orks und Oger haben kein Volksstück und keinen Glauben mit Stück (Naturglaube); die Tageswahl nimmt dann nur neutrale, Jahreszeit- und Berufsstücke. Die Lage Tag/Nacht ist Uhrzeit (ab 20 Uhr bis 6 Uhr), nicht der Sonnenstand der Jahreszeit; wer das Licht abends früher/später will, ändert `MusikModell.IstNacht`.
-- (Musik) **Ahtnisch stumm:** Die zwei Stücke („Ahtnisch“, „Ahtnisch (V2)“) liegen da und sind in `musik.json` mit `glaube: Ahtnisch`; `MusikModell.GlaubeName` liefert aber nur Katholisch und Evangelisch, weil der Kern kein Ahtnentum kennt (nur `Konfession` Katholisch, Evangelisch, Naturglaube). Sobald es das gibt, dort den Fall ergänzen – sonst nichts. Naturglaube (Orks, Oger) wird **nicht** auf Ahtnisch abgebildet (Annahme, bitte bestätigen).
-- (Musik) Das Stück „Frühlingsauftakt“: Tippfehler der Suno-Quelle („Frühlungsauftakt“) ist in Titel und Dateiname korrigiert.
 - (Musik) Dateigröße: 48 Stücke zusammen etwa 131 MB (Runde 1: 23 Stücke 70 MB, Runde 2: 25 Stücke 61 MB; OGG Vorbis Stereo etwa 110–160 kbit/s). Falls das Repository zu groß wird: Qualität senken (`OGG_QUALITAET` in `tools/ton/musik_bauen.py`, `OGG_Q` in `tools/ton/musik_runde2_bauen.py`) oder auf Git LFS legen (Entscheidung Teamleiter).
 
 ## Entscheidungen
@@ -57,7 +53,7 @@ Plan (Schritte in dieser Reihenfolge):
 | Erzeugung | `tools/ton/meldungston_erzeugen.py` (numpy) baut alle fünf; die WAV sind bitgleich zu den Klangrunden (Kurzhash), das OGG ist wegen des Ogg-Containers nicht bytegleich. Protokollzeile und `docs/assets/prompts/meldungston.md` | 11.11.2026 |
 | Offen | Nicht abgehört im Spiel: Hörprobe und Klicktest an Siegel-Ecke, Brief, Entscheidungsbrief, „✗“ und Mahnung samt Pegelvergleich zu Klick, Münzen und Glocke (Nutzer) | 11.11.2026 |
 
-### Dynamische Musik (Suno, 23 Stücke, PR #…)
+### Dynamische Musik (Suno, 23 Stücke, PR #412)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -72,7 +68,7 @@ Plan (Schritte in dieser Reihenfolge):
 | Hauptmenü | Menüstück: „Adels Schmeich“ (tag): gleichmäßigster Verlauf der Tagesstücke (Kurzzeit-Lautheit schwankt nur 1,2 LU), Schwerpunkt mittig (1,6 kHz), keine Marsch- oder Volksfarbe; nach dem Ende 25 s Pause, wieder von vorn. Kein eigenes Menüstück vorhanden | 10.11.2026 |
 | Prüfung | `--musiktest=<lage>` (tag, nacht, tod, hochzeit, kampf, sklaven, aufstand, selbst), `--musiklog=1`; Entwicklerfenster, Reiter Klänge, Abschnitt Musik; `MusikTests` (15 Tests: Daten, Lage, Auswahl, Pausen, Ablauf über 6 Stunden, Wechsel, Ereignisse, Zustände, Aus) | 10.11.2026 |
 
-### Musik Runde 2: Völker, Glaube, Beruf, Ereignisse, Menü (PR #…)
+### Musik Runde 2: Völker, Glaube, Beruf, Ereignisse, Menü (PR #439)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -90,7 +86,7 @@ Plan (Schritte in dieser Reihenfolge):
 | Aufbau | `MusikModell`: `Berufsgruppe`, `Ort`, `LageVon`, `TagWaehlen`, `GrundWaehlen` (reine Funktionen), `Eingabe` um Beruf, Glaube, Ort, Kirchenglaube, Messe erweitert, `Steuerung.LaufendeLage` statt `LaufendeNacht`; Anschluss `Hauptszene.Musik.cs` (`MusikEingabe`, Aufstieg, gewonnene Wahl über `Hauptszene.Ansagen.cs`) und `Stadtansicht.Musik.cs` (`KlangMusikOrt`). Der Zufall der Auswahl bleibt in der Darstellung, der Kern ist unberührt | 11.11.2026 |
 | Prüfung | `MusikRegelnTests` (Anteile über 6000 Würfe je Volk, Beruf, Glaube mit Gegenproben, Kirchenraum, Messe, Ahtnisch stumm, neue Ereignisse und Ränge, Menü, Dateinamen); `--musiktest=` um gefahr, einbruch, geburt, aufstieg, messe, kirche[:glaube], werkstatt[:gruppe] erweitert | 11.11.2026 |
 
-### Lautheit angleichen (Ton Schritt 7, PR #…)
+### Lautheit angleichen (Ton Schritt 7, PR #542)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -108,7 +104,7 @@ Plan (Schritte in dieser Reihenfolge):
 |---|---|---|
 | Glaubensname | `MusikModell.GlaubeName` liefert für `Altahtnisch` und `Neuahtnisch` „Ahtnisch“ (eine Religion, ein Stück); der Naturglaube bleibt stumm. Von oberflaeche im Anschluss ans Ahtnentum geändert, keine neuen Stücke. `MusikRegelnTests` entsprechend umgestellt (Ahtnisch spielt, Naturglaube stumm). | 23.11.2026 |
 
-### Wetter von drinnen (Innenraum-Regen und -Sturm, PR #…)
+### Wetter von drinnen (Innenraum-Regen und -Sturm, PR #570)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

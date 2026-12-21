@@ -132,6 +132,7 @@ Rezepte nach dem Original, Zahlen eigene Festlegung. Der Balancing-Rechner kauft
 
 - Eine beladene Umland-Fahrt wird mit **8 %** Wahrscheinlichkeit angegriffen, nachts mit 16 %.
 - Erfolgschance des Überfalls = Stärke der Bande × (1 − Schutz), höchstens 100 %. Bei Erfolg ist die Ladung verloren.
+- Gerechnet an einer Stelle (`Geleitrechnung`, W-3): Überfall, Hinterhalt und Vorschau der Fahrtkosten nutzen dieselbe Formel.
 
 **Banden (Banditen aller Völker, auch gemischt, plus wilde Bestien):**
 
@@ -2927,3 +2928,28 @@ Gemessen auf main 32cde090 + Zweig `phase5/koeln-p1` (30 Startwerte, 20 Jahre). 
 | Bankrott | 0 | 0 |
 
 Der größere Dom nimmt dem Kern 89 Rasterfelder und zwei Parzellen; die Startorte bleiben bei 4 Häusern. Die Unterschiede liegen in der Streuung der 30 Startwerte (Spieler −1,5 %).
+
+## Begleitschutz: eine Formel und Raub nach Herkunft (W-3 Pakete 2 und 3, 20.12.2026, ohne neue Datenversion)
+
+**Eine Formel (Paket 2).** `Geleitrechnung` ersetzt die drei Stellen in `Ueberfall.Wuerfeln`, `Unterwelt.HinterhaltAusloesen` und `Kalkulation.ErwarteteFahrtkosten`. Die Rechenreihenfolge ist wörtlich übernommen; die Vorschau rechnet wie bisher ohne Hausschutz, Nacht, Landstraßenfaktor und Lebensweise (ausdrücklich Faktor 1), der Hinterhalt wie bisher ohne Deckel bei 1. `GeleitrechnungTests` vergleicht bitgenau mit den alten Formeln und die Eskortenwahl der KI (Ladung 50 bis 3000 Gulden, mit und ohne Geleitstube).
+
+Messung: main `4e0697257` gegen den Zweig `f18056a3a`, je `messen bericht 20 30 --teile=1,7` (990 Partien). Beide Berichte sind bis auf Commit, Aufruf und Laufzeit gleich, Zahl für Zahl.
+
+**Raub nach Herkunft und Geleit je Stufe (Paket 3).** `messen bericht` Abschnitt 7 schreibt `raubJePartieUndJahr` und `geleit` (nur gelesen, keine Zähler im Spielstand; `Geleitmessung.cs`). Main `4e0697257` + Pakete 2 und 3, `messen bericht 20 30 --teile=7` (240 Partien, alle Häuser):
+
+| Raub je Partie und Jahr | Gulden |
+|---|---:|
+| Überfall auf Karren | 100,6 |
+| Einbruch und Diebstahl | 225,8 |
+| Beschlagnahme (Razzia) | 14,1 |
+| Hinterhalt, Flusspiraten | 0 (kommt in diesen Partien nicht vor) |
+
+| Eskorte | Umlandfahrten | Angriffe je Fahrt | abgewehrt | Verlust je Fahrt | Kosten |
+|---|---:|---:|---:|---:|---:|
+| Keine | 590 | 6,1 % | 11 % | 8,47 | 0 |
+| Normal | 30.861 | 6,9 % | 66 % | 9,16 | 308.610 |
+| Stadtwache | 32.898 | 6,3 % | 84 % | 5,23 | 657.960 |
+| Schwer | 5.628 | 7,6 % | 91 % | 4,12 | 168.840 |
+
+Die KI fährt aus der Stadt fast nur ohne Eskorte (206.195 beladene Stadtfahrten mit „Keine“, keine bezahlte Eskorte in der Stadt); ins Umland fast immer mit. Eine Fahrt zählt beim Losfahren mit Ladung, Angriffe kommen aus dem Vorfallbuch.
+

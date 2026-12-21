@@ -676,9 +676,9 @@ public sealed class Unterwelt
         _hinterhalte.Remove(h);
 
         var d = Daten;
-        var schutz = Math.Min(0.95, eskorte.Schutz + _w.Familien.KarrenSchutz(karren.Heimat.Konto));
-        var erfolg = _zufall.NextDouble() < Staerke(h.Auftraggeber) * (1 - schutz) * _w.Wache.UeberfallFaktor(eskorte)
-                     * _w.Familien.Lebenswirkung(karren.Heimat.Konto).UeberfallFaktor; // Wegekundig (Lebensweise)
+        var schutz = Geleitrechnung.Schutz(eskorte.Schutz, _w.Familien.KarrenSchutz(karren.Heimat.Konto));
+        var erfolg = _zufall.NextDouble() < Geleitrechnung.Erfolgschance(Staerke(h.Auftraggeber), schutz, _w.Wache.UeberfallFaktor(eskorte),
+            _w.Familien.Lebenswirkung(karren.Heimat.Konto).UeberfallFaktor, hoechstensEins: false); // Wegekundig (Lebensweise)
         double wert = 0;
         string oeffentlich;
         if (erfolg)
