@@ -716,6 +716,8 @@ public partial class Stadtansicht
         h.Abstand = Kettenabstand.Folgen(h.Abstand, ziel, sekunden);
         if (h.Abstand == (0f, 0f)) return;
         var p = h.Knoten.Position;
+        // Steht er schon im gesperrten Gelände (Ausgang aus dem Haus, Prüfung Runde 4), gilt der Versatz trotzdem – dort gibt es nichts zu schützen
+        if (!StandFrei(p)) { h.Knoten.Position = AufFuss(new Vector3(p.X + h.Abstand.Dx, 0, p.Z + h.Abstand.Dz)); return; }
         for (var anteil = 1f; anteil > 0.1f; anteil *= 0.5f)
         {
             var neu = new Vector3(p.X + h.Abstand.Dx * anteil, 0, p.Z + h.Abstand.Dz * anteil);
