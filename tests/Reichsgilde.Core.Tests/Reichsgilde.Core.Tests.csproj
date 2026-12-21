@@ -33,6 +33,7 @@
     <!-- Der Figuren-Baukasten: Rezept und Trachtkatalog aller Figuren aus den Personendaten (ohne Godot) – FigurenBaukastenTests.cs -->
     <Compile Include="..\..\game\scripts\FigurenBaukasten.cs" Link="Arbeitertracht\FigurenBaukasten.cs" />
     <!-- Detailstufen der Figuren mit Fingerknochen (Nah/Mittel/Fern, Hysterese, Überblendung, ohne Godot) – FigurenLodTests.cs -->
+    <Compile Include="..\..\game\scripts\GugelFeder.cs" Link="Arbeitertracht\GugelFeder.cs" />
     <Compile Include="..\..\game\scripts\FigurenLod.cs" Link="Arbeitertracht\FigurenLod.cs" />
     <Compile Include="..\..\game\scripts\PassantenGang.cs" Link="Arbeitertracht\PassantenGang.cs" />
     <!-- Tritt und Standort der kleinen Völker am Arbeitsplatz (Tabelle game/daten/arbeitstritt.json, ohne Godot) – ArbeitsTrittTests.cs -->

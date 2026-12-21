@@ -379,6 +379,8 @@ public partial class Stadtansicht
             if (name is "Last" or "Werkzeug" || ProbeNurSkelett(name)) { teil.Visible = false; figur.Werkzeuge[name] = teil; }
             figur.Teile.Add(teil);
         }
+        if (art == 0 && daten.Varianten[variante] is "gugel" or "kutte")
+            figur.Zipfel = new GugelKette(modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single());
         FingerStufeAnlegen(figur, modell, innen);
         StoffAnlegen(figur, modell, innen); // Rock mit Kettenknochen: Federwahl (Stadtansicht.Stoff.cs)
         if (!innen)

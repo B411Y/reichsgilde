@@ -145,18 +145,13 @@ def roh(g,id,ort,zusatz=''):
  return tuple(np.asarray(obj[k]) for k in ('Punkte','Dreiecke','Bindung','Gewicht'))
 
 def kette(M,g,ort,t,gang=1,nachlauf=0):
- kopf=M[:,g.names.index('Head')]
- bahn=json.loads((ort/'schnitt_m_m1.json').read_text())['Kette']
- ketten=[]
- for i,p in enumerate(bahn[:2]):
-  winkel=.062*gang*np.sin(2*np.pi*t-.65*i)+nachlauf
-  c=np.cos(winkel);s=np.sin(winkel)
-  r=np.tile(np.eye(4),(len(t),1,1))
-  r[:,0,0]=r[:,2,2]=c;r[:,0,2]=s;r[:,2,0]=-s
-  r[:,:3,3]=p-r[:,:3,:3]@p
-  kopf=kopf@r
-  ketten.append(kopf)
- return np.concatenate([M,np.stack(ketten,axis=1)],axis=1)
+ # Fernstufe und VAT verwenden die hängende Ruheform. Für die beiden zusätzlichen
+ # Grenzproben alle Glieder gleichzeitig an den seitlichen Anschlag führen.
+ gelenke=M[:,[g.names.index(n) for n in ("Head","neck_01","spine_03")]].copy()
+ if nachlauf:
+  for i,mm in enumerate((12,23,34)):
+   gelenke[:,i,:3,3]+=gelenke[:,i,:3,0]*(np.sign(nachlauf)*mm)
+ return np.concatenate([M,gelenke],axis=1)
 
 
 def kopfproben(g,id,ort):
@@ -182,6 +177,8 @@ def kopfproben(g,id,ort):
    A=np.array(Euler(np.radians([x,y,z]),'ZXY').to_matrix())
    M[i,joint,:3,:3]=A;M[i,joint,:3,3]=pivot-A@pivot
   if id==0:M=kette(M,g,ort,zeit,0)
+  for j,name in enumerate(("Head","Neck","UpperChest")):
+   if "Gugel_"+str(j)+"_"+name in g.names:M[:,g.names.index("Gugel_"+str(j)+"_"+name)]=M[:,g.names.index(name)]
   yield 'KopfIdle '+str(art),M,None
 
 def proben(g,id,ort):
@@ -197,7 +194,7 @@ def proben(g,id,ort):
   yield name,M,None
   if id==0:
    for winkel in [-.085,.085]:
-    yield name+f' Nachlauf {winkel:+}',kette(M[:,:-2],g,ort,zeiten/dauer,1,winkel),None
+    yield name+f' Nachlauf {winkel:+}',kette(M[:,:-3],g,ort,zeiten/dauer,1,winkel),None
 
   if id<2:
    # Standpose aus gegenüberliegenden Gangphasen, Atmung ±1,25 Grad.

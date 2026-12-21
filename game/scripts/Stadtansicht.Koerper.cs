@@ -155,7 +155,12 @@ public partial class Stadtansicht
         if (f.GehtFrei) k.Phase = f.Phase / f.Dauer * k.Dauer;
         if (k.Kleid != null)
         {
-            if (k.Modell.Visible != frei || gebacken) k.Kleid.Feder.Reset();
+            if (k.Modell.Visible != frei || gebacken)
+            {
+                k.Kleid.Feder.Reset();
+                k.Kleid.ZipfelStart();
+                f.Zipfel?.Reset();
+            }
             if (gebacken) { k.Ganganteil = -1; return true; }
         }
         // Bei erster Anlage in der VAT können beide Kinder des verborgenen

@@ -1,0 +1,8 @@
+# Millimeter. Höhe der Vorderkante klingt zu den Seiten quadratisch aus.
+def anteil(j,n)=1-(j/(n-1))*(j/(n-1))
+def linie(s,a,z,y,h,j,n,u,v)=(s*(u+(a-u)*anteil(j,n)),y+(h-y)*(1-j/(n-1))*(1-j/(n-1)),v+(z-v)*anteil(j,n))
+def bogen(a,b,c,d,e,f,g,h,i,j,k,l)=((9*(d+g)-a-j)/16,(9*(e+h)-b-k)/16,(9*(f+i)-c-l)/16)
+def rolle(a,d,t)=1.8*((cos(pi*t)-1)*a+sin(pi*t)*d)
+def saum(x,y,z,a,b,c,d,e,f,t)=(x+rolle(a,d,t),y+rolle(b,e,t),z+rolle(c,f,t))
+def ruecken(x,y,z,m,t)=(x,y,z-m+t)
+def schulter(x,y,z,h)=(x,y-h,z)
