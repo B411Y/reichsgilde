@@ -15,11 +15,13 @@ namespace Reichsgilde.Core.Wirtschaft;
 /// </summary>
 internal static class Ueberfall
 {
-    internal static void Wuerfeln(Karren karren, EskorteDaten eskorte, Spielzeit zeit, Stadtwirtschaft w)
+    /// <param name="nachtBeiAbfahrt">Ab Datenversion 110 würfelt der Karren erst an der Überfallstelle; die Chance richtet sich trotzdem nach der Tageszeit
+    /// der Abfahrt (UE-2, Nutzer 21.12.2026: so viele Überfälle wie vorher). Null: die Tageszeit jetzt.</param>
+    internal static void Wuerfeln(Karren karren, EskorteDaten eskorte, Spielzeit zeit, Stadtwirtschaft w, bool? nachtBeiAbfahrt = null)
     {
         var daten = w.Daten.Logistik;
         // Wachtürme halten die Landstraße sicherer, in der Dunklen Nacht ist sie gefährlicher.
-        var chance = Geleitrechnung.Angriffschance(daten.Ueberfall, w.Wache.Landstrassenfaktor, zeit.Tagesphase == Tagesphase.DunkleNacht);
+        var chance = Geleitrechnung.Angriffschance(daten.Ueberfall, w.Wache.Landstrassenfaktor, nachtBeiAbfahrt ?? zeit.Tagesphase == Tagesphase.DunkleNacht);
 
         if (w.Zufall.NextDouble() >= chance)
             return;

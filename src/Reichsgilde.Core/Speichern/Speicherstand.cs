@@ -1506,6 +1506,18 @@ public sealed record KarrenStand
 
     /// <summary>Fährt (bzw. fuhr zuletzt) zum Hafen statt zum Marktplatz (Datenversion 73; alte Spielstände: false – zum Marktplatz).</summary>
     public bool ZielHafen { get; init; }
+
+    /// <summary>Spielminute des offenen Überfalls unterwegs (<see cref="Wirtschaft.Karren.UeberfallUm"/>); fehlt in älteren Spielständen.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? UeberfallUm { get; init; }
+
+    /// <summary>Eskorte der Abfahrt für diesen Überfall ("" = keine); nur mit <see cref="UeberfallUm"/>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? UeberfallEskorte { get; init; }
+
+    /// <summary>Dunkle Nacht bei der Abfahrt (true) für den offenen Überfall; fehlt sonst.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? UeberfallNacht { get; init; }
 }
 
 public sealed record MarktstandStand
