@@ -7,7 +7,7 @@ namespace Reichsgilde;
 /// C#-Hülle um den Bart-Baustein <c>HaarBart.gd</c> (Etappe H3 „Haar und Bärte ins Spiel“; Entscheidung H-4: erst GDScript mit C#-Hülle). Die Daten stehen in
 /// <c>game/daten/haar_baerte.json</c>: je Kopf (Schlüssel = Kopfname im Kern wie in editor_koepfe.json, z. B. „zwerg_m1“; die Dateien heißen nach der Werkstatt z_m1) die Bärte mit fester Kennung aus <c>Bartkatalog.Baerte</c> (Kern).
 /// Die Hülle ist ein <see cref="Node3D"/> im Kopfraum der Werkstatt (Meter, Modell dort mit Maßstab 0,1); <see cref="KopfVorschau"/> setzt ihre Lage.
-/// Ohne TressFX (<c>game/addons/tressfx</c>, <c>tools/tressfx_holen.sh</c>) oder ohne Daten zu diesem Kopf und Bart zeigt sie nichts und meldet es einmal im Protokoll.
+/// Ohne TressFX oder native Bindung an diesen Kopf zeigt die Vorschau die Ruheform aus der Werkstatt.
 /// </summary>
 public sealed partial class HaarBartKopf : Node3D
 {
@@ -88,11 +88,12 @@ public sealed partial class HaarBartKopf : Node3D
     /// Baut den Bart (ersetzt einen früheren). <paramref name="kopfModell"/> ist das geladene Kopfmodell (für das Haut-Netz „…_Kopf“, auf dem das Decal liegt);
     /// <paramref name="farbe"/> ist die Haarfarbe (sRGB). Gibt zurück, ob ein Bart steht; bei „kein Bart“ (leere Kennung) false ohne Meldung.
     /// </summary>
-    public bool Bauen(Node3D kopfModell, string kopf, string kennung, Color farbe)
+    public bool Bauen(Node3D kopfModell, string kopf, string kennung, Color farbe, bool ruhe = false)
     {
         Entfernen();
         if (string.IsNullOrEmpty(kennung)) return false;
-        if (!TressfxDa) { Melden("[haar] TressFX fehlt (game/addons/tressfx, tools/tressfx_holen.sh): Bärte werden nicht gezeigt"); return false; }
+        if (!BartErlaubt(kopf, kennung)) return false;
+        if (ruhe || !TressfxDa || !Hat(kopf, kennung)) return RuheBauen(kopf, kennung, farbe);
         var d = Daten();
         if (d is null || Eintrag(kopf, kennung) is not { } rezept)
         {
@@ -130,18 +131,32 @@ public sealed partial class HaarBartKopf : Node3D
             if (IsInstanceValid(_baustein)) { RemoveChild(_baustein); _baustein.Free(); }
             _baustein = null;
         }
+        _ruheZoepfe.Clear();
+        _ruheMaterial = null;
+        _ruheKern = null;
         Kennung = "";
         Unterkante = null;
     }
 
     /// <summary>Haarfarbe (sRGB) für Bart, Zöpfe und Decal dieser einen Figur (Instanzparameter, kein globaler).</summary>
-    public void FarbeSetzen(Color farbe) => _baustein?.Call("farbe_setzen", farbe);
+    public void FarbeSetzen(Color farbe)
+    {
+        if (_ruheKern != null) _ruheKern.AlbedoColor = farbe;
+        else if (_ruheMaterial != null)
+        {
+            var c = farbe.SrgbToLinear();
+            var ton = new Vector4(c.R, c.G, c.B, 1);
+            _ruheMaterial.SetShaderParameter("haarfarbe", ton);
+            foreach (var zopf in _ruheZoepfe) zopf.SetInstanceShaderParameter("haarfarbe", ton);
+        }
+        else _baustein?.Call("farbe_setzen", farbe);
+    }
 
     /// <summary>Shader-Wert aller Strähnen-Materialien (Abstimmung der Farbe, Startoption <c>--haarwert</c>).</summary>
-    public void WertSetzen(string name, float wert) => _baustein?.Call("wert_setzen", name, wert);
+    public void WertSetzen(string name, float wert) { if (!Ruhebild) _baustein?.Call("wert_setzen", name, wert); }
 
     /// <summary>Anzahl der TressFX-Knoten (Teile des Barts), 0 ohne Bart.</summary>
-    public int HaarKnoten => _baustein is null ? 0 : _baustein.Call("haar_anzahl").AsInt32();
+    public int HaarKnoten => Ruhebild || _baustein is null ? 0 : _baustein.Call("haar_anzahl").AsInt32();
 
     /// <summary>Einmalige Hautbindung für HaarBart.gd. Die CPU liest keine Simulationspunkte zurück.</summary>
     public float[] BartWurzeln(byte[] tfx, byte[] haut, int[] index, int punkte) =>

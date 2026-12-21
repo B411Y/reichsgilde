@@ -397,7 +397,7 @@ public partial class Stadtansicht
         var haare = Haarfarben(volk);
         var aussehen = new FigurAussehen(volk, false, gewand, Beinkleidfarben[nummer % Beinkleidfarben.Length], HautVon(volk), haare[nummer % haare.Length],
             gewand.Darkened(0.35f), kopf switch { Kopfputz.Barett => Kopfbedeckung.Barett, Kopfputz.Helm => Kopfbedeckung.Eisenhut, _ => Kopfbedeckung.Keine });
-        if (FigurEinsetzen(halter, aussehen, nummer) is not { } figur) { koerper.QueueFree(); return null; }
+        if (FigurEinsetzen(halter, aussehen, nummer, aussen: true) is not { } figur) { koerper.QueueFree(); return null; }
         if (platz.Sitzt) figur.Modell.Position = new Vector3(0, 0.44f + 0.04f - figur.Kniehoehe, 0);   // Sitzhöhe der Anker (wie SitzungsFigur)
         BewegungSetzen(figur, platz.Sitzt ? (platz.Art == Bewegung.Schreiben ? "Schreiben" : "Sitzen") : "Stehen", 0.9f + (nummer % 7) * 0.03f);
         _rathausNeuFiguren.Add(figur);

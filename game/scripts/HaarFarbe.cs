@@ -29,10 +29,11 @@ public static class HaarFarbe
         return new Color(rgb.X, rgb.Y, rgb.Z);
     }
 
-    /// <summary>Kopfhaarfarbe (sRGB) einer Figur: grau ab dem Greisenalter, sonst das Haar des Rezepts; „kahl“ ohne Farb-Gene fällt auf Mittelbraun.</summary>
+    /// <summary>Kopfhaarfarbe (sRGB) einer Figur: im Alter grau, sonst Editorfarbe, Palettenfarbe oder Farb-Gene.</summary>
     public static Color Kopfhaar(FigurRezept r)
     {
         if (r.Grau) return Grau;
+        if (r.EditorHaar is { } ton) return AusWerten(ton);
         var haar = r.Haar != Haarfarbe.Kahl ? r.Haar : FigurenBaukasten.HaarAusGenen(r.Erbgut, r.Volk);
         return PortraetAnzeige.Farbe(haar);
     }

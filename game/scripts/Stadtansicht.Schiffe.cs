@@ -132,7 +132,7 @@ public partial class Stadtansicht
         halter.Transform = anker.Transform.RotatedLocal(Vector3.Up, Mathf.Pi);
         var nummer = 4 * (int)(StabilerHash("schiff/" + name) % 100000);
         var gewand = besitzer.Lerp(new Color(0.45f, 0.38f, 0.28f), 0.45f);
-        var figur = FigurEinsetzen(halter, AussehenAusNummer(nummer, gewand) with { Kopf = Kopfbedeckung.Strohhut }, nummer);
+        var figur = FigurEinsetzen(halter, AussehenAusNummer(nummer, gewand) with { Kopf = Kopfbedeckung.Strohhut }, nummer, aussen: true);
         if (figur is not null) BewegungSetzen(figur, "Stehen");
         return figur;
     }
