@@ -4,7 +4,8 @@ def linie(s,a,z,y,h,j,n,u,v)=(s*(u+(a-u)*anteil(j,n)),y+(h-y)*(1-j/(n-1))*(1-j/(
 def bogen(a,b,c,d,e,f,g,h,i,j,k,l)=((9*(d+g)-a-j)/16,(9*(e+h)-b-k)/16,(9*(f+i)-c-l)/16)
 def rolle(a,d,t)=1.8*((cos(pi*t)-1)*a+sin(pi*t)*d)
 def saum(x,y,z,a,b,c,d,e,f,t)=(x+rolle(a,d,t),y+rolle(b,e,t),z+rolle(c,f,t))
-# Abgeflachter Wollquerschnitt. Zur Spitze hin weich zusammenführen.
-def band(a,h,z,w,d,n,f)=(f-w*sin(a),h+d*cos(a),z-n*cos(a))
+# Ovaler Wollschlauch. Leichte Längsfalte auf der freien Seite des Umschlags.
+def woelbung(a,n)=0.08*max(0,n-4)*max(0,cos(a))*sin(3*a)
+def schlauch(a,h,z,w,d,n,f)=(f-w*sin(a),h+d*cos(a),z-n*cos(a)+woelbung(a,n))
 def schulter(x,y,z,h)=(x,y-h,z)
 def glatt(x,y,z,a,b,c)=(x+0.38*(a-x),y+0.38*(b-y),z+0.38*(c-z))
