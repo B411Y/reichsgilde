@@ -72,8 +72,10 @@ public partial class Stadtansicht
             var p = _ausweichListe[i];
             if (p.Stand is not null) continue;
             ref readonly var f = ref _ausweichFiguren[i];
-            p.SeitRate = (f.Seitlich - p.Seitlich) / sekunden;
-            (p.Seitlich, p.Seite, p.Bremse, p.Haltezeit) = (f.Seitlich, f.Seite, f.Bremse, f.Haltezeit);
+            // seitlich nur so schnell, wie sie schräg gehen kann (erst drehen, dann zur Seite; Passantenspur.SeitSchritt, FF-1)
+            var seitNeu = Passantenspur.SeitSchritt(p.Seitlich, f.Seitlich, p.Geschwindigkeit.Length(), p.Ausweichwinkel, sekunden);
+            p.SeitRate = (seitNeu - p.Seitlich) / sekunden;
+            (p.Seitlich, p.Seite, p.Bremse, p.Haltezeit) = (seitNeu, f.Seite, f.Bremse, f.Haltezeit);
             // gebremst bleibt sie hinter ihrem Plan zurück, frei holt sie auf (Meter auf dem Boden)
             var tempo = (float)((p.Mitte?.Bodenlaenge ?? p.Laenge) * p.Hangtempo * ticksJeSekunde / Math.Max(p.LaufEnde - p.LaufStart, 1e-6));
             // (nach dem Planende wächst er nicht mehr – sonst ginge sie rückwärts –, und sie holt ihn in ihrem eigenen, gebremsten Tempo auf)

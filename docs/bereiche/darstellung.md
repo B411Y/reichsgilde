@@ -657,6 +657,13 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Station 7 | Runde 2 verwendet den Uferabstand und die Geländehöhe gegenüber dem 20-m-Ring. Auf ebenem Boden klingt der Zusatzdunst bis 9 m vom Ufer ab, in feuchten Senken bis 20 m. Kuppen bleiben frei. Die Schwaden ziehen mit dem Wind. Gedrehte Rauschfelder und höchstens 30 % Deckkraft je Schicht vor Gewichtung (zuerst 22 %; Nutzer S5-2: kräftiger) lassen das Wasser durchscheinen. Der Wetternebel bleibt unverändert. | 21.12.2026 |
+### Standfuß beim Ausweichen (G-4, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Drehung | Beim Ausweichen dreht sich eine Passantin höchstens etwa 15° (`Passantenspur.AusweichwinkelMax`) und höchstens 115° je Sekunde (`DrehRate`); Wegkurven bleiben. Zuerst 10° (G-4, 20.12.2026); die Prüfung vom 21.12.2026 zeigte damit bis 38° Schräglauf und 12 cm Seitengleiten, daher 15°. | 21.12.2026 |
+| Stufenwechsel | Wechsel Skelett/gebacken um Zoom 43 und Fingerstufe setzen die Pose neu (`Neu`), aber mit `NurStufe`: Schritttakt misst weiter, Ausweichdrehung bleibt geglättet (kein Takt- oder Drehsprung). `PassantenDrehungTests`. Prüfung: `Austausch/n4/figuren_lod/FUSS_FIX.md`. | 21.12.2026 |
+| Seitlich ausweichen | FF-1 (Nutzer 21.12.2026, B): Der seitliche Versatz (Schicht 4 und vor Karren) wächst höchstens so schnell, wie die Figur unter ihrem schon gedrehten Winkel schräg gehen kann – erst drehen, dann zur Seite (`Passantenspur.SeitSchritt`: Gehtempo × tan(Drehwinkel + 5°), höchstens 15°, mindestens 0,12 m/s Trippeln, vor einem nahenden Karren mindestens 0,9 m/s). Vorher rückte sie bis 8 cm je Bild seitlich, und der Standfuß glitt bis 14,5 cm. `PassantenSeitschrittTests`. | 21.12.2026 |
 ### Glühwürmchen und Fensterstaub (S4, A6)
 
 | Thema | Entscheidung | Datum |
