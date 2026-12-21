@@ -45,7 +45,7 @@ static class KarrenWendeTests
             var hof = halt - kurs * 76;
             frei.Planen(new[] { hof, halt }, 0, kurs, hof, d, hinten ? gross ? 9.27f : 7.3f : 0, gross ? 9.27f : 7.3f, sperren, []);
             bool vorher = false, gedreht = false;
-            for (int i = 0; i <= 600; i++)
+            for (int i = 0; i <= 1300; i++)
             {
                 var soll = frei.Soll(lauf);
                 var alt = frei.Umrisse(soll);
@@ -179,11 +179,13 @@ static class KarrenWendeTests
         }
         var nachbarn = reihe.Select(k => reihe.Where(a => a != k).ToArray()).ToArray();
         var vorher = new List<(string, float)>();
+        var zurueck = new float[anzahl];
+        var bogen = new float[anzahl];
         const float ds = 0.1f;
         int n = (int)Math.Ceiling(laenge / ds);
         foreach (bool hin in new[] { true, false })
         {
-            for (int j = 0; j <= n + 500; j++)
+            for (int j = 0; j <= n + 1300; j++)
             {
                 var anteil = Math.Min(1, j * ds / laenge);
                 if (!hin) anteil = 1 - anteil;
@@ -204,6 +206,28 @@ static class KarrenWendeTests
                     if (alt is { } q && (Vector2.Distance(p.Mitte, q.Mitte) > ds * 2.51f ||
                         Math.Abs(MathF.IEEERemainder(p.Winkel - q.Winkel, MathF.Tau)) > ds))
                         throw new Exception($"Sprung {ort} {typ} {i} bei {j}");
+                    if (alt is { } vor)
+                    {
+                        var schritt = k.Zug(p) - k.Zug(vor);
+                        var laengs = Vector2.Dot(schritt, (vor.Tier + p.Tier) / 2);
+                        float drehung = Vector2.Distance(vor.Tier, p.Tier);
+                        float lenkung = Vector2.Distance(vor.Vor, p.Vor);
+                        float kasten = Vector2.Distance(vor.Wagen, p.Wagen);
+                        // Sehne = Radius mal Länge der Differenz beider Einheitsvektoren.
+                        // Auch ein einzelnes Bild darf weder Pferd noch Wagen um den Standpunkt schwenken.
+                        if (drehung * 3 > schritt.Length() + 0.002f ||
+                            (Math.Max(lenkung, kasten) > 0.002f && laengs <= 0.0001f))
+                            throw new Exception($"Wendebogen {ort} {typ} {i} bei {j} d={drehung:F4} Weg={laengs:F4}");
+                        if (Math.Abs(p.Blick) > 30 * MathF.PI / 180 + 0.001f || Math.Abs(p.Knick) > 40 * MathF.PI / 180 + 0.001f)
+                            throw new Exception($"Einschlag {ort} {typ} {i} bei {j}");
+                        if (laengs < -0.0001f)
+                        {
+                            zurueck[i] -= laengs;
+                            if (hin || zurueck[i] > 3 || drehung > 0.001f || -laengs > ds + 0.002f)
+                                throw new Exception($"Rangierweg {ort} {typ} {i} bei {j} gesamt {zurueck[i]:F3}");
+                        }
+                        if (!hin) bogen[i] += drehung;
+                    }
                     var (wagen, zug) = k.Umrisse(p);
                     foreach (var b in sperren)
                         if (Schneidet(wagen, b) || Schneidet(zug, b)) throw new Exception($"Hindernis {ort} {typ} {i} bei {j}");
@@ -215,6 +239,7 @@ static class KarrenWendeTests
                     }
                 }
             }
+            if (!hin) Pruefe.Wahr(bogen.All(b => b > 2.8f), $"Kein Bogen {ort} {typ}");
             foreach (var k in reihe)
                 Pruefe.Gleich(hin ? k.Halt : k.Hof, k.Bild!.Value, $"Endlage {ort} {typ} {anzahl} Hin={hin}");
         }

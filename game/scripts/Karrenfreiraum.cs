@@ -6,8 +6,9 @@ namespace Reichsgilde;
 /// <summary>Freiraum für das ganze Marktgespann. Alle Angaben in der X/Z-Ebene in Metern.</summary>
 internal sealed class Karrenfreiraum
 {
-    internal readonly record struct Pose(V Mitte, float Winkel, float Knick)
+    internal readonly record struct Pose(V Mitte, float Winkel, float Knick, float Blick = 0)
     {
+        public V Tier => Richtung(Winkel + Blick);
         public V Vor => new(MathF.Cos(Winkel), MathF.Sin(Winkel));
         public V Wagen => new(MathF.Cos(Winkel + Knick), MathF.Sin(Winkel + Knick));
     }
@@ -21,6 +22,8 @@ internal sealed class Karrenfreiraum
     {
         bool gross = lauf.Radstand > 0, hand = lauf.Deichsel < 3;
         _radstand = (float)lauf.Radstand;
+        _radius = (float)lauf.KleinsterBogen + (hand ? 2.1f : 0.55f);
+        _deichsel = (float)lauf.Deichsel;
         _hinten = hand ? 0.88f : gross ? 1.22f : 1.75f;
         _vorn = hand ? 0.88f : gross ? 2.9f : 1.75f;
         _breite = hand ? 1.6f : gross ? 2.4f : 2.2f;
@@ -67,70 +70,10 @@ internal sealed class Karrenfreiraum
                    Math.Abs(V.Dot(d, B)) < Bu && Math.Abs(V.Dot(d, Quer(B))) < Bv;
         }
 
-        public float Ende(V richtung)
-        {
-            float ende = float.PositiveInfinity;
-            void Achse(V achse, float halb, V mitte)
-            {
-                var tempo = V.Dot(richtung, achse);
-                if (Math.Abs(tempo) > 1e-6f)
-                    ende = Math.Min(ende, (V.Dot(mitte, achse) + MathF.CopySign(halb, tempo)) / tempo);
-            }
-            Achse(A, Au, Mitte);
-            Achse(Quer(A), Av, Mitte);
-            Achse(B, Bu, Mitte);
-            Achse(Quer(B), Bv, Mitte);
-            return ende;
-        }
     }
 
     private static V Quer(V v) => new(-v.Y, v.X);
-
-    // Beide Teile immer zusammen verschieben. Auch die nächste Hauskante und die Stände
-    // prüfen, bevor die kürzeste freie Verschiebung übernommen wird.
-    private readonly List<Sperre> _sperren = new();
-    private bool Frei(ref Pose pose, IReadOnlyList<R> umfeld, float grenze)
-    {
-        var (wagen, zug) = Umrisse(pose);
-        _sperren.Clear();
-        bool frei = true;
-        for (int i = 0; i < umfeld.Count; i++)
-        {
-            var b = umfeld[i];
-            if (Math.Abs(b.X - pose.Mitte.X) > b.HalbU + b.HalbV + 5.5f + grenze ||
-                Math.Abs(b.Z - pose.Mitte.Y) > b.HalbU + b.HalbV + 5.5f + grenze) continue;
-            if (b.Abstand(pose.Mitte.X, pose.Mitte.Y) > 5.5f + grenze) continue;
-            var w = Sperre.Aus(wagen, b);
-            var z = Sperre.Aus(zug, b);
-            if (w.Trifft(default) || z.Trifft(default)) frei = false;
-            _sperren.Add(w);
-            _sperren.Add(z);
-        }
-        if (frei) return true;
-        var best = grenze;
-        var versatz = V.Zero;
-        foreach (var richtung in Richtungen)
-        {
-            float d = 0;
-            while (d < best)
-            {
-                var ort = richtung * d;
-                float weiter = d;
-                foreach (var s in _sperren)
-                    if (s.Trifft(ort)) weiter = Math.Max(weiter, s.Ende(richtung) + 0.001f);
-                if (weiter <= d) { best = d; versatz = ort; break; }
-                d = weiter;
-            }
-        }
-        pose = pose with { Mitte = pose.Mitte + versatz };
-        return best < grenze;
-    }
-
-    private static readonly V[] Richtungen = Enumerable.Range(0, 32)
-        .Select(i => new V(MathF.Cos(i * MathF.Tau / 32), MathF.Sin(i * MathF.Tau / 32))).ToArray();
-
-    private static readonly float[] Lenkungen = { 0.68f, 0, -0.68f };
-    private static readonly float[] Starr = { 0 };
+    private static readonly int[] Lenkungen = { 0, -1, 1 };
     private static readonly int[] Drehsinn = { -1, 1 };
 
 
@@ -147,10 +90,11 @@ internal sealed class Karrenfreiraum
     private static float Aufwand(Pose a, Pose b) =>
         Math.Max(V.Distance(a.Mitte, b.Mitte), Math.Max(Math.Abs(Drehung(a.Winkel, b.Winkel)) * 3, Math.Abs(a.Knick - b.Knick) * 3));
     private static Pose Zwischen(Pose a, Pose b, float t) =>
-        t >= 1 ? b : new(V.Lerp(a.Mitte, b.Mitte, t), a.Winkel + Drehung(a.Winkel, b.Winkel) * t, a.Knick + (b.Knick - a.Knick) * t);
+        t >= 1 ? b : new(V.Lerp(a.Mitte, b.Mitte, t), a.Winkel + Drehung(a.Winkel, b.Winkel) * t, a.Knick + (b.Knick - a.Knick) * t, a.Blick + (b.Blick - a.Blick) * t);
 
     private readonly List<(float Meter, Pose Ort)> _hin = new(), _heimweg = new();
-    private float _stand;
+    private float _stand, _rueckstand, _ausfahrt;
+    private float _rangieren = float.PositiveInfinity;
     private bool _zurueck, _kurz;
     internal Pose Hof => _hin[0].Ort;
     internal Pose Halt => _hin[^1].Ort;
@@ -167,6 +111,11 @@ internal sealed class Karrenfreiraum
         bool hin, string typ, IEnumerable<(string Typ, float Meter)> voraus, float schritt, bool setzen)
     {
         var d = _kurz ? anteil * laenge - rueckstand : wunsch;
+        if (!hin)
+        {
+            Meter = anteil * laenge;
+            return anteil;
+        }
         float ziel = Karrenabstand.KarrenFolgen(d, hin, typ, voraus);
         var von = _kurz ? -rueckstand : 0;
         var bis = _kurz ? laenge - rueckstand : laenge - rueckstand - wende;
@@ -180,143 +129,488 @@ internal sealed class Karrenfreiraum
 
     private float Ende => _hin[^1].Meter;
 
-    // Die ganze Zufahrt einschließlich der Kurven abtasten. Der Hofplatz und
-    // der Markthalt sind für beide Fahrtrichtungen jeweils dieselbe Pose.
-    internal void Planen(V[] weg, float spur, V hofAchse, V hof, float wende, float rueckstand, float reihe,
-        IReadOnlyList<R> umfeld, IReadOnlyList<R> hofreihe)
+    private readonly float _deichsel, _radius;
+    private bool _eng, _seitengasse, _weit;
+    private static V Richtung(float w) => new(MathF.Cos(w), MathF.Sin(w));
+    private static float Kurs(V v) => MathF.Atan2(v.Y, v.X);
+    internal V Zug(Pose p) => Achse(p) + p.Vor * _deichsel;
+    private Pose Stellung(V zug, float kurs, float deichsel, float kasten)
     {
+        var p = new Pose(default, deichsel, Drehung(deichsel, kasten), Drehung(deichsel, kurs));
+        return p with { Mitte = zug - p.Vor * _deichsel + MitteAbAchse(p) };
+    }
+
+    // Ein Kreisbogen der Zugpunktbahn. Auch beim Abbiegen läuft das Pferd tangential.
+    // Zwei Folgeglieder: Erst richtet sich die Deichsel aus, dann der Kasten.
+    private Pose Weiter(Pose p, float ds, float k)
+    {
+        float a = p.Winkel + p.Blick, b = a + ds * k;
+        float sehne = k == 0 ? ds : 2 * MathF.Sin(ds * k / 2) / k;
+        var zug = Zug(p) + Richtung((a + b) / 2) * sehne;
+        float nachlauf = _eng ? 2.45f : 3.2f;
+        float d = p.Winkel + ds * (p.Blick + ds * k / 2) / (nachlauf + ds / 2);
+        d = b + Math.Clamp(d - b, -0.52f, 0.52f);
+        float w = _radstand == 0 ? d : p.Winkel + p.Knick +
+            ds * ((d - p.Winkel) / 2 - p.Knick) / (_radstand + ds / 2);
+        w = d + Math.Clamp(w - d, -0.69f, 0.69f);
+        return Stellung(zug, b, d, w);
+    }
+
+    private bool Frei(Pose p, IReadOnlyList<R> feld)
+    {
+        var (w, z) = Umrisse(p);
+        for (int j = 0; j < feld.Count; j++)
+        {
+            var r = feld[j];
+            if (Math.Abs(p.Mitte.X - r.X) > r.HalbU + r.HalbV + 5.3f ||
+                Math.Abs(p.Mitte.Y - r.Z) > r.HalbU + r.HalbV + 5.3f) continue;
+            float luft = _eng ? 0.09f : 0.12f;
+            if (Sperre.Aus(w, r, luft).Trifft(default) || Sperre.Aus(z, r, luft).Trifft(default)) return false;
+        }
+        return true;
+    }
+
+    private readonly record struct Ziel(V Ort, float Winkel);
+    private readonly record struct Bogen(float Weg, float Kruemmung);
+    private readonly record struct Verbindung(Bogen Ein, Bogen Gerade, Bogen Aus)
+    {
+        public float Laenge => Ein.Weg + Gerade.Weg + Aus.Weg;
+    }
+
+    // Gemeinsame Tangente zweier Kreise (beide Seiten und beide Innen-/Außentangenten).
+    private static float Umlauf(float winkel)
+    {
+        var w = MathF.IEEERemainder(winkel, MathF.Tau);
+        return Math.Abs(w) < 0.00001f ? 0 : w < 0 ? w + MathF.Tau : w;
+    }
+
+    private static Verbindung Verbinden(Ziel von, Ziel bis, float r, int a, int b)
+    {
+        var delta = bis.Ort + Quer(Richtung(bis.Winkel)) * (b * r) -
+                   (von.Ort + Quer(Richtung(von.Winkel)) * (a * r));
+        float laenge = delta.Length(), quer = (b - a) * r;
+        if (laenge < Math.Abs(quer) || laenge < 0.0001f) return new(new(float.PositiveInfinity, 0), default, default);
+        float t = Kurs(delta) - MathF.Asin(quer / laenge);
+        return new(new(r * Umlauf(a * (t - von.Winkel)), a / r),
+                   new(MathF.Sqrt(Math.Max(0, laenge * laenge - quer * quer)), 0),
+                   new(r * Umlauf(b * (bis.Winkel - t)), b / r));
+    }
+
+    private bool Abfahren(List<Pose> pfad, Bogen b, IReadOnlyList<R> feld)
+    {
+        int n = (int)MathF.Ceiling(b.Weg / 0.23f);
+        for (int i = 0; i < n; i++)
+        {
+            var p = Weiter(pfad[^1], b.Weg / n, b.Kruemmung);
+            if (!Frei(p, feld)) return false;
+            pfad.Add(p);
+        }
+        return true;
+    }
+
+    private sealed record Knoten(Pose Ort, Knoten? Vorher, Bogen Teil, float Kosten);
+
+    // Wenn eine direkte Tangente gesperrt ist, nur mit fahrbaren kurzen Bögen
+    // weitersuchen. Ein Zustand enthält auch die Ausrichtung des Anhängers.
+    private bool Fahrt(List<Pose> pfad, Ziel ziel, IReadOnlyList<R> feld, int limit, float auslauf = 0, float mindestweg = 0)
+    {
+        var start = pfad[^1];
+        var offen = new PriorityQueue<Knoten, float>();
+        var besucht = new HashSet<(int, int, int, int)>();
+        var test = new List<Pose>();
+        var rest = new List<Pose>();
+        var zielVor = ziel with { Ort = ziel.Ort - Richtung(ziel.Winkel) * auslauf };
+        offen.Enqueue(new(start, null, default, 0), 0);
+        float schritt = _radius * MathF.PI / 10;
+        Span<Verbindung> tangenten = stackalloc Verbindung[4];
+        while (offen.TryDequeue(out var knoten, out _) && limit-- >= 0)
+        {
+            var p = knoten.Ort;
+            var z = new Ziel(Zug(p), p.Winkel + p.Blick);
+            int Raster(float x) => (int)MathF.Round(x / (schritt * 0.49f));
+            var key = (Raster(z.Ort.X), Raster(z.Ort.Y), (int)MathF.Round(z.Winkel * 10 / MathF.PI) % 20, (int)MathF.Round((p.Knick - p.Blick) * 2));
+            if (!besucht.Add(key)) continue;
+            int n = 0;
+            foreach (int a in Drehsinn)
+            foreach (int b in Drehsinn)
+                tangenten[n++] = Verbinden(z, zielVor, _radius, a, b);
+            for (int j = 0; j < 4; j++)
+            {
+                for (int i = j + 1; i < 4; i++)
+                    if (tangenten[i].Laenge < tangenten[j].Laenge)
+                        (tangenten[i], tangenten[j]) = (tangenten[j], tangenten[i]);
+                var v = tangenten[j];
+                if (v.Laenge + knoten.Kosten < mindestweg || mindestweg > 0 && (v.Ein.Weg > _radius * 4.8f || v.Aus.Weg > _radius * 4.8f)) continue;
+                if (!float.IsFinite(v.Laenge) || v.Laenge > V.Distance(z.Ort, zielVor.Ort) + _radius * (knoten.Vorher == null ? 8 : 2.5f)) break;
+                rest.Clear();
+                rest.Add(p);
+                if (!Abfahren(rest, v.Ein, feld) || !Abfahren(rest, v.Gerade, feld) || !Abfahren(rest, v.Aus, feld) ||
+                    !Abfahren(rest, new(auslauf, 0), feld)) continue;
+                var teile = new Stack<Bogen>();
+                for (var k = knoten; k.Vorher != null; k = k.Vorher) teile.Push(k.Teil);
+                int vorher = pfad.Count;
+                foreach (var t in teile) Abfahren(pfad, t, feld);
+                for (int i = 1; i < rest.Count; i++) pfad.Add(rest[i]);
+                if ((mindestweg > 0 && feld.Count > 15) && !ReiheFrei(pfad, vorher))
+                {
+                    pfad.RemoveRange(vorher, pfad.Count - vorher);
+                    continue;
+                }
+                return true;
+            }
+            foreach (int lenken in Lenkungen)
+            {
+                var b = new Bogen(schritt, lenken / _radius);
+                test.Clear();
+                test.Add(p);
+                if (!Abfahren(test, b, feld)) continue;
+                var q = test[^1];
+                var diff = zielVor.Ort - Zug(q);
+                float kosten = knoten.Kosten + schritt * (lenken == 0 ? 1 : 1.06f);
+                float schaetzung = diff.Length() + _radius * (Math.Abs(Drehung(q.Winkel + q.Blick, Kurs(diff))) +
+                    Math.Abs(Drehung(Kurs(diff), ziel.Winkel))) * 0.65f;
+                offen.Enqueue(new(q, knoten, b, kosten), kosten + 1.65f * schaetzung);
+            }
+        }
+        return false;
+    }
+    // In einer engen Schleife darf der erste nicht schon vor dem dritten
+    // kreuzen. Dessen geschätzte Position auf derselben Bahn mitprüfen.
+    private float _reihe;
+    private bool ReiheFrei(List<Pose> pfad, int ab)
+    {
+        float schritt = (Laenge + 0.78f) * 1.09f;
+        for (float d = schritt * 2.12f; d <= _reihe * 1.18f; d += schritt)
+        {
+            int von = ab - 1;
+            float weg = 0;
+            while (von > 0 && weg < d) { weg += Weg(pfad[von], pfad[von - 1]); von--; }
+            for (int j = ab; j < pfad.Count; j++)
+            {
+                weg += Weg(pfad[j], pfad[j-1]);
+                while (weg > d + 0.1f && von < j) { weg -= Weg(pfad[von], pfad[von+1]); von++; }
+                if (weg > d - 0.25f && Beruehrt(pfad[j],this,pfad[von],0.1f)) return false;
+            }
+        }
+        return true;
+    }
+
+    private static Ziel Gerade(V ort, V v) => new(ort, Kurs(v));
+    private Pose Gerade(Ziel z) => Stellung(z.Ort, z.Winkel, z.Winkel, z.Winkel);
+    private float Weg(Pose p, Pose q) => V.Distance(Zug(p), Zug(q));
+    private static R[] Nahe(IReadOnlyList<R> feld, V a, V b, float rand) =>
+        feld.Where(r => Math.Abs(r.X - (a.X + b.X) / 2) < Math.Abs(a.X - b.X) / 2 + r.HalbU + r.HalbV + rand &&
+                          Math.Abs(r.Z - (a.Y + b.Y) / 2) < Math.Abs(a.Y - b.Y) / 2 + r.HalbU + r.HalbV + rand).ToArray();
+
+    private int Davor(List<Pose> pfad, int ab, float rest)
+    {
+        while (ab > 0 && rest > 0.001f)
+        {
+            rest -= Weg(pfad[ab], pfad[ab - 1]);
+            ab--;
+        }
+        return ab;
+    }
+
+    // Am Ziel gerade ausrichten, dann die letzten Meter langsam zurücksetzen.
+    private void Andocken(List<Pose> pfad, Pose park, IReadOnlyList<R> feld, R[] belegt)
+    {
+        var ort = Zug(park);
+        float rangieren = _deichsel > 3 ? 2.85f : 1.4f;
+        var ziel = new Ziel(ort + park.Vor * rangieren, park.Winkel);
+        var nah = Nahe(feld, Zug(pfad[^1]), ort, 14);
+        if (!Fahrt(pfad, ziel, nah, 1600, 4) && !Fahrt(pfad, ziel, nah, 3000, 1))
+        {
+            if (!Fahrt(pfad, ziel, belegt, 2000, 9))
+            {
+                // Seitlich an den belegten Buchten vorbei und von hinten einfädeln.
+                int vor = pfad.Count;
+                foreach (float seite in new[] { -12f, 12f, -16f, 16f })
+                {
+                    pfad.RemoveRange(vor, pfad.Count - vor);
+                    var a = Gerade(ort - park.Vor * 14 + Quer(park.Vor) * seite, -park.Vor);
+                    if (Fahrt(pfad, a, belegt, 500) && Fahrt(pfad, ziel, belegt, 900, 24))
+                    {
+                        _weit = true;
+                        break;
+                    }
+                }
+                if (V.DistanceSquared(Zug(pfad[^1]), ziel.Ort) > 0.01f)
+                {
+                    pfad.RemoveRange(vor, pfad.Count - vor);
+                    Fahrt(pfad, ziel, [], 0, 9);
+                }
+            }
+        }
+        int ende = pfad.Count - 1;
+        float rest = 0;
+        for (int i = ende; i >= 0 && rest < 7; i--)
+        {
+            var p = pfad[i];
+            var zug = Zug(p);
+            float kurs = p.Winkel + p.Blick;
+            float g = Math.Clamp(rest / 7, 0, 1);
+            float d = kurs - g * p.Blick;
+            pfad[i] = Stellung(zug, kurs, d, d + g * p.Knick);
+            if (i > 0) rest += V.Distance(zug, Zug(pfad[i - 1]));
+        }
+        pfad[ende] = park with { Mitte = park.Mitte + park.Vor * rangieren };
+        for (int i = 1; i <= 30; i++) pfad.Add(Zwischen(pfad[ende], park, i / 30f));
+    }
+
+    internal void Planen(V[] weg, float spur, V hofAchse, V hof, float wende, float rueckstand, float reihe,
+        IReadOnlyList<R> umfeld, IReadOnlyList<R> hofreihe, V? nachbar = null)
+    {
+        _rangieren = float.PositiveInfinity;
+        _seitengasse = _weit = false;
+        _rueckstand = rueckstand;
         _hin.Clear();
         _heimweg.Clear();
         var meter = new float[weg.Length];
-        for (int j = 1; j < weg.Length; j++) meter[j] = meter[j - 1] + V.Distance(weg[j - 1], weg[j]);
+        for (int i = 1; i < weg.Length; i++) meter[i] = meter[i - 1] + V.Distance(weg[i - 1], weg[i]);
         var laenge = meter[^1];
-        var kurz = _kurz = laenge < Math.Max(40, reihe + wende + 12);
-        var ab = 0;
-        if (kurz)
-        {
-            // Der Zubringer biegt am Hof oft um 180° ab. Fehlt selbst für
-            // die Reihe der Platz, auf der Zufahrtsgasse hintereinander halten.
-            ab = weg.Length - 2;
-            while (ab > 0 && V.DistanceSquared(weg[^1], weg[ab]) < 1e-8f) ab--;
-            var richtung = V.Normalize(weg[^1] - weg[ab]);
-            while (ab > 0 && V.Dot(richtung, V.Normalize(weg[ab] - weg[ab - 1])) > 0.96f) ab--;
-        }
+        var v = V.Normalize(weg[^1] - weg[^2]);
+        var halt = weg[^1] + v * (_deichsel - wende);
+        _reihe = reihe;
+        var reihenachse = Quer(hofAchse);
+        var kurz = _kurz = laenge < Math.Max(48, reihe + wende + 27);
+        float distanz = Math.Max(reihe * 1.09f + 12, Math.Min(laenge - 3, 35));
+        if (kurz && !Frei(Gerade(Gerade(halt - v * (distanz + 10), v)), umfeld))
+            distanz = reihe * 1.09f + 6;
+        if (kurz && _deichsel < 3 && umfeld.Count > 15) distanz = Math.Max(26, distanz);
         V Punkt(float d)
         {
+            if (kurz) return halt - v * d;
+            d = laenge - d - wende + _deichsel;
             int i = Array.BinarySearch(meter, d);
             if (i < 0) i = ~i;
-            i = Math.Clamp(i, ab + 1, weg.Length - 1);
+            i = Math.Clamp(i, 1, weg.Length - 1);
             return V.Lerp(weg[i - 1], weg[i], (d - meter[i - 1]) / Math.Max(0.00001f, meter[i] - meter[i - 1]));
         }
-        var vorn = (_kopf - _radstand - _hinten) / 2;
-        var bis = laenge - wende - rueckstand + vorn;
-        if (!kurz && rueckstand > 0)
+        Ziel Spur(float d, bool hin)
         {
-            var davor = laenge - wende + vorn;
-            float schritt = rueckstand / Math.Max(1, MathF.Round(rueckstand / (Laenge + 0.8f)));
-            for (float rest = rueckstand; rest > 0.1f; rest -= schritt)
-            {
-                bis = davor - schritt;
-                while (bis > 1 && V.Distance(Strasse(bis, spur).Mitte, Strasse(davor, spur).Mitte) < schritt - 0.05f) bis -= 0.2f;
-                davor = bis;
-            }
+            var kurs = V.Normalize(Punkt(d - 3) - Punkt(d + 3));
+            return Gerade(Punkt(d), hin ? kurs : -kurs);
         }
-        var start = kurz ? Math.Min(meter[ab] + vorn, laenge - wende + vorn - 3) - rueckstand : 0;
-        var anlauf = Laenge + 2.5f;
-        Pose Strasse(float d, float seite)
-        {
-            var a = Punkt(d - Laenge / 2);
-            var b = Punkt(d + Laenge / 2);
-            var v = V.DistanceSquared(b, a) > 1e-8f ? V.Normalize(b - a) : hofAchse;
-            return new((a + b) / 2 + Quer(v) * seite, MathF.Atan2(v.Y, v.X), 0);
-        }
-        if (V.Dot(hofAchse, Punkt(18) - weg[0]) < -1) hofAchse = -hofAchse;
-        var parken = new Pose(hof + hofAchse * vorn, MathF.Atan2(hofAchse.Y, hofAchse.X), 0);
-        var ausfahrt = parken with { Mitte = parken.Mitte + hofAchse * anlauf };
-        var einmuendung = anlauf + 6;
-        while (einmuendung < bis - 1 && V.Distance(Punkt(einmuendung), weg[0]) < anlauf + 5) einmuendung += 1;
-        var strasse = Strasse(einmuendung, spur);
-        Pose Lage(float d)
-        {
-            if (kurz || d >= einmuendung) return Strasse(d, spur);
-            if (d < anlauf) return Zwischen(parken, ausfahrt, d / anlauf);
-            var t = (d - anlauf) / (einmuendung - anlauf);
-            var p = Zwischen(ausfahrt, strasse, t);
-            // Beim Queren der Hofreihe das Heck vor allen wartenden Zugtieren halten.
-            float vor = V.Dot(p.Mitte - parken.Mitte, hofAchse);
-            if (vor < anlauf && t < 0.9f)
-                p = p with { Mitte = p.Mitte + hofAchse * (anlauf - vor) * Math.Min(1, (0.9f - t) * 4) };
-            return p;
-        }
-        var strecke = new List<Pose>();
-        var anzahl = Math.Max(1, (int)Math.Ceiling((bis - start) / (kurz ? 0.08f : 0.4f)));
-        for (int j = 0; j <= anzahl; j++)
-        {
-            var d = start + (bis - start) * j / anzahl;
-            var p = Lage(d);
-            if (kurz || laenge - d < 36 && d > anlauf + 6) Frei(ref p, umfeld, 6);
-            if (!kurz && d < einmuendung + 1) Frei(ref p, hofreihe, 10);
-            strecke.Add(p);
-            Anhaengen(_hin, p);
-        }
-        var gedreht = false;
-        int umkehr = 0;
-        int drehen = Math.Min(anzahl / 2, (int)((einmuendung + 2) / 0.4f));
-        for (int j = anzahl; j >= 0; j--)
-        {
-            var p = strecke[j];
-            if (gedreht)
-            {
-                float zurSeite = Math.Clamp(Math.Min(umkehr - j, j - drehen) / 18f, 0, 1);
-                p = p with { Winkel = p.Winkel + MathF.PI, Mitte = p.Mitte - Quer(p.Vor) * (2 * spur * zurSeite) };
-                if (kurz || j > anzahl - 100) Frei(ref p, umfeld, 6);
-            }
-            Anhaengen(_heimweg, p);
-            if (!kurz && (!gedreht && j > anzahl / 2 || gedreht && j <= drehen) && Kreisen(p, j > anzahl - 100 ? umfeld : Array.Empty<R>()))
-            {
-                gedreht = !gedreht;
-                umkehr = j;
-            }
-        }
-        if (gedreht)
-        {
-            _heimweg.Clear();
-            for (int j = anzahl; j >= 0; j--) Anhaengen(_heimweg, strecke[j]);
-        }
-        Anhaengen(_heimweg, Hof);
-    }
 
-    private static void Anhaengen(List<(float Meter, Pose Ort)> liste, Pose p)
+        // Stützpunkte auf geraden Straßenstücken. Die Verbindungen runden
+        // auch rechtwinklige Einmündungen ab.
+        var strasse = new List<float>();
+        float anfang = kurz ? distanz : laenge - wende + _deichsel - 23;
+        for (float d = anfang; d > 13; d -= 16)
+        {
+            if (V.Distance(Punkt(d + 4), Punkt(d - 4)) < 7.8f) { d += 15; continue; }
+            strasse.Add(d);
+        }
+        if (strasse.Count == 0) strasse.Add(anfang);
+        var start = Spur(strasse[0], true);
+        var pfad = new List<Pose>();
+        if (kurz) pfad.Add(Gerade(start));
+        else
+        {
+            if (V.Dot(hofAchse, Punkt(anfang) - hof) < -1) hofAchse = -hofAchse;
+            pfad.Add(Gerade(Gerade(hof + hofAchse * _deichsel, hofAchse)));
+            var platz = Nahe(umfeld, hof, start.Ort, 10).Concat(hofreihe).ToArray();
+            if (!Fahrt(pfad, start, platz, 1400) && !Fahrt(pfad, start, hofreihe, 800))
+                Fahrt(pfad, start, [], 0);
+        }
+
+        void Strecken(Ziel z)
+        {
+            float rest = 0;
+            for (int i = pfad.Count - 1; i > 0 && rest < 6; i--)
+            {
+                var p = pfad[i];
+                float g = rest / 6;
+                float kurs = p.Winkel + p.Blick;
+                float d = kurs - g * p.Blick;
+                pfad[i] = rest == 0 ? Gerade(z) : Stellung(Zug(p), kurs, d, d + g * p.Knick);
+                rest += V.Distance(Zug(p), Zug(pfad[i - 1]));
+            }
+        }
+        Strecken(start);
+        int einfahrt = pfad.Count - 1;
+        void Anschluss(Ziel z)
+        {
+            var feld = Nahe(umfeld, Zug(pfad[^1]), z.Ort, 10);
+            if (Fahrt(pfad, z, feld, 1000)) return;
+            Fahrt(pfad, z, [], 0);
+        }
+        foreach (float d in strasse.Skip(1)) Anschluss(Spur(d, true));
+
+        var markt = Nahe(umfeld, halt, halt, 28);
+        int vor = pfad.Count;
+        int stop = 0;
+        var aus = Spur(10, false);
+        foreach (float seit in new[] { 0f, -1.2f, 1.2f, -0.5f, 0.5f })
+        {
+            pfad.RemoveRange(vor, pfad.Count - vor);
+            var z = Gerade(halt + Quer(v) * seit, v);
+            if (!Fahrt(pfad, z, markt, 600)) continue;
+            int index = pfad.Count - 1;
+            if (!Fahrt(pfad, aus, markt, 8500, 0, reihe * 1.12f + 16)) continue;
+            stop = index;
+            break;
+        }
+        if (stop == 0 && markt.Length > 15)
+        {
+            foreach (float winkel in new[] { -0.25f, 0.25f, -0.45f, 0.45f, 0f })
+            {
+                pfad.RemoveRange(vor, pfad.Count - vor);
+                var z = new Ziel(halt + Quer(v) * (winkel * 2.4f), Kurs(v) + winkel);
+                if (!Fahrt(pfad, z, markt, 1000)) continue;
+                int index = pfad.Count - 1;
+                if (!Fahrt(pfad, aus, markt, 12000, 0, reihe + 13)) continue;
+                stop = index;
+                break;
+            }
+        }
+        // Enger Einlass zwischen zwei Häuserzeilen. Früher einschlagen und
+        // bereits hinter der Hausecke wieder in die Ausfahrtsgasse einbiegen.
+        if (stop == 0 && markt.Length > 15)
+        {
+            _eng = true;
+            foreach (float seite in new[] { 1.5f, -1.5f, 0f, -0.75f, 0.75f })
+            {
+                pfad.RemoveRange(vor, pfad.Count - vor);
+                if (!Fahrt(pfad, Gerade(halt + Quer(v) * seite, v), markt, 1500)) continue;
+                int index = pfad.Count - 1;
+                if (!Fahrt(pfad, Gerade(halt - v * 4, -v), markt, 4500) || !ReiheFrei(pfad, index + 1)) continue;
+                stop = index;
+                break;
+            }
+            _eng = false;
+        }
+        // Bei Gegenverkehr im engen Zugang um die nächste Standreihe fahren.
+        if (stop == 0 && markt.Length > 15)
+        {
+            _eng = true;
+            foreach (float seite in new[] { 1.5f, -1.5f })
+            {
+                pfad.RemoveRange(vor, pfad.Count - vor);
+                if (!Fahrt(pfad, Gerade(halt + Quer(v) * seite, v), markt, 1500)) continue;
+                int index = pfad.Count - 1;
+                foreach (float tiefe in new[] { 21f, 25f, 28f, 31f })
+                {
+                    pfad.RemoveRange(index + 1, pfad.Count - index - 1);
+                    var weiter = Gerade(halt + v * tiefe + Quer(v) * (seite * 9.5f), v);
+                    if (!Fahrt(pfad, weiter, markt, 2300)) continue;
+                    if (!Fahrt(pfad, Gerade(halt - v * 4, -v), markt, 8500)) continue;
+                    stop = index;
+                    break;
+                }
+                if (stop > 0) break;
+            }
+            _eng = false;
+        }
+        if (stop == 0)
+        {
+            pfad.RemoveRange(vor, pfad.Count - vor);
+            Anschluss(Gerade(halt, v));
+            stop = pfad.Count - 1;
+            Fahrt(pfad, aus, [], 2000, 0, reihe * 1.12f + 16);
+        }
+        // Alle fahren bis zum eigenen Haltepunkt auf derselben Bahn. Der
+        // Rest bis zur Platzöffnung gehört für die Nachfolger zur Rückfahrt.
+        int stelle = stop;
+        float einheit = Laenge + 0.78f;
+        int davor = stop;
+        for (float rest = rueckstand; rest > 0.2f; rest -= einheit)
+        {
+            stelle = Davor(pfad, davor, Math.Min(einheit,rest) * 1.09f);
+            while (stelle > 0 && Beruehrt(pfad[stelle], this, pfad[davor], 0.28f)) stelle--;
+            davor = stelle;
+        }
+
+        int ab = kurz ? Davor(pfad, stelle, distanz - reihe * 1.09f - 1) : 0;
+        for (int j = ab; j <= stelle; j++)
+        {
+            Anhaengen(_hin, pfad[j]);
+            if (j == einfahrt) _ausfahrt = Ende + Laenge + 2;
+        }
+        foreach (float d in strasse.AsEnumerable().Reverse().Where(x => x > 17 && (!kurz || x <= 24))) Anschluss(Spur(d, false));
+        if (kurz)
+        {
+            var z = new Ziel(Zug(pfad[0]), pfad[0].Winkel);
+            var innen = Nahe(umfeld, Zug(pfad[^1]), z.Ort, 38);
+            int vorher = pfad.Count;
+            // Die hintere Schleife darf weder im Tor noch in einer Häuserzeile liegen.
+            bool gefunden = false;
+            foreach (float zusatz in new[] { innen.Length > 15 ? 28 : reihe / 2 + 5, 44, 49, 35, 0, 6, reihe / 2 + 5, 21 })
+            {
+                pfad.RemoveRange(vorher, pfad.Count - vorher);
+                var ziel = z with { Ort = z.Ort - Richtung(z.Winkel) * zusatz };
+                if (!Frei(Gerade(ziel), innen)) continue;
+                if (!Fahrt(pfad, ziel, innen, 2000, 6, innen.Length > 15 ? reihe + 24 : 0) &&
+                    !Fahrt(pfad, ziel, innen, 9000, 1, reihe + 28)) continue;
+                Strecken(ziel);
+                if (!Abfahren(pfad, new(zusatz, 0), innen)) continue;
+                gefunden = true;
+                break;
+            }
+            if (!gefunden)
+            {
+                _eng = true;
+                foreach (float seit in new[] { 10f, -10f })
+                foreach (float tief in new[] { 40f, 36f, 40f + _deichsel - wende, 42f, 43f, 44f })
+                {
+                    if (gefunden) break;
+                    pfad.RemoveRange(vorher, pfad.Count - vorher);
+                    var ecke = Gerade(halt - v * tief + Quer(v) * seit, Quer(v) * Math.Sign(seit));
+                    if (!Frei(Gerade(ecke), innen)) continue;
+                    if (!Fahrt(pfad, ecke, innen, 3000)) continue;
+                    if (!Fahrt(pfad, z, innen, 6000)) continue;
+                    Strecken(z);
+                    _seitengasse = gefunden = true;
+                }
+                _eng = false;
+            }
+            if (!gefunden)
+            {
+                pfad.RemoveRange(vorher, pfad.Count - vorher);
+                var ziel = z with { Ort = z.Ort - Richtung(z.Winkel) * (reihe / 2 + 5) };
+                Fahrt(pfad, ziel, [], 0, 6);
+                Strecken(ziel);
+                Abfahren(pfad, new(reihe / 2 + 5, 0), []);
+            }
+            pfad.AddRange(pfad.Take(ab+1).ToArray());
+        }
+        else
+        {
+            var warten = new List<R>(umfeld);
+            if (rueckstand > 0)
+            {
+                var quer = reihenachse;
+                float abstand = spur == 0 ? 4 : _breite + 0.5f;
+                if (hofreihe.Count > 0)
+                {
+                    var r = hofreihe[^2];
+                    if (V.Dot(new V(r.X,r.Z) - Hof.Mitte,quer) > 0) quer = -quer;
+                }
+                for (int j = 0; j < MathF.Round(rueckstand / (Laenge + 0.8f)); j++) {
+                    var (w, z) = Umrisse(Hof with { Mitte = Hof.Mitte + (nachbar ?? quer * abstand) * (j+1) });
+                    warten.Add(w with { HalbV = w.HalbV + 0.22f });
+                    warten.Add(z with { HalbV = z.HalbV + 0.22f });
+                }
+            }
+            Andocken(pfad, Hof, warten, warten.Skip(umfeld.Count).ToArray());
+        }
+        for (int j = stelle; j < pfad.Count; j++) Anhaengen(_heimweg, pfad[j]);
+    }
+    private void Anhaengen(List<(float Meter, Pose Ort)> liste, Pose p)
     {
         if (liste.Count == 0) liste.Add((0, p));
         else
         {
             var (d, alt) = liste[^1];
-            float ds = Aufwand(alt, p);
-            if (ds > 0.00001f) liste.Add((d + ds, p));
-        }
-    }
-
-    private bool Kreisen(Pose start, IReadOnlyList<R> umfeld)
-    {
-        var bogen = new List<Pose>();
-        foreach (int seite in Drehsinn)
-        foreach (float lenkung in _radstand > 0 ? Lenkungen : Starr)
-        {
-            bogen.Clear();
-            for (int j = 1; j <= 108; j++)
+            float ds = Math.Max(Aufwand(alt, p), Weg(alt, p));
+            if (V.Dot(Zug(p) - Zug(alt), alt.Tier) < -0.001f)
             {
-                float winkel = j * MathF.PI / 108;
-                float knick = -seite * lenkung * MathF.Sin(winkel);
-                var p = new Pose(start.Mitte, start.Winkel + seite * winkel - knick / 2, knick);
-                if (!Frei(ref p, umfeld, 1.8f) || Aufwand(j == 1 ? start : bogen[^1], p) > 0.22f) break;
-                bogen.Add(p);
+                _rangieren = Math.Min(_rangieren, d);
+                ds *= 3;
             }
-            if (bogen.Count != 108) continue;
-            foreach (var p in bogen) Anhaengen(_heimweg, p);
-            return true;
+            if (ds > 0.00001f && d + ds > d) liste.Add((d + ds, p));
         }
-        return false;
     }
 
     private static int Index(List<(float Meter, Pose Ort)> fahrt, float d)
@@ -351,10 +645,11 @@ internal sealed class Karrenfreiraum
         }
         if (_zurueck == hin)
         {
-            if (Aufwand(_bild.Value, fahrt[0].Ort) < 0.0001f)
+            if (_bild.Value == fahrt[0].Ort)
             {
                 _zurueck = !hin;
                 _stand = 0;
+                _bild = fahrt[0].Ort;
             }
             else
             {
@@ -362,30 +657,36 @@ internal sealed class Karrenfreiraum
                 ziel = fahrt[^1].Meter;
             }
         }
+        // Ein neuer Zeitabgleich darf die gefahrene Kurve nicht rückwärts abspulen.
+        ziel = Math.Max(_stand, ziel);
         while (_stand != ziel && schritt > 0)
         {
             float ds = Math.Min(schritt, 0.1f);
             var d = Math.Abs(ziel - _stand) <= ds ? ziel : _stand + MathF.CopySign(ds, ziel - _stand);
+            bool anhalten = _zurueck && _stand < _rangieren && d >= _rangieren;
+            if (anhalten) d = _rangieren;
             var p = Ort(d);
-            // Die ganze bevorstehende Schwenkfläche des Vordermanns
-            // freihalten. Dann beide Teile gegen alle aktuellen Nachbarn prüfen.
-            if (!_kurz && voraus != null && voraus._zurueck == _zurueck)
-            {
-                var spur = _zurueck ? voraus._heimweg : voraus._hin;
-                if (!_zurueck && d < 1 && voraus._stand < Math.Min(voraus.Ende, 2 * Laenge + 11)) return _bild.Value;
-                if (_zurueck && d > ende - 2 * Laenge - 18 && voraus._stand < spur[^1].Meter) return _bild.Value;
-                for (int i = Index(spur, voraus._stand - 0.4f); i < spur.Count; i++)
-                {
-                    var (meter, pose) = spur[i];
-                    if (meter < voraus._stand - (voraus._stand == spur[^1].Meter ? 0 : 0.4f)) continue;
-                    if (meter > voraus._stand + 35) break;
-                    if (Beruehrt(p, voraus, pose, 0.28f)) return _bild.Value;
-                }
-            }
             foreach (var k in andere)
-                if (k.Bild is { } dort && Beruehrt(p, k, dort)) return _bild.Value;
+            {
+                if (k.Bild is not { } dort) continue;
+                if (k._rueckstand < _rueckstand && k._zurueck == _zurueck)
+                {
+                    // Beim Abbiegen schwenkt das Heck seitlich aus. Den nächsten
+                    // Abschnitt des Vordermanns für ihn frei halten.
+                    if (_zurueck && (_seitengasse || andere.Count == 1 && !_kurz && d < 38))
+                    {
+                        var bahn = k._heimweg;
+                        for (int j = Index(bahn, k._stand) + 1; j < bahn.Count && bahn[j].Meter < k._stand + 2.5f; j += 2)
+                            if (Beruehrt(p, k, bahn[j].Ort, 0.1f)) return _bild.Value;
+                    }
+                    if (!_kurz && !_zurueck && d < 1 && k._stand < Math.Min(k.Ende, k._ausfahrt)) return _bild.Value;
+                    if (!_kurz && _zurueck && V.Distance(p.Mitte, Hof.Mitte) < (k._weit && d > 45 ? 30 : 21) && k._stand < k._heimweg[^1].Meter) return _bild.Value;
+                }
+                if (Beruehrt(p, k, dort, 0.06f)) return _bild.Value;
+            }
             _bild = p;
             _stand = d;
+            if (anhalten) break;
             schritt -= ds;
         }
         return _bild.Value;

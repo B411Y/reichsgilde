@@ -546,21 +546,22 @@ public partial class Stadtansicht
                     a.Freiraum?.HofBelegen(park);
             var plan = new Karrenfreiraum(bild.Lauf!);
             plan.Planen(punkte, ansicht.KarrenReihe is null ? KarrenSpur : 0, new(achse.X, achse.Z),
-                new(hof.X, hof.Z), wende, rueckstand, KarrenHaltRueckstand(typen, 0), umfeld, park);
+                new(hof.X, hof.Z), wende, rueckstand, KarrenHaltRueckstand(typen, 0), umfeld, park,
+                ansicht.KarrenReihe is { } achsabstand ? new System.Numerics.Vector2(achsabstand.X, achsabstand.Z) : null);
             bild.Freiraum = plan;
             bild.Umfeld = umfeld;
             bild.Reihe = arten;
             neu = true;
         }
 
-        // Höhere Nummern fahren zuerst hinaus, niedrigere zuerst heim. Die
+        // Auch beim Verlassen des Marktes fährt der vorderste Wagen zuerst. Die
         // Reihenfolge bleibt auch bei gleichzeitigem Start und gleichen Metern stabil.
         var fahrt = bild.Freiraum;
         var andere = new List<Karrenfreiraum>();
         var vorleute = new List<(string, float)>();
         Karrenfreiraum? voraus = null;
         // Im Kern kann der Zug schon am Hof sein, während der zweite Wagen
-        // noch dreht. Bis er eingeparkt hat, bleibt er für den dritten voraus.
+        // noch einbiegt. Bis er eingeparkt hat, bleibt er für den dritten sichtbar.
         bool hofhalt = zug.Etappe == Etappe.Hof;
         bool hinaus = zug.ZumMarkt && !hofhalt;
         for (int i = 0; i < typen.Count; i++)
@@ -585,14 +586,14 @@ public partial class Stadtansicht
         bild.WegRef = weg;
         bild.Meter = hofhalt ? 0 : Math.Max(0, fahrt.Meter);
         if (alt is { } vorher && sekunden > 0)
-            bild.Geschwindigkeit = Math.Max(System.Numerics.Vector2.Distance(vorher.Mitte, pose.Mitte),
-                System.Numerics.Vector2.Distance(vorher.Vor, pose.Vor) * 3) / sekunden;
+            bild.Geschwindigkeit = System.Numerics.Vector2.Distance(fahrt.Zug(vorher), fahrt.Zug(pose)) / sekunden;
+
 
         var lauf = bild.Lauf!;
         var vorn = fahrt.Achse(pose);
         var hinten = vorn - pose.Wagen * (float)lauf.Radstand;
         var tier = vorn + pose.Vor * (float)lauf.Deichsel;
-        lauf.Setzen(tier.X, tier.Y, pose.Vor.X, pose.Vor.Y);
+        lauf.Setzen(tier.X, tier.Y, pose.Tier.X, pose.Tier.Y);
         if (bild.Vorderwagen is { } schemel) schemel.Rotation = new Vector3(0, pose.Knick, 0);
         bild.Wurzel.Position = AufFuss(new Vector3(hinten.X, 0, hinten.Y), waten: false);
         bild.Wurzel.Rotation = new Vector3(0, Mathf.Atan2(pose.Wagen.X, pose.Wagen.Y), 0);
@@ -829,7 +830,7 @@ public partial class Stadtansicht
         {
             var ort = frei.Achse(pose) + pose.Vor * (float)lauf.Deichsel;
             zug = new Vector3(ort.X, 0, ort.Y);
-            kurs = new Vector3(pose.Vor.X, 0, pose.Vor.Y);
+            kurs = new Vector3(pose.Tier.X, 0, pose.Tier.Y);
         }
         zug = AufFuss(zug);
         var basis = new Basis(Vector3.Up, Mathf.Atan2(kurs.X, kurs.Z));
@@ -839,8 +840,10 @@ public partial class Stadtansicht
             basis = basis * new Basis(Vector3.Right, -Mathf.Atan2(vorn - hinten, 2.4f));
         }
         var welt = GlobalTransform;
+        // Der Ring bleibt am Querholz, das Tier schaut in Laufrichtung.
+        var geschirr = k.Freiraum?.Bild is { } p ? new Basis(Vector3.Up, Mathf.Atan2(p.Vor.X, p.Vor.Y)) : basis;
         foreach (var tier in k.Tiere)
-            tier.Halter.GlobalTransform = welt * new Transform3D(basis, zug + basis * tier.ZugVersatz);
+            tier.Halter.GlobalTransform = welt * new Transform3D(basis, zug + geschirr * tier.ZugVersatz);
         if (k.FahrerHalter is { } fahrer && k.FahrerVersatz is { } versatz)
             fahrer.GlobalTransform = welt * new Transform3D(basis * k.FahrerBasis, zug + basis * versatz);
     }
