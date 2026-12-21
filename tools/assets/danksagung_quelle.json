@@ -104,6 +104,17 @@
           ]
         },
         {
+          "werk": "Fake 3D Interior Projection",
+          "autor": "Lord0Sanz / [PROJEKTSANSSTUDIOS] / AndreaTerenz",
+          "quelle": "https://godotshaders.com/shader/fake-3d-interior-projection-shader-fixed-tuned/",
+          "lizenz": "MIT",
+          "hinweis": "Für die Stadtansicht angepasst. Station 5 der Shaderprobe.",
+          "pflicht": true,
+          "deckt": [
+            "game/assets/shader/fremd/stube.gdshaderinc"
+          ]
+        },
+        {
           "werk": "Wind Area Effect",
           "autor": "Maaack",
           "quelle": "https://godotshaders.com/shader/wind-area-effect/",
@@ -112,6 +123,17 @@
           "pflicht": false,
           "deckt": [
             "game/assets/shader/fremd/wind.gdshaderinc"
+          ]
+        },
+        {
+          "werk": "Free Fireflies VFX · ATMOLUX Lite",
+          "autor": "gennai",
+          "quelle": "https://github.com/kai777123/godot-4-free-fireflies-vfx",
+          "lizenz": "MIT",
+          "hinweis": "Für die Stadtansicht angepasst. Station 6 der Shaderprobe.",
+          "pflicht": true,
+          "deckt": [
+            "game/assets/shader/fremd/gluehwuermchen.gdshader"
           ]
         }
       ]

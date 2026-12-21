@@ -4,9 +4,10 @@ using A=Godot.Mesh.ArrayType;
 namespace Reichsgilde;
 
 // Ringe im Binderaum des jeweiligen Stufe-20-Körpers. Jede Ecke folgt
-// höchstens zwei Knochen. Auch die Schuhe bleiben Teil derselben VAT.
-internal sealed class KleiderZubehoer(Skeleton3D sk, bool frau)
+// höchstens vier Knochen. Auch die Schuhe bleiben Teil derselben VAT.
+internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz)
 {
+    private readonly bool frau = satz.Lang;
     private readonly List<Vector3> _punkte=[], _normalen=[];
     private readonly List<Vector2> _muster=[];
     private readonly List<int> _index=[], _knochen=[];
@@ -68,8 +69,8 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, bool frau)
         daten[(int)A.Index]=_index.ToArray();
         var mesh=new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,daten);
-        mesh.SurfaceSetMaterial(0,KleiderNetz.Stoff(frau,zone,false));
-        var teil=new MeshInstance3D { Name=KleiderKatalog.Name(frau,platz), Mesh=mesh, Skin=_haut, Skeleton=".." };
+        mesh.SurfaceSetMaterial(0,KleiderNetz.Stoff(satz,zone));
+        var teil=new MeshInstance3D { Name=KleiderKatalog.Name(satz,platz), Mesh=mesh, Skin=_haut, Skeleton=".." };
         sk.AddChild(teil);
         return teil;
     }
@@ -104,54 +105,46 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, bool frau)
         return Anlegen(3,0);
     }
 
-    internal MeshInstance3D Kopf(int zipfel)
+    // Die Konturen stammen aus den vier getrennten Kopfschnitten in
+    // tools/modelle/kp1_bauen.py. Im Stadtgewand gibt es keine Haarfläche.
+    private sealed record Kopfschnitt(string[] Knochen, float[][] Punkte, float[][] Normalen,
+        float[][] Muster, int[][] Bindung, float[][] Gewicht, int[][] Dreiecke, float[][] Kette);
+
+    private static readonly Lazy<Kopfschnitt> Mann = new(() => Lesen("m_m1"));
+    private static readonly Lazy<Kopfschnitt> Frau = new(() => Lesen("m_w1"));
+
+    private static Kopfschnitt Lesen(string id) =>
+        System.Text.Json.JsonSerializer.Deserialize<Kopfschnitt>(
+            Godot.FileAccess.GetFileAsString($"res://daten/schnitt_{id}.json"))
+        ?? throw new System.IO.InvalidDataException($"Kopfschnitt fehlt für {id}");
+
+    private static Vector3 Vektor(float[] p) => new(p[0],p[1],p[2]);
+    internal static Vector3[] Zipfelbahn() => Mann.Value.Kette.Select(p => Vektor(p) * .001f).ToArray();
+
+    private static readonly Lazy<Kopfschnitt> Barett = new(() => Lesen("m_m1_barett"));
+
+    internal MeshInstance3D Kopf(bool barett)
     {
-        int kopf=sk.FindBone("Head"), brust=sk.FindBone("spine_03");
-        // Blicköffnung zwischen Stirn und Kinn. Die Haube endet im Nacken.
-        (float y,float x,float z,float offen)[] rand=frau?
-            [(1.683f,0,0,0),(1.671f,.052f,.058f,0),(1.65f,.077f,.084f,0),
-             (1.614f,.091f,.107f,0),(1.598f,.094f,.109f,.58f),
-             (1.57f,.096f,.111f,1.03f),(1.517f,.091f,.111f,1.25f),
-             (1.473f,.076f,.108f,1.58f),(1.451f,.061f,.091f,1.92f)]:
-            [(1.842f,0,0,0),(1.833f,.061f,.065f,0),(1.80f,.092f,.105f,0),
-             (1.759f,.109f,.127f,0),(1.738f,.112f,.133f,.55f),
-             (1.695f,.114f,.135f,.90f),(1.623f,.111f,.132f,.96f),
-             (1.574f,.108f,.13f,.77f),(1.549f,.113f,.139f,0),(1.511f,.127f,.149f,0)];
-        Bahn(32,rand.Length-1,kopf,brust,(j,u)=>{
-            var (y,x,z,offen)=rand[j];
-            float a=Mathf.Lerp(offen,Mathf.Tau-offen,u);
-            float falte=(frau?.006f:.004f)*Mathf.SmoothStep(4,8,j)*Mathf.Cos(10*a);
-            var ort=new Vector3((x+falte)*Mathf.Sin(a),y,(frau?-.035f:.006f)+(z+falte)*Mathf.Cos(a));
-            return new Ecke(ort,new Vector2(u,j/(rand.Length-1f)),frau?0:Mathf.SmoothStep(6,10,j));
-        });
-        if (!frau)
+        var schnitt = (frau ? Frau : barett ? Barett : Mann).Value;
+        var plaetze = new Dictionary<int, int>();
+        for (int i = 0; i < schnitt.Punkte.Length; i++)
         {
-            // Der Kragen liegt breit auf den Schultern und fällt vorne spitz.
-            Bahn(32,6,kopf,brust,(j,u)=>{
-                float a=u*Mathf.Tau,t=j/6f, c=Mathf.Cos(a);
-                float y=1.538f-t*(.087f+.103f*Mathf.Pow(Mathf.Abs(c),4));
-                float rx=.121f+.152f*t, rz=.141f+.052f*t+.005f*t*Mathf.Sin(10*a);
-                return new Ecke(new Vector3(rx*Mathf.Sin(a),y,rz*c-.029f*t),
-                    new Vector2(u,t),Mathf.Lerp(.6f,1,t));
-            });
-            Bahn(12,10,zipfel,zipfel+1,(j,u)=>{
-                float a=u*Mathf.Tau,t=j/10f,r=.042f*(1-t)+.003f;
-                var ort=new Vector3(r*Mathf.Sin(a),1.81f-.144f*t*t+r*Mathf.Cos(a)*(1-t),
-                    -.049f-.157f*t+r*Mathf.Cos(a)*t);
-                return new Ecke(ort,new Vector2(u,t),Mathf.SmoothStep(.32f,.9f,t));
-            });
+            _punkte.Add(Vektor(schnitt.Punkte[i]) * .001f);
+            _normalen.Add(Vektor(schnitt.Normalen[i]));
+            _muster.Add(new Vector2(schnitt.Muster[i][0], schnitt.Muster[i][1]));
+            for (int j = 0; j < 4; j++)
+            {
+                float anteil = schnitt.Gewicht[i][j];
+                int id = schnitt.Bindung[i][j];
+                int platz = 0;
+                if (anteil > 0 && !plaetze.TryGetValue(id, out platz))
+                    plaetze[id] = platz = Bindung(sk.FindBone(schnitt.Knochen[id]));
+                _knochen.Add(platz);
+                _anteile.Add(anteil);
+            }
         }
-        else
-        {
-            // Knoten und kurze, übereinander gebundene Leinenenden.
-            foreach (int seite in new[]{-1,1})
-                Bahn(10,6,kopf,kopf,(j,u)=>{
-                    float t=j/6f,a=u*Mathf.Tau,r=j==1?.024f:.014f;
-                    var ort=new Vector3(seite*t*.038f+r*Mathf.Sin(a),1.49f-.098f*t,
-                        -.131f-.028f*t+r*.65f*Mathf.Cos(a));
-                    return new Ecke(ort,new Vector2(u,t));
-                });
-        }
+        // glTF läuft von außen gegen den Uhrzeigersinn, Godot im Uhrzeigersinn.
+        foreach (var d in schnitt.Dreiecke) _index.AddRange([d[0],d[2],d[1]]);
         return Anlegen(4,4);
     }
 }

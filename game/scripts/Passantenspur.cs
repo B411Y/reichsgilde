@@ -25,6 +25,56 @@ namespace Reichsgilde;
 /// </summary>
 public static class Passantenspur
 {
+    /// <summary>
+    /// Höchster Winkel (Bogenmaß, etwa 15°), um den sich eine Figur beim Ausweichen zur Seite dreht. Vorher folgte die Drehung der ganzen seitlichen
+    /// Geschwindigkeit (bis gut 15°) – der Körper drehte um seine Mitte, und der Standfuß glitt dabei mehrere Zentimeter (G-4, 20.12.2026).
+    /// Mit 10° ging die Figur beim Ausweichen aber bis 38° schräg zur Blickrichtung, und der Fuß glitt seitlich bis 12 cm (Prüfung 21.12.2026);
+    /// seit die Drehung höchstens mit <see cref="DrehRate"/> folgt, verträgt sie etwa 15°.
+    /// </summary>
+    public const float AusweichwinkelMax = 0.26f;
+
+    /// <summary>So schnell (Bogenmaß je Sekunde, etwa 115°/s) dreht sich eine gehende Figur höchstens: kleine Richtungswechsel verteilen sich über mehrere Bilder.</summary>
+    public const float DrehRate = 2.0f;
+
+    /// <summary>Der Winkel (Bogenmaß) der Ausweichdrehung aus Gehtempo und seitlicher Geschwindigkeit, auf <see cref="AusweichwinkelMax"/> begrenzt.</summary>
+    public static float Ausweichwinkel(float vorwaerts, float seitlich) =>
+        vorwaerts <= 1e-4f ? 0f : Math.Clamp(MathF.Atan2(seitlich, vorwaerts), -AusweichwinkelMax, AusweichwinkelMax);
+
+    /// <summary>Dreht von <paramref name="aktuell"/> zum <paramref name="ziel"/> (Bogenmaß), höchstens <see cref="DrehRate"/> × <paramref name="sekunden"/>, auf dem kürzeren Weg.</summary>
+    public static float Drehen(float aktuell, float ziel, float sekunden)
+    {
+        var d = ziel - aktuell;
+        while (d > MathF.PI) d -= 2 * MathF.PI;
+        while (d < -MathF.PI) d += 2 * MathF.PI;
+        var schritt = DrehRate * Math.Max(0f, sekunden);
+        return aktuell + Math.Clamp(d, -schritt, schritt);
+    }
+
+    /// <summary>Den ersten Seitschritt darf sie so schräg (Bogenmaß, etwa 5°) zu ihrem Blick tun, bevor sie sich zur Seite gedreht hat.</summary>
+    public const float SeitAnlauf = 0.09f;
+
+    /// <summary>So langsam (Meter je Sekunde) darf sie immer seitlich rücken, auch fast stehend (kleines Trippeln, sonst kämen Gebremste nie aneinander vorbei).</summary>
+    public const float SeitKriechen = 0.12f;
+
+    /// <summary>
+    /// Ein Bild seitlicher Versatz (FF-1, Nutzer 21.12.2026: Ausweichtempo an das Gehtempo binden, erst drehen, dann zur Seite, Standfuß ohne Gleiten):
+    /// Von <paramref name="seitlich"/> zum <paramref name="ziel"/> (Meter, rechts positiv) höchstens so schnell, wie sie bei <paramref name="gehtempo"/> (m/s) schräg
+    /// gehen kann – unter dem Winkel, um den sie schon zur Seite gedreht ist (<paramref name="drehwinkel"/>, gleiches Vorzeichen wie der Versatz), plus
+    /// <see cref="SeitAnlauf"/>, höchstens <see cref="AusweichwinkelMax"/>. So bleibt die Schrittrichtung beim Blick, und der Fuß rutscht nicht seitlich weg.
+    /// </summary>
+    public static float SeitSchritt(float seitlich, float ziel, float gehtempo, float drehwinkel, float sekunden, float mindestens = SeitKriechen)
+    {
+        var d = ziel - seitlich;
+        if (d == 0 || sekunden <= 0) return seitlich;
+        var gedreht = MathF.Sign(drehwinkel) == MathF.Sign(d) ? MathF.Abs(drehwinkel) : 0f;
+        var winkel = MathF.Min(gedreht + SeitAnlauf, AusweichwinkelMax);
+        var rate = MathF.Max(mindestens, MathF.Max(gehtempo, 0) * MathF.Tan(winkel));
+        return seitlich + Math.Clamp(d, -rate * sekunden, rate * sekunden);
+    }
+
+    /// <summary>Vor einem nahenden Karren rückt sie mindestens so schnell (Meter je Sekunde) zur Seite – Sicherheit vor Schönheit (Prüfung 21.12.2026: sonst 3 s bis zur Seitenlage).</summary>
+    public const float KarrenSeitMindestens = 0.9f;
+
     /// <summary>Grundmaß einer Gasse (Meter): Ohne Angabe der Breite (<see cref="IMittellinie.Halbbreite"/>) gilt sie, und die Spuren sind darauf abgestimmt.</summary>
     public const float Gassenbreite = 2.0f;
 

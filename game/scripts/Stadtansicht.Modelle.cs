@@ -210,6 +210,7 @@ public partial class Stadtansicht
                         break;
                     case "Fenster":
                         teil.SetSurfaceOverrideMaterial(i, FensterStoff(Fenstergruppe.Wohnen, stoff));
+                        teil.SetInstanceShaderParameter("s3_volk", Stubenwahl.StilAusModell(datei));
                         fenster.Add((teil, i));
                         break;
                     case "Laub" or "Laub hell" or "Laub dunkel":
@@ -486,6 +487,7 @@ public partial class Stadtansicht
         stoff.SetShaderParameter("licht_farbe", FensterLichtFarbe);
         stoff.SetShaderParameter("staerke", FensterLichtStaerke);
         _fensterStoffe[gruppe] = stoff;
+        if (gruppe == Fenstergruppe.Wohnen) StubenStellen(stoff);
         FensterStoffStellen(gruppe, stoff);
         return stoff;
     }
@@ -495,8 +497,7 @@ public partial class Stadtansicht
     {
         if (modell.Gruppe == gruppe || modell.Fenster.Length == 0) return;
         modell.Gruppe = gruppe;
-        var stoff = FensterStoff(gruppe);
-        foreach (var (teil, flaeche) in modell.Fenster) teil.SetSurfaceOverrideMaterial(flaeche, stoff);
+        FensterMaterialSetzen(modell);
     }
 
     /// <summary>
@@ -539,6 +540,7 @@ public partial class Stadtansicht
     {
         _fensterLicht = Mathf.Clamp(staerke, 0, 1);
         _fensterStunde = stunde;
+        DomfensterLicht();
         foreach (var (gruppe, stoff) in _fensterStoffe) FensterStoffStellen(gruppe, stoff);
     }
 
@@ -697,6 +699,8 @@ public partial class Stadtansicht
             farben[i] = new Color((h & 0xFF) / 255f, ((h >> 8) & 0xFF) / 255f, breite, hoehe);
             uv2[i] = new Vector2((new Vector2(ecken[i].X, ecken[i].Z).Dot(m.Richtung) - m.Links) / Mathf.Max(m.Breite, 1e-4f),
                                  (ecken[i].Y - m.Unten) / Mathf.Max(m.Hoehe, 1e-4f));
+            // S3 kodiert die Stube in getrennten UV2-Intervallen. Der Shader stellt die Scheiben-UV wieder her.
+            uv2[i].X += 2 * Stubenwahl.Raum(h);
         }
         return (farben, uv2);
 

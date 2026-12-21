@@ -387,9 +387,21 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Die drei Gangarten je Körper sind unter „Gangarten der Passanten“ beschrieben.
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
+- (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
 
 ## Entscheidungen
 
+### Begleiter am Karren (W-3 Paket 1, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bild statt Kapsel | Neben dem beladenen Karren laufen Begleiter statt der grauen Kapsel: „Normal“ ein Knecht mit Gambeson und Spieß, „Stadtwache“ ein Wachmann wie die Torwache (Stadtrot, Eisenhut, Hellebarde), „Schwer“ zwei Söldner mit Eisenhut und Kettenhemd. Leer, „Keine“ oder eine Stadtwache ohne Geleitstube: niemand. Nachts am stehenden Karren niemand. | 20.12.2026 |
+| Ableitung | Nur Darstellung (`Begleitschutzbild.cs` ohne Godot, `Stadtansicht.Begleitschutz.cs`): Anzahl und Tracht aus Eskortenname und Kennzeichen `wache`, Aussehen aus einem eigenen festen Schlüssel aus Betriebs- und Karrenname. Volk wie das Haus (Ork und Oger ersatzweise Mensch), Männer. Kein Kern, keine Datenversion. | 20.12.2026 |
+| Name | Den Namen zeigt der Mauszeiger; beim Wachmann nur, wenn der Wachplan (`AnwesenheitJetzt`) diesen Karren nennt, sonst namenlos. | 20.12.2026 |
+| Leistung | Höchstens zwei Figuren je Karren, bei Passanten-Stufe bis 50 höchstens eine, über Zoom 75 keine. Draußen nur Haarkarten. Köln ohne Fremdlast, drei Karren mit je zwei Söldnern gegen ohne (A/B, drei Paare, Median): GPU +0,17 ms bei Zoom 25, +0,14 ms bei Zoom 50, rund 50 Zeichenaufrufe mehr; die Bildrate streut stärker als der Unterschied. | 20.12.2026 |
+| Modelle | `game/assets/modelle/figuren/geleit/` aus `tools/modelle/begleitschutz.py` (aus den Passanten-Netzen, Bindung unverändert). Kopfbedeckung bleibt der vorhandene Eisenhut, bis die engen Kopfbedeckungen (KP-1) kommen. | 20.12.2026 |
+
+### Wasser W1–W5 nach Empfehlung (Nutzer 09.12.2026 über den Teamleiter: „W1 bis W5 komplett Empfehlung“; Branch phase5/wasser-empfehlungen)
 ### Karren am geschlossenen Tor (PR #…)
 
 | Thema | Entscheidung | Datum |
@@ -568,13 +580,49 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Grafik → Erweitert | Eigener Schalter für die vier Fichtenvarianten, standardmäßig aus. IM-2 zeigte weniger Zeichenaufrufe, aber keine kürzere GPU-Zeit. Ohne lokale Erweiterung oder vollständige Fichtenbilder bleibt der Schalter mit Hinweis gesperrt. | 17.12.2026 |
 | Lizenz | Ultimate Imposters 1.5.2 erlaubt kommerzielle und nichtkommerzielle Projektnutzung und untersagt die Weitergabe des Plugins. Für eingebettete Laufzeitteile fehlt eine ausdrückliche Ausnahme. Add-on und davon abhängige Backdaten bleiben privat und aus den Spielpaketen ausgeschlossen. Vor einer Auslieferung mit Laufzeitteilen die Freigabe des Anbieters einholen. | 17.12.2026 |
 
+### Frisuren nach Volk und Ansicht (FR-1/FR-2, PR folgt)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auswahl | 79 Formen für jeden spielbaren Kopf. Der Editor merkt sich Herkunft und Nummer im vorhandenen Frisurgen. Bei den heimischen Formen gelten die bisherigen Intervallmitten. Orks und Oger bleiben kahl. | 21.12.2026 |
+| Darstellung | TressFX im Editor, in 3D-Porträts und innen. Draußen tragen freie Köpfe Haarkarten, auch in der gebackenen Stufe. Bei Kopfbedeckungen bleiben die eingepassten Säume der Tracht. Die abgenommenen Köpfe bleiben unverändert. Die Haarmaske verwendet einen Folgepass, damit das Haut-Overlay für den Bart frei bleibt. | 19.12.2026 |
+| Frisuren und Stadtgewand | Die Tracht bestimmt, ob Gugel oder Haube den Kopf bedecken. Bei freiem Haar folgen die Karten auch in der Kleider-VAT dem Kopfknochen. | 19.12.2026 |
+| Haarfarbe | Alle Völker mit Haar behalten beim Wechsel der Ansicht dieselbe Grundfarbe. | 19.12.2026 |
+| Haarkarten | Die Kappe hat geschlossene Nähte. Darüber liegen überlappende Karten mit Alphaverlauf und geglätteten Normalen. Dutt und Zöpfe folgen den Leitsträhnen. Die Unterlage ist am Skelett und in der gebackenen Stufe gleich. | 19.12.2026 |
+| Zwerginnen | Der Silberring gehört zur eigenständigen Bartwahl „Langer Flechtbart“. Der alte Kurzbart der Passantin saß vor dem Mund. Er wird jetzt am Kinn eingepasst. | 19.12.2026 |
 ### Kleidungssystem
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
+| Fernfassung (#664) | Für beide menschlichen Stadtgewänder teilen Körper und fünf Plätze eine VAT-Fläche je Schnitt. Das Fernnetz hält Randpunkte an Nähten fest. Die Hysterese bei 29 und 27 berücksichtigt den Abstand zur Bildmitte, damit bei Zoom 25 die nächsten Figuren ihre Stofffeder behalten. Die allgemeine Passantenstufe wechselt weiterhin bei Zoom 43 oder nach dem Passantendeckel. | 19.12.2026 |
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
+
+### Frisuren-Umbau
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Einzelkopf | `--frisurentest=1` verwendet die Vorschau des Editors in der Haartestszene. Fremde Formen verwenden den Skalp des Zielkopfs. Fehlende UV-Flächen an Elbenohren werden am nächstgelegenen Rand gebunden. Die Bartfreigabe kommt aus `Bartkatalog`. Ohne eigene Simulation erscheinen Werkstattsträhnen bzw. die beiden Zopfnetze in Ruhe. | 21.12.2026 |
+| FR-5 Scheitel | Das Porträt legt den Ansatz auf das Hautmaterial. Die Spielmodelle mit abweichenden UV tragen dieselbe flache Fasertextur auf dem vorhandenen Skalpnetz am Kopfknochen. Mittel- und Fernstufe übernehmen dieselbe Kopfpose und Haarfarbe. Die Gugel verdeckt das Haar weiterhin. | 21.12.2026 |
+| FR-5 Formen | Sculta formt Oberkopf und Scheitel bei den Elben und variiert Kontur, Pony, Wirbel, Knoten und Längen der Halblinge. Der Topfschnitt kommt nur noch von den Menschen. ZM07 bleibt kurz geschoren, ZM08 trägt einen niedrigen, breiten Kamm und ZM09 fällt als lockerer Page in den Nacken. Nur der Page bewegt die Spitzen. Blender bindet die Formen an die unveränderten Kopfnetze. | 21.12.2026 |
+| Form | Die 79 Frisuren für Menschen, Elben, Halblinge und Zwerge teilen sich je Gruppe vier Kopfnetze. Offene Längen folgen Nacken und Schultern. Knoten und Flechtkränze bleiben fest. Orks und Oger bleiben kahl. | 20.12.2026 |
+| Bewegung | Sieben Kapseln je Kopf beschreiben Schädel, Hinterkopf, Hals, Nacken, Schulter, Rücken und Brust. Nach der UV-Anpassung muss die Ruheform mindestens 1 mm Abstand halten. Jeder freie Kopfzopf hat ein Gelenk am Ansatz. Der Kleiderkatalog ergänzt die Kollision am Kragen. | 20.12.2026 |
+| Kopfbedeckung | Unter der Gugel bleibt das Haar nach Kopfplan B2 vollständig verdeckt. Für Hüte und Leinenhauben entstehen die Randhaare und heraushängenden Enden aus der jeweiligen Kartenform. | 20.12.2026 |
+| Entfernung | Nah am Skelett bleiben alle Karten. Mittel und fern verwenden ausgedünnte Karten mit denselben Kopfposen wie die gebackene Bewegung. Die Spitzen laufen gestaffelt aus. Nachschwingen der Karten und Wind bleiben aus. | 20.12.2026 |
+| Bart | Auf Stufe 20 tragen die drei Netzbärte des Zwergenmanns über dem Kern zwei Lagen abwärts gerichteter Strähnen. Die Bartwahl, die Sperre für Haut-Decals und die abgenommenen Kopfnetze bleiben erhalten. | 20.12.2026 |
+### Kopfbedeckungen der Menschen (KP-1)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Menschen | Stadtgugel und Leinenkappe liegen am Scheitel rund 4 bzw. 5 mm über der Haut. Die Arbeitskleidung hat eigene Schnitte. Unter der Gugel bleibt das Kopfhaar ausgeblendet. Die Leinenkappe hat einen flacheren Stirnrand und 12 mm breite Bänder. | 21.12.2026 |
+| Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und fallenden Zipfel. Die Stadtgugel nutzt zwei Gelenke mit Nachlauf, die Arbeitsgugel geht von Kopf zu Hals und Brust über. Die Spitze übernimmt die Gewichte des letzten Rings. Walk_M bleibt unverändert. | 21.12.2026 |
+| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. SI-3 entfernt den Zubehörplatz aus allen zehn Arbeitsmodellen und das Barett aus den vier alten Figuren. Nur männliche Stadtmenschen tragen den Schnitt. | 21.12.2026 |
+| Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Blender übernimmt Bindungen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
+| Öffnung | Der 3,6 mm starke Wollsaum läuft über vier gerundete Abschnitte nach innen. Der Stirnrand verläuft im Profil nahezu gerade. Sculta glättet die angrenzende Stoffbahn bei festgehaltenem Rand. Erst unter dem Kiefer zieht sich der Rand zur Mitte. | 21.12.2026 |
+| Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und Zipfel. Der ovale Stoffschlauch biegt am Hinterkopf um. Seine Tiefe nimmt von 22 mm am Knick über 8,4 mm am oberen Nacken auf 5,6 mm am Schulterkragen ab. Die Breite am oberen Nacken beträgt 58 mm. Bei Stadtgugel, Arbeitsgugel und Kutte tragen Kopf, Hals und obere Brust die Ruheform für Fernnetz und VAT. Nah berechnet `GugelFeder` drei gekoppelte Glieder mit Schwerkraft, Trägheit, Dämpfung und beweglichen Kontaktebenen am Nacken und Rücken. Die Auslenkung ist je Glied auf 12, 23 und 34 mm begrenzt. Auf dem steileren Kragen von Arbeitsgugel und Kutte werden 45 % davon auf das Netz übertragen. `GugelKette` überträgt sie auf das Skelett. Walk_M bleibt unverändert. | 21.12.2026 |
+| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. Die menschliche Arbeitsfigur trägt bei entsprechender Tracht ein neu geformtes Barett im vorhandenen Zubehörplatz. | 21.12.2026 |
+| Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Auf dem Ergebnis der zweiten Runde bauen `kp1_gugel.sculta` und `kp1_gugel.py` die beiden Männergugeln auf. Blender übernimmt Bindungen, Normalen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
 
 ### Später Abmarsch nach erschöpftem Planungsbudget (Branch darstellung/passanten-planung)
 
@@ -615,3 +663,42 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Wind | Der schmiedeeiserne Ausleger bleibt fest. Nur der Knoten `Wappen` pendelt um die Achse durch beide Ringe. `NasenschilderBewegen` nutzt den dargestellten Wetterwind, die Bildzeit und die Hausposition. Bei Windstille bleibt das Schild senkrecht. Bei Sturm höchstens 4° Ausschlag. Keine Änderung der Simulation. |
 | Licht und Feuer | `Anker_Schornstein` über dem Zug, `Glut` auf dem flachen Bett, `Fenster` für die Nachtgruppe. Die Stoffe mit Präfix `Schmied_` sind je nach Bauteil Dach, Wand oder Holz zugeordnet. |
 | Fernstufe | Bei 25 m Nahdetails, bei 50 m Fernfassung. Ein gemeinsamer Satz mit 19 eingebetteten Texturen und einer separaten Reliefkarte à 256 × 256. Beide Stufen nutzen dasselbe Modell und dieselben Materialien. Vulkan-Einzelmessung ohne Schatten auf einer RTX 4080 mit 21.816 bzw. 11.324 Dreiecken, 69 bzw. 48 Zeichenaufrufen. Das kombinierte Modell belegt zusätzlich 6,07 MiB, davon 5 MiB für Texturen. Der Vorgänger außen belegt 0,35 MiB zusätzlich. |
+### Eimerkette: Abstand beim Anmarsch (G-4, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Abstand | Helfer auf dem Anmarsch und auf dem Rückweg halten mindestens 0,65 m Mittenabstand (`Kettenabstand.cs`, `KettenabstandTests`): Sie rücken quer zur Gehrichtung weich auseinander, ein Gehender weicht einem Stehenden (am Platz, Träger) ganz aus. Träger weichen wie Gehende aus. Der gezeigte Versatz folgt mit höchstens 1,5 m/s (kein Sprung) und läuft beim Ankommen weich aus; die Seite eines Paares bleibt beim Kreuzen. Vor einem Hindernis wird der Versatz gekürzt statt ausgesetzt (kein Zittern). Bildprüfung 21.12.2026: `Austausch/n4/eimerkette_fix/`. | 21.12.2026 |
+### Standfuß beim Ausweichen (G-4, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Drehung | Beim Ausweichen dreht sich eine Passantin höchstens etwa 15° (`Passantenspur.AusweichwinkelMax`) und höchstens 115° je Sekunde (`DrehRate`); Wegkurven bleiben. Zuerst 10° (G-4, 20.12.2026); die Prüfung vom 21.12.2026 zeigte damit bis 38° Schräglauf und 12 cm Seitengleiten, daher 15°. | 21.12.2026 |
+| Stufenwechsel | Wechsel Skelett/gebacken um Zoom 43 und Fingerstufe setzen die Pose neu (`Neu`), aber mit `NurStufe`: Schritttakt misst weiter, Ausweichdrehung bleibt geglättet (kein Takt- oder Drehsprung). `PassantenDrehungTests`. Prüfung: `Austausch/n4/figuren_lod/FUSS_FIX.md`. | 21.12.2026 |
+| Seitlich ausweichen | FF-1 (Nutzer 21.12.2026, B): Der seitliche Versatz (Schicht 4 und vor Karren) wächst höchstens so schnell, wie die Figur unter ihrem schon gedrehten Winkel schräg gehen kann – erst drehen, dann zur Seite (`Passantenspur.SeitSchritt`: Gehtempo × tan(Drehwinkel + 5°), höchstens 15°, mindestens 0,12 m/s Trippeln, vor einem nahenden Karren mindestens 0,9 m/s). Vorher rückte sie bis 8 cm je Bild seitlich, und der Standfuß glitt bis 14,5 cm. `PassantenSeitschrittTests`. | 21.12.2026 |
+### Glühwürmchen und Fensterstaub (S4, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 6 | Stadtansicht.S4 setzt MultiMeshes in feste Uferzellen außerhalb der Mauern und an die Innenscheiben der Neubauten. Station 6 animiert die Punkte im Shader. Hoch zeigt 64 Punkte je Uferzelle, Ultra 128. | 21.12.2026 |
+### Räume hinter den Scheiben (S3, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 5 | Stadtansicht.S3 bindet die Projektion der Station 5 an Wohnfenster. UV2 trägt die stabile Raumwahl und in Häuserzeilen den Stil. Auf Hoch sind die Wände vereinfacht, Ultra liest den Materialatlas für Holz und Mauerwerk. | 21.12.2026 |
+| S3 am Kölner Dom | Auf Hoch und Ultra zeigen die Außenfenster hinter farbigem Bleiglas ein angedeutetes Kirchenschiff. Der Schalter `--s3=aus` gilt auch hier. | 21.12.2026 |
+### Überfallbild (W-3 Paket 9, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bild | Nutzer 21.12.2026: „Überfallbild als leere Einfahrt aus dem Umland, kein Kampf, Ladung stadtauswärts bis hinter das Tor sichtbar“. Keine Kampfszene, kein neues Modell. | 21.12.2026 |
+| Stadtauswärts | Der Kern würfelt den Überfall Markt → Umland bei der Abfahrt am Markt und leert die Ladung sofort. Meldet das Vorfallbuch gerade einen gelungenen Überfall auf diesen Karren, hält das Bild die zuletzt gezeigte Ladung samt Plane und Geleit bis zur Überfallstelle draußen im Umland (`Raubbild.cs` ohne Godot, `Stadtansicht.Karren.cs`, `RaubbildTests`). Nutzer 21.12.2026: „Überfälle werden nicht direkt an den Tormauern gemacht … sondern eher weiter draußen im Umland.“ Die Stelle liegt bei zwei Dritteln des Außenwegs (Tor = erster Wegmeter außerhalb der Mauer) und mindestens 25 m Luftlinie von jeder Mauer (`Raubbild.MauerAbstand`: Langbogen rund 229 m im Kartenmaßstab Köln etwa 1 : 9,65, außer Sicht- und Schussweite der Torwache; Recherche `Austausch/n4/begleitschutz/ueberfallort/RECHERCHE.md`), spätestens 5 m vor dem Hof. Wald und Biegungen sind noch nicht bevorzugt (offen). Ohne Mauer auf dem Weg gilt der Kern. | 21.12.2026 |
+| Stadteinwärts | Der Wurf fällt am Hof im Umland: Der Karren fährt leer ein, wie bisher. | 21.12.2026 |
+| Grenzen | Keine Ware wird erfunden: Gehalten wird nur, was schon zu sehen war. Sonderfahrten zwischen Betrieben, neu gesetzte Bilder (Spielstand geladen, aus der Sonderfahrt zurück), Fahrtwechsel, neue Ladung und Karten ohne Mauer: Es gilt der Kern. Meldung, Brief und Inventar kommen weiter sofort. Kern unverändert. | 21.12.2026 |
+| Kern draußen | Ab Datenversion 110 würfelt der Kern selbst an der Überfallstelle (UE-1 = A); das Bild zeigt dann den Kern und hält nichts mehr fest. `Raubbild` gilt nur für ältere Spielstände (Wurf bei der Abfahrt). Klicktest Köln und Greybox, hin und zurück, mit Speichern und Laden: Meldung, Wachbrief und Verlust in der Minute der Stelle (`Austausch/n4/begleitschutz/ue1/`). | 21.12.2026 |
+### Ruckeln bei der Platzwahl (FPS am Start, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | Nutzer 21.12.2026: „gerade in der Startphase einer neuen Partie ruckelt das Spiel sehr, sehr stark“. Das Raster im Baumodus baute bei jedem Wechsel des Rasterfelds unter der Maus rund 2.300 Linienstücke neu, je mit vier Höhenabfragen und einer Prüfung gegen alle Bauzonen (Köln etwa 90 ms je Neubau, also in fast jedem Bild beim Bewegen der Maus). | 21.12.2026 |
+| Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
+| Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |

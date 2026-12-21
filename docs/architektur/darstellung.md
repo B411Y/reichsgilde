@@ -4,6 +4,9 @@ Teil der Architektur-Doku (Übersicht: [ARCHITEKTUR.md](../ARCHITEKTUR.md)). Kam
 
 ## Darstellung: 2,5D aus echten 3D-Modellen
 
+**S4 · Glühwürmchen und Fensterstaub.** Stadtansicht.S4 setzt MultiMeshes in feste Uferzellen außerhalb der Mauern und an die Innenscheiben der Neubauten. Station 6 animiert die Punkte im Shader. Hoch zeigt 64 Punkte je Uferzelle, Ultra 128.
+**S3 · Räume hinter den Scheiben.** Stadtansicht.S3 bindet die Projektion der Station 5 an Wohnfenster. UV2 trägt die stabile Raumwahl und in Häuserzeilen den Stil. Auf Hoch sind die Wände vereinfacht, Ultra liest den Materialatlas für Holz und Mauerwerk. Auf Hoch und Ultra erhält die Kölner Domhülle für Chor und Langhaus ein eigenes Material (domfenster.gdshader). UV2 hält das Bleiglas fest. Je nach Blick verschieben sich zwei Reihen von Spitzbögen und Kerzen dahinter. Fensterlicht und Messe steuern den Schein. Mit `--s3=aus` gilt wieder das gewöhnliche Kirchenfenster. Die begehbare Halle bleibt unabhängig.
+
 Die Welt besteht aus 3D-Objekten, wirkt aber wie ein gezeichnetes 2,5D-Spiel. Das leisten vier Regeln:
 
 1. **Orthografische Kamera** – keine Perspektive, keine Fluchtpunkte. Ein Haus ist vorne genauso groß wie hinten.

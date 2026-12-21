@@ -48,6 +48,12 @@ public partial class Stadtansicht
         public double Aufgespart { get; set; }
         /// <summary>Neue Bewegung: Die Pose muss im nächsten Bild gesetzt werden, auch wenn die Figur sonst ausgelassen würde.</summary>
         public bool Neu { get; set; } = true;
+
+        /// <summary>
+        /// Nur die Darstellungsstufe hat gewechselt (Skelett ↔ gebacken, Stadtansicht.Passantenprobe.cs): Die Pose wird neu gesetzt wie bei <see cref="Neu"/>,
+        /// der Ort aber ist derselbe – die Wegmessung für den Schritttakt läuft weiter (sonst fehlte beim Wechsel um Zoom 43 ein Stück Schritt, G-4 20.12.2026).
+        /// </summary>
+        public bool NurStufe { get; set; }
         /// <summary>Langsame Schleife (Stehen, Sitzen, Hüten: drei bis vier Sekunden, kaum Ausschlag) – sie braucht nicht jedes Bild eine neue Pose.</summary>
         public bool Langsam { get; set; }
         public bool Hervorgehoben { get; set; }
@@ -61,6 +67,7 @@ public partial class Stadtansicht
         public bool ProbeRuecklast { get; init; }
         /// <summary>Probefigur nah vor der Ego-Kamera: auch in der VAT-Stufe mit Skelett gezeichnet (Stadtansicht.Passantenprobe.cs).</summary>
         public bool ProbeNah { get; set; }
+        public bool GewandFern { get; set; }
         /// <summary>Probefigur im Innenraum (Baukasten, <c>innen: true</c>): nie gebacken, das Skelett wird immer gestellt – auch wenn draußen die VAT
         /// für ihre Art läuft (sonst stand sie in der Ruhelage der Datei mit 42° abgespreizten Armen, NAS-Klicktest 2).</summary>
         public bool ProbeInnen { get; init; }
@@ -70,6 +77,7 @@ public partial class Stadtansicht
         public FingerStufe? Finger { get; set; }
         /// <summary>Federketten von Rock, Kleid und Schürze (Stadtansicht.Stoff.cs); null bei Figuren ohne Kettenknochen.</summary>
         public StoffFederung? Stoff { get; set; }
+        public GugelKette? Zipfel { get; set; }
         /// <summary>Welche Animation der Probefigur gerade läuft (mehrere Bewegungen teilen sich einen Clip, etwa Gehen und Eilen).</summary>
         public string KiKlip { get; set; } = "";
         /// <summary>Zeit in der Animation, ab der die Schleife läuft (die Figuren aus Blender: <see cref="SchleifenAnfang"/>).</summary>
@@ -149,12 +157,12 @@ public partial class Stadtansicht
     /// das Material <c>figur.gdshader</c> der Tracht (Zonen im Modell, Farben als Uniforms, <see cref="FigurStoff"/>). Hacke und Stab bleiben versteckt da, bis eine
     /// Bewegung sie braucht; alle übrigen Teile werden gelöscht. Null, wenn das Modell fehlt.
     /// </summary>
-    private Figur? FigurEinsetzen(Node3D eltern, FigurAussehen aussehen, int nummer)
+    private Figur? FigurEinsetzen(Node3D eltern, FigurAussehen aussehen, int nummer, bool aussen = false)
     {
         // Ein Baukasten für alle Figuren (Nutzer 15.11.2026): Mit den Probefiguren (Standard) baut jede Stelle, die bisher das alte Rig lud
         // (Wechselstube, Wachstube, Diebesversteck, Werkräume, Ratssitzung, Barde, Prediger, Markt, Wachen, Diebe, Schiffer …), die Figur mit
         // Passanten-Skelett – immer gestellt, mit Werkzeugen, Arbeitsclips, Hockern und den Zielformen des Rocks. Nur mit --passantenprobe=0 das alte Rig.
-        if (ProbeAktiv && ProbefigurEinsetzen(eltern, aussehen, nummer, null, innen: true) is { } baukasten)
+        if (ProbeAktiv && ProbefigurEinsetzen(eltern, aussehen, nummer, null, innen: true, aussenFest: aussen) is { } baukasten)
         {
             if (aussehen.Last == Last.Hellebarde && baukasten.Werkzeuge.TryGetValue("Hellebarde", out var hellebarde))
             {
@@ -182,7 +190,7 @@ public partial class Stadtansicht
         var stoff = FigurStoff(aussehen);
         var kopf = aussehen.Kopf switch
         {
-            Kopfbedeckung.Strohhut => "Strohhut", Kopfbedeckung.Barett => "Barett", Kopfbedeckung.Kapuze => "Kapuze",
+            Kopfbedeckung.Strohhut => "Strohhut", Kopfbedeckung.Kapuze => "Kapuze",
             Kopfbedeckung.Haube => "Haube", Kopfbedeckung.Schleier => "Schleier", Kopfbedeckung.Eisenhut => "Eisenhut", _ => "",
         };
         var last = aussehen.Last switch { Last.Kiepe => "Kiepe", Last.Buendel => "Buendel", Last.Tasche => "Tasche", Last.Hellebarde => "Hellebarde", _ => "" };
@@ -251,12 +259,14 @@ public partial class Stadtansicht
         bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
         if (vat)
         {
+            f.Zipfel?.Reset();
             if (Stadtgewand(f)) KoerperStellen(f, sekunden, true);
             f.Neu = false;
             return;
         }
         if (KoerperStellen(f, sekunden, false)) { f.Neu = false; return; }
         f.Spieler.Seek(f.Anfang + f.Phase, true);
+        f.Zipfel?.Stellen((float)sekunden, f.Neu);
         StoffNachPose(f); // nach einem Clipwechsel beginnt die Stofffeder aus der gebackenen Haltung (Stadtansicht.Stoff.cs)
         FingerMischen(f); // Überblendung Griff ↔ Ruhehand (Stadtansicht.FigurenLod.cs)
         f.Neu = false;
@@ -328,16 +338,26 @@ public partial class Stadtansicht
     {
         f.Aufgespart += sekunden;
         if (lage is { } l && !ImBild(l)) { f.LetzterSchritt = null; return; }
+        var gewand = Stadtgewand(f);
+        if (gewand && !_probeVat && ProbeStufe == "auto" && _ego is null && ProbeArtGebacken(f.ProbeArt))
+        {
+            // Orthogonale Kamera: Abstand zur Blickachse wie bei der Stofffeder.
+            var v = f.Modell.GlobalPosition - _kamera.GlobalPosition;
+            var achse = _kamera.GlobalBasis.Z;
+            f.GewandFern = FigurenLod.GewandFern(f.GewandFern, _kamera.Size, (v - achse * v.Dot(achse)).Length());
+        }
+        else f.GewandFern = false;
         float? weg = null;
         if (f.GehtFrei && lage is { } ort)
         {
             if (sekunden <= 0) weg = 0;
-            else if (!f.Neu && f.LetzterSchritt is { } alt && ort.DistanceSquaredTo(alt) < 1f)
+            else if ((!f.Neu || f.NurStufe) && f.LetzterSchritt is { } alt && ort.DistanceSquaredTo(alt) < 1f)
                 weg = new Vector2(ort.X - alt.X, ort.Z - alt.Z).Length();
             f.LetzterSchritt = ort;
         }
         else f.LetzterSchritt = null;
-        if (!f.Neu && !f.GehtFrei && !Stadtgewand(f) && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
+        f.NurStufe = false;
+        if (!f.Neu && !f.GehtFrei && !gewand && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
         FigurBewegen(f, f.Aufgespart, weg);
         f.Aufgespart = 0;
         _figurenBewegt++;

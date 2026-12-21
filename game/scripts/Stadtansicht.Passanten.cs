@@ -70,6 +70,8 @@ public partial class Stadtansicht
         public bool WartetDrinnen { get; set; }
         /// <summary>Wie schnell sich <see cref="Seitlich"/> zuletzt änderte (Meter je echter Sekunde): Die Figur dreht sich ein wenig in diese Richtung.</summary>
         public float SeitRate { get; set; }
+        /// <summary>Die gezeigte Ausweichdrehung (Bogenmaß), geglättet mit <see cref="Passantenspur.DrehRate"/>.</summary>
+        public float Ausweichwinkel { get; set; }
         /// <summary>Für das Ausweichen, gesetzt in <see cref="Laufen"/>: Rechtsrichtung, Geschwindigkeit (Meter je echter Sekunde) und wie weit der Versatz
         /// nach links und rechts gehen darf, ohne der Wand zu nahe zu kommen.</summary>
         public Vector3 RechtsJetzt { get; set; }
@@ -190,20 +192,27 @@ public partial class Stadtansicht
     private void PassantenAktualisieren(double minuteGenau, double delta)
     {
         _passantenUhr.Restart();
+        _profilUhr.Restart(); // die Zeit zwischen den Bildern zählt nicht als „Rest“
+        var tv = Ladezeit.Uhr();
         FigurenBildVorbereiten(); // Sichtfeld und Bildrate der Figuren (Stadtansicht.Figuren.cs)
         ProbeStufeWaehlen();      // nur mit --passantenprobe: Skelett oder gebacken (Stadtansicht.Passantenprobe.cs)
         FingerStufenWaehlen(delta); // Fingerknochen nah/mittel (Stadtansicht.FigurenLod.cs)
+        Ladezeit.Dazu("Passanten: Bild vorbereiten, Stufen", tv);
         _figurenBewegt = 0;
         var sekunden = _simulation is { Takt.IstPausiert: false } ? delta : 0; // in der Pause stehen auch die Bewegungen still
         _bildSekunden = sekunden;
         _marktUhr += sekunden;
+        var t0 = Ladezeit.Uhr();
         MarktAktualisieren(minuteGenau, sekunden); // Auslagen und Verkäufer (Stadtansicht.Markt.cs)
+        Ladezeit.Dazu("Passanten: Markt (Auslagen, Verkäufer)", t0);
         if (_simulation?.Wirtschaft?.Einwohnerschaft is not { IstAktiv: true } einwohnerschaft || !_wohnhaeuserGebaut) return;
         _passantenEbene ??= NeueEbene();
         ProbeMessfigurenAktualisieren(sekunden, delta); // nur mit --passantenprobe=<n> (Stadtansicht.Passantenprobe.cs)
         var ticksJeSekunde = _simulation.Takt.TicksProSekunde;
 
+        t0 = Ladezeit.Uhr();
         MarktflaechenPflegen(sekunden); // Markt v3: Belegung der Wege, Stehende (Stadtansicht.Marktbummel.cs)
+        Ladezeit.Dazu("Passanten: Marktflächen pflegen", t0);
         Profil(0);
         BodenmeterFuellen();            // angefangene Tabellen der Bodenmeter weiterrechnen, solange Zeit ist
         Profil(1);
@@ -498,7 +507,8 @@ public partial class Stadtansicht
     /// <summary>Rechnet die Zeit seit dem letzten Aufruf dem Abschnitt <paramref name="abschnitt"/> zu (0 = Rest, nicht gezählt); ohne Option nichts.</summary>
     private void Profil(int abschnitt)
     {
-        if (!ProfilMessen) return;
+        if (!ProfilMessen && !Ladezeit.An) return;
+        if (Ladezeit.An && _profilUhr.IsRunning) Ladezeit.Summe("Passanten: " + ProfilNamen[abschnitt], _profilUhr.Elapsed.Ticks / 10); // --ladezeit=dauer: Abschnitte je langem Bild
         if (abschnitt > 0) { _profilMs[abschnitt] += _profilUhr.Elapsed.TotalMilliseconds; _profilBild[abschnitt] += _profilUhr.Elapsed.TotalMilliseconds; }
         _profilUhr.Restart();
     }
@@ -645,7 +655,11 @@ public partial class Stadtansicht
                 var d = karrenAnsicht.Wurzel.Position - hier;
                 if (d.X * d.X + d.Z * d.Z < PassantenAusweichAbstand * PassantenAusweichAbstand) { naht = true; break; }
             }
-            p.Ausweichen = Mathf.Lerp(p.Ausweichen, naht ? 1.0f : 0f, naht ? 0.12f : 0.04f);
+            // vor dem Karren zur Seite: so schnell, wie sie schräg gehen kann (früher sprang sie bis 8 cm je Bild seitlich, und der Standfuß glitt, FF-1)
+            var karrenZiel = naht ? 1.0f : 0f;
+            var karrenVorher = p.Ausweichen;
+            p.Ausweichen = SpurAlt ? Mathf.Lerp(p.Ausweichen, karrenZiel, naht ? 0.12f : 0.04f)
+                : Passantenspur.SeitSchritt(p.Ausweichen, karrenZiel, wirklich, p.Ausweichwinkel, (float)_bildSekunden, naht ? Passantenspur.KarrenSeitMindestens : Passantenspur.SeitKriechen);
             Vector3 rechts, versatz;
             var vorwaerts = richtung;
             if (SpurAlt) // zum Vergleichen: die frühere gerade Linie in fünf Spuren
@@ -704,14 +718,20 @@ public partial class Stadtansicht
                 var karren = Mathf.Clamp(p.Ausweichen, links, rechtsRaum);
                 (p.RaumLinks, p.RaumRechts) = (links - karren, rechtsRaum - karren);
                 versatz += rechts * Mathf.Clamp(karren + p.Seitlich, links, rechtsRaum);
-                // beim Ausweichen dreht sie sich ein wenig zur Seite, wohin sie tritt
-                if (wirklich > 0.05f && Mathf.Abs(p.SeitRate) > 0.01f)
+                // beim Ausweichen dreht sie sich ein wenig zur Seite, wohin sie tritt; der Weg am Boden zählt ganz (Takt der Schritte),
+                // die Drehung aber nur bis Passantenspur.AusweichwinkelMax – sonst gleitet der Standfuß beim Drehen (G-4, 20.12.2026)
+                var ausweichwinkel = 0f;
+                var seitRate = p.SeitRate + (_bildSekunden > 0 ? (p.Ausweichen - karrenVorher) / (float)_bildSekunden : 0f); // Schicht 4 und Karren
+                if (wirklich > 0.05f && Mathf.Abs(seitRate) > 0.01f)
                 {
-                    var schraeg = vorwaerts * wirklich + rechts * p.SeitRate;
+                    var schraeg = vorwaerts * wirklich + rechts * seitRate;
                     bodenfaktor *= schraeg.Length() / wirklich;
-                    vorwaerts = schraeg.Normalized();
+                    ausweichwinkel = Passantenspur.Ausweichwinkel(wirklich, seitRate);
                 }
-                if (vorwaerts.LengthSquared() > 1e-6f) drehung = Mathf.Atan2(vorwaerts.X, vorwaerts.Z);
+                // sichtbar: der Ausweichwinkel ändert sich höchstens mit Passantenspur.DrehRate (der Fuß bleibt stehen); Wegkurven bleiben wie sie sind
+                p.Ausweichwinkel = p.Knoten.Visible && p.Figur is { } fg && (!fg.Neu || fg.NurStufe) ? // nur Stufenwechsel: weiter geglättet (sonst Drehsprung, Prüfung 21.12.2026)
+                    Passantenspur.Drehen(p.Ausweichwinkel, ausweichwinkel, (float)_bildSekunden) : ausweichwinkel;
+                if (vorwaerts.LengthSquared() > 1e-6f) drehung = Mathf.Atan2(vorwaerts.X, vorwaerts.Z) - p.Ausweichwinkel;
             }
             // v3: beim Losgehen von einer Stelle auf dem Markt dreht sie sich in die Gehrichtung, statt herumzuspringen
             if (p.ImBummel && strecke < 1.2f && p.Knoten.Visible) drehung = Mathf.LerpAngle(p.Knoten.Rotation.Y, drehung, (float)Math.Min(1, _bildSekunden * 6));

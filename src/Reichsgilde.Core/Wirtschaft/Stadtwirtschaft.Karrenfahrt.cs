@@ -106,6 +106,41 @@ public sealed partial class Stadtwirtschaft
         return NachLaenge(strecke, art, ueberDenMarkt);
     }
 
+    private readonly Dictionary<(IReadOnlyList<Kartenort>, bool), double> _ueberfallAnteile = new(new UeberfallSchluessel());
+
+    /// <summary>
+    /// Anteil der Fahrt (0 = Abfahrt, 1 = Ankunft), bei dem ein Überfall diesen Karren trifft (<see cref="Ueberfallstelle"/>): draußen im Umland,
+    /// zwei Drittel des Außenwegs, mindestens 25 m Luftlinie zur Mauer. Derselbe Weg wie die Fahrzeit (<see cref="KarrenFahrt(Karren, Betrieb?, Betrieb?)"/>);
+    /// ohne Weg oder Karte 0 (der Wurf fällt bei der Abfahrt). Je Weg und Richtung einmal gerechnet.
+    /// </summary>
+    internal double UeberfallAnteil(Karren karren, Betrieb? von, Betrieb? nach)
+    {
+        if (Karte is not { } karte) return 0;
+        // Punkte in Richtung Hof → Handelsort (Karrenverlauf) bzw. von → nach (Betrieb zu Betrieb); rueckwaerts = die Fahrt läuft sie andersherum
+        var (punkte, rueckwaerts) = (von, nach) switch
+        {
+            ({ } v, null) => (karren.ZielHafen && KarrenverlaufZumHafen(v) is { } h ? h : Karrenverlauf(v), false),
+            (null, { } n) => (karren.ZielHafen && KarrenverlaufZumHafen(n) is { } h ? h : Karrenverlauf(n), true),
+            ({ } v, { } n) => (KarrenverlaufZwischen(v, n), false),
+            _ => ((IReadOnlyList<Kartenort>?)null, false),
+        };
+        if (punkte is null || punkte.Count < 2) return 0;
+        if (!_ueberfallAnteile.TryGetValue((punkte, rueckwaerts), out var anteil))
+        {
+            anteil = Ueberfallstelle.Anteil(rueckwaerts ? punkte.Reverse().ToList() : punkte, karte.Mauern);
+            if (_ueberfallAnteile.Count > 4000) _ueberfallAnteile.Clear(); // neu gerechnete Wege (Belag) lassen alte Listen zurück
+            _ueberfallAnteile[(punkte, rueckwaerts)] = anteil;
+        }
+        return anteil;
+    }
+
+    /// <summary>Schlüssel nach Verweis auf den Weg (die Wege des Kerns bleiben je Betrieb dieselben Listen) und Richtung; nur zum Nachschlagen, nie zum Aufzählen.</summary>
+    private sealed class UeberfallSchluessel : IEqualityComparer<(IReadOnlyList<Kartenort>, bool)>
+    {
+        public bool Equals((IReadOnlyList<Kartenort>, bool) a, (IReadOnlyList<Kartenort>, bool) b) => ReferenceEquals(a.Item1, b.Item1) && a.Item2 == b.Item2;
+        public int GetHashCode((IReadOnlyList<Kartenort>, bool) k) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(k.Item1) * 2 + (k.Item2 ? 1 : 0);
+    }
+
     /// <summary>Die Stücke der Fahrt von Betrieb zu Betrieb (null ohne Karte, ohne Platz eines der beiden, mit alten Daten oder ohne Weg).</summary>
     public IReadOnlyList<Fahrtstueck>? StreckeZwischen(Betrieb von, Betrieb nach) => FahrtZwischen(von, nach)?.Stuecke;
 

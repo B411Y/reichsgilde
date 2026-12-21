@@ -613,6 +613,13 @@ public partial class Stadtansicht
             {
                 // jedes Fenster mit eigener Kennung (Fensterlicht, Silhouetten der Bewohner), wie FensterNetz
                 var (farben, flaechenUv) = FensterKennungen(ecken, index);
+                // Mehrere Völker teilen ein Zeilennetz. Die Ebene des Moduls steht im vierten Kanal.
+                for (int i = 0; i < ecken.Length; i++)
+                {
+                    int ebene = (int)_c0[4 * i + 3];
+                    if ((uint)ebene < Steinebenen.Haeuser.Length)
+                        flaechenUv[i].X += 8 * Stubenwahl.StilAusModell(Steinebenen.Haeuser[ebene].Name);
+                }
                 felder[(int)Mesh.ArrayType.Color] = farben;
                 felder[(int)Mesh.ArrayType.TexUV2] = flaechenUv;
             }

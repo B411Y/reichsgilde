@@ -197,6 +197,18 @@ jobs:
           ls -d build/linux/data_Reichsgilde_*   || { echo "::error::C#-Daten fehlen im Linux-Export";   exit 1; }
           ls -d build/windows/data_Reichsgilde_* || { echo "::error::C#-Daten fehlen im Windows-Export"; exit 1; }
 
+      - name: Prüfen, ob die nebenläufige GC abgeschaltet ist
+        if: steps.aenderung.outputs.noetig == 'true'
+        run: |
+          # Sonst stürzt der Export sporadisch beim Start ab (SIGSEGV/SIGBUS). Das Property steht in game/Reichsgilde.csproj.
+          for f in build/linux/*.runtimeconfig.json build/linux/data_Reichsgilde_*/*.runtimeconfig.json; do
+            [ -f "$f" ] || continue
+            echo "$f:"; cat "$f"
+            grep -q '"System.GC.Concurrent": *false' "$f" || { echo "::error::System.GC.Concurrent ist in $f nicht false"; exit 1; }
+            gefunden=1
+          done
+          [ -n "$gefunden" ] || { echo "::error::Keine runtimeconfig.json im Linux-Export gefunden"; exit 1; }
+
       - name: Linux-Build kurz starten (Rauchtest)
         if: steps.aenderung.outputs.noetig == 'true'
         timeout-minutes: 20   # Notbremse, falls trotz des Wächters unten etwas hängt
@@ -220,7 +232,7 @@ jobs:
             sudo kill -KILL "$pid"
           }
           # Ein Start mit Zeitgrenze ($GRENZE Sekunden, sonst 180), Ausgabe nach start.log.
-          starte() {
+          starte_einmal() {
             local status=0 wache
             touch laeuft
             waechter "${GRENZE:-180}" & wache=$!
@@ -232,6 +244,24 @@ jobs:
             [ "$status" = 0 ] && return 0
             FEHLER="ist abgestürzt (Rückgabewert $status)"
             return 1
+          }
+          # Bekannter Engine-Absturz (Godot 4.7.2 Mono, Linux): sporadisch SIGSEGV (139) oder SIGBUS (135) in den ersten
+          # Sekunden nach dem Engine-Banner, noch bevor das Spiel etwas ausgibt (lokal etwa jeder 4. Start, in jedem der drei
+          # Starts, ohne Bezug zu unserem Code). Genau diese Signatur wird bis zu zweimal wiederholt und als Warnung gemeldet.
+          # Jeder andere Absturz, ein Hänger oder ein Absturz nach Spielausgabe schlägt sofort fehl.
+          starte() {
+            local versuch=1 vorher nachher
+            while :; do
+              vorher=$(wc -l < start.log 2>/dev/null || echo 0)
+              starte_einmal "$@" && return 0
+              nachher=$(wc -l < start.log)
+              # Signatur: Rückgabewert 135/139 und höchstens 2 neue Zeilen im Protokoll (nur Banner, keine Spielausgabe)
+              case "$FEHLER" in *"Rückgabewert 135)"*|*"Rückgabewert 139)"*) ;; *) return 1 ;; esac
+              [ $((nachher - vorher)) -le 2 ] && [ "$versuch" -lt 3 ] || return 1
+              echo "::warning::Engine-Absturz beim Start (bekannt, $FEHLER), Versuch $versuch von 3 – wird wiederholt"
+              rm -f kern.* haenger
+              versuch=$((versuch + 1))
+            done
           }
           # 1. normaler Start   2. mit Bedienfeld, Innenansicht, Jahresbericht, Ratskammer, Familientafel, Gerichtssaal, Hinterzimmer und hohem Tempo (mehr Code wird durchlaufen)
           # 3. Bauen: Baumodus, Umriss, Neubau einer gedrehten Werkstatt, eine Bauzeit im Zeitraffer, Baustelle und fertiger Bau

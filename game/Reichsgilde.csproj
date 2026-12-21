@@ -9,6 +9,8 @@
     <RootNamespace>Reichsgilde</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Nebenläufige GC aus: Sie löste im Export sporadisch SIGSEGV/SIGBUS beim Start aus (docs/bereiche/infra.md). -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\src\Reichsgilde.Core\Reichsgilde.Core.csproj" />

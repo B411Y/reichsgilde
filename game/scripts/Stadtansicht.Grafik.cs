@@ -62,6 +62,7 @@ public partial class Stadtansicht
         // Mesh-LOD: Godot darf Modelle vereinfachen, die im Bild klein sind. Nur in der Stufe „Nah“ – auch die Schatten nehmen dann
         // die vereinfachten Modelle, und Spitzdächer, Zinnen und Balken werfen keinen Schatten mehr (siehe SchattenEinrichten).
         GetViewport().MeshLodThreshold = Fenster.AktuelleFeinheiten == Feinheiten.Nah ? 1f : 0f;
+        StubenAktualisieren();
         PixelNachfuehren(); // Pixel-Look: Ansichten bauen bzw. nachziehen, Glühen statt Bloom (Stadtansicht.Pixel.cs)
     }
 
@@ -79,6 +80,7 @@ public partial class Stadtansicht
         FelsenBild();   // Feinheit und Schatten der Felsen nach Zoom (Stadtansicht.Felsen.cs)
         KulisseBild();  // Dunst der Kulissenberge nach Tageszeit und Wetter, Namen der Gipfel (Stadtansicht.Kulisse.cs)
         HimmelBild(delta); // Himmel, Fernland und Luftperspektive nur mit perspektivischer Kamera (Ego, freie Kamera; Stadtansicht.Himmel.cs)
+        SchwarmBild();
         ShaderMessen(delta); // --s1vergleich=1 oder --s7vergleich=1
         FelsmessungSchritt(delta); // --felsvergleich=1 (Stadtansicht.Felsmessung.cs)
     }
