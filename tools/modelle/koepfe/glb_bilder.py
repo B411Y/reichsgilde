@@ -60,6 +60,29 @@ class Glb:
             a['min'] = [float(x) for x in werte.min(0)]
             a['max'] = [float(x) for x in werte.max(0)]
 
+    def zugriff_neu(self, i, werte):
+        """Legt die Werte eines Zugriffs neu ans Ende des Puffers (andere Anzahl möglich); die alte Stelle bleibt ungenutzt liegen."""
+        a = self.j['accessors'][i]
+        n = _ANZ[a['type']]
+        t = np.dtype(_TYP[a['componentType']])
+        werte = np.ascontiguousarray(np.asarray(werte).reshape(-1, n).astype(t))
+        if not isinstance(self.bin, bytearray):
+            self.bin = bytearray(self.bin)
+        while len(self.bin) % 4:
+            self.bin.append(0)
+        alt = self.j['bufferViews'][a['bufferView']]
+        sicht = {'buffer': 0, 'byteOffset': len(self.bin), 'byteLength': werte.nbytes}
+        if 'target' in alt:
+            sicht['target'] = alt['target']
+        self.bin += werte.tobytes()
+        self.j['bufferViews'].append(sicht)
+        a['bufferView'] = len(self.j['bufferViews']) - 1
+        a.pop('byteOffset', None)
+        a['count'] = len(werte)
+        if 'min' in a:
+            a['min'] = [float(x) for x in werte.min(0)]
+            a['max'] = [float(x) for x in werte.max(0)]
+
     def bild_index(self, teil):
         """Index des ersten Bildes, dessen Name teil enthält."""
         for i, im in enumerate(self.j['images']):

@@ -1,0 +1,85 @@
+# Rendert den Halsübergang einer Körper-GLB (Kopf und Rumpf in einer Datei): vorn, Dreiviertel, Seite, hinten,
+# dazu Hals nah aus vier Richtungen; in Ruhe und mit gedrehtem oder geneigtem Kopf.
+# Aufruf: blender -b -P hals_render.py -- <zielordner> <kennung> <koerper.glb> [<pose> ...]
+# Posen: ruhe (Standard), dreh<Grad> (um die Hochachse, Hals 40 %, Kopf 60 %), nick<Grad> (positiv = nach vorn).
+# Bilder heißen <kennung>_<pose>_<ansicht>.png.
+import bpy, sys, os, math, mathutils
+a = sys.argv[sys.argv.index('--') + 1:]
+ziel, kennung, datei = a[0], a[1], a[2]
+posen = a[3:] or ['ruhe']
+bpy.ops.wm.read_factory_settings(use_empty=True)
+p = bpy.context.preferences.addons['cycles'].preferences
+p.compute_device_type = 'CUDA'; p.get_devices()
+for d in p.devices: d.use = (d.type == 'CUDA')
+bpy.ops.import_scene.gltf(filepath=datei)
+sc = bpy.context.scene
+for o in list(bpy.data.objects):
+    if o.name.startswith('Icosphere'): bpy.data.objects.remove(o)
+arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
+arm.animation_data_clear()
+for pb in arm.pose.bones:
+    pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
+namen = {b.name.lower(): b for b in arm.pose.bones}
+hals = [b for n, b in namen.items() if n.startswith('neck')]
+kopfk = [b for n, b in namen.items() if n == 'head']
+print('KNOCHEN Hals', [b.name for b in hals], 'Kopf', [b.name for b in kopfk], flush=True)
+
+
+def pose_setzen(dreh, nick):
+    for b in hals + kopfk:
+        b.rotation_quaternion = (1, 0, 0, 0)
+    bpy.context.view_layer.update()
+    for b, anteil in [(b, 0.4 / max(len(hals), 1)) for b in hals] + [(b, 0.6) for b in kopfk[:1]]:
+        # Drehung um die Weltachsen, in den Knochenraum umgerechnet
+        welt = mathutils.Euler((math.radians(nick * anteil), 0, math.radians(dreh * anteil)), 'XYZ').to_matrix()
+        m = (arm.matrix_world @ b.matrix).to_3x3()
+        b.rotation_quaternion = (m.inverted() @ welt @ m).to_quaternion() @ b.rotation_quaternion
+        bpy.context.view_layer.update()
+
+
+kopf = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_Kopf')][0]
+bb = [kopf.matrix_world @ mathutils.Vector(c) for c in kopf.bound_box]
+zmin = min(v.z for v in bb); zmax = max(v.z for v in bb); kh = zmax - zmin
+mitte = mathutils.Vector((0, 0, zmin + kh * 0.25))
+halsp = mathutils.Vector((0, 0, zmin + kh * 0.08))
+sc.render.engine = 'CYCLES'; sc.cycles.device = 'GPU'; sc.cycles.samples = 128; sc.cycles.use_denoising = False
+sc.render.threads_mode = 'FIXED'; sc.render.threads = 4
+sc.render.resolution_x = 560; sc.render.resolution_y = 720
+sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
+w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True
+bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.32, 0.31, 0.30, 1); bg.inputs[1].default_value = 0.55
+
+
+def licht(name, pos, energie, farbe, gr):
+    l = bpy.data.lights.new(name, 'AREA'); l.energy = energie * kh * kh / 9.0; l.color = farbe; l.size = gr * kh / 3.0
+    o = bpy.data.objects.new(name, l); sc.collection.objects.link(o); o.location = mitte + mathutils.Vector(pos) * (kh / 3.0)
+    o.rotation_euler = (mitte - o.location).to_track_quat('-Z', 'Y').to_euler()
+
+
+licht('Haupt', (2.5, -4.5, 2.5), 420, (1.0, 0.92, 0.82), 3.5)
+licht('Fuell', (-4, -3, 0.5), 130, (0.85, 0.90, 1.0), 5)
+licht('Kante', (-1.5, 4, 3), 200, (1.0, 0.93, 0.85), 3)
+cam = bpy.data.cameras.new('K'); cam.lens = 85; cam.clip_start = 0.01
+co = bpy.data.objects.new('K', cam); sc.collection.objects.link(co); sc.camera = co
+
+
+def schuss(name, winkel, ziel_p, abstand, hoch=0.0):
+    r = math.radians(winkel)
+    co.location = ziel_p + mathutils.Vector((math.sin(r) * abstand, -math.cos(r) * abstand, hoch))
+    co.rotation_euler = (ziel_p - co.location).to_track_quat('-Z', 'Y').to_euler()
+    sc.render.filepath = os.path.join(ziel, f'{kennung}_{name}.png'); bpy.ops.render.render(write_still=True)
+
+
+d = kh * 5.2
+for pose in posen:
+    dreh = float(pose[4:]) if pose.startswith('dreh') else 0.0
+    nick = float(pose[4:]) if pose.startswith('nick') else 0.0
+    pose_setzen(dreh, nick)
+    pk = kennung
+    kennung_alt = kennung
+    kennung = f'{kennung_alt}_{pose}'
+    schuss('vorn', 0, mitte, d); schuss('drei', 38, mitte, d); schuss('seite', 90, mitte, d); schuss('hinten', 180, mitte, d)
+    schuss('nah_vorn', 15, halsp, kh * 2.6, kh * 0.3); schuss('nah_hinten', 150, halsp, kh * 2.6, kh * 0.3)
+    schuss('nah_seite', 80, halsp, kh * 2.6, kh * 0.2); schuss('nah_hinten2', 215, halsp, kh * 2.6, kh * 0.3)
+    kennung = kennung_alt
+print('FERTIG', kennung, flush=True)
