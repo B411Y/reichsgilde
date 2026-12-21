@@ -28,6 +28,13 @@ public partial class Stadtansicht
     private Vector2 _rasterLetzte;
     private bool _rasterLetzteGesetzt;
 
+    // Zwischenspeicher des Netzbaus (FPS am Start, 21.12.2026): Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück. Beim Verschieben der Maus
+    // um ein Feld ändert sich nur ein schmaler Streifen am Rand; ohne Speicher wurde jedes Mal für rund 2.300 Stücke die Höhe viermal und jede Bauzone
+    // einmal gefragt (Köln: etwa 90 ms je Neubau, also jedes Bild beim Bewegen der Maus). Geleert, wenn sich Gelände, Raster oder die gezeigten Zonen ändern.
+    private readonly Dictionary<(int, int), float> _rasterHoehe = new();
+    private readonly Dictionary<(bool, int, int), bool> _rasterInZone = new();
+    private (object? Zonen, float Raster) _rasterSpeicherFuer;
+
     private static readonly Color RasterFein = new(0.93f, 0.90f, 0.78f, 0.15f), RasterStark = new(0.98f, 0.92f, 0.68f, 0.30f);
 
     /// <summary>Soll das Raster gerade gezeigt werden (Baumodus ohne Wege-Modus, oder Kartenwerkstatt)?</summary>
@@ -90,7 +97,7 @@ public partial class Stadtansicht
         var raster = RasterMass;
         var radius = Mathf.Clamp(Mathf.Round(_kamera.Size * 0.5f / 4f) * 4f, 20f, 48f);
         var stand = ((int)Mathf.Clamp(Mathf.Round(_rasterLetzte.X / raster), -1e6f, 1e6f), (int)Mathf.Clamp(Mathf.Round(_rasterLetzte.Y / raster), -1e6f, 1e6f), (int)Mathf.Round(breite * 20f), (int)radius);
-        if (_wsGelaendeStrich || _wsBodenStrich) _rasterStand = null; // das Gelände ändert sich unter dem Pinsel
+        if (_wsGelaendeStrich || _wsBodenStrich) { _rasterStand = null; RasterSpeicherLeeren(); } // das Gelände ändert sich unter dem Pinsel
         if (_rasterNetz is null)
         {
             _rasterNetz = new MeshInstance3D
@@ -107,7 +114,20 @@ public partial class Stadtansicht
         _rasterNetz.Visible = true;
         if (_rasterStand == stand) return;
         _rasterStand = stand;
+        var zonenJetzt = _baumodus && _bauzonen is { Visible: true } && _entwurf is null ? _karte?.Bauzonen : null;
+        if (!ReferenceEquals(_rasterSpeicherFuer.Zonen, zonenJetzt) || _rasterSpeicherFuer.Raster != raster || _rasterHoehe.Count > 200_000)
+        {
+            RasterSpeicherLeeren();
+            _rasterSpeicherFuer = (zonenJetzt, raster);
+        }
         _rasterNetz.Mesh = RasterNetzBauen(stand.Item1 * raster, stand.Item2 * raster, raster, radius, breite);
+    }
+
+    /// <summary>Vergisst die gemerkten Höhen und Zonen des Rasters (Gelände, Raster oder Zonen haben sich geändert).</summary>
+    private void RasterSpeicherLeeren()
+    {
+        _rasterHoehe.Clear();
+        _rasterInZone.Clear();
     }
 
     /// <summary>Baut die Linien um die Mitte (cx, cz): feine alle <paramref name="raster"/>, kräftige jede fünfte; Alpha fällt zum Rand hin auf null.</summary>
@@ -148,13 +168,31 @@ public partial class Stadtansicht
                 var (alphaA, alphaB) = (Alpha(a), Alpha(b));
                 if (alphaA < 0.01f && alphaB < 0.01f) continue;
                 // In Bauzonen zeichnen die Zonen ihr 2-m-Gitter selbst: die feinen Linien entfallen dort, die 10-m-Linien bleiben, blasser
+                var ka = Mathf.RoundToInt(a / raster); // Rasterpunkt am Anfang des Stücks (ganzzahlig, Schlüssel der Zwischenspeicher)
                 if (zonen is not null)
                 {
-                    var (mx2, mz2) = querZuX ? (feste, (a + b) / 2f) : ((a + b) / 2f, feste);
-                    if (zonen.Any(z => z.Enthaelt(mx2, mz2))) { if (!stark) continue; alphaA *= 0.5f; alphaB *= 0.5f; }
+                    if (!_rasterInZone.TryGetValue((querZuX, index, ka), out var inZone))
+                    {
+                        var (mx2, mz2) = querZuX ? (feste, (a + b) / 2f) : ((a + b) / 2f, feste);
+                        inZone = zonen.Any(z => z.Enthaelt(mx2, mz2));
+                        _rasterInZone[(querZuX, index, ka)] = inZone;
+                    }
+                    if (inZone) { if (!stark) continue; alphaA *= 0.5f; alphaB *= 0.5f; }
                 }
-                Vector3 Hoch(Vector3 p) => new(p.X, BodenHoehe(p.X, p.Z) + anheben, p.Z);
-                var q = new[] { Hoch(P(a, -w)), Hoch(P(a, w)), Hoch(P(b, w)), Hoch(P(b, -w)) };
+                // Höhe am Rasterpunkt: die halbe Linienbreite daneben (ein Weltpixel) ändert sie nicht sichtbar
+                float HoeheAm(int k)
+                {
+                    var schluessel = querZuX ? (index, k) : (k, index);
+                    if (!_rasterHoehe.TryGetValue(schluessel, out var h))
+                    {
+                        h = BodenHoehe(schluessel.Item1 * raster, schluessel.Item2 * raster) + anheben;
+                        _rasterHoehe[schluessel] = h;
+                    }
+                    return h;
+                }
+                var (ha, hb) = (HoeheAm(ka), HoeheAm(ka + 1));
+                Vector3 Hoch(Vector3 p, float h) => new(p.X, h, p.Z);
+                var q = new[] { Hoch(P(a, -w), ha), Hoch(P(a, w), ha), Hoch(P(b, w), hb), Hoch(P(b, -w), hb) };
                 var c = new[] { new Color(farbe, alphaA), new Color(farbe, alphaA), new Color(farbe, alphaB), new Color(farbe, alphaB) };
                 foreach (var i in new[] { 0, 1, 2, 0, 2, 3 }) { ecken.Add(q[i]); farben.Add(c[i]); }
             }
