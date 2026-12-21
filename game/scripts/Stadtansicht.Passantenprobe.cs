@@ -1275,17 +1275,20 @@ public partial class Stadtansicht
         if (!ProbeAktiv || _probeVatNetze is null) return;
         foreach (var v in _probeVatNetze.Values) v.Anzahl = 0;
         _probeGezeichnet = 0;
-        if (_probeVat && !_stadtVerdeckt)
+        if (!_stadtVerdeckt)
         {
             foreach (var p in _passanten.Values)
-                if (!p.Eingezogen && p.Figur is { Probe: true, ProbeNah: false } f && p.Knoten.Visible) ProbeVatEintragen(f, p.Knoten.Position);
-            foreach (var brand in _blitze.Values)
-                if (brand.Kette is { Fern: true } k)
-                    foreach (var h in k.Leute)
-                        if (!h.Figur.ProbeNah && IsInstanceValid(h.Knoten) && h.Knoten.Visible && ProbeArtGebacken(h.Figur.ProbeArt))
-                            ProbeVatEintragen(h.Figur, h.Knoten.Position, kette: true);
-            foreach (var m in _probeMessfiguren) ProbeVatEintragen(m.Figur, m.Knoten.Position);
-            KarrenVatEintragen(); // Zieher und Zugtiere der Karren (Stadtansicht.Zugtiere.cs)
+                if (!p.Eingezogen && p.Figur is { Probe: true, ProbeNah: false } f && (_probeVat || f.GewandFern) && p.Knoten.Visible)
+                    ProbeVatEintragen(f, p.Knoten.Position);
+            if (_probeVat)
+                foreach (var brand in _blitze.Values)
+                    if (brand.Kette is { Fern: true } k)
+                        foreach (var h in k.Leute)
+                            if (!h.Figur.ProbeNah && IsInstanceValid(h.Knoten) && h.Knoten.Visible && ProbeArtGebacken(h.Figur.ProbeArt))
+                                ProbeVatEintragen(h.Figur, h.Knoten.Position, kette: true);
+            foreach (var m in _probeMessfiguren)
+                if (_probeVat || m.Figur.GewandFern) ProbeVatEintragen(m.Figur, m.Knoten.Position);
+            if (_probeVat) KarrenVatEintragen(); // Zieher und Zugtiere der Karren (Stadtansicht.Zugtiere.cs)
         }
         var schatten = _passantenSchatten ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
         foreach (var v in _probeVatNetze.Values)
@@ -1314,11 +1317,12 @@ public partial class Stadtansicht
             var k = f.Koerper ??= f.KoerperBauen!();
             var fern = k.Fern!;
             fern.GlobalTransform = k.Modell.GlobalTransform;
-            k.Kleid!.Vat.Zeigen(fern, k.Phase / k.Dauer, f.KiKlip == "Gehen");
+            k.Kleid!.Vat.Zeigen(fern, k.Phase / k.Dauer, k.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : k.Ganganteil);
             _kleiderImBild.Add(fern);
             _probeGezeichnet++;
             return;
         }
+        if (!_probeVat) return;
         var klip = f.GehtFrei ? GangZeile(f) : Array.IndexOf(ProbeKlips, f.KiKlip);
         if (klip < 0) klip = 0;
         var netzName = $"{tracht.Art}:{(_probeFern ? "Fern" : "Nah")}_{ProbeArten[tracht.Art].Varianten[tracht.Variante]}";
