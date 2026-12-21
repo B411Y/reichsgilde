@@ -215,8 +215,8 @@ func _band_bauen(form: String, tfx: String, anker: ImageTexture, radius: float) 
 var _skalp: Material
 var _ansatz: ShaderMaterial
 
-func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, haut: Material, farbe: Color) -> bool:
-	if not ClassDB.class_exists("TressFXHair"):
+func frisur_bauen(ordner: String, cache: String, form: String, haut: Material, farbe: Color) -> bool:
+	if not get_meta("ruheform", false) and not ClassDB.class_exists("TressFXHair"):
 		return false
 	_ordner = ordner
 	_cache = cache
@@ -224,7 +224,7 @@ func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, ha
 	var bindung := _entpacken(form + ".tfxbone")
 	var ankerpfad := cache + "/" + form + ".anker"
 	var decal := load(ordner + form + ".png") as Texture2D
-	if tfx == "" or bindung == "" or ankerpfad == "" or decal == null or _entpacken(skalp) == "":
+	if tfx == "" or bindung == "" or ankerpfad == "" or decal == null:
 		return false
 	var d := FileAccess.open(ankerpfad, FileAccess.READ)
 	if d == null or d.get_length() == 0 or d.get_length() % 32 != 0:

@@ -81,7 +81,7 @@ public sealed partial class HaarBartPhysik : Node
         RingSetzen(tr * God(k.Ruhe(8) + _kinn), tr.Basis * God(k.Ruhe(9) - k.Ruhe(7)), tr.Basis.Scale.Y);
     }
 
-    private static ArrayMesh Zeichnen(HaarStreifen.Netz netz)
+    internal static ArrayMesh Zeichnen(HaarStreifen.Netz netz)
     {
         using var daten = new Godot.Collections.Array();
         daten.Resize((int)Mesh.ArrayType.Max);
@@ -239,6 +239,12 @@ public sealed partial class HaarBartPhysik : Node
             _netz.Mesh = Zeichnen(HaarStreifen.Haube(punkte));
         }
         Umschalten();
+        if (_kopf.GetMeta("ruheform", false).AsBool())
+        {
+            _art = 1;
+            _mat.SetShaderParameter("kopf_art", 1);
+            return true;
+        }
         if (ketten > 0)
         {
             float radius = eintrag.GetProperty("radius").GetSingle();

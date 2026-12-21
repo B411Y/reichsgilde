@@ -13,12 +13,11 @@ public partial class CharaktereditorAnzeige
     private ColorRect? _bartMuster;
     private Button? _bartWieHaar;
     private HSlider? _bartHell, _bartRot;
-    private string _bartKopf = "";
     private Color? _prueffarbe;
 
     private string _frisur = "";
     private readonly Dictionary<string, Button> _frisurKnoepfe = new();
-    private Label? _frisurHinweis;
+    private Label? _frisurHinweis, _frisurTitel;
 
     private void FrisurenBauen(Node liste)
     {
@@ -26,7 +25,8 @@ public partial class CharaktereditorAnzeige
         _frisurHinweis = null;
         _reiter.SetTabTitle(_bartSeite.GetIndex(), Wahl.Bartwuchs is null ? "Haar" : "Haar und Bart");
 
-        EditorStil.Text(liste, "Frisur", "EdGruppe");
+        _frisurTitel = EditorStil.Text(liste, "Frisur", "EdGruppe");
+        _frisurTitel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var raster = BartRaster(liste);
         var gruppe = new ButtonGroup();
         void Knopf(string id, string name)
@@ -44,8 +44,22 @@ public partial class CharaktereditorAnzeige
             knopf.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         }
         Knopf("", "Ohne Haar");
-        foreach (var (id, name) in KopfVorschau.FrisurenFuer(KopfVorschau.Haargruppe(_volk, _geschlecht)))
+        string herkunft = "";
+        foreach (var (id, name) in KopfVorschau.Auswahl(KopfVorschau.Haargruppe(_volk, _geschlecht)))
+        {
+            if (id[..^2] != herkunft)
+            {
+                herkunft = id[..^2];
+                var titel = herkunft switch
+                {
+                    "m" or "f" => "Menschen", "zm" or "zw" => "Zwerge",
+                    "em" or "ew" => "Elben", _ => "Halblinge"
+                };
+                EditorStil.Text(liste, titel + (herkunft is "f" or "zw" or "ew" or "hw" ? " · Frauen" : " · Männer"), "EdGruppe");
+                raster = BartRaster(liste);
+            }
             Knopf(id, name);
+        }
         _frisurHinweis = EditorStil.Text(liste, "", "EdHinweis");
         _frisurHinweis.AutowrapMode = TextServer.AutowrapMode.WordSmart;
     }
@@ -64,9 +78,9 @@ public partial class CharaktereditorAnzeige
 
     private void FrisurZeigen()
     {
-        var index = KopfVorschau.FrisurenFuer(KopfVorschau.Haargruppe(_volk, _geschlecht))
-            .Select(f => f.Id).ToList().IndexOf(_frisur);
-        Wahl.Frisur = index < 0 ? null : (index * 256 + 128) / 10;
+        Wahl.Frisur = Frisurwahl.Gen(KopfVorschau.Haargruppe(_volk, _geschlecht), _frisur);
+        if (_frisurTitel != null && _frisurKnoepfe.TryGetValue(_frisur, out var knopf))
+            _frisurTitel.Text = _frisur == "" ? "Frisur" : $"{_frisur.ToUpperInvariant()} · {knopf.Text}";
         var ok = _vorschau.FrisurSetzen(_frisur, HaarFarbe.AusWerten(Wahl.Haarfarbe));
         if (_frisurHinweis is null) return;
         _frisurHinweis.Visible = !ok;
@@ -151,7 +165,7 @@ public partial class CharaktereditorAnzeige
     {
         foreach (var (knopf, kennung) in _bartKnoepfe) knopf.SetPressedNoSignal(kennung == Wahl.Bart);
         var form = Bartkatalog.Bart(Wahl.Bart);
-        var zeigen = Wahl.Bartwuchs != null && form != null && HaarBartKopf.Hat(_bartKopf, Wahl.Bart);
+        var zeigen = Wahl.Bartwuchs != null && form != null && BartVerbot(Wahl.Bart) is null;
         _vorschau.BartSetzen(zeigen ? Wahl.Bart : "", BartFarbmuster());
         if (form is null)
         {
@@ -160,7 +174,7 @@ public partial class CharaktereditorAnzeige
         }
         else
         {
-            _bartHinweis.Text = _vorschau.Bart?.Kennung == Wahl.Bart ? form.Name
+            _bartHinweis.Text = _vorschau.Bart?.Kennung == Wahl.Bart ? form.Name + (_vorschau.Bart.Ruhebild ? " · Ruheform" : "")
                 : $"{form.Name} gewählt. Für diesen Kopf ist keine Vorschau verfügbar.";
         }
     }

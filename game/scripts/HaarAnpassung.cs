@@ -35,7 +35,7 @@ internal static class HaarAnpassung
     }
 
     /// <summary>Verändert ausschließlich die entpackte Arbeitskopie. Rückgabe sind zwei RGBA-Texel je Leitsträhne.</summary>
-    internal static byte[] Einpassen(byte[] tfx, byte[] kopf)
+    internal static byte[] Einpassen(byte[] tfx, byte[] kopf, bool fremd = false)
     {
         if (tfx.Length < 160 || kopf.Length < 20) throw new InvalidDataException("Kopfhaar ohne Dateikopf");
         int n = BitConverter.ToInt32(tfx, 4), schritte = BitConverter.ToInt32(tfx, 8);
@@ -88,6 +88,26 @@ internal static class HaarAnpassung
                     anker[i * 2] = new Vector4(a, b, c, 1);
                     anker[i * 2 + 1] = new Vector4(h, k, 0, 1);
                 }
+            // An den geänderten Ohrnähten der Elben fehlen einige UV-Dreiecke.
+            // Bei Fremdformen den nächstgelegenen Rand im UV-Raum benutzen.
+            if (fremd && (beste < -0.001f || !float.IsFinite(beste)))
+            {
+                float abstand = float.PositiveInfinity;
+                for (int j = 0; j < index.Length; j += 3)
+                for (int seite = 0; seite < 3; seite++)
+                {
+                    int a = index[j + seite], b = index[j + (seite + 1) % 3], c = index[j + (seite + 2) % 3];
+                    var e = uv[b] - uv[a];
+                    float h = Math.Clamp(Vector2.Dot(u - uv[a], e) / Math.Max(1e-12f, e.LengthSquared()), 0, 1);
+                    float d = Vector2.DistanceSquared(u, uv[a] + h * e);
+                    if (d >= abstand) continue;
+                    abstand = d;
+                    beste = 0;
+                    ziel = Vector3.Lerp(v[a], v[b], h);
+                    anker[i * 2] = new Vector4(a, b, c, 1);
+                    anker[i * 2 + 1] = new Vector4(h, 0, 0, 1);
+                }
+            }
             if (beste < -0.001f || !float.IsFinite(beste)) throw new InvalidDataException($"Wurzel {i} außerhalb der Kopfhaut");
             var rest = Vector3.Zero;
             for (int j = 0; j < schritte; j++)
@@ -199,5 +219,58 @@ internal static class HaarRuhe
             aus.Add(p[^2]); aus.Add(p[^1]);
             yield return new(i, kern, aus.ToArray());
         }
+    }
+}
+
+/// <summary>Der Ursprung bestimmt den Dateipfad, der Zielkopf die Bindung.
+/// Die bisherigen zehn Intervallmitten bleiben für die eigenen Formen belegt.
+/// Acht weitere Werte pro Intervall bezeichnen die Herkunft bei freier Wahl.</summary>
+internal static class Frisurwahl
+{
+    private static readonly string[] Gruppen = ["m", "w", "zwerg_m", "zwerg_w", "elb_m", "elb_w", "halbling_m", "halbling_w"];
+
+    internal static IEnumerable<(string Id, string Name)> Alle(System.Text.Json.JsonElement katalog, string ziel)
+    {
+        var formen = katalog.GetProperty("formen");
+        if (!formen.TryGetProperty(ziel, out _)) yield break;
+        foreach (var gruppe in Gruppen.OrderBy(g => g != ziel))
+            foreach (var form in formen.GetProperty(gruppe).EnumerateObject())
+                yield return (form.Name, form.Value.GetString()!);
+    }
+
+    private static string Herkunft(string id) => Gruppen.First(g => Kennung(g, 1)[..^2] == id[..^2]);
+    private static string Kennung(string g, int nummer) =>
+        (g switch { "m" => "m", "w" => "f", _ => $"{g[0]}{g[^1]}" }) + nummer.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+
+    internal static string Ordner(System.Text.Json.JsonElement katalog, string id)
+    {
+        var gruppe = Herkunft(id);
+        var kopf = (gruppe.Length == 1 ? "mensch_" : "") + gruppe + "1";
+        return katalog.GetProperty("koepfe").GetProperty(kopf).GetProperty("ordner").GetString()!;
+    }
+
+    internal static int? Gen(string ziel, string id)
+    {
+        if (id.Length == 0) return null;
+        var gruppe = Herkunft(id);
+        int index = int.Parse(id[^2..], System.Globalization.CultureInfo.InvariantCulture) - 1;
+        return gruppe == ziel ? (index * 256 + 128) / 10 :
+            (index * 256 + 9) / 10 + 1 + Array.IndexOf(Gruppen, gruppe);
+    }
+
+    internal static string Form(System.Text.Json.JsonElement katalog, string ziel, int wert, bool editor)
+    {
+        var formen = katalog.GetProperty("formen");
+        if (!formen.TryGetProperty(ziel, out var eigene)) return "";
+        int index = wert * 10 / 256;
+        int quelle = wert - (index * 256 + 9) / 10 - 1;
+        if (editor && (uint)quelle < Gruppen.Length)
+        {
+            string g = Gruppen[quelle], id = Kennung(g, index + 1);
+            if (formen.GetProperty(g).TryGetProperty(id, out _)) return id;
+        }
+        // Der bisherige zweite Zwergenschnitt ist jetzt der gemeinsame Topfschnitt.
+        var lokal = Kennung(ziel, index + 1);
+        return eigene.TryGetProperty(lokal, out _) ? lokal : editor ? "m01" : "zm01";
     }
 }

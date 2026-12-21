@@ -34,7 +34,7 @@ Das große Porträt im Editor zeigt eure Büste. Die Partie übernimmt die gewä
 
 ## Frisuren
 
-Im Reiter **Haar** oder **Haar und Bart** findet ihr zehn Frisuren. Menschen tragen unter anderem Pagenkopf und Flechtkranz. Bei Zwergen gibt es kräftige Zöpfe und Knoten, bei Elben lange feine Strähnen und bei Halblingen kurze Locken. „Ohne Haar“ zeigt den bloßen Kopf im Editor und überlässt die Form beim Spielstart dem Erbgut. Wechselt ihr die Kopfform, bleibt die Frisur erhalten. „Zurücksetzen“ oder ein Wechsel von Volk oder Geschlecht hebt die Auswahl auf.
+Im Reiter **Haar** oder **Haar und Bart** findet ihr 79 Frisuren. Ihr könnt jede davon unabhängig von Volk und Geschlecht wählen. Die Gruppen zeigen, woher die Frisuren stammen. Menschen tragen unter anderem Pagenkopf und Flechtkranz. Bei Zwergen gibt es kräftige Zöpfe und Knoten, bei Elben lange feine Strähnen und bei Halblingen kurze Locken. „Ohne Haar“ zeigt den bloßen Kopf im Editor und überlässt die Form beim Spielstart dem Erbgut. Wechselt ihr die Kopfform, bleibt die Frisur erhalten. „Zurücksetzen“ oder ein Wechsel von Volk oder Geschlecht hebt die Auswahl auf.
 
 **Haarphysik.** Probiert bei einer Menschenfrau die Frisur „Offen“ oder „Zwei Zöpfe“ aus und dreht die Büste mit gedrückter linker Maustaste zur Seite. Wenn ihr anhaltet, schwingen die losen Haare noch kurz nach. Bei kurzen Frisuren bewegen sich vor allem die Spitzen. Hochgesteckte Flechten und Knoten sitzen fest. Die Haarfarbe lässt sich auch bei aufgesetzter Frisur ändern.
 
@@ -42,7 +42,7 @@ Im Reiter **Haar** oder **Haar und Bart** findet ihr zehn Frisuren. Menschen tra
 
 Im Reiter **Haar und Bart** seht ihr die Vorschläge für euer Volk und Geschlecht. Darunter stehen die elf gemeinsamen Bärte und bei Zwerginnen zusätzlich die drei eigenen Formen. Wählt ihr den „Langen Flechtbart“, fasst ein Silberring die Spitze zusammen. Beim Wechsel der Frisur bleibt der Bart erhalten. „Kein Bart“ ist voreingestellt. Wer keinen Bart tragen kann, sieht nur die Haarwahl. Die Haarfarbe könnt ihr trotzdem einstellen.
 
-In der **3D-Vorschau** seht ihr auf allen vier Zwerginnenköpfen Kinnflaum, zwei Kinnzöpfe und einen langen Flechtbart mit einem silbernen Ring. Nur Zwerginnen können diese drei Formen wählen. Außerdem seht ihr den Vollbart mit Goldzöpfen und den Kurzbart am ersten Kopf des Zwergenmanns. Bei anderen Kombinationen erscheint ein Hinweis. Die Partie merkt sich eure Wahl auch dann, wenn der Kopf in der Vorschau glatt bleibt.
+In der **3D-Vorschau** seht ihr auf allen vier Zwerginnenköpfen Kinnflaum, zwei Kinnzöpfe und einen langen Flechtbart mit einem silbernen Ring. Nur Zwerginnen können diese drei Formen wählen. Außerdem seht ihr den Vollbart mit Goldzöpfen und den Kurzbart am ersten Kopf des Zwergenmanns. Bei den übrigen Kombinationen zeigt der Editor die Bartform ohne Simulation und kennzeichnet sie als „Ruheform“.
 
 - **Wer Bart trägt:** die Männer der Menschen, Zwerge und Halblinge und von den Frauen nur die Zwerginnen. Wer Bart tragen darf, wählt unter den elf gemeinsamen Formen, Zwerginnen also auch die Männerbärte und Männer auch den Zwerginnen-Kurzbart. Elben tragen nie Bart, weder Männer noch Frauen. „Kein Bart“ geht für alle.
 - **Die Bärte:** Vollbart mit Goldzöpfen, Kurzbart, Bartzopf, Gabelbart, Menschen-Vollbart, Schnurrbart, Menschen-Kurzbart, Kinnbart, Halbling-Kurzbart, Halbling-Koteletten und Zwerginnen-Kurzbart.

@@ -1780,7 +1780,7 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Auswahl | Je zehn Formen für Männer und Frauen der vier spielbaren Völker. Orks und Oger tragen vorerst Glatze (Nutzer 20.12.2026); ihre Frisuren sind entfernt. Das vorhandene Gen `frisur` ordnet den Wert über `Wert × 10 / 256` einer Form zu. | 19.12.2026 |
+| Auswahl | 79 Formen für jeden spielbaren Kopf. Der Editor merkt sich Herkunft und Nummer im vorhandenen Frisurgen. Bei den heimischen Formen gelten die bisherigen Intervallmitten. Orks und Oger bleiben kahl. | 21.12.2026 |
 | Darstellung | TressFX im Editor, in 3D-Porträts und innen. Draußen tragen freie Köpfe Haarkarten, auch in der gebackenen Stufe. Bei Kopfbedeckungen bleiben die eingepassten Säume der Tracht. Die abgenommenen Köpfe bleiben unverändert. Die Haarmaske verwendet einen Folgepass, damit das Haut-Overlay für den Bart frei bleibt. | 19.12.2026 |
 | Frisuren und Stadtgewand | Die Tracht bestimmt, ob Gugel oder Haube den Kopf bedecken. Bei freiem Haar folgen die Karten auch in der Kleider-VAT dem Kopfknochen. | 19.12.2026 |
 | Haarfarbe | Alle Völker mit Haar behalten beim Wechsel der Ansicht dieselbe Grundfarbe. | 19.12.2026 |
@@ -1798,9 +1798,10 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
+| Einzelkopf | `--frisurentest=1` verwendet die Vorschau des Editors in der Haartestszene. Fremde Formen verwenden den Skalp des Zielkopfs. Fehlende UV-Flächen an Elbenohren werden am nächstgelegenen Rand gebunden. Die Bartfreigabe kommt aus `Bartkatalog`. Ohne eigene Simulation erscheinen Werkstattsträhnen bzw. die beiden Zopfnetze in Ruhe. | 21.12.2026 |
 | FR-5 Scheitel | Das Porträt legt den Ansatz auf das Hautmaterial. Die Spielmodelle mit abweichenden UV tragen dieselbe flache Fasertextur auf dem vorhandenen Skalpnetz am Kopfknochen. Mittel- und Fernstufe übernehmen dieselbe Kopfpose und Haarfarbe. Die Gugel verdeckt das Haar weiterhin. | 21.12.2026 |
-| FR-5 Formen | Sculta formt Oberkopf und Scheitel bei den Elben und variiert Kontur, Pony, Wirbel, Knoten und Längen der Halblinge. ZM02 Topfschnitt, ZM07 kurz geschoren, ZM08 Schmiedekamm und ZM09 nackenlanger Page lösen die vier gebundenen Formen ab. Nur der Page bewegt die Spitzen. Blender bindet die Formen an die unveränderten Kopfnetze. | 21.12.2026 |
-| Form | Die 80 Frisuren für Menschen, Elben, Halblinge und Zwerge teilen sich je Gruppe vier Kopfnetze. Offene Längen folgen Nacken und Schultern. Knoten und Flechtkränze bleiben fest. Orks und Oger bleiben kahl. | 20.12.2026 |
+| FR-5 Formen | Sculta formt Oberkopf und Scheitel bei den Elben und variiert Kontur, Pony, Wirbel, Knoten und Längen der Halblinge. Der Topfschnitt kommt nur noch von den Menschen. ZM07 bleibt kurz geschoren, ZM08 trägt einen niedrigen, breiten Kamm und ZM09 fällt als lockerer Page in den Nacken. Nur der Page bewegt die Spitzen. Blender bindet die Formen an die unveränderten Kopfnetze. | 21.12.2026 |
+| Form | Die 79 Frisuren für Menschen, Elben, Halblinge und Zwerge teilen sich je Gruppe vier Kopfnetze. Offene Längen folgen Nacken und Schultern. Knoten und Flechtkränze bleiben fest. Orks und Oger bleiben kahl. | 20.12.2026 |
 | Bewegung | Sieben Kapseln je Kopf beschreiben Schädel, Hinterkopf, Hals, Nacken, Schulter, Rücken und Brust. Nach der UV-Anpassung muss die Ruheform mindestens 1 mm Abstand halten. Jeder freie Kopfzopf hat ein Gelenk am Ansatz. Der Kleiderkatalog ergänzt die Kollision am Kragen. | 20.12.2026 |
 | Kopfbedeckung | Unter der Gugel bleibt das Haar nach Kopfplan B2 vollständig verdeckt. Für Hüte und Leinenhauben entstehen die Randhaare und heraushängenden Enden aus der jeweiligen Kartenform. | 20.12.2026 |
 | Entfernung | Nah am Skelett bleiben alle Karten. Mittel und fern verwenden ausgedünnte Karten mit denselben Kopfposen wie die gebackene Bewegung. Die Spitzen laufen gestaffelt aus. Nachschwingen der Karten und Wind bleiben aus. | 20.12.2026 |

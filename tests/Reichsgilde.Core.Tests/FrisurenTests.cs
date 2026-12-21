@@ -45,7 +45,7 @@ static class FrisurenTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Frisuren: 80 Formen auf 32 Köpfen, Wurzeln und Grenzen; Orks und Oger kahl", () =>
+        ("Frisuren: 79 Formen auf 32 Köpfen, Wurzeln und Grenzen; Orks und Oger kahl", () =>
         {
             var spiel = Spielordner();
             using var k = JsonDocument.Parse(File.ReadAllText(Path.Combine(spiel, "daten/haar_frisuren.json")));
@@ -65,7 +65,7 @@ static class FrisurenTests
                 string g = kopf.Name.StartsWith("mensch_") ? kopf.Name[^2].ToString() : kopf.Name[..^1];
                 var formen = k.RootElement.GetProperty("formen").GetProperty(g).EnumerateObject().ToList();
                 var unten = kopf.Value.GetProperty("unterkante");
-                Pruefe.Wahr(formen.Count == 10 && unten.EnumerateObject().Count() == 10, kopf.Name);
+                Pruefe.Wahr(formen.Count == (g == "zwerg_m" ? 9 : 10) && unten.EnumerateObject().Count() == formen.Count, kopf.Name);
                 var ordner = Path.Combine(spiel, kopf.Value.GetProperty("ordner").GetString()!["res://".Length..]);
                 var basis = Lesen(Path.Combine(ordner, kopf.Value.GetProperty("skalp").GetString()!));
                 foreach (var form in formen)
@@ -111,14 +111,14 @@ static class FrisurenTests
                     Pruefen(pfad, basis, unten.GetProperty(form.Name).GetSingle());
                 }
             }
-            Pruefe.Wahr(quellen.Count == 80, "je Form eine gemeinsame Quelle");
+            Pruefe.Wahr(quellen.Count == 79, "je Form eine gemeinsame Quelle");
         }),
-        ("Frisuren: vier offene Zwergenschnitte und eigene Namen je Halbling", () =>
+        ("Frisuren: drei offene Zwergenschnitte und eigene Namen je Halbling", () =>
         {
             using var k = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Spielordner(), "daten/haar_frisuren.json")));
             var formen = k.RootElement.GetProperty("formen");
             var z = formen.GetProperty("zwerg_m");
-            foreach (var id in new[] { "zm02", "zm07", "zm08", "zm09" })
+            foreach (var id in new[] { "zm07", "zm08", "zm09" })
             {
                 string name = z.GetProperty(id).GetString()!;
                 Pruefe.Wahr(!new[] { "zopf", "kranz", "flecht" }.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase)), id);
@@ -142,7 +142,7 @@ static class FrisurenTests
                 .Where(x => x.EndsWith(".gz") || x.EndsWith(".png")).ToArray();
             var menschen = daten.Where(x => new FileInfo(x).Directory!.Name is "m" or "f").ToList();
             Pruefe.Wahr(menschen.Count == 68 && menschen.Sum(x => new FileInfo(x).Length) < 20_000_000, "Menschen unter 20 MB");
-            Pruefe.Gleich(352, daten.Length); // ohne Ork- und Ogerfrisuren (Glatze, Nutzer 20.12.2026)
+            Pruefe.Gleich(348, daten.Length); // ohne Ork- und Ogerfrisuren (Glatze, Nutzer 20.12.2026)
             foreach (var gruppe in daten.GroupBy(Path.GetDirectoryName))
                 Pruefe.Wahr(gruppe.Sum(x => new FileInfo(x).Length) < 20_000_000, gruppe.Key!);
         }),

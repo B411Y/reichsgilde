@@ -205,7 +205,7 @@ public partial class PortraetAnzeige : Control
         var gruppe = KopfVorschau.Haargruppe(volk, geschlecht);
         var kopf = p?.Kopf is not null ? Kopfkatalog.KopfformVon(p).Name :
             $"{volk.ToString().ToLowerInvariant()}_{(geschlecht == Geschlecht.Frau ? "w" : "m")}{1 + aussehen.Gesicht % (volk is Volk.Ork or Volk.Oger ? 2 : 4)}";
-        var form = KopfVorschau.FormFuer(gruppe, p?.Erbgut.SichtbarerWert("frisur") ?? (aussehen.Gesicht * 53 % 256));
+        var form = KopfVorschau.FormFuer(gruppe, p?.Erbgut.SichtbarerWert("frisur") ?? (aussehen.Gesicht * 53 % 256), editor: p?.Kopf != null);
         if (form == "" || !EditorKoepfe.Vorhanden(kopf)) return;
         var bild = new KopfVorschau();
         bild.AlsPortraet(_lebendig && CustomMinimumSize.X >= Mittel);

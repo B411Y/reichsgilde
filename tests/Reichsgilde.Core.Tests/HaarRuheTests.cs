@@ -46,14 +46,14 @@ static class HaarRuheTests
                 anzahl++;
             }
         }
-        Pruefe.Gleich(80, anzahl);
+        Pruefe.Gleich(volk == "zwerg" ? 76 : 80, anzahl);
     }
 
     static void Rand()
     {
         var dir = Path.Combine(Spiel(),"assets/modelle/figuren/frisuren/karten");
         var dateien = Directory.GetFiles(dir,"*.karte.gz");
-        Pruefe.Gleich(80, dateien.Length);
+        Pruefe.Gleich(79, dateien.Length);
         foreach (var datei in dateien)
         {
             var roh = Roh(datei[..^3]);

@@ -118,6 +118,11 @@ public partial class Stadtansicht
     private ArrayMesh NahbartNetz(Mesh quelle, string bart)
     {
         if (_nahbaerte.TryGetValue(quelle, out var netz)) return netz;
+        return _nahbaerte[quelle] = BartRuheNetz(quelle, bart);
+    }
+
+    internal static ArrayMesh BartRuheNetz(Mesh quelle, string bart)
+    {
         using var a = quelle.SurfaceGetArrays(0);
         var p = a[(int)Mesh.ArrayType.Vertex].AsVector3Array();
         if (bart != "bart")
@@ -159,9 +164,9 @@ public partial class Stadtansicht
         a[(int)Mesh.ArrayType.Vertex] = p;
         a[(int)Mesh.ArrayType.Bones] = default;
         a[(int)Mesh.ArrayType.Weights] = default;
-        netz = new ArrayMesh();
+        var netz = new ArrayMesh();
         netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a);
-        return _nahbaerte[quelle] = netz;
+        return netz;
     }
 
     // Nur an der Nahfigur. Der deckende Kern bleibt unter zwei gestaffelten

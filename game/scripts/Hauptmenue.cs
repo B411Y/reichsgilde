@@ -149,7 +149,11 @@ public partial class Hauptmenue : Node
             _startoptionenGenutzt = true;
             NeuePartieOeffnen();
             Zeigen(_neu);
-            if (editorSchritt == 2 && portraetOption is null) EditorOptionenAnwenden();
+            if (editorSchritt == 2 && portraetOption is null)
+            {
+                EditorOptionenAnwenden();
+                if (EditorOption("editorfrisur") is { } frisur) _editor.FrisurAusOption(frisur);
+            }
         }
         if (danksagung) // für Bildschirmfotos
         {

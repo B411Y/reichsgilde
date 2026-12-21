@@ -66,7 +66,7 @@ static class HaarDecalTests
                 paare++;
             }
         }
-        Pruefe.Gleich(80, paare);
+        Pruefe.Gleich(gruppe == "zwerg" ? 76 : 80, paare);
     }
 
     public static IEnumerable<(string, Action)> Alle()

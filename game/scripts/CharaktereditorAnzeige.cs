@@ -233,7 +233,6 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         var da = kopf is not null && _vorschau.KopfLaden(kopf.Name);
         if (kopf is null) _vorschau.KopfLaden("");
         _kopfHinweis.Text = da || EditorStil.ReglerOhneKopf ? "" : $"Für {_volk.Einzahl()} ({(_geschlecht == Geschlecht.Mann ? "Mann" : "Frau")}) gibt es noch keinen Kopf. Die Partie lässt sich trotzdem starten.";
-        _bartKopf = da ? kopf!.Name : "";
         BartZeigen();
         FrisurZeigen();
         ReglerBauen(); // der neue Kopf kann andere Formschlüssel haben

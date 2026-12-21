@@ -85,7 +85,7 @@ static class HaarInselTests
     static void Katalog()
     {
         var dateien = Directory.GetFiles(Path.Combine(Ordner(), "karten"), "*.karte.gz");
-        Pruefe.Gleich(80, dateien.Length);
+        Pruefe.Gleich(79, dateien.Length);
         var fehler = new List<string>();
         foreach (var pfad in dateien)
         {
@@ -124,7 +124,7 @@ static class HaarInselTests
 
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Haar – alle 80 Netze ohne kleine lose Inseln", Katalog);
+        yield return ("Haar – alle 79 Netze ohne kleine lose Inseln", Katalog);
         yield return ("Haar – zusätzliche Insel frei und angebunden", Gegenprobe);
         yield return ("Haar – Zöpfe und Korkenzieher oberhalb der Schulter", Spitzen);
     }
