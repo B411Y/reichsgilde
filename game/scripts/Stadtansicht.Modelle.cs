@@ -369,8 +369,7 @@ public partial class Stadtansicht
     {
         if (modell.Gruppe == gruppe || modell.Fenster.Length == 0) return;
         modell.Gruppe = gruppe;
-        var stoff = FensterStoff(gruppe);
-        foreach (var (teil, flaeche) in modell.Fenster) teil.SetSurfaceOverrideMaterial(flaeche, stoff);
+        FensterMaterialSetzen(modell);
     }
 
     /// <summary>
@@ -413,6 +412,7 @@ public partial class Stadtansicht
     {
         _fensterLicht = Mathf.Clamp(staerke, 0, 1);
         _fensterStunde = stunde;
+        DomfensterLicht();
         foreach (var (gruppe, stoff) in _fensterStoffe) FensterStoffStellen(gruppe, stoff);
     }
 
