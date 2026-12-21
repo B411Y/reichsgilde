@@ -12,14 +12,18 @@ internal sealed class GugelKette
     private readonly int[] _eltern = new int[GugelFeder.Anzahl];
     private readonly Transform3D[] _invers = new Transform3D[GugelFeder.Anzahl];
     private readonly Vector3[] _bahn;
+    private readonly float _beweglichkeit;
     private readonly GugelFeder _feder = new();
 
     internal GugelKette(Skeleton3D sk, Vector3[]? stadt = null)
     {
         _sk = sk;
+        // Auf dem kurzen, steil ansteigenden Arbeitskragen rutscht der
+        // breite Stoff weniger weit als auf dem flacheren Stadtkragen.
+        _beweglichkeit = stadt == null ? .45f : 1f;
         // Ringmitten der Arbeitsgugel aus kp1_gugel.py. Der zweite und
         // dritte Griff sind weich an Hals und Brust gewichtet.
-        _bahn = stadt ?? [new(.006f,1.601f,-.080f), new(.004f,1.529f,-.080f), new(-.002f,1.472f,-.097f)];
+        _bahn = stadt ?? [new(.006f,1.601f,-.059f), new(.004f,1.529f,-.065f), new(-.002f,1.420f,-.098f)];
         string[] namen = stadt == null ? ["Head", "Neck", "UpperChest"] : ["Head", "neck_01", "spine_03"];
         for (int i = 0; i < _knochen.Length; i++)
         {
@@ -59,7 +63,7 @@ internal sealed class GugelKette
         _feder.Schritt(zeit, kontur, aussen, welt.Basis.Scale.Y, neu);
         for (int i = 0; i < 3; i++)
         {
-            var p = _feder[i];
+            var p = _feder[i] * _beweglichkeit;
             var delta = bezug[i].Basis.Inverse() * new Vector3(p.X,p.Y,p.Z);
             _sk.SetBonePosePosition(_knochen[i], _sk.GetBoneRest(_knochen[i]).Origin + delta);
         }
