@@ -84,11 +84,11 @@
           "pflicht": true
         },
         {
-          "werk": "Moving gradient noise fog",
-          "autor": "alghost (2023) / Inigo Quilez (2013)",
-          "quelle": "https://godotshaders.com/shader/moving-gradient-noise-fog-mist-for-godot-4/",
+          "werk": "Fake 3D Interior Projection",
+          "autor": "Lord0Sanz / [PROJEKTSANSSTUDIOS] / AndreaTerenz",
+          "quelle": "https://godotshaders.com/shader/fake-3d-interior-projection-shader-fixed-tuned/",
           "lizenz": "MIT",
-          "hinweis": "Für die Stadtansicht angepasst. Station 7 der Shaderprobe.",
+          "hinweis": "Für die Stadtansicht angepasst. Station 5 der Shaderprobe.",
           "pflicht": true
         },
         {
@@ -98,6 +98,14 @@
           "lizenz": "CC0",
           "hinweis": "Angepasst für die Stadtansicht. Lizenztexte in game/assets/shader/fremd/LIZENZEN.md",
           "pflicht": false
+        },
+        {
+          "werk": "Moving gradient noise fog",
+          "autor": "alghost (2023) / Inigo Quilez (2013)",
+          "quelle": "https://godotshaders.com/shader/moving-gradient-noise-fog-mist-for-godot-4/",
+          "lizenz": "MIT",
+          "hinweis": "Für die Stadtansicht angepasst. Station 7 der Shaderprobe.",
+          "pflicht": true
         }
       ],
       "dank": ""

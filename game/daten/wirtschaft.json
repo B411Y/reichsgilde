@@ -1,5 +1,5 @@
 {
-  "version": 109,
+  "version": 110,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -909,6 +909,7 @@
     },
     "ueberfall": {
       "chanceTag": 0.08,
+      "draussen": true,
       "faktorNacht": 2
     },
     "banden": [
