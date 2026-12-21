@@ -128,4 +128,7 @@
     <Compile Include="..\..\game\scripts\Griffgeometrie.cs" Link="Feuer\Griffgeometrie.cs" />
     <Compile Include="..\..\game\scripts\Brandfolge.cs" Link="Feuer\Brandfolge.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\game\scripts\Stubenwahl.cs" Link="Darstellung\Stubenwahl.cs" />
+  </ItemGroup>
 </Project>

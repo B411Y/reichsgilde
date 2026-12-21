@@ -635,6 +635,12 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Abstand | Helfer auf dem Anmarsch und auf dem Rückweg halten mindestens 0,65 m Mittenabstand (`Kettenabstand.cs`, `KettenabstandTests`): Sie rücken quer zur Gehrichtung weich auseinander, ein Gehender weicht einem Stehenden (am Platz, Träger) ganz aus. Träger weichen wie Gehende aus. Der gezeigte Versatz folgt mit höchstens 1,5 m/s (kein Sprung) und läuft beim Ankommen weich aus; die Seite eines Paares bleibt beim Kreuzen. Vor einem Hindernis wird der Versatz gekürzt statt ausgesetzt (kein Zittern). Bildprüfung 21.12.2026: `Austausch/n4/eimerkette_fix/`. | 21.12.2026 |
+### Räume hinter den Scheiben (S3, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 5 | Stadtansicht.S3 bindet die Projektion der Station 5 an Wohnfenster. UV2 trägt die stabile Raumwahl und in Häuserzeilen den Stil. Auf Hoch sind die Wände vereinfacht, Ultra liest den Materialatlas für Holz und Mauerwerk. | 21.12.2026 |
+| S3 am Kölner Dom | Auf Hoch und Ultra zeigen die Außenfenster hinter farbigem Bleiglas ein angedeutetes Kirchenschiff. Der Schalter `--s3=aus` gilt auch hier. | 21.12.2026 |
 ### Überfallbild (W-3 Paket 9, PR #…)
 
 | Thema | Entscheidung | Datum |
