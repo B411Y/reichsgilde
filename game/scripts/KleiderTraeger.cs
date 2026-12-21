@@ -22,7 +22,7 @@ internal sealed class KleiderTraeger
     internal readonly KleiderVat Vat;
 
     internal KleiderTraeger(Node3D modell, Skeleton3D sk, MeshInstance3D rumpf,
-        AnimationPlayer spieler, double dauer, Transform3D[] stand, bool lang, KleiderVat? vorrat, Vector4 auswahl=default)
+        AnimationPlayer spieler, double dauer, Transform3D[] stand, bool lang, KleiderVat? vorrat, Vector4 auswahl=default, bool barett=false)
     {
         _modell = modell;
         Sk = sk;
@@ -43,9 +43,9 @@ internal sealed class KleiderTraeger
         rumpf.Mesh = KleiderNetz.Oberteil(rumpf,lang,Ruhe,Erster);
         Saum = KleiderNetz.Saum(sk,lang,Ruhe,Erster);
         Auswahl=auswahl;
-        _zipfel=lang ? -1 : GugelBinden();
+        _zipfel=lang || barett ? -1 : GugelBinden();
         Teile=[new KleiderZubehoer(sk,lang).Schuhe(),beine,KleiderNetz.Saum(sk,lang,Ruhe,Erster,true),
-            Saum,new KleiderZubehoer(sk,lang).Kopf()];
+            Saum,new KleiderZubehoer(sk,lang).Kopf(barett)];
         foreach (var teil in Teile.Append(rumpf)) teil.SetInstanceShaderParameter("wahl",Auswahl);
         _stand = Ruhe;
         int n=(int)Math.Round(dauer*30);

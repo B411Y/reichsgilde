@@ -120,9 +120,11 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, bool frau)
     private static Vector3 Vektor(float[] p) => new(p[0],p[1],p[2]);
     internal static Vector3[] Zipfelbahn() => Mann.Value.Kette.Select(p => Vektor(p) * .001f).ToArray();
 
-    internal MeshInstance3D Kopf()
+    private static readonly Lazy<Kopfschnitt> Barett = new(() => Lesen("m_m1_barett"));
+
+    internal MeshInstance3D Kopf(bool barett)
     {
-        var schnitt = (frau ? Frau : Mann).Value;
+        var schnitt = (frau ? Frau : barett ? Barett : Mann).Value;
         var plaetze = new Dictionary<int, int>();
         for (int i = 0; i < schnitt.Punkte.Length; i++)
         {

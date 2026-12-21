@@ -1817,9 +1817,11 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Menschen | Stadtgewand und Arbeitskleidung erhalten eigene Schnitte für Mann und Frau. Die Gugel lässt am Scheitel rund 10 mm frei und verdeckt das Kopfhaar. Die Leinenkappe endet am Nacken und hat 12 mm breite Bänder. Die Krempe bleibt über dem Haar, der Bauch des Baretts ist 20 mm schmaler. | 20.12.2026 |
-| Bewegung | Der Kopf führt die Kuppe. Hals, Brust und Schultern übernehmen den Kragen. Die beiden Zipfelgelenke im Stadtgewand folgen der neuen Bahn. Die gebackene Bewegung nutzt dieselben Gewichte. Beim Arbeiten weicht der rechte Unterarm kurz aus, wenn die Hand an Kinn oder Krempe vorbeigeht. | 20.12.2026 |
-| Prüfung | `tools/modelle/kp1_kontakt.py` misst die Menschenmodelle in Blender auf der CPU. Die elf Kopfgesten aus der Vorschau sind zusätzliche Belastungsproben. Die weiteren Völker bleiben unverändert. | 20.12.2026 |
+| Menschen | Stadtgugel und Leinenkappe liegen am Scheitel rund 4 bzw. 5 mm über der Haut. Die Arbeitskleidung hat eigene Schnitte. Unter der Gugel bleibt das Kopfhaar ausgeblendet. Die Leinenkappe hat einen flacheren Stirnrand und 12 mm breite Bänder. | 21.12.2026 |
+| Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und fallenden Zipfel. Die Stadtgugel nutzt zwei Gelenke mit Nachlauf, die Arbeitsgugel geht von Kopf zu Hals und Brust über. Die Spitze übernimmt die Gewichte des letzten Rings. Walk_M bleibt unverändert. | 21.12.2026 |
+| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. Die menschliche Arbeitsfigur trägt bei entsprechender Tracht ein neu geformtes Barett im vorhandenen Zubehörplatz. | 21.12.2026 |
+| Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Blender übernimmt Bindungen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
+
 ### Gangarten der Passanten
 
 Im freien Gehen wählt die Einwohnernummer dauerhaft einen von drei Gängen für jeden der zehn Körper. Mensch, Zwerg, Elb und Halbling haben je zwei Körper, Ork und Oger je einen. Beim Anhalten, Anlaufen und Wechsel der Entfernung bleibt die Wahl erhalten. Arbeit, Last und Innenräume haben eigene Bewegungen.

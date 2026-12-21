@@ -35,7 +35,7 @@ public partial class Stadtansicht
 
     private readonly Dictionary<string, Transform3D[]> _standposen = new();
     private readonly PassantenGangBau _gangbau = new();
-    private readonly Dictionary<(string Datei, int Gang), KleiderVat> _kleiderVat = new();
+    private readonly Dictionary<(string Datei, int Gang, bool Barett), KleiderVat> _kleiderVat = new();
 
     // Stadtspiel und Messfiguren nutzen denselben Schnitt und dieselben Farbplätze.
     private static bool Stadtgewand(Figur f) => f.KoerperBauen != null && f.Finger?.AnKette != true
@@ -90,13 +90,16 @@ public partial class Stadtansicht
         var nameGang = _gangbau.Einrichten(skelett, spieler, f.ProbeArt, variante);
         spieler.Play(nameGang);
         dauer = spieler.GetAnimation(nameGang).Length;
-        var schluessel = (art.Datei, variante);
+        // Das Barett hat eine eigene Topologie und deshalb eine eigene VAT.
+        bool barett = f.ProbeArt == 0 && _probeTrachten.TryGetValue(f, out var tracht)
+            && tracht.Zubehoer.Contains("barett");
+        var schluessel = (art.Datei, variante, barett);
         KleiderTraeger? kleid = null;
         MeshInstance3D? fern = null;
         if (Stadtgewand(f))
         {
             kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, dauer, stand,
-                f.ProbeArt == 1, _kleiderVat.GetValueOrDefault(schluessel),KleiderKatalog.Wahl(f.Nummer,Streuung));
+                f.ProbeArt == 1, _kleiderVat.GetValueOrDefault(schluessel),KleiderKatalog.Wahl(f.Nummer,Streuung), barett);
             _kleiderVat[schluessel] = kleid.Vat;
             foreach (var teil in kleid.Teile)
             {

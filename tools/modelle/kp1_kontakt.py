@@ -125,7 +125,10 @@ def zeigen(g,name,bereich=None,stadt=False):
 
 def testpaare(id,g,s,stufe):
  if id<2:
-  yield 'Stadt',s,[(name,zeigen(g,name,None,name.endswith('Koerper') and not id)) for name in g.ms if name.endswith(('_Kopf','Koerper','Auge_L','Auge_R'))]
+  koerper=[(name,zeigen(g,name,None,name.endswith('Koerper') and not id)) for name in g.ms if name.endswith(('_Kopf','Koerper','Auge_L','Auge_R'))]
+  yield 'Stadt',s,koerper
+  if id==0:
+   yield 'Barett',roh(g,id,R/'game/daten','_barett'),koerper
  else:
   for name in (['gugel','kutte','cotte','rock','bettler'] if id==2 else ['haube','bettler']):
    z=stufe+name
@@ -136,9 +139,9 @@ def testpaare(id,g,s,stufe):
     for hut in ('barett','eisenhut','stroh'):
      yield z+'+'+hut,zeigen(g,'Zub_'+hut),[('Unterbau',zeigen(g,z))]
 
-def roh(g,id,ort):
+def roh(g,id,ort,zusatz=''):
  if id>=2:return None
- obj=json.loads((ort/('schnitt_'+Path(wege[id]).name+'.json')).read_text())
+ obj=json.loads((ort/('schnitt_'+Path(wege[id]).name+zusatz+'.json')).read_text())
  return tuple(np.asarray(obj[k]) for k in ('Punkte','Dreiecke','Bindung','Gewicht'))
 
 def kette(M,g,ort,t,gang=1,nachlauf=0):
@@ -323,9 +326,7 @@ def pruefen(id,ordner,filtertext):
       aktiv&=~((werte<unten[dim])[h].all(1)|(werte>oben[dim])[h].all(1))
      A=baum(p,f);B=baum(q,h[aktiv])
      o=A.overlap(B)
-     innen=0
-     if '+' not in name:
-      innen=sum(1 for a,b in A.overlap(A) if a<b and not set(f[a])&set(f[b]))
+     innen=sum(1 for a,b in A.overlap(A) if a<b and not set(f[a])&set(f[b]))
      if o or innen:
       if erstes is None:erstes=nr
       zahl+=len(o);selbst+=innen

@@ -7,7 +7,7 @@ from pathlib import Path
 from collections import defaultdict
 
 def passform(id, name):
-    return ['Stadt M · Gugel', 'Stadt W · Leinenkappe', 'M · '+name, 'W · '+name][id]
+    return ['Stadt M · Barett' if name=='Barett' else 'Stadt M · Gugel', 'Stadt W · Leinenkappe', 'M · '+name, 'W · '+name][id]
 
 def tabelle(ordner, ziel):
     daten = {}
@@ -21,7 +21,7 @@ def tabelle(ordner, ziel):
         gruppen[id, name][clip] = werte
     for (id, name), gruppe in gruppen.items():
         assert len(gruppe) == [18, 16, 71, 71][id], (name,len(gruppe))
-    assert len(gruppen) == 40, len(gruppen)
+    assert len(gruppen) == 41, len(gruppen)
     md = [
         "# KP-1 · Kontaktprüfung der Menschen", "",
         "Gemessen mit Blender 5.2.5 auf der CPU. Alle Abstände sind in Millimetern angegeben. "
