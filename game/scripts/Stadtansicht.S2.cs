@@ -8,20 +8,45 @@ public partial class Stadtansicht
     private static bool S2Aktiv => S2Option != "aus" &&
         Fenster.AktuelleVoreinstellung is not (Voreinstellung.Niedrig or Voreinstellung.Mittel);
 
+    private sealed record GeruestHolz(MeshInstance3D Teil, float Oberkante, Vector3 Mass, bool Pfosten);
+
     private sealed class Rohbau(Node3D haus, Node3D geruest, Node3D deck, Node3D staub,
-        float hoehe, List<ShaderMaterial> stoffe)
+        float hoehe, List<ShaderMaterial> stoffe, List<GeruestHolz> hoelzer, ShaderMaterial wolke)
     {
         private float _zuletzt = -1;
-        public void Setzen(float anteil)
+        private float _letzteDaemmerung = -1;
+        public void Setzen(float anteil, float daemmerung)
         {
+            if (_letzteDaemmerung != daemmerung)
+            {
+                wolke.SetShaderParameter("nacht", daemmerung);
+                _letzteDaemmerung = daemmerung;
+            }
             if (_zuletzt == anteil) return;
             _zuletzt = anteil;
             var h = BauHoehe.Schnitt(anteil, hoehe);
-            geruest.Visible = deck.Visible = staub.Visible = anteil < 1;
+            var rest = BauHoehe.GeruestRest(anteil);
+            geruest.Visible = rest > 0;
+            if (geruest.Visible)
+            {
+                // Die Sculta-Pfosten stehen auf y=0. Bretter und Streben als Ganzes abnehmen.
+                foreach (var holz in hoelzer)
+                {
+                    if (holz.Pfosten)
+                        holz.Teil.Scale = holz.Mass with { Y = holz.Mass.Y * rest };
+                    else
+                        holz.Teil.Visible = holz.Oberkante <= rest;
+                }
+            }
+            deck.Visible = anteil < BauHoehe.DachFertig;
             deck.Position = deck.Position with { Y = Math.Min(h, hoehe * 0.56f) };
-            staub.Position = staub.Position with { Y = h };
+            staub.Visible = anteil < 1;
+            // Am fertigen Dach verzieht sich der innere Staub. Außen folgt er dem Abbau.
+            float frei = Mathf.SmoothStep(BauHoehe.DachFertig, 0.90f, anteil);
+            wolke.SetShaderParameter("dichte", new Vector2(1 - frei, (1 - 0.35f * frei) * Mathf.SmoothStep(0, 0.25f, 1 - frei + rest)));
+            staub.Position = staub.Position with { Y = Mathf.Lerp(h, hoehe * 0.84f * rest, frei) };
             foreach (var stoff in stoffe)
-                stoff.SetShaderParameter("bauhoehe", haus.GlobalPosition.Y + (anteil < 1 ? h : hoehe + 1));
+                stoff.SetShaderParameter("bauhoehe", haus.GlobalPosition.Y + (deck.Visible ? h : hoehe + 1));
         }
     }
 
@@ -75,6 +100,7 @@ public partial class Stadtansicht
         var x = box.Size.X + 0.45f;
         var z = box.Size.Z + 0.45f;
         var geruest = new Node3D { Position = mitte };
+        var hoelzer = new List<GeruestHolz>();
         ort.AddChild(geruest);
         for (int i = 0; i < 4; i++)
         {
@@ -84,7 +110,12 @@ public partial class Stadtansicht
             seite.Position = seite.Basis.Z * (i % 2 == 0 ? z : x) * 0.5f;
             seite.Scale = new Vector3((i % 2 == 0 ? x : z) / 8, h * 0.105f, 1);
             foreach (var balken in seite.GetChildren().OfType<MeshInstance3D>())
+            {
                 balken.MaterialOverride = Stoff(new Color(0.46f, 0.30f, 0.16f));
+                var grenzen = balken.Transform * balken.GetAabb();
+                // Das Sculta-Seitenteil ist 8 m hoch, der Handlauf ragt leicht darüber.
+                hoelzer.Add(new(balken, Math.Min(1, grenzen.End.Y / 8), balken.Scale, grenzen.Size.Y > 7.9f));
+            }
         }
         var deck = Modell("requisiten/s2_deck")!.Instantiate<Node3D>();
         ort.AddChild(deck);
@@ -95,21 +126,30 @@ public partial class Stadtansicht
         var staub = new Node3D { Position = mitte };
         ort.AddChild(staub);
         var wolke = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/baustaub.gdshader") };
-        int zahl = Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra ? 16 : 8;
-        for (int i = 0; i < zahl; i++)
+        bool ultra = Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra;
+        int rand = ultra ? 16 : 8, innen = ultra ? 11 : 7;
+        for (int i = 0; i < rand + innen; i++)
         {
             var knaeuel = Modell("requisiten/s2_staub")!.Instantiate<Node3D>();
             staub.AddChild(knaeuel);
-            float winkel = Mathf.Tau * i / zahl;
-            knaeuel.Position = new Vector3(x * 0.47f * Mathf.Cos(winkel), 0, z * 0.47f * Mathf.Sin(winkel));
-            knaeuel.Scale = new Vector3(1.7f, 0.83f, 1.7f);
+            bool zieht = i >= rand;
+            int j = i - rand;
+            float winkel = zieht ? j * 2.4f : Mathf.Tau * i / rand;
+            float radius = zieht ? 0.32f * Mathf.Sqrt((j + 0.5f) / innen) : 0.47f;
+            knaeuel.Position = new Vector3(x * radius * Mathf.Cos(winkel), zieht ? 0.45f : 0, z * radius * Mathf.Sin(winkel));
+            knaeuel.Scale = zieht ? new Vector3(x * 0.31f, 1.24f, z * 0.27f) : new Vector3(1.7f, 0.83f, 1.7f);
             foreach (var teil in knaeuel.GetChildren().OfType<MeshInstance3D>())
             {
                 teil.MaterialOverride = wolke;
+                if (zieht)
+                {
+                    teil.SetInstanceShaderParameter("wandernd", true);
+                    teil.ExtraCullMargin = 1.2f;
+                }
                 teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
             }
         }
-        return new Rohbau(ort, geruest, deck, staub, h, stoffe);
+        return new Rohbau(ort, geruest, deck, staub, h, stoffe, hoelzer, wolke);
     }
 
     // Vergleich am Blickpunkt ohne Eingriff in die Simulation.
@@ -135,6 +175,6 @@ public partial class Stadtansicht
         }
         _s2Alt.Visible = !(an && S2Aktiv);
         _s2Neu!.Visible = !_s2Alt.Visible;
-        _s2Probe?.Setzen(anteil);
+        _s2Probe?.Setzen(anteil, _daemmerung);
     }
 }

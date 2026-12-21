@@ -608,4 +608,4 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Station 4 | Stadtansicht.S2 nutzt ab Hoch das Zielmodell. BauHoehe führt die geschlossene Schnittfläche und die Staubwolke nach Spielminuten. Vier Sculta-Gerüstseiten umgeben den Rohbau. Auf Ultra steigen 16 statt acht Staubwolken auf. Abriss und Sanierung behalten ihre Darstellung. | 21.12.2026 |
+| Station 4 | Stadtansicht.S2 zeigt ab Hoch das Zielmodell. BauHoehe führt die geschlossene Schnittfläche nach Spielminuten. Über der Fläche ziehen sieben Staubwolken, am Rand liegen acht (Ultra 11 und 16). Die Dämmerung der Stadt tönt den Staub. Bei 86 % steht das Dach und das Sculta-Gerüst wird sichtbar. Ab 90 % verschwinden Bretter und Streben von oben nach unten, die Pfosten werden kürzer. Der äußere Staub folgt dem Abbau bis zum Einzug. Abriss und Sanierung bleiben unverändert. | 21.12.2026 |

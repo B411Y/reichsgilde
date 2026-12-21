@@ -71,7 +71,7 @@ public partial class Stadtansicht
             if (bild.Stand == stand)
             {
                 if (bild.Bau is { } bau && g.FertigAb is { } ende)
-                    bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)));
+                    bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), _daemmerung);
                 continue;
             }
             bild.Bau = null;
@@ -247,7 +247,7 @@ public partial class Stadtansicht
             if (RohbauErstellen(wurzel, datei, ModellImPlatz(lage)) is { } bau)
             {
                 _grundstuecksbilder[g.Nummer].Bau = bau;
-                bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)));
+                bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), _daemmerung);
                 Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
                 Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
                 return wurzel;
