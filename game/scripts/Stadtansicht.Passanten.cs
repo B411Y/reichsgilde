@@ -647,7 +647,11 @@ public partial class Stadtansicht
                 var d = karrenAnsicht.Wurzel.Position - hier;
                 if (d.X * d.X + d.Z * d.Z < PassantenAusweichAbstand * PassantenAusweichAbstand) { naht = true; break; }
             }
-            p.Ausweichen = Mathf.Lerp(p.Ausweichen, naht ? 1.0f : 0f, naht ? 0.12f : 0.04f);
+            // vor dem Karren zur Seite: so schnell, wie sie schräg gehen kann (früher sprang sie bis 8 cm je Bild seitlich, und der Standfuß glitt, FF-1)
+            var karrenZiel = naht ? 1.0f : 0f;
+            var karrenVorher = p.Ausweichen;
+            p.Ausweichen = SpurAlt ? Mathf.Lerp(p.Ausweichen, karrenZiel, naht ? 0.12f : 0.04f)
+                : Passantenspur.SeitSchritt(p.Ausweichen, karrenZiel, wirklich, p.Ausweichwinkel, (float)_bildSekunden);
             Vector3 rechts, versatz;
             var vorwaerts = richtung;
             if (SpurAlt) // zum Vergleichen: die frühere gerade Linie in fünf Spuren
@@ -709,11 +713,12 @@ public partial class Stadtansicht
                 // beim Ausweichen dreht sie sich ein wenig zur Seite, wohin sie tritt; der Weg am Boden zählt ganz (Takt der Schritte),
                 // die Drehung aber nur bis Passantenspur.AusweichwinkelMax – sonst gleitet der Standfuß beim Drehen (G-4, 20.12.2026)
                 var ausweichwinkel = 0f;
-                if (wirklich > 0.05f && Mathf.Abs(p.SeitRate) > 0.01f)
+                var seitRate = p.SeitRate + (_bildSekunden > 0 ? (p.Ausweichen - karrenVorher) / (float)_bildSekunden : 0f); // Schicht 4 und Karren
+                if (wirklich > 0.05f && Mathf.Abs(seitRate) > 0.01f)
                 {
-                    var schraeg = vorwaerts * wirklich + rechts * p.SeitRate;
+                    var schraeg = vorwaerts * wirklich + rechts * seitRate;
                     bodenfaktor *= schraeg.Length() / wirklich;
-                    ausweichwinkel = Passantenspur.Ausweichwinkel(wirklich, p.SeitRate);
+                    ausweichwinkel = Passantenspur.Ausweichwinkel(wirklich, seitRate);
                 }
                 // sichtbar: der Ausweichwinkel ändert sich höchstens mit Passantenspur.DrehRate (der Fuß bleibt stehen); Wegkurven bleiben wie sie sind
                 p.Ausweichwinkel = p.Knoten.Visible && p.Figur is { } fg && (!fg.Neu || fg.NurStufe) ? // nur Stufenwechsel: weiter geglättet (sonst Drehsprung, Prüfung 21.12.2026)

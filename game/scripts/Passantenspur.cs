@@ -50,6 +50,28 @@ public static class Passantenspur
         return aktuell + Math.Clamp(d, -schritt, schritt);
     }
 
+    /// <summary>Den ersten Seitschritt darf sie so schräg (Bogenmaß, etwa 5°) zu ihrem Blick tun, bevor sie sich zur Seite gedreht hat.</summary>
+    public const float SeitAnlauf = 0.09f;
+
+    /// <summary>So langsam (Meter je Sekunde) darf sie immer seitlich rücken, auch fast stehend (kleines Trippeln, sonst kämen Gebremste nie aneinander vorbei).</summary>
+    public const float SeitKriechen = 0.12f;
+
+    /// <summary>
+    /// Ein Bild seitlicher Versatz (FF-1, Nutzer 21.12.2026: Ausweichtempo an das Gehtempo binden, erst drehen, dann zur Seite, Standfuß ohne Gleiten):
+    /// Von <paramref name="seitlich"/> zum <paramref name="ziel"/> (Meter, rechts positiv) höchstens so schnell, wie sie bei <paramref name="gehtempo"/> (m/s) schräg
+    /// gehen kann – unter dem Winkel, um den sie schon zur Seite gedreht ist (<paramref name="drehwinkel"/>, gleiches Vorzeichen wie der Versatz), plus
+    /// <see cref="SeitAnlauf"/>, höchstens <see cref="AusweichwinkelMax"/>. So bleibt die Schrittrichtung beim Blick, und der Fuß rutscht nicht seitlich weg.
+    /// </summary>
+    public static float SeitSchritt(float seitlich, float ziel, float gehtempo, float drehwinkel, float sekunden)
+    {
+        var d = ziel - seitlich;
+        if (d == 0 || sekunden <= 0) return seitlich;
+        var gedreht = MathF.Sign(drehwinkel) == MathF.Sign(d) ? MathF.Abs(drehwinkel) : 0f;
+        var winkel = MathF.Min(gedreht + SeitAnlauf, AusweichwinkelMax);
+        var rate = MathF.Max(SeitKriechen, MathF.Max(gehtempo, 0) * MathF.Tan(winkel));
+        return seitlich + Math.Clamp(d, -rate * sekunden, rate * sekunden);
+    }
+
     /// <summary>Grundmaß einer Gasse (Meter): Ohne Angabe der Breite (<see cref="IMittellinie.Halbbreite"/>) gilt sie, und die Spuren sind darauf abgestimmt.</summary>
     public const float Gassenbreite = 2.0f;
 
