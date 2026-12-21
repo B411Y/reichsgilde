@@ -2964,3 +2964,5 @@ Gemessen auf main ed9b67098 + Zweig phase5/ueberfallbild: `messen bericht 20 30 
 | Abwehrquote Normal / Stadtwache / Schwer | 67 / 85 / 91 % | 67 / 85 / 90 % |
 
 Etwa 3 % mehr Angriffe: Der Wurf fällt später auf der Fahrt und damit öfter in die Dunkle Nacht (Faktor 2 ab 20 Uhr). Die Werte bleiben unverändert; die Abweichung ist gewollt (Nutzer UE-1 = A).
+
+**Ausgleich (UE-2, 8db7cd496):** Nutzer: ohne die +2,5 %. Die Chance gilt wieder nach der Tageszeit der Abfahrt, gewürfelt wird an der Überfallstelle. Gleiche Messung: Karrenüberfall je Partie und Jahr 97,2 (vorher 97,9); Angriffe je Umlandfahrt Normal 7,18 %, Stadtwache 6,18 %, Schwer 7,79 %; Abwehrquoten 67 / 85 / 90 %. JSON `bericht_nachher2.json`.
