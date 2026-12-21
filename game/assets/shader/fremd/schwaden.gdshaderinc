@@ -48,16 +48,21 @@ float rauschen(vec3 p) {
 
 
 uniform float daemmerung = 0.0;
-uniform bool feine_baender = false;
 
-// Station 7 in zwei Höhenschnitten. Große Strukturen überstehen den Fernzoom.
+uniform bool feine_schwaden = false;
+
+// Wind und Faltung kommen vom Bodennebel. Gedrehte, gleichmäßig skalierte
+// Rauschfelder lösen die Streifen auf. Die weiche Flanke bleibt durchscheinend.
 float schwaden(vec2 ort, float schicht, float zeit) {
-    vec3 p = vec3(ort.x * 0.054, 0.41 + schicht * 0.24, ort.y * 0.127);
-    float grob = rauschen(p + zeit * vec3(-0.027, 0.0, 0.009));
-    float mittel = rauschen(p * 2.0 + zeit * vec3(-0.045, 0.013, -0.024));
-    float fein = 0.0;
-    if (feine_baender) {
-        fein = rauschen(p * 4.0 + zeit * vec3(-0.09, 0.025, 0.04));
+    vec2 p = ort * 0.083;
+    mat2 drehen = mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6));
+    float h = 0.41 + schicht * 0.37;
+    float grob = rauschen(vec3(p, h + zeit * 0.014));
+    float mittel = rauschen(vec3(drehen * p * 2.13 + 5.7, h - zeit * 0.023));
+    float n = grob * 0.64 + mittel * 0.36;
+    if (feine_schwaden) {
+        n += 0.12 * rauschen(vec3(drehen * drehen * p * 4.31, h + zeit * 0.038));
     }
-    return smoothstep(-0.09, 0.17, grob * 0.62 + mittel * 0.30 + fein * 0.08);
+    float schleier = smoothstep(-0.24, 0.42, n);
+    return schleier * (0.65 + 0.35 * schleier);
 }

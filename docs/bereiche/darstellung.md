@@ -621,7 +621,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Station 7 | Stadtansicht.S5 legt die Bänder der Station 7 auf das geländefolgende Nebelnetz. Hoch nutzt zwei Rauschstufen, Ultra drei auf beiden Schichten. Dunstzeit folgt der jahreszeitlichen Bezugsstunde und dem Wetter. Der gewürfelte Nebel bleibt erhalten. Morgendunst Aus und eine Vorgabe von null unterdrücken auch die Bänder. | 21.12.2026 |
+| Station 7 | Runde 2 verwendet den Uferabstand und die Geländehöhe gegenüber dem 20-m-Ring. Auf ebenem Boden klingt der Zusatzdunst bis 9 m vom Ufer ab, in feuchten Senken bis 20 m. Kuppen bleiben frei. Die Schwaden ziehen mit dem Wind. Gedrehte Rauschfelder und höchstens 22 % Deckkraft je Schicht vor Gewichtung lassen das Wasser durchscheinen. Der Wetternebel bleibt unverändert. | 21.12.2026 |
 ### Ruckeln bei der Platzwahl (FPS am Start, PR #…)
 
 | Thema | Entscheidung | Datum |

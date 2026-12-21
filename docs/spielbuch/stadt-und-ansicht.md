@@ -93,7 +93,7 @@ Wer den vollen Eimer übernimmt, schaut sich kurz um. Sobald der nächste Helfer
 
 ## Licht und Oberflächen
 
-An ruhigen Morgen und Abenden ziehen ab Hoch lange Dunstbänder über Wiesen und Gewässer. Zwischen Häusern ist die Luft klarer.
+Ab der Grafikstufe Hoch ziehen an ruhigen Morgen und Abenden dünne Schwaden über das Wasser. Am Ufer halten sie sich besonders in feuchten Senken.
 
 **Schatten.** Schatten setzen genau am Fuß an – bei Passanten, Marktständen, Masten und Fahnen; das flatternde Tuch wirft einen flatternden Schatten. Wie fein sie sind, stellt die **Schattenqualität** in den Einstellungen ein.
 

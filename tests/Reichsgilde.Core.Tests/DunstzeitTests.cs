@@ -4,6 +4,19 @@ static class DunstzeitTests
 {
     public static IEnumerable<(string, Action)> Alle()
     {
+        yield return ("Dunst: Wasser, Ufersaum und feuchte Senken", () =>
+        {
+            Pruefe.Gleich(1f, Dunstzeit.Ortsanteil(0, -1));
+            Pruefe.Gleich(0.5f, Dunstzeit.Ortsanteil(4.5f, 0));
+            Pruefe.Gleich(0.5f, Dunstzeit.Ortsanteil(10, 1));
+        });
+        yield return ("Dunst: freie Wiese, Kuppe und trockene Senke bleiben klar", () =>
+        {
+            Pruefe.Gleich(0f, Dunstzeit.Ortsanteil(10, 0));
+            Pruefe.Gleich(0f, Dunstzeit.Ortsanteil(4, -1));
+            Pruefe.Gleich(0f, Dunstzeit.Ortsanteil(20, 2));
+            Pruefe.Gleich(0f, Dunstzeit.Ortsanteil(float.PositiveInfinity, 2));
+        });
         yield return ("Dunst: Morgen und Abend mit weichem Übergang an beiden Enden", () =>
         {
             Pruefe.Gleich(0f, Dunstzeit.Anteil(4, 1, null));

@@ -208,7 +208,7 @@ public partial class Stadtansicht
         foreach (var (_, stoff) in _nebelSchichten)
         {
             stoff.SetShaderParameter("daemmerung", dunst);
-            stoff.SetShaderParameter("feine_baender", hoch);
+            stoff.SetShaderParameter("feine_schwaden", hoch);
             stoff.SetShaderParameter("staerke_land", land);
             stoff.SetShaderParameter("staerke_wasser", wasser);
             stoff.SetShaderParameter("farbe", farbe);
@@ -233,13 +233,14 @@ public partial class Stadtansicht
         var land = new float[(nx + 1) * (nz + 1)];
         var nass = new float[land.Length];
         var stadt = new float[land.Length];
+        var dunst = new float[land.Length];
         var boden = new float[land.Length];
         for (var j = 0; j <= nz; j++)
             for (var i = 0; i <= nx; i++)
             {
                 var k = j * (nx + 1) + i;
                 var (x, z) = ((float)(rahmen.X0 + i * dx), (float)(rahmen.Z0 + j * dz));
-                (land[k], nass[k], stadt[k]) = NebelNeigung(x, z, mauern, wasser, out boden[k]);
+                (land[k], nass[k], stadt[k], dunst[k]) = NebelNeigung(x, z, mauern, wasser, out boden[k]);
             }
         // Weich zeichnen: Die Wassernähe zweimal über 7 × 7 Punkte (gut 20 m), so läuft sie am Ufer weich aus, und ein schmaler Bach kommt
         // nur auf etwa ein Drittel (vorher lag an jedem Bach ein 40 m breites, gleichmäßig dichtes Band mit gerader Kante). Das Land einmal über 3 × 3.
@@ -253,6 +254,7 @@ public partial class Stadtansicht
                 // In der Stadt weniger (weich über die Mauer, siehe NebelNeigung); zum Rand des Netzes (40 m über das Spielfeld hinaus) weich auslaufen
                 var randAbstand = (float)Math.Min(Math.Min(i * dx, (nx - i) * dx), Math.Min(j * dz, (nz - j) * dz));
                 var rand = Mathf.SmoothStep(0f, 30f, randAbstand);
+                dunst[k] *= rand;
                 land[k] *= stadt[k] * rand;
                 nass[k] = Mathf.Clamp(nass[k] * 1.15f, 0f, 1f) * stadt[k] * rand;
             }
@@ -269,7 +271,7 @@ public partial class Stadtansicht
                 {
                     var k = j * (nx + 1) + i;
                     ecken.Add(new Vector3((float)(rahmen.X0 + i * dx), boden[k] + hoehe, (float)(rahmen.Z0 + j * dz)));
-                    farben.Add(new Color(land[k], nass[k], 0));
+                    farben.Add(new Color(land[k], nass[k], dunst[k] * stadt[k]));
                 }
             for (var j = 0; j < nz; j++)
                 for (var i = 0; i < nx; i++)
@@ -317,9 +319,9 @@ public partial class Stadtansicht
     /// <summary>
     /// Wie gern Nebel an dieser Stelle liegt und die Höhe des Bodens (Wasser: des Spiegels). <c>Land</c>: Senken gegenüber dem Ring 20 m ringsum,
     /// auf der Wiese ein Grundwert 0,3. <c>Wasser</c>: 1 im Wasser und bis 3 m vor dem Ufer, bis 9 m auslaufend (wird danach weichgezeichnet).
-    /// <c>Stadt</c>: Faktor für beide, innerhalb der Mauer ein Viertel.
+    /// <c>Stadt</c>: innerhalb der Mauer ein Viertel. <c>Dunst</c>: eigene Maske für S5 vor dem Weichzeichnen des Wetternebels.
     /// </summary>
-    private (float Land, float Wasser, float Stadt) NebelNeigung(float x, float z, Vector2[][] mauern, Wasserform? wasser, out float hoehe)
+    private (float Land, float Wasser, float Stadt, float Dunst) NebelNeigung(float x, float z, Vector2[][] mauern, Wasserform? wasser, out float hoehe)
     {
         hoehe = BodenHoehe(x, z);
         var mittel = 0f;
@@ -328,13 +330,16 @@ public partial class Stadtansicht
             var w = k * Mathf.Pi / 4f;
             mittel += BodenHoehe(x + 20f * Mathf.Cos(w), z + 20f * Mathf.Sin(w));
         }
-        var senke = Mathf.Clamp((mittel / 8f - hoehe) / 1.2f, 0f, 1f);
+        var tieferAlsUmfeld = mittel / 8f - hoehe;
+        var senke = Mathf.Clamp(tieferAlsUmfeld / 1.2f, 0f, 1f);
         var land = Mathf.Max(0.3f, senke);
         var nass = 0f;
+        var dunst = 0f;
         if (wasser is not null)
         {
             if (wasser.Spiegel(x, z) is { } spiegel) hoehe = Mathf.Max(hoehe, (float)spiegel);
             var ufer = (float)wasser.Uferabstand(x, z, 20);
+            dunst = Dunstzeit.Ortsanteil(ufer, tieferAlsUmfeld);
             if (ufer < 20) nass = 1f - Mathf.SmoothStep(3f, 9f, ufer);
         }
         var p = new Vector2(x, z);
@@ -353,6 +358,6 @@ public partial class Stadtansicht
             var d = innen ? -abstand : abstand; // vor der Mauer positiv, in der Stadt negativ
             stadt = 1f - 0.75f * (1f - Mathf.SmoothStep(-30f, 6f, d));
         }
-        return (land, nass, stadt);
+        return (land, nass, stadt, dunst);
     }
 }

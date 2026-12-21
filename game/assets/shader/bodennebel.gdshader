@@ -1,6 +1,7 @@
 // Bodennebel (Stadtansicht.Bodennebel.cs): flache, weiche Nebelfetzen über Wasser, Wiesen und in Senken. Ein Netz knapp über dem Boden;
 // seine Eckenwerte sagen, wie gern hier Nebel liegt: COLOR.r an Land (Senke, Wiese; in der Stadt weniger), COLOR.g über und neben dem
 // Wasser (über breitem Wasser 1, an einem Bach nur etwa ein Drittel, zum Ufer hin über 20–30 m weich auslaufend).
+// COLOR.b hält den zusätzlichen Dämmerungsdunst auf Wasser, Ufersaum und feuchte Senken beschränkt.
 // Die Form kommt aus einem gefalteten Rauschen in Weltkoordinaten (die Oktaven gegeneinander gedreht, damit keine Gitterrichtung durchscheint),
 // das mit dem Wind zieht: Fetzen mit Lücken statt Bändern. „staerke_land“ und „staerke_wasser“ (0–1) sagen, wie viel davon liegt – beim
 // Auflösen steigt die Schwelle, die Fetzen schrumpfen von den Rändern her und reißen auf, statt gleichmäßig zu verblassen.
@@ -27,6 +28,7 @@ uniform float hof = 0.0;         // Lichthof um Laternen, Fackeln und Feuer (ech
 
 varying float v_land;
 varying float v_wasser;
+varying float v_dunst;
 varying vec3 v_welt;
 
 // Die Oktaven werden je um etwa 37° gedreht: Wertrauschen hat sonst eine Vorzugsrichtung entlang der Achsen.
@@ -49,6 +51,7 @@ float schichten4(vec2 p) {
 void vertex() {
 	v_land = COLOR.r;
 	v_wasser = COLOR.g;
+	v_dunst = COLOR.b;
 	v_welt = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -83,12 +86,12 @@ void fragment() {
 	vec4 sicht = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
 	float dahinter = (-sicht.z / sicht.w) - (-VERTEX.z);
 	float alpha = dichte * hoechst;
-    if (daemmerung > 0.0) {
-        float neigung = clamp(max(v_land * 2.5, v_wasser), 0.0, 1.0);
-        float band = schwaden(p - vec2(versatz * 37.0, versatz * 11.0), versatz, zeit);
-        alpha = max(alpha, neigung * daemmerung * (0.036 + band * 0.46));
-    }
-    alpha *= smoothstep(0.0, 1.5, dahinter);
+	if (daemmerung > 0.0 && v_dunst > 0.0) {
+		float ort = smoothstep(0.0, 1.0, v_dunst);
+		float dunst = schwaden(p + falte * 23.0, versatz, zeit);
+		alpha = max(alpha, ort * daemmerung * dunst * 0.22);
+	}
+	alpha *= smoothstep(0.0, 1.5, dahinter);
 
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); // das Netz hat keine Normalen; light() braucht keine, Godot rechnet aber mit ihr
 	ALBEDO = vec3(1.0);

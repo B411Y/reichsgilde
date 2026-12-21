@@ -4,7 +4,7 @@ Teil der Architektur-Doku (Übersicht: [ARCHITEKTUR.md](../ARCHITEKTUR.md)). Kam
 
 ## Darstellung: 2,5D aus echten 3D-Modellen
 
-**S5 · Morgen- und Abenddunst.** Stadtansicht.S5 legt die Bänder der Station 7 auf das geländefolgende Nebelnetz. Hoch nutzt zwei Rauschstufen, Ultra drei auf beiden Schichten. Dunstzeit folgt der jahreszeitlichen Bezugsstunde und dem Wetter. Der gewürfelte Nebel bleibt erhalten. Morgendunst Aus und eine Vorgabe von null unterdrücken auch die Bänder.
+**S5 · Morgen- und Abenddunst.** Das Nebelnetz speichert in COLOR.b den Ortsanteil aus Dunstzeit.Ortsanteil vor der Glättung des Wetternebels. Uferabstand und relative Geländehöhe begrenzen die Schwaden auf Gewässer, Ufer und feuchte Senken. Der Shader faltet und dreht das Gradientenrauschen von Station 7 mit zwei Stufen auf Hoch und drei auf Ultra. Dunstzeit.Anteil folgt der jahreszeitlichen Bezugsstunde, Wind und Niederschlag. Morgendunst Aus, eine Nebelvorgabe von null oder `--s5=aus` unterdrücken den Zusatz.
 
 Die Welt besteht aus 3D-Objekten, wirkt aber wie ein gezeichnetes 2,5D-Spiel. Das leisten vier Regeln:
 
