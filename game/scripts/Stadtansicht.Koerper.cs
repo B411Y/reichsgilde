@@ -98,7 +98,7 @@ public partial class Stadtansicht
         if (Stadtgewand(f))
         {
             kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, dauer, stand,
-                f.ProbeArt == 1, _kleiderVat.GetValueOrDefault(schluessel),KleiderKatalog.Wahl(f.Nummer,Streuung), barett);
+                FigurenLod.Gewand(f.ProbeArt)!, _kleiderVat.GetValueOrDefault(schluessel),KleiderKatalog.Wahl(f.Nummer,Streuung), barett);
             _kleiderVat[schluessel] = kleid.Vat;
             foreach (var teil in kleid.Teile)
             {
@@ -107,6 +107,8 @@ public partial class Stadtansicht
                 f.Teile.Add(teil);
             }
             fern = kleid.Vat.Instanz(f.Modell.GetParent<Node3D>(),kleid.Auswahl);
+            fern.CastShadow = f.Teile[0].CastShadow;
+            fern.MaterialOverlay = f.Teile[0].MaterialOverlay;
             f.Teile.Add(fern);
             if (f.Stoff == null)
             {
@@ -154,8 +156,19 @@ public partial class Stadtansicht
         if (f.GehtFrei) k.Phase = f.Phase / f.Dauer * k.Dauer;
         if (k.Kleid != null)
         {
-            if (k.Modell.Visible != frei || gebacken) k.Kleid.Feder.Reset();
-            if (gebacken) { k.Ganganteil = -1; return true; }
+            // Stand und Gang teilen sich die Uhr über beide Stufen hinweg (Phase aus dem Weg, Gangarten).
+            if (frei)
+            {
+                float ziel = f.KiKlip == "Gehen" ? 1 : 0;
+                k.Ganganteil = k.Ganganteil < 0 ? ziel : Mathf.MoveToward(k.Ganganteil, ziel, (float)sekunden / .23f);
+                if (gebacken || f.GewandFern)
+                {
+                    if (k.Modell.Visible) k.Kleid.Feder.Reset();
+                    k.Modell.Visible = k.Arbeit.Visible = false;
+                    return true;
+                }
+            }
+            if (k.Modell.Visible != frei) k.Kleid.Feder.Reset();
         }
         // Bei erster Anlage in der VAT können beide Kinder des verborgenen
         // Modells auf sichtbar stehen. Auch bei Rückkehr in einen Arbeitsclip
@@ -168,8 +181,6 @@ public partial class Stadtansicht
         if (!frei) { k.Ganganteil = -1; return false; }
         if (k.Kleid != null)
         {
-            float ziel = f.KiKlip == "Gehen" ? 1 : 0;
-            k.Ganganteil = k.Ganganteil < 0 ? ziel : Mathf.MoveToward(k.Ganganteil, ziel, (float)sekunden / .23f);
             k.Spieler.Seek(k.Phase, true);
             if (k.Ganganteil < 1)
             {

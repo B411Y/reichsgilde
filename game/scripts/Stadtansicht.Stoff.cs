@@ -79,8 +79,8 @@ public partial class Stadtansicht
             bool koerper = f.Koerper?.Modell.Visible == true;
             var stoff = f.Koerper?.Kleid?.Feder;
             // Beim Eilclip und den Seitenschritten der Kette folgt der Saum
-            // den Beinen direkt. Nachfedern kann hier einen Schuh freilegen.
-            var nah = f.Finger?.AnKette != true && (koerper ? stoff != null : !s.NurKleid) && f.Modell.IsInsideTree() && f.Modell.IsVisibleInTree()
+            // den Beinen direkt. Nachfedern kann hier einen Schuh freilegen. In der Fernfassung federt nichts.
+            var nah = !f.GewandFern && f.Finger?.AnKette != true && (koerper ? stoff != null : !s.NurKleid) && f.Modell.IsInsideTree() && f.Modell.IsVisibleInTree()
                 && (s.Innen || f.Finger is not { Stufe: not FigurStufe.Nah });
             if (stoff != null && (!koerper || !f.Modell.IsVisibleInTree()))
             {
