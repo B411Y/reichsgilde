@@ -89,7 +89,7 @@ void fragment() {
 	if (daemmerung > 0.0 && v_dunst > 0.0) {
 		float ort = smoothstep(0.0, 1.0, v_dunst);
 		float dunst = schwaden(p + falte * 23.0, versatz, zeit);
-		alpha = max(alpha, ort * daemmerung * dunst * 0.22);
+		alpha = max(alpha, ort * daemmerung * dunst * 0.30); // Nutzer 21.12.2026 (S5-2): kräftiger als 0,22
 	}
 	alpha *= smoothstep(0.0, 1.5, dahinter);
 
