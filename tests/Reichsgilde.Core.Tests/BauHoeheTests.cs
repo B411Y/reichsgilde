@@ -17,9 +17,40 @@ static class BauHoeheTests
             Pruefe.Gleich(10.3f, BauHoehe.Schnitt(0.86f, 10.3f));
             Pruefe.Gleich(10.3f, BauHoehe.Schnitt(1, 10.3f));
         });
-        yield return ("Gerüst erscheint am fertigen Dach und weicht vor dem Einzug von oben nach unten", () =>
+        yield return ("Bürgerhaus trägt ab Fundament eine Gerüstlage, ab Obergeschoss zwei und am Dach drei", () =>
         {
-            Pruefe.Gleich(0f, BauHoehe.GeruestRest(0.85f));
+            const float giebel = 9.1694355f;
+            var lagen = BauHoehe.Geruestlagen("gebaeude/neubau/wohnhaus_mensch_s2_g1", giebel);
+            float Stand(float p) => BauHoehe.GeruestHoehe(p, giebel, lagen);
+            int FertigeLagen(float p) => lagen.Count(h => h <= Stand(p));
+            Pruefe.Gleich(3, lagen.Length);
+            Pruefe.Gleich(2.75f, Stand(0));
+            Pruefe.Gleich(1, FertigeLagen(0.237f));
+            Pruefe.Gleich(true, Stand(0.25f) > lagen[0] && Stand(0.25f) < lagen[1]);
+            Pruefe.Gleich(5.35f, Stand(0.28f));
+            Pruefe.Gleich(2, FertigeLagen(0.489f));
+            Pruefe.Gleich(true, Stand(0.50f) > lagen[1] && Stand(0.50f) < lagen[2]);
+            Pruefe.Gleich(3, FertigeLagen(0.53f));
+            Pruefe.Gleich(3, FertigeLagen(0.90f));
+            Pruefe.Gleich(1, FertigeLagen(0.95f));
+            Pruefe.Gleich(0f, Stand(1));
+            Pruefe.Gleich(1, FertigeLagen(0)); // Rücksprung wie beim Laden
+        });
+        yield return ("Gerüst folgt dem Hausmodell, ohne Geschosse gelten feste Lagen", () =>
+        {
+            Pruefe.Gleich(2.5f, BauHoehe.Geruestlagen("wohnhaus_halbling_s4_g1", 10)[0]);
+            Pruefe.Gleich(3.15f, BauHoehe.Geruestlagen("wohnhaus_mensch_s4_g1", 10)[0]);
+            Pruefe.Gleich(3.6f, BauHoehe.Geruestlagen("gebaeude/schmied", 10)[0]);
+            var lagen = BauHoehe.Geruestlagen("halle", 12);
+            Pruefe.Gleich(4, lagen.Length);
+            Pruefe.Gleich(2.75f, BauHoehe.GeruestHoehe(0, 12, lagen));
+            Pruefe.Gleich(5.50f, BauHoehe.GeruestHoehe(0.30f, 12, lagen));
+            Pruefe.Gleich(8.25f, BauHoehe.GeruestHoehe(0.50f, 12, lagen));
+            Pruefe.Gleich(1, BauHoehe.Geruestlagen("huette", 3).Length);
+        });
+        yield return ("Das vollständige Gerüst weicht vor dem Einzug von oben nach unten", () =>
+        {
+            Pruefe.Gleich(1f, BauHoehe.GeruestRest(0.85f));
             Pruefe.Gleich(1f, BauHoehe.GeruestRest(0.86f));
             Pruefe.Gleich(1f, BauHoehe.GeruestRest(0.90f));
             var vorher = 1f;

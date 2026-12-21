@@ -10,8 +10,53 @@ public partial class Stadtansicht
 
     private sealed record GeruestHolz(MeshInstance3D Teil, float Oberkante, Vector3 Mass, bool Pfosten);
 
+    // Eine Lage aus dem Sculta-Seitenteil wiederholen. Die fünf durchgehenden
+    // Pfosten bleiben je Seite einmal erhalten. Das Geländer endet am Geschoss.
+    private List<GeruestHolz> GeruestBauen(Node3D geruest, float x, float z, float[] lagen)
+    {
+        var hoelzer = new List<GeruestHolz>();
+        var vorlage = Modell("requisiten/s2_geruest")!.Instantiate<Node3D>();
+        var holz = Stoff(new Color(0.46f, 0.30f, 0.16f));
+        var teile = vorlage.GetChildren().OfType<MeshInstance3D>().ToDictionary(t => t.Name.ToString());
+        float Oberkante(MeshInstance3D teil) => (teil.Transform * teil.GetAabb()).End.Y;
+        var handlauf = Oberkante(teile["b8"]);
+        for (int i = 0; i < 4; i++)
+        {
+            var seite = new Node3D();
+            geruest.AddChild(seite);
+            seite.Rotation = new Vector3(0, i * Mathf.Pi / 2, 0);
+            seite.Position = seite.Basis.Z * (i % 2 == 0 ? z : x) * 0.5f;
+            seite.Scale = new Vector3((i % 2 == 0 ? x : z) / 8, 1, 1);
+
+            void Einsetzen(string name, float unten, float faktor, bool pfosten = false)
+            {
+                var quelle = teile[name];
+                var lage = new Transform3D(Basis.FromScale(new Vector3(1, faktor, 1)), Vector3.Up * unten);
+                var balken = new MeshInstance3D
+                {
+                    Mesh = quelle.Mesh, Transform = lage * quelle.Transform, MaterialOverride = holz
+                };
+                seite.AddChild(balken);
+                hoelzer.Add(new(balken, Oberkante(balken), balken.Scale, pfosten));
+            }
+
+            for (int p = 0; p < 5; p++)
+                Einsetzen($"b{p}", 0, lagen[^1] / Oberkante(teile[$"b{p}"]), true);
+            float unten = 0;
+            foreach (float oben in lagen)
+            {
+                // Querbalken, Bohlenpaar, Handlauf und beide Schrägstreben der ersten Lage.
+                foreach (var name in new[] { "b5", "b6", "b7", "b8", "b21", "b25" })
+                    Einsetzen(name, unten, (oben - unten) / handlauf);
+                unten = oben;
+            }
+        }
+        vorlage.Free();
+        return hoelzer;
+    }
+
     private sealed class Rohbau(Node3D haus, Node3D geruest, Node3D deck, Node3D staub,
-        float hoehe, List<ShaderMaterial> stoffe, List<GeruestHolz> hoelzer, ShaderMaterial wolke)
+        float hoehe, float[] lagen, List<ShaderMaterial> stoffe, List<GeruestHolz> hoelzer, ShaderMaterial wolke)
     {
         private float _zuletzt = -1;
         private float _letzteDaemmerung = -1;
@@ -26,16 +71,17 @@ public partial class Stadtansicht
             _zuletzt = anteil;
             var h = BauHoehe.Schnitt(anteil, hoehe);
             var rest = BauHoehe.GeruestRest(anteil);
-            geruest.Visible = rest > 0;
+            var geruestHoehe = BauHoehe.GeruestHoehe(anteil, hoehe, lagen);
+            geruest.Visible = geruestHoehe > 0;
             if (geruest.Visible)
             {
                 // Die Sculta-Pfosten stehen auf y=0. Bretter und Streben als Ganzes abnehmen.
                 foreach (var holz in hoelzer)
                 {
                     if (holz.Pfosten)
-                        holz.Teil.Scale = holz.Mass with { Y = holz.Mass.Y * rest };
+                        holz.Teil.Scale = holz.Mass with { Y = holz.Mass.Y * geruestHoehe / lagen[^1] };
                     else
-                        holz.Teil.Visible = holz.Oberkante <= rest;
+                        holz.Teil.Visible = holz.Oberkante <= geruestHoehe + 0.001f;
                 }
             }
             deck.Visible = anteil < BauHoehe.DachFertig;
@@ -44,7 +90,7 @@ public partial class Stadtansicht
             // Am fertigen Dach verzieht sich der innere Staub. Außen folgt er dem Abbau.
             float frei = Mathf.SmoothStep(BauHoehe.DachFertig, 0.90f, anteil);
             wolke.SetShaderParameter("dichte", new Vector2(1 - frei, (1 - 0.35f * frei) * Mathf.SmoothStep(0, 0.25f, 1 - frei + rest)));
-            staub.Position = staub.Position with { Y = Mathf.Lerp(h, hoehe * 0.84f * rest, frei) };
+            staub.Position = staub.Position with { Y = Mathf.Lerp(h, geruestHoehe, frei) };
             foreach (var stoff in stoffe)
                 stoff.SetShaderParameter("bauhoehe", haus.GlobalPosition.Y + (deck.Visible ? h : hoehe + 1));
         }
@@ -100,23 +146,9 @@ public partial class Stadtansicht
         var x = box.Size.X + 0.45f;
         var z = box.Size.Z + 0.45f;
         var geruest = new Node3D { Position = mitte };
-        var hoelzer = new List<GeruestHolz>();
         ort.AddChild(geruest);
-        for (int i = 0; i < 4; i++)
-        {
-            var seite = Modell("requisiten/s2_geruest")!.Instantiate<Node3D>();
-            geruest.AddChild(seite);
-            seite.Rotation = new Vector3(0, i * Mathf.Pi / 2, 0);
-            seite.Position = seite.Basis.Z * (i % 2 == 0 ? z : x) * 0.5f;
-            seite.Scale = new Vector3((i % 2 == 0 ? x : z) / 8, h * 0.105f, 1);
-            foreach (var balken in seite.GetChildren().OfType<MeshInstance3D>())
-            {
-                balken.MaterialOverride = Stoff(new Color(0.46f, 0.30f, 0.16f));
-                var grenzen = balken.Transform * balken.GetAabb();
-                // Das Sculta-Seitenteil ist 8 m hoch, der Handlauf ragt leicht darüber.
-                hoelzer.Add(new(balken, Math.Min(1, grenzen.End.Y / 8), balken.Scale, grenzen.Size.Y > 7.9f));
-            }
-        }
+        var lagen = BauHoehe.Geruestlagen(datei, h);
+        var hoelzer = GeruestBauen(geruest, x, z, lagen);
         var deck = Modell("requisiten/s2_deck")!.Instantiate<Node3D>();
         ort.AddChild(deck);
         deck.Position = mitte;
@@ -149,7 +181,7 @@ public partial class Stadtansicht
                 teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
             }
         }
-        return new Rohbau(ort, geruest, deck, staub, h, stoffe, hoelzer, wolke);
+        return new Rohbau(ort, geruest, deck, staub, h, lagen, stoffe, hoelzer, wolke);
     }
 
     // Vergleich am Blickpunkt ohne Eingriff in die Simulation.

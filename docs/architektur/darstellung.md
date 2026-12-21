@@ -4,7 +4,7 @@ Teil der Architektur-Doku (Übersicht: [ARCHITEKTUR.md](../ARCHITEKTUR.md)). Kam
 
 ## Darstellung: 2,5D aus echten 3D-Modellen
 
-**S2 · Wachsende Neubauten.** Stadtansicht.S2 zeigt ab Hoch das Zielmodell. BauHoehe führt die geschlossene Schnittfläche nach Spielminuten. Über der Fläche ziehen sieben Staubwolken, am Rand liegen acht (Ultra 11 und 16). Die Dämmerung der Stadt tönt den Staub. Bei 86 % steht das Dach und das Sculta-Gerüst wird sichtbar. Ab 90 % verschwinden Bretter und Streben von oben nach unten, die Pfosten werden kürzer. Der äußere Staub folgt dem Abbau bis zum Einzug. Abriss und Sanierung bleiben unverändert.
+**S2 · Wachsende Neubauten.** Stadtansicht.S2 zeigt ab Hoch das Zielmodell. BauHoehe führt die geschlossene Schnittfläche nach Spielminuten. Über der Fläche ziehen sieben Staubwolken, am Rand liegen acht (Ultra 11 und 16). Die Dämmerung der Stadt tönt den Staub. Die erste Sculta-Gerüstlage steht am Fundament. Sobald der Schnitt den nächsten Geschossboden erreicht, wachsen die Pfosten und die Hölzer kommen von unten nach oben dazu. BauHoehe übernimmt die Geschosshöhen aus den Modellskripten für Wohnhäuser und Werkstätten. Ohne Geschosse gilt ein Abstand von 2,75 m. Die letzte Lage endet bei 84 % der Modellhöhe. Bei 86 % der Bauzeit steht das Dach. Ab 90 % verschwinden Bretter und Streben von oben nach unten, die Pfosten werden kürzer. Der äußere Staub folgt dem Abbau bis zum Einzug. Abriss und Sanierung bleiben unverändert.
 
 Die Welt besteht aus 3D-Objekten, wirkt aber wie ein gezeichnetes 2,5D-Spiel. Das leisten vier Regeln:
 
