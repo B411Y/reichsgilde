@@ -5,11 +5,11 @@
   2048
  ],
  "hautbezug_oklab": [
-  0.7775,
-  0.027,
-  0.0446
+  0.7887,
+  0.0371,
+  0.0585
  ],
- "hautbezug_srgb": "#d1af96",
+ "hautbezug_srgb": "#ddb08f",
  "bezug_texel": 3321,
  "maske_mittel_belegt": 0.998,
  "ausgenommen_prozent_belegt": {
