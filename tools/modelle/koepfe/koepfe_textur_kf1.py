@@ -215,7 +215,8 @@ class Kopf:
     # -- Bausteine
     def ausgleich(self, hinten=1.0, hals=0.0, seiten=None, fein=0.8, sigma=22, hell=0.955, satt=1.06, ziel=None):
         """Ersetzt außerhalb des Gesichts die tiefen Frequenzen durch den Hautton.
-        hinten/hals: Stärke an Hinterkopf mit Scheitel bzw. am vorderen Hals; fein: Anteil der feinen Zeichnung, der bleibt."""
+        hinten/hals: Stärke an Hinterkopf mit Scheitel bzw. am vorderen Hals; fein: Anteil der feinen Zeichnung, der bleibt.
+        Der Hautton ist der Hautbezug, verschoben wie das Gesicht bis hierher (ton() vor ausgleich() wirkt also mit)."""
         x, y, z = self.P[..., 0], self.P[..., 1], self.P[..., 2]
         kinn = self.zone('kinn')[1]
         w_hinten = np.maximum(1 - stufe(0.10, 0.62, z), stufe(0.80, 1.12, y))
@@ -223,7 +224,7 @@ class Kopf:
         w = np.clip(np.maximum(w_hinten * hinten, w_hals * hals), 0, 1)
         if seiten is not None:  # Wangen- und Schläfenseiten teilweise mitnehmen
             w = np.maximum(w, seiten * stufe(0.45, 0.75, np.abs(x)) * (1 - stufe(0.55, 0.9, z)))
-        zt = self.bezug * np.array([hell, satt, satt], np.float32) if ziel is None else np.asarray(ziel, np.float32)
+        zt = (self.bezug_neu().astype(np.float32) if ziel is None else np.asarray(ziel, np.float32)) * np.array([hell, satt, satt], np.float32)
         low = self.tief(sigma)
         self.lab = self.lab + w[..., None] * ((zt - low) + (fein - 1.0) * (self.lab - low))
         return w
@@ -252,13 +253,13 @@ class Kopf:
         g = self.gesicht()
         st = (g * gesicht + (1 - g) * rest) * self.haut
         # Höhlungen dunkler und etwas wärmer, Kanten heller (ganz weich)
-        k = np.clip(self.C / 0.035, -1, 1)
+        k = np.clip(self.C / 0.035, -0.4, 1)
         self.lab[..., 0] -= st * hoehlung * 0.030 * k * (1 + 1.2 * (1 - g))
         self.lab[..., 1] += st * hoehlung * 0.004 * np.clip(k, 0, 1)
         # Pinselflächen: Helligkeit und Farbe unabhängig voneinander
         p1, p2, p3 = (self.rausch.pinsel(self.P) for _ in range(3))
         gross = self.rausch.feld(self.P, 0.75)
-        self.lab[..., 0] += (1 - g) * rest * self.haut * pinsel * (0.040 * p1 + 0.045 * gross)
+        self.lab[..., 0] += (1 - g) * rest * self.haut * pinsel * (0.028 * p1 + 0.030 * gross)
         self.lab[..., 1] += (1 - g) * rest * self.haut * pinsel * (0.008 * p3 + 0.006 * gross)
         self.lab[..., 0] += st * pinsel * 0.014 * p1
         self.lab[..., 1] += st * pinsel * 0.0035 * p2
@@ -376,7 +377,7 @@ def streifen(k, **kw):
 
 
 def r_e_w1(k):
-    streifen(k, hals=0.8)
+    streifen(k, hals=1.0)
     k.ohren()
 
 
@@ -408,12 +409,12 @@ def r_e_m3(k):
 
 
 def r_e_w2(k):
-    streifen(k)
+    streifen(k, hals=1.0)
     k.ohren()
 
 
 def r_e_w3(k):
-    streifen(k)
+    streifen(k, hals=1.0)
     k.ohren()
 
 
@@ -431,13 +432,13 @@ def r_h_w2(k):
 
 
 def r_m_m3(k):
-    k.ton(hell=0.955, satt=1.22, da=0.003)  # weniger blass
+    k.ton(hell=0.97, satt=1.12, da=0.002)  # weniger blass; bleibt im Spiel sichtbar (Hautbezug unverändert)
     k.ausgleich(hinten=0.6, hals=0.5, fein=0.9)
     k.malen(gesicht=1.0, rest=0.7, hoehlung=1.3, zeichnung=0.45)
 
 
 def r_m_m1(k):
-    k.ton(hell=1.0, satt=0.80, da=-0.002)  # weniger orange
+    k.ton(hell=1.0, satt=0.88, da=-0.001)  # weniger orange; bleibt im Spiel sichtbar (Hautbezug unverändert)
     k.ausgleich(hinten=0.5, hals=0.6, fein=0.9)
 
 
@@ -481,7 +482,8 @@ def r_ork_m2(k):
 def r_ork_m1(k):
     n = k.zone('nase')
     k.fleck((n[0], n[1] + 0.05, n[2] - 0.05), 0.42, 1.0, nur_farbe=True, sigma=30)
-    k.fleck((n[0], n[1] + 0.02, n[2]), 0.30, 0.8, nur_farbe=True, sigma=24)  # Nase grün statt braun-orange
+    k.fleck((n[0], n[1] + 0.02, n[2]), 0.30, 1.0, nur_farbe=True, sigma=24)
+    k.fleck((n[0], n[1], n[2] + 0.05), 0.22, 1.0, nur_farbe=True, sigma=16)  # Nase grün statt braun-orange
     k.ohren(teil='ohr')
 
 

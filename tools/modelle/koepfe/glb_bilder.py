@@ -1,4 +1,4 @@
-"""GLB lesen und Bilder darin austauschen, ohne Blender.
+"""GLB lesen, Bilder darin austauschen und einzelne Zugriffe (Lage, Normalen, Gewichte) zurückschreiben, ohne Blender.
 
 Zweck: Texturkorrekturen an Köpfen, bei denen Netz, Formschlüssel, UVs und Gelenke
 bitgleich bleiben müssen. Es werden nur die Bytes einzelner eingebetteter Bilder ersetzt;
@@ -26,7 +26,7 @@ class Glb:
     def sicht(self, i):
         v = self.j['bufferViews'][i]
         o = v.get('byteOffset', 0)
-        return self.bin[o:o + v['byteLength']]
+        return bytes(self.bin[o:o + v['byteLength']])
 
     def zugriff(self, i):
         a = self.j['accessors'][i]
@@ -39,6 +39,26 @@ class Glb:
             roh = np.frombuffer(self.bin, np.uint8, schritt * a['count'], o).reshape(a['count'], schritt)
             return roh[:, :t.itemsize * n].copy().view(t).reshape(a['count'], n)
         return np.frombuffer(self.bin, t, a['count'] * n, o).reshape(a['count'], n)
+
+    def zugriff_schreiben(self, i, werte):
+        """Schreibt Werte in einen Zugriff zurück (gleiche Anzahl und Art) und führt min/max nach."""
+        a = self.j['accessors'][i]
+        v = self.j['bufferViews'][a['bufferView']]
+        n = _ANZ[a['type']]
+        t = np.dtype(_TYP[a['componentType']])
+        werte = np.ascontiguousarray(np.asarray(werte).reshape(a['count'], n).astype(t))
+        o = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        schritt = v.get('byteStride', 0)
+        if not isinstance(self.bin, bytearray):
+            self.bin = bytearray(self.bin)
+        if schritt and schritt != t.itemsize * n:
+            for z in range(a['count']):
+                self.bin[o + z * schritt:o + z * schritt + t.itemsize * n] = werte[z].tobytes()
+        else:
+            self.bin[o:o + werte.nbytes] = werte.tobytes()
+        if 'min' in a:
+            a['min'] = [float(x) for x in werte.min(0)]
+            a['max'] = [float(x) for x in werte.max(0)]
 
     def bild_index(self, teil):
         """Index des ersten Bildes, dessen Name teil enthält."""
