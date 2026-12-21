@@ -67,6 +67,10 @@ public partial class Stadtansicht
         BueschelBereich(bau.Umfeld);
     }
 
+    // Nur für Aufnahmen: Zeitraffer des Staubs, wenn der Bau im Film in Sekunden statt Tagen wächst.
+    private static float _staubZeit = 1;
+    public void S2Zeitraffer(float faktor) => _staubZeit = Math.Max(faktor, 0.1f);
+
     private sealed class Staubstoss(Node3D knoten, MeshInstance3D netz)
     {
         private int _runde = int.MinValue;
@@ -103,10 +107,9 @@ public partial class Stadtansicht
             if (anteil < _zuletzt || Math.Abs(anteil - _zuletzt) > 0.04f || (arbeitszeit && !arbeit.Visible))
                 foreach (var stoss in stoesse) stoss.NeuBeginnen();
             BauSetzen(anteil, daemmerung);
-            wolke.SetShaderParameter("arbeit", arbeitszeit ? 1f : 0f);
             arbeit.Visible = arbeitszeit && anteil < 1;
             if (!arbeit.Visible) return;
-            double sekunden = Time.GetTicksMsec() / 1000.0;
+            double sekunden = Time.GetTicksMsec() / 1000.0 * _staubZeit;
             for (int i = 0; i < stoesse.Length; i++)
                 stoesse[i].Setzen(BauStaub.Bahn(nummer, i, stoesse.Length, sekunden, mass.X, mass.Y), staub.Position.Y);
         }
@@ -139,10 +142,13 @@ public partial class Stadtansicht
             // Das flachgedrückte Dach und die Deckoberseite lagen exakt aufeinander.
             // Ein kleiner Abstand verhindert flimmernde Streifen zwischen den Wolken.
             deck.Position = deck.Position with { Y = Math.Min(h, hoehe * 0.56f) + 0.015f };
-            // Wolken blenden unter der Deckfläche aus; sonst stanzt sie runde Kanten in die Kugeln.
-            wolke.SetShaderParameter("decke", deck.Visible ? deck.GlobalPosition.Y : -1000f);
             staub.Visible = anteil < 1;
-            // Am fertigen Dach verzieht sich der innere Staub. Außen folgt er dem Abbau.
+            // Die Wolken blenden am Gelände und über der Grundfläche unter der Schnittfläche weich aus.
+            wolke.SetShaderParameter("grund", haus.GlobalPosition.Y);
+            wolke.SetShaderParameter("decke", deck.Visible ? deck.GlobalPosition.Y : -1000f);
+            wolke.SetShaderParameter("flaeche", new Vector4(Mitte.X, Mitte.Y, Halb.X, Halb.Y));
+            wolke.SetShaderParameter("drehung", Drehung);
+            // Am fertigen Dach verzieht sich der Staub. Neue Wolken entstehen an der Schnitthöhe.
             float frei = Mathf.SmoothStep(BauHoehe.DachFertig, 0.90f, anteil);
             wolke.SetShaderParameter("dichte", new Vector2(1 - frei, (1 - 0.35f * frei) * Mathf.SmoothStep(0, 0.25f, 1 - frei + rest)));
             staub.Position = staub.Position with { Y = Mathf.Lerp(h, geruestHoehe, frei) };
@@ -216,32 +222,17 @@ public partial class Stadtansicht
         bool ultra = Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra;
         var arbeit = new Node3D { Name = "Arbeitsstaub", Position = mitte };
         ort.AddChild(arbeit);
-        var stoesse = new Staubstoss[ultra ? 12 : 9];
-        // Dichte Staubdecke aus großen Wolken (Runde 3) über dem Schnitt, dazu die ziehenden Arbeitswolken.
-        int rand = ultra ? 16 : 8, innen = ultra ? 11 : 7;
-        for (int i = 0; i < rand + innen + stoesse.Length; i++)
+        // Viele kleine Wolken entstehen laufend oben an der Bauhöhe und bleiben dort (BauStaub.Bahn).
+        var stoesse = new Staubstoss[ultra ? BauStaub.PlaetzeUltra : BauStaub.PlaetzeHoch];
+        for (int i = 0; i < stoesse.Length; i++)
         {
             var knaeuel = Modell("requisiten/s2_staub")!.Instantiate<Node3D>();
             var teil = knaeuel.GetChildren().OfType<MeshInstance3D>().Single();
             teil.MaterialOverride = wolke;
             teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-            if (i >= rand + innen)
-            {
-                arbeit.AddChild(knaeuel);
-                stoesse[i - rand - innen] = new Staubstoss(knaeuel, teil);
-                continue;
-            }
-
-            staub.AddChild(knaeuel);
-            bool zieht = i >= rand;
-            int j = i - rand;
-            float winkel = (zieht ? j * 2.4f : Mathf.Tau * i / rand) + nummer * 0.73f;
-            float radius = zieht ? 0.32f * Mathf.Sqrt((j + 0.5f) / innen) : 0.47f;
-            // Die Kugeln liegen über der Deckfläche; ihr unteres Stück blendet der Shader weich aus.
-            knaeuel.Position = new Vector3(x * radius * Mathf.Cos(winkel), zieht ? 0.9f : 0.5f, z * radius * Mathf.Sin(winkel));
-            knaeuel.Scale = zieht ? new Vector3(x * 0.31f, 1.24f, z * 0.27f) : new Vector3(1.7f, 0.83f, 1.7f);
-            teil.SetInstanceShaderParameter("wandernd", zieht);
-            teil.ExtraCullMargin = 1.2f;
+            teil.ExtraCullMargin = 1.0f;
+            arbeit.AddChild(knaeuel);
+            stoesse[i] = new Staubstoss(knaeuel, teil);
         }
         var bau = new Rohbau(ort, geruest, deck, staub, h, lagen, stoffe, hoelzer, wolke, nummer, new Vector2(x, z), arbeit, stoesse);
         _rohbauFlaechen.Add(bau);
