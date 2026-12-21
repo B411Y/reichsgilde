@@ -1,5 +1,6 @@
 using Godot;
 using Reichsgilde.Core;
+using Reichsgilde.Core.Gauner;
 using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
@@ -48,6 +49,8 @@ public partial class Stadtansicht
         public (Begleitschutzbild.Dienst, Volk, string, string) GeleitSchluessel { get; set; }
         /// <summary>Wie viele Ladungsknoten gerade sichtbar sind (-1 = noch nie gesetzt); geschaltet wird nur beim Wechsel.</summary>
         public int GezeigteLadung { get; set; } = -1;
+        /// <summary>Überfallbild (<see cref="Raubbild"/>): so viele Sorten hält das Bild nach dem Raub stadtauswärts noch bis hinter die Mauer (0 = keine, es gilt der Kern).</summary>
+        public int RaubGehalten { get; set; }
         /// <summary>Versetzt die Bilder, in denen Karren animiert werden, damit nicht alle im selben Bild dran sind.</summary>
         public int Versatz { get; init; }
         /// <summary>Der Fuhrmann am Karren (Zieher, Kutscher), eine Passantenfigur mit Skelett; null, wenn das Figurenmodell oder der Kern fehlt.</summary>
@@ -368,7 +371,7 @@ public partial class Stadtansicht
             ansicht.StuetzeSichtbar = !rollt; // der Handkarren steht auf seinen Stützbeinen, solange er nicht rollt
             stuetze.Visible = !rollt;
         }
-        var beladen = karren.Ladung.Values.Any(l => l > 0);
+        var beladen = ansicht.RaubGehalten > 0 || karren.Ladung.Values.Any(l => l > 0); // nach einem Raub stadtauswärts bis hinter die Mauer noch beladen (Raubbild)
         var imBild = _raum is null && KarrenImBild(ansicht.Wurzel);
         ZugtiereBewegen(ansicht, rollt, beladen, geschwindigkeit, delta, imBild);
         KarrenFuhrmannBewegen(ansicht, faehrt, rollt, geschwindigkeit, delta);
@@ -516,7 +519,14 @@ public partial class Stadtansicht
 
         KarrenPoseSetzen(gezeigt, ziel, blick, neu || ausSonder || zug.Etappe == Etappe.Hof, imBild, delta);
         KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
-        KarrenLadungZeigen(karren, gezeigt);
+        // Überfallbild (Raubbild.cs): stadtauswärts geraubte Ladung bleibt bis hinter die Mauer zu sehen
+        var kernSorten = Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
+        var stadtauswaerts = karren.Zustand == KarrenZustand.ZumBetrieb && !ansicht.Betrieb.InDerStadt;
+        var drinnen = stadtauswaerts && InDerStadt(knoten.Position);
+        var raub = gezeigt.RaubGehalten == 0 && gezeigt.GezeigteLadung > 0 && kernSorten == 0 && drinnen && RaubGemeldet(karren);
+        var (zeigen, halten) = Raubbild.Schritt(gezeigt.RaubGehalten, gezeigt.GezeigteLadung, kernSorten, raub, stadtauswaerts, drinnen, neu);
+        gezeigt.RaubGehalten = halten;
+        KarrenLadungZeigen(zeigen, gezeigt);
 
         KarrenAnimieren(karren, gezeigt, gezeigt.Geschwindigkeit, delta);
     }
@@ -579,7 +589,22 @@ public partial class Stadtansicht
     /// <summary>Ladung nach der Zahl der geladenen Sorten, Plane darüber (nur beim Wechsel schalten).</summary>
     private static void KarrenLadungZeigen(Karren karren, KarrenAnsicht gezeigt)
     {
-        var sorten = Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
+        gezeigt.RaubGehalten = 0; // Sonderfahrt: es gilt der Kern
+        KarrenLadungZeigen(Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length), gezeigt);
+    }
+
+    /// <summary>Hat der Kern in den letzten Minuten einen gelungenen Überfall auf diesen Karren eingetragen (Landstraße oder bestellter Hinterhalt)?</summary>
+    private bool RaubGemeldet(Karren karren)
+    {
+        if (_wirtschaft is not { } w) return false;
+        var jetzt = w.Uhr.VergangeneMinuten;
+        return w.Gauner.Vorfaelle.Zwischen(jetzt - 2, jetzt + 1)
+            .Any(v => v.Art == Vorfallart.Ueberfall && v.Erfolg && v.Karren == karren.Name && v.Betrieb == karren.Heimat.Name);
+    }
+
+    /// <summary>So viele Ladungsknoten zeigen, Plane darüber (nur beim Wechsel schalten).</summary>
+    private static void KarrenLadungZeigen(int sorten, KarrenAnsicht gezeigt)
+    {
         if (sorten != gezeigt.GezeigteLadung)
         {
             gezeigt.GezeigteLadung = sorten;
