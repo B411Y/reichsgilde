@@ -12,8 +12,7 @@ namespace Reichsgilde;
 /// <see cref="Stadtwirtschaft.Ausfuehren"/>. Die Antwort (ausgeführt oder abgelehnt mit Grund)
 /// geht über <see cref="Gemeldet"/> ins Protokoll. Genau so wird es später im Multiplayer laufen.
 ///
-/// Die Zahlen neben den Auswahlen (Gulden je Arbeitsminute, Jahresertrag, Fahrtkosten) kommen
-/// aus <see cref="Kalkulation"/> – dieselben Rechnungen, nach denen die KI-Rivalen entscheiden.
+/// Arbeitsgewinn und Jahresertrag kommen aus Kalkulation, das Risiko der Fahrt aus Geleitrechnung.
 ///
 /// Aufbau: Die Bedienelemente werden im Code erzeugt. Zeilen, deren Zahl sich ändern kann
 /// (Personal, Karren), werden neu gebaut, sobald sich ihr „Bauplan" ändert – sonst nur beschriftet.
@@ -89,7 +88,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
 
     // Zeilen, die beim Neubau ersetzt werden
     private readonly List<(string Kraft, Label Anzahl, Label Info, Button Minus, Button Plus)> _personalZeilen = new();
-    private readonly List<(OptionButton? Eskorte, CheckBox? Nachts, Label Info, Button Verkaufen)> _karrenZeilen = new();
+    private readonly List<(Geleitwahl? Eskorte, CheckBox? Nachts, Label Info, Button Verkaufen)> _karrenZeilen = new();
 
     /// <summary>Ergebnis eines Befehls (Erfolg oder Ablehnung) – für das Protokoll.</summary>
     public event Action<string>? Gemeldet;
@@ -427,7 +426,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
     /// <summary>Der Abschnitt „Karren“: Zeilen beschriften, Eskorte und Nachtfahrt angleichen, Kaufen und Handel sperren.</summary>
     private void KarrenAktualisieren(Betrieb b, Stadtwirtschaft w)
     {
-        var waehrung = w.Daten.Allgemein.Waehrung;
         // Karren – Wache und Geldleihe haben nichts zu fahren (der Dieb schon: Beute aus Einbrüchen).
         var ohneKarren = w.Wache.IstWachbetrieb(b) || w.Bank.IstBankbetrieb(b);
         _karrenKopf.Visible = _karren.Visible = _karrenKauf.Visible = !ohneKarren || b.Karren.Count > 0;
@@ -437,30 +435,8 @@ public partial class BetriebsVerwaltung : VBoxContainer
             var karren = b.Karren[i];
             if (eskorte is not null && nachts is not null)
             {
-                var namen = w.Daten.Logistik.Eskorten.Keys.ToList();
-                var wert = Kalkulation.Ladungswert(w, karren);
-                for (var e = 0; e < namen.Count; e++)
-                {
-                    // Die Stadtwache gibt Geleit nur, solange ein Haus ein Wachhaus mit Leuten führt.
-                    var frei = w.Wache.EskorteVerfuegbar(namen[e]);
-                    eskorte.SetItemDisabled(e, !frei);
-                    if (frei)
-                    {
-                        var preis = w.Daten.Logistik.Eskorten[namen[e]].KostenJeFahrt;
-                        var gesamt = Kalkulation.ErwarteteFahrtkosten(w, namen[e], wert);
-                        var verlust = gesamt > preis ? gesamt - preis : 0;
-                        eskorte.SetItemText(e, $"{namen[e]} · ≈ {Zahlenformat.Ganz(gesamt)} {waehrung}/Fahrt");
-                        eskorte.SetItemTooltip(e, $"Preis der Eskorte {Zahlenformat.Ganz(preis)} + erwarteter Verlust durch Überfälle {Zahlenformat.Ganz(verlust)} = ≈ {Zahlenformat.Ganz(gesamt)} {waehrung} je beladener Fahrt. Die kleinste Zahl ist die günstigste Wahl.");
-                    }
-                    else
-                    {
-                        eskorte.SetItemText(e, $"{namen[e]} · nur mit einem Wachhaus in der Stadt");
-                        eskorte.SetItemTooltip(e, "Die Stadtwache gibt Geleit nur, solange ein Haus ein Wachhaus mit Leuten führt.");
-                    }
-                }
-                eskorte.Select(namen.IndexOf(karren.Eskorte));
-                var gewaehlt = namen.IndexOf(karren.Eskorte);
-                if (gewaehlt >= 0) eskorte.TooltipText = eskorte.GetItemTooltip(gewaehlt);
+                var ladung = Geleitladung.Betriebsfahrt(w, karren);
+                eskorte.Anzeigen(w, Geleitvorschau.Lesen(w, b.Konto, ladung), karren.Eskorte);
                 nachts.SetPressedNoSignal(karren.NachtsFahren);
             }
             info.Text = karren.ZustandText(_simulation.Zeit);
@@ -835,25 +811,23 @@ public partial class BetriebsVerwaltung : VBoxContainer
 
             // Knoten nur anlegen, wenn sie auch in den Baum kommen: Godot gibt Knoten außerhalb
             // des Baums nie von selbst frei (Speicherleck beim Beenden).
-            OptionButton? eskorte = null;
+            Geleitwahl? eskorte = null;
             CheckBox? nachts = null;
             if (b.Ort == Arbeitsort.Umland)
             {
-                eskorte = new OptionButton { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                var wahl = Zeile(spalte);
+                FensterStil.Text(wahl, "Eskorte", "TafelText");
+                eskorte = new Geleitwahl(wahl, spalte, w, stufe => Befehlen(new EskorteWaehlen(b.Name, nummer, stufe)));
                 nachts = new CheckBox { Text = "nachts", FocusMode = FocusModeEnum.None };
-                foreach (var e in w.Daten.Logistik.Eskorten.Keys) eskorte.AddItem(e);
-                eskorte.ItemSelected += index => Befehlen(new EskorteWaehlen(b.Name, nummer, w.Daten.Logistik.Eskorten.Keys.ElementAt((int)index)));
                 nachts.Toggled += an => Befehlen(new NachtfahrtErlauben(b.Name, nummer, an));
                 nachts.TooltipText = "Auch in der Dunklen Nacht ins Umland fahren (doppeltes Überfallrisiko)" + (w.Daten.Logistik.Tore is { } tore
                     ? $". Nach Torschluss ({tore.SchliessenUm} Uhr) zahlt der Karren {Zahlenformat.Ganz(tore.Torgeld)} {w.Daten.Allgemein.Waehrung} Torgeld je Durchfahrt – ohne Erlaubnis wartet er bis zum Morgen vor dem Tor."
                     : "");
-                zeile.AddChild(eskorte);
                 zeile.AddChild(nachts);
             }
             else
             {
-                NeuesLabel(zeile, 12, Grau).TooltipText = "In der Stadt fahren die Karren auf gesicherten Wegen. Eskorte und Nachtfahrt gibt es nur für Betriebe im Umland.";
-                zeile.GetChild<Label>(zeile.GetChildCount() - 1).Text = "Stadtweg – keine Überfälle, keine Eskorte nötig";
+                FensterStil.Text(zeile, Geleitvorschau.Stadt, "TafelLeise");
             }
             // Verkaufen (PR #205): ohne Rückfrage, gesperrt mit Grund aus dem Kern (unterwegs)
             var verkaufen = new Button { FocusMode = FocusModeEnum.None };

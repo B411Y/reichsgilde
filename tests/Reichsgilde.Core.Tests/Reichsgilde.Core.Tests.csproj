@@ -32,6 +32,7 @@
     <Compile Include="..\..\game\scripts\BartAnsatz.cs" Link="Charaktereditor\BartAnsatz.cs" />
     <!-- Der Figuren-Baukasten: Rezept und Trachtkatalog aller Figuren aus den Personendaten (ohne Godot) – FigurenBaukastenTests.cs -->
     <Compile Include="..\..\game\scripts\FigurenBaukasten.cs" Link="Arbeitertracht\FigurenBaukasten.cs" />
+    <Compile Include="..\..\game\scripts\Begleitschutzbild.cs" Link="Arbeitertracht\Begleitschutzbild.cs" />
     <!-- Detailstufen der Figuren mit Fingerknochen (Nah/Mittel/Fern, Hysterese, Überblendung, ohne Godot) – FigurenLodTests.cs -->
     <Compile Include="..\..\game\scripts\FigurenLod.cs" Link="Arbeitertracht\FigurenLod.cs" />
     <Compile Include="..\..\game\scripts\PassantenGang.cs" Link="Arbeitertracht\PassantenGang.cs" />
@@ -51,6 +52,7 @@
     <Compile Include="..\..\game\scripts\LagenTexte.cs" Link="Tooltips\LagenTexte.cs" />
     <Compile Include="..\..\game\scripts\TooltipLage.cs" Link="Tooltips\TooltipLage.cs" />
     <Compile Include="..\..\game\scripts\BetriebsKnoepfe.cs" Link="Tooltips\BetriebsKnoepfe.cs" />
+    <Compile Include="..\..\game\scripts\Geleitvorschau.cs" Link="Tooltips\Geleitvorschau.cs" />
     <!-- Einbruch und Banden bei Nacht (Wachen und Diebe, Paket P4) – NachtgangTests.cs -->
     <Compile Include="..\..\game\scripts\Nachtgang.cs" Link="Gehtempo\Nachtgang.cs" />
     <!-- Diebe weichen der Streife aus (Fenster und Bahn, nur Bild) – AusweichgangTests.cs -->
