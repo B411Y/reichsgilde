@@ -608,6 +608,7 @@ public partial class Stadtansicht
             if (!IsInstanceValid(f.Modell)) continue;
             f.Modell.Visible = !(vat && ProbeArtGebacken(f.ProbeArt));
             f.Neu = true; // beim Zurück zum Skelett gleich die richtige Pose
+            f.NurStufe = true; // derselbe Ort: der Schritttakt misst weiter (Stadtansicht.Figuren.cs)
         }
         GD.Print($"[passantenprobe] Stufe {(vat ? "VAT" : "Skelett")} bei Zoom {_kamera.Size:0}");
     }

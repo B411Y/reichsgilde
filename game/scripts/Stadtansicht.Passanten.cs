@@ -70,6 +70,8 @@ public partial class Stadtansicht
         public bool WartetDrinnen { get; set; }
         /// <summary>Wie schnell sich <see cref="Seitlich"/> zuletzt änderte (Meter je echter Sekunde): Die Figur dreht sich ein wenig in diese Richtung.</summary>
         public float SeitRate { get; set; }
+        /// <summary>Die gezeigte Ausweichdrehung (Bogenmaß), geglättet mit <see cref="Passantenspur.DrehRate"/>.</summary>
+        public float Ausweichwinkel { get; set; }
         /// <summary>Für das Ausweichen, gesetzt in <see cref="Laufen"/>: Rechtsrichtung, Geschwindigkeit (Meter je echter Sekunde) und wie weit der Versatz
         /// nach links und rechts gehen darf, ohne der Wand zu nahe zu kommen.</summary>
         public Vector3 RechtsJetzt { get; set; }
@@ -704,14 +706,18 @@ public partial class Stadtansicht
                 var karren = Mathf.Clamp(p.Ausweichen, links, rechtsRaum);
                 (p.RaumLinks, p.RaumRechts) = (links - karren, rechtsRaum - karren);
                 versatz += rechts * Mathf.Clamp(karren + p.Seitlich, links, rechtsRaum);
-                // beim Ausweichen dreht sie sich ein wenig zur Seite, wohin sie tritt
+                // beim Ausweichen dreht sie sich ein wenig zur Seite, wohin sie tritt; der Weg am Boden zählt ganz (Takt der Schritte),
+                // die Drehung aber nur bis Passantenspur.AusweichwinkelMax – sonst gleitet der Standfuß beim Drehen (G-4, 20.12.2026)
+                var ausweichwinkel = 0f;
                 if (wirklich > 0.05f && Mathf.Abs(p.SeitRate) > 0.01f)
                 {
                     var schraeg = vorwaerts * wirklich + rechts * p.SeitRate;
                     bodenfaktor *= schraeg.Length() / wirklich;
-                    vorwaerts = schraeg.Normalized();
+                    ausweichwinkel = Passantenspur.Ausweichwinkel(wirklich, p.SeitRate);
                 }
-                if (vorwaerts.LengthSquared() > 1e-6f) drehung = Mathf.Atan2(vorwaerts.X, vorwaerts.Z);
+                // sichtbar: der Ausweichwinkel ändert sich höchstens mit Passantenspur.DrehRate (der Fuß bleibt stehen); Wegkurven bleiben wie sie sind
+                p.Ausweichwinkel = p.Knoten.Visible && p.Figur is { Neu: false } ? Passantenspur.Drehen(p.Ausweichwinkel, ausweichwinkel, (float)_bildSekunden) : ausweichwinkel;
+                if (vorwaerts.LengthSquared() > 1e-6f) drehung = Mathf.Atan2(vorwaerts.X, vorwaerts.Z) - p.Ausweichwinkel;
             }
             // v3: beim Losgehen von einer Stelle auf dem Markt dreht sie sich in die Gehrichtung, statt herumzuspringen
             if (p.ImBummel && strecke < 1.2f && p.Knoten.Visible) drehung = Mathf.LerpAngle(p.Knoten.Rotation.Y, drehung, (float)Math.Min(1, _bildSekunden * 6));

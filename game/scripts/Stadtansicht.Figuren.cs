@@ -48,6 +48,12 @@ public partial class Stadtansicht
         public double Aufgespart { get; set; }
         /// <summary>Neue Bewegung: Die Pose muss im nächsten Bild gesetzt werden, auch wenn die Figur sonst ausgelassen würde.</summary>
         public bool Neu { get; set; } = true;
+
+        /// <summary>
+        /// Nur die Darstellungsstufe hat gewechselt (Skelett ↔ gebacken, Stadtansicht.Passantenprobe.cs): Die Pose wird neu gesetzt wie bei <see cref="Neu"/>,
+        /// der Ort aber ist derselbe – die Wegmessung für den Schritttakt läuft weiter (sonst fehlte beim Wechsel um Zoom 43 ein Stück Schritt, G-4 20.12.2026).
+        /// </summary>
+        public bool NurStufe { get; set; }
         /// <summary>Langsame Schleife (Stehen, Sitzen, Hüten: drei bis vier Sekunden, kaum Ausschlag) – sie braucht nicht jedes Bild eine neue Pose.</summary>
         public bool Langsam { get; set; }
         public bool Hervorgehoben { get; set; }
@@ -342,11 +348,12 @@ public partial class Stadtansicht
         if (f.GehtFrei && lage is { } ort)
         {
             if (sekunden <= 0) weg = 0;
-            else if (!f.Neu && f.LetzterSchritt is { } alt && ort.DistanceSquaredTo(alt) < 1f)
+            else if ((!f.Neu || f.NurStufe) && f.LetzterSchritt is { } alt && ort.DistanceSquaredTo(alt) < 1f)
                 weg = new Vector2(ort.X - alt.X, ort.Z - alt.Z).Length();
             f.LetzterSchritt = ort;
         }
         else f.LetzterSchritt = null;
+        f.NurStufe = false;
         if (!f.Neu && !f.GehtFrei && !gewand && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
         FigurBewegen(f, f.Aufgespart, weg);
         f.Aufgespart = 0;

@@ -25,6 +25,29 @@ namespace Reichsgilde;
 /// </summary>
 public static class Passantenspur
 {
+    /// <summary>
+    /// Höchster Winkel (Bogenmaß, etwa 10°), um den sich eine Figur beim Ausweichen zur Seite dreht. Vorher folgte die Drehung der ganzen seitlichen
+    /// Geschwindigkeit (bis gut 15°) – der Körper drehte um seine Mitte, und der Standfuß glitt dabei mehrere Zentimeter (G-4, 20.12.2026).
+    /// </summary>
+    public const float AusweichwinkelMax = 0.17f;
+
+    /// <summary>So schnell (Bogenmaß je Sekunde, etwa 115°/s) dreht sich eine gehende Figur höchstens: kleine Richtungswechsel verteilen sich über mehrere Bilder.</summary>
+    public const float DrehRate = 2.0f;
+
+    /// <summary>Der Winkel (Bogenmaß) der Ausweichdrehung aus Gehtempo und seitlicher Geschwindigkeit, auf <see cref="AusweichwinkelMax"/> begrenzt.</summary>
+    public static float Ausweichwinkel(float vorwaerts, float seitlich) =>
+        vorwaerts <= 1e-4f ? 0f : Math.Clamp(MathF.Atan2(seitlich, vorwaerts), -AusweichwinkelMax, AusweichwinkelMax);
+
+    /// <summary>Dreht von <paramref name="aktuell"/> zum <paramref name="ziel"/> (Bogenmaß), höchstens <see cref="DrehRate"/> × <paramref name="sekunden"/>, auf dem kürzeren Weg.</summary>
+    public static float Drehen(float aktuell, float ziel, float sekunden)
+    {
+        var d = ziel - aktuell;
+        while (d > MathF.PI) d -= 2 * MathF.PI;
+        while (d < -MathF.PI) d += 2 * MathF.PI;
+        var schritt = DrehRate * Math.Max(0f, sekunden);
+        return aktuell + Math.Clamp(d, -schritt, schritt);
+    }
+
     /// <summary>Grundmaß einer Gasse (Meter): Ohne Angabe der Breite (<see cref="IMittellinie.Halbbreite"/>) gilt sie, und die Spuren sind darauf abgestimmt.</summary>
     public const float Gassenbreite = 2.0f;
 
