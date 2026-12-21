@@ -117,12 +117,13 @@ public partial class PortraetAnzeige : Control
         AddChild(_person);
         _blinzelnIn = 1 + GD.Randf() * 4;
         SetProcess(_lebendig);
+        KopfZeigen();
     }
 
     /// <summary>Zeigt eine Person des Familienbuchs: Stand, Kleidung und Altersstufe kommen aus dem Kern.</summary>
     public void Zeigen(Familienbuch buch, Person p)
     {
-        Zeigen(p.Volk, p.Geschlecht, p.Aussehen, buch.AltersstufeVon(p), buch.KleidungVon(p), buch.StandgruppeVon(p));
+        Setzen(p.Volk, p.Geschlecht, p.Aussehen, buch.AltersstufeVon(p), buch.KleidungVon(p), buch.StandgruppeVon(p), p);
         Binden(p);
     }
 
@@ -179,12 +180,75 @@ public partial class PortraetAnzeige : Control
 
     private (Volk, Geschlecht, Aussehen, Altersstufe, Kleidung, Standgruppe)? _zuletzt;
 
+    private Person? _kopfPerson;
+    private KopfVorschau? _modell;
+
+    // Die fünf gemalten Auswahlbilder im Menü bleiben Vergleichsbilder. Die große Vorschau
+    // teilt dort den bereits gerenderten Editor-Kopf, einschließlich aller Regler und des Barts.
+    internal void EditorBild(Texture2D bild)
+    {
+        _person.Material = null;
+        _person.Texture = bild;
+        _person.Visible = true;
+        _silhouette.Visible = false;
+    }
+
+    private void KopfZeigen()
+    {
+        if (!IsInsideTree() || _zuletzt is not { } daten) return;
+        _modell?.QueueFree();
+        _modell = null;
+        _person.Visible = true;
+        var (volk, geschlecht, aussehen, alter, _, _) = daten;
+        if (alter == Altersstufe.Kind || !HaarBartKopf.TressfxDa || Name == "EditorPortraet") return;
+        var p = _kopfPerson;
+        var gruppe = KopfVorschau.Haargruppe(volk, geschlecht);
+        var kopf = p?.Kopf is not null ? Kopfkatalog.KopfformVon(p).Name :
+            $"{volk.ToString().ToLowerInvariant()}_{(geschlecht == Geschlecht.Frau ? "w" : "m")}{1 + aussehen.Gesicht % (volk is Volk.Ork or Volk.Oger ? 2 : 4)}";
+        var form = KopfVorschau.FormFuer(gruppe, p?.Erbgut.SichtbarerWert("frisur") ?? (aussehen.Gesicht * 53 % 256), editor: p?.Kopf != null);
+        if (form == "" || !EditorKoepfe.Vorhanden(kopf)) return;
+        var bild = new KopfVorschau();
+        bild.AlsPortraet(_lebendig && CustomMinimumSize.X >= Mittel);
+        AddChild(bild);
+        bild.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var farbe = alter == Altersstufe.Alt ? HaarFarbe.Grau :
+            FigurenBaukasten.EditorHaar(p) is { } ton ? HaarFarbe.AusWerten(ton) :
+            Farbe(aussehen.Haar == Haarfarbe.Kahl ? Haarfarbe.Schwarz : aussehen.Haar);
+        if (!bild.KopfLaden(kopf) || !bild.FrisurSetzen(form, farbe))
+        {
+            bild.QueueFree();
+            return;
+        }
+        int Gen(string id) => p?.Erbgut.SichtbarerWert(id) ?? Erbgutvorlage.Standard.Gen(id)!.Grenzen(volk).Mittel;
+        bild.HautSetzen(p?.Hautfarbe is { } h ? Color.Color8((byte)h.Rot, (byte)h.Gruen, (byte)h.Blau) :
+            EditorStil.HautAusGenen(Gen(Kopfkatalog.HautHelligkeit), Gen(Kopfkatalog.HautTon)));
+        if (p != null)
+        {
+            foreach (var gen in Kopfkatalog.Editorgene(Erbgutvorlage.Standard))
+            {
+                if (EditorKoepfe.Form(gen.Kennung) is not { } z) continue;
+                var m = gen.Grenzen(volk).Mittel;
+                var d = Gen(gen.Kennung) - m;
+                bild.FormSetzen(z.Formschluessel, z.Grenze * d / Math.Max(1f, d >= 0 ? 255 - m : m));
+            }
+            if (p.Bart is { } bart && Bartkatalog.DarfBart(volk, geschlecht) && HaarBartKopf.Hat(kopf, bart))
+                bild.BartSetzen(bart, p.Bartfarbe is { } b ? HaarFarbe.AusWerten(b) : farbe);
+        }
+        bild.AnsichtSetzen(-13);
+        _modell = bild;
+        _person.Visible = _silhouette.Visible = false;
+    }
+
     public void Zeigen(Volk volk, Geschlecht geschlecht, Aussehen aussehen, Altersstufe alter, Kleidung kleidung, Standgruppe gruppe)
+        => Setzen(volk, geschlecht, aussehen, alter, kleidung, gruppe, null);
+
+    private void Setzen(Volk volk, Geschlecht geschlecht, Aussehen aussehen, Altersstufe alter, Kleidung kleidung, Standgruppe gruppe, Person? person)
     {
         Binden(null); // die Aufrufer für Personen binden danach wieder
         // Unverändert (die Tafeln bauen sich oft neu auf, die Kopfzeile fragt jedes Bild): nichts neu laden
         var jetzt = (volk, geschlecht, aussehen, alter, kleidung, gruppe);
-        if (_zuletzt == jetzt) return;
+        if (_zuletzt == jetzt && _kopfPerson == person) return;
+        _kopfPerson = person;
         _zuletzt = jetzt;
         _gruppe = gruppe;
         var ordner = $"{Ordner}{volk.ToString().ToLowerInvariant()}/";
@@ -219,6 +283,7 @@ public partial class PortraetAnzeige : Control
         _material.SetShaderParameter("haarfarbe", Farbe(aussehen.Haar));
         _material.SetShaderParameter("augenfarbe", Farbe(aussehen.Augen));
         TooltipText = $"{volk.Einzahl()} · Haar: {FarbName(aussehen.Haar)} · Augen: {FarbName(aussehen.Augen)}";
+        KopfZeigen();
         QueueRedraw();
     }
 

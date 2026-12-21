@@ -35,7 +35,7 @@ internal static class HaarAnpassung
     }
 
     /// <summary>Verändert ausschließlich die entpackte Arbeitskopie. Rückgabe sind zwei RGBA-Texel je Leitsträhne.</summary>
-    internal static byte[] Einpassen(byte[] tfx, byte[] kopf)
+    internal static byte[] Einpassen(byte[] tfx, byte[] kopf, bool fremd = false)
     {
         if (tfx.Length < 160 || kopf.Length < 20) throw new InvalidDataException("Kopfhaar ohne Dateikopf");
         int n = BitConverter.ToInt32(tfx, 4), schritte = BitConverter.ToInt32(tfx, 8);
@@ -88,6 +88,26 @@ internal static class HaarAnpassung
                     anker[i * 2] = new Vector4(a, b, c, 1);
                     anker[i * 2 + 1] = new Vector4(h, k, 0, 1);
                 }
+            // An den geänderten Ohrnähten der Elben fehlen einige UV-Dreiecke.
+            // Bei Fremdformen den nächstgelegenen Rand im UV-Raum benutzen.
+            if (fremd && (beste < -0.001f || !float.IsFinite(beste)))
+            {
+                float abstand = float.PositiveInfinity;
+                for (int j = 0; j < index.Length; j += 3)
+                for (int seite = 0; seite < 3; seite++)
+                {
+                    int a = index[j + seite], b = index[j + (seite + 1) % 3], c = index[j + (seite + 2) % 3];
+                    var e = uv[b] - uv[a];
+                    float h = Math.Clamp(Vector2.Dot(u - uv[a], e) / Math.Max(1e-12f, e.LengthSquared()), 0, 1);
+                    float d = Vector2.DistanceSquared(u, uv[a] + h * e);
+                    if (d >= abstand) continue;
+                    abstand = d;
+                    beste = 0;
+                    ziel = Vector3.Lerp(v[a], v[b], h);
+                    anker[i * 2] = new Vector4(a, b, c, 1);
+                    anker[i * 2 + 1] = new Vector4(h, 0, 0, 1);
+                }
+            }
             if (beste < -0.001f || !float.IsFinite(beste)) throw new InvalidDataException($"Wurzel {i} außerhalb der Kopfhaut");
             var rest = Vector3.Zero;
             for (int j = 0; j < schritte; j++)
@@ -101,5 +121,189 @@ internal static class HaarAnpassung
             }
         }
         return roh;
+    }
+}
+
+// Katalog, TFX, Karten und Tests rechnen im selben lokalen Kopfraum in Metern.
+internal static class HaarRuhe
+{
+    internal static HaarKapsel[] Lesen(System.Text.Json.JsonElement kopf)
+    {
+        var daten = kopf.GetProperty("kapseln");
+        if (daten.GetArrayLength() != 7) throw new InvalidDataException("Schädel, Hinterkopf, Hals, Nacken, Schulter, Rücken, Brust");
+        return daten.EnumerateArray().Select(c =>
+        {
+            var a = new Vector3(c[0].GetSingle(), c[1].GetSingle(), c[2].GetSingle());
+            var b = new Vector3(c[3].GetSingle(), c[4].GetSingle(), c[5].GetSingle());
+            var r = c[6].GetSingle();
+            if (!(r > 0 && r < .15f && Vector3.DistanceSquared(a,b) > 1e-9f))
+                throw new InvalidDataException("Ungültige Haarkapsel");
+            return new HaarKapsel(a, b, r);
+        }).ToArray();
+    }
+
+    // Nach dem UV-Transfer verbleibende Kontakte auflösen. Hautanker bleiben unverändert.
+    internal static void Setzen(byte[] tfx, ReadOnlySpan<HaarKapsel> koerper)
+    {
+        var p = MemoryMarshal.Cast<byte,Vector4>(tfx.AsSpan(160, BitConverter.ToInt32(tfx,4) * 512));
+        for (int i = 1; i < p.Length; i++)
+        {
+            if (i % 32 == 0) continue;
+            var ort = new Vector3(p[i].X, p[i].Y, p[i].Z);
+            for (int r = 0; r < 8; r++)
+            {
+                var alt = ort;
+                foreach (var k in koerper) ort = k.Aussen(ort, .0014f);
+                if (ort == alt) break;
+            }
+            p[i] = new(ort, p[i].W);
+        }
+    }
+
+    internal enum Schnitt { Frei, Haube, Gugel }
+    internal enum Stufe { Nah, Mittel, Fern }
+    internal readonly record struct Karte(int Nummer, bool Deckend, Vector3[] Punkte);
+
+    internal static bool MitAnsatz(Schnitt schnitt) => schnitt == Schnitt.Frei;
+
+    // Die Flechten bestehen aus mehreren Streifen mit gemeinsamen Nahtpunkten.
+    // Jeden Querschnitt gemeinsam hinter die waagerechte Rückenkapsel legen,
+    // damit der Stoff weder die Flechten plättet noch ihre Nähte aufreißt.
+    internal static void Zopfabstand(Karte[] karten, HaarKapsel ruecken)
+    {
+        var straenge = karten.Where(k => k.Punkte[^1].Y < ruecken.A.Y).Select(k => k.Punkte).ToArray();
+        if (straenge.Length == 0) return;
+        float radius = ruecken.Radius + .003f;
+        float versatz = 0;
+        for (int j = straenge[0].Length - 2; j >= 0; j -= 2)
+        {
+            // Über der Schulter allmählich zur ursprünglichen Lage zurückkehren.
+            if (j + 2 < straenge[0].Length)
+                versatz = Math.Max(0, versatz - .75f * Math.Abs(straenge[0][j].Y - straenge[0][j+2].Y));
+            foreach (var strang in straenge)
+            for (int i = j; i < j + 2; i++)
+            {
+                var p = strang[i];
+                var lot = ruecken.Lot(p);
+                var d = p - lot;
+                float z2 = radius * radius - d.X * d.X - d.Y * d.Y;
+                if (z2 > 0) versatz = Math.Max(versatz, d.Z + MathF.Sqrt(z2));
+            }
+            foreach (var strang in straenge)
+            {
+                strang[j].Z -= versatz;
+                strang[j+1].Z -= versatz;
+            }
+        }
+    }
+
+    // Unter der Gugel bleibt das Kopfhaar vollständig verdeckt. Bei Leinen und Hüten
+    // dürfen zusätzlich Nackenhaar und freie Längen unter dem Saum austreten.
+    internal static bool Freigabe(Vector3 p, Schnitt schnitt) =>
+        schnitt == Schnitt.Frei || schnitt == Schnitt.Haube &&
+            (p.Y <= -.016f || p.Y <= .048f && p.Z >= .023f && Math.Abs(p.X) >= .033f ||
+             p.Y <= .091f && p.Y >= .062f && p.Z >= .067f);
+
+    internal static IEnumerable<Karte> Karten(byte[] daten, Schnitt schnitt, Stufe stufe)
+    {
+        if (schnitt == Schnitt.Gugel) yield break;
+        using var r = new BinaryReader(new MemoryStream(daten));
+        int zahl = r.ReadInt32();
+        int schritt = 1 << (int)stufe;
+        for (int i = 0; i < zahl; i++)
+        {
+            int typ = r.ReadByte(), n = typ & 127;
+            bool kern = (typ & 128) != 0;
+            var p = new Vector3[2 * n];
+            for (int j = 0; j < p.Length; j++) p[j] = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 32000;
+            if (schnitt == Schnitt.Haube && i < 28)
+            {
+                // Schmale Härchen aus der tatsächlichen Schläfenkontur,
+                // keine verdeckte Kuppe. Beide Seiten der Stirn aussparen.
+                var v = (p[^1] + p[^2]) * .5f;
+                if (Math.Abs(v.X) < .042f && v.Z > .072f && v.Y > .065f)
+                {
+                    var q = new Vector3(.003f, 0, -.0008f * Math.Sign(v.X));
+                    var unten = v - new Vector3(.002f, .006f + (i % 3) * .001f, -.002f);
+                    Vector3[] stirn = [v-q, v+q, unten-q*.4f, unten+q*.4f];
+                    if (stirn.All(x => Freigabe(x, schnitt))) yield return new(i, false, stirn);
+                    continue;
+                }
+                if (Math.Abs(v.X) < .043f || v.Z < .031f || v.Z > .086f) continue;
+                v.Y = Math.Min(.048f, v.Y);
+                var spitze = v - new Vector3(.003f * Math.Sign(v.X), .018f + .002f * (i % 4), .004f);
+                var quer = new Vector3(.002f * Math.Sign(v.X), 0, -.003f);
+                p = [v - quer, v + quer, spitze - quer * .3f, spitze + quer * .3f];
+                if (p.All(x => Freigabe(x, schnitt))) yield return new(i, false, p);
+                continue;
+            }
+            if (schnitt == Schnitt.Haube && i < 56) continue;
+            if (stufe == Stufe.Fern && !kern && i < 56) continue;
+            if (stufe != Stufe.Nah && !kern && i >= 56 && i % schritt != 0) continue;
+            int ab = n;
+            if (schnitt == Schnitt.Frei) ab = 0;
+            else while (ab > 0 && p[2*ab-2].Y <= -.016f && p[2*ab-1].Y <= -.016f) ab--;
+            if (n - ab < 2) continue;
+            var aus = new List<Vector3>();
+            for (int j = ab; j < n - 1; j += schritt)
+            {
+                aus.Add(p[2*j]); aus.Add(p[2*j+1]);
+            }
+            aus.Add(p[^2]); aus.Add(p[^1]);
+            yield return new(i, kern, aus.ToArray());
+        }
+    }
+}
+
+/// <summary>Der Ursprung bestimmt den Dateipfad, der Zielkopf die Bindung.
+/// Die bisherigen zehn Intervallmitten bleiben für die eigenen Formen belegt.
+/// Acht weitere Werte pro Intervall bezeichnen die Herkunft bei freier Wahl.</summary>
+internal static class Frisurwahl
+{
+    private static readonly string[] Gruppen = ["m", "w", "zwerg_m", "zwerg_w", "elb_m", "elb_w", "halbling_m", "halbling_w"];
+
+    internal static IEnumerable<(string Id, string Name)> Alle(System.Text.Json.JsonElement katalog, string ziel)
+    {
+        var formen = katalog.GetProperty("formen");
+        if (!formen.TryGetProperty(ziel, out _)) yield break;
+        foreach (var gruppe in Gruppen.OrderBy(g => g != ziel))
+            foreach (var form in formen.GetProperty(gruppe).EnumerateObject())
+                yield return (form.Name, form.Value.GetString()!);
+    }
+
+    private static string Herkunft(string id) => Gruppen.First(g => Kennung(g, 1)[..^2] == id[..^2]);
+    private static string Kennung(string g, int nummer) =>
+        (g switch { "m" => "m", "w" => "f", _ => $"{g[0]}{g[^1]}" }) + nummer.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+
+    internal static string Ordner(System.Text.Json.JsonElement katalog, string id)
+    {
+        var gruppe = Herkunft(id);
+        var kopf = (gruppe.Length == 1 ? "mensch_" : "") + gruppe + "1";
+        return katalog.GetProperty("koepfe").GetProperty(kopf).GetProperty("ordner").GetString()!;
+    }
+
+    internal static int? Gen(string ziel, string id)
+    {
+        if (id.Length == 0) return null;
+        var gruppe = Herkunft(id);
+        int index = int.Parse(id[^2..], System.Globalization.CultureInfo.InvariantCulture) - 1;
+        return gruppe == ziel ? (index * 256 + 128) / 10 :
+            (index * 256 + 9) / 10 + 1 + Array.IndexOf(Gruppen, gruppe);
+    }
+
+    internal static string Form(System.Text.Json.JsonElement katalog, string ziel, int wert, bool editor)
+    {
+        var formen = katalog.GetProperty("formen");
+        if (!formen.TryGetProperty(ziel, out var eigene)) return "";
+        int index = wert * 10 / 256;
+        int quelle = wert - (index * 256 + 9) / 10 - 1;
+        if (editor && (uint)quelle < Gruppen.Length)
+        {
+            string g = Gruppen[quelle], id = Kennung(g, index + 1);
+            if (formen.GetProperty(g).TryGetProperty(id, out _)) return id;
+        }
+        // Der bisherige zweite Zwergenschnitt ist jetzt der gemeinsame Topfschnitt.
+        var lokal = Kennung(ziel, index + 1);
+        return eigene.TryGetProperty(lokal, out _) ? lokal : editor ? "m01" : "zm01";
     }
 }

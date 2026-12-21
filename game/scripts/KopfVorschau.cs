@@ -1,4 +1,6 @@
 using Godot;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Dynastie;
 using System.Text.Json;
 
 namespace Reichsgilde;
@@ -36,7 +38,21 @@ public partial class KopfVorschau : SubViewportContainer
 
     private ShaderMaterial? _kopfhaut;
 
-    // Die Form gehört nur zur Vorschau. Die Haarfarbe kommt aus den vorhandenen Genen.
+    internal static string Haargruppe(Volk volk, Geschlecht geschlecht)
+    {
+        var g = geschlecht == Geschlecht.Frau ? "w" : "m";
+        return volk == Volk.Mensch ? g : volk.ToString().ToLowerInvariant() + "_" + g;
+    }
+
+    internal static string FormFuer(string gruppe, int wert, bool editor = false) =>
+        Frisuren() is { } k ? Frisurwahl.Form(k.RootElement, gruppe, wert, editor) : "";
+
+    internal static IEnumerable<(string Id, string Name)> Auswahl(string gruppe) =>
+        Frisuren() is { } k ? Frisurwahl.Alle(k.RootElement, gruppe) : [];
+
+    internal bool Ruheform { get; set; } = !HaarBartKopf.TressfxDa;
+
+    // Pro Kopf und Form teilen sich Editor, Porträt und Innenraum nur die Ruheform.
     private static System.Text.Json.JsonDocument? _frisuren;
     private Node3D? _frisur;
     private string _form = "";
@@ -69,7 +85,7 @@ public partial class KopfVorschau : SubViewportContainer
     {
         if (_frisur is not null)
         {
-            _drehpunkt.RemoveChild(_frisur);
+            _haltung.RemoveChild(_frisur);
             _frisur.Free();
             _frisur = null;
         }
@@ -81,7 +97,7 @@ public partial class KopfVorschau : SubViewportContainer
     public void HaarfarbeSetzen(Color farbe) => _frisur?.Call("farbe_setzen", farbe);
 
     // Der Cache ist je Datenstand und Kopf getrennt, auch wenn vier Köpfe dieselben Quellen verwenden.
-    private static bool KopfhaarBereit(string ordner, string skalp, string id, string cache)
+    private static bool KopfhaarBereit(string ordner, string skalp, string id, string cache, System.Text.Json.JsonElement eintrag)
     {
         if (DirAccess.MakeDirRecursiveAbsolute(cache) != Error.Ok) return false;
         string tfx = cache + "/" + id + ".tfx", anker = cache + "/" + id + ".anker";
@@ -96,7 +112,10 @@ public partial class KopfVorschau : SubViewportContainer
         {
             byte[] Lesen(string name) => HaarAnpassung.Entpacken(Godot.FileAccess.GetFileAsBytes(ordner + name + ".gz"));
             var straehnen = Lesen(id + ".tfx");
-            var dreiecke = HaarAnpassung.Einpassen(straehnen, Lesen(skalp));
+            var ziel = eintrag.GetProperty("ordner").GetString()!;
+            var netz = HaarAnpassung.Entpacken(Godot.FileAccess.GetFileAsBytes(ziel + skalp + ".gz"));
+            var dreiecke = HaarAnpassung.Einpassen(straehnen, netz, ziel != ordner);
+            HaarRuhe.Setzen(straehnen, HaarRuhe.Lesen(eintrag));
             Ablegen(tfx, straehnen);
             Ablegen(anker, dreiecke);
             return true;
@@ -118,33 +137,63 @@ public partial class KopfVorschau : SubViewportContainer
         FrisurAbnehmen();
         BildEinpassen();
         if (id.Length == 0) return true;
-        if (_kopf is null || _platzhalter || _kopfhaut is null || !HaarBartKopf.TressfxDa ||
-            Frisuren() is not { } daten ||
-            !daten.RootElement.GetProperty("koepfe").TryGetProperty(_kopfName, out var eintrag) ||
-            !eintrag.GetProperty("unterkante").TryGetProperty(id, out var unten)) return false;
-
-        var ordner = eintrag.GetProperty("ordner").GetString()!;
-        var skalp = eintrag.GetProperty("skalp").GetString()!;
-        var cache = $"user://haar_cache/{daten.RootElement.GetProperty("datenstand").GetInt32()}/{_kopfName}";
-        if (!KopfhaarBereit(ordner, skalp, id, cache)) return false;
-        if (GD.Load<GDScript>("res://scripts/HaarBart.gd").New().AsGodotObject() is not Node3D haar) return false;
-        haar.Name = "Kopfhaar";
-        haar.Position = _kopf.Position;
-        haar.Scale = _kopf.Scale * HaarBartKopf.KopfraumFaktor;
-        _drehpunkt.AddChild(haar);
-        if (!haar.Call("frisur_bauen", ordner, cache, skalp, id, _kopfhaut, farbe).AsBool())
-        {
-            _drehpunkt.RemoveChild(haar);
-            haar.Free();
-            return false;
-        }
+        if (_kopf is null || _platzhalter || _kopfhaut is null) return false;
+        var lage = new Transform3D(Basis.FromScale(_kopf.Scale * HaarBartKopf.KopfraumFaktor), _kopf.Position);
+        if (HaarAnlegen(_haltung, lage, _kopfName, id, _kopfhaut, farbe, ruhe: Ruheform) is not { } haar) return false;
         _frisur = haar;
         _form = id;
-        var oben = daten.RootElement.GetProperty("oberkante").GetProperty(id).GetSingle();
+        var katalog = Frisuren()!.RootElement;
+        var oben = katalog.GetProperty("oberkante").GetProperty(id).GetSingle();
+        var unten = katalog.GetProperty("koepfe").EnumerateObject()
+            .Where(k => k.Value.GetProperty("unterkante").TryGetProperty(id, out _))
+            .Min(k => k.Value.GetProperty("unterkante").GetProperty(id).GetSingle());
         _haarObenCm = (haar.Position.Y + oben * haar.Scale.Y) * 100f;
-        _haarUnten = (haar.Position.Y + unten.GetSingle() * haar.Scale.Y) * 100f;
+        _haarUnten = (haar.Position.Y + unten * haar.Scale.Y) * 100f;
         BildEinpassen();
         return true;
+    }
+
+    internal static Node3D? HaarAnlegen(Node3D eltern, Transform3D lage, string kopf, string id, Material? haut, Color farbe, string kleidung = "", bool ruhe = false)
+    {
+        if ((!ruhe && !HaarBartKopf.TressfxDa) ||
+            Frisuren() is not { } daten ||
+            !daten.RootElement.GetProperty("koepfe").TryGetProperty(kopf, out var eintrag) ||
+            !daten.RootElement.GetProperty("oberkante").TryGetProperty(id, out _)) return null;
+
+        var ordner = Frisurwahl.Ordner(daten.RootElement, id);
+        var skalp = eintrag.GetProperty("skalp").GetString()!;
+        var cache = $"user://haar_cache/{daten.RootElement.GetProperty("datenstand").GetInt32()}/{kopf}";
+        if (!KopfhaarBereit(ordner, skalp, id, cache, eintrag)) return null;
+        if (GD.Load<GDScript>("res://scripts/HaarBart.gd").New().AsGodotObject() is not Node3D haar) return null;
+        haar.Name = "Kopfhaar";
+        haar.SetMeta("haar_kopf", kopf);
+        haar.SetMeta("ruheform", ruhe);
+        haar.SetMeta("haar_kleidung", kleidung);
+        haar.Transform = lage;
+        eltern.AddChild(haar);
+        if (!haar.Call("frisur_bauen", ordner, cache, id, haut is null ? default(Variant) : haut, farbe).AsBool())
+        {
+            eltern.RemoveChild(haar);
+            haar.Free();
+            return null;
+        }
+        return haar;
+    }
+
+    internal Texture2D Bild => _fenster.GetTexture();
+
+    internal void AlsPortraet(bool lebendig)
+    {
+        CustomMinimumSize = Vector2.Zero;
+        MouseFilter = MouseFilterEnum.Ignore;
+        FocusMode = FocusModeEnum.None;
+        _fenster.GuiDisableInput = true;
+        _fenster.TransparentBg = true;
+        if (!lebendig)
+        {
+            _fenster.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            ProcessMode = ProcessModeEnum.Disabled;
+        }
     }
 
     public bool PlatzhalterAktiv => _platzhalter;
@@ -364,7 +413,7 @@ public partial class KopfVorschau : SubViewportContainer
             return;
         }
         BartRahmenEinpassen();
-        _bart.Bauen(_kopf, _kopfName, kennung, farbe);
+        _bart.Bauen(_kopf, _kopfName, kennung, farbe, Ruheform);
         BildEinpassen();
     }
 
@@ -563,7 +612,8 @@ public partial class KopfVorschau : SubViewportContainer
     {
         _bewegung = art;
         _bewegungZeit = 0;
-        if (art.Length > 0) SetProcess(true);   // die Kopf-Idles brauchen _Process weiter, daher hier nie abschalten
+        if (art.Length == 0) { _drehpunkt.Position = Vector3.Zero; Drehen(); }
+        else SetProcess(true);   // die Kopf-Idles brauchen _Process weiter, daher hier nie abschalten
     }
 
     /// <summary>Prüfbewegung (--editorbewegung) je Bild; aufgerufen aus <see cref="_Process"/>.</summary>
@@ -577,7 +627,8 @@ public partial class KopfVorschau : SubViewportContainer
         var versatz = Vector3.Zero;
         bool Phase(string name, double von, double bis) => _bewegung == name || (_bewegung == "ablauf" && t >= von && t < bis);
         double Lauf(double von, double bis) => _bewegung == "ablauf" ? (t - von) / (bis - von) : (_bewegungZeit % 2.0) / 2.0;
-        if (Phase("drehen", 2, 4)) gier = Mathf.DegToRad(-45f + 90f * (float)(0.5 - 0.5 * Math.Cos(Math.PI * Lauf(2, 4))));
+        if (_bewegung == "pruefen") gier += Mathf.DegToRad(40f * (float)Math.Sin(Math.PI * t));
+        else if (Phase("drehen", 2, 4)) gier = Mathf.DegToRad(-45f + 90f * (float)(0.5 - 0.5 * Math.Cos(Math.PI * Lauf(2, 4))));
         else if (_bewegung == "ablauf" && t >= 4 && t < 6) gier = Mathf.DegToRad(45f);
         else if (_bewegung == "ablauf" && t >= 6) gier = Mathf.DegToRad(45f);
         if (Phase("nicken", 4, 6)) neigung = Mathf.DegToRad(18f * (float)Math.Sin(2 * Math.PI * Lauf(4, 6)));

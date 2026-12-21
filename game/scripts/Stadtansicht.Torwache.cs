@@ -268,7 +268,7 @@ public partial class Stadtansicht
         {
             if (_torBauten >= 2) return false; // höchstens zwei neue Figuren je Bild
             _torBauten++;
-            posten.Figur = FigurEinsetzen(posten.Knoten, TorwaechterAussehen(wache.Person), wache.Person.Nummer);
+            posten.Figur = FigurEinsetzen(posten.Knoten, TorwaechterAussehen(wache.Person), wache.Person.Nummer, aussen: true);
             if (posten.Figur is null) return false;
         }
         var figur = posten.Figur;

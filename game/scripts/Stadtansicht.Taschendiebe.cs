@@ -272,7 +272,7 @@ public partial class Stadtansicht
         _diebEbene.AddChild(knoten);
         var d = new Diebfigur
         {
-            Knoten = knoten, Figur = FigurEinsetzen(knoten, aussehen, nummer), Kennung = kennung, Eigen = eigen, Arbeiter = arbeiter, Betrieb = betrieb, Fest = fest,
+            Knoten = knoten, Figur = FigurEinsetzen(knoten, aussehen, nummer, aussen: true), Kennung = kennung, Eigen = eigen, Arbeiter = arbeiter, Betrieb = betrieb, Fest = fest,
         };
         _beutelStoff ??= new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.24f, 0.13f), Roughness = 0.9f };
         d.Beutel = new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.07f, Height = 0.12f }, MaterialOverride = _beutelStoff, Position = new Vector3(0.24f, 0.88f, 0.1f), Visible = false };
@@ -679,7 +679,7 @@ public partial class Stadtansicht
             knoten = new Node3D { Name = $"Festnahme_Wache_{_festZaehler}", Visible = false };
             _diebEbene!.AddChild(knoten);
             if (DiebLog && Wasserarten.Startoption("diebmarken") != "0") DiebMarke(knoten, new Color(0.2f, 0.9f, 0.2f));
-            figur = FigurEinsetzen(knoten, WacheAussehen(nummer + 500, Arbeiterbild.Ersatz(), false), nummer + 500);
+            figur = FigurEinsetzen(knoten, WacheAussehen(nummer + 500, Arbeiterbild.Ersatz(), false), nummer + 500, aussen: true);
         }
         var szene = new Festnahmeszene
         {
