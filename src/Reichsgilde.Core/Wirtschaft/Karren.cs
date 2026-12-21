@@ -114,6 +114,16 @@ public sealed partial class Karren
     /// </summary>
     public bool ZielHafen { get; private set; }
 
+    /// <summary>
+    /// Spielminute, in der dieser Karren die Überfallstelle erreicht (Nutzer 21.12.2026, UE-1 = A: der Überfall geschieht draußen im Umland,
+    /// nicht bei der Abfahrt; <see cref="Ueberfallstelle"/>). Dann würfeln Hinterhalt und Banden mit der Eskorte <see cref="UeberfallEskorte"/>
+    /// der Abfahrt. Null: auf dieser Fahrt kein Überfall mehr offen.
+    /// </summary>
+    public long? UeberfallUm { get; private set; }
+
+    /// <summary>Die Eskorte, mit der der Karren abfuhr (null: keine bzw. nicht verfügbar) – für den Überfall unterwegs.</summary>
+    internal string? UeberfallEskorte { get; private set; }
+
     /// <summary>„Hafen“ oder „Markt“ – wohin der Karren zum Handeln fährt bzw. zuletzt fuhr (für Texte).</summary>
     public string Handelsort => ZielHafen ? "Hafen" : "Markt";
 
@@ -226,6 +236,8 @@ public sealed partial class Karren
     {
         if (Unterwegs)
         {
+            // Unterwegs an der Überfallstelle draußen im Umland (vor der Ankunft, siehe Fahren)
+            if (UeberfallUm is { } um && zeit.VergangeneMinuten >= um) UeberfallAusloesen(zeit, w);
             // Nach dem Handel am Markt verweilen (nur automatisch fahrende Karren), dann zurück.
             if (VerweiltBis is { } bis)
             {
@@ -450,6 +462,7 @@ public sealed partial class Karren
             (BrueckeWartenAb, BrueckeWartenBis) = (halt.Von, halt.Bis);
             Ankunft += halt.Bis - halt.Von;
         }
+        (UeberfallUm, UeberfallEskorte) = (null, null); // eine neue Fahrt: ein offener Überfall der alten verfällt
         if (zustand == KarrenZustand.ZumMarkt) FahrtenImJahr++;
         if (gewohnt) w.Wegebau.FahrtZaehlen(Heimat, ZielHafen); // Verkehr auf den Wegen (Austritt)
 
@@ -464,8 +477,28 @@ public sealed partial class Karren
             else Heimat.TransportBuchen(eskorte.KostenJeFahrt);
         }
 
-        // Ein bestellter Hinterhalt geht vor; sonst würfeln die gewöhnlichen Banden.
-        if ((von?.Ort == Arbeitsort.Umland || nach?.Ort == Arbeitsort.Umland) && !w.Gauner.HinterhaltAusloesen(this, eskorte, zeit))
+        // Überfall nur, wenn die Fahrt das Umland berührt – und erst dort, wo der Karren draußen ist (Ueberfallstelle; Nutzer 21.12.2026, UE-1 = A).
+        // Ohne Weg bzw. Karte (Anteil 0) oder bei einer Fahrt ohne Dauer gleich bei der Abfahrt, wie früher.
+        if (von?.Ort != Arbeitsort.Umland && nach?.Ort != Arbeitsort.Umland) return;
+        var dauer = Ankunft - zeit.VergangeneMinuten;
+        var minuten = w.Daten.Logistik.Ueberfall.Draussen ? (long)Math.Floor(w.UeberfallAnteil(this, von, nach) * fahrzeit + 0.5) : 0; // ältere Daten: bei der Abfahrt
+        var um = Math.Min(zeit.VergangeneMinuten + minuten, Ankunft - 1); // immer vor der Ankunft
+        UeberfallEskorte = w.Wache.EskorteVerfuegbar(Eskorte) ? Eskorte : null;
+        UeberfallUm = um;
+        if (dauer <= 1 || um <= zeit.VergangeneMinuten) UeberfallAusloesen(zeit, w);
+    }
+
+    /// <summary>
+    /// Der Karren ist an der Überfallstelle: Ein bestellter Hinterhalt geht vor, sonst würfeln die gewöhnlichen Banden – mit der Eskorte der Abfahrt
+    /// (bezahlt ist sie dort schon). Nur einmal je Fahrt, und nur mit Ladung.
+    /// </summary>
+    private void UeberfallAusloesen(Spielzeit zeit, Stadtwirtschaft w)
+    {
+        var name = UeberfallEskorte;
+        (UeberfallUm, UeberfallEskorte) = (null, null);
+        if (_ladung.Count == 0) return;
+        var eskorte = name is not null && w.Daten.Logistik.Eskorten.TryGetValue(name, out var daten) ? daten : new EskorteDaten();
+        if (!w.Gauner.HinterhaltAusloesen(this, eskorte, zeit))
             Ueberfall.Wuerfeln(this, eskorte, zeit, w);
     }
 
@@ -673,6 +706,7 @@ public sealed partial class Karren
         VormerkungVerkauf = Vormerkung is null ? null : new(Vormerkung.Verkauf),
         VormerkungKauf = Vormerkung is null ? null : new(Vormerkung.Kauf),
         FahrtenImJahr = FahrtenImJahr, FahrtenVorjahr = FahrtenVorjahr, FahrtenGanzesJahr = _ganzesJahr, ZielHafen = ZielHafen,
+        UeberfallUm = UeberfallUm, UeberfallEskorte = UeberfallUm is null ? null : UeberfallEskorte ?? "",
     };
 
     internal void Wiederherstellen(KarrenStand s)
@@ -700,6 +734,8 @@ public sealed partial class Karren
         FahrtenVorjahr = s.FahrtenVorjahr;
         _ganzesJahr = s.FahrtenGanzesJahr;
         ZielHafen = s.ZielHafen;
+        UeberfallUm = s.UeberfallUm; // ältere Spielstände: kein offener Überfall (der Wurf fiel dort schon bei der Abfahrt)
+        UeberfallEskorte = string.IsNullOrEmpty(s.UeberfallEskorte) ? null : s.UeberfallEskorte;
     }
 
     /// <summary>Die Ladung geht verloren (Überfall).</summary>
