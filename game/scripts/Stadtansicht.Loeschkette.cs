@@ -290,7 +290,13 @@ public partial class Stadtansicht
             if (h == k.Knecht) continue;
             if (h.Nebenrolle is { } rolle)
             {
-                if (IsInstanceValid(h.Knoten) && !h.Knoten.IsQueuedForDeletion()) NebenfigurStellen(k, h, rolle, t, dt);
+                if (IsInstanceValid(h.Knoten) && !h.Knoten.IsQueuedForDeletion())
+                {
+                    NebenfigurStellen(k, h, rolle, t, dt);
+                    // Läufer mit Schwall (Ort je Bild neu aus ihrer Bahn) weichen aus wie Gehende (Prüfung Runde 3: zwei liefen am Hausausgang deckungsgleich);
+                    // Wache, Zeiger, Streife und Zuschauer sind Hindernis (ihr Ort wird nicht verschoben)
+                    if (h.Knoten.Visible) { if (rolle.Schwall != null && !rolle.Wache && !rolle.Zeigt) _kettenGehend.Add((h, h.Knoten.Basis.Z)); else _kettenFest.Add(h); }
+                }
                 else h.Greift = false;
                 continue;
             }
