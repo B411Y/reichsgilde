@@ -197,6 +197,18 @@ jobs:
           ls -d build/linux/data_Reichsgilde_*   || { echo "::error::C#-Daten fehlen im Linux-Export";   exit 1; }
           ls -d build/windows/data_Reichsgilde_* || { echo "::error::C#-Daten fehlen im Windows-Export"; exit 1; }
 
+      - name: Prüfen, ob die nebenläufige GC abgeschaltet ist
+        if: steps.aenderung.outputs.noetig == 'true'
+        run: |
+          # Sonst stürzt der Export sporadisch beim Start ab (SIGSEGV/SIGBUS). Das Property steht in game/Reichsgilde.csproj.
+          for f in build/linux/*.runtimeconfig.json build/linux/data_Reichsgilde_*/*.runtimeconfig.json; do
+            [ -f "$f" ] || continue
+            echo "$f:"; cat "$f"
+            grep -q '"System.GC.Concurrent": *false' "$f" || { echo "::error::System.GC.Concurrent ist in $f nicht false"; exit 1; }
+            gefunden=1
+          done
+          [ -n "$gefunden" ] || { echo "::error::Keine runtimeconfig.json im Linux-Export gefunden"; exit 1; }
+
       - name: Linux-Build kurz starten (Rauchtest)
         if: steps.aenderung.outputs.noetig == 'true'
         timeout-minutes: 20   # Notbremse, falls trotz des Wächters unten etwas hängt

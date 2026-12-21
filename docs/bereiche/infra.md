@@ -9,6 +9,15 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 
 ## Entscheidungen
 
+### GC nicht nebenläufig (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Was | `game/Reichsgilde.csproj`: `<ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>`; der Export schreibt `"System.GC.Concurrent": false` in `data_Reichsgilde_*/Reichsgilde.runtimeconfig.json`. Die CI prüft das nach dem Export (Schritt „Prüfen, ob die nebenläufige GC abgeschaltet ist“) |
+| Warum | Die Hintergrund-GC löste im Linux-Export sporadisch SIGSEGV/SIGBUS beim Start aus (Standard 8/40, ohne Hintergrund-GC 0/40; Bericht `CI3_BERICHT.md`, 21.12.2026). Gilt auch für Spieler und Windows |
+| Messung | 40 Starts des Linux-Exports (Ablauf wie 2. CI-Start, headless, 4 Kerne): 0 Abstürze (vorher 8/40). Leistung (Köln, Klicktest, Vulkan, nur 7,5 Bilder/s, GPU-gebunden; Bildzeit je Sekunde, 26 bis 28 Sekunden): mit Hintergrund-GC p50 133,3 ms, p99 135,2 ms; ohne p50 133,3 ms, p99 135,4 ms; keine Ruckler. Kein messbarer Unterschied; GC-Pausen selbst nicht gemessen |
+| Offen | Die Wiederholung im Rauchtest (Commit 84f5e5da2) bleibt vorerst; nach mehreren grünen Läufen ohne „Engine-Absturz“-Warnung entfernen |
+
 ### TressFX: fester Simulationstakt (PR #604)
 
 | Frage | Entscheidung |
