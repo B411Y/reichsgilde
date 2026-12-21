@@ -27,6 +27,10 @@ public partial class Stadtansicht
         public required float Kniehoehe { get; init; }
         /// <summary>Feste Nummer (Einwohner oder Platz): Startphase und Verteilung auf die Bilder.</summary>
         public required int Nummer { get; init; }
+        public int Gang => PassantenGang.Wahl(Nummer);
+        public bool GehtFrei => Probe && !ProbeInnen && !ProbeRuecklast && KiKlip == "Gehen";
+        public Vector3? LetzterSchritt { get; set; }
+        public string Gehclip { get; set; } = "Gehen";
         /// <summary>Alle Teile, die gezeigt werden können – zum Hervorheben bekommen sie eine helle Schicht.</summary>
         public List<MeshInstance3D> Teile { get; } = new();
         public MeshInstance3D? Hacke { get; set; }
@@ -57,6 +61,7 @@ public partial class Stadtansicht
         public bool ProbeRuecklast { get; init; }
         /// <summary>Probefigur nah vor der Ego-Kamera: auch in der VAT-Stufe mit Skelett gezeichnet (Stadtansicht.Passantenprobe.cs).</summary>
         public bool ProbeNah { get; set; }
+        public bool GewandFern { get; set; }
         /// <summary>Probefigur im Innenraum (Baukasten, <c>innen: true</c>): nie gebacken, das Skelett wird immer gestellt – auch wenn draußen die VAT
         /// für ihre Art läuft (sonst stand sie in der Ruhelage der Datei mit 42° abgespreizten Armen, NAS-Klicktest 2).</summary>
         public bool ProbeInnen { get; init; }
@@ -233,9 +238,17 @@ public partial class Stadtansicht
     }
 
     /// <summary>Zählt die Phase um <paramref name="sekunden"/> (echte Zeit, mal Abspieltempo) weiter und setzt die Pose.</summary>
-    private static void FigurBewegen(Figur f, double sekunden)
+    private static void FigurBewegen(Figur f, double sekunden, float? weg = null)
     {
-        f.Phase = (f.Phase + sekunden * f.Takt) % f.Dauer;
+        if (f.GehtFrei)
+        {
+            // Tatsächlicher Weg nach Ausweichen und Bremsen. Bei Erstkontakt
+            // und Ortswechsel aus dem Takt der Bewegungsplanung fortsetzen.
+            double meter = weg ?? sekunden * f.Takt * ProbeArten[f.ProbeArt].GehTempo * f.Modell.Scale.Y;
+            var profil = PassantenGang.Profil(f.ProbeArt, f.Gang);
+            f.Phase = (f.Phase + f.Dauer * profil.Fortschritt(meter, GangMass(f))) % f.Dauer;
+        }
+        else f.Phase = (f.Phase + sekunden * f.Takt) % f.Dauer;
         bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
         if (vat)
         {
@@ -315,9 +328,27 @@ public partial class Stadtansicht
     private void FigurImBildBewegen(Figur f, Vector3? lage, double sekunden) // lage in Koordinaten der Stadt; null = ohne Prüfung (Innenraum)
     {
         f.Aufgespart += sekunden;
-        if (lage is { } l && !ImBild(l)) return;
-        if (!f.Neu && !Stadtgewand(f) && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
-        FigurBewegen(f, f.Aufgespart);
+        if (lage is { } l && !ImBild(l)) { f.LetzterSchritt = null; return; }
+        var gewand = Stadtgewand(f);
+        if (gewand && !_probeVat && ProbeStufe == "auto" && _ego is null && ProbeArtGebacken(f.ProbeArt))
+        {
+            // Orthogonale Kamera: Abstand zur Blickachse wie bei der Stofffeder.
+            var v = f.Modell.GlobalPosition - _kamera.GlobalPosition;
+            var achse = _kamera.GlobalBasis.Z;
+            f.GewandFern = FigurenLod.GewandFern(f.GewandFern, _kamera.Size, (v - achse * v.Dot(achse)).Length());
+        }
+        else f.GewandFern = false;
+        float? weg = null;
+        if (f.GehtFrei && lage is { } ort)
+        {
+            if (sekunden <= 0) weg = 0;
+            else if (!f.Neu && f.LetzterSchritt is { } alt && ort.DistanceSquaredTo(alt) < 1f)
+                weg = new Vector2(ort.X - alt.X, ort.Z - alt.Z).Length();
+            f.LetzterSchritt = ort;
+        }
+        else f.LetzterSchritt = null;
+        if (!f.Neu && !f.GehtFrei && !gewand && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
+        FigurBewegen(f, f.Aufgespart, weg);
         f.Aufgespart = 0;
         _figurenBewegt++;
     }

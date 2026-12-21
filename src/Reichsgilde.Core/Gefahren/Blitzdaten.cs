@@ -176,6 +176,9 @@ public sealed class BlitzSprungDaten
 /// <summary>Abstände in Metern, Geschwindigkeiten in Metern je Sekunde. Aufbau und Abbau in Spielminuten.</summary>
 public sealed record EimerketteDaten
 {
+    // Teil 1 hat bereits eine Eimerkette. Auch beim erneuten Speichern bleibt der Alarm dort ausgespart.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Alarmdaten? Alarm { get; init; }
     public int AufbauMinuten { get; init; }
     public int AbbauMinuten { get; init; }
     public double SchwallSekunden { get; init; }
@@ -197,6 +200,7 @@ public sealed record EimerketteDaten
 
     internal void Pruefen(List<string> f)
     {
+        Alarm?.Pruefen(f);
         if (AufbauMinuten <= 0 || AbbauMinuten <= 0 || PlaetzeJeReihe < 2 || TraegerMin < 1 || TraegerMax < TraegerMin)
             f.Add("blitz.eimerkette braucht positive Zeiten, mindestens zwei Plätze und gültige Trägerzahlen.");
         if (new[] { SchwallSekunden, TempoVoll, TempoLeer, UmlaufSekunden, Abstand, AbstandMin, AbstandMax,

@@ -5,8 +5,9 @@ namespace Reichsgilde;
 
 // Ringe im Binderaum des jeweiligen Stufe-20-Körpers. Jede Ecke folgt
 // höchstens zwei Knochen. Auch die Schuhe bleiben Teil derselben VAT.
-internal sealed class KleiderZubehoer(Skeleton3D sk, bool frau)
+internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz)
 {
+    private readonly bool frau = satz.Lang;
     private readonly List<Vector3> _punkte=[], _normalen=[];
     private readonly List<Vector2> _muster=[];
     private readonly List<int> _index=[], _knochen=[];
@@ -68,8 +69,8 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, bool frau)
         daten[(int)A.Index]=_index.ToArray();
         var mesh=new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,daten);
-        mesh.SurfaceSetMaterial(0,KleiderNetz.Stoff(frau,zone,false));
-        var teil=new MeshInstance3D { Name=KleiderKatalog.Name(frau,platz), Mesh=mesh, Skin=_haut, Skeleton=".." };
+        mesh.SurfaceSetMaterial(0,KleiderNetz.Stoff(satz,zone));
+        var teil=new MeshInstance3D { Name=KleiderKatalog.Name(satz,platz), Mesh=mesh, Skin=_haut, Skeleton=".." };
         sk.AddChild(teil);
         return teil;
     }

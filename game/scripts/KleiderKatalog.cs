@@ -46,18 +46,18 @@ internal static class KleiderKatalog
         return new Vector4(Ton(401),Ton(409),Ton(419),Ton(421)+5*Ton(431));
     }
 
-    internal static string Name(bool frau, int platz) => Teile[(frau?5:0)+platz].Name;
+    internal static string Name(FigurenLod.Gewandsatz satz, int platz) => Teile[satz.ErsterSchnitt+platz].Name;
     private static Vector4 Linear(string ton)
     {
         var c=new Color(ton).SrgbToLinear();
         return new Vector4(c.R,c.G,c.B,1);
     }
 
-    internal static void Belegen(ShaderMaterial mat, bool frau)
+    internal static void Belegen(ShaderMaterial mat, FigurenLod.Gewandsatz satz)
     {
         for (int i=0;i<5;i++)
         {
-            var teil=Teile[(frau?5:0)+i];
+            var teil=Teile[satz.ErsterSchnitt+i];
             mat.SetShaderParameter($"muster{i}",GD.Load<Texture2D>($"res://assets/texturen/kleidung/{teil.Name}.png"));
             mat.SetShaderParameter($"palette{i}",teil.Toene.Select(s=>Linear(s)).ToArray());
         }

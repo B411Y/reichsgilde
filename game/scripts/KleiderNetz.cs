@@ -7,10 +7,20 @@ namespace Reichsgilde;
 // auf einer lokalen Kopie einschließlich aller Achselformen. Keine zweite Haut.
 internal static class KleiderNetz
 {
-    private static Shader? _shader;
-    internal static ShaderMaterial Stoff(bool lang, int zone, bool vat, BaseMaterial3D? original = null)
+    internal const int SaumUmfang = 48, FernSchritt = 3;
+    private static readonly Dictionary<int, Shader> ShaderJeSchichtzahl = new();
+
+    // Die Nahstufe nutzt nur „haut“. Im Fernnetz teilen sich Kopf, Körper
+    // und Karten den Shader, behalten aber ihre Originaltexturen und Töne.
+    private static Shader Programm(int schichten)
     {
-        var mat = new ShaderMaterial { Shader = _shader ??= new Shader { Code = """
+        if (ShaderJeSchichtzahl.TryGetValue(schichten, out var shader)) return shader;
+        var nummern = Enumerable.Range(1, schichten);
+        var texturen = string.Join("\n", nummern.Select(i =>
+            $"uniform sampler2D haut{i} : source_color, filter_linear_mipmap, hint_default_white; uniform vec4 ton{i} : source_color = vec4(1.);"));
+        var auswahl = string.Join("\n", nummern.Select(i =>
+            $"if (schicht == {i}) basis = texture(haut{i},UV)*ton{i};"));
+        return ShaderJeSchichtzahl[schichten] = new Shader { Code = $$"""
             shader_type spatial;
             render_mode cull_disabled;
             uniform sampler2D lage : filter_nearest, repeat_disable;
@@ -28,30 +38,50 @@ internal static class KleiderNetz
             uniform vec4 palette3[5];
             uniform sampler2D muster4 : filter_linear_mipmap, repeat_enable;
             uniform vec4 palette4[5];
-            uniform int zone;
+            {{texturen}}
+            uniform int nahzone;
+            uniform int bildhoehe;
+            uniform int stand;
+            varying flat int zone;
+            varying flat int schicht;
+            varying flat float maske;
             uniform bool gebacken;
             uniform bool lang;
-            instance uniform vec3 zeile;
+            instance uniform vec4 zeile;
             instance uniform bool kopf_frei;
             varying vec2 schnitt;
             void vertex() {
                 schnitt = UV2;
-                // Eine gemeinsame VAT für beide Varianten. Bei freiem Kopf die
-                // Dreiecke von Gugel oder Leinenhaube auf einen Punkt legen.
-                if (zone==4 && kopf_frei) {
-                    VERTEX = vec3(0.);
-                } else if (gebacken) {
-                    ivec2 a = ivec2(VERTEX_ID, int(zeile.x));
-                    ivec2 b = ivec2(VERTEX_ID, int(zeile.y));
+                zone = nahzone;
+                schicht = 0;
+                maske = 0.;
+                if (gebacken) {
+                    zone = int(round(COLOR.r*255.));
+                    schicht = int(round(COLOR.g*255.));
+                    maske = COLOR.b;
+                    int breite = textureSize(lage,0).x;
+                    ivec2 uv = ivec2(VERTEX_ID % breite, VERTEX_ID / breite);
+                    ivec2 a = uv + ivec2(0, int(zeile.x)*bildhoehe);
+                    ivec2 b = uv + ivec2(0, int(zeile.y)*bildhoehe);
                     VERTEX = mix(texelFetch(lage,a,0).xyz, texelFetch(lage,b,0).xyz, zeile.z);
-                    NORMAL = normalize(mix(texelFetch(richtung,a,0).xyz,texelFetch(richtung,b,0).xyz,zeile.z)*2.-1.);
+                    vec3 n = mix(texelFetch(richtung,a,0).xyz,texelFetch(richtung,b,0).xyz,zeile.z);
+                    if (zeile.w < 1.) {
+                        ivec2 ruhe = uv + ivec2(0,stand*bildhoehe);
+                        VERTEX = mix(texelFetch(lage,ruhe,0).xyz,VERTEX,zeile.w);
+                        n = mix(texelFetch(richtung,ruhe,0).xyz,n,zeile.w);
+                    }
+                    NORMAL = normalize(n*2.-1.);
                 }
+                // Eine gemeinsame VAT für beide Varianten (Frisuren FR-5): bei freiem Kopf die Dreiecke von Gugel oder Leinenhaube auf einen Punkt legen.
+                if (zone==4 && kopf_frei) VERTEX = vec3(0.);
             }
             float streifen(float x, float mitte, float breite) {
                 return 1.-smoothstep(breite,breite+max(.001,fwidth(x)),abs(x-mitte));
             }
             void fragment() {
                 vec4 basis = texture(haut,UV)*ton;
+                {{auswahl}}
+                if (basis.a < maske) discard;
                 vec3 farbe = basis.rgb;
                 vec3 band = vec3(.45,.259,.095);
                 vec3 leder = vec3(.087,.043,.024);
@@ -121,11 +151,16 @@ internal static class KleiderNetz
                 ALBEDO = farbe;
                 ROUGHNESS = .87;
             }
-            """ } };
-        mat.SetShaderParameter("lang", lang);
-        mat.SetShaderParameter("zone", zone);
-        mat.SetShaderParameter("gebacken", vat);
-        KleiderKatalog.Belegen(mat,lang);
+            """ };
+    }
+
+    internal static ShaderMaterial Stoff(FigurenLod.Gewandsatz satz, int zone, BaseMaterial3D? original = null, int schichten = 0)
+    {
+        var mat = new ShaderMaterial { Shader = Programm(schichten) };
+        mat.SetShaderParameter("lang", satz.Lang);
+        mat.SetShaderParameter("nahzone", zone);
+        mat.SetShaderParameter("gebacken", schichten > 0);
+        KleiderKatalog.Belegen(mat,satz);
         if (original != null)
         {
             mat.SetShaderParameter("ton", original.AlbedoColor);
@@ -137,8 +172,9 @@ internal static class KleiderNetz
     // Nur die tatsächlich benötigten Punkte der Waden und Knie übernehmen.
     // Der Beinling reicht 75 mm unter den Hemdsaum. Darüber beginnen die
     // ausladenden Flächen der ursprünglichen Hose und ihrer Einfassung.
-    internal static MeshInstance3D Beine(Skeleton3D sk, MeshInstance3D rumpf, bool frau)
+    internal static MeshInstance3D Beine(Skeleton3D sk, MeshInstance3D rumpf, FigurenLod.Gewandsatz satz)
     {
+        bool frau = satz.Lang;
         var mesh=new ArrayMesh();
         for (int i=0;i<rumpf.Mesh.GetSurfaceCount();i++)
         {
@@ -167,15 +203,16 @@ internal static class KleiderNetz
             daten[(int)A.Index]=index.Select(j=>neu[j]).ToArray();
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,daten,flags:
                 anzahl==8?Mesh.ArrayFormat.FlagUse8BoneWeights:0);
-            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount()-1,Stoff(frau,7,false));
+            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount()-1,Stoff(satz,7));
         }
-        var teil=new MeshInstance3D { Name=KleiderKatalog.Name(frau,1),Mesh=mesh,Skin=rumpf.Skin,Skeleton=".." };
+        var teil=new MeshInstance3D { Name=KleiderKatalog.Name(satz,1),Mesh=mesh,Skin=rumpf.Skin,Skeleton=".." };
         sk.AddChild(teil);
         return teil;
     }
 
-    internal static ArrayMesh Oberteil(MeshInstance3D rumpf, bool lang, Vector3[] ruhe, int erster)
+    internal static ArrayMesh Oberteil(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Vector3[] ruhe, int erster)
     {
+        bool lang = satz.Lang;
         // Alle acht Bundpunkte folgen derselben Verschiebung ohne Beckendrehung.
         // Ein einziger zusätzlicher Eintrag genügt. Die Beine behalten die alte Bindung.
         var skin = (Skin)rumpf.Skin.Duplicate();
@@ -247,14 +284,15 @@ internal static class KleiderNetz
             a[(int)A.Index] = rest;
             neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,a,formen,flags:
                 anzahl==8?Mesh.ArrayFormat.FlagUse8BoneWeights:0);
-            neu.SurfaceSetMaterial(neu.GetSurfaceCount()-1, Stoff(lang,1,false,alt.SurfaceGetMaterial(i) as BaseMaterial3D));
+            neu.SurfaceSetMaterial(neu.GetSurfaceCount()-1, Stoff(satz,1,alt.SurfaceGetMaterial(i) as BaseMaterial3D));
         }
         return neu;
     }
 
-    internal static MeshInstance3D Saum(Skeleton3D sk, bool lang, Vector3[] ruhe, int erster, bool hemd=false)
+    internal static MeshInstance3D Saum(Skeleton3D sk, FigurenLod.Gewandsatz satz, Vector3[] ruhe, int erster, bool hemd=false)
     {
-        const int umfang = 48, ringe = 18, breite = umfang+1;
+        bool lang = satz.Lang;
+        const int umfang = SaumUmfang, ringe = 18, breite = umfang+1;
         int kante = hemd ? 0 : 1;
         var v = new Vector3[breite*(ringe+1+kante)];
         var uv = new Vector2[v.Length];
@@ -270,7 +308,12 @@ internal static class KleiderNetz
             int n=(j+kante)*breite+k;
             float t=(float)j/ringe, u=(float)k/umfang, a=Mathf.Tau*u;
             float laenge=t;
-            if (hemd) t*=lang?.906f:.894f;
+            // Die gemeinsamen Ringe müssen auch nach dem Ausdünnen genau
+            // aufeinanderliegen. Sonst schneidet das Hemd beim langen Schritt
+            // quer durch die Kniefalte. Nur das letzte Feld wird kürzer.
+            if (hemd && j > ringe - FernSchritt)
+                t = Mathf.Lerp((float)(ringe - FernSchritt) / ringe, lang ? .906f : .894f,
+                    (float)(j - ringe + FernSchritt) / FernSchritt);
             int g=Math.Min(2,(int)(t*3)), b=k/6%8;
             float h=t*3-g, s=(k%6)/6f;
             int l=b*4+g, r=((b+1)%8)*4+g;
@@ -323,8 +366,8 @@ internal static class KleiderNetz
         daten[(int)A.TexUV2]=uv; daten[(int)A.Bones]=knochen; daten[(int)A.Weights]=gewichte;
         var mesh=new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,daten);
-        mesh.SurfaceSetMaterial(0,Stoff(lang,hemd?5:2,false));
-        var teil=new MeshInstance3D { Name=KleiderKatalog.Name(lang,hemd?2:3), Mesh=mesh, Skin=skin, Skeleton=".." };
+        mesh.SurfaceSetMaterial(0,Stoff(satz,hemd?5:2));
+        var teil=new MeshInstance3D { Name=KleiderKatalog.Name(satz,hemd?2:3), Mesh=mesh, Skin=skin, Skeleton=".." };
         sk.AddChild(teil);
         return teil;
     }
