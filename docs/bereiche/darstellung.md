@@ -387,6 +387,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Die drei Gangarten je Körper sind unter „Gangarten der Passanten“ beschrieben.
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
+- (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
 
 ## Entscheidungen
 
@@ -627,3 +628,10 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Hof | Vor der Ladeposition zieht das Gespann gerade und setzt langsam bis zu 2,85 m zurück. Für die freien Buchten zählt die Richtung der Hofreihe im Modell. Auf kurzen Zufahrten steht die Reihe längs, wendet über eine zweite Schleife und kann hinter den Weganfang reichen. | 21.12.2026 |
 | Hausumrisse | Die Darstellung prüft Kasten und Zug gegen Stände, Stadtbauten und Inventar im Marktumfeld. Der Ausschnitt der Sperrflächen reicht 64 m um den Halt. Findet die begrenzte Suche keine freie Verbindung, bleibt die Ersatzkurve ohne vollständige Hindernisprüfung. An Engstellen probiert die Suche zusätzlich einen Bogen um die nächste Standreihe. Für die zweite Wende auf kurzen Wegen prüft sie weitere Stellen und eine Querstraße. | 21.12.2026 |
 | Prüfung | KarrenWendeTests fährt die Reihen mit zwei und drei Wagen an sechs Märkten. Geprüft werden auch Zugpunktradius, Vorwärtsweg bei der Drehung, Einschlag, Rücksetzstrecke und Sollpositionen. Die Zusatzprobe in REALISTISCH.md umfasst 102 Fahrten mit Sperrflächen in Köln und Greybox, Startwert 42. Sie prüft das Marktumfeld und die Endlagen. Kern, Hafen und Karten bleiben unverändert. | 21.12.2026 |
+### Ruckeln bei der Platzwahl (FPS am Start, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | Nutzer 21.12.2026: „gerade in der Startphase einer neuen Partie ruckelt das Spiel sehr, sehr stark“. Das Raster im Baumodus baute bei jedem Wechsel des Rasterfelds unter der Maus rund 2.300 Linienstücke neu, je mit vier Höhenabfragen und einer Prüfung gegen alle Bauzonen (Köln etwa 90 ms je Neubau, also in fast jedem Bild beim Bewegen der Maus). | 21.12.2026 |
+| Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
+| Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |

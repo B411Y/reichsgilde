@@ -174,7 +174,9 @@ public partial class BauAnzeige : PanelContainer
         _seitAktualisierung += delta;
         if (_seitAktualisierung < 0.25) return;
         _seitAktualisierung = 0;
+        var uhr = Ladezeit.Uhr();
         Aufbauen(erzwingen: false);
+        Ladezeit.Dazu("Bautafel neu aufbauen", uhr);
     }
 
     // ═════════════════════════════════════════════════════════════════════════
