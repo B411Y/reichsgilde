@@ -387,6 +387,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Die drei Gangarten je Körper sind unter „Gangarten der Passanten“ beschrieben.
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
+- (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
 
 ## Entscheidungen
 
@@ -623,3 +624,10 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Drehung | Beim Ausweichen dreht sich eine Passantin höchstens etwa 15° (`Passantenspur.AusweichwinkelMax`) und höchstens 115° je Sekunde (`DrehRate`); Wegkurven bleiben. Zuerst 10° (G-4, 20.12.2026); die Prüfung vom 21.12.2026 zeigte damit bis 38° Schräglauf und 12 cm Seitengleiten, daher 15°. | 21.12.2026 |
 | Stufenwechsel | Wechsel Skelett/gebacken um Zoom 43 und Fingerstufe setzen die Pose neu (`Neu`), aber mit `NurStufe`: Schritttakt misst weiter, Ausweichdrehung bleibt geglättet (kein Takt- oder Drehsprung). `PassantenDrehungTests`. Prüfung: `Austausch/n4/figuren_lod/FUSS_FIX.md`. | 21.12.2026 |
 | Seitlich ausweichen | FF-1 (Nutzer 21.12.2026, B): Der seitliche Versatz (Schicht 4 und vor Karren) wächst höchstens so schnell, wie die Figur unter ihrem schon gedrehten Winkel schräg gehen kann – erst drehen, dann zur Seite (`Passantenspur.SeitSchritt`: Gehtempo × tan(Drehwinkel + 5°), höchstens 15°, mindestens 0,12 m/s Trippeln). Vorher rückte sie bis 8 cm je Bild seitlich, und der Standfuß glitt bis 14,5 cm. `PassantenSeitschrittTests`. | 21.12.2026 |
+### Ruckeln bei der Platzwahl (FPS am Start, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | Nutzer 21.12.2026: „gerade in der Startphase einer neuen Partie ruckelt das Spiel sehr, sehr stark“. Das Raster im Baumodus baute bei jedem Wechsel des Rasterfelds unter der Maus rund 2.300 Linienstücke neu, je mit vier Höhenabfragen und einer Prüfung gegen alle Bauzonen (Köln etwa 90 ms je Neubau, also in fast jedem Bild beim Bewegen der Maus). | 21.12.2026 |
+| Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
+| Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |

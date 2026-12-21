@@ -192,20 +192,27 @@ public partial class Stadtansicht
     private void PassantenAktualisieren(double minuteGenau, double delta)
     {
         _passantenUhr.Restart();
+        _profilUhr.Restart(); // die Zeit zwischen den Bildern zählt nicht als „Rest“
+        var tv = Ladezeit.Uhr();
         FigurenBildVorbereiten(); // Sichtfeld und Bildrate der Figuren (Stadtansicht.Figuren.cs)
         ProbeStufeWaehlen();      // nur mit --passantenprobe: Skelett oder gebacken (Stadtansicht.Passantenprobe.cs)
         FingerStufenWaehlen(delta); // Fingerknochen nah/mittel (Stadtansicht.FigurenLod.cs)
+        Ladezeit.Dazu("Passanten: Bild vorbereiten, Stufen", tv);
         _figurenBewegt = 0;
         var sekunden = _simulation is { Takt.IstPausiert: false } ? delta : 0; // in der Pause stehen auch die Bewegungen still
         _bildSekunden = sekunden;
         _marktUhr += sekunden;
+        var t0 = Ladezeit.Uhr();
         MarktAktualisieren(minuteGenau, sekunden); // Auslagen und Verkäufer (Stadtansicht.Markt.cs)
+        Ladezeit.Dazu("Passanten: Markt (Auslagen, Verkäufer)", t0);
         if (_simulation?.Wirtschaft?.Einwohnerschaft is not { IstAktiv: true } einwohnerschaft || !_wohnhaeuserGebaut) return;
         _passantenEbene ??= NeueEbene();
         ProbeMessfigurenAktualisieren(sekunden, delta); // nur mit --passantenprobe=<n> (Stadtansicht.Passantenprobe.cs)
         var ticksJeSekunde = _simulation.Takt.TicksProSekunde;
 
+        t0 = Ladezeit.Uhr();
         MarktflaechenPflegen(sekunden); // Markt v3: Belegung der Wege, Stehende (Stadtansicht.Marktbummel.cs)
+        Ladezeit.Dazu("Passanten: Marktflächen pflegen", t0);
         Profil(0);
         BodenmeterFuellen();            // angefangene Tabellen der Bodenmeter weiterrechnen, solange Zeit ist
         Profil(1);
@@ -500,7 +507,8 @@ public partial class Stadtansicht
     /// <summary>Rechnet die Zeit seit dem letzten Aufruf dem Abschnitt <paramref name="abschnitt"/> zu (0 = Rest, nicht gezählt); ohne Option nichts.</summary>
     private void Profil(int abschnitt)
     {
-        if (!ProfilMessen) return;
+        if (!ProfilMessen && !Ladezeit.An) return;
+        if (Ladezeit.An && _profilUhr.IsRunning) Ladezeit.Summe("Passanten: " + ProfilNamen[abschnitt], _profilUhr.Elapsed.Ticks / 10); // --ladezeit=dauer: Abschnitte je langem Bild
         if (abschnitt > 0) { _profilMs[abschnitt] += _profilUhr.Elapsed.TotalMilliseconds; _profilBild[abschnitt] += _profilUhr.Elapsed.TotalMilliseconds; }
         _profilUhr.Restart();
     }
