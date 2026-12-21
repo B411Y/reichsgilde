@@ -106,6 +106,12 @@ public sealed class UeberfallDaten
 
     /// <summary>Faktor für Fahrten in der Dunklen Nacht (20–23 Uhr).</summary>
     public double FaktorNacht { get; init; } = 2;
+
+    /// <summary>
+    /// Ab Datenversion 110 (Nutzer 21.12.2026, UE-1 = A): Der Überfall geschieht draußen an der <see cref="Ueberfallstelle"/>, wenn der Karren sie
+    /// erreicht – nicht bei der Abfahrt. Fehlt der Schlüssel (ältere Spielstände tragen ihre Daten), würfelt der Kern wie früher bei der Abfahrt.
+    /// </summary>
+    public bool Draussen { get; init; }
 }
 
 /// <summary>
