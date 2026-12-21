@@ -101,6 +101,7 @@ public partial class Stadtansicht
             foreach (var (teil, voll, faustHaut) in s.Haeute)
                 if (IsInstanceValid(teil)) teil.Skin = faust ? faustHaut : voll;
             f.Neu = true;
+            f.NurStufe = true; // derselbe Ort: der Schritttakt misst weiter (Fuß-Fix-Prüfung 21.12.2026: sonst fehlten 1,6–2,1 cm im Schritt)
         }
         if (weg is not null) foreach (var f in weg) _fingerFiguren.Remove(f);
     }

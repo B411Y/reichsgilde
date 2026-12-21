@@ -26,10 +26,12 @@ namespace Reichsgilde;
 public static class Passantenspur
 {
     /// <summary>
-    /// Höchster Winkel (Bogenmaß, etwa 10°), um den sich eine Figur beim Ausweichen zur Seite dreht. Vorher folgte die Drehung der ganzen seitlichen
+    /// Höchster Winkel (Bogenmaß, etwa 15°), um den sich eine Figur beim Ausweichen zur Seite dreht. Vorher folgte die Drehung der ganzen seitlichen
     /// Geschwindigkeit (bis gut 15°) – der Körper drehte um seine Mitte, und der Standfuß glitt dabei mehrere Zentimeter (G-4, 20.12.2026).
+    /// Mit 10° ging die Figur beim Ausweichen aber bis 38° schräg zur Blickrichtung, und der Fuß glitt seitlich bis 12 cm (Prüfung 21.12.2026);
+    /// seit die Drehung höchstens mit <see cref="DrehRate"/> folgt, verträgt sie etwa 15°.
     /// </summary>
-    public const float AusweichwinkelMax = 0.17f;
+    public const float AusweichwinkelMax = 0.26f;
 
     /// <summary>So schnell (Bogenmaß je Sekunde, etwa 115°/s) dreht sich eine gehende Figur höchstens: kleine Richtungswechsel verteilen sich über mehrere Bilder.</summary>
     public const float DrehRate = 2.0f;
