@@ -29,6 +29,9 @@ public abstract class KarrenTafel : InnenTafel
 
     protected KarrenTafel() : base(FensterStil.Mass("karren_breite")) { }
 
+    /// <summary>Karren gibt es auch an Umlandbetrieben (Grube, Hof): die Tafel bleibt für sie offen.</summary>
+    protected override bool AuchImUmland => true;
+
     protected static Color Schrift => FensterStil.Farbe("tinte");
     protected static Color Leise => FensterStil.Farbe("tinte_leise");
     protected static Color Akzent => FensterStil.Farbe("akzent");
