@@ -597,7 +597,8 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Die Überfallstelle auf einem Karrenweg (Meter vom Hof; <see cref="Raubbild.UeberfallMeter"/>): vom Markt aus der erste Meter außerhalb der Mauer
-    /// ist das Tor, die Stelle liegt <see cref="Raubbild.AbstandZumTor"/> weiter draußen. Null ohne Mauer auf dem Weg. Je Weg einmal gerechnet.
+    /// ist das Tor; die Stelle liegt bei zwei Dritteln des Außenwegs und mindestens <see cref="Raubbild.MauerAbstand"/> Luftlinie von jeder Mauer.
+    /// Null ohne Mauer auf dem Weg. Je Weg einmal gerechnet.
     /// </summary>
     private float? UeberfallStelle(Vector3[] weg)
     {
@@ -607,9 +608,23 @@ public partial class Stadtansicht
         if (laenge > 1f && InDerStadt(PunktAufWeg(weg, 1f)))
             for (var m = laenge; m >= 0f; m -= 1f)
                 if (!InDerStadt(PunktAufWeg(weg, m / laenge))) { tor = m; break; }
-        var stelle = Raubbild.UeberfallMeter(tor);
+        var stelle = Raubbild.UeberfallMeter(tor, m => MauerLuftlinie(PunktAufWeg(weg, m / laenge)));
         _ueberfallStellen[weg] = stelle;
         return stelle;
+    }
+
+    /// <summary>Kürzeste Luftlinie (Meter, waagerecht) von <paramref name="p"/> zu einer Mauerlinie der Karte; ohne Mauer unendlich.</summary>
+    private float MauerLuftlinie(Vector3 p)
+    {
+        var punkt = new Vector2(p.X, p.Z);
+        var best = float.PositiveInfinity;
+        foreach (var flaeche in _mauerFlaechen)
+            for (var i = 0; i < flaeche.Length; i++)
+            {
+                var (a, b) = (flaeche[i], flaeche[(i + 1) % flaeche.Length]);
+                best = Math.Min(best, punkt.DistanceTo(Geometry2D.GetClosestPointToSegment(punkt, a, b)));
+            }
+        return best;
     }
 
     /// <summary>Hat der Kern in den letzten Minuten einen gelungenen Überfall auf diesen Karren eingetragen (Landstraße oder bestellter Hinterhalt)?</summary>

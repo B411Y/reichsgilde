@@ -5,14 +5,16 @@ static class RaubbildTests
 {
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Raubbild: Überfallstelle weit hinter dem Tor, spätestens kurz vor dem Hof, ohne Mauer keine", () =>
+        ("Raubbild: Überfallstelle bei zwei Dritteln des Außenwegs, 25 m von der Mauer, spätestens 5 m vor dem Hof", () =>
         {
-            Pruefe.Gleich((float?)(300f - AbstandZumTor), UeberfallMeter(300f), "langer Weg: Abstand hinter dem Tor");
-            Pruefe.Gleich((float?)VorDemHof, UeberfallMeter(AbstandZumTor + 10f), "kurzer Weg: kurz vor dem Hof");
-            Pruefe.Gleich((float?)15f, UeberfallMeter(30f), "sehr kurzer Weg: halbe Strecke zwischen Tor und Hof");
-            Pruefe.Gleich((float?)null, UeberfallMeter(null), "keine Mauer");
-            Pruefe.Gleich((float?)null, UeberfallMeter(0f), "Hof am Tor");
-            Pruefe.Wahr(UeberfallMeter(300f) < 300f, "die Stelle liegt immer draußen");
+            float Gerade(float m) => 90f - m; // Weg führt gerade von der Mauer weg: Tor bei 90 m vom Hof
+            Pruefe.Gleich((float?)30f, UeberfallMeter(90f, Gerade), "offene Straße: zwei Drittel draußen (Mauer 60 m entfernt)");
+            float Entlang(float m) => (90f - m) * 0.3f; // Weg läuft lange an der Mauer entlang
+            var stelle = UeberfallMeter(90f, Entlang)!.Value;
+            Pruefe.Wahr(Entlang(stelle) >= MauerAbstand && stelle < 30f, "an der Mauer entlang: weiter hinaus, bis 25 m Abstand");
+            Pruefe.Gleich((float?)VorDemHof, UeberfallMeter(20f, _ => 3f), "Abstand nie erreicht: 5 m vor dem Hof");
+            Pruefe.Gleich((float?)4f, UeberfallMeter(8f, _ => 3f), "sehr kurzer Weg: halbe Strecke");
+            Pruefe.Gleich((float?)null, UeberfallMeter(null, _ => 100f), "keine Mauer");
         }),
         ("Raubbild: ohne Raub zeigt das Bild immer den Kern", () =>
         {

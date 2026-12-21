@@ -5,28 +5,37 @@ namespace Reichsgilde;
 /// „Überfälle werden nicht direkt an den Tormauern gemacht … sondern eher weiter draußen im Umland“).
 /// Der Kern würfelt den Überfall auf der Fahrt Markt → Umland schon bei der Abfahrt am Markt und leert die Ladung sofort. Das Bild hält dann die
 /// zuletzt gezeigte Ladung (samt Plane und Geleit), bis der Karren draußen an der Überfallstelle ist (<see cref="UeberfallMeter"/>): ein gutes Stück
-/// hinter dem Tor, außer Sicht- und Bogenschussweite der Torwache, spätestens kurz vor dem Hof. Stadteinwärts fällt der Wurf am Hof im Umland:
+/// draußen auf dem Weg, außer Sicht- und Bogenschussweite der Torwache, spätestens kurz vor dem Hof. Stadteinwärts fällt der Wurf am Hof im Umland:
 /// dort gibt es nichts zu halten, der Karren kommt leer an.
 /// Nur Bild, ohne Godot: keine Ware wird erfunden (gehalten wird nur, was schon zu sehen war), Kern und Zufall bleiben unberührt.
 /// </summary>
 public static class Raubbild
 {
-    /// <summary>So weit (Meter auf dem Weg) hinter dem Tor liegt die Überfallstelle mindestens; der Rest der Recherche steht in der Bereichsdatei.</summary>
-    public const float AbstandZumTor = 120f;
+    /// <summary>
+    /// So weit (Spielmeter Luftlinie) liegt die Überfallstelle mindestens von der nächsten Stadtmauer: etwa eine Bogenschussweite (Langbogen rund 229 m)
+    /// im Maßstab der Karten (Köln rund 1 : 9,65), außer Sicht- und Schussweite der Torwache (Recherche Astra 21.12.2026, `n4/begleitschutz/ueberfallort`).
+    /// </summary>
+    public const float MauerAbstand = 25f;
 
-    /// <summary>So weit (Meter) vor dem Hof liegt die Überfallstelle spätestens – auf kurzen Umlandwegen kommt der Karren sonst schon beladen an.</summary>
-    public const float VorDemHof = 25f;
+    /// <summary>Auf offener Straße liegt die Stelle bei etwa diesem Anteil des Weges vom Tor zum Hof.</summary>
+    public const float AnteilDesAussenwegs = 2f / 3f;
+
+    /// <summary>So weit (Meter Weg) vor dem Hofhalt liegt die Stelle spätestens.</summary>
+    public const float VorDemHof = 5f;
 
     /// <summary>
     /// Die Überfallstelle als Meter vom Hof aus (so zählt die Darstellung den Weg: 0 = Hof). <paramref name="torMeter"/>: wo der Weg die Mauer
-    /// schneidet (Meter vom Hof); null = keine Mauer auf dem Weg, dann gibt es keine Stelle (es gilt der Kern).
+    /// schneidet (Meter vom Hof); null = keine Mauer auf dem Weg, dann gibt es keine Stelle (es gilt der Kern). <paramref name="mauerAbstandBei"/>:
+    /// Luftlinie von der Stelle (Meter vom Hof) zur nächsten Mauer. Erst bei zwei Dritteln des Außenwegs, dann weiter hinaus, bis die Mauer
+    /// mindestens <see cref="MauerAbstand"/> entfernt ist; spätestens <see cref="VorDemHof"/> vor dem Hof.
     /// </summary>
-    public static float? UeberfallMeter(float? torMeter, float abstand = AbstandZumTor, float vorDemHof = VorDemHof)
+    public static float? UeberfallMeter(float? torMeter, Func<float, float> mauerAbstandBei)
     {
         if (torMeter is not { } tor || tor <= 0) return null;
-        var stelle = tor - abstand;
-        var spaetestens = Math.Min(vorDemHof, tor / 2); // sehr kurze Wege: auf halber Strecke zwischen Tor und Hof
-        return Math.Max(stelle, spaetestens);
+        var spaetestens = Math.Min(VorDemHof, tor / 2);
+        for (var m = MathF.Round(tor * (1 - AnteilDesAussenwegs)); m > spaetestens; m -= 1f)
+            if (mauerAbstandBei(m) >= MauerAbstand) return m;
+        return spaetestens;
     }
 
     /// <summary>
