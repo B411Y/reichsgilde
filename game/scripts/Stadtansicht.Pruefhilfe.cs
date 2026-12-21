@@ -155,7 +155,8 @@ public partial class Stadtansicht
             var knoten = new Node3D { Name = "Pruefhilfe_Figur", Position = AufFuss(mitte) };
             _passantenEbene.AddChild(knoten);
             var rezept = FigurenBaukasten.Statist("Pruefhilfe:draussen", p.Volk, p.Frau, p.Clip == "Hueten" ? "Hirte" : "Gast");
-            _figurProbeDraussen = BaukastenFigurEinsetzen(knoten, rezept, p.Clip, p.Clip);
+            _figurProbeDraussen = FigurEinsetzen(knoten, AussehenAusRezept(rezept), rezept.Nummer, aussen: true);
+            if (_figurProbeDraussen is { } draussen) BewegungSetzen(draussen, p.Clip, 1f);
             var tritt = _figurProbeDraussen is { } f ? FigurProbeTritt(f, p, p.Clip) : "keine Figur";
             GD.Print($"Prüfhilfe: draußen ({mitte.X:0.0}, {mitte.Z:0.0}) {p.Volk} {(p.Frau ? "w" : "m")} {p.Clip} ({rezept.Rolle}), {tritt}");
         }

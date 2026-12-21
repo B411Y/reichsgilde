@@ -72,6 +72,9 @@ public partial class Stadtansicht
                 new ModellZustand(Geruest: imBau || (brand && brennt is null), Leerstand: leer, Brand: brand, Besitzer: farbe), ankerKennung ?? kennung);
             if (instanz is not null)
                 instanz.Wurzel.Transform = ModellImPlatz(Hauslage.Wohnhaus(datei, platzBreite, platzTiefe, vorne - ModellFront(baustein)));
+            if (instanz is not null)
+                foreach (var (teil, _) in instanz.Fenster)
+                    teil.SetInstanceShaderParameter("s3_volk", Stubenwahl.Stil(NeubauVolkFest ?? volk));
             NeubauMerken(kennung, datei, instanz);
             // Ein Quader um das ganze Haus verdeckt, was hinter ihm liegt, an den Ecken über dem schrägen Dach (Köln: der Steg des Rheinkrans zeigte „Haus Overstolz“):
             // Der Klickkörper umschließt deshalb nur den Grundriss des Modells und drei Viertel seiner Höhe (Dachspitze und Fahnenmast sind trotzdem zu treffen: der Strahl läuft dahinter hindurch).

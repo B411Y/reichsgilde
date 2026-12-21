@@ -18,8 +18,14 @@ uniform vec3 ring_mitte = vec3(0.0);
 uniform vec3 ring_achse = vec3(0.0);
 uniform int zopf_ab = 8192;
 uniform vec3 zopf_versatz[20];
-uniform vec4 kapsel_a[3];
-uniform vec4 kapsel_b[3];
+uniform int kapsel_zahl = 0;
+uniform vec4 kapsel_a[10];
+uniform vec4 kapsel_b[10];
+uniform bool stab = false;
+uniform vec4 stab_winkel[4];
+uniform vec3 stab_gelenk[4];
+uniform int fest_ab = 8192;
+uniform int fest_bis = 8192;
 varying vec3 farbe;
 varying vec3 tangente;
 
@@ -38,7 +44,7 @@ vec3 verschiebung(int j, int start) {
 }
 
 vec3 huelle(vec3 p) {
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < kapsel_zahl; i++) {
         vec3 a = kapsel_a[i].xyz;
         vec3 ab = kapsel_b[i].xyz - a;
         vec3 lot = a + ab * clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-10), 0.0, 1.0);
@@ -59,7 +65,8 @@ vec3 richtung(float wert) {
 }
 
 void vertex() {
-    int g = int(abs(UV.x) + 0.5) - 1;
+    int kennung = int(abs(UV.x) + 0.5) - 1;
+    int g = kennung % 8192;
     int j = int(abs(UV.y) + 0.5) - 1;
     float u = float(j) / 31.0;
     vec3 p = VERTEX;
@@ -75,7 +82,15 @@ void vertex() {
         p += mix(mat3(MODEL_MATRIX) * d, kinn, smoothstep(1.0, flechte ? 5.0 : 25.0, float(j)));
     }
     if (flechte && j >= 5 && (kinnanker || kopf_art == 4)) {
-        p += kopf_art == 4 ? verschiebung(j, UV.x < 0.0 ? 10 : 0) : kinn;
+        if (stab) {
+            int nr = (UV.x < 0.0 ? 1 : 0) + (kennung >= 8192 ? 2 : 0);
+            vec4 q = stab_winkel[nr];
+            vec3 ab = p - stab_gelenk[nr];
+            p += 2.0 * cross(q.xyz, cross(q.xyz, ab) + q.w * ab);
+            t += 2.0 * cross(q.xyz, cross(q.xyz, t) + q.w * t);
+        } else {
+            p += kopf_art == 4 ? verschiebung(j, UV.x < 0.0 ? 10 : 0) : kinn;
+        }
         if (kopf_art == 4 && j > 5) { p = huelle(p); }
         if (j >= 27 && j <= 29 && dot(ring_achse, ring_achse) > 0.5) {
             // Die drei Querschnitte drehen mit dem Ring. Platz für die Bandbreite
@@ -88,7 +103,7 @@ void vertex() {
                 + radial * min(1.0, frei / max(length(radial), 1e-9));
         }
     }
-    if ((kopf_art == 2 || kopf_art == 3) && u > spitzen_ab) {
+    if ((kopf_art == 2 || kopf_art == 3) && u > spitzen_ab && (g < fest_ab || g >= fest_bis)) {
         vec3 ruhe = p;
         ivec2 groesse = textureSize(positions, 0);
         int gi = g * 32 + j;
@@ -100,6 +115,19 @@ void vertex() {
                 t = normalize(mix(t, richtung(sim.w), anteil));
             }
         }
+        // Die Halsöffnung des Editor-Kopfs weitet sich unten zum Schulteransatz.
+        // Im Nacken darf die Simulation die eingepasste Lage seitlich verlassen,
+        // aber nur 2 mm nach innen ziehen. Freie Spitzen unterhalb bleiben beweglich.
+        if (!kinnanker && kapsel_zahl >= 7) {
+            float mass = max(length(MODEL_MATRIX[0].xyz), 1e-6);
+            vec3 vorne = MODEL_MATRIX[2].xyz / mass;
+            vec3 oben = MODEL_MATRIX[1].xyz / mass;
+            vec3 rel = (ruhe - MODEL_MATRIX[3].xyz) / mass;
+            float tiefe = -dot(rel, oben);
+            float nacken = smoothstep(0.018, 0.044, -dot(rel, vorne))
+                * smoothstep(0.025, 0.065, tiefe) * (1.0 - smoothstep(0.157, 0.204, tiefe));
+            p -= vorne * nacken * max(dot(p - ruhe, vorne) - 0.002 * mass, 0.0);
+        }
         p = huelle(p);
         if (flaum) {
             // Die grobe Kinnkapsel reicht an den kurzen Seitenhaaren bis über
@@ -109,6 +137,20 @@ void vertex() {
             p = ruhe + weg * min(1.0, grenze / max(length(weg), 1e-9))
                 * smoothstep(spitzen_ab, 1.0, u);
         }
+    }
+    // Unterer Halsrand der Vorschau. Die Kopfnetze weiten sich hier bis
+    // zur Schulter. Das gilt auch für die unbewegten Bänder außerhalb des Budgets.
+    if (!flechte && kapsel_zahl >= 7 && j > 1) {
+        float mass = max(length(MODEL_MATRIX[0].xyz), 1e-6);
+        vec3 vorne = MODEL_MATRIX[2].xyz / mass;
+        vec3 oben = MODEL_MATRIX[1].xyz / mass;
+        vec3 rel = (VERTEX - MODEL_MATRIX[3].xyz) / mass;
+        float tiefe = -dot(rel, oben);
+        float kragen = smoothstep(0.064, 0.116, tiefe) * (1.0 - smoothstep(0.141, 0.193, tiefe));
+        float hinten = smoothstep(0.010, 0.035, -dot(rel, vorne));
+        float seite = abs(dot(rel, MODEL_MATRIX[0].xyz / mass));
+        float rand = 0.010 + 0.010 * smoothstep(0.008, 0.032, seite);
+        p -= vorne * mass * kragen * hinten * rand;
     }
     vec3 blick = PROJECTION_MATRIX[3][3] == 1.0 ? -INV_VIEW_MATRIX[2].xyz : normalize(p - INV_VIEW_MATRIX[3].xyz);
     vec3 quer = cross(t, blick);

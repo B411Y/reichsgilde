@@ -1,6 +1,7 @@
 using Godot;
 using Reichsgilde.Core;
 using static Reichsgilde.Karrenabstand;
+using Reichsgilde.Core.Gauner;
 using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
@@ -60,6 +61,8 @@ public partial class Stadtansicht
         /// <summary>Zugpunkt im vorigen Bild und wie lange (Sekunden) die Begleiter noch stehen bleiben, weil der Karren zurücksetzt (Stadtansicht.Begleitschutz.cs).</summary>
         public Vector3? GeleitZugVorher { get; set; }
         public float GeleitHalten { get; set; }
+        /// <summary>Überfallbild (<see cref="Raubbild"/>): so viele Sorten hält das Bild nach dem Raub stadtauswärts noch bis hinter die Mauer (0 = keine, es gilt der Kern).</summary>
+        public int RaubGehalten { get; set; }
         /// <summary>Versetzt die Bilder, in denen Karren animiert werden, damit nicht alle im selben Bild dran sind.</summary>
         public int Versatz { get; init; }
         /// <summary>Der Fuhrmann am Karren (Zieher, Kutscher), eine Passantenfigur mit Skelett; null, wenn das Figurenmodell oder der Kern fehlt.</summary>
@@ -337,7 +340,7 @@ public partial class Stadtansicht
             ansicht.StuetzeSichtbar = !rollt; // der Handkarren steht auf seinen Stützbeinen, solange er nicht rollt
             stuetze.Visible = !rollt;
         }
-        var beladen = karren.Ladung.Values.Any(l => l > 0);
+        var beladen = ansicht.RaubGehalten > 0 || karren.Ladung.Values.Any(l => l > 0); // nach einem Raub stadtauswärts bis hinter die Mauer noch beladen (Raubbild)
         var imBild = _raum is null && KarrenImBild(ansicht.Wurzel);
         ZugtiereBewegen(ansicht, rollt, beladen, geschwindigkeit, delta, imBild);
         KarrenFuhrmannBewegen(ansicht, faehrt, rollt, geschwindigkeit, delta);
@@ -503,7 +506,16 @@ public partial class Stadtansicht
 
         KarrenPoseSetzen(gezeigt, ziel, blick, neu || ausSonder || zug.Etappe == Etappe.Hof, imBild, delta);
         KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
-        KarrenLadungZeigen(karren, gezeigt);
+        // Überfallbild (Raubbild.cs): stadtauswärts geraubte Ladung bleibt bis zur Überfallstelle draußen im Umland zu sehen
+        var kernSorten = Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
+        // Ab Datenversion 110 würfelt der Kern selbst erst an der Überfallstelle (logistik.ueberfall.draussen): dann zeigt das Bild einfach den Kern.
+        // Das Festhalten gilt nur noch für ältere Spielstände, in denen der Wurf bei der Abfahrt fällt.
+        var stadtauswaerts = karren.Zustand == KarrenZustand.ZumBetrieb && !ansicht.Betrieb.InDerStadt && _wirtschaft?.Daten.Logistik.Ueberfall.Draussen != true;
+        var vorDerStelle = stadtauswaerts && UeberfallStelle(weg) is { } stelle && gezeigt.Meter > stelle;
+        var raub = gezeigt.RaubGehalten == 0 && gezeigt.GezeigteLadung > 0 && kernSorten == 0 && vorDerStelle && RaubGemeldet(karren);
+        var (zeigen, halten) = Raubbild.Schritt(gezeigt.RaubGehalten, gezeigt.GezeigteLadung, kernSorten, raub, stadtauswaerts, vorDerStelle, neu);
+        gezeigt.RaubGehalten = halten;
+        KarrenLadungZeigen(zeigen, gezeigt);
 
         KarrenAnimieren(karren, gezeigt, gezeigt.Geschwindigkeit, delta);
     }
@@ -682,7 +694,56 @@ public partial class Stadtansicht
     /// <summary>Ladung nach der Zahl der geladenen Sorten, Plane darüber (nur beim Wechsel schalten).</summary>
     private static void KarrenLadungZeigen(Karren karren, KarrenAnsicht gezeigt)
     {
-        var sorten = Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
+        gezeigt.RaubGehalten = 0; // Sonderfahrt: es gilt der Kern
+        KarrenLadungZeigen(Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length), gezeigt);
+    }
+
+    private readonly Dictionary<Vector3[], float?> _ueberfallStellen = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// Die Überfallstelle auf einem Karrenweg (Meter vom Hof; <see cref="Raubbild.UeberfallMeter"/>): vom Markt aus der erste Meter außerhalb der Mauer
+    /// ist das Tor; die Stelle liegt bei zwei Dritteln des Außenwegs und mindestens <see cref="Raubbild.MauerAbstand"/> Luftlinie von jeder Mauer.
+    /// Null ohne Mauer auf dem Weg. Je Weg einmal gerechnet.
+    /// </summary>
+    private float? UeberfallStelle(Vector3[] weg)
+    {
+        if (_ueberfallStellen.TryGetValue(weg, out var bekannt)) return bekannt;
+        var laenge = WegLaenge(weg);
+        float? tor = null;
+        if (laenge > 1f && InDerStadt(PunktAufWeg(weg, 1f)))
+            for (var m = laenge; m >= 0f; m -= 1f)
+                if (!InDerStadt(PunktAufWeg(weg, m / laenge))) { tor = m; break; }
+        var stelle = Raubbild.UeberfallMeter(tor, m => MauerLuftlinie(PunktAufWeg(weg, m / laenge)));
+        _ueberfallStellen[weg] = stelle;
+        return stelle;
+    }
+
+    /// <summary>Kürzeste Luftlinie (Meter, waagerecht) von <paramref name="p"/> zu einer Mauerlinie der Karte; ohne Mauer unendlich.</summary>
+    private float MauerLuftlinie(Vector3 p)
+    {
+        var punkt = new Vector2(p.X, p.Z);
+        var best = float.PositiveInfinity;
+        foreach (var flaeche in _mauerFlaechen)
+            for (var i = 0; i < flaeche.Length; i++)
+            {
+                var (a, b) = (flaeche[i], flaeche[(i + 1) % flaeche.Length]);
+                best = Math.Min(best, punkt.DistanceTo(Geometry2D.GetClosestPointToSegment(punkt, a, b)));
+            }
+        return best;
+    }
+
+    /// <summary>Hat der Kern in den letzten Minuten einen gelungenen Überfall auf diesen Karren eingetragen (Landstraße oder bestellter Hinterhalt)?</summary>
+    private bool RaubGemeldet(Karren karren)
+    {
+        if (_wirtschaft is not { } w) return false;
+        var jetzt = w.Uhr.VergangeneMinuten;
+        return w.Gauner.Vorfaelle.Zwischen(jetzt - 2, jetzt + 1)
+            .Any(v => v.Art == Vorfallart.Ueberfall && v.Erfolg && v.Karren == karren.Name && v.Betrieb == karren.Heimat.Name);
+    }
+
+    /// <summary>So viele Ladungsknoten zeigen, Plane darüber (nur beim Wechsel schalten).</summary>
+    private static void KarrenLadungZeigen(int sorten, KarrenAnsicht gezeigt)
+    {
         if (sorten != gezeigt.GezeigteLadung)
         {
             gezeigt.GezeigteLadung = sorten;

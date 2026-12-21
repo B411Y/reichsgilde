@@ -35,6 +35,7 @@
     <!-- Der Figuren-Baukasten: Rezept und Trachtkatalog aller Figuren aus den Personendaten (ohne Godot) – FigurenBaukastenTests.cs -->
     <Compile Include="..\..\game\scripts\FigurenBaukasten.cs" Link="Arbeitertracht\FigurenBaukasten.cs" />
     <Compile Include="..\..\game\scripts\Begleitschutzbild.cs" Link="Arbeitertracht\Begleitschutzbild.cs" />
+    <Compile Include="..\..\game\scripts\Raubbild.cs" Link="Arbeitertracht\Raubbild.cs" />
     <!-- Detailstufen der Figuren mit Fingerknochen (Nah/Mittel/Fern, Hysterese, Überblendung, ohne Godot) – FigurenLodTests.cs -->
     <Compile Include="..\..\game\scripts\GugelFeder.cs" Link="Arbeitertracht\GugelFeder.cs" />
     <Compile Include="..\..\game\scripts\FigurenLod.cs" Link="Arbeitertracht\FigurenLod.cs" />
@@ -128,5 +129,8 @@
     <Compile Include="..\..\game\scripts\Blitztermin.cs" Link="Feuer\Blitztermin.cs" />
     <Compile Include="..\..\game\scripts\Griffgeometrie.cs" Link="Feuer\Griffgeometrie.cs" />
     <Compile Include="..\..\game\scripts\Brandfolge.cs" Link="Feuer\Brandfolge.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\game\scripts\Stubenwahl.cs" Link="Darstellung\Stubenwahl.cs" />
   </ItemGroup>
 </Project>

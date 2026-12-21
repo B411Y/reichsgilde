@@ -62,13 +62,14 @@ public partial class Hauptmenue
         var reihe = new HBoxContainer { Name = "Porträt", ThemeTypeVariation = "EdZeile" };
         var links = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
         _portraet = PortraetAnzeige.Neu(PortraetAnzeige.Gross);
+        _portraet.Name = "EditorPortraet";
         links.AddChild(_portraet);
-        _aussehenText = EditorStil.Text(links, "", "EdHinweis", tipp: "Das gemalte Porträt gilt in der Partie; der 3D-Kopf ist vorerst nur hier im Editor zu sehen.");
+        _aussehenText = EditorStil.Text(links, "", "EdHinweis", tipp: "Die Vorschau zeigt Kopf, Haar und Bart. Die gemalten Bilder bleiben als Rückfall erhalten.");
         _aussehenText.HorizontalAlignment = HorizontalAlignment.Center;
 
         var rechts = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
         rechts.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        EditorStil.Text(rechts, "Gemaltes Porträt (gilt in der Partie)", "EdHinweis", "hinweis_schmal");
+        EditorStil.Text(rechts, "Gemaltes Ersatzporträt", "EdHinweis", "hinweis_schmal");
         EditorStil.Text(rechts, "Gesicht", "EdGruppe");
         var gesichter = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
         var gruppe = new ButtonGroup();
@@ -81,6 +82,7 @@ public partial class Hauptmenue
                 CustomMinimumSize = new Vector2(PortraetAnzeige.Klein + 8, PortraetAnzeige.Klein + 8), TooltipText = $"Gesicht {i + 1}",
             };
             var bild = PortraetAnzeige.Neu(PortraetAnzeige.Klein, lebendig: false);
+            bild.Name = "EditorPortraet";
             bild.MouseFilter = Control.MouseFilterEnum.Ignore;
             bild.CustomMinimumSize = Vector2.Zero;
             knopf.AddChild(bild);

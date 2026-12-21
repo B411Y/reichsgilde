@@ -581,6 +581,16 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Grafik → Erweitert | Eigener Schalter für die vier Fichtenvarianten, standardmäßig aus. IM-2 zeigte weniger Zeichenaufrufe, aber keine kürzere GPU-Zeit. Ohne lokale Erweiterung oder vollständige Fichtenbilder bleibt der Schalter mit Hinweis gesperrt. | 17.12.2026 |
 | Lizenz | Ultimate Imposters 1.5.2 erlaubt kommerzielle und nichtkommerzielle Projektnutzung und untersagt die Weitergabe des Plugins. Für eingebettete Laufzeitteile fehlt eine ausdrückliche Ausnahme. Add-on und davon abhängige Backdaten bleiben privat und aus den Spielpaketen ausgeschlossen. Vor einer Auslieferung mit Laufzeitteilen die Freigabe des Anbieters einholen. | 17.12.2026 |
 
+### Frisuren nach Volk und Ansicht (FR-1/FR-2, PR folgt)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auswahl | 79 Formen für jeden spielbaren Kopf. Der Editor merkt sich Herkunft und Nummer im vorhandenen Frisurgen. Bei den heimischen Formen gelten die bisherigen Intervallmitten. Orks und Oger bleiben kahl. | 21.12.2026 |
+| Darstellung | TressFX im Editor, in 3D-Porträts und innen. Draußen tragen freie Köpfe Haarkarten, auch in der gebackenen Stufe. Bei Kopfbedeckungen bleiben die eingepassten Säume der Tracht. Die abgenommenen Köpfe bleiben unverändert. Die Haarmaske verwendet einen Folgepass, damit das Haut-Overlay für den Bart frei bleibt. | 19.12.2026 |
+| Frisuren und Stadtgewand | Die Tracht bestimmt, ob Gugel oder Haube den Kopf bedecken. Bei freiem Haar folgen die Karten auch in der Kleider-VAT dem Kopfknochen. | 19.12.2026 |
+| Haarfarbe | Alle Völker mit Haar behalten beim Wechsel der Ansicht dieselbe Grundfarbe. | 19.12.2026 |
+| Haarkarten | Die Kappe hat geschlossene Nähte. Darüber liegen überlappende Karten mit Alphaverlauf und geglätteten Normalen. Dutt und Zöpfe folgen den Leitsträhnen. Die Unterlage ist am Skelett und in der gebackenen Stufe gleich. | 19.12.2026 |
+| Zwerginnen | Der Silberring gehört zur eigenständigen Bartwahl „Langer Flechtbart“. Der alte Kurzbart der Passantin saß vor dem Mund. Er wird jetzt am Kinn eingepasst. | 19.12.2026 |
 ### Kleidungssystem
 
 | Thema | Entscheidung | Datum |
@@ -590,6 +600,18 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
 
+### Frisuren-Umbau
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Einzelkopf | `--frisurentest=1` verwendet die Vorschau des Editors in der Haartestszene. Fremde Formen verwenden den Skalp des Zielkopfs. Fehlende UV-Flächen an Elbenohren werden am nächstgelegenen Rand gebunden. Die Bartfreigabe kommt aus `Bartkatalog`. Ohne eigene Simulation erscheinen Werkstattsträhnen bzw. die beiden Zopfnetze in Ruhe. | 21.12.2026 |
+| FR-5 Scheitel | Das Porträt legt den Ansatz auf das Hautmaterial. Die Spielmodelle mit abweichenden UV tragen dieselbe flache Fasertextur auf dem vorhandenen Skalpnetz am Kopfknochen. Mittel- und Fernstufe übernehmen dieselbe Kopfpose und Haarfarbe. Die Gugel verdeckt das Haar weiterhin. | 21.12.2026 |
+| FR-5 Formen | Sculta formt Oberkopf und Scheitel bei den Elben und variiert Kontur, Pony, Wirbel, Knoten und Längen der Halblinge. Der Topfschnitt kommt nur noch von den Menschen. ZM07 bleibt kurz geschoren, ZM08 trägt einen niedrigen, breiten Kamm und ZM09 fällt als lockerer Page in den Nacken. Nur der Page bewegt die Spitzen. Blender bindet die Formen an die unveränderten Kopfnetze. | 21.12.2026 |
+| Form | Die 79 Frisuren für Menschen, Elben, Halblinge und Zwerge teilen sich je Gruppe vier Kopfnetze. Offene Längen folgen Nacken und Schultern. Knoten und Flechtkränze bleiben fest. Orks und Oger bleiben kahl. | 20.12.2026 |
+| Bewegung | Sieben Kapseln je Kopf beschreiben Schädel, Hinterkopf, Hals, Nacken, Schulter, Rücken und Brust. Nach der UV-Anpassung muss die Ruheform mindestens 1 mm Abstand halten. Jeder freie Kopfzopf hat ein Gelenk am Ansatz. Der Kleiderkatalog ergänzt die Kollision am Kragen. | 20.12.2026 |
+| Kopfbedeckung | Unter der Gugel bleibt das Haar nach Kopfplan B2 vollständig verdeckt. Für Hüte und Leinenhauben entstehen die Randhaare und heraushängenden Enden aus der jeweiligen Kartenform. | 20.12.2026 |
+| Entfernung | Nah am Skelett bleiben alle Karten. Mittel und fern verwenden ausgedünnte Karten mit denselben Kopfposen wie die gebackene Bewegung. Die Spitzen laufen gestaffelt aus. Nachschwingen der Karten und Wind bleiben aus. | 20.12.2026 |
+| Bart | Auf Stufe 20 tragen die drei Netzbärte des Zwergenmanns über dem Kern zwei Lagen abwärts gerichteter Strähnen. Die Bartwahl, die Sperre für Haut-Decals und die abgenommenen Kopfnetze bleiben erhalten. | 20.12.2026 |
 ### Kopfbedeckungen der Menschen (KP-1)
 
 | Thema | Entscheidung | Datum |
@@ -642,6 +664,21 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Hausumrisse | Die Darstellung prüft Kasten und Zug gegen Stände, Stadtbauten und Inventar im Marktumfeld. Der Ausschnitt der Sperrflächen reicht 64 m um den Halt. Findet die begrenzte Suche keine freie Verbindung, bleibt die Ersatzkurve ohne vollständige Hindernisprüfung. An Engstellen probiert die Suche zusätzlich einen Bogen um die nächste Standreihe. Für die zweite Wende auf kurzen Wegen prüft sie weitere Stellen und eine Querstraße. | 21.12.2026 |
 | Rollende Achsen (KW-1, 21.12.2026) | Nutzer: „In den Kurven driftet der Karren; der Drehpunkt muss an der Radachse liegen.“ Ursache: `Karrenfreiraum.Weiter` drehte Deichsel und Kasten mit festem Nachlauf 3,2 m (statt der echten Deichsellänge 3,94 bis 4,27 m) und klemmte den Winkel gegen das Pferd; die Klemme dreht die Deichsel um den Zugpunkt, die Achse rutschte seitlich (Messung vorher: im Mittel 3 bis 5 mm je 5 cm Zugweg, bis 66 mm, 10 bis 14 % der Schritte über 1 cm). Jetzt rollt die Achse nur in Laufrichtung: `Schleppen` zieht sie je Teilschritt (höchstens 6 cm) zum neuen Zugpunkt hin, beim Drehschemel folgt die Hinterachse der Vorderachse; gezeigt wird das Pferd höchstens 30° gegen die Deichsel (`Pose.Blick`), die wahre Gangrichtung steht in `Pose.Lauf`. Dafür müssen die Zugpunktbögen weiter sein (Halbmesser mindestens Deichsel durch sin 50°: Pferdekarren 5,1 m, Drehschemel 5,6 m statt 3,55 m). Reicht der Platz nicht, fährt `Planen` die Stufenleiter 50°, 62°, 75° und zuletzt die alte Fahrt (Querdrift wie bisher); Drehschemel-Reihen fahren noch alle mit der alten Fahrt. Die Endlage am Halt und am Hof wird über 18 bzw. 7 bis 12 m nur um den kleinen Rest gerichtet (`Ausrichten`), nicht mehr über 6 m aus der ganzen Schräge. Handkarren bleiben (der Zieher schiebt quer). | 21.12.2026 |
 | Prüfung | KarrenWendeTests fährt die Reihen mit zwei und drei Wagen an sechs Märkten. Geprüft werden auch Zugpunktradius, Vorwärtsweg bei der Drehung, Einschlag, Rücksetzstrecke und Sollpositionen. Die Zusatzprobe in REALISTISCH.md umfasst 102 Fahrten mit Sperrflächen in Köln und Greybox, Startwert 42. Sie prüft das Marktumfeld und die Endlagen. Kern, Hafen und Karten bleiben unverändert. | 21.12.2026 |
+### Räume hinter den Scheiben (S3, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 5 | Stadtansicht.S3 bindet die Projektion der Station 5 an Wohnfenster. UV2 trägt die stabile Raumwahl und in Häuserzeilen den Stil. Auf Hoch sind die Wände vereinfacht, Ultra liest den Materialatlas für Holz und Mauerwerk. | 21.12.2026 |
+| S3 am Kölner Dom | Auf Hoch und Ultra zeigen die Außenfenster hinter farbigem Bleiglas ein angedeutetes Kirchenschiff. Der Schalter `--s3=aus` gilt auch hier. | 21.12.2026 |
+### Überfallbild (W-3 Paket 9, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bild | Nutzer 21.12.2026: „Überfallbild als leere Einfahrt aus dem Umland, kein Kampf, Ladung stadtauswärts bis hinter das Tor sichtbar“. Keine Kampfszene, kein neues Modell. | 21.12.2026 |
+| Stadtauswärts | Der Kern würfelt den Überfall Markt → Umland bei der Abfahrt am Markt und leert die Ladung sofort. Meldet das Vorfallbuch gerade einen gelungenen Überfall auf diesen Karren, hält das Bild die zuletzt gezeigte Ladung samt Plane und Geleit bis zur Überfallstelle draußen im Umland (`Raubbild.cs` ohne Godot, `Stadtansicht.Karren.cs`, `RaubbildTests`). Nutzer 21.12.2026: „Überfälle werden nicht direkt an den Tormauern gemacht … sondern eher weiter draußen im Umland.“ Die Stelle liegt bei zwei Dritteln des Außenwegs (Tor = erster Wegmeter außerhalb der Mauer) und mindestens 25 m Luftlinie von jeder Mauer (`Raubbild.MauerAbstand`: Langbogen rund 229 m im Kartenmaßstab Köln etwa 1 : 9,65, außer Sicht- und Schussweite der Torwache; Recherche `Austausch/n4/begleitschutz/ueberfallort/RECHERCHE.md`), spätestens 5 m vor dem Hof. Wald und Biegungen sind noch nicht bevorzugt (offen). Ohne Mauer auf dem Weg gilt der Kern. | 21.12.2026 |
+| Stadteinwärts | Der Wurf fällt am Hof im Umland: Der Karren fährt leer ein, wie bisher. | 21.12.2026 |
+| Grenzen | Keine Ware wird erfunden: Gehalten wird nur, was schon zu sehen war. Sonderfahrten zwischen Betrieben, neu gesetzte Bilder (Spielstand geladen, aus der Sonderfahrt zurück), Fahrtwechsel, neue Ladung und Karten ohne Mauer: Es gilt der Kern. Meldung, Brief und Inventar kommen weiter sofort. Kern unverändert. | 21.12.2026 |
+| Kern draußen | Ab Datenversion 110 würfelt der Kern selbst an der Überfallstelle (UE-1 = A); das Bild zeigt dann den Kern und hält nichts mehr fest. `Raubbild` gilt nur für ältere Spielstände (Wurf bei der Abfahrt). Klicktest Köln und Greybox, hin und zurück, mit Speichern und Laden: Meldung, Wachbrief und Verlust in der Minute der Stelle (`Austausch/n4/begleitschutz/ue1/`). | 21.12.2026 |
 ### Ruckeln bei der Platzwahl (FPS am Start, PR #…)
 
 | Thema | Entscheidung | Datum |
