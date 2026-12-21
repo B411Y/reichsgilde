@@ -162,6 +162,7 @@ public partial class Stadtansicht
             switch ((mesh.SurfaceGetMaterial(i) as BaseMaterial3D)?.ResourceName)
             {
                 case "Hausfarbe": tuchFlaeche = i; break;
+                case "Eisen" when mesh.GetSurfaceCount() == 2: // Gie?erei: Wimpel an einer eisernen Stange
                 case "Holz": mastFlaeche = i; break;
             }
         if (tuchFlaeche < 0 || mastFlaeche < 0) return null;

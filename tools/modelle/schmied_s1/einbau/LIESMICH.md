@@ -1,0 +1,11 @@
+# Gießerei, Spielmodell der Stufe 1
+
+Diese Fassung ersetzt für Stufe 1 den früheren Vergleich im übergeordneten Ordner. Ausschließlich aus dem vorbereiteten Worktree ausführen. Für jeden Lauf zwei neue, absolute Zielpfade unter Austausch verwenden und die Idle- und Hintergrundregeln beachten.
+
+1. Python mit `-B bau_8.py <Rohordner>`. Der Maßplan aus `halle_12.py` und `bauteile.py` geht an die externe Sculta-Installation 0.4.7 unter Werkzeuge. Die Geometrie enthält keine eingefügten Fremdmodelle.
+2. Portables Blender 5.2.5 mit `-b --factory-startup -t 6 --python-exit-code 1 -P <absoluter Pfad zu einbau_5.py> -- <Rohordner> <Ausgabeordner>`. `netz_5.py` liest die Sculta-Netze. Materialien und UVs kommen aus Blender. Die Ausgangstexturen der Reliefbibliothek sind in `game/assets/texturen/modelle/HERKUNFT.md` belegt. Keine Blender-Datei nötig.
+3. Die Dateien `schmied_s1.glb` und `schmied_s1_relief.png` gehören nach `game/assets/modelle/gebaeude/neubau/`. Der Stand vom 21.12. enthält die um 20 cm vorkragende Halle und die Ladeluke mit eigenem Sturz. Die früheren Skripte dokumentieren den ersten Einbau. Die übrigen PNGs im Ausgabeordner dienen zur Kontrolle. Die Reliefkarte enthält lineare Höhe in Rot und AO in Grün, beide aus Schicht 9 der gemeinsamen Bibliothek. Der Aufzug sitzt auf dem rechten Pfosten. Der vierte Nachtrag ersetzt die Wandtafel durch einen Ausleger an der Straßenecke. Der lokale Ursprung von `Wappen` liegt auf der waagerechten Eisenstange. Die Ringe bewegen sich um die lokale Z-Achse in Godot. Die UVs verlaufen gegenläufig, damit beide Außenseiten das Wappen richtig herum zeigen. Die 13 Keilsteine des Korbbogens und die beiden gerundeten Schultern sind einzelne Sculta-Körper mit offenen Fugen. Im Import bleiben die Bilder eingebettet, die Automatik für zusätzliche Detailstufen ist aus. `FernDach` ist die alternative Dachhaut. In der Innenansicht bleibt sie verborgen.
+
+Die beiden Arbeitsplätze blicken auf die vorderen Ecken der Esse. Die Oberkante der Steinplatte bei 0,829 m trägt die Unterkante der 8 cm hohen Werkstücke. Die Anker setzen nur die Position. Personal und Stück in Arbeit setzt das Spiel ein.
+
+Die Beispiele für den Lastenaufzug stehen im Nachtrag zum Modell. Das Wappen wird erst im Spiel bemalt. Im Modell tragen die ausgewählten Flächen die Materialien `Schild` und `Hausfarbe`.

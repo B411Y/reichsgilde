@@ -70,6 +70,7 @@ public partial class Stadtansicht
     {
         TiltShiftNachfuehren();
         WolkenBewegen(delta);
+        NasenschilderBewegen(delta);
         DunstNachUhrzeit();
         WetterNebel(); // Nebel des Wetters (Stadtansicht.Wetter.cs)
         BodennebelNachfuehren(); // Schwaden am Boden (Stadtansicht.Bodennebel.cs)

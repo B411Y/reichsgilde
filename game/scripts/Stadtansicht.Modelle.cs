@@ -1,4 +1,5 @@
 using Godot;
+using Reichsgilde.Core.Dynastie;
 using Reichsgilde.Core.Wirtschaft;
 using Reichsgilde.Core.Zeit;
 
@@ -118,7 +119,7 @@ public partial class Stadtansicht
     /// <param name="Leerstand">Bretter vor Tür und Fenstern, dunkles Glas statt Fensterlicht, ohne Wappen und Fahne.</param>
     /// <param name="Brand">Brandschaden: rußiges Dach, verkohltes Holz, Rußfahnen an den Wänden.</param>
     /// <param name="Besitzer">Farbe des Besitzers für „Hausfarbe“, Wappen und Fahne; ohne Besitzer verwittertes Holz.</param>
-    private sealed record ModellZustand(int Stufe = 0, int Variante = 0, bool Geruest = false, bool Leerstand = false, bool Brand = false, Color? Besitzer = null);
+    private sealed record ModellZustand(int Stufe = 0, int Variante = 0, bool Geruest = false, bool Leerstand = false, bool Brand = false, Color? Besitzer = null, Wappen? Hauswappen = null);
 
     /// <summary>
     /// Ein eingesetztes Modell: der Wurzelknoten und die eigenen Kopien des Materials „Glut“ (leer, wenn das Modell keins hat) samt ihrer
@@ -140,6 +141,7 @@ public partial class Stadtansicht
     /// </summary>
     private ModellInstanz? ModellEinsetzen(string datei, Node3D eltern, Vector3 lage, ModellZustand zustand, string? ankerKennung = null)
     {
+        if (datei == "gebaeude/schmied" && zustand.Stufe == 1 && !_schmiedAlt) datei = SchmiedEins;
         if (Modell(datei) is not { } szene) return null;
         var modell = szene.Instantiate<Node3D>();
         modell.Position = lage;
@@ -171,6 +173,14 @@ public partial class Stadtansicht
                 "Wappen" or "Fahne" => !zustand.Leerstand && zustand.Besitzer is not null,
                 _ => true,
             };
+            if (datei == SchmiedEins && name == "Wappen" && teil.Visible)
+                _nasenschilder.Add(teil);
+            if (datei == SchmiedEins && (name == "FernDach" || SchmiedNahteil(name)))
+            {
+                var nah = name != "FernDach";
+                teil.Visible = nah == _zeilenDachNah;
+                _schmiedDetails.Add((teil, nah));
+            }
             if (name == "Fahne")
             {
                 // das Tuch der Fahne flattert im Wind (eigenes Netz mit Shader); ohne Besitzer ist die Fahne ohnehin ausgeblendet
@@ -179,13 +189,19 @@ public partial class Stadtansicht
             }
             if (teil.Mesh is not { } mesh) continue;
             if (!zustand.Leerstand) teil.Mesh = mesh = FensterNetz(mesh); // jedes Fenster mit eigener Kennung (Fensterlicht unten)
-            if (!datei.StartsWith("gebaeude/fuellhaus/") && !datei.StartsWith("gebaeude/zeilen/"))
+            if (datei != SchmiedEins && !datei.StartsWith("gebaeude/fuellhaus/") && !datei.StartsWith("gebaeude/zeilen/"))
                 teil.Mesh = mesh = Dachnetz(mesh, datei);
             for (var i = 0; i < mesh.GetSurfaceCount(); i++)
             {
                 if (mesh.SurfaceGetMaterial(i) is not BaseMaterial3D stoff) continue;
                 switch (stoff.ResourceName)
                 {
+                    case "Schmied_Sand" when stoff is StandardMaterial3D sand:
+                        teil.SetSurfaceOverrideMaterial(i, SchmiedQuader(sand));
+                        break;
+                    case "Schild" when datei == SchmiedEins && zustand.Hauswappen is { } wappen:
+                        teil.SetSurfaceOverrideMaterial(i, SchildStoff(wappen));
+                        break;
                     case "Hausfarbe":
                         teil.SetSurfaceOverrideMaterial(i, Umgefaerbt(stoff, zustand.Besitzer ?? OhneHausfarbe));
                         break;
@@ -216,7 +232,7 @@ public partial class Stadtansicht
                 }
             }
         }
-        NeubauEinkleiden(datei, modell); // Neubau der Gebäude: Trim-Sheet-Shader und Farben je Haus (Stadtansicht.Neubau.cs); andere Modelle unberührt
+        if (datei != SchmiedEins) NeubauEinkleiden(datei, modell); // Neubau der Gebäude: Trim-Sheet-Shader und Farben je Haus (Stadtansicht.Neubau.cs); andere Modelle unberührt
         reet?.SetSurfaceOverrideMaterial(0, ZeilenStrohStoff());
         BodenfleckAnlegen(datei, modell); // Bodenübergang je Gebäudeart: Decal rund um die Grundfläche (Stadtansicht.Bodenfleck.cs)
         TraufenMelden(modell, fenster); // Tropfen an der Dachkante bei Regen, Schutz der Wände unter Traufe und Fensterbänken (Stadtansicht.Traufen.cs)
@@ -280,8 +296,120 @@ public partial class Stadtansicht
     /// <summary>Die Dachmaterialien der Modelle – nach einem Brand werden sie rußig.</summary>
     private static readonly HashSet<string> Dachstoffe = new()
     {
-        "Dachziegel", "Ziegelkante", "Firstziegel", "Stroh", "Strohkante", "Firstsoden", "Schiefer", "Schieferkante", "Firstblech",
+        "Schmied_Ton", "Schmied_Brand", "Dachziegel", "Ziegelkante", "Firstziegel", "Stroh", "Strohkante", "Firstsoden", "Schiefer", "Schieferkante", "Firstblech",
     };
+
+    // Eine Materialkopie für alle Quader innen und außen, einschließlich der Fernstufe.
+    private StandardMaterial3D? _schmiedQuader;
+    private StandardMaterial3D SchmiedQuader(StandardMaterial3D vorlage)
+    {
+        if (_schmiedQuader is not null) return _schmiedQuader;
+        var karte = GD.Load<Texture2D>($"res://assets/modelle/{SchmiedEins}_relief.png");
+        var stoff = (StandardMaterial3D)vorlage.Duplicate();
+        stoff.AOEnabled = true;
+        stoff.AOTexture = karte;
+        stoff.AOTextureChannel = BaseMaterial3D.TextureChannel.Green;
+        stoff.AOLightAffect = 0.35f;
+        stoff.HeightmapTexture = karte;
+        stoff.HeightmapScale = 1.6f;
+        stoff.HeightmapDeepParallax = true;
+        _schmiedQuader = stoff;
+        SchmiedReliefNachfuehren();
+        return stoff;
+    }
+
+    private void SchmiedReliefNachfuehren()
+    {
+        if (_schmiedQuader is not { } stoff) return;
+        // Dieselben Stufen wie bei den Relieftafeln des Kölner Doms.
+        stoff.HeightmapEnabled = Fenster.AktuelleBodenqualitaet == Bodenqualitaet.Hoch && !Fenster.PixelLookAn;
+        stoff.HeightmapMinLayers = Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra ? 8 : 4;
+        stoff.HeightmapMaxLayers = stoff.HeightmapMinLayers * 2;
+    }
+
+    // Drehachse im GLB durch beide Ringe. Ein schweres Schild pendelt in rund 1,7 s.
+    private readonly List<MeshInstance3D> _nasenschilder = new();
+    private double _schildZeit;
+
+    private void NasenschilderBewegen(double delta)
+    {
+        if (_nasenschilder.Count == 0) return;
+        _schildZeit = (_schildZeit + delta) % (20 * Math.PI);
+        var wind = Mathf.Clamp(_wetter.Wind, 0f, 1f);
+        for (int i = _nasenschilder.Count - 1; i >= 0; i--)
+        {
+            var schild = _nasenschilder[i];
+            if (!IsInstanceValid(schild))
+            {
+                _nasenschilder.RemoveAt(i);
+                continue;
+            }
+            if (!schild.IsVisibleInTree()) continue;
+            var ort = schild.GlobalPosition;
+            var phase = ort.X * .37f + ort.Z * .21f;
+            var pendel = .78 * Math.Sin(3.7 * _schildZeit + phase)
+                       + .22 * Math.Sin(4.4 * _schildZeit - phase);
+            schild.Rotation = new Vector3(0, 0, Mathf.DegToRad(4f) * wind * (float)pendel);
+        }
+    }
+
+    private const string SchmiedEins = "gebaeude/neubau/schmied_s1";
+    private static readonly bool _schmiedAlt = OS.GetCmdlineUserArgs().Contains("--schmiedalt=1");
+    private static bool NeuerSchmied(int stufe) => !_schmiedAlt && Modellstufe(stufe) == 1;
+    private readonly List<(MeshInstance3D Teil, bool Nah)> _schmiedDetails = new();
+    private static bool SchmiedNahteil(string name) => name is "Nahdetails" or "Ausbau_Raum_Werk" or "Ausbau_Raum_Lager"
+        or "Decke_Werk" or "Decke_Lager" or "Tuer_Werk_Lager" or "Tuer_Lager_Werk" or "Esse" or "Glutbett" or "Rauchfang";
+
+    // Eine kleine Bemalung je Wappen aus denselben Umrissen wie im Menü. Der Umriss des
+    // Schildes und der Messingrand sind bereits im Modell. Kein dauerhafter 2D-Viewport.
+    private readonly Dictionary<Wappen, StandardMaterial3D> _schilder = new();
+    private StandardMaterial3D SchildStoff(Wappen w)
+    {
+        if (_schilder.TryGetValue(w, out var fertig)) return fertig;
+        const int breite = 128, hoehe = 144;
+        var feld = new bool[breite * hoehe];
+        var figur = new bool[feld.Length];
+        // Gerade / ungerade Schnittzahl pro Bildzeile, auch für konkave Figuren.
+        static void Malen(bool[] maske, Vector2[] polygon)
+        {
+            var schnitte = new List<float>();
+            for (int y = 0; y < hoehe; y++)
+            {
+                float v = (y + .5f) / 64 - 1;
+                schnitte.Clear();
+                var a = polygon[^1];
+                foreach (var b in polygon)
+                {
+                    if ((a.Y > v) != (b.Y > v))
+                        schnitte.Add(a.X + (v - a.Y) * (b.X - a.X) / (b.Y - a.Y));
+                    a = b;
+                }
+                schnitte.Sort();
+                for (int i = 1; i < schnitte.Count; i += 2)
+                {
+                    int links = Math.Max(0, Mathf.RoundToInt((schnitte[i - 1] + 1) * 64));
+                    int rechts = Math.Min(breite, Mathf.RoundToInt((schnitte[i] + 1) * 64));
+                    for (int x = links; x < rechts; x++) maske[y * breite + x] = true;
+                }
+            }
+        }
+        if (w.Teilung == Teilung.Bord) Malen(feld, WappenFormen.SchildInnen);
+        else foreach (var p in WappenFormen.Teilungsbereiche(w.Teilung)) Malen(feld, p);
+        var (versatz, mass) = WappenFormen.Figurplatz(w.Teilung);
+        foreach (var teil in WappenFormen.FigurTeile(w.Figur))
+            Malen(figur, teil.Select(p => versatz + p * mass).ToArray());
+        var eins = WappenBild.Farbe(w.Farbe1);
+        var zwei = WappenBild.Farbe(w.Farbe2);
+        using var bild = Image.CreateEmpty(breite, hoehe, false, Image.Format.Rgb8);
+        for (int i = 0; i < feld.Length; i++)
+            bild.SetPixel(i % breite, i / breite, (feld[i] ^ (w.Teilung == Teilung.Bord) ^ figur[i]) ? zwei : eins);
+        bild.GenerateMipmaps();
+        return _schilder[w] = new StandardMaterial3D
+        {
+            ResourceName = "Hauswappen_" + w.Figur, AlbedoTexture = ImageTexture.CreateFromImage(bild),
+            TextureRepeat = false, Roughness = .82f,
+        };
+    }
 
     private readonly Dictionary<(Material Vorlage, Color Farbe), Material> _modellStoffe = new();
 
