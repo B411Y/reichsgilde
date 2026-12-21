@@ -55,6 +55,8 @@ internal sealed class Karrenfreiraum
         _radien = radien.ToArray();
         _radiusAlt = _radius;
         _radius = _radien.Length > 0 ? _radien[0] : _radiusAlt;
+        // Offen (KW-6): Die Ladung3 des Großen Pferdekarrens reicht bis 1,69 m hinter die Hinterachse (karren_pferd_gross.glb), die Hülle nur bis 1,22 m
+        // (Wimpel). Mit 1,69 m blockieren sich Dreierreihen beim Ausfahren aus dem Hof (Köln) bzw. stehen auf kurzen Hofwegen zu eng.
         _hinten = hand ? 0.88f : gross ? 1.22f : 1.75f;
         _vorn = hand ? 0.88f : gross ? 2.9f : 1.75f;
         _breite = hand ? 1.6f : gross ? 2.4f : 2.2f;
@@ -171,6 +173,8 @@ internal sealed class Karrenfreiraum
     internal (float Stand, float HinLaenge, bool Zurueck, float Heimlaenge) Fahrstand => (_stand, Ende, _zurueck, _heimweg[^1].Meter);
 
     private readonly float _deichsel;
+    /// <summary>Länge der Deichsel (Achse bis Zugpunkt bzw. Standpunkt des Ziehers), für Messungen.</summary>
+    internal float Deichsel => _deichsel;
     private float _radius;
     private readonly float[] _radien;
     private readonly float _radiusAlt;
@@ -444,6 +448,174 @@ internal sealed class Karrenfreiraum
         }
         return false;
     }
+    /// <summary>Weg der Umfahrt (KW-6, aus <c>Karrennetz.Umfahrt</c>): Punkte vom Ende der Zufahrt bis zurück auf sie, dort deren Wegmeter vom Hof.</summary>
+    internal sealed record Umweg(V[] Punkte, float Meter);
+    private Umweg? _umweg;
+    /// <summary>Rückweg (Meter vor dem Halt), ab dem die Umfahrt wieder auf die Zufahrt einbiegen darf, und größte Länge der Umfahrt.</summary>
+    internal const float UmfahrtRueckweg = 25, UmfahrtHoechstens = 400;
+    /// <summary>Die Umfahrt für diese Zufahrt aus dem Karrennetz des Kerns; null ohne Netz oder ohne Umfahrt.</summary>
+    internal static Umweg? UmwegAus(Reichsgilde.Core.Bauen.Karrennetz? netz, IReadOnlyList<Reichsgilde.Core.Kartenwerkstatt.Kartenort> zufahrt)
+    {
+        if (netz?.Umfahrt(zufahrt, UmfahrtRueckweg, UmfahrtHoechstens) is not var (punkte, nummer)) return null;
+        float meter = 0;
+        for (int i = 1; i <= nummer; i++) meter += (float)zufahrt[i - 1].Abstand(zufahrt[i]);
+        return new(punkte.Select(p => new V((float)p.X, (float)p.Z)).ToArray(), meter);
+    }
+    /// <summary>Für Messungen: so oft wurde eine Umfahrt geplant.</summary>
+    internal static int Umfahrten;
+    /// <summary>Gerade wie in der Umfahrt gefahren wird (für Messungen): die Bahn enthält eine Umfahrt.</summary>
+    internal bool Umfaehrt { get; private set; }
+
+    /// <summary>Drehschemelwagen in einer Reihe: ohne Umfahrt und ohne <c>reiheRollt</c> fahren sie die alte Fahrt (letzter Ausweg).</summary>
+    internal bool Drehschemel => _radstand > 0;
+
+    /// <summary>Für die Probefahrt: zurück in den Zustand vor der ersten Fahrt (die geplanten Bahnen bleiben).</summary>
+    private void Zuruecksetzen()
+    {
+        _bild = null;
+        _stand = 0;
+        _zurueck = false;
+        Meter = 0;
+        Sperrgrund = "";
+    }
+
+    /// <summary>
+    /// Probefahrt der ganzen Reihe (KW-6, Nutzer: „erst fertig bauen“): Hin zum Markt und zurück zum Hof genau wie im Spiel
+    /// (Fahrstelle und Fahren, 10 cm je Schritt, wie <c>KarrenWendeTests.RundfahrtEcht</c>). Null, wenn alle Wagen ankommen; sonst der Grund:
+    /// Berührung zweier Wagen, Blockade (ein Wagen erreicht Halt bzw. Hof nicht) oder Querdrift (2 cm je 5 cm Zugweg und mehr, die Grenze der Tests).
+    /// Danach stehen die Wagen wieder wie vor der Fahrt.
+    /// </summary>
+    internal static string? Probefahrt(Karrenfreiraum[] reihe, IReadOnlyList<string> typen, float laenge, float wende)
+    {
+        int anzahl = reihe.Length;
+        var nachbarn = reihe.Select(k => (IReadOnlyList<Karrenfreiraum>)reihe.Where(a => a != k).ToArray()).ToArray();
+        var vorher = new List<(string, float)>();
+        const float ds = 0.1f;
+        int n = (int)MathF.Ceiling(laenge / ds);
+        try
+        {
+            foreach (bool hin in new[] { true, false })
+            {
+                for (int j = 0; j <= n + 1300; j++)
+                {
+                    float anteil = Math.Min(1, j * ds / laenge);
+                    if (!hin) anteil = 1 - anteil;
+                    bool amHof = !hin && j >= n;
+                    for (int i = 0; i < anzahl; i++)
+                    {
+                        var k = reihe[i];
+                        var alt = k.Bild;
+                        float r = Karrenabstand.KarrenHaltRueckstand(typen, i);
+                        float soll = Gespannlauf.Halteanteil(anteil, laenge, r, wende) * laenge;
+                        vorher.Clear();
+                        for (int a = 0; a < anzahl; a++)
+                            if (hin ? a > i : a < i) vorher.Add((typen[a], reihe[a].Meter));
+                        float ziel = k.Fahrstelle(anteil, soll, laenge, r, wende, hin, typen[i], vorher, ds, alt is null || amHof);
+                        int v = hin ? i + 1 : i - 1;
+                        var p = k.Fahren(amHof ? 0 : ziel, hin || amHof, ds * 2.5f, nachbarn[i], v >= 0 && v < anzahl ? reihe[v] : null);
+                        if (alt is { } q && k.Querdrift(q, p) > 0.02f) return "Querdrift";
+                        for (int a = 0; a < i; a++)
+                            if (k.Beruehrt(p, reihe[a], reihe[a].Bild!.Value, 0)) return "Berührung";
+                    }
+                }
+                foreach (var k in reihe)
+                    if (k.Bild != (hin ? k.Halt : k.Hof)) return "Blockade";
+            }
+            return null;
+        }
+        finally
+        {
+            foreach (var k in reihe) k.Zuruecksetzen();
+        }
+    }
+
+    /// <summary>Querversatz (Meter je 5 cm Zugweg) der Achse(n) zwischen zwei Lagen, wie die Querdrift-Messung der Tests.</summary>
+    private float Querdrift(Pose a, Pose b)
+    {
+        var (va, vb) = (Achse(a), Achse(b));
+        float norm = Math.Max(Math.Max(V.Distance(Zug(a), Zug(b)), V.Distance(va, vb)), 0.01f);
+        float Quer(V d, V r) => Math.Abs(d.X * r.Y - d.Y * r.X) / Math.Max(r.Length(), 1e-6f);
+        float q = Quer(vb - va, a.Vor + b.Vor);
+        if (_radstand > 0) q = Math.Max(q, Quer(vb - b.Wagen * _radstand - (va - a.Wagen * _radstand), a.Wagen + b.Wagen));
+        return q / norm * 0.05f;
+    }
+
+    /// <summary>
+    /// Plant die ganze Reihe eines Betriebs auf einmal (KW-6) und prüft sie mit der <see cref="Probefahrt"/>: zuerst rollend mit Wende am Halt;
+    /// besteht die Reihe die Probefahrt nicht, mit der Umfahrt um den Block; Drehschemel-Reihen zuletzt mit der alten Fahrt. Besteht keine,
+    /// gilt die erste (bei Drehschemel-Reihen die alte Fahrt). <paramref name="planen"/>(Wagen, Nummer, Hofreihe, Stufe, Umweg, reiheRollt) plant einen Wagen.
+    /// </summary>
+    internal static Karrenfreiraum[] GruppePlanen(int anzahl, Func<int, Karrenfreiraum> neu, Action<Karrenfreiraum, int, List<R>, int, Umweg?, bool> planen,
+        Umweg? umweg, IReadOnlyList<string> typen, float laenge, float wende)
+    {
+        Karrenfreiraum[] Plan(Umweg? u, bool rollt)
+        {
+            var reihe = new Karrenfreiraum[anzahl];
+            var park = new List<R>();
+            int stufe = 0;
+            // Alle Wagen einer Reihe fahren mit derselben Stufe der Bogenweite (wie bisher in Stadtansicht.Karren)
+            for (int versuch = 0; versuch < 3; versuch++)
+            {
+                park.Clear();
+                for (int i = 0; i < anzahl; i++)
+                {
+                    reihe[i] = neu(i);
+                    planen(reihe[i], i, park, stufe, u, rollt);
+                    reihe[i].HofBelegen(park);
+                }
+                int hoechst = reihe.Max(r => r.Stufe);
+                if (reihe.All(r => r.Stufe == hoechst)) break;
+                stufe = hoechst;
+            }
+            return reihe;
+        }
+        var erste = Plan(null, true);
+        if ((Pruefgrund = Probefahrt(erste, typen, laenge, wende)) is null) return erste;
+        if (umweg is not null)
+        {
+            var um = Plan(umweg, true);
+            var umGrund = um.Any(k => k.Umfaehrt) ? Probefahrt(um, typen, laenge, wende) : "ungeplant";
+            if (umGrund is null) { Pruefgrund = "Umfahrt nach " + Pruefgrund; return um; }
+            Pruefgrund += ", Umfahrt " + umGrund;
+        }
+        if (erste.Any(k => k.Drehschemel) && anzahl > 1)
+        {
+            Pruefgrund = "alte Fahrt nach " + Pruefgrund;
+            return Plan(null, false);
+        }
+        return erste;
+    }
+
+    /// <summary>Für Messungen: Ergebnis der letzten Gruppenplanung (null = erste Planung bestanden).</summary>
+    internal static string? Pruefgrund;
+
+    // Die Umfahrt abfahren: Stützpunkte auf den geraden Stücken alle 12 m (wie die Straße der Zufahrt), jeweils rollend angeschlossen.
+    private bool Umfahren(List<Pose> pfad, V[] linie, float ab, IReadOnlyList<R> umfeld)
+    {
+        var meter = new float[linie.Length];
+        for (int i = 1; i < linie.Length; i++) meter[i] = meter[i - 1] + V.Distance(linie[i - 1], linie[i]);
+        V Ort(float d)
+        {
+            d = Math.Clamp(d, 0, meter[^1]);
+            int i = Array.BinarySearch(meter, d);
+            if (i < 0) i = ~i;
+            i = Math.Clamp(i, 1, linie.Length - 1);
+            return V.Lerp(linie[i - 1], linie[i], (d - meter[i - 1]) / Math.Max(0.00001f, meter[i] - meter[i - 1]));
+        }
+        int fehl = 0;
+        for (float d = ab; d < meter[^1] - 6; d += 12)
+        {
+            if (V.Distance(Ort(d + 4), Ort(d - 4)) < 7.8f) { d -= 8; continue; } // Ecke: etwas weiter vorn versuchen
+            var z = Gerade(Ort(d), V.Normalize(Ort(d + 3) - Ort(d - 3)));
+            if (!Frei(Gerade(z), Nahe(umfeld, z.Ort, z.Ort, 6))) { d -= 6; continue; } // Stützpunkt in einem Stand (Linie über den Platz): 6 m weiter
+            if (Fahrt(pfad, z, Nahe(umfeld, Zug(pfad[^1]), z.Ort, 10), 3000)) { fehl = 0; continue; }
+            if (++fehl < 3) { d -= 6; continue; } // nicht erreichbar: 6 m weiter vorn versuchen
+            return false;
+        }
+        Umfaehrt = true;
+        return true;
+    }
+
     // In einer engen Schleife darf der erste nicht schon vor dem dritten
     // kreuzen. Dessen geschätzte Position auf derselben Bahn mitprüfen.
     private float _reihe;
@@ -681,15 +853,16 @@ internal sealed class Karrenfreiraum
     }
 
     internal void Planen(V[] weg, float spur, V hofAchse, V hof, float wende, float rueckstand, float reihe,
-        IReadOnlyList<R> umfeld, IReadOnlyList<R> hofreihe, V? nachbar = null, int mindestStufe = 0)
+        IReadOnlyList<R> umfeld, IReadOnlyList<R> hofreihe, V? nachbar = null, int mindestStufe = 0, Umweg? umfahrt = null, bool reiheRollt = false)
     {
+        _umweg = umfahrt;
         // Pferdekarren (auch Drehschemel-Reihen) fahren immer mit rollenden Achsen: kein Rückfall auf die alte gleitende Fahrt.
         // Nur die Vorher-Messung (NurAlteFahrt) fährt die alte Art; der Handkarren rollt seit KW-4 ebenfalls.
         int letzte = _radien.Length == 0 ? 0 : _radien.Length - 1;
         // Offen (Umfahrt fehlt noch): Mehrere Drehschemelwagen hintereinander (8,5 m lang, Bögen ab 5,5 m) finden in der Rückfahrt der Wendeschleifen
         // keine gemeinsame rollende Bahn (Wagen blockieren sich gegenseitig, Köln Heumarkt <21,5|110>, Alter Markt, Greybox Marktplatz <-15,5|6>):
         // Nur sie fahren noch die alte Art.
-        bool dreiGross = _radstand > 0 && reihe > 0.5f * (Laenge + 0.78f);
+        bool dreiGross = _radstand > 0 && reihe > 0.5f * (Laenge + 0.78f) && umfahrt is null && !reiheRollt;
         if (NurAlteFahrt || dreiGross) mindestStufe = letzte = _radien.Length;
         mindestStufe = Math.Min(mindestStufe, letzte);
         for (int stufe = mindestStufe; stufe <= letzte; stufe++)
@@ -707,6 +880,7 @@ internal sealed class Karrenfreiraum
     {
         _rangieren = float.PositiveInfinity;
         _seitengasse = _weit = _dreht = false;
+        Umfaehrt = false;
         _rueckstand = rueckstand;
         _hin.Clear();
         _heimweg.Clear();
@@ -779,7 +953,30 @@ internal sealed class Karrenfreiraum
         int vor = pfad.Count;
         int stop = 0;
         var aus = Spur(10, false);
-        foreach (float seit in new[] { 0f, -1.2f, 1.2f, -0.5f, 0.5f })
+        // Umfahrt (KW-6): vorwärts über das Gassennetz um den Block bzw. Platz zurück auf die Zufahrt, statt am Halt zu wenden
+        float wiederAuf = -1;
+        if (_umweg is not null && kurz) Grund["umf-kurz"] = Grund.GetValueOrDefault("umf-kurz") + 1;
+        if (_umweg is { } umweg && !kurz)
+        {
+            float d0 = laenge - umweg.Meter - wende + _deichsel; // Stelle der Zufahrt, an der die Umfahrt wieder einbiegt (wie Punkt(d))
+            pfad.RemoveRange(vor, pfad.Count - vor);
+            var z = Gerade(halt, v);
+            if (Fahrt(pfad, z, markt, 600))
+            {
+                int index = pfad.Count - 1;
+                if (!_alt) Ausrichten(pfad, index, z.Winkel, 18, ab: vor);
+                index = pfad.Count - 1;
+                bool um = Umfahren(pfad, umweg.Punkte, V.Distance(weg[^1], halt) + 6, umfeld);
+                if (!um) Grund["umf-weg"] = Grund.GetValueOrDefault("umf-weg") + 1;
+                if (um && Fahrt(pfad, Spur(d0 + 8, false), Nahe(umfeld, Zug(pfad[^1]), Punkt(d0 + 8), 10), 2000))
+                {
+                    stop = index;
+                    wiederAuf = d0 + 8;
+                    Umfahrten++;
+                }
+            }
+        }
+        foreach (float seit in stop > 0 ? [] : new[] { 0f, -1.2f, 1.2f, -0.5f, 0.5f })
         {
             pfad.RemoveRange(vor, pfad.Count - vor);
             var z = Gerade(halt + Quer(v) * seit, v);
@@ -878,7 +1075,7 @@ internal sealed class Karrenfreiraum
             Anhaengen(_hin, pfad[j]);
             if (j == einfahrt) _ausfahrt = Ende + Laenge + 2;
         }
-        foreach (float d in strasse.AsEnumerable().Reverse().Where(x => x > 17 && (!kurz || x <= 24))) Anschluss(Spur(d, false));
+        foreach (float d in strasse.AsEnumerable().Reverse().Where(x => x > 17 && (!kurz || x <= 24) && x > wiederAuf + 8)) Anschluss(Spur(d, false));
         if (kurz)
         {
             var z = new Ziel(Zug(pfad[0]), pfad[0].Winkel);
@@ -1066,7 +1263,7 @@ internal static class Karrenabstand
 
     /// <summary>
     /// Länge des Gespanns vor und hinter dem Ursprung des Karrens (Meter, Fahrtrichtung vorn), gemessen aus den Modellen (Karren und Zugtier an den Ankern,
-    /// <c>tools/modelle/karren.py</c>, Messung <c>karren_neu_pruefen.py</c>): Großer Pferdekarren 7,25 + 1,22 (Zugpunkt 6,47 m vor der Hinterachse, Kopf des Pferds 0,78 m vor dem Ring), Pferdekarren 4,75 + 1,75 (Zugpunkt 3,94 m), Handkarren 2,93 (mit Zieher) + 0,88.
+    /// <c>tools/modelle/karren.py</c>, Messung <c>karren_neu_pruefen.py</c>): Großer Pferdekarren 7,25 + 1,22 (hinten bis zum Wimpel; die Ladung3 reicht bis 1,69 m, KW-6 offen; Zugpunkt 6,47 m vor der Hinterachse, Kopf des Pferds 0,78 m vor dem Ring), Pferdekarren 4,75 + 1,75 (Zugpunkt 3,94 m), Handkarren 2,93 (mit Zieher) + 0,88.
     /// </summary>
     internal static (float Vorn, float Hinten) KarrenGespann(string typ) => typ switch
     {

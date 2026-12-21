@@ -149,6 +149,12 @@ static class KarrenWendeTests
     /// <summary>Kleinster Abstand (Meter) von Kasten bzw. Zug zur Markisen-Hülle je Stadt, Markt und Karrenart (Messung KW-5).</summary>
     static readonly Dictionary<string, (float Kasten, float Zug)> MarkisenAbstand = new();
     static List<Rechteck> _markisen = new();
+    /// <summary>Kleinster Abstand (Meter) des Ziehers zum Kasten beim Drehen auf der Stelle (Zusatzauftrag KW-6).</summary>
+    static float ZieherAbstand = float.MaxValue;
+    /// <summary>Das Karrennetz der geprüften Stadt (für die Umfahrt, KW-6).</summary>
+    static Karrennetz? _netz;
+    /// <summary>Wie oft die erste Planung einer Reihe die Probefahrt nicht bestand und was dann gefahren wurde (Messung KW-6).</summary>
+    static readonly Dictionary<string, int> Gruppengrund = new();
     static string _markisenFach = "";
 
     // Maße aus KarrenGespann, KarrenBreite und den Modellankern. Der Drehschemel folgt der Deichsel.
@@ -210,27 +216,18 @@ static class KarrenWendeTests
         bool hand = typ == "Handkarren", gross = typ == "Großer Pferdekarren";
         var typen = Enumerable.Repeat(typ, anzahl).ToArray();
         float wende = Gespannlauf.Wendeabstand(typ);
-        var reihe = new Karrenfreiraum[anzahl];
-        var park = new List<Rechteck>();
         var hinten = Karrenabstand.KarrenHaltRueckstand(typen, 0);
-        // Alle Wagen einer Reihe fahren mit derselben Stufe der Bogenweite (Stadtansicht.Karren.cs gibt die Stufe der Vordermänner weiter).
-        int stufe = 0;
-        for (int versuch = 0; versuch < 3; versuch++)
-        {
-            park.Clear();
-            for (int i = 0; i < anzahl; i++)
+        // Die ganze Reihe auf einmal planen, mit Probefahrt; wer sie nicht besteht, fährt um (Karrenfreiraum.GruppePlanen, KW-6)
+        var reihe = Karrenfreiraum.GruppePlanen(anzahl,
+            _ => new Karrenfreiraum(hand ? new Gespannlauf(2.635, 0, 80, 1) : new Gespannlauf(gross ? 4.265 : 3.94, gross ? 2.2 : 0, 30, 3, 40)),
+            (k, i, park, stufe, umweg, rollt) =>
             {
-                var lauf = hand ? new Gespannlauf(2.635, 0, 80, 1) : new Gespannlauf(gross ? 4.265 : 3.94, gross ? 2.2 : 0, 30, 3, 40);
                 float quer = (i - (anzahl - 1) / 2f) * (spur == 0 ? 4 : hand ? 2.1f : gross ? 2.9f : 2.7f);
                 var hof = weg[0] + new Vector2(-achse.Y, achse.X) * quer;
-                reihe[i] = new Karrenfreiraum(lauf);
-                reihe[i].Planen(weg, spur, achse, hof, wende, Karrenabstand.KarrenHaltRueckstand(typen, i), hinten, sperren, park, null, stufe);
-                reihe[i].HofBelegen(park);
-            }
-            int hoechst = reihe.Max(r => r.Stufe);
-            if (reihe.All(r => r.Stufe == hoechst)) break;
-            stufe = hoechst;
-        }
+                k.Planen(weg, spur, achse, hof, wende, Karrenabstand.KarrenHaltRueckstand(typen, i), hinten, sperren, park, null, stufe, umweg, rollt);
+            },
+            Karrenfreiraum.UmwegAus(_netz, punkte), typen, laenge, wende);
+        if (Karrenfreiraum.Pruefgrund is { } grund) Gruppengrund[grund] = Gruppengrund.GetValueOrDefault(grund) + 1;
         foreach (var r in reihe) KarrenDriftTests.Stufe(typ, r.Stufe, r.Notbehelf);
         for (int i = 0; i < anzahl; i++)
             foreach (bool h in new[] { true, false })
@@ -299,6 +296,18 @@ static class KarrenWendeTests
                         // Erkannt an den Lagen der Bahn in diesem Bild, in denen der Zieher quer zur Deichsel geht (auch das Bild, in dem die Fahrt in die Drehung übergeht).
                         var (von, bis) = (Math.Min(stand[i], k.Fahrstand.Stand) - 0.001f, Math.Max(stand[i], k.Fahrstand.Stand) + 0.13f); // bis zur nächsten Lage der Bahn (Drehschritt 0,12 Wegmeter)
                         bool amPlatz = hand && k.Bahn(!k.Fahrstand.Zurueck).Any(e => e.Meter >= von && e.Meter <= bis && Math.Abs(e.Ort.Lauf ?? 0) > 1.5f);
+                        // Der Zieher steht beim Drehen auf der Stelle in jedem Bild sichtbar am Deichselende, vor dem Kasten (Zusatzauftrag KW-6):
+                        // Abstand Zugpunkt-Achse gleich der Deichsel, Abstand Zieher-Kasten mindestens 1,5 m (Deichsel 2,64 m minus Kasten vorn 0,88 m).
+                        if (amPlatz)
+                        {
+                            var (kasten0, _) = k.Umrisse(p);
+                            var zieher = k.Zug(p);
+                            float frei = Abstand(kasten0, new Rechteck(zieher.X, zieher.Y, 1, 0, 0.001f, 0.001f));
+                            float arm = Vector2.Distance(zieher, k.Achse(p));
+                            ZieherAbstand = Math.Min(ZieherAbstand, frei);
+                            if (frei < 1.5f || Math.Abs(arm - (float)k.Deichsel) > 0.01f)
+                                throw new Exception($"Zieher {ort} {typ} {i} bei {j}: Abstand zum Kasten {frei:F2} m, Deichsel {arm:F3} m");
+                        }
                         if (!amPlatz && drehung * (hand ? 2.5f : 3) > schritt.Length() + 0.002f ||
                             (Math.Max(lenkung, kasten) > 0.002f && laengs <= 0.0001f))
                         {
@@ -357,6 +366,7 @@ static class KarrenWendeTests
         var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos },
             Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()), new NeuePartie(Rivalen: 1), karte: karte);
         var w = sim.Wirtschaft!;
+        _netz = w.Karrennetz;
         var haus = w.KontoEroeffnen("Haus Probe", startvermoegen: 1000000);
         haus.Stand = 1;
         haus.WohnhausStufe = 1;
@@ -383,6 +393,7 @@ static class KarrenWendeTests
         {
             Pruefe.Wahr(orte.Count > 0, $"{kennung} {markt.Name} ohne Halte");
             var staende = Staende(markt);
+            ZieherAbstand = float.MaxValue;
             _markisen = staende.Where(r => Math.Abs(r.HalbU - 1.65f * (float)markt.Massstab) < 0.001f).ToList();
             foreach (var typ in new[] { "Handkarren", "Pferdekarren", "Großer Pferdekarren" })
             {
@@ -413,10 +424,13 @@ static class KarrenWendeTests
                 Console.WriteLine($"DRIFT {kennung} {typ}: {KarrenDriftTests.Fach(typ)}");
                 foreach (var fall in new[] { "gerade", "Kurve", "rückwärts" })
                     Console.WriteLine($"DRIFTFALL {kennung} {typ} {fall}: {KarrenDriftTests.Fach(typ + " " + fall)}");
-                Console.WriteLine($"STUFEN {kennung} {typ}: {KarrenDriftTests.StufenText(typ)}; rollend eingelenkt {Karrenfreiraum.Eingelenkt}, gedreht {Karrenfreiraum.Gedreht}; Handkarren auf der Stelle {string.Join(", ", Karrenfreiraum.AmPlatz.Select(e => $"{e.Key}°: {e.Value}"))}, Schleife {Karrenfreiraum.Schleife} ({string.Join(", ", Karrenfreiraum.Grund.Select(e => $"{e.Key} {e.Value}"))})");
+                Console.WriteLine($"STUFEN {kennung} {typ}: {KarrenDriftTests.StufenText(typ)}; Umfahrten {Karrenfreiraum.Umfahrten}; rollend eingelenkt {Karrenfreiraum.Eingelenkt}, gedreht {Karrenfreiraum.Gedreht}; Handkarren auf der Stelle {string.Join(", ", Karrenfreiraum.AmPlatz.Select(e => $"{e.Key}°: {e.Value}"))}, Schleife {Karrenfreiraum.Schleife} ({string.Join(", ", Karrenfreiraum.Grund.Select(e => $"{e.Key} {e.Value}"))})");
+                Console.WriteLine($"GRUPPE {kennung} {typ}: {string.Join(", ", Gruppengrund.Select(e => $"{e.Key} {e.Value}"))}");
+                Gruppengrund.Clear();
                 Console.WriteLine($"DRIFTROLLEND {kennung} {typ}: {KarrenDriftTests.Fach("Rollend " + typ)}");
                 Pruefe.Wahr(KarrenDriftTests.Fach("Rollend " + typ).Groesste < 20 && KarrenDriftTests.Fach("Rollend " + typ).UeberZweiMm < 0.02 * KarrenDriftTests.Fach("Rollend " + typ).Schritte + 1, $"Querdrift der rollenden Bahnen {kennung} {typ}: {KarrenDriftTests.Fach("Rollend " + typ)}");
                 Console.WriteLine($"DRIFTBAHN {kennung} {typ}: {KarrenDriftTests.Fach("Bahn " + typ)}");
+                if (typ == "Handkarren") Console.WriteLine($"ZIEHER {kennung} {markt.Name}: kleinster Abstand Zieher-Kasten beim Drehen {ZieherAbstand:F2} m");
                 if (MarkisenAbstand.TryGetValue(_markisenFach, out var ma))
                     Console.WriteLine($"MARKISE {_markisenFach}: kleinster Abstand Kasten {ma.Kasten:F2} m, Zug {ma.Zug:F2} m");
                 Console.WriteLine($"WENDE {kennung} {markt.Name} {typ} {orte.Count} vorher {alt} nachher {neu} dahinter {hinten}");

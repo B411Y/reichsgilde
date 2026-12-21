@@ -477,6 +477,88 @@ public sealed class Karrennetz
         return fahrt;
     }
 
+    /// <summary>
+    /// Umfahrt für die Darstellung (Karren KW-6): Ist am Halt kein Platz zum Wenden, fährt der Karren vom Ende der <paramref name="zufahrt"/>
+    /// (Hof … Halt, wie <see cref="Stadtwirtschaft.Karrenverlauf(Betrieb)"/>) vorwärts weiter und über das Netz um den Block bzw. den Platz
+    /// zurück auf die Zufahrt. Gesucht wird der kürzeste Weg (nach den Kosten) vom Halt in Fahrtrichtung bis zum ersten Punkt der Zufahrt, der
+    /// mindestens <paramref name="rueckweg"/> Meter vor dem Halt liegt, ohne die Kanten der Zufahrt dazwischen, ohne Fähre, Furt und Fußweg.
+    /// Gibt die Punkte vom Halt bis zu diesem Punkt der Zufahrt und dessen Nummer in der Zufahrt zurück; null, wenn es keinen solchen Weg gibt
+    /// oder er länger als <paramref name="hoechstens"/> Meter ist. Ändert nichts am Netz und an der Simulation.
+    /// </summary>
+    public (IReadOnlyList<Kartenort> Punkte, int Zufahrtpunkt)? Umfahrt(IReadOnlyList<Kartenort> zufahrt, double rueckweg, double hoechstens)
+    {
+        if (zufahrt.Count < 3) return null;
+        var ende = zufahrt[^1];
+        // der Punkt der Zufahrt mindestens rueckweg Meter vor dem Halt (ein Knoten des Netzes)
+        int ziel = -1, zielPunkt = -1;
+        double weg = 0;
+        for (var i = zufahrt.Count - 2; i >= 0 && ziel < 0; i--)
+        {
+            weg += zufahrt[i].Abstand(zufahrt[i + 1]);
+            if (weg >= rueckweg && KnotenBei(zufahrt[i]) is { } k) (ziel, zielPunkt) = (k, i);
+        }
+        if (ziel < 0 || Anhaengen(ende) is not { } start) return null;
+        // gesperrt: die Kanten auf der Zufahrt von dort bis zum Halt (das Netz ist fein geteilt: beide Enden höchstens 5 cm neben ihr)
+        bool AufZufahrt(Kartenort p)
+        {
+            for (var i = zielPunkt; i + 1 < zufahrt.Count; i++)
+                if (Kartengeometrie.AbstandStrecke(p, zufahrt[i], zufahrt[i + 1]) <= 0.05) return true;
+            return false;
+        }
+        // vorwärts aus dem Halt: der Knoten am Halt oder das Ende der Haltekante in Fahrtrichtung
+        var (rx, rz) = (ende.X - zufahrt[^2].X, ende.Z - zufahrt[^2].Z);
+        var s = _kanten[start.Kante];
+        var vorn = KnotenBei(ende) ?? ((_knoten[s.B].X - _knoten[s.A].X) * rx + (_knoten[s.B].Z - _knoten[s.A].Z) * rz > 0 ? s.B : s.A);
+        if (vorn == ziel || (_knoten[vorn].X - ende.X) * rx + (_knoten[vorn].Z - ende.Z) * rz < -0.01) return null;
+        var abstand = new double[_knoten.Count];
+        var laenge = new double[_knoten.Count];
+        var vor = new int[_knoten.Count];
+        Array.Fill(abstand, double.MaxValue);
+        Array.Fill(vor, -1);
+        (abstand[vorn], laenge[vorn]) = (0, ende.Abstand(_knoten[vorn]));
+        var offen = new PriorityQueue<int, double>();
+        offen.Enqueue(vorn, 0);
+        while (offen.TryDequeue(out var k, out var d))
+        {
+            if (d > abstand[k] || k == ziel) continue;
+            foreach (var (n, l, _, art, kosten, _, _, _) in _nachbarn[k])
+            {
+                // keine Fähre, keine Furt, kein Fußweg (teurer als eine Gasse)
+                if (art is Fahrbahn.Faehre or Fahrbahn.Furt || kosten > l * GasseKosten + 1e-9) continue;
+                if (laenge[k] + l > hoechstens || AufZufahrt(_knoten[k]) && AufZufahrt(_knoten[n])) continue;
+                if (n == vorn || d + kosten >= abstand[n]) continue;
+                (abstand[n], laenge[n], vor[n]) = (d + kosten, laenge[k] + l, k);
+                offen.Enqueue(n, abstand[n]);
+            }
+        }
+        if (abstand[ziel] == double.MaxValue) return null;
+        var punkte = new List<Kartenort>();
+        for (var k = ziel; k >= 0; k = vor[k]) punkte.Add(_knoten[k]);
+        if (punkte[^1].Abstand(ende) > 0.01) punkte.Add(ende);
+        punkte.Reverse();
+        // Punkte auf einer Geraden (das Netz ist fein geteilt) fallen weg: nur Ecken bleiben
+        var ecken = new List<Kartenort> { punkte[0] };
+        for (var i = 1; i + 1 < punkte.Count; i++)
+        {
+            var (a, b, c) = (ecken[^1], punkte[i], punkte[i + 1]);
+            if (Math.Abs((b.X - a.X) * (c.Z - a.Z) - (b.Z - a.Z) * (c.X - a.X)) > 0.02 * a.Abstand(c)) ecken.Add(b);
+        }
+        ecken.Add(punkte[^1]);
+        return (ecken, zielPunkt);
+    }
+
+    /// <summary>Der Knoten genau an diesem Ort (1 cm), sonst null.</summary>
+    private int? KnotenBei(Kartenort p)
+    {
+        var (ci, cj) = ((long)Math.Floor(p.X / Fang), (long)Math.Floor(p.Z / Fang));
+        for (var i = ci - 1; i <= ci + 1; i++)
+            for (var j = cj - 1; j <= cj + 1; j++)
+                if (_raster.TryGetValue((i, j), out var liste))
+                    foreach (var k in liste)
+                        if (_knoten[k].Abstand(p) <= 0.01) return k;
+        return null;
+    }
+
     /// <summary>Die Suche von <see cref="Suchen"/> ohne Speicher (für den Vergleich im Test auch direkt).</summary>
     internal Netzfahrt SuchenOhneSpeicher(Kartenort von, Kartenort nach, bool vonNurAnschluss)
     {
