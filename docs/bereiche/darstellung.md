@@ -387,9 +387,21 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Die drei Gangarten je Körper sind unter „Gangarten der Passanten“ beschrieben.
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
+- (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
 
 ## Entscheidungen
 
+### Begleiter am Karren (W-3 Paket 1, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bild statt Kapsel | Neben dem beladenen Karren laufen Begleiter statt der grauen Kapsel: „Normal“ ein Knecht mit Gambeson und Spieß, „Stadtwache“ ein Wachmann wie die Torwache (Stadtrot, Eisenhut, Hellebarde), „Schwer“ zwei Söldner mit Eisenhut und Kettenhemd. Leer, „Keine“ oder eine Stadtwache ohne Geleitstube: niemand. Nachts am stehenden Karren niemand. | 20.12.2026 |
+| Ableitung | Nur Darstellung (`Begleitschutzbild.cs` ohne Godot, `Stadtansicht.Begleitschutz.cs`): Anzahl und Tracht aus Eskortenname und Kennzeichen `wache`, Aussehen aus einem eigenen festen Schlüssel aus Betriebs- und Karrenname. Volk wie das Haus (Ork und Oger ersatzweise Mensch), Männer. Kein Kern, keine Datenversion. | 20.12.2026 |
+| Name | Den Namen zeigt der Mauszeiger; beim Wachmann nur, wenn der Wachplan (`AnwesenheitJetzt`) diesen Karren nennt, sonst namenlos. | 20.12.2026 |
+| Leistung | Höchstens zwei Figuren je Karren, bei Passanten-Stufe bis 50 höchstens eine, über Zoom 75 keine. Draußen nur Haarkarten. Köln ohne Fremdlast, drei Karren mit je zwei Söldnern gegen ohne (A/B, drei Paare, Median): GPU +0,17 ms bei Zoom 25, +0,14 ms bei Zoom 50, rund 50 Zeichenaufrufe mehr; die Bildrate streut stärker als der Unterschied. | 20.12.2026 |
+| Modelle | `game/assets/modelle/figuren/geleit/` aus `tools/modelle/begleitschutz.py` (aus den Passanten-Netzen, Bindung unverändert). Kopfbedeckung bleibt der vorhandene Eisenhut, bis die engen Kopfbedeckungen (KP-1) kommen. | 20.12.2026 |
+
+### Wasser W1–W5 nach Empfehlung (Nutzer 09.12.2026 über den Teamleiter: „W1 bis W5 komplett Empfehlung“; Branch phase5/wasser-empfehlungen)
 ### Karren am geschlossenen Tor (PR #…)
 
 | Thema | Entscheidung | Datum |
@@ -573,6 +585,7 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
+| Fernfassung (#664) | Für beide menschlichen Stadtgewänder teilen Körper und fünf Plätze eine VAT-Fläche je Schnitt. Das Fernnetz hält Randpunkte an Nähten fest. Die Hysterese bei 29 und 27 berücksichtigt den Abstand zur Bildmitte, damit bei Zoom 25 die nächsten Figuren ihre Stofffeder behalten. Die allgemeine Passantenstufe wechselt weiterhin bei Zoom 43 oder nach dem Passantendeckel. | 19.12.2026 |
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
 
@@ -609,3 +622,10 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Station 7 | Stadtansicht.S5 legt die Bänder der Station 7 auf das geländefolgende Nebelnetz. Hoch nutzt zwei Rauschstufen, Ultra drei auf beiden Schichten. Dunstzeit folgt der jahreszeitlichen Bezugsstunde und dem Wetter. Der gewürfelte Nebel bleibt erhalten. Morgendunst Aus und eine Vorgabe von null unterdrücken auch die Bänder. | 21.12.2026 |
+### Ruckeln bei der Platzwahl (FPS am Start, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | Nutzer 21.12.2026: „gerade in der Startphase einer neuen Partie ruckelt das Spiel sehr, sehr stark“. Das Raster im Baumodus baute bei jedem Wechsel des Rasterfelds unter der Maus rund 2.300 Linienstücke neu, je mit vier Höhenabfragen und einer Prüfung gegen alle Bauzonen (Köln etwa 90 ms je Neubau, also in fast jedem Bild beim Bewegen der Maus). | 21.12.2026 |
+| Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
+| Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |

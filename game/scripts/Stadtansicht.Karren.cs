@@ -1,4 +1,5 @@
 using Godot;
+using Reichsgilde.Core;
 using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
@@ -43,10 +44,10 @@ public partial class Stadtansicht
         /// <summary>„Ladung1“ bis „LadungN“ des Modells (Kisten, Säcke, Fässer): so viele sichtbar, wie Sorten geladen sind.</summary>
         public required MeshInstance3D[] Ladung { get; init; }
         public MeshInstance3D? Plane { get; init; }
-        public required Node3D Eskorte { get; init; }
+        public List<Begleiter> Geleit { get; } = new(2);
+        public (Begleitschutzbild.Dienst, Volk, string, string) GeleitSchluessel { get; set; }
         /// <summary>Wie viele Ladungsknoten gerade sichtbar sind (-1 = noch nie gesetzt); geschaltet wird nur beim Wechsel.</summary>
         public int GezeigteLadung { get; set; } = -1;
-        public bool Eskortiert { get; set; }
         /// <summary>Versetzt die Bilder, in denen Karren animiert werden, damit nicht alle im selben Bild dran sind.</summary>
         public int Versatz { get; init; }
         /// <summary>Der Fuhrmann am Karren (Zieher, Kutscher), eine Passantenfigur mit Skelett; null, wenn das Figurenmodell oder der Kern fehlt.</summary>
@@ -213,9 +214,6 @@ public partial class Stadtansicht
                 if (modell.FindChild(name, true, false) is Node3D rad)
                     raeder.Add(new Rad { Knoten = rad, Ruhe = rad.Transform, Radius = RadHalbmesser(rad, radius), AmVorderwagen = art.Drehschemel is not null && rad.Name.ToString().StartsWith("Rad_V") });
         }
-        // Die Eskorte bleibt vorerst ein Begleiter neben dem Karren
-        var eskorte = new MeshInstance3D { Name = "Eskorte", Mesh = new CapsuleMesh { Radius = 0.35f, Height = 1.8f }, MaterialOverride = Material(new Color(0.35f, 0.35f, 0.38f)), Position = new Vector3(1.8f, 0.9f, 0.6f), Visible = false };
-        wurzel.AddChild(eskorte);
         // Zugpunkt und Drehpunkt des Gespanns aus den vorhandenen Ankern und Rädern (Anker_Deichsel bzw. Anker_Ziehen; vorderste Radachse)
         var zugZ = modell is null ? 0f : (art.TierAnker.Length > 0 ? art.TierAnker[0] : art.ZieherAnker) is { } zugName && modell.FindChild(zugName, true, false) is Node3D zugAnker ? zugAnker.Position.Z : 0f;
         // Drehschemel: der Ursprung des Knotens „Vorderwagen“ ist der Reibnagel (Drehpunkt, vordere Achse); sein Abstand zum Modellursprung (hintere Achse) ist der Radstand
@@ -229,7 +227,7 @@ public partial class Stadtansicht
         var ansicht = new KarrenAnsicht
         {
             ZugZ = zugZ, DrehpunktZ = drehZ, Lauf = lauf, Vorderwagen = vorderwagen,
-            Wurzel = wurzel, Art = art, Raeder = raeder.ToArray(), Stuetze = stuetze, Ladung = ladung.ToArray(), Plane = plane, Eskorte = eskorte, Versatz = nummer,
+            Wurzel = wurzel, Art = art, Raeder = raeder.ToArray(), Stuetze = stuetze, Ladung = ladung.ToArray(), Plane = plane, Versatz = nummer,
             KlangName = $"{karren.Heimat.Name} {karren.Typ} {nummer + 1}",
         };
         if (modell is not null && _wirtschaft is { } w)
@@ -374,6 +372,7 @@ public partial class Stadtansicht
         var imBild = _raum is null && KarrenImBild(ansicht.Wurzel);
         ZugtiereBewegen(ansicht, rollt, beladen, geschwindigkeit, delta, imBild);
         KarrenFuhrmannBewegen(ansicht, faehrt, rollt, geschwindigkeit, delta);
+        GeleitBewegen(karren, ansicht, imBild, beladen, faehrt, rollt, geschwindigkeit, delta);
     }
 
     private void KarrenBewegen(Karren karren, int nummer, BetriebsAnsicht ansicht, int fahrzeit, double jetztGenau, double delta, bool spieler)
@@ -413,7 +412,9 @@ public partial class Stadtansicht
         // Halt vor dem Pflaster), bei der Standard-Rundendauer kommen beide bis auf die Rundung auf ganze Minuten zugleich an. Wer früher da ist
         // (längere Runden), wartet am Markt, bis der Kern verkauft; wer später kommt (kürzere Runden, eine vom Kern gekappte Fahrt über der
         // Höchstdauer), kehrt dort sofort um (Karrenzug). Wo keiner hinsieht, gilt der Kern (Abgleichen).
+        var tp = Ladezeit.Uhr();
         var (hin, zurueck) = ZugProfileVon(ansicht.Betrieb, karren, ansicht, zumHafen);
+        Ladezeit.Dazu("Karren: Fahrprofile", tp);
         var zug = gezeigt.Zug;
         if (gezeigt.ZugProfile is { } alt && !ReferenceEquals(alt.Hin, hin)) zug.Umstellen(alt.Hin, alt.Zurueck, hin, zurueck); // der Belag hat sich geändert
         gezeigt.ZugProfile = (hin, zurueck);
@@ -577,7 +578,7 @@ public partial class Stadtansicht
 
     }
 
-    /// <summary>Ladung nach der Zahl der geladenen Sorten, Plane darüber, Eskorte als Begleiter (nur beim Wechsel schalten).</summary>
+    /// <summary>Ladung nach der Zahl der geladenen Sorten, Plane darüber (nur beim Wechsel schalten).</summary>
     private static void KarrenLadungZeigen(Karren karren, KarrenAnsicht gezeigt)
     {
         var sorten = Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
@@ -586,12 +587,6 @@ public partial class Stadtansicht
             gezeigt.GezeigteLadung = sorten;
             for (var i = 0; i < gezeigt.Ladung.Length; i++) gezeigt.Ladung[i].Visible = i < sorten;
             if (gezeigt.Plane is not null) gezeigt.Plane.Visible = sorten > 0;
-        }
-        var eskortiert = karren.Eskorte != "Keine" && karren.Ladung.Count > 0;
-        if (eskortiert != gezeigt.Eskortiert)
-        {
-            gezeigt.Eskortiert = eskortiert;
-            gezeigt.Eskorte.Visible = eskortiert;
         }
 
     }
@@ -736,7 +731,7 @@ public partial class Stadtansicht
     private void KarrenGespannSetzen(KarrenAnsicht k)
     {
         if (k.Lauf is not { } lauf) return;
-        var kurs = k.Art.TierFolgtDeichsel ? new Vector3((float)lauf.DeichselX, 0, (float)lauf.DeichselZ) : new Vector3((float)lauf.KursX, 0, (float)lauf.KursZ); // Schere/Mittelbaum: das Gespann geht in Richtung der Deichsel
+        var kurs = GespannKurs(k, lauf);
         var zug = new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ);
         zug = AufFuss(zug);
         var basis = new Basis(Vector3.Up, Mathf.Atan2(kurs.X, kurs.Z));
@@ -751,6 +746,11 @@ public partial class Stadtansicht
         if (k.FahrerHalter is { } fahrer && k.FahrerVersatz is { } versatz)
             fahrer.GlobalTransform = welt * new Transform3D(basis * k.FahrerBasis, zug + basis * versatz);
     }
+
+    // Schere und Mittelbaum richten das Gespann an der Deichsel aus.
+    private static Vector3 GespannKurs(KarrenAnsicht k, Gespannlauf lauf) => k.Art.TierFolgtDeichsel
+        ? new Vector3((float)lauf.DeichselX, 0, (float)lauf.DeichselZ)
+        : new Vector3((float)lauf.KursX, 0, (float)lauf.KursZ);
 
     private static Vector3 PunktAufWeg(Vector3[] weg, float anteil)
     {

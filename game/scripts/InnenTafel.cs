@@ -82,11 +82,17 @@ public abstract class InnenTafel
         Aktualisieren(0);
     }
 
+    /// <summary>
+    /// Für welche Betriebe die Tafel offen bleibt: Innenraum-Tafeln nur für Betriebe in der Stadt; die Karren-Tafeln
+    /// (<see cref="KarrenTafel"/>) auch für Umlandbetriebe, deren Karren ebenso fahren (vorher schloss sich das Transportmenü einer Grube sofort).
+    /// </summary>
+    protected virtual bool AuchImUmland => false;
+
     /// <summary>Jedes Bild: Gibt es den Betrieb noch? Hat sich etwas geändert, wird neu aufgebaut.</summary>
     public virtual void Aktualisieren(double delta)
     {
         if (!Tafel.Visible || Betrieb is not { } b || Sim?.Wirtschaft is not { } w) return;
-        if (!b.InDerStadt || !w.Betriebe.Contains(b))
+        if (!TafelRegel.BleibtOffen(AuchImUmland, b.InDerStadt, w.Betriebe.Contains(b)))
         {
             Hide(); // verkauft
             return;
