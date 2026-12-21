@@ -96,7 +96,7 @@ static class KarrenDriftTests
     }
 
     /// <summary>Wegpunkte: 20 m geradeaus, Bogen (Halbmesser r, Winkel grad), 20 m geradeaus; alle 5 cm ein Punkt.</summary>
-    static List<(double X, double Z)> Kurve(double r, bool links, double grad = 90)
+    internal static List<(double X, double Z)> Kurve(double r, bool links, double grad = 90)
     {
         var p = new List<(double X, double Z)>();
         for (var z = 0.0; z < 20; z += 0.05) p.Add((0, z));
@@ -147,7 +147,7 @@ static class KarrenDriftTests
         return summe;
     }
 
-    static IEnumerable<(string Name, Func<Gespannlauf> Neu)> Gespanne()
+    internal static IEnumerable<(string Name, Func<Gespannlauf> Neu)> Gespanne()
     {
         yield return ("Pferdekarren (Deichsel 3,94)", () => new Gespannlauf(3.94, 0, 30, 3.0));
         yield return ("Ein-Pferd (Deichsel 4,19)", () => new Gespannlauf(4.19, 0, 30, 3.0));

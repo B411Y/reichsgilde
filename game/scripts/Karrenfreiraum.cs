@@ -159,6 +159,9 @@ internal sealed class Karrenfreiraum
     internal float Meter { get; private set; }
 
     private float Ende => _hin[^1].Meter;
+    /// <summary>Für Messungen: gefahrener Weg der aktuellen Richtung und Länge der Hinfahrt.</summary>
+    internal string Sperrgrund = "";
+    internal (float Stand, float HinLaenge, bool Zurueck, float Heimlaenge) Fahrstand => (_stand, Ende, _zurueck, _heimweg[^1].Meter);
 
     private readonly float _deichsel;
     private float _radius;
@@ -472,14 +475,18 @@ internal sealed class Karrenfreiraum
     internal void Planen(V[] weg, float spur, V hofAchse, V hof, float wende, float rueckstand, float reihe,
         IReadOnlyList<R> umfeld, IReadOnlyList<R> hofreihe, V? nachbar = null, int mindestStufe = 0)
     {
-        // Mehrere Drehschemelwagen hintereinander (8,5 m lang, Bögen ab 5,5 m) finden in den Wendeschleifen der Märkte keinen gemeinsamen Platz:
-        // Dort bleibt es bei der alten Fahrt.
-        if (_radstand > 0 && reihe > 0.5f * (Laenge + 0.78f)) mindestStufe = _radien.Length;
-        if (NurAlteFahrt) mindestStufe = _radien.Length;
-        mindestStufe = Math.Min(mindestStufe, _radien.Length);
-        for (int stufe = mindestStufe; stufe <= _radien.Length; stufe++)
+        // Pferdekarren (auch Drehschemel-Reihen) fahren immer mit rollenden Achsen: kein Rückfall auf die alte gleitende Fahrt.
+        // Nur der Handkarren (keine Radienleiter) und die Vorher-Messung (NurAlteFahrt) fahren die alte Art.
+        int letzte = _radien.Length == 0 ? 0 : _radien.Length - 1;
+        // Offen (Umfahrt fehlt noch): Mehrere Drehschemelwagen hintereinander (8,5 m lang, Bögen ab 5,5 m) finden in der Rückfahrt der Wendeschleifen
+        // keine gemeinsame rollende Bahn (Wagen blockieren sich gegenseitig, Köln Heumarkt <21,5|110>, Alter Markt, Greybox Marktplatz <-15,5|6>):
+        // Nur sie fahren noch die alte Art.
+        bool dreiGross = _radstand > 0 && reihe > 0.5f * (Laenge + 0.78f);
+        if (NurAlteFahrt || dreiGross) mindestStufe = letzte = _radien.Length;
+        mindestStufe = Math.Min(mindestStufe, letzte);
+        for (int stufe = mindestStufe; stufe <= letzte; stufe++)
         {
-            _alt = stufe == _radien.Length;
+            _alt = _radien.Length == 0 || NurAlteFahrt || dreiGross;
             (_radius, Stufe, _notbehelf) = (_alt ? _radiusAlt : _radien[stufe], stufe, false);
             PlanenMit(weg, spur, hofAchse, hof, wende, rueckstand, reihe, umfeld, hofreihe, nachbar);
             if (!_notbehelf) break;
@@ -540,7 +547,9 @@ internal sealed class Karrenfreiraum
             if (V.Dot(hofAchse, Punkt(anfang) - hof) < -1) hofAchse = -hofAchse;
             pfad.Add(Gerade(Gerade(hof + hofAchse * _deichsel, hofAchse)));
             var platz = Nahe(umfeld, hof, start.Ort, 10).Concat(hofreihe).ToArray();
-            if (!Fahrt(pfad, start, platz, 1400) && !Fahrt(pfad, start, hofreihe, 800))
+            // Die Nachbarn im Hof sind mit Polster belegt (HofBelegen); reicht der Platz damit nicht, ohne das Polster versuchen (nur die Luft von Frei bleibt).
+            var knapp = Nahe(umfeld, hof, start.Ort, 10).Concat(hofreihe.Select(r => r with { HalbU = r.HalbU - 0.3f, HalbV = r.HalbV - 0.3f })).ToArray();
+            if (!Fahrt(pfad, start, platz, 1400) && !Fahrt(pfad, start, hofreihe, 800) && !Fahrt(pfad, start, knapp, 1400))
             {
                 _notbehelf = true;
                 Fahrt(pfad, start, [], 0);
@@ -768,6 +777,7 @@ internal sealed class Karrenfreiraum
             var (bis, q) = fahrt[b];
             return bis == von ? p : Zwischen(p, q, (d - von) / (bis - von));
         }
+        Sperrgrund = "";
         if (_bild is null)
         {
             _zurueck = !hin;
@@ -808,12 +818,12 @@ internal sealed class Karrenfreiraum
                     {
                         var bahn = k._zurueck ? k._heimweg : k._hin;
                         for (int j = Index(bahn, k._stand) + 1; j < bahn.Count && bahn[j].Meter < k._stand + (_alt ? 2.5f : Vorhalt); j += 2)
-                            if (Beruehrt(p, k, bahn[j].Ort, 0.1f)) return _bild.Value;
+                            if (Beruehrt(p, k, bahn[j].Ort, 0.1f)) { Sperrgrund = "A" + k.Stufe + "@" + k._stand.ToString("F1"); return _bild.Value; }
                     }
-                    if (!_kurz && !_zurueck && d < 1 && k._stand < Math.Min(k.Ende, k._ausfahrt)) return _bild.Value;
-                    if (!_kurz && _zurueck && V.Distance(p.Mitte, Hof.Mitte) < (k._weit && d > 45 ? 30 : 21) && k._stand < k._heimweg[^1].Meter) return _bild.Value;
+                    if (!_kurz && !_zurueck && d < 1 && k._stand < Math.Min(k.Ende, k._ausfahrt)) { Sperrgrund = "B@" + k._stand.ToString("F1"); return _bild.Value; }
+                    if (!_kurz && _zurueck && V.Distance(p.Mitte, Hof.Mitte) < (k._weit && d > 45 ? 30 : 21) && k._stand < k._heimweg[^1].Meter && k._bild != k.Hof) { Sperrgrund = "C@" + k._stand.ToString("F1"); return _bild.Value; }
                 }
-                if (Beruehrt(p, k, dort, !_alt && k._rueckstand < _rueckstand && k._zurueck == _zurueck ? Vorluft : 0.06f)) return _bild.Value;
+                if (Beruehrt(p, k, dort, !_alt && k._rueckstand < _rueckstand && k._zurueck == _zurueck ? Vorluft : 0.06f)) { Sperrgrund = "D@" + k._stand.ToString("F1") + (k._rueckstand < _rueckstand ? "v" : "h"); return _bild.Value; }
             }
             _bild = p;
             _stand = d;

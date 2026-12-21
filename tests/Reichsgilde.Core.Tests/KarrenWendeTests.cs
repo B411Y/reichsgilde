@@ -157,7 +157,15 @@ static class KarrenWendeTests
 
     // Ganze Fahrten in der Reihenfolge von Stadtansicht. Auch in Kurven müssen
     // sich Wagen und Zug auf mindestens einer Trennachse voneinander lösen.
+    // Mit KARREN_ALLE=1 werden Fehler einer Rundfahrt gesammelt und am Ende gemeldet (zum Zählen der offenen Fälle).
+    static readonly List<string> Sammel = new();
     static void Rundfahrt(string ort, IReadOnlyList<Kartenort> punkte, float spur, List<Rechteck> sperren, string typ, int anzahl)
+    {
+        if (Environment.GetEnvironmentVariable("KARREN_ALLE") != "1") { RundfahrtEcht(ort, punkte, spur, sperren, typ, anzahl); return; }
+        try { RundfahrtEcht(ort, punkte, spur, sperren, typ, anzahl); }
+        catch (Exception e) { var t = $"FEHLFALL {typ} x{anzahl} {ort}: {e.Message.Split((char)10)[0]}"; Console.WriteLine(t); Sammel.Add(t); }
+    }
+    static void RundfahrtEcht(string ort, IReadOnlyList<Kartenort> punkte, float spur, List<Rechteck> sperren, string typ, int anzahl)
     {
         var weg = punkte.Select(p => new Vector2((float)p.X, (float)p.Z)).ToArray();
         var laenge = weg.Zip(weg.Skip(1), Vector2.Distance).Sum();
@@ -195,7 +203,12 @@ static class KarrenWendeTests
                 {
                         KarrenDriftTests.Erfassen(KarrenDriftTests.Fach("Bahn " + typ), reihe[i], b[m - 1].Ort, b[m].Ort, gross ? 2.2f : 0, $"{ort} {typ} {i} {(h ? "hin" : "heim")} Pose {m}/{b.Count} bei {b[m].Meter:F1} m");
                     if (reihe[i].Rollend)
+                    {
+                        var vorherMax = KarrenDriftTests.Fach("Rollend " + typ).Groesste;
                         KarrenDriftTests.Erfassen(KarrenDriftTests.Fach("Rollend " + typ), reihe[i], b[m - 1].Ort, b[m].Ort, gross ? 2.2f : 0, $"{ort} {typ} {i} {(h ? "hin" : "heim")} Pose {m}/{b.Count} bei {b[m].Meter:F1} m");
+                        if (Environment.GetEnvironmentVariable("KARREN_DBG") == "1" && KarrenDriftTests.Fach("Rollend " + typ).Groesste > Math.Max(vorherMax, 20))
+                        { var (q, r) = (b[m - 1].Ort, b[m].Ort); Console.WriteLine($"DRIFTDBG {ort} {typ} x{anzahl} {i} Pose {m}/{b.Count}: Mitte {q.Mitte}->{r.Mitte} W {q.Winkel:F4}->{r.Winkel:F4} K {q.Knick:F4}->{r.Knick:F4} Zug {reihe[i].Zug(q)}->{reihe[i].Zug(r)} ds {b[m].Meter - b[m - 1].Meter:F4}"); }
+                    }
                 }
             }
         var nachbarn = reihe.Select(k => reihe.Where(a => a != k).ToArray()).ToArray();
@@ -263,9 +276,9 @@ static class KarrenWendeTests
                     }
                 }
             }
-            if (!hin) Pruefe.Wahr(bogen.All(b => b > 2.8f), $"Kein Bogen {ort} {typ} {string.Join(",", bogen.Select(b => b.ToString("F2")))} Stufen {string.Join(",", reihe.Select(r => r.Stufe))}");
+            if (!hin) Pruefe.Wahr(bogen.All(b => b > 2.8f), $"Kein Bogen {ort} {typ} {string.Join(",", bogen.Select(b => b.ToString("F2")))} Stufen {string.Join(",", reihe.Select(r => r.Stufe))} Stand {string.Join(" | ", reihe.Select(r => $"{r.Fahrstand.Stand:F0}/{r.Fahrstand.Heimlaenge:F0} {r.Sperrgrund}"))}");
             foreach (var k in reihe)
-                Pruefe.Gleich(hin ? k.Halt : k.Hof, k.Bild!.Value, $"Endlage {ort} {typ} {anzahl} Hin={hin}");
+                Pruefe.Gleich(hin ? k.Halt : k.Hof, k.Bild!.Value, $"Endlage {ort} {typ} {anzahl} Hin={hin} Stände {string.Join(" | ", reihe.Select(r => { var f = r.Fahrstand; return $"{f.Stand:F1}/{f.HinLaenge:F1}/{f.Heimlaenge:F1} {(f.Zurueck ? "z" : "h")} Stufe {r.Stufe} {r.Sperrgrund} @{r.Bild!.Value.Mitte.X:F1},{r.Bild!.Value.Mitte.Y:F1} hof {r.Hof.Mitte.X:F1},{r.Hof.Mitte.Y:F1} halt {r.Halt.Mitte.X:F1},{r.Halt.Mitte.Y:F1}"; }))}");
         }
         KarrenDriftTests.Schreiben(aufnahme, sperren);
     }

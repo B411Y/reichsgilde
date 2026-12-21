@@ -70,6 +70,8 @@
     <Compile Include="..\..\game\scripts\Karrenfreiraum.cs" Link="Gehtempo\Karrenfreiraum.cs" />
     <!-- Schleppkurve der Karren (Traktrix, Drehschemel) – GespannlaufTests.cs -->
     <Compile Include="..\..\game\scripts\Gespannlauf.cs" Link="Gehtempo\Gespannlauf.cs" />
+    <!-- Ausholen an engen Straßenecken – WegbogenTests.cs -->
+    <Compile Include="..\..\game\scripts\Wegbogen.cs" Link="Gehtempo\Wegbogen.cs" />
     <!-- Ausweichen der Passanten (Schicht 4) und ihr Einstieg auf das nächste Wegstück – PassantenausweichenTests.cs, PassantenwegeTests.cs -->
     <Compile Include="..\..\game\scripts\Passantenausweichen.cs" Link="Gehtempo\Passantenausweichen.cs" />
     <Compile Include="..\..\game\scripts\Wegeinstieg.cs" Link="Gehtempo\Wegeinstieg.cs" />

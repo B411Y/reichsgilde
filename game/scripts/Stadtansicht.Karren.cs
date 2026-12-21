@@ -264,6 +264,41 @@ public partial class Stadtansicht
     /// </summary>
     private Vector3[] KarrenWeg(BetriebsAnsicht ansicht, bool zumHafen = false)
     {
+        var roh = KarrenWegRoh(ansicht, zumHafen);
+        if (!_karrenAusgeholt.TryGetValue(roh, out var geholt)) _karrenAusgeholt.Add(roh, geholt = KarrenWegAusholen(roh));
+        return geholt;
+    }
+
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vector3[], Vector3[]> _karrenAusgeholt = new();
+
+    /// <summary>
+    /// Enge Straßenecken (Zugpunktbogen unter etwa 8 m, <see cref="Wegbogen"/>): Das Pferd holt aus, wenn der Streifen frei ist (Mauern, Tore, Häuser aus
+    /// <see cref="Begehbarkeit.Sperrflaechen"/>); sonst bleibt der Weg wie er war. Je Weg einmal gerechnet.
+    /// </summary>
+    private Vector3[] KarrenWegAusholen(Vector3[] roh)
+    {
+        if (roh.Length < 3 || _begehbar is null) return roh;
+        var (kleinX, kleinZ, grossX, grossZ) = (roh.Min(p => p.X) - 12, roh.Min(p => p.Z) - 12, roh.Max(p => p.X) + 12, roh.Max(p => p.Z) + 12);
+        var sperren = _begehbar.Sperrflaechen().Where(r => r.X > kleinX && r.X < grossX && r.Z > kleinZ && r.Z < grossZ).ToList();
+        var punkte = Array.ConvertAll(roh, p => new System.Numerics.Vector2(p.X, p.Z));
+        var neu = Wegbogen.Ausholen(punkte, KarrenAusholRadius, (q, rad) =>
+        {
+            foreach (var r in sperren) if (r.Abstand(q.X, q.Y) < rad) return false;
+            return true;
+        });
+        if (ReferenceEquals(neu, punkte) || neu.Length == punkte.Length && neu.Zip(punkte).All(t => t.First == t.Second)) return roh;
+        return neu.Select(q =>
+        {
+            var y = roh.OrderBy(o => (o.X - q.X) * (o.X - q.X) + (o.Z - q.Y) * (o.Z - q.Y)).First().Y;
+            return new Vector3(q.X, y, q.Y);
+        }).ToArray();
+    }
+
+    /// <summary>Zugpunkthalbmesser, ab dem Pferdekarren ohne Querdrift abbiegen (Deichsel 4,3 m bei 30 Grad Knick, Wegbogen.KleinsterHalbmesser).</summary>
+    private const float KarrenAusholRadius = 9f;
+
+    private Vector3[] KarrenWegRoh(BetriebsAnsicht ansicht, bool zumHafen)
+    {
         // Datenversion 73: ein Karren auf dem Weg zum Hafen fährt den Weg des Kerns dorthin (endet am Halt vor dem Hafen)
         if (zumHafen && HafenWeg(ansicht) is { } hafen) return hafen;
         if (ansicht.WegVomKern || ansicht.Markt is not { } platz) return ansicht.WegZumMarkt;
