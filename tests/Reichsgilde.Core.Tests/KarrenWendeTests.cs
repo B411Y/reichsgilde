@@ -159,6 +159,8 @@ static class KarrenWendeTests
     // sich Wagen und Zug auf mindestens einer Trennachse voneinander lösen.
     // Mit KARREN_ALLE=1 werden Fehler einer Rundfahrt gesammelt und am Ende gemeldet (zum Zählen der offenen Fälle).
     static readonly List<string> Sammel = new();
+    /// <summary>So weit (Meter) ragt die Markise eines Stands etwa über den Tisch (Prüfung des Handkarrens, KW-4).</summary>
+    const float Markise = 0.35f;
     static void Rundfahrt(string ort, IReadOnlyList<Kartenort> punkte, float spur, List<Rechteck> sperren, string typ, int anzahl)
     {
         if (Environment.GetEnvironmentVariable("KARREN_ALLE") != "1") { RundfahrtEcht(ort, punkte, spur, sperren, typ, anzahl); return; }
@@ -243,15 +245,20 @@ static class KarrenWendeTests
                         throw new Exception($"Sprung {ort} {typ} {i} bei {j}");
                     if (alt is { } vor)
                     {
-                        KarrenDriftTests.Erfassen(KarrenDriftTests.Fach(typ), k, vor, p, gross ? 2.2f : 0, $"{ort} {typ} {i} bei {j} {(hin ? "hin" : "zurück")}");
                         var schritt = k.Zug(p) - k.Zug(vor);
                         var laengs = Vector2.Dot(schritt, (vor.Tier + p.Tier) / 2);
+                        var wo = $"{ort} {typ} x{anzahl} {i} bei {j} {(hin ? "hin" : "zurück")}";
+                        KarrenDriftTests.Erfassen(KarrenDriftTests.Fach(typ), k, vor, p, gross ? 2.2f : 0, wo);
+                        // Je Fall getrennt (Auftrag KW-4): rückwärts (Rangieren), Kurve (Wende, Umfahrt, Ecken), gerade
+                        var fall = laengs < -0.0001f ? "rückwärts" : Vector2.Distance(vor.Vor, p.Vor) > 0.0005f || Vector2.Distance(vor.Wagen, p.Wagen) > 0.0005f ? "Kurve" : "gerade";
+                        KarrenDriftTests.Erfassen(KarrenDriftTests.Fach(typ + " " + fall), k, vor, p, gross ? 2.2f : 0, wo);
                         float drehung = Vector2.Distance(vor.Tier, p.Tier);
                         float lenkung = Vector2.Distance(vor.Vor, p.Vor);
                         float kasten = Vector2.Distance(vor.Wagen, p.Wagen);
                         // Sehne = Radius mal Länge der Differenz beider Einheitsvektoren.
                         // Auch ein einzelnes Bild darf weder Pferd noch Wagen um den Standpunkt schwenken.
-                        if (drehung * 3 > schritt.Length() + 0.002f ||
+                        // Der Zieher des Handkarrens geht beim Drehen einen Bogen knapp größer als seine Deichsel (2,6 m) um die Achse (KW-4), das Pferd mindestens 3 m.
+                        if (drehung * (hand ? 2.5f : 3) > schritt.Length() + 0.002f ||
                             (Math.Max(lenkung, kasten) > 0.002f && laengs <= 0.0001f))
                             throw new Exception($"Wendebogen {ort} {typ} {i} bei {j} d={drehung:F4} Weg={laengs:F4}");
                         if (Math.Abs(p.Blick) > 30 * MathF.PI / 180 + 0.001f || Math.Abs(p.Knick) > 40 * MathF.PI / 180 + 0.001f)
@@ -268,11 +275,15 @@ static class KarrenWendeTests
                     aufnahme?.AppendLine($"{j};{i};{(hin ? 1 : 0)};{k.Zug(p).X:F3};{k.Zug(p).Y:F3};{k.Achse(p).X:F3};{k.Achse(p).Y:F3};{p.Winkel:F4};{p.Winkel + p.Knick:F4};{p.Winkel + p.Blick:F4};{k.Stufe}");
                     foreach (var b in sperren)
                         if (Schneidet(wagen, b) || Schneidet(zug, b)) throw new Exception($"Hindernis {ort} {typ} {i} bei {j}");
+                    // Der Handkarren bleibt auch unter der Markise heraus, die über den Tisch ragt (KW-4)
+                    if (hand)
+                        foreach (var b in sperren.Where(r => r.HalbU < 2.2f && r.HalbV < 2.2f)) // nur Stände, nicht die Häuser der Engstelle
+                            if (Schneidet(wagen, b with { HalbU = b.HalbU + Markise, HalbV = b.HalbV + Markise })) throw new Exception($"Markise {ort} {typ} {i} bei {j}");
                     for (int a = 0; a < i; a++)
                     {
                         var (w, z) = reihe[a].Umrisse(reihe[a].Bild!.Value);
                         if (Schneidet(wagen, w) || Schneidet(wagen, z) || Schneidet(zug, w) || Schneidet(zug, z))
-                            throw new Exception($"Wagenkontakt {ort} {typ} {a}/{i} bei {j}");
+                            throw new Exception($"Wagenkontakt {ort} {typ} {a}/{i} bei {j} {(hin ? "hin" : "zurück")} {reihe[a].Bild!.Value.Mitte} {p.Mitte} Stufen {reihe[a].Stufe},{k.Stufe}");
                     }
                 }
             }
@@ -320,7 +331,7 @@ static class KarrenWendeTests
             foreach (var typ in new[] { "Handkarren", "Pferdekarren", "Großer Pferdekarren" })
             {
                 foreach (var kurz in kurzeWege.Where(k => k.Markt == markt))
-                    foreach (var anzahl in new[] { 2, 3 })
+                    foreach (var anzahl in new[] { 1, 2, 3 })
                         Rundfahrt($"{kennung} {markt.Name} Hof {kurz.Weg[0]}", kurz.Weg, kurz.Spur, staende, typ, anzahl);
                 int alt = 0, neu = 0, hinten = 0;
                 var wende = Gespannlauf.Wendeabstand(typ);
@@ -336,17 +347,18 @@ static class KarrenWendeTests
                         umfeld.Add(new(44.17621f, -136, 0, 1, 3.75f, 3.524229f));
                         umfeld.Add(new(44, -130, 0, 1, 2, 4));
                     }
-                    foreach (var anzahl in new[] { 2, 3 })
+                    foreach (var anzahl in new[] { 1, 2, 3 })
                         Rundfahrt($"{kennung} {markt.Name} {halt.Ort}", weg, halt.Spur, umfeld, typ, anzahl);
                     if (Trifft(typ, weg, halt.Spur, 0, staende)) alt++;
                     if (Trifft(typ, weg, halt.Spur, wende, staende)) neu++;
                     if (Trifft(typ, weg, halt.Spur, wende, staende, abstand)) hinten++;
                 }
                 Console.WriteLine($"DRIFT {kennung} {typ}: {KarrenDriftTests.Fach(typ)}");
-                Console.WriteLine($"STUFEN {kennung} {typ}: {KarrenDriftTests.StufenText(typ)}");
+                foreach (var fall in new[] { "gerade", "Kurve", "rückwärts" })
+                    Console.WriteLine($"DRIFTFALL {kennung} {typ} {fall}: {KarrenDriftTests.Fach(typ + " " + fall)}");
+                Console.WriteLine($"STUFEN {kennung} {typ}: {KarrenDriftTests.StufenText(typ)}; rollend eingelenkt {Karrenfreiraum.Eingelenkt}, gedreht {Karrenfreiraum.Gedreht}");
                 Console.WriteLine($"DRIFTROLLEND {kennung} {typ}: {KarrenDriftTests.Fach("Rollend " + typ)}");
-                if (typ != "Handkarren")
-                    Pruefe.Wahr(KarrenDriftTests.Fach("Rollend " + typ).Groesste < 20 && KarrenDriftTests.Fach("Rollend " + typ).UeberZweiMm < 0.02 * KarrenDriftTests.Fach("Rollend " + typ).Schritte + 1, $"Querdrift der rollenden Bahnen {kennung} {typ}: {KarrenDriftTests.Fach("Rollend " + typ)}");
+                Pruefe.Wahr(KarrenDriftTests.Fach("Rollend " + typ).Groesste < 20 && KarrenDriftTests.Fach("Rollend " + typ).UeberZweiMm < 0.02 * KarrenDriftTests.Fach("Rollend " + typ).Schritte + 1, $"Querdrift der rollenden Bahnen {kennung} {typ}: {KarrenDriftTests.Fach("Rollend " + typ)}");
                 Console.WriteLine($"DRIFTBAHN {kennung} {typ}: {KarrenDriftTests.Fach("Bahn " + typ)}");
                 Console.WriteLine($"WENDE {kennung} {markt.Name} {typ} {orte.Count} vorher {alt} nachher {neu} dahinter {hinten}");
                 Pruefe.Gleich(0, neu + hinten, $"{kennung} {markt.Name} {typ}");
