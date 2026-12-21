@@ -12,7 +12,7 @@ public static class Kettenabstand
     public const float Mindestabstand = 0.65f;
 
     /// <summary>So schnell (Meter je Sekunde) folgt der gezeigte Versatz seinem Ziel (<see cref="Folgen"/>) – kein Sprung von einem Bild zum nächsten.</summary>
-    public const float Folgetempo = 0.6f;
+    public const float Folgetempo = 1.5f; // 0,6 m/s war beim schnellen Anlauf zu langsam (Prüfung Runde 2)
 
     /// <summary>Liegt der andere quer höchstens so weit (Meter) neben der eigenen Linie, bleibt die einmal gewählte Seite (sonst kippte sie beim Kreuzen).</summary>
     public const float Seitenhalt = 0.2f;

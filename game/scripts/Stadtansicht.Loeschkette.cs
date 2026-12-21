@@ -365,13 +365,12 @@ public partial class Stadtansicht
                 h.Pose = default;
                 _kettenGehend.Add((h, weiter - ort));
             }
-            else if (i >= a.Fest) { TraegerStellen(k, i, h, t); h.Abstand = default; _kettenFest.Add(h); }
+            else if (i >= a.Fest) { TraegerStellen(k, i, h, t); _kettenGehend.Add((h, h.Knoten.Basis.Z)); } // Träger laufen hin und her: weichen aus wie Gehende
             else
             {
                 Stellen(h, h.Platz, h.Blick);
                 h.Stand = Mathf.SmoothStep(0, 0.25f, (float)zeit - h.Laenge / h.Tempo);
-                h.Abstand = default;
-                _kettenFest.Add(h);
+                _kettenFest.Add(h); // ihr Versatz läuft weich aus (KettenAbstandHalten), kein Sprung beim Ankommen
             }
         }
         KettenAbstandHalten((float)dt); // Anmarsch und Rückweg: nicht ineinander (Kettenabstand.cs)
@@ -694,19 +693,32 @@ public partial class Stadtansicht
                 .Concat(_kettenFest.Select(h => (h.Knoten.Position.X, h.Knoten.Position.Z, 0f, 0f, true, h.Figur.Nummer))).ToList();
             var ziel = Kettenabstand.Versatz(lage, _kettenSeiten);
             for (var i = 0; i < _kettenGehend.Count; i++)
-            {
-                var h = _kettenGehend[i].Helfer;
-                h.Abstand = Kettenabstand.Folgen(h.Abstand, ziel[i], sekunden);
-                if (h.Abstand == (0f, 0f)) continue;
-                var p = h.Knoten.Position;
-                var neu = new Vector3(p.X + h.Abstand.Dx, 0, p.Z + h.Abstand.Dz);
-                if (StandFrei(neu)) h.Knoten.Position = AufFuss(neu); // nie in ein Hindernis schieben
-                else h.Abstand = Kettenabstand.Folgen(h.Abstand, (0f, 0f), sekunden); // dort nicht: langsam zurück
-            }
+                Verschieben(_kettenGehend[i].Helfer, ziel[i], sekunden);
         }
-        else foreach (var (h, _) in _kettenGehend) h.Abstand = Kettenabstand.Folgen(h.Abstand, (0f, 0f), sekunden);
+        else foreach (var (h, _) in _kettenGehend) Verschieben(h, (0f, 0f), sekunden);
+        foreach (var h in _kettenFest) if (h.Abstand != (0f, 0f)) Verschieben(h, (0f, 0f), sekunden); // am Platz angekommen: Versatz weich zurück
         _kettenGehend.Clear();
         _kettenFest.Clear();
+    }
+
+    /// <summary>
+    /// Versatz weich zum Ziel (<see cref="Kettenabstand.Folgen"/>) und anwenden. Wäre die Stelle im Hindernis, wird der Versatz gekürzt (halb, viertel …), nicht
+    /// ganz ausgesetzt – sonst zitterte der Helfer zwischen Versatz und keinem Versatz.
+    /// </summary>
+    private void Verschieben(Helfer h, (float Dx, float Dz) ziel, float sekunden)
+    {
+        h.Abstand = Kettenabstand.Folgen(h.Abstand, ziel, sekunden);
+        if (h.Abstand == (0f, 0f)) return;
+        var p = h.Knoten.Position;
+        for (var anteil = 1f; anteil > 0.1f; anteil *= 0.5f)
+        {
+            var neu = new Vector3(p.X + h.Abstand.Dx * anteil, 0, p.Z + h.Abstand.Dz * anteil);
+            if (!StandFrei(neu)) continue;
+            h.Knoten.Position = AufFuss(neu);
+            if (anteil < 1f) h.Abstand = (h.Abstand.Dx * anteil, h.Abstand.Dz * anteil);
+            return;
+        }
+        h.Abstand = Kettenabstand.Folgen(h.Abstand, (0f, 0f), sekunden);
     }
 
     private void Stellen(Helfer h, Vector3 ort, Vector3 blick)
