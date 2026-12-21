@@ -57,6 +57,9 @@ public partial class Stadtansicht
         public Vector3 GespannRichtung { get; set; }
         /// <summary>Richtung der Deichsel vom Wagen zum Tier (beim Wenden weicht das Tier davon ab); die Begleiter gehen neben der Deichsel.</summary>
         public Vector3 GespannDeichsel { get; set; }
+        /// <summary>Zugpunkt im vorigen Bild und wie lange (Sekunden) die Begleiter noch stehen bleiben, weil der Karren zurücksetzt (Stadtansicht.Begleitschutz.cs).</summary>
+        public Vector3? GeleitZugVorher { get; set; }
+        public float GeleitHalten { get; set; }
         /// <summary>Versetzt die Bilder, in denen Karren animiert werden, damit nicht alle im selben Bild dran sind.</summary>
         public int Versatz { get; init; }
         /// <summary>Der Fuhrmann am Karren (Zieher, Kutscher), eine Passantenfigur mit Skelett; null, wenn das Figurenmodell oder der Kern fehlt.</summary>

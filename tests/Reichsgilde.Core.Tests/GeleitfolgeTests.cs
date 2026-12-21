@@ -22,7 +22,7 @@ static class GeleitfolgeTests
             Nah(lx, -1.08f, 1e-4f, "links x");
         });
 
-        yield return ("Geleitfolge: In der Kurve (Kasten 60° geknickt) steht der Begleiter weiter außen, quer zur Deichsel, nicht zum Kasten", () =>
+        yield return ("Geleitfolge: In der Kurve (Zugtier 60° eingeschlagen) steht der Begleiter weiter außen, quer zur Deichsel, nicht zum Tier", () =>
         {
             var w = MathF.PI / 3;
             var (x, z) = Geleitfolge.Platz(0, 0, 0, 1, MathF.Sin(w), MathF.Cos(w), 1, 1.08f, -1.5f);
@@ -37,10 +37,10 @@ static class GeleitfolgeTests
             Nah(z, 4f, 1e-4f, "z");
         });
 
-        yield return ("Geleitfolge: Ein kleiner Ruck (unter Losgehen) bewegt den stehenden Begleiter nicht, er schaut in Fahrtrichtung", () =>
+        yield return ("Geleitfolge: Ein kleiner Ruck (unter Losgehen, 15 cm) bewegt den stehenden Begleiter nicht, er schaut in Fahrtrichtung", () =>
         {
             var s = new Geleitfolge.Stand(0, 0, 0.5f, false, 0);
-            var n = Geleitfolge.Schritt(s, 0, -0.3f, 0, 2f, 1f / 60);
+            var n = Geleitfolge.Schritt(s, 0, -0.15f, 0, 2f, 1f / 60);
             Nah(n.X, 0, 1e-6f, "x"); Nah(n.Z, 0, 1e-6f, "z");
             if (n.Geht || n.Tempo != 0) throw new Exception("geht los");
             if (MathF.Abs(n.Blick) >= 0.5f) throw new Exception("dreht nicht zur Fahrtrichtung");
@@ -70,7 +70,7 @@ static class GeleitfolgeTests
 
         yield return ("Geleitfolge: Das Tempo ist der eigene Weg je Sekunde, höchstens das Höchsttempo", () =>
         {
-            var s = new Geleitfolge.Stand(0, 0, 0, true, 1);
+            var s = new Geleitfolge.Stand(0, 0, 0, true, 1.5f);
             var n = Geleitfolge.Schritt(s, 0, 5, 0, 1.5f, 0.1f);
             Nah(n.Z, 0.15f, 1e-4f, "Weg");
             Nah(n.Tempo, 1.5f, 1e-4f, "Tempo");
@@ -90,6 +90,55 @@ static class GeleitfolgeTests
             var s = new Geleitfolge.Stand(1, 2, 0.3f, true, 1);
             var n = Geleitfolge.Schritt(s, 5, 5, 0, 2, 0);
             if (n != s with { Tempo = 0 }) throw new Exception("verändert");
+        });
+
+        yield return ("Geleitfolge: Neben den Holmen hält er den Seitenabstand, auch wenn er nachhängt und den Bogen abkürzt", () =>
+        {
+            // Deichsel nach +Z, Zugpunkt (0, 0), Holme bis 3 m zurück; rechts ist +X
+            var (x, z) = Geleitfolge.Freihalten(0.6f, -1.5f, 0, 0, 0, 1, 1, 1.0f, -3f, 0.6f);
+            Nah(x, 1.0f, 1e-4f, "hinausgerückt"); Nah(z, -1.5f, 1e-4f, "längs gleich");
+            var (x2, _) = Geleitfolge.Freihalten(1.3f, -1.5f, 0, 0, 0, 1, 1, 1.0f, -3f, 0.6f);
+            Nah(x2, 1.3f, 1e-6f, "weit genug: unverändert");
+            var (x3, _) = Geleitfolge.Freihalten(0.6f, -4f, 0, 0, 0, 1, 1, 1.0f, -3f, 0.6f);
+            Nah(x3, 0.6f, 1e-6f, "hinter den Holmen: unverändert");
+            var (x4, _) = Geleitfolge.Freihalten(-0.6f, -1.5f, 0, 0, 0, 1, -1, 1.0f, -3f, 0.6f);
+            Nah(x4, -1.0f, 1e-4f, "linke Seite");
+        });
+
+        yield return ("Geleitfolge: Anfahren ohne Temposprung (höchstens Beschleunigung × Zeit je Bild)", () =>
+        {
+            var s = new Geleitfolge.Stand(0, 0, 0, false, 0);
+            var dt = 1f / 60;
+            var alt = 0f;
+            for (var i = 0; i < 120; i++)
+            {
+                s = Geleitfolge.Schritt(s, 0, 3, 0, 1.5f, dt);
+                if (s.Tempo - alt > Geleitfolge.Beschleunigung * dt + 1e-4f) throw new Exception($"Bild {i}: {alt} → {s.Tempo}");
+                alt = s.Tempo;
+            }
+        });
+
+        yield return ("Geleitfolge: Holt er seinen Platz in der Kurve ein, bleibt er nicht stehen, sondern geht langsamer weiter", () =>
+        {
+            var s = new Geleitfolge.Stand(0, 0, 0, true, 1.2f);
+            var dt = 1f / 60;
+            // der Platz ist nur 4 cm voraus und läuft mit 0,8 m/s weiter
+            var stand = 0;
+            for (var i = 0; i < 60; i++)
+            {
+                s = Geleitfolge.Schritt(s, 0, s.Z + 0.04f + 0.8f * dt, 0, 1.5f, dt);
+                if (!s.Geht) stand++;
+            }
+            if (stand > 3) throw new Exception($"{stand} Bilder stehen geblieben");
+        });
+
+        yield return ("Geleitfolge: Beim Rangieren (halten) bleibt er stehen und schaut nach vorn, auch wenn der Platz hinter ihm liegt", () =>
+        {
+            var s = new Geleitfolge.Stand(0, 0, 0.4f, true, 1f);
+            for (var i = 0; i < 60; i++) s = Geleitfolge.Schritt(s, 0, -2f, 0, 1.5f, 1f / 60, halten: true);
+            Nah(s.X, 0, 1e-6f, "x"); Nah(s.Z, 0, 1e-6f, "z");
+            if (s.Geht) throw new Exception("geht");
+            Nah(s.Blick, 0, 1e-3f, "Blick nach vorn");
         });
     }
 }
