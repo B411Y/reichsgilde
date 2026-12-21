@@ -519,12 +519,12 @@ public partial class Stadtansicht
 
         KarrenPoseSetzen(gezeigt, ziel, blick, neu || ausSonder || zug.Etappe == Etappe.Hof, imBild, delta);
         KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
-        // Überfallbild (Raubbild.cs): stadtauswärts geraubte Ladung bleibt bis hinter die Mauer zu sehen
+        // Überfallbild (Raubbild.cs): stadtauswärts geraubte Ladung bleibt bis zur Überfallstelle draußen im Umland zu sehen
         var kernSorten = Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
         var stadtauswaerts = karren.Zustand == KarrenZustand.ZumBetrieb && !ansicht.Betrieb.InDerStadt;
-        var drinnen = stadtauswaerts && InDerStadt(knoten.Position);
-        var raub = gezeigt.RaubGehalten == 0 && gezeigt.GezeigteLadung > 0 && kernSorten == 0 && drinnen && RaubGemeldet(karren);
-        var (zeigen, halten) = Raubbild.Schritt(gezeigt.RaubGehalten, gezeigt.GezeigteLadung, kernSorten, raub, stadtauswaerts, drinnen, neu);
+        var vorDerStelle = stadtauswaerts && UeberfallStelle(weg) is { } stelle && gezeigt.Meter > stelle;
+        var raub = gezeigt.RaubGehalten == 0 && gezeigt.GezeigteLadung > 0 && kernSorten == 0 && vorDerStelle && RaubGemeldet(karren);
+        var (zeigen, halten) = Raubbild.Schritt(gezeigt.RaubGehalten, gezeigt.GezeigteLadung, kernSorten, raub, stadtauswaerts, vorDerStelle, neu);
         gezeigt.RaubGehalten = halten;
         KarrenLadungZeigen(zeigen, gezeigt);
 
@@ -591,6 +591,25 @@ public partial class Stadtansicht
     {
         gezeigt.RaubGehalten = 0; // Sonderfahrt: es gilt der Kern
         KarrenLadungZeigen(Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length), gezeigt);
+    }
+
+    private readonly Dictionary<Vector3[], float?> _ueberfallStellen = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// Die Überfallstelle auf einem Karrenweg (Meter vom Hof; <see cref="Raubbild.UeberfallMeter"/>): vom Markt aus der erste Meter außerhalb der Mauer
+    /// ist das Tor, die Stelle liegt <see cref="Raubbild.AbstandZumTor"/> weiter draußen. Null ohne Mauer auf dem Weg. Je Weg einmal gerechnet.
+    /// </summary>
+    private float? UeberfallStelle(Vector3[] weg)
+    {
+        if (_ueberfallStellen.TryGetValue(weg, out var bekannt)) return bekannt;
+        var laenge = WegLaenge(weg);
+        float? tor = null;
+        if (laenge > 1f && InDerStadt(PunktAufWeg(weg, 1f)))
+            for (var m = laenge; m >= 0f; m -= 1f)
+                if (!InDerStadt(PunktAufWeg(weg, m / laenge))) { tor = m; break; }
+        var stelle = Raubbild.UeberfallMeter(tor);
+        _ueberfallStellen[weg] = stelle;
+        return stelle;
     }
 
     /// <summary>Hat der Kern in den letzten Minuten einen gelungenen Überfall auf diesen Karren eingetragen (Landstraße oder bestellter Hinterhalt)?</summary>
