@@ -22,16 +22,16 @@ internal sealed class KleiderTraeger
     internal readonly KleiderVat Vat;
 
     internal KleiderTraeger(Node3D modell, Skeleton3D sk, MeshInstance3D rumpf,
-        AnimationPlayer spieler, double dauer, Transform3D[] stand, bool lang, KleiderVat? vorrat, Vector4 auswahl=default)
+        AnimationPlayer spieler, double dauer, Transform3D[] stand, FigurenLod.Gewandsatz satz, KleiderVat? vorrat, Vector4 auswahl=default)
     {
         _modell = modell;
         Sk = sk;
-        Lang = lang;
+        bool lang = Lang = satz.Lang;
         _becken = sk.FindBone("pelvis");
         _arme = new[] { sk.FindBone("upperarm_l"), sk.FindBone("upperarm_r") };
         Erster = sk.GetBoneCount();
         Ruhe = KleiderFeder.Form(sk, lang, true);
-        var beine=KleiderNetz.Beine(sk,rumpf,lang);
+        var beine=KleiderNetz.Beine(sk,rumpf,satz);
         for (int i=0; i<Ruhe.Length; i++)
         {
             sk.AddBone(FigurenLod.StoffKnochen(i/4,i%4));
@@ -40,12 +40,12 @@ internal sealed class KleiderTraeger
             sk.SetBoneRest(Erster+i,sk.GetBoneGlobalRest(eltern).AffineInverse()*new Transform3D(Basis.Identity,Ruhe[i]));
             sk.ResetBonePose(Erster+i);
         }
-        rumpf.Mesh = KleiderNetz.Oberteil(rumpf,lang,Ruhe,Erster);
-        Saum = KleiderNetz.Saum(sk,lang,Ruhe,Erster);
+        rumpf.Mesh = KleiderNetz.Oberteil(rumpf,satz,Ruhe,Erster);
+        Saum = KleiderNetz.Saum(sk,satz,Ruhe,Erster);
         Auswahl=auswahl;
         _zipfel=lang ? -1 : GugelBinden();
-        Teile=[new KleiderZubehoer(sk,lang).Schuhe(),beine,KleiderNetz.Saum(sk,lang,Ruhe,Erster,true),
-            Saum,new KleiderZubehoer(sk,lang).Kopf(_zipfel)];
+        Teile=[new KleiderZubehoer(sk,satz).Schuhe(),beine,KleiderNetz.Saum(sk,satz,Ruhe,Erster,true),
+            Saum,new KleiderZubehoer(sk,satz).Kopf(_zipfel)];
         foreach (var teil in Teile.Append(rumpf)) teil.SetInstanceShaderParameter("wahl",Auswahl);
         _stand = Ruhe;
         int n=(int)Math.Round(dauer*30);
@@ -53,11 +53,13 @@ internal sealed class KleiderTraeger
         {
             _grund = new Vector3[n][];
             var steuerung = modell.GetChildren().OfType<Achselsteuerung>().Single();
+            // Auch gebundene Frisurenkarten unter dem Modell laufen durch
+            // dieselbe Hautbindung. Pro Kartenvariante einen eigenen Vorrat teilen.
             var teile = modell.FindChildren("*",nameof(MeshInstance3D),true,false).OfType<MeshInstance3D>()
                 .Where(m=>m.Skin!=null && !m.Name.ToString().Contains("Lidschatten")
                     && !m.Name.ToString().Contains("Traenenrand") && !m.Name.ToString().Contains("Wimpern")
                     && !m.Name.ToString().Contains("Zaehne") && !m.Name.ToString().Contains("Zunge")).ToArray();
-            Vat = new KleiderVat(teile,rumpf,Saum,sk,lang,_grund);
+            Vat = new KleiderVat(teile,sk,satz,_grund);
             for (int j=0; j<=n; j++)
             {
                 if (j==n)
