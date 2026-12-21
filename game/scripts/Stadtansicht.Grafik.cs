@@ -79,6 +79,7 @@ public partial class Stadtansicht
         FelsenBild();   // Feinheit und Schatten der Felsen nach Zoom (Stadtansicht.Felsen.cs)
         KulisseBild();  // Dunst der Kulissenberge nach Tageszeit und Wetter, Namen der Gipfel (Stadtansicht.Kulisse.cs)
         HimmelBild(delta); // Himmel, Fernland und Luftperspektive nur mit perspektivischer Kamera (Ego, freie Kamera; Stadtansicht.Himmel.cs)
+        SchwarmBild();
         ShaderMessen(delta); // --s1vergleich=1 oder --s7vergleich=1
         FelsmessungSchritt(delta); // --felsvergleich=1 (Stadtansicht.Felsmessung.cs)
     }
