@@ -228,7 +228,7 @@ public partial class Stadtansicht
             var hinten = lage * v.Transform;
             stand.VerkaeuferKnoten = new Node3D { Name = $"Verkaeufer_{platz.Nummer + 1}_{nummer + 1}", Position = hinten.Origin, Rotation = new Vector3(0, Blickwinkel(hinten), 0) };
             AddChild(stand.VerkaeuferKnoten);
-            stand.Verkaeufer = FigurEinsetzen(stand.VerkaeuferKnoten, AussehenAusNummer((nummer + 7 * platz.Nummer) * 5 + 2, schuerze: true), 1000 + nummer + 100 * platz.Nummer);
+            stand.Verkaeufer = FigurEinsetzen(stand.VerkaeuferKnoten, AussehenAusNummer((nummer + 7 * platz.Nummer) * 5 + 2, schuerze: true), 1000 + nummer + 100 * platz.Nummer, aussen: true);
         }
         _marktstaende.Add(stand);
         stand.Auslage = AuslagenNamen[nummer % AuslagenNamen.Length];
