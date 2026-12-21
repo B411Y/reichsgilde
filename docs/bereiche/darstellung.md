@@ -659,6 +659,11 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Drehung | Beim Ausweichen dreht sich eine Passantin höchstens etwa 15° (`Passantenspur.AusweichwinkelMax`) und höchstens 115° je Sekunde (`DrehRate`); Wegkurven bleiben. Zuerst 10° (G-4, 20.12.2026); die Prüfung vom 21.12.2026 zeigte damit bis 38° Schräglauf und 12 cm Seitengleiten, daher 15°. | 21.12.2026 |
 | Stufenwechsel | Wechsel Skelett/gebacken um Zoom 43 und Fingerstufe setzen die Pose neu (`Neu`), aber mit `NurStufe`: Schritttakt misst weiter, Ausweichdrehung bleibt geglättet (kein Takt- oder Drehsprung). `PassantenDrehungTests`. Prüfung: `Austausch/n4/figuren_lod/FUSS_FIX.md`. | 21.12.2026 |
 | Seitlich ausweichen | FF-1 (Nutzer 21.12.2026, B): Der seitliche Versatz (Schicht 4 und vor Karren) wächst höchstens so schnell, wie die Figur unter ihrem schon gedrehten Winkel schräg gehen kann – erst drehen, dann zur Seite (`Passantenspur.SeitSchritt`: Gehtempo × tan(Drehwinkel + 5°), höchstens 15°, mindestens 0,12 m/s Trippeln, vor einem nahenden Karren mindestens 0,9 m/s). Vorher rückte sie bis 8 cm je Bild seitlich, und der Standfuß glitt bis 14,5 cm. `PassantenSeitschrittTests`. | 21.12.2026 |
+### Glühwürmchen und Fensterstaub (S4, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 6 | Stadtansicht.S4 setzt MultiMeshes in feste Uferzellen außerhalb der Mauern und an die Innenscheiben der Neubauten. Station 6 animiert die Punkte im Shader. Hoch zeigt 64 Punkte je Uferzelle, Ultra 128. | 21.12.2026 |
 ### Räume hinter den Scheiben (S3, A6)
 
 | Thema | Entscheidung | Datum |
