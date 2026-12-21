@@ -584,6 +584,7 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
+| Fernfassung (#664) | Für beide menschlichen Stadtgewänder teilen Körper und fünf Plätze eine VAT-Fläche je Schnitt. Das Fernnetz hält Randpunkte an Nähten fest. Die Hysterese bei 29 und 27 berücksichtigt den Abstand zur Bildmitte, damit bei Zoom 25 die nächsten Figuren ihre Stofffeder behalten. Die allgemeine Passantenstufe wechselt weiterhin bei Zoom 43 oder nach dem Passantendeckel. | 19.12.2026 |
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
 
