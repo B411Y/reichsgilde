@@ -13,6 +13,27 @@ p.compute_device_type = 'CUDA'; p.get_devices()
 for d in p.devices: d.use = (d.type == 'CUDA')
 bpy.ops.import_scene.gltf(filepath=datei)
 sc = bpy.context.scene
+# Zur Ursachensuche: HALS_OHNE_NORMAL=1 trennt alle Normalenbilder ab, HALS_NUR=<Ansicht,Ansicht> rendert nur diese Ansichten.
+if os.environ.get('HALS_OHNE_NORMAL'):
+    for m in bpy.data.materials:
+        if m.use_nodes:
+            for l in [l for l in m.node_tree.links if l.to_socket.name == 'Normal']: m.node_tree.links.remove(l)
+NUR = [x for x in os.environ.get('HALS_NUR', '').split(',') if x]
+# HALS_NUR_FARBE=1 zeigt nur das Farbbild ohne Licht (Strich im Bild oder in der Form?), HALS_NUR_FORM=1 nur die Form in Grau.
+if os.environ.get('HALS_NUR_FARBE') or os.environ.get('HALS_NUR_FORM'):
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        nt = m.node_tree
+        bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        aus = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
+        if not bsdf or not aus: continue
+        if os.environ.get('HALS_NUR_FORM'):
+            for l in list(bsdf.inputs['Base Color'].links) + list(bsdf.inputs['Normal'].links): nt.links.remove(l)
+            bsdf.inputs['Base Color'].default_value = (0.6, 0.6, 0.6, 1)
+        else:
+            e = nt.nodes.new('ShaderNodeEmission')
+            if bsdf.inputs['Base Color'].links: nt.links.new(bsdf.inputs['Base Color'].links[0].from_socket, e.inputs[0])
+            nt.links.new(e.outputs[0], aus.inputs['Surface'])
 for o in list(bpy.data.objects):
     if o.name.startswith('Icosphere'): bpy.data.objects.remove(o)
 arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
@@ -67,6 +88,7 @@ def schuss(name, winkel, ziel_p, abstand, hoch=0.0):
     r = math.radians(winkel)
     co.location = ziel_p + mathutils.Vector((math.sin(r) * abstand, -math.cos(r) * abstand, hoch))
     co.rotation_euler = (ziel_p - co.location).to_track_quat('-Z', 'Y').to_euler()
+    if NUR and name not in NUR: return
     sc.render.filepath = os.path.join(ziel, f'{kennung}_{name}.png'); bpy.ops.render.render(write_still=True)
 
 
