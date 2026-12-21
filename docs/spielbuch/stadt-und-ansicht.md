@@ -93,7 +93,7 @@ Wer den vollen Eimer übernimmt, schaut sich kurz um. Sobald der nächste Helfer
 
 ## Licht und Oberflächen
 
-Ab der Grafikstufe Hoch steht am Fundament schon die erste Gerüstlage. Sobald die nächste Etage beginnt, setzen die Bauleute eine weitere Lage auf. Staub zieht über die Baustelle und wird nachts dunkler. Wenn das Dach steht, verschwinden die Bretter von oben nach unten, bis der letzte Staub verfliegt.
+Ab der Grafikstufe Hoch steht am Fundament schon die erste Gerüstlage. Sobald die nächste Etage beginnt, setzen die Bauleute eine weitere Lage auf. Zwischen 8 und 20 Uhr steigen am Gerüst immer wieder kleine Staubwolken auf. Sie treiben in verschiedene Richtungen und lösen sich langsam auf. In der Dämmerung schimmert der Staub nur noch schwach zwischen den Bohlen. Wenn das Dach steht, verschwinden die Bretter von oben nach unten, bis der letzte Staub verfliegt.
 
 **Schatten.** Schatten setzen genau am Fuß an – bei Passanten, Marktständen, Masten und Fahnen; das flatternde Tuch wirft einen flatternden Schatten. Wie fein sie sind, stellt die **Schattenqualität** in den Einstellungen ein.
 

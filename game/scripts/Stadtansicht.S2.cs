@@ -55,12 +55,61 @@ public partial class Stadtansicht
         return hoelzer;
     }
 
-    private sealed class Rohbau(Node3D haus, Node3D geruest, Node3D deck, Node3D staub,
-        float hoehe, float[] lagen, List<ShaderMaterial> stoffe, List<GeruestHolz> hoelzer, ShaderMaterial wolke)
+    // Schon vor dem ersten Fensterlicht wird das unbeleuchtete Material bei tiefem Sonnenstand dunkler.
+    private float StaubDaemmerung => Mathf.Max(_daemmerung,
+        0.55f * (1 - Mathf.SmoothStep(5f, 7.5f, _bezugStunde) * (1 - Mathf.SmoothStep(18f, 20.5f, _bezugStunde))));
+
+    private readonly HashSet<Rohbau> _rohbauFlaechen = new();
+
+    private void RohbauFreigeben(Rohbau bau)
     {
+        _rohbauFlaechen.Remove(bau);
+        BueschelBereich(bau.Umfeld);
+    }
+
+    private sealed class Staubstoss(Node3D knoten, MeshInstance3D netz)
+    {
+        private int _runde = int.MinValue;
+        private float _start;
+        public void NeuBeginnen() => _runde = int.MinValue;
+        public void Setzen(BauStaub.Flug flug, float hoehe)
+        {
+            // Die Wolke löst sich vom Gerüst und sinkt beim Abbau nicht wieder mit.
+            if (_runde != flug.Runde)
+            {
+                _runde = flug.Runde;
+                _start = hoehe;
+            }
+            knoten.Position = new Vector3(flug.X, _start + flug.Y, flug.Z);
+            knoten.Scale = new Vector3(1.36f, 0.98f, 1.18f) * flug.Radius;
+            netz.SetInstanceShaderParameter("puff", flug.Deckung);
+        }
+    }
+
+    private sealed class Rohbau(Node3D haus, Node3D geruest, Node3D deck, Node3D staub,
+        float hoehe, float[] lagen, List<ShaderMaterial> stoffe, List<GeruestHolz> hoelzer, ShaderMaterial wolke,
+        int nummer, Vector2 mass, Node3D arbeit, Staubstoss[] stoesse)
+    {
+        public Vector2 Mitte { get; } = new(deck.GlobalPosition.X, deck.GlobalPosition.Z);
+        public float Drehung { get; } = haus.GlobalRotation.Y;
+        public Vector2 Halb { get; } = mass / 2;
+        public Rect2 Umfeld => new Rect2(Mitte, Vector2.Zero).Grow(Halb.Length() + 3);
+
         private float _zuletzt = -1;
         private float _letzteDaemmerung = -1;
-        public void Setzen(float anteil, float daemmerung)
+        public void Setzen(float anteil, float daemmerung, bool arbeitszeit)
+        {
+            if (anteil < _zuletzt || (arbeitszeit && !arbeit.Visible))
+                foreach (var stoss in stoesse) stoss.NeuBeginnen();
+            BauSetzen(anteil, daemmerung);
+            arbeit.Visible = arbeitszeit && anteil < 1;
+            if (!arbeit.Visible) return;
+            double sekunden = Time.GetTicksMsec() / 1000.0;
+            for (int i = 0; i < stoesse.Length; i++)
+                stoesse[i].Setzen(BauStaub.Bahn(nummer, i, stoesse.Length, sekunden, mass.X, mass.Y), staub.Position.Y);
+        }
+
+        private void BauSetzen(float anteil, float daemmerung)
         {
             if (_letzteDaemmerung != daemmerung)
             {
@@ -85,7 +134,9 @@ public partial class Stadtansicht
                 }
             }
             deck.Visible = anteil < BauHoehe.DachFertig;
-            deck.Position = deck.Position with { Y = Math.Min(h, hoehe * 0.56f) };
+            // Das flachgedrückte Dach und die Deckoberseite lagen exakt aufeinander.
+            // Ein kleiner Abstand verhindert flimmernde Streifen zwischen den Wolken.
+            deck.Position = deck.Position with { Y = Math.Min(h, hoehe * 0.56f) + 0.015f };
             staub.Visible = anteil < 1;
             // Am fertigen Dach verzieht sich der innere Staub. Außen folgt er dem Abbau.
             float frei = Mathf.SmoothStep(BauHoehe.DachFertig, 0.90f, anteil);
@@ -96,7 +147,7 @@ public partial class Stadtansicht
         }
     }
 
-    private Rohbau? RohbauErstellen(Node3D ort, string datei, Transform3D lage)
+    private Rohbau? RohbauErstellen(Node3D ort, string datei, Transform3D lage, int nummer)
     {
         if (Modell(datei) is not { } szene) return null;
         var haus = szene.Instantiate<Node3D>();
@@ -159,29 +210,38 @@ public partial class Stadtansicht
         ort.AddChild(staub);
         var wolke = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/baustaub.gdshader") };
         bool ultra = Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra;
-        int rand = ultra ? 16 : 8, innen = ultra ? 11 : 7;
-        for (int i = 0; i < rand + innen; i++)
+        var arbeit = new Node3D { Name = "Arbeitsstaub", Position = mitte };
+        ort.AddChild(arbeit);
+        var stoesse = new Staubstoss[ultra ? 4 : 3];
+        int rand = ultra ? 7 : 5, innen = ultra ? 4 : 3;
+        for (int i = 0; i < rand + innen + stoesse.Length; i++)
         {
             var knaeuel = Modell("requisiten/s2_staub")!.Instantiate<Node3D>();
+            var teil = knaeuel.GetChildren().OfType<MeshInstance3D>().Single();
+            teil.MaterialOverride = wolke;
+            teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            if (i >= rand + innen)
+            {
+                arbeit.AddChild(knaeuel);
+                stoesse[i - rand - innen] = new Staubstoss(knaeuel, teil);
+                continue;
+            }
+
             staub.AddChild(knaeuel);
             bool zieht = i >= rand;
             int j = i - rand;
-            float winkel = zieht ? j * 2.4f : Mathf.Tau * i / rand;
-            float radius = zieht ? 0.32f * Mathf.Sqrt((j + 0.5f) / innen) : 0.47f;
-            knaeuel.Position = new Vector3(x * radius * Mathf.Cos(winkel), zieht ? 0.45f : 0, z * radius * Mathf.Sin(winkel));
-            knaeuel.Scale = zieht ? new Vector3(x * 0.31f, 1.24f, z * 0.27f) : new Vector3(1.7f, 0.83f, 1.7f);
-            foreach (var teil in knaeuel.GetChildren().OfType<MeshInstance3D>())
-            {
-                teil.MaterialOverride = wolke;
-                if (zieht)
-                {
-                    teil.SetInstanceShaderParameter("wandernd", true);
-                    teil.ExtraCullMargin = 1.2f;
-                }
-                teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-            }
+            float winkel = (zieht ? j * 2.4f : Mathf.Tau * i / rand) + nummer * 0.73f;
+            float radius = zieht ? 0.34f * Mathf.Sqrt((j + 0.5f) / innen) : 0.48f;
+            knaeuel.Position = new Vector3(x * radius * Mathf.Cos(winkel), zieht ? 0.36f : 0, z * radius * Mathf.Sin(winkel));
+            float groesse = Mathf.Clamp(Mathf.Min(x, z) * 0.145f, 0.85f, 1.55f);
+            knaeuel.Scale = zieht ? new Vector3(groesse, 0.64f, groesse * 0.86f) : new Vector3(0.94f, 0.51f, 0.94f);
+            teil.SetInstanceShaderParameter("wandernd", zieht);
+            teil.ExtraCullMargin = 0.85f;
         }
-        return new Rohbau(ort, geruest, deck, staub, h, lagen, stoffe, hoelzer, wolke);
+        var bau = new Rohbau(ort, geruest, deck, staub, h, lagen, stoffe, hoelzer, wolke, nummer, new Vector2(x, z), arbeit, stoesse);
+        _rohbauFlaechen.Add(bau);
+        BueschelBereich(bau.Umfeld);
+        return bau;
     }
 
     // Vergleich am Blickpunkt ohne Eingriff in die Simulation.
@@ -203,10 +263,19 @@ public partial class Stadtansicht
             AddChild(_s2Alt);
             AddChild(_s2Neu);
             AlterRohbau(_s2Alt, 8, 10, 7, 7, 7, Putz, -0.5f, 3, false, 2);
-            _s2Probe = RohbauErstellen(_s2Neu, NeubauWohnhausForm(1, 2), Transform3D.Identity);
+            _s2Probe = RohbauErstellen(_s2Neu, NeubauWohnhausForm(1, 2), Transform3D.Identity, 1);
         }
         _s2Alt.Visible = !(an && S2Aktiv);
         _s2Neu!.Visible = !_s2Alt.Visible;
-        _s2Probe?.Setzen(anteil, _daemmerung);
+        _s2Anteil = anteil;
+        S2ProbeBild();
+    }
+
+    private float _s2Anteil;
+    private void S2ProbeBild()
+    {
+        // Nur die Aufnahme folgt der vorgegebenen Bildstunde.
+        if (_s2Probe is null || !_s2Neu!.Visible) return;
+        _s2Probe.Setzen(_s2Anteil, StaubDaemmerung, LichtUhrErzwungen is >= 8 and < 20);
     }
 }

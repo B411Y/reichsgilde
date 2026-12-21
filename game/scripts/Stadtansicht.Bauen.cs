@@ -50,6 +50,7 @@ public partial class Stadtansicht
     private void GrundstueckeAktualisieren()
     {
         if (_simulation?.Wirtschaft is not { } w || !w.Bauen.IstAktiv) return;
+        S2ProbeBild();
         var minute = _simulation.Zeit.VergangeneMinuten;
         var vorhanden = new HashSet<int>();
         foreach (var g in w.Bauen.Grundstuecke)
@@ -71,9 +72,10 @@ public partial class Stadtansicht
             if (bild.Stand == stand)
             {
                 if (bild.Bau is { } bau && g.FertigAb is { } ende)
-                    bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), _daemmerung);
+                    bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), StaubDaemmerung, w.IstArbeitszeit(_simulation!.Zeit));
                 continue;
             }
+            if (bild.Bau is { } alt) RohbauFreigeben(alt);
             bild.Bau = null;
             bild.Stand = stand;
             if (bild.Modell is not null) KnotenEntfernen(bild.Modell);
@@ -82,6 +84,7 @@ public partial class Stadtansicht
         }
         foreach (var nummer in _grundstuecksbilder.Keys.Where(n => !vorhanden.Contains(n)).ToList())
         {
+            if (_grundstuecksbilder[nummer].Bau is { } alt) RohbauFreigeben(alt);
             if (_grundstuecksbilder[nummer].Modell is { } modell) KnotenEntfernen(modell);
             _grundstuecksbilder.Remove(nummer);
             _grasBlickFuer = null;
@@ -244,10 +247,10 @@ public partial class Stadtansicht
                 : NeubauModell(Katalog!.Wohnhaus(g.Stufe)!.Modell!, Mitte3(gr), NeubauVolk(w, g.Besitzer));
             var lage = g.Art == Grundstuecksart.Werkstatt ? Hauslage.Werkstatt(breite, tiefe)
                 : Hauslage.Wohnhaus(datei, breite, tiefe, front - ModellFront(Katalog!.Wohnhaus(g.Stufe)!));
-            if (RohbauErstellen(wurzel, datei, ModellImPlatz(lage)) is { } bau)
+            if (RohbauErstellen(wurzel, datei, ModellImPlatz(lage), g.Nummer) is { } bau)
             {
                 _grundstuecksbilder[g.Nummer].Bau = bau;
-                bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), _daemmerung);
+                bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), StaubDaemmerung, w.IstArbeitszeit(_simulation!.Zeit));
                 Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
                 Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
                 return wurzel;
