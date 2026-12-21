@@ -124,6 +124,9 @@ public sealed partial class Karren
     /// <summary>Die Eskorte, mit der der Karren abfuhr (null: keine bzw. nicht verfügbar) – für den Überfall unterwegs.</summary>
     internal string? UeberfallEskorte { get; private set; }
 
+    /// <summary>War bei der Abfahrt Dunkle Nacht? Die Chance des Überfalls unterwegs richtet sich danach (UE-2: so viele Überfälle wie vorher).</summary>
+    internal bool UeberfallNacht { get; private set; }
+
     /// <summary>„Hafen“ oder „Markt“ – wohin der Karren zum Handeln fährt bzw. zuletzt fuhr (für Texte).</summary>
     public string Handelsort => ZielHafen ? "Hafen" : "Markt";
 
@@ -484,6 +487,7 @@ public sealed partial class Karren
         var minuten = w.Daten.Logistik.Ueberfall.Draussen ? (long)Math.Floor(w.UeberfallAnteil(this, von, nach) * fahrzeit + 0.5) : 0; // ältere Daten: bei der Abfahrt
         var um = Math.Min(zeit.VergangeneMinuten + minuten, Ankunft - 1); // immer vor der Ankunft
         UeberfallEskorte = w.Wache.EskorteVerfuegbar(Eskorte) ? Eskorte : null;
+        UeberfallNacht = zeit.Tagesphase == Zeit.Tagesphase.DunkleNacht;
         UeberfallUm = um;
         if (dauer <= 1 || um <= zeit.VergangeneMinuten) UeberfallAusloesen(zeit, w);
     }
@@ -494,12 +498,12 @@ public sealed partial class Karren
     /// </summary>
     private void UeberfallAusloesen(Spielzeit zeit, Stadtwirtschaft w)
     {
-        var name = UeberfallEskorte;
-        (UeberfallUm, UeberfallEskorte) = (null, null);
+        var (name, nacht) = (UeberfallEskorte, UeberfallNacht);
+        (UeberfallUm, UeberfallEskorte, UeberfallNacht) = (null, null, false);
         if (_ladung.Count == 0) return;
         var eskorte = name is not null && w.Daten.Logistik.Eskorten.TryGetValue(name, out var daten) ? daten : new EskorteDaten();
         if (!w.Gauner.HinterhaltAusloesen(this, eskorte, zeit))
-            Ueberfall.Wuerfeln(this, eskorte, zeit, w);
+            Ueberfall.Wuerfeln(this, eskorte, zeit, w, nacht);
     }
 
     /// <summary>
@@ -707,6 +711,7 @@ public sealed partial class Karren
         VormerkungKauf = Vormerkung is null ? null : new(Vormerkung.Kauf),
         FahrtenImJahr = FahrtenImJahr, FahrtenVorjahr = FahrtenVorjahr, FahrtenGanzesJahr = _ganzesJahr, ZielHafen = ZielHafen,
         UeberfallUm = UeberfallUm, UeberfallEskorte = UeberfallUm is null ? null : UeberfallEskorte ?? "",
+        UeberfallNacht = UeberfallUm is not null && UeberfallNacht ? true : null,
     };
 
     internal void Wiederherstellen(KarrenStand s)
@@ -736,6 +741,7 @@ public sealed partial class Karren
         ZielHafen = s.ZielHafen;
         UeberfallUm = s.UeberfallUm; // ältere Spielstände: kein offener Überfall (der Wurf fiel dort schon bei der Abfahrt)
         UeberfallEskorte = string.IsNullOrEmpty(s.UeberfallEskorte) ? null : s.UeberfallEskorte;
+        UeberfallNacht = s.UeberfallNacht ?? false;
     }
 
     /// <summary>Die Ladung geht verloren (Überfall).</summary>
