@@ -189,7 +189,7 @@ public partial class Stadtansicht
 
     /// <summary>Datei der Probe nach Volk und Geschlecht: Orks und Oger haben eigene Dateien (auch Frauen nehmen sie: es gibt nur Männer).</summary>
     /// <summary>Netze der Ork- und Oger-Dateien, die nie gezeigt werden (die Dateien enthalten alle Netze des gemeinsamen Bauskripts).</summary>
-    private static readonly HashSet<string> ProbeUnfreiOhne = new(StringComparer.Ordinal) { "Fuss_halb", "Fuss_holz", "Zub_stroh", "Zub_barett", "Zub_eisenhut" };
+    private static readonly HashSet<string> ProbeUnfreiOhne = new(StringComparer.Ordinal) { "Fuss_halb", "Fuss_holz", "Zub_stroh", "Zub_eisenhut" };
 
     private static int ProbeArtVon(FigurAussehen a) => a.Volk switch
     {
@@ -258,7 +258,7 @@ public partial class Stadtansicht
     private bool _probeFern, _probeVatVersucht;
 
     /// <summary>Wie eine Probefigur in der VAT-Stufe aussieht (Datei, Netz-Variante, Palettenplätze der fünf Farben).</summary>
-    private sealed record ProbeTracht(int Art, int Variante, int Gewand, int Beinkleid, int Haut, int Haar, int Kopf, int Fuss, string[] Zubehoer, bool Bart, int BartFarbe, string Frisur, Color HaarTon, HaarRuhe.Schnitt Schnitt);
+    private sealed record ProbeTracht(int Art, int Variante, int Gewand, int Beinkleid, int Haut, int Haar, int Kopf, int Fuss, string[] Zubehoer, bool Stadtbarett, bool Bart, int BartFarbe, string Frisur, Color HaarTon, HaarRuhe.Schnitt Schnitt);
 
     /// <summary>Figurstoffe mit Bart (Zone 6 in Haarfarbe), je Stoff ohne Bart einmal angelegt.</summary>
     private readonly Dictionary<ShaderMaterial, ShaderMaterial> _probeBartStoffe = new();
@@ -416,6 +416,8 @@ public partial class Stadtansicht
         }
         var sk = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().First();
         FrisurAnlegen(figur, sk, frisur, aussehen.Haar, innen && !aussenFest, nah: false, schnitt, haut: aussehen.Haut);
+        if (art == 0 && daten.Varianten[variante] is "gugel" or "kutte")
+            figur.Zipfel = new GugelKette(sk);
         FingerStufeAnlegen(figur, modell, innen);
         StoffAnlegen(figur, modell, innen); // Rock mit Kettenknochen: Federwahl (Stadtansicht.Stoff.cs)
         if (!innen)
@@ -428,7 +430,9 @@ public partial class Stadtansicht
                 figur.Gehclip = _gangbau.Einrichten(sk, spieler, art, figur.Gang); // dasselbe Skelett wie oben
             }
             _probeTrachten[figur] = new ProbeTracht(art, variante, ProbeFarbe(aussehen.Gewand), ProbeFarbe(aussehen.Beinkleid), ProbeFarbe(aussehen.Haut),
-                ProbeFarbe(aussehen.Haar), ProbeFarbe(aussehen.Kopffarbe), fuss, zubehoer, bart, bart ? ProbeFarbe(bartton) : 0, frisur, aussehen.Haar, schnitt);
+                ProbeFarbe(aussehen.Haar), ProbeFarbe(aussehen.Kopffarbe), fuss, zubehoer,
+                art == 0 && aussehen.Kopf == Kopfbedeckung.Barett && daten.Varianten[variante] is not ("gugel" or "kutte"),
+                bart, bart ? ProbeFarbe(bartton) : 0, frisur, aussehen.Haar, schnitt);
             ProbeArtAnfordern(art);
             if (_probeVat && ProbeArtGebacken(art)) modell.Visible = false;
         }
@@ -462,7 +466,7 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Berufszubehör (Schritt 4 des Vollausbaus, eigene Netze „Zub_&lt;name&gt;“) nach der Tracht der Rolle (<see cref="TrachtVon"/>): Strohhut
-    /// (Hirte, Feldarbeiter), Barett (Ratsherr, Bürgersohn), Eisenhut, Schürze (Knecht, Magd), Kiepe (Krämer), Reisigbündel (Holzsammler),
+    /// (Hirte, Feldarbeiter), Eisenhut, Schürze (Knecht, Magd), Kiepe (Krämer), Reisigbündel (Holzsammler),
     /// Tasche (Bote), Stab (Hirte; auch für die Hellebarde, bis es sie gibt). Hüte nicht über Gugel und Gebende.
     /// </summary>
     private static string[] ProbeZubehoerFuer(FigurAussehen a, string variante)
@@ -471,7 +475,6 @@ public partial class Stadtansicht
         if (variante is not ("gugel" or "gebende" or "kutte" or "wams" or "sack")) // Orks und Oger ohne Hut
         {
             if (a.Kopf == Kopfbedeckung.Strohhut) aus.Add("stroh");
-            else if (a.Kopf == Kopfbedeckung.Barett) aus.Add("barett");
             else if (a.Kopf == Kopfbedeckung.Eisenhut) aus.Add("eisenhut");
         }
         if (a.Schuerze) aus.Add("schuerze");

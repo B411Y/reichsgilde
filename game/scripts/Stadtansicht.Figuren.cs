@@ -71,6 +71,7 @@ public partial class Stadtansicht
         public FingerStufe? Finger { get; set; }
         /// <summary>Federketten von Rock, Kleid und Schürze (Stadtansicht.Stoff.cs); null bei Figuren ohne Kettenknochen.</summary>
         public StoffFederung? Stoff { get; set; }
+        public GugelKette? Zipfel { get; set; }
         /// <summary>Welche Animation der Probefigur gerade läuft (mehrere Bewegungen teilen sich einen Clip, etwa Gehen und Eilen).</summary>
         public string KiKlip { get; set; } = "";
         /// <summary>Zeit in der Animation, ab der die Schleife läuft (die Figuren aus Blender: <see cref="SchleifenAnfang"/>).</summary>
@@ -183,7 +184,7 @@ public partial class Stadtansicht
         var stoff = FigurStoff(aussehen);
         var kopf = aussehen.Kopf switch
         {
-            Kopfbedeckung.Strohhut => "Strohhut", Kopfbedeckung.Barett => "Barett", Kopfbedeckung.Kapuze => "Kapuze",
+            Kopfbedeckung.Strohhut => "Strohhut", Kopfbedeckung.Kapuze => "Kapuze",
             Kopfbedeckung.Haube => "Haube", Kopfbedeckung.Schleier => "Schleier", Kopfbedeckung.Eisenhut => "Eisenhut", _ => "",
         };
         var last = aussehen.Last switch { Last.Kiepe => "Kiepe", Last.Buendel => "Buendel", Last.Tasche => "Tasche", Last.Hellebarde => "Hellebarde", _ => "" };
@@ -252,12 +253,14 @@ public partial class Stadtansicht
         bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
         if (vat)
         {
+            f.Zipfel?.Reset();
             if (Stadtgewand(f)) KoerperStellen(f, sekunden, true);
             f.Neu = false;
             return;
         }
         if (KoerperStellen(f, sekunden, false)) { f.Neu = false; return; }
         f.Spieler.Seek(f.Anfang + f.Phase, true);
+        f.Zipfel?.Stellen((float)sekunden, f.Neu);
         StoffNachPose(f); // nach einem Clipwechsel beginnt die Stofffeder aus der gebackenen Haltung (Stadtansicht.Stoff.cs)
         FingerMischen(f); // Überblendung Griff ↔ Ruhehand (Stadtansicht.FigurenLod.cs)
         f.Neu = false;

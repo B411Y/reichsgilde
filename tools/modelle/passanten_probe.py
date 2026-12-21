@@ -2175,7 +2175,7 @@ def _kasten(bm, unten_mitte, unten_halb, oben_mitte, oben_halb):
 
 def zubehoer_bauen(rig, masse, stehen):
     """Berufszubehör (Schritt 4 des Vollausbaus) als eigene Netze am Skelett, im Spiel nach Tracht und Rolle zugeschaltet:
-    Strohhut (Hirte, Feldarbeiter), Barett (Ratsherr, Bürgersohn), Eisenhut (Wache), Kiepe (Krämer), Reisigbündel (Holzsammler),
+    Strohhut (Hirte, Feldarbeiter), Eisenhut (Wache), Kiepe (Krämer), Reisigbündel (Holzsammler),
     Tasche (Bote), Stab (Hirte). Hüte am Kopf, Kiepe und Bündel am Rücken, Tasche an der Hüfte, der Stab in der rechten Faust (gestellt in
     der ersten Haltung von „Stehen“ und in die Ruhelage zurückgerechnet wie die Axt)."""
     k = masse["kopfmitte"]
@@ -2187,10 +2187,6 @@ def zubehoer_bauen(rig, masse, stehen):
     b = ko - 0.062
     f = _drehkoerper(bm, [(0.19, b - 0.018), (0.108, b), (0.104, ko + 0.006), (0.074, ko + 0.032)], kopf_xy, n=14)
     aus["stroh"] = _zubehoer_objekt(rig, "Zub_stroh", bm, ["Stroh"] * len(f), {"Head": 1.0})
-
-    bm = bmesh.new()
-    f = _drehkoerper(bm, [(0.104, ko - 0.048), (0.128, ko - 0.004), (0.122, ko + 0.022), (0.06, ko + 0.03)], kopf_xy, n=14)
-    aus["barett"] = _zubehoer_objekt(rig, "Zub_barett", bm, ["Kopf"] * len(f), {"Head": 1.0})
 
     bm = bmesh.new()
     b = ko - 0.072
@@ -2871,7 +2867,7 @@ VORSCHAU_FUSS = {"offen": "halb", "wams": "barfuss", "sack": "barfuss", "cotte":
 VORSCHAU_BERUFE = {
     "mann": [("tageloehner", "cotte", "holz", ()), ("knecht", "cotte", "holz", ("schuerze",)), ("hirte", "cotte", "holz", ("stroh", "stab")),
              ("feldarbeiter", "cotte", "holz", ("stroh",)), ("holzsammler", "cotte", "holz", ("buendel",)), ("kraemer", "cotte", "halb", ("kiepe",)),
-             ("bote", "cotte", "halb", ("tasche",)), ("ratsherr", "rock", "halb", ("barett",)), ("buergersohn", "cotte", "halb", ("barett",)),
+             ("bote", "cotte", "halb", ("tasche",)), ("ratsherr", "rock", "halb", ()), ("buergersohn", "cotte", "halb", ()),
              ("moench", "kutte", "halb", ()), ("wache", "cotte", "halb", ("eisenhut",)), ("bettler", "bettler", "barfuss", ())],
     "frau": [("magd", "haube", "holz", ("schuerze",)), ("kraemerin", "haube", "halb", ("kiepe",)), ("feldarbeiterin", "haube", "holz", ("stroh",)),
              ("holzsammlerin", "haube", "holz", ("buendel",)), ("nonne", "gebende", "halb", ()), ("buergerin", "gebende", "halb", ()),
