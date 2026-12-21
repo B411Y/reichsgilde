@@ -99,7 +99,8 @@ public partial class Stadtansicht
         private float _letzteDaemmerung = -1;
         public void Setzen(float anteil, float daemmerung, bool arbeitszeit)
         {
-            if (anteil < _zuletzt || (arbeitszeit && !arbeit.Visible))
+            // Springt der Fortschritt (Aufnahme, Laden), starten die Wolken neu auf der neuen Höhe.
+            if (anteil < _zuletzt || Math.Abs(anteil - _zuletzt) > 0.04f || (arbeitszeit && !arbeit.Visible))
                 foreach (var stoss in stoesse) stoss.NeuBeginnen();
             BauSetzen(anteil, daemmerung);
             arbeit.Visible = arbeitszeit && anteil < 1;
@@ -137,6 +138,8 @@ public partial class Stadtansicht
             // Das flachgedrückte Dach und die Deckoberseite lagen exakt aufeinander.
             // Ein kleiner Abstand verhindert flimmernde Streifen zwischen den Wolken.
             deck.Position = deck.Position with { Y = Math.Min(h, hoehe * 0.56f) + 0.015f };
+            // Wolken blenden unter der Deckfläche aus; sonst stanzt sie runde Kanten in die Kugeln.
+            wolke.SetShaderParameter("decke", deck.Visible ? deck.GlobalPosition.Y : -1000f);
             staub.Visible = anteil < 1;
             // Am fertigen Dach verzieht sich der innere Staub. Außen folgt er dem Abbau.
             float frei = Mathf.SmoothStep(BauHoehe.DachFertig, 0.90f, anteil);
@@ -212,7 +215,7 @@ public partial class Stadtansicht
         bool ultra = Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra;
         var arbeit = new Node3D { Name = "Arbeitsstaub", Position = mitte };
         ort.AddChild(arbeit);
-        var stoesse = new Staubstoss[ultra ? 4 : 3];
+        var stoesse = new Staubstoss[ultra ? 12 : 9];
         int rand = ultra ? 7 : 5, innen = ultra ? 4 : 3;
         for (int i = 0; i < rand + innen + stoesse.Length; i++)
         {
