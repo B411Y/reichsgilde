@@ -305,7 +305,7 @@ public partial class Stadtansicht
     private StandardMaterial3D SchmiedQuader(StandardMaterial3D vorlage)
     {
         if (_schmiedQuader is not null) return _schmiedQuader;
-        var karte = GD.Load<Texture2D>($"res://assets/modelle/{SchmiedEins}_relief.png");
+        var karte = GD.Load<Texture2D>("res://assets/modelle/gebaeude/neubau/schmied_s1_relief.png");
         var stoff = (StandardMaterial3D)vorlage.Duplicate();
         stoff.AOEnabled = true;
         stoff.AOTexture = karte;
@@ -350,11 +350,12 @@ public partial class Stadtansicht
             var phase = ort.X * .37f + ort.Z * .21f;
             var pendel = .78 * Math.Sin(3.7 * _schildZeit + phase)
                        + .22 * Math.Sin(4.4 * _schildZeit - phase);
-            schild.Rotation = new Vector3(0, 0, Mathf.DegToRad(4f) * wind * (float)pendel);
+            schild.Rotation = new Vector3(0, 0, Mathf.DegToRad(Schildpendel.Winkel(wind, (float)pendel))); // Winkelregel: Schildpendel.cs
         }
     }
 
-    private const string SchmiedEins = "gebaeude/neubau/schmied_s1";
+    // Torbogen flach (vom Nutzer abgenommen, 21.12.2026); schmied_s1.glb (Korbbogen) und schmied_s1_gerade.glb bleiben als Dateien, werden nicht genutzt.
+    private const string SchmiedEins = "gebaeude/neubau/schmied_s1_flach";
     private static readonly bool _schmiedAlt = OS.GetCmdlineUserArgs().Contains("--schmiedalt=1");
     private static bool NeuerSchmied(int stufe) => !_schmiedAlt && Modellstufe(stufe) == 1;
     private readonly List<(MeshInstance3D Teil, bool Nah)> _schmiedDetails = new();

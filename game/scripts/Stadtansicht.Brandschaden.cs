@@ -21,7 +21,7 @@ public partial class Stadtansicht
     private static readonly HashSet<string> Holzstoffe = new() { "Schmied_Eiche", "Schmied_Honig", "Schmied_Torholz", "Schmied_Dielen", "Schmied_Hanf", "Fachwerk", "Holz", "Holz alt", "Bretter", "Schindel", "Schindelkante", "Schnittholz" };
     private static readonly HashSet<string> Wandstoffe = new()
     {
-        "Schmied_Stein", "Schmied_Sand", "Schmied_Kalk", "Schmied_Ziegel",
+        "Schmied_Stein", "Schmied_Sand", "Moertel", "Schmied_Kalk", "Schmied_Ziegel",
         "Bruchstein", "Bruchstein dunkel", "Haustein", "Sandstein", "Rotsandstein", "Palaststein", "Putz", "Lehmputz", "Putz rot", "Putz grau",
         "Ratsputz", "Hausfarbe", "Fasche", "Stadtweiss", "Fuge", "Lehm", "Ocker",
     };
