@@ -1137,8 +1137,10 @@ public partial class Stadtansicht : Node3D
     public override void _Process(double delta)
     {
         ProzessBild(delta);
+        Ladezeit.PhaseStart();
         if (_raum is not null) SitzendeBewegen(); // Innenfiguren aus dem Baukasten in jedem Raum stellen (vorher nur im Dom: Wohnstube, Kontor, Ratssaal, Kapseln standen in der Ruhelage)
         ArmProbeBild(delta); // nur mit --armprobe: Armwinkel der Figuren mit Passanten-Skelett im Raum ins Log (Stadtansicht.Pruefhilfe.cs)
+        Ladezeit.Phase("Stadt-Prozess: Sitzende, Armprobe");
         PixelBild(); // nach allem anderen: die Kamera des Pixel-Looks folgt der Spielkamera (Stadtansicht.Pixel.cs)
         ZeichenAnalyseBild(); // nur mit --zeichenanalyse: Gruppen ausblenden und Zeichenaufrufe zählen (Stadtansicht.Zeichenanalyse.cs)
         SchilderPruefungBild(delta); // nur mit --schilderpruefung=1: Bildzahl und Schilder ins Log (Stadtansicht.Schilderpruefung.cs)
@@ -1146,16 +1148,23 @@ public partial class Stadtansicht : Node3D
 
     private void ProzessBild(double delta)
     {
+        Ladezeit.PhaseStart(); // --ladezeit=dauer: Abschnitte des Prozesses der Stadt (Ladezeit.cs)
         var frei = FreieKameraBild(); // --freiekamera=1: die Spielkamera folgt der freien (Stadtansicht.FreieKamera.cs)
         SchattenNachfuehren(); // Zoom, Fenstergröße oder Schattenqualität geändert? (Stadtansicht.Licht.cs)
+        Ladezeit.Phase("Stadt-Prozess: Kamera, Schatten");
         OberflaecheBild();     // umgefärbte Materialien der Oberflächendetails nachziehen (Stadtansicht.Oberflaechendetails.cs)
+        Ladezeit.Phase("Stadt-Prozess: Oberflächendetails");
         GrafikBild(delta);     // Unschärfe nach Zoom, Wolken, Dunst nach Uhrzeit (Stadtansicht.Grafik.cs)
         GiVergleichSchritt(delta); // nur mit --givergleich: Räume mit und ohne SDFGI (Stadtansicht.GlobaleBeleuchtung.Vergleich.cs)
         DunstFarbeNachfuehren(); // der Dunst am Kartenrand in der Farbe des Himmels (Stadtansicht.Rand.cs)
+        Ladezeit.Phase("Stadt-Prozess: Grafik, Dunst");
         WasserBild(delta);       // Eis auf dem Wasser, Fähren, Tretrad der Häfen (Stadtansicht.Wasser.Uebergaenge.cs)
+        Ladezeit.Phase("Stadt-Prozess: Wasser");
         EinebnungNachziehen();   // Gelände unter neu gebauten oder abgerissenen Häusern neu eingeebnet (Stadtansicht.Gelaende.cs)
+        Ladezeit.Phase("Stadt-Prozess: Einebnung");
         var belag = Pinselmessung.Uhr();
         BelagBild();             // geänderte Wege neu zeichnen (Stadtansicht.Wegbelag.cs)
+        Ladezeit.Phase("Stadt-Prozess: Wegbelag");
         Pinselmessung.Dazu("im Bild: Wegbelag", belag);
         WegeModusBild();         // Wege-Modus: Leuchten nachziehen, Weg unter der Maus (Stadtansicht.Wegemodus.cs)
         var uhr = Ladezeit.Uhr(); // --ladezeit=1: was die ersten Bilder kosten (Ladezeit.cs)
@@ -1176,11 +1185,13 @@ public partial class Stadtansicht : Node3D
 
         // Beschriftungen mitskalieren, damit sie bei jedem Zoom gleich groß wirken.
         var massstab = _raum is not null ? RaumSchildMassstab : _kamera.Size / BezugsZoom;
+        Ladezeit.PhaseStart();
         SchilderAufraeumen(); // Sicherung: ein freigegebenes Schild darf nie wieder das ganze Bild (Kamera, Raum, Pixel-Look) lahmlegen; meldet es als Fehler (Stadtansicht.Schilderpruefung.cs)
         foreach (var label in _beschriftungen)
             label.Scale = Vector3.One * massstab;
         BeschriftungenZeigen();
 
+        Ladezeit.Phase("Stadt-Prozess: Schilder");
         // Sanft auf die Zieldrehung zudrehen (Q/E)
         var aktuell = _kameraDrehung.RotationDegrees.Y;
         _kameraDrehung.RotationDegrees = new Vector3(0, Mathf.LerpAngle(Mathf.DegToRad(aktuell), Mathf.DegToRad(_zielDrehung), (float)Math.Min(1, delta * 8)) * 180 / Mathf.Pi, 0);
