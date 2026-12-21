@@ -521,7 +521,9 @@ public partial class Stadtansicht
         KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
         // Überfallbild (Raubbild.cs): stadtauswärts geraubte Ladung bleibt bis zur Überfallstelle draußen im Umland zu sehen
         var kernSorten = Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
-        var stadtauswaerts = karren.Zustand == KarrenZustand.ZumBetrieb && !ansicht.Betrieb.InDerStadt;
+        // Ab Datenversion 110 würfelt der Kern selbst erst an der Überfallstelle (logistik.ueberfall.draussen): dann zeigt das Bild einfach den Kern.
+        // Das Festhalten gilt nur noch für ältere Spielstände, in denen der Wurf bei der Abfahrt fällt.
+        var stadtauswaerts = karren.Zustand == KarrenZustand.ZumBetrieb && !ansicht.Betrieb.InDerStadt && _wirtschaft?.Daten.Logistik.Ueberfall.Draussen != true;
         var vorDerStelle = stadtauswaerts && UeberfallStelle(weg) is { } stelle && gezeigt.Meter > stelle;
         var raub = gezeigt.RaubGehalten == 0 && gezeigt.GezeigteLadung > 0 && kernSorten == 0 && vorDerStelle && RaubGemeldet(karren);
         var (zeigen, halten) = Raubbild.Schritt(gezeigt.RaubGehalten, gezeigt.GezeigteLadung, kernSorten, raub, stadtauswaerts, vorDerStelle, neu);
