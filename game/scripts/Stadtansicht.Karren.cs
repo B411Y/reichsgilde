@@ -55,6 +55,8 @@ public partial class Stadtansicht
         /// <summary>Wo das Gespann in diesem Bild steht (Zugpunkt) und wohin es geht – wie gesetzt, samt Wendebahn (Karrenfreiraum); null vor dem ersten Setzen.</summary>
         public Vector3? GespannZug { get; set; }
         public Vector3 GespannRichtung { get; set; }
+        /// <summary>Richtung der Deichsel vom Wagen zum Tier (beim Wenden weicht das Tier davon ab); die Begleiter gehen neben der Deichsel.</summary>
+        public Vector3 GespannDeichsel { get; set; }
         /// <summary>Versetzt die Bilder, in denen Karren animiert werden, damit nicht alle im selben Bild dran sind.</summary>
         public int Versatz { get; init; }
         /// <summary>Der Fuhrmann am Karren (Zieher, Kutscher), eine Passantenfigur mit Skelett; null, wenn das Figurenmodell oder der Kern fehlt.</summary>
@@ -827,7 +829,9 @@ public partial class Stadtansicht
             var ort = frei.Achse(pose) + pose.Vor * (float)lauf.Deichsel;
             zug = new Vector3(ort.X, 0, ort.Y);
             kurs = new Vector3(pose.Tier.X, 0, pose.Tier.Y);
+            k.GespannDeichsel = new Vector3(pose.Vor.X, 0, pose.Vor.Y);
         }
+        else k.GespannDeichsel = kurs;
         zug = AufFuss(zug);
         (k.GespannZug, k.GespannRichtung) = (zug, kurs); // für die Begleiter (Stadtansicht.Begleitschutz.cs): dieselbe Bahn wie das Gespann, auch beim Wenden
         var basis = new Basis(Vector3.Up, Mathf.Atan2(kurs.X, kurs.Z));

@@ -22,6 +22,8 @@
     <Compile Include="..\..\game\scripts\Meldungsordnung.cs" Link="Ansagen\Meldungsordnung.cs" />
     <!-- Was man Arbeitern im Innenraum ansieht (Stufe, Volk, Geschlecht, Haar; Personal PR #224) – ArbeitertrachtTests.cs -->
     <Compile Include="..\..\game\scripts\Arbeitertracht.cs" Link="Arbeitertracht\Arbeitertracht.cs" />
+    <!-- Begleiter am Karren: Platz neben der Deichsel, eigener Weg (Bildprüfung 21.12.2026) – GeleitfolgeTests.cs -->
+    <Compile Include="..\..\game\scripts\Geleitfolge.cs" Link="Begleitschutz\Geleitfolge.cs" />
     <Compile Include="..\..\game\scripts\EditorWahl.cs" Link="Charaktereditor\EditorWahl.cs" />
     <Compile Include="..\..\game\scripts\Haarpalette.cs" Link="Charaktereditor\Haarpalette.cs" />
     <Compile Include="..\..\game\scripts\HaarAnpassung.cs" Link="Charaktereditor\HaarAnpassung.cs" />

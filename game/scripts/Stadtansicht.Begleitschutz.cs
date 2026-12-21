@@ -7,7 +7,11 @@ namespace Reichsgilde;
 
 public partial class Stadtansicht
 {
-    private sealed record Begleiter(Node3D Halter, Figur Figur, string Name, Label3D Schild);
+    private sealed record Begleiter(Node3D Halter, Figur Figur, string Name, Label3D Schild)
+    {
+        /// <summary>Wo er gerade geht (Geleitfolge.cs); null = beim nächsten Bild gleich auf seinen Platz.</summary>
+        public Geleitfolge.Stand? Lage { get; set; }
+    }
 
     // Nur die Netze aus der Lieferung lesen. Die Haut und die Knochen gehören der vorhandenen Passantenfigur.
     private readonly Dictionary<Volk, Dictionary<string, Mesh>> _geleitNetze = new();
@@ -129,25 +133,45 @@ public partial class Stadtansicht
             bild.Geleit.Add(neu);
         }
 
-        // Der Kasten schwenkt in Kurven aus. Beide Plätze folgen wie der Zieher dem Zugpunkt.
+        // Die Plätze liegen neben der Deichsel (nicht neben dem Tier, das beim Wenden schon einschlägt), in Kurven etwas weiter außen.
+        // Jeder Begleiter geht selbst dorthin: Blick und Gangtakt nach seinem eigenen Weg, um Marktstände herum (Geleitfolge.cs).
         var lauf = bild.Lauf;
         // Dieselbe Bahn wie das Gespann in diesem Bild (KarrenGespannSetzen), auch auf der Wendebahn am Markt (Karrenfreiraum)
         var zug = bild.GespannZug ?? (lauf is null ? bild.Wurzel.Position : new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ));
         var kurs = bild.GespannZug is not null ? bild.GespannRichtung : lauf is null ? bild.Wurzel.Basis.Z : GespannKurs(bild, lauf);
-        var basis = new Basis(Vector3.Up, Mathf.Atan2(kurs.X, kurs.Z));
+        var deichsel = bild.GespannZug is not null ? bild.GespannDeichsel : kurs;
+        var kasten = bild.Wurzel.Basis.Z;
         var seitlich = bild.Tiere.Length > 1 ? 1.52f : 1.08f;
         var laengs = (bild.Tiere.Length == 0 ? 0f : bild.Tiere[0].ZugVersatz.Z) - 0.70f;
+        var sekunden = sim.Takt.IstPausiert ? 0f : (float)delta;
+        var ruheBlick = Mathf.Atan2(deichsel.X, deichsel.Z);
+        var hoechst = Math.Max(1.4f, tempo * 1.5f);
         for (var i = 0; i < bild.Geleit.Count; i++)
         {
             var b = bild.Geleit[i];
-            if (i >= anzahl) { b.Halter.Visible = false; continue; }
-            var ort = AufFuss(zug + basis * new Vector3(i == 0 ? seitlich : -seitlich, 0, laengs), waten: false);
-            b.Halter.GlobalTransform = GlobalTransform * new Transform3D(basis, ort);
+            if (i >= anzahl) { b.Halter.Visible = false; b.Lage = null; continue; }
+            var (px, pz) = Geleitfolge.Platz(zug.X, zug.Z, deichsel.X, deichsel.Z, kasten.X, kasten.Z, i == 0 ? 1 : -1, seitlich, laengs);
+            (px, pz) = GeleitFrei(px, pz);
+            var lage = b.Lage is { } l && b.Halter.Visible
+                ? Geleitfolge.Schritt(l, px, pz, ruheBlick, hoechst, sekunden)
+                : new Geleitfolge.Stand(px, pz, ruheBlick, false, 0);
+            b.Lage = lage;
+            var ort = AufFuss(new Vector3(lage.X, 0, lage.Z), waten: false);
+            b.Halter.GlobalTransform = GlobalTransform * new Transform3D(new Basis(Vector3.Up, lage.Blick), ort);
             if (!b.Halter.Visible) { b.Halter.Visible = true; b.Figur.Neu = true; }
             if (!sim.Takt.IstPausiert || b.Figur.Neu)
-                BewegungSetzen(b.Figur, rollt ? "Gehen" : "Stehen", rollt ? tempo / (GehenTempo * b.Figur.Beinfaktor) : 1f);
+                BewegungSetzen(b.Figur, lage.Geht && lage.Tempo > 0.05f ? "Gehen" : "Stehen",
+                    lage.Geht && lage.Tempo > 0.05f ? lage.Tempo / (GehenTempo * b.Figur.Beinfaktor) : 1f);
             FigurImBildBewegen(b.Figur, ort, sim.Takt.IstPausiert ? 0 : delta);
             GeleitName(b, w, karren, dienst);
         }
+    }
+
+    /// <summary>Schiebt einen Begleiterplatz aus Marktständen, Bänken, Brunnen und Kreuz (genaue Umrisse des Platzes, Marktflaeche.cs) heraus.</summary>
+    private (float X, float Z) GeleitFrei(float x, float z)
+    {
+        foreach (var platz in _maerkte)
+            if (platz.Flaeche is { } f && f.Auf(x, z, 2f)) return f.HerausSchieben(x, z, Geleitfolge.Koerper);
+        return (x, z);
     }
 }
