@@ -35,7 +35,7 @@ public partial class Stadtansicht
 
     private readonly Dictionary<string, Transform3D[]> _standposen = new();
     private readonly PassantenGangBau _gangbau = new();
-    private readonly Dictionary<(string Datei, int Gang), KleiderVat> _kleiderVat = new();
+    private readonly Dictionary<(string Datei, int Gang, bool Barett), KleiderVat> _kleiderVat = new();
 
     // Stadtspiel und Messfiguren nutzen denselben Schnitt und dieselben Farbplätze.
     private static bool Stadtgewand(Figur f) => f.KoerperBauen != null && f.Finger?.AnKette != true
@@ -90,13 +90,15 @@ public partial class Stadtansicht
         var nameGang = _gangbau.Einrichten(skelett, spieler, f.ProbeArt, variante);
         spieler.Play(nameGang);
         dauer = spieler.GetAnimation(nameGang).Length;
-        var schluessel = (art.Datei, variante);
+        // Das Barett hat eine eigene Topologie und deshalb eine eigene VAT.
+        bool barett = _probeTrachten.TryGetValue(f, out var tracht) && tracht.Stadtbarett;
+        var schluessel = (art.Datei, variante, barett);
         KleiderTraeger? kleid = null;
         MeshInstance3D? fern = null;
         if (Stadtgewand(f))
         {
             kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, dauer, stand,
-                FigurenLod.Gewand(f.ProbeArt)!, _kleiderVat.GetValueOrDefault(schluessel),KleiderKatalog.Wahl(f.Nummer,Streuung));
+                FigurenLod.Gewand(f.ProbeArt)!, _kleiderVat.GetValueOrDefault(schluessel),KleiderKatalog.Wahl(f.Nummer,Streuung), barett);
             _kleiderVat[schluessel] = kleid.Vat;
             foreach (var teil in kleid.Teile)
             {
@@ -161,12 +163,12 @@ public partial class Stadtansicht
                 k.Ganganteil = k.Ganganteil < 0 ? ziel : Mathf.MoveToward(k.Ganganteil, ziel, (float)sekunden / .23f);
                 if (gebacken || f.GewandFern)
                 {
-                    if (k.Modell.Visible) k.Kleid.Feder.Reset();
+                    if (k.Modell.Visible) { k.Kleid.Feder.Reset(); k.Kleid.ZipfelStart(); f.Zipfel?.Reset(); }
                     k.Modell.Visible = k.Arbeit.Visible = false;
                     return true;
                 }
             }
-            if (k.Modell.Visible != frei) k.Kleid.Feder.Reset();
+            if (k.Modell.Visible != frei) { k.Kleid.Feder.Reset(); k.Kleid.ZipfelStart(); f.Zipfel?.Reset(); } // Gugelzipfel (Federkette) mit der Kleiderfeder neu
         }
         // Bei erster Anlage in der VAT können beide Kinder des verborgenen
         // Modells auf sichtbar stehen. Auch bei Rückkehr in einen Arbeitsclip

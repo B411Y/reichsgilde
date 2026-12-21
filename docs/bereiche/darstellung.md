@@ -387,9 +387,21 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Die drei Gangarten je Körper sind unter „Gangarten der Passanten“ beschrieben.
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
+- (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
 
 ## Entscheidungen
 
+### Begleiter am Karren (W-3 Paket 1, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bild statt Kapsel | Neben dem beladenen Karren laufen Begleiter statt der grauen Kapsel: „Normal“ ein Knecht mit Gambeson und Spieß, „Stadtwache“ ein Wachmann wie die Torwache (Stadtrot, Eisenhut, Hellebarde), „Schwer“ zwei Söldner mit Eisenhut und Kettenhemd. Leer, „Keine“ oder eine Stadtwache ohne Geleitstube: niemand. Nachts am stehenden Karren niemand. | 20.12.2026 |
+| Ableitung | Nur Darstellung (`Begleitschutzbild.cs` ohne Godot, `Stadtansicht.Begleitschutz.cs`): Anzahl und Tracht aus Eskortenname und Kennzeichen `wache`, Aussehen aus einem eigenen festen Schlüssel aus Betriebs- und Karrenname. Volk wie das Haus (Ork und Oger ersatzweise Mensch), Männer. Kein Kern, keine Datenversion. | 20.12.2026 |
+| Name | Den Namen zeigt der Mauszeiger; beim Wachmann nur, wenn der Wachplan (`AnwesenheitJetzt`) diesen Karren nennt, sonst namenlos. | 20.12.2026 |
+| Leistung | Höchstens zwei Figuren je Karren, bei Passanten-Stufe bis 50 höchstens eine, über Zoom 75 keine. Draußen nur Haarkarten. Köln ohne Fremdlast, drei Karren mit je zwei Söldnern gegen ohne (A/B, drei Paare, Median): GPU +0,17 ms bei Zoom 25, +0,14 ms bei Zoom 50, rund 50 Zeichenaufrufe mehr; die Bildrate streut stärker als der Unterschied. | 20.12.2026 |
+| Modelle | `game/assets/modelle/figuren/geleit/` aus `tools/modelle/begleitschutz.py` (aus den Passanten-Netzen, Bindung unverändert). Kopfbedeckung bleibt der vorhandene Eisenhut, bis die engen Kopfbedeckungen (KP-1) kommen. | 20.12.2026 |
+
+### Wasser W1–W5 nach Empfehlung (Nutzer 09.12.2026 über den Teamleiter: „W1 bis W5 komplett Empfehlung“; Branch phase5/wasser-empfehlungen)
 ### Karren am geschlossenen Tor (PR #…)
 
 | Thema | Entscheidung | Datum |
@@ -577,6 +589,19 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
 
+### Kopfbedeckungen der Menschen (KP-1)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Menschen | Stadtgugel und Leinenkappe liegen am Scheitel rund 4 bzw. 5 mm über der Haut. Die Arbeitskleidung hat eigene Schnitte. Unter der Gugel bleibt das Kopfhaar ausgeblendet. Die Leinenkappe hat einen flacheren Stirnrand und 12 mm breite Bänder. | 21.12.2026 |
+| Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und fallenden Zipfel. Die Stadtgugel nutzt zwei Gelenke mit Nachlauf, die Arbeitsgugel geht von Kopf zu Hals und Brust über. Die Spitze übernimmt die Gewichte des letzten Rings. Walk_M bleibt unverändert. | 21.12.2026 |
+| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. SI-3 entfernt den Zubehörplatz aus allen zehn Arbeitsmodellen und das Barett aus den vier alten Figuren. Nur männliche Stadtmenschen tragen den Schnitt. | 21.12.2026 |
+| Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Blender übernimmt Bindungen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
+| Öffnung | Der 3,6 mm starke Wollsaum läuft über vier gerundete Abschnitte nach innen. Der Stirnrand verläuft im Profil nahezu gerade. Sculta glättet die angrenzende Stoffbahn bei festgehaltenem Rand. Erst unter dem Kiefer zieht sich der Rand zur Mitte. | 21.12.2026 |
+| Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und Zipfel. Der ovale Stoffschlauch biegt am Hinterkopf um. Seine Tiefe nimmt von 22 mm am Knick über 8,4 mm am oberen Nacken auf 5,6 mm am Schulterkragen ab. Die Breite am oberen Nacken beträgt 58 mm. Bei Stadtgugel, Arbeitsgugel und Kutte tragen Kopf, Hals und obere Brust die Ruheform für Fernnetz und VAT. Nah berechnet `GugelFeder` drei gekoppelte Glieder mit Schwerkraft, Trägheit, Dämpfung und beweglichen Kontaktebenen am Nacken und Rücken. Die Auslenkung ist je Glied auf 12, 23 und 34 mm begrenzt. Auf dem steileren Kragen von Arbeitsgugel und Kutte werden 45 % davon auf das Netz übertragen. `GugelKette` überträgt sie auf das Skelett. Walk_M bleibt unverändert. | 21.12.2026 |
+| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. Die menschliche Arbeitsfigur trägt bei entsprechender Tracht ein neu geformtes Barett im vorhandenen Zubehörplatz. | 21.12.2026 |
+| Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Auf dem Ergebnis der zweiten Runde bauen `kp1_gugel.sculta` und `kp1_gugel.py` die beiden Männergugeln auf. Blender übernimmt Bindungen, Normalen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
+
 ### Später Abmarsch nach erschöpftem Planungsbudget (Branch darstellung/passanten-planung)
 
 | Thema | Entscheidung | Datum |
@@ -604,3 +629,11 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Tore | Wege, die an einem Tor beginnen und schräg weiterführen, gehen im Gassennetz erst 5,5 m gerade durch den Bogen (Greybox-Westtor, Köln Venloer und Bonner Straße). Die Karten bleiben unverändert, weil ein anderer Kartenweg Bauzonen, Kapazität und Fahrzeiten des Kerns verschoben hätte. | 19.12.2026 |
 | Platz am Tor | Wer „am Tor“ wartet, steht ganz vor der Torburg (5,5–9,5 m vor der Mauer, 3–5 m neben der Straße) und geht erst gerade hinaus, dann seitlich. | 19.12.2026 |
 | Zoomstufe 50 | Die Schätzung zwischen zwei vollen Bildern gilt nicht nahe an Wänden, Knicken und dem Wegende; dort rechnet die Figur jedes Bild voll. | 19.12.2026 |
+
+### Ruckeln bei der Platzwahl (FPS am Start, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | Nutzer 21.12.2026: „gerade in der Startphase einer neuen Partie ruckelt das Spiel sehr, sehr stark“. Das Raster im Baumodus baute bei jedem Wechsel des Rasterfelds unter der Maus rund 2.300 Linienstücke neu, je mit vier Höhenabfragen und einer Prüfung gegen alle Bauzonen (Köln etwa 90 ms je Neubau, also in fast jedem Bild beim Bewegen der Maus). | 21.12.2026 |
+| Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
+| Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |
