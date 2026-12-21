@@ -837,7 +837,7 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Phase("im Bild: FensterNacht");
         WetterAktualisieren(zeit.VergangeneMinuten + bruchteil, zeit.Jahreszeit, delta); // vor dem Licht: Wolken dämpfen es (Stadtansicht.Wetter.cs)
         LichtNachUhrzeit(_lichtUhrVorgabe is { } lichtUhr ? lichtUhr * 60f : zeit.UhrzeitInMinuten + (float)bruchteil, delta, GezeigteJahreszeit(zeit.Jahreszeit)); // Stadtansicht.Licht.cs
-        Ladezeit.Phase("im Bild: Wetter und Licht");
+        Ladezeit.Phase("im Bild: Licht nach Uhrzeit");
         NachtlichterAktualisieren(delta); // Stadtansicht.Nachtlichter.cs
         Ladezeit.Phase("im Bild: Nachtlichter");
         SilhouettenAktualisieren(delta); // Schattenrisse der Bewohner hinter den Fenstern (Stadtansicht.Fenstersilhouetten.cs)
@@ -863,6 +863,7 @@ public partial class Stadtansicht : Node3D
 
         foreach (var (betrieb, ansicht) in _betriebe)
         {
+            var tb = Ladezeit.Uhr();
             if (betrieb.InDerStadt && (betrieb.Stufe != ansicht.GezeigteStufe || (betrieb.UmbauMinuten > 0) != ansicht.GezeigterUmbau))
                 StufeZeigen(ansicht);
             var hierArbeitszeit = w.IstArbeitszeit(betrieb, zeit); // im Wirtshaus bis 22 Uhr
@@ -878,12 +879,17 @@ public partial class Stadtansicht : Node3D
             WerkstattBrandPruefen(betrieb, ansicht, zeit.VergangeneMinuten); // ein Feuer im Betrieb (Stadtansicht.Feuer.cs)
             if (ansicht == _innen)
                 InnenAktualisieren(ansicht, zeit, hierArbeitszeit, arbeitet, delta);
+            Ladezeit.Dazu("Betriebe: Stufe, Glut, Fenster, Brand, Innen", tb);
 
             for (var i = 0; i < betrieb.Karren.Count; i++)
             {
                 // Die Fahrzeit des Kerns hängt an Weglänge und Karrenart, Hin- und Rückfahrt am Hang verschieden lang (Stadtwirtschaft.Fahrzeit)
+                var tk = Ladezeit.Uhr();
                 var fahrzeit = w.Fahrzeit(betrieb.Karren[i], zumMarkt: betrieb.Karren[i].Zustand != KarrenZustand.ZumBetrieb);
+                Ladezeit.Dazu("Karren: Fahrzeit (Kern)", tk);
+                tk = Ladezeit.Uhr();
                 KarrenBewegen(betrieb.Karren[i], i, ansicht, fahrzeit, zeit.VergangeneMinuten + bruchteil, delta, ansicht.Spieler);
+                Ladezeit.Dazu("Karren: bewegen", tk);
             }
         }
         Ladezeit.Phase("im Bild: Betriebe und Karren");
