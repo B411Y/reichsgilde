@@ -42,5 +42,9 @@ static class PassantenSeitschrittTests
             }
             Pruefe.Ungefaehr(0.6, seitlich, 1e-3);
         }),
+        ("Passanten Seitschritt: vor dem Karren mindestens das Notschritt-Tempo", () =>
+        {
+            Pruefe.Ungefaehr(KarrenSeitMindestens * 0.1f, SeitSchritt(0, 1, 1.3f, 0, 0.1f, KarrenSeitMindestens), 1e-6);
+        }),
     };
 }

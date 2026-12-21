@@ -659,7 +659,7 @@ public partial class Stadtansicht
             var karrenZiel = naht ? 1.0f : 0f;
             var karrenVorher = p.Ausweichen;
             p.Ausweichen = SpurAlt ? Mathf.Lerp(p.Ausweichen, karrenZiel, naht ? 0.12f : 0.04f)
-                : Passantenspur.SeitSchritt(p.Ausweichen, karrenZiel, wirklich, p.Ausweichwinkel, (float)_bildSekunden);
+                : Passantenspur.SeitSchritt(p.Ausweichen, karrenZiel, wirklich, p.Ausweichwinkel, (float)_bildSekunden, naht ? Passantenspur.KarrenSeitMindestens : Passantenspur.SeitKriechen);
             Vector3 rechts, versatz;
             var vorwaerts = richtung;
             if (SpurAlt) // zum Vergleichen: die frühere gerade Linie in fünf Spuren

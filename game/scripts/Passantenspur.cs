@@ -62,15 +62,18 @@ public static class Passantenspur
     /// gehen kann – unter dem Winkel, um den sie schon zur Seite gedreht ist (<paramref name="drehwinkel"/>, gleiches Vorzeichen wie der Versatz), plus
     /// <see cref="SeitAnlauf"/>, höchstens <see cref="AusweichwinkelMax"/>. So bleibt die Schrittrichtung beim Blick, und der Fuß rutscht nicht seitlich weg.
     /// </summary>
-    public static float SeitSchritt(float seitlich, float ziel, float gehtempo, float drehwinkel, float sekunden)
+    public static float SeitSchritt(float seitlich, float ziel, float gehtempo, float drehwinkel, float sekunden, float mindestens = SeitKriechen)
     {
         var d = ziel - seitlich;
         if (d == 0 || sekunden <= 0) return seitlich;
         var gedreht = MathF.Sign(drehwinkel) == MathF.Sign(d) ? MathF.Abs(drehwinkel) : 0f;
         var winkel = MathF.Min(gedreht + SeitAnlauf, AusweichwinkelMax);
-        var rate = MathF.Max(SeitKriechen, MathF.Max(gehtempo, 0) * MathF.Tan(winkel));
+        var rate = MathF.Max(mindestens, MathF.Max(gehtempo, 0) * MathF.Tan(winkel));
         return seitlich + Math.Clamp(d, -rate * sekunden, rate * sekunden);
     }
+
+    /// <summary>Vor einem nahenden Karren rückt sie mindestens so schnell (Meter je Sekunde) zur Seite – Sicherheit vor Schönheit (Prüfung 21.12.2026: sonst 3 s bis zur Seitenlage).</summary>
+    public const float KarrenSeitMindestens = 0.9f;
 
     /// <summary>Grundmaß einer Gasse (Meter): Ohne Angabe der Breite (<see cref="IMittellinie.Halbbreite"/>) gilt sie, und die Spuren sind darauf abgestimmt.</summary>
     public const float Gassenbreite = 2.0f;
