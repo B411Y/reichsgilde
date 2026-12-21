@@ -15,7 +15,11 @@ public static class Ladezeit
     private static readonly string? Bilderordner = OS.GetCmdlineUserArgs().LastOrDefault(a => a.StartsWith("--ladezeitbilder="))?["--ladezeitbilder=".Length..];
 
     /// <summary>Ist die Messung an?</summary>
-    public static bool An => Wert is "1" or "ende";
+    public static bool An => Wert is "1" or "ende" or "dauer";
+
+    /// <summary><c>--ladezeit=dauer</c>: misst nicht nur bis es ruhig ist, sondern die ganze Partie – jedes Bild über <see cref="LangesBild"/> ms steht mit
+    /// seinen Abschnitten, Pipelines und Speicherbereinigung (GC) im Log (Ruckeln und Standbilder finden, Nutzer 21.12.2026).</summary>
+    public static bool Dauer => Wert == "dauer";
 
     private static ulong _letzte;
     private static readonly Dictionary<string, (ulong Usec, int Anzahl)> _summen = new();
@@ -107,7 +111,11 @@ public static class Ladezeit
     private static int _bild, _ruhig, _fotoStufe;
     private static ulong _langeSumme, _letztesLanges;
     private static int _langeAnzahl;
+    private static bool _misst;
     private static long _pipelinesStart;
+    private static long _pipelinesVorher;
+    private static (int G0, int G1, int G2) _gcVorher;
+    private static TimeSpan _gcPauseVorher;
 
     /// <summary>Nach dem Aufbau der Szene: misst die Bilder, bis es ruhig ist (oder nach 30 s).</summary>
     public static void BilderMessen(SceneTree baum, string was)
@@ -118,8 +126,11 @@ public static class Ladezeit
         _bildStart = _vorigesBild = Time.GetTicksMsec();
         _bild = _ruhig = _fotoStufe = _langeAnzahl = 0;
         _langeSumme = _letztesLanges = 0;
-        _pipelinesStart = Pipelines().Summe;
-        RenderingServer.FramePostDraw += BildFertig;
+        _pipelinesStart = _pipelinesVorher = Pipelines().Summe;
+        _gcVorher = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
+        _gcPauseVorher = GC.GetTotalPauseDuration();
+        if (!_misst) RenderingServer.FramePostDraw += BildFertig;
+        _misst = true;
     }
 
     private static (long Summe, string Text) Pipelines()
@@ -149,10 +160,20 @@ public static class Ladezeit
             _langeSumme += dauer;
             _langeAnzahl++;
             _letztesLanges = seit;
-            GD.Print($"Ladezeit: Bild {_bild} dauert {dauer} ms (bei {seit} ms nach dem Aufbau), Pipelines bisher +{Pipelines().Summe - _pipelinesStart}");
+            var pipelines = Pipelines().Summe;
+            var gc = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
+            var pause = GC.GetTotalPauseDuration();
+            GD.Print($"Ladezeit: Bild {_bild} dauert {dauer} ms (bei {seit} ms nach dem Aufbau), Pipelines bisher +{pipelines - _pipelinesStart}, in diesem Bild +{pipelines - _pipelinesVorher}, " +
+                     $"GC +{gc.Item1 - _gcVorher.G0}/{gc.Item2 - _gcVorher.G1}/{gc.Item3 - _gcVorher.G2} Pause {(pause - _gcPauseVorher).TotalMilliseconds:0} ms, " +
+                     $"Prozess {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0} ms, Physik {Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000:0} ms, " +
+                     $"Speicher {GC.GetTotalMemory(false) / 1048576} MiB, Knoten {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount):0}");
             Summen();
         }
         else _summen.Clear();
+        _pipelinesVorher = Pipelines().Summe;
+        _gcVorher = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
+        _gcPauseVorher = GC.GetTotalPauseDuration();
+        if (Dauer) return; // die ganze Partie messen
         _ruhig = _bild > 1 && dauer <= LangesBild ? _ruhig + 1 : 0;
         if (Bilderordner is { } ordner && _baum?.Root is { } fenster)
         {
@@ -165,6 +186,7 @@ public static class Ladezeit
         }
         if (_ruhig < RuhigeBilder && seit < 30000) return;
         RenderingServer.FramePostDraw -= BildFertig;
+        _misst = false;
         var (summe, text) = Pipelines();
         GD.Print($"Ladezeit: ruhig, letztes langes Bild bei {_letztesLanges} ms nach dem Aufbau ({_bild} Bilder, {_langeAnzahl} lange mit {_langeSumme} ms, " +
                  $"{Engine.GetFramesPerSecond():0} Bilder/s), Pipelines in den Bildern +{summe - _pipelinesStart}, insgesamt: {text}");

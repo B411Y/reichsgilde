@@ -817,9 +817,16 @@ public partial class Stadtansicht : Node3D
         uhr = Ladezeit.Uhr();
         GrundstueckeAktualisieren(); // Wohnhäuser, Baustellen und Bauplätze der Karte (Stadtansicht.Bauen.cs)
         Ladezeit.Dazu("im Bild: Grundstücke", uhr);
+        BauWandern(delta);           // nur Messung (--bauwandern): der Umriss wandert wie mit der Maus
+        uhr = Ladezeit.Uhr();
         BauUmrissAktualisieren();    // Baumodus: der Umriss an der Maus
+        Ladezeit.Dazu("im Bild: Bauumriss", uhr);
+        uhr = Ladezeit.Uhr();
         RasterImBaumodus();          // Baumodus: Raster-Hilfslinien um Umriss bzw. Maus (Stadtansicht.Raster.cs)
+        Ladezeit.Dazu("im Bild: Raster", uhr);
+        uhr = Ladezeit.Uhr();
         FahrwegBild();               // Baumodus: Wege der Karren zu den Märkten und Ampeln der Bauorte (Stadtansicht.Fahrweg.cs)
+        Ladezeit.Dazu("im Bild: Fahrweg und Ampeln", uhr);
         var zeit = _simulation.Zeit;
         // Die Simulation zählt nur ganze Minuten (bei Tempo 1 etwa eine pro Sekunde). Für die Darstellung
         // nehmen wir den Bruchteil der angebrochenen Minute dazu – sonst springen Sonne, Schatten und Karren
