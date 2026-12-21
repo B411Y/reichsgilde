@@ -8,7 +8,7 @@ internal sealed class KleiderTraeger
     internal readonly MeshInstance3D Saum;
     internal readonly MeshInstance3D[] Teile;
     internal readonly Vector4 Auswahl;
-    private readonly int _zipfel;
+    private readonly GugelKette? _zipfel;
     internal readonly Skeleton3D Sk;
     internal readonly bool Lang;
     internal readonly int Erster;
@@ -43,7 +43,7 @@ internal sealed class KleiderTraeger
         rumpf.Mesh = KleiderNetz.Oberteil(rumpf,satz,Ruhe,Erster);
         Saum = KleiderNetz.Saum(sk,satz,Ruhe,Erster);
         Auswahl=auswahl;
-        _zipfel=lang || barett ? -1 : GugelBinden();
+        if (!lang && !barett) _zipfel = new GugelKette(sk, KleiderZubehoer.Zipfelbahn());
         Teile=[new KleiderZubehoer(sk,satz).Schuhe(),beine,KleiderNetz.Saum(sk,satz,Ruhe,Erster,true),
             Saum,new KleiderZubehoer(sk,satz).Kopf(barett)];
         foreach (var teil in Teile.Append(rumpf)) teil.SetInstanceShaderParameter("wahl",Auswahl);
@@ -67,7 +67,6 @@ internal sealed class KleiderTraeger
                 else spieler.Seek(j*dauer/n,true);
                 var grund = j==n ? _stand : (_grund[j]=KleiderFeder.Form(sk,lang));
                 Binden(grund);
-                Zipfel(j==n ? 0 : j/(float)n,j==n ? 0 : 1,0);
                 Armfreiheit();
                 steuerung.Aktualisieren();
                 Vat.Backen(j,sk);
@@ -82,32 +81,7 @@ internal sealed class KleiderTraeger
         }
     }
 
-    private int GugelBinden()
-    {
-        int start=Sk.GetBoneCount(), eltern=Sk.FindBone("Head");
-        var bahn = KleiderZubehoer.Zipfelbahn();
-        for(int i=0;i<bahn.Length;i++)
-        {
-            Sk.AddBone($"Gugel_{i}");
-            Sk.SetBoneParent(start+i,eltern);
-            Sk.SetBoneRest(start+i,Sk.GetBoneGlobalRest(eltern).AffineInverse()*new Transform3D(Basis.Identity,bahn[i]));
-            Sk.ResetBonePose(start+i);
-            eltern=start+i;
-        }
-        return start;
-    }
-
-    // Gebackene Grundbewegung und nah der gedämpfte Nachlauf der hinteren Bahn.
-    private void Zipfel(float phase, float gehen, float nachlauf)
-    {
-        if (_zipfel<0) return;
-        for(int i=0;i<2;i++)
-        {
-            float winkel=.062f*gehen*Mathf.Sin(Mathf.Tau*phase-.65f*i)+Mathf.Clamp(nachlauf*4,-.085f,.085f);
-            var ruhe=Sk.GetBoneRest(_zipfel+i).Basis;
-            Sk.SetBonePoseRotation(_zipfel+i,(ruhe*new Basis(Vector3.Up,winkel)).Orthonormalized().GetRotationQuaternion());
-        }
-    }
+    internal void ZipfelStart() => _zipfel?.Reset();
 
     // Nach Seek, vor den Achselformen. Beide Handrücken bleiben neben den
     // Keilen. Der Kanal für die Schrittlänge und beide Füße bleiben unberührt.
@@ -141,6 +115,6 @@ internal sealed class KleiderTraeger
         Feder.Stellen(_ziel,_modell.GlobalTransform,dt,Lang);
         for (int i=0;i<_ziel.Length;i++) _ziel[i]+=Feder.Versatz[i];
         Binden(_ziel);
-        Zipfel((float)phase,gehen,Feder.Versatz[4*KleiderFeder.Reihen+3].X);
+        _zipfel?.Stellen(dt);
     }
 }

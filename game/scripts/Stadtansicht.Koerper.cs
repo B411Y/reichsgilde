@@ -163,12 +163,12 @@ public partial class Stadtansicht
                 k.Ganganteil = k.Ganganteil < 0 ? ziel : Mathf.MoveToward(k.Ganganteil, ziel, (float)sekunden / .23f);
                 if (gebacken || f.GewandFern)
                 {
-                    if (k.Modell.Visible) k.Kleid.Feder.Reset();
+                    if (k.Modell.Visible) { k.Kleid.Feder.Reset(); k.Kleid.ZipfelStart(); f.Zipfel?.Reset(); }
                     k.Modell.Visible = k.Arbeit.Visible = false;
                     return true;
                 }
             }
-            if (k.Modell.Visible != frei) k.Kleid.Feder.Reset();
+            if (k.Modell.Visible != frei) { k.Kleid.Feder.Reset(); k.Kleid.ZipfelStart(); f.Zipfel?.Reset(); } // Gugelzipfel (Federkette) mit der Kleiderfeder neu
         }
         // Bei erster Anlage in der VAT können beide Kinder des verborgenen
         // Modells auf sichtbar stehen. Auch bei Rückkehr in einen Arbeitsclip
