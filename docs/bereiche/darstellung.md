@@ -614,3 +614,12 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Tore | Wege, die an einem Tor beginnen und schräg weiterführen, gehen im Gassennetz erst 5,5 m gerade durch den Bogen (Greybox-Westtor, Köln Venloer und Bonner Straße). Die Karten bleiben unverändert, weil ein anderer Kartenweg Bauzonen, Kapazität und Fahrzeiten des Kerns verschoben hätte. | 19.12.2026 |
 | Platz am Tor | Wer „am Tor“ wartet, steht ganz vor der Torburg (5,5–9,5 m vor der Mauer, 3–5 m neben der Straße) und geht erst gerade hinaus, dann seitlich. | 19.12.2026 |
 | Zoomstufe 50 | Die Schätzung zwischen zwei vollen Bildern gilt nicht nahe an Wänden, Knicken und dem Wegende; dort rechnet die Figur jedes Bild voll. | 19.12.2026 |
+
+### Überfallbild (W-3 Paket 9, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bild | Nutzer 21.12.2026: „Überfallbild als leere Einfahrt aus dem Umland, kein Kampf, Ladung stadtauswärts bis hinter das Tor sichtbar“. Keine Kampfszene, kein neues Modell. | 21.12.2026 |
+| Stadtauswärts | Der Kern würfelt den Überfall Markt → Umland bei der Abfahrt am Markt und leert die Ladung sofort. Meldet das Vorfallbuch gerade einen gelungenen Überfall auf diesen Karren, hält das Bild die zuletzt gezeigte Ladung samt Plane und Geleit, solange der Karren innerhalb der Mauer ist (`InDerStadt`); hinter dem Tor ist er leer (`Raubbild.cs` ohne Godot, `Stadtansicht.Karren.cs`, `RaubbildTests`). | 21.12.2026 |
+| Stadteinwärts | Der Wurf fällt am Hof im Umland: Der Karren fährt leer ein, wie bisher. | 21.12.2026 |
+| Grenzen | Keine Ware wird erfunden: Gehalten wird nur, was schon zu sehen war. Sonderfahrten zwischen Betrieben, neu gesetzte Bilder (Spielstand geladen, aus der Sonderfahrt zurück), Fahrtwechsel, neue Ladung und Karten ohne Mauer: Es gilt der Kern. Meldung, Brief und Inventar kommen weiter sofort. Kern unverändert. | 21.12.2026 |
