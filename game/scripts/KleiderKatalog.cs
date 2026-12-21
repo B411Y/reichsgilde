@@ -11,6 +11,9 @@ internal static class KleiderKatalog
         internal HaarKapsel[] Kapseln { get; init; } = [];
     }
 
+    // Oberer Rücken des Elben im Arbeitsrock, im Kopfraum der gebackenen Animation.
+    internal static readonly HaarKapsel Elbenrock = new(new(-.09f,-.19f,-.025f), new(.09f,-.19f,-.025f), .12f);
+
     internal static HaarKapsel[] Kollision(string name) =>
         Teile.FirstOrDefault(t => t.Name == name)?.Kapseln ?? [];
     private static readonly Schnitt[] Teile =

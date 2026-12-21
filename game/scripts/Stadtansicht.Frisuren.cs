@@ -77,7 +77,14 @@ public partial class Stadtansicht
         var farben = new List<Color>();
         var uv = new List<Vector2>();
         var index = new List<int>();
-        foreach (var karte in HaarRuhe.Karten(roh, schnitt, stufe))
+        var karten = HaarRuhe.Karten(roh, schnitt, stufe);
+        if (id == "em08" && schnitt == HaarRuhe.Schnitt.Frei && stufe != HaarRuhe.Stufe.Nah)
+        {
+            var flechten = karten.ToArray();
+            HaarRuhe.Zopfabstand(flechten, KleiderKatalog.Elbenrock);
+            karten = flechten;
+        }
+        foreach (var karte in karten)
         {
             int i = karte.Nummer, n = karte.Punkte.Length / 2, start = punkte.Count;
             bool geschlossen = karte.Deckend;
@@ -252,15 +259,18 @@ public partial class Stadtansicht
             halter.AddChild(grund);
             f.Teile.Add(grund);
         }
-        // Gilt auch unter der Haube und vor dem Wechsel zu TressFX im Innenraum.
-        var (netz, stoff) = Haaransatz(sitz, id, farbe);
-        var ansatz = new MeshInstance3D
+        // Bei Kopfbedeckungen bleiben nur die zugeschnittenen Randkarten.
+        if (HaarRuhe.MitAnsatz(schnitt))
         {
-            Name = "Haaransatz_" + id, Mesh = netz, MaterialOverride = stoff, Transform = lage,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        };
-        halter.AddChild(ansatz);
-        f.Teile.Add(ansatz);
+            var (netz, stoff) = Haaransatz(sitz, id, farbe);
+            var ansatz = new MeshInstance3D
+            {
+                Name = "Haaransatz_" + id, Mesh = netz, MaterialOverride = stoff, Transform = lage,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            halter.AddChild(ansatz);
+            f.Teile.Add(ansatz);
+        }
         if (innen && schnitt == HaarRuhe.Schnitt.Frei)
         {
             KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe, kleid);
@@ -332,7 +342,8 @@ public partial class Stadtansicht
     private void HaarMitAnsatzEintragen(ProbeTracht tracht, Transform3D kopf, Color farbe)
     {
         var stufe = _probeFern ? HaarRuhe.Stufe.Fern : HaarRuhe.Stufe.Mittel;
-        Eintragen("Haaransatz_" + tracht.Frisur, kopf, farbe.R, farbe.G, farbe.B, 1);
+        if (HaarRuhe.MitAnsatz(tracht.Schnitt))
+            Eintragen("Haaransatz_" + tracht.Frisur, kopf, farbe.R, farbe.G, farbe.B, 1);
         Eintragen(KartenName(tracht.Frisur, tracht.Schnitt, stufe), kopf, farbe.R, farbe.G, farbe.B, 1);
     }
 }

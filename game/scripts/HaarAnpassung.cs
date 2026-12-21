@@ -164,6 +164,39 @@ internal static class HaarRuhe
     internal enum Stufe { Nah, Mittel, Fern }
     internal readonly record struct Karte(int Nummer, bool Deckend, Vector3[] Punkte);
 
+    internal static bool MitAnsatz(Schnitt schnitt) => schnitt == Schnitt.Frei;
+
+    // Die Flechten bestehen aus mehreren Streifen mit gemeinsamen Nahtpunkten.
+    // Jeden Querschnitt gemeinsam hinter die waagerechte Rückenkapsel legen,
+    // damit der Stoff weder die Flechten plättet noch ihre Nähte aufreißt.
+    internal static void Zopfabstand(Karte[] karten, HaarKapsel ruecken)
+    {
+        var straenge = karten.Where(k => k.Punkte[^1].Y < ruecken.A.Y).Select(k => k.Punkte).ToArray();
+        if (straenge.Length == 0) return;
+        float radius = ruecken.Radius + .003f;
+        float versatz = 0;
+        for (int j = straenge[0].Length - 2; j >= 0; j -= 2)
+        {
+            // Über der Schulter allmählich zur ursprünglichen Lage zurückkehren.
+            if (j + 2 < straenge[0].Length)
+                versatz = Math.Max(0, versatz - .75f * Math.Abs(straenge[0][j].Y - straenge[0][j+2].Y));
+            foreach (var strang in straenge)
+            for (int i = j; i < j + 2; i++)
+            {
+                var p = strang[i];
+                var lot = ruecken.Lot(p);
+                var d = p - lot;
+                float z2 = radius * radius - d.X * d.X - d.Y * d.Y;
+                if (z2 > 0) versatz = Math.Max(versatz, d.Z + MathF.Sqrt(z2));
+            }
+            foreach (var strang in straenge)
+            {
+                strang[j].Z -= versatz;
+                strang[j+1].Z -= versatz;
+            }
+        }
+    }
+
     // Unter der Gugel bleibt das Kopfhaar vollständig verdeckt. Bei Leinen und Hüten
     // dürfen zusätzlich Nackenhaar und freie Längen unter dem Saum austreten.
     internal static bool Freigabe(Vector3 p, Schnitt schnitt) =>
