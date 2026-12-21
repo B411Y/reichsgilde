@@ -62,6 +62,7 @@ public partial class Stadtansicht
         // Mesh-LOD: Godot darf Modelle vereinfachen, die im Bild klein sind. Nur in der Stufe „Nah“ – auch die Schatten nehmen dann
         // die vereinfachten Modelle, und Spitzdächer, Zinnen und Balken werfen keinen Schatten mehr (siehe SchattenEinrichten).
         GetViewport().MeshLodThreshold = Fenster.AktuelleFeinheiten == Feinheiten.Nah ? 1f : 0f;
+        StubenAktualisieren();
         PixelNachfuehren(); // Pixel-Look: Ansichten bauen bzw. nachziehen, Glühen statt Bloom (Stadtansicht.Pixel.cs)
     }
 

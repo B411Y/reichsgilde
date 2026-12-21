@@ -90,6 +90,7 @@ public partial class Stadtansicht
             return;
         }
         huelle.Wurzel.Transform = lage;
+        if (koeln) _s3Dom = huelle;
         _kirchenFenster.Add(huelle);
         FenstergruppeSetzen(huelle, Fenstergruppe.Kirche);
         a.Huelle = huelle.Wurzel;
