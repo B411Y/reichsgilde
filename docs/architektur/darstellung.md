@@ -4,6 +4,8 @@ Teil der Architektur-Doku (Übersicht: [ARCHITEKTUR.md](../ARCHITEKTUR.md)). Kam
 
 ## Darstellung: 2,5D aus echten 3D-Modellen
 
+**S2 · Wachsende Neubauten.** Stadtansicht.S2 nutzt ab Hoch das Zielmodell. BauHoehe führt die geschlossene Schnittfläche und die Staubwolke nach Spielminuten. Vier Sculta-Gerüstseiten umgeben den Rohbau. Auf Ultra steigen 16 statt acht Staubwolken auf. Abriss und Sanierung behalten ihre Darstellung.
+
 Die Welt besteht aus 3D-Objekten, wirkt aber wie ein gezeichnetes 2,5D-Spiel. Das leisten vier Regeln:
 
 1. **Orthografische Kamera** – keine Perspektive, keine Fluchtpunkte. Ein Haus ist vorne genauso groß wie hinten.

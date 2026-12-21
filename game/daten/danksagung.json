@@ -84,6 +84,14 @@
           "pflicht": true
         },
         {
+          "werk": "Vertical Dissolve 3D",
+          "autor": "JamScars",
+          "quelle": "https://godotshaders.com/shader/godot-4-vertical-dissolve-shader/",
+          "lizenz": "CC0",
+          "hinweis": "Für die Stadtansicht angepasst. Station 4 der Shaderprobe.",
+          "pflicht": false
+        },
+        {
           "werk": "Wind Area Effect",
           "autor": "Maaack",
           "quelle": "https://godotshaders.com/shader/wind-area-effect/",

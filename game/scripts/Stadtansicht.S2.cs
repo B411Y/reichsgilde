@@ -1,0 +1,140 @@
+using Godot;
+
+namespace Reichsgilde;
+
+public partial class Stadtansicht
+{
+    private static readonly string? S2Option = Wasserarten.Startoption("s2");
+    private static bool S2Aktiv => S2Option != "aus" &&
+        Fenster.AktuelleVoreinstellung is not (Voreinstellung.Niedrig or Voreinstellung.Mittel);
+
+    private sealed class Rohbau(Node3D haus, Node3D geruest, Node3D deck, Node3D staub,
+        float hoehe, List<ShaderMaterial> stoffe)
+    {
+        private float _zuletzt = -1;
+        public void Setzen(float anteil)
+        {
+            if (_zuletzt == anteil) return;
+            _zuletzt = anteil;
+            var h = BauHoehe.Schnitt(anteil, hoehe);
+            geruest.Visible = deck.Visible = staub.Visible = anteil < 1;
+            deck.Position = deck.Position with { Y = Math.Min(h, hoehe * 0.56f) };
+            staub.Position = staub.Position with { Y = h };
+            foreach (var stoff in stoffe)
+                stoff.SetShaderParameter("bauhoehe", haus.GlobalPosition.Y + (anteil < 1 ? h : hoehe + 1));
+        }
+    }
+
+    private Rohbau? RohbauErstellen(Node3D ort, string datei, Transform3D lage)
+    {
+        if (Modell(datei) is not { } szene) return null;
+        var haus = szene.Instantiate<Node3D>();
+        ort.AddChild(haus);
+        haus.Transform = lage;
+        var shader = GD.Load<Shader>("res://assets/shader/fremd/bau.gdshader");
+        var ebenen = Steinebenen.AusDatei(datei);
+        var stoffe = new List<ShaderMaterial>();
+        var haupt = new ShaderMaterial { Shader = shader };
+        stoffe.Add(haupt);
+        if (ebenen is { } e)
+        {
+            var trim = NeubauStoff(datei);
+            foreach (var name in new[] { "albedo_tex", "normal_tex", "orm_tex", "ao_uv2_tex" })
+                haupt.SetShaderParameter(name, trim.GetShaderParameter(name));
+            haupt.SetShaderParameter("blatt", e.Ebene);
+            haupt.SetShaderParameter("verdeckung", e.AoEbene);
+        }
+        var glas = (ShaderMaterial)haupt.Duplicate();
+        glas.SetShaderParameter("glas", true);
+        stoffe.Add(glas);
+        Aabb? rahmen = null;
+        foreach (var teil in haus.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            var name = teil.Name.ToString();
+            teil.Visible = ebenen != null ? name is "Haus" or "Dach" or "Scheiben" :
+                name is not ("Geruest" or "Leerstand" or "Stufe2" or "Stufe3" or "Variante2" or "Variante3" or "Fahne" or "Wappen" or "Arbeit");
+            if (!teil.Visible) continue;
+            var mass = (ort.GlobalTransform.AffineInverse() * teil.GlobalTransform) * teil.GetAabb();
+            rahmen = rahmen?.Merge(mass) ?? mass;
+            if (ebenen != null) teil.MaterialOverride = name == "Scheiben" ? glas : haupt;
+            else
+                for (int i = 0; i < teil.Mesh.GetSurfaceCount(); i++)
+                {
+                    var m = new ShaderMaterial { Shader = shader };
+                    var quelle = teil.Mesh.SurfaceGetMaterial(i) as BaseMaterial3D;
+                    m.SetShaderParameter("einfach", true);
+                    m.SetShaderParameter("grund", quelle?.AlbedoColor ?? new Color(0.61f, 0.45f, 0.31f));
+                    if (quelle?.AlbedoTexture != null) m.SetShaderParameter("wand", quelle.AlbedoTexture);
+                    teil.SetSurfaceOverrideMaterial(i, m);
+                    stoffe.Add(m);
+                }
+        }
+        if (rahmen is not { } box) { KnotenEntfernen(haus); return null; }
+        var mitte = box.GetCenter() with { Y = 0 };
+        var h = box.End.Y;
+        var x = box.Size.X + 0.45f;
+        var z = box.Size.Z + 0.45f;
+        var geruest = new Node3D { Position = mitte };
+        ort.AddChild(geruest);
+        for (int i = 0; i < 4; i++)
+        {
+            var seite = Modell("requisiten/s2_geruest")!.Instantiate<Node3D>();
+            geruest.AddChild(seite);
+            seite.Rotation = new Vector3(0, i * Mathf.Pi / 2, 0);
+            seite.Position = seite.Basis.Z * (i % 2 == 0 ? z : x) * 0.5f;
+            seite.Scale = new Vector3((i % 2 == 0 ? x : z) / 8, h * 0.105f, 1);
+            foreach (var balken in seite.GetChildren().OfType<MeshInstance3D>())
+                balken.MaterialOverride = Stoff(new Color(0.46f, 0.30f, 0.16f));
+        }
+        var deck = Modell("requisiten/s2_deck")!.Instantiate<Node3D>();
+        ort.AddChild(deck);
+        deck.Position = mitte;
+        deck.Scale = new Vector3(x - 0.5f, 1, z - 0.5f);
+        foreach (var boden in deck.GetChildren().OfType<MeshInstance3D>())
+            boden.MaterialOverride = Stoff(new Color(0.56f, 0.4f, 0.24f));
+        var staub = new Node3D { Position = mitte };
+        ort.AddChild(staub);
+        var wolke = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/baustaub.gdshader") };
+        int zahl = Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra ? 16 : 8;
+        for (int i = 0; i < zahl; i++)
+        {
+            var knaeuel = Modell("requisiten/s2_staub")!.Instantiate<Node3D>();
+            staub.AddChild(knaeuel);
+            float winkel = Mathf.Tau * i / zahl;
+            knaeuel.Position = new Vector3(x * 0.47f * Mathf.Cos(winkel), 0, z * 0.47f * Mathf.Sin(winkel));
+            knaeuel.Scale = new Vector3(1.7f, 0.83f, 1.7f);
+            foreach (var teil in knaeuel.GetChildren().OfType<MeshInstance3D>())
+            {
+                teil.MaterialOverride = wolke;
+                teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            }
+        }
+        return new Rohbau(ort, geruest, deck, staub, h, stoffe);
+    }
+
+    // Vergleich am Blickpunkt ohne Eingriff in die Simulation.
+    private Node3D? _s2Alt, _s2Neu;
+    private Rohbau? _s2Probe;
+    public void S2Blick(float x, float z, float zoom, float stunde)
+    {
+        KameraSetzen(x, z, zoom);
+        LichtUhrVorgeben(stunde);
+    }
+
+    public void S2Vergleich(bool an, float anteil)
+    {
+        if (_s2Alt == null)
+        {
+            var ort = AufFundament(_kameraDrehung.Position with { Y = 0 }, 0, new Vector2(8, 10));
+            _s2Alt = new Node3D { Position = ort };
+            _s2Neu = new Node3D { Position = ort };
+            AddChild(_s2Alt);
+            AddChild(_s2Neu);
+            AlterRohbau(_s2Alt, 8, 10, 7, 7, 7, Putz, -0.5f, 3, false, 2);
+            _s2Probe = RohbauErstellen(_s2Neu, NeubauWohnhausForm(1, 2), Transform3D.Identity);
+        }
+        _s2Alt.Visible = !(an && S2Aktiv);
+        _s2Neu!.Visible = !_s2Alt.Visible;
+        _s2Probe?.Setzen(anteil);
+    }
+}
