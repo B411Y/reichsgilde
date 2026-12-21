@@ -29,6 +29,8 @@ public partial class Stadtansicht
         public int? Wirbel;
         public uint Neigung;
         public float Lauftempo;
+        /// <summary>Gezeigter Versatz zum Abstandhalten (Kettenabstand.Folgen), bleibt von Bild zu Bild.</summary>
+        public (float Dx, float Dz) Abstand;
         public bool Schritt => (Neigung & 8) != 0;
         public float Schwung => (Neigung % 19) / 18f;
         public float Stand, Aufmerksamkeit, Kopfwendung, Blickkontakt, Anbieten;
@@ -343,6 +345,7 @@ public partial class Stadtansicht
                 Stellen(h, ort, weiter - ort);
                 h.AmOrt = false;
                 h.Pose = default;
+                _kettenGehend.Add((h, ort - weiter));
             }
             else if (!abbau && h.Laenge > 0 && zeit * h.Tempo < h.Laenge)
             {
@@ -362,14 +365,16 @@ public partial class Stadtansicht
                 h.Pose = default;
                 _kettenGehend.Add((h, weiter - ort));
             }
-            else if (i >= a.Fest) TraegerStellen(k, i, h, t);
+            else if (i >= a.Fest) { TraegerStellen(k, i, h, t); h.Abstand = default; _kettenFest.Add(h); }
             else
             {
                 Stellen(h, h.Platz, h.Blick);
                 h.Stand = Mathf.SmoothStep(0, 0.25f, (float)zeit - h.Laenge / h.Tempo);
+                h.Abstand = default;
+                _kettenFest.Add(h);
             }
         }
-        KettenAbstandHalten(); // Anmarsch: nicht ineinander (Kettenabstand.cs)
+        KettenAbstandHalten((float)dt); // Anmarsch und Rückweg: nicht ineinander (Kettenabstand.cs)
         // Vom Haus her auswerten. Der Geber sieht die aktuelle Position des
         // nächsten Helfers, auch wenn dieser erst einen Schritt herankommt.
         for (int i = a.Schuetter; i >= 0; i--)
@@ -671,23 +676,37 @@ public partial class Stadtansicht
     /// <summary>Die Helfer, die in diesem Bild auf dem Anmarsch gehen (Ort schon gesetzt), mit ihrer Gehrichtung.</summary>
     private readonly List<(Helfer Helfer, Vector3 Richtung)> _kettenGehend = new();
 
-    /// <summary>Gehende Helfer rücken quer auseinander, wenn sie sich zu nah kommen (<see cref="Kettenabstand"/>); danach ist die Liste leer.</summary>
-    private void KettenAbstandHalten()
+    /// <summary>Helfer, die in diesem Bild an ihrem Platz stehen oder tragen: Hindernis für die Gehenden, werden selbst nicht verschoben.</summary>
+    private readonly List<Helfer> _kettenFest = new();
+
+    /// <summary>Gemerkte Ausweichseite je Helferpaar (Kettenabstand.Versatz), nach Figurennummer.</summary>
+    private readonly Dictionary<(int, int), float> _kettenSeiten = new();
+
+    /// <summary>
+    /// Gehende Helfer rücken quer auseinander, wenn sie sich oder einem Stehenden zu nah kommen (<see cref="Kettenabstand"/>), weich über
+    /// <see cref="Helfer.Abstand"/> (kein Sprung) und nie in ein Hindernis; danach sind die Listen leer.
+    /// </summary>
+    private void KettenAbstandHalten(float sekunden)
     {
-        if (_kettenGehend.Count >= 2)
+        if (_kettenGehend.Count >= 1 && _kettenGehend.Count + _kettenFest.Count >= 2)
         {
-            var lage = _kettenGehend.Select(g => (g.Helfer.Knoten.Position.X, g.Helfer.Knoten.Position.Z, g.Richtung.X, g.Richtung.Z)).ToList();
-            var versatz = Kettenabstand.Versatz(lage);
+            var lage = _kettenGehend.Select(g => (g.Helfer.Knoten.Position.X, g.Helfer.Knoten.Position.Z, g.Richtung.X, g.Richtung.Z, false, g.Helfer.Figur.Nummer))
+                .Concat(_kettenFest.Select(h => (h.Knoten.Position.X, h.Knoten.Position.Z, 0f, 0f, true, h.Figur.Nummer))).ToList();
+            var ziel = Kettenabstand.Versatz(lage, _kettenSeiten);
             for (var i = 0; i < _kettenGehend.Count; i++)
             {
-                if (versatz[i] == (0f, 0f)) continue;
                 var h = _kettenGehend[i].Helfer;
+                h.Abstand = Kettenabstand.Folgen(h.Abstand, ziel[i], sekunden);
+                if (h.Abstand == (0f, 0f)) continue;
                 var p = h.Knoten.Position;
-                var neu = new Vector3(p.X + versatz[i].Dx, 0, p.Z + versatz[i].Dz);
+                var neu = new Vector3(p.X + h.Abstand.Dx, 0, p.Z + h.Abstand.Dz);
                 if (StandFrei(neu)) h.Knoten.Position = AufFuss(neu); // nie in ein Hindernis schieben
+                else h.Abstand = Kettenabstand.Folgen(h.Abstand, (0f, 0f), sekunden); // dort nicht: langsam zurück
             }
         }
+        else foreach (var (h, _) in _kettenGehend) h.Abstand = Kettenabstand.Folgen(h.Abstand, (0f, 0f), sekunden);
         _kettenGehend.Clear();
+        _kettenFest.Clear();
     }
 
     private void Stellen(Helfer h, Vector3 ort, Vector3 blick)
