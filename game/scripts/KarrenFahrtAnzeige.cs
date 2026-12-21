@@ -21,6 +21,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     private bool _hafen;   // Ziel ist der Hafen (K4)
     private string? _eskorte; // null: die Stufe des ersten gewählten Karrens
     private bool _imBild;
+    private (Geleitwahl Liste, List<Eintrag> Wahl)? _geleit;
 
     /// <summary>Die Wahl des Ziels im Bild beginnt (true) oder endet (false) – für die Stadtansicht.</summary>
     public event Action<bool>? ZielWahlImBild;
@@ -145,22 +146,28 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     private void EskorteZeile(Stadtwirtschaft w, List<Eintrag> wahl)
     {
         var zeile = new HBoxContainer();
-        zeile.AddThemeConstantOverride("separation", 10);
         Inhalt.AddChild(zeile);
-        Zeile(zeile, "Eskorte:", Schrift);
-        var namen = w.Daten.Logistik.Eskorten.Keys.ToList();
-        var liste = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(Masz("auswahl"), 0),
-                                       TooltipText = "Geleitschutz für diese Fahrt und alle folgenden, vorbelegt mit der Stufe des Karrens. Eine Stufe gibt es erst, wenn ein Haus Wächter dafür führt." };
-        for (var i = 0; i < namen.Count; i++)
-        {
-            var preis = w.Daten.Logistik.Eskorten[namen[i]].KostenJeFahrt;
-            liste.AddItem(preis > 0 ? $"{namen[i]} ({Zahlenformat.Ganz(preis)} {Waehrung(w)} je Fahrt)" : namen[i]);
-            if (!w.Wache.EskorteVerfuegbar(namen[i])) { liste.SetItemDisabled(i, true); liste.SetItemTooltip(i, $"Die {namen[i]} gibt es nur mit einem Wachhaus mit Leuten."); }
-        }
-        var vorbelegt = _eskorte ?? wahl.FirstOrDefault()?.Karren.Eskorte ?? namen.FirstOrDefault();
-        liste.Select(Math.Max(0, namen.IndexOf(vorbelegt!)));
-        liste.ItemSelected += i => _eskorte = namen[(int)i];
-        zeile.AddChild(liste);
+        FensterStil.Text(zeile, "Eskorte", "TafelText");
+        _geleit = (new Geleitwahl(zeile, Inhalt, w, name => _eskorte = name), wahl);
+    }
+
+    protected override void Leeren()
+    {
+        _geleit = null;
+        base.Leeren();
+    }
+
+    // Preise, Tagesphase und Wache können wechseln, während die Tafel offen ist.
+    // Die Auswahl stammt aus demselben Aufbau wie die Knöpfe zum Losschicken.
+    public override void Aktualisieren(double delta)
+    {
+        base.Aktualisieren(delta);
+        if (!Visible || _geleit is not { } geleit || Sim?.Wirtschaft is not { } w) return;
+        var ziel = _ziel is null ? null : w.Betriebe.FirstOrDefault(b => b.Name == _ziel);
+        var ladung = new Geleitladung();
+        foreach (var e in geleit.Wahl)
+            ladung = ladung.Dazu(w, e.Karren, ziel?.Ort == Arbeitsort.Umland || e.Karren.StandortVon(w)?.Ort == Arbeitsort.Umland);
+        geleit.Liste.Anzeigen(w, Geleitvorschau.Lesen(w, Spieler!, ladung), EskorteWahl(w, geleit.Wahl), geleit.Wahl.Count > 0);
     }
 
     private string? EskorteWahl(Stadtwirtschaft w, List<Eintrag> wahl) => _eskorte ?? wahl.FirstOrDefault()?.Karren.Eskorte;

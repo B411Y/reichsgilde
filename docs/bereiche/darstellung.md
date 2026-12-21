@@ -390,6 +390,17 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
+### Begleiter am Karren (W-3 Paket 1, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bild statt Kapsel | Neben dem beladenen Karren laufen Begleiter statt der grauen Kapsel: „Normal“ ein Knecht mit Gambeson und Spieß, „Stadtwache“ ein Wachmann wie die Torwache (Stadtrot, Eisenhut, Hellebarde), „Schwer“ zwei Söldner mit Eisenhut und Kettenhemd. Leer, „Keine“ oder eine Stadtwache ohne Geleitstube: niemand. Nachts am stehenden Karren niemand. | 20.12.2026 |
+| Ableitung | Nur Darstellung (`Begleitschutzbild.cs` ohne Godot, `Stadtansicht.Begleitschutz.cs`): Anzahl und Tracht aus Eskortenname und Kennzeichen `wache`, Aussehen aus einem eigenen festen Schlüssel aus Betriebs- und Karrenname. Volk wie das Haus (Ork und Oger ersatzweise Mensch), Männer. Kein Kern, keine Datenversion. | 20.12.2026 |
+| Name | Den Namen zeigt der Mauszeiger; beim Wachmann nur, wenn der Wachplan (`AnwesenheitJetzt`) diesen Karren nennt, sonst namenlos. | 20.12.2026 |
+| Leistung | Höchstens zwei Figuren je Karren, bei Passanten-Stufe bis 50 höchstens eine, über Zoom 75 keine. Draußen nur Haarkarten. Köln ohne Fremdlast, drei Karren mit je zwei Söldnern gegen ohne (A/B, drei Paare, Median): GPU +0,17 ms bei Zoom 25, +0,14 ms bei Zoom 50, rund 50 Zeichenaufrufe mehr; die Bildrate streut stärker als der Unterschied. | 20.12.2026 |
+| Modelle | `game/assets/modelle/figuren/geleit/` aus `tools/modelle/begleitschutz.py` (aus den Passanten-Netzen, Bindung unverändert). Kopfbedeckung bleibt der vorhandene Eisenhut, bis die engen Kopfbedeckungen (KP-1) kommen. | 20.12.2026 |
+
+### Wasser W1–W5 nach Empfehlung (Nutzer 09.12.2026 über den Teamleiter: „W1 bis W5 komplett Empfehlung“; Branch phase5/wasser-empfehlungen)
 ### Karren am geschlossenen Tor (PR #…)
 
 | Thema | Entscheidung | Datum |
@@ -573,6 +584,7 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
+| Fernfassung (#664) | Für beide menschlichen Stadtgewänder teilen Körper und fünf Plätze eine VAT-Fläche je Schnitt. Das Fernnetz hält Randpunkte an Nähten fest. Die Hysterese bei 29 und 27 berücksichtigt den Abstand zur Bildmitte, damit bei Zoom 25 die nächsten Figuren ihre Stofffeder behalten. Die allgemeine Passantenstufe wechselt weiterhin bei Zoom 43 oder nach dem Passantendeckel. | 19.12.2026 |
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
 

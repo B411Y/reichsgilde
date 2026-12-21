@@ -35,10 +35,10 @@ public partial class Stadtansicht
     }
 
     /// <summary>Setzt eine Figur mit Passanten-Skelett nach dem Rezept ein (das Erbgut des Rezepts gilt für Bart und Bartton); Kinder kleiner.</summary>
-    private Figur? BaukastenProbeEinsetzen(Node3D eltern, FigurRezept r, bool innen)
+    private Figur? BaukastenProbeEinsetzen(Node3D eltern, FigurRezept r, bool innen, bool geleit = false)
     {
         _probeErbgut[(r.Volk, r.Nummer)] = r.Erbgut;
-        var figur = ProbefigurEinsetzen(eltern, AussehenAusRezept(r), r.Nummer, r.Rolle, innen);
+        var figur = ProbefigurEinsetzen(eltern, AussehenAusRezept(r), r.Nummer, r.Rolle, innen, geleit);
         if (figur is not null && r.Kind) KindVerkleinern(figur);
         return figur;
     }
