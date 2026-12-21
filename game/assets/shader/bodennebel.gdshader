@@ -14,6 +14,8 @@ render_mode blend_mix, depth_draw_never, cull_disabled, fog_disabled, ambient_li
 
 #include "res://assets/shader/wetter.gdshaderinc"
 
+#include "res://assets/shader/fremd/schwaden.gdshaderinc"
+
 uniform sampler2D tiefe : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec4 farbe : source_color = vec4(0.8, 0.84, 0.9, 1.0);
 uniform float staerke_land = 0.0;
@@ -80,12 +82,18 @@ void fragment() {
 #endif
 	vec4 sicht = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
 	float dahinter = (-sicht.z / sicht.w) - (-VERTEX.z);
-	dichte *= smoothstep(0.0, 1.5, dahinter);
+	float alpha = dichte * hoechst;
+    if (daemmerung > 0.0) {
+        float neigung = clamp(max(v_land * 2.5, v_wasser), 0.0, 1.0);
+        float band = schwaden(p - vec2(versatz * 37.0, versatz * 11.0), versatz, zeit);
+        alpha = max(alpha, neigung * daemmerung * (0.036 + band * 0.46));
+    }
+    alpha *= smoothstep(0.0, 1.5, dahinter);
 
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); // das Netz hat keine Normalen; light() braucht keine, Godot rechnet aber mit ihr
 	ALBEDO = vec3(1.0);
 	EMISSION = farbe.rgb;
-	ALPHA = clamp(dichte * hoechst * deckkraft, 0.0, 0.7);
+	ALPHA = clamp(alpha * deckkraft, 0.0, 0.7);
 }
 
 void light() {

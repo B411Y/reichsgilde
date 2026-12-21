@@ -4,6 +4,8 @@ Teil der Architektur-Doku (Übersicht: [ARCHITEKTUR.md](../ARCHITEKTUR.md)). Kam
 
 ## Darstellung: 2,5D aus echten 3D-Modellen
 
+**S5 · Morgen- und Abenddunst.** Stadtansicht.S5 legt die Bänder der Station 7 auf das geländefolgende Nebelnetz. Hoch nutzt zwei Rauschstufen, Ultra drei auf beiden Schichten. Dunstzeit folgt der jahreszeitlichen Bezugsstunde und dem Wetter. Der gewürfelte Nebel bleibt erhalten. Morgendunst Aus und eine Vorgabe von null unterdrücken auch die Bänder.
+
 Die Welt besteht aus 3D-Objekten, wirkt aber wie ein gezeichnetes 2,5D-Spiel. Das leisten vier Regeln:
 
 1. **Orthografische Kamera** – keine Perspektive, keine Fluchtpunkte. Ein Haus ist vorne genauso groß wie hinten.

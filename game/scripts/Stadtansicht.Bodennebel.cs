@@ -178,8 +178,10 @@ public partial class Stadtansicht
     private void BodennebelNachfuehren()
     {
         var stufe = Fenster.AktuellerDunst;
-        var (land, wasser) = stufe == Morgendunst.Aus || _raum is not null || _entwurf is not null || _grenzen is null ? (0f, 0f) : NebelStaerkeJetzt();
-        if (Mathf.Max(land, wasser) < 0.01f)
+        var aus = stufe == Morgendunst.Aus || _raum is not null || _entwurf is not null || _grenzen is null;
+        var (land, wasser) = aus ? (0f, 0f) : NebelStaerkeJetzt();
+        var dunst = aus ? 0f : Daemmerungsdunst();
+        if (Mathf.Max(Mathf.Max(land, wasser), dunst) < 0.01f)
         {
             if (_nebelKnoten is { Visible: true }) _nebelKnoten.Visible = false;
             _nebelGesetzt = (-1, -1, -1);
@@ -199,11 +201,14 @@ public partial class Stadtansicht
         var farbe = tagfarbe.Lerp(NebelNachtfarbe(), dunkel);
         var mond = NebelMond * dunkel;
         if (Mathf.Abs(land - _nebelGesetzt.Land) < 0.004f && Mathf.Abs(wasser - _nebelGesetzt.Wasser) < 0.004f && Mathf.Abs(mond - _nebelGesetzt.Mond) < 0.002f
-            && farbe.IsEqualApprox(_nebelFarbe)) return;
+            && Mathf.Abs(_s5Gesetzt - dunst) < 0.002f && farbe.IsEqualApprox(_nebelFarbe)) return;
+        _s5Gesetzt = dunst;
         _nebelGesetzt = (land, wasser, mond);
         _nebelFarbe = farbe;
         foreach (var (_, stoff) in _nebelSchichten)
         {
+            stoff.SetShaderParameter("daemmerung", dunst);
+            stoff.SetShaderParameter("feine_baender", hoch);
             stoff.SetShaderParameter("staerke_land", land);
             stoff.SetShaderParameter("staerke_wasser", wasser);
             stoff.SetShaderParameter("farbe", farbe);
