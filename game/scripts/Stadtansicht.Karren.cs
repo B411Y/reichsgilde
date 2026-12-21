@@ -553,10 +553,15 @@ public partial class Stadtansicht
             for (int i = 0; i < nummer; i++)
                 if (_karren.TryGetValue(ansicht.Betrieb.Karren[i], out var a) && a.WegRef == weg)
                     a.Freiraum?.HofBelegen(park);
+            // Alle Wagen einer Reihe fahren mit derselben Weite der Bögen wie die Vordermänner (Karrenfreiraum.Stufe)
+            int stufe = 0;
+            for (int i = 0; i < nummer; i++)
+                if (_karren.TryGetValue(ansicht.Betrieb.Karren[i], out var davor) && davor.WegRef == weg && davor.Freiraum is { } vorderer)
+                    stufe = Math.Max(stufe, vorderer.Stufe);
             var plan = new Karrenfreiraum(bild.Lauf!);
             plan.Planen(punkte, ansicht.KarrenReihe is null ? KarrenSpur : 0, new(achse.X, achse.Z),
                 new(hof.X, hof.Z), wende, rueckstand, KarrenHaltRueckstand(typen, 0), umfeld, park,
-                ansicht.KarrenReihe is { } achsabstand ? new System.Numerics.Vector2(achsabstand.X, achsabstand.Z) : null);
+                ansicht.KarrenReihe is { } achsabstand ? new System.Numerics.Vector2(achsabstand.X, achsabstand.Z) : null, stufe);
             bild.Freiraum = plan;
             bild.Umfeld = umfeld;
             bild.Reihe = arten;
