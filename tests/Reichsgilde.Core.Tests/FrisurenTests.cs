@@ -113,6 +113,19 @@ static class FrisurenTests
             }
             Pruefe.Wahr(quellen.Count == 80, "je Form eine gemeinsame Quelle");
         }),
+        ("Frisuren: vier offene Zwergenschnitte und eigene Namen je Halbling", () =>
+        {
+            using var k = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Spielordner(), "daten/haar_frisuren.json")));
+            var formen = k.RootElement.GetProperty("formen");
+            var z = formen.GetProperty("zwerg_m");
+            foreach (var id in new[] { "zm02", "zm07", "zm08", "zm09" })
+            {
+                string name = z.GetProperty(id).GetString()!;
+                Pruefe.Wahr(!new[] { "zopf", "kranz", "flecht" }.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase)), id);
+            }
+            foreach (string g in new[] { "halbling_m", "halbling_w" })
+                Pruefe.Gleich(10, formen.GetProperty(g).EnumerateObject().Select(f => f.Value.GetString()).Distinct().Count());
+        }),
         ("Frisuren: ungültige Daten ablehnen", () =>
         {
             try { HaarAnpassung.Einpassen(new byte[160], new byte[20]); }

@@ -241,7 +241,7 @@ func frisur_bauen(ordner: String, cache: String, skalp: String, form: String, ha
 		return false
 	set_process(false)
 	set_physics_process(false)
-	# Die Arbeitsfiguren haben andere UV und ein gemeinsames Material. Kein Hautdurchgang dort.
+	# Arbeitsfiguren tragen denselben Ansatz bereits auf dem Skalpnetz des Haarhalters.
 	if haut == null:
 		farbe_setzen(farbe)
 		_bereit = true

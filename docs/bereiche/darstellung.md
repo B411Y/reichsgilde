@@ -1798,6 +1798,8 @@ Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, 
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
+| FR-5 Scheitel | Das Porträt legt den Ansatz auf das Hautmaterial. Die Spielmodelle mit abweichenden UV tragen dieselbe flache Fasertextur auf dem vorhandenen Skalpnetz am Kopfknochen. Mittel- und Fernstufe übernehmen dieselbe Kopfpose und Haarfarbe. Die Gugel verdeckt das Haar weiterhin. | 21.12.2026 |
+| FR-5 Formen | Sculta formt Oberkopf und Scheitel bei den Elben und variiert Kontur, Pony, Wirbel, Knoten und Längen der Halblinge. ZM02 Topfschnitt, ZM07 kurz geschoren, ZM08 Schmiedekamm und ZM09 nackenlanger Page lösen die vier gebundenen Formen ab. Nur der Page bewegt die Spitzen. Blender bindet die Formen an die unveränderten Kopfnetze. | 21.12.2026 |
 | Form | Die 80 Frisuren für Menschen, Elben, Halblinge und Zwerge teilen sich je Gruppe vier Kopfnetze. Offene Längen folgen Nacken und Schultern. Knoten und Flechtkränze bleiben fest. Orks und Oger bleiben kahl. | 20.12.2026 |
 | Bewegung | Sieben Kapseln je Kopf beschreiben Schädel, Hinterkopf, Hals, Nacken, Schulter, Rücken und Brust. Nach der UV-Anpassung muss die Ruheform mindestens 1 mm Abstand halten. Jeder freie Kopfzopf hat ein Gelenk am Ansatz. Der Kleiderkatalog ergänzt die Kollision am Kragen. | 20.12.2026 |
 | Kopfbedeckung | Unter der Gugel bleibt das Haar nach Kopfplan B2 vollständig verdeckt. Für Hüte und Leinenhauben entstehen die Randhaare und heraushängenden Enden aus der jeweiligen Kartenform. | 20.12.2026 |

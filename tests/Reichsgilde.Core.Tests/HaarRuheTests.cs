@@ -30,10 +30,14 @@ static class HaarRuheTests
             {
                 var t = Roh(Path.Combine(ordner, form.Name + ".tfx"));
                 HaarAnpassung.Einpassen(t, netz);
+                var wurzeln = MemoryMarshal.Cast<byte,Vector4>(t.AsSpan(160, BitConverter.ToInt32(t,4) * 512))
+                    .ToArray().Where((_, j) => j % 32 == 0).ToArray();
                 HaarRuhe.Setzen(t, h);
                 var p = MemoryMarshal.Cast<byte,Vector4>(t.AsSpan(160, BitConverter.ToInt32(t,4) * 512));
                 for (int i = 0; i < p.Length; i++)
                 {
+                    if (i % 32 == 0 && p[i] != wurzeln[i / 32])
+                        throw new Exception($"{kopf.Name} {form.Name} Wurzel vom Decal verschoben");
                     var v = new Vector3(p[i].X,p[i].Y,p[i].Z);
                     foreach (var c in h)
                         if (!(Vector3.DistanceSquared(v,c.Lot(v)) >= (c.Radius+.001f)*(c.Radius+.001f)))

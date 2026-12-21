@@ -1296,7 +1296,7 @@ public partial class Stadtansicht
             {
                 var ton = tracht.HaarTon.SrgbToLinear();
                 var lageHaar = fern.GlobalTransform * kopf * HaarSitze[tracht.Art].Lage(true);
-                Eintragen(KartenName(tracht.Frisur, tracht.Schnitt, _probeFern ? HaarRuhe.Stufe.Fern : HaarRuhe.Stufe.Mittel), lageHaar, ton.R, ton.G, ton.B, 1);
+                HaarMitAnsatzEintragen(tracht, lageHaar, ton);
             }
             _kleiderImBild.Add(fern);
             _probeGezeichnet++;

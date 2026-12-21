@@ -175,6 +175,50 @@ public partial class Stadtansicht
         return _kartenFarben[key] = mat;
     }
 
+    // Die Arbeitskörper benutzen andere UV als die Porträts. Für den Farbauftrag
+    // das vorhandene Skalpnetz mit seinen Original-UV im selben Kopfraum laden.
+    private readonly Dictionary<string, ArrayMesh> _skalpnetze = new();
+    private readonly Dictionary<(string, Color), ShaderMaterial> _ansaetze = new();
+
+    private (ArrayMesh Netz, ShaderMaterial Stoff) Haaransatz(HaarSitz sitz, string id, Color farbe)
+    {
+        string ordner = "res://assets/modelle/figuren/frisuren/" + (sitz.Gruppe == "w" ? "f" : sitz.Gruppe) + "/";
+        if (!_skalpnetze.TryGetValue(sitz.Kopf, out var netz))
+        {
+            string datei = $"{sitz.Kopf[0]}_{sitz.Kopf[^2..]}.bin.gz";
+            var daten = HaarAnpassung.Entpacken(Godot.FileAccess.GetFileAsBytes(ordner + datei));
+            using var r = new BinaryReader(new MemoryStream(daten));
+            int n = r.ReadInt32(), m = r.ReadInt32();
+            if (n is <= 0 or > 8192 || m is <= 0 or > 32768 || daten.Length != 20 + 20*n + 12*m + 2197*12)
+                throw new InvalidDataException(datei);
+            r.BaseStream.Position = 20;
+            var punkte = new Vector3[n];
+            var index = new int[3*m];
+            var uv = new Vector2[n];
+            for (int j = 0; j < n; j++) punkte[j] = new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            for (int j = 0; j < index.Length; j++) index[j] = r.ReadInt32();
+            for (int j = 0; j < n; j++) uv[j] = new(r.ReadSingle(), r.ReadSingle());
+            var a = new Godot.Collections.Array();
+            a.Resize((int)Mesh.ArrayType.Max);
+            a[(int)Mesh.ArrayType.Vertex] = punkte;
+            a[(int)Mesh.ArrayType.TexUV] = uv;
+            a[(int)Mesh.ArrayType.Index] = index;
+            netz = new ArrayMesh();
+            netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a);
+            _skalpnetze.Add(sitz.Kopf, netz);
+        }
+        if (!_ansaetze.TryGetValue((id, farbe), out var stoff))
+        {
+            stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_ansatz.gdshader") };
+            stoff.SetShaderParameter("ansatz", GD.Load<Texture2D>(ordner + id + ".png"));
+            var lin = farbe.SrgbToLinear();
+            stoff.SetShaderParameter("haarfarbe", new Vector4(lin.R, lin.G, lin.B, 1));
+            stoff.SetShaderParameter("auf_skalp", true);
+            _ansaetze.Add((id, farbe), stoff);
+        }
+        return (netz, stoff);
+    }
+
     // Beim alten Arbeitsmodell ersetzt die Haube einen Teil des Schädels.
     // Den fehlenden Bereich unter dem Scheitel im selben Kopfraum schließen.
     private readonly SphereMesh _schaedel = new() { Radius = 1, Height = 2, Rings = 10, RadialSegments = 24 };
@@ -208,6 +252,15 @@ public partial class Stadtansicht
             halter.AddChild(grund);
             f.Teile.Add(grund);
         }
+        // Gilt auch unter der Haube und vor dem Wechsel zu TressFX im Innenraum.
+        var (netz, stoff) = Haaransatz(sitz, id, farbe);
+        var ansatz = new MeshInstance3D
+        {
+            Name = "Haaransatz_" + id, Mesh = netz, MaterialOverride = stoff, Transform = lage,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        halter.AddChild(ansatz);
+        f.Teile.Add(ansatz);
         if (innen && schnitt == HaarRuhe.Schnitt.Frei)
         {
             KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe, kleid);
@@ -235,9 +288,13 @@ public partial class Stadtansicht
         if (!_probeVatNetze!.ContainsKey("Hinterkopf"))
             Anlegen("Hinterkopf", _schaedel, new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = .9f, MetallicSpecular = .18f });
         foreach (var (id, _) in KopfVorschau.FrisurenFuer(sitz.Gruppe))
-        foreach (var schnitt in new[] { HaarRuhe.Schnitt.Frei, HaarRuhe.Schnitt.Haube })
-        foreach (var stufe in new[] { HaarRuhe.Stufe.Mittel, HaarRuhe.Stufe.Fern })
-            Anlegen(KartenName(id, schnitt, stufe), Karte(id, schnitt, stufe), Kartenfarbe(Colors.White, HaarKleid(id, schnitt)));
+        {
+            var (netz, stoff) = Haaransatz(sitz, id, Colors.White);
+            Anlegen("Haaransatz_" + id, netz, stoff);
+            foreach (var schnitt in new[] { HaarRuhe.Schnitt.Frei, HaarRuhe.Schnitt.Haube })
+            foreach (var stufe in new[] { HaarRuhe.Stufe.Mittel, HaarRuhe.Stufe.Fern })
+                Anlegen(KartenName(id, schnitt, stufe), Karte(id, schnitt, stufe), Kartenfarbe(Colors.White, HaarKleid(id, schnitt)));
+        }
 
         void Anlegen(string name, Mesh netz, Material stoff)
         {
@@ -267,6 +324,15 @@ public partial class Stadtansicht
         var farbe = tracht.HaarTon.SrgbToLinear();
         var grund = tracht.Frisur is "m08" or "m10" ? _probePalette[tracht.Haut].SrgbToLinear() : farbe;
         if (tracht.Schnitt == HaarRuhe.Schnitt.Frei) Eintragen("Hinterkopf", lage * pose * Unterhaar(tracht.Art), grund.R, grund.G, grund.B, 1);
-        Eintragen(KartenName(tracht.Frisur, tracht.Schnitt, _probeFern ? HaarRuhe.Stufe.Fern : HaarRuhe.Stufe.Mittel), lage * pose, farbe.R, farbe.G, farbe.B, 1);
+        HaarMitAnsatzEintragen(tracht, lage * pose, farbe);
+    }
+
+    // Arbeitsmodell und Stadtgewand verwenden unterschiedliche Kopfposen.
+    // Ansatz und Karten müssen in beiden Fällen dieselbe Pose und Farbe bekommen.
+    private void HaarMitAnsatzEintragen(ProbeTracht tracht, Transform3D kopf, Color farbe)
+    {
+        var stufe = _probeFern ? HaarRuhe.Stufe.Fern : HaarRuhe.Stufe.Mittel;
+        Eintragen("Haaransatz_" + tracht.Frisur, kopf, farbe.R, farbe.G, farbe.B, 1);
+        Eintragen(KartenName(tracht.Frisur, tracht.Schnitt, stufe), kopf, farbe.R, farbe.G, farbe.B, 1);
     }
 }
