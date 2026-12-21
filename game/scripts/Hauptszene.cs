@@ -1323,8 +1323,11 @@ public partial class Hauptszene : Node
 
     public override void _Process(double delta)
     {
+        Ladezeit.PhaseStart(); // --ladezeit=1|dauer: Abschnitte des Bildes (Ladezeit.cs)
         StartwahlPflegen(); // Platzwahl am Start: vor dem ersten Tick anhalten, Tafel offen halten (Hauptszene.Startwahl.cs)
+        Ladezeit.Phase("Hauptszene: Platzwahl");
         _simulation.Aktualisieren(delta);
+        Ladezeit.Phase("Hauptszene: Simulation (Kern-Ticks)");
         EgoPruefen();
         WegTippNachfuehren();
         if (_spulen > 0 && _bauAutoKlick == 0) // Klicktest: Zeit überspringen (z. B. eine Bauzeit)
@@ -1377,7 +1380,9 @@ public partial class Hauptszene : Node
         RatssitzungPruefen(); // steht die Partie vor der Ratssitzung: in den Ratssaal
         ZeitHalteAbgleichen(); // Einzelspiel: Sitzung und Jahresbericht halten die Zeit an (Hauptszene.Ratssitzung.cs)
 
+        Ladezeit.Phase("Hauptszene: Startoptionen, Ratssitzung");
         Anzeigen();
+        Ladezeit.Phase("Hauptszene: Anzeigen");
         LadeAnzeigen(delta);
         MeldungenAltern(delta);
         EntscheidungenAbgleichen();
@@ -1386,8 +1391,10 @@ public partial class Hauptszene : Node
         _stadt.Auswahl = _auswahl.Visible || _wohnhaus.Visible ? _auswahlKennung // Name des ausgewählten Gebäudes bleibt sichtbar
             : _hafenTafel.Visible ? (_hafenTafel.GewaehltesSchiff is { } schiff ? "schiff:" + schiff : Stadtansicht.HafenKennung(_hafenTafel.Hafen)) : null;
         var uhr = Ladezeit.Uhr();
+        Ladezeit.Phase("Hauptszene: Meldungen, Tafeln");
         _stadt.Aktualisieren(delta);
         Ladezeit.Dazu("im Bild: Stadtansicht.Aktualisieren gesamt", uhr);
+        Ladezeit.PhaseStart();
         foreach (var tafel in _innenTafeln) tafel.Aktualisieren(delta);
         _wohnhausBaum.Aktualisieren(delta);
         var innenTafelOffen = _innenTafeln.Any(t => t.Visible) || _wohnhausBaum.Visible || _sitzungsTafel.Laeuft; // die Meldungen schienen sonst durch die große Tafel
@@ -1399,6 +1406,7 @@ public partial class Hauptszene : Node
         if (_auswahlKennung is not null) AuswahlAnzeigen();
         BuecherAktualisieren(delta); // 3D-Bücher: Sperre, Tafel über dem Buch, Umblättern (Hauptszene.Buecher.cs)
         GegenstaendeAktualisieren(); // Kartentisch und Geldtruhe: Sperre, Tafel über der Truhe (Hauptszene.Gegenstaende.cs)
+        Ladezeit.Phase("Hauptszene: Innentafeln, Auswahl, Bücher");
     }
 
     /// <summary>Tastatur: Leertaste = Pause, 1–4 = Tempostufen, 5–6 = Testtempo 16×/32×. (Kamera: siehe Stadtansicht)</summary>
