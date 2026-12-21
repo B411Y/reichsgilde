@@ -165,7 +165,9 @@ public partial class Stadtansicht
             var lage = b.Lage is { } l && b.Halter.Visible
                 ? Geleitfolge.Schritt(l, px, pz, ruheBlick, hoechst, sekunden, halten)
                 : new Geleitfolge.Stand(px, pz, ruheBlick, false, 0);
-            var (fx, fz) = Geleitfolge.Freihalten(lage.X, lage.Z, zug.X, zug.Z, deichsel.X, deichsel.Z, seite, seitlich - 0.08f, -holm, 0.6f);
+            // auch der wirkliche Weg (nicht nur der Platz) bleibt aus den Ständen – er kürzt sonst Ecken ab (Prüfung Runde 3) –, danach der Holmabstand
+            var (sx, sz) = GeleitFrei(lage.X, lage.Z);
+            var (fx, fz) = Geleitfolge.Freihalten(sx, sz, zug.X, zug.Z, deichsel.X, deichsel.Z, seite, seitlich - 0.08f, -holm, 0.6f);
             lage = lage with { X = fx, Z = fz };
             b.Lage = lage;
             var ort = AufFuss(new Vector3(lage.X, 0, lage.Z), waten: false);
