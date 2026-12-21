@@ -113,9 +113,6 @@ public partial class Stadtansicht
     /// <summary>Die acht Auslagen des Baukastens, je ein Handwerk (die Rohstoffe aus dem Umland zusammen).</summary>
     private static readonly string[] AuslagenNamen = { "Eisen", "Holz", "Stein", "Tinktur", "Bier", "Kerzen", "Duft", "Rohstoffe" };
 
-    /// <summary>Standform je Stellplatz: meist Tisch mit Plane, dazwischen offener Bock und Handkarren.</summary>
-    private static readonly string[] StandFormen = { "Stand_Plane", "Stand_Bock", "Stand_Plane", "Stand_Karren", "Stand_Plane", "Stand_Plane", "Stand_Bock" };
-
     private static readonly Color[] Planenfarben =
     {
         new(0.72f, 0.62f, 0.38f), new(0.55f, 0.20f, 0.18f), new(0.25f, 0.38f, 0.30f), new(0.62f, 0.55f, 0.44f), new(0.30f, 0.34f, 0.52f),
@@ -196,7 +193,7 @@ public partial class Stadtansicht
         if (ModellEinsetzen("gebaeude/marktstaende", this, lage.Origin, new ModellZustand()) is not { } modell) return;
         modell.Wurzel.Basis = lage.Basis;
         var stand = new StandAnsicht { Wurzel = modell.Wurzel, Platz = platz };
-        var form = StandFormen[nummer % StandFormen.Length];
+        var form = Standmarkise.Form(nummer); // Standform je Stellplatz (Karrenfreiraum.cs, auch für die Markisen der Karren)
         // Hindernis: Tisch 2,8 × 1,4 m samt Pfosten und Plane als drei Kreise längs des Tisches; der Handkarren hat hinten eine Deichsel
         foreach (var dx in new[] { -1f, 0f, 1f })
             _marktHindernisse.Add((lage * new Vector3(dx, 0, 0), 0.95f));

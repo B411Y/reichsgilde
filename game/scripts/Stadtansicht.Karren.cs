@@ -154,6 +154,14 @@ public partial class Stadtansicht
         if (_karrenUmfeld.TryGetValue(halt, out var liste)) return liste;
         liste = _begehbar!.Sperrflaechen().Where(r => r.Abstand(halt.X, halt.Z) <= 64).Distinct().ToList();
         foreach (var m in _maerkte) liste.AddRange((m.Flaeche ?? StandFlaeche(m)).Staende);
+        // Die ganze Hülle der Stände mit Plane: die Markise ragt seitlich und hinten über den Tisch und ist höher als Kasten und Pferd (KW-5)
+        foreach (var (_, lage, form) in _standUmrisse)
+        {
+            var ux = lage.Basis.X;
+            var (su, sv) = (ux.Length(), lage.Basis.Z.Length());
+            ux /= su;
+            if (Standmarkise.Markise(form, new(lage.Origin.X, lage.Origin.Z), new(ux.X, ux.Z), su, sv) is { } huelle) liste.Add(huelle);
+        }
         // Brunnen, Marktkreuz und Bänke. Für Stände gelten oben die genaueren Rechtecke.
         foreach (var (ort, radius) in _marktHindernisse)
             if (radius is not (0.95f or 0.5f)) liste.Add(new(ort.X, ort.Z, 1, 0, radius, radius));

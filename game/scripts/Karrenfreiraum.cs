@@ -22,6 +22,8 @@ internal sealed class Karrenfreiraum
     private const float WagenGrenze = 0.69f;
     /// <summary>Luft (Meter) des Handkarrens zu Ständen und Häusern: die Markise eines Stands ragt etwa so weit über seinen Tisch.</summary>
     internal const float MarkisenLuft = 0.5f;
+    /// <summary>Luft (Meter) des Pferdekarrens (Einspänner) zu Ständen (ganze Markisen-Hülle), Bänken und Brunnen: die hohe Markise wirkt in der Schrägsicht sonst wie berührt (KW-5). Der Drehschemel behält die gewöhnliche Luft (sonst blockieren sich seine Reihen).</summary>
+    internal static float StandLuft = 0.4f;
     private readonly float _hinten, _vorn, _breite, _zugbreite, _radstand, _kopf;
     private Pose? _bild;
     internal Pose? Bild => _bild;
@@ -184,6 +186,11 @@ internal sealed class Karrenfreiraum
     /// <summary>Nur für Messungen: immer die alte Fahrt (Vorher-Bilder).</summary>
     internal static bool NurAlteFahrt;
     private bool _eng, _seitengasse, _weit;
+    // Der Handkarren dreht am Halt auf der Stelle (AmPlatzWenden)
+    private bool _dreht;
+    private R[] _hintermann = [];
+    private float _drehEnde = -1;
+    private Pose _seitlichVorbei;
     private static V Richtung(float w) => new(MathF.Cos(w), MathF.Sin(w));
     private static float Kurs(V v) => MathF.Atan2(v.Y, v.X);
     internal V Zug(Pose p) => Achse(p) + p.Vor * _deichsel;
@@ -251,9 +258,12 @@ internal sealed class Karrenfreiraum
                 Math.Abs(p.Mitte.Y - r.Z) > r.HalbU + r.HalbV + 5.3f) continue;
             // Handkarren: Abstand auch zur Markise, die über den Tisch eines Stands ragt (KW-4: „nicht unter die Markise“). Stände (und Bänke,
             // Brunnen) sind die kleinen Rechtecke; an Häusern gilt die gewöhnliche Luft, sonst würden enge Gassen zu schmal.
-            float luft = _deichsel < 3 && r.HalbU < 2.2f && r.HalbV < 2.2f ? MarkisenLuft : _eng ? 0.09f : 0.12f;
+            float luft = r.HalbU < 2.2f && r.HalbV < 2.2f ? (_deichsel < 3 ? MarkisenLuft : _radstand > 0 ? (_eng ? 0.09f : 0.12f) : StandLuft) : _eng ? 0.09f : 0.12f;
             if (Sperre.Aus(w, r, luft).Trifft(default) || Sperre.Aus(z, r, luft).Trifft(default)) return false;
         }
+        // Der wartende Hintermann beim Drehen auf der Stelle (AmPlatzWenden): gewöhnliche Luft, keine Markise
+        foreach (var r in _hintermann)
+            if (Sperre.Aus(w, r, 0.15f).Trifft(default) || Sperre.Aus(z, r, 0.15f).Trifft(default)) return false;
         return true;
     }
 
@@ -281,6 +291,78 @@ internal sealed class Karrenfreiraum
         return new(new(r * Umlauf(a * (t - von.Winkel)), a / r),
                    new(MathF.Sqrt(Math.Max(0, laenge * laenge - quer * quer)), 0),
                    new(r * Umlauf(b * (bis.Winkel - t)), b / r));
+    }
+
+    // Handkarren (KW-5, Nutzer: „dreht genau um die Achsmitte“): Der Zieher geht um die stehende Achse herum, die Mitte der Achse bleibt
+    // an Ort und Stelle; die Räder rollen dabei gegeneinander, keins rutscht. Der Blick des Ziehers dreht sich am Anfang in die Gangrichtung
+    // (höchstens 30 Grad gegen die Deichsel) und am Ende zurück.
+    private bool Drehen(List<Pose> pfad, float winkel, IReadOnlyList<R> feld)
+    {
+        var p0 = pfad[^1];
+        var achse = Achse(p0);
+        float sinn = MathF.Sign(winkel), betrag = MathF.Abs(winkel);
+        int n = (int)MathF.Ceiling(betrag / 0.02f);
+        for (int i = 1; i <= n; i++)
+        {
+            float t = betrag * i / n;
+            float blick = sinn * 0.52f * Math.Min(1, Math.Min(t, betrag - t) / 0.4f);
+            var q = new Pose(default, p0.Winkel + sinn * t, p0.Knick, blick, i == n ? null : sinn * MathF.PI / 2);
+            q = q with { Mitte = achse + MitteAbAchse(q) };
+            if (!Frei(q, feld)) return false;
+            pfad.Add(q);
+        }
+        return true;
+    }
+
+    // Wende des Handkarrens am Halt: auf der Stelle drehen, dann zurück. Einzeln ganz herum und auf der Mitte zurück; in einer Reihe nur so weit,
+    // dass der Zieher den wartenden Hintermann nicht streift, dann seitlich an der Reihe vorbei. Die Hintermänner fahren bis an dieselbe Stelle
+    // vor und drehen dort ebenso (nacheinander, Fahren hält sie zurück, solange der Vordermann dreht).
+    private bool AmPlatzWenden(List<Pose> pfad, int index, IReadOnlyList<R> feld, V v, Ziel aus, float reihe)
+    {
+        var hinter = feld;
+        bool reihig = reihe > 0.2f;
+        if (reihig)
+        {
+            // Alle wartenden Hintermänner, wie ihre Plätze unten in PlanenMit abgemessen werden
+            var liste = new List<R>();
+            int davor = index;
+            for (float rest = reihe; rest > 0.2f; rest -= Laenge + 0.78f)
+            {
+                int s = Davor(pfad, davor, Math.Min(Laenge + 0.78f, rest) * 1.09f);
+                while (s > 0 && Beruehrt(pfad[s], this, pfad[davor], 0.28f)) s--;
+                var (w, z) = Umrisse(pfad[s]);
+                liste.Add(w);
+                liste.Add(z);
+                davor = s;
+            }
+            _hintermann = liste.ToArray();
+        }
+        try
+        {
+        var zug = Zug(pfad[index]);
+        foreach (float grad in reihig ? new[] { 180f, 165f, 150f, 135f, 120f, 105f, 90f } : new[] { 180f })
+        foreach (int sinn in Drehsinn)
+        {
+            pfad.RemoveRange(index + 1, pfad.Count - index - 1);
+            if (!Drehen(pfad, sinn * grad * MathF.PI / 180, hinter)) { Grund["drehen"] = Grund.GetValueOrDefault("drehen") + 1; continue; }
+            // Gedreht wird links herum (sinn > 0) zur linken Seite der Ankunft: dort an der Reihe vorbei
+            var ziel = reihig ? Gerade(zug - v * (reihe * 1.09f + 4 + _deichsel) + Quer(v) * (sinn * 2.4f), -v) : aus;
+            int gedreht = pfad.Count - 1;
+            if (!Fahrt(pfad, ziel, hinter, 3000)) { Grund["fahrt"] = Grund.GetValueOrDefault("fahrt") + 1; continue; }
+            // Aus dem Stand glatt anfahren (Quintik der Achse), nicht gleich mit dem engsten Bogen
+            float strecke = 0;
+            for (int i = gedreht + 1; i < pfad.Count; i++) strecke += Weg(pfad[i - 1], pfad[i]);
+            if (!Einlenken(pfad, pfad.Count - 1, Gerade(ziel), strecke - 0.005f, hinter, gedreht)) { Grund["einlenken"] = Grund.GetValueOrDefault("einlenken") + 1; continue; }
+            _dreht = true;
+            _seitlichVorbei = pfad[^1];
+            AmPlatz[(int)grad] = AmPlatz.GetValueOrDefault((int)grad) + 1;
+            return true;
+        }
+        pfad.RemoveRange(index + 1, pfad.Count - index - 1);
+        Schleife++;
+        return false;
+        }
+        finally { _hintermann = []; }
     }
 
     private bool Abfahren(List<Pose> pfad, Bogen b, IReadOnlyList<R> feld)
@@ -462,6 +544,11 @@ internal sealed class Karrenfreiraum
     private int _andockAb = -1;
     /// <summary>Nur für Messungen: wie oft rollend eingelenkt bzw. noch gedreht wurde.</summary>
     internal static int Eingelenkt, Gedreht;
+    /// <summary>Nur für Messungen: Handkarren-Wenden auf der Stelle je Drehwinkel (Grad) und Wenden mit Schleife (kein Platz zum Drehen).</summary>
+    internal static readonly SortedDictionary<int, int> AmPlatz = new();
+    internal static int Schleife;
+    /// <summary>Nur für Messungen: woran das Drehen auf der Stelle scheiterte (drehen, fahrt, einlenken), je Versuch.</summary>
+    internal static readonly SortedDictionary<string, int> Grund = new();
     // Leitpunkt der Kinematik: die Hinterachse (beim Drehschemel), sonst die einzige Achse. Fährt er eine glatte Bahn, folgen
     // Vorderachse, Deichsel und Zugpunkt daraus (flacher Ausgang des Anhängers): keine Achse rutscht seitlich.
     private V Leitpunkt(Pose p) => Achse(p) - p.Wagen * _radstand;
@@ -619,7 +706,7 @@ internal sealed class Karrenfreiraum
         IReadOnlyList<R> umfeld, IReadOnlyList<R> hofreihe, V? nachbar)
     {
         _rangieren = float.PositiveInfinity;
-        _seitengasse = _weit = false;
+        _seitengasse = _weit = _dreht = false;
         _rueckstand = rueckstand;
         _hin.Clear();
         _heimweg.Clear();
@@ -700,6 +787,8 @@ internal sealed class Karrenfreiraum
             int index = pfad.Count - 1;
             if (!_alt) Ausrichten(pfad, index, z.Winkel, 18, ab: vor);
                 index = pfad.Count - 1; // Einlenken kann die Zahl der Lagen ändern
+            // Handkarren: auf der Stelle um die Achse drehen statt einer Schleife (KW-5)
+            if (_deichsel < 3 && !_alt && !(kurz && reihe > 0.2f) && AmPlatzWenden(pfad, index, markt, v, aus, reihe)) { stop = index; break; }
             if (!Fahrt(pfad, aus, markt, 8500, 0, reihe * 1.12f + 16)) continue;
             stop = index;
             break;
@@ -861,6 +950,9 @@ internal sealed class Karrenfreiraum
             Andocken(pfad, Hof, warten, warten.Skip(umfeld.Count).ToArray());
         }
         for (int j = stelle; j < pfad.Count; j++) Anhaengen(_heimweg, pfad[j]);
+        // Bis hierher (Wegmeter der Rückfahrt) dreht der Handkarren auf der Stelle; so lange hält der Hintermann Abstand
+        // und fährt danach seitlich an der Reihe vorbei: erst dann rückt der Hintermann in die Drehstelle nach
+        _drehEnde = _dreht ? _heimweg.Where(e => Math.Abs(e.Ort.Lauf ?? 0) > 1.5f || e.Ort == _seitlichVorbei).Select(e => e.Meter).DefaultIfEmpty(-1).Max() : -1;
     }
     private void Anhaengen(List<(float Meter, Pose Ort)> liste, Pose p)
     {
@@ -935,6 +1027,14 @@ internal sealed class Karrenfreiraum
             foreach (var k in andere)
             {
                 if (k.Bild is not { } dort) continue;
+                // Dreht der Vordermann am Halt auf der Stelle (Handkarren), rückt der Hintermann nicht in seinen Drehkreis, bis er fertig gedreht hat,
+                // auch wenn der Vordermann seine Rückfahrt in diesem Bild noch nicht begonnen hat
+                if (_zurueck && k._rueckstand < _rueckstand && k._drehEnde >= 0 && (!k._zurueck || k._stand < k._drehEnde))
+                {
+                    var dreh = k._heimweg;
+                    for (int j = k._zurueck ? Index(dreh, k._stand) : 0; j < dreh.Count && dreh[j].Meter <= k._drehEnde; j += 2)
+                        if (Beruehrt(p, k, dreh[j].Ort, 0.1f)) { Sperrgrund = "E@" + k._stand.ToString("F1"); return _bild.Value; }
+                }
                 if (k._rueckstand < _rueckstand && k._zurueck == _zurueck)
                 {
                     // Beim Abbiegen schwenkt das Heck seitlich aus. Den nächsten
@@ -1020,4 +1120,21 @@ internal static class Karrenabstand
         }
         return ziel;
     }
+}
+
+// Die Markise eines Marktstands für die Karren (Stadtansicht und Fahrprobe ohne Godot).
+internal static class Standmarkise
+{
+    /// <summary>Standform je Stellplatz (Anker_Stand1 = 0): meist Tisch mit Plane, dazwischen offener Bock und Handkarren.</summary>
+    internal static readonly string[] Formen = { "Stand_Plane", "Stand_Bock", "Stand_Plane", "Stand_Karren", "Stand_Plane", "Stand_Plane", "Stand_Bock" };
+
+    internal static string Form(int nummer) => Formen[nummer % Formen.Length];
+
+    /// <summary>
+    /// Die ganze Hülle des Stands mit Plane, im Grundriss (Modell <c>marktstaende.glb</c>, Knoten <c>Stand_Plane</c>: 3,3 m breit, hinten 1,0 m, vorn 0,7 m,
+    /// 2,35 m hoch; zusammen mit dem Tisch samt angelehntem Mühlstein vorn bis 1,0 m). Die Markise ist höher als Kasten, Plane und Pferd: kein Karren fährt
+    /// darunter (KW-5). <paramref name="su"/>, <paramref name="sv"/> = Maßstab der Standlage längs und quer; null für Stände ohne Plane.
+    /// </summary>
+    internal static R? Markise(string form, V mitte, V u, float su, float sv) =>
+        form == "Stand_Plane" ? new R(mitte.X, mitte.Y, u.X, u.Y, 1.65f * su, 1.0f * sv) : null;
 }
