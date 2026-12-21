@@ -1,0 +1,13 @@
+# KP-1 / Maße in Millimetern, Y oben, Blickrichtung +Z wie in glTF.
+# Die aufrufende Exportstufe liefert die Referenzringe mit ihren Bindepunkten.
+def pos(a)=(a+abs(a))/2
+def satt(a)=(1+abs(a)-abs(a-1))/2
+def weich(a)=satt(a)*satt(a)*(3-2*satt(a))
+def hinten(x,z)=satt((mitte-z)/60)*satt(1-abs(x)/55)
+def passform(x,y,z,s,h,t,b,l)=(x*s,y+h+l*satt((z-mitte)/75)*satt(abs(x)/32),mitte+(z-mitte)*t-b*hinten(x,z))
+# Die breite Stoffbahn läuft nach hinten aus und fällt dann fast senkrecht.
+def fall(a,h,z,w,d,n,f)=(f-w*sin(a),h+d*cos(a),z-n*cos(a))
+def bahn(h,z,w,d,n,f)=[fall(i*pi/6,h,z,w,d,n,f) for i in range(12)]
+# Geschlossene Hutprofile. Der Bund bleibt waagerecht, der Beutel fällt zur linken Seite.
+def hutpunkt(a,h,w,d,x,k,f)=(x+(w+f*cos(7*a+0.4))*sin(a),h+k*sin(a)+f*sin(5*a),mitte+(d+f*cos(7*a+0.4))*cos(a))
+def hutring(h,w,d,x,k,f)=[hutpunkt(2*pi*i/32,h,w,d,x,k,f) for i in range(32)]
