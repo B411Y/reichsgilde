@@ -74,6 +74,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
+### Karren-Tafeln auch für Umlandbetriebe (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Fehler | Das Transportmenü einer Umlandgrube schloss sich sofort: `InnenTafel` blendete jede Tafel für Betriebe außerhalb der Stadt aus (Befund W-3 Paket 6). | 20.12.2026 |
+| Regel | `TafelRegel.BleibtOffen` (ohne Godot, Test `TafelRegelTests`): Karren-Tafeln (`KarrenTafel`: Transport, Laden, Karren) bleiben auch für Umlandbetriebe offen, Innenraum-Tafeln weiter nur in der Stadt; ein verkaufter Betrieb schließt jede. Ziele der Fahrt bleiben Markt, Hafen und eigene Betriebe in der Stadt. | 20.12.2026 |
+
 ### Offen (von Oberfläche, Hofstellen)
 
 - Kamera im Spielstand speichern (Kern: `Speicherstand.cs`), damit das Laden den letzten Blick wiederherstellt statt den Kartenblick.
