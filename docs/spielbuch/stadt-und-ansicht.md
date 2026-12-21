@@ -95,6 +95,7 @@ Wer den vollen Eimer übernimmt, schaut sich kurz um. Sobald der nächste Helfer
 
 ## Licht und Oberflächen
 
+Im Umland glimmen nachts Glühwürmchen über den Uferwiesen. Wenn die Sonne durchs Fenster einer Wohnstube fällt, schweben im Licht kleine Staubkörner.
 Ab Hoch sind hinter den Wohnfenstern Stuben, Schlafzimmer, Bibliotheken und Festsäle angedeutet. Die Farben und Materialien folgen dem Volk des Hauses. Die Bewohner werfen weiterhin Schatten im Kerzenlicht. Auf Hoch und Ultra seht Ihr hinter den farbigen Scheiben des Kölner Doms die Pfeiler und das Gewölbe im Kerzenschein.
 
 **Schatten.** Schatten setzen genau am Fuß an – bei Passanten, Marktständen, Masten und Fahnen; das flatternde Tuch wirft einen flatternden Schatten. Wie fein sie sind, stellt die **Schattenqualität** in den Einstellungen ein.
