@@ -4,6 +4,8 @@ Teil der Architektur-Doku (Übersicht: [ARCHITEKTUR.md](../ARCHITEKTUR.md)). Kam
 
 ## Darstellung: 2,5D aus echten 3D-Modellen
 
+**S4 · Glühwürmchen und Fensterstaub.** Stadtansicht.S4 setzt MultiMeshes in feste Uferzellen außerhalb der Mauern und an die Innenscheiben der Neubauten. Station 6 animiert die Punkte im Shader. Hoch zeigt 64 Punkte je Uferzelle, Ultra 128.
+
 Die Welt besteht aus 3D-Objekten, wirkt aber wie ein gezeichnetes 2,5D-Spiel. Das leisten vier Regeln:
 
 1. **Orthografische Kamera** – keine Perspektive, keine Fluchtpunkte. Ein Haus ist vorne genauso groß wie hinten.

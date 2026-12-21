@@ -84,6 +84,14 @@
           "pflicht": true
         },
         {
+          "werk": "Free Fireflies VFX · ATMOLUX Lite",
+          "autor": "gennai",
+          "quelle": "https://github.com/kai777123/godot-4-free-fireflies-vfx",
+          "lizenz": "MIT",
+          "hinweis": "Für die Stadtansicht angepasst. Station 6 der Shaderprobe.",
+          "pflicht": true
+        },
+        {
           "werk": "Wind Area Effect",
           "autor": "Maaack",
           "quelle": "https://godotshaders.com/shader/wind-area-effect/",

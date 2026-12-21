@@ -603,3 +603,9 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Tore | Wege, die an einem Tor beginnen und schräg weiterführen, gehen im Gassennetz erst 5,5 m gerade durch den Bogen (Greybox-Westtor, Köln Venloer und Bonner Straße). Die Karten bleiben unverändert, weil ein anderer Kartenweg Bauzonen, Kapazität und Fahrzeiten des Kerns verschoben hätte. | 19.12.2026 |
 | Platz am Tor | Wer „am Tor“ wartet, steht ganz vor der Torburg (5,5–9,5 m vor der Mauer, 3–5 m neben der Straße) und geht erst gerade hinaus, dann seitlich. | 19.12.2026 |
 | Zoomstufe 50 | Die Schätzung zwischen zwei vollen Bildern gilt nicht nahe an Wänden, Knicken und dem Wegende; dort rechnet die Figur jedes Bild voll. | 19.12.2026 |
+
+### Glühwürmchen und Fensterstaub (S4, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 6 | Stadtansicht.S4 setzt MultiMeshes in feste Uferzellen außerhalb der Mauern und an die Innenscheiben der Neubauten. Station 6 animiert die Punkte im Shader. Hoch zeigt 64 Punkte je Uferzelle, Ultra 128. | 21.12.2026 |
