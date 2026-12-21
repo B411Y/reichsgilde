@@ -79,6 +79,13 @@ public static class Geleitfolge
         if (sekunden <= 0) return s with { Tempo = 0 };
         var (ax, az) = (zielX - s.X, zielZ - s.Z);
         var d = MathF.Sqrt(ax * ax + az * az);
+        if (halten && s.Geht && s.Tempo > 0.01f)
+        {
+            // Rangieren beginnt: nicht schlagartig stehen, sondern geradeaus auslaufen
+            var aus = MoveToward(s.Tempo, 0, Beschleunigung * sekunden);
+            var w = aus * sekunden;
+            return new Stand(s.X + MathF.Sin(s.Blick) * w, s.Z + MathF.Cos(s.Blick) * w, s.Blick, aus > 0.01f, aus);
+        }
         var geht = !halten && (s.Geht ? d > Ankommen || s.Tempo > 0.3f : d > Losgehen);
         if (!geht) return new Stand(s.X, s.Z, Drehen(s.Blick, ruheBlick, sekunden), false, 0);
         var blickZiel = MathF.Atan2(ax, az);
@@ -94,7 +101,8 @@ public static class Geleitfolge
     private static float MoveToward(float von, float nach, float schritt) =>
         von < nach ? MathF.Min(nach, von + schritt) : MathF.Max(nach, von - schritt);
 
-    private static float Drehen(float von, float nach, float sekunden)
+    /// <summary>Dreht <paramref name="von"/> zu <paramref name="nach"/> (Bogenmaß), höchstens <see cref="Drehrate"/> × <paramref name="sekunden"/>.</summary>
+    public static float Drehen(float von, float nach, float sekunden)
     {
         var diff = Winkel(nach - von);
         var max = Drehrate * sekunden;

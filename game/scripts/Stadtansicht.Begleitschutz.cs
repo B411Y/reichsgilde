@@ -168,6 +168,14 @@ public partial class Stadtansicht
             // auch der wirkliche Weg (nicht nur der Platz) bleibt aus den Ständen – er kürzt sonst Ecken ab (Prüfung Runde 3) –, danach der Holmabstand
             var (sx, sz) = GeleitFrei(lage.X, lage.Z);
             var (fx, fz) = Geleitfolge.Freihalten(sx, sz, zug.X, zug.Z, deichsel.X, deichsel.Z, seite, seitlich - 0.08f, -holm, 0.6f);
+            if (b.Lage is { } vor && b.Halter.Visible && sekunden > 0)
+            {
+                // Blick und Gangtakt nach dem wirklich gegangenen Weg, auch wenn Stand oder Holm ihn seitlich verschoben haben (sonst gleitet der Fuß)
+                var (wx, wz) = (fx - vor.X, fz - vor.Z);
+                var weg = MathF.Sqrt(wx * wx + wz * wz);
+                if (lage.Geht && weg > 0.002f)
+                    lage = lage with { Blick = Geleitfolge.Drehen(vor.Blick, MathF.Atan2(wx, wz), sekunden), Tempo = weg / sekunden };
+            }
             lage = lage with { X = fx, Z = fz };
             b.Lage = lage;
             var ort = AufFuss(new Vector3(lage.X, 0, lage.Z), waten: false);

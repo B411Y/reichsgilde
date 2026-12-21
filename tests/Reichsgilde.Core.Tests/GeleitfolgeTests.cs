@@ -134,11 +134,26 @@ static class GeleitfolgeTests
 
         yield return ("Geleitfolge: Beim Rangieren (halten) bleibt er stehen und schaut nach vorn, auch wenn der Platz hinter ihm liegt", () =>
         {
-            var s = new Geleitfolge.Stand(0, 0, 0.4f, true, 1f);
+            var s = new Geleitfolge.Stand(0, 0, 0.4f, false, 0); // steht schon (Auslaufen: eigener Test)
             for (var i = 0; i < 60; i++) s = Geleitfolge.Schritt(s, 0, -2f, 0, 1.5f, 1f / 60, halten: true);
             Nah(s.X, 0, 1e-6f, "x"); Nah(s.Z, 0, 1e-6f, "z");
             if (s.Geht) throw new Exception("geht");
             Nah(s.Blick, 0, 1e-3f, "Blick nach vorn");
+        });
+
+        yield return ("Geleitfolge: Beginnt das Rangieren im Gehen, läuft er geradeaus aus statt schlagartig zu stehen", () =>
+        {
+            var s = new Geleitfolge.Stand(0, 0, 0, true, 1.4f);
+            var dt = 1f / 60;
+            var alt = s.Tempo;
+            for (var i = 0; i < 60; i++)
+            {
+                s = Geleitfolge.Schritt(s, 0, -2f, 0, 1.5f, dt, halten: true);
+                if (alt - s.Tempo > Geleitfolge.Beschleunigung * dt + 1e-4f) throw new Exception($"Bild {i}: {alt} → {s.Tempo}");
+                alt = s.Tempo;
+            }
+            if (s.Geht || s.Tempo > 0) throw new Exception("steht nach 1 s noch nicht");
+            if (s.Z <= 0.3f) throw new Exception($"kein Auslaufen nach vorn ({s.Z} m)");
         });
     }
 }
