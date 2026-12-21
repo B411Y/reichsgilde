@@ -84,12 +84,12 @@
           "pflicht": true
         },
         {
-          "werk": "Vertical Dissolve 3D",
-          "autor": "JamScars",
-          "quelle": "https://godotshaders.com/shader/godot-4-vertical-dissolve-shader/",
-          "lizenz": "CC0",
-          "hinweis": "Für die Stadtansicht angepasst. Station 4 der Shaderprobe.",
-          "pflicht": false
+          "werk": "Fake 3D Interior Projection",
+          "autor": "Lord0Sanz / [PROJEKTSANSSTUDIOS] / AndreaTerenz",
+          "quelle": "https://godotshaders.com/shader/fake-3d-interior-projection-shader-fixed-tuned/",
+          "lizenz": "MIT",
+          "hinweis": "Für die Stadtansicht angepasst. Station 5 der Shaderprobe.",
+          "pflicht": true
         },
         {
           "werk": "Wind Area Effect",
@@ -97,6 +97,14 @@
           "quelle": "https://godotshaders.com/shader/wind-area-effect/",
           "lizenz": "CC0",
           "hinweis": "Angepasst für die Stadtansicht. Lizenztexte in game/assets/shader/fremd/LIZENZEN.md",
+          "pflicht": false
+        },
+        {
+          "werk": "Vertical Dissolve 3D",
+          "autor": "JamScars",
+          "quelle": "https://godotshaders.com/shader/godot-4-vertical-dissolve-shader/",
+          "lizenz": "CC0",
+          "hinweis": "Für die Stadtansicht angepasst. Station 4 der Shaderprobe.",
           "pflicht": false
         }
       ],

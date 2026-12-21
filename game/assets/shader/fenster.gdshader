@@ -35,6 +35,7 @@ const float FLACKERN = 0.32;      // ruhiges Flackern: meist um ±10 % …
 const float UNRUHIG = 0.5;        // … und in unruhigen Augenblicken um ±15 % (die Summe der Rauschwerte streut um ±0,35)
 
 #include "licht_flackern.gdshaderinc"
+#include "fremd/stube.gdshaderinc"
 
 varying vec2 haus;
 varying vec2 kennung;
@@ -91,7 +92,10 @@ float figur_auftritt(uint fenster, float zeit, out int art, out float fortschrit
 void vertex() {
 	haus = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz;   // Lage des Hauses: gleiche Modelle leuchten verschieden
 	kennung = COLOR.rg;                                     // ohne Eckenfarbe (1, 1): das ganze Modell ist ein Fenster
-	scheibe = UV2;
+	int fach = int(floor(0.5 * UV2.x + 0.01));
+    scheibe = vec2(UV2.x - float(fach) * 2.0, UV2.y);
+    s3_raum = fach % 4;
+    s3_stil = max(s3_volk, fach / 4);
 	scheibemass = COLOR.b < 0.999 ? vec2(COLOR.b, COLOR.a) * 2.0 : vec2(0.0);   // Byte 255 = keine Maße (Netze ohne Scheibenmaße)
 }
 
@@ -99,6 +103,17 @@ void fragment() {
 	ALBEDO = farbe.rgb;
 	ROUGHNESS = rauheit;
 	METALLIC = 0.0;
+    vec3 innen = vec3(0.0);
+    bool stube = s3_stufe > 0 && scheibemass.x > 0.0;
+    if (stube) {
+        vec3 oben = VIEW_MATRIX[1].xyz;
+        vec3 rechts = cross(oben, NORMAL);
+        vec3 blick = vec3(-dot(VIEW,rechts), -dot(VIEW,oben) * 0.58, -max(0.15, abs(dot(VIEW,NORMAL))));
+        innen = s3_innen((scheibe - 0.5) * scheibemass, normalize(blick), s3_raum, s3_stil);
+        ALBEDO = mix(farbe.rgb, innen, 0.68);
+        EMISSION = innen * (0.32 - 0.29 * helligkeit);
+        ROUGHNESS = 0.42;
+    }
 	if (helligkeit > 0.0) {
 		uvec2 k = uvec2(round(kennung * 255.0));
 		uvec2 h = uvec2(ivec2(round(haus * 4.0)));
@@ -135,7 +150,9 @@ void fragment() {
 					licht *= 1.0 - 0.94 * person_riss(p, person, hoehe, x) * deckkraft;
 				}
 			}
-			EMISSION = licht_farbe.rgb * (staerke * helligkeit * licht);
+			vec3 schein = licht_farbe.rgb;
+            if (stube) schein *= clamp(0.26 + innen * 2.6, vec3(0.2), vec3(1.35));
+            EMISSION = schein * (staerke * helligkeit * licht);
 		}
 	}
 }

@@ -387,6 +387,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Die drei Gangarten je Körper sind unter „Gangarten der Passanten“ beschrieben.
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
+- (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
 
 ## Entscheidungen
 
@@ -588,6 +589,19 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
 
+### Kopfbedeckungen der Menschen (KP-1)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Menschen | Stadtgugel und Leinenkappe liegen am Scheitel rund 4 bzw. 5 mm über der Haut. Die Arbeitskleidung hat eigene Schnitte. Unter der Gugel bleibt das Kopfhaar ausgeblendet. Die Leinenkappe hat einen flacheren Stirnrand und 12 mm breite Bänder. | 21.12.2026 |
+| Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und fallenden Zipfel. Die Stadtgugel nutzt zwei Gelenke mit Nachlauf, die Arbeitsgugel geht von Kopf zu Hals und Brust über. Die Spitze übernimmt die Gewichte des letzten Rings. Walk_M bleibt unverändert. | 21.12.2026 |
+| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. SI-3 entfernt den Zubehörplatz aus allen zehn Arbeitsmodellen und das Barett aus den vier alten Figuren. Nur männliche Stadtmenschen tragen den Schnitt. | 21.12.2026 |
+| Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Blender übernimmt Bindungen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
+| Öffnung | Der 3,6 mm starke Wollsaum läuft über vier gerundete Abschnitte nach innen. Der Stirnrand verläuft im Profil nahezu gerade. Sculta glättet die angrenzende Stoffbahn bei festgehaltenem Rand. Erst unter dem Kiefer zieht sich der Rand zur Mitte. | 21.12.2026 |
+| Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und Zipfel. Der ovale Stoffschlauch biegt am Hinterkopf um. Seine Tiefe nimmt von 22 mm am Knick über 8,4 mm am oberen Nacken auf 5,6 mm am Schulterkragen ab. Die Breite am oberen Nacken beträgt 58 mm. Bei Stadtgugel, Arbeitsgugel und Kutte tragen Kopf, Hals und obere Brust die Ruheform für Fernnetz und VAT. Nah berechnet `GugelFeder` drei gekoppelte Glieder mit Schwerkraft, Trägheit, Dämpfung und beweglichen Kontaktebenen am Nacken und Rücken. Die Auslenkung ist je Glied auf 12, 23 und 34 mm begrenzt. Auf dem steileren Kragen von Arbeitsgugel und Kutte werden 45 % davon auf das Netz übertragen. `GugelKette` überträgt sie auf das Skelett. Walk_M bleibt unverändert. | 21.12.2026 |
+| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. Die menschliche Arbeitsfigur trägt bei entsprechender Tracht ein neu geformtes Barett im vorhandenen Zubehörplatz. | 21.12.2026 |
+| Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Auf dem Ergebnis der zweiten Runde bauen `kp1_gugel.sculta` und `kp1_gugel.py` die beiden Männergugeln auf. Blender übernimmt Bindungen, Normalen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
+
 ### Später Abmarsch nach erschöpftem Planungsbudget (Branch darstellung/passanten-planung)
 
 | Thema | Entscheidung | Datum |
@@ -621,3 +635,25 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Station 4 | Stadtansicht.S2 zeigt ab Hoch das Zielmodell. BauHoehe führt die geschlossene Schnittfläche nach Spielminuten. Auf Hoch verteilen sich drei kleine Wolken über der Fläche und fünf am Rand, auf Ultra vier und sieben. Zusätzlich ziehen zwischen 8 und 20 Uhr 9 (Hoch) bzw. 12 (Ultra) Arbeitswolken umher (Runde 5, Nutzerwunsch: deutlich sichtbarer und mehr als in Runde 4; sechs bis neun sind zugleich sichtbar). Sie starten zufällig über der Gerüstfläche, ziehen in frei gewürfelter Richtung, pendeln seitlich, wachsen bis Radius etwa 2 m und lösen sich in 8 Sekunden langsam auf. Die runden Stempelflecken auf der Bauplatte kamen von den flachen Kugeln, die die Deckfläche hart abschnitt; der Shader blendet nun unter der Deckfläche weich aus (`decke`). Jede steigt 4,5 bis 5,7 Sekunden auf, wird größer und verfliegt. Die Streuung beruht auf der Baustellennummer und bleibt in der Darstellung. Bei Dämmerung sinken Helligkeit und Deckung. Die tatsächliche Fundamentfläche samt Rand hält Grashalme und Büschel fern, auch beim Vergleichsbau. Die erste Sculta-Gerüstlage steht am Fundament. Sobald der Schnitt den nächsten Geschossboden erreicht, wachsen die Pfosten und die Hölzer kommen von unten nach oben dazu. BauHoehe übernimmt die Geschosshöhen aus den Modellskripten für Wohnhäuser und Werkstätten. Ohne Geschosse gilt ein Abstand von 2,75 m. Die letzte Lage endet bei 84 % der Modellhöhe. Bei 86 % der Bauzeit steht das Dach. Ab 90 % verschwinden Bretter und Streben von oben nach unten, die Pfosten werden kürzer. Der äußere Staub folgt dem Abbau bis zum Einzug. Abriss und Sanierung bleiben unverändert. | 21.12.2026 |
+### Räume hinter den Scheiben (S3, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 5 | Stadtansicht.S3 bindet die Projektion der Station 5 an Wohnfenster. UV2 trägt die stabile Raumwahl und in Häuserzeilen den Stil. Auf Hoch sind die Wände vereinfacht, Ultra liest den Materialatlas für Holz und Mauerwerk. | 21.12.2026 |
+| S3 am Kölner Dom | Auf Hoch und Ultra zeigen die Außenfenster hinter farbigem Bleiglas ein angedeutetes Kirchenschiff. Der Schalter `--s3=aus` gilt auch hier. | 21.12.2026 |
+### Überfallbild (W-3 Paket 9, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bild | Nutzer 21.12.2026: „Überfallbild als leere Einfahrt aus dem Umland, kein Kampf, Ladung stadtauswärts bis hinter das Tor sichtbar“. Keine Kampfszene, kein neues Modell. | 21.12.2026 |
+| Stadtauswärts | Der Kern würfelt den Überfall Markt → Umland bei der Abfahrt am Markt und leert die Ladung sofort. Meldet das Vorfallbuch gerade einen gelungenen Überfall auf diesen Karren, hält das Bild die zuletzt gezeigte Ladung samt Plane und Geleit bis zur Überfallstelle draußen im Umland (`Raubbild.cs` ohne Godot, `Stadtansicht.Karren.cs`, `RaubbildTests`). Nutzer 21.12.2026: „Überfälle werden nicht direkt an den Tormauern gemacht … sondern eher weiter draußen im Umland.“ Die Stelle liegt bei zwei Dritteln des Außenwegs (Tor = erster Wegmeter außerhalb der Mauer) und mindestens 25 m Luftlinie von jeder Mauer (`Raubbild.MauerAbstand`: Langbogen rund 229 m im Kartenmaßstab Köln etwa 1 : 9,65, außer Sicht- und Schussweite der Torwache; Recherche `Austausch/n4/begleitschutz/ueberfallort/RECHERCHE.md`), spätestens 5 m vor dem Hof. Wald und Biegungen sind noch nicht bevorzugt (offen). Ohne Mauer auf dem Weg gilt der Kern. | 21.12.2026 |
+| Stadteinwärts | Der Wurf fällt am Hof im Umland: Der Karren fährt leer ein, wie bisher. | 21.12.2026 |
+| Grenzen | Keine Ware wird erfunden: Gehalten wird nur, was schon zu sehen war. Sonderfahrten zwischen Betrieben, neu gesetzte Bilder (Spielstand geladen, aus der Sonderfahrt zurück), Fahrtwechsel, neue Ladung und Karten ohne Mauer: Es gilt der Kern. Meldung, Brief und Inventar kommen weiter sofort. Kern unverändert. | 21.12.2026 |
+| Kern draußen | Ab Datenversion 110 würfelt der Kern selbst an der Überfallstelle (UE-1 = A); das Bild zeigt dann den Kern und hält nichts mehr fest. `Raubbild` gilt nur für ältere Spielstände (Wurf bei der Abfahrt). Klicktest Köln und Greybox, hin und zurück, mit Speichern und Laden: Meldung, Wachbrief und Verlust in der Minute der Stelle (`Austausch/n4/begleitschutz/ue1/`). | 21.12.2026 |
+### Ruckeln bei der Platzwahl (FPS am Start, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | Nutzer 21.12.2026: „gerade in der Startphase einer neuen Partie ruckelt das Spiel sehr, sehr stark“. Das Raster im Baumodus baute bei jedem Wechsel des Rasterfelds unter der Maus rund 2.300 Linienstücke neu, je mit vier Höhenabfragen und einer Prüfung gegen alle Bauzonen (Köln etwa 90 ms je Neubau, also in fast jedem Bild beim Bewegen der Maus). | 21.12.2026 |
+| Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
+| Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |

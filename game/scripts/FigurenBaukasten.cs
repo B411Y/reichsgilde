@@ -15,7 +15,7 @@ namespace Reichsgilde;
 //  was gewürfelt wird, kommt aus einem stabilen Hash der Kennung (FNV-1a) bzw. der Nummer der Person.
 // ═════════════════════════════════════════════════════════════════════════════
 
-/// <summary>Kopfbedeckungen der Tracht (Teile der Figurmodelle; Probe-Rig: <c>Zub_stroh</c>, <c>Zub_barett</c>, <c>Zub_eisenhut</c>, Gugel, Haube, Gebende).</summary>
+/// <summary>Kopfbedeckungen der Tracht. Das Barett gibt es nur am männlichen Stadtmenschen auf Stufe 20.</summary>
 public enum Kopfbedeckung { Keine, Strohhut, Barett, Kapuze, Haube, Schleier, Eisenhut }
 
 /// <summary>Was eine Figur trägt (Probe-Rig: <c>Zub_kiepe</c>, <c>Zub_buendel</c>, <c>Zub_tasche</c>, <c>Zub_stab</c>).</summary>

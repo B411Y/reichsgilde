@@ -729,6 +729,22 @@ public partial class Stadtansicht
     /// <summary>Nur für den Klicktest (--bauort): Der Umriss sitzt an dieser Weltstelle, bis die Maus bewegt wird.</summary>
     public void BauOrtSetzen(double x, double z) => _bauOrt = new Vector2((float)x, (float)z);
 
+    /// <summary>Nur für Messungen (<c>--bauwandern=&lt;Sekunden je Runde&gt;</c>): Der Umriss wandert wie eine bewegte Maus im Kreis über den Bildausschnitt.</summary>
+    private static readonly double BauWandernRunde = double.TryParse(Wasserarten.Startoption("bauwandern"), System.Globalization.NumberStyles.Float,
+        System.Globalization.CultureInfo.InvariantCulture, out var runde) && runde > 0 ? runde : 0;
+    private double _bauWandernZeit;
+
+    /// <summary>Jedes Bild vor dem Umriss: mit <c>--bauwandern</c> den Ort der „Maus“ weiterschieben (wie eine Mausbewegung, auch auf einem unsichtbaren Desktop).</summary>
+    private void BauWandern(double delta)
+    {
+        if (BauWandernRunde <= 0 || _bauErzeuger is null || BauFest) return;
+        _bauWandernZeit += delta;
+        var flaeche = GetViewport().GetVisibleRect().Size;
+        var winkel = (float)(_bauWandernZeit / BauWandernRunde * Math.Tau);
+        var punkt = flaeche / 2 + new Vector2(Mathf.Cos(winkel), Mathf.Sin(winkel)) * flaeche.Y * 0.35f;
+        _bauOrt = BodenpunktBei(punkt);
+    }
+
     /// <summary>Der Punkt auf dem Boden unter einer Bildschirmstelle (x, z) – auf hügeligem Boden dort, wo der Strahl das Gelände trifft (Stadtansicht.Gelaende.cs).</summary>
     private Vector2? BodenpunktBei(Vector2 bildschirm) => BodenTrefferBei(bildschirm) is { } p ? new Vector2(p.X, p.Z) : null;
 

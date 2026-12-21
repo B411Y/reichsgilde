@@ -104,14 +104,14 @@
           ]
         },
         {
-          "werk": "Vertical Dissolve 3D",
-          "autor": "JamScars",
-          "quelle": "https://godotshaders.com/shader/godot-4-vertical-dissolve-shader/",
-          "lizenz": "CC0",
-          "hinweis": "Für die Stadtansicht angepasst. Station 4 der Shaderprobe.",
-          "pflicht": false,
+          "werk": "Fake 3D Interior Projection",
+          "autor": "Lord0Sanz / [PROJEKTSANSSTUDIOS] / AndreaTerenz",
+          "quelle": "https://godotshaders.com/shader/fake-3d-interior-projection-shader-fixed-tuned/",
+          "lizenz": "MIT",
+          "hinweis": "Für die Stadtansicht angepasst. Station 5 der Shaderprobe.",
+          "pflicht": true,
           "deckt": [
-            "game/assets/shader/fremd/bau.gdshader"
+            "game/assets/shader/fremd/stube.gdshaderinc"
           ]
         },
         {
@@ -123,6 +123,17 @@
           "pflicht": false,
           "deckt": [
             "game/assets/shader/fremd/wind.gdshaderinc"
+          ]
+        },
+        {
+          "werk": "Vertical Dissolve 3D",
+          "autor": "JamScars",
+          "quelle": "https://godotshaders.com/shader/godot-4-vertical-dissolve-shader/",
+          "lizenz": "CC0",
+          "hinweis": "Für die Stadtansicht angepasst. Station 4 der Shaderprobe.",
+          "pflicht": false,
+          "deckt": [
+            "game/assets/shader/fremd/bau.gdshader"
           ]
         }
       ]

@@ -286,15 +286,20 @@ public partial class Stadtansicht
         _naesse = Mathf.Lerp(_naesse, _naesseZiel, t);
         if (_naesseZiel <= 0f && _naesse < 0.002f) _naesse = 0f; // ganz trocken statt eines Rests, der nie ankommt
         _schneeDecke = Mathf.Lerp(_schneeDecke, deckeZiel, t);
+        Ladezeit.Phase("im Bild: Wetter: Ablauf, Nässe"); // --ladezeit=dauer (Ladezeit.cs)
         ShaderS7Nachfuehren(deckeZiel, delta);
+        Ladezeit.Phase("im Bild: Wetter: Moos und Schnee (S7)");
         _jahreszeitAnteile = _jahreszeitAnteile.Lerp(anteileZiel, t);
 
         SeegangNachfuehren(ziel.Wind, delta);
         BlitzNachfuehren((float)delta);
         WetterGlobaleSetzen();
+        Ladezeit.Phase("im Bild: Wetter: Seegang, Blitz, Globale");
         PartikelNachfuehren();
+        Ladezeit.Phase("im Bild: Wetter: Partikel");
         TraufenStellen(delta); // Stadtansicht.Traufen.cs
         PflasterReliefStellen(); // Stadtansicht.Pflasterrelief.cs
+        Ladezeit.Phase("im Bild: Wetter: Traufen, Pflaster");
     }
 
     /// <summary>
