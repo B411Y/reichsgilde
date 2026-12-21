@@ -103,6 +103,7 @@ public partial class Stadtansicht
             if (anteil < _zuletzt || Math.Abs(anteil - _zuletzt) > 0.04f || (arbeitszeit && !arbeit.Visible))
                 foreach (var stoss in stoesse) stoss.NeuBeginnen();
             BauSetzen(anteil, daemmerung);
+            wolke.SetShaderParameter("arbeit", arbeitszeit ? 1f : 0f);
             arbeit.Visible = arbeitszeit && anteil < 1;
             if (!arbeit.Visible) return;
             double sekunden = Time.GetTicksMsec() / 1000.0;
@@ -216,7 +217,8 @@ public partial class Stadtansicht
         var arbeit = new Node3D { Name = "Arbeitsstaub", Position = mitte };
         ort.AddChild(arbeit);
         var stoesse = new Staubstoss[ultra ? 12 : 9];
-        int rand = ultra ? 7 : 5, innen = ultra ? 4 : 3;
+        // Dichte Staubdecke aus großen Wolken (Runde 3) über dem Schnitt, dazu die ziehenden Arbeitswolken.
+        int rand = ultra ? 16 : 8, innen = ultra ? 11 : 7;
         for (int i = 0; i < rand + innen + stoesse.Length; i++)
         {
             var knaeuel = Modell("requisiten/s2_staub")!.Instantiate<Node3D>();
@@ -234,12 +236,12 @@ public partial class Stadtansicht
             bool zieht = i >= rand;
             int j = i - rand;
             float winkel = (zieht ? j * 2.4f : Mathf.Tau * i / rand) + nummer * 0.73f;
-            float radius = zieht ? 0.34f * Mathf.Sqrt((j + 0.5f) / innen) : 0.48f;
-            knaeuel.Position = new Vector3(x * radius * Mathf.Cos(winkel), zieht ? 0.36f : 0, z * radius * Mathf.Sin(winkel));
-            float groesse = Mathf.Clamp(Mathf.Min(x, z) * 0.145f, 0.85f, 1.55f);
-            knaeuel.Scale = zieht ? new Vector3(groesse, 0.64f, groesse * 0.86f) : new Vector3(0.94f, 0.51f, 0.94f);
+            float radius = zieht ? 0.32f * Mathf.Sqrt((j + 0.5f) / innen) : 0.47f;
+            // Die Kugeln liegen über der Deckfläche; ihr unteres Stück blendet der Shader weich aus.
+            knaeuel.Position = new Vector3(x * radius * Mathf.Cos(winkel), zieht ? 0.9f : 0.5f, z * radius * Mathf.Sin(winkel));
+            knaeuel.Scale = zieht ? new Vector3(x * 0.31f, 1.24f, z * 0.27f) : new Vector3(1.7f, 0.83f, 1.7f);
             teil.SetInstanceShaderParameter("wandernd", zieht);
-            teil.ExtraCullMargin = 0.85f;
+            teil.ExtraCullMargin = 1.2f;
         }
         var bau = new Rohbau(ort, geruest, deck, staub, h, lagen, stoffe, hoelzer, wolke, nummer, new Vector2(x, z), arbeit, stoesse);
         _rohbauFlaechen.Add(bau);

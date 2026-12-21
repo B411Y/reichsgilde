@@ -95,7 +95,7 @@ Wer den vollen Eimer übernimmt, schaut sich kurz um. Sobald der nächste Helfer
 
 ## Licht und Oberflächen
 
-Ab der Grafikstufe Hoch steht am Fundament schon die erste Gerüstlage. Sobald die nächste Etage beginnt, setzen die Bauleute eine weitere Lage auf. Zwischen 8 und 20 Uhr wirbeln über dem Gerüst viele größere Staubwolken auf (auf Hoch sechs bis neun, auf Ultra mehr). Sie treiben in verschiedene Richtungen und lösen sich langsam auf. In der Dämmerung schimmert der Staub nur noch schwach zwischen den Bohlen. Wenn das Dach steht, verschwinden die Bretter von oben nach unten, bis der letzte Staub verfliegt.
+Ab der Grafikstufe Hoch steht am Fundament schon die erste Gerüstlage. Sobald die nächste Etage beginnt, setzen die Bauleute eine weitere Lage auf. Zwischen 8 und 20 Uhr liegt eine dichte Staubdecke über der Baustelle, durch die Gerüst und Umriss nur noch schimmern, und darüber wirbeln viele größere Staubwolken auf (auf Hoch sechs bis neun, auf Ultra mehr). Sie treiben in verschiedene Richtungen und lösen sich langsam auf. In der Dämmerung schimmert der Staub nur noch schwach zwischen den Bohlen. Wenn das Dach steht, verschwinden die Bretter von oben nach unten, bis der letzte Staub verfliegt.
 Ab Hoch sind hinter den Wohnfenstern Stuben, Schlafzimmer, Bibliotheken und Festsäle angedeutet. Die Farben und Materialien folgen dem Volk des Hauses. Die Bewohner werfen weiterhin Schatten im Kerzenlicht. Auf Hoch und Ultra seht Ihr hinter den farbigen Scheiben des Kölner Doms die Pfeiler und das Gewölbe im Kerzenschein.
 
 **Schatten.** Schatten setzen genau am Fuß an – bei Passanten, Marktständen, Masten und Fahnen; das flatternde Tuch wirft einen flatternden Schatten. Wie fein sie sind, stellt die **Schattenqualität** in den Einstellungen ein.
