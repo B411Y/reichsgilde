@@ -16,7 +16,8 @@ namespace Reichsgilde;
 public partial class Haartest : Node
 {
     public const string Szene = "res://scenes/Haartest.tscn";
-    public static bool Angefordert => OS.GetCmdlineUserArgs().Any(a => a == "--haartest" || (a.StartsWith("--haartest=") && a != "--haartest=0"));
+    private static bool Einzelkopf => OS.GetCmdlineUserArgs().Contains("--frisurentest=1");
+    public static bool Angefordert => Einzelkopf || OS.GetCmdlineUserArgs().Any(a => a == "--haartest" || (a.StartsWith("--haartest=") && a != "--haartest=0"));
 
     private const int Punkte = 8;   // Eckpunkte je Strähne (verts_per_strand)
     private const int Eimer = 4;    // LOD_BUCKETS des Shaders: Strähne b + k * 4 gehört zu Netz b
@@ -26,6 +27,11 @@ public partial class Haartest : Node
 
     public override void _Ready()
     {
+        if (Einzelkopf)
+        {
+            Pruefszene();
+            return;
+        }
         foreach (var arg in OS.GetCmdlineUserArgs())
         {
             var teile = arg.TrimStart('-').Split('=', 2);

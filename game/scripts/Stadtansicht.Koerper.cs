@@ -46,7 +46,7 @@ public partial class Stadtansicht
 
     private static float GangMass(Figur f) => f.Modell.Scale.Y * Koerperfaktor(f.ProbeArt);
 
-    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art)
+    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar, string? bartnetz, Color bartton, HaarRuhe.Schnitt schnitt)
     {
         var arbeit = f.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
         var modell = Modell($"figuren/koerper/{art.Datei}")!.Instantiate<Node3D>();
@@ -59,13 +59,13 @@ public partial class Stadtansicht
         modell.Scale = Vector3.One * faktor;
         modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf });
         f.Modell.AddChild(modell);
-        if (f.ProbeArt is 6 or 7 && f.Teile.FirstOrDefault(t => t.Name == "Zub_langhaar") is { } bahnen)
+        if (frisur.Length == 0 && f.ProbeArt is 6 or 7 && f.Teile.FirstOrDefault(t => t.Name == "Zub_langhaar") is { } bahnen) // mit Frisur (FR-5) trägt die Frisur das Haar
         {
             var kopf = f.Teile.First(t => t.Name.ToString().StartsWith("Nah_", StringComparison.Ordinal));
-            var haar = PassantenGangHaar.Anlegen(skelett, kopf, bahnen, f.ProbeArt == 7);
-            haar.CastShadow = bahnen.CastShadow;
-            haar.MaterialOverlay = bahnen.MaterialOverlay;
-            f.Teile.Add(haar);
+            var bahnHaar = PassantenGangHaar.Anlegen(skelett, kopf, bahnen, f.ProbeArt == 7);
+            bahnHaar.CastShadow = bahnen.CastShadow;
+            bahnHaar.MaterialOverlay = bahnen.MaterialOverlay;
+            f.Teile.Add(bahnHaar);
         }
         foreach (var teil in teile)
         {
@@ -79,6 +79,9 @@ public partial class Stadtansicht
             teil.MaterialOverlay = f.Teile[0].MaterialOverlay;
             f.Teile.Add(teil);
         }
+        FrisurAnlegen(f, skelett, frisur, haar, innen: false, nah: true, schnitt);
+        if (FigurenBaukasten.Nahbart(f.ProbeArt, bartnetz) is { } bart)
+            NahbartAnlegen(f, skelett, bart, bartton);
         spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
         var gang = spieler.GetAnimation(art.Gang);
         gang.LoopMode = Animation.LoopModeEnum.Linear;
@@ -100,8 +103,11 @@ public partial class Stadtansicht
             kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, dauer, stand,
                 FigurenLod.Gewand(f.ProbeArt)!, _kleiderVat.GetValueOrDefault(schluessel),KleiderKatalog.Wahl(f.Nummer,Streuung), barett);
             _kleiderVat[schluessel] = kleid.Vat;
+            var kopfFrei = schnitt == HaarRuhe.Schnitt.Frei && frisur.Length > 0;
             foreach (var teil in kleid.Teile)
             {
+                if (kopfFrei && teil.Name == KleiderKatalog.Name(FigurenLod.Gewand(f.ProbeArt)!, 4))
+                    teil.Visible = false;
                 teil.CastShadow = f.Teile[0].CastShadow;
                 teil.MaterialOverlay = f.Teile[0].MaterialOverlay;
                 f.Teile.Add(teil);
@@ -109,6 +115,7 @@ public partial class Stadtansicht
             fern = kleid.Vat.Instanz(f.Modell.GetParent<Node3D>(),kleid.Auswahl);
             fern.CastShadow = f.Teile[0].CastShadow;
             fern.MaterialOverlay = f.Teile[0].MaterialOverlay;
+            fern.SetInstanceShaderParameter("kopf_frei", kopfFrei);
             f.Teile.Add(fern);
             if (f.Stoff == null)
             {
@@ -124,6 +131,196 @@ public partial class Stadtansicht
             Stand = stand, Brust = skelett.FindBone("spine_03"),
         };
     }
+
+    // In der Arbeitsdatei folgen die einzelnen Zopfglieder teils der Brust.
+    // Am neuen Kopf die losen Teile einmal je Form entlang der Schwerkraft
+    // überlappend setzen. Die Arbeitsnetze und die VAT bleiben unangetastet.
+    private readonly Dictionary<Mesh, ArrayMesh> _nahbaerte = new();
+
+    private ArrayMesh NahbartNetz(Mesh quelle, string bart)
+    {
+        if (_nahbaerte.TryGetValue(quelle, out var netz)) return netz;
+        return _nahbaerte[quelle] = BartRuheNetz(quelle, bart);
+    }
+
+    internal static ArrayMesh BartRuheNetz(Mesh quelle, string bart)
+    {
+        using var a = quelle.SurfaceGetArrays(0);
+        var p = a[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        if (bart != "bart")
+        {
+            // Über gemeinsame Eckorte zusammenfassen, auch an geteilten Normalen.
+            var index = a[(int)Mesh.ArrayType.Index].AsInt32Array();
+            var gruppe = p.Distinct().ToDictionary(v => v, v => v);
+            Vector3 Wurzel(Vector3 v)
+            {
+                while (gruppe[v] != v) v = gruppe[v];
+                return v;
+            }
+            for (int i = 0; i < index.Length; i += 3)
+            {
+                var v = Wurzel(p[index[i]]);
+                gruppe[Wurzel(p[index[i+1]])] = v;
+                gruppe[Wurzel(p[index[i+2]])] = v;
+            }
+            var teile = Enumerable.Range(0, p.Length).GroupBy(i => Wurzel(p[i]));
+            foreach (var teil in teile)
+            {
+                var grenzen = new Aabb(teil.Key, Vector3.Zero);
+                foreach (int i in teil) grenzen = grenzen.Expand(p[i]);
+                if (grenzen.Size.Y > .04f) continue; // zusammenhängender Kinnbart
+                var mitte = grenzen.GetCenter();
+                float achse = bart == "bartgabel" ? Math.Sign(mitte.X) * .017f : 0;
+                float seitlich = bart == "bartgabel" ? Math.Sign(mitte.X) * .022f : 0;
+                float oben = bart == "bartgabel" ? 1.323f : 1.298f;
+                float tiefe = oben - mitte.Y;
+                var ziel = new Vector3(achse + (mitte.X - seitlich) * .55f,
+                    oben - tiefe * .76f, .177f + .022f * Mathf.SmoothStep(0, .14f, tiefe));
+                foreach (int i in teil) p[i] += ziel - mitte;
+            }
+        }
+        // Unter der Unterlippe wölbt sich das Kinn weiter vor als am Arbeitskopf.
+        for (int i = 0; i < p.Length; i++)
+            p[i].Z += .009f * Mathf.SmoothStep(1.35f, 1.40f, p[i].Y)
+                * (1 - Mathf.SmoothStep(.018f, .05f, Mathf.Abs(p[i].X)));
+        a[(int)Mesh.ArrayType.Vertex] = p;
+        a[(int)Mesh.ArrayType.Bones] = default;
+        a[(int)Mesh.ArrayType.Weights] = default;
+        var netz = new ArrayMesh();
+        netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a);
+        return netz;
+    }
+
+    // Nur an der Nahfigur. Der deckende Kern bleibt unter zwei gestaffelten
+    // Strähnenlagen. Die Streifen folgen den Querschnitten des jeweiligen Bartes.
+    private readonly Dictionary<Mesh, ArrayMesh> _bartStraehnen = new();
+
+    private ArrayMesh BartStraehnen(Mesh kern)
+    {
+        if (_bartStraehnen.TryGetValue(kern, out var fertig)) return fertig;
+        using var a = kern.SurfaceGetArrays(0);
+        var v = a[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var index = a[(int)Mesh.ArrayType.Index].AsInt32Array();
+        float oben = v.Max(p => p.Y);
+        var punkte = new List<Vector3>();
+        var normalen = new List<Vector3>();
+        var farben = new List<Color>();
+        var uv = new List<Vector2>();
+        var ind = new List<int>();
+
+        // Schnitt des horizontalen Strahls mit der vordersten Lage. Der längere
+        // Vollbart reicht tiefer als der Kern über den geflochtenen Zöpfen.
+        Vector3? Schnitt(float y, float anteil)
+        {
+            var rand = new List<Vector3>();
+            for (int i = 0; i < index.Length; i += 3)
+            for (int j = 0; j < 3; j++)
+            {
+                var l = v[index[i + j]];
+                var r = v[index[i + (j + 1) % 3]];
+                if ((l.Y >= y) == (r.Y >= y)) continue;
+                rand.Add(l.Lerp(r, (y - l.Y) / (r.Y - l.Y)));
+            }
+            if (rand.Count == 0) return null;
+            float x = Mathf.Lerp(rand.Min(p => p.X), rand.Max(p => p.X), anteil);
+            float z = float.NegativeInfinity;
+            for (int i = 0; i + 1 < rand.Count; i += 2)
+            {
+                var l = rand[i];
+                var r = rand[i + 1];
+                if ((l.X - x) * (r.X - x) > 0 || Mathf.Abs(r.X - l.X) < 1e-7f) continue;
+                z = Mathf.Max(z, Mathf.Lerp(l.Z, r.Z, (x - l.X) / (r.X - l.X)));
+            }
+            return float.IsFinite(z) ? new Vector3(x,y,z) : null;
+        }
+
+        for (int lage = 0; lage < 2; lage++)
+        for (int nr = 0; nr < 24; nr++)
+        {
+            float u = (nr + .32f + .36f * lage) / 24;
+            float seite = u * 2 - 1;
+            float wurzel = oben - (.052f - .029f * Mathf.SmoothStep(.36f,.81f,Math.Abs(seite)));
+            float fall = Mathf.Min(wurzel - v.Min(p => p.Y), .24f);
+            fall *= .84f + .11f * Mathf.Sin(nr * 2.4f + lage) - .08f * lage;
+            var normal = new Vector3(seite * .88f, .05f, 1).Normalized();
+            var quer = new Vector3(normal.Z, 0, -normal.X);
+            int start = punkte.Count;
+            for (int j = 0; j <= 8; j++)
+            {
+                float t = j / 8f;
+                var mitte = Schnitt(wurzel - fall * t, u + .007f * Mathf.Sin(nr + 6 * t));
+                if (mitte is not { } m || j > 0 && Mathf.Abs(m.Z - punkte[^1].Z) > .04f) break;
+                m += normal * (.0013f + .0017f * lage + .001f * Mathf.Sin(Mathf.Pi * t));
+                var breite = quer * ((.0058f - .0013f * lage) * (1 - .86f * t * t * t));
+                float ton = (.68f + .32f * t) * (lage == 0 ? .86f : 1);
+                int l = punkte.Count;
+                punkte.Add(m - breite); punkte.Add(m + breite);
+                normalen.Add(normal); normalen.Add(normal);
+                farben.Add(new Color(ton,ton,ton)); farben.Add(new Color(ton,ton,ton));
+                uv.Add(new Vector2(0,t)); uv.Add(new Vector2(1,t));
+                if (l > start) ind.AddRange([l-2,l-1,l,l,l-1,l+1]);
+            }
+        }
+        using var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = punkte.ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = normalen.ToArray();
+        arrays[(int)Mesh.ArrayType.Color] = farben.ToArray();
+        arrays[(int)Mesh.ArrayType.TexUV] = uv.ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = ind.ToArray();
+        var netz = new ArrayMesh();
+        netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return _bartStraehnen[kern] = netz;
+    }
+
+    // Das Zubehör am Arbeitsskelett verschwindet mit ihm. Der zweite Bart hängt
+    // ausschließlich am Kopf der Stufe 20 und wechselt so mit der ganzen Figur.
+    private void NahbartAnlegen(Figur f, Skeleton3D sk, string bart, Color ton)
+    {
+        var halter = new BoneAttachment3D { Name = "Barthalter", BoneName = "Head" };
+        sk.AddChild(halter);
+        var sitz = HaarSitze[f.ProbeArt];
+        var lage = sk.GetBoneGlobalRest(sk.FindBone("Head")).AffineInverse() * sitz.Lage(true);
+        if (f.ProbeArt == 4)
+        {
+            // Die drei Männerbärte liegen im Ruheraum des Arbeitsmodells.
+            // Das Netz ohne dessen Knochenbindung auf den neuen Kopf setzen.
+            var alt = f.Teile.Single(t => t.Name == "Zub_" + bart);
+            var teil = new MeshInstance3D
+            {
+                Name = "Nah_" + bart, Mesh = NahbartNetz(alt.Mesh, bart),
+                // Das Kinn liegt im neuen Kopfraum 36 mm tiefer als am Arbeitskopf.
+                Transform = lage.TranslatedLocal(new Vector3(0, -.036f, .002f)) * sitz.Lage(false).AffineInverse(),
+                MaterialOverride = alt.MaterialOverride, MaterialOverlay = alt.MaterialOverlay,
+                CastShadow = alt.CastShadow,
+            };
+            halter.AddChild(teil);
+            f.Teile.Add(teil);
+            var lagen = new MeshInstance3D
+            {
+                Name = "Bartstraehnen", Transform = teil.Transform,
+                Mesh = BartStraehnen(teil.Mesh), MaterialOverride = Kartenfarbe(ton),
+                CastShadow = teil.CastShadow, MaterialOverlay = teil.MaterialOverlay
+            };
+            halter.AddChild(lagen);
+            f.Teile.Add(lagen);
+            return;
+        }
+
+        var kinn = new Node3D { Name = bart, Transform = lage };
+        halter.AddChild(kinn);
+        var regler = new HaarBartPhysik();
+        kinn.AddChild(regler);
+        var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_band.gdshader") };
+        var linear = ton.SrgbToLinear();
+        stoff.SetShaderParameter("haarfarbe", new Vector4(linear.R, linear.G, linear.B, 1));
+        stoff.SetShaderParameter("fiber_radius", bart == "zwergin_lang" ? .00067f : .00060f);
+        string form = bart == "zwergin_lang" ? "lang" : "flaum";
+        if (!regler.Stadtbart(f.Modell, stoff, bart, $"res://assets/modelle/figuren/baerte/z_w1/{form}_haupt.tfx.gz"))
+            GD.PushError($"Zwerginnenbart {bart} konnte nicht geladen werden.");
+        f.Teile.AddRange(kinn.GetChildren().OfType<MeshInstance3D>());
+    }
+
 
     // Geprüfte Standpose der Stufe 20. Gegenüberliegende Gangphasen mitteln, Arme etwas vom Becken lösen.
     private static Transform3D[] Standpose(Skeleton3D sk, AnimationPlayer spieler, double dauer)

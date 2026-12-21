@@ -32,6 +32,8 @@ public sealed class EditorWahl
     public Hautfarbe? FreieHaut { get; set; }
     public IReadOnlyList<Bartform> Startbaerte { get; }
     public string? Bartwuchs { get; }
+    // Nur eine ausdrücklich gewählte Form ersetzt den gewürfelten Wert.
+    public int? Frisur { get; set; }
     public string Bart { get; set; } = Bartkatalog.KeinBart;
     public Bartfarbe Haarfarbe => new(Werte[Bartkatalog.HaarHelligkeit], Werte[Bartkatalog.HaarRot]);
     public Bartfarbe? EigeneBartfarbe { get; set; }
@@ -41,7 +43,8 @@ public sealed class EditorWahl
     public void BartWieHaar() => EigeneBartfarbe = null;
 
     /// <summary>Reihenfolge der Vorlage, unabhängig von der Reihenfolge der Eingaben.</summary>
-    public IReadOnlyList<Genwert> Gene => _gene.Select(g => new Genwert(g.Kennung, Werte[g.Kennung])).ToList();
+    public IReadOnlyList<Genwert> Gene => _gene.Select(g => new Genwert(g.Kennung, Werte[g.Kennung]))
+        .Concat(Frisur is int wert ? new[] { new Genwert("frisur", wert) } : Array.Empty<Genwert>()).ToList();
 
     public string? Fehler(Volk volk, Geschlecht geschlecht) =>
         Kopfkatalog.Verboten(Erbgutvorlage.Standard, volk, geschlecht, Kopf == 0 ? null : Kopf, Gene, FreieHaut)

@@ -69,7 +69,7 @@
     },
     "m04": {
       "stufe": "Voll",
-      "editor_lod": "lcE/D8Gbnvcu/T30jS/uEk9XnmXh4Zv03/OoELqg79nR9r5bfkYH+/04zFnVqJZzh/7vO9FI/9Rj+VuytekV+yWLWz/gEZOuPy63fOs2fM3Mc73t9mV60NjzthLyu52fOPy1q+Qg9j1e/4X2cr5phrv94u7sHIHZ+/97/TzjStsNk23WsOHyeb2PFuGjIL7r27DuUKBoQM6+vaJlQepF0R7sGG3XVx3vad13vz2NMb3h8+XM/237BrVdekyrTWdyFisGlNkdX++fWGxdWqIH9JA+5ebYmZbeP0Bx59bL+wvq+tGvYe0dm/QP+EzzX15QFbq2pfCulWdkz0rxM0TWY737Dnbz/fl15q3j6T8MH7fHtcbMv0G18d+zhMtlb6OPxe43PK32MkIb/P5OX+otGM+N7e1/dPR7dkinXb+Nfo1X8GJ3T56/XzP0Pcb6RYsV"
+      "editor_lod": "7zrd5aR28dMj4cWIuCe7K1rXyerCIr9TMofszBIve4wpAeYQ1R9LoPm16lf70Qf5b1O2Lhrr4/Ua3Q9gJd/7i6DJL/lyYnz6t8Pyf/1x9/Cz2SeOv9hJh//XC4VIO7UTuu01wE2yp9V+pjL/Ts8myojTj47nJVz8UKH34tVybfv9C46VvcpX/tvGkqflb/q8hOapEGqnTpzGnyJTo4t7wzyfZO/Zq/zmw2Y3et/V9ES/H9LY4D8+V/7V+7stJ9y0H4ncHz8fD01tWWbiv4VDYu/95+++Uuvc1I1P60H+KVrWu9j/vcGq/vmn3wobUTfzhX4Ca9/XP3ebzG+CHLXa3jZR3joUX9LPChH43lpPfJN6ra1mfA6lzpHve/3XyBz5dewgl0eNarkTG9acX25K+/2xf7mexdFu73xI3t87x2s/+yvK6U+9voRX7/cS936r"
     },
     "m05": {
       "stufe": "Keine"
@@ -93,13 +93,13 @@
       "stufe": "Voll",
       "ketten": 2,
       "ab_leitstraehne": 1664,
-      "radius": 0.02
+      "radius": 0.01
     },
     "f02": {
       "stufe": "Voll",
       "ketten": 1,
       "ab_leitstraehne": 1664,
-      "radius": 0.025
+      "radius": 0.014
     },
     "f03": {
       "stufe": "Voll"
@@ -124,6 +124,244 @@
     },
     "f10": {
       "stufe": "Voll"
+    },
+    "zm01": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 1536,
+      "radius": 0.014,
+      "staebe": 1
+    },
+    "zm03": {
+      "stufe": "Keine"
+    },
+    "zm04": {
+      "stufe": "Keine"
+    },
+    "zm05": {
+      "stufe": "Voll"
+    },
+    "zm06": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 1536,
+      "radius": 0.007,
+      "staebe": 4
+    },
+    "zm07": {
+      "stufe": "Keine"
+    },
+    "zm08": {
+      "stufe": "Keine"
+    },
+    "zm09": {
+      "stufe": "Leicht"
+    },
+    "zm10": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 2304,
+      "radius": 0.014,
+      "staebe": 1
+    },
+    "zw01": {
+      "stufe": "Keine"
+    },
+    "zw02": {
+      "stufe": "Keine"
+    },
+    "zw03": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 2304,
+      "radius": 0.01,
+      "staebe": 2
+    },
+    "zw04": {
+      "stufe": "Keine"
+    },
+    "zw05": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 2320,
+      "radius": 0.014,
+      "staebe": 1
+    },
+    "zw06": {
+      "stufe": "Keine"
+    },
+    "zw07": {
+      "stufe": "Voll",
+      "fest_ab": 4816,
+      "fest_bis": 5440
+    },
+    "zw08": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 1536,
+      "radius": 0.014,
+      "staebe": 1
+    },
+    "zw09": {
+      "stufe": "Keine"
+    },
+    "zw10": {
+      "stufe": "Keine"
+    },
+    "em01": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 2688,
+      "radius": 0.014,
+      "staebe": 1
+    },
+    "em02": {
+      "stufe": "Voll"
+    },
+    "em03": {
+      "stufe": "Voll",
+      "fest_ab": 3536,
+      "fest_bis": 4160
+    },
+    "em04": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 1451,
+      "radius": 0.014,
+      "staebe": 1
+    },
+    "em05": {
+      "stufe": "Voll"
+    },
+    "em06": {
+      "stufe": "Voll",
+      "fest_ab": 3536,
+      "fest_bis": 4160
+    },
+    "em07": {
+      "stufe": "Voll",
+      "fest_ab": 3494,
+      "fest_bis": 4224
+    },
+    "em08": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 1067,
+      "radius": 0.01,
+      "staebe": 2
+    },
+    "em09": {
+      "stufe": "Voll"
+    },
+    "em10": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 1600,
+      "radius": 0.01,
+      "staebe": 2
+    },
+    "ew01": {
+      "stufe": "Voll"
+    },
+    "ew02": {
+      "stufe": "Voll",
+      "fest_ab": 3600,
+      "fest_bis": 4224
+    },
+    "ew03": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 1664,
+      "radius": 0.01,
+      "staebe": 2
+    },
+    "ew04": {
+      "stufe": "Voll"
+    },
+    "ew05": {
+      "stufe": "Voll",
+      "fest_ab": 3792,
+      "fest_bis": 4416
+    },
+    "ew06": {
+      "stufe": "Voll"
+    },
+    "ew07": {
+      "stufe": "Keine"
+    },
+    "ew08": {
+      "stufe": "Voll",
+      "fest_ab": 3558,
+      "fest_bis": 4288
+    },
+    "ew09": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 1600,
+      "radius": 0.01,
+      "staebe": 2
+    },
+    "ew10": {
+      "stufe": "Voll"
+    },
+    "hm01": {
+      "stufe": "Leicht"
+    },
+    "hm02": {
+      "stufe": "Voll"
+    },
+    "hm03": {
+      "stufe": "Leicht"
+    },
+    "hm04": {
+      "stufe": "Leicht"
+    },
+    "hm05": {
+      "stufe": "Keine"
+    },
+    "hm06": {
+      "stufe": "Leicht"
+    },
+    "hm07": {
+      "stufe": "Leicht"
+    },
+    "hm08": {
+      "stufe": "Leicht"
+    },
+    "hm09": {
+      "stufe": "Leicht",
+      "fest_ab": 2726,
+      "fest_bis": 3456
+    },
+    "hm10": {
+      "stufe": "Leicht",
+      "fest_ab": 2726,
+      "fest_bis": 3456
+    },
+    "hw01": {
+      "stufe": "Leicht"
+    },
+    "hw02": {
+      "stufe": "Keine"
+    },
+    "hw03": {
+      "stufe": "Keine",
+      "fest_ab": 2832,
+      "fest_bis": 3456
+    },
+    "hw04": {
+      "stufe": "Voll",
+      "ab_leitstraehne": 2688,
+      "radius": 0.01,
+      "staebe": 2
+    },
+    "hw05": {
+      "stufe": "Keine"
+    },
+    "hw06": {
+      "stufe": "Leicht"
+    },
+    "hw07": {
+      "stufe": "Keine"
+    },
+    "hw08": {
+      "stufe": "Keine"
+    },
+    "hw09": {
+      "stufe": "Leicht",
+      "fest_ab": 2832,
+      "fest_bis": 3456
+    },
+    "hw10": {
+      "stufe": "Keine"
     }
   }
 }

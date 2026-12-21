@@ -48,6 +48,7 @@ internal static class KleiderNetz
             uniform bool gebacken;
             uniform bool lang;
             instance uniform vec4 zeile;
+            instance uniform bool kopf_frei;
             varying vec2 schnitt;
             void vertex() {
                 schnitt = UV2;
@@ -71,6 +72,8 @@ internal static class KleiderNetz
                     }
                     NORMAL = normalize(n*2.-1.);
                 }
+                // Eine gemeinsame VAT für beide Varianten (Frisuren FR-5): bei freiem Kopf die Dreiecke von Gugel oder Leinenhaube auf einen Punkt legen.
+                if (zone==4 && kopf_frei) VERTEX = vec3(0.);
             }
             float streifen(float x, float mitte, float breite) {
                 return 1.-smoothstep(breite,breite+max(.001,fwidth(x)),abs(x-mitte));

@@ -8,6 +8,10 @@ namespace Reichsgilde;
 internal sealed class KleiderVat
 {
     internal readonly Vector3[][] Grund;
+    // Bewegung aus dem Binderaum für die separaten Haarkarten, einschließlich Stand (Frisuren FR-5).
+    private readonly Transform3D[] _kopfPosen;
+    private readonly Transform3D _kopfInvers;
+    private readonly int _kopf;
     private readonly ArrayMesh _netz = new();
     private readonly List<Flaeche> _flaechen = new();
     private readonly ShaderMaterial _stoff;
@@ -168,6 +172,9 @@ internal sealed class KleiderVat
     internal KleiderVat(MeshInstance3D[] teile, Skeleton3D sk, FigurenLod.Gewandsatz satz, Vector3[][] grund)
     {
         Grund = grund;
+        _kopf = sk.FindBone("Head");
+        _kopfInvers = sk.GetBoneGlobalRest(_kopf).AffineInverse();
+        _kopfPosen = new Transform3D[grund.Length + 1];
         var punkte = new List<Vector3>();
         var normalen = new List<Vector3>();
         var uv = new List<Vector2>();
@@ -258,6 +265,7 @@ internal sealed class KleiderVat
 
     internal void Backen(int bild, Skeleton3D sk)
     {
+        _kopfPosen[bild] = sk.GetBoneGlobalPose(_kopf) * _kopfInvers;
         foreach (var f in _flaechen) f.Backen(bild * _schritt, sk, _lage, _richtung);
     }
 
@@ -278,11 +286,14 @@ internal sealed class KleiderVat
         fern.SetInstanceShaderParameter("wahl",auswahl);
         return fern;
     }
-    internal void Zeigen(MeshInstance3D fern, double phase, float ganganteil)
+    /// <summary>Zeigt die Fassung in diesem Bild und gibt die Kopfpose (Binderaum) dazu zurück, damit die Haarkarten mitgehen.</summary>
+    internal Transform3D Zeigen(MeshInstance3D fern, double phase, float ganganteil)
     {
         float bild=(float)(phase*Grund.Length)%Grund.Length;
         var zeile = new Vector4((int)bild, ((int)bild+1)%Grund.Length, bild-(int)bild, ganganteil);
         fern.SetInstanceShaderParameter("zeile",zeile);
         fern.Visible=true;
+        var gehen = _kopfPosen[(int)zeile.X].InterpolateWith(_kopfPosen[(int)zeile.Y], zeile.Z);
+        return _kopfPosen[Grund.Length].InterpolateWith(gehen, Math.Clamp(ganganteil, 0f, 1f));
     }
 }
