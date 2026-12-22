@@ -29,6 +29,8 @@ public partial class Stadtansicht
     {
         public Node3D? Modell { get; set; }
         public Rohbau? Bau { get; set; }
+        /// <summary>Für diesen Neubau fehlt das Modell: Statt des Rohbaus stehen die vier alten Baustufen, sie wachsen über <see cref="Stand"/> mit.</summary>
+        public bool Ersatz { get; set; }
         /// <summary>Was zuletzt gebaut wurde – nur bei Änderung neu bauen.</summary>
         public string Stand { get; set; } = "";
     }
@@ -50,7 +52,7 @@ public partial class Stadtansicht
     private void GrundstueckeAktualisieren()
     {
         if (_simulation?.Wirtschaft is not { } w || !w.Bauen.IstAktiv) return;
-        S2ProbeBild();
+        S2ProbeSetzen();
         UmbautenAktualisieren();
         var minute = _simulation.Zeit.VergangeneMinuten;
         var vorhanden = new HashSet<int>();
@@ -73,7 +75,7 @@ public partial class Stadtansicht
             if (bild.Stand == stand)
             {
                 if (bild.Bau is { } bau && g.FertigAb is { } ende)
-                    bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), StaubDaemmerung, w.IstArbeitszeit(_simulation!.Zeit));
+                    BaustelleSetzen(bau, BauHoehe.Anteil(minute, ende, BauDauer(g, w)), w.IstArbeitszeit(_simulation!.Zeit));
                 continue;
             }
             if (bild.Bau is { } alt) RohbauFreigeben(alt);
@@ -103,7 +105,8 @@ public partial class Stadtansicht
         var bau = g.Arbeit is null && k is { } b && b.WohnhausFertigAb is { } f && f > minute;
         // Brand: erst brennt es (Flammen, dann Schwelen; Stadtansicht.Feuer.cs), danach steht bis zur Instandsetzung das Gerüst
         var brand = g.Arbeit is null && k is { } b2 && WohnhausBrandStart(b2, w, minute) is { } start ? (BrandLaeuft(WohnhausKennung(b2), start, minute) ? "brennt" : "instand") : "-";
-        var stufe = g.Arbeit == Bauarbeit.Neubau && S2Aktiv ? -1 : g.Arbeit is not null ? BaustufeVon(g, w, minute) : -1;
+        var ersatz = _grundstuecksbilder.TryGetValue(g.Nummer, out var bild) && bild.Ersatz;
+        var stufe = g.Arbeit == Bauarbeit.Neubau && S2Aktiv && !ersatz ? -1 : g.Arbeit is not null ? BaustufeVon(g, w, minute) : -1;
         return $"{g.Art}|{g.Zustand}|{g.Arbeit}|{g.Stufe}|{k?.Inhaber}|{k?.IstBankrott}|{k?.IstErloschen}|{bau}|{brand}|{stufe}|{g.Betriebsart}";
     }
 
@@ -250,12 +253,13 @@ public partial class Stadtansicht
                 : Hauslage.Wohnhaus(datei, breite, tiefe, front - ModellFront(Katalog!.Wohnhaus(g.Stufe)!));
             if (RohbauErstellen(wurzel, datei, ModellImPlatz(lage), g.Nummer) is { } bau)
             {
-                _grundstuecksbilder[g.Nummer].Bau = bau;
+                (_grundstuecksbilder[g.Nummer].Bau, _grundstuecksbilder[g.Nummer].Ersatz) = (bau, false);
                 bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), StaubDaemmerung, w.IstArbeitszeit(_simulation!.Zeit));
                 Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
                 Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
                 return wurzel;
             }
+            _grundstuecksbilder[g.Nummer].Ersatz = true;
         }
         AlterRohbau(wurzel, breite, tiefe, hb, ht, hh, wand, mitteZ, front, abriss, stufe);
         Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);

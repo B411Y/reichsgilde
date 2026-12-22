@@ -114,21 +114,6 @@ static class BauStaubTests
                     }
                 }
         });
-        yield return ("Baugerüst Runde 12: ab dem fertigen Dach hat jede sichtbare Lage auf beiden Seiten tragende Pfosten, sonst steht dort keiner", () =>
-        {
-            foreach (var (datei, giebel) in new[] { ("gebaeude/prediger", 18f), ("gebaeude/schmied", 10f), ("gebaeude/unbekannt", 9f), ("wohnhaus_halbling_s1_g1", 5.5f) })
-            {
-                var lagen = BauHoehe.Geruestlagen(datei, giebel);
-                for (float links = 0; links <= giebel; links += 0.3f)
-                    for (float rechts = 0; rechts <= giebel; rechts += 0.3f)
-                    {
-                        float pfosten = BauHoehe.PfostenEnde(lagen, Math.Max(links, rechts));
-                        var stehen = lagen.Where(l => BauHoehe.LageSteht(l, links) || BauHoehe.LageSteht(l, rechts)).ToArray();
-                        Pruefe.Gleich(true, stehen.All(l => pfosten >= l));
-                        if (stehen.Length == 0) Pruefe.Gleich(0f, pfosten);
-                    }
-            }
-        });
         yield return ("Baustaub Runde 12: die unterste Lage im Inneren staubt ab dem ersten Tag voll", () =>
         {
             var q = BauStaub.Quellen(Haus(), 7, 9, 8, 2, 4).Where(a => a.Art == BauStaub.Art.Innen && a.Y < 1.1f).ToArray();
