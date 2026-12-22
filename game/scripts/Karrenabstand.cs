@@ -13,7 +13,7 @@ internal static class Karrenabstand
     internal static V UmlandReihe(V modellX, float ankerX) => V.Normalize(modellX) * (ankerX <= 0 ? 4 : -4);
 
     /// <summary>Luft (Meter) zwischen zwei Gespannen in der Reihe und beim Folgen (KW-14: 1,5 statt 0,8, in Kurven schwenken die Kästen aus).</summary>
-    private const float KarrenLuft = 1.5f;
+    internal const float KarrenLuft = 1.5f;
 
     /// <summary>
     /// Länge des Gespanns vor und hinter dem Ursprung des Karrens (Meter, Fahrtrichtung vorn), gemessen aus den Modellen (Karren und Zugtier an den Ankern,

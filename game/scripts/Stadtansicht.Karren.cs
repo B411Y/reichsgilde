@@ -43,7 +43,7 @@ public partial class Stadtansicht
         /// <summary>Die Schleppkurve (Gespannlauf.cs): Zugtier am Weg, Wagen hängt nach. Null ohne Modell.</summary>
         public Gespannlauf? Lauf { get; init; }
         /// <summary>KW-14: Deckkraft (0 verborgen, 1 ganz zu sehen) beim Aus- und Einblenden am Ziel bzw. Start (<see cref="Karrenblende"/>) und der zuletzt gesetzte Wert.</summary>
-        public float Deckkraft { get; set; }
+        public float Deckkraft { get => Fahrt.Deckkraft; set => Fahrt = Fahrt with { Deckkraft = value }; }
         public float DeckkraftGesetzt { get; set; } = -1f;
         /// <summary>Zeigen die Netze gerade die Kopien mit Raster (<see cref="KarrenDeckkraftSetzen"/>)?</summary>
         public bool Gerastert { get; set; }
@@ -76,11 +76,15 @@ public partial class Stadtansicht
         /// <summary>Die sichtbare Fahrt mit fester Geschwindigkeit (Stadtansicht.Karren.cs, <see cref="Karrenzug"/>) und die Profile, mit denen sie zuletzt gerechnet wurde.</summary>
         public Karrenzug Zug { get; } = new();
         /// <summary>Wo der Karren auf dem Weg gezeigt wird (Meter vom Hof), ob er auf dem Weg ist (nicht am Hof), ob er dem Markt zu fährt, auf welchem Weg und sein letztes Tempo (Meter je Sekunde): die Folgeregel (<see cref="KarrenFolgen"/>) liest das von den Karren desselben Betriebs.</summary>
-        public float Meter { get; set; }
+        public Bildfahrt Fahrt { get; set; }
+        public float Meter => Fahrt.Meter;
+        public bool ZumMarkt => Fahrt.ZumMarkt;
+        /// <summary>Ladung (Sorten), die der Kern zuletzt auf der Hin- bzw. Heimfahrt zeigte (<see cref="Karrenblende.Ladung"/>).</summary>
+        public int SortenHin { get; set; }
+        public int SortenHeim { get; set; }
         /// <summary>Gezeigter Bereich der laufenden Fahrt (<see cref="Karrenblende.Bereich"/>); leer, wenn die Fahrt ganz verborgen bleibt.</summary>
         public (float Von, float Bis) Bereich { get; set; }
         public bool AufWeg { get; set; }
-        public bool ZumMarkt { get; set; }
         public Vector3[]? WegRef { get; set; }
         public float Tempo { get; set; } = 1f;
         public (Fahrprofil Hin, Fahrprofil Zurueck)? ZugProfile { get; set; }
@@ -242,6 +246,25 @@ public partial class Stadtansicht
     /// </summary>
     private static float KarrenHaltAmMarkt(MarktplatzAnsicht platz) => platz.Halb + (float)Reichsgilde.Core.Bauen.Karrenweg.HaltVorPflaster;
 
+    /// <summary>Ein anderer Wagen des Betriebs für <see cref="Karrenblende.Fahren"/>; null, wenn er nicht auf diesem Weg fährt (Sonderfahrt, anderes Ziel).</summary>
+    private Nachbar? KarrenNachbar(Karren k, BetriebsAnsicht ansicht, Vector3[] weg, float laenge, bool neu, int fahrzeit, double jetztGenau)
+    {
+        var (kernHin, kernHeim) = (k.Zustand == KarrenZustand.ZumMarkt, k.Zustand == KarrenZustand.ZumBetrieb);
+        if (!_karren.TryGetValue(k, out var a) || a.WegRef is null && !a.Sonder)
+        {
+            // Noch nie gezeigt: nur beim ersten Setzen wichtig (sie stehen im Kern oft an derselben Stelle, Karrenblende.Aufstellen)
+            if (!neu || !ReferenceEquals(KarrenWeg(ansicht, ZumHafen(k, ansicht)), weg)) return null;
+            var (hin, zurueck) = ZugProfileVon(ansicht.Betrieb, k, ansicht, ZumHafen(k, ansicht));
+            return new(k.Typ, Karrenphase.Hof, 0f, 0f, default, null, kernHin, kernHeim, (float)KernAnteil(k, hin, zurueck, fahrzeit, jetztGenau) * laenge, false);
+        }
+        if (!ReferenceEquals(a.WegRef, weg)) return null;
+        var linie = a.Deckkraft > 0f && a.Lauf is { } l
+            ? Karrenblende.Linie(k.Typ, new((float)l.HintenX, (float)l.HintenZ), new((float)l.WagenX, (float)l.WagenZ), new((float)l.VorneX, (float)l.VorneZ),
+                new((float)l.ZugX, (float)l.ZugZ), new((float)l.DeichselX, (float)l.DeichselZ), (float)l.Deichsel)
+            : null;
+        return new(k.Typ, a.Fahrt.Phase, a.Meter, a.Deckkraft, a.Bereich, linie, kernHin, kernHeim, 0f, true);
+    }
+
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vector3[], Vector3[]> _karrenWege = new();
 
     /// <summary>
@@ -398,9 +421,7 @@ public partial class Stadtansicht
         if (KarrenKlangTest) gezeigt.KlangProbeWeg = weg; // nur mit --karrenklangtest=1 (Stadtansicht.KarrenKlang.cs)
         var laenge = WegLaenge(weg);
         // Mehrere Karren eines Betriebs fahren hintereinander (Folgeregel) und nacheinander bis an denselben Halt: jeder mit dem Kopf am Ende des Weges (KW-16)
-        var typen = ansicht.Betrieb.Karren.Select(k => k.Typ).ToList();
-        var halte = Karrenblende.Halte(laenge, typen);
-        var haltM = halte[nummer];
+        var haltM = Karrenblende.Halt(karren.Typ, laenge);
         // Der Karren fährt im Tempo seiner Art (Nutzer, 31.10.2026: Hand 1,0, Pferdekarren 0,8, Großer Pferdekarren 1,3 m/s bei Tempo 1) – nie gestreckt: Der Kern
         // rechnet seine Fahrzeit seit Datenversion 65 nach Weglänge mit demselben Tempo und auf demselben Weg. Wer früher da ist, wartet am Markt, bis der Kern
         // verkauft; wer später kommt, kehrt dort gleich um (Karrenzug). Wo keiner hinsieht, gilt der Kern (Abgleichen).
@@ -420,94 +441,65 @@ public partial class Stadtansicht
         // Nachts aufgeschobene Fahrt ins Umland: Der Kern hält den Karren bis zur Toröffnung in der Stadt, das Bild auch (sonst liefe er ohne Fahrt voraus)
         var torWartet = karren.Zustand == KarrenZustand.ZumBetrieb && karren.WartetAmTor(sim.Zeit);
         var imBild = KarrenImBild(knoten.GlobalPosition);
+        var abgeglichen = neu;
         if (neu) zug.Abgleichen(karren.Zustand, kernAnteil, hin, zurueck, torWartet);
         else
         {
             zug.Weiter(sim.Takt.IstPausiert || steht ? 0 : delta * sim.Takt.TicksProSekunde, karren.Zustand, hin, zurueck, torWartet);
             // Sieht keiner hin (der Karren und der Ort, an dem der Kern ihn hätte, liegen außerhalb des Bildes), gilt der Kern
             if (!imBild && !KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Min((float)kernAnteil, haltM / Math.Max(laenge, 0.01f)))))))
+            {
                 zug.Abgleichen(karren.Zustand, kernAnteil, hin, zurueck, torWartet);
+                abgeglichen = true;
+            }
         }
         var tempo = sim.Takt.IstPausiert || steht ? 0f : (float)(zug.MeterJeMinute(hin, zurueck) * sim.Takt.TicksProSekunde);
         if (tempo > 0.01f) gezeigt.Tempo = tempo;
 
-        // KW-14 (Nutzer, 22.12.2026): Der Wagen fährt nur vorwärts. Am Ziel (Halt bzw. Hof) blendet er aus, am Start blendet er in Fahrtrichtung ein. Solange er
-        // zu sehen ist, fährt er in der gezeigten Richtung zu Ende, auch wenn der Kern schon weiter ist (er kehrt nie im Bild um); erst ausgeblendet gilt die neue Richtung.
-        var richtung = zug.ZumMarkt;
-        var wunsch = zug.Etappe == Etappe.Hof ? 0f : Math.Min((float)zug.Weg(hin, zurueck) * laenge, haltM);
-        if (halt is { } schranke && zug.Etappe != Etappe.Hof) wunsch = zug.ZumMarkt ? Math.Min(wunsch, schranke) : Math.Max(wunsch, schranke);
-        if (!neu && gezeigt.Deckkraft > 0f && gezeigt.WegRef == weg && gezeigt.ZumMarkt != richtung)
-        {
-            richtung = gezeigt.ZumMarkt;
-            wunsch = richtung ? haltM : 0f;
-        }
-        // Folgeregel: nur hinter Wagen desselben Betriebs in derselben Richtung auf demselben Weg; wer schon heimgekommen ist, zählt nicht mehr.
-        // Bei gleicher Stelle (alle noch am Start) zählt die Nummer, so blenden sie nacheinander ein (Karrenblende.Vorne).
-        var vorleute = new List<Karrenblende.Vordermann>();
-        var heimWartet = false;
-        for (var i = 0; i < typen.Count; i++)
-        {
-            // Heim: Der vor ihm kommt im Bild erst noch an, obwohl der Kern ihn schon heimschickt; erst er, dann dieser (Karrenblende.WartetAufAnkunft)
-            if (!richtung && _karren.TryGetValue(ansicht.Betrieb.Karren[i], out var vor) && ReferenceEquals(vor.WegRef, weg)
-                && Karrenblende.WartetAufAnkunft(nummer, i, vor.ZumMarkt, ansicht.Betrieb.Karren[i].Zustand == KarrenZustand.ZumBetrieb)) heimWartet = true;
-            // Hin zählt auch, wen der Kern schon losgeschickt hat (er wird erst nach diesem Wagen gerechnet, Karrenblende.ImZug): so fährt die höchste Nummer zuerst
-            var losgefahren = richtung && ansicht.Betrieb.Karren[i].Zustand == KarrenZustand.ZumMarkt;
-            if (i == nummer || !_karren.TryGetValue(ansicht.Betrieb.Karren[i], out var a) || !Karrenblende.ImZug(a.AufWeg, losgefahren) || !ReferenceEquals(a.WegRef, weg)
-                || a.ZumMarkt != richtung) continue;
-            if (Karrenblende.Angekommen(typen[i], a.Meter, halte[i], a.Deckkraft, richtung)) continue;
-            if (!Karrenblende.Vorne(nummer, gezeigt.Meter - (richtung ? 0f : haltM), i, a.Meter - (richtung ? 0f : halte[i]), richtung)) continue;
-            vorleute.Add(a.Deckkraft > 0f && a.Lauf is { } la
-                ? new(typen[i], a.Meter, Karrenblende.Linie(typen[i], new((float)la.HintenX, (float)la.HintenZ), new((float)la.WagenX, (float)la.WagenZ),
-                    new((float)la.VorneX, (float)la.VorneZ), new((float)la.ZugX, (float)la.ZugZ), new((float)la.DeichselX, (float)la.DeichselZ), (float)la.Deichsel))
-                : new(typen[i], a.Meter));
-            // Abfahrt vom Halt: erst wenn der Vordermann ganz eingeblendet ist (nacheinander, mit Abstand) – nur wenn er noch einblendet; bleibt seine Fahrt
-            // verborgen (kurzes Stück vor einer Hofecke) oder hat er sein Stück schon hinter sich, wartet keiner auf ihn
-            if (!richtung && a.Deckkraft < 1f && Karrenblende.Blendet(a.Deckkraft, a.Meter, a.Bereich)) heimWartet = true;
-        }
-        var vorherM = gezeigt.Meter;
-        var stelleM = Math.Clamp(Karrenblende.Folgen(KarrenWeg2D(weg), laenge, wunsch, richtung, karren.Typ, gezeigt.Lauf is { } eigen ? (float)eigen.Deichsel : 0f,
-            ansicht.KarrenReihe is null ? KarrenSpur : 0f, vorleute), 0f, richtung ? laenge : haltM); // heim warten alle am Halt, nicht dahinter
-        var amStart = !richtung && vorherM >= haltM - 0.02f;
-        if (heimWartet && amStart && !neu) stelleM = haltM;
-        var richtungNeu = gezeigt.ZumMarkt != richtung || !ReferenceEquals(gezeigt.WegRef, weg);
-        // Unbeobachtet (weder er noch sein Ziel im Bild): gleich dort. Ausgeblendet: beginnt er seine Fahrt, dann an deren Anfang (Karrenblende.Verborgen). Zu sehen:
-        // höchstens im Tempo der Fahrt, auch wenn der Kern weit voraus ist (er wartete auf den Vordermann); ein Wagen im Bild springt nie. Nur vorwärts: hält die Folgeregel ihn zurück, bleibt er stehen, statt zurückzusetzen.
+        // KW-14, KW-16 (Nutzer, 22.12.2026): Der Wagen fährt nur vorwärts, blendet am Start ein und am Ziel (Halt bzw. Hof) aus, einer nach dem anderen. Wer wann
+        // wohin fährt, entscheidet Karrenblende.Fahren – dieselbe Funktion prüfen die Tests (KarrenblendeReihenfolgeTests, KarrenFahrtTests).
+        var zugMeter = zug.Etappe == Etappe.Hof ? 0f : (float)zug.Weg(hin, zurueck) * laenge;
+        if (halt is { } schranke && zug.Etappe != Etappe.Hof) zugMeter = zug.ZumMarkt ? Math.Min(zugMeter, schranke) : Math.Max(zugMeter, schranke);
+        var reihe = new Nachbar?[ansicht.Betrieb.Karren.Count];
+        for (var i = 0; i < reihe.Length; i++)
+            if (i != nummer) reihe[i] = KarrenNachbar(ansicht.Betrieb.Karren[i], ansicht, weg, laenge, neu, fahrzeit, jetztGenau);
+        var deichsel = gezeigt.Lauf is { } eigen ? (float)eigen.Deichsel : 0f;
+        var spur = ansicht.KarrenReihe is null ? KarrenSpur : 0f;
         var schrittM = sim.Takt.IstPausiert ? 0f : (float)delta * Math.Max(gezeigt.Tempo, 1f);
-        var bereich = KarrenBereich(weg, laenge, karren.Typ, richtung, haltM, gezeigt.Lauf is { } lb ? (float)lb.Deichsel : 0f);
-        var unbeobachtet = !imBild && !KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(stelleM / Math.Max(laenge, 0.01f), 0f, 1f)))));
-        gezeigt.Meter = neu || unbeobachtet ? stelleM
-            : gezeigt.Deckkraft <= 0f ? Karrenblende.Verborgen(vorherM, stelleM, schrittM, richtung, bereich, richtungNeu)
-            : richtungNeu ? stelleM : Karrenblende.Vorwaerts(vorherM, stelleM, schrittM, richtung);
+        var fahrbild = new Fahrbild(KarrenWeg2D(weg), laenge, spur, deichsel, KarrenBereich(weg, laenge, karren.Typ, true, haltM, deichsel),
+            KarrenBereich(weg, laenge, karren.Typ, false, haltM, deichsel), schrittM, Math.Max(gezeigt.Tempo, 1f), (float)delta, sim.Takt.IstPausiert);
+        var vorher = gezeigt.Fahrt;
+        // Ein anderer Weg (neues Ziel, Straße umgebaut): die laufende Fahrt geht an derselben Stelle auf dem neuen Weg weiter, das Gespann wird neu aufgestellt
+        var wegNeu = !ReferenceEquals(gezeigt.WegRef, weg);
+        var schritt = Karrenblende.Fahren(vorher, zug, zugMeter, karren.Typ, nummer, reihe, fahrbild, neu, abgeglichen, imBild,
+            m => KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(m / Math.Max(laenge, 0.01f), 0f, 1f))))));
+        var bereich = schritt.Bereich;
+        gezeigt.Fahrt = schritt.Fahrt;
         gezeigt.Bereich = bereich;
-        var soll = laenge > 0.01f && weg.Length > 1 && Karrenblende.Soll(gezeigt.Meter, bereich);
-        // Wartete er außerhalb des Bildes und steht jetzt mit einem Sprung darin, blendet er ein (Karrenblende.Bildschritt); gemessen an der neuen Stelle
-        var jetztImBild = imBild || soll && KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(gezeigt.Meter / laenge, 0f, 1f)))));
-        var sprung = richtungNeu ? float.MaxValue : Math.Abs(gezeigt.Meter - vorherM) - schrittM;
-        var warVerborgen = gezeigt.Deckkraft <= 0f || !imBild && jetztImBild && sprung > Karrenblende.SprungAb;
-        gezeigt.Deckkraft = Karrenblende.Bildschritt(gezeigt.Deckkraft, soll, (float)delta, neu, imBild, jetztImBild, sprung);
         gezeigt.AufWeg = zug.Etappe != Etappe.Hof || gezeigt.Deckkraft > 0f;
-        gezeigt.ZumMarkt = richtung;
         gezeigt.WegRef = weg;
         KarrenDeckkraftSetzen(gezeigt);
 
         // Gezeigt wird die Stelle im Bereich zwischen Hof und Halt (am Hof das Heck am Anker, heim der Kopf am Anker); Zugpunkt und Kurs wie in der Fahrprobe (Karrenblende.Zugpunkt)
         var zeigen = Math.Clamp(gezeigt.Meter, bereich.Von, Math.Max(bereich.Von, bereich.Bis));
-        var gefahren = zeigen - Math.Clamp(vorherM, bereich.Von, Math.Max(bereich.Von, bereich.Bis));
-        gezeigt.Geschwindigkeit = gezeigt.Deckkraft > 0f && soll && delta > 0 && !sim.Takt.IstPausiert && !warVerborgen && !richtungNeu
+        var gefahren = zeigen - Math.Clamp(vorher.Meter, bereich.Von, Math.Max(bereich.Von, bereich.Bis));
+        gezeigt.Geschwindigkeit = gezeigt.Deckkraft > 0f && schritt.Soll && delta > 0 && !sim.Takt.IstPausiert && !schritt.Anfang && !wegNeu
             ? Math.Min(Math.Abs(gefahren) / (float)delta, KarrenMaxTempo) : 0f;
         if (weg.Length > 1)
         {
-            var (zugpunkt, kurs) = Karrenblende.Zugpunkt(KarrenWeg2D(weg), laenge, zeigen, richtung, gezeigt.Lauf is { } lauf0 ? (float)lauf0.Deichsel : 0f,
-                ansicht.KarrenReihe is null ? KarrenSpur : 0f);
+            var (zugpunkt, kurs) = Karrenblende.Zugpunkt(fahrbild.Weg, laenge, zeigen, gezeigt.ZumMarkt, deichsel, spur);
             var ziel = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
-            KarrenPoseSetzen(gezeigt, ziel, ziel + new Vector3(kurs.X, 0, kurs.Y), neu || warVerborgen || richtungNeu, imBild, delta);
+            KarrenPoseSetzen(gezeigt, ziel, ziel + new Vector3(kurs.X, 0, kurs.Y), schritt.Anfang || wegNeu, imBild, delta);
         }
         var amHalt = zug.Etappe == Etappe.Hin && gezeigt.Meter >= haltM - 0.01f;
         KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
         // Überfallbild (Raubbild.cs): stadtauswärts geraubte Ladung bleibt bis zur Überfallstelle draußen im Umland zu sehen
-        // Hängt das Bild dem Kern nach (er hat schon ab- oder umgeladen, der Wagen kommt im Bild erst an oder blendet aus), bleibt die Ladung bis zum Ende der Blende
-        var kernSorten = !neu && Karrenblende.KernWeiter(gezeigt.Deckkraft, richtung, karren.Zustand == KarrenZustand.ZumMarkt, karren.Zustand == KarrenZustand.ZumBetrieb)
-            ? Math.Max(gezeigt.GezeigteLadung, 0) : Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
+        // Hängt das Bild dem Kern nach (er hat schon ab- oder umgeladen), zeigt der Wagen die Ladung seiner Fahrt (Karrenblende.Ladung)
+        var (kernHin, kernHeim) = (karren.Zustand == KarrenZustand.ZumMarkt, karren.Zustand == KarrenZustand.ZumBetrieb);
+        var sorten = Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
+        if (kernHin || neu) gezeigt.SortenHin = sorten;
+        if (kernHeim || neu) gezeigt.SortenHeim = sorten;
+        var kernSorten = Karrenblende.Ladung(gezeigt.Fahrt.Phase, kernHin, kernHeim, sorten, neu ? 0f : vorher.Deckkraft, gezeigt.GezeigteLadung, gezeigt.SortenHin, gezeigt.SortenHeim);
         // Ab Datenversion 110 würfelt der Kern selbst erst an der Überfallstelle (logistik.ueberfall.draussen): dann zeigt das Bild einfach den Kern.
         // Das Festhalten gilt nur noch für ältere Spielstände, in denen der Wurf bei der Abfahrt fällt.
         var stadtauswaerts = karren.Zustand == KarrenZustand.ZumBetrieb && !ansicht.Betrieb.InDerStadt && _wirtschaft?.Daten.Logistik.Ueberfall.Draussen != true;

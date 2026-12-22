@@ -181,51 +181,34 @@ static class KarrenFahrtTests
         var laenge = weg.Zip(weg.Skip(1), Vector2.Distance).Sum();
         var typen = Enumerable.Repeat(typ, anzahl).ToArray();
         var laeufe = typen.Select(Lauf).ToArray();
-        var halte = Karrenblende.Halte(laenge, typen);
-        var meter = new float[anzahl];
-        var deck = new float[anzahl];
         const float dt = 1f / 60;
         var v = Tempo(typ);
+        var gesehen = new bool[anzahl];
+        // Alle zugleich hin; sind alle am Halt, alle zugleich heim. Wer wann wohin fährt, entscheidet Karrenblende.Fahren wie im Spiel
+        var spiel = new Reichsgilde.Core.Tests.Karrenspiel(typen, laenge, 1f, weg, spur) { Linie = j => gesehen[j] ? Mittellinie(laeufe[j], typ) : null };
+        var halte = typen.Select(t => Karrenblende.Halt(t, laenge)).ToArray();
+        for (int i = 0; i < anzahl; i++) spiel.Schritt(i, dt); // alle am Hof
         foreach (var hin in new[] { true, false })
         {
-            var wunsch = hin ? 0f : laenge;
-            if (!hin) for (int i = 0; i < anzahl; i++) meter[i] = halte[i];
-            var gesehen = new bool[anzahl];
-            var bereiche = Enumerable.Range(0, anzahl).Select(j => Karrenblende.Bereich(weg, laenge, typ, hin, halte[j], (float)laeufe[j].Deichsel)).ToArray();
+            Array.Clear(gesehen);
+            for (int i = 0; i < anzahl; i++) spiel.KernSetzen(i, hin ? Reichsgilde.Core.Wirtschaft.KarrenZustand.ZumMarkt : Reichsgilde.Core.Wirtschaft.KarrenZustand.ZumBetrieb);
             for (int bild = 0; bild < 200000; bild++)
             {
-                wunsch = hin ? Math.Min(laenge, wunsch + v * dt) : Math.Max(0, wunsch - v * dt);
                 for (int i = 0; i < anzahl; i++)
                 {
-                    var vorleute = new List<Karrenblende.Vordermann>();
-                    var heimWartet = false;
-                    for (int j = 0; j < anzahl; j++)
-                    {
-                        if (j == i || Karrenblende.Angekommen(typen[j], meter[j], halte[j], deck[j], hin) || !Karrenblende.Vorne(i, meter[i], j, meter[j], hin)) continue;
-                        var lj = laeufe[j];
-                        vorleute.Add(deck[j] > 0 && gesehen[j]
-                            ? new(typen[j], meter[j], Karrenblende.Linie(typ, new((float)lj.HintenX, (float)lj.HintenZ), new((float)lj.WagenX, (float)lj.WagenZ),
-                                new((float)lj.VorneX, (float)lj.VorneZ), new((float)lj.ZugX, (float)lj.ZugZ), new((float)lj.DeichselX, (float)lj.DeichselZ), (float)lj.Deichsel))
-                            : new(typen[j], meter[j]));
-                        if (!hin && deck[j] < 1f && Karrenblende.Blendet(deck[j], meter[j], bereiche[j])) heimWartet = true;
-                    }
-                    var stelle = Math.Clamp(Karrenblende.Folgen(weg, laenge, Math.Min(wunsch, halte[i]), hin, typ, (float)laeufe[i].Deichsel, spur, vorleute), 0f, hin ? laenge : halte[i]);
-                    if (!hin && heimWartet && meter[i] >= halte[i] - 0.02f) stelle = halte[i];
-                    var vorher = meter[i];
-                    var bereich = bereiche[i];
-                    meter[i] = deck[i] <= 0 ? Karrenblende.Verborgen(vorher, stelle, dt * Math.Max(v, 1), hin, bereich, false) : hin ? (stelle > vorher ? Math.Min(stelle, vorher + dt * Math.Max(v, 1)) : vorher) : (stelle < vorher ? Math.Max(stelle, vorher - dt * Math.Max(v, 1)) : vorher);
-                    var soll = Karrenblende.Soll(meter[i], bereich);
-                    var warVerborgen = deck[i] <= 0;
-                    var vorherDeck = deck[i];
-                    deck[i] = Karrenblende.Schritt(deck[i], soll, dt, false);
-                    if (vorherDeck <= 0 && deck[i] > 0) mess.Einblenden++;
-                    if (vorherDeck > 0 && deck[i] <= 0) mess.Ausblenden++;
-                    if (deck[i] <= 0) continue;
-                    var zeigen = Math.Clamp(meter[i], bereich.Von, Math.Max(bereich.Von, bereich.Bis));
+                    var vorherDeck = spiel.Stand[i].Deckkraft;
+                    var schritt = spiel.Schritt(i, dt);
+                    var bereich = schritt.Bereich;
+                    var meter = schritt.Fahrt.Meter;
+                    var deck = schritt.Fahrt.Deckkraft;
+                    if (vorherDeck <= 0 && deck > 0) mess.Einblenden++;
+                    if (vorherDeck > 0 && deck <= 0) mess.Ausblenden++;
+                    if (deck <= 0) continue;
+                    var zeigen = Math.Clamp(meter, bereich.Von, Math.Max(bereich.Von, bereich.Bis));
                     var l = laeufe[i];
                     var (zug, kurs) = Karrenblende.Zugpunkt(weg, laenge, zeigen, hin, (float)l.Deichsel, spur);
                     var (vx, vz, hx, hz, dx, dz, wx, wz, zx, zz) = (l.VorneX, l.VorneZ, l.HintenX, l.HintenZ, l.DeichselX, l.DeichselZ, l.WagenX, l.WagenZ, l.ZugX, l.ZugZ);
-                    if (warVerborgen || !gesehen[i]) { l.Setzen(zug.X, zug.Y, kurs.X, kurs.Y); gesehen[i] = true; }
+                    if (schritt.Anfang || !gesehen[i]) { l.Setzen(zug.X, zug.Y, kurs.X, kurs.Y); gesehen[i] = true; }
                     else
                     {
                         var (kx, kz) = Karrenblende.KursAnDeichsel(kurs.X, kurs.Y, l);
@@ -258,16 +241,14 @@ static class KarrenFahrtTests
                     // keine zwei sichtbaren Wagen übereinander (auch nicht beim Ein- und Ausblenden)
                     for (int j = 0; j < i; j++)
                     {
-                        if (deck[j] <= 0 || !gesehen[j]) continue;
+                        if (spiel.Stand[j].Deckkraft <= 0 || !gesehen[j]) continue;
                         var (w2, z2) = Umrisse(laeufe[j], typ);
                         var d = Math.Min(Math.Min(Abstand(wagen, w2), Abstand(wagen, z2)), Math.Min(Abstand(zugR, w2), Abstand(zugR, z2)));
                         mess.Nachbar = Math.Min(mess.Nachbar, d);
-                        Pruefe.Wahr(d > 0, $"Wagen {i} und {j} übereinander: {ort} {typ} x{anzahl} {(hin ? "hin" : "zurück")} bei {meter[i]:F1}/{meter[j]:F1} m");
+                        Pruefe.Wahr(d > 0, $"Wagen {i} und {j} übereinander: {ort} {typ} x{anzahl} {(hin ? "hin" : "zurück")} bei {meter:F1}/{spiel.Stand[j].Meter:F1} m");
                     }
                 }
-                var fertig = (hin ? wunsch >= laenge : wunsch <= 0) && deck.All(d => d <= 0) &&
-                             Enumerable.Range(0, anzahl).All(i => hin ? meter[i] >= halte[i] - 0.02f : meter[i] <= Karrenblende.HofHeim(typ) + 0.02f);
-                if (fertig) break;
+                if (spiel.Stand.All(f => f.Phase == (hin ? Karrenphase.Halt : Karrenphase.Hof)) && spiel.Zug.All(z => z.Etappe == (hin ? Etappe.Markt : Etappe.Hof))) break;
             }
             mess.Fahrten += anzahl;
             // Ohne Platz (die Reihe passt nicht auf den Weg, der Halt liegt kaum 2 m vor dem Hof) gibt es nichts zu zeigen; gezählt wird nur, was die Blende verbirgt
@@ -279,9 +260,12 @@ static class KarrenFahrtTests
                     else { mess.Verborgen++; mess.VerborgenWo = $"{ort} {typ} x{anzahl} Wagen {i} {(hin ? "hin" : "zurück")}, Halt {halte[i]:F1}/{laenge:F1} m"; }
                 }
             for (int i = 0; i < anzahl; i++)
-                Pruefe.Wahr(hin ? meter[i] >= halte[i] - 0.02f : meter[i] <= Karrenblende.HofHeim(typ) + 0.02f, $"{ort} {typ} x{anzahl} Wagen {i} kommt {(hin ? "am Halt" : "am Hof")} nicht an: {meter[i]:F1}");
+                Pruefe.Wahr(spiel.Stand[i].Phase == (hin ? Karrenphase.Halt : Karrenphase.Hof), $"{ort} {typ} x{anzahl} Wagen {i} kommt {(hin ? "am Halt" : "am Hof")} nicht an: {spiel.Stand[i]}");
         }
     }
+
+    static Vector2[] Mittellinie(Gespannlauf l, string typ) => Karrenblende.Linie(typ, new((float)l.HintenX, (float)l.HintenZ), new((float)l.WagenX, (float)l.WagenZ),
+        new((float)l.VorneX, (float)l.VorneZ), new((float)l.ZugX, (float)l.ZugZ), new((float)l.DeichselX, (float)l.DeichselZ), (float)l.Deichsel);
 
     static void Pruefen(string kennung)
     {
