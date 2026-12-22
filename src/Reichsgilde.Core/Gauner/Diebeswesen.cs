@@ -698,7 +698,7 @@ public sealed class Diebeswesen
         {
             var a = _auftraege[i];
             var erledigt = true;
-            if (a.Dieb.IstAktiv && a.Ziel.IstAktiv)
+            if (a.Dieb.IstAktiv && a.Ziel.IstAktiv && Versteck(a.Dieb) is not null) // ohne Leute zieht niemand los
                 switch (a.Art)
                 {
                     case Diebesstueck.Einbruch:
