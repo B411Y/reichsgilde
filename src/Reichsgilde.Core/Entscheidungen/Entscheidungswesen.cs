@@ -544,13 +544,16 @@ public sealed partial class Entscheidungswesen
     //  Hilfen
     // ═════════════════════════════════════════════════════════════════════════
 
-    /// <summary>Gibt es die Forderung dieser Frage der Unterwelt noch?</summary>
+    /// <summary>
+    /// Gibt es die Forderung dieser Frage der Unterwelt noch? Auch das Jahr muss passen (über die Frist): Ein neuer Brief desselben Absenders
+    /// ist eine neue Frage.
+    /// </summary>
     private bool Besteht(Entscheidung e) => e.Art switch
     {
-        Entscheidungsart.Erpresserbrief => Forderung(e) is not null,
+        Entscheidungsart.Erpresserbrief => Forderung(e) is { } f && Jahresfrist(f.Jahr) == e.Frist,
         Entscheidungsart.Schutzgeld or Entscheidungsart.Loesegeld =>
             _w.Diebe.IstAktiv && _w.Diebe.Briefe.Any(b => b.Art == (e.Art == Entscheidungsart.Schutzgeld ? Diebesbriefart.Schutzgeld : Diebesbriefart.Loesegeld)
-                                                        && b.Opfer == e.Haus && b.Dieb == e.Absender && b.Geisel == e.Person),
+                                                        && b.Opfer == e.Haus && b.Dieb == e.Absender && b.Geisel == e.Person && Jahresfrist(b.Jahr) == e.Frist),
         _ => false,
     };
 
