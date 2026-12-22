@@ -299,6 +299,13 @@ public sealed partial class Karren
             return;
         }
 
+        // Stand er beladen daheim (vorher selbst gefahren), lädt er erst ab – sonst ginge die Ladung beim Beladen verloren.
+        if (_ladung.Count > 0)
+        {
+            foreach (var (ware, stueck) in _ladung) Heimat.Einlagern(ware, stueck);
+            _ladung.Clear();
+        }
+
         // Ein vorgemerkter Handelsauftrag geht dem Verwalter vor.
         if (Vormerkung is { } v)
         {
