@@ -1,9 +1,10 @@
-"""G-1 Schritt 3f: vorab gerechnete Kragendateien game/daten/kragen_<Körper>.json neu schreiben.
+"""G-1 Schritt 3f/3g: vorab gerechnete Kragendateien game/daten/kragen_<Körper>.json, die fertigen Netze oberteil_<Körper>.res und
+hals_<Körper>.res und die Anteile kopfbindung_<Schnitt>.json der Gugel neu schreiben. Sie gehören zusammen, immer alle kopieren.
 
 python3 g1_kragendatei.py GODOT ZIELORDNER [ARTEN]      (Projekt vorher bauen und importieren; ZIELORDNER darf keine Kragendateien enthalten)
 Rechnet mit dem Code des Spiels (KleiderKragenplan.Rechnen über Kleiderprobe.cs, headless). Nötig nach jeder Änderung an einem Körper in
-game/assets/modelle/figuren/koerper oder an KragenLinie, KragenLeinen, HalsInnen, AchselGlatt, AchselUmkreis in kleidmass_<Körper>.json.
-Danach die Dateien nach game/daten kopieren. KleiderKragenplanTests.cs vergleicht sie mit einer frischen Rechnung.
+game/assets/modelle/figuren/koerper oder an kleidmass_<Körper>.json. Bei Änderungen am Bau des Oberteils
+zusätzlich KleiderKragenplan.Fassung erhöhen. Danach die Dateien nach game/daten kopieren. KleiderKragenplanTests.cs vergleicht sie mit einer frischen Rechnung.
 """
 import subprocess
 import sys

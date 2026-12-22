@@ -10,7 +10,7 @@ namespace Reichsgilde;
 /// Bildvergleich (tools/modelle/g1_kontakt_laufzeit.py, g1_bilder_laufzeit.py). Kein Teil des Spiels, läuft nur auf Aufruf:
 /// <c>Godot --headless --path game --script res://scripts/Kleiderprobe.cs -- --kleiderprobe=ZIEL --arten=1,9 [--gang=0] [--phasen=24] [--koerper=ORDNER] [--masse=ORDNER]</c>.
 /// Die letzten beiden prüfen Körperdateien und Maßsätze, die nicht im Spiel liegen.
-/// <c>--kragendatei=1</c> schreibt statt der Netze je Körper ZIEL/kragen_&lt;id&gt;.json (KleiderKragenplan), siehe tools/modelle/g1_kragendatei.py.
+/// <c>--kragendatei=1</c> schreibt statt der Netze je Körper ZIEL/kragen_&lt;id&gt;.json, oberteil_&lt;id&gt;.res und hals_&lt;id&gt;.res, siehe tools/modelle/g1_kragendatei.py.
 /// Je Körper entsteht ZIEL/&lt;id&gt;_g&lt;gang&gt;.json (Verzeichnis) und .bin (Zahlen, 32 Bit). Vorhandene Dateien bleiben stehen.
 /// </summary>
 [GlobalClass]
@@ -78,7 +78,24 @@ public partial class Kleiderprobe : SceneTree
         string id = p.Mass.Koerper;
         if (OS.GetCmdlineUserArgs().Contains("--kragendatei=1"))
         {
-            var plan = KleiderKragen.Rechnen((ArrayMesh)p.Haut, KleiderKragen.Kopf(p.Rumpf).Mesh, p.Hautbindung!, p.Skelett, p.Mass);
+            var kopfteil = KleiderKragen.Kopf(p.Rumpf);
+            // Nur die Gugel liegt auf der Schulter, die Haube nicht.
+            if (art % 2 == 0 && p.Mass.Kopfschnitt is { } schnitt)
+            {
+                kopfteil.Mesh = p.Kopfnetz;
+                var anteile = KleiderKopfbindung.Rechnen(KleiderZubehoer.Schnittpunkte(schnitt), KleiderKragen.Bauen((ArrayMesh)p.Haut, kopfteil, p.Hautbindung!, p.Skelett, p.Mass).Item1);
+                using var kopfdatei = new FileStream(System.IO.Path.Combine(ziel, KleiderKopfbindung.Datei(schnitt)), FileMode.CreateNew);
+                System.Text.Json.JsonSerializer.Serialize(kopfdatei, anteile);
+            }
+            (p.Rumpf.Mesh, p.Rumpf.Skin, kopfteil.Mesh) = (p.Haut, p.Hautbindung, p.Kopfnetz);
+            var fertig = KleiderNetz.OberteilBauen(p.Rumpf, new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0), p.Mass, p.Kleid.Ruhe, p.Kleid.Erster, rechnen: true);
+            KleiderVorrat.Schreiben(ziel, (ArrayMesh)p.Haut, p.Kopfnetz, fertig, (ArrayMesh)kopfteil.Mesh, p.Mass, p.Kleid.Ruhe);
+            string Hash(string datei) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.IO.File.ReadAllBytes(System.IO.Path.Combine(ziel, datei))));
+            var plan = KleiderKragen.Rechnen((ArrayMesh)p.Haut, p.Kopfnetz, p.Hautbindung!, p.Skelett, p.Mass);
+            plan.Bauart = KleiderKragenplan.Fassung;
+            foreach (string datei in new[] { $"oberteil_{id}.res", $"hals_{id}.res" }) plan.Netze[datei] = Hash(datei);
+            string massdatei = $"kleidmass_{id}.json";
+            plan.Netze[massdatei] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Godot.FileAccess.GetFileAsString("res://daten/" + massdatei).Replace("\r", ""))));
             using var ausgabe = new FileStream(System.IO.Path.Combine(ziel, $"kragen_{id}.json"), FileMode.CreateNew);
             System.Text.Json.JsonSerializer.Serialize(ausgabe, plan);
             GD.Print($"[kleiderprobe] {id} Kragenplan: {plan.Punkte} Punkte, {plan.Kanten.Sum(k => k.Length / 3)} geteilte Kanten");
@@ -125,17 +142,18 @@ public partial class Kleiderprobe : SceneTree
             p.Kleid.ZipfelStart();
             p.Kleid.Feder.Aktiv = true;
             double dt = p.Dauer / phasen;
+            // Die gebackene Fassung noch einmal von Hand, weil Fertig() die Rohdaten freigibt. Bild j gehört zu feder<j>.
+            var teile = p.Kleid.Teile.Append(p.Rumpf).ToArray();
+            var vat = new KleiderVat(teile, p.Skelett, new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0), p.Mass, new Vector3[phasen][]);
             for (int j = 0; j < phasen * 3; j++)
             {
                 p.Modell.Position = new Vector3(0, 0, (float)(j * dt * 1.2));
                 p.Spieler.Seek(j % phasen * dt, true);
                 p.Kleid.Stellen(j % phasen / (double)phasen, 1, (float)dt);
-                if (j >= phasen * 2) Pose($"feder{j - phasen * 2}");
+                if (j < phasen * 2) continue;
+                Pose($"feder{j - phasen * 2}");
+                vat.Backen(j - phasen * 2, p.Skelett);
             }
-            // Die gebackene Fassung noch einmal von Hand, weil Fertig() die Rohdaten freigibt.
-            var teile = p.Kleid.Teile.Append(p.Rumpf).ToArray();
-            var vat = new KleiderVat(teile, p.Skelett, new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0), p.Mass, new Vector3[1][]);
-            vat.Backen(0, p.Skelett);
             object? Feld(string n) => typeof(KleiderVat).GetField(n, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vat);
             Schreiben("vat/lage", (byte[])Feld("_lage")!);
             Schreiben("vat/richtung", (byte[])Feld("_richtung")!);
@@ -162,7 +180,7 @@ public partial class Kleiderprobe : SceneTree
             var werte = new System.Collections.Generic.List<double>();
             for (int j = 0; j < 13; j++)
             {
-                (p.Rumpf.Mesh, p.Rumpf.Skin) = (p.Haut, p.Hautbindung);
+                (p.Rumpf.Mesh, p.Rumpf.Skin, KleiderKragen.Kopf(p.Rumpf).Mesh) = (p.Haut, p.Hautbindung, p.Kopfnetz);
                 var uhr = System.Diagnostics.Stopwatch.StartNew();
                 lauf();
                 if (j > 1) werte.Add(uhr.Elapsed.TotalMilliseconds);

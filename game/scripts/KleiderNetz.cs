@@ -71,13 +71,14 @@ internal static class KleiderNetz
                     ivec2 uv = ivec2(VERTEX_ID % breite, VERTEX_ID / breite);
                     ivec2 a = uv + ivec2(0, int(zeile.x)*bildhoehe);
                     ivec2 b = uv + ivec2(0, int(zeile.y)*bildhoehe);
-                    VERTEX = mix(texelFetch(lage,a,0).xyz, texelFetch(lage,b,0).xyz, zeile.z);
+                    vec3 weg = mix(texelFetch(lage,a,0).xyz, texelFetch(lage,b,0).xyz, zeile.z);
                     vec3 n = mix(texelFetch(richtung,a,0).xyz,texelFetch(richtung,b,0).xyz,zeile.z);
                     if (zeile.w < 1.) {
                         ivec2 ruhe = uv + ivec2(0,stand*bildhoehe);
-                        VERTEX = mix(texelFetch(lage,ruhe,0).xyz,VERTEX,zeile.w);
+                        weg = mix(texelFetch(lage,ruhe,0).xyz,weg,zeile.w);
                         n = mix(texelFetch(richtung,ruhe,0).xyz,n,zeile.w);
                     }
+                    VERTEX += weg;
                     NORMAL = normalize(n*2.-1.);
                 }
                 // Eine gemeinsame VAT für beide Varianten (Frisuren FR-5): bei freiem Kopf die Dreiecke von Gugel oder Leinenhaube auf einen Punkt legen.
@@ -245,23 +246,28 @@ internal static class KleiderNetz
     internal const Mesh.ArrayFormat WegFormat = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
 
     // Glättung und Kragen rechnen je Körper dasselbe Ergebnis. Netz und Bindung gehören danach allen Figuren dieses Körpers.
-    private static readonly Dictionary<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung)> Oberteile = new();
+    private static readonly Dictionary<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung, ArrayMesh Kopf)> Oberteile = new();
 
     internal static ArrayMesh Oberteil(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster)
     {
-        ulong kopf = KleiderKragen.Kopf(rumpf).Mesh.GetInstanceId();
-        var schluessel = (rumpf.Mesh.GetInstanceId(), kopf, mass, satz, erster);
+        var kopf = KleiderKragen.Kopf(rumpf);
+        var schluessel = (rumpf.Mesh.GetInstanceId(), kopf.Mesh.GetInstanceId(), mass, satz, erster);
         if (!Oberteile.TryGetValue(schluessel, out var fertig))
         {
             var netz = OberteilBauen(rumpf, satz, mass, ruhe, erster);
-            Oberteile[schluessel] = fertig = (netz, rumpf.Skin);
+            Oberteile[schluessel] = fertig = (netz, rumpf.Skin, (ArrayMesh)kopf.Mesh);
         }
+        kopf.Mesh = fertig.Kopf;
         rumpf.Skin = fertig.Bindung;
         return fertig.Netz;
     }
 
-    /// <summary>Baut immer neu. Außer <see cref="Oberteil"/> ruft das nur die Zeitmessung der Kleiderprobe auf.</summary>
-    internal static ArrayMesh OberteilBauen(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster)
+    /// <summary>
+    /// Baut immer neu, wenn möglich aus den fertigen Netzen in game/daten. Tauscht am Rumpf die Bindung und am Kopf das Netz.
+    /// Außer <see cref="Oberteil"/> ruft das nur die Kleiderprobe auf.
+    /// </summary>
+    /// <param name="rechnen">Fertige Netze nicht verwenden.</param>
+    internal static ArrayMesh OberteilBauen(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster, bool rechnen = false)
     {
         // Alle acht Bundpunkte folgen derselben Verschiebung ohne Beckendrehung.
         // Ein einziger zusätzlicher Eintrag genügt. Die Beine behalten die alte Bindung.
@@ -275,7 +281,22 @@ internal static class KleiderNetz
         var neu = new ArrayMesh { BlendShapeMode = alt.BlendShapeMode };
         for (int j = 0; j < alt.GetBlendShapeCount(); j++) neu.AddBlendShape(alt.GetBlendShapeName(j));
         var skelett = rumpf.GetNode<Skeleton3D>(rumpf.Skeleton);
-        var (flaechen, naht) = KleiderKragen.Bauen(alt, KleiderKragen.Kopf(rumpf), skin, skelett, mass);
+        var kopf = KleiderKragen.Kopf(rumpf);
+        var kopfAlt = (ArrayMesh)kopf.Mesh;
+        if (!rechnen && KleiderVorrat.Laden(alt, kopfAlt, mass, ruhe) is var (oberteil, kopfFertig))
+        {
+            for (int i = 0; i < oberteil.GetSurfaceCount(); i++)
+                oberteil.SurfaceSetMaterial(i, Stoff(satz, mass, 1, alt.SurfaceGetMaterial(int.Parse(oberteil.SurfaceGetName(i))) as BaseMaterial3D));
+            Kopfstoffe(kopfFertig);
+            return oberteil;
+        }
+        void Kopfstoffe(ArrayMesh netz)
+        {
+            for (int i = 0; i < netz.GetSurfaceCount(); i++) netz.SurfaceSetMaterial(i, kopfAlt.SurfaceGetMaterial(i));
+            kopf.Mesh = netz;
+        }
+        var (flaechen, naht, kopfNeu) = KleiderKragen.Bauen(alt, kopf, skin, skelett, mass);
+        Kopfstoffe(kopfNeu);
         for (int i = 0; i < alt.GetSurfaceCount(); i++)
         {
             var f = flaechen[i];
@@ -346,6 +367,8 @@ internal static class KleiderNetz
             neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,a,formen,flags: WegFormat |
                 (anzahl==8?Mesh.ArrayFormat.FlagUse8BoneWeights:0));
             neu.SurfaceSetMaterial(neu.GetSurfaceCount()-1, Stoff(satz,mass,1,alt.SurfaceGetMaterial(i) as BaseMaterial3D));
+            // Der Vorrat findet damit die Hautfläche des Körpers wieder, verdeckte Flächen fehlen.
+            neu.SurfaceSetName(neu.GetSurfaceCount()-1, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
         return neu;
     }

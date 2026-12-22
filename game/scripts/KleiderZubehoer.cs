@@ -123,24 +123,31 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz,
         ?? throw new System.IO.InvalidDataException($"Kopfschnitt fehlt für {id}");
 
     private static Vector3 Vektor(float[] p) => new(p[0],p[1],p[2]);
+    internal static Vector3[] Schnittpunkte(string id) => System.Array.ConvertAll(Schnitt(id).Punkte, p => Vektor(p) * .001f);
     internal static Vector3[] Zipfelbahn(string id) => Schnitt(id).Kette.Select(p => Vektor(p) * .001f).ToArray();
 
     internal MeshInstance3D Kopf(bool barett)
     {
-        var schnitt = Schnitt(barett && !satz.Lang ? mass.Kopfschnitt + "_barett" : mass.Kopfschnitt!);
+        string name = barett && !satz.Lang ? mass.Kopfschnitt + "_barett" : mass.Kopfschnitt!;
+        var schnitt = Schnitt(name);
+        var starr = KleiderKopfbindung.Anteile(name);
+        int brust = sk.FindBone("spine_03");
         var plaetze = new Dictionary<int, int>();
         for (int i = 0; i < schnitt.Punkte.Length; i++)
         {
             _punkte.Add(Vektor(schnitt.Punkte[i]) * .001f);
             _normalen.Add(Vektor(schnitt.Normalen[i]));
             _muster.Add(new Vector2(schnitt.Muster[i][0], schnitt.Muster[i][1]));
+            var knochen = System.Array.ConvertAll(schnitt.Bindung[i], id => sk.FindBone(schnitt.Knochen[id]));
+            var gewicht = (float[])schnitt.Gewicht[i].Clone();
+            if (i < starr.Length) KleiderKopfbindung.Mischen(knochen, gewicht, brust, starr[i]);
             for (int j = 0; j < 4; j++)
             {
-                float anteil = schnitt.Gewicht[i][j];
-                int id = schnitt.Bindung[i][j];
+                float anteil = gewicht[j];
+                int id = knochen[j];
                 int platz = 0;
                 if (anteil > 0 && !plaetze.TryGetValue(id, out platz))
-                    plaetze[id] = platz = Bindung(sk.FindBone(schnitt.Knochen[id]));
+                    plaetze[id] = platz = Bindung(id);
                 _knochen.Add(platz);
                 _anteile.Add(anteil);
             }

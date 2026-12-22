@@ -17,7 +17,13 @@ internal sealed class KleiderKragenplan
     /// <summary>Der Stoff über dem Kopfnetz endet 0,2 mm vor der Innenlinie.</summary>
     internal const int Grenze = 20;
 
+    /// <summary>Erhöhen, wenn sich am Bau des Oberteils etwas ändert (KleiderNetz, KleiderKragen, KleiderKragenbindung, KleiderAchsel). Danach alles neu schreiben.</summary>
+    internal const string Fassung = "3g-3";
+
     public required string Koerper { get; init; }
+    /// <summary>Fassung beim Schreiben und SHA-256 der beiden fertigen Netze und der Maßdatei, damit ein Test veraltete oder fremde Dateien findet.</summary>
+    public string Bauart { get; set; } = "";
+    public Dictionary<string, string> Netze { get; init; } = [];
     public required string Pruefsumme { get; init; }
     public required int Punkte { get; init; }
     /// <summary>Abwechselnd Punkt und Anteil der Achselglättung, nur Punkte über null, je 16 Bit (in der Datei Base64, das liest sich schnell).</summary>

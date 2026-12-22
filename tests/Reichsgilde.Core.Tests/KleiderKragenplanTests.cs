@@ -67,7 +67,24 @@ static class KleiderKragenplanTests
         int gemeinsam = k.Count(e => l.TryGetValue(e.Key, out int weg) && Math.Abs(weg - e.Value) <= 10);
         Pruefe.Wahr(Math.Max(k.Count, l.Count) - gemeinsam <= 3, $"{id}: {gemeinsam} von {l.Count} geteilten Kanten gleich{abhilfe}");
         Pruefe.Wahr(Math.Abs(datei.Kanten[1].Length - neu.Kanten[1].Length) <= 9, id + ": zweite Teilung" + abhilfe);
-    }))).Append(("Kragendatei: veraltete oder kaputte Dateien fallen auf", () =>
+    }))).Concat(Koerper.Select(id => ($"Fertiges Oberteil {id} gehört zu Maßen und Bauart", (Action)(() =>
+    {
+        const string abhilfe = " (neu schreiben mit tools/modelle/g1_kragendatei.py)";
+        var datei = KleiderKragenplan.Lesen(Text("kragen_" + id))!;
+        Pruefe.Wahr(datei.Bauart == KleiderKragenplan.Fassung, $"{id}: Bauart {datei.Bauart}{abhilfe}");
+        foreach (string name in new[] { $"oberteil_{id}.res", $"hals_{id}.res", $"kleidmass_{id}.json" })
+        {
+            var roh = File.ReadAllBytes(Path.Combine(Daten, name));
+            if (name.EndsWith(".json")) roh = roh.Where(b => b != (byte)'\r').ToArray();
+            Pruefe.Wahr(datei.Netze.GetValueOrDefault(name) == Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(roh)), name + abhilfe);
+        }
+    })))).Append(("Gugel der Menschen: je Punkt ein Anteil für die obere Brust", () =>
+    {
+        var anteile = JsonSerializer.Deserialize<float[]>(Text("kopfbindung_m_m1"))!;
+        using var schnitt = JsonDocument.Parse(Text("schnitt_m_m1"));
+        Pruefe.Gleich(schnitt.RootElement.GetProperty("Punkte").GetArrayLength(), anteile.Length);
+        Pruefe.Wahr(anteile.All(x => x is >= 0 and <= 1) && anteile.Any(x => x > .5f) && anteile.Any(x => x == 0), "Anteile von 0 bis 1, am Kopf null");
+    })).Append(("Kragendatei: veraltete oder kaputte Dateien fallen auf", () =>
     {
         var plan = KleiderKragenplan.Lesen(Text("kragen_m_m1"))!;
         Pruefe.Wahr(plan.Passt("m_m1", plan.Pruefsumme, plan.Punkte), "unverändert");

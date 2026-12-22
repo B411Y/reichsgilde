@@ -6,7 +6,7 @@ public partial class Stadtansicht
 {
     /// <summary>Ein Körper mit der Laufzeitkleidung, ohne Stadt und ohne Arbeitsmodell. Nur für Messung und Bildvergleich (Kleiderprobe.cs).</summary>
     internal sealed record Kleidprobe(Node3D Modell, Skeleton3D Skelett, MeshInstance3D Rumpf, Mesh Haut, Skin Hautbindung,
-        MeshInstance3D[] Koerper, AnimationPlayer Spieler, double Dauer, Achselsteuerung Achseln, KleiderTraeger Kleid, Kleidmass Mass, Transform3D[] Stand);
+        MeshInstance3D[] Koerper, AnimationPlayer Spieler, double Dauer, Achselsteuerung Achseln, KleiderTraeger Kleid, Kleidmass Mass, Transform3D[] Stand, ArrayMesh Kopfnetz);
 
     /// <summary>Baut denselben Träger wie <see cref="KoerperAnlegen"/>, auch für noch nicht freigegebene Körper.</summary>
     /// <param name="koerper">Ordner mit anderen Körperdateien (GLB), leer für die des Spiels.</param>
@@ -39,9 +39,9 @@ public partial class Stadtansicht
         var name = new PassantenGangBau().Einrichten(sk, spieler, art, gang);
         spieler.Play(name);
         var dauer = spieler.GetAnimation(name).Length;
-        var (haut, bindung) = (rumpf.Mesh, rumpf.Skin);
+        var (haut, bindung, kopfnetz) = (rumpf.Mesh, rumpf.Skin, (ArrayMesh)KleiderKragen.Kopf(rumpf).Mesh);
         var satz = new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0);
         var kleid = new KleiderTraeger(modell, sk, rumpf, spieler, dauer, stand, satz, null, mass);
-        return new(modell, sk, rumpf, haut, bindung, teile, spieler, dauer, achseln, kleid, mass, stand);
+        return new(modell, sk, rumpf, haut, bindung, teile, spieler, dauer, achseln, kleid, mass, stand, kopfnetz);
     }
 }

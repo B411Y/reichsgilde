@@ -388,7 +388,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Stadttracht G-1) Vor dem Freischalten: Die Haar-Kollisionskapseln in `KleiderKatalog.cs` (Kittel, Gugel, Arbeitskleid, Leinenhaube) sind feste Menschenwerte und müssen je Körper stimmen.
 - (Stadttracht G-1) `FigurenBaukasten.StadtKopfPasst` lässt Gugel und Haube nur für Art 0 und 1 zu, die übrigen Körper fehlen dort.
 - (Stadttracht G-1) Der Kragen der Menschen braucht auf den neuen Hälsen eine eigene Bildabnahme. Seit Schritt 3e reicht er auch bei ihnen bis zur Innenlinie auf dem Kopfnetz.
-- (Stadttracht G-1) Offene Formfehler: kleine Ecke der Borte hinten auf den Schultern von `h_m1` und `z_m1`, unruhige Borte vorn bei `h_w1` und `m_w1`, Leinenbreite in Ruhe bis 2,4 mm daneben (Ziel 1 mm), umgeklappte Dreiecke vorn am Strumpfende der Elbin, Gugel der Halblingin berührt das Oberteil in Gang 2 Phase 1.
+- (Stadttracht G-1) Offene Formfehler: Mulde im Leinen auf der Schulter von `m_w1`, kleine helle Kerbe an der Innenkante links bei `h_w1`, dunkler Punkt in der Borte vorn bei `z_w1`, feine Linie der Stoffkachel quer durch Leinen und Wolle, Leinenbreite in Ruhe bis 2,4 mm daneben (Ziel 1 mm), umgeklappte Dreiecke vorn am Strumpfende der Elbin, Gugel der Halblingin (nicht verwendet) sticht seit Schritt 3g ins Oberteil und braucht vor dem Einsatz eine eigene `kopfbindung_h_w1_gugel.json`.
 - (Stadttracht G-1) Haar der Halblingin unter der Haube (Nutzer N2-9): kurzes verschwindet ganz, langes und Zöpfe kommen unter dem Saum hervor und liegen am Nacken an. Eigener Auftrag. Heute schneiden Nackenkarten von acht der zehn Frisuren Haube oder Bänder.
 - (von Modelle, Halslänge 22.12.2026) In `figuren/koerper/z_w1.glb` und `h_w1.glb` sitzt der Kopf 18,5 mm bzw. 25,6 mm tiefer (Branch modelle/koepfe-textur). Die Haarsitze in `Stadtansicht.Frisuren.cs` (`HaarSitze`, Nah-Y) sind dort mitgezogen: `zwerg_w1` 1,1344 → 1,1159, `halbling_w1` 0,9268 → 0,9012 (kleine Änderung von Modelle; im Spiel gesehen: Haar sitzt). Offen für Darstellung: `Koerperarten` in `Stadtansicht.Koerper.cs` nennt als Höhe noch 1,283 und 1,046 (jetzt 1,264 und 1,021): Bleiben die Zahlen, steht die Figur um den gekürzten Hals niedriger (Empfehlung: so lassen, sonst wird der ganze Körper um etwa 1,5 bis 2,5 % größer gerechnet). Beim selben Klicktest gesehen (Köln, `--passantenvolk=Zwerg` bzw. `Halbling` mit `--passantenfrau=1`, Ego-Ansicht): Bekleidete Zwerginnen und Halblingsfrauen mit Haube auf dem alten Probemodell zeigen von vorn zwei Köpfe übereinander (oben Kopf mit Haar, darunter der Kopf des Probemodells, die Haube quer dazwischen). Betrifft weder die Körperdateien noch den Nah-Sitz; ob es auf `main` ohne diesen Branch genauso ist, ist nicht gegengeprüft. Bilder: `/home/claude/archiv/hals_naht_2112/runde6/spiel/nah_2.png`.
 - (Schmied Stufe 2) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
@@ -503,6 +503,15 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Pflicht nach Änderungen | Wer ein Körpermodell oder die Kragenmaße ändert, schreibt die Datei mit `tools/modelle/g1_kragendatei.py` neu. `KleiderKragenplanTests` schlägt sonst an. |
 | Haube der Halblingin | Eigene Form mit 744 Dreiecken statt der übertragenen Menschenhaube. Die vier Netze liegen in `tools/modelle/g1_haube_h_w1/`, umgewandelt mit `g1_haube_umwandeln.py`. |
 | Strumpf der Elbin | Längerer Übergang der Bindung (60 statt 20 mm) verhindert die umgeklappten Dreiecke, knickt aber den Knöchel sichtbar. Verworfen, es bleibt beim Stand aus 3e. |
+
+### Stadttracht, ruhiger Kragen in Bewegung (G-1, Schritt 3g, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Kragen | Leinen, Borte und 8 mm Wolle dahinter bewegen sich starr mit der oberen Brust. Der Übergang läuft zum Hals über 25 mm, zur Schulter vorn über 60 mm und hinten über 30 mm. Kürzer klappen vorn bei `m_w1` lange Dreiecke um, hinten klafft bei längerem Übergang die Achselfalte. |
+| Fertige Netze | Oberteil und Kopfnetz liegen je Körper fertig in `game/daten` (zusammen rund 4,3 MB). Der erste Auftritt eines Körpers kostet damit 5 bis 8 ms statt 11 bis 27 ms. |
+| Pflicht nach Änderungen | Wer Körper, Maßdatei oder den Bau des Oberteils ändert, schreibt alle Dateien mit `tools/modelle/g1_kragendatei.py` neu. Beim Bau zusätzlich `KleiderKragenplan.Fassung` erhöhen. |
+| Gugel der Menschen | Schnitt unverändert, sie folgt an der Schulter dem starren Kragen über `kopfbindung_m_m1.json`. |
 
 ### Passanten an den Toren und Zoomstufe 50 (W-2; Branch darstellung/kollision-tore)
 

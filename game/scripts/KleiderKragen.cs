@@ -19,6 +19,9 @@ internal sealed class KleiderFlaeche
     internal List<int> Punkt = [];                                   // Punktnummer im KleiderKragenplan, unter null ohne
     internal List<int> Weg = [];                                     // in KleiderKragenplan.Wegmass
 
+    /// <summary>Anteil der ursprünglichen Bindung je Ecke, null am starren Kragen. Setzt KleiderKragenbindung.</summary>
+    internal float[] Frei = [];
+
     internal static KleiderFlaeche Leer(int spalten, int je) => new()
     {
         Orte = Enumerable.Range(0, spalten).Select(_ => new List<Vector3>()).ToArray(),
@@ -125,6 +128,22 @@ internal sealed class KleiderFlaeche
         return Punkt.Count - 1;
     }
 
+    /// <summary>Teilt vorhandene Dreiecke an der Kante zwischen zwei Punkten, die neue Ecke liegt wie die der anderen Fläche.</summary>
+    internal void Trennen(int p, int q, float t, KleiderFlaeche von, int ecke)
+    {
+        for (int d = 0, ende = Index.Count; d < ende; d += 3)
+            for (int j = 0; j < 3; j++)
+            {
+                int a = Index[d + j], b = Index[d + (j + 1) % 3], c = Index[d + (j + 2) % 3];
+                if (!(Punkt[a] == p && Punkt[b] == q || Punkt[a] == q && Punkt[b] == p)) continue;
+                int m = Zwischen(a, b, Punkt[a] == p ? t : 1 - t, -1, von.Weg[ecke]);
+                Normalen[0][m] = von.Normalen[0][ecke];
+                (Index[d], Index[d + 1], Index[d + 2]) = (a, m, c);
+                Index.AddRange([m, b, c]);
+                break;
+            }
+    }
+
     /// <summary>Teilt die Dreiecke an den Kanten einer Runde des Plans.</summary>
     internal void Teilen(Dictionary<ulong, (int Punkt, int Weg)> kanten, bool[] enden)
     {
@@ -189,6 +208,14 @@ internal static class KleiderKragen
             netze.Select(a => a[(int)A.Index].AsInt32Array()).ToArray(), netze);
     }
 
+    /// <summary>Prüfsumme über Rumpf, Kopf und Kragenmaße wie im Plan.</summary>
+    internal static string Netzsumme(ArrayMesh rumpf, Mesh kopf, Kleidmass mass)
+    {
+        var (lagen, index, _) = Netze(rumpf, kopf);
+        var (punkt, schluessel) = KleiderKragenplan.Nummerieren(lagen);
+        return KleiderKragenplan.Summe(schluessel, punkt, index, mass);
+    }
+
     private static System.Numerics.Vector3[] Schultern(Skin skin, Skeleton3D sk)
     {
         var ort = Enumerable.Range(0, skin.GetBindCount())
@@ -206,8 +233,8 @@ internal static class KleiderKragen
     }
 
     /// <summary>Glättet die Achsel, schreibt den Weg zur Innenlinie in alle Flächen, verfeinert sie am Kragen und hängt den Ansatz über dem Kopfnetz an.</summary>
-    /// <returns>Flächen des Rumpfs und je Punkt, ob er auf der Halsnaht liegt.</returns>
-    internal static (KleiderFlaeche[] Flaechen, bool[] Naht) Bauen(ArrayMesh rumpf, MeshInstance3D kopf, Skin skin, Skeleton3D sk, Kleidmass mass)
+    /// <returns>Flächen des Rumpfs, je Punkt, ob er auf der Halsnaht liegt, und das Kopfnetz mit der Bindung des Kragens am Hals.</returns>
+    internal static (KleiderFlaeche[] Flaechen, bool[] Naht, ArrayMesh Kopf) Bauen(ArrayMesh rumpf, MeshInstance3D kopf, Skin skin, Skeleton3D sk, Kleidmass mass)
     {
         var (lagen, index, netze) = Netze(rumpf, kopf.Mesh);
         var (punkt, schluessel) = KleiderKragenplan.Nummerieren(lagen);
@@ -255,7 +282,8 @@ internal static class KleiderKragen
             ansatz.Teilen(kanten, enden);
         }
         if (wahl.Count > 0) AnsatzAnhaengen(ansatz, flaechen);
-        return (flaechen, naht);
+        var hals = KleiderKragenbindung.Binden(flaechen, (ArrayMesh)kopf.Mesh, e => wege[punkt[kopfstelle][e]], skin, kopf.Skin, sk, mass, relativ);
+        return (flaechen, naht, hals);
     }
 
     private static void AnsatzLesen(KleiderFlaeche ansatz, List<int> wahl, KleiderFlaeche[] flaechen, Godot.Collections.Array netz, MeshInstance3D kopf, int[] kopfIndex, int[] punkt,
@@ -334,8 +362,12 @@ internal static class KleiderKragen
                 if (!schnitte.TryGetValue(kante, out int m))
                 {
                     var (p, q) = x < y ? (x, y) : (y, x);
-                    int neu = ansatz.Zwischen(p, q, (grenze - ansatz.Weg[p]) / (float)(ansatz.Weg[q] - ansatz.Weg[p]), -1, grenze);
+                    float t = (grenze - ansatz.Weg[p]) / (float)(ansatz.Weg[q] - ansatz.Weg[p]);
+                    int neu = ansatz.Zwischen(p, q, t, -1, grenze);
                     schnitte[kante] = m = ziel.Kopieren(ansatz, neu);
+                    // An der Halsnaht endet dieselbe Kante auch in einem Dreieck des Rumpfs. Ohne die gemeinsame Ecke klafft dort ein Schlitz,
+                    // weil der Stoff an der Linie angehoben ist und der Nahtpunkt dahinter liegen bleibt.
+                    foreach (var f in flaechen) f.Trennen(ansatz.Punkt[p], ansatz.Punkt[q], t, ansatz, neu);
                 }
                 rest.Add(m);
             }

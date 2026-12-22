@@ -76,6 +76,8 @@ internal sealed class KleiderVat
                     normal+=Gewicht[j]*(t.Basis*n);
                 }
                 normal=normal.Normalized();
+                // Abstand zur Ruhelage: 16 Bit lösen in Kopfhöhe sonst nur 1 mm auf, der Kragen flimmerte in der Breite.
+                ziel -= Punkte[i];
                 int q = (start + _anfang + e) * 4;
                 for (int c=0;c<3;c++)
                 {
@@ -169,6 +171,16 @@ internal sealed class KleiderVat
         return neu.ToArray();
     }
 
+    // Ecken, die ganz an der oberen Brust hängen (KleiderKragenbindung)
+    private static bool[] Starr(Skin skin, Skeleton3D sk, Godot.Collections.Array a)
+    {
+        int brust = sk.FindBone("spine_03"), ecken = a[(int)A.Vertex].AsVector3Array().Length;
+        var (knochen, gewicht) = (a[(int)A.Bones].AsInt32Array(), a[(int)A.Weights].AsFloat32Array());
+        var amBrustbein = Enumerable.Range(0, skin.GetBindCount()).Select(b => (skin.GetBindBone(b) >= 0 ? skin.GetBindBone(b) : sk.FindBone(skin.GetBindName(b))) == brust).ToArray();
+        int je = ecken == 0 ? 0 : knochen.Length / ecken;
+        return Enumerable.Range(0, ecken).Select(e => Enumerable.Range(e * je, je).Any(k => gewicht[k] > .999f && amBrustbein[knochen[k]])).ToArray();
+    }
+
     internal KleiderVat(MeshInstance3D[] teile, Skeleton3D sk, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[][] grund)
     {
         Grund = grund;
@@ -199,13 +211,16 @@ internal sealed class KleiderVat
             var alt = a[(int)A.Index].AsInt32Array();
             if (alt.Length == 0) alt = Enumerable.Range(0, a[(int)A.Vertex].AsVector3Array().Length).ToArray();
             vorher += alt.Length;
+            var starr = Starr(teil.Skin, sk, a);
             var dreiecke = Fernindex(zone, alt, muster, mass);
             if (dreiecke.Length == 0) continue;
             if (dreiecke.Length >= 1500 && zone is 0 or 1 or 7 &&
                 original?.Transparency is null or BaseMaterial3D.TransparencyEnum.Disabled)
                 dreiecke = Innenkanten(dreiecke, a[(int)A.Vertex].AsVector3Array(), a[(int)A.Normal].AsVector3Array(),
                     // Kragenkanten bleiben, sonst wandern Hautgrenze, Leinen und Borte.
-                    e => weg.Length > 0 && weg[e] > -.01f && weg[e] < mass.KragenLeinen - mass.HalsInnen + .012f);
+                    // Dazu alle starr gebundenen Ecken im Umkreis, auch die der Haut darunter.
+                    e => starr[e] && (weg.Length == 0 || weg[e] < .1f) ||
+                        weg.Length > 0 && weg[e] > -.01f && weg[e] < mass.KragenLeinen - mass.HalsInnen + .012f);
 
             // Die fünf Stoffe beziehen Muster und Farben wie nah aus dem
             // Katalog. Freie Haut, Augen und gebundene Karten behalten ihr Bild.
