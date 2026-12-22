@@ -31,6 +31,34 @@ public static class KarrenblendeReihenfolgeTests
             var folge = Heimfahrt(warten: false);
             Pruefe.Wahr(folge[0] != 0, $"Reihenfolge {string.Join(",", folge)}");
         });
+        yield return ("Karrenblende: ein Wagen, der außerhalb des Bildes wartete und ins Bild springt, blendet ein (KW-14)", VonAussen);
+        yield return ("Karrenblende: ein Wagen im Bild springt nie, auch wenn der Kern weit voraus ist, und setzt nie zurück (KW-14)", () =>
+        {
+            Pruefe.Gleich(21f, Karrenblende.Vorwaerts(21.5f, 0f, 0.5f, false), "heim, Kern schon am Hof (vorher ab 12 m Abstand gesprungen)");
+            Pruefe.Gleich(4.5f, Karrenblende.Vorwaerts(4f, 80f, 0.5f, true), "hin, Kern schon am Halt");
+            Pruefe.Gleich(4.2f, Karrenblende.Vorwaerts(4f, 4.2f, 0.5f, true), "nicht über das Ziel hinaus");
+            Pruefe.Gleich(4f, Karrenblende.Vorwaerts(4f, 2f, 0.5f, true), "hin nie zurück");
+            Pruefe.Gleich(20f, Karrenblende.Vorwaerts(20f, 35f, 0.5f, false), "heim nie zurück");
+        });
+    }
+
+    // Der Wagen wartet unbeobachtet, der Kern ist weiter: Im Bild steht er mit einem Sprung an der neuen Stelle. Dort muss er einblenden (KW-14, blende4).
+    static void VonAussen()
+    {
+        const float dt = 1f / 60;
+        foreach (var vorher in new[] { 0f, 1f }) // verborgen am Halt bzw. unterwegs außerhalb des Bildes schon ganz da
+        {
+            var deck = Karrenblende.Bildschritt(vorher, true, dt, false, false, true, 25f);
+            Pruefe.Wahr(deck is > 0f and < 0.05f, $"nach dem Sprung ins Bild fast verborgen statt {deck:F2} (vorher {vorher})");
+            var bilder = 1;
+            while (deck < 1f) { deck = Karrenblende.Bildschritt(deck, true, dt, false, true, true, 0f); bilder++; }
+            Pruefe.Wahr(bilder is >= 59 and <= 61, $"Einblenden {bilder} Bilder");
+        }
+        Pruefe.Gleich(1f, Karrenblende.Bildschritt(0f, true, dt, false, false, false, 25f), "unbeobachtet sofort");
+        Pruefe.Gleich(0f, Karrenblende.Bildschritt(1f, false, dt, false, false, false, 25f), "unbeobachtet sofort weg");
+        Pruefe.Gleich(1f, Karrenblende.Bildschritt(0f, true, dt, true, false, true, 0f), "beim ersten Setzen gleich da");
+        Pruefe.Gleich(1f, Karrenblende.Bildschritt(1f, true, dt, false, false, true, 0f), "rollt er herein, bleibt er ganz da");
+        Pruefe.Gleich(0f, Karrenblende.Bildschritt(1f, false, dt, false, false, true, 25f), "springt er an sein Ziel, erscheint er dort nicht mehr");
     }
 
     // Wie in Köln am Neumarkt: 0 und 1 blenden am Halt noch aus (1 weiter als 0), 2 ist schon verborgen; der Kern schickt alle zugleich heim. Gerechnet wird

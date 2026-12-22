@@ -49,6 +49,8 @@ public partial class Stadtansicht
         public bool Gerastert { get; set; }
         /// <summary>Netze, die in dieser Blende ihre Kopie schon tragen: Danach ändert sich je Bild nur noch ihre Deckkraft.</summary>
         public HashSet<Node> MitRaster { get; } = new();
+        /// <summary>Bilder, bis der verborgene Wagen seine Kopien mit Raster vorab bekommt (<see cref="KarrenDeckkraftSetzen"/>; die Oberflächendetails stellen neue Netze erst am Ende des Bildes um).</summary>
+        public int Vorwaermen { get; set; } = 5;
         public bool FahrerSichtbar { get; set; } = true;
         /// <summary>„Ladung1“ bis „LadungN“ des Modells (Kisten, Säcke, Fässer): so viele sichtbar, wie Sorten geladen sind.</summary>
         public required MeshInstance3D[] Ladung { get; init; }
@@ -467,19 +469,18 @@ public partial class Stadtansicht
         var amStart = !richtung && vorherM >= haltM - 0.02f;
         if (heimWartet && amStart && !neu) stelleM = haltM;
         var richtungNeu = gezeigt.ZumMarkt != richtung || !ReferenceEquals(gezeigt.WegRef, weg);
-        // Ausgeblendet, unbeobachtet oder weit weg: gleich dort; sonst höchstens im Tempo der Fahrt (Aufholen nach dem Warten nie schneller als die Zeit)
-        if (neu || !imBild || gezeigt.Deckkraft <= 0f || richtungNeu || Math.Abs(stelleM - vorherM) > 12f) gezeigt.Meter = stelleM;
-        else
-        {
-            var schritt = sim.Takt.IstPausiert ? 0f : (float)delta * Math.Max(gezeigt.Tempo, 1f);
-            // nur vorwärts: hält die Folgeregel ihn zurück, bleibt er stehen, statt zurückzusetzen
-            gezeigt.Meter = richtung ? (stelleM > vorherM ? Math.Min(stelleM, vorherM + schritt) : vorherM) : (stelleM < vorherM ? Math.Max(stelleM, vorherM - schritt) : vorherM);
-        }
+        // Ausgeblendet oder unbeobachtet: gleich dort. Zu sehen: höchstens im Tempo der Fahrt, auch wenn der Kern weit voraus ist (er wartete auf den Vordermann); ein Wagen
+        // im Bild springt nie. Nur vorwärts: hält die Folgeregel ihn zurück, bleibt er stehen, statt zurückzusetzen.
+        var schrittM = sim.Takt.IstPausiert ? 0f : (float)delta * Math.Max(gezeigt.Tempo, 1f);
+        gezeigt.Meter = neu || !imBild || gezeigt.Deckkraft <= 0f || richtungNeu ? stelleM : Karrenblende.Vorwaerts(vorherM, stelleM, schrittM, richtung);
         var bereich = KarrenBereich(weg, laenge, karren.Typ, richtung, haltM, gezeigt.Lauf is { } lb ? (float)lb.Deichsel : 0f);
         gezeigt.Bereich = bereich;
         var soll = laenge > 0.01f && weg.Length > 1 && Karrenblende.Soll(gezeigt.Meter, bereich);
-        var warVerborgen = gezeigt.Deckkraft <= 0f;
-        gezeigt.Deckkraft = Karrenblende.Schritt(gezeigt.Deckkraft, soll, (float)delta, neu || !imBild);
+        // Wartete er außerhalb des Bildes und steht jetzt mit einem Sprung darin, blendet er ein (Karrenblende.Bildschritt); gemessen an der neuen Stelle
+        var jetztImBild = imBild || soll && KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(gezeigt.Meter / laenge, 0f, 1f)))));
+        var sprung = richtungNeu ? float.MaxValue : Math.Abs(gezeigt.Meter - vorherM) - schrittM;
+        var warVerborgen = gezeigt.Deckkraft <= 0f || !imBild && jetztImBild && sprung > Karrenblende.SprungAb;
+        gezeigt.Deckkraft = Karrenblende.Bildschritt(gezeigt.Deckkraft, soll, (float)delta, neu, imBild, jetztImBild, sprung);
         gezeigt.AufWeg = zug.Etappe != Etappe.Hof || gezeigt.Deckkraft > 0f;
         gezeigt.ZumMarkt = richtung;
         gezeigt.WegRef = weg;
@@ -546,23 +547,26 @@ public partial class Stadtansicht
     /// <summary>
     /// Deckkraft des Wagens samt Pferden, Fahrer, Begleitern und Ladung (alles hängt an der Wurzel), gerastert statt durchsichtig (<see cref="Ditherblende"/>):
     /// Während der Blende zeigt jedes Netz die Kopie seines Materials mit Raster und seine Deckkraft als Instanz-Uniform; Schatten bleiben an und blenden mit.
-    /// Die Kopie bekommt jedes Netz einmal je Blende, danach ändert sich je Bild nur die Deckkraft. Bei 0 ist die Wurzel verborgen, bei 0
-    /// und 1 bekommt jedes Netz seine Materialien zurück: Wagen, die nicht blenden, zeichnen wie immer.
+    /// Die Kopie bekommt jedes Netz einmal je Blende, danach ändert sich je Bild nur die Deckkraft. Bei 1 bekommt jedes Netz seine Materialien zurück: Wagen,
+    /// die nicht blenden, zeichnen wie immer. Bei 0 ist die Wurzel verborgen und behält die Kopien (als Nächstes blendet sie ein); ein neuer verborgener Wagen
+    /// bekommt sie gleich nach dem Aufbau, damit Godot Shader und Pipelines vorab im Hintergrund baut (sonst ruckelte die erste Blende rund 0,5 s).
     /// </summary>
     private void KarrenDeckkraftSetzen(KarrenAnsicht k)
     {
         var d = k.Deckkraft;
         var blendet = d > 0f && d < 1f;
-        if (!blendet && Math.Abs(d - k.DeckkraftGesetzt) < 0.001f) return;
+        var vorwaermen = d <= 0f && k.Vorwaermen > 0 && --k.Vorwaermen == 0;
+        if (!blendet && !vorwaermen && Math.Abs(d - k.DeckkraftGesetzt) < 0.001f) return;
+        if (blendet && k.DeckkraftGesetzt <= 0f) k.MitRaster.Clear(); // neue Blende: Werte der Materialien einmal nachziehen
         k.DeckkraftGesetzt = d;
         k.Wurzel.Visible = d > 0f;
-        if (blendet)
+        if (blendet || vorwaermen)
         {
             _ditherblende ??= new Ditherblende();
             KarrenRastern(k.Wurzel, d, k.MitRaster);
             k.Gerastert = true;
         }
-        else if (k.Gerastert)
+        else if (k.Gerastert && d > 0f)
         {
             KarrenRasterZurueck(k.Wurzel);
             k.MitRaster.Clear();

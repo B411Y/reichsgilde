@@ -176,6 +176,25 @@ internal static class Karrenblende
         sofort ? (soll ? 1f : 0f) : Math.Clamp(deckkraft + (soll ? 1f : -1f) * sekunden / Dauer, 0f, 1f);
 
     /// <summary>
+    /// Stelle eines Wagens im Bild nach einem Bild der Fahrt: höchstens <paramref name="schritt"/> Meter auf das <paramref name="ziel"/> zu und nur vorwärts. Er springt nie, auch
+    /// wenn der Kern weit voraus ist (er wartete auf den Vordermann); liegt das Ziel hinter ihm, bleibt er stehen.
+    /// </summary>
+    internal static float Vorwaerts(float vorher, float ziel, float schritt, bool zumMarkt) =>
+        zumMarkt ? Math.Max(vorher, Math.Min(ziel, vorher + schritt)) : Math.Min(vorher, Math.Max(ziel, vorher - schritt));
+
+    /// <summary>
+    /// Ein Bild der Blende: Gleich ganz da (oder weg) ist ein Wagen nur beim ersten Setzen (<paramref name="neu"/>) und solange er weder vorher noch jetzt im Bild ist.
+    /// Springt er von außerhalb ins Bild (<paramref name="sprung"/> Meter weiter, als er in diesem Bild fahren konnte: Er wartete unbeobachtet, und der Kern war weiter),
+    /// blendet er dort von 0 an ein, statt mit einem Schlag dazustehen. Rollt er herein, bleibt er, wie er ist.
+    /// </summary>
+    internal static float Bildschritt(float deckkraft, bool soll, float sekunden, bool neu, bool vorherImBild, bool jetztImBild, float sprung) =>
+        neu || !vorherImBild && !jetztImBild ? Schritt(deckkraft, soll, sekunden, true)
+        : Schritt(!vorherImBild && sprung > SprungAb ? 0f : deckkraft, soll, sekunden, false);
+
+    /// <summary>Ab so vielen Metern über die Fahrt eines Bildes hinaus gilt ein Ortswechsel als Sprung (<see cref="Bildschritt"/>).</summary>
+    internal const float SprungAb = 1f;
+
+    /// <summary>
     /// Zählt ein anderer Wagen desselben Betriebs in der Folgeregel mit? Ja, wenn er im letzten Bild auf dem Weg war (<paramref name="aufWeg"/>) oder der Kern
     /// ihn schon losgeschickt hat (<paramref name="losgefahren"/>). Das Bild rechnet die Wagen nacheinander: Wer später an der Reihe ist, steht im Bild noch
     /// als „am Hof“ da, obwohl der Kern alle zugleich losschickt. Ohne den Kern führe der erste (Nummer 0) allein los und die Reihe stimmte nicht (0, 2, 1).
