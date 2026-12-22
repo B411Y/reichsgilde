@@ -1548,7 +1548,11 @@ public partial class Stadtansicht
     /// (<paramref name="breite"/> in x, <paramref name="tiefe"/> in z, dazu 1 m Rand), in dem jeder Rasterpunkt frei ist; zusätzlich müssen die Sichtlinien
     /// <paramref name="sicht"/> (Vektoren von der Mitte weg, z. B. zu den Kamerastandorten) frei sein. Null, wenn nichts frei ist.
     /// </summary>
-    private Vector3? ProbeFleckSuchen(Vector3 wunsch, float breite, float tiefe, float radius, params Vector3[] sicht)
+    private Vector3? ProbeFleckSuchen(Vector3 wunsch, float breite, float tiefe, float radius, params Vector3[] sicht) =>
+        ProbeFleckSuchen(wunsch, breite, tiefe, radius, null, sicht);
+
+    /// <summary>Wie oben, dazu muss <paramref name="zusatz"/> (z. B. freie Sicht in allen Kameraansichten) für die Mitte gelten; wird erst nach den billigen Prüfungen gefragt.</summary>
+    private Vector3? ProbeFleckSuchen(Vector3 wunsch, float breite, float tiefe, float radius, Func<Vector3, bool>? zusatz, params Vector3[] sicht)
     {
         var cand = new List<(float D, int X, int Z)>();
         for (var dx = -(int)radius; dx <= (int)radius; dx++)
@@ -1566,7 +1570,7 @@ public partial class Stadtansicht
             foreach (var s in sicht)
                 for (var t = 0f; t <= 1.001f && gut; t += 1f / Mathf.Max(1, (int)s.Length()))
                     gut = Ok(m + s * t);
-            if (gut) return m;
+            if (gut && (zusatz is null || zusatz(m))) return m;
         }
         return null;
     }

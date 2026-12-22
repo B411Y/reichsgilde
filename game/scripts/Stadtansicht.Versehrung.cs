@@ -60,17 +60,157 @@ public partial class Stadtansicht
 
     // ── Prüfhilfe --versehrungsbild=reihe ────────────────────────────────────────────────────────────────────────────────────────────────
     private const float ReiheAbstand = 1.8f, ReiheVorlauf = 3f;
+
+    /// <summary>Gehende: Querlage (z, von der Mitte aus) der fünften, freien Hinkfigur und Abstand der Kamera von der Seite (Gehansicht der Hinkenden).</summary>
+    private const float ReiheSoloQuer = -5.4f, ReiheFolgeAbstand = 4f;
     private double _reiheSekunden = 4;
     private (Vector3 Ort, Vector3 Ziel)[]? _reiheAnsichten;
     private double _reiheStart;
     private int _reiheAnsicht = -1;
+    private bool _reiheProtokolliert;
+    private float _reiheBoden;
+    private readonly List<(string Name, ProbeMessfigur Figur)> _reiheFiguren = new();
+    private ProbeMessfigur? _reiheSolo;
+
+    private static readonly string[] ReiheAnsichtNamen = { "vorn", "Seite", "hinten", "Spielhöhe" };
+    private static readonly string[] ReiheAnsichtNamenStehend = { "vorn", "hinten", "schräg links", "Spielhöhe", "Kopf mit Klappe", "Kopf von links", "Bein mit Verband" };
+
+    private static Vector3 ReiheStelle(Vector3 c, int k, bool gehen, float strecke) =>
+        gehen ? c + new Vector3(-strecke / 2, 0, (k - 1.5f) * ReiheAbstand) : c + new Vector3((k - 1.5f) * ReiheAbstand, 0, 0);
+
+    /// <summary>
+    /// Die Kamerastandorte der Reihe um die Mitte <paramref name="c"/> (Boden <paramref name="b"/>). Gehende: 1 vorn, 2 Seite, 3 hinten, 4 Spielhöhe, 5 Gehansicht
+    /// der freien Hinkfigur aus 4 m von der Seite (die Kamera folgt ihr, hier nur die Mitte der Strecke). Stehende: 1 vorn, 2 hinten, 3 schräg, 4 Spielhöhe, 5 Kopf mit
+    /// Klappe, 6 Kopf von links, 7 linkes Bein mit Verband.
+    /// </summary>
+    private static (Vector3 Ort, Vector3 Ziel)[] ReiheAnsichten(Vector3 c, float b, bool gehen)
+    {
+        var ziel = new Vector3(c.X, b + 0.9f, c.Z);
+        var l = new List<(Vector3 Ort, Vector3 Ziel)>();
+        if (gehen)
+        {
+            var solo = c.Z + ReiheSoloQuer;
+            l.Add((new Vector3(c.X - 7, b + 1.3f, c.Z), ziel));      // vorn (die Figuren kommen auf die Kamera zu und gehen weg)
+            l.Add((new Vector3(c.X, b + 1.3f, c.Z - 7), ziel));      // Seite: von −z, beim Gang nach +x die linke Seite
+            l.Add((new Vector3(c.X + 7, b + 1.3f, c.Z), ziel));      // hinten
+            l.Add((new Vector3(c.X - 9, b + 8f, c.Z + 5), new Vector3(c.X, b + 0.5f, c.Z))); // Spielhöhe
+            l.Add((new Vector3(c.X, b + 1.15f, solo - ReiheFolgeAbstand), new Vector3(c.X, b + 0.75f, solo))); // Gehansicht der Hinkenden
+        }
+        else
+        {
+            var (kx, bx) = (ReiheStelle(c, 3, false, 0).X, ReiheStelle(c, 1, false, 0).X);
+            l.Add((new Vector3(c.X, b + 1.3f, c.Z + 7), ziel));      // vorn
+            l.Add((new Vector3(c.X, b + 1.3f, c.Z - 7), ziel));      // hinten
+            l.Add((new Vector3(c.X + 6, b + 1.3f, c.Z + 6), ziel));  // schräg von vorn links
+            l.Add((new Vector3(c.X - 5, b + 8f, c.Z + 9), new Vector3(c.X, b + 0.5f, c.Z))); // Spielhöhe
+            l.Add((new Vector3(kx + 0.55f, b + 1.62f, c.Z + 1.2f), new Vector3(kx, b + 1.62f, c.Z))); // Kopf mit Klappe, schräg von vorn links
+            l.Add((new Vector3(kx + 1.1f, b + 1.62f, c.Z), new Vector3(kx, b + 1.62f, c.Z)));          // Kopf von links: Riemen, Haar, Kopfbedeckung
+            l.Add((new Vector3(bx + 0.9f, b + 0.5f, c.Z + 1.3f), new Vector3(bx, b + 0.4f, c.Z)));     // linkes Bein mit Verband
+        }
+        return l.ToArray();
+    }
+
+    /// <summary>Alle Hindernisse (Gebäude, Mauern, Wohnhäuser, kleine wie Zäune, Pfosten, Bäume, Stände) um <paramref name="um"/> (Ebene der Passanten) bis <paramref name="radius"/> m.</summary>
+    private SichtHindernis[] ProbeSichtHindernisse(Vector3 um, float radius)
+    {
+        if (_egoKlickHindernisse.Count == 0) EgoHindernisseLesen();
+        if (_egoKleineZahl == 0) EgoKleineLesen();
+        var mitte = _passantenEbene!.ToGlobal(um);
+        var liste = new List<SichtHindernis>();
+        void Neu(EgoHindernis h)
+        {
+            if (new Vector2(mitte.X, mitte.Z).DistanceTo(h.Mitte) > radius + Mathf.Max(h.Hx, h.Hz)) return;
+            liste.Add(new SichtHindernis(h.Mitte.X, h.Mitte.Y, h.AchseX.X, h.AchseX.Y, h.AchseZ.X, h.AchseZ.Y, h.Hx, h.Hz, h.Unten, h.Oben, h.Rund));
+        }
+        foreach (var h in _egoKlickHindernisse) Neu(h);
+        foreach (var h in _egoMauern) Neu(h);
+        foreach (var l in _egoGitter.Values) foreach (var h in l) Neu(h);
+        foreach (var h in _egoGross) Neu(h);
+        foreach (var kind in GetChildren()) // gebaute Wohnhäuser: eine Kiste um alle Netze (wie BegehbarkeitPflegen)
+        {
+            if (kind is not Node3D g || !g.Name.ToString().StartsWith("Wohnhaus_", StringComparison.Ordinal)) continue;
+            Aabb? box = null;
+            foreach (var n in g.FindChildren("*", "MeshInstance3D", true, false))
+            {
+                if (n is not MeshInstance3D m || m.Mesh is null || !m.IsVisibleInTree()) continue;
+                var ab = m.GetAabb();
+                if (ab.Size.Y < 1.5f) continue;
+                var t = g.GlobalTransform.AffineInverse() * m.GlobalTransform * ab;
+                box = box is null ? t : box.Value.Merge(t);
+            }
+            if (box is { } bx) Neu(EgoHindernisVon(g.GlobalTransform * new Transform3D(Basis.Identity, bx.GetCenter()), bx.Size / 2f));
+        }
+        return liste.ToArray();
+    }
+
+    /// <summary>Erstes Hindernis auf der Sichtlinie (Ebene der Passanten, Meter), sonst −1; <paramref name="seitlich"/> m Platz rundherum.</summary>
+    private int ReiheSichtLinie(SichtHindernis[] hindernisse, Vector3 von, Vector3 nach, float seitlich)
+    {
+        var (v, n) = (_passantenEbene!.ToGlobal(von), _passantenEbene.ToGlobal(nach));
+        return Bildsicht.ErstesHindernis(hindernisse, (v.X, v.Y, v.Z), (n.X, n.Y, n.Z), seitlich);
+    }
+
+    /// <summary>
+    /// Sind in allen Ansichten Beine und Füße aller Figuren frei zu sehen? Geprüft werden Sichtlinien von jedem Kamerastandort zu Füßen (Anfang, Mitte, Ende der
+    /// Strecke) und Köpfen jeder Figur sowie zu Punkten 3,5 m seitlich (Bildrand): Gebäude, Dächer, Zäune, Pfosten, Bäume dürfen nicht dazwischen stehen. Bei den
+    /// Gehenden dazu die Spur und die Kamera der freien Hinkfigur.
+    /// </summary>
+    private bool ReiheSichtOk(Vector3 c, bool gehen, float strecke, SichtHindernis[] hindernisse)
+    {
+        var b = FussHoehe(c.X, c.Z);
+        var ansichten = ReiheAnsichten(c, b, gehen);
+        var punkte = new List<Vector3>();
+        for (var k = 0; k < 4; k++)
+        {
+            var a = ReiheStelle(c, k, gehen, strecke);
+            var ende = gehen ? a + Vector3.Right * strecke : a;
+            foreach (var p in gehen ? new[] { a, a.Lerp(ende, 0.5f), ende } : new[] { a })
+            {
+                punkte.Add(new Vector3(p.X, b + 0.15f, p.Z));
+                punkte.Add(new Vector3(p.X, b + 1.6f, p.Z));
+            }
+        }
+        const int ganz = 4; // die ersten vier Ansichten zeigen die ganze Reihe; die Nahansichten nur ihr Ziel
+        for (var i = 0; i < ansichten.Length; i++)
+        {
+            var (ort, ziel) = ansichten[i];
+            if (gehen && i == 4) continue; // Gehansicht der Hinkenden: unten
+            if (i < ganz)
+            {
+                foreach (var p in punkte) if (ReiheSichtLinie(hindernisse, ort, p, 0.45f) >= 0) return false;
+                var quer = new Vector3(-(ziel.Z - ort.Z), 0, ziel.X - ort.X).Normalized() * 3.5f;
+                foreach (var seite in new[] { quer, -quer })
+                    foreach (var y in new[] { 0.15f, 1.2f })
+                        if (ReiheSichtLinie(hindernisse, ort, new Vector3(c.X + seite.X, b + y, c.Z + seite.Z), 0.45f) >= 0) return false;
+            }
+            else
+            {
+                if (ReiheSichtLinie(hindernisse, ort, ziel, 0.3f) >= 0 || ReiheSichtLinie(hindernisse, ort, new Vector3(ziel.X, b + 0.15f, ziel.Z), 0.3f) >= 0) return false;
+            }
+        }
+        if (gehen) // freie Hinkfigur: Spur und Kamera auf 7 m, Kamera in der Mitte, vorn und hinten
+        {
+            var lz = c.Z + ReiheSoloQuer;
+            for (var x = -strecke / 2 - 0.5f; x <= strecke / 2 + 0.5f + 1e-3f; x += 1f)
+            {
+                var (spur, kam) = (new Vector3(c.X + x, b, lz), new Vector3(c.X + x, b, lz - ReiheFolgeAbstand));
+                if (!ProbeFrei(spur) || !ProbeFrei(kam)) return false;
+                if (ReiheSichtLinie(hindernisse, kam + new Vector3(0, 1.15f, 0), spur + new Vector3(0, 0.15f, 0), 0.6f) >= 0) return false;
+                if (ReiheSichtLinie(hindernisse, kam + new Vector3(0, 1.15f, 0), spur + new Vector3(0, 1.5f, 0), 0.6f) >= 0) return false;
+            }
+        }
+        return true;
+    }
 
     /// <summary>
     /// Vier Menschenmänner mit Stadtkörper nebeneinander (Gehende: Reihe quer zur Gehrichtung, Abstand 1,8 m, jeder auf seiner 6-m-Strecke in +x, Phasen verschoben; Stehende: Reihe in x, Blick nach +z):
     /// gesund, Bruch (Verband), lahm, Klappe – alle auf der Seite <c>--versehrungsseite</c> (Standard links; die Seitenansicht blickt von −z, sieht also
-    /// beim Gehen in +x die linke Seite). Der Platz kommt aus <see cref="ProbeFleckSuchen"/> (frei von Wasser, Gebäuden, Ständen, Brunnen; die Sichtlinien zu
-    /// den vier Kamerastandorten frei). Mit der freien Kamera (<c>--freiekamera=1 --freiekamera-start=0,0,0:0,0,1</c>, der Wert wird überschrieben)
-    /// wechselt die Ansicht nach <see cref="ReiheVorlauf"/> s alle je 4 s (Stehende 3 s): 1 vorn, 2 Seite, 3 hinten, 4 Spielhöhe schräg von vorn; Stehende dazu 5 Kopf mit Klappe, 6 Kopf von links, 7 Bein mit Verband.
+    /// beim Gehen in +x die linke Seite). Der Platz kommt aus <see cref="ProbeFleckSuchen"/> (frei von Wasser, Gebäuden, Ständen, Brunnen) und
+    /// <see cref="ReiheSichtOk"/> (Sichtlinien in Fuß-, Kopf- und Randhöhe frei von Dächern, Zäunen, Pfosten, Bäumen). Gehende bekommen dazu eine fünfte, freie hinkende Figur
+    /// 5,4 m seitlich der Reihe, damit ihre Gehansicht aus 4 m nicht durch die Reihe verdeckt wird. Mit der freien Kamera (<c>--freiekamera=1 --freiekamera-start=0,0,0:0,0,1</c>,
+    /// der Wert wird überschrieben) wechselt die Ansicht nach <see cref="ReiheVorlauf"/> s alle je 4 s (Stehende 3 s): Gehende 1 vorn, 2 Seite, 3 hinten, 4 Spielhöhe, 5 Gehansicht
+    /// der Hinkenden; Stehende 1 vorn, 2 hinten, 3 schräg, 4 Spielhöhe, 5 Kopf mit Klappe, 6 Kopf von links, 7 Bein mit Verband. Die Nahansichten zeigen die Skelettstufe
+    /// (<c>--probestufe=skelett</c>); die gebackene Fernstufe zeigt Verband und Klappe nicht (VS-1).
     /// </summary>
     private void VersehrungReiheBauen(Vector3 wunsch, string clip)
     {
@@ -79,61 +219,101 @@ public partial class Stadtansicht
         // Gehende: Reihe quer (z), Gang nach +x. Stehende: Reihe in x, sie blicken nach +z (links der Figur ist dann +x).
         var breite = gehen ? 6f : 3 * ReiheAbstand;
         var tiefe = gehen ? 3 * ReiheAbstand : 1f;
-        var sicht = gehen
-            ? new[] { new Vector3(-7, 0, 0), new Vector3(0, 0, -7), new Vector3(7, 0, 0), new Vector3(-9, 0, 5) }
-            : new[] { new Vector3(0, 0, 7), new Vector3(0, 0, -7), new Vector3(6, 0, 6), new Vector3(-5, 0, 9) };
-        if (ProbeFleckSuchen(wunsch, breite, tiefe, 30f, sicht) is not { } c)
+        var hindernisse = ProbeSichtHindernisse(wunsch, 60f);
+        GD.Print($"[versehrung] Reihe: {hindernisse.Length} Hindernisse im Umkreis von 60 m für die Sichtprüfung");
+        bool Passt(Vector3 m)
         {
-            GD.Print("[versehrung] Reihe: kein freier Fleck im Umkreis von 30 m");
+            if (gehen)
+            {
+                for (var x = -strecke / 2 - 1; x <= strecke / 2 + 1.01f; x += 1f) // der freie Hinkgänger und seine Kamera
+                    for (var z = ReiheSoloQuer - ReiheFolgeAbstand - 1; z <= ReiheSoloQuer + 1.01f; z += 1f)
+                        if (!ProbeFrei(m + new Vector3(x, 0, z))) return false;
+            }
+            return ReiheSichtOk(m, gehen, strecke, hindernisse);
+        }
+        if (ProbeFleckSuchen(wunsch, breite, tiefe, 40f, Passt) is not { } c)
+        {
+            GD.Print("[versehrung] Reihe: kein freier Fleck mit freier Sicht im Umkreis von 40 m");
             return;
         }
-        Vector3 Stelle(int k) => gehen ? c + new Vector3(-strecke / 2, 0, (k - 1.5f) * ReiheAbstand) : c + new Vector3((k - 1.5f) * ReiheAbstand, 0, 0);
         var reihe = Versehrungsdarstellung.Reihe(Wasserarten.Startoption("versehrungsseite"));
+        _reiheFiguren.Clear();
         for (var k = 0; k < reihe.Length; k++)
         {
-            var anfang = Stelle(k);
-            var knoten = new Node3D { Name = "Pruefhilfe_Reihe_" + reihe[k].Name, Position = AufFuss(anfang) };
-            _passantenEbene!.AddChild(knoten);
-            var rezept = FigurenBaukasten.Statist("Pruefhilfe:reihe" + k, Volk.Mensch, false, "Gast", Kopfbedeckung.Keine);
-            if (!VersehrungsProbefigur(knoten, rezept, anfang, clip, reihe[k].Bild, (anfang, strecke))) { knoten.QueueFree(); GD.Print($"[versehrung] Reihe: {reihe[k].Name} nicht gebaut"); }
-            else GD.Print(FormattableString.Invariant($"[versehrung] Reihe {k + 1}/4 {reihe[k].Name} ab ({anfang.X:0.0}, {anfang.Z:0.0}){(gehen ? " nach +x, " + strecke.ToString("0.0") + " m" : " stehend, blickt nach +z")}"));
+            var anfang = ReiheStelle(c, k, gehen, strecke);
+            if (ReiheEinsetzen(reihe[k].Name, reihe[k].Bild, "reihe" + k, anfang, clip, strecke))
+                GD.Print(FormattableString.Invariant($"[versehrung] Reihe {k + 1}/4 {reihe[k].Name} ab ({anfang.X:0.0}, {anfang.Z:0.0}){(gehen ? " nach +x, " + strecke.ToString("0.0") + " m" : " stehend, blickt nach +z")}"));
         }
-        var b = FussHoehe(c.X, c.Z);
-        var ziel = new Vector3(c.X, b + 0.9f, c.Z);
-        var ansichten = new List<(Vector3 Ort, Vector3 Ziel)>();
         if (gehen)
         {
-            ansichten.Add((new Vector3(c.X - 7, b + 1.3f, c.Z), ziel));      // vorn (die Figuren kommen auf die Kamera zu und gehen weg)
-            ansichten.Add((new Vector3(c.X, b + 1.3f, c.Z - 7), ziel));      // Seite: von −z, beim Gang nach +x die linke Seite
-            ansichten.Add((new Vector3(c.X + 7, b + 1.3f, c.Z), ziel));      // hinten
-            ansichten.Add((new Vector3(c.X - 9, b + 8f, c.Z + 5), new Vector3(c.X, b + 0.5f, c.Z))); // Spielhöhe
+            var solo = new Vector3(c.X - strecke / 2, 0, c.Z + ReiheSoloQuer);
+            if (ReiheEinsetzen("lahm frei", reihe[2].Bild, "reihe_solo", solo, clip, strecke))
+            {
+                _reiheSolo = _probeMessfiguren[^1];
+                GD.Print(FormattableString.Invariant($"[versehrung] Reihe: freie Hinkfigur ab ({solo.X:0.0}, {solo.Z:0.0}) nach +x, Gehansicht aus {ReiheFolgeAbstand:0} m von der Seite"));
+            }
         }
-        else
-        {
-            var (kx, bx) = (Stelle(3).X, Stelle(1).X);
-            ansichten.Add((new Vector3(c.X, b + 1.3f, c.Z + 7), ziel));      // vorn
-            ansichten.Add((new Vector3(c.X, b + 1.3f, c.Z - 7), ziel));      // hinten
-            ansichten.Add((new Vector3(c.X + 6, b + 1.3f, c.Z + 6), ziel));  // schräg von vorn links
-            ansichten.Add((new Vector3(c.X - 5, b + 8f, c.Z + 9), new Vector3(c.X, b + 0.5f, c.Z))); // Spielhöhe
-            ansichten.Add((new Vector3(kx + 0.55f, b + 1.62f, c.Z + 1.2f), new Vector3(kx, b + 1.62f, c.Z))); // Kopf mit Klappe, schräg von vorn links
-            ansichten.Add((new Vector3(kx + 1.1f, b + 1.62f, c.Z), new Vector3(kx, b + 1.62f, c.Z)));          // Kopf von links: Riemen, Haar, Kopfbedeckung
-            ansichten.Add((new Vector3(bx + 0.9f, b + 0.5f, c.Z + 1.3f), new Vector3(bx, b + 0.4f, c.Z)));     // linkes Bein mit Verband
-        }
-        _reiheAnsichten = ansichten.ToArray();
+        var b = FussHoehe(c.X, c.Z);
+        _reiheBoden = b;
+        _reiheAnsichten = ReiheAnsichten(c, b, gehen);
         _reiheSekunden = gehen ? 4.0 : 3.0;
         _reiheStart = _probeMessZeit;
-        GD.Print(FormattableString.Invariant($"[versehrung] Reihe: Mitte ({c.X:0.0}, {c.Z:0.0}), Boden {b:0.00} m, Ansichten vorn, Seite, hinten, Spielhöhe je {_reiheSekunden:0} s ab {ReiheVorlauf:0} s"));
+        _reiheAnsicht = -1;
+        GD.Print(FormattableString.Invariant($"[versehrung] Reihe: Mitte ({c.X:0.0}, {c.Z:0.0}), Boden {b:0.00} m, {_reiheAnsichten.Length} Ansichten ({string.Join(", ", gehen ? ReiheAnsichtNamen.Append("Gehansicht Hinkende") : ReiheAnsichtNamenStehend)}) je {_reiheSekunden:0} s ab {ReiheVorlauf:0} s"));
     }
 
-    /// <summary>Jedes Bild: schaltet die freie Kamera nach der Zeit durch die vier Ansichten der Reihe (nur wenn die Reihe steht und die freie Kamera läuft).</summary>
+    private bool ReiheEinsetzen(string name, Versehrungsbild? bild, string schluessel, Vector3 anfang, string clip, float strecke)
+    {
+        var knoten = new Node3D { Name = "Pruefhilfe_Reihe_" + name.Replace(' ', '_'), Position = AufFuss(anfang) };
+        _passantenEbene!.AddChild(knoten);
+        var rezept = FigurenBaukasten.Statist("Pruefhilfe:" + schluessel, Volk.Mensch, false, "Gast", Kopfbedeckung.Keine);
+        if (!VersehrungsProbefigur(knoten, rezept, anfang, clip, bild, (anfang, strecke))) { knoten.QueueFree(); GD.Print($"[versehrung] Reihe: {name} nicht gebaut"); return false; }
+        _reiheFiguren.Add((name, _probeMessfiguren[^1]));
+        return true;
+    }
+
+    /// <summary>Jedes Bild: schaltet die freie Kamera nach der Zeit durch die Ansichten der Reihe (nur wenn die Reihe steht und die freie Kamera läuft); Protokoll je Ansicht.</summary>
     private void VersehrungReiheKamera()
     {
         if (_reiheAnsichten is not { } ansichten || _freieKamera is not { } kamera) return;
         var k = (int)Math.Clamp(Math.Floor((_probeMessZeit - _reiheStart - ReiheVorlauf) / _reiheSekunden), 0, ansichten.Length - 1);
-        if (k == _reiheAnsicht) return;
-        _reiheAnsicht = k;
-        kamera.Blicken(ansichten[k].Ort, ansichten[k].Ziel);
-        GD.Print($"[versehrung] Reihe: Ansicht {k + 1} von {ansichten.Length} bei {_probeMessZeit - _reiheStart:0.0} s");
+        var gehen = _reiheSolo is not null;
+        if (gehen && k == 4 && _reiheSolo is { } solo && IsInstanceValid(solo.Knoten)) // Gehansicht: die Kamera geht seitlich mit
+        {
+            var f = solo.Knoten.Position;
+            kamera.Blicken(new Vector3(f.X, _reiheBoden + 1.15f, f.Z - ReiheFolgeAbstand), new Vector3(f.X, _reiheBoden + 0.75f, f.Z));
+        }
+        if (k != _reiheAnsicht)
+        {
+            _reiheAnsicht = k;
+            _reiheProtokolliert = false;
+            if (!(gehen && k == 4)) kamera.Blicken(ansichten[k].Ort, ansichten[k].Ziel);
+            var namen = gehen ? ReiheAnsichtNamen.Append("Gehansicht Hinkende").ToArray() : ReiheAnsichtNamenStehend;
+            GD.Print($"[versehrung] Reihe: Ansicht {k + 1} von {ansichten.Length} ({namen[k]}) bei {_probeMessZeit - _reiheStart:0.0} s");
+        }
+        else if (!_reiheProtokolliert && _probeMessZeit - _reiheStart - ReiheVorlauf - k * _reiheSekunden > 1.5)
+        {
+            _reiheProtokolliert = true;
+            ReiheProtokollieren(k);
+        }
+    }
+
+    /// <summary>Eine Zeile je Figur: welche Stufe, was gezeichnet wird, ob der alte Kasten und der neue Test die Figur im Bild sehen (Beleg für die Ansichten der Reihe).</summary>
+    private void ReiheProtokollieren(int ansicht)
+    {
+        var stufe = _probeVat ? "VAT" : "Skelett";
+        foreach (var (name, m) in _reiheFiguren.Concat(_reiheSolo is { } s && !_reiheFiguren.Any(r => r.Figur == s) ? new[] { ("lahm frei", s) } : Array.Empty<(string, ProbeMessfigur)>()))
+        {
+            var f = m.Figur;
+            var lage = _stadtLage * m.Knoten.Position;
+            var alt = Bildsicht.Innen(_bildEbenen, lage.X, lage.Y, lage.Z, 2f);
+            var neu = ImBild(m.Knoten.Position, 2f);
+            var fern = f.Koerper?.Fern;
+            var skelett = f.Koerper?.Modell is { } km && IsInstanceValid(km) ? km.IsVisibleInTree() : IsInstanceValid(f.Modell) && f.Modell.IsVisibleInTree();
+            var gezeichnet = fern is not null && _kleiderImBild.Contains(fern);
+            var sichtbar = stufe == "VAT" ? gezeichnet : skelett;
+            GD.Print($"[reihe-sicht] Ansicht {ansicht + 1}, Stufe {stufe}, {name,-9}: im Bild alter Kasten {(alt ? "ja" : "nein")}, jetzt {(neu ? "ja" : "nein")}; Skelett {(skelett ? "sichtbar" : "aus")}, Fernstufe im MultiMesh {(gezeichnet ? "ja" : "nein")} => {(!neu ? "nicht im Bild (liegt außerhalb der Kamera)" : sichtbar ? "ZU SEHEN" : "FEHLT")}");
+        }
     }
 
     /// <summary>

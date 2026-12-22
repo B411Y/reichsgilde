@@ -36,6 +36,8 @@
     <Compile Include="..\..\game\scripts\FigurenBaukasten.cs" Link="Arbeitertracht\FigurenBaukasten.cs" />
     <Compile Include="..\..\game\scripts\Hinkgang.cs" Link="Arbeitertracht\Hinkgang.cs" />
     <Compile Include="..\..\game\scripts\Versehrungsanbau.cs" Link="Arbeitertracht\Versehrungsanbau.cs" />
+    <!-- Bildsicht: im Bild (Kasten der Spielkamera oder Kegel der freien Kamera) und freie Sichtlinien der Prüfhilfe, ohne Godot – BildsichtTests.cs -->
+    <Compile Include="..\..\game\scripts\Bildsicht.cs" Link="Arbeitertracht\Bildsicht.cs" />
     <Compile Include="..\..\game\scripts\Begleitschutzbild.cs" Link="Arbeitertracht\Begleitschutzbild.cs" />
     <Compile Include="..\..\game\scripts\Raubbild.cs" Link="Arbeitertracht\Raubbild.cs" />
     <!-- Detailstufen der Figuren mit Fingerknochen (Nah/Mittel/Fern, Hysterese, Überblendung, ohne Godot) – FigurenLodTests.cs -->
