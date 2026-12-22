@@ -727,6 +727,12 @@ public sealed record BankStand
     public long ZufallWuerfe { get; init; }
     public int NaechsterKredit { get; init; }
     public Dictionary<string, double> Kassen { get; init; } = new();
+    /// <summary>
+    /// Höchster Kassenstand des laufenden Jahres je Bankbetrieb (für den Kreditausfall), nur wenn dieses Jahr Geld aus der Kasse ging. Fehlt es
+    /// (auch in Spielständen von vor dem 22.12.2026), gilt der Kassenstand von jetzt.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, double>? KassenHoechststand { get; init; }
     public Dictionary<string, double> Zinssaetze { get; init; } = new();
     public List<KreditStand> Kredite { get; init; } = new();
     public Dictionary<string, Bank.Bankbuch> DiesesJahr { get; init; } = new();

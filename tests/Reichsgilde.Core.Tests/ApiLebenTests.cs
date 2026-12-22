@@ -49,6 +49,22 @@ static class ApiLebenTests
         return b;
     }
 
+    /// <summary>Jedes Jahr fällt sicher ein Schuldner aus der Stadt aus (20 % der Kasse).</summary>
+    static readonly Lazy<Wirtschaftsdaten> Pleitejahr = new(() =>
+    {
+        var n = JsonNode.Parse(Json.Value)!;
+        n["geldleiher"]!["ausfall"]!["chance"] = 1.0;
+        return Wirtschaftsdaten.AusJson(n.ToJsonString());
+    });
+
+    static (Konto Konto, Betrieb Bank) Wechselstube(Stadtwirtschaft w, string name, double kasse)
+    {
+        var k = w.KontoEroeffnen(name, startvermoegen: 20_000);
+        var b = w.BetriebEroeffnen($"Wechselstube {name}", Betriebsart.Wechselstube, k, startkarren: "");
+        Ok(w, k, new KasseEinlegen(b.Name, kasse));
+        return (k, b);
+    }
+
     static void AlleEntlassen(Stadtwirtschaft w, Betrieb b)
     {
         foreach (var kraft in b.Belegung.Keys.ToList()) w.Einstellen(b, kraft, 0);
@@ -495,6 +511,79 @@ static class ApiLebenTests
                     JahrBeenden(sim);
                     Pruefe.Wahr(o.Krankheit?.Name != krankheit, "danach überstanden");
                 }
+        }),
+
+        ("Geldleiher: Der Kreditausfall rechnet nach dem höchsten Kassenstand des Jahres – was die Kasse nicht hergibt, zahlt das Bargeld", () =>
+        {
+            // abgehoben wird: nichts, fast alles, alles, alles und wieder etwas eingelegt
+            foreach (var (ab, zurueck) in new[] { (0.0, 0.0), (2_900, 0), (3_000, 0), (3_000, 1_000) })
+            {
+                var sim = Neu(Pleitejahr.Value);
+                var w = sim.Wirtschaft!;
+                var (k, b) = Wechselstube(w, "Fugger", 3_000);
+                if (ab > 0) Ok(w, k, new KasseAbheben(b.Name, ab));
+                if (zurueck > 0) Ok(w, k, new KasseEinlegen(b.Name, zurueck));
+                var kasse = 3_000 - ab + zurueck;
+                Pruefe.Ungefaehr(3_000, w.Bank.KassenHoechststand(b), 1e-6);
+                JahrBeenden(sim);
+                Pruefe.Ungefaehr(600, w.Bank.Vorjahr(k)!.Ausfall, 1e-6);
+                Pruefe.Ungefaehr(Math.Max(0, kasse - 600), w.Bank.Kasse(b), 1e-6);
+                Pruefe.Ungefaehr(w.Bank.Kasse(b), k.Forderungen, 1e-6);
+                Pruefe.Ungefaehr(600, k.Vorjahr!.Schaden, 1e-6);
+                // Das neue Jahr beginnt mit dem Kassenstand nach dem Ausfall
+                Pruefe.Ungefaehr(w.Bank.Kasse(b), w.Bank.KassenHoechststand(b), 1e-6);
+                var erwartet = 0.2 * w.Bank.Kasse(b);
+                JahrBeenden(sim);
+                Pruefe.Ungefaehr(erwartet, w.Bank.Vorjahr(k)?.Ausfall ?? 0, 1e-6);
+            }
+        }),
+
+        ("Geldleiher: Was die Kasse beim Ausfall nicht hergibt, geht vom Bargeld ab (Vergleich mit einem Jahr ohne Ausfall)", () =>
+        {
+            double Bargeld(Wirtschaftsdaten daten)
+            {
+                var sim = Neu(daten);
+                var w = sim.Wirtschaft!;
+                var (k, b) = Wechselstube(w, "Fugger", 3_000);
+                Ok(w, k, new KasseAbheben(b.Name, 2_900));
+                JahrBeenden(sim);
+                return k.Vermoegen;
+            }
+            var n = JsonNode.Parse(Json.Value)!;
+            n["geldleiher"]!["ausfall"]!["chance"] = 0.0;
+            Pruefe.Ungefaehr(500, Bargeld(Wirtschaftsdaten.AusJson(n.ToJsonString())) - Bargeld(Pleitejahr.Value), 1e-6);
+        }),
+
+        ("Geldleiher: Der höchste Kassenstand steht im Spielstand; ein alter Stand ohne das Feld beginnt mit der Kasse von jetzt", () =>
+        {
+            foreach (var alt in new[] { false, true })
+            {
+                var sim = Neu(Pleitejahr.Value);
+                var w = sim.Wirtschaft!;
+                var (k, b) = Wechselstube(w, "Fugger", 3_000);
+                Ok(w, k, new KasseAbheben(b.Name, 2_000));
+                var n = JsonNode.Parse(Speicherung.Speichern(sim, k))!;
+                Pruefe.Wahr(n["Wirtschaft"]!["Bank"]!["KassenHoechststand"] is not null, "Feld im Spielstand");
+                if (alt) n["Wirtschaft"]!["Bank"]!.AsObject().Remove("KassenHoechststand");
+                var (geladen, konto) = Speicherung.Laden(n.ToJsonString());
+                var bank = geladen.Wirtschaft!.Bank;
+                var g = geladen.Wirtschaft.Betriebe.Single(x => x.Name == b.Name);
+                Pruefe.Ungefaehr(alt ? 1_000 : 3_000, bank.KassenHoechststand(g), 1e-6);
+                JahrBeenden(geladen);
+                Pruefe.Ungefaehr(alt ? 200 : 600, bank.Vorjahr(konto!)!.Ausfall, 1e-6);
+            }
+        }),
+
+        ("Geldleiher: Wird die Wechselstube verkauft, übernimmt niemand ihren alten Kassenstand", () =>
+        {
+            var sim = Neu(Pleitejahr.Value);
+            var w = sim.Wirtschaft!;
+            var (k, b) = Wechselstube(w, "Fugger", 3_000);
+            Ok(w, k, new KasseAbheben(b.Name, 1_000));
+            Pruefe.Ungefaehr(3_000, w.Bank.KassenHoechststand(b), 1e-6);
+            w.BetriebEroeffnen("Gießerei Fugger", Betriebsart.Giesserei, k, startkarren: ""); // einer muss bleiben
+            Ok(w, k, new BetriebVerkaufen(b.Name));
+            Pruefe.Ungefaehr(0, w.Bank.KassenHoechststand(b), 1e-6);
         }),
     };
 }

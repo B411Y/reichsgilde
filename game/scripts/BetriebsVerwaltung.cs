@@ -604,7 +604,8 @@ public partial class BetriebsVerwaltung : VBoxContainer
             $"Dieses Jahr (ganzes Haus): {Buch(bank.DiesesJahr(b.Konto))}",
         };
         if (bank.Vorjahr(b.Konto) is { } vorjahr) zeilen.Add($"Vorjahr: {Buch(vorjahr)}");
-        zeilen.Add($"Jedes Jahr fallen mit {Zahlenformat.Ganz(d.Ausfall.Chance * 100)} % Kunden aus – dann sind {Zahlenformat.Ganz(d.Ausfall.Anteil * 100)} % der Kasse verloren.");
+        zeilen.Add($"Jedes Jahr fallen mit {Zahlenformat.Ganz(d.Ausfall.Chance * 100)} % Kunden aus – dann sind {Zahlenformat.Ganz(d.Ausfall.Anteil * 100)} % des höchsten Kassenstands dieses Jahres verloren" +
+            (bank.KassenHoechststand(b) > kasse + 0.5 ? $" (er war {Zahlenformat.Ganz(bank.KassenHoechststand(b))} {waehrung})." : "."));
         var kredite = bank.KrediteVon(b.Konto).ToList();
         zeilen.Add(kredite.Count == 0
             ? $"Kredite an Häuser: keine. Andere Häuser leihen im Kontor – höchstens {Zahlenformat.Ganz(bank.FreierKreditrahmen(b.Konto))} {waehrung} sind noch frei (Obergrenze {Zahlenformat.Ganz(bank.Kredithoechstbetrag(b.Konto))})."
