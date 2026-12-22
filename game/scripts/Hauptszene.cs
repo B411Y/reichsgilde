@@ -1459,13 +1459,12 @@ public partial class Hauptszene : Node
         // Tastenkürzel springen direkt hin (PR #197). Mit Strg oder Alt nicht (Alt hält die Namen der Stadt sichtbar).
         var ohneZusatz = !taste.CtrlPressed && !taste.AltPressed && !taste.MetaPressed;
         var imSpiel = _spieler is not null && !_spielmenue.Visible && !_einstellungen.Tafel.Visible && !_jahresbericht.Visible;
-        var menueZu = !_spielmenue.Visible && !_einstellungen.Tafel.Visible; // hinter Spielmenü und Einstellungen bleibt die Zeit stehen
         switch (taste.Keycode)
         {
-            case Key.Space when menueZu:
+            case Key.Space:
                 PauseUmschalten();
                 break;
-            case >= Key.Key1 and <= Key.Key9 when menueZu:
+            case >= Key.Key1 and <= Key.Key9:
                 var stufe = (int)(taste.Keycode - Key.Key1);
                 if (stufe < Taktgeber.AlleTempostufen /* TESTTEMPO */.Count)
                     TempoSetzen(Taktgeber.AlleTempostufen /* TESTTEMPO */[stufe]);
@@ -1515,9 +1514,13 @@ public partial class Hauptszene : Node
         GetViewport().SetInputAsHandled();
     }
 
-    /// <summary>Hält ein Haltegrund die Zeit an (Ratssitzung, Jahresbericht im Einzelspiel), sind Pause und Tempo wirkungslos – auch über die Tasten.</summary>
+    /// <summary>
+    /// Hält ein Haltegrund die Zeit an (Ratssitzung, Jahresbericht im Einzelspiel), sind Pause und Tempo wirkungslos, über die Knöpfe wie über die Tasten.
+    /// Dasselbe gilt hinter Spielmenü und Einstellungen: Dort bleibt die Zeit stehen, bis das Menü zu ist (<see cref="SpielmenueSchliessen"/> stellt die Pause von vorher her).
+    /// </summary>
     private bool ZeitGesperrt()
     {
+        if (_spielmenue.Visible || _einstellungen.Tafel.Visible) return true;
         if (!_simulation.Takt.IstAngehalten) return false;
         GD.Print($"Zeit: Taste wirkungslos – Haltegründe: {string.Join(", ", _simulation.Takt.Haltegruende)}");
         return true;
