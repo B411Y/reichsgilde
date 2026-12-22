@@ -49,33 +49,23 @@ static class BauHoeheAbdeckungTests
                 Pruefe.Gleich(hoehe * 0.84f, lagen[^1]);
             }
         });
-        yield return ("S2 Staub: Wolkenzahl nach Fläche wie im Plan S2-8 (Klein, Bürgerhaus, mittlerer Bau, Werkstatt/Kirche)", () =>
+        yield return ("S2 Staub Runde 11: die Zahl der Quellen wächst mit Umfang und Höhe, ohne Obergrenze", () =>
         {
-            foreach (var (b, t, hoch, ultra) in new[] { (6.5f, 6.5f, 32, 44), (8.5f, 10.4f, 54, 73), (12f, 10f, 72, 99), (16.4f, 14.4f, 142, 194) })
+            int Zahl(float b, float t, float h, int stufe)
             {
-                Pruefe.Gleich(hoch, BauStaub.Plaetze(false, b, t));
-                Pruefe.Gleich(ultra, BauStaub.Plaetze(true, b, t));
+                var feld = new BauStaub.Hoehenfeld(b, t);
+                feld.Dreieck((-b / 2, h, -t / 2), (b / 2, h, -t / 2), (-b / 2, h, t / 2));
+                feld.Dreieck((b / 2, h, -t / 2), (b / 2, h, t / 2), (-b / 2, h, t / 2));
+                return BauStaub.Quellen(feld, b, t, h, stufe, 1).Length;
             }
-        });
-        yield return ("S2 Staub: keine Obergrenze mehr, die Dichte je m² hält auch bei 176, 236 und 320 m² auf beiden Stufen", () =>
-        {
-            foreach (var (b, t) in new[] { (16f, 11f), (16f, 14.75f), (20f, 16f), (40f, 30f) })
-            {
-                float a = b * t;
-                Pruefe.Gleich(true, BauStaub.Plaetze(false, b, t) >= 0.60f * a - 0.001f);
-                Pruefe.Gleich(true, BauStaub.Plaetze(true, b, t) >= 0.82f * a - 0.001f);
-                // Höchstens eine Wolke über dem Satz: kein Aufblähen.
-                Pruefe.Gleich(true, BauStaub.Plaetze(false, b, t) < 0.60f * a + 1);
-            }
-            Pruefe.Gleich(106, BauStaub.Plaetze(false, 16f, 11f));
-            Pruefe.Gleich(145, BauStaub.Plaetze(true, 16f, 11f));
-            Pruefe.Gleich(192, BauStaub.Plaetze(false, 20f, 16f));
-            Pruefe.Gleich(263, BauStaub.Plaetze(true, 20f, 16f));
-            // Die frühere Kappung bei Faktor 2 (88 bzw. 120) gilt nicht mehr.
-            Pruefe.Gleich(true, BauStaub.Plaetze(false, 20f, 16f) > 88 && BauStaub.Plaetze(true, 20f, 16f) > 120);
-            // Untergrenze für kleine Häuser.
-            Pruefe.Gleich(32, BauStaub.Plaetze(false, 3f, 3f));
-            Pruefe.Gleich(44, BauStaub.Plaetze(true, 3f, 3f));
+            foreach (var (b, t, h) in new[] { (6.5f, 6.5f, 5f), (8.5f, 10.4f, 8f), (16.4f, 14.4f, 10f), (40f, 30f, 14f) })
+                foreach (int stufe in new[] { 0, 2 })
+                {
+                    float g = BauStaub.Groesse(stufe);
+                    // Mindestens eine Quelle je Feld am Umriss, auch bei großen Bauten.
+                    Pruefe.Gleich(true, Zahl(b, t, h, stufe) >= 2 * (b + t) * h / (BauStaub.AbstandUmfang * g * BauStaub.AbstandHoehe * MathF.Sqrt(g)) * 0.9f);
+                    Pruefe.Gleich(true, Zahl(b, t, h + 4, stufe) > Zahl(b, t, h, stufe));
+                }
         });
     }
 }
