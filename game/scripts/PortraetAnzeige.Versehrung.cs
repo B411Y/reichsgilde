@@ -24,10 +24,30 @@ public partial class PortraetAnzeige
     private static Dictionary<string, float[]> Portraetanker => _portraetanker ??=
         System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, float[]>>(Godot.FileAccess.GetFileAsString("res://daten/portraet_anker.json")) ?? new();
 
-    /// <summary>Setzt die Versehrungsebene (leer: nichts zu sehen). Die Augenzonen kommen aus der Maske des gezeigten Bilds.</summary>
+    private Versehrungsanbau _versehrungStand = Versehrungsanbau.Keiner;
+    private bool _versehrungAngewendet;
+
+    /// <summary>
+    /// Merkt den letzten Stand und wendet ihn an, sobald das Porträt im Baum steht. Die Aufrufer rufen <c>Zeigen</c> oft vor <c>AddChild</c> auf; damals gibt es
+    /// weder Grund und Person (entstehen in <c>_Ready</c>) noch den 3D-Kopf. Darum wendet <c>_Ready</c> und das Entstehen des 3D-Kopfs den Stand erneut an
+    /// (<see cref="VersehrungAnwenden"/>), die Ebene liegt danach immer obenauf – unabhängig von der Reihenfolge der Aufrufe.
+    /// </summary>
     private void VersehrungSetzen(Versehrungsanbau an)
     {
-        if (an.IstLeer && _versehrungsebene is null) return;
+        if (an == _versehrungStand && _versehrungAngewendet) return; // die Lade und die Tafeln fragen jedes Bild: nichts neu setzen
+        _versehrungStand = an;
+        _versehrungAngewendet = false;
+        TooltipText = TooltipText.Split('\n')[0] + (an.Verband is { } v ? $"\nBeinbruch {(v == Koerperseite.Links ? "links" : "rechts")}, verbunden" : "")
+            + (an.Klappe is { } k ? $"\nAugenklappe {(k == Koerperseite.Links ? "links" : "rechts")}" : "");
+        if (IsNodeReady()) VersehrungAnwenden();
+    }
+
+    /// <summary>Setzt die Versehrungsebene nach dem letzten Stand (leer: nichts zu sehen) und legt sie obenauf. Die Augenzonen kommen aus der Maske des gezeigten Bilds.</summary>
+    private void VersehrungAnwenden()
+    {
+        var an = _versehrungStand;
+        _versehrungAngewendet = true;
+        if (an.IstLeer && _versehrungsebene is null) { _modell?.KlappeSetzen(null); return; }
         if (_versehrungsebene is null)
         {
             _versehrungsebene = new Versehrungsebene { MouseFilter = MouseFilterEnum.Ignore, Name = "Versehrung" };
@@ -41,8 +61,8 @@ public partial class PortraetAnzeige
             GD.Print($"[versehrung] Bild {schluessel} ohne Anker für die Augenklappe (nur Menschen eingepasst)");
         _versehrungsebene.Setzen(an, anker);
         _modell?.KlappeSetzen(an.Klappe); // lebender 3D-Kopf: Klappe am Modell (KopfVorschau.Versehrung.cs)
-        TooltipText = TooltipText.Split('\n')[0] + (an.Verband is { } v ? $"\nBeinbruch {(v == Koerperseite.Links ? "links" : "rechts")}, verbunden" : "")
-            + (an.Klappe is { } k ? $"\nAugenklappe {(k == Koerperseite.Links ? "links" : "rechts")}" : "");
+        if (Stadtansicht.VersehrungsProbe is not null && !an.IstLeer)
+            GD.Print($"[versehrung] Porträt {(int)CustomMinimumSize.X}px in {GetParent()?.GetParent()?.Name}/{GetParent()?.Name}: Ebene Kind {_versehrungsebene.GetIndex() + 1} von {GetChildCount()} (obenauf: {(_versehrungsebene.GetIndex() == GetChildCount() - 1 ? "ja" : "NEIN")}), 3D-Kopf {(_modell is null ? "nein" : "ja, Klappe " + (an.Klappe is null ? "-" : an.Klappe.ToString()))}, Klappe {an.Klappe?.ToString() ?? "-"}, Verband {an.Verband?.ToString() ?? "-"}");
     }
 
     private sealed partial class Versehrungsebene : Control

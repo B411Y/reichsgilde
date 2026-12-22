@@ -157,3 +157,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 |---|---|---|
 | Eskorte | Betriebsverwaltung und Transportmenü zeigen je Stufe den Lohn, die Verlustchance je beladener Umlandfahrt und den erwarteten Warenverlust zum aktuellen Marktpreis. Für mehrere Karren werden Lohn und Verlust addiert. Die Prozentzahl gilt für einen Karren. | 20.12.2026 |
 | Hinweise | Die Tafel nennt Tagesphase, Stadtfahrt und fehlende Geleitstube. Der Tooltip nennt nur wirksame Schutzmittel. Die Rechnung nutzt die Gewichte der Banden und alle Faktoren des Zufallsüberfalls. Die Kalkulation der KI bleibt unverändert. | 20.12.2026 |
+
+### Porträt, Versehrungen (VS-1, Abnahme 5)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Versehrungsebene | `PortraetAnzeige` merkt den letzten Stand und wendet ihn in `_Ready` und nach dem Entstehen des 3D-Kopfs erneut an; die Ebene liegt immer obenauf, auch wenn `Zeigen` vor `AddChild` aufgerufen wird. Gleicher Stand wird nicht neu gesetzt (die Lade fragt jedes Bild). Gezeigt: Klappe (gemalte Menschenbilder, 3D-Kopf), Wickelzeichen unten für den Beinbruch; Tooltip nennt beides. | 22.12.2026 |

@@ -118,6 +118,7 @@ public partial class PortraetAnzeige : Control
         _blinzelnIn = 1 + GD.Randf() * 4;
         SetProcess(_lebendig);
         KopfZeigen();
+        VersehrungAnwenden(); // Zeigen kam oft vor AddChild: den gemerkten Stand jetzt anwenden, Ebene obenauf
     }
 
     /// <summary>Zeigt eine Person des Familienbuchs: Stand, Kleidung und Altersstufe kommen aus dem Kern.</summary>
@@ -238,15 +239,15 @@ public partial class PortraetAnzeige : Control
         bild.AnsichtSetzen(-13);
         _modell = bild;
         _person.Visible = _silhouette.Visible = false;
+        if (IsNodeReady()) VersehrungAnwenden(); // der 3D-Kopf entsteht erst hier: Klappe ans Modell, Ebene wieder obenauf
     }
 
     public void Zeigen(Volk volk, Geschlecht geschlecht, Aussehen aussehen, Altersstufe alter, Kleidung kleidung, Standgruppe gruppe)
-        => Setzen(volk, geschlecht, aussehen, alter, kleidung, gruppe, null);
+        { Setzen(volk, geschlecht, aussehen, alter, kleidung, gruppe, null); VersehrungSetzen(Versehrungsanbau.Keiner); }
 
     private void Setzen(Volk volk, Geschlecht geschlecht, Aussehen aussehen, Altersstufe alter, Kleidung kleidung, Standgruppe gruppe, Person? person)
     {
         Binden(null); // die Aufrufer für Personen binden danach wieder
-        VersehrungSetzen(Versehrungsanbau.Keiner); // Zeigen(Familienbuch, Person) setzt sie danach neu
         // Unverändert (die Tafeln bauen sich oft neu auf, die Kopfzeile fragt jedes Bild): nichts neu laden
         var jetzt = (volk, geschlecht, aussehen, alter, kleidung, gruppe);
         if (_zuletzt == jetzt && _kopfPerson == person) return;
@@ -284,6 +285,7 @@ public partial class PortraetAnzeige : Control
         _material.SetShaderParameter("augen_mittel", Mittelhelligkeit(_person.Texture, augen));
         _material.SetShaderParameter("haarfarbe", Farbe(aussehen.Haar));
         _material.SetShaderParameter("augenfarbe", Farbe(aussehen.Augen));
+        _versehrungAngewendet = false; // der Tooltip ist neu, die Zeilen der Versehrung müssen wieder dran
         TooltipText = $"{volk.Einzahl()} · Haar: {FarbName(aussehen.Haar)} · Augen: {FarbName(aussehen.Augen)}";
         KopfZeigen();
         QueueRedraw();

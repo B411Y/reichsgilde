@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Godot;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Dynastie;
+using Reichsgilde.Core.Zeit;
 
 namespace Reichsgilde;
 
@@ -25,6 +26,23 @@ public partial class Stadtansicht
     private readonly ConditionalWeakTable<Figur, Versehrungsanbau> _versehrte = new();
     private static StandardMaterial3D? _leinen;
     private static readonly Dictionary<(ulong Netz, string Teil), Mesh> _wadenNetze = new(), _bahnNetze = new();
+
+    /// <summary>
+    /// Der Versehrungsstand der Figuren eines Raums als Text, nur einmal je Spielminute neu gelesen (Heilung des Bruchs, neue Versehrung): ändert er sich,
+    /// baut der Raum seine Figuren neu (Stand-Vergleich in Raeume.cs und Neubau.cs), sonst bliebe der Verband bis zum nächsten Öffnen.
+    /// </summary>
+    private sealed class VersehrungsMerker
+    {
+        private long _minute = -1;
+        private string _stand = "";
+
+        public string Stand(Familienbuch buch, IEnumerable<Person> leute, Spielzeit zeit)
+        {
+            if (zeit.VergangeneMinuten == _minute) return _stand;
+            _minute = zeit.VergangeneMinuten;
+            return _stand = string.Join(",", leute.Select(p => { var an = Versehrungsdarstellung.Anbau(Versehrungsdarstellung.Lesen(buch, p, VersehrungsProbe)); return an.IstLeer ? "-" : $"{an.Verband}/{an.Klappe}/{an.Hinken}"; }));
+        }
+    }
 
     /// <summary>Das Rezept einer Familienperson mit ihrem Versehrungsbild (beim Öffnen des Raums gelesen; Bildprobe geht vor).</summary>
     private static FigurRezept MitVersehrung(FigurRezept r, Familienbuch buch, Person p) =>
