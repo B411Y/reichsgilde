@@ -397,7 +397,7 @@ public partial class Stadtansicht
                 // Das Oberhaupt ist die echte Person aus dem Familienbuch (Baukasten: dasselbe Rezept wie in Wohnstube und Rat); es schreibt im alten Rig,
                 // mit Passanten-Skelett sitzt es (Schreiben gibt es dort noch nicht).
                 figur = oberhaupt is not null
-                    ? InnenFigurBauen(a, platz, FigurenBaukasten.Von(oberhaupt, _simulation?.Zeit.Jahr ?? 0, true, true, new Farbwert(farbe.R, farbe.G, farbe.B)),
+                    ? InnenFigurBauen(a, platz, MitVersehrung(FigurenBaukasten.Von(oberhaupt, _simulation?.Zeit.Jahr ?? 0, true, true, new Farbwert(farbe.R, farbe.G, farbe.B)), w!.Familien, oberhaupt),
                         "Schreiben", "Sitzen", FigurenBaukasten.Sitzflaeche, vorderkante: 0.30f) // Stuhl 0,6 m tief
                     : PersonBauen(a, a.Innen!, platz, Volk.Mensch, new Color(0.22f, 0.26f, 0.36f), Kopfputz.Barett, 0.3f);
                 if (oberhaupt is not null) BaukastenMelden("Kontor", 1);
@@ -531,7 +531,7 @@ public partial class Stadtansicht
         var hausfarbe = new Farbwert(farbe.R, farbe.G, farbe.B);
         Arbeiterfigur Figur(Person p, Arbeitsplatz platz, string bewegung, string probeBewegung)
         {
-            var rezept = FigurenBaukasten.Von(p, jahr, buch.IstVolljaehrig(p), p == familie.Oberhaupt, hausfarbe);
+            var rezept = MitVersehrung(FigurenBaukasten.Von(p, jahr, buch.IstVolljaehrig(p), p == familie.Oberhaupt, hausfarbe), buch, p);
             var figur = InnenFigurBauen(a, platz, rezept, bewegung, probeBewegung, platz.Sitzt ? FigurenBaukasten.Sitzflaeche : null, vorderkante: 0.175f, // Bank 0,35 m tief
                 eltern: eltern, mitte: eigenePlaetze is null ? null : Vector3.Zero);
             a.Besucher.Add(figur);

@@ -123,6 +123,7 @@ public partial class Stadtansicht
                 _stoffFiguren.Add(f);
             }
         }
+        VersehrungAnSkelett(f, skelett, rumpf);
         return new Nahkoerper
         {
             Kleid = kleid, Fern = fern,

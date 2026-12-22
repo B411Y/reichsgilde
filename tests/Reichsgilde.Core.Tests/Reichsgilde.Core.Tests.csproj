@@ -34,6 +34,7 @@
     <Compile Include="..\..\game\scripts\BartAnsatz.cs" Link="Charaktereditor\BartAnsatz.cs" />
     <!-- Der Figuren-Baukasten: Rezept und Trachtkatalog aller Figuren aus den Personendaten (ohne Godot) – FigurenBaukastenTests.cs -->
     <Compile Include="..\..\game\scripts\FigurenBaukasten.cs" Link="Arbeitertracht\FigurenBaukasten.cs" />
+    <Compile Include="..\..\game\scripts\Versehrungsanbau.cs" Link="Arbeitertracht\Versehrungsanbau.cs" />
     <Compile Include="..\..\game\scripts\Begleitschutzbild.cs" Link="Arbeitertracht\Begleitschutzbild.cs" />
     <Compile Include="..\..\game\scripts\Raubbild.cs" Link="Arbeitertracht\Raubbild.cs" />
     <!-- Detailstufen der Figuren mit Fingerknochen (Nah/Mittel/Fern, Hysterese, Überblendung, ohne Godot) – FigurenLodTests.cs -->

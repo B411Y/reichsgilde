@@ -124,6 +124,7 @@ public partial class PortraetAnzeige : Control
     public void Zeigen(Familienbuch buch, Person p)
     {
         Setzen(p.Volk, p.Geschlecht, p.Aussehen, buch.AltersstufeVon(p), buch.KleidungVon(p), buch.StandgruppeVon(p), p);
+        VersehrungSetzen(Versehrungsdarstellung.Anbau(Versehrungsdarstellung.Lesen(buch, p, Stadtansicht.VersehrungsProbe))); // VS-1, beim Zeigen neu gelesen
         Binden(p);
     }
 
@@ -245,6 +246,7 @@ public partial class PortraetAnzeige : Control
     private void Setzen(Volk volk, Geschlecht geschlecht, Aussehen aussehen, Altersstufe alter, Kleidung kleidung, Standgruppe gruppe, Person? person)
     {
         Binden(null); // die Aufrufer für Personen binden danach wieder
+        VersehrungSetzen(Versehrungsanbau.Keiner); // Zeigen(Familienbuch, Person) setzt sie danach neu
         // Unverändert (die Tafeln bauen sich oft neu auf, die Kopfzeile fragt jedes Bild): nichts neu laden
         var jetzt = (volk, geschlecht, aussehen, alter, kleidung, gruppe);
         if (_zuletzt == jetzt && _kopfPerson == person) return;
