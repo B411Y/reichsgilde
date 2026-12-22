@@ -854,8 +854,13 @@ public sealed partial class Familienbuch
     private void Geburt(Familie f) => Geburt(f, _zufall.Next(2) == 0 ? Geschlecht.Frau : Geschlecht.Mann, Jahr + 1);
 
     /// <summary>Entwicklerfenster: ein Kind jetzt – von beiden Eheleuten, ohne Ehepartner vom Oberhaupt allein (wie <see cref="KindAufnehmen"/>).</summary>
-    internal Person EntwicklerGeburt(Familie f, Geschlecht geschlecht) =>
-        f.Ehepartner is { Lebt: true } e && e.Geschlecht != f.Oberhaupt.Geschlecht ? Geburt(f, geschlecht, Jahr) : KindAufnehmen(f.Konto, 0, geschlecht);
+    internal Person EntwicklerGeburt(Familie f, Geschlecht geschlecht)
+    {
+        if (f.Ehepartner is { Lebt: true } e && e.Geschlecht != f.Oberhaupt.Geschlecht) return Geburt(f, geschlecht, Jahr);
+        var kind = KindAufnehmen(f.Konto, 0, geschlecht);
+        TalenteVererben(kind, f.Oberhaupt, f.Oberhaupt); // nur ein Elternteil bekannt
+        return kind;
+    }
 
     private Person Geburt(Familie f, Geschlecht geschlecht, int geburtsjahr)
     {
