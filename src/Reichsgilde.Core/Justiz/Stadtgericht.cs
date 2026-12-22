@@ -611,6 +611,9 @@ public sealed class Stadtgericht
         _w.Familien.ZugAnlass(konto, "kerker");
     }
 
+    /// <summary>Das gefangene Oberhaupt ist tot: Die Strafe galt ihm – der Erbe sitzt sie nicht ab (ohne Wurf). Der Pranger gilt dem Haus und bleibt.</summary>
+    internal void GefangenerTot(Konto konto) => _kerkerBis.Remove(konto);
+
     /// <param name="fuer">Spitzelbericht und Gerüchte: nur für dieses Haus bestimmt (vertraulich).</param>
     /// <param name="geheimnis">Handelt der Eintrag von einem Geheimnis (Urteil nach einer Anzeige, Spitzelbericht): seine Art für das Siegel der Meldung.</param>
     private void Eintrag(string text, Konto? fuer = null, Geheimnisse.Geheimnisart? geheimnis = null)

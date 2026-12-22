@@ -803,6 +803,7 @@ public sealed partial class Familienbuch
     private void Nachfolge(Familie f)
     {
         var tot = f.Oberhaupt;
+        _w.Justiz.GefangenerTot(f.Konto); // auch wenn das Haus erlischt: Für einen Toten gibt es keine Kaution
         f.AhnenListe.Add(tot);
         var erbe = Erbe(f);
         var waisen = f.Kinder.Count(k => k.Lebt);
