@@ -232,7 +232,7 @@ public sealed class Markt
 
     /// <summary>
     /// Faktor der Einwohner auf Nachfrage und Grundversorgung aller Waren (1 = wie in den Daten). Die Stadtwirtschaft setzt ihn
-    /// zu Beginn jeder Spielminute und nach dem Laden (<see cref="StadtDaten"/>).
+    /// zu jeder neuen Spielminute, im Tick nach den Befehlen und nach dem Laden (<see cref="StadtDaten"/>).
     /// </summary>
     public double Einwohnerfaktor { get; internal set; } = 1;
 

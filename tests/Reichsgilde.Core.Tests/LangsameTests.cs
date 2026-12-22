@@ -22,6 +22,7 @@ static class LangsameTests
         ("AhtnentumTests", "Ahtnentum Spielstand", 1),                                      // 2,8 s, alter und neuer Spielstand mit Glaubensanteilen
         ("AktionspunkteTests", "hält sich an die AP", 1),                                   // 5,2 s, KI mit Aktionspunkten über 15 Jahre
         ("AlteKartenfelderTests", "Ladeprobe – Karte kaputt", 1),                           // 6,5 s, Startwege unterbrochen, repariert und neu berechnet
+        ("ApiBefundeTests", "In der ersten Minute des Jahres", 1),                          // 7,2 s einzeln (22.12.2026), vier Jahre mit Speichern und Laden je Jahreswechsel
         ("AussehenTests", "Kinder im Spiel tragen ein Gesicht ihrer Eltern", 1),            // 8,4 s, Aussehen der Kinder über 20 und zweimal 15 Jahre
         ("Balancing2Tests", "Gelingt in der ganzen Nacht nichts, bleibt eine Spur", 1),     // 5,8 s, Spuren in 200 Gaunernächten
         ("BalancingberichtNeuTests", "Spitzel je Haus und Jahr", 1),                        // 5,1 s, Spitzelkosten im Jahresbericht mit KI-Schiffen
