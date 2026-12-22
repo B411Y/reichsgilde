@@ -77,24 +77,62 @@ static class KarrenWendeTests
         throw new InvalidOperationException("Zufahrt ohne Länge");
     }
 
-    // Dieselben Standformen wie in MarktV3Aufbauen, mit den Ankern aus dem Platzmodell.
-    static List<Rechteck> Staende(Kartengebaeude markt)
+    // Die Anker des Platzmodells in Metern der Stadt (Ort, Drehung im Modell) und die Abbildung Modell -> Stadt.
+    static (Dictionary<string, (Vector2 Ort, float Winkel)> Anker, Func<Vector2, Vector2> Welt, Matrix3x2 Dreh, float M, Vector2 Mitte) Platzanker(Kartengebaeude markt)
     {
         var ordner = Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!;
         var glb = File.ReadAllBytes(Path.Combine(ordner, "assets", "modelle", markt.Baustein!.Modell + ".glb"));
         using var json = JsonDocument.Parse(glb.AsMemory(20, BitConverter.ToInt32(glb, 12)));
-        var (mitte, grad, _) = Karrenweg.Halt(markt);
+        var (mitte3, grad, _) = Karrenweg.Halt(markt);
         var dreh = Matrix3x2.CreateRotation((float)(-grad * Math.PI / 180));
         var m = (float)markt.Massstab;
-        var liste = new List<Rechteck>();
-        var markisen = new List<Rechteck>();
+        var mitte = new Vector2((float)mitte3.X, (float)mitte3.Z);
+        Vector2 Welt(Vector2 lokal) => mitte + Vector2.Transform(lokal * m, dreh);
+        var anker = new Dictionary<string, (Vector2, float)>();
         foreach (var k in json.RootElement.GetProperty("nodes").EnumerateArray())
         {
             var name = k.GetProperty("name").GetString()!;
+            if (!name.StartsWith("Anker_", StringComparison.Ordinal) || !k.TryGetProperty("translation", out var t)) continue;
+            anker[name] = (Welt(new Vector2(t[0].GetSingle(), t[2].GetSingle())), k.TryGetProperty("rotation", out var q) ? -2 * MathF.Atan2(q[1].GetSingle(), q[3].GetSingle()) : 0);
+        }
+        return (anker, Welt, dreh, m, mitte);
+    }
+
+    // Brunnen, Marktkreuz und Bänke wie im Spiel (Marktmoebel, dieselbe Quelle wie Stadtansicht.MarktHindernisseSammeln und MarktUmfeld, KW-8).
+    static List<Rechteck> Moebel(Kartengebaeude markt)
+    {
+        var (anker, welt, _, m, mitte) = Platzanker(markt);
+        return Marktmoebel.Hindernisse(mitte, m, welt, n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? a.Ort : null)
+            .Select(h => Marktmoebel.Sperre(h.Mitte, h.Radius)).ToList();
+    }
+
+    // Die Gebäude der Karte als Sperrflächen wie die Klickflächen im Spiel (Grundfläche aus dem Baustein, Stadtansicht.GroesseVon und DrehungVon),
+    // ohne die Marktplätze (begehbar) und bis Marktmoebel.Reichweite um den Halt (Stadtansicht.MarktUmfeld). Ohne die Gebäude am Hof (bis Hofbereich):
+    // Die Grundfläche in der Karte schließt den Hof ein, die Klickfläche im Spiel nur das Haus, und den Hof legt die Fahrprobe einfacher als das Spiel
+    // (ohne KarrenHofLage und KarrenHofHindernisse); dort prüft sie nur Stände und Markt.
+    const float Hofbereich = 10;
+    static List<Rechteck> Haeuser(Stadtkarte karte, Vector2 halt, Vector2 hof)
+    {
+        var liste = new List<Rechteck>();
+        foreach (var g in karte.Gebaeude)
+        {
+            if (g.Katalog == Stadtkarte.MarktKatalog || g.Baustein?.Groesse is not { Length: 2 } gr) continue;
+            var w = (float)(g.Drehung * Math.PI / 180);
+            var r = new Rechteck((float)g.Punkt[0], (float)g.Punkt[1], MathF.Cos(w), -MathF.Sin(w), (float)(gr[0] * g.Massstab / 2), (float)(gr[1] * g.Massstab / 2));
+            if (r.Abstand(halt.X, halt.Y) <= Marktmoebel.Reichweite && r.Abstand(hof.X, hof.Y) > Hofbereich) liste.Add(r);
+        }
+        return liste;
+    }
+
+    // Dieselben Standformen wie in MarktV3Aufbauen, mit den Ankern aus dem Platzmodell.
+    static List<Rechteck> Staende(Kartengebaeude markt)
+    {
+        var (anker, _, dreh, m, _) = Platzanker(markt);
+        var liste = new List<Rechteck>();
+        var markisen = new List<Rechteck>();
+        foreach (var (name, (ort, winkel)) in anker) // in der Reihenfolge des Modells
+        {
             if (!name.StartsWith("Anker_Stand", StringComparison.Ordinal)) continue;
-            var t = k.GetProperty("translation");
-            var ort = new Vector2((float)mitte.X, (float)mitte.Z) + Vector2.Transform(new Vector2(t[0].GetSingle(), t[2].GetSingle()) * m, dreh);
-            var winkel = k.TryGetProperty("rotation", out var q) ? -2 * MathF.Atan2(q[1].GetSingle(), q[3].GetSingle()) : 0;
             var u = Vector2.Transform(Vector2.UnitX, Matrix3x2.CreateRotation(winkel) * dreh);
             void Teil(Vector2 p, float a, float b) => liste.Add(new(p.X, p.Y, u.X, u.Y, a * m, b * m));
             if (name == "Anker_Stand4") { Teil(ort, 1.35f, 0.92f); Teil(ort - u * (1.83f * m), 0.55f, 0.55f); }
@@ -156,6 +194,11 @@ static class KarrenWendeTests
     /// <summary>Wie oft die erste Planung einer Reihe die Probefahrt nicht bestand und was dann gefahren wurde (Messung KW-6).</summary>
     static readonly Dictionary<string, int> Gruppengrund = new();
     static string _markisenFach = "";
+    /// <summary>Kleinster Abstand (Meter) von Kasten bzw. Zug zu Brunnen, Marktkreuz und Bänken je Stadt, Markt und Karrenart (Messung KW-8).</summary>
+    static readonly Dictionary<string, (float Kasten, float Zug)> MoebelAbstand = new();
+    static List<Rechteck> _moebel = new();
+    /// <summary>Nur die Stände des geprüften Marktes (für die Markise des Handkarrens).</summary>
+    static List<Rechteck> _staende = new();
 
     // Maße aus KarrenGespann, KarrenBreite und den Modellankern. Der Drehschemel folgt der Deichsel.
     static bool Trifft(string typ, IReadOnlyList<Kartenort> weg, float spur, float wende, List<Rechteck> staende, float reihe = 0)
@@ -230,10 +273,22 @@ static class KarrenWendeTests
         if (Karrenfreiraum.Pruefgrund is { } grund) Gruppengrund[grund] = Gruppengrund.GetValueOrDefault(grund) + 1;
         if (Environment.GetEnvironmentVariable("KARREN_DBG") is "1" or "2" && Karrenfreiraum.Pruefgrund is { } g2 && (!g2.StartsWith("Umfahrt") || Environment.GetEnvironmentVariable("KARREN_DBG") == "2"))
         {
-            Console.WriteLine($"GRUPPEDBG {ort} {typ} x{anzahl}: {g2}; {Karrenfreiraum.Probebild}");
+            Console.WriteLine($"GRUPPEDBG {ort} {typ} x{anzahl}: {g2}; erste: {Karrenfreiraum.ErstesProbebild}; zuletzt: {Karrenfreiraum.Probebild}; Umfahrtfehler {string.Join(" | ", Karrenfreiraum.LetzteUmfahrt?.Select(k => k.Umfahrtfehler) ?? [])}");
             Console.WriteLine($"ZUFAHRT {string.Join(" ", weg.Select(q => $"{q.X:F1},{q.Y:F1}"))}");
+            if (Karrenfreiraum.LetzteLinie is { } ll) Console.WriteLine($"LINIE {string.Join(" ", ll.Where((_, n) => n % 3 == 0).Select(q => $"{q.X:F1},{q.Y:F1}"))}");
+            if (Environment.GetEnvironmentVariable("KARREN_DBG") == "2")
+                Console.WriteLine($"UMFELD {string.Join(" ", sperren.Where(r => Vector2.Distance(new(r.X, r.Z), weg[^1]) < 40).Select(r => $"{r.X:F1},{r.Z:F1},{r.Ux:F2},{r.Uz:F2},{r.HalbU:F2},{r.HalbV:F2}"))}");
             if (Karrenfreiraum.UmwegAus(_netz, punkte) is { } uw)
                 Console.WriteLine($"UMFWEG Meter {uw.Meter:F1} Punkte {string.Join(" ", uw.Punkte.Select(q => $"{q.X:F1},{q.Y:F1}"))}");
+            if (Environment.GetEnvironmentVariable("KARREN_DBG") == "1" && Karrenfreiraum.LetzteErste is { } erste)
+                foreach (var k in erste)
+                    foreach (bool h in new[] { true, false })
+                    {
+                        var b = k.Bahn(h);
+                        for (int m = 1; m < b.Count; m++)
+                            if (k.Querdrift(b[m - 1].Ort, b[m].Ort) > 0.01f)
+                                Console.WriteLine($"ERSTEDRIFT {Array.IndexOf(erste, k)} {(h ? "hin" : "heim")} Pose {m}/{b.Count} bei {b[m].Meter:F2} m: {k.Querdrift(b[m - 1].Ort, b[m].Ort) * 1000:F1} mm, Zug {k.Zug(b[m].Ort)}, W {b[m - 1].Ort.Winkel:F3}->{b[m].Ort.Winkel:F3} K {b[m - 1].Ort.Knick:F3}->{b[m].Ort.Knick:F3} Blick {b[m].Ort.Blick:F3}");
+                    }
             foreach (var (name, plan) in new[] { ("ERSTE", Karrenfreiraum.LetzteErste), ("UMF", Karrenfreiraum.LetzteUmfahrt) })
                 for (int i = 0; plan is not null && i < plan.Length; i++)
                     foreach (bool h in new[] { true, false })
@@ -346,7 +401,7 @@ static class KarrenWendeTests
                     var (wagen, zug) = k.Umrisse(p);
                     aufnahme?.AppendLine($"{j};{i};{(hin ? 1 : 0)};{k.Zug(p).X:F3};{k.Zug(p).Y:F3};{k.Achse(p).X:F3};{k.Achse(p).Y:F3};{p.Winkel:F4};{p.Winkel + p.Knick:F4};{p.Winkel + p.Blick:F4};{k.Stufe}");
                     foreach (var b in sperren)
-                        if (Schneidet(wagen, b) || Schneidet(zug, b)) throw new Exception($"Hindernis {ort} {typ} {i} bei {j}");
+                        if (Schneidet(wagen, b) || Schneidet(zug, b)) throw new Exception($"Hindernis {ort} {typ} {i} bei {j}: ({b.X:F1}|{b.Z:F1}) {b.HalbU:F2}x{b.HalbV:F2}, Wagen ({wagen.X:F1}|{wagen.Z:F1})");
                     // Weder Kasten (samt Plane und Ladung) noch Pferd bzw. Zieher unter oder in eine Markise (ganze Hülle, KW-5)
                     if (_markisen.Count > 0)
                     {
@@ -356,9 +411,15 @@ static class KarrenWendeTests
                         MarkisenAbstand[_markisenFach] = alt2;
                         if (alt2.Item1 <= 0 || alt2.Item2 <= 0) throw new Exception($"Markisenhülle {ort} {typ} {i} bei {j}");
                     }
+                    if (_moebel.Count > 0)
+                    {
+                        var m0 = MoebelAbstand.GetValueOrDefault(_markisenFach, (float.MaxValue, float.MaxValue));
+                        foreach (var mb in _moebel) m0 = (Math.Min(m0.Item1, Abstand(wagen, mb)), Math.Min(m0.Item2, Abstand(zug, mb)));
+                        MoebelAbstand[_markisenFach] = m0;
+                    }
                     // Der Handkarren bleibt auch unter der Markise heraus, die über den Tisch ragt (KW-4)
                     if (hand)
-                        foreach (var b in sperren.Where(r => r.HalbU < 2.2f && r.HalbV < 2.2f)) // nur Stände, nicht die Häuser der Engstelle
+                        foreach (var b in _staende.Where(r => r.HalbU < 2.2f && r.HalbV < 2.2f)) // nur Stände, nicht Häuser, Brunnen und Bänke
                             if (Schneidet(wagen, b with { HalbU = b.HalbU + Markise, HalbV = b.HalbV + Markise })) throw new Exception($"Markise {ort} {typ} {i} bei {j}");
                     for (int a = 0; a < i; a++)
                     {
@@ -411,6 +472,11 @@ static class KarrenWendeTests
         {
             Pruefe.Wahr(orte.Count > 0, $"{kennung} {markt.Name} ohne Halte");
             var staende = Staende(markt);
+            _staende = staende;
+            // Das Umfeld wie im Spiel (KW-8): Stände samt Markisen, Brunnen, Marktkreuz, Bänke und die Häuser um den Halt
+            var moebel = _moebel = Moebel(markt);
+            List<Rechteck> Umfeld(IReadOnlyList<Kartenort> weg) =>
+                [.. staende, .. moebel, .. Haeuser(karte, new((float)weg[^1].X, (float)weg[^1].Z), new((float)weg[0].X, (float)weg[0].Z))];
             ZieherAbstand = float.MaxValue;
             _markisen = staende.Where(r => Math.Abs(r.HalbU - 1.65f * (float)markt.Massstab) < 0.001f).ToList();
             foreach (var typ in new[] { "Handkarren", "Pferdekarren", "Großer Pferdekarren" })
@@ -418,13 +484,13 @@ static class KarrenWendeTests
                 _markisenFach = $"{kennung} {markt.Name} {typ}";
                 foreach (var kurz in kurzeWege.Where(k => k.Markt == markt))
                     foreach (var anzahl in new[] { 1, 2, 3 })
-                        Rundfahrt($"{kennung} {markt.Name} Hof {kurz.Weg[0]}", kurz.Weg, kurz.Spur, staende, typ, anzahl);
+                        Rundfahrt($"{kennung} {markt.Name} Hof {kurz.Weg[0]}", kurz.Weg, kurz.Spur, Umfeld(kurz.Weg), typ, anzahl);
                 int alt = 0, neu = 0, hinten = 0;
                 var wende = Gespannlauf.Wendeabstand(typ);
                 var abstand = typ == "Handkarren" ? 4.61f : typ == "Pferdekarren" ? 7.3f : 9.27f;
                 foreach (var (halt, weg) in orte)
                 {
-                    var umfeld = new List<Rechteck>(staende);
+                    var umfeld = Umfeld(weg);
                     if (markt.Name == "Alter Markt" && Math.Abs(halt.Ort.Y + 125.5f) < 0.01f)
                     {
                         // Engstelle Rheingasse, Zufahrten 11 und 12, Startwert 42.
@@ -451,6 +517,8 @@ static class KarrenWendeTests
                 if (typ == "Handkarren") Console.WriteLine($"ZIEHER {kennung} {markt.Name}: kleinster Abstand Zieher-Kasten beim Drehen {ZieherAbstand:F2} m");
                 if (MarkisenAbstand.TryGetValue(_markisenFach, out var ma))
                     Console.WriteLine($"MARKISE {_markisenFach}: kleinster Abstand Kasten {ma.Kasten:F2} m, Zug {ma.Zug:F2} m");
+                if (MoebelAbstand.TryGetValue(_markisenFach, out var mo))
+                    Console.WriteLine($"MOEBEL {_markisenFach}: kleinster Abstand zu Brunnen, Kreuz und Bänken Kasten {mo.Kasten:F2} m, Zug {mo.Zug:F2} m");
                 Console.WriteLine($"WENDE {kennung} {markt.Name} {typ} {orte.Count} vorher {alt} nachher {neu} dahinter {hinten}");
                 Pruefe.Gleich(0, neu + hinten, $"{kennung} {markt.Name} {typ}");
                 if (typ != "Handkarren" && markt.Name is "Neumarkt" or "Marktplatz" && kennung is "greybox" or "koeln")

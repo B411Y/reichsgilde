@@ -154,7 +154,7 @@ public partial class Stadtansicht
     private List<Marktflaeche.Rechteck> MarktUmfeld(Vector3 halt)
     {
         if (_karrenUmfeld.TryGetValue(halt, out var liste)) return liste;
-        liste = _begehbar!.Sperrflaechen().Where(r => r.Abstand(halt.X, halt.Z) <= 64).Distinct().ToList();
+        liste = _begehbar!.Sperrflaechen().Where(r => r.Abstand(halt.X, halt.Z) <= Marktmoebel.Reichweite).Distinct().ToList();
         foreach (var m in _maerkte) liste.AddRange((m.Flaeche ?? StandFlaeche(m)).Staende);
         // Die ganze Hülle der Stände mit Plane: die Markise ragt seitlich und hinten über den Tisch und ist höher als Kasten und Pferd (KW-5)
         foreach (var (_, lage, form) in _standUmrisse)
@@ -166,7 +166,7 @@ public partial class Stadtansicht
         }
         // Brunnen, Marktkreuz und Bänke. Für Stände gelten oben die genaueren Rechtecke.
         foreach (var (ort, radius) in _marktHindernisse)
-            if (radius is not (0.95f or 0.5f)) liste.Add(new(ort.X, ort.Z, 1, 0, radius, radius));
+            if (radius is not (0.95f or 0.5f)) liste.Add(Marktmoebel.Sperre(new(ort.X, ort.Z), radius));
         return _karrenUmfeld[halt] = liste;
     }
 
@@ -699,12 +699,14 @@ public partial class Stadtansicht
         System.Numerics.Vector2? nachbar = ansicht.KarrenReihe is { } achsabstand ? new(achsabstand.X, achsabstand.Z) : null;
         var hinten = KarrenHaltRueckstand(typen, 0);
         var umweg = _wirtschaft?.Karrenverlauf(betrieb) is { Count: >= 3 } kernweg ? Karrenfreiraum.UmwegAus(_wirtschaft.Karrennetz, kernweg, punkte) : null;
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
         var plan = Karrenfreiraum.GruppePlanen(anzahl, i => new Karrenfreiraum(laeufe[i]), (k, i, park, stufe, u, rollt) =>
             {
                 var hof = hofVon(i);
                 k.Planen(punkte, spur, new(achse.X, achse.Z), new(hof.X, hof.Z), wende, KarrenHaltRueckstand(typen, i), hinten, umfeld, park,
                     nachbar, stufe, u, rollt);
             }, umweg, typen, laenge, wende);
+        GD.Print($"[karren] Gruppenplanung {betrieb.Name}: {anzahl} Wagen in {uhr.Elapsed.TotalMilliseconds:0} ms, {Karrenfreiraum.Pruefgrund ?? "rollend"}"); // Rechenzeit im Hauptfaden (KW-8)
         var vergeben = new bool[anzahl];
         vergeben[nummer] = true;
         _karrenGruppen[betrieb] = new(weg, arten, umfeld, plan, vergeben);

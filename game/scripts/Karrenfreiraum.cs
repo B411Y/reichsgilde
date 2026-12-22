@@ -535,7 +535,11 @@ internal sealed class Karrenfreiraum
                         float ziel = k.Fahrstelle(anteil, soll, laenge, r, wende, hin, typen[i], vorher, ds, alt is null || amHof);
                         int v = hin ? i + 1 : i - 1;
                         var p = k.Fahren(amHof ? 0 : ziel, hin || amHof, ds * 2.5f, nachbarn[i], v >= 0 && v < anzahl ? reihe[v] : null);
-                        if (alt is { } q && k.Querdrift(q, p) > 0.02f) return "Querdrift";
+                        if (alt is { } q && k.Querdrift(q, p) is var drift && drift > 0.02f)
+                        {
+                            Probebild = $"Querdrift Wagen {i} {(hin ? "hin" : "heim")} bei {k._stand:F1}/{(hin ? k._hin : k._heimweg)[^1].Meter:F1} m, Ort {k.Zug(p)}, {drift * 1000:F1} mm";
+                            return "Querdrift";
+                        }
                         for (int a = 0; a < i; a++)
                             if (k.Beruehrt(p, reihe[a], reihe[a].Bild!.Value, 0)) return "Berührung";
                     }
@@ -557,10 +561,10 @@ internal sealed class Karrenfreiraum
     }
 
     /// <summary>Für Messungen: wo die letzte Probefahrt blockiert war.</summary>
-    internal static string Probebild = "";
+    internal static string Probebild = "", ErstesProbebild = "";
 
     /// <summary>Querversatz (Meter je 5 cm Zugweg) der Achse(n) zwischen zwei Lagen, wie die Querdrift-Messung der Tests.</summary>
-    private float Querdrift(Pose a, Pose b)
+    internal float Querdrift(Pose a, Pose b)
     {
         var (va, vb) = (Achse(a), Achse(b));
         float norm = Math.Max(Math.Max(V.Distance(Zug(a), Zug(b)), V.Distance(va, vb)), 0.01f);
@@ -612,7 +616,9 @@ internal sealed class Karrenfreiraum
             return gezeigt;
         }
         var erste = LetzteErste = Plan(null, true);
+        Probebild = "";
         if ((Pruefgrund = Probefahrt(erste, typen, laenge, wende)) is null) return erste;
+        ErstesProbebild = Probebild;
         if (umweg is not null)
         {
             var um = LetzteUmfahrt = Plan(umweg, true);
@@ -636,8 +642,86 @@ internal sealed class Karrenfreiraum
     internal static string? Pruefgrund;
 
     // Die Umfahrt abfahren: Stützpunkte auf den geraden Stücken alle 12 m (wie die Straße der Zufahrt), jeweils rollend angeschlossen.
+    /// <summary>
+    /// Die Linie der Umfahrt mit Luft zu Brunnen, Kreuz, Bänken, Ständen und Häusern (KW-8): Das Karrennetz führt über die Platzmitte, dort steht der
+    /// Brunnen. Ecken werden geschnitten (Sehne bis 8 m vor und hinter der Ecke), die Linie in 1-m-Schritten abgetastet und jeder Punkt ab
+    /// <paramref name="ab"/> − 3 m so lange vom nächsten Hindernis weggeschoben, bis <see cref="UmfahrtLuft"/> frei ist (höchstens 10 m), dann geglättet.
+    /// Anfang und Ende bleiben, wo sie sind.
+    /// </summary>
+    private V[] Ausweichlinie(V[] linie, float ab, IReadOnlyList<R> umfeld)
+    {
+        var eck = new List<V> { linie[0] };
+        for (int i = 1; i + 1 < linie.Length; i++)
+        {
+            var (e, f) = (linie[i] - linie[i - 1], linie[i + 1] - linie[i]);
+            float le = e.Length(), lf = f.Length();
+            if (le < 1e-3f || lf < 1e-3f || V.Dot(e / le, f / lf) > 0.9f) { eck.Add(linie[i]); continue; }
+            float schnitt = Math.Min(8, Math.Min(le, lf) * 0.45f);
+            eck.Add(linie[i] - e / le * schnitt);
+            eck.Add(linie[i] + f / lf * schnitt);
+        }
+        eck.Add(linie[^1]);
+        var punkte = new List<V> { eck[0] };
+        for (int i = 1; i < eck.Count; i++)
+        {
+            float l = V.Distance(eck[i - 1], eck[i]);
+            int n = Math.Max(1, (int)MathF.Ceiling(l));
+            for (int k = 1; k <= n; k++) punkte.Add(V.Lerp(eck[i - 1], eck[i], k / (float)n));
+        }
+        float luft = UmfahrtLuft(_breite);
+        var meter = 0f;
+        var nah = new R[punkte.Count][];
+        var schieben = new bool[punkte.Count];
+        for (int i = 0; i < punkte.Count; i++)
+        {
+            if (i > 0) meter += V.Distance(punkte[i - 1], punkte[i]);
+            schieben[i] = i > 0 && i < punkte.Count - 1 && meter >= ab - 3;
+            nah[i] = schieben[i] ? Nahe(umfeld, punkte[i], punkte[i], luft + 12) : [];
+        }
+        static float Frei(R[] feld, V p) => feld.Length == 0 ? float.MaxValue : feld.Min(r => r.Abstand(p.X, p.Y));
+        void Wegschieben()
+        {
+            for (int i = 0; i < punkte.Count; i++)
+            {
+                if (!schieben[i]) continue;
+                var p = punkte[i];
+                var start = p;
+                for (int k = 0; k < 40 && Frei(nah[i], p) < luft && V.Distance(p, start) < 10; k++)
+                {
+                    const float h = 0.2f;
+                    var g = new V(Frei(nah[i], p + new V(h, 0)) - Frei(nah[i], p - new V(h, 0)), Frei(nah[i], p + new V(0, h)) - Frei(nah[i], p - new V(0, h)));
+                    if (g.LengthSquared() < 1e-8f) g = Quer(punkte[i + 1] - punkte[i - 1]);
+                    p += V.Normalize(g) * 0.25f;
+                }
+                punkte[i] = p;
+            }
+        }
+        Wegschieben();
+        for (int runde = 0; runde < 3; runde++)
+        {
+            var glatt = punkte.ToArray();
+            for (int i = 0; i < punkte.Count; i++)
+                if (schieben[i])
+                {
+                    var summe = V.Zero;
+                    int zahl = 0;
+                    for (int k = Math.Max(0, i - 3); k <= Math.Min(punkte.Count - 1, i + 3); k++) { summe += glatt[k]; zahl++; }
+                    punkte[i] = summe / zahl;
+                }
+            Wegschieben();
+        }
+        return punkte.ToArray();
+    }
+
+    /// <summary>Für Messungen: die zuletzt gefahrene Linie einer Umfahrt (nach <see cref="Ausweichlinie"/>).</summary>
+    internal static V[]? LetzteLinie;
+
+    /// <summary>So viel Luft (Meter) hält die Linie der Umfahrt zu Hindernissen: halbe Wagenbreite und 1,5 m.</summary>
+    internal static float UmfahrtLuft(float breite) => breite / 2 + 1.5f;
+
     private bool Umfahren(List<Pose> pfad, V[] linie, float ab, IReadOnlyList<R> umfeld)
     {
+        linie = LetzteLinie = Ausweichlinie(linie, ab, umfeld);
         var meter = new float[linie.Length];
         for (int i = 1; i < linie.Length; i++) meter[i] = meter[i - 1] + V.Distance(linie[i - 1], linie[i]);
         V Ort(float d)
@@ -1406,4 +1490,37 @@ internal static class Standmarkise
     /// </summary>
     internal static R? Markise(string form, V mitte, V u, float su, float sv) =>
         form == "Stand_Plane" ? new R(mitte.X, mitte.Y, u.X, u.Y, 1.65f * su, 1.0f * sv) : null;
+}
+
+// Brunnen, Marktkreuz und Bänke eines Marktplatzes (KW-8): eine Quelle für Stadtansicht (Passanten und Karren) und die Fahrprobe ohne Godot.
+internal static class Marktmoebel
+{
+    /// <summary>Halbmesser (Meter bei Maßstab 1) des Steinkranzes um den Brunnen in der Platzmitte.</summary>
+    internal const float Brunnenradius = 1.0f;
+    /// <summary>Marktkreuz: Lage im Platzmodell (<c>tools/modelle/markt.py</c>, ein Anker fehlt) und Halbmesser.</summary>
+    internal static readonly V KreuzLokal = new(-10.4f, 10.4f);
+    internal const float Kreuzradius = 1.0f;
+    /// <summary>Bänke: je zwei Sitzanker (Anker_Sitz1/2, 3/4, …), drei Kreise längs der Bank.</summary>
+    internal const float Bankradius = 0.6f;
+    /// <summary>Bis zu dieser Entfernung (Meter) vom Halt zählen Häuser und Hindernisse zum Umfeld eines Marktes (Stadtansicht.MarktUmfeld).</summary>
+    internal const float Reichweite = 64;
+
+    /// <summary>
+    /// Brunnen, Kreuz und Bänke in Metern der Stadt. <paramref name="welt"/> bildet einen Ort im Platzmodell (x, z) auf die Stadt ab,
+    /// <paramref name="sitz"/>(n) ist der Anker <c>Anker_Sitz</c>n in der Stadt oder null.
+    /// </summary>
+    internal static IEnumerable<(V Mitte, float Radius)> Hindernisse(V mitte, float massstab, Func<V, V> welt, Func<int, V?> sitz)
+    {
+        yield return (mitte, Brunnenradius * massstab);
+        yield return (welt(KreuzLokal), Kreuzradius);
+        for (var n = 1; sitz(2 * n - 1) is { } a && sitz(2 * n) is { } b; n++)
+        {
+            var m = (a + b) / 2;
+            var achse = V.Normalize(b - a);
+            foreach (var d in new[] { -0.9f, 0f, 0.9f }) yield return (m + achse * d, Bankradius);
+        }
+    }
+
+    /// <summary>Ein Hindernis als Sperrfläche der Karren: Quadrat um den Kreis.</summary>
+    internal static R Sperre(V mitte, float radius) => new(mitte.X, mitte.Y, 1, 0, radius, radius);
 }

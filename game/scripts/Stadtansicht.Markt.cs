@@ -369,15 +369,11 @@ public partial class Stadtansicht
     {
         platz.Brunnen = platz.Mitte;
         platz.BrunnenRadius = BrunnenStandradius * platz.Lage.Basis.X.Length();
-        _marktHindernisse.Add((platz.Mitte, platz.BrunnenRadius));
-        _marktHindernisse.Add((platz.Lage * new Vector3(-10.4f, 0, 10.4f), 1.0f)); // das Marktkreuz (Lage im Modell)
-        for (var n = 1; anker.TryGetValue($"Anker_Sitz{2 * n - 1}", out var a) && anker.TryGetValue($"Anker_Sitz{2 * n}", out var b); n++)
-        {
-            var mitte = (a.Origin + b.Origin) / 2;
-            var achse = (b.Origin - a.Origin).Normalized();
-            foreach (var d in new[] { -0.9f, 0f, 0.9f })
-                _marktHindernisse.Add((new Vector3(mitte.X, 0, mitte.Z) + achse * d, 0.6f));
-        }
+        // Brunnen, Marktkreuz und Bänke aus derselben Quelle wie die Fahrprobe der Karren (Marktmoebel in Karrenfreiraum.cs, KW-8)
+        foreach (var (ort, radius) in Marktmoebel.Hindernisse(new(platz.Mitte.X, platz.Mitte.Z), platz.Lage.Basis.X.Length(),
+                     p => { var w = platz.Lage * new Vector3(p.X, 0, p.Y); return new(w.X, w.Z); },
+                     n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? new System.Numerics.Vector2(a.Origin.X, a.Origin.Z) : null))
+            _marktHindernisse.Add((new Vector3(ort.X, 0, ort.Y), radius));
     }
 
     /// <summary>Liegt der Punkt auf dem Pflaster eines Marktplatzes?</summary>
