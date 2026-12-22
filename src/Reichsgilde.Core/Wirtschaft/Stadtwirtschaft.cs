@@ -790,6 +790,7 @@ public sealed partial class Stadtwirtschaft
     private void JahresabrechnungAbschliessen(int neuesJahr)
     {
         Kasse.JahrAbschliessen(neuesJahr); // nach der Sitzung: Bau und Fest stehen noch im alten Jahr
+        Geheimnisse.Jahresende(); // nach der Sitzung: abgelaufene Schande
         Meinungen.Jahresende(); // nach der Sitzung (wie früher die Gunst): Streit im Haus, die Gründe aus Taten verblassen
         Gauner.Jahresende();
         Diebe.Jahresende(); // unbeantwortete Forderungen: Feuer oder die Geisel wird verkauft
