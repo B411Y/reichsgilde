@@ -10,6 +10,7 @@ namespace Reichsgilde;
 /// Bildvergleich (tools/modelle/g1_kontakt_laufzeit.py, g1_bilder_laufzeit.py). Kein Teil des Spiels, läuft nur auf Aufruf:
 /// <c>Godot --headless --path game --script res://scripts/Kleiderprobe.cs -- --kleiderprobe=ZIEL --arten=1,9 [--gang=0] [--phasen=24] [--koerper=ORDNER] [--masse=ORDNER]</c>.
 /// Die letzten beiden prüfen Körperdateien und Maßsätze, die nicht im Spiel liegen.
+/// <c>--kragendatei=1</c> schreibt statt der Netze je Körper ZIEL/kragen_&lt;id&gt;.json (KleiderKragenplan), siehe tools/modelle/g1_kragendatei.py.
 /// Je Körper entsteht ZIEL/&lt;id&gt;_g&lt;gang&gt;.json (Verzeichnis) und .bin (Zahlen, 32 Bit). Vorhandene Dateien bleiben stehen.
 /// </summary>
 [GlobalClass]
@@ -75,6 +76,15 @@ public partial class Kleiderprobe : SceneTree
     {
         var p = Stadtansicht.KleidprobeBauen(Root, art, gang, koerper, masse);
         string id = p.Mass.Koerper;
+        if (OS.GetCmdlineUserArgs().Contains("--kragendatei=1"))
+        {
+            var plan = KleiderKragen.Rechnen((ArrayMesh)p.Haut, KleiderKragen.Kopf(p.Rumpf).Mesh, p.Hautbindung!, p.Skelett, p.Mass);
+            using var ausgabe = new FileStream(System.IO.Path.Combine(ziel, $"kragen_{id}.json"), FileMode.CreateNew);
+            System.Text.Json.JsonSerializer.Serialize(ausgabe, plan);
+            GD.Print($"[kleiderprobe] {id} Kragenplan: {plan.Punkte} Punkte, {plan.Kanten.Sum(k => k.Length / 3)} geteilte Kanten");
+            p.Modell.QueueFree();
+            return;
+        }
         string stamm = System.IO.Path.Combine(ziel, $"{id}_g{gang}");
         _felder.Clear();
         using (_bin = new FileStream(stamm + ".bin", FileMode.CreateNew))
@@ -99,6 +109,18 @@ public partial class Kleiderprobe : SceneTree
                 p.Kleid.Stellen(j / (double)phasen, 1, 0);
                 Pose($"gang{j}");
             }
+            // Stand wie bei wartenden Bürgern, dazu das Nicken der Kopfregung (bis 6 Grad) und das weite der Kopfprobe (18 Grad), je vor und zurück.
+            foreach (int grad in new[] { 0, 6, -6, 18, -18 })
+            {
+                for (int b = 0; b < p.Stand.Length; b++) p.Skelett.SetBonePose(b, p.Stand[b]);
+                int kopfknochen = p.Skelett.FindBone("Head");
+                var eltern = p.Skelett.GetBoneGlobalPose(p.Skelett.GetBoneParent(kopfknochen));
+                var lage = p.Skelett.GetBoneGlobalPose(kopfknochen);
+                lage.Basis = new Basis(Vector3.Right, Mathf.DegToRad(grad)) * lage.Basis;
+                p.Skelett.SetBonePose(kopfknochen, eltern.AffineInverse() * lage);
+                p.Kleid.Stellen(0, 0, 0);
+                Pose(grad == 0 ? "stand" : $"nick{grad}");
+            }
             p.Kleid.Feder.Reset();
             p.Kleid.ZipfelStart();
             p.Kleid.Feder.Aktiv = true;
@@ -122,7 +144,19 @@ public partial class Kleiderprobe : SceneTree
         }
         using var kopf = new FileStream(stamm + ".json", FileMode.CreateNew);
         System.Text.Json.JsonSerializer.Serialize(kopf, new { id, gang, phasen, knochen = Enumerable.Range(0, p.Skelett.GetBoneCount()).Select(b => p.Skelett.GetBoneName(b).ToString()), felder = _felder });
-        // Kosten des Oberteils je weiterer Figur: neu gebaut und aus dem Vorrat (Median aus elf Läufen, die ersten zwei wärmen auf).
+        // Eine Bildzeile der Fernfassung füllen (Median aus elf)
+        double zeile;
+        {
+            var teile = p.Kleid.Teile.Append(p.Rumpf).ToArray();
+            var vat = new KleiderVat(teile, p.Skelett, new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0), p.Mass, new Vector3[1][]);
+            zeile = Enumerable.Range(0, 11).Select(_ =>
+            {
+                var uhr = System.Diagnostics.Stopwatch.StartNew();
+                vat.Backen(0, p.Skelett);
+                return uhr.Elapsed.TotalMilliseconds;
+            }).Order().ElementAt(5);
+        }
+        // Kosten des Oberteils: neu gebaut und aus dem Vorrat (Median aus elf Läufen, die ersten zwei wärmen auf).
         double Zeit(Action lauf)
         {
             var werte = new System.Collections.Generic.List<double>();
@@ -138,7 +172,7 @@ public partial class Kleiderprobe : SceneTree
         var satz = new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0);
         double neu = Zeit(() => KleiderNetz.OberteilBauen(p.Rumpf, satz, p.Mass, p.Kleid.Ruhe, p.Kleid.Erster));
         double vorrat = Zeit(() => KleiderNetz.Oberteil(p.Rumpf, satz, p.Mass, p.Kleid.Ruhe, p.Kleid.Erster));
-        GD.Print($"[kleiderprobe] {id} Oberteil neu {neu:F2} ms, aus dem Vorrat {vorrat:F3} ms");
+        GD.Print($"[kleiderprobe] {id} Oberteil neu {neu:F2} ms, aus dem Vorrat {vorrat:F3} ms, eine Bildzeile der Fernfassung {zeile:F2} ms");
         p.Modell.QueueFree();
     }
 }

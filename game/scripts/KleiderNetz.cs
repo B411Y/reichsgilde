@@ -275,27 +275,25 @@ internal static class KleiderNetz
         var neu = new ArrayMesh { BlendShapeMode = alt.BlendShapeMode };
         for (int j = 0; j < alt.GetBlendShapeCount(); j++) neu.AddBlendShape(alt.GetBlendShapeName(j));
         var skelett = rumpf.GetNode<Skeleton3D>(rumpf.Skeleton);
-        var flaechen = mass.AchselGlatt > 0 ? KleiderAchsel.Glaetten(alt, skin, skelett, mass)
-            : Enumerable.Range(0, alt.GetSurfaceCount()).Select(i => new KleiderAchsel.Flaeche(alt.SurfaceGetArrays(i), alt.SurfaceGetBlendShapeArrays(i))).ToArray();
-        flaechen = KleiderKragen.Einbauen(flaechen, alt.BlendShapeMode == Mesh.BlendShapeMode.Relative, KleiderKragen.Kopf(rumpf), skin, skelett, mass);
+        var (flaechen, naht) = KleiderKragen.Bauen(alt, KleiderKragen.Kopf(rumpf), skin, skelett, mass);
         for (int i = 0; i < alt.GetSurfaceCount(); i++)
         {
-            var a = flaechen[i].Netz;
-            var hub = flaechen[i].Hub!;
-            var v = a[(int)A.Vertex].AsVector3Array();
-            a[(int)A.TexUV2] = v.Select(p => new Vector2(p.X,p.Y)).ToArray();
-            var knochen = a[(int)A.Bones].AsInt32Array();
-            var gewichte = a[(int)A.Weights].AsFloat32Array();
-            int anzahl = knochen.Length/v.Length;
+            var f = flaechen[i];
+            var v = f.Orte[0].ToArray();
             var ursprung = (Vector3[])v.Clone();
-            var normalen = a[(int)A.Normal].AsVector3Array();
+            var normalen = f.Normalen[0].ToArray();
+            var knochen = f.Knochen.ToArray();
+            var gewichte = f.Gewichte.ToArray();
+            var weg = new float[v.Length];
+            int anzahl = f.Je;
             var richtung = (Vector3[])normalen.Clone();
             for (int j=0;j<v.Length;j++)
             {
+                weg[j]=f.Weg[j]*KleiderKragenplan.Wegmass;
                 float x=Mathf.Abs(v[j].X), y=v[j].Y;
                 float hals=KleiderKragen.Halsmass(v[j],mass);
                 float zugabe=mass.Zugabe*Mathf.SmoothStep(mass.ZugabeAb,mass.HalsWeit,hals)*(1-Mathf.SmoothStep(mass.AermelAb,mass.Buendchen,x));
-                zugabe=Mathf.Max(zugabe,hub[j]);
+                zugabe=Mathf.Max(zugabe,KleiderKragen.Hub(weg[j],f.Punkt[j]>=0 && naht[f.Punkt[j]],mass));
                 v[j]+=normalen[j]*zugabe;
                 // Zum Bund hin übernimmt die Ellipse des Leders den Querschnitt.
                 // Ein kurzer Überstand liegt unter dem Riemen, auch in der Wende.
@@ -314,30 +312,37 @@ internal static class KleiderNetz
                     gewichte[k]=k==frei ? anteil : gewichte[k]*faktor;
                 knochen[frei]=bund;
             }
+            bool Verdeckt(int n) => v[n].Y < mass.RumpfVerdeckt;
+            var rest = new List<int>(f.Index.Count);
+            for (int d = 0; d < f.Index.Count; d += 3)
+                if (!(Verdeckt(f.Index[d]) && Verdeckt(f.Index[d + 1]) && Verdeckt(f.Index[d + 2]))) rest.AddRange([f.Index[d], f.Index[d + 1], f.Index[d + 2]]);
+            if (rest.Count == 0) continue;
+            var a = new Godot.Collections.Array();
+            a.Resize((int)A.Max);
             a[(int)A.Vertex]=v;
             a[(int)A.Normal]=normalen;
+            if (f.Tangenten != null) a[(int)A.Tangent]=f.Tangenten.ToArray();
+            if (f.Farben != null) a[(int)A.Color]=f.Farben.ToArray();
+            if (f.Uv != null) a[(int)A.TexUV]=f.Uv.ToArray();
+            a[(int)A.TexUV2]=System.Array.ConvertAll(ursprung,p => new Vector2(p.X,p.Y));
+            a[(int)A.Custom0]=weg;
             a[(int)A.Bones]=knochen;
             a[(int)A.Weights]=gewichte;
+            a[(int)A.Index]=rest.ToArray();
             // Absolute Achselformen müssen dieselbe Schnittänderung erhalten.
             // Sonst kehren zwei aktive Formen den Einzug am Bund ins Gegenteil um.
-            var formen=flaechen[i].Formen;
-            if (alt.BlendShapeMode==Mesh.BlendShapeMode.Normalized)
+            var formen=new Godot.Collections.Array<Godot.Collections.Array>();
+            for (int k=1;k<f.Orte.Length;k++)
             {
-                foreach (var form in formen)
-                {
-                    var punkte=form[(int)A.Vertex].AsVector3Array();
-                    var n=form[(int)A.Normal].AsVector3Array();
-                    for (int j=0;j<v.Length;j++) punkte[j]+=v[j]-ursprung[j];
-                    for (int j=0;j<n.Length;j++) n[j]+=normalen[j]-richtung[j];
-                    form[(int)A.Vertex]=punkte;
-                    if (n.Length>0) form[(int)A.Normal]=n;
-                }
+                var (punkte,n)=(f.Orte[k].ToArray(),f.Normalen[k].ToArray());
+                if (alt.BlendShapeMode==Mesh.BlendShapeMode.Normalized)
+                    for (int j=0;j<v.Length;j++) { punkte[j]+=v[j]-ursprung[j]; n[j]+=normalen[j]-richtung[j]; }
+                var form=new Godot.Collections.Array();
+                form.Resize((int)A.Max);
+                form[(int)A.Vertex]=punkte;
+                form[(int)A.Normal]=n;
+                formen.Add(form);
             }
-            var index = a[(int)A.Index].AsInt32Array();
-            bool Verdeckt(int n) => v[n].Y < mass.RumpfVerdeckt;
-            var rest = index.Chunk(3).Where(d => !d.All(Verdeckt)).SelectMany(d => d).ToArray();
-            if (rest.Length == 0) continue;
-            a[(int)A.Index] = rest;
             neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,a,formen,flags: WegFormat |
                 (anzahl==8?Mesh.ArrayFormat.FlagUse8BoneWeights:0));
             neu.SurfaceSetMaterial(neu.GetSurfaceCount()-1, Stoff(satz,mass,1,alt.SurfaceGetMaterial(i) as BaseMaterial3D));

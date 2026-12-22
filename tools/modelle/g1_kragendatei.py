@@ -1,0 +1,18 @@
+"""G-1 Schritt 3f: vorab gerechnete Kragendateien game/daten/kragen_<Körper>.json neu schreiben.
+
+python3 g1_kragendatei.py GODOT ZIELORDNER [ARTEN]      (Projekt vorher bauen und importieren; ZIELORDNER darf keine Kragendateien enthalten)
+Rechnet mit dem Code des Spiels (KleiderKragenplan.Rechnen über Kleiderprobe.cs, headless). Nötig nach jeder Änderung an einem Körper in
+game/assets/modelle/figuren/koerper oder an KragenLinie, KragenLeinen, HalsInnen, AchselGlatt, AchselUmkreis in kleidmass_<Körper>.json.
+Danach die Dateien nach game/daten kopieren. KleiderKragenplanTests.cs vergleicht sie mit einer frischen Rechnung.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+godot, ziel = sys.argv[1], Path(sys.argv[2]).resolve()
+arten = sys.argv[3] if len(sys.argv) > 3 else "0,1,4,5,6,7,8,9"
+if any(ziel.glob("kragen_*.json")):
+    sys.exit(f"{ziel} enthält schon Kragendateien, bitte neuen Ordner nennen")
+spiel = Path(__file__).resolve().parents[2] / "game"
+sys.exit(subprocess.run([godot, "--headless", "--path", str(spiel), "--script", "res://scripts/Kleiderprobe.cs", "--",
+                         f"--kleiderprobe={ziel}", "--kragendatei=1", f"--arten={arten}"]).returncode)

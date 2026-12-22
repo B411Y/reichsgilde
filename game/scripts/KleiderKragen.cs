@@ -1,37 +1,168 @@
+using System.Runtime.InteropServices;
 using Godot;
 using A = Godot.Mesh.ArrayType;
 
 namespace Reichsgilde;
 
+/// <summary>Eine Netzfläche des Oberteils im Umbau. Spalte 0 von Orten und Normalen ist die Grundform, danach folgen die Achselformen.</summary>
+internal sealed class KleiderFlaeche
+{
+    internal required List<Vector3>[] Orte { get; init; }
+    internal required List<Vector3>[] Normalen { get; init; }
+    internal required int Je { get; init; }                          // Knochen je Ecke
+    internal List<int> Knochen = [];
+    internal List<float> Gewichte = [];
+    internal List<float>? Tangenten;
+    internal List<Color>? Farben;
+    internal List<Vector2>? Uv;
+    internal List<int> Index = [];
+    internal List<int> Punkt = [];                                   // Punktnummer im KleiderKragenplan, unter null ohne
+    internal List<int> Weg = [];                                     // in KleiderKragenplan.Wegmass
+
+    internal static KleiderFlaeche Leer(int spalten, int je) => new()
+    {
+        Orte = Enumerable.Range(0, spalten).Select(_ => new List<Vector3>()).ToArray(),
+        Normalen = Enumerable.Range(0, spalten).Select(_ => new List<Vector3>()).ToArray(), Je = je,
+    };
+
+    /// <summary>Liest eine Fläche des Körpers. Dreiecke, die ganz unter <paramref name="ab"/> liegen, fallen samt ihren Ecken weg.</summary>
+    internal static KleiderFlaeche Aus(Godot.Collections.Array a, Godot.Collections.Array<Godot.Collections.Array> formen, int[] punkt, float ab)
+    {
+        var v = a[(int)A.Vertex].AsVector3Array();
+        var (neu, wahl, index) = (new int[v.Length], new List<int>(v.Length), new List<int>());
+        var alt = a[(int)A.Index].AsInt32Array();
+        for (int d = 0; d < alt.Length; d += 3)
+        {
+            if (v[alt[d]].Y < ab && v[alt[d + 1]].Y < ab && v[alt[d + 2]].Y < ab) continue;
+            for (int j = d; j < d + 3; j++)
+            {
+                int e = alt[j];
+                if (neu[e] == 0) { wahl.Add(e); neu[e] = wahl.Count; }
+                index.Add(neu[e] - 1);
+            }
+        }
+        var ecken = wahl.ToArray();
+        List<T> Nur<T>(T[] quelle, int je = 1)
+        {
+            var ziel = new T[ecken.Length * je];
+            if (je == 1) for (int j = 0; j < ecken.Length; j++) ziel[j] = quelle[ecken[j]];
+            else for (int j = 0; j < ecken.Length; j++) System.Array.Copy(quelle, ecken[j] * je, ziel, j * je, je);
+            return [.. ziel];
+        }
+        var b = a[(int)A.Bones].AsInt32Array();
+        int anzahl = b.Length / v.Length;
+        return new()
+        {
+            Orte = [Nur(v), .. formen.Select(f => Nur(f[(int)A.Vertex].AsVector3Array()))],
+            Normalen = [Nur(a[(int)A.Normal].AsVector3Array()), .. formen.Select(f => Nur(f[(int)A.Normal].AsVector3Array()))],
+            Je = anzahl, Knochen = Nur(b, anzahl), Gewichte = Nur(a[(int)A.Weights].AsFloat32Array(), anzahl), Index = index, Punkt = Nur(punkt),
+            Tangenten = a[(int)A.Tangent].VariantType == Variant.Type.Nil ? null : Nur(a[(int)A.Tangent].AsFloat32Array(), 4),
+            Farben = a[(int)A.Color].VariantType == Variant.Type.Nil ? null : Nur(a[(int)A.Color].AsColorArray()),
+            Uv = a[(int)A.TexUV].VariantType == Variant.Type.Nil ? null : Nur(a[(int)A.TexUV].AsVector2Array()),
+        };
+    }
+
+    /// <summary>Behält die stärksten Knochen, zusammen ergeben sie eins.</summary>
+    internal void Binden(int ecke, ReadOnlySpan<float> anteile, ReadOnlySpan<int> knochen)
+    {
+        int ab = ecke * Je;
+        while (Knochen.Count < ab + Je) { Knochen.Add(0); Gewichte.Add(0); }
+        Span<int> beste = stackalloc int[Je];
+        int zahl = 0;
+        for (int k = 0; k < anteile.Length; k++)
+        {
+            if (anteile[k] <= 0) continue;
+            int s = zahl;
+            while (s > 0 && anteile[k] > anteile[beste[s - 1]]) s--;
+            if (s >= Je) continue;
+            if (zahl < Je) zahl++;
+            for (int t = zahl - 1; t > s; t--) beste[t] = beste[t - 1];
+            beste[s] = k;
+        }
+        float summe = 0;
+        for (int k = 0; k < zahl; k++) summe += anteile[beste[k]];
+        for (int k = 0; k < Je; k++) (Knochen[ab + k], Gewichte[ab + k]) = k < zahl ? (knochen[beste[k]], anteile[beste[k]] / summe) : (0, 0);
+    }
+
+    /// <summary>Hängt eine Ecke zwischen p und q an.</summary>
+    internal int Zwischen(int p, int q, float t, int punkt, int weg)
+    {
+        for (int k = 0; k < Orte.Length; k++)
+        {
+            Orte[k].Add(Orte[k][p].Lerp(Orte[k][q], t));
+            var n = Normalen[k][p].Lerp(Normalen[k][q], t);
+            Normalen[k].Add(k == 0 ? n.Normalized() : n);
+        }
+        for (int k = 0; k < 4; k++) Tangenten?.Add(Mathf.Lerp(Tangenten[4 * p + k], Tangenten[4 * q + k], t));
+        Farben?.Add(Farben[p].Lerp(Farben[q], t));
+        Uv?.Add(Uv[p].Lerp(Uv[q], t));
+        var menge = new SortedDictionary<int, float>();
+        for (int k = 0; k < Je; k++)
+        {
+            menge[Knochen[p * Je + k]] = menge.GetValueOrDefault(Knochen[p * Je + k]) + Gewichte[p * Je + k] * (1 - t);
+            menge[Knochen[q * Je + k]] = menge.GetValueOrDefault(Knochen[q * Je + k]) + Gewichte[q * Je + k] * t;
+        }
+        Binden(Punkt.Count, menge.Values.ToArray(), menge.Keys.ToArray());
+        Punkt.Add(punkt);
+        Weg.Add(weg);
+        return Punkt.Count - 1;
+    }
+
+    /// <summary>Übernimmt eine Ecke einer anderen Fläche mit gleichem Aufbau.</summary>
+    internal int Kopieren(KleiderFlaeche von, int e)
+    {
+        for (int k = 0; k < Orte.Length; k++)
+        {
+            Orte[k].Add(von.Orte[k][e]);
+            Normalen[k].Add(von.Normalen[k][e]);
+        }
+        for (int k = 0; k < 4; k++) Tangenten?.Add(von.Tangenten?[4 * e + k] ?? 0);
+        Farben?.Add(von.Farben?[e] ?? default);
+        Uv?.Add(von.Uv?[e] ?? default);
+        for (int k = 0; k < Je; k++) { Knochen.Add(von.Knochen[e * von.Je + k]); Gewichte.Add(von.Gewichte[e * von.Je + k]); }
+        Punkt.Add(von.Punkt[e]);
+        Weg.Add(von.Weg[e]);
+        return Punkt.Count - 1;
+    }
+
+    /// <summary>Teilt die Dreiecke an den Kanten einer Runde des Plans.</summary>
+    internal void Teilen(Dictionary<ulong, (int Punkt, int Weg)> kanten, bool[] enden)
+    {
+        var mitten = new Dictionary<ulong, int>();
+        int Mitte(int p, int q)
+        {
+            int a = Punkt[p], b = Punkt[q];
+            if (!enden[a] || !enden[b] || !kanten.TryGetValue(KleiderKragenplan.Kante(a, b), out var mitte)) return -1;
+            // Feste Richtung, damit beide Seiten einer Naht dieselben Zahlen bekommen
+            if (a > b) (p, q) = (q, p);
+            if (!mitten.TryGetValue((ulong)p << 32 | (uint)q, out int n)) mitten[(ulong)p << 32 | (uint)q] = n = Zwischen(p, q, .5f, mitte.Punkt, mitte.Weg);
+            return n;
+        }
+        // Das erste Teilstück ersetzt das Dreieck, die übrigen kommen ans Ende.
+        var teile = new List<int>();
+        for (int d = 0, ende = Index.Count; d < ende; d += 3)
+        {
+            int a = Index[d], b = Index[d + 1], c = Index[d + 2];
+            bool ea = enden[Punkt[a]], eb = enden[Punkt[b]], ec = enden[Punkt[c]];
+            if (!(ea && (eb || ec) || eb && ec)) continue;
+            teile.Clear();
+            KleiderKragenplan.Zerlegen(a, b, c, Mitte(a, b), Mitte(b, c), Mitte(c, a), teile);
+            (Index[d], Index[d + 1], Index[d + 2]) = (teile[0], teile[1], teile[2]);
+            for (int j = 3; j < teile.Count; j++) Index.Add(teile[j]);
+        }
+    }
+}
+
 /// <summary>
 /// Kragen des Oberteils. Je Körper gibt es eine glatte Innenlinie (<see cref="Kleidmass.KragenLinie"/>). Jede Ecke bekommt den Weg
 /// quer über die Dreiecksflächen bis zu dieser Linie als CUSTOM0.x, innen negativ. Hautgrenze, Leinen und Borte lesen alle diesen Wert.
 /// Wo die Linie oberhalb der Halsnaht verläuft, setzt eine Stoffschicht über dem Kopfnetz den Kragen bis zu ihr fort.
-/// Sie kommt in dieselbe Netzfläche und kostet keinen Zeichenaufruf.
+/// Sie kommt in dieselbe Netzfläche und kostet keinen Zeichenaufruf. Die Wege stehen vorab gerechnet in <see cref="KleiderKragenplan"/>.
 /// </summary>
 internal static class KleiderKragen
 {
-    // Bis zu dieser Luftlinie wird der Weg über die Fläche gemessen, dahinter reicht die Luftlinie selbst.
-    private const float Weite = .075f, Zelle = .02f, Fehler = .0005f;
-
-    private sealed class Ecke
-    {
-        internal required float[] Werte;      // alle Eckdaten hintereinander, zuerst Lage und Normale
-        internal required int[] Knochen;
-        internal required float[] Gewichte;
-        internal float Weg;
-        internal bool Naht;                   // liegt auf der Halsnaht zum Kopfnetz
-        internal Vector3 V => new(Werte[0], Werte[1], Werte[2]);
-    }
-
     internal static MeshInstance3D Kopf(MeshInstance3D rumpf) =>
         rumpf.GetParent().GetChildren().OfType<MeshInstance3D>().Single(m => m.Name.ToString().EndsWith("_Kopf"));
-
-    private static Vector3I Platz(Vector3 v) => (Vector3I)(v * 50000).Round();
-
-    // Kleinster Abstand des Stoffs zur Haut. Er steigt auf den letzten Millimetern vor dem Ausschnitt an.
-    // Eine Halsnaht innerhalb des Ausschnitts bleibt liegen, sonst klafft dort ein Schlitz zur Haut des Kopfnetzes.
-    private static float Hub(Ecke e, Kleidmass mass) => e.Naht && e.Weg <= 0 ? 0 : mass.KragenAnsatz * Mathf.SmoothStep(-.008f, 0, e.Weg);
 
     /// <summary>Halsabstand aus Breite und Höhe, bei breiten Schultern mit Tiefe. Er steuert nur noch die Weite des Oberteils.</summary>
     internal static float Halsmass(Vector3 p, Kleidmass mass)
@@ -42,388 +173,173 @@ internal static class KleiderKragen
         return new Vector2(p.X, Mathf.Lerp(Mathf.Abs(ab), new Vector2(ab, (p.Z - mass.HalsZ) * mass.HalsTiefe).Length(), nah)).Length();
     }
 
-    /// <summary>Misst Wege auf den Flächen von Rumpf und Kopf rund um die Innenlinie.</summary>
-    private sealed class Flaechenmass
+    /// <summary>
+    /// Kleinster Abstand des Stoffs zur Haut. Er steigt auf den letzten Millimetern vor dem Ausschnitt an.
+    /// Eine Halsnaht innerhalb des Ausschnitts bleibt liegen, sonst klafft dort ein Schlitz zur Haut des Kopfnetzes.
+    /// </summary>
+    internal static float Hub(float weg, bool naht, Kleidmass mass) => naht && weg <= 0 ? 0 : mass.KragenAnsatz * Mathf.SmoothStep(-.008f, 0, weg);
+
+    private static readonly HashSet<string> Gemeldet = [];
+
+    /// <summary>Ecken und Dreiecke von Rumpf und Kopf, der Kopf steht zuletzt.</summary>
+    private static (System.Numerics.Vector3[][] Lagen, int[][] Index, Godot.Collections.Array[] Netze) Netze(ArrayMesh rumpf, Mesh kopf)
     {
-        private readonly List<(Vector3 A, Vector3 B, Vector3 C, Vector3 N)> _dreiecke = [];
-        private readonly Dictionary<Vector3I, List<int>> _zellen = [];
-        private readonly Vector3[] _linie;
-        private readonly Vector3 _mitte;
-        private readonly float[] _richtung;
-
-        internal Flaechenmass(IEnumerable<(Vector3 A, Vector3 B, Vector3 C)> dreiecke, float[] linie)
-        {
-            _linie = linie.Chunk(3).Select(p => new Vector3(p[0], p[1], p[2])).ToArray();
-            var raum = new Aabb(_linie[0], Vector3.Zero);
-            foreach (var p in _linie) raum = raum.Expand(p);
-            raum = raum.Grow(Weite + Zelle);
-            foreach (var (a, b, c) in dreiecke)
-            {
-                var kasten = new Aabb(a, Vector3.Zero).Expand(b).Expand(c);
-                var n = (c - a).Cross(b - a);      // Godot zählt Vorderseiten im Uhrzeigersinn
-                if (!raum.Intersects(kasten.Grow(1e-4f)) || n.LengthSquared() < 1e-16f) continue;
-                var (von, bis) = (Fach(kasten.Position), Fach(kasten.End));
-                for (int x = von.X; x <= bis.X; x++)
-                    for (int y = von.Y; y <= bis.Y; y++)
-                        for (int z = von.Z; z <= bis.Z; z++)
-                        {
-                            if (!_zellen.TryGetValue(new(x, y, z), out var liste)) _zellen[new(x, y, z)] = liste = [];
-                            liste.Add(_dreiecke.Count);
-                        }
-                _dreiecke.Add((a, b, c, n.Normalized()));
-            }
-            for (int i = 0; i < _linie.Length; i++) _linie[i] = Auflegen(_linie[i]);
-            _mitte = new Vector3(_linie.Average(p => p.X), _linie.Min(p => p.Y), (_linie.Min(p => p.Z) + _linie.Max(p => p.Z)) / 2);
-            _richtung = _linie.Select(p => Mathf.Atan2(p.X - _mitte.X, p.Z - _mitte.Z)).ToArray();
-        }
-
-        private static Vector3I Fach(Vector3 p) => (Vector3I)(p / Zelle).Floor();
-
-        // Nächster Punkt der Fläche, die eigene Zelle zuerst. Zellen hinter dem bisher besten Treffer entfallen.
-        private Vector3 Auflegen(Vector3 p)
-        {
-            var (ort, beste, mitte) = (p, float.PositiveInfinity, Fach(p));
-            foreach (var v in Nachbarn)
-            {
-                var ecke = (Vector3)(mitte + v) * Zelle;
-                if (!_zellen.TryGetValue(mitte + v, out var liste) || p.Clamp(ecke, ecke + Vector3.One * Zelle).DistanceSquaredTo(p) >= beste) continue;
-                foreach (int d in liste)
-                {
-                    var (a, b, c, n) = _dreiecke[d];
-                    float lot = (p - a).Dot(n);
-                    if (lot * lot >= beste) continue;
-                    var q = p - n * lot;
-                    if ((b - a).Cross(q - a).Dot(n) > 0 || (c - b).Cross(q - b).Dot(n) > 0 || (a - c).Cross(q - c).Dot(n) > 0)
-                    {
-                        var (r, s, t) = (Strecke(p, a, b), Strecke(p, b, c), Strecke(p, c, a));
-                        q = r.DistanceSquaredTo(p) < s.DistanceSquaredTo(p) ? r : s;
-                        if (t.DistanceSquaredTo(p) < q.DistanceSquaredTo(p)) q = t;
-                    }
-                    float weit = q.DistanceSquaredTo(p);
-                    if (weit < beste) (ort, beste) = (q, weit);
-                }
-            }
-            return ort;
-        }
-
-        private static readonly Vector3I[] Nachbarn = Enumerable.Range(0, 27).Select(i => new Vector3I(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1))
-            .OrderBy(v => v.LengthSquared()).ToArray();
-
-        private static Vector3 Strecke(Vector3 p, Vector3 a, Vector3 b) =>
-            a.Lerp(b, Mathf.Clamp((p - a).Dot(b - a) / Mathf.Max((b - a).LengthSquared(), 1e-12f), 0, 1));
-
-        // Innen liegt, was vom Halsansatz aus gesehen höher steht als die Linie in dieser Richtung.
-        private bool Innen(Vector3 p)
-        {
-            float phi = Mathf.Atan2(p.X - _mitte.X, p.Z - _mitte.Z), hoch = Hoch(p);
-            for (int i = 0; i < _linie.Length; i++)
-            {
-                float a = Mathf.AngleDifference(_richtung[i], phi), b = Mathf.AngleDifference(_richtung[i], _richtung[(i + 1) % _linie.Length]);
-                if (a >= 0 && a < b) return hoch > Mathf.Lerp(Hoch(_linie[i]), Hoch(_linie[(i + 1) % _linie.Length]), a / b);
-            }
-            return hoch > 0;
-        }
-
-        private float Hoch(Vector3 p) => Mathf.Atan2(p.Y - _mitte.Y, new Vector2(p.X - _mitte.X, p.Z - _mitte.Z).Length());
-
-        private float Laenge(Vector3 von, Vector3 bis)
-        {
-            int stuecke = Math.Max(2, Mathf.CeilToInt(von.DistanceTo(bis) / .005f));
-            float weg = 0;
-            var vorher = von;
-            for (int k = 1; k <= stuecke; k++)
-            {
-                var hier = k == stuecke ? bis : Auflegen(von.Lerp(bis, k / (float)stuecke));
-                weg += hier.DistanceTo(vorher);
-                vorher = hier;
-            }
-            return weg;
-        }
-
-        /// <summary>Kürzester Weg von einem Punkt der Fläche zur Innenlinie in Metern, zum Kopf hin negativ.</summary>
-        internal float Weg(Vector3 p)
-        {
-            var (ziel, stelle, beste) = (Vector3.Zero, 0f, float.PositiveInfinity);
-            for (int i = 0; i < _linie.Length; i++)
-            {
-                var (a, b) = (_linie[i], _linie[(i + 1) % _linie.Length]);
-                float t = Mathf.Clamp((p - a).Dot(b - a) / (b - a).LengthSquared(), 0, 1), weit = a.Lerp(b, t).DistanceSquaredTo(p);
-                if (weit < beste) (ziel, stelle, beste) = (a.Lerp(b, t), i + t, weit);
-            }
-            float vorzeichen = Innen(p) ? -1 : 1, luft = Mathf.Sqrt(beste);
-            if (luft > Weite || luft < .002f) return vorzeichen * luft;
-            // Über Wölbungen kann ein Nachbarpunkt der Linie auf der Fläche näher liegen.
-            float weg = Laenge(p, ziel);
-            foreach (float neben in new[] { -2f, -1f, 1f, 2f })
-            {
-                float q = Mathf.PosMod(stelle + neben, _linie.Length);
-                int i = (int)q % _linie.Length;
-                var dort = _linie[i].Lerp(_linie[(i + 1) % _linie.Length], q - (int)q);
-                if (dort.DistanceTo(p) < weg) weg = Mathf.Min(weg, Laenge(p, dort));
-            }
-            return vorzeichen * weg;
-        }
+        var netze = Enumerable.Range(0, rumpf.GetSurfaceCount()).Select(rumpf.SurfaceGetArrays).Append(kopf.SurfaceGetArrays(0)).ToArray();
+        return (netze.Select(a => MemoryMarshal.Cast<Vector3, System.Numerics.Vector3>(a[(int)A.Vertex].AsVector3Array()).ToArray()).ToArray(),
+            netze.Select(a => a[(int)A.Index].AsInt32Array()).ToArray(), netze);
     }
 
-    // Eckdaten der Fläche ohne Knochen, Gewichte und Index. Danach folgen Lage und Normale je Achselform.
-    private static (A Art, int Breite)[] Aufbau(Godot.Collections.Array a) =>
-        new[] { A.Vertex, A.Normal, A.Tangent, A.Color, A.TexUV, A.TexUV2 }.Where(t => a[(int)t].VariantType != Variant.Type.Nil)
-            .Select(t => (t, t switch { A.Vertex or A.Normal => 3, A.TexUV or A.TexUV2 => 2, _ => 4 })).ToArray();
-
-    private static float[] Zahlen(Variant feld) => feld.VariantType switch
+    private static System.Numerics.Vector3[] Schultern(Skin skin, Skeleton3D sk)
     {
-        Variant.Type.PackedVector3Array => feld.AsVector3Array().SelectMany(v => new[] { v.X, v.Y, v.Z }).ToArray(),
-        Variant.Type.PackedVector2Array => feld.AsVector2Array().SelectMany(v => new[] { v.X, v.Y }).ToArray(),
-        Variant.Type.PackedColorArray => feld.AsColorArray().SelectMany(c => new[] { c.R, c.G, c.B, c.A }).ToArray(),
-        _ => feld.AsFloat32Array(),
-    };
-
-    private static Vector3[] Dreier(IEnumerable<Ecke> ecken, int ab) => ecken.Select(e => new Vector3(e.Werte[ab], e.Werte[ab + 1], e.Werte[ab + 2])).ToArray();
-
-    private static (int[], float[]) Mischen(Ecke x, Ecke y, float t, int breite)
-    {
-        var menge = new SortedDictionary<int, float>();
-        for (int k = 0; k < x.Knochen.Length; k++) menge[x.Knochen[k]] = menge.GetValueOrDefault(x.Knochen[k]) + x.Gewichte[k] * (1 - t);
-        for (int k = 0; k < y.Knochen.Length; k++) menge[y.Knochen[k]] = menge.GetValueOrDefault(y.Knochen[k]) + y.Gewichte[k] * t;
-        var beste = menge.Where(e => e.Value > 0).OrderByDescending(e => e.Value).ThenBy(e => e.Key).Take(breite).ToArray();
-        float summe = beste.Sum(e => e.Value);
-        return (Enumerable.Range(0, breite).Select(k => k < beste.Length ? beste[k].Key : 0).ToArray(),
-            Enumerable.Range(0, breite).Select(k => k < beste.Length ? beste[k].Value / summe : 0).ToArray());
+        var ort = Enumerable.Range(0, skin.GetBindCount())
+            .Where(b => (skin.GetBindBone(b) >= 0 ? skin.GetBindBone(b) : sk.FindBone(skin.GetBindName(b))) is var k
+                && (k == sk.FindBone("upperarm_l") || k == sk.FindBone("upperarm_r")))
+            .Select(b => skin.GetBindPose(b).AffineInverse().Origin).Select(p => new System.Numerics.Vector3(p.X, p.Y, p.Z)).ToArray();
+        return ort.Length == 2 ? ort : throw new InvalidOperationException("Schultergelenke fehlen in der Bindung");
     }
 
-    private static Ecke Zwischen(Ecke x, Ecke y, float t, float weg)
+    /// <summary>Rechnet den Plan frisch aus den Netzen, für die Datei und als Rückfall.</summary>
+    internal static KleiderKragenplan Rechnen(ArrayMesh rumpf, Mesh kopf, Skin skin, Skeleton3D sk, Kleidmass mass)
     {
-        var werte = x.Werte.Select((w, k) => w + (y.Werte[k] - w) * t).ToArray();
-        var n = new Vector3(werte[3], werte[4], werte[5]).Normalized();
-        (werte[3], werte[4], werte[5]) = (n.X, n.Y, n.Z);
-        var (b, g) = Mischen(x, y, t, x.Knochen.Length);
-        return new() { Werte = werte, Knochen = b, Gewichte = g, Weg = weg, Naht = x.Naht && y.Naht };
+        var (lagen, index, _) = Netze(rumpf, kopf);
+        return KleiderKragenplan.Rechnen(lagen, index, Schultern(skin, sk), mass);
     }
 
-    // Kante mit fester Richtung, damit beide Seiten einer Naht dieselben Zahlen bekommen.
-    private static (Vector3I Von, Vector3I Nach) Kante(Ecke x, Ecke y)
+    /// <summary>Glättet die Achsel, schreibt den Weg zur Innenlinie in alle Flächen, verfeinert sie am Kragen und hängt den Ansatz über dem Kopfnetz an.</summary>
+    /// <returns>Flächen des Rumpfs und je Punkt, ob er auf der Halsnaht liegt.</returns>
+    internal static (KleiderFlaeche[] Flaechen, bool[] Naht) Bauen(ArrayMesh rumpf, MeshInstance3D kopf, Skin skin, Skeleton3D sk, Kleidmass mass)
     {
-        var (p, q) = (Platz(x.V), Platz(y.V));
-        bool vorn = p.X != q.X ? p.X < q.X : p.Y != q.Y ? p.Y < q.Y : p.Z < q.Z;
-        return vorn ? (p, q) : (q, p);
-    }
-
-    /// <summary>Schreibt den Weg zur Innenlinie in alle Flächen, verfeinert sie am Kragen und hängt den Ansatz über dem Kopfnetz an.</summary>
-    internal static KleiderAchsel.Flaeche[] Einbauen(KleiderAchsel.Flaeche[] flaechen, bool relativ, MeshInstance3D kopf, Skin skin, Skeleton3D sk, Kleidmass mass)
-    {
-        // Rumpf einlesen
-        var aufbau = Aufbau(flaechen[0].Netz);
-        int formAb = aufbau.Sum(t => t.Breite), formen = flaechen[0].Formen.Count, laenge = formAb + 6 * formen;
-        var ecken = new List<Ecke>[flaechen.Length];
-        var dreiecke = new List<int[]>[flaechen.Length + 1];
-        for (int i = 0; i < flaechen.Length; i++)
+        var (lagen, index, netze) = Netze(rumpf, kopf.Mesh);
+        var (punkt, schluessel) = KleiderKragenplan.Nummerieren(lagen);
+        string datei = $"res://daten/kragen_{mass.Koerper}.json";
+        var plan = Godot.FileAccess.FileExists(datei) ? KleiderKragenplan.Lesen(Godot.FileAccess.GetFileAsString(datei)) : null;
+        if (plan?.Passt(mass.Koerper, KleiderKragenplan.Summe(schluessel, punkt, index, mass), schluessel.Length) != true)
         {
-            var a = flaechen[i].Netz;
-            int zahl = a[(int)A.Vertex].AsVector3Array().Length;
-            if (!Aufbau(a).SequenceEqual(aufbau)) throw new InvalidOperationException("Rumpfflächen haben verschiedene Eckdaten");
-            var spalten = aufbau.Select(t => (Zahlen(a[(int)t.Art]), t.Breite))
-                .Concat(flaechen[i].Formen.SelectMany(f => new[] { (Zahlen(f[(int)A.Vertex]), 3), (Zahlen(f[(int)A.Normal]), 3) })).ToArray();
-            var (b, w) = (a[(int)A.Bones].AsInt32Array(), a[(int)A.Weights].AsFloat32Array());
-            int je = b.Length / zahl;
-            ecken[i] = Enumerable.Range(0, zahl).Select(j => new Ecke
-            {
-                Werte = spalten.SelectMany(s => new ArraySegment<float>(s.Item1, j * s.Item2, s.Item2)).ToArray(),
-                Knochen = b[(j * je)..((j + 1) * je)],
-                Gewichte = w[(j * je)..((j + 1) * je)],
-            }).ToList();
-            dreiecke[i] = a[(int)A.Index].AsInt32Array().Chunk(3).ToList();
+            if (Gemeldet.Add(mass.Koerper))
+                GD.PushWarning($"[Stadtgewand] {datei} {(plan == null ? "fehlt oder ist unlesbar" : "passt nicht zum Körper")}, der Kragen wird langsam neu gerechnet. Abhilfe: tools/modelle/g1_kragendatei.py");
+            plan = KleiderKragenplan.Rechnen(lagen, index, Schultern(skin, sk), mass);
         }
 
-        // Kopfnetz mit den Bindungsnummern des Rumpfs, an der Naht mit dessen Ecken samt Formen und Gewichten
-        var naht = new Dictionary<Vector3I, Ecke>();
-        foreach (var e in ecken.SelectMany(e => e)) naht.TryAdd(Platz(e.V), e);
-        var netz = kopf.Mesh.SurfaceGetArrays(0);
+        int flaechenzahl = rumpf.GetSurfaceCount(), kopfstelle = flaechenzahl;
+        // Verdeckte Dreiecke entfallen erst nach dem Bund, der höchstens wenige Zentimeter verschiebt. Beine und Füße gehen hier schon weg.
+        var flaechen = Enumerable.Range(0, flaechenzahl).Select(i => KleiderFlaeche.Aus(netze[i], rumpf.SurfaceGetBlendShapeArrays(i), punkt[i], mass.RumpfVerdeckt - .05f)).ToArray();
+        var wege = plan.WegListe();
+        bool relativ = rumpf.BlendShapeMode == Mesh.BlendShapeMode.Relative;
+        KleiderAchsel.Glaetten(flaechen, plan, !relativ, mass.AchselGlatt);
+        foreach (var f in flaechen) foreach (int p in f.Punkt) f.Weg.Add(wege[p]);
+
+        // Vom Kopfnetz nur den Ansatz: an der Naht die Ecken des Rumpfs samt Formen und Gewichten, sonst eigene mit den Bindungsnummern des Rumpfs
+        var (amRumpf, naht) = (new bool[plan.Punkte], new bool[plan.Punkte + plan.Kanten.Sum(k => k.Length / 3)]);
+        foreach (var liste in punkt[..kopfstelle]) foreach (int p in liste) amRumpf[p] = true;
+        foreach (int p in punkt[kopfstelle]) naht[p] = amRumpf[p];
+        var kopfIndex = index[kopfstelle];
+        var wahl = KleiderKragenplan.Ansatz(System.Array.ConvertAll(kopfIndex, e => punkt[kopfstelle][e]), wege, amRumpf);
+        var ansatz = KleiderFlaeche.Leer(flaechen[0].Orte.Length, flaechen[0].Je);
+        if (flaechen[0].Tangenten != null) ansatz.Tangenten = [];
+        if (flaechen[0].Farben != null) ansatz.Farben = [];
+        if (flaechen[0].Uv != null) ansatz.Uv = [];
+        if (wahl.Count > 0) AnsatzLesen(ansatz, wahl, flaechen, netze[kopfstelle], kopf, kopfIndex, punkt[kopfstelle], amRumpf, wege, skin, sk, relativ);
+
+        int naechster = plan.Punkte;
+        foreach (var runde in plan.Kanten)
+        {
+            var (kanten, enden) = (new Dictionary<ulong, (int, int)>(), new bool[naht.Length]);
+            for (int k = 0; k < runde.Length; k += 3)
+            {
+                kanten[KleiderKragenplan.Kante(runde[k], runde[k + 1])] = (naechster, runde[k + 2]);
+                naht[naechster++] = naht[runde[k]] && naht[runde[k + 1]];
+                enden[runde[k]] = enden[runde[k + 1]] = true;
+            }
+            if (kanten.Count == 0) continue;
+            foreach (var f in flaechen) f.Teilen(kanten, enden);
+            ansatz.Teilen(kanten, enden);
+        }
+        if (wahl.Count > 0) AnsatzAnhaengen(ansatz, flaechen);
+        return (flaechen, naht);
+    }
+
+    private static void AnsatzLesen(KleiderFlaeche ansatz, List<int> wahl, KleiderFlaeche[] flaechen, Godot.Collections.Array netz, MeshInstance3D kopf, int[] kopfIndex, int[] punkt,
+        bool[] amRumpf, int[] wege, Skin skin, Skeleton3D sk, bool relativ)
+    {
         var (kv, kn) = (netz[(int)A.Vertex].AsVector3Array(), netz[(int)A.Normal].AsVector3Array());
         var (kb, kw) = (netz[(int)A.Bones].AsInt32Array(), netz[(int)A.Weights].AsFloat32Array());
-        int kj = kb.Length / kv.Length, plaetze = ecken[0][0].Knochen.Length;
+        int je = kb.Length / kv.Length;
         int Knochen(Skin s, int k) => s.GetBindBone(k) >= 0 ? s.GetBindBone(k) : sk.FindBone(s.GetBindName(k));
         var nummer = Enumerable.Range(0, skin.GetBindCount()).GroupBy(k => Knochen(skin, k)).ToDictionary(g => g.Key, g => g.First());
         var bindung = Enumerable.Range(0, kopf.Skin.GetBindCount()).Select(k => nummer[Knochen(kopf.Skin, k)]).ToArray();
-        var kopfEcken = new List<Ecke>();
-        var stelle = new Dictionary<Vector3I, int>();
-        var kopfNummer = new int[kv.Length];
-        for (int j = 0; j < kv.Length; j++)
-        {
-            if (stelle.TryGetValue(Platz(kv[j]), out kopfNummer[j])) continue;
-            stelle[Platz(kv[j])] = kopfNummer[j] = kopfEcken.Count;
-            if (naht.TryGetValue(Platz(kv[j]), out var am))
+        // Erste Ecke des Rumpfs je Nahtpunkt des Ansatzes
+        var gesucht = wahl.SelectMany(d => new[] { punkt[kopfIndex[d]], punkt[kopfIndex[d + 1]], punkt[kopfIndex[d + 2]] }).Where(p => amRumpf[p]).ToHashSet();
+        var vorlage = new Dictionary<int, (KleiderFlaeche, int)>();
+        foreach (var f in flaechen)
+            for (int e = 0; e < f.Punkt.Count && vorlage.Count < gesucht.Count; e++)
+                if (gesucht.Contains(f.Punkt[e])) vorlage.TryAdd(f.Punkt[e], (f, e));
+        var neu = new Dictionary<int, int>();
+        foreach (int d in wahl)
+            for (int j = d; j < d + 3; j++)
             {
-                kopfEcken.Add(new() { Werte = am.Werte, Knochen = am.Knochen, Gewichte = am.Gewichte, Naht = true });
-                continue;
-            }
-            var werte = new float[laenge];
-            void Setze(int ab, Vector3 x) => (werte[ab], werte[ab + 1], werte[ab + 2]) = (x.X, x.Y, x.Z);
-            Setze(0, kv[j]);
-            Setze(3, kn[j]);
-            if (!relativ)
-                for (int f = 0; f < formen; f++)
+                int e = kopfIndex[j], p = punkt[e];
+                if (!neu.TryGetValue(p, out int n))
                 {
-                    Setze(formAb + 6 * f, kv[j]);
-                    Setze(formAb + 6 * f + 3, kn[j]);
-                }
-            var e = new Ecke
-            {
-                Werte = werte,
-                Knochen = Enumerable.Range(j * kj, kj).Select(k => bindung[kb[k]]).ToArray(),
-                Gewichte = kw[(j * kj)..((j + 1) * kj)],
-            };
-            (e.Knochen, e.Gewichte) = Mischen(e, e, 0, plaetze);
-            kopfEcken.Add(e);
-        }
-        var kopfDreiecke = netz[(int)A.Index].AsInt32Array().Chunk(3).Select(d => d.Select(j => kopfNummer[j]).ToArray())
-            .Where(d => d[0] != d[1] && d[1] != d[2] && d[0] != d[2]).ToList();
-
-        foreach (var e in ecken.SelectMany(e => e)) e.Naht = stelle.ContainsKey(Platz(e.V));
-        var alle = ecken.Append(kopfEcken).ToArray();
-        dreiecke[^1] = kopfDreiecke;
-        var messung = new Flaechenmass(dreiecke.SelectMany((liste, i) => liste.Select(d => (alle[i][d[0]].V, alle[i][d[1]].V, alle[i][d[2]].V))), mass.KragenLinie);
-        var wege = new Dictionary<Vector3I, float>();
-        float Weg(Vector3 p) => wege.TryGetValue(Platz(p), out float w) ? w : wege[Platz(p)] = messung.Weg(p);
-        foreach (var liste in alle) foreach (var e in liste) e.Weg = Weg(e.V);
-
-        // Vom Kopfnetz nur die Flächen, die von der Naht aus außerhalb der Linie liegen. Der Hals liegt innerhalb und trennt den Kopf ab.
-        const float grenze = .0002f;
-        var bei = kopfDreiecke.SelectMany((d, n) => d.Select(j => (j, n))).ToLookup(x => x.j, x => x.n);
-        var offen = new Queue<int>(Enumerable.Range(0, kopfEcken.Count).Where(j => kopfEcken[j].Weg > grenze && kopfEcken[j].Naht));
-        var erreicht = new HashSet<int>(offen);
-        var gewaehlt = new SortedSet<int>();
-        while (offen.TryDequeue(out int p))
-            foreach (int n in bei[p])
-            {
-                gewaehlt.Add(n);
-                foreach (int j in kopfDreiecke[n]) if (kopfEcken[j].Weg > grenze && erreicht.Add(j)) offen.Enqueue(j);
-            }
-        dreiecke[^1] = gewaehlt.Select(n => kopfDreiecke[n]).ToList();
-        Teilen(alle, dreiecke, messung, Weg, mass.KragenLeinen - mass.HalsInnen + .009f);
-
-        // Ansatz an der Linie beschneiden und in die Fläche mit den meisten Nahtecken hängen
-        if (dreiecke[^1].Count > 0)
-        {
-            var lagen = ecken.Select(liste =>
-            {
-                var t = new Dictionary<Vector3I, int>();
-                for (int j = 0; j < liste.Count; j++) t.TryAdd(Platz(liste[j].V), j);
-                return t;
-            }).ToArray();
-            int ziel = Enumerable.Range(0, ecken.Length).MaxBy(i => kopfEcken.Count(e => e.Weg > grenze && lagen[i].ContainsKey(Platz(e.V))));
-            var neu = new Dictionary<Vector3I, int>();
-            int Ablegen(Ecke e)
-            {
-                var p = Platz(e.V);
-                if (lagen[ziel].TryGetValue(p, out int n) || neu.TryGetValue(p, out n)) return n;
-                ecken[ziel].Add(e);
-                return neu[p] = ecken[ziel].Count - 1;
-            }
-            foreach (var d in dreiecke[^1])
-            {
-                var rest = new List<Ecke>();
-                for (int j = 0; j < 3; j++)
-                {
-                    var (x, y) = (kopfEcken[d[j]], kopfEcken[d[(j + 1) % 3]]);
-                    if (x.Weg > grenze) rest.Add(x);
-                    if (x.Weg > grenze != y.Weg > grenze) rest.Add(Zwischen(x, y, (grenze - x.Weg) / (y.Weg - x.Weg), grenze));
-                }
-                var n = rest.Select(Ablegen).ToArray();
-                for (int j = 2; j < n.Length; j++)
-                    if (n[0] != n[j - 1] && n[j - 1] != n[j] && n[0] != n[j]) dreiecke[ziel].Add([n[0], n[j - 1], n[j]]);
-            }
-        }
-        return flaechen.Select((_, i) => Ausgeben(ecken[i], dreiecke[i], aufbau, formAb, formen, mass)).ToArray();
-    }
-
-    // Teilt Kanten am Kragen, wo der geradlinige Verlauf im Dreieck mehr als einen halben Millimeter vom gemessenen Weg abweicht.
-    private static void Teilen(List<Ecke>[] alle, List<int[]>[] dreiecke, Flaechenmass messung, Func<Vector3, float> weg, float bis)
-    {
-        bool Betroffen(params Ecke[] e) => e.Min(x => x.Weg) < bis && e.Max(x => x.Weg) > -.002f && e.All(x => Mathf.Abs(x.Weg) < Weite);
-        for (int runde = 0; runde < 2; runde++)
-        {
-            var teilen = new Dictionary<(Vector3I, Vector3I), float>();
-            for (int i = 0; i < alle.Length; i++)
-                foreach (var d in dreiecke[i])
-                {
-                    var e = d.Select(j => alle[i][j]).ToArray();
-                    bool eine = false;
-                    for (int j = 0; j < 3; j++)
+                    if (vorlage.TryGetValue(p, out var am)) n = ansatz.Kopieren(am.Item1, am.Item2);
+                    else
                     {
-                        var (x, y) = (e[j], e[(j + 1) % 3]);
-                        if (!Betroffen(x, y) || x.V.DistanceSquaredTo(y.V) < .006f * .006f) continue;
-                        float w = weg((x.V + y.V) * .5f);
-                        if (Mathf.Abs(w - (x.Weg + y.Weg) * .5f) <= Fehler) continue;
-                        teilen[Kante(x, y)] = w;
-                        eine = true;
-                    }
-                    if (eine || !Betroffen(e) || Mathf.Abs(messung.Weg((e[0].V + e[1].V + e[2].V) / 3) - e.Average(x => x.Weg)) <= Fehler) continue;
-                    int lang = Enumerable.Range(0, 3).MaxBy(j => e[j].V.DistanceSquaredTo(e[(j + 1) % 3].V));
-                    teilen[Kante(e[lang], e[(lang + 1) % 3])] = weg((e[lang].V + e[(lang + 1) % 3].V) * .5f);
-                }
-            if (teilen.Count == 0) return;
-            for (int i = 0; i < alle.Length; i++)
-            {
-                var liste = alle[i];
-                var mitten = new Dictionary<(int, int), int>();
-                var neu = new List<int[]>();
-                foreach (var d in dreiecke[i])
-                {
-                    var m = new[] { -1, -1, -1 };
-                    for (int j = 0; j < 3; j++)
-                    {
-                        int p = d[j], q = d[(j + 1) % 3];
-                        var kante = Kante(liste[p], liste[q]);
-                        if (!teilen.TryGetValue(kante, out float w)) continue;
-                        if (kante.Von != Platz(liste[p].V)) (p, q) = (q, p);
-                        if (!mitten.TryGetValue((p, q), out int n))
+                        n = ansatz.Punkt.Count;
+                        for (int k = 0; k < ansatz.Orte.Length; k++)
                         {
-                            mitten[(p, q)] = n = liste.Count;
-                            liste.Add(Zwischen(liste[p], liste[q], .5f, w));
+                            ansatz.Orte[k].Add(k == 0 || !relativ ? kv[e] : Vector3.Zero);
+                            ansatz.Normalen[k].Add(k == 0 || !relativ ? kn[e] : Vector3.Zero);
                         }
-                        m[j] = n;
+                        ansatz.Tangenten?.AddRange([0, 0, 0, 0]);
+                        ansatz.Farben?.Add(new Color(0, 0, 0, 0));
+                        ansatz.Uv?.Add(Vector2.Zero);
+                        var menge = new SortedDictionary<int, float>();
+                        for (int k = e * je; k < (e + 1) * je; k++) menge[bindung[kb[k]]] = menge.GetValueOrDefault(bindung[kb[k]]) + kw[k];
+                        ansatz.Binden(n, menge.Values.ToArray(), menge.Keys.ToArray());
+                        ansatz.Punkt.Add(p);
+                        ansatz.Weg.Add(wege[p]);
                     }
-                    int anzahl = m.Count(x => x >= 0);
-                    if (anzahl == 0) { neu.Add(d); continue; }
-                    if (anzahl == 3) { neu.AddRange([[d[0], m[0], m[2]], [m[0], d[1], m[1]], [m[2], m[1], d[2]], [m[0], m[1], m[2]]]); continue; }
-                    // Auf die geteilte Kante drehen, bei zweien auf die, der die andere folgt
-                    int s = Enumerable.Range(0, 3).First(j => m[j] >= 0 && (anzahl == 1 || m[(j + 1) % 3] >= 0));
-                    int a = d[s], b = d[(s + 1) % 3], c = d[(s + 2) % 3], ab = m[s], bc = m[(s + 1) % 3];
-                    if (anzahl == 1) neu.AddRange([[a, ab, c], [ab, b, c]]);
-                    else neu.AddRange([[ab, b, bc], [a, ab, bc], [a, bc, c]]);
+                    neu[p] = n;
                 }
-                dreiecke[i] = neu;
+                ansatz.Index.Add(n);
             }
-        }
     }
 
-    private static KleiderAchsel.Flaeche Ausgeben(List<Ecke> e, List<int[]> dreiecke, (A Art, int Breite)[] aufbau, int formAb, int formen, Kleidmass mass)
+    // Beschneidet den Ansatz an der Linie und hängt ihn in die Fläche mit den meisten Nahtecken.
+    private static void AnsatzAnhaengen(KleiderFlaeche ansatz, KleiderFlaeche[] flaechen)
     {
-        var a = new Godot.Collections.Array();
-        a.Resize((int)A.Max);
-        int ab = 0;
-        foreach (var (art, breite) in aufbau)
+        const int grenze = KleiderKragenplan.Grenze;
+        var gesucht = Enumerable.Range(0, ansatz.Punkt.Count).Where(e => ansatz.Weg[e] > grenze).Select(e => ansatz.Punkt[e]).ToHashSet();
+        Dictionary<int, int> Lagen(KleiderFlaeche f)
         {
-            int von = ab;
-            if (art is A.Vertex or A.Normal) a[(int)art] = Dreier(e, von);
-            else if (art is A.TexUV or A.TexUV2) a[(int)art] = e.Select(x => new Vector2(x.Werte[von], x.Werte[von + 1])).ToArray();
-            else if (art == A.Color) a[(int)art] = e.Select(x => new Color(x.Werte[von], x.Werte[von + 1], x.Werte[von + 2], x.Werte[von + 3])).ToArray();
-            else a[(int)art] = e.SelectMany(x => x.Werte[von..(von + 4)]).ToArray();
-            ab += breite;
+            var t = new Dictionary<int, int>();
+            for (int e = 0; e < f.Punkt.Count; e++) if (gesucht.Contains(f.Punkt[e])) t.TryAdd(f.Punkt[e], e);
+            return t;
         }
-        a[(int)A.Bones] = e.SelectMany(x => x.Knochen).ToArray();
-        a[(int)A.Weights] = e.SelectMany(x => x.Gewichte).ToArray();
-        a[(int)A.Custom0] = e.Select(x => x.Weg).ToArray();
-        a[(int)A.Index] = dreiecke.SelectMany(d => d).ToArray();
-        var neu = new Godot.Collections.Array<Godot.Collections.Array>();
-        for (int f = 0; f < formen; f++)
+        var (ziel, platz) = flaechen.Select(f => (f, Lagen(f))).MaxBy(x => x.Item2.Count);
+        var schnitte = new Dictionary<ulong, int>();
+        var rest = new List<int>();
+        for (int d = 0; d < ansatz.Index.Count; d += 3)
         {
-            var form = new Godot.Collections.Array();
-            form.Resize((int)A.Max);
-            form[(int)A.Vertex] = Dreier(e, formAb + 6 * f);
-            form[(int)A.Normal] = Dreier(e, formAb + 6 * f + 3);
-            neu.Add(form);
+            rest.Clear();
+            for (int j = 0; j < 3; j++)
+            {
+                int x = ansatz.Index[d + j], y = ansatz.Index[d + (j + 1) % 3], wx = ansatz.Weg[x], wy = ansatz.Weg[y];
+                if (wx > grenze)
+                {
+                    if (!platz.TryGetValue(ansatz.Punkt[x], out int n)) platz[ansatz.Punkt[x]] = n = ziel.Kopieren(ansatz, x);
+                    rest.Add(n);
+                }
+                if (wx > grenze == wy > grenze) continue;
+                ulong kante = KleiderKragenplan.Kante(x, y);
+                if (!schnitte.TryGetValue(kante, out int m))
+                {
+                    var (p, q) = x < y ? (x, y) : (y, x);
+                    int neu = ansatz.Zwischen(p, q, (grenze - ansatz.Weg[p]) / (float)(ansatz.Weg[q] - ansatz.Weg[p]), -1, grenze);
+                    schnitte[kante] = m = ziel.Kopieren(ansatz, neu);
+                }
+                rest.Add(m);
+            }
+            for (int j = 2; j < rest.Count; j++) ziel.Index.AddRange([rest[0], rest[j - 1], rest[j]]);
         }
-        return new KleiderAchsel.Flaeche(a, neu, e.Select(x => Hub(x, mass)).ToArray());
     }
 }
