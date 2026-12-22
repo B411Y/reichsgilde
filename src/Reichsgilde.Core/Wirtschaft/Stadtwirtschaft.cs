@@ -320,8 +320,8 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     public int AnkunftAmMarkt(Karren karren) => Uhr.UhrzeitInMinuten + FahrzeitBeiAbfahrt(karren);
 
-    /// <summary>Was dieser Karren beim Verkauf bringt: Kaufpreis × <c>logistik.karrenVerkaufAnteil</c> (PR #205).</summary>
-    public double KarrenErloes(Karren karren) => karren.Daten.Preis * Daten.Logistik.KarrenVerkaufAnteil;
+    /// <summary>Was dieser Karren beim Verkauf bringt: Kaufpreis × <c>logistik.karrenVerkaufAnteil</c> (PR #205); der Startkarren (<see cref="Karren.Startkarren"/>) nichts.</summary>
+    public double KarrenErloes(Karren karren) => karren.Startkarren ? 0 : karren.Daten.Preis * Daten.Logistik.KarrenVerkaufAnteil;
 
     /// <summary>
     /// Warum dieser Betrieb keinen weiteren Karren bekommt – oder null: Er hat schon so viele, wie sein Arbeitsort erlaubt
@@ -630,7 +630,7 @@ public sealed partial class Stadtwirtschaft
 
         startkarren ??= betrieb.Artdaten.Startkarren;
         if (startkarren != "")
-            betrieb.KarrenHinzufuegen(startkarren);
+            betrieb.KarrenHinzufuegen(startkarren).Startkarren = true; // geschenkt: beim Verkauf ohne Erlös
         return betrieb;
     }
 
@@ -1298,11 +1298,13 @@ public sealed partial class Stadtwirtschaft
         var vorgemerkt = karren.Vormerkung is not null;
         var abgeladen = karren.Abladen(karren.StandortVon(this) ?? betrieb); // ins Lager wie bei jeder Heimkehr – auch über die Lagergrenze, die Werkstatt verkauft den Rest später
         var erloes = KarrenErloes(karren);
-        betrieb.Konto.Verkauf(erloes);
+        if (erloes > 0) betrieb.Konto.Verkauf(erloes);
         betrieb.KarrenEntfernen(karren);
         var zusatz = (abgeladen.Count > 0 ? $" Die Ladung ({string.Join(", ", abgeladen.Select(x => $"{x.Value} {x.Key}"))}) liegt im Lager." : "") +
                      (vorgemerkt ? " Der vorgemerkte Handelsauftrag verfällt." : "");
-        return Befehlsergebnis.Ok($"{karren.Name} von {betrieb.Name} ist verkauft ({Zahlenformat.Ganz(erloes)} {waehrung}).{zusatz}");
+        return Befehlsergebnis.Ok(karren.Startkarren
+            ? $"{karren.Name} von {betrieb.Name} ist abgegeben – er gehörte zur Startausstattung und bringt nichts.{zusatz}"
+            : $"{karren.Name} von {betrieb.Name} ist verkauft ({Zahlenformat.Ganz(erloes)} {waehrung}).{zusatz}");
     }
 
     private static Befehlsergebnis VormerkungVerwerfen(Betrieb betrieb, int nr)

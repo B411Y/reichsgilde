@@ -1518,6 +1518,10 @@ public sealed record KarrenStand
     /// <summary>Dunkle Nacht bei der Abfahrt (true) für den offenen Überfall; fehlt sonst.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public bool? UeberfallNacht { get; init; }
+
+    /// <summary>Karren der Startausstattung (true): bringt beim Verkauf nichts; sonst nicht geschrieben, fehlt in älteren Spielständen (dann wie gekauft).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Startkarren { get; init; }
 }
 
 public sealed record MarktstandStand
