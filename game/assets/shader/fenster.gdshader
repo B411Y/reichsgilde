@@ -118,7 +118,8 @@ void fragment() {
 		uvec2 k = uvec2(round(kennung * 255.0));
 		uvec2 h = uvec2(ivec2(round(haus * 4.0)));
 		uint fenster = f_hash_u(uvec4(k, h));
-		float an = f_hash(uvec4(fenster, uint(nacht), 1u, 0u));
+		// Auswahl: Die Kennung (16 Bit) ist je Fenster eines Hauses gleichmäßig verteilt (FensterKennungen); der Wert je Haus und Nacht verschiebt sie
+		float an = fract(float(k.x + 256u * k.y) * (1.0 / 65536.0) + f_hash(uvec4(h, uint(nacht), 1u)));
 		float hell = smoothstep(an - WEICH, an + WEICH, anteil);
 		if (hell > 0.0) {
 			// Mal hellere, mal schwächere Lichter (eine Kerze oder das Herdfeuer)

@@ -82,7 +82,7 @@ public partial class Stadtansicht
     /// </summary>
     private void Innenraum(BetriebsAnsicht ansicht, Werkstil stil, float breite, float tiefe, float dicke)
     {
-        if (InnenModellDatei(stil) is { } datei && Modell(datei) is not null)
+        if (InnenModellDatei(stil, ansicht.Betrieb.Stufe) is { } datei && Modell(datei) is not null)
         {
             InnenModellBauen(ansicht, stil, datei); // Räume aus einem Blender-Modell (Stadtansicht.Innenmodell.cs)
             return;

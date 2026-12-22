@@ -330,10 +330,12 @@ public partial class Stadtansicht
     /// <summary>Die Perspektivkamera bleibt auch über den Zeilen auf dem Nahnetz.</summary>
     private void ZeilenDaecherAktualisieren()
     {
-        if (_zeilenDaecher.Count == 0 && _einzelDaecher.Count == 0) return;
+        if (_zeilenDaecher.Count == 0 && _einzelDaecher.Count == 0 && _schmiedDetails.Count == 0) return;
         var nah = _kamera.Projection == Camera3D.ProjectionType.Perspective || _kamera.Size <= (_zeilenDachNah ? DachNahBis + DachSpielraum : DachNahBis - DachSpielraum);
         if (nah == _zeilenDachNah) return;
         _zeilenDachNah = nah;
+        _schmiedDetails.RemoveAll(d => !IsInstanceValid(d.Teil));
+        foreach (var detail in _schmiedDetails) detail.Teil.Visible = nah == detail.Nah;
         _zeilenDaecher.RemoveAll(d => !IsInstanceValid(d.Nah));
         foreach (var (n, f) in _zeilenDaecher) { n.Visible = nah && _zeilenFernModus != 1; f.Visible = !nah && _zeilenFernModus != 1; }
         _einzelDaecher.RemoveAll(d => !IsInstanceValid(d.Teil));
