@@ -87,13 +87,14 @@ public sealed partial class Familienbuch
         return text.Length <= ChronikTextLaenge ? text : text[..(ChronikTextLaenge - 1)].TrimEnd() + "…";
     }
 
-    /// <summary>Nur der erste Satz einer alten Meldung (beim Ergänzen aus dem Verlauf): bis zum ersten „. “ oder „! “.</summary>
+    /// <summary>Nur der erste Satz einer alten Meldung (beim Ergänzen aus dem Verlauf): bis zum ersten „. “ oder „! “ (nicht nach „geb.“).</summary>
     private static string ErsterSatz(string text)
     {
         var ende = -1;
         foreach (var zeichen in new[] { ". ", "! " })
         {
             var i = text.IndexOf(zeichen, StringComparison.Ordinal);
+            while (i >= 0 && text[..i].EndsWith(" geb", StringComparison.Ordinal)) i = text.IndexOf(zeichen, i + 1, StringComparison.Ordinal);
             if (i >= 0 && (ende < 0 || i < ende)) ende = i;
         }
         return ende < 0 ? text : text[..(ende + 1)];
