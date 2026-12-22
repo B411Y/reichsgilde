@@ -26,7 +26,7 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         var hier = Hier(w, b);
         var gewaehlt = Gewaehlt(hier);
         return $"{string.Join(";", hier.Select(e => $"{e.Schluessel}:{LadungStand(e.Karren)}"))}|{gewaehlt?.Schluessel}|" +
-               (gewaehlt is { } g ? string.Join(";", Waren(b, g.Karren).Select(x => $"{x}:{b.ImLager(x)}")) : "") + $"|{w.HausFaehrtAutomatisch(Spieler!)}";
+               (gewaehlt is { } g ? string.Join(";", Waren(b, g.Karren).Select(x => $"{x}:{b.ImLager(x)}")) : "") + $"|{w.HausFaehrtAutomatisch(Spieler!)}|{_menge}"; // die Menge entscheidet, ob ein Knopf gesperrt ist
     }
 
     private Eintrag? Gewaehlt(List<Eintrag> hier) => hier.FirstOrDefault(e => e.Schluessel == (Vorwahl ?? _karren)) ?? hier.FirstOrDefault();
@@ -80,12 +80,13 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
             Zeile(raster, ware, Schrift, Masz("spalte_ware"));
             Zeile(raster, Zahlenformat.Ganz(imLager), Schrift, Masz("spalte_zahl"), rechts: true);
             Zeile(raster, Zahlenformat.Ganz(aufKarren), aufKarren > 0 ? Akzent : Leise, Masz("spalte_zahl"), rechts: true);
-            var laden = new Dictionary<string, int> { [ware] = Math.Min(_menge, imLager) };
-            Knopf(raster, "laden", "Aus dem Lager auf den Karren laden.", () => Befehlen(new KarrenBeladen(e.Heimat.Name, e.Nr, laden)),
-                imLager == 0 ? $"Im Lager liegt keine {ware}." : w.KarrenBeladenVerboten(Spieler!, e.Heimat, e.Nr, laden));
-            var ablad = new Dictionary<string, int> { [ware] = Math.Min(_menge, aufKarren) };
-            Knopf(raster, "abladen", "Vom Karren ins Lager abladen.", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, ablad)),
-                aufKarren == 0 ? $"Auf dem Karren liegt keine {ware}." : w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr, ablad));
+            // Die Menge erst beim Klick nehmen: Das Zahlenfeld übernimmt Getipptes genau dann (Zahlfeld.cs), vorher galt die Menge vom Aufbau der Tafel
+            Dictionary<string, int> Laden() => new() { [ware] = Math.Min(_menge, b.ImLager(ware)) };
+            Knopf(raster, "laden", "Aus dem Lager auf den Karren laden.", () => Befehlen(new KarrenBeladen(e.Heimat.Name, e.Nr, Laden())),
+                imLager == 0 ? $"Im Lager liegt keine {ware}." : w.KarrenBeladenVerboten(Spieler!, e.Heimat, e.Nr, Laden()));
+            Dictionary<string, int> Abladen() => new() { [ware] = Math.Min(_menge, k.Ladung.GetValueOrDefault(ware)) };
+            Knopf(raster, "abladen", "Vom Karren ins Lager abladen.", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, Abladen())),
+                aufKarren == 0 ? $"Auf dem Karren liegt keine {ware}." : w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr, Abladen()));
             ZeileTipp(raster, ab, WarenTipp(w, b, ware));
         }
 
