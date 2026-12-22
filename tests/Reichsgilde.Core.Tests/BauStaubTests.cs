@@ -103,16 +103,36 @@ static class BauStaubTests
             foreach (float h in new[] { 5f, 9f, 18f })
                 for (float y = 0.3f; y <= h + 0.5f; y += 0.4f)
                 {
-                    Pruefe.Gleich(1f, BauStaub.Verfliegen(y, 0.5f, h));
-                    Pruefe.Gleich(1f, BauStaub.Verfliegen(y, 0.86f, h));
-                    Pruefe.Gleich(true, BauStaub.Verfliegen(y, 0.8601f, h) > 0.98f);
-                    Pruefe.Gleich(0f, BauStaub.Verfliegen(y, 0.90f, h));
+                    Pruefe.Gleich(1f, BauStaub.Verfliegen(y, 0.5f, h, 18));
+                    Pruefe.Gleich(1f, BauStaub.Verfliegen(y, 0.86f, h, 18));
+                    Pruefe.Gleich(true, BauStaub.Verfliegen(y, 0.8601f, h, 18) > 0.98f);
+                    Pruefe.Gleich(0f, BauStaub.Verfliegen(y, 0.90f, h, 18));
                     for (float a = 0.86f; a < 0.9f; a += 0.002f)
                     {
-                        Pruefe.Gleich(true, BauStaub.Verfliegen(y, a + 0.002f, h) <= BauStaub.Verfliegen(y, a, h));
-                        Pruefe.Gleich(true, BauStaub.Verfliegen(y + 0.4f, a, h) <= BauStaub.Verfliegen(y, a, h));
+                        Pruefe.Gleich(true, BauStaub.Verfliegen(y, a + 0.002f, h, 18) <= BauStaub.Verfliegen(y, a, h, 18));
+                        Pruefe.Gleich(true, BauStaub.Verfliegen(y + 0.4f, a, h, 18) <= BauStaub.Verfliegen(y, a, h, 18));
                     }
                 }
+        });
+        yield return ("Baustaub Runde 15: Dem Gerüst am niedrigen Rand geht der Staub nicht vor dem Hauptdach verloren, auch neben einem Turm", () =>
+        {
+            foreach (bool turm in new[] { false, true })
+            {
+                var feld = Haus(turm: turm);
+                float hoehe = turm ? 16 : 8;
+                float dach = BauStaub.Oertlich(feld, 0, 3.5f);
+                Pruefe.Gleich(true, dach is > 7.5f and < 8.5f);
+                foreach (float lage in new[] { 2.75f, 5f }) // oberste Gerüstlage bis zur Traufe
+                    foreach (float rand in new[] { 0f, 2f, 5f, BauStaub.Oertlich(feld, -3.8f, 4.8f) })
+                        for (float a = 0.86f; a <= 0.9f; a += 0.0002f)
+                            if (BauStaub.Grenze(a, rand, hoehe) < lage) Pruefe.Gleich(true, BauStaub.Grenze(a, dach, hoehe) < lage + 0.001f);
+            }
+        });
+        yield return ("Baustaub Runde 15: Turmspitze, Turmfenster und der Staub davor gehören zur selben Haushöhe", () =>
+        {
+            var feld = Haus(turm: true);
+            foreach (var (x, z) in new[] { (1.5f, -2.5f), (3.85f, -2.5f), (1.5f, -4.85f), (4.1f, -4.9f) })
+                Pruefe.Gleich(true, Math.Abs(BauStaub.Oertlich(feld, x, z) - 16) < 0.01f);
         });
         yield return ("Baustaub Runde 12: die unterste Lage im Inneren staubt ab dem ersten Tag voll", () =>
         {

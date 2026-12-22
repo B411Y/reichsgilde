@@ -217,15 +217,26 @@ internal static class BauStaub
     }
 
     // Runde 12: Am fertigen Dach verfliegt der Staub von oben nach unten (86 bis 90 %) und gibt Haus und Gerüst frei.
-    // Rest einer Wolke in der Höhe y (1 dicht, 0 weg); hängt nur am Baufortschritt. hoehe: Höhe des Hauses an dieser Stelle (Oertlich),
-    // damit Dach, Schornstein und Turm zugleich frei werden und keine Spitze allein über dem Staub steht.
-    public static float Oertlich(Hoehenfeld feld, float x, float z) => Math.Max(2, feld.Spitze(x, z, 1.3f).Hoehe);
+    // Rest einer Wolke in der Höhe y (1 dicht, 0 weg); hängt nur am Baufortschritt.
+    // oertlich: Höhe des Hauses an dieser Stelle (Oertlich), hoehe: Höhe des ganzen Baus.
+    // Der Umkreis reicht vom Staub vor dem Gerüst bis zur Hauswand; so gehören alle Wolken um einen Turm zu seiner Höhe.
+    public static float Oertlich(Hoehenfeld feld, float x, float z) => feld.Spitze(x, z, 2.8f).Hoehe;
 
-    public static float Verfliegen(float y, float anteil, float hoehe)
+    // Staubgrenze ab 86 %. Runde 15: Unter 60 % der Bauhöhe sinkt sie überall gleich, damit an einem niedrigen Rand kein Gerüst
+    // aus der Wolke schaut, solange das Haus dahinter im Staub steckt. Darüber beginnt sie an jeder Stelle über dem Haus,
+    // damit Dach, Schornstein und Turm zugleich frei werden und keine Spitze allein über dem Staub steht.
+    public static float Grenze(float anteil, float oertlich, float hoehe)
     {
         float t = Math.Clamp((anteil - 0.86f) / 0.04f, 0, 1);
-        if (t <= 0) return 1;
-        float front = hoehe + 1.5f - (hoehe + 3f) * t;
+        float gemeinsam = 0.6f * hoehe, ueber = hoehe - (hoehe + 3f) * t - gemeinsam;
+        if (ueber > 0) ueber *= Math.Clamp((oertlich - gemeinsam) / (hoehe - gemeinsam), 0, 1);
+        return gemeinsam + ueber + 1.5f;
+    }
+
+    public static float Verfliegen(float y, float anteil, float oertlich, float hoehe)
+    {
+        if (anteil <= 0.86f) return 1;
+        float front = Grenze(anteil, oertlich, hoehe);
         return 1 - Weich(front - 1, front + 1.5f, y);
     }
 

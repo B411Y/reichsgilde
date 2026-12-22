@@ -124,18 +124,18 @@ public partial class Stadtansicht
 
     // Der Staub einer Baustelle: ein MultiMesh mit allen Quellwolken und neuen Stößen, nach Blickrichtung sortiert, leere ausgelassen.
     private sealed class Staubhuelle(MultiMeshInstance3D knoten, ShaderMaterial stoff, BauStaub.Quelle[] quellen, BauStaub.Hoehenfeld feld,
-        int nummer, Vector2 mass, int stufe, bool neubau)
+        int nummer, Vector2 mass, float hoehe, int stufe, bool neubau)
     {
         private readonly float[] _hausHoehe = quellen.Select(q => BauStaub.Oertlich(feld, q.X, q.Z)).ToArray();
         public int Stufe => stufe;
         public void Entfernen() => knoten.QueueFree();
 
-        private readonly (int Runde, Vector3 Ort)[] _stoesse = Enumerable.Repeat((int.MinValue, Vector3.Zero), BauStaub.Stoesse(mass.X, mass.Y, stufe)).ToArray();
+        private readonly (int Runde, Vector3 Ort, float Haus)[] _stoesse = Enumerable.Repeat((int.MinValue, Vector3.Zero, 0f), BauStaub.Stoesse(mass.X, mass.Y, stufe)).ToArray();
         private readonly int _platz = quellen.Length * BauStaub.Glieder + BauStaub.Stoesse(mass.X, mass.Y, stufe);
         private float[] _puffer = Array.Empty<float>(), _roh = Array.Empty<float>(), _tiefe = Array.Empty<float>();
         private int[] _folge = Array.Empty<int>();
 
-        public void NeuBeginnen() => Array.Fill(_stoesse, (int.MinValue, Vector3.Zero));
+        public void NeuBeginnen() => Array.Fill(_stoesse, (int.MinValue, Vector3.Zero, 0f));
 
         // Geburtsort eines Stoßes: eine Stelle des Hauses, die der Schnitt gerade erreicht hat. Danach bleibt er dort.
         private Vector3 StossOrt(int platz, double sekunden, float schnitt)
@@ -182,7 +182,7 @@ public partial class Stadtansicht
                 ref readonly var q = ref quellen[i];
                 // Ein Umbau zeigt das ganze Haus: nur einzelne Staubgruppen am Gerüst, keine Hülle.
                 if (!neubau && (q.Art == BauStaub.Art.Innen || i % 3 == 1)) continue;
-                float wach = BauStaub.Staerke(q, schnitt) * BauStaub.Verfliegen(q.Y, anteil, _hausHoehe[i]) * staerke;
+                float wach = BauStaub.Staerke(q, schnitt) * BauStaub.Verfliegen(q.Y, anteil, _hausHoehe[i], hoehe) * staerke;
                 if (wach < 0.015f) continue;
                 for (int g = 0; g < BauStaub.Glieder; g++)
                 {
@@ -194,9 +194,13 @@ public partial class Stadtansicht
             for (int i = 0; i < _stoesse.Length; i++)
             {
                 var f = BauStaub.Stoss(nummer, i, sekunden, stufe);
-                if (_stoesse[i].Runde != f.Runde) _stoesse[i] = (f.Runde, StossOrt(i, sekunden, schnitt));
-                var o = _stoesse[i].Ort;
-                Wolke(f, o.X, o.Y + f.Y, o.Z, f.Deckung * staerke * BauStaub.Verfliegen(o.Y, anteil, BauStaub.Oertlich(feld, o.X, o.Z)));
+                if (_stoesse[i].Runde != f.Runde)
+                {
+                    var neu = StossOrt(i, sekunden, schnitt);
+                    _stoesse[i] = (f.Runde, neu, BauStaub.Oertlich(feld, neu.X, neu.Z));
+                }
+                var (_, o, haus) = _stoesse[i];
+                Wolke(f, o.X, o.Y + f.Y, o.Z, f.Deckung * staerke * BauStaub.Verfliegen(o.Y, anteil, haus, hoehe));
             }
             // Von hinten nach vorn zeichnen.
             Array.Sort(_tiefe, _folge, 0, n);
@@ -226,7 +230,7 @@ public partial class Stadtansicht
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         };
         ort.AddChild(knoten);
-        return new Staubhuelle(knoten, stoff, quellen, feld, nummer, new Vector2(x, z), stufe, neubau);
+        return new Staubhuelle(knoten, stoff, quellen, feld, nummer, new Vector2(x, z), hoehe, stufe, neubau);
     }
 
     // Höhen des Modells von oben (im Raum der Baustelle, Ursprung in der Mitte des Gerüsts).
