@@ -351,8 +351,10 @@ public sealed partial class KiRivale
 
         // Löhne werden erst am Jahresende fällig – trotzdem keine Einstellung, wenn sie die Reserve auffressen.
         // Das Handgeld ist gleich fällig, der Lohn am Jahresende: Beides zusammen darf die halbe Reserve nicht angreifen.
+        // Die Löhne aller Leute, die schon da sind, stehen ebenfalls noch aus – sonst verplante jeder Betrieb und jede Stunde dasselbe Geld neu.
         var lohn = _w.Daten.Lohn(beste.Kraft, betrieb.Art) + _w.Personal.Handgeld(beste.Kraft); // im Wirtshaus für die längere Schicht
-        var bezahlbar = (int)Math.Floor((Konto.Vermoegen - Profil.Reserve / 2) / lohn);
+        var geschuldet = Betriebe.Sum(b => b.Lohnkosten);
+        var bezahlbar = (int)Math.Floor((Konto.Vermoegen - geschuldet - Profil.Reserve / 2) / lohn);
         var anzahl = Math.Min(frei, bezahlbar);
         if (anzahl <= 0) return;
 
