@@ -23,6 +23,10 @@ static class ApiBefundeTests
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("API-Befund 1: In der ersten Minute des Jahres kostet Schnaps im Original so viel wie in der geladenen Partie", Jahreswechsel),
+        ("API-Befund 2: Kasse, Zins und Kredit lehnen NaN und Unendlich ab", BankOhneZahl),
+        ("API-Befund 2: Schweigegeld, Schutzgeld und Lösegeld lehnen NaN und Unendlich ab", GaunerOhneZahl),
+        ("API-Befund 2: Geschenke und Brautwerbung mit NaN oder Unendlich verderben kein Vermögen", GeschenkeOhneZahl),
+        ("API-Befund 2: Bauen an der Front und Wegebau mit NaN oder Unendlich gehen nicht", BauenOhneZahl),
     };
 
     // ── Hilfen ───────────────────────────────────────────────────────────────
