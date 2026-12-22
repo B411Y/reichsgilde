@@ -57,6 +57,10 @@ public sealed class Unterwelt
         return k < (_d?.NachtVersuche ?? 1) ? k : null;
     }
 
+    /// <summary>Hat die Nacht begonnen (der Versuch um 20 Uhr ist vorbei) und folgt heute noch einer?</summary>
+    private bool WeitereVersucheHeuteNacht =>
+        _w.Uhr.MinuteImTag > Nachtstunde && _w.Uhr.MinuteImTag <= Nachtstunde + ((_d?.NachtVersuche ?? 1) - 1) * 60;
+
     // Der laufende Versuch einer Nacht (Gaunerei je Nachtstunde): Faktor auf die Chance, letzter Versuch?, hatte dieser Auftrag schon Erfolg?
     // Gilt nur während eines Versuchs; danach wieder 1, true, false (nicht im Spielstand). Über die Stunden der Nacht bleibt nur _erfolgreich.
     private double _chanceFaktor = 1;
@@ -378,6 +382,9 @@ public sealed class Unterwelt
             var betrieb = _w.Betriebe.FirstOrDefault(b => b.Name == betriebName);
             if (betrieb is null || betrieb.Konto != ziel)
                 return Befehlsergebnis.Abgelehnt($"{ziel.Inhaber} hat keinen Betrieb „{betriebName}“.");
+            // Eine Sabotage wirkt höchstens einmal je Nacht – auch nicht mit einem neuen Auftrag für die übrigen Versuche derselben Nacht.
+            if (art == Gaunerstueck.Sabotage && betrieb.SabotageMinuten > 0 && WeitereVersucheHeuteNacht)
+                return Befehlsergebnis.Abgelehnt($"In {betriebName} hat es schon gebrannt – heute Nacht gibt es dort nichts mehr anzuzünden.");
         }
 
         var kosten = Kosten(art, auftraggeber);
