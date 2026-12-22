@@ -133,6 +133,32 @@ static class VersehrungAbfragenTests
             Nahe(0.2, hand.Chance, 1e-12); // 10 % × 2 (Jähzornig)
         }),
 
+        ("Versehrungsabfragen: wie der echte Wurf – Tote haben keine Risiken, Kinder keine Jahresanlässe (Narbe „jahr“), aber Einbruch und Bruch", () =>
+        {
+            var w = NeueWirtschaft();
+            var buch = w.Familien;
+            var narbe = buch.Zug("Narbe")!;
+            var (konto, o) = Haus(w, "Haus Kind");
+            Nahe(0.002, buch.ZugChance(o, narbe, "jahr").Chance, 1e-12);
+            Pruefe.Wahr(buch.Versehrungsrisiken(o).Any(r => r.Anlass == "jahr"), "Erwachsene: Jahreswurf dabei");
+
+            var kind = buch.KindAufnehmen(konto, 3);
+            kind.ZuegeLeeren();
+            Pruefe.Wahr(!buch.IstVolljaehrig(kind), "Kind");
+            Nahe(0, buch.ZugChance(kind, narbe, "jahr").Chance, 1e-12);
+            var liste = buch.Versehrungsrisiken(kind);
+            Pruefe.Wahr(liste.All(r => r.Anlass is not ("jahr" or "trauer" or "schaenke")), "Kind: keine Jahresanlässe");
+            Nahe(0.3, liste.Single(r => r.Zug == narbe && r.Anlass == "einbruch").Chance, 1e-12);
+            Nahe(0.25, buch.AnlassRisiken(kind, Familienbuch.AnlassBruchVerheilt).Single().Chance, 1e-12);
+            Pruefe.Gleich(0, buch.AnlassRisiken(kind, "jahr").Count);
+
+            buch.AnKrankheitSterben(kind, "am Fieber");
+            Pruefe.Wahr(!kind.Lebt, "tot");
+            Pruefe.Gleich(0, buch.Versehrungsrisiken(kind).Count);
+            Pruefe.Gleich(0, buch.AnlassRisiken(kind, "einbruch").Count);
+            Nahe(0, buch.ZugChance(kind, narbe, "einbruch").Chance, 1e-12);
+        }),
+
         ("Versehrungsabfragen: Abfragen würfeln nicht – Spielstand gleich mit und ohne Abfragen", () =>
         {
             string Lauf(bool abfragen)

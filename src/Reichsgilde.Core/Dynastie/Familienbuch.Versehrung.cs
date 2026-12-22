@@ -76,7 +76,8 @@ public sealed partial class Familienbuch
         VersehrungsSeite(p, Versehrungsteil.Auge), VersehrungsSeite(p, Versehrungsteil.Hand), VersehrungsSeite(p, Versehrungsteil.Bein), Bruch(p));
 
     /// <summary>
-    /// Die persönliche Chance auf diesen Zug bei diesem Anlass (0 ohne den Anlass oder wenn die Person den Zug schon hat).
+    /// Die persönliche Chance auf diesen Zug bei diesem Anlass (0 ohne den Anlass, wenn die Person den Zug schon hat, tot ist
+    /// oder als Kind einen Jahresanlass hätte).
     /// Dieselbe Rechnung wie <see cref="ZugAnlass(Konto?, Person, string)"/> – nur ohne Wurf.
     /// </summary>
     public Zugrisiko ZugChance(Person p, Charakterzug zug, string anlass)
@@ -84,16 +85,27 @@ public sealed partial class Familienbuch
         var grund = zug.Daten.Anlaesse.GetValueOrDefault(anlass);
         var faktor = Zugfaktor(zug, p);
         var vorhanden = p.Zuege.Contains(zug);
-        return new Zugrisiko(zug, anlass, grund, faktor, vorhanden ? 0 : Math.Min(1, grund * faktor), vorhanden);
+        var trifft = !vorhanden && GiltAnlass(p, anlass);
+        return new Zugrisiko(zug, anlass, grund, faktor, trifft ? Math.Min(1, grund * faktor) : 0, vorhanden);
     }
+
+    /// <summary>Die Jahresanlässe, die nur Erwachsene würfeln (<see cref="ZuegeImJahreswechsel"/>).</summary>
+    private static bool IstJahresanlass(string anlass) => anlass is "jahr" or "trauer" or "schaenke";
+
+    /// <summary>
+    /// Kann der Anlass die Person treffen? Tote nie (wie <see cref="ZugAnlass(Konto?, Person, string)"/>), die Jahresanlässe nur Volljährige;
+    /// alle anderen Anlässe (Einbruch, Bruch, Lösegeld …) treffen auch Kinder.
+    /// </summary>
+    private bool GiltAnlass(Person p, string anlass) => p.Lebt && (!IstJahresanlass(anlass) || IstVolljaehrig(p));
 
     /// <summary>
     /// Alle Versehrungsrisiken der Person: je Versehrung (Reihenfolge der Daten) und Anlass (nach Kennung sortiert).
-    /// Der Anlass „jahr“ ist der Wurf jedes Jahres (Narbe bei Erwachsenen).
+    /// Der Anlass „jahr“ ist der Wurf jedes Jahres (Narbe bei Erwachsenen). Nur Anlässe, die die Person treffen können: Tote haben keine,
+    /// Kinder keine Jahresanlässe.
     /// </summary>
     public IReadOnlyList<Zugrisiko> Versehrungsrisiken(Person p) =>
         Zugkatalog.Where(z => z.IstVersehrung)
-            .SelectMany(z => z.Daten.Anlaesse.Keys.OrderBy(a => a, StringComparer.Ordinal).Select(a => ZugChance(p, z, a)))
+            .SelectMany(z => z.Daten.Anlaesse.Keys.Where(a => GiltAnlass(p, a)).OrderBy(a => a, StringComparer.Ordinal).Select(a => ZugChance(p, z, a)))
             .ToList();
 
     /// <summary>
@@ -101,5 +113,6 @@ public sealed partial class Familienbuch
     /// z. B. <see cref="AnlassBruchVerheilt"/> für den Medicus-Hinweis beim Bruch.
     /// </summary>
     public IReadOnlyList<Zugrisiko> AnlassRisiken(Person p, string anlass) =>
-        Zugkatalog.Where(z => z.Art == Zugart.Erworben && z.Daten.Anlaesse.ContainsKey(anlass)).Select(z => ZugChance(p, z, anlass)).ToList();
+        !GiltAnlass(p, anlass) ? Array.Empty<Zugrisiko>()
+            : Zugkatalog.Where(z => z.Art == Zugart.Erworben && z.Daten.Anlaesse.ContainsKey(anlass)).Select(z => ZugChance(p, z, anlass)).ToList();
 }
