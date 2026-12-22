@@ -45,6 +45,18 @@ public partial class Stadtansicht
         public Karrenfreiraum? Freiraum { get; set; }
         public List<Marktflaeche.Rechteck>? Umfeld { get; set; }
         public string? Reihe { get; set; }
+        /// <summary>
+        /// KW-11: Solange die Planung rechnet, steht der Wagen am Hof genau in der Lage, an der sein Plan beginnt (<see cref="Karrenfreiraum.Hofstellung"/>):
+        /// für welchen Weg, welche Reihe und welche Nummer sie gilt, die Maße dazu und die Lage (null auf kurzen Wegen). Platz = sie wird gerade gezeigt.
+        /// </summary>
+        public (Vector3[] Weg, string Arten, int Nummer, Karrenfreiraum Frei, Karrenfreiraum.Pose? Lage)? Hofwarten { get; set; }
+        public (Karrenfreiraum Frei, Karrenfreiraum.Pose Lage)? Platz { get; set; }
+        /// <summary>KW-11: Der Wagen hat zuletzt eine Lage gezeigt, an die sein neuer Plan anschließt (Hofplatz, Halt am Markt oder der alte Plan), statt der einfachen Fahrt.</summary>
+        public bool Wartet { get; set; }
+        /// <summary>KW-11: Weg oder Reihe haben sich geändert; bis der neue Plan da ist, fährt der Wagen den alten weiter.</summary>
+        public bool Neuplanung { get; set; }
+        /// <summary>KW-11: Übergang nach dem Umschalten auf einen Plan (<see cref="KarrenUebergangBeginnen"/>): Versatz der Mitte, Drehung (Bogenmaß) und wie viele Meter er noch bzw. insgesamt dauert.</summary>
+        public (System.Numerics.Vector2 Versatz, float Dreh, float Bleibt, float Gesamt)? Uebergang { get; set; }
         /// <summary>Für die Gruppenplanung (KarrenGruppe) vorab angelegt: beim ersten eigenen Bild gilt der Karren noch als neu.</summary>
         public bool Vorab { get; set; }
         public bool FahrerSichtbar { get; set; } = true;
@@ -477,14 +489,28 @@ public partial class Stadtansicht
         // dem Plan). Ist der Plan da, fährt er von dort los und holt im Trab auf (Karrenfreiraum.Anschliessen); die einfache Fahrt schwenkte sonst sofort
         // auf die Wegmitte, und beim Umschalten sprang der Wagen bis 5 m. Nur in den ersten 60 m des Kerns; danach fährt er die einfache Fahrt wie bisher.
         var wartetAmHof = marktplan && zug.Etappe == Etappe.Hin && wunsch < 60f && gezeigt.Meter <= 0.001f;
-        var zone = KarrenHofZone(typen, nummer, !zug.ZumMarkt);
+        if (marktplan && KarrenWarten(nummer, ansicht, gezeigt, weg, typen, wende, zug.Etappe == Etappe.Hof || wartetAmHof,
+                !neu && KarrenImBild(knoten.GlobalPosition) && (gezeigt.Wartet || zug.Etappe == Etappe.Markt || amHalt || zug.Etappe == Etappe.Zurueck && gezeigt.ZumMarkt)))
+        {
+            gezeigt.Geschwindigkeit = 0;
+            KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
+            KarrenLadungZeigen(karren, gezeigt);
+            KarrenAnimieren(karren, gezeigt, 0, delta);
+            return;
+        }
+        // KW-11: Am Markt ohne Plan (neu oder unbeobachtet) steht der Wagen am Halt mit Blick zum Markt, nicht umgedreht: Dort beginnt sein Plan die Rückfahrt, und
+        // gleich danach wartet er dort (KarrenWarten), bis der Plan da ist. Die einfache Fahrt zeigte ihn sonst gewendet, beim Umschalten drehte er um 177 Grad.
+        var haltWarten = marktplan && !zug.ZumMarkt && (zug.Etappe == Etappe.Markt || zug.Etappe == Etappe.Zurueck && zug.Weg(hin, zurueck) * laenge > laenge - rueckstand - wende - 30f);
+        var zumMarkt = zug.ZumMarkt || haltWarten;
+        if (haltWarten) wunsch = Stelle(1f) * laenge;
+        var zone = KarrenHofZone(typen, nummer, !zumMarkt);
         var vorleute = ansicht.Betrieb.Karren
             .Select((k, i) => (k, i))
-            .Where(p => p.k != karren && _karren.TryGetValue(p.k, out var a) && a.AufWeg && ReferenceEquals(a.WegRef, weg) && a.ZumMarkt == zug.ZumMarkt
-                        && (zug.ZumMarkt ? a.Meter >= gezeigt.Meter : a.Meter <= gezeigt.Meter)
-                        && !(a.Meter < KarrenHofZone(typen, p.i, !zug.ZumMarkt) && gezeigt.Meter < zone)) // beide noch auf ihren Plätzen nebeneinander: sie behindern sich nicht
+            .Where(p => p.k != karren && _karren.TryGetValue(p.k, out var a) && a.AufWeg && ReferenceEquals(a.WegRef, weg) && a.ZumMarkt == zumMarkt
+                        && (zumMarkt ? a.Meter >= gezeigt.Meter : a.Meter <= gezeigt.Meter)
+                        && !(a.Meter < KarrenHofZone(typen, p.i, !zumMarkt) && gezeigt.Meter < zone)) // beide noch auf ihren Plätzen nebeneinander: sie behindern sich nicht
             .Select(p => (p.k.Typ, _karren[p.k].Meter)).ToList();
-        var stelleM = zug.Etappe == Etappe.Hof || wartetAmHof ? 0f : KarrenFolgen(wunsch, zug.ZumMarkt, karren.Typ, vorleute);
+        var stelleM = zug.Etappe == Etappe.Hof || wartetAmHof ? 0f : haltWarten ? wunsch : KarrenFolgen(wunsch, zumMarkt, karren.Typ, vorleute);
         stelleM = Math.Clamp(stelleM, 0f, laenge);
         var vorherM = gezeigt.Meter;
         var imBild = KarrenImBild(knoten.GlobalPosition);
@@ -495,15 +521,15 @@ public partial class Stadtansicht
             var schritt = sim.Takt.IstPausiert ? 0f : (float)delta * Math.Max(gezeigt.Tempo, 1f);
             gezeigt.Meter = stelleM > vorherM ? Math.Min(stelleM, vorherM + schritt) : Math.Max(stelleM, vorherM - schritt);
         }
-        var wendet = !zumHafen && ansicht.Markt is not null && gezeigt.AufWeg && gezeigt.ZumMarkt && !zug.ZumMarkt;
+        var wendet = !zumHafen && ansicht.Markt is not null && gezeigt.AufWeg && gezeigt.ZumMarkt && !zumMarkt;
         if (wendet && gezeigt.Art.Pferd)
             gezeigt.Lauf?.Marktwende(ansicht.KarrenReihe is null ? KarrenSpur : 0, KarrenGespann(karren.Typ).Hinten);
         gezeigt.AufWeg = zug.Etappe != Etappe.Hof;
-        gezeigt.ZumMarkt = zug.ZumMarkt;
+        gezeigt.ZumMarkt = zumMarkt;
         gezeigt.WegRef = weg;
         if (gezeigt.Geschwindigkeit > 0.01f) gezeigt.Tempo = gezeigt.Geschwindigkeit;
         // Am Halt (Ende der Fahrt, auch wenn der Karren hinter einem anderen wartet) rollt er nicht mehr; wer von der Folgeregel gebremst wird, rollt im Tempo seiner Verschiebung
-        if (amHalt) gezeigt.Geschwindigkeit = 0;
+        if (amHalt || haltWarten) gezeigt.Geschwindigkeit = 0;
         else if (zug.Etappe is Etappe.Hin or Etappe.Zurueck && Math.Abs(stelleM - wunsch) > 0.02f && delta > 0)
             gezeigt.Geschwindigkeit = Math.Min(gezeigt.Geschwindigkeit, Math.Abs(gezeigt.Meter - vorherM) / (float)delta);
         // Hofreihe (Stadtansicht.KarrenHof.cs): der Platz am Hof liegt um den Versatz weiter auf dem Weg, damit das Heck nicht im Sockel steht; der Rest des Weges wird entsprechend gestaucht
@@ -528,10 +554,10 @@ public partial class Stadtansicht
             // Hofgewicht: 1 auf dem Platz am Hof (bis zur Ausfahrt- bzw. Einfahrtzone), dann in KarrenEinschwenken Metern bis 0 auf der Mitte des Weges
             hofGewicht = wartetAmHof ? 1f : Math.Clamp(1f - (gezeigt.Meter - zone) / KarrenEinschwenken, 0f, 1f);
             // Der Zugpunkt (Tier bzw. Zieher) läuft den Weg: er liegt um die Deichsellänge voraus (Fahrtrichtung), über den Wegrand hinaus gerade verlängert; der Wagen hängt nach (Gespannlauf)
-            var vorAnteil = zug.Etappe == Etappe.Hof || zug.ZumMarkt ? 1f : -1f;
+            var vorAnteil = zug.Etappe == Etappe.Hof || zumMarkt ? 1f : -1f;
             var deichsel = gezeigt.Lauf is { } lauf0 ? (float)lauf0.Deichsel : 0f;
             ziel = PunktAufWegVerlaengert(weg, meterAnteil + vorAnteil * deichsel / Math.Max(laenge, 1f), laenge);
-            var dAnteil = zug.Etappe == Etappe.Hof || wartetAmHof ? 1f / Math.Max(laenge, 1f) : zug.ZumMarkt ? 0.02f : -0.02f;
+            var dAnteil = zug.Etappe == Etappe.Hof || wartetAmHof ? 1f / Math.Max(laenge, 1f) : zumMarkt ? 0.02f : -0.02f;
             blick = PunktAufWegVerlaengert(weg, meterAnteil + vorAnteil * deichsel / Math.Max(laenge, 1f) + dAnteil, laenge);
             if (ansicht.KarrenReihe is null && weg.Length > 1 && ansicht.Betrieb.Karren.Count > 1 && nummer < hofLage.Quer.Length)
             {
@@ -581,23 +607,51 @@ public partial class Stadtansicht
         var zug = bild.Zug;
         var umfeld = MarktUmfeld(weg[^1]);
         var arten = string.Join('|', typen);
-        if (bild.Freiraum is null || bild.WegRef != weg || bild.Reihe != arten ||
+        bool altweiter = false, umgeschaltet = false;
+        // die gezeigte Lage vor einem Umschalten (Hinterachse, Gier): an sie schließt der Übergang an
+        var gezeigtVorher = (Ort: new System.Numerics.Vector2(bild.Wurzel.Position.X, bild.Wurzel.Position.Z), Gier: bild.Wurzel.Rotation.Y);
+        if (bild.Freiraum is null || bild.Neuplanung || bild.WegRef != weg || bild.Reihe != arten ||
             (bild.Umfeld != umfeld && zug.Etappe == Etappe.Hof && bild.Freiraum.Bild == bild.Freiraum.Hof))
         {
             // Die ganze Reihe des Betriebs auf einmal planen, mit Probefahrt und Umfahrt (KW-7, Karrenfreiraum.GruppePlanen)
-            bild.Freiraum = KarrenGruppe(nummer, ansicht, bild, weg, typen, laenge, wende, umfeld, arten);
-            if (bild.Freiraum is null) return false; // Plan noch in Arbeit
-            bild.Umfeld = umfeld;
-            bild.Reihe = arten;
-            // KW-10: Hat der Wagen am Hof auf den Plan gewartet (wartetAmHof in KarrenBewegen), fährt er von seinem Platz los und holt auf, statt zur Stelle des Kerns zu springen.
-            // Nur dort: an anderen Stellen (z. B. am Markt nach dem Laden) ist die einfache Lage beliebig, und ein Anschluss auf der Hinfahrt ließ Reihen festfahren.
-            if (!neu && zug.Etappe == Etappe.Hin && bild.Meter <= 0.001f && bild.Lauf is not null && KarrenImBild(bild.Wurzel.GlobalPosition))
+            var alterPlan = bild.Freiraum;
+            var plan = KarrenGruppe(nummer, ansicht, bild, weg, typen, laenge, wende, umfeld, arten);
+            if (plan is null)
             {
-                var gier = bild.Wurzel.Rotation.Y;
-                bild.Freiraum.Anschliessen(new(bild.Wurzel.Position.X, bild.Wurzel.Position.Z), new(Mathf.Sin(gier), Mathf.Cos(gier)), anteil, zug.ZumMarkt);
+                // KW-11: Plan noch in Arbeit. Hatte der Wagen schon einen Plan (Weg oder Reihe haben sich geändert), fährt er den alten weiter, bis der neue da ist;
+                // die einfache Fahrt zeigte ihn sonst sofort an einer anderen Stelle (am Markt umgedreht: Sprung 5 m, 177 Grad).
+                if (alterPlan?.Bild is null || neu) { bild.Freiraum = null; return false; }
+                bild.Neuplanung = true;
+                altweiter = true;
             }
-            neu = true;
+            else
+            {
+                bild.Freiraum = plan;
+                bild.Neuplanung = false;
+                bild.Umfeld = umfeld;
+                bild.Reihe = arten;
+                // KW-10/11: Hat der Wagen bis eben eine Lage gezeigt, an die der Plan anschließt (Hofplatz, Halt am Markt, alter Plan), fährt er von dort los und holt im
+                // Trab auf, statt zur Stelle des Kerns zu springen. Nach der einfachen Fahrt unterwegs nicht: dort ist die Lage beliebig, und ein Anschluss auf der
+                // Hinfahrt ließ Reihen festfahren (KW-10).
+                if (!neu && (bild.Wartet || alterPlan?.Bild is not null) && bild.Lauf is not null && KarrenImBild(bild.Wurzel.GlobalPosition))
+                {
+                    var gier = bild.Wurzel.Rotation.Y;
+                    var hinterachse = new System.Numerics.Vector2(bild.Wurzel.Position.X, bild.Wurzel.Position.Z);
+                    var kasten = new System.Numerics.Vector2(Mathf.Sin(gier), Mathf.Cos(gier));
+                    // Mit dem alten Plan zählt dessen eigene Lage (ohne einen noch laufenden Übergang), der Übergang unten nimmt den Rest auf
+                    if (alterPlan?.Bild is { } altLage) (hinterachse, kasten) = (alterPlan.Achse(altLage) - altLage.Wagen * (float)bild.Lauf.Radstand, altLage.Wagen);
+                    // Wer am Markt gewartet hat, beginnt seinen Plan in jedem Fall an der nächsten Lage (sonst stünde er gleich auf der Rückfahrt, umgedreht)
+                    bild.Freiraum.Anschliessen(hinterachse, kasten, anteil, zug.ZumMarkt,
+                        bild.Wartet && bild.Platz is null ? float.MaxValue : 1.5f, nurHalt: bild.Wartet && bild.Platz is null);
+                    if (KarrenUmschaltLog) GD.Print(FormattableString.Invariant($"[karren] Anschluss {ansicht.Betrieb.Name} Wagen {nummer}: {bild.Freiraum.AnschlussAbstand:F3} ({(alterPlan?.Bild is not null ? "alter Plan" : "gewartet")}, {zug.Etappe})"));
+                }
+                umgeschaltet = !neu && bild.Lauf is not null && KarrenImBild(bild.Wurzel.GlobalPosition);
+                bild.Uebergang = null;
+                neu = true;
+            }
         }
+        bild.Wartet = false;
+        bild.Platz = null;
 
         // Auch beim Verlassen des Marktes fährt der vorderste Wagen zuerst. Die
         // Reihenfolge bleibt auch bei gleichzeitigem Start und gleichen Metern stabil.
@@ -628,12 +682,63 @@ public partial class Stadtansicht
         var pose = fahrt.Fahren(hofhalt ? 0 : fort, zug.ZumMarkt, ds * 2.5f, andere, voraus);
         bild.AufWeg = !hofhalt || pose != fahrt.Hof;
         bild.ZumMarkt = hinaus;
-        bild.WegRef = weg;
+        if (!altweiter) bild.WegRef = weg;
         bild.Meter = hofhalt ? 0 : Math.Max(0, fahrt.Meter);
         if (alt is { } vorher && sekunden > 0)
             bild.Geschwindigkeit = System.Numerics.Vector2.Distance(fahrt.Zug(vorher), fahrt.Zug(pose)) / sekunden;
 
 
+        if (umgeschaltet) KarrenUebergangBeginnen(bild, fahrt, pose, gezeigtVorher.Ort, gezeigtVorher.Gier, $"{ansicht.Betrieb.Name} Wagen {nummer} {zug.Etappe} bei {anteil:F3}");
+        if (bild.Uebergang is { } ueber)
+        {
+            // KW-11: Rest des Umschaltens: Die gezeigte Lage geht über die nächsten Meter vom Ort vor dem Umschalten in den Plan über, statt zu springen
+            var gefahren = alt is { } a0 ? System.Numerics.Vector2.Distance(fahrt.Zug(a0), fahrt.Zug(pose)) : 0f;
+            var rest = ueber.Bleibt - gefahren;
+            bild.Uebergang = rest > 0 ? ueber with { Bleibt = rest } : null;
+            if (rest > 0)
+            {
+                var f = rest / ueber.Gesamt;
+                pose = pose with { Mitte = pose.Mitte + ueber.Versatz * f, Winkel = pose.Winkel + ueber.Dreh * f };
+                bild.Platz = (fahrt, pose);
+            }
+        }
+        KarrenPlanlageZeigen(bild, fahrt, pose);
+        return true;
+    }
+
+    /// <summary>Größter Versatz (Meter), den der Übergang nach dem Umschalten noch ausgleicht.</summary>
+    private const float KarrenUebergangHoechstens = 6f;
+
+    private static System.Numerics.Vector2 Drehen(System.Numerics.Vector2 v, float w) => new(v.X * MathF.Cos(w) - v.Y * MathF.Sin(w), v.X * MathF.Sin(w) + v.Y * MathF.Cos(w));
+
+    /// <summary>
+    /// KW-11: Weicht die Lage, mit der der Plan beginnt, von der zuletzt gezeigten ab (z. B. am Markt nach dem Laden: der Plan ordnet die Reihe anders als die
+    /// einfache Fahrt), wird der Unterschied nicht auf einmal gezeigt: Der Wagen wird um ihn versetzt und gedreht gezeigt, und das nimmt über die nächsten Meter
+    /// der Fahrt gleichmäßig ab (Versatz und Drehung um die Mitte des Gespanns). Der Plan selbst bleibt unverändert.
+    /// </summary>
+    private static void KarrenUebergangBeginnen(KarrenAnsicht bild, Karrenfreiraum fahrt, Karrenfreiraum.Pose pose, System.Numerics.Vector2 hintenVorher, float gierVorher, string wer)
+    {
+        var radstand = (float)bild.Lauf!.Radstand;
+        var hinten = fahrt.Achse(pose) - pose.Wagen * radstand;
+        var gier = MathF.Atan2(pose.Wagen.X, pose.Wagen.Y);
+        var dreh = Mathf.Wrap(gier - gierVorher, -Mathf.Pi, Mathf.Pi); // Gier = 90 Grad - Winkel der Lage
+        var versatz = hintenVorher - (pose.Mitte + Drehen(hinten - pose.Mitte, dreh));
+        if (versatz.Length() < 0.02f && Math.Abs(dreh) < 0.01f) return;
+        // Weit weg (z. B. nach dem Laden eines Spielstands auf kurzen Wegen der Greybox: die einfache Lage am Markt liegt bis 37 m neben dem Halt des Plans):
+        // ein Gleiten über so viele Meter sähe schlimmer aus als der eine Sprung; dort gilt der Plan sofort (wie bisher)
+        if (versatz.Length() > KarrenUebergangHoechstens)
+        {
+            if (KarrenUmschaltLog) GD.Print(FormattableString.Invariant($"[karren] Sprung statt Übergang {wer}: {versatz.Length():F3} m, {Mathf.RadToDeg(dreh):F1} Grad"));
+            return;
+        }
+        var gesamt = Math.Max(4f, 3f * versatz.Length() + 6f * Math.Abs(dreh));
+        bild.Uebergang = (versatz, dreh, gesamt, gesamt);
+        if (KarrenUmschaltLog) GD.Print(FormattableString.Invariant($"[karren] Übergang {wer}: {versatz.Length():F3} m, {Mathf.RadToDeg(dreh):F1} Grad über {gesamt:F1} m"));
+    }
+
+    /// <summary>Zeigt den Wagen in der Lage <paramref name="pose"/> seines Plans (bzw. am Hofplatz, auf dem er auf den Plan wartet): Zugpunkt, Achsen, Gespann.</summary>
+    private void KarrenPlanlageZeigen(KarrenAnsicht bild, Karrenfreiraum fahrt, Karrenfreiraum.Pose pose)
+    {
         var lauf = bild.Lauf!;
         var vorn = fahrt.Achse(pose);
         var hinten = vorn - pose.Wagen * (float)lauf.Radstand;
@@ -643,7 +748,86 @@ public partial class Stadtansicht
         bild.Wurzel.Position = AufFuss(new Vector3(hinten.X, 0, hinten.Y), waten: false);
         bild.Wurzel.Rotation = new Vector3(0, Mathf.Atan2(pose.Wagen.X, pose.Wagen.Y), 0);
         KarrenAusbringen(bild, Vector3.Zero);
+    }
+
+    /// <summary>Für die Messung des Umschaltens (--karrenumschaltlog=1): Güte jedes Anschlusses im Log.</summary>
+    private static readonly bool KarrenUmschaltLog = OS.GetCmdlineUserArgs().Contains("--karrenumschaltlog=1");
+
+    /// <summary>
+    /// KW-11 (Nutzer KW-4: „erst fertig bauen“): Solange die Gruppenplanung im Hintergrund rechnet, wartet der Wagen dort, wo ihn sein Plan abholt, statt die einfache
+    /// Fahrt zu zeigen (beim Umschalten sprang er sonst: am Hof 4 m, am Markt 5 m und 177 Grad).
+    /// <paramref name="amHof"/>: am Hof bzw. vor der Abfahrt; er steht auf seinem eigenen Hofplatz genau in der Lage, in der der Plan beginnt
+    /// (<see cref="Karrenfreiraum.Hofstellung"/>, Plätze wie in <see cref="KarrenGruppe"/>). <paramref name="stehen"/>: am Markt (Halt, Verkauf, Beginn der
+    /// Rückfahrt); er bleibt in der zuletzt gezeigten Lage stehen. Danach schließt der Plan an diese Lage an (<see cref="Karrenfreiraum.Anschliessen"/>).
+    /// Sonst false: die einfache Fahrt wie bisher (neu, unbeobachtet, unterwegs, kurze Wege).
+    /// </summary>
+    private bool KarrenWarten(int nummer, BetriebsAnsicht ansicht, KarrenAnsicht bild, Vector3[] weg, List<string> typen, float wende, bool amHof, bool stehen)
+    {
+        if (amHof && bild.Lauf is { } lauf)
+        {
+            var arten = string.Join('|', typen);
+            if (bild.Hofwarten is not { } w || w.Weg != weg || w.Arten != arten || w.Nummer != nummer)
+            {
+                var frei = new Karrenfreiraum(lauf);
+                var (achse, hoefe) = KarrenHofPlaetze(ansicht, weg, typen, i => i == nummer ? lauf.Radstand : _karren.TryGetValue(ansicht.Betrieb.Karren[i], out var a) && a.Lauf is { } l ? l.Radstand : 0);
+                var punkte = Array.ConvertAll(weg, p => new System.Numerics.Vector2(p.X, p.Z));
+                var lage = frei.Hofstellung(punkte, new(achse.X, achse.Z), new(hoefe[nummer].X, hoefe[nummer].Z), wende, KarrenHaltRueckstand(typen, 0));
+                bild.Hofwarten = w = (weg, arten, nummer, frei, lage);
+            }
+            if (w.Lage is { } pose)
+            {
+                bild.Freiraum = null;
+                bild.Platz = (w.Frei, pose);
+                KarrenPlanlageZeigen(bild, w.Frei, pose);
+                bild.Wartet = true;
+                bild.Meter = 0;
+                bild.WegRef = weg;
+                bild.AufWeg = false;
+                bild.ZumMarkt = true;
+                return true;
+            }
+        }
+        if (!stehen) return false;
+        // am Markt: stehen bleiben (Lage, Gespann und Begleiter wie im letzten Bild)
+        bild.Wartet = true;
         return true;
+    }
+
+    /// <summary>Hofplätze der Reihe (Fahrtrichtung aus dem Hof und Ort jedes Wagens), wie sie die Gruppenplanung bekommt; <paramref name="radstand"/> je Wagen (Drehschemel stehen weiter vorn).</summary>
+    private (Vector3 Achse, Vector3[] Hoefe) KarrenHofPlaetze(BetriebsAnsicht ansicht, Vector3[] weg, List<string> typen, Func<int, double> radstand)
+    {
+        int anzahl = typen.Count;
+        var achse = (weg[1] - weg[0]).Normalized();
+        var hoefe = new Vector3[anzahl];
+        if (ansicht.KarrenReihe is { } reihe)
+        {
+            // In der Greybox ist das erste Stück nur wenige Zentimeter lang
+            // und verläuft fast parallel zur Hofreihe. Zum Rangieren dort
+            // rechtwinklig aus den Buchten fahren, vom Gebäude weg.
+            var normal = new Vector3(-reihe.Z, 0, reihe.X).Normalized();
+            var versatz = 0f;
+            if (Math.Abs(normal.Dot(achse)) * reihe.Length() < 3)
+            {
+                achse = normal.Dot(ansicht.Hof - ansicht.Mitte) < 0 ? -normal : normal;
+                // In dieser Stellung zeigt das Heck auf das Modell (z. B.
+                // die Erzhalde). Vom vorderen Drehpunkt bis zum Heck zählt
+                // beim Drehschemel zusätzlich der Radstand.
+                var rechts = new Vector3(-achse.Z, 0, achse.X);
+                var quer = Enumerable.Range(0, anzahl).Select(i => (i - (anzahl - 1) / 2f) * reihe.Dot(rechts)).ToArray();
+                versatz = KarrenHofVersatz(typen, quer, KarrenHofHindernisse(ansicht, ansicht.Hof, achse, rechts));
+            }
+            for (int i = 0; i < anzahl; i++)
+                hoefe[i] = ansicht.Hof + (versatz > 0 ? achse * Math.Min(KarrenHofVersatzMax, versatz + (float)radstand(i)) : Vector3.Zero)
+                    + reihe * (i - (anzahl - 1) / 2f);
+        }
+        else
+        {
+            var lage = KarrenHofLage(ansicht, weg, typen);
+            achse = lage.Achse;
+            for (int i = 0; i < anzahl; i++)
+                hoefe[i] = weg[0] + lage.Achse * lage.Versatz + new Vector3(-lage.Achse.Z, 0, lage.Achse.X) * lage.Quer[i];
+        }
+        return (achse, hoefe);
     }
 
     /// <summary>Die gemeinsam geplante Reihe eines Betriebs (KW-7): Weg, Karrenarten und Umfeld, für die sie gilt, und welche Wagen ihren Plan schon haben.</summary>
@@ -708,36 +892,7 @@ public partial class Stadtansicht
             laeufe[i] = a.Lauf ?? bild.Lauf!; // ohne Modell fährt der Wagen nicht über den Freiraum; seine Maße zählen dann nicht
         }
         var punkte = Array.ConvertAll(weg, p => new System.Numerics.Vector2(p.X, p.Z));
-        var achse = (weg[1] - weg[0]).Normalized();
-        var hoefe = new Vector3[anzahl];
-        if (ansicht.KarrenReihe is { } reihe)
-        {
-            // In der Greybox ist das erste Stück nur wenige Zentimeter lang
-            // und verläuft fast parallel zur Hofreihe. Zum Rangieren dort
-            // rechtwinklig aus den Buchten fahren, vom Gebäude weg.
-            var normal = new Vector3(-reihe.Z, 0, reihe.X).Normalized();
-            var versatz = 0f;
-            if (Math.Abs(normal.Dot(achse)) * reihe.Length() < 3)
-            {
-                achse = normal.Dot(ansicht.Hof - ansicht.Mitte) < 0 ? -normal : normal;
-                // In dieser Stellung zeigt das Heck auf das Modell (z. B.
-                // die Erzhalde). Vom vorderen Drehpunkt bis zum Heck zählt
-                // beim Drehschemel zusätzlich der Radstand.
-                var rechts = new Vector3(-achse.Z, 0, achse.X);
-                var quer = Enumerable.Range(0, anzahl).Select(i => (i - (anzahl - 1) / 2f) * reihe.Dot(rechts)).ToArray();
-                versatz = KarrenHofVersatz(typen, quer, KarrenHofHindernisse(ansicht, ansicht.Hof, achse, rechts));
-            }
-            for (int i = 0; i < anzahl; i++)
-                hoefe[i] = ansicht.Hof + (versatz > 0 ? achse * Math.Min(KarrenHofVersatzMax, versatz + (float)laeufe[i].Radstand) : Vector3.Zero)
-                    + reihe * (i - (anzahl - 1) / 2f);
-        }
-        else
-        {
-            var lage = KarrenHofLage(ansicht, weg, typen);
-            achse = lage.Achse;
-            for (int i = 0; i < anzahl; i++)
-                hoefe[i] = weg[0] + lage.Achse * lage.Versatz + new Vector3(-lage.Achse.Z, 0, lage.Achse.X) * lage.Quer[i];
-        }
+        var (achse, hoefe) = KarrenHofPlaetze(ansicht, weg, typen, i => laeufe[i].Radstand);
         var spur = ansicht.KarrenReihe is null ? KarrenSpur : 0;
         System.Numerics.Vector2? nachbar = ansicht.KarrenReihe is { } achsabstand ? new(achsabstand.X, achsabstand.Z) : null;
         var hinten = KarrenHaltRueckstand(typen, 0);
@@ -773,6 +928,10 @@ public partial class Stadtansicht
         // Glättung nach Bildzeit: gleiches Bild bei 30 und 144 Bildern. Am Hof, unbeobachtet oder neu steht das Gespann gestreckt hinter dem Zugpunkt.
         var quer = Vector3.Zero;
         gezeigt.Freiraum = null;
+        gezeigt.Platz = null;
+        gezeigt.Wartet = false;
+        gezeigt.Neuplanung = false;
+        gezeigt.Uebergang = null;
         var fahrtRichtung = blick - ziel;
         fahrtRichtung.Y = 0;
         if (gezeigt.Lauf is { } lauf && fahrtRichtung.LengthSquared() > 1e-6f)
@@ -1026,8 +1185,10 @@ public partial class Stadtansicht
         if (k.Lauf is not { } lauf) return;
         var kurs = GespannKurs(k, lauf); // Schere/Mittelbaum: das Gespann geht in Richtung der Deichsel
         var zug = new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ) + quer;
-        if (k.Freiraum is { Bild: { } pose } frei)
+        var planbild = k.Freiraum is { Bild: { } pose0 } frei0 ? (frei0, pose0) : k.Platz;
+        if (planbild is { } pb)
         {
+            var (frei, pose) = pb;
             var ort = frei.Achse(pose) + pose.Vor * (float)lauf.Deichsel;
             zug = new Vector3(ort.X, 0, ort.Y);
             kurs = new Vector3(pose.Tier.X, 0, pose.Tier.Y);
@@ -1044,7 +1205,7 @@ public partial class Stadtansicht
         }
         var welt = GlobalTransform;
         // Der Ring bleibt am Querholz, das Tier schaut in Laufrichtung.
-        var geschirr = k.Freiraum?.Bild is { } p ? new Basis(Vector3.Up, Mathf.Atan2(p.Vor.X, p.Vor.Y)) : basis;
+        var geschirr = planbild is { } pg ? new Basis(Vector3.Up, Mathf.Atan2(pg.Item2.Vor.X, pg.Item2.Vor.Y)) : basis;
         foreach (var tier in k.Tiere)
             tier.Halter.GlobalTransform = welt * new Transform3D(basis, zug + geschirr * tier.ZugVersatz);
         if (k.FahrerHalter is { } fahrer && k.FahrerVersatz is { } versatz)

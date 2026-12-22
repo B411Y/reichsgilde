@@ -1215,6 +1215,36 @@ internal sealed class Karrenfreiraum
         Notbehelf = _notbehelf;
     }
 
+    // Punkt d Meter vom Weganfang (der Weg als Polylinie mit den aufsummierten Metern)
+    private static V PunktAmWeg(V[] weg, float[] meter, float d)
+    {
+        int i = Array.BinarySearch(meter, d);
+        if (i < 0) i = ~i;
+        i = Math.Clamp(i, 1, weg.Length - 1);
+        return V.Lerp(weg[i - 1], weg[i], (d - meter[i - 1]) / Math.Max(0.00001f, meter[i] - meter[i - 1]));
+    }
+    private static V HofRichtung(V hofAchse, V hof, V gasse) => V.Dot(hofAchse, gasse - hof) < -1 ? -hofAchse : hofAchse;
+    private Pose HofLage(V hofAchse, V hof) => Gerade(Gerade(hof + hofAchse * _deichsel, hofAchse));
+    private static float[] WegMeter(V[] weg)
+    {
+        var meter = new float[weg.Length];
+        for (int i = 1; i < weg.Length; i++) meter[i] = meter[i - 1] + V.Distance(weg[i - 1], weg[i]);
+        return meter;
+    }
+
+    /// <summary>
+    /// KW-11: Die Lage, in der die Hinfahrt am Hof beginnt (<see cref="Hof"/> nach <see cref="Planen"/> mit denselben Angaben), ohne zu planen. Solange die Planung
+    /// im Hintergrund rechnet, steht der Wagen genau dort; der Plan holt ihn dann ohne Sprung ab. Null auf kurzen Wegen: Dort beginnt die Fahrt auf der Gasse.
+    /// </summary>
+    internal Pose? Hofstellung(V[] weg, V hofAchse, V hof, float wende, float reihe)
+    {
+        var meter = WegMeter(weg);
+        var laenge = meter[^1];
+        if (laenge < Math.Max(48, reihe + wende + 27)) return null;
+        float anfang = laenge - wende + _deichsel - 23;
+        return HofLage(HofRichtung(hofAchse, hof, PunktAmWeg(weg, meter, laenge - anfang - wende + _deichsel)), hof);
+    }
+
     private void PlanenMit(V[] weg, float spur, V hofAchse, V hof, float wende, float rueckstand, float reihe,
         IReadOnlyList<R> umfeld, IReadOnlyList<R> hofreihe, V? nachbar)
     {
@@ -1224,8 +1254,7 @@ internal sealed class Karrenfreiraum
         _rueckstand = rueckstand;
         _hin.Clear();
         _heimweg.Clear();
-        var meter = new float[weg.Length];
-        for (int i = 1; i < weg.Length; i++) meter[i] = meter[i - 1] + V.Distance(weg[i - 1], weg[i]);
+        var meter = WegMeter(weg);
         var laenge = meter[^1];
         var v = V.Normalize(weg[^1] - weg[^2]);
         var halt = weg[^1] + v * (_deichsel - wende);
@@ -1236,15 +1265,7 @@ internal sealed class Karrenfreiraum
         if (kurz && !Frei(Gerade(Gerade(halt - v * (distanz + 10), v)), umfeld))
             distanz = reihe * 1.09f + 6;
         if (kurz && _deichsel < 3 && umfeld.Count > 15) distanz = Math.Max(26, distanz);
-        V Punkt(float d)
-        {
-            if (kurz) return halt - v * d;
-            d = laenge - d - wende + _deichsel;
-            int i = Array.BinarySearch(meter, d);
-            if (i < 0) i = ~i;
-            i = Math.Clamp(i, 1, weg.Length - 1);
-            return V.Lerp(weg[i - 1], weg[i], (d - meter[i - 1]) / Math.Max(0.00001f, meter[i] - meter[i - 1]));
-        }
+        V Punkt(float d) => kurz ? halt - v * d : PunktAmWeg(weg, meter, laenge - d - wende + _deichsel);
         Ziel Spur(float d, bool hin)
         {
             var kurs = V.Normalize(Punkt(d - 3) - Punkt(d + 3));
@@ -1269,8 +1290,8 @@ internal sealed class Karrenfreiraum
         if (kurz) pfad.Add(Gerade(start));
         else
         {
-            if (V.Dot(hofAchse, Punkt(anfang) - hof) < -1) hofAchse = -hofAchse;
-            pfad.Add(Gerade(Gerade(hof + hofAchse * _deichsel, hofAchse)));
+            hofAchse = HofRichtung(hofAchse, hof, Punkt(anfang));
+            pfad.Add(HofLage(hofAchse, hof));
             var platz = Nahe(umfeld, hof, start.Ort, 10).Concat(hofreihe).ToArray();
             // Die Nachbarn im Hof sind mit Polster belegt (HofBelegen); reicht der Platz damit nicht, ohne das Polster versuchen (nur die Luft von Frei bleibt).
             var knapp = Nahe(umfeld, hof, start.Ort, 10).Concat(hofreihe.Select(r => r with { HalbU = r.HalbU - 0.3f, HalbV = r.HalbV - 0.3f })).ToArray();
@@ -1528,29 +1549,58 @@ internal sealed class Karrenfreiraum
     /// <summary>
     /// Ein frisch geplanter Wagen, der bis eben die einfache Fahrt gezeigt hat (Planung im Hintergrund, KW-9), beginnt seinen Plan dort, wo er gerade zu sehen ist
     /// (KW-10): an der Lage der Bahn bis zur Stelle <paramref name="anteil"/>, deren Hinterachse und Kastenrichtung der gezeigten am nächsten kommen (höchstens 1,5 m
-    /// samt Richtung, sonst false und nichts geändert). Danach holt
+    /// samt Richtung bzw. <paramref name="grenze"/>, sonst false und nichts geändert). Danach holt
     /// <see cref="Fahren"/> im Trab (2,5-faches Tempo) auf. So springt und dreht der Wagen beim Umschalten nicht (vorher bis 5 m und 177 Grad am Halt).
     /// </summary>
-    internal bool Anschliessen(V hinterachse, V kasten, float anteil, bool hin)
+    internal bool Anschliessen(V hinterachse, V kasten, float anteil, bool hin, float grenze = 1.5f, bool nurHalt = false)
     {
         var fahrt = hin ? _hin : _heimweg;
         float bis = fahrt[^1].Meter * Math.Clamp(hin ? anteil : 1 - anteil, 0, 1);
         int beste = 0;
         float wert = float.MaxValue;
-        for (int i = 0; i < fahrt.Count && fahrt[i].Meter <= bis + 0.001f; i++)
+        var liste = fahrt;
+        void Suchen(List<(float Meter, Pose Ort)> bahn, float grenzeMeter)
         {
-            var p = fahrt[i].Ort;
-            // je Bogenmaß Abweichung der Kastenrichtung wie 3 m Weg (die Wende am Halt steht fast am selben Ort, aber umgedreht)
-            float w = V.Distance(Leitpunkt(p), hinterachse) + 3 * MathF.Acos(Math.Clamp(V.Dot(p.Wagen, kasten), -1, 1));
-            if (w < wert) (wert, beste) = (w, i);
+            for (int i = 0; i < bahn.Count && bahn[i].Meter <= grenzeMeter + 0.001f; i++)
+            {
+                var p = bahn[i].Ort;
+                // je Bogenmaß Abweichung der Kastenrichtung wie 3 m Weg (die Wende am Halt steht fast am selben Ort, aber umgedreht)
+                float w = V.Distance(Leitpunkt(p), hinterachse) + 3 * MathF.Acos(Math.Clamp(V.Dot(p.Wagen, kasten), -1, 1));
+                if (w < wert) (wert, beste, liste) = (w, i, bahn);
+            }
         }
+        // KW-11: Hat der Wagen am Markt gewartet (nurHalt), beginnt er an seinem Halt (Ende der Hinfahrt) bzw. auf der Rückfahrt, nie mitten auf der Hinfahrt:
+        // sonst führe er auf der Rückfahrt erst noch zum Halt, und die Reihe blockierte sich (Greybox)
+        if (nurHalt)
+        {
+            Suchen(new List<(float Meter, Pose Ort)> { _hin[^1] }, float.MaxValue);
+            (liste, beste) = (_hin, _hin.Count - 1);
+        }
+        if (!hin) Suchen(_heimweg, bis);
+        else if (!nurHalt) Suchen(_hin, bis);
+        // Auf der Rückfahrt kann der Wagen noch auf seiner Hinfahrt stehen (er fuhr den alten Plan noch zum Halt): dann dort weiter
+        if (!hin && !nurHalt) Suchen(_hin, float.MaxValue);
         AnschlussAbstand = wert;
         // Nur wenn die gezeigte Lage wirklich auf der Bahn liegt (z. B. am Hof); sonst (etwa nach dem Laden, wenn die einfache Lage beliebig ist) wie bisher
         // gleich an die Stelle des Kerns, damit kein Wagen auf einer alten Bahn hinter den anderen hängen bleibt
-        if (wert > 1.5f) return false;
-        _zurueck = !hin;
-        _stand = fahrt[beste].Meter;
-        _bild = fahrt[beste].Ort;
+        if (wert > grenze) return false;
+        _zurueck = liste == _heimweg;
+        _stand = liste[beste].Meter;
+        _bild = liste[beste].Ort;
+        // zwischen den Stützlagen der Bahn genauer: die gezeigte Lage liegt meist zwischen zwei (KW-11)
+        float Guete(Pose p) => V.Distance(Leitpunkt(p), hinterachse) + 3 * MathF.Acos(Math.Clamp(V.Dot(p.Wagen, kasten), -1, 1));
+        float feinst = wert;
+        for (int j = Math.Max(0, beste - 1); !nurHalt && j < Math.Min(liste.Count - 1, beste + 1); j++)
+            for (int t = 1; t < 20; t++)
+            {
+                var (von, p) = liste[j];
+                var (bisM, q) = liste[j + 1];
+                if (liste == fahrt && von + (bisM - von) * t / 20f > bis + 0.001f) break;
+                var z = Zwischen(p, q, t / 20f);
+                float g = Guete(z);
+                if (g < feinst) (feinst, _stand, _bild) = (g, von + (bisM - von) * t / 20f, z);
+            }
+        AnschlussAbstand = feinst;
         return true;
     }
     /// <summary>Nur für Messungen: Güte des letzten Anschlusses (Meter Abstand plus 3 m je Bogenmaß).</summary>
