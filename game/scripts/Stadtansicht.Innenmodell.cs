@@ -37,9 +37,9 @@ namespace Reichsgilde;
 public partial class Stadtansicht
 {
     /// <summary>Welche Datei den Innenraum eines Werkstils stellt (null: noch der alte Raum aus Grundkörpern). Pro neuem Beruf eine Zeile mehr.</summary>
-    private static string? InnenModellDatei(Werkstil stil) => stil switch
+    private static string? InnenModellDatei(Werkstil stil, int stufe) => stil switch
     {
-        Werkstil.Giesserei => "innen/schmied_innen",
+        Werkstil.Giesserei => NeuerSchmied(stufe) ? SchmiedEins : "innen/schmied_innen",
         Werkstil.Tischlerei => "innen/tischler_innen",
         Werkstil.Maurerei => "innen/steinmetz_innen",
         Werkstil.Tinkturei => "innen/alchimist_innen",
@@ -299,6 +299,13 @@ public partial class Stadtansicht
         var wurzel = Modell(datei)!.Instantiate<Node3D>();
         wurzel.Position = a.Mitte;
         innen.AddChild(wurzel);
+        if (datei == SchmiedEins)
+        {
+            // Im Innenraum unabhängig vom letzten Stadtzoom immer das vollständige Netz.
+            wurzel.GetNode<Node3D>("FernDach").Visible = false;
+            wurzel.GetNode<Node3D>("Wappen").Visible = false;
+            wurzel.GetNode<Node3D>("Fahne").Visible = false;
+        }
         var md = new ModellRaumDaten { Wurzel = wurzel };
         a.Modellraum = md;
 
@@ -366,9 +373,9 @@ public partial class Stadtansicht
         InnenFlammenAnlegen(md, wurzel, datei, dauerfeuer, altFlammen); // Kamin, Kerzen, Esse und Feuerlöcher mit echter Flamme (Stadtansicht.Feuer.cs)
         GiFensterGewichten(md.Lichter.Where(l => l.Art == LichtArt.Fenster).Select(l => l.Licht)); // viele Fenster in einem Raum: jedes trägt weniger zu SDFGI bei (Stadtansicht.GlobaleBeleuchtung.cs)
         md.Auslageplaetze.Sort((x, y) => NummerImNamen(x).CompareTo(NummerImNamen(y)));
-        FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
+        if (datei != SchmiedEins) FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
         RaumEbeneUebernehmen(wurzel); // alles, was bis hier im Modell steht, auch Lichter, Werkstücke, Dampf und Flammen
-        InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
+        if (datei != SchmiedEins) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
 
         // Räume in der Reihenfolge der Raumleiste (Mitte, Maße und Wände stehen im Modell). Ein Raum mit „stufe“ (Sägehalle, Bauhütte, Laden, Laborturm, Duftpavillon) steht erst ab dieser Stufe in der Leiste.
         foreach (var (kennung, schluessel, name, vorgabe) in ModellRaeume(stil)) // die Vorgabe gilt, wenn die „extras“ fehlen
@@ -400,6 +407,9 @@ public partial class Stadtansicht
                         break;
                     case "Fenster":
                         teil.SetSurfaceOverrideMaterial(i, _fensterglas);
+                        break;
+                    case "Schmied_Sand" when stoff is StandardMaterial3D sand:
+                        teil.SetSurfaceOverrideMaterial(i, SchmiedQuader(sand));
                         break;
                     case "Glut" when dauerfeuer && teil.Name.ToString() == "Flammen":
                         break; // die Flammen im Kamin glühen immer, auch ohne Arbeit (sonst sind sie nachts dunkelrot)
