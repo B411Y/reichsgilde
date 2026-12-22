@@ -709,6 +709,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
             var domGrund = w.Domamt.BewerbenVerboten(_spieler!);
             _domKnopf.Disabled = domGrund is not null;
             _domKnopf.TooltipText = domGrund ?? $"Der Rat wählt in der Sitzung am Jahresende; {w.Domamt.Daten.Amtsjahre} Jahre Amtszeit, kein Gehalt, aber die Kollekte des Doms.";
+            _domKnopf.Text = "Als Domprediger bewerben"; // ApKosten hängt „(x AP)“ an: jedes Mal vom Grundtext aus, sonst wächst der Knopf je Bild
             UiHilfe.ApKosten(_domKnopf, w, _spieler!, new DomBewerben());
         }
 
