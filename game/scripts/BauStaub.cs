@@ -174,6 +174,18 @@ internal static class BauStaub
                     liste.Add(new(Art.Innen, spitze.X + w.Beidseitig() * 0.2f, y, spitze.Z + w.Beidseitig() * 0.2f,
                         (1.25f + 0.2f * w.Wurf()) * g, 10 + 6 * w.Wurf(), float.PositiveInfinity));
             }
+
+        // Runde 12: Grundnester zwischen den Säulen, nur für den Anfang des Baus. Mit 25 % Baufortschritt sind sie weg.
+        // Eigener Würfel und am Ende der Liste: Alle anderen Quellen bleiben, wie sie sind.
+        var u = new Wuerfel(Mischen(unchecked((uint)nummer * 2654435761u + 1212u)));
+        float ende = 0.3f + 0.25f / 0.86f * (hoehe - 0.3f) - 1.0f;
+        for (int i = 0; i <= nx; i++)
+            for (int k = 0; k <= nz; k++)
+            {
+                if ((i == 0 || i == nx) && (k == 0 || k == nz)) continue; // Ecken deckt der Sockel
+                float x = Math.Clamp(-breite / 2 + zx * i, -breite / 2 + 0.7f, breite / 2 - 0.7f), z = Math.Clamp(-tiefe / 2 + zz * k, -tiefe / 2 + 0.7f, tiefe / 2 - 0.7f);
+                liste.Add(new(Art.Innen, x + u.Beidseitig() * 0.2f, 0.6f + 0.35f * u.Wurf(), z + u.Beidseitig() * 0.2f, (1.6f + 0.25f * u.Wurf()) * g, 12 + 8 * u.Wurf(), ende));
+            }
         return liste.ToArray();
     }
 
@@ -187,8 +199,19 @@ internal static class BauStaub
     // Hängt nur am Baufortschritt: Laden, Rücksprung und Zeitraffer brauchen keine Vorgeschichte.
     public static float Staerke(in Quelle q, float schnitt)
     {
-        float an = q.Art == Art.Sockel ? 1 : Weich(q.Y - 1.1f, q.Y - 0.35f, schnitt);
+        // Runde 12: Auch die unterste Lage im Inneren staubt von Anfang an voll, sonst bleiben bei 0 bis 10 % Löcher in der Mitte.
+        float an = q.Art == Art.Sockel || (q.Art == Art.Innen && q.Y < 1.1f) ? 1 : Weich(q.Y - 1.1f, q.Y - 0.35f, schnitt);
         return float.IsPositiveInfinity(q.Bis) ? an : an * (1 - Weich(q.Bis, q.Bis + 1.0f, schnitt));
+    }
+
+    // Runde 12: Am fertigen Dach verfliegt der Staub von oben nach unten (86 bis 90 %) und gibt Haus und Gerüst frei.
+    // Rest einer Wolke in der Höhe y (1 dicht, 0 weg); hängt nur am Baufortschritt.
+    public static float Verfliegen(float y, float anteil, float hoehe)
+    {
+        float t = Math.Clamp((anteil - 0.86f) / 0.04f, 0, 1);
+        if (t <= 0) return 1;
+        float front = hoehe + 1.5f - (hoehe + 3f) * t;
+        return 1 - Weich(front - 1, front + 1.5f, y);
     }
 
     // Deckung über das Leben: entsteht in etwa 2 s, bleibt dicht, vergeht langsam.

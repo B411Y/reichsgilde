@@ -29,17 +29,20 @@ public partial class Stadtansicht
 
     // Ein Holz des Gerüsts: Lage im Gerüst bei voller Länge, Oberkante, Art, Arbeitslage (0 = unterste), oberste Lage
     // seines Feldes und Höhe des Hauses dahinter (so hoch reicht dort die Staubhülle).
-    private sealed record GeruestHolz(Transform3D Lage, float Oberkante, Holzart Art, int Stock, float Feld, float Haus, float Streuung);
+    // HausHoch: beim Pfosten das höhere der beiden Felder, deren Lagen er trägt.
+    private sealed record GeruestHolz(Transform3D Lage, float Oberkante, Holzart Art, int Stock, float Feld, float Haus, float HausHoch, float Streuung);
 
     // Alle Hölzer einer Baustelle in einem MultiMesh: Die Teile des Sculta-Seitenteils sind derselbe Balken in verschiedener Lage.
-    private sealed class Geruest(Node3D wurzel, MultiMesh netz, GeruestHolz[] hoelzer)
+    private sealed class Geruest(Node3D wurzel, MultiMesh netz, GeruestHolz[] hoelzer, float[] lagen)
     {
         public Node3D Wurzel => wurzel;
         private float[] _puffer = Array.Empty<float>();
 
         // deckung: Höhe, bis zu der dichter Staub steht (unendlich ohne Staub). Darunter bleiben Pfostenenden und Geländer verborgen:
         // keine freien Spitzen und keine Handlaufraute über dem Staub.
-        public void Setzen(float hoehe, float deckung)
+        // nurGedeckt (ab dem fertigen Dach): nur Hölzer, die in der Hülle standen. Sie kommen zum Vorschein, wenn der Staub verfliegt;
+        // über niedrigen Hausteilen und am Hof erscheint nichts aus dem Nichts.
+        public void Setzen(float hoehe, float deckung, bool nurGedeckt)
         {
             wurzel.Visible = hoehe > 0;
             if (hoehe <= 0) return;
@@ -49,14 +52,16 @@ public partial class Stadtansicht
             foreach (var holz in hoelzer)
             {
                 var lage = holz.Lage;
-                float grenze = Math.Min(hoehe, holz.Feld), dicht = staub ? Math.Min(deckung, holz.Haus + 0.2f) : deckung;
+                float grenze = Math.Min(hoehe, holz.Feld), dicht = staub || nurGedeckt ? Math.Min(deckung, holz.Haus + 0.2f) : deckung;
                 if (holz.Art == Holzart.Pfosten)
                 {
                     float ende = Math.Min(grenze, dicht + 0.1f - 0.5f * holz.Streuung);
+                    // Ab dem fertigen Dach steht ein Pfosten genau so hoch wie die oberste Lage, die er trägt (sonst gar nicht).
+                    if (nurGedeckt) ende = Math.Min(hoehe, BauHoehe.PfostenEnde(lagen, holz.HausHoch));
                     if (ende < 0.25f) continue;
                     lage = lage.ScaledLocal(new Vector3(1, ende / holz.Oberkante, 1));
                 }
-                else if (holz.Oberkante > grenze + 0.001f || holz.Oberkante > dicht - 0.4f
+                else if ((nurGedeckt && !BauHoehe.LageSteht(lagen[holz.Stock], holz.Haus)) || holz.Oberkante > grenze + 0.001f || holz.Oberkante > dicht - 0.4f
                     || (staub && holz.Stock == 0 && holz.Art is Holzart.Handlauf or Holzart.Bohle)) continue;
                 lage.InPuffer(_puffer, n++ * 12);
             }
@@ -94,7 +99,8 @@ public partial class Stadtansicht
                 var teil = teile[$"b{p}"];
                 float feld = Math.Max(felder[Math.Max(p - 1, 0)], felder[Math.Min(p, 3)]);
                 float dahinter = Math.Min(haus[Math.Max(p - 1, 0)], haus[Math.Min(p, 3)]);
-                hoelzer.Add(new(seite * teil.Transform, Oberkante(teil), Holzart.Pfosten, 0, feld, dahinter, ((i * 5 + p) * 7 % 11) / 10f));
+                float hoch = Math.Max(haus[Math.Max(p - 1, 0)], haus[Math.Min(p, 3)]);
+                hoelzer.Add(new(seite * teil.Transform, Oberkante(teil), Holzart.Pfosten, 0, feld, dahinter, hoch, ((i * 5 + p) * 7 % 11) / 10f));
             }
             float unten = 0;
             for (int stock = 0; stock < lagen.Length; stock++)
@@ -105,13 +111,13 @@ public partial class Stadtansicht
                     for (int f = 0; f < 4; f++)
                     {
                         var viertel = new Transform3D(Basis.FromScale(new Vector3(0.25f, 1, 1)), new Vector3(-3 + 2 * f, 0, 0));
-                        hoelzer.Add(new(seite * lage * viertel * teile[name].Transform, unten + Oberkante(teile[name]) * faktor, art, stock, felder[f], haus[f], 0));
+                        hoelzer.Add(new(seite * lage * viertel * teile[name].Transform, unten + Oberkante(teile[name]) * faktor, art, stock, felder[f], haus[f], haus[f], 0));
                     }
                 foreach (var name in new[] { "b21", "b25" })
                 {
                     var teil = teile[name];
                     int f = Math.Clamp((int)MathF.Floor(((teil.Transform * teil.GetAabb()).GetCenter().X + 4) / 2), 0, 3);
-                    hoelzer.Add(new(seite * lage * teil.Transform, unten + Oberkante(teil) * faktor, Holzart.Strebe, stock, felder[f], haus[f], 0));
+                    hoelzer.Add(new(seite * lage * teil.Transform, unten + Oberkante(teil) * faktor, Holzart.Strebe, stock, felder[f], haus[f], haus[f], 0));
                 }
                 unten = oben;
             }
@@ -120,7 +126,7 @@ public partial class Stadtansicht
         netz.CustomAabb = new Aabb(new Vector3(-x / 2 - 1, 0, -z / 2 - 1), new Vector3(x + 2, lagen[^1] + 1, z + 2));
         geruest.AddChild(new MultiMeshInstance3D { Multimesh = netz, MaterialOverride = Stoff(new Color(0.46f, 0.30f, 0.16f)), Name = "Hoelzer" });
         vorlage.Free();
-        return new Geruest(geruest, netz, hoelzer.ToArray());
+        return new Geruest(geruest, netz, hoelzer.ToArray(), lagen);
     }
 
     // Schon vor dem ersten Fensterlicht wird das unbeleuchtete Material bei tiefem Sonnenstand dunkler.
@@ -181,7 +187,7 @@ public partial class Stadtansicht
             return ort;
         }
 
-        public void Setzen(float schnitt, float staerke, double sekunden, Vector3 blick)
+        public void Setzen(float schnitt, float anteil, float hoehe, float staerke, double sekunden, Vector3 blick)
         {
             Anzahl = 0;
             knoten.Visible = staerke > 0.01f;
@@ -212,7 +218,7 @@ public partial class Stadtansicht
                 ref readonly var q = ref quellen[i];
                 // Ein Umbau zeigt das ganze Haus: nur einzelne Staubgruppen am Gerüst, keine Hülle.
                 if (!neubau && (q.Art == BauStaub.Art.Innen || i % 3 == 1)) continue;
-                float wach = BauStaub.Staerke(q, schnitt) * staerke;
+                float wach = BauStaub.Staerke(q, schnitt) * BauStaub.Verfliegen(q.Y, anteil, hoehe) * staerke;
                 if (wach < 0.015f) continue;
                 for (int g = 0; g < BauStaub.Glieder; g++)
                 {
@@ -226,7 +232,7 @@ public partial class Stadtansicht
                 var f = BauStaub.Stoss(nummer, i, sekunden, stufe);
                 if (_stoesse[i].Runde != f.Runde) _stoesse[i] = (f.Runde, StossOrt(i, sekunden, schnitt));
                 var o = _stoesse[i].Ort;
-                Wolke(f, o.X, o.Y + f.Y, o.Z, f.Deckung * staerke);
+                Wolke(f, o.X, o.Y + f.Y, o.Z, f.Deckung * staerke * BauStaub.Verfliegen(o.Y, anteil, hoehe));
             }
             // Von hinten nach vorn zeichnen.
             Array.Sort(_tiefe, _folge, 0, n);
@@ -311,10 +317,9 @@ public partial class Stadtansicht
             bool unterStaub = BauHoehe.Waechst(Neubau, anteil) && ((ziel > 0 && _schicht >= 1) || (_s2StaubAus && arbeitszeit));
             BauSetzen(anteil, daemmerung, unterStaub);
             MessfarbeSetzen();
-            // Am fertigen Dach (86 bis 90 %) verzieht sich der Staub; danach wird nichts mehr gezeichnet. Ein Umbau bleibt bei 86 % stehen.
-            float frei = Mathf.SmoothStep(BauHoehe.DachFertig, 0.90f, anteil);
+            // Am fertigen Dach (86 bis 90 %) verfliegt der Staub von oben nach unten (BauStaub.Verfliegen). Ein Umbau bleibt bei 86 % stehen.
             float schnitt = BauHoehe.Schnitt(anteil, hoehe);
-            huelle.Setzen(schnitt, _schicht * (1 - frei), _s2StaubUhr ?? jetzt / 1000.0 * _staubZeit, Blick());
+            huelle.Setzen(schnitt, anteil, hoehe, anteil >= 0.90f ? 0 : _schicht, _s2StaubUhr ?? jetzt / 1000.0 * _staubZeit, Blick());
         }
 
         // Richtung zur Kamera im Raum der Baustelle (zum Sortieren der Wolken).
@@ -359,7 +364,8 @@ public partial class Stadtansicht
             _zuletzt = anteil;
             _unterStaub = unterStaub;
             var h = BauHoehe.Schnitt(anteil, hoehe);
-            geruest.Setzen(BauHoehe.GeruestHoehe(anteil, hoehe, lagen), unterStaub ? h + 0.3f : float.PositiveInfinity);
+            geruest.Setzen(BauHoehe.GeruestHoehe(anteil, hoehe, lagen), unterStaub ? h + 0.3f : float.PositiveInfinity,
+                Neubau && anteil >= BauHoehe.DachFertig);
             if (deck != null)
             {
                 // Nur Ursachenaufnahme: das alte Deck.

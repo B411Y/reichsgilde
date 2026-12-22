@@ -82,6 +82,18 @@ internal static class BauHoehe
         return lagen[^1];
     }
 
+    // S2-8 Runde 12: Ab dem fertigen Dach steht eine Gerüstlage in einem Feld ganz oder gar nicht, je nach Höhe des Hauses dahinter.
+    // Ein Pfosten reicht bis zur obersten Lage der beiden Felder, die er trägt (0: kein Pfosten). So bleibt keine Bohle ohne Stütze.
+    public static bool LageSteht(float lage, float haus) => lage <= haus - 0.2f;
+
+    public static float PfostenEnde(float[] lagen, float hausHoch)
+    {
+        float ende = 0;
+        foreach (float lage in lagen)
+            if (LageSteht(lage, hausHoch)) ende = Math.Max(ende, lage + 0.1f);
+        return ende;
+    }
+
     // Ein Sockel bleibt am ersten Tag stehen. Beim Abbau bleibt das Haus vollständig.
     public static float Schnitt(float anteil, float giebel) =>
         0.3f + Math.Clamp(anteil / DachFertig, 0, 1) * (giebel - 0.3f);

@@ -98,6 +98,45 @@ static class BauStaubTests
                 }
             }
         });
+        yield return ("Baustaub Runde 12: am fertigen Dach verfliegt der Staub stetig von oben nach unten, bis 90 % ist er weg", () =>
+        {
+            foreach (float h in new[] { 5f, 9f, 18f })
+                for (float y = 0.3f; y <= h + 0.5f; y += 0.4f)
+                {
+                    Pruefe.Gleich(1f, BauStaub.Verfliegen(y, 0.5f, h));
+                    Pruefe.Gleich(1f, BauStaub.Verfliegen(y, 0.86f, h));
+                    Pruefe.Gleich(true, BauStaub.Verfliegen(y, 0.8601f, h) > 0.98f);
+                    Pruefe.Gleich(0f, BauStaub.Verfliegen(y, 0.90f, h));
+                    for (float a = 0.86f; a < 0.9f; a += 0.002f)
+                    {
+                        Pruefe.Gleich(true, BauStaub.Verfliegen(y, a + 0.002f, h) <= BauStaub.Verfliegen(y, a, h));
+                        Pruefe.Gleich(true, BauStaub.Verfliegen(y + 0.4f, a, h) <= BauStaub.Verfliegen(y, a, h));
+                    }
+                }
+        });
+        yield return ("Baugerüst Runde 12: ab dem fertigen Dach hat jede sichtbare Lage auf beiden Seiten tragende Pfosten, sonst steht dort keiner", () =>
+        {
+            foreach (var (datei, giebel) in new[] { ("gebaeude/prediger", 18f), ("gebaeude/schmied", 10f), ("gebaeude/unbekannt", 9f), ("wohnhaus_halbling_s1_g1", 5.5f) })
+            {
+                var lagen = BauHoehe.Geruestlagen(datei, giebel);
+                for (float links = 0; links <= giebel; links += 0.3f)
+                    for (float rechts = 0; rechts <= giebel; rechts += 0.3f)
+                    {
+                        float pfosten = BauHoehe.PfostenEnde(lagen, Math.Max(links, rechts));
+                        var stehen = lagen.Where(l => BauHoehe.LageSteht(l, links) || BauHoehe.LageSteht(l, rechts)).ToArray();
+                        Pruefe.Gleich(true, stehen.All(l => pfosten >= l));
+                        if (stehen.Length == 0) Pruefe.Gleich(0f, pfosten);
+                    }
+            }
+        });
+        yield return ("Baustaub Runde 12: die unterste Lage im Inneren staubt ab dem ersten Tag voll", () =>
+        {
+            var q = BauStaub.Quellen(Haus(), 7, 9, 8, 2, 4).Where(a => a.Art == BauStaub.Art.Innen && a.Y < 1.1f).ToArray();
+            Pruefe.Gleich(true, q.Length >= 9 && q.All(a => BauStaub.Staerke(a, 0.3f) == 1));
+            // Grundnester (am Ende der Liste) sind mit 25 % Baufortschritt weg.
+            float schnitt = 0.3f + 0.25f / 0.86f * (8 - 0.3f);
+            Pruefe.Gleich(true, q.TakeLast(6).All(a => BauStaub.Staerke(a, schnitt) < 0.001f));
+        });
         yield return ("Baustaub Runde 11: Stöße dauern 5 bis 11 s und entstehen dicht am Schnitt", () =>
         {
             for (int p = 0; p < 20; p++)
