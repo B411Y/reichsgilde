@@ -21,11 +21,11 @@ public partial class Stadtansicht
         new("ork_m1", new(0, 1.599f, .011f), 1.29f),
         new("oger_m1", new(0, 1.640f, .026f), 1.22f),
         new("zwerg_m1", new(0, 1.433f, .033f), 1.23f, new(-.003f, 1.1693f, .0047f), 1.247f),
-        new("zwerg_w1", new(0, 1.350f, .025f), 1.06f, new(-.0027f, 1.1344f, -.0432f), 1.15f),
+        new("zwerg_w1", new(0, 1.350f, .025f), 1.06f, new(-.0027f, 1.1159f, -.0432f), 1.15f),
         new("elb_m1", new(0, 1.671f, .038f), 1.24f, new(-.0012f, 1.822f, -.022f), 1.15f),
         new("elb_w1", new(0, 1.494f, .020f), 1.17f, new(-.003f, 1.738f, 0), 1.085f),
         new("halbling_m1", new(0, 1.521f, .036f), 1.21f, new(-.0024f, .9674f, -.0018f), .968f),
-        new("halbling_w1", new(0, 1.399f, .017f), 1.07f, new(-.0024f, .9268f, -.0193f), .899f),
+        new("halbling_w1", new(0, 1.399f, .017f), 1.07f, new(-.0024f, .9012f, -.0193f), .899f),
     };
 
     private readonly Dictionary<string, ArrayMesh> _haarkarten = new();
