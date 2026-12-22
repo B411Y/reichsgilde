@@ -1481,5 +1481,6 @@ public sealed partial class Stadtwirtschaft
         EinwohnerZaehlen();
     }
 
-    public double HoechstesVermoegen => _konten.Count == 0 ? 0 : _konten.Max(k => k.Reinvermoegen);
+    /// <summary>Das größte Reinvermögen der Häuser im Spiel (ohne bankrotte und erloschene; 0, wenn keines mehr spielt) – für das Zielvermögen.</summary>
+    public double HoechstesVermoegen => _konten.Where(k => k.IstAktiv).Select(k => k.Reinvermoegen).DefaultIfEmpty(0).Max();
 }
