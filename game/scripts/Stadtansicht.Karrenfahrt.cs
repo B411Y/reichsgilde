@@ -121,7 +121,7 @@ public partial class Stadtansicht
         var laenge = WegLaenge(weg);
         var faehrt = sonder && !steht && gezeigt.SonderSchluessel == schluessel;
         if (faehrt) gezeigt.SonderMeter = (float)(1 - Math.Clamp((karren.Ankunft - jetztGenau) / gezeigt.SonderDauer, 0, 1)) * laenge;
-        if (faehrt && !sim.Takt.IstPausiert) gezeigt.Tempo = (float)(laenge / gezeigt.SonderDauer * sim.Takt.TicksProSekunde);
+        if (faehrt && !sim.Takt.IstPausiert) (gezeigt.Tempo, gezeigt.TempoTakt) = ((float)(laenge / gezeigt.SonderDauer * sim.Takt.TicksProSekunde), sim.Takt.TicksProSekunde);
 
         var beginnt = !gezeigt.Sonder;
         gezeigt.Sonder = true;

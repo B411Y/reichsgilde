@@ -90,6 +90,8 @@ public partial class Stadtansicht
         public required string Typ { get; init; }
         public float Spur { get; set; }
         public float Tempo { get; set; } = 1f;
+        /// <summary>Takt des Spiels (Ticks je Sekunde), zu dem <see cref="Tempo"/> gehört; ein verkaufter Wagen rechnet sein Tempo damit um.</summary>
+        public double TempoTakt { get; set; }
         public (Fahrprofil Hin, Fahrprofil Zurueck)? ZugProfile { get; set; }
         /// <summary>Der Karren wird gerade auf einer Sonderfahrt gezeigt (selbst gefahren: am anderen Betrieb, von oder zu einem anderen Betrieb; Stadtansicht.Karrenfahrt.cs) und die Angaben dazu.</summary>
         public bool Sonder { get; set; }
@@ -536,7 +538,7 @@ public partial class Stadtansicht
             }
         }
         var tempo = sim.Takt.IstPausiert || steht ? 0f : (float)(zug.MeterJeMinute(hin, zurueck) * sim.Takt.TicksProSekunde);
-        if (tempo > 0.01f) gezeigt.Tempo = tempo;
+        if (tempo > 0.01f) (gezeigt.Tempo, gezeigt.TempoTakt) = (tempo, sim.Takt.TicksProSekunde);
 
         // KW-14, KW-16 (Nutzer, 22.12.2026): Der Wagen fährt nur vorwärts, blendet am Start ein und am Ziel (Halt bzw. Hof) aus, einer nach dem anderen. Wer wann
         // wohin fährt, entscheidet Karrenblende.Fahren – dieselbe Funktion prüfen die Tests (KarrenblendeReihenfolgeTests, KarrenFahrtTests).
@@ -637,10 +639,15 @@ public partial class Stadtansicht
 
     private void KarrenAbschiedBewegen(double delta)
     {
+        // Wer weiter vorn ist, bewegt sich zuerst (die Schleife läuft rückwärts): Sonst sähe der Hintere die alte Lage des Vorderen und blendete unnötig aus
+        if (_karrenAbschied.Count > 1) _karrenAbschied.Sort(static (a, b) => Vorsprung(a.Bild).CompareTo(Vorsprung(b.Bild)));
+        static float Vorsprung(KarrenAnsicht a) => a.ZumMarkt ? a.Meter : -a.Meter;
         for (var i = _karrenAbschied.Count - 1; i >= 0; i--)
         {
             var (karren, k) = _karrenAbschied[i];
-            var pause = _simulation!.Takt.IstPausiert;
+            var takt = _simulation!.Takt;
+            var pause = takt.IstPausiert;
+            if (!pause) (k.Tempo, k.TempoTakt) = (Karrenblende.TempoNach(k.Tempo, k.TempoTakt, takt.TicksProSekunde), takt.TicksProSekunde);
             var imBild = KarrenImBild(k.Wurzel.GlobalPosition);
             var soll = false;
             if ((k.Sonder ? k.SonderWeg : k.WegRef) is { Length: > 1 } weg)

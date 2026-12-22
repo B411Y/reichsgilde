@@ -79,11 +79,23 @@ static class KarrenAbschiedTests
             foreach (var hin in new[] { true, false })
             {
                 var b = Bereich("Großer Pferdekarren", hin);
-                var (m, weiter) = (hin ? 30f : 70f, true);
-                for (var i = 0; i < 2000 && weiter; i++) (m, weiter) = Karrenblende.Abschied(m, "Großer Pferdekarren", hin, b, Weg, Laenge, 4.265f, 0f, 0.7f, [], 50f);
-                Pruefe.Wahr(!weiter && (hin ? m <= 50.02f : m >= 49.98f), $"hält an der Schranke: {m:F2}");
+                // Schrittweiten von 1 m/s bei 144 Bildern bis Tempo 32 bei 60 Bildern je Sekunde, viele Startlagen: Kein Schritt darf knapp dahinter landen
+                foreach (var schritt in new[] { 0.007f, 0.009f, 0.0167f, 0.022f, 0.043f, 0.7f })
+                    for (var lage = 0; lage < 200; lage++)
+                    {
+                        var (m, weiter) = (hin ? 48f + lage * 0.00037f : 52f - lage * 0.00037f, true);
+                        for (var i = 0; i < 2000 && weiter; i++) (m, weiter) = Karrenblende.Abschied(m, "Großer Pferdekarren", hin, b, Weg, Laenge, 4.265f, 0f, schritt, [], 50f);
+                        Pruefe.Wahr(!weiter && (hin ? m <= 50f : m >= 50f), $"Schritt {schritt}: hält an der Schranke: {m:F4}");
+                    }
                 Pruefe.Wahr(Karrenblende.Abschied(hin ? 51f : 49f, "Großer Pferdekarren", hin, b, Weg, Laenge, 4.265f, 0f, 0.7f, [], 50f).Weiter, "schon darüber");
             }
+        });
+
+        yield return ("Karrenabschied: Wechselt die Spielgeschwindigkeit, wechselt sein Tempo mit", () =>
+        {
+            Pruefe.Ungefaehr(1.3, Karrenblende.TempoNach(41.6f, 32, 1), 0.001);
+            Pruefe.Ungefaehr(41.6, Karrenblende.TempoNach(1.3f, 1, 32), 0.001);
+            Pruefe.Ungefaehr(1.3, Karrenblende.TempoNach(1.3f, 0, 32), 0.001); // noch nie gefahren: unverändert
         });
 
         yield return ("Karrenabschied: Ein fremder Wagen am Hof (anderer Weg) verschiebt beim ersten Setzen keinen auf diesem Weg", () =>

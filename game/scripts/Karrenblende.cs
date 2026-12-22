@@ -172,6 +172,10 @@ internal static class Karrenblende
     /// <summary>Soll der Wagen zu sehen sein? Nur unterwegs, nicht am Start (noch im Hof bzw. am Halt) und nicht am Ziel.</summary>
     internal static bool Soll(float meter, (float Von, float Bis) bereich) => meter > bereich.Von + Rand && meter < bereich.Bis - Rand;
 
+    /// <summary>Tempo (m/s) nach einem Wechsel der Spielgeschwindigkeit: Der Kern rechnet einen verkauften Wagen nicht mehr, sein letztes Tempo gilt sonst weiter.</summary>
+    internal static float TempoNach(float tempo, double taktVorher, double taktJetzt) =>
+        taktVorher > 0 && taktJetzt > 0 ? (float)(tempo * taktJetzt / taktVorher) : tempo;
+
     /// <summary>
     /// Ein verkaufter Wagen (im Kern schon fort, im Bild noch unterwegs) fährt seine Fahrt zu Ende, solange der Weg frei ist. Liefe er mit diesem Bild auf einen sichtbaren
     /// Vordermann auf oder käme er über die Schranke der offenen Klappbrücke, bleibt er stehen und blendet dort aus (<c>Weiter</c> falsch), statt hindurchzufahren.
@@ -182,7 +186,7 @@ internal static class Karrenblende
     {
         var dann = Vorwaerts(meter, hin ? bereich.Bis : bereich.Von, schritt, hin);
         bool Zuweit(float grenze) => hin ? dann > grenze + Rand : dann < grenze - Rand;
-        if (schranke is { } s && (hin ? meter <= s : meter >= s) && Zuweit(s)) return (meter, false);
+        if (schranke is { } s && (hin ? meter <= s && dann > s : meter >= s && dann < s)) return (meter, false); // ohne Rand: wer 1 cm darüber steht, gälte im nächsten Bild als schon hinüber
         foreach (var n in reihe)
         {
             if (n.Fremd || n.Deckkraft <= 0f || n.Phase != (hin ? Karrenphase.Hin : Karrenphase.Heim)) continue;
