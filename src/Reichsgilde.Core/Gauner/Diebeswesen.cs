@@ -515,7 +515,7 @@ public sealed class Diebeswesen
             _diesesJahr[k] = buch with { Beute = buch.Beute + beute };
 
             var fang = 1 - DetMathe.Pow(1 - Math.Min(1, Fangchance(b)), minuten / 60);
-            if (_zufall.NextDouble() >= fang) continue;
+            if (_zufall.NextDouble() >= fang || b.Belegt == 0) continue; // in dieser Stunde alle entlassen: Da ist keiner mehr, den man fassen könnte
 
             // Einer wird erwischt: Er kommt in den Turm – und ein Bürger, der ihn erkannt hat, erzählt einem Haus, wem er dient.
             var kraft = b.Arbeiter.Where(_w.Personal.IstAnfaenger).Select(a => a.Arbeitskraft).FirstOrDefault() // ein Anfänger zuerst
