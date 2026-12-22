@@ -103,7 +103,7 @@ public sealed class Schiffahrt
     private bool _landhandelGesetzt;
 
     /// <summary>
-    /// Zu Beginn jeder Minute und nach dem Laden (aus <see cref="Stadtwirtschaft.EinwohnerZaehlen"/>): die Faktoren des Landhandels an jedem
+    /// Zu jeder neuen Minute und nach dem Laden (aus <see cref="Stadtwirtschaft.EinwohnerZaehlen"/>): die Faktoren des Landhandels an jedem
     /// Marktstand – nur wenn sich geändert hat, ob er wirkt. Mit laufendem Schiffshandel bleibt alles bei 1 (bitgleich mit vorher).
     /// </summary>
     internal void MarktSetzen()

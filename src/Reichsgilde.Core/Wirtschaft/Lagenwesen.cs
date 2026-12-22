@@ -88,7 +88,7 @@ public sealed class Lagenwesen
     //  Ablauf
     // ═════════════════════════════════════════════════════════════════════════
 
-    /// <summary>Zu Beginn jeder Minute und nach dem Laden: der Lagefaktor an jedem Marktstand – nur wenn sich das Jahr geändert hat.</summary>
+    /// <summary>Zu jeder neuen Minute und nach dem Laden: der Lagefaktor an jedem Marktstand – nur wenn sich das Jahr geändert hat.</summary>
     internal void MarktSetzen()
     {
         if (_quellen.Count == 0) return;

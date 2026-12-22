@@ -483,8 +483,10 @@ public sealed partial class Stadtwirtschaft
     public double Einwohner => Daten.Stadt?.Einwohner(WirtschaftendeHaeuser) ?? 0;
 
     /// <summary>
-    /// Setzt den <see cref="Markt.Einwohnerfaktor"/> – zu Beginn jeder Minute und nach dem Laden. So gilt in einer Minute überall
-    /// derselbe Wert, und eine geladene Partie rechnet genau wie das Original weiter.
+    /// Setzt den <see cref="Markt.Einwohnerfaktor"/> und die übrigen Marktfaktoren – sobald die Uhr auf einer neuen Minute steht (Ende von
+    /// <see cref="Simulation.Tick"/>), nach dem Laden und noch einmal im Tick nach den Befehlen (sie können die Zahl der Häuser ändern). So
+    /// rechnen Befehle zwischen zwei Ticks in einer geladenen Partie wie im Original, auch in der ersten Minute des Jahres. Ausnahme: Ändert
+    /// ein Befehl die Zahl der Häuser, zählt das Original erst im nächsten Tick neu, das Laden sofort.
     /// </summary>
     internal void EinwohnerZaehlen()
     {
