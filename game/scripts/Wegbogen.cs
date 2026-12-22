@@ -38,6 +38,7 @@ internal static class Wegbogen
         }
         var ergebnis = new List<Vector2>();
         int naechster = 0;
+        Vorige? vorige = null;
         for (int i = halb; i < n - halb;)
         {
             if (kruemm[i] * rmin <= 1) { i++; continue; }
@@ -46,10 +47,27 @@ internal static class Wegbogen
             for (int j = i; j < n - halb && j <= b0 + 4; j++)
                 if (kruemm[j] * rmin > 1) b0 = j;
             i = b0 + 1;
-            var ersatz = Ersetzen(p, a0, b0, rmin, Schritt, frei);
+            if (Finden(p, a0, b0, Schritt) is not { } ecke) continue;
+            var ersatz = Ersetzen(p, [(ecke, a0, b0)], rmin, Schritt, frei);
             if (ersatz is null) continue;
             var (von, bis, bogen) = ersatz.Value;
-            if (von < naechster) continue;
+            if (von < naechster)
+            {
+                // Zwei Ecken dicht hintereinander (die Bögen mit rmin passen nicht zwischen beide): beide zusammen mit dem größten Halbmesser ausholen,
+                // der auf das gerade Stück dazwischen passt, statt die zweite Ecke scharf stehen zu lassen (dort schlüge der Knick an und die Achse rutschte quer).
+                if (vorige is not { } v) continue;
+                // Richtungen beider Ecken nur bis zur jeweils anderen gemessen: sonst läse das 6-m-Fenster die Nachbarecke mit (Zickzack bei Versatz)
+                if (Finden(p, v.A0, v.B0, Schritt, nachMax: a0) is not { } e1 || Finden(p, a0, b0, Schritt, vorMin: v.B0) is not { } e2) continue;
+                (v, ecke) = (v with { Ecke = e1 }, e2);
+                var platz = Vector2.Distance(v.Ecke.Punkt, ecke.Punkt) * 0.98f;
+                var r = MathF.Min(rmin, platz / (MathF.Tan(v.Ecke.Theta / 2) + MathF.Tan(ecke.Theta / 2)));
+                if (r < 1f || Ersetzen(p, [(v.Ecke, v.A0, v.B0), (ecke, a0, b0)], r, Schritt, frei) is not { } doppelt || doppelt.Von < v.Naechster) continue;
+                ergebnis.RemoveRange(v.Zaehler, ergebnis.Count - v.Zaehler);
+                (von, bis, bogen) = doppelt;
+                naechster = v.Naechster;
+                vorige = null;
+            }
+            else vorige = new Vorige(ecke, a0, b0, ergebnis.Count, naechster);
             for (int k = naechster; k < von; k++) ergebnis.Add(p[k]);
             ergebnis.AddRange(bogen);
             naechster = bis;
@@ -59,44 +77,70 @@ internal static class Wegbogen
         return ergebnis.ToArray();
     }
 
-    // Einen engen Lauf p[a0..b0] durch Gerade, Bogen, Gerade ersetzen: Rückgabe (erste behaltene Probe nach dem Ersatz, ...), oder null.
-    private static (int Von, int Bis, List<Vector2> Ersatz)? Ersetzen(List<Vector2> p, int a0, int b0, float rmin, float schritt, Func<Vector2, float, bool> frei)
+    // Eine ausgeholte Ecke: Ort, Richtung davor und danach, Drehung (Bogenmaß, ohne Vorzeichen)
+    private readonly record struct Ecke(Vector2 Punkt, Vector2 Ta, Vector2 Tb, float Theta);
+
+    // Die zuletzt ausgeholte Ecke, falls die nächste mit ihr zusammen ausgeholt werden muss: Lauf, Länge des Ergebnisses und erste freie Probe davor
+    private readonly record struct Vorige(Ecke Ecke, int A0, int B0, int Zaehler, int Naechster);
+
+    // Ecke eines engen Laufs p[a0..b0]: Schnittpunkt der Geraden davor und danach (je bis 6 m, höchstens bis vorMin bzw. nachMax); null bei zu kleiner
+    // oder zu großer Drehung.
+    private static Ecke? Finden(List<Vector2> p, int a0, int b0, float schritt, int vorMin = 0, int nachMax = int.MaxValue)
     {
-        int vor = Math.Max(0, a0 - (int)(6 / schritt)), nach = Math.Min(p.Count - 1, b0 + (int)(6 / schritt));
+        int vor = Math.Max(vorMin, a0 - (int)(6 / schritt)), nach = Math.Min(Math.Min(nachMax, p.Count - 1), b0 + (int)(6 / schritt));
+        if (vor >= a0 || nach <= b0) return null;
         var ta = Vector2.Normalize(p[a0] - p[vor]);
         var tb = Vector2.Normalize(p[nach] - p[b0]);
         float theta = MathF.Abs(Winkel(ta, tb));
         if (theta < 12 * MathF.PI / 180 || theta > 150 * MathF.PI / 180) return null;
-        // Schnittpunkt der beiden Geraden (p[a0] + s * ta, p[b0] + t * tb)
         float kreuz = ta.X * tb.Y - ta.Y * tb.X;
         if (MathF.Abs(kreuz) < 1e-4f) return null;
         var d = p[b0] - p[a0];
         float s = (d.X * tb.Y - d.Y * tb.X) / kreuz;
-        var ecke = p[a0] + ta * s;
-        float tang = rmin * MathF.Tan(theta / 2);
-        var start = ecke - ta * tang;
-        var ende = ecke + tb * tang;
-        float links = Winkel(ta, tb) > 0 ? 1 : -1;
-        var mitte = start + new Vector2(-ta.Y, ta.X) * (links * rmin);
-        // Stücke: von der letzten behaltenen Probe vor dem Lauf bis start (gerade), Bogen, ende bis zur ersten behaltenen Probe nach dem Lauf (gerade)
-        int ersteWeg = a0;
-        while (ersteWeg > 0 && Vector2.Dot(p[ersteWeg] - start, ta) > 0) ersteWeg--;
-        int letzteWeg = b0;
-        while (letzteWeg < p.Count - 1 && Vector2.Dot(p[letzteWeg] - ende, tb) < 0) letzteWeg++;
+        return new Ecke(p[a0] + ta * s, ta, tb, theta);
+    }
+
+    // Enge Läufe (eine Ecke oder zwei dicht hintereinander) durch Gerade, Bogen (Halbmesser rmin), Gerade, ... ersetzen: Rückgabe (erste ersetzte Probe,
+    // erste behaltene Probe nach dem Ersatz, Ersatz), oder null, wenn der Streifen entlang des neuen Wegs nicht frei ist.
+    private static (int Von, int Bis, List<Vector2> Ersatz)? Ersetzen(List<Vector2> p, (Ecke E, int A0, int B0)[] ecken, float rmin, float schritt, Func<Vector2, float, bool> frei)
+    {
         var ersatz = new List<Vector2>();
-        Gerade(ersatz, p[ersteWeg], start, schritt);
-        float winkelStart = MathF.Atan2(start.Y - mitte.Y, start.X - mitte.X);
-        int m = Math.Max(2, (int)MathF.Ceiling(rmin * theta / schritt));
-        for (int k = 1; k < m; k++)
+        int ersteWeg = 0, letzteWeg = 0;
+        var weiter = Vector2.Zero;
+        for (int e = 0; e < ecken.Length; e++)
         {
-            float w = winkelStart + links * theta * k / m;
-            ersatz.Add(mitte + new Vector2(MathF.Cos(w), MathF.Sin(w)) * rmin);
+            var (ecke, a0, b0) = ecken[e];
+            var (ta, tb, theta) = (ecke.Ta, ecke.Tb, ecke.Theta);
+            float tang = rmin * MathF.Tan(theta / 2);
+            var start = ecke.Punkt - ta * tang;
+            var ende = ecke.Punkt + tb * tang;
+            float links = Winkel(ta, tb) > 0 ? 1 : -1;
+            var mitte = start + new Vector2(-ta.Y, ta.X) * (links * rmin);
+            if (e == 0)
+            {
+                ersteWeg = a0;
+                while (ersteWeg > 0 && Vector2.Dot(p[ersteWeg] - start, ta) > 0) ersteWeg--;
+                Gerade(ersatz, p[ersteWeg], start, schritt);
+            }
+            else Gerade(ersatz, weiter, start, schritt);
+            float winkelStart = MathF.Atan2(start.Y - mitte.Y, start.X - mitte.X);
+            int m = Math.Max(2, (int)MathF.Ceiling(rmin * theta / schritt));
+            for (int k = 1; k < m; k++)
+            {
+                float w = winkelStart + links * theta * k / m;
+                ersatz.Add(mitte + new Vector2(MathF.Cos(w), MathF.Sin(w)) * rmin);
+            }
+            weiter = ende;
+            if (e == ecken.Length - 1)
+            {
+                letzteWeg = b0;
+                while (letzteWeg < p.Count - 1 && Vector2.Dot(p[letzteWeg] - ende, tb) < 0) letzteWeg++;
+                Gerade(ersatz, ende, p[letzteWeg], schritt);
+            }
         }
-        Gerade(ersatz, ende, p[letzteWeg], schritt);
         // Der Streifen entlang des neuen Wegs muss frei sein (Wagen, Deichsel und das Ausschwenken nach innen)
         foreach (var q in ersatz)
             if (!frei(q, 2.6f)) return null;
-        // Die alte Ecke muss kürzer gewesen sein als der neue Bogen ist breit: es wird nur dort ersetzt, wo der Kreisbogen den Weg wirklich ändert.
         return (ersteWeg, letzteWeg + 1, ersatz);
     }
 

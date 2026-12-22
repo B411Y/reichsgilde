@@ -137,7 +137,7 @@ public partial class Stadtansicht
         // Die Plätze liegen neben der Deichsel, weiter außen, je mehr das Zugtier einschlägt; neben den Holmen halten die Begleiter immer den Seitenabstand.
         // Jeder Begleiter geht selbst dorthin: Anfahren und Bremsen, Blick und Gangtakt nach seinem eigenen Weg, um Marktstände herum (Geleitfolge.cs).
         var lauf = bild.Lauf;
-        // Dieselbe Bahn wie das Gespann in diesem Bild (KarrenGespannSetzen), auch auf der Wendebahn am Markt (Karrenfreiraum)
+        // Dieselbe Bahn wie das Gespann in diesem Bild (KarrenGespannSetzen); mit dem Wagen blenden auch die Begleiter aus und ein (sie hängen an seiner Wurzel)
         var zug = bild.GespannZug ?? (lauf is null ? bild.Wurzel.Position : new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ));
         var kurs = bild.GespannZug is not null ? bild.GespannRichtung : lauf is null ? bild.Wurzel.Basis.Z : GespannKurs(bild, lauf);
         var deichsel = bild.GespannZug is not null ? bild.GespannDeichsel : kurs;

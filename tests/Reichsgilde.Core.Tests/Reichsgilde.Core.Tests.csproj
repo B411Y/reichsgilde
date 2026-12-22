@@ -67,7 +67,10 @@
     <Compile Include="..\..\game\scripts\Marktrunde.cs" Link="Gehtempo\Marktrunde.cs" />
     <!-- Die Spuren der Passanten (Rechtsverkehr, Schwanken, weiche Übergänge) – PassantenspurTests.cs -->
     <Compile Include="..\..\game\scripts\Passantenspur.cs" Link="Gehtempo\Passantenspur.cs" />
-    <Compile Include="..\..\game\scripts\Karrenfreiraum.cs" Link="Gehtempo\Karrenfreiraum.cs" />
+    <!-- Reihenabstand, Markise und Marktmöbel der Karren – KarrenFahrtTests.cs -->
+    <Compile Include="..\..\game\scripts\Karrenabstand.cs" Link="Gehtempo\Karrenabstand.cs" />
+    <!-- Aus- und Einblenden der Karren am Ziel bzw. Start (KW-14) – KarrenblendeTests.cs, KarrenFahrtTests.cs -->
+    <Compile Include="..\..\game\scripts\Karrenblende.cs" Link="Gehtempo\Karrenblende.cs" />
     <Compile Include="..\..\game\scripts\Kettenabstand.cs" Link="Gehtempo\Kettenabstand.cs" />
     <!-- Schleppkurve der Karren (Traktrix, Drehschemel) – GespannlaufTests.cs -->
     <Compile Include="..\..\game\scripts\Gespannlauf.cs" Link="Gehtempo\Gespannlauf.cs" />

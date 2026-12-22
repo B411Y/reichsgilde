@@ -39,62 +39,6 @@ static class KarrenDriftTests
         return f;
     }
 
-    static readonly Dictionary<string, int[]> Stufen = new();
-    internal static void Stufe(string typ, int stufe, bool notbehelf)
-    {
-        var k = Kennung + "|" + typ;
-        if (!Stufen.TryGetValue(k, out var z)) Stufen[k] = z = new int[7];
-        z[Math.Min(stufe, 3)]++ ;
-        if (notbehelf) z[4]++;
-        z[5]++;
-    }
-    internal static string StufenText(string typ) => Stufen.TryGetValue(Kennung + "|" + typ, out var z) ? $"Planungen {z[5]}: Stufe 0 {z[0]}, 1 {z[1]}, 2 {z[2]}, alter Halbmesser {z[3]}, davon mit Notbehelf {z[4]}" : "";
-
-    // Spuraufnahme für die Bilder (nur mit KARREN_SPUR=<Ordner>): je Karte die erste Wendebahn mit zwei Pferdekarren.
-    static readonly HashSet<string> Aufgenommen = new();
-    internal static System.Text.StringBuilder? Aufnahme(string ort)
-    {
-        if (Environment.GetEnvironmentVariable("KARREN_SPUR") is not { Length: > 0 } || !ort.Contains('<') || !Aufgenommen.Add(Kennung)) return null;
-        Spurort = ort;
-        return new System.Text.StringBuilder("bild;karren;hin;zugx;zugz;achsex;achsez;deichsel;kasten;tier;stufe\n");
-    }
-    static string Spurort = "";
-    internal static void Schreiben(System.Text.StringBuilder? aufnahme, IReadOnlyList<Reichsgilde.Marktflaeche.Rechteck> sperren)
-    {
-        if (aufnahme is null) return;
-        var ordner = Environment.GetEnvironmentVariable("KARREN_SPUR")!;
-        var modus = Environment.GetEnvironmentVariable("KARREN_ALT") == "1" ? "alt" : "neu";
-        Directory.CreateDirectory(ordner);
-        File.WriteAllText(Path.Combine(ordner, $"spur_{Kennung}_{modus}.csv"), aufnahme.ToString());
-        File.WriteAllText(Path.Combine(ordner, $"sperren_{Kennung}.csv"), "x;z;ux;uz;halbu;halbv\n" + string.Join("\n", sperren.Select(r => $"{r.X:F3};{r.Z:F3};{r.Ux:F4};{r.Uz:F4};{r.HalbU:F3};{r.HalbV:F3}")) + "\n");
-        File.WriteAllText(Path.Combine(ordner, $"ort_{Kennung}.txt"), Spurort);
-    }
-
-    static double Quer(Vector2 weg, Vector2 richtung) => Math.Abs(weg.X * richtung.Y - weg.Y * richtung.X);
-
-    static Vector2 Mittel(Vector2 a, Vector2 b)
-    {
-        var m = a + b;
-        return m.LengthSquared() < 1e-9f ? a : Vector2.Normalize(m);
-    }
-
-    /// <summary>Schritt von <paramref name="a"/> nach <paramref name="b"/> der Wendebahn (Karrenfreiraum): Vorderachse gegen die Deichsel, Hinterachse gegen den Kasten.</summary>
-    internal static void Erfassen(Querdrift summe, Karrenfreiraum k, Karrenfreiraum.Pose a, Karrenfreiraum.Pose b, float radstand, string wo)
-    {
-        var zug = Vector2.Distance(k.Zug(a), k.Zug(b));
-        var va = k.Achse(a);
-        var vb = k.Achse(b);
-        var norm = Math.Max(Math.Max(zug, Vector2.Distance(va, vb)), 0.01f);
-        if (zug < 1e-5f && Vector2.Distance(va, vb) < 1e-5f && a.Wagen == b.Wagen) return;
-        summe.Erfassen(Quer(vb - va, Mittel(a.Vor, b.Vor)) / norm * 50, wo);
-        if (radstand > 0)
-        {
-            var ha = va - a.Wagen * radstand;
-            var hb = vb - b.Wagen * radstand;
-            summe.Erfassen(Quer(hb - ha, Mittel(a.Wagen, b.Wagen)) / norm * 50, wo + " hinten");
-        }
-    }
-
     /// <summary>Wegpunkte: 20 m geradeaus, Bogen (Halbmesser r, Winkel grad), 20 m geradeaus; alle 5 cm ein Punkt.</summary>
     internal static List<(double X, double Z)> Kurve(double r, bool links, double grad = 90)
     {

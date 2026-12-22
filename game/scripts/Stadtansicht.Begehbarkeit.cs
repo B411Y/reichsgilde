@@ -37,7 +37,6 @@ public partial class Stadtansicht
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         var b = _begehbar ??= new Begehbarkeit();
         b.Leeren();
-        _karrenUmfeld.Clear();
         foreach (var knoten in FindChildren("*", "StaticBody3D", true, false))
         {
             if (knoten is not StaticBody3D { Visible: true } koerper || !koerper.HasMeta("kennung") || koerper.HasMeta("ego_frei") || !koerper.IsVisibleInTree()) continue;

@@ -112,7 +112,7 @@ public partial class Stadtansicht
             WegVomKern = kernweg is not null,
             Modell = modell,
             Schild = schild,
-            KarrenReihe = Karrenfreiraum.UmlandReihe(new(lage.Basis.X.X, lage.Basis.X.Z), anker.X) is var reihe ? new Vector3(reihe.X, 0, reihe.Y) : default,
+            KarrenReihe = Karrenabstand.UmlandReihe(new(lage.Basis.X.X, lage.Basis.X.Z), anker.X) is var reihe ? new Vector3(reihe.X, 0, reihe.Y) : default,
         };
     }
 
