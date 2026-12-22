@@ -2,6 +2,7 @@
 # Aufruf: python3 hals_laenge_bogen.py <zieldatei.png> "<Titel>" <spalten> <zeile> [<zeile> ...]
 #   <spalten>  Komma-Liste aus <pose>_<ansicht>, z. B. ruhe_ganz_vorn,ruhe_seite,dreh60_nah_vorn
 #   <zeile>    <Beschriftung>=<ordner>:<kennung>
+# BOGEN_KACHEL=<breite>x<hoehe> setzt die Größe eines Bildes im Bogen (Standard 308x396).
 import os
 import sys
 
@@ -13,7 +14,7 @@ try:
     F = ImageFont.truetype('/home/claude/werkzeuge/blender/blender-5.2.2-linux-x64/5.2/datafiles/fonts/Inter.woff2', 22)
 except Exception:
     F = ImageFont.load_default()
-b, h = 308, 396
+b, h = [int(x) for x in os.environ.get('BOGEN_KACHEL', '308x396').split('x')]
 im = Image.new('RGB', (b * len(spalten), 70 + len(zeilen) * h), (40, 38, 36))
 d = ImageDraw.Draw(im)
 d.text((10, 8), titel, fill=(235, 225, 200), font=F)

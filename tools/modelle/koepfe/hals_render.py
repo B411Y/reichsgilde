@@ -1,6 +1,8 @@
 # Rendert den Halsübergang einer Körper-GLB (Kopf und Rumpf in einer Datei): vorn, Dreiviertel, Seite, hinten,
 # dazu Hals nah aus vier Richtungen; in Ruhe und mit gedrehtem oder geneigtem Kopf.
 # Aufruf: blender -b -P hals_render.py -- <zielordner> <kennung> <koerper.glb> [<pose> ...]
+# HALS_BEZUG=<zmin>,<zmax> richtet die Kamera nach diesen Kopfhöhen statt nach dem Kopf der Datei (gleicher Ausschnitt für
+# mehrere Stände desselben Körpers).
 # HALS_GANZ=1 rendert zusätzlich die ganze Figur (ganz_vorn, ganz_drei, ganz_seite).
 # Posen: ruhe (Standard), dreh<Grad> (um die Hochachse, Hals 40 %, Kopf 60 %), nick<Grad> (positiv = nach vorn).
 # Bilder heißen <kennung>_<pose>_<ansicht>.png.
@@ -75,6 +77,8 @@ def pose_setzen(dreh, nick):
 kopf = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_Kopf')][0]
 bb = [kopf.matrix_world @ mathutils.Vector(c) for c in kopf.bound_box]
 zmin = min(v.z for v in bb); zmax = max(v.z for v in bb); kh = zmax - zmin
+if os.environ.get('HALS_BEZUG'):                          # fester Bildausschnitt: Unter- und Oberkante des Kopfes eines Bezugsstands
+    zmin, zmax = [float(x) for x in os.environ['HALS_BEZUG'].split(',')]; kh = zmax - zmin
 mitte = mathutils.Vector((0, 0, zmin + kh * 0.25))
 halsp = mathutils.Vector((0, 0, zmin + kh * 0.08))
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'GPU'; sc.cycles.samples = 128; sc.cycles.use_denoising = False
