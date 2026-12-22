@@ -1,6 +1,7 @@
 # Rendert den Halsübergang einer Körper-GLB (Kopf und Rumpf in einer Datei): vorn, Dreiviertel, Seite, hinten,
 # dazu Hals nah aus vier Richtungen; in Ruhe und mit gedrehtem oder geneigtem Kopf.
 # Aufruf: blender -b -P hals_render.py -- <zielordner> <kennung> <koerper.glb> [<pose> ...]
+# HALS_GANZ=1 rendert zusätzlich die ganze Figur (ganz_vorn, ganz_drei, ganz_seite).
 # Posen: ruhe (Standard), dreh<Grad> (um die Hochachse, Hals 40 %, Kopf 60 %), nick<Grad> (positiv = nach vorn).
 # Bilder heißen <kennung>_<pose>_<ansicht>.png.
 import bpy, sys, os, math, mathutils
@@ -116,5 +117,8 @@ for pose in posen:
     schuss('vorn', 0, mitte, d); schuss('drei', 38, mitte, d); schuss('seite', 90, mitte, d); schuss('hinten', 180, mitte, d)
     schuss('nah_vorn', 15, halsp, kh * 2.6, kh * 0.3); schuss('nah_hinten', 150, halsp, kh * 2.6, kh * 0.3)
     schuss('nah_seite', 80, halsp, kh * 2.6, kh * 0.2); schuss('nah_hinten2', 215, halsp, kh * 2.6, kh * 0.3)
+    if os.environ.get('HALS_GANZ'):                      # ganze Figur (Proportion von Hals und Kopf zum Körper)
+        gm = mathutils.Vector((0, 0, zmax * 0.5))
+        schuss('ganz_vorn', 0, gm, zmax * 2.6); schuss('ganz_drei', 38, gm, zmax * 2.6); schuss('ganz_seite', 90, gm, zmax * 2.6)
     kennung = kennung_alt
 print('FERTIG', kennung, flush=True)
