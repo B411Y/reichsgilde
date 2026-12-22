@@ -206,7 +206,7 @@ public sealed partial class Geheimniswesen
             haus: hausDes, person: inhaber as Person, wichtigkeit: Meldungswichtigkeit.Hoch, geheimnis: g.Art);
         _w.Gauner.GeheimnisOeffentlich(g.Nummer);
         if (hausDes is not null)
-            _w.Familien.ChronikEintragen(hausDes,Dynastie.Chronikart.Geheimnis, $"{haus.Inhaber} stellt {inhaber.Name} bloß: {Beschreibung(g)}.", inhaber as Person);
+            _w.Familien.ChronikEintragen(hausDes, Dynastie.Chronikart.Geheimnis, $"{haus.Inhaber} stellt {inhaber.Name} bloß: {Beschreibung(g)}.", inhaber as Person);
         return Befehlsergebnis.Ok($"Ihr stellt {inhaber.Name} bloß: {Beschreibung(g)}. Ohne Gericht und ohne Spur – aber {inhaber.Name} wird es euch nicht vergessen.");
     }
 
