@@ -756,7 +756,7 @@ public partial class Stadtansicht : Node3D
         const float breite = 10, tiefe = 8, dicke = 0.4f;
         if (p.Gebaeude is null) PlatzSockel(p.Mitte, p.Drehung, p.Groesse); // ein Neubau auf einem Grundstück; feste Plätze haben ihren Sockel aus der Karte
         var modell = ModellEinsetzen(WerkstattModellDatei(betrieb.Artdaten.Beruf), this, p.Mitte,
-                                     new ModellZustand(Stufe: Modellstufe(betrieb.Stufe), Geruest: betrieb.UmbauMinuten > 0 && !S2Aktiv, Besitzer: besitzer), betrieb.Name);
+                                     new ModellZustand(Stufe: Modellstufe(betrieb.Stufe), Geruest: betrieb.UmbauMinuten > 0 && !S2Aktiv, Besitzer: besitzer, Hauswappen: betrieb.Konto.Wappen), betrieb.Name);
 
         WerkstattEinpassen(modell, p);
         // Klickfläche: das Gebäude des Modells (Halle und Anbauten), nicht der Hof ringsum
@@ -866,8 +866,16 @@ public partial class Stadtansicht : Node3D
         var arbeitszeit = w.IstArbeitszeit(zeit);
         if (!_simulation.Takt.IstPausiert) _animationszeit += delta;
 
+        List<Betrieb>? modellwechsel = null;
         foreach (var (betrieb, ansicht) in _betriebe)
         {
+            // Der Stufenwechsel kann auch den Modellpfad und den Raumplan wechseln.
+            if (betrieb.Stufe != ansicht.GezeigteStufe && betrieb.Artdaten.Beruf == "Schmied"
+                && NeuerSchmied(betrieb.Stufe) != NeuerSchmied(ansicht.GezeigteStufe))
+            {
+                (modellwechsel ??= new()).Add(betrieb);
+                continue;
+            }
             var tb = Ladezeit.Uhr();
             if (betrieb.InDerStadt && (betrieb.Stufe != ansicht.GezeigteStufe || (betrieb.UmbauMinuten > 0) != ansicht.GezeigterUmbau))
                 StufeZeigen(ansicht);
@@ -897,6 +905,17 @@ public partial class Stadtansicht : Node3D
                 Ladezeit.Dazu("Karren: bewegen", tk);
             }
         }
+        if (modellwechsel is not null)
+            foreach (var betrieb in modellwechsel)
+            {
+                var alt = _betriebe[betrieb];
+                var innen = _innen == alt;
+                if (innen) InnenansichtVerlassen();
+                _betriebe.Remove(betrieb);
+                if (alt.Gruppe is { } gruppe) KnotenEntfernen(gruppe);
+                BetriebHinzufuegen(betrieb);
+                if (innen) InnenansichtBetreten(betrieb);
+            }
         Ladezeit.Phase("im Bild: Betriebe und Karren");
         if (_karren.Keys.Any(k => !k.Heimat.Karren.Contains(k))) KarrenOhneBetriebEntfernen(); // ein Karren ist verkauft
         KarrenKlangAbgleichen(delta); // Hufe fahrender Pferdekarren nach Untergrund (Stadtansicht.KarrenKlang.cs)
