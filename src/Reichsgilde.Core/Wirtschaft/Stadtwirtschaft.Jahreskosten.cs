@@ -20,7 +20,7 @@ public sealed partial class Stadtwirtschaft
         return betriebe + schiffe + haus + familie;
     }
 
-    /// <summary>Was dieser Betrieb erst zum Jahresabschluss zahlt: Löhne, Wächter und Unterhalt bzw. Pacht für das ganze Jahr.</summary>
+    /// <summary>Was dieser Betrieb erst zum Jahresabschluss zahlt: Löhne ab der Einstellung, Wächter und Unterhalt bzw. Pacht für das ganze Jahr.</summary>
     public double OffeneKosten(Betrieb b) =>
-        b.Lohnkosten + b.Unterhalt + (b.Waechter ? Daten.Gauner?.WaechterKosten ?? 0 : 0);
+        b.OffeneLohnkosten + b.Unterhalt + (b.Waechter ? Daten.Gauner?.WaechterKosten ?? 0 : 0);
 }

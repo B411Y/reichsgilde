@@ -623,7 +623,7 @@ public sealed partial class Stadtwirtschaft
         if (_betriebe.Any(b => b.Name == name))
             throw new ArgumentException($"Einen Betrieb „{name}“ gibt es schon.", nameof(name));
         var betrieb = new Betrieb(name, art, konto, Daten, ganzjaehrig: Uhr.MinuteImTag == 0, jetzt: () => Uhr.VergangeneMinuten, // zum Jahresbeginn: ganzes Jahr
-            steckbrief: Personal.Steckbrief, hauswirkung: Hauswirkung);
+            steckbrief: Personal.Steckbrief, hauswirkung: Hauswirkung) { LohnjahrOffen = _lohnjahrOffen };
         _betriebe.Add(betrieb);
         if (Bank.IstAktiv) Bank.BetriebErworben(betrieb); // neue Kundschaft bei jedem neuen Besitzer (Datenversion 101)
         konto.BerufLernen(betrieb.Artdaten.Beruf); // wer einen Betrieb führt, beherrscht sein Handwerk
@@ -755,6 +755,7 @@ public sealed partial class Stadtwirtschaft
     internal void Jahresabrechnung(int neuesJahr, Spielzeit zeit)
     {
         Jahreszeiten.Jahreswechsel(); // neue Jahreszeit: Fahrzeiten neu (Schlamm), bevor jemand mit ihnen rechnet
+        LohnjahrOffenSetzen(true); // bis zur Abrechnung zählen Löhne noch ins alte Jahr
         StundeVorbei(zeit);
         if (Gauner.VersuchUm(Spielzeit.MinutenProTag) is { } versuch) // Gaunerei je Nachtstunde: der Versuch um 23 Uhr
             Nachtversuch(zeit, versuch);
@@ -765,6 +766,7 @@ public sealed partial class Stadtwirtschaft
         Rat.EinkommenZahlen();
         Familien.UnterhaltZahlen();
         Wohnen.UnterhaltZahlen(); // Unterhalt der Wohnhäuser, mit den Haushaltskosten
+        LohnjahrOffenSetzen(false); // auch die Hauswächter sind bezahlt
         Glaube.AbgabenZahlen(); // Glaubenszins der Andersgläubigen – noch ins alte Jahr
         Bank.Jahresende(); // Ausfälle, Zins und Rate der Kredite – noch in die alte Jahresrechnung
         Schiffahrt.Jahresende(); // Unterhalt der Schiffe – noch ins alte Jahr
@@ -784,6 +786,19 @@ public sealed partial class Stadtwirtschaft
         Domamt.Jahresende();        // Gunst für den Domprediger vor der Ratssitzung, neues Kirchenbuch des Doms
         Rat.Sitzung(_zufall, neuesJahr - 1);
         JahresabrechnungAbschliessen(neuesJahr);
+    }
+
+    /// <summary>
+    /// Sind die Löhne des alten Jahres noch offen (<see cref="Betrieb.LohnjahrOffen"/>)? Nur mitten in <see cref="Jahresabrechnung"/> wahr:
+    /// Die Uhr steht schon auf dem neuen Jahr, die letzte Stunde des alten läuft noch. Darum nicht im Spielstand.
+    /// </summary>
+    private bool _lohnjahrOffen;
+
+    private void LohnjahrOffenSetzen(bool offen)
+    {
+        _lohnjahrOffen = offen;
+        foreach (var betrieb in _betriebe)
+            betrieb.LohnjahrOffen = offen;
     }
 
     /// <summary>Der Rest der Jahresabrechnung nach der Ratssitzung.</summary>
@@ -1266,7 +1281,7 @@ public sealed partial class Stadtwirtschaft
         if (befehl.Anzahl > vorher && (Personal.EinstellenVerboten(betrieb, befehl.Arbeitskraft)
                                        ?? Personal.HandgeldFehlt(betrieb, befehl.Arbeitskraft, befehl.Anzahl - vorher)) is { } nurAnfaenger)
             return Befehlsergebnis.Abgelehnt(nurAnfaenger); // entlassen geht immer
-        var lohn = LohnBisHeute(betrieb, befehl.Arbeitskraft, vorher - Math.Max(0, befehl.Anzahl)); // vor dem Entlassen gerechnet
+        var lohn = betrieb.LohnBisHeute(betrieb.ZuletztEingestellte(befehl.Arbeitskraft, vorher - Math.Max(0, befehl.Anzahl))); // vor dem Entlassen gerechnet
         betrieb.Einstellen(befehl.Arbeitskraft, befehl.Anzahl, Statut); // prüft Statut, Plätze und Namen
         if (lohn > 0) betrieb.PersonalBuchen(lohn);
         var diff = befehl.Anzahl - vorher;

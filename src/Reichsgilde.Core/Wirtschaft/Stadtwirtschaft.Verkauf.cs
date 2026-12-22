@@ -256,22 +256,15 @@ public sealed partial class Stadtwirtschaft
         Markt.Staende.Any(s => s.Ware == ware) ? Markt[ware].Preis : Daten.Waren.GetValueOrDefault(ware)?.Grundpreis ?? 0;
 
     /// <summary>
-    /// Löhne (mit Wächter) und Unterhalt bzw. Pacht, anteilig bis heute. Sonst würden sie erst am Jahresende fällig –
-    /// und wer kurz davor verkauft, hätte das ganze Jahr umsonst arbeiten lassen.
+    /// Löhne (mit Wächter, jeder ab seiner Einstellung) und Unterhalt bzw. Pacht (ab Jahresbeginn) bis heute. Sonst würden sie erst am
+    /// Jahresende fällig – und wer kurz davor verkauft, hätte das ganze Jahr umsonst arbeiten lassen.
     /// </summary>
     private (double Loehne, double Fixkosten) Abrechnung(Betrieb betrieb)
     {
         var anteil = Uhr.TagesFortschritt;
-        var loehne = betrieb.Belegung.Sum(b => betrieb.Abrechnungslohn(b.Key, b.Value)) + (betrieb.Waechter && Daten.Gauner is { } g ? g.WaechterKosten : 0);
-        return (loehne * anteil, betrieb.Unterhalt * anteil);
+        var waechter = betrieb.Waechter && Daten.Gauner is { } g ? g.WaechterKosten : 0;
+        return (betrieb.LohnBisHeute(betrieb.Arbeiter) + waechter * anteil, betrieb.Unterhalt * anteil);
     }
-
-    /// <summary>
-    /// Lohn, der beim Entlassen so vieler Arbeitskräfte dieser Art fällig wird: anteilig bis heute, wie beim Betriebsverkauf
-    /// (<see cref="Abrechnung"/>; Nutzer 22.12.2026). Vor dem Entlassen fragen, danach buchen.
-    /// </summary>
-    internal double LohnBisHeute(Betrieb betrieb, string arbeitskraft, int anzahl) =>
-        anzahl <= 0 ? 0 : betrieb.Abrechnungslohn(arbeitskraft, anzahl) * Uhr.TagesFortschritt;
 
     /// <summary>Lohn, der beim Entlassen eines Wächters (Betrieb oder Wohnhaus) fällig wird: anteilig bis heute.</summary>
     internal double WaechterlohnBisHeute => (Daten.Gauner?.WaechterKosten ?? 0) * Uhr.TagesFortschritt;

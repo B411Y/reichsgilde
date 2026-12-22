@@ -354,7 +354,7 @@ public sealed class Werkstattwesen
     internal Befehlsergebnis Entlassen(Betrieb b, ArbeiterEntlassen befehl)
     {
         if (b.ArbeiterNr(befehl.Arbeiter) is not { } a) return Befehlsergebnis.Abgelehnt($"In {b.Name} gibt es keinen Arbeiter Nr. {befehl.Arbeiter}.");
-        var lohn = _w.LohnBisHeute(b, a.Arbeitskraft, 1); // vor dem Entlassen gerechnet
+        var lohn = b.LohnBisHeute(new[] { a });
         b.Entlassen(a);
         if (lohn > 0) b.PersonalBuchen(lohn);
         return Befehlsergebnis.Ok($"{b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} entlassen{_w.LohnText(lohn)}.");

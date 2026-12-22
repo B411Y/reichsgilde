@@ -1399,6 +1399,10 @@ public sealed record ArbeiterStand
     public double Laune { get; init; } = 50;
     public long? AusfallBis { get; init; }
     public long EingestelltUm { get; init; }
+
+    /// <summary>In diesem Jahr eingestellt: Spielminute, ab der sein Lohn zählt (fehlt sonst und in Spielständen bis 22.12.2026 = ab Jahresbeginn).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? LohnAb { get; init; }
     public long? PraemieBis { get; init; }
     public int UnzufriedenStunden { get; init; }
 

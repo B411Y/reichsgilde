@@ -484,8 +484,52 @@ public sealed class Betrieb
     /// </summary>
     internal double MittlererLohnFaktor => _lohnMinuten > 0 ? _lohnFaktorSumme / _lohnMinuten : LohnFaktor;
 
-    /// <summary>Jahreslohn so vieler Arbeitskräfte dieser Art, wie ihn die Abrechnung zahlt (<see cref="MittlererLohnFaktor"/>).</summary>
-    internal double Abrechnungslohn(string arbeitskraft, int anzahl) => anzahl * _daten.Lohn(arbeitskraft, Art) * MittlererLohnFaktor;
+    /// <summary>
+    /// Zum Jahreswechsel steht die Uhr schon auf dem neuen Jahr, während noch die letzte Stunde des alten läuft (Kündigungen, KI): Solange das
+    /// gilt, sind die Löhne des alten Jahres offen. Die Stadtwirtschaft setzt es, <see cref="Jahresabrechnung"/> löscht es; nie im Spielstand.
+    /// </summary>
+    internal bool LohnjahrOffen { get; set; }
+
+    /// <summary>Die erste Minute des Jahres, dessen Löhne noch offen sind.</summary>
+    private long LohnjahrBeginn
+    {
+        get
+        {
+            var jetzt = _jetzt();
+            return jetzt - jetzt % Zeit.Spielzeit.MinutenProTag - (LohnjahrOffen ? Zeit.Spielzeit.MinutenProTag : 0);
+        }
+    }
+
+    /// <summary>Lohnbeginn für jemanden, der jetzt anfängt: diese Minute, zum Jahresbeginn null (das ganze Jahr).</summary>
+    private long? LohnAbJetzt => _jetzt() is var jetzt && jetzt > LohnjahrBeginn ? jetzt : null;
+
+    /// <summary>Anteil des Jahreslohns von der Einstellung (<paramref name="ab"/>; null: Jahresbeginn) bis jetzt.</summary>
+    private double LohnanteilBisHeute(long? ab) =>
+        (_jetzt() - Math.Max(ab ?? long.MinValue, LohnjahrBeginn)) / (double)Zeit.Spielzeit.MinutenProTag;
+
+    /// <summary>Anteil des Jahreslohns von der Einstellung (<paramref name="ab"/>; null: Jahresbeginn) bis zum Jahresende (1 = das ganze Jahr).</summary>
+    private double LohnanteilImJahr(long? ab) =>
+        (LohnjahrBeginn + Zeit.Spielzeit.MinutenProTag - Math.Max(ab ?? long.MinValue, LohnjahrBeginn)) / (double)Zeit.Spielzeit.MinutenProTag;
+
+    /// <summary>
+    /// Lohn, der beim Entlassen dieser Arbeiter fällig wird: von der Einstellung, frühestens vom Jahresbeginn, bis jetzt – mit der Lohnstufe im
+    /// Mittel wie am Jahresende (<see cref="MittlererLohnFaktor"/>).
+    /// </summary>
+    internal double LohnBisHeute(IEnumerable<Arbeiter> arbeiter) =>
+        arbeiter.Sum(a => _daten.Lohn(a.Arbeitskraft, Art) * LohnanteilBisHeute(a.LohnAb)) * MittlererLohnFaktor;
+
+    /// <summary>Die so vielen zuletzt eingestellten Arbeiter dieser Art – sie gehen, wenn <see cref="Einstellen"/> die Zahl senkt.</summary>
+    internal IEnumerable<Arbeiter> ZuletztEingestellte(string arbeitskraft, int anzahl) =>
+        _arbeiter.Where(a => a.Arbeitskraft == arbeitskraft).TakeLast(Math.Max(0, anzahl));
+
+    /// <summary>Jahreslöhne der Arbeiter dieser Art, jeder ab seiner Einstellung bis zum Jahresende (1 = ein ganzes Jahr eines Arbeiters).</summary>
+    private double Lohnjahre(string arbeitskraft) => _arbeiter.Where(a => a.Arbeitskraft == arbeitskraft).Sum(a => LohnanteilImJahr(a.LohnAb));
+
+    /// <summary>
+    /// Was der Jahresabschluss an Löhnen verlangt: jeder ab seiner Einstellung, bei der jetzigen Belegung und Lohnstufe (ohne Wächter). Den
+    /// Betrag für ein ganzes Jahr nennt <see cref="Lohnkosten"/>.
+    /// </summary>
+    public double OffeneLohnkosten => _belegung.Sum(b => Lohnjahre(b.Key) * _daten.Lohn(b.Key, Art)) * LohnFaktor;
 
     /// <summary>Löhne für ein ganzes Jahr bei der jetzigen Belegung und Lohnstufe (ohne Wächter; mit der Länge der Schicht).</summary>
     public double Lohnkosten => _belegung.Sum(b => b.Value * _daten.Lohn(b.Key, Art)) * LohnFaktor;
@@ -662,7 +706,7 @@ public sealed class Betrieb
         var jetzt = _belegung.GetValueOrDefault(arbeitskraft);
         for (var i = jetzt; i < anzahl; i++)
         {
-            var neu = new Arbeiter(_naechsteNummer++, arbeitskraft, _jetzt(), NeutraleLaune);
+            var neu = new Arbeiter(_naechsteNummer++, arbeitskraft, _jetzt(), NeutraleLaune) { LohnAb = LohnAbJetzt };
             _arbeiter.Add(neu);
             _steckbrief?.Invoke(this, neu);
         }
@@ -1096,7 +1140,7 @@ public sealed class Betrieb
 
     // ── Jahresende ──────────────────────────────────────────────────────────
 
-    /// <summary>Löhne, Unterhalt bzw. Pacht und zufällige Ausbrüche oder Aufstände.</summary>
+    /// <summary>Löhne (jeder ab seiner Einstellung), Unterhalt bzw. Pacht und zufällige Ausbrüche oder Aufstände.</summary>
     internal void Jahresabrechnung(Zufallsquelle zufall, Action<string> melden)
     {
         // Lohnstufe: im Mittel über die Arbeitsminuten des Jahres (ohne Arbeitszeit: die jetzige).
@@ -1106,7 +1150,7 @@ public sealed class Betrieb
         foreach (var (name, anzahl) in _belegung)
         {
             var kraft = _daten.Arbeitskraefte[name];
-            PersonalBuchen(anzahl * _daten.Lohn(name, Art) * lohnFaktor); // je Stunde gleich: die längere Schicht im Wirtshaus kostet mehr
+            PersonalBuchen(Lohnjahre(name) * _daten.Lohn(name, Art) * lohnFaktor); // je Stunde gleich: die längere Schicht im Wirtshaus kostet mehr
 
             // Jede unfreie Arbeitskraft hat ihr eigenes Risiko.
             for (var i = 0; i < anzahl; i++)
@@ -1124,6 +1168,10 @@ public sealed class Betrieb
         FixkostenBuchen(Unterhalt);
         if (Waechter && _daten.Gauner is { } gauner)
             PersonalBuchen(gauner.WaechterKosten);
+
+        // Das alte Jahr ist bezahlt: Ab jetzt zählt der Lohn aller vom Beginn des neuen.
+        foreach (var a in _arbeiter) a.LohnAb = null;
+        LohnjahrOffen = false;
 
         StillstandMinutenVorjahr = StillstandMinuten;
         StillstandMinuten = 0;
