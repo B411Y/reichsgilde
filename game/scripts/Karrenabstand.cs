@@ -26,14 +26,6 @@ internal static class Karrenabstand
         _ => (2.93f, 0.88f),
     };
 
-    /// <summary>Reihenabstand zweier Gespanne (Meter), gültig in beiden Fahrtrichtungen: max(vorn + hinten des anderen) + Luft.</summary>
-    internal static float KarrenReihenabstand(string typA, string typB)
-    {
-        var (va, ha) = KarrenGespann(typA);
-        var (vb, hb) = KarrenGespann(typB);
-        return Math.Max(va + hb, vb + ha) + KarrenLuft;
-    }
-
     /// <summary>
     /// Folgeregel unterwegs: Wohin darf der Karren (Karrenart <paramref name="typ"/>) höchstens fahren, ohne einem Karren desselben Betriebs
     /// in gleicher Richtung auf demselben Weg näher zu kommen als Gespannlänge vorn + hinten des Vordermanns + Luft? Gibt die Stelle (Meter) zurück, die er

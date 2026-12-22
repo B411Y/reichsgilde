@@ -19,13 +19,12 @@ static class KarrenblendeTests
             Pruefe.Wahr(bilder is >= 59 and <= 61, $"Ausblenden {bilder} Bilder");
             Pruefe.Gleich(1f, Karrenblende.Schritt(0, true, 1f / 60, true), "sofort");
         });
-        yield return ("Karrenblende: am Hof und am Halt verborgen, unterwegs zu sehen; der Halt der Reihe endet mit dem Kopf am Ende des Weges", () =>
+        yield return ("Karrenblende: am Hof und am Halt verborgen, unterwegs zu sehen; jeder Wagen hält mit dem Kopf am Ende des Weges (KW-16)", () =>
         {
             var typen = new[] { "Pferdekarren", "Großer Pferdekarren" };
             var gerade = new System.Numerics.Vector2[] { new(0, 0), new(100, 0) };
-            var vorn = Karrenblende.Halte(gerade, 100, typen)[1];
-            Pruefe.Gleich(100 - Karrenblende.HofHeim("Großer Pferdekarren"), vorn, "vorderster Halt");
-            Pruefe.Gleich(vorn - Karrenabstand.KarrenReihenabstand("Pferdekarren", "Großer Pferdekarren"), Karrenblende.Halte(gerade, 100, typen)[0], "zweiter Halt");
+            var halte = Karrenblende.Halte(100, typen);
+            for (var i = 0; i < typen.Length; i++) Pruefe.Gleich(100 - Karrenblende.HofHeim(typen[i]), halte[i], $"Halt {typen[i]}");
             var hin = Karrenblende.Bereich(gerade, 100, "Pferdekarren", true, 80, 3.94f);
             Pruefe.Wahr(!Karrenblende.Soll(0, hin) && !Karrenblende.Soll(hin.Von, hin) && Karrenblende.Soll(hin.Von + 0.1f, hin) && !Karrenblende.Soll(80, hin), "Hinfahrt");
             var heim = Karrenblende.Bereich(gerade, 100, "Pferdekarren", false, 80, 3.94f);
@@ -41,7 +40,7 @@ static class KarrenblendeTests
         const float laenge = 120, dt = 1f / 60, v = 0.8f;
         var typen = Enumerable.Repeat("Pferdekarren", n).ToArray();
         var weg = new System.Numerics.Vector2[] { new(0, 0), new(laenge, 0) };
-        var halte = Karrenblende.Halte(weg, laenge, typen);
+        var halte = Karrenblende.Halte(laenge, typen);
         var meter = new float[n];
         var deck = new float[n];
         foreach (var hin in new[] { true, false })
@@ -59,18 +58,21 @@ static class KarrenblendeTests
                     var warten = false;
                     for (int j = 0; j < n; j++)
                     {
-                        if (j == i || !hin && meter[j] <= Karrenblende.HofHeim(typen[j]) + 0.02f && deck[j] <= 0 || !Karrenblende.Vorne(i, meter[i], j, meter[j], hin)) continue;
+                        if (j == i || Karrenblende.Angekommen(typen[j], meter[j], halte[j], deck[j], hin) || !Karrenblende.Vorne(i, meter[i], j, meter[j], hin)) continue;
                         vorleute.Add(new(typen[j], meter[j]));
                         if (!hin && deck[j] < 1) warten = true;
                     }
-                    var stelle = Math.Clamp(Karrenblende.Folgen(weg, laenge, Math.Min(wunsch, halte[i]), hin, typen[i], 3.94f, 0, vorleute), 0, laenge);
+                    var stelle = Math.Clamp(Karrenblende.Folgen(weg, laenge, Math.Min(wunsch, halte[i]), hin, typen[i], 3.94f, 0, vorleute), 0, hin ? laenge : halte[i]);
                     if (!hin && warten && meter[i] >= halte[i] - 0.02f) stelle = halte[i];
-                    meter[i] = deck[i] <= 0 ? stelle : hin ? (stelle > meter[i] ? Math.Min(stelle, meter[i] + dt) : meter[i]) : (stelle < meter[i] ? Math.Max(stelle, meter[i] - dt) : meter[i]);
                     var bereich = Karrenblende.Bereich(weg, laenge, typen[i], hin, halte[i], 3.94f);
+                    meter[i] = deck[i] <= 0 ? Karrenblende.Verborgen(meter[i], stelle, dt, hin, bereich, false) : hin ? (stelle > meter[i] ? Math.Min(stelle, meter[i] + dt) : meter[i]) : (stelle < meter[i] ? Math.Max(stelle, meter[i] - dt) : meter[i]);
                     var vorher = deck[i];
                     deck[i] = Karrenblende.Schritt(deck[i], Karrenblende.Soll(meter[i], bereich), dt, false);
                     if (vorher <= 0 && deck[i] > 0) ein.Add((i, bild, Math.Clamp(meter[i], bereich.Von, bereich.Bis)));
                     if (vorher > 0 && deck[i] <= 0) aus.Add((i, bild));
+                    // KW-16: hin verschwindet keiner vor dem Halt, heim erscheint jeder dort
+                    if (hin && deck[i] < vorher) Pruefe.Wahr(meter[i] >= halte[i] - 0.02f, $"Hinfahrt: Wagen {i} blendet schon bei {meter[i]:F2} m aus, Halt {halte[i]:F2} m");
+                    if (!hin && vorher <= 0 && deck[i] > 0) Pruefe.Wahr(meter[i] >= halte[i] - 0.2f, $"Heimfahrt: Wagen {i} erscheint erst bei {meter[i]:F2} m, Halt {halte[i]:F2} m");
                 }
                 // nie zwei zu sehen, deren Drehpunkte näher als eine Gespannlänge beieinander sind
                 for (int i = 0; i < n; i++)

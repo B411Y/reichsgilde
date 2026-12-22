@@ -9,8 +9,8 @@ namespace Reichsgilde;
 /// (<c>Stadtansicht.Karren.cs</c>); der Kern merkt davon nichts.
 /// <para>
 /// „Meter“ ist die Stelle des vorderen Drehpunkts (Achse bzw. Reibnagel des Drehschemels) auf dem Weg, vom Hof aus gezählt. Am Hof beginnt die Hinfahrt mit dem
-/// Heck am Anker des Hauses (<see cref="HofHin"/>), die Heimfahrt endet mit dem Kopf des Zugtiers dort (<see cref="HofHeim"/>); am Markt hält die Reihe so,
-/// dass der Kopf des vordersten Gespanns am Ende des Weges steht (<see cref="Halt"/>).
+/// Heck am Anker des Hauses (<see cref="HofHin"/>), die Heimfahrt endet mit dem Kopf des Zugtiers dort (<see cref="HofHeim"/>); am Markt hält
+/// jeder Wagen so, dass der Kopf seines Gespanns am Ende des Weges steht (<see cref="Halte"/>).
 /// </para>
 /// </summary>
 internal static class Karrenblende
@@ -33,19 +33,15 @@ internal static class Karrenblende
     internal static float HofHeim(string typ) => Karrenabstand.KarrenGespann(typ).Vorn - Radstand(typ);
 
     /// <summary>
-    /// Die Halte der Reihe am Ende des Weges (Markt oder Hafen), je Wagen: der letzte vorn, mit dem Kopf am Ende des Weges, die übrigen je einen Reihenabstand
-    /// (<see cref="Karrenabstand.KarrenReihenabstand"/>) dahinter, auch in der Luftlinie (in einer Kurve weiter zurück). Nie vor dem Hof.
+    /// Die Halte am Ende des Weges (Markt oder Hafen), je Wagen: jeder mit dem Kopf am Ende des Weges (KW-16, Nutzer 22.12.2026: „die sollen nicht schon vorher
+    /// verschwinden, die sollen bis zum Haus fahren und dort dann verschwinden“). Sie kommen nacheinander dran: Der nächste rückt vor, sobald der Vordermann
+    /// ausgeblendet ist (<see cref="Angekommen"/>). Nie vor dem Hof.
     /// </summary>
-    internal static float[] Halte(Vector2[] weg, float laenge, IReadOnlyList<string> typen)
-    {
-        var halte = new float[typen.Count];
-        if (typen.Count == 0) return halte;
-        halte[^1] = Math.Max(0f, laenge - HofHeim(typen[^1]));
-        for (var i = typen.Count - 2; i >= 0; i--)
-            halte[i] = Math.Max(0f, Zurueck(weg, laenge, halte[i + 1], halte[i + 1] - Karrenabstand.KarrenReihenabstand(typen[i], typen[i + 1]), true,
-                Karrenabstand.KarrenReihenabstand(typen[i], typen[i + 1])));
-        return halte;
-    }
+    internal static float[] Halte(float laenge, IReadOnlyList<string> typen) => typen.Select(t => Math.Max(0f, laenge - HofHeim(t))).ToArray();
+
+    /// <summary>Ist der Wagen am Ziel seiner Fahrt und ausgeblendet? Dann hält er in der Folgeregel keinen mehr auf (hin am Halt, heim am Hof).</summary>
+    internal static bool Angekommen(string typ, float meter, float halt, float deckkraft, bool zumMarkt) =>
+        deckkraft <= 0f && (zumMarkt ? meter >= halt - 0.02f : meter <= HofHeim(typ) + 0.02f);
 
     /// <summary>Ein Wagen vor dem folgenden: Art, Stelle auf dem Weg und, wenn er zu sehen ist, seine Mittellinie (Heck, vorderer Drehpunkt, Kopf des Zugtiers).</summary>
     internal readonly record struct Vordermann(string Typ, float Meter, Vector2[]? Linie = null);
@@ -115,16 +111,6 @@ internal static class Karrenblende
         return Vector2.Distance(p, a + d * t);
     }
 
-    // Von stelle aus (hinter vordermann in Fahrtrichtung) so weit zurück, bis die Luftlinie zum Vordermann mindestens luecke ist (höchstens 3 Lücken, in 0,1-m-Schritten)
-    static float Zurueck(Vector2[] weg, float laenge, float vordermann, float stelle, bool zumMarkt, float luecke)
-    {
-        if (weg.Length < 2) return stelle;
-        var p = Verlaengert(weg, vordermann, laenge);
-        var richtung = zumMarkt ? -1f : 1f;
-        for (var n = 0; n < 30 * luecke && Vector2.Distance(Verlaengert(weg, stelle, laenge), p) < luecke - 0.001f; n++) stelle += richtung * 0.1f;
-        return stelle;
-    }
-
     /// <summary>
     /// Der gezeigte Bereich (Meter) einer Fahrt: vom Hof bis zum Halt. Liegt am Hof eine enge Ecke (die Gasse knickt gleich hinter dem Anker ab), beginnt bzw. endet die
     /// Fahrt im Bild erst hinter ihr, wo der Weg auf einer Gespannlänge gerade ist: Dort schwenkte das Gespann sonst aus dem Stand, und die Deichsel zöge die Achse quer.
@@ -183,6 +169,19 @@ internal static class Karrenblende
         zumMarkt ? Math.Max(vorher, Math.Min(ziel, vorher + schritt)) : Math.Min(vorher, Math.Max(ziel, vorher - schritt));
 
     /// <summary>
+    /// Wohin rückt ein ausgeblendeter Wagen in diesem Bild? Beginnt er eine Fahrt (er steht noch vor seinem gezeigten Stück, <paramref name="neueFahrt"/> oder der Kern
+    /// ist schon wieder von vorn losgefahren), dann nur an dessen Anfang, auch wenn der Kern schon weit voraus ist: Er wartete auf die anderen Wagen und blendet
+    /// am Halt bzw. am Hof ein, nie mitten auf der Straße (KW-16). Sonst gleich dorthin.
+    /// </summary>
+    internal static float Verborgen(float vorher, float stelle, float schritt, bool zumMarkt, (float Von, float Bis) bereich, bool neueFahrt)
+    {
+        var los = Math.Max(schritt, 2 * Rand);
+        return zumMarkt
+            ? neueFahrt || vorher <= bereich.Von || stelle < vorher - 0.5f ? Math.Min(stelle, bereich.Von + los) : stelle
+            : neueFahrt || vorher >= bereich.Bis || stelle > vorher + 0.5f ? Math.Max(stelle, bereich.Bis - los) : stelle;
+    }
+
+    /// <summary>
     /// Zeigt das Bild noch eine Fahrt, die der Kern schon beendet hat (der Wagen ist zu sehen, der Kern hat ihn am Ziel oder schon auf der Gegenfahrt)?
     /// Dann bleibt die Ladung des Wagens, wie sie ist, bis er ausgeblendet ist; sonst verschwänden Kisten und Plane mitten im Bild.
     /// </summary>
@@ -208,15 +207,16 @@ internal static class Karrenblende
     internal static bool ImZug(bool aufWeg, bool losgefahren) => aufWeg || losgefahren;
 
     /// <summary>
-    /// Wartet Wagen <paramref name="ich"/> am Halt mit der Heimfahrt auf Wagen <paramref name="er"/>? Ja, wenn der vor ihm heimfährt (kleinere Nummer) und der Kern ihn
-    /// schon heimgeschickt hat (<paramref name="kernHeim"/>), sein Bild aber noch die Hinfahrt zu Ende zeigt (<paramref name="bildHin"/>: er kommt an oder blendet aus).
-    /// Sonst blendete dieser zuerst ein (1, 0, 2) und stünde dann, bis der andere vor ihm eingeblendet und losgefahren ist.
+    /// Wartet Wagen <paramref name="ich"/> am Halt mit der Heimfahrt auf Wagen <paramref name="er"/>? Ja, wenn der Kern ihn schon heimgeschickt hat
+    /// (<paramref name="kernHeim"/>), sein Bild aber noch die Hinfahrt zu Ende zeigt (<paramref name="bildHin"/>: er kommt an oder blendet aus).
+    /// Alle halten an derselben Stelle (KW-16): Sonst führe dieser dem Ankommenden auf der Straße entgegen, und die Reihenfolge heim stimmte nicht.
     /// </summary>
-    internal static bool WartetAufAnkunft(int ich, int er, bool bildHin, bool kernHeim) => er < ich && bildHin && kernHeim;
+    internal static bool WartetAufAnkunft(int ich, int er, bool bildHin, bool kernHeim) => er != ich && bildHin && kernHeim;
 
     /// <summary>
     /// Fährt Wagen <paramref name="er"/> (bei <paramref name="seinMeter"/>) vor Wagen <paramref name="ich"/>? Hin der weiter vorn, zurück der näher am Hof. Bei
-    /// gleicher Stelle (beide noch am Start) zählt die Nummer: hin fährt die höchste zuerst (sie hält vorn), zurück die niedrigste (sie steht am weitesten hinten).
+    /// gleicher Stelle (beide noch am Start) zählt die Nummer: hin fährt die höchste zuerst, zurück die niedrigste. Zurück zählt der Weg ab dem eigenen Halt
+    /// (Meter minus Halt), denn die Halte verschiedener Karrenarten liegen um die Gespannlänge auseinander.
     /// So blenden sie am selben Startpunkt nacheinander ein, nie zwei übereinander.
     /// </summary>
     internal static bool Vorne(int ich, float meinMeter, int er, float seinMeter, bool zumMarkt)

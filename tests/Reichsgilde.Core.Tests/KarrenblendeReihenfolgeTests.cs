@@ -41,6 +41,17 @@ public static class KarrenblendeReihenfolgeTests
             Pruefe.Wahr(!Karrenblende.KernWeiter(1f, false, false, true), "gleiche Heimfahrt");
             Pruefe.Wahr(!Karrenblende.KernWeiter(0f, true, false, false), "ausgeblendet gilt der Kern");
         });
+        yield return ("Karrenblende: ein wartender Wagen beginnt seine Fahrt im Bild am Halt bzw. am Hof, auch wenn der Kern weit voraus ist (KW-16)", () =>
+        {
+            var bereich = (Von: 5f, Bis: 70f);
+            Pruefe.Wahr(Karrenblende.Verborgen(70f, 30f, 0.02f, false, bereich, false) is > 69.9f and < 70f, "heim am Halt");
+            Pruefe.Wahr(Karrenblende.Soll(Karrenblende.Verborgen(70f, 30f, 0.001f, false, bereich, false), bereich), "auch bei sehr kleinen Schritten zu sehen");
+            Pruefe.Wahr(Karrenblende.Verborgen(68f, 30f, 0.02f, false, bereich, true) is > 69.9f and < 70f, "heim nach dem Richtungswechsel");
+            Pruefe.Wahr(Karrenblende.Verborgen(0f, 40f, 0.02f, true, bereich, false) is > 5f and < 5.1f, "hin am Hof");
+            Pruefe.Wahr(Karrenblende.Verborgen(5f, 60f, 0.02f, false, bereich, false) is > 69.9f and < 70f, "heim schon wieder, während er am Hof ausblendete");
+            Pruefe.Gleich(2f, Karrenblende.Verborgen(0f, 2f, 0.02f, true, bereich, false), "vor dem Stück folgt er dem Kern");
+            Pruefe.Gleich(70f, Karrenblende.Verborgen(70f, 70f, 0.02f, false, bereich, false), "wartet er, bleibt er am Halt");
+        });
         yield return ("Karrenblende: ein Wagen im Bild springt nie, auch wenn der Kern weit voraus ist, und setzt nie zurück (KW-14)", () =>
         {
             Pruefe.Gleich(21f, Karrenblende.Vorwaerts(21.5f, 0f, 0.5f, false), "heim, Kern schon am Hof (vorher ab 12 m Abstand gesprungen)");
@@ -78,7 +89,7 @@ public static class KarrenblendeReihenfolgeTests
         const float laenge = 76.3f, dt = 1f / 60, v = 1.3f;
         var typen = Enumerable.Repeat("Großer Pferdekarren", n).ToArray();
         var weg = new System.Numerics.Vector2[] { new(0, 0), new(laenge, 0) };
-        var halte = Karrenblende.Halte(weg, laenge, typen);
+        var halte = Karrenblende.Halte(laenge, typen);
         var meter = (float[])halte.Clone();
         var deck = new[] { 0.7f, 0.15f, 0f };
         var hin = new[] { true, true, true };
@@ -105,7 +116,7 @@ public static class KarrenblendeReihenfolgeTests
                     vorleute.Add(new(typen[j], meter[j]));
                     if (deck[j] < 1f && Karrenblende.Blendet(deck[j], meter[j], Karrenblende.Bereich(weg, laenge, typen[j], false, halte[j], 3.94f))) wartet = true;
                 }
-                var stelle = Math.Clamp(Karrenblende.Folgen(weg, laenge, Math.Min(wunsch, halte[i]), false, typen[i], 3.94f, 0, vorleute), 0, laenge);
+                var stelle = Math.Clamp(Karrenblende.Folgen(weg, laenge, Math.Min(wunsch, halte[i]), false, typen[i], 3.94f, 0, vorleute), 0, halte[i]);
                 if (wartet && meter[i] >= halte[i] - 0.02f) stelle = halte[i];
                 meter[i] = deck[i] <= 0 ? stelle : stelle < meter[i] ? Math.Max(stelle, meter[i] - v * dt) : meter[i];
                 var vorher = deck[i];
@@ -123,7 +134,7 @@ public static class KarrenblendeReihenfolgeTests
         const float laenge = 120, dt = 1f / 60, v = 0.8f;
         var typen = Enumerable.Repeat("Pferdekarren", n).ToArray();
         var weg = new System.Numerics.Vector2[] { new(0, 0), new(laenge, 0) };
-        var halte = Karrenblende.Halte(weg, laenge, typen);
+        var halte = Karrenblende.Halte(laenge, typen);
         var meter = new float[n];
         var deck = new float[n];
         var aufWeg = new bool[n]; // wie KarrenAnsicht.AufWeg: gesetzt, wenn der Wagen in diesem Bild gerechnet ist

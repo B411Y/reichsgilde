@@ -166,7 +166,7 @@ static class KarrenFahrtTests
         public readonly KarrenDriftTests.Querdrift Drift = new();
         public float Markise = float.MaxValue, Moebel = float.MaxValue, Stand = float.MaxValue, Nachbar = float.MaxValue;
         public int Einblenden, Ausblenden, Fahrten, Verborgen, VerborgenLang, OhnePlatz;
-        public string VerborgenWo = "";
+        public string VerborgenWo = "", LangWo = "";
         public string TierWo = "";
         public double TierQuer; // größter Winkel (Grad) zwischen Weg und Blick des Tiers (KursAnDeichsel)
     }
@@ -181,7 +181,7 @@ static class KarrenFahrtTests
         var laenge = weg.Zip(weg.Skip(1), Vector2.Distance).Sum();
         var typen = Enumerable.Repeat(typ, anzahl).ToArray();
         var laeufe = typen.Select(Lauf).ToArray();
-        var halte = Karrenblende.Halte(weg, laenge, typen);
+        var halte = Karrenblende.Halte(laenge, typen);
         var meter = new float[anzahl];
         var deck = new float[anzahl];
         const float dt = 1f / 60;
@@ -201,7 +201,7 @@ static class KarrenFahrtTests
                     var heimWartet = false;
                     for (int j = 0; j < anzahl; j++)
                     {
-                        if (j == i || !hin && meter[j] <= Karrenblende.HofHeim(typen[j]) + 0.02f && deck[j] <= 0 || !Karrenblende.Vorne(i, meter[i], j, meter[j], hin)) continue;
+                        if (j == i || Karrenblende.Angekommen(typen[j], meter[j], halte[j], deck[j], hin) || !Karrenblende.Vorne(i, meter[i], j, meter[j], hin)) continue;
                         var lj = laeufe[j];
                         vorleute.Add(deck[j] > 0 && gesehen[j]
                             ? new(typen[j], meter[j], Karrenblende.Linie(typ, new((float)lj.HintenX, (float)lj.HintenZ), new((float)lj.WagenX, (float)lj.WagenZ),
@@ -209,11 +209,11 @@ static class KarrenFahrtTests
                             : new(typen[j], meter[j]));
                         if (!hin && deck[j] < 1f && Karrenblende.Blendet(deck[j], meter[j], bereiche[j])) heimWartet = true;
                     }
-                    var stelle = Math.Clamp(Karrenblende.Folgen(weg, laenge, Math.Min(wunsch, halte[i]), hin, typ, (float)laeufe[i].Deichsel, spur, vorleute), 0f, laenge);
+                    var stelle = Math.Clamp(Karrenblende.Folgen(weg, laenge, Math.Min(wunsch, halte[i]), hin, typ, (float)laeufe[i].Deichsel, spur, vorleute), 0f, hin ? laenge : halte[i]);
                     if (!hin && heimWartet && meter[i] >= halte[i] - 0.02f) stelle = halte[i];
                     var vorher = meter[i];
-                    meter[i] = deck[i] <= 0 ? stelle : hin ? (stelle > vorher ? Math.Min(stelle, vorher + dt * Math.Max(v, 1)) : vorher) : (stelle < vorher ? Math.Max(stelle, vorher - dt * Math.Max(v, 1)) : vorher);
                     var bereich = bereiche[i];
+                    meter[i] = deck[i] <= 0 ? Karrenblende.Verborgen(vorher, stelle, dt * Math.Max(v, 1), hin, bereich, false) : hin ? (stelle > vorher ? Math.Min(stelle, vorher + dt * Math.Max(v, 1)) : vorher) : (stelle < vorher ? Math.Max(stelle, vorher - dt * Math.Max(v, 1)) : vorher);
                     var soll = Karrenblende.Soll(meter[i], bereich);
                     var warVerborgen = deck[i] <= 0;
                     var vorherDeck = deck[i];
@@ -275,7 +275,7 @@ static class KarrenFahrtTests
                 if (!gesehen[i])
                 {
                     if (halte[i] - (hin ? Karrenblende.HofHin(typ) : Karrenblende.HofHeim(typ)) < 2f) mess.OhnePlatz++;
-                    else if (halte[i] - (hin ? Karrenblende.HofHin(typ) : Karrenblende.HofHeim(typ)) >= 10f) { mess.VerborgenLang++; mess.VerborgenWo = $"{ort} {typ} x{anzahl} Wagen {i} {(hin ? "hin" : "zurück")}, Halt {halte[i]:F1}/{laenge:F1} m"; }
+                    else if (halte[i] - (hin ? Karrenblende.HofHin(typ) : Karrenblende.HofHeim(typ)) >= 10f) { mess.VerborgenLang++; mess.LangWo = $"{ort} {typ} x{anzahl} Wagen {i} {(hin ? "hin" : "zurück")}, Halt {halte[i]:F1}/{laenge:F1} m"; }
                     else { mess.Verborgen++; mess.VerborgenWo = $"{ort} {typ} x{anzahl} Wagen {i} {(hin ? "hin" : "zurück")}, Halt {halte[i]:F1}/{laenge:F1} m"; }
                 }
             for (int i = 0; i < anzahl; i++)
@@ -326,7 +326,7 @@ static class KarrenFahrtTests
                 if (!(mess.Drift.Groesste < 20 && mess.Drift.UeberZweiMm <= 0.02 * mess.Drift.Schritte + 1)) fehler.Add($"Querdrift {kennung} {markt.Name} {typ}: {mess.Drift}");
                 // Das Tier blickt höchstens so weit neben den Weg, wie KursAnDeichsel es in engen Bögen zurückhält (kein Querlaufen im Bild)
                 // Ganz verborgen bleibt eine Fahrt nur auf einem kurzen Stück (unter 10 m zwischen Hof und Halt) ohne gerades Stück am Hof
-                if (mess.VerborgenLang > 0) fehler.Add($"Verborgene Fahrt auf einem Stück ab 10 m {kennung} {markt.Name} {typ}: {mess.VerborgenLang} ({mess.VerborgenWo})");
+                if (mess.VerborgenLang > 0) fehler.Add($"Verborgene Fahrt auf einem Stück ab 10 m {kennung} {markt.Name} {typ}: {mess.VerborgenLang} ({mess.LangWo})");
                 if (mess.TierQuer >= 10) fehler.Add($"Tier quer {kennung} {markt.Name} {typ}: {mess.TierQuer:F1} Grad ({mess.TierWo})");
                 Pruefe.Gleich(mess.Einblenden, mess.Ausblenden, $"{kennung} {markt.Name} {typ}: jeder eingeblendete Wagen blendet wieder aus");
             }

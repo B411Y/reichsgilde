@@ -397,9 +397,10 @@ public partial class Stadtansicht
         var weg = KarrenWeg(ansicht, zumHafen);
         if (KarrenKlangTest) gezeigt.KlangProbeWeg = weg; // nur mit --karrenklangtest=1 (Stadtansicht.KarrenKlang.cs)
         var laenge = WegLaenge(weg);
-        // Mehrere Karren eines Betriebs fahren hintereinander (Folgeregel), am Halt stehen sie in einer Reihe nach Gespannlänge: der letzte vorn, mit dem Kopf am Ende des Weges
+        // Mehrere Karren eines Betriebs fahren hintereinander (Folgeregel) und nacheinander bis an denselben Halt: jeder mit dem Kopf am Ende des Weges (KW-16)
         var typen = ansicht.Betrieb.Karren.Select(k => k.Typ).ToList();
-        var haltM = KarrenHalte(weg, typen, laenge)[nummer];
+        var halte = Karrenblende.Halte(laenge, typen);
+        var haltM = halte[nummer];
         // Der Karren fährt im Tempo seiner Art (Nutzer, 31.10.2026: Hand 1,0, Pferdekarren 0,8, Großer Pferdekarren 1,3 m/s bei Tempo 1) – nie gestreckt: Der Kern
         // rechnet seine Fahrzeit seit Datenversion 65 nach Weglänge mit demselben Tempo und auf demselben Weg. Wer früher da ist, wartet am Markt, bis der Kern
         // verkauft; wer später kommt, kehrt dort gleich um (Karrenzug). Wo keiner hinsieht, gilt der Kern (Abgleichen).
@@ -453,8 +454,8 @@ public partial class Stadtansicht
             var losgefahren = richtung && ansicht.Betrieb.Karren[i].Zustand == KarrenZustand.ZumMarkt;
             if (i == nummer || !_karren.TryGetValue(ansicht.Betrieb.Karren[i], out var a) || !Karrenblende.ImZug(a.AufWeg, losgefahren) || !ReferenceEquals(a.WegRef, weg)
                 || a.ZumMarkt != richtung) continue;
-            if (!richtung && a.Meter <= Karrenblende.HofHeim(typen[i]) + 0.02f && a.Deckkraft <= 0f) continue;
-            if (!Karrenblende.Vorne(nummer, gezeigt.Meter, i, a.Meter, richtung)) continue;
+            if (Karrenblende.Angekommen(typen[i], a.Meter, halte[i], a.Deckkraft, richtung)) continue;
+            if (!Karrenblende.Vorne(nummer, gezeigt.Meter - (richtung ? 0f : haltM), i, a.Meter - (richtung ? 0f : halte[i]), richtung)) continue;
             vorleute.Add(a.Deckkraft > 0f && a.Lauf is { } la
                 ? new(typen[i], a.Meter, Karrenblende.Linie(typen[i], new((float)la.HintenX, (float)la.HintenZ), new((float)la.WagenX, (float)la.WagenZ),
                     new((float)la.VorneX, (float)la.VorneZ), new((float)la.ZugX, (float)la.ZugZ), new((float)la.DeichselX, (float)la.DeichselZ), (float)la.Deichsel))
@@ -465,15 +466,18 @@ public partial class Stadtansicht
         }
         var vorherM = gezeigt.Meter;
         var stelleM = Math.Clamp(Karrenblende.Folgen(KarrenWeg2D(weg), laenge, wunsch, richtung, karren.Typ, gezeigt.Lauf is { } eigen ? (float)eigen.Deichsel : 0f,
-            ansicht.KarrenReihe is null ? KarrenSpur : 0f, vorleute), 0f, laenge);
+            ansicht.KarrenReihe is null ? KarrenSpur : 0f, vorleute), 0f, richtung ? laenge : haltM); // heim warten alle am Halt, nicht dahinter
         var amStart = !richtung && vorherM >= haltM - 0.02f;
         if (heimWartet && amStart && !neu) stelleM = haltM;
         var richtungNeu = gezeigt.ZumMarkt != richtung || !ReferenceEquals(gezeigt.WegRef, weg);
-        // Ausgeblendet oder unbeobachtet: gleich dort. Zu sehen: höchstens im Tempo der Fahrt, auch wenn der Kern weit voraus ist (er wartete auf den Vordermann); ein Wagen
-        // im Bild springt nie. Nur vorwärts: hält die Folgeregel ihn zurück, bleibt er stehen, statt zurückzusetzen.
+        // Unbeobachtet (weder er noch sein Ziel im Bild): gleich dort. Ausgeblendet: beginnt er seine Fahrt, dann an deren Anfang (Karrenblende.Verborgen). Zu sehen:
+        // höchstens im Tempo der Fahrt, auch wenn der Kern weit voraus ist (er wartete auf den Vordermann); ein Wagen im Bild springt nie. Nur vorwärts: hält die Folgeregel ihn zurück, bleibt er stehen, statt zurückzusetzen.
         var schrittM = sim.Takt.IstPausiert ? 0f : (float)delta * Math.Max(gezeigt.Tempo, 1f);
-        gezeigt.Meter = neu || !imBild || gezeigt.Deckkraft <= 0f || richtungNeu ? stelleM : Karrenblende.Vorwaerts(vorherM, stelleM, schrittM, richtung);
         var bereich = KarrenBereich(weg, laenge, karren.Typ, richtung, haltM, gezeigt.Lauf is { } lb ? (float)lb.Deichsel : 0f);
+        var unbeobachtet = !imBild && !KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(stelleM / Math.Max(laenge, 0.01f), 0f, 1f)))));
+        gezeigt.Meter = neu || unbeobachtet ? stelleM
+            : gezeigt.Deckkraft <= 0f ? Karrenblende.Verborgen(vorherM, stelleM, schrittM, richtung, bereich, richtungNeu)
+            : richtungNeu ? stelleM : Karrenblende.Vorwaerts(vorherM, stelleM, schrittM, richtung);
         gezeigt.Bereich = bereich;
         var soll = laenge > 0.01f && weg.Length > 1 && Karrenblende.Soll(gezeigt.Meter, bereich);
         // Wartete er außerhalb des Bildes und steht jetzt mit einem Sprung darin, blendet er ein (Karrenblende.Bildschritt); gemessen an der neuen Stelle
@@ -517,7 +521,6 @@ public partial class Stadtansicht
     }
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vector3[], System.Numerics.Vector2[]> _karrenWege2D = new();
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vector3[], Dictionary<string, float[]>> _karrenHalte = new();
 
     /// <summary>Der gezeigte Bereich einer Fahrt (<see cref="Karrenblende.Bereich"/>), je Weg, Art, Richtung, Halt und Deichsel nur einmal gerechnet (sonst je Wagen und Bild).</summary>
     private (float Von, float Bis) KarrenBereich(Vector3[] weg, float laenge, string typ, bool richtung, float halt, float deichsel)
@@ -529,15 +532,6 @@ public partial class Stadtansicht
     }
 
     private readonly Dictionary<(Vector3[] Weg, string Typ, bool Richtung, float Halt, float Deichsel), (float Von, float Bis)> _karrenBereiche = new();
-
-    /// <summary>Die Halte der Reihe am Ende des Weges (<see cref="Karrenblende.Halte"/>), je Weg und Karrenarten einmal gerechnet.</summary>
-    private float[] KarrenHalte(Vector3[] weg, List<string> typen, float laenge)
-    {
-        var je = _karrenHalte.GetOrCreateValue(weg);
-        var arten = string.Join('|', typen);
-        if (!je.TryGetValue(arten, out var halte)) je[arten] = halte = Karrenblende.Halte(KarrenWeg2D(weg), laenge, typen);
-        return halte;
-    }
 
     /// <summary>Der Weg im Grundriss (X, Z) für <see cref="Karrenblende"/>, je Weg einmal umgerechnet.</summary>
     private System.Numerics.Vector2[] KarrenWeg2D(Vector3[] weg)
