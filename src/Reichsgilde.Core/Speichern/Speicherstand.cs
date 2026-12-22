@@ -761,6 +761,10 @@ public sealed record DiebeStand
     public List<DiebesauftragStand> Auftraege { get; init; } = new();
     public List<DiebesbriefStand> Briefe { get; init; } = new();
 
+    /// <summary>Konto-Nummer → heute Nacht schon erledigte Aufträge (nur zwischen 20 und 23 Uhr; fehlt sonst und in alten Spielständen).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, int>? Erledigt { get; init; }
+
     /// <summary>Konto-Nummer → Beute und Fänge der Taschendiebe.</summary>
     public Dictionary<string, Gauner.Diebesbuch> DiesesJahr { get; init; } = new();
     public Dictionary<string, Gauner.Diebesbuch> Vorjahr { get; init; } = new();

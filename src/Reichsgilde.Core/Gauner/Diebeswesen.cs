@@ -203,6 +203,9 @@ public sealed class Diebeswesen
     private readonly Dictionary<Konto, Diebesbuch> _diesesJahr = new();
     private readonly Dictionary<Konto, Diebesbuch> _vorjahr = new();
 
+    // Wie viele Aufträge die Leute eines Hauses heute Nacht schon erledigt haben (ohne Brände; nach dem letzten Versuch der Nacht wieder leer).
+    private readonly Dictionary<Konto, int> _erledigt = new();
+
     // Nur für die Anwesenheit: welche Aufträge die Leute welches Verstecks in dieser Nacht ausgeführt haben (nicht gespeichert).
     private readonly Dictionary<string, List<Diebesauftrag>> _heuteNacht = new(StringComparer.Ordinal);
     private int _heuteNachtJahr = -1;
@@ -266,10 +269,11 @@ public sealed class Diebeswesen
     public Diebesbrief? BriefAn(Konto opfer, Konto dieb, Diebesbriefart art) =>
         _briefe.FirstOrDefault(b => b.Opfer == opfer && b.Dieb == dieb && b.Art == art);
 
-    /// <summary>Wie viele eigene Aufträge dieses Haus heute Nacht noch vergeben kann.</summary>
+    /// <summary>Wie viele eigene Aufträge dieses Haus heute Nacht noch vergeben kann – was die Leute heute Nacht schon erledigt haben, zählt mit.</summary>
     public int FreieAuftraege(Konto k) =>
         Versteck(k) is { } v ? Math.Max(0, Daten.AuftraegeJeStufe[Math.Clamp(v.Stufe - 1, 0, Daten.AuftraegeJeStufe.Count - 1)]
-                                            - _auftraege.Count(a => a.Dieb == k && a.Art != Diebesstueck.Brandstiftung)) : 0;
+                                            - _auftraege.Count(a => a.Dieb == k && a.Art != Diebesstueck.Brandstiftung)
+                                            - _erledigt.GetValueOrDefault(k)) : 0;
 
     /// <summary>Warum dieses Haus das jetzt nicht kann (null = es geht).</summary>
     public string? Verboten(Konto k, Diebesstueck art)
@@ -687,7 +691,7 @@ public sealed class Diebeswesen
             _heuteNacht.Clear();
             _heuteNachtJahr = _w.Uhr.Jahr;
         }
-        if (!IstAktiv || !_w.Gauner.IstAktiv || !_w.Justiz.IstAktiv) { _auftraege.Clear(); _erfolgreich.Clear(); return; }
+        if (!IstAktiv || !_w.Gauner.IstAktiv || !_w.Justiz.IstAktiv) { _auftraege.Clear(); _erfolgreich.Clear(); _erledigt.Clear(); return; }
         // Für die Anwesenheit: Wer zieht heute Nacht los? (Liest nur – kein Zufall, keine Wirkung.)
         if (versuch == 0)
             foreach (var a in _auftraege)
@@ -716,12 +720,13 @@ public sealed class Diebeswesen
                 }
             if (erledigt)
             {
+                if (a.Art != Diebesstueck.Brandstiftung && a.Ziel.IstAktiv) _erledigt[a.Dieb] = _erledigt.GetValueOrDefault(a.Dieb) + 1;
                 _auftraege.RemoveAt(i);
                 _erfolgreich.RemoveAt(i);
                 i--;
             }
         }
-        if (letzter) { _auftraege.Clear(); _erfolgreich.Clear(); }
+        if (letzter) { _auftraege.Clear(); _erfolgreich.Clear(); _erledigt.Clear(); }
     }
 
     // Der laufende Versuch einer Nacht (wie in der Unterwelt): Faktor auf die Chance, letzter Versuch?, schon Erfolg?
@@ -920,6 +925,7 @@ public sealed class Diebeswesen
             Dieb = nr(a.Dieb), Ziel = nr(a.Ziel), Art = a.Art, Betrieb = a.Betrieb, Person = a.Person, Betrag = a.Betrag,
             Erfolgreich = i < _erfolgreich.Count && _erfolgreich[i],
         }).ToList(),
+        Erledigt = _erledigt.Count == 0 ? null : _erledigt.OrderBy(x => nr(x.Key)).ToDictionary(x => nr(x.Key).ToString(), x => x.Value),
         Briefe = _briefe.Select(b => new DiebesbriefStand
         {
             Art = b.Art, Dieb = nr(b.Dieb), Opfer = nr(b.Opfer), Betrag = b.Betrag, Jahr = b.Jahr, Geisel = b.Geisel,
@@ -935,6 +941,9 @@ public sealed class Diebeswesen
         _auftraege.AddRange(s.Auftraege.Select(a => new Diebesauftrag(k[a.Dieb], k[a.Ziel], a.Art, a.Betrieb, a.Person, a.Betrag)));
         _erfolgreich.Clear();
         _erfolgreich.AddRange(s.Auftraege.Select(a => a.Erfolgreich));
+        _erledigt.Clear();
+        if (s.Erledigt is not null)
+            foreach (var (nr, anzahl) in s.Erledigt) _erledigt[k[int.Parse(nr)]] = anzahl;
         _briefe.Clear();
         _briefe.AddRange(s.Briefe.Select(b => new Diebesbrief(b.Art, k[b.Dieb], k[b.Opfer], b.Betrag, b.Jahr, b.Geisel)));
         foreach (var (nr, buch) in s.DiesesJahr) _diesesJahr[k[int.Parse(nr)]] = buch;
