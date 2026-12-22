@@ -385,6 +385,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
 - (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
 - (S2-8 Runde 11) Offen: Bürgerhaus bei 0 % im schlechtesten Bild nur 93 % bedeckt (Lücken in der Mitte der Hülle, größte 6 %); bei 86 % springt das Gerüst aus dem noch dichten Staub, statt mit ihm zum Vorschein zu kommen; beim Umbau wirken einzelne Wolken wie Watte. Drehung der Kamera noch nicht geprüft.
+- (Schmied Stufe 2) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
 
 ## Entscheidungen
 
@@ -479,6 +480,18 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Wind | Der schmiedeeiserne Ausleger bleibt fest. Nur der Knoten `Wappen` pendelt um die Achse durch beide Ringe. `NasenschilderBewegen` nutzt den dargestellten Wetterwind, die Bildzeit und die Hausposition. Die Winkelregel steht in `Schildpendel.cs` (ohne Godot, `SchildpendelTests.cs`): bis Wind 0,2 ruhig, bei 0,5 (windig, Regen) ±4°, bei 1,0 (Sturm) ±8°, dazwischen linear. Keine Änderung der Simulation. |
 | Licht und Feuer | `Anker_Schornstein` über dem Zug, `Glut` auf dem flachen Bett, `Fenster` für die Nachtgruppe. Die Stoffe mit Präfix `Schmied_` sind je nach Bauteil Dach, Wand oder Holz zugeordnet. |
 | Fernstufe | Bei 25 m Nahdetails, bei 50 m Fernfassung. Ein gemeinsamer Satz mit 19 eingebetteten Texturen und einer separaten Reliefkarte à 256 × 256. Beide Stufen nutzen dasselbe Modell und dieselben Materialien. Vulkan-Einzelmessung ohne Schatten auf einer RTX 4080 mit 21.816 bzw. 11.324 Dreiecken, 69 bzw. 48 Zeichenaufrufen. Das kombinierte Modell belegt zusätzlich 6,07 MiB, davon 5 MiB für Texturen. Der Vorgänger außen belegt 0,35 MiB zusätzlich. |
+### Schmied, Schmiede Stufe 2 (22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Modell | `schmied_s2.glb` (Wahl A: eingeschossiger Ostflügel aus Bruchstein, Quergiebel zur Straße, Gaube; Nutzer N1-1 bis N1-7). Eine Szene für Stadt und Räume wie Stufe 1. Modellwahl in `Schmiedmodell.cs` (ohne Godot, `SchmiedmodellTests.cs`): Stufe 1 `schmied_s1_flach`, Stufe 2 `schmied_s2`, Stufe 3 weiter das alte Außenmodell mit `innen/schmied_innen`. `--schmiedalt=1` wirkt nur auf Stufe 1. |
+| Ausbau | Beim Stufenwechsel vergleicht die Stadt die aufgelösten Modellpfade (`Schmiedmodell.Wechselt`); der frühere Vergleich „Neubau ja/nein“ übersah 1 → 2. Der Neubau des Betriebs samt Wiedereintritt in den Raum bleibt wie bei Stufe 1. |
+| Ausblendregel Stadt | Nah und fern aus: alle `Bedienung_*` außer `Bedienung_Karren_Hoftor` (Nebentorflügel), `Grundausstattung`, die sieben `Einrichtung_*`. `Schleifbock` nur nah (wie die Nahteile), `FernDach` nur fern, `Geruest` (nur am Ostflügel) und `Leerstand` nach Zustand. Im Raum aus: `FernDach`, `Wappen`, `Fahne`, `Geruest`, `Leerstand`. |
+| Innenraum | Nur die grobe Einrichtung aus dem Modell (Nutzer 22.12.2026: „die Inneneinrichtung machen wir nachher“): keine festen Requisiten und keine Bücher aus dem Code (`FestePropsAnlegen`, `InnenBuecherAnlegen` wie bei Stufe 1 aus). Platz 3 (`Arbeit_3_Schleifen`, `stufe=2`) am Schleifbock im Flügel. |
+| Anbindung | Glut, Rauch (genau ein `Anker_Schornstein`), Fenster (19 Scheiben, Mechanismus wie SM-8), Brand und Brandschaden, Nasenschild mit Pendel, Fahne und Hausfarbe laufen über dieselben Zweige wie Stufe 1 (`Schmiedmodell.IstNeubau`). |
+| Kaufzustände | Die sieben `Einrichtung_*` schalten nach dem Kauf je Haus (genau eine Eisentür bzw. ein Blasebalg, nach Neuladen gleich); die Eisentür blendet die `Holztuer` aus. Hat ein Modell keine `Einrichtung_Eisentuer` (Gießerei Stufe 1), bleibt die Holztür auch nach dem Kauf stehen (vorher war die Öffnung leer). Bildnachweis: `Austausch/n4/schmied_s2/einbau2/`. |
+| Fernstufe | Bei 25 m Nahfassung, bei 50 m Fernfassung, Schwelle der Zeilendächer. Vulkan-Einzelmessung ohne Schatten (RTX 4080, je dreimal gleich): nah 25.438 Dreiecke und 77 Zeichenaufrufe (Ziel 27.000/82), fern 13.110 und 51 (Ziel 14.000/56), zusätzlich 6,07 MiB, davon 4,75 MiB Texturen; Stufe 1 in derselben Messung 22.958/70 und 12.066/49. Stehen Stufe 1 und 2 zugleich in der Stadt, belegen die eingebetteten Texturen beider Dateien je eigenen Speicher (zusammen 9,5 MiB). |
+
 ### Morgen- und Abenddunst (S5, A6)
 
 | Thema | Entscheidung | Datum |

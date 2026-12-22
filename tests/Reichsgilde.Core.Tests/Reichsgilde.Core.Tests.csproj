@@ -47,6 +47,8 @@
     <Compile Include="..\..\game\scripts\TafelRegel.cs" Link="Oberflaeche\TafelRegel.cs" />
     <Compile Include="..\..\game\scripts\Gelaendebild.cs" Link="Gehtempo\Gelaendebild.cs" />
     <Compile Include="..\..\game\scripts\Hauslage.cs" Link="Neubau\Hauslage.cs" />
+    <!-- Modellwahl des Schmieds je Stufe und Ausblendregel der Neubau-Modelle in der Stadt (ohne Godot) – SchmiedmodellTests.cs -->
+    <Compile Include="..\..\game\scripts\Schmiedmodell.cs" Link="Neubau\Schmiedmodell.cs" />
     <!-- Grundfläche von Stadtpalais und Stadthof (ohne Godot) – NeubauFlaecheTests.cs -->
     <Compile Include="..\..\game\scripts\NeubauFlaeche.cs" Link="Gehtempo\NeubauFlaeche.cs" />
     <!-- Zäune der Umlandstellen als Kisten der Ego-Perspektive (Zaun blockiert, Tor und Lücke offen) – EgoZaunTests.cs -->

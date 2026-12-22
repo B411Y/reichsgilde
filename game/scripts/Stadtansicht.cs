@@ -869,9 +869,9 @@ public partial class Stadtansicht : Node3D
         List<Betrieb>? modellwechsel = null;
         foreach (var (betrieb, ansicht) in _betriebe)
         {
-            // Der Stufenwechsel kann auch den Modellpfad und den Raumplan wechseln.
+            // Der Stufenwechsel kann auch den Modellpfad und den Raumplan wechseln (1 → 2 → 3: drei Dateien, Vergleich der aufgelösten Pfade).
             if (betrieb.Stufe != ansicht.GezeigteStufe && betrieb.Artdaten.Beruf == "Schmied"
-                && NeuerSchmied(betrieb.Stufe) != NeuerSchmied(ansicht.GezeigteStufe))
+                && Schmiedmodell.Wechselt(Modellstufe(ansicht.GezeigteStufe), Modellstufe(betrieb.Stufe), _schmiedAlt))
             {
                 (modellwechsel ??= new()).Add(betrieb);
                 continue;
@@ -889,6 +889,7 @@ public partial class Stadtansicht : Node3D
                 GlutSetzen(modell, glueht);
             }
             if (ansicht.Modell is { } haus) FenstergruppeSetzen(haus, FenstergruppeVon(betrieb, w)); // Stadtansicht.Modelle.cs, nur beim Wechsel
+            if (ansicht.Modell is { } tuerHaus) SchmiedTuerSetzen(tuerHaus, betrieb); // Eisentür statt Holztür von außen (Stadtansicht.Modelle.cs)
             WerkstattBrandPruefen(betrieb, ansicht, zeit.VergangeneMinuten); // ein Feuer im Betrieb (Stadtansicht.Feuer.cs)
             if (ansicht == _innen)
                 InnenAktualisieren(ansicht, zeit, hierArbeitszeit, arbeitet, delta);
