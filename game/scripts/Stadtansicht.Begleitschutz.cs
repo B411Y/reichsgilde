@@ -146,11 +146,12 @@ public partial class Stadtansicht
         var laengs = (bild.Tiere.Length == 0 ? 0f : bild.Tiere[0].ZugVersatz.Z) - 0.70f;
         var holm = lauf is null ? 2.5f : (float)lauf.Deichsel + 0.6f; // Holme vom Zugpunkt bis zum Wagenkasten, etwas Luft
         var sekunden = sim.Takt.IstPausiert ? 0f : (float)delta;
+        var raffer = Math.Max(1f, (float)sim.Takt.Tempo); // im Zeitraffer gehen sie in derselben gerafften Zeit wie der Karren
         // Setzt der Karren zurück (Zugpunkt bewegt sich gegen die Deichsel), bleiben die Begleiter stehen und schauen nach vorn – noch 0,8 s nach dem letzten Rückwärtsstück.
         if (bild.GeleitZugVorher is { } vorher && sekunden > 0)
         {
             var bewegt = (zug - vorher).Dot(deichsel.Normalized());
-            bild.GeleitHalten = bewegt < -0.002f ? 0.8f : Math.Max(0f, bild.GeleitHalten - sekunden);
+            bild.GeleitHalten = bewegt < -0.002f ? 0.8f : Math.Max(0f, bild.GeleitHalten - sekunden * raffer);
         }
         bild.GeleitZugVorher = zug;
         var halten = bild.GeleitHalten > 0;
@@ -164,7 +165,7 @@ public partial class Stadtansicht
             var (px, pz) = Geleitfolge.Platz(zug.X, zug.Z, deichsel.X, deichsel.Z, kurs.X, kurs.Z, seite, seitlich, laengs);
             (px, pz) = GeleitFrei(px, pz);
             var lage = b.Lage is { } l && b.Halter.Visible
-                ? Geleitfolge.Schritt(l, px, pz, ruheBlick, hoechst, sekunden, halten)
+                ? Geleitfolge.Schritt(l, px, pz, ruheBlick, hoechst, sekunden, halten, raffer)
                 : new Geleitfolge.Stand(px, pz, ruheBlick, false, 0);
             // auch der wirkliche Weg (nicht nur der Platz) bleibt aus den Ständen – er kürzt sonst Ecken ab (Prüfung Runde 3) –, danach der Holmabstand
             var (sx, sz) = GeleitFrei(lage.X, lage.Z);
@@ -175,7 +176,7 @@ public partial class Stadtansicht
                 var (wx, wz) = (fx - vor.X, fz - vor.Z);
                 var weg = MathF.Sqrt(wx * wx + wz * wz);
                 if (lage.Geht && weg > 0.002f)
-                    lage = lage with { Blick = Geleitfolge.Drehen(vor.Blick, MathF.Atan2(wx, wz), sekunden), Tempo = weg / sekunden };
+                    lage = lage with { Blick = Geleitfolge.Drehen(vor.Blick, MathF.Atan2(wx, wz), sekunden * raffer), Tempo = weg / sekunden };
             }
             lage = lage with { X = fx, Z = fz };
             b.Lage = lage;

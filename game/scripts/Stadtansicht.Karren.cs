@@ -269,12 +269,15 @@ public partial class Stadtansicht
         var tempo = Math.Max(a.Tempo, 1f);
         if (!ReferenceEquals(a.WegRef, weg)) // anderes Ziel oder Sonderfahrt: zählt nur an der Hofausfahrt mit, nach dem Abstand vom Anker
             return a.Deckkraft > 0f ? new(k.Typ, a.Fahrt.Phase, KarrenOrt(a).DistanceTo(new(weg[0].X, weg[0].Z)), a.Deckkraft, a.Bereich, null, false, false, 0f, true, tempo, true) : null;
-        var linie = mitLinie && a.Deckkraft > 0f && a.Lauf is { } l
-            ? Karrenblende.Linie(k.Typ, new((float)l.HintenX, (float)l.HintenZ), new((float)l.WagenX, (float)l.WagenZ), new((float)l.VorneX, (float)l.VorneZ),
-                new((float)l.ZugX, (float)l.ZugZ), new((float)l.DeichselX, (float)l.DeichselZ), (float)l.Deichsel)
-            : null;
+        var linie = mitLinie ? KarrenLinie(k.Typ, a) : null;
         return new(k.Typ, a.Fahrt.Phase, a.Meter, a.Deckkraft, a.Bereich, linie, kernHin, kernHeim, 0f, true, tempo);
     }
+
+    /// <summary>Die Mittellinie des Gespanns, wie es gerade steht (<see cref="Karrenblende.Linie"/>); null, solange es verborgen ist.</summary>
+    private static System.Numerics.Vector2[]? KarrenLinie(string typ, KarrenAnsicht a) => a.Deckkraft > 0f && a.Lauf is { } l
+        ? Karrenblende.Linie(typ, new((float)l.HintenX, (float)l.HintenZ), new((float)l.WagenX, (float)l.WagenZ), new((float)l.VorneX, (float)l.VorneZ),
+            new((float)l.ZugX, (float)l.ZugZ), new((float)l.DeichselX, (float)l.DeichselZ), (float)l.Deichsel)
+        : null;
 
     /// <summary>Der vordere Drehpunkt des Wagens im Grundriss.</summary>
     private static Vector2 KarrenOrt(KarrenAnsicht a) => a.Lauf is { } l ? new((float)l.VorneX, (float)l.VorneZ) : new(a.Wurzel.Position.X, a.Wurzel.Position.Z);
@@ -320,7 +323,7 @@ public partial class Stadtansicht
         sperren = umrisse.ConvertAll(k => k.Name.StartsWith("betrieb:", StringComparison.Ordinal) ? k.Flaeche with { HalbU = k.Flaeche.HalbU - WerkstattRand, HalbV = k.Flaeche.HalbV - WerkstattRand } : k.Flaeche);
         var vorHof = neu;
         // Enge Gassen: Was der Wagen auf dem bisherigen Weg schon streift (Traufen, Zäune an der Straße), hindert den Bogen nicht; nur Neues zählt
-        sperren.RemoveAll(r => !Wegbogen.HofFrei(vorHof, spur, [r], 2 * Wegbogen.HofPruefung)); // der neue Weg ist einige Meter kürzer
+        sperren = Wegbogen.HofSperren(vorHof, spur, sperren);
         neu = Wegbogen.Hofbogen(neu, w => Wegbogen.HofFrei(w, spur, sperren));
         if (KarrenMessung) KarrenHofMelden(amHof.Name, vorHof, neu, spur, sperren);
         if (ReferenceEquals(neu, punkte) || neu.Length == punkte.Length && neu.Zip(punkte).All(t => t.First == t.Second)) return roh;
@@ -539,9 +542,19 @@ public partial class Stadtansicht
         // wohin fährt, entscheidet Karrenblende.Fahren – dieselbe Funktion prüfen die Tests (KarrenblendeReihenfolgeTests, KarrenFahrtTests).
         var zugMeter = zug.Etappe == Etappe.Hof ? 0f : (float)zug.Weg(hin, zurueck) * laenge;
         if (halt is { } schranke && zug.Etappe != Etappe.Hof) zugMeter = zug.ZumMarkt ? Math.Min(zugMeter, schranke) : Math.Max(zugMeter, schranke);
-        if (_karrenReihe.Length != ansicht.Betrieb.Karren.Count) _karrenReihe = new Nachbar?[ansicht.Betrieb.Karren.Count];
+        var wagen = ansicht.Betrieb.Karren.Count;
+        if (_karrenReihe.Length != wagen + _karrenAbschied.Count) _karrenReihe = new Nachbar?[wagen + _karrenAbschied.Count];
         var reihe = _karrenReihe;
-        for (var i = 0; i < reihe.Length; i++)
+        // Verkaufte Wagen, die auf diesem Weg noch zu Ende fahren, zählen dahinter mit: Durch sie fährt keiner hindurch
+        for (var i = 0; i < _karrenAbschied.Count; i++)
+        {
+            var (verkauft, a) = _karrenAbschied[i];
+            reihe[wagen + i] = !a.Sonder && ReferenceEquals(a.WegRef, weg)
+                ? new Nachbar(verkauft.Typ, a.Fahrt.Phase, a.Meter, a.Deckkraft, a.Bereich, abgeglichen ? null : KarrenLinie(verkauft.Typ, a),
+                    a.Fahrt.Phase == Karrenphase.Hin, a.Fahrt.Phase == Karrenphase.Heim, 0f, true, Math.Max(a.Tempo, 1f))
+                : null;
+        }
+        for (var i = 0; i < wagen; i++)
             reihe[i] = i == nummer ? null : KarrenNachbar(ansicht.Betrieb.Karren[i], ansicht, weg, laenge, neu, jetztGenau, !abgeglichen);
         var deichsel = gezeigt.Lauf is { } eigen ? (float)eigen.Deichsel : 0f;
         var spur = gezeigt.Spur = KarrenSpurVon(ansicht);
@@ -612,13 +625,13 @@ public partial class Stadtansicht
     }
 
     /// <summary>Verkaufte Wagen, die noch im Bild sind: Sie fahren ihre Fahrt zu Ende bzw. blenden aus, dann werden sie entfernt.</summary>
-    private readonly List<KarrenAnsicht> _karrenAbschied = new();
+    private readonly List<(Karren Karren, KarrenAnsicht Bild)> _karrenAbschied = new();
 
     private void KarrenAbschiedBewegen(double delta)
     {
         for (var i = _karrenAbschied.Count - 1; i >= 0; i--)
         {
-            var k = _karrenAbschied[i];
+            var (karren, k) = _karrenAbschied[i];
             var pause = _simulation!.Takt.IstPausiert;
             var imBild = KarrenImBild(k.Wurzel.GlobalPosition);
             var soll = false;
@@ -628,11 +641,12 @@ public partial class Stadtansicht
                 var ziel = k.ZumMarkt ? k.Bereich.Bis : k.Bereich.Von;
                 var meter = Karrenblende.Vorwaerts(k.Meter, ziel, pause ? 0f : (float)delta * Math.Max(k.Tempo, 1f), k.ZumMarkt);
                 soll = Karrenblende.Soll(meter, k.Bereich);
+                k.Geschwindigkeit = soll && !pause && delta > 0 ? Math.Min(Math.Abs(meter - k.Meter) / (float)delta, KarrenMaxTempo) : 0f;
                 k.Fahrt = k.Fahrt with { Meter = meter };
                 var (zugpunkt, kurs) = Karrenblende.Zugpunkt(KarrenWeg2D(weg), laenge, meter, k.ZumMarkt, k.Lauf is { } l ? (float)l.Deichsel : 0f, k.Spur);
                 var ort = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
                 KarrenPoseSetzen(k, ort, ort + new Vector3(kurs.X, 0, kurs.Y), false, imBild, delta);
-                KarrenRaederDrehen(k, soll && !pause ? Math.Max(k.Tempo, 1f) : 0f, delta);
+                KarrenAnimieren(karren, k, k.Geschwindigkeit, delta); // Räder, Pferde, Fuhrmann und Begleiter bewegen sich bis zum Ende mit
             }
             k.Deckkraft = Karrenblende.Schritt(k.Deckkraft, soll, (float)delta, !imBild);
             if (k.Deckkraft > 0f && imBild) { KarrenDeckkraftSetzen(k); continue; }

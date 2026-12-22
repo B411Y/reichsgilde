@@ -185,6 +185,27 @@ internal static class Wegbogen
     internal static bool HofFrei(Vector2[] weg, float spur, IReadOnlyList<Marktflaeche.Rechteck> sperren, float weit = HofPruefung)
     {
         if (sperren.Count == 0) return true;
+        return Hoffahren(weg, spur, weit, u =>
+        {
+            foreach (var r in sperren) if (Beruehrt(u, r)) return false;
+            return true;
+        });
+    }
+
+    /// <summary>
+    /// Kasten und Zug aller Karrenarten auf den ersten Metern des Weges, hin und heim, alle 0,25 m. Einmal gefahren, lassen sich damit beliebig viele
+    /// Sperrflächen prüfen (<see cref="Streift"/>): Die Schleppkurve ist der teure Teil, nicht der Vergleich.
+    /// </summary>
+    internal static List<Marktflaeche.Rechteck> Hoffahrt(Vector2[] weg, float spur, float weit = HofPruefung)
+    {
+        var fahrt = new List<Marktflaeche.Rechteck>(2048);
+        Hoffahren(weg, spur, weit, u => { fahrt.Add(u); return true; });
+        return fahrt;
+    }
+
+    // Die Probefahrt selbst: gibt jeden Umriss weiter und bricht ab, sobald einer abgelehnt wird (dann falsch)
+    private static bool Hoffahren(Vector2[] weg, float spur, float weit, Func<Marktflaeche.Rechteck, bool> umriss)
+    {
         var laenge = Laenge(weg);
         foreach (var typ in Karrenblende.Typen)
             foreach (var hin in new[] { true, false })
@@ -207,11 +228,35 @@ internal static class Wegbogen
                         lauf.Weiter(zug.X, zug.Y, kx, kz, 1);
                     }
                     var (kasten, tiere) = Umrisse(lauf, typ);
-                    foreach (var r in sperren)
-                        if (Schneidet(r, kasten) || Schneidet(r, tiere)) return false;
+                    if (!umriss(kasten) || !umriss(tiere)) return false;
                 }
             }
         return true;
+    }
+
+    /// <summary>Berührt irgendein Umriss der <see cref="Hoffahrt"/> diese Sperrfläche?</summary>
+    internal static bool Streift(List<Marktflaeche.Rechteck> fahrt, Marktflaeche.Rechteck r)
+    {
+        foreach (var u in fahrt) if (Beruehrt(u, r)) return true;
+        return false;
+    }
+
+    private static bool Beruehrt(Marktflaeche.Rechteck u, Marktflaeche.Rechteck r)
+    {
+        var weit = r.HalbU + r.HalbV + u.HalbU + u.HalbV; // weiter auseinander können sich die Rechtecke nicht berühren
+        return Math.Abs(r.X - u.X) <= weit && Math.Abs(r.Z - u.Z) <= weit && Schneidet(r, u);
+    }
+
+    /// <summary>
+    /// Die Sperrflächen, die für den <see cref="Hofbogen"/> zählen: ohne die, die der Wagen auf dem bisherigen Weg schon streift (Traufen und Zäune enger Gassen),
+    /// und ohne die, die weiter vom Hof liegen, als dort je gefahren wird.
+    /// </summary>
+    internal static List<Marktflaeche.Rechteck> HofSperren(Vector2[] vorher, float spur, IEnumerable<Marktflaeche.Rechteck> umrisse)
+    {
+        var fahrt = Hoffahrt(vorher, spur, 2 * HofPruefung); // der neue Weg ist einige Meter kürzer
+        const float Umkreis = HofPruefung + 12f; // Prüfstrecke, dazu Gespannlänge und Spur
+        var hof = vorher[0];
+        return umrisse.Where(r => Math.Max(Math.Abs(r.X - hof.X), Math.Abs(r.Z - hof.Y)) <= Umkreis + r.HalbU + r.HalbV && !Streift(fahrt, r)).ToList();
     }
 
     /// <summary>So weit vom Hof (Meter Weg) prüft <see cref="HofFrei"/>; dahinter gilt der Weg der Straße.</summary>

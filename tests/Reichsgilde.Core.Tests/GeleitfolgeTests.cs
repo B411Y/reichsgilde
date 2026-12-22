@@ -85,6 +85,23 @@ static class GeleitfolgeTests
             if (1.2f * 600 * dt - s.Z > 0.6f) throw new Exception($"hängt {1.2f * 600 * dt - s.Z} m zurück");
         });
 
+        yield return ("Geleitfolge: Im Zeitraffer bleibt er so nah am Karren wie bei Tempo 1 (Prüfer 22.12.2026: 22 m Rückstand bei Tempo 8)", () =>
+        {
+            foreach (var bilder in new[] { 60, 20 })
+                foreach (var raffer in new[] { 1f, 2f, 4f, 8f, 16f, 32f })
+                {
+                    var (s, dt, v) = (new Geleitfolge.Stand(0, 0, 0, false, 0), 1f / bilder, 1.3f * raffer);
+                    var weit = 0f;
+                    for (var i = 1; i <= 10 * bilder; i++)
+                    {
+                        s = Geleitfolge.Schritt(s, 0, v * i * dt, 0, Math.Max(1.4f, v * 1.5f), dt, false, raffer);
+                        weit = Math.Max(weit, v * i * dt - s.Z);
+                    }
+                    if (weit > 0.9f) throw new Exception($"Tempo {raffer} bei {bilder} Bildern: {weit:F1} m zurück");
+                    Nah(s.Tempo / raffer, 1.3f, 0.05f, $"Gangtakt bei Tempo {raffer}");
+                }
+        });
+
         yield return ("Geleitfolge: Pause (0 s) ändert nichts außer dem Tempo", () =>
         {
             var s = new Geleitfolge.Stand(1, 2, 0.3f, true, 1);

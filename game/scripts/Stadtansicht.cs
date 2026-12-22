@@ -603,7 +603,7 @@ public partial class Stadtansicht : Node3D
         foreach (var karren in _karren.Keys.Where(k => !_betriebe.Keys.Any(b => b.Karren.Contains(k))).ToList())
         {
             // Einzeln verkauft, während das Bild ihn noch heimfahren sieht: Er fährt zu Ende und blendet aus (KarrenAbschiedBewegen)
-            if (verkauft && _karren[karren] is { Deckkraft: > 0f } a) _karrenAbschied.Add(a);
+            if (verkauft && _karren[karren] is { Deckkraft: > 0f } a) _karrenAbschied.Add((karren, a));
             else _karren[karren].Wurzel.QueueFree();
             _karren.Remove(karren);
         }

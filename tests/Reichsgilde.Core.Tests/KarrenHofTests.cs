@@ -18,6 +18,51 @@ static class KarrenHofTests
     {
         foreach (var karte in new[] { "greybox", "koeln", "messstadt", "probestadt" })
             yield return ($"Karrenhof: Die Wagen fahren in {karte} bis an den Hofanker und beginnen dort (KW-16c)", () => Pruefen(karte));
+
+        yield return ("Karrenhof: Häuser neben dem alten Weg hindern den Bogen nicht, ein Haus auf dem Bogen lässt den alten Weg stehen", () =>
+        {
+            // Hof 6 m neben einer geraden Straße: Anker, Vorplatz, Straße – zwei rechte Winkel wie im Spiel
+            Vector2[] weg = [new(0, 0), new(0, 4), new(3, 4), new(3, 9), new(60, 9)];
+            var frei = Wegbogen.Hofbogen(weg, _ => true);
+            Pruefe.Wahr(!ReferenceEquals(frei, weg), "ohne Hindernis ein Bogen");
+            // Eine Mauer, die der Wagen schon auf dem bisherigen Weg streift, und Häuser weitab zählen nicht
+            var gestreift = new Marktflaeche.Rechteck(15, 9, 1, 0, 0.5f, 0.5f);
+            var weitab = new Marktflaeche.Rechteck(200, 200, 1, 0, 5, 5);
+            Pruefe.Gleich(0, Wegbogen.HofSperren(weg, 0, [gestreift, weitab]).Count, "gestreift oder weitab");
+            // Eine Fläche, die nur der neue Weg berührt: Sie bleibt in der Liste, und der gewählte Weg berührt sie nicht
+            var alt = Wegbogen.Hoffahrt(weg, 0, 2 * Wegbogen.HofPruefung);
+            var neu = Wegbogen.Hoffahrt(frei, 0);
+            Marktflaeche.Rechteck? nurNeu = null;
+            for (var x = -12f; x <= 24f && nurNeu is null; x += 0.5f)
+                for (var z = -12f; z <= 24f && nurNeu is null; z += 0.5f)
+                    if (new Marktflaeche.Rechteck(x, z, 1, 0, 0.3f, 0.3f) is var r && Wegbogen.Streift(neu, r) && !Wegbogen.Streift(alt, r)) nurNeu = r;
+            Pruefe.Wahr(nurNeu is not null, "eine Stelle, die nur der Bogen berührt");
+            var sperren = Wegbogen.HofSperren(weg, 0, [gestreift, weitab, nurNeu!.Value]);
+            Pruefe.Gleich(1, sperren.Count, "nur die neue Stelle zählt");
+            var gewaehlt = Wegbogen.Hofbogen(weg, w => Wegbogen.HofFrei(w, 0, sperren));
+            Pruefe.Wahr(ReferenceEquals(gewaehlt, weg) || Wegbogen.HofFrei(gewaehlt, 0, sperren), "der gewählte Weg ist frei");
+            Pruefe.Wahr(!gewaehlt.SequenceEqual(frei), "nicht der versperrte Bogen");
+        });
+
+        yield return ("Karrenhof: Der Vorfilter trifft dieselbe Wahl wie die Einzelprüfung und fährt nur einmal, auch bei 3000 Flächen", () =>
+        {
+            Vector2[] weg = [new(0, 0), new(0, 4), new(3, 4), new(3, 9), new(60, 9)];
+            var zufall = new Random(7);
+            var viele = Enumerable.Range(0, 3000).Select(_ =>
+            {
+                var w = zufall.NextSingle() * MathF.Tau;
+                return new Marktflaeche.Rechteck(zufall.NextSingle() * 90 - 20, zufall.NextSingle() * 90 - 30, MathF.Cos(w), MathF.Sin(w), 0.3f + zufall.NextSingle() * 4, 0.3f + zufall.NextSingle() * 4);
+            }).ToList();
+            var uhr = System.Diagnostics.Stopwatch.StartNew();
+            var schnell = Wegbogen.HofSperren(weg, 0.9f, viele);
+            Console.WriteLine($"HOFSPERREN 3000 Flächen: {uhr.Elapsed.TotalMilliseconds:F1} ms, {schnell.Count} bleiben");
+            const float Umkreis = Wegbogen.HofPruefung + 12f;
+            foreach (var r in viele.Take(200))
+            {
+                var nah = Math.Max(Math.Abs(r.X), Math.Abs(r.Z)) <= Umkreis + r.HalbU + r.HalbV;
+                Pruefe.Gleich(nah && Wegbogen.HofFrei(weg, 0.9f, [r], 2 * Wegbogen.HofPruefung), schnell.Contains(r), $"Fläche bei {r.X:F1}/{r.Z:F1}");
+            }
+        });
     }
 
     /// <summary>Liegt der Halt näher als so viele Meter am Anker, passt keine ganze Fahrt dazwischen (zwei Gespannlängen).</summary>

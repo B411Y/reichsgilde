@@ -73,10 +73,23 @@ public static class Geleitfolge
     /// Ein Bild: Der Begleiter geht von <paramref name="s"/> auf seinen Platz zu, höchstens mit <paramref name="hoechstTempo"/> (m/s), mit Anfahren und Bremsen.
     /// Steht er oder <paramref name="halten"/> (der Karren setzt zurück), schaut er in <paramref name="ruheBlick"/> (Fahrtrichtung). Das zurückgegebene Tempo ist
     /// sein wirklicher Weg je Sekunde (Gangtakt).
+    /// <paramref name="raffer"/>: Im Zeitraffer fährt der Karren so viel mal schneller. Der Begleiter lebt dann in derselben gerafften Zeit – er geht genau den Weg
+    /// wie bei Tempo 1, nur schneller, und fällt nicht hinter den Wagen zurück (Prüfer 22.12.2026: 22 m bei Tempo 8).
     /// </summary>
-    public static Stand Schritt(Stand s, float zielX, float zielZ, float ruheBlick, float hoechstTempo, float sekunden, bool halten = false)
+    public static Stand Schritt(Stand s, float zielX, float zielZ, float ruheBlick, float hoechstTempo, float sekunden, bool halten = false, float raffer = 1f)
     {
         if (sekunden <= 0) return s with { Tempo = 0 };
+        if (raffer > 1f)
+        {
+            // In kurzen Teilschritten, damit auch Tempo 32 bei wenigen Bildern je Sekunde ruhig bleibt
+            var gerafft = sekunden * raffer;
+            var n = Math.Clamp((int)MathF.Ceiling(gerafft / 0.05f), 1, 40);
+            var (vonX, vonZ) = (s.X, s.Z);
+            s = s with { Tempo = s.Tempo / raffer };
+            for (var i = 0; i < n; i++) s = Schritt(s, zielX, zielZ, ruheBlick, hoechstTempo / raffer, gerafft / n, halten);
+            var weit = MathF.Sqrt((s.X - vonX) * (s.X - vonX) + (s.Z - vonZ) * (s.Z - vonZ));
+            return s with { Tempo = weit / sekunden };
+        }
         var (ax, az) = (zielX - s.X, zielZ - s.Z);
         var d = MathF.Sqrt(ax * ax + az * az);
         if (halten && s.Geht && s.Tempo > 0.01f)
