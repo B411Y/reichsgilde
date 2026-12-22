@@ -824,16 +824,18 @@ public partial class Stadtansicht
             // und verläuft fast parallel zur Hofreihe. Zum Rangieren dort
             // rechtwinklig aus den Buchten fahren, vom Gebäude weg.
             var normal = new Vector3(-reihe.Z, 0, reihe.X).Normalized();
-            var versatz = 0f;
             if (Karrenfreiraum.AusBuchten(new(reihe.X, reihe.Z), new(achse.X, achse.Z)))
-            {
                 achse = normal.Dot(ansicht.Hof - ansicht.Mitte) < 0 ? -normal : normal;
-                // In dieser Stellung zeigt das Heck auf das Modell (z. B.
-                // die Erzhalde). Vom vorderen Drehpunkt bis zum Heck zählt
-                // beim Drehschemel zusätzlich der Radstand.
+            // Das Heck zeigt auf das Modell (die Erzhalde der Greybox; KW-13 auch ohne Buchten: Die Großen standen an der Grube am Silberberg
+            // bis 1,1 m in den Steinhaufen). Die Reihe rückt auf dem Weg vor, bis die Hecke frei sind; vom vorderen Drehpunkt bis zum Heck zählt
+            // beim Drehschemel zusätzlich der Radstand. Je Weg und Karrenarten einmal gerechnet.
+            var schluessel = (weg, string.Join('|', typen));
+            if (!ansicht.KarrenReiheVersatz.TryGetValue(schluessel, out var versatz))
+            {
                 var rechts = new Vector3(-achse.Z, 0, achse.X);
                 var quer = Enumerable.Range(0, anzahl).Select(i => (i - (anzahl - 1) / 2f) * reihe.Dot(rechts)).ToArray();
-                versatz = KarrenHofVersatz(typen, quer, KarrenHofHindernisse(ansicht, ansicht.Hof, achse, rechts));
+                ansicht.KarrenReiheVersatz[schluessel] = versatz = KarrenHofVersatz(typen, quer, KarrenHofHindernisse(ansicht, ansicht.Hof, achse, rechts));
+                if (KarrenHofLog) GD.Print($"[karrenhof] {ansicht.Betrieb.Name}: Reihe {schluessel.Item2}, Versatz {versatz:0.00} m");
             }
             for (int i = 0; i < anzahl; i++)
                 hoefe[i] = ansicht.Hof + (versatz > 0 ? achse * Math.Min(KarrenHofVersatzMax, versatz + (float)radstand(i)) : Vector3.Zero)
