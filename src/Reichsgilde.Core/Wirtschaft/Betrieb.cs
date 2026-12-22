@@ -856,6 +856,7 @@ public sealed class Betrieb
         }
 
         string? stillstand = null;
+        var alleStehen = false; // Umland: Jeder Rohstoff, an dem gearbeitet wird, steht still – dann sammelt niemand Erfahrung
         if (IstWerkstatt)
         {
             // Jede Ware für sich: Die Leistung der Arbeiter, die an ihr arbeiten, geht in ihren eigenen Fortschritt.
@@ -881,6 +882,7 @@ public sealed class Betrieb
         {
             _fortschrittEisen += leistung;
             stillstand = Foerdern(Rohstoffe[0], ref _fortschrittEisen);
+            alleStehen = stillstand is not null;
         }
         else if (Rohstoffe.Count >= 2)
         {
@@ -890,8 +892,9 @@ public sealed class Betrieb
             var erster = Foerdern(Rohstoffe[0], ref _fortschrittEisen);
             var zweiter = Foerdern(Rohstoffe[1], ref _fortschrittSilber);
             stillstand = erster ?? zweiter;
+            alleStehen = (erster is not null || _silberanteil >= 1) && (zweiter is not null || _silberanteil <= 0);
         }
-        if (!IstWerkstatt) ErfahrungSammeln(_jetzt(), alleStehen: stillstand is not null && Rohstoffe.Count == 1);
+        if (!IstWerkstatt) ErfahrungSammeln(_jetzt(), alleStehen);
 
         // Stillstand nur einmal melden, nicht jede Minute.
         if (stillstand is not null && stillstand != _letzterStillstand)
