@@ -1,4 +1,4 @@
-using Godot;
+﻿using Godot;
 
 namespace Reichsgilde;
 
@@ -71,12 +71,18 @@ public partial class Stadtansicht
     private static float _staubZeit = 1;
     public void S2Zeitraffer(float faktor) => _staubZeit = Math.Max(faktor, 0.1f);
 
+    // Nur für Aufnahmen und Messungen (S2-8), keine Spieleroption: alter Stand mit Deck bzw. flachgepresstem Dach,
+    // Staub aus, feste Staubuhr und eine Prüffläche (0 aus, 1 weiß, 2 schwarz) im früheren Deckumriss.
+    private static bool _s2PruefDeck, _s2PruefAbflachen, _s2StaubAus;
+    private static double? _s2StaubUhr;
+    private static int _s2Pruefflaeche;
+
     private sealed class Staubstoss(Node3D knoten, MeshInstance3D netz)
     {
         private int _runde = int.MinValue;
         private float _start;
         public void NeuBeginnen() => _runde = int.MinValue;
-        public void Setzen(BauStaub.Flug flug, float hoehe)
+        public void Setzen(BauStaub.Flug flug, float hoehe, float staerke)
         {
             // Die Wolke löst sich vom Gerüst und sinkt beim Abbau nicht wieder mit.
             if (_runde != flug.Runde)
@@ -84,20 +90,31 @@ public partial class Stadtansicht
                 _runde = flug.Runde;
                 _start = hoehe;
             }
+            float deckung = flug.Deckung * staerke;
+            // Leere Wolken nicht zeichnen.
+            knoten.Visible = deckung > 0.002f;
+            if (!knoten.Visible) return;
             knoten.Position = new Vector3(flug.X, _start + flug.Y, flug.Z);
             knoten.Scale = new Vector3(1.36f, 0.98f, 1.18f) * flug.Radius;
-            netz.SetInstanceShaderParameter("puff", flug.Deckung);
+            netz.SetInstanceShaderParameter("puff", deckung);
+            netz.SetInstanceShaderParameter("hell", flug.Hell);
         }
     }
 
-    private sealed class Rohbau(Node3D haus, Node3D geruest, Node3D deck, Node3D staub,
+    // Fundament und Geschossbalken des wachsenden Neubaus: Sie stehen fest, nichts wandert mit dem Schnitt.
+    private sealed record Rohbauteile(Node3D Wurzel, (Node3D Balken, float Hoehe)[] Balken);
+
+    private sealed class Rohbau(Node3D haus, Node3D geruest, Node3D? deck, Node3D staub,
         float hoehe, float[] lagen, List<ShaderMaterial> stoffe, List<GeruestHolz> hoelzer, ShaderMaterial wolke,
-        int nummer, Vector2 mass, Node3D arbeit, Staubstoss[] stoesse)
+        int nummer, Vector2 mass, Vector3 mitteLokal, Node3D arbeit, Staubstoss[] stoesse, int grundPlaetze, Rohbauteile? teile)
     {
-        public Vector2 Mitte { get; } = new(deck.GlobalPosition.X, deck.GlobalPosition.Z);
+        // Mittelpunkt aus Bauort und lokalem Boxzentrum (nicht mehr aus dem Deck).
+        public Vector2 Mitte { get; } = new(haus.ToGlobal(mitteLokal).X, haus.ToGlobal(mitteLokal).Z);
         public float Drehung { get; } = haus.GlobalRotation.Y;
         public Vector2 Halb { get; } = mass / 2;
         public Rect2 Umfeld => new Rect2(Mitte, Vector2.Zero).Grow(Halb.Length() + 3);
+        // Ein wachsender Neubau hat Schnitt und Rohbauteile; ein Umbau steht ganz.
+        private bool Neubau => teile != null;
 
         private float _zuletzt = -1;
         private float _letzteDaemmerung = -1;
@@ -107,11 +124,48 @@ public partial class Stadtansicht
             if (anteil < _zuletzt || Math.Abs(anteil - _zuletzt) > 0.04f || (arbeitszeit && !arbeit.Visible))
                 foreach (var stoss in stoesse) stoss.NeuBeginnen();
             BauSetzen(anteil, daemmerung);
-            arbeit.Visible = arbeitszeit && anteil < 1;
+            PruefflaecheSetzen(anteil);
+            arbeit.Visible = arbeitszeit && anteil < 1 && !_s2StaubAus;
             if (!arbeit.Visible) return;
-            double sekunden = Time.GetTicksMsec() / 1000.0 * _staubZeit;
+            double sekunden = _s2StaubUhr ?? Time.GetTicksMsec() / 1000.0 * _staubZeit;
+            // Die Grundplätze behalten ihre Phasen; der Zuschlag der Frühphase hat eigene.
+            float zuschlag = BauStaub.ZuschlagStaerke(anteil);
+            int extra = stoesse.Length - grundPlaetze;
             for (int i = 0; i < stoesse.Length; i++)
-                stoesse[i].Setzen(BauStaub.Bahn(nummer, i, stoesse.Length, sekunden, mass.X, mass.Y), staub.Position.Y);
+                stoesse[i].Setzen(i < grundPlaetze
+                    ? BauStaub.Bahn(nummer, i, grundPlaetze, sekunden, mass.X, mass.Y)
+                    : BauStaub.Bahn(nummer + 7919, i - grundPlaetze, extra, sekunden, mass.X, mass.Y),
+                    staub.Position.Y, i < grundPlaetze ? 1 : zuschlag);
+        }
+
+        // Prüfgeometrie: der frühere Deckumriss als ungeleuchtete Fläche, nur für die Messung der Durchsicht.
+        private MeshInstance3D? _pruef;
+        private int _pruefFarbe = -1;
+        private void PruefflaecheSetzen(float anteil)
+        {
+            if (_s2Pruefflaeche == 0 && _pruef == null) return;
+            if (_pruef == null)
+            {
+                _pruef = new MeshInstance3D
+                {
+                    Mesh = new PlaneMesh { Size = new Vector2(mass.X - 0.5f, mass.Y - 0.5f) },
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                    Name = "S2Pruefflaeche"
+                };
+                haus.AddChild(_pruef);
+            }
+            _pruef.Visible = _s2Pruefflaeche != 0 && Neubau && anteil < BauHoehe.DachFertig;
+            if (_pruefFarbe != _s2Pruefflaeche)
+            {
+                _pruefFarbe = _s2Pruefflaeche;
+                _pruef.MaterialOverride = new StandardMaterial3D
+                {
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    AlbedoColor = _s2Pruefflaeche == 1 ? Colors.White : Colors.Black,
+                    DisableFog = true
+                };
+            }
+            _pruef.Position = mitteLokal with { Y = Math.Min(BauHoehe.Schnitt(anteil, hoehe), hoehe * 0.56f) + 0.015f };
         }
 
         private void BauSetzen(float anteil, float daemmerung)
@@ -138,14 +192,26 @@ public partial class Stadtansicht
                         holz.Teil.Visible = holz.Oberkante <= geruestHoehe + 0.001f;
                 }
             }
-            deck.Visible = anteil < BauHoehe.DachFertig;
-            // Das flachgedrückte Dach und die Deckoberseite lagen exakt aufeinander.
-            // Ein kleiner Abstand verhindert flimmernde Streifen zwischen den Wolken.
-            deck.Position = deck.Position with { Y = Math.Min(h, hoehe * 0.56f) + 0.015f };
+            // S2-8: Der Zustand hängt am Baufortschritt, nicht an einer sichtbaren Platte.
+            bool waechst = BauHoehe.Waechst(Neubau, anteil);
+            if (deck != null)
+            {
+                // Nur Ursachenaufnahme: das alte Deck.
+                deck.Visible = waechst;
+                deck.Position = deck.Position with { Y = Math.Min(h, hoehe * 0.56f) + 0.015f };
+            }
+            if (teile != null)
+            {
+                teile.Wurzel.Visible = waechst;
+                // Ein Geschossbalken erscheint erst, wenn die Wände über seinen Fußboden gewachsen sind.
+                foreach (var (balken, lage) in teile.Balken)
+                    balken.Visible = h > lage + 0.3f;
+            }
             staub.Visible = anteil < 1;
-            // Die Wolken blenden am Gelände und über der Grundfläche unter der Schnittfläche weich aus.
+            // Die Wolken blenden am Gelände und innen knapp unter der Schnittkante weich aus.
             wolke.SetShaderParameter("grund", haus.GlobalPosition.Y);
-            wolke.SetShaderParameter("decke", deck.Visible ? deck.GlobalPosition.Y : -1000f);
+            float decke = deck != null ? deck.GlobalPosition.Y : haus.GlobalPosition.Y + h - 1.2f;
+            wolke.SetShaderParameter("decke", waechst ? decke : -1000f);
             wolke.SetShaderParameter("flaeche", new Vector4(Mitte.X, Mitte.Y, Halb.X, Halb.Y));
             wolke.SetShaderParameter("drehung", Drehung);
             // Am fertigen Dach verzieht sich der Staub. Neue Wolken entstehen an der Schnitthöhe.
@@ -153,7 +219,10 @@ public partial class Stadtansicht
             wolke.SetShaderParameter("dichte", new Vector2(1 - frei, (1 - 0.35f * frei) * Mathf.SmoothStep(0, 0.25f, 1 - frei + rest)));
             staub.Position = staub.Position with { Y = Mathf.Lerp(h, geruestHoehe, frei) };
             foreach (var stoff in stoffe)
-                stoff.SetShaderParameter("bauhoehe", haus.GlobalPosition.Y + (deck.Visible ? h : hoehe + 1));
+            {
+                stoff.SetShaderParameter("bauhoehe", haus.GlobalPosition.Y + (waechst ? h : hoehe + 1));
+                stoff.SetShaderParameter("innen", waechst ? 0.55f : 0f);
+            }
         }
     }
 
@@ -176,6 +245,7 @@ public partial class Stadtansicht
             haupt.SetShaderParameter("blatt", e.Ebene);
             haupt.SetShaderParameter("verdeckung", e.AoEbene);
         }
+        haupt.SetShaderParameter("abflachen", _s2PruefAbflachen);
         var glas = (ShaderMaterial)haupt.Duplicate();
         glas.SetShaderParameter("glas", true);
         stoffe.Add(glas);
@@ -195,6 +265,7 @@ public partial class Stadtansicht
                     var m = new ShaderMaterial { Shader = shader };
                     var quelle = teil.Mesh.SurfaceGetMaterial(i) as BaseMaterial3D;
                     m.SetShaderParameter("einfach", true);
+                    m.SetShaderParameter("abflachen", _s2PruefAbflachen);
                     m.SetShaderParameter("grund", quelle?.AlbedoColor ?? new Color(0.61f, 0.45f, 0.31f));
                     if (quelle?.AlbedoTexture != null) m.SetShaderParameter("wand", quelle.AlbedoTexture);
                     teil.SetSurfaceOverrideMaterial(i, m);
@@ -202,14 +273,15 @@ public partial class Stadtansicht
                 }
         }
         if (rahmen is not { } box) { KnotenEntfernen(haus); return null; }
-        var bau = RohbauAufstellen(ort, datei, box, nummer, stoffe);
+        var bau = RohbauAufstellen(ort, datei, box, nummer, stoffe, neubau: true);
         _rohbauFlaechen.Add(bau);
         BueschelBereich(bau.Umfeld);
         return bau;
     }
 
-    // Gerüst, Deck und Staub um ein Maß (im Raum von ort): für jeden Bau gleich, ob der Neubau wächst oder ein stehendes Haus umgebaut wird.
-    private Rohbau RohbauAufstellen(Node3D ort, string datei, Aabb box, int nummer, List<ShaderMaterial> stoffe)
+    // Gerüst und Staub um ein Maß (im Raum von ort): für jeden Bau gleich, ob der Neubau wächst oder ein stehendes Haus umgebaut wird.
+    // Der Neubau bekommt dazu Fundament und Geschossbalken; die frühere Arbeitsplatte (Deck) gibt es nur noch für die Ursachenaufnahme.
+    private Rohbau RohbauAufstellen(Node3D ort, string datei, Aabb box, int nummer, List<ShaderMaterial> stoffe, bool neubau)
     {
         var mitte = box.GetCenter() with { Y = 0 };
         var h = box.End.Y;
@@ -219,12 +291,17 @@ public partial class Stadtansicht
         ort.AddChild(geruest);
         var lagen = BauHoehe.Geruestlagen(datei, h);
         var hoelzer = GeruestBauen(geruest, x, z, lagen);
-        var deck = Modell("requisiten/s2_deck")!.Instantiate<Node3D>();
-        ort.AddChild(deck);
-        deck.Position = mitte;
-        deck.Scale = new Vector3(x - 0.5f, 1, z - 0.5f);
-        foreach (var boden in deck.GetChildren().OfType<MeshInstance3D>())
-            boden.MaterialOverride = Stoff(new Color(0.56f, 0.4f, 0.24f));
+        Node3D? deck = null;
+        if (neubau && _s2PruefDeck)
+        {
+            deck = Modell("requisiten/s2_deck")!.Instantiate<Node3D>();
+            ort.AddChild(deck);
+            deck.Position = mitte;
+            deck.Scale = new Vector3(x - 0.5f, 1, z - 0.5f);
+            foreach (var boden in deck.GetChildren().OfType<MeshInstance3D>())
+                boden.MaterialOverride = Stoff(new Color(0.56f, 0.4f, 0.24f));
+        }
+        var teile = neubau ? RohbauteileBauen(ort, mitte, box.Size, lagen) : null;
         var staub = new Node3D { Position = mitte };
         ort.AddChild(staub);
         var wolke = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/baustaub.gdshader") };
@@ -232,8 +309,9 @@ public partial class Stadtansicht
         var arbeit = new Node3D { Name = "Arbeitsstaub", Position = mitte };
         ort.AddChild(arbeit);
         // Viele kleine Wolken entstehen laufend oben an der Bauhöhe und bleiben dort (BauStaub.Bahn).
-        // Die Zahl wächst mit der Fläche, die Dichte bleibt (BauStaub.Plaetze).
-        var stoesse = new Staubstoss[BauStaub.Plaetze(ultra, x, z)];
+        // Die Zahl wächst mit der Fläche (BauStaub.Plaetze); der Neubau hat in der Frühphase 20 % mehr.
+        int grundPlaetze = BauStaub.Plaetze(ultra, x, z);
+        var stoesse = new Staubstoss[grundPlaetze + (neubau ? BauStaub.Zuschlag(grundPlaetze) : 0)];
         for (int i = 0; i < stoesse.Length; i++)
         {
             var knaeuel = Modell("requisiten/s2_staub")!.Instantiate<Node3D>();
@@ -244,7 +322,40 @@ public partial class Stadtansicht
             arbeit.AddChild(knaeuel);
             stoesse[i] = new Staubstoss(knaeuel, teil);
         }
-        return new Rohbau(ort, geruest, deck, staub, h, lagen, stoffe, hoelzer, wolke, nummer, new Vector2(x, z), arbeit, stoesse);
+        return new Rohbau(ort, geruest, deck, staub, h, lagen, stoffe, hoelzer, wolke, nummer, new Vector2(x, z), mitte, arbeit, stoesse,
+            grundPlaetze, teile);
+    }
+
+    // Bodenfestes dunkles Fundament und einzelne, von den Wänden zurückgesetzte Balken auf den Geschosshöhen.
+    // So ist der offene Rohbau (vor allem nachts ohne Staub) kein leerer Kasten und keine wandernde Platte.
+    private Rohbauteile RohbauteileBauen(Node3D ort, Vector3 mitte, Vector3 groesse, float[] lagen)
+    {
+        var wurzel = new Node3D { Name = "Rohbauteile", Position = mitte };
+        ort.AddChild(wurzel);
+        float bx = Math.Max(groesse.X - 0.7f, 0.5f), bz = Math.Max(groesse.Z - 0.7f, 0.5f);
+        wurzel.AddChild(new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(bx, 0.14f, bz) },
+            Position = Vector3.Up * 0.07f,
+            MaterialOverride = Stoff(new Color(0.19f, 0.16f, 0.13f))
+        });
+        var holz = Stoff(new Color(0.40f, 0.27f, 0.15f));
+        var balken = new List<(Node3D, float)>();
+        int anzahl = Math.Max(2, (int)MathF.Round(bz / 2.2f));
+        // Die oberste Lage ist die Arbeitslage unter dem First, kein Geschoss.
+        foreach (float lage in lagen[..^1])
+            for (int i = 0; i < anzahl; i++)
+            {
+                var teil = new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(bx - 0.3f, 0.2f, 0.16f) },
+                    Position = new Vector3(0, lage - 0.12f, -bz / 2 + bz * (i + 0.5f) / anzahl),
+                    MaterialOverride = holz
+                };
+                wurzel.AddChild(teil);
+                balken.Add((teil, lage));
+            }
+        return new Rohbauteile(wurzel, balken.ToArray());
     }
 
     // ── Umbau eines stehenden Hauses ───────────────────────────────────────
@@ -273,7 +384,7 @@ public partial class Stadtansicht
             rahmen = rahmen?.Merge(mass) ?? mass;
         }
         if (rahmen is not { } box) { ort.QueueFree(); return; }
-        _umbauten[modell] = (ort, RohbauAufstellen(ort, datei, box, nummer, new List<ShaderMaterial>()));
+        _umbauten[modell] = (ort, RohbauAufstellen(ort, datei, box, nummer, new List<ShaderMaterial>(), neubau: false));
     }
 
     // Jedes Bild: Staub und Arbeitszeit der Umbauten (die Gerüste selbst stehen fest).
@@ -321,10 +432,13 @@ public partial class Stadtansicht
     private string _s2Datei = "";
     private bool _s2Umbau;
     private Node3D? _s2UmbauModell;
-    public void S2Modell(string datei, bool umbau = false)
+    // nummer: Baustellennummer (Saat des Staubs), für Messreihen mit mehreren Saaten.
+    private int _s2Nummer = 1;
+    public void S2Modell(string datei, bool umbau = false, int nummer = 1)
     {
         _s2Datei = datei;
         _s2Umbau = umbau;
+        _s2Nummer = nummer;
         if (_s2Neu != null) S2ProbeAufbauen();
     }
 
@@ -332,19 +446,38 @@ public partial class Stadtansicht
     {
         if (_s2UmbauModell != null && _umbauten.TryGetValue(_s2UmbauModell, out var alt) && IsInstanceValid(alt.Ort)) alt.Ort.QueueFree();
         if (_s2UmbauModell != null) _umbauten.Remove(_s2UmbauModell);
+        // Die alte Neubauprobe freigeben, sonst sperren ihre Maße weiter Gras und Büschel.
+        if (_s2Probe != null && _s2UmbauModell == null) RohbauFreigeben(_s2Probe);
         _s2UmbauModell = null;
         _s2Probe = null;
         foreach (var kind in _s2Neu!.GetChildren()) kind.QueueFree();
         var datei = _s2Datei == "" ? NeubauWohnhausForm(1, 2) : _s2Datei;
         if (!_s2Umbau)
         {
-            _s2Probe = RohbauErstellen(_s2Neu, datei, Transform3D.Identity, 1);
+            _s2Probe = RohbauErstellen(_s2Neu, datei, Transform3D.Identity, _s2Nummer);
             return;
         }
         if (ModellEinsetzen(datei, _s2Neu, Vector3.Zero, new ModellZustand(Stufe: 1, Besitzer: new Color(0.2f, 0.35f, 0.6f))) is not { } instanz) return;
         _s2UmbauModell = instanz.Wurzel;
-        UmbauSetzen(instanz.Wurzel, datei, true, 1);
+        UmbauSetzen(instanz.Wurzel, datei, true, _s2Nummer);
         _s2Probe = _umbauten.TryGetValue(instanz.Wurzel, out var neu) ? neu.Bau : null;
+    }
+
+    // Nur für die Ursachenaufnahme S2-8: altes Deck und flachgepresstes Dach einzeln zuschalten (baut die Probe neu).
+    public void S2Ursache(bool deck, bool abflachen)
+    {
+        _s2PruefDeck = deck;
+        _s2PruefAbflachen = abflachen;
+        if (_s2Neu != null) S2ProbeAufbauen();
+    }
+
+    // Nur für Messungen S2-8: Staub aus, feste Staubuhr in Sekunden (negativ: laufende Uhr), Prüffläche 0 aus, 1 weiß, 2 schwarz.
+    public void S2Messhilfe(bool staubAus, double staubUhr, int pruefflaeche)
+    {
+        _s2StaubAus = staubAus;
+        _s2StaubUhr = staubUhr >= 0 ? staubUhr : null;
+        _s2Pruefflaeche = pruefflaeche;
+        S2ProbeBild();
     }
 
     private float _s2Anteil;

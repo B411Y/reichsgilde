@@ -9,6 +9,10 @@ internal static class BauHoehe
     public const float DachFertig = 0.86f;
     private const float AbbauBeginn = 0.90f;
 
+    // S2-8: Schnitt, Rohbauteile und Staubrampe hängen an diesem Zustand, nicht an einer sichtbaren Platte.
+    // Ein Umbau wächst nie (das Haus steht ganz), ein Neubau bis das Dach fertig ist.
+    public static bool Waechst(bool neubau, float anteil) => neubau && anteil < DachFertig;
+
     public static float GeruestRest(float anteil) =>
         Math.Clamp((1f - anteil) / (1f - AbbauBeginn), 0f, 1f);
 

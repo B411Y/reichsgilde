@@ -66,5 +66,28 @@ static class BauHoeheTests
             Pruefe.Gleich(0f, BauHoehe.GeruestRest(1f));
             Pruefe.Gleich(0f, BauHoehe.GeruestRest(1.1f));
         });
+        yield return ("S2-8: Der Neubau wächst bis zum fertigen Dach, danach und beim Umbau steht das ganze Haus", () =>
+        {
+            Pruefe.Gleich(true, BauHoehe.Waechst(true, 0));
+            Pruefe.Gleich(true, BauHoehe.Waechst(true, 0.25f));
+            Pruefe.Gleich(true, BauHoehe.Waechst(true, 0.859f));
+            Pruefe.Gleich(false, BauHoehe.Waechst(true, BauHoehe.DachFertig));
+            Pruefe.Gleich(false, BauHoehe.Waechst(true, 0.95f));
+            Pruefe.Gleich(false, BauHoehe.Waechst(true, 1));
+            // Umbau: steht bei DachFertig fest, auch ein Rücksprung macht ihn nicht zum Rohbau.
+            Pruefe.Gleich(false, BauHoehe.Waechst(false, BauHoehe.DachFertig));
+            Pruefe.Gleich(false, BauHoehe.Waechst(false, 0.1f));
+            // Am fertigen Dach reicht der Schnitt bis zum First, beim Rückbau ebenso.
+            foreach (float a in new[] { 0.86f, 0.9f, 0.95f, 1f })
+                Pruefe.Gleich(10.3f, BauHoehe.Schnitt(a, 10.3f));
+            // Der Schnitt steigt stetig, ohne Sprung über 4 Prozentpunkte pro Schritt.
+            float vorher = BauHoehe.Schnitt(0, 10.3f);
+            for (float a = 0.01f; a < 0.86f; a += 0.01f)
+            {
+                float jetzt = BauHoehe.Schnitt(a, 10.3f);
+                Pruefe.Gleich(true, jetzt > vorher && jetzt - vorher < 0.2f);
+                vorher = jetzt;
+            }
+        });
     }
 }
