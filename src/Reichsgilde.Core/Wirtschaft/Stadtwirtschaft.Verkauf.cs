@@ -102,7 +102,7 @@ public sealed partial class Stadtwirtschaft
             return $"{name} ist erst ab dem Stand {l.MindestStand} zu haben – {konto.Inhaber} ist {StandVon(konto).Name}.";
         var art = Daten.Art(l.Art);
         if (Daten.Berufe.Count > 0 && konto.Berufe.Count > 0 && !konto.Beherrscht(art.Beruf)) // ohne jedes Handwerk darf man mit jedem anfangen
-            return $"{name} gehört zum Beruf {art.Beruf}.{konto.Inhaber} beherrscht dieses Handwerk nicht – erst erlernen.";
+            return $"{name} gehört zum Beruf {art.Beruf}. {konto.Inhaber} beherrscht dieses Handwerk nicht – erst erlernen.";
         if (Kirchenwesen.KirchengrenzeVerboten(konto, l.Art) is { } kirchen) return kirchen; // höchstens eine Kirche je Glaube
         if (l.MindestGrad > 1 && konto.Meistergrad(art.Beruf) < l.MindestGrad)
             return $"{name} hat schon Stufe {art.Stufe} ({art.Name}) – dafür braucht es {art.Beruf} im {l.MindestGrad}. Meistergrad, " +
