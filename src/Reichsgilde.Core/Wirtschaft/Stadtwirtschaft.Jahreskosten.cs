@@ -16,7 +16,7 @@ public sealed partial class Stadtwirtschaft
         var betriebe = _betriebe.Where(b => b.Konto == konto).Sum(OffeneKosten);
         var schiffe = Schiffahrt.SchiffeVon(konto).Sum(s => s.Daten.Unterhalt);
         var haus = Wohnen.Unterhalt(konto) + (konto.Hauswaechter ? waechter : 0);
-        var familie = Familien.Von(konto) is { } f ? Familien.Haushaltskosten(f) + Familien.Ausbildungskosten(f) : 0;
+        var familie = Familien.Von(konto) is { } f ? Familien.Haushaltskosten(f) * Wohnen.HaushaltFaktor(konto) + Familien.Ausbildungskosten(f) : 0;
         return betriebe + schiffe + haus + familie;
     }
 
