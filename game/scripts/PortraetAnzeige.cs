@@ -191,6 +191,7 @@ public partial class PortraetAnzeige : Control
     {
         _person.Material = null;
         _person.Texture = bild;
+        _bildStamm = "";
         _person.Visible = true;
         _silhouette.Visible = false;
     }
@@ -261,6 +262,7 @@ public partial class PortraetAnzeige : Control
         _grund.Texture = Laden($"{Ordner}hintergrund_{gruppe.ToString().ToLowerInvariant()}");
         _silhouette.Setzen(Grund(gruppe), volk, geschlecht, alter);
         _person.Texture = Laden(basis);
+        _bildStamm = basis;
         _silhouette.Visible = _person.Texture is null;
         _grund.Visible = _grund.Texture is not null;
 

@@ -26,6 +26,7 @@ public partial class PortraetAnzeige
 
     private Versehrungsanbau _versehrungStand = Versehrungsanbau.Keiner;
     private bool _versehrungAngewendet;
+    private string _bildStamm = ""; // Pfad des gezeigten gemalten Bilds ohne Endung; leer beim Bild des Editors
 
     /// <summary>
     /// Merkt den letzten Stand und wendet ihn an, sobald das Porträt im Baum steht. Die Aufrufer rufen <c>Zeigen</c> oft vor <c>AddChild</c> auf; damals gibt es
@@ -52,17 +53,18 @@ public partial class PortraetAnzeige
         {
             _versehrungsebene = new Versehrungsebene { MouseFilter = MouseFilterEnum.Ignore, Name = "Versehrung" };
             AddChild(_versehrungsebene);
-            _versehrungsebene.SetAnchorsPreset(LayoutPreset.FullRect);
+            _versehrungsebene.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); // mit Offsets: nur die Anker zu setzen behielte die Größe null (Bildprüfung 22.12.2026)
         }
         MoveChild(_versehrungsebene, -1);
-        var schluessel = _person.Texture?.ResourcePath is { Length: > 0 } weg ? string.Join('/', weg.Split('/')[^2..]).Split('.')[0] : "";
+        // Nicht Texture.ResourcePath: Laden erzeugt Bilder ohne Mipmaps neu, dann ist der Pfad leer und die Klappe fände die Augen nicht (Bildprüfung 22.12.2026)
+        var schluessel = _bildStamm.Split('/') is { Length: >= 2 } teile ? string.Join('/', teile[^2..]) : "";
         float[]? anker = null;
         if (an.Klappe is not null && _modell is null && _person.Visible && schluessel.Length > 0 && !Portraetanker.TryGetValue(schluessel, out anker) && OhneAnker.Add(schluessel))
             GD.Print($"[versehrung] Bild {schluessel} ohne Anker für die Augenklappe (nur Menschen eingepasst)");
         _versehrungsebene.Setzen(an, anker);
         _modell?.KlappeSetzen(an.Klappe); // lebender 3D-Kopf: Klappe am Modell (KopfVorschau.Versehrung.cs)
         if (Stadtansicht.VersehrungsProbe is not null && !an.IstLeer)
-            GD.Print($"[versehrung] Porträt {(int)CustomMinimumSize.X}px in {GetParent()?.GetParent()?.Name}/{GetParent()?.Name}: Ebene Kind {_versehrungsebene.GetIndex() + 1} von {GetChildCount()} (obenauf: {(_versehrungsebene.GetIndex() == GetChildCount() - 1 ? "ja" : "NEIN")}), 3D-Kopf {(_modell is null ? "nein" : "ja, Klappe " + (an.Klappe is null ? "-" : an.Klappe.ToString()))}, Klappe {an.Klappe?.ToString() ?? "-"}, Verband {an.Verband?.ToString() ?? "-"}");
+            GD.Print($"[versehrung] Porträt {(int)CustomMinimumSize.X}px in {GetParent()?.GetParent()?.Name}/{GetParent()?.Name}: Ebene Kind {_versehrungsebene.GetIndex() + 1} von {GetChildCount()} (obenauf: {(_versehrungsebene.GetIndex() == GetChildCount() - 1 ? "ja" : "NEIN")}), Größe {_versehrungsebene.Size}, 3D-Kopf {(_modell is null ? "nein" : "ja, Klappe " + (an.Klappe is null ? "-" : an.Klappe.ToString()))}, Klappe {an.Klappe?.ToString() ?? "-"} (Augen {(anker is null ? "unbekannt" : "gefunden")}, {schluessel}), Verband {an.Verband?.ToString() ?? "-"}");
     }
 
     private sealed partial class Versehrungsebene : Control
