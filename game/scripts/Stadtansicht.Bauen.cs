@@ -51,6 +51,7 @@ public partial class Stadtansicht
         if (_simulation?.Wirtschaft is not { } w || !w.Bauen.IstAktiv) return;
         var minute = _simulation.Zeit.VergangeneMinuten;
         var vorhanden = new HashSet<int>();
+        var drinnen = false; // stand der Spieler in einem Innenraum, dessen Haus jetzt neu gebaut wird?
         foreach (var g in w.Bauen.Grundstuecke)
         {
             // Eine fertige neue Werkstatt zeichnet der Betrieb selbst (BetriebHinzufuegen); steht sie leer, das leere Haus.
@@ -69,13 +70,21 @@ public partial class Stadtansicht
             }
             if (bild.Stand == stand) continue;
             bild.Stand = stand;
-            if (bild.Modell is not null) KnotenEntfernen(bild.Modell);
-            bild.Modell = GrundstueckModell(g, w, minute);
+            if (bild.Modell is not null)
+            {
+                drinnen |= HausInnenAustragen(bild.Modell);
+                KnotenEntfernen(bild.Modell);
+            }
+            bild.Modell =GrundstueckModell(g, w, minute);
             GrasGrundstueck(g.Grundriss); // der Grasteppich weicht dem Haus (Stadtansicht.Gras.cs)
         }
         foreach (var nummer in _grundstuecksbilder.Keys.Where(n => !vorhanden.Contains(n)).ToList())
         {
-            if (_grundstuecksbilder[nummer].Modell is { } modell) KnotenEntfernen(modell);
+            if (_grundstuecksbilder[nummer].Modell is { } modell)
+            {
+                drinnen |= HausInnenAustragen(modell);
+                KnotenEntfernen(modell);
+            }
             _grundstuecksbilder.Remove(nummer);
             _grasBlickFuer = null;
             _grasAlles = true; // ein Grundstück ist weg (bebauter Bauplatz): selten, alles neu
@@ -83,6 +92,36 @@ public partial class Stadtansicht
         // Zieht der Spieler um, steht seine Wohnstube im neuen Haus: Die Kamera fährt dorthin, wenn er es betritt.
         if (_wohnhausAnsicht is not null && _spielerKonto is { } spieler && w.Bauen.Wohnhaus(spieler) is { } haus)
             _wohnhausAnsicht.Mitte = Mitte3(haus.Grundriss);
+        // Der Spieler bleibt drinnen: derselbe Raum im neu gebauten Haus (gibt es ihn dort nicht, die Wohnstube). Ohne Innenraum im Haus der alte Raum unter der Stadt.
+        if (drinnen && _innen is { } hier && _raum is { } raum)
+        {
+            var bleibt = Zugaengliche(hier).Any(r => r.Kennung == raum.Kennung);
+            RaumZeigen(bleibt ? raum : hier.Raeume[0], melden: !bleibt);
+        }
+    }
+
+    /// <summary>
+    /// Bevor ein Haus neu gebaut oder entfernt wird: Der Innenraum des eigenen Wohnhauses hängt am Haus (Stadtansicht.Neubau.cs, Stadtansicht.Wohnraeume.cs)
+    /// und geht mit ihm. Seine Klickflächen, Flammen, Figuren und das Schwarze Buch stehen aber in den Listen der Innenansicht, die jeden Umbau überdauert –
+    /// blieben sie dort, griffe das nächste Betreten oder Verlassen auf gelöschte Knoten zu und bräche mit fester Kamera ab.
+    /// Gibt true zurück, wenn der Spieler gerade in diesem Innenraum steht.
+    /// </summary>
+    private bool HausInnenAustragen(Node3D haus)
+    {
+        if (_wohnhausAnsicht is not { } a) return false;
+        bool Weg(Node3D? knoten) => knoten is null || !IsInstanceValid(knoten) || knoten == haus || haus.IsAncestorOf(knoten);
+        var drinnen = _innen == a && _raum is not null && _neubauInnen is { } wurzel && IsInstanceValid(wurzel) && haus.IsAncestorOf(wurzel);
+        if (drinnen) // offenes Buch oder offener Gegenstand: schließen, solange die Knoten noch da sind
+        {
+            BuchSchauAbbrechen();
+            GegenstandSchauAbbrechen();
+        }
+        a.Raumklicks.RemoveAll(k => Weg(k));
+        a.Flammen.RemoveAll(f => Weg(f.Flamme));
+        a.Besucher.RemoveAll(f => Weg(f.Koerper));
+        if (_buchStaende.TryGetValue((a, BuchArt.Schwarz), out var buch) && Weg(buch.Buch)) _buchStaende.Remove((a, BuchArt.Schwarz));
+        if (_neubauHaeuser.TryGetValue(a.Kennung, out var gemerkt) && Weg(gemerkt)) _neubauHaeuser.Remove(a.Kennung); // das neue Haus trägt sich selbst ein (NeubauMerken)
+        return drinnen;
     }
 
     /// <summary>Alles, woran sich das Bild eines Grundstücks ändert, als Text – gleicher Text, gleiches Bild.</summary>
