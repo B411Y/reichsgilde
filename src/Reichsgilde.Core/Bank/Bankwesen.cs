@@ -449,7 +449,7 @@ public sealed class Bankwesen
         if (!geber.IstAktiv || Kontor(geber) is null) return $"{geber.Inhaber} verleiht kein Geld – es braucht eine Geldleihe mit Schreibern.";
         if (KreditVon(nehmer) is { } alt) return $"{nehmer.Inhaber} hat schon einen Kredit bei {alt.Geber.Inhaber}.";
         if (jahre < 1 || jahre > Daten.Kredit.LaufzeitHoechstens) return $"Die Laufzeit muss zwischen 1 und {Daten.Kredit.LaufzeitHoechstens} Jahren liegen.";
-        if (betrag < 1) return "Der Betrag muss mindestens 1 Gulden sein.";
+        if (betrag < 1 || !double.IsFinite(betrag)) return "Der Betrag muss mindestens 1 Gulden sein.";
         var hoechst = Hoechstkredit(geber, nehmer);
         if (betrag > hoechst + 1e-6)
             return $"{geber.Inhaber} leiht {nehmer.Inhaber} höchstens {Zahlenformat.Ganz(hoechst)} {_w.Daten.Allgemein.Waehrung}.";
@@ -461,7 +461,7 @@ public sealed class Bankwesen
     internal Befehlsergebnis KasseEinlegen(Betrieb b, double betrag)
     {
         if (!IstBankbetrieb(b)) return Befehlsergebnis.Abgelehnt($"{b.Name} ist keine Geldleihe.");
-        if (betrag <= 0) return Befehlsergebnis.Abgelehnt("Der Betrag muss größer als 0 sein.");
+        if (betrag <= 0 || !double.IsFinite(betrag)) return Befehlsergebnis.Abgelehnt("Der Betrag muss größer als 0 sein.");
         if (b.Konto.Vermoegen < betrag) return Befehlsergebnis.Abgelehnt($"So viel Bargeld hat {b.Konto.Inhaber} nicht.");
         b.Konto.Verleihen(betrag);
         _kassen[b.Name] = Kasse(b) + betrag;
@@ -471,7 +471,7 @@ public sealed class Bankwesen
     internal Befehlsergebnis KasseAbheben(Betrieb b, double betrag)
     {
         if (!IstBankbetrieb(b)) return Befehlsergebnis.Abgelehnt($"{b.Name} ist keine Geldleihe.");
-        if (betrag <= 0) return Befehlsergebnis.Abgelehnt("Der Betrag muss größer als 0 sein.");
+        if (betrag <= 0 || !double.IsFinite(betrag)) return Befehlsergebnis.Abgelehnt("Der Betrag muss größer als 0 sein.");
         betrag = Math.Min(betrag, Kasse(b));
         if (betrag <= 0) return Befehlsergebnis.Abgelehnt($"Die Kasse von {b.Name} ist leer.");
         b.Konto.Zurueckerhalten(betrag);
@@ -504,7 +504,7 @@ public sealed class Bankwesen
     internal Befehlsergebnis ZinsSetzen(Betrieb b, double satz)
     {
         if (!IstBankbetrieb(b)) return Befehlsergebnis.Abgelehnt($"{b.Name} ist keine Geldleihe.");
-        if (satz < Daten.Kredit.ZinsMindestens - 1e-9 || satz > Daten.Kredit.ZinsHoechstens + 1e-9)
+        if (!double.IsFinite(satz) || satz < Daten.Kredit.ZinsMindestens - 1e-9 || satz > Daten.Kredit.ZinsHoechstens + 1e-9)
             return Befehlsergebnis.Abgelehnt($"Der Zins muss zwischen {Zahlenformat.Prozent(Daten.Kredit.ZinsMindestens)} und {Zahlenformat.Prozent(Daten.Kredit.ZinsHoechstens)} liegen.");
         _zinssaetze[b.Konto] = satz;
         return Befehlsergebnis.Ok($"{b.Konto.Inhaber} verleiht Geld an Häuser jetzt zu {Zahlenformat.Prozent(satz)} im Jahr" +

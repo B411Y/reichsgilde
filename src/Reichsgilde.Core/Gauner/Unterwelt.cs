@@ -398,7 +398,7 @@ public sealed class Unterwelt
         var d = Daten;
         if (!_w.Justiz.IstAktiv) return Befehlsergebnis.Abgelehnt("Ohne Gericht schreckt keine Drohung mit Beweisen.");
         if (opfer == erpresser || !opfer.IstAktiv) return Befehlsergebnis.Abgelehnt("Dieses Haus lässt sich nicht erpressen.");
-        if (betrag <= 0 || double.IsNaN(betrag)) return Befehlsergebnis.Abgelehnt("Wie viel Schweigegeld soll es denn sein?");
+        if (betrag <= 0 || !double.IsFinite(betrag))return Befehlsergebnis.Abgelehnt("Wie viel Schweigegeld soll es denn sein?");
         var beweise = _w.Justiz.Beweise(erpresser, opfer).Count();
         if (beweise < d.ErpressungMindestBeweise)
             return Befehlsergebnis.Abgelehnt($"Mit {beweise} {(beweise == 1 ? "Beweis" : "Beweisen")} lacht {opfer.Inhaber} euch aus – es braucht mindestens {d.ErpressungMindestBeweise}.");

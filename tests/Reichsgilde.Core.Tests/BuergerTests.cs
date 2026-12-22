@@ -523,7 +523,11 @@ static class BuergerTests
             var nachfrage = ring.Grundnachfrage; // Nachfrage aus den Daten × Einwohnerfaktor (wer aus der Stadt fortzieht, kauft nicht mehr)
             var soll = Math.Clamp(Math.Pow(nachfrage * ring.NachfrageFaktor / ring.Gesamtangebot, a.Elastizitaet), a.PreisMin, a.PreisMax);
             Pruefe.Ungefaehr(soll * ring.Grundpreis, ring.Preis, 1e-9);
-            Pruefe.Ungefaehr(nachfrage * w.Daten.Waren["Silberring"].NpcAnteil + ring.SpielerAngebotImJahr, ring.Gesamtangebot, 1e-9);
+            // Nach vier Tagen steht die Uhr auf der ersten Minute von 1404: Seit dem 22.12.2026 gelten dort schon die Lagen des neuen Jahres (vorher
+            // bis zum nächsten Tick noch die von 1403). Die Lage gehört zur Grundversorgung, die Einkäufe der Einwohner bleiben draußen.
+            Pruefe.Gleich((1404, 0), (sim.Zeit.Jahr, sim.Zeit.MinuteImTag), "Erste Minute von 1404");
+            Pruefe.Wahr(ring.Lagefaktor != 1.0, "1404 beginnt eine Lage, die Silberringe trifft");
+            Pruefe.Ungefaehr(nachfrage * w.Daten.Waren["Silberring"].NpcAnteil * ring.Lagefaktor + ring.SpielerAngebotImJahr, ring.Gesamtangebot, 1e-9);
         }),
 
         ("Markt: Ohne Kopplung bleibt die Nachfrage aller Waren genau wie in den Daten", () =>
