@@ -1,0 +1,189 @@
+using System.Text.Json;
+using Reichsgilde;
+
+/// <summary>
+/// Die Verstärkte Eichentür (game/scripts/Eichentuer.cs): Größenwahl, Streckung, Blickrichtung und genau eine Tür beim Schmied.
+/// Die Maße liest der Test aus den echten .glb-Dateien (Knoten haben dort keine eigene Lage, die Hülle steht in den Akzessoren).
+/// </summary>
+static class EichentuerTests
+{
+    static string Modelle() => Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!, "assets", "modelle");
+
+    sealed class Glb
+    {
+        public JsonElement Wurzel;
+        readonly byte[] _daten;
+        public Glb(string pfad)
+        {
+            _daten = File.ReadAllBytes(pfad);
+            Wurzel = JsonDocument.Parse(new ReadOnlyMemory<byte>(_daten, 20, BitConverter.ToInt32(_daten, 12))).RootElement;
+        }
+        public JsonElement Knoten => Wurzel.GetProperty("nodes");
+        public int Index(string name) { var i = 0; foreach (var n in Knoten.EnumerateArray()) { if (n.TryGetProperty("name", out var s) && s.GetString() == name) return i; i++; } return -1; }
+        public IEnumerable<string> Namen => Knoten.EnumerateArray().Where(n => n.TryGetProperty("name", out _)).Select(n => n.GetProperty("name").GetString()!);
+
+        /// <summary>Hülle (min, max) aller Netze im Teilbaum; Y ist oben, Knoten ohne Lage (sonst schlägt der Test an).</summary>
+        public (float[] Min, float[] Max) Huelle(string name, string? nurMaterial = null, bool nurSelbst = false)
+        {
+            var wurzelIndex = Index(name);
+            Pruefe.Wahr(wurzelIndex >= 0, $"Knoten {name} fehlt");
+            var min = new[] { float.MaxValue, float.MaxValue, float.MaxValue };
+            var max = new[] { float.MinValue, float.MinValue, float.MinValue };
+            var stapel = new Stack<int>(); stapel.Push(wurzelIndex);
+            while (stapel.Count > 0)
+            {
+                var knoten = Knoten[stapel.Pop()];
+                foreach (var lage in new[] { "translation", "rotation", "scale", "matrix" })
+                    Pruefe.Wahr(!knoten.TryGetProperty(lage, out _), $"{name}: Knoten mit eigener Lage ({lage}) – die Messung rechnet ohne");
+                if (!nurSelbst && knoten.TryGetProperty("children", out var kinder)) foreach (var k in kinder.EnumerateArray()) stapel.Push(k.GetInt32());
+                if (!knoten.TryGetProperty("mesh", out var netz)) continue;
+                foreach (var prim in Wurzel.GetProperty("meshes")[netz.GetInt32()].GetProperty("primitives").EnumerateArray())
+                {
+                    if (nurMaterial is not null && Wurzel.GetProperty("materials")[prim.GetProperty("material").GetInt32()].GetProperty("name").GetString() != nurMaterial) continue;
+                    var a = Wurzel.GetProperty("accessors")[prim.GetProperty("attributes").GetProperty("POSITION").GetInt32()];
+                    for (var r = 0; r < 3; r++)
+                    {
+                        min[r] = Math.Min(min[r], a.GetProperty("min")[r].GetSingle());
+                        max[r] = Math.Max(max[r], a.GetProperty("max")[r].GetSingle());
+                    }
+                }
+            }
+            return (min, max);
+        }
+    }
+
+    /// <summary>Die Gewerke mit ihrem Innenraum-Modell, der erwarteten Größe und ob die Tür in der vorderen Wand steht (Drehung 180°).</summary>
+    static readonly (string Beruf, string Datei, Eichentuer.Groesse Groesse, bool Vorn)[] Gewerke =
+    {
+        ("Alchimist", "innen/alchimist_innen", Eichentuer.Groesse.Klein, true),
+        ("Parfümeur", "innen/parfumeur_innen", Eichentuer.Groesse.Klein, true),
+        ("Steinmetz", "innen/steinmetz_innen", Eichentuer.Groesse.Klein, true),
+        ("Tischler", "innen/tischler_innen", Eichentuer.Groesse.Klein, true),
+        ("Schmied Stufe 3", "innen/schmied_innen", Eichentuer.Groesse.Klein, false),
+        ("Dieb", "innen/dieb_innen", Eichentuer.Groesse.Klein, true),
+        ("Wirt", "innen/wirt_innen", Eichentuer.Groesse.Klein, true),
+        ("Gardist", "innen/gardist_innen", Eichentuer.Groesse.Gross, true),
+        ("Geldleiher", "innen/geldleiher_innen", Eichentuer.Groesse.Gross, true),
+        ("Prediger", "innen/prediger_innen", Eichentuer.Groesse.Portal, true),
+    };
+
+    static readonly string[] SchmiedNeubauten = { "gebaeude/neubau/schmied_s1_flach", "gebaeude/neubau/schmied_s2" };
+
+    /// <summary>Der Raum, in dessen Wand die Tür steht: der Elternknoten „Raum_…“ (Mitte aus seiner Hülle).</summary>
+    static string RaumDerTuer(Glb g, string tuer)
+    {
+        var i = g.Index(tuer);
+        for (var k = 0; k < g.Knoten.GetArrayLength(); k++)
+            if (g.Knoten[k].TryGetProperty("children", out var kinder) && kinder.EnumerateArray().Any(c => c.GetInt32() == i)) return g.Knoten[k].GetProperty("name").GetString()!;
+        throw new InvalidOperationException(tuer + " ohne Elternknoten");
+    }
+
+    public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
+    {
+        ("Eichentür: die Maße der Größen stimmen mit den Knoten der Datei", () =>
+        {
+            var g = new Glb(Path.Combine(Modelle(), Eichentuer.Datei + ".glb"));
+            foreach (var gr in Enum.GetValues<Eichentuer.Groesse>())
+            {
+                var (mn, mx) = g.Huelle(Eichentuer.Nah(gr));
+                var (b, h) = Eichentuer.Masse(gr);
+                Pruefe.Wahr(Math.Abs(mx[0] - mn[0] - b) < 0.006f, $"{gr}: Breite {mx[0] - mn[0]:0.000} statt {b}");
+                Pruefe.Wahr(Math.Abs(mx[1] - mn[1] - h) < 0.006f, $"{gr}: Höhe {mx[1] - mn[1]:0.000} statt {h}");
+                Pruefe.Wahr(Math.Abs(mx[2] - mn[2] - Eichentuer.Tiefe) < 0.006f, $"{gr}: Tiefe {mx[2] - mn[2]:0.000}");
+                Pruefe.Wahr(Math.Abs(mn[1]) < 0.002f && Math.Abs((mn[0] + mx[0]) / 2) < 0.002f, $"{gr}: Ursprung unten in der Mitte");
+                Pruefe.Wahr(g.Index(Eichentuer.Fern(gr)) >= 0, $"{gr}: Fernfassung fehlt");
+            }
+        }),
+        ("Eichentür: alle zehn Gewerke bekommen eine Größe, die Streckung bleibt in den Grenzen", () =>
+        {
+            foreach (var (beruf, datei, erwartet, _) in Gewerke)
+            {
+                var g = new Glb(Path.Combine(Modelle(), datei + ".glb"));
+                var (mn, mx) = g.Huelle("Holztuer");
+                var wahl = Eichentuer.Waehlen(mx[0] - mn[0], mx[1] - mn[1], zarge: false);
+                Pruefe.Wahr(wahl is not null, $"{beruf}: keine Größe für {mx[0] - mn[0]:0.00} × {mx[1] - mn[1]:0.00}");
+                Pruefe.Gleich(erwartet, wahl!.Value.Groesse, $"{beruf}: Größe");
+                foreach (var s in new[] { wahl.Value.SkalaBreite, wahl.Value.SkalaHoehe })
+                    Pruefe.Wahr(s >= Eichentuer.MinSkala && s <= Eichentuer.MaxSkala, $"{beruf}: Streckung {s:0.000} außerhalb {Eichentuer.MinSkala}–{Eichentuer.MaxSkala}");
+                Pruefe.Wahr(g.Index("Einrichtung_Eisentuer") >= 0, $"{beruf}: Knoten Einrichtung_Eisentuer fehlt");
+            }
+        }),
+        ("Eichentür: die Streckung ist bei jedem Gewerk höchstens 8 %", () =>
+        {
+            foreach (var (beruf, datei, _, _) in Gewerke)
+            {
+                var (mn, mx) = new Glb(Path.Combine(Modelle(), datei + ".glb")).Huelle("Holztuer");
+                var wahl = Eichentuer.Waehlen(mx[0] - mn[0], mx[1] - mn[1], zarge: false)!.Value;
+                Pruefe.Wahr(wahl.Abweichung <= 0.08f, $"{beruf}: Abweichung {wahl.Abweichung:0.000}");
+            }
+        }),
+        ("Eichentür: Größe Schmied nur im Türstock, Klein bis Portal nie dort", () =>
+        {
+            Pruefe.Wahr(Eichentuer.Waehlen(0.966f, 2.15f, zarge: true)?.Groesse == Eichentuer.Groesse.Schmied, "Blatt des Schmieds");
+            Pruefe.Wahr(Eichentuer.Waehlen(0.966f, 2.15f, zarge: false)?.Groesse == Eichentuer.Groesse.Klein, "ohne Zarge passt Klein");
+            Pruefe.Wahr(Eichentuer.Waehlen(0.5f, 2.0f, zarge: false) is null, "zu schmal: keine Wahl statt starker Verzerrung");
+            Pruefe.Wahr(Eichentuer.Waehlen(2.4f, 3.0f, zarge: false) is null, "zu groß: keine Wahl");
+            Pruefe.Wahr(Eichentuer.Waehlen(1.5f, 2.0f, zarge: true) is null, "Blatt zu breit für Größe Schmied");
+        }),
+        ("Eichentür: Schmied Stufe 1 und 2 – das Blatt in der Zarge passt zur Größe Schmied", () =>
+        {
+            foreach (var datei in SchmiedNeubauten)
+            {
+                var g = new Glb(Path.Combine(Modelle(), datei + ".glb"));
+                var (mn, mx) = g.Huelle("Holztuer", "Schmied_Torholz");
+                var (zmn, zmx) = g.Huelle("Holztuer", "Schmied_Honig");
+                Pruefe.Wahr(zmx[0] - zmn[0] > mx[0] - mn[0] + 0.1f && zmx[2] - zmn[2] > 0.25f, $"{datei}: Zarge ist breiter als das Blatt und tief");
+                var wahl = Eichentuer.Waehlen(mx[0] - mn[0], mx[1] - mn[1], zarge: true);
+                Pruefe.Wahr(wahl is not null, $"{datei}: keine Größe fürs Blatt {mx[0] - mn[0]:0.000} × {mx[1] - mn[1]:0.000}");
+                Pruefe.Gleich(Eichentuer.Groesse.Schmied, wahl!.Value.Groesse, datei);
+                Pruefe.Wahr(wahl.Value.Abweichung < 0.02f, $"{datei}: Abweichung {wahl.Value.Abweichung:0.000}");
+                Pruefe.Wahr(Eichentuer.IstBlatt("Schmied_Torholz") && Eichentuer.IstBlatt("Eisen") && !Eichentuer.IstBlatt("Schmied_Honig"), "Blatt und Zarge getrennt");
+            }
+        }),
+        ("Eichentür: die Schauseite zeigt in den Raum (Drehung 180° nur bei Türen in der vorderen Wand)", () =>
+        {
+            foreach (var (beruf, datei, _, vorn) in Gewerke.Select(x => (x.Beruf, x.Datei, x.Groesse, x.Vorn)).Concat(SchmiedNeubauten.Select(d => (d, d, Eichentuer.Groesse.Schmied, false))))
+            {
+                var g = new Glb(Path.Combine(Modelle(), datei + ".glb"));
+                var (tmn, tmx) = g.Huelle("Holztuer");
+                var (rmn, rmx) = g.Huelle(RaumDerTuer(g, "Holztuer"), nurSelbst: true);
+                var drehung = Eichentuer.Drehung((tmn[2] + tmx[2]) / 2, (rmn[2] + rmx[2]) / 2);
+                Pruefe.Gleich(vorn, Eichentuer.Dreht((tmn[2] + tmx[2]) / 2, (rmn[2] + rmx[2]) / 2), $"{beruf}: Wand");
+                Pruefe.Wahr(Math.Abs(drehung - (vorn ? MathF.PI : 0f)) < 1e-5f, $"{beruf}: Drehung {drehung}");
+            }
+            Pruefe.Wahr(!Eichentuer.Dreht(-1.95f, 1.45f) && Eichentuer.Dreht(3.5f, 0f), "Regel");
+        }),
+        ("Eichentür: Schmied – in jeder Stufe vor und nach dem Kauf steht genau eine Tür", () =>
+        {
+            // Stufe 1: nur die Holztür im Modell, der Lader legt den Knoten Einrichtung_Eisentuer an; Stufe 2: beide Knoten; Stufe 3 (altes Innenmodell): beide Knoten
+            var stufen = new[] { ("Stufe 1", "gebaeude/neubau/schmied_s1_flach", true), ("Stufe 2", "gebaeude/neubau/schmied_s2", false), ("Stufe 3", "innen/schmied_innen", false) };
+            foreach (var (name, datei, ergaenzen) in stufen)
+            {
+                var namen = new Glb(Path.Combine(Modelle(), datei + ".glb")).Namen.ToList();
+                Pruefe.Gleich(ergaenzen, Eichentuer.BrauchtEisentuerKnoten(namen), $"{name}: Knoten ergänzen");
+                var hatEisentuer = namen.Contains("Einrichtung_Eisentuer") || Eichentuer.BrauchtEisentuerKnoten(namen); // nach dem Anlegen im Lader
+                foreach (var gekauft in new[] { false, true })
+                {
+                    var (holz, eisen) = Eichentuer.Sicht(gekauft, hatEisentuer);
+                    Pruefe.Gleich(1, (holz ? 1 : 0) + (eisen ? 1 : 0), $"{name} {(gekauft ? "nach" : "vor")} dem Kauf: Türen");
+                    Pruefe.Gleich(gekauft, eisen, $"{name}: Eisentür steht genau nach dem Kauf");
+                }
+            }
+            // Ohne Ersatzknoten (Fehlerfall von früher) bleibt die Holztür stehen: nie eine Wand ohne Tür
+            Pruefe.Wahr(Eichentuer.Sicht(true, false) == (true, false), "ohne Eisentür-Knoten bleibt die Holztür");
+            Pruefe.Wahr(Schmiedmodell.ErsetztDurch("Holztuer") == "Eisentuer", "Kennung der Einrichtung bleibt Eisentuer");
+        }),
+        ("Eichentür: die Datei hat Nah- und Fernfassung zu jeder Größe, die Fernfassung ist klein", () =>
+        {
+            var g = new Glb(Path.Combine(Modelle(), Eichentuer.Datei + ".glb"));
+            var meshes = g.Wurzel.GetProperty("meshes");
+            foreach (var gr in Enum.GetValues<Eichentuer.Groesse>())
+            {
+                var nah = g.Knoten[g.Index(Eichentuer.Nah(gr))]; var fern = g.Knoten[g.Index(Eichentuer.Fern(gr))];
+                int Dreiecke(JsonElement k) => meshes[k.GetProperty("mesh").GetInt32()].GetProperty("primitives").EnumerateArray().Sum(p => g.Wurzel.GetProperty("accessors")[p.GetProperty("indices").GetInt32()].GetProperty("count").GetInt32() / 3);
+                Pruefe.Wahr(Dreiecke(fern) <= 60, $"{gr}: Fern {Dreiecke(fern)} Dreiecke");
+                Pruefe.Wahr(Dreiecke(nah) > Dreiecke(fern) * 5, $"{gr}: Nah {Dreiecke(nah)} gegen Fern {Dreiecke(fern)}");
+            }
+        }),
+    };
+}
