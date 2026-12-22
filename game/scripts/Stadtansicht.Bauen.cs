@@ -30,6 +30,8 @@ public partial class Stadtansicht
         public Node3D? Modell { get; set; }
         /// <summary>Was zuletzt gebaut wurde – nur bei Änderung neu bauen.</summary>
         public string Stand { get; set; } = "";
+        /// <summary>Wo es steht – ist das Grundstück weg, wird nur dort das Gras neu gerechnet.</summary>
+        public Grundriss? Grundriss { get; set; }
     }
 
     private readonly Dictionary<int, Grundstuecksbild> _grundstuecksbilder = new();
@@ -75,7 +77,8 @@ public partial class Stadtansicht
                 drinnen |= HausInnenAustragen(bild.Modell);
                 KnotenEntfernen(bild.Modell);
             }
-            bild.Modell =GrundstueckModell(g, w, minute);
+            bild.Modell = GrundstueckModell(g, w, minute);
+            bild.Grundriss = g.Grundriss;
             GrasGrundstueck(g.Grundriss); // der Grasteppich weicht dem Haus (Stadtansicht.Gras.cs)
         }
         foreach (var nummer in _grundstuecksbilder.Keys.Where(n => !vorhanden.Contains(n)).ToList())
@@ -85,9 +88,9 @@ public partial class Stadtansicht
                 drinnen |= HausInnenAustragen(modell);
                 KnotenEntfernen(modell);
             }
+            // ein Grundstück ist weg (bebauter Bauplatz, Umzug): nur die Kacheln um seine Fläche neu, nicht der ganze Teppich in einem Bild
+            if (_grundstuecksbilder[nummer].Grundriss is { } alt) GrasGrundstueck(alt);
             _grundstuecksbilder.Remove(nummer);
-            _grasBlickFuer = null;
-            _grasAlles = true; // ein Grundstück ist weg (bebauter Bauplatz): selten, alles neu
         }
         // Zieht der Spieler um, steht seine Wohnstube im neuen Haus: Die Kamera fährt dorthin, wenn er es betritt.
         if (_wohnhausAnsicht is not null && _spielerKonto is { } spieler && w.Bauen.Wohnhaus(spieler) is { } haus)
