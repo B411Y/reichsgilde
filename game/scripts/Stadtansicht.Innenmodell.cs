@@ -804,7 +804,8 @@ public partial class Stadtansicht
         {
             md.EinrichtungStand = einrichtung;
             foreach (var (kennung, knoten) in md.Einrichtung) knoten.Visible = b.HatEinrichtung(kennung);
-            foreach (var (knoten, kennung) in md.Ersetzt) knoten.Visible = !b.HatEinrichtung(kennung); // Eisentür statt Holztür, Großer Blasebalg statt kleinem
+            foreach (var (knoten, kennung) in md.Ersetzt) // Eisentür statt Holztür, Großer Blasebalg statt kleinem; ohne Ersatzteil im Modell (Gießerei) bleibt der Bestand stehen
+                knoten.Visible = !(b.HatEinrichtung(kennung) && md.Einrichtung.ContainsKey(kennung));
         }
         foreach (var klick in md.Klicks) // anklickbar nur, was zu sehen ist: Einrichtung nach dem Kauf, Tür und Raum ab ihrer Stufe
         {
