@@ -746,7 +746,7 @@ public sealed partial class Stadtwirtschaft
         Werkstaetten.Stunde(zeit); // Unfälle, Laune und Kündigungen in den Werkstätten
         Schiffahrt.Stunde();       // die Märkte der fernen Städte erholen sich
         foreach (var rivale in _rivalen)
-            rivale.Stunde(); // bankrotte Rivalen tun nichts mehr
+            rivale.Stunde(jahreswechsel: zeit.MinuteImTag == 0); // bankrotte Rivalen tun nichts mehr
     }
 
     /// <summary>Jahresende für alle Betriebe und Konten.</summary>

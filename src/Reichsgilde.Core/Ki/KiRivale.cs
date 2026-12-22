@@ -145,7 +145,12 @@ public sealed partial class KiRivale
     // ═════════════════════════════════════════════════════════════════════════
 
     /// <summary>Stündliche Überlegungen.</summary>
-    internal void Stunde()
+    /// <param name="jahreswechsel">
+    /// Die letzte Stunde des Jahres (22–23 Uhr): Die Uhr steht schon auf dem neuen Jahr, abgerechnet wird erst danach. Ein Verkauf zahlte jetzt
+    /// keine Löhne und keinen Unterhalt (anteilig bis heute = 0), ein Kauf sofort ein ganzes Jahr, das auch noch als ganzes Jahr zählte –
+    /// beides wartet eine Stunde.
+    /// </param>
+    internal void Stunde(bool jahreswechsel = false)
     {
         if (!Konto.IstAktiv) return;
         _stundenImJahr++;
@@ -154,7 +159,7 @@ public sealed partial class KiRivale
         var frei = !(_w.Justiz.IstAktiv && _w.Justiz.ImKerker(Konto));
         if (_stundenImJahr == 1) JahresvorratWuerfeln(); // Vorrat auf Verdacht, einmal zu Jahresbeginn (KiRivale.Vorrat.cs)
         KarrenNotverkauf();  // Betriebssache: in der Not zuerst einen Karren (KiRivale.Karren.cs) …
-        BetriebeVerkaufen(); // … dann einen Betrieb – das tut auch der Verwalter
+        if (!jahreswechsel) BetriebeVerkaufen(); // … dann einen Betrieb – das tut auch der Verwalter
         if (frei)
         {
             StandPruefen();
@@ -162,7 +167,7 @@ public sealed partial class KiRivale
             if (!(Spart && Profil.Gaunerei <= 0) && !InNot)
             {
                 Ausbauen();
-                Expandieren();
+                if (!jahreswechsel) Expandieren();
             }
         }
         if (_stundenImJahr == Politikstunde)
