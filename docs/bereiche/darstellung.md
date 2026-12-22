@@ -652,6 +652,17 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Platz am Tor | Wer „am Tor“ wartet, steht ganz vor der Torburg (5,5–9,5 m vor der Mauer, 3–5 m neben der Straße) und geht erst gerade hinaus, dann seitlich. | 19.12.2026 |
 | Zoomstufe 50 | Die Schätzung zwischen zwei vollen Bildern gilt nicht nahe an Wänden, Knicken und dem Wegende; dort rechnet die Figur jedes Bild voll. | 19.12.2026 |
 
+### Schmied, Gießerei Stufe 1 (21.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Modell | Spielstandard ist `schmied_s1_flach.glb` (flacher Torbogen, vom Nutzer abgenommen); `schmied_s1.glb` (Korbbogen) und `schmied_s1_gerade.glb` bleiben als Dateien, werden nicht geladen. Eine Szene für Stadt und Räume. Gleiche Grundstücksgröße und Anker für Tor und Karren. Nur Stufe 1 wechselt, `--schmiedalt=1` zeigt den Vorgänger. |
+| Bau | Verzahnte Eckquader mit 12 mm Vorsprung und bündige Fenstergewände (9 cm). Die Kämpfer tragen zwei gerundete Schultern mit je 24 Abschnitten. Darüber folgt der Entlastungsbogen mit 13 einzelnen Keilsteinen und 65 Abschnitten. Die Fugen sind 9 mm breit. Quader, Gewände und Sockel übernehmen den warmen mittleren Farbton der Fassade mit 46 % der linearen Helligkeit. Das Fachwerk kragt ringsum 20 cm vor und ruht auf Balkenköpfen und Knaggen. Der Kragbalken sitzt über dem rechten Pfosten der Luke. Lastseil und Rückleine aus Hanf (30 mm) hängen im Lot. An der Straßenecke hängt das Schild an zwei Ringen. Das Tor bleibt frei. Gedämpftes Ziegeldach, Ladeluke zur Straße mit Kragbalken, Rolle und Seil. Werkraum und Lager ohne feste Möbel. Die beiden Arbeitsplätze richten sich auf die Ecken der steinernen Essplatte. Die Werkstücke liegen mit der Unterseite auf 82,9 cm über dem Fußbodenniveau. Treppe an der Westwand. |
+| Steinrelief | `schmied_s1_relief.png` bündelt Höhe (Rot) und AO (Grün) der Sandsteinschicht. Außen und innen teilen ein StandardMaterial3D mit AO und bis zu 16 mm Parallax-Displacement wie beim Kölner Dom. 4–8 Schichten in Hoch und 8–16 in Ultra, im Pixel-Look bleibt die Höhenverschiebung aus. |
+| Besitzer | Das Kontowappen nutzt Teilung, Figur und Tinkturen aus `WappenFormen` und `WappenBild`. Beide Seiten des Schilds verwenden dieselbe Textur je Wappen, Läden und Fahne die Hausfarbe. |
+| Wind | Der schmiedeeiserne Ausleger bleibt fest. Nur der Knoten `Wappen` pendelt um die Achse durch beide Ringe. `NasenschilderBewegen` nutzt den dargestellten Wetterwind, die Bildzeit und die Hausposition. Die Winkelregel steht in `Schildpendel.cs` (ohne Godot, `SchildpendelTests.cs`): bis Wind 0,2 ruhig, bei 0,5 (windig, Regen) ±4°, bei 1,0 (Sturm) ±8°, dazwischen linear. Keine Änderung der Simulation. |
+| Licht und Feuer | `Anker_Schornstein` über dem Zug, `Glut` auf dem flachen Bett, `Fenster` für die Nachtgruppe. Die Stoffe mit Präfix `Schmied_` sind je nach Bauteil Dach, Wand oder Holz zugeordnet. |
+| Fernstufe | Bei 25 m Nahdetails, bei 50 m Fernfassung. Ein gemeinsamer Satz mit 19 eingebetteten Texturen und einer separaten Reliefkarte à 256 × 256. Beide Stufen nutzen dasselbe Modell und dieselben Materialien. Vulkan-Einzelmessung ohne Schatten auf einer RTX 4080 mit 21.816 bzw. 11.324 Dreiecken, 69 bzw. 48 Zeichenaufrufen. Das kombinierte Modell belegt zusätzlich 6,07 MiB, davon 5 MiB für Texturen. Der Vorgänger außen belegt 0,35 MiB zusätzlich. |
 ### Morgen- und Abenddunst (S5, A6)
 
 | Thema | Entscheidung | Datum |
