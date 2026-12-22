@@ -472,6 +472,9 @@ public sealed class Unterwelt
             : $"Ihr zahlt nicht. Nun kann {erpresser.Inhaber} klagen – und ihr habt seinen Brief als Beweis gegen ihn.");
     }
 
+    /// <summary>Ein Haus scheidet aus (bankrott, erloschen): Erpresserbriefe von ihm und an es sind hinfällig.</summary>
+    internal void Ausscheiden(Konto konto) => _forderungen.RemoveAll(f => f.Erpresser == konto || f.Opfer == konto);
+
     // ═════════════════════════════════════════════════════════════════════════
     //  Nacht und Jahresende
     // ═════════════════════════════════════════════════════════════════════════

@@ -759,6 +759,7 @@ public sealed partial class Familienbuch
         else if (p != f.Oberhaupt)
             Ereignis(f.Konto, $"Trauer im Haus {f.Nachname}: {p.Vorname} ist mit {alter} Jahren{woran} gestorben.", Meldungsart.TodFamilie, p);
         if (f.Testament == p) f.Testament = null;
+        _w.Diebe.GeiselTot(p);
     }
 
     /// <summary>Eine Person stirbt an einer Krankheit (vom Gesundheitswesen) – mit Erbfolge, wenn es das Oberhaupt traf.</summary>

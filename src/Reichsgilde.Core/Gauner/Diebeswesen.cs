@@ -618,6 +618,8 @@ public sealed class Diebeswesen
         var waehrung = _w.Daten.Allgemein.Waehrung;
         if (zahlen)
         {
+            // Beim Tod der Geisel fällt der Brief weg (GeiselTot); nur in alten Spielständen kann noch einer für eine Tote da sein.
+            if (brief.Geisel is not null && Geisel(brief) is null) return Befehlsergebnis.Abgelehnt("Die Geisel lebt nicht mehr – dafür zahlt niemand.");
             if (opfer.Vermoegen < brief.Betrag) return Befehlsergebnis.Abgelehnt($"So viel Geld hat {opfer.Inhaber} nicht.");
             opfer.Gaunerkosten(brief.Betrag);
             dieb.Gaunerkosten(-brief.Betrag);
@@ -652,6 +654,19 @@ public sealed class Diebeswesen
         _w.Gauner.Melden(null, $"{brief.Opfer.Inhaber} weist die Schutzgeldforderung von {brief.Dieb.Inhaber} zurück.");
         return Befehlsergebnis.Ok($"Ihr zahlt nicht. Stellt Wächter auf – {brief.Dieb.Inhaber} wird sich rächen. Die Forderung habt ihr als Beweis.");
     }
+
+    /// <summary>Eine Geisel ist gestorben (Krankheit, Alter): Ihr Lösegeldbrief ist hinfällig.</summary>
+    internal void GeiselTot(Dynastie.Person p)
+    {
+        foreach (var brief in _briefe.Where(b => b.Art == Diebesbriefart.Loesegeld && b.Geisel == p.Nummer).ToList())
+        {
+            _briefe.Remove(brief);
+            _w.Gauner.Melden(null, $"{p.Vorname} ist als Geisel gestorben – die Lösegeldforderung von {brief.Dieb.Inhaber} an {brief.Opfer.Inhaber} ist hinfällig.");
+        }
+    }
+
+    /// <summary>Ein Haus scheidet aus (bankrott, erloschen): Forderungen von ihm und an es sind hinfällig; seine Geiseln sind frei.</summary>
+    internal void Ausscheiden(Konto konto) => _briefe.RemoveAll(b => b.Dieb == konto || b.Opfer == konto);
 
     private Dynastie.Person? Geisel(Diebesbrief brief) =>
         brief.Geisel is int nr ? _w.Familien.Von(brief.Opfer)?.Lebende.FirstOrDefault(p => p.Nummer == nr) : null;

@@ -837,6 +837,8 @@ public sealed partial class Stadtwirtschaft
             foreach (var kraft in betrieb.Belegung.Keys.ToList())
                 betrieb.Einstellen(kraft, 0, Statut);
         Rat.Ausscheiden(konto, konto.IstErloschen ? "Haus erloschen" : "Bankrott");
+        Gauner.Ausscheiden(konto); // Erpresserbriefe, Schutz- und Lösegeld: hinfällig
+        Diebe.Ausscheiden(konto);
     }
 
     /// <summary>
