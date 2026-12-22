@@ -362,7 +362,7 @@ public partial class Stadtansicht
             ansicht.StuetzeSichtbar = !rollt; // der Handkarren steht auf seinen Stützbeinen, solange er nicht rollt
             stuetze.Visible = !rollt;
         }
-        var beladen = ansicht.RaubGehalten > 0 || karren.Ladung.Values.Any(l => l > 0); // nach einem Raub stadtauswärts bis hinter die Mauer noch beladen (Raubbild)
+        var beladen = ansicht.GezeigteLadung > 0; // wie im Bild: nach einem Raub (Raubbild) und bis zum Ende der Blende noch beladen
         var imBild = _raum is null && KarrenImBild(ansicht.Wurzel);
         ZugtiereBewegen(ansicht, rollt, beladen, geschwindigkeit, delta, imBild);
         KarrenFuhrmannBewegen(ansicht, faehrt || ansicht.Deckkraft > 0f, rollt, geschwindigkeit, delta);
@@ -501,7 +501,9 @@ public partial class Stadtansicht
         var amHalt = zug.Etappe == Etappe.Hin && gezeigt.Meter >= haltM - 0.01f;
         KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
         // Überfallbild (Raubbild.cs): stadtauswärts geraubte Ladung bleibt bis zur Überfallstelle draußen im Umland zu sehen
-        var kernSorten = Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
+        // Hängt das Bild dem Kern nach (er hat schon ab- oder umgeladen, der Wagen kommt im Bild erst an oder blendet aus), bleibt die Ladung bis zum Ende der Blende
+        var kernSorten = !neu && Karrenblende.KernWeiter(gezeigt.Deckkraft, richtung, karren.Zustand == KarrenZustand.ZumMarkt, karren.Zustand == KarrenZustand.ZumBetrieb)
+            ? Math.Max(gezeigt.GezeigteLadung, 0) : Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
         // Ab Datenversion 110 würfelt der Kern selbst erst an der Überfallstelle (logistik.ueberfall.draussen): dann zeigt das Bild einfach den Kern.
         // Das Festhalten gilt nur noch für ältere Spielstände, in denen der Wurf bei der Abfahrt fällt.
         var stadtauswaerts = karren.Zustand == KarrenZustand.ZumBetrieb && !ansicht.Betrieb.InDerStadt && _wirtschaft?.Daten.Logistik.Ueberfall.Draussen != true;
@@ -517,7 +519,6 @@ public partial class Stadtansicht
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vector3[], System.Numerics.Vector2[]> _karrenWege2D = new();
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vector3[], Dictionary<string, float[]>> _karrenHalte = new();
 
-    /// <summary>Die Halte der Reihe am Ende des Weges (<see cref="Karrenblende.Halte"/>), je Weg und Karrenarten einmal gerechnet.</summary>
     /// <summary>Der gezeigte Bereich einer Fahrt (<see cref="Karrenblende.Bereich"/>), je Weg, Art, Richtung, Halt und Deichsel nur einmal gerechnet (sonst je Wagen und Bild).</summary>
     private (float Von, float Bis) KarrenBereich(Vector3[] weg, float laenge, string typ, bool richtung, float halt, float deichsel)
     {
@@ -529,6 +530,7 @@ public partial class Stadtansicht
 
     private readonly Dictionary<(Vector3[] Weg, string Typ, bool Richtung, float Halt, float Deichsel), (float Von, float Bis)> _karrenBereiche = new();
 
+    /// <summary>Die Halte der Reihe am Ende des Weges (<see cref="Karrenblende.Halte"/>), je Weg und Karrenarten einmal gerechnet.</summary>
     private float[] KarrenHalte(Vector3[] weg, List<string> typen, float laenge)
     {
         var je = _karrenHalte.GetOrCreateValue(weg);
@@ -549,7 +551,7 @@ public partial class Stadtansicht
     /// Während der Blende zeigt jedes Netz die Kopie seines Materials mit Raster und seine Deckkraft als Instanz-Uniform; Schatten bleiben an und blenden mit.
     /// Die Kopie bekommt jedes Netz einmal je Blende, danach ändert sich je Bild nur die Deckkraft. Bei 1 bekommt jedes Netz seine Materialien zurück: Wagen,
     /// die nicht blenden, zeichnen wie immer. Bei 0 ist die Wurzel verborgen und behält die Kopien (als Nächstes blendet sie ein); ein neuer verborgener Wagen
-    /// bekommt sie gleich nach dem Aufbau, damit Godot Shader und Pipelines vorab im Hintergrund baut (sonst ruckelte die erste Blende rund 0,5 s).
+    /// bekommt sie gleich nach dem Aufbau, damit Godot Shader und Pipelines vorab im Hintergrund bauen kann (Wirkung auf Ruckler nicht gemessen).
     /// </summary>
     private void KarrenDeckkraftSetzen(KarrenAnsicht k)
     {
@@ -657,7 +659,6 @@ public partial class Stadtansicht
         // fängt nur noch echte Sprünge ab (Abfahrt vom Hof, Ankunft, Tempowechsel).
         // Schleppkurve (Gespannlauf.cs): ziel ist jetzt der Zugpunkt. Das Tier läuft den Weg, der Wagen hängt an der Deichsel und folgt nach der Traktrix, ohne
         // Glättung nach Bildzeit: gleiches Bild bei 30 und 144 Bildern. Am Hof, unbeobachtet oder neu steht das Gespann gestreckt hinter dem Zugpunkt.
-        var quer = Vector3.Zero;
         var fahrtRichtung = blick - ziel;
         fahrtRichtung.Y = 0;
         if (gezeigt.Lauf is { } lauf && fahrtRichtung.LengthSquared() > 1e-6f)
@@ -681,7 +682,7 @@ public partial class Stadtansicht
                 vorder.Rotation = new Vector3(0, Mathf.Wrap(gier - kasten, -Mathf.Pi, Mathf.Pi), 0);
                 gier = kasten;
             }
-            knoten.Position = AufFuss(achse + quer, waten: false);
+            knoten.Position = AufFuss(achse, waten: false);
             knoten.Rotation = new Vector3(0, gier, 0); // das Nicken kommt gleich
         }
         else
@@ -689,10 +690,10 @@ public partial class Stadtansicht
             knoten.Position = AufFuss(ziel, waten: false);
             if (fahrtRichtung.LengthSquared() > 1e-6f) knoten.Rotation = new Vector3(0, Mathf.Atan2(fahrtRichtung.X, fahrtRichtung.Z), 0);
         }
-        KarrenAusbringen(gezeigt, quer);
+        KarrenAusbringen(gezeigt);
     }
 
-    private void KarrenAusbringen(KarrenAnsicht gezeigt, Vector3 quer)
+    private void KarrenAusbringen(KarrenAnsicht gezeigt)
     {
         var knoten = gezeigt.Wurzel;
         if (BodenBewegt) // am Hang nickt der Karren mit dem Gefälle (3 m vor und hinter der Achse)
@@ -702,7 +703,7 @@ public partial class Stadtansicht
             var nick = -Mathf.Atan2(vorn - hinten, 3f);
             knoten.Rotation = new Vector3(nick, knoten.Rotation.Y, 0);
         }
-        KarrenGespannSetzen(gezeigt, quer);
+        KarrenGespannSetzen(gezeigt);
 
     }
 
@@ -905,11 +906,11 @@ public partial class Stadtansicht
     /// Setzt Zugtiere und Zieher an den Zugpunkt der Schleppkurve: Sie laufen den Weg (Kurs des Zugtiers), der Karren hängt an ihnen
     /// (der Anker am Deichselende liegt auf dem Zugpunkt). Der Kutscher auf dem Bock bleibt am Wagen.
     /// </summary>
-    private void KarrenGespannSetzen(KarrenAnsicht k, Vector3 quer)
+    private void KarrenGespannSetzen(KarrenAnsicht k)
     {
         if (k.Lauf is not { } lauf) return;
         var kurs = GespannKurs(k, lauf); // Schere/Mittelbaum: das Gespann geht in Richtung der Deichsel
-        var zug = new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ) + quer;
+        var zug = new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ);
         k.GespannDeichsel = kurs;
         zug = AufFuss(zug);
         (k.GespannZug, k.GespannRichtung) = (zug, kurs); // für die Begleiter (Stadtansicht.Begleitschutz.cs): dieselbe Bahn wie das Gespann, auch beim Wenden

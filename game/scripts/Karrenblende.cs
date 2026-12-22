@@ -183,6 +183,12 @@ internal static class Karrenblende
         zumMarkt ? Math.Max(vorher, Math.Min(ziel, vorher + schritt)) : Math.Min(vorher, Math.Max(ziel, vorher - schritt));
 
     /// <summary>
+    /// Zeigt das Bild noch eine Fahrt, die der Kern schon beendet hat (der Wagen ist zu sehen, der Kern hat ihn am Ziel oder schon auf der Gegenfahrt)?
+    /// Dann bleibt die Ladung des Wagens, wie sie ist, bis er ausgeblendet ist; sonst verschwänden Kisten und Plane mitten im Bild.
+    /// </summary>
+    internal static bool KernWeiter(float deckkraft, bool bildHin, bool kernHin, bool kernHeim) => deckkraft > 0f && !(bildHin ? kernHin : kernHeim);
+
+    /// <summary>
     /// Ein Bild der Blende: Gleich ganz da (oder weg) ist ein Wagen nur beim ersten Setzen (<paramref name="neu"/>) und solange er weder vorher noch jetzt im Bild ist.
     /// Springt er von außerhalb ins Bild (<paramref name="sprung"/> Meter weiter, als er in diesem Bild fahren konnte: Er wartete unbeobachtet, und der Kern war weiter),
     /// blendet er dort von 0 an ein, statt mit einem Schlag dazustehen. Rollt er herein, bleibt er, wie er ist.

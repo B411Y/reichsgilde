@@ -32,6 +32,15 @@ public static class KarrenblendeReihenfolgeTests
             Pruefe.Wahr(folge[0] != 0, $"Reihenfolge {string.Join(",", folge)}");
         });
         yield return ("Karrenblende: ein Wagen, der außerhalb des Bildes wartete und ins Bild springt, blendet ein (KW-14)", VonAussen);
+        yield return ("Karrenblende: die Ladung bleibt, bis der sichtbare Wagen seine Fahrt im Bild beendet hat, auch wenn der Kern schon weiter ist (KW-14)", () =>
+        {
+            Pruefe.Wahr(Karrenblende.KernWeiter(1f, true, false, false), "hin im Bild, Kern lädt am Ziel ab");
+            Pruefe.Wahr(Karrenblende.KernWeiter(0.3f, true, false, true), "hin blendet aus, Kern schon auf der Heimfahrt");
+            Pruefe.Wahr(Karrenblende.KernWeiter(1f, false, false, false), "heim im Bild, Kern schon am Betrieb");
+            Pruefe.Wahr(!Karrenblende.KernWeiter(1f, true, true, false), "gleiche Fahrt: Überfall unterwegs zeigt sofort");
+            Pruefe.Wahr(!Karrenblende.KernWeiter(1f, false, false, true), "gleiche Heimfahrt");
+            Pruefe.Wahr(!Karrenblende.KernWeiter(0f, true, false, false), "ausgeblendet gilt der Kern");
+        });
         yield return ("Karrenblende: ein Wagen im Bild springt nie, auch wenn der Kern weit voraus ist, und setzt nie zurück (KW-14)", () =>
         {
             Pruefe.Gleich(21f, Karrenblende.Vorwaerts(21.5f, 0f, 0.5f, false), "heim, Kern schon am Hof (vorher ab 12 m Abstand gesprungen)");

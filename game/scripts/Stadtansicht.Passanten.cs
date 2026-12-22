@@ -652,6 +652,7 @@ public partial class Stadtansicht
             var naht = false;
             foreach (var karrenAnsicht in _karren.Values)
             {
+                if (!karrenAnsicht.Wurzel.Visible) continue; // ausgeblendet am Hof oder Halt
                 var d = karrenAnsicht.Wurzel.Position - hier;
                 if (d.X * d.X + d.Z * d.Z < PassantenAusweichAbstand * PassantenAusweichAbstand) { naht = true; break; }
             }

@@ -107,6 +107,10 @@ static class KarrenFahrtTests
         return [m + u + v, m + u - v, m - u - v, m - u + v];
     }
 
+    // Untere Schranke für Abstand: Mittelpunkte minus beide Umkreise.
+    static float Mindestens(Rechteck a, Rechteck b) =>
+        Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z)) - MathF.Sqrt(a.HalbU * a.HalbU + a.HalbV * a.HalbV) - MathF.Sqrt(b.HalbU * b.HalbU + b.HalbV * b.HalbV);
+
     // Kleinster Abstand zweier Rechtecke im Grundriss (0 bei Berührung): bei getrennten konvexen Vielecken liegt er an einer Ecke des einen.
     static float Abstand(Rechteck a, Rechteck b)
     {
@@ -209,7 +213,7 @@ static class KarrenFahrtTests
                     if (!hin && heimWartet && meter[i] >= halte[i] - 0.02f) stelle = halte[i];
                     var vorher = meter[i];
                     meter[i] = deck[i] <= 0 ? stelle : hin ? (stelle > vorher ? Math.Min(stelle, vorher + dt * Math.Max(v, 1)) : vorher) : (stelle < vorher ? Math.Max(stelle, vorher - dt * Math.Max(v, 1)) : vorher);
-                    var bereich = Karrenblende.Bereich(weg, laenge, typ, hin, halte[i], (float)laeufe[i].Deichsel);
+                    var bereich = bereiche[i];
                     var soll = Karrenblende.Soll(meter[i], bereich);
                     var warVerborgen = deck[i] <= 0;
                     var vorherDeck = deck[i];
@@ -242,6 +246,9 @@ static class KarrenFahrtTests
                     foreach (var (liste, art) in new[] { (staende, 0), (markisen, 1), (moebel, 2) })
                         foreach (var r in liste)
                         {
+                            // weiter weg als der bisher kleinste Abstand (Umkreise): ändert weder Prüfung noch Messwert
+                            var bisher = art == 0 ? mess.Stand : art == 1 ? mess.Markise : mess.Moebel;
+                            if (Mindestens(r, wagen) > bisher && Mindestens(r, zugR) > bisher) continue;
                             var d = Math.Min(Abstand(r, wagen), Abstand(r, zugR));
                             Pruefe.Wahr(d > 0, $"Berührung mit {(art == 0 ? "Stand" : art == 1 ? "Markise" : "Brunnen, Kreuz oder Bank")}: {ort} {typ} x{anzahl} Wagen {i} {(hin ? "hin" : "zurück")} bei {zeigen:F1}/{laenge:F1} m");
                             if (art == 0) mess.Stand = Math.Min(mess.Stand, d);

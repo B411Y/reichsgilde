@@ -78,8 +78,6 @@ internal static class Marktmoebel
     internal const float Kreuzradius = 1.0f;
     /// <summary>Bänke: je zwei Sitzanker (Anker_Sitz1/2, 3/4, …), drei Kreise längs der Bank.</summary>
     internal const float Bankradius = 0.6f;
-    /// <summary>Bis zu dieser Entfernung (Meter) vom Halt zählen Häuser und Hindernisse zum Umfeld eines Marktes (Stadtansicht.MarktUmfeld).</summary>
-    internal const float Reichweite = 64;
 
     /// <summary>
     /// Brunnen, Kreuz und Bänke in Metern der Stadt. <paramref name="welt"/> bildet einen Ort im Platzmodell (x, z) auf die Stadt ab,

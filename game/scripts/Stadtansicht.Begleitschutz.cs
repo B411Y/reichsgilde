@@ -109,7 +109,8 @@ public partial class Stadtansicht
         {
             dienst = Begleitschutzbild.Art(karren.Eskorte, daten.Wache);
             anzahl = Begleitschutzbild.Anzahl(karren.Eskorte, daten.Wache, w.Wache.EskorteVerfuegbar(karren.Eskorte),
-                beladen, Fenster.PassantenMenge, MusikModell.IstNacht(sim.Zeit.UhrzeitInMinuten), rollt || (faehrt && sim.Takt.IstPausiert));
+                beladen, Fenster.PassantenMenge, MusikModell.IstNacht(sim.Zeit.UhrzeitInMinuten), rollt || (faehrt && sim.Takt.IstPausiert)
+                || (!bild.Sonder && bild.Deckkraft > 0f)); // auf dem gewohnten Weg gehen sie erst mit dem Wagen aus dem Bild (Blende), auch nachts
         }
         if (anzahl == 0 || w is null)
         {
