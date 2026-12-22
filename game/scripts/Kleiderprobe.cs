@@ -55,6 +55,7 @@ public partial class Kleiderprobe : SceneTree
             Schreiben(p + "n", a[(int)A.Normal].AsVector3Array());
             Schreiben(p + "uv", a[(int)A.TexUV].AsVector2Array());
             Schreiben(p + "uv2", a[(int)A.TexUV2].AsVector2Array());
+            if (a[(int)A.Custom0].VariantType != Variant.Type.Nil) Schreiben(p + "weg", a[(int)A.Custom0].AsFloat32Array());
             var index = a[(int)A.Index].AsInt32Array();
             Schreiben(p + "f", index.Length > 0 ? index : Enumerable.Range(0, v.Length).ToArray());
             Schreiben(p + "b", a[(int)A.Bones].AsInt32Array());

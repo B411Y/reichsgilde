@@ -172,19 +172,44 @@ if HAUBE:
         schub = unit(r) * weg[:, None]
         p = p + np.where((weg > 0)[:, None], glaetten(schub, 0), glaetten(schub, 3) * 1.5) * (haengt == 0)[:, None]
     print("Ohr und Haar geöffnet nach", lauf, "Läufen, Rest", len(haut_f), len(haar_f), "größter Weg", "Bänder", len(haar_a) - len(haar_f), np.linalg.norm(p - vorher, axis=1).max().round(1))
+def fallen(p, frei, b_haut0, b_ober):
+    """Kragen als Stoff auf die Schultern sinken lassen: Schwere, feste Kantenlängen, Anschlag an Haut und Oberteil."""
+    g = np.stack([np.bincount(naht, p[:, k], nn) for k in range(3)], 1) / zahl[:, None]
+    m = np.bincount(naht, frei, nn) / zahl
+    k = np.unique(np.sort(paar, 1), axis=0)
+    # Querkanten halten die Fläche glatt
+    nachb = [set() for _ in range(nn)]
+    for a, b in k:
+        nachb[a].add(b), nachb[b].add(a)
+    quer = np.array(sorted({(min(a, b), max(a, b)) for z in range(nn) for a in nachb[z] for b in nachb[z] if a != b and b not in nachb[a]}))
+    lang0 = np.linalg.norm(g[k[:, 0]] - g[k[:, 1]], axis=1)
+    lang1 = np.linalg.norm(g[quer[:, 0]] - g[quer[:, 1]], axis=1)
+    vor = g.copy()
+    beweg = np.flatnonzero(m > 0)
+    for lauf in range(260):
+        neu = g + (g - vor) * .9 * m[:, None] + np.array([0, -.25, 0]) * m[:, None]
+        vor = g
+        for _ in range(8):
+            for kk, ll, steif in ((k, lang0, 1.), (quer, lang1, .25)):
+                r = neu[kk[:, 1]] - neu[kk[:, 0]]
+                l = np.maximum(np.linalg.norm(r, axis=1), 1e-6)
+                ma, mb = m[kk[:, 0]], m[kk[:, 1]]
+                c = r * (steif * (l - ll) / l / np.maximum(ma + mb, 1e-6))[:, None]
+                z = np.zeros((nn, 3))
+                for a in range(3):
+                    z[:, a] = np.bincount(kk[:, 0], c[:, a] * ma, nn) - np.bincount(kk[:, 1], c[:, a] * mb, nn)
+                anz = np.bincount(kk.ravel(), minlength=nn)
+                neu = neu + 1.4 * z / np.maximum(anz, 1)[:, None]
+        for b in (b_ober, b_haut0):
+            d, n = abstand(b, neu[beweg])
+            tief = np.where((d < 4.5) & (d > -35), 4.5 - d, 0)
+            neu[beweg] += n * tief[:, None]
+            vor[beweg] = np.where((tief > 0)[:, None], neu[beweg] - .3 * (neu[beweg] - vor[beweg]), vor[beweg])   # Reibung
+        g = neu
+    return g[naht]
+
+
 v = p
-fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
-nr = np.zeros((nn, 3))
-for k in range(3):
-    np.add.at(nr, naht[f[:, k]], fn)
-nr = unit(nr)[naht]
-# Umschlagkanten haben im Schnitt der Menschen eigene Normalen: Abweichung vom Netz übernehmen
-fa = np.cross(p0[f[:, 1]] - p0[f[:, 0]], p0[f[:, 2]] - p0[f[:, 0]])
-na = np.zeros((nn, 3))
-for k in range(3):
-    np.add.at(na, naht[f[:, k]], fa)
-na, alt = unit(na)[naht], np.array(schnitt["Normalen"])
-nr = unit(nr + (alt - na))
 neu = dict(schnitt)
 if not HAUBE:
     # Die Schultern fallen steiler ab als beim Mann: Der Kragenrand übernimmt anteilig die Bindung des Oberteils darunter
@@ -215,6 +240,43 @@ if not HAUBE:
     g4 = np.take_along_axis(misch, ord4, 1)
     g4 /= g4.sum(1, keepdims=True)
     neu["Bindung"], neu["Gewicht"] = ord4.tolist(), g4.round(5).tolist()
+if not HAUBE:
+    # In der Bindepose stehen die Arme ab, der Kragen läge auf ihnen. Darum fällt er in der Gangpose und geht danach zurück in die Bindepose.
+    POSE = "gang0"
+    knochen = [H.kopf["knochen"].index(n) if n in H.kopf["knochen"] else -1 for n in schnitt["Knochen"]]
+    ruhe, jetzt = H._m(H.feld["ruhelage/pose"]), H._m(H.feld[POSE + "/pose"])
+    mk = np.stack([jetzt[k] @ np.linalg.inv(ruhe[k]) if k >= 0 else np.eye(4) for k in knochen])
+    mk[:, :3, 3] *= 1000
+    b4, w4 = np.array(neu["Bindung"]), np.array(neu["Gewicht"])
+    mp = (mk[b4] * w4[..., None, None]).sum(1)
+    steht = (mp[:, :3, :3] @ v[..., None])[..., 0] + mp[:, :3, 3]
+
+    def stehend(namen):
+        vs, fs, k = [], [], 0
+        for n in namen:
+            for i in H.flaechen(n):
+                x, _ = H.stellen(n, i, POSE)
+                vs.append(x), fs.append(H.index(n, i) + k)
+                k += len(x)
+        return baum(np.vstack(vs), np.vstack(fs))
+    zipfel = np.unique(f[schnitt["Teile"]["Saum"]:])
+    frei = stufe((gh["neck_01"][1] + 22 - v[:, 1]) / 28)
+    frei[zipfel] = 0
+    steht = fallen(steht, frei, stehend(["haut", f"koerper:{H.id}_Kopf"]), stehend(["kleid:oberteil"]))
+    zurueck = np.linalg.inv(mp)
+    v = np.where((frei > 0)[:, None], (zurueck[:, :3, :3] @ steht[..., None])[..., 0] + zurueck[:, :3, 3], v)
+fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+nr = np.zeros((nn, 3))
+for k in range(3):
+    np.add.at(nr, naht[f[:, k]], fn)
+nr = unit(nr)[naht]
+# Umschlagkanten haben im Schnitt der Menschen eigene Normalen: Abweichung vom Netz übernehmen
+fa = np.cross(p0[f[:, 1]] - p0[f[:, 0]], p0[f[:, 2]] - p0[f[:, 0]])
+na = np.zeros((nn, 3))
+for k in range(3):
+    np.add.at(na, naht[f[:, k]], fa)
+na, alt = unit(na)[naht], np.array(schnitt["Normalen"])
+nr = unit(nr + (alt - na))
 neu["Punkte"] = v.round(3).tolist()
 neu["Normalen"] = nr.round(6).tolist()
 if len(kette):

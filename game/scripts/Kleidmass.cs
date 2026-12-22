@@ -51,14 +51,16 @@ public sealed record Kleidmass
     public required int AchselGlatt { get; init; }
     public required float AchselUmkreis { get; init; }
     public required float HalsY { get; init; }
-    /// <summary>Dicke des Kragens am Ausschnitt in Metern. Über null reicht er über die Halsnaht auf das Kopfnetz, null lässt ihn an der Naht enden.</summary>
+    /// <summary>Dicke des Kragens am Ausschnitt in Metern. Er reicht über die Halsnaht hinaus bis zur Innenlinie auf dem Kopfnetz.</summary>
     public required float KragenAnsatz { get; init; }
     /// <summary>Höhenanteil im Halsabstand. Größer heißt: der Ausschnitt reicht bei gleicher Breite weniger tief.</summary>
     public required float HalsForm { get; init; }
-    /// <summary>Mitte und Anteil der Tiefe im Halsabstand. Anteil null: nur Breite und Höhe zählen.</summary>
+    /// <summary>Mitte und Anteil der Tiefe im Halsabstand. Anteil null: nur Breite und Höhe zählen. Steuert die Weite des Oberteils, der Kragen folgt der Linie.</summary>
     public required float HalsZ { get; init; }
     public required float HalsTiefe { get; init; }
     public required float HalsInnen { get; init; }
+    /// <summary>Innenlinie des Kragens: 64 Punkte (x, y, z) rund um den Hals, vorn beginnend. Werkzeug: tools/modelle/g1_kragen.py.</summary>
+    public required float[] KragenLinie { get; init; }
     public required float HalsWeit { get; init; }
     public required float KragenNaht { get; init; }
     public required float KragenLeinen { get; init; }
@@ -87,6 +89,8 @@ public sealed record Kleidmass
     public required float SchuhBallenAb { get; init; }
     public required float SchuhBallenBis { get; init; }
     public required float SchuhNeigung { get; init; }
+    /// <summary>Wie weit der Strumpf unter dem geneigten Schaftrand endet. Null: waagerechter Schnitt bei <see cref="BeinAb"/>.</summary>
+    public required float StrumpfTief { get; init; }
     public required float SchuhHub { get; init; }
     /// <summary>Maßstab der Riemen und Nähte (quer, Höhe, längs), 1 = Mensch.</summary>
     public required float[] SchuhMuster { get; init; }
@@ -98,7 +102,7 @@ public sealed record Kleidmass
     {
         var m = JsonSerializer.Deserialize<Kleidmass>(json, Form) ?? throw new InvalidDataException("Kleidmaß ist leer");
         foreach (var (name, feld, anzahl) in new[] { ("RockBreite", m.RockBreite, 4), ("RockTiefe", m.RockTiefe, 4),
-                     ("RockVor", m.RockVor, 4), ("RockQuer", m.RockQuer, 4), ("RingBreite", m.RingBreite, 19), ("RingTiefe", m.RingTiefe, 19), ("RingVor", m.RingVor, 19), ("SchuhMuster", m.SchuhMuster, 3) })
+                     ("RockVor", m.RockVor, 4), ("RockQuer", m.RockQuer, 4), ("RingBreite", m.RingBreite, 19), ("RingTiefe", m.RingTiefe, 19), ("RingVor", m.RingVor, 19), ("SchuhMuster", m.SchuhMuster, 3), ("KragenLinie", m.KragenLinie, 192) })
             if (feld.Length != anzahl) throw new InvalidDataException($"Kleidmaß {m.Koerper}: {name} braucht {anzahl} Werte");
         if (m.Schuh.Length < 3 || System.Array.Exists(m.Schuh, r => r.Length is not (4 or 5)))
             throw new InvalidDataException($"Kleidmaß {m.Koerper}: Schuhringe brauchen vier oder fünf Werte");

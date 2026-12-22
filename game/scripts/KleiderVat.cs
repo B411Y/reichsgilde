@@ -120,7 +120,7 @@ internal sealed class KleiderVat
     // Kurze innere Kanten zusammenziehen. Weder UV-Nähte noch offene
     // Schnittkanten dürfen wandern. Ein Ziel bleibt an seiner Originalecke
     // und übernimmt damit in jedem Gangbild exakt deren Knochengewichte.
-    private static int[] Innenkanten(int[] index, Vector3[] ort, Vector3[] normalen)
+    private static int[] Innenkanten(int[] index, Vector3[] ort, Vector3[] normalen, Func<int, bool> fest)
     {
         var ring = new List<(int A, int B)>[ort.Length];
         for (int j = 0; j < index.Length; j += 3)
@@ -134,7 +134,7 @@ internal sealed class KleiderVat
         var belegt = new bool[ort.Length];
         for (int i = 0; i < ring.Length; i++)
         {
-            if (belegt[i] || ring[i] is not { Count: >= 4 } um) continue;
+            if (belegt[i] || fest(i) || ring[i] is not { Count: >= 4 } um) continue;
             // Geschlossener Fächer und genau zwei gemeinsame Nachbarn.
             if (um.Any(e => !um.Any(r => r.B == e.A))) continue;
             float beste = .018f * .018f;
@@ -180,6 +180,7 @@ internal sealed class KleiderVat
         var uv = new List<Vector2>();
         var schnitt = new List<Vector2>();
         var kennung = new List<Color>();
+        var wege = new List<float>();
         var index = new List<int>();
         var schichten = new List<(Texture2D? Bild, Color Ton)>();
         int vorher = 0;
@@ -194,6 +195,7 @@ internal sealed class KleiderVat
             var a = teil.Mesh.SurfaceGetArrays(i);
             var muster = a[(int)A.TexUV2].AsVector2Array();
             var textur = a[(int)A.TexUV].AsVector2Array();
+            var weg = a[(int)A.Custom0].VariantType == Variant.Type.Nil ? [] : a[(int)A.Custom0].AsFloat32Array();
             var alt = a[(int)A.Index].AsInt32Array();
             if (alt.Length == 0) alt = Enumerable.Range(0, a[(int)A.Vertex].AsVector3Array().Length).ToArray();
             vorher += alt.Length;
@@ -201,7 +203,9 @@ internal sealed class KleiderVat
             if (dreiecke.Length == 0) continue;
             if (dreiecke.Length >= 1500 && zone is 0 or 1 or 7 &&
                 original?.Transparency is null or BaseMaterial3D.TransparencyEnum.Disabled)
-                dreiecke = Innenkanten(dreiecke, a[(int)A.Vertex].AsVector3Array(), a[(int)A.Normal].AsVector3Array());
+                dreiecke = Innenkanten(dreiecke, a[(int)A.Vertex].AsVector3Array(), a[(int)A.Normal].AsVector3Array(),
+                    // Kragenkanten bleiben, sonst wandern Hautgrenze, Leinen und Borte.
+                    e => weg.Length > 0 && weg[e] > -.01f && weg[e] < mass.KragenLeinen - mass.HalsInnen + .012f);
 
             // Die fünf Stoffe beziehen Muster und Farben wie nah aus dem
             // Katalog. Freie Haut, Augen und gebundene Karten behalten ihr Bild.
@@ -229,6 +233,7 @@ internal sealed class KleiderVat
                 uv.Add(textur.Length > 0 ? textur[e] : Vector2.Zero);
                 schnitt.Add(muster.Length > 0 ? muster[e] : Vector2.Zero);
                 kennung.Add(code);
+                wege.Add(weg.Length > 0 ? weg[e] : 0);
             }
             index.AddRange(dreiecke.Select(e => ziel[e]));
         }
@@ -256,8 +261,9 @@ internal sealed class KleiderVat
         daten[(int)A.TexUV] = uv.ToArray();
         daten[(int)A.TexUV2] = schnitt.ToArray();
         daten[(int)A.Color] = kennung.ToArray();
+        daten[(int)A.Custom0] = wege.ToArray();
         daten[(int)A.Index] = index.ToArray();
-        _netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten);
+        _netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten, flags: KleiderNetz.WegFormat);
         _netz.SurfaceSetMaterial(0, _stoff);
         _netz.CustomAabb = new Aabb(-1, -.2f, -1, 2, 2.4f, 2);
         GD.Print($"[Stadtgewand] VAT {_flaechen.Count} Flächen in einer, {vorher/3} → {index.Count/3} Dreiecke, {punkte.Count} Ecken");

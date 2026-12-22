@@ -55,6 +55,7 @@ static class KleidmassTests
                 Wahr(x.RingBreite.Concat(x.RingTiefe).Concat(x.RingVor).Concat(x.RockQuer).All(v => v == 0), x.Koerper + ": Zusatzform muss null sein");
                 Reihe(x.Koerper + " Anteile", [x.Schwung, x.Falten, x.Riemen, x.SchuhNeigung, x.SchuhHub, x.Zugabe, x.ZugabeAb], 1, 1, 1, 0, 0, .009f, .067f);
                 Reihe(x.Koerper + " Hals und Achsel", [x.HalsForm, x.AchselGlatt, x.AchselUmkreis], .76f, 0, 0);
+                Pruefe.Gleich(0f, x.StrumpfTief);
                 Reihe(x.Koerper + " Schuhmuster", x.SchuhMuster, 1, 1, 1);
                 Wahr(x.Schuh.Length == 9 && x.Schuh.All(r => r.Length == 4), x.Koerper + ": Schuh ohne Versatz");
             }
@@ -100,8 +101,24 @@ static class KleidmassTests
         {
             Abgelehnt("m_m1", b => b.Remove("HalsY"));
             Abgelehnt("m_m1", b => b["RockTiefe"] = new JsonArray(.1, .2, .3));
+            Abgelehnt("h_m1", b => b.Remove("KragenLinie"));
+            Abgelehnt("h_m1", b => b["KragenLinie"] = new JsonArray(.1, .2, .3));
             Abgelehnt("h_w1", b => b["RingVor"] = new JsonArray(0));
             Abgelehnt("e_m1", b => b["Schuh"]![0] = new JsonArray(.1, .2, .3));
+        }),
+        ("Kleidmaß: Innenlinie des Kragens ist geschlossen, links und rechts etwa gleich und läuft um den Hals", () =>
+        {
+            foreach (var id in Koerper)
+            {
+                var x = Kleidmass.Lesen(Text(id));
+                var p = x.KragenLinie.Chunk(3).ToArray();
+                Pruefe.Gleich(64, p.Length);
+                var schritte = Enumerable.Range(0, 64).Select(i => p[i].Zip(p[(i + 1) % 64], (a, b) => (a - b) * (a - b)).Sum()).Select(q => MathF.Sqrt(q)).ToArray();
+                Wahr(schritte.Min() > .001f && schritte.Max() < 4 * schritte.Average(), $"{id}: Schrittweite {schritte.Min()} bis {schritte.Max()}");
+                Wahr(p.All(q => MathF.Abs(q[1] - x.HalsY) < .12f), id + ": Höhe am Hals");
+                Wahr(Enumerable.Range(1, 31).All(i => MathF.Abs(p[i][1] - p[64 - i][1]) < .01f), id + ": links und rechts gleich hoch (1 cm Spiel, die Körper selbst sind leicht schief)");
+                Wahr(p.Max(q => q[0]) > .02f && p.Min(q => q[0]) < -.02f && p[0][2] > p[32][2], id + ": vorn beginnend rund um den Hals");
+            }
         }),
         ("Kleidmaß: Haube und Gugel der Halblingin sind vollständig gebunden", () =>
         {

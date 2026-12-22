@@ -227,7 +227,7 @@ def main():
         BeinNetzAb=r4(schaft - 17 * kl - 9), BeinNetzBis=r4(kn + s["bein_bis"]), BeinAb=r4(schaft - 17 * kl), BeinBis=r4(kn + s["bein_bis"]),
         Knie=r4(kn), Knieweite=r4(40 * kl), BeinNahtUnten=r4(schaft + 7 * kl), BeinNahtOben=r4(schaft + 18 * kl), Strumpfband=r4(min(kn - 24 * kl, kn + s["bein_bis"] - 20 * kl)),
         Schuh=[[r4(x) for x in z] for z in schuh], SchuhBallenAb=r4(-35 * laengs), SchuhBallenBis=r4(61 * laengs),
-        SchuhNeigung=round(neig[0], 2), SchuhHub=r4(hub[0]), SchuhMuster=[round(breit, 3), round(sohlenh, 3), round(laengs, 3)])
+        SchuhNeigung=round(neig[0], 2), StrumpfTief=.008 if neig[0] > 20 else 0, SchuhHub=r4(hub[0]), SchuhMuster=[round(breit, 3), round(sohlenh, 3), round(laengs, 3)])
     ziel.open("x", encoding="utf8", newline="\n").write(schoen(neu))
     print("Huefte bei", round(huefte_y), "Halbbreiten", np.round(ringe[:, 1]), "vorn", np.round(ringe[:, 2]), "hinten", np.round(ringe[:, 3]), "Schuh Neigung", neig[0], "Hub", hub[0])
 

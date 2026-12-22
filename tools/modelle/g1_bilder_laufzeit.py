@@ -79,13 +79,16 @@ def stoff(name, zone, w, mass, haut="", ton=(1, 1, 1, 1)):
     for n, (bild, farbe) in (W if w else M).items():
         setze(n, str(GAME / f"assets/texturen/kleidung/{bild}.png"))
         setze("t" + n[1], lin(farbe))
-    for n, x in dict(rumpf_ab="RumpfAb", hals_y="HalsY", hals_form="HalsForm", hals_innen="HalsInnen", kragen_naht="KragenNaht", kragen_leinen="KragenLeinen", kragen_borte="KragenBorte",
+    for n, x in dict(rumpf_ab="RumpfAb", 
                      schlitz_ab="SchlitzAb", mittelnaht_ab="MittelnahtAb", buendchen="Buendchen", manschette="Manschette", aermel_borte="AermelBorte",
                      bein_ab="BeinAb", bein_bis="BeinBis", bein_naht_unten="BeinNahtUnten", bein_naht_oben="BeinNahtOben", strumpfband="Strumpfband",
                      rocklaenge="Rocklaenge", riemenmass="Riemen").items():
         setze(n, mass[x])
+    leinen = mass["KragenLeinen"] - mass["HalsInnen"]
+    for n, x in dict(kragen_naht=mass["KragenNaht"] - mass["HalsInnen"], kragen_leinen=leinen, kragen_borte=leinen + .003).items():
+        setze(n, x)
     setze("schuhmuster", mass["SchuhMuster"])
-    for ziel, karte in (("Uv", "uv"), ("Uv2", "uv2")):
+    for ziel, karte in (("Uv", "uv"), ("Uv2", "uv2"), ("Weg", "weg")):
         u = t.nodes.new("ShaderNodeUVMap")
         u.uv_map = karte
         t.links.new(u.outputs[0], s.inputs[ziel])
@@ -178,7 +181,7 @@ def figur(stamm, dx):
                         continue
                     haut, ton = hautbild(name, i)
             elif n == "kleid:oberteil":
-                haut, ton = hautbild(rumpf, i) if i < len(netze[rumpf][0]["primitives"]) else ("", ton)   # danach der Kragenansatz
+                haut, ton = hautbild(rumpf, i)
             me = bpy.data.meshes.new(n)
             co = np.stack([v[:, 0] / 1000 + dx * math.cos(BLICK), -v[:, 2] / 1000 + dx * math.sin(BLICK), v[:, 1] / 1000], 1)
             me.from_pydata(co.tolist(), [], f.tolist())
@@ -188,6 +191,9 @@ def figur(stamm, dx):
                 u = p.feld[f"{n}/{i}/{karte}"]
                 if len(u):
                     me.uv_layers.new(name=karte).data.foreach_set("uv", u[ecke].astype(np.float32).ravel())
+            if f"{n}/{i}/weg" in p.feld:
+                u = np.stack([p.feld[f"{n}/{i}/weg"].astype(np.float32), np.zeros(len(v), np.float32)], 1)
+                me.uv_layers.new(name="weg").data.foreach_set("uv", u[ecke].ravel())
             me.normals_split_custom_set_from_vertices(np.stack([no[:, 0], -no[:, 2], no[:, 1]], 1).tolist())
             me.materials.append(stoff(n, zone, w, mass, haut, ton))
             sz.collection.objects.link(bpy.data.objects.new(n, me))

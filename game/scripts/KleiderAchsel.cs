@@ -10,7 +10,8 @@ namespace Reichsgilde;
 /// </summary>
 internal static class KleiderAchsel
 {
-    internal sealed record Flaeche(Godot.Collections.Array Netz, Godot.Collections.Array<Godot.Collections.Array> Formen);
+    /// <param name="Hub">Kleinster Abstand des Stoffs zur Haut je Ecke, erst nach KleiderKragen.Einbauen gesetzt.</param>
+    internal sealed record Flaeche(Godot.Collections.Array Netz, Godot.Collections.Array<Godot.Collections.Array> Formen, float[]? Hub = null);
 
     internal static Flaeche[] Glaetten(ArrayMesh alt, Skin skin, Skeleton3D sk, Kleidmass mass)
     {
