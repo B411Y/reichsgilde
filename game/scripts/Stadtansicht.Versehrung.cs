@@ -13,14 +13,14 @@ namespace Reichsgilde;
 //  (game/assets/modelle/figuren/versehrung/*.glb, mit Sculta geformt, tools/modelle/versehrung/) liegen im Modellraum des Körpers in der
 //  Ruhelage und hängen wie die Kleidung an der Haut des Körpers: dieselbe Skin. Die Klappe hängt ganz am Kopf, die Leinenbahn übernimmt die
 //  Gewichte der Haut darunter. Das grobe Bein des Arbeitsmodells wird dafür quer geteilt (WadeTeilen), sonst stieße es beim Beugen durch.
-//  Gebaut für den Menschenmann: Stadtkörper m_m1 (Verband und Klappe) und Arbeitsmodell passant_probe (Verband). Die gebackenen
+//  Gebaut für den Menschenmann: Stadtkörper m_m1 und Arbeitsmodell passant_probe (alle Innenräume), je Verband und Klappe. Die gebackenen
 //  Fernstufen (VAT) zeigen noch nichts. Bildprobe für Entwickler: --entwickler=1 --versehrungsbild=… --versehrungsseite=… .
 // ═════════════════════════════════════════════════════════════════════════════
 
 public partial class Stadtansicht
 {
     /// <summary>Die gestellte Bildprobe (nur mit <c>--entwickler=1</c>, nicht gespeichert); null = das Bild des Kerns.</summary>
-    internal static readonly Versehrungsbild? VersehrungsProbe = Wasserarten.Startoption("entwickler") == "1"
+    internal static Versehrungsbild? VersehrungsProbe { get; private set; } = Wasserarten.Startoption("entwickler") == "1"
         ? Versehrungsdarstellung.Bildprobe(Wasserarten.Startoption("versehrungsbild"), Wasserarten.Startoption("versehrungsseite")) : null;
 
     private readonly ConditionalWeakTable<Figur, Versehrungsanbau> _versehrte = new();
@@ -35,12 +35,19 @@ public partial class Stadtansicht
     {
         private long _minute = -1;
         private string _stand = "";
+        private static long? _probeBeginn;
 
         public string Stand(Familienbuch buch, IEnumerable<Person> leute, Spielzeit zeit)
         {
             if (zeit.VergangeneMinuten == _minute) return _stand;
             _minute = zeit.VergangeneMinuten;
-            return _stand = string.Join(",", leute.Select(p => { var an = Versehrungsdarstellung.Anbau(Versehrungsdarstellung.Lesen(buch, p, VersehrungsProbe)); return an.IstLeer ? "-" : $"{an.Verband}/{an.Klappe}/{an.Hinken}"; }));
+            // Bildprobe --versehrungsbild=heilung: der Bruch ist zehn Spielminuten nach dem ersten Blick in den Raum geheilt
+            if (VersehrungsProbe?.Bruch is not null && Wasserarten.Startoption("versehrungsbild") == "heilung" && _minute - (_probeBeginn ??= _minute) >= 10)
+            {
+                VersehrungsProbe = Versehrungsdarstellung.Bildprobe("geheilt", null);
+                GD.Print("[versehrung] Bildprobe heilung: jetzt geheilt");
+            }
+            return _stand = Versehrungsdarstellung.Stand(buch, leute, VersehrungsProbe);
         }
     }
 
@@ -348,7 +355,7 @@ public partial class Stadtansicht
         if (VersehrungsProbe is not null) GD.Print("[hinkgang] Arbeitsmodell: " + PassantenGangBau.HinkenMessen(sk, f.Spieler.GetAnimation(f.Gehclip), f.ProbeArt, f.Gang, links, Koerperfaktor(f.ProbeArt)));
     }
 
-    /// <summary>Anbau an ein Skelett: Stadtkörper (calf_l, Head) oder Arbeitsmodell (LeftLowerLeg). Nur Menschenmann (Art 0).</summary>
+    /// <summary>Anbau an ein Skelett: Stadtkörper (calf_l, Head) oder Arbeitsmodell (LeftLowerLeg, Head). Nur Menschenmann (Art 0).</summary>
     private void VersehrungAnSkelett(Figur f, Skeleton3D sk, MeshInstance3D? traeger)
     {
         if (!_versehrte.TryGetValue(f, out var an) || f.ProbeArt != 0) return;
@@ -361,24 +368,13 @@ public partial class Stadtansicht
                                  && (stadt ? m.Name.ToString().EndsWith("Koerper", StringComparison.Ordinal) : m.Name.ToString().StartsWith("Nah_", StringComparison.Ordinal)));
         if (traeger?.Skin is null) return;
         sk.SetMeta("versehrung", true);
-        if (an.Verband is { } bein)
+        var teile = Versehrungsdarstellung.Teile(an, f.ProbeArt, stadt, traeger.Name.ToString()); // Versehrungsanbau.cs, getestet
+        if (an.Verband is not null && !teile.Any(t => t.Hautgewichte)) GD.Print($"[versehrung] Verband unter {traeger.Name} verdeckt, nicht angebaut");
+        foreach (var teil in teile)
         {
-            var s = bein == Koerperseite.Links ? "_l" : "_r";
-            var knochen = stadt ? "calf" + s : bein == Koerperseite.Links ? "LeftLowerLeg" : "RightLowerLeg";
-            // Das Arbeitsmodell ist an den kurzen Gewändern eingepasst; unter Rock und Kutte ist die Wade verdeckt.
-            if (!stadt && traeger.Name.ToString() is not ("Nah_cotte" or "Nah_gugel"))
-                GD.Print($"[versehrung] Verband unter {traeger.Name} verdeckt, nicht angebaut");
-            else
-            {
-                if (!stadt) WadeTeilen(traeger, knochen, bein == Koerperseite.Links ? "LeftFoot" : "RightFoot");
-                AnbauBinden(f, sk, traeger, stadt ? "figuren/versehrung/verband_stadt" : "figuren/versehrung/verband_probe", knochen, true,
-                    ("leinen" + s, LeinenMaterial()), ("fern" + s, LeinenMaterial()));
-            }
-        }
-        if (an.Klappe is { } auge && stadt)
-        {
-            var s = auge == Koerperseite.Links ? "_l" : "_r";
-            AnbauBinden(f, sk, traeger, "figuren/versehrung/klappe_stadt", "Head", false, ("schale" + s, KopfVorschau.KlappenLeder), ("riemen" + s, KopfVorschau.KlappenLeder));
+            if (teil.Hautgewichte && !stadt) WadeTeilen(traeger, teil.Knochen, teil.Knochen.Replace("LowerLeg", "Foot"));
+            var stoff = teil.Hautgewichte ? LeinenMaterial() : KopfVorschau.KlappenLeder;
+            AnbauBinden(f, sk, traeger, "figuren/versehrung/" + teil.Datei, teil.Knochen, teil.Hautgewichte, teil.Netze.Select(n => (n, (Material)stoff)).ToArray());
         }
     }
 
@@ -411,7 +407,7 @@ public partial class Stadtansicht
         foreach (var (name, stoff) in teile)
         {
             var fern = name.StartsWith("fern", StringComparison.Ordinal);
-            if (fern && !stadt || wurzel.FindChild(name, true, false) is not MeshInstance3D quelle) continue;
+            if (wurzel.FindChild(name, true, false) is not MeshInstance3D quelle) continue;
             var schluessel = (traeger.Mesh.GetInstanceId(), datei + name);
             if (!_bahnNetze.TryGetValue(schluessel, out var netz))
             {

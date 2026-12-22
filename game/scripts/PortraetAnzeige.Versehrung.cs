@@ -158,7 +158,11 @@ public partial class PortraetAnzeige
                 unten[i] = mitte + Kurve(aussen, d, stirn, t) - quer;
             }
             var versatz = new Vector2(strich * 0.7f, strich * 0.5f);
-            DrawColoredPolygon(oben.Concat(unten.Reverse()).Select(p => p + versatz).ToArray(), Leder.Darkened(0.2f));
+            // Das Ende verschwindet unter Haar bzw. Hut: ausgefranst wie von Strähnen überdeckt, nicht gerade abgeschnitten
+            var quer1 = (oben[^1] - unten[^1]) / 2;
+            var laengs = (oben[^1] + unten[^1] - oben[^2] - unten[^2]).Normalized() * strich * 1.6f;
+            var enden = new[] { (oben[^1] + unten[^1]) / 2 + quer1 * 0.35f - laengs * 1.1f, (oben[^1] + unten[^1]) / 2 - quer1 * 0.3f + laengs * 0.5f };
+            DrawColoredPolygon(oben.Concat(enden).Concat(unten.Reverse()).Select(p => p + versatz).ToArray(), Leder.Darkened(0.2f));
             DrawPolyline(oben, Schwarz, strich * 0.9f, true);
             DrawPolyline(unten, Schwarz, strich * 0.9f, true);
         }

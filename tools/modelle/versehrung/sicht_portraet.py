@@ -16,7 +16,8 @@ def ebene(bild, zone, verband, g):
     linie = lambda p, q, f, b: d.line([tuple(p), tuple(q)], fill=f, width=max(1, round(b)))
     def riemen(pkt, s):
         pkt = np.array(pkt); t = np.gradient(pkt, axis=0); n = np.stack([-t[:, 1], t[:, 0]], 1); n /= np.linalg.norm(n, axis=1, keepdims=True); o, u = pkt + n * s * 1.6, pkt - n * s * 1.6
-        d.polygon([tuple(p) for p in np.r_[o, u[::-1]] + [s * .7, s * .5]], fill=tuple(int(c * .8) for c in LEDER))
+        z = t[-1] / np.linalg.norm(t[-1]) * s * 1.6; e = np.array([pkt[-1] + n[-1] * s * 1.6 * q + z * w for q, w in ((.35, -1.1), (-.3, .5))])   # Strähnen über dem Ende
+        d.polygon([tuple(p) for p in np.r_[o, e, u[::-1]] + [s * .7, s * .5]], fill=tuple(int(c * .8) for c in LEDER))
         for r in (o, u): d.line([tuple(p) for p in r], fill=SCHWARZ, width=max(1, round(s * .9)), joint='curve')
     if zone:
         m, D, au, sch, sti = np.array(zone[:2]) * G, zone[2] * G[0], zone[3], zone[4], zone[5]; rx, ry = .37 * D, .30 * D; s = max(s, D / 26)

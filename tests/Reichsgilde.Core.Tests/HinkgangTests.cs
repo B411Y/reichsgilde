@@ -61,7 +61,7 @@ static class HinkgangTests
             // Der gesunde Aufsatz (46 %) liegt im Rumpfclip bei der halben Schleife
             Pruefe.Ungefaehr(.5, Hinkgang.Rumpfphase(Hinkgang.AufsatzGesund), .001);
         });
-        yield return ("Hinkgang: Fuß unter Last bleibt unter einem Millimeter, auch gebacken (VAT)", () =>
+        yield return ("Hinkgang: gerechneter Standweg hält den Fuß unter Last auf einem Millimeter, auch zwischen gerundeten Stützbildern (Formel, nicht der gebackene Clip)", () =>
         {
             for (int art = 0; art < 10; art++)
             for (int gang = 0; gang < 3; gang++)

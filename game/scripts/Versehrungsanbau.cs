@@ -17,14 +17,17 @@ public sealed record Versehrungsanbau(Koerperseite? Verband, Koerperseite? Klapp
     public bool IstLeer => Verband is null && Klappe is null && Hinken is null;
 }
 
+/// <summary>Ein Anbau aus <c>figuren/versehrung/&lt;Datei&gt;.glb</c>: Netze <paramref name="Netze"/> am Knochen; <paramref name="Hautgewichte"/> = biegt sich mit der Haut darunter, sonst starr.</summary>
+public sealed record Anbauteil(string Datei, string Knochen, bool Hautgewichte, params string[] Netze);
+
 public static class Versehrungsdarstellung
 {
     /// <summary>Die Werte von <c>--versehrungsbild</c>.</summary>
-    public static readonly string[] Bildproben = { "vorher", "bruch", "geheilt", "lahm", "klappe", "reihe" };
+    public static readonly string[] Bildproben = { "vorher", "bruch", "geheilt", "lahm", "klappe", "reihe", "heilung" };
 
     /// <summary>
     /// Das gestellte Bild der Entwickler-Bildprobe: „vorher“ und „geheilt“ (beim Medicus) leer, „bruch“ mit Verband, „lahm“ hinkend,
-    /// „klappe“ mit Augenklappe – alles auf der Seite <paramref name="seite"/> („links“, „rechts“, sonst links). Unbekannter Wert: null (keine Probe).
+    /// „klappe“ mit Augenklappe, „heilung“ beginnt wie „bruch“ (geheilt wird während des Laufs, Stadtansicht.VersehrungsMerker) – alles auf der Seite <paramref name="seite"/> („links“, „rechts“, sonst links). Unbekannter Wert: null (keine Probe).
     /// </summary>
     public static Versehrungsbild? Bildprobe(string? wert, string? seite)
     {
@@ -32,7 +35,7 @@ public static class Versehrungsdarstellung
         var s = seite == "rechts" ? Koerperseite.Rechts : Koerperseite.Links;
         return wert switch
         {
-            "bruch" => new Versehrungsbild(false, false, false, false, false, s, s, s, new Bruchverband(0, 0, Versehrungsteil.Bein, s)),
+            "bruch" or "heilung" => new Versehrungsbild(false, false, false, false, false, s, s, s, new Bruchverband(0, 0, Versehrungsteil.Bein, s)),
             "lahm" => new Versehrungsbild(false, false, false, true, false, s, s, s, null),
             "klappe" => new Versehrungsbild(false, false, true, false, false, s, s, s, null),
             _ => new Versehrungsbild(false, false, false, false, false, s, s, s, null),
@@ -59,4 +62,33 @@ public static class Versehrungsdarstellung
         v.Bruch?.Seite,
         v.Augenklappe ? v.AugeSeite : null,
         v.Hinken ? v.BeinSeite : null);
+
+    /// <summary>
+    /// Welche Teile eine Figur trägt. <paramref name="art"/>: Figurenart der Darstellung (0 = Menschenmann, nur er ist eingepasst); <paramref name="stadt"/>: Stadtkörper
+    /// (Straße), sonst das Arbeitsmodell aller Innenräume (Wohnstube, Kontor, Rat); <paramref name="gewand"/>: dessen Gewandnetz („Nah_…“). Unter Rock und Kutte ist die
+    /// Wade verdeckt, dort gibt es keinen Verband. Die Klappe sitzt bei jedem Gewand; ihr Riemen läuft unter Haar bzw. Gugel.
+    /// </summary>
+    public static IReadOnlyList<Anbauteil> Teile(Versehrungsanbau an, int art, bool stadt, string gewand)
+    {
+        var teile = new List<Anbauteil>();
+        if (art != 0) return teile;
+        if (an.Verband is { } bein && (stadt || gewand is "Nah_cotte" or "Nah_gugel"))
+        {
+            var (s, links) = (Endung(bein), bein == Koerperseite.Links);
+            teile.Add(stadt ? new Anbauteil("verband_stadt", "calf" + s, true, "leinen" + s, "fern" + s)
+                : new Anbauteil("verband_probe", links ? "LeftLowerLeg" : "RightLowerLeg", true, "leinen" + s));
+        }
+        if (an.Klappe is { } auge)
+            teile.Add(new Anbauteil(stadt ? "klappe_stadt" : "klappe_probe", "Head", false, "schale" + Endung(auge), "riemen" + Endung(auge)));
+        return teile;
+    }
+
+    private static string Endung(Koerperseite s) => s == Koerperseite.Links ? "_l" : "_r";
+
+    /// <summary>Der Versehrungsstand mehrerer Personen als Text: ändert er sich (Bruch, Heilung, neue Versehrung), baut ein Raum seine Figuren neu.</summary>
+    public static string Stand(Familienbuch buch, IEnumerable<Person> leute, Versehrungsbild? probe = null) => string.Join(",", leute.Select(p =>
+    {
+        var an = Anbau(Lesen(buch, p, probe));
+        return an.IstLeer ? "-" : $"{an.Verband}/{an.Klappe}/{an.Hinken}";
+    }));
 }

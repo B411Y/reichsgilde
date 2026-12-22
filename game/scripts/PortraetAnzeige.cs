@@ -287,9 +287,9 @@ public partial class PortraetAnzeige : Control
         _material.SetShaderParameter("augen_mittel", Mittelhelligkeit(_person.Texture, augen));
         _material.SetShaderParameter("haarfarbe", Farbe(aussehen.Haar));
         _material.SetShaderParameter("augenfarbe", Farbe(aussehen.Augen));
-        _versehrungAngewendet = false; // der Tooltip ist neu, die Zeilen der Versehrung müssen wieder dran
         TooltipText = $"{volk.Einzahl()} · Haar: {FarbName(aussehen.Haar)} · Augen: {FarbName(aussehen.Augen)}";
         KopfZeigen();
+        _versehrungAngewendet = false; // der Tooltip ist neu: VersehrungSetzen muss seine Zeilen wieder anhängen. Erst nach KopfZeigen, das den alten Stand schon anwendet
         QueueRedraw();
     }
 

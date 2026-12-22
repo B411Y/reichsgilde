@@ -71,6 +71,13 @@ if __name__ == '__main__':
                     if fehl > (7 if stirn else 5) or not (0 <= x < w and 0 <= y < h) or A[y, x] < 128: break
                     if ok: ende = t
                 if stirn: ende = max(ende, .60)      # kein Stummel mitten auf der Stirn
+                elif au > 0: ende = max(ende, .40)   # die zugewandte Schläfe ist breit; ist sie dunkel schraffiert, erkennt haut() sie nicht
+                # unter das Haar bzw. den Hut hinein (Schläfe 0,14, Stirn 0,13 Augenabstände weit), nie über den Umriss der Person hinaus
+                ziel = ende + (.15 if not stirn else .07)
+                while ende + .01 <= ziel:
+                    q = kurve(au, D, stirn, ende + .03); x, y = int((auge[0] + q[0]) * w), int((auge[1] + q[1] * w / h) * h)
+                    if not (0 <= x < w and 0 <= y < h) or A[y, x] < 128: break
+                    ende += .01
                 z.append(round(float(ende), 2))
         aus[n] = z
     Path(ZIEL).write_text('{\n' + ',\n'.join(f'  "{VOLK}/{k}": {json.dumps(v)}' for k, v in aus.items()) + '\n}\n', encoding='utf8'); print(len(aus), 'Anker')
