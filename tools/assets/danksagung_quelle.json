@@ -155,7 +155,8 @@
           "hinweis": "Für die Stadtansicht angepasst. Station 4 der Shaderprobe.",
           "pflicht": false,
           "deckt": [
-            "game/assets/shader/fremd/bau.gdshader"
+            "game/assets/shader/fremd/bau.gdshader",
+            "game/assets/shader/fremd/bau_schnitt.gdshaderinc"
           ]
         }
       ]

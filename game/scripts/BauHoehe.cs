@@ -14,35 +14,12 @@ internal static class BauHoehe
     public static bool Waechst(bool neubau, float anteil) => neubau && anteil < DachFertig;
 
     // Wie offen der Rohbau ist: 1 bis 80 %, dann stetig bis 0 am fertigen Dach. Der Innenraum hellt auf, das Fundament versinkt,
-    // die waagrechten Flächen kommen zurück; ohne Staub springt bei 86 % nichts.
+    // schmale waagrechte Flächen außen kommen zurück. Große innere Böden (BauRohbau.Innenflaechen) fehlen bis zum fertigen Dach.
     public static float Offen(bool neubau, float anteil)
     {
         if (!Waechst(neubau, anteil)) return 0;
         float t = Math.Clamp((anteil - 0.80f) / (DachFertig - 0.80f), 0, 1);
         return 1 - t * t * (3 - 2 * t);
-    }
-
-    // Dunkler Boden im Rohbau: Streifen (Mitte, Maße) nur unter dem Haus, mit Abstand zur Wand; nie unter Hof, Zaun oder flachem Anbau.
-    // geschoss: Fußboden des ersten Geschosses; niedriger ist es kein Haus. Das Dach steht über die Wand hinaus, darum der Rand.
-    public static List<(float X, float Z, float Breite, float Tiefe)> Fundament(BauStaub.Hoehenfeld feld, float breite, float tiefe, float geschoss)
-    {
-        const float schritt = BauStaub.Hoehenfeld.Zelle, rand = 0.9f;
-        var streifen = new List<(float, float, float, float)>();
-        int nx = (int)MathF.Ceiling(breite / schritt), nz = (int)MathF.Ceiling(tiefe / schritt);
-        for (int k = 0; k < nz; k++)
-        {
-            float z = -tiefe / 2 + schritt * (k + 0.5f);
-            int von = -1;
-            for (int i = 0; i <= nx; i++)
-            {
-                bool haus = i < nx && feld.Tiefste(-breite / 2 + schritt * (i + 0.5f), z, rand) > geschoss + 0.2f;
-                if (haus && von < 0) von = i;
-                if (haus || von < 0) continue;
-                streifen.Add((-breite / 2 + schritt * (von + i) / 2f, z, schritt * (i - von), schritt));
-                von = -1;
-            }
-        }
-        return streifen;
     }
 
     public static float GeruestRest(float anteil) =>
@@ -97,17 +74,23 @@ internal static class BauHoehe
         return lagen.ToArray();
     }
 
+    // Weg des Schnitts, auf dem eine neue Lage aufgebaut wird: vier Prozentpunkte, bei kurzen Lagen höchstens eine halbe Etage.
+    private static float Aufbauweg(int lage, float giebel, float[] lagen) =>
+        Math.Min(0.04f * (giebel - 0.3f) / DachFertig, (lagen[lage] - lagen[lage - 1]) / 2);
+
+    // Schnitthöhe, ab der eine Lage überall vollständig steht. Die erste steht von Anfang an.
+    public static float LageFertig(int lage, float giebel, float[] lagen) => lage == 0 ? 0 : lagen[lage - 1] + Aufbauweg(lage, giebel, lagen);
+
     public static float GeruestHoehe(float anteil, float giebel, float[] lagen)
     {
         if (anteil >= AbbauBeginn) return lagen[^1] * GeruestRest(anteil);
         // Beim Überschreiten des Fußbodens wachsen zuerst die Pfosten.
-        // Maximal vier Prozentpunkte, bei kurzen Lagen höchstens eine halbe Etage.
         float schnitt = Schnitt(anteil, giebel);
         for (int i = 1; i < lagen.Length; i++)
         {
             float unten = lagen[i - 1];
             if (schnitt < unten) return unten;
-            float weg = Math.Min(0.04f * (giebel - 0.3f) / DachFertig, (lagen[i] - unten) / 2);
+            float weg = Aufbauweg(i, giebel, lagen);
             if (schnitt < unten + weg)
                 return unten + (lagen[i] - unten) * ((schnitt - unten) / weg);
         }

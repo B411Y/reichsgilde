@@ -23,7 +23,7 @@ static class BauGeruestTests
         for (int seite = 0; seite < 4; seite++)
         {
             var felder = BauGeruest.Seite(lagen, seite, (f, stelle) => b.Haus[f, stelle + 1]);
-            for (int p = 0; p < 5; p++) liste.Add((felder, p, BauGeruest.Pfosten(felder, p, 9.2f, p * 0.2f)));
+            for (int p = 0; p < 5; p++) liste.Add((felder, p, BauGeruest.Pfosten(felder, p, 9.2f)));
             for (int s = 0; s < lagen.Length; s++)
                 for (int f = 0; f < 4; f++)
                     foreach (var (art, tiefer) in new[] { (Holzart.Handlauf, 0f), (Holzart.Bohle, 0.9f), (Holzart.Querbalken, 1f), (Holzart.Strebe, 1.1f) })
@@ -32,17 +32,16 @@ static class BauGeruestTests
         return (lagen, liste);
     }
 
-    static float[] Bild(Bau b, float anteil, bool staub, bool neubau = true)
+    static float[] Bild(Bau b, float anteil, bool neubau = true)
     {
         var (lagen, hoelzer) = Aufbau(b);
-        return Bild(b, lagen, hoelzer, anteil, staub, neubau);
+        return Bild(b, lagen, hoelzer, anteil, neubau);
     }
 
-    static float[] Bild(Bau b, float[] lagen, List<(GeruestFeld[] Seite, int Feld, GeruestHolz Holz)> hoelzer, float anteil, bool staub, bool neubau = true)
+    static float[] Bild(Bau b, float[] lagen, List<(GeruestFeld[] Seite, int Feld, GeruestHolz Holz)> hoelzer, float anteil, bool neubau = true)
     {
         float hoehe = BauHoehe.GeruestHoehe(anteil, b.Giebel, lagen);
-        float deckung = staub && BauHoehe.Waechst(neubau, anteil) ? BauHoehe.Schnitt(anteil, b.Giebel) + 0.3f : float.PositiveInfinity;
-        return hoelzer.Select(h => BauGeruest.Laenge(h.Holz, lagen, hoehe, deckung, neubau)).ToArray();
+        return hoelzer.Select(h => BauGeruest.Laenge(h.Holz, lagen, hoehe, neubau)).ToArray();
     }
 
     public static IEnumerable<(string, Action)> Alle()
@@ -51,21 +50,23 @@ static class BauGeruestTests
         {
             foreach (var b in Bauten)
             {
-                var vorher = Bild(b, 0.8599f, false);
+                var vorher = Bild(b, 0.8599f);
                 Pruefe.Gleich(true, vorher.Any(l => l > 0));
-                Pruefe.Gleich(true, vorher.SequenceEqual(Bild(b, 0.86f, false)));
-                Pruefe.Gleich(true, vorher.SequenceEqual(Bild(b, 0.90f, false)));
+                Pruefe.Gleich(true, vorher.SequenceEqual(Bild(b, 0.86f)));
+                Pruefe.Gleich(true, vorher.SequenceEqual(Bild(b, 0.90f)));
             }
         });
-        yield return ("Baugerüst: mit Staub kommt ab 86 % nur zum Vorschein, was in der Hülle stand", () =>
+        yield return ("Baugerüst S2-16: kein Holz steht höher als das Haus hinter seinem Feld, auch nicht kurz vor dem fertigen Dach", () =>
         {
             foreach (var b in Bauten)
             {
                 var (_, hoelzer) = Aufbau(b);
-                var frei = Bild(b, 0.86f, true);
-                Pruefe.Gleich(true, frei.SequenceEqual(Bild(b, 0.86f, false)));
-                for (int i = 0; i < frei.Length; i++)
-                    if (frei[i] > 0 && hoelzer[i].Holz.Art != Holzart.Pfosten) Pruefe.Gleich(true, frei[i] <= hoelzer[i].Holz.Haus);
+                foreach (float a in new[] { 0f, 0.3f, 0.6f, 0.85f, 0.86f, 0.87f, 0.9f })
+                {
+                    var bild = Bild(b, a);
+                    for (int i = 0; i < bild.Length; i++)
+                        if (bild[i] > 0 && hoelzer[i].Holz.Art != Holzart.Pfosten) Pruefe.Gleich(true, bild[i] <= hoelzer[i].Seite[hoelzer[i].Feld].Haus);
+                }
             }
         });
         yield return ("Baugerüst: ohne Staub hat bei jedem Baufortschritt jedes Holz auf beiden Seiten tragende Pfosten, höchstens bis zum Ende seines Feldes", () =>
@@ -75,7 +76,7 @@ static class BauGeruestTests
                 var (lagen, hoelzer) = Aufbau(b);
                 for (float a = 0; a <= 1; a += 0.0025f)
                 {
-                    var bild = Bild(b, lagen, hoelzer, a, false);
+                    var bild = Bild(b, lagen, hoelzer, a);
                     for (int i = 0; i < bild.Length; i++)
                     {
                         if (bild[i] <= 0 || hoelzer[i].Holz.Art == Holzart.Pfosten) continue;
@@ -92,11 +93,11 @@ static class BauGeruestTests
             foreach (var b in Bauten)
             {
                 var (lagen, hoelzer) = Aufbau(b);
-                var vorher = Bild(b, lagen, hoelzer, 0, false);
+                var vorher = Bild(b, lagen, hoelzer, 0);
                 int wechsel = 0;
                 for (int m = 1; m < 1140; m++)
                 {
-                    var bild = Bild(b, lagen, hoelzer, m * Minute, false);
+                    var bild = Bild(b, lagen, hoelzer, m * Minute);
                     var gruppen = Enumerable.Range(0, bild.Length).Where(i => hoelzer[i].Holz.Art != Holzart.Pfosten && bild[i] > 0 != vorher[i] > 0)
                         .GroupBy(i => (hoelzer[i].Holz.Stock, hoelzer[i].Holz.Art)).Select(g => g.Count()).ToArray();
                     wechsel += gruppen.Sum();
@@ -116,8 +117,8 @@ static class BauGeruestTests
             Pruefe.Gleich((9f, 8f, 6f), (felder[0].Ende, felder[0].Haus, felder[0].Traegt));
             Pruefe.Gleich((9f, 3.5f, 3f), (felder[1].Ende, felder[1].Haus, felder[1].Traegt));
             Pruefe.Gleich((3f, 0.5f, 0f), (felder[3].Ende, felder[3].Haus, felder[3].Traegt));
-            Pruefe.Gleich(6f, BauGeruest.Pfosten(felder, 1, 9, 0).Traegt);
-            Pruefe.Gleich(0f, BauGeruest.Pfosten(felder, 4, 9, 0).Traegt);
+            Pruefe.Gleich(6f, BauGeruest.Pfosten(felder, 1, 9).Traegt);
+            Pruefe.Gleich(0f, BauGeruest.Pfosten(felder, 4, 9).Traegt);
             Pruefe.Gleich(16, Enumerable.Range(0, 4).SelectMany(s => BauGeruest.Seite(lagen, s, (_, _) => 9f)).Select(f => f.Versatz).Distinct().Count());
         });
         yield return ("Rohbau: Innenraum, Fundament und waagrechte Flächen gehen bis 86 % stetig in das fertige Haus über", () =>
@@ -132,30 +133,12 @@ static class BauGeruestTests
                 Pruefe.Gleich(true, d is >= 0 and < 0.03f);
             }
         });
-        yield return ("Rohbau: das Fundament liegt nur unter dem Haus, nie unter Hof, Zaun oder flachem Anbau", () =>
-        {
-            // Hof 16 × 14 m mit Zaun (1 m), Haus links (x −7 bis 1, z −2 bis 5, 9 m) und Schuppen rechts (x 2 bis 6, 3,2 m).
-            var feld = new BauStaub.Hoehenfeld(16.5f, 14.5f);
-            void Flaeche(float x0, float z0, float x1, float z1, float y)
-            {
-                feld.Dreieck((x0, y, z0), (x1, y, z0), (x0, y, z1));
-                feld.Dreieck((x1, y, z0), (x1, y, z1), (x0, y, z1));
-            }
-            Flaeche(-8, -7, 8, -6.9f, 1);
-            Flaeche(-7, -2, 1, 5, 9);
-            Flaeche(2, -1, 6, 4.6f, 3.2f);
-            var streifen = BauHoehe.Fundament(feld, 16.5f, 14.5f, 3.6f);
-            Pruefe.Gleich(true, streifen.All(s => s.X - s.Breite / 2 >= -6.6f && s.X + s.Breite / 2 <= 0.6f && s.Z - s.Tiefe / 2 >= -1.6f && s.Z + s.Tiefe / 2 <= 4.6f));
-            float flaeche = streifen.Sum(s => s.Breite * s.Tiefe);
-            Pruefe.Gleich(true, flaeche > 25 && flaeche < 50);
-            Pruefe.Gleich(0, BauHoehe.Fundament(new BauStaub.Hoehenfeld(8, 8), 8, 8, 2.75f).Count);
-        });
         yield return ("Baugerüst: am Umbau steht das Gerüst rundum bis zur obersten Lage jedes Feldes", () =>
         {
             foreach (var b in Bauten)
             {
                 var (_, hoelzer) = Aufbau(b);
-                var bild = Bild(b, BauHoehe.DachFertig, true, neubau: false);
+                var bild = Bild(b, BauHoehe.DachFertig, neubau: false);
                 for (int i = 0; i < bild.Length; i++)
                     if (hoelzer[i].Holz.Art != Holzart.Pfosten) Pruefe.Gleich(hoelzer[i].Holz.Oberkante <= hoelzer[i].Holz.Feld + 0.001f, bild[i] > 0);
             }

@@ -49,23 +49,5 @@ static class BauHoeheAbdeckungTests
                 Pruefe.Gleich(hoehe * 0.84f, lagen[^1]);
             }
         });
-        yield return ("S2 Staub Runde 11: die Zahl der Quellen wächst mit Umfang und Höhe, ohne Obergrenze", () =>
-        {
-            int Zahl(float b, float t, float h, int stufe)
-            {
-                var feld = new BauStaub.Hoehenfeld(b, t);
-                feld.Dreieck((-b / 2, h, -t / 2), (b / 2, h, -t / 2), (-b / 2, h, t / 2));
-                feld.Dreieck((b / 2, h, -t / 2), (b / 2, h, t / 2), (-b / 2, h, t / 2));
-                return BauStaub.Quellen(feld, b, t, h, stufe, 1).Length;
-            }
-            foreach (var (b, t, h) in new[] { (6.5f, 6.5f, 5f), (8.5f, 10.4f, 8f), (16.4f, 14.4f, 10f), (40f, 30f, 14f) })
-                foreach (int stufe in new[] { 0, 2 })
-                {
-                    float g = BauStaub.Groesse(stufe);
-                    // Mindestens eine Quelle je Feld am Umriss, auch bei großen Bauten.
-                    Pruefe.Gleich(true, Zahl(b, t, h, stufe) >= 2 * (b + t) * h / (BauStaub.AbstandUmfang * g * BauStaub.AbstandHoehe * MathF.Sqrt(g)) * 0.9f);
-                    Pruefe.Gleich(true, Zahl(b, t, h + 4, stufe) > Zahl(b, t, h, stufe));
-                }
-        });
     }
 }

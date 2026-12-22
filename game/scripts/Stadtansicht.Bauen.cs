@@ -52,6 +52,8 @@ public partial class Stadtansicht
     private void GrundstueckeAktualisieren()
     {
         if (_simulation?.Wirtschaft is not { } w || !w.Bauen.IstAktiv) return;
+        _staubZeit = BauStaub.Uhr(_staubZeit, GetProcessDeltaTime(), _simulation.Takt.IstPausiert); // Stadtansicht.S2.cs
+        var schicht = Bauschicht(w);
         S2ProbeSetzen();
         UmbautenAktualisieren();
         var minute = _simulation.Zeit.VergangeneMinuten;
@@ -75,7 +77,7 @@ public partial class Stadtansicht
             if (bild.Stand == stand)
             {
                 if (bild.Bau is { } bau && g.FertigAb is { } ende)
-                    BaustelleSetzen(bau, BauHoehe.Anteil(minute, ende, BauDauer(g, w)), w.IstArbeitszeit(_simulation!.Zeit));
+                    BaustelleSetzen(bau, BauHoehe.Anteil(minute, ende, BauDauer(g, w)), schicht);
                 continue;
             }
             if (bild.Bau is { } alt) RohbauFreigeben(alt);
@@ -254,7 +256,8 @@ public partial class Stadtansicht
             if (RohbauErstellen(wurzel, datei, ModellImPlatz(lage), g.Nummer) is { } bau)
             {
                 (_grundstuecksbilder[g.Nummer].Bau, _grundstuecksbilder[g.Nummer].Ersatz) = (bau, false);
-                bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), StaubDaemmerung, w.IstArbeitszeit(_simulation!.Zeit));
+                var (arbeit, stauben) = Bauschicht(w);
+                bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), StaubDaemmerung, arbeit, stauben, _staubZeit, StaubWind);
                 Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
                 Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
                 return wurzel;
