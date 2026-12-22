@@ -71,6 +71,18 @@ internal static class BauStaub
             return best;
         }
 
+        // Niedrigste Höhe im Umkreis; außerhalb des Feldes steht nichts.
+        public float Tiefste(float x, float z, float radius)
+        {
+            int i0 = Ix(x - radius), i1 = Ix(x + radius), k0 = Iz(z - radius), k1 = Iz(z + radius);
+            if (i0 < 0 || k0 < 0 || i1 >= _h.GetLength(0) || k1 >= _h.GetLength(1)) return 0;
+            float tief = float.PositiveInfinity;
+            for (int i = i0; i <= i1; i++)
+                for (int k = k0; k <= k1; k++)
+                    tief = Math.Min(tief, _h[i, k]);
+            return tief;
+        }
+
         // Mittlere Höhe im Umkreis: ein Schornstein zählt kaum.
         public float Mittel(float x, float z, float radius)
         {
@@ -205,7 +217,10 @@ internal static class BauStaub
     }
 
     // Runde 12: Am fertigen Dach verfliegt der Staub von oben nach unten (86 bis 90 %) und gibt Haus und Gerüst frei.
-    // Rest einer Wolke in der Höhe y (1 dicht, 0 weg); hängt nur am Baufortschritt.
+    // Rest einer Wolke in der Höhe y (1 dicht, 0 weg); hängt nur am Baufortschritt. hoehe: Höhe des Hauses an dieser Stelle (Oertlich),
+    // damit Dach, Schornstein und Turm zugleich frei werden und keine Spitze allein über dem Staub steht.
+    public static float Oertlich(Hoehenfeld feld, float x, float z) => Math.Max(2, feld.Spitze(x, z, 1.3f).Hoehe);
+
     public static float Verfliegen(float y, float anteil, float hoehe)
     {
         float t = Math.Clamp((anteil - 0.86f) / 0.04f, 0, 1);

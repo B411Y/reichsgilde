@@ -13,6 +13,38 @@ internal static class BauHoehe
     // Ein Umbau wächst nie (das Haus steht ganz), ein Neubau bis das Dach fertig ist.
     public static bool Waechst(bool neubau, float anteil) => neubau && anteil < DachFertig;
 
+    // Wie offen der Rohbau ist: 1 bis 80 %, dann stetig bis 0 am fertigen Dach. Der Innenraum hellt auf, das Fundament versinkt,
+    // die waagrechten Flächen kommen zurück; ohne Staub springt bei 86 % nichts.
+    public static float Offen(bool neubau, float anteil)
+    {
+        if (!Waechst(neubau, anteil)) return 0;
+        float t = Math.Clamp((anteil - 0.80f) / (DachFertig - 0.80f), 0, 1);
+        return 1 - t * t * (3 - 2 * t);
+    }
+
+    // Dunkler Boden im Rohbau: Streifen (Mitte, Maße) nur unter dem Haus, mit Abstand zur Wand; nie unter Hof, Zaun oder flachem Anbau.
+    // geschoss: Fußboden des ersten Geschosses; niedriger ist es kein Haus. Das Dach steht über die Wand hinaus, darum der Rand.
+    public static List<(float X, float Z, float Breite, float Tiefe)> Fundament(BauStaub.Hoehenfeld feld, float breite, float tiefe, float geschoss)
+    {
+        const float schritt = BauStaub.Hoehenfeld.Zelle, rand = 0.9f;
+        var streifen = new List<(float, float, float, float)>();
+        int nx = (int)MathF.Ceiling(breite / schritt), nz = (int)MathF.Ceiling(tiefe / schritt);
+        for (int k = 0; k < nz; k++)
+        {
+            float z = -tiefe / 2 + schritt * (k + 0.5f);
+            int von = -1;
+            for (int i = 0; i <= nx; i++)
+            {
+                bool haus = i < nx && feld.Tiefste(-breite / 2 + schritt * (i + 0.5f), z, rand) > geschoss + 0.2f;
+                if (haus && von < 0) von = i;
+                if (haus || von < 0) continue;
+                streifen.Add((-breite / 2 + schritt * (von + i) / 2f, z, schritt * (i - von), schritt));
+                von = -1;
+            }
+        }
+        return streifen;
+    }
+
     public static float GeruestRest(float anteil) =>
         Math.Clamp((1f - anteil) / (1f - AbbauBeginn), 0f, 1f);
 
