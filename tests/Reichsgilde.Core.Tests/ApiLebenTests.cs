@@ -93,7 +93,7 @@ static class ApiLebenTests
         Pruefe.Wahr(w.Justiz.ImKerker(taeter), "nach dem Urteil im Kerker");
     }
 
-    static Geheimnis GeheimnisGeben(Stadtwirtschaft w, Person inhaber, Geheimnisart art, params Konto[] wisser)
+    static Geheimnis GeheimnisGeben(Stadtwirtschaft w, ICharakter inhaber, Geheimnisart art, params Konto[] wisser)
     {
         foreach (var k in wisser)
             Pruefe.Wahr(w.Geheimnisse.Entwickler(k, inhaber.Kennung, art, wissen: true).Erfolg, "Geheimnis über die Entwicklerhilfe");
@@ -323,6 +323,32 @@ static class ApiLebenTests
                 Ok(w, a, new SteuersatzBeantragen(w.Kasse.SteuersatzProzent == 4 ? 5 : 4)); // damit die Sitzung ein Protokoll hat
                 JahrBeenden(sim);
                 Pruefe.Gleich<double?>(erwartet, inDerSitzung, $"Sitzung am Ende von {sim.Zeit.Jahr - 1}");
+            }
+        }),
+
+        ("Geheimnisse: Ein verurteilter Ratsherr bleibt drei volle Jahre ohne Amt – die Sitzung nach dem dritten Jahr darf ihn wieder nachrücken lassen", () =>
+        {
+            var n = JsonNode.Parse(Json.Value)!;
+            foreach (var art in n["geheimnisse"]!["arten"]!.AsObject()) if (art.Key == "Ehebruch") art.Value!["beweiskraft"] = 40;
+            var sim = Neu(Wirtschaftsdaten.AusJson(n.ToJsonString()));
+            var w = sim.Wirtschaft!;
+            var (a, _) = Haus(w, "Klaeger");
+            StadtkasseTests.Sitz(w, "Zöllner", a);
+            a.Aktionspunkte.Setzen(12);
+            var r = w.Rat.AmtNamens("Kämmerer")!.Ratsherr!;
+            var g = GeheimnisGeben(w, r, Geheimnisart.Ehebruch, a);
+            Ok(w, a, new GeheimnisNutzen(g.Nummer, Geheimnisnutzung.Anzeige));
+            bool? inDerSitzung = null;
+            w.Gemeldet += _ => { if (w.Rat.LaufendeSitzung is not null) inDerSitzung = w.Geheimnisse.IstGesperrt(r); };
+            var urteil = sim.Zeit.Jahr;
+            for (var jahr = urteil; jahr <= urteil + 3; jahr++)
+            {
+                inDerSitzung = null;
+                Ok(w, a, new SteuersatzBeantragen(w.Kasse.SteuersatzProzent == 4 ? 5 : 4)); // damit die Sitzung ein Protokoll hat
+                if (jahr > urteil) Pruefe.Wahr(w.Geheimnisse.IstGesperrt(r) && w.Rat.Aemter.All(x => x.Ratsherr != r), $"{jahr} ohne Amt");
+                JahrBeenden(sim);
+                // Die Sitzung am Ende des dritten Jahres besetzt die Ämter für das vierte
+                Pruefe.Gleich<bool?>(jahr < urteil + 3, inDerSitzung, $"Sitzung am Ende von {jahr}");
             }
         }),
 
