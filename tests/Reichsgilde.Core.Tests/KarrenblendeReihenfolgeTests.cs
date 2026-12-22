@@ -12,7 +12,7 @@ namespace Reichsgilde.Core.Tests;
 internal sealed class Karrenspiel
 {
     public readonly string[] Typen;
-    public readonly Vector2[] Weg;
+    public readonly Vector2[] Weg, Weg2;
     public readonly float Laenge, Spur, Tempo;
     public readonly float[] Deichsel;
     public readonly Karrenzug[] Zug;
@@ -24,10 +24,16 @@ internal sealed class Karrenspiel
     public readonly (Fahrprofil Hin, Fahrprofil Zurueck)[] Profil;
     /// <summary>Mittellinie eines Wagens im Bild (Fahrprobe); null: gerader Weg, die Meter genügen.</summary>
     public Func<int, Vector2[]?>? Linie;
+    /// <summary>Die Schranke der offenen Klappbrücke je Richtung (Meter); null: zu.</summary>
+    public Func<bool, float?>? Schranke;
     /// <summary>Liegt diese Stelle im sichtbaren Ausschnitt?</summary>
     public Func<float, bool> ImBild = _ => true;
     /// <summary>Jedes Ein- und Ausblenden: Wagen, Richtung, ein oder aus, Stelle und Bild.</summary>
     public readonly List<(int Wagen, bool Hin, bool Ein, float Meter, int Bild)> Ereignisse = new();
+    /// <summary>Wartet der Kern mit diesem Wagen nachts am Tor?</summary>
+    public readonly bool[] Tor;
+    /// <summary>Ziel der Fahrt (0 Markt, 1 Hafen: gleich langer Weg vom selben Hof in eine andere Richtung): im Kern und im Bild.</summary>
+    public readonly int[] KernZiel, BildZiel;
     public int Bild;
     public float KleinsteLuft = float.MaxValue;
     bool[] _da;
@@ -46,6 +52,8 @@ internal sealed class Karrenspiel
         Letztes = new Bildschrittergebnis[n];
         Profil = typen.Select(t => (Fahrt(t), Fahrt(t))).ToArray();
         _da = new bool[n];
+        (Tor, KernZiel, BildZiel) = (new bool[n], new int[n], new int[n]);
+        Weg2 = Weg.Select(p => Weg[0] + new Vector2(-(p - Weg[0]).Y, (p - Weg[0]).X)).ToArray();
         Fahrprofil Fahrt(string t) => new(Karrentempo.Stuecke(null, _ => 1, 0, 0), laenge, Meterjesekunde(t) * tempo);
     }
 
@@ -72,20 +80,26 @@ internal sealed class Karrenspiel
         var neu = !_da[i];
         var alt = Stand[i];
         var imBild = ImBild(alt.Meter);
+        if (BildZiel[i] != KernZiel[i] && !Karrenblende.AlterWegBleibt(alt.Phase, imBild, ImBild((float)Math.Min(KernMeter(i), Halt(i)))))
+        {
+            Pruefe.Wahr(alt.Deckkraft <= 0 || !imBild, $"{string.Join("+", Typen)}, Bild {Bild}, Wagen {i}: springt bei {alt.Meter:F1} m auf einen anderen Weg");
+            BildZiel[i] = KernZiel[i];
+        }
         var abgeglichen = neu;
-        if (neu) Zug[i].Abgleichen(Kern[i], KernMeter(i) / Laenge, hin, zurueck);
+        if (neu) Zug[i].Abgleichen(Kern[i], KernMeter(i) / Laenge, hin, zurueck, Tor[i]);
         else
         {
-            Zug[i].Weiter(pause ? 0 : dt, Kern[i], hin, zurueck);
-            if (!imBild && !ImBild((float)Math.Min(KernMeter(i), Halt(i)))) { Zug[i].Abgleichen(Kern[i], KernMeter(i) / Laenge, hin, zurueck); abgeglichen = true; }
+            Zug[i].Weiter(pause ? 0 : dt, Kern[i], hin, zurueck, Tor[i]);
+            if (!imBild && !ImBild((float)Math.Min(KernMeter(i), Halt(i)))) { Zug[i].Abgleichen(Kern[i], KernMeter(i) / Laenge, hin, zurueck, Tor[i]); abgeglichen = true; }
         }
         var reihe = new Nachbar?[Typen.Length];
         for (var j = 0; j < Typen.Length; j++)
             if (j != i)
                 reihe[j] = new Nachbar(Typen[j], Stand[j].Phase, Stand[j].Meter, Stand[j].Deckkraft, Bereich[j], _da[j] ? Linie?.Invoke(j) : null,
-                    Kern[j] == KarrenZustand.ZumMarkt, Kern[j] == KarrenZustand.ZumBetrieb, (float)KernMeter(j), _da[j]);
+                    Kern[j] == KarrenZustand.ZumMarkt, Karrenblende.KernHeim(Kern[j], Tor[j]), (float)KernMeter(j), _da[j],
+                    Math.Max(Meterjesekunde(Typen[j]) * Tempo, 1f), BildZiel[j] != BildZiel[i]);
         var v = Math.Max(Meterjesekunde(Typen[i]) * Tempo, 1f);
-        var bild = new Fahrbild(Weg, Laenge, Spur, Deichsel[i], BereichVon(i, true), BereichVon(i, false), pause ? 0f : v * dt, v, dt, pause);
+        var bild = new Fahrbild(BildZiel[i] == 0 ? Weg : Weg2, Laenge, Spur, Deichsel[i], BereichVon(i, true), BereichVon(i, false), pause ? 0f : v * dt, v, dt, pause, Schranke?.Invoke(alt.ZumMarkt));
         var zugMeter = Zug[i].Etappe == Etappe.Hof ? 0f : (float)Zug[i].Weg(hin, zurueck) * Laenge;
         var e = Karrenblende.Fahren(alt, Zug[i], zugMeter, Typen[i], i, reihe, bild, neu, abgeglichen, imBild, ImBild);
         (Stand[i], Bereich[i], _da[i], Letztes[i]) = (e.Fahrt, e.Bereich, true, e);
@@ -113,6 +127,13 @@ internal sealed class Karrenspiel
             if (j == i || !_da[j] || Stand[j].Deckkraft <= 0) continue;
             var er = Karrenabstand.KarrenGespann(Typen[j]);
             var d = Stand[j].Meter - e.Fahrt.Meter;
+            if (BildZiel[j] != BildZiel[i])
+            {
+                // Anderes Ziel, derselbe Hof: Wer dort einblendet, hat den Platz für sich
+                if (vorher <= 0 && !neu && e.Fahrt.ZumMarkt)
+                    Pruefe.Wahr(d - Karrenblende.HofHeim(Typen[j]) - Karrenblende.HofHeim(Typen[i]) > 0, $"{wer}: blendet am Hof in Wagen {j} ein, der zu einem anderen Ziel gehört ({Stand[j].Meter:F2} m)");
+                continue;
+            }
             if (Stand[j].ZumMarkt == e.Fahrt.ZumMarkt)
             {
                 var ichVorn = e.Fahrt.ZumMarkt ? d < 0 : d > 0;
@@ -120,24 +141,33 @@ internal sealed class Karrenspiel
                 KleinsteLuft = Math.Min(KleinsteLuft, luft);
                 Pruefe.Wahr(luft > 0, $"{wer}: steckt in Wagen {j} bei {Stand[j].Meter:F2} m");
             }
-            else if (vorher <= 0 && !neu && ImBild(alt.Meter)) // er blendet ein: kein Entgegenkommender steht an dieser Stelle
+            else if (jetzt < 1 && jetzt > vorher && ImBild(alt.Meter) && (vorher <= 0 && !neu || Spur < 0.5f) || neu && Spur < 0.5f) // solange er einblendet, steht kein Entgegenkommender an dieser Stelle
             {
                 var frei = e.Fahrt.ZumMarkt ? d - Karrenblende.HofHeim(Typen[j]) - Karrenblende.HofHeim(Typen[i]) : -d - Karrenblende.HofHeim(Typen[j]) - Karrenblende.HofHeim(Typen[i]);
-                Pruefe.Wahr(frei > 0, $"{wer}: blendet in Wagen {j} ein, der bei {Stand[j].Meter:F2} m entgegenkommt");
+                var vorbei = (e.Fahrt.ZumMarkt ? -d : d) - Karrenblende.HofHin(Typen[j]) - Karrenblende.HofHin(Typen[i]);
+                Pruefe.Wahr(frei > 0 || vorbei > 0, $"{wer}: blendet in Wagen {j} ein, der bei {Stand[j].Meter:F2} m entgegenkommt");
             }
         }
+    }
+
+    /// <summary>So viele Sekunden weiter, ohne dass sich im Kern etwas ändert.</summary>
+    public void Laeuft(float sekunden, float dt = 1f / 30)
+    {
+        for (var t = 0f; t < sekunden; t += dt, Bild++)
+            for (var i = 0; i < Typen.Length; i++) { KernMinute[i] += dt; Schritt(i, dt); }
     }
 
     /// <summary>
     /// Der Kern fährt jeden Wagen <paramref name="fahrten"/>-mal hin und heim, ohne auf das Bild zu warten: Abfahrt nach <paramref name="start"/>, am Markt
     /// <paramref name="markt"/>, am Hof <paramref name="hof"/> Sekunden. Läuft, bis das Bild alle Wagen am Hof hat.
     /// </summary>
-    public void Laufen(double[] start, double markt, double hof, int fahrten, float dt = 1f / 30)
+    public void Laufen(double[] start, double markt, double hof, int fahrten, float dt = 1f / 30, Func<int, float>? dauer = null)
     {
         var offen = Typen.Select(_ => fahrten).ToArray();
         var warten = (double[])start.Clone();
         for (Bild = 0; Bild < 30 * 60 * 90; Bild++)
         {
+            if (dauer is not null) dt = dauer(Bild);
             for (var i = 0; i < Typen.Length; i++)
             {
                 KernMinute[i] += dt;
@@ -157,7 +187,7 @@ internal sealed class Karrenspiel
     /// Jeder Wagen zeigt genau <paramref name="fahrten"/>-mal: am Hof ein, am Halt aus, am Halt ein, am Hof aus – in dieser Folge. Eine Fahrt ohne gezeigtes Stück fehlt ganz.
     /// Nie mehr, als der Kern fährt (keine Geisterfahrt), und keine Heimfahrt weniger.
     /// </summary>
-    public void FolgePruefen(int fahrten)
+    public void FolgePruefen(int fahrten, float dt = 1f / 30)
     {
         for (var i = 0; i < Typen.Length; i++)
         {
@@ -173,7 +203,7 @@ internal sealed class Karrenspiel
                     soll.Add((hin, false, hin ? bis : von));
                 }
             Pruefe.Gleich(soll.Count, folge.Count, wer);
-            var genau = 0.1f + Math.Max(1f, Meterjesekunde(Typen[i]) * Tempo) / 30 * 1.5f; // ein Bild Weg
+            var genau = 0.1f + Math.Max(1f, Meterjesekunde(Typen[i]) * Tempo) * dt * 1.5f; // ein Bild Weg
             for (var k = 0; k < soll.Count; k++)
                 Pruefe.Wahr(folge[k].Hin == soll[k].Hin && folge[k].Ein == soll[k].Ein && Math.Abs(folge[k].Meter - soll[k].Meter) <= genau || !folge[k].Ein && folge[k].Hin == soll[k].Hin && !soll[k].Ein && !soll[k].Hin && folge[k].Meter <= soll[k].Meter,
                     $"{wer}; Nummer {k} soll {(soll[k].Hin ? "hin" : "heim")}-{(soll[k].Ein ? "ein" : "aus")} bei {soll[k].Meter:F1} m");
@@ -249,6 +279,112 @@ public static class KarrenblendeReihenfolgeTests
             foreach (var e in spiel.Ereignisse.Where(e => e.Meter > 51)) Pruefe.Wahr(e.Meter >= spiel.Halt(e.Wagen) - 0.2f, $"Blende im Bild nur am Halt, nicht bei {e.Meter:F1} m");
             Pruefe.Gleich(8, spiel.Ereignisse.Count(e => e.Meter > 51), "je Wagen und Fahrt einmal aus und einmal ein am Halt");
         });
+        yield return ("Karrenreihe: wartet einer nachts am Tor, fährt der andere trotzdem heim (KW-16c)", () =>
+        {
+            var spiel = new Karrenspiel([P, P], 40);
+            spiel.Laeuft(5);
+            spiel.KernSetzen(0, KarrenZustand.ZumMarkt); spiel.KernSetzen(1, KarrenZustand.ZumMarkt);
+            spiel.Laeuft(120);
+            Pruefe.Wahr(spiel.Stand.All(s => s.Phase == Karrenphase.Halt), "beide am Halt");
+            spiel.KernSetzen(0, KarrenZustand.ZumBetrieb); spiel.KernSetzen(1, KarrenZustand.ZumBetrieb);
+            spiel.Tor[0] = true;
+            spiel.Laeuft(60);
+            Pruefe.Gleich(Karrenphase.Hof, spiel.Stand[1].Phase, "Wagen 1 ist heimgefahren");
+            Pruefe.Gleich(Karrenphase.Halt, spiel.Stand[0].Phase, "Wagen 0 wartet verborgen am Halt");
+            spiel.Tor[0] = false;
+            spiel.Laeuft(60);
+            spiel.FolgePruefen(1);
+        });
+        foreach (var (typen, tempo) in new[] { (new[] { P, P }, 1f), (new[] { H, G }, 1f), (new[] { G, P, H }, 8f) })
+            yield return ($"Karrenreihe: {string.Join(" + ", typen)}, Tempo {tempo}: Wagen zum Markt und zum Hafen blenden am selben Hof nicht ineinander ein (KW-16c)", () =>
+            {
+                foreach (var versatz in new[] { 0.0, 2, 9, 40, 75, 110 })
+                {
+                    var spiel = new Karrenspiel(typen, 60, tempo);
+                    spiel.KernZiel[0] = spiel.BildZiel[0] = 1;
+                    spiel.Laufen(typen.Select((_, i) => i * versatz).ToArray(), 8, 400, 2);
+                    spiel.FolgePruefen(2);
+                }
+            });
+        yield return ("Karrenreihe: Umland, eine Spur für beide Richtungen, Tempo 8: Wer losfährt, trifft beim Einblenden keinen Entgegenkommenden (KW-16c)", () =>
+        {
+            foreach (var typen in new[] { new[] { P, P }, new[] { G, G }, new[] { H, G, P } })
+                foreach (var laenge in new[] { 40f, 100f })
+                    for (var versatz = 0.0; versatz < 40; versatz += 0.5)
+                    {
+                        var spiel = new Karrenspiel(typen, laenge, 8, spur: 0);
+                        spiel.Laufen(typen.Select((_, i) => i * versatz).ToArray(), 0, 100, 1);
+                        spiel.FolgePruefen(1);
+                    }
+        });
+        yield return ("Karrenreihe: Umland, Spiel geladen: Entgegenkommende an derselben Stelle stehen nicht ineinander (KW-16c)", () =>
+        {
+            foreach (var typen in new[] { new[] { P, P }, new[] { G, H }, new[] { G, G } })
+                for (var minute = 5.0; minute < 70; minute += 5)
+                {
+                    var spiel = new Karrenspiel(typen, 100, spur: 0);
+                    spiel.KernSetzen(0, KarrenZustand.ZumMarkt, minute);
+                    spiel.KernSetzen(1, KarrenZustand.ZumBetrieb, spiel.Profil[1].Zurueck.Dauer - minute * Karrenspiel.Meterjesekunde(typen[0]) / Karrenspiel.Meterjesekunde(typen[1]));
+                    spiel.Laeuft(40); // prüft jedes Bild
+                    Pruefe.Wahr(spiel.Stand.All(s => s.Deckkraft >= 1f || s.Phase is Karrenphase.Hof or Karrenphase.Halt || s.Deckkraft < 1f && s.Meter < 12 || s.Meter > 88), $"{typen[0]}+{typen[1]} Minute {minute}: beide wieder zu sehen ({spiel.Stand[0]}, {spiel.Stand[1]})");
+                }
+        });
+        yield return ("Karrenreihe: schickt der Kern den Wagen schon zum Hafen, während das Bild noch vom Markt heimfährt, bleibt er auf seinem Weg (KW-16c)", () =>
+        {
+            var spiel = new Karrenspiel([P], 60);
+            spiel.Laeuft(1);
+            spiel.KernSetzen(0, KarrenZustand.ZumMarkt);
+            spiel.Laeuft(90);
+            spiel.KernSetzen(0, KarrenZustand.ZumBetrieb);
+            spiel.Laeuft(30);
+            Pruefe.Wahr(spiel.Stand[0] is { Phase: Karrenphase.Heim, Deckkraft: 1f }, "unterwegs heim");
+            spiel.KernZiel[0] = 1;
+            spiel.KernSetzen(0, KarrenZustand.AmBetrieb); spiel.Laeuft(0.1f);
+            spiel.KernSetzen(0, KarrenZustand.ZumMarkt);
+            spiel.Laeuft(20);
+            Pruefe.Gleich(0, spiel.BildZiel[0], "noch auf dem alten Weg");
+            spiel.Laeuft(60);
+            Pruefe.Gleich(1, spiel.BildZiel[0], "auf dem neuen Weg");
+            Pruefe.Wahr(spiel.Stand[0] is { Phase: Karrenphase.Hin, Fahrt: 2 }, $"zweite Fahrt: {spiel.Stand[0]}");
+        });
+        yield return ("Karrenreihe: große Zeitschritte (120 ms je Bild, Tempo 32) verschlucken keine Fahrt (KW-16c)", () =>
+        {
+            foreach (var typen in new[] { new[] { G }, new[] { P }, new[] { H }, new[] { G, G, G } })
+                foreach (var laenge in new[] { 12f, 15f, 40f, 120f })
+                {
+                    var spiel = new Karrenspiel(typen, laenge, 32);
+                    spiel.Laufen(typen.Select(_ => 0.0).ToArray(), 2, 60, 3, 0.12f);
+                    spiel.FolgePruefen(3, 0.12f);
+                }
+        });
+        yield return ("Karrenreihe: schwankende Bildzeiten (5 bis 120 ms): jede Fahrt genau einmal, kein Sprung, keiner im anderen (KW-16c)", () =>
+        {
+            foreach (var typen in new[] { new[] { G, G, G }, new[] { H, P, G } })
+                foreach (var tempo in new[] { 1f, 8f, 32f })
+                    foreach (var startwert in new[] { 1, 2, 3, 4 })
+                    {
+                        var zufall = new Random(startwert);
+                        var spiel = new Karrenspiel(typen, 50, tempo);
+                        spiel.Laufen([0, 4, 9], 6, 400, 2, dauer: _ => zufall.Next(5) == 0 ? 0.12f : 0.005f + 0.03f * zufall.NextSingle());
+                        spiel.FolgePruefen(2, 0.12f);
+                    }
+        });
+        yield return ("Karrenreihe: hängt das Bild nach, hält der Wagen an der offenen Klappbrücke, auch wenn der Kern schon drüben ist (KW-16c)", () =>
+        {
+            var spiel = new Karrenspiel([P], 100) { Schranke = hin => hin ? 40f : 60f };
+            spiel.Laeuft(1);
+            spiel.KernSetzen(0, KarrenZustand.ZumMarkt);
+            spiel.Laeuft(80);
+            Pruefe.Wahr(Math.Abs(spiel.Stand[0].Meter - 40) < 0.01f, "an der Schranke");
+            spiel.KernSetzen(0, KarrenZustand.ZumBetrieb);
+            spiel.Laeuft(20);
+            Pruefe.Wahr(Math.Abs(spiel.Stand[0].Meter - 40) < 0.01f, "auch wenn der Kern schon heimfährt");
+            spiel.Schranke = null;
+            spiel.Laeuft(20);
+            Pruefe.Wahr(spiel.Stand[0].Meter > 50, "Brücke zu: er fährt weiter");
+        });
+        yield return ("Karrensonderfahrt: zum anderen Betrieb blendet der Wagen am Start ein und am Ziel aus und steht dort verborgen (KW-16c)", Sonderfahrt);
+        yield return ("Karrenladung: verglichen wird die Nummer der Fahrt, nicht nur die Richtung (KW-16c)", LadungJeFahrt);
         yield return ("Karrenblende: ein Wagen, der außerhalb des Bildes wartete und ins Bild springt, blendet ein (KW-14)", VonAussen);
         yield return ("Karrenblende: die Ladung bleibt die der gezeigten Fahrt, auch wenn der Kern schon weiter ist (KW-14)", () =>
         {
@@ -285,6 +421,60 @@ public static class KarrenblendeReihenfolgeTests
                         spiel.Laufen(typen.Select((_, i) => versatz * (niedrigeZuerst ? i : typen.Length - 1 - i)).ToArray(), markt, 400, 2);
                         spiel.FolgePruefen(2);
                     }
+    }
+
+    static void Sonderfahrt()
+    {
+        foreach (var typ in new[] { H, P, G })
+            foreach (var (dt, tempo) in new[] { (1f / 60, 1f), (0.12f, 32f) })
+            {
+                const float laenge = 60;
+                var weg = new Vector2[] { new(0, 0), new(laenge, 0) };
+                var halt = Karrenblende.Halt(typ, laenge);
+                var v = Karrenspiel.Meterjesekunde(typ) * tempo;
+                var bereich = Karrenblende.Bereich(weg, laenge, typ, true, halt, 4f);
+                var bild = new Fahrbild(weg, laenge, 0.9f, 4f, bereich, bereich, v * dt, v, dt, false);
+                var stand = new Bildfahrt(Karrenphase.Hof, -1, 0, 0);
+                for (var fahrt = 1; fahrt <= 2; fahrt++) // hin zum anderen Betrieb; die zweite beginnt, während der Start noch belegt ist
+                {
+                    var (ein, aus, sprung) = (-1f, -1f, 0f);
+                    for (var b = 0; b < 20000 && !(stand.Fahrt == fahrt && stand.Phase == Karrenphase.Halt); b++)
+                    {
+                        var kern = b * dt * v;
+                        var alt = stand;
+                        stand = Karrenblende.SonderFahren(stand, fahrt, Math.Min(kern, laenge), kern < laenge, typ, bild, false, true, _ => true, fahrt == 1 || b * dt > 3).Fahrt;
+                        if (alt.Deckkraft <= 0 && stand.Deckkraft > 0) ein = stand.Meter;
+                        if (alt.Deckkraft > 0 && stand.Deckkraft <= 0) aus = alt.Meter;
+                        if (alt.Deckkraft > 0 && stand.Deckkraft > 0) sprung = Math.Max(sprung, Math.Abs(stand.Meter - alt.Meter));
+                        Pruefe.Wahr(Math.Abs(stand.Deckkraft - alt.Deckkraft) <= dt / Karrenblende.Dauer + 0.001f, $"{typ}: erscheint oder verschwindet schlagartig ({alt.Deckkraft:F2} -> {stand.Deckkraft:F2})");
+                    }
+                    Pruefe.Wahr(Math.Abs(ein - bereich.Von) <= 0.1f + v * dt, $"{typ}: blendet am Start ein, nicht bei {ein:F1} m");
+                    Pruefe.Wahr(Math.Abs(aus - halt) <= 0.1f + v * dt, $"{typ}: blendet am Ziel aus, nicht bei {aus:F1} m");
+                    Pruefe.Wahr(sprung <= v * dt + 0.001f, $"{typ}: springt {sprung:F2} m");
+                    for (var b = 0; b < 100; b++) stand = Karrenblende.SonderFahren(stand, fahrt, 0, false, typ, bild, false, true, _ => true, true).Fahrt;
+                    Pruefe.Gleich(0f, stand.Deckkraft, "steht dort verborgen");
+                }
+            }
+    }
+
+    static void LadungJeFahrt()
+    {
+        var profil = new Fahrprofil(Karrentempo.Stuecke(null, _ => 1, 0, 0), 100, 1);
+        var zug = new Karrenzug();
+        var fuhre = new Karrenladung();
+        int Zeigen(Karrenphase phase, int fahrt, KarrenZustand kern, int sorten, float deckkraft, int gezeigt, bool verweilt = false)
+        {
+            zug.Weiter(0, kern, profil, profil);
+            return fuhre.Zeigen(new(phase, fahrt, 50, deckkraft), Karrenladung.KernFahrt(zug), kern == KarrenZustand.ZumMarkt && !verweilt, kern == KarrenZustand.ZumBetrieb, sorten, deckkraft, gezeigt, false);
+        }
+        Pruefe.Gleich(3, Zeigen(Karrenphase.Hin, 1, KarrenZustand.ZumMarkt, 3, 1, 3), "Hinfahrt 1 mit drei Sorten");
+        Pruefe.Gleich(3, Zeigen(Karrenphase.Hin, 1, KarrenZustand.ZumMarkt, 0, 1, 3, verweilt: true), "der Kern hat verkauft, kauft nichts nach und verweilt am Markt: Das Bild fährt noch voll hin");
+        Pruefe.Gleich(2, Zeigen(Karrenphase.Heim, 1, KarrenZustand.ZumBetrieb, 2, 1, 2), "Rückfahrt 1 mit zwei Sorten");
+        Zeigen(Karrenphase.Heim, 1, KarrenZustand.AmBetrieb, 0, 1, 2);
+        Pruefe.Gleich(2, Zeigen(Karrenphase.Heim, 1, KarrenZustand.ZumMarkt, 4, 1, 2), "der Kern ist schon auf Hinfahrt 2");
+        Pruefe.Gleich(2, Zeigen(Karrenphase.Heim, 1, KarrenZustand.ZumBetrieb, 0, 1, 2), "der Kern fährt schon Rückfahrt 2, leer: Die sichtbare Rückfahrt 1 behält ihre Kisten");
+        Pruefe.Gleich(2, Zeigen(Karrenphase.Heim, 1, KarrenZustand.ZumBetrieb, 0, 0, 0), "ebenso, wenn Rückfahrt 1 erst jetzt einblendet");
+        Pruefe.Gleich(4, Zeigen(Karrenphase.Hin, 2, KarrenZustand.ZumBetrieb, 0, 0, 0), "Hinfahrt 2 blendet mit ihrer Ware ein");
     }
 
     static void Laden()

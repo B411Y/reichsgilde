@@ -77,6 +77,172 @@ internal static class Wegbogen
         return ergebnis.ToArray();
     }
 
+    /// <summary>Halbmesser (Meter), mit denen <see cref="Hofbogen"/> es der Reihe nach versucht: 9 m rollt jedes Gespann ohne Querdrift, enger nur, wenn sonst kein Platz ist.</summary>
+    internal static readonly float[] HofHalbmesser = [9f, 8f, 7f, 6f, 5f];
+
+    /// <summary>So weit vom Hof (Meter Weg) darf der Bogen auf die Straße treffen.</summary>
+    const float HofWeit = 30f;
+
+    /// <summary>
+    /// Die Ecken gleich am Hof (KW-16c, Nutzer 22.12.2026: „die sollen bis zum Haus fahren und dort dann verschwinden“): Vom Hofanker führt der Weg des Kerns wenige Meter
+    /// zur Mitte des Vorplatzes, dort im rechten Winkel zur Straße und wieder im rechten Winkel auf sie. Diese Ecken kann kein Gespann fahren, und für
+    /// <see cref="Ausholen"/> ist das gerade Stück dazwischen zu kurz. Statt ihrer fährt der Wagen einen Kreisbogen, der die Straße berührt, und wo nötig ein gerades
+    /// Stück bis genau auf den Anker (heim gelesen: er biegt schräg von der Straße vor das Haus). Gewählt wird der größte Halbmesser und darin der kürzeste Bogen, für den
+    /// <paramref name="frei"/> den neuen Weg bejaht. Ohne scharfe Ecke am Hof oder ohne freien Bogen bleibt der Weg, wie er ist.
+    /// </summary>
+    internal static Vector2[] Hofbogen(Vector2[] weg, Func<Vector2[], bool> frei)
+    {
+        if (weg.Length < 3 || !ScharfAmHof(weg)) return weg;
+        const float Schritt = 0.5f;
+        var p = Gleichmaessig(weg, Schritt);
+        var anker = p[0];
+        foreach (var r in HofHalbmesser)
+            for (var i = 2; i < p.Count - 4 && i * Schritt <= HofWeit; i++)
+            {
+                var (s, heim) = (p[i], p[i - 1] - p[i + 1]);
+                if (heim.LengthSquared() < 1e-6f) continue;
+                heim = Vector2.Normalize(heim);
+                // Anker im Bild dessen, der auf der Straße heimfährt: voraus und zur Seite; der Kreis berührt die Straße in s
+                var ab = anker - s;
+                var voraus = Vector2.Dot(ab, heim);
+                var quer = heim.X * ab.Y - heim.Y * ab.X;
+                var seite = quer >= 0 ? 1f : -1f;
+                quer = Math.Abs(quer);
+                var d = MathF.Sqrt(voraus * voraus + (r - quer) * (r - quer));
+                if (voraus <= 0 || d < r) continue; // so nah kommt er mit diesem Halbmesser nicht auf den Anker
+                var winkel = MathF.Atan2(voraus, r - quer) - MathF.Acos(r / d);
+                if (winkel is < 0 or > 1.9f) continue;
+                var mitte = s + new Vector2(-heim.Y, heim.X) * (seite * r);
+                var bogen = new List<Vector2>();
+                var m = Math.Max(1, (int)MathF.Ceiling(r * winkel / Schritt));
+                for (var k = 1; k <= m; k++)
+                {
+                    var w = seite * winkel * k / m;
+                    var (c, sn) = (MathF.Cos(w), MathF.Sin(w));
+                    var a = s - mitte;
+                    bogen.Add(mitte + new Vector2(a.X * c - a.Y * sn, a.X * sn + a.Y * c));
+                }
+                if (Vector2.Distance(bogen[^1], anker) < 0.05f) bogen.RemoveAt(bogen.Count - 1);
+                bogen.Add(anker);
+                bogen.Reverse();
+                bogen.AddRange(p.Skip(i));
+                var neu = bogen.ToArray();
+                if (!ScharfAmHof(neu) && !Verdeckt(weg, neu) && frei(neu)) return neu;
+            }
+        return weg;
+    }
+
+    static float Laenge(Vector2[] weg)
+    {
+        var laenge = 0f;
+        for (var i = 1; i < weg.Length; i++) laenge += Vector2.Distance(weg[i - 1], weg[i]);
+        return laenge;
+    }
+
+    // Ein Hof dicht am Halt: Der kürzere neue Weg darf keiner Karrenart die ganze Fahrt nehmen, die der alte noch zeigt
+    static bool Verdeckt(Vector2[] alt, Vector2[] neu)
+    {
+        var (a, n) = (Laenge(alt), Laenge(neu));
+        foreach (var typ in Karrenblende.Typen)
+            foreach (var hin in new[] { true, false })
+            {
+                var stueck = hin ? Karrenblende.HofHin(typ) : Karrenblende.HofHeim(typ);
+                if (Karrenblende.Halt(typ, n) - stueck >= 2f) continue;
+                var (von, bis) = Karrenblende.Bereich(alt, a, typ, hin, Karrenblende.Halt(typ, a), (float)Gespann(typ).Deichsel);
+                if (bis - von >= 1.9f) return true;
+            }
+        return false;
+    }
+
+    /// <summary>Hat der Weg auf den ersten Metern eine Ecke, wegen der <see cref="Karrenblende.Bereich"/> irgendeine Karrenart nicht am Hof beginnen oder enden ließe?</summary>
+    static bool ScharfAmHof(Vector2[] weg)
+    {
+        var laenge = Laenge(weg);
+        foreach (var typ in Karrenblende.Typen)
+            foreach (var hin in new[] { true, false })
+            {
+                var halt = Karrenblende.Halt(typ, laenge);
+                var hof = hin ? Karrenblende.HofHin(typ) : Karrenblende.HofHeim(typ);
+                if (halt - hof < 2f) continue; // zu kurz für eine Fahrt im Bild
+                var (von, bis) = Karrenblende.Bereich(weg, laenge, typ, hin, halt, (float)Gespann(typ).Deichsel);
+                if (bis <= von || von > hof + 0.01f) return true;
+            }
+        return false;
+    }
+
+    /// <summary>Das Gespann einer Karrenart mit den Maßen der Modelle (<c>karren.py</c>, wie <c>Stadtansicht.KarrenErzeugen</c>).</summary>
+    internal static Gespannlauf Gespann(string typ) => typ switch
+    {
+        "Handkarren" => new Gespannlauf(2.635, 0, 80, 1.0),
+        "Großer Pferdekarren" => new Gespannlauf(4.265, 2.2, 30, 3.0, 40),
+        _ => new Gespannlauf(3.94, 0, 30, 3.0, 40),
+    };
+
+    /// <summary>
+    /// Fahren alle Karrenarten auf den ersten Metern dieses Weges hin und heim, ohne eine Sperrfläche zu berühren? Gefahren wird mit der Schleppkurve
+    /// (<see cref="Gespannlauf"/>) auf derselben Spur wie im Spiel, geprüft werden Kasten und Zug (<see cref="Umrisse"/>).
+    /// </summary>
+    internal static bool HofFrei(Vector2[] weg, float spur, IReadOnlyList<Marktflaeche.Rechteck> sperren, float weit = HofPruefung)
+    {
+        if (sperren.Count == 0) return true;
+        var laenge = Laenge(weg);
+        foreach (var typ in Karrenblende.Typen)
+            foreach (var hin in new[] { true, false })
+            {
+                var lauf = Gespann(typ);
+                var deichsel = (float)lauf.Deichsel;
+                var halt = Karrenblende.Halt(typ, laenge);
+                var (hof, bis) = Karrenblende.Bereich(weg, laenge, typ, hin, halt, deichsel); // nur, was zu sehen ist
+                if (bis <= hof) continue;
+                var ende = Math.Max(hof, Math.Min(halt, weit));
+                var n = (int)MathF.Ceiling((ende - hof) / 0.25f);
+                for (var k = 0; k <= n; k++)
+                {
+                    var meter = hin ? Math.Min(hof + k * 0.25f, ende) : Math.Max(ende - k * 0.25f, hof);
+                    var (zug, kurs) = Karrenblende.Zugpunkt(weg, laenge, meter, hin, deichsel, spur);
+                    if (k == 0) lauf.Setzen(zug.X, zug.Y, kurs.X, kurs.Y);
+                    else
+                    {
+                        var (kx, kz) = Karrenblende.KursAnDeichsel(kurs.X, kurs.Y, lauf);
+                        lauf.Weiter(zug.X, zug.Y, kx, kz, 1);
+                    }
+                    var (kasten, tiere) = Umrisse(lauf, typ);
+                    foreach (var r in sperren)
+                        if (Schneidet(r, kasten) || Schneidet(r, tiere)) return false;
+                }
+            }
+        return true;
+    }
+
+    /// <summary>So weit vom Hof (Meter Weg) prüft <see cref="HofFrei"/>; dahinter gilt der Weg der Straße.</summary>
+    internal const float HofPruefung = 24f;
+
+    /// <summary>Kasten und Zug eines Gespanns als Rechtecke im Grundriss (Maße aus <see cref="Karrenabstand.KarrenGespann"/> und den Modellankern).</summary>
+    internal static (Marktflaeche.Rechteck Wagen, Marktflaeche.Rechteck Zug) Umrisse(Gespannlauf l, string typ)
+    {
+        bool hand = typ == "Handkarren", gross = typ == "Großer Pferdekarren";
+        static Marktflaeche.Rechteck R(double x, double z, double dx, double dz, double hinten, double vorn, double breite)
+        {
+            var d = (vorn - hinten) / 2;
+            return new((float)(x + dx * d), (float)(z + dz * d), (float)dx, (float)dz, (float)((vorn + hinten) / 2), (float)breite / 2);
+        }
+        return (R(l.HintenX, l.HintenZ, l.WagenX, l.WagenZ, hand ? 0.88 : gross ? 1.22 : 1.75, hand ? 0.88 : gross ? 2.9 : 1.75, hand ? 1.6 : gross ? 2.4 : 2.2),
+            R(l.VorneX, l.VorneZ, l.DeichselX, l.DeichselZ, 0, l.Deichsel + (hand ? 0.3 : 0.81), hand ? 0.8 : gross ? 2.4 : 1.2));
+    }
+
+    /// <summary>Überdecken sich zwei gedrehte Rechtecke? (Trennachsen, auch wenn nur zwei Kanten einander schneiden)</summary>
+    internal static bool Schneidet(Marktflaeche.Rechteck a, Marktflaeche.Rechteck b)
+    {
+        var c = Math.Abs(a.Ux * b.Ux + a.Uz * b.Uz);
+        var s = Math.Abs(a.Ux * b.Uz - a.Uz * b.Ux);
+        var x = b.X - a.X;
+        var z = b.Z - a.Z;
+        bool Ueberlappt(Marktflaeche.Rechteck p, Marktflaeche.Rechteck q) =>
+            Math.Abs(x * p.Ux + z * p.Uz) <= p.HalbU + c * q.HalbU + s * q.HalbV &&
+            Math.Abs(z * p.Ux - x * p.Uz) <= p.HalbV + s * q.HalbU + c * q.HalbV;
+        return Ueberlappt(a, b) && Ueberlappt(b, a);
+    }
+
     // Eine ausgeholte Ecke: Ort, Richtung davor und danach, Drehung (Bogenmaß, ohne Vorzeichen)
     private readonly record struct Ecke(Vector2 Punkt, Vector2 Ta, Vector2 Tb, float Theta);
 

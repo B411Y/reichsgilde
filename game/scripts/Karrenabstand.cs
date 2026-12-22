@@ -33,13 +33,15 @@ internal static class Karrenabstand
     /// </summary>
     internal static float KarrenFolgen(float ziel, bool zumMarkt, string typ, IEnumerable<(string Typ, float Meter)> vorleute)
     {
-        var (vorn, _) = KarrenGespann(typ);
-        foreach (var (andereTyp, meter) in vorleute)
-        {
-            var luecke = vorn + KarrenGespann(andereTyp).Hinten + KarrenLuft;
-            ziel = zumMarkt ? Math.Min(ziel, meter - luecke) : Math.Max(ziel, meter + luecke);
-        }
+        foreach (var (andereTyp, meter) in vorleute) ziel = KarrenFolgen(ziel, zumMarkt, typ, andereTyp, meter);
         return ziel;
+    }
+
+    /// <summary>Dasselbe für einen Vordermann.</summary>
+    internal static float KarrenFolgen(float ziel, bool zumMarkt, string typ, string andereTyp, float meter)
+    {
+        var luecke = KarrenGespann(typ).Vorn + KarrenGespann(andereTyp).Hinten + KarrenLuft;
+        return zumMarkt ? Math.Min(ziel, meter - luecke) : Math.Max(ziel, meter + luecke);
     }
 }
 

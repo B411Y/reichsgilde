@@ -86,18 +86,7 @@ static class KarrenFahrtTests
         return (liste, markisen);
     }
 
-    // Trennachsen beider Rechtecke, auch wenn nur zwei Kanten einander schneiden.
-    static bool Schneidet(Rechteck a, Rechteck b)
-    {
-        var c = Math.Abs(a.Ux * b.Ux + a.Uz * b.Uz);
-        var s = Math.Abs(a.Ux * b.Uz - a.Uz * b.Ux);
-        var x = b.X - a.X;
-        var z = b.Z - a.Z;
-        bool Ueberlappt(Rechteck p, Rechteck q) =>
-            Math.Abs(x * p.Ux + z * p.Uz) <= p.HalbU + c * q.HalbU + s * q.HalbV &&
-            Math.Abs(z * p.Ux - x * p.Uz) <= p.HalbV + s * q.HalbU + c * q.HalbV;
-        return Ueberlappt(a, b) && Ueberlappt(b, a);
-    }
+    static bool Schneidet(Rechteck a, Rechteck b) => Wegbogen.Schneidet(a, b);
 
     static Vector2[] Ecken(Rechteck r)
     {
@@ -128,27 +117,10 @@ static class KarrenFahrtTests
         return best;
     }
 
-    // Das Gespann wie im Spiel (Stadtansicht.KarrenErzeugen): Deichsel, Radstand, Knick; Tempo der Art (wirtschaft.json, Tempo 1).
-    static Gespannlauf Lauf(string typ) => typ switch
-    {
-        "Handkarren" => new Gespannlauf(2.635, 0, 80, 1.0),
-        "Großer Pferdekarren" => new Gespannlauf(4.265, 2.2, 30, 3.0, 40),
-        _ => new Gespannlauf(3.94, 0, 30, 3.0, 40),
-    };
+    static Gespannlauf Lauf(string typ) => Wegbogen.Gespann(typ);
     static float Tempo(string typ) => typ switch { "Handkarren" => 1.0f, "Großer Pferdekarren" => 1.3f, _ => 0.8f };
 
-    // Kasten und Zug als Rechtecke (Maße aus KarrenGespann, KarrenBreite und den Modellankern, wie die frühere Fahrprobe)
-    static (Rechteck Wagen, Rechteck Zug) Umrisse(Gespannlauf l, string typ)
-    {
-        bool hand = typ == "Handkarren", gross = typ == "Großer Pferdekarren";
-        Rechteck R(double x, double z, double dx, double dz, double hinten, double vorn, double breite)
-        {
-            var d = (vorn - hinten) / 2;
-            return new Rechteck((float)(x + dx * d), (float)(z + dz * d), (float)dx, (float)dz, (float)((vorn + hinten) / 2), (float)breite / 2);
-        }
-        return (R(l.HintenX, l.HintenZ, l.WagenX, l.WagenZ, hand ? 0.88 : gross ? 1.22 : 1.75, hand ? 0.88 : gross ? 2.9 : 1.75, hand ? 1.6 : gross ? 2.4 : 2.2),
-            R(l.VorneX, l.VorneZ, l.DeichselX, l.DeichselZ, 0, l.Deichsel + (hand ? 0.3 : 0.81), hand ? 0.8 : gross ? 2.4 : 1.2));
-    }
+    static (Rechteck Wagen, Rechteck Zug) Umrisse(Gespannlauf l, string typ) => Wegbogen.Umrisse(l, typ);
 
     /// <summary>Querdrift einer Achse (mm je 5 cm Zugweg), wie KarrenDriftTests.Strasse: Weg der Achse quer zur mittleren Laufrichtung.</summary>
     static double Mm(double ax, double az, double bx, double bz, double rx, double rz, double sx, double sz, double zug)
@@ -178,6 +150,7 @@ static class KarrenFahrtTests
     {
         // Enge Ecken wie im Spiel (Stadtansicht.KarrenWegAusholen) ausgeholt; die Fahrprobe kennt die Häuser nicht und nimmt jede Ecke als frei
         var weg = Wegbogen.Ausholen(punkte.Select(p => new Vector2((float)p.X, (float)p.Z)).ToArray(), 9f, (_, _) => true);
+        weg = Wegbogen.Hofbogen(weg, _ => true); // die Ecken am Hof: bis an den Anker (KW-16c)
         var laenge = weg.Zip(weg.Skip(1), Vector2.Distance).Sum();
         var typen = Enumerable.Repeat(typ, anzahl).ToArray();
         var laeufe = typen.Select(Lauf).ToArray();

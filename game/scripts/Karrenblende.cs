@@ -14,14 +14,17 @@ internal readonly record struct Bildfahrt(Karrenphase Phase, int Fahrt, float Me
 
 /// <summary>
 /// Ein anderer Wagen desselben Betriebs auf demselben Weg für <see cref="Karrenblende.Fahren"/>: seine Fahrt im Bild (<paramref name="Bereich"/>, <paramref name="Linie"/> wie
-/// gezeigt), ob der Kern ihn hin- bzw. heimschickt und wo er ihn hat. <paramref name="Da"/> ist falsch, solange er noch nie gezeigt wurde.
+/// gezeigt), ob der Kern ihn hin- bzw. heimschickt und wo er ihn hat. <paramref name="Da"/> ist falsch, solange er noch nie gezeigt wurde. <paramref name="Tempo"/>:
+/// Meter je echter Sekunde. <paramref name="Fremd"/>: Er fährt auf einem anderen Weg (Hafen statt Markt, Sonderfahrt) und zählt nur für die Startsperre am Hof, sein
+/// <paramref name="Meter"/> ist dann der Abstand vom Hofanker.
 /// </summary>
 internal readonly record struct Nachbar(string Typ, Karrenphase Phase, float Meter, float Deckkraft, (float Von, float Bis) Bereich, Vector2[]? Linie,
-    bool KernHin, bool KernHeim, float KernMeter, bool Da);
+    bool KernHin, bool KernHeim, float KernMeter, bool Da, float Tempo = 1f, bool Fremd = false);
 
-/// <summary>Weg und Bild für <see cref="Karrenblende.Fahren"/>: gezeigte Bereiche hin und heim, Meter je Bild (<paramref name="Schritt"/>), Meter und Dauer je echter Sekunde.</summary>
+/// <summary>Weg und Bild für <see cref="Karrenblende.Fahren"/>: gezeigte Bereiche hin und heim, Meter je Bild (<paramref name="Schritt"/>), Meter und Dauer je echter Sekunde.
+/// <paramref name="Schranke"/>: Die Klappbrücke ist offen, weiter als bis zu dieser Stelle darf keiner, der noch davor ist.</summary>
 internal readonly record struct Fahrbild(Vector2[] Weg, float Laenge, float Spur, float Deichsel, (float Von, float Bis) BereichHin, (float Von, float Bis) BereichHeim,
-    float Schritt, float Tempo, float Sekunden, bool Pause);
+    float Schritt, float Tempo, float Sekunden, bool Pause, float? Schranke = null);
 
 /// <summary>Neuer Stand, sein gezeigter Bereich, ob der Wagen zu sehen sein soll und ob das Gespann neu aufzustellen ist (er war verborgen).</summary>
 internal readonly record struct Bildschrittergebnis(Bildfahrt Fahrt, (float Von, float Bis) Bereich, bool Soll, bool Anfang);
@@ -47,6 +50,9 @@ internal static class Karrenblende
 
     const float Rand = 0.01f;
 
+    /// <summary>Die Karrenarten.</summary>
+    internal static readonly string[] Typen = ["Handkarren", "Pferdekarren", "Großer Pferdekarren"];
+
     /// <summary>Radstand der Karrenart (Meter, Reibnagel bis Hinterachse; Einachser 0), wie <c>karren.py</c>.</summary>
     internal static float Radstand(string typ) => typ == "Großer Pferdekarren" ? 2.2f : 0f;
 
@@ -63,38 +69,30 @@ internal static class Karrenblende
     /// </summary>
     internal static float Halt(string typ, float laenge) => Math.Max(0f, laenge - HofHeim(typ));
 
-    /// <summary>Ein Wagen vor dem folgenden: Art, Stelle auf dem Weg und, wenn er zu sehen ist, seine Mittellinie (Heck, vorderer Drehpunkt, Kopf des Zugtiers).</summary>
-    internal readonly record struct Vordermann(string Typ, float Meter, Vector2[]? Linie = null);
-
     /// <summary>Breite des Gespanns (Meter, Kasten bzw. Pferde), wie die Umrisse der Fahrprobe.</summary>
     internal static float Breite(string typ) => typ switch { "Handkarren" => 1.6f, "Großer Pferdekarren" => 2.4f, _ => 2.2f };
 
     /// <summary>Kopf des Zugtiers bzw. Zieher vor dem Zugpunkt (Meter).</summary>
     internal static float Kopf(string typ, float deichsel) => Math.Max(0f, HofHeim(typ) - deichsel);
 
-    /// <summary>Mittellinie eines Gespanns: Heck, Hinterachse, vorderer Drehpunkt, Kopf (für <see cref="Vordermann"/>).</summary>
+    /// <summary>Mittellinie eines Gespanns: Heck, Hinterachse, vorderer Drehpunkt, Kopf (für <see cref="Nachbar.Linie"/>).</summary>
     internal static Vector2[] Linie(string typ, Vector2 hinten, Vector2 wagen, Vector2 vorne, Vector2 zug, Vector2 kurs, float deichsel) =>
         [hinten - wagen * Karrenabstand.KarrenGespann(typ).Hinten, hinten, vorne, zug + kurs * Kopf(typ, deichsel)];
 
     /// <summary>
-    /// Folgeregel unterwegs (<see cref="Karrenabstand.KarrenFolgen"/>, nach dem Weg), dazu nach der Lage: In Kurven schneidet der Vordermann die Ecke (Schleppkurve),
+    /// Folgeregel nach der Lage, zusätzlich zu der nach dem Weg (<see cref="Karrenabstand.KarrenFolgen"/>): In Kurven schneidet der Vordermann die Ecke (Schleppkurve),
     /// und an der Hofausfahrt schwenkt er noch, wenn der nächste einblendet. Dann bleibt der Folgende weiter zurück, bis seine Mittellinie (gerade hinter dem
     /// Zugpunkt angenommen) die des Vordermanns um beide halben Breiten und Luft verfehlt. Nur vorwärts: der Wagen hält dann an, er setzt nicht zurück.
     /// </summary>
-    internal static float Folgen(Vector2[] weg, float laenge, float ziel, bool zumMarkt, string typ, float deichsel, float spur, IReadOnlyList<Vordermann> vorleute)
+    static float FolgenNachLage(Vector2[] weg, float laenge, float stelle, bool zumMarkt, string typ, float deichsel, float spur, string andererTyp, Vector2[] linie)
     {
-        var stelle = Karrenabstand.KarrenFolgen(ziel, zumMarkt, typ, vorleute.Select(v => (v.Typ, v.Meter)));
         var lang = deichsel + Radstand(typ) + Karrenabstand.KarrenGespann(typ).Hinten;
-        foreach (var v in vorleute)
+        var luft = Breite(andererTyp) / 2 + Breite(typ) / 2 + 0.3f;
+        for (var n = 0; n < 200; n++)
         {
-            if (v.Linie is not { Length: >= 2 } linie) continue;
-            var luft = Breite(v.Typ) / 2 + Breite(typ) / 2 + 0.3f;
-            for (var n = 0; n < 200; n++)
-            {
-                var (z, k) = Zugpunkt(weg, laenge, stelle, zumMarkt, deichsel, spur);
-                if (Abstand(z + k * Kopf(typ, deichsel), z - k * lang, Breite(typ) / 2, linie, Breite(v.Typ) / 2) >= luft) break;
-                stelle -= (zumMarkt ? 1f : -1f) * 0.1f;
-            }
+            var (z, k) = Zugpunkt(weg, laenge, stelle, zumMarkt, deichsel, spur);
+            if (Abstand(z + k * Kopf(typ, deichsel), z - k * lang, Breite(typ) / 2, linie, Breite(andererTyp) / 2) >= luft) break;
+            stelle -= (zumMarkt ? 1f : -1f) * 0.1f;
         }
         return stelle;
     }
@@ -103,16 +101,17 @@ internal static class Karrenblende
     static float Abstand(Vector2 kopf, Vector2 heck, float rand, Vector2[] linie, float randLinie)
     {
         var (a, b) = Einziehen(heck, kopf, rand);
-        var punkte = new List<Vector2>();
-        var l = Vector2.Distance(a, b);
-        for (var t = 0f; t <= l; t += 0.25f) punkte.Add(l > 0 ? Vector2.Lerp(a, b, t / l) : a);
-        punkte.Add(b);
-        var eingezogen = (Vector2[])linie.Clone();
-        (eingezogen[0], _) = Einziehen(linie[0], linie[1], randLinie);
-        (_, eingezogen[^1]) = Einziehen(linie[^2], linie[^1], randLinie);
+        var (anfang, _) = Einziehen(linie[0], linie[1], randLinie);
+        var (_, ende) = Einziehen(linie[^2], linie[^1], randLinie);
         var best = float.MaxValue;
-        foreach (var p in punkte)
-            for (var i = 0; i + 1 < eingezogen.Length; i++) best = Math.Min(best, Strecke(p, eingezogen[i], eingezogen[i + 1]));
+        var l = Vector2.Distance(a, b);
+        var n = (int)MathF.Ceiling(l / 0.25f);
+        for (var k = 0; k <= n; k++)
+        {
+            var p = l > 0 ? Vector2.Lerp(a, b, Math.Min(1f, k * 0.25f / l)) : a;
+            for (var i = 0; i + 1 < linie.Length; i++)
+                best = Math.Min(best, Strecke(p, i == 0 ? anfang : linie[i], i + 2 == linie.Length ? ende : linie[i + 1]));
+        }
         return best;
     }
 
@@ -132,10 +131,10 @@ internal static class Karrenblende
     }
 
     /// <summary>
-    /// Der gezeigte Bereich (Meter) einer Fahrt: vom Hof bis zum Halt. Liegt am Hof eine enge Ecke (die Gasse knickt gleich hinter dem Anker ab), beginnt bzw. endet die
-    /// Fahrt im Bild erst hinter ihr, wo der Weg auf einer Gespannlänge gerade ist: Dort schwenkte das Gespann sonst aus dem Stand, und die Deichsel zöge die Achse quer.
-    /// Heimwärts zählt die Ecke schon, wenn das Zugtier sie erreicht (es läuft eine Deichsel voraus). Auf sehr kurzen Wegen enger, damit der Wagen wenigstens 2 m zu sehen
-    /// ist; ist auch dort kein gerades Stück, bleibt diese Fahrt ganz verborgen (Bereich leer).
+    /// Der gezeigte Bereich (Meter) einer Fahrt: vom Hof bis zum Halt. Die engen Ecken am Hof sind im Weg schon durch einen Bogen bis an den Anker ersetzt
+    /// (<see cref="Wegbogen.Hofbogen"/>, KW-16c), darum beginnt die Hinfahrt mit dem Heck und endet die Heimfahrt mit dem Kopf am Anker. Nur wo für den Bogen kein Platz ist
+    /// und die scharfe Ecke stehen blieb, beginnt bzw. endet die Fahrt im Bild hinter ihr: Dort schwenkte das Gespann sonst aus dem Stand, und die Deichsel zöge die Achse
+    /// quer. Auf sehr kurzen Wegen enger, damit der Wagen wenigstens 2 m zu sehen ist; ist auch dort kein gerades Stück, bleibt diese Fahrt ganz verborgen (Bereich leer).
     /// </summary>
     internal static (float Von, float Bis) Bereich(Vector2[] weg, float laenge, string typ, bool zumMarkt, float halt, float deichsel)
     {
@@ -143,7 +142,7 @@ internal static class Karrenblende
         var fenster = deichsel + Radstand(typ) + 4f;
         // Geprüft wird der Weg, den das Zugtier im Bild noch läuft: Es geht eine Deichsel vor dem Drehpunkt (hin weiter zum Markt, heim näher am Hof), eine Ecke
         // dahinter durchfährt es nicht mehr. Schlägt das Tier dort ein, schlüge der Knick an und die Deichsel zöge die Achse quer; dann beginnt bzw. endet die Fahrt
-        // im Bild erst hinter der Ecke (heim blendet der Wagen schon vor ihr aus). Das Fenster endet, wo das Tier zuletzt im Bild läuft (eine Ecke am Halt verbirgt nichts).
+        // im Bild erst hinter der Ecke. Das Fenster endet, wo das Tier zuletzt im Bild läuft (eine Ecke am Halt verbirgt nichts).
         float Anfang(float m) => m + (zumMarkt ? deichsel : -deichsel) - 1f;
         var ende = zumMarkt ? halt + deichsel : halt - deichsel;
         bool Krumm(float m) => Knick(weg, laenge, Anfang(m), Math.Min(fenster + 1f, ende - Anfang(m))) > 25f;
@@ -239,7 +238,8 @@ internal static class Karrenblende
     internal static Bildschrittergebnis Fahren(Bildfahrt alt, Karrenzug zug, float zugMeter, string typ, int ich, IReadOnlyList<Nachbar?> reihe, in Fahrbild bild,
         bool neu, bool abgeglichen, bool imBildJetzt, Func<float, bool> imBild)
     {
-        var halt = Halt(typ, bild.Laenge);
+        var laenge = bild.Laenge;
+        var halt = Halt(typ, laenge);
         var setzen = neu || abgeglichen;
         var (phase, fahrt, vorher) = (alt.Phase, alt.Fahrt, alt.Meter);
         var begonnen = false;
@@ -261,40 +261,65 @@ internal static class Karrenblende
         if (setzen && begonnen) vorher = wunsch; // die alte Stelle gehört zu einer anderen Fahrt
         var amStart = !setzen && alt.Deckkraft <= 0f && (hin ? vorher <= bereich.Von + Rand : vorher >= bereich.Bis - 2 * Rand);
         var wartet = false;
-        var vorleute = new List<Vordermann>();
+        var stelle = neu ? Aufstellen(ich, wunsch, typ, hin, reihe, bild.Laenge) : wunsch;
+        var gefolgt = false;
         for (var i = 0; i < reihe.Count; i++)
         {
             if (i == ich || reihe[i] is not { Da: true } n) continue;
-            // Hin zählt auch, wen der Kern schon losgeschickt hat und das Bild erst nach diesem Wagen rechnet: So fährt die höchste Nummer zuerst (2, 1, 0)
-            if (n.Phase == phase || hin && n.Phase == Karrenphase.Hof && n.KernHin)
+            // Platz am Start: zwei Köpfe voreinander, Luft und das Stück, das beide während des Einblendens noch fahren
+            var platz = HofHeim(typ) + HofHeim(n.Typ) + Karrenabstand.KarrenLuft + (bild.Tempo + n.Tempo) * Dauer;
+            if (n.Fremd)
             {
-                var meter = n.Phase == phase ? n.Meter : 0f;
-                var ganzVerborgen = n.Phase == phase && Leer(n.Bereich); // seine Fahrt ist nicht zu sehen: Er hält keinen auf
-                if (!ganzVerborgen && Vorne(ich, vorher - (hin ? 0f : halt), i, meter - (hin ? 0f : Halt(n.Typ, bild.Laenge)), hin))
-                {
-                    vorleute.Add(new(n.Typ, meter, n.Deckkraft > 0f ? n.Linie : null));
-                    if (!hin && n.Deckkraft < 1f) wartet = true; // nacheinander vom Halt
-                }
+                wartet |= amStart && hin && n.Deckkraft > 0f && n.Meter - bereich.Von < platz; // anderes Ziel, aber derselbe Hofanker
+                continue;
+            }
+            if (IstVordermann(n, i, out var meter))
+            {
+                if (!neu) stelle = Karrenabstand.KarrenFolgen(stelle, hin, typ, n.Typ, meter);
+                gefolgt |= n.Deckkraft > 0f && n.Linie is { Length: >= 2 };
+                if (!hin && n.Deckkraft < 1f) wartet = true; // nacheinander vom Halt
             }
             if (!amStart) continue;
-            // Platz am Start: zwei Köpfe voreinander, Luft und das Stück, das er während des Einblendens noch fährt
-            var platz = HofHeim(typ) + HofHeim(n.Typ) + Karrenabstand.KarrenLuft + bild.Tempo * Dauer;
             wartet |= hin
                 ? n.Phase == Karrenphase.Heim && n.Deckkraft > 0f && n.Meter - bereich.Von < platz
                 : n.Phase == Karrenphase.Hin && n.Deckkraft > 0f && (n.KernHeim || halt - n.Meter < platz) // er kommt erst noch an; die Reihenfolge heim bleibt 0, 1, 2
                   || n.Phase == Karrenphase.Halt && n.KernHeim && i < ich;
         }
-        var stelle = neu ? Aufstellen(ich, wunsch, typ, hin, reihe, bild.Laenge)
-            : Folgen(bild.Weg, bild.Laenge, wunsch, hin, typ, bild.Deichsel, bild.Spur, vorleute);
+        if (gefolgt && !setzen) // nach der Lage nur, wenn einer hinsieht
+            for (var i = 0; i < reihe.Count; i++)
+                if (i != ich && reihe[i] is { Da: true, Fremd: false, Deckkraft: > 0f, Linie: { Length: >= 2 } linie } n && IstVordermann(n, i, out _))
+                    stelle = FolgenNachLage(bild.Weg, bild.Laenge, stelle, hin, typ, bild.Deichsel, bild.Spur, n.Typ, linie);
+
+        bool IstVordermann(in Nachbar n, int i, out float meter)
+        {
+            meter = n.Phase == phase ? n.Meter : 0f;
+            // Hin zählt auch, wen der Kern schon losgeschickt hat und das Bild erst nach diesem Wagen rechnet: So fährt die höchste Nummer zuerst (2, 1, 0)
+            if (n.Phase != phase && !(hin && n.Phase == Karrenphase.Hof && n.KernHin)) return false;
+            if (n.Phase == phase && Leer(n.Bereich)) return false; // seine Fahrt ist nicht zu sehen: Er hält keinen auf
+            return Vorne(ich, vorher - (hin ? 0f : halt), i, meter - (hin ? 0f : Halt(n.Typ, laenge)), hin);
+        }
+        // Die Klappbrücke ist offen: Wer noch vor der Schranke ist, bleibt dort, auch wenn der Kern (dem das Bild nachhängt) längst drüben ist
+        if (bild.Schranke is { } schranke && !setzen && (hin ? vorher <= schranke : vorher >= schranke)) stelle = hin ? Math.Min(stelle, schranke) : Math.Max(stelle, schranke);
         stelle = Math.Clamp(stelle, 0f, hin ? bild.Laenge : halt); // heim warten alle am Halt, nicht dahinter
         if (amStart && wartet) stelle = hin ? Math.Min(stelle, bereich.Von) : halt;
         if (bild.Pause && alt.Deckkraft <= 0f && !setzen) stelle = vorher; // in der Pause fährt keiner los; wer gerade blendet, blendet zu Ende
+        // Umland (beide Richtungen auf derselben Spur): Wer unterwegs erst sichtbar wird (Spiel geladen), bleibt verborgen, solange ein Entgegenkommender an seiner Stelle steht
+        var verdeckt = false;
+        if (alt.Deckkraft <= 0f && !amStart && bild.Spur < GetrennteSpur)
+            for (var i = 0; i < reihe.Count && !verdeckt; i++)
+                if (i != ich && reihe[i] is { Da: true, Fremd: false, Deckkraft: > 0f } n && n.Phase == (hin ? Karrenphase.Heim : Karrenphase.Hin))
+                {
+                    var voraus = hin ? n.Meter - stelle : stelle - n.Meter; // kleiner 0: schon aneinander vorbei
+                    verdeckt = voraus < HofHeim(typ) + HofHeim(n.Typ) + Karrenabstand.KarrenLuft + (bild.Tempo + n.Tempo) * Dauer
+                               && voraus > -(HofHin(typ) + HofHin(n.Typ) + Karrenabstand.KarrenLuft);
+                }
         // Unbeobachtet (weder er noch sein Ziel im Bild): gleich dort. Am Start: nur an den Anfang seines Stücks, auch wenn der Zug weit voraus ist. Sonst im Tempo der Fahrt.
-        var los = Math.Max(bild.Schritt, 2 * Rand);
+        // Am Start höchstens bis zur Mitte des Stücks: So ist auch bei großen Schritten (hohes Tempo, langes Bild) jede Fahrt mindestens ein Bild lang da
+        var los = Losfahren(bild.Schritt, bereich);
         var jetzt = setzen || !imBildJetzt && !imBild(stelle) ? stelle
             : amStart ? (hin ? Math.Min(stelle, bereich.Von + los) : Math.Max(stelle, bereich.Bis - los))
             : alt.Deckkraft <= 0f ? stelle : Vorwaerts(vorher, stelle, bild.Schritt, hin);
-        var soll = bild.Laenge > 0.01f && bild.Weg.Length > 1 && Soll(jetzt, bereich);
+        var soll = bild.Laenge > 0.01f && bild.Weg.Length > 1 && !verdeckt && Soll(jetzt, bereich);
         // Wartete er außerhalb des Bildes und steht jetzt mit einem Sprung darin, blendet er dort ein (Bildschritt)
         var imBildDann = imBildJetzt || soll && imBild(jetzt);
         var sprung = begonnen ? float.MaxValue : Math.Abs(jetzt - vorher) - bild.Schritt;
@@ -303,6 +328,54 @@ internal static class Karrenblende
         if (deckkraft <= 0f && (hin ? jetzt >= halt - 2 * Rand : Leer(bereich) || jetzt <= bereich.Von + Rand)) // angekommen und ausgeblendet
             return new(new(hin ? Karrenphase.Halt : Karrenphase.Hof, fahrt, hin ? halt : 0f, 0f), bereich, false, true);
         return new(new(phase, fahrt, jetzt, deckkraft), bereich, soll, anfang);
+    }
+
+    static float Losfahren(float schritt, (float Von, float Bis) bereich) => Math.Max(2 * Rand, Math.Min(schritt, (bereich.Bis - bereich.Von) / 2));
+
+    /// <summary>Ab diesem Abstand der Spur von der Wegmitte (Meter) fahren beide Richtungen nebeneinander (Stadt 0,9; Umland 0).</summary>
+    const float GetrennteSpur = 0.5f;
+
+    /// <summary>Schickt der Kern den Wagen heim? Nicht, solange er nachts am geschlossenen Tor wartet (<paramref name="torWartet"/>): Dann hält er am Halt keinen auf, der fahren darf.</summary>
+    internal static bool KernHeim(Reichsgilde.Core.Wirtschaft.KarrenZustand kern, bool torWartet) => kern == Reichsgilde.Core.Wirtschaft.KarrenZustand.ZumBetrieb && !torWartet;
+
+    /// <summary>
+    /// Behält der Wagen seinen bisherigen Weg, obwohl der Kern schon einen neuen für ihn hat (Hafen statt Markt, Straße umgebaut)? Ja, bis er am Hof ausgeblendet ist: Sonst
+    /// spränge er mitten in der Fahrt auf den neuen Weg. Nur wenn keiner hinsieht (weder auf ihn noch auf den Ort, an dem ihn der Kern hat), wechselt er gleich.
+    /// </summary>
+    internal static bool AlterWegBleibt(Karrenphase phase, bool imBild, bool kernortImBild) => phase != Karrenphase.Hof && (imBild || kernortImBild);
+
+    /// <summary>
+    /// Ein Bild einer Sonderfahrt (selbst gefahren: von, zu oder zwischen anderen Betrieben, <c>Stadtansicht.Karrenfahrt.cs</c>) mit derselben Blende: am Start mit dem Heck am
+    /// Anker einblenden, nur vorwärts nach der Zeit des Kerns fahren, mit dem Kopf am Ziel ausblenden; dort steht er verborgen (<see cref="Karrenphase.Halt"/>). Ist der Kern
+    /// schon da, fährt das Bild zu Ende. Eine neue Fahrt beginnt mit einer neuen <paramref name="nummer"/>.
+    /// </summary>
+    /// <param name="kernMeter">Wo der Kern den Wagen auf diesem Weg hat.</param>
+    /// <param name="faehrt">Ist der Kern noch auf dieser Fahrt?</param>
+    /// <param name="startFrei">Steht kein anderer Wagen am Start?</param>
+    /// <param name="grenze">Weiter darf er nicht (Vordermann auf demselben Weg).</param>
+    internal static Bildschrittergebnis SonderFahren(Bildfahrt alt, int nummer, float kernMeter, bool faehrt, string typ, in Fahrbild bild, bool neu, bool imBildJetzt,
+        Func<float, bool> imBild, bool startFrei, float grenze = float.MaxValue)
+    {
+        var halt = Halt(typ, bild.Laenge);
+        var bereich = bild.BereichHin;
+        var begonnen = neu || alt.Fahrt != nummer;
+        if (begonnen ? !faehrt : alt.Phase == Karrenphase.Halt) return new(new(Karrenphase.Halt, nummer, halt, 0f), bereich, false, true);
+        var vorher = begonnen ? 0f : alt.Meter;
+        var deck = begonnen ? 0f : alt.Deckkraft;
+        var wunsch = faehrt ? Math.Min(kernMeter, halt) : halt;
+        var unbeobachtet = neu || !imBildJetzt && !imBild(wunsch);
+        var amStart = !unbeobachtet && deck <= 0f && vorher <= bereich.Von + Rand;
+        var stelle = Math.Max(0f, Math.Min(wunsch, grenze));
+        if (amStart && !startFrei) stelle = Math.Min(stelle, bereich.Von);
+        if (bild.Pause && deck <= 0f && !unbeobachtet) stelle = vorher;
+        var jetzt = unbeobachtet ? stelle : amStart ? Math.Min(stelle, bereich.Von + Losfahren(bild.Schritt, bereich)) : deck <= 0f ? stelle : Vorwaerts(vorher, stelle, bild.Schritt, true);
+        var soll = Soll(jetzt, bereich);
+        var imBildDann = imBildJetzt || soll && imBild(jetzt);
+        var sprung = begonnen ? float.MaxValue : Math.Abs(jetzt - vorher) - bild.Schritt;
+        var anfang = begonnen || deck <= 0f || !imBildJetzt && imBildDann && sprung > SprungAb;
+        var deckkraft = Bildschritt(deck, soll, bild.Sekunden, neu, imBildJetzt, imBildDann, sprung);
+        if (deckkraft <= 0f && jetzt >= halt - 2 * Rand) return new(new(Karrenphase.Halt, nummer, halt, 0f), bereich, false, true);
+        return new(new(Karrenphase.Hin, nummer, jetzt, deckkraft), bereich, soll, anfang);
     }
 
     static bool Leer((float Von, float Bis) bereich) => bereich.Bis <= bereich.Von + Rand;
@@ -363,7 +436,8 @@ internal static class Karrenblende
         // Kurs: die Richtung des Weges an dieser Stelle (nicht weit voraus, sonst schlägt das Tier vor der Ecke ein und die Deichsel zieht die Achse quer)
         var kurs = Verlaengert(weg, stelle + vor * 0.3f, laenge) - Verlaengert(weg, stelle - vor * 0.3f, laenge);
         kurs = kurs.LengthSquared() > 1e-8f ? Vector2.Normalize(kurs) : Vector2.Normalize((weg[^1] - weg[0]) * vor + new Vector2(1e-6f, 0));
-        var rechts = new Vector2(-kurs.Y, kurs.X) * spur * Math.Clamp(meter / Einschwenken, 0f, 1f);
+        // Heim zählt die Stelle des Zugtiers: Am Ziel steht sein Kopf auf dem Anker, nicht daneben (sonst drückte die Rechtsspur ihn an die Hauswand)
+        var rechts = new Vector2(-kurs.Y, kurs.X) * spur * Math.Clamp((zumMarkt ? meter : stelle) / Einschwenken, 0f, 1f);
         return (zug + rechts, kurs);
     }
 
@@ -404,5 +478,32 @@ internal static class Karrenblende
         var r = ende - nachbar;
         if (r.LengthSquared() < 1e-8f) return ende;
         return ende + Vector2.Normalize(r) * Math.Abs(mehr);
+    }
+}
+
+/// <summary>
+/// Die Ladung (Zahl der Sorten) je Fahrt für das Bild (KW-16c): Der Kern kann schon auf der nächsten Fahrt sein, während das Bild noch diese zeigt. Verglichen wird darum
+/// die Nummer der Fahrt (<see cref="Karrenzug.Fahrt"/>), nicht nur die Richtung; gemerkt werden die letzten vier Fahrten.
+/// </summary>
+internal sealed class Karrenladung
+{
+    private readonly (int Fahrt, int Hin, int Heim)[] _fahrten = [(-1, 0, 0), (-1, 0, 0), (-1, 0, 0), (-1, 0, 0)];
+
+    /// <summary>Nummer der Fahrt, auf der der Kern ist (oder die er zuletzt fuhr): die des Zuges, oder die nächste, wenn der Zug sie noch vor sich hat.</summary>
+    internal static int KernFahrt(Karrenzug zug) => zug.Fahrt + (zug.FahrtOffen ? 1 : 0);
+
+    /// <summary>
+    /// Wie viele Sorten zeigt der Wagen? <paramref name="kernHin"/>, <paramref name="kernHeim"/>: Der Kern ist wirklich unterwegs (wer am Markt verweilt, hat schon verkauft).
+    /// </summary>
+    internal int Zeigen(Bildfahrt bild, int kernFahrt, bool kernHin, bool kernHeim, int kern, float deckkraftVorher, int gezeigt, bool neu)
+    {
+        ref var k = ref _fahrten[kernFahrt & 3];
+        if (k.Fahrt != kernFahrt || neu) k = (kernFahrt, kern, kern);
+        if (kernHin) k.Hin = kern;
+        if (kernHeim) k.Heim = kern;
+        var b = _fahrten[bild.Fahrt & 3];
+        var (hin, heim) = b.Fahrt == bild.Fahrt ? (b.Hin, b.Heim) : (kern, kern);
+        var dieselbe = bild.Fahrt == kernFahrt;
+        return Karrenblende.Ladung(bild.Phase, dieselbe && kernHin, dieselbe && kernHeim, kern, deckkraftVorher, gezeigt, hin, heim);
     }
 }

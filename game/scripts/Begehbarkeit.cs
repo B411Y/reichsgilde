@@ -26,6 +26,13 @@ public sealed class Begehbarkeit
             yield return new(k.Mx, k.Mz, k.Ax, k.Az, k.Hx, k.Hz);
     }
 
+    /// <summary>Die Umrisse mit ihren Namen (Kennung des Gebäudes bzw. Knotens).</summary>
+    internal IEnumerable<(string Name, Marktflaeche.Rechteck Flaeche)> SperrflaechenMitNamen()
+    {
+        foreach (var k in _kaesten)
+            yield return (k.Name, new(k.Mx, k.Mz, k.Ax, k.Az, k.Hx, k.Hz));
+    }
+
     public void Leeren() { _kaesten.Clear(); _gitter.Clear(); }
 
     private readonly List<(float X, float Z, float Dx, float Dz, float Breit, float Lang)> _gaenge = new();
