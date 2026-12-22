@@ -108,6 +108,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Füllhäuser, 05.12.2026) Die Greybox fasst auch mit jedem vierten Füllhaus (36 Hausplätze) nicht jeHaus × Häuser und bleibt bei der alten Regel der Bürgerdichte; zurück käme sie erst ab etwa 40 Hausplätzen (z. B. keine Füllhäuser an Karrenstraßen: 48, dann aber fast keine Füllhäuser mehr). Entscheidung des Nutzers.
 - Kapazitätsprüfung, Startorte an den Fronten (11.12.2026): In Köln sind zwei der vier Häppchen (Fronten, Stellen) gröber als die übrigen der Prüfung (längstes sonst 4 ms): in den ersten vier bis sechs Läufen eines Prozesses je 105–235 ms, danach je 12–25 ms (Probe 12.12.2026, Release, je Lauf ein Gebäude versetzt; die „rund 110 ms“ vom 11.12. waren solche ersten Läufe). Sie laufen nur nach einer Änderung an Gebäuden, Wegen, Bauzonen oder Mauern. Der Test „Kapazität Köln unter 150 ms“ misst sie nicht (sie sind dort gemerkt). Stört es in der Kartenwerkstatt, `Stadtfronten` und `Bauwesen.Startfrontorte` in Schritten rechnen
 - (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten einstellen) und wird in derselben Minute gespeichert und geladen, zählt das Laden die Einwohner sofort neu, das Original erst im nächsten Tick. Ein weiterer Handel in dieser Minute kostet dann verschieden viel (Probe mit 10 Dolchen: Original 1.728, geladen 1.722 Gulden). Möglich: nach jedem Befehl neu zählen oder die Faktoren speichern. Empfehlung: nach dem Befehl zählen, sobald der Mehrspieler mitten in der Partie lädt
+- (Bauen, 22.12.2026) Vor der Mauer kann ein Haushalt ohne Platz auf ein freies Stück ziehen (`Bauwesen.EinwohnerhausSetzen`, Auswahl in `Einwohnerschaft.Zeilen.cs`), das näher als `einzelAbstand` an einem Haus liegt; dann steht dort ein Einwohnerhaus Wand an Wand (nachgestellt). Ob der Abstand auch für Umzüge gilt, ist nicht festgelegt. Empfehlung: ja, solche Stücke bei der Auswahl übergehen (spiel-ki)
 
 ## Entscheidungen
 
@@ -191,6 +192,20 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Seite | Der Auftrag verlangt eine Seite; die Daten haben keine. Fest je Person aus Startwert, Personennummer und Körperteil (`Zugwuerfel.Mischen`, eigener Zweck, berührt keine Würfelreihe). Bruch und Hinken am selben Bein; Auge und Hand unabhängig. Das Konzept nennt „links“ nur als Beispiel. | 22.12.2026 |
 | Bruchverband | Solange `Person.Krankheit` der Knochenbruch ist. Beginn = Ende − `dauer` + 1 (nur Jahr; der Tick wird nicht gespeichert). Glied immer das Bein, weil daraus „Lahm“ werden kann. | 22.12.2026 |
 | Medicus-Hinweis | Befund aus dem Konzept bestätigt: `FamilienAnzeige.MedicusVerhindert` zeigte allen die Grundchance 25 %, auch Starken (12,5 %) und schon Lahmen (keine Gefahr). Der Wurf war richtig, nur die Anzeige falsch – kein Balancing. Die Anzeige liest jetzt `AnlassRisiken(p, AnlassBruchVerheilt)` mit einer Nachkommastelle und entfällt bei vorhandenem „Lahm“ (kleine Änderung in `game/scripts/FamilienAnzeige.cs`, Bereich Oberfläche). | 22.12.2026 |
+
+### Befunde der API-Prüfung: Bauen, Gelände, Kartenwerkstatt (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Laufender Strich | Rückgängig, Wiederholen und Speichern beenden auch einen Gelände- oder Bodenstrich zuerst als Schritt (`Kartenentwurf.StricheBeenden`), wie bisher den Felsstrich. Die Stadtansicht hört dann auf zu malen (kleine Änderung in `Stadtansicht.Kartenwerkstatt.Gelaende.cs` und `.Boden.cs`, Bereich Darstellung). | 22.12.2026 |
+| Partiekarte | `MitBelegung` gibt Geländeform, Wasserplan und Bauflächen nicht mehr weiter: Eine schon gerechnete Form fragte die Bauflächen der Vorlage ab, Neubauten wurden nicht eingeebnet. | 22.12.2026 |
+| Gleiche Wegnamen | Mehrere Wege mit Front und demselben Namen bekommen eigene Parzellen-Kennungen („Krumme Gasse#1\|L\|0“); der letzte behält den Namen allein, auf ihn zeigten die Kennungen in Spielständen. Greybox und Köln haben keine doppelten. | 22.12.2026 |
+| Lücke neben Neubau | Vor der Mauer geht eine Lücke, neben der inzwischen näher als `einzelAbstand` gebaut wurde, nach ihrer Frist an das Grundstück des Neubaus, wie beim Abriss (`Freigeben`). Nicht gewählt: das Bauen neben einer Lücke ablehnen – dort steht ja kein Haus. | 22.12.2026 |
+| Fluss mit zwei Punkten | `Wasserform` tastet auch ihn alle 1 m ab; `Wegkurve` und damit alle Wege bleiben. | 22.12.2026 |
+| Mauerring | Das Längsprofil einer geschlossenen Mauer mittelt über die Naht. Wege, die im Ring laufen, bleiben (sie tragen kein „geschlossen“, und an ihnen hängen Fahrzeiten). | 22.12.2026 |
+| Nur eigene Tiefe | Ein Flusspunkt ohne eigene Breite steht als `[x, z, 0, tiefe]` in der Datei. Ältere Dateien behalten die Breite, die in ihnen steht. Der Sollwert in `WasserTests` schrieb den Fehler fest. | 22.12.2026 |
+| Datei ohne `gebaeude` | Neue Gebäude werden geschrieben; ohne Gebäude fehlt der Abschnitt weiter. | 22.12.2026 |
+| Umriss Umlandbetrieb | Beim Setzen verlangt `PruefeStelle` noch keinen Betriebsnamen; beim Ziehen und in der Fehlerliste schon. | 22.12.2026 |
 
 ### Befunde der Code-Prüfung (PR #…)
 
