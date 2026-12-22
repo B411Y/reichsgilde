@@ -31,6 +31,9 @@ static class ApiBefundeTests
         ("API-Befund 3: Ein Schiffsauftrag mit riesiger Menge scheitert am Laderaum, bevor der Preis gerechnet wird", SchiffsauftragRiesig),
         ("API-Befund 3: Handeln am Markt mit riesiger Menge scheitert an den Ladeflächen", KarrenHandelnRiesig),
         ("API-Befund 3: Riesige Zahl an Arbeitern scheitert an den Plätzen", EinstellenRiesig),
+        ("API-Befund 4: Bewerbung zurückgezogen und nach dem Laden erneuert – gleiche Prüfsumme", RatReihenfolge),
+        ("API-Befund 4: Ware vom Karren geladen, abgeladen und nach dem Laden wieder geladen – gleiche Prüfsumme", KarrenReihenfolge),
+        ("API-Befund 4: Das Gedächtnis der KI ergibt in jeder Reihenfolge dieselbe Prüfsumme", KiReihenfolge),
     };
 
     // ── Hilfen ───────────────────────────────────────────────────────────────
