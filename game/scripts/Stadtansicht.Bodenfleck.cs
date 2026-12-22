@@ -73,6 +73,9 @@ public partial class Stadtansicht
         new("gebaeude/fachwerkhaus", Bodenfleckart.Wohnhaus),
         new("gebaeude/buergerhaus", Bodenfleckart.Wohnhaus),
         new("gebaeude/steinhaus", Bodenfleckart.Wohnhaus),
+        // Gießerei und Schmiede im Neubau (schmied_s1_flach, schmied_s2): Grundfläche aus dem Modell, wie das alte Modell davor
+        new(Schmiedmodell.Eins, Bodenfleckart.Schmiede),
+        new(Schmiedmodell.Zwei, Bodenfleckart.Schmiede),
         new("gebaeude/schmied", Bodenfleckart.Schmiede),
         new("gebaeude/tischler", Bodenfleckart.Schreiner),
         new("gebaeude/steinmetz", Bodenfleckart.Steinmetz),
