@@ -1173,6 +1173,8 @@ public sealed partial class Stadtwirtschaft
                 $"es fehlen noch {Zahlenformat.Ganz(neu.Schwelle - konto.Reinvermoegen)} {waehrung}.");
         if (Wohnen.StandVerboten(konto, konto.Stand + 1) is { } ohneHaus)
             return Befehlsergebnis.Abgelehnt(ohneHaus);
+        if (konto.Vermoegen < neu.Gebuehr) // das Reinvermögen zählt auch Häuser und Waren, die Gebühr braucht Geld in der Truhe
+            return Befehlsergebnis.Abgelehnt($"Die Gebühr für den Stand {neu.Name} beträgt {Zahlenformat.Ganz(neu.Gebuehr)} {waehrung} – so viel Geld ist nicht da.");
 
         konto.Standesgebuehr(neu.Gebuehr); // geht an den Landesherrn, nicht in die Stadtkasse (PR #200)
         konto.Stand++;
