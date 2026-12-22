@@ -478,6 +478,15 @@ public sealed class Betrieb
     /// <summary>Faktor der Einrichtung auf die Lohnkosten (Waffenkammer der Wache: 0,9; sonst 1).</summary>
     public double EinrichtungLohnFaktor => _wirkungen.Aggregate(1.0, (f, w) => f * w.LohnFaktor);
 
+    /// <summary>
+    /// Der Lohnfaktor, mit dem abgerechnet wird: <see cref="LohnFaktor"/> im Mittel der Arbeitsminuten dieses Jahres (vor der ersten Arbeitsminute
+    /// der jetzige) – am Jahresende, beim Betriebsverkauf und beim Entlassen gleich, damit kurz vorher knausern nichts spart.
+    /// </summary>
+    internal double MittlererLohnFaktor => _lohnMinuten > 0 ? _lohnFaktorSumme / _lohnMinuten : LohnFaktor;
+
+    /// <summary>Jahreslohn so vieler Arbeitskräfte dieser Art, wie ihn die Abrechnung zahlt (<see cref="MittlererLohnFaktor"/>).</summary>
+    internal double Abrechnungslohn(string arbeitskraft, int anzahl) => anzahl * _daten.Lohn(arbeitskraft, Art) * MittlererLohnFaktor;
+
     /// <summary>Löhne für ein ganzes Jahr bei der jetzigen Belegung und Lohnstufe (ohne Wächter; mit der Länge der Schicht).</summary>
     public double Lohnkosten => _belegung.Sum(b => b.Value * _daten.Lohn(b.Key, Art)) * LohnFaktor;
 
@@ -1088,7 +1097,7 @@ public sealed class Betrieb
     internal void Jahresabrechnung(Zufallsquelle zufall, Action<string> melden)
     {
         // Lohnstufe: im Mittel über die Arbeitsminuten des Jahres (ohne Arbeitszeit: die jetzige).
-        var lohnFaktor = _lohnMinuten > 0 ? _lohnFaktorSumme / _lohnMinuten : LohnFaktor;
+        var lohnFaktor = MittlererLohnFaktor;
         _lohnFaktorSumme = 0;
         _lohnMinuten = 0;
         foreach (var (name, anzahl) in _belegung)

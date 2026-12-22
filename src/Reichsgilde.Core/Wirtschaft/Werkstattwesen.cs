@@ -350,11 +350,13 @@ public sealed class Werkstattwesen
                                   + (handgeld > 0 ? $" (Handgeld {Zahlenformat.Ganz(handgeld)} {Waehrung})." : "."));
     }
 
-    internal static Befehlsergebnis Entlassen(Betrieb b, ArbeiterEntlassen befehl)
+    internal Befehlsergebnis Entlassen(Betrieb b, ArbeiterEntlassen befehl)
     {
         if (b.ArbeiterNr(befehl.Arbeiter) is not { } a) return Befehlsergebnis.Abgelehnt($"In {b.Name} gibt es keinen Arbeiter Nr. {befehl.Arbeiter}.");
+        var lohn = _w.LohnBisHeute(b, a.Arbeitskraft, 1); // vor dem Entlassen gerechnet
         b.Entlassen(a);
-        return Befehlsergebnis.Ok($"{b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} entlassen.");
+        if (lohn > 0) b.PersonalBuchen(lohn);
+        return Befehlsergebnis.Ok($"{b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} entlassen{_w.LohnText(lohn)}.");
     }
 
     internal Befehlsergebnis Befoerdern(Betrieb b, ArbeiterBefoerdern befehl)

@@ -1122,7 +1122,7 @@ public sealed partial class Stadtwirtschaft
                 ProduktWaehlen p => ProduktWaehlenAusfuehren(betrieb, p),
                 ArbeiterZuteilen z => Werkstaetten.Zuteilen(betrieb, z),
                 ArbeiterEinstellen e => Werkstaetten.Einstellen(betrieb, e),
-                ArbeiterEntlassen e => Werkstattwesen.Entlassen(betrieb, e),
+                ArbeiterEntlassen e => Werkstaetten.Entlassen(betrieb, e),
                 ArbeiterBefoerdern f => Personal.Befoerdern(betrieb, f),
                 EigenschaftWaehlen e => Personal.EigenschaftWaehlen(betrieb, e),
                 LohnstufeSetzen l => Werkstaetten.LohnstufeSetzen(betrieb, l),
@@ -1264,14 +1264,16 @@ public sealed partial class Stadtwirtschaft
         if (befehl.Anzahl > vorher && (Personal.EinstellenVerboten(betrieb, befehl.Arbeitskraft)
                                        ?? Personal.HandgeldFehlt(betrieb, befehl.Arbeitskraft, befehl.Anzahl - vorher)) is { } nurAnfaenger)
             return Befehlsergebnis.Abgelehnt(nurAnfaenger); // entlassen geht immer
+        var lohn = LohnBisHeute(betrieb, befehl.Arbeitskraft, vorher - Math.Max(0, befehl.Anzahl)); // vor dem Entlassen gerechnet
         betrieb.Einstellen(befehl.Arbeitskraft, befehl.Anzahl, Statut); // prüft Statut, Plätze und Namen
+        if (lohn > 0) betrieb.PersonalBuchen(lohn);
         var diff = befehl.Anzahl - vorher;
         var handgeld = diff > 0 ? Personal.HandgeldZahlen(betrieb, befehl.Arbeitskraft, diff) : 0; // erst nach dem Einstellen (Datenversion 73)
         return Befehlsergebnis.Ok(diff switch
         {
             > 0 when handgeld > 0 => $"{betrieb.Name}: {diff}× {befehl.Arbeitskraft} eingestellt (Handgeld {Zahlenformat.Ganz(handgeld)} {Daten.Allgemein.Waehrung}).",
             > 0 => $"{betrieb.Name}: {diff}× {befehl.Arbeitskraft} eingestellt.",
-            < 0 => $"{betrieb.Name}: {-diff}× {befehl.Arbeitskraft} entlassen.",
+            < 0 => $"{betrieb.Name}: {-diff}× {befehl.Arbeitskraft} entlassen{LohnText(lohn)}.",
             _ => $"{betrieb.Name}: Belegung unverändert.",
         });
     }
@@ -1344,9 +1346,11 @@ public sealed partial class Stadtwirtschaft
         if (betrieb.Waechter == befehl.Angestellt)
             return Befehlsergebnis.Ok($"{betrieb.Name} hat {(befehl.Angestellt ? "schon einen" : "keinen")} Wächter.");
         betrieb.Waechter = befehl.Angestellt;
+        var lohn = befehl.Angestellt ? 0 : WaechterlohnBisHeute;
+        if (lohn > 0) betrieb.PersonalBuchen(lohn);
         return Befehlsergebnis.Ok(befehl.Angestellt
             ? $"{betrieb.Name} stellt einen Wächter ein ({Zahlenformat.Ganz(g.WaechterKosten)} {Daten.Allgemein.Waehrung} im Jahr)."
-            : $"{betrieb.Name} entlässt den Wächter.");
+            : $"{betrieb.Name} entlässt den Wächter{LohnText(lohn)}.");
     }
 
     private Befehlsergebnis NachtfahrtAusfuehren(Betrieb betrieb, NachtfahrtErlauben befehl)

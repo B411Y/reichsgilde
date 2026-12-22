@@ -262,9 +262,22 @@ public sealed partial class Stadtwirtschaft
     private (double Loehne, double Fixkosten) Abrechnung(Betrieb betrieb)
     {
         var anteil = Uhr.TagesFortschritt;
-        var loehne = betrieb.Lohnkosten + (betrieb.Waechter && Daten.Gauner is { } g ? g.WaechterKosten : 0);
+        var loehne = betrieb.Belegung.Sum(b => betrieb.Abrechnungslohn(b.Key, b.Value)) + (betrieb.Waechter && Daten.Gauner is { } g ? g.WaechterKosten : 0);
         return (loehne * anteil, betrieb.Unterhalt * anteil);
     }
+
+    /// <summary>
+    /// Lohn, der beim Entlassen so vieler Arbeitskräfte dieser Art fällig wird: anteilig bis heute, wie beim Betriebsverkauf
+    /// (<see cref="Abrechnung"/>; Nutzer 22.12.2026). Vor dem Entlassen fragen, danach buchen.
+    /// </summary>
+    internal double LohnBisHeute(Betrieb betrieb, string arbeitskraft, int anzahl) =>
+        anzahl <= 0 ? 0 : betrieb.Abrechnungslohn(arbeitskraft, anzahl) * Uhr.TagesFortschritt;
+
+    /// <summary>Lohn, der beim Entlassen eines Wächters (Betrieb oder Wohnhaus) fällig wird: anteilig bis heute.</summary>
+    internal double WaechterlohnBisHeute => (Daten.Gauner?.WaechterKosten ?? 0) * Uhr.TagesFortschritt;
+
+    /// <summary>„ (Lohn bis heute: 120 Gulden)“ für die Antwort auf das Entlassen – leer, wenn nichts fällig war.</summary>
+    internal string LohnText(double lohn) => lohn > 0 ? $" (Lohn bis heute: {Zahlenformat.Ganz(lohn)} {Daten.Allgemein.Waehrung})" : "";
 
     private Befehlsergebnis VerkaufenAusfuehren(Betrieb betrieb)
     {

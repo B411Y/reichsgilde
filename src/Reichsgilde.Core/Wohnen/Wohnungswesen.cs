@@ -342,9 +342,11 @@ public sealed partial class Wohnungswesen
         if (k.Hauswaechter == angestellt)
             return Befehlsergebnis.Ok($"{k.Inhaber} hat {(angestellt ? "schon einen" : "keinen")} Hauswächter.");
         k.Hauswaechter = angestellt;
+        var lohn = angestellt ? 0 : _w.WaechterlohnBisHeute; // anteilig bis heute, wie beim Entlassen im Betrieb
+        if (lohn > 0) k.Personal(lohn);
         return Befehlsergebnis.Ok(angestellt
             ? $"{k.Inhaber} stellt einen Hauswächter ein ({Zahlenformat.Ganz(_w.Daten.Gauner!.WaechterKosten)} {_w.Daten.Allgemein.Waehrung} im Jahr)."
-            : $"{k.Inhaber} entlässt den Hauswächter.");
+            : $"{k.Inhaber} entlässt den Hauswächter{_w.LohnText(lohn)}.");
     }
 
     /// <summary>Ein Brand (Gaunerstück „Brandstiftung“): Bis zur angegebenen Minute fehlt das Ansehen des Hauses.</summary>
