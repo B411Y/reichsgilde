@@ -6,8 +6,9 @@ Aufruf (Python mit numpy; kein Blender, keine KI):
 Der Kopf wird nicht verformt. Jede Ecke rückt um mm * s nach unten:
   s = 1   für alles ab 2 mm unter der Kinnunterkante (Kopf, Augen, Zähne, Zunge, Wimpern, Ohren),
   s = 0   unterhalb der Drosselgrube (0,15 Halslängen darunter),
-  dazwischen ein fast gerader Übergang nur nach der Höhe (Kopf und Rumpf an der Naht gleich; der Hals wird so
-  nahezu gleichmäßig gestaucht, größte Stauchung das 1,1-Fache des Mittels). Am Rumpf läuft s außerdem
+  dazwischen ein Übergang nur nach der Höhe (Kopf und Rumpf an der Naht gleich): in der Mitte gerade, an beiden
+  Enden über je ein Viertel rund auslaufend, damit die Stauchung ohne Knick einsetzt (größte Stauchung das
+  1,33-Fache des Mittels). Am Rumpf läuft s außerdem
   nach außen aus (voll bis zum 1,2-Fachen des Nahtrings um die Halsachse, null ab dem 2,2-Fachen), damit die
   Schultern bleiben. Wäsche und Saum des Rumpfes gehen mit derselben Regel mit, die Lagen bleiben übereinander.
 Normalen und Tangenten werden mit der Ableitung der Verschiebung mitgeführt (an der Naht bleiben sie gleich).
@@ -29,6 +30,7 @@ import hals_laenge_messen as hm                                                #
 UNTER_KINN = 0.002      # der Kopf ist ab so weit unter der Kinnunterkante starr
 UNTER_DROSSEL = 0.15    # die Stauchung beginnt so viele Halslängen unter der Drosselgrube
 RING_VOLL, RING_NULL = 1.2, 2.2
+RUND = 0.25             # Anteil der Stauchzone, über den die Verschiebung an jedem Ende rund ausläuft
 
 
 def bearbeiten(quelle, ziel, kennung, mm, gewichte=False):
@@ -53,8 +55,12 @@ def bearbeiten(quelle, ziel, kennung, mm, gewichte=False):
     rr = float(np.linalg.norm(ring[:, [0, 2]] - achse, axis=1).max())
 
     def weich(t):
+        # gerade Mitte, an beiden Enden über je ein Viertel rund auslaufend (Steigung dort null): Die Stauchung setzt
+        # ohne Knick ein; mit Knick stand an schrägen Flächen (Nacken, Trapez) ein Ring. Größte Stauchung 1,33-fach.
         t = np.clip(t, 0, 1)
-        return 0.8 * t + 0.2 * t * t * (3 - 2 * t)          # fast gerade (gleichmäßige Stauchung), Enden leicht gerundet: größte Stauchung 1,1-fach
+        r = RUND
+        return np.where(t < r, t * t / (2 * r * (1 - r)),
+                        np.where(t > 1 - r, 1 - (1 - t) ** 2 / (2 * r * (1 - r)), (t - r / 2) / (1 - r)))
 
     def s(p, rumpf):
         w = weich((p[:, 1] - y0) / (y1 - y0))

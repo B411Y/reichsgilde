@@ -3,6 +3,7 @@
 # Aufruf: blender -b -P hals_render.py -- <zielordner> <kennung> <koerper.glb> [<pose> ...]
 # HALS_BEZUG=<zmin>,<zmax> richtet die Kamera nach diesen Kopfhöhen statt nach dem Kopf der Datei (gleicher Ausschnitt für
 # mehrere Stände desselben Körpers).
+# HALS_AUFLOESUNG=<breite>x<hoehe> setzt die Bildgröße (Standard 560x720).
 # HALS_GANZ=1 rendert zusätzlich die ganze Figur (ganz_vorn, ganz_drei, ganz_seite).
 # Posen: ruhe (Standard), dreh<Grad> (um die Hochachse, Hals 40 %, Kopf 60 %), nick<Grad> (positiv = nach vorn).
 # Bilder heißen <kennung>_<pose>_<ansicht>.png.
@@ -84,6 +85,8 @@ halsp = mathutils.Vector((0, 0, zmin + kh * 0.08))
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'GPU'; sc.cycles.samples = 128; sc.cycles.use_denoising = False
 sc.render.threads_mode = 'FIXED'; sc.render.threads = 4
 sc.render.resolution_x = 560; sc.render.resolution_y = 720
+if os.environ.get('HALS_AUFLOESUNG'):                     # z. B. 1120x1440 für große Nahbilder
+    sc.render.resolution_x, sc.render.resolution_y = [int(x) for x in os.environ['HALS_AUFLOESUNG'].split('x')]
 sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
 w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True
 bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.32, 0.31, 0.30, 1); bg.inputs[1].default_value = 0.55
