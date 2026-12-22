@@ -76,6 +76,7 @@ static class AlterSpielstandSollwertTests
                 n["Format"] = 3; // Format 5 (Häuserzeilen, 21.11.2026): nur die Nummer – die Sollwerte stammen aus Format 3
                 OhneGrundstuecksverwaltung(n); // nur noch Bauzonen (15.11.2026): Werkstätten auf Werkstattplätzen sind jetzt auch Grundstücke
                 Spielstandfelder.Ohne(n, Spielstandfelder.Kundschaft); // Eröffnungsjahre der Bankbetriebe (Datenversion 101): mit den alten Daten ohne Wirkung
+                Spielstandfelder.Ohne(n, Spielstandfelder.Startkarren); // Merkmal am geschenkten Karren (22.12.2026): nur das Feld
                 Spielstandfelder.MitAltenKarrennamen(n); // Karrenarten ohne Ochsen (Datenversion 99): nur die Namen und das Format
                 var ist = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(n.ToJsonString()))).ToLowerInvariant();
                 if (Environment.GetEnvironmentVariable("SOLLWERTE_ZEIGEN") is not null) Console.WriteLine($"Jahr {jahr + 1}: {ist}");
