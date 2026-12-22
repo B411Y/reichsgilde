@@ -48,7 +48,7 @@ internal static class KleiderNetz
             uniform bool gebacken;
             uniform bool lang;
             // Zuschnitt des Körpers aus Kleidmass
-            uniform float rumpf_ab; uniform float hals_y; uniform float hals_innen; uniform float kragen_naht;
+            uniform float rumpf_ab; uniform float hals_y; uniform float hals_form; uniform float hals_innen; uniform float kragen_naht;
             uniform float kragen_leinen; uniform float kragen_borte; uniform float schlitz_ab; uniform float mittelnaht_ab;
             uniform float buendchen; uniform float manschette; uniform float aermel_borte;
             uniform float bein_ab; uniform float bein_bis; uniform float bein_naht_unten; uniform float bein_naht_oben; uniform float strumpfband;
@@ -101,7 +101,7 @@ internal static class KleiderNetz
                     float y = p.y;
                     float x = abs(p.x);
                     if (y < rumpf_ab) discard;
-                    float kragen = length(vec2(x,(y-hals_y)*.76));
+                    float kragen = length(vec2(x,(y-hals_y)*hals_form));
                     float bund = buendchen;
                     if (x<bund && kragen>hals_innen) {
                         // Das Leinen bleibt am Hals und unter den Wollärmeln sichtbar.
@@ -165,7 +165,7 @@ internal static class KleiderNetz
     {
         var mat = new ShaderMaterial { Shader = Programm(schichten) };
         mat.SetShaderParameter("lang", satz.Lang);
-        foreach (var (name, wert) in new[] { ("rumpf_ab", mass.RumpfAb), ("hals_y", mass.HalsY), ("hals_innen", mass.HalsInnen),
+        foreach (var (name, wert) in new[] { ("rumpf_ab", mass.RumpfAb), ("hals_y", mass.HalsY), ("hals_form", mass.HalsForm), ("hals_innen", mass.HalsInnen),
                      ("kragen_naht", mass.KragenNaht), ("kragen_leinen", mass.KragenLeinen), ("kragen_borte", mass.KragenBorte),
                      ("schlitz_ab", mass.SchlitzAb), ("mittelnaht_ab", mass.MittelnahtAb), ("buendchen", mass.Buendchen),
                      ("manschette", mass.Manschette), ("aermel_borte", mass.AermelBorte), ("bein_ab", mass.BeinAb), ("bein_bis", mass.BeinBis),
@@ -237,9 +237,10 @@ internal static class KleiderNetz
         var alt = (ArrayMesh)rumpf.Mesh;
         var neu = new ArrayMesh { BlendShapeMode = alt.BlendShapeMode };
         for (int j = 0; j < alt.GetBlendShapeCount(); j++) neu.AddBlendShape(alt.GetBlendShapeName(j));
+        var glatt = mass.AchselGlatt > 0 ? KleiderAchsel.Glaetten(alt, skin, rumpf.GetNode<Skeleton3D>(rumpf.Skeleton), mass) : null;
         for (int i = 0; i < alt.GetSurfaceCount(); i++)
         {
-            var a = alt.SurfaceGetArrays(i);
+            var a = glatt?[i].Netz ?? alt.SurfaceGetArrays(i);
             var v = a[(int)A.Vertex].AsVector3Array();
             a[(int)A.TexUV2] = v.Select(p => new Vector2(p.X,p.Y)).ToArray();
             var knochen = a[(int)A.Bones].AsInt32Array();
@@ -251,7 +252,7 @@ internal static class KleiderNetz
             for (int j=0;j<v.Length;j++)
             {
                 float x=Mathf.Abs(v[j].X), y=v[j].Y;
-                float hals=new Vector2(x,(y-mass.HalsY)*.76f).Length();
+                float hals=new Vector2(x,(y-mass.HalsY)*mass.HalsForm).Length();
                 float zugabe=mass.Zugabe*Mathf.SmoothStep(mass.ZugabeAb,mass.HalsWeit,hals)*(1-Mathf.SmoothStep(mass.AermelAb,mass.Buendchen,x));
                 v[j]+=normalen[j]*zugabe;
                 // Zum Bund hin übernimmt die Ellipse des Leders den Querschnitt.
@@ -277,7 +278,7 @@ internal static class KleiderNetz
             a[(int)A.Weights]=gewichte;
             // Absolute Achselformen müssen dieselbe Schnittänderung erhalten.
             // Sonst kehren zwei aktive Formen den Einzug am Bund ins Gegenteil um.
-            var formen=alt.SurfaceGetBlendShapeArrays(i);
+            var formen=glatt?[i].Formen ?? alt.SurfaceGetBlendShapeArrays(i);
             if (alt.BlendShapeMode==Mesh.BlendShapeMode.Normalized)
             {
                 foreach (var form in formen)

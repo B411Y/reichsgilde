@@ -4,12 +4,14 @@ GLB einlesen, Ecken verschweißen, ebene Schnitte, konvexe Hülle, Abstand Punkt
 Alle Punkte kommen in Millimetern im Binderaum des Körpers zurück (x zur linken Körperseite, y hoch, z nach vorn).
 """
 import json
+import os
 import struct
 from pathlib import Path
 import numpy as np
 
 WURZEL = Path(__file__).resolve().parents[2]
-FIGUREN = WURZEL / "game/assets/modelle/figuren"
+FIGUREN = Path(os.environ.get("G1_FIGUREN") or WURZEL / "game/assets/modelle/figuren")   # G1_FIGUREN: Körper eines anderen Arbeitsstands
+MASSE = Path(os.environ.get("G1_MASSE") or WURZEL / "game/daten")   # G1_MASSE: Maßsätze außerhalb des Spiels
 TYP = {5120: "i1", 5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 DIM = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 

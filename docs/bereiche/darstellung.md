@@ -384,7 +384,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
 - (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
-- (Stadttracht G-1) Für `h_w1` und `e_m1` fehlen Kopfbedeckung und Haar zur Tracht, Texturplätze in `KleiderKatalog.Teile` und die Zeile in `FigurenLod.Schnitte`. Kragen der Halblingin nach der Kürzung des Halses neu rechnen (`tools/modelle/g1_kleidmass.py`). `e_w1` und `h_m1` haben noch keine Maße.
+- (Stadttracht G-1) Alle acht Körper haben Maße, freigeschaltet sind nur die Menschen. Es fehlen die Zeilen in `FigurenLod.Schnitte`, Hauben und Gugeln für `e_m1`, `e_w1`, `h_m1`, `z_m1`, `z_w1`, eine Zuordnung für die Gugel der Halblingin (`schnitt_h_w1_gugel.json`) und die Kontaktprüfung der Bärte in Bewegung. Die Maße gelten für die Körper mit den geglätteten Hälsen (HN-6) und stimmen erst, wenn diese im Projekt liegen.
 - (Schmied Stufe 2) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
 
 ## Entscheidungen
@@ -461,6 +461,17 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Netze | Elben und Halblinge bekommen keine eigenen Kleidermodelle. Die Laufzeitnetze der Menschen lesen ihre Maße aus `kleidmass_<Körper>.json`. Die Menschen bleiben dabei Zahl für Zahl gleich. |
 | Schnitt | Halblingin mit mehr Weite an Bauch und Gesäß und Saum auf 75 mm, Elb mit langem schmalem Rock. Vom Gesäß an fällt die Bahn gerade oder leicht weiter. |
 | Stand | Maße für `h_w1` und `e_m1` liegen vor, sind im Spiel aber nicht freigeschaltet. |
+
+### Stadttracht für alle Völker (G-1, Schritt 3c, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Körper | Maße für `e_w1`, `h_m1`, `z_m1` und `z_w1` ergänzt, `h_w1` und `e_m1` nachgearbeitet. Grundlage sind die Körper mit den geglätteten Hälsen (HN-6). |
+| Achsel | Das Oberteil der neuen Körper wird rund um das Schultergelenk geglättet. Bei den Menschen bleibt es unverändert. |
+| Kopfbedeckung | Haube und Gugel der Halblingin folgen den abgenommenen Schnitten der Menschen mit gleichem Abstand zur Haut. |
+| Hohe Stände (N2-8) | Elben, Halblinge und Zwerge hohen Standes tragen kein Barett. Der Mann geht mit freiem Kopf, die Frau mit Haube. Den Stand zeigen Farbe, Rock und gegebenenfalls die Amtskette. |
+| Zwerge in Sonderrollen (N2-7) | Zwerge bekommen die neue Kleidung auch in den Sonderrollen, jede Rolle wird einzeln abgenommen. |
+| Rückfall (N2-6) | Kein Rückfall auf die alte Kleidung, die Wäsche bleibt bis zur Freischaltung sichtbar. |
 
 ### Passanten an den Toren und Zoomstufe 50 (W-2; Branch darstellung/kollision-tore)
 

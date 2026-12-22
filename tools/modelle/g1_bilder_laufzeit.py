@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 D = Path(__file__).resolve().parent
 sys.path.insert(0, str(D))
 from g1_laufzeit import Probe, unit  # noqa: E402
-from g1_glb import Glb  # noqa: E402
+from g1_glb import Glb, FIGUREN, MASSE  # noqa: E402
 
 GAME = D.parents[1] / "game"
 ARG = sys.argv[sys.argv.index("--") + 1:]
@@ -79,7 +79,7 @@ def stoff(name, zone, w, mass, haut="", ton=(1, 1, 1, 1)):
     for n, (bild, farbe) in (W if w else M).items():
         setze(n, str(GAME / f"assets/texturen/kleidung/{bild}.png"))
         setze("t" + n[1], lin(farbe))
-    for n, x in dict(rumpf_ab="RumpfAb", hals_y="HalsY", hals_innen="HalsInnen", kragen_naht="KragenNaht", kragen_leinen="KragenLeinen", kragen_borte="KragenBorte",
+    for n, x in dict(rumpf_ab="RumpfAb", hals_y="HalsY", hals_form="HalsForm", hals_innen="HalsInnen", kragen_naht="KragenNaht", kragen_leinen="KragenLeinen", kragen_borte="KragenBorte",
                      schlitz_ab="SchlitzAb", mittelnaht_ab="MittelnahtAb", buendchen="Buendchen", manschette="Manschette", aermel_borte="AermelBorte",
                      bein_ab="BeinAb", bein_bis="BeinBis", bein_naht_unten="BeinNahtUnten", bein_naht_oben="BeinNahtOben", strumpfband="Strumpfband",
                      rocklaenge="Rocklaenge", riemenmass="Riemen").items():
@@ -94,10 +94,55 @@ def stoff(name, zone, w, mass, haut="", ton=(1, 1, 1, 1)):
     return m
 
 
+SITZ = {"h_w1": ((-2.4, 901.2, -19.3), .899), "z_m1": ((-3., 1169.3, 4.7), 1.247), "z_w1": ((-2.7, 1115.9, -43.2), 1.15)}   # Stadtansicht.Frisuren
+
+
+def am_kopf(p, name, dx):
+    """Haarkarten unter der Haube (HAAR=hw04) oder die Bärte der Zwerge (HAAR=bart) am Kopfknochen, nur für die Ansicht."""
+    import gzip
+    from g1_kopf_kontakt import karten, strip
+    if p.id not in SITZ or (name == "bart") != p.id.startswith("z_"):
+        return
+    lage, m = np.array(SITZ[p.id][0]), SITZ[p.id][1]
+    a, b = (p.stellen("koerper:" + p.id + "_Kopf", 0, x)[0] for x in ("ruhelage", POSE))
+    oben = a[:, 1] > lage[1]
+    a, b = a[oben], b[oben]
+    ma, mb = a.mean(0), b.mean(0)
+    u, _, vt = np.linalg.svd((a - ma).T @ (b - mb))
+    dreh = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ vt))]) @ vt
+    teile = []
+    if name != "bart":
+        teile = [(r * 1000 * m + lage, strip(r)) for _, r in karten(FIGUREN / f"frisuren/karten/{name}.karte.gz")]
+    elif p.id == "z_m1":
+        g = Glb(FIGUREN / "probe/passant_probe_zwerg.glb")
+        q = g.netze()["Zub_bart"][0]["primitives"][0]
+        x = g.feld(q["attributes"]["POSITION"]).astype(float) * 1000
+        x = ((x - [0, 1433, 33]) / 1.23 + [0, -36, 2]) * m + lage
+        teile = [(x, g.feld(q["indices"]).reshape(-1, 3))]
+    else:
+        d = gzip.decompress((FIGUREN / "baerte/z_w1/lang_haupt.tfx.gz").read_bytes())
+        n = int(np.frombuffer(d, "<i4", 1, 4)[0])
+        x = np.frombuffer(d, "<f4", n * 128, 160).reshape(n, 32, 4)[::3, :, :3].astype(float) * 1000 * m + lage
+        for z in x:
+            w = np.linspace(.9, .3, 32)[:, None] * [1, 0, .3]
+            teile.append((np.stack([z - w, z + w], 1).reshape(-1, 3), strip(np.zeros((64, 3)))))
+    ma_ = bpy.data.materials.new("haar")
+    ma_.use_nodes = True
+    bs = next(k for k in ma_.node_tree.nodes if k.type == "BSDF_PRINCIPLED")
+    bs.inputs["Base Color"].default_value = lin("5A3A22")
+    bs.inputs["Roughness"].default_value = .85
+    for x, f in teile:
+        x = ((x - ma) @ dreh + mb) / 1000
+        me = bpy.data.meshes.new("haar")
+        me.from_pydata(np.stack([x[:, 0] + dx * math.cos(BLICK), -x[:, 2] + dx * math.sin(BLICK), x[:, 1]], 1).tolist(), [], f.tolist())
+        me.materials.append(ma_)
+        sz.collection.objects.link(bpy.data.objects.new("haar", me))
+
+
 def figur(stamm, dx):
     p = Probe(stamm)
-    mass = json.loads((GAME / f"daten/kleidmass_{p.id}.json").read_text(encoding="utf8"))
-    g = Glb(GAME / f"assets/modelle/figuren/koerper/{p.id}.glb")
+    mass = json.loads((MASSE / f"kleidmass_{p.id}.json").read_text(encoding="utf8"))
+    g = Glb(FIGUREN / f"koerper/{p.id}.glb")
     netze = g.netze()
     w = "_w" in p.id
 
@@ -146,6 +191,8 @@ def figur(stamm, dx):
             me.normals_split_custom_set_from_vertices(np.stack([no[:, 0], -no[:, 2], no[:, 1]], 1).tolist())
             me.materials.append(stoff(n, zone, w, mass, haut, ton))
             sz.collection.objects.link(bpy.data.objects.new(n, me))
+    if os.environ.get("HAAR"):
+        am_kopf(p, os.environ["HAAR"], dx)
     v, _ = p.stellen("koerper:" + p.id + "_Kopf", 0, POSE)
     return v[:, 1].max() / 1000
 

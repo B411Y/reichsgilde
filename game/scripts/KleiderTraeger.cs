@@ -45,7 +45,7 @@ internal sealed class KleiderTraeger
         rumpf.Mesh = KleiderNetz.Oberteil(rumpf,satz,mass,Ruhe,Erster);
         Saum = KleiderNetz.Saum(sk,satz,mass,Ruhe,Erster);
         Auswahl=auswahl;
-        if (!lang && !barett && mass.Kopfschnitt != null) _zipfel = new GugelKette(sk, KleiderZubehoer.Zipfelbahn(mass.Kopfschnitt));
+        if (!barett && mass.Kopfschnitt != null && KleiderZubehoer.Zipfelbahn(mass.Kopfschnitt) is { Length: > 0 } bahn) _zipfel = new GugelKette(sk, bahn);
         Teile=[new KleiderZubehoer(sk,satz,mass).Schuhe(),beine,KleiderNetz.Saum(sk,satz,mass,Ruhe,Erster,true),
             Saum];
         // Ohne eigenen Kopfschnitt bleibt der fünfte Platz leer.

@@ -3,7 +3,7 @@
 Aufruf (numpy genügt, kein Blender):
   python tools/modelle/g1_masse.py <arbeitsordner> [id ...]
 Schreibt <arbeitsordner>/<id>/lauf_<n>/bestand.json und masse.json, n ist die nächste freie Nummer.
-Ohne id: e_m1 e_w1 h_m1 h_w1 m_m1 m_w1. Maße in Millimetern im Binderaum (Ruhepose mit seitlichen Armen):
+Ohne id: alle acht Körper. Maße in Millimetern im Binderaum (Ruhepose mit seitlichen Armen):
 x zur linken Körperseite, y hoch, z nach vorn. „_l“ ist immer die Seite der Gelenke *_l (x > 0).
 """
 import hashlib
@@ -15,9 +15,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from g1_glb import Glb, FIGUREN, WURZEL, verschweissen, schnitt, ringe, huelle, umfang, strahlen, abstand, randringe  # noqa: E402
 
-IDS = ["e_m1", "e_w1", "h_m1", "h_w1", "m_m1", "m_w1"]
+IDS = ["e_m1", "e_w1", "h_m1", "h_w1", "m_m1", "m_w1", "z_m1", "z_w1"]
 # Höhen aus Koerperarten in Stadtansicht.Koerper.cs
-HOEHE = {"m_m1": 1804, "m_w1": 1663, "e_m1": 1980, "e_w1": 1881, "h_m1": 1100, "h_w1": 1046}
+HOEHE = {"m_m1": 1804, "m_w1": 1663, "e_m1": 1980, "e_w1": 1881, "h_m1": 1100, "h_w1": 1046, "z_m1": 1325, "z_w1": 1283}
 ARM = ("upperarm", "lowerarm", "hand", "index", "middle", "pinky", "ring", "thumb")
 BEIN = ("thigh", "calf", "foot", "ball")
 RICHTUNGEN = 48  # wie KleiderNetz.SaumUmfang

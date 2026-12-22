@@ -8,7 +8,8 @@ namespace Reichsgilde;
 /// <summary>
 /// Schreibt die echten Laufzeitnetze der Stadtkleidung samt Bindung und Gangposen auf die Platte, für Kontaktmessung und
 /// Bildvergleich (tools/modelle/g1_kontakt_laufzeit.py, g1_bilder_laufzeit.py). Kein Teil des Spiels, läuft nur auf Aufruf:
-/// <c>Godot --headless --path game --script res://scripts/Kleiderprobe.cs -- --kleiderprobe=ZIEL --arten=1,9 [--gang=0] [--phasen=24]</c>.
+/// <c>Godot --headless --path game --script res://scripts/Kleiderprobe.cs -- --kleiderprobe=ZIEL --arten=1,9 [--gang=0] [--phasen=24] [--koerper=ORDNER] [--masse=ORDNER]</c>.
+/// Die letzten beiden prüfen Körperdateien und Maßsätze, die nicht im Spiel liegen.
 /// Je Körper entsteht ZIEL/&lt;id&gt;_g&lt;gang&gt;.json (Verzeichnis) und .bin (Zahlen, 32 Bit). Vorhandene Dateien bleiben stehen.
 /// </summary>
 [GlobalClass]
@@ -40,7 +41,7 @@ public partial class Kleiderprobe : SceneTree
         if (ziel.Length == 0) throw new ArgumentException("--kleiderprobe=ZIEL fehlt");
         System.IO.Directory.CreateDirectory(ziel);
         int gang = int.Parse(Wert("gang", "0")), phasen = int.Parse(Wert("phasen", "24"));
-        foreach (int art in Wert("arten", "0,1").Split(',').Select(int.Parse)) Einer(ziel, art, gang, phasen);
+        foreach (int art in Wert("arten", "0,1").Split(',').Select(int.Parse)) Einer(ziel, art, gang, phasen, Wert("koerper", ""), Wert("masse", ""));
     }
 
     private void Netz(string name, Mesh mesh, Skin? skin, Skeleton3D sk)
@@ -69,10 +70,10 @@ public partial class Kleiderprobe : SceneTree
         Schreiben(name + "/skint", platz.Select(b => skin.GetBindPose(b)).ToArray());
     }
 
-    private void Einer(string ziel, int art, int gang, int phasen)
+    private void Einer(string ziel, int art, int gang, int phasen, string koerper, string masse)
     {
-        var p = Stadtansicht.KleidprobeBauen(Root, art, gang);
-        string id = System.IO.Path.GetFileNameWithoutExtension(p.Modell.SceneFilePath);
+        var p = Stadtansicht.KleidprobeBauen(Root, art, gang, koerper, masse);
+        string id = p.Mass.Koerper;
         string stamm = System.IO.Path.Combine(ziel, $"{id}_g{gang}");
         _felder.Clear();
         using (_bin = new FileStream(stamm + ".bin", FileMode.CreateNew))

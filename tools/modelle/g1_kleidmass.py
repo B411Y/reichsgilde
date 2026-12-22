@@ -1,6 +1,6 @@
 """G-1 Schritt 3b: Maßsatz der Laufzeitkleidung (game/daten/kleidmass_<id>.json) aus Körper und Menschenvorbild ableiten (nur numpy).
 
-Aufruf:  python g1_kleidmass.py KOERPER_ID ZIEL.json        (ZIEL.json neu, wird nie überschrieben)
+Aufruf:  python g1_kleidmass.py KOERPER_ID ZIEL.json        (ZIEL.json neu, wird nie überschrieben; G1_FIGUREN = anderer Körperordner)
 Vorbild ist m_w1 bzw. m_m1 aus game/daten. Weiten kommen aus den Hüllen des Körpers mit Wäsche, Höhen aus den Gelenken. Was sich nicht
 messen lässt (Bundhöhe, Saum, Stoffanteile), steht unten in SATZ. Dieses Skript bemisst nur; die Netze baut allein KleiderNetz.cs,
 geprüft wird an deren Ausgabe (g1_kontakt_laufzeit.py).
@@ -17,12 +17,21 @@ from g1_glb import schnitt, huelle, verschweissen, randringe  # noqa: E402
 
 WURZEL = Path(__file__).resolve().parents[2]
 RINGE = 18
-# Höhen in mm. luft: Kleid über der Hülle (Bund, Reihen darunter). weitung: Saum breiter als die Hüfte, tief: Tiefe des Saums ohne Schritt
+# Höhen in mm. luft: Kleid über der Hülle unterhalb des Bunds (quer, tief), weitung: Saum breiter als die Hüfte, huefte: Zugabe für das
+# Schwenken des Beckens, schaft: Höhe des Schuhs, klein: Maßstab der Nahtbreiten, achsel: Durchgänge und Umkreis der Achselglättung
 SATZ = {
-    "h_w1": dict(vorbild="m_w1", bund=610., saum=75., luft_bund=6., luft=18., weitung=20., arm=11., huefte=5., schaft=56., klein=.65, falten=.6, keil=3.,
-                 hemd_kuerzer=35., bund_bis=75., zugabe=7., manschette=27., hals=.86, bein_bis=17., riemen=.7),
-    "e_m1": dict(vorbild="m_m1", bund=1212., saum=592., luft_bund=8., luft=18.5, weitung=10., arm=4., huefte=2., schaft=112., klein=1., falten=1., keil=24.,
-                 hemd_kuerzer=62., bund_bis=145., zugabe=9., manschette=44., hals=.96, bein_bis=150., riemen=1.),
+    "h_w1": dict(vorbild="m_w1", bund=610., saum=75., luft_bund=6., luft=(7., 18.), weitung=42., arm=13., huefte=0., schaft=56., klein=.65, falten=.6, keil=3.,
+                 hemd_kuerzer=35., bund_bis=75., zugabe=7., manschette=27., hals=.85, leinen=.78, bein_bis=17., kopf="h_w1", riemen=.7, achsel=(4, 90.)),
+    "e_m1": dict(vorbild="m_m1", bund=1212., saum=505., schritt=1.16, luft_bund=8., luft=(10., 16.), weitung=0., arm=4., huefte=0., schaft=112., klein=1., falten=.8, keil=20.,
+                 hemd_kuerzer=70., bund_bis=145., zugabe=9., manschette=44., hals=.96, bein_bis=150., riemen=1., achsel=(6, 150.)),
+    "e_w1": dict(vorbild="m_w1", bund=1215., saum=140., luft_bund=8., luft=(5., 16.), weitung=44., arm=12., huefte=0., schaft=115., klein=1., falten=.9, keil=12.,
+                 hemd_kuerzer=90., bund_bis=145., zugabe=9., manschette=44., hals=.96, bein_bis=-30., riemen=1., achsel=(4, 140.)),
+    "h_m1": dict(vorbild="m_m1", bund=555., saum=232., luft_bund=6., luft=(9., 14.), weitung=22., arm=6., huefte=0., schaft=62., klein=.65, falten=.6, keil=6.,
+                 hemd_kuerzer=34., bund_bis=80., zugabe=7., manschette=28., hals=.86, halsform=1.2, bein_bis=75., riemen=.75, achsel=(4, 95.)),
+    "z_m1": dict(vorbild="m_m1", bund=672., saum=285., luft_bund=7., luft=(10., 16.), weitung=24., arm=6., huefte=0., schaft=76., klein=.75, falten=.7, keil=8.,
+                 hemd_kuerzer=40., bund_bis=95., zugabe=8., manschette=32., hals=1., halsform=1.2, bein_bis=90., riemen=.9, achsel=(4, 115.)),
+    "z_w1": dict(vorbild="m_w1", bund=725., saum=88., luft_bund=7., luft=(9., 18.), weitung=50., arm=12., huefte=0., schaft=68., klein=.75, falten=.7, keil=5.,
+                 hemd_kuerzer=45., bund_bis=90., zugabe=8., manschette=31., hals=.92, halsform=.9, bein_bis=20., riemen=.8, achsel=(4, 105.)),
 }
 
 
@@ -63,7 +72,7 @@ def main():
         t = j / RINGE
         y = max(bund + (saum - bund) * t, huefte_y)
         glied = np.clip((bund - y) / 40, 0, 1)
-        m, r = ellipse(rumpf(y), s["luft_bund"] * (1 - glied) + s["luft"] * glied + 12 * s["falten"] * t * (y > huefte_y))
+        m, r = ellipse(rumpf(y), s["luft_bund"] * (1 - glied) + np.array(s["luft"]) * glied + 12 * s["falten"] * t * (y > huefte_y))
         if not j:                       # unter dem Riemen liegt die Hülle über seine ganze Breite
             for dy in (-12, 12):
                 r = np.maximum(r, ellipse(rumpf(y + dy), s["luft_bund"])[1])
@@ -75,19 +84,22 @@ def main():
         ringe[:, a] = f_.accumulate(ringe[:, a])
         ringe[1:-1, a] = np.convolve(ringe[:, a], [.25, .5, .25], "valid")
     stufe = np.linspace(0, 1, RINGE + 1)
-    unten = np.clip((stufe - .4) / .6, 0, 1) * s["weitung"]
+    # Die Weitung beginnt oberhalb der Hüfte, damit die Bahn dort nicht knickt
+    ab = .7 * (bund - huefte_y) / (bund - saum)
+    unten = np.clip((stufe - ab) / (1 - ab), 0, 1) * s["weitung"]
     ringe[:, 1] += unten
     ringe[:, 2] += unten * .4           # vorn schiebt schon das Knie, dort weniger
     ringe[:, 3] -= unten
     mitte_z, tiefe_z = (ringe[:, 2] + ringe[:, 3]) / 2, (ringe[:, 2] - ringe[:, 3]) / 2
     m0 = np.array([ringe[0, 0], mitte_z[0]])
     quer, vor, tiefe = [m0[0]], [0.], [tiefe_z[0]]
-    schritt = alt["Schrittweite"]
+    schritt = s.get("schritt", alt["Schrittweite"])
     for g in (1, 2, 3):
         gm, halb = grund[g]
         quer.append(ringe[6 * g, 0] - (m0[0] + (gm[0] - m0[0]) * g / 3 * .6))
         vor.append(mitte_z[6 * g] - gm[2])
         tiefe.append(tiefe_z[6 * g] - halb * schritt)
+    tiefe[1:] = np.maximum.accumulate(tiefe[1:])            # vom Gesäß an gerade oder weiter
     radien = ringe[::6, 1]
     # Rest gegenüber der geraden Verbindung der vier Reihen
     rest = [x - np.interp(stufe, stufe[::6], x[::6]) for x in (ringe[:, 1], tiefe_z, mitte_z)]
@@ -129,18 +141,27 @@ def main():
     schuh[:, 2:] = lk[0] + (schuh[:, 2:] - lm[0]) * laengs
     luft = 4.5
     seite = np.zeros(len(schuh))
+    lagen = []
     for j in range(len(schuh) - 1):
         oben = schuh[max(0, j - 1), 0]
         unten = schuh[min(j + 1, len(schuh) - 2), 0]
         p = pk[(pk[:, 1] <= oben) & (pk[:, 1] >= unten)] if j else pk[(pk[:, 1] <= oben + 4) & (pk[:, 1] >= unten)]
+        lagen.append(p)
+        seite[j] = (p[:, 0].min() + p[:, 0].max()) / 2 if len(p) else 0
+    seite[-1] = seite[-2]
+    seite[1:-1] = np.convolve(seite, [.25, .5, .25], "valid")
+    for j, p in enumerate(lagen):
         if not len(p):
             continue
         y, x, h, vo = schuh[j]
-        seite[j] = (p[:, 0].min() + p[:, 0].max()) / 2
         p = p - [seite[j], 0, 0]
-        weit = np.ptp(p[:, 0]) / 2 * 1.13 + 1
+        if j < 2:                       # der Schaft liegt am Strumpf an, statt dem Verhältnis des Vorbilds zu folgen
+            x, h, vo = np.ptp(p[:, 0]) / 2 + luft, p[:, 2].min() - luft, p[:, 2].max() + luft
+        weit = np.ptp(p[:, 0]) / 2 * ((1.4, 1.4, 1.35, 1.2)[j] if j < 4 else 1.13) + 1   # über dem Ballen knapp, am Schaft frei
         x = min(max(x, np.ptp(p[:, 0]) / 2 + luft), weit)
         h, vo = min(h, p[:, 2].min() - luft - 1), max(vo, p[:, 2].max() + luft + 1)
+        if j in (1, 2):                 # die Fersenlinie läuft vom Schaft gleichmäßig zum Fersenbein aus
+            h = schuh[0, 2] + (lk[0] - 6 - schuh[0, 2]) * (0, .62, .9)[j]
         for _ in range(60):
             c = np.clip(2 * (p[:, 2] - h) / (vo - h) - 1, -1, 1)
             bedarf = (np.abs(p[:, 0]) + luft) / np.maximum(np.sqrt(1 - c * c) * (1 + .12 * c), 1e-3)
@@ -151,7 +172,7 @@ def main():
             # an Spitze und Ferse verlängern, sonst verbreitern
             if c[i] > .55 and vo < lk[1] + 24 * laengs:
                 vo += 1.
-            elif c[i] < -.55 and h > lk[0] - 13 * laengs:
+            elif c[i] < -.55 and h > lk[0] - 13 * laengs and j not in (1, 2):
                 h -= 1.
             elif x < weit:
                 x = min(bedarf[i], weit)
@@ -165,8 +186,6 @@ def main():
         schuh[j, 2] = min(schuh[j, 2], schuh[j - 1, 2])
         schuh[j, 3] = max(schuh[j, 3], schuh[j - 1, 3])
     schuh[-1] = schuh[-1, 0], 0, (schuh[-2, 2] + schuh[-2, 3]) / 2, (schuh[-2, 2] + schuh[-2, 3]) / 2
-    seite[-1] = seite[-2]
-    seite[1:-1] = np.convolve(seite, [.25, .5, .25], "valid")
     schuh = np.column_stack([schuh, seite])
 
     # ---- Oberteil, Ärmel, Beine
@@ -177,24 +196,28 @@ def main():
     vv, ff = verschweissen(k.v, k.f, stufe=.02)
     rand = vv[np.unique(np.concatenate([r for r in randringe(ff)]))]
     rand = rand[rand[:, 1] > hals_y - 60]
-    naht = np.hypot(rand[:, 0], (rand[:, 1] - hals_y) * .76).max()
+    hf = s.get("halsform", .76)
+    naht = np.hypot(rand[:, 0], (rand[:, 1] - hals_y) * hf).max()
+    # Der Leinenkragen muss rundum breiter sein als diese Naht, sonst stößt dort der farbige Stoff gezackt an den Hals
+    innen = max(alt["HalsInnen"] * 1000 * s["hals"], .75 * naht)
+    leinen = max(alt["KragenLeinen"] * 1000 * s.get("leinen", s["hals"]), naht + 8, innen + 26 * s["klein"])
     buend = o["hand_l"][0] + (alt["Buendchen"] * 1000 - mo["hand_l"][0])
     kn, kl = (o["calf_l"][1] + o["calf_r"][1]) / 2, s["klein"]
     schaft = s["schaft"] - (hub[0] if neig[0] > 0 else 0)
     r4 = lambda x: round(float(x) / 1000, 4)   # noqa: E731
     neu = dict(alt)
     neu.update(
-        Koerper=kid, Kopfschnitt=None,
+        Koerper=kid, Kopfschnitt=s.get("kopf"), Schrittweite=schritt,
         BundUeber=r4(bund - becken[1]), BundVor=r4(m0[1] - becken[2]), SaumHoehe=r4(saum), SaumBecken=r4(becken[1]),
         RockBreite=[r4(x) for x in radien], RockTiefe=[r4(x) for x in tiefe], RockVor=[r4(x) for x in vor], RockQuer=[r4(x) for x in quer],
         RingBreite=[r4(x) for x in rest[0]], RingTiefe=[r4(x) for x in rest[1]], RingVor=[r4(x) for x in rest[2]], Schwung=kl, Falten=s["falten"], Kniekeil=r4(s["keil"]),
         Hemdsaum=round(1 - s["hemd_kuerzer"] / (bund - saum), 3), Hemdweite=hemdweite, Rocklaenge=r4(bund - saum), Riemen=s["riemen"],
         RumpfAb=r4(bund - 15), RumpfVerdeckt=r4(bund - 15 - 40 * kl), BundAb=r4(18 * kl), Armwinkel=s["arm"], BundBis=r4(s["bund_bis"]), Zugabe=r4(s["zugabe"]),
-        HalsY=r4(hals_y), ZugabeAb=r4(naht + 1), HalsWeit=r4(naht + 1 + 42 * kl), **{n: round(alt[n] * s["hals"], 4) for n in ("HalsInnen", "KragenNaht", "KragenLeinen", "KragenBorte")},
+        AchselGlatt=s["achsel"][0], AchselUmkreis=r4(s["achsel"][1]), HalsY=r4(hals_y), ZugabeAb=r4(naht + 1), HalsWeit=r4(naht + 1 + 42 * kl), HalsForm=hf, HalsInnen=r4(innen), KragenNaht=r4(innen + 5 * kl), KragenLeinen=r4(leinen), KragenBorte=r4(leinen + 4 * kl),
         SchlitzAb=r4(hals_y - 132 * kl), MittelnahtAb=r4(bund + (alt["MittelnahtAb"] - alt["RumpfAb"]) * 1000 * kl),
         AermelAb=r4(buend - s["manschette"] - 1), Buendchen=r4(buend), Manschette=r4(s["manschette"]), AermelBorte=r4(s["manschette"] + 10 * kl),
-        BeinNetzAb=r4(schaft - 24 * kl - 9), BeinNetzBis=r4(kn + s["bein_bis"]), BeinAb=r4(schaft - 24 * kl), BeinBis=r4(kn + s["bein_bis"]),
-        Knie=r4(kn), Knieweite=r4(40 * kl), BeinNahtUnten=r4(schaft + 7 * kl), BeinNahtOben=r4(schaft + 18 * kl), Strumpfband=r4(kn - 24 * kl),
+        BeinNetzAb=r4(schaft - 17 * kl - 9), BeinNetzBis=r4(kn + s["bein_bis"]), BeinAb=r4(schaft - 17 * kl), BeinBis=r4(kn + s["bein_bis"]),
+        Knie=r4(kn), Knieweite=r4(40 * kl), BeinNahtUnten=r4(schaft + 7 * kl), BeinNahtOben=r4(schaft + 18 * kl), Strumpfband=r4(min(kn - 24 * kl, kn + s["bein_bis"] - 20 * kl)),
         Schuh=[[r4(x) for x in z] for z in schuh], SchuhBallenAb=r4(-35 * laengs), SchuhBallenBis=r4(61 * laengs),
         SchuhNeigung=round(neig[0], 2), SchuhHub=r4(hub[0]), SchuhMuster=[round(breit, 3), round(sohlenh, 3), round(laengs, 3)])
     ziel.open("x", encoding="utf8", newline="\n").write(schoen(neu))

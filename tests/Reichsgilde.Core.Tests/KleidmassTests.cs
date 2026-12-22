@@ -5,16 +5,18 @@ using Reichsgilde;
 /// <summary>Zuschnitt der Stadtkleidung je Körper (game/daten/kleidmass_*.json).</summary>
 static class KleidmassTests
 {
-    private static readonly string[] Koerper = ["m_m1", "m_w1", "e_m1", "h_w1"];
+    private static readonly string[] Koerper = ["m_m1", "m_w1", "e_m1", "e_w1", "h_m1", "h_w1", "z_m1", "z_w1"];
 
-    private static string Text(string koerper)
+    private static string Text(string koerper) => Datei($"kleidmass_{koerper}.json");
+
+    private static string Datei(string name)
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
         {
-            var datei = Path.Combine(d.FullName, "game", "daten", $"kleidmass_{koerper}.json");
+            var datei = Path.Combine(d.FullName, "game", "daten", name);
             if (File.Exists(datei)) return File.ReadAllText(datei);
         }
-        throw new FileNotFoundException($"kleidmass_{koerper}.json");
+        throw new FileNotFoundException(name);
     }
 
     private static void Wahr(bool ok, string was) { if (!ok) throw new Exception(was); }
@@ -52,13 +54,14 @@ static class KleidmassTests
                 // Ohne Zusatzform, sonst weicht das Netz vom abgenommenen Stand ab.
                 Wahr(x.RingBreite.Concat(x.RingTiefe).Concat(x.RingVor).Concat(x.RockQuer).All(v => v == 0), x.Koerper + ": Zusatzform muss null sein");
                 Reihe(x.Koerper + " Anteile", [x.Schwung, x.Falten, x.Riemen, x.SchuhNeigung, x.SchuhHub, x.Zugabe, x.ZugabeAb], 1, 1, 1, 0, 0, .009f, .067f);
+                Reihe(x.Koerper + " Hals und Achsel", [x.HalsForm, x.AchselGlatt, x.AchselUmkreis], .76f, 0, 0);
                 Reihe(x.Koerper + " Schuhmuster", x.SchuhMuster, 1, 1, 1);
                 Wahr(x.Schuh.Length == 9 && x.Schuh.All(r => r.Length == 4), x.Koerper + ": Schuh ohne Versatz");
             }
         }),
-        ("Kleidmaß: Bahnen fallen bei Elb und Halblingin vom Gesäß an gerade oder weiter", () =>
+        ("Kleidmaß: Bahnen der übrigen Völker fallen vom Gesäß an gerade oder weiter", () =>
         {
-            foreach (var id in new[] { "e_m1", "h_w1" })
+            foreach (var id in Koerper.Skip(2))
             {
                 var x = Kleidmass.Lesen(Text(id));
                 for (int i = 1; i < 4; i++)
@@ -85,7 +88,24 @@ static class KleidmassTests
             Abgelehnt("h_w1", b => b["RingVor"] = new JsonArray(0));
             Abgelehnt("e_m1", b => b["Schuh"]![0] = new JsonArray(.1, .2, .3));
         }),
-        ("Kleidmaß: Elben und Halblinge tragen im Spiel weiter ihre bisherige Kleidung", () =>
+        ("Kleidmaß: Haube und Gugel der Halblingin sind vollständig gebunden", () =>
+        {
+            Pruefe.Gleich("h_w1", Kleidmass.Lesen(Text("h_w1")).Kopfschnitt);
+            foreach (var (name, vorbild) in new[] { ("h_w1", "m_w1"), ("h_w1_gugel", "m_m1") })
+            {
+                using var neu = JsonDocument.Parse(Datei($"schnitt_{name}.json"));
+                using var alt = JsonDocument.Parse(Datei($"schnitt_{vorbild}.json"));
+                JsonElement n = neu.RootElement, a = alt.RootElement;
+                int punkte = n.GetProperty("Punkte").GetArrayLength(), knochen = n.GetProperty("Knochen").GetArrayLength();
+                foreach (var feld in new[] { "Normalen", "Muster", "Bindung", "Gewicht" })
+                    Pruefe.Gleich(punkte, n.GetProperty(feld).GetArrayLength());
+                Pruefe.Gleich(a.GetProperty("Dreiecke").GetArrayLength(), n.GetProperty("Dreiecke").GetArrayLength());
+                Pruefe.Gleich(a.GetProperty("Kette").GetArrayLength(), n.GetProperty("Kette").GetArrayLength());
+                Wahr(n.GetProperty("Bindung").EnumerateArray().All(b => b.GetArrayLength() == 4 && b.EnumerateArray().All(k => k.GetInt32() >= 0 && k.GetInt32() < knochen)), name + ": Bindung");
+                Wahr(n.GetProperty("Gewicht").EnumerateArray().All(g => Math.Abs(g.EnumerateArray().Sum(w => w.GetDouble()) - 1) < .001), name + ": Gewichte ergeben eins");
+            }
+        }),
+        ("Kleidmaß: Elben, Halblinge und Zwerge tragen im Spiel weiter ihre bisherige Kleidung", () =>
         {
             for (int art = 0; art < 10; art++) Pruefe.Gleich(art < 2, FigurenLod.Gewand(art) != null);
         }),

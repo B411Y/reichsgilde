@@ -19,11 +19,12 @@ sys.dont_write_bytecode = True
 D = Path(__file__).resolve().parent
 sys.path.insert(0, str(D))
 from g1_laufzeit import Probe  # noqa: E402
+from g1_glb import MASSE  # noqa: E402
 
 ARG = sys.argv[sys.argv.index("--") + 1:]
 P = Probe(ARG[0])
 WAHL = ARG[2].split(",") if len(ARG) > 2 else ["ruhelage", "gang", "feder"]
-MASS = json.loads((D.parents[1] / f"game/daten/kleidmass_{P.id}.json").read_text(encoding="utf8"))
+MASS = json.loads((MASSE / f"kleidmass_{P.id}.json").read_text(encoding="utf8"))
 STRAHLEN = [Vector(x).normalized() for x in ((.31, .17, .93), (-.71, .43, .55), (.23, -.61, -.75))]
 
 
@@ -124,6 +125,24 @@ for pose in posen:
     sohle = MASS["Schuh"][-2][0]
     p = proben(sc, scf)
     merken("schuh_haut", pose, messen(haut, p), p)
+    # Sichtbar wäre der Strumpf, der unterhalb des Schaftrands durch das Leder sticht (Rohr innen: je Seite Strahlen zur Fußachse)
+    sb = baum(sc, scf)
+    for z in (0, 1):
+        ring = sc.reshape(2, -1, 25, 3)[z, :, :-1]
+        eigen = np.unique(bef)
+        q = be[eigen[buv[eigen, 0] * (1 - 2 * z) > 0]]               # nur das eigene Bein
+        oben, unten_m = ring[0].mean(0), ring[1].mean(0)
+        achse = np.linalg.svd(ring[0] - oben)[2][2]                # Normale der Schaftebene, zur Wade hin
+        achse = achse * np.sign(achse @ (oben - unten_m))
+        q = q[(np.linalg.norm(q - oben, axis=1) < 90) & ((q - oben) @ achse < -3)]
+        d = np.full(len(q), 60.)
+        for i, x in enumerate(q):
+            ziel = oben + achse * min(0., (x - oben) @ achse)
+            r = Vector(ziel - x)
+            tr = sb.ray_cast(Vector(x) + r.normalized() * 1e-3, r.normalized(), r.length)
+            d[i] = -tr[3] if tr[0] is not None else 1.
+        if len(q):
+            merken("strumpf_im_schuh", pose, d, q)
     # Stoff gegen Stoff: Hemd muss innen am Kleid liegen, Bein innen am Hemd. Vorzeichen umgekehrt: positiv = innen
     # Sichtbar wäre nur, was vom gezeichneten Oberteil unterhalb der Riemenoberkante nach außen durch den Rock sticht
     riemen = bund[:, 1].min() - 3

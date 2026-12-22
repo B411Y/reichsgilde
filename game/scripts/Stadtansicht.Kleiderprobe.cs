@@ -9,10 +9,22 @@ public partial class Stadtansicht
         MeshInstance3D[] Koerper, AnimationPlayer Spieler, double Dauer, Achselsteuerung Achseln, KleiderTraeger Kleid, Kleidmass Mass);
 
     /// <summary>Baut denselben Träger wie <see cref="KoerperAnlegen"/>, auch für noch nicht freigegebene Körper.</summary>
-    internal static Kleidprobe KleidprobeBauen(Node eltern, int art, int gang)
+    /// <param name="koerper">Ordner mit anderen Körperdateien (GLB), leer für die des Spiels.</param>
+    /// <param name="masse">Ordner mit anderen Maßsätzen, leer für die des Spiels.</param>
+    internal static Kleidprobe KleidprobeBauen(Node eltern, int art, int gang, string koerper = "", string masse = "")
     {
         var daten = Koerperarten[art]!;
-        var modell = GD.Load<PackedScene>($"res://assets/modelle/figuren/koerper/{daten.Datei}.glb").Instantiate<Node3D>();
+        Node3D modell;
+        if (koerper.Length == 0) modell = GD.Load<PackedScene>($"res://assets/modelle/figuren/koerper/{daten.Datei}.glb").Instantiate<Node3D>();
+        else
+        {
+            var (leser, stand0) = (new GltfDocument(), new GltfState());
+            string datei = System.IO.Path.Combine(koerper, daten.Datei + ".glb");
+            if (leser.AppendFromFile(datei, stand0) != Error.Ok) throw new System.IO.IOException(datei);
+            modell = (Node3D)leser.GenerateScene(stand0);
+        }
+        var mass = masse.Length == 0 ? KleidmassFuer(daten.Datei)
+            : Kleidmass.Lesen(System.IO.File.ReadAllText(System.IO.Path.Combine(masse, $"kleidmass_{daten.Datei}.json")));
         var sk = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
         var spieler = modell.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().Single();
         var teile = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToArray();
@@ -29,7 +41,7 @@ public partial class Stadtansicht
         var dauer = spieler.GetAnimation(name).Length;
         var (haut, bindung) = (rumpf.Mesh, rumpf.Skin);
         var satz = new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0);
-        var kleid = new KleiderTraeger(modell, sk, rumpf, spieler, dauer, stand, satz, null, KleidmassFuer(daten.Datei));
-        return new(modell, sk, rumpf, haut, bindung, teile, spieler, dauer, achseln, kleid, KleidmassFuer(daten.Datei));
+        var kleid = new KleiderTraeger(modell, sk, rumpf, spieler, dauer, stand, satz, null, mass);
+        return new(modell, sk, rumpf, haut, bindung, teile, spieler, dauer, achseln, kleid, mass);
     }
 }

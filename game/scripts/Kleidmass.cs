@@ -47,7 +47,12 @@ public sealed record Kleidmass
     public required float Zugabe { get; init; }
     /// <summary>Halsabstand, ab dem der Stoff aufträgt. Liegt er hinter der Naht zum Kopfnetz, bleibt dort kein Spalt.</summary>
     public required float ZugabeAb { get; init; }
+    /// <summary>Glättung der Achselfalte in Durchgängen, 0 lässt das Körpernetz unverändert. Umkreis um das Schultergelenk.</summary>
+    public required int AchselGlatt { get; init; }
+    public required float AchselUmkreis { get; init; }
     public required float HalsY { get; init; }
+    /// <summary>Höhenanteil im Halsabstand. Größer heißt: der Ausschnitt reicht bei gleicher Breite weniger tief.</summary>
+    public required float HalsForm { get; init; }
     public required float HalsInnen { get; init; }
     public required float HalsWeit { get; init; }
     public required float KragenNaht { get; init; }
