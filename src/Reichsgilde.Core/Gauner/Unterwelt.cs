@@ -479,6 +479,16 @@ public sealed class Unterwelt
             : $"Ihr zahlt nicht. Nun kann {erpresser.Inhaber} klagen – und ihr habt seinen Brief als Beweis gegen ihn.");
     }
 
+    /// <summary>Ein Geheimnis ist öffentlich (bloßgestellt oder angezeigt): Erpresserbriefe, die damit drohen, sind hinfällig.</summary>
+    internal void GeheimnisOeffentlich(int geheimnis)
+    {
+        foreach (var f in _forderungen.Where(f => f.Geheimnis == geheimnis).ToList())
+        {
+            _forderungen.Remove(f);
+            Ereignis(null, $"Der Erpresserbrief von {f.Erpresser.Inhaber} an {f.Opfer.Inhaber} ist hinfällig – das Geheimnis kennt nun jeder.");
+        }
+    }
+
     /// <summary>Ein Haus scheidet aus (bankrott, erloschen): Erpresserbriefe von ihm und an es sind hinfällig.</summary>
     internal void Ausscheiden(Konto konto) => _forderungen.RemoveAll(f => f.Erpresser == konto || f.Opfer == konto);
 
