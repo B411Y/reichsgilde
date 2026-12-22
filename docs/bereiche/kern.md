@@ -108,6 +108,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Füllhäuser, 05.12.2026) Die Greybox fasst auch mit jedem vierten Füllhaus (36 Hausplätze) nicht jeHaus × Häuser und bleibt bei der alten Regel der Bürgerdichte; zurück käme sie erst ab etwa 40 Hausplätzen (z. B. keine Füllhäuser an Karrenstraßen: 48, dann aber fast keine Füllhäuser mehr). Entscheidung des Nutzers.
 - Kapazitätsprüfung, Startorte an den Fronten (11.12.2026): In Köln sind zwei der vier Häppchen (Fronten, Stellen) gröber als die übrigen der Prüfung (längstes sonst 4 ms): in den ersten vier bis sechs Läufen eines Prozesses je 105–235 ms, danach je 12–25 ms (Probe 12.12.2026, Release, je Lauf ein Gebäude versetzt; die „rund 110 ms“ vom 11.12. waren solche ersten Läufe). Sie laufen nur nach einer Änderung an Gebäuden, Wegen, Bauzonen oder Mauern. Der Test „Kapazität Köln unter 150 ms“ misst sie nicht (sie sind dort gemerkt). Stört es in der Kartenwerkstatt, `Stadtfronten` und `Bauwesen.Startfrontorte` in Schritten rechnen
 - (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten einstellen) und wird in derselben Minute gespeichert und geladen, zählt das Laden die Einwohner sofort neu, das Original erst im nächsten Tick. Ein weiterer Handel in dieser Minute kostet dann verschieden viel (Probe mit 10 Dolchen: Original 1.728, geladen 1.722 Gulden). Möglich: nach jedem Befehl neu zählen oder die Faktoren speichern. Empfehlung: nach dem Befehl zählen, sobald der Mehrspieler mitten in der Partie lädt
+- (Lohn beim Entlassen, 22.12.2026) Der anteilige Lohn zählt ab Jahresbeginn, nicht ab der Einstellung (wie Betriebsverkauf und Jahresabrechnung): Wer mittags einstellt und um 15 Uhr entlässt, zahlt auch den Morgen. Empfehlung: für Arbeiter ab `EingestelltUm` rechnen, dann überall gleich; Wächter bräuchten dafür ein neues Feld. Entscheidung des Nutzers.
+- (Lohn beim Entlassen, 22.12.2026) Wer selbst kündigt oder durch ein neues Statut, Verhaftung oder Bankrott geht, bekommt für das angefangene Jahr weiter keinen Lohn. Empfehlung: Kündigung wie Entlassen behandeln, den Rest so lassen. Entscheidung des Nutzers.
 
 ## Entscheidungen
 
@@ -201,3 +203,21 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Riesige Mengen | Ladeflächen, Laderäume und Lagerplatz rechnen in `long`, Arbeitsplätze ohne Summe. Abgelehnt wird vor der Preisrechnung; gültige Mengen ergeben dasselbe. | 22.12.2026 |
 | Reihenfolge | Bewerbungen, Karrenladung und Gedächtnis der KI stehen in Textordnung (ordinal) im Spielstand. Die Prüfsumme ändert sich dadurch gegenüber früheren Ständen. Verkauft ein Karren mehrere Waren, kann sich eine Geldsumme in der letzten Stelle ändern (auf 10 Stellen gleich, geprüft an zwei Partien). `Schiff._ladung` bleibt: Ein Schiff wird immer ganz entladen, bevor es neu lädt; eine Probe mit 11 Überfällen fand keine Abweichung. | 22.12.2026 |
 | Sollwerte | Die drei Prüfsummen in `AlterSpielstandSollwertTests` sind neu gerechnet, allein wegen der Reihenfolge: Mit den alten Reihenfolgen von Karrenladung und KI-Gedächtnis galten im selben Kern noch die alten Werte. Sortiert und auf 9 Nachkommastellen gerundet sind alter und neuer Stand in allen drei Jahren gleich. `HafenRuhtTests` hält unverändert. | 22.12.2026 |
+
+### Befunde der Wirtschaftsprüfung (PR #…)
+
+Tests: `WirtschaftsBefundeTests`. Keine Werte und keine Datenversion geändert.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Startkarren | Der Karren der Startausstattung (`Karren.Startkarren`, im Spielstand nur wenn wahr) bringt beim Verkauf keinen Erlös – sonst brachte Pachten, Verkaufen, Kündigen Geld aus dem Nichts. Abgeben geht weiter. Eine KI in Not gibt ihn nicht her; beim Tausch zählt er mit 0, sie tauscht ihn darum seltener. Ältere Spielstände kennen das Merkmal nicht, ihre Karren gelten als gekauft. | 22.12.2026 |
+| Lohn beim Entlassen | Nutzer: anteilig bis zu dieser Uhrzeit, wie beim Betriebsverkauf, auch Wächter und Hauswächter; sofort als Personalkosten gebucht. Die KI entlässt niemanden, für sie ändert sich dadurch nichts. | 22.12.2026 |
+| Lohnstufe | Betriebsverkauf und Entlassen rechnen wie die Jahresabrechnung mit der Lohnstufe im Mittel der Arbeitsminuten (`Betrieb.MittlererLohnFaktor`), nicht mit der des Augenblicks. | 22.12.2026 |
+| Lagen | `Lagenwesen.Ertragsfaktor` ist eine reine Abfrage; den Lagefaktor an den Marktständen setzt nur `MarktSetzen`. | 22.12.2026 |
+| Karren umschalten | Steht ein automatischer Karren beladen daheim, lädt er zuerst ab. Vorher überschrieb das Beladen die Ware. | 22.12.2026 |
+| Gewinn je Stück | Rechnet `PreisFaktor` und `RohstoffFaktor` des Betriebs ein (Vorarbeiter, Ladentheke) wie die Abrechnung; der Hinweis nennt beide Faktoren. | 22.12.2026 |
+| Standesgebühr | Der nächste Stand braucht neben dem Reinvermögen die Gebühr in bar. | 22.12.2026 |
+| Rücklage | `OffeneJahreskosten` rechnet die Vorratskammer ein wie die Zahlung. | 22.12.2026 |
+| Unfall | In der letzten Stunde des Jahres gilt der Ausfall bis zu diesem Jahreswechsel, nicht für das ganze nächste Jahr. | 22.12.2026 |
+| Barde | Ab 22 Uhr nicht mehr buchbar, außer im Gasthaus: Am Stammtisch wirkt er noch zum Jahreswechsel. | 22.12.2026 |
+| Erfahrung im Umland | Bei zwei Rohstoffen sammelt niemand Erfahrung, wenn jeder Rohstoff, an dem gearbeitet wird, stillsteht. | 22.12.2026 |
