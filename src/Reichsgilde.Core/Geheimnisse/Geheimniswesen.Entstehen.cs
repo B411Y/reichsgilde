@@ -163,7 +163,8 @@ public sealed partial class Geheimniswesen
             var gefunden = new List<Geheimnis>();
             var chance = e.Gerede + _w.Familien.Lebenswirkung(haus).Geruechte;
             if (chance <= 0) continue;
-            foreach (var g in _geheimnisse.Where(g => !g.Oeffentlich && !IstEigen(haus, g) && Wissen(haus, g) is null).ToList())
+            // Auch wer es nur aus der Beichte weiß, kann es so noch einmal hören – dann darf er es nutzen.
+            foreach (var g in _geheimnisse.Where(g => !g.Oeffentlich && !IstEigen(haus, g) && !KenntNutzbar(haus, g)).ToList())
                 if (_zufall.NextDouble() < chance * Schutz(g) && WissenGeben(haus, g, "Gerede"))
                     gefunden.Add(g);
             if (gefunden.Count > 0)
