@@ -970,7 +970,7 @@ public sealed partial class KiRivale
     /// die erste Messung verkaufte so die ausgebauten Hauptwerkstätten. Ein Jahr, das der Betrieb nicht ganz lief (gekauft, gebaut,
     /// alter Spielstand), zählt nicht und unterbricht die Folge nicht; ein Jahr ohne Verlust setzt sie zurück.
     /// Ebenso ein Jahr, in dem der Betrieb mindestens ein Viertel der Stunden ganz ohne Personal stand (meist fehlte das Geld für Löhne):
-    /// Er konnte nichts verdienen, und die Löhne zum Jahresende zahlt er für alle, die zuletzt da sind – das sagt nichts über den Betrieb.
+    /// Er konnte nichts verdienen, der Unterhalt lief aber das ganze Jahr – das sagt nichts über den Betrieb.
     /// </summary>
     /// <param name="stundenImJahr">So viele Stunden hat die KI in diesem Jahr überlegt (bei einem ganzen Jahr <see cref="Spielzeit.StundenProTag"/>).</param>
     private void VerlusteZaehlen(int stundenImJahr)
@@ -999,7 +999,7 @@ public sealed partial class KiRivale
     /// <summary>Was erst zum Jahresabschluss fällig wird (dieselbe Rechnung wie die Rücklage des Verwalters, <see cref="Stadtwirtschaft.OffeneJahreskosten"/>).</summary>
     private double OffeneJahreskosten => _w.OffeneJahreskosten(Konto);
 
-    /// <summary>Was dieser Betrieb erst zum Jahresabschluss zahlt: Löhne, Wächter und Unterhalt bzw. Pacht für das ganze Jahr.</summary>
+    /// <summary>Was dieser Betrieb erst zum Jahresabschluss zahlt: Löhne und Wächter ab der Einstellung, Unterhalt bzw. Pacht für das ganze Jahr.</summary>
     private double OffeneKosten(Betrieb b) => _w.OffeneKosten(b);
 
     /// <summary>Was der Betrieb im Rest des Jahres noch einbringt: sein bisheriger Ertrag (Umsatz minus Zutaten, Steuer, Transport und Schaden) hochgerechnet.</summary>

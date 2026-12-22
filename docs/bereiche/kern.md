@@ -108,8 +108,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Füllhäuser, 05.12.2026) Die Greybox fasst auch mit jedem vierten Füllhaus (36 Hausplätze) nicht jeHaus × Häuser und bleibt bei der alten Regel der Bürgerdichte; zurück käme sie erst ab etwa 40 Hausplätzen (z. B. keine Füllhäuser an Karrenstraßen: 48, dann aber fast keine Füllhäuser mehr). Entscheidung des Nutzers.
 - Kapazitätsprüfung, Startorte an den Fronten (11.12.2026): In Köln sind zwei der vier Häppchen (Fronten, Stellen) gröber als die übrigen der Prüfung (längstes sonst 4 ms): in den ersten vier bis sechs Läufen eines Prozesses je 105–235 ms, danach je 12–25 ms (Probe 12.12.2026, Release, je Lauf ein Gebäude versetzt; die „rund 110 ms“ vom 11.12. waren solche ersten Läufe). Sie laufen nur nach einer Änderung an Gebäuden, Wegen, Bauzonen oder Mauern. Der Test „Kapazität Köln unter 150 ms“ misst sie nicht (sie sind dort gemerkt). Stört es in der Kartenwerkstatt, `Stadtfronten` und `Bauwesen.Startfrontorte` in Schritten rechnen
 - (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten einstellen) und wird in derselben Minute gespeichert und geladen, zählt das Laden die Einwohner sofort neu, das Original erst im nächsten Tick. Ein weiterer Handel in dieser Minute kostet dann verschieden viel (Probe mit 10 Dolchen: Original 1.728, geladen 1.722 Gulden). Möglich: nach jedem Befehl neu zählen oder die Faktoren speichern. Empfehlung: nach dem Befehl zählen, sobald der Mehrspieler mitten in der Partie lädt
-- (Lohn beim Entlassen, 22.12.2026) Der anteilige Lohn zählt ab Jahresbeginn, nicht ab der Einstellung (wie Betriebsverkauf und Jahresabrechnung): Wer mittags einstellt und um 15 Uhr entlässt, zahlt auch den Morgen. Empfehlung: für Arbeiter ab `EingestelltUm` rechnen, dann überall gleich; Wächter bräuchten dafür ein neues Feld. Entscheidung des Nutzers.
-- (Lohn beim Entlassen, 22.12.2026) Wer selbst kündigt oder durch ein neues Statut, Verhaftung oder Bankrott geht, bekommt für das angefangene Jahr weiter keinen Lohn. Empfehlung: Kündigung wie Entlassen behandeln, den Rest so lassen. Entscheidung des Nutzers.
+- (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Empfehlung: das ganze Jahr zahlen wie beim Lohn. Entscheidung des Nutzers.
+- (Lohn ab der Einstellung, 22.12.2026, an spiel-ki) Die KI legt beim Einstellen weiter einen vollen Jahreslohn zurück (`KiRivale.PersonalBesetzen`, ebenso bei Wächtern), obwohl sie abends nur noch den Rest des Jahres zahlt. Das ist vorsichtig, nicht falsch. Empfehlung: so lassen, eine Änderung nur mit Messung.
 
 ## Entscheidungen
 
@@ -210,8 +210,8 @@ Tests: `WirtschaftsBefundeTests`. Keine Werte und keine Datenversion geändert.
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Startkarren | Der Karren der Startausstattung (`Karren.Startkarren`, im Spielstand nur wenn wahr) bringt beim Verkauf keinen Erlös – sonst brachte Pachten, Verkaufen, Kündigen Geld aus dem Nichts. Abgeben geht weiter. Eine KI in Not gibt ihn nicht her; beim Tausch zählt er mit 0, sie tauscht ihn darum seltener. Ältere Spielstände kennen das Merkmal nicht, ihre Karren gelten als gekauft. | 22.12.2026 |
-| Lohn beim Entlassen | Nutzer: anteilig bis zu dieser Uhrzeit, wie beim Betriebsverkauf, auch Wächter und Hauswächter; sofort als Personalkosten gebucht. Die KI entlässt niemanden, für sie ändert sich dadurch nichts. | 22.12.2026 |
+| Startkarren | Der Karren der Startausstattung (`Karren.Startkarren`, im Spielstand nur wenn wahr) bringt beim Verkauf keinen Erlös – sonst brachte Pachten, Verkaufen, Kündigen Geld aus dem Nichts. Abgeben geht weiter. Eine KI in Not gibt ihn nicht her; beim Tausch zählt er mit 0, sie tauscht ihn darum seltener. Ältere Spielstände kennen das Merkmal nicht, ihre Karren gelten als gekauft. Vom Nutzer bestätigt: Karren aus alten Spielständen bringen weiter den halben Preis. | 22.12.2026 |
+| Lohn beim Entlassen | Nutzer: anteilig bis zu dieser Uhrzeit, wie beim Betriebsverkauf, auch Wächter und Hauswächter; sofort als Personalkosten gebucht. Die KI entlässt niemanden, für sie ändert sich dadurch nichts. Seit wann der Lohn zählt: siehe „Lohn ab der Einstellung“. | 22.12.2026 |
 | Lohnstufe | Betriebsverkauf und Entlassen rechnen wie die Jahresabrechnung mit der Lohnstufe im Mittel der Arbeitsminuten (`Betrieb.MittlererLohnFaktor`), nicht mit der des Augenblicks. | 22.12.2026 |
 | Lagen | `Lagenwesen.Ertragsfaktor` ist eine reine Abfrage; den Lagefaktor an den Marktständen setzt nur `MarktSetzen`. | 22.12.2026 |
 | Karren umschalten | Steht ein automatischer Karren beladen daheim, lädt er zuerst ab. Vorher überschrieb das Beladen die Ware. | 22.12.2026 |
@@ -221,3 +221,16 @@ Tests: `WirtschaftsBefundeTests`. Keine Werte und keine Datenversion geändert.
 | Unfall | In der letzten Stunde des Jahres gilt der Ausfall bis zu diesem Jahreswechsel, nicht für das ganze nächste Jahr. | 22.12.2026 |
 | Barde | Ab 22 Uhr nicht mehr buchbar, außer im Gasthaus: Am Stammtisch wirkt er noch zum Jahreswechsel. | 22.12.2026 |
 | Erfahrung im Umland | Bei zwei Rohstoffen sammelt niemand Erfahrung, wenn jeder Rohstoff, an dem gearbeitet wird, stillsteht. | 22.12.2026 |
+
+### Lohn ab der Einstellung (PR #…)
+
+Tests: `LohnAbEinstellungTests`. Keine Werte und keine Datenversion geändert.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Beginn | Nutzer: Der Lohn zählt erst ab der Einstellung, beim Entlassen, beim Betriebsverkauf und am Jahresende, für Arbeiter aller Stufen, Wächter und Hauswächter. Wer länger da ist, bekommt das ganze Jahr. Handgeld und Brief bleiben Einmalkosten, eine Beförderung ändert den Beginn nicht. | 22.12.2026 |
+| Kündigung | Nutzer: Wer selbst kündigt, bekommt den Lohn anteilig wie beim Entlassen, die Meldung nennt den Betrag. Neues Statut, Verhaftung und Bankrott zahlen weiter nichts für das angefangene Jahr. | 22.12.2026 |
+| Spielstand | Neue Felder `LohnAb`, `WaechterLohnAb`, `HauswaechterLohnAb`, nur im Jahr der Einstellung geschrieben. Fehlen sie (alte Spielstände), zählt das Jahr ab seinem Beginn. `EingestelltUm` steht schon in alten Ständen und taugt darum nicht als Lohnbeginn; es bleibt die Dienstzeit. | 22.12.2026 |
+| Jahreswechsel | Die letzte Stunde wird abgerechnet, wenn die Uhr schon auf dem neuen Jahr steht. Bis zur Lohnzahlung zählt das alte Jahr: Wer dann kündigt, bekommt es ganz, wer dann anfängt, kostet erst im neuen Jahr. | 22.12.2026 |
+| Rücklage | `OffeneJahreskosten` und `OffeneKosten` rechnen die Löhne ab der Einstellung, für den Verwalter und die Hochrechnung der KI. Lohnkosten im Jahr, Lohn je Arbeiter und Gewinn je Stück bleiben Jahresbeträge. | 22.12.2026 |
+| Sollwerte | `AlterSpielstandSollwertTests` (drei Jahre) und `HafenRuhtTests` (drittes Jahr) sind neu gerechnet, allein wegen des Lohnbeginns: Löscht man ihn im selben Kern nach jeder Minute, gelten überall die alten Werte. | 22.12.2026 |
