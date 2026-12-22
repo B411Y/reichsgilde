@@ -416,6 +416,10 @@ public sealed record KassenbuchStand
 {
     public int Jahr { get; init; }
     public Dictionary<Politik.Kassenposten, double> Posten { get; init; } = new();
+
+    /// <summary>Der Steuersatz dieses Jahres, nur wenn er vom geltenden abweicht (fehlt sonst und in alten Spielständen: der geltende).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? SteuersatzProzent { get; init; }
 }
 
 /// <summary>Anträge zu Steuer, Bau und Fest (siehe <see cref="Reichsgilde.Core.Politik.Ratsantraege"/>).</summary>
