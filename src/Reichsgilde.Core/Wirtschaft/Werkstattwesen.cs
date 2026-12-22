@@ -147,7 +147,8 @@ public sealed class Werkstattwesen
         foreach (var a in b.Arbeiter.ToList())
         {
             if (a.FaelltAus(jetzt) || _zufall.NextDouble() >= gefahr) continue;
-            a.AusfallBis = (jetzt / Spielzeit.MinutenProTag + 1) * Spielzeit.MinutenProTag; // bis zum Jahreswechsel
+            // Bis zum Jahreswechsel. Gewürfelt wird für die Stunde, die gerade endete: Um 23 Uhr steht die Uhr schon auf dem neuen Jahr.
+            a.AusfallBis = ((jetzt - 1) / Spielzeit.MinutenProTag + 1) * Spielzeit.MinutenProTag;
             b.UnfallLauneBis = jetzt + u.LauneMinuten;
             _w.Melden($"Unfall in {b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} hat sich verletzt und fällt für den Rest des Tages aus. " +
                       "Der Lohn läuft weiter.");
