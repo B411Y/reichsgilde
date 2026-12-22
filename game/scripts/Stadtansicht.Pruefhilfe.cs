@@ -152,6 +152,11 @@ public partial class Stadtansicht
                 && float.TryParse(blick[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bx)
                 && float.TryParse(blick[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bz))
                 mitte = new Vector3(bx, 0, bz);
+            if (Wasserarten.Startoption("versehrungsbild") == "reihe" && VersehrungsProbe is not null && p.Volk == Volk.Mensch && !p.Frau && p.Clip is "Gehen" or "Stehen")
+            {
+                VersehrungReiheBauen(mitte, p.Clip); // Prüfhilfe: gesund, Bruch, lahm, Klappe nebeneinander (Stadtansicht.Versehrung.cs)
+                return;
+            }
             var knoten = new Node3D { Name = "Pruefhilfe_Figur", Position = AufFuss(mitte) };
             _passantenEbene.AddChild(knoten);
             var rezept = FigurenBaukasten.Statist("Pruefhilfe:draussen", p.Volk, p.Frau, p.Clip == "Hueten" ? "Hirte" : "Gast",

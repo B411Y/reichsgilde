@@ -20,7 +20,7 @@ public sealed record Versehrungsanbau(Koerperseite? Verband, Koerperseite? Klapp
 public static class Versehrungsdarstellung
 {
     /// <summary>Die Werte von <c>--versehrungsbild</c>.</summary>
-    public static readonly string[] Bildproben = { "vorher", "bruch", "geheilt", "lahm", "klappe" };
+    public static readonly string[] Bildproben = { "vorher", "bruch", "geheilt", "lahm", "klappe", "reihe" };
 
     /// <summary>
     /// Das gestellte Bild der Entwickler-Bildprobe: „vorher“ und „geheilt“ (beim Medicus) leer, „bruch“ mit Verband, „lahm“ hinkend,
@@ -38,6 +38,15 @@ public static class Versehrungsdarstellung
             _ => new Versehrungsbild(false, false, false, false, false, s, s, s, null),
         };
     }
+
+    /// <summary>
+    /// <c>--versehrungsbild=reihe</c> (Prüfhilfe): die Zustände nebeneinander – gesund, Bruch (Verband), lahm (Hinken), Klappe –, alle auf der Seite
+    /// <paramref name="seite"/>. „geheilt“ sieht aus wie gesund und bekommt keine eigene Figur.
+    /// </summary>
+    public static (string Name, Versehrungsbild Bild)[] Reihe(string? seite) => new[]
+    {
+        ("gesund", Bildprobe("vorher", seite)!), ("bruch", Bildprobe("bruch", seite)!), ("lahm", Bildprobe("lahm", seite)!), ("klappe", Bildprobe("klappe", seite)!),
+    };
 
     /// <summary>Das Bild einer Person: die Bildprobe, wenn gesetzt, sonst das des Kerns (beim Öffnen bzw. Jahreswechsel neu gelesen).</summary>
     public static Versehrungsbild Lesen(Familienbuch buch, Person p, Versehrungsbild? probe = null) => probe ?? buch.Versehrungsbild(p);

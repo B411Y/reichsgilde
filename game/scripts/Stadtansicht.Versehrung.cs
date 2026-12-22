@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Godot;
+using Reichsgilde.Core;
 using Reichsgilde.Core.Dynastie;
 
 namespace Reichsgilde;
@@ -45,16 +46,94 @@ public partial class Stadtansicht
     /// Die Prüffigur der Bildprobe als Stadtfigur (Stadtkörper mit Gewand und Fernstufe) auf der Messstrecke der Messfiguren: geht 8 m hin und her
     /// bzw. steht. Falsch, wenn dort kein freier Platz ist.
     /// </summary>
-    private bool VersehrungsProbefigur(Node3D knoten, FigurRezept r, Vector3 mitte, string clip)
+    private bool VersehrungsProbefigur(Node3D knoten, FigurRezept r, Vector3 mitte, string clip, Versehrungsbild? bild = null, (Vector3 Anfang, float Strecke)? vorgabe = null)
     {
-        if (!ProbeAktiv || ProbeMessPlatz(mitte, Vector3.Right, clip == "Gehen" ? 8f : 0f) is not { } platz) return false;
+        if (!ProbeAktiv || (vorgabe ?? ProbeMessPlatz(mitte, Vector3.Right, clip == "Gehen" ? 8f : 0f)) is not { } platz) return false;
         _probeErbgut[(r.Volk, r.Nummer)] = r.Erbgut;
         if (ProbefigurEinsetzen(knoten, AussehenAusRezept(r), r.Nummer, r.Rolle) is not { } figur) return false;
-        VersehrungAnlegen(figur, VersehrungsProbe);
+        VersehrungAnlegen(figur, bild ?? VersehrungsProbe);
         var tempo = PassantenGang.Profil(figur.ProbeArt, figur.Gang).Tempo * GangMass(figur); // auch lahm: gleiches Tempo, gleiche Ankunft
         _probeMessfiguren.Add(new ProbeMessfigur(knoten, figur, platz.Anfang, Vector3.Right, Math.Max(platz.Strecke, 0.01f), tempo, clip));
         GD.Print(FormattableString.Invariant($"[versehrung] Prüffigur auf der Messstrecke ab ({platz.Anfang.X:0.0}, {platz.Anfang.Z:0.0}), {platz.Strecke:0.0} m, Boden {FussHoehe(platz.Anfang.X, platz.Anfang.Z):0.00} m, {tempo:0.000} m/s"));
         return true;
+    }
+
+    // ── Prüfhilfe --versehrungsbild=reihe ────────────────────────────────────────────────────────────────────────────────────────────────
+    private const float ReiheAbstand = 1.8f, ReiheVorlauf = 3f;
+    private double _reiheSekunden = 4;
+    private (Vector3 Ort, Vector3 Ziel)[]? _reiheAnsichten;
+    private double _reiheStart;
+    private int _reiheAnsicht = -1;
+
+    /// <summary>
+    /// Vier Menschenmänner mit Stadtkörper nebeneinander (Gehende: Reihe quer zur Gehrichtung, Abstand 1,8 m, jeder auf seiner 6-m-Strecke in +x, Phasen verschoben; Stehende: Reihe in x, Blick nach +z):
+    /// gesund, Bruch (Verband), lahm, Klappe – alle auf der Seite <c>--versehrungsseite</c> (Standard links; die Seitenansicht blickt von −z, sieht also
+    /// beim Gehen in +x die linke Seite). Der Platz kommt aus <see cref="ProbeFleckSuchen"/> (frei von Wasser, Gebäuden, Ständen, Brunnen; die Sichtlinien zu
+    /// den vier Kamerastandorten frei). Mit der freien Kamera (<c>--freiekamera=1 --freiekamera-start=0,0,0:0,0,1</c>, der Wert wird überschrieben)
+    /// wechselt die Ansicht nach <see cref="ReiheVorlauf"/> s alle je 4 s (Stehende 3 s): 1 vorn, 2 Seite, 3 hinten, 4 Spielhöhe schräg von vorn; Stehende dazu 5 Kopf mit Klappe, 6 Kopf von links, 7 Bein mit Verband.
+    /// </summary>
+    private void VersehrungReiheBauen(Vector3 wunsch, string clip)
+    {
+        var gehen = clip == "Gehen";
+        var strecke = gehen ? 6f : 0f;
+        // Gehende: Reihe quer (z), Gang nach +x. Stehende: Reihe in x, sie blicken nach +z (links der Figur ist dann +x).
+        var breite = gehen ? 6f : 3 * ReiheAbstand;
+        var tiefe = gehen ? 3 * ReiheAbstand : 1f;
+        var sicht = gehen
+            ? new[] { new Vector3(-7, 0, 0), new Vector3(0, 0, -7), new Vector3(7, 0, 0), new Vector3(-9, 0, 5) }
+            : new[] { new Vector3(0, 0, 7), new Vector3(0, 0, -7), new Vector3(6, 0, 6), new Vector3(-5, 0, 9) };
+        if (ProbeFleckSuchen(wunsch, breite, tiefe, 30f, sicht) is not { } c)
+        {
+            GD.Print("[versehrung] Reihe: kein freier Fleck im Umkreis von 30 m");
+            return;
+        }
+        Vector3 Stelle(int k) => gehen ? c + new Vector3(-strecke / 2, 0, (k - 1.5f) * ReiheAbstand) : c + new Vector3((k - 1.5f) * ReiheAbstand, 0, 0);
+        var reihe = Versehrungsdarstellung.Reihe(Wasserarten.Startoption("versehrungsseite"));
+        for (var k = 0; k < reihe.Length; k++)
+        {
+            var anfang = Stelle(k);
+            var knoten = new Node3D { Name = "Pruefhilfe_Reihe_" + reihe[k].Name, Position = AufFuss(anfang) };
+            _passantenEbene!.AddChild(knoten);
+            var rezept = FigurenBaukasten.Statist("Pruefhilfe:reihe" + k, Volk.Mensch, false, "Gast", Kopfbedeckung.Keine);
+            if (!VersehrungsProbefigur(knoten, rezept, anfang, clip, reihe[k].Bild, (anfang, strecke))) { knoten.QueueFree(); GD.Print($"[versehrung] Reihe: {reihe[k].Name} nicht gebaut"); }
+            else GD.Print(FormattableString.Invariant($"[versehrung] Reihe {k + 1}/4 {reihe[k].Name} ab ({anfang.X:0.0}, {anfang.Z:0.0}){(gehen ? " nach +x, " + strecke.ToString("0.0") + " m" : " stehend, blickt nach +z")}"));
+        }
+        var b = FussHoehe(c.X, c.Z);
+        var ziel = new Vector3(c.X, b + 0.9f, c.Z);
+        var ansichten = new List<(Vector3 Ort, Vector3 Ziel)>();
+        if (gehen)
+        {
+            ansichten.Add((new Vector3(c.X - 7, b + 1.3f, c.Z), ziel));      // vorn (die Figuren kommen auf die Kamera zu und gehen weg)
+            ansichten.Add((new Vector3(c.X, b + 1.3f, c.Z - 7), ziel));      // Seite: von −z, beim Gang nach +x die linke Seite
+            ansichten.Add((new Vector3(c.X + 7, b + 1.3f, c.Z), ziel));      // hinten
+            ansichten.Add((new Vector3(c.X - 9, b + 8f, c.Z + 5), new Vector3(c.X, b + 0.5f, c.Z))); // Spielhöhe
+        }
+        else
+        {
+            var (kx, bx) = (Stelle(3).X, Stelle(1).X);
+            ansichten.Add((new Vector3(c.X, b + 1.3f, c.Z + 7), ziel));      // vorn
+            ansichten.Add((new Vector3(c.X, b + 1.3f, c.Z - 7), ziel));      // hinten
+            ansichten.Add((new Vector3(c.X + 6, b + 1.3f, c.Z + 6), ziel));  // schräg von vorn links
+            ansichten.Add((new Vector3(c.X - 5, b + 8f, c.Z + 9), new Vector3(c.X, b + 0.5f, c.Z))); // Spielhöhe
+            ansichten.Add((new Vector3(kx + 0.55f, b + 1.62f, c.Z + 1.2f), new Vector3(kx, b + 1.62f, c.Z))); // Kopf mit Klappe, schräg von vorn links
+            ansichten.Add((new Vector3(kx + 1.1f, b + 1.62f, c.Z), new Vector3(kx, b + 1.62f, c.Z)));          // Kopf von links: Riemen, Haar, Kopfbedeckung
+            ansichten.Add((new Vector3(bx + 0.9f, b + 0.5f, c.Z + 1.3f), new Vector3(bx, b + 0.4f, c.Z)));     // linkes Bein mit Verband
+        }
+        _reiheAnsichten = ansichten.ToArray();
+        _reiheSekunden = gehen ? 4.0 : 3.0;
+        _reiheStart = _probeMessZeit;
+        GD.Print(FormattableString.Invariant($"[versehrung] Reihe: Mitte ({c.X:0.0}, {c.Z:0.0}), Boden {b:0.00} m, Ansichten vorn, Seite, hinten, Spielhöhe je {_reiheSekunden:0} s ab {ReiheVorlauf:0} s"));
+    }
+
+    /// <summary>Jedes Bild: schaltet die freie Kamera nach der Zeit durch die vier Ansichten der Reihe (nur wenn die Reihe steht und die freie Kamera läuft).</summary>
+    private void VersehrungReiheKamera()
+    {
+        if (_reiheAnsichten is not { } ansichten || _freieKamera is not { } kamera) return;
+        var k = (int)Math.Clamp(Math.Floor((_probeMessZeit - _reiheStart - ReiheVorlauf) / _reiheSekunden), 0, ansichten.Length - 1);
+        if (k == _reiheAnsicht) return;
+        _reiheAnsicht = k;
+        kamera.Blicken(ansichten[k].Ort, ansichten[k].Ziel);
+        GD.Print($"[versehrung] Reihe: Ansicht {k + 1} von {ansichten.Length} bei {_probeMessZeit - _reiheStart:0.0} s");
     }
 
     /// <summary>

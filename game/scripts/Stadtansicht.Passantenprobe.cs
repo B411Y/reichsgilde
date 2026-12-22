@@ -253,6 +253,20 @@ public partial class Stadtansicht
     /// <summary><c>--probeklip=&lt;Clip&gt;</c>: alle Messfiguren mit diesem Clip (z. B. Buecken, Kauern, Betteln), zum Ansehen einzelner Bewegungen.</summary>
     private static readonly string? ProbeKlipOption = Wasserarten.Startoption("probeklip");
 
+    /// <summary>
+    /// Prüfhilfe Wäscheprobe: <c>--probekopf=reihe</c> (nur mit <c>--passantenprobe=&lt;n&gt; --passantenvoelker=reihe</c>) – je vier Zeilen ein Block:
+    /// Zeile 0 und 1 (Mann, Frau) ohne Kopfbedeckung, Zeile 2 und 3 (Mann, Frau) mit Barett; <c>keine</c> / <c>barett</c> erzwingt es für alle Zeilen.
+    /// </summary>
+    private static readonly string? ProbeKopfOption = Wasserarten.Startoption("probekopf");
+
+    private static Kopfbedeckung? ProbeKopf(int zeile) => ProbeKopfOption switch
+    {
+        "reihe" => zeile / 2 % 2 == 0 ? Kopfbedeckung.Keine : Kopfbedeckung.Barett,
+        "keine" => Kopfbedeckung.Keine,
+        "barett" => Kopfbedeckung.Barett,
+        _ => null,
+    };
+
     /// <summary>Zeichnet die Probe gerade gebacken (VAT) statt mit Skelett? Gilt für alle Probefiguren zugleich.</summary>
     private static bool _probeVat;
     private bool _probeFern, _probeVatVersucht;
@@ -425,6 +439,8 @@ public partial class Stadtansicht
             if (FigurenBaukasten.StadtKopfPasst(art, aussehen.Kopf, daten.Varianten[variante])
                 && !aussehen.Schuerze && aussehen.Last == Last.Keine && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
                 figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, schnitt);
+            if (Wasserarten.Startoption("waeschezaehlung") == "1") // Prüfhilfe: eine Zeile je Außenfigur, zum Zählen im Log (nur Zählung, ändert nichts)
+                GD.Print($"[waesche] art={art} kopf={aussehen.Kopf} variante={daten.Varianten[variante]} stadtkoerper={(figur.KoerperBauen != null ? "ja" : "nein")}");
             if (art is 2 or 3 && !figur.ProbeRuecklast)
             {
                 figur.Gehclip = _gangbau.Einrichten(sk, spieler, art, figur.Gang); // dasselbe Skelett wie oben
@@ -1463,6 +1479,7 @@ public partial class Stadtansicht
             && float.TryParse(blick[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bx)
             && float.TryParse(blick[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bz))
             mitte = new Vector3(bx, 0, bz);
+        if (ProbeKopfOption is not null && ProbeFleckSuchen(mitte, 8f, 10f, 30f) is { } fleck) mitte = fleck; // Wäscheprobe: ein freier Fleck, nicht Brunnen und Stände
         var seite = ProbeVoelkerMischen == "reihe" ? 4 : (int)Math.Ceiling(Math.Sqrt(ProbeMessfigurenZahl)); // „reihe“: vier Spalten (Mensch, Zwerg, Elb, Halbling)
         for (var i = 0; i < ProbeMessfigurenZahl; i++)
         {
@@ -1484,17 +1501,75 @@ public partial class Stadtansicht
             if (ProbeVoelkerMischen == "reihe") volk = (spalte % 4) switch { 1 => Volk.Zwerg, 2 => Volk.Elb, 3 => Volk.Halbling, _ => Volk.Mensch };
             if (ProbeVoelkerMischen == "reihe") aussehen = aussehen with { Frau = zeile % 2 == 1 }; // gerade Reihen Männer, ungerade Frauen
             else if (ProbeVoelkerMischen == "1") volk = (i % 8) switch { 0 or 1 => Volk.Zwerg, 2 or 3 => Volk.Elb, 4 or 5 => Volk.Halbling, _ => Volk.Mensch };
-            aussehen = aussehen with { Volk = volk, Frau = (volk is Volk.Mensch or Volk.Zwerg or Volk.Elb or Volk.Halbling) && aussehen.Frau || ProbeVoelkerMischen == "reihe" && zeile % 2 == 1, Haut = HautVon(volk), Kopf = i % 3 == 0 && ProbeVoelkerMischen != "reihe" ? Kopfbedeckung.Kapuze : aussehen.Kopf };
+            aussehen = aussehen with { Volk = volk, Frau = (volk is Volk.Mensch or Volk.Zwerg or Volk.Elb or Volk.Halbling) && aussehen.Frau || ProbeVoelkerMischen == "reihe" && zeile % 2 == 1, Haut = HautVon(volk), Kopf = ProbeKopf(zeile) ?? (i % 3 == 0 && ProbeVoelkerMischen != "reihe" ? Kopfbedeckung.Kapuze : aussehen.Kopf) };
             if (ProbefigurEinsetzen(knoten, aussehen, nummer, i % 13 == 0 && ProbeVoelkerMischen != "reihe" ? "Bettler" : null) is not { } figur) { knoten.QueueFree(); continue; }
             if (!_passantenSchatten) FigurSchatten(figur, false);
             var tempo = art == "Tragen" ? 0.9f : art == "Gehen" && !figur.ProbeRuecklast
                 ? PassantenGang.Profil(figur.ProbeArt, figur.Gang).Tempo * GangMass(figur) : 1.3f;
             _probeMessfiguren.Add(new ProbeMessfigur(knoten, figur, anfang, richtung, Math.Max(strecke, 0.01f), tempo, art));
         }
+        if (ProbeKopfOption == "reihe" && ProbeVoelkerMischen == "reihe") WaescheAnsichten(mitte);
         GD.Print($"[passantenprobe] {_probeMessfiguren.Count} Messfiguren um ({mitte.X:0}, {mitte.Z:0}) gesetzt, {_probeMessAusgelassen} ohne freien Platz ausgelassen");
     }
 
+    /// <summary>
+    /// Wäscheprobe (<c>--probekopf=reihe</c>, mit der freien Kamera <c>--freiekamera=1 --freiekamera-start=0,0,0:0,0,1</c>): vier Ansichten des Rasters
+    /// (Mitte des Rasters = Punkt + (0,8; −1,2), Figuren blicken nach +z): 1 nah und hoch (Zoom 25 = kleinster), 2 Zoom 28 (Rand der Stadtkörper-Stufe: die
+    /// mittleren Spalten noch Stadtkörper, die äußeren schon Fern), 3 Zoom 31 (alle Fern), 4 niedrig von vorn (nur die vorderste Zeile). Der Zoom der freien
+    /// Kamera ist 2 · Abstand · tan(Fov/2) (<see cref="SpielkameraFolgt"/>); Wechsel Fern ab Zoom + ½ Achsabstand ≥ 29 (FigurenLod.GewandFern).
+    /// </summary>
+    private void WaescheAnsichten(Vector3 mitte)
+    {
+        var fov = _freieKamera?.Fov ?? 75f;
+        var proZoom = 1f / (2f * Mathf.Tan(Mathf.DegToRad(fov) / 2f));
+        var c = new Vector3(mitte.X + 0.8f, 0, mitte.Z - 1.2f);
+        var b = FussHoehe(c.X, c.Z);
+        var ziel = new Vector3(c.X, b + 0.8f, c.Z);
+        (Vector3, Vector3) Hoch(float zoom, float nick) { var d = zoom * proZoom; return (ziel + new Vector3(0, d * Mathf.Sin(Mathf.DegToRad(nick)), d * Mathf.Cos(Mathf.DegToRad(nick))), ziel); }
+        _reiheAnsichten = new[] { Hoch(25, 40), Hoch(28, 40), Hoch(31, 40), (new Vector3(c.X, b + 1.1f, c.Z + 8.5f), new Vector3(c.X, b + 0.9f, c.Z + 1.2f)) };
+        _reiheSekunden = 4;
+        _reiheStart = _probeMessZeit;
+        GD.Print(FormattableString.Invariant($"[waescheprobe] Raster um ({c.X:0.0}, {c.Z:0.0}), Boden {b:0.00} m; Spalten Mensch, Zwerg, Elb, Halbling; Zeilen: Mann ohne, Frau ohne, Mann Barett, Frau Barett; Ansichten Zoom 25, 28, 31, niedrig von vorn je 4 s ab 3 s"));
+    }
+
     private int _probeMessAusgelassen;
+
+    /// <summary>Ein Punkt ohne Wasser (außer Brücke), Gebäude und – auf dem Markt – Stände, Brunnen, Bänke, Kreuz (dieselbe Abfrage wie <see cref="ProbeMessPlatz"/>).</summary>
+    private bool ProbeFrei(Vector3 p)
+    {
+        if (GewaesserForm is { IstLeer: false } wasser && wasser.IstWasser(p.X, p.Z) && DeckHoehe(p.X, p.Z) is null) return false;
+        var platz = PlatzBei(p);
+        if (platz?.Flaeche is { } f && f.Frei(p.X, p.Z) < 0.6f) return false;
+        return PunktFrei(p, platz);
+    }
+
+    /// <summary>
+    /// Sucht rechnerisch (Raster 1 m, nach Abstand vom Wunschpunkt <paramref name="wunsch"/> bis <paramref name="radius"/>) die Mitte eines Rechtecks
+    /// (<paramref name="breite"/> in x, <paramref name="tiefe"/> in z, dazu 1 m Rand), in dem jeder Rasterpunkt frei ist; zusätzlich müssen die Sichtlinien
+    /// <paramref name="sicht"/> (Vektoren von der Mitte weg, z. B. zu den Kamerastandorten) frei sein. Null, wenn nichts frei ist.
+    /// </summary>
+    private Vector3? ProbeFleckSuchen(Vector3 wunsch, float breite, float tiefe, float radius, params Vector3[] sicht)
+    {
+        var cand = new List<(float D, int X, int Z)>();
+        for (var dx = -(int)radius; dx <= (int)radius; dx++)
+            for (var dz = -(int)radius; dz <= (int)radius; dz++) cand.Add((dx * dx + dz * dz, dx, dz));
+        cand.Sort((a, b) => a.D != b.D ? a.D.CompareTo(b.D) : a.X != b.X ? a.X.CompareTo(b.X) : a.Z.CompareTo(b.Z)); // fester Wert, keine Zufallsfolge
+        foreach (var (d, dx, dz) in cand)
+        {
+            if (d > radius * radius) break;
+            var m = new Vector3(Mathf.Round(wunsch.X) + dx, 0, Mathf.Round(wunsch.Z) + dz);
+            bool Ok(Vector3 q) => ProbeFrei(q);
+            var gut = true;
+            for (var x = -breite / 2 - 1; x <= breite / 2 + 1.01f && gut; x += 1f)
+                for (var z = -tiefe / 2 - 1; z <= tiefe / 2 + 1.01f && gut; z += 1f)
+                    gut = Ok(m + new Vector3(x, 0, z));
+            foreach (var s in sicht)
+                for (var t = 0f; t <= 1.001f && gut; t += 1f / Mathf.Max(1, (int)s.Length()))
+                    gut = Ok(m + s * t);
+            if (gut) return m;
+        }
+        return null;
+    }
 
     /// <summary>
     /// Freier Platz für eine Messfigur: Anfang und (bei Gehenden) die ganze Strecke frei von Wasser ohne Brücke, Gebäuden und – auf dem Markt –
@@ -1503,13 +1578,7 @@ public partial class Stadtansicht
     /// </summary>
     private (Vector3 Anfang, float Strecke)? ProbeMessPlatz(Vector3 anfang, Vector3 richtung, float strecke)
     {
-        bool Frei(Vector3 p)
-        {
-            if (GewaesserForm is { IstLeer: false } wasser && wasser.IstWasser(p.X, p.Z) && DeckHoehe(p.X, p.Z) is null) return false;
-            var platz = PlatzBei(p);
-            if (platz?.Flaeche is { } f && f.Frei(p.X, p.Z) < 0.6f) return false;
-            return PunktFrei(p, platz);
-        }
+        bool Frei(Vector3 p) => ProbeFrei(p);
         bool StreckeFrei(Vector3 a, float s)
         {
             for (var d = 0f; d <= s + 1e-3f; d += 1f) if (!Frei(a + richtung * d)) return false;
@@ -1533,6 +1602,7 @@ public partial class Stadtansicht
         _probeUhr.Restart();
         if (ProbeMessfigurenZahl > 0 && !_probeMessfigurenGebaut && _passantenEbene is not null) ProbeMessfigurenBauen();
         FigurProbeDraussenAktualisieren(delta); // Prüfhilfe --figurprobe ohne Innenraum (Stadtansicht.Pruefhilfe.cs)
+        VersehrungReiheKamera(); // Prüfhilfe: Kameraablauf der Reihen (Versehrungen, Wäscheprobe; Stadtansicht.Versehrung.cs)
         _probeMessZeit += sekunden;
         if (_probeMessSchatten != _passantenSchatten)
         {
