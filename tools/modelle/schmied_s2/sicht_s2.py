@@ -8,7 +8,7 @@ s1,s2,boden,schild,aus,teil=sys.argv[sys.argv.index('--')+1:]
 aus=Path(aus);aus.mkdir()
 NAH={'Nahdetails','Ausbau_Raum_Werk','Ausbau_Raum_Lager','Decke_Werk','Decke_Lager','Tuer_Werk_Lager','Tuer_Lager_Werk','Esse','Glutbett','Rauchfang'}
 
-def szene_neu(glb,modus,gekauft=False,boden_an=True):
+def szene_neu(glb,modus,gekauft=False,boden_an=True,an=()):
  bpy.ops.wm.read_factory_settings(use_empty=True)
  bpy.context.preferences.filepaths.save_version=0
  s=bpy.context.scene
@@ -40,6 +40,7 @@ def szene_neu(glb,modus,gekauft=False,boden_an=True):
    if k in ('FernDach','Wappen','Fahne'):aus_=True
    if k.startswith('Einrichtung_') and not gekauft:aus_=True
    if k=='Holztuer' and gekauft:aus_=True
+  if k in an:aus_=False
   if o.type=='MESH':o.hide_render=aus_
  return s,modell
 
@@ -82,6 +83,12 @@ def figuren(s,modell):
    bpy.ops.mesh.primitive_cylinder_add(radius=.18,depth=1.5,location=(p.x,p.y,p.z+.75));bpy.context.object.data.materials.append(m)
    bpy.ops.mesh.primitive_uv_sphere_add(radius=.13,location=(p.x,p.y,p.z+1.62));bpy.context.object.data.materials.append(m)
    bpy.ops.mesh.primitive_cube_add(size=.08,location=(p.x+v.x*.18,p.y+v.y*.18,p.z+1.62));bpy.context.object.data.materials.append(m)
+ # Werkstücke als kleine orange Klötze (42 x 22 x 8 cm wie Platz 1 und 2), um die Reichweite zu zeigen.
+ w=bpy.data.materials.new('Werkstueck');w.use_nodes=True
+ next(n for n in w.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Base Color'].default_value=(.9,.35,.05,1)
+ for o in modell:
+  if o.name.startswith('Werkstueck_'):
+   bpy.ops.mesh.primitive_cube_add(size=1,location=o.matrix_world.translation);bpy.context.object.scale=(.42,.22,.08);bpy.context.object.data.materials.append(w)
 
 def zoom50(s,az,px):
  """Orthografische Spielkamera, 40° Neigung. Bildausschnitt 640 px = 29,6 m, also 21,6 px/m wie 1920 px bei Kameragröße 50 (16:9)."""
@@ -151,3 +158,43 @@ elif teil=='schnitt':
  foto(s,'Schnitt_Treppe_Hauptzug')
  cam=kamera(s,(1.6,-30,3.0),(1.6,0,3.0),ortho=12.0,b=1600,h=1000);cam.data.clip_start=28.5
  foto(s,'Schnitt_Fluegel_Westanschluss')
+elif teil=='zustaende':
+ # Gerüst und Leerstand einzeln (Außenansicht), je mit der gleichen Kamera wie ohne.
+ for k,ansichten in (('Geruest',[('Quergiebel',(9.5,-12.5,3.2),(5.0,-4.6,2.6),40),('Strassenschraege',(16,-19,8.5),(0.5,-1.5,3.4),30)]),
+                     ('Leerstand',[('Vorn',(0,-40,5.2),(0,0,5.2),None),('Strassenschraege',(16,-19,8.5),(0.5,-1.5,3.4),30),('Ost',(40,0,5.2),(0,0,5.2),None)])):
+  s,_=szene_neu(s2,'nah',an=(k,));sonne(s)
+  for name,von,nach,lens in ansichten:
+   if lens:kamera(s,von,nach,lens=lens)
+   else:kamera(s,von,nach,ortho=19.5)
+   foto(s,k+'_'+name)
+elif teil=='kauf':
+ # Jede gekaufte Einrichtung einzeln: vorher (Grundausstattung) und nachher, gleiche Kamera.
+ ziele=[('Einrichtung_Werkzeug1',(-.5,-2.4,1.9),(-.55,-4.6,1.55)),('Einrichtung_Werkzeug2',(-.4,-2.6,2.0),(-.7,-4.2,1.05)),
+        ('Einrichtung_Blasebalg',(-.3,-.9,1.9),(-.7,1.5,.9)),('Einrichtung_Loeschfass',(.4,-1.1,1.9),(.75,1.4,.6)),
+        ('Einrichtung_Schuerzen',(-.2,-.6,1.9),(1.93,.8,1.5)),('Einrichtung_Eisentuer',(-4.0,-1.3,1.8),(-5.06,1.95,1.2)),
+        ('Einrichtung_Regale',(-.6,-1.6,5.2),(-.65,1.7,4.2))]
+ for vorher in (True,False):
+  s,modell=szene_neu(s2,'innen',False,False)
+  sonne(s,kraft=2.2);s.world.node_tree.nodes.get('Background').inputs[1].default_value=.5
+  for p in [(-4.5,-2.0,2.9),(-1.5,-2.0,2.9),(1.0,-1.0,2.9),(4.6,-2.6,2.3),(4.6,.4,2.3),(-2.5,-1.0,5.6),(.5,-1.0,5.6)]:punkt(s,p,260)
+  punkt(s,(-2.95,1.05,1.6),120,(1,.45,.15))
+  s.render.resolution_percentage=60
+  for k,von,nach in ziele:
+   for o in modell:
+    n=o.name.split('.')[0]
+    if o.type=='MESH' and n.startswith('Einrichtung_'):o.hide_render=vorher or n!=k
+    if o.type=='MESH' and n=='Holztuer':o.hide_render=not vorher and k=='Einrichtung_Eisentuer'
+   kamera(s,von,nach,lens=22);foto(s,k[12:]+('_vorher' if vorher else '_gekauft'))
+elif teil=='detail':
+ s,modell=szene_neu(s2,'nah');sonne(s)
+ for name,von,nach,lens in [('Knagge_nah',(5.2,-7.4,3.2),(2.3,-3.9,3.75),35),('Giebelfenster_nah',(5.6,-7.6,3.6),(4.8,-4.6,3.6),45),
+                            ('Gaubendach_nah',(1.6,-8.6,8.6),(.45,-4.0,8.5),45),('Ostfenster_Ecke',(10.4,-6.2,1.9),(7.35,-3.4,1.6),35),
+                            ('Nebentorstufen_rechts',(7.4,-7.4,1.0),(6.0,-5.0,.2),35)]:
+  kamera(s,von,nach,lens=lens);foto(s,name)
+ s,modell=szene_neu(s2,'innen',True,False);sonne(s,kraft=2.2)
+ s.world.node_tree.nodes.get('Background').inputs[1].default_value=.5
+ figuren(s,modell)
+ for p in [(4.6,-2.6,2.3),(4.6,.4,2.3),(6.4,-1.0,2.3),(1.0,-1.0,2.9)]:punkt(s,p,260)
+ kamera(s,(4.6,.9,1.8),(5.0,-4.4,1.0),lens=22);foto(s,'Tor_innen')
+ kamera(s,(3.9,-1.2,2.4),(5.4,-2.9,.5),lens=24);foto(s,'Schleifplatz_Ablage')
+ kamera(s,(4.6,.6,1.9),(4.8,-4.6,3.3),lens=22);foto(s,'Giebelfenster_innen')

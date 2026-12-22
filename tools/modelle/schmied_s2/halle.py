@@ -86,7 +86,9 @@ def wand(x,y,d,L,oben,oe,sturz=None,H=None,rand=None,schwelle=True):
       for k in (-.43,-.21,.06,.29):blatt(g,'Messing',U+E*w*k,e*.09,z,.036,.022,.036,0)
      blatt(g,'Eisen',U+E*w*.33,e*.069,1.12,.15,.04,.235,0)
      blatt(g,'Messing',U+E*w*.33,e*.116,1.12,.055,.079,.13,0)
-   for j in range(3):feld('Sockel','Sand',u,-.28-j*.275,-.056-.10*j,B+.42+.12*j,.34,.112)
+   # Nebentor: alle drei Stufen gleich lang, die Enden liegen in einer Ebene (sonst dunkler Keil aus
+   # versetzten Stufenenden und Schlagschatten am rechten Ende).
+   for j in range(3):feld('Sockel','Sand',u,-.28-j*.275,-.056-.10*j,B+.66 if art=='Neben' else B+.42+.12*j,.34,.112)
    continue
   feld(g,'Fenster',u,0,A+h/2,B-.14,.024,h-.14)
   feld(g,'Honig',u,0,A+h/2,.061,.14,h-.1)
@@ -139,14 +141,24 @@ def wand(x,y,d,L,oben,oe,sturz=None,H=None,rand=None,schwelle=True):
     n=6 if sturz and j==breite/2 else max(1,round((j-i)/.85))
     for k in range(n):feld('Sockel','Sand',i+(k+.5)*(j-i)/n,-.10,z,(j-i)/n-.006,tiefe,hoehe)
 
-def ecke(x,y,e,v,H,n):
+def ecke(x,y,e,v,H,n,innen=None):
  """Eckpfeiler (Kern) mit verzahnten langen und kurzen Quadern, 12 mm Vorsprung und 7 mm Fugen wie Stufe 1.
- x,y: Kernmitte, die Quaderstirn liegt 0,187 m davon entfernt."""
- q('Ecke','Sand',x,y,(H-.16)/2,.329,.329,H+.16)
+ x,y: Kernmitte, die Quaderstirn liegt 0,187 m davon entfernt. innen=(x,y) der Innenflucht beider Wände:
+ die Quader werden dort abgeschnitten (sonst stehen sie im Flügel zahnförmig 4 cm in den Raum)."""
+ def k_(g,m,x_,y_,z_,b_,t_,h_):
+  s=quader(x_,y_,z_,b_,t_,h_)
+  if innen:
+   # innen=(xw,yw): Innenflucht der Wände. Kern bleibt; die Quaderzähne vor den Wänden werden 3 mm vor der
+   # Wand- bzw. Kernfläche abgeschnitten (genau in der Ebene gäbe deckungsgleiche Flächen, schwarz).
+   xw,yw=innen;xk,yk=x-e*.1645,y-v*.1645
+   for bx,by in ((xw-e*.003,yk-v*.003),(xk-e*.003,yw-v*.003)):
+    s=schnitt(s,quader(bx-e*5,by-v*5,H/2,10,10,H+2))
+  teil(g,m,s)
+ k_('Ecke','Sand',x,y,(H-.16)/2,.329,.329,H+.16)
  schritt=(H+.1355)/(n-.5)
  for k in range(n):
   B,T=(.54,.352) if k%2==0 else (.352,.64)
-  q('Ecke','Sand',x+e*(.187-B/2),y+v*(.187-T/2),-.132+k*schritt,B,T,schritt-.007)
+  k_('Ecke','Sand',x+e*(.187-B/2),y+v*(.187-T/2),-.132+k*schritt,B,T,schritt-.007)
 
 def halle(sturz):
  # Schmaler Kern hinter den Fugen. Beide Außenseiten sind bündig.
@@ -205,8 +217,9 @@ def fluegel():
  q('Grund','Sand',(4.69+x1+.04)/2,(y0+.04+y1+.04)/2,-.165,x1+.04-4.69,y1-y0,.33)
  q('Belag','Pflaster',(x0+x1-W)/2,(y0+y1)/2,.007,x1-W-x0,y1-y0-2*W,.014,0)
  # Zwei Eckpfeiler an der freien Ostseite.
- ecke(x1-.175,y0+.175,1,-1,H,9)
- ecke(x1-.175,y1-.175,1,1,H,9)
+ # Innen bleibt der Kern als glatte Lisene wie bisher stehen, die Quader stehen nicht mehr zahnförmig vor.
+ ecke(x1-.175,y0+.175,1,-1,H,9,(x1-W,y0+W))
+ ecke(x1-.175,y1-.175,1,1,H,9,(x1-W,y1-W))
  xa,xb=x0,x1-.34
  xc=(xa+xb)/2
  wand(xc,y0+W/2,0,xb-xa,False,[(M.NEBENTOR[0]-xc,'Neben')],H=H,rand=0,schwelle=False)
@@ -221,10 +234,14 @@ def fluegel():
  gx,gb,gh,gz=M.GIEBELFENSTER
  for yy,vorn in ((y0+W/2,True),(y1-W/2,False)):
   P=poly(umriss,-W/2,W/2)+rot(90,0,0)+pos(0,yy,0)
-  # Aussparungen für die drei Pfetten, die bis in die Stirn durchlaufen.
-  for px,pz,pb,ph in M.PFETTEN:P=schnitt(P,quader(px,yy,pz,pb,.9,ph))
+  # Aussparungen für Fuß- und Firstpfette, die bis in die Stirn durchlaufen. Die Wandpfette an der Halle
+  # endet in der Giebelmauer (sonst steht ihr Kopf als abgerissener Klotz unter dem Ortgang).
+  for i,(px,pz,pb,ph) in enumerate(M.PFETTEN):
+   if i!=1:P=schnitt(P,quader(px,yy,pz,pb,.9,ph))
   if vorn:
-   P=schnitt(P,quader(gx,yy,gz,gb,.9,gh))
+   # Öffnung einschließlich Gewände wie in wand(); die Gewändesteine füllen den Rahmen,
+   # keine deckungsgleichen Flächen mit der Giebelmauer (gaben schwarze Leisten).
+   P=schnitt(P,quader(gx,yy,gz,gb+.18,.9,gh+.18))
   teil('Giebel','Stein',P)
   if vorn:
    fenster.append([gx,yy,gz,0,gb,gh,.3])
@@ -232,9 +249,10 @@ def fluegel():
     q('Fenster','Honig',gx+e*(gb/2-.035),yy,gz,.07,.221,gh)
     q('Fenster','Honig',gx,yy,gz+e*(gh/2-.036),gb-.14,.22,.072)
     q('Gewand','Sand',gx,yy,gz+e*(gh/2+.045),gb+.18,W,.09)
-    q('Gewand','Sand',gx+e*(gb/2+.045),yy+.04,gz,.09,.22,gh)
+    q('Gewand','Sand',gx+e*(gb/2+.045),yy,gz,.09,W,gh)
    q('Fenster','Fenster',gx,yy,gz,gb-.14,.024,gh-.14)
    for k2 in (-1,0,1):q('Fenster','Eisen',gx+k2*.12,yy-.121,gz,.025,.025,gh-.05,0)
  # Pfetten: Fußpfette auf der Ostmauer, Wandpfette an der Halle, Firstpfette.
  for i,(px,pz,pb,ph) in enumerate(M.PFETTEN):
-  q('Dachwerk','Eiche',px,(y0+y1)/2,pz,pb,y1-y0+(2*M.UEBER_G-.02 if i==2 else 0),ph)
+  # Wandpfette (i=1) 2 cm in beide Giebelmauern eingebunden, nicht bis zur Außenflucht.
+  q('Dachwerk','Eiche',px,(y0+y1)/2,pz,pb,y1-y0+(2*M.UEBER_G-.02 if i==2 else -2*W+.04 if i==1 else 0),ph)

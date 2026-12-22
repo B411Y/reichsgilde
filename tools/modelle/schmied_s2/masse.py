@@ -30,11 +30,12 @@ UEBERGANG=(.14,1.84,2.48)   # y-Mitte, Breite, Höhe
 # Nebentor im Straßengiebel. Linke Hälfte geschlossen, rechte offen nach innen auf das Rad.
 NEBENTOR=(7.55,2.00,2.20)   # x-Mitte, Breite, Höhe
 GIEBELFENSTER=(FIRST_X,.56,.56,3.30)  # x, Breite, Höhe, Mitte z
-OSTFENSTER_Y=-2.23           # aus der Hallenostwand versetzt (Licht_4)
+OSTFENSTER_Y=-1.80           # aus der Hallenostwand versetzt (Licht_4); 12 cm Abstand zu den langen Eckquadern der Südostecke
 # Schleifplatz (Platz 3)
-RAD=(8.00,-1.70)             # Radmitte, Spiel X 5,45 / Z 3,15
+RAD=(8.00,-1.20)             # Radmitte, Spiel X 5,45 / Z 2,65; 1,35 m freier Torweg zwischen Nebentor und Tretbrett
 RAD_D=.76
 ARBEITER3=(RAD[0]-.60,RAD[1])  # Blick +x
+ABLAGE3=(RAD[0]-.50,RAD[1]+.50)  # Ablage links vom Arbeiter, 0,51 m Reichweite (S1 ca. 0,5 m)
 # Vorhaltung Stufe 3, nur bemaßt, nichts gebaut
 S3_FLAECHE=(6.60,9.40,.85,2.70)   # Spiel X 4,05..6,85 / Z -1,25..0,60
 S3_BEDIEN_Y=-.35                   # Bedienraum bis Spiel Z 1,80
@@ -60,7 +61,7 @@ def daten():
     d['spiel']={
         'Fluegel':[spiel(FX0,FY1),spiel(FX1,FY0)],
         'First_Fluegel_oben':spiel(FIRST_X,0,FIRST_Z+.30),
-        'Rad':spiel(*RAD,.72),'Arbeiter_3':spiel(*ARBEITER3),
+        'Rad':spiel(*RAD,.72),'Arbeiter_3':spiel(*ARBEITER3),'Ablage_3':spiel(*ABLAGE3,.44),
         'S3_Flaeche':[spiel(S3_FLAECHE[0],S3_FLAECHE[3]),spiel(S3_FLAECHE[1],S3_FLAECHE[2])],
         'S3_Abzug':spiel(*S3_ABZUG),
         'Uebergang':spiel(4.65,UEBERGANG[0]),'Nebentor':spiel(NEBENTOR[0],FY0)}

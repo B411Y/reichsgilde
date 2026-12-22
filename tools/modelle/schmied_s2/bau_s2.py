@@ -11,7 +11,7 @@ import bauteile as b
 from bauteile import q
 from halle import halle,fluegel
 from feuer import esse
-from dach import dach,fluegeldach
+from dach import dach,fluegeldach,gaube_pfannen
 from hof import hof
 from fassade import fassade
 from innen import innen
@@ -20,7 +20,7 @@ SCULTA=hier.parents[4]/'Werkzeuge/sculta/v0.4.7/bin/sculta.exe'
 
 def bauen(aus):
  aus=Path(aus).resolve();aus.mkdir()
- halle('flach');esse();fluegel();dach();fluegeldach();hof();fassade();innen()
+ halle('flach');esse();fluegel();dach();fluegeldach();hof();fassade();innen();gaube_pfannen()
  b.st='Kulisse'
  q('Grund','Stein',0,0,-.395,220,220,.18)
  q('Gasse','Pflaster',0,-8.25,-.339,200,5.70,.082)

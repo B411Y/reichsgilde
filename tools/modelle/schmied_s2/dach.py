@@ -88,6 +88,22 @@ def gaube():
  loch=quader(GX,(GY0+GY1)/2,7.5,GB,GY1-GY0,3)
  for P in platten:teil(g,'Ton',schnitt(P,schnitt(haupt,loch)))
 
+def gaube_pfannen():
+ """Pfannenreihen auf dem Gaubendach (nur nah), wie die Reihen des Hauptdachs: je Seite 4 Reihen, die untere
+ Kante jeder Reihe 5 cm über der Platte. Gleicher Schnitt wie die Platten (Hauptdachhaut, Öffnung).
+ Wird nach der Einrichtung gebaut, damit die Teilenummern (Holzmaserung) der übrigen Teile gleich bleiben."""
+ b.st='Raum_Lager';g='Gaube'
+ dz=GB/2+.15;oben=ZE+dz;n=4;w=dz/n
+ haupt=quader(0,0,0,12,12,12)+rot(45,0,0)+pos(GX,-2+6/sqrt(2),10.075-2-6/sqrt(2))
+ loch=quader(GX,(GY0+GY1)/2,7.5,GB,GY1-GY0,3)
+ for s in (-1,1):
+  for j in range(n):
+   a,t=j*w,(j+1)*w
+   # Oberseite der Platte bei z = oben - a; Reihe 1 cm eingebunden, Unterkante 0 bis 5 cm darüber.
+   kontur=[(GX+s*a,oben-a-.01),(GX+s*t,oben-t-.01),(GX+s*t,oben-t+.05),(GX+s*a,oben-a+.0)]
+   if s<0:kontur=kontur[::-1]
+   teil(g,'Ton',schnitt(poly(kontur,.2,-GY0+.20)+rot(90,0,0),schnitt(haupt,loch)),0)
+
 def fluegeldach():
  """Satteldach des Ostflügels, First entlang y bei x=7,35."""
  b.st='Stufe2'

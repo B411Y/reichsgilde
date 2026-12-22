@@ -16,7 +16,7 @@ def ring_z(g,m,x,y,z0,z1,r0,r1,n=16,l=0):
  teil(g,m,schnitt(poly(kreis(r1,n),z0,z1),poly(kreis(r0,n),z0-.01,z1+.01))+pos(x,y,0),l)
 
 def schleifbock():
- """Rad mit Achse entlang y, Arbeiter westlich mit Blick +x, Ablage östlich. Trog unter dem Rad."""
+ """Rad mit Achse entlang y, Arbeiter westlich mit Blick +x, Ablage links neben ihm. Trog unter dem Rad."""
  g='Schleifbock';X,Y=M.RAD;r=M.RAD_D/2;zr=.72
  for sy in (-1,1):
   yy=Y+sy*.20
@@ -31,9 +31,10 @@ def schleifbock():
  # Trog mit Wasser
  teil(g,'Eiche',schnitt(quader(X,Y,.14,.50,.26,.28),quader(X,Y,.25,.42,.18,.30)))
  q(g,'Russ',X,Y,.16,.42,.18,.12,0)
- # Ablage östlich des Rads
- q(g,'Eiche',X+.48,Y,.42,.30,.40,.04)
- for sy in (-1,1):q(g,'Eiche',X+.48,Y+sy*.15,.20,.05,.05,.40)
+ # Ablage links vom Arbeiter (0,51 m), außerhalb des Radgestells; der Torweg vor dem Tretbrett bleibt frei.
+ ax,ay=M.ABLAGE3
+ q(g,'Eiche',ax,ay,.42,.30,.40,.04)
+ for sx in (-1,1):q(g,'Eiche',ax+sx*.11,ay,.20,.05,.05,.40)
 
 def amboss(x,y):
  g='Bedienung_Produktion_Amboss'

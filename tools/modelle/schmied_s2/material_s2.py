@@ -70,10 +70,26 @@ def material(m,i,ton):
  return ma
 netz.mat={m:material(m,*a) for m,a in farben.items()}
 uv_s1=netz.uv
+sys.path.insert(0,str(hier))
+import masse as M
+def wie_hauptdach(a,d,w):
+ """V wie auf dem Hauptdach (45°, Reihen 0,25 m waagerecht): a waagerechter Abstand vom First, auf 0,25 m
+ je Reihe umgerechnet, d Höhe über der Unterkante der Dachhaut. So trifft jede Reihe dieselbe Lage der
+ Biberstreifen wie auf dem Hauptdach (sonst Längsstreifen)."""
+ return (9.8-a*.25/w+d)*math.sqrt(2)/2.86
 def uv(P,N,m,g,s):
- # Flügeldach: First entlang y, Ziegelreihen quer dazu (Hauptdach: First entlang x).
- if g in ('FDach','FPfannen','FFirst') and farben[m][0]==6:
-  return np.stack((P[:,1]/2.86,P[:,2]*1.944/2.86),1)
+ if farben[m][0]==6 and g in ('FDach','FPfannen','FSchalung'):
+  # Flügeldach: First entlang y bei x=FIRST_X, Neigung DACH_K.
+  x,y,z=P.T;a=abs(x-M.FIRST_X)
+  w=np.where(x<M.FIRST_X,(M.FIRST_X-M.FX0)/max(1,round((M.FIRST_X-M.FX0)/.25)),
+             (M.FX1+M.UEBER_O-M.FIRST_X)/max(1,round((M.FX1+M.UEBER_O-M.FIRST_X)/.25)))
+  return np.stack((y/2.86,wie_hauptdach(a,z-(M.FIRST_Z-M.DACH_K*a),w)),1)
+ if farben[m][0]==6 and g=='FFirst':
+  return np.stack((P[:,1]/2.86,P[:,2]*math.sqrt(2)/2.86),1)
+ if farben[m][0]==6 and g=='Gaube':
+  # Gaubendach: First entlang y bei x=GX, 45°, Reihen dz/4 breit.
+  x,y,z=P.T;dz=M.GAUBE[1]/2+.15;a=abs(x-M.GAUBE[0])
+  return np.stack((y/2.86,wie_hauptdach(a,z-(M.GAUBE_TRAUFE+dz-a)+.18,dz/4)),1)
  return uv_s1(P,N,m,g,s)
 netz.uv=uv
 teile=json.loads((roh/'teile.json').read_text())
@@ -153,7 +169,7 @@ def bauen():
   # Von den stufenabhängigen Ankern des Altmodells nur Platz 3 (Schleifen) übernehmen, keine Lichtdaten der Stufe 2.
   if 'mesh' in r or ex.get('stufe',1)>1 and k not in ('Arbeit_3_Schleifen','Werkstueck_3'):continue
   x,z,v=r.get('translation',(0,0,0));p=(x,-v,z)
-  p={'Licht_1':(-.4,2.39,1.06),'Licht_3':(2.58,3.14,1.79),'Licht_4':(9.39,-2.23,1.79),'Arbeit_3_Schleifen':(7.40,-1.70,.014),'Werkstueck_3':(8.48,-1.70,.48),'Blick_Werk_L2':(2.0,1.0,2.0),'Licht_5':(.62,-3.14,1.79),'Licht_6':(2.98,-3.14,1.79),'Licht_7':(4.6,-1.48,4.88),'Licht_8':(-4.6,0,7.27),'Blick_Lager_0':(-2.7,-2.3,5.64),'Blick_Lager_R1':(.8,2.54,5.51)}.get(k,p)
+  p={'Licht_1':(-.4,2.39,1.06),'Licht_3':(2.58,3.14,1.79),'Licht_4':(9.39,M.OSTFENSTER_Y,1.79),'Arbeit_3_Schleifen':(*M.ARBEITER3,.014),'Werkstueck_3':(*M.ABLAGE3,.48),'Blick_Werk_L2':(2.0,1.0,2.0),'Licht_5':(.62,-3.14,1.79),'Licht_6':(2.98,-3.14,1.79),'Licht_7':(4.6,-1.48,4.88),'Licht_8':(-4.6,0,7.27),'Blick_Lager_0':(-2.7,-2.3,5.64),'Blick_Lager_R1':(.8,2.54,5.51)}.get(k,p)
   # Die Platte der Esse reicht von y=1,72 bis 3,26. Auf den beiden
   # vorderen Ecken neben der Kohle liegt je ein Werkstück (42 × 22 × 8 cm).
   platz={'Arbeit_1_Haemmern':-1,'Arbeit_2_Blasebalg':1}.get(k)
@@ -165,7 +181,7 @@ def bauen():
   if platz:ob.rotation_quaternion=Quaternion((0,0,1),platz*math.atan2(.34,.415))
   if k in ('Blick_Lager_R1','Blick_Lager_0'):ob.rotation_quaternion=(Vector((-3.75,-1.4,3.9) if k.endswith('R1') else (3,.15,4.46))-Vector(p)).to_track_quat('Y','Z')
   # Seitenblick durch den Durchgang auf den Schleifbock (Platz 3).
-  if k=='Blick_Werk_L2':ob.rotation_quaternion=(Vector((8.0,-1.70,.8))-Vector(p)).to_track_quat('Y','Z')
+  if k=='Blick_Werk_L2':ob.rotation_quaternion=(Vector((*M.RAD,.8))-Vector(p)).to_track_quat('Y','Z')
   ob.parent=obs['Raum_Lager' if 'Lager' in k or k in ('Licht_7','Licht_8') else 'Raum_Werk']
  speichern('schmied_s2',list(obs.values()))
  print('Knoten',len(obs),sorted(obs))
