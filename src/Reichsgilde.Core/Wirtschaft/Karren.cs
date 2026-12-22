@@ -38,7 +38,7 @@ public enum KarrenZustand
 /// </summary>
 public sealed partial class Karren
 {
-    private readonly Dictionary<string, int> _ladung = new();
+    private readonly SortedDictionary<string, int> _ladung = new(StringComparer.Ordinal); // sortiert wie das Lager: gleiche Reihenfolge nach dem Abladen und nach dem Laden eines Spielstands
     private long? _wareWartetSeit;
 
     public string Name { get; }

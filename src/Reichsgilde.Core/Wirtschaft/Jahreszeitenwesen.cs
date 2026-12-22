@@ -232,7 +232,7 @@ public sealed class Jahreszeitenwesen
     // ═════════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Zu Beginn jeder Minute und nach dem Laden (aus <see cref="Stadtwirtschaft.EinwohnerZaehlen"/>): die Faktoren der Jahreszeit und des
+    /// Zu jeder neuen Minute und nach dem Laden (aus <see cref="Stadtwirtschaft.EinwohnerZaehlen"/>): die Faktoren der Jahreszeit und des
     /// Festmarkts an jedem Marktstand – nur wenn sich die Lage geändert hat.
     /// </summary>
     internal void MarktSetzen()
