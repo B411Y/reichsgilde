@@ -128,7 +128,9 @@ static class HafenRuhtTests
         // Datenversion 107): neu festgehalten (vorher 8378fe51…, cbe62b05…, b410e006…).
         "47d274494a8f1592f366c6d1f71c6c390ccfb531293b7efe1ca3b891ae850981",
         "57fdbba4bdf774cc35f293501983ab35f13b62a4e155575df73fc7229d3cd791",
-        "e88e939113cc586f266c3c8a3248a7f5f0b5712b263eeb4f64ba7524a9968992",
+        // Drittes Jahr neu am 22.12.2026 (der Lohn zählt ab der Einstellung, hier der eines Wächters). Löscht man im selben Kern nach jeder Minute den
+        // Lohnbeginn (LohnAb, WaechterLohnAb, HauswaechterLohnAb = null, die alte Regel), gilt der Wert davor (e88e9391…).
+        "4d753252159ad90e1064c295ee24ba492a5b75ad163e54131e49e6c955e2d8ce",
     };
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]

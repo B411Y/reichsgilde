@@ -272,6 +272,24 @@ public sealed class Betrieb
     /// <summary>Ein Wächter halbiert die Erfolgschance von Diebstahl und Sabotage und sieht öfter, wer es war.</summary>
     public bool Waechter { get; internal set; }
 
+    /// <summary>Ab dieser Spielminute zählt der Lohn des Wächters in diesem Jahr (null: seit Jahresbeginn oder kein Wächter), wie <see cref="Arbeiter.LohnAb"/>.</summary>
+    internal long? WaechterLohnAb { get; set; }
+
+    /// <summary>Stellt den Wächter ein oder entlässt ihn; Lohn vorher fragen (<see cref="WaechterlohnBisHeute"/>).</summary>
+    internal void WaechterSetzen(bool angestellt)
+    {
+        Waechter = angestellt;
+        WaechterLohnAb = angestellt ? Lohnjahr.AbJetzt : null;
+    }
+
+    private double WaechterKosten => Waechter ? _daten.Gauner?.WaechterKosten ?? 0 : 0;
+
+    /// <summary>Lohn des Wächters von der Einstellung, frühestens vom Jahresbeginn, bis jetzt (0 ohne Wächter).</summary>
+    internal double WaechterlohnBisHeute => WaechterKosten * Lohnjahr.BisHeute(WaechterLohnAb);
+
+    /// <summary>Was der Jahresabschluss für den Wächter verlangt: ab seiner Einstellung (0 ohne Wächter).</summary>
+    internal double OffenerWaechterlohn => WaechterKosten * Lohnjahr.BisJahresende(WaechterLohnAb);
+
     /// <summary>Arbeitsminuten, die nach einer Sabotage noch repariert werden muss (0 = alles heil).</summary>
     public int SabotageMinuten => _sabotageMinuten;
 
@@ -490,40 +508,21 @@ public sealed class Betrieb
     /// </summary>
     internal bool LohnjahrOffen { get; set; }
 
-    /// <summary>Die erste Minute des Jahres, dessen Löhne noch offen sind.</summary>
-    private long LohnjahrBeginn
-    {
-        get
-        {
-            var jetzt = _jetzt();
-            return jetzt - jetzt % Zeit.Spielzeit.MinutenProTag - (LohnjahrOffen ? Zeit.Spielzeit.MinutenProTag : 0);
-        }
-    }
-
-    /// <summary>Lohnbeginn für jemanden, der jetzt anfängt: diese Minute, zum Jahresbeginn null (das ganze Jahr).</summary>
-    private long? LohnAbJetzt => _jetzt() is var jetzt && jetzt > LohnjahrBeginn ? jetzt : null;
-
-    /// <summary>Anteil des Jahreslohns von der Einstellung (<paramref name="ab"/>; null: Jahresbeginn) bis jetzt.</summary>
-    private double LohnanteilBisHeute(long? ab) =>
-        (_jetzt() - Math.Max(ab ?? long.MinValue, LohnjahrBeginn)) / (double)Zeit.Spielzeit.MinutenProTag;
-
-    /// <summary>Anteil des Jahreslohns von der Einstellung (<paramref name="ab"/>; null: Jahresbeginn) bis zum Jahresende (1 = das ganze Jahr).</summary>
-    private double LohnanteilImJahr(long? ab) =>
-        (LohnjahrBeginn + Zeit.Spielzeit.MinutenProTag - Math.Max(ab ?? long.MinValue, LohnjahrBeginn)) / (double)Zeit.Spielzeit.MinutenProTag;
+    private Lohnjahr Lohnjahr => new(_jetzt(), LohnjahrOffen);
 
     /// <summary>
     /// Lohn, der beim Entlassen dieser Arbeiter fällig wird: von der Einstellung, frühestens vom Jahresbeginn, bis jetzt – mit der Lohnstufe im
     /// Mittel wie am Jahresende (<see cref="MittlererLohnFaktor"/>).
     /// </summary>
     internal double LohnBisHeute(IEnumerable<Arbeiter> arbeiter) =>
-        arbeiter.Sum(a => _daten.Lohn(a.Arbeitskraft, Art) * LohnanteilBisHeute(a.LohnAb)) * MittlererLohnFaktor;
+        arbeiter.Sum(a => _daten.Lohn(a.Arbeitskraft, Art) * Lohnjahr.BisHeute(a.LohnAb)) * MittlererLohnFaktor;
 
     /// <summary>Die so vielen zuletzt eingestellten Arbeiter dieser Art – sie gehen, wenn <see cref="Einstellen"/> die Zahl senkt.</summary>
     internal IEnumerable<Arbeiter> ZuletztEingestellte(string arbeitskraft, int anzahl) =>
         _arbeiter.Where(a => a.Arbeitskraft == arbeitskraft).TakeLast(Math.Max(0, anzahl));
 
     /// <summary>Jahreslöhne der Arbeiter dieser Art, jeder ab seiner Einstellung bis zum Jahresende (1 = ein ganzes Jahr eines Arbeiters).</summary>
-    private double Lohnjahre(string arbeitskraft) => _arbeiter.Where(a => a.Arbeitskraft == arbeitskraft).Sum(a => LohnanteilImJahr(a.LohnAb));
+    private double Lohnjahre(string arbeitskraft) => _arbeiter.Where(a => a.Arbeitskraft == arbeitskraft).Sum(a => Lohnjahr.BisJahresende(a.LohnAb));
 
     /// <summary>
     /// Was der Jahresabschluss an Löhnen verlangt: jeder ab seiner Einstellung, bei der jetzigen Belegung und Lohnstufe (ohne Wächter). Den
@@ -706,7 +705,7 @@ public sealed class Betrieb
         var jetzt = _belegung.GetValueOrDefault(arbeitskraft);
         for (var i = jetzt; i < anzahl; i++)
         {
-            var neu = new Arbeiter(_naechsteNummer++, arbeitskraft, _jetzt(), NeutraleLaune) { LohnAb = LohnAbJetzt };
+            var neu = new Arbeiter(_naechsteNummer++, arbeitskraft, _jetzt(), NeutraleLaune) { LohnAb = Lohnjahr.AbJetzt };
             _arbeiter.Add(neu);
             _steckbrief?.Invoke(this, neu);
         }
@@ -1058,7 +1057,7 @@ public sealed class Betrieb
         StillstandMinuten = StillstandMinuten, StillstandMinutenVorjahr = StillstandMinutenVorjahr,
         Karren = _karren.Select(k => k.Sichern()).ToList(),
         Zurueckgehalten = _zurueckgehalten.Count > 0 ? _zurueckgehalten.ToList() : null,
-        Waechter = Waechter, SabotageMinuten = _sabotageMinuten, UmbauMinuten = _umbauMinuten,
+        Waechter = Waechter, WaechterLohnAb = WaechterLohnAb, SabotageMinuten = _sabotageMinuten, UmbauMinuten = _umbauMinuten,
         Rechnung = Laufend.Sichern(), RechnungVorjahr = Vorjahr?.Sichern(),
         Arbeiter = _arbeiter.Select(a => a.Sichern()).ToList(), NaechsteArbeiterNummer = _naechsteNummer,
         FortschrittJeWare = new(_fortschrittJeWare), Lohnstufe = Lohnstufe,
@@ -1109,6 +1108,7 @@ public sealed class Betrieb
         StillstandMinuten = s.StillstandMinuten;
         StillstandMinutenVorjahr = s.StillstandMinutenVorjahr;
         Waechter = s.Waechter;
+        WaechterLohnAb = s.WaechterLohnAb;
         _sabotageMinuten = s.SabotageMinuten;
         _umbauMinuten = s.UmbauMinuten;
         Lohnstufe = s.Lohnstufe ?? Lohnstufe.Ueblich;
@@ -1166,11 +1166,11 @@ public sealed class Betrieb
         }
 
         FixkostenBuchen(Unterhalt);
-        if (Waechter && _daten.Gauner is { } gauner)
-            PersonalBuchen(gauner.WaechterKosten);
+        if (Waechter) PersonalBuchen(OffenerWaechterlohn);
 
         // Das alte Jahr ist bezahlt: Ab jetzt zählt der Lohn aller vom Beginn des neuen.
         foreach (var a in _arbeiter) a.LohnAb = null;
+        WaechterLohnAb = null;
         LohnjahrOffen = false;
 
         StillstandMinutenVorjahr = StillstandMinuten;

@@ -259,15 +259,8 @@ public sealed partial class Stadtwirtschaft
     /// Löhne (mit Wächter, jeder ab seiner Einstellung) und Unterhalt bzw. Pacht (ab Jahresbeginn) bis heute. Sonst würden sie erst am
     /// Jahresende fällig – und wer kurz davor verkauft, hätte das ganze Jahr umsonst arbeiten lassen.
     /// </summary>
-    private (double Loehne, double Fixkosten) Abrechnung(Betrieb betrieb)
-    {
-        var anteil = Uhr.TagesFortschritt;
-        var waechter = betrieb.Waechter && Daten.Gauner is { } g ? g.WaechterKosten : 0;
-        return (betrieb.LohnBisHeute(betrieb.Arbeiter) + waechter * anteil, betrieb.Unterhalt * anteil);
-    }
-
-    /// <summary>Lohn, der beim Entlassen eines Wächters (Betrieb oder Wohnhaus) fällig wird: anteilig bis heute.</summary>
-    internal double WaechterlohnBisHeute => (Daten.Gauner?.WaechterKosten ?? 0) * Uhr.TagesFortschritt;
+    private (double Loehne, double Fixkosten) Abrechnung(Betrieb betrieb) =>
+        (betrieb.LohnBisHeute(betrieb.Arbeiter) + betrieb.WaechterlohnBisHeute, betrieb.Unterhalt * Uhr.TagesFortschritt);
 
     /// <summary>„ (Lohn bis heute: 120 Gulden)“ für die Antwort auf das Entlassen – leer, wenn nichts fällig war.</summary>
     internal string LohnText(double lohn) => lohn > 0 ? $" (Lohn bis heute: {Zahlenformat.Ganz(lohn)} {Daten.Allgemein.Waehrung})" : "";

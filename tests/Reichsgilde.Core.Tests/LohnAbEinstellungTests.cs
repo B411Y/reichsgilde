@@ -216,13 +216,51 @@ static class LohnAbEinstellungTests
             Pruefe.Ungefaehr(0, b.Laufend.Personal, 1e-12);
         }),
 
+        ("Lohn ab Einstellung: Wächter und Hauswächter – gleich entlassen kostet nichts, am Jahresende ab der Einstellung, im nächsten Jahr voll", () =>
+        {
+            var (sim, w, k, b) = Stadt();
+            w.BetriebEroeffnen("Zweite", Betriebsart.Giesserei, k, startkarren: "");
+            var kosten = w.Daten.Gauner!.WaechterKosten;
+            Bis(sim, 21);
+            Ok(w, k, new WaechterSetzen(b.Name, true));
+            Ok(w, k, new HauswaechterSetzen(true));
+            Ok(w, k, new WaechterSetzen(b.Name, false));
+            Ok(w, k, new HauswaechterSetzen(false));
+            Pruefe.Ungefaehr(0, k.Laufend.Personal, 1e-12);
+            Jahr(sim);
+            Bis(sim, 12);
+            Ok(w, k, new WaechterSetzen(b.Name, true));
+            Bis(sim, 14);
+            Ok(w, k, new HauswaechterSetzen(true));
+            Bis(sim, 15);
+            Pruefe.Ungefaehr(kosten * 180 / Jahresminuten, w.VerkaufVorschau(b).Abrechnung - b.Unterhalt * sim.Zeit.TagesFortschritt, 1e-9);
+            var neu = Geladen(sim, k);
+            var alt = Geladen(sim, k, "WaechterLohnAb", "HauswaechterLohnAb"); // älterer Spielstand: beide zählen ab Jahresbeginn
+            foreach (var (g, minuten) in new[] { ((Sim: sim, W: w, K: k, B: b), 660 + 540), (neu, 660 + 540), (alt, 2 * 1140) })
+            {
+                Jahr(g.Sim);
+                Pruefe.Ungefaehr(kosten * minuten / Jahresminuten, g.K.Vorjahr!.Personal, 1e-9);
+                Pruefe.Wahr(!Speicherung.Speichern(g.Sim, g.K).Contains("LohnAb"), "nach dem Jahreswechsel steht nichts mehr im Spielstand");
+                Jahr(g.Sim);
+                Pruefe.Ungefaehr(2 * kosten, g.K.Vorjahr!.Personal, 1e-9);
+                Bis(g.Sim, 5);
+                Ok(g.W, g.K, new HauswaechterSetzen(false));
+                Pruefe.Ungefaehr(kosten * 60 / Jahresminuten, g.K.Laufend.Personal, 1e-9);
+            }
+        }),
+
         ("Lohn ab Einstellung: Die Rücklage nennt genau, was am Jahresabschluss fällig wird; die Lohnkosten im Jahr bleiben ein Jahresbetrag", () =>
         {
             var (sim, w, k, b) = Stadt();
             w.Einstellen(b, "Geselle", 1);
             Bis(sim, 12);
             Ok(w, k, new ArbeiterEinstellen(b.Name, "Lehrling"));
+            Bis(sim, 16);
+            Ok(w, k, new WaechterSetzen(b.Name, true));
+            Bis(sim, 17);
+            Ok(w, k, new HauswaechterSetzen(true));
             var offen = w.OffeneJahreskosten(k);
+            Pruefe.Ungefaehr(offen - w.OffeneKosten(b), w.Daten.Gauner!.WaechterKosten * 360 / Jahresminuten, 1e-9);
             Pruefe.Ungefaehr(Lohn(b, "Geselle") + Lohn(b, "Lehrling"), b.Lohnkosten, 1e-9);
             Jahr(sim);
             Pruefe.Ungefaehr(offen, k.Vorjahr!.Personal + k.Vorjahr.Fixkosten, 1e-9);

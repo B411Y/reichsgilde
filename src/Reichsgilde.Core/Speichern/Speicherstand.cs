@@ -1274,6 +1274,10 @@ public sealed record KontoStand
     /// <summary>Hauswächter am Wohnhaus (fehlt in alten Spielständen = keiner).</summary>
     public bool Hauswaechter { get; init; }
 
+    /// <summary>Hauswächter in diesem Jahr eingestellt: Spielminute, ab der sein Lohn zählt (fehlt sonst und in Spielständen bis 22.12.2026 = ab Jahresbeginn).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? HauswaechterLohnAb { get; init; }
+
     /// <summary>Gekaufte Einrichtung des Wohnhauses (Kennungen aus „wohnen.einrichtung“, PR #224; null = keine).</summary>
     public List<string>? WohnhausEinrichtung { get; init; }
 
@@ -1357,6 +1361,10 @@ public sealed record BetriebStand
     /// <summary>Waren, die der Karren nicht von selbst verkauft (null: keine; alte Spielstände).</summary>
     public List<string>? Zurueckgehalten { get; init; }
     public bool Waechter { get; init; }
+
+    /// <summary>Wächter in diesem Jahr eingestellt: Spielminute, ab der sein Lohn zählt (fehlt sonst und in Spielständen bis 22.12.2026 = ab Jahresbeginn).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? WaechterLohnAb { get; init; }
     public int SabotageMinuten { get; init; }
     public int UmbauMinuten { get; init; }
 

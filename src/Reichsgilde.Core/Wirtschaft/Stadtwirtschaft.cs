@@ -794,6 +794,9 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     private bool _lohnjahrOffen;
 
+    /// <summary>Das Jahr, dessen Hauswächterlöhne offen sind.</summary>
+    internal Lohnjahr Lohnjahr => new(Uhr.VergangeneMinuten, _lohnjahrOffen);
+
     private void LohnjahrOffenSetzen(bool offen)
     {
         _lohnjahrOffen = offen;
@@ -1362,8 +1365,8 @@ public sealed partial class Stadtwirtschaft
             return Befehlsergebnis.Abgelehnt("Ohne Unterwelt braucht es keine Wächter.");
         if (betrieb.Waechter == befehl.Angestellt)
             return Befehlsergebnis.Ok($"{betrieb.Name} hat {(befehl.Angestellt ? "schon einen" : "keinen")} Wächter.");
-        betrieb.Waechter = befehl.Angestellt;
-        var lohn = befehl.Angestellt ? 0 : WaechterlohnBisHeute;
+        var lohn = betrieb.WaechterlohnBisHeute; // vor dem Entlassen gerechnet; beim Einstellen ist noch keiner da
+        betrieb.WaechterSetzen(befehl.Angestellt);
         if (lohn > 0) betrieb.PersonalBuchen(lohn);
         return Befehlsergebnis.Ok(befehl.Angestellt
             ? $"{betrieb.Name} stellt einen Wächter ein ({Zahlenformat.Ganz(g.WaechterKosten)} {Daten.Allgemein.Waehrung} im Jahr)."

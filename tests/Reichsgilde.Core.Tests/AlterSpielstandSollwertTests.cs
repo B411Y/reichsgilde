@@ -24,12 +24,12 @@ static class AlterSpielstandSollwertTests
         // Reihenfolgen galten im selben Kern noch die Werte davor (39cf5c5a…, 63f84dae…, bc830024…). Sortiert und auf 9 Nachkommastellen gerundet
         // ist der Spielstand mit alter und neuer Reihenfolge in allen drei Jahren gleich; nur im zweiten Jahr weicht etwas hinter der 9. Stelle ab
         // (ein Karren verkauft mehrere Waren in anderer Reihenfolge, die Summe rundet anders).
-        // Noch einmal neu am 22.12.2026 (der Lohn zählt ab der Einstellung): KI-Häuser stellen in allen drei Jahren mitten im Jahr ein. Löscht man im
-        // selben Kern nach jeder Minute den Lohnbeginn (Arbeiter.LohnAb = null, die alte Regel), gelten in allen drei Jahren die Werte davor
-        // (7200fc28…, 93da2a52…, 28493246…).
+        // Noch einmal neu am 22.12.2026 (der Lohn zählt ab der Einstellung, auch der der Wächter): KI-Häuser stellen in allen drei Jahren mitten im
+        // Jahr ein. Löscht man im selben Kern nach jeder Minute den Lohnbeginn (LohnAb, WaechterLohnAb, HauswaechterLohnAb = null, die alte
+        // Regel), gelten in allen drei Jahren die Werte davor (7200fc28…, 93da2a52…, 28493246…).
         "cbdc32670d70105c6c329c16a34fa031cced8f3cb3674cd1d6a209bb3273e34b",
-        "45a5d7927ebb2c189c5fa4be6269cb6c36606b758767c605d3c5b470b2528827",
-        "4fb12ae601bafe1629228ce2bd93e17b56aeb71cb16b28e328a639cc389b8823",
+        "d45971e2d474e2375f8723770a8ef64e21433085169a83119a52f7616f3141b4",
+        "838cb3cdc5c845638a83ede01ce93682104e2e20eed0f525ecddd066cd7c1cfc",
     };
 
     /// <summary>
