@@ -20,14 +20,21 @@ Das Skript ändert nur Lage, Normalen, Tangenten und die beiden Hautbilder in ei
        bleibt. Damit verschwinden Farbsprung, die Linie der alten Halsrand-Angleichung und dunkle Inselränder.
     6. Glanz: Die Kopfhaut übernimmt Rauheit und Spiegelanteil der Rumpfhaut (vorher 0,58 gegen 0,9: Im
        Licht stand eine Kante genau auf dem Rand).
-    7. Gewichte bleiben, wie sie sind. (Ein Mitteln der Gewichte im Band ist eingebaut, aber abgeschaltet:
-       Beim Zwerg wurde die Falte vorn beim Kopfdrehen damit größer.)
+    7. Gewichte: Der Rumpf behält seine. Im Kopf werden die Gewichte der Ecken bis 0,12 Kopfhöhen über dem
+       Rand zwischen Rand und übrigem Kopf harmonisch neu verteilt (vorher sprang das Gewicht des Kopfknochens
+       in einer Dreiecksreihe von 0,05 auf 0,48: Die Reihe kippte beim Drehen und Nicken); Randecken des Kopfes
+       tragen genau die Gewichte des Rumpfes. (Das frühere Mitteln über beide Netze bleibt abgeschaltet.)
+    9. Gekippte Dreiecke: Wo nach dem Glätten eine Fläche gegen die Normalen ihrer Ecken kippt (Haut ab 40°,
+       Saum und Wäsche ab 100°), rücken ihre Ecken zur Mitte der Nachbarn, bis nichts mehr kippt.
+   10. Lagen: Rumpfhaut, die vorher unter der Kopfhaut lag, und Wäsche über Haut behalten ihre Reihenfolge.
+       Die Farbe wird auf allen Hautflächen (Kopf, Grundhaut, Saum) angeglichen, Bildpunkte der Wäsche im
+       selben Bild sind ausgenommen (sonst wurden die Trägerenden hautfarben).
     8. Lose Lagen: Hautflächen, die als eigene Lage über der Haut liegen (Säume unter der Wäsche), übernehmen
        Weg und Farbänderung der nächsten Ecke der Halsfläche.
     4. Rand: Der Rumpfrand hat mehr Ecken als der Kopfrand (T-Stöße, im alten Stand feine Risse). Der Kopf
        bekommt an diesen Stellen eigene Ecken mit Lage und Gewichten der Rumpfecke; sein Randdreieck wird
        dafür aufgeteilt. So haben beide Netze am Rand dieselben Ecken, auch beim Kopfdrehen und Nicken.
-Der Rumpf behält Zahl und Reihenfolge seiner Ecken und Dreiecke, UVs und Formschlüssel (Kleider
+Der Rumpf behält Zahl und Reihenfolge seiner Ecken und Dreiecke, UVs, Gewichte und Formschlüssel (Kleider
 binden an die Ecken des Rumpfes). Der Kopf bekommt je Körper 14 bis 36 Ecken und Dreiecke dazu.
 """
 import io
@@ -53,7 +60,11 @@ VOLL = 0.35         # bis zu diesem Anteil des Bandes wirkt die Glättung voll
 QUER_VOLL, QUER_ENDE = 0.06, 0.14   # bis hier voll bzw. gar nicht mehr seitlich rücken (Kopfhöhen)
 RAND_FARBE = 0.92  # Anteil, mit dem der Hautton im Farbband durch das gemeinsame Feld ersetzt wird
 GEWICHT_GLATT, GEWICHT_RUNDEN = 0.0, 6   # Anteil je Runde und Zahl der Runden beim Mitteln der Gewichte im Band
-HUB_GRENZE = 0.16   # größter Weg einer Ecke in Kopfhöhen (Mensch: rund 5 cm; erreicht wird das nur an tiefen Falten)
+HUB_GRENZE = 0.16
+KIPP_HAUT, KIPP_STOFF, KIPP_RUNDEN = 40.0, 100.0, 60   # Grad, ab denen ein Dreieck als gekippt gilt; Runden
+LAGE_MIN = 0.0005      # m: Mindestabstand zwischen Wäsche und der Haut darunter
+TIEFE = 0.0015         # m: so tief liegen Rumpfecken unter der Kopfhaut, wo der Rumpf unter dem Kopf weiterläuft
+GEWICHT_BAND = 0.12    # Kopfhöhen über dem Rand, in denen die Gewichte des Kopfes neu verteilt werden   # größter Weg einer Ecke in Kopfhöhen (Mensch: rund 5 cm; erreicht wird das nur an tiefen Falten)
 
 
 class Teil:
@@ -113,6 +124,41 @@ class Teil:
             self.sonst[name] = np.vstack([werte, np.asarray(neu).reshape(1, -1).astype(werte.dtype)])
         self.neu_ecken += 1
         return len(self.pos) - 1
+
+
+def naechster_punkt(p, dreiecke):
+    """Je Punkt der nächste Punkt auf einer Dreiecksfläche (dreiecke: n x 3 x 3). Gibt die Normale des getroffenen
+    Dreiecks, die Höhe des Punkts über ihm (negativ: darunter) und den Abstand zurück (nach Ericson)."""
+    a, b, c = dreiecke[None, :, 0], dreiecke[None, :, 1], dreiecke[None, :, 2]
+    q = p[:, None, :]
+    ab, ac, ap = b - a, c - a, q - a
+    d1, d2 = (ab * ap).sum(-1), (ac * ap).sum(-1)
+    bp = q - b
+    d3, d4 = (ab * bp).sum(-1), (ac * bp).sum(-1)
+    cp = q - c
+    d5, d6 = (ab * cp).sum(-1), (ac * cp).sum(-1)
+    va, vb, vc = d3 * d6 - d5 * d4, d5 * d2 - d1 * d6, d1 * d4 - d3 * d2
+    nenner = np.where(np.abs(va + vb + vc) < 1e-30, 1e-30, va + vb + vc)
+    v, w = vb / nenner, vc / nenner
+    punkt = a + ab * v[..., None] + ac * w[..., None]                       # innen
+    def setze(maske, wert):
+        nonlocal punkt
+        punkt = np.where(maske[..., None], wert, punkt)
+    t_ab = d1 / np.where(np.abs(d1 - d3) < 1e-30, 1e-30, d1 - d3)
+    t_ac = d2 / np.where(np.abs(d2 - d6) < 1e-30, 1e-30, d2 - d6)
+    t_bc = (d4 - d3) / np.where(np.abs((d4 - d3) + (d5 - d6)) < 1e-30, 1e-30, (d4 - d3) + (d5 - d6))
+    setze((va <= 0) & (d4 - d3 >= 0) & (d5 - d6 >= 0), b + (c - b) * t_bc[..., None])
+    setze((vb <= 0) & (d2 >= 0) & (d6 <= 0), a + ac * t_ac[..., None])
+    setze((vc <= 0) & (d1 >= 0) & (d3 <= 0), a + ab * t_ab[..., None])
+    setze((d6 >= 0) & (d5 <= d6), np.broadcast_to(c, punkt.shape))
+    setze((d3 >= 0) & (d4 <= d3), np.broadcast_to(b, punkt.shape))
+    setze((d1 <= 0) & (d2 <= 0), np.broadcast_to(a, punkt.shape))
+    ab2 = np.linalg.norm(q - punkt, axis=-1)
+    k = ab2.argmin(1)
+    zeile = np.arange(len(p))
+    n = np.cross(dreiecke[k, 1] - dreiecke[k, 0], dreiecke[k, 2] - dreiecke[k, 0])
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-15)
+    return n, np.einsum('ij,ij->i', p - punkt[zeile, k], n), ab2[zeile, k]
 
 
 def bearbeiten(quelle, ziel, kennung, bilder=None):
@@ -245,7 +291,11 @@ def bearbeiten(quelle, ziel, kennung, bilder=None):
         t.r = rueck[a0:a0 + len(t.pos)]                  # verschweißte Ecke je eigener Ecke
     FR = np.concatenate([t.r[t.idx] for t in rumpfteile])
     F = np.concatenate([kopf.r[kopf.idx], FR])
-    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    # Hautflächen (Kopfhaut und Grundhaut des Rumpfes) getrennt von Saum und Wäsche merken
+    f_haut = np.concatenate([np.ones(len(kopf.idx), bool)] + [np.full(len(t.idx), 'tripo' in t.material) for t in rumpfteile])
+    f_stoff = np.concatenate([np.zeros(len(kopf.idx), bool)] + [np.full(len(t.idx), 'tripo' not in t.material and '_Haut' not in t.material) for t in rumpfteile])
+    gut = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
+    F, f_haut, f_stoff = F[gut], f_haut[gut], f_stoff[gut]
     von_kopf = np.zeros(m, bool)
     von_kopf[rueck[:nk]] = True
     von_rumpf = np.zeros(m, bool)
@@ -313,8 +363,101 @@ def bearbeiten(quelle, ziel, kennung, bilder=None):
     grenze = HUB_GRENZE * hoehe
     betrag = np.linalg.norm(weg, axis=1)
     weg *= (grenze * np.tanh(betrag / grenze) / np.maximum(betrag, 1e-12))[:, None]   # weich begrenzen
-    hub = np.linalg.norm(weg, axis=1)
     Pn = P + weg
+
+    # -- Gekippte Dreiecke aufrichten: Wo eine Fläche gegen die (geglätteten) Normalen ihrer Ecken kippt, liegt die
+    #    Haut als kleine Falte übereinander (dünner dunkler Strich, bei Kopfdrehung ein Spalt). Die Ecken solcher
+    #    Dreiecke rücken schrittweise zur Mitte ihrer Nachbarn, bis nichts mehr kippt. Haut ab 40°, Saum und Wäsche
+    #    erst ab 100° (dort sind steile Flächen die gewollte Stufe des Saums).
+    Ad = sparse.diags(1.0 / np.maximum(grad, 1)) @ A
+    beweglich = (dist < R) & ~lose
+    im_band = (dist[F] < 1.2 * R).all(1)
+    grenz_cos = np.where(f_haut, np.cos(np.radians(KIPP_HAUT)), np.cos(np.radians(KIPP_STOFF)))
+
+    def gekippt(Q):
+        fn = np.cross(Q[F[:, 1]] - Q[F[:, 0]], Q[F[:, 2]] - Q[F[:, 0]])
+        fl = np.linalg.norm(fn, axis=1)
+        vn = normalen(Q)
+        for _ in range(2):
+            vn = vn + Ad @ vn
+            vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-12)
+        fnn = fn / np.maximum(fl[:, None], 1e-15)
+        kleinst = np.min(np.stack([np.einsum('ij,ij->i', fnn, vn[F[:, a]]) for a in range(3)], 1), 1)
+        return im_band & (fl > 1e-12) & (kleinst < grenz_cos)
+
+    gekippt_vorher = int(gekippt(Pn).sum())
+    for _ in range(KIPP_RUNDEN):
+        schlecht = gekippt(Pn)
+        if not schlecht.any():
+            break
+        ecken = np.unique(F[schlecht])
+        ecken = ecken[beweglich[ecken]]
+        if not len(ecken):
+            break
+        Pn[ecken] += 0.5 * ((Ad @ Pn)[ecken] - Pn[ecken])
+    gekippt_nachher = int(gekippt(Pn).sum())
+
+    # -- Rumpf unter dem Kopf: Bei den Frauenkörpern laufen die Träger der Wäsche (und Haut des Rumpfes) über den
+    #    Halsrand hinaus unter dem Kragen des Kopfes weiter. Ist der Kragen geglättet, liegt die Kopfhaut flach
+    #    über den Trägern und schneidet sie in einer gezackten Linie ab (Hautflächen mit harter Kante am Träger).
+    #    Darum: Wäsche liegt auf der Haut. Ecken der Wäsche, die unter oder knapp über der neuen Kopffläche
+    #    liegen, kommen TIEFE darüber (der Träger läuft sichtbar über die Schulter). Hautecken des Rumpfes, die
+    #    vorher unter der Kopfhaut lagen, kommen wieder mindestens TIEFE darunter.
+    FK = kopf.r[kopf.idx]
+    FK = FK[(FK[:, 0] != FK[:, 1]) & (FK[:, 1] != FK[:, 2]) & (FK[:, 0] != FK[:, 2])]
+    FK = FK[(P[FK][:, :, 1] < kopf.pos[:, 1].min() + 0.4 * hoehe).any(1)]
+    kopf_ecken = np.unique(FK)
+    stoff = np.zeros(m, bool)
+    for t in rumpfteile:
+        if 'tripo' not in t.material and '_Haut' not in t.material:
+            stoff[t.r] = True
+    kand = np.where(von_rumpf & ~von_kopf)[0]
+    kand = kand[cKDTree(P[kopf_ecken]).query(P[kand])[0] < 0.025]
+    unter_kopf = ueber_kopf = 0
+    if len(kand):
+        _, h0, d0 = naechster_punkt(P[kand], P[FK])
+        drunter = ~stoff[kand] & (h0 < -2e-4) & (d0 < 0.012) & (np.abs(h0) > 0.7 * d0)
+        for _ in range(4):
+            n1, h1, d1 = naechster_punkt(Pn[kand], Pn[FK])
+            ueber_flaeche = (d1 < 0.02) & (np.abs(h1) > 0.5 * d1)        # über oder unter der Fläche, nicht neben dem Rand
+            heben = stoff[kand] & ueber_flaeche & (h1 < TIEFE)
+            senken = drunter & (h1 > -TIEFE) & (d1 < 0.02)
+            Pn[kand[heben]] += n1[heben] * (TIEFE - h1[heben])[:, None]
+            Pn[kand[senken]] += n1[senken] * (-TIEFE - h1[senken])[:, None]
+            unter_kopf = max(unter_kopf, int(senken.sum())); ueber_kopf = max(ueber_kopf, int(heben.sum()))
+            if not heben.any() and not senken.any():
+                break
+
+    # -- Wäsche und Haut darunter: Unter dem Rand der Wäsche läuft die Haut (Saum) als eigene Lage weiter. Das
+    #    Glätten verschiebt beide Lagen verschieden, danach stößt die Haut stellenweise durch die Wäsche (die
+    #    Trägerenden verschwinden unter Hautflächen mit harter Kante). Die Reihenfolge von vorher wird wieder
+    #    hergestellt: Ecken der Wäsche, die über der Haut lagen, liegen wieder darüber; Hautecken, die unter der
+    #    Wäsche lagen, wieder darunter (Abstand wie vorher, mindestens LAGE_MIN, höchstens TIEFE).
+    nah_band = dist < 1.6 * R
+    stoff_innen = stoff & nah_band & von_rumpf & ~von_kopf
+    f_unter = ~f_stoff & ~stoff[F].any(1) & nah_band[F].any(1)          # Hautflächen ohne Ecke der Wäsche
+    f_ueber = f_stoff & nah_band[F].any(1)
+    lagen_gehoben = lagen_gesenkt = 0
+    if stoff_innen.any() and f_unter.any() and f_ueber.any():
+        se = np.where(stoff_innen)[0]
+        _, a0, b0 = naechster_punkt(P[se], P[F[f_unter]])
+        war_drueber = (a0 > 1e-4) & (b0 < 0.012) & (a0 > 0.5 * b0)
+        soll_s = np.clip(a0, LAGE_MIN, TIEFE)
+        he = np.where(~stoff & nah_band & von_rumpf & ~rand)[0]
+        _, c0, e0 = naechster_punkt(P[he], P[F[f_ueber]])
+        war_drunter = (c0 < -1e-4) & (e0 < 0.012) & (-c0 > 0.5 * e0)
+        soll_h = -np.clip(-c0, LAGE_MIN, TIEFE)
+        for _ in range(4):
+            n1, a1, b1 = naechster_punkt(Pn[se], Pn[F[f_unter]])
+            heben = war_drueber & (a1 < soll_s) & (b1 < 0.02)
+            Pn[se[heben]] += n1[heben] * (soll_s - a1)[heben][:, None]
+            n2, c1, e1 = naechster_punkt(Pn[he], Pn[F[f_ueber]])
+            senken = war_drunter & (c1 > soll_h) & (e1 < 0.02)
+            Pn[he[senken]] += n2[senken] * (soll_h - c1)[senken][:, None]
+            lagen_gehoben = max(lagen_gehoben, int(heben.sum())); lagen_gesenkt = max(lagen_gesenkt, int(senken.sum()))
+            if not heben.any() and not senken.any():
+                break
+    hub = np.linalg.norm(Pn - P, axis=1)
     N1 = normalen(Pn)
     naht = rand
 
@@ -335,10 +478,30 @@ def bearbeiten(quelle, ziel, kennung, bilder=None):
     for _ in range(GEWICHT_RUNDEN):
         D = D * (1 - wg)[:, None] + (Ad @ D) * wg[:, None]
     D[lose_im_band] = D0[lose_im_band] + (D - D0)[spender[lose_im_band]]
+    # Gewichtssprung der untersten Kopfreihen: Die Randecken tragen die Gewichte des Rumpfes (Kopfknochen um 0,05),
+    # die Reihe darüber hing schon zur Hälfte am Kopfknochen. Beim Drehen und Nicken kippte diese eine Reihe.
+    # Nur im Kopf, Rand und Rumpf bleiben: Die Gewichte der Kopfecken bis GEWICHT_BAND über dem Rand werden
+    # zwischen Rand und dem Rest des Kopfes harmonisch (Mittel der Nachbarn) neu verteilt.
+    # Randecken des Kopfes bekommen genau die Gewichte des Rumpfes (sonst öffnet sich die Naht beim Drehen).
+    Dr = np.zeros((m, zahl_gel)); zr = np.zeros(m)
+    for t in rumpfteile:
+        Jt, Wt = t.sonst['JOINTS_0'].astype(np.int64), t.sonst['WEIGHTS_0'].astype(np.float64)
+        for q in range(4):
+            np.add.at(Dr, (t.r, Jt[:, q]), Wt[:, q])
+        np.add.at(zr, t.r, 1)
+    Dr /= np.maximum(zr, 1)[:, None]
+    D[rand] = Dr[rand]
+    fw = von_kopf & ~von_rumpf & (dist < GEWICHT_BAND * hoehe)
+    gewicht_ecken = int(fw.sum())
+    if gewicht_ecken:
+        wi, xi2 = np.where(fw)[0], np.where(~fw)[0]
+        Lw = (sparse.identity(m) - Ad).tocsr()
+        D[wi] = spl.splu(Lw[wi][:, wi].tocsc()).solve(-(Lw[wi][:, xi2] @ D[xi2]))
+    nur_kopf = fw | rand
     D = np.clip(D, 0, None)
     geaendert_g = np.abs(D - D0).max(1) > 1e-4
     for t in teile:
-        lokal = np.where(geaendert_g[t.r])[0]
+        lokal = np.where(geaendert_g[t.r] & ((t is kopf) & nur_kopf[t.r] | (GEWICHT_GLATT > 0)))[0]
         if not len(lokal):
             continue
         Jn, Wn = t.sonst['JOINTS_0'], t.sonst['WEIGHTS_0']
@@ -380,9 +543,12 @@ def bearbeiten(quelle, ziel, kennung, bilder=None):
     ersatz = {}
     rumpf = max((t for t in rumpfteile if t.bild_i is not None), key=lambda t: int(rand[t.r].sum()))
     RF = BAND_FARBE * hoehe
-    # Nur Kopfhaut und die Hautfläche des Rumpfes am Rand. Säume und lose Lagen bleiben, wie sie sind: Mit
-    # ihnen entstanden in der Prüfung neue Farbflächen mit harter Kante am Rand der Wäsche.
-    hautteile = [kopf, rumpf]
+    # Kopfhaut und alle Hautflächen des Rumpfes (Grundhaut und Saum). Bei den Frauenkörpern liegt der Saum am
+    # Rand und teilt sein Bild mit der Wäsche: Bildpunkte der Wäsche werden darum ausgenommen (sonst wurden die
+    # Trägerenden hautfarben), und die Grundhaut gehört dazu (sonst steht an der Grenze von Saum und Grundhaut
+    # mitten im Band eine harte Farbkante).
+    hautteile = [kopf] + [t for t in rumpfteile if t.bild_i is not None and ('tripo' in t.material or '_Haut' in t.material)]
+    keine_haut = [t for t in rumpfteile if t not in hautteile and t.bild_i is not None]
     ecke_farbe = np.zeros((m, 3)); ecke_zahl = np.zeros(m)
     daten = []
     for t in hautteile:
@@ -401,7 +567,14 @@ def bearbeiten(quelle, ziel, kennung, bilder=None):
         q = uv * n - 0.5
         c = np.stack([nd.map_coordinates(grob[..., a], [q[:, 1], q[:, 0]], order=1, mode='nearest') for a in range(3)], -1)
         np.add.at(ecke_farbe, t.r, c); np.add.at(ecke_zahl, t.r, 1)
-        daten.append((t, bild.format, lab, uv, deck, tief(n / 2048 * 5)))
+        fremd = np.zeros((n, n), bool)                         # Bildpunkte anderer Flächen im selben Bild (Wäsche)
+        for o in keine_haut:
+            if o.bild_i == t.bild_i:
+                ouv = o.uv % 1.0 if o.uv.max() > 1.001 or o.uv.min() < -0.001 else o.uv
+                _, od = rastern(ouv, o.idx, np.zeros((len(ouv), 1), np.float32), n)
+                fremd |= od
+        fremd &= ~nd.binary_erosion(deck, iterations=1)
+        daten.append((t, bild.format, lab, uv, deck, tief(n / 2048 * 5), fremd))
     hat = ecke_zahl > 0
     ecke_farbe /= np.maximum(ecke_zahl, 1)[:, None]
     innen = hat & (dist < RF) & ~lose
@@ -419,7 +592,7 @@ def bearbeiten(quelle, ziel, kennung, bilder=None):
     wf = (1 - stufe(0.35 * RF, RF, dist)) * hat * ~lose
     groesste = float(np.abs(feld[ri] - ecke_farbe[ri]).max())
     fertig = {}                                              # je Bild: Format und neues Bild (zwei Flächen können ein Bild teilen)
-    for t, fmt, lab, uv, deck, fein in daten:
+    for t, fmt, lab, uv, deck, fein, fremd in daten:
         if t.bild_i in fertig:
             lab = fertig[t.bild_i][1]
         n = lab.shape[0]
@@ -429,6 +602,7 @@ def bearbeiten(quelle, ziel, kennung, bilder=None):
         gross = nd.zoom(klein, (2, 2, 1), order=1)
         nah = nd.gaussian_filter(nd.binary_dilation(deck, iterations=10).astype(np.float32), 2)[..., None]
         gw = np.clip(gross[..., 3:4], 0, 1) * nah * RAND_FARBE
+        gw = gw * (~nd.binary_dilation(fremd, iterations=1))[..., None]
         fertig[t.bild_i] = (fmt, lab + gw * (gross[..., :3] - fein), t)
     for bild_i, (fmt, lab, t) in fertig.items():
         rgb = lab_zu_srgb(lab)
@@ -461,6 +635,8 @@ def bearbeiten(quelle, ziel, kennung, bilder=None):
           f'größter Hub {np.abs(hub).max() * 1000:.1f} mm (Kopf {np.abs(hub[von_kopf & ~von_rumpf]).max() * 1000:.1f}, '
           f'Rumpf {np.abs(hub[von_rumpf & ~von_kopf]).max() * 1000:.1f}), nach außen höchstens {aus.max() * 1000:.1f} mm, nach innen {-aus.min() * 1000:.1f} mm, '
           f'Farbe am Rand um bis zu {groesste:.3f} verschoben (OKLab)', flush=True)
+    print(f'   gekippte Dreiecke im Band {gekippt_vorher} -> {gekippt_nachher}, Rumpfecken am Kopf {len(kand)} (Haut tiefer gesetzt {unter_kopf}, Wäsche über die Kopfhaut gehoben {ueber_kopf}), '
+          f'Lagen: Wäsche gehoben {lagen_gehoben}, Haut gesenkt {lagen_gesenkt}; Gewichte von {gewicht_ecken} Kopfecken neu verteilt', flush=True)
 
 
 def main():

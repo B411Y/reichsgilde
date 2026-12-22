@@ -19,6 +19,19 @@ if os.environ.get('HALS_OHNE_NORMAL'):
         if m.use_nodes:
             for l in [l for l in m.node_tree.links if l.to_socket.name == 'Normal']: m.node_tree.links.remove(l)
 NUR = [x for x in os.environ.get('HALS_NUR', '').split(',') if x]
+# HALS_LAGEN=1 färbt die Flächen nach Material ein (ohne Licht): Kopfhaut rot, Grundhaut des Rumpfes grün, Saum blau,
+# Wäsche weiß, alles andere grau. So sieht man, welche Fläche an einer Stelle oben liegt.
+if os.environ.get('HALS_LAGEN'):
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        nt = m.node_tree
+        aus = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
+        if not aus: continue
+        n = m.name
+        farbe = (0.1, 0.8, 0.1, 1) if 'tripo' in n else (0.1, 0.2, 0.9, 1) if 'Haut_Saum' in n else (0.9, 0.1, 0.1, 1) if '_Haut' in n \
+            else (1, 1, 1, 1) if ('Brusttuch' in n or 'Hose' in n) else (0.4, 0.4, 0.4, 1)
+        e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = farbe
+        nt.links.new(e.outputs[0], aus.inputs['Surface'])
 # HALS_NUR_FARBE=1 zeigt nur das Farbbild ohne Licht (Strich im Bild oder in der Form?), HALS_NUR_FORM=1 nur die Form in Grau.
 if os.environ.get('HALS_NUR_FARBE') or os.environ.get('HALS_NUR_FORM'):
     for m in bpy.data.materials:
