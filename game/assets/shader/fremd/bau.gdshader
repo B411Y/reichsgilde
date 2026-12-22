@@ -63,7 +63,10 @@ void fragment() {
 		vec3 welt = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 		float wand_anteil = 1.0 - smoothstep(0.45, 0.75, abs(welt.y));
 		// Waagrechte Flaechen (Zwischendecken, Boeden) im wachsenden Rohbau dunkel: keine helle Platte im Inneren.
-		farbe *= 1.0 - 0.65 * smoothstep(0.8, 0.95, welt.y) * step(0.001, innen);
+		// Runde 10: Bretterfugen und nachts dunkler (innen steigt mit der Daemmerung), damit die Decke nicht flaechig wirkt.
+		float waag = smoothstep(0.8, 0.95, welt.y) * step(0.001, innen);
+		float bretter = 0.7 + 0.3 * step(0.14, fract((ort.x + ort.z) * 2.2)) * (0.85 + 0.15 * sin(ort.x * 1.7 - ort.z * 2.9));
+		farbe *= mix(1.0, (1.3 - innen) * 0.45 * bretter, waag);
 		float saum = (1.0 - smoothstep(0.0, 0.10, abstand)) * wand_anteil;
 		ALBEDO = mix(farbe, farbe * vec3(0.78, 0.68, 0.56) + vec3(0.05, 0.035, 0.02), saum);
 	}
