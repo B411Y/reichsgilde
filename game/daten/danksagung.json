@@ -108,6 +108,14 @@
           "pflicht": true
         },
         {
+          "werk": "Moving gradient noise fog",
+          "autor": "alghost (2023) / Inigo Quilez (2013)",
+          "quelle": "https://godotshaders.com/shader/moving-gradient-noise-fog-mist-for-godot-4/",
+          "lizenz": "MIT",
+          "hinweis": "Für die Stadtansicht angepasst. Station 7 der Shaderprobe.",
+          "pflicht": true
+        },
+        {
           "werk": "Vertical Dissolve 3D",
           "autor": "JamScars",
           "quelle": "https://godotshaders.com/shader/godot-4-vertical-dissolve-shader/",
