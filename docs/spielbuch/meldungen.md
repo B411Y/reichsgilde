@@ -46,7 +46,7 @@ Manche Briefe verlangen eine **Antwort** (Stufe 3): die drei Forderungen der Unt
 | Erpresserbrief | bis Ende des nächsten Jahres | Ablehnen (Schweigen heißt Nein) |
 | Schutzgeld | bis Ende des nächsten Jahres | Ablehnen (Schweigen heißt Nein) |
 | Lösegeld | bis Ende des nächsten Jahres | **Zahlen, wenn das Geld reicht**, sonst Ablehnen |
-| Krankheit | zwei Spielstunden | **Medicus, wenn bezahlbar**, sonst Kräuterschnaps aus der Hausapotheke, sonst nichts – für jeden Kranken |
+| Krankheit | zwei Spielstunden, höchstens bis zum Jahresende | **Medicus, wenn bezahlbar**, sonst Kräuterschnaps aus der Hausapotheke, sonst nichts – für jeden Kranken |
 | Erbe | zwei Spielstunden | bei der Erbfolge bleiben (ältestes volljähriges Kind) |
 | Geheimnis | zwei Spielstunden | für später merken |
 | Mahnung | zwei Spielstunden | abwarten |

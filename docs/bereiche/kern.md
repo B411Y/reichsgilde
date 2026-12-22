@@ -108,6 +108,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Füllhäuser, 05.12.2026) Die Greybox fasst auch mit jedem vierten Füllhaus (36 Hausplätze) nicht jeHaus × Häuser und bleibt bei der alten Regel der Bürgerdichte; zurück käme sie erst ab etwa 40 Hausplätzen (z. B. keine Füllhäuser an Karrenstraßen: 48, dann aber fast keine Füllhäuser mehr). Entscheidung des Nutzers.
 - Kapazitätsprüfung, Startorte an den Fronten (11.12.2026): In Köln sind zwei der vier Häppchen (Fronten, Stellen) gröber als die übrigen der Prüfung (längstes sonst 4 ms): in den ersten vier bis sechs Läufen eines Prozesses je 105–235 ms, danach je 12–25 ms (Probe 12.12.2026, Release, je Lauf ein Gebäude versetzt; die „rund 110 ms“ vom 11.12. waren solche ersten Läufe). Sie laufen nur nach einer Änderung an Gebäuden, Wegen, Bauzonen oder Mauern. Der Test „Kapazität Köln unter 150 ms“ misst sie nicht (sie sind dort gemerkt). Stört es in der Kartenwerkstatt, `Stadtfronten` und `Bauwesen.Startfrontorte` in Schritten rechnen
 - (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten einstellen) und wird in derselben Minute gespeichert und geladen, zählt das Laden die Einwohner sofort neu, das Original erst im nächsten Tick. Ein weiterer Handel in dieser Minute kostet dann verschieden viel (Probe mit 10 Dolchen: Original 1.728, geladen 1.722 Gulden). Möglich: nach jedem Befehl neu zählen oder die Faktoren speichern. Empfehlung: nach dem Befehl zählen, sobald der Mehrspieler mitten in der Partie lädt
+- (Designfrage, 22.12.2026) Krötenschleim: Eine Krankheit, die in der Nacht beginnt, kann schon in der Jahresrechnung drei Stunden später enden, obwohl der Kommentar „mindestens ein ganzes Spieljahr“ sagt (Befund der Prüfung, nur gelesen). Empfehlung: die Dauer ab dem Folgejahr zählen, vorher messen (Balancing).
+- (Designfrage, 22.12.2026) Geldleiher: Wer vor Jahresende die Kasse abhebt, senkt den Kreditausfall, der nach dem Kassenstand rechnet (Befund der Prüfung, nur gelesen). Empfehlung: den höchsten Kassenstand des Jahres nehmen (neues Feld im Spielstand).
+- (Designfrage, 22.12.2026) Wird die zweite Klage wegen derselben Taten eingestellt, behält die Stadt die Gerichtsgebühr. Empfehlung: so lassen
+- (22.12.2026) Die Sperre eines verurteilten Ratsherrn (`Geheimniswesen.IstGesperrt`) vergleicht mit demselben Jahr wie früher die Schande und könnte in der letzten Ratssitzung fehlen; nicht nachgestellt
 
 ## Entscheidungen
 
@@ -201,3 +205,21 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Riesige Mengen | Ladeflächen, Laderäume und Lagerplatz rechnen in `long`, Arbeitsplätze ohne Summe. Abgelehnt wird vor der Preisrechnung; gültige Mengen ergeben dasselbe. | 22.12.2026 |
 | Reihenfolge | Bewerbungen, Karrenladung und Gedächtnis der KI stehen in Textordnung (ordinal) im Spielstand. Die Prüfsumme ändert sich dadurch gegenüber früheren Ständen. Verkauft ein Karren mehrere Waren, kann sich eine Geldsumme in der letzten Stelle ändern (auf 10 Stellen gleich, geprüft an zwei Partien). `Schiff._ladung` bleibt: Ein Schiff wird immer ganz entladen, bevor es neu lädt; eine Probe mit 11 Überfällen fand keine Abweichung. | 22.12.2026 |
 | Sollwerte | Die drei Prüfsummen in `AlterSpielstandSollwertTests` sind neu gerechnet, allein wegen der Reihenfolge: Mit den alten Reihenfolgen von Karrenladung und KI-Gedächtnis galten im selben Kern noch die alten Werte. Sortiert und auf 9 Nachkommastellen gerundet sind alter und neuer Stand in allen drei Jahren gleich. `HafenRuhtTests` hält unverändert. | 22.12.2026 |
+
+### Befunde der Code-Prüfung: Familie, Geheimnisse, Rat, Gericht, Unterwelt (PR #…)
+
+Jeder Fall ist mit einem Test in `ApiLebenTests` nachgestellt, der ohne die Behebung scheitert. Werte und Datenversion bleiben.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Abstürze | Taschendiebe: Sind in der angefangenen Stunde alle entlassen, bleibt die Beute, gefasst wird niemand (der Wurf bleibt, damit die Zufallsfolge gleich ist). Strafmaß: Der kleinste Ganzzahlwert wird abgelehnt. | 22.12.2026 |
+| Kerker | Die Strafe gilt der Person: Mit dem Tod des Oberhaupts endet sie (`GefangenerTot`, ohne Wurf), auch wenn das Haus erlischt. Der Pranger gilt dem Haus und bleibt. Wer am Gerichtstag in den Kerker kommt, steht in der Sitzung danach nicht zur Wahl (Rat und Domprediger). | 22.12.2026 |
+| Zweite Klage | Hat ein früheres Verfahren desselben Gerichtstags Beweise erledigt und reicht der Rest nicht, wird das Verfahren eingestellt: keine Entschädigung, kein Freispruch, die Gebühr bleibt. Fehlten die Beweise schon vorher, bleibt der Freispruch. | 22.12.2026 |
+| Forderungen | Hinfällig werden: Lösegeld mit dem Tod der Geisel, alle Briefe von und an ein Haus, das ausscheidet (seine Geiseln sind frei), ein Erpresserbrief, sobald sein Geheimnis öffentlich ist. Eine Frage gehört zu genau einem Brief (Vergleich über das Jahr). | 22.12.2026 |
+| Nacht der Diebe | Ohne Leute wird kein Auftrag ausgeführt. Um 20 Uhr erledigte Aufträge zählen bis zum letzten Versuch der Nacht mit (`DiebeStand.Erledigt`, nur nachts geschrieben). Eine zweite Sabotage am selben Betrieb lehnt die Bande ab, solange er brennt und in dieser Nacht noch Versuche folgen. | 22.12.2026 |
+| Geheimnisse | Die Schande fällt erst nach der Ratssitzung weg und zählt so in zwei Sitzungen, wie Spielbuch und Meldung sagen. Gerede erreicht auch, wer das Geheimnis nur aus der Beichte kennt. | 22.12.2026 |
+| Krankheit | Die Frist der Frage endet spätestens in der letzten Minute des Jahres, damit der Medicus der Voreinstellung vor der Jahresrechnung kommt. | 22.12.2026 |
+| Haushalt | Das Kassenbuch merkt sich den Steuersatz seines Jahres (`KassenbuchStand.SteuersatzProzent`, nur geschrieben, wenn er vom geltenden abweicht); `HaushaltMit` rechnet von ihm aus. | 22.12.2026 |
+| Zielvermögen | Nur Häuser im Spiel zählen. | 22.12.2026 |
+| Hauschronik | Einträge der Jahresrechnung stehen im alten Jahr, wie Tod und Erbfolge (`Stadtwirtschaft.RechnetAltesJahrAb`); alte Einträge bleiben. Dazu Gründungsalter und „geb.“ berichtigt. Im Entwicklerfenster hat auch ein Kind ohne zweiten Elternteil Talente. | 22.12.2026 |
+| Sollwerte | Der dritte Wert in `AlterSpielstandSollwertTests` ist neu, allein wegen der zweiten Klage (Gerichtstag 1408): Ohne diese eine Änderung galten im selben Kern alle drei alten Werte. `HauschronikUrteilTests` erwartete das neue Jahr und damit den Fehler. | 22.12.2026 |
