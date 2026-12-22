@@ -26,7 +26,9 @@ static class AlterSpielstandSollwertTests
         // (ein Karren verkauft mehrere Waren in anderer Reihenfolge, die Summe rundet anders).
         "7200fc281650e835e182ecc1074bb3a554a4f64b465e8fd4e27cf041a1620758",
         "93da2a522a5e60b8aec600acbf6895c84fab418356afb36bf87fa0d79d672a02",
-        "284932464c2fc7076354932a1c8cde8eee2fd4d1159f88b99e78aa17a6f9ec8d",
+        // Neu seit dem 22.12.2026 (zweite Klage wegen schon verurteilter Taten wird eingestellt): Am Gerichtstag 1408 klagen zwei Häuser gegen Haus
+        // Eichwald; das zweite zahlt keine Entschädigung mehr. Ohne allein diese Änderung galt im selben Kern noch der Wert davor (28493246…).
+        "50591672e568e85b1f663da8e4f376b92e2e43345e789da3ec28a188ffecdc78",
     };
 
     /// <summary>
