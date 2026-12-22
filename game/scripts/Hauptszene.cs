@@ -1209,6 +1209,7 @@ public partial class Hauptszene : Node
 
     private void SpielmenueOeffnen()
     {
+        if (_spielmenue.Visible || _einstellungen.Tafel.Visible) return; // schon offen: sonst merkte sich ein zweiter Klick die Pause des Menüs als eigene
         _warPausiertVorMenue = _simulation.Takt.Spielerpause; // ohne Haltegründe: die gehen von selbst
         _simulation.Takt.IstPausiert = true;
         _menueListe.Visible = false;
@@ -1458,12 +1459,13 @@ public partial class Hauptszene : Node
         // Tastenkürzel springen direkt hin (PR #197). Mit Strg oder Alt nicht (Alt hält die Namen der Stadt sichtbar).
         var ohneZusatz = !taste.CtrlPressed && !taste.AltPressed && !taste.MetaPressed;
         var imSpiel = _spieler is not null && !_spielmenue.Visible && !_einstellungen.Tafel.Visible && !_jahresbericht.Visible;
+        var menueZu = !_spielmenue.Visible && !_einstellungen.Tafel.Visible; // hinter Spielmenü und Einstellungen bleibt die Zeit stehen
         switch (taste.Keycode)
         {
-            case Key.Space:
+            case Key.Space when menueZu:
                 PauseUmschalten();
                 break;
-            case >= Key.Key1 and <= Key.Key9:
+            case >= Key.Key1 and <= Key.Key9 when menueZu:
                 var stufe = (int)(taste.Keycode - Key.Key1);
                 if (stufe < Taktgeber.AlleTempostufen /* TESTTEMPO */.Count)
                     TempoSetzen(Taktgeber.AlleTempostufen /* TESTTEMPO */[stufe]);
