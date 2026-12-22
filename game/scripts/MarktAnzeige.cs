@@ -449,6 +449,11 @@ public partial class MarktAnzeige : PanelContainer
     private void HandelAktualisieren(Stadtwirtschaft w)
     {
         if (_betriebWahl is null || GewaehlterBetrieb is not { } b || _spieler is null) return;
+        if (b.Karren.Count == 0) // der letzte Karren ist bei offener Tafel weg (verkauft, geraubt): neu aufbauen, dort stehen nur Betriebe mit Karren
+        {
+            Aufbauen();
+            return;
+        }
         var waehrung = w.Daten.Allgemein.Waehrung;
         var h = w.Daten.Handel!;
         var karren = b.Karren[Math.Min(GewaehlterKarren, b.Karren.Count - 1)];
