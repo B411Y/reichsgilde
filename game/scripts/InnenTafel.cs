@@ -220,9 +220,11 @@ public abstract class InnenTafel
             zeilen.Add($"Gewinn je Stück: {{{{{G(r.Gewinn)}}}}} {waehrung}");
             var erloes = $"  Erlös {G(r.Preis)} = Marktpreis {G(r.Marktpreis)} × {Zahlenformat.Knapp(Math.Round(r.Verkaufsfaktor, 3))} (Verhandeln und Lebensweg des Oberhaupts)";
             if (Math.Abs(r.Hafenfaktor - 1) > 1e-9) erloes += $" × {Zahlenformat.Knapp(Math.Round(r.Hafenfaktor, 3))} (Hafenaufschlag)";
+            if (Math.Abs(r.Betriebsfaktor - 1) > 1e-9) erloes += $" × {Zahlenformat.Knapp(Math.Round(r.Betriebsfaktor, 3))} (Vorarbeiter und Ladentheke)";
             zeilen.Add(erloes);
             zeilen.Add($"  − Steuer {G(r.Steuer)} (Umsatzsteuer des Hauses auf den Erlös)");
-            zeilen.Add($"  − Zutaten {G(r.Zutaten)} (zum Marktpreis)");
+            zeilen.Add($"  − Zutaten {G(r.Zutaten)} (zum Marktpreis" +
+                       (Math.Abs(r.Rohstofffaktor - 1) > 1e-9 ? $" × {Zahlenformat.Knapp(Math.Round(r.Rohstofffaktor, 3))}, sparsamer Vorarbeiter)" : ")"));
             zeilen.Add($"  − Lohn {G(r.Lohn)} (Löhne im Jahr {Zahlenformat.Ganz(r.Jahreslohn)} ÷ {stueck} Stück im Jahr)");
             zeilen.Add($"  − Unterhalt {G(r.Unterhalt)} (Unterhalt im Jahr {Zahlenformat.Ganz(r.Jahresunterhalt)} ÷ {stueck} Stück im Jahr)");
             zeilen.Add("  Stück im Jahr: so viele schafft der Betrieb von dieser Ware, wenn alle Arbeitskräfte nur sie herstellen; Lohn und Unterhalt werden so auf das Stück umgelegt.");
