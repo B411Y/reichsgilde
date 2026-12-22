@@ -39,7 +39,7 @@ public partial class Stadtansicht
     /// <summary>Welche Datei den Innenraum eines Werkstils stellt (null: noch der alte Raum aus Grundkörpern). Pro neuem Beruf eine Zeile mehr.</summary>
     private static string? InnenModellDatei(Werkstil stil, int stufe) => stil switch
     {
-        Werkstil.Giesserei => NeuerSchmied(stufe) ? SchmiedEins : "innen/schmied_innen",
+        Werkstil.Giesserei => Schmiedmodell.Innen(Modellstufe(stufe), _schmiedAlt), // Stufe 1 und 2: dieselbe Szene wie draußen (Schmiedmodell.cs)
         Werkstil.Tischlerei => "innen/tischler_innen",
         Werkstil.Maurerei => "innen/steinmetz_innen",
         Werkstil.Tinkturei => "innen/alchimist_innen",
@@ -202,7 +202,8 @@ public partial class Stadtansicht
         public List<StandardMaterial3D> Hausfarben { get; } = new();
         public Node3D?[] Stufen { get; } = new Node3D?[4];
         public Dictionary<string, Node3D> Einrichtung { get; } = new();
-        public Node3D? Holztuer { get; set; }
+        /// <summary>Feste Teile, die eine gekaufte Einrichtung ersetzt (Holztür, kleiner Blasebalg; <see cref="Schmiedmodell.ErsetztDurch"/>): Knoten und Kennung der Einrichtung.</summary>
+        public List<(Node3D Knoten, string Kennung)> Ersetzt { get; } = new();
         public Dictionary<string, List<Blickpunkt>> Blicke { get; } = new();
         public List<ModellPlatz> Plaetze { get; } = new();
         public List<Node3D> Lagerplaetze { get; } = new();
@@ -299,12 +300,12 @@ public partial class Stadtansicht
         var wurzel = Modell(datei)!.Instantiate<Node3D>();
         wurzel.Position = a.Mitte;
         innen.AddChild(wurzel);
-        if (datei == SchmiedEins)
+        var schmiedNeu = Schmiedmodell.IstNeubau(datei);
+        if (schmiedNeu)
         {
-            // Im Innenraum unabhängig vom letzten Stadtzoom immer das vollständige Netz.
-            wurzel.GetNode<Node3D>("FernDach").Visible = false;
-            wurzel.GetNode<Node3D>("Wappen").Visible = false;
-            wurzel.GetNode<Node3D>("Fahne").Visible = false;
+            // Im Innenraum unabhängig vom letzten Stadtzoom immer das vollständige Netz, ohne Schild, Fahne, Gerüst und Bretter.
+            foreach (var teil in wurzel.GetChildren().OfType<Node3D>())
+                if (Schmiedmodell.InnenAus(teil.Name.ToString())) teil.Visible = false;
         }
         var md = new ModellRaumDaten { Wurzel = wurzel };
         a.Modellraum = md;
@@ -373,9 +374,9 @@ public partial class Stadtansicht
         InnenFlammenAnlegen(md, wurzel, datei, dauerfeuer, altFlammen); // Kamin, Kerzen, Esse und Feuerlöcher mit echter Flamme (Stadtansicht.Feuer.cs)
         GiFensterGewichten(md.Lichter.Where(l => l.Art == LichtArt.Fenster).Select(l => l.Licht)); // viele Fenster in einem Raum: jedes trägt weniger zu SDFGI bei (Stadtansicht.GlobaleBeleuchtung.cs)
         md.Auslageplaetze.Sort((x, y) => NummerImNamen(x).CompareTo(NummerImNamen(y)));
-        if (datei != SchmiedEins) FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
+        if (!schmiedNeu) FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
         RaumEbeneUebernehmen(wurzel); // alles, was bis hier im Modell steht, auch Lichter, Werkstücke, Dampf und Flammen
-        if (datei != SchmiedEins) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
+        if (!schmiedNeu) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
 
         // Räume in der Reihenfolge der Raumleiste (Mitte, Maße und Wände stehen im Modell). Ein Raum mit „stufe“ (Sägehalle, Bauhütte, Laden, Laborturm, Duftpavillon) steht erst ab dieser Stufe in der Leiste.
         foreach (var (kennung, schluessel, name, vorgabe) in ModellRaeume(stil)) // die Vorgabe gilt, wenn die „extras“ fehlen
@@ -449,8 +450,8 @@ public partial class Stadtansicht
             case "Stufe1" or "Stufe2" or "Stufe3":
                 md.Stufen[name[^1] - '0'] = knoten;
                 break;
-            case "Holztuer":
-                md.Holztuer = knoten;
+            case "Holztuer" or "Grundausstattung":
+                if (Schmiedmodell.ErsetztDurch(name) is { } ersatz) md.Ersetzt.Add((knoten, ersatz));
                 break;
             case "Einrichtung" when teile.Length >= 2:
                 md.Einrichtung[teile[1]] = knoten;
@@ -803,7 +804,8 @@ public partial class Stadtansicht
         {
             md.EinrichtungStand = einrichtung;
             foreach (var (kennung, knoten) in md.Einrichtung) knoten.Visible = b.HatEinrichtung(kennung);
-            if (md.Holztuer is not null) md.Holztuer.Visible = !b.HatEinrichtung("Eisentuer");
+            foreach (var (knoten, kennung) in md.Ersetzt) // Eisentür statt Holztür, Großer Blasebalg statt kleinem; ohne Ersatzteil im Modell (Gießerei) bleibt der Bestand stehen
+                knoten.Visible = !(b.HatEinrichtung(kennung) && md.Einrichtung.ContainsKey(kennung));
         }
         foreach (var klick in md.Klicks) // anklickbar nur, was zu sehen ist: Einrichtung nach dem Kauf, Tür und Raum ab ihrer Stufe
         {
