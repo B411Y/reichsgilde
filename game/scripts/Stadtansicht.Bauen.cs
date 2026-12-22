@@ -100,6 +100,7 @@ public partial class Stadtansicht
         {
             var bleibt = Zugaengliche(hier).Any(r => r.Kennung == raum.Kennung);
             RaumZeigen(bleibt ? raum : hier.Raeume[0], melden: !bleibt);
+            if (bleibt) InnenRaeumeGeaendert?.Invoke(); // das neue Haus kann mehr Räume haben: Raumleiste neu
         }
     }
 
