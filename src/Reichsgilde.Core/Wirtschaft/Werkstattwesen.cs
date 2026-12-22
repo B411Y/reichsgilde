@@ -174,8 +174,10 @@ public sealed class Werkstattwesen
             a.Laune = a.Laune < ziel ? Math.Min(ziel, a.Laune + l.JeStunde) : Math.Max(ziel, a.Laune - l.JeStunde);
             a.UnzufriedenStunden = a.Laune < l.KuendigungUnter ? a.UnzufriedenStunden + 1 : 0;
             if (a.UnzufriedenStunden < l.KuendigungNachStunden) continue;
+            var lohn = b.LohnBisHeute(new[] { a }); // wer kündigt, bekommt den Lohn wie beim Entlassen (Nutzer 22.12.2026)
             b.Entlassen(a);
-            _w.Melden($"{b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} kündigt – die Laune war zu lange schlecht.");
+            if (lohn > 0) b.PersonalBuchen(lohn);
+            _w.Melden($"{b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} kündigt – die Laune war zu lange schlecht{_w.LohnText(lohn)}.");
         }
     }
 

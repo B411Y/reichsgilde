@@ -202,6 +202,57 @@ static class LohnAbEinstellungTests
             Pruefe.Wahr(!Speicherung.Speichern(sim, k).Contains("\"LohnAb\""), "nach dem Jahreswechsel");
         }),
 
+        ("Lohn ab Einstellung: Zum Jahreswechsel vor der Abrechnung – wer da eingestellt wird, kostet das alte Jahr nichts und das neue ganz; ein Verkauf zahlt das ganze alte Jahr", () =>
+        {
+            var (sim, w, k, b) = Stadt(Betriebsart.Wirtshaus);
+            var zweite = w.BetriebEroeffnen("Zweite", Betriebsart.Giesserei, k, startkarren: "");
+            w.Einstellen(zweite, "Geselle", 1);
+            w.Einstellen(b, "Vorarbeiter", 1);
+            b.EigenschaftSetzen(b.Arbeiter[0], "Fruehaufsteher"); // arbeitet bis 23 Uhr: die letzte Stunde rechnet erst der Jahreswechsel ab
+            w.Einstellen(b, "Geselle", 1);
+            Bis(sim, 22, 59);
+            Verdriessen(b.Arbeiter[1]);
+            var verkauf = -1.0;
+            w.Meldung += m =>
+            {
+                if (!m.Contains("kündigt – die Laune")) return;
+                verkauf = w.VerkaufVorschau(zweite).Abrechnung;
+                w.Einstellen(b, "Lehrling", 1);
+            };
+            sim.Tick();
+            Pruefe.Gleich(0, sim.Zeit.MinuteImTag);
+            Pruefe.Ungefaehr(Lohn(zweite, "Geselle"), verkauf, 1e-9);
+            Pruefe.Wahr(b.Belegung.ContainsKey("Lehrling") && !b.Belegung.ContainsKey("Geselle"), "getauscht");
+            Pruefe.Ungefaehr(Lohn(b, "Vorarbeiter") + Lohn(b, "Geselle"), b.Vorjahr!.Personal, 1e-9);
+            Pruefe.Ungefaehr(Lohn(b, "Vorarbeiter") + Lohn(b, "Lehrling") + b.Unterhalt, w.OffeneKosten(b), 1e-9);
+        }),
+
+        ("Lohn ab Einstellung: Wer selbst kündigt, bekommt den Lohn bis zu dieser Stunde ab seiner Einstellung", () =>
+        {
+            var (sim, w, k, b) = Stadt();
+            w.Einstellen(b, "Geselle", 1);
+            Bis(sim, 12);
+            Ok(w, k, new ArbeiterEinstellen(b.Name, "Lehrling"));
+            Bis(sim, 14, 30);
+            foreach (var a in b.Arbeiter) Verdriessen(a);
+            var minute = -1;
+            var texte = new List<string>();
+            w.Meldung += m =>
+            {
+                if (!m.Contains("kündigt – die Laune")) return;
+                minute = sim.Zeit.MinuteImTag;
+                texte.Add(m);
+            };
+            Bis(sim, 15, 30);
+            Pruefe.Gleich(2, texte.Count);
+            Pruefe.Wahr(texte.All(t => t.Contains("Lohn bis heute")), texte[0]);
+            var lohn = Lohn(b, "Geselle", minute) + Lohn(b, "Lehrling", minute - 8 * 60);
+            Pruefe.Ungefaehr(lohn, b.Laufend.Personal, 1e-9);
+            Pruefe.Ungefaehr(lohn, k.Laufend.Personal, 1e-9);
+            Jahr(sim);
+            Pruefe.Ungefaehr(lohn, b.Vorjahr!.Personal, 1e-9);
+        }),
+
         ("Lohn ab Einstellung: Neues Statut und Bankrott zahlen weiter keinen Lohn für das angefangene Jahr", () =>
         {
             var (sim, w, k, b) = Stadt();
@@ -266,4 +317,11 @@ static class LohnAbEinstellungTests
             Pruefe.Ungefaehr(offen, k.Vorjahr!.Personal + k.Vorjahr.Fixkosten, 1e-9);
         }),
     };
+
+    /// <summary>So missmutig, dass er zur nächsten vollen Arbeitsstunde kündigt.</summary>
+    static void Verdriessen(Arbeiter a)
+    {
+        a.Laune = 0;
+        a.UnzufriedenStunden = 10_000;
+    }
 }
