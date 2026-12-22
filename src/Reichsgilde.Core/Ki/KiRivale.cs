@@ -1696,13 +1696,16 @@ public sealed partial class KiRivale
 
     /// <summary>
     /// Hat dieses Haus uns geschadet? Ja, wenn wir Beweise für eine Tat des Hauses haben, die uns betraf
-    /// (einen unserer Betriebe oder unser Haus). Ohne Gericht weiß die KI davon nichts.
+    /// (einen unserer Betriebe oder unser Haus). Ohne Gericht weiß die KI davon nichts. Verglichen werden ganze Namen wie in
+    /// <see cref="Meinungswesen.Ertappt"/>, keine Teilwörter – „Gießerei an der Ostgasse“ steckt auch in „Gießerei an der Ostgasse II“.
+    /// Nur die Intrige nennt Ratsherr und Haus zusammen („… gegen Haus …“).
     /// </summary>
     private bool HatGeschadet(Konto anderes)
     {
         if (!_w.Justiz.IstAktiv || anderes == Konto) return false;
-        var eigenes = Betriebe.Select(b => b.Name).Append(Konto.Inhaber).ToHashSet();
-        return _w.Justiz.Beweise(Konto, anderes).Any(s => eigenes.Any(n => s.Betroffener.Contains(n, StringComparison.Ordinal)));
+        var eigenes = Betriebe.Select(b => b.Name).Append(Unterwelt.WohnhausVon(Konto)).Append(Konto.Inhaber).ToHashSet(StringComparer.Ordinal);
+        return _w.Justiz.Beweise(Konto, anderes).Any(s => eigenes.Contains(s.Betroffener)
+            || s.Art == Vergehen.Intrige && s.Betroffener.EndsWith($" gegen {Konto.Inhaber}", StringComparison.Ordinal));
     }
 
     /// <summary>Wie viel die KI heute höchstens für Geschenke ausgibt.</summary>
