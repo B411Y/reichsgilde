@@ -619,7 +619,10 @@ public sealed partial class Bauwesen
         ZeilenGeaendert?.Invoke();
     }
 
-    /// <summary>Jede Spielminute: Lücken, deren Frist um ist, werden wieder Kulisse (ab der Mindestbreite einer Kulisse).</summary>
+    /// <summary>
+    /// Jede Spielminute: Lücken, deren Frist um ist, werden wieder Kulisse (ab der Mindestbreite einer Kulisse) – vor der Mauer nicht neben einem
+    /// Haus, das inzwischen näher als der Abstand der Einzelhäuser steht: Dann gehört das Stück zu dessen Grundstück.
+    /// </summary>
     private void LueckenSchliessen(long jetzt)
     {
         if (_naechsteFrist is not { } n || jetzt < n || _plaetze is not { } plaetze) return;
@@ -630,6 +633,12 @@ public sealed partial class Bauwesen
         {
             var p = plaetze[i];
             geaendert = true;
+            // Vor der Mauer steht inzwischen ein Neubau näher als der Abstand der Einzelhäuser: Die Lücke gehört zu ihm, wie beim Abriss (Freigeben)
+            if (IstEinzeln(p.Parzelle.Kennung) && _grundstuecke.FirstOrDefault(g => EinzelnZuNah(p.Rechteck, g)) is { } neubau)
+            {
+                Belegen(neubau, new List<Ueberdeckung> { new(p, p.Von, p.Bis) }, melden: false);
+                continue;
+            }
             p.FreiBis = null;
             if (p.Breite >= d.MindestKulisse - 1e-6) p.Zustand = Zeilenzustand.Kulisse;
             var hier = i; // der Platz, in dem das Stück aufgeht
