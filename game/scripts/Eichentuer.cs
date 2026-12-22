@@ -74,6 +74,13 @@ public static class Eichentuer
     public static bool IstBlatt(string material) => material is "Schmied_Torholz" or "Eisen";
 
     /// <summary>
+    /// Gehört eine Ecke des Sammelteils „Nahdetails“ zum alten Blatt des Schmieds (Fugen und Messingnägel)? Sie liegt dann im Rechteck des Blatts und höchstens
+    /// 17 cm vor oder hinter seiner Mitte. Diese Flächen gehen mit der Holztür, sonst stecken sie nach dem Kauf in der neuen Tür.
+    /// </summary>
+    public static bool AmBlatt((float X, float Y, float Z) p, (float X, float Y, float Z) min, (float X, float Y, float Z) max) =>
+        p.X >= min.X - 0.01f && p.X <= max.X + 0.01f && p.Y >= min.Y - 0.01f && p.Y <= max.Y + 0.01f && Math.Abs(p.Z - (min.Z + max.Z) / 2) <= 0.17f;
+
+    /// <summary>
     /// Welche der beiden Türknoten (Holztür, Eisentür) stehen? Genau einer: vor dem Kauf die Holztür, nach dem Kauf die Eisentür. Hat das Modell keinen Knoten
     /// <c>Einrichtung_Eisentuer</c> (<paramref name="hatEisentuer"/> falsch), bleibt die Holztür stehen, damit keine Wand ohne Tür bleibt (Schmied Stufe 1 vor der Ergänzung).
     /// </summary>

@@ -18,6 +18,9 @@ public partial class Stadtansicht
     /// <summary>Das Schmied-Türstock-Netz ohne Blatt (nur die Zarge) und die Hülle des Blatts, je Netz der Holztür einmal gebildet.</summary>
     private static readonly Dictionary<Mesh, (ArrayMesh Zarge, Aabb Blatt)> _schmiedZargen = new();
 
+    /// <summary>Das Sammelteil „Nahdetails“ ohne die Kleinteile des alten Türblatts und diese Kleinteile für sich, je Netz einmal getrennt.</summary>
+    private static readonly Dictionary<Mesh, (ArrayMesh Haus, ArrayMesh Blatt)> _schmiedBlattDetails = new();
+
     private Dictionary<string, Mesh>? EichentuerNetze()
     {
         if (_eichentuerNetze is { } vorhanden) return vorhanden;
@@ -62,6 +65,7 @@ public partial class Stadtansicht
                 holz.GetParent().MoveChild(eisen, holz.GetIndex() + 1);
             }
             eisen.Mesh = schmied.Zarge;
+            BlattDetailsAnhaengen(wurzel, holz!, schmied.Blatt, aussen);
         }
         else eisen!.Mesh = null; // das alte Netz weicht; Knoten, Name, Klickfläche und Sichtbarkeit bleiben (das Maß ist oben gelesen)
         var raum = RaumVon(eisen);
@@ -87,6 +91,48 @@ public partial class Stadtansicht
         }
         Anbringen(Eichentuer.Nah(wahl.Groesse), true);
         if (aussen) Anbringen(Eichentuer.Fern(wahl.Groesse), false);
+    }
+
+    /// <summary>
+    /// Fugen und Messingnägel des alten Blatts stecken beim Schmied im Sammelteil „Nahdetails“, das immer steht. Hier hängen sie an die Holztür um und
+    /// verschwinden mit ihr, sobald die Eichentür gekauft ist. Die Flächen und ihre Reihenfolge bleiben, nur diese Dreiecke fehlen im Sammelteil.
+    /// </summary>
+    private void BlattDetailsAnhaengen(Node3D wurzel, MeshInstance3D holz, Aabb blatt, bool aussen)
+    {
+        if (wurzel.FindChild("Nahdetails", true, false) is not MeshInstance3D { Mesh: { } quelle } sammel) return;
+        if (!_schmiedBlattDetails.TryGetValue(quelle, out var geteilt))
+        {
+            geteilt = (new ArrayMesh(), new ArrayMesh());
+            var (min, max) = ((blatt.Position.X, blatt.Position.Y, blatt.Position.Z), (blatt.End.X, blatt.End.Y, blatt.End.Z));
+            for (var i = 0; i < quelle.GetSurfaceCount(); i++)
+            {
+                var daten = quelle.SurfaceGetArrays(i);
+                var punkte = daten[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+                var ecken = daten[(int)Mesh.ArrayType.Index].AsInt32Array();
+                var rest = new List<int>(ecken.Length);
+                var tuer = new List<int>();
+                bool Am(int ecke) => Eichentuer.AmBlatt((punkte[ecke].X, punkte[ecke].Y, punkte[ecke].Z), min, max);
+                for (var e = 0; e + 2 < ecken.Length; e += 3)
+                    (Am(ecken[e]) && Am(ecken[e + 1]) && Am(ecken[e + 2]) ? tuer : rest).AddRange(new[] { ecken[e], ecken[e + 1], ecken[e + 2] });
+                foreach (var (netz, auswahl) in new[] { (geteilt.Haus, rest), (geteilt.Blatt, tuer) })
+                {
+                    if (auswahl.Count == 0) continue;
+                    daten[(int)Mesh.ArrayType.Index] = auswahl.ToArray();
+                    netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten);
+                    netz.SurfaceSetMaterial(netz.GetSurfaceCount() - 1, quelle.SurfaceGetMaterial(i));
+                }
+            }
+            _schmiedBlattDetails[quelle] = geteilt;
+        }
+        if (geteilt.Blatt.GetSurfaceCount() == 0 || geteilt.Haus.GetSurfaceCount() != quelle.GetSurfaceCount()) return;
+        var stoffe = Enumerable.Range(0, quelle.GetSurfaceCount()).Select(i => sammel.GetSurfaceOverrideMaterial(i)).ToArray(); // der Netzwechsel leert sie
+        sammel.Mesh = geteilt.Haus;
+        for (var i = 0; i < stoffe.Length; i++) sammel.SetSurfaceOverrideMaterial(i, stoffe[i]);
+        var details = new MeshInstance3D { Name = "Holztuer_Details", Mesh = geteilt.Blatt };
+        holz.AddChild(details);
+        if (!aussen) return;
+        details.Visible = _zeilenDachNah;
+        _schmiedDetails.Add((details, true));
     }
 
     /// <summary>Der nächste Vorfahr mit dem Namen „Raum_…“ (der Raum, in dessen Wand die Tür steht).</summary>

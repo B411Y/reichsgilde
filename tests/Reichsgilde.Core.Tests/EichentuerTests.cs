@@ -22,6 +22,29 @@ static class EichentuerTests
         public int Index(string name) { var i = 0; foreach (var n in Knoten.EnumerateArray()) { if (n.TryGetProperty("name", out var s) && s.GetString() == name) return i; i++; } return -1; }
         public IEnumerable<string> Namen => Knoten.EnumerateArray().Where(n => n.TryGetProperty("name", out _)).Select(n => n.GetProperty("name").GetString()!);
 
+        /// <summary>Alle Dreiecke eines Knotens (je drei Ecken), dazu der Name des Stoffs; das BIN-Stück beginnt nach dem JSON-Stück.</summary>
+        public IEnumerable<(string Stoff, (float X, float Y, float Z)[] Ecken)> Dreiecke(string name)
+        {
+            var bin = 28 + BitConverter.ToInt32(_daten, 12);
+            (int Ab, int Schritt, int Anzahl, int Art) Feld(int nummer, int breite)
+            {
+                var a = Wurzel.GetProperty("accessors")[nummer];
+                var v = Wurzel.GetProperty("bufferViews")[a.GetProperty("bufferView").GetInt32()];
+                int Zahl(JsonElement e, string n, int sonst) => e.TryGetProperty(n, out var w) ? w.GetInt32() : sonst;
+                var art = a.GetProperty("componentType").GetInt32();
+                return (bin + Zahl(v, "byteOffset", 0) + Zahl(a, "byteOffset", 0), Zahl(v, "byteStride", breite * (art == 5123 ? 2 : 4)), a.GetProperty("count").GetInt32(), art);
+            }
+            foreach (var prim in Wurzel.GetProperty("meshes")[Knoten[Index(name)].GetProperty("mesh").GetInt32()].GetProperty("primitives").EnumerateArray())
+            {
+                var p = Feld(prim.GetProperty("attributes").GetProperty("POSITION").GetInt32(), 3);
+                var i = Feld(prim.GetProperty("indices").GetInt32(), 1);
+                var stoff = Wurzel.GetProperty("materials")[prim.GetProperty("material").GetInt32()].GetProperty("name").GetString()!;
+                int Ecke(int n) => i.Art == 5123 ? BitConverter.ToUInt16(_daten, i.Ab + n * i.Schritt) : BitConverter.ToInt32(_daten, i.Ab + n * i.Schritt);
+                (float, float, float) Punkt(int n) { var o = p.Ab + Ecke(n) * p.Schritt; return (BitConverter.ToSingle(_daten, o), BitConverter.ToSingle(_daten, o + 4), BitConverter.ToSingle(_daten, o + 8)); }
+                for (var n = 0; n + 2 < i.Anzahl; n += 3) yield return (stoff, new[] { Punkt(n), Punkt(n + 1), Punkt(n + 2) });
+            }
+        }
+
         /// <summary>Hülle (min, max) aller Netze im Teilbaum; Y ist oben, Knoten ohne Lage (sonst schlägt der Test an).</summary>
         public (float[] Min, float[] Max) Huelle(string name, string? nurMaterial = null, bool nurSelbst = false)
         {
@@ -138,6 +161,22 @@ static class EichentuerTests
                 Pruefe.Gleich(Eichentuer.Groesse.Schmied, wahl!.Value.Groesse, datei);
                 Pruefe.Wahr(wahl.Value.Abweichung < 0.02f, $"{datei}: Abweichung {wahl.Value.Abweichung:0.000}");
                 Pruefe.Wahr(Eichentuer.IstBlatt("Schmied_Torholz") && Eichentuer.IstBlatt("Eisen") && !Eichentuer.IstBlatt("Schmied_Honig"), "Blatt und Zarge getrennt");
+            }
+        }),
+        ("Eichentür: Schmied – Fugen und Nägel des alten Blatts gehen mit der Holztür, sonst bleibt nichts in der Öffnung", () =>
+        {
+            foreach (var datei in SchmiedNeubauten)
+            {
+                var g = new Glb(Path.Combine(Modelle(), datei + ".glb"));
+                var (mn, mx) = g.Huelle("Holztuer", "Schmied_Torholz");
+                bool Am((float, float, float) p) => Eichentuer.AmBlatt(p, (mn[0], mn[1], mn[2]), (mx[0], mx[1], mx[2]));
+                var alle = g.Dreiecke("Nahdetails").ToList();
+                var weg = alle.Where(d => d.Ecken.All(Am)).ToList();
+                Pruefe.Gleich(144, weg.Count(d => d.Stoff == "Eisen"), $"{datei}: zehn Fugen und zwei Schlossplatten");
+                Pruefe.Gleich(216, weg.Count(d => d.Stoff == "Messing"), $"{datei}: Nägel");
+                Pruefe.Gleich(weg.Count, alle.Count(d => d.Ecken.Any(Am)), $"{datei}: keine Fläche nur zum Teil am Blatt");
+                foreach (var stoff in weg.Select(d => d.Stoff).Distinct())
+                    Pruefe.Wahr(alle.Count(d => d.Stoff == stoff) > weg.Count(d => d.Stoff == stoff), $"{datei}: das Sammelteil behält {stoff}");
             }
         }),
         ("Eichentür: die Schauseite zeigt in den Raum (Drehung 180° nur bei Türen in der vorderen Wand)", () =>
