@@ -228,6 +228,23 @@ static class KarrenWendeTests
             },
             Karrenfreiraum.UmwegAus(_netz, punkte), typen, laenge, wende);
         if (Karrenfreiraum.Pruefgrund is { } grund) Gruppengrund[grund] = Gruppengrund.GetValueOrDefault(grund) + 1;
+        if (Environment.GetEnvironmentVariable("KARREN_DBG") is "1" or "2" && Karrenfreiraum.Pruefgrund is { } g2 && (!g2.StartsWith("Umfahrt") || Environment.GetEnvironmentVariable("KARREN_DBG") == "2"))
+        {
+            Console.WriteLine($"GRUPPEDBG {ort} {typ} x{anzahl}: {g2}; {Karrenfreiraum.Probebild}");
+            Console.WriteLine($"ZUFAHRT {string.Join(" ", weg.Select(q => $"{q.X:F1},{q.Y:F1}"))}");
+            if (Karrenfreiraum.UmwegAus(_netz, punkte) is { } uw)
+                Console.WriteLine($"UMFWEG Meter {uw.Meter:F1} Punkte {string.Join(" ", uw.Punkte.Select(q => $"{q.X:F1},{q.Y:F1}"))}");
+            foreach (var (name, plan) in new[] { ("ERSTE", Karrenfreiraum.LetzteErste), ("UMF", Karrenfreiraum.LetzteUmfahrt) })
+                for (int i = 0; plan is not null && i < plan.Length; i++)
+                    foreach (bool h in new[] { true, false })
+                    {
+                        var text = new System.Text.StringBuilder();
+                        float naechst = 0;
+                        foreach (var (m, p) in plan[i].Bahn(h))
+                            if (m >= naechst) { var z = plan[i].Zug(p); text.Append($" {m:F0}:{z.X:F1},{z.Y:F1}"); naechst = m + 3; }
+                        Console.WriteLine($"BAHN {name} {i} {(h ? "hin" : "heim")}:{text}");
+                    }
+        }
         foreach (var r in reihe) KarrenDriftTests.Stufe(typ, r.Stufe, r.Notbehelf);
         for (int i = 0; i < anzahl; i++)
             foreach (bool h in new[] { true, false })
@@ -361,6 +378,7 @@ static class KarrenWendeTests
     static void Pruefen(string kennung)
     {
         Karrenfreiraum.NurAlteFahrt = Environment.GetEnvironmentVariable("KARREN_ALT") == "1";
+        Karrenfreiraum.NurUmfahrt = Environment.GetEnvironmentVariable("KARREN_UMF") == "1";
         KarrenDriftTests.Kennung = kennung;
         var karte = Stadtkarte.AusDatei(Datenpfad.Karte(kennung));
         var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos },

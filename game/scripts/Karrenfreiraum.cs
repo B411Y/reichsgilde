@@ -452,7 +452,7 @@ internal sealed class Karrenfreiraum
     internal sealed record Umweg(V[] Punkte, float Meter);
     private Umweg? _umweg;
     /// <summary>Rückweg (Meter vor dem Halt), ab dem die Umfahrt wieder auf die Zufahrt einbiegen darf, und größte Länge der Umfahrt.</summary>
-    internal const float UmfahrtRueckweg = 25, UmfahrtHoechstens = 400;
+    internal const float UmfahrtRueckweg = 20, UmfahrtHoechstens = 400; // KW-7: 20 statt 25 m, sonst fehlt in der Greybox die Einmündung 22,5 m vor dem Halt
     /// <summary>Die Umfahrt für diese Zufahrt aus dem Karrennetz des Kerns; null ohne Netz oder ohne Umfahrt.</summary>
     internal static Umweg? UmwegAus(Reichsgilde.Core.Bauen.Karrennetz? netz, IReadOnlyList<Reichsgilde.Core.Kartenwerkstatt.Kartenort> zufahrt)
     {
@@ -461,6 +461,28 @@ internal sealed class Karrenfreiraum
         for (int i = 1; i <= nummer; i++) meter += (float)zufahrt[i - 1].Abstand(zufahrt[i]);
         return new(punkte.Select(p => new V((float)p.X, (float)p.Z)).ToArray(), meter);
     }
+    /// <summary>
+    /// Wie oben, aber für einen gezeichneten Weg <paramref name="weg"/>, der vom Weg des Kerns <paramref name="zufahrt"/> abweicht (Spiel: bis zum Platzrand gekürzt,
+    /// an Ecken ausgeholt). Die Umfahrt kommt aus dem Weg des Kerns; ihre Wegmeter gelten auf <paramref name="weg"/> am nächsten Punkt zur Einmündung.
+    /// </summary>
+    internal static Umweg? UmwegAus(Reichsgilde.Core.Bauen.Karrennetz? netz, IReadOnlyList<Reichsgilde.Core.Kartenwerkstatt.Kartenort> zufahrt, V[] weg)
+    {
+        if (weg.Length < 2 || netz?.Umfahrt(zufahrt, UmfahrtRueckweg, UmfahrtHoechstens) is not var (punkte, nummer)) return null;
+        var ein = new V((float)zufahrt[nummer].X, (float)zufahrt[nummer].Z);
+        float bester = float.MaxValue, meter = 0, bisher = 0;
+        for (int i = 1; i < weg.Length; i++)
+        {
+            var (a, b) = (weg[i - 1], weg[i]);
+            float l = V.Distance(a, b);
+            float t = l < 1e-5f ? 0 : Math.Clamp(V.Dot(ein - a, b - a) / (l * l), 0, 1);
+            float d = V.Distance(ein, a + (b - a) * t);
+            if (d < bester) (bester, meter) = (d, bisher + t * l);
+            bisher += l;
+        }
+        return bester > 3 ? null : new(punkte.Select(p => new V((float)p.X, (float)p.Z)).ToArray(), meter);
+    }
+    /// <summary>Für Messungen: woran die letzte Umfahrt scheiterte.</summary>
+    internal string Umfahrtfehler = "";
     /// <summary>Für Messungen: so oft wurde eine Umfahrt geplant.</summary>
     internal static int Umfahrten;
     /// <summary>Gerade wie in der Umfahrt gefahren wird (für Messungen): die Bahn enthält eine Umfahrt.</summary>
@@ -518,8 +540,13 @@ internal sealed class Karrenfreiraum
                             if (k.Beruehrt(p, reihe[a], reihe[a].Bild!.Value, 0)) return "Berührung";
                     }
                 }
-                foreach (var k in reihe)
-                    if (k.Bild != (hin ? k.Halt : k.Hof)) return "Blockade";
+                for (int i = 0; i < anzahl; i++)
+                    if (reihe[i].Bild != (hin ? reihe[i].Halt : reihe[i].Hof))
+                    {
+                        Probebild = $"Wagen {i} {(hin ? "hin" : "heim")}: " + string.Join(" | ", reihe.Select((k, a) =>
+                            $"{a} bei {k._stand:F1}/{(hin ? k._hin : k._heimweg)[^1].Meter:F1} m, Sperre {k.Sperrgrund}, Umfahrt {k.Umfaehrt}, Ort {k.Zug(k.Bild!.Value)}"));
+                        return "Blockade";
+                    }
             }
             return null;
         }
@@ -528,6 +555,9 @@ internal sealed class Karrenfreiraum
             foreach (var k in reihe) k.Zuruecksetzen();
         }
     }
+
+    /// <summary>Für Messungen: wo die letzte Probefahrt blockiert war.</summary>
+    internal static string Probebild = "";
 
     /// <summary>Querversatz (Meter je 5 cm Zugweg) der Achse(n) zwischen zwei Lagen, wie die Querdrift-Messung der Tests.</summary>
     private float Querdrift(Pose a, Pose b)
@@ -569,11 +599,23 @@ internal sealed class Karrenfreiraum
             }
             return reihe;
         }
-        var erste = Plan(null, true);
+        LetzteUmfahrt = null;
+        if (NurUmfahrt && umweg is not null)
+        {
+            var gezeigt = LetzteUmfahrt = Plan(umweg, true);
+            if ((Pruefgrund = gezeigt.Any(k => k.Umfaehrt) ? Probefahrt(gezeigt, typen, laenge, wende) : "ungeplant") is null)
+            {
+                Pruefgrund = "Umfahrt (nur Aufnahme)";
+                return gezeigt;
+            }
+            Pruefgrund = "nur Umfahrt: " + Pruefgrund + "; " + Probebild;
+            return gezeigt;
+        }
+        var erste = LetzteErste = Plan(null, true);
         if ((Pruefgrund = Probefahrt(erste, typen, laenge, wende)) is null) return erste;
         if (umweg is not null)
         {
-            var um = Plan(umweg, true);
+            var um = LetzteUmfahrt = Plan(umweg, true);
             var umGrund = um.Any(k => k.Umfaehrt) ? Probefahrt(um, typen, laenge, wende) : "ungeplant";
             if (umGrund is null) { Pruefgrund = "Umfahrt nach " + Pruefgrund; return um; }
             Pruefgrund += ", Umfahrt " + umGrund;
@@ -586,6 +628,10 @@ internal sealed class Karrenfreiraum
         return erste;
     }
 
+    /// <summary>Nur für Aufnahmen (wie <see cref="NurAlteFahrt"/>): zuerst die Umfahrt versuchen, wenn sie die Probefahrt besteht.</summary>
+    internal static bool NurUmfahrt;
+    /// <summary>Für Messungen: die zuletzt mit Umfahrt geplante Reihe.</summary>
+    internal static Karrenfreiraum[]? LetzteUmfahrt, LetzteErste;
     /// <summary>Für Messungen: Ergebnis der letzten Gruppenplanung (null = erste Planung bestanden).</summary>
     internal static string? Pruefgrund;
 
@@ -602,14 +648,33 @@ internal sealed class Karrenfreiraum
             i = Math.Clamp(i, 1, linie.Length - 1);
             return V.Lerp(linie[i - 1], linie[i], (d - meter[i - 1]) / Math.Max(0.00001f, meter[i] - meter[i - 1]));
         }
+        // Ecken (KW-7): Kein Stützpunkt näher als einen Bogen samt Luft an einer Ecke, sonst passt der Bogen nicht hinein und die Fahrt
+        // schlägt eine Schleife (vorher 4 m: in der Greybox an jeder Ecke eine Schleife, in der sich die Reihe selbst kreuzte)
+        var ecken = new List<float>();
+        for (int i = 1; i + 1 < linie.Length; i++)
+        {
+            var (e, f) = (linie[i] - linie[i - 1], linie[i + 1] - linie[i]);
+            if (e.LengthSquared() > 1e-6f && f.LengthSquared() > 1e-6f && V.Dot(V.Normalize(e), V.Normalize(f)) < 0.94f) ecken.Add(meter[i]);
+        }
+        float eckluft = _radius + 3;
         int fehl = 0;
         for (float d = ab; d < meter[^1] - 6; d += 12)
         {
-            if (V.Distance(Ort(d + 4), Ort(d - 4)) < 7.8f) { d -= 8; continue; } // Ecke: etwas weiter vorn versuchen
-            var z = Gerade(Ort(d), V.Normalize(Ort(d + 3) - Ort(d - 3)));
-            if (!Frei(Gerade(z), Nahe(umfeld, z.Ort, z.Ort, 6))) { d -= 6; continue; } // Stützpunkt in einem Stand (Linie über den Platz): 6 m weiter
-            if (Fahrt(pfad, z, Nahe(umfeld, Zug(pfad[^1]), z.Ort, 10), 3000)) { fehl = 0; continue; }
+            if (ecken.FirstOrDefault(m => Math.Abs(m - d) < eckluft, -1) is var ecke and >= 0) { d = ecke + eckluft + 0.05f - 12; continue; } // hinter der Ecke weiter (+5 cm: die Rundung darf nicht wieder auf die Ecke fallen)
+            var mitte = Gerade(Ort(d), V.Normalize(Ort(d + 3) - Ort(d - 3)));
+            // Liegt der Stützpunkt in einem Hindernis (Stand, Brunnen auf der Linie über den Platz) oder ist er nicht erreichbar, auch etwas daneben versuchen (KW-7)
+            bool frei = false, erreicht = false;
+            foreach (float seit in new[] { 0f, 2.5f, -2.5f, 4.5f, -4.5f })
+            {
+                var z = mitte with { Ort = mitte.Ort + Quer(Richtung(mitte.Winkel)) * seit };
+                if (!Frei(Gerade(z), Nahe(umfeld, z.Ort, z.Ort, 6))) continue;
+                frei = true;
+                if (erreicht = Fahrt(pfad, z, Nahe(umfeld, Zug(pfad[^1]), z.Ort, 10), 3000)) break;
+            }
+            if (!frei) { d -= 6; continue; } // ganz im Stand: 6 m weiter
+            if (erreicht) { fehl = 0; continue; }
             if (++fehl < 3) { d -= 6; continue; } // nicht erreichbar: 6 m weiter vorn versuchen
+            Umfahrtfehler = $"Stützpunkt bei {d:F0}/{meter[^1]:F0} m {mitte.Ort} nicht erreicht von {Zug(pfad[^1])}";
             return false;
         }
         Umfaehrt = true;
@@ -915,9 +980,12 @@ internal sealed class Karrenfreiraum
         // auch rechtwinklige Einmündungen ab.
         var strasse = new List<float>();
         float anfang = kurz ? distanz : laenge - wende + _deichsel - 23;
+        // Pferdekarren (KW-7): kein Stützpunkt näher als einen Bogen samt Luft an einer Ecke (vorher 4 m), sonst passt der Bogen nicht hinein und
+        // die Fahrt schlägt an der Ecke eine Schleife (Greybox: Drehschemel-Reihen kreuzten darin den eigenen Hintermann)
+        float eck = _deichsel < 3 ? 4 : Math.Max(4, _radius + 3);
         for (float d = anfang; d > 13; d -= 16)
         {
-            if (V.Distance(Punkt(d + 4), Punkt(d - 4)) < 7.8f) { d += 15; continue; }
+            if (V.Distance(Punkt(d + eck), Punkt(d - eck)) < eck * 1.95f) { d += 15; continue; }
             strasse.Add(d);
         }
         if (strasse.Count == 0) strasse.Add(anfang);
@@ -961,6 +1029,7 @@ internal sealed class Karrenfreiraum
             float d0 = laenge - umweg.Meter - wende + _deichsel; // Stelle der Zufahrt, an der die Umfahrt wieder einbiegt (wie Punkt(d))
             pfad.RemoveRange(vor, pfad.Count - vor);
             var z = Gerade(halt, v);
+            Umfahrtfehler = "Halt nicht erreicht";
             if (Fahrt(pfad, z, markt, 600))
             {
                 int index = pfad.Count - 1;
@@ -968,7 +1037,9 @@ internal sealed class Karrenfreiraum
                 index = pfad.Count - 1;
                 bool um = Umfahren(pfad, umweg.Punkte, V.Distance(weg[^1], halt) + 6, umfeld);
                 if (!um) Grund["umf-weg"] = Grund.GetValueOrDefault("umf-weg") + 1;
-                if (um && Fahrt(pfad, Spur(d0 + 8, false), Nahe(umfeld, Zug(pfad[^1]), Punkt(d0 + 8), 10), 2000))
+                // Mündet die Umfahrt erst kurz vor dem Hof (KW-7: die Umfahrt kommt dort vorbei), fährt der Wagen von ihrem Ende gleich in den Hof
+                if (um && umweg.Meter < 20) { stop = index; wiederAuf = laenge; Umfahrten++; }
+                else if (um && (Umfahrtfehler = "Einmündung nicht erreicht") is not null && Fahrt(pfad, Spur(d0 + 8, false), Nahe(umfeld, Zug(pfad[^1]), Punkt(d0 + 8), 10), 2000))
                 {
                     stop = index;
                     wiederAuf = d0 + 8;
@@ -1065,7 +1136,8 @@ internal sealed class Karrenfreiraum
         for (float rest = rueckstand; rest > 0.2f; rest -= einheit)
         {
             stelle = Davor(pfad, davor, Math.Min(einheit,rest) * 1.09f);
-            while (stelle > 0 && Beruehrt(pfad[stelle], this, pfad[davor], Eng ? 0.28f : 0.9f)) stelle--;
+            // Luft wie beim Fahren hinter dem Vordermann (Vorluft); mit 0,9 m blieb der Hintermann auf einer gebogenen Einfahrt 20 cm vor dem Halt stehen (KW-7)
+            while (stelle > 0 && Beruehrt(pfad[stelle], this, pfad[davor], Eng ? 0.28f : Vorluft + 0.02f)) stelle--;
             davor = stelle;
         }
 

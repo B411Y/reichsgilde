@@ -480,8 +480,9 @@ public sealed class Karrennetz
     /// <summary>
     /// Umfahrt für die Darstellung (Karren KW-6): Ist am Halt kein Platz zum Wenden, fährt der Karren vom Ende der <paramref name="zufahrt"/>
     /// (Hof … Halt, wie <see cref="Stadtwirtschaft.Karrenverlauf(Betrieb)"/>) vorwärts weiter und über das Netz um den Block bzw. den Platz
-    /// zurück auf die Zufahrt. Gesucht wird der kürzeste Weg (nach den Kosten) vom Halt in Fahrtrichtung bis zum ersten Punkt der Zufahrt, der
-    /// mindestens <paramref name="rueckweg"/> Meter vor dem Halt liegt, ohne die Kanten der Zufahrt dazwischen, ohne Fähre, Furt und Fußweg.
+    /// zurück auf die Zufahrt. Gesucht wird der kürzeste Weg (nach den Kosten) vom Halt in Fahrtrichtung bis zum nächsten Punkt der Zufahrt, der
+    /// mindestens <paramref name="rueckweg"/> Meter vor dem Halt liegt (KW-7: irgendeiner davon, auch nah am Hof; vorher nur der erste, dann fuhr die
+    /// Umfahrt ein Stück auf der Zufahrt gegen die Heimrichtung), ohne die Kanten der Zufahrt dazwischen, ohne Fähre, Furt und Fußweg.
     /// Gibt die Punkte vom Halt bis zu diesem Punkt der Zufahrt und dessen Nummer in der Zufahrt zurück; null, wenn es keinen solchen Weg gibt
     /// oder er länger als <paramref name="hoechstens"/> Meter ist. Ändert nichts am Netz und an der Simulation.
     /// </summary>
@@ -498,6 +499,10 @@ public sealed class Karrennetz
             if (weg >= rueckweg && KnotenBei(zufahrt[i]) is { } k) (ziel, zielPunkt) = (k, i);
         }
         if (ziel < 0 || Anhaengen(ende) is not { } start) return null;
+        // Ziele: alle Knoten der Zufahrt bis zu diesem Punkt (je Knoten die späteste Nummer)
+        var ziele = new Dictionary<int, int>();
+        for (var i = 0; i <= zielPunkt; i++)
+            if (KnotenBei(zufahrt[i]) is { } k) ziele[k] = i;
         // gesperrt: die Kanten auf der Zufahrt von dort bis zum Halt (das Netz ist fein geteilt: beide Enden höchstens 5 cm neben ihr)
         bool AufZufahrt(Kartenort p)
         {
@@ -509,7 +514,7 @@ public sealed class Karrennetz
         var (rx, rz) = (ende.X - zufahrt[^2].X, ende.Z - zufahrt[^2].Z);
         var s = _kanten[start.Kante];
         var vorn = KnotenBei(ende) ?? ((_knoten[s.B].X - _knoten[s.A].X) * rx + (_knoten[s.B].Z - _knoten[s.A].Z) * rz > 0 ? s.B : s.A);
-        if (vorn == ziel || (_knoten[vorn].X - ende.X) * rx + (_knoten[vorn].Z - ende.Z) * rz < -0.01) return null;
+        if (ziele.ContainsKey(vorn) || (_knoten[vorn].X - ende.X) * rx + (_knoten[vorn].Z - ende.Z) * rz < -0.01) return null;
         var abstand = new double[_knoten.Count];
         var laenge = new double[_knoten.Count];
         var vor = new int[_knoten.Count];
@@ -520,7 +525,8 @@ public sealed class Karrennetz
         offen.Enqueue(vorn, 0);
         while (offen.TryDequeue(out var k, out var d))
         {
-            if (d > abstand[k] || k == ziel) continue;
+            if (d > abstand[k]) continue;
+            if (ziele.ContainsKey(k)) { ziel = k; break; }
             foreach (var (n, l, _, art, kosten, _, _, _) in _nachbarn[k])
             {
                 // keine Fähre, keine Furt, kein Fußweg (teurer als eine Gasse)
@@ -531,7 +537,7 @@ public sealed class Karrennetz
                 offen.Enqueue(n, abstand[n]);
             }
         }
-        if (abstand[ziel] == double.MaxValue) return null;
+        if (!ziele.TryGetValue(ziel, out zielPunkt) || abstand[ziel] == double.MaxValue) return null;
         var punkte = new List<Kartenort>();
         for (var k = ziel; k >= 0; k = vor[k]) punkte.Add(_knoten[k]);
         if (punkte[^1].Abstand(ende) > 0.01) punkte.Add(ende);

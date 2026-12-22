@@ -45,6 +45,8 @@ public partial class Stadtansicht
         public Karrenfreiraum? Freiraum { get; set; }
         public List<Marktflaeche.Rechteck>? Umfeld { get; set; }
         public string? Reihe { get; set; }
+        /// <summary>Für die Gruppenplanung (KarrenGruppe) vorab angelegt: beim ersten eigenen Bild gilt der Karren noch als neu.</summary>
+        public bool Vorab { get; set; }
         public bool FahrerSichtbar { get; set; } = true;
         /// <summary>„Ladung1“ bis „LadungN“ des Modells (Kisten, Säcke, Fässer): so viele sichtbar, wie Sorten geladen sind.</summary>
         public required MeshInstance3D[] Ladung { get; init; }
@@ -400,6 +402,8 @@ public partial class Stadtansicht
             gezeigt.Wurzel.Position = ansicht.Hof;
             _karren[karren] = gezeigt;
         }
+        else if (gezeigt.Vorab) neu = true;
+        gezeigt.Vorab = false;
         var knoten = gezeigt.Wurzel;
         // Selbst gefahren: am anderen Betrieb stehen oder von/zu einem anderen Betrieb fahren (Stadtansicht.Karrenfahrt.cs); sonst die gewohnte Fahrt Heimat <-> Markt
         if (KarrenSonderBewegen(karren, nummer, gezeigt, jetztGenau, delta)) return;
@@ -574,50 +578,8 @@ public partial class Stadtansicht
         if (bild.Freiraum is null || bild.WegRef != weg || bild.Reihe != arten ||
             (bild.Umfeld != umfeld && zug.Etappe == Etappe.Hof && bild.Freiraum.Bild == bild.Freiraum.Hof))
         {
-            var punkte = Array.ConvertAll(weg, p => new System.Numerics.Vector2(p.X, p.Z));
-            var achse = (weg[1] - weg[0]).Normalized();
-            var hof = ansicht.Hof;
-            if (ansicht.KarrenReihe is { } reihe)
-            {
-                // In der Greybox ist das erste Stück nur wenige Zentimeter lang
-                // und verläuft fast parallel zur Hofreihe. Zum Rangieren dort
-                // rechtwinklig aus den Buchten fahren, vom Gebäude weg.
-                var normal = new Vector3(-reihe.Z, 0, reihe.X).Normalized();
-                if (Math.Abs(normal.Dot(achse)) * reihe.Length() < 3)
-                {
-                    achse = normal.Dot(hof - ansicht.Mitte) < 0 ? -normal : normal;
-                    // In dieser Stellung zeigt das Heck auf das Modell (z. B.
-                    // die Erzhalde). Vom vorderen Drehpunkt bis zum Heck zählt
-                    // beim Drehschemel zusätzlich der Radstand.
-                    var rechts = new Vector3(-achse.Z, 0, achse.X);
-                    var quer = Enumerable.Range(0, typen.Count)
-                        .Select(i => (i - (typen.Count - 1) / 2f) * reihe.Dot(rechts)).ToArray();
-                    var hindernisse = KarrenHofHindernisse(ansicht, hof, achse, rechts);
-                    var versatz = KarrenHofVersatz(typen, quer, hindernisse);
-                    if (versatz > 0) hof += achse * Math.Min(KarrenHofVersatzMax, versatz + (float)bild.Lauf!.Radstand);
-                }
-                hof += reihe * (nummer - (typen.Count - 1) / 2f);
-            }
-            else
-            {
-                var lage = KarrenHofLage(ansicht, weg, typen);
-                achse = lage.Achse;
-                hof = weg[0] + achse * lage.Versatz + new Vector3(-achse.Z, 0, achse.X) * lage.Quer[nummer];
-            }
-            var park = new List<Marktflaeche.Rechteck>();
-            for (int i = 0; i < nummer; i++)
-                if (_karren.TryGetValue(ansicht.Betrieb.Karren[i], out var a) && a.WegRef == weg)
-                    a.Freiraum?.HofBelegen(park);
-            // Alle Wagen einer Reihe fahren mit derselben Weite der Bögen wie die Vordermänner (Karrenfreiraum.Stufe)
-            int stufe = 0;
-            for (int i = 0; i < nummer; i++)
-                if (_karren.TryGetValue(ansicht.Betrieb.Karren[i], out var davor) && davor.WegRef == weg && davor.Freiraum is { } vorderer)
-                    stufe = Math.Max(stufe, vorderer.Stufe);
-            var plan = new Karrenfreiraum(bild.Lauf!);
-            plan.Planen(punkte, ansicht.KarrenReihe is null ? KarrenSpur : 0, new(achse.X, achse.Z),
-                new(hof.X, hof.Z), wende, rueckstand, KarrenHaltRueckstand(typen, 0), umfeld, park,
-                ansicht.KarrenReihe is { } achsabstand ? new System.Numerics.Vector2(achsabstand.X, achsabstand.Z) : null, stufe);
-            bild.Freiraum = plan;
+            // Die ganze Reihe des Betriebs auf einmal planen, mit Probefahrt und Umfahrt (KW-7, Karrenfreiraum.GruppePlanen)
+            bild.Freiraum = KarrenGruppe(nummer, ansicht, bild, weg, typen, laenge, wende, umfeld, arten);
             bild.Umfeld = umfeld;
             bild.Reihe = arten;
             neu = true;
@@ -667,6 +629,86 @@ public partial class Stadtansicht
         bild.Wurzel.Position = AufFuss(new Vector3(hinten.X, 0, hinten.Y), waten: false);
         bild.Wurzel.Rotation = new Vector3(0, Mathf.Atan2(pose.Wagen.X, pose.Wagen.Y), 0);
         KarrenAusbringen(bild, Vector3.Zero);
+    }
+
+    /// <summary>Die gemeinsam geplante Reihe eines Betriebs (KW-7): Weg, Karrenarten und Umfeld, für die sie gilt, und welche Wagen ihren Plan schon haben.</summary>
+    private sealed record KarrenGruppenplan(Vector3[] Weg, string Arten, List<Marktflaeche.Rechteck> Umfeld, Karrenfreiraum[] Plan, bool[] Vergeben);
+    private readonly Dictionary<Betrieb, KarrenGruppenplan> _karrenGruppen = new();
+
+    /// <summary>
+    /// Plan des Wagens <paramref name="nummer"/> aus der Gruppenplanung (KW-7, Nutzer: „erst fertig bauen“): Alle Wagen des Betriebs werden zusammen über
+    /// <see cref="Karrenfreiraum.GruppePlanen"/> geplant (rollend mit Wende, sonst mit der Umfahrt aus dem Karrennetz, Drehschemel-Reihen zuletzt mit der alten Fahrt)
+    /// und mit der Probefahrt geprüft. Die übrigen Wagen holen ihren Plan aus derselben Planung; Wagen, die noch kein Bild haben, werden dafür vorab angelegt.
+    /// </summary>
+    private Karrenfreiraum KarrenGruppe(int nummer, BetriebsAnsicht ansicht, KarrenAnsicht bild, Vector3[] weg, List<string> typen, float laenge, float wende,
+        List<Marktflaeche.Rechteck> umfeld, string arten)
+    {
+        var betrieb = ansicht.Betrieb;
+        if (_karrenGruppen.TryGetValue(betrieb, out var gruppe) && gruppe.Weg == weg && gruppe.Arten == arten && gruppe.Umfeld == umfeld &&
+            nummer < gruppe.Plan.Length && !gruppe.Vergeben[nummer])
+        {
+            gruppe.Vergeben[nummer] = true;
+            return gruppe.Plan[nummer];
+        }
+        int anzahl = typen.Count;
+        var laeufe = new Gespannlauf[anzahl];
+        for (int i = 0; i < anzahl; i++)
+        {
+            if (i == nummer) { laeufe[i] = bild.Lauf!; continue; }
+            var k = betrieb.Karren[i];
+            if (!_karren.TryGetValue(k, out var a))
+            {
+                a = KarrenErzeugen(k, ansicht.Farbe, i);
+                a.Wurzel.Position = ansicht.Hof;
+                a.Vorab = true;
+                _karren[k] = a;
+            }
+            laeufe[i] = a.Lauf ?? bild.Lauf!; // ohne Modell fährt der Wagen nicht über den Freiraum; seine Maße zählen dann nicht
+        }
+        var punkte = Array.ConvertAll(weg, p => new System.Numerics.Vector2(p.X, p.Z));
+        var achse = (weg[1] - weg[0]).Normalized();
+        Func<int, Vector3> hofVon;
+        if (ansicht.KarrenReihe is { } reihe)
+        {
+            // In der Greybox ist das erste Stück nur wenige Zentimeter lang
+            // und verläuft fast parallel zur Hofreihe. Zum Rangieren dort
+            // rechtwinklig aus den Buchten fahren, vom Gebäude weg.
+            var normal = new Vector3(-reihe.Z, 0, reihe.X).Normalized();
+            var versatz = 0f;
+            if (Math.Abs(normal.Dot(achse)) * reihe.Length() < 3)
+            {
+                achse = normal.Dot(ansicht.Hof - ansicht.Mitte) < 0 ? -normal : normal;
+                // In dieser Stellung zeigt das Heck auf das Modell (z. B.
+                // die Erzhalde). Vom vorderen Drehpunkt bis zum Heck zählt
+                // beim Drehschemel zusätzlich der Radstand.
+                var rechts = new Vector3(-achse.Z, 0, achse.X);
+                var quer = Enumerable.Range(0, anzahl).Select(i => (i - (anzahl - 1) / 2f) * reihe.Dot(rechts)).ToArray();
+                versatz = KarrenHofVersatz(typen, quer, KarrenHofHindernisse(ansicht, ansicht.Hof, achse, rechts));
+            }
+            var hofAchse = achse;
+            hofVon = i => ansicht.Hof + (versatz > 0 ? hofAchse * Math.Min(KarrenHofVersatzMax, versatz + (float)laeufe[i].Radstand) : Vector3.Zero)
+                + reihe * (i - (anzahl - 1) / 2f);
+        }
+        else
+        {
+            var lage = KarrenHofLage(ansicht, weg, typen);
+            achse = lage.Achse;
+            hofVon = i => weg[0] + lage.Achse * lage.Versatz + new Vector3(-lage.Achse.Z, 0, lage.Achse.X) * lage.Quer[i];
+        }
+        var spur = ansicht.KarrenReihe is null ? KarrenSpur : 0;
+        System.Numerics.Vector2? nachbar = ansicht.KarrenReihe is { } achsabstand ? new(achsabstand.X, achsabstand.Z) : null;
+        var hinten = KarrenHaltRueckstand(typen, 0);
+        var umweg = _wirtschaft?.Karrenverlauf(betrieb) is { Count: >= 3 } kernweg ? Karrenfreiraum.UmwegAus(_wirtschaft.Karrennetz, kernweg, punkte) : null;
+        var plan = Karrenfreiraum.GruppePlanen(anzahl, i => new Karrenfreiraum(laeufe[i]), (k, i, park, stufe, u, rollt) =>
+            {
+                var hof = hofVon(i);
+                k.Planen(punkte, spur, new(achse.X, achse.Z), new(hof.X, hof.Z), wende, KarrenHaltRueckstand(typen, i), hinten, umfeld, park,
+                    nachbar, stufe, u, rollt);
+            }, umweg, typen, laenge, wende);
+        var vergeben = new bool[anzahl];
+        vergeben[nummer] = true;
+        _karrenGruppen[betrieb] = new(weg, arten, umfeld, plan, vergeben);
+        return plan[nummer];
     }
 
     /// <summary>
