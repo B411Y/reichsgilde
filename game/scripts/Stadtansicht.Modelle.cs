@@ -685,6 +685,13 @@ public partial class Stadtansicht
             mitten[w] = (summe + ecken[i], anzahl + 1);
         }
         var masse = ScheibenMasse(ecken, Finden);
+        // Gleichmäßige Auswahl (Schmied-Fensterlicht, 22.12.2026): Die Scheiben werden nach dem Winkel um die Mitte aller Fenster geordnet, und jede
+        // bekommt als Kennung den Wert des goldenen Schnitts ihres Rangs. Der Shader addiert dazu einen Wert je Haus und Nacht, darum leuchten bei
+        // jedem Anteil fast genau so viele Fenster, und zwar rundum verteilt; mit reinem Zufall blieb bei Häusern mit wenigen Fenstern manchmal
+        // eine ganze Wand dunkel.
+        var alle = mitten.Values.Aggregate(Vector3.Zero, (a, m) => a + m.Summe / m.Anzahl) / Mathf.Max(mitten.Count, 1);
+        var rang = mitten.OrderBy(m => Mathf.Atan2((m.Value.Summe / m.Value.Anzahl).Z - alle.Z, (m.Value.Summe / m.Value.Anzahl).X - alle.X))
+                         .ThenBy(m => m.Key).Select((m, i) => (m.Key, i)).ToDictionary(t => t.Key, t => t.i);
         var farben = new Color[ecken.Length];
         var uv2 = new Vector2[ecken.Length];
         for (var i = 0; i < ecken.Length; i++)
@@ -697,7 +704,8 @@ public partial class Stadtansicht
             var m = masse[w];
             var breite = Mathf.Clamp(Mathf.Round(m.Breite / 2f * 255f), 1, 254) / 255f;
             var hoehe = Mathf.Clamp(Mathf.Round(m.Hoehe / 2f * 255f), 1, 254) / 255f;
-            farben[i] = new Color((h & 0xFF) / 255f, ((h >> 8) & 0xFF) / 255f, breite, hoehe);
+            var gleichmaessig = (uint)(((rang[w] * 0.6180339887) % 1.0) * 65536.0) & 0xFFFF;
+            farben[i] = new Color((gleichmaessig & 0xFF) / 255f, (gleichmaessig >> 8) / 255f, breite, hoehe);
             uv2[i] = new Vector2((new Vector2(ecken[i].X, ecken[i].Z).Dot(m.Richtung) - m.Links) / Mathf.Max(m.Breite, 1e-4f),
                                  (ecken[i].Y - m.Unten) / Mathf.Max(m.Hoehe, 1e-4f));
             // S3 kodiert die Stube in getrennten UV2-Intervallen. Der Shader stellt die Scheiben-UV wieder her.
