@@ -190,3 +190,11 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Seite | Der Auftrag verlangt eine Seite; die Daten haben keine. Fest je Person aus Startwert, Personennummer und Körperteil (`Zugwuerfel.Mischen`, eigener Zweck, berührt keine Würfelreihe). Bruch und Hinken am selben Bein; Auge und Hand unabhängig. Das Konzept nennt „links“ nur als Beispiel. | 22.12.2026 |
 | Bruchverband | Solange `Person.Krankheit` der Knochenbruch ist. Beginn = Ende − `dauer` + 1 (nur Jahr; der Tick wird nicht gespeichert). Glied immer das Bein, weil daraus „Lahm“ werden kann. | 22.12.2026 |
 | Medicus-Hinweis | Befund aus dem Konzept bestätigt: `FamilienAnzeige.MedicusVerhindert` zeigte allen die Grundchance 25 %, auch Starken (12,5 %) und schon Lahmen (keine Gefahr). Der Wurf war richtig, nur die Anzeige falsch – kein Balancing. Die Anzeige liest jetzt `AnlassRisiken(p, AnlassBruchVerheilt)` mit einer Nachkommastelle und entfällt bei vorhandenem „Lahm“ (kleine Änderung in `game/scripts/FamilienAnzeige.cs`, Bereich Oberfläche). | 22.12.2026 |
+
+### Verstärkte Eichentür statt Eisentür (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Name (ET-2) | Nutzer: Der Einrichtungskauf „Eisentür“ heißt im Spiel „Verstärkte Eichentür“ (alle zehn Berufe, Lexikon, Spielbuch). Kennung `Eisentuer`, Preis 150, Spalte, `abStufe` und Wirkung (`einbruchFaktor` 0,5) bleiben, ebenso Knoten- und Dateinamen (`Einrichtung_Eisentuer`, `einrichtung_eisentuer.png`). | 22.12.2026 |
+| Datenversion | Bleibt 110: Kein Wert, kein Feld und keine Regel ändert sich, nichts im Code fragt danach. Ein Spielstand bringt seine Daten mit; alte Partien laden unverändert und zeigen weiter „Eisentür“, neue den neuen Namen. | 22.12.2026 |
+| Merge | Erst zusammen mit dem Türmodell. | 22.12.2026 |
