@@ -462,11 +462,11 @@ public partial class Stadtansicht
         var wunsch = zug.Etappe == Etappe.Hof ? 0f : Stelle((float)zug.Weg(hin, zurueck)) * laenge;
         if (halt is { } schranke && zug.Etappe != Etappe.Hof) wunsch = zug.ZumMarkt ? Math.Min(wunsch, schranke) : Math.Max(wunsch, schranke);
         var amHalt = zug.Etappe is Etappe.Hin or Etappe.Zurueck && zug.Weg(hin, zurueck) * laenge >= laenge - rueckstand - 0.01f;
+        // Solange die Gruppenplanung im Hintergrund rechnet (KW-9), fährt der Wagen unten die einfache Fahrt am Weg (am Hof: er steht auf seinem Platz)
         if (!zumHafen && ansicht.Markt is not null && _begehbar is not null && gezeigt.Lauf is not null &&
-            weg.Length > 1 && laenge > 0.01f && !KarrenStarr)
+            weg.Length > 1 && laenge > 0.01f && !KarrenStarr && Marktfahrt(karren, nummer, ansicht, gezeigt, weg, typen, laenge, (float)zug.Weg(hin, zurueck),
+                wunsch, rueckstand, wende, delta, neu))
         {
-            Marktfahrt(karren, nummer, ansicht, gezeigt, weg, typen, laenge, (float)zug.Weg(hin, zurueck),
-                wunsch, rueckstand, wende, delta, neu);
             KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
             KarrenLadungZeigen(karren, gezeigt);
             KarrenAnimieren(karren, gezeigt, gezeigt.Geschwindigkeit, delta);
@@ -569,7 +569,7 @@ public partial class Stadtansicht
 
     // Die Wende gehört zur Fahrt. Auch hinter der 32-m-Grenze und beim Erreichen
     // der Etappe Hof bleibt der gezeichnete Weg erhalten, bis er abgefahren ist.
-    private void Marktfahrt(Karren karren, int nummer, BetriebsAnsicht ansicht, KarrenAnsicht bild, Vector3[] weg,
+    private bool Marktfahrt(Karren karren, int nummer, BetriebsAnsicht ansicht, KarrenAnsicht bild, Vector3[] weg,
         List<string> typen, float laenge, float anteil, float wunsch, float rueckstand, float wende, double delta, bool neu)
     {
         var zug = bild.Zug;
@@ -580,6 +580,7 @@ public partial class Stadtansicht
         {
             // Die ganze Reihe des Betriebs auf einmal planen, mit Probefahrt und Umfahrt (KW-7, Karrenfreiraum.GruppePlanen)
             bild.Freiraum = KarrenGruppe(nummer, ansicht, bild, weg, typen, laenge, wende, umfeld, arten);
+            if (bild.Freiraum is null) return false; // Plan noch in Arbeit
             bild.Umfeld = umfeld;
             bild.Reihe = arten;
             neu = true;
@@ -629,27 +630,55 @@ public partial class Stadtansicht
         bild.Wurzel.Position = AufFuss(new Vector3(hinten.X, 0, hinten.Y), waten: false);
         bild.Wurzel.Rotation = new Vector3(0, Mathf.Atan2(pose.Wagen.X, pose.Wagen.Y), 0);
         KarrenAusbringen(bild, Vector3.Zero);
+        return true;
     }
 
     /// <summary>Die gemeinsam geplante Reihe eines Betriebs (KW-7): Weg, Karrenarten und Umfeld, für die sie gilt, und welche Wagen ihren Plan schon haben.</summary>
     private sealed record KarrenGruppenplan(Vector3[] Weg, string Arten, List<Marktflaeche.Rechteck> Umfeld, Karrenfreiraum[] Plan, bool[] Vergeben);
     private readonly Dictionary<Betrieb, KarrenGruppenplan> _karrenGruppen = new();
+    /// <summary>Eine Gruppenplanung, die im Hintergrund rechnet (KW-9): wofür sie gilt und ihr Ergebnis (Plan, Prüfgrund, Rechenzeit in ms).</summary>
+    private sealed record KarrenPlanauftrag(Vector3[] Weg, string Arten, List<Marktflaeche.Rechteck> Umfeld,
+        System.Threading.Tasks.Task<(Karrenfreiraum[] Plan, string Grund, double Ms)> Aufgabe);
+    private readonly Dictionary<Betrieb, KarrenPlanauftrag> _karrenPlanung = new();
 
     /// <summary>
     /// Plan des Wagens <paramref name="nummer"/> aus der Gruppenplanung (KW-7, Nutzer: „erst fertig bauen“): Alle Wagen des Betriebs werden zusammen über
     /// <see cref="Karrenfreiraum.GruppePlanen"/> geplant (rollend mit Wende, sonst mit der Umfahrt aus dem Karrennetz, Drehschemel-Reihen zuletzt mit der alten Fahrt)
     /// und mit der Probefahrt geprüft. Die übrigen Wagen holen ihren Plan aus derselben Planung; Wagen, die noch kein Bild haben, werden dafür vorab angelegt.
+    /// <para>
+    /// Die Planung dauert bis zu einigen Sekunden und läuft deshalb in einem Hintergrundfaden (KW-9); bis sie fertig ist, liefert diese Abfrage null und der Wagen
+    /// fährt die einfache Fahrt am Weg. Das ist zulässig, weil der Plan reine Darstellung ist: <see cref="Karrenfreiraum"/> liegt in <c>game/</c>, der Kern kennt ihn
+    /// nicht, und die Karren-Darstellung schickt keine Befehle an den Kern (Ankunft, Ladung und Zeit rechnet der Kern selbst). Es rechnet immer nur eine
+    /// Planung zugleich (die Messzähler in Karrenfreiraum sind statisch), und der Hintergrundfaden fasst keine Godot-Objekte an: Höfe, Läufe und Umweg
+    /// werden vorher im Hauptfaden gelesen.
+    /// </para>
     /// </summary>
-    private Karrenfreiraum KarrenGruppe(int nummer, BetriebsAnsicht ansicht, KarrenAnsicht bild, Vector3[] weg, List<string> typen, float laenge, float wende,
+    private Karrenfreiraum? KarrenGruppe(int nummer, BetriebsAnsicht ansicht, KarrenAnsicht bild, Vector3[] weg, List<string> typen, float laenge, float wende,
         List<Marktflaeche.Rechteck> umfeld, string arten)
     {
         var betrieb = ansicht.Betrieb;
+        if (_karrenPlanung.TryGetValue(betrieb, out var auftrag))
+        {
+            if (!auftrag.Aufgabe.IsCompleted) return null;
+            _karrenPlanung.Remove(betrieb);
+            if (auftrag.Aufgabe.IsFaulted)
+                GD.PushError($"[karren] Gruppenplanung {betrieb.Name} gescheitert: {auftrag.Aufgabe.Exception?.GetBaseException().Message}");
+            else
+            {
+                var (fertig, grund, ms) = auftrag.Aufgabe.Result;
+                GD.Print($"[karren] Gruppenplanung {betrieb.Name}: {fertig.Length} Wagen in {ms:0} ms (Hintergrund), {grund}");
+                _karrenGruppen[betrieb] = new(auftrag.Weg, auftrag.Arten, auftrag.Umfeld, fertig, new bool[fertig.Length]);
+            }
+        }
         if (_karrenGruppen.TryGetValue(betrieb, out var gruppe) && gruppe.Weg == weg && gruppe.Arten == arten && gruppe.Umfeld == umfeld &&
             nummer < gruppe.Plan.Length && !gruppe.Vergeben[nummer])
         {
             gruppe.Vergeben[nummer] = true;
             return gruppe.Plan[nummer];
         }
+        // Nur eine Planung zugleich: die übrigen Betriebe warten ein paar Bilder
+        foreach (var laufend in _karrenPlanung.Values)
+            if (!laufend.Aufgabe.IsCompleted) return null;
         int anzahl = typen.Count;
         var laeufe = new Gespannlauf[anzahl];
         for (int i = 0; i < anzahl; i++)
@@ -667,7 +696,7 @@ public partial class Stadtansicht
         }
         var punkte = Array.ConvertAll(weg, p => new System.Numerics.Vector2(p.X, p.Z));
         var achse = (weg[1] - weg[0]).Normalized();
-        Func<int, Vector3> hofVon;
+        var hoefe = new Vector3[anzahl];
         if (ansicht.KarrenReihe is { } reihe)
         {
             // In der Greybox ist das erste Stück nur wenige Zentimeter lang
@@ -685,32 +714,34 @@ public partial class Stadtansicht
                 var quer = Enumerable.Range(0, anzahl).Select(i => (i - (anzahl - 1) / 2f) * reihe.Dot(rechts)).ToArray();
                 versatz = KarrenHofVersatz(typen, quer, KarrenHofHindernisse(ansicht, ansicht.Hof, achse, rechts));
             }
-            var hofAchse = achse;
-            hofVon = i => ansicht.Hof + (versatz > 0 ? hofAchse * Math.Min(KarrenHofVersatzMax, versatz + (float)laeufe[i].Radstand) : Vector3.Zero)
-                + reihe * (i - (anzahl - 1) / 2f);
+            for (int i = 0; i < anzahl; i++)
+                hoefe[i] = ansicht.Hof + (versatz > 0 ? achse * Math.Min(KarrenHofVersatzMax, versatz + (float)laeufe[i].Radstand) : Vector3.Zero)
+                    + reihe * (i - (anzahl - 1) / 2f);
         }
         else
         {
             var lage = KarrenHofLage(ansicht, weg, typen);
             achse = lage.Achse;
-            hofVon = i => weg[0] + lage.Achse * lage.Versatz + new Vector3(-lage.Achse.Z, 0, lage.Achse.X) * lage.Quer[i];
+            for (int i = 0; i < anzahl; i++)
+                hoefe[i] = weg[0] + lage.Achse * lage.Versatz + new Vector3(-lage.Achse.Z, 0, lage.Achse.X) * lage.Quer[i];
         }
         var spur = ansicht.KarrenReihe is null ? KarrenSpur : 0;
         System.Numerics.Vector2? nachbar = ansicht.KarrenReihe is { } achsabstand ? new(achsabstand.X, achsabstand.Z) : null;
         var hinten = KarrenHaltRueckstand(typen, 0);
         var umweg = _wirtschaft?.Karrenverlauf(betrieb) is { Count: >= 3 } kernweg ? Karrenfreiraum.UmwegAus(_wirtschaft.Karrennetz, kernweg, punkte) : null;
-        var uhr = System.Diagnostics.Stopwatch.StartNew();
-        var plan = Karrenfreiraum.GruppePlanen(anzahl, i => new Karrenfreiraum(laeufe[i]), (k, i, park, stufe, u, rollt) =>
-            {
-                var hof = hofVon(i);
-                k.Planen(punkte, spur, new(achse.X, achse.Z), new(hof.X, hof.Z), wende, KarrenHaltRueckstand(typen, i), hinten, umfeld, park,
-                    nachbar, stufe, u, rollt);
-            }, umweg, typen, laenge, wende);
-        GD.Print($"[karren] Gruppenplanung {betrieb.Name}: {anzahl} Wagen in {uhr.Elapsed.TotalMilliseconds:0} ms, {Karrenfreiraum.Pruefgrund ?? "rollend"}"); // Rechenzeit im Hauptfaden (KW-8)
-        var vergeben = new bool[anzahl];
-        vergeben[nummer] = true;
-        _karrenGruppen[betrieb] = new(weg, arten, umfeld, plan, vergeben);
-        return plan[nummer];
+        var typenFest = typen.ToArray();
+        var hofAchse = new System.Numerics.Vector2(achse.X, achse.Z);
+        var hofPunkte = Array.ConvertAll(hoefe, h => new System.Numerics.Vector2(h.X, h.Z));
+        var aufgabe = System.Threading.Tasks.Task.Run(() =>
+        {
+            var uhr = System.Diagnostics.Stopwatch.StartNew();
+            var plan = Karrenfreiraum.GruppePlanen(anzahl, i => new Karrenfreiraum(laeufe[i]), (k, i, park, stufe, u, rollt) =>
+                    k.Planen(punkte, spur, hofAchse, hofPunkte[i], wende, KarrenHaltRueckstand(typenFest, i), hinten, umfeld, park, nachbar, stufe, u, rollt),
+                umweg, typenFest, laenge, wende);
+            return (plan, Karrenfreiraum.Pruefgrund ?? "rollend", uhr.Elapsed.TotalMilliseconds);
+        });
+        _karrenPlanung[betrieb] = new(weg, arten, umfeld, aufgabe);
+        return null;
     }
 
     /// <summary>

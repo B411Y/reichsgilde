@@ -346,6 +346,7 @@ static class KarrenWendeTests
                     stand[i] = k.Bild is null ? 0 : k.Fahrstand.Stand;
                     var p = k.Fahren(amHof ? 0 : ziel, hin || amHof, ds * 2.5f, nachbarn[i],
                         v >= 0 && v < anzahl ? reihe[v] : null);
+                    KarrenEndlichTests.Pruefen(k, p, ds, ort, typ, i, j); // Lage von Wagen und Begleitern endlich (KW-9)
                     if (alt is { } q && (Vector2.Distance(p.Mitte, q.Mitte) > ds * 2.51f ||
                         Math.Abs(MathF.IEEERemainder(p.Winkel - q.Winkel, MathF.Tau)) > ds))
                         throw new Exception($"Sprung {ort} {typ} {i} bei {j}");

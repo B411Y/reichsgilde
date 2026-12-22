@@ -86,7 +86,8 @@ public static class Geleitfolge
             var w = aus * sekunden;
             return new Stand(s.X + MathF.Sin(s.Blick) * w, s.Z + MathF.Cos(s.Blick) * w, s.Blick, aus > 0.01f, aus);
         }
-        var geht = !halten && (s.Geht ? d > Ankommen || s.Tempo > 0.3f : d > Losgehen);
+        // Genau auf dem Platz (d = 0) gibt es keine Richtung: stehen bleiben statt durch null zu teilen (sonst NaN, KW-9 Köln Bauernhof)
+        var geht = !halten && d > 1e-4f && (s.Geht ? d > Ankommen || s.Tempo > 0.3f : d > Losgehen);
         if (!geht) return new Stand(s.X, s.Z, Drehen(s.Blick, ruheBlick, sekunden), false, 0);
         var blickZiel = MathF.Atan2(ax, az);
         var blick = Drehen(s.Blick, blickZiel, sekunden);
