@@ -76,6 +76,7 @@ public partial class Kaminrauch : Node3D
     public override void _ExitTree()
     {
         if (Aktuell == this) Aktuell = null;
+        if (_material is not null) Feuer.ZeitgeberWeg(_material); // sonst sammelte jede neue Stadt ein totes Material in den Listen des Feuers
     }
 
     public override void _Ready()
