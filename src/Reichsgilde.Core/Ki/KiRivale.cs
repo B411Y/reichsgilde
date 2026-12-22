@@ -74,10 +74,11 @@ public sealed partial class KiRivale
     private readonly List<string> _entscheidungen = new();
     private int _stundenImJahr;
     private int _gaunereienImJahr;
-    private readonly Dictionary<string, int> _verlustjahre = new();
-    private readonly Dictionary<string, double> _lagerwert = new();
-    private readonly Dictionary<string, int> _stundenOhnePersonal = new();
-    private readonly Dictionary<string, int> _gesperrt = new();
+    // sortiert: gleiche Reihenfolge im Spielstand nach dem Löschen und nach dem Laden
+    private readonly SortedDictionary<string, int> _verlustjahre = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, double> _lagerwert = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, int> _stundenOhnePersonal = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, int> _gesperrt = new(StringComparer.Ordinal);
     private int? _keinWerkstattplatzJahr;
     private bool _bauorteGefragt; // in dieser Stunde schon nach Bauorten gefragt (teuer – höchstens einmal)
     private readonly HashSet<string> _spitzelDiesesJahr = new(StringComparer.Ordinal), _spitzelVorjahr = new(StringComparer.Ordinal); // Inhaber (PR #208)
@@ -106,7 +107,7 @@ public sealed partial class KiRivale
     {
         Konto = kontoNummer,
         Profil = Profil,
-        StundenSeitWechsel = _stundenSeitWechsel.ToDictionary(x => x.Key.Name, x => x.Value),
+        StundenSeitWechsel = _stundenSeitWechsel.OrderBy(x => x.Key.Name, StringComparer.Ordinal).ToDictionary(x => x.Key.Name, x => x.Value),
         Entscheidungen = new(_entscheidungen),
         StundenImJahr = _stundenImJahr,
         GaunereienImJahr = _gaunereienImJahr,

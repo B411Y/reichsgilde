@@ -361,13 +361,14 @@ public sealed partial class Stadtwirtschaft
             if (betrieb.ImLager(ware) < stueck) return $"Im Lager liegen nur {betrieb.ImLager(ware)} {ware}.";
         foreach (var (ware, _) in kaufen)
             if (Markt.Staende.All(s => s.Ware != ware)) return $"Auf dem Markt gibt es keine Ware „{ware}“.";
-        int Flaechen(IEnumerable<KeyValuePair<string, int>> teil) => teil.Sum(x => (x.Value + karren.Daten.KapazitaetJeSorte - 1) / karren.Daten.KapazitaetJeSorte);
+        // als long: Eine riesige Menge darf nicht überlaufen, sonst käme sie bis zur Preisrechnung (Stück für Stück)
+        long Flaechen(IEnumerable<KeyValuePair<string, int>> teil) => teil.Sum(x => (x.Value - 1L) / karren.Daten.KapazitaetJeSorte + 1);
         var fasst = $"{karren.Name} fasst {karren.Daten.Sorten} × {karren.Daten.KapazitaetJeSorte} Stück (je Ladefläche eine Ware).";
         if (Flaechen(verkaufen) > karren.Daten.Sorten) return "Zu viel zum Verkaufen: " + fasst;
         if (Flaechen(kaufen) > karren.Daten.Sorten) return "Zu viel zum Einkaufen: " + fasst;
         foreach (var (ware, stueck) in kaufen)
         {
-            var danach = betrieb.ImLager(ware) - verkauf.GetValueOrDefault(ware) + stueck;
+            var danach = (long)betrieb.ImLager(ware) - verkauf.GetValueOrDefault(ware) + stueck;
             if (danach > betrieb.LagerKapazitaetJeWare)
                 return $"Das Lager fasst nur {betrieb.LagerKapazitaetJeWare} {ware} – danach wären es {danach}.";
         }
@@ -483,8 +484,10 @@ public sealed partial class Stadtwirtschaft
     public double Einwohner => Daten.Stadt?.Einwohner(WirtschaftendeHaeuser) ?? 0;
 
     /// <summary>
-    /// Setzt den <see cref="Markt.Einwohnerfaktor"/> – zu Beginn jeder Minute und nach dem Laden. So gilt in einer Minute überall
-    /// derselbe Wert, und eine geladene Partie rechnet genau wie das Original weiter.
+    /// Setzt den <see cref="Markt.Einwohnerfaktor"/> und die übrigen Marktfaktoren – sobald die Uhr auf einer neuen Minute steht (Ende von
+    /// <see cref="Simulation.Tick"/>), nach dem Laden und noch einmal im Tick nach den Befehlen (sie können die Zahl der Häuser ändern). So
+    /// rechnen Befehle zwischen zwei Ticks in einer geladenen Partie wie im Original, auch in der ersten Minute des Jahres. Ausnahme: Ändert
+    /// ein Befehl die Zahl der Häuser, zählt das Original erst im nächsten Tick neu, das Laden sofort.
     /// </summary>
     internal void EinwohnerZaehlen()
     {

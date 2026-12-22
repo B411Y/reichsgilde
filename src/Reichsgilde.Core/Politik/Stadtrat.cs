@@ -907,7 +907,9 @@ public sealed class Stadtrat
             Ratsherr = a.Ratsherr?.Name,
             Konto = a.Konto is null ? null : kontoNummer(a.Konto),
         }),
-        Bewerbungen = _bewerbungen.ToDictionary(b => kontoNummer(b.Key).ToString(), b => b.Value),
+        // Sortiert: Nach einer zurückgezogenen und erneuerten Bewerbung hinge die Reihenfolge sonst davon ab, ob dazwischen geladen wurde.
+        Bewerbungen = _bewerbungen.Select(b => (Nummer: kontoNummer(b.Key).ToString(), Amt: b.Value)).OrderBy(b => b.Nummer, StringComparer.Ordinal)
+            .ToDictionary(b => b.Nummer, b => b.Amt),
         AntragKonto = Antrag is { } a1 ? kontoNummer(a1.Antragsteller) : null,
         AntragStatut = Antrag?.Statut,
         LetzteSitzung = new(_letzteSitzung),
