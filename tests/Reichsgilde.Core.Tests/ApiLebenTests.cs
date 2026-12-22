@@ -459,5 +459,42 @@ static class ApiLebenTests
             var kind = w.Familien.EntwicklerGeburt(f, Geschlecht.Frau);
             Pruefe.Wahr(TalentTexte.Alle.Sum(t => kind.Anlage(t)) > 0, "Talente geerbt");
         }),
+
+        ("Krötenschleim: Die Krankheit dauert mindestens ein ganzes Spieljahr ab der Vergiftung, der Medicus heilt sie vorher", () =>
+        {
+            // Lachanfälle dauern sonst bis zum Jahresende, Haarausfall bis Ende des nächsten Jahres – beide sind nicht tödlich
+            foreach (var krankheit in new[] { "Lachanfälle", "Haarausfall" })
+                foreach (var medicus in new[] { false, true })
+                {
+                    var n = JsonNode.Parse(Json.Value)!;
+                    n["gesundheit"]!["kroetenschleim"] = new JsonArray(krankheit);
+                    n["gauner"]!["kroetenschleim"]!["chance"] = 1.0;
+                    n["gauner"]!["nachtVersuche"] = 1; // gelingt um 20 Uhr sicher
+                    n["gauner"]!["versuchFaktor"] = 1.0;
+                    var daten = Wirtschaftsdaten.AusJson(n.ToJsonString());
+                    var sim = Neu(daten);
+                    var w = sim.Wirtschaft!;
+                    var (auftraggeber, _) = Haus(w, "Auftrag");
+                    var (opfer, f) = Haus(w, "Opfer", vermoegen: medicus ? 20_000 : 100); // 100 Gulden: zu wenig für den Medicus der Voreinstellung
+                    var o = f.Oberhaupt;
+                    Pruefe.Wahr(w.Gauner.Beauftragen(auftraggeber, opfer, Gaunerstueck.Kroetenschleim, "").Erfolg, "bestellen");
+                    Bis(sim, 20, 1);
+                    var jahr = sim.Zeit.Jahr;
+                    Pruefe.Gleich(krankheit, o.Krankheit!.Name);
+                    Pruefe.Gleich(jahr + 1, o.Krankheit.Bis, krankheit);
+                    if (medicus)
+                    {
+                        Ok(w, opfer, new MedicusRufen(o.Nummer));
+                        Pruefe.Wahr(o.Krankheit is null, "der Medicus heilt sofort");
+                        continue;
+                    }
+                    JahrBeenden(sim);
+                    Pruefe.Gleich(krankheit, o.Krankheit?.Name, "nach der ersten Jahresrechnung");
+                    Bis(sim, 20, 1);
+                    Pruefe.Gleich(krankheit, o.Krankheit?.Name, "ein ganzes Spieljahr nach der Vergiftung");
+                    JahrBeenden(sim);
+                    Pruefe.Wahr(o.Krankheit?.Name != krankheit, "danach überstanden");
+                }
+        }),
     };
 }

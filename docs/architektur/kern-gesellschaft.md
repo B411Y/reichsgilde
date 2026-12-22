@@ -212,7 +212,7 @@ Das Stadtgericht (`src/Reichsgilde.Core/Justiz/Stadtgericht.cs`) gehört zur Sta
 - **Jahreslauf** in der Jahresabrechnung: `Gesundheit.Jahresende()` (Tod durch Krankheit, Genesung) → `Familien.Jahreswechsel()` → `Gesundheit.NeuesJahr()` (Pest, neue Krankheiten). Tod durch Krankheit geht über `Familienbuch.AnKrankheitSterben` – mit Erbfolge und Todesursache in der Chronik.
 - **Pest:** `NaechstePest` wird gewürfelt (25–40 Jahre). Im Pestjahr steckt sie Familien und Brautschau an; `Krankenstand` (30 %) verlangsamt jede Arbeitsminute.
 - **Befehle:** `MedicusRufen`, `SchnapsKaufen` (Marktware „Kräuterschnaps“, Posten Familie), `SchnapsGeben` – frei, keine AP, auch aus dem Kerker.
-- **Krötenschleim:** neues `Gaunerstueck`, Vergehen `Giftmischerei`; trifft das Oberhaupt um 20 Uhr mit einer Krankheit aus `gesundheit.kroetenschleim`.
+- **Krötenschleim:** neues `Gaunerstueck`, Vergehen `Giftmischerei`; trifft das Oberhaupt um 20 Uhr mit einer Krankheit aus `gesundheit.kroetenschleim`. Sie dauert mindestens ein ganzes Spieljahr ab der Vergiftung (`Erkranken(…, ganzesJahr: true)`: `Bis` frühestens das nächste Jahr); der Sterbewurf fällt in jeder Jahresrechnung.
 - **KI:** `Gesundheitspolitik` zur Politikstunde (Schnapsvorrat 2, Medicus bei Lebensgefahr und Pest, bei Talentverlust des Oberhaupts nur mit voller Reserve). Krötenschleim setzt sie (noch) nicht ein.
 
 ## Aktionspunkte
