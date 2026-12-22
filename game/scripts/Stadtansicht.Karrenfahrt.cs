@@ -136,13 +136,16 @@ public partial class Stadtansicht
         // Andere Wagen des Betriebs: am Start keiner im Weg, auf demselben Weg hinter dem Vordermann
         var (startFrei, grenze) = (true, float.MaxValue);
         var vorherMeter = gezeigt.Fahrt.Fahrt == gezeigt.SonderNummer ? gezeigt.Fahrt.Meter : 0f;
-        foreach (var k in ansicht.Betrieb.Karren)
+        void Beachten(string typ, KarrenAnsicht a)
         {
-            if (k == karren || !_karren.TryGetValue(k, out var a) || a.Deckkraft <= 0f) continue;
-            var platz = Karrenblende.HofHeim(karren.Typ) + Karrenblende.HofHeim(k.Typ) + Karrenabstand.KarrenLuft + (tempo + Math.Max(a.Tempo, 1f)) * Karrenblende.Dauer;
+            if (a.Deckkraft <= 0f) return;
+            var platz = Karrenblende.HofHeim(karren.Typ) + Karrenblende.HofHeim(typ) + Karrenabstand.KarrenLuft + (tempo + Math.Max(a.Tempo, 1f)) * Karrenblende.Dauer;
             if (KarrenOrt(a).DistanceTo(new(weg[0].X, weg[0].Z)) - bereich.Von < platz) startFrei = false;
-            if (a.Sonder && ReferenceEquals(a.SonderWeg, weg) && a.Meter > vorherMeter) grenze = Karrenabstand.KarrenFolgen(grenze, true, karren.Typ, k.Typ, a.Meter);
+            if (a.Sonder && ReferenceEquals(a.SonderWeg, weg) && a.Meter > vorherMeter) grenze = Karrenabstand.KarrenFolgen(grenze, true, karren.Typ, typ, a.Meter);
         }
+        foreach (var k in ansicht.Betrieb.Karren)
+            if (k != karren && _karren.TryGetValue(k, out var a)) Beachten(k.Typ, a);
+        foreach (var (verkauft, a) in _karrenAbschied) Beachten(verkauft.Typ, a); // verkaufte, die noch zu Ende fahren
         var schrittM = sim.Takt.IstPausiert ? 0f : (float)delta * tempo;
         var bild = new Fahrbild(KarrenWeg2D(weg), laenge, KarrenSpur, deichsel, bereich, bereich, schrittM, tempo, (float)delta, sim.Takt.IstPausiert);
         var vorher = beginnt ? new Bildfahrt(Karrenphase.Hof, -1, 0f, 0f) : gezeigt.Fahrt;

@@ -112,6 +112,13 @@ public static class Geleitfolge
         return new Stand(s.X + ax / d * weg, s.Z + az / d * weg, blick, true, weg / sekunden);
     }
 
+    /// <summary>
+    /// Höchsttempo eines Begleiters (m/s): anderthalbmal so schnell, wie der Zugpunkt in diesem Bild wirklich gefahren ist, mindestens Schrittempo in geraffter Zeit.
+    /// Nicht das Tempo, nach dem der Karren Räder und Pferde bewegt: Das ist gedeckelt, und bei Tempo 16 und 32 liefen sie dem Wagen sonst bis 17 m hinterher (Prüfer 22.12.2026).
+    /// </summary>
+    public static float Hoechst(float zugMeter, float sekunden, float raffer) =>
+        MathF.Max(1.4f * raffer, sekunden > 0 ? 1.5f * zugMeter / sekunden : 0f);
+
     private static float MoveToward(float von, float nach, float schritt) =>
         von < nach ? MathF.Min(nach, von + schritt) : MathF.Max(nach, von - schritt);
 

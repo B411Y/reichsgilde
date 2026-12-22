@@ -861,6 +861,7 @@ public partial class Stadtansicht : Node3D
         var arbeitszeit = w.IstArbeitszeit(zeit);
         if (!_simulation.Takt.IstPausiert) _animationszeit += delta;
 
+        if (_karren.Keys.Any(k => !k.Heimat.Karren.Contains(k))) KarrenOhneBetriebEntfernen(verkauft: true); // ein Karren ist verkauft: vor den anderen, damit sie ihn gleich beachten
         List<Betrieb>? modellwechsel = null;
         foreach (var (betrieb, ansicht) in _betriebe)
         {
@@ -913,7 +914,6 @@ public partial class Stadtansicht : Node3D
                 if (innen) InnenansichtBetreten(betrieb);
             }
         Ladezeit.Phase("im Bild: Betriebe und Karren");
-        if (_karren.Keys.Any(k => !k.Heimat.Karren.Contains(k))) KarrenOhneBetriebEntfernen(verkauft: true); // ein Karren ist verkauft
         KarrenAbschiedBewegen(delta);
         KarrenKlangAbgleichen(delta); // Hufe fahrender Pferdekarren nach Untergrund (Stadtansicht.KarrenKlang.cs)
         var messe = _messeVorgegeben || (w.Kirchenwesen.IstAktiv && zeit.UhrzeitInMinuten / 60 == w.Kirchenwesen.Daten.MesseUm);

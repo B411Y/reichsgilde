@@ -172,6 +172,27 @@ internal static class Karrenblende
     /// <summary>Soll der Wagen zu sehen sein? Nur unterwegs, nicht am Start (noch im Hof bzw. am Halt) und nicht am Ziel.</summary>
     internal static bool Soll(float meter, (float Von, float Bis) bereich) => meter > bereich.Von + Rand && meter < bereich.Bis - Rand;
 
+    /// <summary>
+    /// Ein verkaufter Wagen (im Kern schon fort, im Bild noch unterwegs) fährt seine Fahrt zu Ende, solange der Weg frei ist. Liefe er mit diesem Bild auf einen sichtbaren
+    /// Vordermann auf oder käme er über die Schranke der offenen Klappbrücke, bleibt er stehen und blendet dort aus (<c>Weiter</c> falsch), statt hindurchzufahren.
+    /// </summary>
+    /// <param name="reihe">Die Wagen auf demselben Weg, verkaufte wie eigene.</param>
+    internal static (float Meter, bool Weiter) Abschied(float meter, string typ, bool hin, (float Von, float Bis) bereich, Vector2[] weg, float laenge, float deichsel, float spur,
+        float schritt, IReadOnlyList<Nachbar> reihe, float? schranke)
+    {
+        var dann = Vorwaerts(meter, hin ? bereich.Bis : bereich.Von, schritt, hin);
+        bool Zuweit(float grenze) => hin ? dann > grenze + Rand : dann < grenze - Rand;
+        if (schranke is { } s && (hin ? meter <= s : meter >= s) && Zuweit(s)) return (meter, false);
+        foreach (var n in reihe)
+        {
+            if (n.Fremd || n.Deckkraft <= 0f || n.Phase != (hin ? Karrenphase.Hin : Karrenphase.Heim)) continue;
+            if (!Vorne(0, meter - (hin ? 0f : Halt(typ, laenge)), 0, n.Meter - (hin ? 0f : Halt(n.Typ, laenge)), hin)) continue;
+            if (Zuweit(Karrenabstand.KarrenFolgen(hin ? float.MaxValue : float.MinValue, hin, typ, n.Typ, n.Meter))) return (meter, false);
+            if (n.Linie is { Length: >= 2 } linie && Zuweit(FolgenNachLage(weg, laenge, dann, hin, typ, deichsel, spur, n.Typ, linie))) return (meter, false);
+        }
+        return (dann, true);
+    }
+
     /// <summary>Deckkraft nach einem Bild von <paramref name="sekunden"/>: gleichmäßig in <see cref="Dauer"/> zum Soll; <paramref name="sofort"/> (außerhalb des Bildes) gleich dorthin.</summary>
     internal static float Schritt(float deckkraft, bool soll, float sekunden, bool sofort) =>
         sofort ? (soll ? 1f : 0f) : Math.Clamp(deckkraft + (soll ? 1f : -1f) * sekunden / Dauer, 0f, 1f);
@@ -390,7 +411,7 @@ internal static class Karrenblende
         var wagen = new List<(int Nummer, string Typ, float Meter, bool Da)> { (ich, typ, wunsch, false) };
         for (var i = 0; i < reihe.Count; i++)
         {
-            if (i == ich || reihe[i] is not { } n) continue;
+            if (i == ich || reihe[i] is not { Fremd: false } n) continue; // Fremde stehen auf einem anderen Weg, ihr Meter ist der Abstand vom Hof
             if (n.Da ? n.Phase == phase : hin ? n.KernHin : n.KernHeim) wagen.Add((i, n.Typ, n.Da ? n.Meter : Math.Min(n.KernMeter, Halt(n.Typ, laenge)), n.Da));
         }
         float Ab((int Nummer, string Typ, float Meter, bool Da) w) => w.Meter - (hin ? 0f : Halt(w.Typ, laenge));

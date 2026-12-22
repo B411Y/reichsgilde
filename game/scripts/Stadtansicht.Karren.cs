@@ -456,7 +456,7 @@ public partial class Stadtansicht
         var imBild = _raum is null && KarrenImBild(ansicht.Wurzel);
         ZugtiereBewegen(ansicht, rollt, beladen, geschwindigkeit, delta, imBild);
         KarrenFuhrmannBewegen(ansicht, faehrt || ansicht.Deckkraft > 0f, rollt, geschwindigkeit, delta);
-        GeleitBewegen(karren, ansicht, imBild, beladen, faehrt, rollt, geschwindigkeit, delta);
+        GeleitBewegen(karren, ansicht, imBild, beladen, faehrt, rollt, delta);
     }
 
     private void KarrenBewegen(Karren karren, int nummer, BetriebsAnsicht ansicht, int fahrzeit, double jetztGenau, double delta, bool spieler)
@@ -545,14 +545,16 @@ public partial class Stadtansicht
         var wagen = ansicht.Betrieb.Karren.Count;
         if (_karrenReihe.Length != wagen + _karrenAbschied.Count) _karrenReihe = new Nachbar?[wagen + _karrenAbschied.Count];
         var reihe = _karrenReihe;
-        // Verkaufte Wagen, die auf diesem Weg noch zu Ende fahren, zählen dahinter mit: Durch sie fährt keiner hindurch
+        // Verkaufte Wagen, die noch zu Ende fahren, zählen dahinter mit: Durch sie fährt keiner hindurch; auf einem anderen Weg sperren sie nur den Start am Hof (Fremd)
         for (var i = 0; i < _karrenAbschied.Count; i++)
         {
             var (verkauft, a) = _karrenAbschied[i];
             reihe[wagen + i] = !a.Sonder && ReferenceEquals(a.WegRef, weg)
                 ? new Nachbar(verkauft.Typ, a.Fahrt.Phase, a.Meter, a.Deckkraft, a.Bereich, abgeglichen ? null : KarrenLinie(verkauft.Typ, a),
                     a.Fahrt.Phase == Karrenphase.Hin, a.Fahrt.Phase == Karrenphase.Heim, 0f, true, Math.Max(a.Tempo, 1f))
-                : null;
+                : a.Deckkraft > 0f && weg.Length > 0
+                    ? new Nachbar(verkauft.Typ, a.Fahrt.Phase, KarrenOrt(a).DistanceTo(new(weg[0].X, weg[0].Z)), a.Deckkraft, a.Bereich, null, false, false, 0f, true, Math.Max(a.Tempo, 1f), true)
+                    : null;
         }
         for (var i = 0; i < wagen; i++)
             reihe[i] = i == nummer ? null : KarrenNachbar(ansicht.Betrieb.Karren[i], ansicht, weg, laenge, neu, jetztGenau, !abgeglichen);
@@ -624,8 +626,14 @@ public partial class Stadtansicht
         return _klappbrueckeHalte[(weg, zumMarkt, typ)] = KlappbrueckeHaltMeter(weg, zumMarkt, typ);
     }
 
-    /// <summary>Verkaufte Wagen, die noch im Bild sind: Sie fahren ihre Fahrt zu Ende bzw. blenden aus, dann werden sie entfernt.</summary>
+    /// <summary>
+    /// Verkaufte Wagen, die noch im Bild sind: Sie fahren ihre Fahrt zu Ende und blenden aus, dann werden sie entfernt. Versperrt ein langsamerer Wagen oder die offene
+    /// Klappbrücke den Weg, bleiben sie stehen und blenden gleich dort aus (<see cref="Karrenblende.Abschied"/>). Wer einmal blendet, blendet zu Ende.
+    /// </summary>
     private readonly List<(Karren Karren, KarrenAnsicht Bild)> _karrenAbschied = new();
+
+    // Die Wagen auf dem Weg des gerade bewegten verkauften Wagens (kein neues Feld je Bild)
+    private readonly List<Nachbar> _abschiedReihe = new();
 
     private void KarrenAbschiedBewegen(double delta)
     {
@@ -638,12 +646,21 @@ public partial class Stadtansicht
             if ((k.Sonder ? k.SonderWeg : k.WegRef) is { Length: > 1 } weg)
             {
                 var laenge = WegLaenge(weg);
-                var ziel = k.ZumMarkt ? k.Bereich.Bis : k.Bereich.Von;
-                var meter = Karrenblende.Vorwaerts(k.Meter, ziel, pause ? 0f : (float)delta * Math.Max(k.Tempo, 1f), k.ZumMarkt);
-                soll = Karrenblende.Soll(meter, k.Bereich);
+                var deichsel = k.Lauf is { } l ? (float)l.Deichsel : 0f;
+                _abschiedReihe.Clear();
+                foreach (var (anderer, a) in _karren) Beachten(anderer.Typ, a);
+                foreach (var (anderer, a) in _karrenAbschied) if (a != k) Beachten(anderer.Typ, a);
+                void Beachten(string typ, KarrenAnsicht a)
+                {
+                    if (a.Deckkraft > 0f && ReferenceEquals(a.Sonder ? a.SonderWeg : a.WegRef, weg))
+                        _abschiedReihe.Add(new(typ, a.Fahrt.Phase, a.Meter, a.Deckkraft, a.Bereich, KarrenLinie(typ, a), false, false, 0f, true));
+                }
+                var (meter, weiter) = k.Deckkraft < 1f ? (k.Meter, false) : Karrenblende.Abschied(k.Meter, karren.Typ, k.ZumMarkt, k.Bereich, KarrenWeg2D(weg), laenge, deichsel, k.Spur,
+                    pause ? 0f : (float)delta * Math.Max(k.Tempo, 1f), _abschiedReihe, KlappbrueckeOffenheit > 0f ? KlappbrueckeHaltGemerkt(weg, k.ZumMarkt, karren.Typ) : null);
+                soll = weiter && Karrenblende.Soll(meter, k.Bereich);
                 k.Geschwindigkeit = soll && !pause && delta > 0 ? Math.Min(Math.Abs(meter - k.Meter) / (float)delta, KarrenMaxTempo) : 0f;
                 k.Fahrt = k.Fahrt with { Meter = meter };
-                var (zugpunkt, kurs) = Karrenblende.Zugpunkt(KarrenWeg2D(weg), laenge, meter, k.ZumMarkt, k.Lauf is { } l ? (float)l.Deichsel : 0f, k.Spur);
+                var (zugpunkt, kurs) = Karrenblende.Zugpunkt(KarrenWeg2D(weg), laenge, meter, k.ZumMarkt, deichsel, k.Spur);
                 var ort = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
                 KarrenPoseSetzen(k, ort, ort + new Vector3(kurs.X, 0, kurs.Y), false, imBild, delta);
                 KarrenAnimieren(karren, k, k.Geschwindigkeit, delta); // Räder, Pferde, Fuhrmann und Begleiter bewegen sich bis zum Ende mit
@@ -784,6 +801,7 @@ public partial class Stadtansicht
         var knoten = gezeigt.Wurzel;
         // Auf Gelände fährt der Karren auf dem Boden (Stadtansicht.Gelaende.cs)
         ziel = AufFuss(ziel, waten: false); // Karren waten nicht (nur Figuren)
+        if (setzen) GeleitNeuAufstellen(gezeigt);
         // Das Ziel wandert dank des Minuten-Bruchteils schon stetig. Das kurze Hinterhergleiten
         // fängt nur noch echte Sprünge ab (Abfahrt vom Hof, Ankunft, Tempowechsel).
         // Schleppkurve (Gespannlauf.cs): ziel ist jetzt der Zugpunkt. Das Tier läuft den Weg, der Wagen hängt an der Deichsel und folgt nach der Traktrix, ohne

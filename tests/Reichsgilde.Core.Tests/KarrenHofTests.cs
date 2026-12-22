@@ -19,7 +19,7 @@ static class KarrenHofTests
         foreach (var karte in new[] { "greybox", "koeln", "messstadt", "probestadt" })
             yield return ($"Karrenhof: Die Wagen fahren in {karte} bis an den Hofanker und beginnen dort (KW-16c)", () => Pruefen(karte));
 
-        yield return ("Karrenhof: Häuser neben dem alten Weg hindern den Bogen nicht, ein Haus auf dem Bogen lässt den alten Weg stehen", () =>
+        yield return ("Karrenhof: Häuser neben dem alten Weg hindern den Bogen nicht, ein Haus auf dem Bogen führt zu einem anderen, freien Weg", () =>
         {
             // Hof 6 m neben einer geraden Straße: Anker, Vorplatz, Straße – zwei rechte Winkel wie im Spiel
             Vector2[] weg = [new(0, 0), new(0, 4), new(3, 4), new(3, 9), new(60, 9)];
@@ -44,7 +44,16 @@ static class KarrenHofTests
             Pruefe.Wahr(!gewaehlt.SequenceEqual(frei), "nicht der versperrte Bogen");
         });
 
-        yield return ("Karrenhof: Der Vorfilter trifft dieselbe Wahl wie die Einzelprüfung und fährt nur einmal, auch bei 3000 Flächen", () =>
+        yield return ("Karrenhof: Ist kein Bogen frei, bleibt der alte Weg unverändert stehen", () =>
+        {
+            Vector2[] weg = [new(0, 0), new(0, 4), new(3, 4), new(3, 9), new(60, 9)];
+            var versuche = 0;
+            var gewaehlt = Wegbogen.Hofbogen(weg, _ => { versuche++; return false; });
+            Pruefe.Wahr(versuche > 0, "Bögen wurden geprüft");
+            Pruefe.Wahr(ReferenceEquals(gewaehlt, weg), "der alte Weg");
+        });
+
+        yield return ("Karrenhof: Der Vorfilter trifft bei 3000 Flächen dieselbe Wahl wie die Einzelprüfung", () =>
         {
             Vector2[] weg = [new(0, 0), new(0, 4), new(3, 4), new(3, 9), new(60, 9)];
             var zufall = new Random(7);
@@ -57,7 +66,7 @@ static class KarrenHofTests
             var schnell = Wegbogen.HofSperren(weg, 0.9f, viele);
             Console.WriteLine($"HOFSPERREN 3000 Flächen: {uhr.Elapsed.TotalMilliseconds:F1} ms, {schnell.Count} bleiben");
             const float Umkreis = Wegbogen.HofPruefung + 12f;
-            foreach (var r in viele.Take(200))
+            foreach (var r in viele)
             {
                 var nah = Math.Max(Math.Abs(r.X), Math.Abs(r.Z)) <= Umkreis + r.HalbU + r.HalbV;
                 Pruefe.Gleich(nah && Wegbogen.HofFrei(weg, 0.9f, [r], 2 * Wegbogen.HofPruefung), schnell.Contains(r), $"Fläche bei {r.X:F1}/{r.Z:F1}");

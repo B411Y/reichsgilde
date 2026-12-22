@@ -87,18 +87,20 @@ static class GeleitfolgeTests
 
         yield return ("Geleitfolge: Im Zeitraffer bleibt er so nah am Karren wie bei Tempo 1 (Prüfer 22.12.2026: 22 m Rückstand bei Tempo 8)", () =>
         {
+            // Alle drei Karrenarten; das Höchsttempo kommt wie im Spiel aus dem Weg des Zugpunkts, nicht aus dem gedeckelten Tempo der Räder (Prüfer Runde 2: 17 m bei Tempo 32)
             foreach (var bilder in new[] { 60, 20 })
                 foreach (var raffer in new[] { 1f, 2f, 4f, 8f, 16f, 32f })
+                foreach (var art in new[] { 0.8f, 1.0f, 1.3f })
                 {
-                    var (s, dt, v) = (new Geleitfolge.Stand(0, 0, 0, false, 0), 1f / bilder, 1.3f * raffer);
+                    var (s, dt, v) = (new Geleitfolge.Stand(0, 0, 0, false, 0), 1f / bilder, art * raffer);
                     var weit = 0f;
                     for (var i = 1; i <= 10 * bilder; i++)
                     {
-                        s = Geleitfolge.Schritt(s, 0, v * i * dt, 0, Math.Max(1.4f, v * 1.5f), dt, false, raffer);
+                        s = Geleitfolge.Schritt(s, 0, v * i * dt, 0, Geleitfolge.Hoechst(v * dt, dt, raffer), dt, false, raffer);
                         weit = Math.Max(weit, v * i * dt - s.Z);
                     }
-                    if (weit > 0.9f) throw new Exception($"Tempo {raffer} bei {bilder} Bildern: {weit:F1} m zurück");
-                    Nah(s.Tempo / raffer, 1.3f, 0.05f, $"Gangtakt bei Tempo {raffer}");
+                    if (weit > 0.9f) throw new Exception($"{art} m/s, Tempo {raffer} bei {bilder} Bildern: {weit:F1} m zurück");
+                    Nah(s.Tempo / raffer, art, 0.05f, $"Gangtakt bei Tempo {raffer}");
                 }
         });
 

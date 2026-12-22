@@ -95,7 +95,7 @@ public partial class Stadtansicht
     }
 
     private void GeleitBewegen(Karren karren, KarrenAnsicht bild, bool imBild, bool beladen, bool faehrt, bool rollt,
-        float tempo, double delta)
+        double delta)
     {
         var w = _wirtschaft;
         var sim = _simulation!;
@@ -148,15 +148,17 @@ public partial class Stadtansicht
         var sekunden = sim.Takt.IstPausiert ? 0f : (float)delta;
         var raffer = Math.Max(1f, (float)sim.Takt.Tempo); // im Zeitraffer gehen sie in derselben gerafften Zeit wie der Karren
         // Setzt der Karren zurück (Zugpunkt bewegt sich gegen die Deichsel), bleiben die Begleiter stehen und schauen nach vorn – noch 0,8 s nach dem letzten Rückwärtsstück.
+        var gefahren = 0f; // Meter des Zugpunkts in diesem Bild
         if (bild.GeleitZugVorher is { } vorher && sekunden > 0)
         {
+            gefahren = new Vector2(zug.X - vorher.X, zug.Z - vorher.Z).Length();
             var bewegt = (zug - vorher).Dot(deichsel.Normalized());
             bild.GeleitHalten = bewegt < -0.002f ? 0.8f : Math.Max(0f, bild.GeleitHalten - sekunden * raffer);
         }
         bild.GeleitZugVorher = zug;
         var halten = bild.GeleitHalten > 0;
         var ruheBlick = Mathf.Atan2(deichsel.X, deichsel.Z);
-        var hoechst = Math.Max(1.4f, tempo * 1.5f);
+        var hoechst = Geleitfolge.Hoechst(gefahren, sekunden, raffer);
         for (var i = 0; i < bild.Geleit.Count; i++)
         {
             var b = bild.Geleit[i];
@@ -189,6 +191,13 @@ public partial class Stadtansicht
             FigurImBildBewegen(b.Figur, ort, sim.Takt.IstPausiert ? 0 : delta);
             GeleitName(b, w, karren, dienst);
         }
+    }
+
+    /// <summary>Der Karren wird neu aufgestellt (Start am Hof oder am Halt, anderer Weg): Die Begleiter stehen gleich auf ihren neuen Plätzen, statt vom alten Ort herüberzulaufen.</summary>
+    private static void GeleitNeuAufstellen(KarrenAnsicht bild)
+    {
+        foreach (var b in bild.Geleit) b.Lage = null;
+        (bild.GeleitZugVorher, bild.GeleitHalten) = (null, 0);
     }
 
     /// <summary>Schiebt einen Begleiterplatz aus Marktständen, Bänken, Brunnen und Kreuz (genaue Umrisse des Platzes, Marktflaeche.cs) heraus.</summary>
