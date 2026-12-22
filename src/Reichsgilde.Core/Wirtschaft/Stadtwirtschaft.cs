@@ -749,11 +749,18 @@ public sealed partial class Stadtwirtschaft
             rivale.Stunde(); // bankrotte Rivalen tun nichts mehr
     }
 
+    /// <summary>
+    /// Rechnet gerade die Jahresrechnung das alte Jahr ab (bis die neue Runde beginnt)? Die Uhr steht dann schon auf dem neuen Jahr. Nicht im
+    /// Spielstand: Die Jahresrechnung läuft in einem Zug.
+    /// </summary>
+    internal bool RechnetAltesJahrAb { get; private set; }
+
     /// <summary>Jahresende für alle Betriebe und Konten.</summary>
     /// <param name="zeit">Die Uhr steht schon auf dem neuen Jahr (04:00) – zuerst wird noch die letzte Stunde (22–23 Uhr) abgerechnet.</param>
     /// <remarks>Die Ratssitzung läuft immer in einem Zug (seit der Stimmrunde, Ratssitzung PR 8; der frühere Halt vor der Sitzung ist entfernt).</remarks>
     internal void Jahresabrechnung(int neuesJahr, Spielzeit zeit)
     {
+        RechnetAltesJahrAb = true;
         Jahreszeiten.Jahreswechsel(); // neue Jahreszeit: Fahrzeiten neu (Schlamm), bevor jemand mit ihnen rechnet
         StundeVorbei(zeit);
         if (Gauner.VersuchUm(Spielzeit.MinutenProTag) is { } versuch) // Gaunerei je Nachtstunde: der Versuch um 23 Uhr
@@ -796,6 +803,7 @@ public sealed partial class Stadtwirtschaft
         Diebe.Jahresende(); // unbeantwortete Forderungen: Feuer oder die Geisel wird verkauft
         Wache.Jahresende();
         Duft.Jahresende();
+        RechnetAltesJahrAb = false;
         AktionspunkteVerteilen(); // die neue Runde beginnt
         foreach (var rivale in _rivalen.Where(r => r.Konto.IstAktiv))
             rivale.Jahresende();

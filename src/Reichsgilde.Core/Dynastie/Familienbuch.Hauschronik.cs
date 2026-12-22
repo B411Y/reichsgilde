@@ -39,11 +39,15 @@ public sealed partial class Familienbuch
         _ => 0,
     };
 
-    /// <summary>Trägt ein Ereignis in die Chronik des Hauses ein (nichts, wenn das Haus keine Familie hat). Die Minute ist die der Uhr.</summary>
+    /// <summary>
+    /// Trägt ein Ereignis in die Chronik des Hauses ein (nichts, wenn das Haus keine Familie hat). Die Minute ist die der Uhr – in der
+    /// Jahresrechnung (Urteil, Wahl, Erbfall) die letzte des alten Jahres, zu dem das Ereignis gehört.
+    /// </summary>
     internal void ChronikEintragen(Konto konto, Chronikart art, string text, Person? person = null, bool vertraulich = false)
     {
         if (!IstAktiv || Von(konto) is not { } f) return;
-        f.ChronikListe.Add(new Hauschronikeintrag(art, _w.Uhr.VergangeneMinuten, person?.Nummer, Kuerzen(text), vertraulich));
+        var minute = _w.Uhr.VergangeneMinuten - (_w.RechnetAltesJahrAb ? 1 : 0);
+        f.ChronikListe.Add(new Hauschronikeintrag(art, minute, person?.Nummer, Kuerzen(text), vertraulich));
         ChronikBegrenzen(f);
     }
 
