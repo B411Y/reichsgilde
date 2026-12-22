@@ -3,12 +3,12 @@ namespace Reichsgilde;
 /// <summary>
 /// Welches Modell der Schmied je Betriebsstufe zeigt und welche Knoten der Neubau-Modelle in der Stadt zu sehen sind
 /// (nur Darstellung, kennt Godot nicht – SchmiedmodellTests.cs). Stufe 1 (Gießerei) ist <c>schmied_s1_flach</c>, Stufe 2 (Schmiede)
-/// <c>schmied_s2</c>, beide je eine Szene für Stadt und Räume. Stufe 3 (Goldschmiede) nutzt weiter die alten getrennten Modelle.
-/// <c>--schmiedalt=1</c> zeigt nur auf Stufe 1 den Vorgänger zum Vergleich.
+/// <c>schmied_s2</c>, Stufe 3 (Goldschmiede) <c>schmied_s3</c>, alle je eine Szene für Stadt und Räume.
+/// <c>--schmiedalt=1</c> zeigt nur auf Stufe 1 den Vorgänger (alte getrennte Modelle) zum Vergleich.
 /// </summary>
 public static class Schmiedmodell
 {
-    /// <summary>Das alte Außenmodell der Gießerei bzw. Goldschmiede (Knoten „Stufe1“ bis „Stufe3“).</summary>
+    /// <summary>Das alte Außenmodell (Knoten „Stufe1“ bis „Stufe3“), zugleich der Schlüssel im Katalog.</summary>
     public const string AltAussen = "gebaeude/schmied";
     /// <summary>Der alte Innenraum (eigene Datei).</summary>
     public const string AltInnen = "innen/schmied_innen";
@@ -16,6 +16,8 @@ public static class Schmiedmodell
     public const string Eins = "gebaeude/neubau/schmied_s1_flach";
     /// <summary>Stufe 2 mit Ostflügel, Quergiebel und Gaube (Nutzer, 22.12.2026).</summary>
     public const string Zwei = "gebaeude/neubau/schmied_s2";
+    /// <summary>Stufe 3 mit zweiter Gaube, zweitem Schornstein und zweiter Esse (Nutzer N1-10 bis N1-12, 22.12.2026).</summary>
+    public const string Drei = "gebaeude/neubau/schmied_s3";
 
     /// <summary>Wie ein Knoten des Neubaus in der Stadt zu sehen ist.</summary>
     public enum Stadtsicht { NachZustand, NurNah, NurFern, Nie }
@@ -26,6 +28,7 @@ public static class Schmiedmodell
         {
             1 when !alt => Eins,
             2 => Zwei,
+            3 => Drei,
             _ => AltAussen,
         };
 
@@ -34,15 +37,16 @@ public static class Schmiedmodell
     {
         1 when !alt => Eins,
         2 => Zwei,
+        3 => Drei,
         _ => AltInnen,
     };
 
     /// <summary>Ein Neubau-Modell (eine Szene für Stadt und Räume, Nah- und Fernteile, Wappenschild)?</summary>
-    public static bool IstNeubau(string datei) => datei is Eins or Zwei;
+    public static bool IstNeubau(string datei) => datei is Eins or Zwei or Drei;
 
     /// <summary>
     /// Muss das Haus beim Stufenwechsel neu gebaut werden? Nur wenn sich die Datei ändert: Der Vergleich der aufgelösten Pfade erkennt
-    /// auch den Wechsel 1 → 2, bei dem beide Stufen Neubauten sind.
+    /// auch den Wechsel zwischen zwei Neubauten.
     /// </summary>
     public static bool Wechselt(int alteStufe, int neueStufe, bool alt) =>
         Aussen(AltAussen, alteStufe, alt) != Aussen(AltAussen, neueStufe, alt);
