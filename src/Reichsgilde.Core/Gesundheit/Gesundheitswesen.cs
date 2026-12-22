@@ -276,7 +276,7 @@ public sealed class Gesundheitswesen
         if (stueck is < 1 or > 20) return Befehlsergebnis.Abgelehnt("Zwischen 1 und 20 Flaschen auf einmal.");
         var preis = _w.Markt[Daten.Schnaps].Kaufen(stueck);
         if (konto.Vermoegen < preis)
-            return Befehlsergebnis.Abgelehnt($"{stueck} × {Daten.Schnaps} kosten {Zahlenformat.Ganz(preis)} {_w.Daten.Allgemein.Waehrung} – so viel habt ihr nicht.");
+            return Befehlsergebnis.Abgelehnt($"{stueck} × {Daten.Schnaps} {(stueck == 1 ? "kostet" : "kosten")} {Zahlenformat.Ganz(preis)} {_w.Daten.Allgemein.Waehrung} – so viel habt ihr nicht.");
         konto.Familienkosten(preis);
         _apotheke[konto] = Apotheke(konto) + stueck;
         return Befehlsergebnis.Ok($"{stueck} × {Daten.Schnaps} für {Zahlenformat.Ganz(preis)} {_w.Daten.Allgemein.Waehrung} gekauft – " +
@@ -294,7 +294,7 @@ public sealed class Gesundheitswesen
             _apotheke[konto]--;
             return Befehlsergebnis.Ok($"{p.Vorname} trinkt {Daten.Schnaps}: Das Sterberisiko sinkt auf {Zahlenformat.Ganz(Sterberisiko(p.Krankheit) * 100)} %.");
         }
-        if (!k.Schnapsheilbar) return Befehlsergebnis.Abgelehnt($"Gegen {k.Name} hilft {Daten.Schnaps} nicht – nur der Medicus.");
+        if (!k.Schnapsheilbar) return Befehlsergebnis.Abgelehnt($"Gegen {k.Name} hilft {Daten.Schnaps} nicht – nur {(k.NurGegengift ? Daten.Gegengift : "der Medicus")}.");
         p.Krankheit = null;
         _apotheke[konto]--;
         return Befehlsergebnis.Ok($"{p.Vorname} trinkt {Daten.Schnaps}: {k.Name} ist geheilt.");

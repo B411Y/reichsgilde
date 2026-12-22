@@ -69,7 +69,7 @@ public sealed class Personalwesen
         var stufe = d.StufeVon(arbeitskraft);
         if (stufe == 0 || arbeitskraft == l.Anfaenger) return HandgeldFehlt(b, arbeitskraft, 1);
         if (!l.Stufen.Contains(arbeitskraft))
-            return $"Ein {arbeitskraft} arbeitet nicht in einer {b.Artdaten.Name} – hier lernen {Mehrzahl(l.Anfaenger)}.";
+            return $"Ein {arbeitskraft} arbeitet nicht in diesem Betrieb ({b.Artdaten.Name}) – hier lernen {Mehrzahl(l.Anfaenger)}.";
         return $"Eingestellt werden nur {Mehrzahl(l.Anfaenger)} – ein {arbeitskraft} wird man durch Beförderung.";
     }
 

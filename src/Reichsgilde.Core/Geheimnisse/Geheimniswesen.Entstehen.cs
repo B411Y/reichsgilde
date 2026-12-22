@@ -167,7 +167,7 @@ public sealed partial class Geheimniswesen
                 if (_zufall.NextDouble() < chance * Schutz(g) && WissenGeben(haus, g, "Gerede"))
                     gefunden.Add(g);
             if (gefunden.Count > 0)
-                _w.Melden(Meldungsart.Sonstiges, $"Gerede in der Stadt: {string.Join("; ", gefunden.Select(Text))}. Ihr wisst es nun – was Ihr daraus macht, steht im Charakterfenster.",
+                _w.Melden(Meldungsart.Sonstiges, $"Gerede in der Stadt: {string.Join("; ", gefunden.Select(Text))}. Ihr wisst es nun – was ihr daraus macht, steht im Charakterfenster.",
                     haus: haus, vertraulich: true, geheimnis: EineArt(gefunden));
         }
     }
@@ -188,7 +188,7 @@ public sealed partial class Geheimniswesen
                 if (Inhaber(g) is not { } c || !c.Zuege.Any(z => e.BeichteZuege.Contains(z.Kennung))) continue;
                 if (glaube is not null && GlaubeVon(c) != glaube) continue;
                 if (_zufall.NextDouble() < e.Beichte * Schutz(g) && WissenGeben(prediger, g, "Beichte", ausBeichte: true))
-                    _w.Melden(Meldungsart.Sonstiges, $"Im Beichtstuhl hört {prediger.Inhaber}: {Text(g)}. Nutzen könnt Ihr es erst, wenn Ihr das Beichtgeheimnis brecht.",
+                    _w.Melden(Meldungsart.Sonstiges, $"Im Beichtstuhl hört {prediger.Inhaber}: {Text(g)}. Nutzen könnt ihr es erst, wenn ihr das Beichtgeheimnis brecht.",
                         haus: prediger, vertraulich: true, geheimnis: g.Art);
             }
         }
@@ -240,7 +240,7 @@ public sealed partial class Geheimniswesen
                 if (_zufall.NextDouble() < chance && WissenGeben(auftraggeber, g, "Spitzel"))
                     gefunden.Add(g);
             eintrag($"Der Spitzel von {auftraggeber.Inhaber} berichtet über {r.Name}: " +
-                    (gefunden.Count == 0 ? "nichts, was sich gegen ihn verwenden ließe." : $"ein Geheimnis – {string.Join(", ", gefunden.Select(Beschreibung))}."),
+                    (gefunden.Count == 0 ? "nichts, was sich verwenden ließe." : $"ein Geheimnis – {string.Join(", ", gefunden.Select(Beschreibung))}."),
                 auftraggeber, EineArt(gefunden));
         }
         _ratsspitzel.Clear();

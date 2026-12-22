@@ -583,7 +583,7 @@ public sealed partial class KiRivale
         var waehrung = daten.Allgemein.Waehrung;
         if (l.Neubau && !IstBaustunde) return; // der Neubau rechnet sich am besten – bis zur Baustunde warten, nichts Schlechteres kaufen
         if (wahl.Neu && !Befehlen(new BerufErlernen(wahl.Beruf),
-                $"erlernt das Handwerk der {wahl.Beruf} ({Zahlenformat.Ganz(wahl.Lehrgeld)} {waehrung} Lehrgeld), um {(l.Neubau ? $"eine {l.Name} zu bauen" : $"{l.Name} zu übernehmen")}."))
+                $"erlernt den Beruf {wahl.Beruf} ({Zahlenformat.Ganz(wahl.Lehrgeld)} {waehrung} Lehrgeld), um {(l.Neubau ? $"neu zu bauen ({l.Name})" : $"{l.Name} zu übernehmen")}."))
             return;
         if (l.Neubau)
         {

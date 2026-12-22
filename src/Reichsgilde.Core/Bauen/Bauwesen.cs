@@ -424,17 +424,17 @@ public sealed partial class Bauwesen
             {
                 if (!_w.Daten.KenntArt(b.Art)) return $"Eine Betriebsart „{b.Art}“ gibt es nicht.";
                 var art = _w.Daten.Art(b.Art);
-                if (!art.InDerStadt) return $"Eine {art.Name} liegt vor der Stadt – dort wird gepachtet, nicht gebaut.";
-                if (art.Stufe != 1) return $"Neu gebaut wird nur Stufe 1 – eine {art.Name} entsteht durch Ausbau.";
+                if (!art.InDerStadt) return $"{art.Name} liegt vor der Stadt – dort wird gepachtet, nicht gebaut.";
+                if (art.Stufe != 1) return $"Neu gebaut wird nur Stufe 1 – {art.Name} entsteht durch Ausbau.";
                 var mindestStand = MindestStand(b.Art);
                 if (konto.Stand < _w.Daten.StandStufe(mindestStand))
-                    return $"Eine {art.Name} darf erst bauen, wer mindestens {mindestStand} ist – {konto.Inhaber} ist {_w.StandVon(konto).Name}.";
+                    return $"{art.Name} – das darf erst bauen, wer mindestens {mindestStand} ist – {konto.Inhaber} ist {_w.StandVon(konto).Name}.";
                 if (_w.Daten.Berufe.Count > 0 && konto.Berufe.Count > 0 && !konto.Beherrscht(art.Beruf))
-                    return $"Eine {art.Name} ist ein Betrieb der {art.Beruf}. {konto.Inhaber} beherrscht dieses Handwerk nicht – erst erlernen.";
+                    return $"{art.Name} gehört zum Beruf {art.Beruf}.{konto.Inhaber} beherrscht dieses Handwerk nicht – erst erlernen.";
                 if (_w.Kirchenwesen.KirchengrenzeVerboten(konto, b.Art) is { } kirchen) return kirchen; // höchstens eine Kirche je Glaube
                 var preis = _w.Baupreis(konto, WerkstattPreis(b.Art)); // Baumeister (Lebensweise)
                 if (konto.Vermoegen < preis + art.Fixkosten)
-                    return $"Für eine neue {art.Name} braucht es {Zahlenformat.Ganz(preis + art.Fixkosten)} {waehrung} " +
+                    return $"Für den Neubau ({art.Name}) braucht es {Zahlenformat.Ganz(preis + art.Fixkosten)} {waehrung} " +
                            $"(Bau {Zahlenformat.Ganz(preis)} und ein Jahr Unterhalt).";
                 return null;
             }
