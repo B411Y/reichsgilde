@@ -97,20 +97,20 @@ public sealed class EntwurfFluss : EntwurfTeil
     }
 
     /// <summary>
-    /// Der Fluss in den Typen der Stadtkarte: je Punkt [x, z], mit eigener Breite [x, z, b], mit eigener Tiefe [x, z, b, t] – b = 0, wenn nur die
-    /// Tiefe eigen ist (<see cref="Wasserform.PunktBreite"/>: dann gilt die Breite des Flusses).
+    /// Der Fluss in den Typen der Stadtkarte: je Punkt [x, z], mit eigener Breite [x, z, b], mit eigener Tiefe [x, z, b, t]. Ist nur die Tiefe
+    /// eigen, steht dort die Breite des Flusses; beim Lesen gilt sie dann nicht als eigene (<see cref="Aus"/>).
     /// </summary>
     public Gewaesser AlsGewaesser() => new()
     {
         Art = Art, Name = Name, Breite = Breite, Tiefe = Tiefe, Stroemung = Stroemung,
-        Linie = _punkte.Select((p, i) => _tiefen[i] is { } t ? new[] { p.X, p.Z, _breiten[i] ?? 0, t } : _breiten[i] is { } b ? new[] { p.X, p.Z, b } : new[] { p.X, p.Z }).ToList(),
+        Linie = _punkte.Select((p, i) => _tiefen[i] is { } t ? new[] { p.X, p.Z, BreiteAn(i), t } : _breiten[i] is { } b ? new[] { p.X, p.Z, b } : new[] { p.X, p.Z }).ToList(),
     };
 
     internal static EntwurfFluss Aus(Gewaesser g, JsonObject? vorlage)
     {
         var f = new EntwurfFluss { Art = g.Art, Name = g.Name, Breite = g.Breite, Tiefe = g.Tiefe, Stroemung = g.Stroemung, Vorlage = vorlage };
         f.PunkteSetzen((g.Linie ?? new List<double[]>()).Where(p => p is { Length: >= 2 })
-            .Select(p => (new Kartenort(p[0], p[1]), p.Length == 3 || (p.Length > 3 && p[2] != 0) ? p[2] : (double?)null, p.Length >= 4 ? p[3] : (double?)null)));
+            .Select(p => (new Kartenort(p[0], p[1]), p.Length == 3 || (p.Length > 3 && p[2] != f.BreiteWirksam) ? p[2] : (double?)null, p.Length >= 4 ? p[3] : (double?)null)));
         return f;
     }
 

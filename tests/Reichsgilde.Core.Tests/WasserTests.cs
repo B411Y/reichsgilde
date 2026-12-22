@@ -45,7 +45,7 @@ static class WasserTests
             e.FlussStroemungSetzen(f, 0.7);
             e.SeeAnlegen(new[] { O(-60, -60), O(-20, -60), O(-20, -30), O(-60, -30) }, "teich", "Dorfteich", wasserstand: -0.5, tiefe: 1.5);
             var json = e.ZuJson();
-            Pruefe.Wahr(json.Contains("\"linie\": [[-100, 20], [0, 30, 6], [100, 20, 0, 0.8]]"), json); // 0: keine eigene Breite
+            Pruefe.Wahr(json.Contains("\"linie\": [[-100, 20], [0, 30, 6], [100, 20, 4, 0.8]]"), json);
             Pruefe.Wahr(json.Contains("\"stroemung\": 0.7") && json.Contains("\"wasserstand\": -0.5") && json.Contains("\"tiefe\": 1.5"), "Felder");
             var karte = Stadtkarte.AusJson(json, Katalog.Value);
             Pruefe.Gleich(2, karte.Wasser.Count);

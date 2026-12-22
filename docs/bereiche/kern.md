@@ -203,7 +203,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Lücke neben Neubau | Vor der Mauer geht eine Lücke, neben der inzwischen näher als `einzelAbstand` gebaut wurde, nach ihrer Frist an das Grundstück des Neubaus, wie beim Abriss (`Freigeben`). Nicht gewählt: das Bauen neben einer Lücke ablehnen – dort steht ja kein Haus. | 22.12.2026 |
 | Fluss mit zwei Punkten | `Wasserform` tastet auch ihn alle 1 m ab; `Wegkurve` und damit alle Wege bleiben. | 22.12.2026 |
 | Mauerring | Das Längsprofil einer geschlossenen Mauer mittelt über die Naht. Wege, die im Ring laufen, bleiben (sie tragen kein „geschlossen“, und an ihnen hängen Fahrzeiten). | 22.12.2026 |
-| Nur eigene Tiefe | Ein Flusspunkt ohne eigene Breite steht als `[x, z, 0, tiefe]` in der Datei. Ältere Dateien behalten die Breite, die in ihnen steht. Der Sollwert in `WasserTests` schrieb den Fehler fest. | 22.12.2026 |
+| Nur eigene Tiefe | Die Datei bleibt, wie sie war (`[x, z, breite, tiefe]`). Beim Öffnen gilt eine Breite vor der Tiefe, die gleich der des Flusses ist, nicht mehr als eigene; das heilt auch ältere Dateien. Nicht gewählt: 0 schreiben – das änderte die Probestadt-Karte. | 22.12.2026 |
 | Datei ohne `gebaeude` | Neue Gebäude werden geschrieben; ohne Gebäude fehlt der Abschnitt weiter. | 22.12.2026 |
 | Umriss Umlandbetrieb | Beim Setzen verlangt `PruefeStelle` noch keinen Betriebsnamen; beim Ziehen und in der Fehlerliste schon. | 22.12.2026 |
 
