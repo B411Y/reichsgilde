@@ -845,7 +845,7 @@
   "kennung": "diebstahl",
   "titel": "Diebstahl",
   "gruppe": "Gericht und Gauner",
-  "text": "Die Bande holt die wertvollste Ware aus einem [[lager]]; der Hehler zahlt euch die Hälfte des Marktwerts. Bei einem [[geldleiher|Geldleiher]] holt sie dazu einen Teil der Kasse (Bargeld braucht keinen Hehler). Eine Eisentür halbiert die Chance. Hinterlässt eine [[spur]]."
+  "text": "Die Bande holt die wertvollste Ware aus einem [[lager]]; der Hehler zahlt euch die Hälfte des Marktwerts. Bei einem [[geldleiher|Geldleiher]] holt sie dazu einen Teil der Kasse (Bargeld braucht keinen Hehler). Eine verstärkte Eichentür halbiert die Chance. Hinterlässt eine [[spur]]."
  },
  {
   "kennung": "sabotage",

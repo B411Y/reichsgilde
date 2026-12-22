@@ -85,7 +85,7 @@ static class GardistEinrichtungTests
             Pruefe.Gleich(110, Daten.Value.Version);
             var wache = d.EinrichtungFuer("Gardist");
             Pruefe.Gleich("Werkzeug1 Werkzeug2 Hunde Kettenhemd Regale Loeschfass Eisentuer", string.Join(" ", wache.Take(7).Select(e => e.Kennung))); // dazu ab PR #224 die Lehrlingsstube
-            Pruefe.Gleich("Hellebarden, Armbrüste, Wachhunde, Kettenhemden, Waffenkammer, Löschfass, Eisentür", string.Join(", ", wache.Take(7).Select(e => e.Name)));
+            Pruefe.Gleich("Hellebarden, Armbrüste, Wachhunde, Kettenhemden, Waffenkammer, Löschfass, Verstärkte Eichentür", string.Join(", ", wache.Take(7).Select(e => e.Name)));
             Pruefe.Gleich("300 800 350 350 200 100 150", string.Join(" ", wache.Take(7).Select(e => e.Preis))); // Eisentür 150 seit PR #177
             Pruefe.Gleich("1 2 1 1 1 1 1", string.Join(" ", wache.Take(7).Select(e => e.AbStufe)));
             Pruefe.Gleich("Werkzeug1", d.Stueck("Gardist", "Werkzeug2")!.Voraussetzung);
