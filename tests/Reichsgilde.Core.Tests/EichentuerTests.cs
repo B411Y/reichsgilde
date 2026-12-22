@@ -45,6 +45,22 @@ static class EichentuerTests
             }
         }
 
+        /// <summary>Kleinstes und größtes U je Stoff eines Knotens (Textur: Eiche links von 0,5, Eisen rechts davon).</summary>
+        public IEnumerable<(string Stoff, float Min, float Max)> U(string name)
+        {
+            var bin = 28 + BitConverter.ToInt32(_daten, 12);
+            int Zahl(JsonElement e, string n, int sonst) => e.TryGetProperty(n, out var w) ? w.GetInt32() : sonst;
+            foreach (var prim in Wurzel.GetProperty("meshes")[Knoten[Index(name)].GetProperty("mesh").GetInt32()].GetProperty("primitives").EnumerateArray())
+            {
+                var a = Wurzel.GetProperty("accessors")[prim.GetProperty("attributes").GetProperty("TEXCOORD_0").GetInt32()];
+                Pruefe.Gleich(5126, a.GetProperty("componentType").GetInt32(), $"{name}: UV als Kommazahl");
+                var v = Wurzel.GetProperty("bufferViews")[a.GetProperty("bufferView").GetInt32()];
+                var (ab, schritt) = (bin + Zahl(v, "byteOffset", 0) + Zahl(a, "byteOffset", 0), Zahl(v, "byteStride", 8));
+                var u = Enumerable.Range(0, a.GetProperty("count").GetInt32()).Select(n => BitConverter.ToSingle(_daten, ab + n * schritt)).ToList();
+                yield return (Wurzel.GetProperty("materials")[prim.GetProperty("material").GetInt32()].GetProperty("name").GetString()!, u.Min(), u.Max());
+            }
+        }
+
         /// <summary>Hülle (min, max) aller Netze im Teilbaum; Y ist oben, Knoten ohne Lage (sonst schlägt der Test an).</summary>
         public (float[] Min, float[] Max) Huelle(string name, string? nurMaterial = null, bool nurSelbst = false)
         {
@@ -226,6 +242,21 @@ static class EichentuerTests
             Pruefe.Wahr(Dreiecke(Eichentuer.TorNah) > Dreiecke(Eichentuer.TorFern) * 5, $"Nah {Dreiecke(Eichentuer.TorNah)} gegen Fern {Dreiecke(Eichentuer.TorFern)}");
             var (fmn, fmx) = g.Huelle(Eichentuer.TorFern);
             Pruefe.Wahr(Math.Abs((fmx[0] - fmn[0]) - (mx[0] - mn[0])) < 0.006f && Math.Abs(fmx[1] - fmn[1] - (mx[1] - mn[1])) < 0.006f, "Fern hat dieselbe Hülle wie Nah");
+        }),
+        ("Eichentür und Bogentor: Eiche liegt in jeder Fassung auf dem Holz der Textur, Eisen auf dem Eisen", () =>
+        {
+            foreach (var datei in new[] { Eichentuer.Datei, Eichentuer.TorDatei })
+            {
+                var g = new Glb(Path.Combine(Modelle(), datei + ".glb"));
+                var gezaehlt = 0;
+                foreach (var knoten in g.Knoten.EnumerateArray().Where(k => k.TryGetProperty("mesh", out _)).Select(k => k.GetProperty("name").GetString()!))
+                    foreach (var (stoff, min, max) in g.U(knoten))
+                    {
+                        Pruefe.Wahr(stoff == "Eiche" ? min >= 0f && max < 0.5f : stoff == "Eisen" && min > 0.5f && max <= 1f, $"{knoten}, {stoff}: U {min:0.000} bis {max:0.000}");
+                        gezaehlt++;
+                    }
+                Pruefe.Wahr(gezaehlt >= 4, $"{datei}: {gezaehlt} Flächengruppen geprüft");
+            }
         }),
         ("Bogentor: das Tor passt in die Öffnung des Schmieds (Stufe 1 und 2), die Mauer bleibt stehen", () =>
         {
