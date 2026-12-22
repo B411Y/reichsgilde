@@ -141,7 +141,8 @@ public partial class Stadtansicht
     /// </summary>
     private ModellInstanz? ModellEinsetzen(string datei, Node3D eltern, Vector3 lage, ModellZustand zustand, string? ankerKennung = null)
     {
-        if (datei == "gebaeude/schmied" && zustand.Stufe == 1 && !_schmiedAlt) datei = SchmiedEins;
+        datei = Schmiedmodell.Aussen(datei, zustand.Stufe, _schmiedAlt); // Gießerei und Schmiede: Neubau je Stufe (Schmiedmodell.cs)
+        var schmiedNeu = Schmiedmodell.IstNeubau(datei);
         if (Modell(datei) is not { } szene) return null;
         var modell = szene.Instantiate<Node3D>();
         modell.Position = lage;
@@ -173,14 +174,20 @@ public partial class Stadtansicht
                 "Wappen" or "Fahne" => !zustand.Leerstand && zustand.Besitzer is not null,
                 _ => true,
             };
-            if (datei == SchmiedEins && name == "Wappen" && teil.Visible)
+            if (schmiedNeu && name == "Wappen" && teil.Visible)
                 _nasenschilder.Add(teil);
-            if (datei == SchmiedEins && (name == "FernDach" || SchmiedNahteil(name)))
-            {
-                var nah = name != "FernDach";
-                teil.Visible = nah == _zeilenDachNah;
-                _schmiedDetails.Add((teil, nah));
-            }
+            if (schmiedNeu)
+                switch (Schmiedmodell.Sicht(name))
+                {
+                    case Schmiedmodell.Stadtsicht.Nie: // Bedienziele, Grundausstattung und Einrichtung gibt es nur im Raum
+                        teil.Visible = false;
+                        break;
+                    case Schmiedmodell.Stadtsicht.NurNah or Schmiedmodell.Stadtsicht.NurFern:
+                        var nah = Schmiedmodell.Sicht(name) == Schmiedmodell.Stadtsicht.NurNah;
+                        teil.Visible = nah == _zeilenDachNah;
+                        _schmiedDetails.Add((teil, nah));
+                        break;
+                }
             if (name == "Fahne")
             {
                 // das Tuch der Fahne flattert im Wind (eigenes Netz mit Shader); ohne Besitzer ist die Fahne ohnehin ausgeblendet
@@ -189,7 +196,7 @@ public partial class Stadtansicht
             }
             if (teil.Mesh is not { } mesh) continue;
             if (!zustand.Leerstand) teil.Mesh = mesh = FensterNetz(mesh); // jedes Fenster mit eigener Kennung (Fensterlicht unten)
-            if (datei != SchmiedEins && !datei.StartsWith("gebaeude/fuellhaus/") && !datei.StartsWith("gebaeude/zeilen/"))
+            if (!schmiedNeu && !datei.StartsWith("gebaeude/fuellhaus/") && !datei.StartsWith("gebaeude/zeilen/"))
                 teil.Mesh = mesh = Dachnetz(mesh, datei);
             for (var i = 0; i < mesh.GetSurfaceCount(); i++)
             {
@@ -199,7 +206,7 @@ public partial class Stadtansicht
                     case "Schmied_Sand" when stoff is StandardMaterial3D sand:
                         teil.SetSurfaceOverrideMaterial(i, SchmiedQuader(sand));
                         break;
-                    case "Schild" when datei == SchmiedEins && zustand.Hauswappen is { } wappen:
+                    case "Schild" when schmiedNeu && zustand.Hauswappen is { } wappen:
                         teil.SetSurfaceOverrideMaterial(i, SchildStoff(wappen));
                         break;
                     case "Hausfarbe":
@@ -233,7 +240,7 @@ public partial class Stadtansicht
                 }
             }
         }
-        if (datei != SchmiedEins) NeubauEinkleiden(datei, modell); // Neubau der Gebäude: Trim-Sheet-Shader und Farben je Haus (Stadtansicht.Neubau.cs); andere Modelle unberührt
+        if (!schmiedNeu) NeubauEinkleiden(datei, modell); // Neubau der Gebäude: Trim-Sheet-Shader und Farben je Haus (Stadtansicht.Neubau.cs); andere Modelle unberührt
         reet?.SetSurfaceOverrideMaterial(0, ZeilenStrohStoff());
         BodenfleckAnlegen(datei, modell); // Bodenübergang je Gebäudeart: Decal rund um die Grundfläche (Stadtansicht.Bodenfleck.cs)
         TraufenMelden(modell, fenster); // Tropfen an der Dachkante bei Regen, Schutz der Wände unter Traufe und Fensterbänken (Stadtansicht.Traufen.cs)
@@ -355,12 +362,9 @@ public partial class Stadtansicht
     }
 
     // Torbogen flach (vom Nutzer abgenommen, 21.12.2026); schmied_s1.glb (Korbbogen) und schmied_s1_gerade.glb bleiben als Dateien, werden nicht genutzt.
-    private const string SchmiedEins = "gebaeude/neubau/schmied_s1_flach";
+    // Stufe 2 (schmied_s2.glb, Nutzer 22.12.2026) wie Stufe 1 eine Szene für Stadt und Räume; Pfadwahl und Ausblendregel in Schmiedmodell.cs.
     private static readonly bool _schmiedAlt = OS.GetCmdlineUserArgs().Contains("--schmiedalt=1");
-    private static bool NeuerSchmied(int stufe) => !_schmiedAlt && Modellstufe(stufe) == 1;
     private readonly List<(MeshInstance3D Teil, bool Nah)> _schmiedDetails = new();
-    private static bool SchmiedNahteil(string name) => name is "Nahdetails" or "Ausbau_Raum_Werk" or "Ausbau_Raum_Lager"
-        or "Decke_Werk" or "Decke_Lager" or "Tuer_Werk_Lager" or "Tuer_Lager_Werk" or "Esse" or "Glutbett" or "Rauchfang";
 
     // Eine kleine Bemalung je Wappen aus denselben Umrissen wie im Menü. Der Umriss des
     // Schildes und der Messingrand sind bereits im Modell. Kein dauerhafter 2D-Viewport.

@@ -1,0 +1,70 @@
+namespace Reichsgilde;
+
+/// <summary>
+/// Welches Modell der Schmied je Betriebsstufe zeigt und welche Knoten der Neubau-Modelle in der Stadt zu sehen sind
+/// (nur Darstellung, kennt Godot nicht – SchmiedmodellTests.cs). Stufe 1 (Gießerei) ist <c>schmied_s1_flach</c>, Stufe 2 (Schmiede)
+/// <c>schmied_s2</c>, beide je eine Szene für Stadt und Räume. Stufe 3 (Goldschmiede) nutzt weiter die alten getrennten Modelle.
+/// <c>--schmiedalt=1</c> zeigt nur auf Stufe 1 den Vorgänger zum Vergleich.
+/// </summary>
+public static class Schmiedmodell
+{
+    /// <summary>Das alte Außenmodell der Gießerei bzw. Goldschmiede (Knoten „Stufe1“ bis „Stufe3“).</summary>
+    public const string AltAussen = "gebaeude/schmied";
+    /// <summary>Der alte Innenraum (eigene Datei).</summary>
+    public const string AltInnen = "innen/schmied_innen";
+    /// <summary>Stufe 1, flacher Torbogen (vom Nutzer abgenommen, 21.12.2026).</summary>
+    public const string Eins = "gebaeude/neubau/schmied_s1_flach";
+    /// <summary>Stufe 2 mit Ostflügel, Quergiebel und Gaube (Nutzer, 22.12.2026).</summary>
+    public const string Zwei = "gebaeude/neubau/schmied_s2";
+
+    /// <summary>Wie ein Knoten des Neubaus in der Stadt zu sehen ist.</summary>
+    public enum Stadtsicht { NachZustand, NurNah, NurFern, Nie }
+
+    /// <summary>Das Außenmodell zu <paramref name="datei"/> (Modellschlüssel des Katalogs) in der dargestellten Stufe; andere Dateien bleiben.</summary>
+    public static string Aussen(string datei, int modellstufe, bool alt) =>
+        datei != AltAussen ? datei : modellstufe switch
+        {
+            1 when !alt => Eins,
+            2 => Zwei,
+            _ => AltAussen,
+        };
+
+    /// <summary>Die Datei des Innenraums der Gießerei in der dargestellten Stufe.</summary>
+    public static string Innen(int modellstufe, bool alt) => modellstufe switch
+    {
+        1 when !alt => Eins,
+        2 => Zwei,
+        _ => AltInnen,
+    };
+
+    /// <summary>Ein Neubau-Modell (eine Szene für Stadt und Räume, Nah- und Fernteile, Wappenschild)?</summary>
+    public static bool IstNeubau(string datei) => datei is Eins or Zwei;
+
+    /// <summary>
+    /// Muss das Haus beim Stufenwechsel neu gebaut werden? Nur wenn sich die Datei ändert: Der Vergleich der aufgelösten Pfade erkennt
+    /// auch den Wechsel 1 → 2, bei dem beide Stufen Neubauten sind.
+    /// </summary>
+    public static bool Wechselt(int alteStufe, int neueStufe, bool alt) =>
+        Aussen(AltAussen, alteStufe, alt) != Aussen(AltAussen, neueStufe, alt);
+
+    /// <summary>Teile, die wie das Dach nur in der Nähe stehen (bei Zoom 50 steht dafür „FernDach“).</summary>
+    public static bool Nahteil(string name) => name is "Nahdetails" or "Ausbau_Raum_Werk" or "Ausbau_Raum_Lager"
+        or "Decke_Werk" or "Decke_Lager" or "Tuer_Werk_Lager" or "Tuer_Lager_Werk" or "Esse" or "Glutbett" or "Rauchfang" or "Schleifbock";
+
+    /// <summary>
+    /// Sichtbarkeit eines Knotens in der Stadt (Ausblendregel aus <c>tools/modelle/schmied_s2/LIESMICH.md</c>): Bedienziele, Grundausstattung und
+    /// gekaufte Einrichtung gibt es nur im Raum; das Nebentor (<c>Bedienung_Karren_Hoftor</c>) ist Außenwand und bleibt. Der Schleifbock steht nur nah
+    /// im offenen Tor. „Geruest“, „Leerstand“, „Stufe…“, „Wappen“ und „Fahne“ folgen dem Zustand.
+    /// </summary>
+    public static Stadtsicht Sicht(string name)
+    {
+        if (name == "FernDach") return Stadtsicht.NurFern;
+        if (Nahteil(name)) return Stadtsicht.NurNah;
+        if (name == "Bedienung_Karren_Hoftor") return Stadtsicht.NachZustand;
+        if (name.StartsWith("Bedienung_") || name.StartsWith("Einrichtung_") || name == "Grundausstattung") return Stadtsicht.Nie;
+        return Stadtsicht.NachZustand;
+    }
+
+    /// <summary>Im Raum immer aus: Fernfassung, Schild, Fahne und die Außenzustände (Gerüst, Bretter).</summary>
+    public static bool InnenAus(string name) => name is "FernDach" or "Wappen" or "Fahne" or "Geruest" or "Leerstand";
+}

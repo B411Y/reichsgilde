@@ -864,9 +864,9 @@ public partial class Stadtansicht : Node3D
         List<Betrieb>? modellwechsel = null;
         foreach (var (betrieb, ansicht) in _betriebe)
         {
-            // Der Stufenwechsel kann auch den Modellpfad und den Raumplan wechseln.
+            // Der Stufenwechsel kann auch den Modellpfad und den Raumplan wechseln (1 → 2 → 3: drei Dateien, Vergleich der aufgelösten Pfade).
             if (betrieb.Stufe != ansicht.GezeigteStufe && betrieb.Artdaten.Beruf == "Schmied"
-                && NeuerSchmied(betrieb.Stufe) != NeuerSchmied(ansicht.GezeigteStufe))
+                && Schmiedmodell.Wechselt(Modellstufe(ansicht.GezeigteStufe), Modellstufe(betrieb.Stufe), _schmiedAlt))
             {
                 (modellwechsel ??= new()).Add(betrieb);
                 continue;
