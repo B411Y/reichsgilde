@@ -42,6 +42,7 @@
     <Compile Include="..\..\game\scripts\PassantenGang.cs" Link="Arbeitertracht\PassantenGang.cs" />
     <!-- Zuschnitt der Stadtkleidung je Körper (game/daten/kleidmass_*.json, ohne Godot) – KleidmassTests.cs -->
     <Compile Include="..\..\game\scripts\Kleidmass.cs" Link="Arbeitertracht\Kleidmass.cs" />
+    <Compile Include="..\..\game\scripts\KleiderGlaettung.cs" Link="Arbeitertracht\KleiderGlaettung.cs" />
     <!-- Tritt und Standort der kleinen Völker am Arbeitsplatz (Tabelle game/daten/arbeitstritt.json, ohne Godot) – ArbeitsTrittTests.cs -->
     <Compile Include="..\..\game\scripts\ArbeitsTritt.cs" Link="Arbeitertracht\ArbeitsTritt.cs" />
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->

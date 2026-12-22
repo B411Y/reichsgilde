@@ -121,6 +121,23 @@ public partial class Kleiderprobe : SceneTree
         }
         using var kopf = new FileStream(stamm + ".json", FileMode.CreateNew);
         System.Text.Json.JsonSerializer.Serialize(kopf, new { id, gang, phasen, knochen = Enumerable.Range(0, p.Skelett.GetBoneCount()).Select(b => p.Skelett.GetBoneName(b).ToString()), felder = _felder });
+        // Kosten des Oberteils je weiterer Figur: neu gebaut und aus dem Vorrat (Median aus elf Läufen, die ersten zwei wärmen auf).
+        double Zeit(Action lauf)
+        {
+            var werte = new System.Collections.Generic.List<double>();
+            for (int j = 0; j < 13; j++)
+            {
+                (p.Rumpf.Mesh, p.Rumpf.Skin) = (p.Haut, p.Hautbindung);
+                var uhr = System.Diagnostics.Stopwatch.StartNew();
+                lauf();
+                if (j > 1) werte.Add(uhr.Elapsed.TotalMilliseconds);
+            }
+            return werte.Order().ElementAt(5);
+        }
+        var satz = new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0);
+        double neu = Zeit(() => KleiderNetz.OberteilBauen(p.Rumpf, satz, p.Mass, p.Kleid.Ruhe, p.Kleid.Erster));
+        double vorrat = Zeit(() => KleiderNetz.Oberteil(p.Rumpf, satz, p.Mass, p.Kleid.Ruhe, p.Kleid.Erster));
+        GD.Print($"[kleiderprobe] {id} Oberteil neu {neu:F2} ms, aus dem Vorrat {vorrat:F3} ms");
         p.Modell.QueueFree();
     }
 }

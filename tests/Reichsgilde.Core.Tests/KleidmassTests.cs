@@ -81,6 +81,21 @@ static class KleidmassTests
                 for (int i = 1; i < x.Schuh.Length; i++) Wahr(x.Schuh[i][0] < x.Schuh[i - 1][0], id + ": Schuhringe von oben nach unten");
             }
         }),
+        ("Kleidmaß: Schuhspitze rundet sich ohne Kerbe, die Sohle bricht nicht schräg ab", () =>
+        {
+            foreach (var id in Koerper)
+            {
+                var s = Kleidmass.Lesen(Text(id)).Schuh;
+                for (int i = 4; i <= 6; i++)
+                {
+                    // Der Ring darf nicht hinter der Verbindung seiner beiden Nachbarn zurückliegen (1 mm Spiel).
+                    float t = (s[i - 1][0] - s[i][0]) / (s[i - 1][0] - s[i + 1][0]);
+                    float soll = s[i - 1][3] + (s[i + 1][3] - s[i - 1][3]) * t;
+                    Wahr(s[i][3] >= soll - .001f, $"{id}: Kerbe an der Spitze in Ring {i}, {s[i][3]} statt mindestens {soll}");
+                }
+                Wahr(s[7][1] >= .95f * s[6][1], $"{id}: Sohle {s[7][1]} deutlich schmaler als der Rand {s[6][1]}");
+            }
+        }),
         ("Kleidmaß: unvollständige Angaben werden abgelehnt", () =>
         {
             Abgelehnt("m_m1", b => b.Remove("HalsY"));

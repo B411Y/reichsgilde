@@ -21,17 +21,17 @@ RINGE = 18
 # Schwenken des Beckens, schaft: Höhe des Schuhs, klein: Maßstab der Nahtbreiten, achsel: Durchgänge und Umkreis der Achselglättung
 SATZ = {
     "h_w1": dict(vorbild="m_w1", bund=610., saum=75., luft_bund=6., luft=(7., 18.), weitung=42., arm=13., huefte=0., schaft=56., klein=.65, falten=.6, keil=3.,
-                 hemd_kuerzer=35., bund_bis=75., zugabe=7., manschette=27., hals=.85, leinen=.78, bein_bis=17., kopf="h_w1", riemen=.7, achsel=(4, 90.)),
+                 hemd_kuerzer=35., bund_bis=75., zugabe=7., manschette=27., hals=.85, leinen=.78, bein_bis=17., kopf="h_w1", halstiefe=.8, riemen=.7, achsel=(4, 90.)),
     "e_m1": dict(vorbild="m_m1", bund=1212., saum=505., schritt=1.16, luft_bund=8., luft=(10., 16.), weitung=0., arm=4., huefte=0., schaft=112., klein=1., falten=.8, keil=20.,
                  hemd_kuerzer=70., bund_bis=145., zugabe=9., manschette=44., hals=.96, bein_bis=150., riemen=1., achsel=(6, 150.)),
     "e_w1": dict(vorbild="m_w1", bund=1215., saum=140., luft_bund=8., luft=(5., 16.), weitung=44., arm=12., huefte=0., schaft=115., klein=1., falten=.9, keil=12.,
                  hemd_kuerzer=90., bund_bis=145., zugabe=9., manschette=44., hals=.96, bein_bis=-30., riemen=1., achsel=(4, 140.)),
     "h_m1": dict(vorbild="m_m1", bund=555., saum=232., luft_bund=6., luft=(9., 14.), weitung=22., arm=6., huefte=0., schaft=62., klein=.65, falten=.6, keil=6.,
-                 hemd_kuerzer=34., bund_bis=80., zugabe=7., manschette=28., hals=.86, halsform=1.2, bein_bis=75., riemen=.75, achsel=(4, 95.)),
+                 hemd_kuerzer=34., bund_bis=80., zugabe=7., manschette=28., hals=.86, halsform=1.2, bein_bis=75., halstiefe=.8, riemen=.75, achsel=(4, 95.)),
     "z_m1": dict(vorbild="m_m1", bund=672., saum=285., luft_bund=7., luft=(10., 16.), weitung=24., arm=6., huefte=0., schaft=76., klein=.75, falten=.7, keil=8.,
-                 hemd_kuerzer=40., bund_bis=95., zugabe=8., manschette=32., hals=1., halsform=1.2, bein_bis=90., riemen=.9, achsel=(4, 115.)),
+                 hemd_kuerzer=40., bund_bis=95., zugabe=8., manschette=32., hals=1., halsform=1.2, bein_bis=90., halstiefe=.8, riemen=.9, achsel=(4, 115.)),
     "z_w1": dict(vorbild="m_w1", bund=725., saum=88., luft_bund=7., luft=(9., 18.), weitung=50., arm=12., huefte=0., schaft=68., klein=.75, falten=.7, keil=5.,
-                 hemd_kuerzer=45., bund_bis=90., zugabe=8., manschette=31., hals=.92, halsform=.9, bein_bis=20., riemen=.8, achsel=(4, 105.)),
+                 hemd_kuerzer=45., bund_bis=90., zugabe=8., manschette=31., hals=.92, halsform=.9, bein_bis=20., halstiefe=.8, riemen=.8, achsel=(4, 105.)),
 }
 
 
@@ -185,6 +185,13 @@ def main():
         schuh[j, 1] = max(schuh[j, 1], schuh[j - 1, 1])
         schuh[j, 2] = min(schuh[j, 2], schuh[j - 1, 2])
         schuh[j, 3] = max(schuh[j, 3], schuh[j - 1, 3])
+    # Kappe rund: Spitze und Breite wölben sich zur Sohle hin ohne Kerbe (obere Hülle über der Höhe), die Sohle bleibt fast so breit wie der Rand
+    schuh[-2, 1] = max(schuh[-2, 1], .97 * schuh[-3, 1])
+    for sp, ab in ((1, 1), (3, 3)):
+        r = schuh[ab:-1, [0, sp]]
+        for i in range(1, len(r) - 1):
+            sehne = [r[a, 1] + (r[b, 1] - r[a, 1]) * (r[a, 0] - r[i, 0]) / (r[a, 0] - r[b, 0]) for a in range(i) for b in range(i + 1, len(r))]
+            schuh[ab + i, sp] = max(r[i, 1], max(sehne))
     schuh[-1] = schuh[-1, 0], 0, (schuh[-2, 2] + schuh[-2, 3]) / 2, (schuh[-2, 2] + schuh[-2, 3]) / 2
     schuh = np.column_stack([schuh, seite])
 
@@ -197,10 +204,11 @@ def main():
     rand = vv[np.unique(np.concatenate([r for r in randringe(ff)]))]
     rand = rand[rand[:, 1] > hals_y - 60]
     hf = s.get("halsform", .76)
-    naht = np.hypot(rand[:, 0], (rand[:, 1] - hals_y) * hf).max()
-    # Der Leinenkragen muss rundum breiter sein als diese Naht, sonst stößt dort der farbige Stoff gezackt an den Hals
+    ht, hz = s.get("halstiefe", 0.), (rand[:, 2].min() + rand[:, 2].max()) / 2
+    naht = np.sqrt(rand[:, 0] ** 2 + ((rand[:, 1] - hals_y) * hf) ** 2 + ((rand[:, 2] - hz) * ht) ** 2).max()
+    # Über die Naht hinaus setzt KleiderKragen.cs den Kragen auf dem Kopfnetz fort, er darf also schmaler sein als sie
     innen = max(alt["HalsInnen"] * 1000 * s["hals"], .75 * naht)
-    leinen = max(alt["KragenLeinen"] * 1000 * s.get("leinen", s["hals"]), naht + 8, innen + 26 * s["klein"])
+    leinen = max(alt["KragenLeinen"] * 1000 * s.get("leinen", s["hals"]), innen + 26 * s["klein"])
     buend = o["hand_l"][0] + (alt["Buendchen"] * 1000 - mo["hand_l"][0])
     kn, kl = (o["calf_l"][1] + o["calf_r"][1]) / 2, s["klein"]
     schaft = s["schaft"] - (hub[0] if neig[0] > 0 else 0)
@@ -213,7 +221,7 @@ def main():
         RingBreite=[r4(x) for x in rest[0]], RingTiefe=[r4(x) for x in rest[1]], RingVor=[r4(x) for x in rest[2]], Schwung=kl, Falten=s["falten"], Kniekeil=r4(s["keil"]),
         Hemdsaum=round(1 - s["hemd_kuerzer"] / (bund - saum), 3), Hemdweite=hemdweite, Rocklaenge=r4(bund - saum), Riemen=s["riemen"],
         RumpfAb=r4(bund - 15), RumpfVerdeckt=r4(bund - 15 - 40 * kl), BundAb=r4(18 * kl), Armwinkel=s["arm"], BundBis=r4(s["bund_bis"]), Zugabe=r4(s["zugabe"]),
-        AchselGlatt=s["achsel"][0], AchselUmkreis=r4(s["achsel"][1]), HalsY=r4(hals_y), ZugabeAb=r4(naht + 1), HalsWeit=r4(naht + 1 + 42 * kl), HalsForm=hf, HalsInnen=r4(innen), KragenNaht=r4(innen + 5 * kl), KragenLeinen=r4(leinen), KragenBorte=r4(leinen + 4 * kl),
+        AchselGlatt=s["achsel"][0], AchselUmkreis=r4(s["achsel"][1]), HalsY=r4(hals_y), ZugabeAb=r4(naht + 1), HalsWeit=r4(naht + 1 + 42 * kl), KragenAnsatz=.0015, HalsForm=hf, HalsZ=r4(hz), HalsTiefe=ht, HalsInnen=r4(innen), KragenNaht=r4(innen + 5 * kl), KragenLeinen=r4(leinen), KragenBorte=r4(leinen + 4 * kl),
         SchlitzAb=r4(hals_y - 132 * kl), MittelnahtAb=r4(bund + (alt["MittelnahtAb"] - alt["RumpfAb"]) * 1000 * kl),
         AermelAb=r4(buend - s["manschette"] - 1), Buendchen=r4(buend), Manschette=r4(s["manschette"]), AermelBorte=r4(s["manschette"] + 10 * kl),
         BeinNetzAb=r4(schaft - 17 * kl - 9), BeinNetzBis=r4(kn + s["bein_bis"]), BeinAb=r4(schaft - 17 * kl), BeinBis=r4(kn + s["bein_bis"]),

@@ -178,7 +178,7 @@ def figur(stamm, dx):
                         continue
                     haut, ton = hautbild(name, i)
             elif n == "kleid:oberteil":
-                haut, ton = hautbild(rumpf, i)
+                haut, ton = hautbild(rumpf, i) if i < len(netze[rumpf][0]["primitives"]) else ("", ton)   # danach der Kragenansatz
             me = bpy.data.meshes.new(n)
             co = np.stack([v[:, 0] / 1000 + dx * math.cos(BLICK), -v[:, 2] / 1000 + dx * math.sin(BLICK), v[:, 1] / 1000], 1)
             me.from_pydata(co.tolist(), [], f.tolist())

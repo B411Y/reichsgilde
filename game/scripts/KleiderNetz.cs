@@ -224,7 +224,25 @@ internal static class KleiderNetz
         return teil;
     }
 
+    // Glättung und Kragenansatz rechnen je Körper dasselbe Ergebnis. Netz und Bindung gehören danach allen Figuren dieses Körpers.
+    private static readonly Dictionary<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung)> Oberteile = new();
+
     internal static ArrayMesh Oberteil(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster)
+    {
+        if (mass.AchselGlatt == 0 && mass.KragenAnsatz == 0) return OberteilBauen(rumpf, satz, mass, ruhe, erster);
+        ulong kopf = mass.KragenAnsatz > 0 ? KleiderKragen.Kopf(rumpf).Mesh.GetInstanceId() : 0;
+        var schluessel = (rumpf.Mesh.GetInstanceId(), kopf, mass, satz, erster);
+        if (!Oberteile.TryGetValue(schluessel, out var fertig))
+        {
+            var netz = OberteilBauen(rumpf, satz, mass, ruhe, erster);
+            Oberteile[schluessel] = fertig = (netz, rumpf.Skin);
+        }
+        rumpf.Skin = fertig.Bindung;
+        return fertig.Netz;
+    }
+
+    /// <summary>Baut immer neu. Außer <see cref="Oberteil"/> ruft das nur die Zeitmessung der Kleiderprobe auf.</summary>
+    internal static ArrayMesh OberteilBauen(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster)
     {
         // Alle acht Bundpunkte folgen derselben Verschiebung ohne Beckendrehung.
         // Ein einziger zusätzlicher Eintrag genügt. Die Beine behalten die alte Bindung.
@@ -242,7 +260,7 @@ internal static class KleiderNetz
         {
             var a = glatt?[i].Netz ?? alt.SurfaceGetArrays(i);
             var v = a[(int)A.Vertex].AsVector3Array();
-            a[(int)A.TexUV2] = v.Select(p => new Vector2(p.X,p.Y)).ToArray();
+            a[(int)A.TexUV2] = v.Select(p => KleiderKragen.Stoffort(p,mass)).ToArray();
             var knochen = a[(int)A.Bones].AsInt32Array();
             var gewichte = a[(int)A.Weights].AsFloat32Array();
             int anzahl = knochen.Length/v.Length;
@@ -252,8 +270,9 @@ internal static class KleiderNetz
             for (int j=0;j<v.Length;j++)
             {
                 float x=Mathf.Abs(v[j].X), y=v[j].Y;
-                float hals=new Vector2(x,(y-mass.HalsY)*mass.HalsForm).Length();
+                float hals=mass.HalsTiefe==0 ? new Vector2(x,(y-mass.HalsY)*mass.HalsForm).Length() : KleiderKragen.Halsmass(v[j],mass);
                 float zugabe=mass.Zugabe*Mathf.SmoothStep(mass.ZugabeAb,mass.HalsWeit,hals)*(1-Mathf.SmoothStep(mass.AermelAb,mass.Buendchen,x));
+                if (mass.KragenAnsatz>0) zugabe=Mathf.Max(zugabe,KleiderKragen.Abstand(hals,mass));
                 v[j]+=normalen[j]*zugabe;
                 // Zum Bund hin übernimmt die Ellipse des Leders den Querschnitt.
                 // Ein kurzer Überstand liegt unter dem Riemen, auch in der Wende.
@@ -299,6 +318,33 @@ internal static class KleiderNetz
             neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,a,formen,flags:
                 anzahl==8?Mesh.ArrayFormat.FlagUse8BoneWeights:0);
             neu.SurfaceSetMaterial(neu.GetSurfaceCount()-1, Stoff(satz,mass,1,alt.SurfaceGetMaterial(i) as BaseMaterial3D));
+        }
+        if (mass.KragenAnsatz > 0)
+        {
+            if (KleiderKragen.Streifen(alt, KleiderKragen.Kopf(rumpf), skin, rumpf.GetNode<Skeleton3D>(rumpf.Skeleton), mass) is { } a)
+            {
+                var v = a[(int)A.Vertex].AsVector3Array();
+                var n = a[(int)A.Normal].AsVector3Array();
+                for (int j = 0; j < v.Length; j++)
+                {
+                    float hals = KleiderKragen.Halsmass(v[j], mass);
+                    v[j] += n[j] * Mathf.Max(KleiderKragen.Abstand(hals, mass), mass.Zugabe * Mathf.SmoothStep(mass.ZugabeAb, mass.HalsWeit, hals));
+                }
+                a[(int)A.Vertex] = v;
+                var formen = new Godot.Collections.Array<Godot.Collections.Array>();
+                for (int j = 0; j < alt.GetBlendShapeCount(); j++)
+                {
+                    var form = new Godot.Collections.Array();
+                    form.Resize((int)A.Max);
+                    bool relativ = alt.BlendShapeMode == Mesh.BlendShapeMode.Relative;
+                    form[(int)A.Vertex] = relativ ? new Vector3[v.Length] : v;
+                    form[(int)A.Normal] = relativ ? new Vector3[v.Length] : n;
+                    formen.Add(form);
+                }
+                neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, formen, flags:
+                    a[(int)A.Bones].AsInt32Array().Length == 8 * v.Length ? Mesh.ArrayFormat.FlagUse8BoneWeights : 0);
+                neu.SurfaceSetMaterial(neu.GetSurfaceCount() - 1, Stoff(satz, mass, 1));
+            }
         }
         return neu;
     }

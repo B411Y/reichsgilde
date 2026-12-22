@@ -23,33 +23,20 @@ internal static class KleiderAchsel
         if (schultern.Length != 2) throw new InvalidOperationException("Schultergelenke fehlen in der Bindung");
 
         // Geteilte Ecken an UV- und Materialnähten zu einem Punkt zusammenfassen, sonst reißt der Stoff dort auf.
-        var platz = new Dictionary<Vector3I, int>();
-        var ort = new List<Vector3>();
-        var punkt = new int[flaechen.Length][];
-        for (int i = 0; i < flaechen.Length; i++)
-            punkt[i] = flaechen[i].Netz[(int)A.Vertex].AsVector3Array().Select(v =>
-            {
-                var s = (Vector3I)(v * 50000).Round();
-                if (platz.TryGetValue(s, out int n)) return n;
-                ort.Add(v);
-                return platz[s] = ort.Count - 1;
-            }).ToArray();
+        var lage = flaechen.Select(f => f.Netz[(int)A.Vertex].AsVector3Array()).ToArray();
+        var (punkt, erste) = KleiderGlaettung.Verschmelzen(lage.Select(l => l.Select(v => (v.X, v.Y, v.Z)).ToArray()).ToArray());
+        var ort = erste.Select(e => lage[e.Flaeche][e.Ecke]).ToArray();
         var anteil = ort.Select(p => schultern.Max(s => 1 - Mathf.SmoothStep(mass.AchselUmkreis * .55f, mass.AchselUmkreis, p.DistanceTo(s)))).ToArray();
-        var nachbarn = new SortedSet<int>?[ort.Count];
-        for (int i = 0; i < flaechen.Length; i++)
-            foreach (var d in flaechen[i].Netz[(int)A.Index].AsInt32Array().Chunk(3))
-                for (int j = 0; j < 3; j++)
-                {
-                    int p = punkt[i][d[j]], q = punkt[i][d[(j + 1) % 3]];
-                    if (p == q) continue;
-                    (nachbarn[p] ??= []).Add(q);
-                    (nachbarn[q] ??= []).Add(p);
-                }
-        var ziele = Enumerable.Range(0, ort.Count).Where(p => anteil[p] > 0 && nachbarn[p] != null).ToArray();
+        var (nachbarn, rand) = KleiderGlaettung.Nachbarschaft(ort.Length, punkt, flaechen.Select(f => f.Netz[(int)A.Index].AsInt32Array()).ToArray());
+        // Die Halsnaht bleibt liegen: Dort schließen Kopfnetz und Kragenansatz an.
+        var naht = rand.Where(p => anteil[p] > 0).Select(p => ort[p]).ToArray();
+        for (int p = 0; p < anteil.Length; p++)
+            if (anteil[p] > 0 && naht.Length > 0)
+                anteil[p] *= Mathf.SmoothStep(0, mass.AchselUmkreis * .3f, naht.Min(q => q.DistanceTo(ort[p])));
 
         // Je Punkt alle Größen in einer Reihe: Lage, Normale und beides je Achselform, danach die Gewichte nach Bindung.
         int formen = alt.GetBlendShapeCount(), stellen = skin.GetBindCount(), kopf = 6 * (1 + formen);
-        var wert = new float[ort.Count][];
+        var wert = new float[ort.Length][];
         for (int i = 0; i < flaechen.Length; i++)
         {
             var reihen = new List<(Vector3[] V, Vector3[] N)> { (flaechen[i].Netz[(int)A.Vertex].AsVector3Array(), flaechen[i].Netz[(int)A.Normal].AsVector3Array()) };
@@ -70,22 +57,7 @@ internal static class KleiderAchsel
                 for (int k = j * breite; k < (j + 1) * breite; k++) w[kopf + knochen[k]] += gewichte[k];
             }
         }
-        for (int runde = 0; runde < mass.AchselGlatt; runde++)
-        {
-            var neu = ziele.Select(p =>
-            {
-                var w = (float[])wert[p].Clone();
-                float menge = .6f * anteil[p];
-                for (int k = 0; k < w.Length; k++)
-                {
-                    float summe = 0;
-                    foreach (int q in nachbarn[p]!) summe += wert[q][k];
-                    w[k] += menge * (summe / nachbarn[p]!.Count - w[k]);
-                }
-                return w;
-            }).ToArray();
-            for (int j = 0; j < ziele.Length; j++) wert[ziele[j]] = neu[j];
-        }
+        KleiderGlaettung.Mitteln(wert, nachbarn, anteil, mass.AchselGlatt);
 
         for (int i = 0; i < flaechen.Length; i++)
         {
@@ -111,15 +83,9 @@ internal static class KleiderAchsel
             for (int j = 0; j < punkt[i].Length; j++)
             {
                 if (anteil[punkt[i][j]] <= 0) continue;
-                var w = wert[punkt[i][j]];
-                var beste = Enumerable.Range(0, stellen).OrderByDescending(b => w[kopf + b]).ThenBy(b => b).Take(breite).ToArray();
-                float summe = beste.Sum(b => w[kopf + b]);
-                for (int k = 0; k < breite; k++)
-                {
-                    float g = w[kopf + beste[k]] / summe;
-                    knochen[j * breite + k] = g > 0 ? beste[k] : 0;
-                    gewichte[j * breite + k] = g;
-                }
+                var (k, g) = KleiderGlaettung.Binden(wert[punkt[i][j]], kopf, breite);
+                k.CopyTo(knochen, j * breite);
+                g.CopyTo(gewichte, j * breite);
             }
             netz[(int)A.Bones] = knochen;
             netz[(int)A.Weights] = gewichte;

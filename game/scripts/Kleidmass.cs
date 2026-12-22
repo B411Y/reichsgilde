@@ -51,8 +51,13 @@ public sealed record Kleidmass
     public required int AchselGlatt { get; init; }
     public required float AchselUmkreis { get; init; }
     public required float HalsY { get; init; }
+    /// <summary>Dicke des Kragens am Ausschnitt in Metern. Über null reicht er über die Halsnaht auf das Kopfnetz, null lässt ihn an der Naht enden.</summary>
+    public required float KragenAnsatz { get; init; }
     /// <summary>Höhenanteil im Halsabstand. Größer heißt: der Ausschnitt reicht bei gleicher Breite weniger tief.</summary>
     public required float HalsForm { get; init; }
+    /// <summary>Mitte und Anteil der Tiefe im Halsabstand. Anteil null: nur Breite und Höhe zählen.</summary>
+    public required float HalsZ { get; init; }
+    public required float HalsTiefe { get; init; }
     public required float HalsInnen { get; init; }
     public required float HalsWeit { get; init; }
     public required float KragenNaht { get; init; }

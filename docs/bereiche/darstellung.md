@@ -385,6 +385,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
 - (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
 - (Stadttracht G-1) Alle acht Körper haben Maße, freigeschaltet sind nur die Menschen. Es fehlen die Zeilen in `FigurenLod.Schnitte`, Hauben und Gugeln für `e_m1`, `e_w1`, `h_m1`, `z_m1`, `z_w1`, eine Zuordnung für die Gugel der Halblingin (`schnitt_h_w1_gugel.json`) und die Kontaktprüfung der Bärte in Bewegung. Die Maße gelten für die Körper mit den geglätteten Hälsen (HN-6) und stimmen erst, wenn diese im Projekt liegen.
+- (Stadttracht G-1) Vor dem Freischalten: Die Haar-Kollisionskapseln in `KleiderKatalog.cs` (Kittel, Gugel, Arbeitskleid, Leinenhaube) sind feste Menschenwerte und müssen je Körper stimmen.
+- (Stadttracht G-1) `FigurenBaukasten.StadtKopfPasst` lässt Gugel und Haube nur für Art 0 und 1 zu, die übrigen Körper fehlen dort.
+- (Stadttracht G-1) Der Kragen der Menschen braucht auf den neuen Hälsen eine eigene Bildabnahme. Beim Mann endet das Leinen hinten an der Schulternaht weiter als Stufe (`KragenAnsatz` 0).
+- (Stadttracht G-1) Offene Formfehler: Zacke im Kragen von `h_m1` und `z_m1` hinten auf beiden Schultern, verbogene Musterlinie auf der Brust von `h_w1`, eckige Haube der Halblingin, ihr Gugelkragen steht breit über die Schultern hinaus (die anliegende Fassung aus Schritt 3d ließ das Oberteil durch und ist nicht drin), Strumpfzipfel über dem Schuhrand der Elbin beim Abrollen.
 - (Schmied Stufe 2) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
 
 ## Entscheidungen
@@ -472,6 +476,14 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Hohe Stände (N2-8) | Elben, Halblinge und Zwerge hohen Standes tragen kein Barett. Der Mann geht mit freiem Kopf, die Frau mit Haube. Den Stand zeigen Farbe, Rock und gegebenenfalls die Amtskette. |
 | Zwerge in Sonderrollen (N2-7) | Zwerge bekommen die neue Kleidung auch in den Sonderrollen, jede Rolle wird einzeln abgenommen. |
 | Rückfall (N2-6) | Kein Rückfall auf die alte Kleidung, die Wäsche bleibt bis zur Freischaltung sichtbar. |
+
+### Stadttracht, Nacharbeit (G-1, Schritt 3d, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Kragen | Bei Elben, Halblingen und Zwergen reicht der Kragen über die Halsnaht auf das Kopfnetz. Bei Halblingen und Zwergen zählt auch die Tiefe zum Halsabstand. Menschen unverändert. |
+| Schuhe | Die Kappe rundet sich ohne Kerbe, die Sohle bleibt fast so breit wie der Rand. |
+| Leistung | Das fertige Oberteil liegt je Körper im Vorrat, weitere Figuren teilen Netz und Bindung. |
 
 ### Passanten an den Toren und Zoomstufe 50 (W-2; Branch darstellung/kollision-tore)
 
