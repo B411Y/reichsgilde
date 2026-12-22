@@ -582,7 +582,7 @@ internal sealed class Karrenfreiraum
     internal static Karrenfreiraum[] GruppePlanen(int anzahl, Func<int, Karrenfreiraum> neu, Action<Karrenfreiraum, int, List<R>, int, Umweg?, bool> planen,
         Umweg? umweg, IReadOnlyList<string> typen, float laenge, float wende)
     {
-        Karrenfreiraum[] Plan(Umweg? u, bool rollt)
+        Karrenfreiraum[] Plan(Umweg? u, bool rollt, bool einfahren = true)
         {
             var reihe = new Karrenfreiraum[anzahl];
             var park = new List<R>();
@@ -594,6 +594,7 @@ internal sealed class Karrenfreiraum
                 for (int i = 0; i < anzahl; i++)
                 {
                     reihe[i] = neu(i);
+                    reihe[i]._ohneEinfahren = !einfahren;
                     planen(reihe[i], i, park, stufe, u, rollt);
                     reihe[i].HofBelegen(park);
                 }
@@ -619,6 +620,15 @@ internal sealed class Karrenfreiraum
         Probebild = "";
         if ((Pruefgrund = Probefahrt(erste, typen, laenge, wende)) is null) return erste;
         ErstesProbebild = Probebild;
+        // KW-10: Scheitert die Reihe mit der rückwärts geplanten Hofeinfahrt (Einfahren), dieselbe Planung ohne sie (wie bis Teil 9)
+        if (erste.Any(k => k._eingefahren))
+        {
+            var ohne = Plan(null, true, false);
+            var ohneGrund = Probefahrt(ohne, typen, laenge, wende);
+            if (ohneGrund is null) { Pruefgrund = "ohne Einfahrt nach " + Pruefgrund; return ohne; }
+            erste = LetzteErste = ohne;
+            Pruefgrund = ohneGrund;
+        }
         if (umweg is not null)
         {
             var um = LetzteUmfahrt = Plan(umweg, true);
@@ -870,6 +880,9 @@ internal sealed class Karrenfreiraum
     internal static int Schleife;
     /// <summary>Nur für Messungen: woran das Drehen auf der Stelle scheiterte (drehen, fahrt, einlenken), je Versuch.</summary>
     internal static readonly SortedDictionary<string, int> Grund = new();
+    /// <summary>Nur für Messungen (KW-10): woran Einlenken scheiterte bzw. wie Andocken endete, je Versuch („hof …“ vor dem Hof, „weg …“ sonst).</summary>
+    internal static readonly SortedDictionary<string, int> Einlenkgrund = new();
+    private static void Zaehlen(string grund) => Einlenkgrund[grund] = Einlenkgrund.GetValueOrDefault(grund) + 1;
     // Leitpunkt der Kinematik: die Hinterachse (beim Drehschemel), sonst die einzige Achse. Fährt er eine glatte Bahn, folgen
     // Vorderachse, Deichsel und Zugpunkt daraus (flacher Ausgang des Anhängers): keine Achse rutscht seitlich.
     private V Leitpunkt(Pose p) => Achse(p) - p.Wagen * _radstand;
@@ -881,8 +894,10 @@ internal sealed class Karrenfreiraum
     /// </summary>
     private bool Einlenken(List<Pose> pfad, int ende, Pose ziel, float laenge, IReadOnlyList<R> feld, int ab)
     {
+        string ort = ab == _andockAb ? "hof " : "weg ";
+        bool Nein(string grund) { Zaehlen(ort + grund); return false; }
         int anfang = Davor(pfad, ende, laenge);
-        if (anfang >= ende || anfang < ab || NurAlteFahrt) return false;
+        if (anfang >= ende || anfang < ab || NurAlteFahrt) return Nein("zu kurz");
         var a = pfad[anfang];
         var p0 = Leitpunkt(a);
         var p1 = Leitpunkt(ziel);
@@ -890,10 +905,10 @@ internal sealed class Karrenfreiraum
         // Krümmung des Leitpunkts am Anfang: Einachser aus dem Lauf des Zugpunkts gegen die Deichsel, Drehschemel aus dem Knick
         float k0 = _radstand > 0 ? -MathF.Tan(a.Knick) / _radstand : MathF.Tan(Math.Clamp(a.Lauf ?? a.Blick, -1.3f, 1.3f)) / _deichsel;
         float sehne = V.Distance(p0, p1);
-        if (sehne < 0.5f) return false;
+        if (sehne < 0.5f) return Nein("sehne");
         var t0 = Richtung(kurs0);
         var t1 = Richtung(kurs1);
-        if (V.Dot(p1 - p0, t0) < 0.2f * sehne || V.Dot(p1 - p0, t1) < 0.2f * sehne) return false;
+        if (V.Dot(p1 - p0, t0) < 0.2f * sehne || V.Dot(p1 - p0, t1) < 0.2f * sehne) return Nein("richtung");
         // Quintische Hermite-Basis (Lage, erste und zweite Ableitung an beiden Enden), in doppelter Genauigkeit und um p0 verschoben:
         // die Richtungen kommen aus den Ableitungen, nicht aus Differenzen (sonst verstärkt die Deichsel das Rundungsrauschen).
         double qx = p1.X - p0.X, qz = p1.Y - p0.Y, s = sehne;
@@ -932,7 +947,7 @@ internal sealed class Karrenfreiraum
         {
             double u = (double)i / n, h = 0.25 / n;
             var g = Gespann(u);
-            if (_radstand > 0 && Math.Abs(g.Deichsel - g.Kasten) > WagenGrenze) return false;
+            if (_radstand > 0 && Math.Abs(g.Deichsel - g.Kasten) > WagenGrenze) return Nein("knick");
             var zug = new V((float)(p0.X + g.ZX), (float)(p0.Y + g.ZZ));
             gefahren += V.Distance(zug, Zug(vorher));
             float kurs = Gang(u, h) + vorn0 * Math.Max(0, 1 - gefahren / 1.5f) + hinten1 * Math.Max(0, 1 - (gesamt - gefahren) / 1.5f);
@@ -944,11 +959,11 @@ internal sealed class Karrenfreiraum
             if (Math.Abs(Drehung(tier, soll)) > erlaubt)
             {
                 float blick = Drehung(p.Winkel, tier + Math.Clamp(Drehung(tier, soll), -erlaubt, erlaubt));
-                if (i == n || Math.Abs(blick) > 0.52f) return false;
+                if (i == n || Math.Abs(blick) > 0.52f) return Nein(i == n ? "drehrate ende" : "drehrate blick");
                 p = p with { Blick = blick };
             }
-            if (V.Dot(Zug(p) - Zug(vorher), (vorher.Tier + p.Tier) / 2) <= 0) return false;
-            if (feld.Count > 0 && !Frei(p, feld)) return false;
+            if (V.Dot(Zug(p) - Zug(vorher), (vorher.Tier + p.Tier) / 2) <= 0) return Nein("rueckwaerts");
+            if (feld.Count > 0 && !Frei(p, feld)) return Nein(i == n ? "frei ende" : !Frei(pfad[Math.Min(ende, anfang + (int)Math.Round(u * (ende - anfang)))], feld) ? "frei alt auch" : u < 0.34 ? "frei anfang" : u < 0.67 ? "frei mitte" : "frei hinten");
             neu.Add(p);
             vorher = p;
         }
@@ -956,7 +971,8 @@ internal sealed class Karrenfreiraum
         float alt = 0, jetzt = 0;
         for (int i = anfang + 1; i <= ende; i++) alt += Weg(pfad[i - 1], pfad[i]);
         for (int i = 0; i < neu.Count; i++) jetzt += Weg(i == 0 ? a : neu[i - 1], neu[i]);
-        if (ab != _andockAb && jetzt < alt - 0.05f) return false;
+        if (ab != _andockAb && jetzt < alt - 0.05f) return Nein("kuerzer");
+        Zaehlen(ort + "ok");
         pfad.RemoveRange(anfang + 1, ende - anfang);
         pfad.InsertRange(anfang + 1, neu);
         Eingelenkt++;
@@ -971,10 +987,14 @@ internal sealed class Karrenfreiraum
         float rangieren = _deichsel > 3 ? 2.85f : 1.4f;
         var ziel = new Ziel(ort + park.Vor * rangieren, park.Winkel);
         var nah = Nahe(feld, Zug(pfad[^1]), ort, 14);
-        if (!(!_alt && (Fahrt(pfad, ziel, nah, 1600, 14) || Fahrt(pfad, ziel, nah, 1600, 9))) && !Fahrt(pfad, ziel, nah, 1600, 4) && !Fahrt(pfad, ziel, nah, 3000, 1))
+        string art = "auslauf 14";
+        if (!(!_alt && (Fahrt(pfad, ziel, nah, 1600, 14) || (art = "auslauf 9") != null && Fahrt(pfad, ziel, nah, 1600, 9))) &&
+            (art = "auslauf 4") != null && !Fahrt(pfad, ziel, nah, 1600, 4) && (art = "auslauf 1") != null && !Fahrt(pfad, ziel, nah, 3000, 1))
         {
+            art = "belegt 9";
             if (!Fahrt(pfad, ziel, belegt, 2000, 9))
             {
+                art = "seitlich";
                 // Seitlich an den belegten Buchten vorbei und von hinten einfädeln.
                 int vor = pfad.Count;
                 foreach (float seite in new[] { -12f, 12f, -16f, 16f })
@@ -991,14 +1011,185 @@ internal sealed class Karrenfreiraum
                 {
                     pfad.RemoveRange(vor, pfad.Count - vor);
                     _notbehelf = true;
+                    art = "ohne feld";
                     Fahrt(pfad, ziel, [], 0, 9);
                 }
             }
         }
+        if (!_alt)
+        {
+            var e0 = pfad[^1];
+            float rest = Math.Max(Math.Abs(Drehung(e0.Winkel, park.Winkel)), Math.Abs(Drehung(e0.Winkel + e0.Knick, park.Winkel))) * 180 / MathF.PI;
+            Zaehlen($"andocken {art}, Rest {(rest < 2 ? "<2" : rest < 10 ? "2-10" : rest < 30 ? "10-30" : ">30")} Grad");
+        }
+        int gedreht0 = Gedreht;
+        bool notbehelf0 = _notbehelf;
         Ausrichten(pfad, pfad.Count - 1, park.Winkel, 7, ab: anfang0);
+        if (!_alt && !_ohneEinfahren && Gedreht > gedreht0)
+        {
+            // KW-10: Statt am Ende auf den Rädern zu drehen, die Einfahrt rückwärts aus der Endlage planen. Gelingt das nicht, bleibt die alte Bahn.
+            var alt = pfad.GetRange(anfang0 + 1, pfad.Count - anfang0 - 1);
+            bool notbehelf1 = _notbehelf;
+            pfad.RemoveRange(anfang0 + 1, pfad.Count - anfang0 - 1);
+            _notbehelf = notbehelf0;
+            // Einachser: die Nachbarn im Hof (mit Polster) mit gewöhnlicher Luft wie den Hintermann prüfen, nicht mit der Luft der Marktstände
+            // (ihre Rechtecke sind so klein wie Stände; mit der Standluft wäre schon die Endlage neben dem Nachbarn nicht frei). Der Drehschemel hat ohnehin gewöhnliche Luft.
+            bool einachser = _radstand == 0;
+            if (einachser) _hintermann = belegt;
+            bool geplant;
+            try { geplant = Einfahren(pfad, ziel, Nahe(einachser ? feld.Take(feld.Count - belegt.Length).ToArray() : feld, Zug(pfad[^1]), ort, 30), anfang0); }
+            finally { _hintermann = []; }
+            if (geplant) { Zaehlen("andocken rueckwaerts geplant"); _eingefahren = true; }
+            else
+            {
+                pfad.RemoveRange(anfang0 + 1, pfad.Count - anfang0 - 1);
+                pfad.AddRange(alt);
+                _notbehelf = notbehelf1;
+                Zaehlen("andocken gedreht");
+            }
+        }
+        else if (!_alt) Zaehlen("andocken eingelenkt");
         int ende = pfad.Count - 1;
         pfad[ende] = park with { Mitte = park.Mitte + park.Vor * rangieren };
         for (int i = 1; i <= 30; i++) pfad.Add(Zwischen(pfad[ende], park, i / 30f));
+    }
+
+    /// <summary>
+    /// Einfahrt in den Hof rückwärts aus der Endlage geplant (KW-10): Der Leitpunkt fährt vom Anschlusspunkt J auf der Gasse einen Bogen mit
+    /// Klothoiden an beiden Enden und danach gerade in die Endlage <paramref name="ziel"/>; der Wagen folgt ihm rollend, Deichsel und Zugpunkt
+    /// ergeben sich aus seiner Bahn. Bis J fährt das Gespann wie bisher (Fahrt mit Auslauf, dann gerade ausrichten auf der freien Gasse).
+    /// </summary>
+    private bool Einfahren(List<Pose> pfad, Ziel ziel, IReadOnlyList<R> feld, int ab)
+    {
+        var start = pfad[^1];
+        var ende = Gerade(ziel);
+        var lf = Leitpunkt(ende);
+        float d = _deichsel;
+        // Halbmesser des Leitpunkts zu den Bögen des Zugpunkts (Zugpunkt läuft im Abstand Radstand + Deichsel vor ihm)
+        // (höchstens etwa 50 Grad Lauf des Zugpunkts gegen die Deichsel: Leitpunkt-Halbmesser mindestens 0,84 Deichseln)
+        var radien = _radien.Select(rz => Math.Max(0.84f * d, MathF.Sqrt(Math.Max(rz * rz - _radstand * _radstand - d * d, rz * rz / 4)))).Distinct().ToList();
+        radien.Add(radien.Max() * 1.5f);
+        var kandidaten = new List<(float Kosten, List<(V P, float W, float K)> Bahn)>();
+        foreach (float gerade in new[] { 1.5f, 4f, 8f })
+        foreach (int grad in new[] { 0, 20, 40, 60, 80, 100, 120, 140, 160, 180 })
+        foreach (int sinn in grad == 0 ? new[] { 1 } : Drehsinn)
+        foreach (float r in grad == 0 ? new List<float> { radien[0] } : radien)
+        foreach (float klothoide in grad == 0 ? new[] { 0f } : new[] { 0.8f, 1.6f })
+        {
+            var bahn = Leitbahn(lf, ziel.Winkel, gerade, sinn * grad * MathF.PI / 180, r, klothoide * r, grad == 0 ? 2 : 1);
+            if (!LeitbahnFrei(bahn, feld)) continue;
+            var j = bahn[0];
+            var zj = Zug(GespannAus(j.P, j.W, 0, j.W));
+            var diff = zj - Zug(start);
+            float laenge = (bahn.Count - 1) * Leitschritt;
+            kandidaten.Add((laenge + diff.Length() + _radius * (Math.Abs(Drehung(start.Kurs, Kurs(diff))) + Math.Abs(Drehung(Kurs(diff), j.W))) * 0.65f, bahn));
+        }
+        int versuche = 0;
+        foreach (var (_, bahn) in kandidaten.OrderBy(k => k.Kosten))
+        {
+            if (versuche++ >= 6) break;
+            var j = bahn[0];
+            var zielJ = new Ziel(Zug(GespannAus(j.P, j.W, 0, j.W)), j.W);
+            var stueck = Leitfahrt(bahn, ende);
+            if (stueck is null) { Zaehlen("einfahren pferd"); continue; }
+            bool da = V.DistanceSquared(Zug(start), zielJ.Ort) < 0.0001f && Math.Abs(Drehung(start.Winkel, zielJ.Winkel)) < 0.001f && Math.Abs(start.Knick) < 0.001f;
+            foreach (float auslauf in da ? new[] { 0f } : new[] { 14f, 9f, 6f })
+            {
+                pfad.RemoveRange(ab + 1, pfad.Count - ab - 1);
+                if (!da)
+                {
+                    if (!Fahrt(pfad, zielJ, feld, 1600, auslauf)) { Zaehlen("einfahren fahrt"); continue; }
+                    // Bis J muss das Gespann rollend gerade werden (Einlenken); nur ein kleiner Rest (unter einem halben Grad) darf noch gedreht werden.
+                    var e = pfad[^1];
+                    float rest = Math.Max(Math.Abs(Drehung(e.Winkel, zielJ.Winkel)), Math.Abs(Drehung(e.Winkel + e.Knick, zielJ.Winkel)));
+                    int gedreht = Gedreht;
+                    Ausrichten(pfad, pfad.Count - 1, zielJ.Winkel, 7, zielJ, ab);
+                    if (Gedreht > gedreht && rest > 0.009f) { Zaehlen("einfahren rest"); continue; }
+                }
+                pfad[^1] = Gerade(zielJ);
+                pfad.AddRange(stueck);
+                return true;
+            }
+        }
+        Zaehlen(kandidaten.Count == 0 ? "einfahren kein freier bogen" : "einfahren erfolglos");
+        return false;
+    }
+
+    private const float Leitschritt = 0.08f;
+    // Einfahren abgeschaltet (zweiter Versuch der Reihe, GruppePlanen) bzw. in dieser Planung benutzt
+    private bool _ohneEinfahren, _eingefahren;
+
+    // Leitpunktbahn rückwärts aus der Endlage (Lage, Richtung): gerade, Klothoide, Bogen, Klothoide, gerade; Rückgabe in Fahrtrichtung (J zuerst).
+    private static List<(V P, float W, float K)> Leitbahn(V ende, float winkel, float gerade, float drehung, float r, float klothoide, float vorlauf)
+    {
+        float kappa = drehung == 0 ? 0 : MathF.Sign(drehung) / r;
+        float bogen = drehung == 0 ? 0 : Math.Abs(drehung) * r - klothoide;
+        if (bogen < 0) { klothoide = Math.Abs(drehung) * r / 2; bogen = 0; }
+        float gesamt = gerade + 2 * klothoide + bogen + vorlauf;
+        float K(float s) => s < gerade ? 0 : s < gerade + klothoide ? kappa * (s - gerade) / klothoide :
+            s < gerade + klothoide + bogen ? kappa : s < gerade + 2 * klothoide + bogen ? kappa * (gerade + 2 * klothoide + bogen - s) / klothoide : 0;
+        int n = Math.Max(1, (int)MathF.Ceiling(gesamt / Leitschritt));
+        float h = gesamt / n;
+        double x = ende.X, y = ende.Y, w = winkel;
+        var bahn = new List<(V, float, float)>(n + 1) { (ende, winkel, 0) };
+        for (int i = 0; i < n; i++)
+        {
+            double km = K((i + 0.5f) * h), wm = w - km * h / 2;
+            x -= Math.Cos(wm) * h;
+            y -= Math.Sin(wm) * h;
+            w -= km * h;
+            bahn.Add((new V((float)x, (float)y), (float)w, K((i + 1) * h)));
+        }
+        bahn.Reverse();
+        return bahn;
+    }
+
+    // Lage des Gespanns aus dem Leitpunkt (Lage, Kastenrichtung, Krümmung); kurs = Gangrichtung des Zugpunkts.
+    private Pose GespannAus(V leit, float kasten, float k, float? kurs = null)
+    {
+        float deichsel = kasten + MathF.Atan(_radstand * k);
+        var zug = leit + Richtung(kasten) * _radstand + Richtung(deichsel) * _deichsel;
+        return Stellung(zug, kurs ?? deichsel, deichsel, kasten);
+    }
+
+    private bool LeitbahnFrei(List<(V P, float W, float K)> bahn, IReadOnlyList<R> feld)
+    {
+        // Von der Endlage her prüfen: im engen Hof scheitern die meisten Bahnen früh
+        for (int i = bahn.Count - 1; i >= 0; i -= 2)
+        {
+            var b = bahn[i];
+            if (_radstand > 0 && Math.Abs(MathF.Atan(_radstand * b.K)) > WagenGrenze - 0.05f) return false;
+            if (!Frei(GespannAus(b.P, b.W, b.K), feld)) return false;
+        }
+        return Frei(GespannAus(bahn[0].P, bahn[0].W, 0), feld);
+    }
+
+    // Die Lagen längs der Leitpunktbahn, mit Pferdeblick wie in Einlenken (höchstens 30 Grad, Drehrate begrenzt); null, wenn das Pferd es nicht schafft.
+    private List<Pose>? Leitfahrt(List<(V P, float W, float K)> bahn, Pose ende)
+    {
+        var zuege = bahn.Select(b => Zug(GespannAus(b.P, b.W, b.K))).ToArray();
+        var neu = new List<Pose>(bahn.Count);
+        var vorher = GespannAus(bahn[0].P, bahn[0].W, 0, bahn[0].W);
+        for (int i = 1; i < bahn.Count; i++)
+        {
+            var b = bahn[i];
+            var t = zuege[Math.Min(i + 1, zuege.Length - 1)] - zuege[i - 1];
+            float kurs = i == bahn.Count - 1 ? ende.Kurs : Kurs(t);
+            var p = i == bahn.Count - 1 ? ende : GespannAus(b.P, b.W, b.K, kurs);
+            // etwas Rand zur Grenze der Wendebogen-Prüfung: zwischen zwei Lagen wird gerade (Sehne) gemessen
+            float weg = V.Distance(Zug(p), Zug(vorher)), erlaubt = weg * 0.88f / (_deichsel < 3 ? _deichsel * 0.95f : 3f);
+            float tier = Kurs(vorher.Tier), soll = Kurs(p.Tier);
+            if (Math.Abs(Drehung(tier, soll)) > erlaubt)
+            {
+                float blick = Drehung(p.Winkel, tier + Math.Clamp(Drehung(tier, soll), -erlaubt, erlaubt));
+                if (i == bahn.Count - 1 || Math.Abs(blick) > 0.52f) return null;
+                p = p with { Blick = blick };
+            }
+            if (V.Dot(Zug(p) - Zug(vorher), (vorher.Tier + p.Tier) / 2) <= 0) return null;
+            neu.Add(p);
+            vorher = p;
+        }
+        return neu;
     }
 
     internal void Planen(V[] weg, float spur, V hofAchse, V hof, float wende, float rueckstand, float reihe,
@@ -1028,7 +1219,7 @@ internal sealed class Karrenfreiraum
         IReadOnlyList<R> umfeld, IReadOnlyList<R> hofreihe, V? nachbar)
     {
         _rangieren = float.PositiveInfinity;
-        _seitengasse = _weit = _dreht = false;
+        _seitengasse = _weit = _dreht = _eingefahren = false;
         Umfaehrt = false;
         _rueckstand = rueckstand;
         _hin.Clear();
@@ -1333,6 +1524,37 @@ internal sealed class Karrenfreiraum
         }
         return a;
     }
+
+    /// <summary>
+    /// Ein frisch geplanter Wagen, der bis eben die einfache Fahrt gezeigt hat (Planung im Hintergrund, KW-9), beginnt seinen Plan dort, wo er gerade zu sehen ist
+    /// (KW-10): an der Lage der Bahn bis zur Stelle <paramref name="anteil"/>, deren Hinterachse und Kastenrichtung der gezeigten am nächsten kommen (höchstens 1,5 m
+    /// samt Richtung, sonst false und nichts geändert). Danach holt
+    /// <see cref="Fahren"/> im Trab (2,5-faches Tempo) auf. So springt und dreht der Wagen beim Umschalten nicht (vorher bis 5 m und 177 Grad am Halt).
+    /// </summary>
+    internal bool Anschliessen(V hinterachse, V kasten, float anteil, bool hin)
+    {
+        var fahrt = hin ? _hin : _heimweg;
+        float bis = fahrt[^1].Meter * Math.Clamp(hin ? anteil : 1 - anteil, 0, 1);
+        int beste = 0;
+        float wert = float.MaxValue;
+        for (int i = 0; i < fahrt.Count && fahrt[i].Meter <= bis + 0.001f; i++)
+        {
+            var p = fahrt[i].Ort;
+            // je Bogenmaß Abweichung der Kastenrichtung wie 3 m Weg (die Wende am Halt steht fast am selben Ort, aber umgedreht)
+            float w = V.Distance(Leitpunkt(p), hinterachse) + 3 * MathF.Acos(Math.Clamp(V.Dot(p.Wagen, kasten), -1, 1));
+            if (w < wert) (wert, beste) = (w, i);
+        }
+        AnschlussAbstand = wert;
+        // Nur wenn die gezeigte Lage wirklich auf der Bahn liegt (z. B. am Hof); sonst (etwa nach dem Laden, wenn die einfache Lage beliebig ist) wie bisher
+        // gleich an die Stelle des Kerns, damit kein Wagen auf einer alten Bahn hinter den anderen hängen bleibt
+        if (wert > 1.5f) return false;
+        _zurueck = !hin;
+        _stand = fahrt[beste].Meter;
+        _bild = fahrt[beste].Ort;
+        return true;
+    }
+    /// <summary>Nur für Messungen: Güte des letzten Anschlusses (Meter Abstand plus 3 m je Bogenmaß).</summary>
+    internal float AnschlussAbstand;
 
     internal Pose Fahren(float anteil, bool hin, float schritt, IReadOnlyList<Karrenfreiraum> andere, Karrenfreiraum? voraus)
     {

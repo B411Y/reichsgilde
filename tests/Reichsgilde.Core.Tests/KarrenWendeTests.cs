@@ -512,6 +512,8 @@ static class KarrenWendeTests
                 Console.WriteLine($"STUFEN {kennung} {typ}: {KarrenDriftTests.StufenText(typ)}; Umfahrten {Karrenfreiraum.Umfahrten}; rollend eingelenkt {Karrenfreiraum.Eingelenkt}, gedreht {Karrenfreiraum.Gedreht}; Handkarren auf der Stelle {string.Join(", ", Karrenfreiraum.AmPlatz.Select(e => $"{e.Key}°: {e.Value}"))}, Schleife {Karrenfreiraum.Schleife} ({string.Join(", ", Karrenfreiraum.Grund.Select(e => $"{e.Key} {e.Value}"))})");
                 Console.WriteLine($"GRUPPE {kennung} {typ}: {string.Join(", ", Gruppengrund.Select(e => $"{e.Key} {e.Value}"))}");
                 Gruppengrund.Clear();
+                Console.WriteLine($"EINLENKEN {kennung} {markt.Name} {typ}: {string.Join(", ", Karrenfreiraum.Einlenkgrund.Select(e => $"{e.Key} {e.Value}"))}");
+                Karrenfreiraum.Einlenkgrund.Clear();
                 Console.WriteLine($"DRIFTROLLEND {kennung} {typ}: {KarrenDriftTests.Fach("Rollend " + typ)}");
                 Pruefe.Wahr(KarrenDriftTests.Fach("Rollend " + typ).Groesste < 20 && KarrenDriftTests.Fach("Rollend " + typ).UeberZweiMm < 0.02 * KarrenDriftTests.Fach("Rollend " + typ).Schritte + 1, $"Querdrift der rollenden Bahnen {kennung} {typ}: {KarrenDriftTests.Fach("Rollend " + typ)}");
                 Console.WriteLine($"DRIFTBAHN {kennung} {typ}: {KarrenDriftTests.Fach("Bahn " + typ)}");

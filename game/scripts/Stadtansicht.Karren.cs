@@ -463,8 +463,9 @@ public partial class Stadtansicht
         if (halt is { } schranke && zug.Etappe != Etappe.Hof) wunsch = zug.ZumMarkt ? Math.Min(wunsch, schranke) : Math.Max(wunsch, schranke);
         var amHalt = zug.Etappe is Etappe.Hin or Etappe.Zurueck && zug.Weg(hin, zurueck) * laenge >= laenge - rueckstand - 0.01f;
         // Solange die Gruppenplanung im Hintergrund rechnet (KW-9), fährt der Wagen unten die einfache Fahrt am Weg (am Hof: er steht auf seinem Platz)
-        if (!zumHafen && ansicht.Markt is not null && _begehbar is not null && gezeigt.Lauf is not null &&
-            weg.Length > 1 && laenge > 0.01f && !KarrenStarr && Marktfahrt(karren, nummer, ansicht, gezeigt, weg, typen, laenge, (float)zug.Weg(hin, zurueck),
+        var marktplan = !zumHafen && ansicht.Markt is not null && _begehbar is not null && gezeigt.Lauf is not null &&
+            weg.Length > 1 && laenge > 0.01f && !KarrenStarr;
+        if (marktplan && Marktfahrt(karren, nummer, ansicht, gezeigt, weg, typen, laenge, (float)zug.Weg(hin, zurueck),
                 wunsch, rueckstand, wende, delta, neu))
         {
             KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
@@ -472,6 +473,10 @@ public partial class Stadtansicht
             KarrenAnimieren(karren, gezeigt, gezeigt.Geschwindigkeit, delta);
             return;
         }
+        // KW-10: Rechnet der Plan noch, wenn der Wagen vom Hof abfahren soll, bleibt er auf seinem Platz am Hof stehen (dort deckt sich die einfache Lage mit
+        // dem Plan). Ist der Plan da, fährt er von dort los und holt im Trab auf (Karrenfreiraum.Anschliessen); die einfache Fahrt schwenkte sonst sofort
+        // auf die Wegmitte, und beim Umschalten sprang der Wagen bis 5 m. Nur in den ersten 60 m des Kerns; danach fährt er die einfache Fahrt wie bisher.
+        var wartetAmHof = marktplan && zug.Etappe == Etappe.Hin && wunsch < 60f && gezeigt.Meter <= 0.001f;
         var zone = KarrenHofZone(typen, nummer, !zug.ZumMarkt);
         var vorleute = ansicht.Betrieb.Karren
             .Select((k, i) => (k, i))
@@ -479,11 +484,11 @@ public partial class Stadtansicht
                         && (zug.ZumMarkt ? a.Meter >= gezeigt.Meter : a.Meter <= gezeigt.Meter)
                         && !(a.Meter < KarrenHofZone(typen, p.i, !zug.ZumMarkt) && gezeigt.Meter < zone)) // beide noch auf ihren Plätzen nebeneinander: sie behindern sich nicht
             .Select(p => (p.k.Typ, _karren[p.k].Meter)).ToList();
-        var stelleM = zug.Etappe == Etappe.Hof ? 0f : KarrenFolgen(wunsch, zug.ZumMarkt, karren.Typ, vorleute);
+        var stelleM = zug.Etappe == Etappe.Hof || wartetAmHof ? 0f : KarrenFolgen(wunsch, zug.ZumMarkt, karren.Typ, vorleute);
         stelleM = Math.Clamp(stelleM, 0f, laenge);
         var vorherM = gezeigt.Meter;
         var imBild = KarrenImBild(knoten.GlobalPosition);
-        if (neu || ausSonder || !imBild || zug.Etappe == Etappe.Hof || Math.Abs(stelleM - vorherM) > 12f) gezeigt.Meter = stelleM; // unbeobachtet oder weit weg: gleich dort
+        if (neu || ausSonder || !imBild || zug.Etappe == Etappe.Hof || wartetAmHof || Math.Abs(stelleM - vorherM) > 12f) gezeigt.Meter = stelleM; // unbeobachtet oder weit weg: gleich dort
         else
         {
             // Aufholen nach dem Warten höchstens im Tempo der Fahrt, nie schneller als die Zeit
@@ -521,12 +526,12 @@ public partial class Stadtansicht
         else
         {
             // Hofgewicht: 1 auf dem Platz am Hof (bis zur Ausfahrt- bzw. Einfahrtzone), dann in KarrenEinschwenken Metern bis 0 auf der Mitte des Weges
-            hofGewicht = Math.Clamp(1f - (gezeigt.Meter - zone) / KarrenEinschwenken, 0f, 1f);
+            hofGewicht = wartetAmHof ? 1f : Math.Clamp(1f - (gezeigt.Meter - zone) / KarrenEinschwenken, 0f, 1f);
             // Der Zugpunkt (Tier bzw. Zieher) läuft den Weg: er liegt um die Deichsellänge voraus (Fahrtrichtung), über den Wegrand hinaus gerade verlängert; der Wagen hängt nach (Gespannlauf)
             var vorAnteil = zug.Etappe == Etappe.Hof || zug.ZumMarkt ? 1f : -1f;
             var deichsel = gezeigt.Lauf is { } lauf0 ? (float)lauf0.Deichsel : 0f;
             ziel = PunktAufWegVerlaengert(weg, meterAnteil + vorAnteil * deichsel / Math.Max(laenge, 1f), laenge);
-            var dAnteil = zug.Etappe == Etappe.Hof ? 1f / Math.Max(laenge, 1f) : zug.ZumMarkt ? 0.02f : -0.02f;
+            var dAnteil = zug.Etappe == Etappe.Hof || wartetAmHof ? 1f / Math.Max(laenge, 1f) : zug.ZumMarkt ? 0.02f : -0.02f;
             blick = PunktAufWegVerlaengert(weg, meterAnteil + vorAnteil * deichsel / Math.Max(laenge, 1f) + dAnteil, laenge);
             if (ansicht.KarrenReihe is null && weg.Length > 1 && ansicht.Betrieb.Karren.Count > 1 && nummer < hofLage.Quer.Length)
             {
@@ -539,7 +544,7 @@ public partial class Stadtansicht
         }
 
         // Rechtsverkehr (Schritt 5d): unterwegs und am Markt halten sich die Karren rechts, so begegnen sich Hin- und Rückfahrt auf ihren Seiten
-        if (zug.Etappe != Etappe.Hof && ansicht.KarrenReihe is null)
+        if (zug.Etappe != Etappe.Hof && !wartetAmHof && ansicht.KarrenReihe is null)
         {
             var fahrt = blick - ziel;
             fahrt.Y = 0;
@@ -551,7 +556,8 @@ public partial class Stadtansicht
             }
         }
 
-        KarrenPoseSetzen(gezeigt, ziel, blick, neu || ausSonder || zug.Etappe == Etappe.Hof, imBild, delta);
+        if (wartetAmHof) gezeigt.Geschwindigkeit = 0;
+        KarrenPoseSetzen(gezeigt, ziel, blick, neu || ausSonder || zug.Etappe == Etappe.Hof || wartetAmHof, imBild, delta);
         KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, zug.Etappe == Etappe.Hin && amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
         // Überfallbild (Raubbild.cs): stadtauswärts geraubte Ladung bleibt bis zur Überfallstelle draußen im Umland zu sehen
         var kernSorten = Math.Min(karren.Ladung.Count(l => l.Value > 0), gezeigt.Ladung.Length);
@@ -583,6 +589,13 @@ public partial class Stadtansicht
             if (bild.Freiraum is null) return false; // Plan noch in Arbeit
             bild.Umfeld = umfeld;
             bild.Reihe = arten;
+            // KW-10: Hat der Wagen am Hof auf den Plan gewartet (wartetAmHof in KarrenBewegen), fährt er von seinem Platz los und holt auf, statt zur Stelle des Kerns zu springen.
+            // Nur dort: an anderen Stellen (z. B. am Markt nach dem Laden) ist die einfache Lage beliebig, und ein Anschluss auf der Hinfahrt ließ Reihen festfahren.
+            if (!neu && zug.Etappe == Etappe.Hin && bild.Meter <= 0.001f && bild.Lauf is not null && KarrenImBild(bild.Wurzel.GlobalPosition))
+            {
+                var gier = bild.Wurzel.Rotation.Y;
+                bild.Freiraum.Anschliessen(new(bild.Wurzel.Position.X, bild.Wurzel.Position.Z), new(Mathf.Sin(gier), Mathf.Cos(gier)), anteil, zug.ZumMarkt);
+            }
             neu = true;
         }
 
@@ -738,7 +751,7 @@ public partial class Stadtansicht
             var plan = Karrenfreiraum.GruppePlanen(anzahl, i => new Karrenfreiraum(laeufe[i]), (k, i, park, stufe, u, rollt) =>
                     k.Planen(punkte, spur, hofAchse, hofPunkte[i], wende, KarrenHaltRueckstand(typenFest, i), hinten, umfeld, park, nachbar, stufe, u, rollt),
                 umweg, typenFest, laenge, wende);
-            return (plan, Karrenfreiraum.Pruefgrund ?? "rollend", uhr.Elapsed.TotalMilliseconds);
+            return (plan, Karrenfreiraum.Pruefgrund is { } g ? g + "; " + Karrenfreiraum.ErstesProbebild : "rollend", uhr.Elapsed.TotalMilliseconds);
         });
         _karrenPlanung[betrieb] = new(weg, arten, umfeld, aufgabe);
         return null;
