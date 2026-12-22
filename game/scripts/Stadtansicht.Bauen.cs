@@ -106,7 +106,7 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Bevor ein Haus neu gebaut oder entfernt wird: Der Innenraum des eigenen Wohnhauses hängt am Haus (Stadtansicht.Neubau.cs, Stadtansicht.Wohnraeume.cs)
-    /// und geht mit ihm. Seine Klickflächen, Flammen, Figuren und das Schwarze Buch stehen aber in den Listen der Innenansicht, die jeden Umbau überdauert –
+    /// und geht mit ihm. Seine Klickflächen, Flammen, Figuren, Raumzustände und das Schwarze Buch stehen aber in den Listen der Innenansicht, die jeden Umbau überdauert –
     /// blieben sie dort, griffe das nächste Betreten oder Verlassen auf gelöschte Knoten zu und bräche mit fester Kamera ab.
     /// Gibt true zurück, wenn der Spieler gerade in diesem Innenraum steht.
     /// </summary>
@@ -123,6 +123,9 @@ public partial class Stadtansicht
         a.Raumklicks.RemoveAll(k => Weg(k));
         a.Flammen.RemoveAll(f => Weg(f.Flamme));
         a.Besucher.RemoveAll(f => Weg(f.Koerper));
+        // Raumzustände sind nur Funktionen ohne Knoten: Hinter denen der festen Räume stehen allein die dieses Hauses (nur im eigenen Haus gibt es „InteriorRoot…“)
+        if (a.Raumzustaende.Count > _wohnhausFesteZustaende && haus.FindChild("InteriorRoot*", true, false) is not null)
+            a.Raumzustaende.RemoveRange(_wohnhausFesteZustaende, a.Raumzustaende.Count - _wohnhausFesteZustaende);
         if (_buchStaende.TryGetValue((a, BuchArt.Schwarz), out var buch) && Weg(buch.Buch)) _buchStaende.Remove((a, BuchArt.Schwarz));
         if (_neubauHaeuser.TryGetValue(a.Kennung, out var gemerkt) && Weg(gemerkt)) _neubauHaeuser.Remove(a.Kennung); // das neue Haus trägt sich selbst ein (NeubauMerken)
         return drinnen;
