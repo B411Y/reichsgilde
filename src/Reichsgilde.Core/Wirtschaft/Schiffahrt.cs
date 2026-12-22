@@ -396,7 +396,7 @@ public sealed class Schiffahrt
             if (!stadt.Kauft(ware)) return $"{stadt.Name} kauft kein {ware}.";
         foreach (var (ware, _) in rueck)
             if (!stadt.Verkauft(ware)) return $"In {stadt.Name} gibt es kein {ware} zu kaufen.";
-        int Raeume(IEnumerable<KeyValuePair<string, int>> teil) => teil.Sum(x => (x.Value + schiff.Daten.KapazitaetJeSorte - 1) / schiff.Daten.KapazitaetJeSorte);
+        long Raeume(IEnumerable<KeyValuePair<string, int>> teil) => teil.Sum(x => (x.Value - 1L) / schiff.Daten.KapazitaetJeSorte + 1); // long: kein Überlauf bei riesigen Mengen
         var fasst = $"{schiff.Name} fasst {schiff.Daten.Sorten} × {schiff.Daten.KapazitaetJeSorte} Stück (je Laderaum eine Ware).";
         if (Raeume(hin) > schiff.Daten.Sorten) return "Zu viel Hinfracht: " + fasst;
         if (Raeume(rueck) > schiff.Daten.Sorten) return "Zu viel Rückfracht: " + fasst;

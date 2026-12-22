@@ -27,6 +27,10 @@ static class ApiBefundeTests
         ("API-Befund 2: Schweigegeld, Schutzgeld und Lösegeld lehnen NaN und Unendlich ab", GaunerOhneZahl),
         ("API-Befund 2: Geschenke und Brautwerbung mit NaN oder Unendlich verderben kein Vermögen", GeschenkeOhneZahl),
         ("API-Befund 2: Bauen an der Front und Wegebau mit NaN oder Unendlich gehen nicht", BauenOhneZahl),
+        ("API-Befund 3: Ein Handelsauftrag mit riesiger Menge scheitert am Platz, bevor der Preis gerechnet wird", HandelsauftragRiesig),
+        ("API-Befund 3: Ein Schiffsauftrag mit riesiger Menge scheitert am Laderaum, bevor der Preis gerechnet wird", SchiffsauftragRiesig),
+        ("API-Befund 3: Handeln am Markt mit riesiger Menge scheitert an den Ladeflächen", KarrenHandelnRiesig),
+        ("API-Befund 3: Riesige Zahl an Arbeitern scheitert an den Plätzen", EinstellenRiesig),
     };
 
     // ── Hilfen ───────────────────────────────────────────────────────────────

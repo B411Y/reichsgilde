@@ -361,13 +361,14 @@ public sealed partial class Stadtwirtschaft
             if (betrieb.ImLager(ware) < stueck) return $"Im Lager liegen nur {betrieb.ImLager(ware)} {ware}.";
         foreach (var (ware, _) in kaufen)
             if (Markt.Staende.All(s => s.Ware != ware)) return $"Auf dem Markt gibt es keine Ware „{ware}“.";
-        int Flaechen(IEnumerable<KeyValuePair<string, int>> teil) => teil.Sum(x => (x.Value + karren.Daten.KapazitaetJeSorte - 1) / karren.Daten.KapazitaetJeSorte);
+        // als long: Eine riesige Menge darf nicht überlaufen, sonst käme sie bis zur Preisrechnung (Stück für Stück)
+        long Flaechen(IEnumerable<KeyValuePair<string, int>> teil) => teil.Sum(x => (x.Value - 1L) / karren.Daten.KapazitaetJeSorte + 1);
         var fasst = $"{karren.Name} fasst {karren.Daten.Sorten} × {karren.Daten.KapazitaetJeSorte} Stück (je Ladefläche eine Ware).";
         if (Flaechen(verkaufen) > karren.Daten.Sorten) return "Zu viel zum Verkaufen: " + fasst;
         if (Flaechen(kaufen) > karren.Daten.Sorten) return "Zu viel zum Einkaufen: " + fasst;
         foreach (var (ware, stueck) in kaufen)
         {
-            var danach = betrieb.ImLager(ware) - verkauf.GetValueOrDefault(ware) + stueck;
+            var danach = (long)betrieb.ImLager(ware) - verkauf.GetValueOrDefault(ware) + stueck;
             if (danach > betrieb.LagerKapazitaetJeWare)
                 return $"Das Lager fasst nur {betrieb.LagerKapazitaetJeWare} {ware} – danach wären es {danach}.";
         }
