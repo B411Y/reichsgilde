@@ -415,7 +415,17 @@ public sealed partial class Entscheidungswesen
         if (_erledigt.Count > 0) _erledigt.RemoveAll(k => !anlaesse.Any(a => a.Anlass == k));
         foreach (var a in anlaesse)
             if (!_erledigt.Contains(a.Anlass!) && !_offen.Any(e => e.Anlass == a.Anlass) && BekommtEntscheidungen(a.Haus))
-                Oeffnen(a with { Beginn = jetzt, Frist = jetzt + Daten.FristFuer(a.Art) });
+                Oeffnen(a with { Beginn = jetzt, Frist = Frist(a.Art, jetzt) });
+    }
+
+    /// <summary>
+    /// Die Frist einer Frage von Teil 2: die aus den Daten – bei einer Krankheit höchstens bis zur letzten Spielminute des Jahres, denn in der
+    /// Jahresrechnung stirbt oder genest der Kranke, und der Medicus der Voreinstellung käme zu spät.
+    /// </summary>
+    private long Frist(Entscheidungsart art, long jetzt)
+    {
+        var frist = jetzt + Daten.FristFuer(art);
+        return art == Entscheidungsart.Krankheit ? Math.Min(frist, (jetzt / Spielzeit.MinutenProTag + 1) * Spielzeit.MinutenProTag - 1) : frist;
     }
 
     /// <summary>Die Jahresfrist der Unterwelt: die letzte Spielminute des Folgejahres (die Jahresrechnung am Ende dieser Minute wertet Schweigen als Nein).</summary>
