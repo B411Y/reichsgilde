@@ -3,6 +3,7 @@
 > **Archiv:** Ältere, abgelöste und gemergte Entscheidungen (bis 16.11.2026, darunter die Passanten-Abschnitte) stehen **wörtlich** in [archiv/darstellung.md](archiv/darstellung.md) (Abschnitte stehen dort unter den Überschriften „Entscheidungen (älter)“ und „Entscheidungen (gemergt, verschoben 16.11.2026)“). Alles zu Modellen, Blender, Trim-Sheets, Texturen und GLB steht in [modelle.md](modelle.md) bzw. [archiv/modelle.md](archiv/modelle.md). Verweise in Code und Doku auf Abschnitte dieser Datei gelten also auch für das Archiv; zum Arbeiten genügt diese Datei, das Archiv nur bei Bedarf lesen.
 > [Archiv vom 15.12.2026](archiv/darstellung.md#entscheidungen-gemergt-verschoben-15122026) – unter anderem Häuserzeilen, Feuer, Haar und Dom.
 > [Archiv vom 20.12.2026](archiv/darstellung.md#entscheidungen-gemergt-verschoben-20122026) – Aufräumen: die Entscheidungen von „Wasser W1–W5“ bis „Kölner Rathaus 1414“ standen schon wörtlich im Archiv vom 15.12.2026 und sind hier entfernt; „Füllhäuser in den Häuserzeilen“ (mit Stand 15.12.2026, Runde 4) ist neu dort.
+> [Archiv vom 22.12.2026](archiv/darstellung.md#entscheidungen-gemergt-verschoben-22122026) – Entscheidungen von „Wasser W1–W5“ bis „Frisuren nach Volk und Ansicht“ wörtlich verschoben; „Offen“ und die jüngsten Entscheidungen (ab Kleidungssystem) bleiben hier.
 
 **Nur der Darstellungs-Chat schreibt hier.** Ausnahme: Ein anderer Bereich darf unter „Offen“ eine Zeile mit „(von …)“ anhängen, wenn er hier etwas braucht.
 
@@ -19,7 +20,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Karren in der Kurve) Das neue Pferd vom Grafik-PC passt über die vorhandenen Anker (`Anker_Pferd_L/R`, `Anker_Deichsel`) ohne Umbau. Ein echter Drehschemel im Bild braucht ein Wagenmodell mit eigenem Vorderwagen (Knoten mit Deichsel und Vorderrädern); die Rechnung (`Gespannlauf`, `Radstand`) ist bereit. Der Ochsenkarren fuhr im Klicktestfenster nicht, Bildfolge nur für Hand- und Pferdekarren; Ochse läuft durch denselben Code. Innen schneidende Wagen können in engen Gassenecken Hauskanten streifen (keine Kollision mit Gebäuden).
 - (Passantendeckel) Messung und Klicktest fehlen noch (Fensterläufe nur mit Nutzerfreigabe; die NAS macht sie beim Einspielen): Köln Zoom 25/50/100 vorher/nachher, Startwerte (Deckel 400, Skelett 60, Dichte 100/60/30 %, Rand 15 m, FernJedes 8, Wachstum 30 ‰) in `Passantendeckel.cs` danach nachstellen. Zu prüfen im Bild: kein Aufpoppen am Bildrand beim Verschieben, kein Flackern beim Zoomen, Figuren steigen aus der Tür und nicht aus dem Nichts.
 - (Ladezeit) Rathaus, Dom und Kirchen bauen ihre Innenräume noch beim Laden (Rathaus 3 bis 4 s unter Last); Betriebe der Rivalen erst beim Betreten. Kurzbefehle der Oberfläche in einen fremden Betrieb (ohne Blende) bauen den Raum im sichtbaren Bild. Vorwärmen der sieben Rathausräume nach dem Laden (`RathausNeuVorwaermen`, 25 s unter Last) und das erste Vorwärmbild (Pipelines, 4 bis 11 s) liegen weiter im Ladebild. Messung nur unter NAS-Last 9 bis 10, Wiederholung auf ruhiger NAS oder Grafik-PC steht aus
-- (Passanten-Kollision) Rest (Messung unter Entscheidung „Passanten gehen nicht durch Häuser und Mauern“): Wohnhaus-Rechtecke aus dem Netz des Hauses schließen das Dach ein, darum berührt der Körper in 2-m-Gassen der Probestadt sie bis 0,04 m (einmal 0,4 m); Anfangs- und Endstück jedes Weges (2,5 m, Türzone) zählen nicht
 - (Fell) Im Godot-Fenster nicht gesehen (NAS: Pferd und Ochse Zoom 25/50, Tag/Nacht/Regen). Mögliche Ursache der „Ringe“ im NAS-Bild: `oberflaeche.gdshader` projiziert Wandschichten je Fragment aus der geglätteten Normalen (Rahmen u/v dreht sich über den runden Körper, kippt bei n.y > 0,7 um); für Tiere wäre eine dreiseitige Projektion in Objektkoordinaten (wie `figur_vat.gdshader`) robuster – Vorschlag, nicht gebaut (Shader ohne Fenster nicht prüfbar). Falbe Pferde und Fesselbehang nicht gebaut.
 - (Passanten-Kollision) Rest (Messung unter Entscheidung „Passanten gehen nicht durch Häuser und Mauern“): Berührungen von Ständen, Bänken und Brunnen auf dem Marktpflaster bis 0,8 m (die Marktfläche regelt sie, die Wandprüfung nimmt die Kreise des Pflasters nicht auf); Wohnhaus-Rechtecke aus dem Netz des Hauses schließen das Dach ein, darum berührt der Körper in 2-m-Gassen der Probestadt sie bis 0,04 m (einmal 0,4 m); Anfangs- und Endstück jedes Weges (2,5 m, Türzone) zählen nicht
 - (Pferd, Nutzerfrage) Der Fesselbehang des neuen Pferds ist nur ein weicher, hellerer Verlauf in der Textur (keine Haarkarten; beim Fuchs wirkt er eher wie helle Fesseln); aus Spielabstand nur eine leichte Aufhellung. Standard: bleibt; Frage an den Nutzer. Falbes Fell nicht gebaut (Fuchs ist die dritte Farbe).
@@ -40,7 +40,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Fahnen im Shader: Ausschlag in der Ferne ausblenden, falls es bei Zoom ganz heraus flimmert; die Shaderzeit springt einmal je Stunde (`time_rollover_secs`)
 - Baustellen eines Neubaus (Fundament, wachsende Mauern) sind noch Grundkörper; die Modelle könnten sie mit „Geruest“ und Stufe zeigen
 - Schatten auf einer echten Grafikkarte: Schattenakne bei sehr flacher Sonne (05:30, 19:50) und am Rand ganz herausgezoomt ansehen (Bilder/s je Stufe gemessen in PR #169)
-- Bodenhaftung weiter verbessern: Umgebungsverdeckung (SSAO) oder ein kleiner Kontaktschatten unter den Figuren; PCSS (`LightAngularDistance` > 0: Schatten werden mit Abstand zum Werfer weicher) wäre die nächste Qualitätsstufe, kostet aber deutlich mehr
 - Bloom: ob 50 % auf einem hellen Bildschirm noch dezent wirkt (Bilder/s gemessen in PR #169)
 - Das Fensterglas der Raumansicht leuchtet bei Tag nicht nach (blauer Himmel, Emission unter 1,0): Soll es das, müsste die Emission bei Tag angehoben werden, und das Glas würde auch ohne Bloom heller und weißer; Entscheidung des Nutzers
 - Bloom für die Tafeln und das Menü ist nicht vorgesehen (Glow wirkt nur auf die 3D-Ansicht); sollte später eine Lichtquelle in der Oberfläche leuchten (Kerze im Hauptmenü), hat sie dort keinen Schein
@@ -146,7 +145,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Nachtlichter, Einbau: Beim Wachwechsel (gerade Stunde) gehen die Nachtwächter neu am Wachhaus los und die Alten verschwinden dort, wo sie stehen. Weicher wäre ein Heimweg zur Tür.
 - Asset-Kits: eigene Icons für die Requisiten (heute das Haus-Symbol), Billboard für sehr dichte Wälder (Fernfassung der Originalbäume nach Zoom gibt es seit 22.11.2026), Props als Einrichtung der Innenräume und als Marktkulisse in Köln einsetzen, Treppen/Läden/Zäune als Zierteile an den Häusern (heute nur einzeln in der Karte).
 - (von kern) Erbgut und 2D-Porträt: Haar- und Augenfarbe stehen doppelt (`Person.Aussehen` und die Farb-Gene im `Person.Erbgut`) und können sich widersprechen. Empfehlung: im PR, der den 3D-Kopf zeigt, Haar und Augen des Porträts aus den Farb-Genen ableiten (je Volk ein Punkt pro Palettenfarbe in `erbgut.json`, die nächste gewinnt; die Wahl auf der Startseite setzt dann die Farb-Gene; der Kern streicht dafür die Farben in `Aussehenspalette.Vererben`). Das Gesicht 0–4 bleibt Bildnummer.
-- (von kern) Erbgut für Arbeiter und Ratsherren: Sie sind keine Personen und haben keins. Empfehlung: `Erbgut.Wuerfeln(Erbgutvorlage.Standard, startwert, volk)` mit einem festen Startwert aus Betrieb und Nummer bzw. dem Namen des Ratsherrn – nichts im Spielstand. Werte immer mit `SichtbarerWert(gen, geschlecht)` lesen (Bart der Frauen).
 - (Feuer) In `Hauptmenue.cs` (Bereich Oberfläche) steht ein kleiner Haken für `--feuertest` (`Feuertest.Angefordert`, `FeuertestOeffnen`); er kann mit der Testszene entfallen
 - (Feuer) Das Flipbook „wild“ (Gebäudebrand) reicht oft bis an den oberen Bildrand und wirkt eher als lohende Masse als in einzelnen Zungen; ein weiterer Simulationslauf mit weniger Brennstoff oder mehr Gebietshöhe (`tools/feuer/flammen_sim.py`, je eine halbe Stunde auf der NAS). Die Schleife von „ruhig“ dauert 4,3 s, die von „wild“ 5,3 s.
 - Nebel: Der Volumennebel (Morgendunst Hoch) misst seine Höhe ab y = 0, nicht ab dem Gelände (Godots `FogVolume`); auf Karten mit großen Höhenunterschieden läge er in Tälern dichter und auf Hügeln dünner. Lösung wäre ein eigener Fog-Shader für das Volumen mit der Geländehöhe als Textur. In Köln (flach, halbe Dichte) nicht zu sehen.
@@ -194,7 +192,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Passanten Markt v3: Die meisten Marktbesuche des Kerns sind kurz (oft unter einer Pause), darum bummeln je 10 s nur etwa 1–9 Leute von Ziel zu Ziel; was man auf dem Platz sieht, sind meist Kommende und Gehende. Wer länger bleibt, bummelt. Wer allein an einer Gesprächsstelle steht und schon den nächsten Weg des Kerns hat (Losgehversatz bis 45 min), schaut sich bis zum Abmarsch um, statt weiterzugehen
 - Passanten Markt v3: Das Umschauen dreht den ganzen Körper (eigene Kopfdrehung hat das Skelett nicht als Bewegung)
 - (von Kern) Nachbesserung nach der Prüfung vom 1.11.2026 (Branch `phase5/gehtempo`, Auftrag des Teamleiters; Einzelheiten in `docs/bereiche/kern.md`, „Nachbesserung nach der Prüfung“): Karren rechnen ihr Bildtempo jetzt wie die Figuren mit der eingestellten Rundendauer (`Gehtempo.MeterJeSpielminute`, Befund M6 – vorher fest 15 Minuten, bei 2 Stunden je Runde 0,125 m/s, bei 1 Minute 15 m/s); Passanten, die außerhalb des Bildes neu planen, gehen von ihrer Stelle weiter, wenn der neue Weg im Bild beginnt oder sie dort zeigte (`NeuerWegImBild`, M8); `[karren] Profil` und `[karren] Fahrt gesehen` nur mit `--karrenmessung=1`; der Kernort für „sieht keiner hin“ steht auf dem Boden (`AufFuss`). Bitte in die eigene Entscheidungstabelle übernehmen (die Zeile „Karren: kein Strecken“ gilt weiter, auch für Fahrten an der Höchstdauer des Kerns). Offen bleibt M7 (Passanten fast immer zu spät, Designfrage beim Teamleiter), ein Klicktest Köln zur vollen Stunde (Pfadrechnung je Bild) und ein Sprung am Markt-Rundgang (Vermutung der zweiten Prüfung, ohne Klicktest): Liegt das Ziel auf dem Rundgang, baut `PfadBauen` das Pfadende mit dem alten `LaufEnde`; verlängert `Weitergehen` danach den Weg, springt die Figur bei der Ankunft auf `MarktstelleLage(jetzt)` – schon vorher bei Figuren im Bild, jetzt auch bei Figuren, deren neuer Weg ins Bild führt.
-- (von Leveldesign) Baumodus: Bauzonen mit `"nur": "werkstatt"` (Werkstatt-Bauplätze, Köln `WB_…`, `Bauzone.NurWerkstaetten`) sehen aus wie normale Zonen; der Spieler erfährt die Sperre für Wohnhäuser erst am roten Umriss („Dieser Bauplatz ist für eine Werkstatt.“). Vorschlag: eigene Beschriftung oder Schraffur (`Stadtansicht.Bauen.cs`).
 - (von Kern) Jahreszeiten mit Folgen (Datenversion 69, `Stadtwirtschaft.Jahreszeiten`, Spielbuch „Jahreszeiten“). Was die Darstellung zeigen könnte, alles nur lesend: **Eis** – `FlussZugefroren` (strenger Winter, für einige Stunden; `DiesesJahr` mit `ZufrierenMinute`/`TauwetterMinute`, `EisDroht` vorher) → beim Fluss `Eisregel.Voll` statt Randeis und Schollen, die Schiffe liegen still (der Kern hält ihre Zeiten an, `Schiffahrt.Lage` bleibt stehen), Fähre ohne Fährmann; Eisgang zur `TauwetterMinute` (Schollen treiben ab). `IstStrengerWinter` könnte mehr Schnee und Frost geben. **Festmarkt** – `FestmarktJetzt` (Frühjahrs- und Herbstmarkt 10–16 Uhr), `Besucherfaktor` (1,6): mehr Passanten und Stände am Markt, Fahnen, Gaukler; auch Bürger-KI könnte daran andocken. **Schlamm** – im Frühling ist `Schlamm(Belagstufe)` auf Trampelpfad 1,3 und Fahrweg 1,2: matschiger, dunklerer Boden auf Erdwegen; das Tempo der Karren stimmt schon (der Kern rechnet es in `Zeitfaktor`, die Profile werden beim Jahreswechsel über `BelagGeaendert` neu gerechnet). Ein eigenes Ereignis „Zeitfaktor geändert“ statt `BelagGeaendert` würde das Neuzeichnen aller Wege sparen.
 - (F8) Freie Kamera nah auf Hoch kosten 313 Felsstücke weiter etwa +2,5 ms (Spielkamera +1,0 ms, im Ziel). Weitere Hebel, falls nötig: Grenze der feinen Stufe enger (45 → 30), Schuttsteine mit einer Abtastung statt dreiseitig, oder Fels-Shader ohne Wetter-Tropfen auf Hoch.
 - (Blitzbrand 3D) Bild- und Hörabnahme offen. Fenster, Dach, Tiefenkanten und Rauch bei Zoom 25/50/100 und Tag/Nacht prüfen, Eimer im Anlauf und bei Übergabe verfolgen. F5 erst nach vollständigem r224-Bake und Vergleich einsetzen.
@@ -211,7 +208,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Restflächen) Neues Thema = Eintrag unter `themen`, Baukasten unter `modelle` und Gewichte unter `erweiterung` (ersetzt nur Randgestrüpp, die alten Themen behalten ihre Flächen) oder, wenn andere Themen weichen sollen, unter `nachbarn` (dann die Köln-Zahlen neu prüfen und im Test nachziehen) in `game/daten/restflaechen.json`; Modelle für Garten (Wäscheleine, Beete) liegen als `props/fuellung_garten.glb`, die Wäscheleine ist noch in keinem Rezept
 - (Restflächen) Die Kartenwerkstatt zeigt die Füllung nicht; `FuellungAufbauen(karte)` baut ohne neues Würfeln neu, sobald die Werkstatt eine Restfläche oder ein Gebäude ändert (heute ruft das nur der Kartenaufbau). Die Füllung dreht sich nicht zur Gasse (nur Würfel je Kasten); die Wäscheleine fehlt im Garten
 - (Passanten) Köln 12 Uhr: Die Wege über die Marktfläche laufen jetzt über ein vorbereitetes Wegenetz (siehe „Marktwege vorab berechnet“); Rest je Weg gut 1 ms, davon der größte Teil die Sicht neuer Anfangs- und Endpunkte auf die Knoten. Außerdem stehen nach 22 Uhr bei Tempo 2 noch Leute mit Laterne am Markt, die der Kern schon daheim hat (Gehtempo hinkt nach). Figuren gebündelt (MultiMesh) zu zeichnen geht mit Skelett nicht; nur per Animationstextur im Shader (Backen in Blender, ein MultiMesh je Tracht, Schatten und Anklicken neu) – groß, nicht angefangen.
-- (Ladezeit, für den Ladebildschirm-Plan Teil 2; Köln, Vulkan RTX 2000 Ada, Rest nach „Köln lädt schneller“, je ungefähr bei ruhiger NAS) Was sich nicht schnell lösen ließ: **Felder** rund 4,1 s (Verteilung im Kern ~1,0 s – `Modellmass` ruft Godot, darum nicht in einen Hintergrundfaden –, Zuschneiden mit `Geometry2D` ~0,8 s, Ecken ~0,6 s, Netz ~0,8 s, Pflanzen ~1 s; Schätzung 1–1,5 s Gewinn mit Aufwand 1–2 Tage: Zuschneiden und Netz je Frucht auf Fäden verteilen, Pflanzen später zellenweise); **erste Zeichnung** hinter dem Ladebild 3–4 s (257 Pipelines, Gras ~1,1 s, `Gras: Kacheln rechnen` 0,7 s); **Betriebe** 1,1 s (8 Betriebe, je ~140 ms `WerkstattBauen`); **Markt und Sonderbauten** 1,1 s, **Gelände-Netz** (Kachel-Netz und Dunstring) 0,6–1,2 s, **Wegeschicht** (SchichtTeile, Tor-Erde) 0,4 s; **Kern und Oberfläche** zusammen 1,5 s (Tafeln bauen 0,6 s, `PartieStarten` 0,75 s, Partie aufstellen 0,75 s – gehören Oberfläche und Kern); **Wohnhäuser** setzt die Stadtansicht erst im ersten Bild nach dem Ladebild (0,3–0,5 s, der Kern vergibt die Häuser erst im ersten Takt): ein Bild mit rund 1 s Stillstand bleibt. Für die Balken-Anteile (`Hauptszene`/`Stadtansicht.Karte`) gilt die neue Verteilung der Tabelle unten, die alten Anteile stammen von der Messung am 29.10.
 - (Zeichenaufrufe) Weiterer Hebel, noch nicht gebaut: die Flächen der Gebäudemodelle (13 bis 15 je Haus, in jeder Ansicht vier- bis sechsfach gezählt) wie beim Material „Farben“ zu wenigen verschmelzen (Farbe als Eckenfarbe, Materialart und Schicht der Bibliothek in UV.y, Rauheit und Metall als Schlüssel). Geschätzt −300 bis −400 Aufrufe am Markt (Tag, 100 m). Dazu eine Liste der Materialnamen, die das Spiel liest (Hausfarbe, Laub, Dachstoffe, Fenster, Glas, Glut, Plane, Gras, Namen in `Stadtansicht.Feuer.cs` und `Stadtansicht.Fahnen.cs`): diese bleiben eigene Flächen, und die Nummern der Flächen (`Fenster`, `Glut`) müssen nach dem Verschmelzen stimmen (also vor der ersten Schleife von `ModellEinsetzen`). Danach: Schattenwerfer je Zelle zu einem Netz backen (Wohnhäuser: noch rund 150 Aufrufe für den Schatten), Natur-Zellen (`NaturZelle` 48 m) für Büsche und Kit-Bäume prüfen (Natur noch rund 450 Aufrufe am Markt, 190 davon Schatten).
 - (Zeichenaufrufe) Restflächen-Füllung bei 25 m: auf dem Grafik-PC 64 Aufrufe (Ziel 60), nicht angefasst; auf der NAS nicht vergleichbar (das Backen ist beim Messen noch nicht fertig: 53 Aufrufe, 25 sichtbare Flächen statt 46). Tiere (Hunde, Katzen, Hühner) werfen weiter echte Schatten in allen Zoomstufen (rund 100 Aufrufe, wenn viele im Bild sind).
 - (Zeichenaufrufe) Die Bilder/s der NAS sind zum Vergleichen zu unruhig (Last durch andere Läufe, 40 bis 100 ms Bildzeit); nur die Zeichenaufrufe sind verlässlich (Läufe weichen um 1 bis 3 % ab). Die Schlussmessung auf dem Grafik-PC steht aus (Köln Markt `--blick=37,-110,<100|50|25>`, Tag und `--lichtuhr=22`, Hoch, `--messung=15`, je drei Läufe: Zeichenaufrufe, Bildzeit, GPU-Zeit; vorher mit `--zeichensparen=0`, nachher ohne).
@@ -402,185 +398,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Leistung | Höchstens zwei Figuren je Karren, bei Passanten-Stufe bis 50 höchstens eine, über Zoom 75 keine. Draußen nur Haarkarten. Köln ohne Fremdlast, drei Karren mit je zwei Söldnern gegen ohne (A/B, drei Paare, Median): GPU +0,17 ms bei Zoom 25, +0,14 ms bei Zoom 50, rund 50 Zeichenaufrufe mehr; die Bildrate streut stärker als der Unterschied. | 20.12.2026 |
 | Modelle | `game/assets/modelle/figuren/geleit/` aus `tools/modelle/begleitschutz.py` (aus den Passanten-Netzen, Bindung unverändert). Kopfbedeckung bleibt der vorhandene Eisenhut, bis die engen Kopfbedeckungen (KP-1) kommen. | 20.12.2026 |
 
-### Wasser W1–W5 nach Empfehlung (Nutzer 09.12.2026 über den Teamleiter: „W1 bis W5 komplett Empfehlung“; Branch phase5/wasser-empfehlungen)
-### Karren am geschlossenen Tor (PR #…)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Bildfehler | Nachts vom Markt ins Umland geschickte Karren liefen im Bild ohne Fahrt (kein Fuhrmann, keine Raddrehung) bis zum Hof voraus, während der Kern sie bis 4 Uhr in der Stadt hielt (Befund W-3 Paket 5). Jetzt bleibt der Zug am Markt, solange `Karren.WartetAmTor` im Zustand „zum Betrieb“ gilt; auch der Abgleich außer Sicht stellt ihn dorthin. Nur Darstellung, Kern unverändert. | 20.12.2026 |
-| Grenze | Stadteinwärts wartet der Kern erst bei der geplanten Ankunft vor dem Tor; das Bild kann dann schon am Markt stehen und dort warten. Bleibt so (kein Vorauslaufen ohne Fahrt). | 20.12.2026 |
-
-### Shader S7 (PR #642)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Auflage | Entscheidung S-4 und F-3. Lithi malt den Stein. Der gemeinsame Shader legt weiche Moosflecken und Schnee in Weltlage darüber. Ab Boden Mittel gilt das auch für Streufelsen, Mauerkronen und Dächer. Auf Bauten konzentriert sich das Moos in Fugen und auf Simsen. Niedrig behält das bisherige Wetter. | 14.12.2026 |
-| Gestein | Eine GLB-Fläche mit UV0 und Albedo pro Netz genügt. Die vier Arten aus `gestein.json` bleiben wirksam. Formen ohne Farbbild behalten ihre Atlasdarstellung. Der S1-Saum bleibt unabhängig schaltbar. | 14.12.2026 |
-| Füllhäuser und L-Ecken | Gemeinsames S7-Reet mit der Fleckenschwelle der Zeilen. Im S2-Steinband betont Moos nur Fugen. Am Sockel bleiben 40 % der Boden-AO wirksam. Die Ziegel liegen im Dachmaterial. Seine Flächennormale und das Absenken der markierten Einzelpfannen verhindern rote Stöße im Schnee. Bei ausgeschaltetem S7 bleibt das bisherige Wetter aktiv. | 15.12.2026 |
-| Jahreszeit | Aktuelles Schneeziel des Bodens aus Winter, Schneefall und Tauphase. Die Darstellung führt die Decke langsam nach, ohne Änderungen an der Simulation. S7 ersetzt auf diesen Flächen den bisherigen Schnee. | 14.12.2026 |
-| Klicktest | Auf der RTX 4080 lag der Schnee korrekt auf Oberseiten, Niedrig blieb aus, die Mehrzeit war im Spiel nicht messbar. Die geschlossene Schneedecke verdeckte Ziegel und Stroh, das Sommermoos verschwand. Deshalb bleibt die Dachauflage auch bei Schneefall fleckig und dünnt an Traufen aus. Die Schicht übernimmt die Struktur der Unterlage. Gedämpftes Gelbgrün betont Fugen, Mauerkronen und Simse. | 14.12.2026 |
-| Prüfung | [Startoptionen](../STARTOPTIONEN.md) für Einzelbilder, Felstest und Vergleich der Bildzeiten. Die geänderte Dachauflage kostete im isolierten OpenGL-Test auf der RTX 2000 Ada rund 0,047 ms zusätzlich für 1024 × 1024 Bildpunkte. Der erneute Bildvergleich mit und ohne Pixel-Look steht aus. Die vorhandenen Felspinsel-GLBs enthalten noch kein gemaltes Farbbild. | 14.12.2026 |
-### Kölner Dom innen: Halle R6 und Kirchenmöbel eingebaut (Auftrag des Teamleiters 14.12.2026; Branch darstellung/dom-innen-einbau, PR folgt)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Einbau | `DomBauen` (Katalog `koelner_dom`) nimmt den Weg der Neubau-Dome (`DomNeuBauen(…, koeln: true)`, `Stadtansicht.Domkoeln.cs`), wenn `gebaeude/neubau/koelner_dom_innen.glb` da ist; sonst der bisherige Aufbau aus Grundkörpern. Halle als „InteriorRoot“ im Haus (Ursprung wie die Hülle), beim Betreten die fünf Hüllknoten (`Dach`, `Turm`, `Wand_links`, `Wand_rechts`, `Wand_vorne`) aus, beim Verlassen an. Hülle, Türanker, Klickflächen (Langhaus 12,4 × 32 × 13,6 m um die Mitte 3,775 m vor dem Ursprung, Chor, Türme), Schild, Zoom 24 und Reichweite 13 wie die Köln-Greybox. Die anderen Dome sind unverändert (`koeln` ist ein Zusatzparameter, alle Köln-Zweige hängen daran). | 14.12.2026 |
-| Material | Die glTF-Materialien der Halle bleiben, wie Godot sie importiert (Atlas `blatt/halle_trim_*` für Albedo/Normalen/ORM, Raum-AO auf UV2); **kein** Trim-Shader und kein `NeubauEinkleiden` (der Atlas hat eigene Bänder). Texturen BPTC mit Mips, Normalen markiert, LOD-Erzeugung an (Import wie `dom_katholisch_innen.glb`). | 14.12.2026 |
-| Glas | Je ein durchscheinendes `StandardMaterial3D` (blassgrün 0,45 Alpha, honigfarbene Felder 0,50), mit der Emission der glTF-Materialien, ohne Schattenwurf (die Sonne fällt durch die Fenster). Der vorhandene `butzenglas.gdshader` bleibt bei den anderen Domen: Die UV der Hallenscheiben liegen als konstante Farbe im Atlas (v-Spanne nur 0,07), nicht in Metern. DH-4 erhält die Tageswerte und blendet über Abendblau zum schwachen Mondschein. Der Blick auf die Stadt bleibt möglich. | 14.12.2026 |
-| Relief (Hoch/Ultra) | Die Relieftafeln (Eichenfries mit Trauben, Maßwerk) bekommen eine eigene Kopie des Materials mit `tafel_hoehe.png` als Höhenkarte (`HeightmapScale` 4,5 = 45 mm, Tiefenparallax mit 4 Schichten in Hoch, 8 in Ultra, aus `OberflaecheStufeNachfuehren`): nur im Boden „Hoch“ (Voreinstellungen Hoch und Ultra) und nicht im Pixel-Look, wie die Relief-Texturen der Oberfläche. Die vorhandene `rel_versatz`-Infrastruktur (`oberflaeche.gdshader`) gilt nur für Materialien ohne Textur und ließ sich hier nicht nutzen; Godots eigenes Parallax genügt. Relief-AO (`tafel_ao.png`) nicht eingebunden. | 14.12.2026 |
-| Möbel | `game/daten/dom_koeln_aufstellung.json` (aus `Austausch/codex/kirchenmoebel`, 49 Stücke, Maße im Blender-Rahmen der Halle, Spiel setzt (X, Z, −Y), Drehung um die Hochachse) – die Daten liegen unter `daten/`, weil nur dort der Export `*.json` mitnimmt. 17 GLB + 4 PNG unter `gebaeude/neubau/kirchenmoebel/`, gemeinsamer Atlas `moebel_*.png`. Die Anker der Stücke werden umbenannt (`Glaeubig_1…30`, `Predigt_1`, `Feuer_Kerze_1…6`, `Feuer_Altarkerze_1/2`, `Anker_Abendmahlskerze_1/2`), `links` je Sitzplatz aus der Datei (nicht je Bank); `Anker_Bischof` und `Anker_Pfarrer` aus den Standplätzen (Blick nach +Z). Die Ampel hängt in einem Gruppenknoten am Haken und schwingt wie bei den anderen Domen. | 14.12.2026 |
-| Glaube | Je Stadtglaube dieselben Gruppenknoten wie die Neubau-Dome (`Einrichtung_Katholisch`, `Weihrauch`, `Einrichtung_Evangelisch`, `Kreuz_Evangelisch`, `Einrichtung_Simultan`); `DomZustandSetzen` und die Messe (Gläubige an den 30 Ankern, vorn zuerst, Katholiken links) unverändert. Neu für Köln: Flammen an den beiden Tischkerzen des Abendmahls (`Anker_Abendmahlskerze_*`, unter dem evangelischen Knoten). | 14.12.2026 |
-| Kerzenlicht (DH-4) | Nur Köln. Himmel und Sonne der Stadt beleuchten die Halle durch die Fenster. Die drei freien Raumlichter und das Bischofslicht entfallen. Tageszeit, Jahreszeiten, Prüfuhr und Überblendungen steuern Glas und Kerzen. Zur Messe um 10 Uhr brennen die Kerzen mit mindestens 24 % Schein. | 14.12.2026 |
-| Dochte | Jede Kerze aus `dom_koeln_aufstellung.json` trägt eine Fläche mit Flamme und feinem Rauchfaden (`domkerze.gdshader`) und ein Punktlicht im Flammenkern. Acht Quellen, bei beiden Tischen zehn mit halbierter Tischleistung. Flackern ±5 % aus der Feueruhr. Nur die beiden Bankmodelle bekommen einen helleren Albedo-Faktor auf dem vorhandenen Atlas. | 14.12.2026 |
-| Kerzenschatten | Niedrig und Mittel aus. Hoch zwei am Haupttisch, evangelisch am Abendmahlstisch. Ultra zusätzlich zwei im vorderen Chor und zwei seitlich bei den Bänken. Bei eigener Wahl zählt die Schattenqualität, Hoch erlaubt zwei. Dualparaboloid im vorhandenen Atlas, Reichweiten 2,7 bis 5,2 m. | 14.12.2026 |
-| Kamera und Tür | Start im Westportal laut Konzept: `Blick_Auge` (0 | 1,7 | 15,1, 0,60 m hinter der Portalebene) auf einen Punkt über dem Altar (0 | 2,4 | −8, `DomKoelnBlickHoehe`; der Anker `Blick_Ziel` auf 7,3 m zeigte zu hoch: ohne Boden und Bänke im Bild – nach dem Klicktest tiefer gelegt), Öffnungswinkel 66° wie bei den Neubau-Domen; Prüfhilfe `--domblick`; Portal `Tuer_Dom_Stadt` (1,7 × 4,9 m) führt als Klickfläche hinaus. | 14.12.2026 |
-| Lore | `WELT.md` unter „Der Dom“: Absatz „Im Innern“ aus `KONZEPT_DOM_INNEN.md` („Vorschlag für WELT.md“), mit Zwergenboden, menschlichen Möbeln, elbischen Ranken und halblingischem Eichenfries (Nutzer DI-4: im PR mitliefern). | 14.12.2026 |
-
-#### Klicktest-Plan Kölner Dom innen (erst nach „GPU frei“)
-
-Aufruf (PC, Vulkan, Idle und Hintergrund): `powershell -NoProfile -ExecutionPolicy Bypass -File tools\klicktest\lauf.ps1 <ordner> <wartesekunden> "<aktionen>" -- <optionen>`; Bilder nach `D:\00_Projekte\Reichsgilde\Austausch\dom_innen_einbau\klicktest\<lauf>\`. Gemeinsame Optionen: `--karte=koeln --innen=Dom --startstunde=<h>` (Dom von innen, Raum 1) und `--domglaube=<glaube>` (neue Prüfhilfe, `docs/STARTOPTIONEN.md`). Den Pixel-Look schaltet `--pixellook=1` an, `=0` aus (die Stufen Pixel 2 und 3 gibt es seit 29.11.2026 nicht mehr getrennt; ist die Pixelgröße im Menü wählbar, beide prüfen). Den Boden stellen `--boden=Hoch` und `--voreinstellung=Hoch|Ultra` ein (Parallax nur Hoch/Ultra, nie im Pixel-Look).
-
-| Lauf | Zeigt | Optionen (hinter `--`) |
-|---|---|---|
-| 1 | Westportal-Blick (Startkamera `Blick_Auge`), Tag, katholisch, Hoch | `--karte=koeln --innen=Dom --startstunde=12 --domglaube=katholisch --voreinstellung=Hoch --pixellook=0` |
-| 2 | Vierung: Kamera mit der Maus am Bildrand nach links und rechts drehen (Querfenster, Taufstein, Kanzel) | wie 1, Aktionen `m` an den Bildrand, `w 2`, `s vierung_links` usw. |
-| 3 | Chor in drei Fassungen: Altar mit Retabel und Ampel, Abendmahlstisch mit Bibel und Kreuz, beide mit Schranke | wie 1, je Lauf `--domglaube=katholisch`, `evangelisch`, `gemeinsam`, Kamera zum Chor drehen |
-| 4 | Abend (Fensterlicht, Kerzen) und Nacht | wie 1 und 3 mit `--startstunde=18` und `--startstunde=22` |
-| 5 | Pixel-Look an gegen aus: Stufenmuster im Boden, Fries, Maßwerk lesbar | wie 1 und 3 mit `--pixellook=1` und `--pixellook=0` |
-| 6 | Boden Mittel gegen Hoch und Ultra: Parallax am Eichenfries (nur ohne Pixel-Look) | wie 1 mit `--boden=Mittel`, `--voreinstellung=Hoch`, `--voreinstellung=Ultra` |
-| 7 | Messe (10 Uhr), Gläubige auf den 30 Plätzen, Sicht zum Altar von den Einzelsitzen | `--startstunde=10`, je `--domglaube=katholisch|evangelisch|gemeinsam` |
-| 8 | Verlassen: Klick aufs Portal (`Tuer_Dom_Stadt`), die Außenhülle des Doms ist zurück, dazu das Bild der Stadt mit dem Dom von außen vorher und nachher | `--karte=koeln`, Doppelklick auf den Dom, Klick aufs Portal |
-| 9 | Messung Zeichenaufrufe und GPU-Zeit in der Halle (Hoch/Ultra) | `--neubaumessung=15` mit Betreten (Neubau-Probe, `Stadtansicht.Neubau.cs`) oder `--messung` |
-
-Prüfliste je Bild: Halle ohne Außenhülle (kein Turm- oder Dachstein im Bild, keine doppelte Bodenplatte), Blick aus dem Westportal mit Schwelle, Altar und oberen Chorfenstern zugleich, Fenster durchsichtig mit Blick auf die Stadt, Möbel stehen auf dem Boden (Bänke zum Altar), Figuren sitzen auf den Bänken, kein Möbel schneidet einen Pfeiler, Kerzen und Ampel, Tafel nicht im Weg. Das Ergebnis jedes Laufs unter „Offen“ eintragen oder die Zeile „Kölner Dom innen, Klicktest steht aus“ streichen.
-
-#### Klicktest Kölner Dom innen: Ergebnis (14.12.2026, Vulkan, RTX 4080, unsichtbarer Desktop)
-
-| Punkt | Befund |
-|---|---|
-| Einbau | `--innen=Dom --raum=1` zeigt die Halle ohne Außenhülle; `--blendetest=Dom`: Betreten 3,5 s (6 Bilder), Verlassen 1,4 s, danach die Stadt mit Dom wie vorher. 30 Sitzplätze, Kanzel und Portal da, keine Fehler im Log. |
-| Licht | Grundlicht (3 × `Licht_Raum_*`, 2,6 / 24 m) reicht bei Tag; die Halle wirkt flach, aber lesbar. Nicht geändert. |
-| Glas | Durchsichtig, blassgrün, die Stadt dahinter ist als Schleier zu sehen; honigfarbene Felder vorhanden. Nicht geändert. |
-| Relief | Fries mit Trauben und Rundbögen gut lesbar in allen Stufen (Normale); Parallax in Hoch und Ultra schwach. `HeightmapScale` 4,5 gelassen. |
-| Blickhöhe | Aus dem Westportal zeigte der Anker `Blick_Ziel` zu hoch; Ziel jetzt 2,4 m (Schwelle, Bänke, Altar und oberes Fenster zugleich im Bild). |
-| Messung (Hoch, Westportal-Blick, 20 s, Vsync 60) | Halle Hoch: 446–449 Zeichenaufrufe, GPU 5,6 ms; Ultra: 450, GPU 5,6 ms; Hoch mit Pixel-Look: 899–903, GPU 5,2 ms; zum Vergleich die Stadt (Köln, Hoch): 667, GPU 5,9 ms. Alle 60 Bilder/s, keine neuen Pipelines. |
-
-### Lithi-Felsen (Branch darstellung/lithi-felsen, PR nach S7)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Auswahl zur Sichtprüfung | Mittlere Wände B, Findling, Block und Kuppe A. Die bisherigen Modelle bleiben mit `--felsen=alt` erreichbar. Der Grubenberg und die Kulisse bleiben unverändert. | 15.12.2026 |
-| Modelle | Fünf Baukästen unter `assets/modelle/felsen_lithi/` mit vier gemeinsamen Farbbildern. Die Namen der Katalogteile und die Stufen 0/1/2 bleiben erhalten. Bei vollständiger Formenfolge der Stempel Rippe und Große Wand werden die Seitenrippen und der zweite Schuttkegel getrennt geladen. Das Kartenformat bleibt gleich. | 15.12.2026 |
-| Material | Weg B mit Malfilter 3 und Rauheit 1. S7 liest die Grundfarbe über UV0, die Gesteinstöne und Moosstärke kommen weiter aus `gestein.json`. Nur gebackene Modelle und Farbbilder aus LITHI Personal. | 15.12.2026 |
-| LI-1 | Gemalte Pinsel- und Streufelsen heller im Ton der Gesteinsart, dezentes Fugenmoos und weicherer Schnee wie auf Dächern. Die vorhandenen Farbbilder liefern die Struktur. | 15.12.2026 |
-
-### Feste Ziehbrunnen · 14.12.2026
-
-- Jede Marktinstanz in Spiel und Werkstatt trägt denselben Ziehbrunnen. Das ursprüngliche Becken mit Trog, Eis und Strahl bleibt in der Marktdatei unsichtbar. Der neue Schacht zeigt ruhiges Wasser, bei Frost Eisfarbe.
-- Die vier Kölner Gassenbrunnen und die drei Marktbrunnen teilen die Rathaustexturen und den Materialzustand. Beim Netzwechsel bleiben Entnahme, Eimer und Kollision am Ort. Siehe [Modelle](../architektur/modelle.md).
-- BR-5 ist für die spätere Eimerkette entschieden. Der Holzeimer am Seil schöpft, der Helfer füllt am Rand in den Löscheimer um. In der Fassung vom 14.12. sind Haspel und Eimer noch statisch. Die vorhandene Gesundheitsmaßnahme ist davon getrennt.
-- Die Palette rendert das Vorschaubild beim ersten Aufklappen. Spiel- und Werkstattansicht im Klicktest prüfen.
-
-### Eimer neben dem Brunnen (PR #659)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Übergabe | Der Knecht nimmt den vollen Eimer vom Haken und reicht ihn aufrecht am Bügel weiter. Das ersetzt die frühere Planung zum Umfüllen am Rand. | 18.12.2026 |
-| Leergut | Die leeren Eimer der Reihe stehen nebeneinander auf dem Boden. Drei Plätze genügen für die Kölner Probe. Jeder Läufer füllt eine Lücke, sobald sein Eimer aufsetzt. Die Ansicht benötigt dafür keinen zusätzlichen Spielstand. | 18.12.2026 |
-| Sockel | Die drei Eimer stehen im Bogen direkt am Fuß des Brunnens. Der Knecht bückt sich oder tritt höchstens einen halben Schritt zur Seite. Läufer stellen die Eimer von außen auf dieselben Plätze zurück. | 19.12.2026 |
-
-### Löschkette am Ursprungshaus, Teil 2 (PR #659)
-
-Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neueren Entscheidungen unter [Eimer neben dem Brunnen](#eimer-neben-dem-brunnen-pr-659) und der Ablauf im [Spielbuch](../spielbuch/stadt-und-ansicht.md#brunnen-und-eimerkette).
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Besetzung | Die gespeicherten Plätze und die Quelle aus #633 und #636 gelten auch nach dem Laden. Beide Reihen zählen bis zu 25 Personen. Auf engen Wegen steht nur ein Schütter. Zwei bis vier Träger pendeln auf dem übrigen Weg. Freie Passanten helfen zuerst, Statisten ergänzen sie. | 15.12.2026 |
-| Bewegung | Spielminute und Bruchteil steuern Anmarsch, Übergaben, Schwall und Abbau. Die Arme der Nahfiguren folgen den Griffpunkten. Am Brunnen bewegt sich der feste Holzeimer am Seil und gießt am Rand um. Am Ufer schöpft der Helfer direkt. | 15.12.2026 |
-| Zoom | Nah und in Ego 30 cm Durchmesser, ab Zoom 50 außerhalb Ego 45 cm bei gleichem Handgriff. Die Fernstufe verwendet vorhandene VAT-Posen. Es kommen keine Clipplätze und keine Texturzeilen hinzu. | 15.12.2026 |
-| Griff nach PC-Test | Die Armkorrektur schreibt nur lokale normierte Drehungen. Beide Hände und der gezeichnete Bügel teilen den erreichbaren Griffpunkt. Die Schöpfpose liefert die Grundstellung der Finger. Bei Zoom 25 schließt die Hand auch nach der Rückkehr aus der Ferne. | 15.12.2026 |
-| Aufstellung und Wasser | Die Reihen bleiben 1,20 m auseinander und stehen längs versetzt. Am Fluss und See suchen die Träger getrennte Zugänge am gleichen Ufer. Ein gebündeltes Band und gerichtete Tropfen zeigen den Ausguss. | 15.12.2026 |
-| Prüfung | CPU-Tests unter `LoeschablaufTests` und `KettengriffTests`. Am Grafik-PC mit [Startoptionen](../STARTOPTIONEN.md) Griffkontakt, Schöpfen, Rücklauf, Abbau und Bildzeiten für bis zu 54 Helfer prüfen. | 15.12.2026 |
-
-### Sturmläuten und Anmarsch der Eimerkette, Teil 3 (PR offen)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Glocke | Die nächste Kirche läutet ab der Alarmminute des Kerns mit dem vorhandenen `glocke_sturm.ogg`. Die Schleife gilt gemeinsam für mehrere Feuer. Beim Laden setzt ein laufender Alarm wieder ein. Der Timer in Echtzeit entfällt. | 15.12.2026 |
-| Helfer | Der Kern bestimmt Wege und Zeiten. Das Bild passt den letzten Schritt an Reihe und Ufer an. Nachbarn und Arbeiter kommen aus dem Baukasten, Nachbarn pausieren als Passanten. Für alte Pläne bleibt die bisherige Besetzung bestehen. | 15.12.2026 |
-| Torwache | Ein Posten folgt dem gespeicherten Weg, blickt abwechselnd zur Reihe und zum Haus und kehrt beim Abbau um. Eine laufende Festnahme geht vor. Der kurze Abbau kann den Rückweg abschneiden. Prüfung am Grafik-PC mit zwei Bränden, Pause, Laden und Zoom steht aus. | 15.12.2026 |
-### Hausfront, Tür und Dach
-
-- Nutzerentscheidung vom 15.12.2026. Gebäude dürfen sich nicht überschneiden. Mindestens eine Eingangstür muss zur Straße oder Gasse zeigen.
-- Die Darstellung passt die gesamte Baugruppe mit den Überständen in den Platz ein. Das gilt auch für das zusätzliche Strohdach und beide Entfernungen, für alle drei Füllhausstufen, bei Wohnhäusern auch für den Innenraum. Die Probereihen suchen bei belegter Fläche eine freie Stelle und protokollieren die Koordinaten unter `[hausprobe]`.
-- Die Füllhausauswahl nutzt weiterhin die Nennbreite. Bei seitlichen Türen wird die Dachtiefe nach der Drehung zur Fassadenbreite. Besonders das alte `f_g4_stroh` braucht im eigenen Bausatz eine schmale Straßenfront. Vor der Abnahme die Proportionen im Bild prüfen.
-- Modellübergabe für `HauslageTests` je Eingang mit benannter Schwelle und Außenanker oder zusammengehörigen Innen- und Außenankern. Bei Hofanlagen den Zugang zur Straße getrennt von inneren Türen kennzeichnen. Ein einzelner Punkt belegt keine Öffnungsrichtung.
-
-### PC-Abgleich der Hauszeilen (15.12.2026)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Dachkanten | Im Modell der geraden Füllhäuser sind bei der ursprünglichen Streckung beide Seiten bis zur Parzellengrenze belegt. Ein Zentimeter Abstand je Seite trennt die Traufen auch bei gerundeten Weltkoordinaten. | 15.12.2026 |
-| Fotoproben | Zeilenprobe 6 gegen die vorhandenen Gebäude und die vier Giebel untereinander prüfen. Der Wunschort ist der Ausgangspunkt für die Suche nach einer freien 24-m-Front an einer echten Straße. Ohne Platz entfällt die Probe mit Warnung. Separat die zusätzliche Belegung aller Kulissen mit `--fuelltest=1` prüfen. | 15.12.2026 |
-| Türseite | An der rechtwinkligen Ecke zählt der nähere Straßenrand ab Parzellenmitte. Bei gleichem Abstand entscheidet die feste Parzellenwahl. Für den Test zählen die gedrehten Schwellen und die Geometrie aller vier Giebelvarianten. | 15.12.2026 |
-| Strohgiebel | Das Füllhaus `f_g6_stroh` hat zwei sichtbare Türen gegenüber. Bei freier Rückseite in der Zeile bekommt der Platz ein Strohhaus mit nur einer Tür zur Straße. Die Wahl der Füllplätze im Kern bleibt gleich. | 15.12.2026 |
-
-### LITHI-Felswand: keine automatischen Detailstufen (PR folgt)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Dunkle Flecken bei Zoom 25 | Ursache war das von Godot beim Import automatisch vereinfachte Netz der Felswand (`natur_felswand.glb`), das auch den Schatten wirft. Im Import gilt jetzt `meshes/generate_lods=false`; die Felswand nutzt immer das volle Netz. Astra-Untersuchung und GPU-Gegenprobe am Grafik-PC. | 16.12.2026 |
-### Gelände an Höfen, Wegen und Kartenrändern (PR #650, phase5/gelaende-restpunkte)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Umland am Hang | Der Erdsockel nutzt die Drehung des Hofes. Figuren, Pflanzen und Grasteppich lesen die Höhen seines 1-m-Netzes, soweit es über dem Gelände liegt. Der Übergang von Erde zu Gras folgt derselben Kurve wie die Höhe. Die Feldberechnung startet nach dem Sockelbau. | 15.12.2026 |
-| Passanten | Beim Planen wird die Gehfläche unter dem Pfad in Abständen von höchstens 2 m abgetastet. Je Höhenmeter kommen für die Zeitberechnung bergauf 1,5 m, bergab 0,6 m hinzu, höchstens eine Verdopplung je Stück. Der örtliche Faktor gilt auch für den Schritttakt und das Ausweichen. Grundtempo, Eilgrenze, Vorspulen und Kern bleiben gleich. | 15.12.2026 |
-| Fundamente | Die Fußhöhe steigt in den letzten 80 cm vor einer Platte weich an, auch an gedrehten Ecken. Die Bruchsteinwand bleibt senkrecht. Die Abfrage nutzt 32-m-Zellen und gibt Brücken, Stegen und Furten Vorrang. | 15.12.2026 |
-| Büschel bei Boden Hoch | An gepflasterten Wegen außerhalb der Stadt liegt das Band auf der Wiesenseite bei 20–70 cm Abstand im Wegeraster. Auch Waldboden, Moos und Schlamm zählen als Nachbarn der Wiese. Gemalte Pflasterflächen bleiben ausgespart. | 15.12.2026 |
-| Kartenrand | Die äußere Höhenzeile läuft bis zum Ende der Kachel weiter. Vier Streifen schließen im jeweiligen Netzabstand an und laufen im Dunst auf Höhe null aus. Ihre Normalen steuern den Hangfels des vorhandenen Bodenshaders. Auf Höhe null genügt je Seite ein Viereck. | 15.12.2026 |
-
-### Erdweg-Flecken am Kunibertstor (PR #663, phase5/erdweg-flecken)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Stadtlehm | Bei Zoom 25 ergab das Raster der Kieskörner mit 12 mm Höhensprung in der isolierten Rechenprobe dunkle Karos. `stadtlehm` mittelt die Farbe unterhalb der sichtbaren Korngröße und blendet das Relief erst in Nahsicht ein. Wegbeläge, Splatmaps und Texturen bleiben gleich. | 16.12.2026 |
-| Sichtprüfung | Köln, `--blick=30,-144,25` neben der Rheingasse und N4-Blick `gang_kunibert`. Bildvergleich und GPU-Zeit auf dem Grafik-PC stehen aus. | 16.12.2026 |
-### Tonziegel (darstellung/ziegel-3d)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Hohlziegel R3 | Einzelne gewölbte Pfannen mit leichtem Versatz und wechselnden Ausschnitten der vorhandenen Textur. Überlappende Kappen auf dem First, offene Bögen mit sichtbarer Latte und Sparrenköpfen an der Traufe. Die Fernmodelle bleiben erhalten. | 16.12.2026 |
-| Hohlziegel R4 | Die Pfannen folgen der alten Texturteilung. Das Relief gibt 23 Spalten auf 1,25 m vor, das Hausblatt 46 Spalten je U-Einheit. Bei mittlerem Abstand übernimmt die alte Deckung die Dachfläche. Firstkappen und Gebälk bleiben sichtbar. Die Traufe nutzt bei den Hausblättern in dieser Stufe den vorhandenen Rand. In der Nähe haben alle Pfannen wieder einzelne offene Bögen an der Traufe. | 16.12.2026 |
-
-### Schiefer und Schindeln (darstellung/daecher-3d)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Dachprofil | Ziegeldächer bleiben unverändert. Schiefer und Schindeln erhalten auf langen, glatten Feldern echte, gekippte Reihen mit erhöhtem Trauffuß, Stirnflächen und gefalteten Abdeckungen. Auch die kleinen Schindeldächer an Wegkreuz, Grabkreuz und Fährglocke sind erfasst. Die Modellfarben, Stroh, Bleidach des Kölner Doms und Füllhaus-LOD bleiben erhalten. | 16.12.2026 |
-| Darstellung | Der gemeinsame Baustein `Dachreihen.cs` erzeugt die Nahfassung je Netz beim Laden. Der Fernindex verweist auf die ursprüngliche Fläche. Das Material betont die Überdeckung in der Nähe und blendet den Kontrast über die projizierte Reihenbreite aus. Die bisher betonten Schieferbänder der Wohnhäuser behalten einen helleren Saum und Kontaktschatten. | 16.12.2026 |
-### Höhe der Wohn- und Füllhäuser (phase5/wohnhaussystem-n9)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Geschosse | Höchstens Erdgeschoss, ein Obergeschoss und ein Dachgeschoss. Als Obergrenze für die Wandkrone gelten 6,40 m ab Gelände, abgeleitet aus den zweigeschossigen Zeilen von Mensch und Elb (3,40 + 3,00 m). First, Giebelspitzen und Schornsteine zählen nicht als Geschoss. | 16.12.2026 |
-| Zeilen und Füllhäuser | Stufe 3 verliert bei Mensch und Elb je 2,50 m, beim Zwerg 2,40 m. Neue Traufen 5,90 / 5,90 / 5,60 m. Beim Halbling bleiben es 6,00 m. Alle elf Füllhäuser einschließlich Schmalhaus und L-Ecken bleiben einstöckig mit Dach. | 16.12.2026 |
-| Einzelhäuser | Stadtpalais und Stadthof enden am Boden des Dachgeschosses. Traufe S4 / S5 in Metern bei Mensch 5,70 / 5,30, Zwerg 5,30 / 5,30, Elb 5,55 / 5,30 und Halbling 4,70 / 4,70. Die separate Bibliotheksansicht behält ihre bisherige Bodenhöhe. Altes Steinhaus 6,40 m, Ratsherrenhaus 6,25 m. | 16.12.2026 |
-
-### Steinboden und Bruchstein im Nahbereich (Branch darstellung/displacement-innen)
-
-| Frage | Entscheidung | Datum |
-|---|---|---|
-| Wo wirkt die Verschiebung? | Nur mit Ultra ohne Pixel-Look im aktiven Modellraum eines Betriebs. Die Schmiede aus PO-1 hatte eine eigene Testhülle. Im Spiel liegen dort Lehm oder Backstein. Die Arrestzelle der Wache bietet beide echten Motive. | 18.12.2026 |
-| Woher kommt die Höhe? | Ältere Raumhüllen haben nur Farbcodes. Steinplatten erhalten die Schicht `quader`, Bruchsteinwände `bruchstein`. Die Alpha-Höhe verschiebt das Netz entlang der Normalen. Am Plattenrand bleibt das Netz fest, nach unten ist bei 4 mm Schluss, da der Mörtel 6 mm tiefer liegt. | 18.12.2026 |
-| Kosten und Übergang | Sichtbereich und Entfernung begrenzen das Raster auf höchstens 24.000 Rasterdreiecke pro Raum. Zielabstand 24 oder 40 mm. Von 2,2 bis 4 m geht die Verschiebung in POM über. Außen bleibt der bisherige Shaderpfad. Bildvergleich auf der NAS, die Grenze von +10 % GPU gegenüber POM Ultra ist anschließend am PC zu prüfen. | 18.12.2026 |
-### Imposter für Fernbäume (Branch darstellung/imposter-schalter)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Grafik → Erweitert | Eigener Schalter für die vier Fichtenvarianten, standardmäßig aus. IM-2 zeigte weniger Zeichenaufrufe, aber keine kürzere GPU-Zeit. Ohne lokale Erweiterung oder vollständige Fichtenbilder bleibt der Schalter mit Hinweis gesperrt. | 17.12.2026 |
-| Lizenz | Ultimate Imposters 1.5.2 erlaubt kommerzielle und nichtkommerzielle Projektnutzung und untersagt die Weitergabe des Plugins. Für eingebettete Laufzeitteile fehlt eine ausdrückliche Ausnahme. Add-on und davon abhängige Backdaten bleiben privat und aus den Spielpaketen ausgeschlossen. Vor einer Auslieferung mit Laufzeitteilen die Freigabe des Anbieters einholen. | 17.12.2026 |
-
 ### Kleidungssystem
 
 | Thema | Entscheidung | Datum |
@@ -590,6 +407,18 @@ Für die aktuelle Einzelreihe und die Übergabe am Ziehbrunnen gelten die neuere
 | Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
 | Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
 
+### Frisuren-Umbau
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Einzelkopf | `--frisurentest=1` verwendet die Vorschau des Editors in der Haartestszene. Fremde Formen verwenden den Skalp des Zielkopfs. Fehlende UV-Flächen an Elbenohren werden am nächstgelegenen Rand gebunden. Die Bartfreigabe kommt aus `Bartkatalog`. Ohne eigene Simulation erscheinen Werkstattsträhnen bzw. die beiden Zopfnetze in Ruhe. | 21.12.2026 |
+| FR-5 Scheitel | Das Porträt legt den Ansatz auf das Hautmaterial. Die Spielmodelle mit abweichenden UV tragen dieselbe flache Fasertextur auf dem vorhandenen Skalpnetz am Kopfknochen. Mittel- und Fernstufe übernehmen dieselbe Kopfpose und Haarfarbe. Die Gugel verdeckt das Haar weiterhin. | 21.12.2026 |
+| FR-5 Formen | Sculta formt Oberkopf und Scheitel bei den Elben und variiert Kontur, Pony, Wirbel, Knoten und Längen der Halblinge. Der Topfschnitt kommt nur noch von den Menschen. ZM07 bleibt kurz geschoren, ZM08 trägt einen niedrigen, breiten Kamm und ZM09 fällt als lockerer Page in den Nacken. Nur der Page bewegt die Spitzen. Blender bindet die Formen an die unveränderten Kopfnetze. | 21.12.2026 |
+| Form | Die 79 Frisuren für Menschen, Elben, Halblinge und Zwerge teilen sich je Gruppe vier Kopfnetze. Offene Längen folgen Nacken und Schultern. Knoten und Flechtkränze bleiben fest. Orks und Oger bleiben kahl. | 20.12.2026 |
+| Bewegung | Sieben Kapseln je Kopf beschreiben Schädel, Hinterkopf, Hals, Nacken, Schulter, Rücken und Brust. Nach der UV-Anpassung muss die Ruheform mindestens 1 mm Abstand halten. Jeder freie Kopfzopf hat ein Gelenk am Ansatz. Der Kleiderkatalog ergänzt die Kollision am Kragen. | 20.12.2026 |
+| Kopfbedeckung | Unter der Gugel bleibt das Haar nach Kopfplan B2 vollständig verdeckt. Für Hüte und Leinenhauben entstehen die Randhaare und heraushängenden Enden aus der jeweiligen Kartenform. | 20.12.2026 |
+| Entfernung | Nah am Skelett bleiben alle Karten. Mittel und fern verwenden ausgedünnte Karten mit denselben Kopfposen wie die gebackene Bewegung. Die Spitzen laufen gestaffelt aus. Nachschwingen der Karten und Wind bleiben aus. | 20.12.2026 |
+| Bart | Auf Stufe 20 tragen die drei Netzbärte des Zwergenmanns über dem Kern zwei Lagen abwärts gerichteter Strähnen. Die Bartwahl, die Sperre für Haut-Decals und die abgenommenen Kopfnetze bleiben erhalten. | 20.12.2026 |
 ### Kopfbedeckungen der Menschen (KP-1)
 
 | Thema | Entscheidung | Datum |
@@ -631,6 +460,54 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Platz am Tor | Wer „am Tor“ wartet, steht ganz vor der Torburg (5,5–9,5 m vor der Mauer, 3–5 m neben der Straße) und geht erst gerade hinaus, dann seitlich. | 19.12.2026 |
 | Zoomstufe 50 | Die Schätzung zwischen zwei vollen Bildern gilt nicht nahe an Wänden, Knicken und dem Wegende; dort rechnet die Figur jedes Bild voll. | 19.12.2026 |
 
+### Schmied, Gießerei Stufe 1 (21.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Modell | Spielstandard ist `schmied_s1_flach.glb` (flacher Torbogen, vom Nutzer abgenommen); `schmied_s1.glb` (Korbbogen) und `schmied_s1_gerade.glb` bleiben als Dateien, werden nicht geladen. Eine Szene für Stadt und Räume. Gleiche Grundstücksgröße und Anker für Tor und Karren. Nur Stufe 1 wechselt, `--schmiedalt=1` zeigt den Vorgänger. |
+| Bau | Verzahnte Eckquader mit 12 mm Vorsprung und bündige Fenstergewände (9 cm). Die Kämpfer tragen zwei gerundete Schultern mit je 24 Abschnitten. Darüber folgt der Entlastungsbogen mit 13 einzelnen Keilsteinen und 65 Abschnitten. Die Fugen sind 9 mm breit. Quader, Gewände und Sockel übernehmen den warmen mittleren Farbton der Fassade mit 46 % der linearen Helligkeit. Das Fachwerk kragt ringsum 20 cm vor und ruht auf Balkenköpfen und Knaggen. Der Kragbalken sitzt über dem rechten Pfosten der Luke. Lastseil und Rückleine aus Hanf (30 mm) hängen im Lot. An der Straßenecke hängt das Schild an zwei Ringen. Das Tor bleibt frei. Gedämpftes Ziegeldach, Ladeluke zur Straße mit Kragbalken, Rolle und Seil. Werkraum und Lager ohne feste Möbel. Die beiden Arbeitsplätze richten sich auf die Ecken der steinernen Essplatte. Die Werkstücke liegen mit der Unterseite auf 82,9 cm über dem Fußbodenniveau. Treppe an der Westwand. |
+| Steinrelief | `schmied_s1_relief.png` bündelt Höhe (Rot) und AO (Grün) der Sandsteinschicht. Außen und innen teilen ein StandardMaterial3D mit AO und bis zu 16 mm Parallax-Displacement wie beim Kölner Dom. 4–8 Schichten in Hoch und 8–16 in Ultra, im Pixel-Look bleibt die Höhenverschiebung aus. |
+| Besitzer | Das Kontowappen nutzt Teilung, Figur und Tinkturen aus `WappenFormen` und `WappenBild`. Beide Seiten des Schilds verwenden dieselbe Textur je Wappen, Läden und Fahne die Hausfarbe. |
+| Wind | Der schmiedeeiserne Ausleger bleibt fest. Nur der Knoten `Wappen` pendelt um die Achse durch beide Ringe. `NasenschilderBewegen` nutzt den dargestellten Wetterwind, die Bildzeit und die Hausposition. Die Winkelregel steht in `Schildpendel.cs` (ohne Godot, `SchildpendelTests.cs`): bis Wind 0,2 ruhig, bei 0,5 (windig, Regen) ±4°, bei 1,0 (Sturm) ±8°, dazwischen linear. Keine Änderung der Simulation. |
+| Licht und Feuer | `Anker_Schornstein` über dem Zug, `Glut` auf dem flachen Bett, `Fenster` für die Nachtgruppe. Die Stoffe mit Präfix `Schmied_` sind je nach Bauteil Dach, Wand oder Holz zugeordnet. |
+| Fernstufe | Bei 25 m Nahdetails, bei 50 m Fernfassung. Ein gemeinsamer Satz mit 19 eingebetteten Texturen und einer separaten Reliefkarte à 256 × 256. Beide Stufen nutzen dasselbe Modell und dieselben Materialien. Vulkan-Einzelmessung ohne Schatten auf einer RTX 4080 mit 21.816 bzw. 11.324 Dreiecken, 69 bzw. 48 Zeichenaufrufen. Das kombinierte Modell belegt zusätzlich 6,07 MiB, davon 5 MiB für Texturen. Der Vorgänger außen belegt 0,35 MiB zusätzlich. |
+### Morgen- und Abenddunst (S5, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 7 | Runde 2 verwendet den Uferabstand und die Geländehöhe gegenüber dem 20-m-Ring. Auf ebenem Boden klingt der Zusatzdunst bis 9 m vom Ufer ab, in feuchten Senken bis 20 m. Kuppen bleiben frei. Die Schwaden ziehen mit dem Wind. Gedrehte Rauschfelder und höchstens 30 % Deckkraft je Schicht vor Gewichtung (zuerst 22 %; Nutzer S5-2: kräftiger) lassen das Wasser durchscheinen. Der Wetternebel bleibt unverändert. | 21.12.2026 |
+### Eimerkette: Abstand beim Anmarsch (G-4, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Abstand | Helfer auf dem Anmarsch und auf dem Rückweg halten mindestens 0,65 m Mittenabstand (`Kettenabstand.cs`, `KettenabstandTests`): Sie rücken quer zur Gehrichtung weich auseinander, ein Gehender weicht einem Stehenden (am Platz, Träger) ganz aus. Träger weichen wie Gehende aus. Der gezeigte Versatz folgt mit höchstens 1,5 m/s (kein Sprung) und läuft beim Ankommen weich aus; die Seite eines Paares bleibt beim Kreuzen. Vor einem Hindernis wird der Versatz gekürzt statt ausgesetzt (kein Zittern). Bildprüfung 21.12.2026: `Austausch/n4/eimerkette_fix/`. | 21.12.2026 |
+### Standfuß beim Ausweichen (G-4, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Drehung | Beim Ausweichen dreht sich eine Passantin höchstens etwa 15° (`Passantenspur.AusweichwinkelMax`) und höchstens 115° je Sekunde (`DrehRate`); Wegkurven bleiben. Zuerst 10° (G-4, 20.12.2026); die Prüfung vom 21.12.2026 zeigte damit bis 38° Schräglauf und 12 cm Seitengleiten, daher 15°. | 21.12.2026 |
+| Stufenwechsel | Wechsel Skelett/gebacken um Zoom 43 und Fingerstufe setzen die Pose neu (`Neu`), aber mit `NurStufe`: Schritttakt misst weiter, Ausweichdrehung bleibt geglättet (kein Takt- oder Drehsprung). `PassantenDrehungTests`. Prüfung: `Austausch/n4/figuren_lod/FUSS_FIX.md`. | 21.12.2026 |
+| Seitlich ausweichen | FF-1 (Nutzer 21.12.2026, B): Der seitliche Versatz (Schicht 4 und vor Karren) wächst höchstens so schnell, wie die Figur unter ihrem schon gedrehten Winkel schräg gehen kann – erst drehen, dann zur Seite (`Passantenspur.SeitSchritt`: Gehtempo × tan(Drehwinkel + 5°), höchstens 15°, mindestens 0,12 m/s Trippeln, vor einem nahenden Karren mindestens 0,9 m/s). Vorher rückte sie bis 8 cm je Bild seitlich, und der Standfuß glitt bis 14,5 cm. `PassantenSeitschrittTests`. | 21.12.2026 |
+### Glühwürmchen und Fensterstaub (S4, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 6 | Stadtansicht.S4 setzt MultiMeshes in feste Uferzellen außerhalb der Mauern und an die Innenscheiben der Neubauten. Station 6 animiert die Punkte im Shader. Hoch zeigt 64 Punkte je Uferzelle, Ultra 128. | 21.12.2026 |
+### Räume hinter den Scheiben (S3, A6)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Station 5 | Stadtansicht.S3 bindet die Projektion der Station 5 an Wohnfenster. UV2 trägt die stabile Raumwahl und in Häuserzeilen den Stil. Auf Hoch sind die Wände vereinfacht, Ultra liest den Materialatlas für Holz und Mauerwerk. | 21.12.2026 |
+| S3 am Kölner Dom | Auf Hoch und Ultra zeigen die Außenfenster hinter farbigem Bleiglas ein angedeutetes Kirchenschiff. Der Schalter `--s3=aus` gilt auch hier. | 21.12.2026 |
+### Überfallbild (W-3 Paket 9, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bild | Nutzer 21.12.2026: „Überfallbild als leere Einfahrt aus dem Umland, kein Kampf, Ladung stadtauswärts bis hinter das Tor sichtbar“. Keine Kampfszene, kein neues Modell. | 21.12.2026 |
+| Stadtauswärts | Der Kern würfelt den Überfall Markt → Umland bei der Abfahrt am Markt und leert die Ladung sofort. Meldet das Vorfallbuch gerade einen gelungenen Überfall auf diesen Karren, hält das Bild die zuletzt gezeigte Ladung samt Plane und Geleit bis zur Überfallstelle draußen im Umland (`Raubbild.cs` ohne Godot, `Stadtansicht.Karren.cs`, `RaubbildTests`). Nutzer 21.12.2026: „Überfälle werden nicht direkt an den Tormauern gemacht … sondern eher weiter draußen im Umland.“ Die Stelle liegt bei zwei Dritteln des Außenwegs (Tor = erster Wegmeter außerhalb der Mauer) und mindestens 25 m Luftlinie von jeder Mauer (`Raubbild.MauerAbstand`: Langbogen rund 229 m im Kartenmaßstab Köln etwa 1 : 9,65, außer Sicht- und Schussweite der Torwache; Recherche `Austausch/n4/begleitschutz/ueberfallort/RECHERCHE.md`), spätestens 5 m vor dem Hof. Wald und Biegungen sind noch nicht bevorzugt (offen). Ohne Mauer auf dem Weg gilt der Kern. | 21.12.2026 |
+| Stadteinwärts | Der Wurf fällt am Hof im Umland: Der Karren fährt leer ein, wie bisher. | 21.12.2026 |
+| Grenzen | Keine Ware wird erfunden: Gehalten wird nur, was schon zu sehen war. Sonderfahrten zwischen Betrieben, neu gesetzte Bilder (Spielstand geladen, aus der Sonderfahrt zurück), Fahrtwechsel, neue Ladung und Karten ohne Mauer: Es gilt der Kern. Meldung, Brief und Inventar kommen weiter sofort. Kern unverändert. | 21.12.2026 |
+| Kern draußen | Ab Datenversion 110 würfelt der Kern selbst an der Überfallstelle (UE-1 = A); das Bild zeigt dann den Kern und hält nichts mehr fest. `Raubbild` gilt nur für ältere Spielstände (Wurf bei der Abfahrt). Klicktest Köln und Greybox, hin und zurück, mit Speichern und Laden: Meldung, Wachbrief und Verlust in der Minute der Stelle (`Austausch/n4/begleitschutz/ue1/`). | 21.12.2026 |
 ### Ruckeln bei der Platzwahl (FPS am Start, PR #…)
 
 | Thema | Entscheidung | Datum |

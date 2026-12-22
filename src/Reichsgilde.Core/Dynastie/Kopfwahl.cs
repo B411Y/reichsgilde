@@ -60,7 +60,7 @@ public static class Kopfkatalog
     /// Vorschau sie erst mit dem Reiter Bart (H4) bekommen; <see cref="Verboten"/> nimmt sie schon an. Die Bartform ist kein Gen, sondern
     /// <see cref="Bartkatalog"/>.
     /// </summary>
-    public static IReadOnlyList<string> Haargene { get; } = new[] { Bartkatalog.HaarHelligkeit, Bartkatalog.HaarRot, "bartwuchs", "bartwuchs_frau" };
+    public static IReadOnlyList<string> Haargene { get; } = new[] { Bartkatalog.HaarHelligkeit, Bartkatalog.HaarRot, "bartwuchs", "bartwuchs_frau", "frisur" };
 
     /// <summary>Alle Gene, die <c>NeuePartie.Gene</c> setzen darf: <see cref="Editorgene"/> und <see cref="Haargene"/>, in der Reihenfolge der Vorlage.</summary>
     public static IReadOnlyList<GenVorlage> Einstellbar(Erbgutvorlage vorlage) =>

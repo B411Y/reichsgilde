@@ -29,10 +29,13 @@
     <Compile Include="..\..\game\scripts\HaarStreifen.cs" Link="Charaktereditor\HaarStreifen.cs" />
     <Compile Include="..\..\game\scripts\KopfAusschnitt.cs" Link="Charaktereditor\KopfAusschnitt.cs" />
     <Compile Include="..\..\game\scripts\KopfIdle.cs" Link="Charaktereditor\KopfIdle.cs" />
+    <!-- Winkelregel des schwingenden Nasenschilds (Schmied Stufe 1) – SchildpendelTests.cs -->
+    <Compile Include="..\..\game\scripts\Schildpendel.cs" Link="Charaktereditor\Schildpendel.cs" />
     <Compile Include="..\..\game\scripts\BartAnsatz.cs" Link="Charaktereditor\BartAnsatz.cs" />
     <!-- Der Figuren-Baukasten: Rezept und Trachtkatalog aller Figuren aus den Personendaten (ohne Godot) – FigurenBaukastenTests.cs -->
     <Compile Include="..\..\game\scripts\FigurenBaukasten.cs" Link="Arbeitertracht\FigurenBaukasten.cs" />
     <Compile Include="..\..\game\scripts\Begleitschutzbild.cs" Link="Arbeitertracht\Begleitschutzbild.cs" />
+    <Compile Include="..\..\game\scripts\Raubbild.cs" Link="Arbeitertracht\Raubbild.cs" />
     <!-- Detailstufen der Figuren mit Fingerknochen (Nah/Mittel/Fern, Hysterese, Überblendung, ohne Godot) – FigurenLodTests.cs -->
     <Compile Include="..\..\game\scripts\GugelFeder.cs" Link="Arbeitertracht\GugelFeder.cs" />
     <Compile Include="..\..\game\scripts\FigurenLod.cs" Link="Arbeitertracht\FigurenLod.cs" />
@@ -64,6 +67,7 @@
     <Compile Include="..\..\game\scripts\Marktrunde.cs" Link="Gehtempo\Marktrunde.cs" />
     <!-- Die Spuren der Passanten (Rechtsverkehr, Schwanken, weiche Übergänge) – PassantenspurTests.cs -->
     <Compile Include="..\..\game\scripts\Passantenspur.cs" Link="Gehtempo\Passantenspur.cs" />
+    <Compile Include="..\..\game\scripts\Kettenabstand.cs" Link="Gehtempo\Kettenabstand.cs" />
     <!-- Schleppkurve der Karren (Traktrix, Drehschemel) – GespannlaufTests.cs -->
     <Compile Include="..\..\game\scripts\Gespannlauf.cs" Link="Gehtempo\Gespannlauf.cs" />
     <!-- Ausweichen der Passanten (Schicht 4) und ihr Einstieg auf das nächste Wegstück – PassantenausweichenTests.cs, PassantenwegeTests.cs -->
@@ -125,5 +129,10 @@
     <Compile Include="..\..\game\scripts\Blitztermin.cs" Link="Feuer\Blitztermin.cs" />
     <Compile Include="..\..\game\scripts\Griffgeometrie.cs" Link="Feuer\Griffgeometrie.cs" />
     <Compile Include="..\..\game\scripts\Brandfolge.cs" Link="Feuer\Brandfolge.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\game\scripts\Dunstzeit.cs" Link="Darstellung\Dunstzeit.cs" />
+    <Compile Include="..\..\game\scripts\Schwarmzeit.cs" Link="Darstellung\Schwarmzeit.cs" />
+    <Compile Include="..\..\game\scripts\Stubenwahl.cs" Link="Darstellung\Stubenwahl.cs" />
   </ItemGroup>
 </Project>

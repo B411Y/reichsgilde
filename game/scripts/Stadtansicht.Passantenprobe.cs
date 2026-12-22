@@ -110,7 +110,7 @@ public partial class Stadtansicht
     private static Color ProbeBartton(Color haar, Volk volk, int nummer)
     {
         var rot = ProbeErbgut(volk, nummer).SichtbarerWert("haar_rot") / 255f;
-        if (haar == ProbeGrau || haar == GrauesHaar) return new Color(haar.R * 0.92f, haar.G * 0.92f, haar.B * 0.92f);
+        if (haar == GrauesHaar) return new Color(haar.R * 0.92f, haar.G * 0.92f, haar.B * 0.92f);
         return new Color(Math.Min(1f, haar.R * (0.88f + 0.30f * rot)), haar.G * (0.76f - 0.10f * rot), haar.B * (0.68f - 0.14f * rot));
     }
 
@@ -127,16 +127,52 @@ public partial class Stadtansicht
         return farben.Select((c, i) => new Color(c.R, c.G, c.B, Math.Clamp((oben - ecken[i].Y) / 0.25f, 0f, 1f))).ToArray();
     }
 
-    private static readonly Dictionary<Mesh, ArrayMesh> _probeBartNetze = new();
-    /// <summary>Das Bartnetz mit dem Abstand im Alpha (einmal je Netz der Datei).</summary>
-    private static Mesh ProbeBartNetz(Mesh netz)
+    private static readonly Dictionary<Mesh, ArrayMesh> _probeKopfNetze = new();
+    /// <summary>Eingepasster Hut oder Bart mit Abstand im Alpha, einmal je Netz der Datei.</summary>
+    private static Mesh ProbeKopfNetz(Mesh netz, int art, string name)
     {
-        if (_probeBartNetze.TryGetValue(netz, out var fertig)) return fertig;
+        if (_probeKopfNetze.TryGetValue(netz, out var fertig)) return fertig;
         var arrays = netz.SurfaceGetArrays(0);
-        arrays[(int)Mesh.ArrayType.Color] = ProbeBartAbstand(arrays);
+        KopfteilEinpassen(arrays, art, name);
+        if (name.StartsWith("Zub_bart")) arrays[(int)Mesh.ArrayType.Color] = ProbeBartAbstand(arrays);
         var neu = new ArrayMesh();
         neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-        return _probeBartNetze[netz] = neu;
+        return _probeKopfNetze[netz] = neu;
+    }
+
+    private static void KopfteilEinpassen(Godot.Collections.Array arrays, int art, string name)
+    {
+        if (art == 5 && name == "Zub_bartkurz") KinnbartEinpassen(arrays);
+        if (name is not ("Zub_stroh" or "Zub_eisenhut" or "Zub_barett")) return;
+        // Die eingebaute Haube und der Haaransatz reichten vorn durch die Hutkrone.
+        // Der äußere Rand der Krempe bleibt an seinem Ort.
+        var ecken = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        float mitte = (ecken.Min(p => p.Z) + ecken.Max(p => p.Z)) * .5f;
+        bool frau = art is 1 or 5 or 7 or 9;
+        float vorn = name == "Zub_stroh" ? (frau ? 1.19f : 1.39f)
+            : name == "Zub_eisenhut" ? 1.35f : 1.24f;
+        for (int i = 0; i < ecken.Length; i++)
+        {
+            var p = ecken[i];
+            var r = new Vector2(p.X, p.Z - mitte);
+            if (r.LengthSquared() > .145f * .145f) continue;
+            ecken[i] = new Vector3(p.X * 1.07f, p.Y, mitte + r.Y * (r.Y < 0 ? 1.06f : vorn));
+        }
+        arrays[(int)Mesh.ArrayType.Vertex] = ecken;
+    }
+
+    // Der alte Kurzbart der Zwergin ragte 5 cm vor das Kinn und verdeckte die Lippen.
+    // Im Ruheraum unter die Unterlippe setzen und zur Kinnspitze hin nach unten führen.
+    private static void KinnbartEinpassen(Godot.Collections.Array arrays)
+    {
+        var ecken = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        for (int i = 0; i < ecken.Length; i++)
+        {
+            var p = ecken[i];
+            ecken[i] = new Vector3(p.X * .64f, 1.305f + (p.Y - 1.345f) * .74f,
+                .124f + (p.Z - .14f) * .33f);
+        }
+        arrays[(int)Mesh.ArrayType.Vertex] = ecken;
     }
 
     private readonly Dictionary<(ShaderMaterial, Color), ShaderMaterial> _probeBartTonStoffe = new();
@@ -222,7 +258,7 @@ public partial class Stadtansicht
     private bool _probeFern, _probeVatVersucht;
 
     /// <summary>Wie eine Probefigur in der VAT-Stufe aussieht (Datei, Netz-Variante, Palettenplätze der fünf Farben).</summary>
-    private sealed record ProbeTracht(int Art, int Variante, int Gewand, int Beinkleid, int Haut, int Haar, int Kopf, int Fuss, string[] Zubehoer, bool Stadtbarett, bool Bart, int BartFarbe = 0);
+    private sealed record ProbeTracht(int Art, int Variante, int Gewand, int Beinkleid, int Haut, int Haar, int Kopf, int Fuss, string[] Zubehoer, bool Stadtbarett, bool Bart, int BartFarbe, string Frisur, Color HaarTon, HaarRuhe.Schnitt Schnitt);
 
     /// <summary>Figurstoffe mit Bart (Zone 6 in Haarfarbe), je Stoff ohne Bart einmal angelegt.</summary>
     private readonly Dictionary<ShaderMaterial, ShaderMaterial> _probeBartStoffe = new();
@@ -257,13 +293,6 @@ public partial class Stadtansicht
         new(0.50f, 0.47f, 0.38f), new(0.46f, 0.43f, 0.35f), new(0.55f, 0.52f, 0.43f),
         new(0.62f, 0.48f, 0.28f), new(0.40f, 0.50f, 0.60f), new(0.60f, 0.40f, 0.36f), new(0.38f, 0.46f, 0.32f), new(0.30f, 0.22f, 0.17f),
     };
-    /// <summary>Natürliche Haarfarben (sRGB): dunkelbraun, braun, schwarz, hellbraun, dunkelblond, rotblond; Alte grau (Klicktest 08.11.: Haar wirkte weiß).</summary>
-    private static readonly Color[] ProbeHaarfarben =
-    {
-        new(0.20f, 0.13f, 0.08f), new(0.30f, 0.20f, 0.12f), new(0.09f, 0.08f, 0.07f), new(0.40f, 0.28f, 0.16f), new(0.52f, 0.40f, 0.22f), new(0.48f, 0.26f, 0.13f),
-    };
-    private static readonly Color ProbeGrau = new(0.50f, 0.48f, 0.46f);
-
     /// <summary>Hautfarben je Volk (sRGB), bei Menschen etwas gestreut; kräftiger als die Hautfarbe der Blender-Figuren, die im Spiel fast weiß wirkte.</summary>
     private static Color ProbeHaut(Volk volk, int nummer) => volk switch
     {
@@ -284,7 +313,7 @@ public partial class Stadtansicht
     /// Frauen-Datei; Völker sind vorerst nur gleichmäßig skaliert.
     /// </summary>
     /// <param name="innen">Figur eines Innenraums (Baukasten): bleibt immer beim Skelett, kommt nicht in die gebackene Stufe (VAT) und backt nichts nach.</param>
-    private Figur? ProbefigurEinsetzen(Node3D eltern, FigurAussehen aussehen, int nummer, string? rolle = null, bool innen = false, bool geleit = false)
+    private Figur? ProbefigurEinsetzen(Node3D eltern, FigurAussehen aussehen, int nummer, string? rolle = null, bool innen = false, bool aussenFest = false, bool geleit = false)
     {
         // Zum Ansehen: --passantenvolk=<Zwerg|Elb|Halbling|Mensch|Ork|Oger> macht alle Passanten zu diesem Volk, --passantenfrau=1 alle zu Frauen
         if (!geleit && ProbeVolkErzwingen is { } erzwungen) aussehen = aussehen with { Volk = erzwungen };
@@ -304,10 +333,13 @@ public partial class Stadtansicht
             variante = Array.IndexOf(daten.Varianten, "offen");
         var fuss = unfrei ? 2 : ProbeFussFuer(rolle, nummer); // Orks und Oger barfuß
         var zubehoer = ProbeZubehoerFuer(aussehen, daten.Varianten[variante]);
-        if (ProbeBartnetzFuer(aussehen, nummer) is { } bartnetz) zubehoer = zubehoer.Append(bartnetz).ToArray();
-        // Elben: langes Haar fällt über den Rücken, wo nichts die Haare verdeckt (Kappe der Männer, offene Haare der Elbinnen)
-        if (aussehen.Volk == Volk.Elb && daten.Varianten[variante] is "cotte" or "rock" or "bettler" && !aussehen.Frau || aussehen.Volk == Volk.Elb && daten.Varianten[variante] == "offen")
-            zubehoer = zubehoer.Append("langhaar").ToArray();
+        var bartnetz = ProbeBartnetzFuer(aussehen, nummer);
+        if (bartnetz != null) zubehoer = zubehoer.Append(bartnetz).ToArray();
+        bool frei = FigurenBaukasten.KopfFrei(aussehen.Kopf, daten.Varianten[variante]);
+        var schnitt = frei ? HaarRuhe.Schnitt.Frei :
+            daten.Varianten[variante] is "gugel" or "kutte" ? HaarRuhe.Schnitt.Gugel : HaarRuhe.Schnitt.Haube;
+        var frisur = schnitt == HaarRuhe.Schnitt.Gugel ? "" : KopfVorschau.FormFuer(HaarSitze[art].Gruppe, ProbeErbgut(aussehen.Volk, nummer).SichtbarerWert("frisur"));
+        if (frei && innen && !aussenFest && !HaarBartKopf.TressfxDa) frisur = "";
         // Bart bzw. Stoppeln (Vorlage 09.11.): zwei von drei Männern, nicht bei Mönchen – Zone 6 der Gesichtshaut in Haarfarbe statt Haut
         var bart = art == 0 && daten.Varianten[variante] != "kutte" && Streuung(nummer, 251) % 3 != 0
             || art == 4 // Zwerge: immer Bartzone auf den Wangen (unter dem Bartnetz)
@@ -326,8 +358,6 @@ public partial class Stadtansicht
                 : aussehen.Frau && daten.Varianten[variante] is "haube" or "bettler" ? ProbeHauben[Streuung(nummer, 227) % ProbeHauben.Length]
                 : aussehen.Frau || aussehen.Schuerze ? ProbeLeinen[Streuung(nummer, 227) % ProbeLeinen.Length] : ProbeGewandfarben[Streuung(nummer, 229) % ProbeGewandfarben.Length],
             Haut = ProbeHaut(aussehen.Volk, nummer),
-            // Haar: wie es die Figur mitbringt (Baukasten: aus dem Aussehen der Person, sonst aus den Farb-Genen); Alte grau, Orks und Oger schwarz
-            Haar = aussehen.Haar == GrauesHaar ? ProbeGrau : unfrei ? ProbeHaarfarben[2] : aussehen.Haar,
         };
         var (_, huefte, _, groesse) = FigurMasse(aussehen.Volk);
         // Der Frauenkörper ist schon kleiner gebaut: dieselben Völkerfaktoren, aber kein zweites Verkleinern
@@ -365,10 +395,13 @@ public partial class Stadtansicht
             var name = teil.Name.ToString();
             if (name != $"Nah_{daten.Varianten[variante]}" && name != $"Fuss_{ProbeFussformen[fuss]}" && name != "Last" && name != "Werkzeug"
                 && !(name.StartsWith("Zub_") && zubehoer.Contains(name[4..])) && !(innen && (geleit ? name == "Hellebarde" && aussehen.Last == Last.Hellebarde : ProbeNurSkelett(name)))) { teil.QueueFree(); continue; }
+            if (frei && frisur.Length > 0 && name.StartsWith("Nah_") && teil.Mesh is ArrayMesh kleid)
+                teil.Mesh = FreierKopf(kleid);
             teil.MaterialOverride = stoff;
-            if (name.StartsWith("Zub_bart") && teil.Mesh is ArrayMesh bartMesh)
+            if (name is "Zub_stroh" or "Zub_eisenhut" or "Zub_barett" || name.StartsWith("Zub_bart"))
+                teil.Mesh = ProbeKopfNetz(teil.Mesh, art, name);
+            if (name.StartsWith("Zub_bart"))
             {
-                teil.Mesh = ProbeBartNetz(bartMesh);
                 if (!_probeBartTonStoffe.TryGetValue((stoff, bartton), out var bartStoff))
                 {
                     bartStoff = (ShaderMaterial)stoff.Duplicate();
@@ -381,23 +414,25 @@ public partial class Stadtansicht
             if (name is "Last" or "Werkzeug" || ProbeNurSkelett(name)) { teil.Visible = false; figur.Werkzeuge[name] = teil; }
             figur.Teile.Add(teil);
         }
+        var sk = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().First();
+        FrisurAnlegen(figur, sk, frisur, aussehen.Haar, innen && !aussenFest, nah: false, schnitt, haut: aussehen.Haut);
         if (art == 0 && daten.Varianten[variante] is "gugel" or "kutte")
-            figur.Zipfel = new GugelKette(modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single());
+            figur.Zipfel = new GugelKette(sk);
         FingerStufeAnlegen(figur, modell, innen);
         StoffAnlegen(figur, modell, innen); // Rock mit Kettenknochen: Federwahl (Stadtansicht.Stoff.cs)
         if (!innen)
         {
-            if (art < Koerperarten.Length && Koerperarten[art] is { } koerper)
-                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper);
+            if (FigurenBaukasten.StadtKopfPasst(art, aussehen.Kopf, daten.Varianten[variante])
+                && !aussehen.Schuerze && aussehen.Last == Last.Keine && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
+                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, schnitt);
             if (art is 2 or 3 && !figur.ProbeRuecklast)
             {
-                var sk = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
-                figur.Gehclip = _gangbau.Einrichten(sk, spieler, art, figur.Gang);
+                figur.Gehclip = _gangbau.Einrichten(sk, spieler, art, figur.Gang); // dasselbe Skelett wie oben
             }
             _probeTrachten[figur] = new ProbeTracht(art, variante, ProbeFarbe(aussehen.Gewand), ProbeFarbe(aussehen.Beinkleid), ProbeFarbe(aussehen.Haut),
                 ProbeFarbe(aussehen.Haar), ProbeFarbe(aussehen.Kopffarbe), fuss, zubehoer,
                 art == 0 && aussehen.Kopf == Kopfbedeckung.Barett && daten.Varianten[variante] is not ("gugel" or "kutte"),
-                bart, bart ? ProbeFarbe(bartton) : 0);
+                bart, bart ? ProbeFarbe(bartton) : 0, frisur, aussehen.Haar, schnitt);
             ProbeArtAnfordern(art);
             if (_probeVat && ProbeArtGebacken(art)) modell.Visible = false;
         }
@@ -419,11 +454,11 @@ public partial class Stadtansicht
     };
 
     /// <summary>Männer: Gugel bei Kapuze; mit Hut (Stroh, Barett, Eisen) Cotte oder langer Rock, sonst nach der Nummer Cotte, Gugel oder langer
-    /// Rock. Frauen: Gebende bei Schleier, Haube bei Haube und unter dem Strohhut, sonst nach der Nummer. Bettler, Mönch und Ratsherr wählt die
+    /// Rock. Frauen: Gebende bei Schleier, sonst Haubennetz (bei freiem Kopf ohne Haube). Bettler, Mönch und Ratsherr wählt die
     /// Rolle (<see cref="ProbefigurEinsetzen"/>).</summary>
     private static int ProbeVarianteFuer(FigurAussehen a, int nummer)
     {
-        if (a.Frau) return a.Kopf == Kopfbedeckung.Schleier ? 1 : a.Kopf is Kopfbedeckung.Haube or Kopfbedeckung.Strohhut ? 0 : (int)(Streuung(nummer, 977) % 2);
+        if (a.Frau) return a.Kopf == Kopfbedeckung.Schleier ? 1 : 0;
         if (a.Kopf == Kopfbedeckung.Kapuze) return 1;
         if (a.Kopf is Kopfbedeckung.Strohhut or Kopfbedeckung.Barett or Kopfbedeckung.Eisenhut) return Streuung(nummer, 977) % 4 == 0 ? 2 : 0;
         return (int)(Streuung(nummer, 977) % 3);
@@ -613,6 +648,7 @@ public partial class Stadtansicht
             if (!IsInstanceValid(f.Modell)) continue;
             f.Modell.Visible = !(vat && ProbeArtGebacken(f.ProbeArt));
             f.Neu = true; // beim Zurück zum Skelett gleich die richtige Pose
+            f.NurStufe = true; // derselbe Ort: der Schritttakt misst weiter (Stadtansicht.Figuren.cs)
         }
         GD.Print($"[passantenprobe] Stufe {(vat ? "VAT" : "Skelett")} bei Zoom {_kamera.Size:0}");
     }
@@ -626,7 +662,7 @@ public partial class Stadtansicht
     {
         public required string Name { get; init; }
         public required MultiMeshInstance3D Knoten { get; init; }
-        public required ShaderMaterial Stoff { get; init; }
+        public required ShaderMaterial? Stoff { get; init; }
         public float[] Puffer { get; set; } = Array.Empty<float>();
         public int Anzahl { get; set; }
     }
@@ -857,7 +893,8 @@ public partial class Stadtansicht
                 return haltungen;
             }
 
-            var schluessel = ProbeCacheSchluessel(art, zeilen);
+            if (art < HaarSitze.Length) KartenVorbereiten(art, skelett, zuWurzel, Haltungen());
+            var schluessel = ProbeCacheSchluessel(art, zeilen) + (art < HaarSitze.Length && art is not (2 or 3) ? "_kopfteil2" : "");
             var gelesen = ProbeCacheLesen(art, schluessel);
             var geschrieben = new List<ProbeVatDaten>();
             var gerechnet = false;
@@ -873,6 +910,7 @@ public partial class Stadtansicht
                 var netz = (ArrayMesh)teil.Mesh;
                 var skin = teil.Skin!;
                 var arrays = netz.SurfaceGetArrays(0);
+                KopfteilEinpassen(arrays, art, teil.Name.ToString());
                 // Albedo-Textur des Tiers (Pferd: Atlas statt Eckenfarben): UV und Textur bleiben, sonst entfällt die UV
                 var tierTextur = art >= ProbeErsteTierart && netz.SurfaceGetMaterial(0) is BaseMaterial3D tierStoff ? tierStoff.AlbedoTexture : null;
                 // Pferd: Normal- und ORM-Karte aus dem GLB (glTF normalTexture, occlusion/metallicRoughness; Godot macht daraus ein ORM- oder Standard-Material)
@@ -984,6 +1022,22 @@ public partial class Stadtansicht
                 AddChild(knotenMm);
                 knotenMm.GlobalTransform = Transform3D.Identity;
                 _probeVatNetze![$"{art}:{name}"] = new ProbeVatNetz { Name = name, Knoten = knotenMm, Stoff = stoff };
+                if (!tier && (name.StartsWith("Nah_") || name.StartsWith("Fern_")))
+                {
+                    // Nur der Indexpuffer unterscheidet sich. Dieselben Animationstexturen bleiben gültig.
+                    var offen = new MultiMeshInstance3D
+                    {
+                        Name = $"Frei_{art}_{name}", TopLevel = true, MaterialOverride = stoff,
+                        Multimesh = new MultiMesh
+                        {
+                            TransformFormat = mm.TransformFormat, UseCustomData = true,
+                            Mesh = FreierKopf(vatNetz), CustomAabb = mm.CustomAabb,
+                        },
+                    };
+                    AddChild(offen);
+                    offen.GlobalTransform = Transform3D.Identity;
+                    _probeVatNetze[$"{art}:{name}_frei"] = new ProbeVatNetz { Name = name, Knoten = offen, Stoff = stoff };
+                }
                 if (Wasserarten.Startoption("probepruefen") is "1")
                     GD.Print($"[passantenprobe] VAT {ProbeArten[art].Datei} {name}: {ecken.Length} Ecken, {netz.SurfaceGetArrayIndexLen(0) / 3} Dreiecke, {zeilen} Bilder, Textur {ecken.Length}×{zeilen}");
                 yield return (i + 1f) / teile.Count;
@@ -1299,7 +1353,7 @@ public partial class Stadtansicht
         foreach (var v in _probeVatNetze.Values)
         {
             var mm = v.Knoten.Multimesh;
-            if (_probePaletteNeu) v.Stoff.SetShaderParameter("farben", ProbePaletteFuerShader());
+            if (_probePaletteNeu) v.Stoff?.SetShaderParameter("farben", ProbePaletteFuerShader());
             if (v.Knoten.CastShadow != schatten) v.Knoten.CastShadow = schatten;
             mm.VisibleInstanceCount = Math.Min(v.Anzahl, mm.InstanceCount);
             if (v.Anzahl > 0) RenderingServer.MultimeshSetBuffer(mm.GetRid(), v.Puffer);
@@ -1322,7 +1376,13 @@ public partial class Stadtansicht
             var k = f.Koerper ??= f.KoerperBauen!();
             var fern = k.Fern!;
             fern.GlobalTransform = k.Modell.GlobalTransform;
-            k.Kleid!.Vat.Zeigen(fern, k.Phase / k.Dauer, k.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : k.Ganganteil);
+            var kopf = k.Kleid!.Vat.Zeigen(fern, k.Phase / k.Dauer, k.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : k.Ganganteil);
+            if (tracht.Frisur.Length > 0)
+            {
+                var ton = tracht.HaarTon.SrgbToLinear();
+                var lageHaar = fern.GlobalTransform * kopf * HaarSitze[tracht.Art].Lage(true);
+                HaarMitAnsatzEintragen(tracht, lageHaar, ton);
+            }
             _kleiderImBild.Add(fern);
             _probeGezeichnet++;
             return;
@@ -1337,6 +1397,11 @@ public partial class Stadtansicht
         var farben = tracht.Gewand + 128f * tracht.Beinkleid + 16384f * tracht.Haut;
         var haar = tracht.Haar + (tracht.Bart ? 128f : 0f);
         var xf = f.Modell.GlobalTransform;
+        if (tracht.Frisur.Length > 0)
+        {
+            if (tracht.Schnitt == HaarRuhe.Schnitt.Frei) netzName += "_frei";
+            KartenEintragen(tracht, xf, klip, bild);
+        }
         Eintragen(netzName, xf, bild, klip + 16f * tracht.Kopf, farben, haar); // y: Clip und Kopffarbe, z: Farben, w: Haar und Bart (figur_vat.gdshader)
         Eintragen($"{tracht.Art}:Fuss_{ProbeFussformen[tracht.Fuss]}", xf, bild, klip + 16f * tracht.Kopf, farben, haar); // Füße (nah und fern dieselben)
         if (!kette && klip == 2) Eintragen($"{tracht.Art}:Last", xf, bild, klip, farben); // die Kiste beim Tragen

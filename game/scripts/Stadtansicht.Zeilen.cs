@@ -330,10 +330,12 @@ public partial class Stadtansicht
     /// <summary>Die Perspektivkamera bleibt auch über den Zeilen auf dem Nahnetz.</summary>
     private void ZeilenDaecherAktualisieren()
     {
-        if (_zeilenDaecher.Count == 0 && _einzelDaecher.Count == 0) return;
+        if (_zeilenDaecher.Count == 0 && _einzelDaecher.Count == 0 && _schmiedDetails.Count == 0) return;
         var nah = _kamera.Projection == Camera3D.ProjectionType.Perspective || _kamera.Size <= (_zeilenDachNah ? DachNahBis + DachSpielraum : DachNahBis - DachSpielraum);
         if (nah == _zeilenDachNah) return;
         _zeilenDachNah = nah;
+        _schmiedDetails.RemoveAll(d => !IsInstanceValid(d.Teil));
+        foreach (var detail in _schmiedDetails) detail.Teil.Visible = nah == detail.Nah;
         _zeilenDaecher.RemoveAll(d => !IsInstanceValid(d.Nah));
         foreach (var (n, f) in _zeilenDaecher) { n.Visible = nah && _zeilenFernModus != 1; f.Visible = !nah && _zeilenFernModus != 1; }
         _einzelDaecher.RemoveAll(d => !IsInstanceValid(d.Teil));
@@ -611,6 +613,13 @@ public partial class Stadtansicht
             {
                 // jedes Fenster mit eigener Kennung (Fensterlicht, Silhouetten der Bewohner), wie FensterNetz
                 var (farben, flaechenUv) = FensterKennungen(ecken, index);
+                // Mehrere Völker teilen ein Zeilennetz. Die Ebene des Moduls steht im vierten Kanal.
+                for (int i = 0; i < ecken.Length; i++)
+                {
+                    int ebene = (int)_c0[4 * i + 3];
+                    if ((uint)ebene < Steinebenen.Haeuser.Length)
+                        flaechenUv[i].X += 8 * Stubenwahl.StilAusModell(Steinebenen.Haeuser[ebene].Name);
+                }
                 felder[(int)Mesh.ArrayType.Color] = farben;
                 felder[(int)Mesh.ArrayType.TexUV2] = flaechenUv;
             }
