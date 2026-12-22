@@ -7,14 +7,22 @@ namespace Reichsgilde;
 //  Versehrungen im Porträt (VS-1, kleine Abnahme): Augenklappe und Verbandzeichen als eigene Ebene über dem gemalten Brustbild
 //
 //  Kolorierter Holzschnitt wie die übrige Oberfläche: schwarzer Umriss, kurze Schraffur im Schatten, Handfarbe leicht neben den Linien.
-//  Die Klappe sitzt auf der Augenzone der Augenmaske (frontal: das linke Auge der Person liegt im Bild rechts). Der Beinverband liegt außerhalb
-//  des Brustbilds und steht als kleines Wickelzeichen unten am Rand, auf der Seite des Beins im Bild. Gelesen wird beim Zeigen der Person.
+//  Die Klappe sitzt auf dem Auge (das linke Auge der Person liegt im Bild rechts), ihr Riemen läuft über Schläfe und Stirn, bis Haar oder Hut ihn
+//  verdeckt. Beides steht je Bild in daten/portraet_anker.json (tools/modelle/versehrung/portraet_anker.py aus Augen- und Haarmasken; bisher nur
+//  Menschen, sonst Log). Sie atmet und nickt mit dem Gesicht. Der Beinverband liegt außerhalb des Brustbilds und steht als kleines verbundenes Bein unten
+//  am Rand, auf der Seite des Beins im Bild. Gelesen wird beim Zeigen der Person.
 //  Beim lebenden 3D-Kopf (KopfVorschau) sitzt die Klappe am Modell (KopfVorschau.Versehrung.cs), die Ebene zeigt dann nur das Wickelzeichen.
 // ═════════════════════════════════════════════════════════════════════════════
 
 public partial class PortraetAnzeige
 {
     private Versehrungsebene? _versehrungsebene;
+    private static Dictionary<string, float[]>? _portraetanker;
+    private static readonly HashSet<string> OhneAnker = new(); // je Bild nur einmal melden
+
+    /// <summary>Je gemaltem Bild („mensch/mann_0_alt_schlicht“): Augen im Bild links und rechts (x, y), dann Riemenlängen (Schläfe, Stirn) je Auge.</summary>
+    private static Dictionary<string, float[]> Portraetanker => _portraetanker ??=
+        System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, float[]>>(Godot.FileAccess.GetFileAsString("res://daten/portraet_anker.json")) ?? new();
 
     /// <summary>Setzt die Versehrungsebene (leer: nichts zu sehen). Die Augenzonen kommen aus der Maske des gezeigten Bilds.</summary>
     private void VersehrungSetzen(Versehrungsanbau an)
@@ -27,10 +35,11 @@ public partial class PortraetAnzeige
             _versehrungsebene.SetAnchorsPreset(LayoutPreset.FullRect);
         }
         MoveChild(_versehrungsebene, -1);
-        var zonen = Augenzonen(_material.GetShaderParameter("augenmaske").As<Texture2D>());
-        // frontal: linkes Auge der Person = rechte Zone im Bild
-        var zone = an.Klappe switch { Koerperseite.Links => zonen.rechts, Koerperseite.Rechts => zonen.links, _ => Vector4.Zero };
-        _versehrungsebene.Setzen(an, _modell is null && _person.Visible ? zone : Vector4.Zero);
+        var schluessel = _person.Texture?.ResourcePath is { Length: > 0 } weg ? string.Join('/', weg.Split('/')[^2..]).Split('.')[0] : "";
+        float[]? anker = null;
+        if (an.Klappe is not null && _modell is null && _person.Visible && schluessel.Length > 0 && !Portraetanker.TryGetValue(schluessel, out anker) && OhneAnker.Add(schluessel))
+            GD.Print($"[versehrung] Bild {schluessel} ohne Anker für die Augenklappe (nur Menschen eingepasst)");
+        _versehrungsebene.Setzen(an, anker);
         _modell?.KlappeSetzen(an.Klappe); // lebender 3D-Kopf: Klappe am Modell (KopfVorschau.Versehrung.cs)
         TooltipText = TooltipText.Split('\n')[0] + (an.Verband is { } v ? $"\nBeinbruch {(v == Koerperseite.Links ? "links" : "rechts")}, verbunden" : "")
             + (an.Klappe is { } k ? $"\nAugenklappe {(k == Koerperseite.Links ? "links" : "rechts")}" : "");
@@ -40,62 +49,73 @@ public partial class PortraetAnzeige
     {
         private static readonly Color Schwarz = new(0.08f, 0.07f, 0.06f);
         private static readonly Color Leder = new(0.30f, 0.19f, 0.11f);
+        private static readonly Color Beinling = new(0.455f, 0.33f, 0.235f);
         private static readonly Color Leinen = new(0.80f, 0.74f, 0.62f);
         private Versehrungsanbau _an = Versehrungsanbau.Keiner;
-        private Vector4 _zone;
+        private float[]? _anker;
+        private float _atmen = 1, _nicken;
 
-        public void Setzen(Versehrungsanbau an, Vector4 zone)
+        public void Setzen(Versehrungsanbau an, float[]? anker)
         {
             _an = an;
-            _zone = zone;
+            _anker = anker;
             Visible = !an.IstLeer;
+            QueueRedraw();
+        }
+
+        /// <summary>Dieselbe Bewegung wie im Personen-Shader: Atmen um unten mittig, Nicken nach unten.</summary>
+        public void Mitgehen(float atmen, float nicken)
+        {
+            if (!Visible || _an.Klappe is null || _anker is null) return;
+            (_atmen, _nicken) = (atmen, nicken);
             QueueRedraw();
         }
 
         public override void _Draw()
         {
             var g = Size;
-            var strich = Mathf.Max(1f, g.X / 110f);
-            if (_an.Klappe is not null && _zone != Vector4.Zero) Klappe(g, strich);
-            if (_an.Verband is { } bein) Wickelzeichen(g, strich, bein);
+            if (_an.Klappe is { } auge && _anker is { Length: 8 } z)
+            {
+                var unten = new Vector2(g.X / 2, g.Y);
+                DrawSetTransform(unten - unten * _atmen + new Vector2(0, _nicken * g.Y), 0, Vector2.One * _atmen);
+                // linkes Auge der Person = Bild rechts
+                var rechts = auge == Koerperseite.Links;
+                Klappe(g, new Vector2(z[rechts ? 2 : 0] * g.X, z[rechts ? 3 : 1] * g.Y), (z[2] - z[0]) * g.X, rechts ? 1 : -1, z[rechts ? 6 : 4], z[rechts ? 7 : 5]);
+                DrawSetTransform(Vector2.Zero);
+            }
+            if (_an.Verband is { } bein) VerbundenesBein(g, Mathf.Max(1f, g.X / 110f), bein);
         }
 
-        /// <summary>Ovale Lederklappe auf dem Auge, Riemen schräg über die Stirn und waagerecht zur Schläfe.</summary>
-        private void Klappe(Vector2 g, float strich)
+        /// <summary>Riemenlinie vom Auge aus (wie portraet_anker.py): <paramref name="d"/> Augenabstand, <paramref name="aussen"/> Schläfenseite im Bild.</summary>
+        private static Vector2 Kurve(int aussen, float d, bool stirn, float t) => stirn
+            ? new Vector2(-aussen * d * (0.28f + 1.55f * t), -d * (0.10f + 1.02f * t - 0.10f * t * t))
+            : new Vector2(aussen * d * (0.30f + 0.95f * t), -d * (0.06f + 0.20f * t + 0.12f * t * t));
+
+        /// <summary>Ovale Lederklappe auf dem Auge mit Naht und Schraffur, dazu der Riemen zur Schläfe und schräg über die Stirn.</summary>
+        private void Klappe(Vector2 g, Vector2 mitte, float d, int aussen, float schlaefe, float stirn)
         {
-            var mitte = new Vector2(_zone.X * g.X, _zone.Y * g.Y);
-            // Augenbreite aus der vergrößerten Zone zurückrechnen (PortraetAnzeige.Augenzonen)
-            var halb = Mathf.Max((_zone.Z - 0.014f) / 4.5f, 0.012f) * g.X;
-            var rx = halb * 1.9f; var ry = halb * 1.45f;
-            var aussen = mitte.X < g.X / 2 ? -1f : 1f; // Schläfenseite im Bild
-            // Riemen: zur Schläfe und schräg über die Stirn zur anderen Seite
-            Riemen(mitte + new Vector2(aussen * rx * 0.9f, -ry * 0.2f), mitte + new Vector2(aussen * rx * 2.6f, -ry * 0.55f), strich);
-            Riemen(mitte + new Vector2(-aussen * rx * 0.8f, -ry * 0.55f), mitte + new Vector2(-aussen * rx * 3.6f, -ry * 2.7f), strich);
+            var strich = Mathf.Max(Mathf.Max(1f, g.X / 110f), d / 26f);
+            Riemen(mitte, aussen, d, false, schlaefe, strich);
+            Riemen(mitte, aussen, d, true, stirn, strich);
+            var (rx, ry) = (0.37f * d, 0.30f * d);
             var punkte = new Vector2[24];
+            var farbe = new Vector2[24];
             for (var i = 0; i < punkte.Length; i++)
             {
                 var a = Mathf.Tau * i / punkte.Length;
-                // leicht unregelmäßig wie geschnitten
-                var r = 1f + 0.04f * Mathf.Sin(3 * a + 0.7f);
-                punkte[i] = mitte + new Vector2(Mathf.Cos(a) * rx * r, Mathf.Sin(a) * ry * r);
+                var r = 1f + 0.03f * Mathf.Sin(3 * a + 0.7f); // leicht unregelmäßig wie geschnitten
+                punkte[i] = mitte + new Vector2(Mathf.Cos(a) * rx * r, Mathf.Sin(a) * ry * r * (1 + 0.12f * Mathf.Sin(a)));
+                farbe[i] = punkte[i] + new Vector2(strich * 0.7f, strich * 0.5f); // Handfarbe neben der Linie
             }
-            var versatz = new Vector2(strich * 0.9f, strich * 0.6f); // Handfarbe neben der Linie
-            var farbe = new Vector2[punkte.Length];
-            for (var i = 0; i < punkte.Length; i++) farbe[i] = punkte[i] + versatz;
             DrawColoredPolygon(farbe, Leder);
-            // Schraffur im Schatten (unten, zur Schläfe)
-            for (var i = 0; i < 6; i++)
+            for (var i = 0; i < 7; i++) // Schraffur im Schatten (unten, zur Schläfe)
             {
-                var t = (i + 0.5f) / 6f;
-                var p = mitte + new Vector2(aussen * rx * (t * 1.3f - 0.4f), ry * (0.95f - t * 0.6f));
-                DrawLine(p, p + new Vector2(aussen * rx * 0.28f, -ry * 0.32f), Schwarz, strich * 0.7f, true);
+                var t = (i + 0.5f) / 7f;
+                var p = mitte + new Vector2(aussen * rx * (t * 1.25f - 0.42f), ry * (0.98f - t * 0.62f));
+                DrawLine(p, p + new Vector2(aussen * rx * 0.26f, -ry * 0.30f), Schwarz, strich * 0.7f, true);
             }
-            var rand = new Vector2[punkte.Length + 1];
-            punkte.CopyTo(rand, 0);
-            rand[^1] = punkte[0];
-            DrawPolyline(rand, Schwarz, strich * 1.4f, true);
-            // Naht als kurze Stiche innen am Rand
-            for (var i = 0; i < punkte.Length; i += 2)
+            DrawPolyline(punkte.Append(punkte[0]).ToArray(), Schwarz, strich * 1.4f, true);
+            for (var i = 0; i < punkte.Length; i += 2) // Naht als kurze Stiche innen am Rand
             {
                 var p = mitte + (punkte[i] - mitte) * 0.8f;
                 var q = mitte + (punkte[i + 1] - mitte) * 0.8f;
@@ -103,28 +123,42 @@ public partial class PortraetAnzeige
             }
         }
 
-        private void Riemen(Vector2 von, Vector2 bis, float strich)
+        private void Riemen(Vector2 mitte, int aussen, float d, bool stirn, float ende, float strich)
         {
-            var quer = (bis - von).Orthogonal().Normalized() * strich * 1.5f;
-            DrawColoredPolygon(new[] { von + quer, bis + quer, bis - quer, von - quer }, Leder.Darkened(0.2f));
-            DrawLine(von + quer, bis + quer, Schwarz, strich * 0.9f, true);
-            DrawLine(von - quer, bis - quer, Schwarz, strich * 0.9f, true);
+            const int n = 9;
+            var oben = new Vector2[n];
+            var unten = new Vector2[n];
+            for (var i = 0; i < n; i++)
+            {
+                var t = Mathf.Max(ende, 0.05f) * i / (n - 1);
+                var quer = (Kurve(aussen, d, stirn, t + 0.01f) - Kurve(aussen, d, stirn, t - 0.01f)).Orthogonal().Normalized() * strich * 1.6f;
+                oben[i] = mitte + Kurve(aussen, d, stirn, t) + quer;
+                unten[i] = mitte + Kurve(aussen, d, stirn, t) - quer;
+            }
+            var versatz = new Vector2(strich * 0.7f, strich * 0.5f);
+            DrawColoredPolygon(oben.Concat(unten.Reverse()).Select(p => p + versatz).ToArray(), Leder.Darkened(0.2f));
+            DrawPolyline(oben, Schwarz, strich * 0.9f, true);
+            DrawPolyline(unten, Schwarz, strich * 0.9f, true);
         }
 
-        /// <summary>Kleines Wickelzeichen (gerolltes Leinen mit drei Windungen) unten am Rand, auf der Bildseite des Beins.</summary>
-        private void Wickelzeichen(Vector2 g, float strich, Koerperseite bein)
+        /// <summary>Zeichen für den Beinverband: kleines verbundenes Bein, Fuß zur Bildmitte, unten auf der Bildseite des Beins.</summary>
+        private void VerbundenesBein(Vector2 g, float strich, Koerperseite bein)
         {
-            var b = g.X * 0.16f; var h = b * 0.62f;
-            var x = bein == Koerperseite.Links ? g.X - b - g.X * 0.05f : g.X * 0.05f; // linkes Bein im Bild rechts
-            var o = new Vector2(x, g.Y - h - g.Y * 0.05f);
-            var versatz = new Vector2(strich * 0.9f, strich * 0.6f);
-            DrawRect(new Rect2(o + versatz, new Vector2(b, h)), Leinen);
-            for (var i = 1; i <= 3; i++)
+            var links = bein == Koerperseite.Links; // linkes Bein im Bild rechts
+            var h = g.X * 0.20f;
+            var o = new Vector2(g.X * (links ? 0.92f : 0.08f), g.Y * 0.965f - h);
+            Vector2 P(float x, float y) => o + new Vector2((links ? -x : x) * h, y * h);
+            void Form((float X, float Y)[] f, Color farbe, float vx, float vy)
             {
-                var t = i / 4f;
-                DrawLine(o + new Vector2(b * (t - 0.12f), h), o + new Vector2(b * (t + 0.12f), 0), Schwarz, strich * 0.8f, true);
+                DrawColoredPolygon(f.Select(q => P(q.X + vx, q.Y + vy)).ToArray(), farbe); // Handfarbe leicht neben der Linie
+                DrawPolyline(f.Append(f[0]).Select(q => P(q.X, q.Y)).ToArray(), Schwarz, strich * 1.2f, true);
             }
-            DrawRect(new Rect2(o, new Vector2(b, h)), Schwarz, false, strich * 1.2f, true);
+            Form(new[] { (-.17f, 0f), (.20f, 0f), (.21f, .25f), (.12f, .72f), (.30f, .84f), (.50f, .93f), (.50f, 1f), (-.13f, 1f), (-.13f, .86f), (-.09f, .72f), (-.20f, .28f) }, Beinling, .02f, .015f);
+            Form(new[] { (-.21f, .10f), (.23f, .06f), (.24f, .28f), (.16f, .62f), (-.12f, .66f), (-.23f, .30f) }, Leinen, .015f, .01f);
+            foreach (var (y, l, r) in new[] { (.17f, -.22f, .24f), (.31f, -.22f, .22f), (.45f, -.17f, .18f) }) // schräge Bahnen
+                DrawLine(P(l, y + .07f), P(r, y - .04f), Schwarz, strich * 0.9f, true);
+            foreach (var y in new[] { .30f, .38f, .52f }) // Schraffur im Schatten
+                DrawLine(P(-.13f, y), P(-.04f, y - .025f), Schwarz, strich * 0.6f, true);
         }
     }
 }

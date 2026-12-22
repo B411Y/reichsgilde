@@ -350,6 +350,7 @@ public partial class PortraetAnzeige : Control
         _material.SetShaderParameter("blinzeln", blinzeln);
         _material.SetShaderParameter("atmen", atmen);
         _material.SetShaderParameter("nicken", nicken);
+        _versehrungsebene?.Mitgehen(atmen, nicken); // Klappe geht mit dem Gesicht (VS-1)
 
         // Kerzenlicht: zwei unregelmäßige Wellen, warm getönt; in der Stufe Niedrig aus
         if (Kerzenlicht)

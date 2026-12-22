@@ -29,6 +29,8 @@ public partial class Stadtansicht
         public required int Nummer { get; init; }
         public int Gang => PassantenGang.Wahl(Nummer);
         public bool GehtFrei => Probe && !ProbeInnen && !ProbeRuecklast && KiKlip == "Gehen";
+        /// <summary>Lahm auf diesem Bein (VS-1): geht den Hinkclip (<see cref="Hinkgang"/>), sonst null. Stehen und Sitzen bleiben unverändert.</summary>
+        public Reichsgilde.Core.Dynastie.Koerperseite? Hinkt { get; set; }
         public Vector3? LetzterSchritt { get; set; }
         public string Gehclip { get; set; } = "Gehen";
         /// <summary>Alle Teile, die gezeigt werden können – zum Hervorheben bekommen sie eine helle Schicht.</summary>
@@ -247,16 +249,18 @@ public partial class Stadtansicht
     /// <summary>Zählt die Phase um <paramref name="sekunden"/> (echte Zeit, mal Abspieltempo) weiter und setzt die Pose.</summary>
     private static void FigurBewegen(Figur f, double sekunden, float? weg = null)
     {
+        bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
         if (f.GehtFrei)
         {
             // Tatsächlicher Weg nach Ausweichen und Bremsen. Bei Erstkontakt
             // und Ortswechsel aus dem Takt der Bewegungsplanung fortsetzen.
             double meter = weg ?? sekunden * f.Takt * ProbeArten[f.ProbeArt].GehTempo * f.Modell.Scale.Y;
             var profil = PassantenGang.Profil(f.ProbeArt, f.Gang);
-            f.Phase = (f.Phase + f.Dauer * profil.Fortschritt(meter, GangMass(f))) % f.Dauer;
+            // Hinkend sind Schrittpaar und Dauer kürzer; die gebackenen Arbeitsfiguren kennen nur den gesunden Gang.
+            double umlauf = f.Hinkt is not null && (!vat || Stadtgewand(f)) ? Hinkgang.Aus(profil).Fortschritt(meter, GangMass(f)) : profil.Fortschritt(meter, GangMass(f));
+            f.Phase = (f.Phase + f.Dauer * umlauf) % f.Dauer;
         }
         else f.Phase = (f.Phase + sekunden * f.Takt) % f.Dauer;
-        bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
         if (vat)
         {
             f.Zipfel?.Reset();

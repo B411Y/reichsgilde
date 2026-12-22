@@ -602,7 +602,7 @@ public partial class Stadtansicht
             if (WerkzeugNamen.Contains(name)) teil.Visible = werkzeug.Contains(name);
         if (klip == f.KiKlip) return; // Gehen ↔ Eilen: die Schleife läuft in derselben Phase weiter
         f.KiKlip = klip;
-        var animation = f.GehtFrei ? f.Gehclip : klip;
+        var animation = f.GehtFrei || klip == "Gehen" && f.Hinkt is not null ? f.Gehclip : klip; // Lahm auch im Raum (VS-1)
         f.Spieler.Play(animation);
         StoffClipwechsel(f);
         // Formschlüssel „Sitzen“ (Stoff unter den Oberschenkeln auf der Sitzfläche): nur im Clip „Sitzen“ 1, beim Verlassen zurück auf 0 –
