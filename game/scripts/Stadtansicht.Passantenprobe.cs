@@ -422,8 +422,8 @@ public partial class Stadtansicht
         StoffAnlegen(figur, modell, innen); // Rock mit Kettenknochen: Federwahl (Stadtansicht.Stoff.cs)
         if (!innen)
         {
-            if (FigurenBaukasten.StadtKopfPasst(art, aussehen.Kopf, daten.Varianten[variante])
-                && !aussehen.Schuerze && aussehen.Last == Last.Keine && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
+            if (FigurenBaukasten.StadtkoerperErlaubt(art, rolle, aussehen.Kopf, daten.Varianten[variante], frisur, aussehen.Schuerze, aussehen.Last)
+                && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
                 figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, schnitt);
             if (art is 2 or 3 && !figur.ProbeRuecklast)
             {
@@ -1381,7 +1381,7 @@ public partial class Stadtansicht
             {
                 var ton = tracht.HaarTon.SrgbToLinear();
                 var lageHaar = fern.GlobalTransform * kopf * HaarSitze[tracht.Art].Lage(true);
-                HaarMitAnsatzEintragen(tracht, lageHaar, ton);
+                HaarMitAnsatzEintragen(tracht, lageHaar, ton, FigurenLod.EigeneHaarkapseln(tracht.Art));
             }
             _kleiderImBild.Add(fern);
             _probeGezeichnet++;

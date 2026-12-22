@@ -354,6 +354,7 @@ public partial class Stadtansicht
         if (!frei && f.Koerper is null) return false;
         var k = f.Koerper ??= f.KoerperBauen();
         if (f.GehtFrei) k.Phase = f.Phase / f.Dauer * k.Dauer;
+        var fassung = FigurenLod.Stadtfassung(frei, k.Kleid != null, gebacken || f.GewandFern);
         if (k.Kleid != null)
         {
             // Stand und Gang teilen sich die Uhr über beide Stufen hinweg (Phase aus dem Weg, Gangarten).
@@ -361,7 +362,7 @@ public partial class Stadtansicht
             {
                 float ziel = f.KiKlip == "Gehen" ? 1 : 0;
                 k.Ganganteil = k.Ganganteil < 0 ? ziel : Mathf.MoveToward(k.Ganganteil, ziel, (float)sekunden / .23f);
-                if (gebacken || f.GewandFern)
+                if (fassung == FigurenLod.Fassung.Fernfassung)
                 {
                     if (k.Modell.Visible) { k.Kleid.Feder.Reset(); k.Kleid.ZipfelStart(); f.Zipfel?.Reset(); }
                     k.Modell.Visible = k.Arbeit.Visible = false;

@@ -141,9 +141,9 @@ static class KleidmassTests
                 Wahr(n.GetProperty("Gewicht").EnumerateArray().All(g => Math.Abs(g.EnumerateArray().Sum(w => w.GetDouble()) - 1) < .001), name + ": Gewichte ergeben eins");
             }
         }),
-        ("Kleidmaß: Elben, Halblinge und Zwerge tragen im Spiel weiter ihre bisherige Kleidung", () =>
+        ("Kleidmaß: Stadttracht tragen die Menschen, der Elb und die Halblingin", () =>
         {
-            for (int art = 0; art < 10; art++) Pruefe.Gleich(art < 2, FigurenLod.Gewand(art) != null);
+            for (int art = 0; art < 10; art++) Pruefe.Gleich(art is 0 or 1 or 6 or 9, FigurenLod.Gewand(art) != null);
         }),
     };
 }
