@@ -11,6 +11,15 @@ internal static class BauStaub
     public const int PlaetzeHoch = 44;
     public const int PlaetzeUltra = 60;
 
+    // Die Dichte bleibt wie beim Wohnhaus der Runde 7 (Fläche samt Gerüst etwa 8,5 x 10,5 m, 44 bzw. 60 Wolken):
+    // größere Gebäude bekommen entsprechend mehr Wolken, kleinere höchstens etwas weniger.
+    public const float BezugFlaeche = 88f;
+    public const float FaktorMin = 0.6f;
+    public const float FaktorMax = 2.0f;
+
+    public static int Plaetze(bool ultra, float breite, float tiefe) =>
+        (int)MathF.Round((ultra ? PlaetzeUltra : PlaetzeHoch) * Math.Clamp(breite * tiefe / BezugFlaeche, FaktorMin, FaktorMax));
+
     // Y ist der Abstand zur Bauhöhe bei der Entstehung.
     public readonly record struct Flug(int Runde, float X, float Y, float Z, float Radius, float Deckung);
 

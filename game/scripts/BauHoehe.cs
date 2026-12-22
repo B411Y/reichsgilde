@@ -40,10 +40,14 @@ internal static class BauHoehe
             "wirt" => [3.30f, 5.90f],
             "dieb" => [3.10f, 5.50f],
             "gardist" => [3.30f, 6.10f],
+            "prediger" => [3.30f, 6.60f], // Kapelle, Kirche, Stadtkirche: ein hohes Schiff bis zur Traufe
             "geldleiher" => [3.40f, 6.40f],
             _ => []
         };
     }
+
+    // Hat das Modell eine eigene Geschosstabelle (sonst gelten feste 2,75-m-Lagen)?
+    public static bool Bekannt(string datei) => Geschosse(datei).Length > 0;
 
     // Oberkanten in Metern. Die letzte Arbeitslage reicht wie bisher bis unter den First.
     public static float[] Geruestlagen(string datei, float giebel)

@@ -51,6 +51,7 @@ public partial class Stadtansicht
     {
         if (_simulation?.Wirtschaft is not { } w || !w.Bauen.IstAktiv) return;
         S2ProbeBild();
+        UmbautenAktualisieren();
         var minute = _simulation.Zeit.VergangeneMinuten;
         var vorhanden = new HashSet<int>();
         foreach (var g in w.Bauen.Grundstuecke)

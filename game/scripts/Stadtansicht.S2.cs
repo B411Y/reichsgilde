@@ -202,6 +202,15 @@ public partial class Stadtansicht
                 }
         }
         if (rahmen is not { } box) { KnotenEntfernen(haus); return null; }
+        var bau = RohbauAufstellen(ort, datei, box, nummer, stoffe);
+        _rohbauFlaechen.Add(bau);
+        BueschelBereich(bau.Umfeld);
+        return bau;
+    }
+
+    // Gerüst, Deck und Staub um ein Maß (im Raum von ort): für jeden Bau gleich, ob der Neubau wächst oder ein stehendes Haus umgebaut wird.
+    private Rohbau RohbauAufstellen(Node3D ort, string datei, Aabb box, int nummer, List<ShaderMaterial> stoffe)
+    {
         var mitte = box.GetCenter() with { Y = 0 };
         var h = box.End.Y;
         var x = box.Size.X + 0.45f;
@@ -223,7 +232,8 @@ public partial class Stadtansicht
         var arbeit = new Node3D { Name = "Arbeitsstaub", Position = mitte };
         ort.AddChild(arbeit);
         // Viele kleine Wolken entstehen laufend oben an der Bauhöhe und bleiben dort (BauStaub.Bahn).
-        var stoesse = new Staubstoss[ultra ? BauStaub.PlaetzeUltra : BauStaub.PlaetzeHoch];
+        // Die Zahl wächst mit der Fläche, die Dichte bleibt (BauStaub.Plaetze).
+        var stoesse = new Staubstoss[BauStaub.Plaetze(ultra, x, z)];
         for (int i = 0; i < stoesse.Length; i++)
         {
             var knaeuel = Modell("requisiten/s2_staub")!.Instantiate<Node3D>();
@@ -234,10 +244,50 @@ public partial class Stadtansicht
             arbeit.AddChild(knaeuel);
             stoesse[i] = new Staubstoss(knaeuel, teil);
         }
-        var bau = new Rohbau(ort, geruest, deck, staub, h, lagen, stoffe, hoelzer, wolke, nummer, new Vector2(x, z), arbeit, stoesse);
-        _rohbauFlaechen.Add(bau);
-        BueschelBereich(bau.Umfeld);
-        return bau;
+        return new Rohbau(ort, geruest, deck, staub, h, lagen, stoffe, hoelzer, wolke, nummer, new Vector2(x, z), arbeit, stoesse);
+    }
+
+    // ── Umbau eines stehenden Hauses ───────────────────────────────────────
+    // Ausbau zur nächsten Stufe, Sanierung, Instandsetzung nach einem Brand und der Umbau einer Werkstatt: Das Haus bleibt ganz,
+    // darum steht dasselbe Gerüst bis zum Dach und derselbe Staub oben an der Dachkante (Rohbau bei Anteil DachFertig).
+    private readonly Dictionary<Node3D, (Node3D Ort, Rohbau Bau)> _umbauten = new();
+    private static readonly string[] KeinUmbauMass = { "Geruest", "Leerstand", "Fahne", "Wappen", "Arbeit" };
+
+    private void UmbauSetzen(Node3D modell, string datei, bool an, int nummer)
+    {
+        if (!S2Aktiv) return;
+        if (_umbauten.TryGetValue(modell, out var vorhanden))
+        {
+            if (an && IsInstanceValid(vorhanden.Ort)) return;
+            if (IsInstanceValid(vorhanden.Ort)) vorhanden.Ort.QueueFree();
+            _umbauten.Remove(modell);
+        }
+        if (!an || modell.GetParent() is not Node3D eltern) return;
+        var ort = new Node3D { Name = "Umbau", Transform = modell.Transform };
+        eltern.AddChild(ort);
+        Aabb? rahmen = null;
+        foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            if (!teil.IsVisibleInTree() || KeinUmbauMass.Contains(teil.Name.ToString()) || teil.Name.ToString().StartsWith("Verdraenger")) continue;
+            var mass = (ort.GlobalTransform.AffineInverse() * teil.GlobalTransform) * teil.GetAabb();
+            rahmen = rahmen?.Merge(mass) ?? mass;
+        }
+        if (rahmen is not { } box) { ort.QueueFree(); return; }
+        _umbauten[modell] = (ort, RohbauAufstellen(ort, datei, box, nummer, new List<ShaderMaterial>()));
+    }
+
+    // Jedes Bild: Staub und Arbeitszeit der Umbauten (die Gerüste selbst stehen fest).
+    private void UmbautenAktualisieren()
+    {
+        if (_umbauten.Count == 0 || _simulation?.Wirtschaft is not { } w) return;
+        var arbeitszeit = w.IstArbeitszeit(_simulation.Zeit);
+        foreach (var modell in _umbauten.Keys.ToList())
+        {
+            var (ort, bau) = _umbauten[modell];
+            if (!IsInstanceValid(modell) || !IsInstanceValid(ort)) { _umbauten.Remove(modell); continue; }
+            if (modell == _s2UmbauModell) continue; // die Aufnahme setzt ihn selbst (S2ProbeBild)
+            if (ort.IsVisibleInTree()) bau.Setzen(BauHoehe.DachFertig, StaubDaemmerung, arbeitszeit);
+        }
     }
 
     // Vergleich am Blickpunkt ohne Eingriff in die Simulation.
@@ -259,7 +309,7 @@ public partial class Stadtansicht
             AddChild(_s2Alt);
             AddChild(_s2Neu);
             AlterRohbau(_s2Alt, 8, 10, 7, 7, 7, Putz, -0.5f, 3, false, 2);
-            _s2Probe = RohbauErstellen(_s2Neu, NeubauWohnhausForm(1, 2), Transform3D.Identity, 1);
+            S2ProbeAufbauen();
         }
         _s2Alt.Visible = !(an && S2Aktiv);
         _s2Neu!.Visible = !_s2Alt.Visible;
@@ -267,11 +317,41 @@ public partial class Stadtansicht
         S2ProbeBild();
     }
 
+    // Nur für Aufnahmen: ein anderes Gebäude als das Wohnhaus der Stufe 2 auf der Probefläche. umbau: das Haus steht ganz und wird umgebaut.
+    private string _s2Datei = "";
+    private bool _s2Umbau;
+    private Node3D? _s2UmbauModell;
+    public void S2Modell(string datei, bool umbau = false)
+    {
+        _s2Datei = datei;
+        _s2Umbau = umbau;
+        if (_s2Neu != null) S2ProbeAufbauen();
+    }
+
+    private void S2ProbeAufbauen()
+    {
+        if (_s2UmbauModell != null && _umbauten.TryGetValue(_s2UmbauModell, out var alt) && IsInstanceValid(alt.Ort)) alt.Ort.QueueFree();
+        if (_s2UmbauModell != null) _umbauten.Remove(_s2UmbauModell);
+        _s2UmbauModell = null;
+        _s2Probe = null;
+        foreach (var kind in _s2Neu!.GetChildren()) kind.QueueFree();
+        var datei = _s2Datei == "" ? NeubauWohnhausForm(1, 2) : _s2Datei;
+        if (!_s2Umbau)
+        {
+            _s2Probe = RohbauErstellen(_s2Neu, datei, Transform3D.Identity, 1);
+            return;
+        }
+        if (ModellEinsetzen(datei, _s2Neu, Vector3.Zero, new ModellZustand(Stufe: 1, Besitzer: new Color(0.2f, 0.35f, 0.6f))) is not { } instanz) return;
+        _s2UmbauModell = instanz.Wurzel;
+        UmbauSetzen(instanz.Wurzel, datei, true, 1);
+        _s2Probe = _umbauten.TryGetValue(instanz.Wurzel, out var neu) ? neu.Bau : null;
+    }
+
     private float _s2Anteil;
     private void S2ProbeBild()
     {
         // Nur die Aufnahme folgt der vorgegebenen Bildstunde.
         if (_s2Probe is null || !_s2Neu!.Visible) return;
-        _s2Probe.Setzen(_s2Anteil, StaubDaemmerung, LichtUhrErzwungen is >= 8 and < 20);
+        _s2Probe.Setzen(_s2Umbau ? BauHoehe.DachFertig : _s2Anteil, StaubDaemmerung, LichtUhrErzwungen is >= 8 and < 20);
     }
 }
