@@ -455,6 +455,18 @@ internal sealed class Oberflaechendetails
         }
     }
 
+    /// <summary>
+    /// Das Material, das <see cref="Umstellen"/> dem RenderingServer für Fläche <paramref name="flaeche"/> gibt (mit Struktur, sonst das des Knotens bzw. Netzes),
+    /// und ob es als Überschreibung für alle Flächen gilt. Für das gerasterte Blenden der Karren (<see cref="Ditherblende"/>).
+    /// </summary>
+    public (Material? Stoff, bool Alles) Gezeigt(MeshInstance3D knoten, int flaeche)
+    {
+        if (knoten.MaterialOverride is { } alles)
+            return (alles is ShaderMaterial { Shader.ResourcePath: FigurShaderPfad } figur ? FigurStoff(figur) : Ableiten(alles) ?? alles, true);
+        var eigen = knoten.GetSurfaceOverrideMaterial(flaeche) ?? knoten.Mesh?.SurfaceGetMaterial(flaeche);
+        return (Ableiten(eigen) ?? eigen, false);
+    }
+
     private readonly Dictionary<Mesh, Mesh?> _kantenNetze = new();
     private readonly HashSet<Mesh> _kantenKopien = new();
 

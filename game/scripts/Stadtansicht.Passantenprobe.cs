@@ -1413,6 +1413,15 @@ public partial class Stadtansicht
     private void Eintragen(string netzName, Transform3D xf, float bild, float klipUndKopf, float farben, float haar = 0f)
     {
         if (_probeVatNetze is null || !_probeVatNetze.TryGetValue(netzName, out var v)) return;
+        // Karren in der Blende (KarrenVatEintragen): ins eigene MultiMesh mit Raster, die Stufe 1 … 15 steht in INSTANCE_CUSTOM.y (Ditherblende)
+        var stufe = (int)MathF.Round((1f - _vatBlende) * 16f);
+        if (stufe >= 16) return;
+        if (stufe > 0)
+        {
+            if (VatBlendeNetz(netzName, v) is not { } blende) return;
+            v = blende;
+            klipUndKopf += stufe * Ditherblende.VatFaktor;
+        }
         var mm = v.Knoten.Multimesh;
         if (v.Anzahl >= mm.InstanceCount)
         {
@@ -1429,6 +1438,40 @@ public partial class Stadtansicht
         p[i + 4] = b.X.Y; p[i + 5] = b.Y.Y; p[i + 6] = b.Z.Y; p[i + 7] = xf.Origin.Y;
         p[i + 8] = b.X.Z; p[i + 9] = b.Y.Z; p[i + 10] = b.Z.Z; p[i + 11] = xf.Origin.Z;
         p[i + 12] = bild; p[i + 13] = klipUndKopf; p[i + 14] = farben; p[i + 15] = haar;
+    }
+
+    /// <summary>Deckkraft der Figuren, die gerade eingetragen werden: unter 1 nur für Zugtiere und Fuhrmann eines Karrens in der Blende (KarrenVatEintragen).</summary>
+    private float _vatBlende = 1f;
+
+    /// <summary>Gebackene Netze, deren Shader kein Raster bekommt (Ditherblende.VatStoff): Ihre Karren-Figuren fehlen während der Blende.</summary>
+    private readonly HashSet<string> _vatOhneBlende = new();
+
+    /// <summary>Je gebackenem Netz ein zweites MultiMesh mit Raster für Karren in der Blende, Schlüssel „&lt;Netz&gt;#blende“; null, wenn der Shader nicht passt.</summary>
+    private ProbeVatNetz? VatBlendeNetz(string netzName, ProbeVatNetz v)
+    {
+        if (_probeVatNetze!.TryGetValue($"{netzName}#blende", out var vorhanden)) return vorhanden;
+        if (_vatOhneBlende.Contains(netzName)) return null;
+        _ditherblende ??= new Ditherblende();
+        ProbeVatNetz? neu = null;
+        if (v.Knoten.MaterialOverride is ShaderMaterial stoff && _ditherblende.VatStoff(stoff) is { } kopie)
+        {
+            var mm = v.Knoten.Multimesh;
+            var knoten = new MultiMeshInstance3D
+            {
+                Name = $"{v.Knoten.Name}_Blende", TopLevel = true, MaterialOverride = kopie, CastShadow = v.Knoten.CastShadow,
+                Multimesh = new MultiMesh { TransformFormat = mm.TransformFormat, UseCustomData = true, Mesh = mm.Mesh, CustomAabb = mm.CustomAabb },
+            };
+            AddChild(knoten);
+            knoten.GlobalTransform = Transform3D.Identity;
+            neu = new ProbeVatNetz { Name = v.Name, Knoten = knoten, Stoff = kopie };
+            _probeVatNetze[$"{netzName}#blende"] = neu; // zeichnet mit den übrigen (ProbeVatZeichnen)
+        }
+        else
+        {
+            GD.PushWarning($"[blende] kein Raster für das gebackene Netz {netzName}");
+            _vatOhneBlende.Add(netzName);
+        }
+        return neu;
     }
 
     // ═════════════════════════════════════════════════════════════════════════

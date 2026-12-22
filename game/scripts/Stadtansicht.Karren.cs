@@ -45,6 +45,10 @@ public partial class Stadtansicht
         /// <summary>KW-14: Deckkraft (0 verborgen, 1 ganz zu sehen) beim Aus- und Einblenden am Ziel bzw. Start (<see cref="Karrenblende"/>) und der zuletzt gesetzte Wert.</summary>
         public float Deckkraft { get; set; }
         public float DeckkraftGesetzt { get; set; } = -1f;
+        /// <summary>Zeigen die Netze gerade die Kopien mit Raster (<see cref="KarrenDeckkraftSetzen"/>)?</summary>
+        public bool Gerastert { get; set; }
+        /// <summary>Netze, die in dieser Blende ihre Kopie schon tragen: Danach ändert sich je Bild nur noch ihre Deckkraft.</summary>
+        public HashSet<Node> MitRaster { get; } = new();
         public bool FahrerSichtbar { get; set; } = true;
         /// <summary>„Ladung1“ bis „LadungN“ des Modells (Kisten, Säcke, Fässer): so viele sichtbar, wie Sorten geladen sind.</summary>
         public required MeshInstance3D[] Ladung { get; init; }
@@ -440,7 +444,13 @@ public partial class Stadtansicht
         var heimWartet = false;
         for (var i = 0; i < typen.Count; i++)
         {
-            if (i == nummer || !_karren.TryGetValue(ansicht.Betrieb.Karren[i], out var a) || !a.AufWeg || !ReferenceEquals(a.WegRef, weg) || a.ZumMarkt != richtung) continue;
+            // Heim: Der vor ihm kommt im Bild erst noch an, obwohl der Kern ihn schon heimschickt; erst er, dann dieser (Karrenblende.WartetAufAnkunft)
+            if (!richtung && _karren.TryGetValue(ansicht.Betrieb.Karren[i], out var vor) && ReferenceEquals(vor.WegRef, weg)
+                && Karrenblende.WartetAufAnkunft(nummer, i, vor.ZumMarkt, ansicht.Betrieb.Karren[i].Zustand == KarrenZustand.ZumBetrieb)) heimWartet = true;
+            // Hin zählt auch, wen der Kern schon losgeschickt hat (er wird erst nach diesem Wagen gerechnet, Karrenblende.ImZug): so fährt die höchste Nummer zuerst
+            var losgefahren = richtung && ansicht.Betrieb.Karren[i].Zustand == KarrenZustand.ZumMarkt;
+            if (i == nummer || !_karren.TryGetValue(ansicht.Betrieb.Karren[i], out var a) || !Karrenblende.ImZug(a.AufWeg, losgefahren) || !ReferenceEquals(a.WegRef, weg)
+                || a.ZumMarkt != richtung) continue;
             if (!richtung && a.Meter <= Karrenblende.HofHeim(typen[i]) + 0.02f && a.Deckkraft <= 0f) continue;
             if (!Karrenblende.Vorne(nummer, gezeigt.Meter, i, a.Meter, richtung)) continue;
             vorleute.Add(a.Deckkraft > 0f && a.Lauf is { } la
@@ -534,29 +544,99 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Deckkraft des Wagens samt Pferden, Fahrer und Begleitern (alles hängt an der Wurzel): Transparenz jedes Netzes, darunter <see cref="Karrenblende.SchattenAb"/>
-    /// ohne Schatten, bei 0 ganz verborgen. Geschaltet wird nur bei einer Änderung; der ursprüngliche Schattenwurf jedes Netzes bleibt gemerkt.
+    /// Deckkraft des Wagens samt Pferden, Fahrer, Begleitern und Ladung (alles hängt an der Wurzel), gerastert statt durchsichtig (<see cref="Ditherblende"/>):
+    /// Während der Blende zeigt jedes Netz die Kopie seines Materials mit Raster und seine Deckkraft als Instanz-Uniform; Schatten bleiben an und blenden mit.
+    /// Die Kopie bekommt jedes Netz einmal je Blende, danach ändert sich je Bild nur die Deckkraft. Bei 0 ist die Wurzel verborgen, bei 0
+    /// und 1 bekommt jedes Netz seine Materialien zurück: Wagen, die nicht blenden, zeichnen wie immer.
     /// </summary>
-    private static void KarrenDeckkraftSetzen(KarrenAnsicht k)
+    private void KarrenDeckkraftSetzen(KarrenAnsicht k)
     {
-        if (Math.Abs(k.Deckkraft - k.DeckkraftGesetzt) < 0.001f) return;
-        var mitSchatten = k.Deckkraft >= Karrenblende.SchattenAb;
-        k.DeckkraftGesetzt = k.Deckkraft;
-        k.Wurzel.Visible = k.Deckkraft > 0f;
-        if (k.Deckkraft <= 0f && k.Wurzel.HasMeta("blende")) return; // verborgen: die Netze bleiben, wie sie sind
-        k.Wurzel.SetMeta("blende", true);
-        DeckkraftSetzen(k.Wurzel, 1f - k.Deckkraft, mitSchatten);
+        var d = k.Deckkraft;
+        var blendet = d > 0f && d < 1f;
+        if (!blendet && Math.Abs(d - k.DeckkraftGesetzt) < 0.001f) return;
+        k.DeckkraftGesetzt = d;
+        k.Wurzel.Visible = d > 0f;
+        if (blendet)
+        {
+            _ditherblende ??= new Ditherblende();
+            KarrenRastern(k.Wurzel, d, k.MitRaster);
+            k.Gerastert = true;
+        }
+        else if (k.Gerastert)
+        {
+            KarrenRasterZurueck(k.Wurzel);
+            k.MitRaster.Clear();
+            k.Gerastert = false;
+        }
     }
 
-    private static void DeckkraftSetzen(Node knoten, float transparenz, bool mitSchatten)
+    /// <summary>Gerastertes Blenden der Karren: Kopien der Materialien mit Raster (<see cref="Ditherblende"/>), angelegt beim ersten Blenden.</summary>
+    private Ditherblende? _ditherblende;
+
+    /// <summary>Material für Schattenproxys ohne eigenes (nur der Schatten zählt).</summary>
+    private StandardMaterial3D? _karrenProxyStoff;
+
+    private void KarrenRastern(Node knoten, float deckkraft, HashSet<Node> mitRaster)
     {
-        if (knoten is GeometryInstance3D netz)
+        if (mitRaster.Contains(knoten)) ((GeometryInstance3D)knoten).SetInstanceShaderParameter(Ditherblende.Parameter, deckkraft);
+        else if (knoten is MeshInstance3D netz && netz.Mesh is { } m)
         {
-            if (!netz.HasMeta("schatten")) netz.SetMeta("schatten", (int)netz.CastShadow);
-            netz.Transparency = transparenz;
-            netz.CastShadow = mitSchatten ? (GeometryInstance3D.ShadowCastingSetting)(int)netz.GetMeta("schatten") : GeometryInstance3D.ShadowCastingSetting.Off;
+            var instanz = netz.GetInstance();
+            var gerastert = true;
+            var alles = netz.MaterialOverride is not null;
+            for (var i = 0; i < (alles ? 1 : m.GetSurfaceCount()) && gerastert; i++)
+            {
+                var stoff = KarrenStoff(netz, i);
+                if (stoff is null || _ditherblende!.Variante(stoff) is not { } kopie) { gerastert = false; break; }
+                if (alles) RenderingServer.InstanceGeometrySetMaterialOverride(instanz, kopie.GetRid());
+                else RenderingServer.InstanceSetSurfaceOverrideMaterial(instanz, i, kopie.GetRid());
+            }
+            if (gerastert)
+            {
+                netz.SetInstanceShaderParameter(Ditherblende.Parameter, deckkraft);
+                if (netz.Transparency != 0f) netz.Transparency = 0f;
+                if (!_oberflaecheNeu.Contains(netz)) mitRaster.Add(netz); // eben erst dazugekommen: wird am Ende des Bildes noch umgestellt, im nächsten Bild also noch einmal
+            }
+            else
+            {
+                // Kein Raster für dieses Material (Warnung im Log): dieses Netz blendet wie früher über die Transparenz
+                KarrenStoffeZurueck(netz);
+                netz.Transparency = 1f - deckkraft;
+            }
         }
-        foreach (var kind in knoten.GetChildren()) DeckkraftSetzen(kind, transparenz, mitSchatten);
+        else if (knoten is MultiMeshInstance3D viele && viele.Multimesh?.Mesh is { } vm)
+        {
+            // Schattenproxy (nur Schatten, Stadtansicht.Schattenproxy.cs): Durchsichtig wirft er weiter vollen Schatten, darum auch er mit Raster
+            var stoff = viele.MaterialOverride ?? (vm.GetSurfaceCount() > 0 ? vm.SurfaceGetMaterial(0) : null) ?? (_karrenProxyStoff ??= new StandardMaterial3D());
+            if (_ditherblende!.Variante(stoff) is { } kopie)
+            {
+                RenderingServer.InstanceGeometrySetMaterialOverride(viele.GetInstance(), kopie.GetRid());
+                viele.SetInstanceShaderParameter(Ditherblende.Parameter, deckkraft);
+                if (!_oberflaecheNeu.Contains(viele)) mitRaster.Add(viele);
+            }
+            else viele.Transparency = 1f - deckkraft;
+        }
+        else if (knoten is GeometryInstance3D anderes) anderes.Transparency = 1f - deckkraft; // Namensschild, Sprite: durchsichtig ist dort richtig
+        foreach (var kind in knoten.GetChildren()) KarrenRastern(kind, deckkraft, mitRaster);
+    }
+
+    // Das Material, das der Knoten gerade zeigt: mit Oberflächendetails deren Material, sonst das des Knotens bzw. Netzes
+    private Material? KarrenStoff(MeshInstance3D netz, int flaeche) =>
+        _oberflaeche is { } o ? o.Gezeigt(netz, flaeche).Stoff
+            : netz.MaterialOverride ?? netz.GetSurfaceOverrideMaterial(flaeche) ?? netz.Mesh?.SurfaceGetMaterial(flaeche);
+
+    private void KarrenStoffeZurueck(MeshInstance3D netz)
+    {
+        if (_oberflaeche is { } o) o.Umstellen(netz);
+        else Oberflaechendetails.Zuruecksetzen(netz);
+    }
+
+    private void KarrenRasterZurueck(Node knoten)
+    {
+        if (knoten is MeshInstance3D netz) KarrenStoffeZurueck(netz);
+        else if (knoten is MultiMeshInstance3D viele) RenderingServer.InstanceGeometrySetMaterialOverride(viele.GetInstance(), viele.MaterialOverride?.GetRid() ?? new Rid());
+        if (knoten is GeometryInstance3D g && g.Transparency != 0f) g.Transparency = 0f;
+        foreach (var kind in knoten.GetChildren()) KarrenRasterZurueck(kind);
     }
 
     /// <summary>

@@ -1,0 +1,118 @@
+using Reichsgilde;
+
+namespace Reichsgilde.Core.Tests;
+
+/// <summary>
+/// KW-14: Reihenfolge beim Einblenden am Hof, so wie das Spiel rechnet (<c>Stadtansicht.Karren.cs</c>): Die Wagen eines Betriebs kommen nacheinander dran, und
+/// „auf dem Weg“ stammt bei den später gerechneten noch aus dem letzten Bild. Der Kern schickt alle drei zugleich los. Hin muss die höchste Nummer zuerst
+/// einblenden (sie hält vorn am Markt), dann die nächste: 2, 1, 0. Vorher fuhr Nummer 0 allein los (die anderen standen im Bild noch am Hof): 0, 2, 1.
+/// </summary>
+public static class KarrenblendeReihenfolgeTests
+{
+    public static IEnumerable<(string, Action)> Alle()
+    {
+        yield return ("Karrenblende: hin blenden 2, 1, 0 ein, auch wenn der Kern alle zugleich losschickt und das Bild sie nacheinander rechnet", () =>
+        {
+            var folge = Einblenden(mitKern: true);
+            Pruefe.Wahr(folge.SequenceEqual(new[] { 2, 1, 0 }), $"Reihenfolge {string.Join(",", folge)}");
+        });
+        yield return ("Karrenblende: ohne den Stand des Kerns führe Nummer 0 zuerst los (so war der Fehler im Spiel)", () =>
+        {
+            var folge = Einblenden(mitKern: false);
+            Pruefe.Gleich(0, folge[0], $"Reihenfolge {string.Join(",", folge)}");
+        });
+        yield return ("Karrenblende: heim blenden 0, 1, 2 ein, auch wenn der Kern alle heimschickt, während 0 am Halt noch ausblendet", () =>
+        {
+            var folge = Heimfahrt(warten: true);
+            Pruefe.Wahr(folge.SequenceEqual(new[] { 0, 1, 2 }), $"Reihenfolge {string.Join(",", folge)}");
+        });
+        yield return ("Karrenblende: ohne das Warten auf die Ankunft blendete heim ein anderer vor Nummer 0 ein (im Spiel 1, 0, 2)", () =>
+        {
+            var folge = Heimfahrt(warten: false);
+            Pruefe.Wahr(folge[0] != 0, $"Reihenfolge {string.Join(",", folge)}");
+        });
+    }
+
+    // Wie in Köln am Neumarkt: 0 und 1 blenden am Halt noch aus (1 weiter als 0), 2 ist schon verborgen; der Kern schickt alle zugleich heim. Gerechnet wird
+    // nacheinander wie im Spiel, die Richtung im Bild wechselt erst, wenn der Wagen ausgeblendet ist.
+    static int[] Heimfahrt(bool warten)
+    {
+        const int n = 3;
+        const float laenge = 76.3f, dt = 1f / 60, v = 1.3f;
+        var typen = Enumerable.Repeat("Großer Pferdekarren", n).ToArray();
+        var weg = new System.Numerics.Vector2[] { new(0, 0), new(laenge, 0) };
+        var halte = Karrenblende.Halte(weg, laenge, typen);
+        var meter = (float[])halte.Clone();
+        var deck = new[] { 0.7f, 0.15f, 0f };
+        var hin = new[] { true, true, true };
+        var ein = new List<int>();
+        var wunsch = halte[1] - 1f; // hohes Tempo: der Kern ist auf der Heimfahrt schon weiter, während 0 im Bild noch ausblendet
+        for (var bild = 0; bild < 60 * 300 && ein.Count < n; bild++)
+        {
+            wunsch = Math.Max(0, wunsch - v * dt);
+            for (var i = 0; i < n; i++)
+            {
+                if (hin[i] && deck[i] > 0) // zu Ende ausblenden
+                {
+                    deck[i] = Karrenblende.Schritt(deck[i], false, dt, false);
+                    continue;
+                }
+                hin[i] = false;
+                var vorleute = new List<Karrenblende.Vordermann>();
+                var wartet = false;
+                for (var j = 0; j < n; j++)
+                {
+                    if (j == i) continue;
+                    if (warten && Karrenblende.WartetAufAnkunft(i, j, hin[j], true)) wartet = true;
+                    if (hin[j] || !Karrenblende.Vorne(i, meter[i], j, meter[j], false)) continue;
+                    vorleute.Add(new(typen[j], meter[j]));
+                    if (deck[j] < 1f && Karrenblende.Blendet(deck[j], meter[j], Karrenblende.Bereich(weg, laenge, typen[j], false, halte[j], 3.94f))) wartet = true;
+                }
+                var stelle = Math.Clamp(Karrenblende.Folgen(weg, laenge, Math.Min(wunsch, halte[i]), false, typen[i], 3.94f, 0, vorleute), 0, laenge);
+                if (wartet && meter[i] >= halte[i] - 0.02f) stelle = halte[i];
+                meter[i] = deck[i] <= 0 ? stelle : stelle < meter[i] ? Math.Max(stelle, meter[i] - v * dt) : meter[i];
+                var vorher = deck[i];
+                deck[i] = Karrenblende.Schritt(deck[i], Karrenblende.Soll(meter[i], Karrenblende.Bereich(weg, laenge, typen[i], false, halte[i], 3.94f)), dt, false);
+                if (vorher <= 0 && deck[i] > 0) ein.Add(i);
+            }
+        }
+        Pruefe.Gleich(n, ein.Count, "jeder blendet einmal ein");
+        return ein.ToArray();
+    }
+
+    static int[] Einblenden(bool mitKern)
+    {
+        const int n = 3;
+        const float laenge = 120, dt = 1f / 60, v = 0.8f;
+        var typen = Enumerable.Repeat("Pferdekarren", n).ToArray();
+        var weg = new System.Numerics.Vector2[] { new(0, 0), new(laenge, 0) };
+        var halte = Karrenblende.Halte(weg, laenge, typen);
+        var meter = new float[n];
+        var deck = new float[n];
+        var aufWeg = new bool[n]; // wie KarrenAnsicht.AufWeg: gesetzt, wenn der Wagen in diesem Bild gerechnet ist
+        var ein = new List<int>();
+        var wunsch = 0f;
+        for (var bild = 0; bild < 60 * 300 && ein.Count < n; bild++)
+        {
+            wunsch = Math.Min(laenge, wunsch + v * dt); // der Kern hat alle im selben Augenblick losgeschickt
+            for (var i = 0; i < n; i++)
+            {
+                var vorleute = new List<Karrenblende.Vordermann>();
+                for (var j = 0; j < n; j++)
+                {
+                    if (j == i || !Karrenblende.ImZug(aufWeg[j], mitKern) || !Karrenblende.Vorne(i, meter[i], j, meter[j], true)) continue;
+                    vorleute.Add(new(typen[j], meter[j]));
+                }
+                var stelle = Math.Clamp(Karrenblende.Folgen(weg, laenge, Math.Min(wunsch, halte[i]), true, typen[i], 3.94f, 0, vorleute), 0, laenge);
+                meter[i] = deck[i] <= 0 ? stelle : stelle > meter[i] ? Math.Min(stelle, meter[i] + dt) : meter[i];
+                var bereich = Karrenblende.Bereich(weg, laenge, typen[i], true, halte[i], 3.94f);
+                var vorher = deck[i];
+                deck[i] = Karrenblende.Schritt(deck[i], Karrenblende.Soll(meter[i], bereich), dt, false);
+                if (vorher <= 0 && deck[i] > 0) ein.Add(i);
+                aufWeg[i] = true; // Etappe „Hin“: ab jetzt auf dem Weg
+            }
+        }
+        Pruefe.Gleich(n, ein.Count, "jeder blendet einmal ein");
+        return ein.ToArray();
+    }
+}

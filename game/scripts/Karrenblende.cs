@@ -18,9 +18,6 @@ internal static class Karrenblende
     /// <summary>So lange (echte Sekunden) dauert das Aus- bzw. Einblenden.</summary>
     internal const float Dauer = 1f;
 
-    /// <summary>Unter dieser Deckkraft wirft der Wagen keinen Schatten mehr (der Schatten blendet mit aus, ohne Aufblitzen).</summary>
-    internal const float SchattenAb = 0.5f;
-
     /// <summary>Auf so vielen Metern ab dem Hof schwenkt der Zugpunkt von der Wegmitte auf die rechte Spur.</summary>
     internal const float Einschwenken = 6f;
 
@@ -177,6 +174,20 @@ internal static class Karrenblende
     /// <summary>Deckkraft nach einem Bild von <paramref name="sekunden"/>: gleichmäßig in <see cref="Dauer"/> zum Soll; <paramref name="sofort"/> (außerhalb des Bildes) gleich dorthin.</summary>
     internal static float Schritt(float deckkraft, bool soll, float sekunden, bool sofort) =>
         sofort ? (soll ? 1f : 0f) : Math.Clamp(deckkraft + (soll ? 1f : -1f) * sekunden / Dauer, 0f, 1f);
+
+    /// <summary>
+    /// Zählt ein anderer Wagen desselben Betriebs in der Folgeregel mit? Ja, wenn er im letzten Bild auf dem Weg war (<paramref name="aufWeg"/>) oder der Kern
+    /// ihn schon losgeschickt hat (<paramref name="losgefahren"/>). Das Bild rechnet die Wagen nacheinander: Wer später an der Reihe ist, steht im Bild noch
+    /// als „am Hof“ da, obwohl der Kern alle zugleich losschickt. Ohne den Kern führe der erste (Nummer 0) allein los und die Reihe stimmte nicht (0, 2, 1).
+    /// </summary>
+    internal static bool ImZug(bool aufWeg, bool losgefahren) => aufWeg || losgefahren;
+
+    /// <summary>
+    /// Wartet Wagen <paramref name="ich"/> am Halt mit der Heimfahrt auf Wagen <paramref name="er"/>? Ja, wenn der vor ihm heimfährt (kleinere Nummer) und der Kern ihn
+    /// schon heimgeschickt hat (<paramref name="kernHeim"/>), sein Bild aber noch die Hinfahrt zu Ende zeigt (<paramref name="bildHin"/>: er kommt an oder blendet aus).
+    /// Sonst blendete dieser zuerst ein (1, 0, 2) und stünde dann, bis der andere vor ihm eingeblendet und losgefahren ist.
+    /// </summary>
+    internal static bool WartetAufAnkunft(int ich, int er, bool bildHin, bool kernHeim) => er < ich && bildHin && kernHeim;
 
     /// <summary>
     /// Fährt Wagen <paramref name="er"/> (bei <paramref name="seinMeter"/>) vor Wagen <paramref name="ich"/>? Hin der weiter vorn, zurück der näher am Hof. Bei
