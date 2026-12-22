@@ -384,6 +384,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
 - (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
+- (Stadttracht G-1) Für `h_w1` und `e_m1` fehlen Kopfbedeckung und Haar zur Tracht, Texturplätze in `KleiderKatalog.Teile` und die Zeile in `FigurenLod.Schnitte`. Kragen der Halblingin nach der Kürzung des Halses neu rechnen (`tools/modelle/g1_kleidmass.py`). `e_w1` und `h_m1` haben noch keine Maße.
 - (Schmied Stufe 2) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
 
 ## Entscheidungen
@@ -452,6 +453,15 @@ Wie bei der Betrachtung einer Muybridge-Bildfolge sind Aufsetzen, Gewichtsübern
 Die Stofffedern der menschlichen Garnituren und die daraus gebackenen Bilder folgen dem jeweiligen Gang. Die anderen Körper nutzen ihre vorhandenen Kleidungsstufen. Offenes Elbenhaar kommt aus der Haarzone des zugehörigen Nahmodells. In der Ferne laufen die sichtbaren Teile mit den gebackenen Körpern.
 
 Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpunkten je Umlauf den größten horizontalen Abstand zwischen zwei Positionen desselben belasteten Ballens messen. Das Standfenster reicht von 13 bis 44 % auf Stufe 20 und von 13 bis 49 % beim Arbeitsmodell, jeweils um einen halben Umlauf versetzt. Grenze unter 0,1 cm je Gang und Stufe. Die Rechnung der Fernstufe interpoliert die auf halbe Genauigkeit gerundeten Gelenkpositionen im Bildtakt der Textur. Abrollen und Stufenwechsel zusätzlich im Bild prüfen. Für den Vergleich bei gleicher Phase die mittlere Neigung der Strecke vom Becken zum Kopf, den Winkelbereich des Oberarms und die seitliche Spannweite des Beckens messen. Menschen behalten ihre Profile einschließlich der geringeren Unterschiede im Seitwiegen.
+
+### Stadttracht nach Körpermaß (G-1, Schritt 3b, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Netze | Elben und Halblinge bekommen keine eigenen Kleidermodelle. Die Laufzeitnetze der Menschen lesen ihre Maße aus `kleidmass_<Körper>.json`. Die Menschen bleiben dabei Zahl für Zahl gleich. |
+| Schnitt | Halblingin mit mehr Weite an Bauch und Gesäß und Saum auf 75 mm, Elb mit langem schmalem Rock. Vom Gesäß an fällt die Bahn gerade oder leicht weiter. |
+| Stand | Maße für `h_w1` und `e_m1` liegen vor, sind im Spiel aber nicht freigeschaltet. |
+
 ### Passanten an den Toren und Zoomstufe 50 (W-2; Branch darstellung/kollision-tore)
 
 | Thema | Entscheidung | Datum |

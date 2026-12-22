@@ -1,0 +1,93 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Reichsgilde;
+
+/// <summary>Zuschnitt der Stadtkleidung je Körper (game/daten/kleidmass_*.json).</summary>
+static class KleidmassTests
+{
+    private static readonly string[] Koerper = ["m_m1", "m_w1", "e_m1", "h_w1"];
+
+    private static string Text(string koerper)
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
+        {
+            var datei = Path.Combine(d.FullName, "game", "daten", $"kleidmass_{koerper}.json");
+            if (File.Exists(datei)) return File.ReadAllText(datei);
+        }
+        throw new FileNotFoundException($"kleidmass_{koerper}.json");
+    }
+
+    private static void Wahr(bool ok, string was) { if (!ok) throw new Exception(was); }
+
+    private static void Reihe(string was, float[] ist, params float[] soll) =>
+        Wahr(ist.SequenceEqual(soll), $"{was}: {string.Join(" ", ist)} statt {string.Join(" ", soll)}");
+
+    private static void Abgelehnt(string koerper, Action<JsonObject> aendern)
+    {
+        var baum = JsonNode.Parse(Text(koerper))!.AsObject();
+        aendern(baum);
+        try { Kleidmass.Lesen(baum.ToJsonString()); }
+        catch (Exception e) when (e is JsonException or InvalidDataException) { return; }
+        throw new Exception("Fehlerhaftes Kleidmaß wurde angenommen");
+    }
+
+    public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
+    {
+        ("Kleidmaß: Menschen behalten ihren abgenommenen Zuschnitt", () =>
+        {
+            var m = Kleidmass.Lesen(Text("m_m1"));
+            var w = Kleidmass.Lesen(Text("m_w1"));
+            Reihe("Rockbreite m", m.RockBreite, .151f, .194f, .218f, .238f);
+            Reihe("Rocktiefe m", m.RockTiefe, .118f, .162f, .19f, .193f);
+            Reihe("Rock vor m", m.RockVor, 0, .029f, .004f, .004f);
+            Reihe("Rockbreite w", w.RockBreite, .124f, .199f, .236f, .304f);
+            Reihe("Rocktiefe w", w.RockTiefe, .096f, .171f, .195f, .24f);
+            Reihe("Rock vor w", w.RockVor, 0, -.006f, -.006f, .042f);
+            Reihe("Bund und Saum m", [m.BundUeber, m.BundVor, m.SaumHoehe, m.SaumBecken, m.Schrittweite, m.Kniekeil], .182f, .072f, .545f, .928f, .97f, .024f);
+            Reihe("Bund und Saum w", [w.BundUeber, w.BundVor, w.SaumHoehe, w.SaumBecken, w.Schrittweite, w.Kniekeil], .171f, .032f, .132f, .865f, 1.03f, .018f);
+            Reihe("Oberteil m", [m.RumpfAb, m.HalsY, m.KragenLeinen, m.Buendchen], 1.095f, 1.55f, .098f, .682f);
+            Reihe("Oberteil w", [w.RumpfAb, w.HalsY, w.KragenLeinen, w.Buendchen], 1.021f, 1.438f, .112f, .618f);
+            foreach (var x in new[] { m, w })
+            {
+                // Ohne Zusatzform, sonst weicht das Netz vom abgenommenen Stand ab.
+                Wahr(x.RingBreite.Concat(x.RingTiefe).Concat(x.RingVor).Concat(x.RockQuer).All(v => v == 0), x.Koerper + ": Zusatzform muss null sein");
+                Reihe(x.Koerper + " Anteile", [x.Schwung, x.Falten, x.Riemen, x.SchuhNeigung, x.SchuhHub, x.Zugabe, x.ZugabeAb], 1, 1, 1, 0, 0, .009f, .067f);
+                Reihe(x.Koerper + " Schuhmuster", x.SchuhMuster, 1, 1, 1);
+                Wahr(x.Schuh.Length == 9 && x.Schuh.All(r => r.Length == 4), x.Koerper + ": Schuh ohne Versatz");
+            }
+        }),
+        ("Kleidmaß: Bahnen fallen bei Elb und Halblingin vom Gesäß an gerade oder weiter", () =>
+        {
+            foreach (var id in new[] { "e_m1", "h_w1" })
+            {
+                var x = Kleidmass.Lesen(Text(id));
+                for (int i = 1; i < 4; i++)
+                    Wahr(x.RockBreite[i] >= x.RockBreite[i - 1] && x.RockTiefe[i] >= x.RockTiefe[i - 1], $"{id}: Reihe {i} läuft wieder ein");
+            }
+        }),
+        ("Kleidmaß: jede Datei gehört zu ihrem Körper und hält die Höhenfolge ein", () =>
+        {
+            foreach (var id in Koerper)
+            {
+                var x = Kleidmass.Lesen(Text(id));
+                Pruefe.Gleich(id, x.Koerper);
+                Wahr(x.SaumHoehe < x.SaumBecken && x.BundUeber > 0 && x.RumpfAb < x.HalsY, id + ": Saum, Becken, Bund, Hals");
+                Wahr(x.HalsInnen <= x.ZugabeAb && x.ZugabeAb < x.HalsWeit, id + ": Halsansatz");
+                Wahr(x.KragenNaht < x.KragenLeinen && x.KragenLeinen < x.KragenBorte, id + ": Kragen");
+                Wahr(x.AermelAb < x.Buendchen && x.BeinAb < x.Schuh[0][0] - x.SchuhHub, id + ": Ärmel und Strumpf im Schuh (Schuhhöhe ab Sohle, der Hub kommt in der Bindepose dazu)");
+                for (int i = 1; i < x.Schuh.Length; i++) Wahr(x.Schuh[i][0] < x.Schuh[i - 1][0], id + ": Schuhringe von oben nach unten");
+            }
+        }),
+        ("Kleidmaß: unvollständige Angaben werden abgelehnt", () =>
+        {
+            Abgelehnt("m_m1", b => b.Remove("HalsY"));
+            Abgelehnt("m_m1", b => b["RockTiefe"] = new JsonArray(.1, .2, .3));
+            Abgelehnt("h_w1", b => b["RingVor"] = new JsonArray(0));
+            Abgelehnt("e_m1", b => b["Schuh"]![0] = new JsonArray(.1, .2, .3));
+        }),
+        ("Kleidmaß: Elben und Halblinge tragen im Spiel weiter ihre bisherige Kleidung", () =>
+        {
+            for (int art = 0; art < 10; art++) Pruefe.Gleich(art < 2, FigurenLod.Gewand(art) != null);
+        }),
+    };
+}

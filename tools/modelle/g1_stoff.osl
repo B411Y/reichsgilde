@@ -1,0 +1,74 @@
+// G-1 Schritt 3b: Fragmentteil von KleiderNetz.Programm als OSL für Cycles auf der CPU, nur für die Prüfbilder.
+// Zahlen kommen aus kleidmass_<id>.json, die Netze aus Kleiderprobe.cs.
+float streifen(float x, float mitte, float breite) {
+    return 1. - smoothstep(breite, breite + max(.001, filterwidth(x)), abs(x - mitte));
+}
+color linear_aus(color c) { return color(pow(c[0], 2.2), pow(c[1], 2.2), pow(c[2], 2.2)); }
+float web(string bild, float u, float v) { return texture(bild, u - floor(u), v - floor(v)) / .753; }
+shader g1_stoff(int zone = 0, int lang = 0, string haut = "", color hautton = 1, string m0 = "", string m1 = "", string m2 = "", string m3 = "", string m4 = "",
+    color t0 = 1, color t1 = 1, color t2 = 1, color t3 = 1, color t4 = 1,
+    float rumpf_ab = 0, float hals_y = 0, float hals_innen = 0, float kragen_naht = 0, float kragen_leinen = 0, float kragen_borte = 0,
+    float schlitz_ab = 0, float mittelnaht_ab = 0, float buendchen = 0, float manschette = 0, float aermel_borte = 0, float bein_ab = 0,
+    float bein_bis = 0, float bein_naht_unten = 0, float bein_naht_oben = 0, float strumpfband = 0, float rocklaenge = 0, float riemenmass = 1,
+    vector schuhmuster = 1, point Uv = 0, point Uv2 = 0, output closure color Aus = 0)
+{
+    float alpha = 1;
+    color farbe = hautton;
+    if (haut != "") farbe = linear_aus(texture(haut, Uv[0], 1. - Uv[1], "alpha", alpha)) * hautton;
+    color band = color(.45, .259, .095), leder = color(.087, .043, .024);
+    float px = Uv2[0], py = Uv2[1];
+    int weg = 0;
+    if (zone == 0 && alpha < .4) weg = 1;
+    color tuch = t3 * web(m3, px * 3., py * 3.), leinen = t2 * web(m2, px * 4., py * 4.);
+    if (zone == 1) {
+        float x = abs(px), kragen = hypot(x, (py - hals_y) * .76);
+        if (py < rumpf_ab) weg = 1;
+        else if (x < buendchen && kragen > hals_innen) {
+            if (x > buendchen - manschette || kragen < kragen_leinen) {
+                farbe = leinen * (1. - .22 * max(streifen(kragen, kragen_naht, .002), streifen(x, buendchen - .009, .002)));
+                if (!lang && py > schlitz_ab) farbe *= 1. - .6 * streifen(x, 0., .002);
+            } else {
+                farbe = mix(tuch, band, max(streifen(kragen, kragen_borte, .003), streifen(x, buendchen - aermel_borte, .005)));
+                farbe *= 1. - .25 * streifen(x, .002, .001) * step(mittelnaht_ab, py);
+            }
+        }
+    }
+    if (zone == 7) {
+        if (py < bein_ab || py > bein_bis) weg = 1;
+        farbe = t1 * web(m1, px * 4., py * 4.);
+        farbe *= 1. - .26 * streifen(py, bein_naht_unten, .003) - .18 * streifen(py, bein_naht_oben, .002);
+        if (lang) farbe = mix(farbe, leder, streifen(py, strumpfband, .008));
+    }
+    if (zone == 3) {
+        float h = Uv[1] / schuhmuster[1];
+        farbe = t0 * web(m0, px * 6., py * 6.);
+        float qx = px / schuhmuster[0], qy = py / schuhmuster[2];
+        float riemen = lang ? streifen(qy, -.014, .009) : streifen(qx, .047, .005);
+        if (h > .046) farbe = mix(farbe, leder, riemen * .78);
+        if (!lang && qx > .035 && h > .047 && qy < .012) farbe += band * .5 * max(streifen(qy, -.026, .003), streifen(qy, -.046, .003));
+        if (h < .013) farbe = leder * .48;
+        farbe *= 1. + .23 * streifen(h, .016, .0015) - .28 * streifen(h, .092, .002);
+    }
+    if (zone == 4) {
+        farbe = t4 * web(m4, px * 2., py);
+        float rand = min(px, 1. - px);
+        farbe *= 1. + .19 * streifen(rand, .019, .006) - .21 * streifen(rand, .034, .003);
+        farbe *= 1. - .22 * streifen(py, .965, .006) + .13 * streifen(py, .984, .008);
+    }
+    if (zone == 5) farbe = leinen * (1. - .23 * streifen(py, .975, .004));
+    if (zone == 2) {
+        float v = py * rocklaenge / riemenmass, saum = (1. - py) * rocklaenge;
+        farbe = tuch * (.975 + .05 * cos(6.283185 * px * 12.));
+        farbe = mix(farbe, band, streifen(saum, .024, .004) + .62 * streifen(saum, .011, .002));
+        farbe *= 1. - .35 * streifen(saum, .034, .002);
+        if (v >= 0. && v < .029) {
+            farbe = leder * (1. + .38 * cos(190. * v));
+            farbe += band * .45 * max(streifen(v, .026, .001), streifen(v, .003, .001));
+            float u = min(px, 1. - px);
+            if (u < .033 && abs(v - .0145) < .012 && (u > .026 || abs(v - .0145) > .009)) farbe = band;
+        }
+    }
+    if (zone == 9) farbe = color(.8, .02, .6);
+    if (weg) Aus = transparent();
+    else Aus = farbe * diffuse(N);
+}

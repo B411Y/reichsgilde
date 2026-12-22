@@ -9,6 +9,7 @@ internal sealed class KleiderTraeger
     internal readonly MeshInstance3D[] Teile;
     internal readonly Vector4 Auswahl;
     private readonly GugelKette? _zipfel;
+    private readonly Kleidmass _mass;
     internal readonly Skeleton3D Sk;
     internal readonly bool Lang;
     internal readonly int Erster;
@@ -22,16 +23,17 @@ internal sealed class KleiderTraeger
     internal readonly KleiderVat Vat;
 
     internal KleiderTraeger(Node3D modell, Skeleton3D sk, MeshInstance3D rumpf,
-        AnimationPlayer spieler, double dauer, Transform3D[] stand, FigurenLod.Gewandsatz satz, KleiderVat? vorrat, Vector4 auswahl=default, bool barett=false)
+        AnimationPlayer spieler, double dauer, Transform3D[] stand, FigurenLod.Gewandsatz satz, KleiderVat? vorrat, Kleidmass mass, Vector4 auswahl=default, bool barett=false)
     {
         _modell = modell;
         Sk = sk;
         bool lang = Lang = satz.Lang;
+        _mass = mass;
         _becken = sk.FindBone("pelvis");
         _arme = new[] { sk.FindBone("upperarm_l"), sk.FindBone("upperarm_r") };
         Erster = sk.GetBoneCount();
-        Ruhe = KleiderFeder.Form(sk, lang, true);
-        var beine=KleiderNetz.Beine(sk,rumpf,satz);
+        Ruhe = KleiderFeder.Form(sk, lang, mass, true);
+        var beine=KleiderNetz.Beine(sk,rumpf,satz,mass);
         for (int i=0; i<Ruhe.Length; i++)
         {
             sk.AddBone(FigurenLod.StoffKnochen(i/4,i%4));
@@ -40,12 +42,14 @@ internal sealed class KleiderTraeger
             sk.SetBoneRest(Erster+i,sk.GetBoneGlobalRest(eltern).AffineInverse()*new Transform3D(Basis.Identity,Ruhe[i]));
             sk.ResetBonePose(Erster+i);
         }
-        rumpf.Mesh = KleiderNetz.Oberteil(rumpf,satz,Ruhe,Erster);
-        Saum = KleiderNetz.Saum(sk,satz,Ruhe,Erster);
+        rumpf.Mesh = KleiderNetz.Oberteil(rumpf,satz,mass,Ruhe,Erster);
+        Saum = KleiderNetz.Saum(sk,satz,mass,Ruhe,Erster);
         Auswahl=auswahl;
-        if (!lang && !barett) _zipfel = new GugelKette(sk, KleiderZubehoer.Zipfelbahn());
-        Teile=[new KleiderZubehoer(sk,satz).Schuhe(),beine,KleiderNetz.Saum(sk,satz,Ruhe,Erster,true),
-            Saum,new KleiderZubehoer(sk,satz).Kopf(barett)];
+        if (!lang && !barett && mass.Kopfschnitt != null) _zipfel = new GugelKette(sk, KleiderZubehoer.Zipfelbahn(mass.Kopfschnitt));
+        Teile=[new KleiderZubehoer(sk,satz,mass).Schuhe(),beine,KleiderNetz.Saum(sk,satz,mass,Ruhe,Erster,true),
+            Saum];
+        // Ohne eigenen Kopfschnitt bleibt der fünfte Platz leer.
+        if (mass.Kopfschnitt != null) Teile=[..Teile,new KleiderZubehoer(sk,satz,mass).Kopf(barett)];
         foreach (var teil in Teile.Append(rumpf)) teil.SetInstanceShaderParameter("wahl",Auswahl);
         _stand = Ruhe;
         int n=(int)Math.Round(dauer*30);
@@ -59,13 +63,13 @@ internal sealed class KleiderTraeger
                 .Where(m=>m.Skin!=null && !m.Name.ToString().Contains("Lidschatten")
                     && !m.Name.ToString().Contains("Traenenrand") && !m.Name.ToString().Contains("Wimpern")
                     && !m.Name.ToString().Contains("Zaehne") && !m.Name.ToString().Contains("Zunge")).ToArray();
-            Vat = new KleiderVat(teile,sk,satz,_grund);
+            Vat = new KleiderVat(teile,sk,satz,mass,_grund);
             for (int j=0; j<=n; j++)
             {
                 if (j==n)
                     for (int i=0;i<stand.Length;i++) sk.SetBonePose(i,stand[i]);
                 else spieler.Seek(j*dauer/n,true);
-                var grund = j==n ? _stand : (_grund[j]=KleiderFeder.Form(sk,lang));
+                var grund = j==n ? _stand : (_grund[j]=KleiderFeder.Form(sk,lang,mass));
                 Binden(grund);
                 Armfreiheit();
                 steuerung.Aktualisieren();
@@ -91,7 +95,7 @@ internal sealed class KleiderTraeger
         {
             var global = Sk.GetBoneGlobalPose(i);
             var eltern = Sk.GetBoneGlobalPose(Sk.GetBoneParent(i));
-            float winkel = Mathf.DegToRad(Lang ? 5f : 2f) * Math.Sign(global.Origin.X);
+            float winkel = Mathf.DegToRad(_mass.Armwinkel) * Math.Sign(global.Origin.X);
             var basis = eltern.Basis.Inverse() * new Basis(Vector3.Back,winkel) * global.Basis;
             Sk.SetBonePoseRotation(i,basis.Orthonormalized().GetRotationQuaternion());
         }
@@ -112,7 +116,7 @@ internal sealed class KleiderTraeger
         int a=(int)bild, b=(a+1)%_grund.Length;
         for (int i=0;i<_ziel.Length;i++)
             _ziel[i]=_stand[i].Lerp(_grund[a][i].Lerp(_grund[b][i],bild-a),gehen);
-        Feder.Stellen(_ziel,_modell.GlobalTransform,dt,Lang);
+        Feder.Stellen(_ziel,_modell.GlobalTransform,dt,Lang,_mass.Schwung);
         for (int i=0;i<_ziel.Length;i++) _ziel[i]+=Feder.Versatz[i];
         Binden(_ziel);
         _zipfel?.Stellen(dt);

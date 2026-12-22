@@ -1,0 +1,35 @@
+using Godot;
+
+namespace Reichsgilde;
+
+public partial class Stadtansicht
+{
+    /// <summary>Ein Körper mit der Laufzeitkleidung, ohne Stadt und ohne Arbeitsmodell. Nur für Messung und Bildvergleich (Kleiderprobe.cs).</summary>
+    internal sealed record Kleidprobe(Node3D Modell, Skeleton3D Skelett, MeshInstance3D Rumpf, Mesh Haut, Skin Hautbindung,
+        MeshInstance3D[] Koerper, AnimationPlayer Spieler, double Dauer, Achselsteuerung Achseln, KleiderTraeger Kleid, Kleidmass Mass);
+
+    /// <summary>Baut denselben Träger wie <see cref="KoerperAnlegen"/>, auch für noch nicht freigegebene Körper.</summary>
+    internal static Kleidprobe KleidprobeBauen(Node eltern, int art, int gang)
+    {
+        var daten = Koerperarten[art]!;
+        var modell = GD.Load<PackedScene>($"res://assets/modelle/figuren/koerper/{daten.Datei}.glb").Instantiate<Node3D>();
+        var sk = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
+        var spieler = modell.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().Single();
+        var teile = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToArray();
+        var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
+        var achseln = new Achselsteuerung { Skelett = sk, Koerper = rumpf };
+        modell.AddChild(achseln);
+        eltern.AddChild(modell);
+        spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+        spieler.GetAnimation(daten.Gang).LoopMode = Animation.LoopModeEnum.Linear;
+        spieler.Play(daten.Gang);
+        var stand = Standpose(sk, spieler, spieler.GetAnimation(daten.Gang).Length);
+        var name = new PassantenGangBau().Einrichten(sk, spieler, art, gang);
+        spieler.Play(name);
+        var dauer = spieler.GetAnimation(name).Length;
+        var (haut, bindung) = (rumpf.Mesh, rumpf.Skin);
+        var satz = new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0);
+        var kleid = new KleiderTraeger(modell, sk, rumpf, spieler, dauer, stand, satz, null, KleidmassFuer(daten.Datei));
+        return new(modell, sk, rumpf, haut, bindung, teile, spieler, dauer, achseln, kleid, KleidmassFuer(daten.Datei));
+    }
+}

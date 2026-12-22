@@ -41,6 +41,9 @@ public partial class Stadtansicht
     private static bool Stadtgewand(Figur f) => f.KoerperBauen != null && f.Finger?.AnKette != true
         && FigurenLod.Stadtgewand(f.ProbeArt, f.ProbeInnen, f.ProbeRuecklast, f.KiKlip);
 
+    private static Kleidmass KleidmassFuer(string koerper) =>
+        Kleidmass.Fuer(koerper, d => Godot.FileAccess.GetFileAsString("res://daten/" + d));
+
     private static float Koerperfaktor(int art) =>
         Koerperarten[art] is { } k && ProbeArten[art].Hoehe > 0 ? ProbeArten[art].Hoehe / k.Hoehe : 1f;
 
@@ -101,7 +104,7 @@ public partial class Stadtansicht
         if (Stadtgewand(f))
         {
             kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, dauer, stand,
-                FigurenLod.Gewand(f.ProbeArt)!, _kleiderVat.GetValueOrDefault(schluessel),KleiderKatalog.Wahl(f.Nummer,Streuung), barett);
+                FigurenLod.Gewand(f.ProbeArt)!, _kleiderVat.GetValueOrDefault(schluessel),KleidmassFuer(art.Datei), KleiderKatalog.Wahl(f.Nummer,Streuung), barett);
             _kleiderVat[schluessel] = kleid.Vat;
             var kopfFrei = schnitt == HaarRuhe.Schnitt.Frei && frisur.Length > 0;
             foreach (var teil in kleid.Teile)

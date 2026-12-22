@@ -40,6 +40,8 @@
     <Compile Include="..\..\game\scripts\GugelFeder.cs" Link="Arbeitertracht\GugelFeder.cs" />
     <Compile Include="..\..\game\scripts\FigurenLod.cs" Link="Arbeitertracht\FigurenLod.cs" />
     <Compile Include="..\..\game\scripts\PassantenGang.cs" Link="Arbeitertracht\PassantenGang.cs" />
+    <!-- Zuschnitt der Stadtkleidung je Körper (game/daten/kleidmass_*.json, ohne Godot) – KleidmassTests.cs -->
+    <Compile Include="..\..\game\scripts\Kleidmass.cs" Link="Arbeitertracht\Kleidmass.cs" />
     <!-- Tritt und Standort der kleinen Völker am Arbeitsplatz (Tabelle game/daten/arbeitstritt.json, ohne Godot) – ArbeitsTrittTests.cs -->
     <Compile Include="..\..\game\scripts\ArbeitsTritt.cs" Link="Arbeitertracht\ArbeitsTritt.cs" />
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->

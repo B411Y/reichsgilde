@@ -89,7 +89,7 @@ internal sealed class KleiderVat
 
     // Nur vollständige Ringe auslassen. Am Bund bleibt der schmale Lederumschlag,
     // am Saum bleiben alle 48 Faltenpunkte und an der Längsnaht beide UV-Werte.
-    private static int[] Fernindex(int zone, int[] index, Vector2[] schnitt, bool lang)
+    private static int[] Fernindex(int zone, int[] index, Vector2[] schnitt, Kleidmass mass)
     {
         if (zone is 2 or 5)
         {
@@ -111,8 +111,8 @@ internal sealed class KleiderVat
         // Dieselben Schnittgrenzen wie im Fragmentshader. Dreiecke quer
         // zur Grenze bleiben ganz erhalten, damit kein Spalt entsteht.
         if (zone is not (1 or 7)) return index;
-        float unten = zone == 7 ? .079f : lang ? 1.021f : 1.095f;
-        float oben = zone == 7 ? (lang ? .495f : .68f) : float.PositiveInfinity;
+        float unten = zone == 7 ? mass.BeinAb : mass.RumpfAb;
+        float oben = zone == 7 ? mass.BeinBis : float.PositiveInfinity;
         return index.Chunk(3).Where(d => d.Any(i => schnitt[i].Y >= unten)
             && d.Any(i => schnitt[i].Y <= oben)).SelectMany(d => d).ToArray();
     }
@@ -169,7 +169,7 @@ internal sealed class KleiderVat
         return neu.ToArray();
     }
 
-    internal KleiderVat(MeshInstance3D[] teile, Skeleton3D sk, FigurenLod.Gewandsatz satz, Vector3[][] grund)
+    internal KleiderVat(MeshInstance3D[] teile, Skeleton3D sk, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[][] grund)
     {
         Grund = grund;
         _kopf = sk.FindBone("Head");
@@ -197,7 +197,7 @@ internal sealed class KleiderVat
             var alt = a[(int)A.Index].AsInt32Array();
             if (alt.Length == 0) alt = Enumerable.Range(0, a[(int)A.Vertex].AsVector3Array().Length).ToArray();
             vorher += alt.Length;
-            var dreiecke = Fernindex(zone, alt, muster, satz.Lang);
+            var dreiecke = Fernindex(zone, alt, muster, mass);
             if (dreiecke.Length == 0) continue;
             if (dreiecke.Length >= 1500 && zone is 0 or 1 or 7 &&
                 original?.Transparency is null or BaseMaterial3D.TransparencyEnum.Disabled)
@@ -241,7 +241,7 @@ internal sealed class KleiderVat
         _schritt = zeilen * _breite;
         _lage = new byte[_breite * _hoehe * 8];
         _richtung = new byte[_breite * _hoehe * 4];
-        _stoff = KleiderNetz.Stoff(satz, 0, schichten: schichten.Count);
+        _stoff = KleiderNetz.Stoff(satz, mass, 0, schichten: schichten.Count);
         _stoff.SetShaderParameter("bildhoehe", zeilen);
         _stoff.SetShaderParameter("stand", grund.Length);
         for (int i = 0; i < schichten.Count; i++)
