@@ -92,6 +92,7 @@ internal sealed class KleiderKragenplan
         h = Mischen(h + flaechen);
         foreach (float x in mass.KragenLinie) h = Mischen(h + BitConverter.SingleToUInt32Bits(x));
         foreach (float x in new[] { mass.KragenLeinen, mass.HalsInnen, mass.AchselGlatt, mass.AchselUmkreis }) h = Mischen(h + BitConverter.SingleToUInt32Bits(x));
+        if (mass.AchselKragenFrei) h = Mischen(h + 1);
         return h.ToString("x16");
     }
 
@@ -155,6 +156,12 @@ internal sealed class KleiderKragenplan
                 anteil[p] = schultern.Max(s => 1 - Stufe(mass.AchselUmkreis * .55f, mass.AchselUmkreis, Vector3.Distance(ort[p], s)));
             // Die Halsnaht bleibt liegen: Dort schließen Kopfnetz und Kragenansatz an.
             var fest = rand.Where(p => anteil[p] > 0).Select(p => ort[p]).ToArray();
+            if (mass.AchselKragenFrei)
+            {
+                var kragen = new KleiderFlaechenmass(index.SelectMany((l, i) => l.Select(e => punkt[i][e])).Chunk(3).Select(d => (ort[d[0]], ort[d[1]], ort[d[2]])), mass.KragenLinie);
+                float grenze = mass.KragenLeinen - mass.HalsInnen + .03f;   // Borte, Wolle und halbe lange Dreiecke dahinter
+                fest = [.. fest, .. Enumerable.Range(0, zahl).Where(p => anteil[p] > 0 && kragen.Weg(ort[p]) <= grenze).Select(p => ort[p])];
+            }
             for (int p = 0; p < zahl; p++)
             {
                 if (anteil[p] > 0 && fest.Length > 0) anteil[p] *= Stufe(0, mass.AchselUmkreis * .3f, fest.Min(q => Vector3.Distance(q, ort[p])));

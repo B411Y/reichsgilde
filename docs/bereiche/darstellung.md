@@ -513,6 +513,14 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Pflicht nach Änderungen | Wer Körper, Maßdatei oder den Bau des Oberteils ändert, schreibt alle Dateien mit `tools/modelle/g1_kragendatei.py` neu. Beim Bau zusätzlich `KleiderKragenplan.Fassung` erhöhen. |
 | Gugel der Menschen | Schnitt unverändert, sie folgt an der Schulter dem starren Kragen über `kopfbindung_m_m1.json`. |
 
+### Stadttracht, Achsel der Menschen (G-1, Schritt 3h, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Ursache | Die schwarze Tasche am Ärmelansatz war kein Loch: Ärmel und Rumpf der Menschen durchdrangen sich bei hängendem Arm in einer tiefen Falte, weil nur ihr Oberteil ungeglättet blieb. |
+| Glättung | `m_w1` 12 Runden im Umkreis 14 cm, `m_m1` 20 Runden im Umkreis 16 cm. Ersetzt „bei den Menschen bleibt es unverändert“ aus Schritt 3c. |
+| Kragen | `AchselKragenFrei` nimmt Kragen samt 30 mm dahinter von der Glättung aus. Die anderen sechs Körper bleiben unverändert. |
+
 ### Passanten an den Toren und Zoomstufe 50 (W-2; Branch darstellung/kollision-tore)
 
 | Thema | Entscheidung | Datum |

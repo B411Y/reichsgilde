@@ -50,6 +50,9 @@ public sealed record Kleidmass
     /// <summary>Glättung der Achselfalte in Durchgängen, 0 lässt das Körpernetz unverändert. Umkreis um das Schultergelenk.</summary>
     public required int AchselGlatt { get; init; }
     public required float AchselUmkreis { get; init; }
+    /// <summary>Die Achselglättung lässt den Kragen aus (nötig, wenn der Umkreis bis in die Borte reicht). Fehlt der Wert, bleibt die Kennung der fertigen Netze unverändert.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AchselKragenFrei { get; init; }
     public required float HalsY { get; init; }
     /// <summary>Dicke des Kragens am Ausschnitt in Metern. Er reicht über die Halsnaht hinaus bis zur Innenlinie auf dem Kopfnetz.</summary>
     public required float KragenAnsatz { get; init; }

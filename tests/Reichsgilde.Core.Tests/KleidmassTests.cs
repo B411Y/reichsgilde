@@ -54,7 +54,9 @@ static class KleidmassTests
                 // Ohne Zusatzform, sonst weicht das Netz vom abgenommenen Stand ab.
                 Wahr(x.RingBreite.Concat(x.RingTiefe).Concat(x.RingVor).Concat(x.RockQuer).All(v => v == 0), x.Koerper + ": Zusatzform muss null sein");
                 Reihe(x.Koerper + " Anteile", [x.Schwung, x.Falten, x.Riemen, x.SchuhNeigung, x.SchuhHub, x.Zugabe, x.ZugabeAb], 1, 1, 1, 0, 0, .009f, .067f);
-                Reihe(x.Koerper + " Hals und Achsel", [x.HalsForm, x.AchselGlatt, x.AchselUmkreis], .76f, 0, 0);
+                // Achselglättung seit dem 22.12.2026 gegen die schwarze Tasche am Ärmelansatz, der Kragen bleibt ausgenommen.
+                Reihe(x.Koerper + " Hals und Achsel", [x.HalsForm, x.AchselGlatt, x.AchselUmkreis], x.Koerper == "m_w1" ? [.76f, 12, .14f] : [.76f, 20, .16f]);
+                Wahr(x.AchselKragenFrei, x.Koerper + ": Kragen von der Glättung ausgenommen");
                 Pruefe.Gleich(0f, x.StrumpfTief);
                 Reihe(x.Koerper + " Schuhmuster", x.SchuhMuster, 1, 1, 1);
                 Wahr(x.Schuh.Length == 9 && x.Schuh.All(r => r.Length == 4), x.Koerper + ": Schuh ohne Versatz");
