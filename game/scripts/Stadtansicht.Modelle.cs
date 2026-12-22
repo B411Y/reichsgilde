@@ -130,6 +130,11 @@ public partial class Stadtansicht
     {
         /// <summary>Die Gruppe, deren Material die Fenster gerade tragen (<see cref="FenstergruppeSetzen"/> schaltet nur beim Wechsel).</summary>
         public Fenstergruppe Gruppe { get; set; } = Fenstergruppe.Wohnen;
+        /// <summary>Holz- und Eisentür der Rückwand (Schmiede, <see cref="SchmiedTuerSetzen"/>): einmal gesucht, dann nur noch geschaltet.</summary>
+        public bool TuerGesucht { get; set; }
+        public Node3D? Holztuer { get; set; }
+        public Node3D? Eisentuer { get; set; }
+        public bool? EisentuerAn { get; set; }
     }
 
     /// <summary>
@@ -284,6 +289,26 @@ public partial class Stadtansicht
                 case "Stufe3": teil.Visible = stufe == 3; break;
                 case "Geruest": teil.Visible = geruest; break;
             }
+    }
+
+    /// <summary>
+    /// Die Eisentür der Schmiede (gekaufte Einrichtung) sieht man auch von außen: Sie sitzt in der Rückwand an der Stelle der Holztür. Nach dem Kauf
+    /// steht sie dort statt der Holztür, wie im Raum (<see cref="Schmiedmodell.ErsetztDurch"/>); Modelle ohne Eisentür bleiben unberührt.
+    /// </summary>
+    private static void SchmiedTuerSetzen(ModellInstanz modell, Betrieb betrieb)
+    {
+        if (!modell.TuerGesucht)
+        {
+            modell.TuerGesucht = true;
+            modell.Eisentuer = modell.Wurzel.FindChild("Einrichtung_Eisentuer", true, false) as Node3D;
+            modell.Holztuer = modell.Wurzel.FindChild("Holztuer", true, false) as Node3D;
+        }
+        if (modell.Eisentuer is not { } eisen || modell.Holztuer is not { } holz) return;
+        var an = betrieb.HatEinrichtung("Eisentuer");
+        if (modell.EisentuerAn == an) return;
+        modell.EisentuerAn = an;
+        eisen.Visible = an;
+        holz.Visible = !an;
     }
 
     /// <summary>Schaltet das Material „Glut“ dieses Modells (Esse, Ofen): hell, solange gearbeitet wird, sonst aus. Jedes Modell hat eigene Kopien.</summary>

@@ -202,7 +202,8 @@ public partial class Stadtansicht
         public List<StandardMaterial3D> Hausfarben { get; } = new();
         public Node3D?[] Stufen { get; } = new Node3D?[4];
         public Dictionary<string, Node3D> Einrichtung { get; } = new();
-        public Node3D? Holztuer { get; set; }
+        /// <summary>Feste Teile, die eine gekaufte Einrichtung ersetzt (Holztür, kleiner Blasebalg; <see cref="Schmiedmodell.ErsetztDurch"/>): Knoten und Kennung der Einrichtung.</summary>
+        public List<(Node3D Knoten, string Kennung)> Ersetzt { get; } = new();
         public Dictionary<string, List<Blickpunkt>> Blicke { get; } = new();
         public List<ModellPlatz> Plaetze { get; } = new();
         public List<Node3D> Lagerplaetze { get; } = new();
@@ -449,8 +450,8 @@ public partial class Stadtansicht
             case "Stufe1" or "Stufe2" or "Stufe3":
                 md.Stufen[name[^1] - '0'] = knoten;
                 break;
-            case "Holztuer":
-                md.Holztuer = knoten;
+            case "Holztuer" or "Grundausstattung":
+                if (Schmiedmodell.ErsetztDurch(name) is { } ersatz) md.Ersetzt.Add((knoten, ersatz));
                 break;
             case "Einrichtung" when teile.Length >= 2:
                 md.Einrichtung[teile[1]] = knoten;
@@ -803,7 +804,7 @@ public partial class Stadtansicht
         {
             md.EinrichtungStand = einrichtung;
             foreach (var (kennung, knoten) in md.Einrichtung) knoten.Visible = b.HatEinrichtung(kennung);
-            if (md.Holztuer is not null) md.Holztuer.Visible = !b.HatEinrichtung("Eisentuer");
+            foreach (var (knoten, kennung) in md.Ersetzt) knoten.Visible = !b.HatEinrichtung(kennung); // Eisentür statt Holztür, Großer Blasebalg statt kleinem
         }
         foreach (var klick in md.Klicks) // anklickbar nur, was zu sehen ist: Einrichtung nach dem Kauf, Tür und Raum ab ihrer Stufe
         {

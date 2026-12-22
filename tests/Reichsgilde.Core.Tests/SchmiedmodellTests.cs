@@ -1,7 +1,19 @@
+using System.Text.Json;
 using Reichsgilde;
 
 static class SchmiedmodellTests
 {
+    static string Spielordner() => Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!;
+
+    /// <summary>Alle Knotennamen einer .glb (JSON-Block am Dateianfang).</summary>
+    static HashSet<string> KnotenNamen(string pfad)
+    {
+        var daten = File.ReadAllBytes(pfad);
+        var laenge = BitConverter.ToInt32(daten, 12);
+        using var dok = JsonDocument.Parse(new ReadOnlyMemory<byte>(daten, 20, laenge));
+        return dok.RootElement.GetProperty("nodes").EnumerateArray().Where(n => n.TryGetProperty("name", out _)).Select(n => n.GetProperty("name").GetString()!).ToHashSet();
+    }
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Schmiedmodell: Stufe 1 Neubau flach, Stufe 2 schmied_s2, Stufe 3 altes Modell", () =>
@@ -39,15 +51,44 @@ static class SchmiedmodellTests
         }),
         ("Schmiedmodell: Neuladen wählt dieselbe Datei wie der Ausbau", () =>
         {
-            // Ein geladener Spielstand baut das Haus frisch mit der Stufe des Kerns: dieselbe Datei wie nach dem Ausbau im laufenden Spiel.
-            for (var stufe = 1; stufe <= 3; stufe++)
-                foreach (var alt in new[] { false, true })
+            // Ein geladener Spielstand baut das Haus frisch mit der Stufe des Kerns. Im laufenden Spiel baut das Haus nur neu, wenn Wechselt es sagt;
+            // trotzdem muss danach dieselbe Datei stehen wie nach dem Neuladen – für jede Ausgangs- und Zielstufe.
+            foreach (var alt in new[] { false, true })
+                for (var von = 1; von <= 3; von++)
+                    for (var nach = 1; nach <= 3; nach++)
+                    {
+                        var gezeigt = Schmiedmodell.Aussen(Schmiedmodell.AltAussen, von, alt);
+                        if (Schmiedmodell.Wechselt(von, nach, alt)) gezeigt = Schmiedmodell.Aussen(Schmiedmodell.AltAussen, nach, alt);
+                        Pruefe.Gleich(Schmiedmodell.Aussen(Schmiedmodell.AltAussen, nach, alt), gezeigt, $"Ausbau {von} → {nach} (alt {alt}) gleich Neuladen auf {nach}");
+                    }
+        }),
+        ("Schmiedmodell: Außen- und Innendatei passen je Stufe zusammen und liegen im Spiel", () =>
+        {
+            foreach (var alt in new[] { false, true })
+                for (var stufe = 1; stufe <= 3; stufe++)
                 {
-                    Pruefe.Gleich(Schmiedmodell.Aussen(Schmiedmodell.AltAussen, stufe, alt), Schmiedmodell.Aussen(Schmiedmodell.AltAussen, stufe, alt), "stabil");
-                    Pruefe.Wahr(!Schmiedmodell.Wechselt(stufe, stufe, alt), $"Stufe {stufe} kein Wechsel");
-                    Pruefe.Wahr(Schmiedmodell.IstNeubau(Schmiedmodell.Innen(stufe, alt)) == Schmiedmodell.IstNeubau(Schmiedmodell.Aussen(Schmiedmodell.AltAussen, stufe, alt)),
-                        $"Stufe {stufe}: innen und außen dieselbe Art");
+                    var aussen = Schmiedmodell.Aussen(Schmiedmodell.AltAussen, stufe, alt);
+                    var innen = Schmiedmodell.Innen(stufe, alt);
+                    if (Schmiedmodell.IstNeubau(aussen)) Pruefe.Gleich(aussen, innen, $"Neubau Stufe {stufe}: eine Szene für Stadt und Raum");
+                    else Pruefe.Gleich(Schmiedmodell.AltInnen, innen, $"altes Modell Stufe {stufe}: eigener Raum");
+                    Pruefe.Wahr(!Schmiedmodell.IstNeubau(aussen) || Schmiedmodell.IstNeubau(innen), $"Stufe {stufe}: außen Neubau heißt innen Neubau");
+                    foreach (var datei in new[] { aussen, innen })
+                        Pruefe.Wahr(File.Exists(Path.Combine(Spielordner(), "assets", "modelle", datei + ".glb")), $"{datei}.glb fehlt");
                 }
+        }),
+        ("Schmiedmodell: Eisentür ersetzt die Holztür, Großer Blasebalg den kleinen – beide Knoten stehen im Modell", () =>
+        {
+            Pruefe.Gleich("Eisentuer", Schmiedmodell.ErsetztDurch("Holztuer"), "Holztür");
+            Pruefe.Gleich("Blasebalg", Schmiedmodell.ErsetztDurch("Grundausstattung"), "kleiner Blasebalg");
+            Pruefe.Wahr(Schmiedmodell.ErsetztDurch("Esse") is null && Schmiedmodell.ErsetztDurch("Einrichtung_Regale") is null, "sonst nichts");
+            // Im Modell müssen der ersetzte Knoten und die Einrichtung stehen, sonst bliebe die Regel ohne Wirkung (Namen aus dem glTF-Kopf).
+            var namen = KnotenNamen(Path.Combine(Spielordner(), "assets", "modelle", Schmiedmodell.Zwei + ".glb"));
+            foreach (var (knoten, kennung) in new[] { ("Holztuer", "Eisentuer"), ("Grundausstattung", "Blasebalg") })
+            {
+                Pruefe.Gleich(kennung, Schmiedmodell.ErsetztDurch(knoten), knoten);
+                Pruefe.Wahr(namen.Contains(knoten), knoten + " im Modell");
+                Pruefe.Wahr(namen.Contains("Einrichtung_" + kennung), "Einrichtung_" + kennung + " im Modell");
+            }
         }),
         ("Schmiedmodell: Ausblendregel der Stadt (Bedienziele, Einrichtung, Schleifbock, Fernfassung)", () =>
         {

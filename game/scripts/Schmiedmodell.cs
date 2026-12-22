@@ -65,6 +65,17 @@ public static class Schmiedmodell
         return Stadtsicht.NachZustand;
     }
 
+    /// <summary>
+    /// Welche gekaufte Einrichtung einen festen Knoten ersetzt (Kennung der Einrichtung), sonst null: die Eisentür die Holztür, der Große Blasebalg den kleinen
+    /// Handblasebalg der Grundausstattung. Mit dem Kauf ist genau eine Fassung zu sehen (Raum: <c>md.Ersetzt</c>, Stadt: <c>SchmiedTuerSetzen</c>).
+    /// </summary>
+    public static string? ErsetztDurch(string name) => name switch
+    {
+        "Holztuer" => "Eisentuer",
+        "Grundausstattung" => "Blasebalg",
+        _ => null,
+    };
+
     /// <summary>Im Raum immer aus: Fernfassung, Schild, Fahne und die Außenzustände (Gerüst, Bretter).</summary>
     public static bool InnenAus(string name) => name is "FernDach" or "Wappen" or "Fahne" or "Geruest" or "Leerstand";
 }

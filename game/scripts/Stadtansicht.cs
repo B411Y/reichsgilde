@@ -884,6 +884,7 @@ public partial class Stadtansicht : Node3D
                 GlutSetzen(modell, glueht);
             }
             if (ansicht.Modell is { } haus) FenstergruppeSetzen(haus, FenstergruppeVon(betrieb, w)); // Stadtansicht.Modelle.cs, nur beim Wechsel
+            if (ansicht.Modell is { } tuerHaus) SchmiedTuerSetzen(tuerHaus, betrieb); // Eisentür statt Holztür von außen (Stadtansicht.Modelle.cs)
             WerkstattBrandPruefen(betrieb, ansicht, zeit.VergangeneMinuten); // ein Feuer im Betrieb (Stadtansicht.Feuer.cs)
             if (ansicht == _innen)
                 InnenAktualisieren(ansicht, zeit, hierArbeitszeit, arbeitet, delta);
