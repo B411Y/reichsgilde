@@ -55,6 +55,10 @@ public partial class Stadtansicht
         public bool Wartet { get; set; }
         /// <summary>KW-11: Weg oder Reihe haben sich geändert; bis der neue Plan da ist, fährt der Wagen den alten weiter.</summary>
         public bool Neuplanung { get; set; }
+        /// <summary>KW-12: Der Wagen hatte schon einen Plan der Gruppenplanung. Vorher bleibt er nach dem Erzeugen (<see cref="Erzeugt"/>) unsichtbar, siehe <see cref="KarrenVerbergenMs"/>.</summary>
+        public bool Geplant { get; set; }
+        /// <summary>KW-12: Wann der Wagen erzeugt wurde (Echtzeit, ms seit dem Start).</summary>
+        public ulong Erzeugt { get; init; } = Time.GetTicksMsec();
         /// <summary>KW-11: Übergang nach dem Umschalten auf einen Plan (<see cref="KarrenUebergangBeginnen"/>): Versatz der Mitte, Drehung (Bogenmaß) und wie viele Meter er noch bzw. insgesamt dauert.</summary>
         public (System.Numerics.Vector2 Versatz, float Dreh, float Bleibt, float Gesamt)? Uebergang { get; set; }
         /// <summary>Für die Gruppenplanung (KarrenGruppe) vorab angelegt: beim ersten eigenen Bild gilt der Karren noch als neu.</summary>
@@ -477,6 +481,10 @@ public partial class Stadtansicht
         // Solange die Gruppenplanung im Hintergrund rechnet (KW-9), fährt der Wagen unten die einfache Fahrt am Weg (am Hof: er steht auf seinem Platz)
         var marktplan = !zumHafen && ansicht.Markt is not null && _begehbar is not null && gezeigt.Lauf is not null &&
             weg.Length > 1 && laenge > 0.01f && !KarrenStarr;
+        // KW-12: Ein neuer Wagen (Laden, neu gekauft) bleibt unsichtbar, bis sein erster Plan da ist. Die einfache Fahrt zeigte ihn sonst an einer anderen Stelle
+        // als der Plan, und beim Umschalten sprang er (Greybox beim Laden: kurze Wege 12,6 bzw. 13,6 m, Reihe am Markt bis 37 m). Am Hof zeigt ihn
+        // KarrenWarten auf seinem Platz, dort beginnt der Plan genau. Höchstens KarrenVerbergenMs lang (Warteschlange der Planungen), dann wie bisher.
+        knoten.Visible = !(marktplan && !gezeigt.Geplant && Time.GetTicksMsec() - gezeigt.Erzeugt < KarrenVerbergenMs);
         if (marktplan && Marktfahrt(karren, nummer, ansicht, gezeigt, weg, typen, laenge, (float)zug.Weg(hin, zurueck),
                 wunsch, rueckstand, wende, delta, neu))
         {
@@ -626,6 +634,13 @@ public partial class Stadtansicht
             }
             else
             {
+                // KW-12: Ein Wagen, der bis eben unsichtbar war (neu, Plan in Arbeit), erscheint gleich am Ort seines Plans: kein Anschluss, kein Übergang.
+                // Wer am Hof auf seinem Platz gewartet hat (Platz), war zu sehen.
+                var warSichtbar = bild.Wurzel.Visible || bild.Platz is not null;
+                if (KarrenUmschaltLog && !warSichtbar && !bild.Geplant)
+                    GD.Print(FormattableString.Invariant($"[karren] erscheint mit Plan {ansicht.Betrieb.Name} Wagen {nummer} nach {Time.GetTicksMsec() - bild.Erzeugt} ms ({zug.Etappe})"));
+                bild.Geplant = true;
+                bild.Wurzel.Visible = true;
                 bild.Freiraum = plan;
                 bild.Neuplanung = false;
                 bild.Umfeld = umfeld;
@@ -633,7 +648,7 @@ public partial class Stadtansicht
                 // KW-10/11: Hat der Wagen bis eben eine Lage gezeigt, an die der Plan anschließt (Hofplatz, Halt am Markt, alter Plan), fährt er von dort los und holt im
                 // Trab auf, statt zur Stelle des Kerns zu springen. Nach der einfachen Fahrt unterwegs nicht: dort ist die Lage beliebig, und ein Anschluss auf der
                 // Hinfahrt ließ Reihen festfahren (KW-10).
-                if (!neu && (bild.Wartet || alterPlan?.Bild is not null) && bild.Lauf is not null && KarrenImBild(bild.Wurzel.GlobalPosition))
+                if (!neu && warSichtbar && (bild.Wartet || alterPlan?.Bild is not null) && bild.Lauf is not null && KarrenImBild(bild.Wurzel.GlobalPosition))
                 {
                     var gier = bild.Wurzel.Rotation.Y;
                     var hinterachse = new System.Numerics.Vector2(bild.Wurzel.Position.X, bild.Wurzel.Position.Z);
@@ -645,7 +660,7 @@ public partial class Stadtansicht
                         bild.Wartet && bild.Platz is null ? float.MaxValue : 1.5f, nurHalt: bild.Wartet && bild.Platz is null);
                     if (KarrenUmschaltLog) GD.Print(FormattableString.Invariant($"[karren] Anschluss {ansicht.Betrieb.Name} Wagen {nummer}: {bild.Freiraum.AnschlussAbstand:F3} ({(alterPlan?.Bild is not null ? "alter Plan" : "gewartet")}, {zug.Etappe})"));
                 }
-                umgeschaltet = !neu && bild.Lauf is not null && KarrenImBild(bild.Wurzel.GlobalPosition);
+                umgeschaltet = !neu && warSichtbar && bild.Lauf is not null && KarrenImBild(bild.Wurzel.GlobalPosition);
                 bild.Uebergang = null;
                 neu = true;
             }
@@ -708,6 +723,9 @@ public partial class Stadtansicht
 
     /// <summary>Größter Versatz (Meter), den der Übergang nach dem Umschalten noch ausgleicht.</summary>
     private const float KarrenUebergangHoechstens = 6f;
+
+    /// <summary>KW-12: So lange (Echtzeit, ms) bleibt ein neuer Wagen höchstens unsichtbar, bis sein erster Plan da ist (Greybox: eine Planung 6 s, mehrere Betriebe nacheinander).</summary>
+    private const ulong KarrenVerbergenMs = 30000;
 
     private static System.Numerics.Vector2 Drehen(System.Numerics.Vector2 v, float w) => new(v.X * MathF.Cos(w) - v.Y * MathF.Sin(w), v.X * MathF.Sin(w) + v.Y * MathF.Cos(w));
 
@@ -778,6 +796,7 @@ public partial class Stadtansicht
             {
                 bild.Freiraum = null;
                 bild.Platz = (w.Frei, pose);
+                bild.Wurzel.Visible = true; // KW-12: auf dem Hofplatz beginnt der Plan genau, der Wagen ist zu sehen
                 KarrenPlanlageZeigen(bild, w.Frei, pose);
                 bild.Wartet = true;
                 bild.Meter = 0;
@@ -806,7 +825,7 @@ public partial class Stadtansicht
             // rechtwinklig aus den Buchten fahren, vom Gebäude weg.
             var normal = new Vector3(-reihe.Z, 0, reihe.X).Normalized();
             var versatz = 0f;
-            if (Math.Abs(normal.Dot(achse)) * reihe.Length() < 3)
+            if (Karrenfreiraum.AusBuchten(new(reihe.X, reihe.Z), new(achse.X, achse.Z)))
             {
                 achse = normal.Dot(ansicht.Hof - ansicht.Mitte) < 0 ? -normal : normal;
                 // In dieser Stellung zeigt das Heck auf das Modell (z. B.
@@ -900,11 +919,12 @@ public partial class Stadtansicht
         var typenFest = typen.ToArray();
         var hofAchse = new System.Numerics.Vector2(achse.X, achse.Z);
         var hofPunkte = Array.ConvertAll(hoefe, h => new System.Numerics.Vector2(h.X, h.Z));
+        var planUmfeld = Karrenfreiraum.OhneEigenenHof(umfeld, hofPunkte, new(ansicht.Mitte.X, ansicht.Mitte.Z)); // KW-12: ohne das eigene Gebäude (um Hof oder Mitte)
         var aufgabe = System.Threading.Tasks.Task.Run(() =>
         {
             var uhr = System.Diagnostics.Stopwatch.StartNew();
             var plan = Karrenfreiraum.GruppePlanen(anzahl, i => new Karrenfreiraum(laeufe[i]), (k, i, park, stufe, u, rollt) =>
-                    k.Planen(punkte, spur, hofAchse, hofPunkte[i], wende, KarrenHaltRueckstand(typenFest, i), hinten, umfeld, park, nachbar, stufe, u, rollt),
+                    k.Planen(punkte, spur, hofAchse, hofPunkte[i], wende, KarrenHaltRueckstand(typenFest, i), hinten, planUmfeld, park, nachbar, stufe, u, rollt),
                 umweg, typenFest, laenge, wende);
             return (plan, Karrenfreiraum.Pruefgrund is { } g ? g + "; " + Karrenfreiraum.ErstesProbebild : "rollend", uhr.Elapsed.TotalMilliseconds);
         });

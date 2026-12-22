@@ -243,6 +243,8 @@ static class KarrenWendeTests
     // sich Wagen und Zug auf mindestens einer Trennachse voneinander lösen.
     // Mit KARREN_ALLE=1 werden Fehler einer Rundfahrt gesammelt und am Ende gemeldet (zum Zählen der offenen Fälle).
     static readonly List<string> Sammel = new();
+    /// <summary>KW-12: Hofreihe der Umlandbetriebe je Kernweg, wie Stadtansicht.Umland sie aus Drehung und Anker des Modells rechnet (Karrenfreiraum.UmlandReihe).</summary>
+    static readonly Dictionary<IReadOnlyList<Kartenort>, Vector2> UmlandReihen = new(ReferenceEqualityComparer.Instance);
     /// <summary>So weit (Meter) ragt die Markise eines Stands etwa über den Tisch (Prüfung des Handkarrens, KW-4).</summary>
     const float Markise = 0.35f;
     static void Rundfahrt(string ort, IReadOnlyList<Kartenort> punkte, float spur, List<Rechteck> sperren, string typ, int anzahl)
@@ -258,6 +260,7 @@ static class KarrenWendeTests
         var achse = Vector2.Normalize(weg[1] - weg[0]);
         bool hand = typ == "Handkarren", gross = typ == "Großer Pferdekarren";
         var typen = Enumerable.Repeat(typ, anzahl).ToArray();
+        Vector2? umland = UmlandReihen.TryGetValue(punkte, out var reiheUmland) ? reiheUmland : null;
         float wende = Gespannlauf.Wendeabstand(typ);
         var hinten = Karrenabstand.KarrenHaltRueckstand(typen, 0);
         // Die ganze Reihe auf einmal planen, mit Probefahrt; wer sie nicht besteht, fährt um (Karrenfreiraum.GruppePlanen, KW-6)
@@ -267,7 +270,11 @@ static class KarrenWendeTests
             {
                 float quer = (i - (anzahl - 1) / 2f) * (spur == 0 ? 4 : hand ? 2.1f : gross ? 2.9f : 2.7f);
                 var hof = weg[0] + new Vector2(-achse.Y, achse.X) * quer;
-                k.Planen(weg, spur, achse, hof, wende, Karrenabstand.KarrenHaltRueckstand(typen, i), hinten, sperren, park, null, stufe, umweg, rollt);
+                // Umland wie im Spiel (KW-12, Stadtansicht.KarrenHofPlaetze): Hofplätze entlang der Hofreihe des Modells, Andocken nach ihr.
+                // Fahren die Wagen dort aus Buchten (Greybox), rechnet das Spiel die Hofplätze mit den Hindernissen am Hof; dann bleibt es bei der Reihe quer zum Weg.
+                Vector2? nachbar = null;
+                if (umland is { } r && !Karrenfreiraum.AusBuchten(r, achse)) (hof, nachbar) = (Karrenfreiraum.Reihenplatz(weg[0], r, i, anzahl), r);
+                k.Planen(weg, spur, achse, hof, wende, Karrenabstand.KarrenHaltRueckstand(typen, i), hinten, sperren, park, nachbar, stufe, umweg, rollt);
             },
             Karrenfreiraum.UmwegAus(_netz, punkte), typen, laenge, wende);
         if (Karrenfreiraum.Pruefgrund is { } grund) Gruppengrund[grund] = Gruppengrund.GetValueOrDefault(grund) + 1;
@@ -468,7 +475,15 @@ static class KarrenWendeTests
             foreach (var f in w.FahrwegeAmBauort(ort)) Erfassen(f.Markt, f.Punkte, 0.9f);
         foreach (var l in w.FreieLiegenschaften.ToList()) w.BetriebEroeffnen(l.Name, l.Art, haus, "");
         foreach (var b in w.Betriebe)
-            if (w.MarktplatzVon(b) is { } m && w.Karrenverlauf(b) is { Count: >= 2 } p) Erfassen(m, p, b.InDerStadt ? 0.9f : 0);
+            if (w.MarktplatzVon(b) is { } m && w.Karrenverlauf(b) is { Count: >= 2 } p)
+            {
+                Erfassen(m, p, b.InDerStadt ? 0.9f : 0);
+                if (!b.InDerStadt && karte.Gebaeude.FirstOrDefault(g => g.Betrieb == b.Name) is { Baustein.KarrenAnker: { Length: 2 } anker } g)
+                {
+                    var x = Kartengeometrie.Dreh(1, 0, g.Drehung);
+                    UmlandReihen[p] = Karrenfreiraum.UmlandReihe(new((float)x.X, (float)x.Z), (float)anker[0]);
+                }
+            }
         foreach (var (markt, orte) in halte)
         {
             Pruefe.Wahr(orte.Count > 0, $"{kennung} {markt.Name} ohne Halte");

@@ -1245,6 +1245,31 @@ internal sealed class Karrenfreiraum
         return HofLage(HofRichtung(hofAchse, hof, PunktAmWeg(weg, meter, laenge - anfang - wende + _deichsel)), hof);
     }
 
+    /// <summary>
+    /// KW-12: Das Umfeld für die Planung ohne die Sperrflächen, in denen ein Hofplatz der Reihe liegt. Das ist das eigene Gebäude des Betriebs (im Umland die
+    /// Klickfläche des Modells, die den Hof einschließt; Köln, Bauernhof an der Mühle: Hof 6 cm innen). Einem Hindernis, in dem er steht, kann kein Wagen
+    /// ausweichen: Die Planung griff deshalb zur weitesten Bogenstufe und dockte mit 2 bis 4 cm Querdrift je 5 cm Zugweg an. Ebenso die Sperrfläche, in
+    /// der die Mitte des Betriebs liegt (<paramref name="mitte"/>; Köln, Grube am Silberberg: Hof 0,9 m davor, 3 bis 7 cm Querdrift). Die Fahrprobe der
+    /// Tests lässt die Häuser am Hof aus demselben Grund weg (KarrenWendeTests.Haeuser).
+    /// </summary>
+    internal static List<R> OhneEigenenHof(IReadOnlyList<R> umfeld, IReadOnlyList<V> hoefe, V? mitte = null) =>
+        umfeld.Where(r => !hoefe.Any(h => r.Abstand(h.X, h.Y) < 0) && !(mitte is { } m && r.Abstand(m.X, m.Y) < 0)).ToList();
+
+    /// <summary>
+    /// KW-12: Die Hofreihe eines Umlandbetriebs, von Wagen zu Wagen 4 m entlang der x-Achse des Modells (<paramref name="modellX"/>), vom Anker
+    /// (<paramref name="ankerX"/>, lokal) zur Mitte des Modells hin. Spiel (Stadtansicht.Umland) und Fahrprobe der Tests rechnen sie hier.
+    /// </summary>
+    internal static V UmlandReihe(V modellX, float ankerX) => V.Normalize(modellX) * (ankerX <= 0 ? 4 : -4);
+
+    /// <summary>KW-12: Der Hofplatz des Wagens <paramref name="nummer"/> von <paramref name="anzahl"/> in einer Hofreihe; die Mitte der Reihe steht am Hof.</summary>
+    internal static V Reihenplatz(V hof, V reihe, int nummer, int anzahl) => hof + reihe * (nummer - (anzahl - 1) / 2f);
+
+    /// <summary>
+    /// KW-12: Verläuft das erste Wegstück fast entlang der Hofreihe (Greybox)? Dann fahren die Wagen rechtwinklig aus ihren Buchten
+    /// (Stadtansicht.KarrenHofPlaetze), sonst stehen sie entlang der Reihe mit Blick den Weg hinab.
+    /// </summary>
+    internal static bool AusBuchten(V reihe, V achse) => Math.Abs(V.Dot(V.Normalize(new V(-reihe.Y, reihe.X)), achse)) * reihe.Length() < 3;
+
     private void PlanenMit(V[] weg, float spur, V hofAchse, V hof, float wende, float rueckstand, float reihe,
         IReadOnlyList<R> umfeld, IReadOnlyList<R> hofreihe, V? nachbar)
     {
