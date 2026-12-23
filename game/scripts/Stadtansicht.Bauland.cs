@@ -13,8 +13,8 @@ namespace Reichsgilde;
 /// Themas „garten“ aus <c>restflaechen.json</c> (Zaun, Kraut, Eimer, Blumen) mit Beeten im Boden – dieselbe Füllung wie bei den Restflächen
 /// (<c>Stadtansicht.Restflaechen.cs</c>, <c>Stadtansicht.Fuellbacken.cs</c>), unter dem Namen „BL_&lt;Zone&gt;“.</item>
 /// <item><b>Bauen und Abriss</b>: <see cref="BaulandNachfuehren"/> liest einmal je Sekunde die belegten Flächen (<see cref="GrasSperrflaechen"/>: Grundstücke, Häuser der Zeilen, Plätze);
-/// ändern sie sich, baut <see cref="FuellungAufbauen"/> die Zellen neu, und Kästen unter oder dicht an einem Haus entfallen (<see cref="BaulandBelegt"/>). Nach einem Abriss kommen
-/// sie wieder. Die Bauregeln, Wege und die Wirtschaft sehen davon nichts.</item>
+/// ändern sie sich, prüft es nur die Kästen an den geänderten Flächen (<see cref="Baulandbelegung"/>), und <see cref="FuellZellenBilden"/> ersetzt nur die Zellen, deren Teile sich
+/// dadurch ändern. Kästen unter oder dicht an einem Haus entfallen; nach einem Abriss kommen sie wieder. Die Bauregeln, Wege und die Wirtschaft sehen davon nichts.</item>
 /// </list>
 /// Aus mit <c>--bauland=0</c> (nur für Vergleiche).
 /// </summary>
@@ -22,9 +22,6 @@ public partial class Stadtansicht
 {
     /// <summary>Wie viele von 100 Kästen einer Bauzone einen Garten tragen (der Rest bleibt Wiese).</summary>
     private const int BaulandAnteil = 28;
-
-    /// <summary>So viel Abstand (Meter) zu einem Haus bleibt für Gärten frei.</summary>
-    private const float BaulandAbstand = 1.2f;
 
     private static bool BaulandAus => Wasserarten.Startoption("bauland") is "0" or "aus" or "nein";
 
@@ -36,7 +33,7 @@ public partial class Stadtansicht
     private readonly ulong _baulandStart = Time.GetTicksMsec();
 
     /// <summary>Die belegten Flächen für die Gärten: <see cref="GrasSperrflaechen"/> und, nur mit der Prüfhilfe und in ihrem Zeitfenster, das Probehaus.</summary>
-    private List<(Vector2 Mitte, float Drehung, Vector2 Halb)> BaulandSperren()
+    private List<Baulandbelegung.Flaeche> BaulandSperren()
     {
         var liste = GrasSperrflaechen();
         foreach (var p in _proben)
@@ -46,11 +43,11 @@ public partial class Stadtansicht
             && double.TryParse(t[2], System.Globalization.CultureInfo.InvariantCulture, out var ein) && double.TryParse(t[3], System.Globalization.CultureInfo.InvariantCulture, out var aus)
             && (Time.GetTicksMsec() - _baulandStart) / 1000.0 is var jetzt && jetzt >= ein && jetzt < aus)
             liste.Add((new Vector2(x, z), 0f, new Vector2(7, 7)));
-        return liste;
+        return liste.ConvertAll(f => new Baulandbelegung.Flaeche(f.Mitte.X, f.Mitte.Y, f.Drehung, f.Halb.X, f.Halb.Y));
     }
 
-    /// <summary>Die belegten Flächen beim letzten Aufbau der Füllung (Mitte, Drehung, halbe Größe) und ihre Kennzahl.</summary>
-    private List<(Vector2 Mitte, float Drehung, Vector2 Halb)> _baulandBelegt = new();
+    /// <summary>Die belegten Flächen, nach denen die Füllung gerade steht, und ihre Kennzahl.</summary>
+    private List<Baulandbelegung.Flaeche> _baulandBelegt = new();
     private long _baulandStand = long.MinValue;
     private double _baulandUhr;
 
@@ -113,30 +110,11 @@ public partial class Stadtansicht
         return n;
     }
 
-    /// <summary>Liegt ein Haus (belegte Fläche, um <see cref="BaulandAbstand"/> vergrößert) auf dem Kasten? Geprüft werden die Mitte, die Ecken und die Mitte des Hauses.</summary>
-    private bool BaulandBelegt(Fuellkasten kasten)
-    {
-        var (mx, mz) = kasten.Mitte;
-        var (hx, hz) = (kasten.Breite * Restflaechenfuellung.Raster / 2, kasten.Tiefe * Restflaechenfuellung.Raster / 2);
-        foreach (var (mitte, drehung, halb) in _baulandBelegt)
-        {
-            var (c, sn) = (Mathf.Cos(drehung), Mathf.Sin(drehung));
-            bool Drin(double x, double z)
-            {
-                var (dx, dz) = ((float)x - mitte.X, (float)z - mitte.Y);
-                return Mathf.Abs(dx * c - dz * sn) <= halb.X + BaulandAbstand && Mathf.Abs(dx * sn + dz * c) <= halb.Y + BaulandAbstand;
-            }
-            if (Drin(mx, mz) || Drin(mx - hx, mz - hz) || Drin(mx + hx, mz - hz) || Drin(mx - hx, mz + hz) || Drin(mx + hx, mz + hz)) return true;
-            if (Mathf.Abs(mitte.X - (float)mx) <= hx && Mathf.Abs(mitte.Y - (float)mz) <= hz) return true;
-        }
-        return false;
-    }
-
     /// <summary>Eine Kennzahl der belegten Flächen: ändert sie sich, wurde gebaut oder abgerissen.</summary>
-    private static long BaulandKennzahl(List<(Vector2 Mitte, float Drehung, Vector2 Halb)> liste)
+    private static long BaulandKennzahl(List<Baulandbelegung.Flaeche> liste)
     {
         long h = liste.Count;
-        foreach (var (m, d, g) in liste) h = unchecked(h * 31 + (long)Mathf.Round(m.X * 4) * 7 + (long)Mathf.Round(m.Y * 4) * 13 + (long)Mathf.Round(g.X * 4) * 3 + (long)Mathf.Round(g.Y * 4) + (long)Mathf.Round(d * 100));
+        foreach (var f in liste) h = unchecked(h * 31 + (long)Mathf.Round(f.X * 4) * 7 + (long)Mathf.Round(f.Z * 4) * 13 + (long)Mathf.Round(f.HalbX * 4) * 3 + (long)Mathf.Round(f.HalbZ * 4) + (long)Mathf.Round(f.Drehung * 100));
         return h;
     }
 
@@ -147,15 +125,36 @@ public partial class Stadtansicht
         _baulandStand = BaulandKennzahl(_baulandBelegt);
     }
 
-    /// <summary>Einmal je Sekunde (aus <see cref="FuellungNachZoom"/>): Hat sich beim Bauen oder Abriss etwas geändert, die Füllung neu aufbauen.</summary>
+    /// <summary>
+    /// Einmal je Sekunde (aus <see cref="FuellungNachZoom"/>): Hat sich beim Bauen oder Abriss etwas geändert, die Kästen an den geänderten Flächen neu prüfen. Wechselt keiner
+    /// (der Regelfall: neben dem Haus liegt kein Garten), bleibt die ganze Füllung stehen; sonst werden nur die Zellen ersetzt, deren Teile anders sind.
+    /// </summary>
     private void BaulandNachfuehren(double delta)
     {
         if (_fuellKarte is null || (_baulandUhr += delta) < 1) return;
         _baulandUhr = 0;
         if (!_fuellFlaechen.Keys.Any(k => k.StartsWith("BL_", StringComparison.Ordinal))) return;
         var jetzt = BaulandSperren();
-        if (BaulandKennzahl(jetzt) == _baulandStand) return;
-        GD.Print($"[bauland] Belegung geändert ({_baulandBelegt.Count} auf {jetzt.Count} Flächen): Gärten neu aufgebaut");
-        FuellungAufbauen(_fuellKarte);
+        var stand = BaulandKennzahl(jetzt);
+        if (stand == _baulandStand) return;
+        if (_fuellFrei is null || _fuellWurzel is null || !IsInstanceValid(_fuellWurzel)) { FuellungAufbauen(_fuellKarte); return; }
+        var geaendert = Baulandbelegung.Unterschied(_baulandBelegt, jetzt);
+        var vorher = _baulandBelegt.Count;
+        (_baulandBelegt, _baulandStand) = (jetzt, stand);
+        var gewechselt = 0;
+        foreach (var (kennung, kaesten) in _fuellFlaechen)
+        {
+            if (!kennung.StartsWith("BL_", StringComparison.Ordinal) || !_fuellLeer.TryGetValue(kennung, out var leer)) continue;
+            for (var i = 0; i < kaesten.Count; i++)
+            {
+                if (!Baulandbelegung.Belegt(kaesten[i].Kasten, geaendert)) continue; // keine Änderung in der Nähe: es bleibt, wie es ist
+                var neu = FuellKastenLeer(kennung, kaesten[i].Kasten);
+                if (neu == leer[i]) continue;
+                leer[i] = neu;
+                gewechselt++;
+            }
+        }
+        GD.Print($"[bauland] Belegung geändert ({vorher} auf {jetzt.Count} Flächen): {gewechselt} Gartenkästen gewechselt");
+        if (gewechselt > 0) FuellZellenBilden();
     }
 }

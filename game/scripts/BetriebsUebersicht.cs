@@ -27,6 +27,7 @@ public partial class BetriebsUebersicht : VBoxContainer
     private Func<Betrieb, bool> _hatInnenansicht = _ => false;
 
     private Label _zustand = null!;
+    private bool? _zustandWarnt;
     private Button _beheben = null!;
     private HBoxContainer _wareZeile = null!;
     private OptionButton _wareWahl = null!;
@@ -199,7 +200,11 @@ public partial class BetriebsUebersicht : VBoxContainer
         var (_, lang, warnung, tafel) = Zustand(b);
         var zustand = (warnung ? "⚠ " : "✔ ") + lang;
         if (_zustand.Text != zustand) _zustand.Text = zustand;
-        _zustand.AddThemeColorOverride("font_color", warnung ? Rot : Gruen);
+        if (_zustandWarnt != warnung) // nur beim Wechsel: Jede Farbvorgabe lässt Godot das Schild und seine Tafel neu messen
+        {
+            _zustandWarnt = warnung;
+            _zustand.AddThemeColorOverride("font_color", warnung ? Rot : Gruen);
+        }
         _zustand.MouseFilter = MouseFilterEnum.Pass;
         _zustand.TooltipText = !warnung ? "Der Betrieb läuft."
             : b.Belegt == 0 && b.UmbauMinuten <= 0 ? (b.IstWerkstatt ? "Drinnen am Personalbuch Arbeiter einstellen." : "Unter „Mehr“ Arbeiter einstellen.")

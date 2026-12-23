@@ -1,5 +1,6 @@
 using Godot;
 using Reichsgilde.Core;
+using Reichsgilde.Core.Buerger;
 using Reichsgilde.Core.Dynastie;
 
 namespace Reichsgilde;
@@ -26,6 +27,7 @@ public partial class Stadtansicht
     /// <summary>Messschalter: Umgebungsvariable <c>RG_OHNESILHOUETTEN=1</c> schaltet die Silhouetten ab (Vergleich mit <c>--messung</c>).</summary>
     private static readonly bool SilhouettenAus = System.Environment.GetEnvironmentVariable("RG_OHNESILHOUETTEN") == "1";
     private double _silhouettenUhr;
+    private readonly Dictionary<int, (Einwohner Erster, Einwohner? Zweiter)> _silhouettenBelegung = new();
     private bool _figurenAn;
 
     /// <summary>Merkt die Fenster eines Wohnhauses (aufgerufen von <see cref="WohnhausModell"/>).</summary>
@@ -81,16 +83,21 @@ public partial class Stadtansicht
         if (Mathf.Abs(vorn.Y) < 1e-3f) return;
         var mitte = _kamera.GlobalPosition + vorn * (-_kamera.GlobalPosition.Y / vorn.Y);
         var reichweite = _kamera.Size * 1.25f;
+        var gelesen = false; // ein Durchlauf über die Einwohner für alle Häuser, und nur, wenn eines nah genug ist (Hausbelegung.cs)
         foreach (var (nummer, eintrag) in _silhouettenHaeuser.ToArray())
         {
             var haus = eintrag.Modell.Wurzel.GlobalPosition;
             var nah = new Vector2(haus.X - mitte.X, haus.Z - mitte.Z).LengthSquared() <= reichweite * reichweite;
             Vector4 a = Vector4.Zero, b = Vector4.Zero;
-            if (nah)
+            if (nah && !gelesen)
             {
-                var da = ew.ImHaus(nummer).Take(2).ToArray();
-                if (da.Length > 0) a = SilhouettenMass(da[0].Volk, da[0].Geschlecht);
-                if (da.Length > 1) b = SilhouettenMass(da[1].Volk, da[1].Geschlecht);
+                Hausbelegung.ErsteZwei(ew.Einwohner, _simulation!.Wirtschaft!.Uhr.VergangeneMinuten, _silhouettenBelegung);
+                gelesen = true;
+            }
+            if (nah && _silhouettenBelegung.TryGetValue(nummer, out var da))
+            {
+                a = SilhouettenMass(da.Erster.Volk, da.Erster.Geschlecht);
+                if (da.Zweiter is { } zweiter) b = SilhouettenMass(zweiter.Volk, zweiter.Geschlecht);
             }
             if (a == eintrag.A && b == eintrag.B) continue;
             SilhouettenSetzen(eintrag.Modell, a, b);
