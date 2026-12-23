@@ -247,6 +247,31 @@ static class Datenpfad
     };
 
     /// <summary>
+    /// Die Werte wie bis Datenversion 111, vor dem Balancing 4 (Datenversion 112): Waren des Tischlers 3 % und des Predigers 2 % billiger, Ablass 250
+    /// Gulden + halber Wert der Tat, volle Amtsgehälter – für die Vergleiche mit Sollwerten älterer Kerne.
+    /// </summary>
+    public static string WieVorBalancing4(string? json = null)
+    {
+        json = Ausgangstext(json); // Text statt JSON-Baum: Die Vergleiche ersetzen danach weitere Zeilen und brauchen die Formatierung
+        string Ersetzen(string muster, string neu, int anzahl = 1)
+        {
+            var r = new System.Text.RegularExpressions.Regex(muster);
+            return r.Count(json!) == anzahl ? r.Replace(json!, neu)
+                : throw new InvalidDataException($"„{muster}“ steht nicht wie erwartet in den Daten – Datenpfad.WieVorBalancing4 anpassen.");
+        }
+        foreach (var (ware, preis) in new[]
+                 {
+                     ("Holzzapfen", 40), ("Schemel", 122), ("Truhe", 179), ("Gehstock", 81), ("Armbrust", 211), ("Schrank", 335), ("Prunktruhe", 417),
+                     ("Kerze", 78), ("Lehrschrift", 168), ("Hetzschrift", 185), ("Psalter", 299), ("Stundenbuch", 494), ("Reliquiar", 289),
+                 })
+            json = Ersetzen($"(\"{ware}\": \\{{\\s*\"typ\": \"[^\"]*\",\\s*\"grundpreis\": )[0-9.]+", "${1}" + preis);
+        json = Ersetzen("\"ablass\": \\{ \"grundpreis\": [0-9.]+, \"anteilTat\": [0-9.]+ \\}", "\"ablass\": { \"grundpreis\": 250, \"anteilTat\": 0.5 }");
+        foreach (var (stufe, einkommen, aemter) in new[] { (4, 800, 1), (3, 500, 2), (2, 300, 2), (1, 150, 2) })
+            json = Ersetzen($"(\"stufe\": {stufe},\\s*\"vorgesetzt\": [^,]*,\\s*\"einkommen\": )[0-9.]+", "${1}" + einkommen, aemter);
+        return json;
+    }
+
+    /// <summary>
     /// Die Werte wie bis Datenversion 74, vor dem Balancing nach dem Handgeld (Datenversion 75): Taschendiebe werden mit 0,012 je Stunde gefasst
     /// (0,009 bis Datenversion 100, seit 101 0,03 mit den Stufen 1; 0,33; 0,2), Moschusduft kostet 226 und Fechterduft 215 (jetzt 220 und 210), das Vermächtnis ist 0,2 und die Völkerboni der Berufe mit
     /// Ware ±5 % (beides wie bis Datenversion 75, <see cref="WieVorVoelkerbonusDrei"/>) – für die Vergleiche mit Sollwerten älterer Kerne.

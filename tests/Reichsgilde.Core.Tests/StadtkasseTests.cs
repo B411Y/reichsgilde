@@ -118,23 +118,22 @@ static class StadtkasseTests
             JahrBeenden(sim);
             var vorjahr = w.Kasse.Vorjahr!;
             Pruefe.Gleich(Spielzeit.StartJahr, vorjahr.Jahr);
-            // 800 + 2 × 500 + 2 × 300 + 2 × 150 – auch für die Ratsherren; eine kleine Stadt zahlt weniger (Datenversion 57: hier ohne
+            // 600 + 2 × 375 + 2 × 225 + 2 × 112 (Datenversion 112, bis dahin 2.700) – auch für die Ratsherren; eine kleine Stadt zahlt weniger (Datenversion 57: hier ohne
             // arbeitendes Haus 100 ÷ 250 Einwohner = 0,4)
             var f = w.Kasse.Gehaltsfaktor;
             Pruefe.Ungefaehr(0.4, f, 1e-12);
-            Pruefe.Ungefaehr(2700.0 * f, vorjahr[Kassenposten.Amtsgehaelter], 1e-9);
-            Pruefe.Ungefaehr(150.0 * f, k.Vorjahr!.Amtseinkommen, 1e-9);
+            Pruefe.Ungefaehr(2024.0 * f, vorjahr[Kassenposten.Amtsgehaelter], 1e-9);
+            Pruefe.Ungefaehr(112.0 * f, k.Vorjahr!.Amtseinkommen, 1e-9);
             Pruefe.Gleich(150.0, vorjahr.Einnahmen);
-            Pruefe.Ungefaehr(2700.0 * f, vorjahr.Ausgaben, 1e-9);
-            Pruefe.Ungefaehr(3000 + 150 - 2700 * f, w.Kasse.Stand, 1e-9);
+            Pruefe.Ungefaehr(2024.0 * f, vorjahr.Ausgaben, 1e-9);
+            Pruefe.Ungefaehr(3000 + 150 - 2024 * f, w.Kasse.Stand, 1e-9);
             Pruefe.Gleich(0.0, w.Kasse.DiesesJahr.Einnahmen);
             Pruefe.Gleich("Umsatzsteuer|Glaubenszins|Amtsgehaelter", string.Join("|", vorjahr.Posten.Select(p => p.Posten)));
-            Pruefe.Ungefaehr(150.0 - 100 * 0.2 - 2700 * f, w.Kasse.HaushaltMit(4)!.Value, 1e-9); // Haushalt des Vorjahres mit 4 % statt 5 %
+            Pruefe.Ungefaehr(150.0 - 100 * 0.2 - 2024 * f, w.Kasse.HaushaltMit(4)!.Value, 1e-9); // Haushalt des Vorjahres mit 4 % statt 5 %
             // Die leere Kasse hat keine Folgen: Die Gehälter werden weiter gezahlt, die Kasse geht ins Minus.
-            JahrBeenden(sim);
-            JahrBeenden(sim);
+            for (var i = 0; i < 3; i++) JahrBeenden(sim); // drei Jahre zu rund 810 Gulden (bis Datenversion 111 genügten zwei zu 1.080)
             Pruefe.Wahr(w.Kasse.Stand < 0, $"Kasse {w.Kasse.Stand}");
-            Pruefe.Ungefaehr(150.0 * f, k.Vorjahr!.Amtseinkommen, 1e-9);
+            Pruefe.Ungefaehr(112.0 * f, k.Vorjahr!.Amtseinkommen, 1e-9);
         }),
 
         ("Stadtkasse: Die Umsatzsteuer aller Verkäufe am Markt landet in der Kasse; den Haushalt sieht nur der Kämmerer", () =>
@@ -166,7 +165,7 @@ static class StadtkasseTests
             k.Steuer(100);
             Pruefe.Gleich(0.0, w.Kasse.DiesesJahr.Einnahmen);
             JahrBeenden(sim);
-            Pruefe.Gleich(300.0, k.Vorjahr!.Amtseinkommen);
+            Pruefe.Gleich(225.0, k.Vorjahr!.Amtseinkommen);
             Pruefe.Gleich<StadtkasseStand?>(null, w.Sichern().Stadtkasse);
         }),
 
@@ -202,7 +201,7 @@ static class StadtkasseTests
             KasseAuf(w, 10_000); // über 2 × 3.000 (Zwerge) – aber im ersten Jahr kennt noch keiner den Haushalt
             Pruefe.Gleich((1, 6, 0, (bool?)false), w.Ratsantraege.Prognose(senken));
             k.Steuer(4000);
-            JahrBeenden(sim); // Haushalt: 4.000 Steuern + 7.000 Bußen − 2.700 Gehälter
+            JahrBeenden(sim); // Haushalt: 4.000 Steuern + 7.000 Bußen − 2.024 Gehälter
             Pruefe.Gleich((7, 0, 0, (bool?)true), w.Ratsantraege.Prognose(senken));
             Ok(w, k, new SteuersatzBeantragen(4));
             Pruefe.Gleich(senken, w.Ratsantraege.Antrag(Antragsart.Steuersatz));
@@ -268,7 +267,7 @@ static class StadtkasseTests
             var (ja, nein, _, bm) = w.Ratsantraege.Prognose(w.Ratsantraege.Antrag(Antragsart.Steuersatz)!);
             Pruefe.Gleich((3, 3, (bool?)false), (ja, nein, bm));
             Pruefe.Wahr(!Stadtrat.IstAngenommen(ja, nein, bm), "Gleichstand, der Bürgermeister ist dagegen");
-            // In der Sitzung zählt die Kasse nach den Gehältern (2.200 − 2.700 < 0): Nun wollen alle Ratsherren mehr Steuern.
+            // In der Sitzung zählt die Kasse nach den Gehältern (2.200 − 0,4 × 2.024 < 1.500): Nun wollen alle Ratsherren mehr Steuern.
             JahrBeenden(sim);
             Pruefe.Gleich(6, w.Kasse.SteuersatzProzent);
             Pruefe.Wahr(w.Rat.LetzteSitzung.Any(s => s.Contains("Steuersatz 6 %") && s.Contains("ANGENOMMEN") && s.Contains("5 dafür, 1 dagegen")),
