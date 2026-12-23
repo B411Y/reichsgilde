@@ -1,0 +1,54 @@
+[gd_scene load_steps=2 format=3]
+
+; Die Würfelbühne: ein SubViewport mit eigener Welt, darin Tisch, Brett, Becher und zwei Würfel (WuerfelFormen.cs).
+; Licht und Umgebung stehen NUR hier, Ablauf in WuerfelBuehne.cs, Eingabe in WuerfelTisch.cs. Der Code kennt die Knoten Kamera und Dinge.
+; 1 Einheit = 10 cm. Kamera: Lage und Blick setzt der Code (Brett bzw. näher heran, wenn die Würfel liegen).
+; Hauptlicht ist Tageslicht vom Fenster links oben (keine Kerze nötig), Aufhelllicht der Widerschein der Stube.
+
+[sub_resource type="Environment" id="Umgebung"]
+background_mode = 1
+background_color = Color(0.05, 0.035, 0.025, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.62, 0.52, 1)
+ambient_light_energy = 0.42
+tonemap_mode = 0
+ssao_enabled = true
+ssao_radius = 0.25
+ssao_intensity = 1.6
+
+[node name="WuerfelBuehne" type="SubViewport"]
+own_world_3d = true
+handle_input_locally = false
+msaa_3d = 2
+gui_disable_input = true
+positional_shadow_atlas_size = 0
+size = Vector2i(96, 96)
+render_target_update_mode = 0
+
+[node name="Kamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 0, 8, 5)
+environment = SubResource("Umgebung")
+current = true
+fov = 32.0
+near = 0.2
+far = 40.0
+
+[node name="Hauptlicht" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, -0.557052, 0.320707, 0, 0.498943, 0.866635, -0.642788, -0.663874, 0.382211, 0, 6, 0)
+rotation_edit_mode = 0
+light_color = Color(1, 0.93, 0.83, 1)
+light_energy = 1.25
+light_angular_distance = 1.5
+shadow_enabled = true
+shadow_bias = 0.05
+shadow_normal_bias = 1.0
+shadow_blur = 1.4
+directional_shadow_mode = 0
+directional_shadow_max_distance = 18.0
+
+[node name="Aufhelllicht" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.5, 0.75, -0.433013, 0, 0.5, 0.866025, 0.866025, -0.433013, 0.25, 0, 6, 0)
+light_color = Color(0.75, 0.82, 1, 1)
+light_energy = 0.22
+
+[node name="Dinge" type="Node3D" parent="."]

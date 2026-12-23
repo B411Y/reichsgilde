@@ -268,6 +268,7 @@ public partial class HandschuhZeiger : CanvasLayer
             _hatMaus = false;
             return;
         }
+        maus = FuehrungAnwenden(maus, dt); // hält die Hand etwas fest (Würfelbecher), steht sie dort statt an der Maus (HandschuhZeiger.Fuehrung.cs)
         Groesse();
         Eingabe(maus);
         Geschwindigkeit(maus, dt);
@@ -284,9 +285,9 @@ public partial class HandschuhZeiger : CanvasLayer
     private void Groesse()
     {
         var faktor = Math.Max(GetWindow().GetFinalTransform().Scale.X, 0.1f);
-        var seite = (float)(_groesse * Bildgroesse / faktor);
+        var seite = (float)(GefuehrteGroesse * Bildgroesse / faktor);
         _flaeche.Size = new Vector2(seite, seite);
-        var aufloesung = Math.Max(32, (int)Math.Round(_groesse * Bildgroesse * Superabtastung));
+        var aufloesung = Math.Max(32, (int)Math.Round(GefuehrteGroesse * Bildgroesse * Superabtastung));
         if (_bild.Size.X != aufloesung) _bild.Size = new Vector2I(aufloesung, aufloesung);
     }
 
@@ -304,6 +305,7 @@ public partial class HandschuhZeiger : CanvasLayer
         }
         if (gedrueckt && !_ziehen && maus.DistanceTo(_druckStart) > HandschuhModell.ZiehSchwelle) _ziehen = true;
         if (!gedrueckt) _ziehen = _verschiebenFest = false;
+        if (Fuehrung is not null) (_ziehen, _verschiebenFest) = (true, false); // auch mit Tastatur, Controller und nach dem Loslassen: Faust
         _gedrueckt = gedrueckt;
     }
 

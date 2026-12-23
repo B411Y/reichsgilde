@@ -42,6 +42,9 @@ project/solution_directory="../"
 
 ; Jolt statt der alten Godot-Physik (Würfelbühne). Sonst nutzt das Spiel nur feste Klickflächen (StaticBody3D) und Strahlen darauf.
 3d/physics_engine="Jolt Physics"
+; Nur die Würfel bewegen sich (Kante 0,16): Eindringtiefe und Vorausschau entsprechend klein
+jolt_physics_3d/simulation/penetration_slop=0.002
+jolt_physics_3d/simulation/speculative_contact_distance=0.01
 
 [shader_globals]
 
