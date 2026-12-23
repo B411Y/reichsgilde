@@ -721,3 +721,9 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Maß | Hülle des alten Blatts 2,22 × 2,72 m gegen Tor 2,22 × 2,71 m: Streckung 1,000 × 1,006 (`Eichentuer.TorSkala`, Grenzen wie bei der kleinen Tür 0,94 bis 1,08, sonst bleibt das alte Tor). Der Bogen ist derselbe Segmentbogen (Stich 0,1 m). Die Tiefe 0,2 m liegt in der 0,49 m tiefen Mauer. |
 | Klickfläche | Die Einrichtungs-Klickfläche der Eisentür im Raum bleibt die der kleinen Tür: `LokalerUmriss` überspringt Kinder namens `Bogentor…` (sonst würde die Fläche vom Tor zur Hintertür quer durch den Raum reichen). Das Tor selbst hat keine Klickfläche und keine Öffnungsbewegung (auch das alte nicht). |
 | Prüfung | `EichentuerTests.cs`: Maße und Fernfassung der Datei, Tor passt in die Öffnung beider Stufen (Streckung, Tiefe in der Mauer, keine Mauerfläche im Blattraum), 1120 Nägel ziehen mit, nichts anderes aus `Nahdetails`, genau ein Tor je Zustand. Bilder (Blender, CPU) vor und nach dem Kauf innen und außen: Austausch `n4/tuer_eiche/tor_1/`. |
+
+### Unbenutzte Reste gelöscht, Bauvorlagen nicht mehr exportiert (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Reste | Nutzer „ja“ (AL-1): gelöscht `verkohlt.gdshader` (ersetzt durch `verkohlt_schicht`), die Flipbooks `flamme_fenster_leicht` und `flamme_wild_leicht` (`tools/feuer/flammen_sim.py` kann sie neu rechnen) und die Szene `scenes/feuer/Feuer.tscn`. Die drei Shader mit Tests bleiben. | 23.12.2026 |
