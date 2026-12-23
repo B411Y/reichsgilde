@@ -294,6 +294,12 @@ public partial class Hauptszene : Node
     /// </summary>
     private async void PartieAufbauen(Dictionary<string, string> optionen)
     {
+        try { await PartieSchritteAufbauen(optionen); }
+        catch (Exception fehler) { await LadenGescheitert(fehler); }
+    }
+
+    private async Task PartieSchritteAufbauen(Dictionary<string, string> optionen)
+    {
         _stadt.OhneHintergrund = true;
         SetProcess(false);
         SetProcessUnhandledInput(false);
@@ -365,6 +371,7 @@ public partial class Hauptszene : Node
     private void PartieStarten(Dictionary<string, string> optionen)
     {
         EntwicklerSperreSetzen(); // Hauptszene.Entwickler.cs
+        _stadt.AnzeigeGestoert = AnzeigeGestoert; // Hauptszene.Stoerung.cs
         SpielmenueBauen();
         _ratKnopf.Pressed += RatOeffnen;
         _ratskammer.Gemeldet += Protokollieren;
@@ -439,7 +446,7 @@ public partial class Hauptszene : Node
             if (_hinterzimmer.Visible) _hinterzimmer.Aufbauen();
             if (_spieler is null || _simulation.IstBeendet) return;
             // Automatisch speichern – überschreibt jedes Jahr denselben Spielstand (nicht in einer Probepartie der Kartenwerkstatt).
-            if (!_probepartie && Spielstaende.Speichern(_simulation, _spieler, Spielstaende.AutoDatei) is (null, var meldung)) Protokollieren(meldung);
+            if (!_probepartie && !_simulationGestoert && Spielstaende.Speichern(_simulation, _spieler, Spielstaende.AutoDatei) is (null, var meldung)) Protokollieren(meldung);
             if (_sitzungsTafel.Laeuft || SitzungVormerken(jahr))
             {
                 _jahresberichtWartet = true; // erst nach der Szene der Ratssitzung (Hauptszene.Ratssitzung.cs)
@@ -1330,7 +1337,9 @@ public partial class Hauptszene : Node
         Ladezeit.PhaseStart(); // --ladezeit=1|dauer: Abschnitte des Bildes (Ladezeit.cs)
         StartwahlPflegen(); // Platzwahl am Start: vor dem ersten Tick anhalten, Tafel offen halten (Hauptszene.Startwahl.cs)
         Ladezeit.Phase("Hauptszene: Platzwahl");
-        _simulation.Aktualisieren(delta);
+        if (!_simulationGestoert)
+            try { _simulation.Aktualisieren(delta); }
+            catch (Exception fehler) { SimulationGestoert(fehler); }
         Ladezeit.Phase("Hauptszene: Simulation (Kern-Ticks)");
         EgoPruefen();
         WegTippNachfuehren();
@@ -1338,7 +1347,8 @@ public partial class Hauptszene : Node
         {
             var ticks = _spulen;
             _spulen = 0;
-            for (var i = 0; i < ticks && !_simulation.IstBeendet; i++) _simulation.Tick();
+            try { for (var i = 0; i < ticks && !_simulationGestoert && !_simulation.IstBeendet; i++) _simulation.Tick(); }
+            catch (Exception fehler) { SimulationGestoert(fehler); }
         }
         if (_stressWartet is { } stressWunsch && _bauAutoKlick == 0 && _spulen == 0)
         {
@@ -1396,7 +1406,8 @@ public partial class Hauptszene : Node
             : _hafenTafel.Visible ? (_hafenTafel.GewaehltesSchiff is { } schiff ? "schiff:" + schiff : Stadtansicht.HafenKennung(_hafenTafel.Hafen)) : null;
         var uhr = Ladezeit.Uhr();
         Ladezeit.Phase("Hauptszene: Meldungen, Tafeln");
-        _stadt.Aktualisieren(delta);
+        try { _stadt.Aktualisieren(delta); }
+        catch (Exception fehler) { _stadt.StoerungMelden("Stadt", fehler); } // was außerhalb der Gruppen liegt
         Ladezeit.Dazu("im Bild: Stadtansicht.Aktualisieren gesamt", uhr);
         Ladezeit.PhaseStart();
         foreach (var tafel in _innenTafeln) tafel.Aktualisieren(delta);

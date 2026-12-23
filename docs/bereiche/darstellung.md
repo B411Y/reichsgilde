@@ -434,7 +434,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Verstärkte Eichentür) Noch ohne Bild: Dieb und Wirt (1,054 in der Breite gestreckt), Schmied Stufe 2. Symbol der Einrichtungskarte zeigt noch die Eisentür.
 - (Bogentor, ET-5) Schmied Stufe 3 (altes Außenmodell `gebaeude/schmied.glb`): Das große Tor steckt im Netz `Haus` (Stoffe Hausfarbe, Sandstein), es gibt keinen Knoten `Haustuer`; die Stufe-3-Schmiede behält ihr altes Tor und braucht ein neues Außenmodell, bevor es wechseln kann. Dasselbe gilt für das Nebentor (`Bedienung_Karren_Hoftor`) aller drei Stufen: Es bleibt das alte Holztor mit Bändern, bis der Nutzer es auch will. Innen hat kein Blickpunkt des Schmieds Stufe 2 das Bogentor im Bild (nur `L2` der Stufe 1 streift es, Rechnung im Bericht); wer es innen zeigen will, braucht einen Blickpunkt `Blick_Werk_*` mit Blick zur Straßenwand (Modellarbeit).
 - (Verstärkte Eichentür, Symbol) `einrichtung_eisentuer.png` zeigt noch die alte Eisentür und muss eine verstärkte Eichentür zeigen (Oberfläche, Holzschnitt); die Skizze steht im Austausch unter `n4/tuer_eiche/entwurf_1/bilder_3/symbol2/`.
-- (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`, 9 davon behoben (die Dachsuche der Vögel nur teilweise). Offen vor allem: Kleidung wird mitten im Spiel gebacken, Ladebildschirm bleibt nach einer Ausnahme stehen, Strömungsfeld und Gärten rechnen in einem Bild. Die Behebungen sind im Spiel ungesehen; Messung der Ruckler mit `--ladezeit=dauer` steht dort.
+- (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`, 11 davon behoben (die Dachsuche der Vögel nur teilweise). Offen vor allem: Kleidung wird mitten im Spiel gebacken, Strömungsfeld und Gärten rechnen in einem Bild. Die Behebungen sind im Spiel ungesehen; Messung der Ruckler mit `--ladezeit=dauer` steht dort.
 
 ## Entscheidungen
 
@@ -707,3 +707,11 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Maß | Hülle des alten Blatts 2,22 × 2,72 m gegen Tor 2,22 × 2,71 m: Streckung 1,000 × 1,006 (`Eichentuer.TorSkala`, Grenzen wie bei der kleinen Tür 0,94 bis 1,08, sonst bleibt das alte Tor). Der Bogen ist derselbe Segmentbogen (Stich 0,1 m). Die Tiefe 0,2 m liegt in der 0,49 m tiefen Mauer. |
 | Klickfläche | Die Einrichtungs-Klickfläche der Eisentür im Raum bleibt die der kleinen Tür: `LokalerUmriss` überspringt Kinder namens `Bogentor…` (sonst würde die Fläche vom Tor zur Hintertür quer durch den Raum reichen). Das Tor selbst hat keine Klickfläche und keine Öffnungsbewegung (auch das alte nicht). |
 | Prüfung | `EichentuerTests.cs`: Maße und Fernfassung der Datei, Tor passt in die Öffnung beider Stufen (Streckung, Tiefe in der Mauer, keine Mauerfläche im Blattraum), 1120 Nägel ziehen mit, nichts anderes aus `Nahdetails`, genau ein Tor je Zustand. Bilder (Blender, CPU) vor und nach dem Kauf innen und außen: Austausch `n4/tuer_eiche/tor_1/`. |
+
+### Fehler beim Speichern, Laden und je Bild (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Speichern | Der alte Stand wird erst ersetzt, wenn der neue vollständig geschrieben ist; jeder Fehler wird gemeldet, das Spiel läuft weiter. | 23.12.2026 |
+| Laden | Scheitert der Aufbau, geht es mit einer Meldung zurück ins Hauptmenü. | 23.12.2026 |
+| Fehler je Bild | Die Stadtansicht fängt ihre Gruppen einzeln. Ein Fehler in der Simulation hält die Zeit an und stoppt das automatische Speichern. | 23.12.2026 |

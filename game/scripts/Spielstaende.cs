@@ -17,6 +17,8 @@ public static class Partiewahl
     public static Partieeinstellungen? Einstellungen { get; private set; }
     public static NeuePartie? Neu { get; private set; }
     public static string? LadePfad { get; private set; }
+    /// <summary>Meldung für das Hauptmenü, wenn der Aufbau einer Partie gescheitert ist (Hauptszene.Stoerung.cs).</summary>
+    public static string? Ladefehler { get; set; }
 
     public static void NeuePartieWaehlen(Partieeinstellungen einstellungen, NeuePartie neu)
     {
@@ -64,19 +66,12 @@ public static class Spielstaende
         DirAccess.MakeDirRecursiveAbsolute(Ordner);
         dateiname ??= $"{Bereinigen(spieler?.Inhaber ?? "Partie")}_{simulation.Zeit.Jahr}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
         var pfad = $"{Ordner}/{dateiname}";
-        // Erst den ganzen Text, dann eine Nebendatei, zuletzt umbenennen: Das Öffnen zum Schreiben leert die Datei sofort. Scheitert etwas dazwischen
-        // (Fehler im Kern, Platte voll, Absturz), bleibt der alte Spielstand – sonst wäre etwa der automatische weg.
-        var inhalt = Speicherung.Speichern(simulation, spieler);
-        var neu = pfad + ".neu"; // die Liste zeigt nur *.json
-        using (var datei = Godot.FileAccess.Open(neu, Godot.FileAccess.ModeFlags.Write))
+        // Bei jedem Fehler (auch aus dem Kern) bleibt der alte Spielstand erhalten (Dateiersetzen.cs); der Aufrufer meldet ihn und läuft weiter.
+        if (Dateiersetzen.Schreiben(ProjectSettings.GlobalizePath(pfad), () => Speicherung.Speichern(simulation, spieler)) is { } fehler)
         {
-            if (datei is null)
-                return (null, $"Speichern fehlgeschlagen: {Godot.FileAccess.GetOpenError()}");
-            if (!datei.StoreString(inhalt))
-                return (null, $"Speichern fehlgeschlagen: {datei.GetError()}");
+            GD.PushError($"Speichern von {dateiname}: {fehler}");
+            return (null, "✗ Speichern fehlgeschlagen. Der bisherige Spielstand bleibt erhalten. Ist noch Platz auf der Festplatte?");
         }
-        if (DirAccess.RenameAbsolute(neu, pfad) is not Error.Ok and var fehler)
-            return (null, $"Speichern fehlgeschlagen: {fehler}");
         return (pfad, $"Gespeichert: {dateiname}");
     }
 

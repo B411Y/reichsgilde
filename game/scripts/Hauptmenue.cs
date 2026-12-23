@@ -132,6 +132,13 @@ public partial class Hauptmenue : Node
             mitte.AddChild(tafel);
         oberflaeche.AddChild(EntwicklerHaken());
         Zeigen(_start);
+        if (Partiewahl.Ladefehler is { } ladefehler) // der Aufbau der letzten Partie ist gescheitert
+        {
+            Partiewahl.Ladefehler = null;
+            _liste.Auffrischen();
+            _ladeFehler.Text = ladefehler;
+            Zeigen(_laden);
+        }
         if (stadtwahl) // --stadtwahl=1: gleich die Seite „Stadt wählen“ (für Bildschirmfotos; mit --entwickler=1 auch mit Testkarten)
         {
             _startoptionenGenutzt = true;

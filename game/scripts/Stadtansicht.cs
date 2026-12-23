@@ -810,6 +810,27 @@ public partial class Stadtansicht : Node3D
     {
         Feuer.UhrStellen(delta); // die gemeinsame Uhr aller Flammen und des Rauchs (Feuer.cs), auch wenn kein Feuer ein eigenes Licht hat
         if (_simulation is null) return;
+        var zeit = _simulation.Zeit;
+        // Die Simulation zählt nur ganze Minuten (bei Tempo 1 etwa eine pro Sekunde). Für die Darstellung
+        // nehmen wir den Bruchteil der angebrochenen Minute dazu – sonst springen Sonne, Schatten und Karren
+        // einmal pro Sekunde, statt sich jedes Bild ein Stückchen weiterzubewegen.
+        var bruchteil = _simulation.Takt.AngebrocheneMinute;
+        // Jede Gruppe für sich gefangen: ein Fehler in einer hält die anderen nicht an (Stadtansicht.Stoerung.cs)
+        try { BauenZeigen(delta); } catch (Exception ex) { StoerungMelden("Bauen und Grundstücke", ex); }
+        try { HimmelZeigen(zeit, bruchteil, delta); } catch (Exception ex) { StoerungMelden("Wetter und Licht", ex); }
+        try { LebenZeigen(zeit, bruchteil, delta); } catch (Exception ex) { StoerungMelden("Natur und Tiere", ex); }
+        if (_simulation.Wirtschaft is not { } w)
+        {
+            StoffFedernWaehlen();
+            return;
+        }
+        try { BetriebeZeigen(w, zeit, bruchteil, delta); } catch (Exception ex) { StoerungMelden("Betriebe und Karren", ex); }
+        try { StrasseZeigen(w, zeit, bruchteil, delta); } catch (Exception ex) { StoerungMelden("Hafen, Wachen und Diebe", ex); }
+        try { StadtZeigen(w, zeit, bruchteil, delta); } catch (Exception ex) { StoerungMelden("Feuer und Stadtbau", ex); }
+    }
+
+    private void BauenZeigen(double delta)
+    {
         var uhr = Ladezeit.Uhr(); // --ladezeit=1: was die ersten Bilder kosten (Ladezeit.cs)
         WohnhaeuserPruefen(); // einmal, sobald der Kern die Wohnhäuser vergeben hat
         ZeilenStadtPruefen(); // Häuserzeilen nach einer Änderung im Kern neu (Stadtansicht.Zeilenstadt.cs)
@@ -827,11 +848,10 @@ public partial class Stadtansicht : Node3D
         uhr = Ladezeit.Uhr();
         FahrwegBild();               // Baumodus: Wege der Karren zu den Märkten und Ampeln der Bauorte (Stadtansicht.Fahrweg.cs)
         Ladezeit.Dazu("im Bild: Fahrweg und Ampeln", uhr);
-        var zeit = _simulation.Zeit;
-        // Die Simulation zählt nur ganze Minuten (bei Tempo 1 etwa eine pro Sekunde). Für die Darstellung
-        // nehmen wir den Bruchteil der angebrochenen Minute dazu – sonst springen Sonne, Schatten und Karren
-        // einmal pro Sekunde, statt sich jedes Bild ein Stückchen weiterzubewegen.
-        var bruchteil = _simulation.Takt.AngebrocheneMinute;
+    }
+
+    private void HimmelZeigen(Spielzeit zeit, double bruchteil, double delta)
+    {
         Ladezeit.PhaseStart();
         FensterNachtSetzen(zeit.VergangeneMinuten); // jede Nacht andere Fenster hell (Stadtansicht.Modelle.cs)
         Ladezeit.Phase("im Bild: FensterNacht");
@@ -846,20 +866,22 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Phase("im Bild: Passanten");
         JahreszeitSetzen(GezeigteJahreszeit(zeit.Jahreszeit)); // Laub je Jahreszeit, im Winter kahl (Stadtansicht.Natur.cs)
         Ladezeit.Phase("im Bild: Jahreszeit setzen");
+    }
+
+    private void LebenZeigen(Spielzeit zeit, double bruchteil, double delta)
+    {
         ZeilenDaecherAktualisieren(); // Strohdächer der Zeilen nah/fern (Stadtansicht.Zeilen.cs)
         BaeumeAktualisieren(delta); // Stufe der Originalbäume nach Zoom, fallendes Laub (Stadtansicht.Baeume.cs)
-        VoegelAktualisieren(zeit.UhrzeitInMinuten + (float)bruchteil, delta, _simulation.Takt.IstPausiert); // Stadtansicht.Voegel.cs
+        VoegelAktualisieren(zeit.UhrzeitInMinuten + (float)bruchteil, delta, _simulation!.Takt.IstPausiert); // Stadtansicht.Voegel.cs
         Ladezeit.Phase("im Bild: Vögel");
-        TiereAktualisieren(zeit.UhrzeitInMinuten + (float)bruchteil, delta, _simulation.Takt.IstPausiert); // Hühner, Hunde, Katzen: Stadtansicht.Tiere.cs
+        TiereAktualisieren(zeit.UhrzeitInMinuten + (float)bruchteil, delta, _simulation!.Takt.IstPausiert); // Hühner, Hunde, Katzen: Stadtansicht.Tiere.cs
 
         Ladezeit.Phase("im Bild: Tiere");
-        if (_simulation.Wirtschaft is not { } w)
-        {
-            StoffFedernWaehlen();
-            return;
-        }
-        var arbeitszeit = w.IstArbeitszeit(zeit);
-        if (!_simulation.Takt.IstPausiert) _animationszeit += delta;
+    }
+
+    private void BetriebeZeigen(Stadtwirtschaft w, Spielzeit zeit, double bruchteil, double delta)
+    {
+        if (!_simulation!.Takt.IstPausiert) _animationszeit += delta;
 
         List<Betrieb>? modellwechsel = null;
         foreach (var (betrieb, ansicht) in _betriebe)
@@ -919,6 +941,10 @@ public partial class Stadtansicht : Node3D
         foreach (var kirche in _kirchenFenster) // Dom und Kirchen mit Modell (Köln): schwacher Schein, zur Messe heller
             FenstergruppeSetzen(kirche, messe ? Fenstergruppe.Messe : Fenstergruppe.Kirche);
         Ladezeit.Phase("im Bild: Karrenklang und Dom");
+    }
+
+    private void StrasseZeigen(Stadtwirtschaft w, Spielzeit zeit, double bruchteil, double delta)
+    {
         KlappbrueckeAblauf(w, zeit.VergangeneMinuten + bruchteil);          // Stadtansicht.Klappbruecke.cs: Klappen nach dem Kern
         SchiffeAktualisieren(w, zeit.VergangeneMinuten + bruchteil, delta); // Stadtansicht.Schiffe.cs
         Ladezeit.Phase("im Bild: Schiffe");
@@ -932,6 +958,10 @@ public partial class Stadtansicht : Node3D
         ProbeVatZeichnen();
         StoffFedernWaehlen(); // erst nach Modellwechsel und Kettenpose, auch bei der Rückkehr aus VAT
         ProbeMelden(delta);
+    }
+
+    private void StadtZeigen(Stadtwirtschaft w, Spielzeit zeit, double bruchteil, double delta)
+    {
         RathausUhrAktualisieren(zeit, bruchteil); // Stundenzeiger der Turmuhr des Kölner Rathauses (Stadtansicht.Rathausuhr.cs)
         Ladezeit.Phase("im Bild: Wachen, Diebe, Blitz");
         FeuerAktualisieren(w, zeit, bruchteil, delta); // Kaminrauch und brennende Häuser (Stadtansicht.Feuer.cs)
@@ -940,7 +970,7 @@ public partial class Stadtansicht : Node3D
         KarrenZielAktualisieren(); // Karren selbst fahren: Ringe um mögliche Ziele, Ziel unter der Maus (Stadtansicht.Karrenziel.cs)
         Ladezeit.Phase("im Bild: Stadtbau");
         if (_innen is SonderbauAnsicht sonderbau)
-            SonderbauAktualisieren(sonderbau, zeit, arbeitszeit, delta);
+            SonderbauAktualisieren(sonderbau, zeit, w.IstArbeitszeit(zeit), delta);
     }
 
     // ── Innenansicht betreten und verlassen ─────────────────────────────────

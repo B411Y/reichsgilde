@@ -1,3 +1,5 @@
+using System;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Reichsgilde;
@@ -49,6 +51,12 @@ public partial class Hauptszene
     {
         if (_einzugLaeuft || !EinzugOffen) return;
         _einzugLaeuft = true;
+        try { await EinzugMitLadebild(); }
+        catch (Exception fehler) { await LadenGescheitert(fehler); }
+    }
+
+    private async Task EinzugMitLadebild()
+    {
         SetProcessUnhandledInput(false);
         var lade = Ladebildschirm.Zeigen(GetTree(), Stadtkarten.StartKennung);
         lade.Fortschritt(0.05f, "Die Bürger ziehen ein …");

@@ -4,15 +4,15 @@ Prüfung am Code von `game/scripts` auf dem Stand von PR #696 (`6552fa3b`), Bran
 
 **Grenzen.** Godot lief nicht: Kein Befund und keine Behebung ist im Spiel gesehen, keine Bildzeit gemessen. Gelesen wurden die Wege, die jedes Bild, beim Laden und beim Verlassen laufen (`Hauptszene`, `Stadtansicht`, Passanten, Kleidung, Vögel, Feuer, Wasser, Wetter, Löschkette, Diebe); der übrige Bestand nur über Suchmuster (Ereignisse, Zeitgeber, `QueueFree`, Fäden, statische Felder, `Clamp`/`First`/`Max` auf leeren Listen). Die gesperrten Dateien (Markt, Tooltips, Karren, Räume, Innenräume, Handschuh, Mauszeiger, Stil) wurden nur so weit gestreift, wie diese Muster reichen; „kein Befund“ heißt dort nicht „geprüft“. `dotnet build game` baut (0 Fehler), alle 2826 Kerntests bestehen.
 
-**Zahl der Befunde:** 3 hoch, 9 mittel, 10 niedrig. Behoben sind 9 (Nr. 1 nur teilweise), in 10 Commits.
+**Zahl der Befunde:** 3 hoch, 9 mittel, 10 niedrig. Behoben sind 11 (Nr. 1 nur teilweise); Nr. 3 wurde nach der Gegenprüfung nachgebessert.
 
 | Nr. | Schwere | Stelle | Kurz | Stand |
 |---|---|---|---|---|
 | 1 | hoch | `Stadtansicht.Voegel.cs:404`, `:144` | Dachsuche der Vögel alle 45 s in einem Bild über die ganze Stadt | teilweise behoben |
 | 2 | hoch | `Stadtansicht.Koerper.cs:360`, `Stadtansicht.Passantenprobe.cs:1377`, `KleiderTraeger.cs:63` | Kleidung wird mitten im Spiel gebacken, ohne Zeitgrenze | offen |
 | 3 | hoch | `Spielstaende.cs:62` | Speichern leerte die Datei, bevor der Inhalt feststand | behoben |
-| 4 | mittel | `Hauptszene.cs:295` | Ausnahme beim Aufbau: Ladebildschirm bleibt für immer | offen |
-| 5 | mittel | `Hauptszene.cs:1328`, `Stadtansicht.cs:809` | Eine Ausnahme je Bild legt alles Folgende lahm | offen |
+| 4 | mittel | `Hauptszene.cs:295` | Ausnahme beim Aufbau: Ladebildschirm bleibt für immer | behoben |
+| 5 | mittel | `Hauptszene.cs:1328`, `Stadtansicht.cs:809` | Eine Ausnahme je Bild legt alles Folgende lahm | behoben |
 | 6 | mittel | `Stadtansicht.Stroemungsfeld.cs:47` | Strömungsfeld aller Flüsse neu, wenn ein Schiff an- oder ablegt | offen |
 | 7 | mittel | `Stadtansicht.Bauland.cs:159` | Gärten der ganzen Stadt neu bei jedem Bau oder Abriss | offen |
 | 8 | mittel | `Stadtansicht.Traufen.cs:261` | Bei Nässe alle 0,5 s alle Traufen, zwei neue Bilder und Texturen | offen |
@@ -90,21 +90,20 @@ Feste Takte zum Vergleich mit dem gemessenen Abstand:
 ### 3 Speichern leerte den Spielstand zuerst (hoch, behoben)
 
 - **Ablauf:** `Speichern` öffnete die Datei zum Schreiben (das leert sie) und ließ dann erst den Kern den Text bauen. Eine Ausnahme oder ein Absturz dazwischen ließ eine leere Datei zurück; beim automatischen Spielstand war der vorige damit weg. Ein Schreibfehler wurde als „Gespeichert“ gemeldet.
-- **Behoben:** Text zuerst, dann eine Nebendatei `….json.neu`, dann umbenennen. **Bitte einmal unter Windows prüfen**, dass ein vorhandener Spielstand ersetzt wird.
+- **Behoben (`Dateiersetzen.cs`):** Text zuerst, dann eine Nebendatei `….json.neu`, deren Länge geprüft wird (volle Platte), dann `File.Move` mit Überschreiben. Jeder Fehler, auch einer aus dem Kern, wird gemeldet, der alte Stand bleibt und der Jahreswechsel läuft weiter. Tests: `AnzeigestoerungTests.cs`. **Bitte einmal unter Windows prüfen**, dass ein vorhandener Spielstand ersetzt wird.
 - **Nachstellen:** in `Speicherung.Speichern` testweise eine Ausnahme werfen und zweimal mit demselben Namen speichern.
 
-### 4 Ladebildschirm bleibt nach einer Ausnahme stehen (mittel, offen)
+### 4 Ladebildschirm bleibt nach einer Ausnahme stehen (mittel, behoben)
 
-- **Ablauf:** `PartieAufbauen` ist `async void` ohne Fehlerfang. Wirft ein Abschnitt (fehlendes Modell, unerwarteter Spielstand), endet die Methode; `SetProcess` und Eingabe bleiben aus, der Ladebildschirm liegt über allem. Dasselbe gilt für `EinzugNachPlatzwahl`.
-- **Folge:** Das Spiel wirkt eingefroren und lässt sich nur von außen beenden.
-- **Vorschlag:** Fehlerfang um den Aufbau, Meldung zeigen, zurück ins Hauptmenü. Nicht umgesetzt, weil der Rückweg ohne Spiel nicht zu prüfen ist.
+- **Ablauf:** `PartieAufbauen` und `EinzugNachPlatzwahl` waren `async void` ohne Fehlerfang; der Ladebildschirm lag danach für immer über allem.
+- **Behoben (`Hauptszene.Stoerung.cs`):** Fehler wird ins Godot-Protokoll geschrieben, der Ladebildschirm geschlossen, und das Hauptmenü zeigt unter „Partie laden“ eine Meldung.
 - **Nachstellen:** in `Stadtansicht.Aufbauen` eine Ausnahme werfen.
 
-### 5 Eine Ausnahme je Bild legt alles Folgende lahm (mittel, offen)
+### 5 Eine Ausnahme je Bild legt alles Folgende lahm (mittel, behoben)
 
-- **Ablauf:** `Hauptszene._Process` und `Stadtansicht.Aktualisieren` rufen Dutzende Teile nacheinander auf. Wirft einer in jedem Bild (wie zuletzt Feuer und S4), laufen alle dahinter nie mehr: Schiffe, Wachen, Feuer, Innentafeln, Bücher.
-- **Einordnung:** Ein neuer Auslöser auf dem normalen Spielweg wurde nicht gefunden; es geht um die Wirkung des nächsten.
-- **Vorschlag:** die Teile in wenige Gruppen fassen, je Gruppe Fehler fangen und einmal melden. Das ist ein eigener Auftrag.
+- **Ablauf:** `Hauptszene._Process` und `Stadtansicht.Aktualisieren` riefen Dutzende Teile nacheinander auf; ein Fehler in jedem Bild hielt alles dahinter an.
+- **Behoben:** `Stadtansicht.Aktualisieren` hat sechs Gruppen, die einzeln gefangen werden, dazu ein Fang um den ganzen Aufruf; je Gruppe einmal ins Godot-Protokoll, der Spieler wird einmal informiert. Ein Fehler in der Simulation wird nicht übergangen: Die Zeit bleibt stehen und es wird nicht mehr automatisch gespeichert.
+- **Grenze:** Nicht gefangen sind die übrigen Teile von `Hauptszene._Process` (Tafeln, Anzeigen) und die `_Process`-Methoden anderer Knoten.
 
 ### 6 Strömungsfeld beim An- und Ablegen (mittel, offen)
 
@@ -169,5 +168,4 @@ Feste Takte zum Vergleich mit dem gemessenen Abstand:
 - **Verkauf des Betriebs, in dem man steht:** Der Innenraum wird vor dem Freigeben verlassen.
 - **Nebenfäden:** Äcker, Natur, Brandfolge und Wirtschaftsdaten rechnen auf eigenen Kopien; die Äcker werden beim Verlassen abgewartet. Die Äcker legen Netze (`ArrayMesh`, `MultiMesh`) im Nebenfaden an; das ist mit dem Zeichendienst von Godot üblich, hier aber nur gelesen, nicht erprobt.
 - **Sehr kleine und sehr breite Fenster:** Die Grenzen von `Clamp` in Fenstern, Tooltips, Zeitstrahl und Kamera können sich nicht überkreuzen.
-- **Umbenannter Betrieb:** Umbenennen gibt es im Spiel nicht, nur bei alten Spielständen.
 - **Fenster offen beim Jahreswechsel:** Die betroffenen Tafeln bauen sich im Ereignis neu auf.
