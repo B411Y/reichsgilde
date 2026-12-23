@@ -579,7 +579,7 @@ public sealed class Diebeswesen
     {
         if (ziel == dieb || !ziel.IstAktiv) return Befehlsergebnis.Abgelehnt("Aus diesem Haus entführt ihr niemanden.");
         if (Verboten(dieb, Diebesstueck.Entfuehrung) is { } grund) return Befehlsergebnis.Abgelehnt(grund);
-        if (betrag <= 0 || double.IsNaN(betrag)) return Befehlsergebnis.Abgelehnt("Wie viel Lösegeld soll es denn sein?");
+        if (betrag <= 0 || !double.IsFinite(betrag))return Befehlsergebnis.Abgelehnt("Wie viel Lösegeld soll es denn sein?");
         if (Entfuehrbar(ziel).FirstOrDefault(p => p.Nummer == person) is not { } p)
             return Befehlsergebnis.Abgelehnt($"Diese Person kann man {ziel.Inhaber} nicht entführen (das Oberhaupt nie, eine Geisel nicht zweimal).");
         _auftraege.Add(new Diebesauftrag(dieb, ziel, Diebesstueck.Entfuehrung, null, person, betrag));
@@ -594,7 +594,7 @@ public sealed class Diebeswesen
         if (!_w.Gauner.IstAktiv || !_w.Justiz.IstAktiv) return Befehlsergebnis.Abgelehnt("Ohne Unterwelt und Gericht schreckt keine Drohung.");
         if (Versteck(dieb) is not { } v || v.Stufe < Daten.Schutzgeld.AbStufe)
             return Befehlsergebnis.Abgelehnt($"Schutzgeld verlangt erst, wer einen {StufenName(Daten.Schutzgeld.AbStufe)} mit eigenen Leuten hat.");
-        if (betrag <= 0 || double.IsNaN(betrag)) return Befehlsergebnis.Abgelehnt("Wie viel Schutzgeld soll es denn sein?");
+        if (betrag <= 0 || !double.IsFinite(betrag))return Befehlsergebnis.Abgelehnt("Wie viel Schutzgeld soll es denn sein?");
         if (BriefAn(opfer, dieb, Diebesbriefart.Schutzgeld) is not null)
             return Befehlsergebnis.Abgelehnt($"{opfer.Inhaber} hat eure Forderung schon – wartet die Antwort ab.");
         if (Brandziel(opfer) is null) return Befehlsergebnis.Abgelehnt($"{opfer.Inhaber} hat nichts, was brennen könnte.");

@@ -10,7 +10,7 @@ public sealed partial class Karren
 {
     /// <summary>Wie viele Ladeflächen diese Mengen brauchen (je Fläche eine Ware, höchstens <see cref="KarrenDaten.KapazitaetJeSorte"/> Stück).</summary>
     public int Flaechen(IEnumerable<KeyValuePair<string, int>> mengen) =>
-        mengen.Where(x => x.Value > 0).Sum(x => (x.Value + Daten.KapazitaetJeSorte - 1) / Daten.KapazitaetJeSorte);
+        (int)Math.Min(int.MaxValue, mengen.Where(x => x.Value > 0).Sum(x => (x.Value - 1L) / Daten.KapazitaetJeSorte + 1)); // long: kein Überlauf bei riesigen Mengen
 
     /// <summary>Wie viele Ladeflächen die jetzige Ladung belegt.</summary>
     public int BelegteFlaechen => Flaechen(_ladung);

@@ -92,7 +92,7 @@ static class GeldleiherEinrichtungTests
             Pruefe.Gleich(110, Daten.Value.Version);
             var bank = d.EinrichtungFuer("Geldleiher");
             Pruefe.Gleich("Werkzeug1 Werkzeug2 Goldwaage Pfandkammer Kassenschrank Loeschfass Eisentuer", string.Join(" ", bank.Take(7).Select(e => e.Kennung))); // dazu ab PR #224 die Lehrlingsstube
-            Pruefe.Gleich("Rechenbretter, Hauptbücher, Goldwaage, Pfandkammer, Kassenschrank, Löschfass, Eisentür", string.Join(", ", bank.Take(7).Select(e => e.Name)));
+            Pruefe.Gleich("Rechenbretter, Hauptbücher, Goldwaage, Pfandkammer, Kassenschrank, Löschfass, Verstärkte Eichentür", string.Join(", ", bank.Take(7).Select(e => e.Name)));
             Pruefe.Gleich("300 350 350 150 200 100 150", string.Join(" ", bank.Take(7).Select(e => e.Preis))); // PR #177: Hauptbücher 350, Pfandkammer 150, Eisentür 150
             Pruefe.Gleich("1 2 1 1 1 1 1", string.Join(" ", bank.Take(7).Select(e => e.AbStufe)));
             Pruefe.Gleich("Werkzeug1", d.Stueck("Geldleiher", "Werkzeug2")!.Voraussetzung);

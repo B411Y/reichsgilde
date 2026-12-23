@@ -646,7 +646,7 @@ public sealed class Betrieb
                 $"{arbeitskraft} darf unter dem Statut „{statut.Name()}“ nicht im {(Ort == Arbeitsort.Umland ? "Umland" : "Werkstattbetrieb")} arbeiten.");
 
         var andere = Belegt - _belegung.GetValueOrDefault(arbeitskraft);
-        if (andere + anzahl > Plaetze)
+        if (anzahl > Plaetze - andere) // so herum läuft die Rechnung auch bei einer riesigen Zahl nicht über
             throw new InvalidOperationException($"{Name} hat nur {Plaetze} Arbeitsplätze ({andere} sind schon belegt).");
 
         // Mehr: neue Arbeiter an der Ware des Betriebs. Weniger: die zuletzt eingestellten dieser Art gehen.

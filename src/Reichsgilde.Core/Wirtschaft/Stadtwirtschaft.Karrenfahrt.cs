@@ -279,7 +279,7 @@ public sealed partial class Stadtwirtschaft
             if (Markt.Staende.All(s => s.Ware != ware)) return $"Auf dem Markt gibt es keine Ware „{ware}“.";
         var danach = new Dictionary<string, int>(karren.Ladung, StringComparer.Ordinal);
         foreach (var (ware, stueck) in verkaufen) danach[ware] -= stueck;
-        foreach (var (ware, stueck) in kaufen) danach[ware] = danach.GetValueOrDefault(ware) + stueck;
+        foreach (var (ware, stueck) in kaufen) danach[ware] = (int)Math.Min(int.MaxValue, (long)danach.GetValueOrDefault(ware) + stueck); // kein Überlauf
         if (karren.Flaechen(danach) > karren.Daten.Sorten)
             return $"So viel fasst {karren.Name} nicht: {Zahlenformat.Ganz(karren.Daten.Sorten)} × {Zahlenformat.Ganz(karren.Daten.KapazitaetJeSorte)} Stück (je Ladefläche eine Ware).";
         // Erst wird verkauft, dann gekauft: Der Erlös nach Steuer (dieselbe Rechnung wie die Abrechnung) zählt zum Geld für die Einkäufe.

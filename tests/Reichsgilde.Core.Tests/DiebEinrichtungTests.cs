@@ -87,7 +87,7 @@ static class DiebEinrichtungTests
             Pruefe.Gleich(110, Daten.Value.Version);
             var dieb = d.EinrichtungFuer("Dieb");
             Pruefe.Gleich("Werkzeug1 Werkzeug2 Verkleidung Regale Loeschfass Eisentuer Handschuhe", string.Join(" ", dieb.Take(7).Select(e => e.Kennung))); // dazu ab PR #224 die Lehrlingsstube
-            Pruefe.Gleich("Dietriche, Meisterdietriche, Verkleidungstruhe, Hehlerkammer, Löschfass, Eisentür, Lederhandschuhe",
+            Pruefe.Gleich("Dietriche, Meisterdietriche, Verkleidungstruhe, Hehlerkammer, Löschfass, Verstärkte Eichentür, Lederhandschuhe",
                 string.Join(", ", dieb.Take(7).Select(e => e.Name)));
             Pruefe.Gleich("300 800 350 200 100 150 80", string.Join(" ", dieb.Take(7).Select(e => e.Preis))); // Eisentür 150 seit PR #177
             Pruefe.Gleich("Werkzeug1", d.Stueck("Dieb", "Werkzeug2")!.Voraussetzung);
