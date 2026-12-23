@@ -18,7 +18,7 @@ internal static class BauStaub
     public const int MaxPlaetze = 4, MaxJePlatz = 8, MaxWolken = MaxPlaetze * MaxJePlatz;
 
     // Kleine Häuser bekommen kleinere Wolken, sonst deckte eine einzige die halbe Front zu.
-    public static float Mass(float umfang) => Math.Clamp(MathF.Sqrt(umfang / 55), 0.78f, 1.05f);
+    public static float Mass(float umfang) => Math.Clamp(MathF.Sqrt(umfang / 55), 0.66f, 1.05f);
 
     // Mittlerer Abstand zweier Wolken eines Platzes in Sekunden und Vergrößerung: unter Hoch weniger, dafür größere Wolken.
     public static (float Takt, float Groesse) Dichte(int stufe) => stufe switch
