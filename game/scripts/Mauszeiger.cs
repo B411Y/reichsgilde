@@ -89,6 +89,12 @@ public partial class Mauszeiger : Node
         _dt = 0;
     }
 
+    /// <summary>Der Bau ist bestätigt: der Bauhammer schlägt (ohne Hammer in der Hand ohne Wirkung).</summary>
+    public static void BauSchlag() => _aktiv?._handschuh?.HammerSchlag();
+
+    /// <summary>Der gewählte Bauplatz passt nicht: Hammer und Hand wackeln.</summary>
+    public static void BauPasstNicht() => _aktiv?._handschuh?.HammerAblehnen();
+
     /// <summary>Beim Ein- und Ausschalten sofort neu setzen (Einstellungen).</summary>
     public static void Auffrischen()
     {
@@ -123,7 +129,7 @@ public partial class Mauszeiger : Node
         // 3D-Handschuh (ab 48 Pixel, Einstellung, Datei da): die Bühne zeichnet ihn, der System-Zeiger wird unsichtbar; sonst wie bisher der 2D-Zeiger.
         var drei = an && HandschuhZeiger.Wirksam(groesse);
         Stadt?.InnenSchweben(an && art == Art.Schloss ? Stadt.KennungUnterDerMaus : null); // Vorladen des Raums unter der Maus (Stadtansicht.Uebergang.cs)
-        _handschuh?.Setze(drei, groesse, art != Art.Normal, hilfeAn, an && TextUnterMaus(), art == Art.Schloss, Stadt?.RahmenZieht ?? false, GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit, art == Art.Verschieben, ziel == ZeigerZiel.Gesperrt);
+        _handschuh?.Setze(drei, groesse, art != Art.Normal, hilfeAn, an && TextUnterMaus(), art == Art.Schloss, Stadt?.RahmenZieht ?? false, GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit, art == Art.Verschieben, ziel == ZeigerZiel.Gesperrt, Stadt?.Baumodus ?? false);
         if (_gesetzt == (stufe, art, groesse, an, hilfeAn, drei, ziel == ZeigerZiel.Gesperrt)) return;
         _gesetzt = (stufe, art, groesse, an, hilfeAn, drei, ziel == ZeigerZiel.Gesperrt);
         if (!an)

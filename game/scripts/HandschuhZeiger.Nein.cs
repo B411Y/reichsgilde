@@ -21,6 +21,7 @@ public partial class HandschuhZeiger
 
     private void Nein()
     {
+        if (_hammerAblauf is { Aktiv: true } hammer) { hammer.Ablehnen(); return; } // mit dem Hammer wackelt er, die Hand bleibt zu
         if (_zeigefinger < 0 || _spieler?.HasAnimation("Zeigen") != true) return;
         _nein.Start();
         _ablauf.PoseSetzen(HandPose.Zeigen); // ohne Übergang, sonst wäre das Wackeln schon vorbei

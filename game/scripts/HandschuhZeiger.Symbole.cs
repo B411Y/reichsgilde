@@ -82,6 +82,7 @@ public partial class HandschuhZeiger
         var (frage, rose) = ZeigerMarken.Waehlen(_hilfe && ZeigerRegel.FrageErlaubt(_ziehen, _winkenAktiv, _klinke.Laeuft || Uebergangsblende.Laeuft, _text), (_verschieben || _verschiebenFest) && _rose is not null);
         if (_marke is not null) _marke.Visible = frage;
         if (_markeUmriss is not null) _markeUmriss.Visible = frage;
+        HammerMarke();
         if (_rose is not null)
         {
             _rose.Visible = rose && hand > 0.001f;

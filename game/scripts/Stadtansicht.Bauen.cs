@@ -726,6 +726,9 @@ public partial class Stadtansicht
     /// <summary>Rechtsklick: Der Spieler will das Platzieren abbrechen (Esc meldet die Hauptszene selbst).</summary>
     public event Action? BauAbgebrochen;
 
+    /// <summary>Klick auf einen Platz, der nicht geht (der Grund steht in der Bautafel); der Mauszeiger wackelt dazu.</summary>
+    public event Action? BauPasstNicht;
+
     /// <summary>
     /// Beginnt das Platzieren: Der Umriss des Gebäudes folgt der Maus. <paramref name="erzeuger"/> macht aus Mitte und Drehung den
     /// Auftrag; null beendet das Platzieren.
@@ -775,6 +778,7 @@ public partial class Stadtansicht
                 return true;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } when !BauFest:
                 if (BauAuftrag is { } befehl && BauGrund is null) BauPlatzGewaehlt?.Invoke(befehl);
+                else if (BauGrund is not null) BauPasstNicht?.Invoke();
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right } rechts:
                 if (rechts.Pressed) _rechtsGezogen = 0;

@@ -409,10 +409,12 @@ public partial class Hauptszene : Node
             _bauFrage.OeffnenNeubau(befehl);
         };
         _stadt.BauAbgebrochen += _bau.Zurueck;
+        _stadt.BauPasstNicht += Mauszeiger.BauPasstNicht;
         _bauFrage.Gemeldet += Protokollieren;
         _bauFrage.Abgebrochen += () => _stadt.BauFest = false;
         _bauFrage.Beauftragt += neubau =>
         {
+            Mauszeiger.BauSchlag(); // der Hammer schlägt noch zu Ende, auch wenn das Baumenü damit zugeht
             if (neubau) _bau.Schliessen();
             KlangOberflaeche.Spielen(KlangOberflaeche.Ereignis.Bauen);
             if (_simulation.Wirtschaft is not { } wirtschaft || _spieler is null) return;
