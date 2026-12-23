@@ -122,6 +122,37 @@ static class MehrspielerGleichheitTests
             Gleich(hier, dort, "beide Rechner");
         }),
 
+        ("Mehrspieler: Abfragen ändern nichts – mit tausend Fragen der Oberfläche dazwischen läuft die Partie gleich weiter", () =>
+        {
+            var (ohne, _) = Neu(2);
+            var (mit, _) = Neu(2);
+            var abfrager = new Abfrager(mit.Wirtschaft!, 2);
+            for (var i = 0; i < 1200; i++)
+            {
+                if (i % 190 == 0) // auch vor der ersten Minute: Zwischenspeicher, die eine Abfrage zuerst füllt
+                {
+                    abfrager.AllesFragen();
+                    Gleich(ohne, mit, $"gleich nach den Abfragen ({abfrager.Gefragt.Count} verschiedene)");
+                }
+                ohne.Tick();
+                mit.Tick();
+            }
+            Gleich(ohne, mit, "am Ende");
+            Pruefe.Wahr(abfrager.Gefragt.Count > 800, $"nur {abfrager.Gefragt.Count} verschiedene Abfragen");
+        }),
+
+        ("Mehrspieler: Zufällige Befehle ergeben unter jeder Ländereinstellung dieselbe Partie, auch gespeichert und geladen", () =>
+        {
+            var karten = new[] { "greybox" };
+            var lauf = Dauertest.Spielen(7, 1, 250, mitLaden: false, karten: karten, menschen: 2);
+            foreach (var kultur in new[] { "de-DE", "tr-TR", "sv-SE", "fa-IR" }) // i ohne Punkt, anderes Minuszeichen
+            {
+                var andere = MitKultur(kultur, () => Dauertest.Spielen(7, 1, 250, lauf.Schritte, mitLaden: kultur == "tr-TR", karten: karten, nurSpielen: kultur != "tr-TR", menschen: 2));
+                Pruefe.Gleich(lauf.Pruefsumme, andere.Pruefsumme, kultur);
+                Pruefe.Gleich("", string.Join("; ", andere.Funde.Select(f => f.Text)), kultur);
+            }
+        }),
+
         ("Mehrspieler: Das Kassenbuch der Stadt hat nach dem Laden bitgenau dieselben Summen, egal in welcher Reihenfolge gebucht wurde", () =>
         {
             var z = new Random(3); // nur für die Beträge des Tests
@@ -135,4 +166,85 @@ static class MehrspielerGleichheitTests
             }
         }),
     };
+}
+
+/// <summary>
+/// Stellt der Wirtschaft (und ihren Teilen, einigen Häusern, Betrieben, Karren und einem KI-Haus) per Reflexion alle öffentlichen Fragen, deren
+/// Angaben sich füllen lassen – wie eine Oberfläche, die alle Tafeln offen hat. Eine neue Abfrage ist von selbst dabei.
+/// </summary>
+sealed class Abfrager
+{
+    /// <summary>Öffentlich, aber keine Abfragen: Sie bauen eine Partie auf oder handeln (die Oberfläche ruft sie nicht).</summary>
+    static readonly HashSet<string> KeineAbfrage = new(StringComparer.Ordinal) { "Ausfuehren", "KontoEroeffnen", "BetriebEroeffnen", "KiAnmelden", "KarrenKaufen", "Gruenden" };
+
+    readonly Stadtwirtschaft _w;
+    readonly Random _z;
+
+    /// <summary>„Klasse.Methode“ jeder Abfrage, die gestellt wurde.</summary>
+    public HashSet<string> Gefragt { get; } = new(StringComparer.Ordinal);
+
+    public Abfrager(Stadtwirtschaft w, int startwert) => (_w, _z) = (w, new Random(startwert));
+
+    T Eins<T>(IReadOnlyList<T> liste) => liste[_z.Next(liste.Count)];
+
+    public void AllesFragen()
+    {
+        var ziele = new List<object> { _w };
+        ziele.AddRange(typeof(Stadtwirtschaft).GetProperties()
+            .Where(p => p.GetIndexParameters().Length == 0 && p.PropertyType.IsClass && p.PropertyType.Assembly == typeof(Stadtwirtschaft).Assembly && p.PropertyType != typeof(Wirtschaftsdaten))
+            .Select(p => p.GetValue(_w)).OfType<object>().Where(o => o != _w));
+        ziele.AddRange(_w.Konten.Take(2));
+        ziele.Add(Eins(_w.Betriebe));
+        ziele.AddRange(_w.Betriebe.Where(b => b.Karren.Count > 0).Take(2).Select(b => b.Karren[0]));
+        ziele.AddRange(_w.Rivalen.Take(1));
+        foreach (var ziel in ziele)
+            foreach (var m in ziel.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                if (m.ReturnType == typeof(void) || m.IsGenericMethod || KeineAbfrage.Contains(m.Name)) continue; // ohne Ergebnis: setzt etwas (set_, add_ …)
+                for (var i = 0; i < (m.GetParameters().Length == 0 ? 1 : 3) && Angaben(m) is { } angaben; i++)
+                    try
+                    {
+                        Gefragt.Add($"{ziel.GetType().Name}.{m.Name}");
+                        if (m.Invoke(ziel, angaben) is System.Collections.IEnumerable liste and not string)
+                            foreach (var _ in liste) { } // verzögerte Listen wirklich rechnen
+                    }
+                    catch (TargetInvocationException) { /* unpassende Angaben (ein Beruf als Ware) – hier zählt nur, dass sich nichts ändert */ }
+            }
+    }
+
+    object?[]? Angaben(MethodInfo m)
+    {
+        var parameter = m.GetParameters();
+        var werte = new object?[parameter.Length];
+        for (var i = 0; i < parameter.Length; i++)
+        {
+            if (parameter[i].IsOut) continue;
+            werte[i] = Wert(Nullable.GetUnderlyingType(parameter[i].ParameterType) ?? parameter[i].ParameterType, parameter[i].Name!);
+            if (werte[i] is not null) continue;
+            if (!parameter[i].HasDefaultValue) return null;
+            werte[i] = parameter[i].DefaultValue;
+        }
+        return werte;
+    }
+
+    object? Wert(Type t, string name)
+    {
+        if (t == typeof(Konto)) return Eins(_w.Konten);
+        if (t == typeof(Betrieb)) return Eins(_w.Betriebe);
+        if (t == typeof(Karren)) return Eins(_w.Betriebe.SelectMany(b => b.Karren).ToList());
+        if (t == typeof(Reichsgilde.Core.Zeit.Spielzeit)) return _w.Uhr;
+        if (t == typeof(int)) return name.Contains("jahr", StringComparison.OrdinalIgnoreCase) ? _w.Uhr.Jahr + _z.Next(3) : _z.Next(5);
+        if (t == typeof(long)) return _w.Uhr.VergangeneMinuten + _z.Next(200);
+        if (t == typeof(double)) return _z.NextDouble() * 60;
+        if (t == typeof(bool)) return _z.Next(2) == 0;
+        if (t.IsEnum) return Enum.GetValues(t).GetValue(_z.Next(Enum.GetValues(t).Length));
+        if (t == typeof(string))
+            return Eins(new[] { Eins(_w.Daten.Waren.Keys.ToList()), Eins(_w.Daten.Berufe.Keys.ToList()), Eins(_w.Betriebe).Name, Eins(_w.Konten).Inhaber,
+                Eins(_w.Daten.Logistik.Karren.Keys.ToList()), Eins(_w.Daten.Arbeitskraefte.Keys.ToList()) });
+        if (t == typeof(Reichsgilde.Core.Dynastie.Familie)) return _w.Familien.Von(Eins(_w.Konten));
+        if (t == typeof(Reichsgilde.Core.Dynastie.Person)) return _w.Familien.Von(Eins(_w.Konten))?.Oberhaupt;
+        if (t == typeof(Amt)) return Eins(_w.Rat.Aemter);
+        if (t == typeof(Ratsherr)) return Eins(_w.Rat.Ratsherren);
+        return t == typeof(Befehl) ? new StandErwerben() : null;
+    }
 }
