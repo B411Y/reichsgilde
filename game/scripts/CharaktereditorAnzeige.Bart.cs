@@ -84,7 +84,7 @@ public partial class CharaktereditorAnzeige
         var ok = _vorschau.FrisurSetzen(_frisur, HaarFarbe.AusWerten(Wahl.Haarfarbe));
         if (_frisurHinweis is null) return;
         _frisurHinweis.Visible = !ok;
-        _frisurHinweis.Text = ok ? "" : "Für die Haarvorschau werden Kopfdaten und TressFX benötigt.";
+        _frisurHinweis.Text = ok ? "" : "Für diesen Kopf gibt es keine Haarvorschau.";
     }
 
     private void BartSeiteBauen()

@@ -141,8 +141,7 @@ public partial class LexikonAnzeige : CenterContainer
         _gruppe.Text = Lexikon.Fehler ?? $"{Lexikon.Alle.Count} Begriffe";
         _gezeigt = "";
         BilderZeigen(null);
-        _text.Text = "Hier steht, wie das Spiel funktioniert. Links nach Gruppen stöbern oder oben suchen; goldene Wörter im Text führen zu weiteren Einträgen, " +
-                     "und die Zahlen darin sind die, die gerade im Spiel gelten.\n\nTipp: [b]L[/b] öffnet und schließt das Lexikon, [b]Esc[/b] schließt es.";
+        _text.Text = "Links stöbern, oben suchen. Goldene Wörter führen weiter; die Zahlen gelten jetzt.";
         _zurueck.Disabled = _verlauf.Count == 0;
     }
 

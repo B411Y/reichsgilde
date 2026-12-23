@@ -138,7 +138,7 @@ public sealed partial class EntscheidungsbriefAnzeige : PanelContainer
         _balken.Anteil = Math.Clamp((float)rest / gesamt, 0f, 1f);
         _balken.QueueRedraw();
         var vor = wesen.Wahlen(e) is { } w && wesen.Voreinstellung(e) is var v && v >= 0 && v < w.Count ? w[v] : "";
-        var text = (rest > 0 ? $"Noch {Dauer(rest)} Std. bis zur Voreinstellung" : "Die Voreinstellung gilt gleich") + (vor != "" ? $": {vor}" : "")
+        var text = (rest > 0 ? $"Noch {Dauer(rest)} Std. bis zur Vorgabe" : "Die Vorgabe gilt gleich") + (vor != "" ? $": {vor}" : "")
                    + (_simulation!.Takt.IstPausiert ? "  (die Zeit steht)" : "");
         if (_fristText.Text != text) _fristText.Text = text;
     }
@@ -197,7 +197,7 @@ public sealed partial class EntscheidungsbriefAnzeige : PanelContainer
         var fuss = new HBoxContainer { ThemeTypeVariation = "FensterZeileReihe" };
         rechts.AddChild(fuss);
         var spaeter = new Button { Text = "Später", FocusMode = FocusModeEnum.None, ThemeTypeVariation = "CharakterUeben",
-            TooltipText = "Legt den Brief beiseite. Die Frist läuft weiter; der Brief mit der Feder rechts über der Lade oder das Fach „Familie“ holt ihn zurück." };
+            TooltipText = "Legt den Brief beiseite; die Frist läuft weiter. Zurück holt ihn das Siegel mit der Feder oder das Fach „Familie“." };
         spaeter.Pressed += () => Spaeter?.Invoke();
         fuss.AddChild(spaeter);
         if (_stapel.Count > 1)

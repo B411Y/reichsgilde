@@ -50,7 +50,7 @@ public partial class Hauptszene
             // TESTTEMPO: Die Teststufen stehen nur mit den Entwickler-Optionen in der Leiste (orange, mit Hinweis); die Zifferntasten wählen sie weiter.
             var test = !Taktgeber.Tempostufen.Contains(tempo);
             var knopf = LadeStil.Knopf(_tempoleiste, $"{tempo}×",
-                test ? "Nur zum Testen – wird vor der Veröffentlichung entfernt" : $"Spielgeschwindigkeit {tempo}-fach (Zifferntasten wählen die Stufen, Leertaste pausiert)",
+                test ? "Nur zum Testen – wird vor der Veröffentlichung entfernt" : $"Tempo {tempo}-fach. Zifferntasten wählen die Stufe, die Leertaste pausiert.",
                 () => TempoSetzen(tempo), test ? "LadeKnopfTest" : "LadeKnopf");
             knopf.ToggleMode = true;
             knopf.CustomMinimumSize = new Vector2(LadeStil.Mass("tempo_breite"), 0);
@@ -62,7 +62,7 @@ public partial class Hauptszene
         reihe.AddChild(luft);
         var text = LadeStil.Behaelter<HBoxContainer>(reihe, "LadeZeitTextReihe");
         text.MouseFilter = Control.MouseFilterEnum.Stop; // für den Hinweis
-        text.TooltipText = "Jahreszeit, Jahr, Uhrzeit und Tagesabschnitt. Ein Spieltag dauert von 4 bis 23 Uhr, gearbeitet wird von 8 bis 20 Uhr; 1140 Ticks sind ein Jahr.";
+        text.TooltipText = "Jahreszeit, Jahr, Uhrzeit. Der Spieltag dauert von 4 bis 23 Uhr; gearbeitet wird von 8 bis 20 Uhr.";
         _zeitDatum = LadeStil.Text(text, "", "LadeZeitText");
         _zeitUhr = LadeStil.Text(text, "", "LadeZeitUhr");
         _zeitPhase = LadeStil.Text(text, "", "LadeZeitText");
@@ -90,7 +90,7 @@ public partial class Hauptszene
         // Ein Haltegrund (Ratssitzung, Jahresbericht im Einzelspiel) sperrt Pause und Tempo, bis das Fenster zu ist
         var gesperrt = takt.IstAngehalten;
         _pauseKnopf.Disabled = _simulation.IstBeendet || gesperrt;
-        var tipp = gesperrt && takt.Haltegruende.All(g => g == HaltegrundPlatzwahl) ? "Die Zeit ruht, bis Wohnhaus und Werkstatt ihren Platz haben."
+        var tipp = gesperrt && takt.Haltegruende.All(g => g == HaltegrundPlatzwahl) ? "Pause, bis Wohnhaus und Werkstatt stehen."
             : gesperrt ? $"Die Zeit ruht, bis {string.Join(" und ", takt.Haltegruende)} {(takt.Haltegruende.Count > 1 ? "geschlossen sind" : "geschlossen ist")}." : "Pause (Leertaste)";
         if (_pauseKnopf.TooltipText != tipp) _pauseKnopf.TooltipText = tipp;
         for (var i = 0; i < _tempoKnoepfe.Count; i++)
@@ -134,7 +134,7 @@ public partial class Hauptszene
                     var pfad = Reichsgilde.Core.Dynastie.TalentTexte.Alle.First(t => buch.FreiePunkte(p, t) > 0);
                     var name = buch.LebensweiseDaten?.Pfade.GetValueOrDefault(pfad)?.Name ?? "der Lebensweise";
                     Protokollieren(new Reichsgilde.Core.Wirtschaft.Meldung(Reichsgilde.Core.Wirtschaft.Meldungsart.Sonstiges,
-                        $"Neuer Punkt der Lebensweise: {p.Vorname} kann einen Knoten im {name} lernen.")
+                        $"Neuer Punkt: {p.Vorname} kann einen Knoten im {name} lernen.")
                         { Haus = w.Konten.ToList().IndexOf(_spieler), Person = p.Nummer, Wichtigkeit = Reichsgilde.Core.Wirtschaft.Meldungswichtigkeit.Normal, Minute = _simulation.Zeit.VergangeneMinuten });
                 }
         _lebenswegFrei = jetzt;

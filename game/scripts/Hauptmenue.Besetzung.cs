@@ -393,7 +393,7 @@ public partial class Hauptmenue
         wurzel.AddThemeConstantOverride("separation", 10);
         wurzel.AddChild(new HSeparator());
 
-        _kiListeKopf = Text(wurzel, "KI-Häuser einzeln festlegen – leer oder „zufällig“ lässt würfeln", 14, Gold);
+        _kiListeKopf = Text(wurzel, "Rivalen einzeln festlegen", 14, Gold).MitTipp("Leer oder „zufällig“ lässt würfeln.");
         _kiListe = new VBoxContainer();
         _kiListe.AddThemeConstantOverride("separation", 8);
         wurzel.AddChild(_kiListe);
@@ -438,8 +438,7 @@ public partial class Hauptmenue
         foreach (var h in Partieeinstellungen.HaertenZurWahl)
             _haerte.AddItem(Partieeinstellungen.HaerteText(h), (int)h);
         _haerte.Select(_haerte.GetItemIndex((int)Partieeinstellungen.Standard.HaerteDerZeit));
-        _haerte.TooltipText = "Wie oft und wie stark gute und schlechte Ernten kommen. Der Preis der Getreidewaren folgt der Ernte; eine Ansage vorab gibt es nicht.\n" +
-                              "Milde Jahre: Missernten sind selten und schwach.\nWie überliefert: Häufigkeit und Stärke nach der Überlieferung.\nHarte Jahre: Missernten sind häufiger und stärker.";
+        _haerte.TooltipText = "Wie oft und wie stark gute und schlechte Ernten kommen. Der Preis der Getreidewaren folgt der Ernte; eine Ansage vorab gibt es nicht.";
         Zeile(raster, "Härte der Zeit", _haerte);
 
         _dauer = Zahl(1, 120, 1, 15, " Min.");
@@ -467,8 +466,8 @@ public partial class Hauptmenue
         startwertZeile.AddChild(wuerfeln);
         Zeile(raster, "Zufallsstartwert", startwertZeile);
 
-        Text(wurzel, "Gleicher Startwert und gleiche Entscheidungen ergeben dieselbe Partie. Der Vorschlag oben und die Persönlichkeitszüge hängen am Startwert.", 12,
-            new Color(0.65f, 0.65f, 0.65f), umbruchBreite: 600);
+        Text(wurzel, "Gleicher Startwert, gleiche Partie.", 12,
+            new Color(0.65f, 0.65f, 0.65f), umbruchBreite: 600).MitTipp("Gleicher Startwert und gleiche Entscheidungen ergeben dieselbe Partie. Der Vorschlag oben und die Persönlichkeitszüge hängen am Startwert.");
         SiegFelderZeigen();
         return wurzel;
     }

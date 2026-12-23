@@ -594,19 +594,17 @@ public partial class Hauptszene
             ("L", "Lexikon"),
             ("X", "alle Fenster schließen (Esc: das oberste)"),
             ("Titelrand ziehen", "Fenster verschieben; die Lage wird gemerkt"),
-            ("Verweilen, T oder mittlere Maustaste", "Tooltip festheften; Verweise im Text öffnen weitere"),
+            ("Verweilen, T oder mittlere Maustaste", "Tooltip festheften"),
             ("F1", "diese Hilfe"),
             ("F11", "Vollbild"),
         })
         {
             Hauptmenue.Text(raster, taste, 14, new Color(0.95f, 0.82f, 0.45f));
-            Hauptmenue.Text(raster, was, 14);
+            var zeile = Hauptmenue.Text(raster, was, 14);
+            if (was == "Tooltip festheften") zeile.MitTipp("Verweise im Text öffnen weitere Tooltips.");
         }
-        Hauptmenue.Text(spalte,
-            "Oben in der Mitte steht die Zeit, unten die Lade: oben die Werte eures Hauses, in der Mitte euer Porträt (ein Klick öffnet die Familie), links und rechts die Fächer. Das Fach „Betriebe“ zeigt eure Betriebe: ein Klick fährt hin und " +
-            "zeigt seine Kurzübersicht, ein Doppelklick geht hinein – drinnen stellt ihr Produktion, Personal, Lager, Karren und Einrichtung ein. " +
-            "Ein Klick auf das Rathaus zeigt Rat, Ämter, Statut und Gericht, ein Klick auf den Markt die Preise. Meldungen kommen als Faltbrief rechts über der Lade (ein Klick liest den Brief) " +
-            "oder als Brief; alles steht in der Briefablage im Kontorbuch (Bericht). Was gemeldet wird, stellt ihr in den Einstellungen unter „Meldungen“ ein.", 13, new Color(0.85f, 0.85f, 0.85f), umbruchBreite: 560);
+        var lexikon = Hauptmenue.Knopf(spalte, "Lexikon (L)", () => { HilfeSchliessen(); _lexikon.Oeffnen(); });
+        lexikon.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         var zu = Hauptmenue.Knopf(spalte, "Schließen", HilfeSchliessen);
         zu.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         tafel.Hide();

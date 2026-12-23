@@ -28,7 +28,7 @@ public partial class Hauptmenue
     {
         var (tafel, spalte) = Tafel(760);
         Text(spalte, "Stadt wählen", 26, Gold, zentriert: true);
-        Text(spalte, "In welcher Stadt wollt Ihr Euer Handelshaus gründen?", 14, KartenGrau, zentriert: true);
+        Text(spalte, "In welcher Stadt entsteht das Handelshaus?", 14, KartenGrau, zentriert: true);
         _kartenKacheln = new VBoxContainer();
         _kartenKacheln.AddThemeConstantOverride("separation", 10);
         spalte.AddChild(_kartenKacheln);

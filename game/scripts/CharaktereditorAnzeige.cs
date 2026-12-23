@@ -127,7 +127,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _frisur = "";
         Wahl = new EditorWahl(volk, geschlecht);
         Aufbauen();
-        _hinweis.Text = hinweis ? "Volk oder Geschlecht haben sich geändert: Kopf, Haut, Haar und Bart stehen wieder auf dem Vorschlag des Volkes." : "";
+        _hinweis.Text = hinweis ? "Volk oder Geschlecht geändert: alles auf dem Vorschlag des Volkes." : "";
         return true;
     }
 
@@ -248,7 +248,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         {
             EditorStil.Text(_reglerListe, _kopfHinweis.Text != ""
                 ? "Ohne Kopf gibt es keine Gesichtsregler."
-                : "Dieser Kopf hat noch keine Formschlüssel für die Gesichtsregler; sie erscheinen, sobald das Kopfpaket sie liefert.", "EdHinweis", "hinweis_breite");
+                : "Für diesen Kopf gibt es noch keine Gesichtsregler.", "EdHinweis", "hinweis_breite");
             return;
         }
         foreach (var (name, gene) in EditorGruppen.Ordnen(sichtbar))
@@ -303,7 +303,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _alleFarben = new CheckBox
         {
             Text = "Alle Farben erlauben", ThemeTypeVariation = "EdHaken", FocusMode = FocusModeEnum.All,
-            TooltipText = "Hebt die Grenzen des Volkes auf: ein freier Farbwähler mit dem ganzen Farbraum. Kinder erben ihre Haut weiter im Rahmen ihres Volkes.",
+            TooltipText = "Hebt die Grenzen des Volkes auf: freie Farbwahl. Kinder erben ihre Haut weiter im Rahmen ihres Volkes.",
         };
         _alleFarben.Toggled += an =>
         {

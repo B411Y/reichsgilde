@@ -236,11 +236,12 @@ public partial class Hauptmenue : Node
         Knopf(spalte, "Partie laden", () => { _liste.Auffrischen(); _ladeFehler.Text = ""; Zeigen(_laden); });
         Knopf(spalte, "Einstellungen", () => { _einstellungen.Auffrischen(); Zeigen(_einstellungen.Tafel); });
         Knopf(spalte, "Kartenwerkstatt", WerkstattOeffnen).TooltipText =
-            "Karten bauen und prüfen: Gebäude setzen, verschieben, drehen – Greybox und Köln öffnen (nur lesen), eigene Karten speichern";
+            "Kartenwerkstatt: Karten bauen, prüfen und speichern.";
         Knopf(spalte, "Danksagung", DanksagungZeigen).TooltipText = "Wer am Spiel mitgewirkt hat und welches fremde Material in ihm steckt, mit Lizenzen";
         Knopf(spalte, "Beenden", () => GetTree().Quit());
 
-        Text(spalte, "Hobby- und Lernprojekt · Open Source (MIT) · Greybox-Grafik", 11, new Color(0.6f, 0.6f, 0.6f), zentriert: true);
+        Text(spalte, "Hobby- und Lernprojekt", 11, new Color(0.6f, 0.6f, 0.6f), zentriert: true)
+            .MitTipp("Code unter MIT-Lizenz; Inhalte siehe Danksagung.");
         return tafel;
     }
 
@@ -404,7 +405,7 @@ public partial class Hauptmenue : Node
         ki.AddThemeConstantOverride("v_separation", 8);
         spalte.AddChild(ki);
         _kiAnzahl = Zahl(0, 1, 1, 0);
-        _kiAnzahl.TooltipText = "Wie viele KI-Häuser mitspielen – null bis zur Zahl der Höfe der Karte minus eins. Beruf, Volk, Glaube, Name und Wappen werden gewürfelt (jeder Beruf kommt nur einmal vor), es sei denn, ihr legt sie unter „Erweitert“ fest.";
+        _kiAnzahl.TooltipText = "Zahl der Rivalen, von null bis zur Zahl der Höfe minus eins. Beruf, Volk, Glaube, Name und Wappen werden gewürfelt, außer ihr legt sie unter „Erweitert“ fest.";
         _kiAnzahl.ValueChanged += _ => KiZeilenZeigen();
         Zeile(ki, "KI-Gegner", _kiAnzahl);
         _kiStaerke = new OptionButton { FocusMode = Control.FocusModeEnum.None };
@@ -569,7 +570,9 @@ public partial class Hauptmenue : Node
             Volk.Halbling => "zur Hälfte ahtnisch, sonst katholisch oder evangelisch",
             _ => "meist katholisch, sonst evangelisch",
         };
-        _volkHinweis.Text = $"{text} Glaube: {glaube}. Im Rat schätzen Ratsherren Glaubensbrüder (5 katholisch, 5 evangelisch, 1 altahtnisch, 2 neuahtnisch).";
+        _volkHinweis.Text = $"{text} Glaube: {glaube}.";
+        _volkHinweis.TooltipText = "Ratsherren schätzen Glaubensbrüder (5 katholisch, 5 evangelisch, 1 altahtnisch, 2 neuahtnisch).";
+        _volkHinweis.MouseFilter = Control.MouseFilterEnum.Pass;
     }
 
     /// <summary>Was die gewählte Schwierigkeit bedeutet – eine Zeile unter der Auswahl.</summary>

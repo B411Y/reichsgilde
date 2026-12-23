@@ -59,7 +59,7 @@
    "fremd": "siegel",
    "titel": "Das geht nicht",
    "absender": "Euer Haushofmeister",
-   "erklaerung": "Ein Befehl von euch wurde abgelehnt (kurz in der Ecke, mit dem Grund).",
+   "erklaerung": "Ein Befehl wurde abgelehnt. Der Grund steht kurz in der Ecke.",
    "muster": [
     {
      "beginnt": "✗"
@@ -108,7 +108,7 @@
    "fremd": "verlauf",
    "titel": "Die Arbeit ruht",
    "absender": "Euer Vorarbeiter",
-   "erklaerung": "Es fehlt eine Zutat oder das Lager ist voll. Gemeldet wird erst, wenn es etwa eine Spielstunde anhält; ein Siegel je Betrieb.",
+   "erklaerung": "Es fehlt eine Zutat oder das Lager ist voll. Gemeldet wird nach etwa einer Spielstunde, ein Siegel je Betrieb.",
    "ziel": "betrieb",
    "sammeln": "stillstand",
    "muster": [
@@ -126,7 +126,7 @@
    "fremd": "verlauf",
    "titel": "Meldung der Wache",
    "absender": "Der Büttel",
-   "erklaerung": "Einbrüche, Anschläge, Überfälle auf Karren. Was nachts geschieht, kommt morgens als ein Brief „Die Nacht“; abgewehrte Überfälle sind nur ein Siegel.",
+   "erklaerung": "Einbrüche, Anschläge, Überfälle auf Karren. Was nachts geschieht, kommt morgens als ein Brief „Die Nacht“. Abgewehrte Überfälle sind nur ein Siegel.",
    "ziel": "betrieb",
    "sammeln": "nacht",
    "ausnahmen": [
@@ -334,7 +334,8 @@
   },
   {
    "id": "Familie",
-   "name": "Familie (Ausbildung, Charakter, Streit)",
+   "name": "Familie",
+   "erklaerung": "Ausbildung, Charakter und Streit in der Familie.",
    "thema": "familie",
    "eigen": "siegel",
    "stadt": "verlauf",
@@ -423,7 +424,8 @@
   },
   {
    "id": "Bank",
-   "name": "Geldleiher (Kredit, Tilgung, Pfändung)",
+   "name": "Geldleiher",
+   "erklaerung": "Kredit, Tilgung und Pfändung.",
    "thema": "handel",
    "eigen": "siegel",
    "stadt": "verlauf",
@@ -482,7 +484,7 @@
    "fremd": "verlauf",
    "titel": "Ein Geheimnis",
    "absender": "Euer Vertrauter",
-   "erklaerung": "Ein neues Geheimnis eures Hauses, Gerede und Beichte, ein Erpresserbrief, der euer Geheimnis nennt, eine erpresste Ratsstimme, Bloßstellen – mit dem Siegel der Art. Urteile und Spitzelberichte stehen bei Gericht und Spitzel.",
+   "erklaerung": "Neues Geheimnis eures Hauses, Gerede, Beichte, Erpresserbrief, erpresste Ratsstimme, Bloßstellen. Urteile und Spitzelberichte stehen bei Gericht und Spitzel.",
    "geheimnis": true,
    "muster": []
   },
@@ -498,7 +500,7 @@
    "fremd": "verlauf",
    "titel": "Schreiben des Gerichts",
    "absender": "Der Gerichtsschreiber",
-   "erklaerung": "Gerichtstag und Urteile am Jahresende gehören zum Jahresbericht; eine Anklage gegen euer Haus kommt einzeln.",
+   "erklaerung": "Eine Anklage gegen euer Haus kommt einzeln. Gerichtstag und Urteile gehören zum Jahresbericht.",
    "ziel": "rat",
    "sammeln": "jahresbericht",
    "einzeln": [
@@ -657,7 +659,7 @@
   },
   {
    "id": "Karren",
-   "name": "Handelsaufträge der Karren",
+   "name": "Karren: Auftrag erledigt",
    "thema": "handel",
    "eigen": "siegel",
    "stadt": "verlauf",
@@ -810,7 +812,7 @@
    "fremd": "verlauf",
    "titel": "Entschieden",
    "absender": "Euer Schreiber",
-   "erklaerung": "Was aus einer Entscheidung wurde: gewählt, nach Ablauf der Frist mit der Voreinstellung oder hinfällig. Die offene Frage selbst zeigt der Entscheidungsbrief.",
+   "erklaerung": "Was aus einer Entscheidung wurde: gewählt, nach Ablauf der Frist mit der Vorgabe, oder hinfällig.",
    "ziel": "bericht",
    "muster": []
   },
@@ -826,7 +828,7 @@
    "fremd": "verlauf",
    "titel": "Der Karren steht",
    "absender": "Euer Fuhrmann",
-   "erklaerung": "Ein Karren, den ihr selbst losgeschickt habt, ist am Markt oder an einem eigenen Betrieb angekommen und wartet auf Euren Befehl.",
+   "erklaerung": "Ein Karren, den ihr losgeschickt habt, steht am Ziel und wartet auf den nächsten Befehl.",
    "ziel": "betrieb",
    "muster": []
   },
@@ -839,7 +841,7 @@
    "fremd": "verlauf",
    "titel": "Vom Rivalen",
    "absender": "Ein Bote",
-   "erklaerung": "Was die anderen Häuser tun. Steht immer nur im Verlauf, nie in der Ecke.",
+   "erklaerung": "Was die anderen Häuser tun. Steht nur im Verlauf.",
    "muster": []
   },
   {

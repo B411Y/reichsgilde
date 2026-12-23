@@ -50,7 +50,7 @@ public partial class Hauptmenue
         spalte.AddChild(knoepfe);
         EditorStil.Knopf(knoepfe, "Zurück", () => Zeigen(_neu));
         EditorStil.Knopf(knoepfe, "Partie beginnen", NeuePartieBeginnen, tipp: "Die Partie beginnt; zuerst wählt ihr Wohnhaus und Werkstatt in der Stadt.");
-        EditorStil.Text(spalte, "Tab wechselt das Feld, Pfeiltasten verstellen Regler, Esc geht zu Schritt 1 zurück.", "EdHinweis", "hinweis_breite").HorizontalAlignment = HorizontalAlignment.Center;
+        EditorStil.Text(spalte, "Tab: Feld · Pfeile: Regler · Esc: zurück", "EdHinweis", "hinweis_breite").HorizontalAlignment = HorizontalAlignment.Center;
         AussehenZeigen();
         Rollbereich.Einhuellen(tafel);
         return tafel;
