@@ -349,7 +349,7 @@ Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte un
 | Alte Kölner Stände | Nutzer: „Du musst alte Spielstände nicht reparieren.“ Stände, die vor der Behebung mit zwei gleichnamigen Plätzen begannen, laden weiter nicht; neue Partien bekommen keine doppelten Namen. | 23.12.2026 |
 | Läufe | Zuletzt ohne Fund: 569 Startzahlen, 2.584 Spieljahre, 807.507 Befehle, 8.265 × gespeichert und geladen, auf main 6ca91587 + diesem Zweig. Vor den Behebungen fand jeder Lauf über 60 Startzahlen mehrere. | 23.12.2026 |
 | Seltene Lagen | Befehle, die nur in einer seltenen Lage gehen (Ausbau, Entführung, Erpressung, Leerstand, Buße, Freilassen, Beichtgeheimnis, Knoten …), würfelt der Tester bevorzugt, sobald eine Abfrage des Kerns sie erlaubt; in der schnellen Welt sind Meistergrade, Lebensweise und Stadtrichter früh zu haben. `messen dauertest 60 4 --minuten=15` auf main 08bea7274 + diesem PR: 60 Startzahlen, 221 Spieljahre, 72.551 Befehle, 756 × geladen, kein Fund (Ausbau 32 ×, Buße 58 ×, Leerstand kaufen nur in zwei von vier Läufen je einmal). `Kuerzen` endet nach einer Zahl von Versuchen, nicht nach der Uhr. | 23.12.2026 |
-### Mehrspieler: Prüfung auf Gleichheit (PR #…)
+### Mehrspieler: Prüfung auf Gleichheit (PR #700)
 
 Bericht: [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-2312.md). Tests in `MehrspielerGleichheitTests`. Keine Werte, keine Datenversion, kein neues Format.
 

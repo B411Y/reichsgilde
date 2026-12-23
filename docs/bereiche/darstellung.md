@@ -665,7 +665,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Reste | Nutzer „ja“ (AL-1): gelöscht `verkohlt.gdshader` (ersetzt durch `verkohlt_schicht`), die Flipbooks `flamme_fenster_leicht` und `flamme_wild_leicht` (`tools/feuer/flammen_sim.py` kann sie neu rechnen) und die Szene `scenes/feuer/Feuer.tscn`. Die drei Shader mit Tests bleiben. | 23.12.2026 |
-### Fehler beim Speichern, Laden und je Bild (PR #…)
+### Fehler beim Speichern, Laden und je Bild (PR #700)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -673,7 +673,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Laden | Scheitert der Aufbau, geht es mit einer Meldung zurück ins Hauptmenü. | 23.12.2026 |
 | Fehler je Bild | Die Stadtansicht fängt ihre Gruppen einzeln. Ein Fehler in der Simulation hält die Zeit an und stoppt das automatische Speichern. | 23.12.2026 |
 
-### Sauberes Beenden während des Ladens (PR #…)
+### Sauberes Beenden während des Ladens (PR #700)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

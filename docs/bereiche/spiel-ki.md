@@ -197,7 +197,6 @@ Gemessen auf main `5203581` (Datenversion 101, nach PR #585) + dieser PR, `messe
 - Übrige Abschnitte unverändert (KI-Stärke, Häuser, Gauner), bis auf Dieb wagemutig mit Wachhaus (Gewinn 2.801 → 2.874) und den Karrenverkauf (542 → 546 Karren ohne Fahrt).
 
 ### Befunde der API-Prüfung (PR #696)
-### Befunde der API-Prüfung (PR #…)
 
 Gemessen auf main `231e5fc1a` (vorher) gegen main `231e5fc1a` + dieser PR, `messen 20 20 greybox` (20 Partien, 20 Jahre). Nur mit der Lohngrenze laufen 5 von 20 Partien anders, mit allen vier Änderungen 9 von 20. Mittel vorher → nur Lohngrenze → alle:
 
