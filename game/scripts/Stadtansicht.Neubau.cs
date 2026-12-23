@@ -690,6 +690,7 @@ public partial class Stadtansicht
         }).ToArray();
         var figuren = new List<(Arbeiterfigur Figur, bool NurAbends)>();
         var familienStand = "";
+        var versehrung = new VersehrungsMerker();
         var behangFeder = BehangFederBauen(wurzel); // Stadtansicht.Behang.cs
         a.Raumzustaende.Add((zeit, arbeitszeit) =>
         {
@@ -715,7 +716,7 @@ public partial class Stadtansicht
                 foreach (var (stoff, saum) in behaenge) stoff.AlbedoColor = saum ? new Color(sr, sg, sb) : new Color(br, bg, bb);
             }
             var familie = konto is not null ? w?.Familien.Von(konto) : null;
-            var stand = familie is null ? "" : farbe + string.Join(",", familie.Lebende.Select(p => $"{p.Nummer}:{(w!.Familien.IstVolljaehrig(p) ? 1 : 0)}"));
+            var stand = familie is null ? "" : farbe + string.Join(",", familie.Lebende.Select(p => $"{p.Nummer}:{(w!.Familien.IstVolljaehrig(p) ? 1 : 0)}")) + "|" + versehrung.Stand(w!.Familien, familie.Lebende, zeit);
             if (stand != familienStand)
             {
                 foreach (var (f, _) in figuren) { a.Besucher.Remove(f); KnotenEntfernen(f.Koerper); }

@@ -29,6 +29,8 @@ public partial class Stadtansicht
         public required int Nummer { get; init; }
         public int Gang => PassantenGang.Wahl(Nummer);
         public bool GehtFrei => Probe && !ProbeInnen && !ProbeRuecklast && KiKlip == "Gehen";
+        /// <summary>Lahm auf diesem Bein (VS-1): geht den Hinkclip (<see cref="Hinkgang"/>), sonst null. Stehen und Sitzen bleiben unverändert.</summary>
+        public Reichsgilde.Core.Dynastie.Koerperseite? Hinkt { get; set; }
         public Vector3? LetzterSchritt { get; set; }
         public string Gehclip { get; set; } = "Gehen";
         /// <summary>Alle Teile, die gezeigt werden können – zum Hervorheben bekommen sie eine helle Schicht.</summary>
@@ -247,16 +249,18 @@ public partial class Stadtansicht
     /// <summary>Zählt die Phase um <paramref name="sekunden"/> (echte Zeit, mal Abspieltempo) weiter und setzt die Pose.</summary>
     private static void FigurBewegen(Figur f, double sekunden, float? weg = null)
     {
+        bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
         if (f.GehtFrei)
         {
             // Tatsächlicher Weg nach Ausweichen und Bremsen. Bei Erstkontakt
             // und Ortswechsel aus dem Takt der Bewegungsplanung fortsetzen.
             double meter = weg ?? sekunden * f.Takt * ProbeArten[f.ProbeArt].GehTempo * f.Modell.Scale.Y;
             var profil = PassantenGang.Profil(f.ProbeArt, f.Gang);
-            f.Phase = (f.Phase + f.Dauer * profil.Fortschritt(meter, GangMass(f))) % f.Dauer;
+            // Hinkend sind Schrittpaar und Dauer kürzer; die gebackenen Arbeitsfiguren kennen nur den gesunden Gang.
+            double umlauf = f.Hinkt is not null && (!vat || Stadtgewand(f)) ? Hinkgang.Aus(profil).Fortschritt(meter, GangMass(f)) : profil.Fortschritt(meter, GangMass(f));
+            f.Phase = (f.Phase + f.Dauer * umlauf) % f.Dauer;
         }
         else f.Phase = (f.Phase + sekunden * f.Takt) % f.Dauer;
-        bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
         if (vat)
         {
             f.Zipfel?.Reset();
@@ -287,7 +291,11 @@ public partial class Stadtansicht
     /// <summary>Bis zu dieser sichtbaren Höhe (Meter, nahe Zoomstufe 25 m) werfen Passanten Schatten; bei 50 und 100 m wirft <see cref="PassantenFleckenAktualisieren"/> stattdessen den Schatten über einfache Stellvertreter (echte Schatten aller Teile wären dort teuer im Schattendurchgang).</summary>
     private const float PassantenSchattenBisZoom = 37f;
 
-    private readonly Plane[] _bildEbenen = new Plane[6];
+    private readonly Sichtebene[] _bildEbenen = new Sichtebene[6];
+
+    /// <summary>Sichtkegel der freien Kamera (nur Prüfhilfe, nicht Ego); <see cref="_bildEbenenFreiAnzahl"/> 0 = keine (siehe Bildsicht.cs).</summary>
+    private readonly Sichtebene[] _bildEbenenFrei = new Sichtebene[6];
+    private int _bildEbenenFreiAnzahl;
     private Transform3D _stadtLage = Transform3D.Identity;
     private bool _stadtVerdeckt;
     private int _figurenBild, _figurenTeiler = 1;
@@ -299,7 +307,16 @@ public partial class Stadtansicht
     private void FigurenBildVorbereiten()
     {
         var ebenen = _kamera.GetFrustum();
-        for (var i = 0; i < _bildEbenen.Length && i < ebenen.Count; i++) _bildEbenen[i] = ebenen[i];
+        for (var i = 0; i < _bildEbenen.Length && i < ebenen.Count; i++) _bildEbenen[i] = new Sichtebene(ebenen[i].Normal.X, ebenen[i].Normal.Y, ebenen[i].Normal.Z, ebenen[i].D);
+        // Die freie Kamera (perspektivisch) sieht oft etwas anderes als der Kasten der nachgezogenen Spielkamera; was sie sieht, gilt auch als im Bild.
+        // Ego bleibt wie bisher (die Spielkamera zentriert dort auf die Figur).
+        _bildEbenenFreiAnzahl = 0;
+        if (_freieKamera is { Current: true } frei && frei is not EgoKamera)
+        {
+            var kegel = frei.GetFrustum();
+            for (var i = 0; i < _bildEbenenFrei.Length && i < kegel.Count; i++, _bildEbenenFreiAnzahl++)
+                _bildEbenenFrei[i] = new Sichtebene(kegel[i].Normal.X, kegel[i].Normal.Y, kegel[i].Normal.Z, kegel[i].D);
+        }
         _figurenTeiler = _kamera.Size >= FigurenDrittelRateAb ? 3 : _kamera.Size >= FigurenHalbeRateAb ? 2 : 1;
         var schatten = _kamera.Size <= PassantenSchattenBisZoom || PassantenSchattenArt == FigurSchattenArt.Echt;
         if (schatten != _passantenSchatten) { _passantenSchatten = schatten; foreach (var p in _passanten.Values) if (p.Figur is { } f) FigurSchatten(f, schatten); }
@@ -324,9 +341,7 @@ public partial class Stadtansicht
     {
         if (_stadtVerdeckt) return false;
         punkt = _stadtLage * punkt;
-        foreach (var ebene in _bildEbenen)
-            if (ebene.DistanceTo(punkt) > rand) return false; // Die Ebenen zeigen nach außen
-        return true;
+        return Bildsicht.ImBild(_bildEbenen, _bildEbenenFrei.AsSpan(0, _bildEbenenFreiAnzahl), punkt.X, punkt.Y, punkt.Z, rand); // Die Ebenen zeigen nach außen
     }
 
     /// <summary>
