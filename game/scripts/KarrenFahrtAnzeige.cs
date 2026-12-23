@@ -163,7 +163,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     {
         base.Aktualisieren(delta);
         if (!Visible || _geleit is not { } geleit || Sim?.Wirtschaft is not { } w) return;
-        var ziel = _ziel is null ? null : w.Betriebe.FirstOrDefault(b => b.Name == _ziel);
+        var ziel = _ziel is null ? null : w.BetriebMitName(_ziel);
         var ladung = new Geleitladung();
         foreach (var e in geleit.Wahl)
             ladung = ladung.Dazu(w, e.Karren, ziel?.Ort == Arbeitsort.Umland || e.Karren.StandortVon(w)?.Ort == Arbeitsort.Umland);

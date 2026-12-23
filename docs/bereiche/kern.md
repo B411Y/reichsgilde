@@ -299,3 +299,14 @@ Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte un
 | Texte | Lexikon, Ladetipps und Spielbuch nennen dazu: Lohn ab der Einstellung und beim Gehen, Karren vom Anfang ohne Erlös, Standesgebühr in bar, Ausfall nach dem höchsten Kassenstand, Barde nur bis 22 Uhr, Lohngrenze der KI. | 23.12.2026 |
 | Freiherr | Nutzer: „Kaiserliche Privilegien beanspruchen“ ist gestrichen, dafür gibt es keine Regel. `privilegien` fehlt beim Freiherrn in `wirtschaft.json`; das Rathaus lässt die Zeile dann weg. Spielstände bringen ihre Daten mit, alte Partien zeigen den Satz weiter. | 23.12.2026 |
 | Leerzeichen im Lexikon | `SpielertexteTests` prüft: nach jedem Satzzeichen ein Leerzeichen. | 23.12.2026 |
+
+### Betriebsname wächst beim Ausbau mit (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Regel | Nutzer (ET-8 „ja“): Der Name wächst beim Ausbau mit, bei allen Berufen gleich, für Spieler und KI: „Gießerei an der Ostgasse“ → „Schmiede an der Ostgasse“ → „Goldschmiede an der Ostgasse“. Nur die Betriebsart am Anfang wechselt, sofort beim Befehl (wie die Stufe); Lage, Hausname und Zusatz „II“ bleiben. „am“ und „an der“ hängen an der Straße, nicht an der Art. | 23.12.2026 |
+| Eigener Name | Das Spiel hat keinen Befehl zum Benennen. Ein Name, der nicht mit einer Betriebsart des Berufs beginnt, bleibt trotzdem unverändert. | 23.12.2026 |
+| Doppelte Namen | Regel des Neubaus: Ist der neue Name vergeben, bekommt er die nächste freie römische Zahl (nie zwei Zusätze). Ein früherer Name bleibt vergeben: Eine neue Gießerei an der Ostgasse heißt dann „… II“. Sonst zeigten alte Meldungen und Beweise auf das falsche Haus. | 23.12.2026 |
+| Verweise | Alle Verzeichnisse nach Namen ziehen mit. Meldungen, Vorfälle und Spuren vor Gericht behalten den damaligen Namen und finden den Betrieb über die Liste der früheren Namen, ebenso Befehle von vor dem Ausbau. Fuhrleute und Arbeiter behalten ihr Aussehen (`UrsprungsName`). | 23.12.2026 |
+| Spielstand | Neues Feld `FruehereNamen`, fehlt ohne Umbenennung. Datenversion bleibt 110. Beim Laden wird nichts umbenannt: Ein geladener Stand soll genau der gespeicherte sein, und der Spieler fände seinen Betrieb sonst ohne Meldung unter anderem Namen. Der nächste Ausbau holt den Namen nach; eine Goldschmiede aus einem alten Stand behält ihren. | 23.12.2026 |
+| Gegenprobe | `AlterSpielstandSollwertTests` rechnet im zweiten und dritten Jahr mit neuen Namen. Setzt man nur die Namen zurück (`Spielstandfelder.MitAltenBetriebsnamen`), gelten alle drei Sollwerte bitgleich weiter: Die Partie rechnet gleich. | 23.12.2026 |

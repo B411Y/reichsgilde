@@ -620,7 +620,7 @@ public sealed partial class Stadtwirtschaft
         if (!_konten.Contains(konto))
             throw new ArgumentException("Das Konto gehört nicht zu dieser Stadtwirtschaft.", nameof(konto));
         // Befehle nennen Betriebe beim Namen – deshalb muss er eindeutig sein.
-        if (_betriebe.Any(b => b.Name == name))
+        if (_betriebe.Any(b => b.Name == name) || IstFruehererName(name))
             throw new ArgumentException($"Einen Betrieb „{name}“ gibt es schon.", nameof(name));
         var betrieb = new Betrieb(name, art, konto, Daten, ganzjaehrig: Uhr.MinuteImTag == 0, jetzt: () => Uhr.VergangeneMinuten, // zum Jahresbeginn: ganzes Jahr
             steckbrief: Personal.Steckbrief, hauswirkung: Hauswirkung) { LohnjahrOffen = _lohnjahrOffen };
@@ -897,6 +897,7 @@ public sealed partial class Stadtwirtschaft
     /// <param name="absender">Wessen Befehl ist es? Nur eigene Betriebe dürfen verändert werden.</param>
     public Befehlsergebnis Ausfuehren(Konto absender, Befehl befehl)
     {
+        befehl = MitAktuellemNamen(befehl); // ein Befehl von vor dem Ausbau nennt den alten Namen
         // Entwicklerbefehle gehen an den Regeln vorbei: eigene Sperre, keine Aktionspunkte, auch für bankrotte Häuser.
         if (befehl is Entwickler.EntwicklerBefehl entwickler)
             return Entwicklerhilfe.Ausfuehren(absender, entwickler);
@@ -1254,9 +1255,12 @@ public sealed partial class Stadtwirtschaft
         var neu = Daten.Art(betrieb.Artdaten.Ausbau!.Value);
         betrieb.Konto.Investition(kosten);
         betrieb.Ausbauen(betrieb.Artdaten.Ausbau.Value, Daten.Meistergrade!.UmbauMinuten);
-        Melden($"{betrieb.Konto.Inhaber} baut {betrieb.Name} aus: Stufe {neu.Stufe}, {neu.Name}.");
-        return Befehlsergebnis.Ok($"{betrieb.Name} wird ausgebaut – Stufe {neu.Stufe}, {neu.Name} ({Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung}): " +
-                                  $"{neu.Plaetze} Arbeitsplätze, neue Waren: {string.Join(", ", NeueWaren(betrieb))}.");
+        var alt = betrieb.Name;
+        BetriebUmbenennen(betrieb, NameNachAusbau(betrieb, betrieb.Art)); // „Gießerei an der Ostgasse“ → „Schmiede an der Ostgasse“
+        var name = betrieb.Name == alt ? "" : $" Der Betrieb heißt nun {betrieb.Name}.";
+        Melden($"{betrieb.Konto.Inhaber} baut {alt} aus: Stufe {neu.Stufe}, {neu.Name}.{name}");
+        return Befehlsergebnis.Ok($"{alt} wird ausgebaut – Stufe {neu.Stufe}, {neu.Name} ({Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung}): " +
+                                  $"{neu.Plaetze} Arbeitsplätze, neue Waren: {string.Join(", ", NeueWaren(betrieb))}.{name}");
     }
 
     /// <summary>Was eine Werkstatt nach dem Ausbau zusätzlich herstellen kann (bzw. gerade dazubekommen hat).</summary>
@@ -1421,6 +1425,7 @@ public sealed partial class Stadtwirtschaft
         Glaube = Glaube.IstAktiv ? Glaube.Sichern(k => _konten.IndexOf(k)) : null,
         Einwohner = Einwohnerschaft.IstAktiv ? Einwohnerschaft.Sichern() : null,
         Abgegeben = AbgegebeneSichern(),
+        FruehereNamen = _fruehereNamen.Count > 0 ? _fruehereNamen.ToList() : null,
         Bauen = Bauen.Sichern(k => _konten.IndexOf(k)),
         WerkstattWuerfe = Werkstaetten.Wuerfe,
         Wegebau = Wegebau.Sichern(k => _konten.IndexOf(k)),
@@ -1452,6 +1457,7 @@ public sealed partial class Stadtwirtschaft
         _konten.AddRange(s.Konten.Select(Konto.Wiederherstellen));
         foreach (var k in _konten) { k.Stadtkasse = Kasse.Buchen; k.FeuersteuerAnteil = () => Kasse.FeuersteuerAnteil; }
         Wohnen.AlteStaendeErgaenzen(_konten.Where((_, i) => s.Konten[i].WohnhausStufe is null));
+        if (s.FruehereNamen is { } fruehere) _fruehereNamen.AddRange(fruehere); // zuerst: Steckbriefe und Plätze fragen danach
         Bauen.Wiederherstellen(s.Bauen, _konten); // vor den Hauswerten: Ein laufender Umzug zählt schon
         Wohnen.HauswerteNachDemLaden(_konten);
         foreach (var bs in s.Betriebe)

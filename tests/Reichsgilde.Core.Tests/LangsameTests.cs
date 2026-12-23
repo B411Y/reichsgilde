@@ -27,6 +27,7 @@ static class LangsameTests
         ("Balancing2Tests", "Gelingt in der ganzen Nacht nichts, bleibt eine Spur", 1),     // 5,8 s, Spuren in 200 Gaunernächten
         ("BalancingberichtNeuTests", "Spitzel je Haus und Jahr", 1),                        // 5,1 s, Spitzelkosten im Jahresbericht mit KI-Schiffen
         ("BauortsucheTests", "Rechtecke um Bauzonen und Wege", 1),                          // 4,2 s, Bauzonen und Wege mit und ohne Vorauswahl
+        ("BetriebsnamenTests", "In einer gespielten Partie", 1),                            // 16 s (23.12.2026), fünf Partien Greybox, Spielstand nach jedem Ausbau durchsucht
         ("BlitzschadenTests", "Sprung ist deterministisch", 1),                             // 2,9 s, zweimal acht Jahre Köln mit Brandsprüngen
         ("BlitzSprungZeitTests", "Sprünge liegen nur auf", 1),                              // 7,3 s, 120 Einschläge mit Abständen zu den Nachbarn
         ("BlitzTests", "Chance 0 – zwanzig Jahre", 1),                                      // 5,9 s, 20 Jahre Greybox ohne Einschlag

@@ -50,7 +50,7 @@ public sealed partial class Stadtwirtschaft
     public IEnumerable<LiegenschaftDaten> FreieLiegenschaften =>
         Daten.Liegenschaften.Where(l => _abgegeben.All(a => a.Name != l.Name))
             .Concat(_abgegeben)
-            .Where(l => _betriebe.All(b => b.Name != l.Name) && !_ohnePlatz.Contains(l.Name));
+            .Where(l => _betriebe.All(b => b.Name != l.Name) && !_ohnePlatz.Contains(l.Name) && !IstFruehererName(l.Name)); // ausgebaut heißt sie anders
 
     /// <summary>Werkstätten zum Kauf, für die die Karte keinen Platz mehr hat (alte Spielstände) – sie sind nicht mehr zu haben.</summary>
     private readonly HashSet<string> _ohnePlatz = new();
@@ -88,7 +88,7 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     public event Action<Betrieb, LiegenschaftDaten>? BetriebAbgegeben;
 
-    private LiegenschaftDaten? Liegenschaft(string name) => _ohnePlatz.Contains(name) ? null
+    private LiegenschaftDaten? Liegenschaft(string name) => _ohnePlatz.Contains(name) || IstFruehererName(name) ? null
         : _abgegeben.FirstOrDefault(x => x.Name == name) ?? Daten.Liegenschaften.FirstOrDefault(x => x.Name == name);
 
     /// <summary>Warum dieses Haus die Liegenschaft nicht erwerben kann (null = es geht).</summary>
@@ -168,7 +168,7 @@ public sealed partial class Stadtwirtschaft
     /// Werkstätten in der Stadt stehen seit Datenversion 40 nicht mehr unter „liegenschaften“ – für sie gibt es meist keine (dann Bürger).
     /// </summary>
     internal LiegenschaftDaten? Vorbild(string name, Betriebsart grundart) =>
-        Daten.Liegenschaften.FirstOrDefault(l => l.Name == name)
+        Daten.Liegenschaften.FirstOrDefault(l => l.Name == name || l.Name == UrsprungsName(name))
         ?? Daten.Liegenschaften.Where(l => l.Art == grundart).OrderBy(l => l.Kaufpreis).ThenBy(l => l.Name, StringComparer.Ordinal).FirstOrDefault();
 
     /// <summary>

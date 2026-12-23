@@ -559,7 +559,7 @@ public partial class HafenAnzeige : PanelContainer
         Entwurf? e = schiffB.Zustand == SchiffZustand.AmKai ? EntwurfVon(w, schiffB) : null;
         var stadt = e is null ? null : w.Schiffahrt.Stadt(e.Ziel);
         var ausLager = e?.Betrieb is not null;
-        var betrieb = e?.Betrieb is { } bn ? w.Betriebe.FirstOrDefault(x => x.Name == bn) : null;
+        var betrieb = e?.Betrieb is { } bn ? w.BetriebMitName(bn) : null;
 
         // Ziele: der beste Gewinn je Stadt
         if (b.Ziel is not null)

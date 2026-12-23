@@ -449,6 +449,7 @@ public partial class Stadtansicht : Node3D
         _wirtschaft = w;
         // Verkauf und Kündigung zeigt die Stadt selbst; den Erwerb meldet die Hauptszene (BetriebHinzufuegen).
         w.BetriebAbgegeben += BetriebEntfernen;
+        w.BetriebUmbenannt += BetriebUmbenennen; // neuer Name nach dem Ausbau (Stadtansicht.Umbenennen.cs)
         w.Wegebau.BelagGeaendert += BelagVeraltetMelden; // geänderte Wege neu zeichnen (Stadtansicht.Wegbelag.cs)
     }
 
@@ -510,6 +511,7 @@ public partial class Stadtansicht : Node3D
         if (_wirtschaft is not null)
         {
             _wirtschaft.BetriebAbgegeben -= BetriebEntfernen;
+            _wirtschaft.BetriebUmbenannt -= BetriebUmbenennen;
             _wirtschaft.Wegebau.BelagGeaendert -= BelagVeraltetMelden;
         }
     }

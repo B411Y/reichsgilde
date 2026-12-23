@@ -420,6 +420,13 @@ public sealed class Schiffahrt
         return null;
     }
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        foreach (var schiff in _schiffe)
+            if (schiff.Auftrag is { } a && a.Betrieb == alt) schiff.Auftrag = a with { Betrieb = neu };
+    }
+
     /// <summary>Führt einen Befehl des Schiffshandels aus (aufgerufen von <see cref="Stadtwirtschaft.Ausfuehren"/>).</summary>
     internal Befehlsergebnis Ausfuehren(Konto konto, SchiffahrtBefehl befehl)
     {

@@ -605,7 +605,15 @@ public sealed class Blitzwesen
 
     private const string DomSchluessel = "dom";
     private const string RathausSchluessel = "rathaus";
-    private static string KircheSchluessel(Betrieb b) => "kirche:" + b.Name;
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_instandBis, KircheSchluessel(alt), KircheSchluessel(neu));
+    }
+
+    private static string KircheSchluessel(Betrieb b) => KircheSchluessel(b.Name);
+
+    private static string KircheSchluessel(string name) => "kirche:" + name;
 
     /// <summary>Bis zu welcher Minute (Spielminuten seit Beginn) Dom, Rathaus bzw. eine Kirche instand gesetzt wird – Schlüssel siehe oben.</summary>
     private readonly Dictionary<string, long> _instandBis = new();

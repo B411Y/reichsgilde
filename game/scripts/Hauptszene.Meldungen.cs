@@ -109,9 +109,10 @@ public partial class Hauptszene
     private string? EigenerBetrieb(Stadtwirtschaft? w, Meldung? kern, string text)
     {
         if (w is null || _spieler is null) return null;
-        if (kern is { Ort: Meldungsort.Betrieb, Ortsname: { } name } && w.Betriebe.Any(b => b.Konto == _spieler && b.Name == name)) return name;
-        return w.Betriebe.Where(b => b.Konto == _spieler && text.Contains(b.Name, StringComparison.Ordinal))
-            .OrderByDescending(b => b.Name.Length).Select(b => b.Name).FirstOrDefault();
+        if (kern is { Ort: Meldungsort.Betrieb, Ortsname: { } name } && w.BetriebMitName(name) is { } ort && ort.Konto == _spieler) return ort.Name;
+        // Alte Meldungen nennen den Betrieb beim Namen vor dem Ausbau
+        return w.Betriebe.Where(b => b.Konto == _spieler).SelectMany(b => w.NamenVon(b).Select(n => (Text: n, b.Name)))
+            .Where(x => text.Contains(x.Text, StringComparison.Ordinal)).OrderByDescending(x => x.Text.Length).Select(x => x.Name).FirstOrDefault();
     }
 
     /// <summary>
@@ -200,7 +201,7 @@ public partial class Hauptszene
         if (s.Schluessel.StartsWith("still:", StringComparison.Ordinal))
         {
             var name = s.Schluessel[6..];
-            var b = _simulation.Wirtschaft?.Betriebe.FirstOrDefault(x => x.Name == name);
+            var b = _simulation.Wirtschaft?.BetriebMitName(name);
             var grund = b?.Stillstand ?? (_stillstaende.TryGetValue(name, out var st) ? st.Grund : "");
             var seit = _stillstaende.TryGetValue(name, out var m) ? (int)((_simulation.Zeit.VergangeneMinuten - m.Seit) / 60) : 0;
             return new Brief
@@ -306,7 +307,7 @@ public partial class Hauptszene
         var haus = w.HausVon(m);
         return m.Ort switch
         {
-            Meldungsort.Betrieb when w.Betriebe.Any(b => b.Name == m.Ortsname) => $"Zu {m.Ortsname} fahren",
+            Meldungsort.Betrieb when w.BetriebMitName(m.Ortsname) is { } b => $"Zu {b.Name} fahren",
             Meldungsort.Gebaeude when m.X is not null || m.Ortsname is not null => "Zum Ort fahren",
             Meldungsort.Wohnhaus when haus is not null => haus == _spieler ? "Zum eigenen Wohnhaus" : $"Zum Wohnhaus von {haus.Inhaber}",
             _ => w.PersonVon(m) is { } p ? $"{p.Name}: Charakterfenster"
@@ -330,7 +331,7 @@ public partial class Hauptszene
         if (_stadt.InnenKennung is not null) _stadt.InnenansichtVerlassen();
         switch (m.Ort)
         {
-            case Meldungsort.Betrieb when w.Betriebe.FirstOrDefault(b => b.Name == m.Ortsname) is { } betrieb:
+            case Meldungsort.Betrieb when w.BetriebMitName(m.Ortsname) is { } betrieb:
                 if (betrieb.Konto == _spieler) BetriebAuswaehlen(betrieb, hinfahren: true);
                 else GebaeudeZeigen(Stadtansicht.BetriebsKennung(betrieb));
                 return;
@@ -433,12 +434,12 @@ public partial class Hauptszene
         switch (b.Ziel)
         {
             case "betrieb":
-                if (_simulation.Wirtschaft?.Betriebe.FirstOrDefault(x => x.Name == b.Betrieb && x.Konto == _spieler) is { } betrieb) BetriebAuswaehlen(betrieb, hinfahren: true);
+                if (_simulation.Wirtschaft?.BetriebMitName(b.Betrieb) is { } betrieb && betrieb.Konto == _spieler) BetriebAuswaehlen(betrieb, hinfahren: true);
                 break;
             case "familie": FamilieOeffnen(); break;
             case "rat": RatOeffnen(); break;
             case "personal":
-                if (_simulation.Wirtschaft?.Betriebe.FirstOrDefault(x => x.Name == b.Betrieb && x.Konto == _spieler) is { } werkstatt && _stadt.InnenansichtBetreten(werkstatt))
+                if (_simulation.Wirtschaft?.BetriebMitName(b.Betrieb) is { } werkstatt && werkstatt.Konto == _spieler && _stadt.InnenansichtBetreten(werkstatt))
                     InnenTafelOeffnen("personal");
                 break;
             case "bericht": BerichtOeffnen(BerichtAnzeige.Reiter.Jahresrechnung); break;
@@ -457,7 +458,7 @@ public partial class Hauptszene
         var jetzt = _simulation.Zeit.VergangeneMinuten;
         foreach (var (name, (seit, grund, zahl, probe)) in _stillstaende.ToList())
         {
-            var betrieb = w.Betriebe.FirstOrDefault(b => b.Name == name && b.Konto == _spieler);
+            var betrieb = w.BetriebMitName(name) is { } bn && bn.Konto == _spieler ? bn : null;
             var mangel = probe || Meldungsordnung.IstMangel(betrieb?.Stillstand);
             var schluessel = "still:" + name;
             var siegel = _ecke.Finden(schluessel);

@@ -123,6 +123,43 @@ static class Spielstandfelder
     };
 
     /// <summary>
+    /// Der Betriebsname wächst beim Ausbau mit (23.12.2026): Nur die Namen ändern sich, die Partie rechnet gleich. Für den Vergleich mit Sollwerten eines
+    /// älteren Kerns: das Feld <c>FruehereNamen</c> weg und überall (Schlüssel, Werte, Texte) wieder der erste Name. Nach Namen geordnete Verzeichnisse
+    /// ordnen sich dabei neu.
+    /// </summary>
+    public static JsonObject MitAltenBetriebsnamen(JsonObject stand)
+    {
+        if (stand["Wirtschaft"] is not JsonObject w || w["FruehereNamen"] is not JsonArray liste) return stand;
+        w.Remove("FruehereNamen");
+        var erster = new Dictionary<string, string>(StringComparer.Ordinal); // jeder spätere Name → der erste
+        foreach (var f in liste)
+        {
+            var (alt, neu) = ((string)f!["Alt"]!, (string)f["Neu"]!);
+            if (!erster.TryAdd(neu, alt)) erster[alt] = erster[neu]; // die Liste nennt den ältesten Namen zuerst
+        }
+        var muster = string.Join("|", erster.Keys.OrderByDescending(n => n.Length).ThenBy(n => n, StringComparer.Ordinal).Select(System.Text.RegularExpressions.Regex.Escape));
+        string Alt(string text) => System.Text.RegularExpressions.Regex.Replace(text, muster, m => erster[m.Value]);
+        JsonNode? Kopie(JsonNode? knoten)
+        {
+            switch (knoten)
+            {
+                case JsonObject o:
+                    var alle = o.Select(e => (Key: Alt(e.Key), e.Value)).ToList();
+                    var geordnet = o.Select(e => e.Key).SequenceEqual(o.Select(e => e.Key).Order(StringComparer.Ordinal));
+                    if (geordnet && o.Any(e => Alt(e.Key) != e.Key)) alle = alle.OrderBy(e => e.Key, StringComparer.Ordinal).ToList();
+                    return new JsonObject(alle.Select(e => KeyValuePair.Create(e.Key, Kopie(e.Value))));
+                case JsonArray a:
+                    return new JsonArray(a.Select(Kopie).ToArray());
+                case JsonValue v when v.TryGetValue<string>(out var t):
+                    return JsonValue.Create(Alt(t));
+                default:
+                    return knoten?.DeepClone();
+            }
+        }
+        return (JsonObject)Kopie(stand)!;
+    }
+
+    /// <summary>
     /// Karrenarten ohne Ochsen (Datenversion 99, Spielstand-Format 4): Nur die Namen ändern sich (Pferdekarren war der Ochsenkarren, Großer
     /// Pferdekarren der Pferdekarren), die Partie rechnet gleich. Für den Vergleich mit Sollwerten eines älteren Kerns: Format 4 oder 5 → 3 und die alten
     /// Namen zurück, in einem Durchgang (Schlüssel, Werte, Texte).

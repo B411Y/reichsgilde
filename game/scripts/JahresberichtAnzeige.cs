@@ -157,7 +157,7 @@ public partial class JahresberichtAnzeige : PanelContainer
             _inhalt.AddChild(new HSeparator());
             Text("Nachtgeschehen", 16);
             foreach (var eintrag in nacht.TakeLast(6))
-                Text("• " + eintrag, 13, eintrag.Contains(spieler.Inhaber) || w.Betriebe.Any(b => b.Konto == spieler && eintrag.Contains(b.Name)) ? null : Grau);
+                Text("• " + eintrag, 13, eintrag.Contains(spieler.Inhaber) || w.Betriebe.Any(b => b.Konto == spieler && w.NamenVon(b).Any(eintrag.Contains)) ? null : Grau);
         }
 
         // ── Gericht ──

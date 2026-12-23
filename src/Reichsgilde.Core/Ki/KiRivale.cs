@@ -122,6 +122,16 @@ public sealed partial class KiRivale
         VorratOffen = Kopie(_vorratOffen),
     };
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_verlustjahre, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_lagerwert, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_stundenOhnePersonal, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_vorrat, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_vorratOffen, alt, neu);
+    }
+
     internal void Wiederherstellen(RivaleStand s)
     {
         foreach (var (name, stunden) in s.StundenSeitWechsel)
@@ -1719,7 +1729,7 @@ public sealed partial class KiRivale
     private bool HatGeschadet(Konto anderes)
     {
         if (!_w.Justiz.IstAktiv || anderes == Konto) return false;
-        var eigenes = Betriebe.Select(b => b.Name).Append(Unterwelt.WohnhausVon(Konto)).Append(Konto.Inhaber).ToHashSet(StringComparer.Ordinal);
+        var eigenes = Betriebe.SelectMany(_w.NamenVon).Append(Unterwelt.WohnhausVon(Konto)).Append(Konto.Inhaber).ToHashSet(StringComparer.Ordinal);
         return _w.Justiz.Beweise(Konto, anderes).Any(s => eigenes.Contains(s.Betroffener)
             || s.Art == Vergehen.Intrige && s.Betroffener.EndsWith($" gegen {Konto.Inhaber}", StringComparison.Ordinal));
     }

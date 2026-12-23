@@ -189,7 +189,11 @@ public sealed class Betrieb
     private int _sabotageMinuten;
     private int _umbauMinuten;
 
-    public string Name { get; }
+    /// <summary>Der Name, zugleich der Schlüssel in Befehlen und Spielstand. Er ändert sich nur beim Ausbau (<see cref="Stadtwirtschaft.NameNachAusbau"/>).</summary>
+    public string Name { get; private set; }
+
+    /// <summary>Nur für <c>Stadtwirtschaft.BetriebUmbenennen</c>, das auch alle Verzeichnisse nach Namen nachzieht.</summary>
+    internal void NameSetzen(string name) => Name = name;
 
     /// <summary>Die Art – ändert sich nur durch Ausbau (Gießerei → Schmiede → Goldschmiede).</summary>
     public Betriebsart Art { get; private set; }

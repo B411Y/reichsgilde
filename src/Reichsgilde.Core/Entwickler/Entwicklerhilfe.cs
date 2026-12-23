@@ -83,7 +83,7 @@ public sealed class Entwicklerhilfe
         : Befehlsergebnis.Abgelehnt($"Ein Haus „{haus}“ gibt es nicht.");
 
     private Befehlsergebnis MitBetrieb(string name, Func<Betrieb, Befehlsergebnis> aktion) =>
-        _w.Betriebe.FirstOrDefault(b => b.Name == name) is { } betrieb ? aktion(betrieb)
+        _w.BetriebMitName(name) is { } betrieb ? aktion(betrieb)
         : Befehlsergebnis.Abgelehnt($"Einen Betrieb „{name}“ gibt es nicht.");
 
     private string Waehrung => _w.Daten.Allgemein.Waehrung;
@@ -141,7 +141,7 @@ public sealed class Entwicklerhilfe
         if (versteck is null)
         {
             var name = $"Unterschlupf {k.Inhaber}";
-            if (_w.Betriebe.Any(b => b.Name == name)) return Befehlsergebnis.Abgelehnt($"Einen Betrieb „{name}“ gibt es schon.");
+            if (_w.Betriebe.Any(b => b.Name == name) || _w.IstFruehererName(name)) return Befehlsergebnis.Abgelehnt($"Einen Betrieb „{name}“ gibt es schon.");
             versteck = _w.BetriebEroeffnen(name, Betriebsart.Unterschlupf, k, startkarren: "");
         }
         var frei = versteck.Plaetze - versteck.Belegt;

@@ -81,6 +81,14 @@ public sealed partial class Karren
 
     private Betrieb? BetriebNamens(Stadtwirtschaft w, string name) => w.Betriebe.FirstOrDefault(b => b.Name == name);
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Standort, Ziel und Herkunft ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        if (StandortBetrieb == alt) StandortBetrieb = neu;
+        if (ZielBetrieb == alt) ZielBetrieb = neu;
+        if (VonBetrieb == alt) VonBetrieb = neu;
+    }
+
     /// <summary>Der Betrieb, an dem der Karren steht (null: am Markt oder unterwegs).</summary>
     public Betrieb? StandortVon(Stadtwirtschaft w) => Zustand != KarrenZustand.AmBetrieb ? null
         : StandortBetrieb is { } name ? BetriebNamens(w, name) ?? Heimat : Heimat;
@@ -213,7 +221,7 @@ public sealed partial class Karren
     /// das Volk mit der Wahrscheinlichkeit „personal.eigenesVolk“ das des Hauses, sonst eines der vier Bürgervölker.
     /// </summary>
     public Fuhrmann FuhrmannIn(Stadtwirtschaft w) =>
-        Fuhrmann.Ableiten(Heimat.Name, Name, w.Familien.Von(Heimat.Konto)?.Oberhaupt.Volk, w.Personal.Daten?.EigenesVolk ?? 0.6, w.Personal.Daten?.Frauen ?? 0.15);
+        Fuhrmann.Ableiten(w.UrsprungsName(Heimat.Name), Name, w.Familien.Von(Heimat.Konto)?.Oberhaupt.Volk, w.Personal.Daten?.EigenesVolk ?? 0.6, w.Personal.Daten?.Frauen ?? 0.15);
 
     /// <summary>Der Rückweg ins Umland beginnt erst, wenn das Tor aufgeht (Überfall und Eskorte erst dann).</summary>
     private bool _rueckfahrtWartet;

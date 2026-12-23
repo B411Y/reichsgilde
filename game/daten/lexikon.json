@@ -285,7 +285,7 @@
   "kennung": "gebaeudestufe",
   "titel": "Gebäudestufe",
   "gruppe": "Wirtschaft",
-  "text": "Werkstätten gibt es in drei Stufen mit mehr Plätzen und wertvolleren Waren (z. B. Gießerei → Schmiede → Goldschmiede). Der Ausbau am Platz braucht den passenden [[meistergrad]], kostet Gulden und {wert:meister_umbau_stunden} Spielstunden Umbauzeit. Während des Umbaus steht der Betrieb."
+  "text": "Werkstätten gibt es in drei Stufen mit mehr Plätzen und wertvolleren Waren (z. B. Gießerei → Schmiede → Goldschmiede). Der Ausbau am Platz braucht den passenden [[meistergrad]], kostet Gulden und {wert:meister_umbau_stunden} Spielstunden Umbauzeit. Während des Umbaus steht der Betrieb. Sein Name wächst mit: Aus der Gießerei an der Ostgasse wird die Schmiede an der Ostgasse."
  },
  {
   "kennung": "erfahrung",
