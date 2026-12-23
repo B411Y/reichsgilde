@@ -525,50 +525,31 @@ public partial class Stadtansicht
         float Hoehe(Vector3 p) => (lokal * p).Y / laenge;
         var neu = new ArrayMesh { BlendShapeMode = alt.BlendShapeMode };
         for (var i = 0; i < alt.GetBlendShapeCount(); i++) neu.AddBlendShape(alt.GetBlendShapeName(i));
-        for (var s = 0; s < alt.GetSurfaceCount(); s++)
+        var flaechen = new Wadenflaeche[alt.GetSurfaceCount()];
+        for (var s = 0; s < flaechen.Length; s++)
         {
             var a = alt.SurfaceGetArrays(s);
-            var formen = alt.SurfaceGetBlendShapeArrays(s);
             var x = a[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-            var idx = a[(int)Mesh.ArrayType.Index].AsInt32Array();
             var kn = a[(int)Mesh.ArrayType.Bones].AsInt32Array();
             var ge = a[(int)Mesh.ArrayType.Weights].AsFloat32Array();
             var je = kn.Length / x.Length;
             float Anteil(int v) { float w = 0; for (var k = 0; k < je; k++) if (kn[v * je + k] == bind) w += ge[v * je + k]; return w; }
-            // Neue Punkte als Mischung alter Punkte (Nummer, Anteil)
-            var misch = new List<Dictionary<int, float>>();
-            var dreiecke = new List<int>();
-            Vector3 Ort(int v) => v < x.Length ? x[v] : misch[v - x.Length].Aggregate(Vector3.Zero, (o, m) => o + x[m.Key] * m.Value);
-            for (var t = 0; t + 2 < idx.Length; t += 3)
-            {
-                int[] ecken = { idx[t], idx[t + 1], idx[t + 2] };
-                if (ecken.Any(v => Anteil(v) <= 0.2f) || ecken.Max(v => Hoehe(x[v])) <= 0.5f) { dreiecke.AddRange(ecken); continue; }
-                var stuecke = new List<int[]> { ecken };
-                foreach (var schnitt in new[] { .12f, .22f, .34f, .46f, .58f, .70f, .82f })
-                    stuecke = stuecke.SelectMany(d => Teilen(d, schnitt)).ToList();
-                foreach (var d in stuecke) dreiecke.AddRange(d);
-            }
-            IEnumerable<int[]> Teilen(int[] d, float schnitt)
-            {
-                var h = d.Select(v => Hoehe(Ort(v)) - schnitt).ToArray();
-                if (h.All(v => v >= -1e-5f) || h.All(v => v <= 1e-5f)) { yield return d; yield break; }
-                List<int> unten = new(), oben = new();
-                for (var e = 0; e < 3; e++)
-                {
-                    int p = d[e], q = d[(e + 1) % 3]; float hp = h[e], hq = h[(e + 1) % 3];
-                    (hp > 0 ? oben : unten).Add(p);
-                    if (hp > 0 == hq > 0) continue;
-                    var u = hp / (hp - hq); var m = new Dictionary<int, float>();
-                    foreach (var (v, w) in new[] { (p, 1 - u), (q, u) })
-                        foreach (var (k, g) in v < x.Length ? new Dictionary<int, float> { [v] = 1 } : misch[v - x.Length]) m[k] = m.GetValueOrDefault(k) + g * w;
-                    misch.Add(m); oben.Add(x.Length + misch.Count - 1); unten.Add(x.Length + misch.Count - 1);
-                }
-                foreach (var v in new[] { unten, oben })
-                    for (var e = 1; e + 1 < v.Count; e++) yield return new[] { v[0], v[e], v[e + 1] };
-            }
+            flaechen[s] = new Wadenflaeche(x.Select(p => new System.Numerics.Vector3(p.X, p.Y, p.Z)).ToArray(), a[(int)Mesh.ArrayType.Index].AsInt32Array(),
+                x.Select(Hoehe).ToArray(), Enumerable.Range(0, x.Length).Select(Anteil).ToArray());
+        }
+        var teilung = WadenSchnitt.Teilen(flaechen); // samt der Nachbarn geteilter Kanten, sonst risse die Hose am Knie
+        for (var s = 0; s < flaechen.Length; s++)
+        {
+            var a = alt.SurfaceGetArrays(s);
+            var formen = alt.SurfaceGetBlendShapeArrays(s);
+            var x = a[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            var kn = a[(int)Mesh.ArrayType.Bones].AsInt32Array();
+            var ge = a[(int)Mesh.ArrayType.Weights].AsFloat32Array();
+            var je = kn.Length / x.Length;
+            var (misch, dreiecke) = teilung[s];
             if (misch.Count > 0)
             {
-                var fest = misch.Select((_, i) => { var t = Mathf.Clamp((Hoehe(Ort(x.Length + i)) - .05f) / .22f, 0, 1); return t * t * (3 - 2 * t); }).ToArray();
+                var fest = misch.Select(m => WadenSchnitt.Fest(m.Sum(k => flaechen[s].Hoehe[k.Key] * k.Value))).ToArray();
                 float[] Zahlen(float[] w, int dim) => w.Concat(misch.SelectMany(m => Enumerable.Range(0, dim).Select(d => m.Sum(k => w[k.Key * dim + d] * k.Value)))).ToArray();
                 Vector3[] Orte(Vector3[] w, bool richtung) => w.Concat(misch.Select(m => { var o = m.Aggregate(Vector3.Zero, (z, k) => z + w[k.Key] * k.Value); return richtung ? o.Normalized() : o; })).ToArray();
                 Vector2[] Bilder(Vector2[] w) => w.Concat(misch.Select(m => m.Aggregate(Vector2.Zero, (z, k) => z + w[k.Key] * k.Value))).ToArray();
@@ -611,7 +592,7 @@ public partial class Stadtansicht
             var flaggen = je == 8 ? Mesh.ArrayFormat.FlagUse8BoneWeights : 0;
             neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, formen, null, flaggen);
             neu.SurfaceSetMaterial(s, alt.SurfaceGetMaterial(s));
-            GD.Print($"[versehrung] {traeger.Name}: Wade geteilt, {idx.Length / 3} auf {dreiecke.Count / 3} Dreiecke");
+            GD.Print($"[versehrung] {traeger.Name}: Wade geteilt, {flaechen[s].Ecken.Length / 3} auf {dreiecke.Count / 3} Dreiecke");
         }
         var werte = Enumerable.Range(0, alt.GetBlendShapeCount()).Select(traeger.GetBlendShapeValue).ToArray();
         _wadenNetze[schluessel] = neu;
