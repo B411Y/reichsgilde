@@ -179,6 +179,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Finger und „?“ (MZ-1, MZ-13) | Tooltip vorhanden = Zeigefinger mit „?“, ob anklickbar oder nicht (z. B. Charakterzug-Symbole, deren Werte im Tooltip stehen). Anklickbar ohne Tooltip = Zeigefinger ohne „?“. Weder noch = lose Ruhe-Hand. Beim Ziehen, Winken, an der Tür, im Textfeld und auf dem Stammbaum nie ein „?“. Knöpfe sollen an sich keine Tooltips haben: selbsterklärende verlieren ihn (eigener Auftrag eines anderen Mitglieds). | 23.12.2026 |
 | Gesperrt (MZ-2, MZ-6) | Mit Tooltip Zeigefinger mit „?“; ein Klick wackelt kurz „Nein“. | 23.12.2026 |
 | Bauhammer im Einbau (MZ-7 bis MZ-11) | Wechsel zum Hammer beim Öffnen, ein bis drei ruhige Zwischenbewegungen, Schlag beim Bestätigen, Wackeln beim unpassenden Platz. Über Tooltips steht das goldene „?“ aufrecht an seiner gewohnten Stelle vor der Faust. | 23.12.2026 |
+| „?“ bei festgeheftetem Hinweis | Solange die Maus auf der Quelle steht und ihr Hinweis offen ist, auch festgeheftet, bleibt das „?“ (Fehler aus dem PC-Test, Regel MZ-13). | 23.12.2026 |
 | Merge (MZ-12) | Noch nicht mergen: erst mit Bauhammer und goldenem Fragezeichen. | 23.12.2026 |
 | Bewegungen (MZ-4, MZ-5) | Faust am Mauspunkt, Tippen kürzer und deutlicher ohne Verzögern des Klicks, kein Winken im Ladebildschirm. | 23.12.2026 |
 

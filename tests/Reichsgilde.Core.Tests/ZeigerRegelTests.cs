@@ -83,6 +83,20 @@ static class ZeigerRegelTests
             }
         }),
 
+        ("Zeigerregel: das ? bleibt, wenn der Hinweis festgeheftet ist, mit und ohne Hammer; geschlossen oder weggeklickt geht es", () =>
+        {
+            // Festheften setzt „unterdrückt“, der Hinweis bleibt offen
+            Pruefe.Wahr(ZeigerRegel.HinweisDa(true, true), "festgeheftet: Hinweis da");
+            Pruefe.Wahr(!ZeigerRegel.HinweisDa(true, false), "geschlossen oder weggeklickt: keiner kommt");
+            Pruefe.Wahr(ZeigerRegel.HinweisDa(false, false), "noch in der Verweilzeit: kommt");
+            foreach (var ziel in new[] { ZeigerZiel.NurLesen, ZeigerZiel.Gesperrt, ZeigerZiel.Klickbar })
+                Pruefe.Wahr(ZeigerRegel.Fragezeichen(ziel, ZeigerRegel.HinweisDa(true, true)), ziel.ToString());
+            // Mit dem Bauhammer gilt dieselbe Regel: er ist weder Ziehen noch Tür noch Textfeld, und gewinkt wird mit ihm nicht
+            var hammer = new HammerAblauf(_ => 0.5, () => 0.0);
+            for (var i = 0; i < 300; i++) hammer.Schritt(0.016, true, false);
+            Pruefe.Wahr(hammer.Aktiv && ZeigerRegel.FrageErlaubt(false, false, false, false), "Hammer in der Hand: ? erlaubt");
+        }),
+
         ("Zeigerregel: beim Ziehen, Winken, an der Tür und im Textfeld nie ein Fragezeichen", () =>
         {
             Pruefe.Wahr(ZeigerRegel.FrageErlaubt(false, false, false, false), "in Ruhe erlaubt");

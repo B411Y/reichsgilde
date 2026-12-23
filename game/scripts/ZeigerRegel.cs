@@ -41,6 +41,12 @@ public static class ZeigerRegel
     public static bool Wiederholt(string hinweis, string eintrag) =>
         string.Equals(hinweis.Trim().TrimEnd('.'), eintrag.Trim().TrimEnd('.'), StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Hat die Quelle unter der Maus noch ihren Hinweis? Festheften unterdrückt nur den nächsten losen Tooltip, der offene (auch festgeheftete) zählt weiter;
+    /// erst ein Klick oder das Schließen nimmt ihn.
+    /// </summary>
+    public static bool HinweisDa(bool unterdrueckt, bool offen) => offen || !unterdrueckt;
+
     /// <summary>Darf das „?“ gerade erscheinen? Beim Ziehen, Winken, an der Tür (Klinke, Schwarzblende) und im Textfeld nie.</summary>
     public static bool FrageErlaubt(bool ziehen, bool winken, bool tuer, bool textfeld) => !(ziehen || winken || tuer || textfeld);
 }
