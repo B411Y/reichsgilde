@@ -13,6 +13,15 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
 {
     private string? _karren;
     private int _menge = 10;
+    private Zahlfeld? _feld;
+
+    // Solange jemand im Mengenfeld tippt, bleibt die Tafel stehen: Ein Neuaufbau (bei laufender Zeit ändert sich das Lager) würde die
+    // noch nicht übernommene Zahl verwerfen, und „laden“ nähme die alte Menge
+    public override void Aktualisieren(double delta)
+    {
+        if (Tafel.IsVisibleInTree() && GodotObject.IsInstanceValid(_feld) && _feld!.IsInsideTree() && _feld.GetLineEdit().HasFocus()) return;
+        base.Aktualisieren(delta);
+    }
 
     private List<Eintrag> Hier(Stadtwirtschaft w, Betrieb b) =>
         MeineKarren(w).Where(e => e.Karren.Zustand == KarrenZustand.AmBetrieb && e.Karren.StandortVon(w) == b).ToList();
@@ -26,7 +35,7 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         var hier = Hier(w, b);
         var gewaehlt = Gewaehlt(hier);
         return $"{string.Join(";", hier.Select(e => $"{e.Schluessel}:{LadungStand(e.Karren)}"))}|{gewaehlt?.Schluessel}|" +
-               (gewaehlt is { } g ? string.Join(";", Waren(b, g.Karren).Select(x => $"{x}:{b.ImLager(x)}")) : "") + $"|{w.HausFaehrtAutomatisch(Spieler!)}|{_menge}"; // die Menge entscheidet, ob ein Knopf gesperrt ist
+               (gewaehlt is { } g ? string.Join(";", Waren(b, g.Karren).Select(x => $"{x}:{b.ImLager(x)}")) : "") + $"|{w.HausFaehrtAutomatisch(Spieler!)}";
     }
 
     private Eintrag? Gewaehlt(List<Eintrag> hier) => hier.FirstOrDefault(e => e.Schluessel == (Vorwahl ?? _karren)) ?? hier.FirstOrDefault();
@@ -67,9 +76,28 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         mengenzeile.AddThemeConstantOverride("separation", 10);
         Inhalt.AddChild(mengenzeile);
         Zeile(mengenzeile, "Menge:", Schrift);
-        Zahl(mengenzeile, _menge, 9999, v => _menge = v, "So viele Stück werden mit „laden“ und „abladen“ bewegt (höchstens so viele, wie da sind).");
+        // Die Menge gehört nicht in den Stand: Das Zahlfeld übernimmt Getipptes beim Drücken der Maustaste (Zahlfeld.cs), ein Neuaufbau
+        // könnte den gedrückten Knopf ersetzen. Stattdessen setzt jede Mengenänderung Sperre und Hinweis der Knöpfe direkt
+        var sperren = new List<Action>();
+        _feld = Zahl(mengenzeile, _menge, 9999, v =>
+        {
+            _menge = v;
+            foreach (var sperre in sperren) sperre();
+        }, "So viele Stück werden mit „laden“ und „abladen“ bewegt (höchstens so viele, wie da sind).");
 
         var raster = Raster(6, 12, true);
+        void Mengenknopf(string text, string tipp, Action aktion, Func<string?> verboten)
+        {
+            var knopf = Knopf(raster, text, tipp, aktion);
+            void Sperre()
+            {
+                var grund = verboten();
+                knopf.Disabled = grund is not null;
+                knopf.TooltipText = grund ?? tipp;
+            }
+            Sperre();
+            sperren.Add(Sperre);
+        }
         foreach (var kopfzeile in new[] { "", "Ware", "Lager", "Karren", "", "" }) Zeile(raster, kopfzeile, Leise);
         foreach (var ware in Waren(b, k))
         {
@@ -80,13 +108,13 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
             Zeile(raster, ware, Schrift, Masz("spalte_ware"));
             Zeile(raster, Zahlenformat.Ganz(imLager), Schrift, Masz("spalte_zahl"), rechts: true);
             Zeile(raster, Zahlenformat.Ganz(aufKarren), aufKarren > 0 ? Akzent : Leise, Masz("spalte_zahl"), rechts: true);
-            // Die Menge erst beim Klick nehmen: Das Zahlenfeld übernimmt Getipptes genau dann (Zahlfeld.cs), vorher galt die Menge vom Aufbau der Tafel
+            // Die Menge erst beim Klick nehmen
             Dictionary<string, int> Laden() => new() { [ware] = Math.Min(_menge, b.ImLager(ware)) };
-            Knopf(raster, "laden", "Aus dem Lager auf den Karren laden.", () => Befehlen(new KarrenBeladen(e.Heimat.Name, e.Nr, Laden())),
-                imLager == 0 ? $"Im Lager liegt keine {ware}." : w.KarrenBeladenVerboten(Spieler!, e.Heimat, e.Nr, Laden()));
+            Mengenknopf("laden", "Aus dem Lager auf den Karren laden.", () => Befehlen(new KarrenBeladen(e.Heimat.Name, e.Nr, Laden())),
+                () => imLager == 0 ? $"Im Lager liegt keine {ware}." : w.KarrenBeladenVerboten(Spieler!, e.Heimat, e.Nr, Laden()));
             Dictionary<string, int> Abladen() => new() { [ware] = Math.Min(_menge, k.Ladung.GetValueOrDefault(ware)) };
-            Knopf(raster, "abladen", "Vom Karren ins Lager abladen.", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, Abladen())),
-                aufKarren == 0 ? $"Auf dem Karren liegt keine {ware}." : w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr, Abladen()));
+            Mengenknopf("abladen", "Vom Karren ins Lager abladen.", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, Abladen())),
+                () => aufKarren == 0 ? $"Auf dem Karren liegt keine {ware}." : w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr, Abladen()));
             ZeileTipp(raster, ab, WarenTipp(w, b, ware));
         }
 
