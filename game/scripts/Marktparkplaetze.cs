@@ -81,11 +81,12 @@ internal static class Marktparkplaetze
     /// <summary>
     /// Darf eine Sonderfahrt am Anfang ihres Weges erscheinen, obwohl dieser andere Wagen des Betriebs da ist? <paramref name="verborgen"/>: so viele Meter ihres Weges bleiben
     /// am Anfang verborgen; <paramref name="quer"/>: wegen <see cref="Quer"/>, dann zählt der Abstand von der Stelle, an der sie wirklich erscheint. Wer auf einem Stellplatz
-    /// steht, sperrt nie, denn das kann beliebig lange dauern, und keine Bahn und keine Straße führt an ihn heran. Einer Querfahrt steht auch die Schlange auf der Straße nicht im Weg.
+    /// steht, sperrt nie, denn das kann beliebig lange dauern, und keine Bahn und keine Straße führt an ihn heran. Einer Querfahrt
+    /// stehen auch die Schlange auf der Straße und Rangierende nicht im Weg: Sie erscheint erst hinter deren Raum (<see cref="Quer"/>).
     /// </summary>
     internal static bool SonderStartFrei(string typ, float tempo, Vector2[] weg, float laenge, float verborgen, bool quer, string andererTyp, float andererTempo, Vector2 ort, Marktlage lage)
     {
-        if (lage == Marktlage.Steht || quer && lage == Marktlage.Strasse) return true;
+        if (lage == Marktlage.Steht || quer && lage is (Marktlage.Strasse or Marktlage.Rangiert)) return true;
         var platz = Karrenblende.HofHeim(typ) + Karrenblende.HofHeim(andererTyp) + Karrenabstand.KarrenLuft + (tempo + Math.Max(andererTempo, 1f)) * Karrenblende.Dauer;
         return quer ? Vector2.Distance(ort, Karrenblende.Verlaengert(weg, verborgen, laenge)) >= platz : Vector2.Distance(ort, weg[0]) - verborgen >= platz;
     }

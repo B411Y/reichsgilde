@@ -426,7 +426,13 @@ static class MarktsteuerungTests
             }
             // Wer wirklich im Weg ist, sperrt weiter: ein anderer, der gerade dort losgefahren ist
             Pruefe.Wahr(!Marktparkplaetze.SonderStartFrei(Hand, 1, hafen, laenge, bereich.Von, true, Hand, 1, Karrenblende.Verlaengert(hafen, bereich.Von + 3, laenge), Marktparkplaetze.Marktlage.Fern), "Vordermann");
-            Pruefe.Wahr(!Marktparkplaetze.SonderStartFrei(Hand, 1, hafen, laenge, bereich.Von, true, Hand, 1, new(40, -119), Marktparkplaetze.Marktlage.Rangiert), "wer daneben rangiert, sperrt");
+            // Rangierende sperren eine Querfahrt nicht, denn jede Ein- und Ausfahrt bleibt weit weg von der Stelle, an der sie erscheint; jede andere Fahrt beginnt mitten in ihrem Raum
+            var start = Karrenblende.Verlaengert(hafen, bereich.Von, laenge);
+            var nah = Nord.Plaetze.SelectMany(q => new[] { Marktparkplaetze.Einfahrt(Nord, q), Marktparkplaetze.Ausfahrt(Nord, q) }).SelectMany(bahn => Enumerable.Range(0, 101).Select(i => bahn.Bei(bahn.Laenge * i / 100)))
+                .Min(o => Vector2.Distance(start, new((float)o.X, (float)o.Z)));
+            Pruefe.Wahr(nah > 5, $"Rangierende bleiben {nah:0.0} m weg");
+            Pruefe.Wahr(Marktparkplaetze.SonderStartFrei(Hand, 1, hafen, laenge, bereich.Von, true, Hand, 1, new(40, -119), Marktparkplaetze.Marktlage.Rangiert), "wer rangiert, sperrt keine Querfahrt");
+            Pruefe.Wahr(!Marktparkplaetze.SonderStartFrei(Hand, 1, hafen, laenge, bereich.Von, false, Hand, 1, hafen[0], Marktparkplaetze.Marktlage.Rangiert), "wer rangiert, sperrt eine gewöhnliche Fahrt");
             Pruefe.Wahr(Marktparkplaetze.SonderStartFrei(Hand, 1, hafen, laenge, bereich.Von, true, Hand, 1, Karrenblende.Verlaengert(hafen, bereich.Von + 12, laenge), Marktparkplaetze.Marktlage.Fern), "ist er 12 m weiter, ist frei");
             // Absicherung: Bleibt der Start lange versperrt und ist der Kern am Ziel, endet die Fahrt verborgen, statt für immer zu warten; ist er schon zu sehen, fährt er zu Ende
             var kurz = new Fahrbild(hafen, laenge, 0.9f, deichsel, bereich, bereich, 1 / 15f, 1, 1 / 15f, false);
