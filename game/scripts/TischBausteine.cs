@@ -52,7 +52,20 @@ public static class Tisch
         return tafel;
     }
 
-    public static TextureRect Siegel() => Bild("siegel", "TischSiegel");
+    /// <summary>Wachssiegel mit Ausrufezeichen.</summary>
+    public static TextureRect Siegel()
+    {
+        var siegel = Bild("siegel", "TischSiegel");
+        var zeichen = new Label
+        {
+            Text = "!", ThemeTypeVariation = "TischSiegelText", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        zeichen.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        siegel.AddChild(zeichen);
+        siegel.MouseFilter = Control.MouseFilterEnum.Pass;
+        return siegel;
+    }
 
     public static TextureRect Muenze() => Bild("muenze", "TischMuenze");
 
@@ -134,17 +147,66 @@ public partial class PergamentBlatt : MarginContainer
         Theme = FensterStil.Thema;
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         var rand = FensterStil.Mass("abstand", Typ);
-        foreach (var seite in new[] { "margin_left", "margin_top", "margin_right", "margin_bottom" }) AddThemeConstantOverride(seite, rand);
+        foreach (var seite in new[] { "margin_top", "margin_bottom" }) AddThemeConstantOverride(seite, rand);
+        SeitenAbstand(FensterStil.Mass("abstand_seite", Typ));
         SetMeta(FensterStil.Stoff, FensterStil.Pergament);
         Resized += QueueRedraw;
+    }
+
+    public void SeitenAbstand(int rand)
+    {
+        AddThemeConstantOverride("margin_left", rand);
+        AddThemeConstantOverride("margin_right", rand);
     }
 
     public override void _Draw()
     {
         var thema = FensterStil.Thema;
         var flaeche = new Rect2(Vector2.Zero, Size);
-        // Die Mitte reicht nicht unter die durchsichtigen, eingerollten Ecken
-        LadeZeichner.Grund(this, thema.GetIcon("mitte", Typ), flaeche.Grow(-FensterStil.Mass("einzug", Typ)), FensterStil.Mass("kachel", Typ), Vector2.Zero);
+        // Die Mitte nur innerhalb des Randes: unter den eingerollten, durchsichtigen Ecken stünden sonst eckige Stufen
+        LadeZeichner.Grund(this, thema.GetIcon("mitte", Typ), flaeche.Grow(-FensterStil.Mass("breite", Typ)), FensterStil.Mass("kachel", Typ), Vector2.Zero);
         LadeZeichner.Rahmen(this, thema.GetIcon("neun", Typ), flaeche, FensterStil.Mass("quelle", Typ), FensterStil.Mass("breite", Typ), LadeFlaeche.Seiten.Alle);
+    }
+}
+
+/// <summary>Marktlage: gezeichnetes Dreieck (die Schrift hat nur ein winziges) und die Prozentzahl, in der Farbe des Schrifttyps.</summary>
+public partial class TischLage : HBoxContainer
+{
+    private readonly string _typ;
+    private readonly Control _pfeil;
+    private readonly Label _zahl = new() { VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+    private int _vorzeichen;
+
+    /// <param name="typ">Anfang der Schrifttypen: „…Gut“, „…Schlecht“, „…Gleich“.</param>
+    public TischLage(string typ)
+    {
+        _typ = typ;
+        _zahl.ThemeTypeVariation = typ + "Gleich";
+        MouseFilter = MouseFilterEnum.Ignore;
+        var groesse = new Vector2(FensterStil.Mass("pfeil_breite", "TischFenster"), FensterStil.Mass("pfeil_hoehe", "TischFenster"));
+        _pfeil = new Control { CustomMinimumSize = groesse, SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
+        _pfeil.Draw += () =>
+        {
+            if (_vorzeichen == 0) return;
+            float b = _pfeil.Size.X, h = _pfeil.Size.Y;
+            var ecken = _vorzeichen > 0 ? new[] { new Vector2(b / 2, 0), new Vector2(b, h), new Vector2(0, h) }
+                                        : new[] { new Vector2(0, 0), new Vector2(b, 0), new Vector2(b / 2, h) };
+            _pfeil.DrawColoredPolygon(ecken, _zahl.GetThemeColor("font_color"));
+        };
+        AddChild(_pfeil);
+        AddChild(_zahl);
+    }
+
+    public void Setzen(double preis, double grundpreis)
+    {
+        var text = Marktrechnung.Lage(preis, grundpreis);
+        _vorzeichen = text[0] == '▲' ? 1 : text[0] == '▼' ? -1 : 0;
+        if (_vorzeichen != 0) text = text[2..];
+        var typ = _typ + Marktrechnung.Richtung(preis, grundpreis) switch { 1 => "Gut", -1 => "Schlecht", _ => "Gleich" };
+        _pfeil.Visible = _vorzeichen != 0;
+        if (_zahl.Text == text && _zahl.ThemeTypeVariation == typ) return;
+        _zahl.Text = text;
+        _zahl.ThemeTypeVariation = typ;
+        _pfeil.QueueRedraw();
     }
 }

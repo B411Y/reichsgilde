@@ -68,6 +68,25 @@ public static class Marktrechnung
     /// <summary>Verkauft wird höchstens, was geladen ist.</summary>
     public static int Verkaufsmenge(Karren karren, string ware, int menge) => Math.Min(menge, karren.Ladung.GetValueOrDefault(ware));
 
+    /// <summary>Größe des Fensters in Einheiten der Oberfläche.</summary>
+    /// <param name="UeberLeisten">Es passt nicht zwischen Zeitleiste und untere Leiste und darf sie überdecken.</param>
+    /// <param name="Eng">Kleine Bilder und schmale Spalten.</param>
+    public readonly record struct Fassung(float Breite, float Hoehe, bool UeberLeisten, bool Eng);
+
+    /// <summary>
+    /// Wie groß das Marktfenster wird. Zwischen den Leisten hat es höchstens die volle Größe; reicht der Platz dort nicht für die Mindesthöhe,
+    /// bekommt es sie trotzdem (bis fast an die Bildränder) und liegt über den Leisten. Was dann noch nicht passt, rollt im Fenster.
+    /// </summary>
+    public static Fassung Groesse(float bildBreite, float bildHoehe, float leisten, float maxBreite, float maxHoehe, float minHoehe,
+        float rand, float randEng, float engUnterHoehe, float engUnterBreite)
+    {
+        var platz = bildHoehe - leisten;
+        var ueber = platz < minHoehe;
+        var hoehe = ueber ? Math.Min(minHoehe, bildHoehe - randEng) : Math.Min(platz, maxHoehe);
+        var eng = hoehe < engUnterHoehe || bildBreite < engUnterBreite;
+        return new Fassung(Math.Min(maxBreite, bildBreite - (bildBreite < engUnterBreite ? randEng : rand)), hoehe, ueber, eng);
+    }
+
     /// <summary>Die Ladeflächen des Karrens nacheinander (Ware null: frei).</summary>
     public static List<(string? Ware, int Stueck)> Ladeflaechen(Karren karren)
     {

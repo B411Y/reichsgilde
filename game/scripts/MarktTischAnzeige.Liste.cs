@@ -6,30 +6,35 @@ namespace Reichsgilde;
 
 public partial class MarktTischAnzeige
 {
-    private sealed record Zeile(TischZeile Knopf, Label Lage, Label Preis, Label Lager);
+    private sealed record Zeile(TischZeile Knopf, Warenbild Bild, TischLage Lage, Control PreisFeld, Label Preis, Label Lager);
 
     private readonly Dictionary<string, Zeile> _zeilen = new();
     /// <summary>Zugeklappte Warengruppen: nur Anzeige, gilt solange die Partie läuft.</summary>
     private readonly HashSet<string> _zugeklappt = new();
     private Control _liste = null!;
+    private PergamentBlatt _blatt = null!;
+    private readonly List<(Control Feld, string Mass)> _spalten = new();
     private string? _ware;
     private (string Ware, ulong Zeit, string Text) _tipp;
 
     private Control ListeBauen(Stadtwirtschaft w)
     {
         _zeilen.Clear();
+        _spalten.Clear();
         var blatt = new PergamentBlatt { SizeFlagsVertical = SizeFlags.ExpandFill };
         _liste = blatt;
         var spalte = new VBoxContainer();
+        _blatt = blatt;
         blatt.AddChild(spalte);
 
         // Spaltenköpfe über den Zahlen, außerhalb des Rollbereichs
         var kopf = new HBoxContainer();
         spalte.AddChild(kopf);
-        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(FensterStil.Mass("klein", "Warenbild") + Mass("zeile_rand"), 0) });
+        var bildSpalte = new Control { CustomMinimumSize = new Vector2(FensterStil.Mass("klein", "Warenbild") + Mass("zeile_rand"), 0) };
+        kopf.AddChild(bildSpalte);
         kopf.AddChild(new Label { Text = "Ware", ThemeTypeVariation = "TischSpalte", SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        kopf.AddChild(Zelle("TischSpalte", "Preis", "spalte_preis"));
-        kopf.AddChild(Zelle("TischSpalte", "Lager", "spalte_lager"));
+        kopf.AddChild(Spalte("TischSpalte", "Preis", "spalte_preis"));
+        kopf.AddChild(Spalte("TischSpalte", "Lager", "spalte_lager"));
         kopf.AddChild(new Control { CustomMinimumSize = new Vector2(Mass("rollbalken"), 0) });
 
         var rolle = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true, SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -51,7 +56,7 @@ public partial class MarktTischAnzeige
             {
                 var zu = _zugeklappt.Contains(gruppe);
                 inhalt.Visible = !zu;
-                kopfzeile.Text = $"{(zu ? "▶" : "▼")}  {gruppe}";
+                kopfzeile.Text = $"{(zu ? "▶" : "▼")}  {gruppe.ToUpperInvariant()}";
             }
             kopfzeile.Pressed += () =>
             {
@@ -62,6 +67,27 @@ public partial class MarktTischAnzeige
             foreach (var ware in waren) inhalt.AddChild(WarenZeile(w, ware));
         }
         return blatt;
+    }
+
+    /// <summary>Eine Zelle, deren Breite in der engen Fassung eine andere ist (Maß „…_eng“).</summary>
+    private Label Spalte(string typ, string text, string mass)
+    {
+        var zelle = Zelle(typ, text, mass);
+        _spalten.Add((zelle, mass));
+        return zelle;
+    }
+
+    private void ListeFassung(bool eng)
+    {
+        var zusatz = eng ? "_eng" : "";
+        _liste.CustomMinimumSize = new Vector2(Mass("liste" + zusatz), 0);
+        _blatt.SeitenAbstand(FensterStil.Mass("abstand_seite" + zusatz, "TischBlatt"));
+        foreach (var (feld, mass) in _spalten) feld.CustomMinimumSize = new Vector2(Mass(mass + zusatz), 0);
+        foreach (var zeile in _zeilen.Values)
+        {
+            zeile.Knopf.CustomMinimumSize = new Vector2(0, Mass("zeile" + zusatz));
+            zeile.Bild.Seite = FensterStil.Mass("klein" + zusatz, "Warenbild");
+        }
     }
 
     private static Label Zelle(string typ, string text, string breite) => new()
@@ -80,24 +106,27 @@ public partial class MarktTischAnzeige
         knopf.Pressed += () => Waehlen(ware);
         knopf.FocusEntered += () => Waehlen(ware);
         var zeile = knopf.Inhalt();
-        zeile.AddChild(new Warenbild(ware, stufe, gross: false) { MouseFilter = MouseFilterEnum.Ignore });
+        var bild = new Warenbild(ware, stufe, gross: false) { MouseFilter = MouseFilterEnum.Ignore };
+        zeile.AddChild(bild);
         zeile.AddChild(new Label
         {
             Text = ware, ThemeTypeVariation = "TischName", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, VerticalAlignment = VerticalAlignment.Center,
         });
-        var lage = Zelle("TischLageGleich", "", "spalte_lage");
+        var lage = new TischLage("TischLage") { CustomMinimumSize = new Vector2(Mass("spalte_lage"), 0), Alignment = BoxContainer.AlignmentMode.End };
+        _spalten.Add((lage, "spalte_lage"));
         zeile.AddChild(lage);
         var preisFeld = new HBoxContainer { CustomMinimumSize = new Vector2(Mass("spalte_preis"), 0), Alignment = BoxContainer.AlignmentMode.End, MouseFilter = MouseFilterEnum.Ignore };
         zeile.AddChild(preisFeld);
+        _spalten.Add((preisFeld, "spalte_preis"));
         var preis = new Label { ThemeTypeVariation = "TischZahl", VerticalAlignment = VerticalAlignment.Center };
         preisFeld.AddChild(preis);
         var muenze = Tisch.Muenze();
         muenze.MouseFilter = MouseFilterEnum.Ignore;
         preisFeld.AddChild(muenze);
-        var lager = Zelle("TischZahlLeise", "", "spalte_lager");
+        var lager = Spalte("TischZahlLeise", "", "spalte_lager");
         zeile.AddChild(lager);
-        _zeilen[ware] = new Zeile(knopf, lage, preis, lager);
+        _zeilen[ware] = new Zeile(knopf, bild, lage, preisFeld, preis, lager);
         return knopf;
     }
 
@@ -118,9 +147,7 @@ public partial class MarktTischAnzeige
         {
             var stand = w.Markt[ware];
             Setzen(zeile.Preis, Zahlenformat.Kommazahl(stand.Preis));
-            Setzen(zeile.Lage, Marktrechnung.Lage(stand.Preis, stand.Grundpreis));
-            var typ = Marktrechnung.Richtung(stand.Preis, stand.Grundpreis) switch { 1 => "TischLageGut", -1 => "TischLageSchlecht", _ => "TischLageGleich" };
-            if (zeile.Lage.ThemeTypeVariation != typ) zeile.Lage.ThemeTypeVariation = typ;
+            zeile.Lage.Setzen(stand.Preis, stand.Grundpreis);
             Setzen(zeile.Lager, Zahlenformat.Ganz(ImLager(w, ware)));
         }
     }

@@ -58,7 +58,7 @@ public partial class MarktTischAnzeige
         _karrenTeil.AddChild(new HSeparator());
         var reihe = new HBoxContainer();
         _karrenTeil.AddChild(reihe);
-        _zurueck = Tisch.NurTastenfokus(Tisch.SteinKnopf("◀", "Voriger Karren"));
+        _zurueck = Tisch.NurTastenfokus(Tisch.SteinKnopf("◀", ""));
         _zurueck.Pressed += () => Blaettern(-1);
         reihe.AddChild(_zurueck);
         _karrenBild = Warenbild.MitBild(FensterStil.Thema.GetIcon("handkarren", "TischBild"), gross: false);
@@ -70,9 +70,11 @@ public partial class MarktTischAnzeige
         _hafen = new Label { Text = "Hafen", ThemeTypeVariation = "TischDunkelLeise", MouseFilter = MouseFilterEnum.Pass, TooltipText = "Am Hafen: Ausfuhrware bringt mehr." };
         reihe.AddChild(_hafen);
         reihe.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
-        _vor = Tisch.NurTastenfokus(Tisch.SteinKnopf("▶", "Nächster Karren"));
+        _vor = Tisch.NurTastenfokus(Tisch.SteinKnopf("▶", ""));
         _vor.Pressed += () => Blaettern(1);
         reihe.AddChild(_vor);
+        Tooltips.Unter(_karrenName, reihe); // „Heimat“ steht unter der Zeile, nie auf dem Pfeil
+        Tooltips.Unter(_hafen, reihe);
 
         // Ein Feld je Ladefläche; so viele, wie der größte Karren hat
         for (var i = 0; i < w.Daten.Logistik.Karren.Values.Max(k => k.Sorten); i++)
@@ -167,6 +169,7 @@ public partial class MarktTischAnzeige
         var am = KarrenAmMarkt(w);
         if (am.Count < 2) return;
         _menueStand = MenueStand(am);
+        Tooltips.VerweilteSchliessen(); // sie lägen sonst auf den Zeilen des Menüs
         _menue = new PanelContainer { TopLevel = true, Theme = FensterStil.Thema, ThemeTypeVariation = "TischAufklapp" };
         _menue.SetMeta(FensterStil.Stoff, FensterStil.Pergament);
         var zeilen = new VBoxContainer();

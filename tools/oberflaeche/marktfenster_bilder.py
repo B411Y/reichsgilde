@@ -12,7 +12,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageDraw, ImageEnhance
 
 WURZEL = Path(__file__).resolve().parents[2]
 ASSETS = WURZEL / "game/assets/oberflaeche"
@@ -52,13 +52,25 @@ def runde5(quelle):
         hell.save(TISCH / f"zeichen_{zeichen}.webp", quality=92, method=6)
 
 
+def muenze(pfad):
+    """Die mittlere Münze des Gulden-Bilds, rund freigestellt (im Entwurf: Hintergrund 270 % groß, Lage 50 % 52 %)."""
+    bild = Image.open(pfad).convert("RGBA")
+    seite = bild.width / 2.7
+    links, oben = 0.50 * (bild.width - seite), 0.52 * (bild.height - seite)
+    teil = bild.resize((512, 512), Image.LANCZOS, box=(links, oben, links + seite, oben + seite))
+    maske = Image.new("L", (512, 512), 0)
+    ImageDraw.Draw(maske).ellipse((2, 2, 509, 509), fill=255)
+    teil.putalpha(maske)
+    teil.resize((128, 128), Image.LANCZOS).save(TISCH / "muenze.webp", quality=92, method=6)
+
+
 def main(entwurf, roh):
     quelle = Path(entwurf) / "runde4/img"
     TISCH.mkdir(parents=True, exist_ok=True)
     WAREN.mkdir(parents=True, exist_ok=True)
     for name in TEXTUREN:
         shutil.copyfile(quelle / name, TISCH / name)
-    Image.open(quelle / "ware_gulden.webp").resize((128, 128), Image.LANCZOS).save(TISCH / "muenze.webp", quality=90, method=6)
+    muenze(quelle / "ware_gulden.webp")
     runde5(Path(entwurf) / "runde5/img")
     for farbe, werte in NACHTOENEN.items():
         nachtoenen(TISCH / f"stahl_{farbe}_klein.webp", *werte)

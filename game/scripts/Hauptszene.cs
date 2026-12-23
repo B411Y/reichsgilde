@@ -642,7 +642,7 @@ public partial class Hauptszene : Node
                     if (!ergebnis.Erfolg) Protokollieren("--vorrat=" + eintrag + ": " + ergebnis.Meldung);
                 });
             }
-        if (optionen.TryGetValue("karrenammarkt", out var beladen)) KarrenAmMarktVorbereiten(beladen, optionen.GetValueOrDefault("karren") ?? "");
+        if (optionen.TryGetValue("karrenammarkt", out var beladen)) KarrenAmMarktVorbereiten(beladen);
         if (optionen.GetValueOrDefault("umland") is { } umlandWert && umlandWert != "") UmlandVorbereiten(umlandWert == "1" ? "Pferdekarren" : umlandWert.Replace('_', ' '));
         RatStartoptionen(optionen); // --amt, --kasse, --antrag, --rathaus (Hauptszene.Rat.cs); vor den Tafeln, die ein Amt zeigen
         HafenStartoptionen(optionen); // --schiff, --schiffsauftrag, --hafen (Hauptszene.Hafen.cs)

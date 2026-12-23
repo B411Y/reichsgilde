@@ -207,6 +207,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Karren | Pfeile und Aufklappmenü (Bild, Name, Betrieb, Ladung) erst ab zwei Karren am Markt oder Hafen. | 23.12.2026 |
 | Meldung | Die Verkaufsmeldung des Karrens nennt, was nach Steuer in die Kasse kam, und die Steuer (kleine Textänderung im Kern, Buchung unverändert). | 23.12.2026 |
 | Festgeheftete Tooltips | Schließen, wenn ihr Fenster zugeht oder verdeckt wird oder ein Menü aufgeht; durch Verweilen geheftete auch bei jedem anderen neuen Fenster. | 23.12.2026 |
+| Wenig Platz | Passt das Fenster nicht zwischen Zeitleiste und untere Leiste, bekommt es eine Mindesthöhe und liegt darüber; kleine Bilder, schmale Spalten, zuletzt rollt rechts oben. Menge, Kaufen und Verkaufen bleiben stehen. | 23.12.2026 |
+| Gruppenköpfe | Band in Großbuchstaben über dünner Linie, Grund weiter durchsichtig (Entscheidung oben); zuklappbar. | 23.12.2026 |
+| Hinweise an Knöpfen | Selbsterklärende Knöpfe (alles, ✕, Pfeile, +, −, Kaufen) ohne Tooltip; nur gesperrt steht der Grund da. | 23.12.2026 |
 | Wahl des Karrens | Gemerkt wird der Karren selbst, nicht seine Nummer. Fährt er weg, sind die Knöpfe gesperrt, bis die neue Wahl steht. | 23.12.2026 |
 
 #### Klicktest am PC
@@ -216,12 +219,12 @@ Grundaufruf: `<Godot 4.7.2 mono> --path game -- <Optionen>` (nach `dotnet build 
 | Zustand | Optionen | Prüfen |
 |---|---|---|
 | Kein Karren | `--markt=1` | Warnung in der Kopfzeile, großes Warenbild; „Karren schicken“ öffnet das Transportmenü |
-| Karren da | `--karrenammarkt=Eisen:10 --spulen=300 --markt=1` | Beträge, Ladebalken; kaufen, verkaufen, „alles“; „12“ tippen und gleich klicken; bei Tempo 4 tippen |
-| Nicht bezahlbar | `--vermoegen=20 --karrenammarkt=Eisen:5 --spulen=300 --markt=1` | „Es fehlen …“ am Knopf Kaufen |
-| Karren voll | `--karrenammarkt=Eisen:15 --spulen=300 --markt=1` | „Karren voll“ |
-| Markt zu | `--karrenammarkt=Eisen:5 --spulen=1020 --markt=1` | Uhr in Warnfarbe, „Markt zu bis 8 Uhr“ |
-| Mehrere Karren | `--vermoegen=5000 --karren=Pferdekarren,Großer_Pferdekarren --karrenammarkt=Eisen:10 --spulen=400 --markt=1` | Pfeile, Aufklappmenü, Esc schließt nur das Menü |
-| Marktmeister | `--amt=Marktmeister --karrenammarkt=Eisen:10 --spulen=300 --markt=1` | Waage mit Tooltip, Steuer im Tooltip von „Verkaufen“ |
+| Karren da | `--entwickler=1 --karrenammarkt=Eisen:10 --spulen=300 --markt=1` | Beträge, Ladebalken; kaufen, verkaufen, „alles“; „12“ tippen und gleich klicken; bei Tempo 4 tippen |
+| Nicht bezahlbar | `--vermoegen=20 --entwickler=1 --karrenammarkt=Eisen:5 --spulen=300 --markt=1` | „Es fehlen …“ am Knopf Kaufen |
+| Karren voll | `--entwickler=1 --karrenammarkt=Eisen:15 --spulen=300 --markt=1` | „Karren voll“ |
+| Markt zu | `--entwickler=1 --karrenammarkt=Eisen:5 --spulen=1020 --markt=1` | Uhr in Warnfarbe, „Markt zu bis 8 Uhr“ |
+| Mehrere Karren | `--vermoegen=5000 --karren=Pferdekarren,Großer_Pferdekarren --entwickler=1 --karrenammarkt=Eisen:10 --spulen=400 --markt=1` | Pfeile, Aufklappmenü, Esc schließt nur das Menü |
+| Marktmeister | `--amt=Marktmeister --entwickler=1 --karrenammarkt=Eisen:10 --spulen=300 --markt=1` | Waage mit Tooltip, Steuer im Tooltip von „Verkaufen“ |
 | Ernte und Lagen | `--spulen=1500 --markt=1` | Ähre mit Tooltip (falls Ernte oder Lage vorliegt) |
 | Punkte | zusätzlich `--wertigkeitpunkte=1` | Punkte an den Warenbildern |
 | Größen | Fenster 1280×800 bis 2560×1440; `--uigroesse=150` und `200` | Knöpfe erreichbar, nichts abgeschnitten („Blume der Zwietracht“) |

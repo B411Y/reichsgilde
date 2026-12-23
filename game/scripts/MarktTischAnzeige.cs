@@ -23,6 +23,7 @@ public partial class MarktTischAnzeige : PanelContainer
 
     private Control _ernte = null!, _marktmeister = null!, _keinKarren = null!;
     private Button _schicken = null!, _nadel = null!;
+    private Label _warnText = null!;
     private Label _uhr = null!, _kasse = null!;
 
     /// <summary>Ein Handel ging an den Kern (für das Protokoll).</summary>
@@ -50,6 +51,7 @@ public partial class MarktTischAnzeige : PanelContainer
     {
         _simulation = simulation;
         _spieler = spieler;
+        Callable.From(Vorbauen).CallDeferred(); // noch unter dem Ladebildschirm, damit das erste Öffnen nicht ruckelt
         // Die Warenbilder schon beim Partiestart im Hintergrund laden, damit das erste Öffnen nicht ruckelt
         if (simulation.Wirtschaft is { } w) Vorladen.Anfordern(w.Daten.Waren.Keys.Select(Warenbild.Pfad));
         _karren = _gezeigt = null;
@@ -60,6 +62,11 @@ public partial class MarktTischAnzeige : PanelContainer
         _ware = null;
         _zugeklappt.Clear();
         if (Visible) Oeffnen();
+    }
+
+    private void Vorbauen()
+    {
+        if (!_gebaut && IsInsideTree() && _simulation?.Wirtschaft is { } w) Bauen(w);
     }
 
     public void Oeffnen() => Oeffnen(null, null);
@@ -98,18 +105,21 @@ public partial class MarktTischAnzeige : PanelContainer
 
     private Control Kopfzeile()
     {
-        var kopf = new HBoxContainer { CustomMinimumSize = new Vector2(0, Mass("kopf")) };
+        var kopf = new HBoxContainer { CustomMinimumSize = new Vector2(0, Mass("kopf")), ThemeTypeVariation = "TischKopfReihe" };
         kopf.AddChild(new Label { Text = "Markt", ThemeTypeVariation = "TischTitel" });
+        kopf.AddChild(Luecke("titel_luecke"));
         _ernte = Zeichen(kopf, "aehre", "Ernte und Lagen", ErnteText);
         _marktmeister = Zeichen(kopf, "waage", "Marktmeister", MarktmeisterText);
 
         const string warum = "Gehandelt wird nur mit einem eigenen Karren, der am Markt oder Hafen steht.";
-        var warnung = new HBoxContainer { MouseFilter = MouseFilterEnum.Pass, TooltipText = warum };
+        var warnung = new HBoxContainer { MouseFilter = MouseFilterEnum.Pass, TooltipText = "Kein Karren am Markt.\n" + warum, ThemeTypeVariation = "TischWarnReihe" };
         _keinKarren = warnung;
         kopf.AddChild(warnung);
         warnung.AddChild(Tisch.Siegel());
-        warnung.AddChild(new Label { Text = "Kein Karren am Markt", ThemeTypeVariation = "TischWarnung" });
-        _schicken = Tisch.NurTastenfokus(Tisch.Knopf("Karren schicken"));
+        _warnText = new Label { Text = "Kein Karren am Markt", ThemeTypeVariation = "TischWarnung" };
+        warnung.AddChild(_warnText);
+        warnung.AddChild(Luecke("knopf_luecke"));
+        _schicken = Tisch.NurTastenfokus(Tisch.Knopf("Karren schicken", haupt: true));
         _schicken.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _schicken.Pressed += () => { if (BetriebMitKarren() is { } b) KarrenSchickenGewuenscht?.Invoke(b); };
         warnung.AddChild(_schicken);
@@ -136,11 +146,16 @@ public partial class MarktTischAnzeige : PanelContainer
             "Die Preise folgen Nachfrage und Angebot. ▲ über dem Grundpreis: gut zum Verkaufen. ▼ darunter: gut zum Kaufen.\nKlick: Lexikon"));
         hilfe.Pressed += () => Lexikon.Oeffnen("markt");
         kopf.AddChild(hilfe);
-        var zu = Tisch.NurTastenfokus(Tisch.SteinKnopf("✕", "Schließen (Esc)"));
+        var zu = Tisch.NurTastenfokus(Tisch.SteinKnopf("✕", ""));
         zu.Pressed += Hide;
         kopf.AddChild(zu);
+        foreach (var knopf in new Control[] { _nadel, hilfe }) Tooltips.Unter(knopf, kopf); // der Hinweis verdeckt die Nachbarn nicht
+        Tooltips.Unter(_ernte, kopf);
+        Tooltips.Unter(_marktmeister, kopf);
         return kopf;
     }
+
+    private static Control Luecke(string mass) => new() { CustomMinimumSize = new Vector2(Mass(mass), 0), MouseFilter = MouseFilterEnum.Ignore };
 
     /// <summary>Ein rundes Zeichen in der Kopfzeile, dessen ganzer Inhalt im Tooltip steht.</summary>
     private Control Zeichen(Container eltern, string bild, string titel, Func<string> tipp)
@@ -189,27 +204,32 @@ public partial class MarktTischAnzeige : PanelContainer
     }
 
     /// <summary>
-    /// Die Größe: fest, damit nichts springt. Reicht der Platz nicht, wird die Liste niedriger (sie rollt ohnehin); bei sehr wenig Platz gilt die
-    /// enge Fassung mit kleinen Bildern, und zuletzt rollt das ganze Fenster.
+    /// Die Größe: fest, damit nichts springt (<see cref="Marktrechnung.Groesse"/>). Bei großer Oberfläche legt sich das Fenster über die
+    /// Zeitleiste und die untere Leiste, bekommt kleine Bilder und rollt zuletzt rechts oben; Menge und Handelsknöpfe bleiben stehen.
     /// </summary>
     private void Anpassen()
     {
         var bild = GetViewportRect().Size;
-        var platz = bild.Y - Rollbereich.KopfHoehe - Rollbereich.LeistenHoehe - Rollbereich.EckeHoehe;
-        var eng = platz < Mass("eng_hoehe_unter") || bild.X < Mass("eng_breite_unter");
-        var groesse = new Vector2(Mathf.Min(Mass("breite"), bild.X - Mass("rand")), Mathf.Clamp(platz, Mass(eng ? "eng_hoehe" : "hoehe_min"), Mass("hoehe")));
+        var leisten = Rollbereich.KopfHoehe + Rollbereich.LeistenHoehe + Rollbereich.EckeHoehe;
+        var f = Marktrechnung.Groesse(bild.X, bild.Y, leisten, Mass("breite"), Mass("hoehe"), Mass("hoehe_min"), Mass("rand"), Mass("rand_eng"),
+            Mass("eng_hoehe_unter"), Mass("eng_breite_unter"));
+        var rolle = GetNode<Rollbereich>("Rollbereich");
+        rolle.Abstand = f.UeberLeisten ? Mass("rand_eng") / 2f : Mass("rand") / 2f;
+        rolle.ObenFrei = f.UeberLeisten ? 0 : Rollbereich.KopfHoehe - rolle.Abstand;
+        rolle.UntenFrei = f.UeberLeisten ? 0 : Rollbereich.LeistenHoehe - rolle.Abstand;
+        var groesse = new Vector2(f.Breite, f.Hoehe);
         if (_rahmen.CustomMinimumSize != groesse) _rahmen.CustomMinimumSize = groesse;
-        if (_gebaut) FassungSetzen(eng, groesse.Y);
+        if (_gebaut) FassungSetzen(f.Eng, bild.X < Mass("eng_breite_unter"), f.Hoehe);
     }
 
     /// <summary>Alle Zahlen, Sperren und Sichtbarkeiten angleichen. Nichts wird neu gebaut.</summary>
     private void Aktualisieren()
     {
         _seit = 0;
-        if (!_gebaut || _simulation?.Wirtschaft is not { } w || _spieler is null) return;
+        if (!_gebaut || !Visible || _simulation?.Wirtschaft is not { } w || _spieler is null) return;
         _ernte.Visible = ErnteText() != ""; // nur, wenn es etwas zu sagen gibt
         _marktmeister.Visible = w.Befugnisse.MarktvorschauVerboten(_spieler) is null;
-        Setzen(_uhr, _simulation.Zeit.UhrzeitText);
+        Setzen(_uhr, $"{w.Uhr.UhrzeitInMinuten / 60} Uhr");
         _uhr.ThemeTypeVariation = MarktZu(w) ? "TischUhrZu" : "TischUhr";
         _uhr.TooltipText = w.Daten.Handel is { } h ? $"Der Markt hat von {h.MarktVon} bis {h.MarktBis} Uhr offen." : "";
         Setzen(_kasse, Zahlenformat.Ganz(_spieler.Vermoegen));
@@ -220,7 +240,7 @@ public partial class MarktTischAnzeige : PanelContainer
         _keinKarren.Visible = ohne;
         var kein = BetriebMitKarren() is null;
         _schicken.Disabled = kein;
-        _schicken.TooltipText = kein ? "Kein eigener Karren vorhanden." : "Öffnet das Transportmenü mit dem Ziel Markt.";
+        _schicken.TooltipText = kein ? "Kein eigener Karren vorhanden." : "";
     }
 
     private bool MarktZu(Stadtwirtschaft w) =>

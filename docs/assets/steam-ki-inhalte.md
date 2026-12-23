@@ -16,7 +16,7 @@ Wortlaut der Regel vor der Angabe an der Quelle prüfen; die Zusammenfassung sta
 
 ## Ausgeliefert und für Spieler sichtbar (Pre-Generated)
 
-Zusammen: 168 × Audio, 1907 × Bild, 137 × Modell, 28 × Textur.
+Zusammen: 168 × Audio, 1906 × Bild, 137 × Modell, 28 × Textur.
 
 | Inhalt | Anzahl | Art | Werkzeug | Modell | Bemerkung |
 |---|---|---|---|---|---|
@@ -226,7 +226,6 @@ Zusammen: 168 × Audio, 1907 × Bild, 137 × Modell, 28 × Textur.
 | `game/assets/oberflaeche/zuege/{pilger,gelehrt}.png` | 2 | Bild | ChatGPT-Bilderzeugung (OpenAI, App/Web), vom Nutzer selbst bedient | unbekannt (vom Nutzer in der Gemini-App bzw. ChatGPT erzeugt, Modellversion dort nicht angezeigt) | Gemini-Limit erreicht, daher ChatGPT; Rohbilder nicht im Repository |
 | `game/assets/oberflaeche/zuege/{schwermuetig,reizbar}.png` | 2 | Bild | Google Gemini (App/Web), vom Nutzer selbst bedient | unbekannt (vom Nutzer in der Gemini-App erzeugt, Modellversion dort nicht angezeigt) | Vorlage des Nutzers, mit Gemini erstellt (Austauschordner: vorlage_schwermuetig.webp – Mann mit dem Kopf in der Hand, Kerze; vorlage_reizbar.webp – Faust schlägt auf den Tisch); Ausnahme vom Holzschnitt-Stil (kräftig gemalt); Rohbilder nicht im Repository |
 | `game/assets/oberflaeche/zunftlade/symbole/*.svg` | 6 | Bild | Claude Code (Anthropic): SVG-Pfade als Code geschrieben, im HTML-Entwurf der Zunftlade (Entwurf 3) | unbekannt | Schlichte Zeichen der Lade, der Zeitleiste und der Lade-Fenster aus dem Entwurf: Gulden, Ansehen, Pause, Weiter; Schloss und Gefahr in Weiß zum Einfärben. Die Zeichen der Fächer aus derselben Quelle sind seit 20.11.2026 durch die plastischen Zeichen ersetzt (eigene Zeile), hammer.svg ist entfallen. Platzhalter des Entwurfs; keine Bild-KI, kein Fremdmaterial |
-| `game/assets/oberflaeche/zunftlade/tisch/muenze.webp` | 1 | Bild | Codex CLI 0.177.4, Skill imagegen | unbekannt | Münze |
 | `game/assets/oberflaeche/zunftlade/tisch/rahmenschatten.png` | 1 | Bild | Codex CLI 0.177.4, Skill imagegen | unbekannt | Schatten hinter den Warenrahmen |
 | `game/assets/oberflaeche/zunftlade/tisch/stahl_*.webp` | 8 | Textur | Codex CLI 0.177.4, Skill imagegen | unbekannt | Stahlrahmen in vier Farben |
 | `game/assets/oberflaeche/zunftlade/tisch/{eiche,pergament_mitte,pergament_neun,stein_*}.webp` | 11 | Textur | Codex CLI 0.177.4, Skill imagegen | unbekannt | Steinrand, Eiche und Pergament |

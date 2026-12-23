@@ -887,6 +887,25 @@ modulate_color = Color(1.2, 1.2, 1.2, 1)
 texture = ExtResource("t_knopf_nadel")
 modulate_color = Color(0.6, 0.6, 0.6, 1)
 
+[sub_resource type="StyleBoxFlat" id="TischBandLinie"]
+draw_center = false
+border_width_bottom = 1
+border_color = Color(0.2902, 0.1961, 0.098, 0.5)
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+[sub_resource type="FontVariation" id="TischKursiv"]
+base_font = ExtResource("7_text")
+variation_transform = Transform2D(1, 0.18, 0, 1, 0, 0)
+
+[sub_resource type="FontVariation" id="TischGesperrt"]
+base_font = ExtResource("7_text")
+variation_opentype = {
+2003265652: 700
+}
+spacing_glyph = 2
+
 [resource]
 
 BaumRaster/base_type = &"GridContainer"
@@ -1517,9 +1536,8 @@ TischBlatt/icons/neun = ExtResource("t_pergament_neun")
 TischBlatt/icons/mitte = ExtResource("t_pergament_mitte")
 TischBlatt/constants/quelle = 104
 TischBlatt/constants/breite = 52
-TischBlatt/constants/einzug = 14
 TischBlatt/constants/kachel = 256
-TischBlatt/constants/abstand = 36
+TischBlatt/constants/abstand = 30
 Warenbild/icons/rahmen_0 = ExtResource("t_stahl_schlicht")
 Warenbild/icons/rahmen_klein_0 = ExtResource("t_stahl_schlicht_klein")
 Warenbild/icons/rahmen_1 = ExtResource("t_stahl_gut")
@@ -1741,14 +1759,13 @@ TischBild/icons/handkarren = ExtResource("t_karren_handkarren")
 TischBild/icons/pferdekarren = ExtResource("t_karren_pferdekarren")
 TischFenster/constants/breite = 1240
 TischFenster/constants/hoehe = 640
-TischFenster/constants/hoehe_min = 420
-TischFenster/constants/eng_hoehe = 300
+TischFenster/constants/hoehe_min = 520
 TischFenster/constants/rand = 32
-TischFenster/constants/eng_hoehe_unter = 440
-TischFenster/constants/eng_breite_unter = 1000
+TischFenster/constants/eng_hoehe_unter = 560
+TischFenster/constants/eng_breite_unter = 1100
 TischFenster/constants/liste = 610
-TischFenster/constants/liste_eng = 420
-TischFenster/constants/spalte_lage = 88
+TischFenster/constants/liste_eng = 480
+TischFenster/constants/spalte_lage = 96
 TischFenster/constants/spalte_preis = 100
 TischFenster/constants/spalte_lager = 52
 TischFenster/constants/zeile = 60
@@ -1762,19 +1779,41 @@ TischFenster/constants/menge = 84
 TischFenster/constants/knopf = 64
 TischFenster/constants/menue = 470
 TischGruppenZeile/base_type = &"Button"
-TischGruppenZeile/styles/normal = SubResource("TischLeer")
-TischGruppenZeile/styles/hover = SubResource("TischLeer")
-TischGruppenZeile/styles/pressed = SubResource("TischLeer")
-TischGruppenZeile/styles/hover_pressed = SubResource("TischLeer")
-TischGruppenZeile/styles/disabled = SubResource("TischLeer")
+TischGruppenZeile/styles/normal = SubResource("TischBandLinie")
+TischGruppenZeile/styles/hover = SubResource("TischBandLinie")
+TischGruppenZeile/styles/pressed = SubResource("TischBandLinie")
+TischGruppenZeile/styles/hover_pressed = SubResource("TischBandLinie")
+TischGruppenZeile/styles/disabled = SubResource("TischBandLinie")
 TischGruppenZeile/styles/focus = SubResource("TischFokus")
 TischGruppenZeile/colors/font_color = Color(0.2902, 0.2275, 0.1569, 1)
 TischGruppenZeile/colors/font_pressed_color = Color(0.2902, 0.2275, 0.1569, 1)
 TischGruppenZeile/colors/font_focus_color = Color(0.2902, 0.2275, 0.1569, 1)
 TischGruppenZeile/colors/font_hover_color = Color(0.4784, 0.1176, 0.0706, 1)
 TischGruppenZeile/colors/font_hover_pressed_color = Color(0.4784, 0.1176, 0.0706, 1)
-TischGruppenZeile/fonts/font = SubResource("Fett")
-TischGruppenZeile/font_sizes/font_size = 18
-TischFenster/constants/zeile_rand = 8
+TischGruppenZeile/fonts/font = SubResource("TischGesperrt")
+TischGruppenZeile/font_sizes/font_size = 16
+TischFenster/constants/zeile_rand = 12
 TischFenster/constants/rollbalken = 16
 Warenbild/constants/ersatz_rand = 70
+TischFenster/constants/rand_eng = 8
+TischFenster/constants/zeile_eng = 48
+TischFenster/constants/bild_eng = 88
+TischFenster/constants/spalte_lage_eng = 80
+TischFenster/constants/spalte_preis_eng = 92
+TischFenster/constants/spalte_lager_eng = 44
+TischFenster/constants/titel_luecke = 6
+TischFenster/constants/knopf_luecke = 8
+TischFenster/constants/pfeil_breite = 14
+TischFenster/constants/pfeil_hoehe = 12
+TischBlatt/constants/abstand_seite = 44
+TischBlatt/constants/abstand_seite_eng = 30
+Warenbild/constants/klein_eng = 40
+TischKopfReihe/base_type = &"HBoxContainer"
+TischKopfReihe/constants/separation = 10
+TischWarnReihe/base_type = &"HBoxContainer"
+TischWarnReihe/constants/separation = 10
+TischSiegelText/base_type = &"Label"
+TischSiegelText/colors/font_color = Color(1, 0.9137, 0.8392, 1)
+TischSiegelText/fonts/font = SubResource("Fett")
+TischSiegelText/font_sizes/font_size = 22
+TischSpalte/fonts/font = SubResource("TischKursiv")

@@ -10,14 +10,15 @@ public partial class MarktTischAnzeige
 
     private BoxContainer _warenKopf = null!;
     private Warenbild _bild = null!;
+    private TischLage _lage = null!;
     private VBoxContainer _warenText = null!;
-    private Label _name = null!, _wort = null!, _preis = null!, _lage = null!, _lagerZahl = null!, _karrenZahl = null!, _meldung = null!;
+    private Label _name = null!, _wort = null!, _preis = null!, _lagerZahl = null!, _karrenZahl = null!, _meldung = null!;
     private Control _karrenPlakette = null!, _mengenReihe = null!, _knopfReihe = null!;
     private Zahlfeld _mengenFeld = null!;
     private Button _weniger = null!, _mehr = null!, _alles = null!;
     private HandelsKnopf _verkaufen = null!, _kaufen = null!;
     private int _menge = 10;
-    private bool _eng;
+    private bool _eng, _schmal;
     private float _hoehe;
 
     private Control HandelBauen(Stadtwirtschaft w)
@@ -49,7 +50,7 @@ public partial class MarktTischAnzeige
         _preis = new Label { ThemeTypeVariation = "TischDunkelPreis" };
         preisReihe.AddChild(_preis);
         preisReihe.AddChild(Tisch.Muenze());
-        _lage = new Label { ThemeTypeVariation = "TischDunkelLageGleich", VerticalAlignment = VerticalAlignment.Center };
+        _lage = new TischLage("TischDunkelLage");
         preisReihe.AddChild(_lage);
         var plaketten = new HBoxContainer();
         _warenText.AddChild(plaketten);
@@ -83,7 +84,7 @@ public partial class MarktTischAnzeige
     {
         var reihe = new HBoxContainer();
         reihe.AddChild(new Label { Text = "Menge", ThemeTypeVariation = "TischDunkelText", SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        _weniger = Tisch.NurTastenfokus(Tisch.SteinKnopf("−", "Eins weniger"));
+        _weniger = Tisch.NurTastenfokus(Tisch.SteinKnopf("−", ""));
         _weniger.Pressed += () => _mengenFeld.Value = Math.Max(0, _menge - 1);
         reihe.AddChild(_weniger);
         _mengenFeld = new Zahlfeld
@@ -96,7 +97,7 @@ public partial class MarktTischAnzeige
         _mengenFeld.GetLineEdit().ThemeTypeVariation = "TischMengeFeld";
         _mengenFeld.GetLineEdit().Alignment = HorizontalAlignment.Center;
         reihe.AddChild(_mengenFeld);
-        _mehr = Tisch.NurTastenfokus(Tisch.SteinKnopf("+", "Eins mehr"));
+        _mehr = Tisch.NurTastenfokus(Tisch.SteinKnopf("+", ""));
         _mehr.Pressed += () => _mengenFeld.Value = Math.Min(9999, _menge + 1);
         reihe.AddChild(_mehr);
         _alles = Tisch.NurTastenfokus(Tisch.Knopf("alles"));
@@ -132,12 +133,14 @@ public partial class MarktTischAnzeige
     }
 
     /// <summary>Weite oder enge Fassung, und das große Bild, solange kein Karren dasteht.</summary>
-    private void FassungSetzen(bool eng, float hoehe)
+    private void FassungSetzen(bool eng, bool schmal, float hoehe)
     {
-        if (eng == _eng && Mathf.IsEqualApprox(hoehe, _hoehe)) return;
+        if (eng == _eng && schmal == _schmal && Mathf.IsEqualApprox(hoehe, _hoehe)) return;
         _eng = eng;
+        _schmal = schmal;
         _hoehe = hoehe;
-        _liste.CustomMinimumSize = new Vector2(Mass(eng ? "liste_eng" : "liste"), 0);
+        _warnText.Visible = !schmal; // das Siegel trägt den Satz dann im Tooltip
+        ListeFassung(eng);
         Aktualisieren();
     }
 
@@ -145,7 +148,8 @@ public partial class MarktTischAnzeige
     {
         // Mit Karren steht das Bild neben dem Text, ohne ihn groß darüber
         _warenKopf.Vertical = !mitKarren && !_eng;
-        _bild.Seite = _eng ? Mass("bild_menue") * 2 : mitKarren ? Mass("bild_mit_karren") : Mathf.Min(Mass("bild_ohne_karren"), _hoehe * 0.45f);
+        var ohne = Mathf.Min(Mass("bild_ohne_karren"), _hoehe * (_eng ? 0.35f : 0.45f));
+        _bild.Seite = !mitKarren ? ohne : Mass(_eng ? "bild_eng" : "bild_mit_karren");
     }
 
     private void HandelAktualisieren(Stadtwirtschaft w)
@@ -160,11 +164,7 @@ public partial class MarktTischAnzeige
             _wort.Text = Warenwertigkeit.Wort(stufe).ToLowerInvariant();
         }
         Setzen(_preis, Zahlenformat.Kommazahl(stand.Preis));
-        Setzen(_lage, Marktrechnung.Lage(stand.Preis, stand.Grundpreis));
-        _lage.ThemeTypeVariation = Marktrechnung.Richtung(stand.Preis, stand.Grundpreis) switch
-        {
-            1 => "TischDunkelLageGut", -1 => "TischDunkelLageSchlecht", _ => "TischDunkelLageGleich",
-        };
+        _lage.Setzen(stand.Preis, stand.Grundpreis);
         Setzen(_lagerZahl, Zahlenformat.Ganz(ImLager(w, ware)));
 
         var gewaehlt = Gewaehlt(w);
@@ -179,7 +179,7 @@ public partial class MarktTischAnzeige
         Setzen(_karrenZahl, Zahlenformat.Ganz(geladen));
         _weniger.Disabled = _menge <= 0;
         _alles.Disabled = geladen == 0;
-        _alles.TooltipText = geladen == 0 ? $"Auf dem Karren liegt keine Ware „{ware}“." : $"Menge auf alles Geladene setzen ({Zahlenformat.Ganz(geladen)}).";
+        _alles.TooltipText = geladen == 0 ? $"Auf dem Karren liegt keine Ware „{ware}“." : "";
 
         var zu = MarktZu(w);
         var von = w.Daten.Handel?.MarktVon ?? 0;
@@ -201,8 +201,7 @@ public partial class MarktTischAnzeige
             : w.KarrenHandelnVerboten(_spieler, gewaehlt.Heimat, gewaehlt.Nr, Leer, Menge(ware, _menge));
         var warnung = kaufVerboten is null ? null
             : Marktrechnung.Warnung(zu, von, true, _menge, Marktrechnung.Platz(k, ware), kosten, _spieler.Vermoegen);
-        KnopfSetzen(_kaufen, kaufVerboten, warnung, _menge > 0 ? $"− {Zahlenformat.Kommazahl(kosten)}" : "",
-            $"{Zahlenformat.Ganz(_menge)} Stück zum Marktpreis auf den Karren.");
+        KnopfSetzen(_kaufen, kaufVerboten, warnung, _menge > 0 ? $"− {Zahlenformat.Kommazahl(kosten)}" : "", "");
     }
 
     private static void KnopfSetzen(HandelsKnopf k, string? verboten, string? warnung, string betrag, string hinweis)

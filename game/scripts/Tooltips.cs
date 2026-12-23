@@ -309,7 +309,25 @@ public partial class Tooltips : Node
     /// <summary>Meta-Name: Der Tooltip dieses Steuerelements steht direkt unter (sonst über) ihm statt rechts neben der ganzen Hand (Regler im Charaktereditor: die Hand ist groß, der Tooltip stand sonst gut 300 Pixel entfernt).</summary>
     public const string NaheMeta = "tooltip_nah";
 
-    private static Control? NaheQuelle(Tipp t) => t.Quelle is { } q && IsInstanceValid(q) && q.HasMeta(NaheMeta) ? q : null;
+    private const string ZeileMeta = "tooltip_zeile";
+
+    /// <summary>Der Tooltip steht unter (sonst über) der ganzen Zeile und verdeckt so keinen Nachbarn des Steuerelements.</summary>
+    public static void Unter(Control wer, Control zeile)
+    {
+        wer.SetMeta(NaheMeta, true);
+        wer.SetMeta(ZeileMeta, zeile);
+    }
+
+    private static Control? NaheQuelle(Tipp t) => t.Quelle is { } q && IsInstanceValid(q) && q.HasMeta(NaheMeta)
+        ? q.HasMeta(ZeileMeta) && q.GetMeta(ZeileMeta).As<Control>() is { } zeile && IsInstanceValid(zeile) ? zeile : q
+        : null;
+
+    /// <summary>Schließt die durch Verweilen gehefteten Tooltips (z. B. bevor ein Aufklappmenü aufgeht).</summary>
+    public static void VerweilteSchliessen()
+    {
+        if (_instanz is null) return;
+        foreach (var t in _instanz._tipps.Where(x => !x.Bewusst).ToArray()) _instanz.Entfernen(t, auchFeste: true);
+    }
 
     private static Vector2 LageAmSteuerelement(Rect2 quelle, Vector2 anker, Vector2 groesse, Vector2 sichtbar, Rect2? zeiger)
     {
