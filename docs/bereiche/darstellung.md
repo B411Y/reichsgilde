@@ -403,6 +403,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Verstärkte Eichentür) Noch ohne Bild: Dieb und Wirt (1,054 in der Breite gestreckt), Schmied Stufe 2. Symbol der Einrichtungskarte zeigt noch die Eisentür.
 - (Bogentor, ET-5) Schmied Stufe 3 (altes Außenmodell `gebaeude/schmied.glb`): Das große Tor steckt im Netz `Haus` (Stoffe Hausfarbe, Sandstein), es gibt keinen Knoten `Haustuer`; die Stufe-3-Schmiede behält ihr altes Tor und braucht ein neues Außenmodell, bevor es wechseln kann. Dasselbe gilt für das Nebentor (`Bedienung_Karren_Hoftor`) aller drei Stufen: Es bleibt das alte Holztor mit Bändern, bis der Nutzer es auch will. Innen hat kein Blickpunkt des Schmieds Stufe 2 das Bogentor im Bild (nur `L2` der Stufe 1 streift es, Rechnung im Bericht); wer es innen zeigen will, braucht einen Blickpunkt `Blick_Werk_*` mit Blick zur Straßenwand (Modellarbeit).
 - (Verstärkte Eichentür, Symbol) `einrichtung_eisentuer.png` zeigt noch die alte Eisentür und muss eine verstärkte Eichentür zeigen (Oberfläche, Holzschnitt); die Skizze steht im Austausch unter `n4/tuer_eiche/entwurf_1/bilder_3/symbol2/`.
+- (Räume Weg 2, N2-12) Bisher trägt nur der Menschenmann in der Wohnstube den Stufe-20-Körper. Es fehlen Frauen, Kinder, die anderen Völker, Kontor, Rat, Dom, Werkstätten und alle Tätigkeiten außer Sitzen und Stehen (`RaumfigurWahl`).
 
 ## Entscheidungen
 
@@ -666,3 +667,13 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Maß | Hülle des alten Blatts 2,22 × 2,72 m gegen Tor 2,22 × 2,71 m: Streckung 1,000 × 1,006 (`Eichentuer.TorSkala`, Grenzen wie bei der kleinen Tür 0,94 bis 1,08, sonst bleibt das alte Tor). Der Bogen ist derselbe Segmentbogen (Stich 0,1 m). Die Tiefe 0,2 m liegt in der 0,49 m tiefen Mauer. |
 | Klickfläche | Die Einrichtungs-Klickfläche der Eisentür im Raum bleibt die der kleinen Tür: `LokalerUmriss` überspringt Kinder namens `Bogentor…` (sonst würde die Fläche vom Tor zur Hintertür quer durch den Raum reichen). Das Tor selbst hat keine Klickfläche und keine Öffnungsbewegung (auch das alte nicht). |
 | Prüfung | `EichentuerTests.cs`: Maße und Fernfassung der Datei, Tor passt in die Öffnung beider Stufen (Streckung, Tiefe in der Mauer, keine Mauerfläche im Blattraum), 1120 Nägel ziehen mit, nichts anderes aus `Nahdetails`, genau ein Tor je Zustand. Bilder (Blender, CPU) vor und nach dem Kauf innen und außen: Austausch `n4/tuer_eiche/tor_1/`. |
+
+### Neuer Körper in der Wohnstube, Teil 1 (N2-12, Weg 2, PR #…)
+
+| Thema | Entscheidung |
+|---|---|
+| Nutzer | „Ganz klar Weg 2“: Die alten Körper und Köpfe verschwinden auch drinnen ganz, keine Mischung aus altem Körper und neuem Kopf. Teil 1 ist der Menschenmann in der Wohnstube, sitzend und stehend. |
+| Aufbau | Ein Körper `m_m1`, ein Kopf, ein Skelett. Kein Arbeitsmodell darunter, keine Fernfassung. `RaumfigurWahl` entscheidet an der Kennzeichnung des Aufrufs, nicht am gezeigten Raum. Fehlt ein Teil, bleibt der Platz leer, und das Protokoll meldet den Fehler. |
+| Haltungen | `figuren/bewegungen/m_m1.glb`: „Sitzen“ und „Stehen“ aus dem Arbeitsmodell übertragen (`tools/modelle/raumbewegungen.py`, NumPy auf glTF). Die Hände liegen im Sitzen locker geschlossen auf den Schenkeln statt im alten Griff, der über dem neuen Stoff schwebte. Sie enden 1,6 cm vor der Tischkante; flach ausgestreckt steckten die Finger 6 cm in der Platte. In allen Menschenhäusern steht die Kante mindestens 0,281 m vor dem Sitzpunkt. |
+| Rock im Sitzen | Becken und Beine ruhen in der ganzen Schleife, deshalb genügt eine feste Lage der 32 Stoffknochen (`raumsitz_m_m1.json`), gedreht wie die Schenkel. Der Rock hat dabei flachere Falten (0,35) und keinen Kniekeil. Im Stehen gilt der Zuschnitt der Straße. |
+| Tracht | Kittel des Oberhaupts in der Hausfarbe, alle anderen Männer in den Katalogtönen. Drinnen freier Kopf mit der eigenen Frisur. |

@@ -49,18 +49,32 @@ public partial class Stadtansicht
 
     private static float GangMass(Figur f) => f.Modell.Scale.Y * Koerperfaktor(f.ProbeArt);
 
-    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar, string? bartnetz, Color bartton, HaarRuhe.Schnitt schnitt)
+    private static bool Gesichtsdetail(MeshInstance3D teil)
     {
-        var arbeit = f.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
-        var modell = Modell($"figuren/koerper/{art.Datei}")!.Instantiate<Node3D>();
+        var name = teil.Name.ToString();
+        return name.Contains("_Zaehne_") || name.EndsWith("_Zunge") || name.EndsWith("_Wimpern") || name.EndsWith("_Lidschatten") || name.EndsWith("_Traenenrand");
+    }
+
+    /// <summary>Körperdatei mit Skelett, von Hand gestelltem Spieler und Achselsteuerung, gemeinsam für Straße und Räume. Noch ohne Elternknoten.</summary>
+    private (Node3D Modell, Skeleton3D Skelett, AnimationPlayer Spieler, MeshInstance3D[] Teile, MeshInstance3D Rumpf) KoerperLaden(string datei)
+    {
+        var modell = Modell($"figuren/koerper/{datei}")!.Instantiate<Node3D>();
         var skelett = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
         var spieler = modell.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().Single();
         var teile = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToArray();
         var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
+        spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+        modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf });
+        return (modell, skelett, spieler, teile, rumpf);
+    }
+
+    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar, string? bartnetz, Color bartton, HaarRuhe.Schnitt schnitt)
+    {
+        var arbeit = f.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
+        var (modell, skelett, spieler, teile, rumpf) = KoerperLaden(art.Datei);
         // Der Elternknoten skaliert bereits das Arbeitsmodell auf die Größe dieses Einwohners.
         var faktor = Koerperfaktor(f.ProbeArt);
         modell.Scale = Vector3.One * faktor;
-        modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf });
         f.Modell.AddChild(modell);
         if (frisur.Length == 0 && f.ProbeArt is 6 or 7 && f.Teile.FirstOrDefault(t => t.Name == "Zub_langhaar") is { } bahnen) // mit Frisur (FR-5) trägt die Frisur das Haar
         {
@@ -74,10 +88,7 @@ public partial class Stadtansicht
         {
             // Details im Mund und am Lid sind erst in der Ego-Ansicht erkennbar.
             // Die orthogonale Stadtkamera steht 150 m vom Blickpunkt entfernt.
-            var name = teil.Name.ToString();
-            if (name.Contains("_Zaehne_") || name.EndsWith("_Zunge") || name.EndsWith("_Wimpern")
-                || name.EndsWith("_Lidschatten") || name.EndsWith("_Traenenrand"))
-                teil.VisibilityRangeEnd = ProbeEgoNahRadius;
+            if (Gesichtsdetail(teil)) teil.VisibilityRangeEnd = ProbeEgoNahRadius;
             teil.CastShadow = f.Teile[0].CastShadow;
             teil.MaterialOverlay = f.Teile[0].MaterialOverlay;
             f.Teile.Add(teil);
@@ -85,7 +96,6 @@ public partial class Stadtansicht
         FrisurAnlegen(f, skelett, frisur, haar, innen: false, nah: true, schnitt);
         if (FigurenBaukasten.Nahbart(f.ProbeArt, bartnetz) is { } bart)
             NahbartAnlegen(f, skelett, bart, bartton);
-        spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
         var gang = spieler.GetAnimation(art.Gang);
         gang.LoopMode = Animation.LoopModeEnum.Linear;
         spieler.Play(art.Gang);

@@ -75,6 +75,8 @@ public partial class Stadtansicht
         public bool ProbeInnen { get; init; }
         public Func<Nahkoerper>? KoerperBauen { get; set; }
         public Nahkoerper? Koerper { get; set; }
+        /// <summary>Stufe-20-Körper ohne Arbeitsmodell in einem Raum (Stadtansicht.Raumfiguren.cs), sonst null.</summary>
+        public Raumkoerper? Raum { get; init; }
         /// <summary>Fingerknochen und ihre Stufe (Stadtansicht.FigurenLod.cs); null bei Figuren ohne Finger.</summary>
         public FingerStufe? Finger { get; set; }
         /// <summary>Federketten von Rock, Kleid und Schürze (Stadtansicht.Stoff.cs); null bei Figuren ohne Kettenknochen.</summary>
@@ -232,6 +234,7 @@ public partial class Stadtansicht
     private static void BewegungSetzen(Figur f, string bewegung, float takt = 1, string[]? werkzeug = null)
     {
         f.Takt = takt;
+        if (f.Raum is not null) { RaumBewegungSetzen(f, bewegung); return; }
         if (f.Probe) { ProbeBewegungSetzen(f, bewegung, takt); return; }
         if (f.Bewegung == bewegung) return;
         f.Bewegung = bewegung;
@@ -249,6 +252,13 @@ public partial class Stadtansicht
     /// <summary>Zählt die Phase um <paramref name="sekunden"/> (echte Zeit, mal Abspieltempo) weiter und setzt die Pose.</summary>
     private static void FigurBewegen(Figur f, double sekunden, float? weg = null)
     {
+        if (f.Raum is { } raum)
+        {
+            f.Phase = (f.Phase + sekunden * f.Takt) % f.Dauer;
+            RaumPoseStellen(f, raum);
+            f.Neu = false;
+            return;
+        }
         bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
         if (f.GehtFrei)
         {

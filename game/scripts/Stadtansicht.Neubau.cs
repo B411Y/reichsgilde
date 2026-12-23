@@ -679,7 +679,11 @@ public partial class Stadtansicht
         // „spielt“). Der Figuren-Baukasten braucht nur diese Liste (Reihenfolge: Oberhaupt, Ehepartner, Kinder).
         var plaetze = new[] { "Platz_Oberhaupt", "Platz_Partner", "Platz_Kind_1", "Platz_Kind_2", "Platz_Kind_3", "Platz_Kind_4" }.Select(name =>
         {
-            if (wurzel.FindChild(name, true, false) is not Node3D anker) return new Arbeitsplatz(Vector3.Zero, Nord, Bewegung.Beten, Werkzeug.Keins);
+            if (wurzel.FindChild(name, true, false) is not Node3D anker)
+            {
+                GD.PushError($"Wohnstube {wurzel.Name}: {name} fehlt im Modell");
+                return new Arbeitsplatz(Vector3.Zero, Nord, Bewegung.Beten, Werkzeug.Keins);
+            }
             var lage = wurzel.GlobalTransform.AffineInverse() * anker.GlobalTransform;
             return ExtraText(anker, "haltung") switch
             {
