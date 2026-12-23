@@ -200,7 +200,7 @@ public abstract class InnenTafel
     }
 
     /// <summary>Tooltip einer Ware im Betrieb: Marktpreis, Lager, Zeit, Zutaten samt Kosten und Rohertrag je Stück (nur, was die Abfragen hergeben).</summary>
-    protected static string WarenTipp(Stadtwirtschaft w, Betrieb b, string ware)
+    internal static string WarenTipp(Stadtwirtschaft w, Betrieb b, string ware)
     {
         var waehrung = w.Daten.Allgemein.Waehrung;
         var zeilen = new List<string> { ware };

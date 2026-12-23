@@ -136,7 +136,7 @@ public partial class MarktTischAnzeige
     }
 
     /// <summary>Weite oder enge Fassung, und das große Bild, solange kein Karren dasteht.</summary>
-    private void FassungSetzen(bool eng, bool schmal, float hoehe)
+    protected override void FassungSetzen(bool eng, bool schmal, float hoehe)
     {
         if (eng == _eng && schmal == _schmal && Mathf.IsEqualApprox(hoehe, _hoehe)) return;
         _eng = eng;

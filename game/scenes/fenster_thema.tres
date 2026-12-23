@@ -863,6 +863,9 @@ content_margin_bottom = 0.0
 Zustand = 3
 Haupt = false
 
+[sub_resource type="StyleBoxFlat" id="TischBalkenRot"]
+bg_color = Color(0.69, 0.2, 0.13, 1)
+
 [resource]
 
 BaumRaster/base_type = &"GridContainer"
@@ -1784,3 +1787,14 @@ TischKnopfQuadrat/styles/hover = SubResource("TischKnopfQuadrat_hover")
 TischKnopfQuadrat/styles/pressed = SubResource("TischKnopfQuadrat_pressed")
 TischKnopfQuadrat/styles/hover_pressed = SubResource("TischKnopfQuadrat_hover_pressed")
 TischKnopfQuadrat/styles/disabled = SubResource("TischKnopfQuadrat_disabled")
+TischBalkenVoll/base_type = &"ProgressBar"
+TischBalkenVoll/styles/background = SubResource("TischBalkenGrund")
+TischBalkenVoll/styles/fill = SubResource("TischBalkenRot")
+TischFenster/constants/spalte_bestand = 84
+TischFenster/constants/balken_breite = 110
+TischFenster/constants/spalte_siegel = 30
+TischFenster/constants/stern = 18
+TischFenster/constants/regale = 190
+TischFenster/colors/stern = Color(0.66, 0.45, 0.08, 1)
+TischFenster/constants/spalte_bestand_eng = 70
+TischFenster/constants/balken_breite_eng = 64

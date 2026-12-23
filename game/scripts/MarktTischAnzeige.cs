@@ -12,17 +12,15 @@ namespace Reichsgilde;
 /// und gedrückte Knöpfe stehen. Maße, Farben und Schriften stehen im Fenster-Thema (Typen „Tisch…“).
 /// Teile: Liste (MarktTischAnzeige.Liste.cs), gewählte Ware und Handel (.Handel.cs), Karrenwahl und Ladung (.Karren.cs).
 /// </summary>
-public partial class MarktTischAnzeige : PanelContainer
+public partial class MarktTischAnzeige : TischFenster
 {
     private Simulation? _simulation;
     private Konto? _spieler;
-    private SteinRahmen _rahmen = null!;
-    private Fensterrahmen _fenster = null!;
     private bool _gebaut;
     private double _seit;
 
     private Control _ernte = null!, _marktmeister = null!, _keinKarren = null!;
-    private Button _schicken = null!, _nadel = null!;
+    private Button _schicken = null!;
     private Label _warnText = null!;
     private Label _uhr = null!, _kasse = null!;
 
@@ -32,19 +30,13 @@ public partial class MarktTischAnzeige : PanelContainer
     /// <summary>„Karren schicken“: das Transportmenü dieses Betriebs mit dem Ziel Markt öffnen.</summary>
     public event Action<Betrieb>? KarrenSchickenGewuenscht;
 
-    private static int Mass(string name) => FensterStil.Mass(name, "TischFenster");
+    protected override string Schluessel => "Markt";
+    protected override bool Gebaut => _gebaut;
 
     public override void _Ready()
     {
-        Theme = FensterStil.Thema;
-        ThemeTypeVariation = "TischTafel";
-        _rahmen = new SteinRahmen();
-        AddChild(_rahmen);
-        Rollbereich.Einhuellen(this);
-        _fenster = Fensterrahmen.Anmelden(this, "Markt", festhaltbar: true, eigenesKleid: true);
-        _fenster.GriffOben = Mass("kopf") + Mass("rand");
+        base._Ready();
         VisibilityChanged += () => { if (!Visible) MenueSchliessen(); };
-        Hide();
     }
 
     public void Verbinden(Simulation simulation, Konto spieler)
@@ -58,7 +50,7 @@ public partial class MarktTischAnzeige : PanelContainer
         _wunsch = null;
         if (!_gebaut) return;
         MenueSchliessen();
-        UiHilfe.KinderEntfernen(_rahmen);
+        UiHilfe.KinderEntfernen(Rahmen);
         _gebaut = false;
         _ware = null;
         _zugeklappt.Clear();
@@ -101,7 +93,7 @@ public partial class MarktTischAnzeige : PanelContainer
         _hoehe = 0; // die neue Liste bekommt ihre Breite gleich
         _tipp = default;
         var spalte = new VBoxContainer();
-        _rahmen.AddChild(spalte);
+        Rahmen.AddChild(spalte);
         spalte.AddChild(Kopfzeile());
         var leib = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         spalte.AddChild(leib);
@@ -144,23 +136,11 @@ public partial class MarktTischAnzeige : PanelContainer
         _kasse = new Label { ThemeTypeVariation = "TischGeld" };
         geld.AddChild(_kasse);
 
-        _nadel = Tisch.NurTastenfokus(Tisch.NadelKnopf("Festhalten: Das Fenster bleibt offen, wenn eine andere Tafel geöffnet wird."));
-        _nadel.Toggled += _fenster.Festhalten;
-        kopf.AddChild(_nadel);
-        var hilfe = Tisch.NurTastenfokus(Tisch.QuadratKnopf("?",
-            "Die Preise folgen Nachfrage und Angebot. ▲ über dem Grundpreis: gut zum Verkaufen. ▼ darunter: gut zum Kaufen.\nKlick: Lexikon"));
-        hilfe.Pressed += () => Lexikon.Oeffnen("markt");
-        kopf.AddChild(hilfe);
-        var zu = Tisch.NurTastenfokus(Tisch.QuadratKnopf("×", ""));
-        zu.Pressed += Hide;
-        kopf.AddChild(zu);
-        foreach (var knopf in new Control[] { _nadel, hilfe }) Tooltips.Unter(knopf, kopf); // der Hinweis verdeckt die Nachbarn nicht
+        KopfKnoepfe(kopf, "Die Preise folgen Nachfrage und Angebot. ▲ über dem Grundpreis: gut zum Verkaufen. ▼ darunter: gut zum Kaufen.", "markt");
         Tooltips.Unter(_ernte, kopf);
         Tooltips.Unter(_marktmeister, kopf);
         return kopf;
     }
-
-    private static Control Luecke(string mass) => new() { CustomMinimumSize = new Vector2(Mass(mass), 0), MouseFilter = MouseFilterEnum.Ignore };
 
     /// <summary>Ein rundes Zeichen in der Kopfzeile, dessen ganzer Inhalt im Tooltip steht.</summary>
     private Control Zeichen(Container eltern, string bild, string titel, Func<string> tipp)
@@ -208,25 +188,6 @@ public partial class MarktTischAnzeige : PanelContainer
         if (_seit >= 0.25) Aktualisieren();
     }
 
-    /// <summary>
-    /// Die Größe: fest, damit nichts springt (<see cref="Marktrechnung.Groesse"/>). Bei großer Oberfläche legt sich das Fenster über die
-    /// Zeitleiste und die untere Leiste, bekommt kleine Bilder und rollt zuletzt rechts oben; Menge und Handelsknöpfe bleiben stehen.
-    /// </summary>
-    private void Anpassen()
-    {
-        var bild = GetViewportRect().Size;
-        var leisten = Rollbereich.KopfHoehe + Rollbereich.LeistenHoehe + Rollbereich.EckeHoehe;
-        var f = Marktrechnung.Groesse(bild.X, bild.Y, leisten, Mass("breite"), Mass("hoehe"), Mass("hoehe_min"), Mass("rand"), Mass("rand_eng"),
-            Mass("eng_hoehe_unter"), Mass("eng_breite_unter"));
-        var rolle = GetNode<Rollbereich>("Rollbereich");
-        rolle.Abstand = f.UeberLeisten ? Mass("rand_eng") / 2f : Mass("rand") / 2f;
-        rolle.ObenFrei = f.UeberLeisten ? 0 : Rollbereich.KopfHoehe - rolle.Abstand;
-        rolle.UntenFrei = f.UeberLeisten ? 0 : Rollbereich.LeistenHoehe - rolle.Abstand;
-        var groesse = new Vector2(f.Breite, f.Hoehe);
-        if (_rahmen.CustomMinimumSize != groesse) _rahmen.CustomMinimumSize = groesse;
-        if (_gebaut) FassungSetzen(f.Eng, bild.X < Mass("eng_breite_unter"), f.Hoehe);
-    }
-
     /// <summary>Alle Zahlen, Sperren und Sichtbarkeiten angleichen. Nichts wird neu gebaut.</summary>
     private void Aktualisieren()
     {
@@ -238,7 +199,7 @@ public partial class MarktTischAnzeige : PanelContainer
         _uhr.ThemeTypeVariation = MarktZu(w) ? "TischUhrZu" : "TischUhr";
         _uhr.TooltipText = w.Daten.Handel is { } h ? $"Der Markt hat von {h.MarktVon} bis {h.MarktBis} Uhr offen." : "";
         Setzen(_kasse, Zahlenformat.Ganz(_spieler.Vermoegen));
-        _nadel.SetPressedNoSignal(_fenster.Festgehalten);
+        NadelNachziehen();
         ListeAktualisieren(w);
         HandelAktualisieren(w);
         var ohne = Gewaehlt(w) is null;
@@ -258,6 +219,7 @@ public partial class MarktTischAnzeige : PanelContainer
 
     public override void _Input(InputEvent eingabe)
     {
+        base._Input(eingabe);
         if (!Visible) return;
         // Ein Klick neben das Karrenmenü schließt es (der Name-Knopf klappt es selbst zu)
         if (_menue is not null && eingabe is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right })
@@ -271,9 +233,6 @@ public partial class MarktTischAnzeige : PanelContainer
             MenueSchliessen();
             GetViewport().SetInputAsHandled();
         }
-        // Die Leertaste bleibt die Pause, auch wenn der Fokus auf einem Knopf des Fensters liegt
-        else if (taste.Keycode == Key.Space && GetViewport().GuiGetFocusOwner() is BaseButton knopf && IsAncestorOf(knopf))
-            knopf.ReleaseFocus();
     }
 }
 
