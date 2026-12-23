@@ -15,9 +15,6 @@ public sealed class HammerAblauf
     /// <summary>Die möglichen Zwischenbewegungen; gespielt wird, was die Datei davon hat.</summary>
     public static readonly string[] Ruhebewegungen = { "Hammer_wiegen", "Hammer_drehen", "Hammer_lufttippen" };
 
-    /// <summary>Dauer der Blende beim Nehmen (am Ende des Clips) und Wegstecken (am Anfang).</summary>
-    public const double BlendSekunden = 0.133;
-
     private readonly Func<string, double> _laenge;
     private readonly Func<double> _zufall;
     private double _zeit, _still, _wartezeit;
@@ -117,15 +114,6 @@ public sealed class HammerAblauf
         return new HammerStart(clip, ab, blende);
     }
 
-    /// <summary>Deckkraft des Hammers, allein aus Clip und Zeit (damit stimmt sie nach jedem Abbruch von selbst).</summary>
-    public static double Deckkraft(string clip, double t, double laenge)
-    {
-        static double Sanft(double u) { u = Math.Clamp(u, 0, 1); return u * u * (3 - 2 * u); }
-        if (!clip.StartsWith("Hammer_", StringComparison.Ordinal)) return 0;
-        if (clip == Nehmen) return Sanft((t - (laenge - BlendSekunden)) / BlendSekunden);
-        return clip == Wegstecken ? 1 - Sanft(t / BlendSekunden) : 1;
-    }
-
-    /// <summary>Die Umriss-Hülle kommt erst, wenn der Hammer fast deckt (sonst schiene ihre Rückwand schwarz durch).</summary>
-    public static double HuellenDeckkraft(double a) => Math.Clamp((a - 0.6) / 0.4, 0, 1);
+    /// <summary>Zeigt dieser Clip den Hammer (und Staub)? Die alten Clips haben dafür keine Spur; wie groß er ist, sagt der Hammer-Clip selbst.</summary>
+    public static bool ZeigtHammer(string clip) => clip.StartsWith("Hammer_", StringComparison.Ordinal);
 }

@@ -6,7 +6,7 @@ static class HammerAblaufTests
     static readonly Dictionary<string, double> Datei = new()
     {
         ["Hammer_nehmen"] = 0.533, ["Hammer_Ruhe"] = 2.0, ["Hammer_wiegen"] = 1.2, ["Hammer_drehen"] = 1.6, ["Hammer_lufttippen"] = 1.2,
-        ["Hammer_schlag"] = 0.367, ["Hammer_wackeln"] = 0.5, ["Hammer_wegstecken"] = 0.533,
+        ["Hammer_schlag"] = 0.367, ["Hammer_wackeln"] = 0.867, ["Hammer_wegstecken"] = 0.533,
     };
 
     static HammerAblauf Neu(params string[] ohne) => new(n => ohne.Contains(n) ? 0 : Datei.GetValueOrDefault(n), () => 0.0);
@@ -110,14 +110,40 @@ static class HammerAblaufTests
             Pruefe.Gleich("", Lauf(Neu("Hammer_nehmen"), 1, true));
         }),
 
-        ("Bauhammer: Blende nur aus Clip und Zeit; alte Clips zeigen keinen Hammer, die Hülle kommt zuletzt", () =>
+        ("Bauhammer: nur Hammer-Clips zeigen ihn – nach jedem Abbruch in eine alte Haltung bleibt nichts stehen", () =>
         {
-            Pruefe.Wahr(HammerAblauf.Deckkraft("Hammer_nehmen", 0.4, 0.533) == 0 && HammerAblauf.Deckkraft("Hammer_nehmen", 0.533, 0.533) > 0.99, "nehmen blendet am Ende ein");
-            Pruefe.Wahr(HammerAblauf.Deckkraft("Hammer_wegstecken", 0, 0.533) == 1 && HammerAblauf.Deckkraft("Hammer_wegstecken", 0.2, 0.533) == 0, "wegstecken blendet am Anfang aus");
-            Pruefe.Gleich(1.0, HammerAblauf.Deckkraft("Hammer_Ruhe", 0.7, 2));
-            Pruefe.Gleich(0.0, HammerAblauf.Deckkraft("Greifen", 0.7, 1.5));
-            Pruefe.Gleich(0.0, HammerAblauf.HuellenDeckkraft(0.6));
-            Pruefe.Gleich(1.0, HammerAblauf.HuellenDeckkraft(1));
+            foreach (var clip in Datei.Keys) Pruefe.Wahr(HammerAblauf.ZeigtHammer(clip), clip);
+            foreach (var clip in new[] { "", "Ruhe", "Zeigen", "Greifen", "Tippen", "Klinke_bereit", "Uebergang_Ruhe_Zeigen" })
+                Pruefe.Wahr(!HammerAblauf.ZeigtHammer(clip), clip);
+        }),
+
+        ("Bauhammer: während des langen Wackelns warten Schlag, Schließen und der nächste Klick nicht", () =>
+        {
+            HammerAblauf Wackelnd()
+            {
+                var h = Neu();
+                Lauf(h, 1, true);
+                h.Ablehnen();
+                h.Schritt(0.1, true, true);
+                return h;
+            }
+            var a = Wackelnd();
+            a.Schlagen();
+            Pruefe.Gleich("Hammer_schlag", a.Schritt(0.016, true, true)!.Value.Clip);
+            Pruefe.Gleich("Hammer_wegstecken", Wackelnd().Schritt(0.016, false, true)!.Value.Clip);
+            var c = Wackelnd();
+            c.Ablehnen();
+            var neu = c.Schritt(0.016, true, true)!.Value;
+            Pruefe.Wahr(neu.Clip == "Hammer_wackeln" && neu.Ab == 0, "neuer Klick: von vorn");
+        }),
+
+        ("Bauhammer: nach dem Schlag bleibt er bei offenem Menü, weggesteckt wird nur, wenn es zugeht", () =>
+        {
+            var h = Neu();
+            Lauf(h, 1, true);
+            h.Schlagen();
+            Pruefe.Gleich("schlag,Ruhe", Lauf(h, 5, true));
+            Pruefe.Gleich("wegstecken", Lauf(h, 1, false));
         }),
     };
 }

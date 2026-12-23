@@ -9,7 +9,6 @@ public partial class HandschuhZeiger
     private HammerAblauf? _hammerAblauf;
     private bool _baumenue;
     private Node3D? _ankerHammer, _staub;
-    private readonly List<(MeshInstance3D Netz, StandardMaterial3D Stoff, bool Huelle)> _hammerStoffe = new();
 
     private readonly List<(Node3D Knoten, Transform3D Grund, Transform3D Fest)> _markeFest = new();
 
@@ -27,18 +26,6 @@ public partial class HandschuhZeiger
         {
             GD.PushWarning("[handschuh] Kein Bauhammer in der Datei: im Baumodus bleibt die Hand leer");
             return;
-        }
-        // eigene Materialkopien: der Umriss teilt sein Material mit Hand und Fragezeichen, die nicht mitblenden dürfen
-        foreach (var name in new[] { "Hammer", "Hammer_Umriss" })
-        {
-            if (wurzel.FindChild(name, true, false) is not MeshInstance3D netz || netz.Mesh is null) continue;
-            for (var i = 0; i < netz.Mesh.GetSurfaceCount(); i++)
-            {
-                if (netz.Mesh.SurfaceGetMaterial(i) is not StandardMaterial3D vorlage) continue;
-                var stoff = (StandardMaterial3D)vorlage.Duplicate();
-                netz.SetSurfaceOverrideMaterial(i, stoff);
-                _hammerStoffe.Add((netz, stoff, name == "Hammer_Umriss"));
-            }
         }
         _hammerAblauf = new HammerAblauf(Laenge, () => GD.Randf());
     }
@@ -110,20 +97,11 @@ public partial class HandschuhZeiger
         _spielt = "";
     }
 
-    /// <summary>Jedes Bild nach der Haltung: die alten Clips haben keine Spur für Hammer und Staub, darum hier sichtbar oder nicht, mit Blende.</summary>
+    /// <summary>Jedes Bild nach der Haltung: Hammer (samt Umriss, darunter) und Staub nur in Hammer-Clips; das Erscheinen und Verschwinden steckt im Clip.</summary>
     private void HammerSicht()
     {
-        var clip = _spielt.StartsWith("Hammer_", StringComparison.Ordinal) && _spieler!.AssignedAnimation == _spielt ? _spielt : "";
-        var t = clip == "" ? 0 : _spieler!.IsPlaying() ? _spieler.CurrentAnimationPosition : Laenge(clip);
-        var a = HammerAblauf.Deckkraft(clip, t, clip == "" ? 0 : Laenge(clip));
-        if (_ankerHammer is not null) _ankerHammer.Visible = clip != "";
-        if (_staub is not null) _staub.Visible = clip != "";
-        foreach (var (netz, stoff, huelle) in _hammerStoffe)
-        {
-            var deckung = (float)(huelle ? HammerAblauf.HuellenDeckkraft(a) : a);
-            netz.Visible = deckung > 0;
-            stoff.Transparency = deckung >= 1 ? BaseMaterial3D.TransparencyEnum.Disabled : BaseMaterial3D.TransparencyEnum.AlphaHash;
-            stoff.AlbedoColor = stoff.AlbedoColor with { A = deckung };
-        }
+        var da = HammerAblauf.ZeigtHammer(_spielt);
+        if (_ankerHammer is not null) _ankerHammer.Visible = da;
+        if (_staub is not null) _staub.Visible = da;
     }
 }
