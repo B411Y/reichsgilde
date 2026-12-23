@@ -88,7 +88,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         Aufbauen();
         // Passt Vorschau und Reiter nicht nebeneinander ins Bild (Hochformat, kleines Fenster), stehen sie untereinander statt waagrecht zu rollen
         TreeEntered += () => { GetViewport().SizeChanged += Anpassen; Callable.From(Anpassen).CallDeferred(); };
-        TreeExited += () => { if (GetViewport() is { } v) v.SizeChanged -= Anpassen; };
+        TreeExiting += () => { if (GetViewport() is { } v) v.SizeChanged -= Anpassen; }; // nicht TreeExited: Dann gibt es kein Fenster mehr, und beim Umhängen hinge Anpassen doppelt daran
     }
 
     private BoxContainer _reihe = null!;
