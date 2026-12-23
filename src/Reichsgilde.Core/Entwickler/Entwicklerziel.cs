@@ -25,8 +25,8 @@ public sealed record Entwicklerziel(string Kennung, string Name, string? Betrieb
     {
         if (string.IsNullOrEmpty(szene)) return null;
         var z = ziele.FirstOrDefault(t => t.Kennung == szene)
-                ?? (szene.StartsWith("betrieb:") ? ziele.FirstOrDefault(t => t.Betrieb?.Name == szene["betrieb:".Length..]) : null)
-                ?? (szene.StartsWith("wohnhaus:") ? ziele.FirstOrDefault(t => t.Bewohner?.Inhaber == szene["wohnhaus:".Length..]) : null);
+                ?? (szene.StartsWith("betrieb:", StringComparison.Ordinal) ? ziele.FirstOrDefault(t => t.Betrieb?.Name == szene["betrieb:".Length..]) : null)
+                ?? (szene.StartsWith("wohnhaus:", StringComparison.Ordinal) ? ziele.FirstOrDefault(t => t.Bewohner?.Inhaber == szene["wohnhaus:".Length..]) : null);
         return z is null ? null : new Entwicklerziel(z.Kennung, z.Name, z.Betrieb?.Name, z.Bewohner?.Inhaber);
     }
 }

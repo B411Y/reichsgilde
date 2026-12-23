@@ -561,7 +561,7 @@ public sealed partial class Bauwesen
                 var bleibtRechts = !bleibtLinks && br >= d.MindestEinwohnerhaus - 1e-6;
                 if (!bleibtLinks) zustandLinks = Zeilenzustand.Kulisse;
                 if (!bleibtRechts) zustandRechts = Zeilenzustand.Kulisse;
-                if (!bleibtLinks && !bleibtRechts) EinwohnerhausWeicht?.Invoke(platz);
+                if (!bleibtLinks && !bleibtRechts) _w.Zuhoerer.Rufen(EinwohnerhausWeicht, platz);
                 if (bleibtRechts) // die Nummer geht mit dem Haushalt
                 {
                     if (links is { } l2) plaetze.Add(new Zeilenplatz(_naechsterPlatz++, platz.Parzelle, l2.Item1, l2.Item2, zustandLinks, null));
@@ -574,7 +574,7 @@ public sealed partial class Bauwesen
             if (rechts is { } b) plaetze.Add(new Zeilenplatz(nummer, platz.Parzelle, b.Item1, b.Item2, zustandRechts, platz.FreiBis));
         }
         Ordnen();
-        if (melden) ZeilenGeaendert?.Invoke();
+        if (melden) _w.Zuhoerer.Rufen(ZeilenGeaendert);
     }
 
     /// <summary>Ein Grundstück ist abgerissen: Seine Stücke werden Lücken (je zusammenhängendes Stück einer Parzelle ein Wurf für die Frist).
@@ -616,7 +616,7 @@ public sealed partial class Bauwesen
             Belegen(anderes, unter, melden: false); // gemeldet wird erst die fertige Belegung
             for (var n = ab; n < _naechsterPlatz; n++) luecken.Add(n); // ein neu nummerierter Rest kann unter einem dritten Haus liegen
         }
-        ZeilenGeaendert?.Invoke();
+        _w.Zuhoerer.Rufen(ZeilenGeaendert);
     }
 
     /// <summary>
@@ -661,7 +661,7 @@ public sealed partial class Bauwesen
         foreach (var p in plaetze)
             if (p.FreiBis is { } frist && (naechste is not { } x || frist < x)) naechste = frist;
         _naechsteFrist = naechste;
-        if (geaendert) ZeilenGeaendert?.Invoke();
+        if (geaendert) _w.Zuhoerer.Rufen(ZeilenGeaendert);
     }
 
     /// <summary>Ein freies Stück, dessen Frist um war, das aber zu schmal für ein Haus ist (freies Bauland vom Partiebeginn ist nie so schmal).</summary>
@@ -719,7 +719,7 @@ public sealed partial class Bauwesen
         p.FreiBis = null;
         p.Zustand = ja ? Zeilenzustand.Einwohnerhaus : Zeilenzustand.Kulisse;
         _geaendert.Add(p.Parzelle.Kennung);
-        ZeilenGeaendert?.Invoke();
+        _w.Zuhoerer.Rufen(ZeilenGeaendert);
         return true;
     }
 

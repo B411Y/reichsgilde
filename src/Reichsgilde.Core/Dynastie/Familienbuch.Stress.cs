@@ -133,7 +133,7 @@ public sealed partial class Familienbuch
         if (moeglich.Count == 0) return null;
         var zug = moeglich[_stressZufall.Next(moeglich.Count)];
         p.ZugHinzufuegen(zug); // ohne eigene Meldung – die Meldung des Zusammenbruchs nennt ihn
-        ZugErhalten?.Invoke(p, zug);
+        _w.Zuhoerer.Rufen(ZugErhalten, p, zug);
         return $"neuer Charakterzug {zug.Name}: {zug.Beschreibung.TrimEnd('.')}";
     }
 
