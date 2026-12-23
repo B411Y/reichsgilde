@@ -1,0 +1,17 @@
+# Verstärkte Eichentür (Stand 22.12.2026, im Spiel)
+
+Eine GLB `eichentuer.glb` mit vier Größen als eigene Knoten (`Klein` 0,93 × 2,09 m, `Gross` 1,13 × 2,32 m, `Portal` 1,57 × 2,69 m, `Schmied` 0,973 × 2,15 m, nur für das Türblatt im Türstock der Schmiede), Tiefe 0,122 m, Ursprung unten in der Mitte, Vorderseite (Bänder, Schloss, Klopfring) zeigt nach +Z. Je Größe: `<Größe>_Nah` (Eiche + Eisen, 625 bis 747 Dreiecke), `<Größe>_Fern` (58 Dreiecke) und der leere Anker `<Größe>_Drehpunkt` an der Bandseite (links, von vorn gesehen; im Spiel ohne Öffnungsbewegung nicht benutzt). Eine Textur 512² (Eiche links, Eisen rechts), zwei Stoffe `Eiche` und `Eisen`.
+
+Die Datei liegt im Spiel unter `game/assets/modelle/gebaeude/neubau/bauteile/eichentuer.glb` (Godot legt die Textur daneben). Der Einbau steht in `game/scripts/Stadtansicht.Eichentuer.cs`, die Regeln (Größenwahl, Streckung 0,94 bis 1,08, Blickrichtung, genau eine Tür) in `game/scripts/Eichentuer.cs`, die Tests in `EichentuerTests.cs`; Einzelheiten `docs/ARCHITEKTUR.md` und `docs/bereiche/darstellung.md` (ET-1). Das Bogentor des Schmieds steht in `bogentor.glb` (unten).
+
+## Nachbau (Stand der Datei im Spiel: `bau_tuer_2.py`, `material_tuer_2.py`)
+1. `python -I bau_tuer_2.py <Rohordner>`: schreibt die Sculta-Skripte (Teile heißen `e_*` Eiche, `s_*` Eisen, `sd_*` dunkles Eisen, `nf_*`/`nb_*` Nagelköpfe vorn/hinten) und ruft Sculta 0.4.7 auf. Maße je Größe stehen oben im Skript (`GROESSEN`). Schreibt `masse.json` (Dreiecke, Eisenanteil der Vorderseite).
+2. `blender -b --factory-startup -P material_tuer_2.py -- <Rohordner> <Ausgabeordner>`: erzeugt die gemeinsame Textur 512² (links Eiche, rechts Eisen), UV je Teil, die beiden Stoffe, die Knoten und beide GLBs (`eichentuer.glb` und `tor_beschlagen.glb`). Unsichtbare Flächen (Nagelböden, Anlageflächen) werden entfernt. Blender nur mit `-b`.
+3. Ansichten (Entwurf, nur Blender mit `-b`, Cycles auf der CPU): `tafel_a.py` (Türen allein), `tafel_b.py` (Türstock Schmied und Tischlerei, Bogentor), `tafel_c.py` (Spielentfernung, Pixel 2 und 3), `tafel_d.py` (Vorderansicht für die Symbolskizze), `tafeln.py` (Pillow, setzt die Tafeln zusammen). Die Dateien ohne Endung `_2` (`bau_tuer.py`, `material_tuer.py`) sind der erste Entwurf mit drei Größen und bleiben als Vorstufe.
+
+## Bogentor des Schmieds (ET-5, 22.12.2026, im Spiel)
+`bogentor.glb` im selben Ordner `bauteile/`: Knoten `Bogentor` > `Tor_Nah` (922 Dreiecke) und `Tor_Fern` (110), 2,22 × 2,71 m, Tiefe 0,2 m, Ursprung unten in der Mitte, Schauseite nach +Z, dieselbe Textur und Stoffe wie `eichentuer.glb`.
+1. `python -I bau_tor_1.py <Rohordner>`: baut mit Sculta 0.4.7 `tor()` aus `bau_tuer_2.py` (zwei Flügel, Segmentbogen, drei Bänder je Flügel, Mittelkante, Ringe, Kastenschloss, Riegel innen) und die Fernfassung `tor_fern()` (Platte mit Bogen, sechs Bänder, Kanten, Schuh, Schloss).
+2. `blender -b --factory-startup -P material_tor_1.py -- <Rohordner> <eichentuer_eichentuer_textur.png> <Ausgabeordner>`: liest die Textur der kleinen Tür unverändert, nimmt UV, Aufräumen und Einlesen aus `material_tuer_2.py` und schreibt `bogentor.glb`.
+3. `blender -b -P tor_bilder_1.py -- <bogentor.glb> <Bilderordner> <s1|s2> <vor|nach>`: drei Bilder (Fassade, Tor nah, Blick von innen) vor und nach dem Kauf, Cycles auf der CPU.
+Einbau und Regeln: `Stadtansicht.Eichentuer.cs` (`BogentorEinsetzen`), `Eichentuer.cs` (`TorSkala`, `IstTorRahmen`), Tests `EichentuerTests.cs`.

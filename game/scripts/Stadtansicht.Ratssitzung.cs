@@ -322,12 +322,15 @@ public partial class Stadtansicht
             bank.Eltern.AddChild(halter);
             s.AnAnkern.Add(halter);
             var schild = SitzungsSchild(halter, new Vector3(0, 1.6f, 0), 28);
+            var rezept = RatsRezept(w, warten[i].Name, warten[i].Haus, false);
+            var figur = SitzungsFigur(halter, AussehenAusRezept(rezept), 820 + i, "Sitzen", bank.Sitzhoehe, 0.9f + i * 0.05f);
+            if (figur is not null) VersehrungAnlegen(figur, rezept.Versehrung); // Oberhäupter auf der Bank (VS-1)
             schild.Text = Kurzname(warten[i].Name);
             schild.Modulate = warten[i].Haus is not null && warten[i].Haus == _spielerKonto ? StimmeKandidat : new Color(0.78f, 0.74f, 0.66f);
             s.Zuhoerer.Add(new Zuhoerer
             {
                 Halter = halter, Name = warten[i].Name, Schild = schild,
-                Figur = SitzungsFigur(halter, AussehenAusRezept(RatsRezept(w, warten[i].Name, warten[i].Haus, false)), 820 + i, "Sitzen", bank.Sitzhoehe, 0.9f + i * 0.05f),
+                Figur = figur,
             });
         }
     }

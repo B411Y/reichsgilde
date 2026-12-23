@@ -602,7 +602,7 @@ public partial class Stadtansicht
             if (WerkzeugNamen.Contains(name)) teil.Visible = werkzeug.Contains(name);
         if (klip == f.KiKlip) return; // Gehen ↔ Eilen: die Schleife läuft in derselben Phase weiter
         f.KiKlip = klip;
-        var animation = f.GehtFrei ? f.Gehclip : klip;
+        var animation = f.GehtFrei || klip == "Gehen" && f.Hinkt is not null ? f.Gehclip : klip; // Lahm auch im Raum (VS-1)
         f.Spieler.Play(animation);
         StoffClipwechsel(f);
         // Formschlüssel „Sitzen“ (Stoff unter den Oberschenkeln auf der Sitzfläche): nur im Clip „Sitzen“ 1, beim Verlassen zurück auf 0 –
@@ -1496,6 +1496,47 @@ public partial class Stadtansicht
 
     private int _probeMessAusgelassen;
 
+    /// <summary>Ein Punkt ohne Wasser (außer Brücke), Gebäude und – auf dem Markt – Stände, Brunnen, Bänke, Kreuz (dieselbe Abfrage wie <see cref="ProbeMessPlatz"/>).</summary>
+    private bool ProbeFrei(Vector3 p)
+    {
+        if (GewaesserForm is { IstLeer: false } wasser && wasser.IstWasser(p.X, p.Z) && DeckHoehe(p.X, p.Z) is null) return false;
+        var platz = PlatzBei(p);
+        if (platz?.Flaeche is { } f && f.Frei(p.X, p.Z) < 0.6f) return false;
+        return PunktFrei(p, platz);
+    }
+
+    /// <summary>
+    /// Sucht rechnerisch (Raster 1 m, nach Abstand vom Wunschpunkt <paramref name="wunsch"/> bis <paramref name="radius"/>) die Mitte eines Rechtecks
+    /// (<paramref name="breite"/> in x, <paramref name="tiefe"/> in z, dazu 1 m Rand), in dem jeder Rasterpunkt frei ist; zusätzlich müssen die Sichtlinien
+    /// <paramref name="sicht"/> (Vektoren von der Mitte weg, z. B. zu den Kamerastandorten) frei sein. Null, wenn nichts frei ist.
+    /// </summary>
+    private Vector3? ProbeFleckSuchen(Vector3 wunsch, float breite, float tiefe, float radius, params Vector3[] sicht) =>
+        ProbeFleckSuchen(wunsch, breite, tiefe, radius, null, sicht);
+
+    /// <summary>Wie oben, dazu muss <paramref name="zusatz"/> (z. B. freie Sicht in allen Kameraansichten) für die Mitte gelten; wird erst nach den billigen Prüfungen gefragt.</summary>
+    private Vector3? ProbeFleckSuchen(Vector3 wunsch, float breite, float tiefe, float radius, Func<Vector3, bool>? zusatz, params Vector3[] sicht)
+    {
+        var cand = new List<(float D, int X, int Z)>();
+        for (var dx = -(int)radius; dx <= (int)radius; dx++)
+            for (var dz = -(int)radius; dz <= (int)radius; dz++) cand.Add((dx * dx + dz * dz, dx, dz));
+        cand.Sort((a, b) => a.D != b.D ? a.D.CompareTo(b.D) : a.X != b.X ? a.X.CompareTo(b.X) : a.Z.CompareTo(b.Z)); // fester Wert, keine Zufallsfolge
+        foreach (var (d, dx, dz) in cand)
+        {
+            if (d > radius * radius) break;
+            var m = new Vector3(Mathf.Round(wunsch.X) + dx, 0, Mathf.Round(wunsch.Z) + dz);
+            bool Ok(Vector3 q) => ProbeFrei(q);
+            var gut = true;
+            for (var x = -breite / 2 - 1; x <= breite / 2 + 1.01f && gut; x += 1f)
+                for (var z = -tiefe / 2 - 1; z <= tiefe / 2 + 1.01f && gut; z += 1f)
+                    gut = Ok(m + new Vector3(x, 0, z));
+            foreach (var s in sicht)
+                for (var t = 0f; t <= 1.001f && gut; t += 1f / Mathf.Max(1, (int)s.Length()))
+                    gut = Ok(m + s * t);
+            if (gut && (zusatz is null || zusatz(m))) return m;
+        }
+        return null;
+    }
+
     /// <summary>
     /// Freier Platz für eine Messfigur: Anfang und (bei Gehenden) die ganze Strecke frei von Wasser ohne Brücke, Gebäuden und – auf dem Markt –
     /// Ständen, Brunnen, Bänken und Kreuz (dieselben Abfragen wie die Passanten: <see cref="PunktFrei"/>, <c>Marktflaeche.Frei</c>). Sonst ein
@@ -1503,13 +1544,7 @@ public partial class Stadtansicht
     /// </summary>
     private (Vector3 Anfang, float Strecke)? ProbeMessPlatz(Vector3 anfang, Vector3 richtung, float strecke)
     {
-        bool Frei(Vector3 p)
-        {
-            if (GewaesserForm is { IstLeer: false } wasser && wasser.IstWasser(p.X, p.Z) && DeckHoehe(p.X, p.Z) is null) return false;
-            var platz = PlatzBei(p);
-            if (platz?.Flaeche is { } f && f.Frei(p.X, p.Z) < 0.6f) return false;
-            return PunktFrei(p, platz);
-        }
+        bool Frei(Vector3 p) => ProbeFrei(p);
         bool StreckeFrei(Vector3 a, float s)
         {
             for (var d = 0f; d <= s + 1e-3f; d += 1f) if (!Frei(a + richtung * d)) return false;
@@ -1533,6 +1568,7 @@ public partial class Stadtansicht
         _probeUhr.Restart();
         if (ProbeMessfigurenZahl > 0 && !_probeMessfigurenGebaut && _passantenEbene is not null) ProbeMessfigurenBauen();
         FigurProbeDraussenAktualisieren(delta); // Prüfhilfe --figurprobe ohne Innenraum (Stadtansicht.Pruefhilfe.cs)
+        VersehrungReiheKamera(); // Prüfhilfe: Kameraablauf der Reihen (Versehrungen; Stadtansicht.Versehrung.cs)
         _probeMessZeit += sekunden;
         if (_probeMessSchatten != _passantenSchatten)
         {

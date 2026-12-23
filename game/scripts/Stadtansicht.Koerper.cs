@@ -90,7 +90,14 @@ public partial class Stadtansicht
         if (!_standposen.TryGetValue(art.Datei, out var stand))
             _standposen[art.Datei] = stand = Standpose(skelett, spieler, dauer);
         var variante = f.Gang;
-        var nameGang = _gangbau.Einrichten(skelett, spieler, f.ProbeArt, variante);
+        var nameGang = f.Hinkt is { } bein
+            ? _gangbau.HinkenEinrichten(skelett, spieler, f.ProbeArt, variante, bein == Reichsgilde.Core.Dynastie.Koerperseite.Links)
+            : _gangbau.Einrichten(skelett, spieler, f.ProbeArt, variante);
+        if (f.Hinkt is { } lahm) // eigene gebackene Kleiderbahn je Hinkseite (3–5 links, 6–8 rechts)
+        {
+            if (VersehrungsProbe is not null) GD.Print($"[hinkgang] Stadtkörper {art.Datei}: " + PassantenGangBau.HinkenMessen(skelett, spieler.GetAnimation(nameGang), f.ProbeArt, variante, lahm == Reichsgilde.Core.Dynastie.Koerperseite.Links, 1));
+            variante += lahm == Reichsgilde.Core.Dynastie.Koerperseite.Links ? 3 : 6;
+        }
         spieler.Play(nameGang);
         dauer = spieler.GetAnimation(nameGang).Length;
         // Das Barett hat eine eigene Topologie und deshalb eine eigene VAT.
@@ -123,6 +130,7 @@ public partial class Stadtansicht
                 _stoffFiguren.Add(f);
             }
         }
+        VersehrungAnSkelett(f, skelett, rumpf);
         return new Nahkoerper
         {
             Kleid = kleid, Fern = fern,
