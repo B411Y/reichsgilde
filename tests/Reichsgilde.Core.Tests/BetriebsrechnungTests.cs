@@ -62,7 +62,8 @@ static class BetriebsrechnungTests
             var spaet = w.BetriebEroeffnen("Gießerei Spät", Betriebsart.Giesserei, k, startkarren: "");
             w.Einstellen(spaet, "Geselle", 1);
             Pruefe.Wahr(!spaet.Laufend.Ganzjaehrig, "mitten im Jahr eröffnet");
-            var loehne = Daten.Value.Arbeitskraefte["Geselle"].Kosten;
+            // Der Lohn zählt ab der Einstellung (Minute 300), der Unterhalt für das ganze Jahr.
+            var loehne = Daten.Value.Arbeitskraefte["Geselle"].Kosten * (Spielzeit.MinutenProTag - 300) / Spielzeit.MinutenProTag;
             var unterhalt = spaet.Artdaten.Fixkosten;
 
             Ticken(sim, Spielzeit.MinutenProTag - 300);

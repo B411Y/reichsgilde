@@ -58,7 +58,7 @@ static class HauschronikUrteilTests
 
             Pruefe.Wahr(w.Justiz.LetzteUrteile.Single().Schuldig, "Schuldspruch erwartet");
             var e = f.Hauschronik.Single(x => x.Art == Chronikart.Urteil);
-            Pruefe.Gleich(jahr + 1, e.Jahr); // der Gerichtstag liegt am Jahreswechsel: Die Uhr steht schon im neuen Jahr (wie der Amtsverlust daraus)
+            Pruefe.Gleich(jahr, e.Jahr); // das Jahr des Gerichtstags, wie in der Meldung – bis 22.12.2026 stand hier das neue Jahr (Stand der Uhr)
             Pruefe.Gleich(f.Oberhaupt.Nummer, e.Person);
             Pruefe.Wahr(!e.Vertraulich, "ein Urteil ist öffentlich");
             Pruefe.Wahr(e.Text.StartsWith("Das Stadtgericht verurteilt Familie Tat wegen Bestechung: Buße "), e.Text);

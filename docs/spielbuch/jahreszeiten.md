@@ -83,7 +83,7 @@ Der Beginn wird zu Jahresbeginn gemeldet, z. B. „Wassereinbruch 1404: Bis 1407
 
 ### Härte der Zeit
 
-Beim Start der Partie wählst du, wie hart die Jahre sind (die Auswahl unter „Neue Partie“ kommt mit der Oberfläche; bis dahin gilt der Standard). Die Wahl gilt für alle Häuser und steht im Spielstand.
+Beim Start der Partie wählst du, wie hart die Jahre sind (Auswahl unter „Neue Partie“). Die Wahl gilt für alle Häuser und steht im Spielstand.
 
 | Stufe | gute Ernte | magere Ernte | Missernte | Stärke |
 |---|---|---|---|---|
