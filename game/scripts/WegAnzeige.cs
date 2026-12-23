@@ -79,12 +79,7 @@ public partial class WegAnzeige : PanelContainer
         _meldung = "";
         Aufbauen();
         Show();
-        Rollbereich.RechtsAnheften(this); // rechts unter dem Zeitstrahl, über der Betriebsleiste
-        if (versatz != 0)
-        {
-            OffsetLeft -= versatz;
-            OffsetRight -= versatz;
-        }
+        Rollbereich.RechtsAnheften(this, versatz); // rechts unter dem Zeitstrahl, über der Betriebsleiste
     }
 
     /// <summary>Der 50-m-Abschnitt, den die Tafel um <paramref name="stelle"/> vorwählt (auch für den Tooltip im Wege-Modus: gleiche Zahlen wie die Tafel).</summary>
