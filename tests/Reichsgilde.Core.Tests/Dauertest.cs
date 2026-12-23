@@ -106,7 +106,7 @@ static class Dauertest
         long t = 0;
         void Melden(string schluessel, string text)
         {
-            if (!funde!.Any(f => f.Schluessel == schluessel)) funde!.Add(new Fund(schluessel, text, startzahl, t, schritte.Count));
+            if (!funde!.Any(f => f.Schluessel == schluessel)) funde!.Add(new Fund(schluessel, text, startzahl, t, schritte!.Count));
             if (schluessel == bis) fertig = true;
         }
 

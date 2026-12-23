@@ -107,7 +107,9 @@ public sealed partial class KiRivale
     {
         Konto = kontoNummer,
         Profil = Profil,
-        StundenSeitWechsel = _stundenSeitWechsel.OrderBy(x => x.Key.Name, StringComparer.Ordinal).ToDictionary(x => x.Key.Name, x => x.Value),
+        // Nur Betriebe, die es noch gibt: Freigegebene (Bankrott, erloschen, oder von einem Befehl verkauft) kennt das Laden nicht mehr, und kaufte
+        // das Haus sie zurück, stünde ihr Name zweimal da – das Speichern bräche ab.
+        StundenSeitWechsel = _stundenSeitWechsel.Where(x => _w.Betriebe.Contains(x.Key)).OrderBy(x => x.Key.Name, StringComparer.Ordinal).ToDictionary(x => x.Key.Name, x => x.Value),
         Entscheidungen = new(_entscheidungen),
         StundenImJahr = _stundenImJahr,
         GaunereienImJahr = _gaunereienImJahr,

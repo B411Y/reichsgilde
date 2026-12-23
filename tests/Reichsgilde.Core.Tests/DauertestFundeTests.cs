@@ -1,6 +1,7 @@
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Dynastie;
+using Reichsgilde.Core.Mehrspieler;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
@@ -88,5 +89,31 @@ static class DauertestFundeTests
             Pruefe.Wahr(w.Ausfuehren(spieler, new TalentTrainieren(Talent.Handwerk)).Erfolg, "üben");
             Pruefe.Wahr(!w.Ausfuehren(spieler, new StreifeVerlegen(null)).Meldung.Contains("Wert"), "kein Wert ist erlaubt");
         }),
+
+        ("Fund KI-Gedächtnis: Verkauft ein KI-Haus einen Betrieb per Befehl und kauft ihn zurück, lässt sich die Partie speichern, und geladen ist der Zustand derselbe", () =>
+        {
+            var (sim, _) = Partie("Wirt");
+            var w = sim.Wirtschaft!;
+            var ki = w.Rivalen[0].Konto;
+            ki.Entwicklerhilfe(100_000);
+            ki.Stand = 4;
+            var frei = w.FreieLiegenschaften.First(l => w.Daten.Art(l.Art).InDerStadt == false && l.MindestGrad <= 1);
+            ki.BerufLernen(w.Daten.Art(frei.Art).Beruf);
+            Pruefe.Wahr(w.Ausfuehren(ki, new LiegenschaftErwerben(frei.Name)) is { Erfolg: true }, "pachten");
+            Ticken(sim, 61); // die KI merkt sich den Betrieb zur vollen Stunde
+            Pruefe.Wahr(w.Ausfuehren(ki, new BetriebVerkaufen(frei.Name)) is { Erfolg: true }, "abgeben");
+            GleichNachDemLaden(sim, "nach dem Abgeben"); // vorher: stand noch im Spielstand, nach dem Laden nicht mehr
+            Pruefe.Wahr(w.Ausfuehren(ki, new LiegenschaftErwerben(frei.Name)) is { Erfolg: true }, "wieder pachten");
+            Ticken(sim, 61);
+            GleichNachDemLaden(sim, "nach dem Zurückkaufen"); // vorher: „An item with the same key has already been added“
+        }),
     };
+
+    /// <summary>Speichern, laden: derselbe Zustand (Prüfsumme des Kerns).</summary>
+    static void GleichNachDemLaden(Simulation sim, string wann)
+    {
+        var (geladen, _) = Speicherung.Laden(Speicherung.Speichern(sim, null, Zeitpunkt));
+        Pruefe.Gleich(Zustandspruefsumme.Berechnen(sim), Zustandspruefsumme.Berechnen(geladen), $"Zustand {wann}: {Dauertestregeln.Unterschied(
+            Dauertestregeln.Bytes(Dauertestregeln.Stand(sim, true)), Dauertestregeln.Bytes(Dauertestregeln.Stand(geladen, true)))}");
+    }
 }
