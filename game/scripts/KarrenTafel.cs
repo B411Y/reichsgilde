@@ -80,11 +80,11 @@ public abstract class KarrenTafel : InnenTafel
         return knopf;
     }
 
-    /// <summary>Ein Zahlfeld (ganze Zahlen); der Wert bleibt in <paramref name="speicher"/>, auch wenn die Tafel sich neu aufbaut.</summary>
+    /// <summary>Ein Zahlfeld (ganze Zahlen, leer oder 0 = keine Menge); der Wert bleibt in <paramref name="speicher"/>, auch wenn die Tafel sich neu aufbaut.</summary>
     protected static Zahlfeld Zahl(Container eltern, int wert, int hoechst, Action<int> geaendert, string tipp)
     {
-        var feld = new Zahlfeld { MinValue = 1, MaxValue = Math.Max(1, hoechst), Step = 1, Value = Math.Clamp(wert, 1, Math.Max(1, hoechst)), CustomMinimumSize = new Vector2(Masz("feld"), 0), TooltipText = tipp };
-        feld.ValueChanged += v => geaendert((int)v);
+        var feld = new Zahlfeld { Sofort = true, MinValue = 0, MaxValue = Math.Max(1, hoechst), Step = 1, Value = Math.Clamp(wert, 0, Math.Max(1, hoechst)), CustomMinimumSize = new Vector2(Masz("feld"), 0), TooltipText = tipp };
+        feld.Geaendert += geaendert;
         eltern.AddChild(feld);
         return feld;
     }

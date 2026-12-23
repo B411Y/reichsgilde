@@ -25,6 +25,9 @@ public partial class MarktAnzeige
     private int _selbstKaufMenge = 10;
     private string _karrenStand = "";
 
+    // Sperren, Hinweise, Preise und Schätzungen des gezeigten Aufbaus: ziehen ohne Neuaufbau nach (bei Mengenänderung, beim Klicken und Tippen)
+    private readonly List<Action> _karrenNachziehen = new();
+
     /// <summary>Öffnet den Markt mit diesem Karren (Schlüssel „Betrieb#Nummer“) vorgewählt – für den Knopf „Handeln …“ der Karrentafel.</summary>
     public void Oeffnen(Betrieb? betrieb, string? karrenSchluessel)
     {
@@ -63,9 +66,16 @@ public partial class MarktAnzeige
         var preise = gewaehlt is null ? "" : string.Join(",", gewaehlt.Karren.Ladung.Keys.Append(_selbstKaufWare ?? "").Distinct().Where(x => w.Daten.Waren.ContainsKey(x)).Select(x => (int)Math.Round(w.Markt[x].Preis * 10)));
         var stand = $"{string.Join(";", am.Select(x => $"{x.Schluessel}:{string.Join(",", x.Karren.Ladung.OrderBy(l => l.Key, StringComparer.Ordinal).Select(l => $"{l.Key}:{l.Value}"))}"))}|{gewaehlt?.Schluessel}|{preise}|{_selbstKaufWare}|{gewaehlt?.Karren.Handelsort}|{w.Uhr.UhrzeitInMinuten / 30}|{Math.Round(_spieler.Vermoegen)}";
         if (stand == _karrenStand) return;
-        // Wer gerade in ein Zahlfeld tippt, wird nicht unterbrochen.
-        if (_karrenInhalt.GetViewport()?.GuiGetFocusOwner() is LineEdit fokus && _karrenInhalt.IsAncestorOf(fokus)) return;
+        // Wer gerade klickt oder in ein Zahlfeld tippt, wird nicht unterbrochen: Der gedrückte Knopf und die getippte Zahl bleiben stehen,
+        // Preise und Sperren werden trotzdem frisch. Der Neuaufbau folgt danach (_karrenStand bleibt alt).
+        if (_karrenInhalt.GetChildCount() > 0 && (Input.IsMouseButtonPressed(MouseButton.Left) ||
+            _karrenInhalt.GetViewport()?.GuiGetFocusOwner() is LineEdit fokus && _karrenInhalt.IsAncestorOf(fokus)))
+        {
+            KarrenNachziehen();
+            return;
+        }
         _karrenStand = stand;
+        _karrenNachziehen.Clear();
         UiHilfe.KinderEntfernen(_karrenInhalt);
 
         var waehrung = w.Daten.Allgemein.Waehrung;
@@ -86,8 +96,11 @@ public partial class MarktAnzeige
         liste.Select(am.IndexOf(gewaehlt));
         liste.ItemSelected += i => { _selbstKarren = am[(int)i].Schluessel; _karrenStand = ""; KarrenAktualisieren(w); };
         kopf.AddChild(liste);
-        FensterStil.Text(kopf, $"Ladeflächen: {Zahlenformat.Ganz(k.BelegteFlaechen)} von {Zahlenformat.Ganz(k.Daten.Sorten)} " +
-                              $"({Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück je Fläche) · Kasse: {Zahlenformat.Ganz(_spieler.Vermoegen)} {waehrung}", "TafelLeise");
+        var spieler = _spieler;
+        string KopfText() => $"Ladeflächen: {Zahlenformat.Ganz(k.BelegteFlaechen)} von {Zahlenformat.Ganz(k.Daten.Sorten)} " +
+                             $"({Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück je Fläche) · Kasse: {Zahlenformat.Ganz(spieler.Vermoegen)} {waehrung}";
+        var kopfText = FensterStil.Text(kopf, KopfText(), "TafelLeise");
+        _karrenNachziehen.Add(() => kopfText.Text = KopfText());
         if (w.Daten.Handel is { } h)
             FensterStil.Text(_karrenInhalt, $"Der Markt hat von {h.MarktVon} bis {h.MarktBis} Uhr offen. Vom Erlös geht die Marktsteuer ab ({Zahlenformat.Kommazahl(w.SteuersatzMarkt(_spieler) * 100)} %).", "TafelLeise");
 
@@ -107,15 +120,21 @@ public partial class MarktAnzeige
             {
                 raster.AddChild(WarenIcons.Bild(ware, 32));
                 FensterStil.Text(raster, ware, "TafelText");
-                FensterStil.Text(raster, Zahlenformat.Ganz(anzahl), "TafelText");
-                FensterStil.Text(raster, w.Daten.Waren.ContainsKey(ware) ? $"{Zahlenformat.Kommazahl(w.Markt[ware].Preis)} {waehrung}" : "–", "TafelText");
-                var einzeln = new Dictionary<string, int> { [ware] = Math.Min(_selbstVerkaufMenge, anzahl) };
-                var alles = new Dictionary<string, int> { [ware] = anzahl };
+                var anzahlText = FensterStil.Text(raster, Zahlenformat.Ganz(anzahl), "TafelText");
+                string PreisText() => w.Daten.Waren.ContainsKey(ware) ? $"{Zahlenformat.Kommazahl(w.Markt[ware].Preis)} {waehrung}" : "–";
+                var preisText = FensterStil.Text(raster, PreisText(), "TafelText");
+                _karrenNachziehen.Add(() => { anzahlText.Text = Zahlenformat.Ganz(k.Ladung.GetValueOrDefault(ware)); preisText.Text = PreisText(); });
+                // Menge und Ladung erst beim Nachziehen bzw. Klick lesen
+                Dictionary<string, int> Einzeln() => new() { [ware] = Math.Min(_selbstVerkaufMenge, k.Ladung.GetValueOrDefault(ware)) };
+                Dictionary<string, int> Alles() => new() { [ware] = k.Ladung.GetValueOrDefault(ware) };
                 var leer = new Dictionary<string, int>();
-                KarrenKnopf(raster, "verkaufen", $"Diese Menge zum Marktpreis verkaufen (mit Verhandeln, Steuer und Hafenaufschlag wie beim Verwalter): etwa {Zahlenformat.Ganz(w.Daten.Waren.ContainsKey(ware) ? w.KarrenErloes(k, ware, einzeln[ware]) : 0)} {waehrung} vor Steuer.",
-                    () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, new Dictionary<string, int> { [ware] = Math.Min(_selbstVerkaufMenge, anzahl) }, leer), w.KarrenHandelnVerboten(_spieler, gewaehlt.Heimat, gewaehlt.Nr, einzeln, leer));
-                KarrenKnopf(raster, "alles", "Die ganze Menge dieser Ware verkaufen.",
-                    () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, alles, leer), w.KarrenHandelnVerboten(_spieler, gewaehlt.Heimat, gewaehlt.Nr, alles, leer));
+                string? Grund(Dictionary<string, int> verkauf) => verkauf[ware] == 0 ? $"Auf dem Karren liegt keine {ware}."
+                    : w.KarrenHandelnVerboten(spieler, gewaehlt.Heimat, gewaehlt.Nr, verkauf, leer);
+                KarrenKnopf(raster, "verkaufen",
+                    () => $"Diese Menge zum Marktpreis verkaufen (mit Verhandeln, Steuer und Hafenaufschlag wie beim Verwalter): etwa {Zahlenformat.Ganz(w.Daten.Waren.ContainsKey(ware) ? w.KarrenErloes(k, ware, Einzeln()[ware]) : 0)} {waehrung} vor Steuer.",
+                    () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, Einzeln(), leer), () => _selbstVerkaufMenge == 0 ? "Gebt eine Menge ein." : Grund(Einzeln()));
+                KarrenKnopf(raster, "alles", () => "Die ganze Menge dieser Ware verkaufen.",
+                    () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, Alles(), leer), () => Grund(Alles()));
             }
         }
 
@@ -134,26 +153,42 @@ public partial class MarktAnzeige
         ZahlAnlegen(kauf, _selbstKaufMenge, v => _selbstKaufMenge = v, "So viele Stück werden gekauft (je Ladefläche eine Ware, höchstens so viele wie auf die Fläche passen).");
         if (_selbstKaufWare is { } kw)
         {
-            var kaufen = new Dictionary<string, int> { [kw] = _selbstKaufMenge };
+            Dictionary<string, int> Kaufen() => new() { [kw] = _selbstKaufMenge };
             var leer = new Dictionary<string, int>();
-            KarrenKnopf(kauf, "kaufen", $"{Zahlenformat.Ganz(_selbstKaufMenge)} {kw} in die Ladung kaufen: reiner Marktpreis ohne Händlerspanne (wie beim Verwalter), jedes Stück hebt den Preis.",
-                () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, leer, new Dictionary<string, int> { [kw] = _selbstKaufMenge }), w.KarrenHandelnVerboten(_spieler, gewaehlt.Heimat, gewaehlt.Nr, leer, kaufen));
-            FensterStil.Text(kauf, $"etwa {Zahlenformat.Ganz(w.KarrenKaufpreis(kw, _selbstKaufMenge))} {waehrung}", "TafelLeise");
+            KarrenKnopf(kauf, "kaufen",
+                () => $"{Zahlenformat.Ganz(_selbstKaufMenge)} {kw} in die Ladung kaufen: reiner Marktpreis ohne Händlerspanne (wie beim Verwalter), jedes Stück hebt den Preis.",
+                () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, leer, Kaufen()),
+                () => _selbstKaufMenge == 0 ? "Gebt eine Menge ein." : w.KarrenHandelnVerboten(spieler, gewaehlt.Heimat, gewaehlt.Nr, leer, Kaufen()));
+            string SchaetzText() => $"etwa {Zahlenformat.Ganz(w.KarrenKaufpreis(kw, _selbstKaufMenge))} {waehrung}";
+            var schaetzung = FensterStil.Text(kauf, SchaetzText(), "TafelLeise");
+            _karrenNachziehen.Add(() => schaetzung.Text = SchaetzText());
         }
     }
 
     private void ZahlAnlegen(Container eltern, int wert, Action<int> geaendert, string tipp)
     {
-        var feld = new Zahlfeld { MinValue = 1, MaxValue = 9999, Step = 1, Value = Math.Clamp(wert, 1, 9999), CustomMinimumSize = new Vector2(FensterStil.Mass("markt_zahlfeld"), 0), TooltipText = tipp };
-        feld.ValueChanged += v => { geaendert((int)v); _karrenStand = ""; }; // beim nächsten Auffrischen neu aufbauen (Knopf-Sperren und Schätzungen)
+        var feld = new Zahlfeld { Sofort = true, MinValue = 0, MaxValue = 9999, Step = 1, Value = Math.Clamp(wert, 0, 9999), CustomMinimumSize = new Vector2(FensterStil.Mass("markt_zahlfeld"), 0), TooltipText = tipp };
+        // Kein Neuaufbau: Das Feld übernimmt Getipptes beim Drücken der Maustaste (Zahlfeld.cs), der gedrückte Knopf muss bleiben
+        feld.Geaendert += v => { geaendert(v); KarrenNachziehen(); };
         eltern.AddChild(feld);
     }
 
-    private void KarrenKnopf(Container eltern, string text, string tipp, Func<Befehl> befehl, string? grund)
+    private void KarrenNachziehen()
+    {
+        foreach (var nachziehen in _karrenNachziehen) nachziehen();
+    }
+
+    private void KarrenKnopf(Container eltern, string text, Func<string> tipp, Func<Befehl> befehl, Func<string?> verboten)
     {
         var knopf = Hauptmenue.Knopf(eltern, text, () => KarrenBefehl(befehl()));
-        knopf.TooltipText = grund ?? tipp;
-        knopf.Disabled = grund is not null;
+        void Sperre()
+        {
+            var grund = verboten();
+            knopf.Disabled = grund is not null;
+            knopf.TooltipText = grund ?? tipp();
+        }
+        Sperre();
+        _karrenNachziehen.Add(Sperre);
     }
 
     private void KarrenBefehl(Befehl befehl)

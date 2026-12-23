@@ -808,6 +808,9 @@ public partial class Hauptszene : Node
         Fensterrahmen.SchliessenFallsLose(_berichtTafel, auchFeste);
         Fensterrahmen.SchliessenFallsLose(_hafenTafel, auchFeste);
         _wegTafel.Schliessen();
+        // Auch die Tafeln der Werkstatt stehen rechts: Ohne das lag etwa nach „Kredit aufnehmen“ das Wohnhaus über „Karren beladen“
+        foreach (var tafel in _innenTafeln) tafel.Hide();
+        _wohnhausBaum.Hide();
     }
 
     /// <summary>Steht rechts gerade die Bau- oder die Wegtafel? Dann wartet die Auswahl (sie bleibt gewählt und erscheint danach wieder).</summary>
@@ -1209,6 +1212,7 @@ public partial class Hauptszene : Node
 
     private void SpielmenueOeffnen()
     {
+        if (_spielmenue.Visible || _einstellungen.Tafel.Visible) return; // schon offen: sonst merkte sich ein zweiter Klick die Pause des Menüs als eigene
         _warPausiertVorMenue = _simulation.Takt.Spielerpause; // ohne Haltegründe: die gehen von selbst
         _simulation.Takt.IstPausiert = true;
         _menueListe.Visible = false;
@@ -1519,9 +1523,13 @@ public partial class Hauptszene : Node
         GetViewport().SetInputAsHandled();
     }
 
-    /// <summary>Hält ein Haltegrund die Zeit an (Ratssitzung, Jahresbericht im Einzelspiel), sind Pause und Tempo wirkungslos – auch über die Tasten.</summary>
+    /// <summary>
+    /// Hält ein Haltegrund die Zeit an (Ratssitzung, Jahresbericht im Einzelspiel), sind Pause und Tempo wirkungslos, über die Knöpfe wie über die Tasten.
+    /// Dasselbe gilt hinter Spielmenü und Einstellungen: Dort bleibt die Zeit stehen, bis das Menü zu ist (<see cref="SpielmenueSchliessen"/> stellt die Pause von vorher her).
+    /// </summary>
     private bool ZeitGesperrt()
     {
+        if (_spielmenue.Visible || _einstellungen.Tafel.Visible) return true;
         if (!_simulation.Takt.IstAngehalten) return false;
         GD.Print($"Zeit: Taste wirkungslos – Haltegründe: {string.Join(", ", _simulation.Takt.Haltegruende)}");
         return true;
