@@ -41,7 +41,7 @@ static class EimerketteTests
         if (sprungSicher) json = json.Replace("\"chanceJeStunde\": 0.15", "\"chanceJeStunde\": 1");
         var daten = Wirtschaftsdaten.AusJson(json);
         var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
-            daten, new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
+            daten, new NeuePartie(), karte: Testdaten.Partiekarte(karte));
         sim.EntwicklerErlaubt = true;
         return (sim, spieler);
     }

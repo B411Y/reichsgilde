@@ -17,7 +17,7 @@ static class StartlehrlingTests
     static (Simulation Sim, Konto Spieler) Partie(Wirtschaftsdaten daten, Schwierigkeit schwierigkeit, string beruf = "Schmied") =>
         Partieaufbau.Erstellen(
             Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = schwierigkeit },
-            daten, new NeuePartie(Beruf: beruf), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            daten, new NeuePartie(Beruf: beruf), karte: Testdaten.Partiekarte("greybox"));
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {

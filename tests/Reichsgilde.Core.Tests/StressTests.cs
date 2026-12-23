@@ -714,7 +714,7 @@ static class StressTests
         ("Stress: In einer Partie mit KI-Häusern (Greybox, 10 Jahre) bekommen Oberhäupter Stress, keiner kommt über 100", () =>
         {
             var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
-                Daten.Value, new NeuePartie(Startvermoegen: 15_000, Beruf: "Schmied"), karte: Reichsgilde.Core.Bauen.Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+                Daten.Value, new NeuePartie(Startvermoegen: 15_000, Beruf: "Schmied"), karte: Testdaten.Partiekarte("greybox"));
             var w = sim.Wirtschaft!;
             var quellen = 0;
             var hoechst = 0.0;
