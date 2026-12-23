@@ -545,7 +545,8 @@ public partial class Stadtansicht
         {
             if (!IsInstanceValid(k.Rauch)) { weg = true; continue; }
             bool soll;
-            if (_braende.ContainsKey(k.Kennung) || _braende.ContainsKey("blitz:" + k.Kennung.Replace("kulisse:", ""))) soll = false;
+            // die Texte nur bauen, solange es irgendwo brennt (sonst je Bild und Schornstein ein neuer Text)
+            if (_braende.Count > 0 && (_braende.ContainsKey(k.Kennung) || _braende.ContainsKey("blitz:" + k.Kennung.Replace("kulisse:", "")))) soll = false;
             else if (_betriebNachName.TryGetValue(k.Kennung, out var b))
             {
                 soll = w.IstArbeitszeit(b, zeit) && b.Belegt > 0 && b.Stillstand is null && b.SabotageMinuten == 0;
