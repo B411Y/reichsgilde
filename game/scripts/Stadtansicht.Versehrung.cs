@@ -28,18 +28,22 @@ public partial class Stadtansicht
     private static readonly Dictionary<(ulong Netz, string Teil), Mesh> _wadenNetze = new(), _bahnNetze = new();
 
     /// <summary>
-    /// Der Versehrungsstand der Figuren eines Raums als Text, nur einmal je Spielminute neu gelesen (Heilung des Bruchs, neue Versehrung): ändert er sich,
+    /// Der Versehrungsstand der Figuren eines Raums als Text, neu gelesen je Spielminute und sonst viermal je Sekunde (in der Pause steht die Zeit, der
+    /// Medicus heilt dort trotzdem sofort), nicht in jedem Bild (Heilung des Bruchs, neue Versehrung): ändert er sich,
     /// baut der Raum seine Figuren neu (Stand-Vergleich in Raeume.cs und Neubau.cs), sonst bliebe der Verband bis zum nächsten Öffnen.
     /// </summary>
     private sealed class VersehrungsMerker
     {
         private long _minute = -1;
+        private ulong _gelesen; // Echtzeit in ms des letzten Lesens (nur Darstellung)
         private string _stand = "";
         private static long? _probeBeginn;
 
         public string Stand(Familienbuch buch, IEnumerable<Person> leute, Spielzeit zeit)
         {
-            if (zeit.VergangeneMinuten == _minute) return _stand;
+            var jetzt = Time.GetTicksMsec();
+            if (zeit.VergangeneMinuten == _minute && jetzt - _gelesen < 250) return _stand;
+            _gelesen = jetzt;
             _minute = zeit.VergangeneMinuten;
             // Bildprobe --versehrungsbild=heilung: der Bruch ist zehn Spielminuten nach dem ersten Blick in den Raum geheilt
             if (VersehrungsProbe?.Bruch is not null && Wasserarten.Startoption("versehrungsbild") == "heilung" && _minute - (_probeBeginn ??= _minute) >= 10)

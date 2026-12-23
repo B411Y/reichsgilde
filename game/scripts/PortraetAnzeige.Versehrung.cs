@@ -108,15 +108,10 @@ public partial class PortraetAnzeige
             if (_an.Verband is { } bein) VerbundenesBein(g, Mathf.Max(1f, g.X / 110f), bein);
         }
 
-        /// <summary>Riemenlinie vom Auge aus (wie portraet_anker.py): <paramref name="d"/> Augenabstand, <paramref name="aussen"/> Schläfenseite im Bild.</summary>
-        private static Vector2 Kurve(int aussen, float d, bool stirn, float t) => stirn
-            ? new Vector2(-aussen * d * (0.28f + 1.55f * t), -d * (0.10f + 1.02f * t - 0.10f * t * t))
-            : new Vector2(aussen * d * (0.30f + 0.95f * t), -d * (0.06f + 0.20f * t + 0.12f * t * t));
-
         /// <summary>Ovale Lederklappe auf dem Auge mit Naht und Schraffur, dazu der Riemen zur Schläfe und schräg über die Stirn.</summary>
         private void Klappe(Vector2 g, Vector2 mitte, float d, int aussen, float schlaefe, float stirn)
         {
-            var strich = Mathf.Max(Mathf.Max(1f, g.X / 110f), d / 26f);
+            var strich = PortraetRiemen.Strich(g.X, d);
             Riemen(mitte, aussen, d, false, schlaefe, strich);
             Riemen(mitte, aussen, d, true, stirn, strich);
             var (rx, ry) = (0.37f * d, 0.30f * d);
@@ -145,26 +140,14 @@ public partial class PortraetAnzeige
             }
         }
 
+        /// <summary>Ein Riemen nach <see cref="PortraetRiemen.Rechnen"/>: Lederfüllung (nie überschnitten) und zwei Umrisslinien.</summary>
         private void Riemen(Vector2 mitte, int aussen, float d, bool stirn, float ende, float strich)
         {
-            const int n = 9;
-            var oben = new Vector2[n];
-            var unten = new Vector2[n];
-            for (var i = 0; i < n; i++)
-            {
-                var t = Mathf.Max(ende, 0.05f) * i / (n - 1);
-                var quer = (Kurve(aussen, d, stirn, t + 0.01f) - Kurve(aussen, d, stirn, t - 0.01f)).Orthogonal().Normalized() * strich * 1.6f;
-                oben[i] = mitte + Kurve(aussen, d, stirn, t) + quer;
-                unten[i] = mitte + Kurve(aussen, d, stirn, t) - quer;
-            }
-            var versatz = new Vector2(strich * 0.7f, strich * 0.5f);
-            // Das Ende verschwindet unter Haar bzw. Hut: ausgefranst wie von Strähnen überdeckt, nicht gerade abgeschnitten
-            var quer1 = (oben[^1] - unten[^1]) / 2;
-            var laengs = (oben[^1] + unten[^1] - oben[^2] - unten[^2]).Normalized() * strich * 1.6f;
-            var enden = new[] { (oben[^1] + unten[^1]) / 2 + quer1 * 0.35f - laengs * 1.1f, (oben[^1] + unten[^1]) / 2 - quer1 * 0.3f + laengs * 0.5f };
-            DrawColoredPolygon(oben.Concat(enden).Concat(unten.Reverse()).Select(p => p + versatz).ToArray(), Leder.Darkened(0.2f));
-            DrawPolyline(oben, Schwarz, strich * 0.9f, true);
-            DrawPolyline(unten, Schwarz, strich * 0.9f, true);
+            var r = PortraetRiemen.Rechnen(new System.Numerics.Vector2(mitte.X, mitte.Y), aussen, d, stirn, ende, strich);
+            static Vector2[] Punkte(System.Numerics.Vector2[] p) => p.Select(q => new Vector2(q.X, q.Y)).ToArray();
+            if (r.Fuellung.Length > 0) DrawColoredPolygon(Punkte(r.Fuellung), Leder.Darkened(0.2f));
+            DrawPolyline(Punkte(r.Oben), Schwarz, strich * 0.9f, true);
+            DrawPolyline(Punkte(r.Unten), Schwarz, strich * 0.9f, true);
         }
 
         /// <summary>Zeichen für den Beinverband: kleines verbundenes Bein, Fuß zur Bildmitte, unten auf der Bildseite des Beins.</summary>
