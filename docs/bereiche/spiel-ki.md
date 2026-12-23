@@ -21,7 +21,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Aufschlag am Hafen „spürbar“ (Ziel des Nutzers, Hafen v2): Mit 3–5 % ändert sich in Köln weder die Wahl der Bauorte noch das Vermögen messbar (Messung „Aufschlag am Hafen“). Der Engpass ist die Lage: Der beste Werkstatt-Bauort am Rheinhafen fährt 130 Minuten hin und zurück, die am Markt 20–120. Empfehlung an den Teamleiter: einige Werkstatt-Bauplätze direkt am Hafen (Leveldesign, Köln am Rheinhafen bzw. Stapelhaus) – dort lohnt der Aufschlag, ohne dass alle hinziehen (wenige Plätze). Weitere Hebel: mehr als 5 % (über der Grenze des Nutzers) oder Karren mit Ausfuhrware fahren auch bei etwas längerer Fahrt zum Hafen (Kern-Regel).
 - (von kern) `KiRivale.Schaenke.cs:37` (`ProduktWert`) und `KiRivale.cs:310-311` (`FoerderungAufteilen`) rufen `GewinnJeArbeitsminute(ware)` ohne Betrieb auf: Die KI wählt die Ware einer Hafen-Werkstatt ohne Aufschlag (4,5–6,4 % je Minute bei Ausfuhrware), bewertet Ausbau bzw. Karren aber mit Aufschlag.
 - (von Kern) KI-Stärke (KI ÷ Bezug) 0,95 → 0,85 durch die Bremse für KI-Diebe und -Geldleiher (Datenversion 101) – ansehen, ob die KI-Geldleiher ihre Kasse jetzt anders füllen sollten (Ausfall 6 % der Kasse im Jahr).
-- Häuserzeilen PR 3: Die Gewinnrechnung (`Expansionskandidaten`) kennt das Abriss-Geld nicht.
+- Häuserzeilen PR 3: Die Gewinnrechnung (`Expansionskandidaten`) kennt das Abriss-Geld nicht; wie oft die KI überbaut, misst PR 7.
 
 ## Entscheidungen
 
