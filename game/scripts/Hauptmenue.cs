@@ -245,7 +245,7 @@ public partial class Hauptmenue : Node
         Knopf(spalte, "Kartenwerkstatt", WerkstattOeffnen).TooltipText =
             "Karten bauen und prüfen: Gebäude setzen, verschieben, drehen – Greybox und Köln öffnen (nur lesen), eigene Karten speichern";
         Knopf(spalte, "Danksagung", DanksagungZeigen).TooltipText = "Wer am Spiel mitgewirkt hat und welches fremde Material in ihm steckt, mit Lizenzen";
-        Knopf(spalte, "Beenden", () => GetTree().Quit());
+        Knopf(spalte, "Beenden", () => Fenster.Beenden());
 
         Text(spalte, "Hobby- und Lernprojekt · Open Source (MIT) · Greybox-Grafik", 11, new Color(0.6f, 0.6f, 0.6f), zentriert: true);
         return tafel;

@@ -51,8 +51,10 @@ public partial class Hauptszene
     {
         if (_einzugLaeuft || !EinzugOffen) return;
         _einzugLaeuft = true;
+        _aufbauten++;
         try { await EinzugMitLadebild(); }
         catch (Exception fehler) { await LadenGescheitert(fehler); }
+        finally { _aufbauten--; }
     }
 
     private async Task EinzugMitLadebild()
@@ -62,10 +64,16 @@ public partial class Hauptszene
         lade.Fortschritt(0.05f, "Die Bürger ziehen ein …");
         _stadt.Welt3DSperren(true);
         await Ladebildschirm.Bild(GetTree());
+        if (Verlassen) return;
         await EinzugAbwarten(lade, 0.05f);
+        if (Verlassen) return;
         Ladezeit.Marke("Einzug nach der Platzwahl");
         _stadt.Welt3DSperren(false);
-        for (var i = 0; i < 2; i++) await Ladebildschirm.Bild(GetTree()); // die neuen Häuser einmal zeichnen, ehe der Schirm geht (Shader)
+        for (var i = 0; i < 2; i++) // die neuen Häuser einmal zeichnen, ehe der Schirm geht (Shader)
+        {
+            await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
+        }
         _einzugHaelt = false;
         SetProcessUnhandledInput(true);
         lade.Schliessen();
@@ -80,15 +88,23 @@ public partial class Hauptszene
     {
         var anfang = Time.GetTicksMsec();
         bool Zeit() => (Time.GetTicksMsec() - anfang) / 1000.0 < EinzugHoechstSekunden;
-        while (!EinwohnerHaeuserVergeben && Zeit()) await Ladebildschirm.Bild(GetTree());
+        while (!EinwohnerHaeuserVergeben && Zeit())
+        {
+            await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
+        }
         _einzugHaelt = true; // ab jetzt steht die Zeit (ZeitHalteAbgleichen hält den Grund)
         if (DarfAnhalten) _simulation.Takt.Anhalten(HaltegrundEinzug);
         _stadt.WohnhaeuserSperre = false;
         lade.Fortschritt(von + (1f - von) * 0.5f, "Die Bürger ziehen ein …"); // der Balken geht nie zurück
         var bild = 0;
-        while (!_stadt.WohnhaeuserStehen && Zeit()) { await Ladebildschirm.Bild(GetTree()); bild++; }
+        while (!_stadt.WohnhaeuserStehen && Zeit()) { await Ladebildschirm.Bild(GetTree()); if (Verlassen) return; bild++; }
         // Dazu im selben Bild gebaute Grundstücke und die ersten Passanten brauchen noch ein paar Bilder
-        for (var i = 0; i < 3; i++) await Ladebildschirm.Bild(GetTree());
+        for (var i = 0; i < 3; i++)
+        {
+            await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
+        }
         lade.Fortschritt(1f, "Die Bürger ziehen ein …");
         if (Ladezeit.An) GD.Print($"Ladezeit: Einzug der Bürger: {Time.GetTicksMsec() - anfang} ms, {bild} Bilder bis zum Bau");
     }

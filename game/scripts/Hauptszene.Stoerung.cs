@@ -41,7 +41,7 @@ public partial class Hauptszene
         var baum = (SceneTree)Engine.GetMainLoop();
         await Ladebildschirm.Bild(baum); // ein eben erst geöffneter Ladebildschirm hängt dann im Baum und lässt sich schließen
         Ladebildschirm.Aktuell?.Schliessen();
-        if (!IsInstanceValid(this)) return;
+        if (Verlassen) return;
         SetProcess(false);
         SetProcessUnhandledInput(false);
         if (IsInstanceValid(_stadt)) _stadt.Ruhen(true);

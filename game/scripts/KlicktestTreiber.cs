@@ -68,7 +68,7 @@ public partial class KlicktestTreiber : Node
             }
         }
         Melden("fertig, beende das Spiel");
-        GetTree().Quit();
+        Fenster.Beenden();
     }
 
     private static float Zahl(string text) =>

@@ -497,6 +497,11 @@ public partial class Stadtansicht : Node3D
 
     public override void _ExitTree()
     {
+        FelderAufgeben(); // zuerst: die Hintergrundrechnung der Äcker, falls beim Laden beendet wird (Stadtansicht.Rand.cs)
+        _probeArtLauf?.Dispose(); // ein angefangenes Nachbacken gibt sein Modell frei (Stadtansicht.Passantenprobe.cs)
+        _probeArtLauf = null;
+        Nachbackt = Vorwaermt = false;
+        FuellVorgeladenAbholen(); // angeforderte Baukästen, falls der Aufbau nicht bis dahin kam (Stadtansicht.Restflaechen.cs)
         Fenster.BloomGeaendert -= BloomNachfuehren;
         Fenster.VerdeckungGeaendert -= VerdeckungNachfuehren;
         GrafikAufgeben();
@@ -505,7 +510,6 @@ public partial class Stadtansicht : Node3D
         _karrenKlang?.Beenden(); // Hufe der Pferdekarren (Stadtansicht.KarrenKlang.cs)
         GlobaleBeleuchtungAufgeben();
         FelsGelaendeAufgeben(); // das Höhenbild der Felsen (Stadtansicht.Felsgelaende.cs)
-        FelderAufgeben(); // die Hintergrundrechnung der Äcker, falls beim Laden beendet wird (Stadtansicht.Rand.cs)
         if (_diebBuch is not null) _diebBuch.Neu -= DiebVorfallNeu; // Taschendiebe (Stadtansicht.Taschendiebe.cs)
         if (_wirtschaft is not null)
         {

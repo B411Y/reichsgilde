@@ -163,7 +163,7 @@ public partial class Kartenwerkstatt : Node
             if (genommen && _stadt.Kartenwerkzeug == Werkstattwerkzeug.Boden && _katalogKnoepfe.ContainsKey(textur)) KatalogWaehlen(textur);
             else EigenschaftenZeigen(neu: true);
         };
-        GetTree().AutoAcceptQuit = false; // das Schließen des Fensters fragt nach ungespeicherten Änderungen (_Notification)
+        Fenster.BeimSchliessen = SchliessenFragen; // das Schließen des Fensters fragt nach ungespeicherten Änderungen
         if (zurueck is { } wieder)
         {
             _stadt.WerkstattKamera = wieder.Kamera;
@@ -248,7 +248,7 @@ public partial class Kartenwerkstatt : Node
     /// <summary>Die Szene geht (Hauptmenü, Öffnen, Ausprobieren): Der Entwurf kann sie überleben – also alle Ereignisse an ihn lösen.</summary>
     public override void _ExitTree()
     {
-        GetTree().AutoAcceptQuit = true;
+        Fenster.BeimSchliessen = null;
         if (_entwurf is null) return; // im ersten Bild des Ladens beendet: Es gibt noch nichts abzumelden
         _entwurf.Geaendert -= EntwurfGeaendert;
         _stadt.FelsGizmoGeaendert -= FelsGizmoGeaendert;
@@ -278,10 +278,7 @@ public partial class Kartenwerkstatt : Node
     }
 
     /// <summary>Das Fenster soll schließen (X): bei ungespeicherten Änderungen erst fragen.</summary>
-    public override void _Notification(int was)
-    {
-        if (was == NotificationWMCloseRequest) MitRueckfrage(() => GetTree().Quit());
-    }
+    private void SchliessenFragen() => MitRueckfrage(() => Fenster.Beenden());
 
     private bool _auffrischenVorgemerkt;
 
@@ -918,7 +915,7 @@ public partial class Kartenwerkstatt : Node
             else if (dialog == "oeffnen") OeffnenZeigen();
             else if (dialog == "speichern") SpeichernUnterZeigen();
             else if (dialog == "zurueck") ZurueckZumMenue();
-            else if (dialog == "schliessen") _Notification((int)NotificationWMCloseRequest);
+            else if (dialog == "schliessen") SchliessenFragen();
         }
         if (o.GetValueOrDefault("ui") == "0") _oberflaeche.Visible = false;
         // --werkstatt-ausprobieren=<Beruf>: gleich eine Probepartie starten (nach allen anderen Schritten)

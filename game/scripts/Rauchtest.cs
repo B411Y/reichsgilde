@@ -251,7 +251,7 @@ public partial class Rauchtest : Node
             case Key.F: _winter = _winter > 0f ? 0f : 1f; break;
             case Key.B: Kaminrauch.StufeFest = (Math.Max(Kaminrauch.StufeFest, -1) + 1) % 3; break;
             case Key.V: _sicht = (_sicht + 1) % Sichten.Length; SichtSetzen(); break;
-            case Key.Escape: GetTree().Quit(); return;
+            case Key.Escape: Fenster.Beenden(); return;
             default: return;
         }
         WetterSetzen();
@@ -263,7 +263,7 @@ public partial class Rauchtest : Node
         Feuer.UhrStellen(delta);
         _mess += delta;
         _bilder++;
-        if (_ende > 0 && Time.GetTicksMsec() / 1000.0 > _ende) { GetTree().Quit(); return; }
+        if (_ende > 0 && Time.GetTicksMsec() / 1000.0 > _ende) { Fenster.Beenden(); return; }
         if (_mess < 1.0) return;
         var r = RenderingServer.GetRenderingInfo;
         GD.Print($"[rauch] {Kaminrauch.Aktuell?.Zustand()} fps={_bilder / _mess:F1} aufrufe={r(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} objekte={r(RenderingServer.RenderingInfo.TotalObjectsInFrame)} dreiecke={r(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}");

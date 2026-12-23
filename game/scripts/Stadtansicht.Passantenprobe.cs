@@ -808,6 +808,8 @@ public partial class Stadtansicht
     private bool[] _probeArtFertig => _probeArtFertigStatisch;
     private readonly Queue<int> _probeArtWarteschlange = new();
     private IEnumerator<float>? _probeArtLauf;
+    /// <summary>Läuft gerade ein Nachbacken? (Fenster.Beenden wartet kurz darauf.)</summary>
+    internal static bool Nachbackt { get; private set; }
     private int _probeArtLaeuft = -1;
     private Stopwatch? _probeArtUhr;
     /// <summary>Wie viele Millisekunden je Bild höchstens ins Nachbacken einer Art gehen (ein Netz je Schritt, beim Zwischenspeicher fast nichts).</summary>
@@ -832,7 +834,8 @@ public partial class Stadtansicht
         {
             if (_probeArtLauf is null)
             {
-                if (!_probeArtWarteschlange.TryDequeue(out var art)) return;
+                if (Fenster.WirdBeendet || !_probeArtWarteschlange.TryDequeue(out var art)) return;
+                Nachbackt = true;
                 _probeArtLaeuft = art;
                 _probeArtLauf = ProbeVatBackenArt(art).GetEnumerator();
                 _probeArtUhr = Stopwatch.StartNew();
@@ -842,6 +845,7 @@ public partial class Stadtansicht
             var fertig = _probeArtLaeuft;
             _probeArtLauf.Dispose();
             _probeArtLauf = null;
+            Nachbackt = false;
             _probeArtLaeuft = -1;
             _probeArtFertig[fertig] = true;
             _probePaletteNeu = true;
