@@ -169,6 +169,6 @@ public sealed partial class WuerfelTisch : Control
         if (_handFrei) return;
         var haelt = _halter != Halter.Niemand || !Buehne.BecherSteht;
         _handFrei = !haelt && (Buehne.Lage == Buehnenlage.Ruht || GetLocalMousePosition().DistanceTo(_mausBeimWurf) > 12);
-        HandschuhZeiger.Fuehrung = _handFrei ? null : (GetGlobalTransformWithCanvas() * (Buehne.Griff * Size), Size.Y * GetWindow().GetFinalTransform().Scale.Y * 0.145);
+        HandschuhZeiger.Fuehrung = _handFrei ? null : (GetGlobalTransformWithCanvas() * (Buehne.Griff * Size), Size.Y * GetWindow().GetFinalTransform().Scale.Y * 0.2);
     }
 }
