@@ -26,16 +26,33 @@ public partial class Stadtansicht
         public required double Dauer { get; init; }
         public required Transform3D[] Stand { get; init; }
         public required int Brust { get; init; }
-        public double Phase { get; set; }
+        /// <summary>Uhr und Ganganteil liegen beim Fernkörper, damit der Wechsel nah ↔ fern keinen Schritt überspringt.</summary>
+        public Fernkoerper? Leib { get; init; }
+        private double _phase;
+        private float _ganganteil = -1;
+        public double Phase { get => Leib?.Phase ?? _phase; set { if (Leib != null) Leib.Phase = value; else _phase = value; } }
+        public float Ganganteil { get => Leib?.Ganganteil ?? _ganganteil; set { if (Leib != null) Leib.Ganganteil = value; else _ganganteil = value; } }
         public bool Steht { get; set; }
         public KleiderTraeger? Kleid { get; init; }
-        public MeshInstance3D? Fern { get; init; }
+    }
+
+    /// <summary>
+    /// Was eine ferne Figur braucht: eine Instanz der gebackenen Fassung und ihre Uhr. Kein Skelett, keine eigenen Kleider. Der
+    /// <see cref="Nahkoerper"/> entsteht erst, wenn die Kamera nah genug ist (Stadtansicht.Einkleiden.cs).
+    /// </summary>
+    private sealed class Fernkoerper
+    {
+        public required KleiderVat Vat { get; init; }
+        public required MeshInstance3D Fern { get; init; }
+        /// <summary>Skelett des Arbeitsmodells, verborgen, solange die gebackene Fassung zu sehen ist.</summary>
+        public required Skeleton3D Arbeit { get; init; }
+        public required double Dauer { get; init; }
+        public double Phase { get; set; }
         public float Ganganteil { get; set; } = -1;
     }
 
     private readonly Dictionary<string, Transform3D[]> _standposen = new();
     private readonly PassantenGangBau _gangbau = new();
-    private readonly Dictionary<(string Datei, int Gang, bool Barett), KleiderVat> _kleiderVat = new();
 
     // Stadtspiel und Messfiguren nutzen denselben Schnitt und dieselben Farbplätze.
     private static bool Stadtgewand(Figur f) => f.KoerperBauen != null && f.Finger?.AnKette != true
@@ -85,35 +102,16 @@ public partial class Stadtansicht
         FrisurAnlegen(f, skelett, frisur, haar, innen: false, nah: true, schnitt);
         if (FigurenBaukasten.Nahbart(f.ProbeArt, bartnetz) is { } bart)
             NahbartAnlegen(f, skelett, bart, bartton);
-        spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
-        var gang = spieler.GetAnimation(art.Gang);
-        gang.LoopMode = Animation.LoopModeEnum.Linear;
-        spieler.Play(art.Gang);
-        var dauer = gang.Length;
-        if (!_standposen.TryGetValue(art.Datei, out var stand))
-            _standposen[art.Datei] = stand = Standpose(skelett, spieler, dauer);
-        var variante = f.Gang;
-        var nameGang = f.Hinkt is { } bein
-            ? _gangbau.HinkenEinrichten(skelett, spieler, f.ProbeArt, variante, bein == Reichsgilde.Core.Dynastie.Koerperseite.Links)
-            : _gangbau.Einrichten(skelett, spieler, f.ProbeArt, variante);
-        if (f.Hinkt is { } lahm) // eigene gebackene Kleiderbahn je Hinkseite (3–5 links, 6–8 rechts)
-        {
-            if (VersehrungsProbe is not null) GD.Print($"[hinkgang] Stadtkörper {art.Datei}: " + PassantenGangBau.HinkenMessen(skelett, spieler.GetAnimation(nameGang), f.ProbeArt, variante, lahm == Reichsgilde.Core.Dynastie.Koerperseite.Links, 1));
-            variante += lahm == Reichsgilde.Core.Dynastie.Koerperseite.Links ? 3 : 6;
-        }
-        spieler.Play(nameGang);
-        dauer = spieler.GetAnimation(nameGang).Length;
-        // Das Barett hat eine eigene Topologie und deshalb eine eigene VAT.
-        bool barett = _probeTrachten.TryGetValue(f, out var tracht) && tracht.Stadtbarett;
-        var schluessel = (art.Datei, variante, barett);
+        var (dauer, stand) = GangEinrichten(skelett, spieler, art, f.ProbeArt, f.Gang, f.Hinkt);
         KleiderTraeger? kleid = null;
-        MeshInstance3D? fern = null;
-        if (Stadtgewand(f))
+        var leib = Stadtgewand(f) ? f.Fernleib ??= f.FernBauen!(false) : null;
+        if (leib != null)
         {
+            bool barett = _probeTrachten.TryGetValue(f, out var tracht) && tracht.Stadtbarett;
             kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, dauer, stand,
-                FigurenLod.Gewand(f.ProbeArt)!, _kleiderVat.GetValueOrDefault(schluessel),KleidmassFuer(art.Datei), KleiderKatalog.Wahl(f.Nummer,Streuung), barett);
-            _kleiderVat[schluessel] = kleid.Vat;
-            var kopfFrei = schnitt == HaarRuhe.Schnitt.Frei && frisur.Length > 0;
+                FigurenLod.Gewand(f.ProbeArt)!, KleidungPruefen(leib.Vat) ? null : leib.Vat, KleidmassFuer(art.Datei), KleiderKatalog.Wahl(f.Nummer,Streuung), barett);
+            KleidungVergleichen(leib.Vat, kleid.Vat, $"{art.Datei} Gang {f.Gang} {f.Hinkt}");
+            var kopfFrei = KopfFrei(frisur, schnitt);
             foreach (var teil in kleid.Teile)
             {
                 if (kopfFrei && teil.Name == KleiderKatalog.Name(FigurenLod.Gewand(f.ProbeArt)!, 4))
@@ -122,11 +120,6 @@ public partial class Stadtansicht
                 teil.MaterialOverlay = f.Teile[0].MaterialOverlay;
                 f.Teile.Add(teil);
             }
-            fern = kleid.Vat.Instanz(f.Modell.GetParent<Node3D>(),kleid.Auswahl);
-            fern.CastShadow = f.Teile[0].CastShadow;
-            fern.MaterialOverlay = f.Teile[0].MaterialOverlay;
-            fern.SetInstanceShaderParameter("kopf_frei", kopfFrei);
-            f.Teile.Add(fern);
             if (f.Stoff == null)
             {
                 f.Stoff = new StoffFederung { Skelett = skelett, NurKleid = true };
@@ -136,9 +129,9 @@ public partial class Stadtansicht
         VersehrungAnSkelett(f, skelett, rumpf);
         return new Nahkoerper
         {
-            Kleid = kleid, Fern = fern,
+            Kleid = kleid, Leib = leib,
             Modell = modell, Arbeit = arbeit, Skelett = skelett, Spieler = spieler, Dauer = dauer,
-            Phase = f.Phase / f.Dauer * dauer,
+            Phase = leib?.Phase ?? f.Phase / f.Dauer * dauer,
             Stand = stand, Brust = skelett.FindBone("spine_03"),
         };
     }
@@ -352,6 +345,13 @@ public partial class Stadtansicht
         return pose;
     }
 
+    // Stand und Gang gehen in 0,23 s ineinander über, nach dem Arbeitsmodell sofort.
+    private static float GangMischen(Figur f, float bisher, double sekunden)
+    {
+        float ziel = f.KiKlip == "Gehen" ? 1 : 0;
+        return bisher < 0 ? ziel : Mathf.MoveToward(bisher, ziel, (float)sekunden / .23f);
+    }
+
     private static bool KoerperStellen(Figur f, double sekunden, bool gebacken)
     {
         if (f.KoerperBauen is null) return false;
@@ -359,24 +359,32 @@ public partial class Stadtansicht
         // Auch beim Warten benutzt die Kette das Arbeitsrig für Hände, Schritte
         // und Gesten. Sonst bleibt dessen letzte Pose unter dem Nahkörper stehen.
         var frei = FigurenLod.FreiePose(f.KiKlip, f.ProbeRuecklast) && f.Finger?.AnKette != true;
-        if (!frei && f.Koerper is null) return false;
-        var k = f.Koerper ??= f.KoerperBauen();
+        if (!frei && f.Koerper is null)
+        {
+            if (f.Fernleib is { } ruht) { ruht.Ganganteil = -1; ruht.Arbeit.Visible = true; }
+            return false;
+        }
+        bool gewand = Stadtgewand(f), fern = gewand && (gebacken || f.GewandFern);
+        if (f.Koerper is null && !(fern && EinkleidenFern)) NahkoerperBauen(f);
+        if (fern)
+        {
+            if ((f.Fernleib ??= f.FernBauen!(true)) is not { } leib) return true; // seine Kleidung ist im nächsten Bild gebacken
+            if (f.GehtFrei) leib.Phase = f.Phase / f.Dauer * leib.Dauer;
+            leib.Ganganteil = GangMischen(f, leib.Ganganteil, sekunden);
+            if (f.Koerper is { } nah)
+            {
+                if (nah.Modell.Visible) { nah.Kleid?.Feder.Reset(); nah.Kleid?.ZipfelStart(); f.Zipfel?.Reset(); }
+                nah.Modell.Visible = false;
+            }
+            leib.Arbeit.Visible = false;
+            return true;
+        }
+        var k = f.Koerper!;
         if (f.GehtFrei) k.Phase = f.Phase / f.Dauer * k.Dauer;
-        var fassung = FigurenLod.Stadtfassung(frei, k.Kleid != null, gebacken || f.GewandFern);
         if (k.Kleid != null)
         {
             // Stand und Gang teilen sich die Uhr über beide Stufen hinweg (Phase aus dem Weg, Gangarten).
-            if (frei)
-            {
-                float ziel = f.KiKlip == "Gehen" ? 1 : 0;
-                k.Ganganteil = k.Ganganteil < 0 ? ziel : Mathf.MoveToward(k.Ganganteil, ziel, (float)sekunden / .23f);
-                if (fassung == FigurenLod.Fassung.Fernfassung)
-                {
-                    if (k.Modell.Visible) { k.Kleid.Feder.Reset(); k.Kleid.ZipfelStart(); f.Zipfel?.Reset(); }
-                    k.Modell.Visible = k.Arbeit.Visible = false;
-                    return true;
-                }
-            }
+            if (frei) k.Ganganteil = GangMischen(f, k.Ganganteil, sekunden);
             if (k.Modell.Visible != frei) { k.Kleid.Feder.Reset(); k.Kleid.ZipfelStart(); f.Zipfel?.Reset(); } // Gugelzipfel (Federkette) mit der Kleiderfeder neu
         }
         // Bei erster Anlage in der VAT können beide Kinder des verborgenen

@@ -425,7 +425,11 @@ public partial class Stadtansicht
             bool stadtbarett = FigurenBaukasten.TraegtBarett(art, aussehen.Kopf, daten.Varianten[variante]);
             if (FigurenBaukasten.StadtkoerperErlaubt(art, rolle, aussehen.Kopf, daten.Varianten[variante], frisur, aussehen.Schuerze, aussehen.Last)
                 && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
-                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, stadtbarett ? HaarRuhe.Schnitt.Barett : schnitt);
+            {
+                var kopfschnitt = stadtbarett ? HaarRuhe.Schnitt.Barett : schnitt;
+                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, kopfschnitt);
+                figur.FernBauen = einerJeBild => FernkoerperAnlegen(figur, koerper, frisur, kopfschnitt, einerJeBild);
+            }
             if (art is 2 or 3 && !figur.ProbeRuecklast)
             {
                 figur.Gehclip = _gangbau.Einrichten(sk, spieler, art, figur.Gang); // dasselbe Skelett wie oben
@@ -1379,10 +1383,11 @@ public partial class Stadtansicht
         if (!_probeTrachten.TryGetValue(f, out var tracht) || !ImBild(lage, 2f)) return;
         if (Stadtgewand(f) && ProbeArtGebacken(f.ProbeArt))
         {
-            var k = f.Koerper ??= f.KoerperBauen!();
-            var fern = k.Fern!;
-            fern.GlobalTransform = k.Modell.GlobalTransform;
-            var kopf = k.Kleid!.Vat.Zeigen(fern, k.Phase / k.Dauer, k.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : k.Ganganteil);
+            if (!EinkleidenFern && f.Koerper is null) NahkoerperBauen(f);
+            if ((f.Fernleib ??= f.FernBauen!(true)) is not { } leib) return; // backt im nächsten Bild
+            var fern = leib.Fern;
+            fern.GlobalTransform = f.Modell.GlobalTransform * new Transform3D(Basis.FromScale(Vector3.One * Koerperfaktor(f.ProbeArt)), Vector3.Zero);
+            var kopf = leib.Vat.Zeigen(fern, leib.Phase / leib.Dauer, leib.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : leib.Ganganteil);
             if (tracht.Frisur.Length > 0)
             {
                 var ton = tracht.HaarTon.SrgbToLinear();

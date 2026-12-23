@@ -74,6 +74,9 @@ public partial class Stadtansicht
         /// für ihre Art läuft (sonst stand sie in der Ruhelage der Datei mit 42° abgespreizten Armen, NAS-Klicktest 2).</summary>
         public bool ProbeInnen { get; init; }
         public Func<Nahkoerper>? KoerperBauen { get; set; }
+        /// <summary>Legt den Fernkörper an. Der Wert sagt, ob höchstens ein Kleidersatz je Bild backen darf (dann kann null herauskommen).</summary>
+        public Func<bool, Fernkoerper?>? FernBauen { get; set; }
+        public Fernkoerper? Fernleib { get; set; }
         public Nahkoerper? Koerper { get; set; }
         /// <summary>Fingerknochen und ihre Stufe (Stadtansicht.FigurenLod.cs); null bei Figuren ohne Finger.</summary>
         public FingerStufe? Finger { get; set; }
@@ -323,6 +326,7 @@ public partial class Stadtansicht
         _stadtLage = GlobalTransform;
         _stadtVerdeckt = _raum is not null && !NeubauInnenAktiv; // in der Raumansicht sieht man die Stadt nicht
         _figurenBild++;
+        NahkoerperZaehlen(); // Stadtansicht.Einkleiden.cs
     }
 
     /// <summary>Schaltet den Schattenwurf aller Teile einer Figur (nur Passanten, je nach Zoomstufe, <see cref="PassantenSchattenBisZoom"/>).</summary>

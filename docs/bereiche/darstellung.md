@@ -678,3 +678,10 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Beenden beim Laden | Der Wunsch wird vorgemerkt („Wird beendet …“) und hinter dem Aufbau ausgeführt, höchstens nach 15 s. Ob das den Absturz unter Windows behebt, ist offen (Messung am PC). | 23.12.2026 |
+
+### Neue Passanten einkleiden ohne Hänger (23.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Fern | Ferne Figuren sind eine Instanz der gebackenen Fassung mit eigener Uhr (`Fernkoerper`). Skelett und Kleider entstehen erst für die nahe Ansicht. |
+| Offen | Kleiderteile je Körper teilen und Hinkende in Scheiben backen, wenn die fertigen Kleiderdateien vom PC da sind. |
