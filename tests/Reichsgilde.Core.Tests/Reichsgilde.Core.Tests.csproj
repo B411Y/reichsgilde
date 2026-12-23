@@ -96,6 +96,10 @@
     <Compile Include="..\..\game\scripts\Fehlergruppen.cs" Link="Darstellung\Fehlergruppen.cs" />
     <!-- Raster der Dachsuche der Vögel – SuchrasterTests.cs -->
     <Compile Include="..\..\game\scripts\Suchraster.cs" Link="Gehtempo\Suchraster.cs" />
+    <Compile Include="..\..\game\scripts\Baumgang.cs" Link="Gehtempo\Baumgang.cs" />
+    <Compile Include="..\..\game\scripts\Hausbelegung.cs" Link="Gehtempo\Hausbelegung.cs" />
+    <Compile Include="..\..\game\scripts\Baulandbelegung.cs" Link="Gehtempo\Baulandbelegung.cs" />
+    <Compile Include="..\..\game\scripts\Stroemungsfeld.cs" Link="Gehtempo\Stroemungsfeld.cs" />
     <!-- Markt v3 der Passanten: freie Fläche des Platzes und Bummeln von Ziel zu Ziel – MarktflaecheTests.cs, MarktbummelTests.cs -->
     <Compile Include="..\..\game\scripts\Marktflaeche.cs" Link="Gehtempo\Marktflaeche.cs" />
     <Compile Include="..\..\game\scripts\Marktbummel.cs" Link="Gehtempo\Marktbummel.cs" />

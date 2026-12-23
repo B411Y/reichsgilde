@@ -143,38 +143,50 @@ public partial class Stadtansicht
     /// </summary>
     private void DachpunkteSuchen()
     {
-        _dachpunkte.Clear();
-        var teile = new List<(MeshInstance3D Teil, Mesh Mesh, Aabb Huelle)>();
-        foreach (var teil in FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        foreach (var _ in DachpunkteSchritte()) { }
+    }
+
+    /// <summary>Die laufende Dachsuche (verteilt über mehrere Bilder); null, wenn keine läuft.</summary>
+    private IEnumerator<int>? _dachArbeit;
+
+    /// <summary>Die Dachsuche in Schritten. Bis zum letzten Schritt gelten die alten Landeplätze (Stadtansicht.Netzsuche.cs: Pause, Laden, Abriss).</summary>
+    private IEnumerable<int> DachpunkteSchritte()
+    {
+        var teile = new List<Stadtnetz>();
+        foreach (var fund in StadtnetzeSammeln(_vogelEbene))
         {
-            if (teil.Mesh is not { } mesh || !teil.IsVisibleInTree() || _vogelEbene?.IsAncestorOf(teil) == true) continue;
-            var huelle = teil.GlobalTransform * mesh.GetAabb();
-            if (huelle.Size.X > 60 || huelle.Size.Z > 60) continue; // Boden und Mauerring nicht
-            teile.Add((teil, mesh, huelle));
+            if (fund is { } teil && teil.Huelle.Size.X <= 60 && teil.Huelle.Size.Z <= 60) teile.Add(teil); // Boden und Mauerring nicht
+            yield return 0;
         }
         // Zwei Raster, damit nicht jeder Kandidat mit allen Teilen und allen Punkten der Stadt verglichen wird (Suchraster.cs); das Ergebnis bleibt dasselbe
         var kisten = new Suchraster(8f);
         for (var i = 0; i < teile.Count; i++)
+        {
             kisten.Eintragen(i, teile[i].Huelle.Position.X, teile[i].Huelle.Position.Z, teile[i].Huelle.End.X, teile[i].Huelle.End.Z);
+            yield return 0;
+        }
         const float abstand = 1.25f; // etwas mehr als die 1,2 m unten, das Raster darf nichts übersehen
         var punkte = new Suchraster(4f);
+        var gefunden = new List<Vector3>();
         for (var nr = 0; nr < teile.Count; nr++)
         {
-            var (teil, mesh, huelle) = teile[nr];
+            var (mesh, lage, huelle) = teile[nr];
             if (huelle.End.Y < 3.5f) continue;
             if (!_firstJeMesh.TryGetValue(mesh, out var first))
                 _firstJeMesh[mesh] = first = Firstpunkte(mesh);
-            var lage = teil.GlobalTransform;
             foreach (var p in first)
             {
                 var g = lage * p;
-                if (g.Y < 3.5f || punkte.Bei(g.X, g.Z).Any(k => _dachpunkte[k].DistanceSquaredTo(g) < 1.44f)) continue;
+                if (g.Y < 3.5f || punkte.Bei(g.X, g.Z).Any(k => gefunden[k].DistanceSquaredTo(g) < 1.44f)) continue;
                 var darueber = g + new Vector3(0, 0.3f, 0);
                 if (kisten.Bei(darueber.X, darueber.Z).Any(k => k != nr && teile[k].Huelle.HasPoint(darueber))) continue;
-                punkte.Eintragen(_dachpunkte.Count, g.X - abstand, g.Z - abstand, g.X + abstand, g.Z + abstand);
-                _dachpunkte.Add(g);
+                punkte.Eintragen(gefunden.Count, g.X - abstand, g.Z - abstand, g.X + abstand, g.Z + abstand);
+                gefunden.Add(g);
             }
+            yield return 0;
         }
+        _dachpunkte.Clear();
+        _dachpunkte.AddRange(gefunden);
     }
 
     /// <summary>
@@ -401,7 +413,8 @@ public partial class Stadtansicht
         var dt = (float)delta;
 
         _dachSuche += dt;
-        if (_dachSuche > 45) { _dachSuche = 0; DachpunkteSuchen(); }
+        if (_dachSuche > 45) { _dachSuche = 0; _dachArbeit ??= DachpunkteSchritte().GetEnumerator(); }
+        if (_dachArbeit is not null && SchritteTun(_dachArbeit, NetzsucheZeit)) _dachArbeit = null;
 
         var nacht = _daemmerung >= VogelNachtAb;
         foreach (var s in _schwaerme)
