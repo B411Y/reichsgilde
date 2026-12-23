@@ -178,7 +178,7 @@ public partial class HafenAnzeige : PanelContainer
         var ruht = w.Schiffahrt.Ruht;
         var fluss = $"am {hafen.Fluss}";
         if (_fluss.Text != fluss) _fluss.Text = fluss;
-        Setzen(_fluss, ruht ? "" : "Schiffe fahren flussauf und flussab zu den fernen Städten am Kartenrand.");
+        TippSetzen(_fluss, ruht ? "" : "Schiffe fahren flussauf und flussab zu den fernen Städten am Kartenrand.");
         _fluss.MouseFilter = MouseFilterEnum.Pass;
         if (_reiter.Visible == ruht) _reiter.Visible = !ruht;
         if (_ruhtSeite.Visible != ruht) _ruhtSeite.Visible = ruht;
@@ -196,7 +196,7 @@ public partial class HafenAnzeige : PanelContainer
             var erklaerung = offen
                 ? "Am Hafen gelten Waren, Vorrat und Preise des Markts." + (aufschlag > 0 ? $" Ausfuhrwaren, die ein Karren hier verkauft, bringen {plus} mehr." : "")
                 : "Gehandelt wird solange am Markt." + (aufschlag > 0 ? $" Der Hafen-Aufschlag ({plus} auf Ausfuhrwaren) entfällt." : "");
-            Setzen(_ruhtText, erklaerung);
+            TippSetzen(_ruhtText, erklaerung);
             _ruhtText.MouseFilter = MouseFilterEnum.Pass;
             if (_ruhtText.Text != text) _ruhtText.Text = text;
             AusfuhrwarenZeigen(w, offen && aufschlag > 0, plus);
@@ -281,7 +281,7 @@ public partial class HafenAnzeige : PanelContainer
         {
             var kurz = $"{typ.Sorten} × {typ.KapazitaetJeSorte} Stück · Unterhalt {Zahlenformat.Ganz(typ.Unterhalt)} {waehrung}/Jahr";
             var beschreibung = $"{kurz}\nFlussab {typ.MinutenFlussab}, flussauf {typ.MinutenFlussauf} Minuten je Strecke, mal Entfernung der Stadt.\n" +
-                               "Ein Flussschiff verkauft Waren in den fernen Städten am Fluss. Dort kauft es ein, was es daheim nicht oder nur teuer gibt.";
+                               "Verkauft Waren in fernen Städten und kauft dort, was daheim fehlt oder teuer ist.";
             _kaufen = new Button { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
                                    Text = $"Schiff kaufen ({Zahlenformat.Ganz(typ.Preis)} {waehrung})" };
             _kaufen.Pressed += () => Befehlen(new SchiffKaufen(_hafen));
@@ -560,7 +560,7 @@ public partial class HafenAnzeige : PanelContainer
         {
             var amKai = schiffB.Zustand == SchiffZustand.AmKai;
             if (verkaufen.Disabled == amKai) verkaufen.Disabled = !amKai;
-            Setzen(verkaufen, amKai ? $"Verkauf zum halben Preis ({Zahlenformat.Ganz((w.Schiffahrt.Daten?.VerkaufAnteil ?? 0) * 100)} %)." : "Verkaufen geht nur am Kai.");
+            TippSetzen(verkaufen, amKai ? $"Verkauf zum halben Preis ({Zahlenformat.Ganz((w.Schiffahrt.Daten?.VerkaufAnteil ?? 0) * 100)} %)." : "Verkaufen geht nur am Kai.");
         }
 
         Entwurf? e = schiffB.Zustand == SchiffZustand.AmKai ? EntwurfVon(w, schiffB) : null;
@@ -578,7 +578,7 @@ public partial class HafenAnzeige : PanelContainer
                 var text = s.Name + (v is null ? " · lohnt nicht" : $" · Vorschlag ≈ {Zahlenformat.MitVorzeichen(v.Rechnung.Gewinn)} {waehrung}");
                 if (b.Ziel.GetItemText(i) != text) b.Ziel.SetItemText(i, text);
                 b.Ziel.SetItemTooltip(i, $"{s.Name} liegt {richtung}; die ganze Fahrt dauert {Schiffahrt.Rundreise(schiffB.Daten, s)} Minuten (beladen, hin, liegen, zurück).");
-                if (i == b.Ziel.Selected) Setzen(b.Ziel, b.Ziel.GetItemTooltip(i));
+                if (i == b.Ziel.Selected) TippSetzen(b.Ziel, b.Ziel.GetItemTooltip(i));
             }
 
         // Fracht: Preise dort und daheim
@@ -593,7 +593,7 @@ public partial class HafenAnzeige : PanelContainer
                 Setzen(label, text);
                 var druck = stadt.Druck(ware);
                 var tipp = (hin ? $"{stadt.Name} zahlt jetzt {Zahlenformat.Kommazahl(stadt.Ankaufpreis(ware))} {waehrung} je Stück" : $"In {stadt.Name} kostet ein Stück jetzt {Zahlenformat.Kommazahl(stadt.Verkaufspreis(ware))} {waehrung}")
-                           + $"; am Markt daheim {Zahlenformat.Kommazahl(hier)}." + (druck >= 0.5 ? $"\nDer Markt dort ist gedrückt: zuletzt {Zahlenformat.Ganz(druck)} Stück gehandelt, er erholt sich Stunde um Stunde." : "")
+                           + $"; am Markt daheim {Zahlenformat.Kommazahl(hier)}." + (druck >= 0.5 ? $"\nDort gedrückt: zuletzt {Zahlenformat.Ganz(druck)} Stück gehandelt." : "")
                            + "\nJedes Stück drückt den Preis für das nächste.";
                 if (label.TooltipText != tipp) label.TooltipText = tipp;
             }
@@ -624,7 +624,7 @@ public partial class HafenAnzeige : PanelContainer
             var auftrag = new Schiffsauftrag(e.Ziel, e.Hin, e.Rueck, e.Betrieb, e.Wiederholen);
             var grund = w.Schiffahrt.AuftragVerboten(_spieler!, schiffB.Name, auftrag) ?? (_spieler!.IstAktiv ? null : "Euer Haus ist nicht mehr im Spiel.");
             if (b.Erteilen.Disabled != (grund is not null)) b.Erteilen.Disabled = grund is not null;
-            Setzen(b.Erteilen, grund ?? $"{schiffB.Name} wird beladen und fährt nach {stadt.Name}.");
+            TippSetzen(b.Erteilen, grund ?? $"{schiffB.Name} wird beladen und fährt nach {stadt.Name}.");
         }
 
         // Geleit: was jede Stufe für diese Fahrt kostet (Preis und erwarteter Verlust durch Flusspiraten) – wie bei den Karren
@@ -702,7 +702,7 @@ public partial class HafenAnzeige : PanelContainer
         if (label.Text != text) label.Text = text;
     }
 
-    private static void Setzen(Control knopf, string tipp)
+    private static void TippSetzen(Control knopf, string tipp)
     {
         if (knopf.TooltipText != tipp) knopf.TooltipText = tipp;
     }

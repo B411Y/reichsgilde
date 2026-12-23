@@ -93,7 +93,7 @@ public static class UiHilfe
         knopf.Text += $" · {kosten} AP";
         if (konto.Aktionspunkte.Reicht(kosten) || knopf.Disabled) return;
         knopf.Disabled = true;
-        knopf.TooltipText = $"Nicht genug Aktionspunkte: {kosten} nötig, {konto.Aktionspunkte.Vorrat} übrig. " +
+        knopf.TooltipText = $"{kosten} AP nötig, {konto.Aktionspunkte.Vorrat} übrig. " +
                             $"Zum Jahreswechsel kommen {w.AktionspunkteJeRunde} dazu.";
     }
 }

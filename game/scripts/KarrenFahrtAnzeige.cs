@@ -180,7 +180,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
         var gruppen = wahl.GroupBy(e => e.Heimat).ToList();
         var eskorte = EskorteWahl(w, wahl);
         string? Grund(Func<IGrouping<Betrieb, Eintrag>, string?> pruefung) =>
-            wahl.Count == 0 ? "Erst einen oder mehrere Karren ankreuzen." : gruppen.Select(pruefung).FirstOrDefault(g => g is not null);
+            wahl.Count == 0 ? "Erst Karren ankreuzen." : gruppen.Select(pruefung).FirstOrDefault(g => g is not null);
 
         var losGrund = Grund(g => w.KarrenLosschickenVerboten(Spieler!, g.Key, g.Select(e => e.Nr).ToList(), _ziel, eskorte, _hafen));
         var ziel = _ziel is null ? (_hafen ? "zum Hafen" : "zum Markt") : $"zu {_ziel}";

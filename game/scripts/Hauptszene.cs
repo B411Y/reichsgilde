@@ -2001,7 +2001,6 @@ public partial class Hauptszene : Node
         return string.Join("\n", zeilen);
     }
 
-    /// <summary>Im Rathaus: Ständeordnung und das geltende Statut (die Ämter zeigt der Ratsbaum, die Kasse und die Sitzung die Kurzübersicht, <see cref="RathausTafel"/>).</summary>
     /// <summary>Die Erklärung zur Auswahltafel (Liegenschaft, Markt, Rathaus, Dom, Osttor); sonst leer.</summary>
     private string AuswahlTipp(LiegenschaftDaten? frei, Stadtwirtschaft w)
     {
@@ -2016,6 +2015,7 @@ public partial class Hauptszene : Node
         };
     }
 
+    /// <summary>Im Rathaus: Ständeordnung und das geltende Statut (die Ämter zeigt der Ratsbaum, die Kasse und die Sitzung die Kurzübersicht, <see cref="RathausTafel"/>).</summary>
     private string RathausText(Stadtwirtschaft w)
     {
         var waehrung = w.Daten.Allgemein.Waehrung;

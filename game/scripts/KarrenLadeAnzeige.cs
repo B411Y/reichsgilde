@@ -82,8 +82,7 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         string FlaechenText() => $"Ladeflächen {Zahlenformat.Ganz(k.BelegteFlaechen)}/{Zahlenformat.Ganz(k.Daten.Sorten)} × {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück";
         var flaeche = Zeile(kopf, FlaechenText(), k.BelegteFlaechen >= k.Daten.Sorten ? Warnung : Leise);
         _nachziehen.Add(() => flaeche.Text = FlaechenText());
-        flaeche.MitTipp("Ladeflächen: belegt von allen, Stück je Fläche. Je Fläche gehört eine Ware auf den Karren.");
-        flaeche.TooltipText = "Jede Ladefläche trägt eine Ware, bis zu der Stückzahl je Fläche.";
+        flaeche.MitTipp("Ladeflächen: belegt von allen, Stück je Fläche. Jede Fläche trägt eine Ware.");
 
         var mengenzeile = new HBoxContainer();
         mengenzeile.AddThemeConstantOverride("separation", 10);

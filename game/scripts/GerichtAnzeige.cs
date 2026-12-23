@@ -199,6 +199,7 @@ public partial class GerichtAnzeige : PanelContainer
             Text(geschenkZeile, "Geschenk je Klick:", 13);
             var geschenk = new Zahlfeld { MinValue = 10, MaxValue = 5000, Step = 10, Value = _geschenkBetrag, Suffix = waehrung, CustomMinimumSize = new Vector2(150, 0) };
             geschenk.ValueChanged += wert => _geschenkBetrag = wert;
+            geschenk.TooltipText = geschenk.GetLineEdit().TooltipText = "Geschenke an Richter sind Bestechung und hinterlassen eine neue Spur.";
             geschenkZeile.AddChild(geschenk);
 
             foreach (var v in gericht.Verfahren)

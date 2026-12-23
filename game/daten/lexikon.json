@@ -189,7 +189,7 @@
   "kennung": "umlandbetrieb",
   "titel": "Umlandbetrieb",
   "gruppe": "Wirtschaft",
-  "text": "Ein Betrieb außerhalb der Stadtmauer, der Rohstoffe liefert: Grube, Holzschlag, Steinbruch, Kräutergarten, Bauernhof, Klosterhof, Duftgarten. Er wird gepachtet ([[pacht]]) und über [[karren]] auf [[weg|Wegen]] mit der Stadt verbunden. Dort lauern [[banditen]]; eine [[eskorte]] schützt."
+  "text": "Ein Betrieb außerhalb der Stadtmauer, der Rohstoffe liefert: Grube, Holzschlag, Steinbruch, Kräutergarten, Bauernhof, Klosterhof, Duftgarten. Er wird gepachtet ([[pacht]]) und über [[karren]] auf [[weg|Wegen]] mit der Stadt verbunden. Dort lauern [[banditen]]; ein [[eskorte|Geleit]] schützt."
  },
  {
   "kennung": "grube",

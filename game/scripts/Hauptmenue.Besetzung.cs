@@ -436,7 +436,15 @@ public partial class Hauptmenue
 
         _haerte = new OptionButton { FocusMode = Control.FocusModeEnum.None };
         foreach (var h in Partieeinstellungen.HaertenZurWahl)
+        {
             _haerte.AddItem(Partieeinstellungen.HaerteText(h), (int)h);
+            _haerte.SetItemTooltip(_haerte.ItemCount - 1, h switch
+            {
+                HaerteDerZeit.Mild => "Missernten sind selten und schwach.",
+                HaerteDerZeit.Hart => "Missernten sind häufiger und stärker.",
+                _ => "Häufigkeit und Stärke nach der Überlieferung.",
+            });
+        }
         _haerte.Select(_haerte.GetItemIndex((int)Partieeinstellungen.Standard.HaerteDerZeit));
         _haerte.TooltipText = "Wie oft und wie stark gute und schlechte Ernten kommen. Der Preis der Getreidewaren folgt der Ernte; eine Ansage vorab gibt es nicht.";
         Zeile(raster, "Härte der Zeit", _haerte);

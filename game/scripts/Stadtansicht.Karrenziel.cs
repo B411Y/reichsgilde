@@ -30,7 +30,7 @@ public partial class Stadtansicht
     {
         KarrenZielMarkenWeg();
         _karrenZielSpieler = spieler;
-        _karrenZielHinweis = _wirtschaft?.Schiffahrt.KarrenZumHafen == true ? "Ziel wählen: der Markt, der Hafen oder einer deiner Betriebe" : "Ziel wählen: der Markt oder einer deiner Betriebe";
+        _karrenZielHinweis = _wirtschaft?.Schiffahrt.KarrenZumHafen == true ? "Ziel wählen: der Markt, der Hafen oder ein eigener Betrieb" : "Ziel wählen: der Markt oder ein eigener Betrieb";
         bool Beginnen()
         {
             if (!GebaeudeWaehlen(_karrenZielHinweis, Ziel, k => KarrenZielBetrieb(k, out _, out _))) return false;

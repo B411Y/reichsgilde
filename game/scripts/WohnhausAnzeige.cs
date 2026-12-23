@@ -231,9 +231,8 @@ public partial class WohnhausAnzeige : PanelContainer
 
     /// <summary>Was Aktionspunkte kosten – Tooltip der AP in Kopfzeile und Reiter Haus.</summary>
     public const string ApTipp =
-        "Persönliche Handlungen kosten Aktionspunkte: Werben und Heiraten, Ratsherren beschenken, sich bewerben (je 1), " +
-        "Statut-Antrag (2), Spitzel (1), Anklage (2), Bande anheuern (1), Erpresserbrief (2), Talent üben (2–6), Beruf erlernen (4), Meisterprüfung (2–4), Befördern (1), Kredit (1).\n" +
-        "Betriebe, Einstellen, Karren, Wächter, Stand und Liegenschaften sind frei. Nicht verbrauchte AP bleiben – bis zur Obergrenze.";
+        "Aktionspunkte (AP) bezahlen persönliche Handlungen wie Werben, Rat, Gericht, Hinterzimmer, Üben und Prüfungen, auch Befördern und Kredit. " +
+        "Betriebe, Einstellen, Karren, Wächter, Stand und Liegenschaften kosten keine. Was übrig bleibt, wird bis zur Obergrenze angespart.";
 
     /// <summary>„Jakob (31, rüstig) · verheiratet mit Agnes · 2 Kinder · Erbe: Konrad“.</summary>
     public static string FamilienText(Stadtwirtschaft w, Konto k)
@@ -272,9 +271,8 @@ public partial class WohnhausAnzeige : PanelContainer
         if (w.Daten.Aktionspunkte is { } ap)
         {
             var bonus = w.ApBonus(_spieler);
-            Setzen(_apZeile, $"Aktionspunkte: {_spieler.Aktionspunkte.Vorrat} von höchstens {ap.Hoechstens} · +{w.AktionspunkteJeRunde + bonus} zum Jahreswechsel"
-                             + (bonus > 0 ? $" (davon {bonus} als Meister oder Geldleiher)" : ""));
-            _apZeile.TooltipText = ApTipp;
+            Setzen(_apZeile, $"AP {_spieler.Aktionspunkte.Vorrat}/{ap.Hoechstens} · +{w.AktionspunkteJeRunde + bonus} am Jahresende");
+            _apZeile.TooltipText = (bonus > 0 ? $"Davon {bonus} je Jahr als Meister oder Geldleiher.\n" : "") + ApTipp;
         }
         Setzen(_statutZeile, $"Statut {w.Statut.Kuerzel()} – {w.Statut.Name()}"
                              + (w.IstArbeitszeit(_simulation.Zeit) ? " · es wird gearbeitet" : " · Feierabend")

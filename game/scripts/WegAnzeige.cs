@@ -157,8 +157,7 @@ public partial class WegAnzeige : PanelContainer
             13, Grau, zentriert: true, umbruchBreite: Breite);
 
         // ── der Belag Abschnitt für Abschnitt ──
-        Hauptmenue.Text(_inhalt, "Belag", 16, Gold).MitTipp("Belag und Zustand je Abschnitt. Besserer Belag macht Karren schneller. „Karren … %“: Tempo gegen den Fahrweg (100 %), Pflaster höchstens 115 %.\n\n" +
-            "Viel Verkehr tritt Trampelpfade zu Fahrwegen aus, ohne Verkehr wächst alles zu. Kies und Pflaster halten, verfallen aber langsam.");
+        Hauptmenue.Text(_inhalt, "Belag", 16, Gold).MitTipp("„Karren … %“: Tempo gegen den Fahrweg (100 %), Pflaster höchstens 115 %. Viel Verkehr tritt Trampelpfade zu Fahrwegen aus, ohne Verkehr wächst alles zu. Kies und Pflaster halten, verfallen aber langsam.");
         var abschnitte = bau.Abschnitte(_weg);
         foreach (var a in abschnitte.Take(10))
         {
@@ -173,7 +172,7 @@ public partial class WegAnzeige : PanelContainer
 
         // ── Abschnitt wählen ──
         _inhalt.AddChild(new HSeparator());
-        Hauptmenue.Text(_inhalt, "Abschnitt wählen", 16, Gold).TooltipText = "Wählt einen Abschnitt des Weges aus, um ihn ausbessern oder pflastern zu lassen.";
+        Hauptmenue.Text(_inhalt, "Abschnitt wählen", 16, Gold).TooltipText = "Abschnitt wählen, um ihn ausbessern oder pflastern zu lassen.";
         _auswahlText = Hauptmenue.Text(_inhalt, "", 14, Hell, umbruchBreite: Breite);
         Regler("von", _von, laenge, stueck, wert => { _von = wert; if (_bis <= _von) _bis = Math.Min(laenge, _von + stueck); Auswahl(w); });
         Regler("bis", _bis, laenge, stueck, wert => { _bis = wert; if (_von >= _bis) _von = Math.Max(0, _bis - stueck); Auswahl(w); });
