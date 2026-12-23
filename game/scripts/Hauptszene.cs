@@ -808,6 +808,9 @@ public partial class Hauptszene : Node
         Fensterrahmen.SchliessenFallsLose(_berichtTafel, auchFeste);
         Fensterrahmen.SchliessenFallsLose(_hafenTafel, auchFeste);
         _wegTafel.Schliessen();
+        // Auch die Tafeln der Werkstatt stehen rechts: Ohne das lag etwa nach „Kredit aufnehmen“ das Wohnhaus über „Karren beladen“
+        foreach (var tafel in _innenTafeln) tafel.Hide();
+        _wohnhausBaum.Hide();
     }
 
     /// <summary>Steht rechts gerade die Bau- oder die Wegtafel? Dann wartet die Auswahl (sie bleibt gewählt und erscheint danach wieder).</summary>

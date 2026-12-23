@@ -31,7 +31,7 @@ public partial class Zahlfeld : SpinBox
     {
         ValueChanged += wert =>
         {
-            _text = GetLineEdit().Text;
+            _text = wert.ToString("0"); // das Textfeld zieht erst später nach
             _leer = false;
             Geaendert?.Invoke((int)wert);
         };
@@ -71,6 +71,13 @@ public partial class Zahlfeld : SpinBox
         Apply();
     }
 
+    // Nur den Wert setzen: Apply() beendete hier das Bearbeiten, und Rad bzw. Pfeiltaste kämen nicht mehr an
+    private void Vorziehen()
+    {
+        if (_leer) Value = MinValue;
+        else if (long.TryParse(GetLineEdit().Text, out var getippt)) Value = getippt;
+    }
+
     public override void _Input(InputEvent ereignis)
     {
         var eingabe = GetLineEdit();
@@ -81,11 +88,18 @@ public partial class Zahlfeld : SpinBox
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (ereignis is not InputEventMouseButton { Pressed: true } || !eingabe.HasFocus()) return;
+        // Pfeiltasten und Mausrad zählen sonst von der alten Zahl weiter statt von der getippten
+        if (ereignis is InputEventKey { Pressed: true, Keycode: Key.Up or Key.Down } && eingabe.HasFocus())
+        {
+            Vorziehen();
+            return;
+        }
+        if (ereignis is not InputEventMouseButton { Pressed: true } taste || !eingabe.HasFocus()) return;
         var maus = GetGlobalMousePosition();
         if (GetGlobalRect().HasPoint(maus))
         {
-            if (Sofort && !eingabe.GetGlobalRect().HasPoint(maus)) Uebernehmen(); // die Pfeile zählen von der getippten Zahl weiter
+            if (taste.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown || !eingabe.GetGlobalRect().HasPoint(maus))
+                Vorziehen(); // ebenso die Pfeile am Feld
             return;
         }
         Uebernehmen();

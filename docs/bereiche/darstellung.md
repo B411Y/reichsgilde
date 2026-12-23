@@ -406,6 +406,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
     - Bei Pause nur tippen (ohne Enter, ohne Klick): Knopfzustand und „etwa“ passen sofort zur getippten Menge.
   - Mengenfelder (Ladefenster, Markt, Hafen): „50“ tippen und mit der Rücktaste ganz löschen: die Knöpfe sind gesperrt (nicht 5 Stück), nach einem Klick steht 0; im Hafen zählt leer als 0. Komma und Buchstaben werden nicht angenommen. Esc übernimmt wie Enter und lässt die Tafel offen. „12“ tippen, Pfeil hoch: 13.
   - Ladefenster bei laufender Zeit, Feld mit Fokus: Lagerbestand und Sperre von „laden“ ziehen nach, sobald die Produktion das Lager füllt; wird der Betrieb verkauft, schließt die Tafel.
+  - 10 im Feld, „3“ tippen, Mausrad hoch über dem Feld: 4.
+  - Mahnung: in der Werkstatt mit `--tafel=laden` (ebenso Personal, Lager) im Mahnungsbrief „Kredit aufnehmen“ wählen: Nur das Wohnhaus, Reiter Geld, ist offen, die Werkstatt-Tafel ist zu, geladene Ware bleibt. Bei „Betrieb verkaufen“ ebenso nur die Betriebsübersicht.
   - Hafen, Reiter Schiffe: in ein Frachtfeld 3 tippen und ohne Enter „Auftrag erteilen“ klicken: ein Klick, Auftrag mit 3 Stück (auch wenn der Knopf vorher mangels Fracht gesperrt war).
   - Gras: `--karte=koeln --vermoegen=30000 --ladezeit=dauer`, einen Bauplatz bebauen. Die Zeile „Grasteppich: … Kacheln“ kommt nur beim Laden, nicht beim Bauen; unter dem neuen Haus kein Gras, daneben keine Lücke.
   - Flammen: **exportiertes** Spiel mit `--brand=haus --startstunde=21`. Im Log weder „[feuer] Flipbook fenster fehlt“ noch „dach fehlt“, die Flammen sehen aus wie im Editor. Steht dort „[feuer] Kennwerte fehlen“, fehlen die `flamme_*.json` im Export (dann `include_filter` ergänzen, siehe unten).
