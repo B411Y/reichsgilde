@@ -31,9 +31,12 @@ static class AlterSpielstandSollwertTests
         // – „erlernt den Beruf …“ statt „das Handwerk der …“ in den Entscheidungen der KI: nur Jahr 2 (allein: 862a0bf1…).
         // – Eine zweite Klage wegen schon verurteilter Taten wird eingestellt: nur Jahr 3, Gerichtstag 1408, zwei Häuser gegen Haus Eichwald
         //   (allein: 50591672…).
-        "828c7f80bb62d0db88dc0cd6372aeda2e7fa8ed88bd5ed15cdd35f0472b2de33",
-        "a2cafa3758b8d70fe9070da3f4ad7a7252f2fe5bfc39b94e4153f5301447c581",
-        "b951276e39298cdd4f4dde51cb91a3a9c01cfd9c5725893dae08ca830d1a49f9",
+        // Noch einmal neu am 23.12.2026, allein weil die KI nach Feierabend und im Umbau niemanden mehr einstellt (Nutzer): Ohne diese Regel gelten im
+        // selben Kern in allen drei Jahren die Werte davor (828c7f80…, a2cafa37…, b951276e…). Es sind fünf Einstellungen: 1406 zwei Steinbrüche um
+        // 20 und 21 Uhr, 1407 und 1408 je der dritte Platz einer Werkstatt in der Stunde ihres Ausbaus.
+        "63ae6db526caba73288abbd54e4dfefe40f068b6c01835daca3d1d909467a4da",
+        "cd3cc613226d100350cf8a9fcf51ee765506b761a7e2ad83851bf72172c085c8",
+        "434a7cd55b6950acdd253e4ac16f64834f172d4239c8ee149a6398e5075a7187",
     };
 
     /// <summary>
