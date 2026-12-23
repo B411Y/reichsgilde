@@ -344,7 +344,7 @@ public partial class Stadtansicht
                     Anlegen(KartenName(id, schnitt, stufe) + StadtZusatz, Karte(id, schnitt, stufe, true),
                         Kartenfarbe(Colors.White, HaarKleid(id, schnitt), art));
             }
-            if (art != 0) continue; // das Barett trägt nur der Stadtmann der Menschen
+            if (art != 0 || !FigurenBaukasten.BarettFertig) continue; // das Barett trägt nur der Stadtmann der Menschen
             foreach (var stufe in new[] { HaarRuhe.Stufe.Mittel, HaarRuhe.Stufe.Fern })
                 Anlegen(KartenName(id, HaarRuhe.Schnitt.Barett, stufe), Karte(id, HaarRuhe.Schnitt.Barett, stufe),
                     Kartenfarbe(Colors.White, HaarKleid(id, HaarRuhe.Schnitt.Barett)));

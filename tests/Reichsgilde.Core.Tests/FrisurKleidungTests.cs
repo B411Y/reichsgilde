@@ -27,7 +27,7 @@ static class FrisurKleidungTests
                 Pruefe.Gleich(true, FigurenBaukasten.KopfFrei(Kopfbedeckung.Barett, variante), $"Barett über {variante}: volles Haar");
             }
         }),
-        ("Stadtgewand: Ratsherr, Bürgersohn und Oberhaupt tragen draußen das Barett, nur der Menschenmann (N2-11)", () =>
+        ("Stadtgewand: Ratsherr, Bürgersohn und Oberhaupt gehen draußen im Stadtgewand, nur der Menschenmann, bis zum neuen Barett mit freiem Kopf", () =>
         {
             foreach (var rolle in new[] { "Ratsherr", "Bürgersohn", "Oberhaupt" })
             {
@@ -35,7 +35,10 @@ static class FrisurKleidungTests
                 Pruefe.Gleich(Kopfbedeckung.Barett, tracht.Kopf, rolle);
                 foreach (var variante in new[] { "cotte", "rock" })
                     for (int art = 0; art < 10; art++)
+                    {
                         Pruefe.Gleich(art == 0, FigurenBaukasten.StadtkoerperErlaubt(art, rolle, tracht.Kopf, variante, "m01", false, tracht.Last), $"{rolle}, Art {art}, {variante}");
+                        Pruefe.Gleich(art == 0 && FigurenBaukasten.BarettFertig, FigurenBaukasten.TraegtBarett(art, tracht.Kopf, variante), $"{rolle}, Art {art}, {variante}: Barett");
+                    }
             }
         }),
         ("Stadtgewand: Gugel und Haube nur beim passenden Schnitt, Berufshüte bleiben am Arbeitsmodell", () =>

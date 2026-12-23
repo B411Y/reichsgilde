@@ -70,6 +70,13 @@ public static class FigurenBaukasten
         _ => null,
     };
 
+    // Das bisherige Barett ist nicht abgenommen (Nutzer 23.12.2026), ein neues mit eigener Textur folgt. Bis dahin geht der Stadtmann mit freiem Kopf.
+    internal static readonly bool BarettFertig = false;
+
+    // Das Barett trägt nur der Stadtkörper des Menschenmanns (N2-11): Dort endet das Haar oben an seinem Rand, das Arbeitsmodell zeigt das volle Haar.
+    internal static bool TraegtBarett(int art, Kopfbedeckung kopf, string variante) =>
+        BarettFertig && art == 0 && kopf == Kopfbedeckung.Barett && variante is not ("gugel" or "kutte");
+
     // Eigene Kopfbedeckungen der Stufe 20: Gugel und Barett nur Mann (N2-11), Haube Frau und Halblingin.
     internal static bool StadtKopfPasst(int art, Kopfbedeckung kopf, string variante) =>
         (kopf != Kopfbedeckung.Barett || art == 0) && KopfFrei(kopf, variante) ||

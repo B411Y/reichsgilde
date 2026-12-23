@@ -422,8 +422,7 @@ public partial class Stadtansicht
         StoffAnlegen(figur, modell, innen); // Rock mit Kettenknochen: Federwahl (Stadtansicht.Stoff.cs)
         if (!innen)
         {
-            // Nur der Stadtkörper trägt das Barett: Dort endet das Haar oben an seinem Rand, das Arbeitsmodell zeigt das volle Haar.
-            bool stadtbarett = art == 0 && aussehen.Kopf == Kopfbedeckung.Barett && daten.Varianten[variante] is not ("gugel" or "kutte");
+            bool stadtbarett = FigurenBaukasten.TraegtBarett(art, aussehen.Kopf, daten.Varianten[variante]);
             if (FigurenBaukasten.StadtkoerperErlaubt(art, rolle, aussehen.Kopf, daten.Varianten[variante], frisur, aussehen.Schuerze, aussehen.Last)
                 && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
                 figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, stadtbarett ? HaarRuhe.Schnitt.Barett : schnitt);
