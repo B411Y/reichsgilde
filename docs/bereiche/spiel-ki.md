@@ -1,7 +1,7 @@
 # Bereich Spiel-KI – Offen, Entscheidungen, Messungen
 
 > **Archiv:** Ältere und abgelöste Entscheidungen (bis 31.10.2026, PR #274) und ältere Messungen stehen in [archiv/spiel-ki.md](archiv/spiel-ki.md). Weitere gemergte Abschnitte stehen **wörtlich** am Ende des Archivs unter „Entscheidungen (gemergt, verschoben 16.11.2026)“ und „Entscheidungen und Messungen (gemergt, verschoben 30.11.2026)“ (KI nach Stress); Verweise in Code und Doku auf Abschnitte dieser Datei gelten auch dort. Zum Arbeiten genügt diese Datei; das Archiv nur bei Bedarf lesen.
-> [Archiv vom 15.12.2026](archiv/spiel-ki.md#entscheidungen-gemergt-verschoben-15122026) – unter anderem Streife, Geheimnisse, Personal und Hafen.
+> [Archiv vom 15.12.2026](archiv/spiel-ki.md#entscheidungen-gemergt-verschoben-15122026) – unter anderem Streife, Geheimnisse, Personal und Hafen. [Messungen, verschoben am 23.12.2026](archiv/spiel-ki.md#messungen-gemergt-verschoben-23122026): Wagemutige KI gedämpft (PR #587).
 
 **Nur der Spiel-KI-Chat schreibt hier.** Ausnahme: Ein anderer Bereich darf unter „Offen“ eine Zeile mit „(von …)“ anhängen, wenn er hier etwas braucht.
 
@@ -15,13 +15,14 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - (von Kern) Die KI-Häuser nutzen die Werkstatt wie in Gilde 1 noch nicht ganz (PR #152): Sie zahlen üblichen Lohn ohne Prämie und teilen keine Arbeiter einzeln zu (Einrichtung kaufen sie seit PR #177, befördern seit PR #224). Abfragen: `Stadtwirtschaft.Werkstaetten` (`UnfallGefahr`), Befehl `LohnstufeSetzen`.
 - (von Kern) Teure Ware im Lager schützen (PR #232): Seit der Giftdolch einen Dolch des Schmieds braucht (≈ 170 Gulden je Stück), räumen die Diebe der KI-Häuser das Lager einer Siederei nachts aus (Startwert 202: fünf Einbrüche in zwei Nächten, 42 Dolche ≈ 8.800 Gulden, danach Bankrott). Die KI sollte Eisentür und Wächter nach dem Lagerwert kaufen bzw. einstellen, nicht erst nach einem Angriff (gilt auch für Gold, Goldketten, Prunkwaren).
-- Die Schätzung „Stillstand vorher ^ (Durchfluss nachher ÷ vorher)“ ist im ersten Jahr zu optimistisch: Die Prüfung sah in Köln nach dem ersten Kauf 7–12 % geschätzt und 14–41 % im Folgejahr gemessen (Grube 18 %, Bauernhof 41 %) – das erste Jahr hat Anlaufverluste (leere Karren, Lager füllt sich). Die KI kauft dann im Jahr darauf nach; schlimmstenfalls einen Karren zu spät. Bei Gelegenheit das erste Jahr eines Betriebs nicht als Eichung nehmen.
+- Vorschlag, wartet auf Entscheidung (untersucht am 23.12.2026, Messung „Stillstand nach dem Karrenkauf“): Die Schätzung „Stillstand vorher ^ (Durchfluss nachher ÷ vorher)“ ist bei **Werkstätten** zu optimistisch, und zwar nicht nur im ersten Jahr; im Umland stimmt sie im Mittel. Einfachste Verbesserung: für Werkstätten `vorher ^ (1 + 0,6 × (nachher ÷ vorher − 1))` in `Karrenplaene`. Wirkung auf die Vermögen klein (Köln +0,2 %, Greybox +0,7 %). Der Kern rechnet mehr Lager (`Werkstattwesen.LagerMehrgewinn`) mit derselben Formel und müsste mitziehen.
 - (von Darstellung) Hafenarbeit plant Bündel zu 3 Stücken (`Zierfahrplan.HubGroesse`, `HubAnteil`, `Hafenarbeit.Planen`, Test angepasst), Teamleiter informiert. Bitte bei der nächsten Änderung an der Hafenarbeit prüfen, ob die Aufteilung (erster Hub kürzer, Träger ohne Wartezeit zwischen Bündeln) so bleiben soll.
-- Bauort nach dem Hafen: Karrenkauf (`Durchfluss`, `KiRivale.Karren.cs`) und Pacht im Umland (`KiRivale.Umland.cs`) rechnen weiter nur mit der Fahrt zum Marktplatz: Für das Verhältnis der Karrenarten ändert das kaum etwas (außer an Höchst- und Mindestdauer und bei festen Minuten für Furt und Fähre); eine Umland-Liegenschaft näher am Hafen als am Markt gibt es auf den mitgelieferten Karten nicht. Die Bauortwahl nimmt die Fahrzeiten der Jahreszeit, in der sie entscheidet (Schlamm im Frühling, im strengen Winter die Fähre im Eis), für alle Jahreszeiten – genauer ginge es mit einer Abfrage des Kerns je Jahreszeit (Befund der Prüfung).
+- Bauort nach dem Hafen: Die Bauortwahl nimmt die Fahrzeiten der Jahreszeit, in der sie entscheidet (Schlamm im Frühling, im strengen Winter die Fähre im Eis), für alle Jahreszeiten; Karrenkauf und Pacht ebenso – genauer ginge es mit einer Abfrage des Kerns je Jahreszeit (Befund der Prüfung).
 - Aufschlag am Hafen „spürbar“ (Ziel des Nutzers, Hafen v2): Mit 3–5 % ändert sich in Köln weder die Wahl der Bauorte noch das Vermögen messbar (Messung „Aufschlag am Hafen“). Der Engpass ist die Lage: Der beste Werkstatt-Bauort am Rheinhafen fährt 130 Minuten hin und zurück, die am Markt 20–120. Empfehlung an den Teamleiter: einige Werkstatt-Bauplätze direkt am Hafen (Leveldesign, Köln am Rheinhafen bzw. Stapelhaus) – dort lohnt der Aufschlag, ohne dass alle hinziehen (wenige Plätze). Weitere Hebel: mehr als 5 % (über der Grenze des Nutzers) oder Karren mit Ausfuhrware fahren auch bei etwas längerer Fahrt zum Hafen (Kern-Regel).
-- (von kern) `KiRivale.Schaenke.cs:37` (`ProduktWert`) und `KiRivale.cs:310-311` (`FoerderungAufteilen`) rufen `GewinnJeArbeitsminute(ware)` ohne Betrieb auf: Die KI wählt die Ware einer Hafen-Werkstatt ohne Aufschlag (4,5–6,4 % je Minute bei Ausfuhrware), bewertet Ausbau bzw. Karren aber mit Aufschlag.
+- (von Kern) Hafen im Ertrag eines Neubaus: Der Vergleich der Vorhaben (`Expansionskandidaten`) rechnet für eine neu zu bauende Werkstatt den Aufschlag am Hafen nicht mit. Die Wahl des Bauorts danach und Warenwahl, Förderung, Karrenkauf und Pacht kennen ihn.
 - (von Kern) KI-Stärke (KI ÷ Bezug) 0,95 → 0,85 durch die Bremse für KI-Diebe und -Geldleiher (Datenversion 101) – ansehen, ob die KI-Geldleiher ihre Kasse jetzt anders füllen sollten (Ausfall 6 % der Kasse im Jahr).
 - Häuserzeilen PR 3: Der Rückfall der KI auf das freie Raster fällt weg, wenn die Karten nur noch Bauzonen mit Fronten haben (nach PR 4). Die Gewinnrechnung (`Expansionskandidaten`) kennt das Abriss-Geld nicht; wie oft die KI überbaut, misst PR 7.
+- Die Warenwahl (`ProduktWert`) kennt die Einrichtung nicht: `Kalkulation.WertJeArbeitsminute` teilt durch `Betrieb.ZeitFaktor(ware)`, `GewinnJeArbeitsminute` nicht. Stücke, die nur für einzelne Waren gelten (−10 bzw. −15 % Zeit), verschieben die Reihenfolge der Waren, die KI sieht das nicht (gefunden am 23.12.2026, nicht gemessen, nicht geändert).
 
 ## Entscheidungen
 
@@ -90,6 +91,16 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Einstellen (Nutzer) | Die KI stellt niemanden ein, wenn der Betrieb heute nicht mehr arbeitet: nach Feierabend (`Betrieb.Arbeitsende`, im Wirtshaus 22 Uhr), in der Stunde des Jahreswechsels, während eines Umbaus (auch eines, der heute noch fertig wird) und wenn die Reparatur nach einem Anschlag bis zum Feierabend dauert (`KiRivale.ArbeitetHeuteNoch`). Sie fragt weiter jede Stunde und holt es um 5 Uhr bzw. in der ersten Stunde nach dem Umbau nach; Umbau und Reparatur laufen auch ohne Leute weiter. Kein Würfel, kein Feld im Spielstand. Gilt einheitlich auch für Versteck und Wache, deren Leute nachts noch etwas bewirken: Verlieren sie abends alle, bleiben sie bis 5 Uhr leer. | 23.12.2026 |
 | Umzug vor der Mauer (Nutzer) | Der Abstand der Einzelhäuser (4 m) gilt auch, wenn ein Haushalt auf ein freies Stück (Lücke oder Bauland) neben ein Haus eines Spielers oder KI-Hauses zieht: Solche Stücke werden übergangen (`Bauwesen.FreiNebenNeubau`, auch in `EinwohnerhausSetzen`). Er nimmt den nächsten anderen Platz oder sucht weiter wie bisher. Schon stehende Häuser, auch in alten Spielständen, bleiben. | 23.12.2026 |
 | Tests | Neu `KiApiBefundeTests` (11), Umzug vor der Mauer in `ApiBefundeBauenTests`. | 23.12.2026 |
+
+### Hafen in Warenwahl, Förderung, Karrenkauf und Pacht (Branch `spiel-ki/hafen-rechnung-cloud`)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aufschlag | Warenwahl (`ProduktWert`, `SchankwertJeArbeitsminute`) und `FoerderungAufteilen` rufen `Kalkulation.GewinnJeArbeitsminute` mit Betrieb auf, also mit `Stadtwirtschaft.HafenFaktor`: derselbe Wert wie im Bedienfeld des Spielers und bei Ausbau und Karren der KI. Im Winter (Hafen zu) und am Marktplatz ist er 1. In einer Schänke mit `ki.schaenke` nur auf den Teil, den der Karren verkauft. | 23.12.2026 |
+| Karrenkauf | `KiRivale.Durchfluss` rechnet die Fahrt zum Hafen, wenn er näher liegt, im Mittel der Jahre wie die Bauortwahl (`ErwarteteRundfahrt`: 3/4 Hafen, 1/4 Marktplatz, dazu das Verweilen). Ohne Aufschlag, weil der schon im Wert je Arbeitsminute steckt. Wohin der Karren fährt, entscheidet weiter der Kern nach der Zeit; „zahlt besser, liegt aber weiter“ gibt es im Kern nicht, die KI rechnet es darum auch nicht. | 23.12.2026 |
+| Pacht | `UmlandSchaetzen` rechnet ebenso (`FahrzeitZumHafenDerLiegenschaft`) und zählt den Aufschlag, wenn der Rohstoff Ausfuhrware ist. Heute ohne Wirkung: Auf keiner mitgelieferten Karte liegt eine Liegenschaft näher am Hafen als an einem Markt (nachgerechnet), und kein Rohstoff ist Ausfuhrware – dasselbe gilt für `FoerderungAufteilen`. | 23.12.2026 |
+| Unverändert | `Werkstattwesen.Durchfluss` (Kern) rechnet weiter zum Marktplatz; er dient dem Kern nur für mehr Lager (`LagerMehrgewinn`), dort kürzt sich die Fahrt fast heraus. Keine Werte, kein Feld im Spielstand, keine Andockstelle. | 23.12.2026 |
+| Tests | Neu `KiHafenRechnungTests` (5), alle fünf scheitern mit dem alten Code. Für das Umland rechnen sie mit Köln ohne Neumarkt und Heumarkt. Kein alter Sollwert geändert. | 23.12.2026 |
 
 ## Messungen
 
@@ -186,6 +197,7 @@ Gemessen auf main `5203581` (Datenversion 101, nach PR #585) + dieser PR, `messe
 - Übrige Abschnitte unverändert (KI-Stärke, Häuser, Gauner), bis auf Dieb wagemutig mit Wachhaus (Gewinn 2.801 → 2.874) und den Karrenverkauf (542 → 546 Karren ohne Fahrt).
 
 ### Befunde der API-Prüfung (PR #696)
+### Befunde der API-Prüfung (PR #…)
 
 Gemessen auf main `231e5fc1a` (vorher) gegen main `231e5fc1a` + dieser PR, `messen 20 20 greybox` (20 Partien, 20 Jahre). Nur mit der Lohngrenze laufen 5 von 20 Partien anders, mit allen vier Änderungen 9 von 20. Mittel vorher → nur Lohngrenze → alle:
 
@@ -199,3 +211,62 @@ Gemessen auf main `231e5fc1a` (vorher) gegen main `231e5fc1a` + dieser PR, `mess
 | Bankrott | 0 | 0 | 0 |
 
 Kein erkennbarer Trend: Die Unterschiede kommen aus den wenigen Partien, die anders laufen. Den Balancing-Bericht (`messen bericht`) gab es dazu nicht.
+
+### Hafen in Warenwahl, Förderung, Karrenkauf und Pacht (Branch `spiel-ki/hafen-rechnung-cloud`)
+
+Gemessen auf main `a94f23d1` (vorher) gegen main `a94f23d1` + dieser Branch, Datenversion 110, Cloud-Container mit 4 Kernen. Je Karte 660 Partien zu 20 Jahren mit denselben 60 Startwerten (101 bis 6060): je Startwert zehn Partien mit einem Haus mit einem Betrieb (jeder Beruf einmal, KI-geführt, ausgewogen) und eine mit ausbauendem Schmied, dazu alle KI-Häuser der Karte. Gerechnet mit `Messpartie.Spielen` und einem Messwerkzeug, das nicht im Repository liegt (es schreibt je Haus, Betrieb und Jahr eine Zeile, die der Bericht nicht hat).
+
+- **Greybox:** alle 660 Partien Zeichen für Zeichen gleich (Häuser, Betriebe je Jahr, Meldungen), ebenso `messen 30 20 greybox` und `messen bericht 20 20 --teile=1,5 --karte=greybox`. Dort liegt kein Betrieb näher am Hafen.
+- **Köln:** 118 von 660 Partien enden gleich, die übrigen laufen auseinander. Reinvermögen nach 20 Jahren und Jahre bis Bürger (Reinvermögen 10.000, nur wer ihn erreicht), nach dem Startberuf. „±“ beim Vermögen ist die Streuung der Häuser, beim Unterschied der Standardfehler der gepaarten Differenz, nach Startwert gebündelt:
+
+| Beruf (Köln) | KI-Häuser vorher | nachher | Unterschied | Jahre bis Bürger | ein Betrieb vorher | nachher | Unterschied | Jahre bis Bürger |
+|---|---|---|---|---|---|---|---|---|
+| Alchimist | 52.292 ± 28.561 | 52.652 | +0,7 ± 0,5 % | 11,85 → 11,82 | 28.491 ± 10.255 | 28.923 | +1,5 ± 1,0 % | 10,53 → 10,72 |
+| Dieb | 61.334 ± 25.757 | 61.183 | −0,2 ± 0,2 % | 12,64 → 12,63 | 28.096 ± 7.457 | 28.314 | +0,8 ± 0,6 % | 8,88 → 8,86 |
+| Gardist | 72.375 ± 9.247 | 72.346 | −0,0 ± 0,2 % | 10,43 → 10,42 | 32.687 ± 4.646 | 32.410 | −0,8 ± 0,5 % | 8,30 → 8,30 |
+| Geldleiher | 35.963 ± 9.782 | 35.799 | −0,5 ± 0,5 % | 10,06 → 10,04 | 34.077 ± 6.180 | 34.338 | +0,8 ± 0,6 % | 9,25 → 9,25 |
+| Parfumeur | 60.537 ± 27.271 | 60.035 | −0,8 ± 0,6 % | 12,07 → 12,13 | 26.650 ± 12.374 | 27.396 | +2,8 ± 2,0 % | 9,56 → 9,64 |
+| Prediger | 70.635 ± 23.030 | 70.695 | +0,1 ± 0,4 % | 9,25 → 9,24 | 39.582 ± 13.446 | 39.108 | −1,2 ± 1,7 % | 8,80 → 8,80 |
+| Schmied | 59.476 ± 27.550 | 59.108 | −0,6 ± 0,6 % | 11,33 → 11,35 | 26.452 ± 11.019 | 25.857 | −2,2 ± 1,5 % | 9,69 → 9,85 |
+| Steinmetz | 65.682 ± 27.234 | 65.189 | −0,8 ± 0,5 % | 10,58 → 10,55 | 29.045 ± 11.426 | 28.866 | −0,6 ± 1,6 % | 9,20 → 9,17 |
+| Tischler | 34.894 ± 20.311 | 34.696 | −0,6 ± 0,7 % | 14,15 → 14,17 | 22.862 ± 9.182 | 22.911 | +0,2 ± 1,7 % | 11,67 → 11,74 |
+| Wirt | 51.234 ± 29.476 | 51.366 | +0,3 ± 0,5 % | 12,54 → 12,60 | 26.815 ± 12.440 | 26.070 | −2,8 ± 1,3 % | 11,43 → 11,30 |
+| **alle** | 56.191 ± 26.892 | 56.068 | −0,2 ± 0,1 % | 11,48 → 11,49 | 29.476 ± 11.112 | 29.419 | −0,2 ± 0,4 % | 9,72 → 9,75 |
+
+Kein Beruf ändert sich um mehr als 3 %, keine Änderung ist größer als etwa zwei Standardfehler. Schon vorher und unverändert außerhalb von 8 bis 12 Jahren: die KI-Häuser Tischler, Dieb, Wirt und Parfumeur in Köln (12,1 bis 14,2 Jahre) sowie Tischler, Parfumeur, Wirt und Alchimist in der Greybox (12,7 bis 13,2). Das Haus mit einem Betrieb liegt mit jedem Beruf auf beiden Karten zwischen 8,3 und 11,7 Jahren. Kein Bankrott.
+
+| Köln, je Haus bzw. Partie | vorher | nachher |
+|---|---|---|
+| Betriebe / Karren je Haus im Jahr 20 | 4,017 / 7,663 | 4,013 / 7,656 |
+| davon Handkarren / Pferdekarren / Großer Pferdekarren | 1,20 / 2,13 / 4,33 | 1,20 / 2,14 / 4,32 |
+| neu dazugekommene Werkstätten, davon näher am Hafen | 6.690, 1.198 | 6.677, 1.198 |
+| Karren gekauft / getauscht je Partie | 35,45 / 8,24 | 35,39 / 8,22 |
+| Ware umgestellt je Partie | 106,5 | 105,9 |
+| Werkstätten näher am Hafen: Stillstand, Umsatz, Gewinn im Jahr | 12,2 %, 5.721, 2.291 | 12,1 %, 5.729, 2.299 |
+| Umlandbetriebe näher am Hafen | 0 | 0 |
+
+87 % der neuen Werkstätten stehen am selben Ort wie vorher; die Regel der Bauortwahl ist unverändert, die übrigen folgen aus dem anderen Verlauf der Partien. Gegenprobe mit `messen bericht 20 20 --teile=1,5 --karte=koeln`: KI-Häuser 55.162 → 55.305, Bezug 60.927 → 61.237, KI ÷ Bezug (Median) 0,89 → 0,83; „Schwer“ KI-Häuser 69.328 → 69.325, Bezug 58.392 → 59.776, Median 1,19 → 1,11 (je 20 Partien, das Verhältnis streut stark).
+
+### Stillstand nach dem Karrenkauf (Untersuchung, nichts umgebaut)
+
+Gemessen auf main `a94f23d1` + diesem Branch, Köln und Greybox, 20 Jahre, Startwerte 101 bis 1212 (264 Partien): 6.586 Karrenkäufe zum Jahresende ohne Ausbau im Folgejahr. s = Stillstand im Vorjahr, q = Durchfluss nachher ÷ vorher. Das übernächste Jahr zählt nur Betriebe, die bis dahin keinen Karren mehr kauften oder tauschten (also eher die gut versorgten).
+
+| Käufe | Zahl | vorher | geschätzt | Folgejahr | übernächstes: geschätzt / gemessen |
+|---|---|---|---|---|---|
+| alle | 6.586 | 39,6 % | 9,8 % | 13,3 % | 7,7 / 8,1 % |
+| Werkstatt, 1. Jahr des Betriebs | 1.048 | 56,1 % | 13,8 % | 18,2 % | 6,6 / 7,4 % |
+| Werkstatt, 2. Jahr | 480 | 35,3 % | 11,2 % | 24,2 % | 13,2 / 13,5 % |
+| Werkstatt, ab 3. Jahr | 1.568 | 30,3 % | 7,4 % | 16,0 % | 7,6 / 15,2 % |
+| Umland, 1. Jahr | 965 | 41,0 % | 6,2 % | 13,8 % | 3,6 / 5,6 % |
+| Umland, 2. Jahr | 1.448 | 44,4 % | 10,7 % | 9,4 % | 7,7 / 4,2 % |
+| Umland, ab 3. Jahr | 1.077 | 31,7 % | 11,1 % | 4,6 % | 9,5 / 2,8 % |
+
+Befund: Der Hinweis stimmt, der Grund nur zum Teil. Anlaufverluste zeigt das Umland im ersten Jahr. Bei Werkstätten bleibt der Fehler auch bei alten Betrieben und im übernächsten Jahr: Ein Teil ihres Stillstands geht mit mehr Karren nicht weg.
+
+| Schätzer, mittlerer Fehler / mittlerer Betrag im Folgejahr (Prozentpunkte) | Werkstatt | Umland | Gegenprobe Werkstatt |
+|---|---|---|---|
+| heute s ^ q | −7,8 / 12,6 | +0,4 / 8,3 | −7,0 / 12,3 |
+| s ^ (1 + 0,6 × (q − 1)) | −2,8 / 11,1 | +6,4 / 10,6 | −2,2 / 11,3 |
+| s ÷ q | −5,3 / 10,2 | +4,6 / 10,0 | −5,1 / 9,8 |
+
+Vorschlag: 0,6 nur für Werkstätten, das Umland wie heute. Die Gegenprobe rechnet mit Startwerten, die bei der Wahl der 0,6 nicht dabei waren (1313 bis 6060, 11.707 Käufe). Probeweise eingebaut (nicht in diesem Branch), 60 Startwerte je Karte gegen diesen Branch: Vermögen der KI-Häuser Köln +0,2 ± 0,2 %, Greybox +0,7 ± 0,3 %; Haus mit einem Betrieb +0,4 ± 0,5 % und +1,1 ± 0,5 %, größte Änderung eines Berufs +3,7 % (Tischler mit einem Betrieb, Köln); Karren je Haus 7,66 → 7,60 und 7,15 → 7,12, etwas mehr Große Pferdekarren statt Pferdekarren.

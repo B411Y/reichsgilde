@@ -74,6 +74,7 @@ public sealed class Simulation
         Zeit = zeit ?? new Spielzeit();
         Bote = new Mehrspieler.Befehlsbote(this);
         Takt.RundenDauerSekunden = Einstellungen.RundenDauerMinuten * 60;
+        Zuhoerer = new Mehrspieler.Zuhoererfehler();
 
         if (wirtschaftsdaten is not null)
             Wirtschaft = new Stadtwirtschaft(wirtschaftsdaten, Einstellungen.StartStatut, Einstellungen.Zufallsstartwert)
@@ -83,6 +84,7 @@ public sealed class Simulation
                 KarrenAutomatisch = !Einstellungen.KarrenSelbstFahren,
                 Uhr = Zeit, // dieselbe Uhr – die Wirtschaft sieht immer die aktuelle Zeit (Marktzeiten)
             };
+        if (Wirtschaft is not null) Zuhoerer = Wirtschaft.Zuhoerer; // eine Ablage für beide
     }
 
     /// <summary>Echtzeit verarbeiten: so viele Ticks ausführen, wie der Taktgeber erlaubt.</summary>
@@ -94,12 +96,24 @@ public sealed class Simulation
 
         var ticks = Takt.Voranschreiten(echtzeitSekunden);
         // Hält ein Ereignis dieses Bildes die Zeit an (Pause, Haltegrund am Jahresende), rechnet es keinen weiteren Tick mehr.
+        // Wirft die Oberfläche, laufen die übrigen Minuten trotzdem; ihre Fehler kommen danach zusammen.
+        List<Exception>? fehler = null;
         for (var i = 0; i < ticks && !IstBeendet && Ratssitzung is null && !Takt.IstPausiert; i++)
-            Tick();
+            try { Tick(); }
+            catch (Mehrspieler.ZuhoererAusnahme einer) { (fehler ??= new()).AddRange(einer.Fehler); }
+        if (fehler is not null) throw new Mehrspieler.ZuhoererAusnahme(fehler);
         return ticks;
     }
 
-    /// <summary>Genau eine Spielminute simulieren. Solange die Häuser um ihre Startplätze würfeln oder setzen, geschieht nichts.</summary>
+    /// <summary>Fehler der Zuhörer unserer Ereignisse (Oberfläche): aufgefangen, bis zu Ende gerechnet ist. Mit Wirtschaft ist es deren Ablage.</summary>
+    internal Mehrspieler.Zuhoererfehler Zuhoerer { get; }
+
+    /// <summary>
+    /// Genau eine Spielminute simulieren. Solange die Häuser um ihre Startplätze würfeln oder setzen, geschieht nichts. Wirft ein Zuhörer (eine Meldung, <see cref="JahrBeendet"/>, ein Rückruf des Boten …), rechnet die Minute
+    /// trotzdem zu Ende – sonst liefe dieser Rechner im Mehrspieler auseinander –, und die Fehler kommen danach als
+    /// <see cref="Mehrspieler.ZuhoererAusnahme"/> an den Aufrufer. Ausnahme: Wirft der Rückruf eines Befehls am Anfang des Ticks, kommt der Fehler, bevor
+    /// die Minute beginnt; der nächste Aufruf rechnet sie. Jede andere Ausnahme ist ein Fehler im Kern: Die Minute ist dann nur halb gerechnet.
+    /// </summary>
     public void Tick()
     {
         if (IstBeendet || Ratssitzung is not null || Wirtschaft is { StartreihenfolgeOffen: true })
@@ -126,12 +140,13 @@ public sealed class Simulation
             Wirtschaft?.EinwohnerZaehlen();
 
             if (!IstBeendet && Zeit.Tagesphase != altePhase)
-                PhaseBegonnen?.Invoke(Zeit.Tagesphase);
+                Zuhoerer.Rufen(PhaseBegonnen, Zeit.Tagesphase);
         }
         finally
         {
             Bote.TickEndet();
         }
+        Zuhoerer.Werfen();
     }
 
     /// <summary>Jahresende: Abrechnung samt Ratssitzung (in einem Zug), dann <see cref="JahrBeendet"/> und die Prüfung des Spielendes.</summary>
@@ -143,13 +158,23 @@ public sealed class Simulation
 
     private void JahrAbschliessen(int beendetesJahr)
     {
-        JahrBeendet?.Invoke(beendetesJahr);
-
+        // Das Ende steht vor dem Ereignis fest: Die Oberfläche speichert darin selbsttätig, und dieser Stand muss es schon kennen (EndeSteht).
         var vermoegen = (long)Math.Floor(Wirtschaft?.HoechstesVermoegen ?? 0);
         var stand = new Spielstand(Zeit.Jahr, LebendeDynastien, vermoegen);
-        if (!IstBeendet && Spielende.IstErreicht(Einstellungen, stand))
-            Abschliessen(Einstellungen.SiegbedingungText); // die Siegbedingung: das rechnet jede Partie selbst nach, keine Lücke im Protokoll
+        EndeSteht = !IstBeendet && Spielende.IstErreicht(Einstellungen, stand) ? Einstellungen.SiegbedingungText : null;
+        Zuhoerer.Rufen(JahrBeendet, beendetesJahr);
+        if (EndeSteht is { } grund)
+        {
+            EndeSteht = null;
+            Abschliessen(grund); // die Siegbedingung: das rechnet jede Partie selbst nach, keine Lücke im Protokoll
+        }
     }
+
+    /// <summary>
+    /// Nur während <see cref="JahrBeendet"/>: der Grund, aus dem die Partie gleich danach endet (sonst null). Wer in dem Ereignis speichert, bekommt
+    /// ihn in den Spielstand – sonst spielte die geladene Partie ein Jahr über die Siegbedingung hinaus.
+    /// </summary>
+    internal string? EndeSteht { get; private set; }
 
     /// <summary>
     /// Häuser, die noch im Spiel sind (weder bankrott noch erloschen). Solange es weniger als zwei Konten gibt (Tests, Sandbox),
@@ -254,7 +279,7 @@ public sealed class Simulation
         if (IstBeendet) return;
         IstBeendet = true;
         Endgrund = grund;
-        try { PartieBeendet?.Invoke(); }
-        finally { Bote.Verwerfen("Die Partie ist vorbei – der Befehl wirkte nicht mehr."); }
+        Zuhoerer.Rufen(PartieBeendet);
+        Bote.Verwerfen("Die Partie ist vorbei – der Befehl wirkte nicht mehr.");
     }
 }

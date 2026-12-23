@@ -360,7 +360,7 @@ public sealed class Wegebau
     private void Geaendert()
     {
         _w.FahrzeitenVeraltet();
-        BelagGeaendert?.Invoke();
+        _w.Zuhoerer.Rufen(BelagGeaendert);
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -439,7 +439,7 @@ public sealed class Wegebau
         var text = $"{b.BauherrName} lässt {name} auf {Zahlenformat.Ganz(v.Meter)} m mit {Wegbelag.Anzeigename(stufe)} ausbauen " +
                    $"({Zahlenformat.Ganz(v.Kosten)} {waehrung}, fertig in {Dauer(v.BauzeitMinuten)}).";
         _w.Melden(text);
-        BelagGeaendert?.Invoke();
+        _w.Zuhoerer.Rufen(BelagGeaendert);
         return Befehlsergebnis.Ok(text);
     }
 

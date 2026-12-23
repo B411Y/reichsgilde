@@ -373,7 +373,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         }
 
         // Produkt: Auswahl angleichen (Select löst KEIN ItemSelected aus) und Gewinn je Minute zeigen
-        _produktZeile.Visible = b.IstWerkstatt;
+        _produktZeile.Visible = b.IstWerkstatt && !Kurzform; // in der Kurzform steht die Ware darüber
         if (_produktZeile.Visible)
         {
             ProdukteAngleichen(b);
@@ -415,20 +415,18 @@ public partial class BetriebsVerwaltung : VBoxContainer
         KarrenAktualisieren(b, w);
         VerkaufAktualisieren(b, w);
         if (!Kurzform) return;
-        // Kurzform: die Ware steht darüber, was die Innenansicht hat, steht nur drinnen
-        _produktZeile.Visible = false;
-        _personalKopf.Visible = _personal.Visible = !MitInnenansicht; // Karren und Geldleihe stellen sich oben jedes Bild selbst
-        if (!MitInnenansicht) return;
-        _karrenKopf.Visible = _karren.Visible = _karrenKauf.Visible = false;
-        _bankstube.Visible = false;
+        _personalKopf.Visible = _personal.Visible = !NurDrinnen; // Karren und Geldleihe setzen ihre Sichtbarkeit selbst
     }
+
+    /// <summary>Kurzform eines Betriebs mit Innenansicht: Personal, Karren und Geldleihe stehen nur drinnen (Karrentafel und Banktafel selbst sind nie eine Kurzform).</summary>
+    private bool NurDrinnen => Kurzform && MitInnenansicht;
 
     /// <summary>Der Abschnitt „Karren“: Zeilen beschriften, Eskorte und Nachtfahrt angleichen, Kaufen und Handel sperren.</summary>
     private void KarrenAktualisieren(Betrieb b, Stadtwirtschaft w)
     {
         // Karren – Wache und Geldleihe haben nichts zu fahren (der Dieb schon: Beute aus Einbrüchen).
         var ohneKarren = w.Wache.IstWachbetrieb(b) || w.Bank.IstBankbetrieb(b);
-        _karrenKopf.Visible = _karren.Visible = _karrenKauf.Visible = !ohneKarren || b.Karren.Count > 0;
+        _karrenKopf.Visible = _karren.Visible = _karrenKauf.Visible = !NurDrinnen && (!ohneKarren || b.Karren.Count > 0);
         for (var i = 0; i < _karrenZeilen.Count && i < b.Karren.Count; i++)
         {
             var (eskorte, nachts, info, verkaufen) = _karrenZeilen[i];
@@ -444,8 +442,10 @@ public partial class BetriebsVerwaltung : VBoxContainer
         }
         // Höchstzahl je Ort aus dem Kern (Datenversion 66: Werkstatt 3, Umland 5) – gesperrt mit Grund im Tooltip
         var grenze = w.KarrenKaufVerboten(b);
-        _kaufenKnopf.Disabled = grenze is not null || b.Konto.Vermoegen < w.Daten.Logistik.Karren[_karrenTypen[Math.Max(0, _karrenTyp.Selected)]].Preis;
-        _kaufenKnopf.TooltipText = grenze ?? (w.Daten.Logistik.HoechstKarren(b.Ort) is { } n ? $"Höchstens {n} Karren je Betrieb {(b.Ort == Arbeitsort.Umland ? "im Umland" : "in der Stadt")}." : "");
+        var fehlt = w.Daten.Logistik.Karren[_karrenTypen[Math.Max(0, _karrenTyp.Selected)]].Preis - b.Konto.Vermoegen;
+        _kaufenKnopf.Disabled = grenze is not null || fehlt > 0;
+        _kaufenKnopf.TooltipText = grenze ?? (fehlt > 0 ? $"Dafür fehlen {Zahlenformat.Ganz(Math.Ceiling(fehlt))} {w.Daten.Allgemein.Waehrung}."
+            : w.Daten.Logistik.HoechstKarren(b.Ort) is { } n ? $"Höchstens {n} Karren je Betrieb {(b.Ort == Arbeitsort.Umland ? "im Umland" : "in der Stadt")}." : "");
         _handelKnopf.Visible = w.Daten.Handel is not null && b.Karren.Count > 0;
         // Selbst gefahren: kein Handelsauftrag, sondern das Transportmenü (Handelsauftrag, Vormerkung und „zurückhalten“ gibt es dann nicht)
         _selbstFahren = _spieler is not null && w.VerwalterhandelVerboten(_spieler) is not null;
@@ -526,7 +526,9 @@ public partial class BetriebsVerwaltung : VBoxContainer
         var knopf = gebucht ? "Barde spielt heute Abend ♪" : $"Barde einladen ({Zahlenformat.Ganz(d.Barde.Kosten)} {waehrung})";
         if (_bardeKnopf.Text != knopf) _bardeKnopf.Text = knopf;
         _bardeKnopf.Disabled = gebucht || b.Konto.Vermoegen < d.Barde.Kosten;
-        var tipp = $"Ab {d.AbendAb} Uhr {Zahlenformat.Ganz(d.Barde.Gaeste * 100)} % mehr Gäste, jeder zahlt {Zahlenformat.Ganz(d.Barde.Zeche * 100)} % mehr. " +
+        var tipp = !gebucht && b.Konto.Vermoegen < d.Barde.Kosten
+            ? $"Dafür fehlen {Zahlenformat.Ganz(Math.Ceiling(d.Barde.Kosten - b.Konto.Vermoegen))} {waehrung}."
+            : $"Ab {d.AbendAb} Uhr {Zahlenformat.Ganz(d.Barde.Gaeste * 100)} % mehr Gäste, jeder zahlt {Zahlenformat.Ganz(d.Barde.Zeche * 100)} % mehr. " +
                    $"Der Stammtisch bringt ×{Zahlenformat.Ganz(d.Barde.Stammtisch)} Meinung. " +
                    $"Einmal im Jahr; bei genug Lager erwarteter Mehrerlös ≈ {Zahlenformat.Ganz(g.BardeNutzen(b))} {waehrung}.";
         if (_bardeKnopf.TooltipText != tipp) _bardeKnopf.TooltipText = tipp;
@@ -548,7 +550,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
         _wacheText.TooltipText = WacheTipp(b, w);
     }
 
-    /// <summary>Die Zeilen zur Wache eines Hauses (Sold, Streife, Razzien, Geleit, Ansehen) – im Bedienfeld und auf der Tafel des Wachplans (<see cref="WachplanAnzeige"/>).</summary>
     /// <summary>Die Erklärung zu den Wachzeilen, für den Tooltip (hier und im Wachplan).</summary>
     public static string WacheTipp(Betrieb b, Stadtwirtschaft w)
     {
@@ -559,6 +560,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
     private static string WachBuch(Reichsgilde.Core.Ordnung.Wachbuch x, Stadtwirtschaft w) =>
         $"Sold {Zahlenformat.Ganz(x.Sold)}, Kopfgeld {Zahlenformat.Ganz(x.Kopfgeld)}, Geleit {Zahlenformat.Ganz(x.Geleitgeld)} {w.Daten.Allgemein.Waehrung}, {x.Razzien} {(x.Razzien == 1 ? "Razzia" : "Razzien")}";
 
+    /// <summary>Die Zeilen zur Wache eines Hauses (Sold, Streife, Razzien, Geleit, Ansehen) – im Bedienfeld und auf der Tafel des Wachplans (<see cref="WachplanAnzeige"/>).</summary>
     public static List<string> WacheZeilen(Betrieb b, Stadtwirtschaft w)
     {
         var wache = w.Wache;
@@ -591,7 +593,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
     private void BankstubeAktualisieren(Betrieb b, Stadtwirtschaft w)
     {
         var bank = w.Bank;
-        _bankstube.Visible = bank.IstBankbetrieb(b);
+        _bankstube.Visible = !NurDrinnen && bank.IstBankbetrieb(b);
         if (!_bankstube.Visible) return;
         var d = bank.Daten;
         var waehrung = w.Daten.Allgemein.Waehrung;
@@ -661,7 +663,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         var text = string.Join("\n", zeilen);
         if (_diebesText.Text != text) _diebesText.Text = text;
         _diebesText.TooltipText = $"Tagsüber am Markt, steuerfrei. Dieses Jahr: {Buch(diebe.DiesesJahr(b.Konto))}. " +
-                                  "Wer erwischt wird, kommt in den Turm, und ein anderes Haus erfährt, wem er diente.";
+                                  "Wer erwischt wird, verrät sich: Ein anderes Haus erfährt, wem er diente.";
     }
 
     /// <summary>Messe und Kollekte, Ablässe, Anziehung und – je Haus – das Beichtwissen mit dem Knopf, es preiszugeben.</summary>

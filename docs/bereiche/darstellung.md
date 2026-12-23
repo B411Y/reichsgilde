@@ -440,6 +440,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Würfelbühne) Endgültige Modelle vom PC: `brett.glb`, `becher.glb`, `wuerfel.glb` nach `game/assets/modelle/wuerfel/` legen (die Bühne nimmt sie von selbst) und die mitgelieferte Augenliste in die Tabelle `Achsen` in `WuerfelModell.cs` eintragen; Protokollzeilen im selben PR.
 - (Würfelbühne) Klang fehlt: Die Ereignisse `Aufschlag(staerke, rand)` und `Klappern(staerke)` der `WuerfelBuehne` sind da, es hört noch niemand darauf (Sound).
 - (Würfelbühne) Noch nicht im Partiestart: Hauptmenü auf `Wuerfeln: true`, `WuerfelTisch` nach dem Ladebild, Ergebnistafel und Platzwahl macht Oberfläche (Aufrufe im Kopf von `WuerfelTisch.cs`). Dann kommt auch das Kapitel im Spielbuch. Controller nur nach Code geprüft, kein Gerät am Rechner.
+- (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`. Offen sind dort noch: Kleidung wird im Spiel gebacken (2), Pausen der Speicherbereinigung (10, Vermutung), Spielstand ohne Spieler (19). Die Behebungen sind im Spielbild ungesehen; die Messliste steht dort.
+- (Hänger, 23.12.2026) Die Behebungen aus `docs/entwuerfe/fehlersuche-anzeige-2312.md` (Vögel, Tiere, Strömungsfeld, Gärten, Traufen, Schattenrisse) sind nur gebaut und getestet, nicht im Spiel gesehen; dort steht die „Messliste der zweiten Runde“. Den vier neuen Skripten und `Suchraster.cs` fehlen die `.uid`-Dateien, Godot legt sie beim ersten Öffnen an.
 
 ## Entscheidungen
 
@@ -678,3 +680,16 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Tempo | Die Bahn läuft mit 0,7-fachem Tempo ab: 16-mm-Würfel liegen in echt nach einer halben Sekunde, groß im Bild wirkt das gehetzt. Eine Zahl (`Abspieltempo`). | 23.12.2026 |
 | Messung | `--wurfmessung=1000`: kein Würfel verließ das Brett, längster Wurf 1,1 s bis zur Ruhe (samt 0,35 s Ruhezeit), 47.616 gezeigte Augen geprüft, 0 falsch, ungültig 0,2 % (gestapelt; in anderen Läufen auch schräg), 0,6 % Bahnen verworfen, weil ein Würfel beim Aufprall kurz zu tief in die Wand kam. | 23.12.2026 |
 | Jolt gegen alte Physik | Gleiche Klickstrahlen in beiden Läufen verglichen (Testkarte, Köln, Werkstatt innen, Rathaus innen). Von rund 48.000 Treffern weichen 20 ab, alle genau auf Kanten der Klickflächen; Rathaus (119 Körper, 93 Ziele, auch abgeschaltete) ganz gleich. | 23.12.2026 |
+### Fehler beim Speichern, Laden und je Bild (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Speichern | Der alte Stand wird erst ersetzt, wenn der neue vollständig geschrieben ist; jeder Fehler wird gemeldet, das Spiel läuft weiter. | 23.12.2026 |
+| Laden | Scheitert der Aufbau, geht es mit einer Meldung zurück ins Hauptmenü. | 23.12.2026 |
+| Fehler je Bild | Die Stadtansicht fängt ihre Gruppen einzeln. Ein Fehler in der Simulation hält die Zeit an und stoppt das automatische Speichern. | 23.12.2026 |
+
+### Sauberes Beenden während des Ladens (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Beenden beim Laden | Der Wunsch wird vorgemerkt („Wird beendet …“) und hinter dem Aufbau ausgeführt, höchstens nach 15 s. Ob das den Absturz unter Windows behebt, ist offen (Messung am PC). | 23.12.2026 |

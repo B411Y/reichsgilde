@@ -86,6 +86,8 @@ public partial class Stadtansicht
     private sealed class Fuellzelle
     {
         public readonly List<Fuellteil> Teile = new();
+        /// <summary>Alle Teile vor der Auswahl nach Natur-Dichte: Bei gleichen Teilen bleibt die Zelle nach Bau und Abriss stehen.</summary>
+        public required List<Fuellteil> Roh { get; init; }
         public Vector3 Mitte;
         public float Radius;
         public bool HatGrosse;
@@ -115,23 +117,50 @@ public partial class Stadtansicht
         _fuellDichteSeit = 0;
         _fuellWurzel = new Node3D { Name = "Restflaechenfuellung" };
         AddChild(_fuellWurzel);
+        _fuellStand++;
         if (_fuellFlaechen.Count == 0) return;
 
-        var frei = Naturfreiraum.Aus(karte, Modellmass);
+        _fuellFrei = Naturfreiraum.Aus(karte, Modellmass);
         BaulandBelegtLesen();
-        var weggelassen = 0;
-        var anteil = Fenster.NaturDichte / 100f;
+        _fuellLeer.Clear();
+        foreach (var (kennung, kaesten) in _fuellFlaechen) _fuellLeer[kennung] = kaesten.Select(k => FuellKastenLeer(kennung, k.Kasten)).ToArray();
+        var weggelassen = _fuellLeer.Values.Sum(l => l.Count(x => x));
+        FuellZellenBilden();
+        if (weggelassen > 0) GD.Print($"Restflächen: {weggelassen} Kästen unter Gebäuden ohne Füllung.");
+        if (Wasserarten.Startoption("fuellung") == "analyse") FuellungAnalyse();
+    }
+
+    /// <summary>Der Freiraum der Karte beim letzten vollen Aufbau.</summary>
+    private Naturfreiraum? _fuellFrei;
+
+    /// <summary>Je Restfläche: welche Kästen leer bleiben, weil ein Gebäude darauf oder daran steht (in der Reihenfolge von <see cref="_fuellFlaechen"/>).</summary>
+    private readonly Dictionary<string, bool[]> _fuellLeer = new();
+
+    /// <summary>Zählt jede Änderung an den Teilen der Füllung (die Hindernisse der Figuren lesen sie dann neu: Stadtansicht.EgoHindernisse.cs).</summary>
+    private int _fuellStand;
+
+    private bool FuellKastenLeer(string kennung, Fuellkasten kasten) =>
+        Restflaechenfuellung.Bebaut(kasten, _fuellFrei!) || (kennung.StartsWith("BL_", StringComparison.Ordinal) && Baulandbelegung.Belegt(kasten, _baulandBelegt));
+
+    /// <summary>
+    /// Bildet die Zellen aus den Kästen, die nicht leer sind. Zellen mit genau denselben Teilen bleiben samt ihren gebackenen Netzen stehen; nur die anderen werden
+    /// weggeräumt und beim Hinsehen neu gebacken. Nach einem vollen Aufbau gibt es keine alten Zellen, dann entstehen alle neu.
+    /// </summary>
+    private void FuellZellenBilden()
+    {
+        var alte = _fuellZellen.ToList();
+        _fuellZellen.Clear();
+        var frische = new List<Fuellzelle>();
+        var anteil = _fuellDichte / 100f;
         // Zellen: Restflächen desselben Themas, die nah beieinander liegen (höchstens FuellAbstand m Lücke, die Zelle nie breiter als FuellGroesst m), bilden eine Zelle (Schatten, Ausblenden)
         var zellen = new List<(string Thema, Vector2 Min, Vector2 Max, List<Fuellteil> Teile)>();
         foreach (var (kennung, kaesten) in _fuellFlaechen)
         {
             var thema = _fuellThemen?.GetValueOrDefault(kennung) ?? "";
+            var leer = _fuellLeer[kennung];
             var teile = new List<Fuellteil>();
-            foreach (var (kasten, kastenTeile) in kaesten)
-            {
-                if (Restflaechenfuellung.Bebaut(kasten, frei) || (kennung.StartsWith("BL_", StringComparison.Ordinal) && BaulandBelegt(kasten))) { weggelassen++; continue; }
-                teile.AddRange(kastenTeile);
-            }
+            for (var i = 0; i < kaesten.Count; i++)
+                if (!leer[i]) teile.AddRange(kaesten[i].Teile);
             if (teile.Count == 0) continue;
             var (min, max) = (new Vector2(teile.Min(t => t.Lage.Origin.X), teile.Min(t => t.Lage.Origin.Z)), new Vector2(teile.Max(t => t.Lage.Origin.X), teile.Max(t => t.Lage.Origin.Z)));
             var ziel = zellen.FindIndex(z => z.Thema == thema && z.Min.X - FuellAbstand <= max.X && max.X - FuellAbstand <= z.Max.X && z.Min.Y - FuellAbstand <= max.Y && max.Y - FuellAbstand <= z.Max.Y
@@ -146,8 +175,15 @@ public partial class Stadtansicht
         }
         foreach (var (_, _, _, liste) in zellen)
         {
+            var gleich = alte.FindIndex(z => z.Roh.Count == liste.Count && z.Roh[0] == liste[0] && z.Roh.SequenceEqual(liste));
+            if (gleich >= 0)
+            {
+                _fuellZellen.Add(alte[gleich]);
+                alte.RemoveAt(gleich);
+                continue;
+            }
             // Natur-Dichte: Kleinteile je Art gemischt (fest aus der Lage) und nur die ersten gezeigt, so verteilt sich das Fehlende über die ganze Zelle
-            var zelle = new Fuellzelle();
+            var zelle = new Fuellzelle { Roh = liste };
             foreach (var art in liste.GroupBy(t => (t.Datei, t.Knoten)).OrderBy(g => g.Key.Datei, StringComparer.Ordinal).ThenBy(g => g.Key.Knoten, StringComparer.Ordinal))
             {
                 var arten = art.OrderBy(t => Restflaechenfuellung.Wuerfel("f", (int)(t.Lage.Origin.X * 10), (int)(t.Lage.Origin.Z * 10))).ToList();
@@ -164,10 +200,23 @@ public partial class Stadtansicht
             zelle.Radius = new Vector2(max.X - min.X, max.Z - min.Z).Length() / 2;
             zelle.HatGrosse = zelle.Teile.Any(t => t.Gross && t.Schatten);
             _fuellZellen.Add(zelle);
+            frische.Add(zelle);
         }
-        if (weggelassen > 0) GD.Print($"Restflächen: {weggelassen} Kästen unter Gebäuden ohne Füllung.");
-        FuellNetzeVorladen(_fuellZellen.SelectMany(z => z.Teile).Select(t => (t.Datei, t.Knoten)));
-        if (Wasserarten.Startoption("fuellung") == "analyse") FuellungAnalyse();
+        foreach (var zelle in alte)
+            foreach (var knoten in zelle.Bild.Concat(zelle.Schatten.Cast<List<MeshInstance3D>?>().SelectMany(l => l ?? new())))
+                if (knoten is not null && IsInstanceValid(knoten)) knoten.QueueFree();
+        // Die Netze der ganzen Füllung sind veraltet: Das gezeigte bleibt stehen, bis sein Nachfolger gebacken ist (FuellSatzBacken), sonst wäre die Stadt solange ohne Füllung. Eine
+        // noch laufende Arbeit endet hier, sie liest die alten Zellen.
+        for (var j = 0; j < 2; j++)
+            for (var s = 0; s < 2; s++)
+            {
+                if (_fuellSaetze[j, s]?.Knoten is { } k && IsInstanceValid(k) && k.Visible && _fuellZellen.Count > 0) { _fuellSaetze[j, s] = new Fuellsatz { Knoten = k }; continue; }
+                if (_fuellSaetze[j, s]?.Knoten is { } weg && IsInstanceValid(weg)) weg.QueueFree();
+                _fuellSaetze[j, s] = null;
+            }
+        _fuellSichtbar = null;
+        _fuellStand++;
+        FuellNetzeVorladen(frische.SelectMany(z => z.Teile).Select(t => (t.Datei, t.Knoten)));
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -213,14 +262,17 @@ public partial class Stadtansicht
             _fuellBacker.FlaecheBacken(gebacken, gruppe);
             yield return 0;
         }
-        if (!IsInstanceValid(wurzel) || gebacken.GetSurfaceCount() == 0) yield break;
+        if (!IsInstanceValid(wurzel)) yield break;
+        if (satz.Knoten is { } alt && IsInstanceValid(alt)) alt.QueueFree(); // der Vorgänger nach Bau oder Abriss (FuellZellenBilden)
+        satz.Knoten = null;
+        _fuellSichtbar = null; // neu zeigen
+        if (gebacken.GetSurfaceCount() == 0) yield break;
         PfuetzenTauschen(gebacken);
         satz.Ecken = sammler.Ecken;
         satz.Flaechen = gebacken.GetSurfaceCount();
         satz.Knoten = new MeshInstance3D { Name = $"bild_{(winter ? "winter" : "sommer")}_{(stufe == 1 ? "fern" : "alle")}", Mesh = gebacken, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         wurzel.AddChild(satz.Knoten);
         _fuellGebacken++;
-        _fuellSichtbar = null; // neu zeigen
     }
 
     /// <summary>Backt das Bildnetz einer Zelle für eine Jahreszeit: alle Teile, Stoffe unverändert (nahe Zoomstufe).</summary>

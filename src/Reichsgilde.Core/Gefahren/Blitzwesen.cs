@@ -203,7 +203,7 @@ public sealed class Blitzwesen
             if (e.BrandEnde == jetzt)
             {
                 var besitzer = Aufgegeben(e.Ziel) ? null : e.Ziel.Besitzer; // inzwischen verkauft: wie nach dem Laden ohne Haus
-                _w.Melden($"{Gross(e.Ziel.Name)}{(besitzer is { } b ? $" ({b.Inhaber})" : "")} brennt nicht mehr – {(besitzer is not null ? "es bleiben Ruß und Schaden" : "es bleibt Ruß")}.");
+                _w.Melden($"{Gross(_w.AktuellerName(e.Ziel.Name))}{(besitzer is { } b ? $" ({b.Inhaber})" : "")} brennt nicht mehr – {(besitzer is not null ? "es bleiben Ruß und Schaden" : "es bleibt Ruß")}.");
             }
         while (_anstehend.Count > 0 && _anstehend[0].Minute <= jetzt)
         {
@@ -237,7 +237,7 @@ public sealed class Blitzwesen
                    ?? (gebaeude == "werkstatt" && haus is not null ? ziele.FirstOrDefault(z => z.Betrieb is { IstWerkstatt: true } b && b.Konto == haus) : null);
         if (ziel is null) return Befehlsergebnis.Abgelehnt($"Ein Gebäude „{gebaeude}“ gibt es hier nicht.");
         if (Einschlaege.Any(e => e.Ziel.Kennung == ziel.Kennung && e.BrenntUm(jetzt)))
-            return Befehlsergebnis.Abgelehnt($"{ziel.Name} brennt schon.");
+            return Befehlsergebnis.Abgelehnt($"{_w.AktuellerName(ziel.Name)} brennt schon.");
         var d = Daten!.DauerMinuten;
         var e = Einschlagen(ziel, jetzt, d[0] + zufall.Next(d[1] - d[0] + 1), zufall, wirken: true);
         return Befehlsergebnis.Ok($"Blitzschlag: {Gross(ziel.Name)} – es brennt {Zahlenformat.Knapp((e.BrandEnde - e.Minute) / 60.0)} Stunden.");
@@ -452,7 +452,7 @@ public sealed class Blitzwesen
         if (Ziele().All(z => z.Kennung != j.Ziel.Kennung)) return; // seit dem Einschlag abgerissen oder überbaut: Dort steht nichts mehr, das brennen kann
         _einschlaege.Add(j);
         var wem = j.Ziel.Betrieb is { } bb ? $" ({bb.Konto.Inhaber})" : "";
-        _w.Melden(Meldungsart.Feuer, $"Funkenflug! Das Feuer springt von {j.Von} auf {j.Ziel.Name}{wem} über.{Wirken(j)}", gebaeude: j.Ziel);
+        _w.Melden(Meldungsart.Feuer, $"Funkenflug! Das Feuer springt von {_w.AktuellerName(j.Von)} auf {_w.AktuellerName(j.Ziel.Name)}{wem} über.{Wirken(j)}", gebaeude: j.Ziel);
     }
 
     /// <summary>Gehört der Betrieb dieses Ziels niemandem mehr (verkauft, Bankrott)? Kauft ihn wieder jemand, ist es ein neuer Betrieb.</summary>

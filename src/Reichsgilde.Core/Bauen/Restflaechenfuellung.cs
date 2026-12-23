@@ -154,7 +154,7 @@ public static class Restflaechenfuellung
 
     private static string Art(Kartengebaeude g)
     {
-        if (g.Art is Bausteinart.Wohnhausplatz or Bausteinart.Einwohnerplatz or Bausteinart.Kulisse || g.Katalog.StartsWith("kulisse_")) return Wohnen;
+        if (g.Art is Bausteinart.Wohnhausplatz or Bausteinart.Einwohnerplatz or Bausteinart.Kulisse || g.Katalog.StartsWith("kulisse_", StringComparison.Ordinal)) return Wohnen;
         if (g.Art is Bausteinart.Werkstattplatz or Bausteinart.Umlandbetrieb) return Werkstatt;
         var k = g.Katalog.ToLowerInvariant();
         if (k.Contains("kirche") || k.Contains("dom") || k.Contains("kloster")) return Kirche;

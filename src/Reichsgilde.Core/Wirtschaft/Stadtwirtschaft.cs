@@ -34,6 +34,9 @@ public sealed partial class Stadtwirtschaft
     /// <summary>Der eine Zufallsgenerator der Wirtschaft (nur intern, damit niemand die Reihenfolge stört).</summary>
     internal Zufallsquelle Zufall => _zufall;
 
+    /// <summary>Fehler der Zuhörer unserer Ereignisse: aufgefangen, bis die Minute bzw. der Befehl zu Ende gerechnet ist.</summary>
+    internal Mehrspieler.Zuhoererfehler Zuhoerer { get; } = new();
+
     /// <summary>Eine Meldung ohne Art (die Stelle meldet noch nur Text): <see cref="Meldungsart.Sonstiges"/>.</summary>
     internal void Melden(string meldung) => Melden(new Meldung(Meldungsart.Sonstiges, meldung));
 
@@ -69,8 +72,8 @@ public sealed partial class Stadtwirtschaft
         m = m with { Minute = Uhr.VergangeneMinuten };
         _meldungsverlauf.Add(m);
         if (_meldungsverlauf.Count > MeldungsverlaufLaenge) _meldungsverlauf.RemoveAt(0);
-        Gemeldet?.Invoke(m);
-        Meldung?.Invoke(m.Text);
+        Zuhoerer.Rufen(Gemeldet, m);
+        Zuhoerer.Rufen(Meldung, m.Text);
         Familien?.StressNachMeldung(m); // Stress (Teil 3b): Diebstahl, Feuer, Überfall gegen das Haus stehen hier schon mit Art und Haus
         Familien?.ChronikNachMeldung(m); // Hauschronik: ein Brand, der das Haus trifft (alles andere tragen die Stellen selbst ein)
     }
@@ -220,7 +223,6 @@ public sealed partial class Stadtwirtschaft
         // Einebnung unter gebauten Häusern (nur Darstellung), dazu die Häuser der Zeilen: Kulissen und Einwohnerhäuser standen bis Datenversion 101 in der Karte
         karte.BauflaechenSetzen(() => Bauen.Grundstuecke.Select(g => Bauen.Flaeche(g).Ecken())
             .Concat(Bauen.Zeilenplaetze.Where(p => p.Zustand != Reichsgilde.Core.Bauen.Zeilenzustand.Frei).Select(p => p.Flaeche.Ecken())));
-        Bauen.ZeilenGeaendert += karte.BauflaechenGeaendert;
         Kasse.KarteGesetzt(karte.Kennung);
     }
 
@@ -359,6 +361,8 @@ public sealed partial class Stadtwirtschaft
         var karren = betrieb.Karren[karrenNr];
         if (VerwalterhandelVerboten(betrieb.Konto) is { } selbst) return selbst;
         if (karren.Zustand != KarrenZustand.AmBetrieb && !vormerken) return $"{karren.Name} ist unterwegs – erst wenn er wieder am Betrieb steht.";
+        // Er lädt am Heimatbetrieb: Von einem anderen Betrieb aus spränge er samt Ladung ohne Fahrt heim
+        if (karren.StandortBetrieb is { } dort) return $"{karren.Name} steht an {dort} – erst wenn er wieder an {betrieb.Name} steht.";
         var verkaufen = verkauf.Where(x => x.Value > 0).ToList();
         var kaufen = kauf.Where(x => x.Value > 0).ToList();
         if (verkaufen.Count == 0 && kaufen.Count == 0) return "Der Auftrag ist leer.";
@@ -856,7 +860,7 @@ public sealed partial class Stadtwirtschaft
                 Stilllegen(konto);
                 Melden(Meldungsart.Schulden, $"{konto.Inhaber} ist bankrott! Die Betriebe stehen nun zum Verkauf.", haus: konto,
                     wichtigkeit: Meldungswichtigkeit.Dringend);
-                Bankrott?.Invoke(konto);
+                Zuhoerer.Rufen(Bankrott, konto);
             }
             else
             {
@@ -1226,7 +1230,7 @@ public sealed partial class Stadtwirtschaft
         Melden(Meldungsart.StandAufstieg, $"{konto.Inhaber} ist nun {neu.Name}! (Gebühr {Zahlenformat.Ganz(neu.Gebuehr)} {waehrung})", haus: konto);
         if (Familien.Von(konto) is { } familie)
             Familien.ChronikEintragen(konto, Dynastie.Chronikart.Amt, $"Das Haus {familie.Nachname} steigt in den Stand {neu.Name} auf.", familie.Oberhaupt);
-        Aufgestiegen?.Invoke(konto, neu);
+        Zuhoerer.Rufen(Aufgestiegen, konto, neu);
         return Befehlsergebnis.Ok($"{konto.Inhaber} steigt in den Stand {neu.Name} auf.");
     }
 
@@ -1273,9 +1277,11 @@ public sealed partial class Stadtwirtschaft
         var alt = betrieb.Name;
         BetriebUmbenennen(betrieb, NameNachAusbau(betrieb, betrieb.Art)); // „Gießerei an der Ostgasse“ → „Schmiede an der Ostgasse“
         var name = betrieb.Name == alt ? "" : $" Der Betrieb heißt nun {betrieb.Name}.";
-        Melden($"{betrieb.Konto.Inhaber} baut {alt} aus: Stufe {neu.Stufe}, {neu.Name}.{name}");
-        return Befehlsergebnis.Ok($"{alt} wird ausgebaut – Stufe {neu.Stufe}, {neu.Name} ({Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung}): " +
-                                  $"{neu.Plaetze} Arbeitsplätze, neue Waren: {string.Join(", ", NeueWaren(betrieb))}.{name}");
+        // Befehl und Stadt melden denselben Satz: So zeigt die Oberfläche nur den einen Brief „Vom Bau“ (Klicktest 23.12.2026)
+        var text = $"{betrieb.Konto.Inhaber} baut {alt} aus: Stufe {neu.Stufe}, {neu.Name} ({Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung}). " +
+                   $"{neu.Plaetze} Arbeitsplätze, neue Waren: {string.Join(", ", NeueWaren(betrieb))}.{name}";
+        Melden(text);
+        return Befehlsergebnis.Ok(text);
     }
 
     /// <summary>Was eine Werkstatt nach dem Ausbau zusätzlich herstellen kann (bzw. gerade dazubekommen hat).</summary>
