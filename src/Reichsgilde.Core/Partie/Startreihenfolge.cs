@@ -214,6 +214,13 @@ public sealed class Startreihenfolge
         }
     }
 
+    /// <summary>Nur für Tests: Die ersten <paramref name="anzahl"/> Rivalen führt ein Mensch (der Partieaufbau kennt nur einen).</summary>
+    internal void ZuMenschen(int anzahl)
+    {
+        for (var i = 0; i < _teilnehmer.Count && anzahl > 0; i++)
+            if (!_teilnehmer[i].IstMensch) (_teilnehmer[i], anzahl) = (_teilnehmer[i] with { Profil = null }, anzahl - 1);
+    }
+
     // ── Setzen ───────────────────────────────────────────────────────────────
 
     /// <summary>Warum dieses Haus jetzt keinen Startplatz setzen darf – oder null.</summary>
@@ -257,8 +264,7 @@ public sealed class Startreihenfolge
 
     private Befehlsergebnis Setzen()
     {
-        if (Phase != Startphase.Setzen || AmZug is not { } haus)
-            return Befehlsergebnis.Abgelehnt(Phase == Startphase.Wuerfeln ? "Erst würfeln alle Häuser um die Reihenfolge." : "Alle Häuser stehen schon.");
+        if (AmZug is not { } haus) return Befehlsergebnis.Abgelehnt("Erst würfeln alle Häuser um die Reihenfolge.");
         if (!WirdGesetzt) return Befehlsergebnis.Abgelehnt($"{haus.Inhaber} wählt seinen Platz selbst.");
         _setztGerade = true;
         try
@@ -288,7 +294,6 @@ public sealed class Startreihenfolge
 
     private Befehlsergebnis Verfallen(string name)
     {
-        if (Phase == Startphase.Fertig) return Befehlsergebnis.Abgelehnt("Alle Häuser stehen schon.");
         if (_teilnehmer.FirstOrDefault(t => t.Konto.Inhaber == name) is not { IstMensch: true, Konto: var haus })
             return Befehlsergebnis.Abgelehnt($"„{name}“ ist kein Haus eines Spielers.");
         if (IstVerfallen(haus)) return Befehlsergebnis.Abgelehnt($"Der Platz von {name} wird schon ausgelost.");
@@ -304,7 +309,8 @@ public sealed class Startreihenfolge
 
     internal static Befehlsergebnis Ausfuehren(Startreihenfolge? s, Konto absender, Startbefehl befehl)
     {
-        if (s is null) return Befehlsergebnis.Abgelehnt("Um die Startplätze wird in dieser Partie nicht gewürfelt.");
+        // Sind alle fertig, gilt dieselbe Antwort wie ohne Reihenfolge: Nach dem Laden gibt es sie nicht mehr.
+        if (s is null or { Phase: Startphase.Fertig }) return Befehlsergebnis.Abgelehnt("Um die Startplätze wird jetzt nicht gewürfelt.");
         if (!s.IstMensch(absender)) return Befehlsergebnis.Abgelehnt("Das bestimmen nur die Spieler.");
         return befehl switch
         {

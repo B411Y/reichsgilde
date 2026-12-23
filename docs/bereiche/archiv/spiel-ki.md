@@ -600,3 +600,28 @@ Gemessen auf main `432ceee2` + `a3ed79df` (Einzelheiten in `kern.md` und WIRTSCH
 | Tests | Neu `HafenAufschlagTests` (3): Daten (80, 3 %, Ausfuhrwaren = Landhandel-Nachfrage, Prüfung 0–5 %, ohne Feld 0); Silberring am Hafen im Sommer Umsatz und Steuer genau × 1,03, Beschlag gleich, am Marktplatz gleich, Handelsauftrag × 1,03; Aufbruch im Herbst und Ankunft im Winter ohne, Herbst 9 Uhr mit Aufschlag. Gegenproben: Faktor immer 1 bzw. ohne Prüfung von Ware und Winter – je zwei Tests rot. `KiHafenStandortTests` um einen Test ergänzt (Formel mit 5 % und Anteil ½, ohne Aufschlag wie vorher, Anteil fest: Gießerei 1, Tischlerei, Siederei, Schänke 0; Kandidaten in Köln am Hafen um genau den Aufschlag kürzer, die übrigen gleich). `Hafenmessung`: `--hafenaufschlag=x`, neue Werkstätten am Hafen, Umsatz. | 09.11.2026 |
 | Prüfung | Unabhängiger Prüfer (Opus) über `d3498c54`: 0 hoch, 2 mittel, 5 niedrig. Umgesetzt: Doku (Spielbuch, ARCHITEKTUR, WIRTSCHAFTSMODELL, hier), Schänke mit Anteil 0, fester Test mit Anteil 1, Handelsauftrag im Test. An Oberfläche gemeldet (`oberflaeche.md`, Offen): Hafentafel sagt noch „dieselben Preise“, Aufschlag und Ausfuhrwaren sind für den Spieler unsichtbar. Als Näherung belassen: Erlös-Vorschauen ohne Aufschlag (`kern.md`, Offen). | 09.11.2026 |
 | Ergebnis | Gemessen (unten, main `5e61a1c0`): Mit 0, 3 und 5 % wählt die KI in Köln dieselben Bauorte (KI-Häuser: 7 von 104 neuen Werkstätten am Hafen in 20 Jahren, 4 von 54 in 40 Jahren), Fahrten zum Hafen 0,3 bzw. 1,0 %, Vermögen im Rauschen; Greybox, Probestadt und Messstadt bitgleich. Weit unter „die Hälfte am Hafen“ – kein Grund, den Aufschlag zu senken. „Spürbar“ ist er aber nicht: Er wirkt nur für die wenigen Werkstätten, die ohnehin am Hafen stehen (Empfehlung unter „Offen“). | 09.11.2026 |
+
+## Messungen (gemergt, verschoben 23.12.2026)
+
+### Wagemutige KI gedämpft (PR #587)
+
+Gemessen auf main `5203581` (Datenversion 101, nach PR #585) + dieser PR, `messen bericht 20 30` (alle Teile, 1.740 Partien, NAS 4 Kerne), gegen main `5203581`. Mittel des Zuwachses (ausgewogen) unverändert 24.415 Gulden; nur die Zeilen „wagemutig geführt“ ändern sich (die KI-Häuser der Partien spielen ausgewogen).
+
+| Beruf, wagemutig geführt | J20 gg. Mittel | Jahre bis Bürger | Gericht je Jahr | Gaunerei je Jahr | Amt je Jahr |
+|---|---|---|---|---|---|
+| Schmied | −39 → **−15 %** | 11,2 → 10,2 | −290 → −123 | −105 → +24 | 51 → 87 |
+| Tischler | −38 → **−22 %** | 12,8 → 11,8 | −290 → −163 | −72 → +26 | 38 → 52 |
+| Steinmetz | −35 → **−13 %** | 11,1 → 10,4 | −280 → −160 | −134 → +10 | 42 → 68 |
+| Alchimist | −36 → **−11 %** | 12,5 → 10,0 | −244 → −111 | −83 → +15 | 41 → 79 |
+| Wirt | −15 → **+5 %** | 12,5 → 11,0 | −216 → −162 | −84 → +57 | 49 → 65 |
+| Prediger | −34 → **−7 %** | 10,9 → 10,2 | −312 → −114 | −105 → −4 | 40 → 87 |
+| Dieb | −21 → **−15 %** | 11,9 → 9,0 | −1.006 → −1.091 | −70 → +46 | 3 → 12 |
+| Parfumeur | −34 → **−12 %** | 10,6 → 9,4 | −261 → −144 | −96 → +24 | 40 → 85 |
+| Geldleiher | −14 → **+6 %** | 10,2 → 9,1 | −336 → −181 | −71 → +22 | 54 → 85 |
+| Gardist | −37 → **−12 %** | 9,5 → 8,7 | −325 → −192 | −56 → +71 | 30 → 67 |
+
+- Nach dem Befund der Prüfung (Wert des Diebstahls wie beim Gericht) Abschnitt 1 erneut gemessen (`--teile=1`, 900 Partien): nur Schmied, Alchimist und Prediger ändern sich um höchstens einen Prozentpunkt; die Tabelle zeigt diesen Stand, die übrigen Abschnitte sind aus dem vollen Lauf davor.
+- Alle zehn Berufe wagemutig in −22 bis +6 % und 8,7–11,8 Jahren bis Bürger (Ziel: nicht unter −20 bis −25 %, 8–12 Jahre). Zum Vergleich ausgewogen auf main: Gericht ≈ −150, Gaunerei ≈ +30 im Jahr.
+- Vorprobe auf main `fa9585e9` (vor PR #585, gleiche Befehle): wagemutig −44…−18 % → −25…0 % (Dieb −1 %, Geldleiher +47 % noch ohne die Bremse des Kerns).
+- Taten (Diagnose auf `fa9585e9`, 300 Partien wagemutig): Banden 1.015 (davon Einbruch ins Wohnhaus 909, Diebstahl 106), Hetzschrift 526, Giftanschlag 35; vorher schon in 60 Partien 516 Banden, 689 Hetzschriften und 40 Anschläge. Schuldsprüche gegen die Wagemutige ≈ 0,7 statt 1,8 je Partie.
+- Übrige Abschnitte unverändert (KI-Stärke, Häuser, Gauner), bis auf Dieb wagemutig mit Wachhaus (Gewinn 2.801 → 2.874) und den Karrenverkauf (542 → 546 Karren ohne Fahrt).

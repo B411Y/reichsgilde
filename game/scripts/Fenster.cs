@@ -33,6 +33,7 @@ public partial class Fenster : Node
     /// </summary>
     public override void _ExitTree()
     {
+        Vorladen.AllesAbholen(); // zuerst: die abgeholten Ressourcen sind dann vor der letzten Müllabfuhr unten freigegeben
         _sigterm?.Dispose();
         _sigterm = null;
         Grafikschnittstelle.Beenden();
@@ -56,14 +57,15 @@ public partial class Fenster : Node
         _sigterm = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, zusammenhang =>
         {
             zusammenhang.Cancel = true; // nicht sofort beenden; Godot tut es im nächsten Bild selbst
-            Callable.From(() => GetTree().Quit()).CallDeferred();
+            Callable.From(() => Beenden()).CallDeferred();
         });
     }
 
     public override void _Ready()
     {
         _instanz = this;
-        Vorladen.Starten(GetTree()); // die großen Texturen im Hintergrund entpacken (Vorladen.cs), vor allem anderen
+        GetTree().AutoAcceptQuit = false; // Fenster-X: über Beenden (Fenster.Beenden.cs)
+        Vorladen.Starten(); // die großen Texturen im Hintergrund entpacken (Vorladen.cs), vor allem anderen
         SigtermAbfangen();
         Schriften.Einrichten(GetTree());
         FensterStil.Einrichten(GetTree());

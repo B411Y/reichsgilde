@@ -284,17 +284,9 @@ public partial class Stadtansicht
             }
             else
             {
-                var bild = Image.CreateEmpty(welt.Count, 1, false, Image.Format.Rgbf);
-                for (var i = 0; i < welt.Count; i++) bild.SetPixel(i, 0, new Color(welt[i].X, welt[i].Y - 0.05f, welt[i].Z));
-                _traufStoff!.EmissionPointTexture = ImageTexture.CreateFromImage(bild);
-                _traufStoff.EmissionPointCount = welt.Count;
+                if (!welt.SequenceEqual(_traufWelt)) TropfstellenSetzen(welt); // steht der Blick, bleiben Bilder und Texturen, wie sie sind
                 tropfen.Visible = true;
                 tropfen.Emitting = true;
-                // dieselben Stellen am Boden (Höhe des Geländes + 6 cm)
-                var boden = Image.CreateEmpty(welt.Count, 1, false, Image.Format.Rgbf);
-                for (var i = 0; i < welt.Count; i++) boden.SetPixel(i, 0, new Color(welt[i].X, BodenHoehe(welt[i].X, welt[i].Z) + 0.06f, welt[i].Z));
-                _traufRingStoff!.EmissionPointTexture = ImageTexture.CreateFromImage(boden);
-                _traufRingStoff.EmissionPointCount = welt.Count;
                 _traufRinge!.Visible = true;
                 _traufRinge.Emitting = true;
             }
@@ -320,6 +312,26 @@ public partial class Stadtansicht
         var weit = Mathf.Max(1f, k * 1.5f); // Spritzer wachsen erst beim Herauszoomen mit (sonst Bildpunkte)
         _traufRingStoff!.ScaleMin = 0.4f * weit;
         _traufRingStoff.ScaleMax = 0.6f * weit;
+    }
+
+    /// <summary>Die Tropfstellen, die gerade in den Texturen der beiden Partikel stehen.</summary>
+    private List<Vector3> _traufWelt = new();
+
+    /// <summary>Gibt den Partikeln neue Tropfstellen: am Dach und, dieselben, am Boden (Höhe des Geländes + 6 cm).</summary>
+    private void TropfstellenSetzen(List<Vector3> welt)
+    {
+        _traufWelt = welt;
+        var bild = Image.CreateEmpty(welt.Count, 1, false, Image.Format.Rgbf);
+        var boden = Image.CreateEmpty(welt.Count, 1, false, Image.Format.Rgbf);
+        for (var i = 0; i < welt.Count; i++)
+        {
+            bild.SetPixel(i, 0, new Color(welt[i].X, welt[i].Y - 0.05f, welt[i].Z));
+            boden.SetPixel(i, 0, new Color(welt[i].X, BodenHoehe(welt[i].X, welt[i].Z) + 0.06f, welt[i].Z));
+        }
+        _traufStoff!.EmissionPointTexture = ImageTexture.CreateFromImage(bild);
+        _traufStoff.EmissionPointCount = welt.Count;
+        _traufRingStoff!.EmissionPointTexture = ImageTexture.CreateFromImage(boden);
+        _traufRingStoff.EmissionPointCount = welt.Count;
     }
 
     /// <summary>

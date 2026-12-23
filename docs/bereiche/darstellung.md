@@ -437,6 +437,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Verstärkte Eichentür) Noch ohne Bild: Dieb und Wirt (1,054 in der Breite gestreckt), Schmied Stufe 2. Symbol der Einrichtungskarte zeigt noch die Eisentür.
 - (Bogentor, ET-5) Schmied Stufe 3 (altes Außenmodell `gebaeude/schmied.glb`): Das große Tor steckt im Netz `Haus` (Stoffe Hausfarbe, Sandstein), es gibt keinen Knoten `Haustuer`; die Stufe-3-Schmiede behält ihr altes Tor und braucht ein neues Außenmodell, bevor es wechseln kann. Dasselbe gilt für das Nebentor (`Bedienung_Karren_Hoftor`) aller drei Stufen: Es bleibt das alte Holztor mit Bändern, bis der Nutzer es auch will. Innen hat kein Blickpunkt des Schmieds Stufe 2 das Bogentor im Bild (nur `L2` der Stufe 1 streift es, Rechnung im Bericht); wer es innen zeigen will, braucht einen Blickpunkt `Blick_Werk_*` mit Blick zur Straßenwand (Modellarbeit).
 - (Verstärkte Eichentür, Symbol) `einrichtung_eisentuer.png` zeigt noch die alte Eisentür und muss eine verstärkte Eichentür zeigen (Oberfläche, Holzschnitt); die Skizze steht im Austausch unter `n4/tuer_eiche/entwurf_1/bilder_3/symbol2/`.
+- (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`. Offen sind dort noch: Kleidung wird im Spiel gebacken (2), Pausen der Speicherbereinigung (10, Vermutung), Spielstand ohne Spieler (19). Die Behebungen sind im Spielbild ungesehen; die Messliste steht dort.
+- (Hänger, 23.12.2026) Die Behebungen aus `docs/entwuerfe/fehlersuche-anzeige-2312.md` (Vögel, Tiere, Strömungsfeld, Gärten, Traufen, Schattenrisse) sind nur gebaut und getestet, nicht im Spiel gesehen; dort steht die „Messliste der zweiten Runde“. Den vier neuen Skripten und `Suchraster.cs` fehlen die `.uid`-Dateien, Godot legt sie beim ersten Öffnen an.
 
 ## Entscheidungen
 
@@ -663,3 +665,16 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Reste | Nutzer „ja“ (AL-1): gelöscht `verkohlt.gdshader` (ersetzt durch `verkohlt_schicht`), die Flipbooks `flamme_fenster_leicht` und `flamme_wild_leicht` (`tools/feuer/flammen_sim.py` kann sie neu rechnen) und die Szene `scenes/feuer/Feuer.tscn`. Die drei Shader mit Tests bleiben. | 23.12.2026 |
+### Fehler beim Speichern, Laden und je Bild (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Speichern | Der alte Stand wird erst ersetzt, wenn der neue vollständig geschrieben ist; jeder Fehler wird gemeldet, das Spiel läuft weiter. | 23.12.2026 |
+| Laden | Scheitert der Aufbau, geht es mit einer Meldung zurück ins Hauptmenü. | 23.12.2026 |
+| Fehler je Bild | Die Stadtansicht fängt ihre Gruppen einzeln. Ein Fehler in der Simulation hält die Zeit an und stoppt das automatische Speichern. | 23.12.2026 |
+
+### Sauberes Beenden während des Ladens (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Beenden beim Laden | Der Wunsch wird vorgemerkt („Wird beendet …“) und hinter dem Aufbau ausgeführt, höchstens nach 15 s. Ob das den Absturz unter Windows behebt, ist offen (Messung am PC). | 23.12.2026 |

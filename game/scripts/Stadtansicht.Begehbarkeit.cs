@@ -67,7 +67,7 @@ public partial class Stadtansicht
         }
         // Bäume, Steine, Zäune, Stände, stehende Karren und Tränken: dieselben kleinen Hindernisse wie in der Ego-Perspektive (ohne die Kreise des Marktpflasters,
         // die die Marktfläche regelt, und ohne bewegte)
-        var kleinStand = (_fuellWurzel, Fenster.NaturDichte, _jahreszeit == Jahreszeit.Winter);
+        var kleinStand = (_fuellStand, Fenster.NaturDichte, _jahreszeit == Jahreszeit.Winter);
         if (_egoKleineZahl == 0 || kleinStand != _egoKleinStand) EgoKleineLesen(); // nur beim ersten Mal und wenn Natur, Füllung oder Jahreszeit wechseln (rund 100 ms)
         var klein = 0;
         foreach (var h in _egoGitter.Values.SelectMany(l => l).Concat(_egoGross))

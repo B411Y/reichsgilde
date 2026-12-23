@@ -522,6 +522,7 @@ public partial class WohnhausAnzeige : PanelContainer
             var knopf = $"ablösen ({Zahlenformat.Ganz(abloesung)})";
             if (_abloesenKnopf.Text != knopf) _abloesenKnopf.Text = knopf;
             _abloesenKnopf.Disabled = _spieler!.Vermoegen < abloesung;
+            _abloesenKnopf.TooltipText = _abloesenKnopf.Disabled ? $"Dafür fehlen {Zahlenformat.Ganz(Math.Ceiling(abloesung - _spieler.Vermoegen))} {waehrung}." : "";
             _kreditText.TooltipText = "Fehlt am Jahresende das Bargeld, pfändet der Büttel Lagerware zu " +
                                       $"{Zahlenformat.Ganz(bank.Daten.Kredit.PfandAnteil * 100)} % des Marktpreises.";
             return;

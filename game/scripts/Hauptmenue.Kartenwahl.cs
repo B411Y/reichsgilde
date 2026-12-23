@@ -132,12 +132,12 @@ public partial class Hauptmenue
         return platz;
     }
 
-    /// <summary>„höchstens 2 KI-Gegner · Fluss · Hafen · 400 × 300 m“ – was man vor der Wahl wissen will.</summary>
+    /// <summary>„höchstens 2 Rivalen · Fluss · Hafen · 400 × 300 m“ – was man vor der Wahl wissen will.</summary>
     internal static string Kennzahlen(Stadtkarte karte)
     {
         var teile = new List<string>();
         var ki = Partiebesetzung.HoechstensKi(karte, daten: DatenLesekopie()); // mit Daten: was in die Bauzonen passt (15.11.2026)
-        teile.Add(ki == 0 ? "kein KI-Gegner" : ki == 1 ? "höchstens 1 KI-Gegner" : $"höchstens {ki} KI-Gegner");
+        teile.Add(ki == 0 ? "kein Rivale" : ki == 1 ? "höchstens 1 Rivale" : $"höchstens {ki} Rivalen");
         if (karte.Wasser.Any(w => w.Art is "fluss" or "bach")) teile.Add("Fluss");
         if (karte.Haefen.Count > 0) teile.Add("Hafen");
         var g = karte.Kartengrenzen;
