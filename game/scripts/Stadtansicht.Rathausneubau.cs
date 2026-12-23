@@ -543,7 +543,17 @@ public partial class Stadtansicht
     /// eigene kleine Kamera die Räume einmal kurz nach dem Laden (siehe unten) – die Übersetzung fällt dann in den Ladebildschirm statt ins Betreten.
     /// Die Dauer steht im Log (<c>[rathausneu] Raumansicht: Vorwärmen …</c>).
     /// </summary>
+    /// <summary>Läuft das Vorwärmen des Rathauses noch? (Fenster.Beenden wartet darauf.)</summary>
+    internal static bool Vorwaermt { get; private set; }
+
     private async void RathausNeuVorwaermen(Node3D wurzel)
+    {
+        Vorwaermt = true;
+        try { await RathausNeuVorwaermenLaufen(wurzel); }
+        finally { Vorwaermt = false; }
+    }
+
+    private async System.Threading.Tasks.Task RathausNeuVorwaermenLaufen(Node3D wurzel)
     {
         // Klicktest 4 (NAS): Erstes Betreten kalt 10,6 s (Probestadt) bzw. 12,5 s (Köln), beim zweiten Mal schnell – Shader-Übersetzung. Das
         // Mitzeichnen mit der Stadtkamera half nur, wenn das Rathaus im Bild war. Jetzt sieht eine eigene kleine Kamera (SubViewport 256 × 144,
@@ -563,7 +573,11 @@ public partial class Stadtansicht
             if (!IsInstanceValid(raum) || raum.FindChild("Blick_Auge", true, false) is not Node3D auge) continue;
             var ziel = raum.FindChild("Blick_Ziel", true, false) as Node3D;
             kamera.LookAtFromPosition(auge.GlobalPosition, ziel?.GlobalPosition ?? auge.GlobalPosition - auge.GlobalBasis.Z, Vector3.Up);
-            for (var i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            for (var i = 0; i < 2; i++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                if (!IsInstanceValid(this) || !IsInsideTree()) return; // Szene inzwischen verlassen
+            }
             raeume++;
         }
         bild.QueueFree();
@@ -583,7 +597,9 @@ public partial class Stadtansicht
             var t = System.Diagnostics.Stopwatch.StartNew();
             RathausNeuGrossRaeume(netz, kisten);
             netze++; rechnen += t.Elapsed.TotalMilliseconds;
-            if (t.Elapsed.TotalMilliseconds >= 4) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (t.Elapsed.TotalMilliseconds < 4) continue;
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (!IsInstanceValid(this) || !IsInsideTree()) return;
         }
         GD.Print($"[rathausneu] Raumansicht: {netze} große Netze gegen die Raumkisten vorgerechnet, {rechnen:0} ms Rechenzeit über {uhr.Elapsed.TotalMilliseconds:0} ms verteilt");
     }

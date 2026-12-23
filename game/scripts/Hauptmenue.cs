@@ -132,6 +132,13 @@ public partial class Hauptmenue : Node
             mitte.AddChild(tafel);
         oberflaeche.AddChild(EntwicklerHaken());
         Zeigen(_start);
+        if (Partiewahl.Ladefehler is { } ladefehler) // der Aufbau der letzten Partie ist gescheitert
+        {
+            Partiewahl.Ladefehler = null;
+            _liste.Auffrischen();
+            _ladeFehler.Text = ladefehler;
+            Zeigen(_laden);
+        }
         if (stadtwahl) // --stadtwahl=1: gleich die Seite „Stadt wählen“ (für Bildschirmfotos; mit --entwickler=1 auch mit Testkarten)
         {
             _startoptionenGenutzt = true;
@@ -237,7 +244,7 @@ public partial class Hauptmenue : Node
         Knopf(spalte, "Einstellungen", () => { _einstellungen.Auffrischen(); Zeigen(_einstellungen.Tafel); });
         Knopf(spalte, "Kartenwerkstatt", WerkstattOeffnen);
         Knopf(spalte, "Danksagung", DanksagungZeigen);
-        Knopf(spalte, "Beenden", () => GetTree().Quit());
+        Knopf(spalte, "Beenden", () => Fenster.Beenden());
 
         Text(spalte, "Hobby- und Lernprojekt", 11, new Color(0.6f, 0.6f, 0.6f), zentriert: true)
             .MitTipp("Code unter MIT-Lizenz; Inhalte siehe Danksagung.");

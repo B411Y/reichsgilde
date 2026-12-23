@@ -94,7 +94,7 @@ public sealed partial class Stadtwirtschaft
         Einwohnerschaft.BetriebUmbenannt(alt, neu);
         foreach (var karren in _betriebe.SelectMany(b => b.Karren)) karren.BetriebUmbenannt(alt, neu);
         foreach (var rivale in _rivalen) rivale.BetriebUmbenannt(alt, neu);
-        BetriebUmbenannt?.Invoke(betrieb, alt);
+        Zuhoerer.Rufen(BetriebUmbenannt, betrieb, alt);
     }
 
     /// <summary>

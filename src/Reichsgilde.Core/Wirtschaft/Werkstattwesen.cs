@@ -552,7 +552,8 @@ public sealed class Werkstattwesen
     }
 
     /// <summary>
-    /// Was mehr Lager je Ware dem Betrieb im Jahr einbringt – dieselbe Rechnung wie die KI beim Karrenkauf: Hat er im Vorjahr den Anteil s der
+    /// Was mehr Lager je Ware dem Betrieb im Jahr einbringt – dieselbe Formel wie die KI beim Karrenkauf (dort zählt
+    /// zusätzlich die Fahrt zum näheren Hafen, <c>KiRivale.Durchfluss</c>, hier nur die zum Marktplatz): Hat er im Vorjahr den Anteil s der
     /// Arbeitszeit stillgestanden, sinkt der Stillstand auf <c>s ^ (Durchfluss nachher ÷ vorher)</c> (<see cref="Durchfluss"/>: Ein Karren lädt höchstens
     /// das Lager); Mehrgewinn = (vorher − nachher) × Wert eines vollen Arbeitsjahres. Lädt kein Karren mehr, weil er schon weniger fasst als das Lager
     /// (Handkarren 15, Pferdekarren 2 × 20 bei Lager 40), bringt mehr Lager nichts. 0 ohne Schalter, ohne Karren, ohne Ware oder ohne Stillstand.
@@ -572,7 +573,8 @@ public sealed class Werkstattwesen
     /// Wie viele Stück ein Karren dieser Art je Minute seiner Fahrt bewegt: Ladung ÷ (Fahrzeit hin + zurück, <see cref="Stadtwirtschaft.Fahrzeit(Betrieb, string, bool)"/>,
     /// samt dem Verweilen am Markt, wenn die Karren des Hauses automatisch fahren, <see cref="LogistikDaten.VerweilenMinuten"/>, Datenversion 98).
     /// Ladung: was der Karren fasst, aber höchstens, was das Lager hergibt – <paramref name="lagerJeWare"/> × Zahl der Waren (Umland: seine Rohstoffe;
-    /// Werkstatt: Waren in Arbeit oder Zutaten-Sorten, was mehr ist). Dieselbe Rechnung nutzt die KI beim Karrenkauf.
+    /// Werkstatt: Waren in Arbeit oder Zutaten-Sorten, was mehr ist). Es zählt die Fahrt zum Marktplatz; die KI rechnet beim Karrenkauf darauf
+    /// auf und nimmt den Hafen, wenn er näher liegt (<c>KiRivale.Durchfluss</c>).
     /// </summary>
     public double Durchfluss(Betrieb b, string typ, int lagerJeWare)
     {

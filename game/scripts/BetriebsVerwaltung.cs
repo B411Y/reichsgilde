@@ -373,7 +373,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         }
 
         // Produkt: Auswahl angleichen (Select löst KEIN ItemSelected aus) und Gewinn je Minute zeigen
-        _produktZeile.Visible = b.IstWerkstatt;
+        _produktZeile.Visible = b.IstWerkstatt && !Kurzform; // in der Kurzform steht die Ware darüber
         if (_produktZeile.Visible)
         {
             ProdukteAngleichen(b);
@@ -415,20 +415,18 @@ public partial class BetriebsVerwaltung : VBoxContainer
         KarrenAktualisieren(b, w);
         VerkaufAktualisieren(b, w);
         if (!Kurzform) return;
-        // Kurzform: die Ware steht darüber, was die Innenansicht hat, steht nur drinnen
-        _produktZeile.Visible = false;
-        _personalKopf.Visible = _personal.Visible = !MitInnenansicht; // Karren und Geldleihe stellen sich oben jedes Bild selbst
-        if (!MitInnenansicht) return;
-        _karrenKopf.Visible = _karren.Visible = _karrenKauf.Visible = false;
-        _bankstube.Visible = false;
+        _personalKopf.Visible = _personal.Visible = !NurDrinnen; // Karren und Geldleihe setzen ihre Sichtbarkeit selbst
     }
+
+    /// <summary>Kurzform eines Betriebs mit Innenansicht: Personal, Karren und Geldleihe stehen nur drinnen (Karrentafel und Banktafel selbst sind nie eine Kurzform).</summary>
+    private bool NurDrinnen => Kurzform && MitInnenansicht;
 
     /// <summary>Der Abschnitt „Karren“: Zeilen beschriften, Eskorte und Nachtfahrt angleichen, Kaufen und Handel sperren.</summary>
     private void KarrenAktualisieren(Betrieb b, Stadtwirtschaft w)
     {
         // Karren – Wache und Geldleihe haben nichts zu fahren (der Dieb schon: Beute aus Einbrüchen).
         var ohneKarren = w.Wache.IstWachbetrieb(b) || w.Bank.IstBankbetrieb(b);
-        _karrenKopf.Visible = _karren.Visible = _karrenKauf.Visible = !ohneKarren || b.Karren.Count > 0;
+        _karrenKopf.Visible = _karren.Visible = _karrenKauf.Visible = !NurDrinnen && (!ohneKarren || b.Karren.Count > 0);
         for (var i = 0; i < _karrenZeilen.Count && i < b.Karren.Count; i++)
         {
             var (eskorte, nachts, info, verkaufen) = _karrenZeilen[i];
@@ -595,7 +593,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
     private void BankstubeAktualisieren(Betrieb b, Stadtwirtschaft w)
     {
         var bank = w.Bank;
-        _bankstube.Visible = bank.IstBankbetrieb(b);
+        _bankstube.Visible = !NurDrinnen && bank.IstBankbetrieb(b);
         if (!_bankstube.Visible) return;
         var d = bank.Daten;
         var waehrung = w.Daten.Allgemein.Waehrung;
