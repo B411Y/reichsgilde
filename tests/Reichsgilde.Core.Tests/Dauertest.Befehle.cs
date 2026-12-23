@@ -138,6 +138,7 @@ sealed class Befehlswuerfel
     static bool UnfugErlaubt(Befehl befehl, string feld) => (befehl, feld) switch
     {
         (EntwicklerBefehl, _) => true, // gehen an den Regeln vorbei
+        (SchiffKaufen, _) => true, // "" = der erste Hafen bzw. Typ; etwas anderes lehnt KaufVerboten ab
         (Werben, "Betrag") => true, // zahlt höchstens, was im Jahr noch wirkt (kern.md, „Keine Zahl“, 22.12.2026)
         (WegAusbauen or WegPflasterBeantragen, "Von" or "Bis") => true, // auf die Länge des Wegs begrenzt (Wegebau); NaN lehnt er ab
         (Aktivitaet, "Betrag") => true, // zählt nur beim Geschenk, das ihn prüft

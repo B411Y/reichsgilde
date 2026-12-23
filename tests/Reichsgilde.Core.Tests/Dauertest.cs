@@ -258,6 +258,11 @@ static class Dauertest
                             catch (Exception ex) when (ex is not NotSupportedException) { Melden("Absturz in einer Abfrage: " + Wo(ex).Split(" < ")[0], $"{ex.GetType().Name}: {ex.Message} – {Wo(ex)}"); continue; }
                             schritte.Add(new Schritt(t, haus, befehl, zufall.Next(12) == 0 ? zufall.Next(1, 4) : 0, unfug));
                             Ausfuehren(schritte[^1]);
+                            if (gewirkt.Contains(schritte.Count - 1) && zufall.Next(40) == 0) // mitten in der Minute, wie in der Pause: Befehl, speichern, laden, weiter
+                            {
+                                schritte.Add(new Schritt(t, 0, null));
+                                Ausfuehren(schritte[^1]);
+                            }
                         }
                     }
                 }
