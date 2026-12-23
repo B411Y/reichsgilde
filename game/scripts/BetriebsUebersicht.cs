@@ -83,7 +83,7 @@ public partial class BetriebsUebersicht : VBoxContainer
         AddChild(_wareZeile);
         Hauptmenue.Text(_wareZeile, "Ware:", 14);
         _wareWahl = new OptionButton { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                                       TooltipText = "Die Hauptware: Daran arbeitet, wem drinnen keine eigene Ware zugeteilt ist." };
+                                       TooltipText = "Hauptware: Daran arbeitet, wer drinnen keine eigene Ware zugeteilt hat." };
         _wareWahl.ItemSelected += index =>
         {
             if (_betrieb is not null && index >= 0 && index < _waren.Count) Befehlen(new ProduktWaehlen(_betrieb.Name, _waren[(int)index]));
@@ -96,7 +96,7 @@ public partial class BetriebsUebersicht : VBoxContainer
         knoepfe.AddThemeConstantOverride("separation", 8);
         AddChild(knoepfe);
         _hinein = new Button { Text = "Hineingehen", FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                               TooltipText = "Drinnen: Produktion, Personal, Lager, Karren und Einrichtung (auch Doppelklick aufs Haus)" };
+                               TooltipText = "Hineingehen: Produktion, Personal, Lager, Karren, Einrichtung. Auch per Doppelklick aufs Haus." };
         _hinein.Pressed += () => { if (_betrieb is not null) HineinGewuenscht?.Invoke(_betrieb, null); };
         knoepfe.AddChild(_hinein);
         _einrichten = new Button { Text = "Einrichtung", FocusMode = FocusModeEnum.None, TooltipText = "Der Talentbaum der Einrichtung: Werkzeug, Lager, Schutz und Personal kaufen" };
@@ -173,9 +173,7 @@ public partial class BetriebsUebersicht : VBoxContainer
         if (b.Belegt == 0)
             // Werkstätten haben ein Personalbuch im Innenraum, Umlandbetriebe nicht – dort stellt man unter „…“ in der Betriebsleiste ein.
             return ("kein Personal",
-                b.IstWerkstatt
-                    ? "Kein Personal – stellt drinnen am Personalbuch Arbeitskräfte ein."
-                    : "Kein Personal – stellt unter „…“ Arbeitskräfte ein.",
+                "Kein Personal.",
                 true, "personal");
         if (b.SabotageMinuten > 0)
             return ("Reparatur", b.Stillstand ?? "Nach dem Brand wird repariert.", true, null);
@@ -188,7 +186,7 @@ public partial class BetriebsUebersicht : VBoxContainer
                 : ("steht", still, true, "karren");
         }
         var unterwegs = b.Karren.Count(k => k.Zustand != KarrenZustand.AmBetrieb);
-        if (unterwegs > 0) return ("Karren unterwegs", $"Die Arbeit läuft · {unterwegs} von {b.Karren.Count} Karren unterwegs.", false, null);
+        if (unterwegs > 0) return ("Karren unterwegs", $"Läuft · {unterwegs}/{b.Karren.Count} Karren unterwegs", false, null);
         return ("läuft", "Die Arbeit läuft.", false, null);
     }
 
@@ -205,7 +203,9 @@ public partial class BetriebsUebersicht : VBoxContainer
         if (_zustand.Text != zustand) _zustand.Text = zustand;
         _zustand.AddThemeColorOverride("font_color", warnung ? Rot : Gruen);
         _zustand.MouseFilter = MouseFilterEnum.Pass;
-        _zustand.TooltipText = warnung ? "Der Betrieb steht oder stockt. „Beheben“ öffnet die Tafel, an der sich das ändern lässt." : "Der Betrieb läuft.";
+        _zustand.TooltipText = !warnung ? "Der Betrieb läuft."
+            : b.Belegt == 0 && b.UmbauMinuten <= 0 ? (b.IstWerkstatt ? "Drinnen am Personalbuch Arbeiter einstellen." : "Unter „…“ Arbeiter einstellen.")
+            : "„Beheben“ öffnet die Tafel, an der sich der Stillstand lösen lässt.";
         _behebenTafel = tafel;
         var beheben = warnung && (innen ? tafel is not null : true);
         if (_beheben.Visible != beheben) _beheben.Visible = beheben;
@@ -243,7 +243,7 @@ public partial class BetriebsUebersicht : VBoxContainer
         var angaben = string.Join("\n", zeilen);
         if (_angaben.Text != angaben) _angaben.Text = angaben;
         _angaben.MouseFilter = MouseFilterEnum.Pass;
-        _angaben.TooltipText = "Löhne und Unterhalt werden erst am Jahresende abgerechnet – bis dahin sieht der Gewinn besser aus, als er wird.";
+        _angaben.TooltipText = "Löhne und Unterhalt werden erst am Jahresende abgerechnet. Bis dahin sieht der Gewinn besser aus, als er wird.";
         _angaben.MouseFilter = MouseFilterEnum.Stop;
 
         if (_hinein.Visible != innen) _hinein.Visible = innen;

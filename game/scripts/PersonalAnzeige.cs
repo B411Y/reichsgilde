@@ -29,10 +29,10 @@ public sealed class PersonalAnzeige : InnenTafel
         var waehrung = w.Daten.Allgemein.Waehrung;
         var jetzt = Sim!.Zeit.VergangeneMinuten;
         var gewaehlt = Auswahl();
-        Kopf("Personalbuch", b, $"{b.Belegt} von {b.Plaetze} Plätzen · Lohnkosten {Zahlenformat.Ganz(b.Lohnkosten)} {waehrung} im Jahr · Lohn {b.Lohnstufe.Name()}");
+        Kopf("Personalbuch", b, $"{b.Belegt}/{b.Plaetze} Plätze · Lohn {Zahlenformat.Ganz(b.Lohnkosten)} {waehrung}/Jahr · {b.Lohnstufe.Name()}");
 
         var liste = s.Arbeiterliste(b);
-        if (liste.Count == 0) Text(Inhalt, "In der Werkstatt arbeitet niemand. Stellt unten jemanden ein.", 14, Grau);
+        if (liste.Count == 0) Text(Inhalt, "⚠ Niemand arbeitet hier.", 14, Grau);
         foreach (var z in liste)
         {
             var gewaehlteZeile = gewaehlt.Contains(z.Nummer);
@@ -60,7 +60,8 @@ public sealed class PersonalAnzeige : InnenTafel
                 var erf = Reihe(mitte);
                 Balken(erf, Math.Clamp(z.Erfahrung / Math.Max(ziel, 0.01), 0, 1), 170, Gruen);
                 var rest = z.JahreBisNaechste is { } j ? (j <= 0 ? "genug für die Beförderung" : $"noch etwa {Zahlenformat.Kommazahl(j)} Jahre") : "sammelt hier keine Erfahrung";
-                Text(erf, $"Erfahrung {Zahlenformat.Ganz(z.Erfahrung)} von {Zahlenformat.Ganz(ziel)} Arbeitsstunden bis {naechste} · {rest}", 12, Grau);
+                Tipp(Text(erf, $"Erfahrung {Zahlenformat.Ganz(z.Erfahrung)}/{Zahlenformat.Ganz(ziel)} Std. bis {naechste} · {rest}", 12, Grau),
+                    "Erfahrung in Arbeitsstunden. Ist das Ziel erreicht, kann die Beförderung gekauft werden.");
             }
             else Text(mitte, "Höchste Stufe erreicht.", 12, Grau);
 
@@ -76,7 +77,7 @@ public sealed class PersonalAnzeige : InnenTafel
             Text(rechts, $"Lohn {Zahlenformat.Ganz(z.Lohn)} {waehrung}/Jahr", 13, Hell);
             var befoerdern = z.NaechsteStufe is { } n ? $"Befördern → {n}" : "Befördern";
             var knopfTipp = z.BefoerderungVerboten
-                ?? (z.BriefKosten is { } kosten ? $"Beförderung auf {z.NaechsteStufe}: der Brief kostet {Zahlenformat.Ganz(kosten)} {waehrung}." : null);
+                ?? (z.BriefKosten is { } kosten ? $"{Zahlenformat.Ganz(kosten)} {waehrung}: Brief zur Beförderung auf {z.NaechsteStufe}." : null);
             var bk = Knopf(rechts, befoerdern, () => Befehlen(new ArbeiterBefoerdern(b.Name, z.Nummer)), z.BefoerderungVerboten);
             var befoerderung = new ArbeiterBefoerdern(b.Name, z.Nummer);
             var ap = w.ApKosten(Spieler, befoerderung); // aus den Daten (aktionspunkte.kosten), nicht abgeschrieben
@@ -91,7 +92,7 @@ public sealed class PersonalAnzeige : InnenTafel
             // Beförderung zum Vorarbeiter: eine Eigenschaft aus drei Karten wählen
             if (z.EigenschaftWahl is { Count: > 0 } wahl && z.Eigenschaft is null)
             {
-                Text(Inhalt, $"{name} ist Vorarbeiter. Wählt seine Eigenschaft – sie gilt für immer:", 14, Gold);
+                Text(Inhalt, $"{name} ist Vorarbeiter. Eigenschaft wählen (endgültig):", 14, Gold);
                 var karten = Reihe(Inhalt);
                 foreach (var ek in wahl)
                 {
@@ -109,15 +110,16 @@ public sealed class PersonalAnzeige : InnenTafel
         Text(Inhalt, "Einstellen", 16, Gold);
         var einstellen = Reihe(Inhalt);
         var anfaenger = w.Personal.Anfaenger(b);
-        if (anfaenger is null) Text(Inhalt, "Hier gibt es kein Personal zum Einstellen.", 12, Grau);
+        if (anfaenger is null) Text(Inhalt, "Hier wird niemand eingestellt.", 12, Grau);
         else
         {
             // Handgeld (Datenversion 73): einmal beim Einstellen, steht auf dem Knopf
             var handgeld = w.Personal.Handgeld(anfaenger);
-            Knopf(einstellen, $"{anfaenger} einstellen · Lohn {Zahlenformat.Ganz(w.Daten.Lohn(anfaenger, b.Art))}"
+            var einstellenVerboten = w.Personal.EinstellenVerboten(b, anfaenger);
+            var einstellenKnopf = Knopf(einstellen, $"{anfaenger} einstellen · Lohn {Zahlenformat.Ganz(w.Daten.Lohn(anfaenger, b.Art))}"
                               + (handgeld > 0 ? $" · Handgeld {Zahlenformat.Ganz(handgeld)}" : ""), () => Befehlen(new ArbeiterEinstellen(b.Name, anfaenger)),
-                w.Personal.EinstellenVerboten(b, anfaenger));
-            Text(einstellen, "Man stellt nur Anfänger ein; alle anderen steigen durch Erfahrung und Beförderung auf.", 12, Grau, 500);
+                einstellenVerboten);
+            if (einstellenVerboten is null) einstellenKnopf.TooltipText = "Eingestellt werden nur Anfänger. Alle anderen steigen durch Erfahrung und Beförderung auf.";
         }
 
         Inhalt.AddChild(new HSeparator());
@@ -134,7 +136,8 @@ public sealed class PersonalAnzeige : InnenTafel
             knopf.ButtonPressed = b.Lohnstufe == stufe;
         }
         var praemie = Reihe(Inhalt);
-        Knopf(praemie, $"Prämie an alle · {Zahlenformat.Ganz(s.PraemieKosten(b))} {waehrung}", () => Befehlen(new PraemieZahlen(b.Name)), s.PraemieVerboten(b));
-        Text(praemie, $"Eine Prämie hebt die Laune eine Weile (um {Zahlenformat.Ganz(s.Daten?.Praemie.Laune ?? 0)}); Arbeiter mit schlechter Laune arbeiten langsamer und kündigen irgendwann.", 12, Grau, 540);
+        var praemieVerboten = s.PraemieVerboten(b);
+        var praemieKnopf = Knopf(praemie, $"Prämie an alle · {Zahlenformat.Ganz(s.PraemieKosten(b))} {waehrung}", () => Befehlen(new PraemieZahlen(b.Name)), praemieVerboten);
+        if (praemieVerboten is null) praemieKnopf.TooltipText = $"+{Zahlenformat.Ganz(s.Daten?.Praemie.Laune ?? 0)} Laune für eine Weile. Wer schlechte Laune hat, arbeitet langsamer und kündigt irgendwann.";
     }
 }
