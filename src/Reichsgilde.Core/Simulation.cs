@@ -152,13 +152,23 @@ public sealed class Simulation
 
     private void JahrAbschliessen(int beendetesJahr)
     {
-        Zuhoerer.Rufen(JahrBeendet, beendetesJahr);
-
+        // Das Ende steht vor dem Ereignis fest: Die Oberfläche speichert darin selbsttätig, und dieser Stand muss es schon kennen (EndeSteht).
         var vermoegen = (long)Math.Floor(Wirtschaft?.HoechstesVermoegen ?? 0);
         var stand = new Spielstand(Zeit.Jahr, LebendeDynastien, vermoegen);
-        if (!IstBeendet && Spielende.IstErreicht(Einstellungen, stand))
-            Abschliessen(Einstellungen.SiegbedingungText); // die Siegbedingung: das rechnet jede Partie selbst nach, keine Lücke im Protokoll
+        EndeSteht = !IstBeendet && Spielende.IstErreicht(Einstellungen, stand) ? Einstellungen.SiegbedingungText : null;
+        Zuhoerer.Rufen(JahrBeendet, beendetesJahr);
+        if (EndeSteht is { } grund)
+        {
+            EndeSteht = null;
+            Abschliessen(grund); // die Siegbedingung: das rechnet jede Partie selbst nach, keine Lücke im Protokoll
+        }
     }
+
+    /// <summary>
+    /// Nur während <see cref="JahrBeendet"/>: der Grund, aus dem die Partie gleich danach endet (sonst null). Wer in dem Ereignis speichert, bekommt
+    /// ihn in den Spielstand – sonst spielte die geladene Partie ein Jahr über die Siegbedingung hinaus.
+    /// </summary>
+    internal string? EndeSteht { get; private set; }
 
     /// <summary>
     /// Häuser, die noch im Spiel sind (weder bankrott noch erloschen). Solange es weniger als zwei Konten gibt (Tests, Sandbox),

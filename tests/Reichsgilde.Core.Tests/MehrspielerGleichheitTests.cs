@@ -46,6 +46,22 @@ static class MehrspielerGleichheitTests
             Gleich(a, b, "am Ende");
         }),
 
+        ("Mehrspieler: Zum Jahreswechsel gespeichert (Ereignis JahrBeendet), endet die geladene Partie wie das Original – auch am Endjahr", () =>
+        {
+            foreach (var sieg in new[] { Siegbedingung.Endlos, Siegbedingung.Endjahr })
+            {
+                var (a, spieler) = Neu(7, sieg);
+                string? json = null;
+                a.JahrBeendet += _ => json ??= Speicherung.Speichern(a, spieler, DateTime.UnixEpoch);
+                while (json is null) a.Tick();
+                var (b, _) = Speicherung.Laden(json);
+                Pruefe.Gleich(sieg == Siegbedingung.Endjahr, a.IstBeendet, "Original beendet");
+                Gleich(a, b, $"{sieg}: gleich nach dem Laden");
+                for (var i = 0; i < 120; i++) { a.Tick(); b.Tick(); }
+                Gleich(a, b, $"{sieg}: zwei Stunden später");
+            }
+        }),
+
         ("Mehrspieler: Das Kassenbuch der Stadt hat nach dem Laden bitgenau dieselben Summen, egal in welcher Reihenfolge gebucht wurde", () =>
         {
             var z = new Random(3); // nur für die Beträge des Tests
