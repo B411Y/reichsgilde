@@ -26,8 +26,8 @@ public partial class RatAnzeige
     {
         var dom = w.Domamt;
         return dom.Inhaber is { } inhaber
-            ? $"Domprediger: {inhaber.Inhaber} ({dom.Konfession?.Gemeinde()}), Amtszeit bis Ende {dom.Bis}. Der Dom nimmt {Zahlenformat.Ganz(dom.Daten.Anteil * 100)} % der Gemeinde, die Kollekte geht an ihn."
-            : "Domprediger: Das Amt ist frei. Der Rat wählt unter den Bewerbern (Prediger mit eigener Kirche) für " + dom.Daten.Amtsjahre + " Jahre; kein Gehalt, nur die Kollekte des Doms.";
+            ? $"Domprediger: {inhaber.Inhaber} ({dom.Konfession?.Gemeinde()}) bis Ende {dom.Bis}"
+            : "Domprediger: frei · Amtszeit " + dom.Daten.Amtsjahre + " Jahre";
     }
 
     private void DomAbschnitt(Stadtwirtschaft w)
@@ -63,7 +63,8 @@ public partial class RatAnzeige
             Hauptmenue.Text(_inhalt, dom.IstWahljahr(w.Jahr) ? "Zur Wahl am Jahresende hat sich noch niemand gestellt." : $"Die nächste Wahl ist im Jahr {dom.Bis}.", 12, Grau, umbruchBreite: 670);
             return;
         }
-        Hauptmenue.Text(_inhalt, "Kandidaten der Wahl am Jahresende (Punkte im Schnitt über die Ratsherren: Ansehen, Meinung, Rhetorik, Amtsbonus):", 13, null, umbruchBreite: 670);
+        Hauptmenue.Text(_inhalt, "Kandidaten (Punkte im Schnitt):", 13)
+            .MitTipp("Punkte aus Ansehen, Meinung, Rhetorik und Amtsbonus, im Schnitt über die Ratsherren.");
         foreach (var k in kandidaten)
         {
             var p = PunkteImSchnitt(w, k);
@@ -86,7 +87,7 @@ public partial class RatAnzeige
         foreach (var k in kandidaten) auswahl.AddItem(k.IstAmtsinhaber ? $"{k.Name} (bisher)" : k.Name);
         var gewaehlt = dom.StimmeVon(_spieler!);
         auswahl.Selected = gewaehlt is null ? 0 : kandidaten.ToList().FindIndex(k => k.Name == gewaehlt.Name) + 1;
-        auswahl.TooltipText = "Ihr legt die Stimme vorab fest und ändert sie bis zur Ratssitzung am Jahresende. Ohne Stimme gilt die Vorgabe: der bisherige Domprediger, sonst der erste Bewerber.";
+        auswahl.TooltipText = "Legt eure Stimme fest, änderbar bis zur Ratssitzung. Ohne Stimme gilt die Vorgabe: der bisherige Domprediger, sonst der erste Bewerber.";
         auswahl.ItemSelected += index => Befehlen(new DomStimme(index == 0 ? null : kandidaten[(int)index - 1].Name));
         stimmzeile.AddChild(auswahl);
     }

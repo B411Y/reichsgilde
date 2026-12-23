@@ -31,7 +31,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
     public bool NurBank { get; init; }
 
     /// <summary>
-    /// Kurzform unter „…“ in der Kurzübersicht (<see cref="BetriebsUebersicht"/>, PR #197): ohne Überschrift und ohne Ware (die steht schon darüber).
+    /// Kurzform unter „Mehr“ in der Kurzübersicht (<see cref="BetriebsUebersicht"/>, PR #197): ohne Überschrift und ohne Ware (die steht schon darüber).
     /// </summary>
     public bool Kurzform { get; init; }
 
@@ -120,7 +120,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         verkaufZeile.Visible = false;
     }
 
-    /// <summary>Hält die beiden herausgenommenen Knöpfe auf dem Stand (die übrige Verwaltung aktualisiert sich nur, solange „…“ offen ist).</summary>
+    /// <summary>Hält die beiden herausgenommenen Knöpfe auf dem Stand (die übrige Verwaltung aktualisiert sich nur, solange „Mehr“ offen ist).</summary>
     public void KnoepfeAktualisieren()
     {
         if (_betrieb is not { } b || _simulation?.Wirtschaft is not { } w) return;
@@ -260,7 +260,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         // Karren
         _karrenKopf = NeuesLabel(this, 14);
         _karrenKopf.Text = "Karren:";
-        _karrenKopf.TooltipText = "Die Karren des Betriebs bringen Waren zum Markt und Zutaten zurück. Eskorte, Nachtfahrt und Zustand stehen je Karren.";
+        _karrenKopf.TooltipText = "Karren des Betriebs. Geleit, Nachtfahrt und Zustand stehen je Karren.";
         _karren = new VBoxContainer();
         AddChild(_karren);
         var kauf = Zeile(this);
@@ -271,7 +271,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         _kaufenKnopf.Pressed += () => Befehlen(new KarrenKaufen(_betrieb!.Name, _karrenTypen[_karrenTyp.Selected]));
         kauf.AddChild(_kaufenKnopf);
         _handelKnopf = new Button { Text = "Handel am Markt …", FocusMode = FocusModeEnum.None,
-                                    TooltipText = "Einen Karren mit einem Auftrag zum Markt schicken: verkaufen, einkaufen, Waren zurückhalten." };
+                                    };
         _handelKnopf.Pressed += () =>
         {
             if (_betrieb is null) return;
@@ -395,12 +395,12 @@ public partial class BetriebsVerwaltung : VBoxContainer
             if (!_silberRegler.HasFocus()) _silberRegler.SetValueNoSignal(b.Silberanteil * 100);
             _foerderName.Text = $"{b.Rohstoffe[1]}:";
             _silberText.Text = $"{Zahlenformat.Ganz(b.Silberanteil * 100)} % {b.Rohstoffe[1]}";
-            _silberText.TooltipText = $"So viel der Arbeit geht in die Förderung von {b.Rohstoffe[1]}, der Rest in {b.Rohstoffe[0]}. Der Regler daneben verschiebt den Anteil.";
+            _silberText.TooltipText = $"So viel Arbeit geht in {b.Rohstoffe[1]}, der Rest in {b.Rohstoffe[0]}.";
         }
 
         // Personal
         _personalKopf.Text = $"Personal ({b.Belegt}/{b.Plaetze} Plätze, Statut {w.Statut.Kuerzel()}):";
-        _personalKopf.TooltipText = $"Der Betrieb hat {b.Plaetze} Arbeitsplätze, {b.Belegt} sind besetzt. Das Statut der Stadt ({w.Statut.Kuerzel()}) bestimmt, welche Arbeitskräfte erlaubt sind. Lohnkosten: {Zahlenformat.Ganz(b.Lohnkosten)} {w.Daten.Allgemein.Waehrung} im Jahr.";
+        _personalKopf.TooltipText = $"{b.Belegt} von {b.Plaetze} Plätzen besetzt, Lohn {Zahlenformat.Ganz(b.Lohnkosten)} {w.Daten.Allgemein.Waehrung} im Jahr. Das Statut der Stadt ({w.Statut.Kuerzel()}) bestimmt, wer hier arbeiten darf.";
         foreach (var (kraft, anzahl, info, minus, plus) in _personalZeilen)
         {
             var daten = w.Daten.Arbeitskraefte[kraft];
@@ -450,9 +450,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
         // Selbst gefahren: kein Handelsauftrag, sondern das Transportmenü (Handelsauftrag, Vormerkung und „zurückhalten“ gibt es dann nicht)
         _selbstFahren = _spieler is not null && w.VerwalterhandelVerboten(_spieler) is not null;
         _handelKnopf.Text = _selbstFahren ? "Karren fahren …" : "Handel am Markt …";
-        _handelKnopf.TooltipText = _selbstFahren
-            ? "Karren des Hauses losschicken: zum Markt oder zu einem eigenen Betrieb, dort laden, handeln und zurückschicken."
-            : "Einen Karren mit einem Auftrag zum Markt schicken: verkaufen, einkaufen, Waren zurückhalten.";
     }
 
     /// <summary>Der Knopf „Verkaufen (… Gulden)“ eines Karrens: gesperrt, solange der Kern einen Grund nennt (unterwegs).</summary>
@@ -466,10 +463,9 @@ public partial class BetriebsVerwaltung : VBoxContainer
         var grund = w.KarrenVerkaufVerboten(_spieler!, b, nummer);
         knopf.Disabled = grund is not null;
         var tipp = grund ?? (karren.Startkarren
-                                ? $"{karren.Name} abgeben: Er gehört zur Startausstattung und bringt nichts. Geht nur, solange er am Betrieb steht."
-                                : $"{karren.Name} verkaufen: {Zahlenformat.Ganz(w.Daten.Logistik.KarrenVerkaufAnteil * 100)} % des Kaufpreises " +
-                                  $"({Zahlenformat.Ganz(karren.Daten.Preis)} {waehrung}), also {erloes} {waehrung}. Geht nur, solange er am Betrieb steht.") +
-                            (karren.Vormerkung is not null ? " Der vorgemerkte Handelsauftrag verfällt." : "");
+                                ? $"{karren.Name} abgeben: Startausstattung, bringt nichts. Geht nur, solange der Karren am Betrieb steht."
+                                : $"{erloes} {waehrung} ({Zahlenformat.Ganz(w.Daten.Logistik.KarrenVerkaufAnteil * 100)} % des Kaufpreises). Geht nur, solange der Karren am Betrieb steht.") +
+                            (karren.Vormerkung is not null ? " ⚠ Der vorgemerkte Auftrag verfällt." : "");
         if (knopf.TooltipText != tipp) knopf.TooltipText = tipp;
     }
 
@@ -482,9 +478,8 @@ public partial class BetriebsVerwaltung : VBoxContainer
         var grund = w.VerkaufVerboten(_spieler!, b);
         _verkaufKnopf.Disabled = grund is not null;
         var tipp = grund ?? (pacht
-            ? "Die Pacht kündigen: Personal und Karren gehen mit, die Lagerware wird mitverkauft. Vorher kommt eine Rückfrage."
-            : $"Das Haus bringt {Zahlenformat.Ganz(w.Daten.Verkauf.Anteil * 100)} % seines Werts, Personal, Wächter und Karren gehen mit, " +
-              "die Lagerware wird mitverkauft. Vorher kommt eine Rückfrage mit allen Zahlen.");
+            ? "Pacht kündigen: Personal und Karren gehen mit, Lagerware wird mitverkauft. Vorher kommt eine Rückfrage."
+            : $"{Zahlenformat.Ganz(w.Daten.Verkauf.Anteil * 100)} % des Werts. Personal, Wächter, Karren und Lagerware gehen mit. Vorher kommt eine Rückfrage mit allen Zahlen.");
         if (_verkaufKnopf.TooltipText != tipp) _verkaufKnopf.TooltipText = tipp;
         var text = grund ?? "";
         if (_verkaufText.Text != text) _verkaufText.Text = text;
@@ -524,17 +519,16 @@ public partial class BetriebsVerwaltung : VBoxContainer
         zeilen.Add($"Dunkle Ecke: Am Gerichtstag hört ihr Gerüchte über andere Häuser ({Zahlenformat.Ganz(d.DunkleEcke.Chance * 100)} % je Tat).");
         var text = string.Join("\n", zeilen);
         if (_gaesteText.Text != text) _gaesteText.Text = text;
-        _gaesteText.TooltipText = "Die Gastwirtschaft: Gäste kommen nach Lage und Konkurrenz und trinken, was der Ausschank bietet; Buchführung des laufenden Jahres und des Vorjahrs.\n" +
-                                  "Plätze: So viele Gäste passen gleichzeitig in die Schänke; „belegt“ ist die Schätzung für die laufende Stunde. " +
-                                  "Kein Platz: Gäste, die heute hier keinen Platz fanden und in eine andere Schänke gingen oder ganz ausblieben – mehr Platz gibt es mit dem Ausbau.";
+        _gaesteText.TooltipText = "Gäste kommen nach Lage und Konkurrenz und trinken, was der Ausschank bietet. Plätze: so viele passen gleichzeitig hinein. " +
+                                  "Kein Platz: Gäste, die heute woanders hingingen oder ausblieben.";
 
         var gebucht = g.BardeGebucht(b);
         var knopf = gebucht ? "Barde spielt heute Abend ♪" : $"Barde einladen ({Zahlenformat.Ganz(d.Barde.Kosten)} {waehrung})";
         if (_bardeKnopf.Text != knopf) _bardeKnopf.Text = knopf;
         _bardeKnopf.Disabled = gebucht || b.Konto.Vermoegen < d.Barde.Kosten;
-        var tipp = $"Ab {d.AbendAb} Uhr {Zahlenformat.Ganz(d.Barde.Gaeste * 100)} % mehr Gäste, jeder zahlt {Zahlenformat.Ganz(d.Barde.Zeche * 100)} % mehr; " +
-                   $"der Stammtisch bringt ×{Zahlenformat.Ganz(d.Barde.Stammtisch)} Meinung. Einmal je Jahr.\n" +
-                   $"Erwarteter Mehrerlös ≈ {Zahlenformat.Ganz(g.BardeNutzen(b))} {waehrung} (wenn genug im Lager ist).";
+        var tipp = $"Ab {d.AbendAb} Uhr {Zahlenformat.Ganz(d.Barde.Gaeste * 100)} % mehr Gäste, jeder zahlt {Zahlenformat.Ganz(d.Barde.Zeche * 100)} % mehr. " +
+                   $"Der Stammtisch bringt ×{Zahlenformat.Ganz(d.Barde.Stammtisch)} Meinung. " +
+                   $"Einmal im Jahr; bei genug Lager erwarteter Mehrerlös ≈ {Zahlenformat.Ganz(g.BardeNutzen(b))} {waehrung}.";
         if (_bardeKnopf.TooltipText != tipp) _bardeKnopf.TooltipText = tipp;
 
         _wuerfeltisch.SetPressedNoSignal(g.HatWuerfeltisch(b));
@@ -551,20 +545,30 @@ public partial class BetriebsVerwaltung : VBoxContainer
         if (!_wacheText.Visible) return;
         var text = string.Join("\n", WacheZeilen(b, w));
         if (_wacheText.Text != text) _wacheText.Text = text;
+        _wacheText.TooltipText = WacheTipp(b, w);
     }
 
     /// <summary>Die Zeilen zur Wache eines Hauses (Sold, Streife, Razzien, Geleit, Ansehen) – im Bedienfeld und auf der Tafel des Wachplans (<see cref="WachplanAnzeige"/>).</summary>
+    /// <summary>Die Erklärung zu den Wachzeilen, für den Tooltip (hier und im Wachplan).</summary>
+    public static string WacheTipp(Betrieb b, Stadtwirtschaft w)
+    {
+        var x = w.Wache.DiesesJahr(b.Konto);
+        return $"Die Stadt zahlt den Sold, nach Steuer. Dieses Jahr (ganzes Haus): {WachBuch(x, w)}";
+    }
+
+    private static string WachBuch(Reichsgilde.Core.Ordnung.Wachbuch x, Stadtwirtschaft w) =>
+        $"Sold {Zahlenformat.Ganz(x.Sold)}, Kopfgeld {Zahlenformat.Ganz(x.Kopfgeld)}, Geleit {Zahlenformat.Ganz(x.Geleitgeld)} {w.Daten.Allgemein.Waehrung}, {x.Razzien} {(x.Razzien == 1 ? "Razzia" : "Razzien")}";
+
     public static List<string> WacheZeilen(Betrieb b, Stadtwirtschaft w)
     {
         var wache = w.Wache;
         var d = wache.Daten;
         var waehrung = w.Daten.Allgemein.Waehrung;
-        string Buch(Reichsgilde.Core.Ordnung.Wachbuch x) =>
-            $"Sold {Zahlenformat.Ganz(x.Sold)}, Kopfgeld {Zahlenformat.Ganz(x.Kopfgeld)}, Geleit {Zahlenformat.Ganz(x.Geleitgeld)} {waehrung}, {x.Razzien} {(x.Razzien == 1 ? "Razzia" : "Razzien")}";
+        string Buch(Reichsgilde.Core.Ordnung.Wachbuch x) => WachBuch(x, w);
         var jahr = Zahlenformat.Ganz(wache.WertJeMinute(b.Stufe) * w.Daten.Allgemein.Arbeitsminuten);
         var zeilen = new List<string>
         {
-            $"Wache – die Stadt zahlt Sold: ≈ {jahr} {waehrung} je Geselle und Jahr (nach Steuer). Dieses Jahr (ganzes Haus): {Buch(wache.DiesesJahr(b.Konto))}",
+            $"Wache · Sold ≈ {jahr} {waehrung} je Geselle und Jahr",
         };
         if (wache.Vorjahr(b.Konto) is { } vorjahr) zeilen.Add($"Vorjahr: {Buch(vorjahr)}");
         if (b.InDerStadt)
@@ -599,15 +603,14 @@ public partial class BetriebsVerwaltung : VBoxContainer
         var jahr = Zahlenformat.Ganz(bank.WertJeMinute(b) * w.Daten.Allgemein.Arbeitsminuten);
         var zeilen = new List<string>
         {
-            $"Geldleihe – die Schreiber verleihen das Geld der Kasse an Bürger ({Zahlenformat.Ganz(d.Stadtzins * 100)} % im Jahr) und wechseln Münzen am Markt: " +
-            $"≈ {jahr} {waehrung} je Geselle und Jahr bei voller Kasse (nach Steuer und Ausfällen).",
+            $"Geldleihe · ≈ {jahr} {waehrung} je Geselle und Jahr",
             $"Kasse {Zahlenformat.Ganz(kasse)} {waehrung} · die Schreiber betreuen jetzt {Zahlenformat.Ganz(bank.Rahmen(b))}, voll besetzt {Zahlenformat.Ganz(voll)}" +
             (kasse > voll + 0.5 ? " – was darüber liegt, bringt nichts." : kasse < voll - 0.5 ? " – füllt die Kasse, sonst bleiben Schreiber ohne Arbeit." : "."),
             $"Dieses Jahr (ganzes Haus): {Buch(bank.DiesesJahr(b.Konto))}",
         };
         if (bank.Vorjahr(b.Konto) is { } vorjahr) zeilen.Add($"Vorjahr: {Buch(vorjahr)}");
-        zeilen.Add($"Jedes Jahr fallen mit {Zahlenformat.Ganz(d.Ausfall.Chance * 100)} % Kunden aus – dann sind {Zahlenformat.Ganz(d.Ausfall.Anteil * 100)} % des höchsten Kassenstands dieses Jahres verloren" +
-            (bank.KassenHoechststand(b) > kasse + 0.5 ? $" (er war {Zahlenformat.Ganz(bank.KassenHoechststand(b))} {waehrung})." : "."));
+        zeilen.Add($"⚠ Ausfall: {Zahlenformat.Ganz(d.Ausfall.Chance * 100)} % im Jahr, dann {Zahlenformat.Ganz(d.Ausfall.Anteil * 100)} % vom höchsten Kassenstand verloren" +
+            (bank.KassenHoechststand(b) > kasse + 0.5 ? $" (er war {Zahlenformat.Ganz(bank.KassenHoechststand(b))} {waehrung})" : ""));
         var kredite = bank.KrediteVon(b.Konto).ToList();
         zeilen.Add(kredite.Count == 0
             ? $"Kredite an Häuser: keine. Andere Häuser leihen im Kontor – höchstens {Zahlenformat.Ganz(bank.FreierKreditrahmen(b.Konto))} {waehrung} sind noch frei (Obergrenze {Zahlenformat.Ganz(bank.Kredithoechstbetrag(b.Konto))})."
@@ -617,6 +620,8 @@ public partial class BetriebsVerwaltung : VBoxContainer
                    $"Geldleihe +{d.ApJeStufe[1]} AP, Bankhaus +{d.ApJeStufe[2]} AP je Jahr.");
         var text = string.Join("\n", zeilen);
         if (_bankText.Text != text) _bankText.Text = text;
+        _bankText.TooltipText = $"Die Schreiber verleihen das Geld der Kasse an Bürger ({Zahlenformat.Ganz(d.Stadtzins * 100)} % im Jahr) und wechseln Münzen am Markt. " +
+                                "Die Zahl gilt bei voller Kasse, nach Steuer und Ausfällen.";
 
         var fehlt = Math.Floor(Math.Min(voll - kasse, b.Konto.Vermoegen));
         var fuellen = $"auffüllen (+{Zahlenformat.Ganz(Math.Max(0, fehlt))})";
@@ -646,16 +651,17 @@ public partial class BetriebsVerwaltung : VBoxContainer
         var jahr = Zahlenformat.Ganz(diebe.WertJeMinute(b.Stufe) * w.Daten.Allgemein.Arbeitsminuten);
         var zeilen = new List<string>
         {
-            $"Taschendiebe – tagsüber am Markt, steuerfrei: ≈ {jahr} {waehrung} je Geselle und Jahr. Dieses Jahr: {Buch(diebe.DiesesJahr(b.Konto))}",
+            $"Taschendiebe · ≈ {jahr} {waehrung} je Geselle und Jahr",
         };
         if (diebe.Vorjahr(b.Konto) is { } vorjahr) zeilen.Add($"Vorjahr: {Buch(vorjahr)}");
-        zeilen.Add($"Fangchance ≈ {Zahlenformat.Kommazahl(diebe.Fangchance(b) * 100)} % je Dieb und Stunde – wer erwischt wird, kommt in den Turm, " +
-                   "und ein anderes Haus erfährt, wem er diente.");
+        zeilen.Add($"⚠ Fangchance ≈ {Zahlenformat.Kommazahl(diebe.Fangchance(b) * 100)} % je Dieb und Stunde");
         zeilen.Add($"Nachts {d.AuftraegeJeStufe[b.Stufe - 1]} {(d.AuftraegeJeStufe[b.Stufe - 1] == 1 ? "Auftrag" : "Aufträge")} (im Hinterzimmer): Einbruch, Auskundschaften" +
                    (b.Stufe >= d.Schutzgeld.AbStufe ? ", Schutzgeld" : "") + (b.Stufe >= d.Entfuehrung.AbStufe ? ", Entführung" : "") + ".");
         zeilen.Add($"Ein Haus von Dieben: {Zahlenformat.Ganz(d.Ansehen)} Ansehen weniger.");
         var text = string.Join("\n", zeilen);
         if (_diebesText.Text != text) _diebesText.Text = text;
+        _diebesText.TooltipText = $"Tagsüber am Markt, steuerfrei. Dieses Jahr: {Buch(diebe.DiesesJahr(b.Konto))}. " +
+                                  "Wer erwischt wird, kommt in den Turm, und ein anderes Haus erfährt, wem er diente.";
     }
 
     /// <summary>Messe und Kollekte, Ablässe, Anziehung und – je Haus – das Beichtwissen mit dem Knopf, es preiszugeben.</summary>
@@ -678,10 +684,9 @@ public partial class BetriebsVerwaltung : VBoxContainer
         if (gw.IstAktiv && gw.KonfessionVon(b) is { } konfession)
         {
             var anteile = string.Join(", ", gw.Anteile.OrderBy(x => x.Key).Select(x => $"{x.Key.Gemeinde()} {Zahlenformat.Ganz(x.Value * 100)} %"));
-            zeilen.Add($"Eure Kirche ist {konfession.Name()}. In der Stadt: {anteile} – jede Gemeinde geht in ihre Kirche; " +
-                       $"ohne eigene Kirche kommen Andersgläubige auch hierher, spenden aber nur {Zahlenformat.Ganz(gw.Daten.FremdeKirche * 100)} %.");
+            zeilen.Add($"Eure Kirche: {konfession.Name()} · Stadt: {anteile}");
             if (gw.IstKetzerkirche(b))
-                zeilen.Add($"Stadtglaube ist {gw.Stadtglaube!.Value.Name()} – eure Messe ist Ketzerei: Am Jahresende eine Spur, die {gw.Stadtglaube.Value.Gemeinde()} haben sie gesehen.");
+                zeilen.Add($"⚠ Ketzerei: Stadtglaube ist {gw.Stadtglaube!.Value.Name()}.");
         }
         zeilen.Add($"Erwartet ≈ {Zahlenformat.Ganz(kw.ErwarteteGlaeubige(b))} Gläubige und {Zahlenformat.Ganz(kw.ErwarteteKollekte(b))} {waehrung} Kollekte im Jahr (Stufe, Ansehen und Rhetorik ziehen an).");
         if (w.Domamt.IstAktiv) zeilen.Add(RatAnzeige.DomAmtZeile(w));
@@ -693,6 +698,14 @@ public partial class BetriebsVerwaltung : VBoxContainer
             : "Beichte – was ihr wisst (preisgeben macht Beweise daraus, ist aber selbst ein Vergehen):");
         var text = string.Join("\n", zeilen);
         if (_kirchenText.Text != text) _kirchenText.Text = text;
+        var kirchenTipp = "Das Kirchenwesen des Hauses: Messen, Gaben und der Ablass.";
+        if (gw.IstAktiv && gw.KonfessionVon(b) is not null)
+        {
+            kirchenTipp = $"Jede Gemeinde geht in ihre Kirche. Ohne eigene Kirche kommen Andersgläubige auch hierher, spenden aber nur {Zahlenformat.Ganz(gw.Daten.FremdeKirche * 100)} %.";
+            if (gw.IstKetzerkirche(b))
+                kirchenTipp += $"\nEure Messe ist Ketzerei. Am Jahresende gibt es eine Spur; die {gw.Stadtglaube!.Value.Gemeinde()} haben sie gesehen.";
+        }
+        _kirchenText.TooltipText = kirchenTipp;
 
         _bekehrenKnopf.Visible = gw.IstAktiv && b.Konto == _spieler && w.HatAktionspunkte;
         if (_bekehrenKnopf.Visible)
@@ -820,12 +833,12 @@ public partial class BetriebsVerwaltung : VBoxContainer
             if (b.Ort == Arbeitsort.Umland)
             {
                 var wahl = Zeile(spalte);
-                FensterStil.Text(wahl, "Eskorte", "TafelText");
+                FensterStil.Text(wahl, "Geleit:", "TafelText");
                 eskorte = new Geleitwahl(wahl, spalte, w, stufe => Befehlen(new EskorteWaehlen(b.Name, nummer, stufe)));
                 nachts = new CheckBox { Text = "nachts", FocusMode = FocusModeEnum.None };
                 nachts.Toggled += an => Befehlen(new NachtfahrtErlauben(b.Name, nummer, an));
                 nachts.TooltipText = "Auch in der Dunklen Nacht ins Umland fahren (doppeltes Überfallrisiko)" + (w.Daten.Logistik.Tore is { } tore
-                    ? $". Nach Torschluss ({tore.SchliessenUm} Uhr) zahlt der Karren {Zahlenformat.Ganz(tore.Torgeld)} {w.Daten.Allgemein.Waehrung} Torgeld je Durchfahrt – ohne Erlaubnis wartet er bis zum Morgen vor dem Tor."
+                    ? $". {Zahlenformat.Ganz(tore.Torgeld)} {w.Daten.Allgemein.Waehrung} Torgeld je Durchfahrt nach Torschluss ({tore.SchliessenUm} Uhr). Ohne Erlaubnis wartet der Karren bis zum Morgen vor dem Tor."
                     : "");
                 zeile.AddChild(nachts);
             }
@@ -839,7 +852,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
             verkaufen.Pressed += () => Befehlen(new KarrenVerkaufen(b.Name, nummer));
             zeile.AddChild(verkaufen);
             var info = NeuesLabel(spalte, 12, Grau);
-            info.TooltipText = "Zustand des Karrens: wartet, ist unterwegs oder auf dem Rückweg, mit Ladung und Eskorte.";
+            info.TooltipText = "Zustand des Karrens: wartet, ist unterwegs oder auf dem Rückweg, mit Ladung und Geleit.";
             name.TooltipText = $"{b.Karren[i].Name}: einer der Karren dieses Betriebs.";
             _karrenZeilen.Add((eskorte, nachts, info, verkaufen));
         }

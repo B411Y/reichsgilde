@@ -13,7 +13,7 @@ public sealed class KarrenAnzeige : InnenTafel
     private readonly BetriebsVerwaltung _karren = new() { NurKarren = true };
     private readonly Label _name;
     private readonly Label _keine;
-    private const string KeineKarren = "Dieses Haus hat nichts zu fahren. Die Wache begleitet gegen Lohn die Karren anderer Häuser (Wachplan).";
+    private const string KeineKarren = "Keine Karren: Die Wache gibt Geleit.";
 
     public KarrenAnzeige() : base(700)
     {
@@ -22,6 +22,8 @@ public sealed class KarrenAnzeige : InnenTafel
         Inhalt.AddChild(new HSeparator());
         _keine = Hauptmenue.Text(Inhalt, KeineKarren, 13, Grau, umbruchBreite: 620);
         _keine.Visible = false;
+        _keine.TooltipText = "Die Wache begleitet gegen Lohn die Karren anderer Häuser. Wer wen begleitet, steht im Wachplan.";
+        _keine.MouseFilter = Control.MouseFilterEnum.Pass;
         Inhalt.AddChild(_karren);
         _karren.HandelGewuenscht += HandelMelden;
         _karren.KarrenFahrtGewuenscht += KarrenFahrtMelden;
@@ -43,7 +45,8 @@ public sealed class KarrenAnzeige : InnenTafel
     {
         _name.Text = $"{b.Name} · {b.Artdaten.Name}";
         var bank = w.Bank.IstBankbetrieb(b);
-        _keine.Text = bank ? "Dieses Haus hat nichts zu fahren: Die Schreiber wechseln und verleihen nur Geld." : KeineKarren;
+        _keine.Text = bank ? "Keine Karren: Hier wird nur Geld verliehen." : KeineKarren;
+        _keine.TooltipText = bank ? "" : "Die Wache begleitet gegen Lohn die Karren anderer Häuser. Wer wen begleitet, steht im Wachplan.";
         _keine.Visible = w.Wache.IstWachbetrieb(b) || bank; // wie im Bedienfeld: Wache und Geldleihe haben keine Karren
         _karren.Zeigen(b);
     }

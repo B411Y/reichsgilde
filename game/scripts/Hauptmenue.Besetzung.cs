@@ -393,7 +393,7 @@ public partial class Hauptmenue
         wurzel.AddThemeConstantOverride("separation", 10);
         wurzel.AddChild(new HSeparator());
 
-        _kiListeKopf = Text(wurzel, "KI-Häuser einzeln festlegen – leer oder „zufällig“ lässt würfeln", 14, Gold);
+        _kiListeKopf = Text(wurzel, "Rivalen einzeln festlegen", 14, Gold).MitTipp("Leer oder „zufällig“ lässt würfeln.");
         _kiListe = new VBoxContainer();
         _kiListe.AddThemeConstantOverride("separation", 8);
         wurzel.AddChild(_kiListe);
@@ -436,10 +436,17 @@ public partial class Hauptmenue
 
         _haerte = new OptionButton { FocusMode = Control.FocusModeEnum.None };
         foreach (var h in Partieeinstellungen.HaertenZurWahl)
+        {
             _haerte.AddItem(Partieeinstellungen.HaerteText(h), (int)h);
+            _haerte.SetItemTooltip(_haerte.ItemCount - 1, h switch
+            {
+                HaerteDerZeit.Mild => "Missernten sind selten und schwach.",
+                HaerteDerZeit.Hart => "Missernten sind häufiger und stärker.",
+                _ => "Häufigkeit und Stärke nach der Überlieferung.",
+            });
+        }
         _haerte.Select(_haerte.GetItemIndex((int)Partieeinstellungen.Standard.HaerteDerZeit));
-        _haerte.TooltipText = "Wie oft und wie stark gute und schlechte Ernten kommen. Der Preis der Getreidewaren folgt der Ernte; eine Ansage vorab gibt es nicht.\n" +
-                              "Milde Jahre: Missernten sind selten und schwach.\nWie überliefert: Häufigkeit und Stärke nach der Überlieferung.\nHarte Jahre: Missernten sind häufiger und stärker.";
+        _haerte.TooltipText = "Wie oft und wie stark gute und schlechte Ernten kommen. Der Preis der Getreidewaren folgt der Ernte; eine Ansage vorab gibt es nicht.";
         Zeile(raster, "Härte der Zeit", _haerte);
 
         _dauer = Zahl(1, 120, 1, 15, " Min.");
@@ -455,7 +462,6 @@ public partial class Hauptmenue
         Zeile(raster, "Startvermögen", _startvermoegen);
 
         _aktionspunkte = Zahl(Partieeinstellungen.MinAktionspunkte, Partieeinstellungen.MaxAktionspunkte, 1, Partieeinstellungen.Standard.AktionspunkteProRunde, " AP");
-        _aktionspunkte.TooltipText = "So viele Aktionspunkte bekommt jedes Haus zum Jahreswechsel – für Werben, Rat, Gericht, Hinterzimmer und Üben.";
         Zeile(raster, "Aktionspunkte je Jahr", _aktionspunkte);
 
         var startwertZeile = new HBoxContainer();
@@ -467,8 +473,8 @@ public partial class Hauptmenue
         startwertZeile.AddChild(wuerfeln);
         Zeile(raster, "Zufallsstartwert", startwertZeile);
 
-        Text(wurzel, "Gleicher Startwert und gleiche Entscheidungen ergeben dieselbe Partie. Der Vorschlag oben und die Persönlichkeitszüge hängen am Startwert.", 12,
-            new Color(0.65f, 0.65f, 0.65f), umbruchBreite: 600);
+        Text(wurzel, "Gleicher Startwert, gleiche Partie.", 12,
+            new Color(0.65f, 0.65f, 0.65f), umbruchBreite: 600).MitTipp("Gleicher Startwert und gleiche Entscheidungen ergeben dieselbe Partie. Der Vorschlag oben und die Persönlichkeitszüge hängen am Startwert.");
         SiegFelderZeigen();
         return wurzel;
     }

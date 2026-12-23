@@ -181,7 +181,7 @@ public sealed partial class Stadtwirtschaft
         if (betrieb.Konto != konto) return $"{betrieb.Name} gehört nicht {konto.Inhaber}.";
         if (karrenNr < 0 || karrenNr >= betrieb.Karren.Count) return $"{betrieb.Name} hat keinen Karren Nr. {karrenNr + 1}.";
         var karren = betrieb.Karren[karrenNr];
-        if (FaehrtAutomatisch(karren)) return $"{karren.Name} fährt von selbst (Verwalter) – selbst fahren lassen sich die Karren in dieser Partie nicht.";
+        if (FaehrtAutomatisch(karren)) return $"{karren.Name} fährt in dieser Partie von selbst.";
         if (karren.Unterwegs) return $"{karren.Name} ist unterwegs – Befehle erst, wenn er am Ziel steht.";
         return null;
     }
@@ -197,7 +197,7 @@ public sealed partial class Stadtwirtschaft
         if (karren.Distinct().Count() != karren.Count) return "Ein Karren ist doppelt gewählt.";
         if (hafen && zielBetrieb is not null) return "Ziel ist entweder ein Betrieb oder der Hafen.";
         if (hafen && (!Schiffahrt.KarrenZumHafen || Schiffahrt.Hafengebaeude.Count == 0)) return "In dieser Stadt fahren Karren nicht zum Hafen.";
-        if (hafen && !Schiffahrt.HafenOffen) return "Der Hafen ist geschlossen (Winter oder Eis) – Karren fahren erst wieder hin, wenn er offen ist.";
+        if (hafen && !Schiffahrt.HafenOffen) return "Der Hafen ist zu (Winter oder Eis).";
         Betrieb? ziel = null;
         if (zielBetrieb is not null)
         {
@@ -207,8 +207,8 @@ public sealed partial class Stadtwirtschaft
         }
         if (eskorte is not null)
         {
-            if (!Daten.Logistik.Eskorten.ContainsKey(eskorte)) return $"Die Eskorte „{eskorte}“ gibt es nicht.";
-            if (!Wache.EskorteVerfuegbar(eskorte)) return $"Die {eskorte} gibt Geleitschutz erst, wenn ein Haus ein Wachhaus mit Leuten führt.";
+            if (!Daten.Logistik.Eskorten.ContainsKey(eskorte)) return $"Das Geleit „{eskorte}“ gibt es nicht.";
+            if (!Wache.EskorteVerfuegbar(eskorte)) return $"{eskorte}: nur, solange ein Haus ein Wachhaus mit Leuten führt.";
         }
         foreach (var nr in karren)
         {

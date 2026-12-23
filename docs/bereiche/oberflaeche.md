@@ -183,3 +183,16 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Versehrungsebene | `PortraetAnzeige` merkt den letzten Stand und wendet ihn in `_Ready` und nach dem Entstehen des 3D-Kopfs erneut an; die Ebene liegt immer obenauf, auch wenn `Zeigen` vor `AddChild` aufgerufen wird. Gleicher Stand wird nicht neu gesetzt (die Lade fragt jedes Bild); wechselt ein stehendes Porträt Alter oder Stand, hängt es die Tooltip-Zeile wieder an. Gezeigt: Klappe (gemalte Menschenbilder, 3D-Kopf), Wickelzeichen unten für den Beinbruch; Tooltip nennt beides. | 22.12.2026 |
+
+### Kurze Interface-Texte (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Wie viel Text? | So wenig wie möglich; Erklärungen als Tooltip, Namen, Kosten, Warnungen und wichtige Zahlen bleiben sichtbar (Nutzer 23.12.2026) |
+| Anrede (UI-24) | In Fenstern und Tooltips ohne Anrede, sonst „ihr“ klein; „Ihr/Euch“ nur in Briefen mit Absender; nie „du“ |
+| Geleit (UI-25) | Überall „Geleit“ in Spielertexten; Namen in Daten, Befehlen und Spielstand bleiben |
+| Aktionspunkte (UI-26) | „AP“, kein Symbol |
+| Hilfe F1 (UI-27) | Nur Tastenliste und Knopf „Lexikon (L)“ |
+| Neue Symbole | Gibt es noch nicht; bis dahin das kurze Wort |
+| Karren | Neue Partien fahren selbst; Lexikon und Tooltips beschreiben das zuerst |
+| Tooltips an Knöpfen (MZ-13, MZ-14) | Nur an gesperrten Knöpfen (mit Grund) und an Knöpfen, deren Folgen, Kosten oder Gefahren nicht draufstehen; Einstellungen mit Wirkung auf Bild oder Leistung zählen dazu; Symbolknöpfe nur, wenn die Bedeutung nicht allgemein bekannt ist. Tooltips an Symbolen, Werten und Anzeigen bleiben (Nutzer 23.12.2026) |

@@ -378,7 +378,7 @@ public sealed class Wegebau
         if (!IstAktiv) return Nein("In dieser Stadt werden keine Wege gebaut.");
         if (weg < 0 || weg >= Wege.Length) return Nein("Diesen Weg gibt es nicht.");
         if (!Wegbelag.IstBefestigt(stufe))
-            return Nein("Ausbauen lässt sich ein Weg nur mit Kies oder Pflaster – Trampelpfad und Fahrweg tritt der Verkehr aus.");
+            return Nein("Ausbauen geht nur mit Kies oder Pflaster.");
         if (double.IsNaN(von) || double.IsNaN(bis)) return Nein("Der Abschnitt ist leer.");
         if (von > bis) (von, bis) = (bis, von);
         var z = Wege[weg];

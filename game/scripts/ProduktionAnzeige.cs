@@ -39,15 +39,15 @@ public sealed class ProduktionAnzeige : InnenTafel
         var arbeiter = s.Arbeiterliste(b);
         var inArbeit = s.WarenInArbeit(b).ToDictionary(x => x.Ware);
         _balken.Clear();
-        Kopf("Produktion", b, "Die Hauptware stellt die Werkstatt her, solange kein Arbeiter etwas anderes zugeteilt bekommt.");
+        Kopf("Produktion", b, "★ Hauptware", "Die Hauptware stellt her, wer keine andere Ware zugeteilt hat.");
 
         Text(Inhalt, gewaehlt.Count == 0
-            ? "Im Raum ist kein Arbeiter ausgewählt (anklicken oder mit gedrückter linker Taste einen Rahmen aufziehen)."
+            ? "Kein Arbeiter gewählt."
             : "Im Raum ausgewählt: " + string.Join(", ", gewaehlt.Select(n => arbeiter.FirstOrDefault(z => z.Nummer == n) is { } z ? $"{z.Arbeitskraft} Nr. {n}" : $"Nr. {n}")),
             13, gewaehlt.Count == 0 ? Grau : Gold, 860);
 
         var raster = Raster(8);
-        var kopfTipps = new[] { "", "Ware, die diese Werkstatt herstellt (★ = Hauptware).", "Was für ein Stück aus dem Lager gebraucht wird.", "Arbeitsminuten für ein Stück bei Grundtempo; Meistergrad, Einrichtung und Laune ändern das.", "Arbeiter, die dieser Ware zugeteilt sind.", "Fortschritt des angefangenen Stücks; rot, wenn etwas fehlt.", "", "" };
+        var kopfTipps = new[] { "", "Ware, die diese Werkstatt herstellt (★ = Hauptware).", "Zutaten für ein Stück.", "Arbeitsminuten für ein Stück bei Grundtempo; Meistergrad, Einrichtung und Laune ändern das.", "Arbeiter, die dieser Ware zugeteilt sind.", "Fortschritt des angefangenen Stücks; rot, wenn etwas fehlt.", "", "" };
         var kopfNr = 0;
         foreach (var kopf in new[] { "", "Ware", "Zutaten je Stück", "Zeit je Stück", "Arbeiter", "Stück in Arbeit", "", "" })
             { var z = Zelle(raster, kopf, 12, Grau); if (kopfTipps[kopfNr] != "") Tipp(z, kopfTipps[kopfNr]); kopfNr++; }
@@ -71,15 +71,15 @@ public sealed class ProduktionAnzeige : InnenTafel
                 if (arbeit.Stillstand is { } still) Text(spalte, still, 11, Rot, 160);
             }
             else Text(spalte, "ruht", 12, Grau);
-            ZeileTipp(raster, ab, WarenTipp(w, b, ware) + (hauptware ? "\nHauptware: Die Werkstatt stellt sie her, solange kein Arbeiter etwas anderes zugeteilt bekommt." : ""));
+            ZeileTipp(raster, ab, WarenTipp(w, b, ware) + (hauptware ? "\nHauptware: stellt her, wer nichts anderes zugeteilt hat." : ""));
             Knopf(raster, gewaehlt.Count > 0 ? $"Zuteilen ({gewaehlt.Count})" : "Zuteilen", () =>
             {
                 foreach (var nummer in gewaehlt) Befehlen(new ArbeiterZuteilen(b.Name, nummer, ware));
-            }, gewaehlt.Count == 0 ? "Wählt erst im Raum Arbeiter aus." : null);
+            }, gewaehlt.Count == 0 ? "Erst Arbeiter wählen." : null);
             Knopf(raster, "Hauptware", () => Befehlen(new ProduktWaehlen(b.Name, ware)), hauptware ? $"{ware} ist schon die Hauptware." : null);
         }
         if (gewaehlt.Count > 0)
-            Knopf(Inhalt, "Ausgewählte zurück an die Hauptware", () =>
+            Knopf(Inhalt, "Zurück an die Hauptware", () =>
             {
                 foreach (var nummer in gewaehlt) Befehlen(new ArbeiterZuteilen(b.Name, nummer, null));
             });
@@ -98,7 +98,7 @@ public sealed class ProduktionAnzeige : InnenTafel
             wahl.AddItem($"Hauptware ({b.Produkt})");
             foreach (var ware in b.Artdaten.Produkte) wahl.AddItem(ware);
             wahl.Select(z.Zugeteilt ? 1 + b.Artdaten.Produkte.ToList().IndexOf(z.Ware) : 0);
-            Tipp(wahl, "Wählt, welche Ware dieser Arbeiter herstellt.");
+            Tipp(wahl, "Ware dieses Arbeiters.");
             wahl.ItemSelected += index => Befehlen(new ArbeiterZuteilen(b.Name, z.Nummer, index == 0 ? null : b.Artdaten.Produkte[(int)index - 1]));
             liste.AddChild(wahl);
         }

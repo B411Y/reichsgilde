@@ -157,11 +157,15 @@ public abstract class InnenTafel
         Hauptmenue.Text(eltern, text, groesse, farbe, umbruchBreite: umbruch);
 
     /// <summary>Eine Überschrift mit goldener Schrift und, rechts, dem Namen des Betriebs.</summary>
-    protected void Kopf(string titel, Betrieb b, string unter)
+    protected void Kopf(string titel, Betrieb b, string unter, string tipp = "")
     {
         Hauptmenue.Text(Inhalt, titel, 24, Gold, zentriert: true);
         Hauptmenue.Text(Inhalt, $"{b.Name} · {b.Artdaten.Name}", 14, Hell, zentriert: true);
-        if (unter != "") Hauptmenue.Text(Inhalt, unter, 12, Grau, zentriert: true);
+        if (unter != "")
+        {
+            var zeile = Hauptmenue.Text(Inhalt, unter, 12, Grau, zentriert: true);
+            if (tipp != "") Tipp(zeile, tipp);
+        }
         Inhalt.AddChild(new HSeparator());
     }
 

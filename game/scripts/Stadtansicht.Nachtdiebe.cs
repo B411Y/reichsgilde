@@ -445,7 +445,7 @@ public partial class Stadtansicht
         if (bande)
             return string.Join("\n", "Bande aus dem Hinterzimmer", "", $"Eure Leute – {anzahl} Mann ohne Namen, für Gold angeheuert.", $"Auftrag: {auftrag} – sie {zustand}.");
         var name = v.TaeterName is { Length: > 0 } n ? n : "Euer Dieb";
-        return string.Join("\n", name, "", $"Dieb aus {(v.Taeterbetrieb ?? "dem Versteck")} – Euer Mann.", $"Auftrag: {auftrag} – er {zustand}.");
+        return string.Join("\n", name, "", $"Dieb aus {(v.Taeterbetrieb ?? "dem Versteck")} – euer Mann.", $"Auftrag: {auftrag} – er {zustand}.");
     }
 
     // ═════════════════════════════════════════════════════════════════════════
