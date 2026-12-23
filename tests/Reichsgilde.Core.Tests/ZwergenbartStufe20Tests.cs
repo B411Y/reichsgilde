@@ -23,7 +23,8 @@ static class ZwergenbartStufe20Tests
             {
                 string variante = art % 2 == 0 ? "cotte" : "haube";
                 Pruefe.Gleich(true, FigurenBaukasten.StadtKopfPasst(art, Kopfbedeckung.Keine, variante));
-                Pruefe.Gleich(false, FigurenLod.Stadtgewand(art, false, false, "Gehen"));
+                // Stadtkleidung haben davon bisher nur der Elb (6) und die Halblingin (9).
+                Pruefe.Gleich(art is 6 or 9, FigurenLod.Stadtgewand(art, false, false, "Gehen"));
             }
         }),
     };

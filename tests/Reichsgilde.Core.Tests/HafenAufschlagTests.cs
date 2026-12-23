@@ -66,7 +66,7 @@ static class HafenAufschlagTests
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
             new Spielzeit(minute), Wirtschaftsdaten.AusJson(json));
         var w = sim.Wirtschaft!;
-        w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("koeln")));
+        w.KarteSetzen(Testdaten.Partiekarte("koeln"));
         w.EinwohnerZaehlen();
         var k = w.KontoEroeffnen("Haus Probe", startvermoegen: 1_000_000);
         k.Stand = 1;
