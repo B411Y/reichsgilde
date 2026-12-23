@@ -76,14 +76,22 @@ static class MehrspielerGleichheitTests
                 try { sim.Tick(); } catch (ZuhoererAusnahme ex) { kam = ex; }
             Pruefe.Wahr(kam is not null && ReferenceEquals(erste, kam.InnerException), "das Original steckt darin");
             Pruefe.Gleich("Leiste kaputt|Klang kaputt", string.Join("|", kam!.Fehler.Select(f => f.Message)));
-            // ein Bild mit vielen Minuten: erst rechnen, dann alle Fehler auf einmal
-            sim.Takt.RundenDauerSekunden = 1;
-            var vorher = sim.Zeit.VergangeneMinuten;
-            kam = null;
-            var ticks = 0;
-            sim.PhaseBegonnen += _ => ticks++;
-            try { sim.Aktualisieren(0.5); } catch (ZuhoererAusnahme ex) { kam = ex; }
-            Pruefe.Wahr(sim.Zeit.VergangeneMinuten - vorher > 300 && ticks > 1 && kam?.Fehler.Count == 2 * ticks, $"{sim.Zeit.VergangeneMinuten - vorher} Minuten, {ticks} Phasen, {kam?.Fehler.Count} Fehler");
+            // ein Bild mit mehreren Minuten: Die Uhr läuft wie ohne Fehler, die Fehler kommen danach zusammen
+            var (ohne, _) = Neu(5);
+            var (mit, _) = Neu(5);
+            mit.PhaseBegonnen += _ => throw erste;
+            mit.Wirtschaft!.Gemeldet += _ => throw erste;
+            ohne.Takt.RundenDauerSekunden = mit.Takt.RundenDauerSekunden = 60;
+            var (bilder, meisteMinuten) = (0, 0L);
+            for (var bild = 0; bild < 200; bild++)
+            {
+                var vorher = mit.Zeit.VergangeneMinuten;
+                ohne.Aktualisieren(0.25);
+                try { mit.Aktualisieren(0.25); } catch (ZuhoererAusnahme) { bilder++; }
+                Pruefe.Gleich(ohne.Zeit.VergangeneMinuten, mit.Zeit.VergangeneMinuten, $"Uhr nach Bild {bild + 1}");
+                meisteMinuten = Math.Max(meisteMinuten, mit.Zeit.VergangeneMinuten - vorher);
+            }
+            Pruefe.Wahr(bilder > 3 && meisteMinuten > 1, $"{bilder} Bilder mit Fehlern, höchstens {meisteMinuten} Minuten je Bild – sonst prüft der Test nichts");
         }),
 
         ("Mehrspieler: Ein Fehler im Kern selbst gilt nicht als Fehler der Oberfläche", () =>
