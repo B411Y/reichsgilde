@@ -277,7 +277,8 @@ public sealed partial class KiRivale
     // ═════════════════════════════════════════════════════════════════════════
 
     // Die Rechnungen stehen in Kalkulation – dieselben, die der Spieler im Bedienfeld sieht.
-    public double GewinnJeArbeitsminute(string ware) => Kalkulation.GewinnJeArbeitsminute(_w, ware);
+    /// <summary>Mit <paramref name="betrieb"/> samt dem Aufschlag am Hafen, den dessen Karren für die Ware bekämen (wie im Bedienfeld des Spielers).</summary>
+    public double GewinnJeArbeitsminute(string ware, Betrieb? betrieb = null) => Kalkulation.GewinnJeArbeitsminute(_w, ware, betrieb);
     public double WertJeArbeitsminute(Betrieb betrieb) => Kalkulation.WertJeArbeitsminute(_w, betrieb);
     public double Jahresertrag(Betrieb betrieb, string arbeitskraft) => Kalkulation.Jahresertrag(_w, betrieb, arbeitskraft);
     public double ErwarteteFahrtkosten(string eskorte, double ladungswert) =>
@@ -333,8 +334,8 @@ public sealed partial class KiRivale
         // Drei feste Stufen statt einer gleitenden Zahl – so pendelt die Grube nicht bei jeder kleinen Preisbewegung.
         // Nie ganz auf eine Ware setzen: Ein volles Lager würde die Förderung sonst stoppen.
         var (ersterName, zweiterName) = (betrieb.Rohstoffe[0], betrieb.Rohstoffe[1]);
-        var eisen = Math.Max(0.01, GewinnJeArbeitsminute(ersterName));
-        var silber = Math.Max(0.01, GewinnJeArbeitsminute(zweiterName));
+        var eisen = Math.Max(0.01, GewinnJeArbeitsminute(ersterName, betrieb));
+        var silber = Math.Max(0.01, GewinnJeArbeitsminute(zweiterName, betrieb));
         var vorsprung = (silber - eisen) / (silber + eisen); // −1 … +1
         var anteil = Math.Abs(vorsprung) switch
         {
@@ -406,9 +407,14 @@ public sealed partial class KiRivale
             if (!_w.Daten.Logistik.Eskorten.ContainsKey(beste) || beste == karren.Eskorte)
                 continue;
             Befehlen(new EskorteWaehlen(betrieb.Name, nummer, beste),
-                $"{karren.Name} von {betrieb.Name} fährt nun mit Geleit „{beste}“ statt „{karren.Eskorte}“.");
+                $"{karren.Name} von {betrieb.Name} fährt nun {GeleitWechsel(beste, karren.Eskorte)}.");
         }
     }
+
+    /// <summary>„Keine“ ist kein Geleit: so wie im Befehl des Spielers heißt das „ohne Geleit“.</summary>
+    private static string GeleitWechsel(string neu, string alt) =>
+        neu == "Keine" ? $"ohne Geleit statt mit Geleit „{alt}“"
+        : $"mit Geleit „{neu}“ statt {(alt == "Keine" ? "ohne Geleit" : $"„{alt}“")}";
 
     /// <summary>
     /// Das Reinvermögen, ab dem der nächste Stand erreichbar ist – null ohne weiteren Stand.

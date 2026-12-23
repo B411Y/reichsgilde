@@ -252,7 +252,7 @@ static class StartreihenfolgeTests
                 AlleStehen(w, $"Startwert {startwert}");
                 Pruefe.Gleich(geld[0], spieler.Vermoegen, "kostenlos");
                 Pruefe.Gleich(ap, spieler.Aktionspunkte.Vorrat);
-                Scheitert(w.Ausfuehren(spieler, new RivalSetzen()), "stehen schon");
+                Scheitert(w.Ausfuehren(spieler, new RivalSetzen()), "nicht gewürfelt");
                 for (var i = 0; i < 60; i++) sim.Tick();
                 Pruefe.Gleich(60L, sim.Zeit.VergangeneMinuten);
             }

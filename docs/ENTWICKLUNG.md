@@ -114,7 +114,7 @@ dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen dauertest
 dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen dauertest 500 6 --ab=1001 --minuten=60 --karten=koeln,greybox
 ```
 
-Weitere Schalter: `--befehle=250` (je Jahr, ungefähr), `--parallel=4`, `--ohne-kuerzen`; `--karten=` ohne Wert spielt ohne Karte. Jeder Fund nennt Startzahl, Minute und die auf das Nötige gekürzte Befehlsfolge; mit `messen dauertest 1 <Jahre> --ab=<Startzahl>` (und denselben Schaltern) kommt er wieder. Rückgabewert 1 heißt: Es gab Funde. Ein neuer Befehl ist von selbst dabei; hat er ein Feld, das der Würfel nicht kennt, sagt der Test, wo es zu ergänzen ist (`Dauertest.Befehle.cs`). Jeder behobene Fund bekommt einen kleinen Test in `DauertestFundeTests.cs`.
+Weitere Schalter: `--befehle=250` (je Jahr, ungefähr), `--parallel=4`, `--menschen=2` (so viele Häuser von Menschen), `--ohne-kuerzen`; `--karten=` ohne Wert spielt ohne Karte. Jeder Fund nennt Startzahl, Minute und die auf das Nötige gekürzte Befehlsfolge; mit `messen dauertest 1 <Jahre> --ab=<Startzahl>` (und denselben Schaltern) kommt er wieder. Rückgabewert 1 heißt: Es gab Funde. Ein neuer Befehl ist von selbst dabei; hat er ein Feld, das der Würfel nicht kennt, sagt der Test, wo es zu ergänzen ist (`Dauertest.Befehle.cs`). Jeder behobene Fund bekommt einen kleinen Test in `DauertestFundeTests.cs`.
 
 ### Parallel testen
 

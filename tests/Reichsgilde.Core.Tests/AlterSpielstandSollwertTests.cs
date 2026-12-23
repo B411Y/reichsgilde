@@ -36,9 +36,11 @@ static class AlterSpielstandSollwertTests
         // 20 und 21 Uhr, 1407 und 1408 je der dritte Platz einer Werkstatt in der Stunde ihres Ausbaus.
         // Noch einmal neu am 23.12.2026, allein wegen „Geleit“ statt „Eskorte“ (UI-25): Der Satz der KI beim Wechsel der Stufe steht im Spielstand.
         // Gegenprobe: nur Ki/KiRivale.cs zurückgestellt, gelten die Werte davor (63ae6db5…, cd3cc613…, 434a7cd5…).
-        "12d9ddda88002bed1c942d445759b97e1a01ef2c1425f940d9f0438eb201e33a",
-        "3d59e92d14879db98f9a0eda6cba01773673365f11e58d2a9c588568cfcc992c",
-        "2ed1760a220b016455cc64b9ba9af0d93859f42ddb449e5cb31893c54b47844c",
+        // Noch einmal neu am 23.12.2026, allein wegen „ohne Geleit“ statt „Geleit „Keine““ im selben Satz der KI (Schlussprüfung, Punkt 4).
+        // Gegenprobe: nur Ki/KiRivale.cs und Ki/KiRivale.Schiffe.cs zurückgestellt, gelten die Werte davor (12d9ddda…, 3d59e92d…, 2ed1760a…).
+        "94d028a543d0742ef946e35df9e767547da1fd912de60d8edccfd5fbf81a0763",
+        "c2fece8c7203aece19f88c5d12b6cad2d266f0a07cf82f6a3004f1d3ffbef261",
+        "ad057e48c2436143ad1cac9c5500f64372c6c03b1e7638d6b8777875b3bca33a",
     };
 
     /// <summary>

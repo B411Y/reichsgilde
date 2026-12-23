@@ -384,7 +384,7 @@ public static class Partiebesetzung
         string spielername, Wappen spielerWappen, string spielerberuf)
     {
         if (vorgaben.Count > mitspielend.Count)
-            throw new ArgumentException($"Es gibt {vorgaben.Count} KI-Vorgaben, aber nur {mitspielend.Count} Rivalen.");
+            throw new ArgumentException($"Es gibt Vorgaben für {vorgaben.Count} Rivalen, aber nur {mitspielend.Count} Rivalen.");
         Hausvorgabe? V(int i) => i < vorgaben.Count ? vorgaben[i] : null;
         var namen = mitspielend.Select((h, i) => V(i)?.Name is { } n ? Partieaufbau.Hausname(n) : h.Gewuerfelt ? null : h.Name)
             .OfType<string>().Prepend(spielername).ToList();
