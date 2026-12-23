@@ -73,13 +73,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von Kern) Hauschronik, Urteile (14.12.2026, Branch phase5/hauschronik): neue `Chronikart.Urteil` (Schuldspruch des Stadtgerichts gegen das Haus, öffentlich, mit Oberhaupt als Person). `FamilienAnzeige` zeigt ihn heute über den Rückfall als „Ereignis“ in `TafelLeise`; bitte eigene Bezeichnung „Urteil“ und eine Farbe (Vorschlag `TafelWarnung` wie Geheimnis). Die Designfrage „Frühere Ehen … dauerhafte Hauschronik“ unter „Offen (von Oberfläche, Stammbaum)“ ist mit der Hauschronik (Datenversion 83) erledigt und kann gelöscht werden.
 - (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). Die Sätze stehen in Spielständen und Tests. Auch schreiben Charakterfenster und Bautafel teils „Ihr/Euch“ groß, die übrigen Tafeln klein.
 - (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
-- Marktfenster „Verkaufstisch“: eingebaut und Standard; offen ist der Klicktest am PC (Anleitung unten). Erst danach `MarktAnzeige*.cs` samt Maßen `markt_…` als letzten eigenen Commit entfernen. Benennt der Kern „Lumpen“ in „Stoff“ um (beim Zusammenführen mit `integration/texte-kern`; dann prüfen, was dort schon erledigt ist), müssen mit:
-  - Bild `waren/ware_lumpen.webp`, Protokoll, `docs/assets/prompts/warenbilder.csv` und `.md`, `WarenwertigkeitTests`.
-  - `wirtschaft.json` (Zeilen um 424, 444, 1078, 1112, 2436, zusammen ändern) und `lexikon.json` (um 384 und 444).
-  - Farbe der Lagerkisten in `Stadtansicht.Innenraeume.cs` (um 1345), sonst greift der Eintrag nicht mehr.
-  - Altes Symbol `icons/lumpen.png` (ohne altes und neues Bild steht nur „S“ im Rahmen); `TalentbaumAnsicht.cs` nutzt „lumpen“ als Bildname für Schürzen und Handschuhe.
-  - Tests `PredigerTests`, `WerkstattTests`, `LagenTests` (ersetzt Text im JSON und änderte nach der Umbenennung still nichts mehr).
-  - Nicht blind ersetzen: `materialbibliothek.json` (vermutlich Materialname der Modelle), `lumpenkorb` in `innen_props.json` (Möbelstück).
+- Marktfenster „Verkaufstisch“: eingebaut; das alte Fenster ist entfernt. Offen ist der Klicktest am PC im echten Spiel (Anleitung unten).
 
 ## Entscheidungen
 

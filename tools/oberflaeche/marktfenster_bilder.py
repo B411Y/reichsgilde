@@ -145,7 +145,8 @@ def main(entwurf, roh):
     with open(WURZEL / "docs/assets/prompts/warenbilder.csv", encoding="utf-8", newline="") as datei:
         for zeile in csv.DictReader(datei):
             ziel = zeile["datei"]
-            bild = Image.open(Path(roh) / ziel.replace(".webp", ".png")).convert("RGB")
+            vorlage = ziel.replace(".webp", ".png").replace("ware_stoff", "ware_lumpen")  # die Vorlage trägt noch den alten Namen der Ware
+            bild = Image.open(Path(roh) / vorlage).convert("RGB")
             bild.resize((512, 512), Image.LANCZOS).save(WAREN / ziel, quality=88, method=6)
 
 
