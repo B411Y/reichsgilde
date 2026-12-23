@@ -168,3 +168,4 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Texte | Lexikon, Ladetipps, Meldungen, Tafeln und Spielbuch folgen dem Kern, nicht umgekehrt. Der Schiffshandel bleibt im Lexikon und trägt den Hinweis „ruht zurzeit“. | 22.12.2026 |
 | Artikel | Sätze mit Betriebs- und Berufsnamen aus den Daten kommen ohne Artikel aus („gehört zum Beruf Schmied“, „Für den Neubau (Kapelle)“). | 22.12.2026 |
 | Beruf erlernen | Die Meldung heißt „erlernt den Beruf …“. Das alte Muster in `meldungen.json` bleibt für Verläufe aus alten Spielständen. | 22.12.2026 |
+| Mahnung, Kredit | „Kredit aufnehmen“ öffnet die Tafel des eigenen Wohnhauses im Reiter Geld (vorher die Banktafel in der Werkstatt). Dort nimmt man Kredite auf, und so sagt es der Brief. Geht auch ohne eigenen Betrieb. | 23.12.2026 |
