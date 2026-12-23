@@ -20,6 +20,7 @@ static class MeldungsmusterTests
         var liste = new List<string>();
         var i = 0;
         var verbinden = false;
+        var letzte = 0; // die Kette, an die ein „+“ anschließt (Ketten in Einsetzstellen zählen nicht)
         Lesen(false);
         return liste;
 
@@ -53,9 +54,8 @@ static class MeldungsmusterTests
             bool stellen = false, woertlich = false;
             while (t[i] != '"') { stellen |= t[i] == '$'; woertlich |= t[i] == '@'; i++; }
             i++;
-            var anhaengen = verbinden && liste.Count > 0;
-            var platz = anhaengen ? liste.Count - 1 : liste.Count;
-            if (!anhaengen) liste.Add("");
+            var platz = verbinden ? letzte : liste.Count;
+            if (!verbinden) liste.Add("");
             var s = new StringBuilder();
             while (i < t.Length)
             {
@@ -64,12 +64,13 @@ static class MeldungsmusterTests
                 if (woertlich && c == '"' && i + 1 < t.Length && t[i + 1] == '"') { s.Append('"'); i += 2; continue; }
                 if (c == '"') { i++; break; }
                 if (stellen && (c == '{' || c == '}') && i + 1 < t.Length && t[i + 1] == c) { s.Append(c); i += 2; continue; }
-                if (stellen && c == '{') { i++; s.Append(Loch); Lesen(true); i++; continue; }
+                if (stellen && c == '{') { i++; s.Append(Loch); verbinden = false; Lesen(true); i++; continue; }
                 s.Append(c);
                 i++;
             }
             liste[platz] += s.ToString();
             verbinden = true;
+            letzte = platz;
         }
     }
 
@@ -99,6 +100,18 @@ static class MeldungsmusterTests
         return liste;
     }
 
+    /// <summary>
+    /// Muster, deren Wortlaut erst beim Zusammensetzen entsteht: Statt ihrer muss das genannte Stück im Code stehen (\u0001 = Einsetzstelle).
+    /// „null“: nur noch für Meldungen im Verlauf alter Spielstände.
+    /// </summary>
+    static readonly Dictionary<string, string?> Zusammengesetzt = new(StringComparer.Ordinal)
+    {
+        ["Der Dolch"] = "Der \u0001 hat ",           // der Name des Dolchs kommt aus den Daten (Duftwesen)
+        [") am Hafen: "] = ") am \u0001: ",          // der Handelsort wird eingesetzt (Karren)
+        [" taufen."] = " taufen",                    // der Punkt steht an der Meldung, die den Satzteil übernimmt (Glaubenswesen)
+        ["erlernt das Handwerk"] = null,             // heute „erlernt den Beruf“
+    };
+
     static List<string> OhnePassendenText(string meldungenJson, List<string> texte)
     {
         var fehlt = new List<string>();
@@ -124,6 +137,11 @@ static class MeldungsmusterTests
                             // Muster mit Jahr und Jahreszeit: die Einsetzstellen probeweise füllen
                             _ => Regex.IsMatch(s.Replace("\u0001", "1404"), teil) || Regex.IsMatch(jahreszeit.Replace(s, "Frühling", 1).Replace("\u0001", "1404"), teil),
                         };
+                        if (Zusammengesetzt.TryGetValue(teil, out var ersatz))
+                        {
+                            if (ersatz is not null && !texte.Any(s => s.Contains(ersatz, StringComparison.Ordinal))) fehlt.Add($"{art.GetProperty("id").GetString()}: {feld.Name} „{teil}“ (zusammengesetzt)");
+                            continue;
+                        }
                         if (!texte.Any(Passt)) fehlt.Add($"{art.GetProperty("id").GetString()}: {feld.Name} „{teil}“");
                     }
                 }
