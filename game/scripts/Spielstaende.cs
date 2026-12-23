@@ -64,10 +64,19 @@ public static class Spielstaende
         DirAccess.MakeDirRecursiveAbsolute(Ordner);
         dateiname ??= $"{Bereinigen(spieler?.Inhaber ?? "Partie")}_{simulation.Zeit.Jahr}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
         var pfad = $"{Ordner}/{dateiname}";
-        using var datei = Godot.FileAccess.Open(pfad, Godot.FileAccess.ModeFlags.Write);
-        if (datei is null)
-            return (null, $"Speichern fehlgeschlagen: {Godot.FileAccess.GetOpenError()}");
-        datei.StoreString(Speicherung.Speichern(simulation, spieler));
+        // Erst den ganzen Text, dann eine Nebendatei, zuletzt umbenennen: Das Öffnen zum Schreiben leert die Datei sofort. Scheitert etwas dazwischen
+        // (Fehler im Kern, Platte voll, Absturz), bleibt der alte Spielstand – sonst wäre etwa der automatische weg.
+        var inhalt = Speicherung.Speichern(simulation, spieler);
+        var neu = pfad + ".neu"; // die Liste zeigt nur *.json
+        using (var datei = Godot.FileAccess.Open(neu, Godot.FileAccess.ModeFlags.Write))
+        {
+            if (datei is null)
+                return (null, $"Speichern fehlgeschlagen: {Godot.FileAccess.GetOpenError()}");
+            if (!datei.StoreString(inhalt))
+                return (null, $"Speichern fehlgeschlagen: {datei.GetError()}");
+        }
+        if (DirAccess.RenameAbsolute(neu, pfad) is not Error.Ok and var fehler)
+            return (null, $"Speichern fehlgeschlagen: {fehler}");
         return (pfad, $"Gespeichert: {dateiname}");
     }
 
