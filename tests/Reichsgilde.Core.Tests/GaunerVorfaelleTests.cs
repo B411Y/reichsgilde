@@ -23,7 +23,7 @@ static class GaunerVorfaelleTests
     {
         var (sim, _) = Partieaufbau.Erstellen(
             Partieeinstellungen.Standard with { Zufallsstartwert = 4711, Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = Schwierigkeit.Schwer },
-            Daten.Value, new NeuePartie(Rivale: KiCharakter.Wagemutig), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            Daten.Value, new NeuePartie(Rivale: KiCharakter.Wagemutig), karte: Testdaten.Partiekarte("greybox"));
         var w = sim.Wirtschaft!;
         var dieb = w.KontoEroeffnen(Diebeshaus, startvermoegen: 10_000);
         var versteck = w.BetriebEroeffnen($"Unterschlupf {Diebeshaus}", Betriebsart.Unterschlupf, dieb, startkarren: "");

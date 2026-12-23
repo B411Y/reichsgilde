@@ -197,6 +197,7 @@ public partial class Hauptszene
         }
         var eigener = w.Betriebe.FirstOrDefault(b => b.Konto == _spieler);
         if (eigener is null) { Protokollieren("Ihr habt keinen Betrieb, den ihr verkaufen könntet."); return; }
+        if (_stadt.InnenKennung is not null) _stadt.InnenansichtVerlassen(); // drinnen geht es erst hinaus, wie bei MeldungAnsteuern
         BetriebAuswaehlen(eigener, hinfahren: true);
     }
 }
