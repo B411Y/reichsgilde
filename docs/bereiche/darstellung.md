@@ -384,6 +384,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Für später sind je Volk und Geschlecht drei Gangarten vorgemerkt.
 - (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den Umriss (`Marktflaeche.HerausSchieben`); aus der gemeinsamen Außenkontur schieben (Befund `n4/kollision/BEFUND.md`, 3–5 h). Die Netzkanten am Greybox-Wachturm (78,2 | −14,9) und zur Kräutergärtnerei (96,9 | 41,2) mitprüfen.
 - (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen Abschnitte (nicht Ton, Oberfläche, Füllung, Musik; GC 11/10/2 im selben Bild). Weiter mit Godots Profiler im sichtbaren Fenster. Dazu: Pipelines beim ersten Zeigen neuer Figuren (bis 2,3 s im Zeichnen) und Posen von bis zu 20 neuen Passanten in einem Bild (0,3–0,4 s); Jahreswechsel etwa 1 s, davon 0,7 s Kern.
+- (Stadttracht G-1) Freigeschaltet sind die Menschen, der Elb (`e_m1`, nur freier Kopf) und die Halblingin (`h_w1`). Es fehlen die Zeilen in `FigurenLod.Schnitte` für `e_w1`, `h_m1`, `z_m1`, `z_w1`, Hauben und Gugeln für `e_m1`, `e_w1`, `h_m1`, `z_m1`, `z_w1`, eine Zuordnung für die Gugel der Halblingin (`schnitt_h_w1_gugel.json`) und die Kontaktprüfung der Bärte in Bewegung.
+- (Stadttracht G-1) Nächster Schritt beim Elb: Gugel mit zwei gesäumten Ohrdurchlässen (N2-2). Bis dahin bleiben Elben mit Kopfbedeckung am Arbeitsmodell.
+- (Stadttracht G-1) Die Frisuren `em03`, `em07` und `em09` stehen in der Ruhelage mit Karten im Rumpf und bleiben am Arbeitsmodell. Die Karten gegen das Stadtgewand in Bewegung sind für keinen Körper gemessen.
+- (Stadttracht G-1) Nicht freigeschaltete Körper (`e_w1`, `h_m1`, Zwerge) zeigen bei freiem Kopf nah weiter die Wäsche (N2-6) und fern das Arbeitsmodell.
+- (Stadttracht G-1) Offene Formfehler: Mulde im Leinen auf der Schulter von `m_w1`, kleine helle Kerbe an der Innenkante links bei `h_w1`, dunkler Punkt in der Borte vorn bei `z_w1`, feine Linie der Stoffkachel quer durch Leinen und Wolle, Leinenbreite in Ruhe bis 2,4 mm daneben (Ziel 1 mm), umgeklappte Dreiecke vorn am Strumpfende der Elbin, Gugel der Halblingin (nicht verwendet) sticht seit Schritt 3g ins Oberteil und braucht vor dem Einsatz eine eigene `kopfbindung_h_w1_gugel.json`.
+- (Stadttracht G-1) Haar der Halblingin unter der Haube (Nutzer N2-9): kurzes verschwindet ganz, langes und Zöpfe kommen unter dem Saum hervor und liegen am Nacken an. Eigener Auftrag. Freigeschaltet ist die Haube nur mit `hw02`, `hw05` und `hw07`, die übrigen sieben Frisuren bleiben am Arbeitsmodell.
+- (Köpfe in Räumen) Das Arbeitsmodell hat keine Ohren. Bei kurzem Haar ist die Schläfe drinnen glatte Haut. Das löst sich mit den neuen Körpern in allen Räumen (N2-12, Nutzer 23.12.2026: die alten Körper und Köpfe verschwinden ganz; eigener Auftrag).
+- (Barett) Neu modellieren mit eigener gemalter Textur: weicher Wollfilz oder Samt mit Falten, leicht hängende Krempe, Naht und Band, einfärbbar; für den Ratsherrn reicher (dunkler Samt, Futter, kleine Brosche). Erst Bilder, dann `BarettFertig` auf wahr.
+- (Stadtköpfe, Haaransatz) Ganz nah bleiben bei der Elbin mit hochgestecktem Haar feine helle Schlitze zwischen den Haarkarten und am Hinterkopf der Elben schwach sichtbare Vielecke.
 - (VS-6) Ratsherren und Kandidaten hinken auf der Straße und tragen Klappe bzw. Verband; eigener Schritt nach diesem PR
 - (Versehrungen VS-1, nächster Schritt) Hinken auf der Straße: Im normalen Spiel ist der Hinkgang noch nirgends zu sehen, denn die Familie sitzt, steht oder redet in den Räumen, keine Figur geht dort. Zuerst Ratsherren und Kandidaten auf der Straße (eigener Zweig). Gebaut und geprüft ist der Gang bisher nur mit der Prüffigur (`--figurprobe`).
 - (Versehrungen VS-1) Oberhäupter auf der Zuhörerbank der Ratssitzung bekommen Klappe und Verband seit Abnahme 6 (sie nutzen das Arbeitsmodell, nicht das alte Rig); im Lauf noch nicht gesehen, dafür braucht es einen Wahlpunkt mit versehrtem Bewerber. Am alten Rig (`--passantenprobe=0`) gibt es keine Teile. Während einer laufenden Sitzung werden Figuren nur bei Wechsel des Inhabers neu gebaut.
@@ -467,7 +476,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 |---|---|---|
 | Menschen | Stadtgugel und Leinenkappe liegen am Scheitel rund 4 bzw. 5 mm über der Haut. Die Arbeitskleidung hat eigene Schnitte. Unter der Gugel bleibt das Kopfhaar ausgeblendet. Die Leinenkappe hat einen flacheren Stirnrand und 12 mm breite Bänder. | 21.12.2026 |
 | Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und fallenden Zipfel. Die Stadtgugel nutzt zwei Gelenke mit Nachlauf, die Arbeitsgugel geht von Kopf zu Hals und Brust über. Die Spitze übernimmt die Gewichte des letzten Rings. Walk_M bleibt unverändert. | 21.12.2026 |
-| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. SI-3 entfernt den Zubehörplatz aus allen zehn Arbeitsmodellen und das Barett aus den vier alten Figuren. Nur männliche Stadtmenschen tragen den Schnitt. | 21.12.2026 |
+| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. SI-3 entfernt den Zubehörplatz aus allen zehn Arbeitsmodellen und das Barett aus den vier alten Figuren. Nur männliche Stadtmenschen tragen den Schnitt; seit 23.12.2026 abgeschaltet, bis das neue Barett da ist (N2-13). | 21.12.2026 |
 | Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Blender übernimmt Bindungen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
 | Öffnung | Der 3,6 mm starke Wollsaum läuft über vier gerundete Abschnitte nach innen. Der Stirnrand verläuft im Profil nahezu gerade. Sculta glättet die angrenzende Stoffbahn bei festgehaltenem Rand. Erst unter dem Kiefer zieht sich der Rand zur Mitte. | 21.12.2026 |
 | Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und Zipfel. Der ovale Stoffschlauch biegt am Hinterkopf um. Seine Tiefe nimmt von 22 mm am Knick über 8,4 mm am oberen Nacken auf 5,6 mm am Schulterkragen ab. Die Breite am oberen Nacken beträgt 58 mm. Bei Stadtgugel, Arbeitsgugel und Kutte tragen Kopf, Hals und obere Brust die Ruheform für Fernnetz und VAT. Nah berechnet `GugelFeder` drei gekoppelte Glieder mit Schwerkraft, Trägheit, Dämpfung und beweglichen Kontaktebenen am Nacken und Rücken. Die Auslenkung ist je Glied auf 12, 23 und 34 mm begrenzt. Auf dem steileren Kragen von Arbeitsgugel und Kutte werden 45 % davon auf das Netz übertragen. `GugelKette` überträgt sie auf das Skelett. Walk_M bleibt unverändert. | 21.12.2026 |
@@ -494,6 +503,78 @@ Wie bei der Betrachtung einer Muybridge-Bildfolge sind Aufsetzen, Gewichtsübern
 Die Stofffedern der menschlichen Garnituren und die daraus gebackenen Bilder folgen dem jeweiligen Gang. Die anderen Körper nutzen ihre vorhandenen Kleidungsstufen. Offenes Elbenhaar kommt aus der Haarzone des zugehörigen Nahmodells. In der Ferne laufen die sichtbaren Teile mit den gebackenen Körpern.
 
 Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpunkten je Umlauf den größten horizontalen Abstand zwischen zwei Positionen desselben belasteten Ballens messen. Das Standfenster reicht von 13 bis 44 % auf Stufe 20 und von 13 bis 49 % beim Arbeitsmodell, jeweils um einen halben Umlauf versetzt. Grenze unter 0,1 cm je Gang und Stufe. Die Rechnung der Fernstufe interpoliert die auf halbe Genauigkeit gerundeten Gelenkpositionen im Bildtakt der Textur. Abrollen und Stufenwechsel zusätzlich im Bild prüfen. Für den Vergleich bei gleicher Phase die mittlere Neigung der Strecke vom Becken zum Kopf, den Winkelbereich des Oberarms und die seitliche Spannweite des Beckens messen. Menschen behalten ihre Profile einschließlich der geringeren Unterschiede im Seitwiegen.
+
+### Stadttracht nach Körpermaß (G-1, Schritt 3b, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Netze | Elben und Halblinge bekommen keine eigenen Kleidermodelle. Die Laufzeitnetze der Menschen lesen ihre Maße aus `kleidmass_<Körper>.json`. Die Menschen bleiben dabei Zahl für Zahl gleich. |
+| Schnitt | Halblingin mit mehr Weite an Bauch und Gesäß und Saum auf 75 mm, Elb mit langem schmalem Rock. Vom Gesäß an fällt die Bahn gerade oder leicht weiter. |
+| Stand | Maße für `h_w1` und `e_m1` liegen vor, sind im Spiel aber nicht freigeschaltet. |
+
+### Stadttracht für alle Völker (G-1, Schritt 3c, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Körper | Maße für `e_w1`, `h_m1`, `z_m1` und `z_w1` ergänzt, `h_w1` und `e_m1` nachgearbeitet. Grundlage sind die Körper mit den geglätteten Hälsen (HN-6). |
+| Achsel | Das Oberteil der neuen Körper wird rund um das Schultergelenk geglättet. Bei den Menschen bleibt es unverändert. |
+| Kopfbedeckung | Haube und Gugel der Halblingin folgen den abgenommenen Schnitten der Menschen mit gleichem Abstand zur Haut. |
+| Hohe Stände (N2-8) | Elben, Halblinge und Zwerge hohen Standes tragen kein Barett. Der Mann geht mit freiem Kopf, die Frau mit Haube. Den Stand zeigen Farbe, Rock und gegebenenfalls die Amtskette. |
+| Zwerge in Sonderrollen (N2-7) | Zwerge bekommen die neue Kleidung auch in den Sonderrollen, jede Rolle wird einzeln abgenommen. |
+| Rückfall (N2-6) | Kein Rückfall auf die alte Kleidung, die Wäsche bleibt bis zur Freischaltung sichtbar. |
+
+### Stadttracht, Nacharbeit (G-1, Schritt 3d, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Kragen | Bei Elben, Halblingen und Zwergen reicht der Kragen über die Halsnaht auf das Kopfnetz. Bei Halblingen und Zwergen zählt auch die Tiefe zum Halsabstand. Menschen unverändert. |
+| Schuhe | Die Kappe rundet sich ohne Kerbe, die Sohle bleibt fast so breit wie der Rand. |
+| Leistung | Das fertige Oberteil liegt je Körper im Vorrat, weitere Figuren teilen Netz und Bindung. |
+
+### Stadttracht, Kragenlinie (G-1, Schritt 3e, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Kragen | Alle acht Körper haben eine feste Innenlinie. Leinen und Borte folgen dem Weg über die Stofffläche, nicht mehr der Höhe. Der Kragen der Menschen ändert sich dabei mit. |
+| Gugel der Halblingin | Die anliegende Form aus Schritt 3d gilt. Hinten links folgt sie dem Oberteil darunter. |
+| Strumpf der Elbin | Das Ende liegt 8 mm unter dem geneigten Schaftrand und geht mit dem Fuß. |
+
+### Stadttracht, Kragendateien und neue Haube (G-1, Schritt 3f, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Kragendateien | Die Wege am Kragen liegen je Körper vorab gerechnet in `game/daten/kragen_<Körper>.json`, mit Prüfsumme über Körpernetz und Maße. Fehlt die Datei oder passt sie nicht, rechnet das Spiel selbst und meldet es einmal. |
+| Pflicht nach Änderungen | Wer ein Körpermodell oder die Kragenmaße ändert, schreibt die Datei mit `tools/modelle/g1_kragendatei.py` neu. `KleiderKragenplanTests` schlägt sonst an. |
+| Haube der Halblingin | Eigene Form mit 744 Dreiecken statt der übertragenen Menschenhaube. Die vier Netze liegen in `tools/modelle/g1_haube_h_w1/`, umgewandelt mit `g1_haube_umwandeln.py`. |
+| Strumpf der Elbin | Längerer Übergang der Bindung (60 statt 20 mm) verhindert die umgeklappten Dreiecke, knickt aber den Knöchel sichtbar. Verworfen, es bleibt beim Stand aus 3e. |
+
+### Stadttracht, ruhiger Kragen in Bewegung (G-1, Schritt 3g, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Kragen | Leinen, Borte und 8 mm Wolle dahinter bewegen sich starr mit der oberen Brust. Der Übergang läuft zum Hals über 25 mm, zur Schulter vorn über 60 mm und hinten über 30 mm. Kürzer klappen vorn bei `m_w1` lange Dreiecke um, hinten klafft bei längerem Übergang die Achselfalte. |
+| Fertige Netze | Oberteil und Kopfnetz liegen je Körper fertig in `game/daten` (zusammen rund 4,3 MB). Der erste Auftritt eines Körpers kostet damit 5 bis 8 ms statt 11 bis 27 ms. |
+| Pflicht nach Änderungen | Wer Körper, Maßdatei oder den Bau des Oberteils ändert, schreibt alle Dateien mit `tools/modelle/g1_kragendatei.py` neu. Beim Bau zusätzlich `KleiderKragenplan.Fassung` erhöhen. |
+| Gugel der Menschen | Schnitt unverändert, sie folgt an der Schulter dem starren Kragen über `kopfbindung_m_m1.json`. |
+
+### Stadttracht, Achsel der Menschen (G-1, Schritt 3h, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Ursache | Die schwarze Tasche am Ärmelansatz war kein Loch: Ärmel und Rumpf der Menschen durchdrangen sich bei hängendem Arm in einer tiefen Falte, weil nur ihr Oberteil ungeglättet blieb. |
+| Glättung | `m_w1` 12 Runden im Umkreis 14 cm, `m_m1` 20 Runden im Umkreis 16 cm. Ersetzt „bei den Menschen bleibt es unverändert“ aus Schritt 3c. |
+| Kragen | `AchselKragenFrei` nimmt Kragen samt 30 mm dahinter von der Glättung aus. Die anderen sechs Körper bleiben unverändert. |
+
+### Stadttracht, Elb und Halblingin im Spiel (G-1, Schritt 4, 22.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Freigabe | `e_m1` und `h_w1` tragen die Stadttracht nah, mittel und fern. Nur einfache Rollen (Tagelöhner, Familie, Gast, Messfiguren), Sonderrollen, Schürze und Last bleiben am Arbeitsmodell (`FigurenBaukasten.StadtkoerperErlaubt`). |
+| Elb | Nur freier Kopf in Cotte oder Rock, Frisuren `em01`, `em02`, `em04`, `em05`, `em06`, `em08`, `em10`. |
+| Halblingin | Freier Kopf mit allen Frisuren, Haube nur mit `hw02`, `hw05`, `hw07`: Ihre Nackenkarten liegen ganz unter der Haube (Test). |
+| Haarkapseln | Die Kragenkapsel wandert mit der Kragenlinie vom Menschen gleichen Schnitts auf den Körper (`KleiderHaarkapseln.cs`), Menschen unverändert. Die Kapsel der Leinenhaube hängt am Kopf und bleibt. |
+| Fernfassung | Beide haben eigene Kartennetze (`_Stadt`) mit diesen Kapseln, ohne den Zopfabstand zum Arbeitsrock. So sehen `em08` nah und fern gleich aus. |
+
 ### Passanten an den Toren und Zoomstufe 50 (W-2; Branch darstellung/kollision-tore)
 
 | Thema | Entscheidung | Datum |
@@ -581,6 +662,17 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
 | Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |
 
+### Volles Haar drinnen, Barett folgt neu (N2-11, N2-13, 23.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Fehler | Männer mit Barett in der Tracht (Oberhaupt, Ratsherr, Schreiber, Gäste) galten in Räumen und am Arbeitsmodell als bedeckt. Dort gibt es kein Barett, übrig blieben nur Randsträhnen. |
+| Regel | Als bedeckt zählt nur, wer wirklich etwas auf dem Kopf trägt. Mit Barett in der Tracht zeigt das Arbeitsmodell das volle Haar der ererbten Frisur (`FigurenBaukasten.KopfFrei`). |
+| Barett (N2-11, Nutzer) | Ratsherr, Bürgersohn und Oberhaupt (Menschen) sollen draußen am Stadtkörper ein Barett tragen. Das bisherige ist nicht abgenommen (Nutzer, 23.12.2026: „noch ein bisschen leblos […] einfach wirklich nur das 3D-Modell mit einem Farbton“). Bis das neue da ist, gehen sie mit freiem Kopf und vollem Haar (`FigurenBaukasten.BarettFertig`); Haarschnitt und gebackene Daten für das Barett sind vorbereitet. |
+| Freigabe (N2-13, Nutzer 23.12.2026) | Stadttracht (Menschen, Elb `e_m1` mit freiem Kopf, Halblingin `h_w1`) und Frisuren sind nach Bildern abgenommen, das Barett nicht. |
+| Haar unter dem Barett | Eigener Schnitt `HaarRuhe.Schnitt.Barett`: Die Haarkarten enden oben am Rand des Baretts, darunter bleiben Seiten und Hinterkopf voll. Langes Haar hängt heraus. |
+| Kopf in Räumen | Die Kugel unter dem Haar (`Hinterkopf`) trägt beim Menschenmann in Räumen die Hautfarbe; mit der Haarfarbe stand an Schläfe und Nacken eine glatte Fläche. Bei den anderen Körpern verdeckt sie behaarte Kopfhaut und bleibt haarfarben. |
+| Haaransatz am Stadtkopf | Die gemalte Schicht liegt nur knapp über der Haut (rund 1 mm, bei den Elben wegen der anderen Kopfform bis 3,5 mm) und hat jetzt einen eigenen Sitz (`HaarAnsatzSitz`). Neu eingepasst sind `m_m1`, `e_m1` und `e_w1` (Werkzeug `tools/modelle/haar_ansatz_sitz.py`): Mit dem Sitz der Haarkarten lag sie dort an Scheitel und Hinterkopf zu 29, 59 und 55 % unter der Haut (harte Kante im Nacken unter dem Barett, helle Flecken im Haar). Die übrigen fünf Köpfe und alle Haarkarten sind unverändert. |
 ### Befunde der Code-Prüfung (PR #…)
 
 | Thema | Entscheidung | Datum |

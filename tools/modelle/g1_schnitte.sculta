@@ -1,0 +1,4 @@
+# G-1 Schritt 3a / Maße in Millimetern, Y oben, Blickrichtung +Z wie in glTF.
+# Die Ringe (Hüllenstrahlen des Körpers plus Zugabe) rechnet g1_schnitte.py aus masse.json und der Körperdatei.
+# Sculta lofted sie zu ungebundenen Stoffbahnen; ein Ring hat 49 Punkte, der letzte liegt auf dem ersten (UV-Naht).
+def bahn(ringe)=sheet(ringe,closed=false,t=0.01)

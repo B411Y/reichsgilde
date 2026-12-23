@@ -42,7 +42,7 @@ static class HaarDecalTests
             if (!kopf.Name.StartsWith(gruppe + "_")) continue;
             var eintrag = kopf.Value;
             var ordner = Path.Combine(spiel, eintrag.GetProperty("ordner").GetString()![6..]);
-            byte[] Roh(string name) => HaarAnpassung.Entpacken(File.ReadAllBytes(Path.Combine(ordner, name + ".gz")));
+            byte[] Roh(string name) => Haardaten.Lesen(Path.Combine(ordner, name + ".gz"));
             var netz = Roh(eintrag.GetProperty("skalp").GetString()!);
             int nv = BitConverter.ToInt32(netz), nt = BitConverter.ToInt32(netz, 4);
             var uv = MemoryMarshal.Cast<byte, Vector2>(netz.AsSpan(20 + 12*(nv+nt), 8*nv));
