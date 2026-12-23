@@ -182,6 +182,20 @@ public sealed partial class Einwohnerschaft
     //  Kopplung an die Schänke
     // ═════════════════════════════════════════════════════════════════════════
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        foreach (var e in _einwohner)
+        {
+            if (e.Betrieb == alt) e.Betrieb = neu;
+            if (e.Weg is { } w && (w.Von.Betrieb == alt || w.Nach.Betrieb == alt)) e.Weg = w with { Von = Umbenannt(w.Von), Nach = Umbenannt(w.Nach) };
+            if (e.Stammschaenke == alt) e.Stammschaenke = neu;
+            if (e.Stammkirche == alt) e.Stammkirche = neu;
+        }
+
+        Aufenthalt Umbenannt(Aufenthalt a) => a.Betrieb == alt ? a with { Betrieb = neu } : a;
+    }
+
     /// <summary>Wer in der Stunde, die gerade endet, in dieser Schänke saß (die Planung der nächsten Stunde folgt erst danach).</summary>
     public int Einkehrende(Betrieb schaenke) => _einwohner.Count(e => e.ZaehltFuerWirtschaft && e.Ort == Stadtort.Schaenke && e.Betrieb == schaenke.Name);
 

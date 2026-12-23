@@ -76,7 +76,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
-### Karren-Tafeln auch für Umlandbetriebe (PR #…)
+### Karren-Tafeln auch für Umlandbetriebe (PR #675)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -160,7 +160,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Eskorte | Betriebsverwaltung und Transportmenü zeigen je Stufe den Lohn, die Verlustchance je beladener Umlandfahrt und den erwarteten Warenverlust zum aktuellen Marktpreis. Für mehrere Karren werden Lohn und Verlust addiert. Die Prozentzahl gilt für einen Karren. | 20.12.2026 |
 | Hinweise | Die Tafel nennt Tagesphase, Stadtfahrt und fehlende Geleitstube. Der Tooltip nennt nur wirksame Schutzmittel. Die Rechnung nutzt die Gewichte der Banden und alle Faktoren des Zufallsüberfalls. Die Kalkulation der KI bleibt unverändert. | 20.12.2026 |
 
-### Stil der Oberfläche (PR #…)
+### Stil der Oberfläche (PR #695)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -169,7 +169,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Symbole | Gemalt und plastisch, passend zur 3D-Welt, wie die Charakterzug-Medaillons. | 23.12.2026 |
 | Text | So wenig Text wie möglich, ohne Wichtiges zu verlieren. | 23.12.2026 |
 | Porträts | 3D-Köpfe mit Oberkörper (in Planung); gemalt bleiben vorerst Kinder. | 23.12.2026 |
-### Texte an die Regeln angepasst (PR #…)
+### Texte an die Regeln angepasst (PR #696)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -183,3 +183,23 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Versehrungsebene | `PortraetAnzeige` merkt den letzten Stand und wendet ihn in `_Ready` und nach dem Entstehen des 3D-Kopfs erneut an; die Ebene liegt immer obenauf, auch wenn `Zeigen` vor `AddChild` aufgerufen wird. Gleicher Stand wird nicht neu gesetzt (die Lade fragt jedes Bild); wechselt ein stehendes Porträt Alter oder Stand, hängt es die Tooltip-Zeile wieder an. Gezeigt: Klappe (gemalte Menschenbilder, 3D-Kopf), Wickelzeichen unten für den Beinbruch; Tooltip nennt beides. | 22.12.2026 |
+
+### Kurze Interface-Texte (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Wie viel Text? | So wenig wie möglich; Erklärungen als Tooltip, Namen, Kosten, Warnungen und wichtige Zahlen bleiben sichtbar (Nutzer 23.12.2026) |
+| Anrede (UI-24) | In Fenstern und Tooltips ohne Anrede, sonst „ihr“ klein; „Ihr/Euch“ nur in Briefen mit Absender; nie „du“ |
+| Geleit (UI-25) | Überall „Geleit“ in Spielertexten; Namen in Daten, Befehlen und Spielstand bleiben |
+| Aktionspunkte (UI-26) | „AP“, kein Symbol |
+| Hilfe F1 (UI-27) | Nur Tastenliste und Knopf „Lexikon (L)“ |
+| Neue Symbole | Gibt es noch nicht; bis dahin das kurze Wort |
+| Karren | Neue Partien fahren selbst; Lexikon und Tooltips beschreiben das zuerst |
+| Tooltips an Knöpfen (MZ-13, MZ-14) | Nur an gesperrten Knöpfen (mit Grund) und an Knöpfen, deren Folgen, Kosten oder Gefahren nicht draufstehen; Einstellungen mit Wirkung auf Bild oder Leistung zählen dazu; Symbolknöpfe nur, wenn die Bedeutung nicht allgemein bekannt ist. Tooltips an Symbolen, Werten und Anzeigen bleiben (Nutzer 23.12.2026) |
+
+### Lexikon berichtigt (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Feste Zahlen | Werte aus `wirtschaft.json` als `{wert:…}`; für Spieler unwichtige Zahlen gestrichen |
+| Fehlende Begriffe | Kurze Einträge (höchstens drei Sätze); „Bauplatz“ entfällt, dafür „Bauzone“ |

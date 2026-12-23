@@ -199,11 +199,11 @@ public partial class Hauptszene
         var befehle = new List<LadeBefehl>
         {
             new("Jahresrechnung", "", "dieses Jahr und das Vorjahr", null, Weiter(() => BerichtOeffnen(BerichtAnzeige.Reiter.Jahresrechnung))),
-            new("Rivalen", "", "die anderen Häuser und ihr letzter Zug", null, Weiter(() => BerichtOeffnen(BerichtAnzeige.Reiter.Rivalen))),
+            new("Rivalen", "", "Rivalen: letzter Zug", null, Weiter(() => BerichtOeffnen(BerichtAnzeige.Reiter.Rivalen))),
             new("Umsätze", "", "Verkäufe je Ware", null, Weiter(() => BerichtOeffnen(BerichtAnzeige.Reiter.Umsaetze))),
             new("Briefablage", "", "alle Meldungen und Briefe zum Nachlesen", null, Weiter(() => BerichtOeffnen(BerichtAnzeige.Reiter.Protokoll))),
         };
-        return new LadeInhalt("Bericht", $"Jahr {w.Jahr} bisher · Löhne und Unterhalt werden am Jahresende fällig", zeilen, befehle);
+        return new LadeInhalt("Bericht", $"Jahr {w.Jahr} bisher", zeilen, befehle);
     }
 
     private LadeInhalt? LexikonInhalt(Stadtwirtschaft w, Konto s) => new("Lexikon", "Nachschlagen · jedes unterstrichene Wort führt hierher", new List<LadeZeile>(), new List<LadeBefehl>
@@ -225,7 +225,7 @@ public partial class Hauptszene
             var zusatz = Math.Abs(abweichung) < 0.05 ? "" : $" · {Zahlenformat.MitVorzeichen(abweichung * 100)} % zum Grundpreis";
             zeilen.Add(new LadeZeile(ware, $"{Zahlenformat.Kommazahl(stand.Preis)} {waehrung}{zusatz}"));
         }
-        var befehle = new List<LadeBefehl> { new("Markt öffnen", "M", w.VerwalterhandelVerboten(s) is not null ? "alle Waren und Preise, Handel mit dem Karren am Markt" : "alle Waren und Preise, Handelsauftrag für einen Karren", null, Weiter(MarktOeffnen)) };
+        var befehle = new List<LadeBefehl> { new("Markt öffnen", "M", w.VerwalterhandelVerboten(s) is not null ? "alle Waren und Preise, Handel mit dem Karren" : "alle Waren und Preise, Auftrag für einen Karren", null, Weiter(MarktOeffnen)) };
         return new LadeInhalt("Markt", waren.Count == 0 ? "Der Markt der Stadt" : "Preise der Waren eurer Betriebe", zeilen, befehle);
     }
 
@@ -281,10 +281,10 @@ public partial class Hauptszene
         var zeilen = b.Karren.Select(k => new LadeZeile(k.Name, k.ZustandText(_simulation!.Zeit))).ToList();
         var befehle = new List<LadeBefehl>
         {
-            new("Karrenhof", "", "Karren kaufen und verkaufen, Eskorte, Nachtfahrt", null, Weiter(() => InnenTafelOeffnen("karren"))),
+            new("Karrenhof", "", "Karren kaufen und verkaufen, Geleit, Nachtfahrt", null, Weiter(() => InnenTafelOeffnen("karren"))),
         };
         if (w.VerwalterhandelVerboten(s) is not null) // selbst gefahren: kein Handelsauftrag, sondern Transportmenü, Laden und Handeln
-            befehle.Add(new("Karren fahren", "", "Karren des Hauses losschicken: zum Markt oder zu einem eigenen Betrieb, dort laden und handeln", null, Weiter(() => { TafelnSchliessen(); _fahrtTafel.Oeffnen(b); })));
+            befehle.Add(new("Karren fahren", "", "Karren losschicken: zum Markt oder zu einem eigenen Betrieb.", null, Weiter(() => { TafelnSchliessen(); _fahrtTafel.Oeffnen(b); })));
         else
             befehle.Add(new("Handel am Markt", "", "Handelsauftrag für einen Karren dieses Betriebs", null, Weiter(() => { TafelnSchliessen(); _markt.Oeffnen(b); })));
         return new LadeInhalt("Karren", b.Karren.Count == 1 ? "1 Karren" : $"{b.Karren.Count} Karren", zeilen, befehle);

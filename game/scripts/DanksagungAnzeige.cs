@@ -46,7 +46,6 @@ public sealed class DanksagungAnzeige
         spalte.AddChild(leiste);
         _lizenzKnopf = Hauptmenue.Knopf(leiste, "Lizenztexte der Engine", () => { _lizenzen = !_lizenzen; Auffrischen(); });
         _lizenzKnopf.CustomMinimumSize = new Vector2(240, 40);
-        _lizenzKnopf.TooltipText = "Der Lizenztext von Godot und die Hinweise seiner Bausteine (Schrift-, Ton-, Bildbibliotheken …).";
         Hauptmenue.Knopf(leiste, "Zurück", zurueck);
     }
 

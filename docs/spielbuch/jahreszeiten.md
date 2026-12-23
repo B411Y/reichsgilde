@@ -77,7 +77,7 @@ Seit Datenversion 92 (Nutzer 15.11.2026) gilt dasselbe für **jede Rohstoffquell
 
 **Wo man es sieht:** Der Beginn einer Lage kommt als Meldung (nur gute, schlechte und schwere Lagen). Im Marktfenster stehen unter der Ernte die geltenden Lagen („Grube 1404: Wassereinbruch – Eisen und Silber, bis 1407“); der Mauszeiger über einer betroffenen Ware zeigt „Grube 1404: Wassereinbruch – Eisen ×0,8“. Der Jahresbericht hat einen Abschnitt „Lagen im Jahr“.
 
-Folgewaren (je ein Viertel): Beschlag, Dolch, Silberring · Holzzapfen, Schemel, Truhe · Schleifziegel, Grabstein, Mühlstein · Farbe, Kräuterschnaps, Heilsalbe · Papier, Kerze, Lehrschrift · Politur, Blume der Zwietracht, Giftdolch. Beim Klosterhof trifft es Wachs voll und Lumpen halb.
+Folgewaren (je ein Viertel): Beschlag, Dolch, Silberring · Holzzapfen, Schemel, Truhe · Schleifziegel, Grabstein, Mühlstein · Farbe, Kräuterschnaps, Heilsalbe · Papier, Kerze, Lehrschrift · Politur, Blume der Zwietracht, Giftdolch. Beim Klosterhof trifft es Wachs voll und Stoff halb.
 
 Der Beginn wird zu Jahresbeginn gemeldet, z. B. „Wassereinbruch 1404: Bis 1407 sind Eisen und Silber knapp und teurer.“ Eine Ansage vorab gibt es nicht. Gewöhnliche Lagen werden nicht gemeldet (außer bei der Ernte). Dieb, Geldleiher und Gardist haben keine Rohwaren und keine Lage; sie spüren nur die Preise.
 

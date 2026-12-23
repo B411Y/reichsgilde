@@ -95,3 +95,52 @@ Stil (Nutzer, 23.12.2026): „Zunftlade“, siehe `CLAUDE.md` und `docs/bereiche
 - **Alte Tafeln auf dem Thema der Fenster, Gruppe 1 (02.12.2026, Branch phase5/tafeln-thema-1):** `WohnhausAnzeige`, `BerichtAnzeige` und `VerkaufAnzeige` nennen im Code nur Typnamen und Maße. Beschriftungen: `FensterStil.Text(eltern, text, typ, umbruch, zentriert)` mit den Typen `TafelText`, `TafelAkzent`, `TafelLeise`, `TafelWarnung` (15), `TafelTextGross`/`TafelLeiseGross`/`TafelAkzentGross` (16), `TafelName` (19), `TafelSumme…` (18), `TafelTitel`/`TafelTitelGross` und `TafelZahl`/`TafelZahlWarnung` (Germania, 20 bis 24); Knöpfe, Auswahl und Reiter `TafelKnopf`, `TafelAuswahl`, `TafelReiter` (15); Container `TafelRand`, `TafelSpalte`, `TafelSeite`, `TafelListe`, `TafelReihe…`, `TafelKnopfReihe`, `TafelFilterReihe`, `TafelRaster`, Hinweiskasten `TafelHinweis`. Die Größen sind die wirksamen von vorher (siehe `Schriften.MindestGroesse`: Überschreibungen wurden auf mindestens 15 gehoben, Typvariationen nicht). Breiten und Abstände in `FensterMasse`. Wer eine weitere alte Tafel umstellt, nimmt diese Typen und legt nur dort neue an, wo keine passt.
 - **Alte Tafeln auf dem Thema der Fenster, Gruppe 2 (04.12.2026, Branch phase5/tafeln-thema-2):** `MarktAnzeige` (mit `MarktAnzeige.Karren`, Handelsauftrag und Karrenhandel), `HafenAnzeige` und `FamilienAnzeige` nennen im Code nur Typnamen und Maße; die Hilfe `Text` der Familientafel reicht den Typ an `FensterStil.Text` weiter, Farbwechsel (Preis, Meldung, Laderaum, Gewinn) tauschen die Typvariation. Zu den Typen aus Gruppe 1 kamen `TafelGut` (15), `TafelGruppe`/`TafelTextGruppe`/`TafelWarnungGruppe` (17), `TafelWarnungName` (19), `TafelTitelHaupt` (26), `TafelBestand` (Bestandszahl mit dunkler Kante), `TafelChronikAmt`/`TafelChronikEntscheidung`, `TafelKnopfGross`, `TafelHaken` (CheckBox), die Kästen `TafelKachel` und `TafelHandelRahmen`, Ränder und Abstände `TafelRandMittel`, `TafelEinzug`, `TafelSpalteEng`, `TafelReihe(Knapp|Nah|Bild)`, `TafelFlussDicht` und die Raster `TafelRaster(Kacheln|Breit|Paar|Staedte|Kinder|Brautschau)`; Maße als `markt_…`, `hafen_…`, `familie_…` in `FensterMasse`, die Farbe der gewählten Kachel als `kachel_gewaehlt` in `FensterFarben`.
 
+
+## Spielertexte: kurz, mit Tooltips
+
+Sichtbar bleiben Namen, Kosten, Warnungen (mit ⚠) und die Zahl, nach der man entscheidet. Knöpfe, Reiter, Schalter und Regler haben nur dann einen Tooltip, wenn sie gesperrt sind (Grund), wenn Folge, Kosten oder Gefahr nicht draufstehen oder das Bild bzw. die Leistung betroffen ist (MZ-14). Erklärungen stehen als Tooltip am Wert oder Knopf (höchstens drei Sätze), jede an einer Stelle. In Fenstern und Tooltips ohne Anrede, sonst „ihr“ klein; „Ihr/Euch“ groß nur in Briefen, in denen ein Absender spricht. Tooltips an Beschriftungen: `MitTipp(...)` (`Hauptmenue.cs`).
+
+### Wörterverzeichnis (gleiche Sache, gleiches Wort)
+
+| Begriff | gemeint | ersetzt |
+|---|---|---|
+| Bargeld | Geld, mit dem bezahlt wird | Kasse, Vermögen, Geld (als Bestand) |
+| Reinvermögen | Bargeld + Verliehenes + Wohnhaus − Schulden | Vermögen (bei Stand und Rangliste) |
+| Kasse | nur: Kasse der Geldleihe, Stadtkasse, Wegekasse | – |
+| Haus | die Familie mit allem Besitz | Familie (als Partei), Dynastie |
+| Wohnhaus | das Gebäude, in dem das Haus wohnt | Haus (als Gebäude) |
+| Rivale | Haus, das der Rechner führt | KI-Haus, KI |
+| Betrieb | Oberbegriff für alles, was arbeitet | – |
+| Werkstatt | Betrieb in der Stadt | – |
+| Umlandbetrieb | gepachteter Betrieb vor der Mauer | – |
+| Ware | alles, was gehandelt wird | Gut, Erzeugnis |
+| Hauptware | Ware, an der arbeitet, wer nichts anderes zugeteilt hat | – |
+| Zutat | Ware, die eine andere verbraucht | Rohstoff, Vorprodukt, Zwischenprodukt (in Tafeln) |
+| Lager | Lager eines Betriebs | – |
+| Arbeiter | eine Arbeitskraft | Arbeitskraft, Leute |
+| Personal | alle Arbeiter eines Betriebs; Name der Tafel | – |
+| Lohn | Lohn im Jahr | Lohnkosten |
+| Unterhalt | feste Kosten im Jahr | Fixkosten, Festkosten |
+| Karren | Karren | – |
+| Ladefläche | Platz für eine Ware auf dem Karren | Fläche |
+| Laderaum | Platz für eine Ware auf dem Schiff | Raum |
+| Fahrt | Karren losschicken; Name der Tafel | Karrenfahrt, Transportmenü |
+| Auftrag | Handelsauftrag für einen Karren, der von selbst fährt; Auftrag für ein Schiff | Handelsauftrag |
+| Geleit | Schutz für Karren und Schiff | Eskorte, Geleitschutz (Frage 2) |
+| Markt | Markt und Marktfenster | Marktplatz (im Text), Marktmenü |
+| Umsatzsteuer | Steuer auf Verkäufe | Marktsteuer, Steuer am Markt |
+| Jahresende | wann abgerechnet, gewählt und gerichtet wird | Jahreswechsel |
+| Aktionspunkte (AP) | Punkte für persönliche Handlungen | – |
+| Ansehen | Ruf des Hauses in der Stadt | – |
+| Meinung | was eine Person über euer Haus denkt | Gunst, Punkte |
+| Stand | Rang des Hauses (Gemeiner bis Reichsgraf) | – |
+| Stufe | Ausbaustufe eines Gebäudes | – |
+| Meistergrad | Grad des Hauses in einem Handwerk | Grad |
+| Vorgabe | was gilt, wenn man nichts wählt | Voreinstellung, Standard |
+| Brief | große Meldung, die sich öffnet | großer Brief |
+| Siegel | kleine Meldung rechts über der Lade | Faltbrief, Schriftrolle |
+| Verlauf | Liste aller Meldungen im Bericht | Briefablage, Kontorbuch |
+| Tafel | jedes Fenster des Spiels | Fenster, Menü |
+| Spur | was eine Tat hinterlässt | – |
+| Beweis | was vor Gericht zählt | – |
+| Vergehen | strafbare Tat | – |

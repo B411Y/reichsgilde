@@ -28,12 +28,12 @@ public partial class CharakterAnzeige
         _inhalt.AddChild(new HSeparator());
         var kopf = Hauptmenue.Text(_inhalt, "Geheimnisse", 17, Gold);
         kopf.MouseFilter = MouseFilterEnum.Stop;
-        kopf.TooltipText = "Was Euer Haus über diese Person weiß – erfahren durch Spitzel, Gerede oder die Beichte. Ein Geheimnis lässt sich nutzen: " +
+        kopf.TooltipText = "Was euer Haus über diese Person weiß – erfahren durch Spitzel, Gerede oder die Beichte. Ein Geheimnis lässt sich nutzen: " +
                            "erpressen, anzeigen, bloßstellen – oder schweigen.\nMehr zu [[geheimnisse|Geheimnissen]].";
         if (_meldung != "" && _aktivMit is null)
             Hauptmenue.Text(_inhalt, _meldung, 14, _meldungGut ? Gruen : Rot, umbruchBreite: Breite - 50);
         if (liste.Count == 0)
-            Hauptmenue.Text(_inhalt, $"Ihr wisst nichts über {c.Name}, was sich verwenden ließe.", 13, Grau, umbruchBreite: Breite - 50);
+            Hauptmenue.Text(_inhalt, "Kein Geheimnis bekannt.", 13, Grau, umbruchBreite: Breite - 50);
         foreach (var g in liste) GeheimnisZeile(w, c, g);
         if (ratsherr is not null) RatsspitzelZeile(w, ratsherr);
     }
@@ -96,7 +96,7 @@ public partial class CharakterAnzeige
               + (art.NurMitStadtglaube && !g.Oeffentlich && gw.KeinVergehen(g) is { } keines ? $" Hier: {keines}" : "")
             : "\nKein Vergehen – nicht anzeigbar.";
         if (art.Ansehen > 0) tipp += $"\nBloßgestellt: Ansehen −{Zahlenformat.Ganz(art.Ansehen)} für {gw.Daten.AnsehenJahre} Jahre.";
-        if (eigen) tipp += "\nWer es erfährt, kann Euch erpressen, anzeigen oder bloßstellen. Solange es geheim ist, drückt es jedes Jahr ein wenig auf die Seele (Stress).";
+        if (eigen) tipp += "\nWer es erfährt, kann euch erpressen, anzeigen oder bloßstellen. Solange es geheim ist, wächst jedes Jahr der Stress.";
         zeile.TooltipText = tipp + "\nMehr zu [[geheimnisse|Geheimnissen]].";
         if (eigen || g.Oeffentlich) return;
 
@@ -109,7 +109,7 @@ public partial class CharakterAnzeige
             var ziel = c is Ratsherr r ? r.Kennung : gw.HausVon(g)?.Inhaber ?? "";
             BefehlsKnopf(w, knoepfe, "Beichtgeheimnis brechen", new BeichtgeheimnisBrechen(ziel),
                 w.Kirchenwesen.IstAktiv ? null : "In dieser Stadt gibt es keine Kirchen.",
-                "Was Ihr in der Beichte gehört habt, wird nutzbar – aber das ist selbst ein Vergehen (Beichtbruch).");
+                "Was ihr in der Beichte gehört habt, wird nutzbar – aber das ist selbst ein Vergehen (Beichtbruch).");
             return;
         }
         var waehrung = w.Daten.Allgemein.Waehrung;
@@ -118,8 +118,8 @@ public partial class CharakterAnzeige
             var betrag = new Zahlfeld { MinValue = 50, MaxValue = 20000, Step = 50, Value = _schweigegeld, Suffix = waehrung, CustomMinimumSize = new Vector2(140, 0) };
             knoepfe.AddChild(betrag);
             var erpressen = BefehlsKnopf(w, knoepfe, "Erpressen", new GeheimnisNutzen(g.Nummer, Geheimnisnutzung.Gulden, _schweigegeld), null,
-                "Ein Erpresserbrief: Schweigegeld gegen Euer Schweigen. Zahlt das Haus, vergesst Ihr es; zahlt es nicht, bleibt Euch Anzeige oder Bloßstellen. " +
-                "Der Brief ist selbst eine Spur gegen Euch.");
+                "Fordert Schweigegeld. Zahlt das Haus, vergesst ihr das Geheimnis; sonst bleiben Anzeige oder Bloßstellen. " +
+                "⚠ Der Brief ist eine Spur gegen euch.");
             betrag.ValueChanged += neu =>
             {
                 _schweigegeld = neu;
@@ -127,12 +127,12 @@ public partial class CharakterAnzeige
             };
         }
         BefehlsKnopf(w, knoepfe, "Ratsstimme", new GeheimnisNutzen(g.Nummer, Geheimnisnutzung.Ratsstimme), null,
-            "In der nächsten Ratssitzung stimmt der Erpresste bei allen Punkten wie Ihr (Euer Antrag und Eure Wahl: für Euch). Einmal je Geheimnis und Jahr; " +
-            "eine Spur, und er denkt schlechter über Euch.");
+            "In der nächsten Ratssitzung stimmt der Erpresste bei allen Punkten wie ihr. Einmal je Geheimnis und Jahr. " +
+            "⚠ Eine Spur, und seine Meinung über euch sinkt.");
         BefehlsKnopf(w, knoepfe, "Anzeigen", new GeheimnisNutzen(g.Nummer, Geheimnisnutzung.Anzeige), null,
-            $"Vor Gericht als Beweis (Gebühr {Zahlenformat.Ganz(w.Justiz.IstAktiv ? w.Justiz.Gerichtsgebuehr(_spieler!) : 0)} {waehrung}). Verhandelt wird am Jahresende; danach weiß es die ganze Stadt.");
+            $"Gebühr {Zahlenformat.Ganz(w.Justiz.IstAktiv ? w.Justiz.Gerichtsgebuehr(_spieler!) : 0)} {waehrung}. Das Geheimnis wird Beweis vor Gericht; verhandelt wird am Jahresende, danach weiß es die ganze Stadt.");
         BefehlsKnopf(w, knoepfe, "Bloßstellen", new GeheimnisNutzen(g.Nummer, Geheimnisnutzung.Blossstellen), null,
-            "Die ganze Stadt erfährt es – ohne Gericht und ohne Spur. Wer bloßgestellt wird, vergisst es Euch nicht.");
+            "Die ganze Stadt erfährt es – ohne Gericht und ohne Spur. Wer bloßgestellt wird, vergisst es euch nicht.");
     }
 
     /// <summary>Beim Ratsherrn: ein Spitzel bis zum Jahresende (findet nur Geheimnisse, keine Spuren).</summary>
@@ -142,8 +142,8 @@ public partial class CharakterAnzeige
         var knoepfe = new HFlowContainer();
         _inhalt.AddChild(knoepfe);
         BefehlsKnopf(w, knoepfe, "Spitzel ansetzen", new SpitzelAnsetzen(r.Kennung), w.Geheimnisse.RatsspitzelVerboten(_spieler!, r),
-            $"Ein Spitzel heftet sich bis zum Jahresende an {r.Name} ({Zahlenformat.Ganz(w.Justiz.Daten.SpitzelKosten)} {w.Daten.Allgemein.Waehrung}). " +
-            "Am Gerichtstag berichtet er, was er gefunden hat – nur Geheimnisse, keine Taten.");
+            $"{Zahlenformat.Ganz(w.Justiz.Daten.SpitzelKosten)} {w.Daten.Allgemein.Waehrung}: Ein Spitzel folgt {r.Name} bis zum Jahresende. " +
+            "Am Gerichtstag berichtet er, nur Geheimnisse, keine Taten.");
     }
 
     /// <summary>Ein Knopf für einen Befehl: ausgegraut mit Grund (Regel des Kerns, Aktionspunkte), sonst mit Kosten im Tooltip.</summary>
@@ -165,7 +165,7 @@ public partial class CharakterAnzeige
         _letzterBefehl[knopf] = befehl;
         var ap = w.ApKosten(_spieler!, befehl);
         grund ??= befehl is GeheimnisNutzen n && w.Geheimnisse.Nummer(n.Geheimnis) is { } g ? w.Geheimnisse.NutzenVerboten(_spieler!, g, n.Nutzung, n.Betrag) : null;
-        if (grund is null && !w.ApReichen(_spieler!, befehl)) grund = $"Nicht genug Aktionspunkte – das kostet {ap} AP.";
+        if (grund is null && !w.ApReichen(_spieler!, befehl)) grund = $"{ap} AP nötig";
         knopf.Disabled = grund is not null;
         var erklaerung = knopf.GetMeta("erklaerung").AsString();
         knopf.TooltipText = (grund is not null ? $"Gerade nicht möglich: {grund}\n" : ap > 0 ? $"{ap} AP. " : "") + erklaerung;

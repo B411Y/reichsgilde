@@ -135,15 +135,15 @@ public static class Partieaufbau
             throw new ArgumentException(wappenFehler);
         // Bei gewürfelter Aufstellung weicht ein mitspielendes Kartenhaus aus (Partiebesetzung.KartenwappenEindeutig); sonst darf es keins tragen.
         if (neu.Aufstellung != Aufstellungsart.Gelost && start.Haeuser.Take(neu.Rivalen).Any(h => h.Wappen == wappen))
-            throw new ArgumentException("Dieses Wappen führt schon ein KI-Haus.");
+            throw new ArgumentException("Dieses Wappen führt schon ein Rivale.");
         // KI-Gegner: 0 bis so viele, wie mit dem Spieler in die Bauzonen im Stadtinneren passen (15.11.2026)
         var hoechstens = Partiebesetzung.HoechstensKi(karte, neu.Aufstellung, daten);
         if (neu.Rivalen < 0 || neu.Rivalen > hoechstens)
-            throw new ArgumentException(hoechstens == 0 ? "Hier spielt kein KI-Haus mit."
-                : hoechstens == 1 ? "Hier spielt höchstens ein KI-Haus mit."
-                : $"Es spielen null bis {Zahlwort(hoechstens)} KI-Häuser mit.");
+            throw new ArgumentException(hoechstens == 0 ? "Hier spielt kein Rivale mit."
+                : hoechstens == 1 ? "Hier spielt höchstens ein Rivale mit."
+                : $"Es spielen null bis {Zahlwort(hoechstens)} Rivalen mit.");
         if (neu.KiVorgaben is { Count: > 0 } && neu.Aufstellung != Aufstellungsart.Gelost)
-            throw new ArgumentException("KI-Häuser einzeln festlegen geht nur mit gewürfelter Aufstellung.");
+            throw new ArgumentException("Rivalen einzeln festlegen geht nur mit gewürfelter Aufstellung.");
         if (neu.ZugWurf is < 0) throw new ArgumentException("Der Wurf der Züge zählt ab 0.");
 
         // Startaufstellung (11.11.2026): Beruf, Volk und Glaube der KI-Häuser gelost, jeder Beruf höchstens einmal je Partie.
