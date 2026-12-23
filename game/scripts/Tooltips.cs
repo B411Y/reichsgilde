@@ -38,6 +38,29 @@ public partial class Tooltips : Node
     /// <summary>Sekunden, die ein Tooltip nach dem Weggehen der Maus bleibt – so lange braucht die Maus von der Quelle in den Tooltip.</summary>
     private const double Nachlauf = 0.4;
 
+    /// <summary>Gruppe der Menüs (Spielmenü, Einstellungen, Hilfe, Jahresbericht): Liegt eines darüber, weichen festgeheftete Tooltips.</summary>
+    public const string MenueGruppe = "rg_menue";
+
+    private static Control? FensterVon(Control? wer)
+    {
+        for (Node? n = wer; n is not null; n = n.GetParent())
+            if (n is Control c && (c.IsInGroup(MenueGruppe) || Fensterrahmen.Von(c) is not null))
+                return c;
+        return null;
+    }
+
+    private IEnumerable<ulong> OffeneMenues() =>
+        GetTree().GetNodesInGroup(MenueGruppe).OfType<Control>().Where(m => m.IsVisibleInTree()).Select(m => m.GetInstanceId());
+
+    /// <summary>Muss dieser festgeheftete Tooltip weichen (<see cref="TooltipSchliessRegel"/>)?</summary>
+    private bool Weicht(Tipp t)
+    {
+        var lebt = t.Fenster is null || IsInstanceValid(t.Fenster) && t.Fenster.IsVisibleInTree();
+        var eigenes = t.Fenster is { } f && IsInstanceValid(f) ? f.GetInstanceId() : (ulong?)null;
+        return TooltipSchliessRegel.Schliessen(t.Bewusst, eigenes, lebt, t.MenuesDamals, OffeneMenues(), t.FensterDamals, Fensterrahmen.Offene(),
+            t.DarueberDamals, lebt && t.Fenster is { } eigen ? Fensterrahmen.Ueber(eigen) : Array.Empty<ulong>());
+    }
+
     private const string MerkTitel = "rg_tipp_titel", MerkFarbe = "rg_tipp_farbe";
 
     /// <summary>Gibt dem Tooltip eines Steuerelements eine Titelzeile und, für Waren, die Farbe der Wertigkeit für Titel und Rahmen.</summary>
@@ -65,6 +88,9 @@ public partial class Tooltips : Node
         public Control Rechts = null!;
         public VBoxContainer Spalte = null!;
         public Control? Quelle;
+        public Control? Fenster; // Fenster oder Menü, aus dem er stammt (null: Anzeige außerhalb)
+        public bool Bewusst;     // mit T, mittlerer Taste oder Klick festgeheftet
+        public HashSet<ulong> FensterDamals = new(), MenuesDamals = new(), DarueberDamals = new();
         public Color? Farbe; // Rahmen in der Wertigkeit (nur Waren, sonst grau aus dem Thema)
         public Label? Kopf;
         public Tipp? Eltern;
@@ -138,7 +164,7 @@ public partial class Tooltips : Node
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Middle }:
                 if (Ziel() is { } ziel)
                 {
-                    Festmachen(ziel);
+                    Festmachen(ziel, bewusst: true);
                     GetViewport().SetInputAsHandled();
                 }
                 break;
@@ -253,7 +279,11 @@ public partial class Tooltips : Node
                 }
             }
 
-            if (t.Fest) continue;
+            if (t.Fest)
+            {
+                if (Weicht(t)) Entfernen(t, auchFeste: true);
+                continue;
+            }
 
             var imTipp = t.Tafel.GetGlobalRect().HasPoint(maus);
             var gehalten = QuelleGehalten(t);
@@ -375,12 +405,12 @@ public partial class Tooltips : Node
         var bestehend = eltern.Kinder.FirstOrDefault(k => k.Kennung == kennung);
         if (bestehend is not null)
         {
-            if (fest && !bestehend.Fest) Festmachen(bestehend);
+            if (fest && !bestehend.Fest) Festmachen(bestehend, bewusst: true);
             return;
         }
         if (Suchen(kennung) is not { } begriff) return;
         var neu = Neu(begriff.Titel, begriff.Text, eltern, kennung, null, maus);
-        if (fest) Festmachen(neu);
+        if (fest) Festmachen(neu, bewusst: true);
     }
 
     private static (string Titel, string Text)? Suchen(string kennung)
@@ -408,6 +438,7 @@ public partial class Tooltips : Node
         eltern?.Kinder.Add(t);
         if (quelle is not null && quelle.HasMeta(MerkTitel)) titel = quelle.GetMeta(MerkTitel).AsString();
         t.Farbe = GemerkteFarbe(quelle);
+        t.Fenster = quelle is null ? eltern?.Fenster : FensterVon(quelle);
 
         t.Tafel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop, Modulate = new Color(1, 1, 1, 0) };
         t.Tafel.AddThemeStyleboxOverride("panel", Thema.GetStylebox("lose", "TooltipTafel"));
@@ -484,10 +515,14 @@ public partial class Tooltips : Node
         t.Kreis.DrawArc(mitte, radius, 0, Mathf.Tau, 28, new Color(Gold, 0.9f), 1.5f, true);
     }
 
-    private void Festmachen(Tipp t)
+    private void Festmachen(Tipp t, bool bewusst = false)
     {
         if (t.Fest) return;
         t.Fest = true;
+        t.Bewusst = bewusst;
+        t.MenuesDamals = OffeneMenues().ToHashSet();
+        t.FensterDamals = Fensterrahmen.Offene().ToHashSet();
+        if (t.Fenster is { } eigen && IsInstanceValid(eigen)) t.DarueberDamals = Fensterrahmen.Ueber(eigen).ToHashSet();
         t.Tafel.AddThemeStyleboxOverride("panel", Thema.GetStylebox("fest", "TooltipTafel"));
         t.Tafel.QueueRedraw();
         t.Kreis.QueueFree();

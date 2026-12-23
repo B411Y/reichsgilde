@@ -789,6 +789,7 @@ public sealed class EinstellungenAnzeige
         // Während die Tafel offen ist: Stand der dynamischen Auflösung und der automatischen Wahl nachführen
         var uhr = new Godot.Timer { WaitTime = 0.5, Autostart = true };
         uhr.Timeout += () => { if (Tafel.IsVisibleInTree()) StandAuffrischen(); };
+        Tafel.AddToGroup(Tooltips.MenueGruppe);
         Tafel.AddChild(uhr);
         ReiterZeigen(0);
         ErweitertSetzen(ErweitertGemerkt(), merken: false);

@@ -24,6 +24,7 @@
     <!-- Wertigkeit der Waren für das Marktfenster (ohne Godot) – WarenwertigkeitTests.cs -->
     <Compile Include="..\..\game\scripts\Warenwertigkeit.cs" Link="Ansagen\Warenwertigkeit.cs" />
     <Compile Include="..\..\game\scripts\Marktrechnung.cs" Link="Ansagen\Marktrechnung.cs" />
+    <Compile Include="..\..\game\scripts\TooltipSchliessRegel.cs" Link="Ansagen\TooltipSchliessRegel.cs" />
     <Compile Include="..\..\game\scripts\Arbeitertracht.cs" Link="Arbeitertracht\Arbeitertracht.cs" />
     <Compile Include="..\..\game\scripts\EditorWahl.cs" Link="Charaktereditor\EditorWahl.cs" />
     <Compile Include="..\..\game\scripts\Haarpalette.cs" Link="Charaktereditor\Haarpalette.cs" />

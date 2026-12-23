@@ -108,5 +108,7 @@ Das Marktfenster ist `MarktTischAnzeige` (`.cs` Kopfzeile und Größe, `.Liste.c
 
 Maße, Farben und Texturen stehen in `scenes/fenster_thema.tres` (Typen `Tisch…` und `Warenbild`), die Bilder unter `assets/oberflaeche/zunftlade/tisch/` und `assets/oberflaeche/waren/` (512 px, mit Mipmaps).
 
+Festgeheftete Tooltips schließen von selbst (`TooltipSchliessRegel.cs`, ohne Godot getestet): eigenes Fenster zu oder verdeckt, oder ein Menü (Gruppe `Tooltips.MenueGruppe`) geht auf; durch Verweilen geheftete auch bei jedem neuen Fenster.
+
 `Tooltips.Merken(steuerelement, titel, farbe)` gibt einem Tooltip eine Titelzeile und bei Waren die Rahmenfarbe; ohne Merker ist der Rahmen grau (`tooltip_thema.tres`).
 

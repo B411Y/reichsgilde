@@ -211,6 +211,7 @@ public partial class Hauptszene : Node
         _auswahlText.GetParent().GetParent().MoveChild(_rathausTafel, _uebersicht.GetIndex() + 1);
         _aktionKnopf = GetNode<Button>("%AktionKnopf");
         _jahresbericht = GetNode<JahresberichtAnzeige>("%Jahresbericht");
+        _jahresbericht.AddToGroup(Tooltips.MenueGruppe);
         _ratKnopf = GetNode<Button>("%RatKnopf");
         _ratskammer = new RatAnzeige();
         var ratMitte = Hauptmenue.Mitte();
@@ -1145,6 +1146,7 @@ public partial class Hauptszene : Node
     {
         var (tafel, spalte) = Hauptmenue.Tafel(420);
         _spielmenue = tafel;
+        tafel.AddToGroup(Tooltips.MenueGruppe);
         FensterStil.Bekleiden(tafel);
         var mitte = UeberLade.Neu(); // über der Lade wie die Fenster, nicht mehr in der Bildmitte
         GetNode<CanvasLayer>("Oberflaeche").AddChild(mitte);

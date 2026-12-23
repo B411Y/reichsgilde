@@ -203,6 +203,17 @@ public partial class Fensterrahmen : Node
     /// <summary>Ist irgendein schließbares Fenster offen?</summary>
     public static bool IrgendeinesOffen => Alle.Any(r => r._schliessbar && r._tafel.IsVisibleInTree());
 
+    /// <summary>Kennungen aller sichtbaren Fenster (für die festgehefteten Tooltips).</summary>
+    public static IEnumerable<ulong> Offene() => Alle.Where(r => r._tafel.IsVisibleInTree()).Select(r => r._tafel.GetInstanceId());
+
+    /// <summary>Kennungen der Fenster, die diese Tafel gerade teilweise verdecken (später geöffnet oder angeklickt).</summary>
+    public static IEnumerable<ulong> Ueber(Control tafel)
+    {
+        if (Von(tafel) is not { } eigen) return Array.Empty<ulong>();
+        return Alle.Where(r => r != eigen && r._zuletzt > eigen._zuletzt && r._tafel.IsVisibleInTree() && r._tafel.GetGlobalRect().Intersects(tafel.GetGlobalRect()))
+            .Select(r => r._tafel.GetInstanceId());
+    }
+
     /// <summary>Ist ein großes Fenster in der Bildmitte offen (<see cref="Mittig"/>: Ratskammer, Familienbuch, Markt …)? Dann ruht die Einblendung neuer Meldungen.</summary>
     public static bool MittigOffen => Alle.Any(r => r.Mittig && r._tafel.IsVisibleInTree());
 

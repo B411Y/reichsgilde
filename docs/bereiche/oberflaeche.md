@@ -206,6 +206,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kaufpreis | Wie im Kern: reiner Marktpreis ohne Händlerspanne (der Entwurf rechnete mit Aufschlag). | 23.12.2026 |
 | Karren | Pfeile und Aufklappmenü (Bild, Name, Betrieb, Ladung) erst ab zwei Karren am Markt oder Hafen. | 23.12.2026 |
 | Meldung | Die Verkaufsmeldung des Karrens nennt, was nach Steuer in die Kasse kam, und die Steuer (kleine Textänderung im Kern, Buchung unverändert). | 23.12.2026 |
+| Festgeheftete Tooltips | Schließen, wenn ihr Fenster zugeht oder verdeckt wird oder ein Menü aufgeht; durch Verweilen geheftete auch bei jedem anderen neuen Fenster. | 23.12.2026 |
 | Wahl des Karrens | Gemerkt wird der Karren selbst, nicht seine Nummer. Fährt er weg, sind die Knöpfe gesperrt, bis die neue Wahl steht. | 23.12.2026 |
 
 #### Klicktest am PC
