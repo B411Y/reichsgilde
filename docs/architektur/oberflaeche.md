@@ -97,7 +97,7 @@ Stil (Nutzer, 23.12.2026): „Zunftlade“, siehe `CLAUDE.md` und `docs/bereiche
 
 ## Bausteine des Marktfensters „Verkaufstisch“
 
-Das neue Marktfenster ist noch nicht eingebaut; `MarktAnzeige` gilt weiter. Vorbereitet sind:
+Das Marktfenster ist `MarktTischAnzeige` (`.cs` Kopfzeile und Größe, `.Liste.cs`, `.Handel.cs`, `.Karren.cs`); es wird je Partie einmal gebaut, danach wechseln nur Werte. Rechnungen ohne Godot stehen in `Marktrechnung.cs` (`MarktrechnungTests.cs`). Es nutzt `Fensterrahmen` mit `eigenesKleid` (Ziehen, Mitte, Esc), zeichnet Nadel und ✕ selbst. `MarktAnzeige` ist unbenutzt und wird nach dem Klicktest entfernt. Bausteine:
 
 | Datei | Inhalt |
 |---|---|
