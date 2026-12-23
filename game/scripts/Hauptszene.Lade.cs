@@ -85,14 +85,14 @@ public partial class Hauptszene
         var luft = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         schieneRechts.AddChild(luft);
         var klein = LadeStil.Behaelter<HBoxContainer>(schieneRechts, "LadeReihe");
-        KleinerKnopf(klein, "markt", "Markt", "Der Markt der Stadt: Preise eurer Waren, Markt öffnen (M)", () => FachOeffnen("markt", MarktInhalt));
+        KleinerKnopf(klein, "markt", "Markt", "Markt (M): Preise eurer Waren, Markt öffnen.", () => FachOeffnen("markt", MarktInhalt));
         KleinerKnopf(klein, "hinterzimmer", "Hinterzimmer", "Das Hinterzimmer: was das Licht scheut (H)", HinterzimmerOeffnen);
         KleinerKnopf(klein, "menue", "Menü", "Spielmenü: Speichern, Laden, Einstellungen, Hilfe (Esc)", SpielmenueOeffnen);
 
         // ── Rechts: Fächer – in der Stadt Rat, Bericht, Lexikon; drinnen Karren, Talentbaum, Zur Stadt ──
         var stadtRechts = Faecher(rechts);
-        _fachRat = Fach(stadtRechts, "rat", "Rat", "Der Rat der Stadt: nächste Sitzung, euer Amt, Ämter, Anträge, Kasse (R öffnet die Ratskammer)", () => FachOeffnen("rat", RatInhalt));
-        _fachBericht = Fach(stadtRechts, "bericht", "Bericht", "Das Jahr bisher, Jahresrechnung, Rivalen, Umsätze und alle Meldungen zum Nachlesen",
+        _fachRat = Fach(stadtRechts, "rat", "Rat", "Rat (R): nächste Sitzung, euer Amt, Ämter, Anträge, Kasse.", () => FachOeffnen("rat", RatInhalt));
+        _fachBericht = Fach(stadtRechts, "bericht", "Bericht", "Bericht: das Jahr bisher, Jahresrechnung, Rivalen und alle Meldungen.",
             () => FachOeffnen("bericht", BerichtInhalt));
         _fachLexikon = Fach(stadtRechts, "lexikon", "Lexikon", "Begriffe und Regeln des Spiels nachschlagen (L)", () => FachOeffnen("lexikon", LexikonInhalt));
         _fachLexikon.Zustand.Text = "Nachschlagen";
@@ -108,7 +108,7 @@ public partial class Hauptszene
         _ladePortraetfach = new Control
         {
             MouseFilter = Control.MouseFilterEnum.Stop, MouseDefaultCursorShape = Control.CursorShape.PointingHand, Visible = false,
-            TooltipText = "Euer Oberhaupt – ein Klick öffnet die Charakterseite: Stand, Gulden, AP, Stress, Amt, Talente, Charakterzüge, Familie",
+            TooltipText = "Euer Oberhaupt. Ein Klick öffnet die Charakterseite.",
         };
         _ladePortraetfach.GuiInput += eingabe =>
         {
@@ -190,7 +190,6 @@ public partial class Hauptszene
         Posten("[[umsatzsteuer|Umsatzsteuer]]", -l.Steuer);
         Posten("Fahrten", -l.Transport);
         Posten("Schaden", -l.Schaden);
-        zeilen.Add("Löhne und Unterhalt werden am Jahresende fällig.");
         zeilen.Add(WohnhausAnzeige.VermoegenTeile(konto, waehrung));
         return string.Join("\n", zeilen);
     }

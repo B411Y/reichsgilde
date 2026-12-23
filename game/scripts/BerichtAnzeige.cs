@@ -185,11 +185,11 @@ public partial class BerichtAnzeige : PanelContainer
             $"Dieses Jahr ({_simulation!.Zeit.DatumText}) bisher:",
             $"  Umsatz {Zahlenformat.Ganz(l.Umsatz)} · Zutaten {Zahlenformat.Ganz(l.Zutaten)} · Fahrten {Zahlenformat.Ganz(l.Transport)} · Steuer {Zahlenformat.Ganz(l.Steuer)}"
                 + (l.Handgeld > 0 ? $" · Handgeld {Zahlenformat.Ganz(l.Handgeld)}" : ""),
-            $"  Löhne und Unterhalt werden am Jahresende fällig.",
+            $"  Löhne und Unterhalt: am Jahresende",
             hergestellt == "" ? "  Noch nichts hergestellt." : $"  Hergestellt: {hergestellt}",
             "",
         };
-        if (_simulation.MitEntwicklerhilfe) zeilen.Insert(0, "Diese Partie lief mit Entwicklerhilfe: Werte wurden von Hand gesetzt.\n");
+        if (_simulation.MitEntwicklerhilfe) zeilen.Insert(0, "⚠ Entwicklerhilfe: Werte von Hand gesetzt.\n");
         if (_spieler.Vorjahr is { } v)
         {
             zeilen.Add($"Jahresrechnung {v.Jahr}: Gewinn {Zahlenformat.MitVorzeichen(v.Gewinn)} {waehrung}");
@@ -210,7 +210,7 @@ public partial class BerichtAnzeige : PanelContainer
     private void RivalenZeigen(Stadtwirtschaft w, string waehrung)
     {
         var andere = w.Konten.Where(k => k != _spieler).OrderByDescending(k => k.Reinvermoegen).ToList();
-        if (andere.Count == 0) FensterStil.Text(_rivalen, "In dieser Partie gibt es keine anderen Häuser.", "TafelNeben");
+        if (andere.Count == 0) FensterStil.Text(_rivalen, "Keine anderen Häuser.", "TafelNeben");
         foreach (var k in andere)
         {
             // Links das Oberhaupt (PR #211), rechts Name, Zustand und letzter Zug
@@ -226,7 +226,7 @@ public partial class BerichtAnzeige : PanelContainer
             var zustand = k.IstBankrott ? "bankrott" : k.IstErloschen ? "erloschen"
                 : $"{Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung} · {w.StandVon(k).Name} · {w.Betriebe.Count(b => b.Konto == k)} Betriebe";
             FensterStil.Text(text, zustand, k.IstAktiv ? "TafelText" : "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug")).TooltipText =
-                $"{k.Inhaber}: Reinvermögen {Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung}, Stand {w.StandVon(k).Name}, {w.Betriebe.Count(b => b.Konto == k)} Betriebe. Ein Rivale spielt nach denselben Regeln wie ihr.";
+                $"{k.Inhaber}: Reinvermögen {Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung}, Stand {w.StandVon(k).Name}, {w.Betriebe.Count(b => b.Konto == k)} Betriebe.";
             if (w.Rivalen.FirstOrDefault(r => r.Konto == k) is { Entscheidungen.Count: > 0 } ki)
                 FensterStil.Text(text, "Letzter Zug: " + ki.Entscheidungen[0].Replace($"{k.Inhaber}: ", ""), "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug"));
         }
@@ -236,7 +236,7 @@ public partial class BerichtAnzeige : PanelContainer
     {
         var eigene = w.Betriebe.Where(b => b.Konto == _spieler).ToList();
         if (eigene.Count == 0) FensterStil.Text(_umsaetze, "Ihr habt keinen Betrieb.", "TafelNeben");
-        FensterStil.Text(_umsaetze, "Dieses Jahr bisher (Löhne und Unterhalt erst am Jahresende) · Vorjahr", "TafelNeben", Breite);
+        FensterStil.Text(_umsaetze, "Dieses Jahr bisher · Vorjahr", "TafelNeben", Breite);
         foreach (var b in eigene)
         {
             FensterStil.Text(_umsaetze, $"{b.Name} ({b.Artdaten.Name})", "TafelAkzentGross").TooltipText = $"{b.Name}: {b.Belegt}/{b.Plaetze} Arbeitsplätze besetzt, Hauptware {b.Produkt}.";
@@ -279,7 +279,7 @@ public partial class BerichtAnzeige : PanelContainer
             kopf.ThemeTypeVariation = "TafelReiheEng";
             spalte.AddChild(kopf);
             if (m.Art.Id == "Entscheidung")
-                kopf.AddChild(new Federmarke { CustomMinimumSize = new Vector2(LadeStil.Mass("ablage_marke"), LadeStil.Mass("ablage_marke")), TooltipText = "Entscheidung – gewählt, nach Fristablauf mit der Voreinstellung oder hinfällig." });
+                kopf.AddChild(new Federmarke { CustomMinimumSize = new Vector2(LadeStil.Mass("ablage_marke"), LadeStil.Mass("ablage_marke")), TooltipText = "Entscheidung: gewählt, nach Ablauf der Frist mit der Vorgabe, oder hinfällig." });
             if (CharakterAnzeige.GeheimnisSiegelBild(m.Kern?.GeheimnisArt, LadeStil.Mass("ablage_siegel"), m.Kern?.GeheimnisArt is { } ga ? $"Ein Geheimnis – {ga}" : "") is { } siegel)
             {
                 siegel.SizeFlagsVertical = SizeFlags.ShrinkCenter;
