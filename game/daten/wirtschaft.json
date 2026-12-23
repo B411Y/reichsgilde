@@ -1022,8 +1022,7 @@
     {
       "name": "Freiherr",
       "schwelle": 100000,
-      "gebuehr": 12000,
-      "privilegien": "Kaiserliche Privilegien beanspruchen"
+      "gebuehr": 12000
     },
     {
       "name": "Reichsgraf",

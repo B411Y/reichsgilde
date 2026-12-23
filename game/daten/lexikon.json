@@ -123,7 +123,7 @@
   "kennung": "reinvermoegen",
   "titel": "Reinvermögen",
   "gruppe": "Spiel",
-  "text": "Bargeld plus Verliehenes plus Wert des [[wohnhaus|Wohnhauses]] minus Schulden.Nach dem Reinvermögen richten sich [[stand]], Rangliste, Ansehen, Bußen, [[bankrott]] und Sieg. Geliehenes Geld macht deshalb nicht reicher."
+  "text": "Bargeld plus Verliehenes plus Wert des [[wohnhaus|Wohnhauses]] minus Schulden. Nach dem Reinvermögen richten sich [[stand]], Rangliste, Ansehen, Bußen, [[bankrott]] und Sieg. Geliehenes Geld macht deshalb nicht reicher."
  },
  {
   "kennung": "bankrott",
@@ -707,7 +707,7 @@
   "kennung": "wohnhaus",
   "titel": "Wohnhaus",
   "gruppe": "Haus und Familie",
-  "text": "Euer Haus wohnt getrennt von den Betrieben. Bis zum {wert:haus_name_3} baut ihr das Wohnhaus am selben Ort aus; {wert:haus_name_4} und {wert:haus_name_5} entstehen nur als Neubau ([[bauen]]) oder durch Kauf eines [[leerstand|leeren]] Hauses. Die Stufen:{wert:haus_name_1} (zum Start), {wert:haus_name_2} ({wert:haus_ausbau_2} {wert:waehrung}, Unterhalt {wert:haus_unterhalt_2}, +{wert:haus_ansehen_2} Ansehen), {wert:haus_name_3} ({wert:haus_ausbau_3}), {wert:haus_name_4} ({wert:haus_ausbau_4}) und {wert:haus_name_5} ({wert:haus_ausbau_5}). Das Haus ist Pflicht für den [[stand]]: Eine Stufe über dem eigenen Stand darf man höchstens bauen. Das Wohnhaus hat Reiter für Haus, [[familie]], Handwerk ([[meistergrad]]), Geld ([[geldleiher|Kredite]]) und [[hinterzimmer]]. Siehe [[ansehen]], [[leerstand]], [[bauen]]."
+  "text": "Euer Haus wohnt getrennt von den Betrieben. Bis zum {wert:haus_name_3} baut ihr das Wohnhaus am selben Ort aus; {wert:haus_name_4} und {wert:haus_name_5} entstehen nur als Neubau ([[bauen]]) oder durch Kauf eines [[leerstand|leeren]] Hauses. Die Stufen: {wert:haus_name_1} (zum Start), {wert:haus_name_2} ({wert:haus_ausbau_2} {wert:waehrung}, Unterhalt {wert:haus_unterhalt_2}, +{wert:haus_ansehen_2} Ansehen), {wert:haus_name_3} ({wert:haus_ausbau_3}), {wert:haus_name_4} ({wert:haus_ausbau_4}) und {wert:haus_name_5} ({wert:haus_ausbau_5}). Das Haus ist Pflicht für den [[stand]]: Eine Stufe über dem eigenen Stand darf man höchstens bauen. Das Wohnhaus hat Reiter für Haus, [[familie]], Handwerk ([[meistergrad]]), Geld ([[geldleiher|Kredite]]) und [[hinterzimmer]]. Siehe [[ansehen]], [[leerstand]], [[bauen]]."
  },
  {
   "kennung": "ansehen",
