@@ -10,6 +10,7 @@ public partial class MarktTischAnzeige
 
     private BoxContainer _warenKopf = null!;
     private Warenbild _bild = null!;
+    private PanelContainer _mulde = null!;
     private TischLage _lage = null!;
     private VBoxContainer _warenText = null!;
     private Label _name = null!, _wort = null!, _preis = null!, _lagerZahl = null!, _karrenZahl = null!, _meldung = null!;
@@ -24,6 +25,7 @@ public partial class MarktTischAnzeige
     private Control HandelBauen(Stadtwirtschaft w)
     {
         var mulde = Tisch.Mulde();
+        _mulde = mulde;
         mulde.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         mulde.SizeFlagsVertical = SizeFlags.ExpandFill;
         var spalte = new VBoxContainer();
@@ -39,13 +41,13 @@ public partial class MarktTischAnzeige
         inhalt.AddChild(_warenKopf);
         _bild = new Warenbild(_zeilen.Keys.First(), 0, gross: true) { Tipp = () => Tooltip(_ware!) };
         _warenKopf.AddChild(_bild);
-        _warenText = new VBoxContainer();
+        _warenText = new VBoxContainer { ThemeTypeVariation = "TischWarenText" };
         _warenKopf.AddChild(_warenText);
         _name = new Label { ThemeTypeVariation = "TischDunkelName" };
         _warenText.AddChild(_name);
         _wort = new Label { ThemeTypeVariation = "TischDunkelWort" };
         _warenText.AddChild(_wort);
-        var preisReihe = new HBoxContainer();
+        var preisReihe = new HBoxContainer { ThemeTypeVariation = "TischPreisReihe" };
         _warenText.AddChild(preisReihe);
         _preis = new Label { ThemeTypeVariation = "TischDunkelPreis" };
         preisReihe.AddChild(_preis);
@@ -151,6 +153,11 @@ public partial class MarktTischAnzeige
         // Eng: kleinerer Name, ohne Wertigkeitswort (Rahmen und Tooltip nennen sie) und ohne Trennlinie, damit die Ladung zu sehen bleibt
         _name.ThemeTypeVariation = _eng ? "TischDunkelNameKlein" : "TischDunkelName";
         _wort.Visible = _trennlinie.Visible = !_eng;
+        // Innenabstand zum Holzrahmen und Zeilenluft, eng beides kleiner
+        _mulde.ThemeTypeVariation = _eng ? "TischMuldeHandelEng" : "TischMuldeHandel";
+        _warenText.ThemeTypeVariation = _eng ? "TischWarenTextEng" : "TischWarenText";
+        var knopfhoehe = Mass(_eng ? "knopf_eng" : "knopf");
+        _verkaufen.Knopf.CustomMinimumSize = _kaufen.Knopf.CustomMinimumSize = new Vector2(0, knopfhoehe);
         var ohne = Mathf.Min(Mass("bild_ohne_karren"), _hoehe * (_eng ? 0.35f : 0.45f));
         _bild.Seite = !mitKarren ? ohne : Mass(_eng ? "bild_eng" : "bild_mit_karren");
     }
@@ -172,7 +179,8 @@ public partial class MarktTischAnzeige
 
         var gewaehlt = Gewaehlt(w);
         var mit = gewaehlt is not null;
-        _karrenPlakette.Visible = _mengenReihe.Visible = _knopfReihe.Visible = _meldung.Visible = mit;
+        _karrenPlakette.Visible = _mengenReihe.Visible = _knopfReihe.Visible = mit;
+        _meldung.Visible = mit && (!_eng || _meldung.Text != ""); // eng hält eine leere Meldungszeile keinen Platz frei
         AnordnungSetzen(mit);
         KarrenAktualisieren(w, gewaehlt);
         if (gewaehlt is null) return;

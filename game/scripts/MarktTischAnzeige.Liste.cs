@@ -38,7 +38,12 @@ public partial class MarktTischAnzeige
         kopf.AddChild(new Control { CustomMinimumSize = new Vector2(Mass("rollbalken"), 0) });
 
         var rolle = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true, SizeFlagsVertical = SizeFlags.ExpandFill };
-        spalte.AddChild(rolle);
+        var feld = new Control { SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
+        spalte.AddChild(feld);
+        rolle.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        feld.AddChild(rolle);
+        var auslauf = new PergamentAuslauf(blatt);
+        feld.AddChild(auslauf); // unten läuft die Liste weich ins Pergament aus, statt eine Zeile hart zu schneiden
         var zeilen = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         zeilen.AddThemeConstantOverride("separation", 0);
         rolle.AddChild(zeilen);
@@ -66,6 +71,8 @@ public partial class MarktTischAnzeige
             Zeigen();
             foreach (var ware in waren) inhalt.AddChild(WarenZeile(w, ware));
         }
+        // Am Ende der Liste steht die letzte Zeile frei über dem Auslauf
+        zeilen.AddChild(new Control { CustomMinimumSize = new Vector2(0, auslauf.Hoehe), MouseFilter = MouseFilterEnum.Ignore });
         return blatt;
     }
 

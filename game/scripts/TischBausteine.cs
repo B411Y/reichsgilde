@@ -39,7 +39,11 @@ public static class Tisch
         tafel.SetMeta(FensterStil.Stoff, FensterStil.Dunkel); // die Schrift bringt ihre Farbe selbst mit, keine Tinten-Umrechnung
         var zeile = new HBoxContainer();
         tafel.AddChild(zeile);
-        zeile.AddChild(new Label { Text = name, ThemeTypeVariation = "TischPlaketteText", SizeFlagsVertical = Control.SizeFlags.ShrinkEnd });
+        // Wort und Zahl auf einer Grundlinie: Beide stehen unten bündig, die kleinere Schrift um den Unterschied der Unterlängen höher
+        var wort = new MarginContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkEnd, MouseFilter = Control.MouseFilterEnum.Ignore };
+        wort.AddThemeConstantOverride("margin_bottom", FensterStil.Mass("grundlinie", "TischPlakette"));
+        zeile.AddChild(wort);
+        wort.AddChild(new Label { Text = name, ThemeTypeVariation = "TischPlaketteText" });
         zeile.AddChild(new Label { Text = zahl, ThemeTypeVariation = "TischPlaketteZahl", SizeFlagsVertical = Control.SizeFlags.ShrinkEnd });
         return tafel;
     }
@@ -208,5 +212,36 @@ public partial class TischLage : HBoxContainer
         _zahl.Text = text;
         _zahl.ThemeTypeVariation = typ;
         _pfeil.QueueRedraw();
+    }
+}
+
+/// <summary>
+/// Weicher Auslauf am unteren Rand einer Liste auf Pergament: derselbe gekachelte Grund wie das Blatt, von durchsichtig zu deckend.
+/// </summary>
+public partial class PergamentAuslauf : Control
+{
+    private const string Typ = "TischBlatt";
+    private readonly PergamentBlatt _blatt;
+
+    public int Hoehe => FensterStil.Mass("auslauf", Typ);
+
+    public PergamentAuslauf(PergamentBlatt blatt)
+    {
+        _blatt = blatt;
+        MouseFilter = MouseFilterEnum.Ignore;
+        TextureRepeat = TextureRepeatEnum.Enabled;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
+        OffsetTop = -Hoehe;
+        Resized += QueueRedraw;
+    }
+
+    public override void _Draw()
+    {
+        float breite = FensterStil.Mass("breite", Typ), kachel = FensterStil.Mass("kachel", Typ);
+        var versatz = GlobalPosition - _blatt.GlobalPosition - new Vector2(breite, breite); // im Raster des Blatts
+        var ecken = new[] { Vector2.Zero, new Vector2(Size.X, 0), Size, new Vector2(0, Size.Y) };
+        var frei = new Color(1, 1, 1, 0);
+        DrawPolygon(ecken, new[] { frei, frei, Colors.White, Colors.White }, ecken.Select(p => (versatz + p) / kachel).ToArray(), FensterStil.Thema.GetIcon("mitte", Typ));
     }
 }

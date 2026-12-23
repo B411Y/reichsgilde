@@ -735,6 +735,28 @@ content_margin_top = 14.0
 content_margin_right = 16.0
 content_margin_bottom = 14.0
 
+[sub_resource type="StyleBoxTexture" id="TischMuldeHandel"]
+texture = ExtResource("t_vertiefung")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+content_margin_left = 32.0
+content_margin_top = 32.0
+content_margin_right = 32.0
+content_margin_bottom = 32.0
+
+[sub_resource type="StyleBoxTexture" id="TischMuldeHandelEng"]
+texture = ExtResource("t_vertiefung")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+
 [sub_resource type="StyleBoxEmpty" id="TischLeer"]
 
 [sub_resource type="StyleBoxFlat" id="TischZeile_normal"]
@@ -1821,3 +1843,16 @@ TischDunkelNameKlein/base_type = &"Label"
 TischDunkelNameKlein/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
 TischDunkelNameKlein/font_sizes/font_size = 26
 TischDunkelNameKlein/fonts/font = SubResource("Fett")
+TischMuldeHandel/base_type = &"PanelContainer"
+TischMuldeHandel/styles/panel = SubResource("TischMuldeHandel")
+TischMuldeHandelEng/base_type = &"PanelContainer"
+TischMuldeHandelEng/styles/panel = SubResource("TischMuldeHandelEng")
+TischWarenText/base_type = &"VBoxContainer"
+TischWarenText/constants/separation = 8
+TischWarenTextEng/base_type = &"VBoxContainer"
+TischWarenTextEng/constants/separation = 2
+TischPreisReihe/base_type = &"HBoxContainer"
+TischPreisReihe/constants/separation = 10
+TischPlakette/constants/grundlinie = 2
+TischBlatt/constants/auslauf = 36
+TischFenster/constants/knopf_eng = 54
