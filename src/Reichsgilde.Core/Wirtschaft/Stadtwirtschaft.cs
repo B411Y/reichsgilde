@@ -897,6 +897,8 @@ public sealed partial class Stadtwirtschaft
     /// <param name="absender">Wessen Befehl ist es? Nur eigene Betriebe dürfen verändert werden.</param>
     public Befehlsergebnis Ausfuehren(Konto absender, Befehl befehl)
     {
+        if (Befehlswerte.Verboten(befehl) is { } unbekannt) // vor allen Regeln: auch die Kosten lesen schon das Talent
+            return Befehlsergebnis.Abgelehnt(unbekannt);
         befehl = MitAktuellemNamen(befehl); // ein Befehl von vor dem Ausbau nennt den alten Namen
         // Entwicklerbefehle gehen an den Regeln vorbei: eigene Sperre, keine Aktionspunkte, auch für bankrotte Häuser.
         if (befehl is Entwickler.EntwicklerBefehl entwickler)
@@ -1353,8 +1355,10 @@ public sealed partial class Stadtwirtschaft
         return Befehlsergebnis.Ok($"Der vorgemerkte Auftrag für {karren.Name} ist verworfen.");
     }
 
-    private static Befehlsergebnis ZurueckhaltenAusfuehren(Betrieb betrieb, WareZurueckhalten befehl)
+    private Befehlsergebnis ZurueckhaltenAusfuehren(Betrieb betrieb, WareZurueckhalten befehl)
     {
+        if (!Daten.Waren.ContainsKey(befehl.Ware) && !betrieb.HaeltZurueck(befehl.Ware)) // (was ein alter Spielstand schon zurückhält, lässt sich lösen)
+            return Befehlsergebnis.Abgelehnt($"Eine Ware „{befehl.Ware}“ gibt es nicht.");
         betrieb.Zurueckhalten(befehl.Ware, befehl.Zurueckhalten);
         return Befehlsergebnis.Ok(befehl.Zurueckhalten
             ? $"{befehl.Ware} bleibt im Lager von {betrieb.Name} – der Karren verkauft es nicht mehr von selbst."

@@ -43,6 +43,13 @@ static class LangsameTests
         ("FuellhausplanTests", "Füllhäuser über zehn Jahre", 1),                            // 3,4 s, zehn Jahre Köln mit allen KI-Häusern
         ("GesundheitTests", "Etwa 15 % der Familienmitglieder erkranken", 1),               // 5,5 s, Erkrankungen über 60 Startwerte
         ("GleichheitTests", "Startwert", 4),                                                // 4,8–7,4 s, je drei Läufe mit Ländereinstellung und Ladepunkten
+        // Einzeln gemessen am 23.12.2026 bei voller NAS (Last 17–25, Median aus drei Starts samt Kartenladen; frei etwa ein Drittel davon)
+        ("DauertestFundeTests", "Fund Brand", 1),                                           // 20,8 s
+        ("DauertestFundeTests", "Fund Entwicklertod", 1),                                   // 15,8 s
+        ("DauertestFundeTests", "Fund KI-Gedächtnis", 1),                                   // 17,2 s
+        ("DoppelteStartnamenTests", "Startwert", 2),                                        // 20,5 und 21,1 s, Köln über ein Jahr, zweimal gerechnet
+        ("DauertestTests", "Startzahl", 3),                                                  // je 2–7 s, zusammen 13 s (Cloud, 4 Kerne): Partien mit Zufallsbefehlen, zweimal gerechnet
+        ("DauertestTests", "auf die nötigen Schritte gekürzt", 1),                           // 5 s, ein halbes Dutzend kurze Partien
         ("GreyboxTests", "Bauorte – genau die gültigen Rasterstellen", 1),                  // 3,9 s, alle Rasterstellen gegen die vollständige Bauortsuche
         ("HaarStreifenTests", "20 Formen in drei Stufen", 1),                               // 1,2 s einzeln, 60 Bandnetze (aus main beibehalten)
         ("HafenAufschlagTests", "verkauft Silberringe", 1),                                 // 3,9 s, sechs Kölner Fahrten mit und ohne Aufschlag
