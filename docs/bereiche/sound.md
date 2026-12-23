@@ -9,6 +9,7 @@ Geräusche, Musik, Stimmen, Audio-Busse. Neue Einträge unten anhängen, keine N
 
 Plan (Schritte in dieser Reihenfolge):
 - Schritt 6: Geräusche an Orten (Werkstätten, Markt, Hafen) und Innenräume (die Schankstube ist fertig, Glocken und Wetter auch)
+- Schritt 7: Lautheit gemessen und angeglichen (siehe „Lautheit angleichen“ unten); Ducking der Musik bei Ansagen ist da, Ducking der Umgebung bei Ansagen bewusst nicht (Empfehlung, Hörprobe entscheidet)
 - Quellen: freesound.org nur CC0, Kenney (CC0); Lücken mit Stable Audio Open (Grafik-PC, der Teamleiter erzeugt). Nicht: Sonniss (das Repository ist öffentlich, Rohdateien dürfen nicht weitergegeben werden), BBC-Sammlung, Modelle mit NC-Lizenz.
 - Ein Test der Umrechnung `KlangDienst.ProzentZuDb` fehlt, weil sie im Spielordner liegt und die Tests nur den Kern kennen; ginge mit einer Kopie im Kern oder einer Testszene.
 - (Umgebung) Hörurteil des Nutzers zur Hörprobe 3 steht aus: Gesprächsfetzen (klingen sie nach Menschen, zu laut, zu oft, Wiederholung), Stadt gegen Natur (kippt es am Stadtrand weich), Glocken (Pegel, Muster, zu lang), Regen und Donner (Pegel, Verzögerung), Nachtwächter-Horn, Schankstube, Frösche und Laub. **Alle neuen Klänge sind nur gemessen und im Spektrogramm angesehen, nie gehört** (die Agenten können nicht hören); Moderne Reste in Fes (469700: Moped, Touristen?), Pferd und Handwerk ebenso.
