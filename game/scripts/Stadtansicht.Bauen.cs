@@ -91,9 +91,13 @@ public partial class Stadtansicht
                 drinnen |= HausInnenAustragen(bild.Modell);
                 KnotenEntfernen(bild.Modell);
             }
+            var uhr = Ladezeit.Uhr();
             bild.Modell = GrundstueckModell(g, w, minute);
+            Ladezeit.Dazu("Neubau: Grundstück neu (GrundstueckModell)", uhr);
             bild.Grundriss = g.Grundriss;
+            uhr = Ladezeit.Uhr();
             GrasGrundstueck(g.Grundriss); // der Grasteppich weicht dem Haus (Stadtansicht.Gras.cs)
+            Ladezeit.Dazu("Neubau: Gras", uhr);
         }
         foreach (var nummer in _grundstuecksbilder.Keys.Where(n => !vorhanden.Contains(n)).ToList())
         {

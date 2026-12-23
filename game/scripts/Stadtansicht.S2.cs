@@ -395,10 +395,15 @@ public partial class Stadtansicht
 
     private Rohbau? RohbauErstellen(Node3D ort, string datei, Transform3D lage, int nummer)
     {
+        var uhr = Ladezeit.Uhr();
         if (Modell(datei) is not { } szene) return null;
+        Ladezeit.Dazu("Neubau: 1 Modell laden", uhr);
+        uhr = Ladezeit.Uhr();
         var haus = szene.Instantiate<Node3D>();
         ort.AddChild(haus);
         haus.Transform = lage;
+        Ladezeit.Dazu("Neubau: 2 Modell einsetzen", uhr);
+        uhr = Ladezeit.Uhr();
         var shader = GD.Load<Shader>("res://assets/shader/fremd/bau.gdshader");
         var ebenen = Steinebenen.AusDatei(datei);
         var stoffe = new List<ShaderMaterial>();
@@ -454,12 +459,15 @@ public partial class Stadtansicht
                     stoffe.Add(m);
                 }
         }
+        Ladezeit.Dazu("Neubau: 3 Stoffe", uhr);
         if (rahmen is not { } box) { KnotenEntfernen(haus); return null; }
         var bau = RohbauAufstellen(ort, datei, box, nummer, stoffe, koerper, neubau: true);
         bau.Kronen.AddRange(kronen);
+        uhr = Ladezeit.Uhr();
         KronenMelden(haus); // Laub oder kahle Äste wie am fertigen Haus (Stadtansicht.Natur.cs)
         _rohbauFlaechen.Add(bau);
         BueschelBereich(bau.Umfeld);
+        Ladezeit.Dazu("Neubau: 8 Kronen und Büschel", uhr);
         return bau;
     }
 
@@ -475,19 +483,28 @@ public partial class Stadtansicht
         var geruest = new Node3D { Position = mitte };
         ort.AddChild(geruest);
         var lagen = BauHoehe.Geruestlagen(datei, h);
+        var uhr = Ladezeit.Uhr();
         var dreiecke = DreieckeAus(koerper.Select(k => (k.Teil, new Transform3D(Basis.Identity, -mitte) * k.Lage)));
         var feld = HoehenfeldAus(dreiecke, x, z);
+        Ladezeit.Dazu("Neubau: 4 Dreiecke und Höhenfeld", uhr);
+        uhr = Ladezeit.Uhr();
         var holz = GeruestBauen(geruest, x, z, lagen, (px, pz) => BauStaub.RandHoehe(feld, px, pz));
+        Ladezeit.Dazu("Neubau: 5 Gerüst", uhr);
+        uhr = Ladezeit.Uhr();
         var boden = neubau ? BauRohbau.Boden(dreiecke, feld, x, z, lagen[0]) : new();
         float unten = neubau ? BauRohbau.Bodenhoehe(dreiecke, feld, lagen[0]) : 0;
         var schaechte = neubau ? BauRohbau.Schaechte(dreiecke, feld, unten) : new();
         var bauholz = neubau ? BauRohbau.Bauholz(dreiecke, boden, nummer, unten, schaechte) : new();
         var teile = neubau ? RohbauteileBauen(ort, datei, mitte, x, z, h, lagen, boden, bauholz, schaechte, stoffe, dreiecke, feld, koerper) : null;
+        Ladezeit.Dazu("Neubau: 6 Boden, Holz, Rohbauteile", uhr);
+        uhr = Ladezeit.Uhr();
         var stellen = BauStellen.Lesen(dreiecke, feld, x, z, h, lagen, holz.Seiten, bauholz, neubau);
         // Nach Gras und anderem Durchsichtigen zeichnen: Sonst malt das Gras seine Halme über den Staub (Runde 10).
         var wolke = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/baustaub.gdshader"), RenderPriority = 20 };
         wolke.SetShaderParameter("muster", StaubMuster);
-        return new Rohbau(ort, holz, ArbeitsstaubBauen(Modell("requisiten/s2_staub")!, ort, mitte, wolke, x, z, h, stellen, nummer, neubau, feld, holz.Seiten), h, lagen, stoffe, wolke, new Vector2(x, z), mitte, teile);
+        var staub = ArbeitsstaubBauen(Modell("requisiten/s2_staub")!, ort, mitte, wolke, x, z, h, stellen, nummer, neubau, feld, holz.Seiten);
+        Ladezeit.Dazu("Neubau: 7 Baustellen und Staub", uhr);
+        return new Rohbau(ort, holz, staub, h, lagen, stoffe, wolke, new Vector2(x, z), mitte, teile);
     }
 
     // Bodenfester dunkler Boden unter dem Haus (nicht unter dem Hof), Bauholz darauf und einzelne Balken, die auf den Wänden liegen.
