@@ -461,7 +461,7 @@ public sealed class Ratssitzung
             string grund;
             if (rat.Erpresser(sitz) is { } erpresser && (kandidaten.Contains(erpresser) || rat.AmtVon(erpresser) is { } es && es != sitz
                     && rat.WahlWaehler(amt, kandidaten).Contains(es)))
-                grund = kandidaten.Contains(erpresser) ? $"Erpresst von {erpresser.Inhaber} – stimmt für ihn." : $"Erpresst von {erpresser.Inhaber} – stimmt wie {erpresser.Inhaber}.";
+                grund = kandidaten.Contains(erpresser) ? $"Erpresst von {erpresser.Inhaber} – stimmt für dieses Haus." : $"Erpresst von {erpresser.Inhaber} – stimmt wie {erpresser.Inhaber}.";
             else if (sitz.Ratsherr is { } r)
                 grund = gleichauf.Count > 1
                     ? $"Gleichstand zwischen {string.Join(" und ", gleichauf.Select(NameVon))} ({Zahlenformat.Ganz(rat.Punkte(r, amt, wahl))} Punkte) – das Los entscheidet."
@@ -510,16 +510,21 @@ public sealed class Ratssitzung
     //  Begründungen der Ratsherren (aus derselben Rechnung wie ihre Stimme)
     // ═════════════════════════════════════════════════════════════════════════
 
+    // Es gibt auch Ratsfrauen: Fürwörter nach dem Geschlecht (am Satzanfang groß).
+    private static string Er(Ratsherr r) => r.Geschlecht == Dynastie.Geschlecht.Frau ? "sie" : "er";
+    private static string ErGross(Ratsherr r) => r.Geschlecht == Dynastie.Geschlecht.Frau ? "Sie" : "Er";
+    private static string Sein(Ratsherr r) => r.Geschlecht == Dynastie.Geschlecht.Frau ? "ihr" : "sein";
+
     private string GrundStatut(Ratsherr r, Fronstatut statut, Konto antragsteller, bool? ja)
     {
         var abstand = Math.Abs((int)statut - (int)r.Haltung);
         var gunst = _w.Rat.Meinung(r, antragsteller);
         var schwelle = _w.Rat.Daten.Gunst.SchwelleNachbarstatut - _w.Rat.AntragSchwelleMinus(antragsteller); // wie in Stadtrat.StimmtZu
-        if (abstand == 0) return $"Das ist seine Haltung ({r.Haltung.Name()}).";
-        if (abstand > 1) return $"Zu weit von seiner Haltung ({r.Haltung.Name()}).";
+        if (abstand == 0) return $"Das ist {Sein(r)}e Haltung ({r.Haltung.Name()}).";
+        if (abstand > 1) return $"Zu weit von {Sein(r)}er Haltung ({r.Haltung.Name()}).";
         return ja == true
-            ? $"Nah an seiner Haltung ({r.Haltung.Name()}), und er hält viel von {antragsteller.Inhaber} (Meinung {Zahlenformat.Ganz(gunst)})."
-            : $"Er hält es mit {r.Haltung.Name()} – seine Meinung über {antragsteller.Inhaber} ist zu schlecht ({Zahlenformat.Ganz(gunst)} von {Zahlenformat.Ganz(schwelle)}).";
+            ? $"Nah an {Sein(r)}er Haltung ({r.Haltung.Name()}), und {Er(r)} hält viel von {antragsteller.Inhaber} (Meinung {Zahlenformat.Ganz(gunst)})."
+            : $"{ErGross(r)} hält es mit {r.Haltung.Name()} – {Sein(r)}e Meinung über {antragsteller.Inhaber} ist zu schlecht ({Zahlenformat.Ganz(gunst)} von {Zahlenformat.Ganz(schwelle)}).";
     }
 
     private string GrundGlaube(Ratsherr r, Konfession? glaube, Konto antragsteller, bool? ja)
@@ -528,14 +533,14 @@ public sealed class Ratssitzung
         var eigener = gl.GlaubeVon(r);
         var gunst = _w.Rat.Meinung(r, antragsteller);
         var d = gl.Daten.Stadtglaube;
-        if (glaube == eigener) return $"Sein eigener Glaube ({eigener.Name()}).";
+        if (glaube == eigener) return $"Der eigene Glaube ({eigener.Name()}).";
         if (glaube is null)
-            return gl.Stadtglaube != eigener ? $"Der Stadtglaube ist nicht seiner ({eigener.Name()}) – lieber Freiheit."
-                : ja == true ? $"Er will den Stadtglauben behalten, aber er hält viel von {antragsteller.Inhaber} (Meinung {Zahlenformat.Ganz(gunst)})."
-                : $"Er will den Stadtglauben behalten – seine Meinung ist zu schlecht ({Zahlenformat.Ganz(gunst)} von {Zahlenformat.Ganz(d.SchwelleFrei - _w.Rat.AntragSchwelleMinus(antragsteller))}).";
+            return gl.Stadtglaube != eigener ? $"Der Stadtglaube ist nicht der eigene ({eigener.Name()}) – lieber Freiheit."
+                : ja == true ? $"{ErGross(r)} will den Stadtglauben behalten, aber {Er(r)} hält viel von {antragsteller.Inhaber} (Meinung {Zahlenformat.Ganz(gunst)})."
+                : $"{ErGross(r)} will den Stadtglauben behalten – {Sein(r)}e Meinung ist zu schlecht ({Zahlenformat.Ganz(gunst)} von {Zahlenformat.Ganz(d.SchwelleFrei - _w.Rat.AntragSchwelleMinus(antragsteller))}).";
         return ja == true
-            ? $"Nicht sein Glaube, aber er hält viel von {antragsteller.Inhaber} (Meinung {Zahlenformat.Ganz(gunst)})."
-            : $"Nicht sein Glaube ({eigener.Name()}) – seine Meinung ist zu schlecht ({Zahlenformat.Ganz(gunst)} von {Zahlenformat.Ganz(d.SchwelleFremd - _w.Rat.AntragSchwelleMinus(antragsteller))}).";
+            ? $"Nicht {Sein(r)} Glaube, aber {Er(r)} hält viel von {antragsteller.Inhaber} (Meinung {Zahlenformat.Ganz(gunst)})."
+            : $"Nicht {Sein(r)} Glaube ({eigener.Name()}) – {Sein(r)}e Meinung ist zu schlecht ({Zahlenformat.Ganz(gunst)} von {Zahlenformat.Ganz(d.SchwelleFremd - _w.Rat.AntragSchwelleMinus(antragsteller))}).";
     }
 
     private string GrundGlaubeKi(Konto ki, Konfession? glaube, bool? ja)
@@ -551,9 +556,9 @@ public sealed class Ratssitzung
     {
         var d = _w.Wegebau.Daten!.Rat;
         var gunst = _w.Rat.Meinung(r, antragsteller);
-        if (gunst >= d.AntragGunst - _w.Rat.AntragSchwelleMinus(antragsteller)) return $"Er hält viel von {antragsteller.Inhaber} (Meinung {Zahlenformat.Ganz(gunst)}).";
+        if (gunst >= d.AntragGunst - _w.Rat.AntragSchwelleMinus(antragsteller)) return $"{ErGross(r)} hält viel von {antragsteller.Inhaber} (Meinung {Zahlenformat.Ganz(gunst)}).";
         if (ja == true) return $"Viel Verkehr ({Zahlenformat.Ganz(verkehr)} Fahrten im Jahr).";
-        return $"Zu wenig Verkehr ({Zahlenformat.Ganz(verkehr)} von {Zahlenformat.Ganz(d.AntragVerkehr)} Fahrten) und seine Meinung zu schlecht ({Zahlenformat.Ganz(gunst)}).";
+        return $"Zu wenig Verkehr ({Zahlenformat.Ganz(verkehr)} von {Zahlenformat.Ganz(d.AntragVerkehr)} Fahrten) und {Sein(r)}e Meinung zu schlecht ({Zahlenformat.Ganz(gunst)}).";
     }
 
     private string GrundRatsantrag(Ratsherr r, Ratsantrag a, bool? ja, string waehrung)
@@ -561,7 +566,7 @@ public sealed class Ratssitzung
         var kasse = _w.Kasse;
         var k = kasse.Daten;
         var gunst = _w.Rat.Meinung(r, a.Antragsteller);
-        if (gunst >= k.AntragGunst - _w.Rat.AntragSchwelleMinus(a.Antragsteller)) return $"Er hält viel von {a.Antragsteller.Inhaber} (Meinung {Zahlenformat.Ganz(gunst)}).";
+        if (gunst >= k.AntragGunst - _w.Rat.AntragSchwelleMinus(a.Antragsteller)) return $"{ErGross(r)} hält viel von {a.Antragsteller.Inhaber} (Meinung {Zahlenformat.Ganz(gunst)}).";
         var reserve = k.ReserveVon(r.Daten.Volk);
         var stand = Zahlenformat.Ganz(kasse.Stand);
         var res = Zahlenformat.Ganz(reserve);
@@ -573,7 +578,7 @@ public sealed class Ratssitzung
             case Antragsart.Steuersatz:
                 if (ja == true) return $"Die Kasse ist voll genug ({stand} {waehrung}), und der Haushalt bleibt im Plus.";
                 return kasse.Stand <= 2 * reserve
-                    ? $"Für weniger Steuer ist die Kasse zu leer ({stand} {waehrung}, er will {Zahlenformat.Ganz(2 * reserve)})."
+                    ? $"Für weniger Steuer ist die Kasse zu leer ({stand} {waehrung}, {Er(r)} will {Zahlenformat.Ganz(2 * reserve)})."
                     : $"Mit {a.Prozent} % käme der Haushalt ins Minus.";
             default:
                 var nachher = Zahlenformat.Ganz(kasse.Stand - _w.Ratsantraege.Kosten(a));

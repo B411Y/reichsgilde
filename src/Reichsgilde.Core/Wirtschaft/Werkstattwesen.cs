@@ -147,7 +147,8 @@ public sealed class Werkstattwesen
         foreach (var a in b.Arbeiter.ToList())
         {
             if (a.FaelltAus(jetzt) || _zufall.NextDouble() >= gefahr) continue;
-            a.AusfallBis = (jetzt / Spielzeit.MinutenProTag + 1) * Spielzeit.MinutenProTag; // bis zum Jahreswechsel
+            // Bis zum Jahreswechsel. Gewürfelt wird für die Stunde, die gerade endete: Um 23 Uhr steht die Uhr schon auf dem neuen Jahr.
+            a.AusfallBis = ((jetzt - 1) / Spielzeit.MinutenProTag + 1) * Spielzeit.MinutenProTag;
             b.UnfallLauneBis = jetzt + u.LauneMinuten;
             _w.Melden($"Unfall in {b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} hat sich verletzt und fällt für den Rest des Tages aus. " +
                       "Der Lohn läuft weiter.");
@@ -173,8 +174,10 @@ public sealed class Werkstattwesen
             a.Laune = a.Laune < ziel ? Math.Min(ziel, a.Laune + l.JeStunde) : Math.Max(ziel, a.Laune - l.JeStunde);
             a.UnzufriedenStunden = a.Laune < l.KuendigungUnter ? a.UnzufriedenStunden + 1 : 0;
             if (a.UnzufriedenStunden < l.KuendigungNachStunden) continue;
+            var lohn = b.LohnBisHeute(new[] { a }); // wer kündigt, bekommt den Lohn wie beim Entlassen (Nutzer 22.12.2026)
             b.Entlassen(a);
-            _w.Melden($"{b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} kündigt – die Laune war zu lange schlecht.");
+            if (lohn > 0) b.PersonalBuchen(lohn);
+            _w.Melden($"{b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} kündigt – die Laune war zu lange schlecht{_w.LohnText(lohn)}.");
         }
     }
 
@@ -272,7 +275,7 @@ public sealed class Werkstattwesen
     {
         if (!b.IstWerkstatt) return $"{b.Name} stellt nichts her – da gibt es nichts zuzuteilen.";
         if (b.ArbeiterNr(nummer) is null) return $"In {b.Name} gibt es keinen Arbeiter Nr. {nummer}.";
-        if (ware is not null && !b.Artdaten.Produkte.Contains(ware)) return $"{ware} kann eine {b.Artdaten.Name} nicht herstellen.";
+        if (ware is not null && !b.Artdaten.Produkte.Contains(ware)) return $"{ware} lässt sich hier nicht herstellen ({b.Artdaten.Name}).";
         return null;
     }
 
@@ -350,11 +353,13 @@ public sealed class Werkstattwesen
                                   + (handgeld > 0 ? $" (Handgeld {Zahlenformat.Ganz(handgeld)} {Waehrung})." : "."));
     }
 
-    internal static Befehlsergebnis Entlassen(Betrieb b, ArbeiterEntlassen befehl)
+    internal Befehlsergebnis Entlassen(Betrieb b, ArbeiterEntlassen befehl)
     {
         if (b.ArbeiterNr(befehl.Arbeiter) is not { } a) return Befehlsergebnis.Abgelehnt($"In {b.Name} gibt es keinen Arbeiter Nr. {befehl.Arbeiter}.");
+        var lohn = b.LohnBisHeute(new[] { a });
         b.Entlassen(a);
-        return Befehlsergebnis.Ok($"{b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} entlassen.");
+        if (lohn > 0) b.PersonalBuchen(lohn);
+        return Befehlsergebnis.Ok($"{b.Name}: {a.Arbeitskraft} Nr. {a.Nummer} entlassen{_w.LohnText(lohn)}.");
     }
 
     internal Befehlsergebnis Befoerdern(Betrieb b, ArbeiterBefoerdern befehl)

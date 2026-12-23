@@ -341,11 +341,20 @@ public sealed partial class Wohnungswesen
         if (HauswaechterVerboten() is { } grund) return Befehlsergebnis.Abgelehnt(grund);
         if (k.Hauswaechter == angestellt)
             return Befehlsergebnis.Ok($"{k.Inhaber} hat {(angestellt ? "schon einen" : "keinen")} Hauswächter.");
+        var lohn = Hauswaechterlohn(k) * _w.Lohnjahr.BisHeute(k.HauswaechterLohnAb); // ab der Einstellung bis heute, wie beim Entlassen im Betrieb
         k.Hauswaechter = angestellt;
+        k.HauswaechterLohnAb = angestellt ? _w.Lohnjahr.AbJetzt : null;
+        if (lohn > 0) k.Personal(lohn);
         return Befehlsergebnis.Ok(angestellt
             ? $"{k.Inhaber} stellt einen Hauswächter ein ({Zahlenformat.Ganz(_w.Daten.Gauner!.WaechterKosten)} {_w.Daten.Allgemein.Waehrung} im Jahr)."
-            : $"{k.Inhaber} entlässt den Hauswächter.");
+            : $"{k.Inhaber} entlässt den Hauswächter{_w.LohnText(lohn)}.");
     }
+
+    /// <summary>Jahreslohn des Hauswächters (0, wenn keiner da ist).</summary>
+    private double Hauswaechterlohn(Konto k) => k.Hauswaechter ? _w.Daten.Gauner?.WaechterKosten ?? 0 : 0;
+
+    /// <summary>Was der Jahresabschluss für den Hauswächter verlangt: ab seiner Einstellung (0, wenn keiner da ist).</summary>
+    internal double OffenerHauswaechterlohn(Konto k) => Hauswaechterlohn(k) * _w.Lohnjahr.BisJahresende(k.HauswaechterLohnAb);
 
     /// <summary>Ein Brand (Gaunerstück „Brandstiftung“): Bis zur angegebenen Minute fehlt das Ansehen des Hauses.</summary>
     internal void Brand(Konto k, long instandBis) => k.WohnhausInstandBis = instandBis;
@@ -378,8 +387,9 @@ public sealed partial class Wohnungswesen
         {
             if (Unterhalt(k) is var betrag and > 0)
                 k.Familienkosten(betrag);
-            if (k.Hauswaechter && _w.Daten.Gauner is { } g)
-                k.Personal(g.WaechterKosten);
+            if (k.Hauswaechter)
+                k.Personal(OffenerHauswaechterlohn(k));
+            k.HauswaechterLohnAb = null; // bezahlt: Ab jetzt zählt das neue Jahr
         }
     }
 

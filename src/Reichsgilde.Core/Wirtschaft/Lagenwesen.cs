@@ -15,7 +15,8 @@ public sealed class Lagenwesen
     private readonly Stadtwirtschaft _w;
     private readonly List<Rohstofflage> _quellen = new();
     private readonly double[] _ertrag = new double[Enum.GetValues<Betriebsart>().Max(a => (int)a) + 1];
-    private int? _gesetztFuerJahr;
+    private int? _gesetztFuerJahr;  // Jahr, für das der Lagefaktor an den Marktständen steht (nur MarktSetzen)
+    private int? _ertragFuerJahr;   // Jahr, für das _ertrag gerechnet ist (Zwischenspeicher der Abfrage)
 
     public LagenDaten? Daten { get; }
 
@@ -76,11 +77,21 @@ public sealed class Lagenwesen
     /// <summary>Faktor der Lagen auf die Leistung eines Betriebs (1 für Betriebe ohne Quelle oder ohne Abschnitt „lagen“).</summary>
     public double Ertragsfaktor(Betrieb betrieb) => Ertragsfaktor(betrieb.Art);
 
-    /// <summary>Faktor der Lagen auf die Leistung einer Betriebsart im laufenden Jahr.</summary>
+    /// <summary>
+    /// Faktor der Lagen auf die Leistung einer Betriebsart im laufenden Jahr. Eine reine Abfrage (auch Tooltips rufen sie): Die Marktstände
+    /// ändert nur <see cref="MarktSetzen"/>.
+    /// </summary>
     public double Ertragsfaktor(Betriebsart art)
     {
         if (Daten is null) return 1;
-        Aktualisieren();
+        if (_ertragFuerJahr != _w.Uhr.Jahr)
+        {
+            _ertragFuerJahr = _w.Uhr.Jahr;
+            Array.Fill(_ertrag, 1.0);
+            foreach (var q in _quellen)
+                if (q.Betrieb is { } b)
+                    _ertrag[(int)b] *= q.Ertragsfaktor;
+        }
         return _ertrag[(int)art];
     }
 
@@ -91,20 +102,10 @@ public sealed class Lagenwesen
     /// <summary>Zu jeder neuen Minute und nach dem Laden: der Lagefaktor an jedem Marktstand – nur wenn sich das Jahr geändert hat.</summary>
     internal void MarktSetzen()
     {
-        if (_quellen.Count == 0) return;
-        Aktualisieren();
-    }
-
-    private void Aktualisieren()
-    {
-        if (_gesetztFuerJahr == _w.Uhr.Jahr) return;
+        if (_quellen.Count == 0 || _gesetztFuerJahr == _w.Uhr.Jahr) return;
         _gesetztFuerJahr = _w.Uhr.Jahr;
         foreach (var s in _w.Markt.Staende)
             s.Lagefaktor = Faktor(s.Ware);
-        Array.Fill(_ertrag, 1.0);
-        foreach (var q in _quellen)
-            if (q.Betrieb is { } b)
-                _ertrag[(int)b] *= q.Ertragsfaktor;
     }
 
     /// <summary>Jede Spielminute: zu Jahresbeginn den Beginn jeder Lage (keine Ansage vorab, Nutzer 15.11.2026) außer der Ernte melden (nur gute, schlechte und schwere).</summary>

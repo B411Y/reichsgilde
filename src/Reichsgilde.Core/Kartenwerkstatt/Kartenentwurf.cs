@@ -849,14 +849,14 @@ public sealed partial class Kartenentwurf
     };
 
     /// <summary>
-    /// Fehlen <c>mauern</c>, <c>wege</c>, <c>bauzonen</c>, <c>natur</c>, <c>wasser</c>, <c>uebergaenge</c>, <c>start</c>, <c>hoehen</c> oder die Felder des Kopfes (<c>groesse</c>,
+    /// Fehlen <c>gebaeude</c>, <c>mauern</c>, <c>wege</c>, <c>bauzonen</c>, <c>natur</c>, <c>wasser</c>, <c>uebergaenge</c>, <c>start</c>, <c>hoehen</c> oder die Felder des Kopfes (<c>groesse</c>,
     /// <c>mitte</c>, <c>rand</c>, <c>kamera</c>), bekommen sie einen leeren Platz an ihrer Stelle der Reihenfolge (null) – geschrieben werden sie
     /// nur, wenn sie etwas enthalten. So landet ein erster Weg in Köln-artigen Dateien an der richtigen Stelle.
     /// </summary>
     private static JsonObject MitAbschnitten(JsonObject daten)
     {
         var liste = daten.Select(e => (e.Key, Wert: e.Value?.DeepClone())).ToList();
-        foreach (var fehlt in new[] { "spielbar", "groesse", "mitte", "rand", "mauern", "wege", "bauzonen", "lagen", "restflaechen", "natur", "felsen", "wasser", "uebergaenge", "start", "kamera", "hoehen", "boden" }
+        foreach (var fehlt in new[] { "spielbar", "groesse", "mitte", "rand", "gebaeude", "mauern", "wege", "bauzonen", "lagen", "restflaechen", "natur", "felsen", "wasser", "uebergaenge", "start", "kamera", "hoehen", "boden" }
                      .Where(k => !daten.ContainsKey(k)))
         {
             var davor = Reihenfolge.TakeWhile(k => k != fehlt).ToHashSet();
@@ -905,7 +905,7 @@ public sealed partial class Kartenentwurf
             switch (k)
             {
                 case "gebaeude":
-                    aus[k] = Liste(_gebaeude);
+                    if (v is not null || _gebaeude.Count > 0) aus[k] = Liste(_gebaeude); // leerer Platz: wie bei den Wegen
                     continue;
                 case "wege" or "bauzonen" or "mauern":
                     // ein leerer Platz (die Datei hatte den Abschnitt nicht) bleibt leer, solange nichts darin steht
