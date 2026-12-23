@@ -1,0 +1,44 @@
+using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Dynastie;
+using Reichsgilde.Core.Partie;
+using Reichsgilde.Core.Speichern;
+using Reichsgilde.Core.Wirtschaft;
+
+/// <summary>Fehler, die der Dauertest gefunden hat (23.12.2026, <see cref="Dauertest"/>) – je Fund der kürzeste Ablauf, mit Gegenprobe.</summary>
+static class DauertestFundeTests
+{
+    static readonly DateTime Zeitpunkt = new(2026, 12, 23, 12, 0, 0);
+    static readonly Lazy<Stadtkarte> Koeln = Testdaten.Startkarte("koeln");
+    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson));
+
+    static (Simulation Sim, Konto Spieler) Partie(string beruf, int startwert = 1400, bool selbstFahren = false) => Partieaufbau.Erstellen(
+        Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert, KarrenSelbstFahren = selbstFahren },
+        Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson), new NeuePartie(Beruf: beruf, Startvermoegen: 50_000), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+
+    static void Ticken(Simulation sim, int minuten) { for (var i = 0; i < minuten; i++) sim.Tick(); }
+
+    public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
+    {
+        ("Fund Startnamen: In Köln heißen nie zwei Umlandplätze gleich, auch wenn ein KI-Haus den Namen einer anderen Grube trägt – sonst ließe sich der Spielstand nie laden", () =>
+        {
+            var karte = Koeln.Value;
+            var alteNamen = karte.Gebaeude.Select(g => g.Betrieb).OfType<string>().ToList();
+            var getauscht = 0;
+            for (var startwert = 1; startwert <= 400; startwert++)
+            {
+                var haeuser = Partiebesetzung.KiHaeuser(karte, karte.Startbelegung, Daten.Value, 5, Wappen.Vorlagen[0], null, startwert);
+                var a = Startaufstellung.Losen(karte, karte.Startbelegung, Daten.Value, "Wirt", Reichsgilde.Core.Glaube.Konfession.Katholisch, haeuser, startwert);
+                var namen = a.Karte!.Gebaeude.Select(g => g.Betrieb).OfType<string>().ToList();
+                var doppelt = namen.GroupBy(n => n).FirstOrDefault(g => g.Count() > 1);
+                Pruefe.Wahr(doppelt is null, $"Startwert {startwert}: „{doppelt?.Key}“ steht an {doppelt?.Count()} Plätzen");
+                Pruefe.Wahr(a.Frei.All(f => namen.Contains(f.Name)), $"Startwert {startwert}: freie Plätze heißen wie auf der Karte ({string.Join(", ", a.Frei.Select(f => f.Name))})");
+                // Gegenprobe: Der Fall kommt vor – ein Platz ohne Haus trägt einen anderen Namen als auf der Karte
+                var vergeben = a.Belegung.Haeuser.SelectMany(h => h.Betriebe).Select(b => b.Platz).ToHashSet();
+                if (a.Karte.Gebaeude.Any(g => g.Betrieb is not null && !vergeben.Contains(g.Kennung) && g.Betrieb != karte.GebaeudeMit(g.Kennung)!.Betrieb)) getauscht++;
+            }
+            Pruefe.Wahr(getauscht > 0, "Kein Startwert mit einem getauschten Namen – der Test prüft nichts");
+            Pruefe.Gleich(string.Join(",", alteNamen), string.Join(",", karte.Gebaeude.Select(g => g.Betrieb).OfType<string>()), "Die Vorlage bleibt unverändert");
+        }),
+    };
+}
