@@ -152,17 +152,26 @@ public partial class Stadtansicht
             if (huelle.Size.X > 60 || huelle.Size.Z > 60) continue; // Boden und Mauerring nicht
             teile.Add((teil, mesh, huelle));
         }
-        foreach (var (teil, mesh, huelle) in teile)
+        // Zwei Raster, damit nicht jeder Kandidat mit allen Teilen und allen Punkten der Stadt verglichen wird (Suchraster.cs); das Ergebnis bleibt dasselbe
+        var kisten = new Suchraster(8f);
+        for (var i = 0; i < teile.Count; i++)
+            kisten.Eintragen(i, teile[i].Huelle.Position.X, teile[i].Huelle.Position.Z, teile[i].Huelle.End.X, teile[i].Huelle.End.Z);
+        const float abstand = 1.25f; // etwas mehr als die 1,2 m unten, das Raster darf nichts übersehen
+        var punkte = new Suchraster(4f);
+        for (var nr = 0; nr < teile.Count; nr++)
         {
+            var (teil, mesh, huelle) = teile[nr];
             if (huelle.End.Y < 3.5f) continue;
             if (!_firstJeMesh.TryGetValue(mesh, out var first))
                 _firstJeMesh[mesh] = first = Firstpunkte(mesh);
+            var lage = teil.GlobalTransform;
             foreach (var p in first)
             {
-                var g = teil.GlobalTransform * p;
-                if (g.Y < 3.5f || _dachpunkte.Any(d => d.DistanceSquaredTo(g) < 1.44f)) continue;
+                var g = lage * p;
+                if (g.Y < 3.5f || punkte.Bei(g.X, g.Z).Any(k => _dachpunkte[k].DistanceSquaredTo(g) < 1.44f)) continue;
                 var darueber = g + new Vector3(0, 0.3f, 0);
-                if (teile.Any(t => t.Teil != teil && t.Huelle.HasPoint(darueber))) continue;
+                if (kisten.Bei(darueber.X, darueber.Z).Any(k => k != nr && teile[k].Huelle.HasPoint(darueber))) continue;
+                punkte.Eintragen(_dachpunkte.Count, g.X - abstand, g.Z - abstand, g.X + abstand, g.Z + abstand);
                 _dachpunkte.Add(g);
             }
         }
