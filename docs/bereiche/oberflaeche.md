@@ -167,3 +167,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Symbole | Gemalt und plastisch, passend zur 3D-Welt, wie die Charakterzug-Medaillons. | 23.12.2026 |
 | Text | So wenig Text wie möglich, ohne Wichtiges zu verlieren. | 23.12.2026 |
 | Porträts | 3D-Köpfe mit Oberkörper (in Planung); gemalt bleiben vorerst Kinder. | 23.12.2026 |
+### Porträt, Versehrungen (VS-1, Abnahme 5)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Versehrungsebene | `PortraetAnzeige` merkt den letzten Stand und wendet ihn in `_Ready` und nach dem Entstehen des 3D-Kopfs erneut an; die Ebene liegt immer obenauf, auch wenn `Zeigen` vor `AddChild` aufgerufen wird. Gleicher Stand wird nicht neu gesetzt (die Lade fragt jedes Bild); wechselt ein stehendes Porträt Alter oder Stand, hängt es die Tooltip-Zeile wieder an. Gezeigt: Klappe (gemalte Menschenbilder, 3D-Kopf), Wickelzeichen unten für den Beinbruch; Tooltip nennt beides. | 22.12.2026 |
