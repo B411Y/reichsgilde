@@ -107,6 +107,20 @@ static class DauertestFundeTests
             Ticken(sim, 61);
             GleichNachDemLaden(sim, "nach dem Zurückkaufen"); // vorher: „An item with the same key has already been added“
         }),
+
+        ("Fund Zurückhalten: Eine Ware, die es nicht gibt, lässt sich nicht zurückhalten (vorher stand jeder Text im Spielstand)", () =>
+        {
+            var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard, Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson), new NeuePartie());
+            var b = sim.Wirtschaft!.Betriebe.First(x => x.Konto == spieler);
+            foreach (var ware in new[] { "", "Luftschloss", new string('x', 5000) })
+                foreach (var halten in new[] { true, false })
+                    Pruefe.Wahr(!sim.Wirtschaft.Ausfuehren(spieler, new WareZurueckhalten(b.Name, ware, halten)).Erfolg, $"„{ware}“ {halten}");
+            Pruefe.Gleich(0, b.Zurueckgehalten.Count);
+            // Gegenprobe: Waren, die es gibt – auch wenn keine im Lager liegt; eine unbekannte aus einem alten Spielstand lässt sich lösen
+            Pruefe.Wahr(sim.Wirtschaft.Ausfuehren(spieler, new WareZurueckhalten(b.Name, "Kerze", true)).Erfolg && b.HaeltZurueck("Kerze"), "Kerze");
+            b.Zurueckhalten("Luftschloss", true);
+            Pruefe.Wahr(sim.Wirtschaft.Ausfuehren(spieler, new WareZurueckhalten(b.Name, "Luftschloss", false)).Erfolg && !b.HaeltZurueck("Luftschloss"), "lösen");
+        }),
     };
 
     /// <summary>Speichern, laden: derselbe Zustand (Prüfsumme des Kerns).</summary>

@@ -1316,8 +1316,10 @@ public sealed partial class Stadtwirtschaft
         return Befehlsergebnis.Ok($"Der vorgemerkte Auftrag für {karren.Name} ist verworfen.");
     }
 
-    private static Befehlsergebnis ZurueckhaltenAusfuehren(Betrieb betrieb, WareZurueckhalten befehl)
+    private Befehlsergebnis ZurueckhaltenAusfuehren(Betrieb betrieb, WareZurueckhalten befehl)
     {
+        if (!Daten.Waren.ContainsKey(befehl.Ware) && !betrieb.HaeltZurueck(befehl.Ware)) // (was ein alter Spielstand schon zurückhält, lässt sich lösen)
+            return Befehlsergebnis.Abgelehnt($"Eine Ware „{befehl.Ware}“ gibt es nicht.");
         betrieb.Zurueckhalten(befehl.Ware, befehl.Zurueckhalten);
         return Befehlsergebnis.Ok(befehl.Zurueckhalten
             ? $"{befehl.Ware} bleibt im Lager von {betrieb.Name} – der Karren verkauft es nicht mehr von selbst."
