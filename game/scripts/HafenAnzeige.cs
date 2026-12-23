@@ -404,7 +404,7 @@ public partial class HafenAnzeige : PanelContainer
                     text.MouseFilter = MouseFilterEnum.Stop;
                     bedienung.Zeilen.Add((ware, text, hin));
                     // Zahlfeld statt SpinBox: sonst kommt eine getippte Zahl ohne Enter beim Klick auf „Auftrag erteilen“ nicht an
-                    var menge = new Zahlfeld { MinValue = 0, MaxValue = hoechstens, Step = 1, CustomArrowStep = schiff.Daten.KapazitaetJeSorte / 3.0,
+                    var menge = new Zahlfeld { Sofort = true, MinValue = 0, MaxValue = hoechstens, Step = 1, CustomArrowStep = schiff.Daten.KapazitaetJeSorte / 3.0,
                                               Value = mengen.GetValueOrDefault(ware), CustomMinimumSize = new Vector2(FensterStil.Mass("hafen_menge"), 0),
                                               TooltipText = $"Stück (je Laderaum eine Ware, bis {schiff.Daten.KapazitaetJeSorte})" };
                     menge.ValueChanged += wert =>

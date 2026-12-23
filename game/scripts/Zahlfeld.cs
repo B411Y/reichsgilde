@@ -13,6 +13,20 @@ namespace Reichsgilde;
 /// </summary>
 public partial class Zahlfeld : SpinBox
 {
+    /// <summary>
+    /// Für Handelsfelder: Der Wert folgt schon beim Tippen (Knopf-Sperren und Preise ziehen sofort nach), und Enter gibt den Fokus ab
+    /// (Tafeln, die beim Tippen nicht neu aufbauen, zeigen danach wieder frische Bestände).
+    /// </summary>
+    public bool Sofort { get; init; }
+
+    public override void _Ready()
+    {
+        if (!Sofort) return;
+        UpdateOnTextChanged = true;
+        var eingabe = GetLineEdit();
+        eingabe.TextSubmitted += _ => eingabe.CallDeferred(Control.MethodName.ReleaseFocus); // erst übernimmt die SpinBox die Zahl
+    }
+
     public override void _Input(InputEvent ereignis)
     {
         if (ereignis is not InputEventMouseButton { Pressed: true }) return;

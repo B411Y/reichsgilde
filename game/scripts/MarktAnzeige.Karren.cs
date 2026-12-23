@@ -166,7 +166,7 @@ public partial class MarktAnzeige
 
     private void ZahlAnlegen(Container eltern, int wert, Action<int> geaendert, string tipp)
     {
-        var feld = new Zahlfeld { MinValue = 1, MaxValue = 9999, Step = 1, Value = Math.Clamp(wert, 1, 9999), CustomMinimumSize = new Vector2(FensterStil.Mass("markt_zahlfeld"), 0), TooltipText = tipp };
+        var feld = new Zahlfeld { Sofort = true, MinValue = 1, MaxValue = 9999, Step = 1, Value = Math.Clamp(wert, 1, 9999), CustomMinimumSize = new Vector2(FensterStil.Mass("markt_zahlfeld"), 0), TooltipText = tipp };
         // Kein Neuaufbau: Das Feld übernimmt Getipptes beim Drücken der Maustaste (Zahlfeld.cs), der gedrückte Knopf muss bleiben
         feld.ValueChanged += v => { geaendert((int)v); KarrenNachziehen(); };
         eltern.AddChild(feld);
