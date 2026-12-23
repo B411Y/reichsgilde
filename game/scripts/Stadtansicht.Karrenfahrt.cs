@@ -127,6 +127,7 @@ public partial class Stadtansicht
         gezeigt.Sonder = true;
         gezeigt.Parken = null;
         gezeigt.SonderAb = false;
+        gezeigt.Kehrt = false;
         gezeigt.AufWeg = false; // die Folgeregel der Karren am Heimatbetrieb kennt ihn nicht
         gezeigt.WegRef = null;
         gezeigt.Spur = KarrenSpur;
@@ -134,6 +135,7 @@ public partial class Stadtansicht
         var halt = Karrenblende.Halt(karren.Typ, laenge);
         var bereich = KarrenBereich(weg, laenge, karren.Typ, true, halt, deichsel);
         if (bereich.Bis <= bereich.Von + 0.01f) bereich = (Math.Min(Karrenblende.HofHin(karren.Typ), halt), halt); // eine lange Fahrt nie wegen einer Ecke ganz verbergen
+        var ganz = bereich;
         bereich = Marktparkplaetze.Quer(KarrenWeg2D(weg), karren.Typ, laenge, deichsel, bereich); // nicht durch den Raum, in dem am Marktrand geparkt wird
         var tempo = Math.Max(gezeigt.Tempo, 1f);
         // Andere Wagen des Betriebs: am Start keiner im Weg, auf demselben Weg hinter dem Vordermann
@@ -142,8 +144,10 @@ public partial class Stadtansicht
         void Beachten(string typ, KarrenAnsicht a)
         {
             if (a.Deckkraft <= 0f) return;
-            var platz = Karrenblende.HofHeim(karren.Typ) + Karrenblende.HofHeim(typ) + Karrenabstand.KarrenLuft + (tempo + Math.Max(a.Tempo, 1f)) * Karrenblende.Dauer;
-            if (KarrenOrt(a).DistanceTo(new(weg[0].X, weg[0].Z)) - bereich.Von < platz) startFrei = false;
+            var ort = KarrenOrt(a);
+            startFrei &= Marktparkplaetze.SonderStartFrei(karren.Typ, tempo, KarrenWeg2D(weg), laenge, bereich.Von, bereich.Von > ganz.Von, typ, a.Parken is null ? a.Tempo : a.Geschwindigkeit,
+                new(ort.X, ort.Y), a.Parken is { } p ? p.Phase == Parkphase.Stand ? Marktparkplaetze.Marktlage.Steht : Marktparkplaetze.Marktlage.Rangiert
+                    : MarktortVon(a) is null ? Marktparkplaetze.Marktlage.Fern : Marktparkplaetze.Marktlage.Strasse);
             if (a.Sonder && ReferenceEquals(a.SonderWeg, weg) && a.Meter > vorherMeter) grenze = Karrenabstand.KarrenFolgen(grenze, true, karren.Typ, typ, a.Meter);
         }
         foreach (var k in ansicht.Betrieb.Karren)
@@ -158,8 +162,9 @@ public partial class Stadtansicht
         var schrittM = sim.Takt.IstPausiert ? 0f : (float)delta * tempo;
         var bild = new Fahrbild(KarrenWeg2D(weg), laenge, KarrenSpur, deichsel, bereich, bereich, schrittM, tempo, (float)delta, sim.Takt.IstPausiert);
         var vorher = beginnt ? new Bildfahrt(Karrenphase.Hof, -1, 0f, 0f) : gezeigt.Fahrt;
+        gezeigt.SonderGesperrt = !faehrt && !startFrei && !beginnt && gezeigt.Deckkraft <= 0f ? gezeigt.SonderGesperrt + (sim.Takt.IstPausiert ? 0f : (float)delta) : 0f;
         var schritt = Karrenblende.SonderFahren(vorher, gezeigt.SonderNummer, gezeigt.SonderMeter, faehrt, karren.Typ, bild, neu, imBild,
-            m => KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(m / Math.Max(laenge, 0.01f), 0f, 1f))))), startFrei, grenze);
+            m => KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(m / Math.Max(laenge, 0.01f), 0f, 1f))))), startFrei, grenze, gezeigt.SonderGesperrt > Karrenblende.SonderGeduld);
         gezeigt.Fahrt = schritt.Fahrt;
         gezeigt.Bereich = bereich;
         KarrenDeckkraftSetzen(gezeigt);

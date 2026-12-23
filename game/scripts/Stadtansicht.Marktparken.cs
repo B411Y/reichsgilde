@@ -195,6 +195,24 @@ public partial class Stadtansicht
         k.Fahrt = new(Karrenphase.Hin, k.Fahrt.Fahrt, Math.Max(k.Bereich.Von + 0.02f, laenge - vorEnde - deichsel), gesetzt ? 1f : 0.01f);
     }
 
+    /// <summary>
+    /// Alle Plätze bleiben besetzt, und der Kern hat den Wartenden schon fortgeschickt (<see cref="Marktsteuerung{T}.KehrtUm"/>): Er blendet aus, wo er steht, gibt die Schlange frei und
+    /// blendet daneben auf der Gegenspur ein; von dort fährt er heim. Muss er stattdessen auf eine Sonderfahrt, übernimmt die, sobald er verborgen ist. null: nichts zu tun.
+    /// </summary>
+    private Bildschrittergebnis? KarrenUmkehren(Karren karren, KarrenAnsicht k, Marktzufahrt? z, in Fahrbild bild, float laenge, float deichsel, bool gesetzt)
+    {
+        if (z is null || gesetzt || k.Fahrt.Phase != Karrenphase.Hin) { k.Kehrt = false; return null; }
+        var steuerung = MarktsteuerungVon(z);
+        var steht = k.Deckkraft >= 1f && bild.Schranke is { } s && k.Meter >= s - 0.05f && laenge - deichsel - k.Meter < Marktanfahrt.WechselAb;
+        if (!k.Kehrt && !(steht && steuerung.KehrtUm(karren))) return null;
+        k.Kehrt = true;
+        if (k.Deckkraft > 0f) return new(k.Fahrt with { Deckkraft = Karrenblende.Schritt(k.Deckkraft, false, bild.Sekunden, false) }, bild.BereichHin, false, false);
+        var vorEnde = Math.Max(z.HeimVor, laenge - deichsel - k.Meter);
+        if (bild.Pause || !steuerung.KehreFrei(karren, vorEnde)) return new(k.Fahrt, bild.BereichHin, false, true);
+        k.Kehrt = false;
+        return new(new(Karrenphase.Heim, k.Fahrt.Fahrt, laenge - vorEnde + deichsel, 0.01f), bild.BereichHeim, true, true);
+    }
+
     /// <summary>Steht der Wagen am Abzweig, hat er einen Platz und rangiert keiner, beginnt die Einfahrt.</summary>
     private bool KarrenEinparken(Karren karren, KarrenAnsicht k, Marktzufahrt z, float laenge, float deichsel, bool nachzuegler)
     {

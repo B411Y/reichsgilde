@@ -81,6 +81,10 @@ public partial class Stadtansicht
         public Parkfahrt? Parken { get; set; }
         /// <summary>Er ist ausgeparkt und muss auf eine Sonderfahrt, die nicht über diese Straße führt: Er rollt noch ein Stück und blendet aus.</summary>
         public bool SonderAb { get; set; }
+        /// <summary>So lange (Sekunden) ist der Start seiner Sonderfahrt schon versperrt, obwohl der Kern am Ziel ist (<see cref="Karrenblende.SonderGeduld"/>).</summary>
+        public float SonderGesperrt { get; set; }
+        /// <summary>Er wartete vergeblich auf einen Platz und kehrt um: Er blendet in der Schlange aus und auf der Gegenspur wieder ein (Stadtansicht.Marktparken.cs).</summary>
+        public bool Kehrt { get; set; }
         public float Meter => Fahrt.Meter;
         public bool ZumMarkt => Fahrt.ZumMarkt;
         /// <summary>Die Ladung (Sorten) der letzten Fahrten (<see cref="Karrenladung"/>).</summary>
@@ -598,7 +602,7 @@ public partial class Stadtansicht
         {
             // Ein anderer Weg: Der Wagen war am Hof verborgen (oder keiner sah hin), das Gespann wird neu aufgestellt
             var wegNeu = !ReferenceEquals(gezeigt.WegRef, weg);
-            var schritt = Karrenblende.Fahren(vorher, zug, zugMeter, karren.Typ, nummer, reihe, fahrbild, neu, abgeglichen, imBild,
+            var schritt = KarrenUmkehren(karren, gezeigt, zufahrt, fahrbild, laenge, deichsel, abgeglichen) ?? Karrenblende.Fahren(vorher, zug, zugMeter, karren.Typ, nummer, reihe, fahrbild, neu, abgeglichen, imBild,
                 m => KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(m / Math.Max(laenge, 0.01f), 0f, 1f))))));
             var bereich = schritt.Bereich;
             gezeigt.Fahrt = schritt.Fahrt;

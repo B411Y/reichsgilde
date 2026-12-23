@@ -45,6 +45,9 @@ internal static class Karrenblende
     /// <summary>So lange (echte Sekunden) dauert das Aus- bzw. Einblenden.</summary>
     internal const float Dauer = 1f;
 
+    /// <summary>So lange (Sekunden) wartet eine Sonderfahrt, deren Ziel der Kern schon erreicht hat, verborgen auf einen freien Start; danach gilt der Kern.</summary>
+    internal const float SonderGeduld = 20f;
+
     /// <summary>Auf so vielen Metern ab dem Hof schwenkt der Zugpunkt von der Wegmitte auf die rechte Spur.</summary>
     internal const float Einschwenken = 6f;
 
@@ -378,8 +381,9 @@ internal static class Karrenblende
     /// <param name="faehrt">Ist der Kern noch auf dieser Fahrt?</param>
     /// <param name="startFrei">Steht kein anderer Wagen am Start?</param>
     /// <param name="grenze">Weiter darf er nicht (Vordermann auf demselben Weg).</param>
+    /// <param name="aufgeben">Der Start ist schon lange versperrt (<see cref="SonderGeduld"/>): Ist der Kern am Ziel und der Wagen noch gar nicht zu sehen, fällt die Fahrt im Bild aus.</param>
     internal static Bildschrittergebnis SonderFahren(Bildfahrt alt, int nummer, float kernMeter, bool faehrt, string typ, in Fahrbild bild, bool neu, bool imBildJetzt,
-        Func<float, bool> imBild, bool startFrei, float grenze = float.MaxValue)
+        Func<float, bool> imBild, bool startFrei, float grenze = float.MaxValue, bool aufgeben = false)
     {
         var halt = Halt(typ, bild.Laenge);
         var bereich = bild.BereichHin;
@@ -387,6 +391,7 @@ internal static class Karrenblende
         if (begonnen ? !faehrt : alt.Phase == Karrenphase.Halt) return new(new(Karrenphase.Halt, nummer, halt, 0f), bereich, false, true);
         var vorher = begonnen ? 0f : alt.Meter;
         var deck = begonnen ? 0f : alt.Deckkraft;
+        if (aufgeben && !faehrt && !startFrei && deck <= 0f && vorher <= bereich.Von + Rand) return new(new(Karrenphase.Halt, nummer, halt, 0f), bereich, false, true);
         var wunsch = faehrt ? Math.Min(kernMeter, halt) : halt;
         var unbeobachtet = neu || !imBildJetzt && !imBild(wunsch);
         var amStart = !unbeobachtet && deck <= 0f && vorher <= bereich.Von + Rand;

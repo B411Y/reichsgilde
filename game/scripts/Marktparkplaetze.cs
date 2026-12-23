@@ -75,6 +75,21 @@ internal static class Marktparkplaetze
         return bereich;
     }
 
+    /// <summary>Was ein Wagen gerade an einer Zufahrt mit Stellplätzen tut: nichts (er ist woanders), er steht auf einem Platz, parkt ein oder aus, ist auf der Straße davor.</summary>
+    internal enum Marktlage { Fern, Steht, Rangiert, Strasse }
+
+    /// <summary>
+    /// Darf eine Sonderfahrt am Anfang ihres Weges erscheinen, obwohl dieser andere Wagen des Betriebs da ist? <paramref name="verborgen"/>: so viele Meter ihres Weges bleiben
+    /// am Anfang verborgen; <paramref name="quer"/>: wegen <see cref="Quer"/>, dann zählt der Abstand von der Stelle, an der sie wirklich erscheint. Wer auf einem Stellplatz
+    /// steht, sperrt nie, denn das kann beliebig lange dauern, und keine Bahn und keine Straße führt an ihn heran. Einer Querfahrt steht auch die Schlange auf der Straße nicht im Weg.
+    /// </summary>
+    internal static bool SonderStartFrei(string typ, float tempo, Vector2[] weg, float laenge, float verborgen, bool quer, string andererTyp, float andererTempo, Vector2 ort, Marktlage lage)
+    {
+        if (lage == Marktlage.Steht || quer && lage == Marktlage.Strasse) return true;
+        var platz = Karrenblende.HofHeim(typ) + Karrenblende.HofHeim(andererTyp) + Karrenabstand.KarrenLuft + (tempo + Math.Max(andererTempo, 1f)) * Karrenblende.Dauer;
+        return quer ? Vector2.Distance(ort, Karrenblende.Verlaengert(weg, verborgen, laenge)) >= platz : Vector2.Distance(ort, weg[0]) - verborgen >= platz;
+    }
+
     static Vector2 Kurs(Marktzufahrt z) => new((float)Math.Cos(z.Grad * Math.PI / 180), (float)Math.Sin(z.Grad * Math.PI / 180));
 
     /// <summary>Die Einfahrt in Weltkoordinaten: vom Wartepunkt gerade bis zum Abzweig, dann zum Platz.</summary>
@@ -114,6 +129,8 @@ internal sealed class Marktanfahrt
     /// <summary>Halbmesser (Meter) des Zugpunkts in der Ecke.</summary>
     internal const float Halbmesser = 4.5f;
     const float EckeAb = 25f * MathF.PI / 180;
+    /// <summary>So viel weiter außen (Meter) liegen beide Spuren vor dem Vorfeld: An den leichten Knicken der Straße schneiden die Kästen innen, und dort steht die Schlange neben den Heimkehrern.</summary>
+    const float Weiter = 0.05f;
 
     public Marktzufahrt Zufahrt { get; }
     private readonly Vector2[] _weg;
@@ -154,7 +171,8 @@ internal sealed class Marktanfahrt
     float Seite(float stelle)
     {
         var t = Math.Clamp((stelle - (_laenge - WechselAb)) / (WechselAb - WechselBis), 0f, 1f);
-        return _spur + (Marktparkplaetze.Spur - _spur) * t * t * (3 - 2 * t);
+        var aussen = Math.Clamp((_laenge - Marktparkplaetze.VorfeldVor - 2 - stelle) / 8f, 0f, 1f);
+        return _spur + (Marktparkplaetze.Spur + Weiter * aussen * aussen * (3 - 2 * aussen) - _spur) * t * t * (3 - 2 * t);
     }
 
     Vector2 Ort(float stelle, bool hin)
@@ -177,7 +195,7 @@ internal sealed class Marktanfahrt
                 return new((float)x, (float)z);
             }
         }
-        var richtung = Karrenblende.Verlaengert(_weg, stelle + 0.3f, _laenge) - Karrenblende.Verlaengert(_weg, stelle - 0.3f, _laenge);
+        var richtung = Stelle(stelle + 0.3f) - Stelle(stelle - 0.3f);
         richtung = Vector2.Normalize(richtung) * vor;
         return Karrenblende.Verlaengert(_weg, stelle, _laenge) + Rechts(richtung) * Seite(stelle);
     }

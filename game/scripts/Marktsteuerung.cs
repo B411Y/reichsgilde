@@ -177,6 +177,21 @@ internal sealed class Marktsteuerung<T> where T : class
     /// <summary>Bleibt ein Wagen, den keiner sieht, auf dem Platz, auf dem er schon steht? Ja, solange er keinen anderen, freien zugeteilt hat.</summary>
     public bool BleibtAuf(T ich, int platz) => _vergabe.Platz(ich) is not { } mein || mein == platz || Auf(mein, ich) is not null;
 
+    /// <summary>
+    /// Der Wagen steht in der Schlange, und der Kern hat ihn schon fortgeschickt: Kehrt er dort um, ohne geparkt zu haben? Ja, wenn auf allen Plätzen Wagen stehen, die der Kern
+    /// dort stehen lässt (der Spieler hat sie nicht heimgeschickt); sonst wird bald einer frei.
+    /// </summary>
+    public bool KehrtUm(T ich)
+    {
+        if (Stand(ich) != Marktkern.Heim) return false;
+        for (var i = 0; i < Zufahrt.Plaetze.Length; i++)
+            if (Auf(i, ich) is not { } dort || _bild[dort].Phase != Parkphase.Stand || Stand(dort) != Marktkern.Steht) return false;
+        return true;
+    }
+
+    /// <summary>Kann ein Umkehrer (er ist in der Schlange ausgeblendet) hier auf der Gegenspur erscheinen? Nicht, solange dort einer fährt oder jemand rangiert.</summary>
+    public bool KehreFrei(T ich, float vorEnde) => !AndererRangiert(ich) && !_bild.Any(b => b.Key != ich && b.Value is { Phase: null, Hin: false } n && Math.Abs(n.VorEnde - vorEnde) < 2 * Abstand);
+
     Marktkern Stand(T wagen) => _kern.TryGetValue(wagen, out var k) ? k.Stand : Marktkern.Heim;
 
     T? Auf(int platz, T ausser)

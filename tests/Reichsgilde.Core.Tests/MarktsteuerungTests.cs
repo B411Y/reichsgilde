@@ -39,7 +39,9 @@ static class MarktsteuerungTests
         public Parkfahrt? Fahrt;
         public string Platz = "";
         public double Stand;
-        public bool Verkauft;
+        public bool Verkauft, Kehrt;
+        /// <summary>Beim Umkehren in der Schlange: Sekunden, die er noch zu sehen ist.</summary>
+        public double Blende;
         public Marktkern Kern(double t) => t < An ? Marktkern.Kommt : Selbst ? t < (Ab ?? double.MaxValue) ? Marktkern.Steht : Marktkern.Heim : t < An + 20 ? Marktkern.Kommt : Marktkern.Heim;
     }
 
@@ -51,6 +53,9 @@ static class MarktsteuerungTests
         public string Wo = "";
         /// <summary>Gegenprobe: die alte Regel, alle warten an demselben Punkt vor der Ecke.</summary>
         public bool AlteSchlange;
+        /// <summary>Gegenprobe: Keiner kehrt um.</summary>
+        public bool OhneUmkehr;
+        public readonly List<string> Umkehrer = new();
 
         public void Laden(double jetzt)
         {
@@ -83,6 +88,7 @@ static class MarktsteuerungTests
         void Melden(Wagen w) => Steuerung.Bild(w, w.Ort switch
         {
             Ort.Parken => new(w.Fahrt!.Phase, w.Fahrt.Platz.Nummer, false, 0, null),
+            Ort.Hin when w.Kehrt && w.Blende <= 0 => null,
             Ort.Hin or Ort.Heim => new(null, 0, w.Ort == Ort.Hin, w.Vor, w.Weg),
             _ => null,
         });
@@ -110,6 +116,17 @@ static class MarktsteuerungTests
                     w.Ort = Ort.Hin;
                     Stellen(w, true);
                 }
+                else if (w.Ort == Ort.Hin && w.Kehrt)
+                {
+                    // wie Stadtansicht.KarrenUmkehren: ausblenden, dann auf der Gegenspur einblenden
+                    w.Blende -= sekunden;
+                    if (w.Blende <= 0 && Steuerung.KehreFrei(w, Math.Max(Nord.HeimVor, w.Vor)))
+                    {
+                        (w.Ort, w.Vor, w.Kehrt) = (Ort.Heim, Math.Max(Nord.HeimVor, w.Vor), false);
+                        Umkehrer.Add(w.Name);
+                        Stellen(w, true);
+                    }
+                }
                 else if (w.Ort == Ort.Hin)
                 {
                     var grenze = Steuerung.Grenze(w, w.Vor, w.Weg);
@@ -119,6 +136,7 @@ static class MarktsteuerungTests
                         w.Vor = Math.Min(w.Vor, Math.Max(grenze, w.Vor - Math.Min(rest, 0.05f)));
                         Stellen(w, false);
                     }
+                    if (!OhneUmkehr && w.Vor <= grenze + 0.05f && Steuerung.KehrtUm(w)) (w.Kehrt, w.Blende) = (true, 1);
                 }
                 else if (w.Ort == Ort.Parken)
                 {
@@ -136,7 +154,7 @@ static class MarktsteuerungTests
                     if (w.Vor > 90) w.Ort = Ort.Fort;
                 }
                 Melden(w);
-                if (w.Ort == Ort.Hin && w.Vor <= Marktparkplaetze.WartenVor + 0.02f && Steuerung.Einfahren(w, w.Kern(Jetzt) == Marktkern.Heim) is { } platz)
+                if (w.Ort == Ort.Hin && !w.Kehrt && w.Vor <= Marktparkplaetze.WartenVor + 0.02f && Steuerung.Einfahren(w, w.Kern(Jetzt) == Marktkern.Heim) is { } platz)
                     (w.Ort, w.Fahrt, w.Platz) = (Ort.Parken, Parkfahrt.Einfahren(Nord, Nord.Plaetze[platz]), Nord.Plaetze[platz].Name);
             }
             Messen();
@@ -145,7 +163,7 @@ static class MarktsteuerungTests
         // Alle Paare, die in der Nähe des Marktes sind (weiter draußen fahren Umlandkarren in der Wegmitte und einander entgegen, wie bisher)
         void Messen()
         {
-            var da = wagen.Where(w => !w.Verkauft && (w.Ort == Ort.Parken || w.Ort is Ort.Hin or Ort.Heim && w.Vor < 48)).ToArray();
+            var da = wagen.Where(w => !w.Verkauft && (w.Ort == Ort.Parken || w.Ort is Ort.Hin or Ort.Heim && w.Vor < 48 && !(w.Kehrt && w.Blende <= 0))).ToArray();
             for (var i = 0; i < da.Length; i++)
                 for (var j = 0; j < i; j++)
                 {
@@ -220,12 +238,37 @@ static class MarktsteuerungTests
             l.Bis(1100, 0.1);
             Pruefe.Wahr(wagen[4].Ort == Ort.Parken && wagen[4].Platz == wagen[1].Platz, $"der fünfte steht auf {wagen[4].Platz} statt {wagen[1].Platz}");
             Pruefe.Wahr(wagen[1].Ort == Ort.Fort, "der erste ist heim");
-            // Der sechste wartet noch, da schickt der Kern ihn heim; ein Platz wird frei
-            wagen[5].Ab = 1100;
-            wagen[0].Ab = 1105;
+            // Der sechste wartet noch, da schickt der Kern ihn heim; ein Platz wird gerade frei
+            wagen[0].Ab = 1100;
+            wagen[5].Ab = 1101;
             l.Bis(1600, 0.1);
             Pruefe.Wahr(wagen[5].Stand > 15 && wagen[5].Ort == Ort.Fort, $"der sechste: {wagen[5].Ort}, stand {wagen[5].Stand:0} s");
             Pruefe.Wahr(l.Enger >= 0.15f, $"Abstand {l.Enger:0.00} m: {l.Wo}");
+        });
+
+        yield return ("Marktsteuerung: Bleiben alle vier Plätze besetzt, kehrt ein Wartender um, sobald der Kern ihn fortschickt, und die Schlange rückt nach; wer am Markt bleiben soll, wartet weiter", () =>
+        {
+            foreach (var ohne in new[] { false, true })
+            {
+                // 1 bis 4 stehen dauerhaft; 5, 6 und 8 schickt der Kern nach 20 Minuten heim, 7 lässt der Spieler dort warten
+                var wagen = Enumerable.Range(1, 8).Select(i => new Wagen(i % 2 == 0 ? "Hof" : "Schmiede", $"{i}", i % 2 == 0 ? WegA : WegB, 100 + 60 * i, null, i <= 4 || i == 7)).ToArray();
+                var l = new Lauf(wagen) { OhneUmkehr = ohne };
+                l.Bis(1600, 0.1);
+                Pruefe.Wahr(wagen.Take(4).All(w => w.Ort == Ort.Parken), "vier stehen noch");
+                if (ohne)
+                {
+                    Pruefe.Wahr(wagen[4].Ort == Ort.Hin && wagen[7].Ort == Ort.Hin, "Gegenprobe: Ohne die Umkehr stünde der fünfte für immer in der Schlange");
+                    continue;
+                }
+                Pruefe.Gleich("5,6,8", string.Join(",", l.Umkehrer.Order()));
+                Pruefe.Wahr(wagen[4].Ort == Ort.Fort && wagen[5].Ort == Ort.Fort && wagen[7].Ort == Ort.Fort, "sie sind daheim");
+                Pruefe.Wahr(wagen[6].Ort == Ort.Hin && wagen[6].Vor <= Marktparkplaetze.WartenVor + 0.02f, $"der siebte ist aufgerückt und wartet am Abzweig ({wagen[6].Vor:0.0})");
+                Pruefe.Wahr(l.Enger >= 0.15f, $"Abstand {l.Enger:0.0000} m: {l.Wo}");
+                // Wird ein Platz frei, fährt er hinein
+                wagen[2].Ab = 1600;
+                l.Bis(1800, 0.1);
+                Pruefe.Wahr(wagen[6].Ort == Ort.Parken && wagen[6].Platz == wagen[2].Platz, "der siebte parkt");
+            }
         });
 
         yield return ("Marktsteuerung: Verkauft der Spieler den Betrieb oder stirbt der Besitzer, wird der Platz frei und die Zufahrt auch", () =>
@@ -331,6 +374,67 @@ static class MarktsteuerungTests
                     }
                 return naechster;
             }
+        });
+
+        yield return ("Marktsteuerung: Ein Wagen zum Hafen erscheint gleich, auch wenn auf allen vier Plätzen Wagen desselben Hauses stehen und einer in der Schlange wartet", () =>
+        {
+            Vector2[] hafen = [new(37, -125.5f), new(37, -110), new(37, -40)];
+            var laenge = MarktparkTests.Lang(hafen);
+            var deichsel = (float)Wegbogen.Gespann(Hand).Deichsel;
+            var ganz = Karrenblende.Bereich(hafen, laenge, Hand, true, Karrenblende.Halt(Hand, laenge), deichsel);
+            var bereich = Marktparkplaetze.Quer(hafen, Hand, laenge, deichsel, ganz);
+            Pruefe.Wahr(bereich.Von > ganz.Von, "der Anfang bleibt verborgen");
+            foreach (var spieltempo in new[] { 1, 2, 4, 8, 16 })
+            {
+                var tempo = Math.Max(1f, spieltempo); // etwa 1 m/s bei Tempo 1 (rand_k6: 4 m/s bei Tempo 4)
+                var orte = new List<(Vector2 Ort, Marktparkplaetze.Marktlage Lage)>();
+                foreach (var platz in Nord.Plaetze)
+                {
+                    var l = Wegbogen.Gespann(Hand);
+                    Marktparkplaetze.Hinstellen(l, Nord, platz);
+                    orte.Add((new((float)l.VorneX, (float)l.VorneZ), Marktparkplaetze.Marktlage.Steht));
+                }
+                orte.Add((new(36.1f, -128 - deichsel), Marktparkplaetze.Marktlage.Strasse)); // wartet am Abzweig
+                var fahrt = new Bildfahrt(Karrenphase.Hof, -1, 0f, 0f);
+                var (sichtbar, enger, hoechstens) = (-1, float.MaxValue, 0f);
+                for (var b = 1; b <= 30; b++) // 2 s; der Kern ist schon 30 m weiter, denn das Ausparken hat gedauert
+                {
+                    var frei = orte.All(o => Marktparkplaetze.SonderStartFrei(Hand, tempo, hafen, laenge, bereich.Von, true, Hand, tempo, o.Ort, o.Lage));
+                    var bild = new Fahrbild(hafen, laenge, 0.9f, deichsel, bereich, bereich, tempo / 15, tempo, 1 / 15f, false);
+                    var vorher = fahrt.Deckkraft;
+                    fahrt = Karrenblende.SonderFahren(fahrt, 1, Math.Min(30 + tempo * b / 15, laenge), true, Hand, bild, false, true, _ => true, frei).Fahrt;
+                    hoechstens = Math.Max(hoechstens, fahrt.Deckkraft - vorher);
+                    if (fahrt.Deckkraft >= 1f && sichtbar < 0) sichtbar = b;
+                    if (fahrt.Deckkraft <= 0f) continue;
+                    var ich = Wegbogen.Gespann(Hand);
+                    var (zug, kurs) = Karrenblende.Zugpunkt(hafen, laenge, Math.Clamp(fahrt.Meter, bereich.Von, bereich.Bis), true, deichsel, 0.9f);
+                    ich.Setzen(zug.X, zug.Y, kurs.X, kurs.Y);
+                    foreach (var platz in Nord.Plaetze)
+                    {
+                        var l = Wegbogen.Gespann(Hand);
+                        Marktparkplaetze.Hinstellen(l, Nord, platz);
+                        enger = Math.Min(enger, Marktparkraum.Abstand(Marktparkraum.Huellen(ich, Hand), Marktparkraum.Huellen(l, Hand)));
+                    }
+                }
+                Pruefe.Wahr(sichtbar is > 0 and <= 20, $"Tempo {spieltempo}: voll zu sehen in Bild {sichtbar}, Deckkraft {fahrt.Deckkraft:0.00}");
+                Pruefe.Wahr(hoechstens < 0.1f, $"Tempo {spieltempo}: er blendet ein, statt aufzutauchen ({hoechstens:0.00} je Bild)");
+                Pruefe.Wahr(enger > 5, $"Tempo {spieltempo}: Abstand zu Geparkten {enger:0.0} m");
+                // Gegenprobe: Zählten die Geparkten mit (die alte Regel), bliebe er bei H1 verborgen, solange der dort steht
+                var h1 = orte[0].Ort;
+                var platzH1 = 2 * Karrenblende.HofHeim(Hand) + Karrenabstand.KarrenLuft + 2 * tempo;
+                Pruefe.Wahr(Vector2.Distance(h1, hafen[0]) - bereich.Von < platzH1 + 0.5f, $"Tempo {spieltempo}: die alte Regel sperrte");
+            }
+            // Wer wirklich im Weg ist, sperrt weiter: ein anderer, der gerade dort losgefahren ist
+            Pruefe.Wahr(!Marktparkplaetze.SonderStartFrei(Hand, 1, hafen, laenge, bereich.Von, true, Hand, 1, Karrenblende.Verlaengert(hafen, bereich.Von + 3, laenge), Marktparkplaetze.Marktlage.Fern), "Vordermann");
+            Pruefe.Wahr(!Marktparkplaetze.SonderStartFrei(Hand, 1, hafen, laenge, bereich.Von, true, Hand, 1, new(40, -119), Marktparkplaetze.Marktlage.Rangiert), "wer daneben rangiert, sperrt");
+            Pruefe.Wahr(Marktparkplaetze.SonderStartFrei(Hand, 1, hafen, laenge, bereich.Von, true, Hand, 1, Karrenblende.Verlaengert(hafen, bereich.Von + 12, laenge), Marktparkplaetze.Marktlage.Fern), "ist er 12 m weiter, ist frei");
+            // Absicherung: Bleibt der Start lange versperrt und ist der Kern am Ziel, endet die Fahrt verborgen, statt für immer zu warten; ist er schon zu sehen, fährt er zu Ende
+            var kurz = new Fahrbild(hafen, laenge, 0.9f, deichsel, bereich, bereich, 1 / 15f, 1, 1 / 15f, false);
+            var stand = Karrenblende.SonderFahren(new(Karrenphase.Hof, -1, 0f, 0f), 1, 40, true, Hand, kurz, false, true, _ => true, false).Fahrt;
+            Pruefe.Gleich((Karrenphase.Hin, 0f), (stand.Phase, stand.Deckkraft));
+            Pruefe.Gleich(Karrenphase.Halt, Karrenblende.SonderFahren(stand, 1, laenge, false, Hand, kurz, false, true, _ => true, false, aufgeben: true).Fahrt.Phase);
+            Pruefe.Gleich(Karrenphase.Hin, Karrenblende.SonderFahren(stand, 1, laenge, false, Hand, kurz, false, true, _ => true, false).Fahrt.Phase);
+            Pruefe.Gleich(Karrenphase.Hin, Karrenblende.SonderFahren(stand with { Meter = 20, Deckkraft = 1 }, 1, laenge, false, Hand, kurz, false, true, _ => true, false, aufgeben: true).Fahrt.Phase);
         });
 
         yield return ("Marktsteuerung: Um die Ecke am Kunibertswall fahren die Wagen ohne Ruck, auch wenn die Punkte des Weges die Ecke anschneiden", () =>
