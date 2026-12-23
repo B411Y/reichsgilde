@@ -245,6 +245,7 @@ public partial class Stadtansicht
                 }
             }
         }
+        if (schmiedNeu) EichentuerEinsetzen(modell, aussen: true); // Türblatt der Eisentür in der Zarge, Nah- und Fernfassung (Stadtansicht.Eichentuer.cs)
         if (!schmiedNeu) NeubauEinkleiden(datei, modell); // Neubau der Gebäude: Trim-Sheet-Shader und Farben je Haus (Stadtansicht.Neubau.cs); andere Modelle unberührt
         reet?.SetSurfaceOverrideMaterial(0, ZeilenStrohStoff());
         BodenfleckAnlegen(datei, modell); // Bodenübergang je Gebäudeart: Decal rund um die Grundfläche (Stadtansicht.Bodenfleck.cs)

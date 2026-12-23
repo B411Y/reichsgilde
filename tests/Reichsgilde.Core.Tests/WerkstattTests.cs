@@ -445,7 +445,7 @@ static class WerkstattTests
             var d = Daten.Value.Werkstatt!;
             var tischler = d.EinrichtungFuer("Tischler");
             Pruefe.Gleich("Werkzeug1 Werkzeug2 Leimzwingen Regale Loeschfass Eisentuer Schuerzen", string.Join(" ", tischler.Take(7).Select(e => e.Kennung))); // dazu ab PR #224 drei Stücke der Stufe 3
-            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Leimofen und Zwingen, Holzgestell, Löschfass, Eisentür, Lederschürzen",
+            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Leimofen und Zwingen, Holzgestell, Löschfass, Verstärkte Eichentür, Lederschürzen",
                 string.Join(", ", tischler.Take(7).Select(e => e.Name)));
             foreach (var e in tischler.Take(7).Where(e => e.Kennung != "Leimzwingen"))
                 Pruefe.Gleich(d.Stueck("Schmied", e.Kennung)!.Preis, e.Preis, $"Preis {e.Kennung}");
@@ -525,7 +525,7 @@ static class WerkstattTests
             var d = Daten.Value.Werkstatt!;
             var steinmetz = d.EinrichtungFuer("Steinmetz");
             Pruefe.Gleich("Werkzeug1 Werkzeug2 Flaschenzug Regale Loeschfass Eisentuer Schuerzen", string.Join(" ", steinmetz.Take(7).Select(e => e.Kennung))); // dazu ab PR #224 drei Stücke der Stufe 3
-            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Flaschenzug, Steingestell, Löschfass, Eisentür, Lederschürzen",
+            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Flaschenzug, Steingestell, Löschfass, Verstärkte Eichentür, Lederschürzen",
                 string.Join(", ", steinmetz.Take(7).Select(e => e.Name)));
             foreach (var e in steinmetz.Take(7).Where(e => e.Kennung != "Flaschenzug"))
             {
@@ -605,7 +605,7 @@ static class WerkstattTests
             var d = Daten.Value.Werkstatt!;
             var alchimist = d.EinrichtungFuer("Alchimist");
             Pruefe.Gleich("Werkzeug1 Werkzeug2 Destillierhelm Regale Loeschfass Eisentuer Handschuhe", string.Join(" ", alchimist.Take(7).Select(e => e.Kennung))); // dazu ab PR #224 drei Stücke der Stufe 3
-            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Kupferner Destillierhelm, Kräuterregale, Löschfass, Eisentür, Lederhandschuhe",
+            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Kupferner Destillierhelm, Kräuterregale, Löschfass, Verstärkte Eichentür, Lederhandschuhe",
                 string.Join(", ", alchimist.Take(7).Select(e => e.Name)));
             foreach (var e in alchimist.Take(7).Where(e => e.Kennung != "Destillierhelm"))
             {
@@ -720,7 +720,7 @@ static class WerkstattTests
             var d = Daten.Value.Werkstatt!;
             var parfumeur = d.EinrichtungFuer("Parfumeur");
             Pruefe.Gleich("Werkzeug1 Werkzeug2 Glasflakons Regale Loeschfass Eisentuer Handschuhe", string.Join(" ", parfumeur.Take(7).Select(e => e.Kennung))); // dazu ab PR #224 drei Stücke der Stufe 3
-            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Venezianische Glasflakons, Flakonregale, Löschfass, Eisentür, Lederhandschuhe",
+            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Venezianische Glasflakons, Flakonregale, Löschfass, Verstärkte Eichentür, Lederhandschuhe",
                 string.Join(", ", parfumeur.Take(7).Select(e => e.Name)));
             foreach (var e in parfumeur.Take(7).Where(e => e.Kennung != "Glasflakons"))
             {
@@ -838,7 +838,7 @@ static class WerkstattTests
             var d = Daten.Value.Werkstatt!;
             var wirt = d.EinrichtungFuer("Wirt");
             Pruefe.Gleich("Werkzeug1 Werkzeug2 Braupfanne Regale Loeschfass Eisentuer Handschuhe", string.Join(" ", wirt.Take(7).Select(e => e.Kennung))); // dazu ab PR #224 drei Stücke der Stufe 3
-            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Kupferne Braupfanne, Fassregale, Löschfass, Eisentür, Lederhandschuhe",
+            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Kupferne Braupfanne, Fassregale, Löschfass, Verstärkte Eichentür, Lederhandschuhe",
                 string.Join(", ", wirt.Take(7).Select(e => e.Name)));
             foreach (var e in wirt.Take(7).Where(e => e.Kennung != "Braupfanne"))
             {
@@ -928,7 +928,7 @@ static class WerkstattTests
             var d = Daten.Value.Werkstatt!;
             var prediger = d.EinrichtungFuer("Prediger");
             Pruefe.Gleich("Werkzeug1 Werkzeug2 Gaensekiele Regale Loeschfass Eisentuer Handschuhe", string.Join(" ", prediger.Take(7).Select(e => e.Kennung))); // dazu ab PR #224 drei Stücke der Stufe 3
-            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Gänsekiele und Lapislazuli, Bücherregale, Löschfass, Eisentür, Lederhandschuhe",
+            Pruefe.Gleich("Gutes Werkzeug, Meisterwerkzeug, Gänsekiele und Lapislazuli, Bücherregale, Löschfass, Verstärkte Eichentür, Lederhandschuhe",
                 string.Join(", ", prediger.Take(7).Select(e => e.Name)));
             foreach (var e in prediger.Take(7).Where(e => e.Kennung != "Gaensekiele"))
             {

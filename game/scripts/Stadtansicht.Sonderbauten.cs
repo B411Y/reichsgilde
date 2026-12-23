@@ -178,6 +178,7 @@ public partial class Stadtansicht
         var keinSchild = new List<Node3D>();
         string? ratStand = null, gerichtStand = null, kerkerStand = null; // null = noch nie gebaut
         // Die Ratsherren sitzen in der Ratshalle an den Ankern der Sitzung (Stadtansicht.Rathausneubau.cs)
+        var ratVersehrung = new VersehrungsMerker();
         var ratSitze = RathausNeuSitzplaetze(a) ?? Array.Empty<Arbeitsplatz>();
 
         a.Zustand = (zeit, arbeitszeit, aktiv) =>
@@ -187,7 +188,8 @@ public partial class Stadtansicht
 
             // Ratshalle: Ämter nach Rang (Bürgermeister zuerst), je Sitz der Inhaber
             var aemter = w.Rat.IstAktiv ? w.Rat.Aemter.OrderByDescending(x => x.Stufe).Take(ratSitze.Length).ToList() : new List<Amt>();
-            var stand = string.Join("|", aemter.Select(x => x.Inhaber));
+            var stand = string.Join("|", aemter.Select(x => x.Inhaber)) // dazu Bruch, Heilung, neue Versehrung der Oberhäupter (VS-1)
+                + "|" + ratVersehrung.Stand(w.Familien, aemter.Select(x => x.Konto is { } h ? w.Familien.Von(h)?.Oberhaupt : null).OfType<Reichsgilde.Core.Dynastie.Person>(), zeit);
             if (stand != ratStand)
             {
                 Wegraeumen(a, ratsfiguren, ratsschilder);

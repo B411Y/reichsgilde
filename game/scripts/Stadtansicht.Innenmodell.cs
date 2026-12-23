@@ -307,6 +307,7 @@ public partial class Stadtansicht
             foreach (var teil in wurzel.GetChildren().OfType<Node3D>())
                 if (Schmiedmodell.InnenAus(teil.Name.ToString())) teil.Visible = false;
         }
+        EichentuerEinsetzen(wurzel, aussen: false); // die Verstärkte Eichentür an die Stelle der alten Eisentür (Stadtansicht.Eichentuer.cs); vor dem Durchlauf, damit auch Stufe 1 des Schmieds den Knoten hat
         var md = new ModellRaumDaten { Wurzel = wurzel };
         a.Modellraum = md;
 
@@ -735,7 +736,7 @@ public partial class Stadtansicht
                 summe = summe is { } s ? s.Merge(box) : box;
             }
             foreach (var kind in k.GetChildren().OfType<Node3D>())
-                if (kind is MeshInstance3D || kind.GetChildCount() > 0) Sammeln(kind, lage * kind.Transform);
+                if (!kind.Name.ToString().StartsWith(Eichentuer.TorKnoten) && (kind is MeshInstance3D || kind.GetChildCount() > 0)) Sammeln(kind, lage * kind.Transform); // das Bogentor hängt an der Eisentür, gehört aber nicht in ihre Klickfläche
         }
         Sammeln(knoten, Transform3D.Identity);
         return summe;
@@ -805,7 +806,7 @@ public partial class Stadtansicht
             md.EinrichtungStand = einrichtung;
             foreach (var (kennung, knoten) in md.Einrichtung) knoten.Visible = b.HatEinrichtung(kennung);
             foreach (var (knoten, kennung) in md.Ersetzt) // Eisentür statt Holztür, Großer Blasebalg statt kleinem; ohne Ersatzteil im Modell (Gießerei) bleibt der Bestand stehen
-                knoten.Visible = !(b.HatEinrichtung(kennung) && md.Einrichtung.ContainsKey(kennung));
+                knoten.Visible = Eichentuer.Sicht(b.HatEinrichtung(kennung), md.Einrichtung.ContainsKey(kennung)).Holztuer; // genau eine Fassung: nach dem Kauf das Ersatzteil, nur wenn das Modell es hat
         }
         foreach (var klick in md.Klicks) // anklickbar nur, was zu sehen ist: Einrichtung nach dem Kauf, Tür und Raum ab ihrer Stufe
         {

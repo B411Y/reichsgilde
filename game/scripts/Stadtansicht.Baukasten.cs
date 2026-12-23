@@ -39,6 +39,7 @@ public partial class Stadtansicht
         _probeErbgut[(r.Volk, r.Nummer)] = r.Erbgut;
         var figur = ProbefigurEinsetzen(eltern, AussehenAusRezept(r), r.Nummer, r.Rolle, innen, geleit: geleit);
         if (figur is not null && r.Kind) KindVerkleinern(figur);
+        if (figur is not null) VersehrungAnlegen(figur, r.Versehrung);
         return figur;
     }
 
@@ -69,6 +70,7 @@ public partial class Stadtansicht
             {
                 if (r.Kind) KindVerkleinern(figur);
                 BewegungSetzen(figur, bewegung, takt);
+                VersehrungAnlegen(figur, r.Versehrung); // altes Rig: nur gemeldet, Teile gibt es für Stadtkörper und Arbeitsmodell
             }
         }
         if (figur is not null && r.Tracht.Amtskette) AmtsketteAnlegen(figur);
@@ -207,7 +209,7 @@ public partial class Stadtansicht
         if (haus is not null && w.Familien.Von(haus)?.Oberhaupt is { } oberhaupt)
         {
             var farbe = Besitzerfarbe(haus);
-            r = FigurenBaukasten.Von(oberhaupt, _simulation?.Zeit.Jahr ?? 0, true, true, new Farbwert(farbe.R, farbe.G, farbe.B));
+            r = MitVersehrung(FigurenBaukasten.Von(oberhaupt, _simulation?.Zeit.Jahr ?? 0, true, true, new Farbwert(farbe.R, farbe.G, farbe.B)), w.Familien, oberhaupt);
         }
         else
         {

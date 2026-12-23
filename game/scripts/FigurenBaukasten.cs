@@ -45,6 +45,9 @@ public sealed record FigurRezept(string Kennung, int Nummer, Volk Volk, bool Fra
 {
     /// <summary>Exakter Farbton eines im Editor gestalteten Kopfes, unabhängig von der groben Porträtpalette.</summary>
     public Bartfarbe? EditorHaar { get; init; }
+
+    /// <summary>Versehrungen der Familienperson (Kern: <see cref="Familienbuch.Versehrungsbild"/>; Anbau: <see cref="Versehrungsdarstellung.Anbau"/>); null bei allen anderen.</summary>
+    public Versehrungsbild? Versehrung { get; init; }
 }
 
 public static class FigurenBaukasten
