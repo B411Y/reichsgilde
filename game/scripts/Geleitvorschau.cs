@@ -72,7 +72,7 @@ public readonly record struct Geleitvorschau(Geleitladung Ladung, bool Nacht, do
     {
         if (Ladung.ImUmland == 0) return "";
         var teile = new List<string>();
-        if (eskorte.Schutz > 0) teile.Add("Eskorte");
+        if (eskorte.Schutz > 0) teile.Add("Geleit");
         if (Landstrasse < 1) teile.Add("Wachturm");
         if (eskorte.Wache && Wachfaktor < 1)
         {
@@ -93,7 +93,7 @@ public readonly record struct Geleitvorschau(Geleitladung Ladung, bool Nacht, do
         var bezug = Ladung.Beladen > 1 ? "gesamt" : "je Fahrt";
         var text = $"{name} · {Zahlenformat.Ganz(kosten)} {geld} {bezug} · {Zahlenformat.Knapp(risiko * 100)} % · Verlust ≈ {Zahlenformat.Knapp(verlust)} {geld}";
         var lohn = Zahlenformat.Ganz(eskorte.KostenJeFahrt);
-        var tipp = $"Die Eskorte kostet je beladenem Karren {lohn} {geld}.";
+        var tipp = $"Das Geleit kostet je beladenem Karren {lohn} {geld}.";
         if (Ladung.Beladen == 0)
             return ($"{name} · {lohn} {geld} beladen · leer 0 {geld} · 0 % · Verlust 0 {geld}", tipp + " Leer entfällt der Lohn.");
         if (!Ladung.Umland) return (text, tipp + " " + Stadt);

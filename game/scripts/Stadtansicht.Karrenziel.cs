@@ -71,7 +71,7 @@ public partial class Stadtansicht
         if (kennung.StartsWith("betrieb:", StringComparison.Ordinal))
         {
             var b = _betriebe.Keys.FirstOrDefault(x => BetriebsKennung(x) == kennung);
-            if (b is not null && b.Konto != _karrenZielSpieler) return $"{b.Name} gehört dir nicht – Karren fahren nur zum Markt oder zu eigenen Betrieben.";
+            if (b is not null && b.Konto != _karrenZielSpieler) return $"{b.Name} gehört euch nicht – Karren fahren nur zum Markt oder zu eigenen Betrieben.";
             if (b is not null && !b.InDerStadt) return $"{b.Name} liegt im Umland – Ziele sind der Markt und eigene Betriebe in der Stadt.";
         }
         if (HafenAusKennung(kennung) is not null) return "In dieser Stadt fahren Karren nicht zum Hafen.";

@@ -394,7 +394,7 @@ public sealed partial class KiRivale
             if (!_w.Daten.Logistik.Eskorten.ContainsKey(beste) || beste == karren.Eskorte)
                 continue;
             Befehlen(new EskorteWaehlen(betrieb.Name, nummer, beste),
-                $"{karren.Name} von {betrieb.Name} fährt nun mit Eskorte „{beste}“ statt „{karren.Eskorte}“.");
+                $"{karren.Name} von {betrieb.Name} fährt nun mit Geleit „{beste}“ statt „{karren.Eskorte}“.");
         }
     }
 

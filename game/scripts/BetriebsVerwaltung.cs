@@ -836,7 +836,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
             if (b.Ort == Arbeitsort.Umland)
             {
                 var wahl = Zeile(spalte);
-                FensterStil.Text(wahl, "Eskorte", "TafelText");
+                FensterStil.Text(wahl, "Geleit", "TafelText");
                 eskorte = new Geleitwahl(wahl, spalte, w, stufe => Befehlen(new EskorteWaehlen(b.Name, nummer, stufe)));
                 nachts = new CheckBox { Text = "nachts", FocusMode = FocusModeEnum.None };
                 nachts.Toggled += an => Befehlen(new NachtfahrtErlauben(b.Name, nummer, an));
@@ -855,7 +855,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
             verkaufen.Pressed += () => Befehlen(new KarrenVerkaufen(b.Name, nummer));
             zeile.AddChild(verkaufen);
             var info = NeuesLabel(spalte, 12, Grau);
-            info.TooltipText = "Zustand des Karrens: wartet, ist unterwegs oder auf dem Rückweg, mit Ladung und Eskorte.";
+            info.TooltipText = "Zustand des Karrens: wartet, ist unterwegs oder auf dem Rückweg, mit Ladung und Geleit.";
             name.TooltipText = $"{b.Karren[i].Name}: einer der Karren dieses Betriebs.";
             _karrenZeilen.Add((eskorte, nachts, info, verkaufen));
         }

@@ -1362,12 +1362,12 @@ public sealed partial class Stadtwirtschaft
         if (befehl.Karren < 0 || befehl.Karren >= betrieb.Karren.Count)
             return Befehlsergebnis.Abgelehnt($"{betrieb.Name} hat keinen Karren Nr. {befehl.Karren + 1}.");
         if (!Daten.Logistik.Eskorten.ContainsKey(befehl.Eskorte))
-            return Befehlsergebnis.Abgelehnt($"Die Eskorte „{befehl.Eskorte}“ gibt es nicht.");
+            return Befehlsergebnis.Abgelehnt($"Das Geleit „{befehl.Eskorte}“ gibt es nicht.");
         if (!Wache.EskorteVerfuegbar(befehl.Eskorte))
-            return Befehlsergebnis.Abgelehnt($"Die {befehl.Eskorte} gibt Geleitschutz erst, wenn ein Haus ein Wachhaus mit Leuten führt.");
+            return Befehlsergebnis.Abgelehnt($"{befehl.Eskorte}: nur, solange ein Haus ein Wachhaus mit Leuten führt.");
         var karren = betrieb.Karren[befehl.Karren];
         karren.Eskorte = befehl.Eskorte;
-        return Befehlsergebnis.Ok($"{karren.Name} von {betrieb.Name} fährt nun mit Eskorte „{befehl.Eskorte}“.");
+        return Befehlsergebnis.Ok($"{karren.Name} von {betrieb.Name} fährt nun mit Geleit „{befehl.Eskorte}“.");
     }
 
     private Befehlsergebnis WaechterAusfuehren(Betrieb betrieb, WaechterSetzen befehl)
