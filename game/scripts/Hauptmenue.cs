@@ -104,6 +104,8 @@ public partial class Hauptmenue : Node
                 Callable.From(() => GetTree().ChangeSceneToFile(Rauchtest.Szene)).CallDeferred();
             else if (Haartest.Angefordert)
                 Callable.From(() => GetTree().ChangeSceneToFile(Haartest.Szene)).CallDeferred();
+            else if (Wuerfeltest.Angefordert)
+                Callable.From(() => GetTree().ChangeSceneToFile(Wuerfeltest.Szene)).CallDeferred();
             else
                 CallDeferred(MethodName.SpielStarten);
             return;

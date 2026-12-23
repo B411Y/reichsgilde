@@ -439,6 +439,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Verstärkte Eichentür, Symbol) `einrichtung_eisentuer.png` zeigt noch die alte Eisentür und muss eine verstärkte Eichentür zeigen (Oberfläche, Holzschnitt); die Skizze steht im Austausch unter `n4/tuer_eiche/entwurf_1/bilder_3/symbol2/`.
 - (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`. Offen sind dort noch: Kleidung wird im Spiel gebacken (2), Pausen der Speicherbereinigung (10, Vermutung), Spielstand ohne Spieler (19). Die Behebungen sind im Spielbild ungesehen; die Messliste steht dort.
 - (Hänger, 23.12.2026) Die Behebungen aus `docs/entwuerfe/fehlersuche-anzeige-2312.md` (Vögel, Tiere, Strömungsfeld, Gärten, Traufen, Schattenrisse) sind nur gebaut und getestet, nicht im Spiel gesehen; dort steht die „Messliste der zweiten Runde“. Den vier neuen Skripten und `Suchraster.cs` fehlen die `.uid`-Dateien, Godot legt sie beim ersten Öffnen an.
+- (Würfelbühne) Endgültige Modelle vom PC: `brett.glb`, `becher.glb`, `wuerfel.glb` nach `game/assets/modelle/wuerfel/` legen (die Bühne nimmt sie von selbst) und die mitgelieferte Augenliste in die Tabelle `Achsen` in `WuerfelModell.cs` eintragen; Protokollzeilen im selben PR.
+- (Würfelbühne) Klang fehlt: Die Ereignisse `Aufschlag(staerke, rand)` und `Klappern(staerke)` der `WuerfelBuehne` sind da, es hört noch niemand darauf (Sound).
+- (Würfelbühne) Noch nicht im Partiestart: Hauptmenü auf `Wuerfeln: true`, `WuerfelTisch` nach dem Ladebild, Ergebnistafel und Platzwahl macht Oberfläche (Aufrufe im Kopf von `WuerfelTisch.cs`). Dann kommt auch das Kapitel im Spielbuch. Controller nur nach Code geprüft, kein Gerät am Rechner.
 
 ## Entscheidungen
 
@@ -678,3 +681,15 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Beenden beim Laden | Der Wunsch wird vorgemerkt („Wird beendet …“) und hinter dem Aufbau ausgeführt, höchstens nach 15 s. Ob das den Absturz unter Windows behebt, ist offen (Messung am PC). | 23.12.2026 |
+
+### Würfelbühne und Jolt (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Wurf | Nutzer: Das Ergebnis steht im Kern fest, Geschick ändert es nicht, der Wurf soll physikalisch echt sein. Umsetzung: Vorrat aufgezeichneter echter Würfe, beim Loslassen läuft der passendste ab; die Startdrehung (eine von 24) bringt die ausgelosten Augen nach oben. Feste Bahnen (Notweg) waren nicht nötig. | 23.12.2026 |
+| Physik | Jolt fürs ganze Projekt (vorher alte Godot-Physik). Betroffen sind nur Strahlen auf feste Klickflächen. Eindringtiefe und Vorausschau sind auf die kleinen Würfel eingestellt. | 23.12.2026 |
+| Würfel | Zwei sechsseitige, Gegenseiten ergeben 7; Zuordnung Augen zu Achse nur in `WuerfelModell.Achsen`. | 23.12.2026 |
+| Ungültig | Nutzer: schräg oder aufeinander wird neu gewürfelt. Solche Bahnen bleiben im Vorrat, die Auswahl kennt die Gültigkeit nicht; sie zeigen beliebige Augen, damit niemand sein Ergebnis vorher sieht. | 23.12.2026 |
+| Tempo | Die Bahn läuft mit 0,7-fachem Tempo ab: 16-mm-Würfel liegen in echt nach einer halben Sekunde, groß im Bild wirkt das gehetzt. Eine Zahl (`Abspieltempo`). | 23.12.2026 |
+| Messung | `--wurfmessung=1000`: kein Würfel verließ das Brett, längster Wurf 1,1 s bis zur Ruhe (samt 0,35 s Ruhezeit), 47.616 gezeigte Augen geprüft, 0 falsch, ungültig 0,2 % (gestapelt; in anderen Läufen auch schräg), 0,6 % Bahnen verworfen, weil ein Würfel beim Aufprall kurz zu tief in die Wand kam. | 23.12.2026 |
+| Jolt gegen alte Physik | Gleiche Klickstrahlen in beiden Läufen verglichen (Testkarte, Köln, Werkstatt innen, Rathaus innen). Von rund 48.000 Treffern weichen 20 ab, alle genau auf Kanten der Klickflächen; Rathaus (119 Körper, 93 Ziele, auch abgeschaltete) ganz gleich. | 23.12.2026 |
