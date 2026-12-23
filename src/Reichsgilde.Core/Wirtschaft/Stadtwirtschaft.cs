@@ -320,8 +320,8 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     public int AnkunftAmMarkt(Karren karren) => Uhr.UhrzeitInMinuten + FahrzeitBeiAbfahrt(karren);
 
-    /// <summary>Was dieser Karren beim Verkauf bringt: Kaufpreis × <c>logistik.karrenVerkaufAnteil</c> (PR #205).</summary>
-    public double KarrenErloes(Karren karren) => karren.Daten.Preis * Daten.Logistik.KarrenVerkaufAnteil;
+    /// <summary>Was dieser Karren beim Verkauf bringt: Kaufpreis × <c>logistik.karrenVerkaufAnteil</c> (PR #205); der Startkarren (<see cref="Karren.Startkarren"/>) nichts.</summary>
+    public double KarrenErloes(Karren karren) => karren.Startkarren ? 0 : karren.Daten.Preis * Daten.Logistik.KarrenVerkaufAnteil;
 
     /// <summary>
     /// Warum dieser Betrieb keinen weiteren Karren bekommt – oder null: Er hat schon so viele, wie sein Arbeitsort erlaubt
@@ -623,14 +623,14 @@ public sealed partial class Stadtwirtschaft
         if (_betriebe.Any(b => b.Name == name))
             throw new ArgumentException($"Einen Betrieb „{name}“ gibt es schon.", nameof(name));
         var betrieb = new Betrieb(name, art, konto, Daten, ganzjaehrig: Uhr.MinuteImTag == 0, jetzt: () => Uhr.VergangeneMinuten, // zum Jahresbeginn: ganzes Jahr
-            steckbrief: Personal.Steckbrief, hauswirkung: Hauswirkung);
+            steckbrief: Personal.Steckbrief, hauswirkung: Hauswirkung) { LohnjahrOffen = _lohnjahrOffen };
         _betriebe.Add(betrieb);
         if (Bank.IstAktiv) Bank.BetriebErworben(betrieb); // neue Kundschaft bei jedem neuen Besitzer (Datenversion 101)
         konto.BerufLernen(betrieb.Artdaten.Beruf); // wer einen Betrieb führt, beherrscht sein Handwerk
 
         startkarren ??= betrieb.Artdaten.Startkarren;
         if (startkarren != "")
-            betrieb.KarrenHinzufuegen(startkarren);
+            betrieb.KarrenHinzufuegen(startkarren).Startkarren = true; // geschenkt: beim Verkauf ohne Erlös
         return betrieb;
     }
 
@@ -755,6 +755,7 @@ public sealed partial class Stadtwirtschaft
     internal void Jahresabrechnung(int neuesJahr, Spielzeit zeit)
     {
         Jahreszeiten.Jahreswechsel(); // neue Jahreszeit: Fahrzeiten neu (Schlamm), bevor jemand mit ihnen rechnet
+        LohnjahrOffenSetzen(true); // bis zur Abrechnung zählen Löhne noch ins alte Jahr
         StundeVorbei(zeit);
         if (Gauner.VersuchUm(Spielzeit.MinutenProTag) is { } versuch) // Gaunerei je Nachtstunde: der Versuch um 23 Uhr
             Nachtversuch(zeit, versuch);
@@ -765,6 +766,7 @@ public sealed partial class Stadtwirtschaft
         Rat.EinkommenZahlen();
         Familien.UnterhaltZahlen();
         Wohnen.UnterhaltZahlen(); // Unterhalt der Wohnhäuser, mit den Haushaltskosten
+        LohnjahrOffenSetzen(false); // auch die Hauswächter sind bezahlt
         Glaube.AbgabenZahlen(); // Glaubenszins der Andersgläubigen – noch ins alte Jahr
         Bank.Jahresende(); // Ausfälle, Zins und Rate der Kredite – noch in die alte Jahresrechnung
         Schiffahrt.Jahresende(); // Unterhalt der Schiffe – noch ins alte Jahr
@@ -784,6 +786,22 @@ public sealed partial class Stadtwirtschaft
         Domamt.Jahresende();        // Gunst für den Domprediger vor der Ratssitzung, neues Kirchenbuch des Doms
         Rat.Sitzung(_zufall, neuesJahr - 1);
         JahresabrechnungAbschliessen(neuesJahr);
+    }
+
+    /// <summary>
+    /// Sind die Löhne des alten Jahres noch offen (<see cref="Betrieb.LohnjahrOffen"/>)? Nur mitten in <see cref="Jahresabrechnung"/> wahr:
+    /// Die Uhr steht schon auf dem neuen Jahr, die letzte Stunde des alten läuft noch. Darum nicht im Spielstand.
+    /// </summary>
+    private bool _lohnjahrOffen;
+
+    /// <summary>Das Jahr, dessen Hauswächterlöhne offen sind.</summary>
+    internal Lohnjahr Lohnjahr => new(Uhr.VergangeneMinuten, _lohnjahrOffen);
+
+    private void LohnjahrOffenSetzen(bool offen)
+    {
+        _lohnjahrOffen = offen;
+        foreach (var betrieb in _betriebe)
+            betrieb.LohnjahrOffen = offen;
     }
 
     /// <summary>Der Rest der Jahresabrechnung nach der Ratssitzung.</summary>
@@ -1122,7 +1140,7 @@ public sealed partial class Stadtwirtschaft
                 ProduktWaehlen p => ProduktWaehlenAusfuehren(betrieb, p),
                 ArbeiterZuteilen z => Werkstaetten.Zuteilen(betrieb, z),
                 ArbeiterEinstellen e => Werkstaetten.Einstellen(betrieb, e),
-                ArbeiterEntlassen e => Werkstattwesen.Entlassen(betrieb, e),
+                ArbeiterEntlassen e => Werkstaetten.Entlassen(betrieb, e),
                 ArbeiterBefoerdern f => Personal.Befoerdern(betrieb, f),
                 EigenschaftWaehlen e => Personal.EigenschaftWaehlen(betrieb, e),
                 LohnstufeSetzen l => Werkstaetten.LohnstufeSetzen(betrieb, l),
@@ -1173,6 +1191,8 @@ public sealed partial class Stadtwirtschaft
                 $"es fehlen noch {Zahlenformat.Ganz(neu.Schwelle - konto.Reinvermoegen)} {waehrung}.");
         if (Wohnen.StandVerboten(konto, konto.Stand + 1) is { } ohneHaus)
             return Befehlsergebnis.Abgelehnt(ohneHaus);
+        if (konto.Vermoegen < neu.Gebuehr) // das Reinvermögen zählt auch Häuser und Waren, die Gebühr braucht Geld in der Truhe
+            return Befehlsergebnis.Abgelehnt($"Die Gebühr für den Stand {neu.Name} beträgt {Zahlenformat.Ganz(neu.Gebuehr)} {waehrung} – so viel Geld ist nicht da.");
 
         konto.Standesgebuehr(neu.Gebuehr); // geht an den Landesherrn, nicht in die Stadtkasse (PR #200)
         konto.Stand++;
@@ -1264,14 +1284,16 @@ public sealed partial class Stadtwirtschaft
         if (befehl.Anzahl > vorher && (Personal.EinstellenVerboten(betrieb, befehl.Arbeitskraft)
                                        ?? Personal.HandgeldFehlt(betrieb, befehl.Arbeitskraft, befehl.Anzahl - vorher)) is { } nurAnfaenger)
             return Befehlsergebnis.Abgelehnt(nurAnfaenger); // entlassen geht immer
+        var lohn = betrieb.LohnBisHeute(betrieb.ZuletztEingestellte(befehl.Arbeitskraft, vorher - Math.Max(0, befehl.Anzahl))); // vor dem Entlassen gerechnet
         betrieb.Einstellen(befehl.Arbeitskraft, befehl.Anzahl, Statut); // prüft Statut, Plätze und Namen
+        if (lohn > 0) betrieb.PersonalBuchen(lohn);
         var diff = befehl.Anzahl - vorher;
         var handgeld = diff > 0 ? Personal.HandgeldZahlen(betrieb, befehl.Arbeitskraft, diff) : 0; // erst nach dem Einstellen (Datenversion 73)
         return Befehlsergebnis.Ok(diff switch
         {
             > 0 when handgeld > 0 => $"{betrieb.Name}: {diff}× {befehl.Arbeitskraft} eingestellt (Handgeld {Zahlenformat.Ganz(handgeld)} {Daten.Allgemein.Waehrung}).",
             > 0 => $"{betrieb.Name}: {diff}× {befehl.Arbeitskraft} eingestellt.",
-            < 0 => $"{betrieb.Name}: {-diff}× {befehl.Arbeitskraft} entlassen.",
+            < 0 => $"{betrieb.Name}: {-diff}× {befehl.Arbeitskraft} entlassen{LohnText(lohn)}.",
             _ => $"{betrieb.Name}: Belegung unverändert.",
         });
     }
@@ -1298,11 +1320,13 @@ public sealed partial class Stadtwirtschaft
         var vorgemerkt = karren.Vormerkung is not null;
         var abgeladen = karren.Abladen(karren.StandortVon(this) ?? betrieb); // ins Lager wie bei jeder Heimkehr – auch über die Lagergrenze, die Werkstatt verkauft den Rest später
         var erloes = KarrenErloes(karren);
-        betrieb.Konto.Verkauf(erloes);
+        if (erloes > 0) betrieb.Konto.Verkauf(erloes);
         betrieb.KarrenEntfernen(karren);
         var zusatz = (abgeladen.Count > 0 ? $" Die Ladung ({string.Join(", ", abgeladen.Select(x => $"{x.Value} {x.Key}"))}) liegt im Lager." : "") +
                      (vorgemerkt ? " Der vorgemerkte Handelsauftrag verfällt." : "");
-        return Befehlsergebnis.Ok($"{karren.Name} von {betrieb.Name} ist verkauft ({Zahlenformat.Ganz(erloes)} {waehrung}).{zusatz}");
+        return Befehlsergebnis.Ok(karren.Startkarren
+            ? $"{karren.Name} von {betrieb.Name} ist abgegeben – er gehörte zur Startausstattung und bringt nichts.{zusatz}"
+            : $"{karren.Name} von {betrieb.Name} ist verkauft ({Zahlenformat.Ganz(erloes)} {waehrung}).{zusatz}");
     }
 
     private static Befehlsergebnis VormerkungVerwerfen(Betrieb betrieb, int nr)
@@ -1341,10 +1365,12 @@ public sealed partial class Stadtwirtschaft
             return Befehlsergebnis.Abgelehnt("Ohne Unterwelt braucht es keine Wächter.");
         if (betrieb.Waechter == befehl.Angestellt)
             return Befehlsergebnis.Ok($"{betrieb.Name} hat {(befehl.Angestellt ? "schon einen" : "keinen")} Wächter.");
-        betrieb.Waechter = befehl.Angestellt;
+        var lohn = betrieb.WaechterlohnBisHeute; // vor dem Entlassen gerechnet; beim Einstellen ist noch keiner da
+        betrieb.WaechterSetzen(befehl.Angestellt);
+        if (lohn > 0) betrieb.PersonalBuchen(lohn);
         return Befehlsergebnis.Ok(befehl.Angestellt
             ? $"{betrieb.Name} stellt einen Wächter ein ({Zahlenformat.Ganz(g.WaechterKosten)} {Daten.Allgemein.Waehrung} im Jahr)."
-            : $"{betrieb.Name} entlässt den Wächter.");
+            : $"{betrieb.Name} entlässt den Wächter{LohnText(lohn)}.");
     }
 
     private Befehlsergebnis NachtfahrtAusfuehren(Betrieb betrieb, NachtfahrtErlauben befehl)

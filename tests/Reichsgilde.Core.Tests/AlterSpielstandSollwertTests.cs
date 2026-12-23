@@ -24,9 +24,12 @@ static class AlterSpielstandSollwertTests
         // Reihenfolgen galten im selben Kern noch die Werte davor (39cf5c5a…, 63f84dae…, bc830024…). Sortiert und auf 9 Nachkommastellen gerundet
         // ist der Spielstand mit alter und neuer Reihenfolge in allen drei Jahren gleich; nur im zweiten Jahr weicht etwas hinter der 9. Stelle ab
         // (ein Karren verkauft mehrere Waren in anderer Reihenfolge, die Summe rundet anders).
-        "7200fc281650e835e182ecc1074bb3a554a4f64b465e8fd4e27cf041a1620758",
-        "93da2a522a5e60b8aec600acbf6895c84fab418356afb36bf87fa0d79d672a02",
-        "284932464c2fc7076354932a1c8cde8eee2fd4d1159f88b99e78aa17a6f9ec8d",
+        // Noch einmal neu am 22.12.2026 (der Lohn zählt ab der Einstellung, auch der der Wächter): KI-Häuser stellen in allen drei Jahren mitten im
+        // Jahr ein. Löscht man im selben Kern nach jeder Minute den Lohnbeginn (LohnAb, WaechterLohnAb, HauswaechterLohnAb = null, die alte
+        // Regel), gelten in allen drei Jahren die Werte davor (7200fc28…, 93da2a52…, 28493246…).
+        "cbdc32670d70105c6c329c16a34fa031cced8f3cb3674cd1d6a209bb3273e34b",
+        "d45971e2d474e2375f8723770a8ef64e21433085169a83119a52f7616f3141b4",
+        "838cb3cdc5c845638a83ede01ce93682104e2e20eed0f525ecddd066cd7c1cfc",
     };
 
     /// <summary>
@@ -76,6 +79,7 @@ static class AlterSpielstandSollwertTests
                 n["Format"] = 3; // Format 5 (Häuserzeilen, 21.11.2026): nur die Nummer – die Sollwerte stammen aus Format 3
                 OhneGrundstuecksverwaltung(n); // nur noch Bauzonen (15.11.2026): Werkstätten auf Werkstattplätzen sind jetzt auch Grundstücke
                 Spielstandfelder.Ohne(n, Spielstandfelder.Kundschaft); // Eröffnungsjahre der Bankbetriebe (Datenversion 101): mit den alten Daten ohne Wirkung
+                Spielstandfelder.Ohne(n, Spielstandfelder.Startkarren); // Merkmal am geschenkten Karren (22.12.2026): nur das Feld
                 Spielstandfelder.MitAltenKarrennamen(n); // Karrenarten ohne Ochsen (Datenversion 99): nur die Namen und das Format
                 var ist = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(n.ToJsonString()))).ToLowerInvariant();
                 if (Environment.GetEnvironmentVariable("SOLLWERTE_ZEIGEN") is not null) Console.WriteLine($"Jahr {jahr + 1}: {ist}");

@@ -465,8 +465,10 @@ public partial class BetriebsVerwaltung : VBoxContainer
         if (knopf.Text != text) knopf.Text = text;
         var grund = w.KarrenVerkaufVerboten(_spieler!, b, nummer);
         knopf.Disabled = grund is not null;
-        var tipp = grund ?? $"{karren.Name} verkaufen: {Zahlenformat.Ganz(w.Daten.Logistik.KarrenVerkaufAnteil * 100)} % des Kaufpreises " +
-                            $"({Zahlenformat.Ganz(karren.Daten.Preis)} {waehrung}), also {erloes} {waehrung}. Geht nur, solange er am Betrieb steht." +
+        var tipp = grund ?? (karren.Startkarren
+                                ? $"{karren.Name} abgeben: Er gehört zur Startausstattung und bringt nichts. Geht nur, solange er am Betrieb steht."
+                                : $"{karren.Name} verkaufen: {Zahlenformat.Ganz(w.Daten.Logistik.KarrenVerkaufAnteil * 100)} % des Kaufpreises " +
+                                  $"({Zahlenformat.Ganz(karren.Daten.Preis)} {waehrung}), also {erloes} {waehrung}. Geht nur, solange er am Betrieb steht.") +
                             (karren.Vormerkung is not null ? " Der vorgemerkte Handelsauftrag verfällt." : "");
         if (knopf.TooltipText != tipp) knopf.TooltipText = tipp;
     }
