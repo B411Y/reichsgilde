@@ -38,6 +38,11 @@ timers/tooltip_delay_sec=100000.0
 project/assembly_name="Reichsgilde"
 project/solution_directory="../"
 
+[physics]
+
+; Jolt statt der alten Godot-Physik (Würfelbühne). Sonst nutzt das Spiel nur feste Klickflächen (StaticBody3D) und Strahlen darauf.
+3d/physics_engine="Jolt Physics"
+
 [shader_globals]
 
 s7_decke={
