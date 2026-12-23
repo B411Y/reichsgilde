@@ -112,6 +112,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Dauertest) Wer die letzte Kraft eines Hauses entlässt (oder die erste einstellt), ändert die Zahl der wirtschaftenden Häuser; der Markt rechnet erst ab dem nächsten Tick damit (`Stadtwirtschaft.EinwohnerZaehlen`), das Laden sofort. In derselben Minute (Pause) gespeichert und geladen gelten darum andere Preise als ungeladen. Empfehlung: `EinwohnerZaehlen` nach jedem Befehl des Boten außerhalb eines Ticks – ändert die Marktfaktoren innerhalb der Minute, darum nicht nebenbei gemacht.
 - (Dauertest) Spielstände aus Köln, die schon mit zwei gleichnamigen Gruben begonnen haben, lädt der Kern weiter nicht („steht an mehreren Plätzen“). Empfehlung: beim Laden den zweiten, unbesetzten Platz umbenennen, falls jemand so einen Stand hat.
 - (Dauertest) `EntwicklerDiebeshaus` öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für Entwickler, der Dauertest würfelt den Befehl darum nicht.
+- (Mehrspieler, Prüfung 23.12.2026) Offene Befunde mit Vorschlag in [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-2312.md): `Beenden` beim Bankrott eines Menschen, Sofort-Befehle in der eigenen Pause, Spielerplätze (wer darf für welches Haus befehlen), Entwicklerschalter, doppelte Hausnamen, Karrenbefehle nach Listenstelle, Vorrang der kleineren Hausnummer im selben Tick.
 - (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Seit dem Zusammenführen mit den KI-Befunden verkauft und kündigt die KI in dieser Stunde nicht mehr, ein Mensch kann es dort nicht (Befehle laufen nicht mitten in der Abrechnung): Der Fall kommt im Spiel nicht mehr vor. Eine Regel dafür wäre nur noch Absicherung. Entscheidung des Nutzers.
 - (Lohn ab der Einstellung, 22.12.2026, an spiel-ki) Die KI legt beim Einstellen weiter einen vollen Jahreslohn zurück (`KiRivale.PersonalBesetzen`, ebenso bei Wächtern), obwohl sie abends nur noch den Rest des Jahres zahlt. Das ist vorsichtig, nicht falsch. Empfehlung: so lassen, eine Änderung nur mit Messung.
 
@@ -321,3 +322,16 @@ Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte un
 | Texte | Lexikon, Ladetipps und Spielbuch nennen dazu: Lohn ab der Einstellung und beim Gehen, Karren vom Anfang ohne Erlös, Standesgebühr in bar, Ausfall nach dem höchsten Kassenstand, Barde nur bis 22 Uhr, Lohngrenze der KI. | 23.12.2026 |
 | Freiherr | Nutzer: „Kaiserliche Privilegien beanspruchen“ ist gestrichen, dafür gibt es keine Regel. `privilegien` fehlt beim Freiherrn in `wirtschaft.json`; das Rathaus lässt die Zeile dann weg. Spielstände bringen ihre Daten mit, alte Partien zeigen den Satz weiter. | 23.12.2026 |
 | Leerzeichen im Lexikon | `SpielertexteTests` prüft: nach jedem Satzzeichen ein Leerzeichen. | 23.12.2026 |
+
+### Mehrspieler: Prüfung auf Gleichheit (PR #…)
+
+Bericht: [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-2312.md). Tests in `MehrspielerGleichheitTests`. Keine Werte, keine Datenversion, kein neues Format.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Fehler der Oberfläche | Wirft ein Zuhörer eines Kern-Ereignisses, rechnet der Kern zu Ende und gibt den ersten Fehler danach weiter (`Zuhoererfehler`). Fehler am Anfang des Ticks (Rückruf eines Befehls) kommen wie bisher sofort: Von der Minute ist noch nichts gerechnet, der nächste Aufruf holt sie nach. | 23.12.2026 |
+| Ende am Jahreswechsel | Die Siegbedingung wird vor `JahrBeendet` geprüft; wer in dem Ereignis speichert, bekommt das Ende in den Spielstand. Die Reihenfolge der Ereignisse bleibt. | 23.12.2026 |
+| Kassenbuch | Posten in fester Reihenfolge, damit die Summen nach dem Laden bitgleich sind. | 23.12.2026 |
+| Textvergleich | Nur nach Zeichenwerten, ein Test durchsucht den Kern. | 23.12.2026 |
+| Befehlsbote | Wartende und aufgezeichnete Befehle sind eigene Kopien. | 23.12.2026 |
+| Dauertest | `--menschen=n` macht KI-Häuser zu Häusern von Menschen, bis der Partieaufbau mehrere kennt. | 23.12.2026 |
