@@ -403,14 +403,15 @@ public partial class HafenAnzeige : PanelContainer
                     text.CustomMinimumSize = new Vector2(FensterStil.Mass("hafen_ware_breite"), 0);
                     text.MouseFilter = MouseFilterEnum.Stop;
                     bedienung.Zeilen.Add((ware, text, hin));
-                    var menge = new SpinBox { MinValue = 0, MaxValue = hoechstens, Step = 1, CustomArrowStep = schiff.Daten.KapazitaetJeSorte / 3.0,
+                    // Zahlfeld statt SpinBox: sonst kommt eine getippte Zahl ohne Enter beim Klick auf „Auftrag erteilen“ nicht an
+                    var menge = new Zahlfeld { MinValue = 0, MaxValue = hoechstens, Step = 1, CustomArrowStep = schiff.Daten.KapazitaetJeSorte / 3.0,
                                               Value = mengen.GetValueOrDefault(ware), CustomMinimumSize = new Vector2(FensterStil.Mass("hafen_menge"), 0),
                                               TooltipText = $"Stück (je Laderaum eine Ware, bis {schiff.Daten.KapazitaetJeSorte})" };
                     menge.ValueChanged += wert =>
                     {
                         if (wert <= 0) mengen.Remove(ware);
                         else mengen[ware] = (int)wert;
-                        _seitAufbau = 1; // Gewinn und Laderaum gleich nachziehen
+                        SchiffeNachziehen(w); // sofort: Gewinn, Laderaum und die Sperre von „Auftrag erteilen“ noch vor dem laufenden Klick
                     };
                     gitter.AddChild(menge);
                 }

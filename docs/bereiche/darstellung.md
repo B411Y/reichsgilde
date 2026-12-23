@@ -393,6 +393,11 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
     - Menge 3 tippen, Enter, „laden“ klicken: 3 Stück.
     - Menge 999 tippen, Enter („laden“ ist gesperrt, falls mehr als der Karren fasst), dann 3 tippen und ohne Enter den gesperrten Knopf klicken: 3 Stück geladen.
     - Bei laufender Zeit 3 tippen, einige Sekunden warten, dann klicken: die 3 bleibt stehen.
+  - Marktmenü (Selbstfahren): beladenen Karren per Karrenfahrt zum Markt schicken, Markt während der Öffnungszeit öffnen.
+    - Bei „Verkaufen“ und bei „Kaufen“ 3 tippen, ohne Enter „verkaufen“ bzw. „kaufen“ klicken: ein Klick bewegt 3 Stück. Ebenso mit Enter.
+    - 3 tippen, Enter, bei laufender Zeit warten: Preise, Schätzung und Kasse ziehen nach, die 3 bleibt stehen.
+    - Zu große Kaufmenge (Knopf gesperrt), dann 3 tippen und ohne Enter den gesperrten Knopf klicken: 3 Stück gekauft.
+  - Hafen, Reiter Schiffe: in ein Frachtfeld 3 tippen und ohne Enter „Auftrag erteilen“ klicken: ein Klick, Auftrag mit 3 Stück (auch wenn der Knopf vorher mangels Fracht gesperrt war).
   - Gras: `--karte=koeln --vermoegen=30000 --ladezeit=dauer`, einen Bauplatz bebauen. Die Zeile „Grasteppich: … Kacheln“ kommt nur beim Laden, nicht beim Bauen; unter dem neuen Haus kein Gras, daneben keine Lücke.
   - Flammen: **exportiertes** Spiel mit `--brand=haus --startstunde=21`. Im Log weder „[feuer] Flipbook fenster fehlt“ noch „dach fehlt“, die Flammen sehen aus wie im Editor. Steht dort „[feuer] Kennwerte fehlen“, fehlen die `flamme_*.json` im Export (dann `include_filter` ergänzen, siehe unten).
   - Spielmenü: laufende Partie, zweimal auf den Knopf Menü klicken, dann schließen: Die Zeit läuft weiter. Leertaste und Zifferntasten hinter Menü und Einstellungen bewirken nichts. Ebenso die Knöpfe oben in der Zeitleiste: bei offenem Spielmenü erst Pause („Weiter“), dann 4× klicken, danach dasselbe bei offenen Einstellungen (Menü → Einstellungen oder `--einstellungen=1`). Die Uhr steht, kein Klang, keine Zeile „Weiter geht's.“ im Verlauf. Nach dem Schließen läuft die Zeit im alten Tempo, beide Knöpfe wirken wieder; war vor dem Menü Pause, bleibt Pause. Dazu `--tempo=4`: Die Partie startet mit 4×.
