@@ -51,17 +51,18 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
     protected override void Aufbauen(Stadtwirtschaft w, Betrieb b)
     {
         _nachziehen.Clear();
-        Titel("Karren beladen", b, "Waren aus dem Lager auf den Karren laden oder von ihm abladen. Je Ladefläche gehört eine Ware auf den Karren.");
+        Titel("Karren beladen", b, "");
         if (w.HausFaehrtAutomatisch(Spieler!))
         {
-            Hauptmenue.Text(Inhalt, "Die Karren dieses Hauses fahren von selbst und laden selbst.", Masz("schrift"), Leise);
+            Hauptmenue.Text(Inhalt, "Die Karren fahren und laden von selbst.", Masz("schrift"), Leise);
             return;
         }
         var hier = Hier(w, b);
         if (hier.Count == 0)
         {
-            Hauptmenue.Text(Inhalt, "Hier steht kein Karren. Schickt einen Karren hierher (Karrenfahrt, Ziel dieser Betrieb).", Masz("schrift"), Leise, umbruchBreite: Masz("breite") - 60);
-            Knopf(Inhalt, "Karrenfahrt …", "Das Transportmenü öffnen.", () => Weiter("fahrt", b, null));
+            Hauptmenue.Text(Inhalt, "Kein Karren hier.", Masz("schrift"), Leise)
+                .MitTipp("Karren herschicken: in der Fahrt-Tafel diesen Betrieb als Ziel wählen.");
+            Knopf(Inhalt, "Karrenfahrt …", "Öffnet die Fahrt-Tafel.", () => Weiter("fahrt", b, null));
             return;
         }
         var e = Gewaehlt(hier)!;
@@ -78,9 +79,10 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         liste.Select(hier.IndexOf(e));
         liste.ItemSelected += i => _karren = hier[(int)i].Schluessel;
         kopf.AddChild(liste);
-        string FlaechenText() => $"Ladeflächen: {Zahlenformat.Ganz(k.BelegteFlaechen)} von {Zahlenformat.Ganz(k.Daten.Sorten)} (je {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück)";
+        string FlaechenText() => $"Ladeflächen {Zahlenformat.Ganz(k.BelegteFlaechen)}/{Zahlenformat.Ganz(k.Daten.Sorten)} × {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück";
         var flaeche = Zeile(kopf, FlaechenText(), k.BelegteFlaechen >= k.Daten.Sorten ? Warnung : Leise);
         _nachziehen.Add(() => flaeche.Text = FlaechenText());
+        flaeche.MitTipp("Ladeflächen: belegt von allen, Stück je Fläche. Je Fläche gehört eine Ware auf den Karren.");
         flaeche.TooltipText = "Jede Ladefläche trägt eine Ware, bis zu der Stückzahl je Fläche.";
 
         var mengenzeile = new HBoxContainer();
@@ -93,7 +95,7 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         {
             _menge = v;
             Nachziehen();
-        }, "So viele Stück werden mit „laden“ und „abladen“ bewegt (höchstens so viele, wie da sind).");
+        }, "Stück je Klick auf „laden“ oder „abladen“. Höchstens, was da ist.");
 
         var raster = Raster(6, 12, true);
         void Mengenknopf(string text, string tipp, Action aktion, Func<string?> verboten)
@@ -135,6 +137,6 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         Inhalt.AddChild(fuss);
         Knopf(fuss, "Alles abladen", "Die ganze Ladung des Karrens ins Lager legen.", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, null)),
             w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr));
-        Knopf(fuss, "Karrenfahrt …", "Den Karren losschicken (Transportmenü).", () => Weiter("fahrt", b, e.Schluessel));
+        Knopf(fuss, "Karrenfahrt …", "Karren losschicken.", () => Weiter("fahrt", b, e.Schluessel));
     }
 }

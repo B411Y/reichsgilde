@@ -157,7 +157,8 @@ public partial class WegAnzeige : PanelContainer
             13, Grau, zentriert: true, umbruchBreite: Breite);
 
         // ── der Belag Abschnitt für Abschnitt ──
-        Hauptmenue.Text(_inhalt, "Belag", 16, Gold).TooltipText = "Zustand und Belag der Abschnitte: Trampelpfad, Fahrweg, Kies oder Pflaster. Besserer Belag macht Karren schneller und Fußgänger sicherer. „Karren … %“: Tempo der Karren gegen den Fahrweg (100 %), wie der Kern die Fahrzeit rechnet – Pflaster höchstens 115 %.";
+        Hauptmenue.Text(_inhalt, "Belag", 16, Gold).MitTipp("Belag und Zustand je Abschnitt. Besserer Belag macht Karren schneller. „Karren … %“: Tempo gegen den Fahrweg (100 %), Pflaster höchstens 115 %.\n\n" +
+            "Viel Verkehr tritt Trampelpfade zu Fahrwegen aus, ohne Verkehr wächst alles zu. Kies und Pflaster halten, verfallen aber langsam.");
         var abschnitte = bau.Abschnitte(_weg);
         foreach (var a in abschnitte.Take(10))
         {
@@ -169,7 +170,6 @@ public partial class WegAnzeige : PanelContainer
         if (abschnitte.Count > 10) Hauptmenue.Text(_inhalt, $"… und {abschnitte.Count - 10} weitere Abschnitte", 12, Grau);
         foreach (var b in bau.Baustellen.Where(b => b.Weg == _weg))
             Hauptmenue.Text(_inhalt, $"Baustelle {Zahlenformat.Ganz(b.Von)}–{Zahlenformat.Ganz(b.Bis)} m: {Wegbelag.Anzeigename(b.Stufe)} für {b.BauherrName}", 12, Gold, umbruchBreite: Breite);
-        Hauptmenue.Text(_inhalt, "Viel Verkehr tritt Trampelpfade zu Fahrwegen aus, ohne Verkehr wächst alles zu. Kies und Pflaster halten, verfallen aber langsam.", 12, Grau, umbruchBreite: Breite);
 
         // ── Abschnitt wählen ──
         _inhalt.AddChild(new HSeparator());
@@ -238,16 +238,16 @@ public partial class WegAnzeige : PanelContainer
             var (ja, nein, enthaltung, bm) = bau.AntragPrognose(_spieler!, _weg, _von, _bis);
             var durch = Stadtrat.IstAngenommen(ja, nein, bm);
             var v = bau.Vorschau(null, _weg, _von, _bis, Belagstufe.Pflaster);
-            Hauptmenue.Text(_unten, $"Die Stadt zahlt aus der Wegekasse ({Zahlenformat.Ganz(v.Kosten)} {waehrung}). Abgestimmt wird am Jahresende; bei Erfolg wächst euer Ansehen. " +
+            Hauptmenue.Text(_unten, $"Wegekasse zahlt {Zahlenformat.Ganz(v.Kosten)} {waehrung} · Abstimmung am Jahresende\n" +
                                     $"Stand heute: {ja} dafür, {nein} dagegen{(enthaltung > 0 ? $", {enthaltung} Enthaltung" : "")} → {(durch ? "würde angenommen" : "würde abgelehnt")}.",
-                13, durch ? Gruen : Rot, umbruchBreite: Breite);
+                13, durch ? Gruen : Rot, umbruchBreite: Breite).MitTipp("Wird der Antrag angenommen, wächst euer Ansehen.");
             var antragKnopf = new Button { Text = "Antrag stellen", FocusMode = FocusModeEnum.None, Disabled = v.Kosten <= 0 };
             antragKnopf.Pressed += () => Befehlen(new WegPflasterBeantragen(_weg, _von, _bis));
             UiHilfe.ApKosten(antragKnopf, w, _spieler!, new WegPflasterBeantragen(_weg, _von, _bis));
             _unten.AddChild(antragKnopf);
         }
         else
-            Hauptmenue.Text(_unten, "Anträge stellen nur Mitglieder des Rates.", 13, Grau);
+            Hauptmenue.Text(_unten, "Nur für Mitglieder des Rates.", 13, Grau);
 
         if (_meldung != "") Hauptmenue.Text(_unten, _meldung, 13, _meldungErfolg ? Gruen : Rot, umbruchBreite: Breite);
         _stand = Stand(w);

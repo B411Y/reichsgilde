@@ -176,8 +176,10 @@ public partial class HafenAnzeige : PanelContainer
         var titel = hafen.Name;
         if (_titel.Text != titel) _titel.Text = titel;
         var ruht = w.Schiffahrt.Ruht;
-        var fluss = ruht ? $"am {hafen.Fluss}" : $"am {hafen.Fluss} · Schiffe fahren flussauf und flussab zu den fernen Städten am Kartenrand";
+        var fluss = $"am {hafen.Fluss}";
         if (_fluss.Text != fluss) _fluss.Text = fluss;
+        Setzen(_fluss, ruht ? "" : "Schiffe fahren flussauf und flussab zu den fernen Städten am Kartenrand.");
+        _fluss.MouseFilter = MouseFilterEnum.Pass;
         if (_reiter.Visible == ruht) _reiter.Visible = !ruht;
         if (_ruhtSeite.Visible != ruht) _ruhtSeite.Visible = ruht;
         if (ruht)
@@ -187,12 +189,15 @@ public partial class HafenAnzeige : PanelContainer
             var aufschlag = w.Schiffahrt.KarrenZumHafen ? w.Schiffahrt.Daten?.HafenAufschlag ?? 0 : 0;
             var plus = $"+{Zahlenformat.Prozent(aufschlag)}";
             var text = offen
-                ? "Am Hafen handelt man mit dem Markt der Stadt: dieselben Waren, derselbe Vorrat und dieselben Preise wie auf dem Marktplatz."
-                  + (aufschlag > 0 ? $" Nur Ausfuhrwaren, die ein Karren hier am Hafen verkauft, bringen {plus} mehr." : "")
+                ? "Waren und Preise wie am Markt" + (aufschlag > 0 ? $" · Ausfuhrwaren {plus} mehr" : "")
                 : w.Jahreszeiten.FlussZugefroren
-                    ? $"Der {w.Jahreszeiten.Flussname ?? hafen.Fluss} ist zugefroren – der Hafen ist geschlossen. Gehandelt wird solange auf dem Marktplatz."
-                    : $"Im Winter treiben Eisschollen auf dem {w.Jahreszeiten.Flussname ?? hafen.Fluss} – der Hafen ist bis zum Frühling geschlossen. Gehandelt wird solange auf dem Marktplatz.";
-            if (!offen && aufschlag > 0) text += $" Der Hafen-Aufschlag ({plus} auf Ausfuhrwaren) entfällt solange.";
+                    ? $"⚠ Hafen zu: Der {w.Jahreszeiten.Flussname ?? hafen.Fluss} ist zugefroren."
+                    : "⚠ Hafen zu bis zum Frühling (Eis).";
+            var erklaerung = offen
+                ? "Am Hafen gelten Waren, Vorrat und Preise des Markts." + (aufschlag > 0 ? $" Ausfuhrwaren, die ein Karren hier verkauft, bringen {plus} mehr." : "")
+                : "Gehandelt wird solange am Markt." + (aufschlag > 0 ? $" Der Hafen-Aufschlag ({plus} auf Ausfuhrwaren) entfällt." : "");
+            Setzen(_ruhtText, erklaerung);
+            _ruhtText.MouseFilter = MouseFilterEnum.Pass;
             if (_ruhtText.Text != text) _ruhtText.Text = text;
             AusfuhrwarenZeigen(w, offen && aufschlag > 0, plus);
             if (_handeln.Disabled == offen) _handeln.Disabled = !offen;
@@ -274,21 +279,22 @@ public partial class HafenAnzeige : PanelContainer
         _kaufen = null;
         if (typ is not null)
         {
-            var beschreibung = $"Ein Flussschiff fasst {typ.Sorten} Waren zu je {typ.KapazitaetJeSorte} Stück; Unterhalt {Zahlenformat.Ganz(typ.Unterhalt)} {waehrung} " +
-                               $"im Jahr. Flussab {typ.MinutenFlussab}, flussauf {typ.MinutenFlussauf} Minuten je Strecke (mal Entfernung der Stadt).";
+            var kurz = $"{typ.Sorten} × {typ.KapazitaetJeSorte} Stück · Unterhalt {Zahlenformat.Ganz(typ.Unterhalt)} {waehrung}/Jahr";
+            var beschreibung = $"{kurz}\nFlussab {typ.MinutenFlussab}, flussauf {typ.MinutenFlussauf} Minuten je Strecke, mal Entfernung der Stadt.\n" +
+                               "Ein Flussschiff verkauft Waren in den fernen Städten am Fluss. Dort kauft es ein, was es daheim nicht oder nur teuer gibt.";
             _kaufen = new Button { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
                                    Text = $"Schiff kaufen ({Zahlenformat.Ganz(typ.Preis)} {waehrung})" };
             _kaufen.Pressed += () => Befehlen(new SchiffKaufen(_hafen));
             _schiffsSeite.AddChild(_kaufen);
             _kaufBeschreibung = beschreibung;
-            if (eigene.Count == 0) FensterStil.Text(_schiffsSeite, beschreibung, "TafelNeben", umbruchBreite: Breite);
+            if (eigene.Count == 0) FensterStil.Text(_schiffsSeite, kurz, "TafelNeben", umbruchBreite: Breite);
         }
 
         if (w.Befugnisse.IstZollfrei(_spieler!))
-            FensterStil.Text(_schiffsSeite, "Als Zöllner zahlen eure Schiffe am eigenen Hafen keinen Zoll: Die erste Zollstelle jeder Fahrt gehört der Stadt und ist für euch frei.", "TafelAkzent", umbruchBreite: Breite);
+            FensterStil.Text(_schiffsSeite, "Zöllner: am eigenen Hafen zollfrei.", "TafelAkzent", umbruchBreite: Breite)
+                .MitTipp("Die erste Zollstelle jeder Fahrt gehört der Stadt und ist für eure Schiffe frei.");
         if (eigene.Count == 0)
-            FensterStil.Text(_schiffsSeite, "Ihr habt hier noch kein Schiff. Ein Flussschiff bringt Waren zu den fernen Städten am Fluss und kauft dort ein, " +
-                                            "was es daheim nicht oder nur teuer gibt.", "TafelNeben", umbruchBreite: Breite);
+            FensterStil.Text(_schiffsSeite, "Noch kein Schiff.", "TafelNeben", umbruchBreite: Breite);
         foreach (var schiff in eigene)
         {
             var gewaehlt = schiff.Name == _gewaehlt;
@@ -328,7 +334,7 @@ public partial class HafenAnzeige : PanelContainer
         // Ziel: je Stadt mit dem besten Gewinn, den der Vorschlag für sie findet
         var zielZeile = Zeile(kasten, "Ziel:");
         var ziel = new OptionButton { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true,
-                                      TooltipText = "Die ferne Stadt. Dahinter steht, was der Vorschlag dort zu heutigen Preisen gewinnen würde." };
+                                      TooltipText = "Die ferne Stadt und der Gewinn des Vorschlags zu heutigen Preisen." };
         zielZeile.AddChild(ziel);
         var bedienung = new Bedienung { Schiff = schiff, Ziel = ziel };
         foreach (var s in w.Schiffahrt.Staedte)
@@ -350,8 +356,8 @@ public partial class HafenAnzeige : PanelContainer
         quellen.AddRange(w.Betriebe.Where(b => b.Konto == _spieler).Select(b => (string?)b.Name));
         var quelleZeile = Zeile(kasten, "Quelle:");
         var quelle = new OptionButton { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true,
-                                        TooltipText = "Markt: Die Hinfracht wird am Markt gekauft, die Rückfracht dort verkauft.\n" +
-                                                      "Lager eines Betriebs: Die Hinfracht kommt aus seinem Lager, die Rückfracht geht hinein (was nicht passt, auf den Markt)." };
+                                        TooltipText = "Markt: Hinfracht wird am Markt gekauft, Rückfracht dort verkauft.\n" +
+                                                      "Betrieb: Hinfracht aus seinem Lager, Rückfracht hinein; was nicht passt, geht auf den Markt." };
         quelleZeile.AddChild(quelle);
         foreach (var q in quellen) quelle.AddItem(q is null ? "Markt (kaufen und verkaufen)" : $"Lager: {q}");
         quelle.Select(Math.Max(0, quellen.IndexOf(e.Betrieb)));
@@ -368,7 +374,7 @@ public partial class HafenAnzeige : PanelContainer
         var knoepfe = new HBoxContainer { ThemeTypeVariation = "TafelReihe" };
         kasten.AddChild(knoepfe);
         var vorschlag = new Button { Text = "Vorschlag", FocusMode = FocusModeEnum.None,
-                                     TooltipText = "Füllt die Fracht mit dem einträglichsten Auftrag für dieses Ziel (Ware vom Markt, zu heutigen Preisen, so weit das Geld reicht)." };
+                                     TooltipText = "Füllt die Fracht mit dem einträglichsten Auftrag für dieses Ziel. Ware vom Markt, heutige Preise, soweit das Bargeld reicht." };
         vorschlag.Pressed += () => VorschlagUebernehmen(w, schiff, e);
         knoepfe.AddChild(vorschlag);
         var erteilen = new Button { Text = "Auftrag erteilen", FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -377,7 +383,7 @@ public partial class HafenAnzeige : PanelContainer
         knoepfe.AddChild(erteilen);
 
         var geleit = GeleitWahl(w, schiff, kasten);
-        var wiederholen = new CheckBox { ThemeTypeVariation = "TafelHaken", Text = "Wiederholen (nach der Rückkehr mit demselben Auftrag wieder los)", ButtonPressed = e.Wiederholen, FocusMode = FocusModeEnum.None };
+        var wiederholen = new CheckBox { ThemeTypeVariation = "TafelHaken", Text = "Wiederholen", TooltipText = "Nach der Rückkehr fährt das Schiff mit demselben Auftrag wieder los.", ButtonPressed = e.Wiederholen, FocusMode = FocusModeEnum.None };
         wiederholen.Toggled += an => e.Wiederholen = an;
         kasten.AddChild(wiederholen);
 
@@ -406,7 +412,7 @@ public partial class HafenAnzeige : PanelContainer
                     // Zahlfeld statt SpinBox: sonst kommt eine getippte Zahl ohne Enter beim Klick auf „Auftrag erteilen“ nicht an
                     var menge = new Zahlfeld { Sofort = true, MinValue = 0, MaxValue = hoechstens, Step = 1, CustomArrowStep = schiff.Daten.KapazitaetJeSorte / 3.0,
                                               Value = mengen.GetValueOrDefault(ware), CustomMinimumSize = new Vector2(FensterStil.Mass("hafen_menge"), 0),
-                                              TooltipText = $"Stück (je Laderaum eine Ware, bis {schiff.Daten.KapazitaetJeSorte})" };
+                                              TooltipText = $"Je Laderaum eine Ware, bis {schiff.Daten.KapazitaetJeSorte} Stück." };
                     menge.Geaendert += wert =>
                     {
                         if (wert <= 0) mengen.Remove(ware);
@@ -598,7 +604,8 @@ public partial class HafenAnzeige : PanelContainer
             var kap = schiffB.Daten.KapazitaetJeSorte;
             int Raeume(Dictionary<string, int> f) => f.Where(x => x.Value > 0).Sum(x => (x.Value + kap - 1) / kap);
             var (hinR, rueckR) = (Raeume(e.Hin), Raeume(e.Rueck));
-            Setzen(b.Laderaum, $"Laderäume: hin {hinR} von {schiffB.Daten.Sorten}, zurück {rueckR} von {schiffB.Daten.Sorten} (je Raum eine Ware, bis {kap} Stück)");
+            Setzen(b.Laderaum, $"Laderäume: hin {hinR}/{schiffB.Daten.Sorten} · zurück {rueckR}/{schiffB.Daten.Sorten}");
+            b.Laderaum.MitTipp($"Je Laderaum eine Ware, bis {kap} Stück.");
             var voll = hinR > schiffB.Daten.Sorten || rueckR > schiffB.Daten.Sorten;
             b.Laderaum.ThemeTypeVariation = voll ? "TafelWarnung" : "TafelNeben";
         }
@@ -608,10 +615,11 @@ public partial class HafenAnzeige : PanelContainer
         {
             var r = Kalkulation.Schiffsfahrt(w, _spieler!, schiffB.Daten, stadt, e.Hin, e.Rueck, ausLager, schiffB.Geleit);
             var leer = e.Hin.Count == 0 && e.Rueck.Count == 0;
-            Setzen(b.Gewinn, leer ? "Erwarteter Gewinn: – (noch keine Fracht)"
-                : $"Erwarteter Gewinn der Fahrt: {Zahlenformat.MitVorzeichen(r.Gewinn)} {waehrung} in {r.Minuten} Min. (≈ {Zahlenformat.MitVorzeichen(r.GewinnJeJahr)} im Jahr bei steter Fahrt)");
+            Setzen(b.Gewinn, leer ? "Gewinn: – (noch keine Fracht)"
+                : $"Gewinn ≈ {Zahlenformat.MitVorzeichen(r.Gewinn)} {waehrung} in {r.Minuten} Min.");
             b.Gewinn.ThemeTypeVariation = leer ? "TafelNeben" : r.Gewinn >= 0 ? "TafelGut" : "TafelWarnung";
-            var tipp = RechnungText(r, stadt, w.Schiffahrt.Zollstellen(_spieler!, stadt), ausLager, waehrung);
+            var tipp = (leer ? "" : $"≈ {Zahlenformat.MitVorzeichen(r.GewinnJeJahr)} {waehrung} im Jahr bei steter Fahrt.\n\n") +
+                       RechnungText(r, stadt, w.Schiffahrt.Zollstellen(_spieler!, stadt), ausLager, waehrung);
             if (b.Gewinn.TooltipText != tipp) b.Gewinn.TooltipText = tipp;
             var auftrag = new Schiffsauftrag(e.Ziel, e.Hin, e.Rueck, e.Betrieb, e.Wiederholen);
             var grund = w.Schiffahrt.AuftragVerboten(_spieler!, schiffB.Name, auftrag) ?? (_spieler!.IstAktiv ? null : "Euer Haus ist nicht mehr im Spiel.");
@@ -634,14 +642,14 @@ public partial class HafenAnzeige : PanelContainer
                 if (!frei)
                 {
                     geleit.SetItemText(i, $"{namen[i]} · nur mit einem Wachhaus in der Stadt");
-                    geleit.SetItemTooltip(i, "Die Stadtwache gibt Geleit nur, solange ein Haus ein Wachhaus mit Leuten führt.");
+                    geleit.SetItemTooltip(i, "Geleit der Stadtwache gibt es nur, solange ein Haus ein Wachhaus mit Leuten führt.");
                     continue;
                 }
                 var preis = w.Schiffahrt.GeleitKosten(namen[i]) * fahrten;
                 var verlust = Kalkulation.SchiffsRisiko(w, _spieler!, namen[i]) * wert;
                 geleit.SetItemText(i, $"{namen[i]} · ≈ {Zahlenformat.Ganz(preis + verlust)} {waehrung}/Fahrt");
-                geleit.SetItemTooltip(i, $"Preis des Geleits {Zahlenformat.Ganz(preis)} ({Zahlenformat.Ganz(w.Schiffahrt.GeleitKosten(namen[i]))} je beladener Strecke) + erwarteter Verlust durch " +
-                                         $"Flusspiraten {Zahlenformat.Ganz(verlust)} = ≈ {Zahlenformat.Ganz(preis + verlust)} {waehrung} für diese Fahrt. Die kleinste Zahl ist die günstigste Wahl.");
+                geleit.SetItemTooltip(i, $"≈ {Zahlenformat.Ganz(preis + verlust)} {waehrung} je Fahrt: Geleit {Zahlenformat.Ganz(preis)} plus erwarteter Verlust durch Flusspiraten {Zahlenformat.Ganz(verlust)}. " +
+                                         "Die kleinste Zahl ist die günstigste Wahl.");
             }
             var gewaehlt = namen.IndexOf(schiffB.Geleit);
             if (gewaehlt >= 0 && geleit.Selected != gewaehlt) geleit.Select(gewaehlt);
@@ -665,7 +673,7 @@ public partial class HafenAnzeige : PanelContainer
             $"Risiko Flusspiraten (erwarteter Verlust): {Minus(r.Risiko)}",
             $"= Gewinn {Zahlenformat.MitVorzeichen(r.Gewinn)} {waehrung} in {r.Minuten} Minuten (beladen, hin, liegen, zurück)",
             "",
-            "Zu heutigen Preisen – jedes Stück drückt den Preis für das nächste. Der Unterhalt des Schiffs kommt zum Jahresende dazu.",
+            "Zu heutigen Preisen; jedes Stück drückt den Preis für das nächste. Der Unterhalt des Schiffs wird am Jahresende fällig.",
         };
         return string.Join("\n", zeilen);
     }
@@ -747,7 +755,7 @@ public partial class HafenAnzeige : PanelContainer
             var dort = FensterStil.Text(gitter, "", "TafelText");
             var daheim = FensterStil.Text(gitter, "", "TafelText");
             var druck = FensterStil.Text(gitter, "", "TafelText");
-            druck.TooltipText = "Zuletzt gehandelte Stück, die der Markt dort noch nicht verdaut hat – sie drücken den Preis; er erholt sich Stunde um Stunde.";
+            druck.TooltipText = "Zuletzt gehandelte Stück drücken dort noch den Preis. Er erholt sich Stunde um Stunde.";
             druck.MouseFilter = MouseFilterEnum.Stop;
             _preise.Add((stadt, ware, kauft, dort, daheim, druck));
         }

@@ -69,15 +69,15 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     protected override void Aufbauen(Stadtwirtschaft w, Betrieb b)
     {
         var karren = Karren(w, b);
-        Titel("Karrenfahrt", b, "Karren wählen, Ziel wählen, losschicken. Am Ziel steht der Karren, bis ihr ihm einen Befehl gebt.");
+        Titel("Karrenfahrt", b, "Am Ziel wartet der Karren auf den nächsten Befehl.");
         if (w.HausFaehrtAutomatisch(Spieler!))
         {
-            Hauptmenue.Text(Inhalt, "Die Karren dieses Hauses fahren von selbst zum Markt und zurück (Entwicklerhaken „Karren fahren automatisch“).", Masz("schrift"), Leise, umbruchBreite: Masz("breite") - 60);
+            Hauptmenue.Text(Inhalt, "Die Karren fahren von selbst.", Masz("schrift"), Leise, umbruchBreite: Masz("breite") - 60);
             return;
         }
         if (karren.Count == 0)
         {
-            Hauptmenue.Text(Inhalt, "Das Haus hat keinen Karren. Kaufen kann man ihn im Karrenhof.", Masz("schrift"), Leise);
+            Hauptmenue.Text(Inhalt, "Kein Karren. Kaufen im Karrenhof.", Masz("schrift"), Leise);
             return;
         }
         _gewaehlt.RemoveWhere(k => karren.All(e => e.Schluessel != k || e.Karren.Unterwegs));
@@ -98,7 +98,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
             Zeile(raster, k.ZustandText(Sim!.Zeit), k.Unterwegs ? Akzent : Schrift, Masz("spalte_zustand")).AutowrapMode = TextServer.AutowrapMode.WordSmart;
             Zeile(raster, LadungText(k), Leise, Masz("spalte_ladung")).AutowrapMode = TextServer.AutowrapMode.WordSmart;
             if (k.Zustand == KarrenZustand.AmMarkt)
-                Knopf(raster, "Handeln …", "Das Marktmenü öffnen: dort aus der Ladung verkaufen und in die Ladung kaufen.", () => Weiter("handel", b, e.Schluessel), grund);
+                Knopf(raster, "Handeln …", "Öffnet den Markt: aus der Ladung verkaufen, in die Ladung kaufen.", () => Weiter("handel", b, e.Schluessel), grund);
             else if (k.Zustand == KarrenZustand.AmBetrieb)
                 Knopf(raster, "Beladen …", "Am Betrieb laden und abladen.", () => Weiter("laden", k.StandortVon(w) ?? e.Heimat, e.Schluessel), grund);
             else raster.AddChild(new Control());
@@ -118,14 +118,14 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
         zeile.AddThemeConstantOverride("separation", 10);
         Inhalt.AddChild(zeile);
         Zeile(zeile, "Ziel:", Schrift);
-        var liste = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(Masz("auswahl"), 0), TooltipText = "Wohin die gewählten Karren fahren: zum Markt, zum Hafen (wo Karren dorthin fahren) oder zu einem eigenen Betrieb in der Stadt." };
+        var liste = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(Masz("auswahl"), 0), TooltipText = "Ziel der gewählten Karren: Markt, Hafen oder ein eigener Betrieb in der Stadt." };
         var namen = new List<(string? Betrieb, bool Hafen)> { (null, false) };
         liste.AddItem("Markt");
         if (w.Schiffahrt.KarrenZumHafen)
         {
             namen.Add((null, true));
             liste.AddItem(w.Schiffahrt.HafenOffen ? "Hafen" : "Hafen (geschlossen)");
-            if (!w.Schiffahrt.HafenOffen) liste.SetItemTooltip(1, "Im Winter und bei Eis ist der Hafen zu – Karren fahren erst wieder hin, wenn er offen ist.");
+            if (!w.Schiffahrt.HafenOffen) liste.SetItemTooltip(1, "⚠ Hafen zu (Winter oder Eis). Karren fahren erst wieder hin, wenn der Hafen offen ist.");
         }
         foreach (var x in w.Betriebe.Where(x => x.Konto == Spieler && x.InDerStadt).OrderBy(x => x == b ? 0 : 1).ThenBy(x => x.Name, StringComparer.Ordinal))
         {
@@ -140,14 +140,14 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
             _imBild = !_imBild;
             ZielWahlImBild?.Invoke(_imBild);
         });
-        bild.TooltipText = "Auf das Gebäude in der Stadt klicken, zu dem die Karren fahren sollen (der Markt zählt auch, und wo Karren zum Hafen fahren, auch der Hafen).";
+        bild.TooltipText = "Im Bild das Gebäude anklicken, zu dem die Karren fahren. Markt und Hafen zählen auch.";
     }
 
     private void EskorteZeile(Stadtwirtschaft w, List<Eintrag> wahl)
     {
         var zeile = new HBoxContainer();
         Inhalt.AddChild(zeile);
-        FensterStil.Text(zeile, "Eskorte", "TafelText");
+        FensterStil.Text(zeile, "Geleit", "TafelText");
         _geleit = (new Geleitwahl(zeile, Inhalt, w, name => _eskorte = name), wahl);
     }
 
@@ -183,14 +183,14 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
             wahl.Count == 0 ? "Erst einen oder mehrere Karren ankreuzen." : gruppen.Select(pruefung).FirstOrDefault(g => g is not null);
 
         var losGrund = Grund(g => w.KarrenLosschickenVerboten(Spieler!, g.Key, g.Select(e => e.Nr).ToList(), _ziel, eskorte, _hafen));
-        var ziel = _ziel ?? (_hafen ? "den Hafen" : "den Markt");
-        Knopf(zeile, "Losschicken", $"Die gewählten Karren fahren zu {ziel} (mit der gewählten Eskorte).", () =>
+        var ziel = _ziel is null ? (_hafen ? "zum Hafen" : "zum Markt") : $"zu {_ziel}";
+        Knopf(zeile, "Losschicken", $"Schickt die gewählten Karren {ziel}, mit dem gewählten Geleit.", () =>
         {
             foreach (var g in gruppen) Befehlen(new KarrenLosschicken(g.Key.Name, g.Select(e => e.Nr).ToList(), _ziel, eskorte, _hafen));
             _gewaehlt.Clear();
         }, losGrund);
         var zurueckGrund = Grund(g => w.KarrenLosschickenVerboten(Spieler!, g.Key, g.Select(e => e.Nr).ToList(), g.Key.Name, eskorte));
-        Knopf(zeile, "Zurück zum Heimatbetrieb", "Die gewählten Karren fahren zu dem Betrieb, zu dem sie gehören.", () =>
+        Knopf(zeile, "Zurück zum Betrieb", "Die gewählten Karren fahren zu ihrem Betrieb zurück.", () =>
         {
             foreach (var g in gruppen) Befehlen(new KarrenZurueck(g.Key.Name, g.Select(e => e.Nr).ToList(), eskorte));
             _gewaehlt.Clear();
