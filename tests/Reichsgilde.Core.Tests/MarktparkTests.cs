@@ -18,7 +18,7 @@ static class MarktparkTests
     /// Was am Alten Markt im Weg steht: Häuser, Zäune, Bänke, Stände und Markisen aus dem Spiel (<c>--parksperren=…</c>, 22.12.2026), dazu alle Bauplätze (leere gelten als
     /// bebaut), der Brunnenplatz in der Mitte und die Uferböschung ab x = 58.
     /// </summary>
-    static readonly (string Name, Flaeche Flaeche)[] Sperren = new (string N, float X, float Z, float Ux, float Uz, float U, float V)[]
+    internal static readonly (string Name, Flaeche Flaeche)[] Sperren = new (string N, float X, float Z, float Ux, float Uz, float U, float V)[]
     {
         ("Rathaus", 30f, -86.51f, -0f, -1f, 2.1f, 2.1f),
         ("Zeile Rheingasse|L|0 Haus 0", 44.13f, -143f, 0f, 1f, 2.59f, 3.03f),
@@ -238,10 +238,10 @@ static class MarktparkTests
     const float Deichsel = 2.635f;
 
     /// <summary>Der Weg des Bauernhofs an der Mühle: am Kunibertswall entlang und an der Ecke rechts in die Rheingasse; dazu der gerade Weg von Norden.</summary>
-    static readonly Vector2[] Weg = [new(-18.65f, -131.25f), new(-4.7f, -135), new(9.6f, -137.25f), new(24, -138), new(37, -138), new(37, -125.5f)];
+    internal static readonly Vector2[] Weg = [new(-18.65f, -131.25f), new(-4.7f, -135), new(9.6f, -137.25f), new(24, -138), new(37, -138), new(37, -125.5f)];
     static readonly Vector2[] Gerade = [new(37, -200), new(37, -150), new(37, -125.5f)];
 
-    static float Lang(Vector2[] w) { var l = 0f; for (var i = 1; i < w.Length; i++) l += Vector2.Distance(w[i - 1], w[i]); return l; }
+    internal static float Lang(Vector2[] w) { var l = 0f; for (var i = 1; i < w.Length; i++) l += Vector2.Distance(w[i - 1], w[i]); return l; }
 
     /// <summary>Fährt auf der Straße vom Zugpunkt <paramref name="von"/> bis <paramref name="bis"/> (Meter vor dem Ende des Weges) in Schritten von 2 cm und misst wie auf den Bahnen.</summary>
     static Parkmessung Strasse(Gespannlauf l, Vector2[] weg, bool hin, float von, float bis, IReadOnlyList<(string, Flaeche)> sperren)
@@ -266,7 +266,7 @@ static class MarktparkTests
     static List<(string, Flaeche)> Wartend(Vector2[] weg, float vor)
     {
         var l = Wegbogen.Gespann(Hand);
-        Strasse(l, weg, true, 45, vor, []);
+        Strasse(l, weg, true, 65, vor, []);
         return Huellen($"Wartender {vor:0.0} m vor dem Ende", l);
     }
 
@@ -291,7 +291,7 @@ static class MarktparkTests
                 {
                     var andere = Sperren.Concat(Nord.Plaetze.Where(p => p != platz).SelectMany(p => Huellen("Wagen " + p.Name, ImPlatz(p)))).ToList();
                     var l = Wegbogen.Gespann(Hand);
-                    Gut(Strasse(l, weg, true, 45, Marktparkplaetze.WartenVor, andere), "Anfahrt");
+                    Gut(Strasse(l, weg, true, 65, Marktparkplaetze.WartenVor, andere), "Anfahrt");
                     var ein = Marktparkplaetze.Einfahrt(Nord, platz);
                     Pruefe.Wahr(Math.Abs(ein.Start.X - l.ZugX) + Math.Abs(ein.Start.Y - l.ZugZ) < 0.01 && l.KursZ > 0.9999, $"Einfahrt ab {ein.Start}, Straße {l.ZugX:0.000}/{l.ZugZ:0.000}");
                     // Hinten wartet schon der Nächste vor der Ecke
@@ -302,7 +302,7 @@ static class MarktparkTests
                     var mitWartenden = andere.Concat(Wartend(weg, Marktparkplaetze.WartenVor)).Concat(Wartend(weg, Marktparkplaetze.VorfeldVor)).ToList();
                     var aus = Marktparkplaetze.Ausfahrt(Nord, platz);
                     Gut(Marktparkraum.Fahren(l, Hand, aus, mitWartenden), "Ausfahrt");
-                    Gut(Strasse(l, weg, false, Nord.HeimVor, 45, mitWartenden), "Heimweg");
+                    Gut(Strasse(l, weg, false, Nord.HeimVor, 65, mitWartenden), "Heimweg");
                     foreach (var bahn in new[] { ein, aus })
                         Pruefe.Wahr(bahn.EngsterBogen >= Wegbogen.KleinsterHalbmesser(Wegbogen.Gespann(Hand)), $"Bogen {bahn.EngsterBogen:0.00} m");
 

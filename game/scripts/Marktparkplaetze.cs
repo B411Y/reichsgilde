@@ -60,6 +60,21 @@ internal static class Marktparkplaetze
         return null;
     }
 
+    /// <summary>
+    /// So viele Meter vom Ende der Zufahrt bleibt eine Fahrt verborgen, die nicht über deren Straße führt, sondern quer über den Markt (zum Hafen, zu einem Betrieb auf der anderen Seite):
+    /// Davor liegt der Raum, in dem andere ein- und ausparken und am Abzweig warten.
+    /// </summary>
+    internal const float QuerVor = 10f;
+
+    /// <summary>Der Teil eines Weges (Meter der Achse), den eine Fahrt zeigen darf, die an einer Zufahrt beginnt oder endet, ohne deren Straße zu benutzen; sonst unverändert.</summary>
+    internal static (float Von, float Bis) Quer(Vector2[] weg, string typ, float laenge, float deichsel, (float Von, float Bis) bereich)
+    {
+        if (typ != "Handkarren" || weg.Length < 2) return bereich;
+        if (Zufahrt(weg, typ) is null && Array.Exists(Alle, z => Vector2.Distance(weg[^1], z.Ende) < 1f)) bereich.Bis = Math.Min(bereich.Bis, laenge - QuerVor - deichsel);
+        if (Vector2.Distance(weg[0], weg[^1]) > 1f && Zufahrt(weg.Reverse().ToArray(), typ) is null && Array.Exists(Alle, z => Vector2.Distance(weg[0], z.Ende) < 1f)) bereich.Von = Math.Max(bereich.Von, QuerVor);
+        return bereich;
+    }
+
     static Vector2 Kurs(Marktzufahrt z) => new((float)Math.Cos(z.Grad * Math.PI / 180), (float)Math.Sin(z.Grad * Math.PI / 180));
 
     /// <summary>Die Einfahrt in Weltkoordinaten: vom Wartepunkt gerade bis zum Abzweig, dann zum Platz.</summary>
@@ -95,7 +110,7 @@ internal static class Marktparkplaetze
 internal sealed class Marktanfahrt
 {
     /// <summary>Ab so vielen Metern vor dem Ende beginnt der Spurwechsel, ab so vielen ist er fertig (heim umgekehrt).</summary>
-    internal const float WechselAb = 40f, WechselBis = 30f;
+    internal const float WechselAb = 60f, WechselBis = 50f;
     /// <summary>Halbmesser (Meter) des Zugpunkts in der Ecke.</summary>
     internal const float Halbmesser = 4.5f;
     const float EckeAb = 25f * MathF.PI / 180;
@@ -103,7 +118,8 @@ internal sealed class Marktanfahrt
     public Marktzufahrt Zufahrt { get; }
     private readonly Vector2[] _weg;
     private readonly float _laenge, _spur;
-    private readonly (float Stelle, Vector2 Punkt, Vector2 Vorher, Vector2 Nachher)? _ecke;
+    /// <summary>Die scharfe Ecke: wo sie auf dem Weg liegt, von der Straße davor und von der danach aus gemessen (gleich, wenn der Weg sie nicht anschneidet), der Schnittpunkt beider Straßen und ihre Richtungen.</summary>
+    private readonly (float Davor, float Danach, Vector2 Punkt, Vector2 Vorher, Vector2 Nachher)? _ecke;
 
     public Marktanfahrt(Marktzufahrt zufahrt, Vector2[] weg, float spur)
     {
@@ -116,12 +132,23 @@ internal sealed class Marktanfahrt
             if (bis < _laenge - WechselBis + 6) break;
             var (a, b) = (Vector2.Normalize(weg[i] - weg[i - 1]), Vector2.Normalize(weg[i + 1] - weg[i]));
             if (MathF.Acos(Math.Clamp(Vector2.Dot(a, b), -1, 1)) < EckeAb) continue;
-            _ecke = (bis, weg[i], a, b);
+            // Richtung und Ecke aus den geraden Straßen davor und dahinter: Die Wegpunkte selbst schneiden die Ecke oft an (ein schräges Stück zwischen zwei Punkten im Abstand 0,5 m)
+            var (vor0, vor1) = (Stelle(bis - 2.5f), Stelle(bis - 1.5f));
+            var (nach0, nach1) = (Stelle(bis + 1.5f), Stelle(bis + 2.5f));
+            (a, b) = (Vector2.Normalize(vor1 - vor0), Vector2.Normalize(nach1 - nach0));
+            var kreuz = a.X * b.Y - a.Y * b.X;
+            if (MathF.Abs(kreuz) < MathF.Sin(EckeAb)) continue;
+            var q = nach0 - vor1;
+            var bisEcke = (q.X * b.Y - q.Y * b.X) / kreuz;
+            var punkt = vor1 + a * bisEcke;
+            _ecke = (bis - 1.5f + bisEcke, bis + 1.5f - Vector2.Dot(nach0 - punkt, b), punkt, a, b);
             break;
         }
     }
 
     static Vector2 Rechts(Vector2 d) => new(-d.Y, d.X);
+
+    Vector2 Stelle(float stelle) => Karrenblende.Verlaengert(_weg, stelle, _laenge);
 
     /// <summary>Abstand der Spur von der Wegmitte an dieser Stelle.</summary>
     float Seite(float stelle)
@@ -138,13 +165,15 @@ internal sealed class Marktanfahrt
             var (d1, d2) = hin ? (e.Vorher, e.Nachher) : (-e.Nachher, -e.Vorher);
             var dreh = MathF.Atan2(d1.X * d2.Y - d1.Y * d2.X, Vector2.Dot(d1, d2)); // größer 0: rechtsherum
             var tan = MathF.Tan(Math.Abs(dreh) / 2);
-            var seite = Seite(e.Stelle);
+            var mitte = (e.Davor + e.Danach) / 2;
+            var seite = Seite(mitte);
             var halb = Halbmesser * tan + Math.Sign(dreh) * seite * tan; // so weit vor und hinter der Ecke (auf der Wegmitte gemessen) liegt der Bogen
-            var t = (stelle - e.Stelle) * vor;
-            if (Math.Abs(t) < halb)
+            var strecke = halb + (e.Danach - e.Davor) / 2; // auf dem Weg: kürzer, wenn er die Ecke anschneidet
+            var t = (stelle - mitte) * vor;
+            if (Math.Abs(t) < strecke)
             {
                 var anfang = e.Punkt - d1 * halb + Rechts(d1) * seite;
-                var (x, z, _) = Parkbahn.Weiter(anfang.X, anfang.Y, Math.Atan2(d1.Y, d1.X), (t + halb) / (2 * halb) * Halbmesser * Math.Abs(dreh), Math.Sign(dreh) * Halbmesser);
+                var (x, z, _) = Parkbahn.Weiter(anfang.X, anfang.Y, Math.Atan2(d1.Y, d1.X), (t + strecke) / (2 * strecke) * Halbmesser * Math.Abs(dreh), Math.Sign(dreh) * Halbmesser);
                 return new((float)x, (float)z);
             }
         }

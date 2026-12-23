@@ -518,6 +518,12 @@ internal sealed class Karrenladung
     internal static int KernFahrt(Karrenzug zug) => zug.Fahrt + (zug.FahrtOffen ? 1 : 0);
 
     /// <summary>
+    /// Ist der Kern mit der Ladung noch auf dem Weg zum Markt? Wer dort verweilt, hat schon verkauft, auch wenn sein Zustand noch „zum Markt“ heißt. Es zählt, ob das Verweilen
+    /// eingetragen ist, nicht die Uhr: In der letzten Minute ist seine Zeit um, der Wagen aber noch nicht losgefahren.
+    /// </summary>
+    internal static bool KernHin(Reichsgilde.Core.Wirtschaft.KarrenZustand zustand, long? verweiltBis) => zustand == Reichsgilde.Core.Wirtschaft.KarrenZustand.ZumMarkt && verweiltBis is null;
+
+    /// <summary>
     /// Wie viele Sorten zeigt der Wagen? <paramref name="kernHin"/>, <paramref name="kernHeim"/>: Der Kern ist wirklich unterwegs (wer am Markt verweilt, hat schon verkauft).
     /// </summary>
     internal int Zeigen(Bildfahrt bild, int kernFahrt, bool kernHin, bool kernHeim, int kern, float deckkraftVorher, int gezeigt, bool neu)

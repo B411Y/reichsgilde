@@ -12,7 +12,7 @@ internal sealed class Marktvergabe<T> where T : class
 
     private readonly long[] _freiAb;
     private readonly T?[] _haelt;
-    private readonly Dictionary<T, (long Ankunft, string Rang)> _erwartet = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<T, (long Ankunft, string Rang, bool Bleibt)> _erwartet = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<T, (int Platz, long Ankunft)> _platz = new(ReferenceEqualityComparer.Instance);
     private readonly List<(long Ankunft, string Rang, T Wagen)> _faellig = new();
 
@@ -23,11 +23,19 @@ internal sealed class Marktvergabe<T> where T : class
         Array.Fill(_freiAb, long.MinValue);
     }
 
-    /// <summary>Der Wagen ist im Kern zum Markt unterwegs oder steht dort (jedes Bild; eine verschobene Ankunft gilt).</summary>
-    public void Anmelden(T wagen, long ankunft, string rang)
+    /// <summary>Ist diese Ankunft noch nicht (so) angemeldet und hat sie noch keinen Platz?</summary>
+    public bool Fehlt(T wagen, long ankunft, bool bleibt) =>
+        !(_platz.TryGetValue(wagen, out var p) && p.Ankunft == ankunft) && !(_erwartet.TryGetValue(wagen, out var e) && e.Ankunft == ankunft && e.Bleibt == bleibt);
+
+    /// <summary>Ist der Wagen angemeldet, im Kern aber noch nicht da?</summary>
+    public bool Erwartet(T wagen) => _erwartet.ContainsKey(wagen);
+
+    /// <summary>Der Wagen ist im Kern zum Markt unterwegs oder steht dort (eine verschobene Ankunft gilt). <paramref name="bleibt"/>: Er steht dort schon auf Befehl des Spielers;
+    /// sein Platz ist gleich gehalten.</summary>
+    public void Anmelden(T wagen, long ankunft, string rang, bool bleibt = false)
     {
         if (_platz.TryGetValue(wagen, out var p) && p.Ankunft == ankunft) return;
-        _erwartet[wagen] = (ankunft, rang);
+        _erwartet[wagen] = (ankunft, rang, bleibt);
     }
 
     /// <summary>Der Spieler lässt den Wagen am Markt stehen: Der Platz bleibt seiner, bis er ihn wegschickt.</summary>
@@ -47,7 +55,8 @@ internal sealed class Marktvergabe<T> where T : class
         _faellig.Sort(static (a, b) => a.Ankunft != b.Ankunft ? a.Ankunft.CompareTo(b.Ankunft) : string.CompareOrdinal(a.Rang, b.Rang));
         foreach (var (ankunft, _, wagen) in _faellig)
         {
-            _erwartet.Remove(wagen);
+            _erwartet.Remove(wagen, out var angemeldet);
+            if (_platz.TryGetValue(wagen, out var alt) && _haelt[alt.Platz] == wagen) _haelt[alt.Platz] = null; // der Platz seiner vorigen Fahrt
             var platz = -1;
             for (var i = 0; i < _freiAb.Length && platz < 0; i++) if (_haelt[i] is null && _freiAb[i] <= ankunft) platz = i;
             if (platz < 0) // alle besetzt: hinter dem, der zuerst fertig ist
@@ -55,7 +64,35 @@ internal sealed class Marktvergabe<T> where T : class
             if (platz < 0) { _platz.Remove(wagen); continue; } // überall lässt der Spieler einen stehen
             _freiAb[platz] = Math.Max(ankunft, _freiAb[platz]) + verweilen + Raeumen;
             _platz[wagen] = (platz, ankunft);
+            if (angemeldet.Bleibt) _haelt[platz] = wagen;
         }
+    }
+
+    /// <summary>Der Wagen nimmt diesen Platz (er steht im Bild vorn in der Schlange, der Platz ist frei). Wer ihn hielt oder zuletzt bekam, erhält dafür den bisherigen Platz dieses
+    /// Wagens; hatte der keinen, ist der andere ohne Platz und wird neu angemeldet.</summary>
+    public void Tauschen(T wagen, int platz, long ankunft)
+    {
+        var (hatte, haelt) = (_platz.TryGetValue(wagen, out var alt), false);
+        if (hatte && alt.Platz == platz) return;
+        if (hatte && _haelt[alt.Platz] == wagen) (_haelt[alt.Platz], haelt) = (null, true);
+        var anderer = _haelt[platz];
+        if (anderer is null)
+            foreach (var (w, p) in _platz)
+                if (w != wagen && p.Platz == platz && (anderer is null || p.Ankunft > _platz[anderer].Ankunft)) anderer = w;
+        if (anderer is not null)
+        {
+            var bleibt = _haelt[platz] == anderer;
+            _haelt[platz] = null;
+            if (!hatte) _platz.Remove(anderer);
+            else
+            {
+                _platz[anderer] = (alt.Platz, _platz[anderer].Ankunft);
+                if (bleibt && _haelt[alt.Platz] is null) _haelt[alt.Platz] = anderer;
+            }
+        }
+        _platz[wagen] = (platz, ankunft);
+        _erwartet.Remove(wagen);
+        if (haelt) _haelt[platz] = wagen;
     }
 
     public int? Platz(T wagen) => _platz.TryGetValue(wagen, out var p) ? p.Platz : null;
