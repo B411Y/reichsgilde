@@ -685,3 +685,10 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 |---|---|---|
 | Beschädigter Spielstand | Fehlt etwas (Wirtschaft, Spieler, Kopf), steht er als „Beschädigt“ in der Liste: nicht ladbar, mit zweitem Klick löschbar. Scheitert das Laden, geht es ins Hauptmenü, nie still in eine neue Partie. | 23.12.2026 |
 | Grenze beim Beenden | Die 15 s bleiben ungefähr: Ein laufender Ladeschritt lässt sich nicht unterbrechen, geprüft wird einmal je Bild, danach folgen zwei Bilder. | 23.12.2026 |
+
+### Neubau ohne Standbild (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aufbau der Baustelle | Über mehrere Bilder, sichtbar erst vollständig (bis dahin ist die Stelle leer). | 24.12.2026 |
+| Offen | Der Modelltausch beim Ausbau der Gießerei (`BetriebHinzufuegen`) geschieht weiter in einem Bild; am PC messen. | 24.12.2026 |

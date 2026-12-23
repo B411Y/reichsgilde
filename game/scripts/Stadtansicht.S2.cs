@@ -499,6 +499,7 @@ public partial class Stadtansicht
         ort.AddChild(geruest);
         var lagen = BauHoehe.Geruestlagen(datei, h);
         var uhr = Ladezeit.Uhr();
+        if (koerper.Any(k => !IsInstanceValid(k.Teil))) yield break; // das Haus wurde inzwischen getauscht (verteilter Aufbau)
         var dreiecke = DreieckeAus(koerper.Select(k => (k.Teil, new Transform3D(Basis.Identity, -mitte) * k.Lage))).ToList();
         yield return 0;
         var rechnenFeld = Rechnen(verteilt, () => HoehenfeldAus(dreiecke, x, z));
@@ -622,7 +623,12 @@ public partial class Stadtansicht
         foreach (var modell in _umbauten.Keys.ToList())
         {
             var (ort, bau) = _umbauten[modell];
-            if (!IsInstanceValid(modell) || !IsInstanceValid(ort)) { _umbauten.Remove(modell); continue; }
+            if (!IsInstanceValid(modell) || !IsInstanceValid(ort))
+            {
+                if (bau is null && IsInstanceValid(ort)) ort.QueueFree(); // das Gerüst war noch im Aufbau
+                _umbauten.Remove(modell);
+                continue;
+            }
             if (bau is not null && ort.IsVisibleInTree()) BaustelleSetzen(bau, BauHoehe.DachFertig, schicht);
         }
     }

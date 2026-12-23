@@ -92,6 +92,7 @@ public partial class Stadtansicht
             }
             if (bild.Stand == stand)
             {
+                if (bild.Neu is { } ueberholt) { if (IsInstanceValid(ueberholt)) KnotenEntfernen(ueberholt); bild.Neu = null; } // der alte Stand gilt wieder
                 if (bild.Bau is { } bau && g.FertigAb is { } ende)
                     BaustelleSetzen(bau, BauHoehe.Anteil(minute, ende, BauDauer(g, w)), schicht);
                 continue;
