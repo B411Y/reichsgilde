@@ -981,7 +981,7 @@ public sealed partial class Bauwesen
 
     /// <summary>
     /// Wo eine neue Werkstatt liegt, kurz und mit passender Präposition – nach dem Namen der nächsten Karrenstraße:
-    ///   • „Ostgasse“ → „an der Ostgasse“, „Heumarkt“ → „am Heumarkt“ (grob nach der Endung: maskulin/neutral „am“, sonst „an der“),
+    ///   • „Ostgasse“ → „an der Ostgasse“, „Heumarkt“ → „am Heumarkt“, „Hohe Straße“ → „an der Hohen Straße“ (<see cref="Wortform.AnDerStrasse"/>),
     ///   • Zufahrten wie „Weg zum Abzweig Steinbruch am Felsenhang“ → „am Felsenhang“ (die Lage des Ziels),
     ///   • ohne Lage im Ziel: „Weg zu Grube Eisenbart“ → „am Weg zur Grube Eisenbart“.
     /// </summary>
@@ -989,22 +989,13 @@ public sealed partial class Bauwesen
     {
         var zufahrt = System.Text.RegularExpressions.Regex.Match(strasse, @"^Weg zu[mr]?\s+(?:Abzweig\s+)?(?<ziel>.+)$");
         if (!zufahrt.Success)
-            return $"{Praeposition(strasse)} {strasse}";
+            return Wortform.AnDerStrasse(strasse);
         var ziel = zufahrt.Groups["ziel"].Value;
         var lage = System.Text.RegularExpressions.Regex.Match(ziel, @"\s(?<lage>(?:am|an der|im|beim|auf der|vor dem) .+)$");
         if (lage.Success)
             return lage.Groups["lage"].Value;
         var erstesWort = ziel.Split(' ')[0];
         return $"am Weg {(erstesWort.EndsWith('e') ? "zur" : "zum")} {ziel}"; // Grube, Mühle → zur; Steinbruch, Holzschlag → zum
-    }
-
-    /// <summary>„am Heumarkt“, aber „an der Ostgasse“ – grob nach der Endung.</summary>
-    private static string Praeposition(string strasse)
-    {
-        var klein = strasse.ToLowerInvariant();
-        return klein.StartsWith("weg ", StringComparison.Ordinal)
-               || new[] { "markt", "platz", "weg", "pfad", "steig", "wall", "graben", "ring", "damm", "hof", "steg", "berg", "kai", "tor", "ufer", "feld", "bach", "hang", "wald", "forst" }.Any(e => klein.EndsWith(e, StringComparison.Ordinal))
-            ? "am" : "an der";
     }
 
     private static string Roemisch(int n) =>
