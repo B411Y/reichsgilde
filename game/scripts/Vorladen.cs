@@ -88,6 +88,15 @@ public static class Vorladen
         baum.Root.TreeExiting += AllesAbholen;
     }
 
+    /// <summary>Weitere Dateien im Hintergrund anfordern, z. B. beim Partiestart (unter denselben Bedingungen wie <see cref="Starten"/>).</summary>
+    public static void Anfordern(IEnumerable<string> pfade)
+    {
+        if (DisplayServer.GetName() == "headless" || OS.GetCmdlineUserArgs().Contains("--vorladen=0")) return;
+        foreach (var pfad in pfade)
+            if (!_offen.Contains(pfad) && ResourceLoader.Exists(pfad) && !ResourceLoader.HasCached(pfad) && ResourceLoader.LoadThreadedRequest(pfad) == Error.Ok)
+                _offen.Add(pfad);
+    }
+
     /// <summary>Die Ressource: die vorgeladene (wartet, bis sie fertig ist) oder, wenn sie nicht angefordert wurde oder schon abgeholt ist, wie <c>GD.Load</c>.</summary>
     public static T? Laden<T>(string pfad) where T : Resource
     {

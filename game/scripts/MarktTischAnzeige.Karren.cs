@@ -21,7 +21,8 @@ public partial class MarktTischAnzeige
     private Button _zurueck = null!, _vor = null!, _karrenName = null!;
     private Label _hafen = null!;
     private readonly List<Ladefeld> _ladefelder = new();
-    private string? _karrenSchluessel;
+    private Karren? _karren;  // die Wahl: der Karren selbst, nicht seine Nummer – die rückt nach, wenn ein anderer verkauft wird
+    private Karren? _gezeigt; // mit ihm rechnet die Tafel gerade, nur mit ihm handeln die Knöpfe
     private PanelContainer? _menue;
     private string _menueStand = "";
 
@@ -35,7 +36,16 @@ public partial class MarktTischAnzeige
     private AmMarktKarren? Gewaehlt(Stadtwirtschaft w)
     {
         var am = KarrenAmMarkt(w);
-        return am.FirstOrDefault(e => e.Schluessel == _karrenSchluessel) ?? am.FirstOrDefault();
+        return am.FirstOrDefault(e => e.Karren == _karren) ?? am.FirstOrDefault();
+    }
+
+    /// <summary>Fährt der gezeigte Karren weg (oder ist er verkauft), sind die Handelsknöpfe sofort gesperrt, bis die Tafel die neue Wahl zeigt.</summary>
+    private void WegfahrtPruefen()
+    {
+        if (_gezeigt is not { } k || _simulation?.Wirtschaft is not { } w || KarrenAmMarkt(w).Any(e => e.Karren == k)) return;
+        _gezeigt = _karren = null;
+        _verkaufen.Knopf.Disabled = _kaufen.Knopf.Disabled = true;
+        _seit = 0; // erst der nächste Takt zeigt die neue Wahl
     }
 
     private static Texture2D KarrenTextur(Karren k) =>
@@ -94,8 +104,8 @@ public partial class MarktTischAnzeige
         if (_simulation?.Wirtschaft is not { } w) return;
         var am = KarrenAmMarkt(w);
         if (am.Count == 0) return;
-        var jetzt = Math.Max(0, am.FindIndex(e => e.Schluessel == _karrenSchluessel));
-        _karrenSchluessel = am[((jetzt + schritt) % am.Count + am.Count) % am.Count].Schluessel;
+        var jetzt = Math.Max(0, am.FindIndex(e => e.Karren == _karren));
+        _karren = am[((jetzt + schritt) % am.Count + am.Count) % am.Count].Karren;
         MenueSchliessen();
         Aktualisieren();
     }
@@ -103,20 +113,21 @@ public partial class MarktTischAnzeige
     private void KarrenAktualisieren(Stadtwirtschaft w, AmMarktKarren? gewaehlt)
     {
         _karrenTeil.Visible = gewaehlt is not null;
+        _gezeigt = gewaehlt?.Karren;
         if (gewaehlt is null)
         {
             MenueSchliessen();
             return;
         }
         // Die Wahl bleibt auch dann bei diesem Karren, wenn ein anderer dazukommt
-        _karrenSchluessel = gewaehlt.Schluessel;
+        _karren = gewaehlt.Karren;
         var am = KarrenAmMarkt(w);
         var k = gewaehlt.Karren;
         var mehrere = am.Count > 1;
         _zurueck.Visible = _vor.Visible = mehrere;
         _karrenBild.Visible = !_eng;
         _karrenBild.BildSetzen(KarrenTextur(k));
-        var name = mehrere ? $"{k.Name}  {am.FindIndex(e => e.Schluessel == gewaehlt.Schluessel) + 1}/{am.Count} ▾" : k.Name;
+        var name = mehrere ? $"{k.Name}  {am.FindIndex(e => e.Karren == gewaehlt.Karren) + 1}/{am.Count} ▾" : k.Name;
         if (_karrenName.Text != name) _karrenName.Text = name;
         _karrenName.Disabled = !mehrere;
         _karrenName.TooltipText = $"Heimat: {gewaehlt.Heimat.Name}";
@@ -165,11 +176,11 @@ public partial class MarktTischAnzeige
         {
             var knopf = Tisch.NurTastenfokus(new TischZeile
             {
-                ThemeTypeVariation = e.Schluessel == _karrenSchluessel ? "TischZeileWahl" : "TischZeile",
+                ThemeTypeVariation = e.Karren == _karren ? "TischZeileWahl" : "TischZeile",
                 CustomMinimumSize = new Vector2(Mass("menue"), Mass("zeile")),
             });
-            var schluessel = e.Schluessel;
-            knopf.Pressed += () => { _karrenSchluessel = schluessel; MenueSchliessen(); Aktualisieren(); };
+            var karren = e.Karren;
+            knopf.Pressed += () => { _karren = karren; MenueSchliessen(); Aktualisieren(); };
             zeilen.AddChild(knopf);
             var zeile = knopf.Inhalt();
             var bild = Warenbild.MitBild(KarrenTextur(e.Karren), gross: false);

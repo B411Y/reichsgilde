@@ -220,7 +220,8 @@ public partial class MarktTischAnzeige
 
     private void Handeln(bool kaufen)
     {
-        if (_simulation?.Wirtschaft is not { } w || _ware is not { } ware || Gewaehlt(w) is not { } g) return;
+        // Gehandelt wird nur mit dem Karren, den die Tafel zeigt – nie stillschweigend mit einem anderen
+        if (_simulation?.Wirtschaft is not { } w || _ware is not { } ware || KarrenAmMarkt(w).FirstOrDefault(e => e.Karren == _gezeigt) is not { } g) return;
         var stueck = kaufen ? _menge : Marktrechnung.Verkaufsmenge(g.Karren, ware, _menge);
         if (stueck <= 0) return;
         var befehl = new KarrenHandeln(g.Heimat.Name, g.Nr, kaufen ? Leer : Menge(ware, stueck), kaufen ? Menge(ware, stueck) : Leer);

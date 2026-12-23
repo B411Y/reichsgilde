@@ -9,7 +9,8 @@ namespace Reichsgilde;
 public partial class Warenbild : Control
 {
     private const string Typ = "Warenbild";
-    private Texture2D _bild = null!;
+    private Texture2D? _bild;
+    private string _anfang = "";
     private int _stufe;
     private readonly bool _gross;
 
@@ -43,7 +44,18 @@ public partial class Warenbild : Control
         return rahmen;
     }
 
-    public static Texture2D Laden(string ware) => GD.Load<Texture2D>("res://assets/oberflaeche/waren/" + Warenwertigkeit.Dateiname(ware));
+    public static string Pfad(string ware) => "res://assets/oberflaeche/waren/" + Warenwertigkeit.Dateiname(ware);
+
+    /// <summary>
+    /// Das gemalte Bild; fehlt es (neue oder umbenannte Ware), das alte Warensymbol ohne seinen Rahmen, sonst null (dann steht der Anfangsbuchstabe).
+    /// </summary>
+    private static Texture2D? Laden(string ware)
+    {
+        if (ResourceLoader.Exists(Pfad(ware))) return Vorladen.Laden<Texture2D>(Pfad(ware));
+        if (WarenIcons.Icon(ware) is not { } alt) return null;
+        var rand = alt.GetSize() * (FensterStil.Mass("ersatz_rand", Typ) / 1000f);
+        return new AtlasTexture { Atlas = alt, Region = new Rect2(rand, alt.GetSize() - 2 * rand) };
+    }
 
     /// <summary>Kantenlänge in Einheiten.</summary>
     public float Seite
@@ -56,6 +68,7 @@ public partial class Warenbild : Control
     public void Zeige(string ware, int stufe)
     {
         _bild = Laden(ware);
+        _anfang = ware.Length > 0 ? ware[..1] : "?";
         _stufe = stufe;
         TooltipText = Warenwertigkeit.Wort(stufe);
         Tooltips.Merken(this, ware, Farbe(stufe));
@@ -79,9 +92,20 @@ public partial class Warenbild : Control
         float Anteil(string name) => seite * FensterStil.Mass(name, Typ) / 1000f;
         var thema = FensterStil.Thema;
         DrawTextureRect(thema.GetIcon("schatten", Typ), rahmen.Grow((Anteil("schatten") - seite) / 2), false);
-        DrawTextureRect(_bild, rahmen.Grow(-Anteil(_gross ? "einzug_gross" : "einzug_klein")), false);
+        var innen = rahmen.Grow(-Anteil(_gross ? "einzug_gross" : "einzug_klein"));
+        if (_bild is not null) DrawTextureRect(_bild, innen, false);
+        else BuchstabeZeichnen(innen);
         DrawTextureRect(thema.GetIcon($"{(_gross ? "rahmen" : "rahmen_klein")}_{_stufe}", Typ), rahmen, false);
         if (Fenster.WertigkeitPunkte && _stufe > 0) PunkteZeichnen(rahmen);
+    }
+
+    private void BuchstabeZeichnen(Rect2 innen)
+    {
+        DrawRect(innen, FensterStil.Farbe("punkt_grund", Typ));
+        var schrift = Schriften.Text;
+        var groesse = (int)(innen.Size.Y * 0.6f);
+        var grundlinie = innen.Position.Y + (innen.Size.Y + schrift.GetAscent(groesse) - schrift.GetDescent(groesse)) / 2;
+        DrawString(schrift, new Vector2(innen.Position.X, grundlinie), _anfang, HorizontalAlignment.Center, innen.Size.X, groesse, Farbe(_stufe));
     }
 
     /// <summary>Ein bis drei Punkte auf dunklem Grund unten rechts im Bild – für alle, denen die Rahmenfarbe nicht reicht.</summary>

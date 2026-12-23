@@ -26,11 +26,11 @@ public partial class MarktTischAnzeige
         // Spaltenköpfe über den Zahlen, außerhalb des Rollbereichs
         var kopf = new HBoxContainer();
         spalte.AddChild(kopf);
-        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(FensterStil.Mass("klein", "Warenbild") + 8, 0) });
+        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(FensterStil.Mass("klein", "Warenbild") + Mass("zeile_rand"), 0) });
         kopf.AddChild(new Label { Text = "Ware", ThemeTypeVariation = "TischSpalte", SizeFlagsHorizontal = SizeFlags.ExpandFill });
         kopf.AddChild(Zelle("TischSpalte", "Preis", "spalte_preis"));
         kopf.AddChild(Zelle("TischSpalte", "Lager", "spalte_lager"));
-        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(16, 0) });
+        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(Mass("rollbalken"), 0) });
 
         var rolle = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true, SizeFlagsVertical = SizeFlags.ExpandFill };
         spalte.AddChild(rolle);
@@ -76,7 +76,7 @@ public partial class MarktTischAnzeige
         var knopf = new TischZeile { Tipp = () => Tooltip(ware), ThemeTypeVariation = "TischZeile", CustomMinimumSize = new Vector2(0, Mass("zeile")), TooltipText = ware };
         Tooltips.Merken(knopf, ware, Warenbild.Farbe(stufe));
         knopf.AddToGroup("rg_pfeiltasten"); // die Pfeile wählen die Ware und schieben nicht die Kamera
-        Tisch.NurTastenfokus(knopf);
+        // Der Fokus bleibt nach einem Klick in der Liste, damit Pfeil auf und ab die Ware wählt (die Leertaste gibt ihn frei, _Input)
         knopf.Pressed += () => Waehlen(ware);
         knopf.FocusEntered += () => Waehlen(ware);
         var zeile = knopf.Inhalt();

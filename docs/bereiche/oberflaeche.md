@@ -205,6 +205,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Menge | Ein Feld für Kauf und Verkauf; „alles“ setzt die Menge auf das Geladene. Unter „Verkaufen“ steht der Erlös nach dem eigenen Steuersatz. | 23.12.2026 |
 | Kaufpreis | Wie im Kern: reiner Marktpreis ohne Händlerspanne (der Entwurf rechnete mit Aufschlag). | 23.12.2026 |
 | Karren | Pfeile und Aufklappmenü (Bild, Name, Betrieb, Ladung) erst ab zwei Karren am Markt oder Hafen. | 23.12.2026 |
+| Meldung | Die Verkaufsmeldung des Karrens nennt, was nach Steuer in die Kasse kam, und die Steuer (kleine Textänderung im Kern, Buchung unverändert). | 23.12.2026 |
+| Wahl des Karrens | Gemerkt wird der Karren selbst, nicht seine Nummer. Fährt er weg, sind die Knöpfe gesperrt, bis die neue Wahl steht. | 23.12.2026 |
 
 #### Klicktest am PC
 

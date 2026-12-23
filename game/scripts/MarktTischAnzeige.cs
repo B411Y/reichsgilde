@@ -50,13 +50,15 @@ public partial class MarktTischAnzeige : PanelContainer
     {
         _simulation = simulation;
         _spieler = spieler;
+        // Die Warenbilder schon beim Partiestart im Hintergrund laden, damit das erste Öffnen nicht ruckelt
+        if (simulation.Wirtschaft is { } w) Vorladen.Anfordern(w.Daten.Waren.Keys.Select(Warenbild.Pfad));
+        _karren = _gezeigt = null;
         if (!_gebaut) return;
         MenueSchliessen();
         UiHilfe.KinderEntfernen(_rahmen);
         _gebaut = false;
         _ware = null;
         _zugeklappt.Clear();
-        _karrenSchluessel = null;
         if (Visible) Oeffnen();
     }
 
@@ -70,8 +72,10 @@ public partial class MarktTischAnzeige : PanelContainer
     {
         if (_simulation?.Wirtschaft is not { } w) return;
         if (!_gebaut) Bauen(w);
-        if (karrenSchluessel is not null) _karrenSchluessel = karrenSchluessel;
-        else if (betrieb is not null && KarrenAmMarkt(w).FirstOrDefault(x => x.Heimat == betrieb) is { } vorwahl) _karrenSchluessel = vorwahl.Schluessel;
+        var am = KarrenAmMarkt(w);
+        var vorwahl = karrenSchluessel is not null ? am.FirstOrDefault(x => x.Schluessel == karrenSchluessel)
+            : betrieb is not null ? am.FirstOrDefault(x => x.Heimat == betrieb) : null;
+        if (vorwahl is not null) _karren = vorwahl.Karren;
         Show();
         Anpassen();
         Aktualisieren();
@@ -179,6 +183,7 @@ public partial class MarktTischAnzeige : PanelContainer
     {
         if (!Visible || !_gebaut) return;
         Anpassen();
+        WegfahrtPruefen();
         _seit += delta;
         if (_seit >= 0.25) Aktualisieren();
     }
@@ -277,8 +282,9 @@ public partial class TischZeile : Button
     {
         var zeile = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         zeile.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        zeile.OffsetLeft = 8;
-        zeile.OffsetRight = -8;
+        var rand = FensterStil.Mass("zeile_rand", "TischFenster");
+        zeile.OffsetLeft = rand;
+        zeile.OffsetRight = -rand;
         AddChild(zeile);
         return zeile;
     }
