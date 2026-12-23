@@ -178,6 +178,12 @@ public sealed partial class Stadtwirtschaft
     /// <summary>Grundstücke, Leerstand kaufen und abreißen, Neubau von Wohnhäusern und Werkstätten (braucht die <see cref="Karte"/>).</summary>
     public Bauen.Bauwesen Bauen { get; }
 
+    /// <summary>Das Würfeln um die Startplätze und das Setzen reihum (null: ohne Würfeln begonnen, oder nach dem Setzen geladen).</summary>
+    public Partie.Startreihenfolge? Startreihenfolge { get; internal set; }
+
+    /// <summary>Würfeln oder setzen die Häuser noch? Dann läuft keine Zeit.</summary>
+    public bool StartreihenfolgeOffen => Startreihenfolge is { Phase: not Partie.Startphase.Fertig };
+
     /// <summary>Belag der Wege: Austritt, Verfall, Bauaufträge, Pflaster des Stadtrats (braucht die <see cref="Karte"/> und „wegebau“).</summary>
     public Bauen.Wegebau Wegebau { get; }
 
@@ -961,6 +967,8 @@ public sealed partial class Stadtwirtschaft
             return Wohnen.RaumAnbauen(absender, raum.Raum);
         if (befehl is LiegenschaftErwerben liegenschaft)
             return LiegenschaftErwerbenAusfuehren(absender, liegenschaft.Name);
+        if (befehl is Startbefehl start)
+            return Partie.Startreihenfolge.Ausfuehren(Startreihenfolge, absender, start);
         if (befehl is BauBefehl bau)
             return Bauen.Bauen(absender, bau, Uhr);
         if (befehl is WegAusbauen ausbau)
@@ -1436,6 +1444,7 @@ public sealed partial class Stadtwirtschaft
         Abgegeben = AbgegebeneSichern(),
         FruehereNamen = _fruehereNamen.Count > 0 ? _fruehereNamen.ToList() : null,
         Bauen = Bauen.Sichern(k => _konten.IndexOf(k)),
+        Startreihenfolge = Startreihenfolge?.Sichern(k => _konten.IndexOf(k)),
         WerkstattWuerfe = Werkstaetten.Wuerfe,
         Wegebau = Wegebau.Sichern(k => _konten.IndexOf(k)),
         Schiffahrt = Schiffahrt.Sichern(k => _konten.IndexOf(k)),
@@ -1527,6 +1536,7 @@ public sealed partial class Stadtwirtschaft
         Befugnisse.Wiederherstellen(s.Befugnisse, _konten);
         Blitz.Wiederherstellen(s.Blitz, _konten); // nach Konten und Betrieben: Ziele per Name und Kontonummer
         Entscheidungen.Wiederherstellen(s.Entscheidungen, _konten); // alte Spielstände: leer, der Abgleich der ersten Minute legt sie neu an
+        Startreihenfolge = Partie.Startreihenfolge.Wiederherstellen(this, s.Startreihenfolge); // nach Konten und Grundstücken
         ToteBetriebeFreigeben(); // alte Spielstände: Betriebe toter Häuser standen still – nun stehen sie zum Verkauf
         EinwohnerZaehlen();
     }

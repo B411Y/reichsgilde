@@ -89,7 +89,7 @@ public sealed class Simulation
     /// <returns>Anzahl der ausgeführten Ticks.</returns>
     public int Aktualisieren(double echtzeitSekunden)
     {
-        if (IstBeendet || Ratssitzung is not null)
+        if (IstBeendet || Ratssitzung is not null || Wirtschaft is { StartreihenfolgeOffen: true })
             return 0;
 
         var ticks = Takt.Voranschreiten(echtzeitSekunden);
@@ -99,10 +99,10 @@ public sealed class Simulation
         return ticks;
     }
 
-    /// <summary>Genau eine Spielminute simulieren.</summary>
+    /// <summary>Genau eine Spielminute simulieren. Solange die Häuser um ihre Startplätze würfeln oder setzen, geschieht nichts.</summary>
     public void Tick()
     {
-        if (IstBeendet || Ratssitzung is not null)
+        if (IstBeendet || Ratssitzung is not null || Wirtschaft is { StartreihenfolgeOffen: true })
             return;
 
         var altesJahr = Zeit.Jahr;

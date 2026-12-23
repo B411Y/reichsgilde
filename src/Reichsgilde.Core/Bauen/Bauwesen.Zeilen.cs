@@ -379,7 +379,7 @@ public sealed partial class Bauwesen
             foreach (var (stelle, r) in Frontstellen(fi.Fronten, m.Breite, vorlage).ToList())
             {
                 var b = vorlage with { Front = stelle, X = r.X, Z = r.Z, Drehung = r.Umschliessend().Drehung };
-                if (PlatzVerboten(b, _platzsuche) is null && AbrissGeldFehlt(konto, b) is null) orte.Add(b); // wie BauVerboten; den Bauherrn prüft der Anfang
+                if (PlatzVerboten(b, _platzsuche) is null && AbrissGeldFehlt(konto, b) is null && ReserveVerboten(konto, b) is null) orte.Add(b); // wie BauVerboten; den Bauherrn prüft der Anfang
             }
         }
         return orte;

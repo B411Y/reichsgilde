@@ -371,7 +371,8 @@ public sealed partial class Bauwesen
     // ── Prüfen ───────────────────────────────────────────────────────────────
 
     /// <summary>Warum dieses Haus hier nicht bauen darf (Bauherr und Platz) – oder null.</summary>
-    public string? BauVerboten(Konto konto, BauBefehl befehl) => BauherrVerboten(konto, befehl) ?? StartPlatzVerboten(konto, befehl) ?? AbrissGeldFehlt(konto, befehl);
+    public string? BauVerboten(Konto konto, BauBefehl befehl) => BauherrVerboten(konto, befehl) ?? StartPlatzVerboten(konto, befehl) ?? AbrissGeldFehlt(konto, befehl)
+        ?? ReserveVerboten(konto, befehl);
 
     /// <summary><see cref="PlatzVerboten(BauBefehl)"/>; wählt das Haus gerade seinen Startort, darf es auch eine Füllhaus-Parzelle nehmen.</summary>
     private string? StartPlatzVerboten(Konto konto, BauBefehl befehl) => Startortrechnung(konto, () => PlatzVerboten(befehl));
@@ -524,7 +525,8 @@ public sealed partial class Bauwesen
     {
         if (ZeilenAktiv) return Frontorte(konto, vorlage); // H12 Schritt 3: mit Häuserzeilen nur an den Fronten (samt Abriss-Geld)
         if (BauherrVerboten(konto, vorlage) is not null) return Array.Empty<BauBefehl>();
-        return Startortrechnung(konto, () => FreieOrte(vorlage));
+        var orte = Startortrechnung(konto, () => FreieOrte(vorlage));
+        return _startreserve is null ? orte : orte.Where(o => ReserveVerboten(konto, o) is null).ToList();
     }
 
     /// <summary>

@@ -73,8 +73,9 @@ public sealed class Befehlsbote
     /// <summary>Die laufende Nummer des nächsten Befehls (nach dem Laden: hinter dem höchsten Befehl der Schlange, sonst 0).</summary>
     public long NaechsteNummer { get; private set; }
 
-    /// <summary>Steht die Zeit (Pause, laufende Ratssitzung – nur während der Jahresabrechnung –, Partie vorbei)? Dann kommt kein Tick, der einen Befehl ausführen könnte.</summary>
-    public bool ZeitSteht => _simulation.Takt.IstPausiert || _simulation.Ratssitzung is not null || _simulation.IstBeendet;
+    /// <summary>Steht die Zeit (Pause, laufende Ratssitzung – nur während der Jahresabrechnung –, Partie vorbei, Würfeln und Setzen der Startplätze)? Dann kommt kein Tick, der einen Befehl ausführen könnte.</summary>
+    public bool ZeitSteht => _simulation.Takt.IstPausiert || _simulation.Ratssitzung is not null || _simulation.IstBeendet
+        || _simulation.Wirtschaft is { StartreihenfolgeOffen: true };
 
     /// <summary>Läuft gerade ein Tick (auch seine Ereignisse und die Rückrufe an seinem Anfang)?</summary>
     public bool ImTick => _tickMinute is not null;
