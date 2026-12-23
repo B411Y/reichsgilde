@@ -71,20 +71,23 @@ public static class Marktrechnung
     /// <summary>Größe des Fensters in Einheiten der Oberfläche.</summary>
     /// <param name="UeberLeisten">Es passt nicht zwischen Zeitleiste und untere Leiste und darf sie überdecken.</param>
     /// <param name="Eng">Kleine Bilder und schmale Spalten.</param>
-    public readonly record struct Fassung(float Breite, float Hoehe, bool UeberLeisten, bool Eng);
+    public readonly record struct Fassung(float Breite, float Hoehe, bool UeberLeisten, bool Eng, bool UeberKopf = false);
 
     /// <summary>
     /// Wie groß das Marktfenster wird. Zwischen den Leisten hat es höchstens die volle Größe; reicht der Platz dort nicht für die Mindesthöhe,
     /// bekommt es sie trotzdem (bis fast an die Bildränder) und liegt über den Leisten. Was dann noch nicht passt, rollt im Fenster.
     /// </summary>
-    public static Fassung Groesse(float bildBreite, float bildHoehe, float leisten, float maxBreite, float maxHoehe, float minHoehe,
+    public static Fassung Groesse(float bildBreite, float bildHoehe, float leisten, float kopf, float maxBreite, float maxHoehe, float minHoehe,
         float rand, float randEng, float engUnterHoehe, float engUnterBreite)
     {
         var platz = bildHoehe - leisten;
         var ueber = platz < minHoehe;
-        var hoehe = ueber ? Math.Min(minHoehe, bildHoehe - randEng) : Math.Min(platz, maxHoehe);
+        // Reicht es unter der Zeitleiste, bleibt diese frei und nur die untere Leiste wird überdeckt
+        var unterKopf = bildHoehe - kopf - randEng;
+        var ueberKopf = ueber && unterKopf < minHoehe;
+        var hoehe = !ueber ? Math.Min(platz, maxHoehe) : ueberKopf ? Math.Min(minHoehe, bildHoehe - randEng) : Math.Min(unterKopf, maxHoehe);
         var eng = hoehe < engUnterHoehe || bildBreite < engUnterBreite;
-        return new Fassung(Math.Min(maxBreite, bildBreite - (bildBreite < engUnterBreite ? randEng : rand)), hoehe, ueber, eng);
+        return new Fassung(Math.Min(maxBreite, bildBreite - (bildBreite < engUnterBreite ? randEng : rand)), hoehe, ueber, eng, ueberKopf);
     }
 
     /// <summary>Die Ladeflächen des Karrens nacheinander (Ware null: frei).</summary>

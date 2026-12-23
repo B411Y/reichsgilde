@@ -216,11 +216,11 @@ public partial class MarktTischAnzeige : PanelContainer
     {
         var bild = GetViewportRect().Size;
         var leisten = Rollbereich.KopfHoehe + Rollbereich.LeistenHoehe + Rollbereich.EckeHoehe;
-        var f = Marktrechnung.Groesse(bild.X, bild.Y, leisten, Mass("breite"), Mass("hoehe"), Mass("hoehe_min"), Mass("rand"), Mass("rand_eng"),
+        var f = Marktrechnung.Groesse(bild.X, bild.Y, leisten, Rollbereich.KopfHoehe, Mass("breite"), Mass("hoehe"), Mass("hoehe_min"), Mass("rand"), Mass("rand_eng"),
             Mass("eng_hoehe_unter"), Mass("eng_breite_unter"));
         var rolle = GetNode<Rollbereich>("Rollbereich");
         rolle.Abstand = f.UeberLeisten ? Mass("rand_eng") / 2f : Mass("rand") / 2f;
-        rolle.ObenFrei = f.UeberLeisten ? 0 : Rollbereich.KopfHoehe - rolle.Abstand;
+        rolle.ObenFrei = f.UeberKopf ? 0 : Rollbereich.KopfHoehe - rolle.Abstand;
         rolle.UntenFrei = f.UeberLeisten ? 0 : Rollbereich.LeistenHoehe - rolle.Abstand;
         var groesse = new Vector2(f.Breite, f.Hoehe);
         if (_rahmen.CustomMinimumSize != groesse) _rahmen.CustomMinimumSize = groesse;
