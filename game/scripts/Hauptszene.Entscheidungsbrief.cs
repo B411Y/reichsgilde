@@ -186,20 +186,17 @@ public partial class Hauptszene
         });
     }
 
-    /// <summary>
-    /// Die Mahnung führt weiter: Kredit → Wohnhaus-Tafel, Reiter Geld (dort leiht man, auch ohne Betrieb; das Bankgeschäft der Werkstatt gehört nur dem
-    /// Geldleiher), Verkauf → Auswahl des ersten eigenen Betriebs.
-    /// </summary>
+    /// <summary>Die Mahnung führt weiter: Kredit → Tafel des eigenen Wohnhauses, Reiter Geld, Verkauf → Auswahl des ersten eigenen Betriebs.</summary>
     private void EntscheidungWegweiser(string ziel)
     {
         if (_simulation.Wirtschaft is not { } w || _spieler is null) return;
-        if (ziel == "bank")
+        if (ziel == "geld")
         {
-            WohnhausVomGegenstand(WohnhausAnzeige.Reiter.Geld); // bleibt auch im eigenen Haus stehen, bis man sie schließt
+            WohnhausVomGegenstand(WohnhausAnzeige.Reiter.Geld); // bleibt auch stehen, wenn man gerade in der eigenen Wohnstube ist
             return;
         }
-        var eigene = w.Betriebe.Where(b => b.Konto == _spieler).ToList();
-        if (eigene.Count == 0) { Protokollieren("Ihr habt keinen Betrieb, den ihr verkaufen könntet."); return; }
-        BetriebAuswaehlen(eigene[0], hinfahren: true);
+        var eigener = w.Betriebe.FirstOrDefault(b => b.Konto == _spieler);
+        if (eigener is null) { Protokollieren("Ihr habt keinen Betrieb, den ihr verkaufen könntet."); return; }
+        BetriebAuswaehlen(eigener, hinfahren: true);
     }
 }

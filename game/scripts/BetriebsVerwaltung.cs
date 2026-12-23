@@ -465,8 +465,10 @@ public partial class BetriebsVerwaltung : VBoxContainer
         if (knopf.Text != text) knopf.Text = text;
         var grund = w.KarrenVerkaufVerboten(_spieler!, b, nummer);
         knopf.Disabled = grund is not null;
-        var tipp = grund ?? $"{karren.Name} verkaufen: {Zahlenformat.Ganz(w.Daten.Logistik.KarrenVerkaufAnteil * 100)} % des Kaufpreises " +
-                            $"({Zahlenformat.Ganz(karren.Daten.Preis)} {waehrung}), also {erloes} {waehrung}. Geht nur, solange er am Betrieb steht." +
+        var tipp = grund ?? (karren.Startkarren
+                                ? $"{karren.Name} abgeben: Er gehört zur Startausstattung und bringt nichts. Geht nur, solange er am Betrieb steht."
+                                : $"{karren.Name} verkaufen: {Zahlenformat.Ganz(w.Daten.Logistik.KarrenVerkaufAnteil * 100)} % des Kaufpreises " +
+                                  $"({Zahlenformat.Ganz(karren.Daten.Preis)} {waehrung}), also {erloes} {waehrung}. Geht nur, solange er am Betrieb steht.") +
                             (karren.Vormerkung is not null ? " Der vorgemerkte Handelsauftrag verfällt." : "");
         if (knopf.TooltipText != tipp) knopf.TooltipText = tipp;
     }
@@ -604,7 +606,8 @@ public partial class BetriebsVerwaltung : VBoxContainer
             $"Dieses Jahr (ganzes Haus): {Buch(bank.DiesesJahr(b.Konto))}",
         };
         if (bank.Vorjahr(b.Konto) is { } vorjahr) zeilen.Add($"Vorjahr: {Buch(vorjahr)}");
-        zeilen.Add($"Jedes Jahr fallen mit {Zahlenformat.Ganz(d.Ausfall.Chance * 100)} % Kunden aus – dann sind {Zahlenformat.Ganz(d.Ausfall.Anteil * 100)} % der Kasse verloren.");
+        zeilen.Add($"Jedes Jahr fallen mit {Zahlenformat.Ganz(d.Ausfall.Chance * 100)} % Kunden aus – dann sind {Zahlenformat.Ganz(d.Ausfall.Anteil * 100)} % des höchsten Kassenstands dieses Jahres verloren" +
+            (bank.KassenHoechststand(b) > kasse + 0.5 ? $" (er war {Zahlenformat.Ganz(bank.KassenHoechststand(b))} {waehrung})." : "."));
         var kredite = bank.KrediteVon(b.Konto).ToList();
         zeilen.Add(kredite.Count == 0
             ? $"Kredite an Häuser: keine. Andere Häuser leihen im Kontor – höchstens {Zahlenformat.Ganz(bank.FreierKreditrahmen(b.Konto))} {waehrung} sind noch frei (Obergrenze {Zahlenformat.Ganz(bank.Kredithoechstbetrag(b.Konto))})."
