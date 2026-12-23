@@ -979,8 +979,8 @@ public sealed partial class Bauwesen
     private static string Praeposition(string strasse)
     {
         var klein = strasse.ToLowerInvariant();
-        return klein.StartsWith("weg ")
-               || new[] { "markt", "platz", "weg", "pfad", "steig", "wall", "graben", "ring", "damm", "hof", "steg", "berg", "kai", "tor", "ufer", "feld", "bach", "hang", "wald", "forst" }.Any(klein.EndsWith)
+        return klein.StartsWith("weg ", StringComparison.Ordinal)
+               || new[] { "markt", "platz", "weg", "pfad", "steig", "wall", "graben", "ring", "damm", "hof", "steg", "berg", "kai", "tor", "ufer", "feld", "bach", "hang", "wald", "forst" }.Any(e => klein.EndsWith(e, StringComparison.Ordinal))
             ? "am" : "an der";
     }
 

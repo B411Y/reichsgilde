@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Mehrspieler;
@@ -23,6 +24,22 @@ static class MehrspielerGleichheitTests
         var (x, y) = (Dauertestregeln.Bytes(Dauertestregeln.Stand(a, false)), Dauertestregeln.Bytes(Dauertestregeln.Stand(b, false)));
         if (!x.AsSpan().SequenceEqual(y)) throw new Exception($"{wann} ({a.Zeit.Jahr}, {a.Zeit.UhrzeitText}): {Dauertestregeln.Unterschied(x, y)}");
     }
+
+    static T MitKultur<T>(string kultur, Func<T> lauf)
+    {
+        var (vorher, vorherUi) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(kultur);
+            return lauf();
+        }
+        finally { (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (vorher, vorherUi); }
+    }
+
+    static readonly Regex Kulturvergleich = new(@"\.(StartsWith|EndsWith)(\((?!')|\s*[,)])|\.To(Upper|Lower)\(|\bstring\.Compare\(", RegexOptions.CultureInvariant);
+
+    static bool HaengtAnKultur(string zeile) =>
+        Kulturvergleich.IsMatch(zeile.Split("//")[0]) && !zeile.Contains("StringComparison.Ordinal", StringComparison.Ordinal);
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
@@ -60,6 +77,31 @@ static class MehrspielerGleichheitTests
                 for (var i = 0; i < 120; i++) { a.Tick(); b.Tick(); }
                 Gleich(a, b, $"{sieg}: zwei Stunden später");
             }
+        }),
+
+        ("Mehrspieler: Der Name einer neuen Werkstatt hängt nicht an der Ländereinstellung (tschechisch ist „ch“ ein Buchstabe)", () =>
+        {
+            var strassen = new[] { "Am Bischof", "Erzbischof", "Ostgasse", "Weg zur Mühle", "Ringgasse", "Dorfbach" };
+            string Namen() => string.Join(", ", strassen.Select(Bauwesen.Lagebezeichnung));
+            var deutsch = MitKultur("de-DE", Namen);
+            foreach (var kultur in new[] { "", "cs-CZ", "tr-TR", "hu-HU", "da-DK", "sv-SE", "fa-IR" })
+                Pruefe.Gleich(deutsch, MitKultur(kultur, Namen), kultur);
+        }),
+
+        ("Mehrspieler: Der Kern vergleicht Texte nur nach Zeichenwerten – kein StartsWith, EndsWith, ToUpper, ToLower oder Compare nach der Ländereinstellung", () =>
+        {
+            var ordner = Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "..", "..", "src", "Reichsgilde.Core");
+            var dateien = Directory.GetFiles(ordner, "*.cs", SearchOption.AllDirectories)
+                .Where(d => !d.Split(Path.DirectorySeparatorChar).Any(t => t is "obj" or "bin")).ToList();
+            Pruefe.Wahr(dateien.Count > 100, "Quelltext des Kerns nicht gefunden");
+            var funde = new List<string>();
+            foreach (var datei in dateien)
+                foreach (var (zeile, nr) in File.ReadAllLines(datei).Select((z, i) => (z, i + 1)))
+                    if (HaengtAnKultur(zeile)) funde.Add($"{Path.GetFileName(datei)}:{nr} {zeile.Trim()}");
+            Pruefe.Gleich("", string.Join("\n", funde), "Vergleich ohne StringComparison.Ordinal");
+            // Gegenprobe: Das Muster erkennt die Fälle, auch als Methodengruppe, und lässt die erlaubten durch
+            foreach (var schlecht in new[] { "if (x.StartsWith(\"weg \"))", "liste.Any(klein.EndsWith)", "a.ToUpper()", "string.Compare(a, b)" }) Pruefe.Wahr(HaengtAnKultur(schlecht), schlecht);
+            foreach (var gut in new[] { "x.StartsWith(\"weg \", StringComparison.Ordinal)", "x.EndsWith('a')", "x.ToUpperInvariant()", "// x.ToUpper() im Kommentar" }) Pruefe.Wahr(!HaengtAnKultur(gut), gut);
         }),
 
         ("Mehrspieler: Das Kassenbuch der Stadt hat nach dem Laden bitgenau dieselben Summen, egal in welcher Reihenfolge gebucht wurde", () =>
