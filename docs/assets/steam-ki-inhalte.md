@@ -16,7 +16,7 @@ Wortlaut der Regel vor der Angabe an der Quelle prüfen; die Zusammenfassung sta
 
 ## Ausgeliefert und für Spieler sichtbar (Pre-Generated)
 
-Zusammen: 168 × Audio, 1902 × Bild, 137 × Modell, 28 × Textur.
+Zusammen: 168 × Audio, 1907 × Bild, 137 × Modell, 28 × Textur.
 
 | Inhalt | Anzahl | Art | Werkzeug | Modell | Bemerkung |
 |---|---|---|---|---|---|
@@ -231,6 +231,7 @@ Zusammen: 168 × Audio, 1902 × Bild, 137 × Modell, 28 × Textur.
 | `game/assets/oberflaeche/zunftlade/tisch/stahl_*.webp` | 8 | Textur | Codex CLI 0.177.4, Skill imagegen | unbekannt | Stahlrahmen in vier Farben |
 | `game/assets/oberflaeche/zunftlade/tisch/{eiche,pergament_mitte,pergament_neun,stein_*}.webp` | 11 | Textur | Codex CLI 0.177.4, Skill imagegen | unbekannt | Steinrand, Eiche und Pergament |
 | `game/assets/oberflaeche/zunftlade/tisch/{holzknopf,holzknopf_haupt,steinknopf,steinplakette,vertiefung,wachssiegel}.webp` | 6 | Textur | Codex CLI 0.177.4, Skill imagegen | unbekannt | Knöpfe, Plakette, Vertiefung, Siegel |
+| `game/assets/oberflaeche/zunftlade/tisch/{karren_*,knopf_nadel,zeichen_*}.webp` | 5 | Bild | Codex CLI 0.177.4, Skill imagegen | unbekannt | Nadel, Karrenbilder, Zeichen der Kopfzeile |
 | `game/assets/texturen/neubau/strohdach_tripo_albedo.jpg` | 1 | Textur | Tripo (Nutzerkonto, Abo), Textur der Rohdatei c_f_g6_stroh_A_roh.glb unverändert herausgeschrieben | unbekannt (Tripo: Version nicht belegt; Task 01a245a7-920b-7860-a0be-0e858b9ad244) | Albedo des Tripo-Strohdachs (2048 x 2048, handgemalte Dachinseln); gehört zu strohdach_mensch_s1.glb und strohdach.gdshader |
 | `game/assets/texturen/neubau/strohdach_tripo_albedo_v3d.jpg` | 1 | Textur | Tripo (Nutzerkonto, Abo), Blender 5.2.2 (bpy) mit tools/modelle/neubau/tripo_dach_v3.py --fassung=v3d: Tripo-Textur der Rohdatei c_f_g6_stroh_A_roh.glb plus ein Feld 512 x 256 aus unserer Balkentextur (Band balken_c des Trim-Atlas haeuser_ebenen_albedo.png, im Ton angeglichen) in einer freien Stelle | unbekannt (Tripo: Version nicht belegt; Task 01a245a7-920b-7860-a0be-0e858b9ad244) | Albedo des Tripo-Strohdachs (2048 x 2048, handgemalte Dachinseln); gehört zu strohdach_mensch_s1.glb und strohdach.gdshader |
 

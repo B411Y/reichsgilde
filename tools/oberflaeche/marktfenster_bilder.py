@@ -12,7 +12,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 WURZEL = Path(__file__).resolve().parents[2]
 ASSETS = WURZEL / "game/assets/oberflaeche"
@@ -40,6 +40,18 @@ def nachtoenen(pfad, farbe, anteil, hell):
     bild.save(pfad, "WEBP", quality=92, method=6)
 
 
+def runde5(quelle):
+    """Nadel, Karren und die Zeichen der Kopfzeile; Ähre und Waage heller und klarer als im Entwurf."""
+    Image.open(quelle / "knopf_nadel.webp").save(TISCH / "knopf_nadel.webp", quality=92, method=6)
+    for karren in ("handkarren", "pferdekarren"):
+        Image.open(quelle / f"ware_{karren}.webp").resize((256, 256), Image.LANCZOS).save(TISCH / f"karren_{karren}.webp", quality=90, method=6)
+    for zeichen in ("aehre", "waage"):
+        bild = Image.open(quelle / f"zeichen_{zeichen}.webp").convert("RGBA")
+        hell = ImageEnhance.Contrast(ImageEnhance.Brightness(bild.convert("RGB")).enhance(1.7)).enhance(1.15).convert("RGBA")
+        hell.putalpha(bild.getchannel("A"))
+        hell.save(TISCH / f"zeichen_{zeichen}.webp", quality=92, method=6)
+
+
 def main(entwurf, roh):
     quelle = Path(entwurf) / "runde4/img"
     TISCH.mkdir(parents=True, exist_ok=True)
@@ -47,6 +59,7 @@ def main(entwurf, roh):
     for name in TEXTUREN:
         shutil.copyfile(quelle / name, TISCH / name)
     Image.open(quelle / "ware_gulden.webp").resize((128, 128), Image.LANCZOS).save(TISCH / "muenze.webp", quality=90, method=6)
+    runde5(Path(entwurf) / "runde5/img")
     for farbe, werte in NACHTOENEN.items():
         nachtoenen(TISCH / f"stahl_{farbe}_klein.webp", *werte)
     with open(WURZEL / "docs/assets/prompts/warenbilder.csv", encoding="utf-8", newline="") as datei:

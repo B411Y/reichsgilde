@@ -199,3 +199,25 @@ Runde 3 zum Vergleich: 25 px bzw. 8 px Band. Die Rahmen sind Bilder über dem Wa
 
 Vorschau: `vorschau/rahmen_vergleich.png` (Runde 3 gegen 4, groß und 48 Pixel), `vorschau/ecken_gross.png`, `vorschau/naht_*.png`.
 
+
+---
+
+<!-- aus runde5/PROMPTS.md (nur die vier neuen Bilder) -->
+
+# Runde 5 · Verkaufstisch, Einbaufragen zum Anschauen (23.12.2026)
+
+Entwurf, kein Spielcode. Aussehen wie Runde 4 (`../runde4/PROMPTS.md`, dort und in Runde 2 und 3 die übrigen Prompts und Maße). Lizenz neuer Bilder bei Übernahme: „Alle Rechte vorbehalten“; Protokollzeile in `docs/assets/protokoll.csv` nötig.
+
+## Neu erzeugt (4 Bilder, `roh/`)
+
+Codex CLI 0.177.4, Skill `$imagegen`, über die Sitzungsnummer zugeordnet; Version des Bildmodells unbekannt. Prompt = Anfang + Motiv + Schluss wie in Runde 3 (`$imagegen Create one square 1024x1024 image: ` … ` Hand-painted, painterly realism … Do not run shell commands and do not read or write any files.`).
+
+| Datei | Sitzung | Motiv |
+|---|---|---|
+| `knopf_nadel.png` | 01a2a22a-f2a6-75e2-8834-811b1abbf782 | `a round, slightly domed knob of light grey sandstone seen exactly from above. The disc is perfectly circular, centered, and its rim touches all four edges of the image. On the stone lies one large hand-forged dark iron pin with a round head, placed diagonally and filling most of the disc, bold and clearly readable at very small size. The four corners outside the disc are flat, solid, pure black.` |
+| `zeichen_aehre.png` | 01a2a22b-c56b-7170-91c4-60ce1bd1a2d9 | `a round disc of dark worn oak wood seen exactly from above. The disc is perfectly circular, centered, and its rim touches all four edges of the image. On the wood lies one large golden ear of barley with long awns, placed diagonally and filling most of the disc, bold and clearly readable at very small size. The four corners outside the disc are flat, solid, pure black.` |
+| `zeichen_waage.png` | 01a2a22c-5db1-7841-b6fe-62355e0f4edc | wie Ähre, statt der Ähre: `one small merchant's hand balance with two shallow brass pans hanging from a short beam, filling most of the disc` |
+| `ware_pferdekarren.png` | 01a2a22d-04c9-7d00-8470-bf1a0d37e3ea | `a hand-painted icon of a sturdy wooden four-wheeled farm wagon with high side boards and a single long drawbar for a horse, empty, without any animal, seen from a three-quarter view. The object is centered and fills about 75 percent of the image. Background: plain very dark warm umber brown with a soft vignette, nothing else. No frame, no border.` |
+
+Nachbearbeitung (`werkzeug/bilder_r5.py`): die drei runden Bilder als Kreis freigestellt und auf 160 Pixel verkleinert; Pferdekarren auf 640 Pixel. Die 20 Warenbilder der Liste stammen unverändert aus `/home/claude/archiv/warenbilder_2312/roh/` (Stand beim Bauen, dort die Prompts), nur auf 512 Pixel verkleinert und als WebP gespeichert.
+
