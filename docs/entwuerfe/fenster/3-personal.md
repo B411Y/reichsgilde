@@ -83,7 +83,7 @@
 ### 1920 × 1080
 
 ```
-┌─ Personal · Gießerei am Tor ──[(!) Els: Eigenschaft wählen <Wählen>]─ [2/2][Lohn 410] ─ (n)(?)(x) ┐
+┌─ Personal · Gießerei am Tor ────────────────────────────────── [2/2][Lohn 360] ────── (n)(?)(x) ┐
 │ ┌ Leute ───────────────────────────┐ ┌ Els Brandt · Gesellin ─────────────────────────────────┐ │
 │ │ v Vorarbeiter (0)                │ │ ┌───────────────┐  Mensch · 24 Jahre                   │ │
 │ │ v Gesellen (1)                   │ │ │               │  Arbeit   [Dolch]                    │ │
@@ -92,7 +92,7 @@
 │ │ [bild] Jost Weber    :( 31   90% │ │ │  (später 3D-  │  Eigenschaft (o)                     │ │
 │ │                                  │ │ │   Kopf mit    │                                      │ │
 │ │ ┌──────────────────────────────┐ │ │ │  Oberkörper)  │  Erfahrung  ########------  noch 2 J.│ │
-│ │ │ + Lehrling einstellen        │ │ │ │               │                                      │ │
+│ │ │ + Lehrling: Plätze voll      │ │ │ │               │                                      │ │
 │ │ │   Lohn 120 · Handgeld 100    │ │ │ └───────────────┘  < BEFÖRDERN 400 · 1 AP >            │ │
 │ │ └──────────────────────────────┘ │ │                    < Prämie 30 >       < Entlassen >   │ │
 │ └──────────────────────────────────┘ └────────────────────────────────────────────────────────┘ │
@@ -107,14 +107,14 @@
 Gleiche Aufteilung, 1240 × 640 Einheiten von 1600 × 1000. Das Bildnis ist dort 208 × 256 Punkte groß.
 
 ```
-┌──────────────────────── Zeitleiste ────────────────────────┐
-│   ┌ Personal ─ Hinweis ─ Plaketten ─────── (n)(?)(x) ┐      │
+┌────────────────────────── Zeitleiste ────────────────────────┐
+│   ┌ Personal ─ Hinweis ─ Plaketten ──────── (n)(?)(x) ┐      │
 │   │ Leute 420 breit   │ Bildnis │ Werte und Knöpfe    │      │
 │   │ 7 Zeilen, rollt   │ 260×320 │ 440 breit           │      │
 │   ├───────────────────┴─────────┴─────────────────────┤      │
 │   │ Lohnstufe und Prämie, immer sichtbar              │      │
 │   └───────────────────────────────────────────────────┘      │
-├──────────────────────────── Lade ───────────────────────────┤
+├───────────────────────────── Lade ───────────────────────────┤
 ```
 
 **Enge Fassung:** Das Bildnis schrumpft auf 128 Einheiten neben den Namen, die Liste zeigt nur Bild und Name, die Leiste unten bleibt.

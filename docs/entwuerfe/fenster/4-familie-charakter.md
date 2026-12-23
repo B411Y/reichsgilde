@@ -145,11 +145,11 @@ Reiter im neuen Fenster „Familie“: **Person · Lebensweg · Haus · Brautsch
 │ ┌──────────┐ [PERSON][Lebensweg 2][Haus][Brautschau][Stammbaum][Chronik]                       │
 │ │ [Bild] K │ ┌─────────────────┐ ┌ Jakob Brandt · Mensch · 42 · evangelisch ─────────────────┐ │
 │ │ Jakob    │ │                 │ │ Stand   Bürger      Ansehen 14  │ Talente                 │ │
-│ │ [Bild]   │ │                 │ │ Geld    4.210       +380        │ Verhandeln  ***--- <Ü><B>│ │
-│ │ Agnes    │ │    BILDNIS      │ │ AP      5/12        +4          │ Handwerk    **---- <Ü><B>│ │
-│ │ v Kinder │ │    260 x 320    │ │ Stress  ####------  ruhig       │ Nacht       *----- <Ü><B>│ │
-│ │ [b] Els  │ │                 │ │ Amt     keines                  │ Kampf       **---- <Ü><B>│ │
-│ │ [b](!)Kon│ │ (später 3D-Kopf │ │                                 │ Rhetorik    ***--- <Ü><B>│ │
+│ │ [Bild]   │ │                 │ │ Geld    4.210       +380        │ Verhandeln ***--- <Ü><B>│ │
+│ │ Agnes    │ │    BILDNIS      │ │ AP      5/12        +4          │ Handwerk   **---- <Ü><B>│ │
+│ │ v Kinder │ │    260 x 320    │ │ Stress  ####------  ruhig       │ Nacht      *----- <Ü><B>│ │
+│ │ [b] Els  │ │                 │ │ Amt     keines                  │ Kampf      **---- <Ü><B>│ │
+│ │ [b](!)Kon│ │ (später 3D-Kopf │ │                                 │ Rhetorik   ***--- <Ü><B>│ │
 │ │ > Tote(1)│ │  mit Oberkörper)│ │ Züge    (o) (o) (o) (o)         │                         │ │
 │ └──────────┘ └─────────────────┘ └─────────────────────────────────┴─────────────────────────┘ │
 │ Fußzeile: letzte Meldung                                                                       │
@@ -166,7 +166,7 @@ Reiter im neuen Fenster „Familie“: **Person · Lebensweg · Haus · Brautsch
 Gleiche Aufteilung, 1240 × 640 Einheiten von 1600 × 1000. Die Personenspalte bleibt in **allen** Reitern stehen, nur Stammbaum und Chronik nutzen auch ihren Platz für die Wappen der Häuser.
 
 ```
-┌──────────────────────── Zeitleiste ────────────────────────┐
+┌───────────────────────── Zeitleiste ────────────────────────┐
 │   ┌ Haus Brandt ─ Hinweis ─ Plakette ───── (n)(?)(x) ┐      │
 │   │ Leute │ Reiter (6)                               │      │
 │   │ 150   │ Bildnis 260 │ Werte 380 │ Talente 360    │      │

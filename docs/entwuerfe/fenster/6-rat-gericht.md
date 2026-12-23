@@ -130,13 +130,13 @@
 ### 1920 × 1080, Reiter „Ämter“
 
 ```
-┌─ Rat und Gericht ─[Bewerbung: Zöllner <Zurückziehen>]─ [Statut B] [Sitzung 3:20] ─── (n)(?)(x) ┐
-│ [ÄMTER][Anträge 2][Kasse][Glaube][Gericht (!)]                                                 │
+┌─ Rat und Gericht ─[Bewerbung: Zöllner <Zurückziehen>]─ [Statut B] [Sitzung 3:20] ── (n)(?)(x) ┐
+│ [ÄMTER][Anträge 2][Kasse][Glaube][Gericht (!)]                                                │
 │ ┌ Ämterbaum ─────────────────────────────────┐ ┌ Zöllner · 150 im Jahr ─────────────────────┐ │
 │ │            [ Bürgermeister ]               │ │ ┌───────────┐ Veit Holzer, Ratsherr        │ │
 │ │            /               \               │ │ │  BILDNIS  │ Meinung  ----|##-- +12       │ │
 │ │  [ Stadtrichter ]    [ Kämmerer ]          │ │ │ 160 x 200 │ Haltung  (B)                 │ │
-│ │         |                  |               │ │ └───────────┘ [ - ][200][ + ] <Beschenken>(!)│ │
+│ │         |                  |               │ │ └───────────┘ [ - ][200][ + ] <Schenken>(!)│ │
 │ │  [ Stadthauptmann ]  [ Marktmeister ]      │ ├────────────────────────────────────────────┤ │
 │ │         |                  |               │ │ (v) Stand  (v) Vermögen  (x) Es fehlt 1 AP │ │
 │ │  [ Gefängniswärter ] [ ZÖLLNER ]           │ │ Prognose ####---  2 von 5, nötig 3         │ │
@@ -144,16 +144,16 @@
 │ │                                            │ ├────────────────────────────────────────────┤ │
 │ │                                            │ │ Bewerber  [Kopf (o)] [Kopf] [Kopf]         │ │
 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘ │
-│ Fußzeile: letzte Meldung                                                                       │
-└────────────────────────────────────────────────────────────────────────────────────────────────┘
-   Namen und Zahlen sind Beispiele.   (o) = Siegel „eure Stimme“   (!) = Wachssiegel
+│ Fußzeile: letzte Meldung                                                                      │
+└───────────────────────────────────────────────────────────────────────────────────────────────┘
+   Namen und Zahlen sind Beispiele.   (o) = Siegel „eigene Stimme“   (!) = Wachssiegel
 ```
 
 **Reiter „Anträge“:** links „Liegt vor“, „Neuer Antrag“, „Letzte Sitzung“; rechts eine Karte mit Text, Prognose und drei Stimmknöpfen oder der Auswahl für den eigenen Antrag.
 **Reiter „Gericht“:**
 
 ```
-│ ┌ Häuser ────────────────────────┐ ┌ Haus Eisenbart ────────────────────────────────────────┐ │
+│ ┌ Häuser ────────────────────────┐ ┌ Haus Eisenbart ─────────────────────────────────────────┐ │
 │ │ v Beweise                      │ │ Beweise 2   Kraft 20, sicher ab 25  ##########---       │ │
 │ │ [W] Eisenbart   ######--   2   │ │  · Einbruch, Zeuge                                      │ │
 │ │ [W] Brendel     ###-----   1(S)│ │  · Schmuggel, Spitzel                                   │ │
@@ -170,7 +170,7 @@
 Gleiche Aufteilung, 1240 × 640 Einheiten von 1600 × 1000.
 
 ```
-┌──────────────────────── Zeitleiste ────────────────────────┐
+┌───────────────────────── Zeitleiste ────────────────────────┐
 │   ┌ Rat und Gericht ─ Hinweis ─ Plaketten ─ (n)(?)(x) ┐     │
 │   │ Baum 624 × 402      │ Blatt 540 breit             │     │
 │   │ passt ohne Rollen   │ Bildnis, Bewerben, Bewerber │     │

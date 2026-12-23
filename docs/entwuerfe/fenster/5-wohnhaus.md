@@ -108,10 +108,10 @@
 ### 1920 × 1080, Reiter „Haus“
 
 ```
-┌─ [Wappen] Haus Brandt · Bürger ──[(!) Aufstieg zum Patrizier möglich]─ [Münze 4.210] ─ (n)(?)(x) ┐
+┌─ [Wappen] Haus Brandt · Bürger ──[(!) Pest: 20 % der Leute fehlen]── [Münze 4.210] ─ (n)(?)(x) ┐
 │ [HAUS][Handwerk][Geld]                                                                         │
 │ ┌ Bürgerhaus ─────────────────────┐ ┌ Einrichtung ──────────────────────────────────────────┐  │
-│ │ ┌─────────────────────────────┐ │ │                Haushalt      Ansehen       Schutz      │  │
+│ │ ┌─────────────────────────────┐ │ │                Haushalt      Ansehen       Schutz     │  │
 │ │ │                             │ │ │ Fachwerkhaus  [Apotheke]    [Wappen]     [Wächter]    │  │
 │ │ │   BILD DES HAUSES  380x180  │ │ │                vorhanden      250          60/Jahr    │  │
 │ │ │                             │ │ │                               │                       │  │
@@ -119,8 +119,8 @@
 │ │ [Ansehen +2] [Unterhalt 30]     │ │                 400           700          150        │  │
 │ │ < AUSBAUEN zum Steinhaus 4.000 >│ │                  │                           │        │  │
 │ │                                 │ │ Steinhaus     [Küche]                    [Hofhund]    │  │
-│ │ [Hinterzimmer] <Anbauen 700>    │ │  gesperrt      900                         350        │  │
-│ │ [Bibliothek]   angebaut         │ │                                                       │  │
+│ │ [Hinterzimmer] <Hineingehen>    │ │  gesperrt      900                         350        │  │
+│ │ [Bibliothek]   kein Platz frei  │ │                                                       │  │
 │ │ < Familie >                     │ │                                                       │  │
 │ └─────────────────────────────────┘ └───────────────────────────────────────────────────────┘  │
 │ Fußzeile: letzte Meldung                                                                       │
@@ -136,7 +136,7 @@
 Gleiche Aufteilung, 1240 × 640 Einheiten von 1600 × 1000.
 
 ```
-┌──────────────────────── Zeitleiste ────────────────────────┐
+┌───────────────────────── Zeitleiste ────────────────────────┐
 │   ┌ Haus Brandt ─ Hinweis ─ Geld ───────── (n)(?)(x) ┐      │
 │   │ Haus 420 breit   │ Einrichtung 740 breit         │      │
 │   │ Bild 380 × 180   │ 3 × 3 Felder, je 200 × 140    │      │

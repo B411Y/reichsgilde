@@ -90,7 +90,7 @@ Gleiche Größe wie das Marktfenster: 1240 × 640 Einheiten. Die Oberfläche rec
 │ │ v Hergestellt                      │ │ ┌───────┐  Zutaten je Stück      Zeit   Gewinn      │ │
 │ │ [bild] Beschlag    12/40 ====  * 1 │ │ │ BILD  │  [Eisen] 1  [Besch.] 1 60 min   +31       │ │
 │ │ [bild] Dolch        4/40 =     . 1 │ │ │  gut  │                                           │ │
-│ │ [bild] Silberring  40/40 ====(!). 0│ │ └───────┘  Stück in Arbeit  ##########--------  61 % │ │
+│ │ [bild] Silberring  40/40 ====(!). 0│ │ └───────┘  Stück in Arbeit  ##########-------  61 % │ │
 │ │ v Zutaten                          │ ├─────────────────────────────────────────────────────┤ │
 │ │ [bild] Eisen        0/40 (!)       │ │ Arbeiter  (Klick: an diese Ware / zurück)           │ │
 │ │ [bild] Silber      22/40 ==        │ │ [Kopf]   [Kopf]                                     │ │
@@ -109,7 +109,7 @@ Gleiche Größe wie das Marktfenster: 1240 × 640 Einheiten. Die Oberfläche rec
 Das Fenster behält 1240 × 640 Einheiten, auf dem Bildschirm sind das 992 × 512 Punkte. Die Aufteilung ist gleich, darum springt beim Wechsel der Bildgröße nichts. Anders ist nur der Rand: oben und unten bleibt fast nichts frei.
 
 ```
-┌──────────────────────── Zeitleiste ────────────────────────┐
+┌───────────────────────── Zeitleiste ────────────────────────┐
 │   ┌ Gießerei am Tor ─ (!) Es fehlt Eisen <…> ─ (n)(?)(x) ┐  │
 │   │ Waren 440 breit      │ Blatt der Ware 740 breit      │  │
 │   │ 8 Zeilen sichtbar,   │ Bild, Zutaten, Fortschritt    │  │

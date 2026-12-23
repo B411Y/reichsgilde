@@ -96,8 +96,8 @@ Alte Spielstände und `--karrenselbst=0` kennen kein Losschicken; der Kern lehnt
 ### 1920 × 1080
 
 ```
-┌─ Karren ──[Fahren und Laden][Karrenhof]── [Münze 4.210] ─────────────────────────── (n)(?)(x) ┐
-│ ┌ Karren des Hauses ─────────────┐ ┌ Pferdekarren · Gießerei am Tor ───────────────────────┐ │
+┌─ Karren ──[Fahren und Laden][Karrenhof]── [Münze 4.210] ──────────────────────────── (n)(?)(x) ┐
+│ ┌ Karren des Hauses ─────────────┐ ┌ Pferdekarren · Gießerei am Tor ─────────────────────────┐ │
 │ │ v Gießerei am Tor (2)          │ │ ┌──────────────────────┐   Ladeflächen                  │ │
 │ │ [x] Pferdekarren   [D][ ]  hier│ │ │    BILD DES KARRENS  │   [Dolch 20][  frei  ]         │ │
 │ │ [ ] Handkarren     [ ]     hier│ │ └──────────────────────┘   < Alles abladen >            │ │
@@ -108,7 +108,7 @@ Alte Spielstände und `--karrenselbst=0` kennen kein Losschicken; der Kern lehnt
 │ │                                │ │                                                         │ │
 │ │                                │ │  Menge  [ - ] [ 10 ] [ + ] [alles]    Nur Platz für 20  │ │
 │ └────────────────────────────────┘ └─────────────────────────────────────────────────────────┘ │
-│ 1 Karren gewählt   Ziel [Markt        v][Hand]   Geleit [Keine  0   v]   <Zurück>  <LOSSCHICKEN>│
+│ 1 Karren gewählt   Ziel [Markt        v][Hand]   Geleit [Keine  0   v]  <Zurück>  <LOSSCHICKEN>│
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
    Namen und Zahlen sind Beispiele.  [D] [S] [E] = kleine Warenbilder je Ladefläche
 ```
@@ -120,7 +120,7 @@ Reiter „Karrenhof“: links die Karren dieses Betriebs mit Zustand, Verkaufen 
 Gleiche Aufteilung, 1240 × 640 Einheiten von 1600 × 1000. Auf dem Bildschirm ist alles 0,8-fach.
 
 ```
-┌──────────────────────── Zeitleiste ────────────────────────┐
+┌───────────────────────── Zeitleiste ────────────────────────┐
 │   ┌ Karren ─ Reiter ───────────────────── (n)(?)(x) ┐       │
 │   │ Liste 400 breit │ Karrenbild 260 × 110          │       │
 │   │ 9 Zeilen        │ Waren: 5 Zeilen, rollt        │       │
