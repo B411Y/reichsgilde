@@ -353,6 +353,8 @@ public sealed partial class Stadtwirtschaft
         var karren = betrieb.Karren[karrenNr];
         if (VerwalterhandelVerboten(betrieb.Konto) is { } selbst) return selbst;
         if (karren.Zustand != KarrenZustand.AmBetrieb && !vormerken) return $"{karren.Name} ist unterwegs – erst wenn er wieder am Betrieb steht.";
+        // Er lädt am Heimatbetrieb: Von einem anderen Betrieb aus spränge er samt Ladung ohne Fahrt heim
+        if (karren.StandortBetrieb is { } dort) return $"{karren.Name} steht an {dort} – erst wenn er wieder an {betrieb.Name} steht.";
         var verkaufen = verkauf.Where(x => x.Value > 0).ToList();
         var kaufen = kauf.Where(x => x.Value > 0).ToList();
         if (verkaufen.Count == 0 && kaufen.Count == 0) return "Der Auftrag ist leer.";

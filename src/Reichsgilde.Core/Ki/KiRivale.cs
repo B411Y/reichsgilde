@@ -406,9 +406,14 @@ public sealed partial class KiRivale
             if (!_w.Daten.Logistik.Eskorten.ContainsKey(beste) || beste == karren.Eskorte)
                 continue;
             Befehlen(new EskorteWaehlen(betrieb.Name, nummer, beste),
-                $"{karren.Name} von {betrieb.Name} fährt nun mit Geleit „{beste}“ statt „{karren.Eskorte}“.");
+                $"{karren.Name} von {betrieb.Name} fährt nun {GeleitWechsel(beste, karren.Eskorte)}.");
         }
     }
+
+    /// <summary>„Keine“ ist kein Geleit: so wie im Befehl des Spielers heißt das „ohne Geleit“.</summary>
+    private static string GeleitWechsel(string neu, string alt) =>
+        neu == "Keine" ? $"ohne Geleit statt mit Geleit „{alt}“"
+        : $"mit Geleit „{neu}“ statt {(alt == "Keine" ? "ohne Geleit" : $"„{alt}“")}";
 
     /// <summary>
     /// Das Reinvermögen, ab dem der nächste Stand erreichbar ist – null ohne weiteren Stand.

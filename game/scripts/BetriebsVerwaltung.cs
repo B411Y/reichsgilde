@@ -444,8 +444,10 @@ public partial class BetriebsVerwaltung : VBoxContainer
         }
         // Höchstzahl je Ort aus dem Kern (Datenversion 66: Werkstatt 3, Umland 5) – gesperrt mit Grund im Tooltip
         var grenze = w.KarrenKaufVerboten(b);
-        _kaufenKnopf.Disabled = grenze is not null || b.Konto.Vermoegen < w.Daten.Logistik.Karren[_karrenTypen[Math.Max(0, _karrenTyp.Selected)]].Preis;
-        _kaufenKnopf.TooltipText = grenze ?? (w.Daten.Logistik.HoechstKarren(b.Ort) is { } n ? $"Höchstens {n} Karren je Betrieb {(b.Ort == Arbeitsort.Umland ? "im Umland" : "in der Stadt")}." : "");
+        var fehlt = w.Daten.Logistik.Karren[_karrenTypen[Math.Max(0, _karrenTyp.Selected)]].Preis - b.Konto.Vermoegen;
+        _kaufenKnopf.Disabled = grenze is not null || fehlt > 0;
+        _kaufenKnopf.TooltipText = grenze ?? (fehlt > 0 ? $"Dafür fehlen {Zahlenformat.Ganz(Math.Ceiling(fehlt))} {w.Daten.Allgemein.Waehrung}."
+            : w.Daten.Logistik.HoechstKarren(b.Ort) is { } n ? $"Höchstens {n} Karren je Betrieb {(b.Ort == Arbeitsort.Umland ? "im Umland" : "in der Stadt")}." : "");
         _handelKnopf.Visible = w.Daten.Handel is not null && b.Karren.Count > 0;
         // Selbst gefahren: kein Handelsauftrag, sondern das Transportmenü (Handelsauftrag, Vormerkung und „zurückhalten“ gibt es dann nicht)
         _selbstFahren = _spieler is not null && w.VerwalterhandelVerboten(_spieler) is not null;
@@ -526,7 +528,9 @@ public partial class BetriebsVerwaltung : VBoxContainer
         var knopf = gebucht ? "Barde spielt heute Abend ♪" : $"Barde einladen ({Zahlenformat.Ganz(d.Barde.Kosten)} {waehrung})";
         if (_bardeKnopf.Text != knopf) _bardeKnopf.Text = knopf;
         _bardeKnopf.Disabled = gebucht || b.Konto.Vermoegen < d.Barde.Kosten;
-        var tipp = $"Ab {d.AbendAb} Uhr {Zahlenformat.Ganz(d.Barde.Gaeste * 100)} % mehr Gäste, jeder zahlt {Zahlenformat.Ganz(d.Barde.Zeche * 100)} % mehr. " +
+        var tipp = !gebucht && b.Konto.Vermoegen < d.Barde.Kosten
+            ? $"Dafür fehlen {Zahlenformat.Ganz(Math.Ceiling(d.Barde.Kosten - b.Konto.Vermoegen))} {waehrung}."
+            : $"Ab {d.AbendAb} Uhr {Zahlenformat.Ganz(d.Barde.Gaeste * 100)} % mehr Gäste, jeder zahlt {Zahlenformat.Ganz(d.Barde.Zeche * 100)} % mehr. " +
                    $"Der Stammtisch bringt ×{Zahlenformat.Ganz(d.Barde.Stammtisch)} Meinung. " +
                    $"Einmal im Jahr; bei genug Lager erwarteter Mehrerlös ≈ {Zahlenformat.Ganz(g.BardeNutzen(b))} {waehrung}.";
         if (_bardeKnopf.TooltipText != tipp) _bardeKnopf.TooltipText = tipp;
@@ -548,7 +552,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
         _wacheText.TooltipText = WacheTipp(b, w);
     }
 
-    /// <summary>Die Zeilen zur Wache eines Hauses (Sold, Streife, Razzien, Geleit, Ansehen) – im Bedienfeld und auf der Tafel des Wachplans (<see cref="WachplanAnzeige"/>).</summary>
     /// <summary>Die Erklärung zu den Wachzeilen, für den Tooltip (hier und im Wachplan).</summary>
     public static string WacheTipp(Betrieb b, Stadtwirtschaft w)
     {
@@ -559,6 +562,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
     private static string WachBuch(Reichsgilde.Core.Ordnung.Wachbuch x, Stadtwirtschaft w) =>
         $"Sold {Zahlenformat.Ganz(x.Sold)}, Kopfgeld {Zahlenformat.Ganz(x.Kopfgeld)}, Geleit {Zahlenformat.Ganz(x.Geleitgeld)} {w.Daten.Allgemein.Waehrung}, {x.Razzien} {(x.Razzien == 1 ? "Razzia" : "Razzien")}";
 
+    /// <summary>Die Zeilen zur Wache eines Hauses (Sold, Streife, Razzien, Geleit, Ansehen) – im Bedienfeld und auf der Tafel des Wachplans (<see cref="WachplanAnzeige"/>).</summary>
     public static List<string> WacheZeilen(Betrieb b, Stadtwirtschaft w)
     {
         var wache = w.Wache;
