@@ -124,7 +124,7 @@ static class PersonalTests
             var h = w.BetriebEroeffnen("Wache", Betriebsart.Wachhaus, k, startkarren: "");
             Abgelehnt(w, k, new PersonalSetzen(g.Name, "Geselle", 1), "nur Lehrlinge");
             Abgelehnt(w, k, new ArbeiterEinstellen(g.Name, "Vorarbeiter"), "nur Lehrlinge");
-            Abgelehnt(w, k, new PersonalSetzen(g.Name, "Knecht", 1), "arbeitet nicht in einer Gießerei");
+            Abgelehnt(w, k, new PersonalSetzen(g.Name, "Knecht", 1), "arbeitet nicht in diesem Betrieb (Gießerei)");
             Ok(w, k, new PersonalSetzen(g.Name, "Lehrling", 2));
             Abgelehnt(w, k, new PersonalSetzen(m.Name, "Altknecht", 1), "nur Knechte");
             Ok(w, k, new PersonalSetzen(m.Name, "Knecht", 1));

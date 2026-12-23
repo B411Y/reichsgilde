@@ -619,7 +619,10 @@ public sealed partial class Bauwesen
         ZeilenGeaendert?.Invoke();
     }
 
-    /// <summary>Jede Spielminute: Lücken, deren Frist um ist, werden wieder Kulisse (ab der Mindestbreite einer Kulisse).</summary>
+    /// <summary>
+    /// Jede Spielminute: Lücken, deren Frist um ist, werden wieder Kulisse (ab der Mindestbreite einer Kulisse) – vor der Mauer nicht neben einem
+    /// Haus, das inzwischen näher als der Abstand der Einzelhäuser steht: Dann gehört das Stück zu dessen Grundstück.
+    /// </summary>
     private void LueckenSchliessen(long jetzt)
     {
         if (_naechsteFrist is not { } n || jetzt < n || _plaetze is not { } plaetze) return;
@@ -630,6 +633,12 @@ public sealed partial class Bauwesen
         {
             var p = plaetze[i];
             geaendert = true;
+            // Vor der Mauer steht inzwischen ein Neubau näher als der Abstand der Einzelhäuser: Die Lücke gehört zu ihm, wie beim Abriss (Freigeben)
+            if (IstEinzeln(p.Parzelle.Kennung) && _grundstuecke.FirstOrDefault(g => EinzelnZuNah(p.Rechteck, g)) is { } neubau)
+            {
+                Belegen(neubau, new List<Ueberdeckung> { new(p, p.Von, p.Bis) }, melden: false);
+                continue;
+            }
             p.FreiBis = null;
             if (p.Breite >= d.MindestKulisse - 1e-6) p.Zustand = Zeilenzustand.Kulisse;
             var hier = i; // der Platz, in dem das Stück aufgeht
@@ -692,14 +701,21 @@ public sealed partial class Bauwesen
     }
 
     /// <summary>
+    /// Vor der Mauer: Liegt dieses freie Stück näher als der Abstand der Einzelhäuser an einem Haus eines Spielers oder KI-Hauses? Dort zieht kein
+    /// Haushalt ein (Nutzer 23.12.2026). Häuser, die schon stehen, bleiben.
+    /// </summary>
+    internal bool FreiNebenNeubau(Zeilenplatz p) =>
+        p.Zustand == Zeilenzustand.Frei && IstEinzeln(p.Parzelle.Kennung) && _grundstuecke.Any(g => EinzelnZuNah(p.Rechteck, g));
+
+    /// <summary>
     /// Für die Einwohner (Häuserzeilen PR 3) und Tests: Auf diesem Platz wohnt ein Einwohnerhaushalt (ja) bzw. wieder nicht (Kulisse). Ein
     /// Haushalt darf auch auf einen freien Platz ziehen (Umzug, wenn keine Kulisse frei ist; eine Lücke verliert dann ihre Frist). Nur Plätze ab
-    /// der Mindestbreite eines Einwohnerhauses; gibt zurück, ob es ging.
+    /// der Mindestbreite eines Einwohnerhauses und nicht frei neben einem Neubau (<see cref="FreiNebenNeubau"/>); gibt zurück, ob es ging.
     /// </summary>
     internal bool EinwohnerhausSetzen(int nummer, bool ja)
     {
         if (Zeilenplatz(nummer) is not { } p || (!ja && p.Zustand == Zeilenzustand.Frei)) return false;
-        if (ja && (p.Breite < Zeilendaten!.MindestEinwohnerhaus - 1e-6 || IstFuellhaus(p))) return false;
+        if (ja && (p.Breite < Zeilendaten!.MindestEinwohnerhaus - 1e-6 || IstFuellhaus(p) || FreiNebenNeubau(p))) return false;
         p.FreiBis = null;
         p.Zustand = ja ? Zeilenzustand.Einwohnerhaus : Zeilenzustand.Kulisse;
         _geaendert.Add(p.Parzelle.Kennung);

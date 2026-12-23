@@ -95,7 +95,7 @@ public sealed class Amtsbefugnisse
             return $"Ein Verfahren {anklaeger.Inhaber} gegen {beklagter.Inhaber} ist nicht anhängig.";
         if (_w.Justiz.VorsitzFuer(anklaeger, beklagter)?.Konto != konto) return "Im eigenen Verfahren führt der Bürgermeister den Vorsitz.";
         var spanne = (int)Math.Round(_d.RichterSpanne * 100);
-        if (Math.Abs(prozent) > spanne) return $"Die Buße lässt sich um höchstens ±{spanne} % ändern.";
+        if (prozent < -spanne || prozent > spanne) return $"Die Buße lässt sich um höchstens ±{spanne} % ändern.";
         return null;
     }
 

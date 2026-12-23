@@ -70,7 +70,7 @@ static class Meldungsmessung
         ("Familie", m => m.Contains("hat die Ausbildung abgeschlossen", StringComparison.Ordinal) || m.Contains("ist erwachsen geworden", StringComparison.Ordinal)
                          || m.StartsWith("Neuer Charakterzug", StringComparison.Ordinal) || m.StartsWith("Streit im Haus ", StringComparison.Ordinal)),
         ("Stand", m => (m.Contains(" ist nun ", StringComparison.Ordinal) && m.Contains("(Gebühr", StringComparison.Ordinal))
-                       || m.Contains("erlernt das Handwerk", StringComparison.Ordinal) || m.Contains("legt die Meisterprüfung ab", StringComparison.Ordinal)),
+                       || m.Contains("erlernt den Beruf", StringComparison.Ordinal) || m.Contains("erlernt das Handwerk", StringComparison.Ordinal) || m.Contains("legt die Meisterprüfung ab", StringComparison.Ordinal)),
         ("Schulden", m => m.Contains(" ist bankrott!", StringComparison.Ordinal) || m.StartsWith("Der Kämmerer mahnt", StringComparison.Ordinal)
                           || m.Contains("die Kasse ist knapp", StringComparison.Ordinal)),
         ("Bank", m => (m.Contains(" leiht ", StringComparison.Ordinal) && m.Contains(" Zins", StringComparison.Ordinal))

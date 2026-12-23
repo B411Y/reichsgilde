@@ -298,7 +298,7 @@ public sealed class Gelaendeform
                 if (li0 > bereich.I1 || li1 < bereich.I0 || lj0 > bereich.J1 || lj1 < bereich.J0) continue;
             }
             var punkte = l.Geschlossen && l.Linie[0] != l.Linie[^1] ? l.Linie.Append(l.Linie[0]).ToList() : l.Linie.ToList();
-            var profil = Laengsprofil(punkte);
+            var profil = Laengsprofil(punkte, l.Geschlossen);
             for (var s = 0; s + 1 < punkte.Count; s++)
             {
                 var (a, b) = (punkte[s], punkte[s + 1]);
@@ -544,8 +544,11 @@ public sealed class Gelaendeform
         }
     }
 
-    /// <summary>Tastet die Linie alle (höchstens) 1 m ab, liest das Raster und mittelt über ±4 m (Dreiecksgewicht).</summary>
-    private Profilkette Laengsprofil(IReadOnlyList<Kartenort> punkte)
+    /// <summary>
+    /// Tastet die Linie alle (höchstens) 1 m ab, liest das Raster und mittelt über ±4 m (Dreiecksgewicht). Ein Ring (<paramref name="ring"/>, erster =
+    /// letzter Punkt) mittelt über seine Naht hinweg: Anfang und Ende sind derselbe Ort und haben dieselbe Höhe.
+    /// </summary>
+    private Profilkette Laengsprofil(IReadOnlyList<Kartenort> punkte, bool ring)
     {
         // alle Profilpunkte der Linie: Ort entlang der ganzen Linie und Rohhöhe
         var orte = new List<double>();
@@ -583,8 +586,23 @@ public sealed class Gelaendeform
                 summe += g * roh[m];
                 gewichte += g;
             }
+            if (ring && entlang > 2 * Glaettung)
+            {
+                // jenseits der Naht: am Anfang die letzten Punkte des Rings, am Ende die ersten
+                for (var m = orte.Count - 1; m >= 0 && orte[m] - entlang > orte[k] - Glaettung; m--) Dazu(orte[m] - entlang, roh[m]);
+                for (var m = 0; m < orte.Count && orte[m] + entlang < orte[k] + Glaettung; m++) Dazu(orte[m] + entlang, roh[m]);
+            }
             glatt[k] = gewichte > 0 ? summe / gewichte : roh[k];
+
+            void Dazu(double ort, double hoehe)
+            {
+                var g = 1 - Math.Abs(ort - orte[k]) / Glaettung;
+                if (g <= 0) return;
+                summe += g * hoehe;
+                gewichte += g;
+            }
         }
+        if (ring && glatt.Length > 0) glatt[^1] = glatt[0]; // auch in der letzten Stelle gleich
         var kette = new Profilkette();
         foreach (var (erster, anzahl, anfang) in jeStrecke)
         {
@@ -603,7 +621,7 @@ public sealed class Gelaendeform
         if (linie.Count == 0) return Array.Empty<double>();
         if (Roh.IstLeer || linie.Count == 1) return linie.Select(p => Roh.Hoehe(p.X, p.Z)).ToArray();
         var punkte = geschlossen && linie[0] != linie[^1] ? linie.Append(linie[0]).ToList() : linie.ToList();
-        var kette = Laengsprofil(punkte);
+        var kette = Laengsprofil(punkte, geschlossen);
         var aus = new double[linie.Count];
         for (var k = 0; k < linie.Count; k++)
             aus[k] = k < kette.Strecken.Count ? kette.Hoehe(k, 0) : kette.Hoehe(kette.Strecken.Count - 1, double.MaxValue);
@@ -619,7 +637,7 @@ public sealed class Gelaendeform
     {
         if (linie.Count < 2) return linie.Select(p => (p, Roh.Hoehe(p.X, p.Z))).ToList();
         var punkte = geschlossen && linie[0] != linie[^1] ? linie.Append(linie[0]).ToList() : linie.ToList();
-        var kette = Laengsprofil(punkte);
+        var kette = Laengsprofil(punkte, geschlossen);
         var aus = new List<(Kartenort, double)>();
         for (var s = 0; s < kette.Strecken.Count; s++)
             for (var k = s == 0 ? 0 : 1; k < kette.Orte[s].Length; k++)

@@ -49,7 +49,14 @@ public sealed class Kassenbuch
 
     public int Jahr { get; }
 
-    internal Kassenbuch(int jahr) => Jahr = jahr;
+    /// <summary>Der Steuersatz (ganze Prozent), mit dem dieses Jahr begann. Der Rat ändert ihn erst in der Sitzung am Jahresende – fürs nächste Jahr.</summary>
+    public int SteuersatzProzent { get; }
+
+    internal Kassenbuch(int jahr, int steuersatzProzent)
+    {
+        Jahr = jahr;
+        SteuersatzProzent = steuersatzProzent;
+    }
 
     /// <summary>Betrag eines Postens (0, wenn nichts gebucht ist).</summary>
     public double this[Kassenposten p] => _posten.GetValueOrDefault(p);
@@ -64,11 +71,16 @@ public sealed class Kassenbuch
 
     internal void Buchen(Kassenposten p, double betrag) => _posten[p] = this[p] + betrag;
 
-    internal KassenbuchStand Sichern() => new() { Jahr = Jahr, Posten = _posten.OrderBy(x => x.Key).ToDictionary(x => x.Key, x => x.Value) };
-
-    internal static Kassenbuch Laden(KassenbuchStand s)
+    /// <param name="geltend">Der geltende Steuersatz: Nur ein anderer steht im Spielstand.</param>
+    internal KassenbuchStand Sichern(int geltend) => new()
     {
-        var b = new Kassenbuch(s.Jahr);
+        Jahr = Jahr, Posten = _posten.OrderBy(x => x.Key).ToDictionary(x => x.Key, x => x.Value),
+        SteuersatzProzent = SteuersatzProzent == geltend ? null : SteuersatzProzent,
+    };
+
+    internal static Kassenbuch Laden(KassenbuchStand s, int geltend)
+    {
+        var b = new Kassenbuch(s.Jahr, s.SteuersatzProzent ?? geltend);
         foreach (var (p, betrag) in s.Posten) b._posten[p] = betrag;
         return b;
     }
@@ -99,7 +111,7 @@ public sealed class Stadtkasse
         _d = daten;
         Stand = daten?.Startbestand ?? 0;
         SteuersatzProzent = (int)Math.Round(w.Daten.Allgemein.Umsatzsteuer * 100);
-        DiesesJahr = new Kassenbuch(Zeit.Spielzeit.StartJahr);
+        DiesesJahr = new Kassenbuch(Zeit.Spielzeit.StartJahr, SteuersatzProzent);
     }
 
     /// <summary>Gibt es eine Stadtkasse? (Abschnitt „politik.kasse“ und ein Stadtrat.)</summary>
@@ -189,18 +201,18 @@ public sealed class Stadtkasse
         : 1;
 
     /// <summary>
-    /// Der Haushalt des Vorjahres mit diesem Steuersatz: Einnahmen (die Umsatzsteuer umgerechnet auf den neuen Satz) minus Amtsgehälter –
-    /// die regelmäßigen Posten ohne Bau und Fest. Null im ersten Jahr (es gibt noch kein Vorjahr).
+    /// Der Haushalt des Vorjahres mit diesem Steuersatz: Einnahmen (die Umsatzsteuer umgerechnet vom Satz des Vorjahres auf den neuen) minus
+    /// Amtsgehälter – die regelmäßigen Posten ohne Bau und Fest. Null im ersten Jahr (es gibt noch kein Vorjahr).
     /// </summary>
-    public double? HaushaltMit(int prozent) => Vorjahr is { } v && SteuersatzProzent > 0
-        ? v.Einnahmen - v[Kassenposten.Umsatzsteuer] * (1 - (double)prozent / SteuersatzProzent) - v[Kassenposten.Amtsgehaelter]
+    public double? HaushaltMit(int prozent) => Vorjahr is { SteuersatzProzent: > 0 } v
+        ? v.Einnahmen - v[Kassenposten.Umsatzsteuer] * (1 - (double)prozent / v.SteuersatzProzent) - v[Kassenposten.Amtsgehaelter]
         : null;
 
     /// <summary>Jahresabschluss: Das laufende Kassenbuch wird zum Vorjahr.</summary>
     internal void JahrAbschliessen(int neuesJahr)
     {
         Vorjahr = DiesesJahr;
-        DiesesJahr = new Kassenbuch(neuesJahr);
+        DiesesJahr = new Kassenbuch(neuesJahr, SteuersatzProzent); // die Ratssitzung ist vorbei: der neue Satz gilt schon
     }
 
     // ── Speichern ───────────────────────────────────────────────────────────
@@ -209,8 +221,8 @@ public sealed class Stadtkasse
     {
         Stand = Stand,
         SteuersatzProzent = SteuersatzProzent,
-        DiesesJahr = DiesesJahr.Sichern(),
-        Vorjahr = Vorjahr?.Sichern(),
+        DiesesJahr = DiesesJahr.Sichern(SteuersatzProzent),
+        Vorjahr = Vorjahr?.Sichern(SteuersatzProzent),
     };
 
     /// <summary>Alte Spielstände ohne Kasse: Sie beginnt mit dem Startbestand der Karte und dem Steuersatz aus den Daten.</summary>
@@ -220,14 +232,14 @@ public sealed class Stadtkasse
         if (s is null)
         {
             Stand = StartbestandFuer(_w.Karte?.Kennung);
-            DiesesJahr = new Kassenbuch(_w.Jahr);
+            DiesesJahr = new Kassenbuch(_w.Jahr, SteuersatzProzent);
             _beruehrt = true;
             return;
         }
         Stand = s.Stand;
         SteuersatzProzent = s.SteuersatzProzent;
-        DiesesJahr = Kassenbuch.Laden(s.DiesesJahr);
-        Vorjahr = s.Vorjahr is null ? null : Kassenbuch.Laden(s.Vorjahr);
+        DiesesJahr = Kassenbuch.Laden(s.DiesesJahr, SteuersatzProzent);
+        Vorjahr = s.Vorjahr is null ? null : Kassenbuch.Laden(s.Vorjahr, SteuersatzProzent);
         _beruehrt = true;
     }
 }

@@ -759,6 +759,7 @@ public sealed partial class Familienbuch
         else if (p != f.Oberhaupt)
             Ereignis(f.Konto, $"Trauer im Haus {f.Nachname}: {p.Vorname} ist mit {alter} Jahren{woran} gestorben.", Meldungsart.TodFamilie, p);
         if (f.Testament == p) f.Testament = null;
+        _w.Diebe.GeiselTot(p);
     }
 
     /// <summary>Eine Person stirbt an einer Krankheit (vom Gesundheitswesen) – mit Erbfolge, wenn es das Oberhaupt traf.</summary>
@@ -803,6 +804,7 @@ public sealed partial class Familienbuch
     private void Nachfolge(Familie f)
     {
         var tot = f.Oberhaupt;
+        _w.Justiz.GefangenerTot(f.Konto); // auch wenn das Haus erlischt: Für einen Toten gibt es keine Kaution
         f.AhnenListe.Add(tot);
         var erbe = Erbe(f);
         var waisen = f.Kinder.Count(k => k.Lebt);
@@ -810,7 +812,7 @@ public sealed partial class Familienbuch
         if (erbe is null)
         {
             Ereignis(f.Konto, $"{tot.OberhauptTitel} {tot.Name} ist mit {tot.Alter(Jahr)} Jahren{(tot.Todesursache is { } u1 ? " " + u1 : "")} gestorben – ohne Erben. " +
-                              $"Das Haus {f.Nachname} ist erloschen{(waisen > 0 ? $"; {waisen} unmündige Kinder bleiben zurück" : "")}.", Meldungsart.TodOberhaupt, tot);
+                              $"Das Haus {f.Nachname} ist erloschen{(waisen > 0 ? $"; {(waisen == 1 ? "1 unmündiges Kind bleibt" : $"{waisen} unmündige Kinder bleiben")} zurück" : "")}.", Meldungsart.TodOberhaupt, tot);
             f.Konto.IstErloschen = true;
             _w.Stilllegen(f.Konto);
             Erloschen?.Invoke(f.Konto);
@@ -852,8 +854,13 @@ public sealed partial class Familienbuch
     private void Geburt(Familie f) => Geburt(f, _zufall.Next(2) == 0 ? Geschlecht.Frau : Geschlecht.Mann, Jahr + 1);
 
     /// <summary>Entwicklerfenster: ein Kind jetzt – von beiden Eheleuten, ohne Ehepartner vom Oberhaupt allein (wie <see cref="KindAufnehmen"/>).</summary>
-    internal Person EntwicklerGeburt(Familie f, Geschlecht geschlecht) =>
-        f.Ehepartner is { Lebt: true } e && e.Geschlecht != f.Oberhaupt.Geschlecht ? Geburt(f, geschlecht, Jahr) : KindAufnehmen(f.Konto, 0, geschlecht);
+    internal Person EntwicklerGeburt(Familie f, Geschlecht geschlecht)
+    {
+        if (f.Ehepartner is { Lebt: true } e && e.Geschlecht != f.Oberhaupt.Geschlecht) return Geburt(f, geschlecht, Jahr);
+        var kind = KindAufnehmen(f.Konto, 0, geschlecht);
+        TalenteVererben(kind, f.Oberhaupt, f.Oberhaupt); // nur ein Elternteil bekannt
+        return kind;
+    }
 
     private Person Geburt(Familie f, Geschlecht geschlecht, int geburtsjahr)
     {

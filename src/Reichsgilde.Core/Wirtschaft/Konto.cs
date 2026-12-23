@@ -158,6 +158,9 @@ public sealed class Konto
     /// <summary>Bewacht ein Hauswächter das Wohnhaus (halbiert Einbruch und Brand, mehr Zeugen)?</summary>
     public bool Hauswaechter { get; internal set; }
 
+    /// <summary>Ab dieser Spielminute zählt der Lohn des Hauswächters in diesem Jahr (null: seit Jahresbeginn oder keiner), wie <see cref="Arbeiter.LohnAb"/>.</summary>
+    internal long? HauswaechterLohnAb { get; set; }
+
     private readonly SortedSet<string> _wohnhausEinrichtung = new(StringComparer.Ordinal);
 
     /// <summary>Gekaufte Einrichtung des Wohnhauses (Kennungen aus „wohnen.einrichtung“, PR #224). Sie gehört dem Haushalt und zieht beim Umzug mit.</summary>
@@ -252,7 +255,7 @@ public sealed class Konto
     {
         Inhaber = Inhaber, Wappen = Wappen, Vermoegen = Vermoegen, Forderungen = Forderungen, Schulden = Schulden, Stand = Stand, Schuldenjahre = Schuldenjahre, IstBankrott = IstBankrott, IstErloschen = IstErloschen,
         Aktionspunkte = Aktionspunkte.Vorrat,
-        WohnhausStufe = WohnhausStufe, WohnhausFertigAb = WohnhausFertigAb, WohnhausInstandBis = WohnhausInstandBis, Hauswaechter = Hauswaechter,
+        WohnhausStufe = WohnhausStufe, WohnhausFertigAb = WohnhausFertigAb, WohnhausInstandBis = WohnhausInstandBis, Hauswaechter = Hauswaechter, HauswaechterLohnAb = HauswaechterLohnAb,
         WohnhausEinrichtung = _wohnhausEinrichtung.Count > 0 ? _wohnhausEinrichtung.ToList() : null,
         WohnhausRaeume = _wohnhausRaeume.Count > 0 ? _wohnhausRaeume.ToList() : null,
         Berufe = _berufe.ToList(),
@@ -276,6 +279,7 @@ public sealed class Konto
         konto.WohnhausFertigAb = s.WohnhausFertigAb;
         konto.WohnhausInstandBis = s.WohnhausInstandBis;
         konto.Hauswaechter = s.Hauswaechter;
+        konto.HauswaechterLohnAb = s.HauswaechterLohnAb;
         konto.EntwicklerAnsehen = s.EntwicklerAnsehen;
         foreach (var kennung in s.WohnhausEinrichtung ?? new List<string>()) konto._wohnhausEinrichtung.Add(kennung);
         konto._wohnhausRaeume.AddRange(s.WohnhausRaeume ?? new List<string>()); // alte Spielstände: keine Räume zur Wahl

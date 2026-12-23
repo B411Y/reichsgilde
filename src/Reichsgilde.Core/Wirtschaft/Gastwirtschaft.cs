@@ -475,6 +475,8 @@ public sealed class Gastwirtschaft
     {
         if (!IstAktiv || !b.IstSchaenke) return Befehlsergebnis.Abgelehnt($"In {b.Name} spielt kein Barde – das ist keine Schänke.");
         if (_barde.Contains(b.Name)) return Befehlsergebnis.Abgelehnt($"Für {b.Name} ist dieses Jahr schon ein Barde gebucht.");
+        if (StundeJetzt >= SchliesstUm && !HatStammtisch(b)) // am Stammtisch wirkt er noch zum Jahreswechsel
+            return Befehlsergebnis.Abgelehnt($"Ab {SchliesstUm} Uhr kehrt niemand mehr ein – ein Barde spielte heute vor leeren Bänken.");
         var kosten = Daten.Barde.Kosten;
         var waehrung = _w.Daten.Allgemein.Waehrung;
         if (b.Konto.Vermoegen < kosten) return Befehlsergebnis.Abgelehnt($"Ein Barde will {Zahlenformat.Ganz(kosten)} {waehrung}.");
