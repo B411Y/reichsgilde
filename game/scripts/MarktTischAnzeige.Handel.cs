@@ -86,7 +86,7 @@ public partial class MarktTischAnzeige
     {
         var reihe = new HBoxContainer();
         reihe.AddChild(new Label { Text = "Menge", ThemeTypeVariation = "TischDunkelText", SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        _weniger = Tisch.NurTastenfokus(Tisch.SteinKnopf("−", ""));
+        _weniger = Tisch.NurTastenfokus(Tisch.QuadratKnopf("−", ""));
         _weniger.Pressed += () => _mengenFeld.Value = Math.Max(0, _menge - 1);
         reihe.AddChild(_weniger);
         _mengenFeld = new Zahlfeld
@@ -99,7 +99,7 @@ public partial class MarktTischAnzeige
         _mengenFeld.GetLineEdit().ThemeTypeVariation = "TischMengeFeld";
         _mengenFeld.GetLineEdit().Alignment = HorizontalAlignment.Center;
         reihe.AddChild(_mengenFeld);
-        _mehr = Tisch.NurTastenfokus(Tisch.SteinKnopf("+", ""));
+        _mehr = Tisch.NurTastenfokus(Tisch.QuadratKnopf("+", ""));
         _mehr.Pressed += () => _mengenFeld.Value = Math.Min(9999, _menge + 1);
         reihe.AddChild(_mehr);
         _alles = Tisch.NurTastenfokus(Tisch.Knopf("alles"));
@@ -158,7 +158,7 @@ public partial class MarktTischAnzeige
         _warenText.ThemeTypeVariation = _eng ? "TischWarenTextEng" : "TischWarenText";
         var knopfhoehe = Mass(_eng ? "knopf_eng" : "knopf");
         _verkaufen.Knopf.CustomMinimumSize = _kaufen.Knopf.CustomMinimumSize = new Vector2(0, knopfhoehe);
-        var ohne = Mathf.Min(Mass("bild_ohne_karren"), _hoehe * (_eng ? 0.35f : 0.45f));
+        var ohne = Mathf.Min(Mass("bild_ohne_karren"), _hoehe * (_eng ? 0.35f : 0.38f));
         _bild.Seite = !mitKarren ? ohne : Mass(_eng ? "bild_eng" : "bild_mit_karren");
     }
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d15030vwxv1hi"
-path="res://.godot/imported/steinknopf.webp-9f4b85cdd16fb56dff15ba3c97d7d776.ctex"
+uid="uid://cakfw11m0oogj"
+path="res://.godot/imported/knopf_ueber.png-6d2fc1697c5262461d30b56f6bd98d68.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/oberflaeche/zunftlade/tisch/steinknopf.webp"
-dest_files=["res://.godot/imported/steinknopf.webp-9f4b85cdd16fb56dff15ba3c97d7d776.ctex"]
+source_file="res://assets/oberflaeche/zunftlade/tisch/knopf_ueber.png"
+dest_files=["res://.godot/imported/knopf_ueber.png-6d2fc1697c5262461d30b56f6bd98d68.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

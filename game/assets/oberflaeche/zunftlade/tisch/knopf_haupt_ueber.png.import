@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnq0bcm0p4uwp"
-path="res://.godot/imported/holzknopf.webp-b0ec643eb1c4c1edc11d943d92534f42.ctex"
+uid="uid://l2n7rfdp6rp6"
+path="res://.godot/imported/knopf_haupt_ueber.png-64c1eb6f0e6d63b099156ef4be4dc413.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/oberflaeche/zunftlade/tisch/holzknopf.webp"
-dest_files=["res://.godot/imported/holzknopf.webp-b0ec643eb1c4c1edc11d943d92534f42.ctex"]
+source_file="res://assets/oberflaeche/zunftlade/tisch/knopf_haupt_ueber.png"
+dest_files=["res://.godot/imported/knopf_haupt_ueber.png-64c1eb6f0e6d63b099156ef4be4dc413.ctex"]
 
 [params]
 

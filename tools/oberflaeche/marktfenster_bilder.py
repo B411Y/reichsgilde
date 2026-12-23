@@ -21,8 +21,7 @@ TEXTUREN = (
     [f"stein_ecke_{e}.webp" for e in ("ol", "or", "ul", "ur")]
     + [f"stein_kante_{k}.webp" for k in "oulr"]
     + [f"stahl_{f}{g}.webp" for f in ("schlicht", "gut", "edel", "kostbar") for g in ("", "_klein")]
-    + ["eiche.webp", "pergament_neun.webp", "pergament_mitte.webp", "holzknopf.webp", "holzknopf_haupt.webp",
-       "vertiefung.webp", "steinplakette.webp", "steinknopf.webp", "wachssiegel.webp", "rahmenschatten.png"]
+    + ["eiche.webp", "pergament_neun.webp", "pergament_mitte.webp", "steinplakette.webp", "wachssiegel.webp", "rahmenschatten.png"]
 )
 # Nach der Abnahme (23.12.2026): Grün und Grau in der kleinen Fassung eine Spur kräftiger. Anteil der Zumischung und Helligkeit.
 NACHTOENEN = {"gut": ((0x7D, 0xB3, 0x5A), 0.4, 1.05), "schlicht": ((0xB9, 0xB4, 0xA8), 0.4, 1.12)}
@@ -41,8 +40,7 @@ def nachtoenen(pfad, farbe, anteil, hell):
 
 
 def runde5(quelle):
-    """Nadel, Karren und die Zeichen der Kopfzeile; Ähre und Waage heller und klarer als im Entwurf."""
-    Image.open(quelle / "knopf_nadel.webp").save(TISCH / "knopf_nadel.webp", quality=92, method=6)
+    """Karren und die Zeichen der Kopfzeile; Ähre und Waage heller und klarer als im Entwurf."""
     for karren in ("handkarren", "pferdekarren"):
         Image.open(quelle / f"ware_{karren}.webp").resize((256, 256), Image.LANCZOS).save(TISCH / f"karren_{karren}.webp", quality=90, method=6)
     for zeichen in ("aehre", "waage"):
@@ -64,6 +62,46 @@ def muenze(pfad):
     teil.resize((128, 128), Image.LANCZOS).save(TISCH / "muenze.webp", quality=92, method=6)
 
 
+def kanten(name, seite, grund, oben_links, unten_rechts, kontur=None):
+    """
+    Durchsichtiges Neunfelder-Bild ohne eigenes Holz, damit die Maserung dahinter durchläuft. Das Licht kommt überall von oben links:
+    oben_links und unten_rechts sind (Farbe, stärkste Deckung, Breite) der beiden Kantenpaare, grund die leichte Tönung der Fläche,
+    kontur eine dünne dunkle Außenlinie.
+    """
+    def ueber(unten, farbe, a):
+        r, g, b, u = unten
+        aus = a + u * (1 - a)
+        if aus == 0:
+            return (0, 0, 0, 0)
+        return tuple((n * a + v * u * (1 - a)) / aus for n, v in zip(farbe, (r, g, b))) + (aus,)
+
+    punkte = []
+    for y in range(seite):
+        for x in range(seite):
+            punkt = ueber((0, 0, 0, 0), grund[0], grund[1])
+            hell_dunkel = min(x, y), min(seite - 1 - x, seite - 1 - y)  # Abstand zur Kante oben/links und unten/rechts
+            abstand, kante = (hell_dunkel[0], oben_links) if hell_dunkel[0] <= hell_dunkel[1] else (hell_dunkel[1], unten_rechts)
+            farbe, staerke, breite = kante
+            if abstand < breite:
+                punkt = ueber(punkt, farbe, staerke * (1 - abstand / breite) ** 0.8)
+            if kontur and min(hell_dunkel) < 1:
+                punkt = ueber(punkt, (0, 0, 0), kontur)
+            punkte.append(tuple(round(c) for c in punkt[:3]) + (round(punkt[3] * 255),))
+    bild = Image.new("RGBA", (seite, seite))
+    bild.putdata(punkte)
+    bild.save(TISCH / f"{name}.png")
+
+
+def mulden_und_knoepfe():
+    """Die Vertiefung und die Holzknöpfe (erhaben: helle Kante oben links, Schatten unten rechts)."""
+    schwarz, licht, holz, kupfer = (0, 0, 0), (255, 222, 170), (255, 200, 135), (205, 112, 30)
+    kanten("mulde", 96, (schwarz, 0.2), (schwarz, 0.75, 13), (licht, 0.45, 4))
+    for name, ton, deckung in (("knopf", holz, 0.07), ("knopf_haupt", kupfer, 0.55)):
+        kanten(name, 64, (ton, deckung), (licht, 0.6, 5), (schwarz, 0.7, 7), 0.45)
+        kanten(f"{name}_ueber", 64, (ton, deckung + 0.12), (licht, 0.75, 5), (schwarz, 0.7, 7), 0.45)
+        kanten(f"{name}_gedrueckt", 64, (schwarz if name == "knopf" else kupfer, 0.3), (schwarz, 0.7, 7), (licht, 0.45, 5), 0.45)
+
+
 def main(entwurf, roh):
     quelle = Path(entwurf) / "runde4/img"
     TISCH.mkdir(parents=True, exist_ok=True)
@@ -71,6 +109,7 @@ def main(entwurf, roh):
     for name in TEXTUREN:
         shutil.copyfile(quelle / name, TISCH / name)
     muenze(quelle / "ware_gulden.webp")
+    mulden_und_knoepfe()
     runde5(Path(entwurf) / "runde5/img")
     for farbe, werte in NACHTOENEN.items():
         nachtoenen(TISCH / f"stahl_{farbe}_klein.webp", *werte)

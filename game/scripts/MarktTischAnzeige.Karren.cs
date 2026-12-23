@@ -60,7 +60,7 @@ public partial class MarktTischAnzeige
         _karrenTeil.AddChild(_trennlinie);
         var reihe = new HBoxContainer();
         _karrenTeil.AddChild(reihe);
-        _zurueck = Tisch.NurTastenfokus(Tisch.SteinKnopf("◀", ""));
+        _zurueck = Tisch.NurTastenfokus(Tisch.QuadratKnopf("◀", ""));
         _zurueck.Pressed += () => Blaettern(-1);
         reihe.AddChild(_zurueck);
         _karrenBild = Warenbild.MitBild(FensterStil.Thema.GetIcon("handkarren", "TischBild"), gross: false);
@@ -72,7 +72,7 @@ public partial class MarktTischAnzeige
         _hafen = new Label { Text = "Hafen", ThemeTypeVariation = "TischDunkelLeise", MouseFilter = MouseFilterEnum.Pass, TooltipText = "Am Hafen: Ausfuhrware bringt mehr." };
         reihe.AddChild(_hafen);
         reihe.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
-        _vor = Tisch.NurTastenfokus(Tisch.SteinKnopf("▶", ""));
+        _vor = Tisch.NurTastenfokus(Tisch.QuadratKnopf("▶", ""));
         _vor.Pressed += () => Blaettern(1);
         reihe.AddChild(_vor);
         Tooltips.Unter(_karrenName, reihe); // „Heimat“ steht unter der Zeile, nie auf dem Pfeil

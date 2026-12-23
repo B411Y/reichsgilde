@@ -210,6 +210,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Wenig Platz | Passt das Fenster nicht zwischen Zeitleiste und untere Leiste, bekommt es eine Mindesthöhe und liegt darüber; kleine Bilder, schmale Spalten, zuletzt rollt rechts oben. Menge, Kaufen und Verkaufen bleiben stehen. | 23.12.2026 |
 | Gruppenköpfe | Band in Großbuchstaben über dünner Linie, Grund weiter durchsichtig (Entscheidung oben); zuklappbar. | 23.12.2026 |
 | Hinweise an Knöpfen | Selbsterklärende Knöpfe (alles, ✕, Pfeile, +, −, Kaufen) ohne Tooltip; nur gesperrt steht der Grund da. | 23.12.2026 |
+| Knöpfe | Keine runden Knöpfe: +, −, Nadel, ?, × und die Karrenpfeile sind quadratische Holzknöpfe (gilt für alle neuen Fenster). | 23.12.2026 |
+| Vertiefungen und Holzknöpfe | Durchsichtige Kantenbilder ohne eigenes Holz, die Maserung dahinter läuft durch; Licht überall von oben links. | 23.12.2026 |
 | Wahl des Karrens | Gemerkt wird der Karren selbst, nicht seine Nummer. Fährt er weg, sind die Knöpfe gesperrt, bis die neue Wahl steht. | 23.12.2026 |
 
 #### Klicktest am PC

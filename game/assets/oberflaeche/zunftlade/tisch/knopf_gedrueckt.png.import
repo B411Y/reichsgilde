@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bs2k1pyi3pic6"
-path="res://.godot/imported/knopf_nadel.webp-5b235c1139b7c1afb85a0134f9061821.ctex"
+uid="uid://b7g53reaf1kn0"
+path="res://.godot/imported/knopf_gedrueckt.png-9976c1201bf9f9725332dc5f50112a43.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/oberflaeche/zunftlade/tisch/knopf_nadel.webp"
-dest_files=["res://.godot/imported/knopf_nadel.webp-5b235c1139b7c1afb85a0134f9061821.ctex"]
+source_file="res://assets/oberflaeche/zunftlade/tisch/knopf_gedrueckt.png"
+dest_files=["res://.godot/imported/knopf_gedrueckt.png-9976c1201bf9f9725332dc5f50112a43.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

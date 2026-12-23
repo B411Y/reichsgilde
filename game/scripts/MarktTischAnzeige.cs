@@ -137,16 +137,14 @@ public partial class MarktTischAnzeige : PanelContainer
         _kasse = new Label { ThemeTypeVariation = "TischGeld" };
         geld.AddChild(_kasse);
 
-        _nadel = Tisch.NurTastenfokus(Tisch.SteinKnopf("", "Festhalten: Das Fenster bleibt offen, wenn eine andere Tafel geöffnet wird."));
-        _nadel.ThemeTypeVariation = "TischNadel";
-        _nadel.ToggleMode = true;
+        _nadel = Tisch.NurTastenfokus(Tisch.NadelKnopf("Festhalten: Das Fenster bleibt offen, wenn eine andere Tafel geöffnet wird."));
         _nadel.Toggled += _fenster.Festhalten;
         kopf.AddChild(_nadel);
-        var hilfe = Tisch.NurTastenfokus(Tisch.SteinKnopf("?",
+        var hilfe = Tisch.NurTastenfokus(Tisch.QuadratKnopf("?",
             "Die Preise folgen Nachfrage und Angebot. ▲ über dem Grundpreis: gut zum Verkaufen. ▼ darunter: gut zum Kaufen.\nKlick: Lexikon"));
         hilfe.Pressed += () => Lexikon.Oeffnen("markt");
         kopf.AddChild(hilfe);
-        var zu = Tisch.NurTastenfokus(Tisch.SteinKnopf("×", ""));
+        var zu = Tisch.NurTastenfokus(Tisch.QuadratKnopf("×", ""));
         zu.Pressed += Hide;
         kopf.AddChild(zu);
         foreach (var knopf in new Control[] { _nadel, hilfe }) Tooltips.Unter(knopf, kopf); // der Hinweis verdeckt die Nachbarn nicht

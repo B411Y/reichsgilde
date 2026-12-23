@@ -21,15 +21,32 @@ public static class Tisch
         return knopf;
     }
 
-    /// <summary>Runder Steinknopf mit einem Zeichen („?“, „✕“).</summary>
-    public static Button SteinKnopf(string zeichen, string tooltip)
+    /// <summary>Quadratischer Holzknopf mit einem Zeichen („?“, „×“, „+“). Keine runden Knöpfe (Nutzer 23.12.2026).</summary>
+    public static Button QuadratKnopf(string zeichen, string tooltip)
     {
-        var seite = FensterStil.Mass("seite", "TischSteinKnopf");
+        var seite = FensterStil.Mass("seite", "TischKnopfQuadrat");
         return new Button
         {
-            Text = zeichen, TooltipText = tooltip, ThemeTypeVariation = "TischSteinKnopf", CustomMinimumSize = new Vector2(seite, seite),
+            Text = zeichen, TooltipText = tooltip, ThemeTypeVariation = "TischKnopfQuadrat", CustomMinimumSize = new Vector2(seite, seite),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
         };
+    }
+
+    /// <summary>Quadratknopf mit gezeichneter Nadel zum Festhalten; gedrückt bleibt er eingedrückt.</summary>
+    public static Button NadelKnopf(string tooltip)
+    {
+        var knopf = QuadratKnopf("", tooltip);
+        knopf.ToggleMode = true;
+        knopf.Draw += () =>
+        {
+            var farbe = knopf.GetThemeColor(knopf.ButtonPressed ? "font_pressed_color" : "font_color");
+            float s = knopf.Size.X;
+            var versatz = knopf.ButtonPressed ? Vector2.One : Vector2.Zero;
+            var kopf = new Vector2(0.64f, 0.34f) * s + versatz;
+            knopf.DrawLine(new Vector2(0.27f, 0.73f) * s + versatz, kopf, farbe, s * 0.055f, true);
+            knopf.DrawCircle(kopf, s * 0.13f, farbe, true, -1, true);
+        };
+        return knopf;
     }
 
     /// <summary>Gemalte Steinplakette mit Bezeichnung und Zahl.</summary>

@@ -26,8 +26,8 @@ public partial class BausteinSchauAnzeige : CanvasLayer
         kasse.GetChild(0).AddChild(Tisch.Muenze());
         kopf.AddChild(kasse);
         kopf.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        kopf.AddChild(Tisch.SteinKnopf("?", "Runder Steinknopf"));
-        var zu = Tisch.SteinKnopf("✕", "Schauseite beenden");
+        kopf.AddChild(Tisch.QuadratKnopf("?", "Quadratknopf"));
+        var zu = Tisch.QuadratKnopf("×", "Schauseite beenden");
         zu.Pressed += () => GetTree().Quit();
         kopf.AddChild(zu);
 

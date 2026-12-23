@@ -101,7 +101,7 @@ Das Marktfenster ist `MarktTischAnzeige` (`.cs` Kopfzeile und Größe, `.Liste.c
 
 | Datei | Inhalt |
 |---|---|
-| `TischBausteine.cs` | `SteinRahmen` (Ecken fest, Kanten kacheln, jede Größe), `PergamentBlatt`, Fabrik `Tisch` (Knöpfe, Steinknopf, Plakette, Mulde, Siegel, Münze) |
+| `TischBausteine.cs` | `SteinRahmen` (Ecken fest, Kanten kacheln, jede Größe), `PergamentBlatt`, Fabrik `Tisch` (Knöpfe, Quadratknopf, Nadelknopf, Plakette, Mulde, Siegel, Münze) |
 | `Warenbild.cs` | Bild, Stahlrahmen nach Wertigkeit, gemalter Schatten, auf Wunsch Punkte, Tooltip |
 | `Warenwertigkeit.cs` | Stufe und Dateiname einer Ware, ohne Godot (`WarenwertigkeitTests.cs`) |
 | `BausteinSchauAnzeige.cs` | Schauseite für Entwickler, `--bausteine=1` |

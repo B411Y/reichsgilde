@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbwnqxfdn5w8d"
-path="res://.godot/imported/vertiefung.webp-dfcd30c1bcb4f7b1bc4a98421d1c7bd8.ctex"
+uid="uid://col5s5byfn5vo"
+path="res://.godot/imported/knopf.png-cd51767abe6e4b07de65c5e999681bb8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/oberflaeche/zunftlade/tisch/vertiefung.webp"
-dest_files=["res://.godot/imported/vertiefung.webp-dfcd30c1bcb4f7b1bc4a98421d1c7bd8.ctex"]
+source_file="res://assets/oberflaeche/zunftlade/tisch/knopf.png"
+dest_files=["res://.godot/imported/knopf.png-cd51767abe6e4b07de65c5e999681bb8.ctex"]
 
 [params]
 
