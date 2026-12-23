@@ -214,7 +214,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Ursache | Jede Partie rechnete auf ihrer Partiekarte Bett der Wege, Wasserplan und Karrennetz neu (Köln rund 60 ms je Start); die Wappen-, Hausfarben- und Zufallsgegner-Tests starten rund tausend Partien. | 23.12.2026 |
+| Ursache | Jede Partie rechnete auf ihrer Partiekarte Bett der Wege, Wasserplan und Karrennetz neu (im Mittel der vier Karten rund 60 ms je Start); die Wappen-, Hausfarben- und Zufallsgegner-Tests starten rund tausend Partien. | 23.12.2026 |
 | Kartenformen | Partiekarten einer Karte teilen diese drei Formen (`Bauen/Kartenformen.cs`, ein Fach an der Karte, kein statischer Speicher, nicht im Spielstand). Es gilt nur für genau dieselbe Geometrie; die Einebnung unter Häusern bleibt je Partie. Auch im Spiel startet eine zweite Partie auf derselben geladenen Karte schneller. | 23.12.2026 |
 | Heiße Schleifen | Karren je Minute einzeln statt mit `AddRange`, Ladeplan nur bei genug Ware, Unfälle ohne Kopie der Belegschaft: Partietests etwa 9 % schneller, gleiche Reihenfolge und gleicher Zufall. | 23.12.2026 |
 | Tests | `Testdaten.Partiekarte` (eigene Partiekarte aus einer Vorlage je Faden, 39 Stellen), `Haardaten.Lesen` (einmal entpackt, je Abruf eine Kopie). Kein Test gekürzt, kein Sollwert geändert; neu `KartenformenTests` (4). | 23.12.2026 |
