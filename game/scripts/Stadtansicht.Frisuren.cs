@@ -268,11 +268,12 @@ public partial class Stadtansicht
         string kleid = HaarKleid(id, schnitt);
         if (!nah && schnitt == HaarRuhe.Schnitt.Frei)
         {
+            // In Räumen liegt echtes Haar darüber: Die Kugel ist dort Kopfhaut, sonst stünde an Schläfe und Nacken eine glatte Fläche in Haarfarbe.
             var grund = new MeshInstance3D
             {
                 Mesh = _schaedel, Name = "Hinterkopf",
                 Transform = lage * Unterhaar(f.ProbeArt),
-                MaterialOverride = new StandardMaterial3D { AlbedoColor = id is "m08" or "m10" ? haut : farbe, Roughness = .9f, MetallicSpecular = .18f },
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = innen || id is "m08" or "m10" ? haut : farbe, Roughness = .9f, MetallicSpecular = .18f },
             };
             halter.AddChild(grund);
             f.Teile.Add(grund);
