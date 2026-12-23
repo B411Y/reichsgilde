@@ -17,7 +17,7 @@ static class NurFrontTests
         var karte = "greybox";
         var rivalen = Kartenhaeuser.Anzahl(File.ReadAllText(Datenpfad.Karte(karte)));
         var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
-            Daten.Value, new NeuePartie(Rivalen: rivalen), karte: Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
+            Daten.Value, new NeuePartie(Rivalen: rivalen), karte: Testdaten.Partiekarte(karte));
         sim.Tick();
         return sim.Wirtschaft!;
     }
@@ -94,7 +94,7 @@ static class NurFrontTests
             // die freie Form auf dem Raster gibt es mit Zeilen nicht mehr (H12 Schritt 3). Gegenprobe: dieselbe Karte mit Daten ohne Zeilen hat
             // eine Rasterstelle, die frei ist und keines der Häuser dieser Partie überdeckt – mit Zeilen wird genau sie abgewiesen.
             var ohneZeilen = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: BauenTests.SpieldatenOhneZeilen.Value).Wirtschaft!;
-            ohneZeilen.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            ohneZeilen.KarteSetzen(Testdaten.Partiekarte("greybox"));
             var haeuser = w.Bauen.Grundstuecke.Select(Bauwesen.RechteckVon).ToList();
             var frei = ohneZeilen.Bauen.Bauorte(Reich(ohneZeilen, "Haus Raster"), vorlage)
                 .FirstOrDefault(o => haeuser.All(h => !ohneZeilen.Bauen.RechteckVon(o).Ueberlappt(h)));

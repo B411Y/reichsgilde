@@ -4,10 +4,29 @@ static class HaarKopfbedeckungTests
 {
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Haaransatz nur bei freiem Kopf", () =>
+        yield return ("Haaransatz bei freiem Kopf und unter dem Barett", () =>
         {
             foreach (var schnitt in Enum.GetValues<HaarRuhe.Schnitt>())
-                Pruefe.Gleich(schnitt == HaarRuhe.Schnitt.Frei, HaarRuhe.MitAnsatz(schnitt));
+                Pruefe.Gleich(schnitt is HaarRuhe.Schnitt.Frei or HaarRuhe.Schnitt.Barett, HaarRuhe.MitAnsatz(schnitt));
+        });
+
+        yield return ("Barett: Das Haar endet am Rand, darunter bleibt es bei jeder Männerfrisur stehen", () =>
+        {
+            var d = new DirectoryInfo(AppContext.BaseDirectory);
+            while (d != null && !Directory.Exists(Path.Combine(d.FullName, "game/daten"))) d = d.Parent;
+            foreach (var datei in Enumerable.Range(1, 10).Select(i => Path.Combine(d!.FullName, $"game/assets/modelle/figuren/frisuren/karten/m{i:00}.karte.gz")))
+            {
+                var roh = HaarAnpassung.Entpacken(File.ReadAllBytes(datei));
+                foreach (var stufe in Enum.GetValues<HaarRuhe.Stufe>())
+                {
+                    var name = Path.GetFileName(datei) + " " + stufe;
+                    var frei = HaarRuhe.Karten(roh, HaarRuhe.Schnitt.Frei, stufe).SelectMany(k => k.Punkte).ToArray();
+                    var barett = HaarRuhe.Karten(roh, HaarRuhe.Schnitt.Barett, stufe).SelectMany(k => k.Punkte).ToArray();
+                    Pruefe.Wahr(frei.Any(p => p.Y > HaarRuhe.Barettrand + .01f), name + ": frei reicht das Haar über den Rand");
+                    Pruefe.Wahr(barett.Length > 0 && barett.All(p => p.Y <= HaarRuhe.Barettrand + .0001f), name + ": nichts über dem Rand");
+                    Pruefe.Wahr(Math.Abs(barett.Min(p => p.Y) - frei.Min(p => p.Y)) < .0001f, name + ": unten gleich lang");
+                }
+            }
         });
 
         yield return ("Elbenflechten bleiben in beiden VAT-Stufen rund und außerhalb des Rocks", () =>

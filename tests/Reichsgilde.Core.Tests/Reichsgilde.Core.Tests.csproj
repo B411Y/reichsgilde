@@ -25,6 +25,7 @@
     <Compile Include="..\..\game\scripts\EditorWahl.cs" Link="Charaktereditor\EditorWahl.cs" />
     <Compile Include="..\..\game\scripts\Haarpalette.cs" Link="Charaktereditor\Haarpalette.cs" />
     <Compile Include="..\..\game\scripts\HaarAnpassung.cs" Link="Charaktereditor\HaarAnpassung.cs" />
+    <Compile Include="..\..\game\scripts\HaarAnsatzSitz.cs" Link="Charaktereditor\HaarAnsatzSitz.cs" />
     <Compile Include="..\..\game\scripts\HaarBartKette.cs" Link="Charaktereditor\HaarBartKette.cs" />
     <Compile Include="..\..\game\scripts\HaarStreifen.cs" Link="Charaktereditor\HaarStreifen.cs" />
     <Compile Include="..\..\game\scripts\KopfAusschnitt.cs" Link="Charaktereditor\KopfAusschnitt.cs" />
@@ -46,6 +47,11 @@
     <Compile Include="..\..\game\scripts\GugelFeder.cs" Link="Arbeitertracht\GugelFeder.cs" />
     <Compile Include="..\..\game\scripts\FigurenLod.cs" Link="Arbeitertracht\FigurenLod.cs" />
     <Compile Include="..\..\game\scripts\PassantenGang.cs" Link="Arbeitertracht\PassantenGang.cs" />
+    <!-- Zuschnitt der Stadtkleidung je Körper (game/daten/kleidmass_*.json, ohne Godot) – KleidmassTests.cs -->
+    <Compile Include="..\..\game\scripts\Kleidmass.cs" Link="Arbeitertracht\Kleidmass.cs" />
+    <Compile Include="..\..\game\scripts\KleiderHaarkapseln.cs" Link="Arbeitertracht\KleiderHaarkapseln.cs" />
+    <Compile Include="..\..\game\scripts\KleiderGlaettung.cs" Link="Arbeitertracht\KleiderGlaettung.cs" />
+    <Compile Include="..\..\game\scripts\KleiderKragenplan.cs" Link="Arbeitertracht\KleiderKragenplan.cs" />
     <!-- Tritt und Standort der kleinen Völker am Arbeitsplatz (Tabelle game/daten/arbeitstritt.json, ohne Godot) – ArbeitsTrittTests.cs -->
     <Compile Include="..\..\game\scripts\ArbeitsTritt.cs" Link="Arbeitertracht\ArbeitsTritt.cs" />
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->

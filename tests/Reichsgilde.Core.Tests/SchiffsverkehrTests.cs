@@ -31,7 +31,7 @@ static class SchiffsverkehrTests
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos },
             new Spielzeit(9 * 60 - Spielzeit.TagesbeginnMinute), Daten(verkehr));
         var w = sim.Wirtschaft!;
-        w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("probestadt")));
+        w.KarteSetzen(Testdaten.Partiekarte("probestadt"));
         return (sim, w, w.KontoEroeffnen("Haus Vorne", startvermoegen: 30_000), w.KontoEroeffnen("Haus Hinten", startvermoegen: 30_000));
     }
 

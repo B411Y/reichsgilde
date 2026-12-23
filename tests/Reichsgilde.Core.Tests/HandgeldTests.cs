@@ -19,7 +19,7 @@ static class HandgeldTests
 
     static (Simulation Sim, Konto Spieler) Partie(string json, double startvermoegen = 4000) =>
         Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
-            Wirtschaftsdaten.AusJson(json), new NeuePartie(Beruf: "Schmied", Startvermoegen: startvermoegen), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            Wirtschaftsdaten.AusJson(json), new NeuePartie(Beruf: "Schmied", Startvermoegen: startvermoegen), karte: Testdaten.Partiekarte("greybox"));
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
