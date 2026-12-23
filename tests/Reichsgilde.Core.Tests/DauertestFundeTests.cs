@@ -1,6 +1,7 @@
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Dynastie;
+using Reichsgilde.Core.Entwickler;
 using Reichsgilde.Core.Mehrspieler;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Speichern;
@@ -120,6 +121,30 @@ static class DauertestFundeTests
             Pruefe.Wahr(sim.Wirtschaft.Ausfuehren(spieler, new WareZurueckhalten(b.Name, "Kerze", true)).Erfolg && b.HaeltZurueck("Kerze"), "Kerze");
             b.Zurueckhalten("Luftschloss", true);
             Pruefe.Wahr(sim.Wirtschaft.Ausfuehren(spieler, new WareZurueckhalten(b.Name, "Luftschloss", false)).Erfolg && !b.HaeltZurueck("Luftschloss"), "lösen");
+        }),
+
+        ("Fund Karren: Fährt ein beladener, selbst gefahrener Karren wieder automatisch, lädt er erst ab – nichts geht verloren, nichts ist zu viel", () =>
+        {
+            foreach (var vonHand in new[] { false, true }) // der Verwalter fährt los bzw. gleich ein Handelsauftrag
+            {
+                var (sim, spieler) = Partie("Schmied", selbstFahren: true);
+                var w = sim.Wirtschaft!;
+                sim.EntwicklerErlaubt = true;
+                var b = w.Betriebe.First(x => x.Konto == spieler);
+                var karren = b.Karren[0];
+                Ticken(sim, 5 * 60); // 9 Uhr, der Markt ist offen
+                b.Einlagern("Kerze", 200);
+                b.Einlagern("Farbe", 10);
+                Pruefe.Wahr(w.Ausfuehren(spieler, new KarrenBeladen(b.Name, 0, new Dictionary<string, int> { ["Farbe"] = 10 })).Erfolg, "beladen");
+                Pruefe.Wahr(w.Ausfuehren(spieler, new EntwicklerKarrenAutomatisch(true)).Erfolg, "automatisch");
+                if (vonHand)
+                    Pruefe.Wahr(w.Ausfuehren(spieler, new Handelsauftrag(b.Name, 0, new Dictionary<string, int> { ["Kerze"] = 15 }, new Dictionary<string, int>())).Erfolg, "Handelsauftrag");
+                for (var i = 0; i < 5 && karren.Zustand == KarrenZustand.AmBetrieb; i++) sim.Tick();
+                Pruefe.Gleich(KarrenZustand.ZumMarkt, karren.Zustand, "unterwegs");
+                Pruefe.Wahr(karren.BelegteFlaechen <= karren.Daten.Sorten, $"überladen: {string.Join(", ", karren.Ladung)}");
+                Pruefe.Gleich(10, b.ImLager("Farbe") + karren.Ladung.GetValueOrDefault("Farbe"), "Farbe ist noch da");
+                Pruefe.Gleich(200, b.ImLager("Kerze") + karren.Ladung.GetValueOrDefault("Kerze"), "Kerzen sind noch da");
+            }
         }),
     };
 
