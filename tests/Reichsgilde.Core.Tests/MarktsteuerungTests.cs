@@ -337,7 +337,7 @@ static class MarktsteuerungTests
 
         yield return ("Marktsteuerung: Wer vom Markt zum Hafen fährt oder von dort kommt, taucht erst hinter dem Raum auf, in dem andere einparken, ausparken und warten", () =>
         {
-            Vector2[] hafen = [new(37, -125.5f), new(37, -110), new(37, -40)];
+            var hafen = KarrenwegBrunnenTests.NordZumHafen();
             var hand = Wegbogen.Gespann(Hand);
             var (laenge, deichsel) = (MarktparkTests.Lang(hafen), (float)hand.Deichsel);
             var hin = Marktparkplaetze.Quer(hafen, Hand, laenge, deichsel, (1f, 80f));
@@ -378,7 +378,7 @@ static class MarktsteuerungTests
 
         yield return ("Marktsteuerung: Ein Wagen zum Hafen erscheint gleich, auch wenn auf allen vier Plätzen Wagen desselben Hauses stehen und einer in der Schlange wartet", () =>
         {
-            Vector2[] hafen = [new(37, -125.5f), new(37, -110), new(37, -40)];
+            var hafen = KarrenwegBrunnenTests.NordZumHafen();
             var laenge = MarktparkTests.Lang(hafen);
             var deichsel = (float)Wegbogen.Gespann(Hand).Deichsel;
             var ganz = Karrenblende.Bereich(hafen, laenge, Hand, true, Karrenblende.Halt(Hand, laenge), deichsel);

@@ -208,3 +208,14 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Riesige Mengen | Ladeflächen, Laderäume und Lagerplatz rechnen in `long`, Arbeitsplätze ohne Summe. Abgelehnt wird vor der Preisrechnung; gültige Mengen ergeben dasselbe. | 22.12.2026 |
 | Reihenfolge | Bewerbungen, Karrenladung und Gedächtnis der KI stehen in Textordnung (ordinal) im Spielstand. Die Prüfsumme ändert sich dadurch gegenüber früheren Ständen. Verkauft ein Karren mehrere Waren, kann sich eine Geldsumme in der letzten Stelle ändern (auf 10 Stellen gleich, geprüft an zwei Partien). `Schiff._ladung` bleibt: Ein Schiff wird immer ganz entladen, bevor es neu lädt; eine Probe mit 11 Überfällen fand keine Abweichung. | 22.12.2026 |
 | Sollwerte | Die drei Prüfsummen in `AlterSpielstandSollwertTests` sind neu gerechnet, allein wegen der Reihenfolge: Mit den alten Reihenfolgen von Karrenladung und KI-Gedächtnis galten im selben Kern noch die alten Werte. Sortiert und auf 9 Nachkommastellen gerundet sind alter und neuer Stand in allen drei Jahren gleich. `HafenRuhtTests` hält unverändert. | 22.12.2026 |
+
+### Karrenweg am Brunnen vorbei (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Weg | Fahrten über einen Marktplatz führten durch seine Mitte, also durch den Brunnen. `Marktumfahrt` ersetzt das Stück auf dem Platz durch feste Stützpunkte im Platzmodell: Nord–Süd westlich zwischen Brunnen und Ständen, alle anderen außen um Stände und Bänke. Keine neue Wegsuche, Wahl des Weges und Karten unverändert. Gilt im Netz aller Wege (ab Datenversion 65) für alle Karten, Häuser und die KI. Fahrten, die am Platz enden, bleiben gleich. | 23.12.2026 |
+| Markt ↔ Hafen | Beginnt bzw. endet am Halt der Karren des Betriebs statt in der Platzmitte. So rechnet der Kern die Strecke, die das Bild schon vorher vom Halt aus fuhr. | 23.12.2026 |
+| Belag | Die Stücke auf dem Platz gehören zu keinem Weg der Karte und zählen wie die Marktlinien als Bezugsbelag. Darum kann eine Fahrt etwas länger und trotzdem 3 Minuten kürzer sein. | 23.12.2026 |
+| Gegenprobe | Köln, vier KI-Häuser, main 6ca915874 + Zweig a6263a2ca gegen diese Änderung, Handkarren in Spielminuten: Alter Markt–Hafen 85 → 106 (Nordstraße) bzw. 92 (Weststraße), Heumarkt–Hafen 249 → 226 (Nordstraße) bzw. 256 (Weststraße), Neumarkt–Hafen 279 → 284 bis 311; Betrieb–Hafen höchstens 16 weniger; Betrieb–Markt unverändert. Keine Balancing-Messung. | 23.12.2026 |
+| Spielstand | Datenversion bleibt. Eine laufende Fahrt behält ihre gespeicherte Ankunft, erst die nächste rechnet neu. | 23.12.2026 |
+| Tests | `KarrenwegBrunnenTests`: alle Fahrten in Köln mindestens 2,4 m (breitester Karren) neben Brunnen und Stellplätzen, Gespanne gegen Brunnen und Stände, Laden. Die Rundentests der Streife nehmen den Weg ohne Umfahrt: Fußgänger fahren nicht um den Brunnen herum. | 23.12.2026 |

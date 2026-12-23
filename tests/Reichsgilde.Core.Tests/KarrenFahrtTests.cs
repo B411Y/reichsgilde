@@ -59,7 +59,7 @@ static class KarrenFahrtTests
     }
 
     // Brunnen, Marktkreuz und Bänke wie im Spiel (Marktmoebel, dieselbe Quelle wie Stadtansicht.MarktHindernisseSammeln).
-    static List<Rechteck> Moebel(Kartengebaeude markt)
+    internal static List<Rechteck> Moebel(Kartengebaeude markt)
     {
         var (anker, welt, _, m, mitte) = Platzanker(markt);
         return Marktmoebel.Hindernisse(mitte, m, welt, n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? a.Ort : null)
@@ -67,7 +67,7 @@ static class KarrenFahrtTests
     }
 
     // Dieselben Standformen wie in MarktV3Aufbauen, mit den Ankern aus dem Platzmodell; dazu die ganze Hülle der Stände mit Plane (Markise).
-    static (List<Rechteck> Staende, List<Rechteck> Markisen) Staende(Kartengebaeude markt)
+    internal static (List<Rechteck> Staende, List<Rechteck> Markisen) Staende(Kartengebaeude markt)
     {
         var (anker, _, dreh, m, _) = Platzanker(markt);
         var liste = new List<Rechteck>();

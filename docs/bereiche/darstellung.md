@@ -497,7 +497,8 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 - Pferdekarren auf der Nordzufahrt des Alten Markts kennen die Schlange der Handkarren nicht: Sie fahren durch die Wartenden hindurch und halten wie bisher am Ende der Straße. KI-Häuser nutzen sie ab Stufe 2.
 - Lädt der Spieler einen Stand, in dem Wagen zweier Betriebe zugleich vom Alten Markt zum Hafen (oder auf die andere Seite des Platzes) fahren, können beide an derselben Stelle stehen: Auf Querfahrten achtet jeder nur auf Wagen des eigenen Betriebs.
 - Vor weiteren Märkten: Maße je Gespann und Geometrie je Zufahrt vorgeben, statt der festen Handkarrenwerte; die Punkte dazu stehen in der Gegenprüfung `Austausch/n4/karren_wende/GEGENPRUEFUNG_PARKEN.md`, Abschnitt „Vor weiteren Märkten“ (nicht im Repo).
-- Der Weg des Kerns vom Alten Markt zum Hafen führt gerade durch Brunnen und Stände; ein Handkarren mit diesem Ziel blendet darum an der Nordstraße aus und mitten auf dem Markt wieder ein. Abhilfe wäre ein eigener Fahrweg im Kern.
+- (von Kern) Breite Karren streifen Stände, Kreuz oder Bänke, wenn sie über einen Marktplatz fahren: Die Lücken fassen auf der rechten Spur (0,9 m) nur den Handkarren, im Südwesten und Südosten auch ihn nicht ganz. Abhilfe wäre auf dem Platz die Wegmitte statt der Spur.
+- (von Kern) Fährt ein Karren von einem anderen Betrieb zum Markt oder vom Markt dorthin, verbindet `KarrenSonderWeg` die beiden Halte mit einer geraden Linie, bei gegenüberliegenden Straßen quer durch den Brunnen. Der Weg des Kerns endet schon am ersten Halt.
 - Außerhalb des Bildes springen Karren wie bisher auf ihre Lage im Kern; schickt der Spieler Wagen zweier Häuser zugleich heim, können sie dort ineinander fahren und beim Hinschwenken so zu sehen sein.
 
 **Offen (Karren-Blende):**

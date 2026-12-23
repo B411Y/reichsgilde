@@ -82,14 +82,15 @@ public sealed partial class Stadtwirtschaft
     }
 
     /// <summary>
-    /// Die Fahrt vom Marktplatz zum Hafen (<paramref name="zumHafen"/>) bzw. zurück für die Karren dieses Betriebs (Mitte zu Mitte über das Netz der
-    /// Wege; K4). Null ohne Karte, ohne Hafen oder ohne Weg. <c>Punkte</c> für die Darstellung.
+    /// Die Fahrt vom Marktplatz zum Hafen (<paramref name="zumHafen"/>) bzw. zurück für die Karren dieses Betriebs (über das Netz der Wege; K4).
+    /// Am Markt beginnt bzw. endet sie am Halt der Karren dieses Betriebs (Ende von <see cref="Karrenverlauf(Betrieb)"/>, KW-22: vorher in der Platzmitte, im
+    /// Brunnen) und führt um den Brunnen herum (<see cref="Marktumfahrt"/>); am Hafen gilt weiter der Weg vor seiner Mitte. Null ohne Karte, ohne Hafen oder ohne Weg. <c>Punkte</c> für die Darstellung.
     /// </summary>
     public Netzfahrt? StreckeZwischenHandelsorten(Betrieb betrieb, bool zumHafen)
     {
         if (!NachWeglaengeGerechnet || Karrennetz is not { } netz || MarktplatzVon(betrieb) is not { } markt || HafenVon(betrieb) is not { } hafen) return null;
-        var (a, b) = zumHafen ? (markt, hafen) : (hafen, markt);
-        var fahrt = netz.FahrtMitVerlauf(Mitte(a), Mitte(b));
+        var halt = Karrenverlauf(betrieb) is { Count: > 0 } weg ? weg[^1] : Mitte(markt);
+        var fahrt = zumHafen ? netz.FahrtMitVerlauf(halt, Mitte(hafen)) : netz.FahrtMitVerlauf(Mitte(hafen), halt);
         return fahrt.Stuecke.Count > 0 ? fahrt : null;
     }
 
