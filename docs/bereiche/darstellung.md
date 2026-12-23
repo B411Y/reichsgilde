@@ -425,6 +425,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Verstärkte Eichentür) Noch ohne Bild: Dieb und Wirt (1,054 in der Breite gestreckt), Schmied Stufe 2. Symbol der Einrichtungskarte zeigt noch die Eisentür.
 - (Bogentor, ET-5) Schmied Stufe 3 (altes Außenmodell `gebaeude/schmied.glb`): Das große Tor steckt im Netz `Haus` (Stoffe Hausfarbe, Sandstein), es gibt keinen Knoten `Haustuer`; die Stufe-3-Schmiede behält ihr altes Tor und braucht ein neues Außenmodell, bevor es wechseln kann. Dasselbe gilt für das Nebentor (`Bedienung_Karren_Hoftor`) aller drei Stufen: Es bleibt das alte Holztor mit Bändern, bis der Nutzer es auch will. Innen hat kein Blickpunkt des Schmieds Stufe 2 das Bogentor im Bild (nur `L2` der Stufe 1 streift es, Rechnung im Bericht); wer es innen zeigen will, braucht einen Blickpunkt `Blick_Werk_*` mit Blick zur Straßenwand (Modellarbeit).
 - (Verstärkte Eichentür, Symbol) `einrichtung_eisentuer.png` zeigt noch die alte Eisentür und muss eine verstärkte Eichentür zeigen (Oberfläche, Holzschnitt); die Skizze steht im Austausch unter `n4/tuer_eiche/entwurf_1/bilder_3/symbol2/`.
+- (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`, 9 davon behoben (die Dachsuche der Vögel nur teilweise). Offen vor allem: Kleidung wird mitten im Spiel gebacken, Ladebildschirm bleibt nach einer Ausnahme stehen, Strömungsfeld und Gärten rechnen in einem Bild. Die Behebungen sind im Spiel ungesehen; Messung der Ruckler mit `--ladezeit=dauer` steht dort.
 
 ## Entscheidungen
 
