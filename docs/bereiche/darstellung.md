@@ -443,7 +443,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 |---|---|---|
 | Menschen | Stadtgugel und Leinenkappe liegen am Scheitel rund 4 bzw. 5 mm über der Haut. Die Arbeitskleidung hat eigene Schnitte. Unter der Gugel bleibt das Kopfhaar ausgeblendet. Die Leinenkappe hat einen flacheren Stirnrand und 12 mm breite Bänder. | 21.12.2026 |
 | Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und fallenden Zipfel. Die Stadtgugel nutzt zwei Gelenke mit Nachlauf, die Arbeitsgugel geht von Kopf zu Hals und Brust über. Die Spitze übernimmt die Gewichte des letzten Rings. Walk_M bleibt unverändert. | 21.12.2026 |
-| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. SI-3 entfernt den Zubehörplatz aus allen zehn Arbeitsmodellen und das Barett aus den vier alten Figuren. Nur männliche Stadtmenschen tragen den Schnitt. | 21.12.2026 |
+| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. SI-3 entfernt den Zubehörplatz aus allen zehn Arbeitsmodellen und das Barett aus den vier alten Figuren. Nur männliche Stadtmenschen tragen den Schnitt; seit 23.12.2026 abgeschaltet, bis das neue Barett da ist (N2-13). | 21.12.2026 |
 | Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Blender übernimmt Bindungen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
 | Öffnung | Der 3,6 mm starke Wollsaum läuft über vier gerundete Abschnitte nach innen. Der Stirnrand verläuft im Profil nahezu gerade. Sculta glättet die angrenzende Stoffbahn bei festgehaltenem Rand. Erst unter dem Kiefer zieht sich der Rand zur Mitte. | 21.12.2026 |
 | Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und Zipfel. Der ovale Stoffschlauch biegt am Hinterkopf um. Seine Tiefe nimmt von 22 mm am Knick über 8,4 mm am oberen Nacken auf 5,6 mm am Schulterkragen ab. Die Breite am oberen Nacken beträgt 58 mm. Bei Stadtgugel, Arbeitsgugel und Kutte tragen Kopf, Hals und obere Brust die Ruheform für Fernnetz und VAT. Nah berechnet `GugelFeder` drei gekoppelte Glieder mit Schwerkraft, Trägheit, Dämpfung und beweglichen Kontaktebenen am Nacken und Rücken. Die Auslenkung ist je Glied auf 12, 23 und 34 mm begrenzt. Auf dem steileren Kragen von Arbeitsgugel und Kutte werden 45 % davon auf das Netz übertragen. `GugelKette` überträgt sie auf das Skelett. Walk_M bleibt unverändert. | 21.12.2026 |
@@ -618,7 +618,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
 | Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |
 
-### Barett draußen, volles Haar drinnen (N2-11, 23.12.2026)
+### Volles Haar drinnen, Barett folgt neu (N2-11, N2-13, 23.12.2026)
 
 | Thema | Entscheidung |
 |---|---|
