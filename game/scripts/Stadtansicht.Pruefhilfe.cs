@@ -152,10 +152,18 @@ public partial class Stadtansicht
                 && float.TryParse(blick[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bx)
                 && float.TryParse(blick[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bz))
                 mitte = new Vector3(bx, 0, bz);
+            if (Wasserarten.Startoption("versehrungsbild") == "reihe" && VersehrungsProbe is not null && p.Volk == Volk.Mensch && !p.Frau && p.Clip is "Gehen" or "Stehen")
+            {
+                VersehrungReiheBauen(mitte, p.Clip); // Prüfhilfe: gesund, Bruch, lahm, Klappe nebeneinander (Stadtansicht.Versehrung.cs)
+                return;
+            }
             var knoten = new Node3D { Name = "Pruefhilfe_Figur", Position = AufFuss(mitte) };
             _passantenEbene.AddChild(knoten);
-            var rezept = FigurenBaukasten.Statist("Pruefhilfe:draussen", p.Volk, p.Frau, p.Clip == "Hueten" ? "Hirte" : "Gast");
+            var rezept = FigurenBaukasten.Statist("Pruefhilfe:draussen", p.Volk, p.Frau, p.Clip == "Hueten" ? "Hirte" : "Gast",
+                VersehrungsProbe is null ? null : Kopfbedeckung.Keine); // Versehrungen am Stadtkörper: freier Kopf (VS-1)
+            if (VersehrungsProbe is not null && p.Clip is "Gehen" or "Stehen" && VersehrungsProbefigur(knoten, rezept, mitte, p.Clip)) return;
             _figurProbeDraussen = FigurEinsetzen(knoten, AussehenAusRezept(rezept), rezept.Nummer, aussen: true);
+            if (_figurProbeDraussen is { } versehrt) VersehrungAnlegen(versehrt, VersehrungsProbe); // Bildprobe --versehrungsbild (VS-1), vor der Gangwahl
             if (_figurProbeDraussen is { } draussen) BewegungSetzen(draussen, p.Clip, 1f);
             var tritt = _figurProbeDraussen is { } f ? FigurProbeTritt(f, p, p.Clip) : "keine Figur";
             GD.Print($"Prüfhilfe: draußen ({mitte.X:0.0}, {mitte.Z:0.0}) {p.Volk} {(p.Frau ? "w" : "m")} {p.Clip} ({rezept.Rolle}), {tritt}");

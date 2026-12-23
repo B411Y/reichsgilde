@@ -19,7 +19,7 @@ Gilt für die Hauptsitzung, die als **Teamleiter** Mitglieder startet. Die Regel
 - **Doku-Ablage:** Spielbuch-Kapitel liegen unter `docs/spielbuch/`, ältere Entscheidungen unter `docs/bereiche/archiv/`. Beim Einmergen älterer Branches gehört Neues, das noch in die alte README-Spielbuch-Struktur oder ans Ende einer Bereichsdatei kam, an den neuen Ort (Kapitel bzw. Abschnitt „Entscheidungen“ der aktuellen Datei).
 - **Reihenfolge:** Zuerst baut kern Befehl, Abfragen und Tests und meldet die genauen Signaturen. Das Integrations-Mitglied mergt das in den Funktions-Branch. Erst danach starten die anderen und zweigen vom Funktions-Branch ab.
 - **Getrennte Ordner:** Jedes Mitglied hat einen eigenen Worktree `../rg-<name>` und einen eigenen Unterordner im Notizordner (`<Notizordner>/<name>/`). Ein gemeinsamer Ordner führt zu überschriebenen Dateien.
-- **Modell und Aufwand** (Entscheidung des Nutzers, 11.11.2026, vorher 07.11. hoch; beim Start immer ausdrücklich `model` und `effort: medium` angeben):
+- **Modell und Aufwand** (Entscheidung des Nutzers, 11.11.2026, vorher 07.11. hoch; beim Start immer ausdrücklich `model` und `effort: medium` angeben; Opus, Sonnet und Haiku immer in der neuesten Version, ohne Versionsnummer in den Regeldateien, Nutzer 22.12.2026):
 
 | Bereich | model | effort |
 |---|---|---|

@@ -36,6 +36,12 @@
     <Compile Include="..\..\game\scripts\BartAnsatz.cs" Link="Charaktereditor\BartAnsatz.cs" />
     <!-- Der Figuren-Baukasten: Rezept und Trachtkatalog aller Figuren aus den Personendaten (ohne Godot) – FigurenBaukastenTests.cs -->
     <Compile Include="..\..\game\scripts\FigurenBaukasten.cs" Link="Arbeitertracht\FigurenBaukasten.cs" />
+    <Compile Include="..\..\game\scripts\Hinkgang.cs" Link="Arbeitertracht\Hinkgang.cs" />
+    <Compile Include="..\..\game\scripts\Versehrungsanbau.cs" Link="Arbeitertracht\Versehrungsanbau.cs" />
+    <Compile Include="..\..\game\scripts\PortraetRiemen.cs" Link="Arbeitertracht\PortraetRiemen.cs" />
+    <Compile Include="..\..\game\scripts\WadenSchnitt.cs" Link="Arbeitertracht\WadenSchnitt.cs" />
+    <!-- Bildsicht: im Bild (Kasten der Spielkamera oder Kegel der freien Kamera) und freie Sichtlinien der Prüfhilfe, ohne Godot – BildsichtTests.cs -->
+    <Compile Include="..\..\game\scripts\Bildsicht.cs" Link="Arbeitertracht\Bildsicht.cs" />
     <Compile Include="..\..\game\scripts\Begleitschutzbild.cs" Link="Arbeitertracht\Begleitschutzbild.cs" />
     <Compile Include="..\..\game\scripts\Raubbild.cs" Link="Arbeitertracht\Raubbild.cs" />
     <!-- Detailstufen der Figuren mit Fingerknochen (Nah/Mittel/Fern, Hysterese, Überblendung, ohne Godot) – FigurenLodTests.cs -->
@@ -51,6 +57,8 @@
     <Compile Include="..\..\game\scripts\Hauslage.cs" Link="Neubau\Hauslage.cs" />
     <!-- Modellwahl des Schmieds je Stufe und Ausblendregel der Neubau-Modelle in der Stadt (ohne Godot) – SchmiedmodellTests.cs -->
     <Compile Include="..\..\game\scripts\Schmiedmodell.cs" Link="Neubau\Schmiedmodell.cs" />
+    <!-- Die Verstärkte Eichentür: Größenwahl, Streckung, Blickrichtung und Türsicht je Gewerk (ohne Godot) – EichentuerTests.cs -->
+    <Compile Include="..\..\game\scripts\Eichentuer.cs" Link="Neubau\Eichentuer.cs" />
     <!-- Grundfläche von Stadtpalais und Stadthof (ohne Godot) – NeubauFlaecheTests.cs -->
     <Compile Include="..\..\game\scripts\NeubauFlaeche.cs" Link="Gehtempo\NeubauFlaeche.cs" />
     <!-- Zäune der Umlandstellen als Kisten der Ego-Perspektive (Zaun blockiert, Tor und Lücke offen) – EgoZaunTests.cs -->
