@@ -661,7 +661,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         var text = string.Join("\n", zeilen);
         if (_diebesText.Text != text) _diebesText.Text = text;
         _diebesText.TooltipText = $"Tagsüber am Markt, steuerfrei. Dieses Jahr: {Buch(diebe.DiesesJahr(b.Konto))}. " +
-                                  "Wer erwischt wird, kommt in den Turm, und ein anderes Haus erfährt, wem er diente.";
+                                  "Wer erwischt wird, verrät sich: Ein anderes Haus erfährt, wem er diente.";
     }
 
     /// <summary>Messe und Kollekte, Ablässe, Anziehung und – je Haus – das Beichtwissen mit dem Knopf, es preiszugeben.</summary>
