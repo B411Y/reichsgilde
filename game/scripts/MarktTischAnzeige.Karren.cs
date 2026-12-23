@@ -166,7 +166,7 @@ public partial class MarktTischAnzeige
         var k = gewaehlt.Karren;
         var mehrere = am.Count > 1;
         _zurueck.Visible = _vor.Visible = mehrere;
-        _karrenBild.Visible = !_eng;
+        _karrenBild.Visible = ZusatzPasst;
         _karrenBild.BildSetzen(KarrenTextur(k));
         var name = mehrere ? $"{k.Name}  {am.FindIndex(e => e.Karren == gewaehlt.Karren) + 1}/{am.Count}  ▼" : k.Name;
         if (_fort is not null) name = $"{k.Name} wählen" + (mehrere ? "  ▼" : "");
