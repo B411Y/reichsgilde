@@ -88,16 +88,16 @@ Gleiche Größe wie das Marktfenster: 1240 × 640 Einheiten. Die Oberfläche rec
 ┌─ Gießerei am Tor ───[(!) Es fehlt Eisen  < Karren schicken >]── [Lager 40 je Ware] ─ (n)(?)(x) ┐
 │ ┌ Waren ─────────────────────────────┐ ┌ Dolch ──────────────────────────────────────────────┐ │
 │ │ v Hergestellt                      │ │ ┌───────┐  Zutaten je Stück      Zeit   Gewinn      │ │
-│ │ [bild] Beschlag    12/40 ====  * 1 │ │ │ BILD  │  [Eisen] 2  [Besch.] 1 50 min   +31       │ │
-│ │ [bild] Dolch        4/40 =     . 2 │ │ │  gut  │                                           │ │
+│ │ [bild] Beschlag    12/40 ====  * 1 │ │ │ BILD  │  [Eisen] 1  [Besch.] 1 60 min   +31       │ │
+│ │ [bild] Dolch        4/40 =     . 1 │ │ │  gut  │                                           │ │
 │ │ [bild] Silberring  40/40 ====(!). 0│ │ └───────┘  Stück in Arbeit  ##########--------  61 % │ │
 │ │ v Zutaten                          │ ├─────────────────────────────────────────────────────┤ │
 │ │ [bild] Eisen        0/40 (!)       │ │ Arbeiter  (Klick: an diese Ware / zurück)           │ │
-│ │ [bild] Silber      22/40 ==        │ │ [Kopf]   [Kopf]   [Kopf]   [Kopf]                   │ │
-│ │ > Sonst im Lager (2)               │ │  Jost     Veit     Els      Kunz                    │ │
-│ │                                    │ │ [Dolch]  [Dolch]  [Besch.] [Besch.]                 │ │
+│ │ [bild] Silber      22/40 ==        │ │ [Kopf]   [Kopf]                                     │ │
+│ │ > Sonst im Lager (2)               │ │  Jost     Veit                                      │ │
+│ │                                    │ │ [Dolch]  [Besch.]                                   │ │
 │ │                                    │ │                                                     │ │
-│ │                                    │ │ < 2 Gewählte zuteilen >                             │ │
+│ │                                    │ │ < 1 Gewählten zuteilen >                            │ │
 │ └────────────────────────────────────┘ └─────────────────────────────────────────────────────┘ │
 │ Fußzeile: letzte Meldung                                                                       │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
