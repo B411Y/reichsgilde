@@ -14,7 +14,7 @@ static class BauRohbauTests
         "gebaeude/neubau/schmied_s1_flach",
     };
 
-    internal sealed record Bau(string Datei, List<BauRohbau.Dreieck> Dreiecke, BauStaub.Hoehenfeld Feld, float Breite, float Tiefe, float Hoehe, float[] Lagen);
+    internal sealed record Bau(string Datei, List<BauRohbau.Dreieck> Dreiecke, BauStaub.Hoehenfeld Feld, float Breite, float Tiefe, float Hoehe, float[] Lagen, bool[] Blatt);
 
     // Wie im Spiel (Stadtansicht.S2.cs): sichtbare Netze ohne Bäume, Ursprung in der Mitte, Gerüst 45 cm größer als das Maß.
     internal static readonly Lazy<Bau[]> Bauten = new(() => Modelle.Select(Lesen).ToArray());
@@ -22,7 +22,8 @@ static class BauRohbauTests
     internal static Bau Lesen(string datei)
     {
         var modell = new Hausmodell(datei, mitNetz: true);
-        var netz = modell.Netz.Where(n => BauRohbau.StehtIn(datei, n.Key) && !BauRohbau.Gewaechs(n.Key)).SelectMany(n => n.Value).ToList();
+        var namen = modell.Netz.Keys.Where(n => BauRohbau.StehtIn(datei, n) && !BauRohbau.Gewaechs(n)).ToList();
+        var netz = namen.SelectMany(n => modell.Netz[n]).ToList();
         Vector3 min = new(float.PositiveInfinity), max = new(float.NegativeInfinity);
         foreach (var (a, b, c) in netz)
         {
@@ -34,7 +35,7 @@ static class BauRohbauTests
         var dreiecke = netz.Select(t => new BauRohbau.Dreieck(t.A - mitte, t.B - mitte, t.C - mitte)).ToList();
         var feld = new BauStaub.Hoehenfeld(x, z);
         foreach (var (a, b, c) in dreiecke) feld.Dreieck((a.X, a.Y, a.Z), (b.X, b.Y, b.Z), (c.X, c.Y, c.Z));
-        return new Bau(datei, dreiecke, feld, x, z, max.Y, BauHoehe.Geruestlagen(datei, max.Y));
+        return new Bau(datei, dreiecke, feld, x, z, max.Y, BauHoehe.Geruestlagen(datei, max.Y), namen.SelectMany(n => modell.Stoffe[n]).Select(BauRohbau.IstBlatt).ToArray());
     }
 
     // Arbeitsstellen aller Bauten wie im Spiel, mit den Gerüstfeldern des Modells.

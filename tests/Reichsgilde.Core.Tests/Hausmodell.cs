@@ -11,6 +11,8 @@ sealed class Hausmodell
     public readonly Dictionary<string, List<(Vector3 A, Vector3 B, Vector3 C)>> Dachflaechen = new();
     /// <summary>Alle Dreiecke je Netz (nur mit <c>mitNetz</c>).</summary>
     public readonly Dictionary<string, List<(Vector3 A, Vector3 B, Vector3 C)>> Netz = new();
+    /// <summary>Stoff je Dreieck von <see cref="Netz"/>, gleiche Reihenfolge.</summary>
+    public readonly Dictionary<string, List<string>> Stoffe = new();
 
     public bool HatAnker(string name) => knoten.ContainsKey(name);
     public Vector3 Anker(string name) => knoten.TryGetValue(name, out var p) ? p : throw new InvalidDataException($"{Datei}: {name} fehlt");
@@ -51,8 +53,10 @@ sealed class Hausmodell
             }
             foreach (var (name, teil, transform) in netze)
             {
-                if (!Netz.TryGetValue(name, out var liste)) Netz[name] = liste = new();
+                if (!Netz.TryGetValue(name, out var liste)) (Netz[name], Stoffe[name]) = (liste = new(), new());
                 liste.AddRange(Dreiecke(teil, transform, bin));
+                var stoff = teil.TryGetProperty("material", out var nummer) ? d.GetProperty("materials")[nummer.GetInt32()].GetProperty("name").GetString()! : "";
+                Stoffe[name].AddRange(Enumerable.Repeat(stoff, liste.Count - Stoffe[name].Count));
             }
             foreach (var (name, teile, transform) in giebel)
             {

@@ -24,6 +24,13 @@ internal static class BauRohbau
     // Bäume im Hof gehören nicht zum Haus: Unter ihnen liegt kein Boden und kein Balken.
     public static bool Gewaechs(string name) => name.StartsWith("Laubkrone") || name.StartsWith("Winteraeste");
 
+    // Blattkarten der Elbenhäuser (Stoff mit durchsichtigem Rand, Teil des Hausnetzes). Karten, die an Ästen hängen statt an der Wand, sind die
+    // Krone eines Baums (Linde im Stadthof): Sie erscheint ganz wie jede Krone. Efeu rankt erst am fertigen Haus.
+    public static bool IstBlatt(string? stoff) => stoff == "Efeublatt";
+
+    // Einzelne Karten ohne Halt sind abstehender Efeu; eine Krone besteht aus vielen.
+    public static bool IstKrone(int loseDreiecke) => loseDreiecke >= 100;
+
     private const float Paar = 1.5f; // so weit stehen zwei Wände eines Raumes mindestens auseinander
     private const float Raster = BauStaub.Hoehenfeld.Zelle;
 

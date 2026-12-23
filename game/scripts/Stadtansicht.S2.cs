@@ -214,49 +214,86 @@ public partial class Stadtansicht
 
     // Netze ohne große innere Böden, Decken und frei Hängendes (S2-16): Der offene Rohbau zeigt sie nie, erst unter dem fertigen Dach steht wieder das ganze Netz.
     // Einmal je Modell und Teil; Zahl und Reihenfolge der Flächen bleiben, damit die Materialien passen.
-    private static readonly Dictionary<(string Datei, string Teil), Mesh> _offeneNetze = new();
+    private static readonly Dictionary<(string Datei, string Teil), (Mesh Ganz, Mesh Offen, Mesh? Krone, float KroneUnten, Mesh? Efeu)> _offeneNetze = new();
     private static readonly Dictionary<string, bool[]> _spaeter = new(); // BauRohbau.Spaeter je Modelldatei
 
-    private List<(MeshInstance3D Teil, Mesh Ganz, Mesh Offen)> OffeneNetze(string datei, List<(MeshInstance3D Teil, Transform3D Lage)> koerper, bool[] innen)
+    private List<(MeshInstance3D Teil, Mesh Ganz, Mesh Offen)> OffeneNetze(string datei, List<(MeshInstance3D Teil, Transform3D Lage)> koerper, bool[] innen,
+        List<(MeshInstance3D Teil, float Ab)> blattwerk)
     {
         var liste = new List<(MeshInstance3D, Mesh, Mesh)>();
         int start = 0;
-        foreach (var (teil, _) in koerper)
+        foreach (var (teil, lage) in koerper)
         {
             int zahl = teil.Mesh.GetFaces().Length / 3, von = start;
             start += zahl;
-            if (Array.IndexOf(innen, true, von, zahl) < 0) continue;
+            bool Blatt(int f) => BauRohbau.IstBlatt(teil.Mesh.SurfaceGetMaterial(f)?.ResourceName);
+            bool blaetter = Enumerable.Range(0, teil.Mesh.GetSurfaceCount()).Any(Blatt);
+            if (!blaetter && Array.IndexOf(innen, true, von, zahl) < 0) continue;
             var schluessel = (datei, teil.Name.ToString());
             if (!_offeneNetze.TryGetValue(schluessel, out var offen))
             {
-                var netz = new ArrayMesh();
+                ArrayMesh netz = new(), ganz = new();
+                Mesh? krone = null, efeu = null;
+                float kroneUnten = 0;
                 int d = von;
                 for (int f = 0; f < teil.Mesh.GetSurfaceCount(); f++)
                 {
                     var felder = teil.Mesh.SurfaceGetArrays(f);
-                    int punkte = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array().Length;
+                    var punkte = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                     var folge = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
-                    if (folge.Length == 0) folge = Enumerable.Range(0, punkte).ToArray();
-                    var bleibt = new List<int>(folge.Length);
+                    if (folge.Length == 0) folge = Enumerable.Range(0, punkte.Length).ToArray();
+                    List<int> bleibt = new(folge.Length), spaeter = new();
                     for (int i = 0; i + 2 < folge.Length; i += 3, d++)
-                        if (!innen[d]) bleibt.AddRange(new[] { folge[i], folge[i + 1], folge[i + 2] });
-                    if (bleibt.Count == 0) bleibt.AddRange(new[] { 0, 0, 0 }); // leere Fläche behält ihren Platz
-                    felder[(int)Mesh.ArrayType.Index] = bleibt.ToArray();
-                    netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder);
-                    netz.SurfaceSetMaterial(f, teil.Mesh.SurfaceGetMaterial(f));
+                        (innen[d] ? spaeter : bleibt).AddRange(new[] { folge[i], folge[i + 1], folge[i + 2] });
+                    void Flaeche(ArrayMesh ziel, int[] ecken)
+                    {
+                        felder[(int)Mesh.ArrayType.Index] = ecken.Length > 0 ? ecken : new[] { 0, 0, 0 }; // leere Fläche behält ihren Platz
+                        ziel.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder);
+                        ziel.SurfaceSetMaterial(ziel.GetSurfaceCount() - 1, teil.Mesh.SurfaceGetMaterial(f));
+                    }
+                    if (Blatt(f))
+                    {
+                        // Blattkarten stehen in eigenen Knoten mit dem Stoff des fertigen Hauses: Der Rohbaustoff kennt keinen durchsichtigen Rand.
+                        if (!BauRohbau.IstKrone(spaeter.Count / 3)) { bleibt.AddRange(spaeter); spaeter.Clear(); }
+                        if (spaeter.Count > 0) { var k = new ArrayMesh(); Flaeche(k, spaeter.ToArray()); krone = k; kroneUnten = spaeter.Min(i => punkte[i].Y); }
+                        if (bleibt.Count > 0) { var e = new ArrayMesh(); Flaeche(e, bleibt.ToArray()); efeu = e; }
+                        Flaeche(netz, Array.Empty<int>());
+                        Flaeche(ganz, Array.Empty<int>());
+                        continue;
+                    }
+                    Flaeche(netz, bleibt.ToArray());
+                    if (blaetter) Flaeche(ganz, folge);
                 }
                 if (d != von + zahl) GD.PushWarning($"S2: {datei} {teil.Name}: {d - von} statt {zahl} Dreiecke");
-                _offeneNetze[schluessel] = offen = netz;
+                _offeneNetze[schluessel] = offen = (blaetter ? ganz : teil.Mesh, netz, krone, kroneUnten, efeu);
             }
             // Beide Netze gleich mit Kantendaten (Oberflaechendetails), sonst wechselte die Zeichnung der Kanten beim Tausch.
-            liste.Add((teil, _oberflaeche?.MitKanten(teil.Mesh) ?? teil.Mesh, _oberflaeche?.MitKanten(offen) ?? offen));
+            liste.Add((teil, _oberflaeche?.MitKanten(offen.Ganz) ?? offen.Ganz, _oberflaeche?.MitKanten(offen.Offen) ?? offen.Offen));
+            if (offen.Krone is { } baum) blattwerk.Add((Blattknoten(teil, baum, "Baumkrone", datei), (lage * new Vector3(0, offen.KroneUnten, 0)).Y + KroneAb));
+            if (offen.Efeu is { } ranken) blattwerk.Add((Blattknoten(teil, ranken, "Efeu", datei), float.PositiveInfinity));
         }
         return liste;
     }
 
+    private const float KroneAb = 0.5f; // so weit muss der Stamm in die Krone reichen, bevor sie erscheint
+
+    // Blattkarten mit Stoff und Zufall wie am fertigen Haus (NeubauEinkleiden).
+    private MeshInstance3D Blattknoten(MeshInstance3D teil, Mesh netz, string name, string datei)
+    {
+        var knoten = new MeshInstance3D { Name = name, Mesh = netz, MaterialOverride = NeubauStoff(datei, kante: true, efeu: true) };
+        teil.AddChild(knoten);
+        var ebenen = Steinebenen.AusDatei(datei) ?? (0, 0);
+        knoten.SetInstanceShaderParameter("ebene", ebenen.Item1);
+        knoten.SetInstanceShaderParameter("ao_ebene", ebenen.Item2);
+        var (versatz, dichte, farbton) = EfeuZufall.Ableiten(NeubauPlatzSaat(teil.GlobalPosition));
+        knoten.SetInstanceShaderParameter("efeu_zufall", new Vector3(versatz, dichte, farbton));
+        return knoten;
+    }
+
     // Boden, Geschossbalken und Bauholz des wachsenden Neubaus: Sie stehen fest, nichts wandert mit dem Schnitt.
     // Ab: Schnitthöhe, ab der ein Holz steht, aufsteigend sortiert.
-    private sealed record Rohbauteile(Node3D Wurzel, Node3D Boden, MultiMesh Hoelzer, float[] Ab, List<(MeshInstance3D Teil, Mesh Ganz, Mesh Offen)> Netze);
+    private sealed record Rohbauteile(Node3D Wurzel, Node3D Boden, MultiMesh Hoelzer, float[] Ab, List<(MeshInstance3D Teil, Mesh Ganz, Mesh Offen)> Netze,
+        List<(MeshInstance3D Teil, float Ab)> Blattwerk);
 
     private sealed class Rohbau(Node3D haus, Geruest geruest, Arbeitsstaub staub,
         float hoehe, float[] lagen, List<ShaderMaterial> stoffe, ShaderMaterial wolke,
@@ -276,7 +313,7 @@ public partial class Stadtansicht
         private double _schichtZeit;
         public List<ShaderMaterial> Stoffe => stoffe;
         // Bäume im Hof und die Schnitthöhe, ab der sie stehen. Über die Ebene geschaltet: Visible gehört der Jahreszeit.
-        public List<(MeshInstance3D Teil, float Ab)> Kronen { get; set; } = new();
+        public List<(MeshInstance3D Teil, float Ab)> Kronen { get; } = teile?.Blattwerk ?? new();
         // Kugel um die Baustelle samt Schatten, für die Frage, ob sie im Bild ist.
         public Vector3 Kugelmitte { get; } = haus.ToGlobal(mitteLokal + Vector3.Up * hoehe / 2);
         public float Kugelradius { get; } = new Vector3(mass.X, hoehe, mass.Y).Length() / 2 + 12;
@@ -373,7 +410,7 @@ public partial class Stadtansicht
             if (BauRohbau.Gewaechs(name))
             {
                 // Ein Baum wird nicht aufgeschnitten: Die ganze Krone kommt, sobald der Stamm hineinreicht.
-                kronen.Add((teil, (lageTeil * teil.GetAabb()).Position.Y + 0.5f));
+                kronen.Add((teil, (lageTeil * teil.GetAabb()).Position.Y + KroneAb));
                 continue;
             }
             koerper.Add((teil, lageTeil));
@@ -401,7 +438,7 @@ public partial class Stadtansicht
         }
         if (rahmen is not { } box) { KnotenEntfernen(haus); return null; }
         var bau = RohbauAufstellen(ort, datei, box, nummer, stoffe, koerper, neubau: true);
-        bau.Kronen = kronen;
+        bau.Kronen.AddRange(kronen);
         KronenMelden(haus); // Laub oder kahle Äste wie am fertigen Haus (Stadtansicht.Natur.cs)
         _rohbauFlaechen.Add(bau);
         BueschelBereich(bau.Umfeld);
@@ -467,7 +504,9 @@ public partial class Stadtansicht
             stoffe.Add(stein);
             Quaderfeld("Schornsteinschacht", schaechte, stein);
         }
-        return new Rohbauteile(wurzel, platte.Knoten, hoelzer.Netz, holz.Select(q => q.Ab).ToArray(), OffeneNetze(datei, koerper, Spaeter()));
+        var blattwerk = new List<(MeshInstance3D Teil, float Ab)>();
+        var netze = OffeneNetze(datei, koerper, Spaeter(), blattwerk);
+        return new Rohbauteile(wurzel, platte.Knoten, hoelzer.Netz, holz.Select(q => q.Ab).ToArray(), netze, blattwerk);
 
         // Einmal je Modell: Die Dreiecke eines Modells sind auf jedem Grundstück dieselben.
         bool[] Spaeter()
