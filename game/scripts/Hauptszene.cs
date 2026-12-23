@@ -343,6 +343,7 @@ public partial class Hauptszene : Node
             Ladezeit.Marke("Einzug der Bürger (Häuser vergeben und gebaut)");
             _einzugHaelt = false;
         }
+        await WuerfeVorbereiten(lade);
         SetProcessUnhandledInput(true);
         _stadt.Ruhen(false);
         Ladezeit.Marke("Ladebild weg");

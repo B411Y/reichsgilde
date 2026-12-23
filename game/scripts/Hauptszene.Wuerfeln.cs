@@ -63,6 +63,16 @@ public partial class Hauptszene
         _setztakt = new Setztakt(FensterStil.Mass("pause_ms", "WuerfelMasse") / 1000.0);
     }
 
+    /// <summary>Hinter dem Ladebildschirm: die ersten Würfe vorrechnen, damit der Becher gleich bereit ist (höchstens 10 s).</summary>
+    private async Task WuerfeVorbereiten(Ladebildschirm lade)
+    {
+        if (Reihenfolge is not { Phase: Startphase.Wuerfeln }) return;
+        _wuerfeln.Vorbereiten();
+        var anfang = Time.GetTicksMsec();
+        lade.Fortschritt(0.99f, "Die Würfel werden gerichtet …");
+        while (!_wuerfeln.Bereit && Time.GetTicksMsec() - anfang < 10000) await Ladebildschirm.Bild(GetTree());
+    }
+
     /// <summary>Beim Verbinden einer Partie (neu oder geladen).</summary>
     private void WuerfelnVerbinden(Core.Simulation simulation, Konto spieler)
     {
@@ -91,13 +101,10 @@ public partial class Hauptszene
         var tafel = s.Phase != Startphase.Fertig && (s.Phase == Startphase.Wuerfeln || !_wuerfelGesehen);
         if (tafel)
         {
-            _wuerfeln.Aktualisieren();
+            _wuerfeln.Selbst = _startOptionen?.GetValueOrDefault("wurfauto") == "1";
+            _wuerfeln.Aktualisieren(delta);
             if (_wuerfeln.Visible == verdeckt) _wuerfeln.Visible = !verdeckt;
-            if (_startOptionen?.GetValueOrDefault("wurfauto") == "1" && !verdeckt)
-            {
-                if (s.Phase == Startphase.Wuerfeln) _wuerfeln.SelbstWerfen();
-                else _wuerfeln.SelbstWeiter();
-            }
+            if (_wuerfeln.Selbst && !verdeckt && s.Phase == Startphase.Setzen && !_wuerfeln.Liegen) _wuerfeln.SelbstWeiter();
         }
         else if (_wuerfeln.Visible) _wuerfeln.Hide();
 
@@ -112,7 +119,7 @@ public partial class Hauptszene
             var meldung = dran == _spieler && !s.WirdGesetzt
                 ? _simulation.Wirtschaft!.Bauen.StartwahlVon(_spieler) is { WohnhausOffen: true } ? "Ihr seid dran: Setzt euer Wohnhaus." : "Ihr seid dran: Setzt euren Betrieb."
                 : _setzMeldung;
-            _leiste.Aktualisieren(s, _spieler, meldung);
+            _leiste.Aktualisieren(s, _spieler, meldung, _bau.Visible ? _bau.GetGlobalRect().Position.X : float.MaxValue);
         }
 
         // Rivalen setzen nacheinander mit kurzer Pause, erst nach „Weiter“ und nicht hinter dem Spielmenü

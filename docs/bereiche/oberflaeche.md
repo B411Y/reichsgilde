@@ -73,7 +73,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). Die Sätze stehen in Spielständen und Tests. Auch schreiben Charakterfenster und Bautafel teils „Ihr/Euch“ groß, die übrigen Tafeln klein.
 - (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
 
-- (Würfeln um die Startplätze) Die 3D-Würfelbühne (Branch darstellung/wuerfelbuehne) hängt noch nicht am Fenster: Sie ersetzt `WuerfelKnopf` hinter `IWuerfeleingabe` (`Geworfen` erst bei `WurfEnde(true)`, Augen aus `Bereitmachen`). Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht.
+- (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Tisch: Größe und Liegezeit in `fenster_thema.tres` (`WuerfelMasse`), Maße und Tempo der Würfel nach dem Urteil des Nutzers bei Darstellung.
 
 ## Entscheidungen
 

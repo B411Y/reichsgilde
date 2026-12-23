@@ -39,13 +39,16 @@ public partial class PlatzwahlLeisteAnzeige : Control
         Hide();
     }
 
-    public void Aktualisieren(Startreihenfolge s, Konto spieler, string meldung)
+    public void Aktualisieren(Startreihenfolge s, Konto spieler, string meldung, float rechtsFrei)
     {
         // Breite und Lage folgen dem Fenster (schmale Fenster, Oberfläche 150 und 200 %)
-        var breite = Math.Min(FensterStil.Mass("leiste_breite", "WuerfelMasse"), Size.X - 2 * FensterStil.Mass("leiste_rand", "WuerfelMasse"));
+        // Mittig; steht rechts die Bautafel (ab <rechtsFrei>), rückt die Leiste nach links und bricht um
+        var rand = FensterStil.Mass("leiste_rand", "WuerfelMasse");
+        var grenze = Math.Min(Size.X, rechtsFrei);
+        var breite = Math.Min(FensterStil.Mass("leiste_breite", "WuerfelMasse"), grenze - 2 * rand);
         _schild.CustomMinimumSize = new Vector2(breite, 0);
         _schild.Size = new Vector2(breite, _schild.GetCombinedMinimumSize().Y);
-        _schild.Position = new Vector2((Size.X - breite) / 2, FensterStil.Mass("leiste_oben", "WuerfelMasse"));
+        _schild.Position = new Vector2(Math.Min((Size.X - breite) / 2, grenze - rand - breite), FensterStil.Mass("leiste_oben", "WuerfelMasse"));
 
         var eintraege = Wuerfeltafel.Leiste(s);
         var plan = meldung + "|" + string.Join(";", eintraege.Select(e => $"{e.Haus.Inhaber}{e.Steht}{e.Dran}"));
