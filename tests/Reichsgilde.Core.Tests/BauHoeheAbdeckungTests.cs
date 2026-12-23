@@ -22,7 +22,7 @@ static class BauHoeheAbdeckungTests
                 if (!d.InDerStadt) continue;
                 var modell = katalog.Werkstatt(d.Beruf)?.Modell;
                 Pruefe.Gleich(true, modell != null);
-                Pruefe.Gleich(true, BauHoehe.Bekannt(modell!));
+                Pruefe.Gleich(true, BauHoehe.Bekannt(Schmiedmodell.Aussen(modell!, 1, alt: false))); // das Modell, das auf der Baustelle wächst
                 geprueft++;
             }
             Pruefe.Gleich(true, geprueft >= 30);

@@ -361,9 +361,9 @@ public partial class Stadtansicht
         foreach (var teil in haus.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
             var name = teil.Name.ToString();
-            teil.Visible = BauRohbau.Steht(name, ebenen != null);
+            teil.Visible = BauRohbau.StehtIn(datei, name);
             if (!teil.Visible) continue;
-            if (ebenen == null) teil.Mesh = Dachnetz(teil.Mesh, datei); // Dachreihen wie am fertigen Haus
+            if (ebenen == null && !Schmiedmodell.IstNeubau(datei)) teil.Mesh = Dachnetz(teil.Mesh, datei); // Dachreihen wie am fertigen Haus
             var lageTeil = ort.GlobalTransform.AffineInverse() * teil.GlobalTransform;
             if (!BauRohbau.Gewaechs(name))
             {

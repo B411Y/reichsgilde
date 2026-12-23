@@ -249,7 +249,8 @@ public partial class Stadtansicht
         var abriss = g.Arbeit == Bauarbeit.Abriss;
         if (!abriss && S2Aktiv && g.FertigAb is { } ende)
         {
-            var datei = g.Betriebsart is { } art ? WerkstattModellDatei(w.Daten.Art(art).Beruf)
+            // Der Neubau wächst mit dem Modell, das am Ende dasteht (Gießerei: Schmiedmodell.cs); eine neue Werkstatt beginnt immer mit Stufe 1.
+            var datei = g.Betriebsart is { } art ? Schmiedmodell.Aussen(WerkstattModellDatei(w.Daten.Art(art).Beruf), 1, _schmiedAlt)
                 : NeubauModell(Katalog!.Wohnhaus(g.Stufe)!.Modell!, Mitte3(gr), NeubauVolk(w, g.Besitzer));
             var lage = g.Art == Grundstuecksart.Werkstatt ? Hauslage.Werkstatt(breite, tiefe)
                 : Hauslage.Wohnhaus(datei, breite, tiefe, front - ModellFront(Katalog!.Wohnhaus(g.Stufe)!));

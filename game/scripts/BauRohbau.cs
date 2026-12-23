@@ -17,6 +17,10 @@ internal static class BauRohbau
         : name is not ("Geruest" or "Leerstand" or "Fahne" or "Wappen" or "Arbeit" or "Variante2" or "Variante3")
             && !name.EndsWith("Stufe2") && !name.EndsWith("Stufe3");
 
+    // Dasselbe nach der Modelldatei. Gießerei und Schmiede sind Neubauten mit eigenen Knoten (Schmiedmodell.cs).
+    public static bool StehtIn(string datei, string name) =>
+        Schmiedmodell.IstNeubau(datei) ? Schmiedmodell.ImRohbau(name) : Steht(name, datei.Contains("/neubau/"));
+
     // Bäume im Hof gehören nicht zum Haus: Unter ihnen liegt kein Boden und kein Balken.
     public static bool Gewaechs(string name) => name.StartsWith("Laubkrone") || name.StartsWith("Winteraeste");
 

@@ -11,6 +11,7 @@ static class BauRohbauTests
         "gebaeude/neubau/wohnhaus_halbling_s1_g1", "gebaeude/neubau/wohnhaus_mensch_s2_g1", "gebaeude/neubau/wohnhaus_elb_s3_g2",
         "gebaeude/neubau/wohnhaus_zwerg_s4_g1", "gebaeude/neubau/wohnhaus_halbling_s5_g1",
         "gebaeude/neubau/wohnhaus_mensch_s1_g1", "gebaeude/neubau/wohnhaus_elb_s1_g1", "gebaeude/neubau/wohnhaus_zwerg_s1_g1",
+        "gebaeude/neubau/schmied_s1_flach",
     };
 
     internal sealed record Bau(string Datei, List<BauRohbau.Dreieck> Dreiecke, BauStaub.Hoehenfeld Feld, float Breite, float Tiefe, float Hoehe, float[] Lagen);
@@ -19,7 +20,7 @@ static class BauRohbauTests
     static readonly Lazy<Bau[]> Bauten = new(() => Modelle.Select(datei =>
     {
         var modell = new Hausmodell(datei, mitNetz: true);
-        var netz = modell.Netz.Where(n => BauRohbau.Steht(n.Key, datei.Contains("/neubau/")) && !BauRohbau.Gewaechs(n.Key)).SelectMany(n => n.Value).ToList();
+        var netz = modell.Netz.Where(n => BauRohbau.StehtIn(datei, n.Key) && !BauRohbau.Gewaechs(n.Key)).SelectMany(n => n.Value).ToList();
         Vector3 min = new(float.PositiveInfinity), max = new(float.NegativeInfinity);
         foreach (var (a, b, c) in netz)
         {
@@ -89,10 +90,10 @@ static class BauRohbauTests
             foreach (var b in Bauten.Value)
             {
                 var boden = BauRohbau.Boden(b.Dreiecke, b.Feld, b.Breite, b.Tiefe, b.Lagen[0]);
-                Pruefe.Gleich(true, boden.Sum(s => s.Breite * s.Tiefe) is > 18 and < 100);
+                Pruefe.Wahr(boden.Sum(s => s.Breite * s.Tiefe) is > 18 and < 100, $"{b.Datei}: {boden.Sum(s => s.Breite * s.Tiefe):0.0} m² Boden");
                 foreach (var s in boden)
                     for (float x = s.X - s.Breite / 2 + 0.3f; x < s.X + s.Breite / 2 - 0.3f; x += 0.25f)
-                        Pruefe.Gleich(true, Hoch(b, x, s.Z) > b.Lagen[0]);
+                        Pruefe.Wahr(Hoch(b, x, s.Z) > b.Lagen[0], $"{b.Datei}: Boden im Freien bei {x:0.0} | {s.Z:0.0}");
             }
             Pruefe.Gleich(0, BauRohbau.Boden(new List<BauRohbau.Dreieck>(), new BauStaub.Hoehenfeld(8, 8), 8, 8, 2.75f).Count);
         });
@@ -150,7 +151,8 @@ static class BauRohbauTests
                 float unten = BauRohbau.Bodenhoehe(b.Dreiecke, b.Feld, b.Lagen[0]);
                 var alle = BauRohbau.Schaechte(b.Dreiecke, b.Feld, unten).GroupBy(h => (h.Mitte.X, h.Mitte.Z)).ToList();
                 if (b.Datei is "gebaeude/prediger") Pruefe.Gleich(0, alle.Count);
-                if (b.Datei is "gebaeude/schmied" or "gebaeude/gardist" or "gebaeude/tischler" or "gebaeude/wirt" or "gebaeude/steinhaus" || b.Datei.Contains("_s1_")) Pruefe.Gleich(1, alle.Count);
+                if (b.Datei is "gebaeude/schmied" or "gebaeude/gardist" or "gebaeude/tischler" or "gebaeude/wirt" or "gebaeude/steinhaus" || b.Datei.Contains("_s1_g")) Pruefe.Gleich(1, alle.Count);
+                if (b.Datei is "gebaeude/neubau/schmied_s1_flach") Pruefe.Gleich(0, alle.Count); // Esse, Rauchfang und Schlot stehen aufeinander
                 foreach (var schacht in alle)
                 {
                     float y = unten;
@@ -185,6 +187,12 @@ static class BauRohbauTests
         {
             Pruefe.Gleich(true, BauRohbau.Steht("Haus", true) && BauRohbau.Steht("Scheiben", true) && !BauRohbau.Steht("Geruest", true));
             Pruefe.Gleich(true, BauRohbau.Steht("Stufe1", false) && !BauRohbau.Steht("Stufe2", false) && !BauRohbau.Steht("Laubkrone_Stufe3", false));
+            // Die Gießerei wächst mit dem Modell, das am Ende dasteht: Haus, Dach und Ziegel, aber weder Ferndach noch Schild, Fahne oder Bedienziele.
+            const string Giesserei = "gebaeude/neubau/schmied_s1_flach";
+            Pruefe.Gleich(Giesserei, Schmiedmodell.Aussen(Schmiedmodell.AltAussen, 1, alt: false));
+            foreach (var name in new[] { "Haus", "Dach", "Nahdetails", "Schlot", "Stufe1", "Haustuer", "Bedienung_Karren_Hoftor" }) Pruefe.Gleich(true, BauRohbau.StehtIn(Giesserei, name));
+            foreach (var name in new[] { "FernDach", "Wappen", "Fahne", "Geruest", "Leerstand", "Bedienung_Personal_Buch", "Grundausstattung" }) Pruefe.Gleich(false, BauRohbau.StehtIn(Giesserei, name));
+            Pruefe.Gleich(true, BauRohbau.StehtIn("gebaeude/tischler", "Stufe1") && !BauRohbau.StehtIn("gebaeude/neubau/wohnhaus_mensch_s1_g1", "Efeu"));
             Pruefe.Gleich(true, BauRohbau.Gewaechs("Laubkrone_Stufe1") && !BauRohbau.Gewaechs("Haus"));
         });
     }
