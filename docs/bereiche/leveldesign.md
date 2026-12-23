@@ -76,6 +76,8 @@ Die Kartenregeln selbst stehen in `docs/LEVELDESIGN.md`.
 
 ### Klappbrücke Köln (Karte; Branch phase5/klappbruecke-karte)
 
+> Hinweis: Die genannten Hofstellen (R2, S8) gibt es seit dem 16.11.2026 nicht mehr, siehe „Nur noch Bauzonen, Teil 3“ unten.
+
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Umfang | Karte Köln: Rheinbrücke 6,4 m breit statt 5 m (Nutzer: erst 6,4 m prüfen, 7 m ändert R2 und S8): Der Weg `Rheinbrücke` läuft nur noch von x = 56 bis 124 (vorher 37 bis 126), die Brückenstraße reicht bis 56, die Deutzer Freiheit beginnt bei 124; nur diese drei Wege ändern sich (Wegzahl 36 gleich). Hofstelle R2 und Start-Hofstelle S8 bleiben unverändert (Karrenweg S8 21,2 m, R2 99,1 m), Bauzonen und Restflächen gleich | 15.11.2026 |
