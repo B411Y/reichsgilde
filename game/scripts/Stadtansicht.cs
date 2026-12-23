@@ -511,6 +511,7 @@ public partial class Stadtansicht : Node3D
         {
             _wirtschaft.BetriebAbgegeben -= BetriebEntfernen;
             _wirtschaft.Wegebau.BelagGeaendert -= BelagVeraltetMelden;
+            KlangAnsagen.Entwicklermodus = null; // der Verweis hielte die verlassene Partie im Speicher (gesetzt in Hauptszene.Ansagen.cs)
         }
     }
 

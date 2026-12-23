@@ -51,6 +51,22 @@ public partial class CharakterAnzeige : PanelContainer
         Hide();
     }
 
+    /// <summary>
+    /// Klicks auf Porträts führen hierher, solange das Fenster im Baum steht; danach hält der statische Verweis die verlassene Partie nicht im Speicher. An- und
+    /// abgemeldet wird paarweise, weil <see cref="Fensterrahmen"/> das Fenster auch mitten in der Partie umhängt (dabei verlässt es kurz den Baum).
+    /// </summary>
+    public override void _EnterTree()
+    {
+        PortraetAnzeige.PersonOeffnen = Oeffnen;
+        PortraetAnzeige.RatsherrOeffnen = Oeffnen;
+    }
+
+    public override void _ExitTree()
+    {
+        if (PortraetAnzeige.PersonOeffnen?.Target == this) PortraetAnzeige.PersonOeffnen = null;
+        if (PortraetAnzeige.RatsherrOeffnen?.Target == this) PortraetAnzeige.RatsherrOeffnen = null;
+    }
+
     public void Verbinden(Simulation simulation, Konto spieler)
     {
         _simulation = simulation;
