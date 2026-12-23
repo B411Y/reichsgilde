@@ -27,7 +27,7 @@ static class BlitzSprungZeitTests
             var daten = Wirtschaftsdaten.AusJson(File.ReadAllText(Datenpfad.Wirtschaft()));
             for (var startwert = int.Parse(bereich[0]); startwert <= int.Parse(bereich[1]); startwert++)
             {
-                var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert }, daten, new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte(t[0])));
+                var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert }, daten, new NeuePartie(), karte: Testdaten.Partiekarte(t[0]));
                 sim.EntwicklerErlaubt = true;
                 var w = sim.Wirtschaft!;
                 while (sim.Zeit.VergangeneMinuten < long.Parse(t[2])) sim.Tick();
@@ -50,7 +50,7 @@ static class BlitzSprungZeitTests
         {
             var daten = Wirtschaftsdaten.AusJson(File.ReadAllText(Datenpfad.Wirtschaft()));
             var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
-                daten, new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+                daten, new NeuePartie(), karte: Testdaten.Partiekarte("greybox"));
             sim.EntwicklerErlaubt = true;
             var w = sim.Wirtschaft!;
             var a = daten.Blitz!.Sprung!.Abstand;

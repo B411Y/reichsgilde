@@ -54,9 +54,11 @@ public static class FigurenBaukasten
 {
     // Bei Frauen steckt die Haube im Arbeitsnetz. Ohne Kopfbedeckung wird sie dort
     // ausgeschnitten. Gugel, Kutte und Gebende sind dagegen Teil der gewählten Tracht.
+    // Das Barett gibt es nur am Stadtkörper der Stufe 20. Am Arbeitsmodell und in Räumen trägt es niemand, dort zeigt der Mann sein volles Haar.
     internal static bool KopfFrei(Kopfbedeckung kopf, string variante) =>
         variante is "wams" or "sack" ||
-        kopf == Kopfbedeckung.Keine && variante is not ("gugel" or "kutte" or "gebende");
+        kopf == Kopfbedeckung.Keine && variante is not ("gugel" or "kutte" or "gebende") ||
+        kopf == Kopfbedeckung.Barett && variante is not ("gugel" or "kutte" or "gebende" or "haube");
 
     // Dieselbe ererbte Bartwahl am Arbeitsmodell und auf Stufe 20.
     // Zwerginnen haben eigene, auf das Kinn des Nahkopfs eingepasste Formen.
@@ -68,11 +70,45 @@ public static class FigurenBaukasten
         _ => null,
     };
 
-    // Die Stufe 20 hat nur für Menschen eigene Kopfbedeckungen.
+    // Das bisherige Barett ist nicht abgenommen (Nutzer 23.12.2026), ein neues mit eigener Textur folgt. Bis dahin geht der Stadtmann mit freiem Kopf.
+    internal static readonly bool BarettFertig = false;
+
+    // Das Barett trägt nur der Stadtkörper des Menschenmanns (N2-11): Dort endet das Haar oben an seinem Rand, das Arbeitsmodell zeigt das volle Haar.
+    internal static bool TraegtBarett(int art, Kopfbedeckung kopf, string variante) =>
+        BarettFertig && art == 0 && kopf == Kopfbedeckung.Barett && variante is not ("gugel" or "kutte");
+
+    // Eigene Kopfbedeckungen der Stufe 20: Gugel und Barett nur Mann (N2-11), Haube Frau und Halblingin.
     internal static bool StadtKopfPasst(int art, Kopfbedeckung kopf, string variante) =>
-        KopfFrei(kopf, variante) ||
+        (kopf != Kopfbedeckung.Barett || art == 0) && KopfFrei(kopf, variante) ||
         art == 0 && variante == "gugel" && kopf is Kopfbedeckung.Keine or Kopfbedeckung.Kapuze ||
-        art == 1 && variante == "haube" && kopf == Kopfbedeckung.Haube;
+        art is 1 or 9 && variante == "haube" && kopf == Kopfbedeckung.Haube;
+
+    // Stadttracht G-1: geprüfte Frisuren der Piloten (Art 6 = e_m1, Art 9 = h_w1).
+    // em03, em07 und em09 stehen in der Ruhelage mit Karten im Rumpf.
+    private static readonly string[] ElbFrisurenFrei = { "em01", "em02", "em04", "em05", "em06", "em08", "em10" };
+    // Nur diese verschwinden hinten ganz unter der Haube (StadtTrachtPilotTests misst es nach).
+    internal static readonly string[] HalblinginFrisurenUnterHaube = { "hw02", "hw05", "hw07" };
+
+    // Sonderrollen bleiben bis zu ihrer eigenen Abnahme am Arbeitsmodell. null: Messfigur.
+    private static bool EinfacheRolle(string? rolle) => rolle is null or "Tagelöhner" or "Familie" or "Gast";
+
+    /// <summary>
+    /// Ob eine Figur draußen den Stufe-20-Körper bekommt. Schürze und Last bleiben immer am Arbeitsmodell. Für die Piloten
+    /// e_m1 und h_w1 gilt zusätzlich: nur einfache Rollen und nur geprüfte Kombinationen aus Kopf, Variante und Frisur.
+    /// </summary>
+    internal static bool StadtkoerperErlaubt(int art, string? rolle, Kopfbedeckung kopf, string variante, string frisur, bool schuerze, Last last)
+    {
+        if (schuerze || last != Last.Keine || !StadtKopfPasst(art, kopf, variante)) return false;
+        return art switch
+        {
+            // Keine Gugel: Für die Elbenohren gibt es noch keinen Schnitt.
+            6 => EinfacheRolle(rolle) && kopf == Kopfbedeckung.Keine && variante is "cotte" or "rock"
+                && System.Array.IndexOf(ElbFrisurenFrei, frisur) >= 0,
+            9 => EinfacheRolle(rolle) && variante == "haube" && (kopf == Kopfbedeckung.Keine
+                || kopf == Kopfbedeckung.Haube && System.Array.IndexOf(HalblinginFrisurenUnterHaube, frisur) >= 0),
+            _ => true,
+        };
+    }
 
     /// <summary>Ab diesem Alter (Menschenjahre) graues Haar.</summary>
     public const int GrauAb = 55;

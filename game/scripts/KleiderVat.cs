@@ -76,6 +76,8 @@ internal sealed class KleiderVat
                     normal+=Gewicht[j]*(t.Basis*n);
                 }
                 normal=normal.Normalized();
+                // Abstand zur Ruhelage: 16 Bit lösen in Kopfhöhe sonst nur 1 mm auf, der Kragen flimmerte in der Breite.
+                ziel -= Punkte[i];
                 int q = (start + _anfang + e) * 4;
                 for (int c=0;c<3;c++)
                 {
@@ -89,7 +91,7 @@ internal sealed class KleiderVat
 
     // Nur vollständige Ringe auslassen. Am Bund bleibt der schmale Lederumschlag,
     // am Saum bleiben alle 48 Faltenpunkte und an der Längsnaht beide UV-Werte.
-    private static int[] Fernindex(int zone, int[] index, Vector2[] schnitt, bool lang)
+    private static int[] Fernindex(int zone, int[] index, Vector2[] schnitt, Kleidmass mass)
     {
         if (zone is 2 or 5)
         {
@@ -111,8 +113,8 @@ internal sealed class KleiderVat
         // Dieselben Schnittgrenzen wie im Fragmentshader. Dreiecke quer
         // zur Grenze bleiben ganz erhalten, damit kein Spalt entsteht.
         if (zone is not (1 or 7)) return index;
-        float unten = zone == 7 ? .079f : lang ? 1.021f : 1.095f;
-        float oben = zone == 7 ? (lang ? .495f : .68f) : float.PositiveInfinity;
+        float unten = zone == 7 ? mass.BeinAb : mass.RumpfAb;
+        float oben = zone == 7 ? mass.BeinBis : float.PositiveInfinity;
         return index.Chunk(3).Where(d => d.Any(i => schnitt[i].Y >= unten)
             && d.Any(i => schnitt[i].Y <= oben)).SelectMany(d => d).ToArray();
     }
@@ -120,7 +122,7 @@ internal sealed class KleiderVat
     // Kurze innere Kanten zusammenziehen. Weder UV-Nähte noch offene
     // Schnittkanten dürfen wandern. Ein Ziel bleibt an seiner Originalecke
     // und übernimmt damit in jedem Gangbild exakt deren Knochengewichte.
-    private static int[] Innenkanten(int[] index, Vector3[] ort, Vector3[] normalen)
+    private static int[] Innenkanten(int[] index, Vector3[] ort, Vector3[] normalen, Func<int, bool> fest)
     {
         var ring = new List<(int A, int B)>[ort.Length];
         for (int j = 0; j < index.Length; j += 3)
@@ -134,7 +136,7 @@ internal sealed class KleiderVat
         var belegt = new bool[ort.Length];
         for (int i = 0; i < ring.Length; i++)
         {
-            if (belegt[i] || ring[i] is not { Count: >= 4 } um) continue;
+            if (belegt[i] || fest(i) || ring[i] is not { Count: >= 4 } um) continue;
             // Geschlossener Fächer und genau zwei gemeinsame Nachbarn.
             if (um.Any(e => !um.Any(r => r.B == e.A))) continue;
             float beste = .018f * .018f;
@@ -169,7 +171,17 @@ internal sealed class KleiderVat
         return neu.ToArray();
     }
 
-    internal KleiderVat(MeshInstance3D[] teile, Skeleton3D sk, FigurenLod.Gewandsatz satz, Vector3[][] grund)
+    // Ecken, die ganz an der oberen Brust hängen (KleiderKragenbindung)
+    private static bool[] Starr(Skin skin, Skeleton3D sk, Godot.Collections.Array a)
+    {
+        int brust = sk.FindBone("spine_03"), ecken = a[(int)A.Vertex].AsVector3Array().Length;
+        var (knochen, gewicht) = (a[(int)A.Bones].AsInt32Array(), a[(int)A.Weights].AsFloat32Array());
+        var amBrustbein = Enumerable.Range(0, skin.GetBindCount()).Select(b => (skin.GetBindBone(b) >= 0 ? skin.GetBindBone(b) : sk.FindBone(skin.GetBindName(b))) == brust).ToArray();
+        int je = ecken == 0 ? 0 : knochen.Length / ecken;
+        return Enumerable.Range(0, ecken).Select(e => Enumerable.Range(e * je, je).Any(k => gewicht[k] > .999f && amBrustbein[knochen[k]])).ToArray();
+    }
+
+    internal KleiderVat(MeshInstance3D[] teile, Skeleton3D sk, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[][] grund)
     {
         Grund = grund;
         _kopf = sk.FindBone("Head");
@@ -180,6 +192,7 @@ internal sealed class KleiderVat
         var uv = new List<Vector2>();
         var schnitt = new List<Vector2>();
         var kennung = new List<Color>();
+        var wege = new List<float>();
         var index = new List<int>();
         var schichten = new List<(Texture2D? Bild, Color Ton)>();
         int vorher = 0;
@@ -194,14 +207,20 @@ internal sealed class KleiderVat
             var a = teil.Mesh.SurfaceGetArrays(i);
             var muster = a[(int)A.TexUV2].AsVector2Array();
             var textur = a[(int)A.TexUV].AsVector2Array();
+            var weg = a[(int)A.Custom0].VariantType == Variant.Type.Nil ? [] : a[(int)A.Custom0].AsFloat32Array();
             var alt = a[(int)A.Index].AsInt32Array();
             if (alt.Length == 0) alt = Enumerable.Range(0, a[(int)A.Vertex].AsVector3Array().Length).ToArray();
             vorher += alt.Length;
-            var dreiecke = Fernindex(zone, alt, muster, satz.Lang);
+            var starr = Starr(teil.Skin, sk, a);
+            var dreiecke = Fernindex(zone, alt, muster, mass);
             if (dreiecke.Length == 0) continue;
             if (dreiecke.Length >= 1500 && zone is 0 or 1 or 7 &&
                 original?.Transparency is null or BaseMaterial3D.TransparencyEnum.Disabled)
-                dreiecke = Innenkanten(dreiecke, a[(int)A.Vertex].AsVector3Array(), a[(int)A.Normal].AsVector3Array());
+                dreiecke = Innenkanten(dreiecke, a[(int)A.Vertex].AsVector3Array(), a[(int)A.Normal].AsVector3Array(),
+                    // Kragenkanten bleiben, sonst wandern Hautgrenze, Leinen und Borte.
+                    // Dazu alle starr gebundenen Ecken im Umkreis, auch die der Haut darunter.
+                    e => starr[e] && (weg.Length == 0 || weg[e] < .1f) ||
+                        weg.Length > 0 && weg[e] > -.01f && weg[e] < mass.KragenLeinen - mass.HalsInnen + .012f);
 
             // Die fünf Stoffe beziehen Muster und Farben wie nah aus dem
             // Katalog. Freie Haut, Augen und gebundene Karten behalten ihr Bild.
@@ -229,6 +248,7 @@ internal sealed class KleiderVat
                 uv.Add(textur.Length > 0 ? textur[e] : Vector2.Zero);
                 schnitt.Add(muster.Length > 0 ? muster[e] : Vector2.Zero);
                 kennung.Add(code);
+                wege.Add(weg.Length > 0 ? weg[e] : 0);
             }
             index.AddRange(dreiecke.Select(e => ziel[e]));
         }
@@ -241,7 +261,7 @@ internal sealed class KleiderVat
         _schritt = zeilen * _breite;
         _lage = new byte[_breite * _hoehe * 8];
         _richtung = new byte[_breite * _hoehe * 4];
-        _stoff = KleiderNetz.Stoff(satz, 0, schichten: schichten.Count);
+        _stoff = KleiderNetz.Stoff(satz, mass, 0, schichten: schichten.Count);
         _stoff.SetShaderParameter("bildhoehe", zeilen);
         _stoff.SetShaderParameter("stand", grund.Length);
         for (int i = 0; i < schichten.Count; i++)
@@ -256,8 +276,9 @@ internal sealed class KleiderVat
         daten[(int)A.TexUV] = uv.ToArray();
         daten[(int)A.TexUV2] = schnitt.ToArray();
         daten[(int)A.Color] = kennung.ToArray();
+        daten[(int)A.Custom0] = wege.ToArray();
         daten[(int)A.Index] = index.ToArray();
-        _netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten);
+        _netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten, flags: KleiderNetz.WegFormat);
         _netz.SurfaceSetMaterial(0, _stoff);
         _netz.CustomAabb = new Aabb(-1, -.2f, -1, 2, 2.4f, 2);
         GD.Print($"[Stadtgewand] VAT {_flaechen.Count} Flächen in einer, {vorher/3} → {index.Count/3} Dreiecke, {punkte.Count} Ecken");

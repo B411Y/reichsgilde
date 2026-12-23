@@ -33,7 +33,7 @@ static class GaunerNachtzustandTests
             // Wie im Gleichheitstest: Startwert 4711, KI wagemutig und schwer – viele Banden und Einbrüche
             var (sim, _) = Partieaufbau.Erstellen(
                 Partieeinstellungen.Standard with { Zufallsstartwert = 4711, Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = Schwierigkeit.Schwer },
-                Daten.Value, new NeuePartie(Rivale: KiCharakter.Wagemutig), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+                Daten.Value, new NeuePartie(Rivale: KiCharakter.Wagemutig), karte: Testdaten.Partiekarte("greybox"));
             var w = sim.Wirtschaft!;
             var naechte = 0; // Minuten, in denen ein Auftrag dieser Nacht schon Erfolg hatte – sonst prüft der Test nichts
             for (var t = 0; t < 4 * Spielzeit.MinutenProTag; t++)
