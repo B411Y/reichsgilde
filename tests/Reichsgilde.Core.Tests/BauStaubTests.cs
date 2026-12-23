@@ -131,7 +131,7 @@ static class BauStaubTests
                                 for (double s = ecke; s < 30; s += 6.1, zahl++)
                                 {
                                     float schnitt = BauHoehe.Schnitt(anteil, b.Hoehe);
-                                    // Schräg von oben auf eine Ecke, Kasten bis zum Schnitt. Sichtbar (ab 8 % Deckung) ist eine Wolke mit dem weichen Rand aus baustaub.gdshader bis zu zwei Dritteln ihres Halbmessers.
+                                    // Schräg von oben auf eine Ecke, Kasten bis zum Schnitt. Sichtbar (ab 8 % Deckung) ist auch die kräftigste Wolke nur bis zu zwei Dritteln ihres Halbmessers (am Shader gerechnet: 0,65).
                                     var blick = Vector3.Normalize(new Vector3(ecke % 2 == 0 ? 1 : -1, 1.2f, ecke < 2 ? 1 : -1));
                                     Vector3 rechts = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, blick)), oben = Vector3.Cross(blick, rechts);
                                     var scheiben = Leben(b, stellen, k, schnitt, s, stufe).Where(w => w.Flug.Deckung * w.Flug.Spitze > 0.08f)
