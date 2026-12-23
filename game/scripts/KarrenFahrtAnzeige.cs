@@ -59,6 +59,21 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     private List<Eintrag> Karren(Stadtwirtschaft w, Betrieb b) =>
         MeineKarren(w).OrderBy(e => e.Karren.StandortVon(w) == b ? 0 : e.Heimat == b ? 1 : 2).ThenBy(e => e.Heimat.Name, StringComparer.Ordinal).ThenBy(e => e.Nr).ToList();
 
+    /// <summary>
+    /// Gemerktes Ziel und gewählte Karren auf den heutigen Stand: Ein ausgebauter Betrieb heißt anders; gibt es das Ziel nicht mehr (verkauft, kein
+    /// Hafen), gilt „Markt“ – sonst zeigte die Liste ein anderes Ziel, als der Befehl nennt.
+    /// </summary>
+    private void GemerktesNachfuehren(Stadtwirtschaft w)
+    {
+        _ziel = w.BetriebMitName(_ziel) is { InDerStadt: true } ziel && ziel.Konto == Spieler ? ziel.Name : null;
+        if (_ziel is not null || !w.Schiffahrt.KarrenZumHafen) _hafen = false;
+
+        Vorwahl = HeutigerSchluessel(w, Vorwahl);
+        var karren = _gewaehlt.Select(k => HeutigerSchluessel(w, k)!).ToList();
+        _gewaehlt.Clear();
+        _gewaehlt.UnionWith(karren);
+    }
+
     protected override string Stand(Stadtwirtschaft w, Betrieb b)
     {
         var karren = Karren(w, b);
@@ -68,6 +83,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
 
     protected override void Aufbauen(Stadtwirtschaft w, Betrieb b)
     {
+        GemerktesNachfuehren(w); // hier und nicht in Stand: Bis zum Neuaufbau nennt der Befehl, was die Liste noch zeigt
         var karren = Karren(w, b);
         Titel("Karrenfahrt", b, "Karren wählen, Ziel wählen, losschicken. Am Ziel steht der Karren, bis ihr ihm einen Befehl gebt.");
         if (w.HausFaehrtAutomatisch(Spieler!))
@@ -132,7 +148,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
             namen.Add((x.Name, false));
             liste.AddItem(x.Name + (x == b ? " (hier)" : ""));
         }
-        liste.Select(Math.Max(0, namen.IndexOf((_ziel, _hafen))));
+        liste.Select(Math.Max(0, namen.IndexOf((_ziel, _hafen)))); // immer dabei: GemerktesNachfuehren
         liste.ItemSelected += i => { (_ziel, _hafen) = namen[(int)i]; ZielGewaehlt?.Invoke(_ziel, _hafen); };
         zeile.AddChild(liste);
         var bild = Hauptmenue.Knopf(zeile, _imBild ? "Gebäude anklicken … (Abbrechen)" : "Ziel im Bild wählen", () =>
@@ -163,7 +179,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     {
         base.Aktualisieren(delta);
         if (!Visible || _geleit is not { } geleit || Sim?.Wirtschaft is not { } w) return;
-        var ziel = _ziel is null ? null : w.Betriebe.FirstOrDefault(b => b.Name == _ziel);
+        var ziel = _ziel is null ? null : w.BetriebMitName(_ziel);
         var ladung = new Geleitladung();
         foreach (var e in geleit.Wahl)
             ladung = ladung.Dazu(w, e.Karren, ziel?.Ort == Arbeitsort.Umland || e.Karren.StandortVon(w)?.Ort == Arbeitsort.Umland);

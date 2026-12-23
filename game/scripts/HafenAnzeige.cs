@@ -236,9 +236,16 @@ public partial class HafenAnzeige : PanelContainer
     {
         if ((Reiter)_reiter.CurrentTab == Reiter.Staedte) return $"staedte#{w.Befugnisse.IstZollfrei(_spieler!)}"; // Zöllner: eine Zollstelle weniger
         var teile = EigeneSchiffe(w).Select(s => $"{s.Name}:{s.Zustand == SchiffZustand.AmKai}:{s.Auftrag?.Wiederholen}");
+        foreach (var x in _entwuerfe.Values) x.Betrieb = Quelle(w, x.Betrieb);
         var entwurf = _gewaehlt is not null && _entwuerfe.TryGetValue(_gewaehlt, out var e) ? $"{e.Ziel}/{e.Betrieb}" : "";
-        return $"{string.Join("|", teile)}#{_gewaehlt}#{entwurf}#{w.Betriebe.Count(b => b.Konto == _spieler)}#{w.Befugnisse.IstZollfrei(_spieler!)}";
+        return $"{string.Join("|", teile)}#{_gewaehlt}#{entwurf}#{string.Join(",", w.Betriebe.Where(b => b.Konto == _spieler).Select(b => b.Name))}#{w.Befugnisse.IstZollfrei(_spieler!)}";
     }
+
+    /// <summary>
+    /// Das gemerkte Lager mit seinem heutigen Namen (er wechselt beim Ausbau); gehört der Betrieb nicht mehr dem Haus, der Markt (null) – so zeigt die
+    /// Liste immer, was der Auftrag nennt.
+    /// </summary>
+    private string? Quelle(Stadtwirtschaft w, string? betrieb) => w.BetriebMitName(betrieb) is { } b && b.Konto == _spieler ? b.Name : null;
 
     private List<Schiff> EigeneSchiffe(Stadtwirtschaft w) => w.Schiffahrt.SchiffeVon(_spieler!).Where(s => s.Hafen == _hafen).ToList();
 
@@ -560,7 +567,7 @@ public partial class HafenAnzeige : PanelContainer
         Entwurf? e = schiffB.Zustand == SchiffZustand.AmKai ? EntwurfVon(w, schiffB) : null;
         var stadt = e is null ? null : w.Schiffahrt.Stadt(e.Ziel);
         var ausLager = e?.Betrieb is not null;
-        var betrieb = e?.Betrieb is { } bn ? w.Betriebe.FirstOrDefault(x => x.Name == bn) : null;
+        var betrieb = e?.Betrieb is { } bn ? w.BetriebMitName(bn) : null;
 
         // Ziele: der beste Gewinn je Stadt
         if (b.Ziel is not null)

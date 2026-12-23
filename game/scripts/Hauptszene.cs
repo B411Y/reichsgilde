@@ -1300,6 +1300,12 @@ public partial class Hauptszene : Node
             if (_auswahlKennung == Stadtansicht.LiegenschaftKennung(betrieb.Name))
                 _auswahlKennung = Stadtansicht.BetriebsKennung(betrieb);
         };
+        // Ein Betrieb heißt nach dem Ausbau anders: Die Auswahl bleibt auf ihm (die Stadt zieht Schild und Klickfläche selbst nach).
+        w.BetriebUmbenannt += (betrieb, vorher) =>
+        {
+            if (_auswahlKennung == "betrieb:" + vorher) _auswahlKennung = Stadtansicht.BetriebsKennung(betrieb);
+            StillstandUmbenennen(vorher, betrieb.Name);
+        };
         // Ein Betrieb wurde verkauft: Nichts darf mehr auf ihn zeigen. Das Haus in der Stadt baut die Stadtansicht selbst um.
         w.BetriebAbgegeben += (betrieb, frei) =>
         {

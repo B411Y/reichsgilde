@@ -769,6 +769,14 @@ public sealed class Unterwelt
     /// <summary>Ein Betrieb wurde angegriffen (auch von Dieben) – die Stadt redet davon, die KI stellt Wächter ein.</summary>
     internal void AngriffMerken(string betrieb) => _letzterAngriff[betrieb] = _w.Jahr;
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_letzterAngriff, alt, neu);
+        for (var i = 0; i < _auftraege.Count; i++)
+            if (_auftraege[i].Betrieb == alt) _auftraege[i] = _auftraege[i] with { Betrieb = neu };
+    }
+
     /// <summary>Der Betrieb wurde verkauft: Der nächste Besitzer erbt keine alten Anschläge.</summary>
     internal void BetriebAufgegeben(Betrieb b) => _letzterAngriff.Remove(b.Name);
 

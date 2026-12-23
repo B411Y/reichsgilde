@@ -107,7 +107,9 @@ public sealed partial class KiRivale
     {
         Konto = kontoNummer,
         Profil = Profil,
-        StundenSeitWechsel = _stundenSeitWechsel.OrderBy(x => x.Key.Name, StringComparer.Ordinal).ToDictionary(x => x.Key.Name, x => x.Value),
+        // Nur Betriebe, die es noch gibt: Freigegebene (Bankrott, erloschen, oder von einem Befehl verkauft) kennt das Laden nicht mehr, und kaufte
+        // das Haus sie zurück, stünde ihr Name zweimal da – das Speichern bräche ab.
+        StundenSeitWechsel = _stundenSeitWechsel.Where(x => _w.Betriebe.Contains(x.Key)).OrderBy(x => x.Key.Name, StringComparer.Ordinal).ToDictionary(x => x.Key.Name, x => x.Value),
         Entscheidungen = new(_entscheidungen),
         StundenImJahr = _stundenImJahr,
         GaunereienImJahr = _gaunereienImJahr,
@@ -121,6 +123,16 @@ public sealed partial class KiRivale
         Vorrat = Kopie(_vorrat),
         VorratOffen = Kopie(_vorratOffen),
     };
+
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_verlustjahre, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_lagerwert, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_stundenOhnePersonal, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_vorrat, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_vorratOffen, alt, neu);
+    }
 
     internal void Wiederherstellen(RivaleStand s)
     {
@@ -1719,7 +1731,7 @@ public sealed partial class KiRivale
     private bool HatGeschadet(Konto anderes)
     {
         if (!_w.Justiz.IstAktiv || anderes == Konto) return false;
-        var eigenes = Betriebe.Select(b => b.Name).Append(Unterwelt.WohnhausVon(Konto)).Append(Konto.Inhaber).ToHashSet(StringComparer.Ordinal);
+        var eigenes = Betriebe.SelectMany(_w.NamenVon).Append(Unterwelt.WohnhausVon(Konto)).Append(Konto.Inhaber).ToHashSet(StringComparer.Ordinal);
         return _w.Justiz.Beweise(Konto, anderes).Any(s => eigenes.Contains(s.Betroffener)
             || s.Art == Vergehen.Intrige && s.Betroffener.EndsWith($" gegen {Konto.Inhaber}", StringComparison.Ordinal));
     }

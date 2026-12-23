@@ -105,7 +105,7 @@ static class InnenPropTests
         var soll = new Dictionary<string, int>
         {
             ["faltenbalg"] = 26, ["handhobel"] = 30, ["sandtrichter"] = 10, ["ofenmantel"] = 28,
-            ["grossfass"] = 170, ["kupferpfanne"] = 112, ["lumpenkorb"] = 228, ["farbmuschel"] = 16,
+            ["grossfass"] = 170, ["kupferpfanne"] = 112, ["stoffkorb"] = 228, ["farbmuschel"] = 16,
             ["muenzbeutel"] = 88, ["kostuemtruhe"] = 50, ["rosenrahmen"] = 840, ["gewichtskasten"] = 90,
             ["rechenbrett"] = 178, ["stundenglas"] = 44, ["steinzeugnapf"] = 48
         };

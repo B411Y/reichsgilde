@@ -40,6 +40,7 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
 
     protected override string Stand(Stadtwirtschaft w, Betrieb b)
     {
+        (_karren, Vorwahl) = (HeutigerSchluessel(w, _karren), HeutigerSchluessel(w, Vorwahl)); // der Heimatbetrieb kann seit dem Ausbau anders heißen
         var hier = Hier(w, b);
         var gewaehlt = Gewaehlt(hier);
         return $"{string.Join(";", hier.Select(e => $"{e.Schluessel}:{LadungStand(e.Karren)}"))}|{gewaehlt?.Schluessel}|" +
@@ -122,10 +123,10 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
             // Die Menge erst beim Klick nehmen
             Dictionary<string, int> Laden() => new() { [ware] = Math.Min(_menge, b.ImLager(ware)) };
             Mengenknopf("laden", "Aus dem Lager auf den Karren laden.", () => Befehlen(new KarrenBeladen(e.Heimat.Name, e.Nr, Laden())),
-                () => ImLager() == 0 ? $"Im Lager liegt keine {ware}." : w.KarrenBeladenVerboten(Spieler!, e.Heimat, e.Nr, Laden()));
+                () => ImLager() == 0 ? $"{ware}: nichts im Lager." : w.KarrenBeladenVerboten(Spieler!, e.Heimat, e.Nr, Laden()));
             Dictionary<string, int> Abladen() => new() { [ware] = Math.Min(_menge, k.Ladung.GetValueOrDefault(ware)) };
             Mengenknopf("abladen", "Vom Karren ins Lager abladen.", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, Abladen())),
-                () => AufKarren() == 0 ? $"Auf dem Karren liegt keine {ware}." : w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr, Abladen()));
+                () => AufKarren() == 0 ? $"{ware}: nichts auf dem Karren." : w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr, Abladen()));
             ZeileTipp(raster, ab, WarenTipp(w, b, ware));
         }
 

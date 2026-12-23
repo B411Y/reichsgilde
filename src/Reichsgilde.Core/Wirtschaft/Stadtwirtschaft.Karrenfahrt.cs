@@ -201,7 +201,7 @@ public sealed partial class Stadtwirtschaft
         Betrieb? ziel = null;
         if (zielBetrieb is not null)
         {
-            ziel = _betriebe.FirstOrDefault(b => b.Name == zielBetrieb);
+            ziel = BetriebMitName(zielBetrieb);
             if (ziel is null) return $"Einen Betrieb „{zielBetrieb}“ gibt es nicht.";
             if (ziel.Konto != konto) return $"{ziel.Name} gehört nicht {konto.Inhaber} – Karren fahren nur zu eigenen Betrieben.";
         }

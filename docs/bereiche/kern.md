@@ -111,6 +111,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten einstellen) und wird in derselben Minute gespeichert und geladen, zählt das Laden die Einwohner sofort neu, das Original erst im nächsten Tick. Ein weiterer Handel in dieser Minute kostet dann verschieden viel (Probe mit 10 Dolchen: Original 1.728, geladen 1.722 Gulden). Möglich: nach jedem Befehl neu zählen oder die Faktoren speichern. Empfehlung: nach dem Befehl zählen, sobald der Mehrspieler mitten in der Partie lädt
 - (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Seit dem Zusammenführen mit den KI-Befunden verkauft und kündigt die KI in dieser Stunde nicht mehr, ein Mensch kann es dort nicht (Befehle laufen nicht mitten in der Abrechnung): Der Fall kommt im Spiel nicht mehr vor. Eine Regel dafür wäre nur noch Absicherung. Entscheidung des Nutzers.
 - (Lohn ab der Einstellung, 22.12.2026, an spiel-ki) Die KI legt beim Einstellen weiter einen vollen Jahreslohn zurück (`KiRivale.PersonalBesetzen`, ebenso bei Wächtern), obwohl sie abends nur noch den Rest des Jahres zahlt. Das ist vorsichtig, nicht falsch. Empfehlung: so lassen, eine Änderung nur mit Messung.
+- (Dauertest) `EntwicklerDiebeshaus` öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für Entwickler, der Dauertest würfelt den Befehl darum nicht.
 
 ## Entscheidungen
 
@@ -310,3 +311,34 @@ Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte un
 | Texte | Lexikon, Ladetipps und Spielbuch nennen dazu: Lohn ab der Einstellung und beim Gehen, Karren vom Anfang ohne Erlös, Standesgebühr in bar, Ausfall nach dem höchsten Kassenstand, Barde nur bis 22 Uhr, Lohngrenze der KI. | 23.12.2026 |
 | Freiherr | Nutzer: „Kaiserliche Privilegien beanspruchen“ ist gestrichen, dafür gibt es keine Regel. `privilegien` fehlt beim Freiherrn in `wirtschaft.json`; das Rathaus lässt die Zeile dann weg. Spielstände bringen ihre Daten mit, alte Partien zeigen den Satz weiter. | 23.12.2026 |
 | Leerzeichen im Lexikon | `SpielertexteTests` prüft: nach jedem Satzzeichen ein Leerzeichen. | 23.12.2026 |
+
+### Betriebsname wächst beim Ausbau mit (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Regel | Nutzer (ET-8 „ja“): Der Name wächst beim Ausbau mit, bei allen Berufen gleich, für Spieler und KI: „Gießerei an der Ostgasse“ → „Schmiede an der Ostgasse“ → „Goldschmiede an der Ostgasse“. Nur die Betriebsart am Anfang wechselt, sofort beim Befehl (wie die Stufe); Lage, Hausname und Zusatz „II“ bleiben. „am“ und „an der“ hängen an der Straße, nicht an der Art. | 23.12.2026 |
+| Eigener Name | Das Spiel hat keinen Befehl zum Benennen. Ein Name, der nicht mit einer Betriebsart des Berufs beginnt, bleibt trotzdem unverändert. | 23.12.2026 |
+| Doppelte Namen | Regel des Neubaus: Ist der neue Name vergeben, bekommt er die nächste freie römische Zahl (nie zwei Zusätze). Ein früherer Name bleibt vergeben: Eine neue Gießerei an der Ostgasse heißt dann „… II“. Sonst zeigten alte Meldungen und Beweise auf das falsche Haus. | 23.12.2026 |
+| Verweise | Alle Verzeichnisse nach Namen ziehen mit. Meldungen, Vorfälle und Spuren vor Gericht behalten den damaligen Namen und finden den Betrieb über die Liste der früheren Namen, ebenso Befehle von vor dem Ausbau. Fuhrleute und Arbeiter behalten ihr Aussehen (`UrsprungsName`). | 23.12.2026 |
+| Spielstand | Neues Feld `FruehereNamen`, fehlt ohne Umbenennung. Datenversion bleibt 110. Beim Laden wird nichts umbenannt: Ein geladener Stand soll genau der gespeicherte sein, und der Spieler fände seinen Betrieb sonst ohne Meldung unter anderem Namen. Der nächste Ausbau holt den Namen nach; eine Goldschmiede aus einem alten Stand behält ihren. Nutzer: so lassen, nichts beim Laden umbenennen. | 23.12.2026 |
+| Gegenprobe | `AlterSpielstandSollwertTests` rechnet im zweiten und dritten Jahr mit neuen Namen. Setzt man nur die Namen zurück (`Spielstandfelder.MitAltenBetriebsnamen`), gelten alle drei Sollwerte bitgleich weiter: Die Partie rechnet gleich. | 23.12.2026 |
+| Gemerkte Namen in Tafeln | Karrenziel, Schiffsquelle und vorgewählte Karren folgen dem neuen Namen. Gibt es das Ziel nicht mehr, springt auch der gemerkte Wert auf „Markt“: Liste und Auftrag nennen immer dasselbe. | 23.12.2026 |
+
+### Lumpen heißen Stoff (Datenversion 111, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Name | Nutzer: „dass aus Lumpen das umbenannt wird in Stoff“. Die Ware heißt in Daten, Lexikon, Spielbuch, Icon und Innenraum-Modell „Stoff“; Preis, Zeit und Rezepte bleiben (Papier aus 2 Stoff). | 23.12.2026 |
+| Alte Spielstände | `Speichern/Warenumbenennung.cs` bildet „Lumpen“ beim Laden an einer Stelle auf „Stoff“ ab (Schlüssel, Werte, Berufsbeschreibung). Meldungen und Chronik behalten den alten Text. | 23.12.2026 |
+| Bleibt | Der Werkstoff „Lumpen“ in den gebauten Modellen und `materialbibliothek.json` (Tuch an Vorhängen, Kitteln, Betten) ist keine Ware; ein neuer Name hieße alle Modelle neu bauen. Ebenso die Lumpen des Bettlers. | 23.12.2026 |
+| Gegenprobe | Dieselbe Partie mit beiden Namen läuft fünf Jahre bitgleich (`WarenumbenennungTests`). Die Sollwerte gelten nach Rückbenennung unverändert. | 23.12.2026 |
+### Dauertest mit Zufall (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aufbau | `Dauertest*.cs`: Aus einer Startzahl entstehen Startoptionen und zufällige Befehle aller Arten (per Reflexion, neue Befehle sind von selbst dabei), gültige und Unfug. Nach jedem Befehl: kein Absturz, Ablehnung mit Grund und ohne Änderung, Regeln am Spielstand (`Dauertestregeln`, je mit Fundstelle im Kern). Eine zweite Partie läuft über den Befehlsboten, wird zufällig gespeichert und geladen und muss bitgleich bleiben. Funde werden automatisch gekürzt. Der Zufall des Testers (`System.Random`) berührt den des Kerns nicht. | 23.12.2026 |
+| Aufruf | `messen dauertest [Startzahlen] [Jahre]` – ein Zweig in `Messung.cs` wie die anderen langen Läufe, kein neuer Testschalter, `Program.cs` unberührt. Im Testlauf nur drei feste Startzahlen (`DauertestTests`, zusammen unter 20 s, in `LangsameTests`). `StressTests` prüft den Stress der Personen und ist kein Belastungstest – darum neue Dateien. | 23.12.2026 |
+| Behoben | Je ein Commit mit Test in `DauertestFundeTests`: doppelte Betriebsnamen am Start (Köln, Messstadt: Spielstand nie ladbar), Absturz beim Fang eines schon entlassenen Taschendiebs, Aufzählungswerte, die es nicht gibt, Speichern nach Verkauf und Rückkauf durch ein KI-Haus, unbekannte Ware zurückhalten, beladener Karren beim Umschalten auf automatisch, verkaufte Betriebe als Brandziel, zwei Entwicklerbefehle. Keine Werte, keine Datenversion. | 23.12.2026 |
+| Alte Kölner Stände | Nutzer: „Du musst alte Spielstände nicht reparieren.“ Stände, die vor der Behebung mit zwei gleichnamigen Plätzen begannen, laden weiter nicht; neue Partien bekommen keine doppelten Namen. | 23.12.2026 |
+| Läufe | Zuletzt ohne Fund: 569 Startzahlen, 2.584 Spieljahre, 807.507 Befehle, 8.265 × gespeichert und geladen, auf main 6ca91587 + diesem Zweig. Vor den Behebungen fand jeder Lauf über 60 Startzahlen mehrere. | 23.12.2026 |
+| Seltene Lagen | Befehle, die nur in einer seltenen Lage gehen (Ausbau, Entführung, Erpressung, Leerstand, Buße, Freilassen, Beichtgeheimnis, Knoten …), würfelt der Tester bevorzugt, sobald eine Abfrage des Kerns sie erlaubt; in der schnellen Welt sind Meistergrade, Lebensweise und Stadtrichter früh zu haben. `messen dauertest 60 4 --minuten=15` auf main 08bea7274 + diesem PR: 60 Startzahlen, 221 Spieljahre, 72.551 Befehle, 756 × geladen, kein Fund (Ausbau 32 ×, Buße 58 ×, Leerstand kaufen nur in zwei von vier Läufen je einmal). `Kuerzen` endet nach einer Zahl von Versuchen, nicht nach der Uhr. | 23.12.2026 |

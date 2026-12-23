@@ -413,6 +413,15 @@ public sealed class Wegebau
         return new Wegebauvorschau(anfang, ende, meter, kosten, minuten, grund);
     }
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_fahrten, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenVorjahr, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenHafen, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenHafenVorjahr, alt, neu);
+    }
+
     /// <summary>Befehl „Weg ausbauen“ (Spieler, KI) bzw. ein Bau der Stadt (<paramref name="bauherr"/> null): bezahlen, die Baustelle beginnt.</summary>
     internal Befehlsergebnis Ausbauen(Konto? bauherr, int weg, double von, double bis, Belagstufe stufe, Spielzeit zeit)
     {

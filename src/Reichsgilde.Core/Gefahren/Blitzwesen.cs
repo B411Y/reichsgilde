@@ -201,7 +201,10 @@ public sealed class Blitzwesen
         Nachrechnen(jetzt);
         foreach (var e in _einschlaege)
             if (e.BrandEnde == jetzt)
-                _w.Melden($"{Gross(e.Ziel.Name)}{(e.Ziel.Besitzer is { } b ? $" ({b.Inhaber})" : "")} brennt nicht mehr – {(e.Ziel.Besitzer is not null ? "es bleiben Ruß und Schaden" : "es bleibt Ruß")}.");
+            {
+                var besitzer = Aufgegeben(e.Ziel) ? null : e.Ziel.Besitzer; // inzwischen verkauft: wie nach dem Laden ohne Haus
+                _w.Melden($"{Gross(e.Ziel.Name)}{(besitzer is { } b ? $" ({b.Inhaber})" : "")} brennt nicht mehr – {(besitzer is not null ? "es bleiben Ruß und Schaden" : "es bleibt Ruß")}.");
+            }
         while (_anstehend.Count > 0 && _anstehend[0].Minute <= jetzt)
         {
             var sprung = _anstehend[0];
@@ -444,13 +447,16 @@ public sealed class Blitzwesen
     private void Ueberspringen(Blitzeinschlag j, long jetzt)
     {
         if (_einschlaege.Any(e => e.Ziel.Kennung == j.Ziel.Kennung && e.BrenntUm(jetzt))) return;
-        if (j.Ziel.Betrieb is { } b && (!_w.Betriebe.Contains(b) || !b.Konto.IstAktiv)) return; // verkauft oder aufgegeben: das Ziel stimmt nicht mehr
+        if (Aufgegeben(j.Ziel) || j.Ziel.Betrieb is { Konto.IstAktiv: false }) return; // verkauft oder aufgegeben: das Ziel stimmt nicht mehr
         if (j.Ziel.Bewohner is { IstAktiv: false }) return;
         if (Ziele().All(z => z.Kennung != j.Ziel.Kennung)) return; // seit dem Einschlag abgerissen oder überbaut: Dort steht nichts mehr, das brennen kann
         _einschlaege.Add(j);
         var wem = j.Ziel.Betrieb is { } bb ? $" ({bb.Konto.Inhaber})" : "";
         _w.Melden(Meldungsart.Feuer, $"Funkenflug! Das Feuer springt von {j.Von} auf {j.Ziel.Name}{wem} über.{Wirken(j)}", gebaeude: j.Ziel);
     }
+
+    /// <summary>Gehört der Betrieb dieses Ziels niemandem mehr (verkauft, Bankrott)? Kauft ihn wieder jemand, ist es ein neuer Betrieb.</summary>
+    private bool Aufgegeben(Blitzziel ziel) => ziel.Betrieb is { } b && !_w.Betriebe.Contains(b);
 
     private void Einreihen(Blitzeinschlag j)
     {
@@ -605,7 +611,15 @@ public sealed class Blitzwesen
 
     private const string DomSchluessel = "dom";
     private const string RathausSchluessel = "rathaus";
-    private static string KircheSchluessel(Betrieb b) => "kirche:" + b.Name;
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_instandBis, KircheSchluessel(alt), KircheSchluessel(neu));
+    }
+
+    private static string KircheSchluessel(Betrieb b) => KircheSchluessel(b.Name);
+
+    private static string KircheSchluessel(string name) => "kirche:" + name;
 
     /// <summary>Bis zu welcher Minute (Spielminuten seit Beginn) Dom, Rathaus bzw. eine Kirche instand gesetzt wird – Schlüssel siehe oben.</summary>
     private readonly Dictionary<string, long> _instandBis = new();
@@ -683,7 +697,7 @@ public sealed class Blitzwesen
         BlitzeinschlagStand Stand(Blitzeinschlag e) => new()
         {
             Minute = e.Minute, BrandEnde = e.BrandEnde, Kennung = e.Ziel.Kennung, Name = e.Ziel.Name, X = e.Ziel.X, Z = e.Ziel.Z,
-            Hoehe = e.Ziel.Hoehe, Boden = e.Ziel.Boden, Betrieb = e.Ziel.Betrieb?.Name,
+            Hoehe = e.Ziel.Hoehe, Boden = e.Ziel.Boden, Betrieb = Aufgegeben(e.Ziel) ? null : e.Ziel.Betrieb?.Name,
             Bewohner = e.Ziel.Bewohner is { } k ? nummer(k) : null, Schwere = e.Schwere, Ursache = e.Ursache, Von = e.Von, Stadtbau = e.Ziel.Stadtbau,
             Kette = e.Kette?.Sichern(),
         };
@@ -691,7 +705,7 @@ public sealed class Blitzwesen
         var instand = _instandBis.Where(x => x.Value > jetzt).OrderBy(x => x.Key, StringComparer.Ordinal).ToDictionary(x => x.Key, x => x.Value);
         return new BlitzStand
         {
-            Einschlaege = Einschlaege.Select(Stand).ToList(), Spruenge = _anstehend.Select(Stand).ToList(),
+            Einschlaege = Einschlaege.Select(Stand).ToList(), Spruenge = _anstehend.Where(j => !Aufgegeben(j.Ziel)).Select(Stand).ToList(), // auf Verkauftes springt nichts mehr
             Instand = instand.Count > 0 ? instand : null,
         };
     }
