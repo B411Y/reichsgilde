@@ -47,6 +47,11 @@
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/vertiefung.webp" id="t_vertiefung"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/wachssiegel.webp" id="t_wachssiegel"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/muenze.webp" id="t_muenze"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/knopf_nadel.webp" id="t_knopf_nadel"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/zeichen_aehre.webp" id="t_zeichen_aehre"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/zeichen_waage.webp" id="t_zeichen_waage"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/karren_handkarren.webp" id="t_karren_handkarren"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/karren_pferdekarren.webp" id="t_karren_pferdekarren"]
 
 [sub_resource type="FontVariation" id="Fett"]
 base_font = ExtResource("7_text")
@@ -729,6 +734,158 @@ content_margin_left = 16.0
 content_margin_top = 14.0
 content_margin_right = 16.0
 content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxEmpty" id="TischLeer"]
+
+[sub_resource type="StyleBoxFlat" id="TischZeile_normal"]
+draw_center = false
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1569, 0.35)
+
+[sub_resource type="StyleBoxFlat" id="TischZeile_pressed"]
+draw_center = false
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1569, 0.35)
+
+[sub_resource type="StyleBoxFlat" id="TischZeile_disabled"]
+draw_center = false
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1569, 0.35)
+
+[sub_resource type="StyleBoxFlat" id="TischZeile_hover"]
+bg_color = Color(0.7255, 0.4549, 0.2275, 0.14)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1569, 0.35)
+
+[sub_resource type="StyleBoxFlat" id="TischZeile_hover_pressed"]
+bg_color = Color(0.7255, 0.4549, 0.2275, 0.14)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1569, 0.35)
+
+[sub_resource type="StyleBoxFlat" id="TischZeileWahl_normal"]
+bg_color = Color(0.7059, 0.3294, 0.1725, 0.24)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 4
+border_color = Color(0.4784, 0.1176, 0.0706, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischZeileWahl_pressed"]
+bg_color = Color(0.7059, 0.3294, 0.1725, 0.24)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 4
+border_color = Color(0.4784, 0.1176, 0.0706, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischZeileWahl_disabled"]
+bg_color = Color(0.7059, 0.3294, 0.1725, 0.24)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 4
+border_color = Color(0.4784, 0.1176, 0.0706, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischZeileWahl_hover"]
+bg_color = Color(0.7059, 0.3294, 0.1725, 0.24)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 4
+border_color = Color(0.4784, 0.1176, 0.0706, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischZeileWahl_hover_pressed"]
+bg_color = Color(0.7059, 0.3294, 0.1725, 0.24)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 4
+border_color = Color(0.4784, 0.1176, 0.0706, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischAufklappKasten"]
+bg_color = Color(0.9216, 0.8275, 0.6275, 1)
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.1647, 0.1020, 0.0627, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischBalkenGrund"]
+bg_color = Color(0.0784, 0.0471, 0.0275, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="TischBalkenFuellung"]
+bg_color = Color(0.8510, 0.6353, 0.2353, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="TischFeld"]
+bg_color = Color(0.9176, 0.8275, 0.6275, 1)
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.1647, 0.1020, 0.0627, 1)
+
+[sub_resource type="ImageTexture" id="TischNichts"]
+
+[sub_resource type="StyleBoxTexture" id="Nadel_normal"]
+texture = ExtResource("t_knopf_nadel")
+modulate_color = Color(0.82, 0.82, 0.82, 1)
+
+[sub_resource type="StyleBoxTexture" id="Nadel_hover"]
+texture = ExtResource("t_knopf_nadel")
+modulate_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxTexture" id="Nadel_pressed"]
+texture = ExtResource("t_knopf_nadel")
+modulate_color = Color(1.2, 1.2, 1.2, 1)
+
+[sub_resource type="StyleBoxTexture" id="Nadel_hover_pressed"]
+texture = ExtResource("t_knopf_nadel")
+modulate_color = Color(1.2, 1.2, 1.2, 1)
+
+[sub_resource type="StyleBoxTexture" id="Nadel_disabled"]
+texture = ExtResource("t_knopf_nadel")
+modulate_color = Color(0.6, 0.6, 0.6, 1)
 
 [resource]
 
@@ -1445,3 +1602,176 @@ TischSiegel/icons/siegel = ExtResource("t_wachssiegel")
 TischSiegel/constants/seite = 34
 TischMuenze/icons/muenze = ExtResource("t_muenze")
 TischMuenze/constants/seite = 22
+TischTitel/base_type = &"Label"
+TischTitel/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischTitel/font_sizes/font_size = 34
+TischTitel/fonts/font = SubResource("Fett")
+TischWarnung/base_type = &"Label"
+TischWarnung/colors/font_color = Color(1.0000, 0.8431, 0.7608, 1)
+TischWarnung/font_sizes/font_size = 22
+TischWarnung/fonts/font = SubResource("Fett")
+TischUhr/base_type = &"Label"
+TischUhr/colors/font_color = Color(0.9451, 0.8941, 0.7647, 1)
+TischUhr/font_sizes/font_size = 18
+TischUhrZu/base_type = &"Label"
+TischUhrZu/colors/font_color = Color(1.0000, 0.5412, 0.4392, 1)
+TischUhrZu/font_sizes/font_size = 18
+TischUhrZu/fonts/font = SubResource("Fett")
+TischGeld/base_type = &"Label"
+TischGeld/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischGeld/font_sizes/font_size = 22
+TischGeld/fonts/font = SubResource("Fett")
+TischSpalte/base_type = &"Label"
+TischSpalte/colors/font_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischSpalte/font_sizes/font_size = 17
+TischName/base_type = &"Label"
+TischName/colors/font_color = Color(0.1647, 0.1020, 0.0627, 1)
+TischName/font_sizes/font_size = 21
+TischName/fonts/font = SubResource("Fett")
+TischZahl/base_type = &"Label"
+TischZahl/colors/font_color = Color(0.1647, 0.1020, 0.0627, 1)
+TischZahl/font_sizes/font_size = 18
+TischZahl/fonts/font = SubResource("Fett")
+TischZahlLeise/base_type = &"Label"
+TischZahlLeise/colors/font_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischZahlLeise/font_sizes/font_size = 17
+TischLageGut/base_type = &"Label"
+TischLageGut/colors/font_color = Color(0.1216, 0.3529, 0.1647, 1)
+TischLageGut/font_sizes/font_size = 16
+TischLageGut/fonts/font = SubResource("Fett")
+TischLageSchlecht/base_type = &"Label"
+TischLageSchlecht/colors/font_color = Color(0.4784, 0.1176, 0.0706, 1)
+TischLageSchlecht/font_sizes/font_size = 16
+TischLageSchlecht/fonts/font = SubResource("Fett")
+TischLageGleich/base_type = &"Label"
+TischLageGleich/colors/font_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischLageGleich/font_sizes/font_size = 16
+TischDunkelName/base_type = &"Label"
+TischDunkelName/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischDunkelName/font_sizes/font_size = 34
+TischDunkelName/fonts/font = SubResource("Fett")
+TischDunkelWort/base_type = &"Label"
+TischDunkelWort/colors/font_color = Color(0.9451, 0.8941, 0.7647, 1)
+TischDunkelWort/font_sizes/font_size = 17
+TischDunkelPreis/base_type = &"Label"
+TischDunkelPreis/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischDunkelPreis/font_sizes/font_size = 32
+TischDunkelPreis/fonts/font = SubResource("Fett")
+TischDunkelLageGut/base_type = &"Label"
+TischDunkelLageGut/colors/font_color = Color(0.5608, 0.8157, 0.4353, 1)
+TischDunkelLageGut/font_sizes/font_size = 19
+TischDunkelLageGut/fonts/font = SubResource("Fett")
+TischDunkelLageSchlecht/base_type = &"Label"
+TischDunkelLageSchlecht/colors/font_color = Color(1.0000, 0.6039, 0.5020, 1)
+TischDunkelLageSchlecht/font_sizes/font_size = 19
+TischDunkelLageSchlecht/fonts/font = SubResource("Fett")
+TischDunkelLageGleich/base_type = &"Label"
+TischDunkelLageGleich/colors/font_color = Color(0.7882, 0.7490, 0.6510, 1)
+TischDunkelLageGleich/font_sizes/font_size = 19
+TischDunkelText/base_type = &"Label"
+TischDunkelText/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischDunkelText/font_sizes/font_size = 20
+TischDunkelText/fonts/font = SubResource("Fett")
+TischDunkelLeise/base_type = &"Label"
+TischDunkelLeise/colors/font_color = Color(0.7882, 0.7490, 0.6510, 1)
+TischDunkelLeise/font_sizes/font_size = 16
+TischBetrag/base_type = &"Label"
+TischBetrag/colors/font_color = Color(0.9451, 0.8941, 0.7647, 1)
+TischBetrag/font_sizes/font_size = 17
+TischBetrag/fonts/font = SubResource("Fett")
+TischBetragWarnung/base_type = &"Label"
+TischBetragWarnung/colors/font_color = Color(1.0000, 0.8431, 0.7608, 1)
+TischBetragWarnung/font_sizes/font_size = 17
+TischBetragWarnung/fonts/font = SubResource("Fett")
+TischKnopfText/base_type = &"Label"
+TischKnopfText/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischKnopfText/font_sizes/font_size = 22
+TischKnopfText/fonts/font = SubResource("Fett")
+TischZeile/base_type = &"Button"
+TischZeile/styles/normal = SubResource("TischZeile_normal")
+TischZeile/styles/pressed = SubResource("TischZeile_pressed")
+TischZeile/styles/disabled = SubResource("TischZeile_disabled")
+TischZeile/styles/hover = SubResource("TischZeile_hover")
+TischZeile/styles/hover_pressed = SubResource("TischZeile_hover_pressed")
+TischZeile/styles/focus = SubResource("TischFokus")
+TischZeileWahl/base_type = &"Button"
+TischZeileWahl/styles/normal = SubResource("TischZeileWahl_normal")
+TischZeileWahl/styles/pressed = SubResource("TischZeileWahl_pressed")
+TischZeileWahl/styles/disabled = SubResource("TischZeileWahl_disabled")
+TischZeileWahl/styles/hover = SubResource("TischZeileWahl_hover")
+TischZeileWahl/styles/hover_pressed = SubResource("TischZeileWahl_hover_pressed")
+TischZeileWahl/styles/focus = SubResource("TischFokus")
+TischTafel/base_type = &"PanelContainer"
+TischTafel/styles/panel = SubResource("TischLeer")
+TischAufklapp/base_type = &"PanelContainer"
+TischAufklapp/styles/panel = SubResource("TischAufklappKasten")
+TischBalken/base_type = &"ProgressBar"
+TischBalken/styles/background = SubResource("TischBalkenGrund")
+TischBalken/styles/fill = SubResource("TischBalkenFuellung")
+TischMengeFeld/base_type = &"LineEdit"
+TischMengeFeld/styles/normal = SubResource("TischFeld")
+TischMengeFeld/styles/focus = SubResource("TischFokus")
+TischMengeFeld/colors/font_color = Color(0.1647, 0.1020, 0.0627, 1)
+TischMengeFeld/colors/caret_color = Color(0.1647, 0.1020, 0.0627, 1)
+TischMengeFeld/fonts/font = SubResource("Fett")
+TischMengeFeld/font_sizes/font_size = 22
+TischMenge/base_type = &"SpinBox"
+TischMenge/icons/updown = SubResource("TischNichts")
+TischMenge/icons/up = SubResource("TischNichts")
+TischMenge/icons/down = SubResource("TischNichts")
+TischMenge/icons/up_hover = SubResource("TischNichts")
+TischMenge/icons/down_hover = SubResource("TischNichts")
+TischMenge/icons/up_pressed = SubResource("TischNichts")
+TischMenge/icons/down_pressed = SubResource("TischNichts")
+TischMenge/icons/up_disabled = SubResource("TischNichts")
+TischMenge/icons/down_disabled = SubResource("TischNichts")
+TischMenge/constants/buttons_width = 0
+TischMenge/constants/field_and_buttons_separation = 0
+TischMenge/constants/buttons_vertical_separation = 0
+TischNadel/base_type = &"Button"
+TischNadel/styles/normal = SubResource("Nadel_normal")
+TischNadel/styles/hover = SubResource("Nadel_hover")
+TischNadel/styles/pressed = SubResource("Nadel_pressed")
+TischNadel/styles/hover_pressed = SubResource("Nadel_hover_pressed")
+TischNadel/styles/disabled = SubResource("Nadel_disabled")
+TischNadel/styles/focus = SubResource("TischFokus")
+TischBild/icons/aehre = ExtResource("t_zeichen_aehre")
+TischBild/icons/waage = ExtResource("t_zeichen_waage")
+TischBild/icons/handkarren = ExtResource("t_karren_handkarren")
+TischBild/icons/pferdekarren = ExtResource("t_karren_pferdekarren")
+TischFenster/constants/breite = 1240
+TischFenster/constants/hoehe = 640
+TischFenster/constants/hoehe_min = 420
+TischFenster/constants/eng_hoehe = 300
+TischFenster/constants/rand = 32
+TischFenster/constants/eng_hoehe_unter = 440
+TischFenster/constants/eng_breite_unter = 1000
+TischFenster/constants/liste = 610
+TischFenster/constants/liste_eng = 420
+TischFenster/constants/spalte_lage = 88
+TischFenster/constants/spalte_preis = 100
+TischFenster/constants/spalte_lager = 52
+TischFenster/constants/zeile = 60
+TischFenster/constants/kopf = 48
+TischFenster/constants/zeichen = 42
+TischFenster/constants/bild_ohne_karren = 300
+TischFenster/constants/bild_mit_karren = 152
+TischFenster/constants/bild_menue = 40
+TischFenster/constants/balken = 14
+TischFenster/constants/menge = 84
+TischFenster/constants/knopf = 64
+TischFenster/constants/menue = 470
+TischGruppenZeile/base_type = &"Button"
+TischGruppenZeile/styles/normal = SubResource("TischLeer")
+TischGruppenZeile/styles/hover = SubResource("TischLeer")
+TischGruppenZeile/styles/pressed = SubResource("TischLeer")
+TischGruppenZeile/styles/hover_pressed = SubResource("TischLeer")
+TischGruppenZeile/styles/disabled = SubResource("TischLeer")
+TischGruppenZeile/styles/focus = SubResource("TischFokus")
+TischGruppenZeile/colors/font_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischGruppenZeile/colors/font_pressed_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischGruppenZeile/colors/font_focus_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischGruppenZeile/colors/font_hover_color = Color(0.4784, 0.1176, 0.0706, 1)
+TischGruppenZeile/colors/font_hover_pressed_color = Color(0.4784, 0.1176, 0.0706, 1)
+TischGruppenZeile/fonts/font = SubResource("Fett")
+TischGruppenZeile/font_sizes/font_size = 18

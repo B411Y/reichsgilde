@@ -1,0 +1,91 @@
+using Reichsgilde.Core.Partie;
+using Reichsgilde.Core.Wirtschaft;
+using Reichsgilde.Core.Zeit;
+
+namespace Reichsgilde.Core.Tests;
+
+public static class MarktrechnungTests
+{
+    static readonly string Json = Datenpfad.OhneJahreszeiten();
+
+    /// <summary>Ein Haus mit Grube, 10 Uhr, drei Karrenarten am Markt.</summary>
+    static (Simulation Sim, Stadtwirtschaft W, Konto K, Betrieb Grube) Aufbau(double geld = 1_000_000)
+    {
+        var sim = new Simulation(Partieeinstellungen.Standard with
+            {
+                StartStatut = Fronstatut.FreieStadt, Siegbedingung = Siegbedingung.Endlos, KarrenSelbstFahren = true,
+            },
+            new Spielzeit(10 * 60 - Spielzeit.TagesbeginnMinute), Wirtschaftsdaten.AusJson(Json));
+        var w = sim.Wirtschaft!;
+        var k = w.KontoEroeffnen("Spieler", startvermoegen: geld);
+        var grube = w.BetriebEroeffnen("Grube", Betriebsart.Mine, k);
+        grube.Einlagern("Eisen", 100);
+        foreach (var typ in w.Daten.Logistik.Karren.Keys) Ok(w.Ausfuehren(k, new KarrenKaufen("Grube", typ)));
+        var alle = Enumerable.Range(0, grube.Karren.Count).ToArray();
+        foreach (var nr in alle) Ok(w.Ausfuehren(k, new KarrenBeladen("Grube", nr, new Dictionary<string, int> { ["Eisen"] = 5 })));
+        Ok(w.Ausfuehren(k, new KarrenLosschicken("Grube", alle, null)));
+        while (grube.Karren.Any(x => x.Zustand != KarrenZustand.AmMarkt)) sim.Tick();
+        return (sim, w, k, grube);
+    }
+
+    static void Ok(Befehlsergebnis e) => Pruefe.Wahr(e.Erfolg, e.Meldung);
+    static readonly Dictionary<string, int> Nichts = new();
+
+    public static IEnumerable<(string, Action)> Alle()
+    {
+        yield return ("Marktfenster: Platz für N – N Stück gehen, N + 1 nicht, für jede Karrenart", () =>
+        {
+            var (_, w, k, grube) = Aufbau();
+            Pruefe.Wahr(grube.Karren.Select(x => x.Typ).Distinct().Count() == 3, "drei Karrenarten");
+            for (var nr = 0; nr < grube.Karren.Count; nr++)
+                foreach (var ware in new[] { "Eisen", "Silber" })
+                {
+                    var platz = Marktrechnung.Platz(grube.Karren[nr], ware);
+                    if (platz > 0)
+                        Pruefe.Wahr(w.KarrenHandelnVerboten(k, grube, nr, Nichts, new Dictionary<string, int> { [ware] = platz }) is null, $"{grube.Karren[nr].Typ} {ware}: {platz}");
+                    Pruefe.Wahr(w.KarrenHandelnVerboten(k, grube, nr, Nichts, new Dictionary<string, int> { [ware] = platz + 1 }) is not null, $"{grube.Karren[nr].Typ} {ware}: {platz + 1}");
+                }
+        });
+
+        yield return ("Marktfenster: Betrag nach Steuer und Kaufkosten sind die Änderung der Kasse", () =>
+        {
+            var (_, w, k, grube) = Aufbau();
+            var karren = grube.Karren[0];
+            var erloes = w.KarrenHandelBarerloes(karren, "Eisen", 3);
+            var vorher = k.Vermoegen;
+            Ok(w.Ausfuehren(k, new KarrenHandeln("Grube", 0, new Dictionary<string, int> { ["Eisen"] = 3 }, Nichts)));
+            Pruefe.Wahr(Math.Abs(k.Vermoegen - vorher - erloes) < 0.001, $"Verkauf {k.Vermoegen - vorher} statt {erloes}");
+            var satz = w.SteuersatzMarkt(k);
+            Pruefe.Wahr(satz > 0 && Math.Abs(Marktrechnung.Steuer(erloes, satz) - (erloes / (1 - satz) - erloes)) < 0.001, "Steuer");
+            var kosten = w.KarrenKaufpreis("Eisen", 2);
+            vorher = k.Vermoegen;
+            Ok(w.Ausfuehren(k, new KarrenHandeln("Grube", 0, Nichts, new Dictionary<string, int> { ["Eisen"] = 2 })));
+            Pruefe.Wahr(Math.Abs(vorher - k.Vermoegen - kosten) < 0.001, $"Kauf {vorher - k.Vermoegen} statt {kosten}");
+        });
+
+        yield return ("Marktfenster: kurze Warnung beim Kauf genau dann leer, wenn der Kern erlaubt", () =>
+        {
+            foreach (var geld in new[] { 1_000_000d, 1_600d }) // 1.600: nach den drei Karren (1.450) bleibt wenig
+            {
+                var (_, w, k, grube) = Aufbau(geld);
+                for (var nr = 0; nr < grube.Karren.Count; nr++)
+                    for (var menge = 1; menge <= 80; menge++)
+                    {
+                        var warnung = Marktrechnung.Warnung(false, 8, true, menge, Marktrechnung.Platz(grube.Karren[nr], "Silber"), w.KarrenKaufpreis("Silber", menge), k.Vermoegen);
+                        var verboten = w.KarrenHandelnVerboten(k, grube, nr, Nichts, new Dictionary<string, int> { ["Silber"] = menge });
+                        Pruefe.Wahr((warnung is null) == (verboten is null), $"{menge}: {warnung} / {verboten}");
+                    }
+            }
+        });
+
+        yield return ("Marktfenster: Liste nennt jede Ware einmal, Gruppen in fester Reihenfolge", () =>
+        {
+            var d = Wirtschaftsdaten.AusJson(Json);
+            var liste = Marktrechnung.Liste(d);
+            var waren = liste.SelectMany(x => x.Waren).ToList();
+            Pruefe.Wahr(waren.Count == d.Waren.Count && waren.Distinct().Count() == d.Waren.Count, $"{waren.Count} von {d.Waren.Count}");
+            Pruefe.Wahr(liste.Select(x => x.Gruppe).SequenceEqual(Marktrechnung.Gruppen.Where(g => liste.Any(x => x.Gruppe == g))), "Reihenfolge");
+            Pruefe.Wahr(Marktrechnung.Lage(12, 10) == "▲ +20 %" && Marktrechnung.Lage(9.5, 10) == "▼ −5 %" && Marktrechnung.Lage(10, 10) == "±0 %", "Lage");
+        });
+    }
+}

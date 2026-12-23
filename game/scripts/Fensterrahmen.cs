@@ -20,7 +20,21 @@ public partial class Fensterrahmen : Node
     private static int _zaehler;
 
     /// <summary>Höhe des Streifens am oberen Rand, an dem man das Fenster zieht: Steinrand und Kopf aus Holz (aus dem Thema der Fenster).</summary>
-    private float Griffhoehe => _kleid?.Griffhoehe ?? FensterStil.Mass("griff_ohne_kopf");
+    private float Griffhoehe => GriffOben ?? _kleid?.Griffhoehe ?? FensterStil.Mass("griff_ohne_kopf");
+
+    /// <summary>Für Fenster mit eigenem Aussehen: wie hoch oben der Streifen ist, an dem man sie zieht.</summary>
+    public float? GriffOben { get; set; }
+
+    /// <summary>Das Fenster zeichnet Rahmen, Nadel und ✕ selbst (<see cref="Anmelden"/> mit <c>eigenesKleid</c>).</summary>
+    private bool _eigenesKleid;
+
+    /// <summary>Festhalten bzw. lösen, für Fenster mit eigener Nadel.</summary>
+    public void Festhalten(bool an)
+    {
+        Festgehalten = an;
+        if (an && !_bewegt) { _bewegt = true; _ziel = _tafel.GlobalPosition; } // bleibt, wo es ist; eine neue Tafel nimmt den Standardplatz
+        FestAktualisieren();
+    }
 
     /// <summary>
     /// Fenster, die ihr Aussehen selbst mitbringen und darum kein <see cref="Fensterkleid"/> bekommen: der 3D-Faltbrief (eigenes Blatt) und das
@@ -129,10 +143,10 @@ public partial class Fensterrahmen : Node
     /// Überschrift nicht als erstes Label trägt (sonst findet das <see cref="Fensterkleid"/> sie selbst).
     /// </summary>
     public static Fensterrahmen Anmelden(PanelContainer tafel, string schluessel, Action? schliessen = null, bool schliessbar = true, bool festhaltbar = false,
-        string? titel = null)
+        string? titel = null, bool eigenesKleid = false)
     {
-        var rahmen = new Fensterrahmen(tafel, schluessel, schliessen, schliessbar, festhaltbar);
-        if (!OhneKleid.Contains(schluessel)) rahmen._kleid = FensterStil.Bekleiden(tafel, titel);
+        var rahmen = new Fensterrahmen(tafel, schluessel, schliessen, schliessbar, festhaltbar) { _eigenesKleid = eigenesKleid };
+        if (!eigenesKleid && !OhneKleid.Contains(schluessel)) rahmen._kleid = FensterStil.Bekleiden(tafel, titel);
         tafel.AddChild(rahmen);
         return rahmen;
     }
@@ -208,7 +222,7 @@ public partial class Fensterrahmen : Node
             _rolle.ObenFrei = Rollbereich.KopfHoehe - _rolle.Abstand;
             _rolle.UntenFrei = Rollbereich.LeistenHoehe - _rolle.Abstand;
         }
-        if (_schliessbar || _festhaltbar) Callable.From(LeisteBauen).CallDeferred(); // die Tafel ist beim Eintritt noch „beschäftigt“ und nimmt kein Kind an
+        if (!_eigenesKleid && (_schliessbar || _festhaltbar)) Callable.From(LeisteBauen).CallDeferred(); // die Tafel ist beim Eintritt noch „beschäftigt“ und nimmt kein Kind an
         if (_tafel.Visible) BeimZeigen();
     }
 
@@ -227,12 +241,7 @@ public partial class Fensterrahmen : Node
         {
             _fest = Kreuz.Knopf(Kreuz.Art.Nadel, "Festhalten: Das Fenster bleibt offen, wenn eine andere Tafel geöffnet wird.", rund: _kleid is not null);
             _fest.ToggleMode = true;
-            _fest.Toggled += an =>
-            {
-                Festgehalten = an;
-                if (an && !_bewegt) { _bewegt = true; _ziel = _tafel.GlobalPosition; } // bleibt, wo es ist; eine neue Tafel nimmt den Standardplatz
-                FestAktualisieren();
-            };
+            _fest.Toggled += Festhalten;
             _leiste.AddChild(_fest);
         }
         if (_schliessbar)

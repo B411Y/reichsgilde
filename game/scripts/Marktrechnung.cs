@@ -1,0 +1,96 @@
+using Reichsgilde.Core;
+using Reichsgilde.Core.Wirtschaft;
+
+namespace Reichsgilde;
+
+/// <summary>
+/// Die Rechnungen des Marktfensters ohne Godot (MarktrechnungTests.cs): Reihenfolge der Waren, Marktlage, Platz auf dem Karren,
+/// kurze Warnungen. Ob ein Handel erlaubt ist, entscheidet immer der Kern.
+/// </summary>
+public static class Marktrechnung
+{
+    /// <summary>Ab dieser Abweichung vom Grundpreis wird die Marktlage eingefärbt.</summary>
+    public const double Spanne = 0.03;
+
+    public static readonly string[] Gruppen = { "Rohstoffe", "Zwischenwaren", "Fertigwaren", "Sonstiges" };
+
+    public static string Gruppe(WareDaten d) => d.Typ switch
+    {
+        "Rohstoff" => "Rohstoffe",
+        "Zwischenprodukt" => "Zwischenwaren",
+        "Fertigprodukt" or "Heilmittel" => "Fertigwaren",
+        _ => "Sonstiges",
+    };
+
+    /// <summary>Wer stellt die Ware her? Beruf und niedrigste Stufe (Rohstoffe: der Umlandbetrieb) – auch zum Sortieren.</summary>
+    public static (int Beruf, int Stufe, string Text) Herkunft(Wirtschaftsdaten d, string ware)
+    {
+        var berufe = d.Berufe.Keys.ToList();
+        var art = d.Betriebsarten.Values
+            .Where(a => a.Produkte.Contains(ware) || a.Rohstoffe.Contains(ware))
+            .OrderBy(a => a.Stufe)
+            .FirstOrDefault();
+        if (art is null) return (berufe.Count, 0, "nur über Händler zu haben");
+        var index = berufe.IndexOf(art.Beruf);
+        return (index < 0 ? berufe.Count : index, art.Stufe,
+            art.IstWerkstatt ? $"{art.Beruf}, ab Stufe {art.Stufe} ({art.Name})" : $"{art.Beruf}: {art.Name}");
+    }
+
+    /// <summary>Die Liste: nach Warengruppen, darin nach Beruf, Stufe und Grundpreis. Leere Gruppen fehlen.</summary>
+    public static List<(string Gruppe, List<string> Waren)> Liste(Wirtschaftsdaten d) =>
+        d.Waren.GroupBy(x => Gruppe(x.Value))
+            .OrderBy(g => Array.IndexOf(Gruppen, g.Key))
+            .Select(g => (g.Key, g.OrderBy(x => Herkunft(d, x.Key).Beruf).ThenBy(x => Herkunft(d, x.Key).Stufe).ThenBy(x => x.Value.Grundpreis).Select(x => x.Key).ToList()))
+            .ToList();
+
+    /// <summary>1 über, −1 unter, 0 nahe am Grundpreis (für die Farbe).</summary>
+    public static int Richtung(double preis, double grundpreis)
+    {
+        var abweichung = preis / grundpreis - 1;
+        return abweichung > Spanne ? 1 : abweichung < -Spanne ? -1 : 0;
+    }
+
+    /// <summary>„▲ +20 %“, „▼ −5 %“, „±0 %“.</summary>
+    public static string Lage(double preis, double grundpreis)
+    {
+        var prozent = Math.Round((preis / grundpreis - 1) * 100, MidpointRounding.AwayFromZero);
+        return prozent > 0 ? $"▲ +{Zahlenformat.Ganz(prozent)} %" : prozent < 0 ? $"▼ −{Zahlenformat.Ganz(-prozent)} %" : "±0 %";
+    }
+
+    /// <summary>Wie viele Stück dieser Ware noch auf den Karren passen (angebrochene und freie Ladeflächen).</summary>
+    public static int Platz(Karren karren, string ware)
+    {
+        var uebrige = karren.Flaechen(karren.Ladung.Where(x => x.Key != ware));
+        var frei = (long)(karren.Daten.Sorten - uebrige) * karren.Daten.KapazitaetJeSorte - karren.Ladung.GetValueOrDefault(ware);
+        return (int)Math.Clamp(frei, 0, int.MaxValue);
+    }
+
+    /// <summary>Verkauft wird höchstens, was geladen ist.</summary>
+    public static int Verkaufsmenge(Karren karren, string ware, int menge) => Math.Min(menge, karren.Ladung.GetValueOrDefault(ware));
+
+    /// <summary>Die Ladeflächen des Karrens nacheinander (Ware null: frei).</summary>
+    public static List<(string? Ware, int Stueck)> Ladeflaechen(Karren karren)
+    {
+        var liste = new List<(string?, int)>();
+        foreach (var (ware, stueck) in karren.Ladung.OrderBy(x => x.Key, StringComparer.Ordinal))
+            for (var rest = stueck; rest > 0; rest -= karren.Daten.KapazitaetJeSorte)
+                liste.Add((ware, Math.Min(rest, karren.Daten.KapazitaetJeSorte)));
+        while (liste.Count < karren.Daten.Sorten) liste.Add((null, 0));
+        return liste;
+    }
+
+    /// <summary>Die Steuer, die im Erlös nach Steuer schon abgezogen ist.</summary>
+    public static double Steuer(double nachSteuer, double satz) => satz < 1 ? nachSteuer / (1 - satz) * satz : 0;
+
+    /// <summary>
+    /// Kurze Warnung am Knopf, null wenn keine passt. „Es fehlen …“ rechnet wie der Kern mit dem Geld in der Kasse.
+    /// </summary>
+    public static string? Warnung(bool marktZu, int marktVon, bool kaufen, int menge, int platz, double kosten, double geld)
+    {
+        if (marktZu) return $"Markt zu bis {marktVon} Uhr";
+        if (!kaufen || menge <= 0) return null;
+        if (platz == 0) return "Karren voll";
+        if (menge > platz) return $"Nur Platz für {Zahlenformat.Ganz(platz)}";
+        return kosten > geld ? $"Es fehlen {Zahlenformat.Ganz(Math.Ceiling(kosten - geld))}" : null;
+    }
+}

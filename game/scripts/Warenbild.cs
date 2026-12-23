@@ -9,24 +9,64 @@ namespace Reichsgilde;
 public partial class Warenbild : Control
 {
     private const string Typ = "Warenbild";
-    private readonly Texture2D _bild;
-    private readonly int _stufe;
+    private Texture2D _bild = null!;
+    private int _stufe;
     private readonly bool _gross;
+
+    /// <summary>Längerer Tooltip, erst beim Zeigen gebaut; ohne ihn gilt <see cref="Control.TooltipText"/>.</summary>
+    public Func<string>? Tipp { get; set; }
+
+    public override string _GetTooltip(Vector2 atPosition) => Tipp?.Invoke() ?? TooltipText;
 
     public static Color Farbe(int stufe) => FensterStil.Farbe($"wertigkeit_{stufe}", Typ);
 
     public Warenbild(string ware, int stufe, bool gross)
+        : this(gross)
     {
-        _bild = GD.Load<Texture2D>("res://assets/oberflaeche/waren/" + Warenwertigkeit.Dateiname(ware));
-        _stufe = stufe;
+        Zeige(ware, stufe);
+    }
+
+    private Warenbild(bool gross)
+    {
         _gross = gross;
-        var seite = FensterStil.Mass(gross ? "gross" : "klein", Typ);
-        CustomMinimumSize = new Vector2(seite, seite);
+        Seite = FensterStil.Mass(gross ? "gross" : "klein", Typ);
         SizeFlagsHorizontal = SizeFlagsVertical = SizeFlags.ShrinkCenter;
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         MouseFilter = MouseFilterEnum.Pass;
+    }
+
+    /// <summary>Ein anderes Bild im schlichten Rahmen (Karren), ohne Tooltip.</summary>
+    public static Warenbild MitBild(Texture2D bild, bool gross)
+    {
+        var rahmen = new Warenbild(gross);
+        rahmen.BildSetzen(bild);
+        return rahmen;
+    }
+
+    public static Texture2D Laden(string ware) => GD.Load<Texture2D>("res://assets/oberflaeche/waren/" + Warenwertigkeit.Dateiname(ware));
+
+    /// <summary>Kantenlänge in Einheiten.</summary>
+    public float Seite
+    {
+        get => CustomMinimumSize.X;
+        set => CustomMinimumSize = new Vector2(value, value);
+    }
+
+    /// <summary>Wechselt die Ware, ohne das Steuerelement neu zu bauen.</summary>
+    public void Zeige(string ware, int stufe)
+    {
+        _bild = Laden(ware);
+        _stufe = stufe;
         TooltipText = Warenwertigkeit.Wort(stufe);
         Tooltips.Merken(this, ware, Farbe(stufe));
+        QueueRedraw();
+    }
+
+    public void BildSetzen(Texture2D bild)
+    {
+        if (_bild == bild) return;
+        _bild = bild;
+        QueueRedraw();
     }
 
     public override void _EnterTree() => Fenster.WertigkeitPunkteGeaendert += QueueRedraw;

@@ -1,0 +1,186 @@
+using Godot;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Wirtschaft;
+
+namespace Reichsgilde;
+
+public partial class MarktTischAnzeige
+{
+    private sealed record Zeile(TischZeile Knopf, Label Lage, Label Preis, Label Lager);
+
+    private readonly Dictionary<string, Zeile> _zeilen = new();
+    /// <summary>Zugeklappte Warengruppen: nur Anzeige, gilt solange die Partie läuft.</summary>
+    private readonly HashSet<string> _zugeklappt = new();
+    private Control _liste = null!;
+    private string? _ware;
+    private (string Ware, ulong Zeit, string Text) _tipp;
+
+    private Control ListeBauen(Stadtwirtschaft w)
+    {
+        _zeilen.Clear();
+        var blatt = new PergamentBlatt { SizeFlagsVertical = SizeFlags.ExpandFill };
+        _liste = blatt;
+        var spalte = new VBoxContainer();
+        blatt.AddChild(spalte);
+
+        // Spaltenköpfe über den Zahlen, außerhalb des Rollbereichs
+        var kopf = new HBoxContainer();
+        spalte.AddChild(kopf);
+        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(FensterStil.Mass("klein", "Warenbild") + 8, 0) });
+        kopf.AddChild(new Label { Text = "Ware", ThemeTypeVariation = "TischSpalte", SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        kopf.AddChild(Zelle("TischSpalte", "Preis", "spalte_preis"));
+        kopf.AddChild(Zelle("TischSpalte", "Lager", "spalte_lager"));
+        kopf.AddChild(new Control { CustomMinimumSize = new Vector2(16, 0) });
+
+        var rolle = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true, SizeFlagsVertical = SizeFlags.ExpandFill };
+        spalte.AddChild(rolle);
+        var zeilen = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        zeilen.AddThemeConstantOverride("separation", 0);
+        rolle.AddChild(zeilen);
+
+        // Die Zwischenzeilen rollen mit; ein Klick klappt ihre Gruppe zu und auf
+        foreach (var (gruppe, waren) in Marktrechnung.Liste(w.Daten))
+        {
+            var kopfzeile = Tisch.NurTastenfokus(new Button { ThemeTypeVariation = "TischGruppenZeile", Alignment = HorizontalAlignment.Left });
+            kopfzeile.AddToGroup("rg_pfeiltasten");
+            zeilen.AddChild(kopfzeile);
+            var inhalt = new VBoxContainer();
+            inhalt.AddThemeConstantOverride("separation", 0);
+            zeilen.AddChild(inhalt);
+            void Zeigen()
+            {
+                var zu = _zugeklappt.Contains(gruppe);
+                inhalt.Visible = !zu;
+                kopfzeile.Text = $"{(zu ? "▶" : "▼")}  {gruppe}";
+            }
+            kopfzeile.Pressed += () =>
+            {
+                if (!_zugeklappt.Remove(gruppe)) _zugeklappt.Add(gruppe);
+                Zeigen();
+            };
+            Zeigen();
+            foreach (var ware in waren) inhalt.AddChild(WarenZeile(w, ware));
+        }
+        return blatt;
+    }
+
+    private static Label Zelle(string typ, string text, string breite) => new()
+    {
+        Text = text, ThemeTypeVariation = typ, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+        CustomMinimumSize = new Vector2(Mass(breite), 0),
+    };
+
+    private TischZeile WarenZeile(Stadtwirtschaft w, string ware)
+    {
+        var stufe = Warenwertigkeit.Stufe(w.Daten, ware);
+        var knopf = new TischZeile { Tipp = () => Tooltip(ware), ThemeTypeVariation = "TischZeile", CustomMinimumSize = new Vector2(0, Mass("zeile")), TooltipText = ware };
+        Tooltips.Merken(knopf, ware, Warenbild.Farbe(stufe));
+        knopf.AddToGroup("rg_pfeiltasten"); // die Pfeile wählen die Ware und schieben nicht die Kamera
+        Tisch.NurTastenfokus(knopf);
+        knopf.Pressed += () => Waehlen(ware);
+        knopf.FocusEntered += () => Waehlen(ware);
+        var zeile = knopf.Inhalt();
+        zeile.AddChild(new Warenbild(ware, stufe, gross: false) { MouseFilter = MouseFilterEnum.Ignore });
+        zeile.AddChild(new Label
+        {
+            Text = ware, ThemeTypeVariation = "TischName", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, VerticalAlignment = VerticalAlignment.Center,
+        });
+        var lage = Zelle("TischLageGleich", "", "spalte_lage");
+        zeile.AddChild(lage);
+        var preisFeld = new HBoxContainer { CustomMinimumSize = new Vector2(Mass("spalte_preis"), 0), Alignment = BoxContainer.AlignmentMode.End, MouseFilter = MouseFilterEnum.Ignore };
+        zeile.AddChild(preisFeld);
+        var preis = new Label { ThemeTypeVariation = "TischZahl", VerticalAlignment = VerticalAlignment.Center };
+        preisFeld.AddChild(preis);
+        var muenze = Tisch.Muenze();
+        muenze.MouseFilter = MouseFilterEnum.Ignore;
+        preisFeld.AddChild(muenze);
+        var lager = Zelle("TischZahlLeise", "", "spalte_lager");
+        zeile.AddChild(lager);
+        _zeilen[ware] = new Zeile(knopf, lage, preis, lager);
+        return knopf;
+    }
+
+    private void Waehlen(string ware)
+    {
+        if (!_zeilen.TryGetValue(ware, out var neu)) return;
+        if (_ware is not null && _zeilen.TryGetValue(_ware, out var alt)) alt.Knopf.ThemeTypeVariation = "TischZeile";
+        _ware = ware;
+        neu.Knopf.ThemeTypeVariation = "TischZeileWahl";
+        Aktualisieren();
+    }
+
+    private int ImLager(Stadtwirtschaft w, string ware) => w.Betriebe.Where(b => b.Konto == _spieler).Sum(b => b.ImLager(ware));
+
+    private void ListeAktualisieren(Stadtwirtschaft w)
+    {
+        foreach (var (ware, zeile) in _zeilen)
+        {
+            var stand = w.Markt[ware];
+            Setzen(zeile.Preis, Zahlenformat.Kommazahl(stand.Preis));
+            Setzen(zeile.Lage, Marktrechnung.Lage(stand.Preis, stand.Grundpreis));
+            var typ = Marktrechnung.Richtung(stand.Preis, stand.Grundpreis) switch { 1 => "TischLageGut", -1 => "TischLageSchlecht", _ => "TischLageGleich" };
+            if (zeile.Lage.ThemeTypeVariation != typ) zeile.Lage.ThemeTypeVariation = typ;
+            Setzen(zeile.Lager, Zahlenformat.Ganz(ImLager(w, ware)));
+        }
+    }
+
+    /// <summary>Name und Wertigkeit stehen im Kopf des Tooltips; hier folgen die Zahlen, unter dem Strich der Rest.</summary>
+    private string Tooltip(string ware)
+    {
+        // Ein offener Tooltip fragt jedes Bild: höchstens viermal je Sekunde neu rechnen
+        var jetzt = Time.GetTicksMsec();
+        if (_tipp.Ware != ware || jetzt - _tipp.Zeit >= 250) _tipp = (ware, jetzt, TooltipBauen(ware));
+        return _tipp.Text;
+    }
+
+    private string TooltipBauen(string ware)
+    {
+        if (_simulation?.Wirtschaft is not { } w || _spieler is null) return ware;
+        var d = w.Daten;
+        var stand = w.Markt[ware];
+        var daten = d.Waren[ware];
+        var geld = d.Allgemein.Waehrung;
+        var herkunft = Marktrechnung.Herkunft(d, ware);
+        var zeilen = new List<string>
+        {
+            Warenwertigkeit.Wort(Warenwertigkeit.Stufe(d, ware)),
+            $"Preis {Zahlenformat.Kommazahl(stand.Preis)} {geld}  {Marktrechnung.Lage(stand.Preis, stand.Grundpreis)}",
+        };
+        if (Gewaehlt(w) is { } karren)
+        {
+            zeilen.Add($"Kauf je Stück {Zahlenformat.Kommazahl(w.KarrenKaufpreis(ware, 1))}");
+            zeilen.Add($"Verkauf je Stück {Zahlenformat.Kommazahl(w.KarrenHandelBarerloes(karren.Karren, ware, 1))}");
+        }
+        zeilen.Add($"Lager {Zahlenformat.Ganz(ImLager(w, ware))}");
+        if (Gewaehlt(w) is { } x) zeilen.Add($"Karren {Zahlenformat.Ganz(x.Karren.Ladung.GetValueOrDefault(ware))}");
+        zeilen.Add($"Nachfrage {Zahlenformat.Ganz(stand.Nachfrage)} im Jahr");
+        if (daten.Zutaten.Count > 0) zeilen.Add($"Zutaten: {string.Join(", ", daten.Zutaten.Select(z => $"{z.Value} {z.Key}"))}");
+        zeilen.Add(herkunft.Text);
+
+        zeilen.Add("──────────");
+        zeilen.Add($"Grundpreis {Zahlenformat.Ganz(stand.Grundpreis)} · Händler decken {Zahlenformat.Ganz(daten.NpcAnteil * 100)} %");
+        if (Warenkorb(w, ware) is { } korb) zeilen.Add(korb);
+        zeilen.Add($"Von den Häusern verkauft im letzten Jahr: {Zahlenformat.Ganz(stand.SpielerAngebotImJahr)}");
+        if (daten.Zutaten.Count > 0) zeilen.Add($"Gewinn je Arbeitsminute {Zahlenformat.Kommazahl(Kalkulation.GewinnJeArbeitsminute(w, ware))} {geld}");
+        if (w.Gastwirtschaft.IstAktiv && w.Gastwirtschaft.Daten.Ausschank.Contains(ware))
+            zeilen.Add($"Ausschank: {Zahlenformat.Kommazahl(w.Gastwirtschaft.Ausschankpreis(ware))} {geld} je Gast");
+        if (w.Ernte.Waren.Contains(ware) && w.Ernte.Jetzt is { } j)
+            zeilen.Add($"Ernte {j.Erntejahr}: {Erntewesen.Text(j.Guete)} – Menge ×{Zahlenformat.Kommazahl(w.Ernte.Faktor(ware, j.Guete))}");
+        zeilen.AddRange(LagenTexte.Tipp(w, ware));
+        if (w.Befugnisse.Marktvorschau(_spieler).FirstOrDefault(v => v.Ware == ware) is { } naechste)
+            zeilen.Add($"Marktmeister: in einer Stunde {Zahlenformat.Kommazahl(naechste.PreisNaechsteStunde)} {geld}");
+        return string.Join("\n", zeilen);
+    }
+
+    /// <summary>Zeile zum Warenkorb der Einwohner, null wenn die Ware in keinem liegt.</summary>
+    private static string? Warenkorb(Stadtwirtschaft w, string ware)
+    {
+        var e = w.Einwohnerschaft;
+        if (e.Warengruppe(ware) is not { } gruppe) return null;
+        var wirkung = e.Daten.Kopplung.Markt * (e.Warenkorbfaktor(ware) - 1);
+        var prozent = Zahlenformat.Ganz(Math.Abs(wirkung) * 100);
+        var text = prozent == "0" ? "wie üblich" : $"{prozent} % {(wirkung > 0 ? "mehr" : "weniger")}";
+        return $"{gruppe}: Die Einwohner fragen {text} nach";
+    }
+}

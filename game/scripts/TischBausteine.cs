@@ -9,6 +9,18 @@ public static class Tisch
 {
     public static Button Knopf(string text, bool haupt = false) => new() { Text = text, ThemeTypeVariation = haupt ? "TischKnopfHaupt" : "TischKnopf" };
 
+    /// <summary>
+    /// Fokus nur über die Tastatur: Nach einem Mausklick gibt der Knopf ihn wieder ab, damit die Leertaste die Pause bleibt.
+    /// </summary>
+    public static T NurTastenfokus<T>(T knopf) where T : BaseButton
+    {
+        knopf.GuiInput += e =>
+        {
+            if (e is InputEventMouseButton { Pressed: false }) knopf.CallDeferred(Control.MethodName.ReleaseFocus);
+        };
+        return knopf;
+    }
+
     /// <summary>Runder Steinknopf mit einem Zeichen („?“, „✕“).</summary>
     public static Button SteinKnopf(string zeichen, string tooltip)
     {
