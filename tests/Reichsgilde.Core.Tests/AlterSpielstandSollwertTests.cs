@@ -24,14 +24,16 @@ static class AlterSpielstandSollwertTests
         // Reihenfolgen galten im selben Kern noch die Werte davor (39cf5c5a…, 63f84dae…, bc830024…). Sortiert und auf 9 Nachkommastellen gerundet
         // ist der Spielstand mit alter und neuer Reihenfolge in allen drei Jahren gleich; nur im zweiten Jahr weicht etwas hinter der 9. Stelle ab
         // (ein Karren verkauft mehrere Waren in anderer Reihenfolge, die Summe rundet anders).
-        // Noch einmal neu am 22.12.2026 (der Lohn zählt ab der Einstellung, auch der der Wächter): KI-Häuser stellen in allen drei Jahren mitten im
-        // Jahr ein. Löscht man im selben Kern nach jeder Minute den Lohnbeginn (LohnAb, WaechterLohnAb, HauswaechterLohnAb = null, die alte
-        // Regel), gelten in allen drei Jahren die Werte davor (7200fc28…, 93da2a52…, 28493246…).
-        "cbdc32670d70105c6c329c16a34fa031cced8f3cb3674cd1d6a209bb3273e34b",
-        "d45971e2d474e2375f8723770a8ef64e21433085169a83119a52f7616f3141b4",
-        // Neu seit dem 22.12.2026 (zweite Klage wegen schon verurteilter Taten wird eingestellt): Am Gerichtstag 1408 klagen zwei Häuser gegen Haus
-        // Eichwald; das zweite zahlt keine Entschädigung mehr. Ohne allein diese Änderung galt im selben Kern noch der Wert davor (28493246…).
-        "838cb3cdc5c845638a83ede01ce93682104e2e20eed0f525ecddd066cd7c1cfc",
+        // Neu festgelegt am 23.12.2026 für den Sammelstand der API-Prüfung (main f59cd9c2 + vier Zweige). Genau vier gewollte Änderungen verschieben die
+        // Werte; nimmt man im selben Kern alle vier zurück, gelten in allen drei Jahren die Werte davor (7200fc28…, 93da2a52…, 28493246…):
+        // – Der Lohn zählt ab der Einstellung: alle drei Jahre, die KI-Häuser stellen mitten im Jahr ein (allein: cbdc3267…, d45971e2…, 838cb3cd…).
+        // – Orks und Oger werden nie als Frauen gewürfelt: alle drei Jahre, Name und Geschlecht eines Arbeiters (allein: 6d4c1bcb…, 1c0f79f4…, a7fdee3a…).
+        // – „erlernt den Beruf …“ statt „das Handwerk der …“ in den Entscheidungen der KI: nur Jahr 2 (allein: 862a0bf1…).
+        // – Eine zweite Klage wegen schon verurteilter Taten wird eingestellt: nur Jahr 3, Gerichtstag 1408, zwei Häuser gegen Haus Eichwald
+        //   (allein: 50591672…).
+        "828c7f80bb62d0db88dc0cd6372aeda2e7fa8ed88bd5ed15cdd35f0472b2de33",
+        "a2cafa3758b8d70fe9070da3f4ad7a7252f2fe5bfc39b94e4153f5301447c581",
+        "b951276e39298cdd4f4dde51cb91a3a9c01cfd9c5725893dae08ca830d1a49f9",
     };
 
     /// <summary>
