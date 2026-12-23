@@ -46,6 +46,7 @@ sealed class Befehlswuerfel
     Type _art = null!;
     Betrieb? _betrieb;
     Karren? _karren;
+    string? _amt;
     double _unfug; // Wahrscheinlichkeit je Feld
     readonly List<string> _unfugFelder = new();
 
@@ -129,9 +130,22 @@ sealed class Befehlswuerfel
         var ctor = _art.GetConstructors().OrderByDescending(c => c.GetParameters().Length).First();
         var befehl = (Befehl)ctor.Invoke(ctor.GetParameters().Select(Wert).ToArray());
         if (befehl is BauBefehl b && Chance(0.5)) befehl = b with { Front = new Frontstelle(Name("Parzelle", Parzellen()), Kommazahl("Von")) };
-        unfug = _unfugFelder.ToList();
+        unfug = _unfugFelder.Where(f => !UnfugErlaubt(befehl, f)).ToList();
         return befehl;
     }
+
+    /// <summary>Felder, die der Kern absichtlich nicht liest oder begrenzt – dort ist angenommener Unfug kein Fund.</summary>
+    static bool UnfugErlaubt(Befehl befehl, string feld) => (befehl, feld) switch
+    {
+        (EntwicklerBefehl, _) => true, // gehen an den Regeln vorbei
+        (Werben, "Betrag") => true, // zahlt höchstens, was im Jahr noch wirkt (kern.md, „Keine Zahl“, 22.12.2026)
+        (WegAusbauen or WegPflasterBeantragen, "Von" or "Bis") => true, // auf die Länge des Wegs begrenzt (Wegebau); NaN lehnt er ab
+        (Aktivitaet, "Betrag") => true, // zählt nur beim Geschenk, das ihn prüft
+        (GeheimnisNutzen, "Betrag") => true, // zählt nur beim Erpressen um Gulden
+        (Beauftragen { Art: not (Reichsgilde.Core.Gauner.Gaunerstueck.Diebstahl or Reichsgilde.Core.Gauner.Gaunerstueck.Sabotage) }, "Betrieb") => true, // gilt dem ganzen Haus
+        (BauBefehl { Front: not null }, "X" or "Z" or "Drehung") => true, // dann zählt nur die Front (BauBefehl.Front)
+        _ => false,
+    };
 
     void Merken()
     {
@@ -143,11 +157,28 @@ sealed class Befehlswuerfel
 
     static readonly Type[] Stimmen = { typeof(WahlStimme), typeof(StatutStimme), typeof(StadtglaubeStimme), typeof(RatsantragStimme), typeof(PflasterStimme), typeof(DomStimme) };
 
+    static readonly Type[] Ratsbefehle =
+    {
+        typeof(BauvorhabenBeantragen), typeof(SteuersatzBeantragen), typeof(FestBeantragen), typeof(StatutBeantragen), typeof(StadtglaubeBeantragen), typeof(WegPflasterBeantragen),
+        typeof(StreifeVerlegen), typeof(StrafmassSetzen), typeof(GefangenenFreilassen), typeof(AmtBewerben),
+    };
+    static readonly Type[] Schiffsbefehle =
+    {
+        typeof(SchiffsauftragErteilen), typeof(SchiffsauftragErteilen), typeof(SchiffsauftragErteilen), typeof(SchiffsauftragBeenden), typeof(SchiffGeleitWaehlen), typeof(SchiffVerkaufen), typeof(SchiffKaufen),
+    };
+
     /// <summary>Was gerade ansteht: In der Stimmrunde wird gestimmt, Briefe werden beantwortet, offene Startplätze gewählt – sonst null (irgendeine Art).</summary>
     Type? Anstehend()
     {
         if (_w.Bauen.StartwahlVon(_k) is { } wahl && Chance(0.3)) return wahl.Vorlage.GetType();
         if (_w.Rat.StimmrundeLaeuft && Chance(0.5)) return Eins(Stimmen);
+        if (_w.Rat.IstAktiv && _k.IstAktiv)
+        {
+            if (_w.Rat.AmtVon(_k) is null) { if (_k.Stand > 1 && Chance(0.06)) return typeof(AmtBewerben); }
+            else if (Chance(0.12)) return Eins(Ratsbefehle);
+        }
+        if (_w.Schiffahrt.IstAktiv && Chance(0.05)) return _w.Schiffahrt.SchiffeVon(_k).Any() ? Eins(Schiffsbefehle) : typeof(SchiffKaufen);
+        if (Chance(0.04)) return Eins(new[] { typeof(MeisterpruefungAblegen), typeof(BetriebAusbauen), typeof(ArbeiterBefoerdern), typeof(EigenschaftWaehlen), typeof(SchutzgeldFordern), typeof(Entfuehren) });
         if (_w.Entscheidungen.OffenFuer(_k).Count > 0 && Chance(0.08)) return typeof(EntscheidungTreffen);
         if (_w.Diebe.IstAktiv && _w.Diebe.Briefe.Any(b => b.Opfer == _k) && Chance(0.05)) return typeof(DiebesforderungBeantworten);
         if (_w.Gauner.IstAktiv && _w.Gauner.Forderungen.Any(b => b.Opfer == _k) && Chance(0.05)) return typeof(ErpressungBeantworten);
@@ -215,16 +246,19 @@ sealed class Befehlswuerfel
     {
         if (Chance(_unfug))
         {
+            var sorte = _z.Next(11);
+            if (sorte == 10 && _alteNamen.Count > 0) return Alt(); // kein Unfug: Eine verkaufte Werkstatt lässt sich zurückkaufen
             _unfugFelder.Add(feld);
-            return _z.Next(11) switch
+            return sorte switch
             {
                 0 => "", 1 => " ", 2 => Lang, 3 => "Haus Gibtsnicht", 4 => "R:", 5 => "R:Niemand Unbekannt", 6 => "P-1", 7 => "P99999999999999",
-                8 => "\"};{\\n\u0000\t", 9 => "名前 🐂", _ => _alteNamen.Count > 0 ? Alt() : "nie dagewesen",
+                8 => "\"};{\\n\u0000\t", 9 => "名前 🐂", _ => "nie dagewesen",
             };
         }
         bestand ??= Bestand(feld);
         if (bestand.Count == 0) { _unfugFelder.Add(feld); return "nichts da"; }
         var wahl = Eins(bestand);
+        if (feld == "Amt") _amt = wahl;
         if (feld == "Betrieb" && typeof(BetriebsBefehl).IsAssignableFrom(_art)) _betrieb = _w.Betriebe.FirstOrDefault(b => b.Name == wahl);
         return wahl;
     }
@@ -262,10 +296,16 @@ sealed class Befehlswuerfel
             case "Haus" when (_art == typeof(SpitzelAnsetzen) || _art == typeof(BeichtgeheimnisBrechen)) && Chance(0.4): return _w.Rat.Ratsherren.Select(r => r.Kennung).ToList();
             case "Geldleiher" when _w.Bank.Geldleiher.Any(): return _w.Bank.Geldleiher.Select(k => k.Inhaber).ToList();
             case "Von" when _art == typeof(EntwicklerMeinung): return Charaktere();
+            case "Beruf" when _art == typeof(MeisterpruefungAblegen) && _k.Berufe.Count > 0 && Chance(0.9): return _k.Berufe.OrderBy(x => x, StringComparer.Ordinal).ToList();
+            case "Haus" when _art == typeof(GefangenenFreilassen) && _w.Justiz.IstAktiv && _w.Konten.Any(_w.Justiz.ImKerker): return _w.Konten.Where(_w.Justiz.ImKerker).Select(k => k.Inhaber).ToList();
+            case "Anklaeger" when _w.Justiz.Verfahren.Count > 0: return _w.Justiz.Verfahren.Select(v => v.Anklaeger.Inhaber).ToList();
+            case "Beklagter" when _w.Justiz.Verfahren.Count > 0: return _w.Justiz.Verfahren.Select(v => v.Beklagter.Inhaber).ToList();
+            case "Kandidat" when _art == typeof(WahlStimme) && _w.Rat.Aemter.FirstOrDefault(a => a.Name == _amt) is { } amt: return _w.Rat.Kandidaten(amt).Select(k => k.Name).ToList();
             case "Haus" or "Geldleiher" or "Dieb" or "Erpresser" or "Beklagter" or "Von": return Haeuser();
             case "Anklaeger": return _w.Konten.Select(k => k.Inhaber).ToList();
             case "Inhaber": return Charaktere();
             case "Name": return _w.FreieLiegenschaften.Select(l => l.Name).ToList();
+            case "Amt" when _art == typeof(AmtBewerben) && Chance(0.9): return _w.Rat.WaehlbareAemter(_k).Select(a => a.Name).DefaultIfEmpty(Eins(_namen["Amt"])).ToList();
             case "Amt": return _namen["Amt"];
             case "Ratsherr": return Ratsherren();
             case "Kandidat" when _art == typeof(DomStimme): return _w.Domamt.Kandidaten().Select(k => k.Name).ToList();
@@ -367,8 +407,8 @@ sealed class Befehlswuerfel
         var m = new SortedDictionary<string, int>(StringComparer.Ordinal);
         if (Chance(_unfug))
         {
-            _unfugFelder.Add(feld);
             for (var i = _z.Next(4); i > 0; i--) m[Chance(0.5) ? Eins(_namen["Ware"]) : Chance(0.5) ? "" : "Luftschloss"] = Eins(UnfugGanz);
+            if (m.Any(x => x.Value != 0)) _unfugFelder.Add(feld); // null Stück von etwas ist kein Auftrag
             return m;
         }
         // Verkauf, Hinfracht, Beladen aus dem Lager, Abladen und Handeln aus der Ladung, Kauf vom Markt

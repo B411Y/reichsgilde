@@ -59,13 +59,14 @@ static class Dauertest
     {
         var z = new Random(startzahl);
         T Eins<T>(IReadOnlyList<T> l) => l[z.Next(l.Count)];
-        var daten = Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson);
+        var schnell = z.Next(3) == 0;
+        var daten = Wirtschaftsdaten.AusJson(schnell ? SchnelleWelt.Value : Testdaten.WirtschaftJson);
         var name = Eins(karten ?? Karten);
         var karte = name == "" ? null : Stadtkarte.AusDatei(Datenpfad.Karte(name));
         var beruf = Eins(daten.Berufe.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList());
         var volk = Eins(new[] { Volk.Mensch, Volk.Zwerg, Volk.Elb, Volk.Halbling });
         var rivalen = Math.Min(z.Next(1, 6), Partiebesetzung.HoechstensKi(karte, Aufstellungsart.Gelost, daten));
-        var entwickler = z.Next(2) == 0;
+        var entwickler = schnell || z.Next(2) == 0;
         var einstellungen = Partieeinstellungen.Standard with
         {
             Zufallsstartwert = startzahl, Schwierigkeit = Eins(Enum.GetValues<Schwierigkeit>()), HaerteDerZeit = Eins(Enum.GetValues<HaerteDerZeit>()),
@@ -78,8 +79,23 @@ static class Dauertest
         sim.EntwicklerErlaubt = entwickler;
         return (sim, sim.Wirtschaft!.Konten.ToList().IndexOf(spieler), entwickler,
             $"Karte {(name == "" ? "keine" : name)}, {beruf}, {volk}, {rivalen} KI-Häuser, {einstellungen.Schwierigkeit}, {einstellungen.StartStatut}, {einstellungen.AktionspunkteProRunde} AP" +
-            $"{(einstellungen.KarrenSelbstFahren ? ", selbst fahren" : "")}{(neu.Startwahl ? ", Startwahl" : "")}{(entwickler ? ", Entwicklerhilfe" : "")}");
+            $"{(einstellungen.KarrenSelbstFahren ? ", selbst fahren" : "")}{(neu.Startwahl ? ", Startwahl" : "")}{(entwickler ? ", Entwicklerhilfe" : "")}{(schnell ? ", schnelle Welt" : "")}");
     }
+
+    /// <summary>
+    /// Die echten Daten, in denen selten Erreichbares schneller kommt: Schiffshandel an (er ruht in den Daten, die Befehle gibt es), volle
+    /// Stadtkasse (Bauvorhaben, Fest), Meistergrade und Gesellenbriefe mit wenig Erfahrung (Ausbau, Vorarbeiter, Diebesgilde).
+    /// </summary>
+    static readonly Lazy<string> SchnelleWelt = new(() =>
+    {
+        var d = System.Text.Json.Nodes.JsonNode.Parse(Testdaten.WirtschaftJson)!;
+        d["schiffshandel"]!["aktiv"] = true;
+        d["politik"]!["kasse"]!["startbestand"] = 60_000;
+        d["politik"]!["kasse"]!["startJeKarte"]!["koeln"] = 60_000;
+        foreach (var (p, i) in d["meistergrade"]!["pruefungen"]!.AsArray().Select((p, i) => (p!, i))) p["erfahrung"] = 2 + 2 * i;
+        d["personal"]!["erfahrung"] = new System.Text.Json.Nodes.JsonArray(1, 3);
+        return d.ToJsonString();
+    });
 
     /// <summary>Wo im Kern eine Ausnahme entstand – die obersten Zeilen aus Reichsgilde.Core.</summary>
     static string Wo(Exception ex) => string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Where(l => l.Contains("Reichsgilde.Core"))
