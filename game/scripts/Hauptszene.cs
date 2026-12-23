@@ -1300,6 +1300,7 @@ public partial class Hauptszene : Node
         w.BetriebUmbenannt += (betrieb, vorher) =>
         {
             if (_auswahlKennung == "betrieb:" + vorher) _auswahlKennung = Stadtansicht.BetriebsKennung(betrieb);
+            StillstandUmbenennen(vorher, betrieb.Name);
         };
         // Ein Betrieb wurde verkauft: Nichts darf mehr auf ihn zeigen. Das Haus in der Stadt baut die Stadtansicht selbst um.
         w.BetriebAbgegeben += (betrieb, frei) =>

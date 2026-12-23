@@ -114,6 +114,7 @@ public sealed partial class Stadtwirtschaft
             SchiffsauftragErteilen s => s with { Betrieb = Heute(s.Betrieb) },
             AblassKaufen a => a with { Kirche = AktuellerName(a.Kirche) },
             LiegenschaftErwerben l => l with { Name = AktuellerName(l.Name) },
+            Entwickler.EntwicklerBlitz b => b with { Gebaeude = Heute(b.Gebaeude) },
             _ => befehl,
         };
     }

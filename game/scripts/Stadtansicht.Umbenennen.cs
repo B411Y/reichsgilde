@@ -20,6 +20,8 @@ public partial class Stadtansicht
         if (_braende.Remove(alt, out var brand)) _braende[betrieb.Name] = brand;
         foreach (var k in _kamine)
             if (k.Kennung == alt) k.Kennung = betrieb.Name;
+        foreach (var blitz in _blitze.Values)
+            if (blitz.Kette is { } kette && kette.Brandkennung == alt) kette.Brandkennung = betrieb.Name; // die laufende Löschkette zielt weiter auf ihr Feuer
         _betriebNachName.Clear(); // baut sich beim nächsten Bild neu auf
 
         if (!_betriebe.TryGetValue(betrieb, out var ansicht)) return;

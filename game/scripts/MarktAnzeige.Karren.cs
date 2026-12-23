@@ -57,6 +57,7 @@ public partial class MarktAnzeige
     {
         if (_karrenInhalt is null || _spieler is null) return;
         var am = KarrenAmMarkt(w);
+        _selbstKarren = KarrenTafel.HeutigerSchluessel(w, _selbstKarren); // der Heimatbetrieb kann seit dem Ausbau anders heißen
         var gewaehlt = am.FirstOrDefault(e => e.Schluessel == _selbstKarren) ?? am.FirstOrDefault();
         var waren = w.Markt.Staende.Select(s => s.Ware).Where(x => w.Daten.Waren.ContainsKey(x)).OrderBy(x => x, StringComparer.Ordinal).ToList();
         var preise = gewaehlt is null ? "" : string.Join(",", gewaehlt.Karren.Ladung.Keys.Append(_selbstKaufWare ?? "").Distinct().Where(x => w.Daten.Waren.ContainsKey(x)).Select(x => (int)Math.Round(w.Markt[x].Preis * 10)));

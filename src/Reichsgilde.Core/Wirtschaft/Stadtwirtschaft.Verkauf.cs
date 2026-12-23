@@ -178,7 +178,7 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     internal double Grundpreis(string name, Betriebsart grundart)
     {
-        if (Daten.Liegenschaften.FirstOrDefault(l => l.Name == name) is { } gleichnamig) return gleichnamig.Kaufpreis;
+        if (Daten.Liegenschaften.FirstOrDefault(l => l.Name == name || l.Name == UrsprungsName(name)) is { } gleichnamig) return gleichnamig.Kaufpreis;
         var art = Daten.Art(grundart);
         if (!art.InDerStadt) return 0;
         if (art.Kaufpreis > 0) return art.Kaufpreis;

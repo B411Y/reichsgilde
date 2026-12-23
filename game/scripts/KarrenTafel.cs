@@ -42,6 +42,10 @@ public abstract class KarrenTafel : InnenTafel
 
     protected void Weiter(string tafel, Betrieb b, string? schluessel) => Wechseln?.Invoke(tafel, b, schluessel);
 
+    /// <summary>Der gemerkte Schlüssel „Betrieb#Nummer“ mit dem heutigen Betriebsnamen (er wechselt beim Ausbau).</summary>
+    internal static string? HeutigerSchluessel(Stadtwirtschaft w, string? schluessel) =>
+        schluessel?.LastIndexOf('#') is int i and > 0 ? w.AktuellerName(schluessel[..i]) + schluessel[i..] : schluessel;
+
     protected IEnumerable<Eintrag> MeineKarren(Stadtwirtschaft w) =>
         w.Betriebe.Where(b => b.Konto == Spieler).SelectMany(b => b.Karren.Select((k, i) => new Eintrag(b, i, k)));
 

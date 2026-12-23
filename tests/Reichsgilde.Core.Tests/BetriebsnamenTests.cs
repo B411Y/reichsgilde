@@ -164,6 +164,95 @@ static class BetriebsnamenTests
                 Pruefe.Wahr(gesehen.Any(p => p.Contains(feld)), $"{feld} kam nicht vor – gesehen: {string.Join(", ", gesehen)}");
         }),
 
+        ("Betriebsname: Alle Befehle mit dem alten Namen gelten nach dem Ausbau dem Betrieb von heute", () =>
+        {
+            const string Alt = "Gießerei an der Ostgasse", Neu = "Schmiede an der Ostgasse";
+            var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, KarrenSelbstFahren = true },
+                wirtschaftsdaten: Wirtschaftsdaten.AusJson(Datenpfad.MitSchiffshandel()));
+            var w = sim.Wirtschaft!;
+            w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("probestadt"))); // mit Hafen
+            var k = w.KontoEroeffnen("Familie Fuchs", startvermoegen: 200_000);
+            var b = w.BetriebEroeffnen(Alt, Betriebsart.Giesserei, k);
+            var zweiter = w.BetriebEroeffnen("Gießerei Fuchs", Betriebsart.Giesserei, k);
+            Ausbauen(w, b);
+            Pruefe.Gleich(Neu, b.Name);
+            void Ok(Konto wer, Befehl befehl) { var e = w.Ausfuehren(wer, befehl); Pruefe.Wahr(e.Erfolg, $"{befehl.GetType().Name}: {e.Meldung}"); }
+
+            Ok(k, new KarrenLosschicken(zweiter.Name, new[] { 0 }, Alt));
+            Pruefe.Gleich(Neu, zweiter.Karren[0].ZielBetrieb);
+
+            var dieb = w.KontoEroeffnen("Familie Elster", startvermoegen: 200_000);
+            w.Familien.Gruenden(dieb, Volk.Mensch, Reichsgilde.Core.Dynastie.Geschlecht.Mann);
+            var versteck = w.BetriebEroeffnen("Diebesgilde Elster", Betriebsart.Diebesgilde, dieb, startkarren: "");
+            w.Einstellen(versteck, "Geselle", 2);
+            Ok(dieb, new Beauftragen(k.Inhaber, Reichsgilde.Core.Gauner.Gaunerstueck.Diebstahl, Alt));
+            Pruefe.Gleich(Neu, w.Gauner.Auftraege.Single().Betrieb);
+            Ok(dieb, new Einbrechen(k.Inhaber, Alt));
+            Pruefe.Gleich(Neu, w.Diebe.Auftraege.Single().Betrieb);
+
+            Ok(k, new SchiffKaufen());
+            var schiff = w.Schiffahrt.SchiffeVon(k).Single();
+            var stadt = w.Schiffahrt.Staedte.First(s => s.Name == "Eisenfurt");
+            var ware = w.Daten.Waren.Keys.Order(StringComparer.Ordinal).First(stadt.Kauft);
+            b.Einlagern(ware, 3);
+            Ok(k, new SchiffsauftragErteilen(schiff.Name, stadt.Name, new Dictionary<string, int> { [ware] = 2 }, new Dictionary<string, int>(), Alt));
+            Pruefe.Gleich(Neu, schiff.Auftrag!.Betrieb);
+
+            // Ablass: die Kapelle heißt nach dem Ausbau Kirche
+            var prediger = w.KontoEroeffnen("Familie Psalm", startvermoegen: 200_000);
+            var kirche = w.BetriebEroeffnen("Kapelle am Heumarkt", Betriebsart.Kirche, prediger, startkarren: "");
+            w.Einstellen(kirche, "Geselle", 1);
+            Ausbauen(w, kirche);
+            Pruefe.Gleich("Kirche am Heumarkt", kirche.Name);
+            UmbauAbwarten(sim, kirche);
+            Ok(dieb, new Schenken(w.Rat.Ratsherren[0].Name, 100)); // eine Tat, für die es Ablass braucht
+            Ok(dieb, new AblassKaufen("Kapelle am Heumarkt"));
+        }),
+
+        ("Betriebsname: Der Entwicklerblitz findet den Betrieb unter dem alten Namen", () =>
+        {
+            var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 4711, Siegbedingung = Siegbedingung.Endlos },
+                Daten.Value, new NeuePartie(Startvermoegen: 60_000, Rivalen: 1, Beruf: "Schmied"), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            var w = sim.Wirtschaft!;
+            var b = w.Betriebe.First(x => x.Konto == spieler && x.InDerStadt);
+            sim.EntwicklerErlaubt = true;
+            var alt = b.Name;
+            Ausbauen(w, b);
+            Pruefe.Wahr(alt != b.Name, "umbenannt");
+            var e = w.Ausfuehren(spieler, new Reichsgilde.Core.Entwickler.EntwicklerBlitz(alt));
+            Pruefe.Wahr(e.Erfolg, e.Meldung);
+            Pruefe.Wahr(w.Blitz.Einschlaege.Last().Ziel.Betrieb == b, "getroffen");
+        }),
+
+        ("Betriebsname: Der Wert richtet sich nach dem Ausbau weiter nach der gleichnamigen Liegenschaft der Daten", () =>
+        {
+            var knoten = JsonNode.Parse(File.ReadAllText(Datenpfad.Wirtschaft()), documentOptions: new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true })!;
+            knoten["liegenschaften"]!.AsArray().Add(new JsonObject { ["name"] = "Gießerei am Hafen", ["art"] = "Giesserei", ["kaufpreis"] = 9_000, ["mindestStand"] = "Bürger" });
+            var w = new Simulation(Partieeinstellungen.Standard, wirtschaftsdaten: Wirtschaftsdaten.AusJson(knoten.ToJsonString())).Wirtschaft!;
+            var k = w.KontoEroeffnen("Familie Fuchs", startvermoegen: 200_000);
+            var b = w.BetriebEroeffnen("Gießerei am Hafen", Betriebsart.Giesserei, k);
+            var ausbau = b.Artdaten.AusbauKosten;
+            Pruefe.Ungefaehr(9_000, w.Betriebswert(b), 1e-9);
+            Ausbauen(w, b);
+            Pruefe.Gleich("Schmiede am Hafen", b.Name);
+            Pruefe.Ungefaehr(9_000 + ausbau, w.Betriebswert(b), 1e-9);
+        }),
+
+        ("Betriebsname: Die KI weiß nach dem Ausbau noch, wer ihrem Betrieb geschadet hat", () =>
+        {
+            var (_, w, k) = Stadt();
+            var b = w.BetriebEroeffnen("Gießerei an der Ostgasse", Betriebsart.Giesserei, k);
+            var taeter = w.KontoEroeffnen("Familie Dachs", startvermoegen: 5_000);
+            var anderer = w.KontoEroeffnen("Familie Wolf", startvermoegen: 50_000);
+            var ki = w.KiAnmelden(k, new Reichsgilde.Core.Ki.KiProfil(Gaunerei: 0)); // bleibt beim Inhaber, außer der hat dem Haus geschadet
+            Pruefe.Wahr(ki.Wahlstimme(taeter, new[] { taeter, anderer }) == taeter, "ohne Beweis bleibt der Inhaber");
+            w.Justiz.BeweisGeben(k, w.Justiz.TatMelden(taeter, Reichsgilde.Core.Justiz.Vergehen.Diebstahl, b.Name, 300)!);
+            Pruefe.Wahr(ki.Wahlstimme(taeter, new[] { taeter, anderer }) == anderer, "mit Beweis nicht");
+            if (b.Stufe == 1) Ausbauen(w, b);
+            Pruefe.Gleich("Schmiede an der Ostgasse", b.Name);
+            Pruefe.Wahr(ki.Wahlstimme(taeter, new[] { taeter, anderer }) == anderer, "auch nach dem Ausbau nicht");
+        }),
+
         ("Betriebsname: Beweise von vor dem Ausbau treffen das Opfer weiter", () =>
         {
             var (_, w, k) = Stadt();

@@ -23,6 +23,7 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
 
     protected override string Stand(Stadtwirtschaft w, Betrieb b)
     {
+        (_karren, Vorwahl) = (HeutigerSchluessel(w, _karren), HeutigerSchluessel(w, Vorwahl)); // der Heimatbetrieb kann seit dem Ausbau anders heißen
         var hier = Hier(w, b);
         var gewaehlt = Gewaehlt(hier);
         return $"{string.Join(";", hier.Select(e => $"{e.Schluessel}:{LadungStand(e.Karren)}"))}|{gewaehlt?.Schluessel}|" +

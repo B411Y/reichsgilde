@@ -105,6 +105,13 @@ public partial class Hauptszene
         if (stufe >= Meldestufe.Siegel) Verteilen(posten, stufe);
     }
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Sein offener Stillstand und dessen Siegel ziehen mit (sonst stünde er bald doppelt da).</summary>
+    private void StillstandUmbenennen(string alt, string neu)
+    {
+        if (_stillstaende.Remove(alt, out var stand)) _stillstaende[neu] = stand;
+        if (_ecke.Finden("still:" + alt) is { } siegel) siegel.Schluessel = "still:" + neu;
+    }
+
     /// <summary>Der eigene Betrieb einer Meldung: der Ort des Kerns, sonst der längste eigene Betriebsname im Text.</summary>
     private string? EigenerBetrieb(Stadtwirtschaft? w, Meldung? kern, string text)
     {
