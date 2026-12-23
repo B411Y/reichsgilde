@@ -118,12 +118,14 @@ public partial class PortraetAnzeige : Control
         _blinzelnIn = 1 + GD.Randf() * 4;
         SetProcess(_lebendig);
         KopfZeigen();
+        VersehrungAnwenden(); // Zeigen kam oft vor AddChild: den gemerkten Stand jetzt anwenden, Ebene obenauf
     }
 
     /// <summary>Zeigt eine Person des Familienbuchs: Stand, Kleidung und Altersstufe kommen aus dem Kern.</summary>
     public void Zeigen(Familienbuch buch, Person p)
     {
         Setzen(p.Volk, p.Geschlecht, p.Aussehen, buch.AltersstufeVon(p), buch.KleidungVon(p), buch.StandgruppeVon(p), p);
+        VersehrungSetzen(Versehrungsdarstellung.Anbau(Versehrungsdarstellung.Lesen(buch, p, Stadtansicht.VersehrungsProbe))); // VS-1, beim Zeigen neu gelesen
         Binden(p);
     }
 
@@ -189,6 +191,7 @@ public partial class PortraetAnzeige : Control
     {
         _person.Material = null;
         _person.Texture = bild;
+        _bildStamm = "";
         _person.Visible = true;
         _silhouette.Visible = false;
     }
@@ -237,10 +240,11 @@ public partial class PortraetAnzeige : Control
         bild.AnsichtSetzen(-13);
         _modell = bild;
         _person.Visible = _silhouette.Visible = false;
+        if (IsNodeReady()) VersehrungAnwenden(); // der 3D-Kopf entsteht erst hier: Klappe ans Modell, Ebene wieder obenauf
     }
 
     public void Zeigen(Volk volk, Geschlecht geschlecht, Aussehen aussehen, Altersstufe alter, Kleidung kleidung, Standgruppe gruppe)
-        => Setzen(volk, geschlecht, aussehen, alter, kleidung, gruppe, null);
+        { Setzen(volk, geschlecht, aussehen, alter, kleidung, gruppe, null); VersehrungSetzen(Versehrungsanbau.Keiner); }
 
     private void Setzen(Volk volk, Geschlecht geschlecht, Aussehen aussehen, Altersstufe alter, Kleidung kleidung, Standgruppe gruppe, Person? person)
     {
@@ -258,6 +262,7 @@ public partial class PortraetAnzeige : Control
         _grund.Texture = Laden($"{Ordner}hintergrund_{gruppe.ToString().ToLowerInvariant()}");
         _silhouette.Setzen(Grund(gruppe), volk, geschlecht, alter);
         _person.Texture = Laden(basis);
+        _bildStamm = basis;
         _silhouette.Visible = _person.Texture is null;
         _grund.Visible = _grund.Texture is not null;
 
@@ -284,6 +289,7 @@ public partial class PortraetAnzeige : Control
         _material.SetShaderParameter("augenfarbe", Farbe(aussehen.Augen));
         TooltipText = $"{volk.Einzahl()} · Haar: {FarbName(aussehen.Haar)} · Augen: {FarbName(aussehen.Augen)}";
         KopfZeigen();
+        _versehrungAngewendet = false; // der Tooltip ist neu: VersehrungSetzen muss seine Zeilen wieder anhängen. Erst nach KopfZeigen, das den alten Stand schon anwendet
         QueueRedraw();
     }
 
@@ -348,6 +354,7 @@ public partial class PortraetAnzeige : Control
         _material.SetShaderParameter("blinzeln", blinzeln);
         _material.SetShaderParameter("atmen", atmen);
         _material.SetShaderParameter("nicken", nicken);
+        _versehrungsebene?.Mitgehen(atmen, nicken); // Klappe geht mit dem Gesicht (VS-1)
 
         // Kerzenlicht: zwei unregelmäßige Wellen, warm getönt; in der Stufe Niedrig aus
         if (Kerzenlicht)
