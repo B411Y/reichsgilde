@@ -146,6 +146,27 @@ static class DauertestFundeTests
                 Pruefe.Gleich(200, b.ImLager("Kerze") + karren.Ladung.GetValueOrDefault("Kerze"), "Kerzen sind noch da");
             }
         }),
+
+        ("Fund Brand: Wird eine brennende Werkstatt verkauft, läuft die Partie geladen und ungeladen gleich weiter (Einschlag, Funkenflug, Meldung am Ende)", () =>
+        {
+            var (sim, spieler) = Partie("Schmied");
+            var w = sim.Wirtschaft!;
+            sim.EntwicklerErlaubt = true;
+            Pruefe.Wahr(w.Ausfuehren(spieler, new EntwicklerStand(4)).Erfolg, "Stand");
+            var grube = w.FreieLiegenschaften.First(l => l.Art == Betriebsart.Mine).Name;
+            Pruefe.Wahr(w.Ausfuehren(spieler, new LiegenschaftErwerben(grube)).Erfolg, "eine Grube, damit die Werkstatt nicht der letzte Betrieb ist");
+            var werkstatt = w.Betriebe.First(b => b.Konto == spieler && b.IstWerkstatt).Name;
+            Pruefe.Wahr(w.Ausfuehren(spieler, new EntwicklerBlitz(werkstatt)).Erfolg, "Blitz");
+            var e = w.Blitz.Einschlaege[^1];
+            GleichNachDemLaden(sim, "im Brand"); // Gegenprobe: vor dem Verkauf steht der Betrieb im Spielstand
+            Pruefe.Wahr(Speicherung.Speichern(sim, spieler, Zeitpunkt).Contains($"\"Betrieb\": \"{werkstatt}\""), "Betrieb im Spielstand");
+            Pruefe.Wahr(w.Ausfuehren(spieler, new BetriebVerkaufen(werkstatt)).Erfolg, "verkaufen");
+            GleichNachDemLaden(sim, "nach dem Verkauf");
+            var (geladen, _) = Speicherung.Laden(Speicherung.Speichern(sim, spieler, Zeitpunkt));
+            while (sim.Zeit.VergangeneMinuten <= e.BrandEnde + 1) { sim.Tick(); geladen.Tick(); }
+            Pruefe.Gleich(Zustandspruefsumme.Berechnen(sim), Zustandspruefsumme.Berechnen(geladen), "nach dem Brand");
+            Pruefe.Wahr(w.Meldungsverlauf.Any(m => m.Text.Contains("brennt nicht mehr – es bleibt Ruß.")), "Meldung ohne Haus");
+        }),
     };
 
     /// <summary>Speichern, laden: derselbe Zustand (Prüfsumme des Kerns).</summary>
