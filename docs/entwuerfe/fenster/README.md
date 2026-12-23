@@ -11,7 +11,7 @@ Sechs Pläne für Fenster im neuen Stil „Zunftlade“, nach dem Vorbild des Ma
 - **Größte Risiken:** gemeinsame Bausteine des Marktfensters kommen später oder anders; Fenster springen bei laufender Zeit; Funktionen gehen im Umbau unter. Gegen das Letzte helfen die Tabellen in jedem Plan.
 - **Nebenbei gefunden:** elf Unstimmigkeiten im heutigen Stand (Abschnitt 7).
 
-**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand.
+**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand. Was sich seitdem auf `main` geändert hat, steht in Abschnitt 9.
 
 **Kürzel:** **BV** `BetriebsVerwaltung.cs` · **FR** `Fensterrahmen.cs` · **FS** `FensterStil.cs` · **HS** `Hauptszene.cs` · **IT** `InnenTafel.cs` · **PA** `PortraetAnzeige.cs` · **ZT** `game/scenes/zunftlade_thema.tres`
 
@@ -136,7 +136,7 @@ Alle Fragen stehen am Ende jedes Plans. Diese fünf entscheiden am meisten:
 | 10 | Über das Pflastern lässt sich in der Ratskammer nicht abstimmen | 6, 1.7 | oberflaeche |
 | 11 | „Spitzel“ und „Anklage“ sind ohne genug Geld anklickbar | 6, 1.7 | kern, oberflaeche |
 
-Die Punkte 1, 5 und 9 sind klein und ließen sich auch vor dem Umbau beheben.
+Die Punkte 1 und 9 sind klein und ließen sich auch vor dem Umbau beheben. Punkt 5 ist auf dem neueren `main` zum größten Teil behoben (Abschnitt 9).
 
 ---
 
@@ -146,3 +146,19 @@ Die Punkte 1, 5 und 9 sind klein und ließen sich auch vor dem Umbau beheben.
 - Die Summen der Schritte rechnet dasselbe Skript; Übersicht und Pläne stimmen darum überein.
 - Zahlen zu Waren, Plätzen, Ämtern und Räumen sind aus `game/daten/wirtschaft.json` gezählt.
 - Nicht geprüft: Aussehen, Leistung, Verhalten im Spiel. Der Marktentwurf lag als Beschreibung vor, nicht als Bild.
+
+---
+
+## 9. Nachtrag: neueres `main` (08bea727)
+
+Während die Pläne entstanden, kam PR #696 nach `main`. Die Pläne bleiben beim Basis-Commit 6ca91587. Ein Skript hat alle 441 Fundstellen auch gegen 08bea727 gehalten: 400 stimmen unverändert, 36 sind nur verschoben, bei 5 heißt die Stelle jetzt anders. Vor dem Einbau die Zeilen einmal neu ziehen.
+
+| Änderung auf `main` | Folge für die Pläne |
+|---|---|
+| Zahlfeld, Markt und Ladefenster ziehen beim Tippen nach; das Ladefenster baut sich dabei nicht mehr neu auf | Die Vorbedingung „Behebung“ aus Abschnitt 2 ist für Markt, Laden und Hafen erfüllt. Das Mengenfeld nutzt das neue Verhalten des Zahlfelds. Für Klicks und offene Listen gilt weiter Regel 1. |
+| Wohnhaus, Bericht und Hafen schließen jetzt auch die Tafeln der Werkstatt | Vorarbeit V7 muss diese Stelle mit ändern, sonst schließen diese Fenster auch ein festgehaltenes. |
+| Entlassen kostet den Lohn bis heute | Plan 3: Der Knopf „Entlassen“ zeigt diese Kosten. Frage 2 (Rückfrage) wird dadurch wichtiger. |
+| Der Startkarren bringt beim Verkauf nichts | Plan 2: Am Knopf steht dann „Abgeben“ statt eines Erlöses. |
+| Mahnung „Kredit aufnehmen“ öffnet das Wohnhaus im Reiter „Geld“ | Plan 5: ein Öffner mehr, gleicher Reiter. |
+| AP-Text nennt jetzt Befördern und Kredit | Befund 5 ist zum größten Teil behoben; der Text steht aber weiter fest im Code, einige Befehle fehlen noch. Schritt 1 in Plan 5 bleibt sinnvoll. |
+| Warentooltip nennt Vorarbeiter, Ladentheke und sparsamen Einkauf | Plan 1: Der neue Tooltip übernimmt diese Zeilen. |

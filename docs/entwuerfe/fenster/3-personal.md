@@ -9,7 +9,7 @@
 - **Beim Lesen gefunden:** „Entlassen“ wirkt sofort, ohne Rückfrage (Frage 2).
 - **Offen:** 4 Fragen am Ende, jede mit Empfehlung.
 
-**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand.
+**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand. Was sich seitdem auf `main` geändert hat, steht in der [Übersicht](README.md), Abschnitt 9.
 
 **Kürzel:** **BU** `BetriebsUebersicht.cs` · **BV** `BetriebsVerwaltung.cs` · **CA** `CharakterAnzeige.cs` · **HB** `Hauptszene.Buecher.cs` · **HF** `Hauptszene.Faecher.cs` · **HM** `Hauptszene.Meldungen.cs` · **LM** `Hauptszene.Starthinweis.cs` · **PE** `PersonalAnzeige.cs` · **PO** `ProduktionAnzeige.cs` · **WH** `WohnhausAnzeige.cs` · **WJ** `game/daten/wirtschaft.json` · **WP** `WachplanAnzeige.cs` · **WW** `src/Reichsgilde.Core/Wirtschaft/Werkstattwesen.cs`
 

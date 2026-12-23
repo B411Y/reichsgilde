@@ -9,7 +9,7 @@
 - **Beim Lesen gefunden:** Das Kästchen „zurückhalten“ steht in neuen Partien im Lager, der Kern lehnt es dort aber ab (Abschnitt 1.4).
 - **Offen:** 4 Fragen am Ende, jede mit Empfehlung.
 
-**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand.
+**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand. Was sich seitdem auf `main` geändert hat, steht in der [Übersicht](README.md), Abschnitt 9.
 
 **Kürzel:** **BE** `src/Reichsgilde.Core/Wirtschaft/Betrieb.cs` · **BU** `BetriebsUebersicht.cs` · **BV** `BetriebsVerwaltung.cs` · **HF** `Hauptszene.Faecher.cs` · **HS** `Hauptszene.cs` · **IT** `InnenTafel.cs` · **KS** `src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.Karrenfahrt.cs` · **LA** `LagerAnzeige.cs` · **PO** `ProduktionAnzeige.cs` · **SW** `src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.cs` · **TR** `TafelRegel.cs`
 

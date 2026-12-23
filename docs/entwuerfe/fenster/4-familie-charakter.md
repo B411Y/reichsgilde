@@ -10,7 +10,7 @@
 - **Holzschnitt-Reste** im Stammbaum und in den Balken entfallen.
 - **Offen:** 5 Fragen am Ende, jede mit Empfehlung.
 
-**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand.
+**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand. Was sich seitdem auf `main` geändert hat, steht in der [Übersicht](README.md), Abschnitt 9.
 
 **Kürzel:** **CA** `CharakterAnzeige.cs` · **CG** `CharakterAnzeige.Geheimnisse.cs` · **CL** `CharakterAnzeige.Lebensweg.cs` · **CM** `CharakterAnzeige.Meinung.cs` · **CS** `CharakterAnzeige.Seite.cs` · **CT** `CharakterAnzeige.Stress.cs` · **FM** `FamilienAnzeige.cs` · **HB** `Hauptszene.Buecher.cs` · **HF** `Hauptszene.Faecher.cs` · **HL** `Hauptszene.Lade.cs` · **HM** `Hauptszene.Meldungen.cs` · **HS** `Hauptszene.cs` · **PA** `PortraetAnzeige.cs` · **SB** `StammbaumAnzeige.cs` · **TB** `TalentbaumAnsicht.cs` · **WH** `WohnhausAnzeige.cs`
 

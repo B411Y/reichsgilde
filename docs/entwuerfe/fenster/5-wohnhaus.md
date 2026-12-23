@@ -9,7 +9,7 @@
 - **Mitnutzen:** Drei Texte dieser Datei erscheinen auch in der Lade und im Charakterfenster. Sie ziehen zuerst in eine eigene Datei um.
 - **Offen:** 5 Fragen am Ende, jede mit Empfehlung.
 
-**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand.
+**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand. Was sich seitdem auf `main` geändert hat, steht in der [Übersicht](README.md), Abschnitt 9.
 
 **Kürzel:** **CS** `CharakterAnzeige.Seite.cs` · **FT** `game/scenes/fenster_thema.tres` · **HF** `Hauptszene.Faecher.cs` · **HL** `Hauptszene.Lade.cs` · **HM** `Hauptszene.Meldungen.cs` · **HS** `Hauptszene.cs` · **OB** `docs/bereiche/oberflaeche.md` · **SA** `Stadtansicht.cs` · **TB** `TalentbaumAnsicht.cs` · **WB** `WohnhausBaumAnzeige.cs` · **WH** `WohnhausAnzeige.cs` · **WJ** `game/daten/wirtschaft.json`
 

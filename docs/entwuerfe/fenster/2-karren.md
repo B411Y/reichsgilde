@@ -10,7 +10,7 @@
 - **Wort:** „Geleit“ statt „Eskorte“. Die Namen in den Daten bleiben.
 - **Offen:** 5 Fragen am Ende, jede mit Empfehlung.
 
-**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand.
+**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand. Was sich seitdem auf `main` geändert hat, steht in der [Übersicht](README.md), Abschnitt 9.
 
 **Kürzel:** **BU** `BetriebsUebersicht.cs` · **BV** `BetriebsVerwaltung.cs` · **GV** `Geleitvorschau.cs` · **GW** `Geleitwahl.cs` · **HF** `Hauptszene.Faecher.cs` · **HS** `Hauptszene.cs` · **KA** `KarrenAnzeige.cs` · **KF** `KarrenFahrtAnzeige.cs` · **KL** `KarrenLadeAnzeige.cs` · **KS** `src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.Karrenfahrt.cs` · **KT** `KarrenTafel.cs` · **KZ** `Stadtansicht.Karrenziel.cs` · **OB** `docs/bereiche/oberflaeche.md` · **WJ** `game/daten/wirtschaft.json`
 

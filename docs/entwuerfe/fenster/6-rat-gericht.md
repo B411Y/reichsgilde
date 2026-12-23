@@ -10,7 +10,7 @@
 - **Beim Lesen gefunden:** Das Gericht zeigt eine Gebühr, die nicht immer stimmt; über das Pflastern lässt sich in der Ratskammer nicht abstimmen (Abschnitt 1.7).
 - **Offen:** 5 Fragen am Ende, jede mit Empfehlung.
 
-**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand.
+**Stand:** `main` 6ca91587, Datenversion 110. Alle Angaben `Datei:Zeile` gelten für diesen Stand. Was sich seitdem auf `main` geändert hat, steht in der [Übersicht](README.md), Abschnitt 9.
 
 **Kürzel:** **AB** `AmtBefugnisAnzeige.cs` · **CG** `CharakterAnzeige.Geheimnisse.cs` · **GE** `GerichtAnzeige.cs` · **HF** `Hauptszene.Faecher.cs` · **HM** `Hauptszene.Meldungen.cs` · **HS** `Hauptszene.cs` · **OB** `docs/bereiche/oberflaeche.md` · **RA** `RatAnzeige.cs` · **RB** `RatAnzeige.Baum.cs` · **RD** `RatAnzeige.Dom.cs` · **RG** `RathausGegenstaende.cs` · **RK** `RatAnzeige.Kasse.cs` · **RM** `game/scenes/rat_thema.tres` · **RN** `RatAnzeige.Antraege.cs` · **RT** `RathausTafel.cs` · **RZ** `RatBaumAnzeige.cs` · **SG** `src/Reichsgilde.Core/Justiz/Stadtgericht.cs` · **ST** `StimmrundeAnzeige.cs`
 
