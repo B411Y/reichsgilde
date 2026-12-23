@@ -95,6 +95,18 @@ public sealed class Gelaendeform
     private readonly List<Kartenrechteck> _einebnungGeaendert = new();
 
     private bool _allesNeu = true;
+
+    /// <summary>
+    /// Nur an einer <see cref="Stadtkarte"/> (<see cref="Kartenformen"/>): das Bett der Wege, wie es eine andere Karte mit derselben Geometrie schon
+    /// gerechnet hat (null: noch keins), und wohin das eigene nach dem ersten vollen Durchgang geht. Damit braucht <see cref="Weghoehe"/> das Bett nicht
+    /// für jede Partie auf derselben Karte neu; es hängt nicht an den Bauplätzen und ist Punkt für Punkt dasselbe.
+    /// </summary>
+    internal Func<Hoehenraster?>? WegbettHolen { private get; init; }
+    internal Action<Hoehenraster>? WegbettAblegen { private get; init; }
+    private Hoehenraster? _wegbettVorlage;
+
+    /// <summary>Hat sich an Raster, Linien oder Wasser etwas geändert? Dann zählt nur noch das eigene Bett.</summary>
+    private bool _eigen;
     private readonly List<Kartenrechteck> _veraltet = new();
 
     /// <param name="roh">Das gespeicherte Raster (die Form ändert es nie).</param>
@@ -125,7 +137,7 @@ public sealed class Gelaendeform
     /// <summary>Wege oder Mauern haben sich geändert: das ganze Bett beim nächsten Lesen neu.</summary>
     public void AllesVeraltet()
     {
-        (_allesNeu, _flaechenNeu) = (true, true);
+        (_allesNeu, _flaechenNeu, _eigen) = (true, true, true);
         _durchgang++;
     }
 
@@ -162,6 +174,7 @@ public sealed class Gelaendeform
     public void Veraltet(Kartenrechteck bereich)
     {
         _veraltet.Add(bereich);
+        _eigen = true;
         _flaechenNeu = true; // die Zielhöhe eines Bauplatzes im Rechteck ändert sich mit
         _durchgang++;
         var nass = Wasser.Bereiche.Where(b => b.Ueberdeckt(bereich.Vergroessert(Wasserform.Glaettung))).ToList();
@@ -185,6 +198,7 @@ public sealed class Gelaendeform
     /// </summary>
     public void LinienVeraltet(Kartenrechteck bereich)
     {
+        _eigen = true;
         _veraltet.Add(bereich);
         _durchgang++;
     }
@@ -193,7 +207,7 @@ public sealed class Gelaendeform
     public void WasserVeraltet()
     {
         Wasser.AllesVeraltet();
-        _allesNeu = true;
+        (_allesNeu, _eigen) = (true, true);
         _durchgang++;
     }
 
@@ -263,6 +277,7 @@ public sealed class Gelaendeform
             }
         }
         _geleert.Clear();
+        if (_allesNeu && !_eigen) WegbettAblegen?.Invoke(_wegbett);
         _allesNeu = false;
         _veraltet.Clear();
     }
@@ -298,7 +313,7 @@ public sealed class Gelaendeform
                 if (li0 > bereich.I1 || li1 < bereich.I0 || lj0 > bereich.J1 || lj1 < bereich.J0) continue;
             }
             var punkte = l.Geschlossen && l.Linie[0] != l.Linie[^1] ? l.Linie.Append(l.Linie[0]).ToList() : l.Linie.ToList();
-            var profil = Laengsprofil(punkte);
+            var profil = Laengsprofil(punkte, l.Geschlossen);
             for (var s = 0; s + 1 < punkte.Count; s++)
             {
                 var (a, b) = (punkte[s], punkte[s + 1]);
@@ -544,8 +559,11 @@ public sealed class Gelaendeform
         }
     }
 
-    /// <summary>Tastet die Linie alle (höchstens) 1 m ab, liest das Raster und mittelt über ±4 m (Dreiecksgewicht).</summary>
-    private Profilkette Laengsprofil(IReadOnlyList<Kartenort> punkte)
+    /// <summary>
+    /// Tastet die Linie alle (höchstens) 1 m ab, liest das Raster und mittelt über ±4 m (Dreiecksgewicht). Ein Ring (<paramref name="ring"/>, erster =
+    /// letzter Punkt) mittelt über seine Naht hinweg: Anfang und Ende sind derselbe Ort und haben dieselbe Höhe.
+    /// </summary>
+    private Profilkette Laengsprofil(IReadOnlyList<Kartenort> punkte, bool ring)
     {
         // alle Profilpunkte der Linie: Ort entlang der ganzen Linie und Rohhöhe
         var orte = new List<double>();
@@ -583,8 +601,23 @@ public sealed class Gelaendeform
                 summe += g * roh[m];
                 gewichte += g;
             }
+            if (ring && entlang > 2 * Glaettung)
+            {
+                // jenseits der Naht: am Anfang die letzten Punkte des Rings, am Ende die ersten
+                for (var m = orte.Count - 1; m >= 0 && orte[m] - entlang > orte[k] - Glaettung; m--) Dazu(orte[m] - entlang, roh[m]);
+                for (var m = 0; m < orte.Count && orte[m] + entlang < orte[k] + Glaettung; m++) Dazu(orte[m] + entlang, roh[m]);
+            }
             glatt[k] = gewichte > 0 ? summe / gewichte : roh[k];
+
+            void Dazu(double ort, double hoehe)
+            {
+                var g = 1 - Math.Abs(ort - orte[k]) / Glaettung;
+                if (g <= 0) return;
+                summe += g * hoehe;
+                gewichte += g;
+            }
         }
+        if (ring && glatt.Length > 0) glatt[^1] = glatt[0]; // auch in der letzten Stelle gleich
         var kette = new Profilkette();
         foreach (var (erster, anzahl, anfang) in jeStrecke)
         {
@@ -603,7 +636,7 @@ public sealed class Gelaendeform
         if (linie.Count == 0) return Array.Empty<double>();
         if (Roh.IstLeer || linie.Count == 1) return linie.Select(p => Roh.Hoehe(p.X, p.Z)).ToArray();
         var punkte = geschlossen && linie[0] != linie[^1] ? linie.Append(linie[0]).ToList() : linie.ToList();
-        var kette = Laengsprofil(punkte);
+        var kette = Laengsprofil(punkte, geschlossen);
         var aus = new double[linie.Count];
         for (var k = 0; k < linie.Count; k++)
             aus[k] = k < kette.Strecken.Count ? kette.Hoehe(k, 0) : kette.Hoehe(kette.Strecken.Count - 1, double.MaxValue);
@@ -619,7 +652,7 @@ public sealed class Gelaendeform
     {
         if (linie.Count < 2) return linie.Select(p => (p, Roh.Hoehe(p.X, p.Z))).ToList();
         var punkte = geschlossen && linie[0] != linie[^1] ? linie.Append(linie[0]).ToList() : linie.ToList();
-        var kette = Laengsprofil(punkte);
+        var kette = Laengsprofil(punkte, geschlossen);
         var aus = new List<(Kartenort, double)>();
         for (var s = 0; s < kette.Strecken.Count; s++)
             for (var k = s == 0 ? 0 : 1; k < kette.Orte[s].Length; k++)
@@ -644,6 +677,7 @@ public sealed class Gelaendeform
     public double Weghoehe(double x, double z)
     {
         if (IstFlach) return 0;
+        if (_allesNeu && !_eigen && (_wegbettVorlage ??= WegbettHolen?.Invoke()) is { } vorlage) return Roh.Hoehe(x, z) + vorlage.Hoehe(x, z);
         Aktualisieren();
         return Roh.Hoehe(x, z) + _wegbett.Hoehe(x, z);
     }

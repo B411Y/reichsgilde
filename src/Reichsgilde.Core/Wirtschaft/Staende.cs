@@ -20,7 +20,7 @@ public sealed class StandDaten
     /// <summary>Gebühr für den Aufstieg (Bürgerrecht, Adelsbrief …).</summary>
     public double Gebuehr { get; init; }
 
-    /// <summary>Was der Stand erlaubt – bisher nur als Beschreibung, die Regeln folgen mit Rat und Gericht.</summary>
+    /// <summary>Was der Stand erlaubt, als Beschreibung. Leer, wenn er nichts Neues erlaubt (Freiherr) – dann zeigt die Oberfläche keine Zeile.</summary>
     public string Privilegien { get; init; } = "";
 }
 

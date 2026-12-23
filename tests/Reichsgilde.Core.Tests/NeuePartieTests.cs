@@ -325,7 +325,7 @@ static class NeuePartieTests
             string Verlauf(Wirtschaftsdaten daten, KiStaerke staerke)
             {
                 var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, daten,
-                    new NeuePartie(KiStaerke: staerke), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+                    new NeuePartie(KiStaerke: staerke), karte: Testdaten.Partiekarte("greybox"));
                 for (var t = 0; t < 600; t++) sim.Tick();
                 var w = sim.Wirtschaft!;
                 return string.Join("|", w.Konten.Select(k => Zahlenformat.Kommazahl(k.Vermoegen))) + "#" + string.Join("|", w.Rivalen.Select(r => r.Profil));

@@ -94,6 +94,14 @@ public sealed partial class Kartenentwurf
     /// </summary>
     public bool PinselstrichLaeuft => _strich is not null || BodenStrichLaeuft || FelsStrichLaeuft;
 
+    /// <summary>Beendet jeden laufenden Strich (Gelände, Boden, Fels) als Schritt – vor Rückgängig, Wiederholen und Speichern (<see cref="Kartengeschichte"/>).</summary>
+    internal void StricheBeenden()
+    {
+        GelaendeStrichBeenden();
+        BodenStrichBeenden();
+        FelsStrichBeenden();
+    }
+
     /// <summary>Beginnt einen Pinselstrich (ein laufender wird vorher beendet). Danach <see cref="GelaendeStrichWeiter"/> je Mausbewegung.</summary>
     public void GelaendeStrichBeginnen(Pinsel pinsel)
     {

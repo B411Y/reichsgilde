@@ -217,6 +217,7 @@ public sealed class Stadtfronten
         private readonly List<IReadOnlyList<double[]>> _mauern;
         private readonly List<(Kartenweg Weg, double Halb)> _wege;
         private readonly List<(Kartenweg Weg, double Halb, double X0, double Z0, double X1, double Z1)> _wegRahmen;
+        private readonly List<Kartenweg> _frontwege;
         private readonly int _gewichtSumme;
 
         public Rechnung(Stadtkarte karte, Frontvorgaben v)
@@ -227,7 +228,8 @@ public sealed class Stadtfronten
             // Eine Stadtmauer umschließt mit der gedachten Linie von ihrem Ende zum Anfang die Stadt (Köln: offen zum Rhein)
             _mauern = karte.Mauern.Where(m => m.Linie.Count >= 3).Select(m => (IReadOnlyList<double[]>)m.Linie).ToList();
             _wege = karte.Wege.Where(w => w.Verlauf.Count >= 2).Select(w => (w, w.BreiteWirksam / 2)).ToList();
-            _wegRahmen = _wege.Select(x => (x.Weg, x.Halb, x.Weg.Verlauf.Min(p => p[0]) - x.Halb - 1, x.Weg.Verlauf.Min(p => p[1]) - x.Halb - 1,
+            _frontwege = karte.Wege.Where(w => Frontvorgaben.HatFront(w.Klasse) && w.Verlauf.Count >= 2).ToList(); // wie in Rechnen
+            _wegRahmen =_wege.Select(x => (x.Weg, x.Halb, x.Weg.Verlauf.Min(p => p[0]) - x.Halb - 1, x.Weg.Verlauf.Min(p => p[1]) - x.Halb - 1,
                 x.Weg.Verlauf.Max(p => p[0]) + x.Halb + 1, x.Weg.Verlauf.Max(p => p[1]) + x.Halb + 1)).ToList();
             _gewichtSumme = v.Breiten.Sum(b => b.Gewicht);
         }
@@ -271,7 +273,16 @@ public sealed class Stadtfronten
             }
         }
 
-        private static string AbschnittKennung(Kartenweg weg, bool links, int nummer) => weg.Name + (links ? "|L|" : "|R|") + Zahlenformat.Ganz(nummer);
+        /// <summary>
+        /// Wegname, Seite, Nummer. Tragen mehrere Wege denselben Namen, bekommen alle bis auf den letzten eine Nummer dazu („Krumme Gasse#1“): Eine
+        /// Kennung gehört zu genau einer Parzelle. Der letzte behält den Namen allein, denn auf ihn zeigte die Kennung bisher (Spielstände).
+        /// </summary>
+        private string AbschnittKennung(Kartenweg weg, bool links, int nummer)
+        {
+            var gleiche = _frontwege.Where(w => w.Name == weg.Name).ToList();
+            var i = gleiche.FindIndex(w => ReferenceEquals(w, weg));
+            return weg.Name + (i == gleiche.Count - 1 ? "" : "#" + Zahlenformat.Ganz(i + 1)) +(links ? "|L|" : "|R|") + Zahlenformat.Ganz(nummer);
+        }
 
         // Gesetzte Parzellen in Kacheln zu 16 m (nur zum Nachschlagen, nie durchlaufen)
         private const double Kachel = 16;

@@ -361,7 +361,7 @@ public static class Kartenpruefung
 
         public List<Befund> Stelle(EntwurfGebaeude probe, EntwurfGebaeude? alt)
         {
-            Einzeln(probe);
+            Einzeln(probe, neu: alt is null);
             foreach (var g in _e.Gebaeude)
                 if (!ReferenceEquals(g, alt)) Paar(probe, g);
             if (probe.Betrieb is { } betrieb && _e.Gebaeude.FirstOrDefault(g => g.Betrieb == betrieb && !ReferenceEquals(g, alt)) is { } andere)
@@ -371,7 +371,8 @@ public static class Kartenpruefung
 
         // ── Ein Gebäude für sich ─────────────────────────────────────────────
 
-        private void Einzeln(EntwurfGebaeude g)
+        /// <param name="neu">Es wird erst gesetzt (Umriss): Den Namen seines Betriebs bekommt es danach, die Stelle ist deshalb nicht falsch.</param>
+        private void Einzeln(EntwurfGebaeude g, bool neu = false)
         {
             var b = g.Baustein;
             var ort = g.Punkt;
@@ -385,7 +386,7 @@ public static class Kartenpruefung
             if (b.Groesse is null) Fehler("katalog", $"{Wer(g)}: Der Baustein „{g.Katalog}“ hat keine Größe.", ort, g.Kennung);
             if (string.IsNullOrWhiteSpace(g.Kennung)) Fehler("kennung", $"Ein Gebäude ({g.Katalog}) hat keine Kennung.", ort, g.Kennung);
             if (g.Massstab <= 0) Fehler("massstab", $"{Wer(g)}: Der Maßstab muss größer als 0 sein.", ort, g.Kennung);
-            if (b.Art == Bausteinart.Umlandbetrieb && string.IsNullOrWhiteSpace(g.Betrieb))
+            if (!neu && b.Art == Bausteinart.Umlandbetrieb && string.IsNullOrWhiteSpace(g.Betrieb))
                 Fehler("betrieb", $"{Wer(g)}: Ein Umlandbetrieb braucht den Namen seines Betriebs.", ort, g.Kennung);
             if (g.Groesse is null || g.Massstab <= 0) return;
 

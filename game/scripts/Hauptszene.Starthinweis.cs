@@ -6,7 +6,7 @@ namespace Reichsgilde;
 /// <b>Start-Hinweis zum Personalbuch</b> – ein Teil der <c>partial class Hauptszene</c>. Seit PR #318 beginnt jeder Betrieb mit einem Lehrling
 /// (<c>personal.startJeBetrieb</c>); die KI stellt sofort nach, ein neuer Spieler übersieht es leicht. Deshalb steht bei einer <b>neuen Partie</b>
 /// einmalig ein Brief (Benachrichtigungen, Stufe 1; bleibt, bis man ihn weglegt) mit einem Knopf, der in die Werkstatt zum Personalbuch führt.
-/// Der Wortlaut folgt der Betriebsart (Werkstatt, Unterschlupf, Wachhaus); abgeschaltet wird er mit der Meldungsart „Personal“ in den Einstellungen. Nach dem Laden eines Spielstands erscheint sie nicht; gemerkt wird nichts. Ohne Startoptionen von selbst, sonst mit <c>--starthinweis=1</c>
+/// Der Wortlaut folgt der Betriebsart (Werkstatt, Schmugglerloch, Wachhaus); abgeschaltet wird er mit der Meldungsart „Personal“ in den Einstellungen. Nach dem Laden eines Spielstands erscheint sie nicht; gemerkt wird nichts. Ohne Startoptionen von selbst, sonst mit <c>--starthinweis=1</c>
 /// (Klicktests sollen gleiche Bilder liefern).
 /// </summary>
 public partial class Hauptszene
@@ -18,8 +18,8 @@ public partial class Hauptszene
         if (_eigeneGiesserei is not { } betrieb || betrieb.Belegt > 1) return;
         // abschaltbar: Er gehört zur Meldungsart „Personal“ (Einstellungen › Meldungen); „Aus“ und „Nur Verlauf“ unterdrücken ihn
         if (Meldungseinstellungen.Wirksam(Meldungseinstellungen.Ordnung.Art("Personal")) < Meldestufe.Siegel) return;
-        // Wortlaut nach der Betriebsart: Dieb → Unterschlupf, Gardist → Wachhaus, sonst Werkstatt
-        var haus = betrieb.Artdaten.Beruf switch { "Dieb" => "Euer Unterschlupf", "Gardist" => "Euer Wachhaus", _ => "Eure Werkstatt" };
+        // Wortlaut nach der Betriebsart: Dieb → Schmugglerloch, Gardist → Wachhaus, sonst Werkstatt
+        var haus = betrieb.Artdaten.Beruf switch { "Dieb" => "Euer Schmugglerloch", "Gardist" => "Euer Wachhaus", _ => "Eure Werkstatt" };
 
         // Als Brief (Benachrichtigungen Stufe 1): Absender der Haushofmeister, der Knopf öffnet das Personalbuch
         var thema = Ordnung.Thema("handel");
@@ -27,7 +27,7 @@ public partial class Hauptszene
         {
             Schluessel = "starthinweis", Titel = "Ein Lehrling genügt nicht", Absender = "Euer Haushofmeister", Farbe = Color.FromHtml(thema.Farbe), Thema = thema.Id,
             Ziel = "personal", Betrieb = betrieb.Name,
-            Zeilen = { ("", $"{haus} hat einen Lehrling – im Personalbuch stellt Ihr weitere ein.", false) },
+            Zeilen = { ("", $"{haus} hat einen Lehrling – im Personalbuch stellt ihr weitere ein.", false) },
         }, "Personal");
     }
 

@@ -43,7 +43,7 @@ public sealed partial class EntscheidungsbriefAnzeige : PanelContainer
     /// <summary>„Später“ (oder ✕): Die Fragen im Stapel liegen beiseite, ihre Frist läuft weiter.</summary>
     public event Action? Spaeter;
 
-    /// <summary>Die Mahnung führt weiter: „bank“ (Kredit) oder „betriebe“ (Betrieb verkaufen).</summary>
+    /// <summary>Die Mahnung führt weiter: „geld“ (Kredit: Wohnhaus, Reiter Geld) oder „betriebe“ (Betrieb verkaufen).</summary>
     public event Action<string>? Wegweiser;
 
     /// <summary>Die Frage, die gerade vorn liegt (null, wenn der Brief zu ist).</summary>
@@ -253,7 +253,7 @@ public sealed partial class EntscheidungsbriefAnzeige : PanelContainer
             _wartet = false;
             if (ergebnis.Erfolg)
             {
-                if (e.Art == Entscheidungsart.Mahnung && wahl == Entscheidungswesen.ZumKredit) Wegweiser?.Invoke("bank");
+                if (e.Art == Entscheidungsart.Mahnung && wahl == Entscheidungswesen.ZumKredit) Wegweiser?.Invoke("geld");
                 else if (e.Art == Entscheidungsart.Mahnung && wahl == Entscheidungswesen.ZumVerkauf) Wegweiser?.Invoke("betriebe");
                 Beantwortet?.Invoke();
                 return;

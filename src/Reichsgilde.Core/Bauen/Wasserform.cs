@@ -522,11 +522,25 @@ public sealed partial class Wasserform
     public static double PunktTiefe(Gewaesser g, double[] p) =>
         p.Length >= 4 && p[3] > 0 ? p[3] : g.Tiefe is > 0 ? g.Tiefe.Value : Vorgabetiefe(PunktBreite(g, p));
 
+    /// <summary>
+    /// Die gerade Strecke eines Flusses mit nur zwei Stützpunkten, wie eine Kurve höchstens alle 1 m ein Punkt: <see cref="Wegkurve.Verlauf"/> teilt
+    /// erst ab drei Punkten, Spiegel und Überdeckung rechnen aber je Punkt.
+    /// </summary>
+    private static Wegverlauf Abgetastet(double[] a, double[] b)
+    {
+        var teile = Math.Max(1, (int)Math.Ceiling(Kartenort.Aus(a).Abstand(Kartenort.Aus(b)) / Wegkurve.Abtastung - 1e-9));
+        var punkte = new List<double[]>(teile + 1) { a };
+        for (var j = 1; j < teile; j++) punkte.Add(new[] { a[0] + (b[0] - a[0]) * j / teile, a[1] + (b[1] - a[1]) * j / teile });
+        punkte.Add(b);
+        return new Wegverlauf(punkte, new int[teile + 1]);
+    }
+
     private Wasserlauf? LaufRechnen(int nummer, Gewaesser g)
     {
         var stuetz = g.Linie!;
         var verlauf = Wegkurve.Verlauf(stuetz.Select(p => new[] { p[0], p[1] }).ToList(), glatt: true);
         if (verlauf.Punkte.Count < 2) return null;
+        if (stuetz.Count == 2) verlauf = Abgetastet(verlauf.Punkte[0], verlauf.Punkte[1]);
         var orte = verlauf.Punkte.Select(Kartenort.Aus).ToList();
         // Stelle je Punkt und Anteil im Stück zwischen zwei Stützpunkten (die Stützpunkte liegen auf dem Verlauf)
         var stelle = new double[orte.Count];

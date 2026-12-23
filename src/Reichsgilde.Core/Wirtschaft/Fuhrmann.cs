@@ -25,6 +25,6 @@ public readonly record struct Fuhrmann(Volk Volk, Geschlecht Geschlecht, Aussehe
         var start = z.Next(1_000_000);
         // Das Volk des Hauses mit der Wahrscheinlichkeit „eigenes Volk“ (wie bei den Arbeitern), sonst eines der vier Bürgervölker.
         var volk = hausVolk is { } h && eigen < eigenesVolk ? h : Buergervoelker[irgendeins % Buergervoelker.Length];
-        return new Fuhrmann(volk, frau ? Geschlecht.Frau : Geschlecht.Mann, Aussehenspalette.Wuerfeln(z, volk), start);
+        return new Fuhrmann(volk, frau && !volk.NurMaenner() ? Geschlecht.Frau : Geschlecht.Mann, Aussehenspalette.Wuerfeln(z, volk), start);
     }
 }

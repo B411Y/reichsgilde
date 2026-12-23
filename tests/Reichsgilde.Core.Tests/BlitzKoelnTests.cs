@@ -33,7 +33,7 @@ static class BlitzKoelnTests
         {
             var daten = Wirtschaftsdaten.AusJson(File.ReadAllText(Datenpfad.Wirtschaft()));
             var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = 1400, Siegbedingung = Siegbedingung.Endlos },
-                daten, new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte("koeln")));
+                daten, new NeuePartie(), karte: Testdaten.Partiekarte("koeln"));
             var w = sim.Wirtschaft!;
             var ziele = w.Blitz.Ziele();
             foreach (var (katalog, kennung, hoehe) in Erwartet)

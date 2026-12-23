@@ -215,6 +215,7 @@ static class KiKarrenwahlTests
         {
             var (_, w) = Koeln(DreiImUmland.Value);
             var (ki, b) = Von(w, Holzschlag);
+            b.Karren[0].Startkarren = false; // geprüft wird die Frist mit einem gekauften Ochsen; der Startkarren brächte keinen Erlös (22.12.2026)
             b.KarrenHinzufuegen("Großer Pferdekarren");
             b.KarrenHinzufuegen("Großer Pferdekarren");
             // ein Ochse und zwei Pferde: Der Ochse gegen ein Pferd spart bei 21 % Stillstand ≈ 127 Gulden im Jahr (700 Gulden, 5,5 Jahre – noch in

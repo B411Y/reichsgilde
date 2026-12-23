@@ -41,7 +41,7 @@ public partial class CharakterAnzeige
     {
         if (!w.Meinungen.IstAktiv || !MeinungMoeglich(w, c)) return;
         Hauptmenue.Knopf(knoepfe, "Aktivitäten", () => { _aktivMit = c; _meldung = ""; Aufbauen(); })
-            .TooltipText = $"Was Ihr mit {c.Name} unternehmen könnt: Geschenk, Gastmahl, Zechen, Messe, Brettspiel, Jagd. Mehr zu [[aktivitaeten|Aktivitäten]].";
+            .TooltipText = $"Was ihr mit {c.Name} unternehmen könnt: Geschenk, Gastmahl, Zechen, Messe, Brettspiel, Jagd. Mehr zu [[aktivitaeten|Aktivitäten]].";
     }
 
     // ── Liste der Aktivitäten ───────────────────────────────────────────────

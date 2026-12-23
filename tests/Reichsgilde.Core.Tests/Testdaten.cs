@@ -23,6 +23,35 @@ static class Testdaten
     /// denn das bindet die Bauflächen der jeweiligen Stadt an die Karte.</summary>
     public static Lazy<Stadtkarte> Startkarte(string kennung) => new(() => Stadtkarte.AusDatei(Datenpfad.Karte(kennung)));
 
+    /// <summary>
+    /// Eine eigene Partiekarte zum Verbrauchen – für <c>Partieaufbau.Erstellen</c> oder <c>KarteSetzen</c>: dieselbe Kopie, wie sie das Spiel für jede
+    /// Partie macht (<see cref="Stadtkarte.MitBelegung"/>), mit eigener Gebäudeliste, eigenem Gelände und eigenen Bauflächen. Die Kartendatei wird je Faden
+    /// einmal gelesen; die Vorlage selbst bekommt niemand. Geteilt sind nur die unveränderlichen Kartendaten (Wege, Mauern, Gewässer, Zonen) und die daraus
+    /// gerechneten Formen (<see cref="Kartenformen"/>). Wer an diesen Listen etwas ändert oder die Geometrie selbst prüft, lädt die Karte aus der Datei;
+    /// eine veränderte Vorlage fällt beim nächsten Abruf auf.
+    /// </summary>
+    public static Stadtkarte Partiekarte(string kennung)
+    {
+        var vorlagen = _partievorlagen ??= new(StringComparer.Ordinal);
+        if (!vorlagen.TryGetValue(kennung, out var v))
+        {
+            var karte = Stadtkarte.AusDatei(Datenpfad.Karte(kennung));
+            vorlagen[kennung] = v = (karte, Listen(karte));
+        }
+        Pruefe.Wahr(Listen(v.Karte).SequenceEqual(v.Listen, ReferenceEqualityComparer.Instance), $"Die gemeinsame Vorlage der Karte {kennung} wurde verändert");
+        return v.Karte.MitBelegung(v.Karte.Start!, new Dictionary<string, string?>());
+    }
+
+    // je Faden: Der parallele Lauf teilt so keine Karte zwischen zwei Klassen, die gleichzeitig laufen
+    [ThreadStatic] static Dictionary<string, (Stadtkarte Karte, object?[] Listen)>? _partievorlagen;
+
+    /// <summary>Alles, was die Partiekarten einer Vorlage gemeinsam haben, Eintrag für Eintrag.</summary>
+    static object?[] Listen(Stadtkarte k) => new IEnumerable<object?>[]
+    {
+        k.Wege, k.Mauern, k.Bauzonen, k.RestflaechenOderLeer(), k.Wasser, k.Gelaende, k.Haefen, k.Uebergaenge, k.Vorkommen,
+        k.Natur.Flaechen, k.Natur.Felder, k.Natur.Pflanzen, k.Felsen?.Stuecke ?? new(), k.Gebaeude,
+    }.SelectMany(l => l.Prepend(null)).ToArray();
+
     /// <summary>Jede gesuchte Stelle muss genau einmal vorkommen, auch bei den Gegenproben mit ungültigen Werten.</summary>
     static string Ersetzen(params (string Alt, string Neu)[] ersetzen)
     {

@@ -41,7 +41,7 @@ static class KiJahreszeitenTests
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert },
             new Spielzeit(minute), Daten.Value);
         var w = sim.Wirtschaft!;
-        w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("probestadt")));
+        w.KarteSetzen(Testdaten.Partiekarte("probestadt"));
         var k = w.KontoEroeffnen("Haus Winterhafen", startvermoegen: 30_000);
         return (sim, w, k, w.KiAnmelden(k));
     }

@@ -46,6 +46,13 @@ public sealed partial class Karren
     public KarrenDaten Daten { get; }
     public Betrieb Heimat { get; }
 
+    /// <summary>
+    /// Gehört dieser Karren zur Startausstattung des Betriebs (<see cref="Stadtwirtschaft.BetriebEroeffnen"/>)? Bezahlt hat ihn niemand, darum
+    /// bringt er beim Verkauf keinen Erlös (<see cref="Stadtwirtschaft.KarrenErloes(Karren)"/>) – sonst ließe sich mit Pachten, Verkaufen und Kündigen
+    /// Geld erzeugen. Ältere Spielstände kennen das Merkmal nicht; ihre Karren gelten als gekauft.
+    /// </summary>
+    public bool Startkarren { get; internal set; }
+
     public KarrenZustand Zustand { get; private set; } = KarrenZustand.AmBetrieb;
 
     /// <summary>Ist der Karren unterwegs (zum Markt oder zu einem Betrieb, auch wartend an Tor, Brücke oder beim Verweilen)?</summary>
@@ -292,6 +299,13 @@ public sealed partial class Karren
             return;
         }
 
+        // Stand er beladen daheim (vorher selbst gefahren), lädt er erst ab – sonst ginge die Ladung beim Beladen verloren.
+        if (_ladung.Count > 0)
+        {
+            foreach (var (ware, stueck) in _ladung) Heimat.Einlagern(ware, stueck);
+            _ladung.Clear();
+        }
+
         // Ein vorgemerkter Handelsauftrag geht dem Verwalter vor.
         if (Vormerkung is { } v)
         {
@@ -325,12 +339,14 @@ public sealed partial class Karren
         }
         _wareWartetSeit ??= zeit.VergangeneMinuten;
 
-        var ladbar = LadePlan(ware).Values.Sum();
-        var genugFuerFahrt = ladbar >= Math.Ceiling(Daten.Gesamtkapazitaet * l.AbfahrtAbFuellgrad);
+        // Die Frage kommt jede Minute: das Billige zuerst, der Ladeplan nur, wenn überhaupt genug Ware daliegt (er lädt nie mehr als das).
+        var wartetZuLange = zeit.VergangeneMinuten - _wareWartetSeit >= l.MaxWartezeitMinuten;
+        if (wartetZuLange) return true;
         // Am ganzen Lagerplatz gemessen – eine Schänke behält einen Vorrat für ihre Gäste zurück, der zählt mit.
         var lagerFastVoll = ware.Max(x => Heimat.ImLager(x.Ware)) >= Heimat.LagerKapazitaetJeWare * l.AbfahrtAbFuellgrad;
-        var wartetZuLange = zeit.VergangeneMinuten - _wareWartetSeit >= l.MaxWartezeitMinuten;
-        return genugFuerFahrt || lagerFastVoll || wartetZuLange;
+        if (lagerFastVoll) return true;
+        var genugFuerFahrt = Math.Ceiling(Daten.Gesamtkapazitaet * l.AbfahrtAbFuellgrad);
+        return ware.Sum(x => x.Stueck) >= genugFuerFahrt && LadePlan(ware).Values.Sum() >= genugFuerFahrt;
     }
 
     /// <summary>
@@ -712,6 +728,7 @@ public sealed partial class Karren
         FahrtenImJahr = FahrtenImJahr, FahrtenVorjahr = FahrtenVorjahr, FahrtenGanzesJahr = _ganzesJahr, ZielHafen = ZielHafen,
         UeberfallUm = UeberfallUm, UeberfallEskorte = UeberfallUm is null ? null : UeberfallEskorte ?? "",
         UeberfallNacht = UeberfallUm is not null && UeberfallNacht ? true : null,
+        Startkarren = Startkarren ? true : null,
     };
 
     internal void Wiederherstellen(KarrenStand s)
@@ -742,6 +759,7 @@ public sealed partial class Karren
         UeberfallUm = s.UeberfallUm; // ältere Spielstände: kein offener Überfall (der Wurf fiel dort schon bei der Abfahrt)
         UeberfallEskorte = string.IsNullOrEmpty(s.UeberfallEskorte) ? null : s.UeberfallEskorte;
         UeberfallNacht = s.UeberfallNacht ?? false;
+        Startkarren = s.Startkarren ?? false;
     }
 
     /// <summary>Die Ladung geht verloren (Überfall).</summary>

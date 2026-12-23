@@ -123,6 +123,13 @@ public partial class Feuer : Node3D
         _umgebungMaterialien.Add(m);
     }
 
+    /// <summary>Gegenstück zu <see cref="Zeitgeber"/>: Der Rauch der Schornsteine geht mit seiner Stadt, die Listen hier überdauern sie.</summary>
+    internal static void ZeitgeberWeg(ShaderMaterial m)
+    {
+        _zeitMaterialien.Remove(m);
+        _umgebungMaterialien.Remove(m);
+    }
+
     // Startwert je Zunge (für das Licht)
     private readonly List<uint> _saaten = new();
     private SimKennwerte? _sim;
@@ -431,8 +438,10 @@ public partial class Feuer : Node3D
         {
             if (_geladen.TryGetValue(flipbook, out var k)) return k;
             var name = flipbook switch { FeuerFlipbook.Wild => "wild", FeuerFlipbook.Fenster => "fenster", FeuerFlipbook.Dach => DachFassung == "" ? "dach" : "dach_" + DachFassung, _ => "ruhig" };
-            // Ein Flipbook, das noch nicht gebacken ist (frisch ausgecheckt ohne die großen Bilder): das wilde nehmen, damit nichts leer bleibt
-            if (flipbook is FeuerFlipbook.Fenster or FeuerFlipbook.Dach && !Godot.FileAccess.FileExists($"res://assets/texturen/feuer/flamme_{name}.png")) { GD.PushWarning($"[feuer] Flipbook {name} fehlt, nehme wild"); name = "wild"; }
+            // Ein Flipbook, das noch nicht gebacken ist (frisch ausgecheckt ohne die großen Bilder): das wilde nehmen, damit nichts leer bleibt.
+            // Im exportierten Spiel liegt nur die importierte Textur, nicht die PNG: Dort findet sie nur der ResourceLoader.
+            var gebacken = $"res://assets/texturen/feuer/flamme_{name}.png";
+            if (flipbook is FeuerFlipbook.Fenster or FeuerFlipbook.Dach && !ResourceLoader.Exists(gebacken) && !Godot.FileAccess.FileExists(gebacken)) { GD.PushWarning($"[feuer] Flipbook {name} fehlt, nehme wild"); name = "wild"; }
             // Die Fassungen leicht/leicht2 sind noch nicht eingebunden (ohne .import-Datei): dann das Bild direkt aus der Datei lesen
             var bildPfad = $"res://assets/texturen/feuer/flamme_{name}.png";
             k = new SimKennwerte { Atlas = ResourceLoader.Exists(bildPfad) ? GD.Load<Texture2D>(bildPfad) : ImageTexture.CreateFromImage(Image.LoadFromFile(ProjectSettings.GlobalizePath(bildPfad))) };

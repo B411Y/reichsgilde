@@ -57,9 +57,10 @@ static class KarrenVerkaufenTests
                 File.ReadAllText(Datenpfad.Wirtschaft()).Replace("\"karrenVerkaufAnteil\": 0.5", "\"karrenVerkaufAnteil\": 0.25")));
             Pruefe.Ungefaehr(0.5, Daten.Value.Logistik.KarrenVerkaufAnteil, 1e-12);
             var w = NeueSimulation(daten).Wirtschaft!;
-            var k = w.KontoEroeffnen("Haus Lind");
+            var k = w.KontoEroeffnen("Haus Lind", startvermoegen: 5_000);
             var b = w.BetriebEroeffnen("Gießerei", Betriebsart.Giesserei, k);
-            Pruefe.Ungefaehr(150 * 0.25, w.KarrenErloes(b.Karren[0]), 1e-9);
+            Pruefe.Wahr(w.Ausfuehren(k, new KarrenKaufen(b.Name, "Handkarren")).Erfolg, "Handkarren gekauft"); // der Startkarren bringt nichts
+            Pruefe.Ungefaehr(150 * 0.25, w.KarrenErloes(b.Karren[1]), 1e-9);
             Pruefe.WirftMitMeldung(() => Wirtschaftsdaten.AusJson(
                 File.ReadAllText(Datenpfad.Wirtschaft()).Replace("\"karrenVerkaufAnteil\": 0.5", "\"karrenVerkaufAnteil\": 1.5")), "karrenVerkaufAnteil");
         }),

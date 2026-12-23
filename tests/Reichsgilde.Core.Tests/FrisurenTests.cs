@@ -13,7 +13,7 @@ static class FrisurenTests
         throw new FileNotFoundException("Frisurenkatalog fehlt");
     }
 
-    static byte[] Lesen(string pfad) => HaarAnpassung.Entpacken(File.ReadAllBytes(pfad + ".gz"));
+    static byte[] Lesen(string pfad) => Haardaten.Lesen(pfad + ".gz");
 
     static void Pruefen(string pfad, byte[] kopf, float unten)
     {

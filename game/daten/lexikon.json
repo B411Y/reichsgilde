@@ -81,7 +81,7 @@
   "kennung": "protokoll",
   "titel": "Protokoll",
   "gruppe": "Spiel",
-  "text": "Alle Meldungen des Jahres, die neueste oben. Neue Meldungen erscheinen unten links und verblassen bald; Warnungen bleiben stehen. Ein Klick auf eine Meldung öffnet das Protokoll im [[bericht]]."
+  "text": "Alle Meldungen des Jahres, die neueste oben; ihr findet es als Reiter im [[bericht]]. Neue Meldungen liegen als Faltbriefe rechts über der [[betriebsleiste|Lade]], ein Klick öffnet sie."
  },
  {
   "kennung": "jahresrechnung",
@@ -93,7 +93,7 @@
   "kennung": "aktionspunkte",
   "titel": "Aktionspunkte",
   "gruppe": "Spiel",
-  "text": "Aktionspunkte (AP) bezahlen persönliche Handlungen eures Hauses: Werben, Heiraten, einen Ratsherrn beschenken, sich um ein Amt bewerben, einen Spitzel ansetzen, eine Bande anheuern, Anträge im Rat, Anklage, Konvertieren und mehr. Zum Jahreswechsel gibt es neue; angespart werden höchstens {wert:ap_max}. Die Wirtschaft selbst (Betriebe, Personal, Karren, Wächter, Liegenschaften) kostet keine AP. Mit übrigen AP übt das Oberhaupt ein [[talente|Talent]]."
+  "text": "Aktionspunkte (AP) bezahlen persönliche Handlungen eures Hauses: Werben, Heiraten, einen Ratsherrn beschenken, sich um ein Amt bewerben, einen Spitzel ansetzen, eine Bande anheuern, Anträge im Rat, Anklage, Konvertieren und mehr. Zum Jahreswechsel gibt es neue; angespart werden höchstens {wert:ap_max}. Die Wirtschaft selbst (Betriebe, Personal einstellen, Karren, Wächter, Liegenschaften) kostet keine AP; Ausnahmen sind Befördern, ein Kredit, ein weiterer [[beruf|Beruf]] und die Meisterprüfung ([[meistergrad]]). Mit übrigen AP übt das Oberhaupt ein [[talente|Talent]]."
  },
  {
   "kennung": "speichern",
@@ -105,7 +105,7 @@
   "kennung": "schwierigkeit",
   "titel": "Schwierigkeit",
   "gruppe": "Spiel",
-  "text": "Bei „Normal“ starten alle Häuser gleich: eine Werkstatt mit zwei Gesellen. Die Umlandbetriebe der KI-Häuser stehen dann als freie Liegenschaften zur Pacht. Bei „Schwer“ beginnen die KI-Häuser mit Werkstatt und Umlandbetrieb."
+  "text": "Bei „Normal“ starten alle Häuser gleich: eine Werkstatt mit einem Lehrling. Die Umlandbetriebe der KI-Häuser stehen dann als freie Liegenschaften zur [[pacht|Pacht]] (ab dem Stand Bürger). Bei „Schwer“ beginnen die KI-Häuser mit Werkstatt und Umlandbetrieb."
  },
  {
   "kennung": "tastenkuerzel",
@@ -123,7 +123,7 @@
   "kennung": "reinvermoegen",
   "titel": "Reinvermögen",
   "gruppe": "Spiel",
-  "text": "Bargeld plus Verliehenes minus Schulden. Nach dem Reinvermögen richten sich [[stand]], Rangliste, Ansehen, Bußen, [[bankrott]] und Sieg. Geliehenes Geld macht deshalb nicht reicher."
+  "text": "Bargeld plus Verliehenes plus Wert des [[wohnhaus|Wohnhauses]] minus Schulden. Nach dem Reinvermögen richten sich [[stand]], Rangliste, Ansehen, Bußen, [[bankrott]] und Sieg. Geliehenes Geld macht deshalb nicht reicher."
  },
  {
   "kennung": "bankrott",
@@ -165,13 +165,13 @@
   "kennung": "umsatzsteuer",
   "titel": "Umsatzsteuer",
   "gruppe": "Wirtschaft",
-  "text": "Die Stadt erhebt auf Verkäufe eine Steuer, im Augenblick {wert:steuersatz}. Der Satz liegt zwischen {wert:steuer_min} und {wert:steuer_max} und kann im [[stadtrat]] per Antrag geändert werden. Das Geld fließt in die [[stadtkasse]]. Der [[amt-marktmeister|Marktmeister]] zahlt auf eigene Marktverkäufe nur die halbe Steuer."
+  "text": "Die Stadt erhebt auf Verkäufe eine Steuer, im Augenblick {wert:steuersatz}. Der Satz liegt zwischen {wert:steuer_min} und {wert:steuer_max} und kann im [[stadtrat]] per Antrag geändert werden. Dazu kommt eine kleine Feuersteuer von 0,05 %. Das Geld fließt in die [[stadtkasse]]. Der [[amt-marktmeister|Marktmeister]] zahlt auf eigene Marktverkäufe nur die halbe Steuer."
  },
  {
   "kennung": "handel-von-hand",
   "titel": "Handel von Hand",
   "gruppe": "Wirtschaft",
-  "text": "Oben im Marktfenster gebt ihr einem [[karren]] einen Auftrag: Betrieb und Karren wählen, Ware anklicken, Menge eintragen, „verkaufen“ (aus dem [[lager]]) oder „kaufen“ (ins Lager). Der Karren fährt zum Markt, handelt und bringt die Einkäufe heim. Eingekauft wird zum Marktpreis plus {wert:haendlerspanne} Händlerspanne. Ist der Karren unterwegs, wird der Auftrag vorgemerkt."
+  "text": "Ihr beladet einen [[karren]] im Betrieb und schickt ihn mit „Karren fahren …“ zum Markt oder zum [[hafen|Hafen]]. Dort bleibt er stehen, bis ihr ihm einen Befehl gebt: Mit „Handeln …“ verkauft ihr aus seiner Ladung und kauft in seine Ladung, beides zum [[marktpreis|Marktpreis]]. Danach schickt ihr ihn zurück und ladet die Einkäufe ins [[lager]]."
  },
  {
   "kennung": "betrieb",
@@ -183,7 +183,7 @@
   "kennung": "werkstatt",
   "titel": "Werkstatt",
   "gruppe": "Wirtschaft",
-  "text": "Ein Betrieb in der Stadt, der aus Rohstoffen und Zwischenwaren neue Waren herstellt. Jeder [[beruf|Beruf]] hat seine Werkstatt (der Schmied die Gießerei, der Tischler die Tischlerei …). Werkstätten haben mehr Plätze und höhere Stufen als Umlandbetriebe; man baut sie neu ([[bauen]]) oder kauft eine freie ([[liegenschaft]])."
+  "text": "Ein Betrieb in der Stadt, der aus Rohstoffen und Zwischenwaren neue Waren herstellt. Jeder [[beruf|Beruf]] hat seine Werkstatt (der Schmied die Gießerei, der Tischler die Tischlerei …). Anders als Umlandbetriebe wachsen Werkstätten in drei Stufen ([[gebaeudestufe]]); man baut sie neu ([[bauen]]) oder kauft eine freie ([[liegenschaft]])."
  },
  {
   "kennung": "umlandbetrieb",
@@ -201,7 +201,7 @@
   "kennung": "pacht",
   "titel": "Pacht",
   "gruppe": "Wirtschaft",
-  "text": "Umlandbetriebe gehören nicht dem Haus, sondern werden gepachtet. Die Pacht fällt jährlich an und geht in die [[jahresrechnung]]. Eine Pacht lässt sich kündigen ([[betrieb-verkaufen]]); mindestens ein Betrieb muss bleiben. Freie Plätze sind mit Zaun und Schild „zu verpachten“ markiert ([[liegenschaft]])."
+  "text": "Umlandbetriebe gehören nicht dem Haus, sondern werden gepachtet, erst ab dem Stand Bürger ([[buergerrecht]]). Die Pacht fällt jährlich an und geht in die [[jahresrechnung]]. Eine Pacht lässt sich kündigen ([[betrieb-verkaufen]]); mindestens ein Betrieb muss bleiben. Freie Plätze sind mit Zaun und Schild „zu verpachten“ markiert ([[liegenschaft]])."
  },
  {
   "kennung": "unterhalt",
@@ -213,7 +213,7 @@
   "kennung": "liegenschaft",
   "titel": "Liegenschaft",
   "gruppe": "Wirtschaft",
-  "text": "Ein Grundstück oder Betrieb, der frei zu haben ist: zum Kauf (Werkstatt, Wohnhaus) oder zur [[pacht|Pacht]] (Umlandbetrieb). Freie Plätze tragen Zaun und Schild. Ein Klick zeigt Preis, Pacht und erwarteten Gewinn. Jede Liegenschaft gibt es nur einmal, und die KI greift ebenfalls zu. Auch [[bankrott|bankrotte]] Häuser hinterlassen welche."
+  "text": "Ein Grundstück oder Betrieb, der frei zu haben ist: zum Kauf (Werkstatt, Wohnhaus) oder zur [[pacht|Pacht]] (Umlandbetrieb, ab dem Stand Bürger). Freie Plätze tragen Zaun und Schild. Ein Klick zeigt Preis, Pacht und erwarteten Gewinn. Jede Liegenschaft gibt es nur einmal, und die KI greift ebenfalls zu. Auch [[bankrott|bankrotte]] Häuser hinterlassen welche."
  },
  {
   "kennung": "betrieb-verkaufen",
@@ -231,13 +231,13 @@
   "kennung": "lager",
   "titel": "Lager",
   "gruppe": "Wirtschaft",
-  "text": "Jeder Betrieb hat ein Lager für Zutaten und Erzeugnisse. Ist es voll, steht der Betrieb. Ein Karren bringt Waren zum Markt, sobald das Lager sich füllt; nur der Rest wird verkauft. Aus fremdem Lager stehlen [[gauner]], und Geldleiher pfänden Lagerware bei Schulden ([[geldleiher]])."
+  "text": "Jeder Betrieb hat ein Lager für Zutaten und Erzeugnisse. Ist es voll, steht der Betrieb. Die Waren bringt ihr mit dem [[karren]] zum Markt ([[handel-von-hand]]). Aus fremdem Lager stehlen [[gauner]], und Geldleiher pfänden Lagerware bei Schulden ([[geldleiher]])."
  },
  {
   "kennung": "karren",
   "titel": "Karren",
   "gruppe": "Wirtschaft",
-  "text": "Karren bringen Waren zwischen Betrieb und Markt. Es gibt den Handkarren ({wert:karren_preis_handkarren} {wert:waehrung}, {wert:karren_last_handkarren} Stück), den Pferdekarren mit einem Pferd ({wert:karren_preis_pferdekarren}, {wert:karren_last_pferdekarren}) und den Großen Pferdekarren mit zwei Pferden ({wert:karren_preis_grosser_pferdekarren}, {wert:karren_last_grosser_pferdekarren}). Jede Ladefläche trägt eine Warensorte. Ein Karren bringt beim Verkauf {wert:karren_verkauf_anteil} seines Preises, nur solange er am Betrieb steht. Unterwegs drohen [[banditen]]; eine [[eskorte]] hilft. Das Tempo hängt vom [[belag]] ab."
+  "text": "Karren bringen Waren zwischen Betrieb und Markt. Es gibt den Handkarren ({wert:karren_preis_handkarren} {wert:waehrung}, {wert:karren_last_handkarren} Stück), den Pferdekarren mit einem Pferd ({wert:karren_preis_pferdekarren}, {wert:karren_last_pferdekarren}) und den Großen Pferdekarren mit zwei Pferden ({wert:karren_preis_grosser_pferdekarren}, {wert:karren_last_grosser_pferdekarren}). Jede Ladefläche trägt eine Warensorte. Ein Karren bringt beim Verkauf {wert:karren_verkauf_anteil} seines Preises, nur solange er am Betrieb steht; der Karren, den ein Betrieb von Anfang an mitbringt, bringt nichts. Unterwegs drohen [[banditen]]; eine [[eskorte]] hilft. Das Tempo hängt vom [[belag]] ab."
  },
  {
   "kennung": "eskorte",
@@ -261,7 +261,7 @@
   "kennung": "personal",
   "titel": "Personal",
   "gruppe": "Wirtschaft",
-  "text": "Die Arbeitskräfte eines Betriebs: in der Werkstatt Lehrling ({wert:lohn_lehrling} {wert:waehrung} im Jahr), Geselle ({wert:lohn_geselle}) und Vorarbeiter ({wert:lohn_vorarbeiter}), im Umland Knecht ({wert:lohn_knecht}), Altknecht ({wert:lohn_altknecht}) und Großknecht ({wert:lohn_grossknecht}); eingestellt werden nur Anfänger, befördert wird mit Erfahrung und Brief. Dazu je nach [[statut]] Ork ({wert:lohn_ork}) und Leibeigener ({wert:lohn_leibeigener}). Sie unterscheiden sich in Tempo, Unfall- und Aufstandsrisiko. Das [[statut]] bestimmt, wer wo arbeiten darf. In Wirtshäusern wird länger gearbeitet, mit entsprechend mehr Lohn."
+  "text": "Die Arbeitskräfte eines Betriebs: in der Werkstatt Lehrling ({wert:lohn_lehrling} {wert:waehrung} im Jahr), Geselle ({wert:lohn_geselle}) und Vorarbeiter ({wert:lohn_vorarbeiter}), im Umland Knecht ({wert:lohn_knecht}), Altknecht ({wert:lohn_altknecht}) und Großknecht ({wert:lohn_grossknecht}); eingestellt werden nur Anfänger, befördert wird mit Erfahrung und Brief. Dazu je nach [[statut]] Ork ({wert:lohn_ork}) und Leibeigener ({wert:lohn_leibeigener}). Sie unterscheiden sich in Tempo, Unfall- und Aufstandsrisiko. Das [[statut]] bestimmt, wer wo arbeiten darf. Der Lohn zählt ab der Einstellung und wird am Jahresende fällig; wer entlassen wird oder selbst kündigt, bekommt ihn sofort bis zu dieser Stunde. In Wirtshäusern wird länger gearbeitet, mit entsprechend mehr Lohn."
  },
  {
   "kennung": "statut",
@@ -279,7 +279,7 @@
   "kennung": "meistergrad",
   "titel": "Meistergrad",
   "gruppe": "Wirtschaft",
-  "text": "Jedes Stück, das die Betriebe eines Hauses herstellen oder fördern, bringt Erfahrung im [[beruf|Beruf]]. Reicht sie, legt man im Wohnhaus (Reiter „Handwerk“) die Meisterprüfung ab, bis zum 6. Grad. Die Prüfung zum 2. Grad kostet {wert:meister_gebuehr_2} {wert:waehrung} und {wert:meister_ap_2} [[aktionspunkte|AP]], zum 6. Grad {wert:meister_gebuehr_6} und {wert:meister_ap_6}. Ab dem {wert:meister_stufe_2_grad}. Grad lässt sich die Werkstatt zur Stufe 2 ausbauen, ab dem {wert:meister_stufe_3_grad}. zur Stufe 3 ([[gebaeudestufe]])."
+  "text": "Was die Betriebe eines Hauses herstellen oder fördern, bringt [[erfahrung|Erfahrung]] im [[beruf|Beruf]]. Reicht sie, legt man im Wohnhaus (Reiter „Handwerk“) die Meisterprüfung ab, bis zum 6. Grad. Die Prüfung zum 2. Grad kostet {wert:meister_gebuehr_2} {wert:waehrung} und {wert:meister_ap_2} [[aktionspunkte|AP]], zum 6. Grad {wert:meister_gebuehr_6} und {wert:meister_ap_6}. Ab dem {wert:meister_stufe_2_grad}. Grad lässt sich die Werkstatt zur Stufe 2 ausbauen, ab dem {wert:meister_stufe_3_grad}. zur Stufe 3 ([[gebaeudestufe]])."
  },
  {
   "kennung": "gebaeudestufe",
@@ -291,43 +291,43 @@
   "kennung": "erfahrung",
   "titel": "Erfahrung",
   "gruppe": "Wirtschaft",
-  "text": "Das Maß für den [[meistergrad]]: Stückzahl der Waren, die die Betriebe des Hauses herstellen. Je Gardist oder Dieb zählt nur halb so viel wie je Geselle, weil Wachhaus und Schmugglerloch doppelt so viele Plätze haben."
+  "text": "Das Maß für den [[meistergrad]]: die Arbeitsstunden, die in den Waren stecken, die die Betriebe des Hauses herstellen. Je Gardist oder Dieb zählt nur halb so viel wie je Geselle, weil Wachhaus und Schmugglerloch doppelt so viele Plätze haben."
  },
  {
   "kennung": "hafen",
   "titel": "Hafen",
   "gruppe": "Hafen und Wege",
-  "text": "Liegt die Stadt an einem Fluss mit Hafen, handelt ihr mit fernen Städten am Kartenrand. Ein Klick auf den Hafen öffnet die Hafentafel: dort kauft ihr ein [[flussschiff]] und gebt ihm einen Auftrag. Der Hafen bringt der Stadt [[zoll]] ein."
+  "text": "Liegt die Stadt an einem Fluss mit Hafen, ist er ein zweiter Ort zum Handeln: dieselben Waren und Preise wie am [[markt|Marktplatz]], wenn ein [[karren|Karren]] dort steht ([[handel-von-hand]]). Der Handel mit eigenen Schiffen ([[flussschiff]], [[ferne-staedte]]) ruht zurzeit."
  },
  {
   "kennung": "flussschiff",
   "titel": "Flussschiff",
   "gruppe": "Hafen und Wege",
-  "text": "Das Schiff kostet {wert:schiff_preis} {wert:waehrung} und hat {wert:schiff_laderaeume} Laderäume zu je {wert:schiff_je_laderaum} Stück. Sein Auftrag nennt Ziel (flussauf oder flussab), Hinfracht zum Verkaufen und Rückfracht zum Kaufen, jeweils vom [[markt]] oder aus dem [[lager]] eines eigenen Betriebs, [[geleit]] und auf Wunsch „Wiederholen“. „Vorschlag“ füllt die Fracht mit dem einträglichsten Auftrag. Unterwegs drohen [[piraten]]."
+  "text": "Der Schiffshandel ruht zurzeit, Schiffe sind nicht zu kaufen. Sonst gilt: Das Schiff kostet {wert:schiff_preis} {wert:waehrung} und hat {wert:schiff_laderaeume} Laderäume zu je {wert:schiff_je_laderaum} Stück. Sein Auftrag nennt Ziel (flussauf oder flussab), Hinfracht zum Verkaufen und Rückfracht zum Kaufen, jeweils vom [[markt]] oder aus dem [[lager]] eines eigenen Betriebs, [[geleit]] und auf Wunsch „Wiederholen“. „Vorschlag“ füllt die Fracht mit dem einträglichsten Auftrag. Unterwegs drohen [[piraten]]."
  },
  {
   "kennung": "ferne-staedte",
   "titel": "Ferne Städte",
   "gruppe": "Hafen und Wege",
-  "text": "Die Städte am Kartenrand kaufen und verkaufen Waren zu eigenen Preisen. Ihre Märkte erholen sich im Lauf der Zeit, wenn man nicht handelt. Wer klug einkauft und verkauft, verdient mehr als am heimischen [[markt]], zahlt aber [[zoll]] und trägt das Risiko durch [[piraten]]."
+  "text": "Der Schiffshandel ruht zurzeit. Sonst gilt: Die Städte am Kartenrand kaufen und verkaufen Waren zu eigenen Preisen. Ihre Märkte erholen sich im Lauf der Zeit, wenn man nicht handelt. Wer klug einkauft und verkauft, verdient mehr als am heimischen [[markt]], zahlt aber [[zoll]] und trägt das Risiko durch [[piraten]]."
  },
  {
   "kennung": "zoll",
   "titel": "Zoll",
   "gruppe": "Hafen und Wege",
-  "text": "Die Stadt erhebt am Hafen einen Zoll auf Waren, die Schiffe ein- und ausführen. Er fließt in die [[stadtkasse]]. Der [[amt-zoellner|Zöllner]] erhebt ihn – und handelt dort selbst zollfrei."
+  "text": "Der Schiffshandel ruht zurzeit, und mit ihm der Zoll. Sonst gilt: Die Stadt erhebt am Hafen einen Zoll auf Waren, die Schiffe ein- und ausführen. Er fließt in die [[stadtkasse]]. Der [[amt-zoellner|Zöllner]] erhebt ihn – und handelt dort selbst zollfrei."
  },
  {
   "kennung": "piraten",
   "titel": "Piraten",
   "gruppe": "Hafen und Wege",
-  "text": "Auf dem Fluss lauern Piraten. Ein Überfall kostet Ware. Das [[geleit]] verringert die Chance; Überfälle auf eigene Schiffe erscheinen im [[protokoll]] als Warnung."
+  "text": "Der Schiffshandel ruht zurzeit. Sonst gilt: Auf dem Fluss lauern Piraten. Ein Überfall kostet Ware. Das [[geleit]] verringert die Chance; Überfälle auf eigene Schiffe erscheinen im [[protokoll]] als Warnung."
  },
  {
   "kennung": "geleit",
   "titel": "Geleit",
   "gruppe": "Hafen und Wege",
-  "text": "Schutz für ein [[flussschiff]], ähnlich der [[eskorte]] für Karren: je stärker, desto teurer je Fahrt und desto weniger Verlust durch [[piraten]]."
+  "text": "Der Schiffshandel ruht zurzeit. Sonst gilt: Schutz für ein [[flussschiff]], ähnlich der [[eskorte]] für Karren: je stärker, desto teurer je Fahrt und desto weniger Verlust durch [[piraten]]."
  },
  {
   "kennung": "weg",
@@ -363,7 +363,7 @@
   "kennung": "steinmetz",
   "titel": "Steinmetz",
   "gruppe": "Berufe",
-  "text": "Der Steinmetz bricht im Steinbruch [[stein|Bruchstein und Granit]] und macht in der Maurerei Schleifziegel, Grabsteine und Mühlsteine. Die Goldschmiede braucht seine Schleifziegel für das Prunkschwert; er selbst braucht in der Steinmetzhütte Werkzeug vom [[schmied|Schmied]] (Säule, Taufbecken, Steinfigur, Grabmal)."
+  "text": "Der Steinmetz bricht im Steinbruch [[stein|Bruchstein und Granit]] und macht in der Maurerei Schleifziegel, Grabsteine und Mühlsteine. Die Goldschmiede braucht seine Schleifziegel für das Prunkschwert; er selbst braucht für die Steinfigur Werkzeug vom [[schmied|Schmied]]. Höhere Stufen: Steinschneiderei (Säule, Taufbecken) und Steinmetzhütte (Steinfigur, Grabmal)."
  },
  {
   "kennung": "alchimist",
@@ -381,7 +381,7 @@
   "kennung": "prediger",
   "titel": "Prediger",
   "gruppe": "Berufe",
-  "text": "Der Klosterhof liefert Lumpen und Wachs, die Kirche (→ Dom → Kathedrale) macht Papier, Kerzen und Lehrschriften, später Hetzschriften, Psalter, Stundenbücher und Reliquiare. Zur Messe um 10 Uhr kommen die Gläubigen der Stadt und spenden steuerfrei. [[ablass]] und [[beichte]] sind weitere Einnahmequellen, Lehrschrift und Hetzschrift wirken für jedes Haus. Die [[konfession]] beeinflusst die Messe."
+  "text": "Der Klosterhof liefert Lumpen und Wachs, die Kapelle (→ Kirche → Stadtkirche) macht Papier, Kerzen und Lehrschriften, später Hetzschriften, Psalter, Stundenbücher und Reliquiare. Zur Messe um 10 Uhr kommen die Gläubigen der Stadt und spenden steuerfrei. [[ablass]] und [[beichte]] sind weitere Einnahmequellen, Lehrschrift und Hetzschrift wirken für jedes Haus. Die [[konfession]] beeinflusst die Messe."
  },
  {
   "kennung": "ablass",
@@ -411,7 +411,7 @@
   "kennung": "geldleiher",
   "titel": "Geldleiher",
   "gruppe": "Berufe",
-  "text": "Kein Handwerk, keine Ware: Wechselstube → Geldleihe → Bankhaus. Er legt Bargeld in die Kasse; seine Schreiber verleihen es an Bürger der Stadt, mit Zins und Ausfällen, und verdienen am Wechsel auswärtiger Kaufleute. Auch Häuser können im [[wohnhaus]] (Reiter „Geld“) einen Kredit aufnehmen. Über 20 Prozent Zins ist der Schuldschein ein Beweis gegen den Geldleiher ([[wucher]]). Der Geldleiher selbst leiht nicht."
+  "text": "Kein Handwerk, keine Ware: Wechselstube → Geldleihe → Bankhaus. Er legt Bargeld in die Kasse; seine Schreiber verleihen es an Bürger der Stadt, mit Zins und Ausfällen (gerechnet vom höchsten Kassenstand des Jahres), und verdienen am Wechsel auswärtiger Kaufleute. Auch Häuser können im [[wohnhaus]] (Reiter „Geld“) einen Kredit aufnehmen. Über 20 Prozent Zins ist der Schuldschein ein Beweis gegen den Geldleiher ([[wucher]]). Der Geldleiher selbst leiht nicht."
  },
  {
   "kennung": "wucher",
@@ -423,7 +423,7 @@
   "kennung": "parfumeur",
   "titel": "Parfumeur",
   "gruppe": "Berufe",
-  "text": "Der Duftgarten liefert Lavendel und Jasmin, die Siederei (→ Duftwerkstatt → Parfumerie) macht Politur, die Blume der Zwietracht und Giftdolche (aus einem Dolch des [[schmied|Schmieds]] und Politur), später Moschusduft, Fechterduft, Heiligenduft und Schattendolch (wieder aus einem Dolch, dazu Eisen, Beschlag und Politur). Vier Waren wirken für jedes Haus: Moschusduft (Brautschau und Rat), Blume der Zwietracht (ein Ratsherr verliert Gunst), Heiligenduft und Giftdolch. Politur brauchen auch Goldkette ([[schmied]]) und Prunktruhe ([[tischler]])."
+  "text": "Der Duftgarten liefert Lavendel und Jasmin, die Siederei (→ Duftwerkstatt → Parfumerie) macht Politur, die Blume der Zwietracht und Giftdolche (aus einem Dolch des [[schmied|Schmieds]] und Politur), später Moschusduft, Fechterduft, Heiligenduft und Schattendolch (wieder aus einem Dolch, dazu Eisen, Beschlag und Politur). Vier Waren wirken für jedes Haus: Moschusduft (Brautschau und Rat), Blume der Zwietracht (die [[meinung|Meinung]] eines Ratsherrn sinkt), Heiligenduft und Giftdolch. Politur brauchen auch Goldkette ([[schmied]]) und Prunktruhe ([[tischler]])."
  },
  {
   "kennung": "lehrgeld",
@@ -441,7 +441,7 @@
   "kennung": "rohstoff",
   "titel": "Rohstoff",
   "gruppe": "Waren",
-  "text": "Ein Rohstoff kommt aus einem [[umlandbetrieb]]: Eisen, Silber, Gold, Holz, Bruchstein, Granit, Kräuter, Kröten, Gerste, Roggen, Lumpen, Wachs, Lavendel, Jasmin. Er wird in Werkstätten zu [[zwischenware|Zwischenwaren]] und [[fertigware|Fertigwaren]] weiterverarbeitet oder unverarbeitet am [[markt]] verkauft."
+  "text": "Ein Rohstoff kommt aus einem [[umlandbetrieb]]: Eisen, Silber, Holz, Bruchstein, Granit, Kräuter, Kröten, Gerste, Roggen, Lumpen, Wachs, Lavendel, Jasmin. Nur Gold gibt es allein am Markt. Er wird in Werkstätten zu [[zwischenware|Zwischenwaren]] und [[fertigware|Fertigwaren]] weiterverarbeitet oder unverarbeitet am [[markt]] verkauft."
  },
  {
   "kennung": "zwischenware",
@@ -471,7 +471,7 @@
   "kennung": "gold",
   "titel": "Gold",
   "gruppe": "Waren",
-  "text": "Der wertvollste Rohstoff: Goldkette und Prunkschwert der Goldschmiede ([[schmied]]) brauchen ihn. Rahmenstufe 3 im Marktfenster."
+  "text": "Der wertvollste Rohstoff: Goldkette und Prunkschwert der Goldschmiede ([[schmied]]) brauchen ihn. Keine Grube fördert Gold; ihr kauft es am [[markt]]."
  },
  {
   "kennung": "holz",
@@ -519,13 +519,13 @@
   "kennung": "lehrschrift",
   "titel": "Lehrschrift",
   "gruppe": "Waren",
-  "text": "Ein Erzeugnis der Kirche ([[prediger]]): Das Oberhaupt liest sie im [[familie|Familienbuch]] und gewinnt ein halbes Stern an einem [[talente|Talent]], aber nur bis 3 Sterne, einmal im Jahr."
+  "text": "Ein Erzeugnis der Kirche ([[prediger]]): Das Oberhaupt liest sie im [[familie|Familienbuch]] und gewinnt einen halben Stern in einem [[talente|Talent]], aber nur bis 3 Sterne, einmal im Jahr. Dazu braucht das [[wohnhaus]] eine Bibliothek."
  },
  {
   "kennung": "moschusduft",
   "titel": "Moschusduft",
   "gruppe": "Waren",
-  "text": "Ein Duft des [[parfumeur|Parfumeurs]]: In der [[brautschau]] bringt er Zuneigung über das Jahreslimit hinaus, im [[stadtrat]] Gunst ohne Bestechungsspur. Einmal im Jahr je Person, kostet [[aktionspunkte|AP]]."
+  "text": "Ein Duft des [[parfumeur|Parfumeurs]]: In der [[brautschau]] bringt er Zuneigung über das Jahreslimit hinaus, im [[stadtrat]] hebt er die [[meinung|Meinung]] ohne Bestechungsspur. Einmal im Jahr je Person, kostet [[aktionspunkte|AP]]."
  },
  {
   "kennung": "stadt",
@@ -585,7 +585,7 @@
   "kennung": "ki-haus",
   "titel": "KI-Häuser",
   "gruppe": "Haus und Familie",
-  "text": "Die Rivalen spielen nach denselben Regeln und mit denselben Informationen wie ihr – keine Schummelei. Sie stellen Betriebe um, besetzen freie Plätze mit der besten erlaubten Arbeitskraft, kaufen Karren, bauen, bewerben sich im [[stadtrat]] und greifen je nach Charakter (vorsichtig, ausgewogen, wagemutig) zu [[gauner|Gaunermitteln]]. Mitspielen: Haus Eisenbart (Zwerge, Schmiede), Haus Eichwald (Elben, Tischler), Haus Kieselbach (Halblinge, Steinmetze). Im Hauptmenü wählt man 1 bis 3 Rivalen."
+  "text": "Die Rivalen spielen nach denselben Regeln und mit denselben Informationen wie ihr – keine Schummelei. Sie stellen Betriebe um, besetzen freie Plätze mit der besten erlaubten Arbeitskraft, kaufen Karren, bauen, bewerben sich im [[stadtrat]] und greifen je nach Charakter (vorsichtig, ausgewogen, wagemutig) zu [[gauner|Gaunermitteln]]. Name, Volk, Beruf und Wappen der Häuser werden für jede neue Partie gewürfelt. Im Hauptmenü wählt man 0 bis 7 Rivalen."
  },
  {
   "kennung": "wappen",
@@ -615,7 +615,7 @@
   "kennung": "familie",
   "titel": "Familie",
   "gruppe": "Haus und Familie",
-  "text": "Die Familientafel (Taste F) zeigt Oberhaupt, Ehepartner, Kinder und Verwandte, ihre [[talente]], [[gesundheit|Gesundheit]] und [[portraet|Porträts]]. Dort steht auch die [[brautschau]], die Wahl des [[erbfolge|Erben]], das Üben von Talenten, die Lehrschrift und das [[konvertieren|Konvertieren]]."
+  "text": "Das Familienbuch (Taste F) zeigt Oberhaupt, Ehepartner, Kinder und Verwandte, ihre [[talente]], [[gesundheit|Gesundheit]] und [[portraet|Porträts]]. Dort steht auch die [[brautschau]], die Wahl des [[erbfolge|Erben]], das Üben von Talenten, die Lehrschrift und das [[konvertieren|Konvertieren]]."
  },
  {
   "kennung": "portraet",
@@ -657,7 +657,7 @@
   "kennung": "aktivitaeten",
   "titel": "Aktivitäten",
   "gruppe": "Haus und Familie",
-  "text": "Was Ihr mit einer wichtigen Person unternehmen könnt, um ihre [[meinung|Meinung]] zu heben: Geschenk, Gastmahl, Zechen, Messe, Brettspiel oder Jagd. Jede kostet [[aktionspunkte|AP]], manche auch Gulden. Geht es gut, steigt die Meinung, geht es schief (Streit bei Tisch, Unfall auf der Jagd), sinkt sie. Chance und Wirkung hängen von den [[charakterzuege|Charakterzügen]] der Person ab; ausgegraute Aktivitäten nennen ihren Grund (schon in diesem Jahr, anderer Glaube, zu wenig Rang). Ein Klick auf ein Porträt öffnet das Charakterfenster mit dem Knopf „Aktivitäten“."
+  "text": "Was ihr mit einer wichtigen Person unternehmen könnt, um ihre [[meinung|Meinung]] zu heben: Geschenk, Gastmahl (braucht einen Festsaal; den gibt es im Wohnhaus noch nicht), Zechen, Messe, Brettspiel oder Jagd. Jede kostet [[aktionspunkte|AP]], manche auch Gulden. Geht es gut, steigt die Meinung, geht es schief (Streit bei Tisch, Unfall auf der Jagd), sinkt sie. Chance und Wirkung hängen von den [[charakterzuege|Charakterzügen]] der Person ab; ausgegraute Aktivitäten nennen ihren Grund (schon in diesem Jahr, anderer Glaube, zu wenig Rang). Ein Klick auf ein Porträt öffnet das Charakterfenster mit dem Knopf „Aktivitäten“."
  },
  {
   "kennung": "talente",
@@ -675,21 +675,21 @@
   "kennung": "stress",
   "titel": "Stress",
   "gruppe": "Haus und Familie",
-  "text": "[[oberhaupt|Oberhaupt]], Erbe und Ehepartner haben Stress von 0 bis {wert:stress_hoechstwert}. Er steigt, wenn eine Person gegen ihren Charakter handelt (ein ehrliches Oberhaupt heuert eine Bande an, ein träges übt ein Talent, ein scheues gibt ein Gastmahl), durch Trauer um Angehörige, Streit im Haus, Verluste und verfallende Preise, Bargeld im Minus, Diebstahl, Brand und Überfall, eine verlorene Wahl oder einen abgelehnten Antrag, eine Anklage oder ein Urteil und durch Krankheit. Jedes Jahr sinkt er um {wert:stress_abklingen}, in einer glücklichen Ehe mehr. Ventile sind die [[aktivitaeten|Aktivitäten]] Zechen im Wirtshaus, Messe und Jagd – je Art einmal im Jahr; wer sie mag, baut mehr ab, wer sie nicht mag, bekommt Stress statt Ruhe. Mit der Person zecht auch das Gegenüber seinen Stress weg, wenn es selbst welchen hat. Ab {wert:stress_stufe1} ist die Person angespannt (weniger Erfahrung der [[lebensweise|Lebensweise]], mehr Gefahr bei Aktivitäten), ab {wert:stress_stufe2} zermürbt (dazu ein halber Stern weniger in jedem [[talente|Talent]], öfter krank, der Ehepartner denkt schlechter über sie). Bei {wert:stress_hoechstwert} bricht sie zusammen: ein neuer [[charakterzuege|Charakterzug]] (Trinker, Schwermütig oder Reizbar) oder eine leichte [[krankheiten|Krankheit]], danach sinkt der Stress auf {wert:stress_danach}. KI-Häuser meiden, was ihr Oberhaupt stresst, und gönnen ihm übrige Aktionspunkte als Ventil. Den Balken mit allen Gründen zeigt das Charakterfenster; bei fremden Personen seht Ihr nur, wie sie wirken."
+  "text": "[[oberhaupt|Oberhaupt]], Erbe und Ehepartner haben Stress von 0 bis {wert:stress_hoechstwert}. Er steigt, wenn eine Person gegen ihren Charakter handelt (ein ehrliches Oberhaupt heuert eine Bande an, ein träges übt ein Talent, ein scheues gibt ein Gastmahl), durch Trauer um Angehörige, Streit im Haus, Verluste und verfallende Preise, Bargeld im Minus, Diebstahl, Brand und Überfall, eine verlorene Wahl oder einen abgelehnten Antrag, eine Anklage oder ein Urteil und durch Krankheit. Jedes Jahr sinkt er um {wert:stress_abklingen}, in einer glücklichen Ehe mehr. Ventile sind die [[aktivitaeten|Aktivitäten]] Zechen im Wirtshaus, Messe und Jagd – je Art einmal im Jahr; wer sie mag, baut mehr ab, wer sie nicht mag, bekommt Stress statt Ruhe. Mit der Person zecht auch das Gegenüber seinen Stress weg, wenn es selbst welchen hat. Ab {wert:stress_stufe1} ist die Person angespannt (weniger Erfahrung der [[lebensweise|Lebensweise]], mehr Gefahr bei Aktivitäten), ab {wert:stress_stufe2} zermürbt (dazu ein halber Stern weniger in jedem [[talente|Talent]], öfter krank, der Ehepartner denkt schlechter über sie). Bei {wert:stress_hoechstwert} bricht sie zusammen: ein neuer [[charakterzuege|Charakterzug]] (Trinker, Schwermütig oder Reizbar) oder eine leichte [[krankheiten|Krankheit]], danach sinkt der Stress auf {wert:stress_danach}. KI-Häuser meiden, was ihr Oberhaupt stresst, und gönnen ihm übrige Aktionspunkte als Ventil. Den Balken mit allen Gründen zeigt das Charakterfenster; bei fremden Personen seht ihr nur, wie sie wirken."
  },
  {
   "kennung": "geheimnisse",
   "titel": "Geheimnisse",
   "gruppe": "Haus und Familie",
   "bilder": ["geheimnis:ehebruch|Ehebruch", "geheimnis:ketzerei|Ketzerei", "geheimnis:schulden|Schulden", "geheimnis:mord|Mord"],
-  "text": "Manche Personen hüten ein Geheimnis: [[oberhaupt|Oberhaupt]], Erbe und Ehepartner der Häuser und die Ratsherren. Es gibt vier Arten. Ehebruch (nur Verheiratete; gesellige, schöne und verschlagene öfter, ehrliche und fromme selten, mit schlechter Meinung über den Ehepartner und zermürbt öfter), Ketzerei (wer den Glauben wechselt, bleibt heimlich beim alten – fromme eher, zynische nie; Zyniker auch so), Schulden (Bargeld im Minus oder hohe Kredite – vorbei, sobald sie getilgt sind) und Mord (stirbt das Opfer an Krötenschleim oder einem Giftdolch, hütet ihn das Oberhaupt, das den Anschlag bestellte; er verjährt nie). Ratsherren haben schon zu Spielbeginn manchmal eines. Andere Häuser erfahren davon durch einen Spitzel (je Geheimnis etwa {wert:geheimnis_spitzel} %, auf einen Ratsherrn angesetzt {wert:geheimnis_spitzel_ratsherr} %), durch Gerede (jedes Jahr {wert:geheimnis_gerede} %) und aus der Beichte: Fromme und Pilger beichten, eine Kirche desselben Glaubens hört es mit {wert:geheimnis_beichte} % – nutzen kann sie es erst, wenn sie das Beichtgeheimnis bricht. Ein Ehebruch kann auch der Ehepartner selbst entdecken; das bleibt im Haus, schadet aber der Ehe. Was Ihr wisst, steht im Charakterfenster der Person. Ihr könnt schweigen, erpressen (ein Erpresserbrief um Gulden – zahlt das Haus, vergesst Ihr es – oder die Ratsstimme: In der nächsten Ratssitzung stimmt der Erpresste bei allen Punkten wie Ihr, Euer Antrag und Eure Wahl für Euch; beides ist eine Spur „Erpressung“), vor Gericht anzeigen (Mord ist ein sicherer Schuldspruch, Ehebruch und Ketzerei knapp – Buße {wert:geheimnis_busse}, bei Mord {wert:geheimnis_mord_busse} und ein Jahr Kerker; Ketzerei nur, wenn ein Stadtglaube gilt und der Ketzer sich nach außen zu ihm bekennt – wer offen einen anderen Glauben lebt, ist kein Ketzer; Schulden sind kein Vergehen; ein verurteilter Ratsherr verliert seinen Sitz) oder bloßstellen (ohne Gericht und ohne Spur: weniger Ansehen für {wert:geheimnis_ansehen_jahre} Jahre, bei Schulden leihen die Geldleiher weniger, Ehepartner, Glaubensbrüder oder Angehörige des Opfers denken schlechter). Danach weiß es die ganze Stadt, und es taugt zu nichts mehr. Wer ein Geheimnis hütet, trägt [[stress|Stress]] daran, erpresst oder bloßgestellt noch mehr. Die Knoten Gerüchteküche und Verschwiegen der [[lebensweise|Lebensweise]] helfen beim Erfahren und beim Hüten. Auch KI-Häuser nutzen, was sie wissen."
+  "text": "Manche Personen hüten ein Geheimnis: [[oberhaupt|Oberhaupt]], Erbe und Ehepartner der Häuser und die Ratsherren. Es gibt vier Arten. Ehebruch (nur Verheiratete; gesellige, schöne und verschlagene öfter, ehrliche und fromme selten, mit schlechter Meinung über den Ehepartner und zermürbt öfter), Ketzerei (wer den Glauben wechselt, bleibt heimlich beim alten – fromme eher, zynische nie; Zyniker auch so), Schulden (Bargeld im Minus oder hohe Kredite – vorbei, sobald sie getilgt sind) und Mord (stirbt das Opfer an Krötenschleim oder einem Giftdolch, hütet ihn das Oberhaupt, das den Anschlag bestellte; er verjährt nie). Ratsherren haben schon zu Spielbeginn manchmal eines. Andere Häuser erfahren davon durch einen Spitzel (je Geheimnis etwa {wert:geheimnis_spitzel} %, auf einen Ratsherrn angesetzt {wert:geheimnis_spitzel_ratsherr} %), durch Gerede (jedes Jahr {wert:geheimnis_gerede} %) und aus der Beichte: Fromme und Pilger beichten, eine Kirche desselben Glaubens hört es mit {wert:geheimnis_beichte} % – nutzen kann sie es erst, wenn sie das Beichtgeheimnis bricht. Ein Ehebruch kann auch der Ehepartner selbst entdecken; das bleibt im Haus, schadet aber der Ehe. Was ihr wisst, steht im Charakterfenster der Person. Ihr könnt schweigen, erpressen (ein Erpresserbrief um Gulden – zahlt das Haus, vergesst ihr es – oder die Ratsstimme: In der nächsten Ratssitzung stimmt der Erpresste bei allen Punkten wie ihr, bei eurem Antrag und eurer Wahl für euch; beides ist eine Spur „Erpressung“), vor Gericht anzeigen (Mord ist ein sicherer Schuldspruch, Ehebruch und Ketzerei knapp – Buße {wert:geheimnis_busse}, bei Mord {wert:geheimnis_mord_busse} und ein Jahr Kerker; Ketzerei nur, wenn ein Stadtglaube gilt und der Ketzer sich nach außen zu ihm bekennt – wer offen einen anderen Glauben lebt, ist kein Ketzer; Schulden sind kein Vergehen; ein verurteilter Ratsherr verliert seinen Sitz) oder bloßstellen (ohne Gericht und ohne Spur: weniger Ansehen für {wert:geheimnis_ansehen_jahre} Jahre, bei Schulden leihen die Geldleiher weniger, Ehepartner, Glaubensbrüder oder Angehörige des Opfers denken schlechter). Danach weiß es die ganze Stadt, und es taugt zu nichts mehr. Wer ein Geheimnis hütet, trägt [[stress|Stress]] daran, erpresst oder bloßgestellt noch mehr. Die Knoten Gerüchteküche und Verschwiegen der [[lebensweise|Lebensweise]] helfen beim Erfahren und beim Hüten. Auch KI-Häuser nutzen, was sie wissen."
  },
  {
   "kennung": "charakterzuege",
   "titel": "Charakterzüge",
   "gruppe": "Haus und Familie",
   "bilder": ["zug:bescheiden|Bescheiden", "zug:ehrlich|Ehrlich", "zug:einaeugig|Einäugig", "zug:entstellt|Entstellt", "zug:feige|Feige", "zug:fleissig|Fleißig", "zug:fromm|Fromm", "zug:geduldig|Geduldig", "zug:gelehrt|Gelehrt", "zug:gesellig|Gesellig", "zug:gierig|Gierig", "zug:grosszuegig|Großzügig", "zug:hochmuetig|Hochmütig", "zug:jaehzornig|Jähzornig", "zug:klug|Klug", "zug:kraenklich|Kränklich", "zug:lahm|Lahm", "zug:mutig|Mutig", "zug:pilger|Pilger", "zug:reizbar|Reizbar", "zug:scheu|Scheu", "zug:schoen|Schön", "zug:schwermuetig|Schwermütig", "zug:stark|Stark", "zug:traege|Träge", "zug:trinker|Trinker", "zug:verkrueppelt|Verkrüppelte Hand", "zug:verschlagen|Verschlagen", "zug:zynisch|Zynisch"],
-  "text": "Jede erwachsene Person hat drei Züge der Persönlichkeit (zum Beispiel gierig oder gütig), manche bringen einen angeborenen Zug mit, und im Lauf des Lebens kommen durch Ereignisse erworbene Züge dazu. Manche davon sind bleibende Versehrungen (Einäugig, Entstellt, Lahm, Verkrüppelte Hand) nach Einbruch, Brand, Rauferei, Kerker oder einem schlecht geheilten Knochenbruch; sie bleiben fürs Leben, nur ein Medicus beim Knochenbruch verhindert Lahm. Ein Zug ändert die [[talente|Talente]] (grün: Sterne mehr, rot: weniger), den Haushalt, die Anfälligkeit für [[krankheiten|Krankheiten]] oder – bei Ratsherren – die Wirkung von Geschenken. Gegensätze schließen sich aus. Ein Klick auf ein Porträt öffnet das Charakterfenster. Alle Züge:\n{wert:zuege_liste}"
+  "text": "Jede erwachsene Person hat drei Züge der Persönlichkeit (zum Beispiel gierig oder großzügig), manche bringen einen angeborenen Zug mit, und im Lauf des Lebens kommen durch Ereignisse erworbene Züge dazu. Manche davon sind bleibende Versehrungen (Einäugig, Entstellt, Lahm, Verkrüppelte Hand) nach Einbruch, Brand, Rauferei, Kerker oder einem schlecht geheilten Knochenbruch; sie bleiben fürs Leben, nur ein Medicus beim Knochenbruch verhindert Lahm. Ein Zug ändert die [[talente|Talente]] (grün: Sterne mehr, rot: weniger), den Haushalt, die Anfälligkeit für [[krankheiten|Krankheiten]] oder – bei Ratsherren – die Wirkung von Geschenken. Gegensätze schließen sich aus. Ein Klick auf ein Porträt öffnet das Charakterfenster. Alle Züge:\n{wert:zuege_liste}"
  },
  {
   "kennung": "gesundheit",
@@ -701,13 +701,13 @@
   "kennung": "krankheiten",
   "titel": "Krankheiten und Pest",
   "gruppe": "Haus und Familie",
-  "text": "Husten, Ruhr, Lungenentzündung, Knochenbruch, Vergesslichkeit, Angst im Dunkeln, Haarausfall oder Lachanfälle. Ruhr und Lungenentzündung können tödlich sein. Alle paar Jahrzehnte kommt die Pest: Viele erkranken, ein Teil stirbt (Zwerge und Elben sind weniger anfällig), und alle Betriebe arbeiten ein Jahr lang langsamer. Ein Medicus halbiert das Pestrisiko. Im [[hinterzimmer]] lässt sich anderen Häusern Krankheit schicken."
+  "text": "Husten, Ruhr, Lungenentzündung, Knochenbruch, Vergesslichkeit, Angst im Dunkeln, Haarausfall oder Lachanfälle. Ruhr und Lungenentzündung können tödlich sein. Alle paar Jahrzehnte kommt die Pest: Viele erkranken, ein Teil stirbt (Zwerge und Elben sind weniger anfällig), und alle Betriebe arbeiten ein Jahr lang langsamer. Ein Medicus halbiert bei Pestkranken das Sterberisiko. Im [[hinterzimmer]] lässt sich anderen Häusern Krankheit schicken; sie dauert mindestens ein ganzes Jahr, wenn niemand sie heilt."
  },
  {
   "kennung": "wohnhaus",
   "titel": "Wohnhaus",
   "gruppe": "Haus und Familie",
-  "text": "Euer Haus wohnt getrennt von den Betrieben und baut sein Wohnhaus am selben Ort Stufe für Stufe aus: {wert:haus_name_1} (zum Start), {wert:haus_name_2} ({wert:haus_ausbau_2} {wert:waehrung}, Unterhalt {wert:haus_unterhalt_2}, +{wert:haus_ansehen_2} Ansehen), {wert:haus_name_3} ({wert:haus_ausbau_3}), {wert:haus_name_4} ({wert:haus_ausbau_4}) und {wert:haus_name_5} ({wert:haus_ausbau_5}). Das Haus ist Pflicht für den [[stand]]: Eine Stufe über dem eigenen Stand darf man höchstens bauen. Das Wohnhaus hat Reiter für Haus, [[familie]], Handwerk ([[meistergrad]]), Geld ([[geldleiher|Kredite]]) und [[hinterzimmer]]. Siehe [[ansehen]], [[leerstand]], [[bauen]]."
+  "text": "Euer Haus wohnt getrennt von den Betrieben. Bis zum {wert:haus_name_3} baut ihr das Wohnhaus am selben Ort aus; {wert:haus_name_4} und {wert:haus_name_5} entstehen nur als Neubau ([[bauen]]) oder durch Kauf eines [[leerstand|leeren]] Hauses. Die Stufen: {wert:haus_name_1} (zum Start), {wert:haus_name_2} ({wert:haus_ausbau_2} {wert:waehrung}, Unterhalt {wert:haus_unterhalt_2}, +{wert:haus_ansehen_2} Ansehen), {wert:haus_name_3} ({wert:haus_ausbau_3}), {wert:haus_name_4} ({wert:haus_ausbau_4}) und {wert:haus_name_5} ({wert:haus_ausbau_5}). Das Haus ist Pflicht für den [[stand]]: Eine Stufe über dem eigenen Stand darf man höchstens bauen. Das Wohnhaus hat Reiter für Haus, [[familie]], Handwerk ([[meistergrad]]), Geld ([[geldleiher|Kredite]]) und [[hinterzimmer]]. Siehe [[ansehen]], [[leerstand]], [[bauen]]."
  },
  {
   "kennung": "ansehen",
@@ -719,19 +719,19 @@
   "kennung": "hinterzimmer",
   "titel": "Hinterzimmer",
   "gruppe": "Haus und Familie",
-  "text": "Der Reiter im [[wohnhaus]] (Taste H), von dem aus ihr [[gauner|Banden]] gegen andere Häuser anheuert, eine [[hetzschrift|Hetzschrift]] verbreitet, die Blume der Zwietracht sät und Krötenschleim mischt. Die Stücke werden nachts ausgeführt ([[dunkle-nacht]]) und hinterlassen eine [[spur]]."
+  "text": "Der Reiter im [[wohnhaus]] (Taste H), von dem aus ihr [[gauner|Banden]] gegen andere Häuser anheuert, eine [[hetzschrift|Hetzschrift]] verbreitet, die Blume der Zwietracht sät und Krötenschleim mischt. Banden und Erpresserbriefe brauchen den Raum Hinterzimmer (ab dem {wert:haus_name_2}) oder einen Betrieb des [[dieb|Diebs]]. Die Stücke werden nachts ausgeführt ([[dunkle-nacht]]) und hinterlassen eine [[spur]]."
  },
  {
   "kennung": "stand",
   "titel": "Stand",
   "gruppe": "Stand und Rat",
-  "text": "Jedes Haus beginnt als Gemeiner und steigt auf: {wert:stand_name_2}, {wert:stand_name_3}, {wert:stand_name_4}, {wert:stand_name_5}, {wert:stand_name_6}. Der Aufstieg verlangt [[reinvermoegen|Vermögen]] (zum {wert:stand_name_2} {wert:stand_schwelle_2} {wert:waehrung}, zum {wert:stand_name_3} {wert:stand_schwelle_3}) und das passende [[wohnhaus]], und kostet eine Gebühr im [[rathaus]] ({wert:stand_gebuehr_2} für den {wert:stand_name_2}). Der Stand bestimmt, welche Ämter ihr im [[stadtrat]] anstreben dürft und welche Gebäude ihr bauen dürft."
+  "text": "Jedes Haus beginnt als Gemeiner und steigt auf: {wert:stand_name_2}, {wert:stand_name_3}, {wert:stand_name_4}, {wert:stand_name_5}, {wert:stand_name_6}. Der Aufstieg verlangt [[reinvermoegen|Vermögen]] (zum {wert:stand_name_2} {wert:stand_schwelle_2} {wert:waehrung}, zum {wert:stand_name_3} {wert:stand_schwelle_3}) und das passende [[wohnhaus]], und kostet eine Gebühr in bar im [[rathaus]] ({wert:stand_gebuehr_2} für den {wert:stand_name_2}). Der Stand bestimmt, welche Ämter ihr im [[stadtrat]] anstreben dürft und welche Gebäude ihr bauen dürft."
  },
  {
   "kennung": "buergerrecht",
   "titel": "Bürgerrecht",
   "gruppe": "Stand und Rat",
-  "text": "Ab {wert:buerger_schwelle} {wert:waehrung} (Reinvermögen) könnt ihr im [[rathaus]] das Bürgerrecht erwerben. Als Bürger dürft ihr euch um ein Amt im [[stadtrat]] bewerben und ein Bürgerhaus bauen."
+  "text": "Ab {wert:buerger_schwelle} {wert:waehrung} (Reinvermögen) könnt ihr im [[rathaus]] das Bürgerrecht erwerben, wenn ihr im {wert:haus_name_2} wohnt ([[wohnhaus]]). Als Bürger dürft ihr euch um ein Amt im [[stadtrat]] bewerben, Umlandbetriebe pachten ([[pacht]]) und ein {wert:haus_name_3} bauen."
  },
  {
   "kennung": "stadtrat",
@@ -743,7 +743,7 @@
   "kennung": "amt",
   "titel": "Ämter",
   "gruppe": "Stand und Rat",
-  "text": "Sieben Ämter in vier Stufen: [[amt-buergermeister|Bürgermeister]], [[amt-stadtrichter|Stadtrichter]], [[amt-kaemmerer|Kämmerer]], [[amt-stadthauptmann|Stadthauptmann]], [[amt-marktmeister|Marktmeister]], [[amt-gefaengniswaerter|Gefängniswärter]] und [[amt-zoellner|Zöllner]]. Jedes Amt hat Befugnisse, ein Einkommen und einen Mindest-[[stand]]. Besetzt wird es per Wahl durch die höheren Ämter ([[stadtrat]])."
+  "text": "Sieben Ämter in vier Stufen: [[amt-buergermeister|Bürgermeister]], [[amt-stadtrichter|Stadtrichter]], [[amt-kaemmerer|Kämmerer]], [[amt-stadthauptmann|Stadthauptmann]], [[amt-marktmeister|Marktmeister]], [[amt-gefaengniswaerter|Gefängniswärter]] und [[amt-zoellner|Zöllner]]. Jedes Amt hat Befugnisse, ein Einkommen und einen Mindest-[[stand]]. Besetzt wird es per Wahl durch die höheren Ämter ([[stadtrat]]). Daneben vergibt der Rat das Amt des Dompredigers für drei Jahre; dafür braucht ein Haus eine eigene Kirche ([[prediger]])."
  },
  {
   "kennung": "amt-buergermeister",
@@ -785,7 +785,7 @@
   "kennung": "amt-zoellner",
   "titel": "Zöllner",
   "gruppe": "Stand und Rat",
-  "text": "Erhebt den [[zoll]] der Stadt am Hafen – und handelt dort selbst zollfrei. Das unterste Amt, mindestens Bürger."
+  "text": "Erhebt den [[zoll]] der Stadt am Hafen – und handelt dort selbst zollfrei (der Schiffshandel ruht zurzeit). Das unterste Amt, mindestens Bürger."
  },
  {
   "kennung": "ratsherr",
@@ -809,7 +809,7 @@
   "kennung": "bauvorhaben",
   "titel": "Bauvorhaben der Stadt",
   "gruppe": "Stand und Rat",
-  "text": "Ein Antrag im [[stadtrat]]: Brunnen (gegen Krankheiten), Mauer (gegen nächtliche Taten), Hafen (für schnellere Schiffe) oder ein größerer Marktplatz (mehr [[nachfrage|Nachfrage]]). Bezahlt aus der [[stadtkasse]], und nur, wenn die Kasse es deckt; die Ratsherren stimmen dafür, wenn danach noch die Reserve bleibt. Es bringt dem Antragsteller Ansehen."
+  "text": "Ein Antrag im [[stadtrat]]: Brunnen (gegen Krankheiten), Mauer (gegen nächtliche Taten), Hafen (für schnellere Schiffe; der Schiffshandel ruht zurzeit) oder ein größerer Marktplatz (mehr [[nachfrage|Nachfrage]]). Bezahlt aus der [[stadtkasse]], und nur, wenn die Kasse es deckt; die Ratsherren stimmen dafür, wenn danach noch die Reserve bleibt. Es bringt dem Antragsteller Ansehen."
  },
  {
   "kennung": "fest",
@@ -821,19 +821,19 @@
   "kennung": "stadtkasse",
   "titel": "Stadtkasse",
   "gruppe": "Stand und Rat",
-  "text": "Die Kasse der Stadt: Sie nimmt die [[umsatzsteuer|Umsatzsteuer]] aller Verkäufe ein ({wert:steuersatz}), dazu den Glaubenszins, Bußen und Gerichtsgebühren und den [[zoll]], und zahlt Amtsgehälter, [[bauvorhaben]] und [[fest|Feste]]. Der Reiter „Stadtkasse“ im [[rathaus]] zeigt Stand, Steuersatz, Einnahmen und Ausgaben; die einzelnen Posten sieht nur der [[amt-kaemmerer|Kämmerer]]."
+  "text": "Die Kasse der Stadt: Sie nimmt die [[umsatzsteuer|Umsatzsteuer]] aller Verkäufe ein ({wert:steuersatz}, dazu 0,05 % Feuersteuer), außerdem den Glaubenszins, Bußen und Gerichtsgebühren und den [[zoll]], und zahlt Amtsgehälter, [[bauvorhaben]] und [[fest|Feste]]. Der Reiter „Stadtkasse“ im [[rathaus]] zeigt Stand, Steuersatz, Einnahmen und Ausgaben; die einzelnen Posten sieht nur der [[amt-kaemmerer|Kämmerer]]."
  },
  {
   "kennung": "ratssitzung",
   "titel": "Ratssitzung",
   "gruppe": "Stand und Rat",
-  "text": "Stehen am Jahresende Anträge oder Wahlen an, hält die Partie an, und ihr seht die Sitzung im Ratssaal: Die Ratsherren sitzen am Hufeisentisch, der Antragsteller begründet seinen Antrag in einem Satz, dann stimmt Sitz für Sitz ab. Sitzt ihr im Rat, wartet die Sitzung an eurem Platz; mit „Weiter“ gebt ihr eure Stimme ab."
+  "text": "Stehen am Jahresende Anträge oder Wahlen an, hält die Partie an, und ihr seht die Sitzung im Ratssaal: Die Ratsherren sitzen am Hufeisentisch, der Antragsteller begründet seinen Antrag in einem Satz, dann stimmt Sitz für Sitz ab. Eure eigene Stimme legt ihr vorher fest; in der Sitzung wird sie nur noch gezeigt."
  },
  {
   "kennung": "gauner",
   "titel": "Gauner",
   "gruppe": "Gericht und Gauner",
-  "text": "Im [[hinterzimmer]] heuert ihr [[bande|Banden]] gegen andere Häuser an. Ausgeführt wird bei [[dunkle-nacht|Nacht und Nebel]]: Jede Bande versucht es mehrmals in der Nacht mit einem Teil der Chance; jeder Erfolg wirkt und hinterlässt eine [[spur]]. Die Arten: [[diebstahl]], [[sabotage]], [[ueberfall]], [[einbruch]], [[brandstiftung]]. Gegen Gauner helfen [[waechter]] und die Stadtwache ([[gardist]])."
+  "text": "Im [[hinterzimmer]] heuert ihr [[bande|Banden]] gegen andere Häuser an; dazu braucht euer Haus den Raum Hinterzimmer oder einen Betrieb des [[dieb|Diebs]]. Ausgeführt wird bei [[dunkle-nacht|Nacht und Nebel]]: Jede Bande versucht es mehrmals in der Nacht mit einem Teil der Chance; jeder Erfolg wirkt und hinterlässt eine [[spur]]. Die Arten: [[diebstahl]], [[sabotage]], [[ueberfall]], [[einbruch]], [[brandstiftung]]. Gegen Gauner helfen [[waechter]] und die Stadtwache ([[gardist]])."
  },
  {
   "kennung": "bande",
@@ -875,7 +875,7 @@
   "kennung": "erpressung",
   "titel": "Erpressung",
   "gruppe": "Gericht und Gauner",
-  "text": "Mit mindestens drei [[beweis|Beweisen]] kann ein Haus Schweigegeld erpressen. Der Erpresserbrief ist selbst ein Beweis gegen den Absender, und vor [[gericht]] bringt Erpressung ein Jahr [[kerker]]. Kostet [[aktionspunkte|AP]]."
+  "text": "Mit mindestens drei [[beweis|Beweisen]] kann ein Haus Schweigegeld erpressen; es braucht dazu den Raum [[hinterzimmer|Hinterzimmer]] oder einen Betrieb des [[dieb|Diebs]]. Der Erpresserbrief ist selbst ein Beweis gegen den Absender, und vor [[gericht]] bringt Erpressung ein Jahr [[kerker]]. Kostet [[aktionspunkte|AP]]."
  },
  {
   "kennung": "entfuehrung",
@@ -911,7 +911,7 @@
   "kennung": "spitzel",
   "titel": "Spitzel",
   "gruppe": "Gericht und Gauner",
-  "text": "Im Gerichtssaal setzt ihr einen Spitzel auf ein anderes Haus an (kostet [[aktionspunkte|AP]] und Gulden, einmal im Jahr auf das stärkste andere Haus). Er deckt am Jahresende [[spur|Spuren]] auf, die als [[beweis|Beweise]] im Beweisbuch landen – mit einer gewissen Chance."
+  "text": "Im Gerichtssaal setzt ihr einen Spitzel auf ein anderes Haus an (kostet [[aktionspunkte|AP]] und Gulden, je Haus einmal im Jahr); auch auf einen [[ratsherr|Ratsherrn]] lässt er sich ansetzen. Er deckt am Jahresende [[spur|Spuren]] auf, die als [[beweis|Beweise]] im Beweisbuch landen – mit einer gewissen Chance."
  },
  {
   "kennung": "gericht",
@@ -941,7 +941,7 @@
   "kennung": "kerker",
   "titel": "Kerker",
   "gruppe": "Gericht und Gauner",
-  "text": "Überfall und [[erpressung]] bringen vor [[gericht]] ein Jahr Kerker. In dieser Zeit laufen nur die Betriebe weiter. Der [[amt-gefaengniswaerter|Gefängniswärter]] verwahrt die Gefangenen und lässt sie gegen Kaution frei."
+  "text": "[[ueberfall|Überfall]], [[erpressung|Erpressung]], [[entfuehrung|Entführung]], Giftanschlag und Mord bringen vor [[gericht]] ein Jahr Kerker. In dieser Zeit laufen nur die Betriebe weiter. Der [[amt-gefaengniswaerter|Gefängniswärter]] verwahrt die Gefangenen und lässt sie gegen Kaution frei."
  },
  {
   "kennung": "pranger",
@@ -971,13 +971,13 @@
   "kennung": "konfession",
   "titel": "Konfession",
   "gruppe": "Glaube",
-  "text": "Jede Person ist katholisch, evangelisch oder – Orks und Oger – Anhänger des [[naturglaube|Naturglaubens]] (für die Kirchen Heiden). Im Hauptmenü wählt man den Glauben des Hauses. Im [[stadtrat]] geben Ratsherren Glaubensbrüdern Pluspunkte, Andersgläubigen Minuspunkte, Heiden noch mehr. Siehe [[messe]] und [[konvertieren]]."
+  "text": "Jede Person ist katholisch, evangelisch, altahtnisch, neuahtnisch oder – Orks und Oger – Anhänger des [[naturglaube|Naturglaubens]] (für die Kirchen Heiden). Im Hauptmenü wählt man den Glauben des Hauses. Im [[stadtrat]] geben Ratsherren Glaubensbrüdern Pluspunkte, Andersgläubigen Minuspunkte, Heiden noch mehr. Siehe [[messe]] und [[konvertieren]]."
  },
  {
   "kennung": "naturglaube",
   "titel": "Naturglaube",
   "gruppe": "Glaube",
-  "text": "Der Glaube der Orks und Oger. Für die Kirchen sind sie Heiden; im [[stadtrat]] bekommen Heiden von den Ratsherren die schlechteste Haltung ([[konfession]]). Sie können sich taufen lassen ([[konvertieren]])."
+  "text": "Der Glaube der Orks und Oger. Für die Kirchen sind sie Heiden; im [[stadtrat]] bekommen Heiden von den Ratsherren die schlechteste Haltung ([[konfession]])."
  },
  {
   "kennung": "messe",
@@ -989,7 +989,7 @@
   "kennung": "konvertieren",
   "titel": "Konvertieren",
   "gruppe": "Glaube",
-  "text": "Das Haus kann den Glauben wechseln (Familientafel): Das kostet [[aktionspunkte|AP]] und Gulden und vorübergehend [[ansehen|Ansehen]]. Ratsherren der neuen [[konfession]] mögen euch danach mehr, die der alten weniger. Die Bekehrungspredigt ([[prediger]]) wirbt dagegen für die eigene Konfession."
+  "text": "Das Haus kann den Glauben wechseln (im [[familie|Familienbuch]]): Das kostet [[aktionspunkte|AP]] und Gulden und vorübergehend [[ansehen|Ansehen]]. Ratsherren der neuen [[konfession]] mögen euch danach mehr, die der alten weniger. Die Bekehrungspredigt ([[prediger]]) wirbt dagegen für die eigene Konfession."
  },
  {
   "kennung": "stadtglaube",

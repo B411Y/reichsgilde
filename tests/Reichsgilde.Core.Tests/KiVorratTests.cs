@@ -48,7 +48,7 @@ static class KiVorratTests
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
             new Spielzeit(minute), daten);
         var w = sim.Wirtschaft!;
-        w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("probestadt")));
+        w.KarteSetzen(Testdaten.Partiekarte("probestadt"));
         var k = w.KontoEroeffnen("Haus Vorrat", startvermoegen: geld);
         if (tischlerei is not null) w.BetriebEroeffnen(tischlerei, Betriebsart.Tischlerei, k, startkarren: "Großer Pferdekarren");
         return (sim, w, k, w.KiAnmelden(k));

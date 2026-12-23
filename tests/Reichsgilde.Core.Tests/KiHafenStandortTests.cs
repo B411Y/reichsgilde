@@ -50,7 +50,7 @@ static class KiHafenStandortTests
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
             new Spielzeit(minute), Wirtschaftsdaten.AusJson(OhneZeilen(json)));
         var w = sim.Wirtschaft!;
-        w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
+        w.KarteSetzen(Testdaten.Partiekarte(karte));
         w.EinwohnerZaehlen();
         var stadt = w.KontoEroeffnen("Haus Stadt");
         foreach (var l in w.FreieLiegenschaften.ToList()) w.BetriebEroeffnen(l.Name, l.Art, stadt, "");

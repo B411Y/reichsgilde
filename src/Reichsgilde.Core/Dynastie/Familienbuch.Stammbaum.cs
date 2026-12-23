@@ -115,7 +115,7 @@ public sealed partial class Familienbuch
         var nummern = f.Mitglieder.ToDictionary(p => p.Nummer);
         var erster = f.Mitglieder.Count > 0 ? f.Mitglieder[0] : f.Oberhaupt;
         liste.Add(new Chronikeintrag(Spielzeit.StartJahr, Chronikart.Gruendung,
-            $"Das Haus {f.Nachname} beginnt mit {erster.Name} ({erster.Volk.Einzahl()}, {erster.Alter(Spielzeit.StartJahr)} Jahre).", erster.Nummer));
+            $"Das Haus {f.Nachname} beginnt mit {erster.Name} ({erster.Volk.Einzahl()}, {Spielzeit.StartJahr - erster.Geburtsjahr} Jahre).", erster.Nummer));
 
         foreach (var p in f.Mitglieder)
         {

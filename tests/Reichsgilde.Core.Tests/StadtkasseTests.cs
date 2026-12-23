@@ -177,11 +177,11 @@ static class StadtkasseTests
             Pruefe.Gleich(3000.0, w0.Kasse.StartbestandFuer("probestadt"));
             var daten = Geaendert(p => p["kasse"]!["startJeKarte"] = new JsonObject { ["probestadt"] = 4321 });
             var w = NeueSimulation(daten).Wirtschaft!;
-            w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("probestadt")));
+            w.KarteSetzen(Testdaten.Partiekarte("probestadt"));
             Pruefe.Gleich(4321.0, w.Kasse.Stand);
             var w2 = NeueSimulation(daten).Wirtschaft!;
             w2.Kasse.Buchen(Kassenposten.Strafen, 10);
-            w2.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("probestadt")));
+            w2.KarteSetzen(Testdaten.Partiekarte("probestadt"));
             Pruefe.Gleich(3010.0, w2.Kasse.Stand);
         }),
 
@@ -581,7 +581,7 @@ static class StadtkasseTests
             {
                 var sim = NeueSimulation(Daten.Value, new Spielzeit(9 * 60 - Spielzeit.TagesbeginnMinute));
                 var w = sim.Wirtschaft!;
-                w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("probestadt")));
+                w.KarteSetzen(Testdaten.Partiekarte("probestadt"));
                 var k = Haus(w, "Reeder", 50_000);
                 if (zoellner) Sitz(w, "Zöllner", k);
                 Ok(w, k, new SchiffKaufen());
@@ -603,7 +603,7 @@ static class StadtkasseTests
         {
             var sim = NeueSimulation(Daten.Value, new Spielzeit(9 * 60 - Spielzeit.TagesbeginnMinute));
             var w = sim.Wirtschaft!;
-            w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("probestadt")));
+            w.KarteSetzen(Testdaten.Partiekarte("probestadt"));
             var k = Haus(w, "Reeder");
             Sitz(w, "Zöllner", k);
             Beliebt(w, k);

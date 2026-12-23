@@ -436,11 +436,14 @@ public sealed class Stadtrat
     /// </summary>
     public Amt StimmSitz(Amt sitz) => Erpresser(sitz) is { } e && AmtVon(e) is { } eigener && eigener != sitz ? eigener : sitz;
 
-    /// <summary>Kandidaten einer Wahl: die Bewerber (aktiv, Stand erfüllt, nach Namen) und der bisherige Inhaber (null = der Ratsherr im Amt).</summary>
+    /// <summary>
+    /// Kandidaten einer Wahl: die Bewerber (aktiv, Stand erfüllt, nicht im Kerker, nach Namen) und der bisherige Inhaber (null = der Ratsherr im
+    /// Amt). In den Kerker kommt ein Bewerber noch am Gerichtstag kurz vor der Sitzung.
+    /// </summary>
     internal List<Konto?> KandidatenListe(Amt amt)
     {
         var kandidaten = _bewerbungen.Where(b => b.Value == amt.Name).Select(b => b.Key)
-            .Where(k => k.IstAktiv && k.Stand >= _w.Daten.StandStufe(amt.Daten.MindestStand))
+            .Where(k => k.IstAktiv && k.Stand >= _w.Daten.StandStufe(amt.Daten.MindestStand) && !_w.Justiz.ImKerker(k))
             .OrderBy(k => k.Inhaber, StringComparer.Ordinal)
             .Select(k => (Konto?)k)
             .ToList();

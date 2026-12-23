@@ -298,7 +298,7 @@ public sealed partial class Entscheidungswesen
                 var rest = _w.Daten.Schulden.JahreBisBankrott - e.Haus.Schuldenjahre;
                 return wahl switch
                 {
-                    ZumKredit => "Öffnet die Bank: Ein Kredit bringt Bargeld, kostet aber Zinsen.",
+                    ZumKredit => "Öffnet im Wohnhaus den Reiter Geld: Ein Kredit bringt Bargeld, kostet aber Zinsen.",
                     ZumVerkauf => "Öffnet eure Betriebe: Ein verkaufter Betrieb bringt Geld und hebt das Reinvermögen sofort.",
                     _ => $"Nichts geschieht. Bleibt das Reinvermögen im Minus, ist das Haus nach {rest} weiteren {(rest == 1 ? "Jahresabschluss" : "Jahresabschlüssen")} bankrott.",
                 };

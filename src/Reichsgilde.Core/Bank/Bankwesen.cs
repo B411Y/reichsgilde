@@ -238,6 +238,8 @@ public sealed class Bankwesen
     private readonly GeldleiherDaten? _d;
     private Zufallsquelle _zufall;
     private readonly SortedDictionary<string, double> _kassen = new(StringComparer.Ordinal);
+    /// <summary>Höchster Kassenstand des laufenden Jahres je Bankbetrieb – nur, wenn seither Geld aus der Kasse ging, sonst gilt der Stand von jetzt.</summary>
+    private readonly SortedDictionary<string, double> _hoechststaende = new(StringComparer.Ordinal);
     private readonly Dictionary<Konto, double> _zinssaetze = new();
     private readonly List<Kredit> _kredite = new();
     private int _naechsterKredit = 1;
@@ -278,6 +280,16 @@ public sealed class Bankwesen
     public IEnumerable<Konto> Geldleiher => _w.Konten.Where(k => k.IstAktiv && Kontor(k) is not null);
 
     public double Kasse(Betrieb b) => _kassen.GetValueOrDefault(b.Name);
+
+    /// <summary>
+    /// Der höchste Kassenstand des laufenden Jahres: Danach rechnet der Kreditausfall am Jahresende (Nutzer 22.12.2026) – wer vorher abhebt,
+    /// senkt ihn nicht. Das neue Jahr beginnt mit dem Kassenstand nach dem Ausfall.
+    /// </summary>
+    public double KassenHoechststand(Betrieb b) => Math.Max(Kasse(b), _hoechststaende.GetValueOrDefault(b.Name));
+
+    /// <summary>Geld geht aus der Kasse: den höchsten Stand des Jahres vorher festhalten.</summary>
+    private void HoechststandMerken(Betrieb b) => _hoechststaende[b.Name] = KassenHoechststand(b);
+
 
     /// <summary>
     /// Anteil des Wechsels, den dieser Bankbetrieb schon bekommt (0–1): im Jahr der Eröffnung bzw. des Kaufs <c>kundschaft.start</c>, dann je
@@ -364,6 +376,7 @@ public sealed class Bankwesen
     {
         var betrag = Kassenbeute(b);
         if (betrag <= 0) return 0;
+        HoechststandMerken(b);
         _kassen[b.Name] = Kasse(b) - betrag;
         b.Konto.ForderungGestohlen(betrag);
         Buchen(b.Konto, x => x with { Gestohlen = x.Gestohlen + betrag });
@@ -374,7 +387,7 @@ public sealed class Bankwesen
     /// Was ein Stück Einrichtung mit dieser Wirkung dem Bankbetrieb im Jahr mehr bringt, mit den Schreibern und der Kasse von jetzt
     /// (für <see cref="Werkstattwesen.ErwarteterMehrgewinnJeJahr"/>): mehr Rahmen bringt Zins nur, so weit die Kasse ihn füllt;
     /// die Wechselgebühr nach dem jetzigen Deckel der Stadt; die Pfandkammer mindert den erwarteten Ausfall der Kasse
-    /// (Kasse × Chance × Anteil). Zins und Wechsel nach Steuer.
+    /// (höchster Kassenstand des Jahres × Chance × Anteil). Zins und Wechsel nach Steuer.
     /// </summary>
     internal double MehrgewinnJeJahr(Betrieb b, EinrichtungWirkung wi)
     {
@@ -389,7 +402,7 @@ public sealed class Bankwesen
         var deckel = gewicht > 0 ? Math.Min(1, BedarfSchreiber / gewicht) : 0;
         var wechsel = b.Arbeitsminuten * leistung * Stufenwert(Daten.Wechsel.JeStufe, b.Stufe) * WechselJeMinute * deckel * b.WechselFaktor
                       * Kundschaft(b) * (wi.WechselFaktor - 1);
-        var ausfall = kasse * Daten.Ausfall.Chance * Daten.Ausfall.Anteil * b.AusfallFaktor * (1 - wi.AusfallFaktor);
+        var ausfall = KassenHoechststand(b) * Daten.Ausfall.Chance * Daten.Ausfall.Anteil * b.AusfallFaktor * (1 - wi.AusfallFaktor);
         return (zins + wechsel) * (1 - _w.Umsatzsteuer) + ausfall;
     }
 
@@ -475,6 +488,7 @@ public sealed class Bankwesen
         betrag = Math.Min(betrag, Kasse(b));
         if (betrag <= 0) return Befehlsergebnis.Abgelehnt($"Die Kasse von {b.Name} ist leer.");
         b.Konto.Zurueckerhalten(betrag);
+        HoechststandMerken(b);
         _kassen[b.Name] = Kasse(b) - betrag;
         if (_kassen[b.Name] < 0.005) _kassen.Remove(b.Name);
         return Befehlsergebnis.Ok($"{b.Name}: {Zahlenformat.Ganz(betrag)} {_w.Daten.Allgemein.Waehrung} aus der Kasse genommen.");
@@ -498,6 +512,7 @@ public sealed class Bankwesen
         var kasse = Kasse(b);
         if (kasse > 0) b.Konto.Zurueckerhalten(kasse);
         _kassen.Remove(b.Name);
+        _hoechststaende.Remove(b.Name);
         return kasse;
     }
 
@@ -636,15 +651,22 @@ public sealed class Bankwesen
         ZinsenAuflaufen(); // die letzte Stunde des Jahres
         var waehrung = _w.Daten.Allgemein.Waehrung;
         // Stadtkunden fallen aus. Die Pfandkammer mindert den Verlust, nicht die Chance (gleicher Zufall mit und ohne).
-        foreach (var b in _w.Betriebe.Where(b => IstBankbetrieb(b) && Kasse(b) > 0).OrderBy(b => b.Name, StringComparer.Ordinal).ToList())
+        // Gerechnet wird nach dem höchsten Kassenstand des Jahres; was die Kasse nicht mehr hergibt, geht vom Bargeld ab.
+        foreach (var b in _w.Betriebe.Where(b => IstBankbetrieb(b) && KassenHoechststand(b) > 0).OrderBy(b => b.Name, StringComparer.Ordinal).ToList())
         {
             if (_zufall.NextDouble() >= Daten.Ausfall.Chance) continue;
-            var verlust = Kasse(b) * Daten.Ausfall.Anteil * b.AusfallFaktor;
-            _kassen[b.Name] = Kasse(b) - verlust;
-            b.Konto.ForderungAbschreiben(verlust);
+            var verlust = KassenHoechststand(b) * Daten.Ausfall.Anteil * b.AusfallFaktor;
+            var ausKasse = Math.Min(verlust, Kasse(b));
+            var ausBargeld = verlust - ausKasse;
+            _kassen[b.Name] = Kasse(b) - ausKasse;
+            if (_kassen[b.Name] < 0.005) _kassen.Remove(b.Name);
+            b.Konto.ForderungAbschreiben(ausKasse);
+            if (ausBargeld > 0) b.Konto.Schaden(ausBargeld);
             Buchen(b.Konto, x => x with { Ausfall = x.Ausfall + verlust });
-            _w.Melden($"{b.Name}: Ein Schuldner aus der Stadt ist auf und davon – {Zahlenformat.Ganz(verlust)} {waehrung} sind verloren.");
+            _w.Melden($"{b.Name}: Ein Schuldner aus der Stadt ist auf und davon – {Zahlenformat.Ganz(verlust)} {waehrung} sind verloren" +
+                      (ausBargeld > 0 ? $", davon {Zahlenformat.Ganz(ausBargeld)} aus dem Bargeld." : "."));
         }
+        _hoechststaende.Clear(); // das neue Jahr beginnt mit dem Kassenstand von jetzt
         // Kredite an Häuser: Zins und Rate.
         foreach (var k in _kredite.OrderBy(c => c.Nummer).ToList())
         {
@@ -826,6 +848,7 @@ public sealed class Bankwesen
         ZufallWuerfe = _zufall.Wuerfe,
         NaechsterKredit = _naechsterKredit,
         Kassen = _kassen.ToDictionary(x => x.Key, x => x.Value),
+        KassenHoechststand = _hoechststaende.Count == 0 ? null : _hoechststaende.ToDictionary(x => x.Key, x => x.Value),
         Zinssaetze = _zinssaetze.OrderBy(x => nr(x.Key)).ToDictionary(x => nr(x.Key).ToString(), x => x.Value),
         Kredite = _kredite.Select(k => new KreditStand
         {
@@ -842,6 +865,7 @@ public sealed class Bankwesen
         _zufall = new Zufallsquelle(_zufall.Startwert, s.ZufallWuerfe);
         _naechsterKredit = s.NaechsterKredit;
         foreach (var (name, betrag) in s.Kassen) _kassen[name] = betrag;
+        foreach (var (name, betrag) in s.KassenHoechststand ?? new()) _hoechststaende[name] = betrag; // fehlt es: der Kassenstand von jetzt
         foreach (var (nr, satz) in s.Zinssaetze) _zinssaetze[k[int.Parse(nr)]] = satz;
         foreach (var c in s.Kredite)
             _kredite.Add(new Kredit

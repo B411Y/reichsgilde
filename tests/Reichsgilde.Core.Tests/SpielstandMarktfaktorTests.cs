@@ -38,7 +38,7 @@ static class SpielstandMarktfaktorTests
         var (sim, spieler) = Partieaufbau.Erstellen(
             Partieeinstellungen.Standard with { Zufallsstartwert = 4711, Siegbedingung = Siegbedingung.Endlos },
             Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()), new NeuePartie(Startvermoegen: 15_000, Beruf: "Tischler"),
-            karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            karte: Testdaten.Partiekarte("greybox"));
         var start = sim.Zeit.Jahr;
         for (var jahr = start + 2; jahr <= start + 8; jahr++)
         {

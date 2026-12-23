@@ -36,7 +36,7 @@ static class HafenzielTests
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
             new Spielzeit(minute), Wirtschaftsdaten.AusJson(json));
         var w = sim.Wirtschaft!;
-        w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("koeln")));
+        w.KarteSetzen(Testdaten.Partiekarte("koeln"));
         w.EinwohnerZaehlen();
         var k = w.KontoEroeffnen("Haus Probe", startvermoegen: 1_000_000);
         k.Stand = 1;
@@ -188,7 +188,7 @@ static class HafenzielTests
             {
                 var haeuser = Kartenhaeuser.Anzahl(File.ReadAllText(Datenpfad.Karte(kennung)));
                 var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = Schwierigkeit.Schwer },
-                    Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()), FesteStartorte.Partie(kennung, new NeuePartie(Rivalen: haeuser)), karte: Stadtkarte.AusDatei(Datenpfad.Karte(kennung))); // feste Startorte nahe den Märkten (gelost kann eine Werkstatt näher am Hafen stehen)
+                    Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()), FesteStartorte.Partie(kennung, new NeuePartie(Rivalen: haeuser)), karte: Testdaten.Partiekarte(kennung)); // feste Startorte nahe den Märkten (gelost kann eine Werkstatt näher am Hafen stehen)
                 var w = sim.Wirtschaft!;
                 Pruefe.Wahr(w.Schiffahrt.KarrenZumHafen && w.Schiffahrt.HafenOffen, $"{kennung}: Karren zum Hafen, offen");
                 var mitWeg = w.Betriebe.Where(b => w.FahrtenZumHafen(b) is not null).ToList();
@@ -198,7 +198,7 @@ static class HafenzielTests
                         Pruefe.Wahr(!w.FaehrtZumHafen(b, typ), $"{kennung}: {b.Name} {typ} fährt zum Marktplatz");
             }
             var (simM, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos },
-                Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()), new NeuePartie(Rivalen: 1), karte: Stadtkarte.AusDatei(Datenpfad.Karte("messstadt")));
+                Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()), new NeuePartie(Rivalen: 1), karte: Testdaten.Partiekarte("messstadt"));
             var m = simM.Wirtschaft!;
             Pruefe.Wahr(!m.Schiffahrt.HatHafen && !m.Schiffahrt.KarrenZumHafen, "Messstadt ohne Hafen");
             Pruefe.Wahr(m.Betriebe.All(b => m.FahrtenZumHafen(b) is null && m.HafenVon(b) is null && !m.FaehrtZumHafen(b, Hand)), "kein Weg zum Hafen");

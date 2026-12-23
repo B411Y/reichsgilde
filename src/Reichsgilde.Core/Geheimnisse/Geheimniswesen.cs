@@ -117,6 +117,11 @@ public sealed partial class Geheimniswesen
 
     private int Jahr => _w.Jahr;
 
+    private bool _jahresende; // zwischen Jahreswechsel und dem Ende der Ratssitzung (nicht im Spielstand: die Jahresrechnung läuft in einem Zug)
+
+    /// <summary>Das Jahr, für das eine Schande zählt: In der Ratssitzung am Jahresende noch das alte, obwohl die Bücher schon das neue führen.</summary>
+    private int Schandejahr => _jahresende ? Jahr - 1 : Jahr;
+
     // ═════════════════════════════════════════════════════════════════════════
     //  Auskunft
     // ═════════════════════════════════════════════════════════════════════════
@@ -190,17 +195,17 @@ public sealed partial class Geheimniswesen
     public Konto? ErpresserVon(Konto haus) => _stimmen.FirstOrDefault(s => s.Haus == haus) is { Erpresser.IstAktiv: true } e ? e.Erpresser : null;
 
     /// <summary>Was das Haus an Ansehen verliert, weil ein Geheimnis bloßgestellt wurde.</summary>
-    public double AnsehenAbzug(Konto konto) => IstAktiv ? _schande.Where(s => s.Haus == konto && s.Bis >= Jahr).Sum(s => s.Ansehen) : 0;
+    public double AnsehenAbzug(Konto konto) => IstAktiv ? _schande.Where(s => s.Haus == konto && s.Bis >= Schandejahr).Sum(s => s.Ansehen) : 0;
 
     /// <summary>So viele Wahlpunkte verliert der Ratsherr, weil ein Geheimnis von ihm bloßgestellt wurde.</summary>
-    public double AnsehenAbzug(Ratsherr r) => IstAktiv ? _schande.Where(s => s.Ratsherr == r && s.Bis >= Jahr).Sum(s => s.Ansehen) : 0;
+    public double AnsehenAbzug(Ratsherr r) => IstAktiv ? _schande.Where(s => s.Ratsherr == r && s.Bis >= Schandejahr).Sum(s => s.Ansehen) : 0;
 
     /// <summary>Faktor auf den Kreditrahmen bei den Geldleihern (Schulden bloßgestellt: 0,75), sonst 1.</summary>
     public double KreditFaktor(Konto konto) =>
-        IstAktiv && _schande.Any(s => s.Haus == konto && s.Bis >= Jahr && s.Art == Geheimnisart.Schulden) ? Daten.Art(Geheimnisart.Schulden).KreditFaktor : 1;
+        IstAktiv && _schande.Any(s => s.Haus == konto && s.Bis >= Schandejahr && s.Art == Geheimnisart.Schulden) ? Daten.Art(Geheimnisart.Schulden).KreditFaktor : 1;
 
     /// <summary>Bis zu welchem Jahr das Haus bzw. der Ratsherr bloßgestellt ist (null: nicht).</summary>
-    public int? SchandeBis(Konto konto) => IstAktiv && _schande.Where(s => s.Haus == konto && s.Bis >= Jahr).Select(s => (int?)s.Bis).Max() is { } bis ? bis : null;
+    public int? SchandeBis(Konto konto) => IstAktiv && _schande.Where(s => s.Haus == konto && s.Bis >= Schandejahr).Select(s => (int?)s.Bis).Max() is { } bis ? bis : null;
 
     /// <summary>Darf dieser Ratsherr (verurteilt) gerade in kein Amt nachrücken?</summary>
     public bool IstGesperrt(Ratsherr r) => _gesperrt.TryGetValue(r.Name, out var bis) && bis >= Jahr;

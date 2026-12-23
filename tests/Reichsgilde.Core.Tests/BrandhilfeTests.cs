@@ -124,7 +124,7 @@ static class BrandhilfeTests
         {
             var daten = Wirtschaftsdaten.AusJson(Eimerkettenmessung.TeilEins(File.ReadAllText(Datenpfad.Wirtschaft())));
             var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard, daten, new NeuePartie(),
-                karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+                karte: Testdaten.Partiekarte("greybox"));
             sim.EntwicklerErlaubt = true;
             EimerketteTests.Blitz(sim, spieler, "haus");
             var (neu, _) = Speicherung.Laden(Speicherung.Speichern(sim, spieler, DateTime.UnixEpoch));

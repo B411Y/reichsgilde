@@ -18,7 +18,7 @@ public partial class GaunerAnzeige
     private void NachtSeiten(VBoxContainer links, VBoxContainer rechts, List<(Konto Ziel, string Text)> bestellt, int post)
     {
         HinterzimmerStil.Seitentitel(links, "Heute Nacht");
-        HinterzimmerStil.Text(links, "Bestellt", "HzGruppe", tipp: "Diese Aufträge werden heute um 20 Uhr ausgeführt.");
+        HinterzimmerStil.Text(links, "Bestellt", "HzGruppe", tipp: "Diese Aufträge werden heute Nacht ab 20 Uhr ausgeführt.");
         if (bestellt.Count == 0) HinterzimmerStil.Text(links, "Nichts bestellt. Taten bestellt ihr im Kapitel „Die Häuser“.", "HzKlein", "text_breite");
         foreach (var (_, text) in bestellt) HinterzimmerStil.Text(links, "• " + text, "HzText", "text_breite");
         HinterzimmerStil.Container<HSeparator>(links, "HzTrenner");
@@ -38,7 +38,7 @@ public partial class GaunerAnzeige
         foreach (var n in nachrichten) HinterzimmerStil.Text(rechts, "• " + n, "HzText", "text_breite");
         rechts.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
         var g = unterwelt.Daten;
-        HinterzimmerStil.Text(rechts, $"Bestellt wird jetzt, ausgeführt heute um 20 Uhr, bezahlt im Voraus. Zeuge: {Prozent(g.ZeugenChance)}, bei einem Wächter {Prozent(g.ZeugenChanceWaechter)}. " +
+        HinterzimmerStil.Text(rechts, $"Bestellt wird jetzt, ausgeführt heute Nacht ab 20 Uhr, bezahlt im Voraus. Zeuge: {Prozent(g.ZeugenChance)}, bei einem Wächter {Prozent(g.ZeugenChanceWaechter)}. " +
                                       $"Der Hehler zahlt {Prozent(g.HehlerAnteil)} des Marktwerts.", "HzKlein", "text_breite",
             "Bei Nacht und Nebel: Jedes Gaunerstück hinterlässt eine Spur fürs Gericht, und mit dieser Chance erkennt euch ein Zeuge.");
     }
@@ -188,7 +188,7 @@ public partial class GaunerAnzeige
                 {
                     var geisel = w.Familien.Von(_spieler!)?.Lebende.FirstOrDefault(p => p.Nummer == brief.Geisel);
                     HinterzimmerStil.Text(rechts, $"Lösegeldbrief von {dieb}: {geisel?.Vorname ?? "Eine Angehörige"} ist in ihrer Gewalt – {Gulden(brief.Betrag)}.", "HzSchlecht", "text_breite",
-                        "Eine Angehörige wurde entführt. Wer nicht zahlt, verliert sie bis zum Jahresende an Sklavenhändler.");
+                        "Eine Angehörige wurde entführt. Wer nicht bis zum Ende des nächsten Jahres zahlt, verliert sie an Sklavenhändler.");
                     HinterzimmerStil.Text(rechts, $"Zahlt ihr nicht bis Ende {brief.Jahr + 1}, wird {geisel?.Vorname ?? "die Geisel"} in die Fremde verkauft. " +
                                                   "Solange erbt die Geisel nicht. Der Brief liegt als Beweis gegen den Entführer in eurem Beweisbuch – Entführung bringt Kerker.", "HzText", "text_breite");
                 }

@@ -31,7 +31,7 @@ static class KiSchiffTests
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos },
             new Spielzeit(9 * 60 - Spielzeit.TagesbeginnMinute), daten ?? Daten.Value);
         var w = sim.Wirtschaft!;
-        w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
+        w.KarteSetzen(Testdaten.Partiekarte(karte));
         var k = w.KontoEroeffnen("Haus Fernhandel", startvermoegen: geld);
         return (sim, w, k, w.KiAnmelden(k));
     }

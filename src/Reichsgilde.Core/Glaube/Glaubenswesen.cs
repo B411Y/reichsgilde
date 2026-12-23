@@ -212,7 +212,7 @@ public sealed class GlaubeDaten
     /// <summary>Darf ein Haus dieses Volkes mit diesem Glauben beginnen? (null = ja, sonst der Grund; auch für das Hauptmenü, das keine Welt hat.)</summary>
     public string? StartglaubeVerboten(Volk volk, Konfession glaube) =>
         volk is Volk.Ork or Volk.Oger
-            ? glaube == Konfession.Naturglaube ? null : "Orks und Oger beginnen mit dem Naturglauben – taufen lassen können sie sich später."
+            ? glaube == Konfession.Naturglaube ? null : "Orks und Oger hängen dem Naturglauben an."
             : !glaube.IstKirchlich() ? "Der Naturglaube gehört zu Orks und Ogern."
             : !NimmtAuf(glaube, volk) ? AufnahmeGrund(glaube) : null;
 
@@ -331,7 +331,7 @@ public sealed class Glaubenswesen
 
     private static string? StartglaubeVerbotenOhneDaten(Volk volk, Konfession glaube) =>
         volk is Volk.Ork or Volk.Oger
-            ? glaube == Konfession.Naturglaube ? null : "Orks und Oger beginnen mit dem Naturglauben – taufen lassen können sie sich später."
+            ? glaube == Konfession.Naturglaube ? null : "Orks und Oger hängen dem Naturglauben an."
             : !glaube.IstKirchlich() ? "Der Naturglaube gehört zu Orks und Ogern." : null;
 
     private string AufnahmeGrund(Konfession glaube) => Daten.AufnahmeGrund(glaube);
@@ -466,7 +466,7 @@ public sealed class Glaubenswesen
         var kanzel = _w.Domamt.IstDomprediger(konto) ? "im Dom" : $"in {KanzelVon(konto)!.Name}";
         _w.Melden($"{(_w.Domamt.IstDomprediger(konto) ? "Im Dom" : $"In {KanzelVon(konto)!.Name}")} predigt {konto.Inhaber} für den {g.Glaube()}.");
         return Befehlsergebnis.Ok($"Bekehrungspredigt {kanzel}: {g.Gemeinde()} jetzt {Prozent(Anteil(g))} der Stadt (vorher {Prozent(vorher)}). " +
-                                  $"{ratsherren.Count} Ratsherren eures Glaubens sind angetan (+{Zahlenformat.Ganz(Daten.Bekehrung.Gunst)} Gunst)." +
+                                  $"{ratsherren.Count} {(ratsherren.Count == 1 ? "Ratsherr eures Glaubens ist" : "Ratsherren eures Glaubens sind")} angetan (Meinung +{Zahlenformat.Ganz(Daten.Bekehrung.Gunst)})." +
                                   (ketzer ? " Gegen den Stadtglauben ist das Ketzerei – ein Vergehen." : ""));
     }
 

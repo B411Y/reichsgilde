@@ -639,8 +639,9 @@ public partial class Stadtansicht
     {
         var maximal = LichterMaximal();
         var aktiv = maximal > 0 && _lampenAn > 0.02f && _raum is null && _innen is null && _kamera.Size <= LichtMaxZoom;
+        // Aufräumen immer, auch bei Tag und ohne Nachtlichter: Häuser melden ihre Lichter bei jedem Neubau an, die alten blieben sonst liegen
+        if (++_lichtBilder % 120 == 0) _lichtquellen.RemoveAll(q => !IsInstanceValid(q.Knoten));
         if (!aktiv && _lichtPool.Count == 0) return;
-        _lichtBilder++;
         while (_lichtPool.Count < maximal && aktiv)
         {
             var licht = new OmniLight3D { Name = "Nachtlicht", Visible = false, ShadowEnabled = false, OmniAttenuation = 1.4f };
@@ -651,7 +652,6 @@ public partial class Stadtansicht
         _lichtKandidaten.Clear();
         if (aktiv)
         {
-            if (_lichtBilder % 120 == 0) _lichtquellen.RemoveAll(q => !IsInstanceValid(q.Knoten));
             var fokus = BlickpunktAmBoden();
             var reichweite = Mathf.Max(20f, _kamera.Size * 0.9f);
             foreach (var q in _lichtquellen)

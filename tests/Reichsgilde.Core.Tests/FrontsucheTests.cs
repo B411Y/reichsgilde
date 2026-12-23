@@ -56,7 +56,7 @@ static class FrontsucheTests
         {
             var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
             var w = sim.Wirtschaft!;
-            w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte(name)));
+            w.KarteSetzen(Testdaten.Partiekarte(name));
             var k = w.KontoEroeffnen("Haus Vergleich", startvermoegen: 200_000);
             k.Stand = 3;
             k.BerufLernen("Schmied");

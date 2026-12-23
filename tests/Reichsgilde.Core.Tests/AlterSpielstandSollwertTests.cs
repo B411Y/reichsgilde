@@ -24,9 +24,19 @@ static class AlterSpielstandSollwertTests
         // Reihenfolgen galten im selben Kern noch die Werte davor (39cf5c5a…, 63f84dae…, bc830024…). Sortiert und auf 9 Nachkommastellen gerundet
         // ist der Spielstand mit alter und neuer Reihenfolge in allen drei Jahren gleich; nur im zweiten Jahr weicht etwas hinter der 9. Stelle ab
         // (ein Karren verkauft mehrere Waren in anderer Reihenfolge, die Summe rundet anders).
-        "7200fc281650e835e182ecc1074bb3a554a4f64b465e8fd4e27cf041a1620758",
-        "93da2a522a5e60b8aec600acbf6895c84fab418356afb36bf87fa0d79d672a02",
-        "284932464c2fc7076354932a1c8cde8eee2fd4d1159f88b99e78aa17a6f9ec8d",
+        // Neu festgelegt am 23.12.2026 für den Sammelstand der API-Prüfung (main f59cd9c2 + vier Zweige). Genau vier gewollte Änderungen verschieben die
+        // Werte; nimmt man im selben Kern alle vier zurück, gelten in allen drei Jahren die Werte davor (7200fc28…, 93da2a52…, 28493246…):
+        // – Der Lohn zählt ab der Einstellung: alle drei Jahre, die KI-Häuser stellen mitten im Jahr ein (allein: cbdc3267…, d45971e2…, 838cb3cd…).
+        // – Orks und Oger werden nie als Frauen gewürfelt: alle drei Jahre, Name und Geschlecht eines Arbeiters (allein: 6d4c1bcb…, 1c0f79f4…, a7fdee3a…).
+        // – „erlernt den Beruf …“ statt „das Handwerk der …“ in den Entscheidungen der KI: nur Jahr 2 (allein: 862a0bf1…).
+        // – Eine zweite Klage wegen schon verurteilter Taten wird eingestellt: nur Jahr 3, Gerichtstag 1408, zwei Häuser gegen Haus Eichwald
+        //   (allein: 50591672…).
+        // Noch einmal neu am 23.12.2026, allein weil die KI nach Feierabend und im Umbau niemanden mehr einstellt (Nutzer): Ohne diese Regel gelten im
+        // selben Kern in allen drei Jahren die Werte davor (828c7f80…, a2cafa37…, b951276e…). Es sind fünf Einstellungen: 1406 zwei Steinbrüche um
+        // 20 und 21 Uhr, 1407 und 1408 je der dritte Platz einer Werkstatt in der Stunde ihres Ausbaus.
+        "63ae6db526caba73288abbd54e4dfefe40f068b6c01835daca3d1d909467a4da",
+        "cd3cc613226d100350cf8a9fcf51ee765506b761a7e2ad83851bf72172c085c8",
+        "434a7cd55b6950acdd253e4ac16f64834f172d4239c8ee149a6398e5075a7187",
     };
 
     /// <summary>
@@ -76,6 +86,7 @@ static class AlterSpielstandSollwertTests
                 n["Format"] = 3; // Format 5 (Häuserzeilen, 21.11.2026): nur die Nummer – die Sollwerte stammen aus Format 3
                 OhneGrundstuecksverwaltung(n); // nur noch Bauzonen (15.11.2026): Werkstätten auf Werkstattplätzen sind jetzt auch Grundstücke
                 Spielstandfelder.Ohne(n, Spielstandfelder.Kundschaft); // Eröffnungsjahre der Bankbetriebe (Datenversion 101): mit den alten Daten ohne Wirkung
+                Spielstandfelder.Ohne(n, Spielstandfelder.Startkarren); // Merkmal am geschenkten Karren (22.12.2026): nur das Feld
                 Spielstandfelder.MitAltenKarrennamen(n); // Karrenarten ohne Ochsen (Datenversion 99): nur die Namen und das Format
                 var ist = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(n.ToJsonString()))).ToLowerInvariant();
                 if (Environment.GetEnvironmentVariable("SOLLWERTE_ZEIGEN") is not null) Console.WriteLine($"Jahr {jahr + 1}: {ist}");

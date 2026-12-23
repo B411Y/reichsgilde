@@ -77,7 +77,7 @@ public sealed partial class Stadtwirtschaft
     /// Gassen, Fußwege und Leinpfade gehören dazu (teurer für die Wahl des Weges, <see cref="Karrennetz.Wegkosten"/>); vorher nur die Karrenstraßen.
     /// Ein alter Spielstand bringt seine alten Daten mit und fährt auf dem Netz, mit dem er gespeichert wurde.
     /// </summary>
-    public Karrennetz? Karrennetz => Karte is { } k ? _karrennetz ??= Karrennetz.Von(k, marktlinien: NachWeglaengeGerechnet, alleWege: NachWeglaengeGerechnet) : null;
+    public Karrennetz? Karrennetz => Karte is { } k ? _karrennetz ??= k.KarrennetzGemerkt(marktlinien: NachWeglaengeGerechnet, alleWege: NachWeglaengeGerechnet) : null;
 
     /// <summary>
     /// Die Werte für Furten und Fähren (<c>logistik.wasser</c>), wenn auf der Karte etwas Karren aufhalten kann – sonst null (Furten und Fähren kosten

@@ -71,6 +71,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Häuserzeilen PR 6) Bilder fehlen noch (Fensterläufe waren nicht erlaubt, nur Build geprüft): Bauvorschau über Kulisse und Einwohnerhaus (orange Marken, Text am Umriss), Platzwahl-Tafel und Rückfrage mit Abriss-Geld, dasselbe mit zu wenig Geld (rot, „Es fehlen“), Einrasten schräg an einer Front. Die Farben der Marken stehen im Code wie die des Umrisses (Stadtansicht.Bauen.cs), nicht im Thema.
 - (von Kern) `BauAnzeige.AbrissZeigen`: Bei Werkstätten kann „euer Geld reicht“ neben der roten Ablehnung stehen. Der Kern verlangt zusätzlich ein Jahr Fixkosten (`AbrissGeldFehlt`), die Tafel rechnet sie nicht mit. Bestand schon vor PR #588 (zweite Prüfung, N4).
 - (von Kern) Hauschronik, Urteile (14.12.2026, Branch phase5/hauschronik): neue `Chronikart.Urteil` (Schuldspruch des Stadtgerichts gegen das Haus, öffentlich, mit Oberhaupt als Person). `FamilienAnzeige` zeigt ihn heute über den Rückfall als „Ereignis“ in `TafelLeise`; bitte eigene Bezeichnung „Urteil“ und eine Farbe (Vorschlag `TafelWarnung` wie Geheimnis). Die Designfrage „Frühere Ehen … dauerhafte Hauschronik“ unter „Offen (von Oberfläche, Stammbaum)“ ist mit der Hauschronik (Datenversion 83) erledigt und kann gelöscht werden.
+- (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). Die Sätze stehen in Spielständen und Tests. Auch schreiben Charakterfenster und Bautafel teils „Ihr/Euch“ groß, die übrigen Tafeln klein.
+- (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
 
 ## Entscheidungen
 
@@ -167,6 +169,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Symbole | Gemalt und plastisch, passend zur 3D-Welt, wie die Charakterzug-Medaillons. | 23.12.2026 |
 | Text | So wenig Text wie möglich, ohne Wichtiges zu verlieren. | 23.12.2026 |
 | Porträts | 3D-Köpfe mit Oberkörper (in Planung); gemalt bleiben vorerst Kinder. | 23.12.2026 |
+### Texte an die Regeln angepasst (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Orks und Oger | Sie werden nie als Frauen gewürfelt (`VolkTexte.NurMaenner`). Der Zufallswurf bleibt, damit die Reihe gleich weiterläuft. Arbeiter in alten Spielständen behalten Name und Geschlecht. | 22.12.2026 |
+| Texte | Lexikon, Ladetipps, Meldungen, Tafeln und Spielbuch folgen dem Kern, nicht umgekehrt. Der Schiffshandel bleibt im Lexikon und trägt den Hinweis „ruht zurzeit“. | 22.12.2026 |
+| Artikel | Sätze mit Betriebs- und Berufsnamen aus den Daten kommen ohne Artikel aus („gehört zum Beruf Schmied“, „Für den Neubau (Kapelle)“). | 22.12.2026 |
+| Beruf erlernen | Die Meldung heißt „erlernt den Beruf …“. Das alte Muster in `meldungen.json` bleibt für Verläufe aus alten Spielständen. | 22.12.2026 |
+| Mahnung, Kredit | „Kredit aufnehmen“ öffnet die Tafel des eigenen Wohnhauses im Reiter Geld (vorher die Banktafel in der Werkstatt). Dort nimmt man Kredite auf, und so sagt es der Brief. Geht auch ohne eigenen Betrieb. | 23.12.2026 |
 ### Porträt, Versehrungen (VS-1, Abnahme 5)
 
 | Thema | Entscheidung | Datum |

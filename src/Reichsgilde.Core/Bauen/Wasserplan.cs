@@ -265,11 +265,28 @@ public sealed class Wasserplan
         (_gelaende, _wege, _uebergaenge, _klappbruecke) = (gelaende, wege, uebergaenge, klappbruecke);
 
     /// <summary>Der Wasserplan einer Stadtkarte (mit ihrer Klappbrücke, <see cref="Stadtkarte.Klappbruecke"/>).</summary>
-    public static Wasserplan Von(Stadtkarte karte) => new(karte.Gelaendeform,
-        karte.Wege.Select(w => new Planweg(w.Name, w.Linie.Count >= 2 ? w.Verlauf.Select(Kartenort.Aus).ToList() : new List<Kartenort>(), w.BreiteWirksam, w.IstKarrenstrasse)).ToList(),
-        karte.Uebergaenge, karte.Klappbruecke);
+    public static Wasserplan Von(Stadtkarte karte) => Von(karte, null, null);
 
-    private (List<Wasserquerung> Querungen, List<Wegsperre> Sperren, List<Faehrverbindung> Faehren) Stand => _stand ??= Rechnen();
+    /// <summary>Ebenso, mit dem gemeinsamen Vorrat der Karte (<see cref="Holen"/>, <see cref="Fertig"/>).</summary>
+    internal static Wasserplan Von(Stadtkarte karte, Func<(List<Wasserquerung>, List<Wegsperre>, List<Faehrverbindung>)?>? holen,
+        Action<(List<Wasserquerung>, List<Wegsperre>, List<Faehrverbindung>)>? fertig) => new(karte.Gelaendeform,
+        karte.Wege.Select(w => new Planweg(w.Name, w.Linie.Count >= 2 ? w.Verlauf.Select(Kartenort.Aus).ToList() : new List<Kartenort>(), w.BreiteWirksam, w.IstKarrenstrasse)).ToList(),
+        karte.Uebergaenge, karte.Klappbruecke) { Holen = holen, Fertig = fertig };
+
+    private (List<Wasserquerung> Querungen, List<Wegsperre> Sperren, List<Faehrverbindung> Faehren) Stand => _stand ??= Holen?.Invoke() ?? Ablegen(Rechnen());
+
+    /// <summary>
+    /// Nur an einer <see cref="Stadtkarte"/> (<see cref="Kartenformen"/>): der Plan, wie ihn eine andere Karte mit derselben Geometrie schon gerechnet
+    /// hat (null: noch keiner), und wohin der eigene nach dem Rechnen geht. Die Listen ändert nach dem Rechnen niemand.
+    /// </summary>
+    internal Func<(List<Wasserquerung>, List<Wegsperre>, List<Faehrverbindung>)?>? Holen { private get; init; }
+    internal Action<(List<Wasserquerung>, List<Wegsperre>, List<Faehrverbindung>)>? Fertig { private get; init; }
+
+    private (List<Wasserquerung>, List<Wegsperre>, List<Faehrverbindung>) Ablegen((List<Wasserquerung>, List<Wegsperre>, List<Faehrverbindung>) stand)
+    {
+        Fertig?.Invoke(stand);
+        return stand;
+    }
 
     /// <summary>Alle Brücken und Furten, Weg für Weg in Richtung des Weges.</summary>
     public IReadOnlyList<Wasserquerung> Querungen => Stand.Querungen;

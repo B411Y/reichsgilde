@@ -180,7 +180,7 @@ Rezepte nach dem Original, Zahlen eigene Festlegung. Der Balancing-Rechner kauft
 | Bürger | 10.000 | 1.000 | Klage vor Gericht, Schöffen wählen, niedere Ämter |
 | Patrizier | 20.000 | 2.500 | Wählbar in den Stadtrat, Steinhaus |
 | Edler | 50.000 | 6.000 | Eigene Söldner, Fehde |
-| Freiherr | 100.000 | 12.000 | Kaiserliche Privilegien |
+| Freiherr | 100.000 | 12.000 | – |
 | Reichsgraf | 200.000 | 25.000 | Höchster Stand der Stadt |
 
 - Aufstieg im Rathaus, eine Stufe auf einmal. Die Gebühr zählt nicht als laufende Kosten (eigener Posten „Standesgebühren“, wie Investitionen außerhalb des Gewinns).

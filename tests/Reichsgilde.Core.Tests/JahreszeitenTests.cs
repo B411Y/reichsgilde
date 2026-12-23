@@ -54,7 +54,7 @@ static class JahreszeitenTests
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert },
             new Spielzeit(minute), daten ?? Daten.Value);
         var w = sim.Wirtschaft!;
-        w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
+        w.KarteSetzen(Testdaten.Partiekarte(karte));
         w.EinwohnerZaehlen();
         return (sim, w);
     }

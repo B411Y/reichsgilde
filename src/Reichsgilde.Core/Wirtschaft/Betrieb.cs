@@ -272,6 +272,24 @@ public sealed class Betrieb
     /// <summary>Ein Wächter halbiert die Erfolgschance von Diebstahl und Sabotage und sieht öfter, wer es war.</summary>
     public bool Waechter { get; internal set; }
 
+    /// <summary>Ab dieser Spielminute zählt der Lohn des Wächters in diesem Jahr (null: seit Jahresbeginn oder kein Wächter), wie <see cref="Arbeiter.LohnAb"/>.</summary>
+    internal long? WaechterLohnAb { get; set; }
+
+    /// <summary>Stellt den Wächter ein oder entlässt ihn; Lohn vorher fragen (<see cref="WaechterlohnBisHeute"/>).</summary>
+    internal void WaechterSetzen(bool angestellt)
+    {
+        Waechter = angestellt;
+        WaechterLohnAb = angestellt ? Lohnjahr.AbJetzt : null;
+    }
+
+    private double WaechterKosten => Waechter ? _daten.Gauner?.WaechterKosten ?? 0 : 0;
+
+    /// <summary>Lohn des Wächters von der Einstellung, frühestens vom Jahresbeginn, bis jetzt (0 ohne Wächter).</summary>
+    internal double WaechterlohnBisHeute => WaechterKosten * Lohnjahr.BisHeute(WaechterLohnAb);
+
+    /// <summary>Was der Jahresabschluss für den Wächter verlangt: ab seiner Einstellung (0 ohne Wächter).</summary>
+    internal double OffenerWaechterlohn => WaechterKosten * Lohnjahr.BisJahresende(WaechterLohnAb);
+
     /// <summary>Arbeitsminuten, die nach einer Sabotage noch repariert werden muss (0 = alles heil).</summary>
     public int SabotageMinuten => _sabotageMinuten;
 
@@ -478,6 +496,40 @@ public sealed class Betrieb
     /// <summary>Faktor der Einrichtung auf die Lohnkosten (Waffenkammer der Wache: 0,9; sonst 1).</summary>
     public double EinrichtungLohnFaktor => _wirkungen.Aggregate(1.0, (f, w) => f * w.LohnFaktor);
 
+    /// <summary>
+    /// Der Lohnfaktor, mit dem abgerechnet wird: <see cref="LohnFaktor"/> im Mittel der Arbeitsminuten dieses Jahres (vor der ersten Arbeitsminute
+    /// der jetzige) – am Jahresende, beim Betriebsverkauf und beim Entlassen gleich, damit kurz vorher knausern nichts spart.
+    /// </summary>
+    internal double MittlererLohnFaktor => _lohnMinuten > 0 ? _lohnFaktorSumme / _lohnMinuten : LohnFaktor;
+
+    /// <summary>
+    /// Zum Jahreswechsel steht die Uhr schon auf dem neuen Jahr, während noch die letzte Stunde des alten läuft (Kündigungen, KI): Solange das
+    /// gilt, sind die Löhne des alten Jahres offen. Die Stadtwirtschaft setzt es, <see cref="Jahresabrechnung"/> löscht es; nie im Spielstand.
+    /// </summary>
+    internal bool LohnjahrOffen { get; set; }
+
+    private Lohnjahr Lohnjahr => new(_jetzt(), LohnjahrOffen);
+
+    /// <summary>
+    /// Lohn, der beim Entlassen dieser Arbeiter fällig wird: von der Einstellung, frühestens vom Jahresbeginn, bis jetzt – mit der Lohnstufe im
+    /// Mittel wie am Jahresende (<see cref="MittlererLohnFaktor"/>).
+    /// </summary>
+    internal double LohnBisHeute(IEnumerable<Arbeiter> arbeiter) =>
+        arbeiter.Sum(a => _daten.Lohn(a.Arbeitskraft, Art) * Lohnjahr.BisHeute(a.LohnAb)) * MittlererLohnFaktor;
+
+    /// <summary>Die so vielen zuletzt eingestellten Arbeiter dieser Art – sie gehen, wenn <see cref="Einstellen"/> die Zahl senkt.</summary>
+    internal IEnumerable<Arbeiter> ZuletztEingestellte(string arbeitskraft, int anzahl) =>
+        _arbeiter.Where(a => a.Arbeitskraft == arbeitskraft).TakeLast(Math.Max(0, anzahl));
+
+    /// <summary>Jahreslöhne der Arbeiter dieser Art, jeder ab seiner Einstellung bis zum Jahresende (1 = ein ganzes Jahr eines Arbeiters).</summary>
+    private double Lohnjahre(string arbeitskraft) => _arbeiter.Where(a => a.Arbeitskraft == arbeitskraft).Sum(a => Lohnjahr.BisJahresende(a.LohnAb));
+
+    /// <summary>
+    /// Was der Jahresabschluss an Löhnen verlangt: jeder ab seiner Einstellung, bei der jetzigen Belegung und Lohnstufe (ohne Wächter). Den
+    /// Betrag für ein ganzes Jahr nennt <see cref="Lohnkosten"/>.
+    /// </summary>
+    public double OffeneLohnkosten => _belegung.Sum(b => Lohnjahre(b.Key) * _daten.Lohn(b.Key, Art)) * LohnFaktor;
+
     /// <summary>Löhne für ein ganzes Jahr bei der jetzigen Belegung und Lohnstufe (ohne Wächter; mit der Länge der Schicht).</summary>
     public double Lohnkosten => _belegung.Sum(b => b.Value * _daten.Lohn(b.Key, Art)) * LohnFaktor;
 
@@ -653,7 +705,7 @@ public sealed class Betrieb
         var jetzt = _belegung.GetValueOrDefault(arbeitskraft);
         for (var i = jetzt; i < anzahl; i++)
         {
-            var neu = new Arbeiter(_naechsteNummer++, arbeitskraft, _jetzt(), NeutraleLaune);
+            var neu = new Arbeiter(_naechsteNummer++, arbeitskraft, _jetzt(), NeutraleLaune) { LohnAb = Lohnjahr.AbJetzt };
             _arbeiter.Add(neu);
             _steckbrief?.Invoke(this, neu);
         }
@@ -847,6 +899,7 @@ public sealed class Betrieb
         }
 
         string? stillstand = null;
+        var alleStehen = false; // Umland: Jeder Rohstoff, an dem gearbeitet wird, steht still – dann sammelt niemand Erfahrung
         if (IstWerkstatt)
         {
             // Jede Ware für sich: Die Leistung der Arbeiter, die an ihr arbeiten, geht in ihren eigenen Fortschritt.
@@ -872,6 +925,7 @@ public sealed class Betrieb
         {
             _fortschrittEisen += leistung;
             stillstand = Foerdern(Rohstoffe[0], ref _fortschrittEisen);
+            alleStehen = stillstand is not null;
         }
         else if (Rohstoffe.Count >= 2)
         {
@@ -881,8 +935,9 @@ public sealed class Betrieb
             var erster = Foerdern(Rohstoffe[0], ref _fortschrittEisen);
             var zweiter = Foerdern(Rohstoffe[1], ref _fortschrittSilber);
             stillstand = erster ?? zweiter;
+            alleStehen = (erster is not null || _silberanteil >= 1) && (zweiter is not null || _silberanteil <= 0);
         }
-        if (!IstWerkstatt) ErfahrungSammeln(_jetzt(), alleStehen: stillstand is not null && Rohstoffe.Count == 1);
+        if (!IstWerkstatt) ErfahrungSammeln(_jetzt(), alleStehen);
 
         // Stillstand nur einmal melden, nicht jede Minute.
         if (stillstand is not null && stillstand != _letzterStillstand)
@@ -1002,7 +1057,7 @@ public sealed class Betrieb
         StillstandMinuten = StillstandMinuten, StillstandMinutenVorjahr = StillstandMinutenVorjahr,
         Karren = _karren.Select(k => k.Sichern()).ToList(),
         Zurueckgehalten = _zurueckgehalten.Count > 0 ? _zurueckgehalten.ToList() : null,
-        Waechter = Waechter, SabotageMinuten = _sabotageMinuten, UmbauMinuten = _umbauMinuten,
+        Waechter = Waechter, WaechterLohnAb = WaechterLohnAb, SabotageMinuten = _sabotageMinuten, UmbauMinuten = _umbauMinuten,
         Rechnung = Laufend.Sichern(), RechnungVorjahr = Vorjahr?.Sichern(),
         Arbeiter = _arbeiter.Select(a => a.Sichern()).ToList(), NaechsteArbeiterNummer = _naechsteNummer,
         FortschrittJeWare = new(_fortschrittJeWare), Lohnstufe = Lohnstufe,
@@ -1053,6 +1108,7 @@ public sealed class Betrieb
         StillstandMinuten = s.StillstandMinuten;
         StillstandMinutenVorjahr = s.StillstandMinutenVorjahr;
         Waechter = s.Waechter;
+        WaechterLohnAb = s.WaechterLohnAb;
         _sabotageMinuten = s.SabotageMinuten;
         _umbauMinuten = s.UmbauMinuten;
         Lohnstufe = s.Lohnstufe ?? Lohnstufe.Ueblich;
@@ -1084,17 +1140,17 @@ public sealed class Betrieb
 
     // ── Jahresende ──────────────────────────────────────────────────────────
 
-    /// <summary>Löhne, Unterhalt bzw. Pacht und zufällige Ausbrüche oder Aufstände.</summary>
+    /// <summary>Löhne (jeder ab seiner Einstellung), Unterhalt bzw. Pacht und zufällige Ausbrüche oder Aufstände.</summary>
     internal void Jahresabrechnung(Zufallsquelle zufall, Action<string> melden)
     {
         // Lohnstufe: im Mittel über die Arbeitsminuten des Jahres (ohne Arbeitszeit: die jetzige).
-        var lohnFaktor = _lohnMinuten > 0 ? _lohnFaktorSumme / _lohnMinuten : LohnFaktor;
+        var lohnFaktor = MittlererLohnFaktor;
         _lohnFaktorSumme = 0;
         _lohnMinuten = 0;
         foreach (var (name, anzahl) in _belegung)
         {
             var kraft = _daten.Arbeitskraefte[name];
-            PersonalBuchen(anzahl * _daten.Lohn(name, Art) * lohnFaktor); // je Stunde gleich: die längere Schicht im Wirtshaus kostet mehr
+            PersonalBuchen(Lohnjahre(name) * _daten.Lohn(name, Art) * lohnFaktor); // je Stunde gleich: die längere Schicht im Wirtshaus kostet mehr
 
             // Jede unfreie Arbeitskraft hat ihr eigenes Risiko.
             for (var i = 0; i < anzahl; i++)
@@ -1110,8 +1166,12 @@ public sealed class Betrieb
         }
 
         FixkostenBuchen(Unterhalt);
-        if (Waechter && _daten.Gauner is { } gauner)
-            PersonalBuchen(gauner.WaechterKosten);
+        if (Waechter) PersonalBuchen(OffenerWaechterlohn);
+
+        // Das alte Jahr ist bezahlt: Ab jetzt zählt der Lohn aller vom Beginn des neuen.
+        foreach (var a in _arbeiter) a.LohnAb = null;
+        WaechterLohnAb = null;
+        LohnjahrOffen = false;
 
         StillstandMinutenVorjahr = StillstandMinuten;
         StillstandMinuten = 0;

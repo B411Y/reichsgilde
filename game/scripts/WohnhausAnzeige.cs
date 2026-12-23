@@ -232,8 +232,8 @@ public partial class WohnhausAnzeige : PanelContainer
     /// <summary>Was Aktionspunkte kosten – Tooltip der AP in Kopfzeile und Reiter Haus.</summary>
     public const string ApTipp =
         "Persönliche Handlungen kosten Aktionspunkte: Werben und Heiraten, Ratsherren beschenken, sich bewerben (je 1), " +
-        "Statut-Antrag (2), Spitzel (1), Anklage (2), Bande anheuern (1), Erpresserbrief (2), Talent üben (2–6), Beruf erlernen (4), Meisterprüfung (2–4).\n" +
-        "Betriebe, Personal, Karren, Wächter, Stand und Liegenschaften sind frei. Nicht verbrauchte AP bleiben – bis zur Obergrenze.";
+        "Statut-Antrag (2), Spitzel (1), Anklage (2), Bande anheuern (1), Erpresserbrief (2), Talent üben (2–6), Beruf erlernen (4), Meisterprüfung (2–4), Befördern (1), Kredit (1).\n" +
+        "Betriebe, Einstellen, Karren, Wächter, Stand und Liegenschaften sind frei. Nicht verbrauchte AP bleiben – bis zur Obergrenze.";
 
     /// <summary>„Jakob (31, rüstig) · verheiratet mit Agnes · 2 Kinder · Erbe: Konrad“.</summary>
     public static string FamilienText(Stadtwirtschaft w, Konto k)

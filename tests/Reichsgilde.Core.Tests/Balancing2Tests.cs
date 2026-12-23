@@ -109,7 +109,7 @@ static class Balancing2Tests
             var typ = daten.Schiffshandel!.Schiffe["Flussschiff"];
             Pruefe.Gleich((67, 112, 22, 34), (typ.MinutenFlussab, typ.MinutenFlussauf, typ.LadeMinuten, typ.LiegeMinuten));
             var w = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: daten).Wirtschaft!;
-            w.KarteSetzen(Reichsgilde.Core.Bauen.Stadtkarte.AusDatei(Datenpfad.Karte("probestadt")));
+            w.KarteSetzen(Testdaten.Partiekarte("probestadt"));
             foreach (var (stadt, alt) in new[] { ("Eisenfurt", 242), ("Weidenmünd", 290) })
             {
                 var rund = Schiffahrt.Rundreise(typ, w.Schiffahrt.Stadt(stadt)!);

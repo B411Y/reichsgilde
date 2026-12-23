@@ -433,7 +433,11 @@ public partial class Hauptszene
         switch (b.Ziel)
         {
             case "betrieb":
-                if (_simulation.Wirtschaft?.Betriebe.FirstOrDefault(x => x.Name == b.Betrieb && x.Konto == _spieler) is { } betrieb) BetriebAuswaehlen(betrieb, hinfahren: true);
+                if (_simulation.Wirtschaft?.Betriebe.FirstOrDefault(x => x.Name == b.Betrieb && x.Konto == _spieler) is { } betrieb)
+                {
+                    if (_stadt.InnenKennung is not null) _stadt.InnenansichtVerlassen(); // wie bei MeldungAnsteuern
+                    BetriebAuswaehlen(betrieb, hinfahren: true);
+                }
                 break;
             case "familie": FamilieOeffnen(); break;
             case "rat": RatOeffnen(); break;

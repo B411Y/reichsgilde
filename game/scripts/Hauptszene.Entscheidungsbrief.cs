@@ -186,18 +186,18 @@ public partial class Hauptszene
         });
     }
 
-    /// <summary>Die Mahnung führt weiter: Kredit → Banktafel (in der eigenen Werkstatt), Verkauf → Auswahl des ersten eigenen Betriebs.</summary>
+    /// <summary>Die Mahnung führt weiter: Kredit → Tafel des eigenen Wohnhauses, Reiter Geld, Verkauf → Auswahl des ersten eigenen Betriebs.</summary>
     private void EntscheidungWegweiser(string ziel)
     {
         if (_simulation.Wirtschaft is not { } w || _spieler is null) return;
-        var eigene = w.Betriebe.Where(b => b.Konto == _spieler).ToList();
-        if (eigene.Count == 0) { Protokollieren("Ihr habt keinen Betrieb – ein Kredit braucht eine Werkstatt, ein Verkauf einen Betrieb."); return; }
-        if (ziel == "bank")
+        if (ziel == "geld")
         {
-            var werkstatt = _stadt.InnenBetrieb is { } innen && innen.Konto == _spieler ? innen : eigene[0];
-            if (_stadt.InnenBetrieb != werkstatt && !_stadt.InnenansichtBetreten(werkstatt)) { BetriebAuswaehlen(werkstatt, hinfahren: true); return; }
-            InnenTafelOeffnen("bank");
+            WohnhausVomGegenstand(WohnhausAnzeige.Reiter.Geld); // bleibt auch stehen, wenn man gerade in der eigenen Wohnstube ist
+            return;
         }
-        else BetriebAuswaehlen(eigene[0], hinfahren: true);
+        var eigener = w.Betriebe.FirstOrDefault(b => b.Konto == _spieler);
+        if (eigener is null) { Protokollieren("Ihr habt keinen Betrieb, den ihr verkaufen könntet."); return; }
+        if (_stadt.InnenKennung is not null) _stadt.InnenansichtVerlassen(); // drinnen geht es erst hinaus, wie bei MeldungAnsteuern
+        BetriebAuswaehlen(eigener, hinfahren: true);
     }
 }

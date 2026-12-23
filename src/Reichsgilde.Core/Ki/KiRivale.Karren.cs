@@ -38,6 +38,7 @@ public sealed partial class KiRivale
         if (!InNot) return;
         var wahl = Betriebe
             .SelectMany(b => Verkaeufliche(b).Select(x => (Betrieb: b, x.Nummer, x.Karren)))
+            .Where(x => _w.KarrenErloes(x.Karren) > 0) // der Startkarren bringt nichts – ihn herzugeben hilft nicht aus der Not
             .OrderByDescending(x => _w.KarrenErloes(x.Karren))
             .ThenBy(x => x.Betrieb.Name, StringComparer.Ordinal)
             .ThenByDescending(x => x.Nummer) // der zuletzt gekaufte zuerst

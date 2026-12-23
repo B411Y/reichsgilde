@@ -242,7 +242,7 @@ public partial class FamilienAnzeige : PanelContainer
         : t.StartsWith("Hausapotheke") ? "Vorrat an Heilmitteln im Haus; jede Behandlung verbraucht einen."
         : t.StartsWith("Alle im Haus sind gesund") ? "Niemand ist krank."
         : t.StartsWith("Üben") ? "Üben bringt einem Familienmitglied Sterne in einem Talent, kostet aber Aktionspunkte."
-        : t.StartsWith("Lehrschrift") ? "Eine Lehrschrift aus der Stadt bringt einen Stern im Talent."
+        : t.StartsWith("Lehrschrift") ? "Eine Lehrschrift aus der Stadt bringt einen halben Stern im Talent."
         : t.StartsWith("· wirkt bis") ? "Wirkt bis zum angegebenen Jahresende."
         : t.StartsWith("Geschenk je Klick") ? "Betrag, den ein Geschenk an Kandidat oder Familie kostet."
         : t.StartsWith("Brautschau") ? "Heiratskandidaten der Stadt: Werbung kostet Geld und Aktionspunkte, Zuneigung wächst mit Geschenken."

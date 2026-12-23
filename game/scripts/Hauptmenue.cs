@@ -549,7 +549,7 @@ public partial class Hauptmenue : Node
         var volk = (Volk)_volk.GetSelectedId();
         var text = volk switch
         {
-            Volk.Zwerg => "Leben lange und bekommen selten Kinder, die erst mit 30 mündig sind. Hochzeiten mit Zwergen sind teuer. Haus Eisenbart sind Zwerge.",
+            Volk.Zwerg => "Leben lange und bekommen selten Kinder, die erst mit 30 mündig sind. Hochzeiten mit Zwergen sind teuer.",
             Volk.Elb => "Leben sehr lange, bekommen aber nur selten Kinder, die erst mit 45 mündig sind. Ihr Haushalt ist teuer, doch sie werben geschickt.",
             Volk.Halbling => "Bekommen schnell Kinder, leben aber etwas kürzer. Ihr Haushalt ist günstig.",
             _ => "Bekommen schnell Kinder und leben durchschnittlich lang. Sie stellen die Mehrheit in Stadt und Rat.",
@@ -562,8 +562,14 @@ public partial class Hauptmenue : Node
             Volk.Halbling => "Berufe: Wirt +3 %, Dieb +2 %; Schmied −3 %, Gardist −2 %.",
             _ => "Berufe: Tischler +3 %, Gardist +2 %, keine Schwächen.",
         };
-        var glaube = volk is Volk.Zwerg or Volk.Halbling ? "meist evangelisch" : "meist katholisch";
-        _volkHinweis.Text = $"{text} Glaube: {glaube} – im Rat schätzen Ratsherren Glaubensbrüder (7 katholisch, 6 evangelisch).";
+        var glaube = volk switch
+        {
+            Volk.Elb => "zur Hälfte ahtnisch, sonst meist katholisch",
+            Volk.Zwerg => "zur Hälfte ahtnisch, sonst meist evangelisch",
+            Volk.Halbling => "zur Hälfte ahtnisch, sonst katholisch oder evangelisch",
+            _ => "meist katholisch, sonst evangelisch",
+        };
+        _volkHinweis.Text = $"{text} Glaube: {glaube}. Im Rat schätzen Ratsherren Glaubensbrüder (5 katholisch, 5 evangelisch, 1 altahtnisch, 2 neuahtnisch).";
     }
 
     /// <summary>Was die gewählte Schwierigkeit bedeutet – eine Zeile unter der Auswahl.</summary>
