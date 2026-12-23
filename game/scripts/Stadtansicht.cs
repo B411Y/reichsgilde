@@ -1079,7 +1079,8 @@ public partial class Stadtansicht : Node3D
 
     private void KulisseZeigen()
     {
-        foreach (var teil in _kulisseAusgeblendet) teil.Visible = true;
+        foreach (var teil in _kulisseAusgeblendet)
+            if (IsInstanceValid(teil)) teil.Visible = true; // ein inzwischen freigegebenes Haus darf nicht jedes Bild einen Fehler werfen
         _kulisseAusgeblendet.Clear();
     }
 
