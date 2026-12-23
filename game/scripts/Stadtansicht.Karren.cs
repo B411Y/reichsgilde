@@ -83,11 +83,8 @@ public partial class Stadtansicht
         public bool SonderAb { get; set; }
         /// <summary>So lange (Sekunden) ist der Start seiner Sonderfahrt schon versperrt, obwohl der Kern am Ziel ist (<see cref="Karrenblende.SonderGeduld"/>).</summary>
         public float SonderGesperrt { get; set; }
-        /// <summary>Er wartete vergeblich auf einen Platz und kehrt um: Er blendet in der Schlange aus und auf der Gegenspur wieder ein (Stadtansicht.Marktparken.cs).</summary>
-        public bool Kehrt { get; set; }
-        /// <summary>Ein Pferdekarren (ohne Stellplatz): seit welcher Minute er vorn am Abzweig hält, und die Fahrt, bei der er dort für andere Platz gemacht hat (er wartet dann verborgen).</summary>
-        public double? MarktSeit { get; set; }
-        public int Geraeumt { get; set; } = -1;
+        /// <summary>Was er sich in der Schlange vor den Stellplätzen merkt (<see cref="Marktschlange"/>).</summary>
+        public Schlangenstand Schlange { get; } = new();
         /// <summary>Wo seine Sonderfahrt vom Markt fort beginnt (Meter), wenn er am Markt keinen Stellplatz hat.</summary>
         public float SonderVon { get; set; }
         /// <summary>Fester Name für die Reihenfolge bei gleicher Stelle (<see cref="Karrenkolonne"/>).</summary>
@@ -566,6 +563,7 @@ public partial class Stadtansicht
         }
         var tempo = sim.Takt.IstPausiert || steht ? 0f : (float)(zug.MeterJeMinute(hin, zurueck) * sim.Takt.TicksProSekunde);
         if (tempo > 0.01f) (gezeigt.Tempo, gezeigt.TempoTakt) = (tempo, sim.Takt.TicksProSekunde);
+        else if (!sim.Takt.IstPausiert) (gezeigt.Tempo, gezeigt.TempoTakt) = (Karrenblende.TempoNach(gezeigt.Tempo, gezeigt.TempoTakt, sim.Takt.TicksProSekunde), sim.Takt.TicksProSekunde);
 
         // KW-14, KW-16 (Nutzer, 22.12.2026): Der Wagen fährt nur vorwärts, blendet am Start ein und am Ziel (Halt bzw. Hof) aus, einer nach dem anderen. Wer wann
         // wohin fährt, entscheidet Karrenblende.Fahren – dieselbe Funktion prüfen die Tests (KarrenblendeReihenfolgeTests, KarrenFahrtTests).
@@ -625,7 +623,7 @@ public partial class Stadtansicht
         {
             // Ein anderer Weg: Der Wagen war am Hof verborgen (oder keiner sah hin), das Gespann wird neu aufgestellt
             var wegNeu = !ReferenceEquals(gezeigt.WegRef, weg);
-            var schritt = KarrenUmkehren(karren, gezeigt, zug, anfahrt, fahrbild, laenge, deichsel, abgeglichen, jetztGenau) ?? Karrenblende.Fahren(vorher, zug, zugMeter, karren.Typ, nummer, reihe, fahrbild, neu, abgeglichen, imBild,
+            var schritt = KarrenUmkehren(karren, gezeigt, zug, anfahrt, fahrbild, deichsel, abgeglichen, jetztGenau) ?? Karrenblende.Fahren(vorher, zug, zugMeter, karren.Typ, nummer, reihe, fahrbild, neu, abgeglichen, imBild,
                 m => KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(m / Math.Max(laenge, 0.01f), 0f, 1f))))));
             var bereich = schritt.Bereich;
             gezeigt.Fahrt = schritt.Fahrt;
@@ -647,6 +645,7 @@ public partial class Stadtansicht
                 var (zugpunkt, kurs) = platz?.Gilt(zeigen, gezeigt.ZumMarkt, deichsel) == true ? platz.Zugpunkt(zeigen, gezeigt.ZumMarkt, deichsel) : anfahrt?.Zugpunkt(zeigen, gezeigt.ZumMarkt, deichsel)
                     ?? Karrenblende.Zugpunkt(fahrbild.Weg, laenge, zeigen, gezeigt.ZumMarkt, deichsel, spur);
                 var ziel = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
+                if (imBild && !schritt.Anfang && !wegNeu && !KarrenStarr && gezeigt.Lauf is { } gespann) anfahrt?.Ziehen(gespann, zeigen - gefahren, zeigen, gezeigt.ZumMarkt);
                 KarrenPoseSetzen(gezeigt, ziel, ziel + new Vector3(kurs.X, 0, kurs.Y), schritt.Anfang || wegNeu, imBild, delta);
                 if (gezeigt.ZumMarkt && (schritt.Anfang || wegNeu || !imBild)) KarrenHinstellen(gezeigt, anfahrt, zeigen);
             }

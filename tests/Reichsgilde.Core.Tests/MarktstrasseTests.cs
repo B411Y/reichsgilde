@@ -71,9 +71,9 @@ static class MarktstrasseTests
                     Gut(Strasse(Wegbogen.Gespann(typ), typ, weg, false, Marktparkplaetze.HeimVon(Nord, typ), 65, fest), "Heimweg");
                     var vorn = Huellen("am Abzweig", Steht(typ, weg, Marktparkplaetze.WartenVon(typ)), typ);
                     var hinten = Huellen("vor der Ecke", Steht(typ, weg, Marktparkplaetze.VorfeldVon(typ)), typ);
-                    // Über die Ecke stehen Pferdekarren in der Wegmitte: Dort fährt keiner aus, und ein breiter Heimkehrer trifft keine Schlange (Marktsteuerung, nächster Test)
-                    var ganz = new Marktanfahrt(Nord, weg, 0, typ).Ausholen;
-                    Pruefe.Gleich(weg != Gerade && typ != Hand, ganz);
+                    // Über die Ecke steht der Große in der Wegmitte: Dort fährt keiner aus (Marktsteuerung). Der Pferdekarren kommt hinter der Ecke an den Spurrand
+                    var ganz = new Marktanfahrt(Nord, weg, 0, typ).Ganz(true, Marktparkplaetze.WartenVon(typ));
+                    Pruefe.Gleich(weg != Gerade && typ == Gross, ganz);
                     foreach (var platz in Nord.Plaetze)
                     {
                         var l = Wegbogen.Gespann(Hand);

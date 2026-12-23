@@ -170,6 +170,14 @@ internal sealed class Marktanfahrt
     /// Auf einer geraden Straße fahren und halten sie am Spurrand.
     /// </summary>
     public bool Ausholen { get; }
+    /// <summary>Um die Ecke bis an den Spurrand kommt nur der Pferdekarren; das Gespann des Großen ist zu lang und hält dahinter in der Wegmitte.</summary>
+    private readonly bool _vornGanz;
+    /// <summary>Braucht dieser Wagen die Straße zum Markt für sich, wenn sein Zugpunkt so weit vor dem Ende ist? Heim und auf der Fahrt um die Ecke; vorn am Abzweig nur der Große.</summary>
+    public bool Ganz(bool hin, float vorEnde) => Ausholen && (!hin || _vornGanz || vorEnde > Marktparkplaetze.WartenVor + 0.02f);
+    /// <summary>Führt der Weg kurz vor dem Markt um eine scharfe Ecke?</summary>
+    public bool Ecke => _ecke is not null;
+    /// <summary>So viele Meter hinter der Ecke wechselt der Pferdekarren an den Spurrand, und auf so vielen.</summary>
+    const float RandAb = 1f, RandLang = 6f;
     /// <summary>Halbmesser des Zugpunkts beim Ausholen, wie weit er hinter der Ecke außen fährt und auf wie vielen Metern er davor in die Mitte wechselt.</summary>
     const float AusholBogen = 1f, AusholWeite = 0.5f, AusholWechsel = 12f, AusholHeim = 3f;
     private readonly float _mitteAb;
@@ -200,6 +208,7 @@ internal sealed class Marktanfahrt
             break;
         }
         Ausholen = _ecke is not null && typ != "Handkarren";
+        _vornGanz = Ausholen && typ == "Großer Pferdekarren";
         (_frueher, _weiter) = typ == "Handkarren" ? (0f, Weiter) : (Frueher, 0f);
         // Am Kunibertswall ist es für den Großen eng (Bauplatz M11): Er wechselt später auf seine Spur und fährt 4 cm weiter innen
         if (Ausholen && typ == "Großer Pferdekarren") (_frueher, _markt) = (2f, _markt - 0.04f);
@@ -252,7 +261,7 @@ internal sealed class Marktanfahrt
                     var (x, z, _) = Parkbahn.Weiter(a0.X, a0.Y, Math.Atan2(d1.Y, d1.X), anteil * AusholBogen * Math.Abs(dreh), Math.Sign(dreh) * AusholBogen);
                     return new((float)x, (float)z);
                 }
-                if (hin ? anteil >= 1 : anteil <= 0) return hin ? q2 + d2 * (stelle - e.Danach) : q1 + d1 * (e.Danach - stelle); // zwischen Ecke und Markt gerade weiter außen
+                if (hin ? anteil >= 1 : anteil <= 0) return hin ? q2 + d2 * (stelle - e.Danach) + Rechts(d2) * Rand(stelle - zu) : q1 + d1 * (e.Danach - stelle); // zwischen Ecke und Markt gerade weiter außen
                 if (Math.Abs(stelle - (e.Davor + e.Danach) / 2) < 3) return hin ? q1 + d1 * (stelle - e.Davor) : q2 + d2 * (e.Davor - stelle); // auch wenn der Weg die Ecke anschneidet
                 return Mitte();
             }
@@ -269,6 +278,14 @@ internal sealed class Marktanfahrt
             }
         }
         return Mitte();
+
+        // Hinter der Ecke hinüber an den Spurrand: Dort hält der Pferdekarren, und Ausfahrende kommen vorbei
+        float Rand(float seit)
+        {
+            if (_vornGanz) return 0f;
+            var r = Math.Clamp((seit - RandAb) / RandLang, 0f, 1f);
+            return (AusholWeite + _markt) * r * r * (3 - 2 * r);
+        }
 
         Vector2 Mitte()
         {
@@ -291,6 +308,28 @@ internal sealed class Marktanfahrt
         {
             var (zug, kurs) = Zugpunkt(meter - i * schritt, true, deichsel);
             if (i == (int)(weit / schritt)) { l.Setzen(zug.X, zug.Y, kurs.X, kurs.Y); continue; }
+            var (kx, kz) = Karrenblende.KursAnDeichsel(kurs.X, kurs.Y, l);
+            l.Weiter(zug.X, zug.Y, kx, kz, Gespannlauf.Schnapp);
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Fährt das Gespann in kleinen Schritten von Meter <paramref name="von"/> bis <paramref name="bis"/>. Bei schnellem Vorspulen und wenigen Bildern liegt mehr als
+    /// <see cref="Gespannlauf.Schnapp"/> dazwischen: In einem Stück kürzte das Tier die Ecke ab, drehte eine Runde und stünde danach schräg in der Ausfahrt.
+    /// Falsch: Der Schritt ist klein, oder das Tier holt den Weg gerade erst auf; dann bleibt es bei der gewohnten Bewegung.
+    /// </summary>
+    public bool Ziehen(Gespannlauf l, float von, float bis, bool zumMarkt)
+    {
+        const float schritt = 0.1f;
+        var (deichsel, weit) = ((float)l.Deichsel, Math.Abs(bis - von));
+        if (!l.Bereit || weit <= Gespannlauf.Schnapp * 0.9f || weit > 12f) return false;
+        var start = Zugpunkt(von, zumMarkt, deichsel).Zug;
+        if (Vector2.Distance(start, new((float)l.ZugX, (float)l.ZugZ)) > Gespannlauf.Schnapp) return false;
+        var n = (int)Math.Ceiling(weit / schritt);
+        for (var i = 1; i <= n; i++)
+        {
+            var (zug, kurs) = Zugpunkt(von + (bis - von) * i / n, zumMarkt, deichsel);
             var (kx, kz) = Karrenblende.KursAnDeichsel(kurs.X, kurs.Y, l);
             l.Weiter(zug.X, zug.Y, kx, kz, Gespannlauf.Schnapp);
         }

@@ -8,9 +8,10 @@ internal enum Marktkern { Kommt, Steht, Heim }
 /// <summary>
 /// Wo ein Wagen im Bild an der Zufahrt ist. <paramref name="Phase"/> und <paramref name="Platz"/>: er parkt (sonst null). Auf der Straße zählt <paramref name="VorEnde"/>: so viele
 /// Meter ist sein Zugpunkt vor dem Ende des Weges, <paramref name="Hin"/> dem Markt zu oder von ihm fort. <paramref name="Weg"/>: der Weg, auf dem er fährt, vom Hof zum Markt.
-/// <paramref name="Typ"/>: die Karrenart, nach deren Maßen Abstand gehalten wird. <paramref name="Ganz"/>: Er braucht vor dem Markt die ganze Straße (<see cref="Marktanfahrt.Ausholen"/>).
+/// <paramref name="Typ"/>: die Karrenart, nach deren Maßen Abstand gehalten wird. <paramref name="Ganz"/>: Er braucht vor dem Markt die ganze Straße (<see cref="Marktanfahrt.Ganz"/>).
+/// <paramref name="Ecke"/>: Sein Weg führt kurz vor dem Markt um eine scharfe Ecke.
 /// </summary>
-internal readonly record struct Marktbild(Parkphase? Phase, int Platz, bool Hin, float VorEnde, Vector2[]? Weg, string Typ = "Handkarren", bool Ganz = false);
+internal readonly record struct Marktbild(Parkphase? Phase, int Platz, bool Hin, float VorEnde, Vector2[]? Weg, string Typ = "Handkarren", bool Ganz = false, bool Ecke = false);
 
 /// <summary>
 /// Die ganze Entscheidung an einer Zufahrt mit Stellplätzen, für alle Häuser gemeinsam und ohne Godot, damit die Tests dieselben Regeln prüfen wie das Spiel
@@ -140,6 +141,12 @@ internal sealed class Marktsteuerung<T> where T : class
         return Math.Min(grenze, Math.Max(vorEnde, warten));
     }
 
+    /// <summary>
+    /// Kommt an diesem Wagen, der vorn am Abzweig hält, keiner vorbei, der ausparkt und heimfährt? Der Große hinter der Ecke braucht die ganze Straße; und wer um die Ecke heim muss,
+    /// schneidet sie so weit innen, dass ein breites Gespann im Weg ist, das auf einer geraden Straße an ihrem Rand steht.
+    /// </summary>
+    static bool Sperrt(in Marktbild vorn, in Marktbild parkt) => vorn.Ganz || vorn.Typ != "Handkarren" && !vorn.Ecke && parkt.Ecke;
+
     bool Davor(T wer, float seins, T ich, float meins) =>
         Math.Abs(seins - meins) > 0.001f ? seins < meins : _nummer.GetValueOrDefault(wer) < _nummer.GetValueOrDefault(ich, int.MaxValue);
 
@@ -201,16 +208,21 @@ internal sealed class Marktsteuerung<T> where T : class
     /// Der Wagen steht in der Schlange, und der Kern hat ihn schon fortgeschickt: Kehrt er dort um, ohne geparkt zu haben? Ja, wenn auf allen Plätzen Wagen stehen, die der Kern
     /// dort stehen lässt (der Spieler hat sie nicht heimgeschickt); sonst wird bald einer frei.
     /// </summary>
-    public bool KehrtUm(T ich)
+    /// <param name="fort">Der Kern hat ihn schon zu einem anderen Ziel geschickt (<see cref="Marktschlange.Sonder{T}"/>), gleich, was er hier noch meldet.</param>
+    public bool KehrtUm(T ich, bool fort = false)
     {
-        if (Stand(ich) != Marktkern.Heim) return false;
+        if (!fort && Stand(ich) != Marktkern.Heim) return false;
         for (var i = 0; i < Zufahrt.Plaetze.Length; i++)
             if (Auf(i, ich) is not { } dort || _bild[dort].Phase != Parkphase.Stand || Stand(dort) != Marktkern.Steht) return false;
         return true;
     }
 
     /// <summary>Kann ein Umkehrer (er ist in der Schlange ausgeblendet) hier auf der Gegenspur erscheinen? Nicht, solange dort einer fährt oder jemand rangiert.</summary>
-    public bool KehreFrei(T ich, float vorEnde, string typ = "Handkarren") => !AndererRangiert(ich) && !_bild.Any(b => b.Key != ich && b.Value is { Phase: null, Hin: false } n
+    /// Und nicht, solange ein breites Gespann durchs Vorfeld zum Abzweig rollt: Es braucht die Straße für sich.
+    public bool KehreFrei(T ich, float vorEnde, string typ = "Handkarren") => float.IsFinite(vorEnde) && !AndererRangiert(ich)
+        && !(_vorfeld is not null && _vorfeld != ich && _bild.TryGetValue(_vorfeld, out var v) && v.Ganz && v.VorEnde > Marktparkplaetze.WartenVon(v.Typ) + Rand
+             && vorEnde < Marktparkplaetze.VorfeldVon(v.Typ) + Vorbei)
+        && !_bild.Any(b => b.Key != ich && b.Value is { Phase: null, Hin: false } n
         && Math.Abs(n.VorEnde - vorEnde) < Abstand + Math.Max(AbstandVon(typ, n.Typ), AbstandVon(n.Typ, typ)));
 
     /// <summary>
@@ -221,19 +233,65 @@ internal sealed class Marktsteuerung<T> where T : class
     public bool MachtFrei(T ich, string typ, double seit, double jetzt, double verweilen) =>
         _vorfeld == ich && _bild.TryGetValue(ich, out var b) && b.VorEnde <= Marktparkplaetze.WartenVon(typ) + 0.1f && jetzt - seit >= verweilen
         && (Stand(ich) == Marktkern.Heim || Stand(ich) == Marktkern.Steht
-            && _bild.Any(a => a.Key != ich && (a.Value is { Phase: null, Hin: true } n && n.VorEnde < Marktanfahrt.WechselAb || b.Ganz && a.Value.Phase == Parkphase.Stand && Stand(a.Key) == Marktkern.Heim)));
+            && _bild.Any(a => a.Key != ich && (a.Value is { Phase: null, Hin: true } n && n.VorEnde < Marktanfahrt.WechselAb || a.Value.Phase == Parkphase.Stand && Stand(a.Key) == Marktkern.Heim && Sperrt(b, a.Value))));
 
     /// <summary>
-    /// Wo (Meter Zugpunkt vor dem Ende) ein Wagen ohne Stellplatz auf der Gegenspur erscheint, um heimzufahren. Passt er an der Schlange nicht vorbei (<paramref name="ganz"/>), dann erst
-    /// hinter ihrem letzten Wagen.
+    /// Ein Wagen ohne Stellplatz hat vorn Platz gemacht (<see cref="MachtFrei"/>) und wartet verborgen, der Kern hat ihn weiter am Markt. Will keiner mehr durch (die Zufahrt ist leer, keiner
+    /// rangiert, und keiner will an ihm vorbei, der es nicht kann), darf er an seine Stelle zurück; das Vorfeld gehört ihm dann wieder.
+    /// </summary>
+    /// <param name="dort">Sein Bild, wenn er dort steht.</param>
+    public bool Zurueck(T ich, in Marktbild dort)
+    {
+        if (_vorfeld is not null && _vorfeld != ich || AndererRangiert(ich)) return false;
+        foreach (var (wer, b) in _bild)
+            if (wer != ich && (b.Phase is null ? b.VorEnde < Frei : Stand(wer) == Marktkern.Heim && Sperrt(dort, b))) return false;
+        _vorfeld = ich;
+        return true;
+    }
+
+    /// <summary>So viele Meter der Straße müssen dafür leer sein (Meter vor dem Ende): Sonst müsste er gleich wieder weichen.</summary>
+    const float Frei = 100f;
+
+    /// <summary>
+    /// Bis zu welcher Stelle (Meter vor dem Ende) ein Wartender stehen darf, damit dieser Heimkehrer hinter der Ecke neben ihm Platz hat: Weiter draußen wechselt die Schlange noch auf
+    /// ihre Spur. 0: gar nicht (<c>MarktschlangeTests</c> misst alle Paare).
+    /// </summary>
+    internal static float NebenBis(string heim, string wartend) => (heim, wartend) switch
+    {
+        ("Pferdekarren", "Handkarren") => 46f,
+        ("Pferdekarren", "Pferdekarren") => 45f,
+        ("Großer Pferdekarren", "Handkarren") => 41f,
+        ("Großer Pferdekarren", "Pferdekarren") => 37f,
+        _ => 0f,
+    };
+
+    /// <summary>Hier (Meter Zugpunkt vor dem Ende) ist ein Heimkehrer mit dem ganzen Gespann um die Ecke und auf seiner Spur.</summary>
+    internal static float NebenAb(string typ) => typ == "Großer Pferdekarren" ? 48f : 44f;
+
+    /// <summary>Zwischen diesen Stellen (Meter Zugpunkt vor dem Ende) fährt ein Heimkehrer gerade in der Wegmitte.</summary>
+    const float NachEcke = 28f, SpurBis = 38f;
+    /// <summary>Weiter draußen (Meter) erscheint keiner: Dort biegt die Straße wieder ab. Er wartet verborgen, bis die Schlange aufgerückt ist.</summary>
+    const float Weitestens = 55f;
+
+    /// <summary>
+    /// Wo (Meter Zugpunkt vor dem Ende) ein Wagen ohne Stellplatz auf der Gegenspur erscheint, um heimzufahren. Kommt er um die Ecke an der Schlange nicht vorbei
+    /// (<paramref name="ganz"/>), dann gleich hinter der Ecke neben ihr; ist es auch dort zu eng (<see cref="NebenBis"/>), erst hinter ihrem letzten Wagen. Unendlich: Dort ist zurzeit nirgends Platz (<see cref="KehreFrei"/> sagt dann nein).
     /// </summary>
     public float HeimPlatz(T ich, string typ, bool ganz, float mindestens = 0f)
     {
         var platz = Math.Max(mindestens, Marktparkplaetze.HeimVon(Zufahrt, typ));
-        if (ganz)
-            foreach (var (wer, b) in _bild)
-                if (wer != ich && b is { Phase: null, Hin: true } && b.VorEnde < Marktanfahrt.WechselAb) platz = Math.Max(platz, b.VorEnde + Heck(b.Typ) + Heck(typ) + 1f);
-        return platz;
+        if (!ganz) return platz;
+        var (neben, dahinter) = (platz, platz);
+        var eng = false;
+        foreach (var (wer, b) in _bild)
+        {
+            if (wer == ich || b is not { Phase: null, Hin: true } || b.VorEnde >= Marktanfahrt.WechselAb) continue;
+            eng |= b.VorEnde > NebenBis(typ, b.Typ);
+            (neben, dahinter) = (Math.Max(neben, NebenAb(typ)), Math.Max(dahinter, b.VorEnde + Heck(b.Typ) + Heck(typ) + 2.5f));
+        }
+        var ort = eng ? dahinter : Math.Min(neben, dahinter);
+        // Nicht mitten in der Ecke und nicht beim Spurwechsel dahinter: Gestreckt aufgestellt stünde das Gespann dort in einem Haus
+        return ort <= platz ? platz : ort < NachEcke ? NachEcke : ort > SpurBis && ort < NebenAb(typ) ? NebenAb(typ) : ort <= Weitestens ? ort : float.PositiveInfinity;
     }
 
     Marktkern Stand(T wagen) => _kern.TryGetValue(wagen, out var k) ? k.Stand : Marktkern.Heim;
@@ -253,5 +311,5 @@ internal sealed class Marktsteuerung<T> where T : class
     }
 
     /// <summary>Darf der Parkende losfahren? Nicht, solange ein anderer rangiert oder ein Ankommender durchs Vorfeld rollt; steht der schon am Abzweig, ist neben ihm Platz.</summary>
-    public bool DarfAusfahren(T ich) => !AndererRangiert(ich) && (_vorfeld is null || _bild.TryGetValue(_vorfeld, out var v) && !v.Ganz && v.VorEnde <= Marktparkplaetze.WartenVon(v.Typ) + Rand);
+    public bool DarfAusfahren(T ich) => !AndererRangiert(ich) && (_vorfeld is null || _bild.TryGetValue(_vorfeld, out var v) && !(_bild.TryGetValue(ich, out var b) && Sperrt(v, b)) && !v.Ganz && v.VorEnde <= Marktparkplaetze.WartenVon(v.Typ) + Rand);
 }
