@@ -277,6 +277,12 @@ public partial class Tooltips : Node
             ? t.Quelle is not null && t.Quelle == _quelle
             : t.Kennung is not null && t.Eltern.VerweisUnterMaus == t.Kennung;
 
+    /// <summary>Kommt für diese Quelle gerade kein Tooltip, weil ein Klick ihn weggenommen hat? (Fragezeichen am Mauszeiger.)</summary>
+    public static bool Unterdrueckt(Control? quelle) => _instanz is { _unterdrueckt: true } t && t._quelle == quelle;
+
+    /// <summary>Hat der letzte Klick die Tooltips weggenommen? Dann wird kein Fragezeichen nachgehalten.</summary>
+    public static bool Gedrueckt => _instanz?._unterdrueckt == true;
+
     /// <summary>Findet das Steuerelement unter der Maus, das einen Tooltip hat (wie der eingebaute: nach oben, bis eins die Maus beansprucht); Text leer, wenn keins.</summary>
     public static (Control? Quelle, string Text) QuelleFinden(Control? unter)
     {

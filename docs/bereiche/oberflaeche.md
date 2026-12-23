@@ -49,6 +49,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - **Ratskammer ins Thema umstellen:** Der Reiter „Ämter“ (Ratsbaum) und die Kurzübersicht sind im Thema `rat_thema.tres`. Die Abschnitte der Reiter „Anträge“, „Stadtglaube“ und „Kasse“ und der Domprediger (`RatAnzeige.Antraege.cs`, `.Kasse.cs`, `.Dom.cs`, Statutantrag und Stadtglaube in `RatAnzeige.cs`) rufen noch `Hauptmenue.Text(…, Größe, Farbe)` auf; sie wandern im Fable-Neudesign in Varianten.
 - Ratsbaum: Ein **freies Amt** (Schatten mit „?“) ließ sich im Klicktest nicht zeigen: Alle Sitze sind zu Beginn besetzt (Nachrücker). Der Schatten ist gebaut, aber nur im Spiel nach einem Rücktritt oder Tod zu sehen.
 - (Zeiger-Symbole, Branch phase5/zeiger-symbole) Klicktest mit Grafik steht aus, belegt ist nur die Blender-Rechenvorschau (kein Spielbild): Stammbaum (Zeigehand mit Windrose, beim Ziehen bleibt die Hand zeigend), Textfeld im Hauptfenster und in einem Dialog/Popup (Hand schrumpft, Messing-I wächst, Einfügemarke zwischen den Buchstaben unter der Mitte des I, Rückweg beim Verlassen), 48/64/80 px, helle und dunkle Tafeln. Kollision mit `fix/testbefunde-1`: dort zeigt die Stammbaum-Fläche `CursorShape.Move` und der 3D-Handschuh die Faust; hier zeigt die Hand (Nutzerwunsch 14.11.), beide setzen Move/Drag in `Mauszeiger` (gleiche Zeilen).
+- (Mauszeiger, MZ-3) Lage und Größe des „?“: Der Nutzer wählt anhand der Vergleichstafel (heute, A rechts unter der Fingerspitze, B neben der Stulpe); umzusetzen in `HandschuhZeiger.MarkeFaktor`/`MarkeVersatz`. Bis dahin unverändert.
 - (Nur noch Bauzonen, Platzwahl) Mehrspieler: Die Platzwahl läuft dort bei laufender Zeit (kein Haltegrund); die Regel „alle wählen, dann beginnt die Zeit“ fehlt im Kern (siehe kern.md).
 - (Nur noch Bauzonen, Platzwahl) Die Probepartie der Kartenwerkstatt („Karte ausprobieren“) und Starts mit Startoptionen losen das Haus des Spielers weiter; Tafel „Start“ und Hofstellen-Werkzeug der Kartenwerkstatt stehen noch (PR 3 Karten).
 - (Nur noch Bauzonen, Platzwahl) Während der Wahl wirken die Knöpfe für Wohnhaus, Bericht und Hafen nicht (die Bautafel kommt sofort wieder), ohne Hinweis; die Betriebsleiste ist bis zur Werkstatt leer.
@@ -167,6 +168,14 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Symbole | Gemalt und plastisch, passend zur 3D-Welt, wie die Charakterzug-Medaillons. | 23.12.2026 |
 | Text | So wenig Text wie möglich, ohne Wichtiges zu verlieren. | 23.12.2026 |
 | Porträts | 3D-Köpfe mit Oberkörper (in Planung); gemalt bleiben vorerst Kinder. | 23.12.2026 |
+### Mauszeiger: die Hand zeigt, was ein Klick tut (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Finger und „?“ (MZ-1) | Klickbar = Zeigefinger ohne „?“; nur Nachlesbares = Ruhe-Hand mit „?“; beim Ziehen, Winken, an der Tür und im Textfeld nie ein „?“. | 23.12.2026 |
+| Gesperrt (MZ-2, MZ-6) | Ruhe-Hand mit „?“; ein Klick wackelt kurz „Nein“. | 23.12.2026 |
+| Bewegungen (MZ-4, MZ-5) | Faust am Mauspunkt, Tippen kürzer und deutlicher ohne Verzögern des Klicks, kein Winken im Ladebildschirm. | 23.12.2026 |
+
 ### Porträt, Versehrungen (VS-1, Abnahme 5)
 
 | Thema | Entscheidung | Datum |
