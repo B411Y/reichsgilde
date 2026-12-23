@@ -86,6 +86,8 @@ public partial class Stadtansicht
         NeubauPixelSetzen(Fenster.PixelLookAn);     // Neubau-Häuser: gröbere Mip-Stufe des Trim-Sheets (Stadtansicht.Neubau.cs)
         // Parallax der Relief-Texturen nur in Boden Hoch (Voreinstellungen Hoch und Ultra): 4 Schritte, in Ultra 8
         _oberflaeche.Parallax = Fenster.AktuelleBodenqualitaet == Bodenqualitaet.Hoch ? (Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra ? 8 : 4) : 0;
+        foreach (var bau in _rohbauFlaechen)
+            foreach (var stoff in bau.Stoffe) _oberflaeche.Nachfuehren(stoff); // Rohbauten der Werkstätten (Stadtansicht.S2.cs)
         SchmiedReliefNachfuehren();
         DomKoelnReliefNachfuehren(); // Reliefs der Kölner Halle: Parallax nur in Hoch und Ultra (Stadtansicht.Domkoeln.cs)
     }
