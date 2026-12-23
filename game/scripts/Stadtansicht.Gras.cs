@@ -427,6 +427,10 @@ public partial class Stadtansicht
             }
         if (_wirtschaft is not null)
             foreach (var p in _gebautePlaetze) liste.Add((new Vector2(p.Mitte.X, p.Mitte.Z), p.Drehung, p.Groesse / 2));
+        // Auch gedrehte oder über den Platz hinausragende Fundamente und der Vergleichsbau.
+        // S2-8 Runde 10: bis unter den Staubrand (Raster reicht 1,2 m über das Gerüst, Randzellen bis 0,8 m weiter): keine Grasspitzen im Staub, zertretener Boden.
+        foreach (var bau in _rohbauFlaechen)
+            liste.Add((bau.Mitte, bau.Drehung, bau.Halb + Vector2.One * 2.0f));
         foreach (var zeile in _zeilenSperren.Values) liste.AddRange(zeile); // Häuser der Zeilen (Stadtansicht.Zeilenstadt.cs)
         // Stadtpalais und Stadthof (Neubau Stufe 4 und 5): die Fläche des Modells, auch wo ein Bild mit --neubaustufe ein größeres Haus auf einen kleineren Platz
         // stellt – sonst wüchsen Gras und Gärten in der Wohnstube (Stadtansicht.Neubau.cs)

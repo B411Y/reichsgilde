@@ -756,7 +756,7 @@ public partial class Stadtansicht : Node3D
         const float breite = 10, tiefe = 8, dicke = 0.4f;
         if (p.Gebaeude is null) PlatzSockel(p.Mitte, p.Drehung, p.Groesse); // ein Neubau auf einem Grundstück; feste Plätze haben ihren Sockel aus der Karte
         var modell = ModellEinsetzen(WerkstattModellDatei(betrieb.Artdaten.Beruf), this, p.Mitte,
-                                     new ModellZustand(Stufe: Modellstufe(betrieb.Stufe), Geruest: betrieb.UmbauMinuten > 0, Besitzer: besitzer, Hauswappen: betrieb.Konto.Wappen), betrieb.Name);
+                                     new ModellZustand(Stufe: Modellstufe(betrieb.Stufe), Geruest: betrieb.UmbauMinuten > 0 && !S2Aktiv, Besitzer: besitzer, Hauswappen: betrieb.Konto.Wappen), betrieb.Name);
 
         WerkstattEinpassen(modell, p);
         // Klickfläche: das Gebäude des Modells (Halle und Anbauten), nicht der Hof ringsum
@@ -797,7 +797,12 @@ public partial class Stadtansicht : Node3D
         var b = a.Betrieb;
         a.GezeigteStufe = b.Stufe;
         a.GezeigterUmbau = b.UmbauMinuten > 0;
-        if (a.Modell is { } modell) ModellStufeSetzen(modell, Modellstufe(b.Stufe), b.UmbauMinuten > 0);
+        if (a.Modell is { } modell)
+        {
+            ModellStufeSetzen(modell, Modellstufe(b.Stufe), b.UmbauMinuten > 0 && !S2Aktiv);
+            // Mit S2 steht beim Umbau dasselbe Gerüst mit Staub wie beim Neubau (Stadtansicht.S2.cs); danach kommt die neue Stufe.
+            UmbauSetzen(modell.Wurzel, WerkstattModellDatei(b.Artdaten.Beruf), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff));
+        }
         if (a.Schild is not null)
             a.Schild.Text = b.Name + (b.UmbauMinuten > 0 ? " (Umbau)" : ""); // die Stufe zeigt das Modell – eine zweite Zeile überdeckte die Nachbarn
     }
