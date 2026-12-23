@@ -111,7 +111,7 @@ static class WohnhausOhneFestsaalTests
                 }
 
             var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, Daten.Value,
-                new NeuePartie(), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+                new NeuePartie(), karte: Testdaten.Partiekarte("greybox"));
             var gw = sim.Wirtschaft!;
             foreach (var r in gw.Rivalen) { r.Konto.WohnhausStufe = 2; r.Konto.Verkauf(50_000); }
             var gastmahl = 0;

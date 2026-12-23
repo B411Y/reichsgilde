@@ -218,7 +218,7 @@ static class ApiBefundeTests
     static void BauenOhneZahl()
     {
         var (sim, k) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, Daten.Value, new NeuePartie(Startvermoegen: 100_000),
-            karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            karte: Testdaten.Partiekarte("greybox"));
         var w = sim.Wirtschaft!;
         var parzellen = w.Bauen.ZeilenFronten!.Abschnitte.SelectMany(a => a.Parzellen).ToList();
         Pruefe.Wahr(parzellen.Count > 20, "Häuserzeilen");
@@ -265,7 +265,7 @@ static class ApiBefundeTests
     static void SchiffsauftragRiesig()
     {
         var w = Neu(daten: Wirtschaftsdaten.AusJson(Datenpfad.MitSchiffshandel())).Wirtschaft!;
-        w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("probestadt")));
+        w.KarteSetzen(Testdaten.Partiekarte("probestadt"));
         var k = w.KontoEroeffnen("Haus Reeder", startvermoegen: 20_000);
         Ok(w.Ausfuehren(k, new SchiffKaufen()));
         var schiff = w.Schiffahrt.SchiffeVon(k).Single();

@@ -5,11 +5,10 @@ namespace Reichsgilde;
 
 // Ringe im Binderaum des jeweiligen Stufe-20-Körpers. Jede Ecke folgt
 // höchstens vier Knochen. Auch die Schuhe bleiben Teil derselben VAT.
-internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz)
+internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz, Kleidmass mass)
 {
-    private readonly bool frau = satz.Lang;
     private readonly List<Vector3> _punkte=[], _normalen=[];
-    private readonly List<Vector2> _muster=[];
+    private readonly List<Vector2> _muster=[], _lage=[];
     private readonly List<int> _index=[], _knochen=[];
     private readonly List<float> _anteile=[];
     private readonly Dictionary<int,int> _plaetze=new();
@@ -26,7 +25,7 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz)
         return platz;
     }
 
-    private readonly record struct Ecke(Vector3 Ort,Vector2 Uv,float Anteil=0);
+    private readonly record struct Ecke(Vector3 Ort,Vector2 Uv,float Anteil,Vector2 Lage);
     private void Bahn(int umfang, int reihen, int a, int b, Func<int,float,Ecke> form)
     {
         int start=_punkte.Count, breite=umfang+1;
@@ -38,6 +37,7 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz)
             int i=_punkte.Count;
             _punkte.Add(e.Ort);
             _muster.Add(e.Uv);
+            _lage.Add(e.Lage);
             _knochen.AddRange([links,rechts,0,0]);
             _anteile.AddRange([1-e.Anteil,e.Anteil,0,0]);
             if (j<reihen && k<umfang)
@@ -62,14 +62,14 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz)
         daten.Resize((int)A.Max);
         daten[(int)A.Vertex]=_punkte.ToArray();
         daten[(int)A.Normal]=_normalen.ToArray();
-        daten[(int)A.TexUV]=_punkte.Select(p=>new Vector2(p.X,p.Y)).ToArray();
+        daten[(int)A.TexUV]=_lage.Count>0 ? _lage.ToArray() : _punkte.Select(p=>new Vector2(p.X,p.Y)).ToArray();
         daten[(int)A.TexUV2]=_muster.ToArray();
         daten[(int)A.Bones]=_knochen.ToArray();
         daten[(int)A.Weights]=_anteile.ToArray();
         daten[(int)A.Index]=_index.ToArray();
         var mesh=new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,daten);
-        mesh.SurfaceSetMaterial(0,KleiderNetz.Stoff(satz,zone));
+        mesh.SurfaceSetMaterial(0,KleiderNetz.Stoff(satz,mass,zone));
         var teil=new MeshInstance3D { Name=KleiderKatalog.Name(satz,platz), Mesh=mesh, Skin=_haut, Skeleton=".." };
         sk.AddChild(teil);
         return teil;
@@ -78,28 +78,30 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz)
     internal MeshInstance3D Schuhe()
     {
         // Höhe, halbe Breite, Ferse, Spitze. Die letzte Bahn schließt die Sohle.
-        (float y,float x,float hinten,float vorn)[] schnitt=[
-            (.108f,.035f,-.122f,-.013f),(.103f,.049f,-.131f,-.006f),
-            (.087f,.052f,-.137f,.012f),(.066f,.055f,-.139f,.074f),
-            (.046f,.059f,-.141f,.151f),(.029f,.061f,-.14f,.174f),
-            (.013f,.062f,-.14f,.178f),(.003f,.061f,-.138f,.176f),
-            (.001f,0,.005f,.005f)];
+        var schnitt=mass.Schuh;
+        // Bei gestrecktem Fuß entsteht der Schuh flach und wird um den Knöchel in dessen Lage gedreht.
+        float cos=Mathf.Cos(Mathf.DegToRad(mass.SchuhNeigung)), sin=Mathf.Sin(Mathf.DegToRad(mass.SchuhNeigung));
         foreach (string seite in new[]{"l","r"})
         {
             int fuss=sk.FindBone("foot_"+seite), zehe=sk.FindBone("ball_"+seite);
             var ferse=sk.GetBoneGlobalRest(fuss).Origin;
             var ballen=sk.GetBoneGlobalRest(zehe).Origin;
             Bahn(24,schnitt.Length-1,fuss,zehe,(j,u)=>{
-                var (y,x,h,v)=schnitt[j];
-                if (frau) { x*=.91f; v=v*.88f-.017f; h-=.005f; }
+                float y=schnitt[j][0], x=schnitt[j][1], h=schnitt[j][2], v=schnitt[j][3];
                 float a=u*Mathf.Tau, c=Mathf.Cos(a);
                 float z=Mathf.Lerp(h,v,(c+1)*.5f);
                 float t=Mathf.Clamp((z-ferse.Z)/(ballen.Z-ferse.Z),0,1.35f);
                 float quer=x*Mathf.Sin(a)*(1+.12f*c);
                 float mitte=Mathf.Lerp(ferse.X,ballen.X,t);
+                if (schnitt[j].Length>4) mitte+=schnitt[j][4]*Mathf.Sign(ferse.X);
                 var ort=new Vector3(mitte+quer,y,z);
+                if (mass.SchuhNeigung!=0)
+                {
+                    float hoch=y-mass.SchuhHub-ferse.Y, vor=z-ferse.Z;
+                    ort=new Vector3(ort.X,ferse.Y+hoch*cos-vor*sin,ferse.Z+vor*cos+hoch*sin);
+                }
                 return new Ecke(ort,new Vector2(quer*Mathf.Sign(ferse.X),z),
-                    Mathf.SmoothStep(ballen.Z-.035f,ballen.Z+.061f,z));
+                    Mathf.SmoothStep(ballen.Z+mass.SchuhBallenAb,ballen.Z+mass.SchuhBallenBis,z),new Vector2(ort.X,y));
             });
         }
         return Anlegen(3,0);
@@ -110,8 +112,10 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz)
     private sealed record Kopfschnitt(string[] Knochen, float[][] Punkte, float[][] Normalen,
         float[][] Muster, int[][] Bindung, float[][] Gewicht, int[][] Dreiecke, float[][] Kette);
 
-    private static readonly Lazy<Kopfschnitt> Mann = new(() => Lesen("m_m1"));
-    private static readonly Lazy<Kopfschnitt> Frau = new(() => Lesen("m_w1"));
+    private static readonly Dictionary<string, Kopfschnitt> Schnitte = new();
+
+    private static Kopfschnitt Schnitt(string id) =>
+        Schnitte.TryGetValue(id, out var schnitt) ? schnitt : Schnitte[id] = Lesen(id);
 
     private static Kopfschnitt Lesen(string id) =>
         System.Text.Json.JsonSerializer.Deserialize<Kopfschnitt>(
@@ -119,26 +123,31 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz)
         ?? throw new System.IO.InvalidDataException($"Kopfschnitt fehlt für {id}");
 
     private static Vector3 Vektor(float[] p) => new(p[0],p[1],p[2]);
-    internal static Vector3[] Zipfelbahn() => Mann.Value.Kette.Select(p => Vektor(p) * .001f).ToArray();
-
-    private static readonly Lazy<Kopfschnitt> Barett = new(() => Lesen("m_m1_barett"));
+    internal static Vector3[] Schnittpunkte(string id) => System.Array.ConvertAll(Schnitt(id).Punkte, p => Vektor(p) * .001f);
+    internal static Vector3[] Zipfelbahn(string id) => Schnitt(id).Kette.Select(p => Vektor(p) * .001f).ToArray();
 
     internal MeshInstance3D Kopf(bool barett)
     {
-        var schnitt = (frau ? Frau : barett ? Barett : Mann).Value;
+        string name = barett && !satz.Lang ? mass.Kopfschnitt + "_barett" : mass.Kopfschnitt!;
+        var schnitt = Schnitt(name);
+        var starr = KleiderKopfbindung.Anteile(name);
+        int brust = sk.FindBone("spine_03");
         var plaetze = new Dictionary<int, int>();
         for (int i = 0; i < schnitt.Punkte.Length; i++)
         {
             _punkte.Add(Vektor(schnitt.Punkte[i]) * .001f);
             _normalen.Add(Vektor(schnitt.Normalen[i]));
             _muster.Add(new Vector2(schnitt.Muster[i][0], schnitt.Muster[i][1]));
+            var knochen = System.Array.ConvertAll(schnitt.Bindung[i], id => sk.FindBone(schnitt.Knochen[id]));
+            var gewicht = (float[])schnitt.Gewicht[i].Clone();
+            if (i < starr.Length) KleiderKopfbindung.Mischen(knochen, gewicht, brust, starr[i]);
             for (int j = 0; j < 4; j++)
             {
-                float anteil = schnitt.Gewicht[i][j];
-                int id = schnitt.Bindung[i][j];
+                float anteil = gewicht[j];
+                int id = knochen[j];
                 int platz = 0;
                 if (anteil > 0 && !plaetze.TryGetValue(id, out platz))
-                    plaetze[id] = platz = Bindung(sk.FindBone(schnitt.Knochen[id]));
+                    plaetze[id] = platz = Bindung(id);
                 _knochen.Add(platz);
                 _anteile.Add(anteil);
             }

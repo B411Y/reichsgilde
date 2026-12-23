@@ -24,7 +24,7 @@ internal sealed class KleiderFeder
         _anteil = 0;
     }
 
-    internal void Stellen(Vector3[] ziel, Transform3D ort, float zeit, bool lang)
+    internal void Stellen(Vector3[] ziel, Transform3D ort, float zeit, bool lang, float schwung)
     {
         if (zeit <= 0 && _bereit) return;
         if (!_bereit || zeit > .1f || FigurenLod.StoffNeuBeginnen(_ort.Origin.DistanceTo(ort.Origin)))
@@ -62,8 +62,8 @@ internal sealed class KleiderFeder
             }
             // Begrenzung nach innen schützt den vorab bestimmten Beinfreiraum.
             var aussen = Grundrichtung(i);
-            x -= aussen * Math.Min(0, x.Dot(aussen) + .012f * frei);
-            Versatz[i] = x.LimitLength(_anteil * frei * .063f);
+            x -= aussen * Math.Min(0, x.Dot(aussen) + .012f * schwung * frei);
+            Versatz[i] = x.LimitLength(_anteil * frei * .063f * schwung);
             _tempo[i] = _anteil == 0 ? Vector3.Zero : v;
         }
         ziel.CopyTo(_zuletzt, 0);
@@ -77,7 +77,7 @@ internal sealed class KleiderFeder
 
     // Eingesetzte Keile. Die Knie bestimmen den Vorlauf, die Knöchel den
     // hinteren Faltenzug. Bewegungen der Beine gehen nur in die Hülle ein.
-    internal static Vector3[] Form(Skeleton3D sk, bool lang, bool ruhe = false)
+    internal static Vector3[] Form(Skeleton3D sk, bool lang, Kleidmass mass, bool ruhe = false)
     {
         Vector3 Ort(string name)
         {
@@ -89,12 +89,12 @@ internal sealed class KleiderFeder
         var l = Ort("thigh_l"); var r = Ort("thigh_r");
         var kl = Ort("calf_l"); var kr = Ort("calf_r");
         var fl = Ort("foot_l"); var fr = Ort("foot_r");
-        var bund = becken + new Vector3(0, lang ? .171f : .182f, lang ? .032f : .072f);
+        var bund = becken + new Vector3(mass.RockQuer[0], mass.BundUeber, mass.BundVor);
         var lage = new Vector3[Anzahl];
         for (int g = 0; g < Reihen; g++)
         {
             float t = g / 3f;
-            float y = Mathf.Lerp(bund.Y, (lang ? .132f : .545f) + .32f * (becken.Y - (lang ? .865f : .928f)), t);
+            float y = Mathf.Lerp(bund.Y, mass.SaumHoehe + .32f * (becken.Y - mass.SaumBecken), t);
             Vector3 Schnitt(Vector3 h, Vector3 k, Vector3 f)
             {
                 var a = y >= k.Y ? h : k;
@@ -105,16 +105,13 @@ internal sealed class KleiderFeder
             var rechts = Schnitt(r, kr, fr);
             var mitte = (links + rechts) * .5f;
             float halb = Math.Abs(links.Z - rechts.Z) * .5f;
-            float rx = lang ? g switch { 0 => .124f, 1 => .199f, 2 => .236f, _ => .304f }
-                            : g switch { 0 => .151f, 1 => .194f, 2 => .218f, _ => .238f };
-            float rz = lang ? g switch { 0 => .096f, 1 => .171f, 2 => .195f, _ => .24f }
-                            : g switch { 0 => .118f, 1 => .162f, 2 => .19f, _ => .193f };
+            float rx = mass.RockBreite[g], rz = mass.RockTiefe[g];
             if (g == 0) mitte = bund;
             else
             {
-                mitte.X = Mathf.Lerp(bund.X, mitte.X, t * .6f);
-                mitte.Z += lang ? (g == 3 ? .042f : -.006f) : (g == 1 ? .029f : .004f);
-                rz += halb * (lang ? 1.03f : .97f);
+                mitte.X = Mathf.Lerp(bund.X, mitte.X, t * .6f) + mass.RockQuer[g];
+                mitte.Z += mass.RockVor[g];
+                rz += halb * mass.Schrittweite;
             }
             for (int b = 0; b < Bahnen; b++)
             {

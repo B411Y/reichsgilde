@@ -82,7 +82,7 @@ static class FahrzeitAmBauortTests
             var alt = Wirtschaftsdaten.AusJson(OhneWeglaenge(DatenSofort.Value));
             Pruefe.Gleich(null, alt.Logistik.Weglaenge);
             var (simAlt, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, alt, new NeuePartie(Rivalen: 1),
-                karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+                karte: Testdaten.Partiekarte("greybox"));
             var wa = simAlt.Wirtschaft!;
             var k = wa.KontoEroeffnen("Haus Alt", startvermoegen: 1_000_000);
             k.Stand = 1;
