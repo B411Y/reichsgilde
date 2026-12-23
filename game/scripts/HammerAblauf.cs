@@ -114,6 +114,9 @@ public sealed class HammerAblauf
         return new HammerStart(clip, ab, blende);
     }
 
+    /// <summary>Am offenen Baumenü ausgerichtet, nicht am Baumodus (der Reiter „Wege“ schaltet ihn aus); drinnen gibt es kein Baumenü.</summary>
+    public static bool InDerHand(bool menueOffen, bool drinnen) => menueOffen && !drinnen;
+
     /// <summary>Zeigt dieser Clip den Hammer (und Staub)? Die alten Clips haben dafür keine Spur; wie groß er ist, sagt der Hammer-Clip selbst.</summary>
     public static bool ZeigtHammer(string clip) => clip.StartsWith("Hammer_", StringComparison.Ordinal);
 }

@@ -110,6 +110,16 @@ static class HammerAblaufTests
             Pruefe.Gleich("", Lauf(Neu("Hammer_nehmen"), 1, true));
         }),
 
+        ("Bauhammer: bei offenem Baumenü (auch Reiter Wege) in der Hand, in einem Raum weg", () =>
+        {
+            Pruefe.Wahr(HammerAblauf.InDerHand(true, false), "Menü offen: Hammer, gleich auf welchem Reiter");
+            Pruefe.Wahr(!HammerAblauf.InDerHand(true, true), "drinnen: weg");
+            Pruefe.Wahr(!HammerAblauf.InDerHand(false, false), "Menü zu: weg");
+            var h = Neu();
+            Lauf(h, 1, HammerAblauf.InDerHand(true, false));
+            Pruefe.Gleich("wegstecken", Lauf(h, 1, HammerAblauf.InDerHand(true, true)));
+        }),
+
         ("Bauhammer: nur Hammer-Clips zeigen ihn – nach jedem Abbruch in eine alte Haltung bleibt nichts stehen", () =>
         {
             foreach (var clip in Datei.Keys) Pruefe.Wahr(HammerAblauf.ZeigtHammer(clip), clip);

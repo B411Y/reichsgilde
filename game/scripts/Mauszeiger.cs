@@ -79,6 +79,9 @@ public partial class Mauszeiger : Node
         if (_aktiv == this) _aktiv = null;
     }
 
+    /// <summary>Ist das Baumenü offen (samt Reiter „Wege“, nicht drinnen)? Dann hält die Hand den Bauhammer.</summary>
+    public Func<bool>? Baumenue { get; set; }
+
     private readonly FragezeichenNachlauf _nachlauf = new();
     private double _dt;
 
@@ -115,13 +118,16 @@ public partial class Mauszeiger : Node
         {
             var unter = GetViewport().GuiGetHoveredControl();
             var (quelle, tipp) = Tooltips.QuelleFinden(unter);
-            var popup = PopupUnterMaus() is not null;
+            var liste = PopupUnterMaus();
+            var popup = liste is not null;
+            if (liste is not null) tipp = EintragTipp(liste); // Einträge offener Auswahllisten sind keine Steuerelemente
             var (_, gesperrt) = popup ? (true, false) : Bedienbar(unter);
             ziel = ZeigerRegel.Ziel(art is Art.Klick or Art.Schloss, gesperrt, tipp != "");
-            mitTooltip = !popup && tipp != "";
-            frage = !popup && ZeigerRegel.Fragezeichen(ziel, tipp != "" && !Tooltips.Unterdrueckt(quelle));
+            mitTooltip = tipp != "";
+            // in der Liste zählt der Klick nicht, der sie geöffnet hat
+            frage = ZeigerRegel.Fragezeichen(ziel, tipp != "" && (popup || !Tooltips.Unterdrueckt(quelle)));
             // Zeigefinger auch dort, wo es nur etwas zu lesen gibt: Art Klick (3D: Haltung Zeigen, 2D: das Zeigefinger-Bild)
-            if (!popup && art == Art.Normal && ZeigerRegel.Finger(ziel, tipp != "")) art = Art.Klick;
+            if (art == Art.Normal && ZeigerRegel.Finger(ziel, tipp != "")) art = Art.Klick;
         }
         var groesse = an ? GroesseWaehlen() : 0;
         // Die Regel fürs Fragezeichen steht in ZeigerRegel; ohne „?“ trägt der Hilfe-Platz das Bild des Pfeils.
@@ -129,7 +135,7 @@ public partial class Mauszeiger : Node
         // 3D-Handschuh (ab 48 Pixel, Einstellung, Datei da): die Bühne zeichnet ihn, der System-Zeiger wird unsichtbar; sonst wie bisher der 2D-Zeiger.
         var drei = an && HandschuhZeiger.Wirksam(groesse);
         Stadt?.InnenSchweben(an && art == Art.Schloss ? Stadt.KennungUnterDerMaus : null); // Vorladen des Raums unter der Maus (Stadtansicht.Uebergang.cs)
-        _handschuh?.Setze(drei, groesse, art != Art.Normal, hilfeAn, an && TextUnterMaus(), art == Art.Schloss, Stadt?.RahmenZieht ?? false, GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit, art == Art.Verschieben, ziel == ZeigerZiel.Gesperrt, Stadt?.Baumodus ?? false);
+        _handschuh?.Setze(drei, groesse, art != Art.Normal, hilfeAn, an && TextUnterMaus(), art == Art.Schloss, Stadt?.RahmenZieht ?? false, GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit, art == Art.Verschieben, ziel == ZeigerZiel.Gesperrt, Baumenue?.Invoke() ?? false);
         if (_gesetzt == (stufe, art, groesse, an, hilfeAn, drei, ziel == ZeigerZiel.Gesperrt)) return;
         _gesetzt = (stufe, art, groesse, an, hilfeAn, drei, ziel == ZeigerZiel.Gesperrt);
         if (!an)
@@ -219,6 +225,14 @@ public partial class Mauszeiger : Node
     }
 
     /// <summary>Steht die Maus auf einer offenen Auswahlliste (PopupMenu, z. B. der Produktauswahl)? Ihre Einträge sind keine Steuerelemente, die Maus liegt aber auf etwas Anklickbarem.</summary>
+    /// <summary>Der Hinweistext des Eintrags unter der Maus in einer offenen Liste, auch eines gesperrten; leer, wenn keiner.</summary>
+    private string EintragTipp(PopupMenu liste)
+    {
+        if (liste.GuiGetHoveredControl() is not { } eintraege) return "";
+        var maus = liste.IsEmbedded() ? GetViewport().GetMousePosition() : (Vector2)DisplayServer.MouseGetPosition();
+        return eintraege.GetTooltip(maus - liste.Position - eintraege.GetGlobalPosition());
+    }
+
     private PopupMenu? PopupUnterMaus()
     {
         foreach (var popup in Popups)

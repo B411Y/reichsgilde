@@ -49,6 +49,14 @@ static class ZeigerRegelTests
             Pruefe.Wahr(!ZeigerRegel.Finger(ZeigerZiel.Nichts, false), "leere Fläche");
         }),
 
+        ("Zeigerregel: Listeneintrag mit Tooltip bekommt Finger mit ?, auch gesperrt; ohne Tooltip nur den Finger", () =>
+        {
+            var gesperrtMitTipp = ZeigerRegel.Ziel(false, false, true);
+            Pruefe.Wahr(ZeigerRegel.Finger(gesperrtMitTipp, true) && ZeigerRegel.Fragezeichen(gesperrtMitTipp, true), "Finger und ?");
+            var waehlbar = ZeigerRegel.Ziel(true, false, false);
+            Pruefe.Wahr(ZeigerRegel.Finger(waehlbar, false) && !ZeigerRegel.Fragezeichen(waehlbar, false), "nur Finger");
+        }),
+
         ("Zeigerregel: beim Ziehen, Winken, an der Tür und im Textfeld nie ein Fragezeichen", () =>
         {
             Pruefe.Wahr(ZeigerRegel.FrageErlaubt(false, false, false, false), "in Ruhe erlaubt");

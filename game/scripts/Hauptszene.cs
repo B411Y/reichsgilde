@@ -193,7 +193,8 @@ public partial class Hauptszene : Node
     public override void _Ready()
     {
         _stadt = GetNode<Stadtansicht>("%Stadt");
-        AddChild(new Mauszeiger { Stadt = _stadt, StandAbfrage = () => _spieler?.Stand }); // Lederhandschuh nach Stand (Mauszeiger.cs)
+        AddChild(new Mauszeiger { Stadt = _stadt, StandAbfrage = () => _spieler?.Stand, // Lederhandschuh nach Stand (Mauszeiger.cs)
+            Baumenue = () => HammerAblauf.InDerHand(_bau is { Aktiv: true }, _stadt.InnenKennung is not null) });
         // Oben, unten links und die Leiste zuerst: Schon beim Aufbau der Partie kommen Meldungen.
         ZeitleisteBauen();
         MeldungenBauen();

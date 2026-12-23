@@ -134,6 +134,7 @@ public partial class WegAnzeige : PanelContainer
         {
             _meldung = UiHilfe.MeldungText(ergebnis);
             _meldungErfolg = ergebnis.Erfolg;
+            if (ergebnis.Erfolg) Mauszeiger.BauSchlag(); else Mauszeiger.BauPasstNicht(); // der Bauhammer, wie beim Haus
             Gemeldet?.Invoke(_meldung);
             Aufbauen();
         });
