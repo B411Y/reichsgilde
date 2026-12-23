@@ -221,3 +221,11 @@ Codex CLI 0.177.4, Skill `$imagegen`, über die Sitzungsnummer zugeordnet; Versi
 
 Nachbearbeitung (`werkzeug/bilder_r5.py`): die drei runden Bilder als Kreis freigestellt und auf 160 Pixel verkleinert; Pferdekarren auf 640 Pixel. Die 20 Warenbilder der Liste stammen unverändert aus `/home/claude/archiv/warenbilder_2312/roh/` (Stand beim Bauen, dort die Prompts), nur auf 512 Pixel verkleinert und als WebP gespeichert.
 
+
+---
+
+## Fläche der Knöpfe (UI-44, Entwurf C, 23.12.2026)
+
+Codex CLI 0.177.4, Skill `$imagegen`, Sitzung 01a2a37d-4329-7f90-8825-be56c8a92320; Version des Bildmodells unbekannt. Auftrag:
+
+`$imagegen Create one square 1024x1024 image: a flat material surface seen exactly from the front that fills the whole image up to all four edges: blued forged iron, very dark steel blue with a soft heat-tempering sheen and many shallow small hammer marks. Hand-painted, painterly realism with visible soft brush strokes, even structure without any single focal point, evenly lit from the upper left with no overall gradient, no frame, no border, no bevel, no objects, no symbols, no text, no watermark. Late medieval craftsmanship. Generate only the image. Do not run shell commands and do not read or write any files.`

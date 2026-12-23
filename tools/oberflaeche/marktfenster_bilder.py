@@ -93,14 +93,19 @@ def kanten(name, seite, grund, oben_links, unten_rechts, kontur=None):
     bild.save(TISCH / f"{name}.png")
 
 
-def mulden_und_knoepfe():
-    """Die Vertiefung und die Holzknöpfe (erhaben: helle Kante oben links, Schatten unten rechts)."""
-    schwarz, licht, holz, kupfer = (0, 0, 0), (255, 222, 170), (255, 200, 135), (205, 112, 30)
-    kanten("mulde", 96, (schwarz, 0.2), (schwarz, 0.75, 13), (licht, 0.45, 4))
-    for name, ton, deckung in (("knopf", holz, 0.07), ("knopf_haupt", kupfer, 0.55)):
-        kanten(name, 64, (ton, deckung), (licht, 0.6, 5), (schwarz, 0.7, 7), 0.45)
-        kanten(f"{name}_ueber", 64, (ton, deckung + 0.12), (licht, 0.75, 5), (schwarz, 0.7, 7), 0.45)
-        kanten(f"{name}_gedrueckt", 64, (schwarz if name == "knopf" else kupfer, 0.3), (schwarz, 0.7, 7), (licht, 0.45, 5), 0.45)
+def mulde():
+    """Die Vertiefung: Schatten oben links, Lichtkante unten rechts, die Maserung dahinter läuft durch."""
+    kanten("mulde", 96, ((0, 0, 0), 0.2), ((0, 0, 0), 0.75, 13), ((255, 222, 170), 0.45, 4))
+
+
+def eisenflaeche(pfad, uebergang=48):
+    """Die Fläche der Knöpfe aus gebläutem Eisen, kachelbar (die Kanten malt das Spiel selbst, Schmiedekante.cs)."""
+    a = np.asarray(Image.open(pfad).convert("RGB").resize((512 + uebergang, 512 + uebergang), Image.LANCZOS)).astype(np.float32)
+    for achse in (0, 1):
+        a = np.moveaxis(a, achse, 0)
+        w = np.linspace(0, 1, uebergang)[:, None, None]
+        a = np.moveaxis(np.concatenate([a[:uebergang] * w + a[-uebergang:] * (1 - w), a[uebergang:-uebergang]]), 0, achse)
+    Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8)).save(TISCH / "blaueisen.webp", quality=92, method=6)
 
 
 def ohne_fugen(pfad, rand=12, uebergang=56):
@@ -132,7 +137,8 @@ def main(entwurf, roh):
         shutil.copyfile(quelle / name, TISCH / name)
     ohne_fugen(TISCH / "eiche.webp")
     muenze(quelle / "ware_gulden.webp")
-    mulden_und_knoepfe()
+    mulde()
+    eisenflaeche(Path(entwurf) / "knoepfe/roh/blaueisen.png")
     runde5(Path(entwurf) / "runde5/img")
     for farbe, werte in NACHTOENEN.items():
         nachtoenen(TISCH / f"stahl_{farbe}_klein.webp", *werte)

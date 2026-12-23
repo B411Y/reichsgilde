@@ -106,6 +106,8 @@ Das Marktfenster ist `MarktTischAnzeige` (`.cs` Kopfzeile und Größe, `.Liste.c
 | `Warenwertigkeit.cs` | Stufe und Dateiname einer Ware, ohne Godot (`WarenwertigkeitTests.cs`) |
 | `BausteinSchauAnzeige.cs` | Schauseite für Entwickler, `--bausteine=1` |
 
+Die Knöpfe zeichnet `SchmiedeKasten` (eine eigene StyleBox im Theme) mit `Schmiedekante.cs` (ohne Godot, `SchmiedekanteTests.cs`): je Größe neu gemalt, fünf Varianten, nichts gedehnt.
+
 Maße, Farben und Texturen stehen in `scenes/fenster_thema.tres` (Typen `Tisch…` und `Warenbild`), die Bilder unter `assets/oberflaeche/zunftlade/tisch/` und `assets/oberflaeche/waren/` (512 px, mit Mipmaps).
 
 Festgeheftete Tooltips schließen von selbst (`TooltipSchliessRegel.cs`, ohne Godot getestet): eigenes Fenster zu oder verdeckt, oder ein Menü (Gruppe `Tooltips.MenueGruppe`) geht auf; durch Verweilen geheftete auch bei jedem neuen Fenster.

@@ -73,7 +73,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von Kern) Hauschronik, Urteile (14.12.2026, Branch phase5/hauschronik): neue `Chronikart.Urteil` (Schuldspruch des Stadtgerichts gegen das Haus, öffentlich, mit Oberhaupt als Person). `FamilienAnzeige` zeigt ihn heute über den Rückfall als „Ereignis“ in `TafelLeise`; bitte eigene Bezeichnung „Urteil“ und eine Farbe (Vorschlag `TafelWarnung` wie Geheimnis). Die Designfrage „Frühere Ehen … dauerhafte Hauschronik“ unter „Offen (von Oberfläche, Stammbaum)“ ist mit der Hauschronik (Datenversion 83) erledigt und kann gelöscht werden.
 - (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). Die Sätze stehen in Spielständen und Tests. Auch schreiben Charakterfenster und Bautafel teils „Ihr/Euch“ groß, die übrigen Tafeln klein.
 - (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
-- Marktfenster „Verkaufstisch“: eingebaut und Standard; offen ist der Klicktest am PC (Anleitung unten). Erst danach `MarktAnzeige*.cs` samt Maßen `markt_…` als letzten eigenen Commit entfernen. Benennt der Kern „Lumpen“ in „Stoff“ um, müssen Bilddatei, Protokoll, `warenbilder.csv` und `WarenwertigkeitTests` mit.
+- Marktfenster „Verkaufstisch“: eingebaut und Standard; offen ist der Klicktest am PC (Anleitung unten). Erst danach `MarktAnzeige*.cs` samt Maßen `markt_…` als letzten eigenen Commit entfernen. Benennt der Kern „Lumpen“ in „Stoff“ um (beim Zusammenführen mit `integration/texte-kern`; dann prüfen, was dort schon erledigt ist), müssen mit:
+  - Bild `waren/ware_lumpen.webp`, Protokoll, `docs/assets/prompts/warenbilder.csv` und `.md`, `WarenwertigkeitTests`.
+  - `wirtschaft.json` (Zeilen um 424, 444, 1078, 1112, 2436, zusammen ändern) und `lexikon.json` (um 384 und 444).
+  - Farbe der Lagerkisten in `Stadtansicht.Innenraeume.cs` (um 1345), sonst greift der Eintrag nicht mehr.
+  - Altes Symbol `icons/lumpen.png` (ohne altes und neues Bild steht nur „S“ im Rahmen); `TalentbaumAnsicht.cs` nutzt „lumpen“ als Bildname für Schürzen und Handschuhe.
+  - Tests `PredigerTests`, `WerkstattTests`, `LagenTests` (ersetzt Text im JSON und änderte nach der Umbenennung still nichts mehr).
+  - Nicht blind ersetzen: `materialbibliothek.json` (vermutlich Materialname der Modelle), `lumpenkorb` in `innen_props.json` (Möbelstück).
 
 ## Entscheidungen
 
@@ -210,8 +216,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Wenig Platz | Passt das Fenster nicht zwischen Zeitleiste und untere Leiste, bekommt es eine Mindesthöhe und liegt darüber; kleine Bilder, schmale Spalten, zuletzt rollt rechts oben. Menge, Kaufen und Verkaufen bleiben stehen. | 23.12.2026 |
 | Gruppenköpfe | Band in Großbuchstaben über dünner Linie, Grund weiter durchsichtig (Entscheidung oben); zuklappbar. | 23.12.2026 |
 | Hinweise an Knöpfen | Selbsterklärende Knöpfe (alles, ✕, Pfeile, +, −, Kaufen) ohne Tooltip; nur gesperrt steht der Grund da. | 23.12.2026 |
-| Knöpfe | Keine runden Knöpfe: +, −, Nadel, ?, × und die Karrenpfeile sind quadratische Holzknöpfe (gilt für alle neuen Fenster). | 23.12.2026 |
-| Vertiefungen und Holzknöpfe | Durchsichtige Kantenbilder ohne eigenes Holz, die Maserung dahinter läuft durch; Licht überall von oben links. Die Eiche im Fenster hat keine Bretterfugen, sonst liefen sie durch Schrift und Knöpfe. | 23.12.2026 |
+| Knöpfe | UI-44/45: gebläutes Eisen, außen schnurgerade und eckig; von Hand gehämmert nur die Fase des blauen Eisens (Hauptknopf mit glattem Messingrand), keine Nieten; +, −, Nadel, ?, × und Pfeile quadratisch. Gemalt im Spiel in der gebrauchten Größe (`SchmiedeKasten`, `Schmiedekante`), gilt für alle neuen Fenster. | 23.12.2026 |
+| Vertiefungen | Durchsichtige Kantenbilder ohne eigenes Holz (nur Gulden und das Feld rechts), die Maserung dahinter läuft durch; Licht überall von oben links. Die Eiche im Fenster hat keine Bretterfugen, sonst liefen sie durch Schrift und Knöpfe. | 23.12.2026 |
 | Wahl des Karrens | Gemerkt wird der Karren selbst, nicht seine Nummer. Fährt er weg, sind die Knöpfe gesperrt, bis die neue Wahl steht. | 23.12.2026 |
 
 #### Klicktest am PC

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhs5ug5xjxisd"
-path="res://.godot/imported/knopf_haupt.png-0fb5432c4075072ce5540bccc2d4acec.ctex"
+uid="uid://j76k5ks58sv7"
+path="res://.godot/imported/blaueisen.webp-63f235c3f66221a88abeaab3b07f549d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/oberflaeche/zunftlade/tisch/knopf_haupt.png"
-dest_files=["res://.godot/imported/knopf_haupt.png-0fb5432c4075072ce5540bccc2d4acec.ctex"]
+source_file="res://assets/oberflaeche/zunftlade/tisch/blaueisen.webp"
+dest_files=["res://.godot/imported/blaueisen.webp-63f235c3f66221a88abeaab3b07f549d.ctex"]
 
 [params]
 

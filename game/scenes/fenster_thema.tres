@@ -8,6 +8,7 @@
 ; Pseudo-Typen: FensterTafel / FensterTafelKopf (Innenabstand ohne bzw. mit Kopf), FensterStoff (was Fensterkleid zeichnet), FensterKopf (Titel),
 ; FensterKreuz (runder Schließknopf), FensterMasse, FensterFarben (auch für die Umrechnung heller Farben in Tinte, FensterStil.Tinte).
 
+[ext_resource type="Script" path="res://scripts/SchmiedeKasten.cs" id="s_schmiede"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/holz.webp" id="1_holz"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/rahmen.webp" id="3_rahmen"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/pergament.webp" id="5_pergament"]
@@ -20,12 +21,6 @@
 
 ; Alegreya fett (Gewicht 700, Ziffern in Versalhöhe und gleich breit); 2003265652 = „wght“, 1819178349 = „lnum“, 1953396077 = „tnum“
 ; Bausteine des Marktfensters („Verkaufstisch“, TischBausteine.cs und Warenbild.cs)
-[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/knopf.png" id="t_knopf"]
-[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/knopf_ueber.png" id="t_knopf_ueber"]
-[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/knopf_gedrueckt.png" id="t_knopf_gedrueckt"]
-[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/knopf_haupt.png" id="t_knopf_haupt"]
-[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/knopf_haupt_ueber.png" id="t_knopf_haupt_ueber"]
-[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/knopf_haupt_gedrueckt.png" id="t_knopf_haupt_gedrueckt"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_ol.webp" id="t_stein_ecke_ol"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_or.webp" id="t_stein_ecke_or"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_ul.webp" id="t_stein_ecke_ul"]
@@ -733,173 +728,140 @@ variation_opentype = {
 }
 spacing_glyph = 2
 
-[sub_resource type="StyleBoxTexture" id="TischKnopf_normal"]
-texture = ExtResource("t_knopf")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopf_normal"]
+script = ExtResource("s_schmiede")
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
+Zustand = 0
+Haupt = false
 
-[sub_resource type="StyleBoxTexture" id="TischKnopf_hover"]
-texture = ExtResource("t_knopf_ueber")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopf_hover"]
+script = ExtResource("s_schmiede")
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
+Zustand = 1
+Haupt = false
 
-[sub_resource type="StyleBoxTexture" id="TischKnopf_pressed"]
-texture = ExtResource("t_knopf_gedrueckt")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopf_pressed"]
+script = ExtResource("s_schmiede")
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
+Zustand = 2
+Haupt = false
 
-[sub_resource type="StyleBoxTexture" id="TischKnopf_hover_pressed"]
-texture = ExtResource("t_knopf_gedrueckt")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopf_hover_pressed"]
+script = ExtResource("s_schmiede")
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
+Zustand = 2
+Haupt = false
 
-[sub_resource type="StyleBoxTexture" id="TischKnopf_disabled"]
-texture = ExtResource("t_knopf")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopf_disabled"]
+script = ExtResource("s_schmiede")
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
-modulate_color = Color(1, 1, 1, 0.5)
+Zustand = 3
+Haupt = false
 
-[sub_resource type="StyleBoxTexture" id="TischKnopfHaupt_normal"]
-texture = ExtResource("t_knopf_haupt")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopfHaupt_normal"]
+script = ExtResource("s_schmiede")
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
+Zustand = 0
+Haupt = true
 
-[sub_resource type="StyleBoxTexture" id="TischKnopfHaupt_hover"]
-texture = ExtResource("t_knopf_haupt_ueber")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopfHaupt_hover"]
+script = ExtResource("s_schmiede")
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
+Zustand = 1
+Haupt = true
 
-[sub_resource type="StyleBoxTexture" id="TischKnopfHaupt_pressed"]
-texture = ExtResource("t_knopf_haupt_gedrueckt")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopfHaupt_pressed"]
+script = ExtResource("s_schmiede")
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
+Zustand = 2
+Haupt = true
 
-[sub_resource type="StyleBoxTexture" id="TischKnopfHaupt_hover_pressed"]
-texture = ExtResource("t_knopf_haupt_gedrueckt")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopfHaupt_hover_pressed"]
+script = ExtResource("s_schmiede")
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
+Zustand = 2
+Haupt = true
 
-[sub_resource type="StyleBoxTexture" id="TischKnopfHaupt_disabled"]
-texture = ExtResource("t_knopf_haupt")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopfHaupt_disabled"]
+script = ExtResource("s_schmiede")
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
-modulate_color = Color(1, 1, 1, 0.5)
+Zustand = 3
+Haupt = true
 
-[sub_resource type="StyleBoxTexture" id="TischKnopfQuadrat_normal"]
-texture = ExtResource("t_knopf")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopfQuadrat_normal"]
+script = ExtResource("s_schmiede")
 content_margin_left = 0.0
 content_margin_top = 0.0
 content_margin_right = 0.0
 content_margin_bottom = 0.0
+Zustand = 0
+Haupt = false
 
-[sub_resource type="StyleBoxTexture" id="TischKnopfQuadrat_hover"]
-texture = ExtResource("t_knopf_ueber")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopfQuadrat_hover"]
+script = ExtResource("s_schmiede")
 content_margin_left = 0.0
 content_margin_top = 0.0
 content_margin_right = 0.0
 content_margin_bottom = 0.0
+Zustand = 1
+Haupt = false
 
-[sub_resource type="StyleBoxTexture" id="TischKnopfQuadrat_pressed"]
-texture = ExtResource("t_knopf_gedrueckt")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopfQuadrat_pressed"]
+script = ExtResource("s_schmiede")
 content_margin_left = 0.0
 content_margin_top = 0.0
 content_margin_right = 0.0
 content_margin_bottom = 0.0
+Zustand = 2
+Haupt = false
 
-[sub_resource type="StyleBoxTexture" id="TischKnopfQuadrat_hover_pressed"]
-texture = ExtResource("t_knopf_gedrueckt")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopfQuadrat_hover_pressed"]
+script = ExtResource("s_schmiede")
 content_margin_left = 0.0
 content_margin_top = 0.0
 content_margin_right = 0.0
 content_margin_bottom = 0.0
+Zustand = 2
+Haupt = false
 
-[sub_resource type="StyleBoxTexture" id="TischKnopfQuadrat_disabled"]
-texture = ExtResource("t_knopf")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
+[sub_resource type="StyleBox" id="TischKnopfQuadrat_disabled"]
+script = ExtResource("s_schmiede")
 content_margin_left = 0.0
 content_margin_top = 0.0
 content_margin_right = 0.0
 content_margin_bottom = 0.0
-modulate_color = Color(1, 1, 1, 0.5)
+Zustand = 3
+Haupt = false
 
 [resource]
 
@@ -1738,7 +1700,7 @@ TischFenster/constants/bild_mit_karren = 152
 TischFenster/constants/bild_menue = 40
 TischFenster/constants/balken = 14
 TischFenster/constants/menge = 84
-TischFenster/constants/knopf = 64
+TischFenster/constants/knopf = 76
 TischFenster/constants/menue = 470
 TischGruppenZeile/base_type = &"Button"
 TischGruppenZeile/styles/normal = SubResource("TischBandLinie")
@@ -1795,7 +1757,7 @@ TischPreisReihe/base_type = &"HBoxContainer"
 TischPreisReihe/constants/separation = 10
 TischPlakette/constants/grundlinie = 2
 TischBlatt/constants/auslauf = 36
-TischFenster/constants/knopf_eng = 54
+TischFenster/constants/knopf_eng = 68
 TischKnopf/styles/normal = SubResource("TischKnopf_normal")
 TischKnopf/styles/hover = SubResource("TischKnopf_hover")
 TischKnopf/styles/pressed = SubResource("TischKnopf_pressed")
