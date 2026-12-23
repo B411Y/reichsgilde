@@ -294,6 +294,8 @@ sealed class Befehlswuerfel
                 return _art == typeof(WareZurueckhalten) ? b.Lager.Keys.DefaultIfEmpty(Eins(_namen["Ware"])).ToList() : b.Artdaten.Produkte.DefaultIfEmpty(Eins(_namen["Ware"])).ToList();
             case "Haus" when _art == typeof(LeerstandKaufen) || _art == typeof(LeerstandAbreissen):
                 return _w.Wohnen.Leerstand.Select(k => k.Inhaber).DefaultIfEmpty(Eins(Haeuser())).ToList();
+            case "Haus" when (_art == typeof(Anklagen) || _art == typeof(Erpressen)) && _w.Konten.Any(k => k != _k && _w.Justiz.Beweise(_k, k).Any()):
+                return _w.Konten.Where(k => k != _k && _w.Justiz.Beweise(_k, k).Any()).Select(k => k.Inhaber).ToList();
             case "Haus" when (_art == typeof(SpitzelAnsetzen) || _art == typeof(BeichtgeheimnisBrechen)) && Chance(0.4): return _w.Rat.Ratsherren.Select(r => r.Kennung).ToList();
             case "Geldleiher" when _w.Bank.Geldleiher.Any(): return _w.Bank.Geldleiher.Select(k => k.Inhaber).ToList();
             case "Von" when _art == typeof(EntwicklerMeinung): return Charaktere();

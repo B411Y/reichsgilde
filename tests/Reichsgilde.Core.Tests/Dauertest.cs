@@ -94,6 +94,15 @@ static class Dauertest
         d["politik"]!["kasse"]!["startJeKarte"]!["koeln"] = 60_000;
         foreach (var (p, i) in d["meistergrade"]!["pruefungen"]!.AsArray().Select((p, i) => (p!, i))) p["erfahrung"] = 2 + 2 * i;
         d["personal"]!["erfahrung"] = new System.Text.Json.Nodes.JsonArray(1, 3);
+        // Gauner und Gericht: Diebe fordern und entführen ab Stufe 1, jede Tat hat Zeugen, ein Beweis genügt, und fast alles führt in den Kerker
+        d["dieb"]!["schutzgeld"]!["abStufe"] = 1;
+        d["dieb"]!["entfuehrung"]!["abStufe"] = 1;
+        d["gauner"]!["zeugenChance"] = 0.9;
+        d["gauner"]!["erpressungMindestBeweise"] = 1;
+        d["justiz"]!["spitzelChance"] = 1;
+        d["justiz"]!["schuldSchwelle"] = 1;
+        foreach (var tat in new[] { "Diebstahl", "Sabotage", "Taschendiebstahl", "Bestechung" }) d["justiz"]!["kerkerFuer"]!.AsArray().Add(tat);
+        d["kirche"]!["beichte"]!["chance"] = 1;
         return d.ToJsonString();
     });
 
