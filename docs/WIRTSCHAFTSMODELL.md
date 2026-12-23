@@ -596,9 +596,9 @@ Von der KI erlernte Berufe (in 20 Partien): Eisenbart → Alchimist 10×, → St
 
 | Ware (Stufe) | Zutaten | Zeit | Grundpreis | Gewinn/Min.* |
 |---|---|---|---|---|
-| Lumpen (Klosterhof) | – | 10 | 8 | 1,00 |
+| Stoff (Klosterhof) | – | 10 | 8 | 1,00 |
 | Wachs (Klosterhof) | – | 20 | 20 | 1,00 |
-| Papier (1) | 2 Lumpen | 30 | 36 | 0,80 |
+| Papier (1) | 2 Stoff | 30 | 36 | 0,80 |
 | Kerze (1) | 2 Wachs | 40 | 78 | 1,16 |
 | Lehrschrift (1) | 3 Papier | 60 | 168 | 1,03 |
 | Hetzschrift (2) | 2 Papier + 1 Farbe | 50 | 176 | 1,32 |

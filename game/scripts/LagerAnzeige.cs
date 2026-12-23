@@ -31,9 +31,10 @@ public sealed class LagerAnzeige : InnenTafel
             return;
         }
         var zutaten = b.Zutaten.Keys.ToHashSet();
-        Kopf("Lager", b, $"Je Ware passen {b.LagerKapazitaetJeWare} Stück ins Lager" + (b.HatEinrichtung("Regale") ? " (mit Regalen)." : ". Regale an der Werkzeugwand schaffen mehr Platz."));
+        Kopf("Lager", b, $"{b.LagerKapazitaetJeWare} Stück je Ware" + (b.HatEinrichtung("Regale") ? " (mit Regalen)" : ""),
+            b.HatEinrichtung("Regale") ? "" : "Regale an der Werkzeugwand schaffen mehr Platz.");
         var raster = Raster(6);
-        var kopfTipps = new[] { "", "", "Zutat wird gebraucht, Hauptware und Ware stellt die Werkstatt her, Lagerware liegt nur hier.", "Stück im Lager von dem, was je Ware hineinpasst; ist es voll, ruht die Arbeit an der Ware.", "", "" };
+        var kopfTipps = new[] { "", "", "Zutat: wird verbraucht. Hauptware, Ware: stellt die Werkstatt her. Lagerware: liegt nur hier.", "Bestand von dem, was je Ware hineinpasst. Ist es voll, ruht die Arbeit an der Ware, bis Platz frei wird.", "", "" };
         var kopfNr = 0;
         foreach (var kopf in new[] { "", "Ware", "Art", "Bestand", "", "Zurückhalten" })
             { var z = Zelle(raster, kopf, 12, Grau); if (kopfTipps[kopfNr] != "") Tipp(z, kopfTipps[kopfNr]); kopfNr++; }
@@ -54,13 +55,12 @@ public sealed class LagerAnzeige : InnenTafel
             ZeileTipp(raster, ab, WarenTipp(w, b, ware));
         }
         if (Waren(b).Count == 0) Text(Inhalt, "Das Lager ist leer.", 14, Grau);
-        Text(Inhalt, "Ist das Lager einer Ware voll, ruht die Arbeit an ihr, bis der Karren etwas verkauft hat.", 12, Grau, 660);
     }
 
     /// <summary>Die Waffenkammer der Wache: keine Waren, nur die Einrichtung „Waffenkammer“ (Regale) mit ihrer Wirkung auf den Lohn der Wachleute.</summary>
     private void WaffenkammerAufbauen(Stadtwirtschaft w, Betrieb b)
     {
-        Kopf("Waffenkammer", b, "Hellebarden, Rüstungen und Schilde stellt die Stadt – hier lagert keine Ware.");
+        Kopf("Waffenkammer", b, "Keine Ware: Die Stadt stellt die Waffen.");
         var regale = w.Werkstaetten.Einrichtungsliste(b).FirstOrDefault(e => e.Kennung == "Regale");
         if (regale is null) return;
         Text(Inhalt, regale.Gekauft ? $"{regale.Name} (gekauft): {regale.Wirkung}" : $"{regale.Name} ({Zahlenformat.Ganz(w.Baupreis(b.Konto, regale.Preis))} {w.Daten.Allgemein.Waehrung}, an der Waffenwand unter „Einrichtung“): {regale.Wirkung}",
@@ -72,9 +72,9 @@ public sealed class LagerAnzeige : InnenTafel
     {
         var bank = w.Bank;
         var waehrung = w.Daten.Allgemein.Waehrung;
-        Kopf("Tresor", b, "Hier lagert keine Ware, nur das Geld der Kasse.");
+        Kopf("Tresor", b, "Keine Ware, nur das Geld der Kasse.");
         Text(Inhalt, $"Kasse: {Zahlenformat.Ganz(bank.Kasse(b))} {waehrung} · die Schreiber betreuen davon {Zahlenformat.Ganz(bank.Rahmen(b))}, voll besetzt {Zahlenformat.Ganz(bank.RahmenVoll(b))}", 14, Hell, 660);
-        Text(Inhalt, "Einzahlen und Abheben: am Hauptbuchpult in der Wechselstube.", 12, Grau, 660);
+        Text(Inhalt, "Einzahlen und abheben: am Hauptbuchpult.", 12, Grau, 660);
         foreach (var kennung in new[] { "Pfandkammer", "Kassenschrank", "Eisentuer" })
         {
             if (w.Werkstaetten.Einrichtungsliste(b).FirstOrDefault(e => e.Kennung == kennung) is not { } stueck) continue;

@@ -20,7 +20,7 @@ reichsgilde/
 │   │   ├── shader/                 Shader (Fahnen, Figuren, Oberflächendetails, Wasser, Äcker, Randdunst,
 │   │   │                           Farbfilter, Schärfe)
 │   │   ├── oberflaeche/            Spieloberfläche: icons/ (Waren-Icons aus tools/icons), schriften/, wappen/
-│   │   └── audio/                  musik/, geraeusche/ (noch leer)
+│   │   └── audio/                  musik/, geraeusche/, umgebung/, stimmen/
 │   ├── scenes/                     Szenen (.tscn)
 │   └── scripts/                    C#-Skripte, die an Szenen hängen
 ├── src/Reichsgilde.Core/           Simulationskern – die reine Spiellogik, OHNE Godot
@@ -104,6 +104,17 @@ Schalter wirken zusammen: `-- --klasse=Buerger* --filter=Hafen` nimmt nur die Ha
 **Langsame Tests:** Ein Test, der allein etwa 3 Sekunden oder länger läuft (mehrjährige Partien, Gleichheitstest, Messungen in Tests), bekommt eine Zeile in `LangsameTests.cs`: Klasse, Muster für den Testnamen (oder `null` für die ganze Klasse) und wie viele Tests die Zeile trifft. Er wird dadurch **nicht** abgeschaltet: Ohne Schalter und in der CI läuft er mit. Wird ein eingetragener Test umbenannt oder nimmt ein Muster plötzlich mehr Tests mit, meldet `TestfilterTests` den Eintrag. Welche Tests gerade langsam sind, zeigt `-- --zeiten=60`.
 
 **Testzeit sparen, ohne Aussage zu verlieren:** Die Probestadt als Testkarte kommt aus `Probestadtvorlage.Entwurf(katalog, daten)` (Skript einmal, danach ein frischer Entwurf aus dem Text; nur Tests, die das Skript selbst prüfen, rufen `new Probestadt().Bauen(…)`). Braucht ein Test eine Karte nur, um darauf eine Partie zu starten, nimmt er `Testdaten.Partiekarte("koeln")` statt `Stadtkarte.AusDatei(…)`: jedes Mal eine eigene Partiekarte, ohne die Datei neu zu lesen und das Karrennetz neu zu rechnen; wer Wege, Mauern, Gewässer oder Zonen ändert oder die Geometrie prüft, lädt weiter aus der Datei. Meldungen in Schleifen mit vielen tausend Prüfungen erst im Fehlerfall bauen (`if (!bedingung) Pruefe.Wahr(false, $"…")`): Eine interpolierte Meldung mit Kommazahlen kostet mehr als die Prüfung selbst. Eine Suche, die in jedem Lauf dasselbe findet (z. B. ein passender Startwert), einmal je Lauf in einem `Lazy` merken und den bekannten Treffer zuerst probieren. Jede Kürzung mit Gegenprobe: Ein absichtlicher Fehler im Code muss den Test weiter rot machen.
+
+### Dauertest mit Zufall
+
+Der Dauertest spielt Partien mit zufälligen Startoptionen und zufälligen Befehlen (auch unsinnigen) und sucht Abstürze, verletzte Regeln und Abweichungen nach dem Laden. Im normalen Testlauf steckt nur eine kurze feste Auswahl; der lange Lauf startet eigens:
+
+```bash
+dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen dauertest 200 4                  # 200 Startzahlen, je 4 Spieljahre, höchstens 30 Minuten
+dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen dauertest 500 6 --ab=1001 --minuten=60 --karten=koeln,greybox
+```
+
+Weitere Schalter: `--befehle=250` (je Jahr, ungefähr), `--parallel=4`, `--ohne-kuerzen`; `--karten=` ohne Wert spielt ohne Karte. Jeder Fund nennt Startzahl, Minute und die auf das Nötige gekürzte Befehlsfolge; mit `messen dauertest 1 <Jahre> --ab=<Startzahl>` (und denselben Schaltern) kommt er wieder. Rückgabewert 1 heißt: Es gab Funde. Ein neuer Befehl ist von selbst dabei; hat er ein Feld, das der Würfel nicht kennt, sagt der Test, wo es zu ergänzen ist (`Dauertest.Befehle.cs`). Jeder behobene Fund bekommt einen kleinen Test in `DauertestFundeTests.cs`.
 
 ### Parallel testen
 

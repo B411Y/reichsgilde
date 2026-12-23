@@ -68,7 +68,7 @@ public partial class CharakterAnzeige
             foreach (var e in gruppe) text += $"\n{Zahlenformat.MitVorzeichen(e.Wert)}  {e.Text}";
         }
         var ventile = string.Join(", ", d.Ventile.Keys);
-        text += $"\nJedes Jahr klingt er um {Zahlenformat.Ganz(d.Abklingen)} ab. Ventile ({ventile}) wirken je einmal im Jahr.";
+        text += $"\n−{Zahlenformat.Ganz(d.Abklingen)} im Jahr · Ventile (je einmal im Jahr): {ventile}";
         return text + "\nMehr zu [[stress|Stress]] und [[aktivitaeten|Aktivitäten]].";
     }
 

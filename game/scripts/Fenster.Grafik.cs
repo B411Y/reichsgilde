@@ -614,7 +614,7 @@ public partial class Fenster
             GD.Print("Automatische Wahl der Grafik: " + AutomatischErgebnis);
             _auto = null;
             Messen(DynamischeAufloesung > 0 || _messungLaeuft);
-            HinweisZeigen($"Grafik: Voreinstellung „{Name(stufe)}“ gewählt. Ändern unter Einstellungen.", 8);
+            HinweisZeigen($"Grafikstufe „{Name(stufe)}“ gewählt. Ändern unter Einstellungen.", 8);
             return;
         }
         a.Stufe--;

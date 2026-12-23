@@ -73,6 +73,16 @@ static class ZeigerRegelTests
             Pruefe.Wahr(lx + 250 <= rand.X, "kein Platz rechts: links neben der Liste");
         }),
 
+        ("Zeigerregel: ein Knopf ohne Tooltip bekommt kein ?, auch gesperrt und direkt nach einem Element mit Tooltip", () =>
+        {
+            foreach (var ziel in new[] { ZeigerZiel.Klickbar, ZeigerZiel.Gesperrt })
+            {
+                var n = new FragezeichenNachlauf();
+                n.Schritt(0.016, true, false);
+                Pruefe.Wahr(!ZeigerRegel.Fragezeichen(ziel, false) && !n.Schritt(0.016, false, ZeigerRegel.FrageSofortAus(ziel, false)), ziel.ToString());
+            }
+        }),
+
         ("Zeigerregel: beim Ziehen, Winken, an der Tür und im Textfeld nie ein Fragezeichen", () =>
         {
             Pruefe.Wahr(ZeigerRegel.FrageErlaubt(false, false, false, false), "in Ruhe erlaubt");

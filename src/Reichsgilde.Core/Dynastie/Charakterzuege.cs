@@ -223,7 +223,7 @@ public sealed class Charakterzug
     /// <summary>Sterne mehr (oder weniger) in diesem Talent.</summary>
     public double Talent(Talent t) => Daten.Talente.GetValueOrDefault(t);
 
-    /// <summary>„Verhandeln +1, Rhetorik −½. Haushalt −15 %. Als KI-Haus: …“ – für den Tooltip.</summary>
+    /// <summary>„Verhandeln +1, Rhetorik −½. Haushalt −15 %. Als Rivale: …“ – für den Tooltip.</summary>
     public string Wirkungstext { get; }
 
     /// <summary>Wie der Zug die Meinung anderer färbt (aus <see cref="CharakterzugDaten.Meinung"/>); leer, wenn er sie nicht färbt.</summary>
@@ -265,7 +265,7 @@ public sealed class Charakterzug
         if (Math.Abs(d.Haushalt - 1) > 1e-9) teile.Add($"Haushalt {Prozent(d.Haushalt)}");
         if (Math.Abs(d.Krankheit - 1) > 1e-9) teile.Add($"Krankheiten {Prozent(d.Krankheit)}");
         if (Math.Abs(d.Bestechlich - 1) > 1e-9) teile.Add($"Geschenke an ihn wirken {Prozent(d.Bestechlich)}");
-        if (!string.IsNullOrWhiteSpace(d.Verhalten)) teile.Add($"Als KI-Haus: {d.Verhalten}");
+        if (!string.IsNullOrWhiteSpace(d.Verhalten)) teile.Add($"Als Rivale: {d.Verhalten}");
         return teile.Count == 0 ? "" : string.Join(". ", teile) + (teile[^1].EndsWith('.') ? "" : ".");
     }
 

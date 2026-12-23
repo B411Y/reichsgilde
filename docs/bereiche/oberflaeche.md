@@ -49,7 +49,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - **Ratskammer ins Thema umstellen:** Der Reiter „Ämter“ (Ratsbaum) und die Kurzübersicht sind im Thema `rat_thema.tres`. Die Abschnitte der Reiter „Anträge“, „Stadtglaube“ und „Kasse“ und der Domprediger (`RatAnzeige.Antraege.cs`, `.Kasse.cs`, `.Dom.cs`, Statutantrag und Stadtglaube in `RatAnzeige.cs`) rufen noch `Hauptmenue.Text(…, Größe, Farbe)` auf; sie wandern im Fable-Neudesign in Varianten.
 - Ratsbaum: Ein **freies Amt** (Schatten mit „?“) ließ sich im Klicktest nicht zeigen: Alle Sitze sind zu Beginn besetzt (Nachrücker). Der Schatten ist gebaut, aber nur im Spiel nach einem Rücktritt oder Tod zu sehen.
 - (Zeiger-Symbole, Branch phase5/zeiger-symbole) Klicktest mit Grafik steht aus, belegt ist nur die Blender-Rechenvorschau (kein Spielbild): Stammbaum (Zeigehand mit Windrose, beim Ziehen bleibt die Hand zeigend), Textfeld im Hauptfenster und in einem Dialog/Popup (Hand schrumpft, Messing-I wächst, Einfügemarke zwischen den Buchstaben unter der Mitte des I, Rückweg beim Verlassen), 48/64/80 px, helle und dunkle Tafeln. Kollision mit `fix/testbefunde-1`: dort zeigt die Stammbaum-Fläche `CursorShape.Move` und der 3D-Handschuh die Faust; hier zeigt die Hand (Nutzerwunsch 14.11.), beide setzen Move/Drag in `Mauszeiger` (gleiche Zeilen).
-- (Mauszeiger, Bauhammer) Im Spiel noch nicht gesehen (Prüfliste beim Lieferpaket): Erscheinen aus der Faust, Schlag auf dem Mauspunkt, Ziehen und Klinke. Runde 4 des PCs ist eingebaut (Wiegen seitlich, Nachfassen statt Drehen, mahnendes Schwenken beim unpassenden Platz); der Nutzer hat die neuen Bewegungen im Film freigegeben (MZ-16, 23.12.2026). Offene Frage: Beim Beauftragen eines Neubaus schließt das Baumenü (bestehendes Verhalten), der Hammer schlägt dann und wird weggesteckt. Kein eigener Ton beim Schlag (0,100 s) vorhanden.
+- (Mauszeiger, Bauhammer) Im Spiel noch nicht gesehen (Prüfliste beim Lieferpaket): Erscheinen aus der Faust, Schlag auf dem Mauspunkt, Ziehen und Klinke. Runde 4 des PCs ist eingebaut (Wiegen seitlich, Nachfassen statt Drehen, mahnendes Schwenken beim unpassenden Platz); der Nutzer hat die neuen Bewegungen im Film freigegeben (MZ-16, 23.12.2026). Das Baumenü schließt nach einem Bauauftrag weiter von selbst (MZ-17, 23.12.2026): der Hammer schlägt und wird weggesteckt. Kein eigener Ton beim Schlag (0,100 s) vorhanden.
 - (Nur noch Bauzonen, Platzwahl) Mehrspieler: Die Platzwahl läuft dort bei laufender Zeit (kein Haltegrund); die Regel „alle wählen, dann beginnt die Zeit“ fehlt im Kern (siehe kern.md).
 - (Nur noch Bauzonen, Platzwahl) Die Probepartie der Kartenwerkstatt („Karte ausprobieren“) und Starts mit Startoptionen losen das Haus des Spielers weiter; Tafel „Start“ und Hofstellen-Werkzeug der Kartenwerkstatt stehen noch (PR 3 Karten).
 - (Nur noch Bauzonen, Platzwahl) Während der Wahl wirken die Knöpfe für Wohnhaus, Bericht und Hafen nicht (die Bautafel kommt sofort wieder), ohne Hinweis; die Betriebsleiste ist bis zur Werkstatt leer.
@@ -77,7 +77,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
-### Karren-Tafeln auch für Umlandbetriebe (PR #…)
+### Karren-Tafeln auch für Umlandbetriebe (PR #675)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -161,7 +161,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Eskorte | Betriebsverwaltung und Transportmenü zeigen je Stufe den Lohn, die Verlustchance je beladener Umlandfahrt und den erwarteten Warenverlust zum aktuellen Marktpreis. Für mehrere Karren werden Lohn und Verlust addiert. Die Prozentzahl gilt für einen Karren. | 20.12.2026 |
 | Hinweise | Die Tafel nennt Tagesphase, Stadtfahrt und fehlende Geleitstube. Der Tooltip nennt nur wirksame Schutzmittel. Die Rechnung nutzt die Gewichte der Banden und alle Faktoren des Zufallsüberfalls. Die Kalkulation der KI bleibt unverändert. | 20.12.2026 |
 
-### Stil der Oberfläche (PR #…)
+### Stil der Oberfläche (PR #695)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -184,6 +184,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Bewegungen (MZ-4, MZ-5) | Faust am Mauspunkt, Tippen kürzer und deutlicher ohne Verzögern des Klicks, kein Winken im Ladebildschirm. | 23.12.2026 |
 
 ### Texte an die Regeln angepasst (PR #…)
+### Texte an die Regeln angepasst (PR #696)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -197,3 +198,23 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Versehrungsebene | `PortraetAnzeige` merkt den letzten Stand und wendet ihn in `_Ready` und nach dem Entstehen des 3D-Kopfs erneut an; die Ebene liegt immer obenauf, auch wenn `Zeigen` vor `AddChild` aufgerufen wird. Gleicher Stand wird nicht neu gesetzt (die Lade fragt jedes Bild); wechselt ein stehendes Porträt Alter oder Stand, hängt es die Tooltip-Zeile wieder an. Gezeigt: Klappe (gemalte Menschenbilder, 3D-Kopf), Wickelzeichen unten für den Beinbruch; Tooltip nennt beides. | 22.12.2026 |
+
+### Kurze Interface-Texte (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Wie viel Text? | So wenig wie möglich; Erklärungen als Tooltip, Namen, Kosten, Warnungen und wichtige Zahlen bleiben sichtbar (Nutzer 23.12.2026) |
+| Anrede (UI-24) | In Fenstern und Tooltips ohne Anrede, sonst „ihr“ klein; „Ihr/Euch“ nur in Briefen mit Absender; nie „du“ |
+| Geleit (UI-25) | Überall „Geleit“ in Spielertexten; Namen in Daten, Befehlen und Spielstand bleiben |
+| Aktionspunkte (UI-26) | „AP“, kein Symbol |
+| Hilfe F1 (UI-27) | Nur Tastenliste und Knopf „Lexikon (L)“ |
+| Neue Symbole | Gibt es noch nicht; bis dahin das kurze Wort |
+| Karren | Neue Partien fahren selbst; Lexikon und Tooltips beschreiben das zuerst |
+| Tooltips an Knöpfen (MZ-13, MZ-14) | Nur an gesperrten Knöpfen (mit Grund) und an Knöpfen, deren Folgen, Kosten oder Gefahren nicht draufstehen; Einstellungen mit Wirkung auf Bild oder Leistung zählen dazu; Symbolknöpfe nur, wenn die Bedeutung nicht allgemein bekannt ist. Tooltips an Symbolen, Werten und Anzeigen bleiben (Nutzer 23.12.2026) |
+
+### Lexikon berichtigt (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Feste Zahlen | Werte aus `wirtschaft.json` als `{wert:…}`; für Spieler unwichtige Zahlen gestrichen |
+| Fehlende Begriffe | Kurze Einträge (höchstens drei Sätze); „Bauplatz“ entfällt, dafür „Bauzone“ |

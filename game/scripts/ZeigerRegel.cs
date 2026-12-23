@@ -34,6 +34,9 @@ public static class ZeigerRegel
     /// <summary>Gehört an diese Stelle ein „?“? Überall, wo wirklich ein Tooltip kommt, ob anklickbar oder nicht.</summary>
     public static bool Fragezeichen(ZeigerZiel ziel, bool tooltipKommt) => tooltipKommt && ziel != ZeigerZiel.Nichts;
 
+    /// <summary>Auf einem Knopf ohne Tooltip (auch einem gesperrten) wird kein „?“ nachgehalten.</summary>
+    public static bool FrageSofortAus(ZeigerZiel ziel, bool tooltip) => !tooltip && ziel is ZeigerZiel.Klickbar or ZeigerZiel.Gesperrt;
+
     /// <summary>Sagt der Hinweis eines Listeneintrags nur, was auf dem Eintrag steht? Dann entfällt er.</summary>
     public static bool Wiederholt(string hinweis, string eintrag) =>
         string.Equals(hinweis.Trim().TrimEnd('.'), eintrag.Trim().TrimEnd('.'), StringComparison.OrdinalIgnoreCase);

@@ -511,8 +511,8 @@ public sealed partial class Entscheidungswesen
         if (wahl is null) return satz;
         return grund switch
         {
-            Entscheidungsabschluss.Frist => $"{satz} Die Frist lief ab – es galt die Voreinstellung.",
-            Entscheidungsabschluss.Obergrenze => $"{satz} Zu viele offene Entscheidungen – die älteste lief mit ihrer Voreinstellung aus.",
+            Entscheidungsabschluss.Frist => $"{satz} Die Frist lief ab – es galt die Vorgabe.",
+            Entscheidungsabschluss.Obergrenze => $"{satz} Zu viele offene Entscheidungen – die älteste lief mit ihrer Vorgabe aus.",
             _ => satz,
         };
     }

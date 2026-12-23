@@ -467,7 +467,7 @@ public partial class Stadtansicht
     private sealed class Kamin
     {
         public required Feuer Rauch { get; init; }
-        public required string Kennung { get; init; }
+        public required string Kennung { get; set; }
         public required uint Saat { get; init; }
         public float Stand { get; set; }
     }

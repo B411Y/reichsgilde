@@ -131,7 +131,7 @@ public partial class Mauszeiger : Node
         }
         var groesse = an ? GroesseWaehlen() : 0;
         // Die Regel fürs Fragezeichen steht in ZeigerRegel; ohne „?“ trägt der Hilfe-Platz das Bild des Pfeils.
-        var hilfeAn = _nachlauf.Schritt(_dt, frage, ziel == ZeigerZiel.Klickbar && !mitTooltip || Tooltips.Gedrueckt);
+        var hilfeAn = _nachlauf.Schritt(_dt, frage, ZeigerRegel.FrageSofortAus(ziel, mitTooltip) || Tooltips.Gedrueckt);
         // 3D-Handschuh (ab 48 Pixel, Einstellung, Datei da): die Bühne zeichnet ihn, der System-Zeiger wird unsichtbar; sonst wie bisher der 2D-Zeiger.
         var drei = an && HandschuhZeiger.Wirksam(groesse);
         Stadt?.InnenSchweben(an && art == Art.Schloss ? Stadt.KennungUnterDerMaus : null); // Vorladen des Raums unter der Maus (Stadtansicht.Uebergang.cs)

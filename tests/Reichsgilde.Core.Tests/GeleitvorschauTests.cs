@@ -87,7 +87,8 @@ static class GeleitvorschauTests
             var v = new Geleitvorschau(new(1, 1, 100, true), true, 0.8, 0.12, 0.05, 0.7, true, 0.68, true, true);
             var wache = l.Eskorten["Stadtwache"];
             var mittel = v.Gegenmittel(wache);
-            foreach (var wort in new[] { "Eskorte", "Wachturm", "Talent Kampf", "Geleitmann", "Kettenhemden", "Bewaffnete Knechte", "Wegekundig" })
+            Pruefe.Wahr(mittel.StartsWith("Geleit, "), mittel);
+            foreach (var wort in new[] { "Wachturm", "Talent Kampf", "Geleitmann", "Kettenhemden", "Bewaffnete Knechte", "Wegekundig" })
                 Pruefe.Wahr(mittel.Contains(wort), wort);
             var schwer = v.Gegenmittel(l.Eskorten["Schwer"]);
             Pruefe.Wahr(!schwer.Contains("Geleitmann") && !schwer.Contains("Kettenhemden") && !schwer.Contains("Knechte"), schwer);

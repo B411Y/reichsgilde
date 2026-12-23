@@ -259,6 +259,10 @@ public static class Lexikon
     /// <summary>Alle bekannten Platzhalter. Neue Namen hier eintragen; die Prüfung (<see cref="Pruefen"/>) meldet unbekannte.</summary>
     public static readonly IReadOnlyDictionary<string, Func<Wirtschaftsdaten, Stadtwirtschaft?, string?>> Werte = WerteBauen();
 
+    /// <summary>Tempo eines Karrens auf diesem Belag gegen den Fahrweg (100 %), wie in der Wegtafel.</summary>
+    private static string? Wegtempo(Wirtschaftsdaten d, Reichsgilde.Core.Bauen.Belagstufe s) =>
+        d.Wegebau is { } g ? $"{Ganz(Math.Round(100 / g.Zeitfaktor(g.TempoVon(s))))} %" : null;
+
     private static Dictionary<string, Func<Wirtschaftsdaten, Stadtwirtschaft?, string?>> WerteBauen()
     {
         var w = new Dictionary<string, Func<Wirtschaftsdaten, Stadtwirtschaft?, string?>>
@@ -271,6 +275,36 @@ public static class Lexikon
             ["steuer_max"] = (d, _) => d.Politik.Kasse is { } k ? $"{k.SteuerMax} %" : null,
             ["ap_max"] = (d, _) => d.Aktionspunkte?.Hoechstens.ToString(),
             ["bankrott_jahre"] = (d, _) => d.Schulden.JahreBisBankrott.ToString(),
+            ["wegtempo_trampelpfad"] = (d, _) => Wegtempo(d, Reichsgilde.Core.Bauen.Belagstufe.Trampelpfad),
+            ["wegtempo_kies"] = (d, _) => Wegtempo(d, Reichsgilde.Core.Bauen.Belagstufe.Kies),
+            ["wegtempo_pflaster"] = (d, _) => Wegtempo(d, Reichsgilde.Core.Bauen.Belagstufe.Pflaster),
+            ["tor_schluss"] = (d, _) => d.Logistik.Tore is { } tore ? tore.SchliessenUm.ToString() : null,
+            ["torgeld"] = (d, _) => d.Logistik.Tore is { } tore ? Ganz(tore.Torgeld) : null,
+            ["wirtshaus_ende"] = (d, _) => ((Stadtwirtschaft.Arbeitsbeginn + (d.Art(Betriebsart.Schaenke).Arbeitsminuten ?? d.Allgemein.Arbeitsminuten)) / 60).ToString(),
+            ["feuersteuer"] = (d, _) => d.Blitz is { } b ? (b.Feuersteuer * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " %" : null,
+            ["leerstand_abriss_min"] = (d, _) => d.Bauen is { } b ? Ganz(b.Leerstand.AbrissMindestens) : null,
+            ["messe_uhr"] = (d, _) => d.Kirche?.MesseUm.ToString(),
+            ["lehrschrift_bis"] = (d, _) => d.Kirche is { } k ? Zahlenformat.Knapp(k.LehrschriftBis) : null,
+            ["ablass_anteil"] = (d, _) => d.Kirche is { } k ? Prozent(k.Ablass.AnteilTat) : null,
+            ["fremde_kirche"] = (d, _) => d.Glaube is { } g ? Prozent(g.FremdeKirche) : null,
+            ["wucher_ab"] = (d, _) => d.Geldleiher is { } g ? Prozent(g.Wucher.Ab) : null,
+            ["zuneigung_jahr"] = (d, _) => Ganz(d.Dynastie.ZuneigungJeJahr),
+            ["talent_hoechst"] = (d, _) => Zahlenformat.Knapp(d.Dynastie.Talente.Hoechstwert),
+            ["meinung_hoechst"] = (d, _) => d.Meinungen is { } m ? Ganz(m.Hoechstwert) : null,
+            ["lebensweise_kosten_1"] = (d, _) => d.Lebensweise is { Kosten.Count: >= 9 } l ? Ganz(l.Kosten[0]) : null,
+            ["lebensweise_kosten_2"] = (d, _) => d.Lebensweise is { Kosten.Count: >= 9 } l ? Ganz(l.Kosten[3]) : null,
+            ["lebensweise_kosten_3"] = (d, _) => d.Lebensweise is { Kosten.Count: >= 9 } l ? Ganz(l.Kosten[6]) : null,
+            ["lebensweise_anteil"] = (d, _) => d.Lebensweise is { } l ? Prozent(l.AnteilFamilie) : null,
+            ["vermaechtnis"] = (d, _) => d.Lebensweise is { } l ? Prozent(l.Vermaechtnis) : null,
+            ["kerker_dauer"] = (d, _) => d.Justiz is { } j ? (j.KerkerJahre == 1 ? "1 Jahr" : $"{j.KerkerJahre} Jahre") : null,
+            ["busse_mindest"] = (d, _) => d.Justiz is { } j ? Ganz(j.Mindestbusse) : null,
+            ["busse_hoechstens"] = (d, _) => d.Justiz is { } j ? Prozent(j.BusseHoechstensAnteil) : null,
+            ["richter_spanne"] = (d, _) => d.Politik.Befugnisse is { } b ? Prozent(b.RichterSpanne) : null,
+            ["erpressung_beweise"] = (d, _) => d.Gauner?.ErpressungMindestBeweise.ToString(),
+            ["hehler_anteil"] = (d, _) => d.Gauner is { } g ? Prozent(g.HehlerAnteil) : null,
+            ["pest_ausfall"] = (d, _) => d.Gesundheit?.Pest is { } p ? Prozent(p.Krankenstand) : null,
+            ["hafen_aufschlag"] = (d, _) => d.Schiffshandel is { } h ? Prozent(h.HafenAufschlag) : null,
+            ["entscheidungen_offen"] = (d, _) => d.Entscheidungen?.HoechstOffen.ToString(),
             ["haendlerspanne"] = (d, _) => d.Handel is { } h ? Prozent(h.Aufschlag) : null,
             ["markt_von"] = (d, _) => d.Handel?.MarktVon.ToString(),
             ["markt_bis"] = (d, _) => d.Handel?.MarktBis.ToString(),

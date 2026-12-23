@@ -21,7 +21,7 @@ internal sealed class Geleitwahl
             .ThenBy(e => e.Key, StringComparer.Ordinal).Select(e => e.Key).ToList();
         _liste = new OptionButton { FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         zeile.AddChild(_liste);
-        foreach (var name in _namen) _liste.AddItem(name);
+        foreach (var name in _namen) _liste.AddItem(Geleitvorschau.Anzeigename(name));
         _liste.ItemSelected += i => waehlen(_namen[(int)i]);
         _hinweis = FensterStil.Text(spalte, "", "TafelLeise");
     }
@@ -38,7 +38,7 @@ internal sealed class Geleitwahl
             var name = _namen[i];
             var (text, tipp) = stand.Zeile(w.Daten.Logistik, name, w.Daten.Allgemein.Waehrung);
             _liste.SetItemDisabled(i, !w.Wache.EskorteVerfuegbar(name));
-            _liste.SetItemText(i, fahrt ? text : name);
+            _liste.SetItemText(i, fahrt ? text : Geleitvorschau.Anzeigename(name));
             _liste.SetItemTooltip(i, tipp);
         }
         _liste.Select(index);

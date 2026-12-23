@@ -112,7 +112,7 @@ static class KarrenHafenzielSelbstTests
             var (simw, ww, kw, bw, _) = Aufbau();
             while (ww.Uhr.Jahreszeit != Jahreszeit.Winter) simw.Tick();
             Pruefe.Wahr(!ww.Schiffahrt.HafenOffen, "Hafen zu");
-            Nein(ww.Ausfuehren(kw, new KarrenLosschicken(bw.Name, new[] { 0 }, null, Hafen: true)), "geschlossen");
+            Nein(ww.Ausfuehren(kw, new KarrenLosschicken(bw.Name, new[] { 0 }, null, Hafen: true)), "Hafen ist zu");
             var (_, wo, ko, bo, _) = Aufbau(HafenAufschlagTests.Daten(0.03, zumHafen: false));
             Nein(wo.Ausfuehren(ko, new KarrenLosschicken(bo.Name, new[] { 0 }, null, Hafen: true)), "nicht zum Hafen");
 

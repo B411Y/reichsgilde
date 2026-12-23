@@ -81,7 +81,7 @@ public partial class JahresberichtAnzeige : PanelContainer
             Text(endgrund, 15, Grau, zentriert: true);
         Text($"{spieler.Inhaber} · {w.StandVon(spieler).Name}", 16, null, zentriert: true);
         if (simulation.MitEntwicklerhilfe)
-            Text("Diese Partie lief mit Entwicklerhilfe: Werte wurden von Hand gesetzt.", 13, Grau, zentriert: true);
+            Text("⚠ Entwicklerhilfe: Werte von Hand gesetzt.", 13, Grau, zentriert: true);
 
         // ── Jahresrechnung ──
         if (bilanz is not null)
@@ -95,7 +95,7 @@ public partial class JahresberichtAnzeige : PanelContainer
             Zeile(raster, "− Unterhalt und Pacht", Zahlenformat.Ganz(bilanz.Fixkosten));
             Zeile(raster, "− Steuern", Zahlenformat.Ganz(bilanz.Steuer));
             if (bilanz.Feuersteuer > 0) Zeile(raster, "   davon Feuersteuer", Zahlenformat.Ganz(bilanz.Feuersteuer), Grau, 13); // schon in den Steuern (Datenversion 96)
-            if (bilanz.Transport > 0) Zeile(raster, "− Eskorten", Zahlenformat.Ganz(bilanz.Transport));
+            if (bilanz.Transport > 0) Zeile(raster, "− Geleit", Zahlenformat.Ganz(bilanz.Transport));
             if (bilanz.Schaden > 0) Zeile(raster, "− Schäden", Zahlenformat.Ganz(bilanz.Schaden));
             Zeile(raster, "= Gewinn", $"{Zahlenformat.MitVorzeichen(bilanz.Gewinn)} {waehrung}", bilanz.Gewinn >= 0 ? Gruen : Rot, 17);
 
@@ -138,7 +138,7 @@ public partial class JahresberichtAnzeige : PanelContainer
             Text($"Nächster Stand: {naechster.Name} ab {Zahlenformat.Ganz(naechster.Schwelle)} {waehrung}", 14);
             _inhalt.AddChild(balken);
             if (spieler.Reinvermoegen >= naechster.Schwelle)
-                Text($"Ihr könnt im Rathaus aufsteigen (Gebühr {Zahlenformat.Ganz(naechster.Gebuehr)} {waehrung}).", 14, Gold);
+                Text($"Aufstieg möglich: im Rathaus, Gebühr {Zahlenformat.Ganz(naechster.Gebuehr)} {waehrung}", 14, Gold);
         }
 
         // ── Familie: zuerst das eigene Haus, dann was man in der Stadt über die anderen hört ──
@@ -157,7 +157,7 @@ public partial class JahresberichtAnzeige : PanelContainer
             _inhalt.AddChild(new HSeparator());
             Text("Nachtgeschehen", 16);
             foreach (var eintrag in nacht.TakeLast(6))
-                Text("• " + eintrag, 13, eintrag.Contains(spieler.Inhaber) || w.Betriebe.Any(b => b.Konto == spieler && eintrag.Contains(b.Name)) ? null : Grau);
+                Text("• " + eintrag, 13, eintrag.Contains(spieler.Inhaber) || w.Betriebe.Any(b => b.Konto == spieler && w.NamenVon(b).Any(eintrag.Contains)) ? null : Grau);
         }
 
         // ── Gericht ──
@@ -191,7 +191,7 @@ public partial class JahresberichtAnzeige : PanelContainer
         _inhalt.AddChild(new HSeparator());
         Text("Rangliste der Häuser", 16);
         var rang = Raster(4);
-        var rangTipps = new[] { "Platz nach Reinvermögen; ausgeschiedene Häuser stehen ohne Rang.", "Das Haus mit seinem Wappen.", "Stand in der Stadt, vom Gemeinen bis zum Reichsgrafen.", "Reinvermögen: Bargeld, Verliehenes und Wert des Wohnhauses minus Schulden." };
+        var rangTipps = new[] { "Platz nach Reinvermögen.", "Das Haus mit seinem Wappen.", "Stand, vom Gemeinen bis zum Reichsgrafen.", "Reinvermögen: Bargeld, Verliehenes und Wohnhaus, weniger Schulden." };
         var rangNr = 0;
         foreach (var kopf in new[] { "Rang", "Haus", "Stand", "Vermögen" })
             Label(rang, kopf, 13, Grau).TooltipText = rangTipps[rangNr++];
@@ -235,11 +235,11 @@ public partial class JahresberichtAnzeige : PanelContainer
     private static string PostenTipp(string posten) => posten switch
     {
         "Umsatz" => "Alles, was eure Betriebe im Jahr am Markt und von Kunden eingenommen haben.",
-        "− Zutaten" => "Was die Werkstätten an Rohstoffen und Vorprodukten verbraucht haben (Einkauf oder eigene Erzeugung zum Marktpreis).",
+        "− Zutaten" => "Was die Werkstätten an Zutaten verbraucht haben (Einkauf oder eigene Erzeugung zum Marktpreis).",
         "− Löhne" => "Lohn der Arbeitskräfte nach Lohnstufe; wird am Jahresende abgerechnet.",
-        "− Unterhalt und Pacht" => "Festkosten der Gebäude und Pacht für gepachtete Betriebe.",
+        "− Unterhalt und Pacht" => "Unterhalt der Gebäude und Pacht für gepachtete Betriebe.",
         "− Steuern" => "Abgaben an die Stadt nach dem Steuersatz des Rats.",
-        "− Eskorten" => "Geleit der Wache für die Karren im Umland.",
+        "− Geleit" => "Geleit der Wache für die Karren im Umland.",
         "− Schäden" => "Verluste durch Brand, Einbruch, Unfälle oder Überfälle.",
         "= Gewinn" => "Umsatz minus alle Kosten dieses Jahres. Anschaffungen, Gebühren und Geschenke stehen darunter und sind hier nicht abgezogen.",
         _ => "",
