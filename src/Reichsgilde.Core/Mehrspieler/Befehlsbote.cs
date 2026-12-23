@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde.Core.Mehrspieler;
@@ -102,6 +103,7 @@ public sealed class Befehlsbote
     {
         var konto = KontoNummer(absender);
         var sofort = WirktSofort;
+        if (!sofort || _aufgezeichnet is not null) befehl = Kopie(befehl); // er wirkt (oder wird abgespielt) erst später
         var eintrag = new EingereihterBefehl(FruehesterTick + (sofort ? 0 : Verzoegerung), konto, NaechsteNummer, befehl, sofort);
         NaechsteNummer++;
         _aufgezeichnet?.Add(eintrag);
@@ -114,6 +116,13 @@ public sealed class Befehlsbote
             Abarbeiten(new[] { eintrag });
         return eintrag.Nummer;
     }
+
+    /// <summary>
+    /// Der Befehl, wie er übers Netz käme. Einige Befehle tragen Mengenlisten; hielte die wartende Fassung dieselbe Liste wie die Tafel, änderte ein
+    /// weiterer Klick den schon eingereihten Befehl – nur auf diesem Rechner, die anderen haben ihn längst.
+    /// </summary>
+    private static Befehl Kopie(Befehl befehl) =>
+        JsonSerializer.Deserialize<Befehl>(JsonSerializer.Serialize(befehl, Speichern.Speicherung.Optionen), Speichern.Speicherung.Optionen)!;
 
     /// <summary>
     /// Führt einen Befehl sofort aus und gibt das Ergebnis zurück – für Stellen, die es gleich für die weitere Logik brauchen (Aufbau für den

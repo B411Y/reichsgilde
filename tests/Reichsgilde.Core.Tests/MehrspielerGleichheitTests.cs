@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
@@ -102,6 +103,23 @@ static class MehrspielerGleichheitTests
             // Gegenprobe: Das Muster erkennt die Fälle, auch als Methodengruppe, und lässt die erlaubten durch
             foreach (var schlecht in new[] { "if (x.StartsWith(\"weg \"))", "liste.Any(klein.EndsWith)", "a.ToUpper()", "string.Compare(a, b)" }) Pruefe.Wahr(HaengtAnKultur(schlecht), schlecht);
             foreach (var gut in new[] { "x.StartsWith(\"weg \", StringComparison.Ordinal)", "x.EndsWith('a')", "x.ToUpperInvariant()", "// x.ToUpper() im Kommentar" }) Pruefe.Wahr(!HaengtAnKultur(gut), gut);
+        }),
+
+        ("Mehrspieler: Ein wartender Befehl ändert sich nicht mehr, wenn die Tafel ihre Mengenliste weiter benutzt", () =>
+        {
+            var (hier, spieler) = Neu(5);
+            var (dort, _) = Neu(5);
+            for (var i = 0; i < 300; i++) { hier.Tick(); dort.Tick(); } // 9 Uhr: der Markt ist offen
+            hier.Bote.Verzoegerung = 2;
+            var werkstatt = hier.Wirtschaft!.Betriebe.First(b => b.Konto == spieler);
+            var kauf = new Dictionary<string, int> { [werkstatt.Zutaten.Keys.First()] = 2 };
+            Befehlsergebnis? ergebnis = null;
+            hier.Bote.Einreihen(spieler, new Handelsauftrag(werkstatt.Name, 0, new Dictionary<string, int>(), kauf), e => ergebnis = e);
+            dort.Bote.Empfangen(JsonSerializer.Deserialize<EingereihterBefehl>(JsonSerializer.Serialize(hier.Bote.Warteschlange[0], Speicherung.Optionen), Speicherung.Optionen)!); // der andere Rechner
+            kauf[kauf.Keys.First()] = 5; // der Spieler klickt weiter
+            for (var i = 0; i < 200; i++) { hier.Tick(); dort.Tick(); }
+            Pruefe.Wahr(ergebnis is { Erfolg: true }, ergebnis?.Meldung ?? "nie ausgeführt");
+            Gleich(hier, dort, "beide Rechner");
         }),
 
         ("Mehrspieler: Das Kassenbuch der Stadt hat nach dem Laden bitgenau dieselben Summen, egal in welcher Reihenfolge gebucht wurde", () =>
