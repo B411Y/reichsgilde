@@ -24,6 +24,9 @@ public partial class MarktTischAnzeige
     private readonly List<Ladefeld> _ladefelder = new();
     private Karren? _karren;  // die Wahl: der Karren selbst, nicht seine Nummer – die rückt nach, wenn ein anderer verkauft wird
     private Karren? _gezeigt; // mit ihm rechnet die Tafel gerade, nur mit ihm handeln die Knöpfe
+    private Karren? _fort;    // der gezeigte ist abgefahren: kein Handel, bis der Spieler selbst wählt oder er zurück ist
+    private Betrieb? _wunsch; // mit diesem Betrieb geöffnet – steht ein fremder Karren da, nennt die Tafel dessen Heimat
+    private Label _heimat = null!;
     private PanelContainer? _menue;
     private string _menueStand = "";
 
@@ -40,13 +43,37 @@ public partial class MarktTischAnzeige
         return am.FirstOrDefault(e => e.Karren == _karren) ?? am.FirstOrDefault();
     }
 
-    /// <summary>Fährt der gezeigte Karren weg (oder ist er verkauft), sind die Handelsknöpfe sofort gesperrt, bis die Tafel die neue Wahl zeigt.</summary>
+    /// <summary>
+    /// Fährt der gezeigte Karren weg (oder ist er verkauft), sind die Handelsknöpfe sofort gesperrt und bleiben es, bis der Spieler selbst einen
+    /// Karren wählt – sonst träfe ein später Klick den nächsten in der Reihe. Kommt derselbe zurück, ist er wieder gewählt.
+    /// </summary>
     private void WegfahrtPruefen()
     {
-        if (_gezeigt is not { } k || _simulation?.Wirtschaft is not { } w || KarrenAmMarkt(w).Any(e => e.Karren == k)) return;
-        _gezeigt = _karren = null;
-        _verkaufen.Knopf.Disabled = _kaufen.Knopf.Disabled = true;
-        _seit = 0; // erst der nächste Takt zeigt die neue Wahl
+        if (_simulation?.Wirtschaft is not { } w || _gezeigt is null && _fort is null) return;
+        var am = KarrenAmMarkt(w);
+        if (_gezeigt is { } k && !am.Any(e => e.Karren == k))
+        {
+            _fort ??= k; // solange gesperrt ist, zählt der zuerst abgefahrene
+            _gezeigt = _karren = null;
+            _verkaufen.Knopf.Disabled = _kaufen.Knopf.Disabled = true;
+            MenueSchliessen();
+            _seit = 0; // erst der nächste Takt zeigt die neue Lage
+        }
+        else if (_fort is { } zurueck && am.Any(e => e.Karren == zurueck))
+        {
+            _karren = zurueck;
+            _fort = null;
+        }
+    }
+
+    /// <summary>Der Spieler hat selbst gewählt: Der Handel ist wieder frei.</summary>
+    private void Gewaehltes(Karren karren)
+    {
+        _karren = karren;
+        _fort = null;
+        _wunsch = null;
+        MenueSchliessen();
+        Aktualisieren();
     }
 
     private static Texture2D KarrenTextur(Karren k) =>
@@ -67,11 +94,23 @@ public partial class MarktTischAnzeige
         reihe.AddChild(_karrenBild);
         _karrenName = Tisch.NurTastenfokus(Tisch.Knopf(""));
         _karrenName.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _karrenName.Pressed += () => { if (MenueOffen) MenueSchliessen(); else MenueOeffnen(); };
+        _karrenName.Pressed += () =>
+        {
+            if (_fort is not null && _simulation?.Wirtschaft is { } welt && KarrenAmMarkt(welt) is [var einziger]) Gewaehltes(einziger.Karren);
+            else if (MenueOffen) MenueSchliessen();
+            else MenueOeffnen();
+        };
         reihe.AddChild(_karrenName);
         _hafen = new Label { Text = "Hafen", ThemeTypeVariation = "TischDunkelLeise", MouseFilter = MouseFilterEnum.Pass, TooltipText = "Am Hafen: Ausfuhrware bringt mehr." };
         reihe.AddChild(_hafen);
-        reihe.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+        // Füllt die Zeile; nennt die Heimat nur, wenn ein Karren eines anderen Betriebs dasteht als des gewünschten
+        _heimat = new Label
+        {
+            ThemeTypeVariation = "TischDunkelLeise", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = MouseFilterEnum.Pass,
+        };
+        reihe.AddChild(_heimat);
+        Tooltips.Unter(_heimat, reihe);
         _vor = Tisch.NurTastenfokus(Tisch.QuadratKnopf("▶", ""));
         _vor.Pressed += () => Blaettern(1);
         reihe.AddChild(_vor);
@@ -109,9 +148,7 @@ public partial class MarktTischAnzeige
         var am = KarrenAmMarkt(w);
         if (am.Count == 0) return;
         var jetzt = Math.Max(0, am.FindIndex(e => e.Karren == _karren));
-        _karren = am[((jetzt + schritt) % am.Count + am.Count) % am.Count].Karren;
-        MenueSchliessen();
-        Aktualisieren();
+        Gewaehltes(am[((jetzt + schritt) % am.Count + am.Count) % am.Count].Karren);
     }
 
     private void KarrenAktualisieren(Stadtwirtschaft w, AmMarktKarren? gewaehlt)
@@ -132,8 +169,12 @@ public partial class MarktTischAnzeige
         _karrenBild.Visible = !_eng;
         _karrenBild.BildSetzen(KarrenTextur(k));
         var name = mehrere ? $"{k.Name}  {am.FindIndex(e => e.Karren == gewaehlt.Karren) + 1}/{am.Count}  ▼" : k.Name;
+        if (_fort is not null) name = $"{k.Name} wählen" + (mehrere ? "  ▼" : "");
         if (_karrenName.Text != name) _karrenName.Text = name;
-        _karrenName.Disabled = !mehrere;
+        _karrenName.Disabled = !mehrere && _fort is null;
+        var fremd = _wunsch is not null && gewaehlt.Heimat != _wunsch;
+        Setzen(_heimat, fremd ? gewaehlt.Heimat.Name : "");
+        _heimat.TooltipText = fremd ? $"Karren von {gewaehlt.Heimat.Name}, nicht von {_wunsch!.Name}." : "";
         _karrenName.TooltipText = $"Heimat: {gewaehlt.Heimat.Name}";
         _hafen.Visible = k.ZielHafen;
 
@@ -185,7 +226,7 @@ public partial class MarktTischAnzeige
                 CustomMinimumSize = new Vector2(Mass("menue"), Mass("zeile")),
             });
             var karren = e.Karren;
-            knopf.Pressed += () => { _karren = karren; MenueSchliessen(); Aktualisieren(); };
+            knopf.Pressed += () => Gewaehltes(karren);
             zeilen.AddChild(knopf);
             var zeile = knopf.Inhalt();
             var bild = Warenbild.MitBild(KarrenTextur(e.Karren), gross: false);

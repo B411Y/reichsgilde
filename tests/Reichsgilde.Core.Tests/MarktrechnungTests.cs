@@ -74,6 +74,11 @@ public static class MarktrechnungTests
             var erwartet = $"verkauft 5 Eisen, +{Zahlenformat.Kommazahl(bar)} {w.Daten.Allgemein.Waehrung} ({Zahlenformat.Kommazahl(Marktrechnung.Steuer(bar, satz))} Steuer)";
             Pruefe.Wahr(e.Meldung.Contains(erwartet, StringComparison.Ordinal), $"„{erwartet}“ erwartet: {e.Meldung}");
             Pruefe.Wahr(e.Meldung.Contains(" verkauft ", StringComparison.Ordinal), "Meldungsart (meldungen.json) erkennt den Verkauf weiter");
+            var kosten = w.KarrenKaufpreis("Eisen", 3);
+            e = w.Ausfuehren(k, new KarrenHandeln("Grube", 0, Nichts, new Dictionary<string, int> { ["Eisen"] = 3 }));
+            Ok(e);
+            erwartet = $"gekauft 3 Eisen für {Zahlenformat.Kommazahl(kosten)} {w.Daten.Allgemein.Waehrung}";
+            Pruefe.Wahr(e.Meldung.Contains(erwartet, StringComparison.Ordinal), $"„{erwartet}“ erwartet: {e.Meldung}");
         });
 
         yield return ("Marktfenster: kurze Warnung beim Kauf genau dann leer, wenn der Kern erlaubt", () =>

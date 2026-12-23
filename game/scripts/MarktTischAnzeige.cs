@@ -54,7 +54,8 @@ public partial class MarktTischAnzeige : PanelContainer
         Callable.From(Vorbauen).CallDeferred(); // noch unter dem Ladebildschirm, damit das erste Öffnen nicht ruckelt
         // Die Warenbilder schon beim Partiestart im Hintergrund laden, damit das erste Öffnen nicht ruckelt
         if (simulation.Wirtschaft is { } w) Vorladen.Anfordern(w.Daten.Waren.Keys.Select(Warenbild.Pfad));
-        _karren = _gezeigt = null;
+        _karren = _gezeigt = _fort = null;
+        _wunsch = null;
         if (!_gebaut) return;
         MenueSchliessen();
         UiHilfe.KinderEntfernen(_rahmen);
@@ -79,6 +80,12 @@ public partial class MarktTischAnzeige : PanelContainer
     {
         if (_simulation?.Wirtschaft is not { } w) return;
         if (!_gebaut) Bauen(w);
+        // Neu geöffnet oder mit Ziel gerufen heißt: Der Spieler wählt neu. Ein bloßes Auffrischen (offenes Fenster) hebt die Sperre nicht auf.
+        if (!Visible || betrieb is not null || karrenSchluessel is not null)
+        {
+            _gezeigt = _fort = null;
+            _wunsch = betrieb;
+        }
         var am = KarrenAmMarkt(w);
         var vorwahl = karrenSchluessel is not null ? am.FirstOrDefault(x => x.Schluessel == karrenSchluessel)
             : betrieb is not null ? am.FirstOrDefault(x => x.Heimat == betrieb) : null;
@@ -188,7 +195,7 @@ public partial class MarktTischAnzeige : PanelContainer
             .Select(v => $"{v.Ware}: {Zahlenformat.Kommazahl(v.PreisJetzt)} → {Zahlenformat.Kommazahl(v.PreisNaechsteStunde)}")
             .ToList();
         groesste.Insert(0, groesste.Count == 0 ? "In der nächsten Stunde bleiben die Preise gleich." : "Preise der nächsten Stunde:");
-        groesste.Add($"Steuer auf eigene Verkäufe: {Zahlenformat.Ganz(w.SteuersatzMarkt(_spieler) * 100)} %");
+        groesste.Add($"Steuer auf eigene Verkäufe: {Zahlenformat.Knapp(w.SteuersatzMarkt(_spieler) * 100)} %");
         return string.Join("\n", groesste);
     }
 

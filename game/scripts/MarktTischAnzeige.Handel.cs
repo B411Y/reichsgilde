@@ -19,6 +19,7 @@ public partial class MarktTischAnzeige
     private Button _weniger = null!, _mehr = null!, _alles = null!;
     private HandelsKnopf _verkaufen = null!, _kaufen = null!;
     private int _menge = 10;
+    private (string Ware, Karren? Karren) _meldungFuer;
     private bool _eng, _schmal;
     private float _hoehe;
 
@@ -177,12 +178,15 @@ public partial class MarktTischAnzeige
         _lage.Setzen(stand.Preis, stand.Grundpreis);
         Setzen(_lagerZahl, Zahlenformat.Ganz(ImLager(w, ware)));
 
+        WegfahrtPruefen();
         var gewaehlt = Gewaehlt(w);
         var mit = gewaehlt is not null;
         _karrenPlakette.Visible = _mengenReihe.Visible = _knopfReihe.Visible = mit;
-        _meldung.Visible = mit && (!_eng || _meldung.Text != ""); // eng hält eine leere Meldungszeile keinen Platz frei
         AnordnungSetzen(mit);
         KarrenAktualisieren(w, gewaehlt);
+        // Eine Meldung gilt für die Ware und den Karren, mit denen gehandelt wurde
+        if (_meldung.Text != "" && _meldungFuer != (ware, gewaehlt?.Karren)) _meldung.Text = _meldung.TooltipText = "";
+        _meldung.Visible = mit && (!_eng || _meldung.Text != ""); // eng hält eine leere Meldungszeile keinen Platz frei
         if (gewaehlt is null) return;
 
         var k = gewaehlt.Karren;
@@ -202,8 +206,9 @@ public partial class MarktTischAnzeige
         var satz = w.SteuersatzMarkt(_spieler);
         var verboten = stueck == 0 ? (geladen == 0 ? $"Auf dem Karren liegt keine Ware „{ware}“." : "Erst eine Menge eingeben.")
             : w.KarrenHandelnVerboten(_spieler, gewaehlt.Heimat, gewaehlt.Nr, Menge(ware, stueck), Leer);
-        var hinweis = $"{Zahlenformat.Ganz(stueck)} Stück nach Steuer. Steuer {Zahlenformat.Ganz(satz * 100)} %: {Zahlenformat.Kommazahl(Marktrechnung.Steuer(erloes, satz))} {geld}." +
+        var hinweis = $"{Zahlenformat.Ganz(stueck)} Stück nach Steuer. Steuer {Zahlenformat.Knapp(satz * 100)} %: {Zahlenformat.Kommazahl(Marktrechnung.Steuer(erloes, satz))} {geld}." +
                       (k.ZielHafen && w.HandelsortFaktor(ware, true) > 1 ? $"\nAm Hafen: Ausfuhrware +{Zahlenformat.Ganz((w.HandelsortFaktor(ware, true) - 1) * 100)} %" : "");
+        if (_fort is not null) verboten = Abgefahren;
         KnopfSetzen(_verkaufen, verboten, zu ? Marktrechnung.Warnung(true, von, false, stueck, 0, 0, 0) : null,
             stueck > 0 ? $"+ {Zahlenformat.Kommazahl(erloes)}" : "", hinweis);
 
@@ -212,8 +217,11 @@ public partial class MarktTischAnzeige
             : w.KarrenHandelnVerboten(_spieler, gewaehlt.Heimat, gewaehlt.Nr, Leer, Menge(ware, _menge));
         var warnung = kaufVerboten is null ? null
             : Marktrechnung.Warnung(zu, von, true, _menge, Marktrechnung.Platz(k, ware), kosten, _spieler.Vermoegen);
+        if (_fort is not null) (kaufVerboten, warnung) = (Abgefahren, null);
         KnopfSetzen(_kaufen, kaufVerboten, warnung, _menge > 0 ? $"− {Zahlenformat.Kommazahl(kosten)}" : "", "");
     }
+
+    private const string Abgefahren = "Der gewählte Karren ist fort – erst einen Karren wählen.";
 
     private static void KnopfSetzen(HandelsKnopf k, string? verboten, string? warnung, string betrag, string hinweis)
     {
@@ -231,13 +239,14 @@ public partial class MarktTischAnzeige
     private void Handeln(bool kaufen)
     {
         // Gehandelt wird nur mit dem Karren, den die Tafel zeigt – nie stillschweigend mit einem anderen
-        if (_simulation?.Wirtschaft is not { } w || _ware is not { } ware || KarrenAmMarkt(w).FirstOrDefault(e => e.Karren == _gezeigt) is not { } g) return;
+        if (_fort is not null || _simulation?.Wirtschaft is not { } w || _ware is not { } ware || KarrenAmMarkt(w).FirstOrDefault(e => e.Karren == _gezeigt) is not { } g) return;
         var stueck = kaufen ? _menge : Marktrechnung.Verkaufsmenge(g.Karren, ware, _menge);
         if (stueck <= 0) return;
         var befehl = new KarrenHandeln(g.Heimat.Name, g.Nr, kaufen ? Leer : Menge(ware, stueck), kaufen ? Menge(ware, stueck) : Leer);
         UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
         {
             var text = UiHilfe.MeldungText(e);
+            _meldungFuer = (ware, g.Karren);
             _meldung.Text = _meldung.TooltipText = text;
             Gemeldet?.Invoke(text);
             Aktualisieren();

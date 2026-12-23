@@ -354,7 +354,7 @@ public sealed partial class Stadtwirtschaft
         var waehrung = Daten.Allgemein.Waehrung;
         var teile = new List<string>();
         if (befehl.Verkauf.Any(x => x.Value > 0)) teile.Add($"verkauft {WarenText(befehl.Verkauf)}, +{Zahlenformat.Kommazahl(bar)} {waehrung} ({Zahlenformat.Kommazahl(umsatz - bar)} Steuer)");
-        if (gekauft.Count > 0) teile.Add($"gekauft {WarenText(gekauft)} für {Zahlenformat.Ganz(kosten)} {waehrung}");
+        if (gekauft.Count > 0) teile.Add($"gekauft {WarenText(gekauft)} für {Zahlenformat.Kommazahl(kosten)} {waehrung}");
         var fehlt = befehl.Kauf.Where(x => x.Value > gekauft.GetValueOrDefault(x.Key)).ToDictionary(x => x.Key, x => x.Value - gekauft.GetValueOrDefault(x.Key));
         if (fehlt.Count > 0) teile.Add($"für {WarenText(fehlt)} reichte das Geld nicht");
         return Befehlsergebnis.Ok($"{karren.Name} am {karren.Handelsort}: {string.Join("; ", teile)}.");
