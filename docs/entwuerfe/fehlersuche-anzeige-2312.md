@@ -80,7 +80,9 @@ Feste Takte zum Vergleich mit dem gemessenen Abstand:
 - **Ablauf:** Alle 45 s (ohne Pause) sammelt `DachpunkteSuchen` jedes sichtbare Netz der Stadt und verglich jeden Dachpunkt mit allen Netzen und allen schon gefundenen Punkten.
 - **Folge:** regelmäßig ein sehr langes Bild, je größer die Stadt, desto länger.
 - **Behoben:** Raster (`Suchraster.cs`, Test `SuchrasterTests.cs`) statt Vergleich mit allem; dieselben Landeplätze.
-- **Zweite Runde:** Einsammeln und Suche laufen verteilt, höchstens etwa 1 ms je Bild (`Stadtansicht.Netzsuche.cs`, `Baumgang.cs`, Test `BaumgangTests.cs`: gleiche Reihenfolge wie `FindChildren`). Bis zum Ende gelten die alten Plätze. Nur beim Laden läuft die Suche noch am Stück. Rest: Ein Netz, das zum ersten Mal vorkommt, wird in einem Schritt gerastert (`Firstpunkte`).
+- **Zweite Runde:** Einsammeln und Suche laufen verteilt, höchstens etwa 1 ms je Bild (`Stadtansicht.Netzsuche.cs`, `Baumgang.cs`, Test `BaumgangTests.cs`: gleiche Reihenfolge wie `FindChildren`). Bis zum Ende gelten die alten Plätze. Nur beim Laden läuft die Suche noch am Stück.
+- **Große Netze:** Auch das erste Abtasten eines Netzes läuft in Teilen (`FirstpunkteSchritte`). Ohne Fenster an allen 5515 Netzen aus `assets/modelle` geprüft: dieselben Landeplätze wie vorher; bei den großen (Dom, Rathaus) ist der längste Schritt unter 2 ms (kleinste Zeit aus sieben Läufen).
+- **Warum die Suche bei 45 s trotz Lade-Suche teuer war:** Die Lade-Suche läuft beim Vorwärmen, die Häuser der Einwohner entstehen bei einer neuen Partie erst danach beim Einzug. Ihre Netze fehlen darum im Speicher `_firstJeMesh` und werden beim ersten Takt nach 45 s gerastert. Aus dem Code gelesen, nicht im Spiel gemessen.
 - **Nebenbei:** `_firstJeMesh` (`:61`) hält auch die Netze abgerissener Häuser bis zum Ende der Partie.
 - **Nachstellen:** Köln, Tempo 1, auf die Bildzeit achten.
 

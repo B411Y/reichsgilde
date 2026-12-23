@@ -173,7 +173,11 @@ public partial class Stadtansicht
             var (mesh, lage, huelle) = teile[nr];
             if (huelle.End.Y < 3.5f) continue;
             if (!_firstJeMesh.TryGetValue(mesh, out var first))
-                _firstJeMesh[mesh] = first = Firstpunkte(mesh);
+            {
+                var neu = new List<Vector3>(); // auch ein großes Netz (Dom, Rathaus) wird in Teilen abgetastet
+                foreach (var schritt in FirstpunkteSchritte(mesh, neu)) yield return schritt;
+                _firstJeMesh[mesh] = first = neu.ToArray();
+            }
             foreach (var p in first)
             {
                 var g = lage * p;
@@ -194,46 +198,56 @@ public partial class Stadtansicht
     /// Platz ist eine Zelle, um die herum bis 1 m nichts höher liegt (First, Turmspitze, Mauerkrone, Schornstein) und die genug
     /// Nachbarn fast gleicher Höhe hat, um darauf zu stehen (keine Fahnenspitze). Punkte unter 1,2 m Abstand fallen zusammen.
     /// </summary>
-    private static Vector3[] Firstpunkte(Mesh mesh)
+    private static IEnumerable<int> FirstpunkteSchritte(Mesh mesh, List<Vector3> punkte)
     {
         const float zelle = 0.25f;
         var huelle = mesh.GetAabb();
         int nx = (int)(huelle.Size.X / zelle) + 2, nz = (int)(huelle.Size.Z / zelle) + 2;
-        if (nx * nz > 400_000) return Array.Empty<Vector3>(); // riesige Flächen (Boden) nicht
+        if (nx * nz > 400_000) yield break; // riesige Flächen (Boden) nicht
+        const int portion = 20_000; // so viele Zellenzugriffe je Schritt (deutlich unter einer Millisekunde)
+        var arbeit = 0;
         var hoehe = new float[nx * nz];
         Array.Fill(hoehe, float.NegativeInfinity);
         var flaechen = mesh.GetFaces(); // je drei Ecken ein Dreieck – auch für Grundkörper (Box, Prisma, Kugel)
+        yield return 0;
         for (var i = 0; i + 2 < flaechen.Length; i += 3)
-            Dreieck(flaechen[i], flaechen[i + 1], flaechen[i + 2]);
-
-        void Dreieck(Vector3 a, Vector3 b, Vector3 c)
         {
+            var (a, b, c) = (flaechen[i], flaechen[i + 1], flaechen[i + 2]);
+            arbeit += 4;
             var nenner = (b.Z - c.Z) * (a.X - c.X) + (c.X - b.X) * (a.Z - c.Z);
-            if (Mathf.Abs(nenner) < 1e-6f) return; // senkrechte Fläche: von oben unsichtbar
-            int x0 = Zx(Mathf.Min(a.X, Mathf.Min(b.X, c.X))), x1 = Zx(Mathf.Max(a.X, Mathf.Max(b.X, c.X)));
-            int z0 = Zz(Mathf.Min(a.Z, Mathf.Min(b.Z, c.Z))), z1 = Zz(Mathf.Max(a.Z, Mathf.Max(b.Z, c.Z)));
-            for (var ix = x0; ix <= x1; ix++)
-                for (var iz = z0; iz <= z1; iz++)
+            if (Mathf.Abs(nenner) >= 1e-6f) // senkrechte Fläche: von oben unsichtbar
+            {
+                int x0 = Zx(Mathf.Min(a.X, Mathf.Min(b.X, c.X))), x1 = Zx(Mathf.Max(a.X, Mathf.Max(b.X, c.X)));
+                int z0 = Zz(Mathf.Min(a.Z, Mathf.Min(b.Z, c.Z))), z1 = Zz(Mathf.Max(a.Z, Mathf.Max(b.Z, c.Z)));
+                for (var ix = x0; ix <= x1; ix++)
                 {
-                    float px = huelle.Position.X + (ix + 0.5f) * zelle, pz = huelle.Position.Z + (iz + 0.5f) * zelle;
-                    var u = ((b.Z - c.Z) * (px - c.X) + (c.X - b.X) * (pz - c.Z)) / nenner;
-                    var v = ((c.Z - a.Z) * (px - c.X) + (a.X - c.X) * (pz - c.Z)) / nenner;
-                    var w = 1 - u - v;
-                    if (u < -0.02f || v < -0.02f || w < -0.02f) continue;
-                    ref var h = ref hoehe[ix * nz + iz];
-                    h = Mathf.Max(h, u * a.Y + v * b.Y + w * c.Y);
+                    for (var iz = z0; iz <= z1; iz++)
+                    {
+                        float px = huelle.Position.X + (ix + 0.5f) * zelle, pz = huelle.Position.Z + (iz + 0.5f) * zelle;
+                        var u = ((b.Z - c.Z) * (px - c.X) + (c.X - b.X) * (pz - c.Z)) / nenner;
+                        var v = ((c.Z - a.Z) * (px - c.X) + (a.X - c.X) * (pz - c.Z)) / nenner;
+                        var w = 1 - u - v;
+                        if (u < -0.02f || v < -0.02f || w < -0.02f) continue;
+                        var feld = ix * nz + iz;
+                        hoehe[feld] = Mathf.Max(hoehe[feld], u * a.Y + v * b.Y + w * c.Y);
+                    }
+                    arbeit += z1 - z0 + 1;
+                    if (arbeit >= portion) { arbeit = 0; yield return 0; }
                 }
+            }
+            if (arbeit >= portion) { arbeit = 0; yield return 0; }
         }
         int Zx(float x) => Math.Clamp((int)((x - huelle.Position.X) / zelle), 0, nx - 1);
         int Zz(float z) => Math.Clamp((int)((z - huelle.Position.Z) / zelle), 0, nz - 1);
 
-        var punkte = new List<Vector3>();
         const int umkreis = 4; // 1 m
         for (var ix = 0; ix < nx; ix++)
             for (var iz = 0; iz < nz; iz++)
             {
                 var h = hoehe[ix * nz + iz];
+                if (++arbeit >= portion) { arbeit = 0; yield return 0; }
                 if (float.IsNegativeInfinity(h) || h < huelle.Position.Y + 2.5f) continue;
+                arbeit += (2 * umkreis + 1) * (2 * umkreis + 1); // die Nachbarn
                 var gipfel = true;
                 var stand = 0;
                 for (var dx = -umkreis; dx <= umkreis && gipfel; dx++)
@@ -247,9 +261,9 @@ public partial class Stadtansicht
                     }
                 if (!gipfel || stand < 4) continue; // die Zelle selbst zählt mit
                 var p = new Vector3(huelle.Position.X + (ix + 0.5f) * zelle, h, huelle.Position.Z + (iz + 0.5f) * zelle);
+                arbeit += punkte.Count; // der Vergleich mit den schon gefundenen (flache Dächer und Decken haben Tausende)
                 if (!punkte.Any(q => q.DistanceSquaredTo(p) < 1.44f)) punkte.Add(p);
             }
-        return punkte.ToArray();
     }
 
     /// <summary>
