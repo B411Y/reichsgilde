@@ -275,6 +275,8 @@ public partial class Stadtansicht
         private float _schicht = -1;
         private double _schichtZeit;
         public List<ShaderMaterial> Stoffe => stoffe;
+        // Bäume im Hof und die Schnitthöhe, ab der sie stehen. Über die Ebene geschaltet: Visible gehört der Jahreszeit.
+        public List<(MeshInstance3D Teil, float Ab)> Kronen { get; set; } = new();
         // Kugel um die Baustelle samt Schatten, für die Frage, ob sie im Bild ist.
         public Vector3 Kugelmitte { get; } = haus.ToGlobal(mitteLokal + Vector3.Up * hoehe / 2);
         public float Kugelradius { get; } = new Vector3(mass.X, hoehe, mass.Y).Length() / 2 + 12;
@@ -325,6 +327,7 @@ public partial class Stadtansicht
                     if (teil.Mesh != netz) teil.Mesh = netz;
                 }
             }
+            foreach (var (teil, ab) in Kronen) teil.Layers = !waechst || h >= ab ? 1u : 0u;
             wolke.SetShaderParameter("grund", haus.GlobalPosition.Y);
             foreach (var stoff in stoffe)
             {
@@ -359,6 +362,7 @@ public partial class Stadtansicht
         stoffe.Add(glas);
         Aabb? rahmen = null;
         var koerper = new List<(MeshInstance3D, Transform3D)>();
+        var kronen = new List<(MeshInstance3D Teil, float Ab)>();
         foreach (var teil in haus.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
             var name = teil.Name.ToString();
@@ -366,12 +370,15 @@ public partial class Stadtansicht
             if (!teil.Visible) continue;
             if (ebenen == null && !Schmiedmodell.IstNeubau(datei)) teil.Mesh = Dachnetz(teil.Mesh, datei); // Dachreihen wie am fertigen Haus
             var lageTeil = ort.GlobalTransform.AffineInverse() * teil.GlobalTransform;
-            if (!BauRohbau.Gewaechs(name))
+            if (BauRohbau.Gewaechs(name))
             {
-                koerper.Add((teil, lageTeil));
-                var mass = lageTeil * teil.GetAabb();
-                rahmen = rahmen?.Merge(mass) ?? mass;
+                // Ein Baum wird nicht aufgeschnitten: Die ganze Krone kommt, sobald der Stamm hineinreicht.
+                kronen.Add((teil, (lageTeil * teil.GetAabb()).Position.Y + 0.5f));
+                continue;
             }
+            koerper.Add((teil, lageTeil));
+            var mass = lageTeil * teil.GetAabb();
+            rahmen = rahmen?.Merge(mass) ?? mass;
             if (ebenen != null) teil.MaterialOverride = name == "Scheiben" ? glas : haupt;
             else
                 for (int i = 0; i < teil.Mesh.GetSurfaceCount(); i++)
@@ -394,6 +401,8 @@ public partial class Stadtansicht
         }
         if (rahmen is not { } box) { KnotenEntfernen(haus); return null; }
         var bau = RohbauAufstellen(ort, datei, box, nummer, stoffe, koerper, neubau: true);
+        bau.Kronen = kronen;
+        KronenMelden(haus); // Laub oder kahle Äste wie am fertigen Haus (Stadtansicht.Natur.cs)
         _rohbauFlaechen.Add(bau);
         BueschelBereich(bau.Umfeld);
         return bau;
