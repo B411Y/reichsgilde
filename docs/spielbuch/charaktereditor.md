@@ -59,13 +59,17 @@ In der **3D-Vorschau** seht ihr auf allen vier Zwerginnenköpfen Kinnflaum, zwei
 
 ## Körper
 
-- Männlich oder weiblich, auf Basis des UBC-Körpers (gekauft, bearbeitet).
-- Ein **Dreieck** mit dünn, dick und muskulös sowie ein Regler für die **Körpergröße**.
-- Muskulös und dünn gibt es schon als Regler (v5). „Dick“ ist offen und wird gemeinsam mit dem Nutzer gemacht.
+Unter dem Kopf steht euer Oberhaupt in voller Größe. Der Knopf **Ganze Figur** zeigt es von Kopf bis Fuß, **Kopf** bringt euch zurück zum Gesicht. Dazwischen zoomt ihr stufenlos mit dem Mausrad oder mit Plus und Minus. Zieht mit gedrückter linker Maustaste, um die Figur zu drehen. Mit dem Controller drehen Links und Rechts am Steuerkreuz, die Schultertasten zoomen.
+
+- **Kleidung:** Mann und Frau tragen die Stadtkleidung in den Farben eures Wappens. Die erste Wappenfarbe färbt Kittel und Kleid, die zweite Borten und Säume. Ändert ihr in Schritt 1 das Wappen, wechselt die Kleidung sofort mit. Die Töne sind gefärbte Wolle wie beim [Wandbehang](gebaeude-betreten.md), Silber wird zu ungefärbter heller Wolle.
+- **Leinenwäsche:** Der Schalter zeigt den Körper in Leinenunterwäsche.
+- **Haut:** Hals, Hände und Körper folgen der gewählten Hautfarbe, auch einer freien.
+- Die Körper sind die Standardkörper der Stadt, einer je Volk und Geschlecht. Regler für Statur und Größe gibt es nicht.
+- Die ganze Figur gibt es vorerst für Mann und Frau der **Menschen**. Zwerge, Elben und Halblinge zeigen noch nur den Kopf.
 
 ## Bedienung beim Partiestart
 
-„Neue Partie“ hat zwei Schritte, oben als Schrittleiste: **1 Dynastie** (Name des Hauses, Wappen, Volk, Glaube, Startberuf, KI-Gegner) und **2 Oberhaupt**. In Schritt 2 stehen links der 3D-Kopf (mit gedrückter linker Maustaste drehen, mit dem Mausrad oder Plus und Minus zoomen) und rechts die Reiter: **Gesicht** (eine von vier Kopfformen, dazu die Gesichtsregler; es erscheinen nur Regler, die der gewählte Kopf auch umsetzen kann), **Haut** (im Rahmen des Volkes; „Alle Farben erlauben“ öffnet einen freien Farbwähler), **Porträt** (Vorschau und gemaltes Ersatzbild) und **Haar** oder **Haar und Bart** (Frisur, Farbe und gegebenenfalls Bartwuchs und Bartform). Unter dem Kopf würfelt „Zufall“ Gesicht und Haut innerhalb der Grenzen des Volkes (die Kopfform bleibt), „Zurücksetzen“ stellt alles auf den Vorschlag des Volkes. Wechselt ihr Volk oder Geschlecht, stehen Kopf, Regler, Haut, Haar und Bart ebenfalls wieder auf dem Vorschlag des Volkes. Ist das Fenster zu schmal (Hochformat), stehen Kopf und Reiter untereinander. Mit Tab, Pfeiltasten und Esc lässt sich alles ohne Maus bedienen. Den gewählten Kopf erkennt ihr später im Porträt wieder.
+„Neue Partie“ hat zwei Schritte, oben als Schrittleiste: **1 Dynastie** (Name des Hauses, Wappen, Volk, Glaube, Startberuf, KI-Gegner) und **2 Oberhaupt**. In Schritt 2 stehen links euer Oberhaupt (mit gedrückter linker Maustaste drehen, mit dem Mausrad oder Plus und Minus zoomen, darunter „Kopf“, „Ganze Figur“ und „Leinenwäsche“) und rechts die Reiter: **Gesicht** (eine von vier Kopfformen, dazu die Gesichtsregler; es erscheinen nur Regler, die der gewählte Kopf auch umsetzen kann), **Haut** (im Rahmen des Volkes; „Alle Farben erlauben“ öffnet einen freien Farbwähler), **Porträt** (Vorschau und gemaltes Ersatzbild) und **Haar** oder **Haar und Bart** (Frisur, Farbe und gegebenenfalls Bartwuchs und Bartform). Unter dem Kopf würfelt „Zufall“ Gesicht und Haut innerhalb der Grenzen des Volkes (die Kopfform bleibt), „Zurücksetzen“ stellt alles auf den Vorschlag des Volkes. Wechselt ihr Volk oder Geschlecht, stehen Kopf, Regler, Haut, Haar und Bart ebenfalls wieder auf dem Vorschlag des Volkes. Ist das Fenster zu schmal (Hochformat), stehen Kopf und Reiter untereinander. Mit Tab, Pfeiltasten und Esc lässt sich alles ohne Maus bedienen. Den gewählten Kopf erkennt ihr später im Porträt wieder.
 
 ## Technik
 
@@ -91,11 +95,11 @@ Nicht vom Nutzer bestätigt:
 
 ## Offene Punkte
 
-- Dick-Körper (gemeinsam mit dem Nutzer).
+- Ganze Figur für Zwerge, Elben und Halblinge.
+- Fünf Bewegungen der ganzen Figur (ruhig stehen, Hände in die Hüften, Arme verschränken, Kleidung zurechtzupfen, umschauen).
 - Halblinge: Lippenrot nur +10 % Textur.
 - Wimpern-Variante im Blinzeln.
 - Hauer-Kollision im Godot-Shader.
 - Falten dynamisch: Lizenz von RoboPoets ungeklärt.
 - Bart-Budget (Dreiecke).
-- Körper: Vergleichsbild MPFB gegen UBC-Quelle steht aus.
 - Steam-Angabe zu KI-Inhalten bei Veröffentlichung.

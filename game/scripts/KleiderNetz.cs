@@ -8,7 +8,8 @@ namespace Reichsgilde;
 internal static class KleiderNetz
 {
     internal const int SaumUmfang = 48, FernSchritt = 3;
-    private static readonly Dictionary<int, Shader> ShaderJeSchichtzahl = new();
+    // Der Charaktereditor schneidert im Hintergrund, während die Stadt dahinter schon Leute anzieht. Darum sind die Vorräte threadfest.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, Shader> ShaderJeSchichtzahl = new();
 
     // Die Nahstufe nutzt nur „haut“. Im Fernnetz teilen sich Kopf, Körper
     // und Karten den Shader, behalten aber ihre Originaltexturen und Töne.
@@ -163,6 +164,53 @@ internal static class KleiderNetz
             """ };
     }
 
+    private static Shader? _editorprogramm;
+
+    /// <summary>
+    /// Kopie eines nahen Stoffs für den Charaktereditor. Hände und Halsansatz zeigen die gewählte Hautfarbe und das Normalbild des Körpers,
+    /// Gewand und Borten zwei freie Farben (<c>haupt</c>, <c>akzent</c>). Das Programm der Stadt bleibt unverändert.
+    /// </summary>
+    internal static ShaderMaterial Editorstoff(ShaderMaterial stoff)
+    {
+        string Tausch(string text, string alt, string neu) => text.Contains(alt, StringComparison.Ordinal) ? text.Replace(alt, neu, StringComparison.Ordinal)
+            : throw new InvalidOperationException("Der Stoffshader hat sich geändert, die Editorfassung passt nicht mehr: " + alt);
+        if (_editorprogramm == null)
+        {
+            var code = Tausch(Programm(0).Code, "void vertex() {", """
+                #include "res://assets/shader/hautfarbe.gdshaderinc"
+                uniform sampler2D normal_bild : hint_normal, filter_linear_mipmap;
+                uniform float rauheit = .9;
+                uniform vec3 hautbezug_oklab = vec3(.7,.05,.05);
+                uniform vec4 zielfarbe : source_color = vec4(1.);
+                uniform bool haut_saum;
+                uniform vec4 haupt : source_color = vec4(1.);
+                uniform vec4 akzent : source_color = vec4(1.);
+                void vertex() {
+                """);
+            code = Tausch(code, "vec3 farbe = basis.rgb;", "vec3 farbe = basis.rgb; bool haut_hier = zone==1;");
+            code = Tausch(code, "if (x<bund && kragen>0.) {", "if (x<bund && kragen>0.) { haut_hier = false;");
+            code = Tausch(code, "vec3 wolle = palette3[code%5].rgb;", "vec3 wolle = haupt.rgb;");
+            code = Tausch(code, "vec3 leinen = ", "vec3 borte = akzent.rgb*texture(muster3,p*3.).r/.753;\nvec3 leinen = ");
+            // Die Borten der Stadt sind schmale Zierlinien. Aus der Nähe tragen sie als gewebtes Band die Zweitfarbe.
+            code = Tausch(code, "farbe = mix(tuch,band,max(streifen(kragen,kragen_borte,.003),streifen(x,bund-aermel_borte,.005)));",
+                "farbe = mix(tuch,borte,max(1.-smoothstep(kragen_borte+.014,kragen_borte+.0155,kragen),smoothstep(bund-aermel_borte-.0175,bund-aermel_borte-.016,x)));");
+            code = Tausch(code, "farbe = mix(farbe,band,streifen(saum,.024,.004)+.62*streifen(saum,.011,.002));",
+                "farbe = mix(farbe,borte*(.94+.06*cos(6.283185*p.x*12.)),1.-smoothstep(.030,.0315,saum));");
+            code = Tausch(code, "ROUGHNESS = .87;", """
+                ROUGHNESS = .87;
+                if (haut_hier) {
+                    ALBEDO = haut_umfaerben(farbe, zielfarbe.rgb, hautbezug_oklab, 1., haut_saum);
+                    ROUGHNESS = rauheit;
+                    NORMAL_MAP = texture(normal_bild, UV).rgb;
+                }
+                """);
+            _editorprogramm = new Shader { Code = code };
+        }
+        var neu = (ShaderMaterial)stoff.Duplicate();
+        neu.Shader = _editorprogramm;
+        return neu;
+    }
+
     internal static ShaderMaterial Stoff(FigurenLod.Gewandsatz satz, Kleidmass mass, int zone, BaseMaterial3D? original = null, int schichten = 0)
     {
         var mat = new ShaderMaterial { Shader = Programm(schichten) };
@@ -246,7 +294,7 @@ internal static class KleiderNetz
     internal const Mesh.ArrayFormat WegFormat = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
 
     // Glättung und Kragen rechnen je Körper dasselbe Ergebnis. Netz und Bindung gehören danach allen Figuren dieses Körpers.
-    private static readonly Dictionary<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung, ArrayMesh Kopf)> Oberteile = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung, ArrayMesh Kopf)> Oberteile = new();
 
     internal static ArrayMesh Oberteil(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster)
     {

@@ -706,3 +706,14 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Maß | Hülle des alten Blatts 2,22 × 2,72 m gegen Tor 2,22 × 2,71 m: Streckung 1,000 × 1,006 (`Eichentuer.TorSkala`, Grenzen wie bei der kleinen Tür 0,94 bis 1,08, sonst bleibt das alte Tor). Der Bogen ist derselbe Segmentbogen (Stich 0,1 m). Die Tiefe 0,2 m liegt in der 0,49 m tiefen Mauer. |
 | Klickfläche | Die Einrichtungs-Klickfläche der Eisentür im Raum bleibt die der kleinen Tür: `LokalerUmriss` überspringt Kinder namens `Bogentor…` (sonst würde die Fläche vom Tor zur Hintertür quer durch den Raum reichen). Das Tor selbst hat keine Klickfläche und keine Öffnungsbewegung (auch das alte nicht). |
 | Prüfung | `EichentuerTests.cs`: Maße und Fernfassung der Datei, Tor passt in die Öffnung beider Stufen (Streckung, Tiefe in der Mauer, keine Mauerfläche im Blattraum), 1120 Nägel ziehen mit, nichts anderes aus `Nahdetails`, genau ein Tor je Zustand. Bilder (Blender, CPU) vor und nach dem Kauf innen und außen: Austausch `n4/tuer_eiche/tor_1/`. |
+
+### Ganze Figur im Charaktereditor (CE-2, CE-4, CE-6, 23.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Umfang (Nutzer) | „Wir haben unsere Standardmodelle und die nutzen wir jetzt dafür. Aber trotzdem soll man in dem Charaktereditor auch den ganzen Körper sehen können.“ Kein Dreieck, keine Körperformen, kein Größenregler, keine Kernänderung. |
+| Reihenfolge (CE-4) | Zuerst Mann und Frau der Menschen, die anderen Völker behalten die Kopfansicht. |
+| Kleidung (CE-2) | Stadtkleidung mit Schalter „Leinenwäsche“. Keine Gugel und keine Haube, damit die Frisur sichtbar bleibt. |
+| Farben (CE-6, Nutzer) | „Die Farben des Wappens. Halt die Hauptfarbe nehmen, die es gibt für die großen Teile, und für Akzente halt die Zweitfarbe.“ Hemd, Leder (auch der Gürtel), Beinkleid und Wäsche bleiben natürlich. |
+| Haltung | Bis die Bewegungen vorliegen, gilt die Standhaltung der Stadt. Rückenrinne und Schultern bearbeitet der PC. |
+

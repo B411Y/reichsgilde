@@ -135,11 +135,12 @@ public partial class KopfVorschau : SubViewportContainer
             return true;
         }
         FrisurAbnehmen();
+        if (_angefragt) return true; // mit dem fertigen Körper setzt der Editor Haar und Bart noch einmal
         BildEinpassen();
         if (id.Length == 0) return true;
         if (_kopf is null || _platzhalter || _kopfhaut is null) return false;
         var lage = new Transform3D(Basis.FromScale(_kopf.Scale * HaarBartKopf.KopfraumFaktor), _kopf.Position);
-        if (HaarAnlegen(_haltung, lage, _kopfName, id, _kopfhaut, farbe, ruhe: Ruheform) is not { } haar) return false;
+        if (HaarAnlegen(_haltung, lage, _kopfName, id, _kopfhaut, farbe, _figur?.Daten.Kleid ?? "", Ruheform, _figur != null ? _drehpunkt : null) is not { } haar) return false;
         _frisur = haar;
         _form = id;
         var katalog = Frisuren()!.RootElement;
@@ -153,7 +154,7 @@ public partial class KopfVorschau : SubViewportContainer
         return true;
     }
 
-    internal static Node3D? HaarAnlegen(Node3D eltern, Transform3D lage, string kopf, string id, Material? haut, Color farbe, string kleidung = "", bool ruhe = false)
+    internal static Node3D? HaarAnlegen(Node3D eltern, Transform3D lage, string kopf, string id, Material? haut, Color farbe, string kleidung = "", bool ruhe = false, Node3D? koerper = null)
     {
         if ((!ruhe && !HaarBartKopf.TressfxDa) ||
             Frisuren() is not { } daten ||
@@ -169,6 +170,7 @@ public partial class KopfVorschau : SubViewportContainer
         haar.SetMeta("haar_kopf", kopf);
         haar.SetMeta("ruheform", ruhe);
         haar.SetMeta("haar_kleidung", kleidung);
+        if (koerper != null) haar.SetMeta("haar_koerper", koerper); // Schultern drehen mit dem Körper, nicht mit dem Kopf
         haar.Transform = lage;
         eltern.AddChild(haar);
         if (!haar.Call("frisur_bauen", ordner, cache, id, haut is null ? default(Variant) : haut, farbe).AsBool())
@@ -240,7 +242,7 @@ public partial class KopfVorschau : SubViewportContainer
         FrisurAbnehmen();
         _kopfhaut = null;
         _bart?.Entfernen();
-        BildEinpassen();
+        if (!_angefragt) BildEinpassen();
         _kopf?.QueueFree();
         _kopf = null;
         _mimik.Clear();
@@ -270,10 +272,12 @@ public partial class KopfVorschau : SubViewportContainer
         else
         {
             _platzhalter = true;
+            FigurAnlegen();
             return false;
         }
         _haltung.AddChild(_kopf);
         Einpassen();
+        FigurAnlegen();
         HautSetzen(_haut);
         return !_platzhalter;
     }
@@ -375,10 +379,12 @@ public partial class KopfVorschau : SubViewportContainer
     public override void _Process(double delta)
     {
         BewegungSchritt(delta);
+        FigurAbwarten();
         if (_kopf is null || _platzhalter || !IsVisibleInTree()) return;
         var neu = _idle.Schritt(delta);
+        if (_figur != null) _haltung.Transform = _figur.Stellen(new Vector3(neu.Nicken, neu.Gier, neu.Schraeg), _idle.Atem, (float)delta);
         if (neu == _pose) return;
-        if (neu.Nicken != _pose.Nicken || neu.Gier != _pose.Gier || neu.Schraeg != _pose.Schraeg)
+        if (_figur == null && (neu.Nicken != _pose.Nicken || neu.Gier != _pose.Gier || neu.Schraeg != _pose.Schraeg))
         {
             // Der Modellursprung ist das gemeinsame Gelenk von Kopf und Bartrahmen.
             _haltung.RotationDegrees = new Vector3(neu.Nicken, neu.Gier, neu.Schraeg);
@@ -401,7 +407,7 @@ public partial class KopfVorschau : SubViewportContainer
             _bart = new HaarBartKopf { Name = "Bartrahmen", Koerper = _drehpunkt };
             _haltung.AddChild(_bart);
         }
-        if (_kopf is null || _platzhalter || kennung.Length == 0)
+        if (_kopf is null || _platzhalter || _angefragt || kennung.Length == 0)
         {
             _bart.Entfernen();
             BildEinpassen();
@@ -413,6 +419,7 @@ public partial class KopfVorschau : SubViewportContainer
             return;
         }
         BartRahmenEinpassen();
+        _bart.Hautnetz = _figur?.Kopf;
         _bart.Bauen(_kopf, _kopfName, kennung, farbe, Ruheform);
         BildEinpassen();
     }
@@ -482,7 +489,7 @@ public partial class KopfVorschau : SubViewportContainer
     private List<string> Formschluessel()
     {
         var namen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var m in Netze(_kopf))
+        foreach (var m in Kopfnetze())
             if (m.Mesh is ArrayMesh am)
                 for (var i = 0; i < am.GetBlendShapeCount(); i++)
                     namen.Add(am.GetBlendShapeName(i).ToString());
@@ -528,7 +535,7 @@ public partial class KopfVorschau : SubViewportContainer
     }
 
     /// <summary>Ob der Kopf mindestens einen dieser Formschlüssel (Blend Shapes) hat.</summary>
-    public bool HatFormschluessel(IEnumerable<string> namen) => namen.Any(n => Netze(_kopf).Any(m => m.FindBlendShapeByName(n) >= 0));
+    public bool HatFormschluessel(IEnumerable<string> namen) => namen.Any(n => Kopfnetze().Any(m => m.FindBlendShapeByName(n) >= 0));
 
     /// <summary>
     /// Stellt Formschlüssel ein: <paramref name="form"/> −1…1 (Volksmittel des Gens = 0, Gen 0 = −1, Gen 255 = +1, schon mit der Grenze des Reglers verrechnet). Derselbe Wert geht auf jedes
@@ -538,7 +545,7 @@ public partial class KopfVorschau : SubViewportContainer
     {
         form = Math.Clamp(form, -1f, 1f);
         foreach (var name in namen)
-            foreach (var m in Netze(_kopf))
+            foreach (var m in Kopfnetze())
                 if (m.FindBlendShapeByName(name) is var i and >= 0)
                     m.SetBlendShapeValue(i, form);
     }
@@ -547,6 +554,7 @@ public partial class KopfVorschau : SubViewportContainer
     public void HautSetzen(Color farbe)
     {
         _haut = farbe;
+        _figur?.HautSetzen(farbe);
         if (_hautMaterialien.Count > 0)
         {
             foreach (var m in _hautMaterialien)
@@ -579,9 +587,11 @@ public partial class KopfVorschau : SubViewportContainer
         // Hohe Knoten und Locken brauchen auch oben Platz. Den Zoom beim Farbwechsel erhalten.
         var zugabe = Math.Max(0f, 2 * (_haarObenCm + 1.5f) - _ausschnitt.StartCm);
         if (ueberstand == _ueberstandCm && zugabe == _zugabeCm) return;
+        var ganz = Figuranteil > .05f;
         _zugabeCm = zugabe;
         _ueberstandCm = ueberstand;
-        ZoomSetzen(_ausschnitt.StartCm + ueberstand + _zugabeCm);
+        // Eine andere Frisur holt niemanden aus der ganzen Figur zurück zum Kopf.
+        ZoomSetzen(ganz ? _kamera.Size * 100f : _ausschnitt.StartCm + ueberstand + _zugabeCm);
     }
 
     /// <summary>Ansicht für Prüfbilder: Drehung in Grad und sichtbare Höhe in cm (0 = unverändert).</summary>
@@ -594,14 +604,16 @@ public partial class KopfVorschau : SubViewportContainer
 
     private void ZoomSetzen(float hoeheCm)
     {
-        var (hoehe, mitte) = _ausschnitt.ZoomCm(hoeheCm, _ueberstandCm);
+        var (hoehe, mitte) = _ausschnitt.ZoomCm(hoeheCm, _ueberstandCm, _figur?.GrenzenCm);
         _kamera.Size = hoehe / 100f;
         _kamera.Position = new Vector3(0, mitte / 100f, _kamera.Position.Z);
+        Drehen();
+        AnsichtGeaendert?.Invoke();
     }
 
-    private void Zoomen(bool naeher) => ZoomSetzen(_kamera.Size * 100f * (naeher ? 0.92f : 1.08f));
+    private void Zoomen(bool naeher) => ZoomSetzen(_kamera.Size * 100f * (naeher ? 0.92f : 1 / 0.92f));
 
-    private void Drehen() => _drehpunkt.Rotation = new Vector3(_neigung, _gier, 0);
+    private void Drehen() => _drehpunkt.Rotation = new Vector3(_neigung * (1 - Figuranteil), _gier, 0);
 
     // Nur für Prüfläufe (--editorbewegung): der Kopf bewegt sich selbst, damit Haar- und Bartphysik ohne Maus zu sehen ist.
     private string _bewegung = "";
@@ -659,6 +671,15 @@ public partial class KopfVorschau : SubViewportContainer
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
                 GrabFocus();
+                break;
+            case InputEventJoypadButton { Pressed: true } j when j.ButtonIndex is JoyButton.LeftShoulder or JoyButton.RightShoulder:
+                Zoomen(j.ButtonIndex == JoyButton.RightShoulder);
+                AcceptEvent();
+                break;
+            case InputEventJoypadButton { Pressed: true } j when j.ButtonIndex is JoyButton.DpadLeft or JoyButton.DpadRight:
+                _gier += Mathf.DegToRad(j.ButtonIndex == JoyButton.DpadLeft ? -8f : 8f);
+                Drehen();
+                AcceptEvent();
                 break;
             case InputEventKey { Pressed: true } k when k.Keycode is Key.Left or Key.Right:
                 _gier += Mathf.DegToRad(k.Keycode == Key.Left ? -8f : 8f);

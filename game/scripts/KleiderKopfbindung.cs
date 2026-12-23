@@ -13,7 +13,7 @@ internal static class KleiderKopfbindung
 {
     // Voll bis 25 mm Abstand zum Körper ohne Stoffzugabe, keine Wirkung ab 45 mm
     private const float Nah = .025f, Fern = .045f;
-    private static readonly Dictionary<string, float[]> Gelesen = [];
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, float[]> Gelesen = new();
 
     internal static string Datei(string schnitt) => $"kopfbindung_{schnitt}.json";
 

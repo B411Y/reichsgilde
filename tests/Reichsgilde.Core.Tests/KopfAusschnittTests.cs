@@ -41,5 +41,24 @@ static class KopfAusschnittTests
             Pruefe.Wahr(bild.ZoomCm(1000, zusatz) == (bild.FernCm, -zusatz / 2), "fern auf Kopf und Bart");
             Pruefe.Wahr(bild.ZoomCm(bild.StartCm, 0) == (bild.StartCm, 0f), "Kopf wieder mittig");
         }),
+        ("Kopfvorschau: Der Zoom läuft stufenlos vom Gesicht zur ganzen Figur, Scheitel und Sohle bleiben im Bild", () =>
+        {
+            var bild = Vorschau();
+            var figur = (Oben: 14f, Unten: -190f);
+            Pruefe.Wahr(bild.ZoomCm(bild.StartCm, 0, figur) == (bild.StartCm, 0f), "Kopfansicht wie ohne Körper");
+            Pruefe.Wahr(bild.ZoomCm(bild.NahCm, 0, figur).Mitte == 0, "nah aufs Gesicht");
+            var ganz = bild.ZoomCm(1000, 0, figur);
+            Pruefe.Wahr(ganz.Hoehe == KopfAusschnitt.FigurhoeheCm(figur), "weiter als die ganze Figur geht es nicht");
+            Pruefe.Wahr(ganz.Mitte + ganz.Hoehe / 2 > figur.Oben && ganz.Mitte - ganz.Hoehe / 2 < figur.Unten, "ganze Figur im Bild");
+            var vorher = bild.ZoomCm(bild.StartCm, 0, figur).Mitte;
+            for (var h = bild.StartCm; h <= ganz.Hoehe; h += 5)
+            {
+                var (hoehe, mitte) = bild.ZoomCm(h, 0, figur);
+                Pruefe.Wahr(mitte <= vorher && vorher - mitte < 4, $"kein Sprung bei {h} cm");
+                Pruefe.Wahr(mitte + hoehe / 2 > figur.Oben, $"Scheitel im Bild bei {h} cm");
+                vorher = mitte;
+            }
+            Pruefe.Wahr(bild.ZoomCm(1000, 0).Hoehe == bild.FernCm, "ohne Körper gilt die alte Grenze");
+        }),
     };
 }

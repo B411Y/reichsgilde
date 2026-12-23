@@ -1,0 +1,7 @@
+{
+  "beschreibung": "Ganze Figur im Charaktereditor (Figurbueste.cs). Je Körper: 'art' = Zeile in Stadtansicht.Koerperarten, 'koepfe' = Anfang der Kopfnamen, die darauf passen. 'mass' und 'ort' legen den Kopfraum der v6-Köpfe in den Binderaum des Körpers (aus den gemeinsamen UV-Punkten von Editor-Kopf 1 und Körperkopf gemessen, Rest über dem Kinn 0,00 mm, keine Drehung). 'hautbezug' = Hautfarbe des gemalten Rumpfes in OKLab für hautfarbe_v2. 'kleid' = Obergewand in KleiderKatalog, dessen Kapseln das Haar abhalten. 'hoehe' = Körperhöhe in Metern. Ein Volk ohne Zeile zeigt nur den Kopf.",
+  "koerper": [
+    { "art": 0, "datei": "m_m1", "koepfe": "mensch_m", "mass": 0.10627259, "ort": [-0.001, 1.66234219, -0.00595136], "hautbezug": [0.72, 0.048, 0.048], "kleid": "wollkittel", "hoehe": 1.804 },
+    { "art": 1, "datei": "m_w1", "koepfe": "mensch_w", "mass": 0.09703526, "ort": [0.0000888, 1.53409266, -0.0475069], "hautbezug": [0.835, 0.038, 0.052], "kleid": "arbeitskleid", "hoehe": 1.663 }
+  ]
+}

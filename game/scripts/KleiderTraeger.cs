@@ -23,7 +23,7 @@ internal sealed class KleiderTraeger
     internal readonly KleiderVat Vat;
 
     internal KleiderTraeger(Node3D modell, Skeleton3D sk, MeshInstance3D rumpf,
-        AnimationPlayer spieler, double dauer, Transform3D[] stand, FigurenLod.Gewandsatz satz, KleiderVat? vorrat, Kleidmass mass, Vector4 auswahl=default, bool barett=false)
+        AnimationPlayer spieler, double dauer, Transform3D[] stand, FigurenLod.Gewandsatz satz, KleiderVat? vorrat, Kleidmass mass, Vector4 auswahl=default, bool barett=false, bool nurNah=false)
     {
         _modell = modell;
         Sk = sk;
@@ -45,15 +45,21 @@ internal sealed class KleiderTraeger
         rumpf.Mesh = KleiderNetz.Oberteil(rumpf,satz,mass,Ruhe,Erster);
         Saum = KleiderNetz.Saum(sk,satz,mass,Ruhe,Erster);
         Auswahl=auswahl;
-        if (!barett && mass.Kopfschnitt != null && KleiderZubehoer.Zipfelbahn(mass.Kopfschnitt) is { Length: > 0 } bahn) _zipfel = new GugelKette(sk, bahn);
+        if (!nurNah && !barett && mass.Kopfschnitt != null && KleiderZubehoer.Zipfelbahn(mass.Kopfschnitt) is { Length: > 0 } bahn) _zipfel = new GugelKette(sk, bahn);
         Teile=[new KleiderZubehoer(sk,satz,mass).Schuhe(),beine,KleiderNetz.Saum(sk,satz,mass,Ruhe,Erster,true),
             Saum];
-        // Ohne eigenen Kopfschnitt bleibt der fünfte Platz leer.
-        if (mass.Kopfschnitt != null) Teile=[..Teile,new KleiderZubehoer(sk,satz,mass).Kopf(barett)];
+        // Ohne eigenen Kopfschnitt bleibt der fünfte Platz leer, ebenso im Editor: Dort soll die Frisur sichtbar sein.
+        if (!nurNah && mass.Kopfschnitt != null) Teile=[..Teile,new KleiderZubehoer(sk,satz,mass).Kopf(barett)];
         foreach (var teil in Teile.Append(rumpf)) teil.SetInstanceShaderParameter("wahl",Auswahl);
         _stand = Ruhe;
         int n=(int)Math.Round(dauer*30);
-        if (vorrat == null)
+        if (nurNah)
+        {
+            // Der Charaktereditor zeigt die Figur nur aus der Nähe. Das Backen der Fernfassung wäre der teuerste Schritt.
+            Vat = null!;
+            _grund = [];
+        }
+        else if (vorrat == null)
         {
             _grund = new Vector3[n][];
             var steuerung = modell.GetChildren().OfType<Achselsteuerung>().Single();
@@ -107,6 +113,17 @@ internal sealed class KleiderTraeger
         for (int i=0;i<p.Length;i++)
             Sk.SetBonePose(Erster+i,i%4==0 ? inv*new Transform3D(Basis.Identity,p[i])
                 : new Transform3D(Basis.Identity,p[i]-p[i-1]));
+    }
+
+    /// <summary>Rock und Feder im Stand, ohne gebackene Gangbilder. Vorher die Knochen auf die Pose setzen.</summary>
+    internal void Stehen(float dt)
+    {
+        Armfreiheit();
+        _stand.CopyTo(_ziel, 0);
+        Feder.Stellen(_ziel,_modell.GlobalTransform,dt,Lang,_mass.Schwung);
+        for (int i=0;i<_ziel.Length;i++) _ziel[i]+=Feder.Versatz[i];
+        Binden(_ziel);
+        _zipfel?.Stellen(dt);
     }
 
     internal void Stellen(double phase, float gehen, float dt)

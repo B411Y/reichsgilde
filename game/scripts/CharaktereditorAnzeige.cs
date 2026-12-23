@@ -12,7 +12,9 @@ namespace Reichsgilde;
 /// </summary>
 public partial class CharaktereditorAnzeige : VBoxContainer
 {
-    private readonly KopfVorschau _vorschau = new();
+    private readonly KopfVorschau _vorschau = new() { MitFigur = true };
+    private Button _ansichtKopf = null!, _ansichtFigur = null!;
+    private CheckBox _leinen = null!;
     private readonly TabContainer _reiter = new();
     private readonly VBoxContainer _gesichtSeite = new();
     private readonly VBoxContainer _hautSeite = new();
@@ -63,7 +65,8 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _kopfHinweis.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         _kopfHinweis.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _kopfHinweis.MouseFilter = MouseFilterEnum.Ignore;
-        EditorStil.Text(links, "Ziehen dreht den Kopf, das Mausrad zoomt.", "EdHinweis", "vorschau_breite");
+        EditorStil.Text(links, "Ziehen dreht, das Mausrad zoomt.", "EdHinweis", "vorschau_breite");
+        AnsichtBauen(links);
         var wuerfel = EditorStil.Container<HBoxContainer>(links, "EdZeile");
         EditorStil.Knopf(wuerfel, "Zufall", Wuerfeln, tipp: "Würfelt Gesicht und Haut innerhalb der Grenzen des Volkes. Die Kopfform bleibt.");
         EditorStil.Knopf(wuerfel, "Zurücksetzen", Zuruecksetzen, tipp: "Alles zurück auf den Vorschlag des Volkes.");
@@ -89,6 +92,38 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         // Passt Vorschau und Reiter nicht nebeneinander ins Bild (Hochformat, kleines Fenster), stehen sie untereinander statt waagrecht zu rollen
         TreeEntered += () => { GetViewport().SizeChanged += Anpassen; Callable.From(Anpassen).CallDeferred(); };
         TreeExited += () => { if (GetViewport() is { } v) v.SizeChanged -= Anpassen; };
+    }
+
+    /// <summary>„Kopf“ und „Ganze Figur“ springen zu den Enden des Zooms, dazwischen ist keiner gedrückt. „Leinenwäsche“ zeigt den Körper ohne Stadtkleidung.</summary>
+    private void AnsichtBauen(Control links)
+    {
+        var zeile = EditorStil.Container<HBoxContainer>(links, "EdZeile");
+        _ansichtKopf = EditorStil.Knopf(zeile, "Kopf", _vorschau.KopfAnsicht, breite: "");
+        _ansichtFigur = EditorStil.Knopf(zeile, "Ganze Figur", _vorschau.FigurAnsicht, breite: "");
+        _ansichtKopf.ToggleMode = _ansichtFigur.ToggleMode = true;
+        _leinen = new CheckBox { Text = "Leinenwäsche", ThemeTypeVariation = "EdHaken", FocusMode = FocusModeEnum.All };
+        _leinen.Toggled += an => _vorschau.Stadtkleid = !an;
+        zeile.AddChild(_leinen);
+        _vorschau.AnsichtGeaendert += AnsichtZeigen;
+        _vorschau.FigurGeladen += () =>
+        {
+            KopfZeigen(Kopfkatalog.KoepfeFuer(_volk, _geschlecht).FirstOrDefault(k => k.Kennung == Wahl.Kopf));
+            _optionAnsicht?.Invoke();
+            _optionAnsicht = null;
+        };
+        AnsichtZeigen();
+    }
+
+    /// <summary>Die Stadtkleidung trägt die Farben des Wappens aus Schritt 1.</summary>
+    public void WappenSetzen(Wappen wappen) => _vorschau.Hauswappen = wappen;
+
+    private void AnsichtZeigen()
+    {
+        var anteil = _vorschau.Figuranteil;
+        _ansichtKopf.SetPressedNoSignal(anteil < .02f);
+        _ansichtFigur.SetPressedNoSignal(anteil > .98f);
+        _ansichtFigur.Disabled = _leinen.Disabled = !_vorschau.HatFigur;
+        _ansichtFigur.TooltipText = _leinen.TooltipText = _vorschau.HatFigur ? "" : "Dieses Volk zeigt vorerst nur den Kopf.";
     }
 
     private BoxContainer _reihe = null!;
@@ -207,7 +242,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             foreach (var kopf in koepfe)
             {
                 var form = kopf;
-                var knopf = EditorStil.Knopf(zeile, $"Kopf {kopf.Nummer}", () => KopfWaehlen(form), tipp: form.Name, breite: "");
+                var knopf = EditorStil.Knopf(zeile, $"Kopf {kopf.Nummer}", () => KopfWaehlen(form), breite: "");
                 knopf.ToggleMode = true;
                 knopf.ButtonGroup = gruppe;
                 knopf.ButtonPressed = kopf.Kennung == Wahl.Kopf;
@@ -449,7 +484,17 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         HautZeigen();
     }
 
-    public void AnsichtSetzen(float grad, int bildhoeheCm) => _vorschau.AnsichtSetzen(grad, bildhoeheCm);
+    /// <summary>Für Bilder: <c>--editoransicht=kopf|figur</c> und <c>--editorkleid=stadt|leinen</c>.</summary>
+    public void AnsichtAusOption(string? ansicht, string? kleid)
+    {
+        if (kleid != null) _leinen.ButtonPressed = kleid == "leinen";
+        if (ansicht == "figur") (_optionAnsicht += _vorschau.FigurAnsicht)();
+    }
+
+    // Ein Prüfbild fragt die Ansicht ab, bevor der Körper geladen ist, danach noch einmal.
+    private Action? _optionAnsicht;
+
+    public void AnsichtSetzen(float grad, int bildhoeheCm) => (_optionAnsicht += () => _vorschau.AnsichtSetzen(grad, bildhoeheCm))();
 
     public override void _UnhandledKeyInput(InputEvent e)
     {

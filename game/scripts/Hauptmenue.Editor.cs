@@ -39,6 +39,7 @@ public partial class Hauptmenue
         oberhaupt.AddChild(_vorname);
 
         _editor = new CharaktereditorAnzeige { ZurueckAktion = () => Zeigen(_neu) };
+        _editor.WappenSetzen(_wappen);
         spalte.AddChild(_editor);
         var portraetScroll = new ScrollContainer { Name = "Porträt", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         portraetScroll.AddChild(PortraetReiter());
@@ -131,6 +132,12 @@ public partial class Hauptmenue
             var zoom = teile.Length > 1 && int.TryParse(teile[1], out var cm) ? cm : 0;
             _editor.AnsichtSetzen(grad, zoom);
         }
+        if (EditorOption("editorwappen")?.Split(',') is [var eins, var zwei] && Enum.TryParse<Tinktur>(eins, true, out var farbe1) && Enum.TryParse<Tinktur>(zwei, true, out var farbe2))
+        {
+            _wappen = _wappen with { Farbe1 = farbe1, Farbe2 = farbe2 };
+            WappenZeigen();
+        }
+        _editor.AnsichtAusOption(EditorOption("editoransicht"), EditorOption("editorkleid"));
         SchrittZweiOeffnen();
     }
 }
