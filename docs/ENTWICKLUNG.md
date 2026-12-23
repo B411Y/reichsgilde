@@ -153,6 +153,8 @@ Eine eigene Claude-Code-Sitzung auf dem Windows-PC führt Klicktests und Messung
 2. **Projekt → Exportieren…** → Vorlage **Windows** oder **Linux** wählen → **Projekt exportieren**
 3. Das fertige Spiel landet im Ordner `build/` (wird nicht ins Repository übernommen)
 
+**Bauvorlagen bleiben draußen:** 120 Texturblätter, aus denen Skripte die fertigen Texturen bauen (Trim-Blätter, AO-Atlanten, rund 320 MB Quelldateien), liegen im Projekt, gehen aber nicht ins Spiel (`exclude_filter` in beiden Vorlagen, `game/export_presets.cfg`). `ExportAusschlussTests` prüft, dass das Spiel nichts davon lädt; eine neue Textur, deren Name auf eines der Muster passt, muss dort auffallen oder anders heißen. Die Größe des Exports steht im CI-Lauf beim Job „Spiel exportieren (Windows + Linux)“: in der Zusammenfassung des Laufs unter „Artifacts“ (`Reichsgilde-Linux`, `Reichsgilde-Windows`) und im Schritt „Exportieren“ (`ls -la`, die `.pck`-Datei).
+
 ## Plattformen und automatische Prüfung
 
 Reichsgilde läuft auf **Windows und Linux**. Bei jedem Pull Request prüft GitHub automatisch:
