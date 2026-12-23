@@ -58,7 +58,7 @@ public partial class Kartenwerkstatt
             return knopf;
         }
         _reiterEigenschaften = Reiter("Eigenschaften", () => ReiterWaehlen(false), "Was das gewählte Stück ist: Name, Lage, Werte");
-        _reiterStart = Reiter("Start", () => ReiterWaehlen(true), "Startbelegung: wo der Spieler und die KI-Häuser am Start wohnen und arbeiten");
+        _reiterStart = Reiter("Start", () => ReiterWaehlen(true), "Startbelegung: wo der Spieler und die Rivalen am Start wohnen und arbeiten");
         _reiterKarte = Reiter("Karte", KarteReiterWaehlen, "Die Karte als Ganzes: Größe, Randstreifen, Randlandschaft, Kamera-Start");
         _reiterEigenschaften.SetPressedNoSignal(true);
     }
@@ -121,7 +121,7 @@ public partial class Kartenwerkstatt
         if (_neuerBetrieb is { } nb && (nb.Haus >= Start.Haeuser.Count || nb.Platz != "" && _entwurf.GebaeudeMit(nb.Platz) is null)) _neuerBetrieb = null;
         // Seit „nur noch Bauzonen“ (16.11.2026) gibt es keine Höfe und Plätze mehr: Die Tafel nennt nur, wer mitspielt.
         // Seit dem 17.11.2026 würfelt jede Partie ihre KI-Häuser: Häuser legt man hier nur noch zur Probe an („Karte ausprobieren“).
-        Hauptmenue.Text(_startTafel, "Jede Partie würfelt ihre KI-Häuser selbst (Name, Wappen, Volk, Glaube und Beruf) und lost sie in die Bauzonen innerhalb der Mauer – "
+        Hauptmenue.Text(_startTafel, "Jede Partie würfelt ihre Rivalen selbst (Name, Wappen, Volk, Glaube und Beruf) und lost sie in die Bauzonen innerhalb der Mauer – "
             + "der Spieler wählt seinen Platz beim Start selbst. Häuser, die hier stehen, spielen nur in der Probe („Karte ausprobieren“) fest mit; "
             + "im Spiel geben sie ihren Umlandbetrieb als Umland-Startplatz und ihren Namen als Namen der Stadt her.",
             12, Grau, umbruchBreite: Rechtsbreite - 44);
@@ -140,10 +140,10 @@ public partial class Kartenwerkstatt
             var neu = _entwurf.HausHinzufuegen();
             if (neu >= 0) (_startHaus, _hausZeigen) = (neu, true);
             StartZeigen();
-        }, "Ein festes KI-Haus zur Probe, mit freiem Namen und freiem Wappen – im Spiel würfelt jede Partie ihre Häuser");
+        }, "Ein fester Rivale zur Probe, mit freiem Namen und freiem Wappen – im Spiel würfelt jede Partie ihre Häuser");
         dazu.Disabled = Start.Haeuser.Count >= Kartenentwurf.HoechstensHaeuser;
         if (Start.Haeuser.Count == 0)
-            Hauptmenue.Text(_startTafel, "Keins – auch die Probe würfelt dann ihre KI-Häuser.",
+            Hauptmenue.Text(_startTafel, "Keins – auch die Probe würfelt dann ihre Rivalen.",
                 12, Grau, umbruchBreite: Rechtsbreite - 44);
         for (var i = 0; i < Start.Haeuser.Count; i++) HausZeile(i);
     }

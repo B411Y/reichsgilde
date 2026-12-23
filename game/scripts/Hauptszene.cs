@@ -51,7 +51,7 @@ namespace Reichsgilde;
 ///   --wohnhaus-einrichtung=alle  dem Wohnhaus gleich diese Einrichtung kaufen (baut es dafür aus; mit --vermoegen=30000)
 ///   --einstellen=Lehrling,Geselle   der eigenen Werkstatt gleich diese Arbeiter einstellen
 ///   --ausbauen=2       die eigene Werkstatt gleich zweimal ausbauen und den Umbau abwarten (Stufe 3; mit --vermoegen=30000)
-///   --verwalten=1      die Kurzübersicht der eigenen Werkstatt gleich öffnen (=mehr: mit „…“ aufgeklappt)
+///   --verwalten=1      die Kurzübersicht der eigenen Werkstatt gleich öffnen (=mehr: mit „Mehr“ aufgeklappt)
 ///   --wohnhaus=haus    die Tafel des Wohnhauses gleich öffnen (Reiter haus, familie, handwerk, geld, hinterzimmer)
 ///   --hilfe=1          gleich zu Beginn die Hilfe zeigen
 ///   --lexikon=1        das Lexikon öffnen (=<kennung>: gleich bei diesem Begriff, =suche:<text>: mit diesem Suchtext); --lexikon-pruefen=1 prüft die Datei und beendet das Spiel
@@ -431,7 +431,7 @@ public partial class Hauptszene : Node
             Protokollieren($"{KalenderTexte.Name(phase)} beginnt."); // die Uhrzeit steht schon vor jeder Meldung
         _simulation.JahrBeendet += jahr =>
         {
-            Protokollieren($"Jahresabrechnung {jahr} abgeschlossen. Es ist nun {_simulation.Zeit.DatumText}.");
+            Protokollieren($"Jahr {jahr} abgerechnet. {_simulation.Zeit.DatumText}.");
             JahresberichtAusgeben(jahr); // Gericht, Rat, Steuer … des Jahreswechsels als ein Brief (Hauptszene.Meldungen.cs)
             if (_ratskammer.Visible) _ratskammer.Aufbauen(); // neue Ämter, verblasste Gunst
             if (_familientafel.Visible) _familientafel.Aufbauen(); // ein Jahr älter, Geburten, Todesfälle
@@ -494,7 +494,7 @@ public partial class Hauptszene : Node
             _rathausAushang = false;
             if (kennung is not null) _auswahlKennung = kennung;
             Protokollieren(kennung is null ? "Zurück in den Gassen der Stadt."
-                : _stadt.HatBedienung ? $"Ihr betretet {_stadt.InnenName}. Gegenstände anklicken ({_stadt.InnenBedienungen}) · Maus an den Bildrand: Blick wechseln · Rechtsklick: hinaus."
+                : _stadt.HatBedienung ? $"{_stadt.InnenName}. Rechtsklick: hinaus."
                 : _stadt.RaumKennung is not null ? $"Ihr betretet {(kennung is "Rathaus" ? "das Rathaus" : _stadt.InnenName)}. Räume wechseln: Leiste unten oder Q/E · ein Klick in den Raum öffnet seine Tafel."
                 : $"Ihr betretet {(kennung is "Dom" ? "den" : "die")} {_stadt.InnenName}.");
             RaumleisteAufbauen();
@@ -910,7 +910,7 @@ public partial class Hauptszene : Node
         if (_stadt.InnenBetrieb is not { } betrieb) return;
         if (betrieb.Konto != _spieler)
         {
-            Protokollieren($"{betrieb.Name} gehört {betrieb.Konto.Inhaber} – die Bücher und Werkzeuge dort sind nicht für Euch.");
+            Protokollieren($"{betrieb.Name} gehört {betrieb.Konto.Inhaber} – die Bücher und Werkzeuge dort sind nicht für euch.");
             return;
         }
         if (tafel.Equals("Auftraege", StringComparison.OrdinalIgnoreCase)) // Kartentisch des Diebs: Aufträge und Banden im Hinterzimmer (Gaunerei)
@@ -966,7 +966,7 @@ public partial class Hauptszene : Node
     /// </summary>
     /// <summary>
     /// Nur für den Klicktest (--umland=1, PR #205): den günstigsten freien Umlandbetrieb erwerben (vorher zum Bürger aufsteigen, wenn nötig), ihm einen Pferdekarren dazukaufen und
-    /// seine Kurzübersicht zeigen – ohne Innenansicht stehen Karren, Eskorte und „Verkaufen“ dort unter „…“.
+    /// seine Kurzübersicht zeigen – ohne Innenansicht stehen Karren, Eskorte und „Verkaufen“ dort unter „Mehr“.
     /// </summary>
     private void UmlandVorbereiten(string karrenTyp = "Pferdekarren")
     {
@@ -1093,7 +1093,7 @@ public partial class Hauptszene : Node
                 if (spielerKonto is not null && geladen.Wirtschaft is not null)
                 {
                     SimulationVerbinden(geladen, spielerKonto);
-                    Protokollieren($"Spielstand geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}. Die Zeit steht – Leertaste zum Weiterspielen.");
+                    Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}. Pause – Leertaste.");
                     return geladen;
                 }
                 Protokollieren("Der Spielstand enthält keinen Spieler.");
@@ -1196,7 +1196,7 @@ public partial class Hauptszene : Node
         mitte.AddChild(_einstellungen.Tafel);
         _einstellungen.Tafel.Hide();
 
-        _menueMeldung = Hauptmenue.Text(spalte, "Ungespeicherter Fortschritt geht beim Laden oder im Hauptmenü verloren.", 12, new Color(0.7f, 0.7f, 0.7f), umbruchBreite: 360);
+        _menueMeldung = Hauptmenue.Text(spalte, "⚠ Ungespeichertes geht verloren.", 12, new Color(0.7f, 0.7f, 0.7f), umbruchBreite: 360);
         tafel.Hide();
     }
 
@@ -1303,6 +1303,12 @@ public partial class Hauptszene : Node
             // Hat der Spieler gerade den ausgewählten Platz erworben, wechselt die Auswahl auf den neuen Betrieb.
             if (_auswahlKennung == Stadtansicht.LiegenschaftKennung(betrieb.Name))
                 _auswahlKennung = Stadtansicht.BetriebsKennung(betrieb);
+        };
+        // Ein Betrieb heißt nach dem Ausbau anders: Die Auswahl bleibt auf ihm (die Stadt zieht Schild und Klickfläche selbst nach).
+        w.BetriebUmbenannt += (betrieb, vorher) =>
+        {
+            if (_auswahlKennung == "betrieb:" + vorher) _auswahlKennung = Stadtansicht.BetriebsKennung(betrieb);
+            StillstandUmbenennen(vorher, betrieb.Name);
         };
         // Ein Betrieb wurde verkauft: Nichts darf mehr auf ihn zeigen. Das Haus in der Stadt baut die Stadtansicht selbst um.
         w.BetriebAbgegeben += (betrieb, frei) =>
@@ -1763,12 +1769,10 @@ public partial class Hauptszene : Node
             : frei is not null ? LiegenschaftText(frei, w)
             : _auswahlKennung switch
         {
-            var markt when Stadtansicht.IstMarktplatz(markt) => $"{_stadt.MarktplatzName(markt)}\n\n{w.Markt.Staende.Count()} Waren – Preise und Einzelheiten im Marktfenster (ein gemeinsamer Markt der Stadt).",
+            var markt when Stadtansicht.IstMarktplatz(markt) => $"{_stadt.MarktplatzName(markt)} · {w.Markt.Staende.Count()} Waren",
             "Rathaus" => RathausText(w),
-            "Dom" => "Dom\n\nKatholische und evangelische Gläubige aller vier Kulturvölker; die Kirchen der Altahtnen (Elben, Zwerge, Halblinge) "
-                     + "und Neuahtnen (alle vier Kulturvölker) gehören zum Ahtnentum. Für die Kirche sind Orks und Oger Heiden.\n\nPredigten, Ablass und Kirchenbann folgen später.",
-            "Osttor" => "Osttor\n\nHier endet der Schutz der Mauern. Auf dem Weg ins Umland lauern Banditen aller Völker, "
-                        + "wilde Ork-Rotten und Ogerhorden – nachts doppelt so häufig.",
+            "Dom" => "Dom",
+            "Osttor" => "Osttor",
             _ when _stadt.EinwohnerText(_auswahlKennung) is { } einwohner => einwohner, // Passanten (Darstellung)
             _ when _stadt.DiebText(_auswahlKennung) is { } gestalt => gestalt, // Taschendiebe am Markt (Darstellung)
             _ when schiff is not null => FremdesSchiffText(schiff, w), // Schiff eines anderen Hauses (Hauptszene.Hafen.cs)
@@ -1778,6 +1782,8 @@ public partial class Hauptszene : Node
             _ when _stadt.KartenText(_auswahlKennung) is { } gebaeude => gebaeude, // Kirchen mit Modell und Blöcke der Karte (Darstellung)
             _ => _auswahlKennung,
         };
+        _auswahlText.TooltipText = AuswahlTipp(betrieb is null ? frei : null, w);
+        _auswahlText.MouseFilter = Control.MouseFilterEnum.Pass;
         AktionKnopfAnzeigen(w, frei);
         LeerstandKnoepfeAnzeigen(w);
         var ratSichtbar = _auswahlKennung == "Rathaus" && w.Rat.IstAktiv;
@@ -1951,7 +1957,7 @@ public partial class Hauptszene : Node
             $"Kaufen: {Zahlenformat.Ganz(v.KaufSumme)} {waehrung} (Kauf {Zahlenformat.Ganz(v.Kaufpreis)} + Sanierung {Zahlenformat.Ganz(v.Sanierung)}{(v.Anrechnung > 0.5 ? $" − euer Haus {Zahlenformat.Ganz(v.Anrechnung)}" : "")}), "
                 + $"{BauAnzeige.BauzeitText(v.SanierungMinuten)}, dann zieht ihr ein.",
             $"Abreißen: {Zahlenformat.Ganz(v.AbrissSumme)} {waehrung} (Kauf {Zahlenformat.Ganz(v.Kaufpreis)} + Abriss {Zahlenformat.Ganz(v.Abriss)}), "
-                + $"{BauAnzeige.BauzeitText(v.AbrissMinuten)}, danach freier Bauplatz.",
+                + $"{BauAnzeige.BauzeitText(v.AbrissMinuten)}, danach ist die Stelle wieder frei.",
         };
         if (v.KaufVerboten is { } kauf) zeilen.Add($"⚠ Kaufen: {kauf}");
         if (v.AbrissVerboten is { } abriss) zeilen.Add($"⚠ Abreißen: {abriss}");
@@ -1990,19 +1996,33 @@ public partial class Hauptszene : Node
         {
             $"{l.Name} – {(l.IstPacht ? "zu verpachten" : "zu verkaufen")}",
             "",
-            l.Bebaut ? $"{art}, Stufe {d.Stufe}, mit {w.Daten.Plaetze(l.Art)} Arbeitsplätzen – das Haus steht schon" : $"{art} mit {w.Daten.Plaetze(l.Art)} Arbeitsplätzen",
+            l.Bebaut ? $"{art}, Stufe {d.Stufe} · {w.Daten.Plaetze(l.Art)} Plätze · Haus steht" : $"{art} · {w.Daten.Plaetze(l.Art)} Plätze",
             l.IstPacht
-                ? $"Pacht: {Zahlenformat.Ganz(w.Daten.Fixkosten(l.Art))} {waehrung} im Jahr"
-                : $"Kaufpreis: {Zahlenformat.Ganz(l.Kaufpreis)} {waehrung}, Unterhalt {Zahlenformat.Ganz(w.Daten.Fixkosten(l.Art))} im Jahr",
-            $"Zu haben ab dem Stand: {l.MindestStand}" + (l.MindestGrad > 1 ? $" und dem {l.MindestGrad}. Meistergrad ({d.Beruf})" : ""),
+                ? $"Pacht {Zahlenformat.Ganz(w.Daten.Fixkosten(l.Art))} {waehrung}/Jahr"
+                : $"Kauf {Zahlenformat.Ganz(l.Kaufpreis)} {waehrung} · Unterhalt {Zahlenformat.Ganz(w.Daten.Fixkosten(l.Art))}/Jahr",
+            $"ab Stand {l.MindestStand}" + (l.MindestGrad > 1 ? $" und {l.MindestGrad}. Meistergrad ({d.Beruf})" : ""),
             _spieler is { Berufe.Count: > 0 } sp && w.Daten.Berufe.Count > 0 && !sp.Beherrscht(d.Beruf)
                 ? $"Handwerk: {d.Beruf} – beherrscht ihr nicht; erst im Kontor erlernen"
                 : $"Handwerk: {d.Beruf}",
-            $"Erwarteter Gewinn bei voller Belegung: ≈ {Zahlenformat.MitVorzeichen(Kalkulation.ErwarteterJahresgewinn(w, l.Art))} {waehrung} im Jahr (zu heutigen Preisen)",
+            $"Gewinn ≈ {Zahlenformat.MitVorzeichen(Kalkulation.ErwarteterJahresgewinn(w, l.Art))} {waehrung}/Jahr",
         };
         if (_spieler is { IstAktiv: true } && w.LiegenschaftErwerbVerboten(_spieler, l.Name) is { } grund)
             zeilen.Add($"⚠ {grund}");
         return string.Join("\n", zeilen);
+    }
+
+    /// <summary>Die Erklärung zur Auswahltafel (Liegenschaft, Markt, Rathaus, Dom, Osttor); sonst leer.</summary>
+    private string AuswahlTipp(LiegenschaftDaten? frei, Stadtwirtschaft w)
+    {
+        if (frei is not null) return "Gewinn: erwartet bei voller Belegung, zu heutigen Preisen.";
+        if (Stadtansicht.IstMarktplatz(_auswahlKennung)) return "Preise und Einzelheiten im Marktfenster. Die Stadt hat einen gemeinsamen Markt.";
+        return _auswahlKennung switch
+        {
+            "Rathaus" => _spieler is null ? "" : w.NaechsterStand(_spieler)?.Privilegien ?? "",
+            "Dom" => "Katholische und evangelische Gläubige aller vier Kulturvölker. Die Kirchen der Altahtnen und Neuahtnen gehören zum Ahtnentum; Orks und Oger gelten der Kirche als Heiden.",
+            "Osttor" => "Hier endet der Schutz der Mauern. Im Umland lauern Banditen, nachts doppelt so häufig.",
+            _ => "",
+        };
     }
 
     /// <summary>Im Rathaus: Ständeordnung und das geltende Statut (die Ämter zeigt der Ratsbaum, die Kasse und die Sitzung die Kurzübersicht, <see cref="RathausTafel"/>).</summary>
@@ -2014,8 +2034,7 @@ public partial class Hauptszene : Node
         {
             zeilen.Add($"Euer Stand: {w.StandVon(_spieler).Name}" + (w.Rat.AmtVon(_spieler) is { } amt ? $" · Amt: {amt.Name}" : ""));
             if (w.NaechsterStand(_spieler) is { } neu)
-                zeilen.Add($"Nächster Stand: {neu.Name}\n  ab {Zahlenformat.Ganz(neu.Schwelle)} {waehrung} Vermögen, Gebühr {Zahlenformat.Ganz(neu.Gebuehr)}"
-                           + (neu.Privilegien.Length > 0 ? $"\n  {neu.Privilegien}" : "")); // der Freiherr erlaubt nichts Neues: keine leere Zeile
+                zeilen.Add($"Nächster Stand: {neu.Name} ab {Zahlenformat.Ganz(neu.Schwelle)} {waehrung} Reinvermögen · Gebühr {Zahlenformat.Ganz(neu.Gebuehr)}"); // Privilegien im Tooltip
         }
         zeilen.Add($"Geltendes Fron- und Sklavenstatut: {w.Statut.Kuerzel()} – {w.Statut.Name()}");
         if (_spieler is not null && w.Justiz.IstAktiv && w.Justiz.KerkerBis(_spieler) is int kerker)
@@ -2094,7 +2113,7 @@ public partial class Hauptszene : Node
         foreach (var k in b.Karren)
         {
             var ladung = string.Join(" + ", k.Ladung.Select(l => $"{l.Value} {l.Key}"));
-            zeilen.Add($"{k.Name} ({k.Eskorte} Eskorte): {k.ZustandText(_simulation.Zeit)}{(ladung == "" ? "" : $" · {ladung}")}");
+            zeilen.Add($"{k.Name} (Geleit: {Geleitvorschau.Anzeigename(k.Eskorte)}): {k.ZustandText(_simulation.Zeit)}{(ladung == "" ? "" : $" · {ladung}")}");
         }
         return string.Join("\n", zeilen);
     }

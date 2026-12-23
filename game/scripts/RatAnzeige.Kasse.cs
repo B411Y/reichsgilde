@@ -49,10 +49,10 @@ public partial class RatAnzeige
         Zeile("Einnahmen", Betrag(dj.Einnahmen), Betrag(vj?.Einnahmen), "RatGut");
         Zeile("Ausgaben", Betrag(dj.Ausgaben), Betrag(vj?.Ausgaben), "RatSchlecht");
         Zeile("Saldo", Betrag(dj.Saldo), Betrag(vj?.Saldo));
-        RatStil.Text(_inhalt, verboten is not null ? verboten + " Die übrigen sehen nur die Summen."
-            : "Als Kämmerer seht ihr den ganzen Haushalt und beantragt den Steuersatz ohne Aktionspunkte.", "RatHinweis", umbrechen: true);
-        RatStil.Text(_inhalt, "Einnahmen: Umsatzsteuer, Glaubenszins, Bußen, Gebühren und der Hafenzoll. Ausgaben: Amtsgehälter, Bauvorhaben und Feste. " +
-                              "Eine leere Kasse hat keine Folgen – nur Bau und Fest brauchen Deckung.", "RatHinweis", umbrechen: true);
+        if (verboten is not null) RatStil.Text(_inhalt, verboten + " Die übrigen sehen nur die Summen.", "RatHinweis", umbrechen: true);
+        raster.TooltipText = "Einnahmen: Umsatzsteuer, Glaubenszins, Bußen, Gebühren, Hafenzoll. Ausgaben: Amtsgehälter, Bau, Feste.\n" +
+                             "Eine leere Kasse hat keine Folgen; nur Bau und Fest brauchen Deckung.";
+        raster.MouseFilter = MouseFilterEnum.Pass;
 
         // ── Bauten und Fest der Stadt ──
         var ra = w.Ratsantraege;
@@ -71,7 +71,7 @@ public partial class RatAnzeige
             if (ra.Baustellen.Count == 0 && ra.Gebaut.Count == 0)
                 RatStil.Text(_inhalt, "Die Stadt hat noch nichts gebaut.", "RatHinweis");
             if (ra.FestLaeuft)
-                RatStil.Text(_inhalt, "In diesem Jahr feiert die Stadt: mehr Marktbesucher und Wirtshausgäste.", "RatGut");
+                RatStil.Text(_inhalt, "Fest dieses Jahr", "RatGut").MitTipp("Mehr Marktbesucher und Wirtshausgäste.");
             else if (ra.FestJahr is { } jahr && jahr > w.Jahr)
                 RatStil.Text(_inhalt, $"Im Jahr {jahr} feiert die Stadt.");
         }

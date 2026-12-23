@@ -49,7 +49,7 @@ static class CharakterzugTests
         ("Charakterzüge: Daten – 30 Züge, 16 Persönlichkeitszüge in 8 Gegensatzpaaren, 4 angeborene, 10 erworbene (Schwermütig und Reizbar seit Datenversion 77, vier Versehrungen seit 89); Datenversion 60", () =>
         {
             var d = Daten.Value.Charakterzuege!;
-            Pruefe.Gleich(110, Daten.Value.Version);
+            Pruefe.Gleich(111, Daten.Value.Version);
             Pruefe.Gleich(30, d.Alle.Count);
             var persoenlich = d.Alle.Where(z => z.Art == Zugart.Persoenlichkeit).ToList();
             Pruefe.Gleich(16, persoenlich.Count);
@@ -156,8 +156,8 @@ static class CharakterzugTests
             o.TalentSetzen(Talent.Rhetorik, 3);
             Pruefe.Gleich(1.5, o.Talent(Talent.Rhetorik));
             Pruefe.Gleich(2.0, o.TalentOhneZuege(Talent.Rhetorik));
-            Pruefe.Wahr(o.Zuege.Select(z => z.Wirkungstext).All(t => t.Contains("Als KI-Haus:")), "Wirkungstext nennt das KI-Verhalten");
-            Pruefe.Gleich("Verhandeln +½, Rhetorik −½. Haushalt −10 %. Geschenke an ihn wirken +30 %. Als KI-Haus: verleiht Geld zu Wucherzinsen und spart an Geschenken für den Rat.",
+            Pruefe.Wahr(o.Zuege.Select(z => z.Wirkungstext).All(t => t.Contains("Als Rivale:")), "Wirkungstext nennt das KI-Verhalten");
+            Pruefe.Gleich("Verhandeln +½, Rhetorik −½. Haushalt −10 %. Geschenke an ihn wirken +30 %. Als Rivale: verleiht Geld zu Wucherzinsen und spart an Geschenken für den Rat.",
                 buch.Zug("Gierig")!.Wirkungstext);
 
             var ohne = NeueSimulation(1400, OhneZuege.Value).Wirtschaft!;

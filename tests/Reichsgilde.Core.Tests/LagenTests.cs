@@ -43,7 +43,7 @@ static class LagenTests
         ("Lagen: Jeder Umlandbetrieb mit Rohwaren hat genau eine Quelle (die Ernte zuerst), alle mit denselben Stufen – Wachturm keine", () =>
         {
             var w = Wirtschaft(1);
-            Pruefe.Gleich(110, Daten.Value.Version);
+            Pruefe.Gleich(111, Daten.Value.Version);
             Pruefe.Gleich(7, w.Lagen.Quellen.Count);
             Pruefe.Gleich("Ernte", w.Lagen.Quellen[0].Kennung);
             Pruefe.Gleich(Betriebsart.Bauernhof, w.Lagen.Quellen[0].Betrieb);
@@ -149,7 +149,7 @@ static class LagenTests
         ("Lagen: Treffen zwei Quellen eine Ware, gilt das Produkt, begrenzt auf die Grenzen der Ernte", () =>
         {
             // Prüfdaten: der Klosterhof trifft auch Holz
-            var json = Json.Value.Replace("\"waren\": { \"Wachs\": 1, \"Lumpen\": 0.5,", "\"waren\": { \"Wachs\": 1, \"Lumpen\": 0.5, \"Holz\": 1,");
+            var json = Json.Value.Replace("\"waren\": { \"Wachs\": 1, \"Stoff\": 0.5,", "\"waren\": { \"Wachs\": 1, \"Stoff\": 0.5, \"Holz\": 1,");
             Pruefe.Wahr(json != Json.Value, "Prüfdaten");
             var daten = Wirtschaftsdaten.AusJson(json);
             var beide = 0;

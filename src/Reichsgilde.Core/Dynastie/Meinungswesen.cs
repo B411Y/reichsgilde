@@ -351,7 +351,7 @@ public sealed partial class Meinungswesen
     {
         if (_d is null || opfer == spur.Taeter || !_d.Taten.Ertappt.TryGetValue(spur.Art, out var wert)) return;
         // Betroffen ist genau ein Betrieb des Opfers, sein Wohnhaus oder das Haus selbst – ganze Namen, keine Teilwörter.
-        var eigenes = _w.Betriebe.Where(b => b.Konto == opfer).Select(b => b.Name).Append(Gauner.Unterwelt.WohnhausVon(opfer)).Append(opfer.Inhaber);
+        var eigenes = _w.Betriebe.Where(b => b.Konto == opfer).SelectMany(_w.NamenVon).Append(Gauner.Unterwelt.WohnhausVon(opfer)).Append(opfer.Inhaber);
         if (!eigenes.Contains(spur.Betroffener, StringComparer.Ordinal)) return;
         TatEintragen(HausKennung(opfer), HausKennung(spur.Taeter), "ertappt:" + spur.Art, $"Ertappt: {spur.Art.Name()}", wert);
     }

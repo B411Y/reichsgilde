@@ -9,7 +9,7 @@ public static class WarenwertigkeitTests
     // Jede Ware mit ihrer Wertigkeit (Zeile = Stufe 0 bis 3). Gold ist nach Entscheidung kostbar, obwohl keine Werkstatt es herstellt.
     static readonly string[] Erwartet =
     {
-        "Eisen|Silber|Holz|Bruchstein|Granit|Kräuter|Kröte|Gerste|Roggen|Lumpen|Wachs|Lavendel|Jasmin",
+        "Eisen|Silber|Holz|Bruchstein|Granit|Kräuter|Kröte|Gerste|Roggen|Stoff|Wachs|Lavendel|Jasmin",
         "Beschlag|Dolch|Silberring|Holzzapfen|Schemel|Truhe|Schleifziegel|Grabstein|Mühlstein|Farbe|Heilsalbe|Weingeist|Körnermahlzeit|Dünnbier|Papier|Kerze|Lehrschrift|Kräuterschnaps|Politur|Blume der Zwietracht|Giftdolch",
         "Werkzeug|Silberkette|Gehstock|Armbrust|Säule|Taufbecken|Rosenwasser|Gegengift|Starkbier|Kräuterlikör|Hetzschrift|Psalter|Moschusduft|Fechterduft",
         "Gold|Goldkette|Prunkschwert|Schrank|Prunktruhe|Steinfigur|Grabmal|Theriak|Zinnober|Festbier|Schädelbrand|Stundenbuch|Reliquiar|Heiligenduft|Schattendolch",

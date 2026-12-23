@@ -453,6 +453,16 @@ public sealed class Gastwirtschaft
         _barde.Clear();
     }
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_offen, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_diesesJahr, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_vorjahr, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_barde, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_wuerfeltisch, alt, neu);
+    }
+
     /// <summary>Die Schänke wurde verkauft: Barde, Würfeltisch, angefangene Gäste und Gästebücher gehen nicht auf den nächsten Besitzer über.</summary>
     internal void BetriebAufgegeben(Betrieb b)
     {

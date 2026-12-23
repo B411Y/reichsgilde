@@ -70,8 +70,8 @@ public static class EditorStil
     {
         var leiste = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Theme = Thema, ThemeTypeVariation = "EdZeile" };
         eltern.AddChild(leiste);
-        var eins = Knopf(leiste, "1  Dynastie", zuSchritt1, "EdSchritt", "Name, Wappen, Volk und Glaube des Hauses", "schritt_breite");
-        var zwei = Knopf(leiste, "2  Oberhaupt", zuSchritt2, "EdSchritt", "Gesicht, Haut, Haar und Bart des Oberhaupts", "schritt_breite");
+        var eins = Knopf(leiste, "1  Dynastie", zuSchritt1, "EdSchritt", "", "schritt_breite");
+        var zwei = Knopf(leiste, "2  Oberhaupt", zuSchritt2, "EdSchritt", "", "schritt_breite");
         eins.ToggleMode = zwei.ToggleMode = true;
         eins.SetPressedNoSignal(aktiv == 1);
         zwei.SetPressedNoSignal(aktiv == 2);

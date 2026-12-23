@@ -438,34 +438,6 @@ content_margin_right = 10.0
 content_margin_bottom = 8.0
 
 ; Kacheln des Marktes und Rahmen des Handelsauftrags auf dem Pergament: so, wie FensterStil.Flaeche und .Rand die dunklen Kästen von vorher umrechneten (Grund „flaeche“, Rand „flaeche_rand“, ohne Schatten)
-[sub_resource type="StyleBoxFlat" id="TafelKachel"]
-bg_color = Color(0.275, 0.176, 0.059, 0.14)
-border_color = Color(0.235, 0.157, 0.04, 0.5)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 3.0
-content_margin_top = 4.0
-content_margin_right = 3.0
-content_margin_bottom = 3.0
-
-[sub_resource type="StyleBoxFlat" id="TafelHandelRahmen"]
-bg_color = Color(0.275, 0.176, 0.059, 0.14)
-border_color = Color(0.235, 0.157, 0.04, 0.5)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
-
 
 ; Talentbaum auf Pergament. Die äußere Linie zeigt den Zustand, der Holzschnitt im Inneren behält seinen Stufenrahmen.
 
@@ -961,14 +933,6 @@ FensterMasse/constants/wohnhaus_kreditfeld = 120
 FensterMasse/constants/wohnraum_text_breite = 190
 FensterMasse/constants/wohnraum_frage_breite = 130
 ; ── Alte Tafeln, Gruppe 2 (Markt mit Karren, Hafen, Familie): Maße, die im Code standen ──
-FensterMasse/constants/markt_spalten = 12
-FensterMasse/constants/markt_icon = 64
-FensterMasse/constants/markt_kachel = 86
-FensterMasse/constants/markt_abstand = 6
-FensterMasse/constants/markt_meldung_abzug = 40
-FensterMasse/constants/markt_info_breite = 420
-FensterMasse/constants/markt_auftrag_breite = 620
-FensterMasse/constants/markt_zahlfeld = 90
 FensterMasse/constants/hafen_breite = 420
 FensterMasse/constants/hafen_kasten_abzug = 20
 FensterMasse/constants/hafen_ware_breite = 270
@@ -997,7 +961,6 @@ FensterFarben/colors/flaeche_rand = Color(0.235, 0.157, 0.04, 0.5)
 FensterFarben/colors/linie = Color(0.235, 0.157, 0.04, 0.28)
 FensterFarben/colors/streifen = Color(0.275, 0.176, 0.059, 0.09)
 FensterFarben/colors/hell = Color(0.953, 0.902, 0.769, 1)
-FensterFarben/colors/kachel_gewaehlt = Color(1.15, 1.1, 0.9, 1)
 ; ── Grundtypen auf dem Pergament ──
 Label/colors/font_color = Color(0.141, 0.094, 0.051, 1)
 RichTextLabel/colors/default_color = Color(0.141, 0.094, 0.051, 1)
@@ -1427,11 +1390,6 @@ TafelTitelHaupt/fonts/font = SubResource("TitelErsatz")
 TafelTitelHaupt/colors/font_color = Color(0.353, 0.114, 0.078, 1)
 TafelTitelHaupt/font_sizes/font_size = 26
 ; Bestandszahl in der Ecke eines Warenbildes: dunkle Kante, damit sie auf jedem Bild lesbar bleibt
-TafelBestand/base_type = &"Label"
-TafelBestand/colors/font_color = Color(0.353, 0.114, 0.078, 1)
-TafelBestand/colors/font_outline_color = Color(0.08, 0.06, 0.05, 1)
-TafelBestand/constants/outline_size = 4
-TafelBestand/font_sizes/font_size = 15
 ; Art eines Chronikeintrags, deren Farbton aus keiner Tintenfarbe folgt (Blau und Violett, dunkler gerechnet wie auf Pergament)
 TafelChronikAmt/base_type = &"Label"
 TafelChronikAmt/colors/font_color = Color(0.2, 0.329, 0.5, 1)
@@ -1443,10 +1401,6 @@ TafelKnopfGross/base_type = &"Button"
 TafelKnopfGross/font_sizes/font_size = 16
 TafelHaken/base_type = &"CheckBox"
 TafelHaken/font_sizes/font_size = 15
-TafelKachel/base_type = &"PanelContainer"
-TafelKachel/styles/panel = SubResource("TafelKachel")
-TafelHandelRahmen/base_type = &"PanelContainer"
-TafelHandelRahmen/styles/panel = SubResource("TafelHandelRahmen")
 TafelRandMittel/base_type = &"MarginContainer"
 TafelRandMittel/constants/margin_left = 20
 TafelRandMittel/constants/margin_right = 20
@@ -1465,9 +1419,6 @@ TafelReiheBild/constants/separation = 28
 TafelFlussDicht/base_type = &"HFlowContainer"
 TafelFlussDicht/constants/h_separation = 4
 TafelFlussDicht/constants/v_separation = 4
-TafelRasterKacheln/base_type = &"GridContainer"
-TafelRasterKacheln/constants/h_separation = 6
-TafelRasterKacheln/constants/v_separation = 6
 TafelRasterBreit/base_type = &"GridContainer"
 TafelRasterBreit/constants/h_separation = 12
 TafelRasterPaar/base_type = &"GridContainer"

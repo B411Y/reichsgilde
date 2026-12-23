@@ -107,13 +107,13 @@ static class WerkstattTests
         return (w, k, s);
     }
 
-    /// <summary>Ein Haus mit Kirche ohne Karren, Lager mit Lumpen und Wachs gefüllt.</summary>
+    /// <summary>Ein Haus mit Kirche ohne Karren, Lager mit Stoff und Wachs gefüllt.</summary>
     static (Stadtwirtschaft W, Konto K, Betrieb B) Kirche(Simulation sim, double vermoegen = 20_000)
     {
         var w = sim.Wirtschaft!;
         var k = w.KontoEroeffnen("Familie Psalm", startvermoegen: vermoegen);
         var b = w.BetriebEroeffnen("Kirche am Weinmarkt", Betriebsart.Kirche, k, startkarren: "");
-        b.Einlagern("Lumpen", 40);
+        b.Einlagern("Stoff", 40);
         b.Einlagern("Wachs", 40);
         return (w, k, b);
     }
@@ -154,7 +154,7 @@ static class WerkstattTests
         ("Werkstatt: Daten – Abschnitt „werkstatt“ mit drei Lohnstufen und genau den sieben Stücken des Schmieds (Kennungen wie im Raummodell)", () =>
         {
             var d = Daten.Value.Werkstatt!;
-            Pruefe.Gleich(110, Daten.Value.Version);
+            Pruefe.Gleich(111, Daten.Value.Version);
             Pruefe.Ungefaehr(1, d.Stufe(Lohnstufe.Ueblich).LohnFaktor, 1e-12);
             Pruefe.Gleich(0.0, d.Stufe(Lohnstufe.Ueblich).Laune);
             Pruefe.Wahr(d.Stufe(Lohnstufe.Knapp).LohnFaktor < 1 && d.Stufe(Lohnstufe.Gut).LohnFaktor > 1, "Lohnfaktoren");

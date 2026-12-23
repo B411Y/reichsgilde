@@ -1119,7 +1119,7 @@ public static class Kartenpruefung
             var teil = new EntwurfTeil[] { s };
             if (s.IstLeer)
             {
-                var text = "Start: Die Karte hat keine Startbelegung – im Spiel würfelt jede Partie ihre KI-Häuser, aber ohne Umland-Startplätze und Namen der Stadt; die Probe nähme die drei Häuser des Ersatzes. Ein KI-Haus zur Probe genügt (wird es wieder entfernt, bleibt der Abschnitt stehen).";
+                var text = "Start: Die Karte hat keine Startbelegung – im Spiel würfelt jede Partie ihre Rivalen, aber ohne Umland-Startplätze und Namen der Stadt; die Probe nähme die drei Häuser des Ersatzes. Ein Rivale zur Probe genügt (wird er wieder entfernt, bleibt der Abschnitt stehen).";
                 if (_r.Stadtregeln) FehlerAn("start-fehlt", text, null, teil);
                 else HinweisAn("start-fehlt", text, null, teil);
                 return;
@@ -1133,7 +1133,7 @@ public static class Kartenpruefung
 
             if (s.SpielerFarbe is { } sf && !IstFarbe(sf)) StartFehler($"Start, Spieler: Die Farbe „{sf}“ ist nicht #rrggbb.", null);
 
-            if (s.Haeuser.Count > Kartenentwurf.HoechstensHaeuser) StartFehler($"Start: Höchstens {Kartenentwurf.HoechstensHaeuser} KI-Häuser, nicht {s.Haeuser.Count}.", null);
+            if (s.Haeuser.Count > Kartenentwurf.HoechstensHaeuser) StartFehler($"Start: Höchstens {Kartenentwurf.HoechstensHaeuser} Rivalen, nicht {s.Haeuser.Count}.", null);
             foreach (var h in s.Haeuser)
             {
                 if (string.IsNullOrWhiteSpace(h.Name)) StartFehler("Start: Ein Haus hat keinen Namen.", null);

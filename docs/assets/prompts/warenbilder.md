@@ -80,7 +80,7 @@ Niedrigste Werkstattstufe, die die Ware herstellt: Stufe 1 gut, Stufe 2 edel, St
 | Kräuterlikör | Wirt | Wirtshaus | 2 | Fertigprodukt |
 | Festbier | Wirt | Gasthaus | 3 | Fertigprodukt |
 | Schädelbrand | Wirt | Gasthaus | 3 | Fertigprodukt |
-| Lumpen | Prediger | Klosterhof (Umland) | ohne | Rohstoff |
+| Stoff | Prediger | Klosterhof (Umland) | ohne | Rohstoff |
 | Wachs | Prediger | Klosterhof (Umland) | ohne | Rohstoff |
 | Papier | Prediger | Kapelle | 1 | Zwischenprodukt |
 | Kerze | Prediger | Kapelle | 1 | Fertigprodukt |
@@ -148,7 +148,7 @@ Niedrigste Werkstattstufe, die die Ware herstellt: Stufe 1 gut, Stufe 2 edel, St
 | Kräuterlikör | Kräuterlikör | edel | a tall round-bellied dark green glass bottle with a cork, next to a small stemmed glass cup filled with green liquor. | `ware_kraeuterlikoer.webp` | Flasche plus Becher. |
 | Festbier | Festbier | kostbar | a small oak beer barrel lying on a wooden cradle with a brass tap, decorated with a garland of green hop vines. | `ware_festbier.webp` | Fass, nicht Krug. |
 | Schädelbrand | Schädelbrand | kostbar | a squat black earthenware jug with a short neck, stoppered with a carved bone-white skull-shaped plug, with a few drops of amber spirit beside it. | `ware_schaedelbrand.webp` | Der Totenkopf ist ein Stopfen, kein aufgemaltes Zeichen. |
-| Lumpen | Lumpen | schlicht | a crumpled heap of torn linen rags in off-white, faded blue and dull red, with large frayed edges and one knot. | `ware_lumpen.webp` | Große Stofflappen, nicht zu kleinteilig. |
+| Stoff | Stoff | schlicht | a crumpled heap of torn linen rags in off-white, faded blue and dull red, with large frayed edges and one knot. | `ware_stoff.webp` | Große Stofflappen, nicht zu kleinteilig. |
 | Wachs | Wachs | schlicht | one thick round cake of golden-yellow beeswax with a broken-off wedge leaning against it, and a small piece of honeycomb on top. | `ware_wachs.webp` | Runder Kuchen, keine Kerzenform. |
 | Papier | Papier | gut | a thick neat stack of blank cream-coloured handmade paper sheets with soft ragged deckle edges, the top sheet curling at one corner. | `ware_papier.webp` | Unbeschrieben, keine Linien. |
 | Kerze | Kerze | gut | one thick tall beeswax candle burning with a large warm flame, set in a simple iron holder with a drip pan. | `ware_kerze.webp` | Flamme groß. |
@@ -305,7 +305,7 @@ Form zuerst, dann Farbe.
 | Wachs | runder Wachskuchen mit Wabenstück |
 | Kerze | hohe Kerze mit Flamme im Halter |
 | Gold | Metallklumpen |
-| Lumpen | bunter Stoffhaufen (Gegenstück bei den Rohstoffen) |
+| Stoff | bunter Stoffhaufen (Gegenstück bei den Rohstoffen) |
 
 ## Unklare Fälle
 
@@ -340,7 +340,7 @@ Abweichender Schluss für Bilder mit Etikett oder Zeichen:
 | `ware_gold.webp` | Standard | `real gold ingots stacked crosswise, three bars, each a proper cast ingot with a flat top, sloping sides and clean trapezoid ends, seen from a three-quarter view, warm rich old gold.` |
 | `ware_granit.webp` | Standard | `a heap of roughly broken granite blocks with sharp edges, clearly granite: coarse speckled grain of pink, grey and black crystals with tiny glinting mica, piled like quarry stones.` |
 | `ware_gerste.webp` | Standard | `one upright sheaf of ripe barley tied around the middle with a straw band, golden pale stalks, ears with very long fine awns fanning out at the top.` |
-| `ware_lumpen.webp` | Standard | `a neat stack of folded woven linen and wool cloths in natural cream, madder red and woad blue, one cloth draped loosely over the front showing the weave and soft folds.` |
+| `ware_stoff.webp` | Standard | `a neat stack of folded woven linen and wool cloths in natural cream, madder red and woad blue, one cloth draped loosely over the front showing the weave and soft folds.` |
 | `ware_weingeist.webp` | Etikett | `a stout glass bottle of clear spirit with a cork stopper sealed with wax, like a potion, with one aged paper label showing a small friendly ghost drawn as a simple black late medieval woodcut print, no letters.` |
 | `ware_duennbier.webp` | Standard | `a wooden stave tankard with iron hoops and a handle, filled with pale thin beer and topped with a clear white crown of foam rising over the rim, one drop running down.` |
 | `ware_blume_der_zwietracht.webp` | Standard | `one single sinister flower with large bright crimson and magenta petals with glowing pale edges and a yellow-green heart, thorny light green curling stem, painted clearly much brighter than the background so that its outline reads at once.` |
@@ -351,3 +351,5 @@ Abweichender Schluss für Bilder mit Etikett oder Zeichen:
 | `ware_moschusduft.webp` | Standard | `a small precious perfume bottle of dark amber glass in a silver mount with a silver stopper, late medieval, warm brown fragrant liquid inside, a small dark fragrant musk pod on a scrap of fur beside it.` |
 | `ware_goldkette.webp` | Standard | `a precious gold necklace made by a goldsmith, laid in a graceful open loop, broad ornate gold links set with small sapphires, and one large oval ruby in a gold setting hanging as pendant in the centre with a pearl drop below, warm old gold.` |
 | `ware_steinfigur.webp` | Standard | `a carved stone statue of a sitting lion on a small stone plinth, late medieval cathedral sculpture, pale sandstone with chisel marks, stylised curly mane, three-quarter view.` |
+
+Die Ware hieß bis Datenversion 110 „Lumpen“; die Bildvorlage liegt außerhalb des Repositorys noch unter dem alten Namen (`ware_lumpen.png`).

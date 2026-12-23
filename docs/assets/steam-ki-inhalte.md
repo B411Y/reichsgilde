@@ -145,7 +145,6 @@ Zusammen: 168 × Audio, 1906 × Bild, 137 × Modell, 25 × Textur.
 | `game/assets/modelle/innen/props/kohlenschaufel.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Schmied – kohlenschaufel (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/kostuemtruhe.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Dieb – kostuemtruhe (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/kupferpfanne.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Wirt – kupferpfanne (Innenraum, LOD0) |
-| `game/assets/modelle/innen/props/lumpenkorb.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Prediger – lumpenkorb (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/mahlzeit.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Wirt – mahlzeit (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/malzschaufel.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Wirt – malzschaufel (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/moebelfuss.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Tischler – moebelfuss (Innenraum, LOD0) |
@@ -171,6 +170,7 @@ Zusammen: 168 × Audio, 1906 × Bild, 137 × Modell, 25 × Textur.
 | `game/assets/modelle/innen/props/steinzeugnapf.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Gardist – steinzeugnapf (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/stiefelbank.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Gardist – stiefelbank (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/stiefelknecht.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Gardist – stiefelknecht (Innenraum, LOD0) |
+| `game/assets/modelle/innen/props/stoffkorb.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Prediger – lumpenkorb (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/streichmass.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Tischler – streichmass (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/streusandbuechse.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Geldleiher – streusandbuechse (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/stundenglas.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Gardist – stundenglas (Innenraum, LOD0) |

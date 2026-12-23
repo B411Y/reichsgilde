@@ -378,7 +378,7 @@ public sealed class Wegebau
         if (!IstAktiv) return Nein("In dieser Stadt werden keine Wege gebaut.");
         if (weg < 0 || weg >= Wege.Length) return Nein("Diesen Weg gibt es nicht.");
         if (!Wegbelag.IstBefestigt(stufe))
-            return Nein("Ausbauen lässt sich ein Weg nur mit Kies oder Pflaster – Trampelpfad und Fahrweg tritt der Verkehr aus.");
+            return Nein("Ausbauen geht nur mit Kies oder Pflaster.");
         if (double.IsNaN(von) || double.IsNaN(bis)) return Nein("Der Abschnitt ist leer.");
         if (von > bis) (von, bis) = (bis, von);
         var z = Wege[weg];
@@ -411,6 +411,15 @@ public sealed class Wegebau
         else if (bauherr is null && Wegekasse < kosten - 1e-6)
             grund = $"Der Ausbau kostet {Zahlenformat.Ganz(kosten)} {_w.Daten.Allgemein.Waehrung} – in der Wegekasse liegen nur {Zahlenformat.Ganz(Wegekasse)}.";
         return new Wegebauvorschau(anfang, ende, meter, kosten, minuten, grund);
+    }
+
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_fahrten, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenVorjahr, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenHafen, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenHafenVorjahr, alt, neu);
     }
 
     /// <summary>Befehl „Weg ausbauen“ (Spieler, KI) bzw. ein Bau der Stadt (<paramref name="bauherr"/> null): bezahlen, die Baustelle beginnt.</summary>

@@ -252,7 +252,7 @@ public sealed class Meldungsordnung
         if (m.Contains(k.Inhaber, StringComparison.Ordinal)) return true;
         if (w.Familien.Von(k) is { } f && Regex.IsMatch(m, $@"\b{Regex.Escape(f.Nachname)}\b")) return true;
         foreach (var b in w.Betriebe)
-            if (b.Konto == k && m.Contains(b.Name, StringComparison.Ordinal)) return true;
+            if (b.Konto == k && w.NamenVon(b).Any(n => m.Contains(n, StringComparison.Ordinal))) return true; // auch der Name vor dem Ausbau
         foreach (var s in w.Schiffahrt.SchiffeVon(k))
             if (m.Contains(s.Name, StringComparison.Ordinal)) return true;
         return false;

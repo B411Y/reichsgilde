@@ -9,7 +9,7 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 
 ## Entscheidungen
 
-### GC nicht nebenläufig (PR #…)
+### GC nicht nebenläufig (PR #683)
 
 | Frage | Entscheidung |
 |---|---|
@@ -18,7 +18,7 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 | Messung | 40 Starts des Linux-Exports (Ablauf wie 2. CI-Start, headless, 4 Kerne): 0 Abstürze (vorher 8/40). Leistung (Köln, Klicktest, Vulkan, nur 7,5 Bilder/s, GPU-gebunden; Bildzeit je Sekunde, 26 bis 28 Sekunden): mit Hintergrund-GC p50 133,3 ms, p99 135,2 ms; ohne p50 133,3 ms, p99 135,4 ms; keine Ruckler. Kein messbarer Unterschied; GC-Pausen selbst nicht gemessen |
 | Wiederholung | Entfernt, siehe „Rauchtest ohne Wiederholung“ |
 
-### Rauchtest ohne Wiederholung (PR #…)
+### Rauchtest ohne Wiederholung (PR #686)
 
 | Frage | Entscheidung |
 |---|---|

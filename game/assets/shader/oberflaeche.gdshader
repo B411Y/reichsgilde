@@ -123,6 +123,9 @@ varying flat vec3 kante_n0;            // Normale der Nachbarflaeche je Kante, (
 varying flat vec3 kante_n1;
 varying flat vec3 kante_n2;
 
+#ifdef ROHBAU
+#include "res://assets/shader/fremd/bau_schnitt.gdshaderinc"
+#endif
 #ifdef INNENSTEIN
 uniform vec2 stein_abstand;
 varying float netzanteil;
@@ -200,6 +203,9 @@ vec2 rel_versatz(vec2 uv, vec2 gx, vec2 gy, vec3 sicht, float schicht, float tie
 }
 
 void fragment() {
+#ifdef ROHBAU
+	vec3 bau_normale = mat3(INV_VIEW_MATRIX) * NORMAL;
+#endif
 	vec3 grund = farbe.rgb;
 	bool tonpfanne = art == 5 && !art_aus_uv && !zonen && v_reihen == -2;
 	bool gebaelk = art == 5 && !art_aus_uv && !zonen && (v_reihen == -3 || v_reihen == -4);
@@ -461,6 +467,11 @@ void fragment() {
 		EMISSION += gl;
 		if (wnorm_neu != wnorm) NORMAL = normalize(mat3(VIEW_MATRIX) * wnorm_neu);   // Regentropfen auf flachen Flächen
 	}
+#ifdef ROHBAU
+	float bau_rest = bau_abstand(welt);
+	if (bau_rest < 0.0) { discard; }
+	grund = bau_farbe(grund, welt, bau_normale, bau_rest, FRONT_FACING);
+#endif
 	ALBEDO = grund;
 	AO = mix(1.0, ao_aus, REL_AO_UMGEBUNG);
 	AO_LIGHT_AFFECT = 0.0;

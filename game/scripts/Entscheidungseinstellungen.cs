@@ -25,7 +25,7 @@ public static class Entscheidungseinstellungen
         ("Erpresserbrief", "Erpresserbrief", "Jemand verlangt Schweigegeld.", false),
         ("Schutzgeld", "Schutzgeld", "Die Diebe verlangen Schutzgeld, sonst brennt es.", false),
         ("Loesegeld", "Lösegeld", "Eine Geisel wird gegen Lösegeld angeboten.", false),
-        ("Krankheit", "Krankheit (Oberhaupt, Gatte, Gesinde)", "Jemand im Haus ist krank: Medicus, Kräuterschnaps oder nichts.", false),
+        ("Krankheit", "Krankheit im Haus", "Oberhaupt, Gatte oder Gesinde ist krank: Medicus, Kräuterschnaps oder nichts.", false),
         (KrankheitKind, "Krankheit eines Kindes", "Ein Kind ist krank. Automatisch: Medicus, wenn bezahlbar, sonst Kräuterschnaps, sonst nichts.", true),
         ("Erbe", "Erbe bestimmen", "Das Oberhaupt ist alt oder schwer krank: einen Erben einsetzen.", false),
         ("Geheimnis", "Geheimnis entdeckt", "Euer Haus kennt ein fremdes Geheimnis: anzeigen, erpressen, bloßstellen oder merken.", false),

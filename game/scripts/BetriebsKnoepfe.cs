@@ -2,7 +2,7 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Welche der beiden Knöpfe „Ausbau“ und „Verkaufen bzw. Pacht kündigen“ die Kurzübersicht eines eigenen Betriebs zeigt (ohne Godot, getestet).
-/// Es sind dieselben Regeln, nach denen sie vorher im Untermenü „…“ standen: Ausbau nur für Betriebe in der Stadt, wenn die Daten Meistergrade
+/// Es sind dieselben Regeln, nach denen sie vorher im Untermenü „Mehr“ standen: Ausbau nur für Betriebe in der Stadt, wenn die Daten Meistergrade
 /// kennen und die Betriebsart einen Ausbau hat; Verkaufen (bei Pacht: Pacht kündigen) immer. Gesperrt wird weiter mit Grund aus dem Kern.
 /// </summary>
 public static class BetriebsKnoepfe
