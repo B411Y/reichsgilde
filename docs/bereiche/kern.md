@@ -108,7 +108,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Füllhäuser, 05.12.2026) Die Greybox fasst auch mit jedem vierten Füllhaus (36 Hausplätze) nicht jeHaus × Häuser und bleibt bei der alten Regel der Bürgerdichte; zurück käme sie erst ab etwa 40 Hausplätzen (z. B. keine Füllhäuser an Karrenstraßen: 48, dann aber fast keine Füllhäuser mehr). Entscheidung des Nutzers.
 - Kapazitätsprüfung, Startorte an den Fronten (11.12.2026): In Köln sind zwei der vier Häppchen (Fronten, Stellen) gröber als die übrigen der Prüfung (längstes sonst 4 ms): in den ersten vier bis sechs Läufen eines Prozesses je 105–235 ms, danach je 12–25 ms (Probe 12.12.2026, Release, je Lauf ein Gebäude versetzt; die „rund 110 ms“ vom 11.12. waren solche ersten Läufe). Sie laufen nur nach einer Änderung an Gebäuden, Wegen, Bauzonen oder Mauern. Der Test „Kapazität Köln unter 150 ms“ misst sie nicht (sie sind dort gemerkt). Stört es in der Kartenwerkstatt, `Stadtfronten` und `Bauwesen.Startfrontorte` in Schritten rechnen
 - (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten einstellen) und wird in derselben Minute gespeichert und geladen, zählt das Laden die Einwohner sofort neu, das Original erst im nächsten Tick. Ein weiterer Handel in dieser Minute kostet dann verschieden viel (Probe mit 10 Dolchen: Original 1.728, geladen 1.722 Gulden). Möglich: nach jedem Befehl neu zählen oder die Faktoren speichern. Empfehlung: nach dem Befehl zählen, sobald der Mehrspieler mitten in der Partie lädt
-- (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Empfehlung: das ganze Jahr zahlen wie beim Lohn. Entscheidung des Nutzers.
+- (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Seit dem Zusammenführen mit den KI-Befunden verkauft und kündigt die KI in dieser Stunde nicht mehr, ein Mensch kann es dort nicht (Befehle laufen nicht mitten in der Abrechnung): Der Fall kommt im Spiel nicht mehr vor. Eine Regel dafür wäre nur noch Absicherung. Entscheidung des Nutzers.
 - (Lohn ab der Einstellung, 22.12.2026, an spiel-ki) Die KI legt beim Einstellen weiter einen vollen Jahreslohn zurück (`KiRivale.PersonalBesetzen`, ebenso bei Wächtern), obwohl sie abends nur noch den Rest des Jahres zahlt. Das ist vorsichtig, nicht falsch. Empfehlung: so lassen, eine Änderung nur mit Messung.
 - (Bauen, 22.12.2026) Vor der Mauer kann ein Haushalt ohne Platz auf ein freies Stück ziehen (`Bauwesen.EinwohnerhausSetzen`, Auswahl in `Einwohnerschaft.Zeilen.cs`), das näher als `einzelAbstand` an einem Haus liegt; dann steht dort ein Einwohnerhaus Wand an Wand (nachgestellt). Ob der Abstand auch für Umzüge gilt, ist nicht festgelegt. Empfehlung: ja, solche Stücke bei der Auswahl übergehen (spiel-ki)
 
@@ -202,6 +202,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Name (ET-2) | Nutzer: Der Einrichtungskauf „Eisentür“ heißt im Spiel „Verstärkte Eichentür“ (alle zehn Berufe, Lexikon, Spielbuch). Kennung `Eisentuer`, Preis 150, Spalte, `abStufe` und Wirkung (`einbruchFaktor` 0,5) bleiben, ebenso Knoten- und Dateinamen (`Einrichtung_Eisentuer`, `einrichtung_eisentuer.png`). | 22.12.2026 |
 | Datenversion | Bleibt 110: Kein Wert, kein Feld und keine Regel ändert sich, nichts im Code fragt danach. Ein Spielstand bringt seine Daten mit; alte Partien laden unverändert und zeigen weiter „Eisentür“, neue den neuen Namen. | 22.12.2026 |
 | Merge | Erst zusammen mit dem Türmodell. | 22.12.2026 |
+
 ### Befunde der API-Prüfung: Bauen, Gelände, Kartenwerkstatt (PR #…)
 
 | Thema | Entscheidung | Datum |
@@ -255,7 +256,8 @@ Tests: `LohnAbEinstellungTests`. Keine Werte und keine Datenversion geändert.
 | Spielstand | Neue Felder `LohnAb`, `WaechterLohnAb`, `HauswaechterLohnAb`, nur im Jahr der Einstellung geschrieben. Fehlen sie (alte Spielstände), zählt das Jahr ab seinem Beginn. `EingestelltUm` steht schon in alten Ständen und taugt darum nicht als Lohnbeginn; es bleibt die Dienstzeit. | 22.12.2026 |
 | Jahreswechsel | Die letzte Stunde wird abgerechnet, wenn die Uhr schon auf dem neuen Jahr steht. Bis zur Lohnzahlung zählt das alte Jahr: Wer dann kündigt, bekommt es ganz, wer dann anfängt, kostet erst im neuen Jahr. | 22.12.2026 |
 | Rücklage | `OffeneJahreskosten` und `OffeneKosten` rechnen die Löhne ab der Einstellung, für den Verwalter und die Hochrechnung der KI. Lohnkosten im Jahr, Lohn je Arbeiter und Gewinn je Stück bleiben Jahresbeträge. | 22.12.2026 |
-| Sollwerte | `AlterSpielstandSollwertTests` (drei Jahre) und `HafenRuhtTests` (drittes Jahr) sind neu gerechnet, allein wegen des Lohnbeginns: Löscht man ihn im selben Kern nach jeder Minute, gelten überall die alten Werte. `BetriebsrechnungTests` erwartet den Lohn eines um 9 Uhr Eingestellten jetzt ab 9 Uhr statt für das ganze Jahr. | 22.12.2026 |
+| Sollwerte | `AlterSpielstandSollwertTests` (drei Jahre) und `HafenRuhtTests` (drittes Jahr) sind neu gerechnet, allein wegen des Lohnbeginns: Löscht man ihn im selben Kern nach jeder Minute, gelten überall die alten Werte. Für den Sammelstand siehe „Zusammenführen der API-Prüfung“. `BetriebsrechnungTests` erwartet den Lohn eines um 9 Uhr Eingestellten jetzt ab 9 Uhr statt für das ganze Jahr. | 22.12.2026 |
+
 ### Befunde der Code-Prüfung: Familie, Geheimnisse, Rat, Gericht, Unterwelt (PR #…)
 
 Jeder Fall ist mit einem Test in `ApiLebenTests` nachgestellt, der ohne die Behebung scheitert. Werte und Datenversion bleiben.
@@ -284,3 +286,13 @@ Tests in `ApiLebenTests`. Werte und Datenversion bleiben.
 | Geldleiher | Nutzer: Der Kreditausfall rechnet nach dem höchsten Kassenstand des laufenden Jahres (`Bankwesen.KassenHoechststand`, auch nach Abheben oder Diebstahl). Gibt die Kasse den Verlust nicht her, geht der Rest vom Bargeld ab, notfalls ins Minus wie eine fällige Kreditrate. Neues Feld `BankStand.KassenHoechststand`, nur geschrieben, wenn dieses Jahr Geld aus der Kasse ging; alte Stände beginnen mit dem Kassenstand von jetzt. Gilt ebenso für die KI; der erwartete Nutzen der Pfandkammer und der Hinweis in der Betriebsverwaltung rechnen mit demselben Wert. Mit dem Verkauf verfällt er. | 22.12.2026 |
 | Zweite Klage | Nutzer: Wird sie eingestellt, behält die Stadt die Gerichtsgebühr (unverändert). | 22.12.2026 |
 | Ämtersperre | Verdacht nachgestellt, kein Fehler, nichts geändert: Ein am Ende von Jahr J verurteilter Ratsherr ist in den Sitzungen am Ende von J, J+1 und J+2 gesperrt und in J+1 bis J+3 ohne Amt, also drei volle Jahre, wie Spielbuch und Urteil sagen. Die Sitzung am Ende von J+3 besetzt die Ämter für das vierte Jahr. Der Pranger rechnet genauso. | 23.12.2026 |
+
+### Zusammenführen der API-Prüfung (PR #…)
+
+Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte und Datenversion (110) bleiben.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Lohngrenze der KI | Bleibt vorsichtig: Sie zieht volle Jahreslöhne aller Eingestellten ab, obwohl im Jahr der Einstellung nur der Rest fällig wird. Eine genauere Rechnung (`OffeneLohnkosten`) nur mit Messung. | 23.12.2026 |
+| Sollwerte | `AlterSpielstandSollwertTests`: alle drei Jahre neu. Belegt: Lohn ab der Einstellung, Orks und Oger nur Männer, „erlernt den Beruf“ und die eingestellte zweite Klage zusammen zurückgenommen ergeben im selben Kern genau die Werte von main; was jede Änderung allein bewirkt, steht am Test. `HafenRuhtTests`: Der Wert aus „Lohn ab der Einstellung“ gilt unverändert. | 23.12.2026 |
+| Texte | Lexikon, Ladetipps und Spielbuch nennen dazu: Lohn ab der Einstellung und beim Gehen, Karren vom Anfang ohne Erlös, Standesgebühr in bar, Ausfall nach dem höchsten Kassenstand, Barde nur bis 22 Uhr, Lohngrenze der KI. | 23.12.2026 |

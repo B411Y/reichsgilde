@@ -147,8 +147,8 @@ public sealed partial class KiRivale
     /// <summary>Stündliche Überlegungen.</summary>
     /// <param name="jahreswechsel">
     /// Die letzte Stunde des Jahres (22–23 Uhr): Die Uhr steht schon auf dem neuen Jahr, abgerechnet wird erst danach. Ein Verkauf zahlte jetzt
-    /// keine Löhne und keinen Unterhalt (anteilig bis heute = 0), ein Kauf sofort ein ganzes Jahr, das auch noch als ganzes Jahr zählte –
-    /// beides wartet eine Stunde.
+    /// zwar die Löhne des alten Jahres, aber keinen Unterhalt (anteilig bis heute = 0), ein Kauf sofort den Unterhalt eines ganzen Jahres, das auch
+    /// noch als ganzes Jahr zählte – beides wartet eine Stunde.
     /// </param>
     internal void Stunde(bool jahreswechsel = false)
     {
@@ -357,6 +357,8 @@ public sealed partial class KiRivale
         // Löhne werden erst am Jahresende fällig – trotzdem keine Einstellung, wenn sie die Reserve auffressen.
         // Das Handgeld ist gleich fällig, der Lohn am Jahresende: Beides zusammen darf die halbe Reserve nicht angreifen.
         // Die Löhne aller Leute, die schon da sind, stehen ebenfalls noch aus – sonst verplante jeder Betrieb und jede Stunde dasselbe Geld neu.
+        // Bewusst volle Jahreslöhne, für die Neuen wie für alle anderen: Wer mitten im Jahr anfing, kostet dieses Jahr nur den Rest (Lohn ab der
+        // Einstellung), im nächsten aber das ganze.
         var lohn = _w.Daten.Lohn(beste.Kraft, betrieb.Art) + _w.Personal.Handgeld(beste.Kraft); // im Wirtshaus für die längere Schicht
         var geschuldet = Betriebe.Sum(b => b.Lohnkosten);
         var bezahlbar = (int)Math.Floor((Konto.Vermoegen - geschuldet - Profil.Reserve / 2) / lohn);
