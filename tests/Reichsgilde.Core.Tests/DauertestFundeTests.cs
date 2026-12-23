@@ -58,5 +58,35 @@ static class DauertestFundeTests
                 Pruefe.Gleich(entlassen ? 0 : 1, w.Diebe.DiesesJahr(spieler).Faenge, "gefasst"); // Gegenprobe: mit Dieb einer
             }
         }),
+
+        ("Fund Aufzählungen: Ein Befehl mit einem Talent, Statut, Glauben … das es nicht gibt, wird abgelehnt und ändert nichts (vorher Absturz oder angenommen)", () =>
+        {
+            var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard, Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson), new NeuePartie(Beruf: "Prediger"));
+            var w = sim.Wirtschaft!;
+            sim.EntwicklerErlaubt = true;
+            spieler.Aktionspunkte.Setzen(12);
+            var vorher = Speicherung.Speichern(sim, spieler, Zeitpunkt);
+            var geprueft = 0;
+            foreach (var art in Befehlswuerfel.Arten)
+            {
+                var ctor = art.GetConstructors().OrderByDescending(c => c.GetParameters().Length).First();
+                var felder = ctor.GetParameters();
+                for (var i = 0; i < felder.Length; i++)
+                {
+                    if (!(Nullable.GetUnderlyingType(felder[i].ParameterType) ?? felder[i].ParameterType).IsEnum) continue;
+                    // alle übrigen Felder gewöhnlich, nur dieses eine Unfug
+                    var werte = felder.Select((f, n) => (Nullable.GetUnderlyingType(f.ParameterType) ?? f.ParameterType) is var t && t.IsEnum ? Enum.ToObject(t, n == i ? 99 : 0)
+                        : t == typeof(string) ? spieler.Inhaber : t.IsValueType ? Activator.CreateInstance(t) : null).ToArray();
+                    var e = w.Ausfuehren(spieler, (Befehl)ctor.Invoke(werte));
+                    Pruefe.Wahr(!e.Erfolg && e.Meldung.Contains(felder[i].Name!) && e.Meldung.Contains("99"), $"{art.Name}.{felder[i].Name}: {e.Meldung}");
+                    geprueft++;
+                }
+            }
+            Pruefe.Wahr(geprueft >= 15, $"nur {geprueft} Felder");
+            Pruefe.Gleich(vorher, Speicherung.Speichern(sim, spieler, Zeitpunkt), "Spielstand unverändert");
+            // Gegenprobe: ein Talent, das es gibt, und die Enthaltung (kein Wert) gehen weiter
+            Pruefe.Wahr(w.Ausfuehren(spieler, new TalentTrainieren(Talent.Handwerk)).Erfolg, "üben");
+            Pruefe.Wahr(!w.Ausfuehren(spieler, new StreifeVerlegen(null)).Meldung.Contains("Wert"), "kein Wert ist erlaubt");
+        }),
     };
 }

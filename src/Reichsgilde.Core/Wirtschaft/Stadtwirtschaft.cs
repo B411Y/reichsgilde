@@ -868,6 +868,8 @@ public sealed partial class Stadtwirtschaft
     /// <param name="absender">Wessen Befehl ist es? Nur eigene Betriebe dürfen verändert werden.</param>
     public Befehlsergebnis Ausfuehren(Konto absender, Befehl befehl)
     {
+        if (Befehlswerte.Verboten(befehl) is { } unbekannt) // vor allen Regeln: auch die Kosten lesen schon das Talent
+            return Befehlsergebnis.Abgelehnt(unbekannt);
         // Entwicklerbefehle gehen an den Regeln vorbei: eigene Sperre, keine Aktionspunkte, auch für bankrotte Häuser.
         if (befehl is Entwickler.EntwicklerBefehl entwickler)
             return Entwicklerhilfe.Ausfuehren(absender, entwickler);

@@ -106,7 +106,7 @@ static class Dauertest
         long t = 0;
         void Melden(string schluessel, string text)
         {
-            if (!funde!.Any(f => f.Schluessel == schluessel)) funde.Add(new Fund(schluessel, text, startzahl, t, schritte.Count));
+            if (!funde!.Any(f => f.Schluessel == schluessel)) funde!.Add(new Fund(schluessel, text, startzahl, t, schritte.Count));
             if (schluessel == bis) fertig = true;
         }
 
@@ -137,7 +137,7 @@ static class Dauertest
             if (a.AsSpan().SequenceEqual(b)) return;
             var wo = Dauertestregeln.Unterschied(a, b);
             Melden("Laden: " + OhneZahlen(wo.Split(": ")[0]), $"{wann}: {wo} (ungeladen → geladen)");
-            zweite = Neuladen(sim, false); // von hier an wieder gleich
+            zweite = Neuladen(sim!, false); // von hier an wieder gleich
         }
 
         byte[]? zustand = null; // der Zustand nach dem letzten Schritt (null: unbekannt) – spart nach jedem Befehl einmal Schreiben
