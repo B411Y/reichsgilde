@@ -4,14 +4,15 @@ using Reichsgilde.Core.Dynastie;
 
 namespace Reichsgilde;
 
-// Neue Passanten einkleiden, ohne dass das Bild stockt (23.12.2026). Zwei Teile, zum Vergleichen einzeln mit --einkleiden=<Liste> (0 = alle aus):
+// Neue Passanten einkleiden, ohne dass das Bild stockt (23.12.2026). Drei Teile, zum Vergleichen einzeln mit --einkleiden=<Liste> (0 = alle aus):
+//   laden      die gesunden Gänge der Menschen backen hinter dem Ladebild statt bei der ersten Figur im Spiel
 //   fern       ferne Figuren sind nur eine Instanz der gebackenen Fassung, ohne Skelett und eigene Kleider
 //   schlange   höchstens ein Nahkörper je Bild, der nächste zuerst; bis dahin steht die gebackene Fassung
 public partial class Stadtansicht
 {
     private static readonly string[]? EinkleidenOption = Wasserarten.Startoption("einkleiden")?.Split(',');
     private static bool EinkleidenAn(string teil) => EinkleidenOption is null || EinkleidenOption.Contains(teil) || EinkleidenOption.Contains("pruefen");
-    private static readonly bool EinkleidenFern = EinkleidenAn("fern"), EinkleidenSchlange = EinkleidenAn("schlange");
+    private static readonly bool EinkleidenLaden = EinkleidenAn("laden"), EinkleidenFern = EinkleidenAn("fern"), EinkleidenSchlange = EinkleidenAn("schlange");
     private static readonly bool EinkleidenMessen = EinkleidenOption is not null || Wasserarten.Startoption("messung") is not null;
 
     private readonly Dictionary<(string Datei, int Gang, bool Barett), (KleiderVat Vat, double Dauer)> _kleiderVat = new();
@@ -126,7 +127,7 @@ public partial class Stadtansicht
         double ms = uhr.Elapsed.TotalMilliseconds;
         _gebacken++;
         _backMs += ms;
-        GD.Print($"[einkleiden] gebacken {schluessel.Datei} Gang {schluessel.Item2}{(barett ? " mit Barett" : "")}: {ms:F0} ms, IM SPIEL");
+        GD.Print($"[einkleiden] gebacken {schluessel.Datei} Gang {schluessel.Item2}{(barett ? " mit Barett" : "")}: {ms:F0} ms, {(_ruht ? "hinter dem Ladebild" : "IM SPIEL")}");
         return fertig;
     }
 
@@ -155,6 +156,32 @@ public partial class Stadtansicht
         }
         var (hier, dort) = (Summe(neu), Summe(alt));
         GD.Print($"[einkleiden] Prüfung {name}: {(hier == dort ? "gleich" : "UNGLEICH, alter Weg " + dort)}, {hier}");
+    }
+
+    private bool _ruht;
+
+    /// <summary>
+    /// Hinter dem Ladebild: die gesunden Gänge der Menschen, ein Satz je Schritt. Mit Barett nur, wenn die Stadt eines trägt. Hinkende, Elben und
+    /// Halblinginnen backen weiter bei der ersten Figur.
+    /// </summary>
+    public IEnumerable<float> KleidungVorbacken()
+    {
+        if (!EinkleidenLaden || !ProbeAktiv) yield break;
+        var saetze = (from art in new[] { 0, 1 }
+                      where FigurenLod.Gewand(art) != null && Koerperarten[art] != null
+                      from barett in art == 0 && FigurenBaukasten.BarettFertig ? new[] { false, true } : new[] { false }
+                      from gang in Enumerable.Range(0, PassantenGang.Zahl)
+                      select (art, gang, barett)).ToList();
+        _ruht = true;
+        try
+        {
+            for (int i = 0; i < saetze.Count; i++)
+            {
+                KleidungBacken(Koerperarten[saetze[i].art]!, saetze[i].art, saetze[i].gang, null, saetze[i].barett);
+                yield return (i + 1f) / saetze.Count;
+            }
+        }
+        finally { _ruht = false; }
     }
 
     private void EinkleidenMelden()

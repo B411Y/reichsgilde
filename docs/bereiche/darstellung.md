@@ -683,6 +683,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 
 | Thema | Entscheidung |
 |---|---|
+| Laden | Die gesunden Gänge der Menschen backen hinter dem Ladebild, ein Kleidersatz je Schritt. Mit Barett nur, wenn die Stadt eines trägt. Hinkende, Elben und Halblinginnen backen weiter bei der ersten Figur, höchstens ein Satz je Bild. |
 | Fern | Ferne Figuren sind eine Instanz der gebackenen Fassung mit eigener Uhr (`Fernkoerper`). Skelett und Kleider entstehen erst für die nahe Ansicht. |
 | Schlange | Höchstens ein Nahkörper je Bild, der nächste zur Blickachse zuerst. Bis dahin steht die gebackene Fassung an derselben Stelle. Ist sie nicht möglich, zeigt sich kurz das Arbeitsmodell. Drei Meter vor der Grenze entsteht der Nahkörper schon auf Vorrat. |
 | Offen | Kleiderteile je Körper teilen und Hinkende in Scheiben backen, wenn die fertigen Kleiderdateien vom PC da sind. |

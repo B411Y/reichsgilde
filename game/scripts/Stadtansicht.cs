@@ -465,7 +465,11 @@ public partial class Stadtansicht : Node3D
             yield return schritt with { Anteil = schritt.Anteil * 0.80f };
         // Passanten backen (Vertex-Animation, ein Netz je Schritt; beim zweiten Start aus dem Zwischenspeicher, Stadtansicht.Passantencache.cs)
         foreach (var anteil in ProbeVatBackenSchritte())
-            yield return new Ladeschritt(0.80f + 0.09f * anteil, "Die Leute lernen gehen …");
+            yield return new Ladeschritt(0.80f + 0.07f * anteil, "Die Leute lernen gehen …");
+        // Kleidung der gesunden Menschen backen, ein Satz je Schritt, sonst stockte das Spiel bei der ersten Figur (Stadtansicht.Einkleiden.cs)
+        foreach (var anteil in KleidungVorbacken())
+            yield return new Ladeschritt(0.87f + 0.02f * anteil, "Die Leute ziehen sich an …");
+        Ladezeit.Marke("Szene: Kleidung der Passanten gebacken");
         if (_wirtschaft is not { } w) yield break;
         yield return new Ladeschritt(0.89f, "Werkstätten öffnen ihre Läden …");
         foreach (var betrieb in w.Betriebe)
