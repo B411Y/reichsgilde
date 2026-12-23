@@ -716,3 +716,9 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Speichern | Der alte Stand wird erst ersetzt, wenn der neue vollständig geschrieben ist; jeder Fehler wird gemeldet, das Spiel läuft weiter. | 23.12.2026 |
 | Laden | Scheitert der Aufbau, geht es mit einer Meldung zurück ins Hauptmenü. | 23.12.2026 |
 | Fehler je Bild | Die Stadtansicht fängt ihre Gruppen einzeln. Ein Fehler in der Simulation hält die Zeit an und stoppt das automatische Speichern. | 23.12.2026 |
+
+### Sauberes Beenden während des Ladens (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Beenden beim Laden | Der Wunsch wird vorgemerkt („Wird beendet …“) und hinter dem Aufbau ausgeführt, höchstens nach 15 s. Ob das den Absturz unter Windows behebt, ist offen (Messung am PC). | 23.12.2026 |
