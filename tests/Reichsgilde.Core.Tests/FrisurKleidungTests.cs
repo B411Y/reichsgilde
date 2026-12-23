@@ -17,6 +17,19 @@ static class FrisurKleidungTests
                     Pruefe.Gleich(true, FigurenBaukasten.KopfFrei(kopf, name));
             }
         }),
+        ("Frisuren: Kein kahler Hinterkopf – als bedeckt zählt nur, wer wirklich etwas auf dem Kopf trägt", () =>
+        {
+            // Diese Hüte haben ein eigenes Netz in jeder Passantendatei (Zub_stroh, Zub_eisenhut); ein Barett gibt es dort nicht.
+            foreach (var variante in new[] { "cotte", "rock", "bettler" })
+            {
+                foreach (var hut in new[] { Kopfbedeckung.Strohhut, Kopfbedeckung.Eisenhut })
+                    Pruefe.Gleich(false, FigurenBaukasten.KopfFrei(hut, variante), $"{hut} über {variante}");
+                Pruefe.Gleich(true, FigurenBaukasten.KopfFrei(Kopfbedeckung.Barett, variante), $"Barett über {variante}: volles Haar");
+            }
+            // Das Barett öffnet den Körper der Stufe 20 nicht.
+            for (int art = 0; art < 10; art++)
+                Pruefe.Gleich(false, FigurenBaukasten.StadtKopfPasst(art, Kopfbedeckung.Barett, "cotte"), $"Art {art}");
+        }),
         ("Stadtgewand: Gugel und Haube nur beim passenden Schnitt, Berufshüte bleiben am Arbeitsmodell", () =>
         {
             for (int art = 0; art < 10; art++)

@@ -51,9 +51,11 @@ public static class FigurenBaukasten
 {
     // Bei Frauen steckt die Haube im Arbeitsnetz. Ohne Kopfbedeckung wird sie dort
     // ausgeschnitten. Gugel, Kutte und Gebende sind dagegen Teil der gewählten Tracht.
+    // Das Barett gibt es nur am Stadtkörper der Stufe 20. Am Arbeitsmodell und in Räumen trägt es niemand, dort zeigt der Mann sein volles Haar.
     internal static bool KopfFrei(Kopfbedeckung kopf, string variante) =>
         variante is "wams" or "sack" ||
-        kopf == Kopfbedeckung.Keine && variante is not ("gugel" or "kutte" or "gebende");
+        kopf == Kopfbedeckung.Keine && variante is not ("gugel" or "kutte" or "gebende") ||
+        kopf == Kopfbedeckung.Barett && variante is not ("gugel" or "kutte" or "gebende" or "haube");
 
     // Dieselbe ererbte Bartwahl am Arbeitsmodell und auf Stufe 20.
     // Zwerginnen haben eigene, auf das Kinn des Nahkopfs eingepasste Formen.
@@ -67,7 +69,7 @@ public static class FigurenBaukasten
 
     // Eigene Kopfbedeckungen der Stufe 20: Gugel nur Mann, Haube Frau und Halblingin.
     internal static bool StadtKopfPasst(int art, Kopfbedeckung kopf, string variante) =>
-        KopfFrei(kopf, variante) ||
+        kopf != Kopfbedeckung.Barett && KopfFrei(kopf, variante) ||
         art == 0 && variante == "gugel" && kopf is Kopfbedeckung.Keine or Kopfbedeckung.Kapuze ||
         art is 1 or 9 && variante == "haube" && kopf == Kopfbedeckung.Haube;
 
