@@ -638,7 +638,9 @@ public partial class Hauptmenue : Node
                 Glaube: (Konfession)_glaube.GetSelectedId(),
                 Wappen: _wappen, Aussehen: GewaehltesAussehen, // Aussehen = gemaltes 2D-Porträt
                 KiStaerke: (KiStaerke)_kiStaerke.GetSelectedId(), KiVorgaben: vorgaben, ZugWurf: _zugWurf,
-                Startwahl: true))); // „nur noch Bauzonen“: Wohnhaus und Werkstatt setzt der Spieler zu Beginn selbst (Hauptszene.Startwahl.cs)
+                Startwahl: true, // „nur noch Bauzonen“: Wohnhaus und Werkstatt setzt der Spieler zu Beginn selbst (Hauptszene.Startwahl.cs)
+                // Jede neue Partie würfelt um die Reihenfolge (Hauptszene.Wuerfeln.cs); --wuerfeln=0 nur für den Klicktest
+                Wuerfeln: !OS.GetCmdlineUserArgs().Contains("--wuerfeln=0"))));
         SpielStarten();
     }
 
