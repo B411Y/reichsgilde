@@ -9,6 +9,7 @@ using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Politik;
 using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
+using Reichsgilde.Core.Zeit;
 
 /// <summary>
 /// Wodurch zwei Rechner im Gleichschritt auseinanderlaufen könnten (Prüfung vom 23.12.2026, docs/entwuerfe/mehrspieler-gleichheit-2312.md):
@@ -56,12 +57,47 @@ static class MehrspielerGleichheitTests
             {
                 a.Tick();
                 try { b.Tick(); }
-                catch (InvalidOperationException ex) when (ex.Message is "Tafel kaputt" or "Bericht kaputt") { fehler++; }
+                catch (ZuhoererAusnahme ex) when (ex.Fehler.All(e => e.Message is "Tafel kaputt" or "Bericht kaputt")) { fehler++; }
                 Pruefe.Gleich(a.Zeit.VergangeneMinuten, b.Zeit.VergangeneMinuten, "Uhr");
                 if (i % 60 == 0 || i is >= 1138 and < 1142) Gleich(a, b, "mit und ohne Fehler der Oberfläche");
             }
             Pruefe.Wahr(fehler > 3, $"nur {fehler} Fehler kamen an – sonst prüft der Test nichts");
             Gleich(a, b, "am Ende");
+        }),
+
+        ("Mehrspieler: Fehler der Zuhörer kommen als eigener Typ, alle und mit dem Original; mehrere Minuten in einem Bild laufen trotzdem zu Ende", () =>
+        {
+            var (sim, _) = Neu(5);
+            var erste = new InvalidOperationException("Leiste kaputt");
+            sim.PhaseBegonnen += _ => throw erste;
+            sim.PhaseBegonnen += _ => throw new FormatException("Klang kaputt");
+            ZuhoererAusnahme? kam = null;
+            for (var i = 0; i < Spielzeit.MinutenProTag && kam is null; i++)
+                try { sim.Tick(); } catch (ZuhoererAusnahme ex) { kam = ex; }
+            Pruefe.Wahr(kam is not null && ReferenceEquals(erste, kam.InnerException), "das Original steckt darin");
+            Pruefe.Gleich("Leiste kaputt|Klang kaputt", string.Join("|", kam!.Fehler.Select(f => f.Message)));
+            // ein Bild mit vielen Minuten: erst rechnen, dann alle Fehler auf einmal
+            sim.Takt.RundenDauerSekunden = 1;
+            var vorher = sim.Zeit.VergangeneMinuten;
+            kam = null;
+            var ticks = 0;
+            sim.PhaseBegonnen += _ => ticks++;
+            try { sim.Aktualisieren(0.5); } catch (ZuhoererAusnahme ex) { kam = ex; }
+            Pruefe.Wahr(sim.Zeit.VergangeneMinuten - vorher > 300 && ticks > 1 && kam?.Fehler.Count == 2 * ticks, $"{sim.Zeit.VergangeneMinuten - vorher} Minuten, {ticks} Phasen, {kam?.Fehler.Count} Fehler");
+        }),
+
+        ("Mehrspieler: Ein Fehler im Kern selbst gilt nicht als Fehler der Oberfläche", () =>
+        {
+            // Der Kern hört seinen eigenen Ereignissen nicht zu: Was nach einem Ereignis geschehen muss, ruft er direkt auf, sonst verschwände
+            // ein Kernfehler darin als Fehler der Oberfläche.
+            var ordner = Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "..", "..", "src", "Reichsgilde.Core");
+            var texte = Directory.GetFiles(ordner, "*.cs", SearchOption.AllDirectories)
+                .Where(d => !d.Split(Path.DirectorySeparatorChar).Any(t => t is "obj" or "bin")).ToDictionary(d => d, File.ReadAllText);
+            var gerufen = texte.Values.SelectMany(t => Regex.Matches(t, @"Zuhoerer\.Rufen\((\w+)").Select(m => m.Groups[1].Value)).Distinct().Where(n => n != "rueckruf").ToList();
+            Pruefe.Wahr(gerufen.Count > 15, $"nur {gerufen.Count} Ereignisse gefunden");
+            foreach (var (datei, text) in texte)
+                foreach (Match m in Regex.Matches(text, $@"(?<=\.|^\s*)({string.Join("|", gerufen)}) \+= [A-Za-z_(]", RegexOptions.Multiline))
+                    if (!Regex.IsMatch(m.Value, @"Brandschaden")) Pruefe.Wahr(false, $"{Path.GetFileName(datei)}: Der Kern hört selbst auf {m.Value}…");
         }),
 
         ("Mehrspieler: Zum Jahreswechsel gespeichert (Ereignis JahrBeendet), endet die geladene Partie wie das Original – auch am Endjahr", () =>

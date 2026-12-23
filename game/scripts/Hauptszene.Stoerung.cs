@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
+using Reichsgilde.Core.Mehrspieler;
 
 namespace Reichsgilde;
 
@@ -11,6 +12,27 @@ public partial class Hauptszene
 
     private bool _simulationGestoert;
     private bool _anzeigeGemeldet;
+    private readonly Fehlergruppen _zuhoererfehler = new();
+
+    /// <summary>
+    /// Lässt den Kern rechnen. Wirft eine Tafel, die dem Kern zuhört (<see cref="ZuhoererAusnahme"/>), ist der Stand der Partie in Ordnung:
+    /// Das Spiel läuft weiter und speichert. Nur ein Fehler im Kern hält es an.
+    /// </summary>
+    private void KernRechnen(Action rechnen)
+    {
+        if (_simulationGestoert) return;
+        try { rechnen(); }
+        catch (ZuhoererAusnahme fehler) { AnzeigeGestoert(fehler); }
+        catch (Exception fehler) { SimulationGestoert(fehler); }
+    }
+
+    /// <summary>Jeder Fehler kommt ins Protokoll, derselbe nur einmal (sonst füllte eine kaputte Tafel es jede Minute).</summary>
+    private void AnzeigeGestoert(ZuhoererAusnahme fehler)
+    {
+        foreach (var einer in fehler.Fehler)
+            if (_zuhoererfehler.Erstmals(einer.ToString())) GD.PushError($"Anzeige, während der Kern rechnet: {einer}");
+        AnzeigeGestoert();
+    }
 
     /// <summary>
     /// Ein halber Takt macht den Stand unzuverlässig: Die Simulation rechnet nicht mehr weiter, die Zeit steht und es wird nicht mehr

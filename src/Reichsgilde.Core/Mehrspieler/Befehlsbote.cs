@@ -188,8 +188,8 @@ public sealed class Befehlsbote
     /// <summary>
     /// Führt die Befehle der Reihe nach aus – und danach, was währenddessen sofort dazukam (aus der Wirtschaft, einem Rückruf oder einem
     /// Empfänger von <see cref="Ausgefuehrt"/>), in der Reihenfolge der Nummern. Wirft ein Befehl (ein Fehler im Kern), gilt er als abgelehnt;
-    /// wirft ein Rückruf oder ein Empfänger (ein Fehler der Oberfläche), laufen die übrigen Befehle trotzdem, und der erste Fehler kommt danach
-    /// an den Aufrufer.
+    /// wirft ein Rückruf oder ein Empfänger (ein Fehler der Oberfläche), laufen die übrigen Befehle trotzdem, und die Fehler kommen danach
+    /// als <see cref="ZuhoererAusnahme"/> an den Aufrufer.
     /// </summary>
     private void Abarbeiten(IEnumerable<EingereihterBefehl> befehle)
     {
@@ -206,7 +206,7 @@ public sealed class Befehlsbote
             }
         }
         finally { _fuehrtAus = false; }
-        _simulation.Zuhoerer.Nehmen()?.Throw(); // am Anfang eines Ticks: Von dieser Minute ist noch nichts gerechnet, der nächste Aufruf holt sie nach
+        _simulation.Zuhoerer.Werfen(); // am Anfang eines Ticks: Von dieser Minute ist noch nichts gerechnet, der nächste Aufruf holt sie nach
     }
 
     /// <summary>Die nachgereichten sofortigen Befehle – auch solche, die erst während der Schleife dazukommen.</summary>
@@ -235,7 +235,7 @@ public sealed class Befehlsbote
         foreach (var eintrag in wartend)
             if (_rueckrufe.Remove((eintrag.Konto, eintrag.Nummer), out var rueckruf))
                 _simulation.Zuhoerer.Rufen(rueckruf, Befehlsergebnis.Abgelehnt(grund));
-        if (!ImTick) _simulation.Zuhoerer.Nehmen()?.Throw(); // im Tick erst, wenn die Minute zu Ende gerechnet ist (Simulation.Tick)
+        if (!ImTick) _simulation.Zuhoerer.Werfen(); // im Tick erst, wenn die Minute zu Ende gerechnet ist (Simulation.Tick)
     }
 
     private void Einsortieren(EingereihterBefehl eintrag)

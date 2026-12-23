@@ -1359,9 +1359,7 @@ public partial class Hauptszene : Node
         Ladezeit.PhaseStart(); // --ladezeit=1|dauer: Abschnitte des Bildes (Ladezeit.cs)
         StartwahlPflegen(); // Platzwahl am Start: vor dem ersten Tick anhalten, Tafel offen halten (Hauptszene.Startwahl.cs)
         Ladezeit.Phase("Hauptszene: Platzwahl");
-        if (!_simulationGestoert)
-            try { _simulation.Aktualisieren(delta); }
-            catch (Exception fehler) { SimulationGestoert(fehler); }
+        KernRechnen(() => _simulation.Aktualisieren(delta)); // Hauptszene.Stoerung.cs
         Ladezeit.Phase("Hauptszene: Simulation (Kern-Ticks)");
         EgoPruefen();
         WegTippNachfuehren();
@@ -1369,8 +1367,7 @@ public partial class Hauptszene : Node
         {
             var ticks = _spulen;
             _spulen = 0;
-            try { for (var i = 0; i < ticks && !_simulationGestoert && !_simulation.IstBeendet; i++) _simulation.Tick(); }
-            catch (Exception fehler) { SimulationGestoert(fehler); }
+            for (var i = 0; i < ticks && !_simulationGestoert && !_simulation.IstBeendet; i++) KernRechnen(_simulation.Tick);
         }
         if (_stressWartet is { } stressWunsch && _bauAutoKlick == 0 && _spulen == 0)
         {

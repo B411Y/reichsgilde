@@ -65,7 +65,7 @@ static class DauertestTests
             var startzahl = Enumerable.Range(1, 50).First(n => Dauertest.MitEntwicklerhilfe(n, karten));
             var lauf = Dauertest.Spielen(startzahl, 0, BefehleImJahr, folge, karten: karten, minuten: 40);
             var fund = lauf.Funde.FirstOrDefault(f => f.Schluessel.StartsWith("Laden: ", StringComparison.Ordinal)) ?? throw new Exception("Kein Fund – der Test prüft nichts");
-            var (kurz, _, _) = Dauertest.Kuerzen(lauf, fund, BefehleImJahr, karten, hoechstens: 200, menschen: menschen);
+            var (kurz, _, _) = Dauertest.Kuerzen(lauf, fund, BefehleImJahr, karten, hoechstens: 200);
             Pruefe.Gleich("EntwicklerDiebeshaus, laden", string.Join(", ", kurz.Select(s => s.Befehl?.GetType().Name ?? "laden")));
         }),
     });

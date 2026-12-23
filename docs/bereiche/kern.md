@@ -355,7 +355,7 @@ Bericht: [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-23
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Fehler der Oberfläche | Wirft ein Zuhörer eines Kern-Ereignisses, rechnet der Kern zu Ende und gibt den ersten Fehler danach weiter (`Zuhoererfehler`). Fehler am Anfang des Ticks (Rückruf eines Befehls) kommen wie bisher sofort: Von der Minute ist noch nichts gerechnet, der nächste Aufruf holt sie nach. | 23.12.2026 |
+| Fehler der Oberfläche | Wirft ein Zuhörer eines Kern-Ereignisses, rechnet der Kern zu Ende und gibt alle Fehler danach als `ZuhoererAusnahme` weiter; das Spiel läuft weiter und speichert. Nur andere Ausnahmen (Kernfehler) halten es an. Fehler am Anfang des Ticks (Rückruf eines Befehls) kommen wie bisher sofort: Von der Minute ist noch nichts gerechnet, der nächste Aufruf holt sie nach. | 23.12.2026 |
 | Ende am Jahreswechsel | Die Siegbedingung wird vor `JahrBeendet` geprüft; wer in dem Ereignis speichert, bekommt das Ende in den Spielstand. Die Reihenfolge der Ereignisse bleibt. | 23.12.2026 |
 | Kassenbuch | Posten in fester Reihenfolge, damit die Summen nach dem Laden bitgleich sind. | 23.12.2026 |
 | Textvergleich | Nur nach Zeichenwerten, ein Test durchsucht den Kern. | 23.12.2026 |

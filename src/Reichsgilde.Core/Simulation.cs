@@ -96,17 +96,23 @@ public sealed class Simulation
 
         var ticks = Takt.Voranschreiten(echtzeitSekunden);
         // Hält ein Ereignis dieses Bildes die Zeit an (Pause, Haltegrund am Jahresende), rechnet es keinen weiteren Tick mehr.
+        // Wirft die Oberfläche, laufen die übrigen Minuten trotzdem; ihre Fehler kommen danach zusammen.
+        List<Exception>? fehler = null;
         for (var i = 0; i < ticks && !IstBeendet && Ratssitzung is null && !Takt.IstPausiert; i++)
-            Tick();
+            try { Tick(); }
+            catch (Mehrspieler.ZuhoererAusnahme einer) { (fehler ??= new()).AddRange(einer.Fehler); }
+        if (fehler is not null) throw new Mehrspieler.ZuhoererAusnahme(fehler);
         return ticks;
     }
 
-    /// <summary>Fehler der Zuhörer unserer Ereignisse (Oberfläche): aufgefangen, bis zu Ende gerechnet ist.</summary>
+    /// <summary>Fehler der Zuhörer unserer Ereignisse (Oberfläche): aufgefangen, bis zu Ende gerechnet ist. Mit Wirtschaft ist es deren Ablage.</summary>
     internal Mehrspieler.Zuhoererfehler Zuhoerer { get; }
 
     /// <summary>
     /// Genau eine Spielminute simulieren. Wirft ein Zuhörer (eine Meldung, <see cref="JahrBeendet"/>, ein Rückruf des Boten …), rechnet die Minute
-    /// trotzdem zu Ende – sonst liefe dieser Rechner im Mehrspieler auseinander –, und der erste Fehler kommt danach an den Aufrufer.
+    /// trotzdem zu Ende – sonst liefe dieser Rechner im Mehrspieler auseinander –, und die Fehler kommen danach als
+    /// <see cref="Mehrspieler.ZuhoererAusnahme"/> an den Aufrufer. Ausnahme: Wirft der Rückruf eines Befehls am Anfang des Ticks, kommt der Fehler, bevor
+    /// die Minute beginnt; der nächste Aufruf rechnet sie. Jede andere Ausnahme ist ein Fehler im Kern: Die Minute ist dann nur halb gerechnet.
     /// </summary>
     public void Tick()
     {
@@ -140,7 +146,7 @@ public sealed class Simulation
         {
             Bote.TickEndet();
         }
-        Zuhoerer.Nehmen()?.Throw();
+        Zuhoerer.Werfen();
     }
 
     /// <summary>Jahresende: Abrechnung samt Ratssitzung (in einem Zug), dann <see cref="JahrBeendet"/> und die Prüfung des Spielendes.</summary>
