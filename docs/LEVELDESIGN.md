@@ -39,7 +39,7 @@ Begonnen am 16.10.2026 · Bereich **Leveldesign** (siehe `CLAUDE.md`). Entscheid
 ## 3. Bauen (entschieden 16.10.2026)
 
 - **Straßen sind fest** und folgen der Vorlage. Spieler und KI bauen keine Wege.
-- Zwischen den Straßen liegen **Bauzonen**. Darin setzt man Gebäude frei auf ein **Raster** mit Drehung in 90°-Schritten. Jedes Gebäude braucht eine Seite an einer Straße (Eingang).
+- Zwischen den Straßen liegen **Bauzonen**. Darin setzt man Gebäude auf ein **Raster** mit Drehung in 90°-Schritten (seit 09.12.2026 mit Häuserzeilen nur an der Zeile, die Straße bestimmt die Drehung). Jedes Gebäude braucht eine Seite an einer Straße (Eingang).
 - **Kein Grundstückskauf:** Bezahlt wird nur der Bau oder der Kauf eines Gebäudes. Keine Flächengrenze je Haus.
 - **Abriss und Umbau** sind erlaubt.
 - **Rasterfeld 2 × 2 m.** *(entschieden 16.10.2026)*
@@ -95,7 +95,7 @@ Wohnstube und weitere Räume liegen im Wohnhaus. Das Wohnhaus eines erloschenen 
 |---|---|---|
 | Landstraße | Karren, Fußgänger | endet an einem Tor |
 | Hauptstraße | Karren, Fußgänger | verbindet Tore, Markt, Hafen, Bauzonen |
-| Gasse | nur Fußgänger | keine Karren |
+| Gasse | Fußgänger | Karren nur, wo die Karrenstraße einen großen Umweg macht oder der Hof an der Gasse liegt |
 | Platz | alle | Wende- und Begegnungsfläche |
 | Leinpfad | Fußgänger, Treidelpferde | am Ufer |
 | Tor, Brücke | alle | Engstelle |
@@ -123,7 +123,7 @@ Wohnstube und weitere Räume liegen im Wohnhaus. Das Wohnhaus eines erloschenen 
 | Kies | 95 % | × 0,89 | Bauauftrag (6 Gulden je Meter, 1 Minute je Meter + 60) |
 | Pflaster | 100 % | × 0,85 | Bauauftrag (15 Gulden je Meter, 2 Minuten je Meter + 60) |
 
-- **Bezug Fahrweg:** Auf dem Fahrweg fährt ein Karren das Tempo seiner Art (seit Datenversion 65 rechnet der Kern die Fahrzeit nach Weglänge: Handkarren 1 m/s ≈ 0,79 m je Spielminute, also 24 m für die alte feste Werkstattzeit von 30 Minuten; bis Datenversion 64 galten feste 30 / 120 Minuten für Fahrwege). Jedes Stück der Fahrt dauert Bezugstempo ÷ Tempo so lang, zusammen mit der Steigung; Brücken, Furten und Fähren rechnen ohne Belag; gewählt wird die Strecke weiter nach der Länge. **Für Karten heißt das:** Der Weg von einer Werkstatt zum nächsten Marktplatz ist Wirtschaft – Startgrundstücke gehören nahe an einen Marktplatz (Köln: 20–24 m Karrenweg), Umlandbetriebe so, dass der Ochsenkarren unter der Höchstdauer bleibt (Köln: 150–193 m), weite Wege kosten das Haus Jahre (siehe WIRTSCHAFTSMODELL, „Mehrere Marktplätze“).
+- **Bezug Fahrweg:** Auf dem Fahrweg fährt ein Karren das Tempo seiner Art (seit Datenversion 65 rechnet der Kern die Fahrzeit nach Weglänge: Handkarren 1 m/s ≈ 0,79 m je Spielminute, also 24 m für die alte feste Werkstattzeit von 30 Minuten; bis Datenversion 64 galten feste 30 / 120 Minuten für Fahrwege). Jedes Stück der Fahrt dauert Bezugstempo ÷ Tempo so lang, zusammen mit der Steigung; Brücken, Furten und Fähren rechnen ohne Belag; gewählt wird die Strecke weiter nach der Länge. **Für Karten heißt das:** Der Weg von einer Werkstatt zum nächsten Marktplatz ist Wirtschaft – Bauzonen im Stadtinneren gehören nahe an einen Marktplatz (Köln: 20–24 m Karrenweg), Umlandbetriebe so, dass der Ochsenkarren unter der Höchstdauer bleibt (Köln: 150–193 m), weite Wege kosten das Haus Jahre (siehe WIRTSCHAFTSMODELL, „Mehrere Marktplätze“).
 - **Im Spiel** ist jeder Weg in **Stücke zu 5 m** geteilt (`wegebau.stueck`). Zum Jahreswechsel zählt jede Karrenfahrt eines Betriebs auf jedem Stück seiner Strecke zum Markt; dazu kommen **Grundverkehr** (Land- und Hauptstraßen 40 Fahrten im Jahr: Fernhandel, Bauern) und **Fußverkehr** (Gebäude bis 40 m um die Mitte des Stücks: Einwohnerplatz 1, Wohnhaus- und Werkstattplatz 2, Sonderbau 5, bebaute Parzelle einer Häuserzeile 0,25, in der Greybox 0,5). Der **Austritt** (0–1) eines Trampelpfads oder Fahrwegs ändert sich je Jahr um (Verkehr − 5) ÷ 50, höchstens +0,5 und −0,2: Ein Trampelpfad mit Austritt 1 wird Fahrweg, ein Fahrweg mit 0 Trampelpfad. Ohne Zufall.
 - **Verfall:** Kies verliert 5 %, Pflaster 3 % Zustand im Jahr; das Tempo sinkt dabei anteilig zur Stufe darunter (Pflaster mit Zustand 0,5: 97,5 %). Unter 25 % fällt der Belag eine Stufe zurück (Pflaster → Kies, Kies → Fahrweg). Ausbessern ist ein Bauauftrag mit derselben Stufe und kostet, was am Zustand fehlt.
 - **Bauaufträge** (`WegAusbauen`): Spieler und KI-Häuser bezahlen selbst; auf ganze Stücke erweitert, höchstens 300 m; was schon besser ist, bleibt. Die KI baut, wenn sich die gesparten Karrenminuten in wenigen Jahren bezahlt machen (`ki.wegebau`, Bereich Spiel-KI). Der **Stadtrat** legt jedes Jahr 600 Gulden in die Wegekasse (höchstens 3.000), bessert damit sein Kies und Pflaster an Hauptstraßen und Markt (30 m um den Markt) unter Zustand 0,6 aus und pflastert dort den Abschnitt mit dem meisten Verkehr (höchstens 100 m im Jahr). Ein Ratsmitglied kann beantragen, einen Weg pflastern zu lassen (`WegPflasterBeantragen`, 2 AP, ein Antrag je Jahr): Ratsherren stimmen dafür bei Gunst ab 10 oder Verkehr ab 30 Fahrten; angenommen zahlt die Wegekasse, und der Antragsteller gewinnt 5 Ansehen für 5 Jahre.
