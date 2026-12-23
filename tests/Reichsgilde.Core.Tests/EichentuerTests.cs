@@ -258,7 +258,7 @@ static class EichentuerTests
                 Pruefe.Wahr(gezaehlt >= 4, $"{datei}: {gezaehlt} Flächengruppen geprüft");
             }
         }),
-        ("Bogentor: das Tor passt in die Öffnung des Schmieds (Stufe 1 und 2), die Mauer bleibt stehen", () =>
+        ("Bogentor: das Tor passt in die Öffnung des Schmieds (alle drei Stufen), die Mauer bleibt stehen", () =>
         {
             var tor = new Glb(Path.Combine(Modelle(), Eichentuer.TorDatei + ".glb"));
             var (tmn, tmx) = tor.Huelle(Eichentuer.TorNah);
