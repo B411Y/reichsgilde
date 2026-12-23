@@ -17,6 +17,7 @@ public partial class MarktTischAnzeige
     }
 
     private VBoxContainer _karrenTeil = null!;
+    private HSeparator _trennlinie = null!;
     private Warenbild _karrenBild = null!;
     private Button _zurueck = null!, _vor = null!, _karrenName = null!;
     private Label _hafen = null!;
@@ -55,7 +56,8 @@ public partial class MarktTischAnzeige
     {
         _ladefelder.Clear();
         _karrenTeil = new VBoxContainer();
-        _karrenTeil.AddChild(new HSeparator());
+        _trennlinie = new HSeparator();
+        _karrenTeil.AddChild(_trennlinie);
         var reihe = new HBoxContainer();
         _karrenTeil.AddChild(reihe);
         _zurueck = Tisch.NurTastenfokus(Tisch.SteinKnopf("◀", ""));
@@ -129,7 +131,7 @@ public partial class MarktTischAnzeige
         _zurueck.Visible = _vor.Visible = mehrere;
         _karrenBild.Visible = !_eng;
         _karrenBild.BildSetzen(KarrenTextur(k));
-        var name = mehrere ? $"{k.Name}  {am.FindIndex(e => e.Karren == gewaehlt.Karren) + 1}/{am.Count} ▾" : k.Name;
+        var name = mehrere ? $"{k.Name}  {am.FindIndex(e => e.Karren == gewaehlt.Karren) + 1}/{am.Count}  ▼" : k.Name;
         if (_karrenName.Text != name) _karrenName.Text = name;
         _karrenName.Disabled = !mehrere;
         _karrenName.TooltipText = $"Heimat: {gewaehlt.Heimat.Name}";

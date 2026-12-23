@@ -1817,3 +1817,7 @@ TischSiegelText/colors/font_color = Color(1, 0.9137, 0.8392, 1)
 TischSiegelText/fonts/font = SubResource("Fett")
 TischSiegelText/font_sizes/font_size = 22
 TischSpalte/fonts/font = SubResource("TischKursiv")
+TischDunkelNameKlein/base_type = &"Label"
+TischDunkelNameKlein/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischDunkelNameKlein/font_sizes/font_size = 26
+TischDunkelNameKlein/fonts/font = SubResource("Fett")

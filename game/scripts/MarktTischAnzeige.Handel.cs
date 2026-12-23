@@ -148,6 +148,9 @@ public partial class MarktTischAnzeige
     {
         // Mit Karren steht das Bild neben dem Text, ohne ihn groß darüber
         _warenKopf.Vertical = !mitKarren && !_eng;
+        // Eng: kleinerer Name, ohne Wertigkeitswort (Rahmen und Tooltip nennen sie) und ohne Trennlinie, damit die Ladung zu sehen bleibt
+        _name.ThemeTypeVariation = _eng ? "TischDunkelNameKlein" : "TischDunkelName";
+        _wort.Visible = _trennlinie.Visible = !_eng;
         var ohne = Mathf.Min(Mass("bild_ohne_karren"), _hoehe * (_eng ? 0.35f : 0.45f));
         _bild.Seite = !mitKarren ? ohne : Mass(_eng ? "bild_eng" : "bild_mit_karren");
     }

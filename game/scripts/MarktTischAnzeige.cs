@@ -146,7 +146,7 @@ public partial class MarktTischAnzeige : PanelContainer
             "Die Preise folgen Nachfrage und Angebot. ▲ über dem Grundpreis: gut zum Verkaufen. ▼ darunter: gut zum Kaufen.\nKlick: Lexikon"));
         hilfe.Pressed += () => Lexikon.Oeffnen("markt");
         kopf.AddChild(hilfe);
-        var zu = Tisch.NurTastenfokus(Tisch.SteinKnopf("✕", ""));
+        var zu = Tisch.NurTastenfokus(Tisch.SteinKnopf("×", ""));
         zu.Pressed += Hide;
         kopf.AddChild(zu);
         foreach (var knopf in new Control[] { _nadel, hilfe }) Tooltips.Unter(knopf, kopf); // der Hinweis verdeckt die Nachbarn nicht
