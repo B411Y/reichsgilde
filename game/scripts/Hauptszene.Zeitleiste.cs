@@ -56,6 +56,7 @@ public partial class Hauptszene
             knopf.CustomMinimumSize = new Vector2(LadeStil.Mass("tempo_breite"), 0);
             knopf.Visible = !test || Entwickler.Aktiv;
             knopf.SetMeta("klang", "still");
+            knopf.SetMeta("tipp", knopf.TooltipText); // gilt wieder, sobald der Knopf nicht mehr gesperrt ist
             _tempoKnoepfe.Add(knopf);
         }
         var luft = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -90,13 +91,16 @@ public partial class Hauptszene
         // Ein Haltegrund (Ratssitzung, Jahresbericht im Einzelspiel) sperrt Pause und Tempo, bis das Fenster zu ist
         var gesperrt = takt.IstAngehalten;
         _pauseKnopf.Disabled = _simulation.IstBeendet || gesperrt;
-        var tipp = gesperrt && takt.Haltegruende.All(g => g == HaltegrundPlatzwahl) ? "Pause, bis Wohnhaus und Werkstatt stehen."
+        var tipp = _simulation.IstBeendet ? "Die Partie ist beendet."
+            : gesperrt && takt.Haltegruende.All(g => g == HaltegrundPlatzwahl) ? "Pause, bis Wohnhaus und Werkstatt stehen."
             : gesperrt ? $"Die Zeit ruht, bis {string.Join(" und ", takt.Haltegruende)} {(takt.Haltegruende.Count > 1 ? "geschlossen sind" : "geschlossen ist")}." : "";
         if (_pauseKnopf.TooltipText != tipp) _pauseKnopf.TooltipText = tipp;
         for (var i = 0; i < _tempoKnoepfe.Count; i++)
         {
             _tempoKnoepfe[i].SetPressedNoSignal(!takt.IstPausiert && Taktgeber.AlleTempostufen /* TESTTEMPO */[i] == takt.Tempo);
             _tempoKnoepfe[i].Disabled = gesperrt;
+            var grund = gesperrt ? tipp : _tempoKnoepfe[i].GetMeta("tipp").AsString();
+            if (_tempoKnoepfe[i].TooltipText != grund) _tempoKnoepfe[i].TooltipText = grund;
         }
     }
 

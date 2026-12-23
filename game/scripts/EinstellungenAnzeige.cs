@@ -619,7 +619,7 @@ public sealed class EinstellungenAnzeige
 
         // ── Meldungen ────────────────────────────────────────────────────────
         s = _seiten[3];
-        Hinweis(s, "Art, Haus und Stadt.").MitTipp("Jede Meldung kommt gar nicht, nur im Verlauf (Bericht), als Siegel rechts über der Lade oder als großer Brief. Die Wahl gilt für euer Haus und die Stadt; was andere Häuser tun, steht immer nur im Verlauf.");
+        Hinweis(s, "Je Art wählen, wie gemeldet wird.").MitTipp("Jede Meldung kommt gar nicht, nur im Verlauf (Bericht), als Siegel rechts über der Lade oder als großer Brief. Die Wahl gilt für euer Haus und die Stadt; was andere Häuser tun, steht immer nur im Verlauf.");
         _siegelBewegung = Schalter(s, "Siegel und Briefe bewegen", () => "Aus: Briefe, Siegel und Bücher erscheinen sofort, ohne Sprung, Drehen, Aufrollen oder Kameraschwenk. Für alle, denen Bewegung im Bild unangenehm ist.",
                                    an => Meldungseinstellungen.Bewegung = an);
         foreach (var thema in Meldungseinstellungen.Ordnung.Themen)

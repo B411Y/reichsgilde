@@ -296,7 +296,7 @@ public partial class WohnhausAnzeige : PanelContainer
         _hinterzimmerText.TooltipText = "Ausbauen: Reiter „Haus“.";
         _hinterzimmerText.MouseFilter = Control.MouseFilterEnum.Pass;
         if (_hinterKnopf is not null)
-            _hinterKnopf.TooltipText = "Im Hinterzimmer heuert ihr Banden an, schreibt Erpresserbriefe und stellt Wächter vor eure Häuser. Die Banden ziehen ab 20 Uhr los.";
+            _hinterKnopf.TooltipText = ohneHinterzimmer ? "Kein Hinterzimmer – erst ab dem Bürgerhaus (Reiter „Haus“: Ausbauen)." : "";
     }
 
     /// <summary>Setzt einen Text nur, wenn er sich ändert (spart das Neuvermessen der Tafel).</summary>

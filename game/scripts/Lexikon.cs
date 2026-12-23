@@ -259,6 +259,10 @@ public static class Lexikon
     /// <summary>Alle bekannten Platzhalter. Neue Namen hier eintragen; die Prüfung (<see cref="Pruefen"/>) meldet unbekannte.</summary>
     public static readonly IReadOnlyDictionary<string, Func<Wirtschaftsdaten, Stadtwirtschaft?, string?>> Werte = WerteBauen();
 
+    /// <summary>Tempo eines Karrens auf diesem Belag gegen den Fahrweg (100 %), wie in der Wegtafel.</summary>
+    private static string? Wegtempo(Wirtschaftsdaten d, Reichsgilde.Core.Bauen.Belagstufe s) =>
+        d.Wegebau is { } g ? $"{Ganz(Math.Round(100 / g.Zeitfaktor(g.TempoVon(s))))} %" : null;
+
     private static Dictionary<string, Func<Wirtschaftsdaten, Stadtwirtschaft?, string?>> WerteBauen()
     {
         var w = new Dictionary<string, Func<Wirtschaftsdaten, Stadtwirtschaft?, string?>>
@@ -271,6 +275,9 @@ public static class Lexikon
             ["steuer_max"] = (d, _) => d.Politik.Kasse is { } k ? $"{k.SteuerMax} %" : null,
             ["ap_max"] = (d, _) => d.Aktionspunkte?.Hoechstens.ToString(),
             ["bankrott_jahre"] = (d, _) => d.Schulden.JahreBisBankrott.ToString(),
+            ["wegtempo_trampelpfad"] = (d, _) => Wegtempo(d, Reichsgilde.Core.Bauen.Belagstufe.Trampelpfad),
+            ["wegtempo_kies"] = (d, _) => Wegtempo(d, Reichsgilde.Core.Bauen.Belagstufe.Kies),
+            ["wegtempo_pflaster"] = (d, _) => Wegtempo(d, Reichsgilde.Core.Bauen.Belagstufe.Pflaster),
             ["haendlerspanne"] = (d, _) => d.Handel is { } h ? Prozent(h.Aufschlag) : null,
             ["markt_von"] = (d, _) => d.Handel?.MarktVon.ToString(),
             ["markt_bis"] = (d, _) => d.Handel?.MarktBis.ToString(),

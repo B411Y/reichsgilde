@@ -63,7 +63,7 @@
   "kennung": "kurzuebersicht",
   "titel": "Kurzübersicht",
   "gruppe": "Spiel",
-  "text": "Die Tafel rechts, wenn ihr einen eigenen Betrieb anklickt: Ware wählen, Zustand, „Beheben“, und „Mehr“ für mehr, darunter das [[betrieb-verkaufen|Verkaufen]]. Personal, Produktion, Lager, Karren und Einrichtung stellt ihr drinnen ein ([[innenansicht]])."
+  "text": "Die Tafel rechts, wenn ihr einen eigenen Betrieb anklickt: Ware wählen, Zustand, „Beheben“, und „Mehr“ für weitere Verwaltung, darunter das [[betrieb-verkaufen|Verkaufen]]. Personal, Produktion, Lager, Karren und Einrichtung stellt ihr drinnen ein ([[innenansicht]])."
  },
  {
   "kennung": "innenansicht",
@@ -339,7 +339,7 @@
   "kennung": "belag",
   "titel": "Belag",
   "gruppe": "Hafen und Wege",
-  "text": "Trampelpfad, Fahrweg, Kies oder Pflaster. Tempo der Karren gegen den Fahrweg (100 %): Trampelpfad etwa 82 %, Kies etwa 112 %, Pflaster 115 %. Viel Verkehr tritt einen Trampelpfad zum Fahrweg aus, ohne Verkehr wächst er wieder zu. Kies und Pflaster halten, verfallen aber langsam (Lücken, Gras in den Fugen), bis jemand sie ausbessert. Siehe [[weg]]."
+  "text": "Trampelpfad, Fahrweg, Kies oder Pflaster. Tempo der Karren gegen den Fahrweg (100 %): Trampelpfad etwa {wert:wegtempo_trampelpfad}, Kies etwa {wert:wegtempo_kies}, Pflaster {wert:wegtempo_pflaster}. Viel Verkehr tritt einen Trampelpfad zum Fahrweg aus, ohne Verkehr wächst er wieder zu. Kies und Pflaster halten, verfallen aber langsam (Lücken, Gras in den Fugen), bis jemand sie ausbessert. Siehe [[weg]]."
  },
  {
   "kennung": "beruf",
