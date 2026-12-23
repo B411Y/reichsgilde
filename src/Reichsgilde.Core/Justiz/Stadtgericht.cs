@@ -472,8 +472,11 @@ public sealed class Stadtgericht
         _letzterGerichtstag.Clear();
         _letzteUrteile.Clear();
 
-        foreach (var v in _verfahren)
+        // Wie viele Beweise jeder Ankläger zu Beginn des Gerichtstags hat: Ein früheres Verfahren kann dieselben Taten schon erledigen.
+        var beweiseVorher = _verfahren.Select(v => Beweise(v.Anklaeger, v.Beklagter).Count()).ToList();
+        for (var i = 0; i < _verfahren.Count; i++)
         {
+            var v = _verfahren[i];
             if (!v.Beklagter.IstAktiv || !v.Anklaeger.IstAktiv)
             {
                 Eintrag($"Gerichtstag {jahr}: Das Verfahren {v.Anklaeger.Inhaber} gegen {v.Beklagter.Inhaber} wird eingestellt.", geheimnis: v.GeheimnisArt);
@@ -482,6 +485,13 @@ public sealed class Stadtgericht
             var beweise = Beweise(v.Anklaeger, v.Beklagter).ToList();
             var stimmen = Prognose(v);
             var schuldig = IstSchuldig(stimmen);
+            if (!schuldig && beweise.Count < beweiseVorher[i])
+            {
+                // Die Klage scheitert nur, weil heute schon über diese Taten geurteilt wurde: kein Freispruch, keine Entschädigung.
+                Eintrag($"Gerichtstag {jahr}: Das Verfahren {v.Anklaeger.Inhaber} gegen {v.Beklagter.Inhaber} wird eingestellt – über diese Taten ist schon geurteilt.",
+                    geheimnis: v.GeheimnisArt);
+                continue;
+            }
             var zaehlung = $"Anklage: {v.Anklaeger.Inhaber}; {stimmen.Count(s => s.Schuldig)} von {stimmen.Count} Richtern: schuldig";
             string text;
             if (schuldig)
@@ -610,6 +620,9 @@ public sealed class Stadtgericht
         if (!_kerkerBis.Remove(konto)) return;
         _w.Familien.ZugAnlass(konto, "kerker");
     }
+
+    /// <summary>Das gefangene Oberhaupt ist tot: Die Strafe galt ihm – der Erbe sitzt sie nicht ab (ohne Wurf). Der Pranger gilt dem Haus und bleibt.</summary>
+    internal void GefangenerTot(Konto konto) => _kerkerBis.Remove(konto);
 
     /// <param name="fuer">Spitzelbericht und Gerüchte: nur für dieses Haus bestimmt (vertraulich).</param>
     /// <param name="geheimnis">Handelt der Eintrag von einem Geheimnis (Urteil nach einer Anzeige, Spitzelbericht): seine Art für das Siegel der Meldung.</param>

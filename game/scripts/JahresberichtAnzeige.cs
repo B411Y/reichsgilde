@@ -191,7 +191,7 @@ public partial class JahresberichtAnzeige : PanelContainer
         _inhalt.AddChild(new HSeparator());
         Text("Rangliste der Häuser", 16);
         var rang = Raster(4);
-        var rangTipps = new[] { "Platz nach Reinvermögen; ausgeschiedene Häuser stehen ohne Rang.", "Das Haus mit seinem Wappen.", "Stand in der Stadt, vom Gemeinen bis zum Patrizier.", "Reinvermögen: Bargeld, Lager, Gebäude und Karren minus Schulden." };
+        var rangTipps = new[] { "Platz nach Reinvermögen; ausgeschiedene Häuser stehen ohne Rang.", "Das Haus mit seinem Wappen.", "Stand in der Stadt, vom Gemeinen bis zum Reichsgrafen.", "Reinvermögen: Bargeld, Verliehenes und Wert des Wohnhauses minus Schulden." };
         var rangNr = 0;
         foreach (var kopf in new[] { "Rang", "Haus", "Stand", "Vermögen" })
             Label(rang, kopf, 13, Grau).TooltipText = rangTipps[rangNr++];

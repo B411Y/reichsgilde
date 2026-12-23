@@ -71,11 +71,16 @@ public partial class Kaminrauch : Node3D
     {
         Name = "Kaminrauch";
         TopLevel = true;   // die Matrizen der Instanzen sind Weltwerte, die Lage der Eltern darf sie nicht ändern
+        if (_material is null) return;   // zum ersten Mal im Baum: das meldet _Ready
+        // Umgehängt (Stadtansicht.InGruppe): _Ready läuft nicht noch einmal, _ExitTree hat aber abgemeldet
+        Feuer.Zeitgeber(_material);
+        Aktuell = this;
     }
 
     public override void _ExitTree()
     {
         if (Aktuell == this) Aktuell = null;
+        if (_material is not null) Feuer.ZeitgeberWeg(_material); // sonst sammelte jede neue Stadt ein totes Material in den Listen des Feuers
     }
 
     public override void _Ready()

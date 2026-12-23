@@ -134,12 +134,12 @@ public sealed class Domamt
 
     /// <summary>
     /// Wer bei der Wahl dieses Jahres zur Wahl steht: die Bewerber, die die Bedingungen noch erfüllen, und im Wahljahr der Inhaber, wenn er
-    /// sie noch erfüllt – in der Reihenfolge der Konten. Leer = keine Wahl.
+    /// sie noch erfüllt – in der Reihenfolge der Konten, ohne die im Kerker. Leer = keine Wahl.
     /// </summary>
     internal List<Konto> KandidatenListe(int jahr)
     {
         if (!IstAktiv || !IstWahljahr(jahr)) return new();
-        return _w.Konten.Where(k => (_bewerbungen.Contains(k) || k == Inhaber) && EignungVerboten(k) is null).ToList();
+        return _w.Konten.Where(k => (_bewerbungen.Contains(k) || k == Inhaber) && EignungVerboten(k) is null && !_w.Justiz.ImKerker(k)).ToList();
     }
 
     /// <summary>Die Kandidaten der nächsten Wahl (wie in der Sitzung), der Inhaber markiert.</summary>

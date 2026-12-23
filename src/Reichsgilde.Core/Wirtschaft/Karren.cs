@@ -46,6 +46,13 @@ public sealed partial class Karren
     public KarrenDaten Daten { get; }
     public Betrieb Heimat { get; }
 
+    /// <summary>
+    /// Gehört dieser Karren zur Startausstattung des Betriebs (<see cref="Stadtwirtschaft.BetriebEroeffnen"/>)? Bezahlt hat ihn niemand, darum
+    /// bringt er beim Verkauf keinen Erlös (<see cref="Stadtwirtschaft.KarrenErloes(Karren)"/>) – sonst ließe sich mit Pachten, Verkaufen und Kündigen
+    /// Geld erzeugen. Ältere Spielstände kennen das Merkmal nicht; ihre Karren gelten als gekauft.
+    /// </summary>
+    public bool Startkarren { get; internal set; }
+
     public KarrenZustand Zustand { get; private set; } = KarrenZustand.AmBetrieb;
 
     /// <summary>Ist der Karren unterwegs (zum Markt oder zu einem Betrieb, auch wartend an Tor, Brücke oder beim Verweilen)?</summary>
@@ -290,6 +297,13 @@ public sealed partial class Karren
             if (StandortVon(w) is { } dort && dort != Heimat) Abfahren(KarrenZustand.ZumBetrieb, dort, Heimat, zeit, w);
             else StandortBetrieb = null;
             return;
+        }
+
+        // Stand er beladen daheim (vorher selbst gefahren), lädt er erst ab – sonst ginge die Ladung beim Beladen verloren.
+        if (_ladung.Count > 0)
+        {
+            foreach (var (ware, stueck) in _ladung) Heimat.Einlagern(ware, stueck);
+            _ladung.Clear();
         }
 
         // Ein vorgemerkter Handelsauftrag geht dem Verwalter vor.
@@ -714,6 +728,7 @@ public sealed partial class Karren
         FahrtenImJahr = FahrtenImJahr, FahrtenVorjahr = FahrtenVorjahr, FahrtenGanzesJahr = _ganzesJahr, ZielHafen = ZielHafen,
         UeberfallUm = UeberfallUm, UeberfallEskorte = UeberfallUm is null ? null : UeberfallEskorte ?? "",
         UeberfallNacht = UeberfallUm is not null && UeberfallNacht ? true : null,
+        Startkarren = Startkarren ? true : null,
     };
 
     internal void Wiederherstellen(KarrenStand s)
@@ -744,6 +759,7 @@ public sealed partial class Karren
         UeberfallUm = s.UeberfallUm; // ältere Spielstände: kein offener Überfall (der Wurf fiel dort schon bei der Abfahrt)
         UeberfallEskorte = string.IsNullOrEmpty(s.UeberfallEskorte) ? null : s.UeberfallEskorte;
         UeberfallNacht = s.UeberfallNacht ?? false;
+        Startkarren = s.Startkarren ?? false;
     }
 
     /// <summary>Die Ladung geht verloren (Überfall).</summary>

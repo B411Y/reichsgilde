@@ -117,7 +117,7 @@ public partial class Stadtansicht
         if (tisch == GastTisch.Kanzel) return FigurenBaukasten.Statist(platz, Volk.Mensch, false, "Prediger", grau: true);
         var wahl = Streuung(nummer, 71) % 12;
         var volk = wahl switch { 6 or 7 => Volk.Zwerg, 8 => Volk.Halbling, 9 => Volk.Elb, 10 => Volk.Ork, _ => Volk.Mensch };
-        var frau = Streuung(nummer, 53) % 5 < 2;
+        var frau = !volk.NurMaenner() && Streuung(nummer, 53) % 5 < 2;
         var kopf = frau ? (Streuung(nummer, 29) % 2 == 0 ? Kopfbedeckung.Haube : Kopfbedeckung.Schleier)
             : (Streuung(nummer, 29) % 6) switch { 0 => Kopfbedeckung.Barett, 1 => Kopfbedeckung.Kapuze, _ => Kopfbedeckung.Keine };
         return FigurenBaukasten.Statist(platz, volk, frau, "Gast", kopf, grau: Streuung(nummer, 11) % 6 == 0);
