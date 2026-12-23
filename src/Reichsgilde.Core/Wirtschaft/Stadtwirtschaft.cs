@@ -1267,9 +1267,11 @@ public sealed partial class Stadtwirtschaft
         var alt = betrieb.Name;
         BetriebUmbenennen(betrieb, NameNachAusbau(betrieb, betrieb.Art)); // „Gießerei an der Ostgasse“ → „Schmiede an der Ostgasse“
         var name = betrieb.Name == alt ? "" : $" Der Betrieb heißt nun {betrieb.Name}.";
-        Melden($"{betrieb.Konto.Inhaber} baut {alt} aus: Stufe {neu.Stufe}, {neu.Name}.{name}");
-        return Befehlsergebnis.Ok($"{alt} wird ausgebaut – Stufe {neu.Stufe}, {neu.Name} ({Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung}): " +
-                                  $"{neu.Plaetze} Arbeitsplätze, neue Waren: {string.Join(", ", NeueWaren(betrieb))}.{name}");
+        // Befehl und Stadt melden denselben Satz: So zeigt die Oberfläche nur den einen Brief „Vom Bau“ (Klicktest 23.12.2026)
+        var text = $"{betrieb.Konto.Inhaber} baut {alt} aus: Stufe {neu.Stufe}, {neu.Name} ({Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung}). " +
+                   $"{neu.Plaetze} Arbeitsplätze, neue Waren: {string.Join(", ", NeueWaren(betrieb))}.{name}";
+        Melden(text);
+        return Befehlsergebnis.Ok(text);
     }
 
     /// <summary>Was eine Werkstatt nach dem Ausbau zusätzlich herstellen kann (bzw. gerade dazubekommen hat).</summary>

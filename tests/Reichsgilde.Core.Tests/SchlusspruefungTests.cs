@@ -1,4 +1,5 @@
 using System.Globalization;
+using Reichsgilde;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Entwickler;
@@ -45,6 +46,25 @@ static class SchlusspruefungTests
             BisMinute(sim, brand.BrandEnde + 1);
             var aus = meldungen.Single(m => m.Contains(" brennt nicht mehr"));
             Pruefe.Wahr(aus.StartsWith(char.ToUpper(b.Name[0], CultureInfo.InvariantCulture) + b.Name[1..], StringComparison.Ordinal), aus);
+        }),
+
+        ("Schlussprüfung: Befehl und Stadt melden beim Ausbau denselben Satz, er gehört zu „Vom Bau“ und nennt Kosten, Plätze, Waren und neuen Namen", () =>
+        {
+            var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos },
+                wirtschaftsdaten: Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
+            var w = sim.Wirtschaft!;
+            var k = w.KontoEroeffnen("Familie Fuchs", startvermoegen: 200_000);
+            var b = w.BetriebEroeffnen("Gießerei an der Ostgasse", Betriebsart.Giesserei, k, startkarren: "");
+            k.GradSetzen(b.Artdaten.Beruf, 5);
+            var meldungen = new List<Meldung>();
+            w.Gemeldet += meldungen.Add;
+            var e = w.Ausfuehren(k, new BetriebAusbauen(b.Name));
+            Ok(e);
+            Pruefe.Gleich(e.Meldung, meldungen.Single().Text); // gleicher Text: die Oberfläche zeigt ihn nur einmal
+            foreach (var teil in new[] { "Gulden", "Arbeitsplätze", "neue Waren:", b.Name })
+                Pruefe.Wahr(e.Meldung.Contains(teil, StringComparison.Ordinal), teil + " fehlt: " + e.Meldung);
+            var ordnung = Meldungsordnung.AusJson(File.ReadAllText(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "meldungen.json")));
+            Pruefe.Gleich("Bau", ordnung.Einordnen(meldungen.Single()).Id);
         }),
 
         ("Schlussprüfung: Ein Karren an einem anderen Betrieb bekommt keinen Handelsauftrag, sonst spränge er samt Ladung heim", () =>
