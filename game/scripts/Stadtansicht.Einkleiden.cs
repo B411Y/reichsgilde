@@ -4,13 +4,14 @@ using Reichsgilde.Core.Dynastie;
 
 namespace Reichsgilde;
 
-// Neue Passanten einkleiden, ohne dass das Bild stockt (23.12.2026). Zum Vergleichen mit --einkleiden=<Liste> (0 = alle aus):
+// Neue Passanten einkleiden, ohne dass das Bild stockt (23.12.2026). Zwei Teile, zum Vergleichen einzeln mit --einkleiden=<Liste> (0 = alle aus):
 //   fern       ferne Figuren sind nur eine Instanz der gebackenen Fassung, ohne Skelett und eigene Kleider
+//   schlange   höchstens ein Nahkörper je Bild, der nächste zuerst; bis dahin steht die gebackene Fassung
 public partial class Stadtansicht
 {
     private static readonly string[]? EinkleidenOption = Wasserarten.Startoption("einkleiden")?.Split(',');
     private static bool EinkleidenAn(string teil) => EinkleidenOption is null || EinkleidenOption.Contains(teil) || EinkleidenOption.Contains("pruefen");
-    private static readonly bool EinkleidenFern = EinkleidenAn("fern");
+    private static readonly bool EinkleidenFern = EinkleidenAn("fern"), EinkleidenSchlange = EinkleidenAn("schlange");
     private static readonly bool EinkleidenMessen = EinkleidenOption is not null || Wasserarten.Startoption("messung") is not null;
 
     private readonly Dictionary<(string Datei, int Gang, bool Barett), (KleiderVat Vat, double Dauer)> _kleiderVat = new();
@@ -21,6 +22,10 @@ public partial class Stadtansicht
     private double _einkleidenUhr;
 
     // ── Nahkörper ──
+
+    private static readonly HashSet<Figur> _nahWuensche = new();
+
+    private static void NahkoerperWuenschen(Figur f) => _nahWuensche.Add(f);
 
     private static void NahkoerperBauen(Figur f)
     {
@@ -34,10 +39,22 @@ public partial class Stadtansicht
         _nahMsHoechstens = Math.Max(_nahMsHoechstens, ms);
     }
 
-    /// <summary>Einmal am Anfang jedes Bilds: Zähler zurücksetzen und melden.</summary>
-    private void NahkoerperZaehlen()
+    /// <summary>
+    /// Einmal am Anfang jedes Bilds: von den Figuren, die im letzten Bild einen Nahkörper wollten, bekommt ihn die nächste. Wer ihn schon
+    /// braucht, geht vor denen, die sich der Grenze erst nähern. Wer noch wartet, meldet sich im selben Bild wieder.
+    /// </summary>
+    private void NahkoerperZuteilen()
     {
         _nahImBild = 0;
+        if (_nahWuensche.Count > 0)
+        {
+            Figur? naechste = null;
+            foreach (var f in _nahWuensche)
+                if (f.Koerper is null && f.KoerperBauen is not null && IsInstanceValid(f.Modell) && f.Modell.IsInsideTree()
+                    && (naechste is null || (f.NahBald, f.Achsabstand, f.Nummer).CompareTo((naechste.NahBald, naechste.Achsabstand, naechste.Nummer)) < 0)) naechste = f;
+            _nahWuensche.Clear();
+            if (naechste is not null) NahkoerperBauen(naechste);
+        }
         EinkleidenMelden();
     }
 
@@ -91,7 +108,7 @@ public partial class Stadtansicht
         // Eigene Kleiderbahn je Hinkseite (3–5 links, 6–8 rechts).
         var schluessel = (art.Datei, gang + (hinkt switch { Koerperseite.Links => 3, Koerperseite.Rechts => 6, _ => 0 }), barett);
         if (_kleiderVat.TryGetValue(schluessel, out var fertig)) return fertig;
-        if (einerJeBild && _gebackenBild == _figurenBild) return null;
+        if (einerJeBild && EinkleidenSchlange && _gebackenBild == _figurenBild) return null;
         _gebackenBild = _figurenBild;
         var uhr = Stopwatch.StartNew();
         var modell = Modell($"figuren/koerper/{art.Datei}")!.Instantiate<Node3D>();
@@ -147,6 +164,6 @@ public partial class Stadtansicht
         if (_einkleidenUhr < 10) return;
         _einkleidenUhr = 0;
         GD.Print($"[einkleiden] Zoom {_kamera.Size:0}: Nahkörper {_nahGebaut} gebaut, höchstens {_nahHoechstens} je Bild, im Mittel {(_nahGebaut > 0 ? _nahMs / _nahGebaut : 0):F1} ms, höchstens {_nahMsHoechstens:F1} ms; " +
-                 $"Fernkörper {_fernGebaut}; gebacken {_gebacken} Sätze in {_backMs:F0} ms");
+                 $"Fernkörper {_fernGebaut}; gebacken {_gebacken} Sätze in {_backMs:F0} ms; es warten {_nahWuensche.Count}");
     }
 }

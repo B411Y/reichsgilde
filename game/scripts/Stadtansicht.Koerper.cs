@@ -359,13 +359,28 @@ public partial class Stadtansicht
         // Auch beim Warten benutzt die Kette das Arbeitsrig für Hände, Schritte
         // und Gesten. Sonst bleibt dessen letzte Pose unter dem Nahkörper stehen.
         var frei = FigurenLod.FreiePose(f.KiKlip, f.ProbeRuecklast) && f.Finger?.AnKette != true;
+        f.NahWartet = false;
         if (!frei && f.Koerper is null)
         {
             if (f.Fernleib is { } ruht) { ruht.Ganganteil = -1; ruht.Arbeit.Visible = true; }
             return false;
         }
         bool gewand = Stadtgewand(f), fern = gewand && (gebacken || f.GewandFern);
-        if (f.Koerper is null && !(fern && EinkleidenFern)) NahkoerperBauen(f);
+        if (f.Koerper is null && !(fern && EinkleidenFern))
+        {
+            if (!EinkleidenSchlange) NahkoerperBauen(f);
+            else
+            {
+                NahkoerperWuenschen(f);
+                if (gewand && f.FernErlaubt) f.NahWartet = fern = true; // die gebackene Fassung steht, bis der Nahkörper fertig ist
+                else
+                {
+                    if (f.Fernleib is { } ruht) ruht.Arbeit.Visible = true;
+                    return false; // Notfall: das Arbeitsmodell
+                }
+            }
+        }
+        else if (f.Koerper is null && f.NahBald) NahkoerperWuenschen(f);
         if (fern)
         {
             if ((f.Fernleib ??= f.FernBauen!(true)) is not { } leib) return true; // seine Kleidung ist im nächsten Bild gebacken

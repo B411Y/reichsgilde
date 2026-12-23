@@ -684,4 +684,5 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung |
 |---|---|
 | Fern | Ferne Figuren sind eine Instanz der gebackenen Fassung mit eigener Uhr (`Fernkoerper`). Skelett und Kleider entstehen erst für die nahe Ansicht. |
+| Schlange | Höchstens ein Nahkörper je Bild, der nächste zur Blickachse zuerst. Bis dahin steht die gebackene Fassung an derselben Stelle. Ist sie nicht möglich, zeigt sich kurz das Arbeitsmodell. Drei Meter vor der Grenze entsteht der Nahkörper schon auf Vorrat. |
 | Offen | Kleiderteile je Körper teilen und Hinkende in Scheiben backen, wenn die fertigen Kleiderdateien vom PC da sind. |

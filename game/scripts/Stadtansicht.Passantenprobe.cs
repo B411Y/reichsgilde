@@ -522,6 +522,8 @@ public partial class Stadtansicht
             if (p.Eingezogen || p.Figur is not { Probe: true } f) continue;
             var nah = auge is { } a && p.Knoten.IsInsideTree() && (p.Knoten.GlobalPosition - a).LengthSquared() < ProbeEgoNahRadius * ProbeEgoNahRadius;
             if (nah == f.ProbeNah) continue;
+            // Erst wechseln, wenn der Nahkörper steht. Bis dahin zeigt die Ego-Ansicht die gebackene Fassung.
+            if (nah && EinkleidenSchlange && Stadtgewand(f) && f.Koerper is null) { f.Achsabstand = (p.Knoten.GlobalPosition - auge!.Value).Length(); NahkoerperWuenschen(f); continue; }
             f.ProbeNah = nah;
             f.Neu = true; // die Pose sofort setzen
         }
@@ -1347,7 +1349,7 @@ public partial class Stadtansicht
         if (!_stadtVerdeckt)
         {
             foreach (var p in _passanten.Values)
-                if (!p.Eingezogen && p.Figur is { Probe: true, ProbeNah: false } f && (_probeVat || f.GewandFern) && p.Knoten.Visible)
+                if (!p.Eingezogen && p.Figur is { Probe: true, ProbeNah: false } f && (_probeVat || f.GewandFern || f.NahWartet) && p.Knoten.Visible)
                     ProbeVatEintragen(f, p.Knoten.Position);
             if (_probeVat)
                 foreach (var brand in _blitze.Values)
@@ -1356,7 +1358,7 @@ public partial class Stadtansicht
                             if (!h.Figur.ProbeNah && IsInstanceValid(h.Knoten) && h.Knoten.Visible && ProbeArtGebacken(h.Figur.ProbeArt))
                                 ProbeVatEintragen(h.Figur, h.Knoten.Position, kette: true);
             foreach (var m in _probeMessfiguren)
-                if (_probeVat || m.Figur.GewandFern) ProbeVatEintragen(m.Figur, m.Knoten.Position);
+                if (_probeVat || m.Figur.GewandFern || m.Figur.NahWartet) ProbeVatEintragen(m.Figur, m.Knoten.Position);
             if (_probeVat) KarrenVatEintragen(); // Zieher und Zugtiere der Karren (Stadtansicht.Zugtiere.cs)
         }
         var schatten = _passantenSchatten ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
@@ -1498,6 +1500,7 @@ public partial class Stadtansicht
             aussehen = aussehen with { Volk = volk, Frau = (volk is Volk.Mensch or Volk.Zwerg or Volk.Elb or Volk.Halbling) && aussehen.Frau || ProbeVoelkerMischen == "reihe" && zeile % 2 == 1, Haut = HautVon(volk), Kopf = i % 3 == 0 && ProbeVoelkerMischen != "reihe" ? Kopfbedeckung.Kapuze : aussehen.Kopf };
             if (ProbefigurEinsetzen(knoten, aussehen, nummer, i % 13 == 0 && ProbeVoelkerMischen != "reihe" ? "Bettler" : null) is not { } figur) { knoten.QueueFree(); continue; }
             if (!_passantenSchatten) FigurSchatten(figur, false);
+            figur.InVatListe = true;
             var tempo = art == "Tragen" ? 0.9f : art == "Gehen" && !figur.ProbeRuecklast
                 ? PassantenGang.Profil(figur.ProbeArt, figur.Gang).Tempo * GangMass(figur) : 1.3f;
             _probeMessfiguren.Add(new ProbeMessfigur(knoten, figur, anfang, richtung, Math.Max(strecke, 0.01f), tempo, art));
