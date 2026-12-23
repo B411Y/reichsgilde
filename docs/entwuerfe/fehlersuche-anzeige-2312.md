@@ -4,19 +4,21 @@ Prüfung am Code von `game/scripts` auf dem Stand von PR #696 (`6552fa3b`), Bran
 
 **Grenzen.** Godot lief nicht: Kein Befund und keine Behebung ist im Spiel gesehen, keine Bildzeit gemessen. Gelesen wurden die Wege, die jedes Bild, beim Laden und beim Verlassen laufen (`Hauptszene`, `Stadtansicht`, Passanten, Kleidung, Vögel, Feuer, Wasser, Wetter, Löschkette, Diebe); der übrige Bestand nur über Suchmuster (Ereignisse, Zeitgeber, `QueueFree`, Fäden, statische Felder, `Clamp`/`First`/`Max` auf leeren Listen). Die gesperrten Dateien (Markt, Tooltips, Karren, Räume, Innenräume, Handschuh, Mauszeiger, Stil) wurden nur so weit gestreift, wie diese Muster reichen; „kein Befund“ heißt dort nicht „geprüft“. `dotnet build game` baut (0 Fehler), alle 2826 Kerntests bestehen.
 
-**Zahl der Befunde:** 3 hoch, 9 mittel, 10 niedrig. Behoben sind 9 (Nr. 1 nur teilweise), in 10 Commits.
+**Zahl der Befunde:** 3 hoch, 9 mittel, 10 niedrig. Behoben waren in der ersten Runde 9 (Nr. 1 nur teilweise), in 10 Commits.
+
+**Zweite Runde** (Branch `darstellung/haenger-cloud`, auf `main` a94f23d1): behoben sind 6, 7, 8, 9, der Rest von 1, 18, 20, 21 und 22, je Befund ein Commit. Godot lief wieder nicht: Was im Spiel zu messen ist, steht unten unter „Messliste der zweiten Runde“. Offen bleiben 2, 4, 5, 19 (andere Aufträge) und die Vermutung 10.
 
 | Nr. | Schwere | Stelle | Kurz | Stand |
 |---|---|---|---|---|
-| 1 | hoch | `Stadtansicht.Voegel.cs:404`, `:144` | Dachsuche der Vögel alle 45 s in einem Bild über die ganze Stadt | teilweise behoben |
+| 1 | hoch | `Stadtansicht.Voegel.cs:404`, `:144` | Dachsuche der Vögel alle 45 s in einem Bild über die ganze Stadt | behoben (zweite Runde) |
 | 2 | hoch | `Stadtansicht.Koerper.cs:360`, `Stadtansicht.Passantenprobe.cs:1377`, `KleiderTraeger.cs:63` | Kleidung wird mitten im Spiel gebacken, ohne Zeitgrenze | offen |
 | 3 | hoch | `Spielstaende.cs:62` | Speichern leerte die Datei, bevor der Inhalt feststand | behoben |
 | 4 | mittel | `Hauptszene.cs:295` | Ausnahme beim Aufbau: Ladebildschirm bleibt für immer | offen |
 | 5 | mittel | `Hauptszene.cs:1328`, `Stadtansicht.cs:809` | Eine Ausnahme je Bild legt alles Folgende lahm | offen |
-| 6 | mittel | `Stadtansicht.Stroemungsfeld.cs:47` | Strömungsfeld aller Flüsse neu, wenn ein Schiff an- oder ablegt | offen |
-| 7 | mittel | `Stadtansicht.Bauland.cs:159` | Gärten der ganzen Stadt neu bei jedem Bau oder Abriss | offen |
-| 8 | mittel | `Stadtansicht.Traufen.cs:261` | Bei Nässe alle 0,5 s alle Traufen, zwei neue Bilder und Texturen | offen |
-| 9 | mittel | `Stadtansicht.Tiere.cs:147` | Katzenplätze alle 150 s über den ganzen Baum | offen |
+| 6 | mittel | `Stadtansicht.Stroemungsfeld.cs:47` | Strömungsfeld aller Flüsse neu, wenn ein Schiff an- oder ablegt | behoben (zweite Runde) |
+| 7 | mittel | `Stadtansicht.Bauland.cs:159` | Gärten der ganzen Stadt neu bei jedem Bau oder Abriss | behoben (zweite Runde) |
+| 8 | mittel | `Stadtansicht.Traufen.cs:261` | Bei Nässe alle 0,5 s alle Traufen, zwei neue Bilder und Texturen | behoben (zweite Runde) |
+| 9 | mittel | `Stadtansicht.Tiere.cs:147` | Katzenplätze alle 150 s über den ganzen Baum | behoben (zweite Runde) |
 | 10 | mittel | `Reichsgilde.csproj:13` | Speicherbereinigung hält das Bild an (Vermutung) | gemildert durch 11 und 12 |
 | 11 | mittel | `Stadtansicht.cs:1349`, `Stadtansicht.Feuer.cs:549` | Viele kurzlebige Texte je Bild (Schilder, Schornsteine) | behoben |
 | 12 | mittel | `Stadtansicht.Passanten.cs:397` | Suche nach Verstorbenen in jedem Bild | behoben |
@@ -25,11 +27,11 @@ Prüfung am Code von `game/scripts` auf dem Stand von PR #696 (`6552fa3b`), Bran
 | 15 | niedrig | `Kartenwerkstatt.cs:182`, `:252` | Zugriff nach dem Szenenwechsel | behoben |
 | 16 | niedrig | `CharaktereditorAnzeige.cs:91` | Abmeldung vom Fenster geschah nie | behoben |
 | 17 | niedrig | `BetriebsUebersicht.cs:207` | Farbvorgabe jedes Bild, Tafel misst sich neu | behoben |
-| 18 | niedrig | `BetriebsVerwaltung.cs:376`, `:419` | Zeile wird jedes Bild ein- und ausgeblendet | offen |
+| 18 | niedrig | `BetriebsVerwaltung.cs:376`, `:419` | Zeile wird jedes Bild ein- und ausgeblendet | behoben (zweite Runde) |
 | 19 | niedrig | `Hauptszene.cs:1096` | Spielstand ohne Spieler startet still eine neue Partie | offen |
-| 20 | niedrig | `Stadtansicht.Fenstersilhouetten.cs:91` | Nachts alle 0,4 s je Haus alle Einwohner | offen |
-| 21 | niedrig | `Lexikon.cs:37`, `PortraetAnzeige.cs:133` | Statische Verweise halten die alte Partie im Speicher | offen |
-| 22 | niedrig | `Stadtansicht.Schiffe.cs:225` | `Clamp(1, 0)` bei einem Schiffsmodell ohne Ladung | offen |
+| 20 | niedrig | `Stadtansicht.Fenstersilhouetten.cs:91` | Nachts alle 0,4 s je Haus alle Einwohner | behoben (zweite Runde) |
+| 21 | niedrig | `Lexikon.cs:37`, `PortraetAnzeige.cs:133` | Statische Verweise halten die alte Partie im Speicher | behoben (zweite Runde) |
+| 22 | niedrig | `Stadtansicht.Schiffe.cs:225` | `Clamp(1, 0)` bei einem Schiffsmodell ohne Ladung | behoben (zweite Runde) |
 
 ## Die gemeldeten Ruckler
 
@@ -71,11 +73,12 @@ Feste Takte zum Vergleich mit dem gemessenen Abstand:
 
 ## Einzelheiten
 
-### 1 Dachsuche der Vögel (hoch, teilweise behoben)
+### 1 Dachsuche der Vögel (hoch, behoben)
 
 - **Ablauf:** Alle 45 s (ohne Pause) sammelt `DachpunkteSuchen` jedes sichtbare Netz der Stadt und verglich jeden Dachpunkt mit allen Netzen und allen schon gefundenen Punkten.
 - **Folge:** regelmäßig ein sehr langes Bild, je größer die Stadt, desto länger.
-- **Behoben:** Raster (`Suchraster.cs`, Test `SuchrasterTests.cs`) statt Vergleich mit allem; dieselben Landeplätze. **Offen:** das Einsammeln der Netze.
+- **Behoben:** Raster (`Suchraster.cs`, Test `SuchrasterTests.cs`) statt Vergleich mit allem; dieselben Landeplätze.
+- **Zweite Runde:** Einsammeln und Suche laufen verteilt, höchstens etwa 1 ms je Bild (`Stadtansicht.Netzsuche.cs`, `Baumgang.cs`, Test `BaumgangTests.cs`: gleiche Reihenfolge wie `FindChildren`). Bis zum Ende gelten die alten Plätze. Nur beim Laden läuft die Suche noch am Stück. Rest: Ein Netz, das zum ersten Mal vorkommt, wird in einem Schritt gerastert (`Firstpunkte`).
 - **Nebenbei:** `_firstJeMesh` (`:61`) hält auch die Netze abgerissener Häuser bis zum Ende der Partie.
 - **Nachstellen:** Köln, Tempo 1, auf die Bildzeit achten.
 
@@ -106,32 +109,37 @@ Feste Takte zum Vergleich mit dem gemessenen Abstand:
 - **Einordnung:** Ein neuer Auslöser auf dem normalen Spielweg wurde nicht gefunden; es geht um die Wirkung des nächsten.
 - **Vorschlag:** die Teile in wenige Gruppen fassen, je Gruppe Fehler fangen und einmal melden. Das ist ein eigener Auftrag.
 
-### 6 Strömungsfeld beim An- und Ablegen (mittel, offen)
+### 6 Strömungsfeld beim An- und Ablegen (mittel, behoben)
 
 - **Ablauf:** Liegt ein Schiff am Kai, verschwinden die Kähne des Hafens. Weil die Kähne zum Zeichen jedes Laufs gehören, rechnet `StroemungsfeldBauen` alle Flüsse und Bäche neu, im selben Bild.
 - **Folge:** ein langes Bild je Schiffsbewegung; die Dauer steht im Protokoll („Strömungsfeld: … Läufe in … ms“).
 - **Vorschlag:** nur den Lauf am Hafen neu rechnen und die Rechnung in einen Nebenfaden legen (Zahlen, keine Knoten; die Bodenhöhen vorher holen).
 - **Nachstellen:** Schiff kaufen, ablegen lassen, Protokoll ansehen.
+- **Behoben:** Nur Hindernisse im Band eines Laufs zählen, also rechnet nur der Lauf am Hafen neu, und zwar im Nebenfaden. Die Bodenhöhen darf der Nebenfaden nicht lesen; das Land kommt darum aus der vorigen Rechnung. `StroemungsfeldTests.cs` vergleicht Byte für Byte. Nachbau (ausgedachter Lauf, 800 m lang, diese Umgebung): 21 ms bei 60 m Breite, 126 ms bei 200 m, 31 ms für einen Bach von 5 m; so viel fällt je Lauf aus dem Bild weg. Im Hauptfaden bleibt das Anlegen der Textur. Das neue Feld erscheint einige Bilder später als bisher.
 
-### 7 Gärten neu nach jedem Bau (mittel, offen)
+### 7 Gärten neu nach jedem Bau (mittel, behoben)
 
 - **Ablauf:** Einmal je Sekunde vergleicht `BaulandNachfuehren` die belegten Flächen. Bei jeder Änderung räumt `FuellungAufbauen` die Füllung der ganzen Stadt weg, sortiert alle Zellen neu und backt sie nach. Nur das Backen hat eine Zeitgrenze.
 - **Folge:** langes Bild spätestens eine Sekunde nach Bau oder Abriss, auch durch KI-Häuser; Gärten können kurz fehlen.
 - **Vorschlag:** nur die Zellen um die geänderte Fläche.
 - **Nachstellen:** `--baulandprobe=<x>,<z>,<ein>,<aus>` oder ein Haus abreißen; Zeile `[bauland] Belegung geändert`.
+- **Behoben:** Neu geprüft werden nur die Gartenkästen an den geänderten Flächen (`Baulandbelegung.cs`, Test `BaulandbelegungTests.cs`). Wechselt keiner, geschieht nichts, sonst werden nur Zellen mit anderen Teilen ersetzt. Das Netz der ganzen Füllung (Zoom 50 und 100) muss weiter ganz neu gebacken werden (bis 8 ms je Bild); neu ist, dass das alte solange stehen bleibt. **Sichtbarer Unterschied:** Die Füllung verschwindet nicht mehr kurz, dafür kann ein Garten einen Moment länger im neuen Haus stehen.
+- **Nebenbei:** Die Hindernisse der Figuren (`EgoKleineLesen`, laut Kommentar rund 100 ms) werden nur noch neu gelesen, wenn wirklich ein Garten wechselt; dann bleiben sie ein langes Bild.
 
-### 8 Traufen bei Nässe (mittel, offen)
+### 8 Traufen bei Nässe (mittel, behoben)
 
 - **Ablauf:** Solange die Dächer nass sind und nah gezoomt ist, rechnet `TraufenStellen` alle 0,5 s die Tropfstellen aller Modelle um und legt zwei neue Bilder samt Texturen an, auch bei stehender Kamera. Die Tropfkante daneben hat dafür schon eine Prüfsumme.
 - **Folge:** möglicher kleiner Ruckler zweimal je Sekunde im Regen (Stärke nicht gemessen).
 - **Vorschlag:** dieselbe Prüfsumme auch für die Tropfstellen.
 - **Nachstellen:** Regen vorgeben, Zoom 25, Kamera stehen lassen; Phase „Wetter: Traufen, Pflaster“.
+- **Behoben:** Sind die Tropfstellen dieselben wie beim letzten Mal, bleiben Bilder und Texturen. Das Umrechnen der Punkte alle 0,5 s bleibt (es liefert den Vergleich). Beim Verschieben der Kamera entstehen sie weiter alle 4 m neu.
 
-### 9 Katzenplätze alle 150 Sekunden (mittel, offen)
+### 9 Katzenplätze alle 150 Sekunden (mittel, behoben)
 
 - **Ablauf:** `WandplaetzeSuchen` geht wie die Dachsuche über alle Netze und prüft je Taststelle alle Hüllen. Beim Laden läuft sie zweimal (`:125` und `:375`).
 - **Vorschlag:** `Suchraster` auch hier; nur nach Bau oder Abriss; der zweite Aufruf beim Laden kann entfallen.
 - **Nachstellen:** nahe am Boden 3 Minuten warten; Phase „im Bild: Tiere“.
+- **Behoben:** verteilt wie Befund 1, mit `Suchraster`; der zweite Aufruf beim Laden ist entfallen (er sah dieselben Netze, die Tiere selbst zählen nicht).
 
 ### 10 Speicherbereinigung hält das Bild an (mittel, Vermutung)
 
@@ -155,11 +163,28 @@ Feste Takte zum Vergleich mit dem gemessenen Abstand:
 - **15 Kartenwerkstatt:** bekannter offener Punkt mit `--werkstatt-ausprobieren`; dazu eine fehlende Prüfung beim Beenden im ersten Ladebild.
 - **16 Charaktereditor:** In `TreeExited` gibt es kein Fenster mehr. Folge wäre eine doppelte Anmeldung beim Umhängen, kein Absturz.
 - **17 Kurzübersicht:** `AddThemeColorOverride` meldet jedes Mal eine Änderung des Themas.
-- **18 Verwaltung:** Bei offenem „…“ wird die Produktzeile in jedem Bild erst sichtbar, dann unsichtbar gesetzt. Vorschlag: den Endwert einmal bestimmen.
+- **18 Verwaltung** (behoben: gleich der Endwert, auch für Karren und Geldleihe)**:** Bei offenem „…“ wird die Produktzeile in jedem Bild erst sichtbar, dann unsichtbar gesetzt. Vorschlag: den Endwert einmal bestimmen.
 - **19 Spielstand ohne Spieler:** Die Vorprüfung im Menü sieht nur Fehler, nicht den fehlenden Spieler. Vorschlag: im Menü melden. Dass solche Spielstände im Spiel entstehen, ist nicht belegt.
-- **20 Schattenrisse:** je Haus nahe der Bildmitte ein Durchlauf über alle Einwohner. Vorschlag: einmal nach Häusern gruppieren.
-- **21 Alte Partie im Speicher:** Lexikon, Porträtklick und Ansagen verweisen im Hauptmenü noch auf die letzte Partie. Ein Absturz ist nicht möglich gefunden worden: Die Porträts des Hauptmenüs sind an keine Person gebunden. Vorschlag: beim Verlassen der Hauptszene leeren.
-- **22 Schiffsladung:** Nur bei einem Modell ohne Knoten `Ladung_1`; mit dem heutigen Modell nicht erreichbar, sofern es die Knoten hat (Modell nicht geprüft).
+- **20 Schattenrisse** (behoben: `Hausbelegung.cs`, ein Durchlauf je Takt, Test `HausbelegungTests.cs` gegen `ImHaus`)**:** je Haus nahe der Bildmitte ein Durchlauf über alle Einwohner. Vorschlag: einmal nach Häusern gruppieren.
+- **21 Alte Partie im Speicher** (behoben für Lexikon, Porträtklick und den Entwicklermodus der Ansagen; ob noch anderes die Partie hält, ist nicht geprüft)**:** Lexikon, Porträtklick und Ansagen verweisen im Hauptmenü noch auf die letzte Partie. Ein Absturz ist nicht möglich gefunden worden: Die Porträts des Hauptmenüs sind an keine Person gebunden. Vorschlag: beim Verlassen der Hauptszene leeren.
+- **22 Schiffsladung** (behoben; `wasser_schiff.glb` hat die Knoten `Ladung_1` bis `Ladung_18`, der Fehler war heute also nicht erreichbar)**:** Nur bei einem Modell ohne Knoten `Ladung_1`; mit dem heutigen Modell nicht erreichbar, sofern es die Knoten hat (Modell nicht geprüft).
+
+## Messliste der zweiten Runde
+
+Je einmal mit a94f23d1 und mit `darstellung/haenger-cloud`, Köln, `--ladezeit=dauer`:
+
+| Befund | Ablauf | Woran man es sieht |
+|---|---|---|
+| 1 | Tempo 1, 4 Minuten, Zoom 50 | alle 45 s kein langes Bild mehr; „im Bild: Vögel“ höchstens rund 1 bis 2 ms; Vögel landen weiter auf Firsten, auch auf einem neuen Haus |
+| 9 | Zoom unter 100, 6 Minuten | alle 150 s dasselbe für „im Bild: Tiere“; `[tiere]` nennt gleich viele Wandplätze wie vorher |
+| 6 | Schiff kaufen, ab- und anlegen lassen | Zeile „Strömungsfeld im Nebenfaden“ nennt nur den Lauf am Hafen, daneben kein langes Bild; das Kehrwasser hinter den Kähnen kommt und geht |
+| 7 | `--baulandprobe=<x>,<z>,20,40` auf einem Garten und neben allen Gärten, Zoom 25, 50 und 100; dazu die Jahreszeit wechseln lassen | Zeile `[bauland]` nennt die Zahl gewechselter Kästen (daneben: 0, kein langes Bild); Gärten weichen und kommen wieder, nichts bleibt doppelt oder stehen |
+| 8 | Regen, Zoom 25, Kamera stehen lassen, dann schwenken | „Wetter: Traufen, Pflaster“ ohne Spitze alle 0,5 s; Tropfen und Spritzer sitzen richtig, auch nach kurzem Herauszoomen |
+| 18 | Kurzübersicht mit offenem „…“, Betrieb mit und ohne Innenansicht, Bank, dazu die Tafeln Karren und Geldleihe | gleiche Zeilen wie vorher, kein Zucken |
+| 20 | nachts, Zoom 50 | gleiche Schattenrisse, kein Takt von 0,4 s in der Bildzeit |
+| 21 | Partie, Charakterfenster öffnen und über ein anderes Fenster ziehen, danach Porträts anklicken; Hauptmenü; zweite Partie laden | Klick öffnet immer das Fenster; Speicher nach dem Hauptmenü kleiner als vorher; Lexikon zeigt die Zahlen der zweiten Partie |
+
+Pause, Laden und Verlassen mitten in einer verteilten Suche (kurz nach Sekunde 45) einmal absichtlich ausprobieren.
 
 ## Geprüft und nicht bestätigt
 
