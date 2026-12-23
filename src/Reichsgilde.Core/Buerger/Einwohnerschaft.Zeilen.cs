@@ -35,13 +35,6 @@ public sealed partial class Einwohnerschaft
     /// <summary>Kann hier ein Einwohnerhaus stehen? Ab der Mindestbreite, und kein Füllhaus der Kulisse (<see cref="Bauwesen.IstFuellhaus(Zeilenplatz)"/>, Nutzer 05.12.2026).</summary>
     private bool Bewohnbar(Zeilenplatz p) => p.Breite >= _w.Bauen.Zeilendaten!.MindestEinwohnerhaus - 1e-6 && !_w.Bauen.IstFuellhaus(p);
 
-    private void ZeilenAnmelden()
-    {
-        if (_d is null) return;
-        _w.Bauen.EinwohnerhausWeicht += Weicht;
-        _w.Bauen.ZeilenGeaendert += Umziehen;
-    }
-
     /// <summary>Nach der Gründung: jedes Haus auf einen Platz der Zeilen (große nahe am Markt, einfache im Mauerring).</summary>
     private void PlaetzeZuteilen()
     {
@@ -73,7 +66,7 @@ public sealed partial class Einwohnerschaft
     }
 
     /// <summary>Ein Einwohnerhaus weicht einem Neubau: Das Haus merkt sich den alten Ort; umgezogen wird, wenn der Neubau fertig belegt hat.</summary>
-    private void Weicht(Zeilenplatz platz)
+    internal void Weicht(Zeilenplatz platz)
     {
         if (!_gegruendet) return;
         for (var i = 0; i < _haeuser.Count; i++)
@@ -89,7 +82,7 @@ public sealed partial class Einwohnerschaft
     /// Die Zeilen haben sich geändert: Wer weichen musste oder noch einen Platz sucht, zieht um – in die nächste Kulisse, sonst Lücke, sonst
     /// Bauland (je ab 4 m; nächst zum alten Haus, ohne bekannten Ort nächst zum Markt).
     /// </summary>
-    private void Umziehen()
+    internal void Umziehen()
     {
         if (_ziehtUm || !_gegruendet || !_w.Bauen.ZeilenAktiv) return;
         if (_umzuege.Count == 0 && !_haeuser.Any(h => h.SuchtPlatz)) return;

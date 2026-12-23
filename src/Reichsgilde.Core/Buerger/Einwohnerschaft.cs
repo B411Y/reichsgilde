@@ -64,7 +64,6 @@ public sealed partial class Einwohnerschaft
         _z = _zufall;
         Torwache = new Torwache(w, this, zufallsstartwert);
         Hafenarbeit = new Hafenarbeit(w, this);
-        ZeilenAnmelden(); // Häuserzeilen PR 3: Umzug, wenn ein Einwohnerhaus weicht (Einwohnerschaft.Zeilen.cs)
     }
 
     /// <summary>Die Tagelöhner, die am Zierschiff die Ladung tragen – nur Ort und Weg, ohne Gewicht für die Wirtschaft (<see cref="Buerger.Hafenarbeit"/>).</summary>

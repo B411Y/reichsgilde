@@ -144,7 +144,8 @@ public partial class Stadtansicht
         if (!sichtbar) return;
         var dt = pausiert ? 0f : (float)delta;
         _tierWand -= dt;
-        if (_tierWand <= 0) { _tierWand = 150; WandplaetzeSuchen(); }
+        if (_tierWand <= 0) { _tierWand = 150; _wandArbeit ??= WandplaetzeSchritte().GetEnumerator(); }
+        if (_wandArbeit is not null && dt > 0 && SchritteTun(_wandArbeit, NetzsucheZeit)) _wandArbeit = null;
         HuehnerAktualisieren(dt);
         StreunerAktualisieren(dt);
     }
@@ -372,7 +373,6 @@ public partial class Stadtansicht
             _tierEbene!.AddChild(knoten);
             _streuner.Add(new Streuner { Knoten = knoten, Spieler = TierSpieler(knoten), Hund = hund, Rest = TierTest ? 1 + i : _tierZufall.RandfRange(3, 40) + i * 15 });
         }
-        WandplaetzeSuchen();
     }
 
     /// <summary>
@@ -381,18 +381,31 @@ public partial class Stadtansicht
     /// </summary>
     private void WandplaetzeSuchen()
     {
-        _wandplaetze.Clear();
+        foreach (var _ in WandplaetzeSchritte()) { }
+    }
+
+    /// <summary>Die laufende Suche nach Wandplätzen (verteilt über mehrere Bilder); null, wenn keine läuft.</summary>
+    private IEnumerator<int>? _wandArbeit;
+
+    /// <summary>Die Suche in Schritten. Bis zum letzten Schritt gelten die alten Plätze (Stadtansicht.Netzsuche.cs: Pause, Laden, Abriss).</summary>
+    private IEnumerable<int> WandplaetzeSchritte()
+    {
         var huellen = new List<Aabb>();
-        foreach (var teil in FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        var raster = new Suchraster(8f); // damit nicht jede Taststelle alle Hüllen prüft (Suchraster.cs)
+        foreach (var fund in StadtnetzeSammeln(_vogelEbene, _tierEbene))
         {
-            if (teil.Mesh is not { } netz || !teil.IsVisibleInTree() || _vogelEbene?.IsAncestorOf(teil) == true || _tierEbene?.IsAncestorOf(teil) == true) continue;
-            var huelle = teil.GlobalTransform * netz.GetAabb();
-            if (huelle.Size.X > 40 || huelle.Size.Z > 40 || huelle.End.Y < 2.5f || huelle.Position.Y > 1.5f) continue;
-            huellen.Add(huelle);
+            if (fund is { Huelle: var huelle } && huelle.Size.X <= 40 && huelle.Size.Z <= 40 && huelle.End.Y >= 2.5f && huelle.Position.Y <= 1.5f)
+            {
+                raster.Eintragen(huellen.Count, huelle.Position.X, huelle.Position.Z, huelle.End.X, huelle.End.Z);
+                huellen.Add(huelle);
+            }
+            yield return 0;
         }
-        bool Getroffen(Vector3 q) { var p = new Vector3(q.X, 1.2f, q.Z); foreach (var h in huellen) if (h.HasPoint(p)) return true; return false; }
-        foreach (var (von, bis) in _netz.Kanten)
+        bool Getroffen(Vector3 q) { var p = new Vector3(q.X, 1.2f, q.Z); foreach (var i in raster.Bei(p.X, p.Z)) if (huellen[i].HasPoint(p)) return true; return false; }
+        var gefunden = new List<(Vector3 Ort, Vector3 Blick)>();
+        foreach (var (von, bis) in _netz.Kanten.ToArray()) // Abzug: zwischen zwei Schritten kann ein Weg dazukommen
         {
+            yield return 0;
             var laenge = von.DistanceTo(bis);
             if (laenge < 5 || !InDerStadt(von)) continue;
             var richtung = (bis - von) with { Y = 0 };
@@ -407,13 +420,15 @@ public partial class Stadtansicht
                     {
                         if (!Getroffen(mitte + seite * vorzeichen * d)) continue;
                         var platz = mitte + seite * vorzeichen * (d - 0.9f);
-                        if (!Getroffen(platz) && !_wandplaetze.Any(w => w.Ort.DistanceSquaredTo(platz) < 9))
-                            _wandplaetze.Add((AufFuss(platz), -seite * vorzeichen));
+                        if (!Getroffen(platz) && !gefunden.Any(w => w.Ort.DistanceSquaredTo(platz) < 9))
+                            gefunden.Add((AufFuss(platz), -seite * vorzeichen));
                         break;
                     }
                 }
             }
         }
+        _wandplaetze.Clear();
+        _wandplaetze.AddRange(gefunden);
     }
 
     private bool Nacht => _daemmerung >= VogelNachtAb;

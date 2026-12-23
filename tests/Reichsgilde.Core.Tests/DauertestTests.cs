@@ -9,14 +9,14 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class DauertestTests
 {
-    /// <summary>Startzahl, Karte, Jahre – ausgesucht: Startwahl und schnelle Welt, Verwalter und selbst gefahren, mit und ohne Karte; zusammen unter 20 s.</summary>
-    static readonly (int Startzahl, string Karte, int Jahre)[] Auswahl = { (29, "greybox", 1), (26, "greybox", 1), (54, "", 1) };
+    /// <summary>Startzahl, Karte, Jahre, Menschen – ausgesucht: Startwahl und schnelle Welt, Verwalter und selbst gefahren, mit und ohne Karte, drei Häuser von Menschen; zusammen unter 25 s.</summary>
+    static readonly (int Startzahl, string Karte, int Jahre, int Menschen)[] Auswahl = { (29, "greybox", 1, 1), (26, "greybox", 1, 1), (54, "", 1, 1), (47, "greybox", 1, 3) };
 
     const int BefehleImJahr = 250;
 
     public static IEnumerable<(string, Action)> Alle() => Auswahl.Select(a => (
-        $"Dauertest: Startzahl {a.Startzahl} ({(a.Karte == "" ? "ohne Karte" : a.Karte)}, {a.Jahre} {(a.Jahre == 1 ? "Jahr" : "Jahre")}) – zufällige Befehle ohne Absturz, Regeln gelten, geladen wie ungeladen, zweimal dasselbe",
-        (Action)(() => Pruefen(a.Startzahl, a.Karte, a.Jahre)))).Concat(new (string, Action)[]
+        $"Dauertest: Startzahl {a.Startzahl} ({(a.Karte == "" ? "ohne Karte" : a.Karte)}, {a.Jahre} {(a.Jahre == 1 ? "Jahr" : "Jahre")}{(a.Menschen > 1 ? $", {a.Menschen} Menschen" : "")}) – zufällige Befehle ohne Absturz, Regeln gelten, geladen wie ungeladen, zweimal dasselbe",
+        (Action)(() => Pruefen(a.Startzahl, a.Karte, a.Jahre, a.Menschen)))).Concat(new (string, Action)[]
     {
         ("Dauertest: Der Befehlswürfel baut jede Befehlsart, gültig und mit Unfug, und kennt alle Bestände aus wirtschaft.json", () =>
         {
@@ -70,18 +70,18 @@ static class DauertestTests
         }),
     });
 
-    static void Pruefen(int startzahl, string karte, int jahre)
+    static void Pruefen(int startzahl, string karte, int jahre, int menschen)
     {
         var karten = new[] { karte };
-        var lauf = Dauertest.Spielen(startzahl, jahre, BefehleImJahr, karten: karten);
+        var lauf = Dauertest.Spielen(startzahl, jahre, BefehleImJahr, karten: karten, menschen: menschen);
         if (lauf.Funde.Count > 0)
         {
-            var (folge, fund, versuche) = Dauertest.Kuerzen(lauf, lauf.Funde[0], BefehleImJahr, karten, hoechstens: 200);
+            var (folge, fund, versuche) = Dauertest.Kuerzen(lauf, lauf.Funde[0], BefehleImJahr, karten, hoechstens: 200, menschen: menschen);
             throw new Exception($"{lauf.Funde.Count} Funde ({string.Join("; ", lauf.Funde.Select(f => f.Schluessel))}). Der erste:\n{Dauertest.Bericht(fund, lauf.Aufstellung, folge, versuche)}");
         }
         Pruefe.Wahr(lauf.Laden > 0, "nie gespeichert und geladen – Startzahl anpassen");
         Pruefe.Wahr(lauf.Gewirkt.Count > 30, $"nur {lauf.Gewirkt.Count} Befehle ausgeführt – Startzahl anpassen");
-        var noch = Dauertest.Spielen(startzahl, jahre, BefehleImJahr, lauf.Schritte, mitLaden: false, karten: karten, nurSpielen: true);
+        var noch = Dauertest.Spielen(startzahl, jahre, BefehleImJahr, lauf.Schritte, mitLaden: false, karten: karten, nurSpielen: true, menschen: menschen);
         Pruefe.Gleich(lauf.Pruefsumme, noch.Pruefsumme, "dieselbe Folge noch einmal");
         Console.WriteLine($"          Startzahl {startzahl}: {lauf.Schritte.Count} Schritte, {lauf.Gewirkt.Count} gewirkt, {lauf.Laden} × geladen ({lauf.Aufstellung})");
     }

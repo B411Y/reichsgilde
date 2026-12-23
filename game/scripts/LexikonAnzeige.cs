@@ -102,7 +102,9 @@ public partial class LexikonAnzeige : CenterContainer
 
     public override void _ExitTree()
     {
-        if (Lexikon.AnzeigeOeffnen == Oeffnen) Lexikon.AnzeigeOeffnen = null;
+        if (Lexikon.AnzeigeOeffnen != Oeffnen) return; // eine neue Partie hat schon übernommen
+        Lexikon.AnzeigeOeffnen = null;
+        Lexikon.Verbinden(null); // sonst bliebe die verlassene Partie im Hauptmenü im Speicher
     }
 
     /// <summary>Öffnet das Lexikon (beim Begriff dieser Kennung; leer oder unbekannt: bei der Startseite bzw. dem zuletzt gezeigten Begriff).</summary>

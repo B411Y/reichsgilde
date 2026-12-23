@@ -48,8 +48,9 @@ static class LangsameTests
         ("DauertestFundeTests", "Fund Entwicklertod", 1),                                   // 15,8 s
         ("DauertestFundeTests", "Fund KI-Gedächtnis", 1),                                   // 17,2 s
         ("DoppelteStartnamenTests", "Startwert", 2),                                        // 20,5 und 21,1 s, Köln über ein Jahr, zweimal gerechnet
-        ("DauertestTests", "Startzahl", 3),                                                  // je 2–7 s, zusammen 13 s (Cloud, 4 Kerne): Partien mit Zufallsbefehlen, zweimal gerechnet
+        ("DauertestTests", "Startzahl", 4),                                                  // je 2–7 s, zusammen 16 s (Cloud, 4 Kerne): Partien mit Zufallsbefehlen, zweimal gerechnet
         ("DauertestTests", "auf die nötigen Schritte gekürzt", 1),                           // 5 s, ein halbes Dutzend kurze Partien
+        ("MehrspielerGleichheitTests", "unter jeder Ländereinstellung", 1),                  // 4,2 s, dieselbe Partie mit Zufallsbefehlen unter fünf Ländereinstellungen
         ("GreyboxTests", "Bauorte – genau die gültigen Rasterstellen", 1),                  // 3,9 s, alle Rasterstellen gegen die vollständige Bauortsuche
         ("HaarStreifenTests", "20 Formen in drei Stufen", 1),                               // 1,2 s einzeln, 60 Bandnetze (aus main beibehalten)
         ("HafenAufschlagTests", "verkauft Silberringe", 1),                                 // 3,9 s, sechs Kölner Fahrten mit und ohne Aufschlag
