@@ -84,7 +84,7 @@ public sealed partial class Bauwesen
         if (wahl.WohnhausOffen)
         {
             var haus = StartwohnhausSetzen(konto, flaeche, front, lage);
-            BauFertig?.Invoke(haus);
+            _w.Zuhoerer.Rufen(BauFertig, haus);
             return Befehlsergebnis.Ok($"{konto.Inhaber} bezieht das {_w.Wohnen.Stufe(konto)!.Name}. Jetzt den Platz der Werkstatt wählen.");
         }
         var name = NeuerName(wahl.Werkstatt, flaeche);
@@ -92,7 +92,7 @@ public sealed partial class Bauwesen
         var g = StartwerkstattSetzen(name, wahl.Werkstatt, flaeche, front, lage);
         _w.Einstellen(betrieb, _w.Personal.AnfaengerFuer(wahl.Werkstatt, "Geselle"), _w.Personal.StartAnzahl(wahl.Werkstatt, 2));
         _startwahl.RemoveAll(s => s.Konto == konto);
-        BauFertig?.Invoke(g);
+        _w.Zuhoerer.Rufen(BauFertig, g);
         _w.ErworbenMelden(betrieb);
         return Befehlsergebnis.Ok($"{name} von {konto.Inhaber} steht.");
     }

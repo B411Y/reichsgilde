@@ -17,6 +17,8 @@ public static class Partiewahl
     public static Partieeinstellungen? Einstellungen { get; private set; }
     public static NeuePartie? Neu { get; private set; }
     public static string? LadePfad { get; private set; }
+    /// <summary>Meldung für das Hauptmenü, wenn der Aufbau einer Partie gescheitert ist (Hauptszene.Stoerung.cs).</summary>
+    public static string? Ladefehler { get; set; }
 
     public static void NeuePartieWaehlen(Partieeinstellungen einstellungen, NeuePartie neu)
     {
@@ -64,10 +66,12 @@ public static class Spielstaende
         DirAccess.MakeDirRecursiveAbsolute(Ordner);
         dateiname ??= $"{Bereinigen(spieler?.Inhaber ?? "Partie")}_{simulation.Zeit.Jahr}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
         var pfad = $"{Ordner}/{dateiname}";
-        using var datei = Godot.FileAccess.Open(pfad, Godot.FileAccess.ModeFlags.Write);
-        if (datei is null)
-            return (null, $"Speichern fehlgeschlagen: {Godot.FileAccess.GetOpenError()}");
-        datei.StoreString(Speicherung.Speichern(simulation, spieler));
+        // Bei jedem Fehler (auch aus dem Kern) bleibt der alte Spielstand erhalten (Dateiersetzen.cs); der Aufrufer meldet ihn und läuft weiter.
+        if (Dateiersetzen.Schreiben(ProjectSettings.GlobalizePath(pfad), () => Speicherung.Speichern(simulation, spieler)) is { } fehler)
+        {
+            GD.PushError($"Speichern von {dateiname}: {fehler}");
+            return (null, "✗ Speichern fehlgeschlagen. Der bisherige Spielstand bleibt erhalten. Ist noch Platz auf der Festplatte?");
+        }
         return (pfad, $"Gespeichert: {dateiname}");
     }
 

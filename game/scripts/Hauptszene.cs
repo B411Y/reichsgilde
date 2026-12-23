@@ -294,6 +294,22 @@ public partial class Hauptszene : Node
     /// </summary>
     private async void PartieAufbauen(Dictionary<string, string> optionen)
     {
+        _aufbauten++;
+        try { await PartieSchritteAufbauen(optionen); }
+        catch (Exception fehler) { await LadenGescheitert(fehler); }
+        finally { _aufbauten--; }
+    }
+
+    private static int _aufbauten;
+
+    /// <summary>Läuft ein Aufbau unter dem Ladebildschirm, samt erster Bilder und Einzug? (Fenster.Beenden führt das Beenden erst dahinter aus.)</summary>
+    internal static bool AufbauLaeuft => _aufbauten > 0;
+
+    /// <summary>Nach jedem Warten beim Aufbau prüfen: Wird die Szene inzwischen abgebaut, geht es nicht weiter.</summary>
+    private bool Verlassen => !IsInstanceValid(this) || !IsInsideTree();
+
+    private async Task PartieSchritteAufbauen(Dictionary<string, string> optionen)
+    {
         _stadt.OhneHintergrund = true;
         SetProcess(false);
         SetProcessUnhandledInput(false);
@@ -302,20 +318,25 @@ public partial class Hauptszene : Node
         lade.Fortschritt(0.07f, "Die Chronik wird aufgeschlagen …");
         _stadt.Welt3DSperren(true); // die halbe Stadt zu zeichnen kostete je Abschnitt Zeit, zu sehen ist sie ohnehin nicht (ErsteBilderAbwarten)
         await Ladebildschirm.Bild(GetTree());
+        if (Verlassen) return;
         _simulation = SimulationAufbauen(optionen);
         EinzugVorbereiten(); // die Einwohnerhäuser baut die Stadt erst, wenn der Kern sie vergeben hat – unter dem Ladebildschirm (Hauptszene.Einzug.cs)
-        await lade.Durchlaufen(_stadt.Aufbauen(), 0.106f, 0.725f);
+        await lade.Durchlaufen(_stadt.Aufbauen(), 0.106f, 0.725f, () => Verlassen);
+        if (Verlassen) return;
         lade.Fortschritt(0.73f, "Die Zunftglocke wird geläutet …");
         await Ladebildschirm.Bild(GetTree());
+        if (Verlassen) return;
         Ladezeit.Marke("Stadt aufgebaut bis Aufbau-Ende (Bild, Fortschritt)");
         PartieStarten(optionen);
         Ladezeit.Marke("PartieStarten (Startoptionen, Spielmenü)");
         await ErsteBilderAbwarten(lade, 0.784f);
+        if (Verlassen) return;
         Ladezeit.Marke("ErsteBilderAbwarten (Shader, Gras, Wetterprobe)");
         SetProcess(true);
         if (EinzugOffen && !StartwahlOffen) // ohne Platzwahl: der erste Takt vergibt die Häuser, der Ladebildschirm wartet auf sie (Hauptszene.Einzug.cs)
         {
             await EinzugAbwarten(lade, 0.99f);
+            if (Verlassen) return;
             Ladezeit.Marke("Einzug der Bürger (Häuser vergeben und gebaut)");
             _einzugHaelt = false;
         }
@@ -352,6 +373,7 @@ public partial class Hauptszene : Node
             if (bild == 2) _stadt.VoegelUndTiereVorbauen(); // sonst baut sie das erste Bild nach dem Ladebildschirm (Stadtansicht.Voegel.cs)
             Ladezeit.Teil("Aktualisieren hinter dem Ladebild", () => _stadt.Aktualisieren(GetProcessDeltaTime()));
             await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
             var jetzt = Time.GetTicksMsec();
             if (Ladezeit.An) GD.Print($"Ladezeit: Vorwärmbild {bild}: {jetzt - vorher} ms");
             ruhig = bild > proben.Length && jetzt - vorher < 50 ? ruhig + 1 : 0;
@@ -365,6 +387,7 @@ public partial class Hauptszene : Node
     private void PartieStarten(Dictionary<string, string> optionen)
     {
         EntwicklerSperreSetzen(); // Hauptszene.Entwickler.cs
+        _stadt.AnzeigeGestoert = AnzeigeGestoert; // Hauptszene.Stoerung.cs
         SpielmenueBauen();
         _ratKnopf.Pressed += RatOeffnen;
         _ratskammer.Gemeldet += Protokollieren;
@@ -439,7 +462,7 @@ public partial class Hauptszene : Node
             if (_hinterzimmer.Visible) _hinterzimmer.Aufbauen();
             if (_spieler is null || _simulation.IstBeendet) return;
             // Automatisch speichern – überschreibt jedes Jahr denselben Spielstand (nicht in einer Probepartie der Kartenwerkstatt).
-            if (!_probepartie && Spielstaende.Speichern(_simulation, _spieler, Spielstaende.AutoDatei) is (null, var meldung)) Protokollieren(meldung);
+            if (!_probepartie && !_simulationGestoert && Spielstaende.Speichern(_simulation, _spieler, Spielstaende.AutoDatei) is (null, var meldung)) Protokollieren(meldung);
             if (_sitzungsTafel.Laeuft || SitzungVormerken(jahr))
             {
                 _jahresberichtWartet = true; // erst nach der Szene der Ratssitzung (Hauptszene.Ratssitzung.cs)
@@ -1169,7 +1192,7 @@ public partial class Hauptszene : Node
         EntwicklerKnopfBauen(); // „Entwickler“, nur mit dem Haken (Hauptszene.Entwickler.cs)
         ProbeKnopfBauen(); // „Zurück zur Kartenwerkstatt“ in einer Probepartie (Hauptszene.Probepartie.cs)
         Hauptmenue.Knopf(_menueKnoepfe, "Zum Hauptmenü", () => { UmgebungAusblenden(); GetTree().ChangeSceneToFile("res://scenes/Hauptmenue.tscn"); });
-        Hauptmenue.Knopf(_menueKnoepfe, "Spiel beenden", () => GetTree().Quit());
+        Hauptmenue.Knopf(_menueKnoepfe, "Spiel beenden", () => Fenster.Beenden());
 
         _menueListe = new SpielstandListe { Visible = false };
         spalte.AddChild(_menueListe);
@@ -1336,7 +1359,7 @@ public partial class Hauptszene : Node
         Ladezeit.PhaseStart(); // --ladezeit=1|dauer: Abschnitte des Bildes (Ladezeit.cs)
         StartwahlPflegen(); // Platzwahl am Start: vor dem ersten Tick anhalten, Tafel offen halten (Hauptszene.Startwahl.cs)
         Ladezeit.Phase("Hauptszene: Platzwahl");
-        _simulation.Aktualisieren(delta);
+        KernRechnen(() => _simulation.Aktualisieren(delta)); // Hauptszene.Stoerung.cs
         Ladezeit.Phase("Hauptszene: Simulation (Kern-Ticks)");
         EgoPruefen();
         WegTippNachfuehren();
@@ -1344,7 +1367,7 @@ public partial class Hauptszene : Node
         {
             var ticks = _spulen;
             _spulen = 0;
-            for (var i = 0; i < ticks && !_simulation.IstBeendet; i++) _simulation.Tick();
+            for (var i = 0; i < ticks && !_simulationGestoert && !_simulation.IstBeendet; i++) KernRechnen(_simulation.Tick);
         }
         if (_stressWartet is { } stressWunsch && _bauAutoKlick == 0 && _spulen == 0)
         {
@@ -1402,7 +1425,8 @@ public partial class Hauptszene : Node
             : _hafenTafel.Visible ? (_hafenTafel.GewaehltesSchiff is { } schiff ? "schiff:" + schiff : Stadtansicht.HafenKennung(_hafenTafel.Hafen)) : null;
         var uhr = Ladezeit.Uhr();
         Ladezeit.Phase("Hauptszene: Meldungen, Tafeln");
-        _stadt.Aktualisieren(delta);
+        try { _stadt.Aktualisieren(delta); }
+        catch (Exception fehler) { _stadt.StoerungMelden("Stadt", fehler); } // was außerhalb der Gruppen liegt
         Ladezeit.Dazu("im Bild: Stadtansicht.Aktualisieren gesamt", uhr);
         Ladezeit.PhaseStart();
         foreach (var tafel in _innenTafeln) tafel.Aktualisieren(delta);
@@ -2131,7 +2155,7 @@ public partial class Hauptszene : Node
             bild.Resize(480, 270, Image.Interpolation.Lanczos);
             var fehler = bild.SavePng(ziel);
             GD.Print(fehler == Error.Ok ? $"Kartenbild geschrieben: {ziel}" : $"Kartenbild {ziel}: {fehler}");
-            GetTree().Quit();
+            Fenster.Beenden();
         };
         AddChild(uhr);
     }
