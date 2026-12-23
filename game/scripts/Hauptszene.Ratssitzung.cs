@@ -127,6 +127,7 @@ public partial class Hauptszene
             berichtOffen: _jahresbericht.Visible, berichtWartet: _jahresberichtWartet);
         if (StartwahlHaelt) gruende = gruende.Append(HaltegrundPlatzwahl).ToList(); // Platzwahl am Start (Hauptszene.Startwahl.cs)
         if (EinzugHaelt) gruende = gruende.Append(HaltegrundEinzug).ToList(); // Einwohnerhäuser werden gebaut (Hauptszene.Einzug.cs)
+        if (_simulationGestoert) gruende = gruende.Append(HaltegrundStoerung).ToList(); // bleibt bis zum Verlassen (Hauptszene.Stoerung.cs)
         var takt = _simulation.Takt;
         foreach (var wechsel in Zeithalt.Abgleichen(takt, gruende)) // Log für den Klicktest: Reihenfolge der Pausengründe
             GD.Print($"Zeit: {wechsel} · {_simulation.Zeit.DatumText} {_simulation.Zeit.UhrzeitText}, Tempo {takt.Tempo}×{(takt.Spielerpause ? ", eigene Pause" : "")}");

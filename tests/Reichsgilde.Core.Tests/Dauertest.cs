@@ -16,7 +16,7 @@ using Reichsgilde.Core.Zeit;
 //  Dauertest mit Zufall (Fuzzing) für den Kern
 //
 //  Aufruf:  dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen dauertest [Startzahlen] [Jahre]
-//                [--ab=1] [--parallel=n] [--minuten=30] [--befehle=250] [--karten=greybox,koeln] [--ohne-kuerzen]
+//                [--ab=1] [--parallel=n] [--minuten=30] [--befehle=250] [--karten=greybox,koeln] [--menschen=2] [--ohne-kuerzen]
 //
 //  Aus jeder Startzahl entsteht eine Partie mit gewürfelten Startoptionen und eine Folge gewürfelter Befehle (gültige und Unfug,
 //  Befehlswuerfel). Geprüft wird nach jedem Schritt:
@@ -67,7 +67,7 @@ static class Dauertest
     }
 
     /// <summary>Startoptionen aus der Startzahl: Karte, Beruf, Volk, Glaube, KI-Häuser, Schwierigkeit, Winter, Statut, AP, Selbstfahren, Startwahl, Entwicklerhilfe.</summary>
-    static (Simulation Sim, int Spieler, bool Entwickler, string Text) Aufstellen(int startzahl, IReadOnlyList<string>? karten)
+    static (Simulation Sim, int Spieler, bool Entwickler, string Text) Aufstellen(int startzahl, IReadOnlyList<string>? karten, int menschen = 1)
     {
         var z = new Random(startzahl);
         T Eins<T>(IReadOnlyList<T> l) => l[z.Next(l.Count)];
@@ -89,9 +89,21 @@ static class Dauertest
             Geschlecht: Eins(Enum.GetValues<Geschlecht>()), Beruf: beruf, Rivalen: rivalen, KiStaerke: Eins(Enum.GetValues<KiStaerke>()), Startwahl: z.Next(4) == 0, ZugWurf: z.Next(5));
         var (sim, spieler) = Partieaufbau.Erstellen(einstellungen, daten, neu, karte: karte);
         sim.EntwicklerErlaubt = entwickler;
+        ZuMenschen(sim, menschen - 1);
         return (sim, sim.Wirtschaft!.Konten.ToList().IndexOf(spieler), entwickler,
             $"Karte {(name == "" ? "keine" : name)}, {beruf}, {volk}, {rivalen} KI-Häuser, {einstellungen.Schwierigkeit}, {einstellungen.StartStatut}, {einstellungen.AktionspunkteProRunde} AP" +
             $"{(einstellungen.KarrenSelbstFahren ? ", selbst fahren" : "")}{(neu.Startwahl ? ", Startwahl" : "")}{(entwickler ? ", Entwicklerhilfe" : "")}{(schnell ? ", schnelle Welt" : "")}");
+    }
+
+    /// <summary>
+    /// Macht aus den ersten <paramref name="anzahl"/> KI-Häusern Häuser von Menschen (mehrere Menschen kennt der Partieaufbau noch nicht): Ohne
+    /// Rivale entscheidet niemand mehr für sie, sie bekommen Fragen und stimmen selbst. So liegt es auch im Spielstand.
+    /// </summary>
+    internal static void ZuMenschen(Simulation sim, int anzahl)
+    {
+        if (anzahl <= 0) return;
+        var rivalen = (List<Reichsgilde.Core.Ki.KiRivale>)typeof(Stadtwirtschaft).GetField("_rivalen", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(sim.Wirtschaft)!;
+        rivalen.RemoveRange(0, Math.Min(anzahl, rivalen.Count));
     }
 
     /// <summary>Erlaubt die Partie zu dieser Startzahl die Entwicklerhilfe? (für den Test des Kürzens)</summary>
@@ -140,8 +152,9 @@ static class Dauertest
     /// <param name="mitLaden">Die zweite Partie mitrechnen (Speichern und Laden, Befehlsbote)?</param>
     /// <param name="bis">Der Schlüssel, bei dem der Lauf sofort endet (Kürzen).</param>
     /// <param name="nurSpielen">Nur ausführen, nichts prüfen (für den Vergleich der Prüfsumme).</param>
+    /// <param name="menschen">So viele Häuser von Menschen (höchstens alle).</param>
     public static Dauerlauf Spielen(int startzahl, int jahre, int befehleImJahr, IReadOnlyList<Schritt>? folge = null, bool mitLaden = true, string? bis = null,
-        IReadOnlyList<string>? karten = null, long? minuten = null, bool nurSpielen = false)
+        IReadOnlyList<string>? karten = null, long? minuten = null, bool nurSpielen = false, int menschen = 1)
     {
         var funde = new List<Fund>();
         var schritte = new List<Schritt>();
@@ -156,7 +169,7 @@ static class Dauertest
             if (schluessel == bis) fertig = true;
         }
 
-        var (partie, spieler, entwickler, aufstellung) = Aufstellen(startzahl, karten);
+        var (partie, spieler, entwickler, aufstellung) = Aufstellen(startzahl, karten, menschen);
         var sim = partie;
         var zufall = new Random(unchecked(startzahl * 7919 + 1)); // Ablauf; die Befehle haben ihren eigenen
         var wuerfel = folge is null ? new Befehlswuerfel(unchecked(startzahl * 104729 + 7), entwickler) : null;
@@ -325,7 +338,7 @@ static class Dauertest
     /// Kürzt die Folge eines Funds: erst alles nach dem Fund weg, dann immer kleinere Stücke, solange derselbe Fund bleibt („Delta-Debugging“).
     /// </summary>
     /// <param name="hoechstens">Nach so vielen Versuchen ist Schluss – nicht nach der Uhr, damit eine belastete Maschine dieselbe Folge meldet.</param>
-    public static (IReadOnlyList<Schritt> Folge, Fund Fund, int Versuche) Kuerzen(Dauerlauf lauf, Fund fund, int befehleImJahr, IReadOnlyList<string>? karten, int hoechstens)
+    public static (IReadOnlyList<Schritt> Folge, Fund Fund, int Versuche) Kuerzen(Dauerlauf lauf, Fund fund, int befehleImJahr, IReadOnlyList<string>? karten, int hoechstens, int menschen = 1)
     {
         var folge = lauf.Schritte.Take(fund.Schritt).ToList();
         var mitLaden = fund.Schluessel.Contains("aden", StringComparison.Ordinal); // „Laden: …“, „(geladen)“, „Speichern/Laden …“ – die übrigen brauchen die zweite Partie nicht
@@ -334,7 +347,7 @@ static class Dauertest
         Fund? Probe(IReadOnlyList<Schritt> f)
         {
             versuche++;
-            try { return Spielen(fund.Startzahl, 0, befehleImJahr, f, mitLaden, fund.Schluessel, karten, fund.Minute + 61, nurSpielen: imTick).Funde.FirstOrDefault(x => x.Schluessel == fund.Schluessel); }
+            try { return Spielen(fund.Startzahl, 0, befehleImJahr, f, mitLaden, fund.Schluessel, karten, fund.Minute + 61, nurSpielen: imTick, menschen: menschen).Funde.FirstOrDefault(x => x.Schluessel == fund.Schluessel); }
             catch (Exception) { return null; }
         }
         if (Probe(folge) is not { } erster) return (folge, fund, versuche); // nicht wiederholbar – die volle Folge melden
@@ -372,6 +385,7 @@ static class Dauertest
         var parallel = int.Parse(Schalter("parallel") ?? Environment.ProcessorCount.ToString());
         var schluss = TimeSpan.FromMinutes(double.Parse(Schalter("minuten") ?? "30", System.Globalization.CultureInfo.InvariantCulture));
         var karten = Schalter("karten")?.Split(',');
+        var menschen = int.Parse(Schalter("menschen") ?? "1");
         var kuerzen = !args.Contains("--ohne-kuerzen");
 
         var uhr = Stopwatch.StartNew();
@@ -386,9 +400,9 @@ static class Dauertest
                 Dauerlauf lauf;
                 try
                 {
-                    lauf = Spielen(n, jahre, befehle, karten: karten);
+                    lauf = Spielen(n, jahre, befehle, karten: karten, menschen: menschen);
                     // dieselbe Folge noch einmal, ohne die zweite Partie: dieselbe Prüfsumme
-                    var noch = Spielen(n, jahre, befehle, lauf.Schritte, mitLaden: false, karten: karten, nurSpielen: true);
+                    var noch = Spielen(n, jahre, befehle, lauf.Schritte, mitLaden: false, karten: karten, nurSpielen: true, menschen: menschen);
                     if (lauf.Pruefsumme != "" && noch.Pruefsumme != lauf.Pruefsumme) lauf = lauf with { Funde = lauf.Funde.Append(new Fund("Nicht wiederholbar", $"{lauf.Pruefsumme[..12]} → {noch.Pruefsumme[..12]}", n, lauf.Minuten, lauf.Schritte.Count)).ToList() };
                 }
                 catch (Exception ex) { lauf = new Dauerlauf(new[] { new Fund($"Außerhalb der Schritte: {ex.GetType().Name} {OhneZahlen(ex.Message)}", ex.ToString(), n, 0, 0) }, Array.Empty<Schritt>(), "", 0, 0, "", new Dictionary<string, (int, int)>(), new HashSet<int>()); }
@@ -404,7 +418,7 @@ static class Dauertest
         Console.WriteLine();
         Parallel.ForEach(gefunden.OrderBy(x => x.Key, StringComparer.Ordinal), new ParallelOptions { MaxDegreeOfParallelism = parallel }, x =>
         {
-            var (folge, fund, versuche) = kuerzen && x.Value.Fund.Schritt > 0 ? Kuerzen(x.Value.Lauf, x.Value.Fund, befehle, karten, hoechstens: 400) : (x.Value.Lauf.Schritte.Take(x.Value.Fund.Schritt).ToList(), x.Value.Fund, 0);
+            var (folge, fund, versuche) = kuerzen && x.Value.Fund.Schritt > 0 ? Kuerzen(x.Value.Lauf, x.Value.Fund, befehle, karten, hoechstens: 400, menschen: menschen) : (x.Value.Lauf.Schritte.Take(x.Value.Fund.Schritt).ToList(), x.Value.Fund, 0);
             var text = $"FUND in {haeufig[x.Key]} Partien: {Bericht(fund, x.Value.Lauf.Aufstellung, folge, versuche)}\n";
             lock (haeufig) Console.WriteLine(text);
         });

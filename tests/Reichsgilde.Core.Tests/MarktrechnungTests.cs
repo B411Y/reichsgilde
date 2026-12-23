@@ -98,12 +98,12 @@ public static class MarktrechnungTests
 
         yield return ("Marktfenster: Größe – zwischen den Leisten, sonst mit Mindesthöhe darüber", () =>
         {
-            static Marktrechnung.Fassung G(float b, float h) => Marktrechnung.Groesse(b, h, 358, 1240, 640, 520, 32, 8, 560, 1100);
+            static Marktrechnung.Fassung G(float b, float h) => Marktrechnung.Groesse(b, h, 358, 140, 1240, 640, 520, 32, 8, 560, 1100);
             Pruefe.Wahr(G(1920, 1080) == new Marktrechnung.Fassung(1240, 640, false, false), "100 %: voll");
             Pruefe.Wahr(G(1600, 1000) == new Marktrechnung.Fassung(1240, 640, false, false), "1280×800: voll");
-            Pruefe.Wahr(G(1280, 720) == new Marktrechnung.Fassung(1240, 520, true, true), "150 %: Mindesthöhe über den Leisten");
-            Pruefe.Wahr(G(960, 540) == new Marktrechnung.Fassung(952, 520, true, true), "200 %: Mindesthöhe, fast volle Breite");
-            Pruefe.Wahr(G(800, 500) == new Marktrechnung.Fassung(792, 492, true, true), "nie größer als das Bild");
+            Pruefe.Wahr(G(1280, 720) == new Marktrechnung.Fassung(1240, 572, true, false), "150 %: Zeitleiste frei, nur die untere Leiste überdeckt");
+            Pruefe.Wahr(G(960, 540) == new Marktrechnung.Fassung(952, 520, true, true, true), "200 %: Mindesthöhe, fast volle Breite");
+            Pruefe.Wahr(G(800, 500) == new Marktrechnung.Fassung(792, 492, true, true, true), "nie größer als das Bild");
         });
 
         yield return ("Marktfenster: Liste nennt jede Ware einmal, Gruppen in fester Reihenfolge", () =>

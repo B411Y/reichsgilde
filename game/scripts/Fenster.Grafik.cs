@@ -722,7 +722,7 @@ public partial class Fenster
         int Sichtbare<T>() where T : Node3D => GetTree().Root.FindChildren("*", typeof(T).Name, true, false).Count(k => ((Node3D)k).IsVisibleInTree());
         GD.Print($"Messung Cluster-Elemente (sichtbar): Punktlichter {Sichtbare<OmniLight3D>()}, Spotlichter {Sichtbare<SpotLight3D>()}, Decals {Sichtbare<Decal>()}");
         _messungLaeuft = false;
-        GetTree().Quit();
+        Beenden();
     }
 
     public override void _Process(double delta)

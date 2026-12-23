@@ -77,7 +77,7 @@ public static class Vorladen
     private static readonly HashSet<string> _offen = new();
 
     /// <summary>Stößt die Ladevorgänge an (einmal, ganz am Anfang des Programms).</summary>
-    public static void Starten(SceneTree baum)
+    public static void Starten()
     {
         if (_offen.Count > 0 || DisplayServer.GetName() == "headless" || OS.GetCmdlineUserArgs().Contains("--vorladen=0")) return;
         foreach (var pfad in Dateien())
@@ -85,7 +85,6 @@ public static class Vorladen
             if (!ResourceLoader.Exists(pfad) || ResourceLoader.LoadThreadedRequest(pfad) != Error.Ok) continue;
             _offen.Add(pfad);
         }
-        baum.Root.TreeExiting += AllesAbholen;
     }
 
     /// <summary>Weitere Dateien im Hintergrund anfordern, z. B. beim Partiestart (unter denselben Bedingungen wie <see cref="Starten"/>).</summary>
@@ -104,10 +103,13 @@ public static class Vorladen
         return GD.Load<T>(pfad);
     }
 
-    /// <summary>Holt alles Angeforderte ab (beim Beenden des Programms).</summary>
+    /// <summary>Lädt noch einer der Vorgänge?</summary>
+    public static bool Laeuft => _offen.Any(p => ResourceLoader.LoadThreadedGetStatus(p) == ResourceLoader.ThreadLoadStatus.InProgress);
+
+    /// <summary>Holt alles Angeforderte ab und gibt es frei (beim Beenden des Programms, aus <c>Fenster._ExitTree</c>).</summary>
     public static void AllesAbholen()
     {
-        foreach (var pfad in _offen.ToList()) ResourceLoader.LoadThreadedGet(pfad);
+        foreach (var pfad in _offen.ToList()) ResourceLoader.LoadThreadedGet(pfad)?.Dispose();
         _offen.Clear();
     }
 }

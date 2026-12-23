@@ -41,6 +41,9 @@ public partial class LagerTischAnzeige : TischFenster
     protected override bool Gebaut => _gebaut;
 
     private Control _vollWarnung = null!;
+    private HBoxContainer _kopf = null!;
+    private VBoxContainer _spalte = null!;
+    private Control _kopfRest = null!;
     private Button _schicken = null!;
 
     public void Verbinden(Simulation simulation, Konto spieler)
@@ -72,7 +75,7 @@ public partial class LagerTischAnzeige : TischFenster
         var b = _betrieb!;
         _stand = Stand(w, b);
         _sonder = w.Bank.IstBankbetrieb(b) || w.Wache.IstWachbetrieb(b) || Waren(b).Count == 0;
-        var spalte = new VBoxContainer();
+        var spalte = _spalte = new VBoxContainer();
         Rahmen.AddChild(spalte);
         spalte.AddChild(Kopfzeile(w));
         if (_sonder)
@@ -139,13 +142,15 @@ public partial class LagerTischAnzeige : TischFenster
 
     private Control Kopfzeile(Stadtwirtschaft w)
     {
-        var kopf = new HBoxContainer { CustomMinimumSize = new Vector2(0, Mass("kopf")), ThemeTypeVariation = "TischKopfReihe" };
+        var kopf = _kopf = new HBoxContainer { CustomMinimumSize = new Vector2(0, Mass("kopf")), ThemeTypeVariation = "TischKopfReihe" };
         var b = _betrieb!;
         var titel = w.Bank.IstBankbetrieb(b) ? "Tresor" : w.Wache.IstWachbetrieb(b) ? "Waffenkammer" : "Lager";
         kopf.AddChild(new Label { Text = titel, ThemeTypeVariation = "TischTitel" });
         kopf.AddChild(Luecke("titel_luecke"));
         _ort = new Label { ThemeTypeVariation = "TischUhr", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         kopf.AddChild(_ort);
+        _kopfRest = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+        kopf.AddChild(_kopfRest);
 
         var grenze = Tisch.Plakette("Je Ware", "0");
         grenze.TooltipText = "So viele Stück jeder Ware passen ins Lager. Ist es voll, ruht die Arbeit an der Ware.";
@@ -154,9 +159,9 @@ public partial class LagerTischAnzeige : TischFenster
         kopf.AddChild(grenze);
         grenze.Visible = !_sonder;
 
-        // Volle Ware: derselbe Hinweis mit Siegel und Knopf wie am Markt, wenn dort kein Karren steht
+        // Volle hergestellte Ware: derselbe Hinweis mit Siegel und Knopf wie am Markt, wenn dort kein Karren steht
         var warnung = new HBoxContainer { MouseFilter = MouseFilterEnum.Pass, ThemeTypeVariation = "TischWarnReihe", Visible = false,
-                                          TooltipText = "Eine Ware ist voll: An ihr ruht die Arbeit, bis der Karren etwas fortbringt." };
+                                          TooltipText = "Eine hergestellte Ware ist voll: An ihr ruht die Arbeit, bis der Karren etwas fortbringt." };
         _vollWarnung = warnung;
         kopf.AddChild(warnung);
         warnung.AddChild(Tisch.Siegel());
@@ -343,6 +348,7 @@ public partial class LagerTischAnzeige : TischFenster
         if (eng == _eng && Mathf.IsEqualApprox(hoehe, _hoehe)) return;
         _eng = eng;
         _hoehe = hoehe;
+        OrtSetzen(schmal);
         var zusatz = eng ? "_eng" : "";
         if (_sonder) return;
         _liste.CustomMinimumSize = new Vector2(Mass("liste" + zusatz), 0);
@@ -356,6 +362,16 @@ public partial class LagerTischAnzeige : TischFenster
         }
         _bild.Seite = Mass(eng ? "bild_eng" : "bild_mit_karren");
         Aktualisieren();
+    }
+
+    /// <summary>Im schmalen Bild (200 %) steht der Betriebsname unter der Kopfzeile, sonst neben dem Titel.</summary>
+    private void OrtSetzen(bool schmal)
+    {
+        _kopfRest.Visible = schmal; // hält die Knöpfe rechts, solange der Name fehlt
+        var ziel = schmal ? (Node)_spalte : _kopf;
+        if (_ort.GetParent() == ziel) return;
+        _ort.Reparent(ziel);
+        ziel.MoveChild(_ort, schmal ? 1 : _kopfRest.GetIndex());
     }
 
     public override void _Process(double delta)
@@ -390,7 +406,7 @@ public partial class LagerTischAnzeige : TischFenster
         if (_sonder || _ware is not { } ware) return;
         var grenze = b.LagerKapazitaetJeWare;
         Setzen(_jeWare, Zahlenformat.Ganz(grenze));
-        _vollWarnung.Visible = w.VerwalterhandelVerboten(_spieler) is not null && _zeilen.Keys.Any(x => b.ImLager(x) >= grenze);
+        _vollWarnung.Visible = w.VerwalterhandelVerboten(_spieler) is not null && b.Artdaten.Produkte.Any(x => b.ImLager(x) >= grenze);
         _schicken.Disabled = b.Karren.Count == 0;
         _schicken.TooltipText = b.Karren.Count == 0 ? "Dieser Betrieb hat keinen Karren." : "";
         var regale = w.Werkstaetten.Baum(b).Stuecke.FirstOrDefault(e => e.Kennung == "Regale");
