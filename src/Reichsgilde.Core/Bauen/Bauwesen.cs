@@ -1004,7 +1004,7 @@ public sealed partial class Bauwesen
         HauswerteAktualisieren(konto, leer);
         var waehrung = _w.Daten.Allgemein.Waehrung;
         _w.Melden($"{konto.Inhaber} kauft das leerstehende {v.Gebaeude} von {leer.Inhaber} und lässt es sanieren.");
-        BauBegonnen?.Invoke(g);
+        _w.Zuhoerer.Rufen(BauBegonnen, g);
         if (v.SanierungMinuten == 0) Minute(zeit);
         return Befehlsergebnis.Ok($"{konto.Inhaber} kauft das {v.Gebaeude} von {leer.Inhaber} ({Zahlenformat.Ganz(v.KaufSumme)} {waehrung} " +
                                   $"nach Anrechnung des alten Hauses). Nach der Sanierung ({Dauer(v.SanierungMinuten)}) zieht das Haus um; das alte wird abgerissen.");
@@ -1024,7 +1024,7 @@ public sealed partial class Bauwesen
         g.FertigAb = zeit.VergangeneMinuten + v.AbrissMinuten;
         HauswerteAktualisieren(leer);
         _w.Melden($"{konto.Inhaber} kauft das leerstehende {v.Gebaeude} von {leer.Inhaber} und lässt es abreißen.");
-        BauBegonnen?.Invoke(g);
+        _w.Zuhoerer.Rufen(BauBegonnen, g);
         if (v.AbrissMinuten == 0) Minute(zeit);
         return Befehlsergebnis.Ok($"Das {v.Gebaeude} von {leer.Inhaber} wird abgerissen ({Zahlenformat.Ganz(v.AbrissSumme)} {_w.Daten.Allgemein.Waehrung}, " +
                                   $"{Dauer(v.AbrissMinuten)}). Danach ist die Stelle wieder frei.");
@@ -1054,7 +1054,7 @@ public sealed partial class Bauwesen
         var waehrung = _w.Daten.Allgemein.Waehrung;
         var was = v.Betrieb ?? $"ein {v.Gebaeude}";
         _w.Melden($"{konto.Inhaber} baut {was}." + (v.Weichen.Count > 0 ? $" Dafür weichen {Weichende(v.Weichen)}." : ""));
-        BauBegonnen?.Invoke(g);
+        _w.Zuhoerer.Rufen(BauBegonnen, g);
         if (v.BauzeitMinuten == 0) Minute(zeit);
         return Befehlsergebnis.Ok($"{konto.Inhaber} baut {was} ({Zahlenformat.Ganz(v.Kosten)} {waehrung}, fertig in {Dauer(v.BauzeitMinuten)})." +
                                   (befehl is WohnhausBauen ? " Bis dahin wohnt das Haus im alten, danach wird es abgerissen." : ""));
@@ -1142,7 +1142,7 @@ public sealed partial class Bauwesen
         k.WohnhausInstandBis = null; // ein abgebranntes altes Haus ist ab jetzt egal
         _w.Wohnen.HauswertAktualisieren(k);
         _w.Melden($"{k.Inhaber} bezieht das neue {_w.Wohnen.Stufe(k)!.Name}" + (alt is not null ? "; das alte Haus wird abgerissen." : "."));
-        BauFertig?.Invoke(g);
+        _w.Zuhoerer.Rufen(BauFertig, g);
         if (alt is not null) Entfernen(alt);
     }
 
@@ -1157,14 +1157,14 @@ public sealed partial class Bauwesen
         {
             var betrieb = _w.BetriebEroeffnen(g.Betrieb!, g.Betriebsart!.Value, k);
             _w.Melden($"{g.Betrieb} von {k.Inhaber} ist fertig gebaut. Jetzt Personal einstellen!");
-            BauFertig?.Invoke(g);
+            _w.Zuhoerer.Rufen(BauFertig, g);
             _w.ErworbenMelden(betrieb);
         }
         else
         {
             _w.NeubauFreigeben(g.Betrieb!, g.Betriebsart!.Value, MindestStand(g.Betriebsart!.Value));
             _w.Melden($"{g.Betrieb} ist fertig gebaut – {k.Inhaber} ist nicht mehr im Spiel, die Werkstatt steht zum Verkauf.");
-            BauFertig?.Invoke(g);
+            _w.Zuhoerer.Rufen(BauFertig, g);
         }
     }
 
@@ -1179,7 +1179,7 @@ public sealed partial class Bauwesen
         g.Arbeit = null;
         g.FertigAb = null;
         g.LeerSeit = null;
-        Abgerissen?.Invoke(g);
+        _w.Zuhoerer.Rufen(Abgerissen, g);
     }
 
     // ── Speichern, Laden ─────────────────────────────────────────────────────

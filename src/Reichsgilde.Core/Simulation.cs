@@ -74,6 +74,7 @@ public sealed class Simulation
         Zeit = zeit ?? new Spielzeit();
         Bote = new Mehrspieler.Befehlsbote(this);
         Takt.RundenDauerSekunden = Einstellungen.RundenDauerMinuten * 60;
+        Zuhoerer = new Mehrspieler.Zuhoererfehler();
 
         if (wirtschaftsdaten is not null)
             Wirtschaft = new Stadtwirtschaft(wirtschaftsdaten, Einstellungen.StartStatut, Einstellungen.Zufallsstartwert)
@@ -83,6 +84,7 @@ public sealed class Simulation
                 KarrenAutomatisch = !Einstellungen.KarrenSelbstFahren,
                 Uhr = Zeit, // dieselbe Uhr – die Wirtschaft sieht immer die aktuelle Zeit (Marktzeiten)
             };
+        if (Wirtschaft is not null) Zuhoerer = Wirtschaft.Zuhoerer; // eine Ablage für beide
     }
 
     /// <summary>Echtzeit verarbeiten: so viele Ticks ausführen, wie der Taktgeber erlaubt.</summary>
@@ -99,7 +101,13 @@ public sealed class Simulation
         return ticks;
     }
 
-    /// <summary>Genau eine Spielminute simulieren.</summary>
+    /// <summary>Fehler der Zuhörer unserer Ereignisse (Oberfläche): aufgefangen, bis zu Ende gerechnet ist.</summary>
+    internal Mehrspieler.Zuhoererfehler Zuhoerer { get; }
+
+    /// <summary>
+    /// Genau eine Spielminute simulieren. Wirft ein Zuhörer (eine Meldung, <see cref="JahrBeendet"/>, ein Rückruf des Boten …), rechnet die Minute
+    /// trotzdem zu Ende – sonst liefe dieser Rechner im Mehrspieler auseinander –, und der erste Fehler kommt danach an den Aufrufer.
+    /// </summary>
     public void Tick()
     {
         if (IstBeendet || Ratssitzung is not null)
@@ -126,12 +134,13 @@ public sealed class Simulation
             Wirtschaft?.EinwohnerZaehlen();
 
             if (!IstBeendet && Zeit.Tagesphase != altePhase)
-                PhaseBegonnen?.Invoke(Zeit.Tagesphase);
+                Zuhoerer.Rufen(PhaseBegonnen, Zeit.Tagesphase);
         }
         finally
         {
             Bote.TickEndet();
         }
+        Zuhoerer.Nehmen()?.Throw();
     }
 
     /// <summary>Jahresende: Abrechnung samt Ratssitzung (in einem Zug), dann <see cref="JahrBeendet"/> und die Prüfung des Spielendes.</summary>
@@ -143,7 +152,7 @@ public sealed class Simulation
 
     private void JahrAbschliessen(int beendetesJahr)
     {
-        JahrBeendet?.Invoke(beendetesJahr);
+        Zuhoerer.Rufen(JahrBeendet, beendetesJahr);
 
         var vermoegen = (long)Math.Floor(Wirtschaft?.HoechstesVermoegen ?? 0);
         var stand = new Spielstand(Zeit.Jahr, LebendeDynastien, vermoegen);
@@ -254,7 +263,7 @@ public sealed class Simulation
         if (IstBeendet) return;
         IstBeendet = true;
         Endgrund = grund;
-        try { PartieBeendet?.Invoke(); }
-        finally { Bote.Verwerfen("Die Partie ist vorbei – der Befehl wirkte nicht mehr."); }
+        Zuhoerer.Rufen(PartieBeendet);
+        Bote.Verwerfen("Die Partie ist vorbei – der Befehl wirkte nicht mehr.");
     }
 }

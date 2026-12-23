@@ -394,7 +394,7 @@ public sealed partial class Entscheidungswesen
             if (BekommtEntscheidungen(e.Haus) && besteht) continue;
             _offen.RemoveAt(i);
             i--;
-            if (!BekommtEntscheidungen(e.Haus)) { Geschlossen?.Invoke(e, Entscheidungsabschluss.Hinfaellig); continue; } // ohne Meldung: das Haus fragt niemand mehr
+            if (!BekommtEntscheidungen(e.Haus)) { _w.Zuhoerer.Rufen(Geschlossen, e, Entscheidungsabschluss.Hinfaellig); continue; } // ohne Meldung: das Haus fragt niemand mehr
             Schliessen(e, e.Anlass is null && jetzt > e.Frist ? Entscheidungsabschluss.Frist : Entscheidungsabschluss.Hinfaellig, null);
         }
         if (_w.Gauner.IstAktiv && _w.Gauner.Forderungen.Count > 0)
@@ -455,7 +455,7 @@ public sealed partial class Entscheidungswesen
         }
         var e = neu with { Nummer = _naechste++ };
         _offen.Add(e);
-        Geoeffnet?.Invoke(e);
+        _w.Zuhoerer.Rufen(Geoeffnet, e);
     }
 
     /// <summary>
@@ -487,7 +487,7 @@ public sealed partial class Entscheidungswesen
         _w.Melden(Meldungsart.Entscheidung, Abschlusstext(satz, grund, wahl), haus: e.Haus, person: person, vertraulich: true);
         if (HatFolgen(e, grund, wahl))
             _w.Familien.ChronikEintragen(e.Haus, Dynastie.Chronikart.Entscheidung, satz, person, vertraulich: true);
-        Geschlossen?.Invoke(e, grund);
+        _w.Zuhoerer.Rufen(Geschlossen, e, grund);
     }
 
     /// <summary>

@@ -127,7 +127,7 @@ public sealed partial class Stadtwirtschaft
         Melden(l.IstPacht
             ? $"{konto.Inhaber} pachtet {name} ({Zahlenformat.Ganz(Daten.Fixkosten(l.Art))} {waehrung} Pacht im Jahr)."
             : $"{konto.Inhaber} kauft {name} für {Zahlenformat.Ganz(l.Kaufpreis)} {waehrung}.");
-        BetriebErworben?.Invoke(betrieb);
+        Zuhoerer.Rufen(BetriebErworben, betrieb);
         return Befehlsergebnis.Ok($"{name} gehört nun {konto.Inhaber}. Jetzt Personal einstellen!");
     }
 
@@ -286,7 +286,7 @@ public sealed partial class Stadtwirtschaft
         Melden(vorschau.IstPacht
             ? $"{konto.Inhaber} kündigt die Pacht für {betrieb.Name}."
             : $"{konto.Inhaber} verkauft {betrieb.Name} ({betrieb.Artdaten.Name}) für {Zahlenformat.Ganz(vorschau.Gebaeudeerloes)} {waehrung}.");
-        BetriebAbgegeben?.Invoke(betrieb, frei);
+        Zuhoerer.Rufen(BetriebAbgegeben, betrieb, frei);
         return Befehlsergebnis.Ok(vorschau.IstPacht
             ? $"Die Pacht für {betrieb.Name} ist gekündigt{ware}{abzug}. Personal und Karren gehen mit."
             : $"{betrieb.Name} ist verkauft: {Zahlenformat.Ganz(vorschau.Gebaeudeerloes)} {waehrung} für das Haus{ware}{abzug}. " +
@@ -329,7 +329,7 @@ public sealed partial class Stadtwirtschaft
             foreach (var betrieb in gruppe)
             {
                 var frei = Freigeben(betrieb, Betriebswert(betrieb)); // nicht im Aufruf: „?.Invoke“ wertet ohne Zuhörer die Argumente nicht aus
-                BetriebAbgegeben?.Invoke(betrieb, frei);
+                Zuhoerer.Rufen(BetriebAbgegeben, betrieb, frei);
             }
             Melden($"Die Betriebe von {gruppe.Key.Inhaber} stehen nun zum Verkauf: {string.Join(", ", gruppe.Select(b => b.Name))}.");
         }
@@ -354,7 +354,7 @@ public sealed partial class Stadtwirtschaft
     }
 
     /// <summary>Eine neue Werkstatt ist fertig gebaut – für die Darstellung wie ein Kauf (<see cref="BetriebErworben"/>).</summary>
-    internal void ErworbenMelden(Betrieb betrieb) => BetriebErworben?.Invoke(betrieb);
+    internal void ErworbenMelden(Betrieb betrieb) => Zuhoerer.Rufen(BetriebErworben, betrieb);
 
     // ── Speichern ───────────────────────────────────────────────────────────
 

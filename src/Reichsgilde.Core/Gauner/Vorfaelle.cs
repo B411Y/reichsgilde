@@ -167,6 +167,6 @@ public sealed class Vorfallbuch
         var v = vorfall with { Minute = uhr.VergangeneMinuten, Jahr = jahr, Uhrzeit = uhrzeit };
         _liste.Add(v);
         _liste.RemoveAll(x => x.Jahr < jahr - 1);
-        Neu?.Invoke(v);
+        _w.Zuhoerer.Rufen(Neu, v);
     }
 }

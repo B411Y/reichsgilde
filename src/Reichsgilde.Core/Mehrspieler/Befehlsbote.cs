@@ -1,4 +1,3 @@
-using System.Runtime.ExceptionServices;
 using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde.Core.Mehrspieler;
@@ -186,7 +185,6 @@ public sealed class Befehlsbote
     private void Abarbeiten(IEnumerable<EingereihterBefehl> befehle)
     {
         if (_simulation.Wirtschaft is not { } w) return;
-        ExceptionDispatchInfo? fehler = null;
         _fuehrtAus = true;
         try
         {
@@ -195,11 +193,11 @@ public sealed class Befehlsbote
                 Befehlsergebnis ergebnis;
                 try { ergebnis = w.Ausfuehren(w.Konten[eintrag.Konto], eintrag.Befehl); }
                 catch (Exception ex) { ergebnis = Befehlsergebnis.Abgelehnt($"Fehler im Kern beim Befehl {eintrag.Befehl.GetType().Name}: {ex.Message}"); }
-                Melden(eintrag, ergebnis, ref fehler);
+                Melden(eintrag, ergebnis);
             }
         }
         finally { _fuehrtAus = false; }
-        fehler?.Throw();
+        _simulation.Zuhoerer.Nehmen()?.Throw(); // am Anfang eines Ticks: Von dieser Minute ist noch nichts gerechnet, der nächste Aufruf holt sie nach
     }
 
     /// <summary>Die nachgereichten sofortigen Befehle – auch solche, die erst während der Schleife dazukommen.</summary>
@@ -209,13 +207,11 @@ public sealed class Befehlsbote
     }
 
     /// <summary>Rückruf (aus dem Wörterbuch genommen, also höchstens einmal) und Ereignis; ein Fehler darin hält die anderen nicht auf.</summary>
-    private void Melden(EingereihterBefehl eintrag, Befehlsergebnis ergebnis, ref ExceptionDispatchInfo? fehler)
+    private void Melden(EingereihterBefehl eintrag, Befehlsergebnis ergebnis)
     {
         if (_rueckrufe.Remove((eintrag.Konto, eintrag.Nummer), out var rueckruf))
-            try { rueckruf(ergebnis); }
-            catch (Exception ex) { fehler ??= ExceptionDispatchInfo.Capture(ex); }
-        try { Ausgefuehrt?.Invoke(eintrag, ergebnis); }
-        catch (Exception ex) { fehler ??= ExceptionDispatchInfo.Capture(ex); }
+            _simulation.Zuhoerer.Rufen(rueckruf, ergebnis);
+        _simulation.Zuhoerer.Rufen(Ausgefuehrt, eintrag, ergebnis);
     }
 
     /// <summary>
@@ -227,12 +223,10 @@ public sealed class Befehlsbote
         // Sofortige stehen nur beim Abspielen in der Schlange – sie wirkten auch nach dem Ende noch und bleiben
         var wartend = _warteschlange.Where(e => !e.Sofort).ToList();
         _warteschlange.RemoveAll(e => !e.Sofort);
-        ExceptionDispatchInfo? fehler = null;
         foreach (var eintrag in wartend)
             if (_rueckrufe.Remove((eintrag.Konto, eintrag.Nummer), out var rueckruf))
-                try { rueckruf(Befehlsergebnis.Abgelehnt(grund)); }
-                catch (Exception ex) { fehler ??= ExceptionDispatchInfo.Capture(ex); }
-        fehler?.Throw();
+                _simulation.Zuhoerer.Rufen(rueckruf, Befehlsergebnis.Abgelehnt(grund));
+        if (!ImTick) _simulation.Zuhoerer.Nehmen()?.Throw(); // im Tick erst, wenn die Minute zu Ende gerechnet ist (Simulation.Tick)
     }
 
     private void Einsortieren(EingereihterBefehl eintrag)

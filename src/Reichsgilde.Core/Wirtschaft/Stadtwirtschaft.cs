@@ -34,6 +34,9 @@ public sealed partial class Stadtwirtschaft
     /// <summary>Der eine Zufallsgenerator der Wirtschaft (nur intern, damit niemand die Reihenfolge stört).</summary>
     internal Zufallsquelle Zufall => _zufall;
 
+    /// <summary>Fehler der Zuhörer unserer Ereignisse: aufgefangen, bis die Minute bzw. der Befehl zu Ende gerechnet ist.</summary>
+    internal Mehrspieler.Zuhoererfehler Zuhoerer { get; } = new();
+
     /// <summary>Eine Meldung ohne Art (die Stelle meldet noch nur Text): <see cref="Meldungsart.Sonstiges"/>.</summary>
     internal void Melden(string meldung) => Melden(new Meldung(Meldungsart.Sonstiges, meldung));
 
@@ -69,8 +72,8 @@ public sealed partial class Stadtwirtschaft
         m = m with { Minute = Uhr.VergangeneMinuten };
         _meldungsverlauf.Add(m);
         if (_meldungsverlauf.Count > MeldungsverlaufLaenge) _meldungsverlauf.RemoveAt(0);
-        Gemeldet?.Invoke(m);
-        Meldung?.Invoke(m.Text);
+        Zuhoerer.Rufen(Gemeldet, m);
+        Zuhoerer.Rufen(Meldung, m.Text);
         Familien?.StressNachMeldung(m); // Stress (Teil 3b): Diebstahl, Feuer, Überfall gegen das Haus stehen hier schon mit Art und Haus
         Familien?.ChronikNachMeldung(m); // Hauschronik: ein Brand, der das Haus trifft (alles andere tragen die Stellen selbst ein)
     }
@@ -850,7 +853,7 @@ public sealed partial class Stadtwirtschaft
                 Stilllegen(konto);
                 Melden(Meldungsart.Schulden, $"{konto.Inhaber} ist bankrott! Die Betriebe stehen nun zum Verkauf.", haus: konto,
                     wichtigkeit: Meldungswichtigkeit.Dringend);
-                Bankrott?.Invoke(konto);
+                Zuhoerer.Rufen(Bankrott, konto);
             }
             else
             {
@@ -1217,7 +1220,7 @@ public sealed partial class Stadtwirtschaft
         Melden(Meldungsart.StandAufstieg, $"{konto.Inhaber} ist nun {neu.Name}! (Gebühr {Zahlenformat.Ganz(neu.Gebuehr)} {waehrung})", haus: konto);
         if (Familien.Von(konto) is { } familie)
             Familien.ChronikEintragen(konto, Dynastie.Chronikart.Amt, $"Das Haus {familie.Nachname} steigt in den Stand {neu.Name} auf.", familie.Oberhaupt);
-        Aufgestiegen?.Invoke(konto, neu);
+        Zuhoerer.Rufen(Aufgestiegen, konto, neu);
         return Befehlsergebnis.Ok($"{konto.Inhaber} steigt in den Stand {neu.Name} auf.");
     }
 

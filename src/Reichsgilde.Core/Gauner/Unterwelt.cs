@@ -558,7 +558,7 @@ public sealed class Unterwelt
             _hinterhalte.Remove(h);
             Ereignis(h.Auftraggeber, $"Eure Wegelagerer haben vergeblich auf einen Karren von {h.Ziel.Inhaber} gewartet und ziehen ab.");
         }
-        NachtVorbei?.Invoke();
+        _w.Zuhoerer.Rufen(NachtVorbei);
     }
 
     private void Stehlen(Gaunerauftrag a)
