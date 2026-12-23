@@ -135,6 +135,9 @@ public partial class MarktTischAnzeige
         return new HandelsKnopf(knopf, betrag, muenze);
     }
 
+    /// <summary>Wertigkeitswort und Karrenbild passen auch in die enge Fassung, solange sie hoch genug ist (150 %: die Zeitleiste bleibt frei).</summary>
+    private bool ZusatzPasst => !_eng || _hoehe >= Mass("zusatz_ab");
+
     /// <summary>Weite oder enge Fassung, und das große Bild, solange kein Karren dasteht.</summary>
     private void FassungSetzen(bool eng, bool schmal, float hoehe)
     {
@@ -153,7 +156,8 @@ public partial class MarktTischAnzeige
         _warenKopf.Vertical = !mitKarren && !_eng;
         // Eng: kleinerer Name, ohne Wertigkeitswort (Rahmen und Tooltip nennen sie) und ohne Trennlinie, damit die Ladung zu sehen bleibt
         _name.ThemeTypeVariation = _eng ? "TischDunkelNameKlein" : "TischDunkelName";
-        _wort.Visible = _trennlinie.Visible = !_eng;
+        _wort.Visible = ZusatzPasst;
+        _trennlinie.Visible = !_eng;
         // Innenabstand zum Holzrahmen und Zeilenluft, eng beides kleiner
         _mulde.ThemeTypeVariation = _eng ? "TischMuldeHandelEng" : "TischMuldeHandel";
         _warenText.ThemeTypeVariation = _eng ? "TischWarenTextEng" : "TischWarenText";
