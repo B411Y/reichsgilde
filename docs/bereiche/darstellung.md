@@ -428,7 +428,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
-### Begleiter am Karren (W-3 Paket 1, PR #…)
+### Begleiter am Karren (W-3 Paket 1, PR #674)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -528,12 +528,12 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Station 7 | Runde 2 verwendet den Uferabstand und die Geländehöhe gegenüber dem 20-m-Ring. Auf ebenem Boden klingt der Zusatzdunst bis 9 m vom Ufer ab, in feuchten Senken bis 20 m. Kuppen bleiben frei. Die Schwaden ziehen mit dem Wind. Gedrehte Rauschfelder und höchstens 30 % Deckkraft je Schicht vor Gewichtung (zuerst 22 %; Nutzer S5-2: kräftiger) lassen das Wasser durchscheinen. Der Wetternebel bleibt unverändert. | 21.12.2026 |
-### Eimerkette: Abstand beim Anmarsch (G-4, PR #…)
+### Eimerkette: Abstand beim Anmarsch (G-4, PR #683)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Abstand | Helfer auf dem Anmarsch und auf dem Rückweg halten mindestens 0,65 m Mittenabstand (`Kettenabstand.cs`, `KettenabstandTests`): Sie rücken quer zur Gehrichtung weich auseinander, ein Gehender weicht einem Stehenden (am Platz, Träger) ganz aus. Träger weichen wie Gehende aus. Der gezeigte Versatz folgt mit höchstens 1,5 m/s (kein Sprung) und läuft beim Ankommen weich aus; die Seite eines Paares bleibt beim Kreuzen. Vor einem Hindernis wird der Versatz gekürzt statt ausgesetzt (kein Zittern). Bildprüfung 21.12.2026: `Austausch/n4/eimerkette_fix/`. | 21.12.2026 |
-### Standfuß beim Ausweichen (G-4, PR #…)
+### Standfuß beim Ausweichen (G-4, PR #682)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -551,7 +551,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 |---|---|---|
 | Station 5 | Stadtansicht.S3 bindet die Projektion der Station 5 an Wohnfenster. UV2 trägt die stabile Raumwahl und in Häuserzeilen den Stil. Auf Hoch sind die Wände vereinfacht, Ultra liest den Materialatlas für Holz und Mauerwerk. | 21.12.2026 |
 | S3 am Kölner Dom | Auf Hoch und Ultra zeigen die Außenfenster hinter farbigem Bleiglas ein angedeutetes Kirchenschiff. Der Schalter `--s3=aus` gilt auch hier. | 21.12.2026 |
-### Überfallbild (W-3 Paket 9, PR #…)
+### Überfallbild (W-3 Paket 9, PR #678)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -560,7 +560,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Stadteinwärts | Der Wurf fällt am Hof im Umland: Der Karren fährt leer ein, wie bisher. | 21.12.2026 |
 | Grenzen | Keine Ware wird erfunden: Gehalten wird nur, was schon zu sehen war. Sonderfahrten zwischen Betrieben, neu gesetzte Bilder (Spielstand geladen, aus der Sonderfahrt zurück), Fahrtwechsel, neue Ladung und Karten ohne Mauer: Es gilt der Kern. Meldung, Brief und Inventar kommen weiter sofort. Kern unverändert. | 21.12.2026 |
 | Kern draußen | Ab Datenversion 110 würfelt der Kern selbst an der Überfallstelle (UE-1 = A); das Bild zeigt dann den Kern und hält nichts mehr fest. `Raubbild` gilt nur für ältere Spielstände (Wurf bei der Abfahrt). Klicktest Köln und Greybox, hin und zurück, mit Speichern und Laden: Meldung, Wachbrief und Verlust in der Minute der Stelle (`Austausch/n4/begleitschutz/ue1/`). | 21.12.2026 |
-### Ruckeln bei der Platzwahl (FPS am Start, PR #…)
+### Ruckeln bei der Platzwahl (FPS am Start, PR #676)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -568,7 +568,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
 | Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |
 
-### Befunde der Code-Prüfung (PR #…)
+### Befunde der Code-Prüfung (PR #696)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -577,7 +577,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Spielmenü | Pause und Tempo wirken hinter Spielmenü und Einstellungen nicht, weder über Leertaste und Zifferntasten noch über die Knöpfe der Zeitleiste (dort „bleibt das Spiel pausiert“). Die Sperre steht in `ZeitGesperrt` (`Hauptszene.cs`). | 22.12.2026 |
 | Mahnung | Entscheidung des Nutzers, 22.12.2026: „Kredit aufnehmen“ öffnet das Wohnhaus, Reiter Geld. Der Text dazu: „Öffnet im Wohnhaus den Reiter Geld: Ein Kredit bringt Bargeld, kostet aber Zinsen.“ (Ersetzt die Banktafel vom 10.11.2026: sie ist seit der Aufteilung das Geschäft des Geldleihers, leihen kann man dort nicht.) | 22.12.2026 |
 | Ratssitzung | Die Szene beginnt erst, wenn eine laufende Schwarzblende zu Ende ist. | 22.12.2026 |
-### Versehrungen sichtbar, kleine Abnahme (VS-1, PR #…)
+### Versehrungen sichtbar, kleine Abnahme (VS-1, PR #694)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -593,7 +593,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Noch nicht gebaut | Krücke (VS-3), Hand-Binde (VS-5); befristeter Verband nur am Fuhrmann nach einem Überfall (VS-2, später als eigener Schritt). Keine Narbenwahl beim Spielstart (VS-4). Klappe und Verband sieht man nur in Innenräumen (Wohnstube, Kontor, Rat) und im Porträt, nicht an Einwohnern auf der Straße (Rezept `FigurenBaukasten.Von(Einwohner)` kennt keine Versehrung); das Hinken im normalen Spiel noch nirgends (siehe „Offen“). Als Figur ohne Teile: Frauen, andere Völker, Fernstufe. | 22.12.2026 |
 | Raumfiguren | Wohnstube, Neubau-Wohnstube, Kontor und Ratssaal bauen ihre Figuren neu, sobald sich der Versehrungsstand ändert (einmal je Spielminute gelesen, `VersehrungsMerker`), der Verband bleibt nach der Heilung nicht bis zum nächsten Öffnen. | 22.12.2026 |
 | Prüfhilfe Reihe | Platz nur mit freier Sicht (Sichtlinien zu Füßen, Köpfen, Bildrand ohne Haus, Dach, Zaun, Pfosten, Baum); Gehende bekommen eine fünfte freie Hinkfigur für die Gehansicht aus 4 m; Nahansichten mit `--probestufe=skelett`. Das Hilfefeld der freien Kamera lässt sich nur mit F2 ausblenden, es gibt keine Startoption. | 22.12.2026 |
-### Verstärkte Eichentür (ET-1, PR #…)
+### Verstärkte Eichentür (ET-1, PR #693)
 
 | Thema | Entscheidung |
 |---|---|
