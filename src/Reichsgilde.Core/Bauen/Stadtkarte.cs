@@ -644,7 +644,24 @@ public sealed class Stadtkarte
     /// Setzt das Höhenraster (die Grundhöhe) nachträglich – nur für die Kartenprüfung, die ihre Karte für die Startwege ohne das Feld <c>hoehen</c> liest und das Raster
     /// in einem eigenen Häppchen (Kartenentwurf.StartwegSchritte); vor dem ersten Lesen von Gelände und Wasserplan.
     /// </summary>
-    internal void HoehenSetzen(Hoehenraster? hoehen) => (_hoehen, _wirksam, _wirksamGerechnet, _gelaendeform, _wasserplan) = (hoehen, null, false, null, null);
+    internal void HoehenSetzen(Hoehenraster? hoehen) =>
+        (_hoehen, _wirksam, _wirksamGerechnet, _gelaendeform, _wasserplan, _formen) = (hoehen, null, false, null, null, new Kartenformen());
+
+    /// <summary>
+    /// Die gerechneten Formen (Bett der Wege, Wasserplan, Karrennetz), die diese Karte mit ihren Partiekarten teilt (<see cref="MitBelegung"/> gibt dasselbe
+    /// Fach weiter): Jede Partie auf derselben Karte bekommt sie, ohne neu zu rechnen (<see cref="Kartenformen"/>).
+    /// </summary>
+    private Kartenformen _formen = new();
+
+    /// <summary>Die Geometrie, als <see cref="Gelaendeform"/> angelegt wurde.</summary>
+    private Formenstand? _formenstand;
+
+    /// <summary>Das Karrennetz dieser Karte (wie <see cref="Bauen.Karrennetz.Von"/>), je Geometrie einmal gerechnet und gemerkt.</summary>
+    internal Karrennetz KarrennetzGemerkt(bool marktlinien, bool alleWege)
+    {
+        _ = Gelaendeform; // legt den Stand fest
+        return _formen.Netz(this, _formenstand!, marktlinien, alleWege);
+    }
 
     /// <summary>
     /// Die Bodentexturen und die Dichte ihrer Deko (seit der Kartenwerkstatt, Schritt 5e; <see cref="Bodenraster"/>, Deko: <see cref="Bodendeko"/>)
@@ -667,7 +684,12 @@ public sealed class Stadtkarte
     /// Gewässer, Profile, Fundamente, das Wasser (<see cref="Gelaendeform.Wasser"/>). Ohne <see cref="Hoehen"/> und Wasser überall 0.
     /// </summary>
     [JsonIgnore]
-    public Gelaendeform Gelaendeform => _gelaendeform ??= new Gelaendeform(Hoehen ?? new Hoehenraster(),
+    public Gelaendeform Gelaendeform => _gelaendeform ??= GelaendeformNeu();
+
+    private Gelaendeform GelaendeformNeu()
+    {
+        var stand = _formenstand = Formenstand.Von(this);
+        return new Gelaendeform(Hoehen ?? new Hoehenraster(),
         () => Wege.Where(w => w.Linie.Count >= 2).Select(w => new Bettlinie(w.Verlauf.Select(Kartenort.Aus).ToList(), w.BreiteWirksam))
             .Concat(Mauern.Where(m => m.Linie.Count >= 2).Select(m => new Bettlinie(m.Linie.Select(Kartenort.Aus).ToList(), Gelaendeform.Mauerbett, m.Geschlossen)))
             .ToList(),
@@ -676,7 +698,12 @@ public sealed class Stadtkarte
             g.Baustein!.Groesse![0] * g.Massstab, g.Baustein.Groesse[1] * g.Massstab)).ToList(),
         () => Gebaeude.Where(g => Bauen.Gelaendeform.WirdEingeebnet(g.Baustein))
             .Select(g => Bauen.Kartengrenzen.GebaeudeEcken(g.Baustein, g.Punkt[0], g.Punkt[1], g.Drehung, g.Massstab))
-            .Concat(_bauflaechen?.Invoke() ?? Enumerable.Empty<IReadOnlyList<Kartenort>>()).ToList());
+            .Concat(_bauflaechen?.Invoke() ?? Enumerable.Empty<IReadOnlyList<Kartenort>>()).ToList())
+        {
+            WegbettHolen = () => _formen.Wegbett(this, stand),
+            WegbettAblegen = bett => _formen.WegbettAblegen(this, stand, bett),
+        };
+    }
 
     private Func<IEnumerable<IReadOnlyList<Kartenort>>>? _bauflaechen;
 
@@ -697,7 +724,14 @@ public sealed class Stadtkarte
 
     /// <summary>Brücken und Furten (wo Wege Flüsse queren), Fähren und Wege im See (<see cref="Bauen.Wasserplan"/>, Schritt 5c).</summary>
     [JsonIgnore]
-    public Wasserplan Wasserplan => _wasserplan ??= Bauen.Wasserplan.Von(this);
+    public Wasserplan Wasserplan => _wasserplan ??= WasserplanNeu();
+
+    private Wasserplan WasserplanNeu()
+    {
+        _ = Gelaendeform; // legt den Stand fest
+        var (stand, klapp) = (_formenstand!, Klappbruecke);
+        return Bauen.Wasserplan.Von(this, () => _formen.Plan(this, stand, klapp), plan => _formen.PlanAblegen(this, stand, klapp, plan));
+    }
 
     /// <summary>
     /// Das Gewässer der Klappbrücke (<c>logistik.klappbruecke.gewaesser</c>; null: keine) – setzt die Stadtwirtschaft mit der Karte
