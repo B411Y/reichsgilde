@@ -57,6 +57,10 @@ public sealed class Unterwelt
         return k < (_d?.NachtVersuche ?? 1) ? k : null;
     }
 
+    /// <summary>Hat die Nacht begonnen (der Versuch um 20 Uhr ist vorbei) und folgt heute noch einer?</summary>
+    private bool WeitereVersucheHeuteNacht =>
+        _w.Uhr.MinuteImTag > Nachtstunde && _w.Uhr.MinuteImTag <= Nachtstunde + ((_d?.NachtVersuche ?? 1) - 1) * 60;
+
     // Der laufende Versuch einer Nacht (Gaunerei je Nachtstunde): Faktor auf die Chance, letzter Versuch?, hatte dieser Auftrag schon Erfolg?
     // Gilt nur während eines Versuchs; danach wieder 1, true, false (nicht im Spielstand). Über die Stunden der Nacht bleibt nur _erfolgreich.
     private double _chanceFaktor = 1;
@@ -378,6 +382,9 @@ public sealed class Unterwelt
             var betrieb = _w.Betriebe.FirstOrDefault(b => b.Name == betriebName);
             if (betrieb is null || betrieb.Konto != ziel)
                 return Befehlsergebnis.Abgelehnt($"{ziel.Inhaber} hat keinen Betrieb „{betriebName}“.");
+            // Eine Sabotage wirkt höchstens einmal je Nacht – auch nicht mit einem neuen Auftrag für die übrigen Versuche derselben Nacht.
+            if (art == Gaunerstueck.Sabotage && betrieb.SabotageMinuten > 0 && WeitereVersucheHeuteNacht)
+                return Befehlsergebnis.Abgelehnt($"In {betriebName} hat es schon gebrannt – heute Nacht gibt es dort nichts mehr anzuzünden.");
         }
 
         var kosten = Kosten(art, auftraggeber);
@@ -471,6 +478,19 @@ public sealed class Unterwelt
             ? $"Ihr zahlt nicht. Nun kann {erpresser.Inhaber} das Geheimnis anzeigen oder bloßstellen – und ihr habt seinen Brief als Beweis gegen ihn."
             : $"Ihr zahlt nicht. Nun kann {erpresser.Inhaber} klagen – und ihr habt seinen Brief als Beweis gegen ihn.");
     }
+
+    /// <summary>Ein Geheimnis ist öffentlich (bloßgestellt oder angezeigt): Erpresserbriefe, die damit drohen, sind hinfällig.</summary>
+    internal void GeheimnisOeffentlich(int geheimnis)
+    {
+        foreach (var f in _forderungen.Where(f => f.Geheimnis == geheimnis).ToList())
+        {
+            _forderungen.Remove(f);
+            Ereignis(null, $"Der Erpresserbrief von {f.Erpresser.Inhaber} an {f.Opfer.Inhaber} ist hinfällig – das Geheimnis kennt nun jeder.");
+        }
+    }
+
+    /// <summary>Ein Haus scheidet aus (bankrott, erloschen): Erpresserbriefe von ihm und an es sind hinfällig.</summary>
+    internal void Ausscheiden(Konto konto) => _forderungen.RemoveAll(f => f.Erpresser == konto || f.Opfer == konto);
 
     // ═════════════════════════════════════════════════════════════════════════
     //  Nacht und Jahresende
@@ -650,7 +670,7 @@ public sealed class Unterwelt
         var erfolg = _zufall.NextDouble() < Erfolgschance(Gaunerstueck.Kroetenschleim, null, a.Auftraggeber) * _chanceFaktor;
         string oeffentlich;
         if (erfolg && o.Krankheit is null && _w.Gesundheit.KroetenschleimKrankheit() is { } krankheit
-            && _w.Gesundheit.Erkranken(a.Ziel, o, krankheit, taeter: _w.Familien.Von(a.Auftraggeber)?.Oberhaupt)) // stirbt er daran: ein Mord (Teil 3c)
+            && _w.Gesundheit.Erkranken(a.Ziel, o, krankheit, taeter: _w.Familien.Von(a.Auftraggeber)?.Oberhaupt, ganzesJahr: true)) // stirbt er daran: ein Mord (Teil 3c)
         {
             oeffentlich = $"Gift im Haus {f.Nachname}: Jemand hat {o.Vorname} Krötenschleim ins Essen gemischt – {o.Krankheit!.Beschreibung}.";
             Ereignis(a.Auftraggeber, $"Der Krötenschleim wirkt: {o.Name} liegt mit {krankheit} darnieder.");

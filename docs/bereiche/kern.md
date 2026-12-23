@@ -241,3 +241,31 @@ Tests: `LohnAbEinstellungTests`. Keine Werte und keine Datenversion geändert.
 | Jahreswechsel | Die letzte Stunde wird abgerechnet, wenn die Uhr schon auf dem neuen Jahr steht. Bis zur Lohnzahlung zählt das alte Jahr: Wer dann kündigt, bekommt es ganz, wer dann anfängt, kostet erst im neuen Jahr. | 22.12.2026 |
 | Rücklage | `OffeneJahreskosten` und `OffeneKosten` rechnen die Löhne ab der Einstellung, für den Verwalter und die Hochrechnung der KI. Lohnkosten im Jahr, Lohn je Arbeiter und Gewinn je Stück bleiben Jahresbeträge. | 22.12.2026 |
 | Sollwerte | `AlterSpielstandSollwertTests` (drei Jahre) und `HafenRuhtTests` (drittes Jahr) sind neu gerechnet, allein wegen des Lohnbeginns: Löscht man ihn im selben Kern nach jeder Minute, gelten überall die alten Werte. `BetriebsrechnungTests` erwartet den Lohn eines um 9 Uhr Eingestellten jetzt ab 9 Uhr statt für das ganze Jahr. | 22.12.2026 |
+### Befunde der Code-Prüfung: Familie, Geheimnisse, Rat, Gericht, Unterwelt (PR #…)
+
+Jeder Fall ist mit einem Test in `ApiLebenTests` nachgestellt, der ohne die Behebung scheitert. Werte und Datenversion bleiben.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Abstürze | Taschendiebe: Sind in der angefangenen Stunde alle entlassen, bleibt die Beute, gefasst wird niemand (der Wurf bleibt, damit die Zufallsfolge gleich ist). Strafmaß: Der kleinste Ganzzahlwert wird abgelehnt. | 22.12.2026 |
+| Kerker | Die Strafe gilt der Person: Mit dem Tod des Oberhaupts endet sie (`GefangenerTot`, ohne Wurf), auch wenn das Haus erlischt. Der Pranger gilt dem Haus und bleibt. Wer am Gerichtstag in den Kerker kommt, steht in der Sitzung danach nicht zur Wahl (Rat und Domprediger). | 22.12.2026 |
+| Zweite Klage | Hat ein früheres Verfahren desselben Gerichtstags Beweise erledigt und reicht der Rest nicht, wird das Verfahren eingestellt: keine Entschädigung, kein Freispruch, die Gebühr bleibt. Fehlten die Beweise schon vorher, bleibt der Freispruch. | 22.12.2026 |
+| Forderungen | Hinfällig werden: Lösegeld mit dem Tod der Geisel, alle Briefe von und an ein Haus, das ausscheidet (seine Geiseln sind frei), ein Erpresserbrief, sobald sein Geheimnis öffentlich ist. Eine Frage gehört zu genau einem Brief (Vergleich über das Jahr). | 22.12.2026 |
+| Nacht der Diebe | Ohne Leute wird kein Auftrag ausgeführt. Um 20 Uhr erledigte Aufträge zählen bis zum letzten Versuch der Nacht mit (`DiebeStand.Erledigt`, nur nachts geschrieben). Eine zweite Sabotage am selben Betrieb lehnt die Bande ab, solange er brennt und in dieser Nacht noch Versuche folgen. | 22.12.2026 |
+| Geheimnisse | Die Schande fällt erst nach der Ratssitzung weg und zählt so in zwei Sitzungen, wie Spielbuch und Meldung sagen. Gerede erreicht auch, wer das Geheimnis nur aus der Beichte kennt. | 22.12.2026 |
+| Krankheit | Die Frist der Frage endet spätestens in der letzten Minute des Jahres, damit der Medicus der Voreinstellung vor der Jahresrechnung kommt. | 22.12.2026 |
+| Haushalt | Das Kassenbuch merkt sich den Steuersatz seines Jahres (`KassenbuchStand.SteuersatzProzent`, nur geschrieben, wenn er vom geltenden abweicht); `HaushaltMit` rechnet von ihm aus. | 22.12.2026 |
+| Zielvermögen | Nur Häuser im Spiel zählen. | 22.12.2026 |
+| Hauschronik | Einträge der Jahresrechnung stehen im alten Jahr, wie Tod und Erbfolge (`Stadtwirtschaft.RechnetAltesJahrAb`); alte Einträge bleiben. Dazu Gründungsalter und „geb.“ berichtigt. Im Entwicklerfenster hat auch ein Kind ohne zweiten Elternteil Talente. | 22.12.2026 |
+| Sollwerte | Der dritte Wert in `AlterSpielstandSollwertTests` ist neu, allein wegen der zweiten Klage (Gerichtstag 1408): Ohne diese eine Änderung galten im selben Kern alle drei alten Werte. `HauschronikUrteilTests` erwartete das neue Jahr und damit den Fehler. | 22.12.2026 |
+
+### Krötenschleim, Geldleiher, zweite Klage, Ämtersperre (PR #…)
+
+Tests in `ApiLebenTests`. Werte und Datenversion bleiben.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Krötenschleim | Nutzer: Die Krankheit dauert mindestens ein ganzes Spieljahr ab der Vergiftung, ohne Messung vorher. Kürzere Krankheiten enden also erst Ende des nächsten Jahres, solche mit `dauer` 2 wie bisher; Medicus und Schnaps heilen wie bisher. Folge: Ruhr und Lungenentzündung würfeln ohne Hilfe zweimal um den Tod (4 → 7,8 %, 8 → 15,4 %; je gelungenem Anschlag im Mittel 2,4 → 4,6 %). | 22.12.2026 |
+| Geldleiher | Nutzer: Der Kreditausfall rechnet nach dem höchsten Kassenstand des laufenden Jahres (`Bankwesen.KassenHoechststand`, auch nach Abheben oder Diebstahl). Gibt die Kasse den Verlust nicht her, geht der Rest vom Bargeld ab, notfalls ins Minus wie eine fällige Kreditrate. Neues Feld `BankStand.KassenHoechststand`, nur geschrieben, wenn dieses Jahr Geld aus der Kasse ging; alte Stände beginnen mit dem Kassenstand von jetzt. Gilt ebenso für die KI; der erwartete Nutzen der Pfandkammer und der Hinweis in der Betriebsverwaltung rechnen mit demselben Wert. Mit dem Verkauf verfällt er. | 22.12.2026 |
+| Zweite Klage | Nutzer: Wird sie eingestellt, behält die Stadt die Gerichtsgebühr (unverändert). | 22.12.2026 |
+| Ämtersperre | Verdacht nachgestellt, kein Fehler, nichts geändert: Ein am Ende von Jahr J verurteilter Ratsherr ist in den Sitzungen am Ende von J, J+1 und J+2 gesperrt und in J+1 bis J+3 ohne Amt, also drei volle Jahre, wie Spielbuch und Urteil sagen. Die Sitzung am Ende von J+3 besetzt die Ämter für das vierte Jahr. Der Pranger rechnet genauso. | 23.12.2026 |

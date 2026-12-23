@@ -415,7 +415,17 @@ public sealed partial class Entscheidungswesen
         if (_erledigt.Count > 0) _erledigt.RemoveAll(k => !anlaesse.Any(a => a.Anlass == k));
         foreach (var a in anlaesse)
             if (!_erledigt.Contains(a.Anlass!) && !_offen.Any(e => e.Anlass == a.Anlass) && BekommtEntscheidungen(a.Haus))
-                Oeffnen(a with { Beginn = jetzt, Frist = jetzt + Daten.FristFuer(a.Art) });
+                Oeffnen(a with { Beginn = jetzt, Frist = Frist(a.Art, jetzt) });
+    }
+
+    /// <summary>
+    /// Die Frist einer Frage von Teil 2: die aus den Daten – bei einer Krankheit höchstens bis zur letzten Spielminute des Jahres, denn in der
+    /// Jahresrechnung stirbt oder genest der Kranke, und der Medicus der Voreinstellung käme zu spät.
+    /// </summary>
+    private long Frist(Entscheidungsart art, long jetzt)
+    {
+        var frist = jetzt + Daten.FristFuer(art);
+        return art == Entscheidungsart.Krankheit ? Math.Min(frist, (jetzt / Spielzeit.MinutenProTag + 1) * Spielzeit.MinutenProTag - 1) : frist;
     }
 
     /// <summary>Die Jahresfrist der Unterwelt: die letzte Spielminute des Folgejahres (die Jahresrechnung am Ende dieser Minute wertet Schweigen als Nein).</summary>
@@ -534,13 +544,16 @@ public sealed partial class Entscheidungswesen
     //  Hilfen
     // ═════════════════════════════════════════════════════════════════════════
 
-    /// <summary>Gibt es die Forderung dieser Frage der Unterwelt noch?</summary>
+    /// <summary>
+    /// Gibt es die Forderung dieser Frage der Unterwelt noch? Auch das Jahr muss passen (über die Frist): Ein neuer Brief desselben Absenders
+    /// ist eine neue Frage.
+    /// </summary>
     private bool Besteht(Entscheidung e) => e.Art switch
     {
-        Entscheidungsart.Erpresserbrief => Forderung(e) is not null,
+        Entscheidungsart.Erpresserbrief => Forderung(e) is { } f && Jahresfrist(f.Jahr) == e.Frist,
         Entscheidungsart.Schutzgeld or Entscheidungsart.Loesegeld =>
             _w.Diebe.IstAktiv && _w.Diebe.Briefe.Any(b => b.Art == (e.Art == Entscheidungsart.Schutzgeld ? Diebesbriefart.Schutzgeld : Diebesbriefart.Loesegeld)
-                                                        && b.Opfer == e.Haus && b.Dieb == e.Absender && b.Geisel == e.Person),
+                                                        && b.Opfer == e.Haus && b.Dieb == e.Absender && b.Geisel == e.Person && Jahresfrist(b.Jahr) == e.Frist),
         _ => false,
     };
 

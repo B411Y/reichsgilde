@@ -29,6 +29,8 @@ static class AlterSpielstandSollwertTests
         // Regel), gelten in allen drei Jahren die Werte davor (7200fc28…, 93da2a52…, 28493246…).
         "cbdc32670d70105c6c329c16a34fa031cced8f3cb3674cd1d6a209bb3273e34b",
         "d45971e2d474e2375f8723770a8ef64e21433085169a83119a52f7616f3141b4",
+        // Neu seit dem 22.12.2026 (zweite Klage wegen schon verurteilter Taten wird eingestellt): Am Gerichtstag 1408 klagen zwei Häuser gegen Haus
+        // Eichwald; das zweite zahlt keine Entschädigung mehr. Ohne allein diese Änderung galt im selben Kern noch der Wert davor (28493246…).
         "838cb3cdc5c845638a83ede01ce93682104e2e20eed0f525ecddd066cd7c1cfc",
     };
 

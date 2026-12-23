@@ -62,7 +62,8 @@ public sealed record Erkrankung(string Name, int Bis, IReadOnlyDictionary<Talent
 ///      wessen Krankheit endet, wird gesund.
 ///   2. Familien-Jahreswechsel (Alter, Tod, Geburt …).
 ///   3. <see cref="NeuesJahr"/> – die Pest bricht aus (alle 25–40 Jahre), dann erkranken Einzelne.
-/// Eine Krankheit dauert damit mindestens ein ganzes Spieljahr – wenn niemand sie behandelt.
+/// Eine gewöhnliche Krankheit beginnt am Jahresanfang und dauert damit mindestens ein ganzes Spieljahr – wenn niemand sie behandelt.
+/// Krötenschleim wirkt mitten in der Nacht; seine Krankheit endet frühestens am Ende des nächsten Jahres (Nutzer 22.12.2026).
 ///
 /// Eigener Zufallsgenerator: So verschieben Krankheiten nicht die Würfe von Familien, Rat oder Markt.
 /// </summary>
@@ -210,10 +211,12 @@ public sealed class Gesundheitswesen
     /// <param name="stress">Die Krankheit bringt Stress (nicht beim Zusammenbruch, der sie selbst auslöst).</param>
     /// <param name="melden">Als Familienereignis melden (beim Zusammenbruch nennt dessen Meldung die Krankheit).</param>
     /// <param name="taeter">Krötenschleim, Giftdolch: das Oberhaupt des Auftraggebers – vermerkt nur mit Geheimnissen (Teil 3c), für den Mord.</param>
-    internal bool Erkranken(Konto konto, Person p, string name, bool stress = true, bool melden = true, Person? taeter = null)
+    /// <param name="ganzesJahr">Krötenschleim: Die Krankheit dauert mindestens ein ganzes Spieljahr ab jetzt, endet also frühestens am Ende des nächsten Jahres.</param>
+    internal bool Erkranken(Konto konto, Person p, string name, bool stress = true, bool melden = true, Person? taeter = null, bool ganzesJahr = false)
     {
         if (!IstAktiv || p.Krankheit is not null || !p.Lebt) return false;
         var dauer = Daten.Krankheiten.TryGetValue(name, out var k) ? k.Dauer : 1;
+        if (ganzesJahr) dauer = Math.Max(dauer, 2); // der Rest dieses Jahres und das ganze nächste
         p.Krankheit = Erkrankung.Aus(Daten, name, _w.Familien.Jahr + dauer - 1) with { Taeter = taeter is not null && _w.Geheimnisse.IstAktiv ? taeter.Nummer : null };
         var e = p.Krankheit;
         var bis = dauer == 1 ? "bis zum Jahresende" : $"bis Ende {e.Bis}";

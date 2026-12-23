@@ -749,11 +749,18 @@ public sealed partial class Stadtwirtschaft
             rivale.Stunde(); // bankrotte Rivalen tun nichts mehr
     }
 
+    /// <summary>
+    /// Rechnet gerade die Jahresrechnung das alte Jahr ab (bis die neue Runde beginnt)? Die Uhr steht dann schon auf dem neuen Jahr. Nicht im
+    /// Spielstand: Die Jahresrechnung läuft in einem Zug.
+    /// </summary>
+    internal bool RechnetAltesJahrAb { get; private set; }
+
     /// <summary>Jahresende für alle Betriebe und Konten.</summary>
     /// <param name="zeit">Die Uhr steht schon auf dem neuen Jahr (04:00) – zuerst wird noch die letzte Stunde (22–23 Uhr) abgerechnet.</param>
     /// <remarks>Die Ratssitzung läuft immer in einem Zug (seit der Stimmrunde, Ratssitzung PR 8; der frühere Halt vor der Sitzung ist entfernt).</remarks>
     internal void Jahresabrechnung(int neuesJahr, Spielzeit zeit)
     {
+        RechnetAltesJahrAb = true;
         Jahreszeiten.Jahreswechsel(); // neue Jahreszeit: Fahrzeiten neu (Schlamm), bevor jemand mit ihnen rechnet
         LohnjahrOffenSetzen(true); // bis zur Abrechnung zählen Löhne noch ins alte Jahr
         StundeVorbei(zeit);
@@ -808,11 +815,13 @@ public sealed partial class Stadtwirtschaft
     private void JahresabrechnungAbschliessen(int neuesJahr)
     {
         Kasse.JahrAbschliessen(neuesJahr); // nach der Sitzung: Bau und Fest stehen noch im alten Jahr
+        Geheimnisse.Jahresende(); // nach der Sitzung: abgelaufene Schande
         Meinungen.Jahresende(); // nach der Sitzung (wie früher die Gunst): Streit im Haus, die Gründe aus Taten verblassen
         Gauner.Jahresende();
         Diebe.Jahresende(); // unbeantwortete Forderungen: Feuer oder die Geisel wird verkauft
         Wache.Jahresende();
         Duft.Jahresende();
+        RechnetAltesJahrAb = false;
         AktionspunkteVerteilen(); // die neue Runde beginnt
         foreach (var rivale in _rivalen.Where(r => r.Konto.IstAktiv))
             rivale.Jahresende();
@@ -855,6 +864,8 @@ public sealed partial class Stadtwirtschaft
             foreach (var kraft in betrieb.Belegung.Keys.ToList())
                 betrieb.Einstellen(kraft, 0, Statut);
         Rat.Ausscheiden(konto, konto.IstErloschen ? "Haus erloschen" : "Bankrott");
+        Gauner.Ausscheiden(konto); // Erpresserbriefe, Schutz- und Lösegeld: hinfällig
+        Diebe.Ausscheiden(konto);
     }
 
     /// <summary>
@@ -1505,5 +1516,6 @@ public sealed partial class Stadtwirtschaft
         EinwohnerZaehlen();
     }
 
-    public double HoechstesVermoegen => _konten.Count == 0 ? 0 : _konten.Max(k => k.Reinvermoegen);
+    /// <summary>Das größte Reinvermögen der Häuser im Spiel (ohne bankrotte und erloschene; 0, wenn keines mehr spielt) – für das Zielvermögen.</summary>
+    public double HoechstesVermoegen => _konten.Where(k => k.IstAktiv).Select(k => k.Reinvermoegen).DefaultIfEmpty(0).Max();
 }

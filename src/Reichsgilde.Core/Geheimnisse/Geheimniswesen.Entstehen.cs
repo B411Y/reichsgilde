@@ -100,9 +100,10 @@ public sealed partial class Geheimniswesen
         // Wer tot ist oder dessen Haus nicht mehr spielt, hat keine Geheimnisse mehr.
         foreach (var g in _geheimnisse.Where(g => Inhaber(g) is not ICharakter c || c is Person p && (!p.Lebt || HausVon(g) is not { IstAktiv: true })).ToList())
             Entfernen(g);
-        // Aufräumen, damit der Spielstand nicht wächst: Wissen ausgeschiedener Häuser, abgelaufene Schande und Sperren (wirken nicht mehr)
+        // Aufräumen, damit der Spielstand nicht wächst: Wissen ausgeschiedener Häuser und Sperren (wirken nicht mehr); die Schande erst nach der
+        // Ratssitzung (Jahresende)
+        _jahresende = true;
         _wissen.RemoveAll(x => !x.Haus.IstAktiv);
-        _schande.RemoveAll(s => s.Bis < Jahr);
         foreach (var name in _gesperrt.Where(x => x.Value < Jahr).Select(x => x.Key).OrderBy(n => n, StringComparer.Ordinal).ToList())
             _gesperrt.Remove(name);
 
@@ -130,6 +131,13 @@ public sealed partial class Geheimniswesen
         EhepartnerEntdeckt();
         Gerede();
         Beichte();
+    }
+
+    /// <summary>Nach der Ratssitzung: Abgelaufene Schande hat ihre letzte Sitzung hinter sich und fällt weg.</summary>
+    internal void Jahresende()
+    {
+        _jahresende = false;
+        _schande.RemoveAll(s => s.Bis < Jahr);
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -163,7 +171,8 @@ public sealed partial class Geheimniswesen
             var gefunden = new List<Geheimnis>();
             var chance = e.Gerede + _w.Familien.Lebenswirkung(haus).Geruechte;
             if (chance <= 0) continue;
-            foreach (var g in _geheimnisse.Where(g => !g.Oeffentlich && !IstEigen(haus, g) && Wissen(haus, g) is null).ToList())
+            // Auch wer es nur aus der Beichte weiß, kann es so noch einmal hören – dann darf er es nutzen.
+            foreach (var g in _geheimnisse.Where(g => !g.Oeffentlich && !IstEigen(haus, g) && !KenntNutzbar(haus, g)).ToList())
                 if (_zufall.NextDouble() < chance * Schutz(g) && WissenGeben(haus, g, "Gerede"))
                     gefunden.Add(g);
             if (gefunden.Count > 0)
