@@ -14,7 +14,7 @@ static class HaarKopfbedeckungTests
         {
             var d = new DirectoryInfo(AppContext.BaseDirectory);
             while (d != null && !Directory.Exists(Path.Combine(d.FullName, "game/daten"))) d = d.Parent;
-            foreach (var datei in Enumerable.Range(1, 10).Select(i => Path.Combine(d!.FullName, $"game/assets/modelle/figuren/frisuren/karten/m{i:00}.karte.gz")).Where(File.Exists))
+            foreach (var datei in Enumerable.Range(1, 10).Select(i => Path.Combine(d!.FullName, $"game/assets/modelle/figuren/frisuren/karten/m{i:00}.karte.gz")))
             {
                 var roh = HaarAnpassung.Entpacken(File.ReadAllBytes(datei));
                 foreach (var stufe in Enum.GetValues<HaarRuhe.Stufe>())
