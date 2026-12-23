@@ -74,6 +74,17 @@ static class KartenformenTests
             IReadOnlyList<Kartenort> Platz(Kartenort m) => new[] { new Kartenort(m.X - 5, m.Z - 5), new Kartenort(m.X + 5, m.Z - 5), new Kartenort(m.X + 5, m.Z + 5), new Kartenort(m.X - 5, m.Z + 5) };
             var plaetze = orte.Where((_, i) => i % 60 == 0).Select(Platz).ToList();
             var vorher = orte.Select(o => Bits(a.Gelaendeform.Hoehe(o.X, o.Z))).ToList();
+            // rechnet die Partie, deren Bett im Fach liegt, ihr eigenes gerade in Häppchen neu (halb geleert), sieht das keine andere
+            var halb = Kopie(karte);
+            a.BauflaechenSetzen(() => plaetze);
+            using (var schritte = a.Gelaendeform.AktualisierenSchritte().GetEnumerator())
+            {
+                var haeppchen = 0;
+                for (; haeppchen < 60 && schritte.MoveNext(); haeppchen++)
+                    foreach (var o in orte) Pruefe.Wahr(Bits(halb.Gelaendeform.Weghoehe(o.X, o.Z)) == Bits(frisch.Gelaendeform.Weghoehe(o.X, o.Z)), "Weghöhe, während die andere rechnet");
+                Pruefe.Wahr(haeppchen > 1, "mitten im Neurechnen");
+            }
+            a.BauflaechenSetzen(Array.Empty<IReadOnlyList<Kartenort>>);
             b.BauflaechenSetzen(() => plaetze);
             frisch.BauflaechenSetzen(() => plaetze);
             var anders = 0;
