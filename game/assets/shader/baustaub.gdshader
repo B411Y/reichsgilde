@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, depth_draw_never;
-// Lockere Staubwolken an den Arbeitsstellen (S2-16): alle Wolken einer Baustelle in einem MultiMesh, Bahnen in BauStaub.cs.
+// Baustaub: alle Wolken einer Baustelle in einem MultiMesh. Neubau: Staubhülle aus BauHuelle.cs (S2-20), Umbau: einzelne Wolken aus BauStaub.cs.
 // INSTANCE_CUSTOM: Verlauf über das Leben, Helligkeit, Saat, Spitzenalpha. Ohne Tiefenabfrage; am Boden läuft der Staub über die Höhe aus.
 // S2-14: Die Dämmerung ändert nur die Farbe, nie die Deckung.
 uniform float nacht = 0.0;
@@ -29,11 +29,12 @@ void fragment() {
 	float q = m - 0.5, r = length(blick);
 	// Sehr weicher, unregelmäßiger Umriss (S2-18): Schon ab der Mitte wird es dünner, das Muster schiebt den Rand hin und her,
 	// spätestens am Umriss ist Schluss. So fließen benachbarte Wolken ineinander.
-	float rand = 1.0 - smoothstep(0.02 + 0.44 * q, 0.90 + 0.20 * q, r);
+	float rand = 1.0 - smoothstep(0.20 + 0.50 * q, 0.92 + 0.16 * q, r);
 	// Unten dichter als oben, die Mitte etwas lichter.
 	float dichte = (0.80 + 0.20 * m) * (1.0 - 0.32 * smoothstep(-0.45, 0.65, blick.y));
 	float kern = 0.88 + 0.12 * smoothstep(0.0, 0.42, r);
-	vec3 tag = vec3(0.62, 0.56, 0.47) * (1.0 + wolke.y) * 0.92;
+	// Warmes Beige; oben heller als unten, damit die Wolken Form haben.
+	vec3 tag = vec3(0.53, 0.42, 0.30) * (1.0 + wolke.y) * (0.84 + 0.28 * smoothstep(-0.7, 0.8, blick.y));
 	ALBEDO = mix(tag, vec3(0.048, 0.052, 0.064), sqrt(nacht));
 	// Spitzenalpha nach der Randberechnung: Der Rohbau dahinter bleibt immer zu sehen.
 	ALPHA = rand * dichte * kern * wolke.x * wolke.w * smoothstep(grund, grund + 0.35, ort.y);

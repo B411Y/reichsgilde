@@ -22,14 +22,76 @@ static class BauStaubTests
 
     static readonly uint[] Schluessel = { BauStaub.Schluessel(1, true), BauStaub.Schluessel(7, true), BauStaub.Schluessel(23, true) };
 
-    static Staubwolken Neu(BauRohbauTests.Bau b, Arbeitsstelle[] stellen, uint schluessel, bool neubau = true) => new(stellen, schluessel, neubau, 2 * (b.Breite + b.Tiefe));
+    // ── Umbau: lockere Wolken an den Arbeitsstellen (BauStaub) ──
+    static Staubwolken Neu(BauRohbauTests.Bau b, Arbeitsstelle[] stellen, uint schluessel) => new(stellen, schluessel, 2 * (b.Breite + b.Tiefe));
 
-    static List<Staubwolken.Wolke> Leben(BauRohbauTests.Bau b, Arbeitsstelle[] stellen, uint schluessel, float schnitt, double sekunden, int stufe, bool neubau = true)
+    static List<Staubwolken.Wolke> Leben(BauRohbauTests.Bau b, Arbeitsstelle[] stellen, uint schluessel, double sekunden, int stufe)
     {
-        var w = Neu(b, stellen, schluessel, neubau);
-        w.Setzen(schnitt, sekunden, stufe, true);
+        var w = Neu(b, stellen, schluessel);
+        w.Setzen(b.Hoehe, sekunden, stufe);
         return w.Lebende;
     }
+
+    static readonly Lazy<(BauRohbauTests.Bau Bau, Arbeitsstelle[] Stellen)[]> Umbauten = new(() =>
+        BauRohbauTests.Bauten.Value.Select(b => (b, BauRohbauTests.StellenLesen(b, false))).ToArray());
+
+    // ── Neubau: Staubhülle (BauHuelle) ──
+    sealed record Huelle(float Breite, float Tiefe, float Hoehe, BauStaub.Hoehenfeld Feld, GeruestFeld[][] Seiten);
+
+    // Gerüstfelder wie im Spiel (Stadtansicht.S2.cs, GeruestBauen).
+    static Huelle Aus(BauStaub.Hoehenfeld feld, float breite, float tiefe, float hoehe, float[] lagen) => new(breite, tiefe, hoehe, feld,
+        Enumerable.Range(0, 4).Select(i => BauGeruest.Seite(lagen, i, (f, stelle) =>
+        {
+            float lang = (i % 2 == 0 ? breite : tiefe) / 8 * (-3 + 2 * f + stelle);
+            var ort = BauStellen.Nach[i] * ((i % 2 == 0 ? tiefe : breite) / 2) + Vector3.Cross(Vector3.UnitY, BauStellen.Nach[i]) * lang;
+            return BauStaub.RandHoehe(feld, ort.X, ort.Z);
+        })).ToArray());
+
+    static readonly Lazy<Huelle[]> Huellen = new(() => BauRohbauTests.Bauten.Value.Select(b => Aus(b.Feld, b.Breite, b.Tiefe, b.Hoehe, b.Lagen)).ToArray());
+
+    // Ein Winkelhaus in einem Gerüst von 10 × 10 m: Vorn rechts (x über −1, z über 0) ist Hof.
+    static Huelle Winkelhaus()
+    {
+        var feld = new BauStaub.Hoehenfeld(10, 10);
+        void Dach(float x0, float z0, float x1, float z1)
+        {
+            feld.Dreieck((x0, 6, z0), (x1, 6, z0), (x0, 6, z1));
+            feld.Dreieck((x1, 6, z0), (x1, 6, z1), (x0, 6, z1));
+        }
+        Dach(-4.5f, -4.5f, 4.5f, 0);
+        Dach(-4.5f, 0, -1, 4.5f);
+        return Aus(feld, 10, 10, 6, new[] { 2.3f, 4.6f, 6.9f });
+    }
+
+    static List<Staubwolken.Wolke> Wolken(Huelle h, BauHuelle.Quelle[] quellen, uint schluessel, float anteil, double sekunden)
+    {
+        var liste = new List<Staubwolken.Wolke>();
+        BauHuelle.Lebende(liste, quellen, h.Seiten, schluessel, BauHoehe.Schnitt(anteil, h.Hoehe), anteil, h.Breite, h.Tiefe, h.Hoehe, sekunden);
+        return liste;
+    }
+
+    static BauHuelle.Quelle[] Quellen(Huelle h, int stufe, uint schluessel) => BauHuelle.Quellen(h.Feld, h.Breite, h.Tiefe, h.Hoehe, stufe, schluessel);
+
+    // Jede Wolke über alle Bauten, Stufen, Baustände und eine Minute.
+    static void Jede(IEnumerable<Huelle> huellen, Action<Huelle, Staubwolken.Wolke> pruefe)
+    {
+        foreach (var h in huellen)
+            for (int stufe = 0; stufe < 4; stufe++)
+                foreach (uint k in Schluessel)
+                {
+                    var quellen = Quellen(h, stufe, k);
+                    foreach (float anteil in new[] { 0.02f, 0.1f, 0.3f, 0.55f, 0.8f, 0.87f })
+                        for (double s = 0; s < 60; s += 1.1)
+                            foreach (var w in Wolken(h, quellen, k, anteil, s)) pruefe(h, w);
+                }
+    }
+
+    static bool Schwade(in Staubwolken.Wolke w) => w.Mass.X == 1.25f * w.Flug.Radius;
+
+    // Gemessene Höchstzahlen über alle Bauten (Plätze der Hülle samt Schwaden).
+    const int HoechstNiedrig = 380, HoechstMittel = 490, HoechstHoch = 600;
+    // So weit vor der nächsten Hauswand liegt höchstens eine Wolkenmitte; der Hof dahinter (bis 5 m tief) bleibt frei.
+    const float HofTiefe = 1.6f;
 
     public static IEnumerable<(string, Action)> Alle()
     {
@@ -41,27 +103,25 @@ static class BauStaubTests
             Pruefe.Gleich(true, BauStaub.RandHoehe(feld, -3.5f, 2) < 8.1f);
             Pruefe.Gleich(0f, new BauStaub.Hoehenfeld(4, 4).Spitze(0, 0, 1).Hoehe);
         });
-        yield return ("Baustaub S2-16: es sind immer Wolken in der Luft, vom ersten Bild an, je nach Hausgröße und Stufe, nie zu viele", () =>
+        yield return ("Staubhülle S2-21: während des Baus immer Staub, je Stufe höchstens so viele Wolken, wie Plätze bereitstehen; Niedrig am wenigsten", () =>
         {
-            foreach (var (b, stellen) in BauRohbauTests.Stellen.Value)
+            var meiste = new int[4];
+            foreach (var h in Huellen.Value)
                 for (int stufe = 0; stufe < 4; stufe++)
-                {
-                    double summe = 0;
-                    int zahl = 0;
                     foreach (uint k in Schluessel)
+                    {
+                        var quellen = Quellen(h, stufe, k);
+                        int plaetze = quellen.Length * BauHuelle.Glieder + BauHuelle.Schwadenplaetze(h.Breite, h.Tiefe);
                         foreach (float anteil in new[] { 0f, 0.3f, 0.55f, 0.85f })
-                            for (double s = 0; s < 60; s += 1.1, zahl++) // jedes Mal frisch aufgestellt wie nach dem Laden
+                            for (double s = 0; s < 60; s += 1.1)
                             {
-                                int n = Leben(b, stellen, k, BauHoehe.Schnitt(anteil, b.Hoehe), s, stufe).Count;
-                                if (n < 2 || n > 20) throw new InvalidOperationException($"{b.Datei} Stufe {stufe} bei {anteil}, {s:0.0} s: {n} Wolken");
-                                summe += n;
+                                int n = Wolken(h, quellen, k, anteil, s).Count;
+                                Pruefe.Wahr(n >= 5 && n <= plaetze, $"Stufe {stufe} bei {anteil}, {s:0.0} s: {n} von {plaetze} Wolken");
+                                meiste[stufe] = Math.Max(meiste[stufe], n);
                             }
-                    float umfang = 2 * (b.Breite + b.Tiefe);
-                    Pruefe.Gleich(true, BauStaub.Plaetze(stufe, true, umfang) is >= 2 and <= BauStaub.MaxPlaetze);
-                    if (stufe == 2) Pruefe.Gleich(true, summe / zahl is > 5 and < 15);
-                }
-            // Niedrig hat am wenigsten Wolken, dafür die größten.
-            Pruefe.Gleich(true, Enumerable.Range(0, 3).All(s => BauStaub.Dichte(s).Takt > BauStaub.Dichte(s + 1).Takt && BauStaub.Dichte(s).Groesse >= BauStaub.Dichte(s + 1).Groesse));
+                    }
+            Pruefe.Wahr(meiste[0] <= HoechstNiedrig && meiste[1] <= HoechstMittel && meiste[2] <= HoechstHoch && meiste[3] == meiste[2], $"meiste Wolken {string.Join(", ", meiste)}");
+            Pruefe.Wahr(meiste[0] < meiste[1] && meiste[1] < meiste[2], $"meiste Wolken {string.Join(", ", meiste)}");
         });
         yield return ("Baustaub S2-16: Wolken entstehen am Werkstück, steigen, treiben und wachsen, werden stetig dünner und vergehen; keine gleicht der anderen", () =>
         {
@@ -96,132 +156,152 @@ static class BauStaubTests
             Pruefe.Gleich(true, dauern.Min() is > 3.5 and < 4.1 && dauern.Max() is > 6.5 and < 7.1);
             Pruefe.Gleich(true, radien.Min() is > 1.85f and < 2.2f && radien.Max() is > 3.9f and < 4.25f);
         });
-        yield return ("Baustaub S2-16: gestaubt wird an zwei bis vier offenen Stellen mit Abstand, höchstens an drei Seiten, die zweite gegenüber der ersten", () =>
+        yield return ("Baustaub S2-21: beim Umbau staubt es an ein oder zwei Stellen auf dem Gerüst mit Abstand, die zweite gegenüber der ersten", () =>
         {
-            foreach (var (b, stellen) in BauRohbauTests.Stellen.Value)
-                foreach (float anteil in new[] { 0.05f, 0.3f, 0.5f, 0.8f, 0.85f })
-                    foreach (uint k in Schluessel)
+            Pruefe.Gleich(1, BauStaub.Plaetze(0));
+            foreach (int stufe in new[] { 1, 2, 3 }) Pruefe.Gleich(BauStaub.MaxPlaetze, BauStaub.Plaetze(stufe));
+            foreach (var (b, stellen) in Umbauten.Value)
+                foreach (uint k in Schluessel)
+                {
+                    var gesehen = new HashSet<int>();
+                    for (double s = 0; s < 90; s += 0.5)
                     {
-                        float schnitt = BauHoehe.Schnitt(anteil, b.Hoehe);
-                        var gesehen = new HashSet<int>();
-                        for (double s = 0; s < 90; s += 0.5)
-                        {
-                            var wahl = BauStaub.Belegung(k, stellen, schnitt, s, 4);
-                            gesehen.Add(wahl[0]);
-                            if (!wahl.All(i => i >= 0 && stellen[i].Offen(schnitt))) throw new InvalidOperationException($"{b.Datei} bei {anteil}, {s:0.0} s: Stellen {string.Join(",", wahl)}");
-                            Pruefe.Gleich(true, wahl.Select(i => stellen[i].Seite).Where(x => x < 4).Distinct().Count() <= 3);
-                            var erste = stellen[wahl[0]];
-                            if (erste.Seite < 4 && stellen.Any(x => x.Offen(schnitt) && x.Seite == (erste.Seite + 2) % 4 && Vector3.Distance(x.Ort, erste.Ort) >= 3)) Pruefe.Gleich((stellen[wahl[0]].Seite + 2) % 4, stellen[wahl[1]].Seite);
-                            for (int i = 0; i < 4; i++)
-                                for (int j = 0; j < i; j++) Pruefe.Gleich(true, Vector3.Distance(stellen[wahl[i]].Ort, stellen[wahl[j]].Ort) >= 1.4f);
-                        }
-                        if (gesehen.Count < 3) throw new InvalidOperationException($"{b.Datei} bei {anteil}: nur {gesehen.Count} Stellen in 90 s"); // sie wechseln
+                        var wahl = BauStaub.Belegung(k, stellen, b.Hoehe, s, 2);
+                        gesehen.Add(wahl[0]);
+                        Pruefe.Wahr(wahl.All(i => i >= 0 && stellen[i].Offen(b.Hoehe)), $"{b.Datei} {s:0.0} s: Stellen {string.Join(",", wahl)}");
+                        var erste = stellen[wahl[0]];
+                        if (stellen.Any(x => x.Seite == (erste.Seite + 2) % 4 && Vector3.Distance(x.Ort, erste.Ort) >= 3)) Pruefe.Gleich((erste.Seite + 2) % 4, stellen[wahl[1]].Seite);
+                        Pruefe.Gleich(true, Vector3.Distance(erste.Ort, stellen[wahl[1]].Ort) >= 1.4f);
                     }
+                    Pruefe.Wahr(gesehen.Count >= 3, $"{b.Datei}: nur {gesehen.Count} Stellen in 90 s"); // sie wechseln
+                }
         });
-        yield return ("Baustaub S2-18: höchstens drei Zehntel der Ansicht liegen im Mittel unter sichtbarem Staub, nie mehr als die Hälfte", () =>
+        yield return ("Staubhülle S2-21: endet an der Gerüstlinie, höchstens 0,5 m darüber; Schwaden nur vor stehenden Feldern", () =>
         {
-            foreach (var (b, stellen) in BauRohbauTests.Stellen.Value)
-                foreach (float anteil in new[] { 0.1f, 0.5f, 0.85f })
-                    for (int stufe = 0; stufe < 4; stufe++)
-                    {
-                        double summe = 0;
-                        int zahl = 0;
-                        foreach (uint k in Schluessel)
-                            for (int ecke = 0; ecke < 4; ecke++)
-                                for (double s = ecke; s < 30; s += 6.1, zahl++)
-                                {
-                                    float schnitt = BauHoehe.Schnitt(anteil, b.Hoehe);
-                                    // Schräg von oben auf eine Ecke, Kasten bis zum Schnitt. Sichtbar (ab 8 % Deckung) ist auch die kräftigste Wolke nur bis zu zwei Dritteln ihres Halbmessers (am Shader gerechnet: 0,65).
-                                    var blick = Vector3.Normalize(new Vector3(ecke % 2 == 0 ? 1 : -1, 1.2f, ecke < 2 ? 1 : -1));
-                                    Vector3 rechts = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, blick)), oben = Vector3.Cross(blick, rechts);
-                                    var scheiben = Leben(b, stellen, k, schnitt, s, stufe).Where(w => w.Flug.Deckung * w.Flug.Spitze > 0.08f)
-                                        .Select(w => (X: Vector3.Dot(w.Ort, rechts), Y: Vector3.Dot(w.Ort, oben), Tief: Vector3.Dot(w.Ort, blick), Radius: w.Flug.Radius * 0.66f)).ToArray();
-                                    double staub = 0, ganz = 0;
-                                    void Punkt(Vector3 p, float flaeche)
-                                    {
-                                        float x = Vector3.Dot(p, rechts), y = Vector3.Dot(p, oben), t = Vector3.Dot(p, blick);
-                                        ganz += flaeche;
-                                        if (scheiben.Any(w => w.Tief > t - w.Radius && (w.X - x) * (w.X - x) + (w.Y - y) * (w.Y - y) < w.Radius * w.Radius)) staub += flaeche;
-                                    }
-                                    const int n = 12;
-                                    for (int i = 0; i < n; i++)
-                                        for (int j = 0; j < n; j++)
-                                        {
-                                            float u = (i + 0.5f) / n - 0.5f, v = (j + 0.5f) / n;
-                                            Punkt(new(u * b.Breite, v * schnitt, blick.Z > 0 ? b.Tiefe / 2 : -b.Tiefe / 2), b.Breite * schnitt * MathF.Abs(blick.Z));
-                                            Punkt(new(blick.X > 0 ? b.Breite / 2 : -b.Breite / 2, v * schnitt, u * b.Tiefe), b.Tiefe * schnitt * MathF.Abs(blick.X));
-                                            Punkt(new(u * b.Breite, schnitt, (v - 0.5f) * b.Tiefe), b.Breite * b.Tiefe * blick.Y);
-                                        }
-                                    if (staub > 0.5 * ganz) throw new InvalidOperationException($"{b.Datei} Stufe {stufe} bei {anteil}, {s} s: {staub / ganz:0.00}");
-                                    summe += staub / ganz;
-                                }
-                        if (summe / zahl > 0.30) throw new InvalidOperationException($"{b.Datei} Stufe {stufe} bei {anteil}: im Mittel {summe / zahl:0.00}");
-                    }
+            float quer = 0, laengs = 0, schwadeLaengs = 0;
+            int schwaden = 0, ohneGeruest = 0, waende = 0, seitlich = 0;
+            Jede(Huellen.Value, (h, w) =>
+            {
+                float c = MathF.Cos(w.Winkel), si = MathF.Sin(w.Winkel);
+                bool rund = !Schwade(w) && w.Mass.Z != 0.55f;
+                // Halbe Ausdehnung quer zur Gerüstlinie ganz, längs einer Wand nur der sichtbare Teil (rund acht Zehntel).
+                float mx = rund ? w.Mass.X : 0.8f * w.Mass.X, mz = w.Mass.Z;
+                bool vorZ = MathF.Abs(c) > 0.7f; // Wolke liegt vor der Vorder- oder Rückwand
+                float ux = MathF.Abs(w.Ort.X) + (vorZ ? mx : mz) - h.Breite / 2, uz = MathF.Abs(w.Ort.Z) + (vorZ ? mz : mx) - h.Tiefe / 2;
+                if (rund) quer = MathF.Max(quer, MathF.Max(ux, uz));
+                else
+                {
+                    quer = MathF.Max(quer, vorZ ? uz : ux);
+                    if (Schwade(w)) schwadeLaengs = MathF.Max(schwadeLaengs, vorZ ? ux : uz);
+                    else laengs = MathF.Max(laengs, vorZ ? ux : uz);
+                }
+                if (!rund && !Schwade(w))
+                {
+                    waende++;
+                    if ((vorZ ? ux : uz) > BauHuelle.Ueberstand + 0.01f) seitlich++;
+                }
+                if (!Schwade(w)) return;
+                schwaden++;
+                int seite = ((int)MathF.Round(w.Winkel / (MathF.PI / 2)) + 4) % 4;
+                var felder = h.Seiten[seite];
+                float lang = seite % 2 == 0 ? h.Breite : h.Tiefe, stelle = Vector3.Dot(w.Ort, Vector3.Cross(Vector3.UnitY, BauStellen.Nach[seite]));
+                if (felder[Math.Clamp((int)MathF.Floor((stelle / lang + 0.5f) * felder.Length), 0, felder.Length - 1)].Traegt <= 0) ohneGeruest++;
+            });
+            Pruefe.Wahr(quer <= BauHuelle.Ueberstand + 0.01f && schwadeLaengs <= BauHuelle.Ueberstand + 0.01f, $"über dem Gerüst: nach vorn {quer:0.00} m, Schwaden seitlich {schwadeLaengs:0.00} m");
+            // Bekannter Rest der abgenommenen Fassung: An sehr schmalen Wandstücken (Erker, Türmchen) ragt eine Wandwolke seitlich weiter.
+            Pruefe.Wahr(laengs <= 2 && seitlich <= waende / 500, $"Wandwolken seitlich bis {laengs:0.00} m, {seitlich} von {waende} weiter als 0,5 m");
+            Pruefe.Wahr(schwaden > 1000 && ohneGeruest == 0, $"{ohneGeruest} von {schwaden} Schwaden ohne Gerüst");
         });
-        yield return ("Baustaub S2-16: gleicher Schlüssel, gleicher Verlauf, auch nach einem Sprung; andere Nummern und Umbauten stauben anders", () =>
+        yield return ("Staubhülle S2-21: nichts über dem Hof", () =>
         {
-            var (b, stellen) = BauRohbauTests.Stellen.Value[0];
-            float schnitt = BauHoehe.Schnitt(0.5f, b.Hoehe);
+            var hof = Winkelhaus();
+            float tief = 0;
+            int n = 0, weit = 0;
+            Jede(new[] { hof }, (_, w) =>
+            {
+                n++;
+                // Wie weit die Mitte der Wolke in den Hof hineinragt (Abstand zur nächsten Hauswand).
+                float hinein = MathF.Min(w.Ort.X + 1, w.Ort.Z);
+                tief = MathF.Max(tief, hinein);
+                if (hinein > 0.5f) weit++;
+            });
+            Pruefe.Wahr(n > 1000 && tief <= HofTiefe && weit <= n / 33, $"Wolkenmitte bis {tief:0.00} m im Hof, {weit} von {n} tiefer als 0,5 m");
+        });
+        yield return ("Staubhülle S2-21: gleicher Schlüssel, gleicher Verlauf, auch nach einem Sprung und nach dem Laden; andere Nummern stauben anders", () =>
+        {
+            var h = Huellen.Value[0];
+            foreach (uint k in Schluessel)
+            {
+                var quellen = Quellen(h, 2, k);
+                var laufend = new List<Staubwolken.Wolke>();
+                void Laufen(float anteil, double s) => BauHuelle.Lebende(laufend, quellen, h.Seiten, k, BauHoehe.Schnitt(anteil, h.Hoehe), anteil, h.Breite, h.Tiefe, h.Hoehe, s);
+                // Vorlauf, Sprung im Baufortschritt und zurück; die Uhr beginnt nach dem Laden bei null.
+                foreach (var (anteil, s) in new[] { (0.1f, 0.0), (0.5f, 3.25), (0.85f, 41.0), (0.3f, 7.5), (0.3f, 0.0) })
+                {
+                    Laufen(anteil, s);
+                    Pruefe.Gleich(true, laufend.SequenceEqual(Wolken(h, Quellen(h, 2, k), k, anteil, s)));
+                }
+            }
+            Pruefe.Gleich(false, BauStaub.Schluessel(4, true) == BauStaub.Schluessel(4, false));
+            Pruefe.Gleich(true, Enumerable.Range(0, 200).Select(n => BauStaub.Schluessel(n, true)).Distinct().Count() == 200);
+            Pruefe.Gleich(false, Wolken(h, Quellen(h, 2, Schluessel[0]), Schluessel[0], 0.5f, 5).SequenceEqual(Wolken(h, Quellen(h, 2, Schluessel[1]), Schluessel[1], 0.5f, 5)));
+        });
+        yield return ("Baustaub S2-21: in der Pause steht der Staub, ein Hänger lässt keine Zeit ausfallen", () =>
+        {
+            Pruefe.Gleich(12.5, BauStaub.Uhr(12.5, 0.016, true));
+            Pruefe.Gleich(true, Math.Abs(BauStaub.Uhr(12.5, 0.016, false) - 12.516) < 1e-9);
+            Pruefe.Gleich(true, Math.Abs(BauStaub.Uhr(12.5, 8, false) - 12.6) < 1e-9);
+            var h = Huellen.Value[0];
+            var quellen = Quellen(h, 2, Schluessel[0]);
+            Pruefe.Gleich(true, Wolken(h, quellen, Schluessel[0], 0.5f, 12.5).SequenceEqual(Wolken(h, quellen, Schluessel[0], 0.5f, BauStaub.Uhr(12.5, 0.5, true))));
+        });
+        yield return ("Baustaub S2-21: beim Umbau gleicher Schlüssel, gleicher Verlauf; ein Wechsel der Stufe lässt den ersten Platz stehen", () =>
+        {
+            var (b, stellen) = Umbauten.Value[0];
             foreach (uint k in Schluessel)
             {
                 var laufend = Neu(b, stellen, k);
                 for (double s = 0; s < 60; s += 0.25)
                 {
-                    laufend.Setzen(schnitt, s, 2, true);
-                    Pruefe.Gleich(true, laufend.Lebende.SequenceEqual(Leben(b, stellen, k, schnitt, s, 2)));
+                    laufend.Setzen(b.Hoehe, s, 2);
+                    Pruefe.Gleich(true, laufend.Lebende.SequenceEqual(Leben(b, stellen, k, s, 2)));
+                    Pruefe.Gleich(BauStaub.Belegung(k, stellen, b.Hoehe, s, 1)[0], BauStaub.Belegung(k, stellen, b.Hoehe, s, 2)[0]);
                 }
             }
-            Pruefe.Gleich(false, BauStaub.Schluessel(4, true) == BauStaub.Schluessel(4, false));
-            Pruefe.Gleich(true, Enumerable.Range(0, 200).Select(n => BauStaub.Schluessel(n, true)).Distinct().Count() == 200);
-            Pruefe.Gleich(false, Leben(b, stellen, Schluessel[0], schnitt, 5, 2).SequenceEqual(Leben(b, stellen, Schluessel[1], schnitt, 5, 2)));
         });
-        yield return ("Baustaub S2-16: Wolken wandern nicht mit dem Bau; am fertigen Dach kommen keine neuen, die alten treiben aus", () =>
+        yield return ("Staubhülle S2-21: nach oben endet jede Wolke bald über der Bauhöhe", () =>
         {
-            var (b, stellen) = BauRohbauTests.Stellen.Value[0];
-            var wolken = Neu(b, stellen, Schluessel[0]);
-            var orte = new Dictionary<float, Vector3>();
-            for (double s = 0; s < 40; s += 0.05)
-            {
-                wolken.Setzen(BauHoehe.Schnitt((float)(0.2 + s * 0.01), b.Hoehe), s, 2, true);
-                foreach (var w in wolken.Lebende)
-                {
-                    if (orte.TryGetValue(w.Flug.Saat, out var alt)) Pruefe.Gleich(true, Vector3.Distance(alt, w.Ort) < 0.15f);
-                    orte[w.Flug.Saat] = w.Ort;
-                }
-            }
-            int vorher = wolken.Lebende.Count;
-            for (double s = 40; s < 47.1; s += 0.05)
-            {
-                wolken.Setzen(b.Hoehe, s, 2, false);
-                Pruefe.Gleich(true, wolken.Lebende.Count <= vorher && wolken.Lebende.All(w => orte.ContainsKey(w.Flug.Saat)));
-            }
-            Pruefe.Gleich(0, wolken.Lebende.Count);
-        });
-        yield return ("Baustaub S2-16: in der Pause steht der Staub, ein Hänger lässt keine Schläge ausfallen", () =>
-        {
-            Pruefe.Gleich(12.5, BauStaub.Uhr(12.5, 0.016, true));
-            Pruefe.Gleich(true, Math.Abs(BauStaub.Uhr(12.5, 0.016, false) - 12.516) < 1e-9);
-            Pruefe.Gleich(true, Math.Abs(BauStaub.Uhr(12.5, 8, false) - 12.6) < 1e-9);
-        });
-        yield return ("Baustaub S2-16: ein Wechsel der Grafikstufe lässt die gemeinsamen Plätze stehen, wo sie sind", () =>
-        {
-            foreach (var (b, stellen) in BauRohbauTests.Stellen.Value)
+            foreach (var h in Huellen.Value)
                 foreach (uint k in Schluessel)
-                    for (double s = 0; s < 120; s += 7)
+                {
+                    var quellen = Quellen(h, 2, k);
+                    foreach (float anteil in new[] { 0.1f, 0.25f, 0.5f, 0.8f })
                     {
-                        float schnitt = BauHoehe.Schnitt(0.5f, b.Hoehe);
-                        var ultra = BauStaub.Belegung(k, stellen, schnitt, s, 5);
-                        for (int plaetze = 1; plaetze < 5; plaetze++) Pruefe.Gleich(true, BauStaub.Belegung(k, stellen, schnitt, s, plaetze).SequenceEqual(ultra.Take(plaetze)));
+                        float schnitt = BauHoehe.Schnitt(anteil, h.Hoehe);
+                        for (double s = 0; s < 60; s += 2.3)
+                            foreach (var w in Wolken(h, quellen, k, anteil, s))
+                                if (!Schwade(w)) Pruefe.Wahr(w.Ort.Y + w.Mass.Y <= Math.Max(schnitt + 2.3f, w.Ort.Y + 0.8f) + 0.001f, $"bei {anteil} reicht eine Wolke bis {w.Ort.Y + w.Mass.Y:0.0} m, gebaut sind {schnitt:0.0} m");
                     }
+                }
         });
-        yield return ("Baustaub S2-16: am fertigen Dach verfliegt der letzte Staub stetig, bis 90 % ist er weg", () =>
+        yield return ("Staubhülle S2-21: am fertigen Dach verfliegt der Staub stetig, bis 90 % ist er weg", () =>
         {
-            Pruefe.Gleich(1f, BauStaub.Verfliegen(0.5f));
-            Pruefe.Gleich(1f, BauStaub.Verfliegen(0.86f));
-            Pruefe.Gleich(0f, BauStaub.Verfliegen(0.90f));
-            Pruefe.Gleich(0f, BauStaub.Verfliegen(1));
-            for (float a = 0.86f; a < 0.9f; a += 0.001f)
-                Pruefe.Gleich(true, BauStaub.Verfliegen(a) - BauStaub.Verfliegen(a + 0.001f) is >= 0 and < 0.05f);
+            foreach (var h in Huellen.Value)
+            {
+                foreach (float y in new[] { 0.5f, 0.6f * h.Hoehe, h.Hoehe, h.Hoehe + 0.5f })
+                {
+                    Pruefe.Gleich(1f, BauHuelle.Verfliegen(y, BauHoehe.DachFertig, h.Hoehe, h.Hoehe));
+                    Pruefe.Gleich(0f, BauHuelle.Verfliegen(y, 0.90f, h.Hoehe, h.Hoehe));
+                    for (float a = BauHoehe.DachFertig; a < 0.9f; a += 0.0002f)
+                        Pruefe.Wahr(BauHuelle.Verfliegen(y, a, h.Hoehe, h.Hoehe) - BauHuelle.Verfliegen(y, a + 0.0002f, h.Hoehe, h.Hoehe) is >= -0.001f and < 0.1f, $"Sprung bei {a:0.000}, {y:0.0} m");
+                }
+                var quellen = Quellen(h, 2, Schluessel[0]);
+                for (double s = 0; s < 30; s += 1.7)
+                {
+                    Pruefe.Gleich(0, Wolken(h, quellen, Schluessel[0], 0.90f, s).Count);
+                    Pruefe.Gleich(true, Wolken(h, quellen, Schluessel[0], 0.89f, s).Count < Wolken(h, quellen, Schluessel[0], 0.85f, s).Count);
+                }
+            }
         });
         yield return ("Arbeitsstellen S2-16: jeder Bau hat vom ersten Tag bis zum Dach mehrere Stellen, fest am Werkstück und auf stehenden Bohlen", () =>
         {
@@ -252,7 +332,7 @@ static class BauStaubTests
                 var stellen = BauRohbauTests.StellenLesen(b, false);
                 Pruefe.Gleich(true, stellen.Length > 3 && stellen.All(s => s.Art == Stellenart.Bohle && s.Offen(b.Hoehe)));
                 for (double s = 0; s < 60; s += 0.5)
-                    Pruefe.Gleich(true, Leben(b, stellen, BauStaub.Schluessel(3, false), b.Hoehe, s, 3, false).Count is >= 2 and <= 12);
+                    Pruefe.Gleich(true, Leben(b, stellen, BauStaub.Schluessel(3, false), s, 3).Count is >= 2 and <= 12);
             }
         });
     }

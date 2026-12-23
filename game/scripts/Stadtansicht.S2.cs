@@ -19,7 +19,7 @@ public partial class Stadtansicht
     // S2-13 (Nutzer 22.12.2026): Gerüst mit Staub auf jeder Grafikstufe; --s2=aus bleibt der Rückfall.
     private static bool S2Aktiv => S2Option != "aus";
 
-    // Stufe für Zahl und Größe der Wolken (BauStaub.Plaetze, Dichte): 0 Niedrig, 1 Mittel, 2 Hoch (auch Eigene), 3 Ultra.
+    // Stufe für Zahl und Größe der Wolken (BauHuelle.Groesse, BauStaub.Plaetze und Dichte): 0 Niedrig, 1 Mittel, 2 Hoch (auch Eigene), 3 Ultra.
     // Gemerkt, weil jede Baustelle sie in jedem Bild liest; GrafikNachfuehren vergisst sie bei jeder Änderung.
     private static int? _s2Stufe;
     private static int S2Stufe => _s2Stufe ??= Fenster.AktuelleVoreinstellung switch
@@ -129,11 +129,16 @@ public partial class Stadtansicht
     private double _staubZeit;
 
     // Arbeitsstaub einer Baustelle: die Wolken aus BauStaub in einem MultiMesh, nach Blickrichtung sortiert.
-    private sealed class Arbeitsstaub(MultiMeshInstance3D knoten, ShaderMaterial stoff, Arbeitsstelle[] stellen, uint schluessel, bool neubau, float umfang)
+    // Neubau: Staubhülle um den ganzen Bau (BauHuelle). Umbau: einzelne Wolken an den Arbeitsstellen (BauStaub).
+    private sealed class Arbeitsstaub(MultiMeshInstance3D knoten, ShaderMaterial stoff, Arbeitsstelle[] stellen, uint schluessel, bool neubau, float umfang,
+        BauStaub.Hoehenfeld feld, GeruestFeld[][] seiten, Vector3 mass)
     {
-        private readonly Staubwolken _wolken = new(stellen, schluessel, neubau, umfang);
-        private readonly float[] _puffer = new float[BauStaub.MaxWolken * 16], _tiefe = new float[BauStaub.MaxWolken];
-        private readonly int[] _folge = new int[BauStaub.MaxWolken];
+        private BauHuelle.Quelle[] _quellen = Array.Empty<BauHuelle.Quelle>();
+        private int _stufe = -1;
+        private readonly List<Staubwolken.Wolke> _huelle = new();
+        private readonly Staubwolken _wolken = new(stellen, schluessel, umfang);
+        private float[] _puffer = new float[BauStaub.MaxWolken * 16], _tiefe = new float[BauStaub.MaxWolken]; // wachsen mit der Hülle
+        private int[] _folge = new int[BauStaub.MaxWolken];
 
         // Die Arbeitsstellen der Baustelle, auch für alles Weitere, was dort arbeiten soll.
         public Arbeitsstelle[] Stellen => stellen;
@@ -142,11 +147,11 @@ public partial class Stadtansicht
 
         public void Setzen(float schnitt, float anteil, float staerke, double sekunden, int stufe, Vector3 blick, Vector3 wind)
         {
-            if (neubau) staerke *= BauStaub.Verfliegen(anteil);
             knoten.Visible = staerke > 0.01f;
             if (!knoten.Visible) return;
-            _wolken.Setzen(schnitt, sekunden, stufe, !neubau || anteil < BauHoehe.DachFertig);
-            var liste = _wolken.Lebende;
+            if (neubau) HuelleSetzen(schnitt, anteil, sekunden, stufe);
+            else _wolken.Setzen(schnitt, sekunden, stufe);
+            var liste = neubau ? _huelle : _wolken.Lebende;
             int n = liste.Count;
             knoten.Multimesh.VisibleInstanceCount = n;
             if (n == 0) return;
@@ -168,11 +173,24 @@ public partial class Stadtansicht
             stoff.SetShaderParameter("uhr", (float)(sekunden % 10000));
         }
 
-        // Bei vollem Wind 1,2 m bis zum Ende des Lebens.
-        private static Vector3 Getrieben(in Staubwolken.Wolke w, Vector3 wind) => new Vector3(w.Ort.X, w.Ort.Y, w.Ort.Z) + wind * (1.2f * w.Flug.Alter);
+        private void HuelleSetzen(float schnitt, float anteil, double sekunden, int stufe)
+        {
+            if (_stufe != stufe)
+            {
+                _stufe = stufe;
+                _quellen = BauHuelle.Quellen(feld, mass.X, mass.Z, mass.Y, stufe, schluessel);
+                int platz = _quellen.Length * BauHuelle.Glieder + BauHuelle.Schwadenplaetze(mass.X, mass.Z);
+                (_puffer, _tiefe, _folge) = (new float[platz * 16], new float[platz], new int[platz]);
+                knoten.Multimesh.InstanceCount = platz;
+            }
+            BauHuelle.Lebende(_huelle, _quellen, seiten, schluessel, schnitt, anteil, mass.X, mass.Z, mass.Y, sekunden);
+        }
+
+        // Bei vollem Wind 1,2 m bis zum Ende des Lebens; die Hülle des Neubaus bleibt am Haus.
+        private Vector3 Getrieben(in Staubwolken.Wolke w, Vector3 wind) => new Vector3(w.Ort.X, w.Ort.Y, w.Ort.Z) + wind * ((neubau ? 0.15f : 1.2f) * w.Flug.Alter);
     }
 
-    private static Arbeitsstaub ArbeitsstaubBauen(PackedScene szene, Node3D ort, Vector3 mitte, ShaderMaterial stoff, float x, float z, float hoehe, Arbeitsstelle[] stellen, int nummer, bool neubau)
+    private static Arbeitsstaub ArbeitsstaubBauen(PackedScene szene, Node3D ort, Vector3 mitte, ShaderMaterial stoff, float x, float z, float hoehe, Arbeitsstelle[] stellen, int nummer, bool neubau, BauStaub.Hoehenfeld feld, GeruestFeld[][] seiten)
     {
         var vorlage = szene.Instantiate<Node3D>();
         var netz = new MultiMesh
@@ -188,7 +206,7 @@ public partial class Stadtansicht
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         };
         ort.AddChild(knoten);
-        return new Arbeitsstaub(knoten, stoff, stellen, BauStaub.Schluessel(nummer, neubau), neubau, 2 * (x + z));
+        return new Arbeitsstaub(knoten, stoff, stellen, BauStaub.Schluessel(nummer, neubau), neubau, 2 * (x + z), feld, seiten, new Vector3(x, hoehe, z));
     }
 
     // Dreiecke des Modells im Raum der Baustelle (Ursprung in der Mitte des Gerüsts), je Netz in der Reihenfolge seiner Flächen.
@@ -469,7 +487,7 @@ public partial class Stadtansicht
         // Nach Gras und anderem Durchsichtigen zeichnen: Sonst malt das Gras seine Halme über den Staub (Runde 10).
         var wolke = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/baustaub.gdshader"), RenderPriority = 20 };
         wolke.SetShaderParameter("muster", StaubMuster);
-        return new Rohbau(ort, holz, ArbeitsstaubBauen(Modell("requisiten/s2_staub")!, ort, mitte, wolke, x, z, h, stellen, nummer, neubau), h, lagen, stoffe, wolke, new Vector2(x, z), mitte, teile);
+        return new Rohbau(ort, holz, ArbeitsstaubBauen(Modell("requisiten/s2_staub")!, ort, mitte, wolke, x, z, h, stellen, nummer, neubau, feld, holz.Seiten), h, lagen, stoffe, wolke, new Vector2(x, z), mitte, teile);
     }
 
     // Bodenfester dunkler Boden unter dem Haus (nicht unter dem Hof), Bauholz darauf und einzelne Balken, die auf den Wänden liegen.

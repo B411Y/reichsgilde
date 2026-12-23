@@ -140,6 +140,7 @@
     <Compile Include="..\..\game\scripts\BauRohbau.cs" Link="Darstellung\BauRohbau.cs" />
     <Compile Include="..\..\game\scripts\BauStellen.cs" Link="Darstellung\BauStellen.cs" />
     <Compile Include="..\..\game\scripts\BauStaub.cs" Link="Darstellung\BauStaub.cs" />
+    <Compile Include="..\..\game\scripts\BauHuelle.cs" Link="Darstellung\BauHuelle.cs" />
     <Compile Include="..\..\game\scripts\Dunstzeit.cs" Link="Darstellung\Dunstzeit.cs" />
     <Compile Include="..\..\game\scripts\Schwarmzeit.cs" Link="Darstellung\Schwarmzeit.cs" />
     <Compile Include="..\..\game\scripts\Stubenwahl.cs" Link="Darstellung\Stubenwahl.cs" />

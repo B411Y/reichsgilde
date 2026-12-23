@@ -2,20 +2,20 @@ using V = System.Numerics.Vector3;
 
 namespace Reichsgilde;
 
-// Reine Darstellung (S2-16): lockerer Staub nur dort, wo gerade gearbeitet wird (BauStellen).
-// Zwei bis vier Plätze stauben zugleich, jeder für 9 bis 15 s an einer Stelle, dann zufällig an einer anderen. Dort entstehen in
-// ungleichen Abständen einzelne Wolken, steigen auf, treiben ab, wachsen und lösen sich auf. Ihr Startpunkt bleibt stehen, auch wenn
-// der Bau wächst. Zufall nur aus dem Schlüssel der Baustelle, dem Platz und der Nummer der Wolke. Der Kern wird nicht gelesen.
+// Reine Darstellung (S2-16): lockerer Staub beim Umbau eines stehenden Hauses. Der Neubau hat die Staubhülle (BauHuelle);
+// von hier nimmt er nur Schlüssel, Uhr, Mischen und Höhenfeld.
+// Ein oder zwei Plätze auf dem Gerüst stauben zugleich, jeder für 9 bis 15 s an einer Stelle, dann zufällig an einer anderen. Dort
+// entstehen in ungleichen Abständen einzelne Wolken, steigen auf, treiben ab, wachsen und lösen sich auf.
+// Zufall nur aus dem Schlüssel der Baustelle, dem Platz und der Nummer der Wolke. Der Kern wird nicht gelesen.
 internal static class BauStaub
 {
     // Eine Wolke im Alter 0 bis 1. Abstände zum Werkstück in Metern. Deckung: Verlauf über das Leben (0 bis 1),
     // Spitze: so deckend wird die Mitte höchstens. Saat: Form, Muster und Drehung (0 bis 1).
     public readonly record struct Flug(float Alter, float Laengs, float Aussen, float Hoch, float Radius, float Deckung, float Spitze, float Hell, float Saat);
 
-    // Plätze gleichzeitig nach Umfang des Gerüsts; ein Umbau hat höchstens zwei, Niedrig einen weniger.
-    public static int Plaetze(int stufe, bool neubau, float umfang) =>
-        !neubau ? (stufe <= 0 ? 1 : 2) : Math.Max(2, (umfang < 45 ? 3 : 4) - (stufe <= 0 ? 1 : 0));
-    public const int MaxPlaetze = 4, MaxJePlatz = 8, MaxWolken = MaxPlaetze * MaxJePlatz;
+    // Plätze gleichzeitig: Niedrig einen, sonst zwei.
+    public static int Plaetze(int stufe) => stufe <= 0 ? 1 : 2;
+    public const int MaxPlaetze = 2, MaxJePlatz = 8, MaxWolken = MaxPlaetze * MaxJePlatz;
 
     // Kleine Häuser bekommen kleinere Wolken, sonst deckte eine einzige die halbe Front zu.
     public static float Mass(float umfang) => Math.Clamp(MathF.Sqrt(umfang / 55), 0.66f, 1.05f);
@@ -157,19 +157,16 @@ internal static class BauStaub
     }
 
     // Welche Stelle jeder Platz zu dieser Zeit hat (−1: keine). Der zweite Platz liegt dem ersten gegenüber, damit aus jeder Blickrichtung
-    // einer vor dem Haus staubt; zusammen sind es höchstens drei Seiten (kein Ring). Die Plätze halten Abstand.
+    // einer vor dem Haus staubt. Die Plätze halten Abstand.
     // Die ersten Plätze hängen nicht an der Zahl der Plätze: Ein Wechsel der Grafikstufe lässt sie stehen.
     public static int[] Belegung(uint schluessel, Arbeitsstelle[] stellen, float schnitt, double sekunden, int plaetze)
     {
         var wahl = new int[plaetze];
-        uint seiten = 0;
         for (int platz = 0; platz < plaetze; platz++)
         {
             wahl[platz] = -1;
             double dauer = 9 + 6 * new Wuerfel(Mischen(schluessel, 700u + (uint)platz, 0)).Wurf();
             uint aufenthalt = (uint)(long)Math.Floor(sekunden / dauer + Phase(schluessel, platz + 5));
-            // Bevorzugt, aber nicht immer: Mauer, Mauer, Dach, Bohle.
-            var wunsch = platz switch { 2 => Stellenart.Dach, 3 => Stellenart.Bohle, _ => Stellenart.Wand };
             int gegenueber = platz == 1 && wahl[0] >= 0 && stellen[wahl[0]].Seite < 4 ? (stellen[wahl[0]].Seite + 2) % 4 : -1;
             foreach (float abstand in new[] { 3f, 1.4f })
             {
@@ -178,16 +175,14 @@ internal static class BauStaub
                 {
                     var s = stellen[i];
                     if (!s.Offen(schnitt)) continue;
-                    if (s.Seite < 4 && (seiten & (1u << s.Seite)) == 0 && System.Numerics.BitOperations.PopCount(seiten) >= 3) continue;
                     bool frei = true;
                     for (int q = 0; q < platz && frei; q++) frei = wahl[q] < 0 || V.Distance(stellen[wahl[q]].Ort, s.Ort) >= abstand;
                     if (!frei) continue;
-                    ulong wert = 1 + Mischen(schluessel, (uint)(i * 8 + platz), aufenthalt) + (s.Art == wunsch ? 3ul << 29 : 0) + (s.Seite == gegenueber ? 1ul << 41 : 0);
+                    ulong wert = 1 + Mischen(schluessel, (uint)(i * 8 + platz), aufenthalt) + (s.Seite == gegenueber ? 1ul << 41 : 0);
                     if (wert > bester) (wahl[platz], bester) = (i, wert);
                 }
                 if (wahl[platz] >= 0) break;
             }
-            if (wahl[platz] >= 0 && stellen[wahl[platz]].Seite < 4) seiten |= 1u << stellen[wahl[platz]].Seite;
         }
         return wahl;
     }
@@ -197,13 +192,10 @@ internal static class BauStaub
         float t = Math.Clamp((x - von) / (bis - von), 0, 1);
         return t * t * (3 - 2 * t);
     }
-
-    // Am fertigen Dach (86 %) schlägt niemand mehr; was noch schwebt, verfliegt bis 90 %.
-    public static float Verfliegen(float anteil) => 1 - Weich(BauHoehe.DachFertig, 0.90f, anteil);
 }
 
-// Die lebenden Wolken einer Baustelle. Jede Wolke merkt sich ihre Stelle bei der Geburt; danach wandert nichts mit dem Bau.
-internal sealed class Staubwolken(Arbeitsstelle[] stellen, uint schluessel, bool neubau, float umfang)
+// Die lebenden Wolken eines Umbaus. Jede Wolke merkt sich ihre Stelle bei der Geburt; danach wandert nichts mit dem Bau.
+internal sealed class Staubwolken(Arbeitsstelle[] stellen, uint schluessel, float umfang)
 {
     private readonly (long Nummer, int Stelle)[] _stelle = Enumerable.Repeat((long.MinValue, -1), BauStaub.MaxWolken).ToArray();
     private int _stufe = -1;
@@ -215,13 +207,12 @@ internal sealed class Staubwolken(Arbeitsstelle[] stellen, uint schluessel, bool
     // Nach Laden oder Sprung: Alle Wolken suchen sich eine Stelle, die jetzt gilt.
     public void NeuBeginnen() => Array.Fill(_stelle, (long.MinValue, -1));
 
-    // arbeit: Es entstehen neue Wolken, sonst treiben nur die alten aus.
-    public void Setzen(float schnitt, double sekunden, int stufe, bool arbeit)
+    public void Setzen(float schnitt, double sekunden, int stufe)
     {
         if (_stufe != stufe) NeuBeginnen();
         _stufe = stufe;
         Lebende.Clear();
-        int plaetze = BauStaub.Plaetze(stufe, neubau, umfang);
+        int plaetze = BauStaub.Plaetze(stufe);
         for (int platz = 0; platz < plaetze; platz++)
         {
             long jetzt = BauStaub.Nummer(schluessel, platz, sekunden, stufe);
@@ -230,7 +221,7 @@ internal sealed class Staubwolken(Arbeitsstelle[] stellen, uint schluessel, bool
                 if (BauStaub.Wolke(schluessel, platz, nummer, sekunden, stufe, BauStaub.Mass(umfang)) is not { } f) continue;
                 ref var gemerkt = ref _stelle[platz * BauStaub.MaxJePlatz + (int)(((nummer % BauStaub.MaxJePlatz) + BauStaub.MaxJePlatz) % BauStaub.MaxJePlatz)];
                 if (gemerkt.Nummer != nummer)
-                    gemerkt = (nummer, arbeit ? BauStaub.Belegung(schluessel, stellen, schnitt, BauStaub.Beginn(schluessel, platz, nummer, stufe), plaetze)[platz] : -1);
+                    gemerkt = (nummer, BauStaub.Belegung(schluessel, stellen, schnitt, BauStaub.Beginn(schluessel, platz, nummer, stufe), plaetze)[platz]);
                 if (gemerkt.Stelle < 0 || f.Deckung < 0.01f) continue;
                 ref readonly var s = ref stellen[gemerkt.Stelle];
                 Lebende.Add(new(s.Ort + s.Laengs * f.Laengs + s.Aussen * f.Aussen + V.UnitY * f.Hoch,
