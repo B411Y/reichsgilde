@@ -406,14 +406,14 @@ public partial class Hauptmenue : Node
         _kiAnzahl = Zahl(0, 1, 1, 0);
         _kiAnzahl.TooltipText = "Zahl der Rivalen, von null bis zur Zahl der Höfe minus eins. Beruf, Volk, Glaube, Name und Wappen werden gewürfelt, außer ihr legt sie unter „Erweitert“ fest.";
         _kiAnzahl.ValueChanged += _ => KiZeilenZeigen();
-        Zeile(ki, "KI-Gegner", _kiAnzahl);
+        Zeile(ki, "Rivalen", _kiAnzahl);
         _kiStaerke = new OptionButton { FocusMode = Control.FocusModeEnum.None };
         _kiStaerke.AddItem("Leicht", (int)KiStaerke.Leicht);
         _kiStaerke.AddItem("Normal", (int)KiStaerke.Normal);
         _kiStaerke.AddItem("Schwer", (int)KiStaerke.Schwer);
         _kiStaerke.Select(1);
         _kiStaerke.ItemSelected += _ => KiStaerkeHinweisZeigen();
-        Zeile(ki, "Stärke der KI", _kiStaerke);
+        Zeile(ki, "Stärke der Rivalen", _kiStaerke);
         _kiStaerkeHinweis = new Label { CustomMinimumSize = new Vector2(330, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _kiStaerkeHinweis.AddThemeFontSizeOverride("font_size", 12);
         _kiStaerkeHinweis.AddThemeColorOverride("font_color", new Color(0.72f, 0.72f, 0.72f));
@@ -578,7 +578,7 @@ public partial class Hauptmenue : Node
         _schwierigkeitHinweis.Text = (Schwierigkeit)_schwierigkeit.GetSelectedId() switch
         {
             Schwierigkeit.Schwer => "Die Rivalen starten mit Vorsprung: Werkstatt und Umlandbetrieb (Grube, Holzschlag, Steinbruch).",
-            _ => "Alle Häuser starten gleich: eine Werkstatt mit einem Lehrling. Die Umlandbetriebe der KI stehen frei zur Pacht.",
+            _ => "Alle Häuser starten gleich: eine Werkstatt mit einem Lehrling. Die Umlandbetriebe der Rivalen stehen frei zur Pacht.",
         };
 
     /// <summary>Endjahr bzw. Zielvermögen nur zeigen, wenn die gewählte Siegbedingung sie braucht.</summary>

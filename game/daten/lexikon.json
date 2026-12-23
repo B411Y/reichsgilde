@@ -3,7 +3,7 @@
   "kennung": "reichsgilde",
   "titel": "Reichsgilde",
   "gruppe": "Spiel",
-  "text": "Eine Wirtschaftssimulation im Heiligen Römischen Reich des Spätmittelalters. Ihr führt ein [[haus]] in einer Reichsstadt, betreibt [[betrieb|Werkstätten]] und [[umlandbetrieb|Umlandbetriebe]], handelt am [[markt]], steigt im [[stand|Stand]] auf, sitzt im [[stadtrat]] – und messt euch mit den Häusern der KI-Rivalen. Wie die Partie endet, bestimmt die [[siegbedingung]]."
+  "text": "Eine Wirtschaftssimulation im Heiligen Römischen Reich des Spätmittelalters. Ihr führt ein [[haus]] in einer Reichsstadt, betreibt [[betrieb|Werkstätten]] und [[umlandbetrieb|Umlandbetriebe]], handelt am [[markt]], steigt im [[stand|Stand]] auf, sitzt im [[stadtrat]] – und messt euch mit den Häusern der Rivalen. Wie die Partie endet, bestimmt die [[siegbedingung]]."
  },
  {
   "kennung": "siegbedingung",
@@ -213,7 +213,7 @@
   "kennung": "liegenschaft",
   "titel": "Liegenschaft",
   "gruppe": "Wirtschaft",
-  "text": "Ein Grundstück oder Betrieb, der frei zu haben ist: zum Kauf (Werkstatt, Wohnhaus) oder zur [[pacht|Pacht]] (Umlandbetrieb, ab dem Stand Bürger). Freie Plätze tragen ein Schild. Ein Klick zeigt Preis, Pacht und erwarteten Gewinn. Jede Liegenschaft gibt es nur einmal, und die KI greift ebenfalls zu. Auch [[bankrott|bankrotte]] Häuser hinterlassen welche."
+  "text": "Ein Grundstück oder Betrieb, der frei zu haben ist: zum Kauf (Werkstatt, Wohnhaus) oder zur [[pacht|Pacht]] (Umlandbetrieb, ab dem Stand Bürger). Freie Plätze tragen ein Schild. Ein Klick zeigt Preis, Pacht und erwarteten Gewinn. Jede Liegenschaft gibt es nur einmal, und die Rivalen greifen ebenfalls zu. Auch [[bankrott|bankrotte]] Häuser hinterlassen welche."
  },
  {
   "kennung": "betrieb-verkaufen",
@@ -568,13 +568,13 @@
   "kennung": "leerstand",
   "titel": "Leerstand",
   "gruppe": "Stadt und Bauen",
-  "text": "Das [[wohnhaus]] eines [[bankrott|bankrotten]] oder erloschenen Hauses steht leer. Ihr könnt es kaufen ({wert:leerstand_kauf} des Hauswerts plus {wert:leerstand_sanierung} Sanierung, abzüglich des Werts eures alten Hauses) oder abreißen lassen ({wert:leerstand_abriss} des Hauswerts, mindestens {wert:leerstand_abriss_min} {wert:waehrung}). Danach ist die Stelle wieder frei und für jeden bebaubar, wenn sie in einer [[bauzone]] liegt. Die KI kauft Leerstand erst, wenn er ein ganzes Jahr leer stand."
+  "text": "Das [[wohnhaus]] eines [[bankrott|bankrotten]] oder erloschenen Hauses steht leer. Ihr könnt es kaufen ({wert:leerstand_kauf} des Hauswerts plus {wert:leerstand_sanierung} Sanierung, abzüglich des Werts eures alten Hauses) oder abreißen lassen ({wert:leerstand_abriss} des Hauswerts, mindestens {wert:leerstand_abriss_min} {wert:waehrung}). Danach ist die Stelle wieder frei und für jeden bebaubar, wenn sie in einer [[bauzone]] liegt. Rivalen kaufen Leerstand erst, wenn er ein ganzes Jahr leer stand."
  },
  {
   "kennung": "haus",
   "titel": "Haus",
   "gruppe": "Haus und Familie",
-  "text": "Euer Haus ist die Dynastie, die ihr führt: ein Name, ein Wappen, ein [[oberhaupt]] mit [[familie]], ein [[wohnhaus]], Betriebe und Vermögen. Auch die KI-Rivalen sind Häuser ([[ki-haus]]). Ein Haus kann [[bankrott]] gehen oder aussterben ([[erbfolge]])."
+  "text": "Euer Haus ist die Dynastie, die ihr führt: ein Name, ein Wappen, ein [[oberhaupt]] mit [[familie]], ein [[wohnhaus]], Betriebe und Vermögen. Auch die Rivalen sind Häuser ([[ki-haus]]). Ein Haus kann [[bankrott]] gehen oder aussterben ([[erbfolge]])."
  },
  {
   "kennung": "ki-haus",
@@ -1000,7 +1000,7 @@
  },
  {
   "kennung": "ki-staerke",
-  "titel": "Stärke der KI",
+  "titel": "Stärke der Rivalen",
   "gruppe": "Spiel",
   "text": "Bei „Leicht“ starten die Rivalen mit weniger Geld und planen vorsichtiger, bei „Schwer“ mit mehr Geld und greifen Chancen schneller auf. Mit der [[schwierigkeit]] hat das nichts zu tun."
  },
