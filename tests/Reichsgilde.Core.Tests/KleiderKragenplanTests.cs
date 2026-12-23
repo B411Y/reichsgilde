@@ -12,7 +12,7 @@ static class KleiderKragenplanTests
     private static string Text(string name) => File.ReadAllText(Path.Combine(Daten, name + ".json"));
 
     // Rumpf (Netz mit Achselformen), Kopf und Schultergelenke aus dem GLB, wie sie KleiderKragen.Bauen aus dem Import bekommt.
-    private static (Vector3[][] Lagen, int[][] Index, Vector3[] Schultern) Lesen(string id)
+    internal static (Vector3[][] Lagen, int[][] Index, Vector3[] Schultern) Lesen(string id)
     {
         using var leser = new BinaryReader(File.OpenRead(Path.Combine(Daten, "..", "assets", "modelle", "figuren", "koerper", id + ".glb")));
         leser.ReadBytes(12);

@@ -1382,8 +1382,8 @@ public partial class Stadtansicht
             if (tracht.Frisur.Length > 0)
             {
                 var ton = tracht.HaarTon.SrgbToLinear();
-                var lageHaar = fern.GlobalTransform * kopf * HaarSitze[tracht.Art].Lage(true);
-                HaarMitAnsatzEintragen(tracht, lageHaar, ton, FigurenLod.EigeneHaarkapseln(tracht.Art), tracht.Stadtbarett);
+                var lageKopf = fern.GlobalTransform * kopf;
+                HaarMitAnsatzEintragen(tracht, lageKopf * HaarSitze[tracht.Art].Lage(true), lageKopf * AnsatzLage(tracht.Art), ton, FigurenLod.EigeneHaarkapseln(tracht.Art), tracht.Stadtbarett);
             }
             _kleiderImBild.Add(fern);
             _probeGezeichnet++;

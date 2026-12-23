@@ -28,6 +28,22 @@ public partial class Stadtansicht
         new("halbling_w1", new(0, 1.399f, .017f), 1.07f, new(-.0024f, .9012f, -.0193f), .899f),
     };
 
+    // Der gemalte Haaransatz auf dem Stadtkopf, genauer eingepasst als die Haarkarten (HaarAnsatzSitz).
+    private static Transform3D[]? _ansatzLagen;
+    private static Transform3D AnsatzLage(int art) => (_ansatzLagen ??= Enumerable.Range(0, HaarSitze.Length).Select(AnsatzRechnen).ToArray())[art];
+
+    private static Transform3D AnsatzRechnen(int art)
+    {
+        if (Koerperarten[art] is not { } k || HaarAnsatzSitz.Fuer(k.Datei) is not { } sitz) return HaarSitze[art].Lage(true);
+        var ort = Bild(0, 0, 0);
+        return new(new Basis(Bild(1, 0, 0) - ort, Bild(0, 1, 0) - ort, Bild(0, 0, 1) - ort), ort);
+        Vector3 Bild(float x, float y, float z)
+        {
+            var p = sitz.Punkt(new(x, y, z));
+            return new(p.X, p.Y, p.Z);
+        }
+    }
+
     private readonly Dictionary<string, ArrayMesh> _haarkarten = new();
     private readonly Dictionary<(Color, string, int), ShaderMaterial> _kartenFarben = new();
     private readonly Dictionary<int, Transform3D[]> _haarPosen = new();
@@ -285,7 +301,8 @@ public partial class Stadtansicht
             var (netz, stoff) = Haaransatz(sitz, id, farbe);
             var ansatz = new MeshInstance3D
             {
-                Name = "Haaransatz_" + id, Mesh = netz, MaterialOverride = stoff, Transform = lage,
+                Name = "Haaransatz_" + id, Mesh = netz, MaterialOverride = stoff,
+                Transform = nah ? sk.GetBoneGlobalRest(knochen).AffineInverse() * AnsatzLage(f.ProbeArt) : lage,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             halter.AddChild(ansatz);
@@ -361,17 +378,17 @@ public partial class Stadtansicht
         var farbe = tracht.HaarTon.SrgbToLinear();
         var grund = tracht.Frisur is "m08" or "m10" ? _probePalette[tracht.Haut].SrgbToLinear() : farbe;
         if (tracht.Schnitt == HaarRuhe.Schnitt.Frei) Eintragen("Hinterkopf", lage * pose * Unterhaar(tracht.Art), grund.R, grund.G, grund.B, 1);
-        HaarMitAnsatzEintragen(tracht, lage * pose, farbe);
+        HaarMitAnsatzEintragen(tracht, lage * pose, lage * pose, farbe);
     }
 
     // Arbeitsmodell und Stadtgewand verwenden unterschiedliche Kopfposen.
     // Ansatz und Karten müssen in beiden Fällen dieselbe Pose und Farbe bekommen.
-    private void HaarMitAnsatzEintragen(ProbeTracht tracht, Transform3D kopf, Color farbe, bool stadt = false, bool barett = false)
+    private void HaarMitAnsatzEintragen(ProbeTracht tracht, Transform3D kopf, Transform3D ansatz, Color farbe, bool stadt = false, bool barett = false)
     {
         var schnitt = barett ? HaarRuhe.Schnitt.Barett : tracht.Schnitt;
         var stufe = _probeFern ? HaarRuhe.Stufe.Fern : HaarRuhe.Stufe.Mittel;
         if (HaarRuhe.MitAnsatz(schnitt))
-            Eintragen("Haaransatz_" + tracht.Frisur, kopf, farbe.R, farbe.G, farbe.B, 1);
+            Eintragen("Haaransatz_" + tracht.Frisur, ansatz, farbe.R, farbe.G, farbe.B, 1);
         Eintragen(KartenName(tracht.Frisur, schnitt, stufe) + (stadt ? StadtZusatz : ""), kopf, farbe.R, farbe.G, farbe.B, 1);
     }
 }
