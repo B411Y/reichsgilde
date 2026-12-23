@@ -220,7 +220,7 @@ public sealed partial class KiRivale
                 FoerderungAufteilen(betrieb);
             if (betrieb.Belegt == 0) // die vergangene Stunde ohne jedes Personal – zählt gegen das Verlustjahr
                 _stundenOhnePersonal[betrieb.Name] = _stundenOhnePersonal.GetValueOrDefault(betrieb.Name) + 1;
-            PersonalBesetzen(betrieb);
+            if (!jahreswechsel && ArbeitetHeuteNoch(betrieb)) PersonalBesetzen(betrieb); // sonst holt es die nächste Stunde nach, in der er arbeitet
             KarrenTauschen(betrieb); // an der Grenze nach Durchfluss (KiRivale.Karren.cs)
             EskorteWaehlen(betrieb);
         }
@@ -336,6 +336,15 @@ public sealed partial class KiRivale
         Befehlen(new FoerderungAufteilen(betrieb.Name, anteil),
             $"{betrieb.Name} fördert nun zu {Prozent(anteil)} {zweiterName} und {Prozent(1 - anteil)} {ersterName}.");
     }
+
+    /// <summary>
+    /// Arbeitet dieser Betrieb heute noch (Nutzer 23.12.2026)? Nicht nach Feierabend (<see cref="Betrieb.Arbeitsende"/>, im Wirtshaus 22 Uhr), nicht
+    /// während eines Umbaus und nicht, wenn die Reparatur nach einem Anschlag bis zum Feierabend dauert. Umbau und Reparatur laufen auch ohne Leute
+    /// weiter, deshalb bleibt kein Betrieb auf Dauer unbesetzt.
+    /// </summary>
+    private bool ArbeitetHeuteNoch(Betrieb betrieb) =>
+        betrieb.UmbauMinuten == 0
+        && betrieb.Arbeitsende - Math.Max(_w.Uhr.UhrzeitInMinuten, Stadtwirtschaft.Arbeitsbeginn) > betrieb.SabotageMinuten;
 
     private void PersonalBesetzen(Betrieb betrieb)
     {

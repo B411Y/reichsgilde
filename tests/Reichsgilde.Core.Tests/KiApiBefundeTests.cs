@@ -8,7 +8,8 @@ using Reichsgilde.Core.Zeit;
 
 /// <summary>
 /// Tests zu den Befunden der API-Prüfung an den KI-Häusern (22.12.2026): Lohngrenze über mehrere Betriebe, Lehrgeld nur mit Bauplatz,
-/// Feindschaft nur bei Taten gegen das eigene Haus, kein Kauf und Verkauf in der Stunde des Jahreswechsels.
+/// Feindschaft nur bei Taten gegen das eigene Haus, kein Kauf und Verkauf in der Stunde des Jahreswechsels,
+/// keine Einstellung nach Feierabend oder im Umbau (Nutzer 23.12.2026).
 /// </summary>
 static class KiApiBefundeTests
 {
@@ -33,6 +34,12 @@ static class KiApiBefundeTests
     static void BisZurLetztenStunde(Simulation sim)
     {
         while (sim.Zeit.MinuteImTag != Spielzeit.MinutenProTag - 30) sim.Tick();
+    }
+
+    /// <summary>Bis zu dieser Uhrzeit (kommt sie heute noch).</summary>
+    static void BisUhr(Simulation sim, int stunde, int minute)
+    {
+        while (sim.Zeit.UhrzeitInMinuten != stunde * 60 + minute) sim.Tick();
     }
 
     /// <summary>Eine Straße (z = 0) mit Bauzonen auf beiden Seiten. Als Gasse hat sie keinen Platz für Werkstätten (sie brauchen eine Karrenstraße).</summary>
@@ -208,6 +215,82 @@ static class KiApiBefundeTests
             Pruefe.Gleich(1, ki.Betriebe.Count(), "zum Jahreswechsel nichts erworben");
             Ticks(sim, 61);
             Pruefe.Gleich(2, ki.Betriebe.Count(), "eine Stunde später erworben");
+        }),
+
+        ("KI-Befund: Nach Feierabend stellt die KI niemanden ein – am nächsten Morgen holt sie es nach", () =>
+        {
+            var sim = NeueSimulation();
+            var w = sim.Wirtschaft!;
+            var k = w.KontoEroeffnen("Haus Lind", startvermoegen: 5_000);
+            w.KiAnmelden(k, new KiProfil(MaxBetriebe: 1));
+            BisUhr(sim, 18, 30);
+            var abends = w.BetriebEroeffnen("Gießerei Süd", Betriebsart.Giesserei, k, "");
+            Ticks(sim, 31);
+            Pruefe.Wahr(abends.Belegt > 0, "um 19 Uhr arbeitet der Betrieb noch eine Stunde");
+            BisUhr(sim, 19, 30);
+            var spaet = w.BetriebEroeffnen("Gießerei Nord", Betriebsart.Giesserei, k, "");
+            var jahr = sim.Zeit.Jahr;
+            while (sim.Zeit.Jahr == jahr)
+            {
+                sim.Tick();
+                Pruefe.Gleich(0, spaet.Belegt, $"um {sim.Zeit.UhrzeitInMinuten / 60} Uhr, auch nicht in der Stunde des Jahreswechsels");
+            }
+            Ticks(sim, 61);
+            Pruefe.Gleich(spaet.Plaetze, spaet.Belegt, "um 5 Uhr nachgeholt");
+        }),
+
+        ("KI-Befund: Das Wirtshaus hat bis 22 Uhr offen – die KI stellt dort auch um 21 Uhr noch ein, danach nicht mehr", () =>
+        {
+            foreach (var (stunde, stelltEin) in new[] { (20, true), (21, false) })
+            {
+                var sim = NeueSimulation();
+                var w = sim.Wirtschaft!;
+                var k = w.KontoEroeffnen("Haus Lind", startvermoegen: 5_000);
+                w.KiAnmelden(k, new KiProfil(MaxBetriebe: 1));
+                BisUhr(sim, stunde, 30);
+                var b = w.BetriebEroeffnen("Schänke Nord", Betriebsart.Schaenke, k, "");
+                Pruefe.Gleich(22 * 60, b.Arbeitsende);
+                Ticks(sim, 31);
+                Pruefe.Gleich(stelltEin, b.Belegt > 0, $"um {stunde + 1} Uhr");
+            }
+        }),
+
+        ("KI-Befund: Während eines Umbaus stellt die KI niemanden ein – danach besetzt sie die Plätze, die Leute von vorher bleiben", () =>
+        {
+            var sim = NeueSimulation();
+            var w = sim.Wirtschaft!;
+            var k = w.KontoEroeffnen("Haus Lind", startvermoegen: 5_000);
+            w.KiAnmelden(k, new KiProfil(MaxBetriebe: 1));
+            BisUhr(sim, 9, 30);
+            var um = w.BetriebEroeffnen("Gießerei Süd", Betriebsart.Giesserei, k, "");
+            w.Einstellen(um, "Geselle", 1);
+            um.Ausbauen(Betriebsart.Giesserei, 120); // bis 11:30 Uhr
+            while (um.UmbauMinuten > 0)
+            {
+                Pruefe.Gleich(1, um.Belegt, $"im Umbau (noch {um.UmbauMinuten} Minuten)");
+                sim.Tick();
+            }
+            Ticks(sim, 61);
+            Pruefe.Gleich(um.Plaetze, um.Belegt, "nach dem Umbau nachgeholt");
+        }),
+
+        ("KI-Befund: Dauert die Reparatur nach einem Anschlag bis zum Feierabend, stellt die KI erst am nächsten Morgen ein", () =>
+        {
+            foreach (var (minuten, stelltEin) in new[] { (300, true), (1_000, false) })
+            {
+                var sim = NeueSimulation();
+                var w = sim.Wirtschaft!;
+                var k = w.KontoEroeffnen("Haus Lind", startvermoegen: 5_000);
+                w.KiAnmelden(k, new KiProfil(MaxBetriebe: 1));
+                BisUhr(sim, 9, 30);
+                var b = w.BetriebEroeffnen("Gießerei Nord", Betriebsart.Giesserei, k, "");
+                b.Sabotieren(minuten);
+                Ticks(sim, 31);
+                Pruefe.Gleich(stelltEin, b.Belegt > 0, $"Reparatur {minuten} Minuten, um 10 Uhr");
+                Jahr(sim);
+                Ticks(sim, 61);
+                Pruefe.Gleich(b.Plaetze, b.Belegt, "am nächsten Morgen besetzt");
+            }
         }),
     };
 }

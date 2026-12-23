@@ -22,7 +22,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von kern) `KiRivale.Schaenke.cs:37` (`ProduktWert`) und `KiRivale.cs:310-311` (`FoerderungAufteilen`) rufen `GewinnJeArbeitsminute(ware)` ohne Betrieb auf: Die KI wählt die Ware einer Hafen-Werkstatt ohne Aufschlag (4,5–6,4 % je Minute bei Ausfuhrware), bewertet Ausbau bzw. Karren aber mit Aufschlag.
 - (von Kern) KI-Stärke (KI ÷ Bezug) 0,95 → 0,85 durch die Bremse für KI-Diebe und -Geldleiher (Datenversion 101) – ansehen, ob die KI-Geldleiher ihre Kasse jetzt anders füllen sollten (Ausfall 6 % der Kasse im Jahr).
 - Häuserzeilen PR 3: Der Rückfall der KI auf das freie Raster fällt weg, wenn die Karten nur noch Bauzonen mit Fronten haben (nach PR 4). Die Gewinnrechnung (`Expansionskandidaten`) kennt das Abriss-Geld nicht; wie oft die KI überbaut, misst PR 7.
-- Einstellen nach Feierabend (API-Prüfung 22.12.2026, Designfrage an den Nutzer): Die KI besetzt freie Plätze jede volle Stunde (so beschrieben), auch abends und im Umbau. Wer abends kommt, kostet Handgeld und bis zum Jahresende Lohn ohne eine Arbeitsminute. Nachgestellt vor dem Lohn ab der Einstellung: Gießerei um 20:30 Uhr eröffnet, zwei Lehrlinge um 21 Uhr, 240 Gulden Lohn, Umsatz 0. Seit der Lohn erst ab der Einstellung zählt (23.12.2026 zusammengeführt), sind es im selben Fall gerechnet nur noch 2 von 19 Stunden, rund 25 Gulden. Empfehlung: nur einstellen, solange der Betrieb heute nach einem Umbau noch arbeitet, sonst bis zum Morgen warten.
 
 ## Entscheidungen
 
@@ -88,8 +87,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Lehrgeld | Vor `BerufErlernen` für einen Neubau sucht die KI den Platz (`BauplaetzeOhneHandwerk`, `KiRivale.Zeilen.cs`): dieselben Stellen wie `KiBauorte`, ohne die Frage nach dem Handwerk, Spielraum nach Abzug des Lehrgelds. Ohne Platz kein Lehrgeld, nächste Suche im nächsten Jahr (wie bisher). | 22.12.2026 |
 | Feind | `HatGeschadet` vergleicht ganze Namen (Betrieb, Wohnhaus, Haus) wie `Meinungswesen.Ertappt`; nur die Intrige („Ratsherr gegen Haus“) am Ende des Texts. | 22.12.2026 |
 | Jahreswechsel | In der Stunde 22–23 Uhr kauft, pachtet, baut und verkauft die KI keine Betriebe: Die Uhr steht schon auf dem neuen Jahr, ein Verkauf sparte den Unterhalt des ganzen Jahres (die Löhne zahlt er seit dem Lohn ab der Einstellung), ein Kauf zahlte sofort ein volles Jahr und zählte als ganzes. Andockstelle: `Stadtwirtschaft.StundeVorbei` ruft `Stunde(jahreswechsel: …)`. | 22.12.2026 |
-| Nicht geändert | Einstellen nach Feierabend: Regelfrage, siehe „Offen“. Kein Feld im Spielstand, keine Datenversion. | 22.12.2026 |
-| Tests | Neu `KiApiBefundeTests` (7). | 22.12.2026 |
+| Einstellen (Nutzer) | Die KI stellt niemanden ein, wenn der Betrieb heute nicht mehr arbeitet: nach Feierabend (`Betrieb.Arbeitsende`, im Wirtshaus 22 Uhr), in der Stunde des Jahreswechsels, während eines Umbaus (auch eines, der heute noch fertig wird) und wenn die Reparatur nach einem Anschlag bis zum Feierabend dauert (`KiRivale.ArbeitetHeuteNoch`). Sie fragt weiter jede Stunde und holt es um 5 Uhr bzw. in der ersten Stunde nach dem Umbau nach; Umbau und Reparatur laufen auch ohne Leute weiter. Kein Würfel, kein Feld im Spielstand. Gilt einheitlich auch für Versteck und Wache, deren Leute nachts noch etwas bewirken: Verlieren sie abends alle, bleiben sie bis 5 Uhr leer. | 23.12.2026 |
+| Umzug vor der Mauer (Nutzer) | Der Abstand der Einzelhäuser (4 m) gilt auch, wenn ein Haushalt auf ein freies Stück (Lücke oder Bauland) neben ein Haus eines Spielers oder KI-Hauses zieht: Solche Stücke werden übergangen (`Bauwesen.FreiNebenNeubau`, auch in `EinwohnerhausSetzen`). Er nimmt den nächsten anderen Platz oder sucht weiter wie bisher. Schon stehende Häuser, auch in alten Spielständen, bleiben. | 23.12.2026 |
+| Tests | Neu `KiApiBefundeTests` (11), Umzug vor der Mauer in `ApiBefundeBauenTests`. | 23.12.2026 |
 
 ## Messungen
 
