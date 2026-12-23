@@ -54,6 +54,18 @@ static class Dauertest
 {
     static readonly string[] Karten = { "greybox", "greybox", "greybox", "probestadt", "probestadt", "messstadt", "koeln", "" };
 
+    /// <summary>
+    /// Die Karten je Faden einmal lesen: An der Vorlage hängen die gemerkten Stellen des Startortloses, der Partieaufbau spielt auf einer Kopie
+    /// (wie <see cref="Testdaten.Startkarte"/>) – das spart dem Kürzen je Versuch das meiste.
+    /// </summary>
+    [ThreadStatic] static Dictionary<string, Stadtkarte>? _karten;
+
+    static Stadtkarte Kartenvorlage(string name)
+    {
+        _karten ??= new Dictionary<string, Stadtkarte>();
+        return _karten.TryGetValue(name, out var k) ? k : _karten[name] = Stadtkarte.AusDatei(Datenpfad.Karte(name));
+    }
+
     /// <summary>Startoptionen aus der Startzahl: Karte, Beruf, Volk, Glaube, KI-Häuser, Schwierigkeit, Winter, Statut, AP, Selbstfahren, Startwahl, Entwicklerhilfe.</summary>
     static (Simulation Sim, int Spieler, bool Entwickler, string Text) Aufstellen(int startzahl, IReadOnlyList<string>? karten)
     {
@@ -62,7 +74,7 @@ static class Dauertest
         var schnell = z.Next(3) == 0;
         var daten = Wirtschaftsdaten.AusJson(schnell ? SchnelleWelt.Value : Testdaten.WirtschaftJson);
         var name = Eins(karten ?? Karten);
-        var karte = name == "" ? null : Stadtkarte.AusDatei(Datenpfad.Karte(name));
+        var karte = name == "" ? null : Kartenvorlage(name);
         var beruf = Eins(daten.Berufe.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList());
         var volk = Eins(new[] { Volk.Mensch, Volk.Zwerg, Volk.Elb, Volk.Halbling });
         var rivalen = Math.Min(z.Next(1, 6), Partiebesetzung.HoechstensKi(karte, Aufstellungsart.Gelost, daten));
@@ -81,6 +93,9 @@ static class Dauertest
             $"Karte {(name == "" ? "keine" : name)}, {beruf}, {volk}, {rivalen} KI-Häuser, {einstellungen.Schwierigkeit}, {einstellungen.StartStatut}, {einstellungen.AktionspunkteProRunde} AP" +
             $"{(einstellungen.KarrenSelbstFahren ? ", selbst fahren" : "")}{(neu.Startwahl ? ", Startwahl" : "")}{(entwickler ? ", Entwicklerhilfe" : "")}{(schnell ? ", schnelle Welt" : "")}");
     }
+
+    /// <summary>Erlaubt die Partie zu dieser Startzahl die Entwicklerhilfe? (für den Test des Kürzens)</summary>
+    public static bool MitEntwicklerhilfe(int startzahl, IReadOnlyList<string> karten) => Aufstellen(startzahl, karten).Entwickler;
 
     /// <summary>
     /// Die echten Daten, in denen selten Erreichbares schneller kommt: Schiffshandel an (er ruht in den Daten, die Befehle gibt es), volle
