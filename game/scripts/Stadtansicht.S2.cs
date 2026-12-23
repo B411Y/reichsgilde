@@ -218,7 +218,7 @@ public partial class Stadtansicht
     private static readonly Dictionary<string, bool[]> _spaeter = new(); // BauRohbau.Spaeter je Modelldatei
 
     private List<(MeshInstance3D Teil, Mesh Ganz, Mesh Offen)> OffeneNetze(string datei, List<(MeshInstance3D Teil, Transform3D Lage)> koerper, bool[] innen,
-        List<(MeshInstance3D Teil, float Ab)> blattwerk)
+        List<(MeshInstance3D Teil, float Ab)> blattwerk, Vector3 platz)
     {
         var liste = new List<(MeshInstance3D, Mesh, Mesh)>();
         int start = 0;
@@ -269,23 +269,23 @@ public partial class Stadtansicht
             }
             // Beide Netze gleich mit Kantendaten (Oberflaechendetails), sonst wechselte die Zeichnung der Kanten beim Tausch.
             liste.Add((teil, _oberflaeche?.MitKanten(offen.Ganz) ?? offen.Ganz, _oberflaeche?.MitKanten(offen.Offen) ?? offen.Offen));
-            if (offen.Krone is { } baum) blattwerk.Add((Blattknoten(teil, baum, "Baumkrone", datei), (lage * new Vector3(0, offen.KroneUnten, 0)).Y + KroneAb));
-            if (offen.Efeu is { } ranken) blattwerk.Add((Blattknoten(teil, ranken, "Efeu", datei), float.PositiveInfinity));
+            if (offen.Krone is { } baum) blattwerk.Add((Blattknoten(teil, baum, "Baumkrone", datei, platz), (lage * new Vector3(0, offen.KroneUnten, 0)).Y + KroneAb));
+            if (offen.Efeu is { } ranken) blattwerk.Add((Blattknoten(teil, ranken, "Efeu", datei, platz), float.PositiveInfinity));
         }
         return liste;
     }
 
     private const float KroneAb = 0.5f; // so weit muss der Stamm in die Krone reichen, bevor sie erscheint
 
-    // Blattkarten mit Stoff und Zufall wie am fertigen Haus (NeubauEinkleiden).
-    private MeshInstance3D Blattknoten(MeshInstance3D teil, Mesh netz, string name, string datei)
+    // Blattkarten mit Stoff und Zufall wie am fertigen Haus (NeubauEinkleiden): platz ist die Mitte des Grundstücks, nicht die des Modells darin.
+    private MeshInstance3D Blattknoten(MeshInstance3D teil, Mesh netz, string name, string datei, Vector3 platz)
     {
         var knoten = new MeshInstance3D { Name = name, Mesh = netz, MaterialOverride = NeubauStoff(datei, kante: true, efeu: true) };
         teil.AddChild(knoten);
         var ebenen = Steinebenen.AusDatei(datei) ?? (0, 0);
         knoten.SetInstanceShaderParameter("ebene", ebenen.Item1);
         knoten.SetInstanceShaderParameter("ao_ebene", ebenen.Item2);
-        var (versatz, dichte, farbton) = EfeuZufall.Ableiten(NeubauPlatzSaat(teil.GlobalPosition));
+        var (versatz, dichte, farbton) = EfeuZufall.Ableiten(NeubauPlatzSaat(platz));
         knoten.SetInstanceShaderParameter("efeu_zufall", new Vector3(versatz, dichte, farbton));
         return knoten;
     }
@@ -505,7 +505,7 @@ public partial class Stadtansicht
             Quaderfeld("Schornsteinschacht", schaechte, stein);
         }
         var blattwerk = new List<(MeshInstance3D Teil, float Ab)>();
-        var netze = OffeneNetze(datei, koerper, Spaeter(), blattwerk);
+        var netze = OffeneNetze(datei, koerper, Spaeter(), blattwerk, ort.GlobalPosition);
         return new Rohbauteile(wurzel, platte.Knoten, hoelzer.Netz, holz.Select(q => q.Ab).ToArray(), netze, blattwerk);
 
         // Einmal je Modell: Die Dreiecke eines Modells sind auf jedem Grundstück dieselben.
