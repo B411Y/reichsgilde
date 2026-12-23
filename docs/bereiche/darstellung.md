@@ -678,7 +678,9 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Würfel | Zwei sechsseitige, Gegenseiten ergeben 7; Zuordnung Augen zu Achse nur in `WuerfelModell.Achsen`. | 23.12.2026 |
 | Ungültig | Nutzer: schräg oder aufeinander wird neu gewürfelt. Solche Bahnen bleiben im Vorrat, die Auswahl kennt die Gültigkeit nicht; sie zeigen beliebige Augen, damit niemand sein Ergebnis vorher sieht. | 23.12.2026 |
 | Tempo | Die Bahn läuft mit 0,7-fachem Tempo ab: 16-mm-Würfel liegen in echt nach einer halben Sekunde, groß im Bild wirkt das gehetzt. Eine Zahl (`Abspieltempo`). | 23.12.2026 |
-| Messung | `--wurfmessung=1000`: kein Würfel verließ das Brett, längster Wurf 1,1 s bis zur Ruhe (samt 0,35 s Ruhezeit), 47.616 gezeigte Augen geprüft, 0 falsch, ungültig 0,2 % (gestapelt; in anderen Läufen auch schräg), 0,6 % Bahnen verworfen, weil ein Würfel beim Aufprall kurz zu tief in die Wand kam. | 23.12.2026 |
+| Tempo bestätigt | Nutzer, WU-12 „ja“: 0,7 bleibt. | 23.12.2026 |
+| Brett kleiner | Nutzer, WU-13 „ja“: innen 300 × 215 mm statt 480 × 340, damit die Augen besser zu sehen sind; Becher und Würfel gleich groß. Die Kamera steht fest und näher, das Heranfahren am Ende entfällt. Abwurf etwas sanfter (0,6 bis 1,4 m/s), weil die Wand näher ist. | 23.12.2026 |
+| Messung | `--wurfmessung=1000` auf dem kleinen Brett: kein Würfel verließ das Brett, im Mittel 0,8 s, längstens 1,2 s bis zur Ruhe (samt 0,35 s Ruhezeit), 47.472 gezeigte Augen geprüft, 0 falsch, ungültig 0,4 % (2 schräg, 2 gestapelt), 0,7 % Bahnen verworfen, weil ein Würfel beim Aufprall kurz zu tief in die Wand kam. | 23.12.2026 |
 | Jolt gegen alte Physik | Gleiche Klickstrahlen in beiden Läufen verglichen (Testkarte, Köln, Werkstatt innen, Rathaus innen). Von rund 48.000 Treffern weichen 20 ab, alle genau auf Kanten der Klickflächen; Rathaus (119 Körper, 93 Ziele, auch abgeschaltete) ganz gleich. | 23.12.2026 |
 ### Fehler beim Speichern, Laden und je Bild (PR #…)
 

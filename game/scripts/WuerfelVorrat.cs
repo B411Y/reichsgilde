@@ -172,21 +172,22 @@ public sealed partial class WuerfelVorrat : Node
 
     private void Abwerfen(Platz p)
     {
+        const float halbeTiefe = WuerfelModell.BrettTiefe / 2, seite = WuerfelModell.BrettBreite * 0.29f;
         // Die Ansätze gleichmäßig verteilen (3 Stellen × 4 Winkel × 3 Stärken, dazu Streuung), damit für jede Handbewegung etwas Passendes daliegt
         var n = _reihe++;
-        var x = -1.5f + 1.5f * (n % 3) + Zwischen(-0.6f, 0.6f);
+        var x = seite * (n % 3 - 1 + Zwischen(-0.4f, 0.4f));
         var winkel = WuerfelModell.WinkelBegrenzen(x, -0.6f + 0.4f * (n / 3 % 4) + Zwischen(-0.2f, 0.2f));
         var staerke = Math.Clamp((n / 12 % 3 + Zwischen(0, 1)) / 3f, 0, 1);
-        var tempo = Mathf.Lerp(8f, 18f, staerke);
+        var tempo = Mathf.Lerp(6f, 14f, staerke);
         var vor = new Vector3(Mathf.Sin(winkel), 0, -Mathf.Cos(winkel));
         var v = vor * tempo + Vector3.Up * Zwischen(-1f, 6f);
-        var ort = new Vector3(x, Zwischen(0.75f, 1.05f), Zwischen(1.05f, 1.25f));
+        var ort = new Vector3(x, Zwischen(0.75f, 1.05f), halbeTiefe - Zwischen(0.35f, 0.5f)); // Platz für beide Würfel vor der vorderen Wand
         var versatz = (vor.Cross(Vector3.Up) * Zwischen(-1, 1) + Vector3.Up * Zwischen(-0.6f, 0.6f) - vor * 0.8f).Normalized() * 0.29f;
         var orte = new[] { ort - versatz / 2, ort + versatz / 2 };
         if (NurLage == Wurflage.Gestapelt) // ein Würfel fällt sacht auf den liegenden
             (orte, v) = (new[] { new Vector3(x * 0.6f, 0.085f, 0.2f), new Vector3(x * 0.6f + Zwischen(-0.05f, 0.05f), 0.27f, 0.2f) }, Vector3.Zero);
         else if (NurLage == Wurflage.Schraeg) // ein Würfel liegt nah am Rand, der andere fällt in die Lücke und lehnt sich an
-            (orte, v) = (new[] { new Vector3(x * 0.6f, 0.085f, -1.7f + 0.08f + Zwischen(0.13f, 0.2f)), new Vector3(x * 0.6f, Zwischen(0.2f, 0.28f), -1.7f + 0.1f) }, Vector3.Zero);
+            (orte, v) = (new[] { new Vector3(x * 0.6f, 0.085f, -halbeTiefe + 0.08f + Zwischen(0.13f, 0.2f)), new Vector3(x * 0.6f, Zwischen(0.2f, 0.28f), -halbeTiefe + 0.1f) }, Vector3.Zero);
         p.Bahn = new Wurfbahn { Ansatz = new WuerfelModell.Ansatz(x, winkel, staerke), Starttempo = v };
         p.Ruhig = 0;
         for (var w = 0; w < 2; w++)

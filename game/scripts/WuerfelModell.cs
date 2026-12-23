@@ -15,8 +15,17 @@ public static class WuerfelModell
     /// <summary>Bühneneinheiten je Meter der Modelle.</summary>
     public const float Massstab = 10f;
 
-    /// <summary>Würfelkante 16 mm, Spielfläche 480 × 340 mm, Rand 35 mm hoch, Becher 85 mm hoch, Öffnung 70 mm.</summary>
-    public const float Kante = 0.16f, BrettBreite = 4.8f, BrettTiefe = 3.4f, RandHoehe = 0.35f, BecherHoehe = 0.85f, BecherOeffnung = 0.7f;
+    // ── ALLE Maße der Bühne stehen hier (Physik, Platzhalter, Kamera und Becherführung rechnen damit) ──
+
+    /// <summary>Würfelkante 16 mm.</summary>
+    public const float Kante = 0.16f;
+
+    /// <summary>Brett: Spielfläche innen 300 × 215 mm (Nutzer 23.12.2026, WU-13: kleiner, damit die Augen gut zu lesen sind; vorher 480 × 340), Rand 35 mm über der
+    /// Spielfläche und 24 mm breit, Spielfläche 22 mm über dem Tisch. Außen also 348 × 263 × 57 mm.</summary>
+    public const float BrettBreite = 3.0f, BrettTiefe = 2.15f, RandHoehe = 0.35f, RandBreite = 0.24f, TischTiefe = 0.22f;
+
+    /// <summary>Becher: 85 mm hoch, Öffnung 70 mm, unten innen 54 mm, Boden 5 mm dick, am Wulst außen 80 mm. Innen oben rechnet das Klappern mit 65 mm, damit kein Würfel durch das Leder ragt.</summary>
+    public const float BecherHoehe = 0.85f, BecherBoden = 0.05f, BecherInnenUnten = 0.27f, BecherInnenOben = 0.325f, BecherAussen = 0.4f;
 
     public const float Schwerkraft = 98.1f;
     public const int SchritteJeSekunde = 240;
@@ -83,7 +92,7 @@ public static class WuerfelModell
         var (beste, abstand) = (-1, float.MaxValue);
         for (var i = 0; i < vorrat.Count; i++)
         {
-            var (x, w, s) = ((vorrat[i].X - hand.X) / 1.5f, (vorrat[i].Winkel - hand.Winkel) / 0.5f, vorrat[i].Staerke - hand.Staerke);
+            var (x, w, s) = ((vorrat[i].X - hand.X) / (BrettBreite * 0.31f), (vorrat[i].Winkel - hand.Winkel) / 0.5f, vorrat[i].Staerke - hand.Staerke);
             var a = x * x + 2 * w * w + 1.5f * s * s;
             if (a < abstand) (beste, abstand) = (i, a);
         }
@@ -93,7 +102,7 @@ public static class WuerfelModell
     /// <summary>Hält den Winkel so, dass der Wurf von dieser Stelle aus auf das Brett zielt und nicht gleich an die Seitenwand.</summary>
     public static float WinkelBegrenzen(float x, float winkel)
     {
-        const float tiefe = 2.6f, breite = BrettBreite / 2 - 0.4f;
+        const float tiefe = BrettTiefe * 0.76f, breite = BrettBreite / 2 - 0.3f;
         return Math.Clamp(winkel, MathF.Atan((-breite - x) / tiefe), MathF.Atan((breite - x) / tiefe));
     }
 }
