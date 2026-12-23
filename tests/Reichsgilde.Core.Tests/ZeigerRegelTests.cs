@@ -20,7 +20,22 @@ static class ZeigerRegelTests
             Pruefe.Wahr(ZeigerRegel.Fragezeichen(ZeigerZiel.NurLesen, true), "Anzeige: ?");
             Pruefe.Wahr(ZeigerRegel.Fragezeichen(ZeigerZiel.Gesperrt, true), "gesperrter Knopf: ?");
             Pruefe.Wahr(!ZeigerRegel.Fragezeichen(ZeigerZiel.Gesperrt, false), "ohne Tooltip kein ?");
-            Pruefe.Wahr(!ZeigerRegel.Fragezeichen(ZeigerZiel.NurLesen, false), "nach dem Klick kein ?");
+            Pruefe.Wahr(!ZeigerRegel.Fragezeichen(ZeigerZiel.NurLesen, false), "nach dem Klick auf Bedienbares kein ?");
+        }),
+
+        ("Zeigerregel: abgeschaltete Knöpfe nur zum Lesen (gekauftes Talent, Auskunftszeile) sind weder bedienbar noch gesperrt", () =>
+        {
+            Pruefe.Gleich((true, false), ZeigerRegel.Knopf(false, false));
+            Pruefe.Gleich((false, true), ZeigerRegel.Knopf(true, false));
+            var (klickbar, gesperrt) = ZeigerRegel.Knopf(true, true);
+            Pruefe.Gleich(ZeigerZiel.NurLesen, ZeigerRegel.Ziel(klickbar, gesperrt, true));
+        }),
+
+        ("Zeigerregel: ein Klick auf Gesperrtes lässt Tooltip und ? stehen, sonst nimmt er sie weg", () =>
+        {
+            Pruefe.Wahr(!ZeigerRegel.KlickNimmtTooltip(ZeigerZiel.Gesperrt), "gesperrt: Grund bleibt lesbar");
+            Pruefe.Wahr(ZeigerRegel.KlickNimmtTooltip(ZeigerZiel.Klickbar), "bedienbar: weg");
+            Pruefe.Wahr(ZeigerRegel.KlickNimmtTooltip(ZeigerZiel.NurLesen), "nur lesen: weg wie bisher");
         }),
 
         ("Zeigerregel: beim Ziehen, Winken, an der Tür und im Textfeld nie ein Fragezeichen", () =>

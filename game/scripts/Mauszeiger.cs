@@ -108,7 +108,7 @@ public partial class Mauszeiger : Node
         {
             var unter = GetViewport().GuiGetHoveredControl();
             var (quelle, tipp) = Tooltips.QuelleFinden(unter);
-            var popup = PopupUnterMaus();
+            var popup = PopupUnterMaus() is not null;
             var (_, gesperrt) = popup ? (true, false) : Bedienbar(unter);
             ziel = ZeigerRegel.Ziel(art is Art.Klick or Art.Schloss, gesperrt, tipp != "");
             frage = !popup && ZeigerRegel.Fragezeichen(ziel, tipp != "" && !Tooltips.Unterdrueckt(quelle));
@@ -209,21 +209,22 @@ public partial class Mauszeiger : Node
     }
 
     /// <summary>Steht die Maus auf einer offenen Auswahlliste (PopupMenu, z. B. der Produktauswahl)? Ihre Einträge sind keine Steuerelemente, die Maus liegt aber auf etwas Anklickbarem.</summary>
-    private bool PopupUnterMaus()
+    private PopupMenu? PopupUnterMaus()
     {
         foreach (var popup in Popups)
         {
             if (!IsInstanceValid(popup) || !popup.Visible) continue;
             var maus = popup.IsEmbedded() ? GetViewport().GetMousePosition() : (Vector2)DisplayServer.MouseGetPosition();
-            if (new Rect2(popup.Position, popup.Size).HasPoint(maus)) return true;
+            if (new Rect2(popup.Position, popup.Size).HasPoint(maus)) return popup;
         }
-        return false;
+        return null;
     }
 
     /// <summary>Was liegt unter der Maus? Tafeln und Knöpfe zuerst, dann die Stadt.</summary>
     private Art ArtErmitteln()
     {
-        if (PopupUnterMaus()) return Art.Klick;
+        // gesperrte Einträge und Trennzeilen hebt die Liste nicht hervor: dort kein Finger
+        if (PopupUnterMaus() is { } liste) return liste.GetFocusedItem() >= 0 ? Art.Klick : Art.Normal;
         var steuerung = GetViewport().GuiGetHoveredControl();
         if (steuerung is not null)
         {

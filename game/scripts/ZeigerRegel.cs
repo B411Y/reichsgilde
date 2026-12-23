@@ -22,6 +22,12 @@ public static class ZeigerRegel
     public static ZeigerZiel Ziel(bool klickbar, bool gesperrt, bool tooltip) =>
         gesperrt ? ZeigerZiel.Gesperrt : klickbar ? ZeigerZiel.Klickbar : tooltip ? ZeigerZiel.NurLesen : ZeigerZiel.Nichts;
 
+    /// <summary>Ein Knopf: <paramref name="nurLesen"/> = abgeschaltet, weil es dort nichts zu tun gibt (gekauftes Talent, Auskunftszeile) – weder bedienbar noch gesperrt.</summary>
+    public static (bool Klickbar, bool Gesperrt) Knopf(bool abgeschaltet, bool nurLesen) => nurLesen ? (false, false) : (!abgeschaltet, abgeschaltet);
+
+    /// <summary>Nimmt ein Klick dort den Tooltip weg? Nicht bei Gesperrtem: gerade dann will man den Grund lesen (Tooltip und „?“ bleiben).</summary>
+    public static bool KlickNimmtTooltip(ZeigerZiel ziel) => ziel != ZeigerZiel.Gesperrt;
+
     /// <summary>Gehört an diese Stelle ein „?“? Nur bei Nachlesbarem und Gesperrtem, und nur, wenn wirklich ein Tooltip kommt.</summary>
     public static bool Fragezeichen(ZeigerZiel ziel, bool tooltipKommt) => tooltipKommt && ziel is ZeigerZiel.NurLesen or ZeigerZiel.Gesperrt;
 
