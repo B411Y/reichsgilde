@@ -4,6 +4,8 @@ Prüfung am Code von `game/scripts` auf dem Stand von PR #696 (`6552fa3b`), Bran
 
 **Grenzen.** Godot lief nicht: Kein Befund und keine Behebung ist im Spiel gesehen, keine Bildzeit gemessen. Gelesen wurden die Wege, die jedes Bild, beim Laden und beim Verlassen laufen (`Hauptszene`, `Stadtansicht`, Passanten, Kleidung, Vögel, Feuer, Wasser, Wetter, Löschkette, Diebe); der übrige Bestand nur über Suchmuster (Ereignisse, Zeitgeber, `QueueFree`, Fäden, statische Felder, `Clamp`/`First`/`Max` auf leeren Listen). Die gesperrten Dateien (Markt, Tooltips, Karren, Räume, Innenräume, Handschuh, Mauszeiger, Stil) wurden nur so weit gestreift, wie diese Muster reichen; „kein Befund“ heißt dort nicht „geprüft“. `dotnet build game` baut (0 Fehler), alle 2826 Kerntests bestehen.
 
+**Nachtrag (Gegenprüfung):** Befunde 4 und 5 wurden in Läufen ohne Fenster mit erzwungener Ausnahme belegt (Laden, Stadtansicht, Simulation); gesehen ist im Spielbild weiter nichts.
+
 **Zahl der Befunde:** 3 hoch, 9 mittel, 10 niedrig. Behoben sind 11 (Nr. 1 nur teilweise); Nr. 3 wurde nach der Gegenprüfung nachgebessert.
 
 | Nr. | Schwere | Stelle | Kurz | Stand |
