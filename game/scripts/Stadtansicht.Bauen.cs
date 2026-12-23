@@ -28,6 +28,9 @@ public partial class Stadtansicht
     private sealed class Grundstuecksbild
     {
         public Node3D? Modell { get; set; }
+        public Rohbau? Bau { get; set; }
+        /// <summary>Für diesen Neubau fehlt das Modell: Statt des Rohbaus stehen die vier alten Baustufen, sie wachsen über <see cref="Stand"/> mit.</summary>
+        public bool Ersatz { get; set; }
         /// <summary>Was zuletzt gebaut wurde – nur bei Änderung neu bauen.</summary>
         public string Stand { get; set; } = "";
         /// <summary>Wo es steht – ist das Grundstück weg, wird nur dort das Gras neu gerechnet.</summary>
@@ -51,6 +54,10 @@ public partial class Stadtansicht
     private void GrundstueckeAktualisieren()
     {
         if (_simulation?.Wirtschaft is not { } w || !w.Bauen.IstAktiv) return;
+        _staubZeit = BauStaub.Uhr(_staubZeit, GetProcessDeltaTime(), _simulation.Takt.IstPausiert); // Stadtansicht.S2.cs
+        var schicht = Bauschicht(w);
+        S2ProbeSetzen();
+        UmbautenAktualisieren();
         var minute = _simulation.Zeit.VergangeneMinuten;
         var vorhanden = new HashSet<int>();
         var drinnen = false; // stand der Spieler in einem Innenraum, dessen Haus jetzt neu gebaut wird?
@@ -70,7 +77,14 @@ public partial class Stadtansicht
                     AnWegAnschliessen(new Vector3((float)eingang.X, 0, (float)eingang.Z));
                 }
             }
-            if (bild.Stand == stand) continue;
+            if (bild.Stand == stand)
+            {
+                if (bild.Bau is { } bau && g.FertigAb is { } ende)
+                    BaustelleSetzen(bau, BauHoehe.Anteil(minute, ende, BauDauer(g, w)), schicht);
+                continue;
+            }
+            if (bild.Bau is { } alt) RohbauFreigeben(alt);
+            bild.Bau = null;
             bild.Stand = stand;
             if (bild.Modell is not null)
             {
@@ -83,13 +97,14 @@ public partial class Stadtansicht
         }
         foreach (var nummer in _grundstuecksbilder.Keys.Where(n => !vorhanden.Contains(n)).ToList())
         {
+            if (_grundstuecksbilder[nummer].Bau is { } alt) RohbauFreigeben(alt);
             if (_grundstuecksbilder[nummer].Modell is { } modell)
             {
                 drinnen |= HausInnenAustragen(modell);
                 KnotenEntfernen(modell);
             }
             // ein Grundstück ist weg (bebauter Bauplatz, Umzug): nur die Kacheln um seine Fläche neu, nicht der ganze Teppich in einem Bild
-            if (_grundstuecksbilder[nummer].Grundriss is { } alt) GrasGrundstueck(alt);
+            if (_grundstuecksbilder[nummer].Grundriss is { } flaeche) GrasGrundstueck(flaeche);
             _grundstuecksbilder.Remove(nummer);
         }
         // Zieht der Spieler um, steht seine Wohnstube im neuen Haus: Die Kamera fährt dorthin, wenn er es betritt.
@@ -138,7 +153,8 @@ public partial class Stadtansicht
         var bau = g.Arbeit is null && k is { } b && b.WohnhausFertigAb is { } f && f > minute;
         // Brand: erst brennt es (Flammen, dann Schwelen; Stadtansicht.Feuer.cs), danach steht bis zur Instandsetzung das Gerüst
         var brand = g.Arbeit is null && k is { } b2 && WohnhausBrandStart(b2, w, minute) is { } start ? (BrandLaeuft(WohnhausKennung(b2), start, minute) ? "brennt" : "instand") : "-";
-        var stufe = g.Arbeit is not null ? BaustufeVon(g, w, minute) : -1;
+        var ersatz = _grundstuecksbilder.TryGetValue(g.Nummer, out var bild) && bild.Ersatz;
+        var stufe = g.Arbeit == Bauarbeit.Neubau && S2Aktiv && !ersatz ? -1 : g.Arbeit is not null ? BaustufeVon(g, w, minute) : -1;
         return $"{g.Art}|{g.Zustand}|{g.Arbeit}|{g.Stufe}|{k?.Inhaber}|{k?.IstBankrott}|{k?.IstErloschen}|{bau}|{brand}|{stufe}|{g.Betriebsart}";
     }
 
@@ -277,6 +293,33 @@ public partial class Stadtansicht
         ht = Mathf.Min(ht, tiefe - VorplatzVon(gr) - 0.2f);
         var mitteZ = front - ht / 2;
         var abriss = g.Arbeit == Bauarbeit.Abriss;
+        if (!abriss && S2Aktiv && g.FertigAb is { } ende)
+        {
+            // Der Neubau wächst mit dem Modell, das am Ende dasteht (Gießerei: Schmiedmodell.cs); eine neue Werkstatt beginnt immer mit Stufe 1.
+            var datei = g.Betriebsart is { } art ? Schmiedmodell.Aussen(WerkstattModellDatei(w.Daten.Art(art).Beruf), 1, _schmiedAlt)
+                : NeubauModell(Katalog!.Wohnhaus(g.Stufe)!.Modell!, Mitte3(gr), NeubauVolk(w, g.Besitzer));
+            var lage = g.Art == Grundstuecksart.Werkstatt ? Hauslage.Werkstatt(breite, tiefe)
+                : Hauslage.Wohnhaus(datei, breite, tiefe, front - ModellFront(Katalog!.Wohnhaus(g.Stufe)!));
+            if (RohbauErstellen(wurzel, datei, ModellImPlatz(lage), g.Nummer) is { } bau)
+            {
+                (_grundstuecksbilder[g.Nummer].Bau, _grundstuecksbilder[g.Nummer].Ersatz) = (bau, false);
+                var (arbeit, stauben) = Bauschicht(w);
+                bau.Setzen(BauHoehe.Anteil(minute, ende, BauDauer(g, w)), StaubDaemmerung, arbeit, stauben, _staubZeit, StaubWind);
+                Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
+                Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
+                return wurzel;
+            }
+            _grundstuecksbilder[g.Nummer].Ersatz = true;
+        }
+        AlterRohbau(wurzel, breite, tiefe, hb, ht, hh, wand, mitteZ, front, abriss, stufe);
+        Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
+        Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
+        return wurzel;
+    }
+
+    private void AlterRohbau(Node3D wurzel, float breite, float tiefe, float hb, float ht, float hh,
+        Color wand, float mitteZ, float front, bool abriss, int stufe)
+    {
         var anteil = abriss ? 0.75f - 0.2f * stufe : 0.2f + 0.25f * stufe; // Abriss: Mauern sinken; Neubau: sie wachsen
         var hoehe = Mathf.Max(0.5f, hh * anteil);
         var dicke = 0.5f;
@@ -304,10 +347,6 @@ public partial class Stadtansicht
             Quader(new Vector3(0, y, front + 0.6f), new Vector3(hb + 0.4f, 0.1f, 0.8f), holz, wurzel);
         Holzstapel(wurzel, new Vector3(hb / 2 - 1.6f, 0, front + 1.3f));
         Quader(new Vector3(-hb / 2 + 0.9f, 0.4f, front + 1.2f), new Vector3(1.4f, 0.8f, 1.0f), Stoff(Bruchstein), wurzel); // Steinhaufen
-
-        Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
-        Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
-        return wurzel;
     }
 
     /// <summary>Ein Stapel Bauholz: drei Lagen Stämme.</summary>

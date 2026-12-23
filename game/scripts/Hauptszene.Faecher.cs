@@ -114,7 +114,11 @@ public partial class Hauptszene
             if (b.IstWerkstatt)
                 befehle.Add(new LadeBefehl($"In {b.Name} gehen", "", warnung && tafel is not null ? "Innenansicht – öffnet gleich, was den Stillstand behebt" : "Innenansicht mit den Fächern der Werkstatt",
                     null, Weiter(() => BetriebBetreten(betrieb, warnung ? tafel : null))));
-            befehle.Add(new LadeBefehl($"{b.Name} zeigen", "", "hinfahren und Kurzübersicht", null, Weiter(() => BetriebAuswaehlen(betrieb, hinfahren: true))));
+            befehle.Add(new LadeBefehl($"{b.Name} zeigen", "", "hinfahren und Kurzübersicht", null, Weiter(() =>
+            {
+                if (_stadt.InnenKennung is not null) _stadt.InnenansichtVerlassen(); // drinnen geht es erst hinaus, wie bei MeldungAnsteuern
+                BetriebAuswaehlen(betrieb, hinfahren: true);
+            })));
         }
         return new LadeInhalt("Betriebe", eigene.Count == 1 ? "1 Betrieb" : $"{eigene.Count} Betriebe", zeilen, befehle);
     }

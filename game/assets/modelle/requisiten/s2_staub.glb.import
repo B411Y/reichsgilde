@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bmr2ghhfalhpw"
-path="res://.godot/imported/schmied_s1.glb-5243ce7503fbea36f385dcfb5bd42982.scn"
+uid="uid://cm5c66krlbcrt"
+path="res://.godot/imported/s2_staub.glb-3c4fa96867f3d95e311ccd457f9ce8f3.scn"
 
 [deps]
 
-source_file="res://assets/modelle/gebaeude/neubau/schmied_s1.glb"
-dest_files=["res://.godot/imported/schmied_s1.glb-5243ce7503fbea36f385dcfb5bd42982.scn"]
+source_file="res://assets/modelle/requisiten/s2_staub.glb"
+dest_files=["res://.godot/imported/s2_staub.glb-3c4fa96867f3d95e311ccd457f9ce8f3.scn"]
 
 [params]
 
@@ -24,7 +24,7 @@ nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
-meshes/generate_lods=false
+meshes/generate_lods=true
 meshes/create_shadow_meshes=true
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
@@ -41,5 +41,5 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
-gltf/embedded_image_handling=3
-gltf/texture_map_mode=0
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1
