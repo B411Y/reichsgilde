@@ -1104,25 +1104,13 @@ public partial class Hauptszene : Node
         if (ProbepartieAbholen() is { } probe) return probe; // „Karte ausprobieren“ aus der Kartenwerkstatt (Hauptszene.Probepartie.cs)
         if (optionen.TryGetValue("laden", out var datei)) // Startoption für Tests: Spielstand direkt laden
             ladePfad = $"{Spielstaende.Ordner}/{datei}";
-        if (ladePfad is not null)
+        if (ladePfad is not null) // scheitert das Laden, geht es mit Meldung ins Hauptmenü (LadenGescheitert), nie still in eine neue Partie
         {
-            try
-            {
-                var (geladen, spielerKonto) = Spielstaende.Laden(ladePfad);
-                Ladezeit.Marke("Kern: Spielstand lesen");
-                if (spielerKonto is not null && geladen.Wirtschaft is not null)
-                {
-                    SimulationVerbinden(geladen, spielerKonto);
-                    Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}. Pause – Leertaste.");
-                    return geladen;
-                }
-                Protokollieren("Der Spielstand enthält keinen Spieler.");
-            }
-            catch (SpielstandFehler fehler)
-            {
-                Protokollieren(fehler.Message);
-                GD.PushError(fehler.Message);
-            }
+            var (geladen, spielerKonto) = Spielstaende.Laden(ladePfad);
+            Ladezeit.Marke("Kern: Spielstand lesen");
+            SimulationVerbinden(geladen, spielerKonto);
+            Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}. Pause – Leertaste.");
+            return geladen;
         }
 
         // 2. Neue Partie – mit den Einstellungen aus dem Menü oder (Startoptionen/Test) den Standardwerten.
@@ -1205,9 +1193,9 @@ public partial class Hauptszene : Node
                 UmgebungAusblenden();
                 GetTree().ChangeSceneToFile("res://scenes/Hauptszene.tscn"); // Szene neu aufbauen
             }
-            catch (SpielstandFehler fehler)
+            catch (Exception fehler)
             {
-                _menueMeldung.Text = fehler.Message;
+                _menueMeldung.Text = Spielstaende.Ladefehler(fehler);
             }
         };
         _einstellungen = new EinstellungenAnzeige(EinstellungenSchliessen);
