@@ -144,7 +144,7 @@ public sealed class Werkstattwesen
         var gefahr = UnfallGefahr(b) / stundenImJahr;
         if (gefahr <= 0) return;
         var u = d.Unfall;
-        foreach (var a in b.Arbeiter.ToList())
+        foreach (var a in b.Arbeiter) // ohne Kopie: Ein Unfall ändert die Belegschaft nicht (Kündigungen kommen erst mit der Laune)
         {
             if (a.FaelltAus(jetzt) || _zufall.NextDouble() >= gefahr) continue;
             a.AusfallBis = (jetzt / Spielzeit.MinutenProTag + 1) * Spielzeit.MinutenProTag; // bis zum Jahreswechsel
