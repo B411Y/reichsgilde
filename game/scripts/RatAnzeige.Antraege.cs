@@ -21,7 +21,7 @@ public partial class RatAnzeige
         var punkte = w.Ratsantraege.Tagesordnung;
         if (punkte.Count == 0)
         {
-            Hauptmenue.Text(_inhalt, "Bisher liegt kein Antrag vor.", 13, Grau);
+            Hauptmenue.Text(_inhalt, "Kein Antrag.", 13, Grau);
             return;
         }
         var nummer = 1;
@@ -37,24 +37,23 @@ public partial class RatAnzeige
         if (!ra.IstAktiv) return;
         var waehrung = w.Daten.Allgemein.Waehrung;
         _inhalt.AddChild(new HSeparator());
-        Hauptmenue.Text(_inhalt, "Anträge zu Steuer, Bau und Fest", 16);
-        Hauptmenue.Text(_inhalt, "Bau und Fest werden bei der Abstimmung aus der Kasse bezahlt.", 13, null, umbruchBreite: 670);
+        var _ueberschriftKassen = Hauptmenue.Text(_inhalt, "Anträge zu Steuer, Bau und Fest", 16);
+        _ueberschriftKassen.MitTipp("Bau und Fest werden bei der Abstimmung aus der Stadtkasse bezahlt.");
         if (w.Befugnisse.FreierAntragOffen(_spieler!))
-            Hauptmenue.Text(_inhalt, "Als Bürgermeister stellt ihr einen Antrag in diesem Jahr ohne Aktionspunkte – er ist noch offen.", 13, Gruen, umbruchBreite: 670);
+            Hauptmenue.Text(_inhalt, "Bürgermeister: 1 Antrag ohne AP – noch offen", 13, Gruen, umbruchBreite: 670);
         else if (w.Befugnisse.HatAmt(_spieler!, Amtsbefugnisse.Buergermeister))
-            Hauptmenue.Text(_inhalt, "Euren freien Antrag als Bürgermeister habt ihr in diesem Jahr schon gestellt.", 13, Grau, umbruchBreite: 670);
+            Hauptmenue.Text(_inhalt, "Bürgermeister: freier Antrag verbraucht", 13, Grau, umbruchBreite: 670);
         if (w.Befugnisse.HatAmt(_spieler!, Amtsbefugnisse.Kaemmerer))
-            Hauptmenue.Text(_inhalt, "Als Kämmerer beantragt ihr den Steuersatz ohne Aktionspunkte.", 13, Gruen, umbruchBreite: 670);
+            Hauptmenue.Text(_inhalt, "Kämmerer: Steuersatz ohne AP", 13, Gruen, umbruchBreite: 670);
 
         AntragsArt(w, eigenesAmt, Antragsart.Steuersatz, "Steuersatz", () => SteuerWahl(w));
         AntragsArt(w, eigenesAmt, Antragsart.Bauvorhaben, "Bauvorhaben der Stadt", () => BauWahl(w));
         AntragsArt(w, eigenesAmt, Antragsart.Fest, "Fest ausrichten", () => FestWahl(w));
 
         var k = w.Kasse.Daten;
-        Hauptmenue.Text(_inhalt, $"Ratsherren stimmen nach der Kasse: höhere Steuer, wenn weniger als ihre Reserve (um {Zahlenformat.Ganz(k.Reserve)} {waehrung}, " +
-                                 "je nach Volk) darin liegt oder der Haushalt des Vorjahres im Minus war; niedrigere nur, wenn mehr als das Doppelte darin liegt und " +
-                                 "der Haushalt auch mit dem neuen Satz im Plus bliebe; Bau und Fest, wenn danach noch die Reserve bleibt. " +
-                                 $"Ab {Zahlenformat.Ganz(k.AntragGunst)} Meinung stimmen sie euren Anträgen immer zu.", 12, Grau, umbruchBreite: 670);
+        Hauptmenue.Text(_inhalt, $"Ab {Zahlenformat.Ganz(k.AntragGunst)} Meinung stimmen sie euch immer zu.", 12, Grau, umbruchBreite: 670)
+            .MitTipp($"Höhere Steuer: wenn die Kasse unter ihrer Reserve (um {Zahlenformat.Ganz(k.Reserve)} {waehrung}, je nach Volk) liegt oder das Vorjahr im Minus war.\n" +
+                     "Niedrigere: nur bei mehr als dem Doppelten und Plus auch mit dem neuen Satz.\nBau und Fest: wenn danach die Reserve bleibt.");
     }
 
     /// <summary>Eine Antragsart: der vorliegende Antrag mit Prognose und Stimme, sonst die Auswahl für einen eigenen Antrag.</summary>
@@ -72,7 +71,7 @@ public partial class RatAnzeige
             AntragStimme(ra.StimmeVerboten(_spieler!, art), ra.StimmeVon(_spieler!, art), ja2 => Befehlen(new RatsantragStimme(art, ja2)));
         }
         else if (eigenesAmt is null)
-            Hauptmenue.Text(_inhalt, "Es liegt kein Antrag vor. Anträge stellen nur Mitglieder des Rates.", 13, Grau, umbruchBreite: 670);
+            Hauptmenue.Text(_inhalt, "Kein Antrag.", 13, Grau).MitTipp("Anträge stellen nur Mitglieder des Rates.");
         else
             auswahl();
     }

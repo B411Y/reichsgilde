@@ -353,6 +353,8 @@ public sealed partial class Stadtwirtschaft
         var karren = betrieb.Karren[karrenNr];
         if (VerwalterhandelVerboten(betrieb.Konto) is { } selbst) return selbst;
         if (karren.Zustand != KarrenZustand.AmBetrieb && !vormerken) return $"{karren.Name} ist unterwegs – erst wenn er wieder am Betrieb steht.";
+        // Er lädt am Heimatbetrieb: Von einem anderen Betrieb aus spränge er samt Ladung ohne Fahrt heim
+        if (karren.StandortBetrieb is { } dort) return $"{karren.Name} steht an {dort} – erst wenn er wieder an {betrieb.Name} steht.";
         var verkaufen = verkauf.Where(x => x.Value > 0).ToList();
         var kaufen = kauf.Where(x => x.Value > 0).ToList();
         if (verkaufen.Count == 0 && kaufen.Count == 0) return "Der Auftrag ist leer.";
@@ -620,7 +622,7 @@ public sealed partial class Stadtwirtschaft
         if (!_konten.Contains(konto))
             throw new ArgumentException("Das Konto gehört nicht zu dieser Stadtwirtschaft.", nameof(konto));
         // Befehle nennen Betriebe beim Namen – deshalb muss er eindeutig sein.
-        if (_betriebe.Any(b => b.Name == name))
+        if (_betriebe.Any(b => b.Name == name) || IstFruehererName(name))
             throw new ArgumentException($"Einen Betrieb „{name}“ gibt es schon.", nameof(name));
         var betrieb = new Betrieb(name, art, konto, Daten, ganzjaehrig: Uhr.MinuteImTag == 0, jetzt: () => Uhr.VergangeneMinuten, // zum Jahresbeginn: ganzes Jahr
             steckbrief: Personal.Steckbrief, hauswirkung: Hauswirkung) { LohnjahrOffen = _lohnjahrOffen };
@@ -902,6 +904,9 @@ public sealed partial class Stadtwirtschaft
     /// <param name="absender">Wessen Befehl ist es? Nur eigene Betriebe dürfen verändert werden.</param>
     public Befehlsergebnis Ausfuehren(Konto absender, Befehl befehl)
     {
+        if (Befehlswerte.Verboten(befehl) is { } unbekannt) // vor allen Regeln: auch die Kosten lesen schon das Talent
+            return Befehlsergebnis.Abgelehnt(unbekannt);
+        befehl = MitAktuellemNamen(befehl); // ein Befehl von vor dem Ausbau nennt den alten Namen
         // Entwicklerbefehle gehen an den Regeln vorbei: eigene Sperre, keine Aktionspunkte, auch für bankrotte Häuser.
         if (befehl is Entwickler.EntwicklerBefehl entwickler)
             return Entwicklerhilfe.Ausfuehren(absender, entwickler);
@@ -1259,9 +1264,14 @@ public sealed partial class Stadtwirtschaft
         var neu = Daten.Art(betrieb.Artdaten.Ausbau!.Value);
         betrieb.Konto.Investition(kosten);
         betrieb.Ausbauen(betrieb.Artdaten.Ausbau.Value, Daten.Meistergrade!.UmbauMinuten);
-        Melden($"{betrieb.Konto.Inhaber} baut {betrieb.Name} aus: Stufe {neu.Stufe}, {neu.Name}.");
-        return Befehlsergebnis.Ok($"{betrieb.Name} wird ausgebaut – Stufe {neu.Stufe}, {neu.Name} ({Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung}): " +
-                                  $"{neu.Plaetze} Arbeitsplätze, neue Waren: {string.Join(", ", NeueWaren(betrieb))}.");
+        var alt = betrieb.Name;
+        BetriebUmbenennen(betrieb, NameNachAusbau(betrieb, betrieb.Art)); // „Gießerei an der Ostgasse“ → „Schmiede an der Ostgasse“
+        var name = betrieb.Name == alt ? "" : $" Der Betrieb heißt nun {betrieb.Name}.";
+        // Befehl und Stadt melden denselben Satz: So zeigt die Oberfläche nur den einen Brief „Vom Bau“ (Klicktest 23.12.2026)
+        var text = $"{betrieb.Konto.Inhaber} baut {alt} aus: Stufe {neu.Stufe}, {neu.Name} ({Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung}). " +
+                   $"{neu.Plaetze} Arbeitsplätze, neue Waren: {string.Join(", ", NeueWaren(betrieb))}.{name}";
+        Melden(text);
+        return Befehlsergebnis.Ok(text);
     }
 
     /// <summary>Was eine Werkstatt nach dem Ausbau zusätzlich herstellen kann (bzw. gerade dazubekommen hat).</summary>
@@ -1354,8 +1364,10 @@ public sealed partial class Stadtwirtschaft
         return Befehlsergebnis.Ok($"Der vorgemerkte Auftrag für {karren.Name} ist verworfen.");
     }
 
-    private static Befehlsergebnis ZurueckhaltenAusfuehren(Betrieb betrieb, WareZurueckhalten befehl)
+    private Befehlsergebnis ZurueckhaltenAusfuehren(Betrieb betrieb, WareZurueckhalten befehl)
     {
+        if (!Daten.Waren.ContainsKey(befehl.Ware) && !betrieb.HaeltZurueck(befehl.Ware)) // (was ein alter Spielstand schon zurückhält, lässt sich lösen)
+            return Befehlsergebnis.Abgelehnt($"Eine Ware „{befehl.Ware}“ gibt es nicht.");
         betrieb.Zurueckhalten(befehl.Ware, befehl.Zurueckhalten);
         return Befehlsergebnis.Ok(befehl.Zurueckhalten
             ? $"{befehl.Ware} bleibt im Lager von {betrieb.Name} – der Karren verkauft es nicht mehr von selbst."
@@ -1367,12 +1379,12 @@ public sealed partial class Stadtwirtschaft
         if (befehl.Karren < 0 || befehl.Karren >= betrieb.Karren.Count)
             return Befehlsergebnis.Abgelehnt($"{betrieb.Name} hat keinen Karren Nr. {befehl.Karren + 1}.");
         if (!Daten.Logistik.Eskorten.ContainsKey(befehl.Eskorte))
-            return Befehlsergebnis.Abgelehnt($"Die Eskorte „{befehl.Eskorte}“ gibt es nicht.");
+            return Befehlsergebnis.Abgelehnt($"Das Geleit „{befehl.Eskorte}“ gibt es nicht.");
         if (!Wache.EskorteVerfuegbar(befehl.Eskorte))
-            return Befehlsergebnis.Abgelehnt($"Die {befehl.Eskorte} gibt Geleitschutz erst, wenn ein Haus ein Wachhaus mit Leuten führt.");
+            return Befehlsergebnis.Abgelehnt($"{befehl.Eskorte}: nur, solange ein Haus ein Wachhaus mit Leuten führt.");
         var karren = betrieb.Karren[befehl.Karren];
         karren.Eskorte = befehl.Eskorte;
-        return Befehlsergebnis.Ok($"{karren.Name} von {betrieb.Name} fährt nun mit Eskorte „{befehl.Eskorte}“.");
+        return Befehlsergebnis.Ok($"{karren.Name} von {betrieb.Name} fährt nun " + (befehl.Eskorte == "Keine" ? "ohne Geleit." : $"mit Geleit „{befehl.Eskorte}“."));
     }
 
     private Befehlsergebnis WaechterAusfuehren(Betrieb betrieb, WaechterSetzen befehl)
@@ -1426,6 +1438,7 @@ public sealed partial class Stadtwirtschaft
         Glaube = Glaube.IstAktiv ? Glaube.Sichern(k => _konten.IndexOf(k)) : null,
         Einwohner = Einwohnerschaft.IstAktiv ? Einwohnerschaft.Sichern() : null,
         Abgegeben = AbgegebeneSichern(),
+        FruehereNamen = _fruehereNamen.Count > 0 ? _fruehereNamen.ToList() : null,
         Bauen = Bauen.Sichern(k => _konten.IndexOf(k)),
         WerkstattWuerfe = Werkstaetten.Wuerfe,
         Wegebau = Wegebau.Sichern(k => _konten.IndexOf(k)),
@@ -1457,6 +1470,7 @@ public sealed partial class Stadtwirtschaft
         _konten.AddRange(s.Konten.Select(Konto.Wiederherstellen));
         foreach (var k in _konten) { k.Stadtkasse = Kasse.Buchen; k.FeuersteuerAnteil = () => Kasse.FeuersteuerAnteil; }
         Wohnen.AlteStaendeErgaenzen(_konten.Where((_, i) => s.Konten[i].WohnhausStufe is null));
+        if (s.FruehereNamen is { } fruehere) _fruehereNamen.AddRange(fruehere); // zuerst: Steckbriefe und Plätze fragen danach
         Bauen.Wiederherstellen(s.Bauen, _konten); // vor den Hauswerten: Ein laufender Umzug zählt schon
         Wohnen.HauswerteNachDemLaden(_konten);
         foreach (var bs in s.Betriebe)

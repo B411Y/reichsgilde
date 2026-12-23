@@ -56,18 +56,18 @@ public partial class StammbaumAnzeige : VBoxContainer
         var leiste = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         leiste.AddThemeConstantOverride("separation", 6);
         AddChild(leiste);
-        Klein(leiste, "Einpassen", "Ganzen Stammbaum ins Bild holen.", () => Neuzeichnen(einpassen: true));
-        Klein(leiste, "Zum Oberhaupt", "Auf das heutige Oberhaupt zentrieren.", ZumOberhaupt);
-        Klein(leiste, "Alles ausklappen", "Alle eingeklappten Zweige wieder zeigen.", () => { _eingeklappt.Clear(); Neuzeichnen(einpassen: false); });
-        Klein(leiste, "−", "Verkleinern (oder Mausrad).", () => ZoomUm(0.8f, null));
-        Klein(leiste, "+", "Vergrößern (oder Mausrad).", () => ZoomUm(1.25f, null));
-        Hauptmenue.Text(this, "Ziehen: verschieben · Mausrad: zoomen · Klick auf eine Person: Charakterfenster · Knöpfchen unter dem Ehepaar: Zweig einklappen",
+        Klein(leiste, "Einpassen", () => Neuzeichnen(einpassen: true));
+        Klein(leiste, "Zum Oberhaupt", ZumOberhaupt);
+        Klein(leiste, "Alles ausklappen", () => { _eingeklappt.Clear(); Neuzeichnen(einpassen: false); });
+        Klein(leiste, "−", () => ZoomUm(0.8f, null));
+        Klein(leiste, "+", () => ZoomUm(1.25f, null));
+        Hauptmenue.Text(this, "Ziehen · Mausrad · Klick: Person",
             12, Grau, zentriert: true);
     }
 
-    private static Button Klein(Container eltern, string text, string tipp, Action aktion)
+    private static Button Klein(Container eltern, string text, Action aktion)
     {
-        var k = new Button { Text = text, FocusMode = FocusModeEnum.None, TooltipText = tipp };
+        var k = new Button { Text = text, FocusMode = FocusModeEnum.None };
         k.AddThemeFontSizeOverride("font_size", 13);
         k.Pressed += aktion;
         eltern.AddChild(k);
@@ -433,7 +433,7 @@ public partial class Baumzeichnung : Control
     {
         if (_buch is null) return "";
         if (_knoepfe.FirstOrDefault(kn => kn.Mitte.DistanceTo(atPosition) <= KnopfRadius + 3) is { } kn)
-            return kn.Zu ? $"{kn.Versteckt} Nachkommen eingeklappt – klicken zum Aufklappen." : "Zweig einklappen.";
+            return kn.Zu ? UiHilfe.Anzahl(kn.Versteckt, "Nachkomme", "Nachkommen") + " eingeklappt" : "Zweig einklappen.";
         if (KarteBei(atPosition) is not { } k) return "";
         var p = k.Person;
         var zeilen = new List<string> { p.NameMitHerkunft, $"{p.Volk.Einzahl()}, {(p.Lebt ? $"geboren {p.Geburtsjahr}, {p.Alter(_buch.Jahr)} Jahre" : $"{p.Geburtsjahr} bis {p.Todesjahr}, {p.Alter(_buch.Jahr)} Jahre alt geworden")}" };

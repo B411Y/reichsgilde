@@ -238,7 +238,7 @@ public partial class CharakterAnzeige : PanelContainer
                 : $"Bestechlichkeit: Geschenke wirken {(faktor > 1 ? "+" : "−")}{Zahlenformat.Ganz(Math.Abs(faktor - 1) * 100)} %";
             var zeile = Hauptmenue.Text(daten, text, 14, faktor > 1.01 ? Rot : faktor < 0.99 ? Gruen : Grau, umbruchBreite: Breite - PortraetAnzeige.Gross - 70);
             zeile.MouseFilter = MouseFilterEnum.Stop;
-            zeile.TooltipText = "Je geschenktem Gulden gewinnt Ihr bei diesem Ratsherrn mehr oder weniger Meinung über Euer Haus, je nach seinen [[charakterzuege|Charakterzügen]].";
+            zeile.TooltipText = "Je geschenktem Gulden gewinnt ihr bei diesem Ratsherrn mehr oder weniger Meinung über euer Haus, je nach seinen [[charakterzuege|Charakterzügen]].";
         }
         _inhalt.AddChild(new HSeparator());
         ZuegeBauen(w, r.Zuege, true, false);
@@ -256,7 +256,7 @@ public partial class CharakterAnzeige : PanelContainer
             return;
         }
         if (kind)
-            Hauptmenue.Text(_inhalt, "Die Persönlichkeit entwickelt sich erst mit der Volljährigkeit.", 13, Grau, umbruchBreite: Breite - 50);
+            Hauptmenue.Text(_inhalt, "Persönlichkeit erst mit der Volljährigkeit.", 13, Grau, umbruchBreite: Breite - 50);
         foreach (var art in new[] { Zugart.Persoenlichkeit, Zugart.Angeboren, Zugart.Erworben })
         {
             var gruppe = zuege.Where(z => z.Art == art).ToList();

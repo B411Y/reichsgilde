@@ -20,7 +20,7 @@ public static partial class TalentbaumAnsicht
     private static readonly Dictionary<string, string> Ersatz = new()
     {
         ["Werkzeug1"] = "werkzeug", ["Werkzeug2"] = "werkzeug", ["Regale"] = "schrank", ["Ladentheke"] = "truhe", ["Lehrlingsstube"] = "schemel",
-        ["Schuerzen"] = "lumpen", ["Handschuhe"] = "lumpen", ["Eisentuer"] = "beschlag", ["Riegel"] = "beschlag", ["Loeschfass"] = "holz",
+        ["Schuerzen"] = "stoff", ["Handschuhe"] = "stoff", ["Eisentuer"] = "beschlag", ["Riegel"] = "beschlag", ["Loeschfass"] = "holz",
         ["Hausapotheke"] = "heilsalbe", ["Vorratskammer"] = "roggen", ["Kueche"] = "kraeuter", ["Stube"] = "schemel", ["Bibliothek"] = "psalter",
         ["Hauswaechter"] = "armbrust", ["Hauswappen"] = "prunkschwert", ["Hunde"] = "armbrust", ["Kettenhemd"] = "silberkette",
     };

@@ -50,7 +50,7 @@ public partial class RatAnzeige
         RatStil.Text(_inhalt, $"Eure Laufbahn: {w.StandVon(_spieler!).Name}, {(eigenesAmt is null ? "noch ohne Amt" : $"im Amt als {eigenesAmt.Name}")}", "RatAbschnitt");
         if (rat.Bewerbungen.TryGetValue(_spieler!, out var beworben) && rat.AmtNamens(beworben) is { } ziel)
         {
-            RatStil.Text(_inhalt, $"Ihr bewerbt euch als {ziel.Name}. Gewählt wird am Jahresende.", "RatText", umbrechen: true);
+            RatStil.Text(_inhalt, $"Bewerbung: {ziel.Name} · Wahl am Jahresende", "RatText", umbrechen: true);
             ZurueckziehenKnopf(_inhalt, ziel);
         }
 
@@ -78,7 +78,7 @@ public partial class RatAnzeige
     private void ZurueckziehenKnopf(Container eltern, Amt ziel)
     {
         var zurueck = RatStil.Amtsknopf(eltern, "Bewerbung zurückziehen", () => Befehlen(new BewerbungZurueckziehen(ziel.Name)),
-            "Ihr nehmt die Bewerbung zurück und könnt euch um ein anderes Amt bewerben. Die Aktionspunkte der Bewerbung sind verbraucht; eine neue Bewerbung kostet wieder.");
+            "Nimmt die Bewerbung zurück. ⚠ Die AP sind verbraucht; eine neue Bewerbung kostet wieder.");
         zurueck.Name = "BewerbungZurueckziehen";
         zurueck.FocusMode = FocusModeEnum.All;
     }
@@ -95,7 +95,8 @@ public partial class RatAnzeige
         var waehrung = w.Daten.Allgemein.Waehrung;
         if (_gewaehlt is null || rat.AmtNamens(_gewaehlt) is not { } amt)
         {
-            RatStil.Text(_detail, "Wählt ein Amt im Baum: Die Tafel zeigt, was das Amt darf, wer sich bewirbt, was für eine Bewerbung fehlt – und bei Ratsherren ihre Meinung über euch.", "RatHinweis", umbrechen: true);
+            RatStil.Text(_detail, "Amt im Baum wählen.", "RatHinweis", umbrechen: true)
+                .MitTipp("Die Tafel zeigt, was das Amt darf, wer sich bewirbt und was für eine Bewerbung fehlt. Bei Ratsherren steht ihre Meinung über euch.");
             return;
         }
         RatStil.Text(_detail, $"{amt.Name} · Stufe {amt.Stufe} · {Zahlenformat.Ganz(amt.Daten.Einkommen)} {waehrung} im Jahr", "RatAbschnitt");
@@ -121,7 +122,7 @@ public partial class RatAnzeige
         var zeile = RatStil.Container<HBoxContainer>(_detail, "RatZeile");
         if (!amt.IstBesetzt)
         {
-            RatStil.Text(zeile, $"Unbesetzt – bewerben darf, wer mindestens den Stand {amt.Daten.MindestStand} hat.", "RatText");
+            RatStil.Text(zeile, $"Unbesetzt · ab Stand {amt.Daten.MindestStand}", "RatText");
             return;
         }
         if (amt.Konto is { } haus)
@@ -189,12 +190,12 @@ public partial class RatAnzeige
         var schonHier = rat.Bewerbungen.TryGetValue(_spieler!, out var beworben) && beworben == amt.Name;
         if (schonHier)
         {
-            RatStil.Text(_detail, "Ihr bewerbt euch um dieses Amt. Gewählt wird am Jahresende.", "RatText", umbrechen: true);
+            RatStil.Text(_detail, "Ihr bewerbt euch · Wahl am Jahresende", "RatText", umbrechen: true);
             ZurueckziehenKnopf(_detail, amt);
             return;
         }
         var knopf = RatStil.Amtsknopf(_detail, "Bewerben", () => Befehlen(new AmtBewerben(amt.Name)),
-            $"Ihr bewerbt euch als {amt.Name}. Gewählt wird am Jahresende; bis dahin könnt ihr die Bewerbung zurückziehen.");
+            $"Bewerbung als {amt.Name}. Gewählt wird am Jahresende; bis dahin lässt sie sich zurückziehen.");
         knopf.Name = "Bewerben";
         knopf.FocusMode = FocusModeEnum.All;
         var fehlt = voraussetzungen.FirstOrDefault(v => !v.Erfuellt);
@@ -224,7 +225,7 @@ public partial class RatAnzeige
         RatStil.Text(_detail, "Bewerber", "RatAbschnitt");
         if (kandidaten.Count == 0)
         {
-            RatStil.Text(_detail, amt.IstBesetzt ? "Niemand bewirbt sich um dieses Amt – der Inhaber bleibt." : "Niemand bewirbt sich um dieses Amt – es bleibt unbesetzt.", "RatHinweis", umbrechen: true);
+            RatStil.Text(_detail, amt.IstBesetzt ? "Kein Bewerber – der Inhaber bleibt." : "Kein Bewerber – bleibt unbesetzt.", "RatHinweis", umbrechen: true);
             return;
         }
         var grund = rat.WahlStimmeVerboten(_spieler!, amt);
@@ -241,7 +242,7 @@ public partial class RatAnzeige
             var kandidat = k;
             knopf.Pressed += () => Befehlen(new WahlStimme(amt.Name, istGewaehlt ? null : kandidat.Name)); // zweiter Klick nimmt die Stimme zurück: es gilt wieder die Vorgabe
             knopf.TooltipText = grund ?? (istGewaehlt ? "Eure Stimme (besiegelt). Ein weiterer Klick nimmt sie zurück: Dann gilt die Vorgabe, der bisherige Inhaber."
-                : $"Ein Klick legt eure Stimme für {k.Name} fest. Sie zählt in der Prognose und in der Sitzung am Jahresende und lässt sich bis dahin ändern.");
+                : $"Legt eure Stimme für {k.Name} fest. Sie zählt in Prognose und Sitzung und lässt sich bis zum Jahresende ändern.");
             var rand = RatStil.Container<MarginContainer>(knopf, "RatKnotenRand");
             rand.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             rand.MouseFilter = Control.MouseFilterEnum.Ignore;
@@ -274,9 +275,8 @@ public partial class RatAnzeige
         if (grund is not null)
             RatStil.Text(_detail, "Eure Stimme: " + grund, "RatHinweis", umbrechen: true);
         else
-            RatStil.Text(_detail, gewaehlt is null
-                ? $"Ihr habt keine Stimme festgelegt – es gilt die Vorgabe: {vorgabe?.Name}. Ein Klick auf ein Porträt legt sie fest, bis zur Sitzung am Jahresende änderbar."
-                : $"Eure Stimme für {gewaehlt.Name} ist festgelegt (bis zur Sitzung am Jahresende änderbar).", "RatHinweis", umbrechen: true);
+            RatStil.Text(_detail, gewaehlt is null ? $"Keine Stimme – es gilt die Vorgabe: {vorgabe?.Name}" : $"Eure Stimme: {gewaehlt.Name}", "RatHinweis", umbrechen: true)
+                .MitTipp(gewaehlt is null ? "Ein Klick auf ein Porträt legt die Stimme fest. Änderbar bis zur Sitzung am Jahresende." : "Änderbar bis zur Sitzung am Jahresende.");
     }
 
     private static void Beschriften(Container eltern, string text, string variante)

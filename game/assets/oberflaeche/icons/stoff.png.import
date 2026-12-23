@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2kas7iubfb06"
-path="res://.godot/imported/flamme_fenster_leicht.png-85eace992d343d68d255956ec8a1ea2f.ctex"
+uid="uid://dahr7axijrs0l"
+path="res://.godot/imported/stoff.png-7878323a763ab12036bb98ed478cfe82.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/texturen/feuer/flamme_fenster_leicht.png"
-dest_files=["res://.godot/imported/flamme_fenster_leicht.png-85eace992d343d68d255956ec8a1ea2f.ctex"]
+source_file="res://assets/oberflaeche/icons/stoff.png"
+dest_files=["res://.godot/imported/stoff.png-7878323a763ab12036bb98ed478cfe82.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

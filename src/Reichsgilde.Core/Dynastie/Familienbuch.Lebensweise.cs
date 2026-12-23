@@ -120,7 +120,7 @@ public sealed partial class Familienbuch
         {
             var vor = d.Voraussetzung(pfad, x.Daten);
             var grund = FamilieVon(p) is { } f ? KnotenVerboten(f.Konto, p, x.Kennung) : "Die Person gehört zu keinem Haus.";
-            if (grund is null && !eigenes) grund = $"{p.Vorname} gehört nicht zu Eurem Haus.";
+            if (grund is null && !eigenes) grund = $"{p.Vorname} gehört nicht zu eurem Haus.";
             var zustand = p.Lebensweg.HatKnoten(x.Kennung) ? Baumzustand.Gekauft
                 : vor is not null && !p.Lebensweg.HatKnoten(vor) ? Baumzustand.Gesperrt
                 : grund is null ? Baumzustand.Kaufbar : Baumzustand.NichtJetzt;

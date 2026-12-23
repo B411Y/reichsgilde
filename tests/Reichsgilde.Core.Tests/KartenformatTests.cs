@@ -193,10 +193,10 @@ static class KartenformatTests
             Pruefe.Wahr(w.Betriebe.Single(b => b.Konto == spieler).Name.StartsWith("Maurerei a", StringComparison.Ordinal), w.Betriebe.Single(b => b.Konto == spieler).Name);
             Pruefe.Wahr(w.Bauen.PlatzVon(w.Betriebe.Single(b => b.Konto == spieler).Name) is { Grundstueck.Kennung: null }, "die Werkstatt des Spielers steht auf einem Grundstück");
 
-            Pruefe.WirftMitMeldung(() => Partieaufbau.Erstellen(Endlos, Daten.Value, new NeuePartie(Rivalen: 3, Aufstellung: Aufstellungsart.Vorgabe), karte: karte), "null bis zwei KI-Häuser");
+            Pruefe.WirftMitMeldung(() => Partieaufbau.Erstellen(Endlos, Daten.Value, new NeuePartie(Rivalen: 3, Aufstellung: Aufstellungsart.Vorgabe), karte: karte), "null bis zwei Rivalen");
             Pruefe.WirftMitMeldung(() => Partieaufbau.Erstellen(Endlos, Daten.Value, new NeuePartie("Steinhauer", Aufstellung: Aufstellungsart.Vorgabe), karte: karte), "Name eines Rivalen");
             Pruefe.WirftMitMeldung(() => Partieaufbau.Erstellen(Endlos, Daten.Value,
-                new NeuePartie(Wappen: new Wappen(Teilung.Geteilt, Tinktur.Rot, Tinktur.Silber, Figur.Turm), Aufstellung: Aufstellungsart.Vorgabe), karte: karte), "KI-Haus");
+                new NeuePartie(Wappen: new Wappen(Teilung.Geteilt, Tinktur.Rot, Tinktur.Silber, Figur.Turm), Aufstellung: Aufstellungsart.Vorgabe), karte: karte), "Rivale");
             // „Haus Eisenbart“ gibt es in dieser Karte nicht mehr – der Name ist frei.
             Pruefe.Gleich("Haus Eisenbart", Partieaufbau.Erstellen(Endlos, Daten.Value, new NeuePartie("Eisenbart", Rivalen: 1, Aufstellung: Aufstellungsart.Vorgabe), karte: karte).Spieler.Inhaber);
         }),

@@ -387,7 +387,7 @@ public partial class Stadtansicht
         }
     }
 
-    // Torbogen flach (vom Nutzer abgenommen, 21.12.2026); schmied_s1.glb (Korbbogen) und schmied_s1_gerade.glb bleiben als Dateien, werden nicht genutzt.
+    // Torbogen flach (vom Nutzer abgenommen, 21.12.2026); die Fassungen mit Korbbogen und geradem Sturz sind gelöscht (23.12.2026).
     // Stufe 2 (schmied_s2.glb, Nutzer 22.12.2026) wie Stufe 1 eine Szene für Stadt und Räume; Pfadwahl und Ausblendregel in Schmiedmodell.cs.
     private static readonly bool _schmiedAlt = OS.GetCmdlineUserArgs().Contains("--schmiedalt=1");
     private readonly List<(MeshInstance3D Teil, bool Nah)> _schmiedDetails = new();
