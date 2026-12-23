@@ -407,10 +407,10 @@ public partial class HafenAnzeige : PanelContainer
                     var menge = new Zahlfeld { Sofort = true, MinValue = 0, MaxValue = hoechstens, Step = 1, CustomArrowStep = schiff.Daten.KapazitaetJeSorte / 3.0,
                                               Value = mengen.GetValueOrDefault(ware), CustomMinimumSize = new Vector2(FensterStil.Mass("hafen_menge"), 0),
                                               TooltipText = $"Stück (je Laderaum eine Ware, bis {schiff.Daten.KapazitaetJeSorte})" };
-                    menge.ValueChanged += wert =>
+                    menge.Geaendert += wert =>
                     {
                         if (wert <= 0) mengen.Remove(ware);
-                        else mengen[ware] = (int)wert;
+                        else mengen[ware] = wert;
                         SchiffeNachziehen(w); // sofort: Gewinn, Laderaum und die Sperre von „Auftrag erteilen“ noch vor dem laufenden Klick
                     };
                     gitter.AddChild(menge);

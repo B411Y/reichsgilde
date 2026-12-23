@@ -131,7 +131,7 @@ public partial class MarktAnzeige
                     : w.KarrenHandelnVerboten(spieler, gewaehlt.Heimat, gewaehlt.Nr, verkauf, leer);
                 KarrenKnopf(raster, "verkaufen",
                     () => $"Diese Menge zum Marktpreis verkaufen (mit Verhandeln, Steuer und Hafenaufschlag wie beim Verwalter): etwa {Zahlenformat.Ganz(w.Daten.Waren.ContainsKey(ware) ? w.KarrenErloes(k, ware, Einzeln()[ware]) : 0)} {waehrung} vor Steuer.",
-                    () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, Einzeln(), leer), () => Grund(Einzeln()));
+                    () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, Einzeln(), leer), () => _selbstVerkaufMenge == 0 ? "Gebt eine Menge ein." : Grund(Einzeln()));
                 KarrenKnopf(raster, "alles", () => "Die ganze Menge dieser Ware verkaufen.",
                     () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, Alles(), leer), () => Grund(Alles()));
             }
@@ -157,7 +157,7 @@ public partial class MarktAnzeige
             KarrenKnopf(kauf, "kaufen",
                 () => $"{Zahlenformat.Ganz(_selbstKaufMenge)} {kw} in die Ladung kaufen: reiner Marktpreis ohne Händlerspanne (wie beim Verwalter), jedes Stück hebt den Preis.",
                 () => new KarrenHandeln(gewaehlt.Heimat.Name, gewaehlt.Nr, leer, Kaufen()),
-                () => w.KarrenHandelnVerboten(spieler, gewaehlt.Heimat, gewaehlt.Nr, leer, Kaufen()));
+                () => _selbstKaufMenge == 0 ? "Gebt eine Menge ein." : w.KarrenHandelnVerboten(spieler, gewaehlt.Heimat, gewaehlt.Nr, leer, Kaufen()));
             string SchaetzText() => $"etwa {Zahlenformat.Ganz(w.KarrenKaufpreis(kw, _selbstKaufMenge))} {waehrung}";
             var schaetzung = FensterStil.Text(kauf, SchaetzText(), "TafelLeise");
             _karrenNachziehen.Add(() => schaetzung.Text = SchaetzText());
@@ -166,9 +166,9 @@ public partial class MarktAnzeige
 
     private void ZahlAnlegen(Container eltern, int wert, Action<int> geaendert, string tipp)
     {
-        var feld = new Zahlfeld { Sofort = true, MinValue = 1, MaxValue = 9999, Step = 1, Value = Math.Clamp(wert, 1, 9999), CustomMinimumSize = new Vector2(FensterStil.Mass("markt_zahlfeld"), 0), TooltipText = tipp };
+        var feld = new Zahlfeld { Sofort = true, MinValue = 0, MaxValue = 9999, Step = 1, Value = Math.Clamp(wert, 0, 9999), CustomMinimumSize = new Vector2(FensterStil.Mass("markt_zahlfeld"), 0), TooltipText = tipp };
         // Kein Neuaufbau: Das Feld übernimmt Getipptes beim Drücken der Maustaste (Zahlfeld.cs), der gedrückte Knopf muss bleiben
-        feld.ValueChanged += v => { geaendert((int)v); KarrenNachziehen(); };
+        feld.Geaendert += v => { geaendert(v); KarrenNachziehen(); };
         eltern.AddChild(feld);
     }
 

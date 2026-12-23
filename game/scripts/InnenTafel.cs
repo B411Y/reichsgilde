@@ -97,6 +97,7 @@ public abstract class InnenTafel
             Hide(); // verkauft
             return;
         }
+        if (AufbauHaelt()) return;
         _seitAufbau += delta;
         var stand = Stand(w, b) + "|" + PreiseStand(w, b); // Marktpreise gehören dazu: die Waren-Tooltips zeigen sie
         if (stand == _stand || _seitAufbau < 0.2) return;
@@ -109,6 +110,9 @@ public abstract class InnenTafel
         Aufbauen(w, b);
         Tooltips.QuelleWiederfinden(Inhalt, pfad);
     }
+
+    /// <summary>true: jetzt nicht neu aufbauen (etwa während in ein Feld getippt wird) – die Tafel zieht dann selbst nach.</summary>
+    protected virtual bool AufbauHaelt() => false;
 
     /// <summary>Die Marktpreise der Waren dieses Betriebs, auf Zehntel gerundet – ändert sich einer, zeigen die Tooltips neue Zahlen.</summary>
     private static string PreiseStand(Stadtwirtschaft w, Betrieb b) =>

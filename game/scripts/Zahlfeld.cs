@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Godot;
 
 namespace Reichsgilde;
@@ -14,25 +16,79 @@ namespace Reichsgilde;
 public partial class Zahlfeld : SpinBox
 {
     /// <summary>
-    /// Für Handelsfelder: Der Wert folgt schon beim Tippen (Knopf-Sperren und Preise ziehen sofort nach), und Enter gibt den Fokus ab
-    /// (Tafeln, die beim Tippen nicht neu aufbauen, zeigen danach wieder frische Bestände).
+    /// Für Handelsfelder: <see cref="Geaendert"/> meldet die Zahl schon beim Tippen (Knopf-Sperren und Preise ziehen sofort nach),
+    /// nur Ziffern werden angenommen, ein leeres Feld gilt als MinValue, und Enter oder Esc geben den Fokus ab.
     /// </summary>
     public bool Sofort { get; init; }
 
+    /// <summary>Die Zahl, mit der gerechnet werden soll – beim Tippen (nur mit <see cref="Sofort"/>), bei den Pfeilen und beim Übernehmen.</summary>
+    public event Action<int>? Geaendert;
+
+    private string _text = "";
+    private bool _leer;
+
     public override void _Ready()
     {
+        ValueChanged += wert =>
+        {
+            _text = GetLineEdit().Text;
+            _leer = false;
+            Geaendert?.Invoke((int)wert);
+        };
         if (!Sofort) return;
-        UpdateOnTextChanged = true;
+        // Nicht UpdateOnTextChanged: Die SpinBox schriebe beim Tippen den Text neu („1,5“ wurde „15“) und behielte nach dem Löschen die letzte Ziffer als Wert
         var eingabe = GetLineEdit();
+        eingabe.FocusEntered += () => _text = eingabe.Text;
+        eingabe.TextChanged += BeimTippen;
         eingabe.TextSubmitted += _ => eingabe.CallDeferred(Control.MethodName.ReleaseFocus); // erst übernimmt die SpinBox die Zahl
+        eingabe.FocusExited += () => Callable.From(() => { if (IsInstanceValid(this) && _leer) Uebernehmen(); }).CallDeferred(); // nach der SpinBox, die sonst die alte Zahl zurückschreibt
+    }
+
+    private void BeimTippen(string text)
+    {
+        var eingabe = GetLineEdit();
+        if (!text.All(char.IsAsciiDigit))
+        {
+            var stelle = Math.Max(0, eingabe.CaretColumn - (text.Length - _text.Length));
+            eingabe.Text = _text;
+            eingabe.CaretColumn = stelle;
+            return;
+        }
+        _text = text;
+        _leer = text.Length == 0;
+        var zahl = _leer ? MinValue : long.TryParse(text, out var getippt) ? Math.Clamp(getippt, MinValue, MaxValue) : MaxValue;
+        Geaendert?.Invoke((int)zahl);
+    }
+
+    // Ein leeres Feld liest die SpinBox nicht (sie behielte die alte Zahl): erst MinValue hineinschreiben, dann übernehmen
+    private void Uebernehmen()
+    {
+        if (_leer)
+        {
+            _leer = false;
+            GetLineEdit().Text = MinValue.ToString("0");
+        }
+        Apply();
     }
 
     public override void _Input(InputEvent ereignis)
     {
-        if (ereignis is not InputEventMouseButton { Pressed: true }) return;
         var eingabe = GetLineEdit();
-        if (!eingabe.HasFocus() || GetGlobalRect().HasPoint(GetGlobalMousePosition())) return;
-        Apply();
+        if (Sofort && ereignis is InputEventKey { Pressed: true, Keycode: Key.Escape } && eingabe.HasFocus())
+        {
+            Uebernehmen(); // wie Enter; die Tafel dahinter bleibt offen
+            eingabe.ReleaseFocus();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (ereignis is not InputEventMouseButton { Pressed: true } || !eingabe.HasFocus()) return;
+        var maus = GetGlobalMousePosition();
+        if (GetGlobalRect().HasPoint(maus))
+        {
+            if (Sofort && !eingabe.GetGlobalRect().HasPoint(maus)) Uebernehmen(); // die Pfeile zählen von der getippten Zahl weiter
+            return;
+        }
+        Uebernehmen();
         eingabe.ReleaseFocus();
     }
 }

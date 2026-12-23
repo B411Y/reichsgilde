@@ -15,12 +15,20 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
     private int _menge = 10;
     private Zahlfeld? _feld;
 
-    // Solange jemand im Mengenfeld tippt, bleibt die Tafel stehen: Ein Neuaufbau (bei laufender Zeit ändert sich das Lager) würde die
-    // noch nicht übernommene Zahl verwerfen, und „laden“ nähme die alte Menge
-    public override void Aktualisieren(double delta)
+    // Bestände und Knopf-Sperren des gezeigten Aufbaus: ziehen ohne Neuaufbau nach (bei Mengenänderung und beim Tippen)
+    private readonly List<Action> _nachziehen = new();
+
+    // Solange das Mengenfeld den Fokus hat, bleibt die Tafel stehen (ein Neuaufbau nähme ihn samt Schreibmarke weg), Bestände und Sperren ziehen nach
+    protected override bool AufbauHaelt()
     {
-        if (Tafel.IsVisibleInTree() && GodotObject.IsInstanceValid(_feld) && _feld!.IsInsideTree() && _feld.GetLineEdit().HasFocus()) return;
-        base.Aktualisieren(delta);
+        if (!GodotObject.IsInstanceValid(_feld) || !_feld!.IsInsideTree() || !_feld.GetLineEdit().HasFocus()) return false;
+        Nachziehen();
+        return true;
+    }
+
+    private void Nachziehen()
+    {
+        foreach (var nachziehen in _nachziehen) nachziehen();
     }
 
     private List<Eintrag> Hier(Stadtwirtschaft w, Betrieb b) =>
@@ -42,6 +50,7 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
 
     protected override void Aufbauen(Stadtwirtschaft w, Betrieb b)
     {
+        _nachziehen.Clear();
         Titel("Karren beladen", b, "Waren aus dem Lager auf den Karren laden oder von ihm abladen. Je Ladefläche gehört eine Ware auf den Karren.");
         if (w.HausFaehrtAutomatisch(Spieler!))
         {
@@ -69,7 +78,9 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         liste.Select(hier.IndexOf(e));
         liste.ItemSelected += i => _karren = hier[(int)i].Schluessel;
         kopf.AddChild(liste);
-        var flaeche = Zeile(kopf, $"Ladeflächen: {Zahlenformat.Ganz(k.BelegteFlaechen)} von {Zahlenformat.Ganz(k.Daten.Sorten)} (je {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück)", k.BelegteFlaechen >= k.Daten.Sorten ? Warnung : Leise);
+        string FlaechenText() => $"Ladeflächen: {Zahlenformat.Ganz(k.BelegteFlaechen)} von {Zahlenformat.Ganz(k.Daten.Sorten)} (je {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück)";
+        var flaeche = Zeile(kopf, FlaechenText(), k.BelegteFlaechen >= k.Daten.Sorten ? Warnung : Leise);
+        _nachziehen.Add(() => flaeche.Text = FlaechenText());
         flaeche.TooltipText = "Jede Ladefläche trägt eine Ware, bis zu der Stückzahl je Fläche.";
 
         var mengenzeile = new HBoxContainer();
@@ -78,11 +89,10 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         Zeile(mengenzeile, "Menge:", Schrift);
         // Die Menge gehört nicht in den Stand: Das Zahlfeld übernimmt Getipptes beim Drücken der Maustaste (Zahlfeld.cs), ein Neuaufbau
         // könnte den gedrückten Knopf ersetzen. Stattdessen setzt jede Mengenänderung Sperre und Hinweis der Knöpfe direkt
-        var sperren = new List<Action>();
         _feld = Zahl(mengenzeile, _menge, 9999, v =>
         {
             _menge = v;
-            foreach (var sperre in sperren) sperre();
+            Nachziehen();
         }, "So viele Stück werden mit „laden“ und „abladen“ bewegt (höchstens so viele, wie da sind).");
 
         var raster = Raster(6, 12, true);
@@ -91,30 +101,31 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
             var knopf = Knopf(raster, text, tipp, aktion);
             void Sperre()
             {
-                var grund = verboten();
+                var grund = _menge == 0 ? "Gebt eine Menge ein." : verboten();
                 knopf.Disabled = grund is not null;
                 knopf.TooltipText = grund ?? tipp;
             }
             Sperre();
-            sperren.Add(Sperre);
+            _nachziehen.Add(Sperre);
         }
         foreach (var kopfzeile in new[] { "", "Ware", "Lager", "Karren", "", "" }) Zeile(raster, kopfzeile, Leise);
         foreach (var ware in Waren(b, k))
         {
-            var imLager = b.ImLager(ware);
-            var aufKarren = k.Ladung.GetValueOrDefault(ware);
+            int ImLager() => b.ImLager(ware);
+            int AufKarren() => k.Ladung.GetValueOrDefault(ware);
             var ab = raster.GetChildCount();
             raster.AddChild(WarenIcons.Bild(ware, 32));
             Zeile(raster, ware, Schrift, Masz("spalte_ware"));
-            Zeile(raster, Zahlenformat.Ganz(imLager), Schrift, Masz("spalte_zahl"), rechts: true);
-            Zeile(raster, Zahlenformat.Ganz(aufKarren), aufKarren > 0 ? Akzent : Leise, Masz("spalte_zahl"), rechts: true);
+            var lagerZahl = Zeile(raster, Zahlenformat.Ganz(ImLager()), Schrift, Masz("spalte_zahl"), rechts: true);
+            var karrenZahl = Zeile(raster, Zahlenformat.Ganz(AufKarren()), AufKarren() > 0 ? Akzent : Leise, Masz("spalte_zahl"), rechts: true);
+            _nachziehen.Add(() => { lagerZahl.Text = Zahlenformat.Ganz(ImLager()); karrenZahl.Text = Zahlenformat.Ganz(AufKarren()); });
             // Die Menge erst beim Klick nehmen
             Dictionary<string, int> Laden() => new() { [ware] = Math.Min(_menge, b.ImLager(ware)) };
             Mengenknopf("laden", "Aus dem Lager auf den Karren laden.", () => Befehlen(new KarrenBeladen(e.Heimat.Name, e.Nr, Laden())),
-                () => imLager == 0 ? $"Im Lager liegt keine {ware}." : w.KarrenBeladenVerboten(Spieler!, e.Heimat, e.Nr, Laden()));
+                () => ImLager() == 0 ? $"Im Lager liegt keine {ware}." : w.KarrenBeladenVerboten(Spieler!, e.Heimat, e.Nr, Laden()));
             Dictionary<string, int> Abladen() => new() { [ware] = Math.Min(_menge, k.Ladung.GetValueOrDefault(ware)) };
             Mengenknopf("abladen", "Vom Karren ins Lager abladen.", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, Abladen())),
-                () => aufKarren == 0 ? $"Auf dem Karren liegt keine {ware}." : w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr, Abladen()));
+                () => AufKarren() == 0 ? $"Auf dem Karren liegt keine {ware}." : w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr, Abladen()));
             ZeileTipp(raster, ab, WarenTipp(w, b, ware));
         }
 
