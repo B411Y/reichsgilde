@@ -34,9 +34,11 @@ static class AlterSpielstandSollwertTests
         // Noch einmal neu am 23.12.2026, allein weil die KI nach Feierabend und im Umbau niemanden mehr einstellt (Nutzer): Ohne diese Regel gelten im
         // selben Kern in allen drei Jahren die Werte davor (828c7f80…, a2cafa37…, b951276e…). Es sind fünf Einstellungen: 1406 zwei Steinbrüche um
         // 20 und 21 Uhr, 1407 und 1408 je der dritte Platz einer Werkstatt in der Stunde ihres Ausbaus.
-        "63ae6db526caba73288abbd54e4dfefe40f068b6c01835daca3d1d909467a4da",
-        "cd3cc613226d100350cf8a9fcf51ee765506b761a7e2ad83851bf72172c085c8",
-        "434a7cd55b6950acdd253e4ac16f64834f172d4239c8ee149a6398e5075a7187",
+        // Noch einmal neu am 23.12.2026, allein wegen „Geleit“ statt „Eskorte“ (UI-25): Der Satz der KI beim Wechsel der Stufe steht im Spielstand.
+        // Gegenprobe: nur Ki/KiRivale.cs zurückgestellt, gelten die Werte davor (63ae6db5…, cd3cc613…, 434a7cd5…).
+        "12d9ddda88002bed1c942d445759b97e1a01ef2c1425f940d9f0438eb201e33a",
+        "3d59e92d14879db98f9a0eda6cba01773673365f11e58d2a9c588568cfcc992c",
+        "2ed1760a220b016455cc64b9ba9af0d93859f42ddb449e5cb31893c54b47844c",
     };
 
     /// <summary>
