@@ -315,8 +315,8 @@ public sealed class EinstellungenAnzeige
 
         // ── Grafik ───────────────────────────────────────────────────────────
         var s = _seiten[0];
-        Abschnitt(s, "Voreinstellung");
-        var zeile = Zeile(s, "Voreinstellung", () =>
+        Abschnitt(s, "Grafikstufe");
+        var zeile = Zeile(s, "Grafikstufe", () =>
             Liste("Stellt alle Regler für Leistung, Bild und die teuren Stimmungen ein. Farbstimmung, Bildrate, VSync, Fahnen und Barrierefreiheit bleiben.",
                   Voreinstellungen.Select(v => (Fenster.Name(v.Stufe), v.Erklaerung)), IndexVon(Voreinstellungen, v => v.Stufe == Fenster.AktuelleVoreinstellung)));
         _voreinstellung = Auswahl(zeile, Voreinstellungen.Select(v => Fenster.Name(v.Stufe)), nummer =>

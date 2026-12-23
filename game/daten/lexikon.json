@@ -21,7 +21,7 @@
   "kennung": "spieljahr",
   "titel": "Spieljahr",
   "gruppe": "Spiel",
-  "text": "Ein Spieljahr ist ein Spieltag von {wert:tag_beginn} bis {wert:tag_ende} Uhr und dauert in der Voreinstellung 15 Minuten Echtzeit; im Hauptmenü ist die Dauer einstellbar. Zum Jahreswechsel kommen die [[jahresrechnung]], der [[gerichtstag]], die Wahlen im [[stadtrat]] und neue [[aktionspunkte]]."
+  "text": "Ein Spieljahr ist ein Spieltag von {wert:tag_beginn} bis {wert:tag_ende} Uhr und dauert in der Vorgabe 15 Minuten Echtzeit; im Hauptmenü ist die Dauer einstellbar. Zum Jahreswechsel kommen die [[jahresrechnung]], der [[gerichtstag]], die Wahlen im [[stadtrat]] und neue [[aktionspunkte]]."
  },
  {
   "kennung": "zunftglocke",
@@ -105,7 +105,7 @@
   "kennung": "schwierigkeit",
   "titel": "Schwierigkeit",
   "gruppe": "Spiel",
-  "text": "Bei „Normal“ starten alle Häuser gleich: eine Werkstatt mit einem Lehrling. Die Umlandbetriebe der KI-Häuser stehen dann als freie Liegenschaften zur [[pacht|Pacht]] (ab dem Stand Bürger). Bei „Schwer“ beginnen die KI-Häuser mit Werkstatt und Umlandbetrieb."
+  "text": "Bei „Normal“ starten alle Häuser gleich: eine Werkstatt mit einem Lehrling. Die Umlandbetriebe der Rivalen stehen dann als freie Liegenschaften zur [[pacht|Pacht]] (ab dem Stand Bürger). Bei „Schwer“ beginnen die Rivalen mit Werkstatt und Umlandbetrieb."
  },
  {
   "kennung": "tastenkuerzel",
@@ -430,7 +430,7 @@
   "kennung": "lehrgeld",
   "titel": "Lehrgeld",
   "gruppe": "Berufe",
-  "text": "Was ein weiterer [[beruf|Beruf]] kostet: Lehrgeld und Werkzeug in Gulden plus [[aktionspunkte]]. Erst danach dürft ihr dessen Betriebe erwerben. Ist ein KI-Haus Patrizier geworden, darf es einen Betrieb mehr führen und dafür ein zweites Handwerk erlernen."
+  "text": "Was ein weiterer [[beruf|Beruf]] kostet: Lehrgeld und Werkzeug in Gulden plus [[aktionspunkte]]. Erst danach dürft ihr dessen Betriebe erwerben. Ist ein Rivale Patrizier geworden, darf er einen Betrieb mehr führen und dafür ein zweites Handwerk erlernen."
  },
  {
   "kennung": "ware",
@@ -584,7 +584,7 @@
  },
  {
   "kennung": "ki-haus",
-  "titel": "KI-Häuser",
+  "titel": "Rivalen",
   "gruppe": "Haus und Familie",
   "text": "Die Rivalen spielen nach denselben Regeln und mit denselben Informationen wie ihr – keine Schummelei. Sie stellen Betriebe um, besetzen freie Plätze mit der besten erlaubten Arbeitskraft, kaufen Karren, bauen, bewerben sich im [[stadtrat]] und greifen je nach Charakter (vorsichtig, ausgewogen, wagemutig) zu [[gauner|Gaunermitteln]]. Name, Volk, Beruf und Wappen der Häuser werden für jede neue Partie gewürfelt. Im Hauptmenü wählt man 0 bis 7 Rivalen."
  },
@@ -646,7 +646,7 @@
   "kennung": "erbfolge",
   "titel": "Erbfolge",
   "gruppe": "Haus und Familie",
-  "text": "Stirbt das [[oberhaupt]], erbt das im Testament bestimmte Kind, sonst das älteste volljährige. Gibt es keines, führt nach dem Witwenrecht der Ehepartner das Haus weiter. Sonst erlischt das Haus: Bei euch ist die Partie dann verloren, bei einem KI-Haus stehen seine Betriebe zum Verkauf ([[bankrott]]) und sein [[wohnhaus]] steht [[leerstand|leer]]. Weil nur die [[talente|Talente]] des Oberhaupts zählen, lohnt es sich, ein geeignetes Kind auszubilden."
+  "text": "Stirbt das [[oberhaupt]], erbt das im Testament bestimmte Kind, sonst das älteste volljährige. Gibt es keines, führt nach dem Witwenrecht der Ehepartner das Haus weiter. Sonst erlischt das Haus: Bei euch ist die Partie dann verloren, bei einem Rivalen stehen seine Betriebe zum Verkauf ([[bankrott]]) und sein [[wohnhaus]] steht [[leerstand|leer]]. Weil nur die [[talente|Talente]] des Oberhaupts zählen, lohnt es sich, ein geeignetes Kind auszubilden."
  },
  {
   "kennung": "meinung",
@@ -676,14 +676,14 @@
   "kennung": "stress",
   "titel": "Stress",
   "gruppe": "Haus und Familie",
-  "text": "[[oberhaupt|Oberhaupt]], Erbe und Ehepartner haben Stress von 0 bis {wert:stress_hoechstwert}. Er steigt, wenn eine Person gegen ihren Charakter handelt (ein ehrliches Oberhaupt heuert eine Bande an, ein träges übt ein Talent, ein scheues gibt ein Gastmahl), durch Trauer um Angehörige, Streit im Haus, Verluste und verfallende Preise, Bargeld im Minus, Diebstahl, Brand und Überfall, eine verlorene Wahl oder einen abgelehnten Antrag, eine Anklage oder ein Urteil und durch Krankheit. Jedes Jahr sinkt er um {wert:stress_abklingen}, in einer glücklichen Ehe mehr. Ventile sind die [[aktivitaeten|Aktivitäten]] Zechen im Wirtshaus, Messe und Jagd – je Art einmal im Jahr; wer sie mag, baut mehr ab, wer sie nicht mag, bekommt Stress statt Ruhe. Mit der Person zecht auch das Gegenüber seinen Stress weg, wenn es selbst welchen hat. Ab {wert:stress_stufe1} ist die Person angespannt (weniger Erfahrung der [[lebensweise|Lebensweise]], mehr Gefahr bei Aktivitäten), ab {wert:stress_stufe2} zermürbt (dazu ein halber Stern weniger in jedem [[talente|Talent]], öfter krank, der Ehepartner denkt schlechter über sie). Bei {wert:stress_hoechstwert} bricht sie zusammen: ein neuer [[charakterzuege|Charakterzug]] (Trinker, Schwermütig oder Reizbar) oder eine leichte [[krankheiten|Krankheit]], danach sinkt der Stress auf {wert:stress_danach}. KI-Häuser meiden, was ihr Oberhaupt stresst, und gönnen ihm übrige Aktionspunkte als Ventil. Den Balken mit allen Gründen zeigt das Charakterfenster; bei fremden Personen seht ihr nur, wie sie wirken."
+  "text": "[[oberhaupt|Oberhaupt]], Erbe und Ehepartner haben Stress von 0 bis {wert:stress_hoechstwert}. Er steigt, wenn eine Person gegen ihren Charakter handelt (ein ehrliches Oberhaupt heuert eine Bande an, ein träges übt ein Talent, ein scheues gibt ein Gastmahl), durch Trauer um Angehörige, Streit im Haus, Verluste und verfallende Preise, Bargeld im Minus, Diebstahl, Brand und Überfall, eine verlorene Wahl oder einen abgelehnten Antrag, eine Anklage oder ein Urteil und durch Krankheit. Jedes Jahr sinkt er um {wert:stress_abklingen}, in einer glücklichen Ehe mehr. Ventile sind die [[aktivitaeten|Aktivitäten]] Zechen im Wirtshaus, Messe und Jagd – je Art einmal im Jahr; wer sie mag, baut mehr ab, wer sie nicht mag, bekommt Stress statt Ruhe. Mit der Person zecht auch das Gegenüber seinen Stress weg, wenn es selbst welchen hat. Ab {wert:stress_stufe1} ist die Person angespannt (weniger Erfahrung der [[lebensweise|Lebensweise]], mehr Gefahr bei Aktivitäten), ab {wert:stress_stufe2} zermürbt (dazu ein halber Stern weniger in jedem [[talente|Talent]], öfter krank, der Ehepartner denkt schlechter über sie). Bei {wert:stress_hoechstwert} bricht sie zusammen: ein neuer [[charakterzuege|Charakterzug]] (Trinker, Schwermütig oder Reizbar) oder eine leichte [[krankheiten|Krankheit]], danach sinkt der Stress auf {wert:stress_danach}. Rivalen meiden, was ihr Oberhaupt stresst, und gönnen ihm übrige Aktionspunkte als Ventil. Den Balken mit allen Gründen zeigt das Charakterfenster; bei fremden Personen seht ihr nur, wie sie wirken."
  },
  {
   "kennung": "geheimnisse",
   "titel": "Geheimnisse",
   "gruppe": "Haus und Familie",
   "bilder": ["geheimnis:ehebruch|Ehebruch", "geheimnis:ketzerei|Ketzerei", "geheimnis:schulden|Schulden", "geheimnis:mord|Mord"],
-  "text": "Manche Personen hüten ein Geheimnis: [[oberhaupt|Oberhaupt]], Erbe und Ehepartner der Häuser und die Ratsherren. Es gibt vier Arten. Ehebruch (nur Verheiratete; gesellige, schöne und verschlagene öfter, ehrliche und fromme selten, mit schlechter Meinung über den Ehepartner und zermürbt öfter), Ketzerei (wer den Glauben wechselt, bleibt heimlich beim alten – fromme eher, zynische nie; Zyniker auch so), Schulden (Bargeld im Minus oder hohe Kredite – vorbei, sobald sie getilgt sind) und Mord (stirbt das Opfer an Krötenschleim oder einem Giftdolch, hütet ihn das Oberhaupt, das den Anschlag bestellte; er verjährt nie). Ratsherren haben schon zu Spielbeginn manchmal eines. Andere Häuser erfahren davon durch einen Spitzel (je Geheimnis etwa {wert:geheimnis_spitzel} %, auf einen Ratsherrn angesetzt {wert:geheimnis_spitzel_ratsherr} %), durch Gerede (jedes Jahr {wert:geheimnis_gerede} %) und aus der Beichte: Fromme und Pilger beichten, eine Kirche desselben Glaubens hört es mit {wert:geheimnis_beichte} % – nutzen kann sie es erst, wenn sie das Beichtgeheimnis bricht. Ein Ehebruch kann auch der Ehepartner selbst entdecken; das bleibt im Haus, schadet aber der Ehe. Was ihr wisst, steht im Charakterfenster der Person. Ihr könnt schweigen, erpressen (ein Erpresserbrief um Gulden – zahlt das Haus, vergesst ihr es – oder die Ratsstimme: In der nächsten Ratssitzung stimmt der Erpresste bei allen Punkten wie ihr, bei eurem Antrag und eurer Wahl für euch; beides ist eine Spur „Erpressung“), vor Gericht anzeigen (Mord ist ein sicherer Schuldspruch, Ehebruch und Ketzerei knapp – Buße {wert:geheimnis_busse}, bei Mord {wert:geheimnis_mord_busse} und ein Jahr Kerker; Ketzerei nur, wenn ein Stadtglaube gilt und der Ketzer sich nach außen zu ihm bekennt – wer offen einen anderen Glauben lebt, ist kein Ketzer; Schulden sind kein Vergehen; ein verurteilter Ratsherr verliert seinen Sitz) oder bloßstellen (ohne Gericht und ohne Spur: weniger Ansehen für {wert:geheimnis_ansehen_jahre} Jahre, bei Schulden leihen die Geldleiher weniger, Ehepartner, Glaubensbrüder oder Angehörige des Opfers denken schlechter). Danach weiß es die ganze Stadt, und es taugt zu nichts mehr. Wer ein Geheimnis hütet, trägt [[stress|Stress]] daran, erpresst oder bloßgestellt noch mehr. Die Knoten Gerüchteküche und Verschwiegen der [[lebensweise|Lebensweise]] helfen beim Erfahren und beim Hüten. Auch KI-Häuser nutzen, was sie wissen."
+  "text": "Manche Personen hüten ein Geheimnis: [[oberhaupt|Oberhaupt]], Erbe und Ehepartner der Häuser und die Ratsherren. Es gibt vier Arten. Ehebruch (nur Verheiratete; gesellige, schöne und verschlagene öfter, ehrliche und fromme selten, mit schlechter Meinung über den Ehepartner und zermürbt öfter), Ketzerei (wer den Glauben wechselt, bleibt heimlich beim alten – fromme eher, zynische nie; Zyniker auch so), Schulden (Bargeld im Minus oder hohe Kredite – vorbei, sobald sie getilgt sind) und Mord (stirbt das Opfer an Krötenschleim oder einem Giftdolch, hütet ihn das Oberhaupt, das den Anschlag bestellte; er verjährt nie). Ratsherren haben schon zu Spielbeginn manchmal eines. Andere Häuser erfahren davon durch einen Spitzel (je Geheimnis etwa {wert:geheimnis_spitzel} %, auf einen Ratsherrn angesetzt {wert:geheimnis_spitzel_ratsherr} %), durch Gerede (jedes Jahr {wert:geheimnis_gerede} %) und aus der Beichte: Fromme und Pilger beichten, eine Kirche desselben Glaubens hört es mit {wert:geheimnis_beichte} % – nutzen kann sie es erst, wenn sie das Beichtgeheimnis bricht. Ein Ehebruch kann auch der Ehepartner selbst entdecken; das bleibt im Haus, schadet aber der Ehe. Was ihr wisst, steht im Charakterfenster der Person. Ihr könnt schweigen, erpressen (ein Erpresserbrief um Gulden – zahlt das Haus, vergesst ihr es – oder die Ratsstimme: In der nächsten Ratssitzung stimmt der Erpresste bei allen Punkten wie ihr, bei eurem Antrag und eurer Wahl für euch; beides ist eine Spur „Erpressung“), vor Gericht anzeigen (Mord ist ein sicherer Schuldspruch, Ehebruch und Ketzerei knapp – Buße {wert:geheimnis_busse}, bei Mord {wert:geheimnis_mord_busse} und ein Jahr Kerker; Ketzerei nur, wenn ein Stadtglaube gilt und der Ketzer sich nach außen zu ihm bekennt – wer offen einen anderen Glauben lebt, ist kein Ketzer; Schulden sind kein Vergehen; ein verurteilter Ratsherr verliert seinen Sitz) oder bloßstellen (ohne Gericht und ohne Spur: weniger Ansehen für {wert:geheimnis_ansehen_jahre} Jahre, bei Schulden leihen die Geldleiher weniger, Ehepartner, Glaubensbrüder oder Angehörige des Opfers denken schlechter). Danach weiß es die ganze Stadt, und es taugt zu nichts mehr. Wer ein Geheimnis hütet, trägt [[stress|Stress]] daran, erpresst oder bloßgestellt noch mehr. Die Knoten Gerüchteküche und Verschwiegen der [[lebensweise|Lebensweise]] helfen beim Erfahren und beim Hüten. Auch Rivalen nutzen, was sie wissen."
  },
  {
   "kennung": "charakterzuege",
@@ -954,7 +954,7 @@
   "kennung": "bestechung",
   "titel": "Bestechung",
   "gruppe": "Gericht und Gauner",
-  "text": "Jedes Geschenk an einen [[ratsherr|Ratsherrn]] gilt als Bestechung und hinterlässt eine [[spur]] – bei euch wie bei den KI-Häusern. Ohne Spur wirken nur [[moschusduft|Moschusduft]] und der Stammtisch ([[wirt]])."
+  "text": "Jedes Geschenk an einen [[ratsherr|Ratsherrn]] gilt als Bestechung und hinterlässt eine [[spur]] – bei euch wie bei den Rivalen. Ohne Spur wirken nur [[moschusduft|Moschusduft]] und der Stammtisch ([[wirt]])."
  },
  {
   "kennung": "razzia",
@@ -966,7 +966,7 @@
   "kennung": "schutzgeld",
   "titel": "Schutzgeld",
   "gruppe": "Gericht und Gauner",
-  "text": "Eine Tat ab dem Unterschlupf ([[dieb]]): Wer nicht zahlt, dem brennt ein Betrieb. KI-Häuser wägen Schutzgeld gegen den drohenden Brand ab."
+  "text": "Eine Tat ab dem Unterschlupf ([[dieb]]): Wer nicht zahlt, dem brennt ein Betrieb. Rivalen wägen Schutzgeld gegen den drohenden Brand ab."
  },
  {
   "kennung": "konfession",

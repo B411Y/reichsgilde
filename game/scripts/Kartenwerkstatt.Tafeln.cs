@@ -524,7 +524,7 @@ public partial class Kartenwerkstatt
 
         if (g.Art == Bausteinart.Umlandbetrieb)
         {
-            _betriebFeld = new LineEdit { Text = g.Betrieb ?? "", PlaceholderText = "(keiner)", TooltipText = "Der Betrieb, der hier steht (Werkstatt eines KI-Hauses, Umlandbetrieb)" };
+            _betriebFeld = new LineEdit { Text = g.Betrieb ?? "", PlaceholderText = "(keiner)", TooltipText = "Der Betrieb, der hier steht (Werkstatt eines Rivalen, Umlandbetrieb)" };
             _betriebFeld.TextSubmitted += _ => _betriebFeld.ReleaseFocus();
             _betriebFeld.FocusExited += () =>
             {
@@ -759,7 +759,7 @@ public partial class Kartenwerkstatt
         var (tafel, spalte) = Hauptmenue.Tafel(480);
         Hauptmenue.Text(spalte, "Karte ausprobieren", 26, Gold, zentriert: true);
         Hauptmenue.Text(spalte, $"Eine neue Partie auf „{_entwurf.Stadt}“, so wie die Karte gerade ist – mit "
-            + (_entwurf.Start.IstLeer ? "den drei Häusern des Spiels" : _entwurf.Start.Haeuser.Count == 0 ? "gewürfelten KI-Häusern" : $"{_entwurf.Start.Haeuser.Count} KI-Häusern")
+            + (_entwurf.Start.IstLeer ? "den drei Häusern des Spiels" : _entwurf.Start.Haeuser.Count == 0 ? "gewürfelten Rivalen" : $"{_entwurf.Start.Haeuser.Count} Rivalen")
             + ". Nichts wird gespeichert. Zurück geht es im Spiel mit Esc → „Zurück zur Kartenwerkstatt“; hier ist dann alles wie vorher, auch Rückgängig.",
             15, Hell, umbruchBreite: 420);
         var raster = new GridContainer { Columns = 2 };

@@ -4,6 +4,7 @@
 > [Archiv vom 15.12.2026](archiv/darstellung.md#entscheidungen-gemergt-verschoben-15122026) – unter anderem Häuserzeilen, Feuer, Haar und Dom.
 > [Archiv vom 20.12.2026](archiv/darstellung.md#entscheidungen-gemergt-verschoben-20122026) – Aufräumen: die Entscheidungen von „Wasser W1–W5“ bis „Kölner Rathaus 1414“ standen schon wörtlich im Archiv vom 15.12.2026 und sind hier entfernt; „Füllhäuser in den Häuserzeilen“ (mit Stand 15.12.2026, Runde 4) ist neu dort.
 > [Archiv vom 22.12.2026](archiv/darstellung.md#entscheidungen-gemergt-verschoben-22122026) – Entscheidungen von „Wasser W1–W5“ bis „Frisuren nach Volk und Ansicht“ wörtlich verschoben; „Offen“ und die jüngsten Entscheidungen (ab Kleidungssystem) bleiben hier.
+> [Archiv vom 23.12.2026](archiv/darstellung.md#entscheidungen-gemergt-verschoben-23122026) – gemergte Entscheidungen (PR #674, #676, #678, #682, #683, #693, #694) wörtlich verschoben.
 
 **Nur der Darstellungs-Chat schreibt hier.** Ausnahme: Ein anderer Bereich darf unter „Offen“ eine Zeile mit „(von …)“ anhängen, wenn er hier etwas braucht.
 
@@ -439,16 +440,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
-### Begleiter am Karren (W-3 Paket 1, PR #674)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Bild statt Kapsel | Neben dem beladenen Karren laufen Begleiter statt der grauen Kapsel: „Normal“ ein Knecht mit Gambeson und Spieß, „Stadtwache“ ein Wachmann wie die Torwache (Stadtrot, Eisenhut, Hellebarde), „Schwer“ zwei Söldner mit Eisenhut und Kettenhemd. Leer, „Keine“ oder eine Stadtwache ohne Geleitstube: niemand. Nachts am stehenden Karren niemand. | 20.12.2026 |
-| Ableitung | Nur Darstellung (`Begleitschutzbild.cs` ohne Godot, `Stadtansicht.Begleitschutz.cs`): Anzahl und Tracht aus Eskortenname und Kennzeichen `wache`, Aussehen aus einem eigenen festen Schlüssel aus Betriebs- und Karrenname. Volk wie das Haus (Ork und Oger ersatzweise Mensch), Männer. Kein Kern, keine Datenversion. | 20.12.2026 |
-| Name | Den Namen zeigt der Mauszeiger; beim Wachmann nur, wenn der Wachplan (`AnwesenheitJetzt`) diesen Karren nennt, sonst namenlos. | 20.12.2026 |
-| Leistung | Höchstens zwei Figuren je Karren, bei Passanten-Stufe bis 50 höchstens eine, über Zoom 75 keine. Draußen nur Haarkarten. Köln ohne Fremdlast, drei Karren mit je zwei Söldnern gegen ohne (A/B, drei Paare, Median): GPU +0,17 ms bei Zoom 25, +0,14 ms bei Zoom 50, rund 50 Zeichenaufrufe mehr; die Bildrate streut stärker als der Unterschied. | 20.12.2026 |
-| Modelle | `game/assets/modelle/figuren/geleit/` aus `tools/modelle/begleitschutz.py` (aus den Passanten-Netzen, Bindung unverändert). Kopfbedeckung bleibt der vorhandene Eisenhut, bis die engen Kopfbedeckungen (KP-1) kommen. | 20.12.2026 |
-
 ### Kleidungssystem
 
 | Thema | Entscheidung | Datum |
@@ -624,18 +615,6 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Station 7 | Runde 2 verwendet den Uferabstand und die Geländehöhe gegenüber dem 20-m-Ring. Auf ebenem Boden klingt der Zusatzdunst bis 9 m vom Ufer ab, in feuchten Senken bis 20 m. Kuppen bleiben frei. Die Schwaden ziehen mit dem Wind. Gedrehte Rauschfelder und höchstens 30 % Deckkraft je Schicht vor Gewichtung (zuerst 22 %; Nutzer S5-2: kräftiger) lassen das Wasser durchscheinen. Der Wetternebel bleibt unverändert. | 21.12.2026 |
-### Eimerkette: Abstand beim Anmarsch (G-4, PR #683)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Abstand | Helfer auf dem Anmarsch und auf dem Rückweg halten mindestens 0,65 m Mittenabstand (`Kettenabstand.cs`, `KettenabstandTests`): Sie rücken quer zur Gehrichtung weich auseinander, ein Gehender weicht einem Stehenden (am Platz, Träger) ganz aus. Träger weichen wie Gehende aus. Der gezeigte Versatz folgt mit höchstens 1,5 m/s (kein Sprung) und läuft beim Ankommen weich aus; die Seite eines Paares bleibt beim Kreuzen. Vor einem Hindernis wird der Versatz gekürzt statt ausgesetzt (kein Zittern). Bildprüfung 21.12.2026: `Austausch/n4/eimerkette_fix/`. | 21.12.2026 |
-### Standfuß beim Ausweichen (G-4, PR #682)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Drehung | Beim Ausweichen dreht sich eine Passantin höchstens etwa 15° (`Passantenspur.AusweichwinkelMax`) und höchstens 115° je Sekunde (`DrehRate`); Wegkurven bleiben. Zuerst 10° (G-4, 20.12.2026); die Prüfung vom 21.12.2026 zeigte damit bis 38° Schräglauf und 12 cm Seitengleiten, daher 15°. | 21.12.2026 |
-| Stufenwechsel | Wechsel Skelett/gebacken um Zoom 43 und Fingerstufe setzen die Pose neu (`Neu`), aber mit `NurStufe`: Schritttakt misst weiter, Ausweichdrehung bleibt geglättet (kein Takt- oder Drehsprung). `PassantenDrehungTests`. Prüfung: `Austausch/n4/figuren_lod/FUSS_FIX.md`. | 21.12.2026 |
-| Seitlich ausweichen | FF-1 (Nutzer 21.12.2026, B): Der seitliche Versatz (Schicht 4 und vor Karren) wächst höchstens so schnell, wie die Figur unter ihrem schon gedrehten Winkel schräg gehen kann – erst drehen, dann zur Seite (`Passantenspur.SeitSchritt`: Gehtempo × tan(Drehwinkel + 5°), höchstens 15°, mindestens 0,12 m/s Trippeln, vor einem nahenden Karren mindestens 0,9 m/s). Vorher rückte sie bis 8 cm je Bild seitlich, und der Standfuß glitt bis 14,5 cm. `PassantenSeitschrittTests`. | 21.12.2026 |
 ### Glühwürmchen und Fensterstaub (S4, A6)
 
 | Thema | Entscheidung | Datum |
@@ -647,23 +626,6 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 |---|---|---|
 | Station 5 | Stadtansicht.S3 bindet die Projektion der Station 5 an Wohnfenster. UV2 trägt die stabile Raumwahl und in Häuserzeilen den Stil. Auf Hoch sind die Wände vereinfacht, Ultra liest den Materialatlas für Holz und Mauerwerk. | 21.12.2026 |
 | S3 am Kölner Dom | Auf Hoch und Ultra zeigen die Außenfenster hinter farbigem Bleiglas ein angedeutetes Kirchenschiff. Der Schalter `--s3=aus` gilt auch hier. | 21.12.2026 |
-### Überfallbild (W-3 Paket 9, PR #678)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Bild | Nutzer 21.12.2026: „Überfallbild als leere Einfahrt aus dem Umland, kein Kampf, Ladung stadtauswärts bis hinter das Tor sichtbar“. Keine Kampfszene, kein neues Modell. | 21.12.2026 |
-| Stadtauswärts | Der Kern würfelt den Überfall Markt → Umland bei der Abfahrt am Markt und leert die Ladung sofort. Meldet das Vorfallbuch gerade einen gelungenen Überfall auf diesen Karren, hält das Bild die zuletzt gezeigte Ladung samt Plane und Geleit bis zur Überfallstelle draußen im Umland (`Raubbild.cs` ohne Godot, `Stadtansicht.Karren.cs`, `RaubbildTests`). Nutzer 21.12.2026: „Überfälle werden nicht direkt an den Tormauern gemacht … sondern eher weiter draußen im Umland.“ Die Stelle liegt bei zwei Dritteln des Außenwegs (Tor = erster Wegmeter außerhalb der Mauer) und mindestens 25 m Luftlinie von jeder Mauer (`Raubbild.MauerAbstand`: Langbogen rund 229 m im Kartenmaßstab Köln etwa 1 : 9,65, außer Sicht- und Schussweite der Torwache; Recherche `Austausch/n4/begleitschutz/ueberfallort/RECHERCHE.md`), spätestens 5 m vor dem Hof. Wald und Biegungen sind noch nicht bevorzugt (offen). Ohne Mauer auf dem Weg gilt der Kern. | 21.12.2026 |
-| Stadteinwärts | Der Wurf fällt am Hof im Umland: Der Karren fährt leer ein, wie bisher. | 21.12.2026 |
-| Grenzen | Keine Ware wird erfunden: Gehalten wird nur, was schon zu sehen war. Sonderfahrten zwischen Betrieben, neu gesetzte Bilder (Spielstand geladen, aus der Sonderfahrt zurück), Fahrtwechsel, neue Ladung und Karten ohne Mauer: Es gilt der Kern. Meldung, Brief und Inventar kommen weiter sofort. Kern unverändert. | 21.12.2026 |
-| Kern draußen | Ab Datenversion 110 würfelt der Kern selbst an der Überfallstelle (UE-1 = A); das Bild zeigt dann den Kern und hält nichts mehr fest. `Raubbild` gilt nur für ältere Spielstände (Wurf bei der Abfahrt). Klicktest Köln und Greybox, hin und zurück, mit Speichern und Laden: Meldung, Wachbrief und Verlust in der Minute der Stelle (`Austausch/n4/begleitschutz/ue1/`). | 21.12.2026 |
-### Ruckeln bei der Platzwahl (FPS am Start, PR #676)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Ursache | Nutzer 21.12.2026: „gerade in der Startphase einer neuen Partie ruckelt das Spiel sehr, sehr stark“. Das Raster im Baumodus baute bei jedem Wechsel des Rasterfelds unter der Maus rund 2.300 Linienstücke neu, je mit vier Höhenabfragen und einer Prüfung gegen alle Bauzonen (Köln etwa 90 ms je Neubau, also in fast jedem Bild beim Bewegen der Maus). | 21.12.2026 |
-| Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
-| Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |
-
 ### Volles Haar drinnen, Barett folgt neu (N2-11, N2-13, 23.12.2026)
 
 | Thema | Entscheidung |
@@ -685,33 +647,6 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Spielmenü | Pause und Tempo wirken hinter Spielmenü und Einstellungen nicht, weder über Leertaste und Zifferntasten noch über die Knöpfe der Zeitleiste (dort „bleibt das Spiel pausiert“). Die Sperre steht in `ZeitGesperrt` (`Hauptszene.cs`). | 22.12.2026 |
 | Mahnung | Entscheidung des Nutzers, 22.12.2026: „Kredit aufnehmen“ öffnet das Wohnhaus, Reiter Geld. Der Text dazu: „Öffnet im Wohnhaus den Reiter Geld: Ein Kredit bringt Bargeld, kostet aber Zinsen.“ (Ersetzt die Banktafel vom 10.11.2026: sie ist seit der Aufteilung das Geschäft des Geldleihers, leihen kann man dort nicht.) | 22.12.2026 |
 | Ratssitzung | Die Szene beginnt erst, wenn eine laufende Schwarzblende zu Ende ist. | 22.12.2026 |
-### Versehrungen sichtbar, kleine Abnahme (VS-1, PR #694)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Leser | `Familienbuch.Versehrungsbild(p)` direkt (Abgleich Kern), im Rezept als `FigurRezept.Versehrung`; was angebaut wird, sagt `Versehrungsanbau.cs` (Test `VersehrungsbildTests`). Gelesen beim Öffnen von Wohnstube, Kontor, Rat und Porträt, dazu je Spielminute (Zeile „Raumfiguren“). | 22.12.2026 |
-| Bindung | Teile im Modellraum des Körpers (Sculta, `tools/modelle/versehrung/`), zur Laufzeit mit der Skin des Körpers zu 100 % an Unterschenkel bzw. `Head` (wie die Kleidung, kein eigenes Skelett). Stadtkörper: Innenseite 2,1–3,3 mm über dem Beinling im Gang `Walk_M`, kein Eindringen. | 22.12.2026 |
-| Beinverband, zweite Fassung | Eine durchgehende Leinenbahn, 4,6 Umläufe, von unten nach oben überlappend, eingestecktes Ende; `verband_wickel.py`, Textur läuft längs der Bahn. Innenseite der unteren Lage im Median 2,2–2,4 mm über dem Träger, am Stadtkörper im Gang wie am Arbeitsmodell im Gang und Sitzen; einzelne Punkte der Innenseite tauchen bis 0,8 mm ein, die sichtbare Außenseite nirgends. | 22.12.2026 |
-| Augenklappe, zweite Fassung | Glatte Kuppel und runder Riemen, je Kopf eingepasst (Stadtkopf `m_m1`, Porträtköpfe `m_m1`–`m_m4`, `m_w1`–`m_w4`, links und rechts), 400 Dreiecke; folgt den Gesichtsreglern. | 22.12.2026 |
-| Augenklappe innen | Eigene Klappe für das Arbeitsmodell `passant_probe` (`klappe_probe.glb`, `klappe_probe.py`), denn Familienfiguren in Wohnstube, Kontor und Rat haben keinen Stadtkörper. Gleiche Regeln wie draußen: Menschenmann, Seite aus dem Kern, Kopfgröße über das Modell (Kinder kleiner). Der Riemen liegt auf der Haut und läuft unter Haarkappe und Gugel (mindestens 2 mm darunter), so passt er zu allen Gewändern; von hinten sieht man ihn nicht. | 22.12.2026 |
-| Hinkgang | Lastzeiten 54 % lahm, 63 % gesund, ungleiche Schritte, Becken und Schultern gegengleich, Tempo und Ankunft wie gesund. Ballen unter Last im fertigen Clip höchstens 0,27 mm (Log `[hinkgang]`). Im Sitzen nichts, keine Krücke (VS-3). | 22.12.2026 |
-| Holzschnitt | Klappe nach gemessenen Ankern je Bild (80 Menschenbilder), Riemen läuft auf beiden Seiten bis unter Haar oder Hut (seit Abnahme 6 zur zugewandten Schläfe mindestens 0,4 der Kurve, dann 0,14 Augenabstände ins Haar, nie über den Umriss; Ende ausgefranst statt gerade); Beinverband als kleines verbundenes Bein unten auf der Bildseite des Beins. | 22.12.2026 |
-| Bildprobe | `--entwickler=1 --versehrungsbild=vorher\|bruch\|geheilt\|lahm\|klappe --versehrungsseite=links\|rechts`, nur Darstellung, nichts gespeichert. | 22.12.2026 |
-| Bildsicht mit freier Kamera | Figuren zeichnet und bewegt das Spiel nur im Sichtkasten der Spielkamera (`ImBild`). Die freie Kamera zieht die Spielkamera nach, bei flachem Blick steht deren Blickpunkt 60 m voraus; Figuren dicht vor der freien Kamera lagen dann außerhalb des Kastens und verschwanden (alle, nicht nur versehrte; in der Reihe blieb nur die vorderste sichtbar). Jetzt gilt ein Punkt als im Bild, wenn er im Kasten der Spielkamera oder im Sichtkegel der aktiven freien Kamera (nicht Ego) liegt (`Bildsicht.cs`, Test `BildsichtTests`). Normales Spiel mit Spielkamera und Ego unverändert; versehrte Figuren verschwinden dort in keiner Stufe, die Fernstufe zeigt sie nur ohne Verband und Klappe (VS-1). | 22.12.2026 |
-| Noch nicht gebaut | Krücke (VS-3), Hand-Binde (VS-5); befristeter Verband nur am Fuhrmann nach einem Überfall (VS-2, später als eigener Schritt). Keine Narbenwahl beim Spielstart (VS-4). Klappe und Verband sieht man nur in Innenräumen (Wohnstube, Kontor, Rat) und im Porträt, nicht an Einwohnern auf der Straße (Rezept `FigurenBaukasten.Von(Einwohner)` kennt keine Versehrung); das Hinken im normalen Spiel noch nirgends (siehe „Offen“). Als Figur ohne Teile: Frauen, andere Völker, Fernstufe. | 22.12.2026 |
-| Raumfiguren | Wohnstube, Neubau-Wohnstube, Kontor und Ratssaal bauen ihre Figuren neu, sobald sich der Versehrungsstand ändert (einmal je Spielminute gelesen, `VersehrungsMerker`), der Verband bleibt nach der Heilung nicht bis zum nächsten Öffnen. | 22.12.2026 |
-| Prüfhilfe Reihe | Platz nur mit freier Sicht (Sichtlinien zu Füßen, Köpfen, Bildrand ohne Haus, Dach, Zaun, Pfosten, Baum); Gehende bekommen eine fünfte freie Hinkfigur für die Gehansicht aus 4 m; Nahansichten mit `--probestufe=skelett`. Das Hilfefeld der freien Kamera lässt sich nur mit F2 ausblenden, es gibt keine Startoption. | 22.12.2026 |
-### Verstärkte Eichentür (ET-1, PR #693)
-
-| Thema | Entscheidung |
-|---|---|
-| Umfang | Alle zehn Gewerke bekommen die Tür zur Laufzeit; keine Innenraum-GLB wurde neu gebaut. Name und Kennung: im Spiel „Verstärkte Eichentür“ (kern), Kennung `Eisentuer` und die Knotennamen `Einrichtung_Eisentuer` und `Holztuer` bleiben. Der Kauf schaltet wie bisher. Nicht enthalten: Öffnungsbewegung, Symbol. Das Bogentor des Schmieds folgt in ET-5 (unten). Nutzer, 22.12.2026 (ET-4): „ja, für alle Gewerke“. |
-| Datei | `game/assets/modelle/gebaeude/neubau/bauteile/eichentuer.glb` (eine Textur 512², Stoffe `Eiche` und `Eisen`), vier Größen mit Nah- und Fernfassung: Klein 0,93 × 2,09, Gross 1,13 × 2,32, Portal 1,57 × 2,69 (Alchimist, Parfümeur, Steinmetz, Tischler, Schmied alt, Dieb, Wirt; Gardist, Geldleiher; Prediger), Schmied 0,973 × 2,15 (nur das Türblatt in der Zarge). Geometrie mit Sculta 0,4,7, Textur und GLB mit Blender 5.2.5, kein KI-Inhalt; Protokollzeile in `docs/assets/protokoll.csv`. |
-| Wahl | `Eichentuer.Waehlen` (ohne Godot): Ziel ist die Hülle der Holztür (bei Schmied das Blatt aus dem Material `Schmied_Torholz`); gewählt wird die Größe mit der kleinsten Streckung, Breite und Höhe je 0,94 bis 1,08, die Tiefe wird nie gestreckt. Messwerte aller Gewerke: größte Streckung 1,073 (Geldleiher, Höhe). Die Obergrenze liegt bei 1,08 statt 1,07, weil der Geldleiher sonst keine Größe hätte (Gross liegt bei 1,073, Klein und Portal weiter daneben). |
-| Blickrichtung | Die Schauseite (Bänder, Schloss, Ring) zeigt in der Datei nach +Z. Steht die Tür hinter der Raummitte (Schmied, Schmied alt), bleibt es bei 0°; steht sie davor (alle anderen), dreht der Lader um 180° (`Eichentuer.Dreht`, aus den Hüllen der Türen und Räume gemessen). Von außen sieht man beim Schmied die Rückseite mit Leisten und Riegel. |
-| Schmied | Stufe 1 und 2: `Einrichtung_Eisentuer` trägt die Zarge (Netz der Holztür ohne Blatt und Bänder, einmal gebildet und geteilt) und die Eichentür; vor dem Kauf zeigt die Holztür beides, danach die Eisentür beides. Stufe 1 hat den Knoten nicht im Modell, der Lader legt ihn an. Der Nebenbefund vom 22.12.2026 („nach dem Kauf fehlt die Tür“) stimmte im Stand von main nicht: Die Regel `md.Einrichtung.ContainsKey` ließ die Holztür stehen; jetzt steht dort die Eichentür. Außen Nah- und Fernfassung nach der Zoomschwelle der Zeilendächer. Fugen, Nägel und Schlossplatten des alten Blatts stecken im Sammelteil „Nahdetails“; `BlattDetailsAnhaengen` hängt sie an die Holztür, damit sie mit ihr verschwinden. |
-| Prüfung | `EichentuerTests.cs`: Maße der Datei, Größe und Streckung je Gewerk aus den echten GLB-Knoten, Wandseite, genau eine Tür je Schmiedestufe vor und nach dem Kauf. Im Spiel gesehen: Tischler (mit und ohne Pixel-Look), Schmied Stufe 1, Gardist, Prediger, Geldleiher, Einrichtungsliste und Talentbaum. |
-
 ### Verstärkte Eichentür, Bogentor des Schmieds (ET-5, 22.12.2026)
 
 | Thema | Entscheidung |

@@ -577,7 +577,7 @@ public partial class Hauptmenue : Node
     private void SchwierigkeitHinweisZeigen() =>
         _schwierigkeitHinweis.Text = (Schwierigkeit)_schwierigkeit.GetSelectedId() switch
         {
-            Schwierigkeit.Schwer => "Die KI-Häuser starten mit Vorsprung: Werkstatt und Umlandbetrieb (Grube, Holzschlag, Steinbruch).",
+            Schwierigkeit.Schwer => "Die Rivalen starten mit Vorsprung: Werkstatt und Umlandbetrieb (Grube, Holzschlag, Steinbruch).",
             _ => "Alle Häuser starten gleich: eine Werkstatt mit einem Lehrling. Die Umlandbetriebe der KI stehen frei zur Pacht.",
         };
 

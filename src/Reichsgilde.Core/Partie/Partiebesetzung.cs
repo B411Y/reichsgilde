@@ -285,7 +285,7 @@ public static class Partiebesetzung
         var fehlen = anzahl - ausKarte.Count;
         if (fehlen <= 0) return haeuser;
         if (karte is null)
-            throw new ArgumentException($"Ohne Karte spielen höchstens {start.Haeuser.Count} KI-Häuser mit.");
+            throw new ArgumentException($"Ohne Karte spielen höchstens {start.Haeuser.Count} Rivalen mit.");
 
         var art = daten.Berufe[Startaufstellung.Berufe(daten)[0]].Werkstatt; // Platzhalter: den Beruf würfelt die Startaufstellung
         var wappen = feste.Select(h => h.Wappen).Append(spielerWappen)
@@ -370,7 +370,7 @@ public static class Partiebesetzung
             if (j == zeile) continue;
             var karte = j < start.Haeuser.Count ? start.Haeuser[j] : null;
             var wappen = (j < wahl.Count ? wahl[j] : null) ?? karte?.Wappen;
-            if (wappen is not null) liste.Add((wappen, karte is { Name.Length: > 0 } ? karte.Name : $"KI-Haus {j + 1}"));
+            if (wappen is not null) liste.Add((wappen, karte is { Name.Length: > 0 } ? karte.Name : $"Rivale {j + 1}"));
         }
         return liste;
     }
@@ -384,13 +384,13 @@ public static class Partiebesetzung
         string spielername, Wappen spielerWappen, string spielerberuf)
     {
         if (vorgaben.Count > mitspielend.Count)
-            throw new ArgumentException($"Es gibt {vorgaben.Count} KI-Vorgaben, aber nur {mitspielend.Count} KI-Häuser.");
+            throw new ArgumentException($"Es gibt {vorgaben.Count} KI-Vorgaben, aber nur {mitspielend.Count} Rivalen.");
         Hausvorgabe? V(int i) => i < vorgaben.Count ? vorgaben[i] : null;
         var namen = mitspielend.Select((h, i) => V(i)?.Name is { } n ? Partieaufbau.Hausname(n) : h.Gewuerfelt ? null : h.Name)
             .OfType<string>().Prepend(spielername).ToList();
         if (namen.GroupBy(n => n).FirstOrDefault(g => g.Count() > 1) is { } doppelt)
             throw new ArgumentException($"„{doppelt.Key}“ heißen zwei Häuser.");
-        var wappen = mitspielend.Select((h, i) => (Haus: V(i)?.Name is { } vn ? Partieaufbau.Hausname(vn) : h.Gewuerfelt ? $"KI-Haus {i + 1}" : h.Name,
+        var wappen = mitspielend.Select((h, i) => (Haus: V(i)?.Name is { } vn ? Partieaufbau.Hausname(vn) : h.Gewuerfelt ? $"Rivale {i + 1}" : h.Name,
                                                    Wappen: V(i)?.Wappen ?? (h.Gewuerfelt ? null : h.Wappen)))
             .Where(x => x.Wappen is not null).Select(x => (x.Haus, Wappen: x.Wappen!)).Prepend((Haus: spielername, Wappen: spielerWappen)).ToList();
         foreach (var (_, w) in wappen)

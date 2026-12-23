@@ -220,9 +220,9 @@ public partial class Hauptmenue
     private void KiStaerkeHinweisZeigen() =>
         _kiStaerkeHinweis.Text = (KiStaerke)_kiStaerke.GetSelectedId() switch
         {
-            KiStaerke.Leicht => "Die KI-Häuser starten mit weniger Gulden und wirtschaften vorsichtiger.",
-            KiStaerke.Schwer => "Die KI-Häuser starten mit mehr Gulden und wirtschaften schneller.",
-            _ => "Die KI-Häuser starten und wirtschaften wie bisher.",
+            KiStaerke.Leicht => "Die Rivalen starten mit weniger Gulden und wirtschaften vorsichtiger.",
+            KiStaerke.Schwer => "Die Rivalen starten mit mehr Gulden und wirtschaften schneller.",
+            _ => "Die Rivalen starten und wirtschaften wie bisher.",
         };
 
     /// <summary>Eine Zeile je möglichem KI-Haus für „Erweitert“; gezeigt werden so viele, wie KI-Gegner gewählt sind.</summary>
@@ -234,7 +234,7 @@ public partial class Hauptmenue
         {
             var wurzel = new VBoxContainer();
             wurzel.AddThemeConstantOverride("separation", 4);
-            Text(wurzel, $"KI-Haus {i + 1}", 14, Gold);
+            Text(wurzel, $"Rivale {i + 1}", 14, Gold);
 
             var oben = new HBoxContainer();
             oben.AddThemeConstantOverride("separation", 6);
@@ -408,7 +408,7 @@ public partial class Hauptmenue
         _schwierigkeit.AddItem("Nein", (int)Schwierigkeit.Normal);
         _schwierigkeit.AddItem("Ja", (int)Schwierigkeit.Schwer);
         _schwierigkeit.ItemSelected += _ => SchwierigkeitHinweisZeigen();
-        Zeile(raster, "KI-Häuser mit Umland", _schwierigkeit);
+        Zeile(raster, "Rivalen mit Umland", _schwierigkeit);
         _schwierigkeitHinweis = new Label { CustomMinimumSize = new Vector2(330, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _schwierigkeitHinweis.AddThemeFontSizeOverride("font_size", 12);
         _schwierigkeitHinweis.AddThemeColorOverride("font_color", new Color(0.72f, 0.72f, 0.72f));
@@ -420,7 +420,7 @@ public partial class Hauptmenue
         _rivale.AddItem("Ausgewogen", (int)KiCharakter.Ausgewogen);
         _rivale.AddItem("Wagemutig (schwerer)", (int)KiCharakter.Wagemutig);
         _rivale.Select(1);
-        Zeile(raster, "Die KI-Häuser spielen", _rivale);
+        Zeile(raster, "Die Rivalen spielen", _rivale);
 
         _sieg = new OptionButton { FocusMode = Control.FocusModeEnum.None };
         foreach (var (text, wert) in new[] { ("Partie endet in einem Jahr", Siegbedingung.Endjahr), ("Zielvermögen erreichen", Siegbedingung.Zielvermoegen),
