@@ -1172,8 +1172,8 @@ public sealed partial class Bauwesen
     private void Entfernen(Grundstueck g)
     {
         Plaetze(); // Häuserzeilen: zuerst die Belegung bis jetzt, dann werden seine Stücke Lücken
+        _grundstuecke.Remove(g); // vor dem Freigeben: Es meldet die Zeilen, und wer dann einen Platz sucht, hielte die Lücke sonst für „neben einem Neubau“
         Freigeben(g);
-        _grundstuecke.Remove(g);
         Karte?.BauflaechenGeaendert(); // die Einebnung fällt weg
         g.Besitzer = null;
         g.Arbeit = null;

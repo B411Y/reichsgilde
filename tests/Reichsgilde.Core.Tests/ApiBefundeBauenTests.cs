@@ -29,6 +29,7 @@ static class ApiBefundeBauenTests
         ("API-Befunde Bauen: Zwei Wege mit gleichem Namen haben eigene Parzellen", GleicheWegnamen),
         ("API-Befunde Bauen: Vor der Mauer wächst neben einem Neubau keine Kulisse in die Lücke", LueckeNebenNeubau),
         ("API-Befunde Bauen: Vor der Mauer zieht kein Haushalt in eine Lücke näher als 4 m an einem Neubau", EinzugNebenNeubau),
+        ("API-Befunde Bauen: Nach einem Abriss vor der Mauer zieht ein suchender Haushalt sofort in die Lücke", EinzugNachAbriss),
     };
 
     static void Strichmitte()
@@ -307,6 +308,61 @@ static class ApiBefundeBauenTests
         }
         Pruefe.Wahr(nebenNeubau > 0, "mindestens eine freie Stelle neben einem Neubau blieb frei");
         Pruefe.Wahr(umgezogen > 0, "mindestens ein Haushalt fand anderswo einen Platz");
+    }
+
+    /// <summary>
+    /// Ein Haushalt sucht (alle Häuser bewohnt), dann reißt ein Haus vor der Mauer sein altes Wohnhaus ab: Die Lücke gilt nicht als „neben einem
+    /// Neubau“, nur weil das abgerissene Haus dort stand – der Haushalt zieht in derselben Minute ein.
+    /// </summary>
+    static void EinzugNachAbriss()
+    {
+        var daten = Wirtschaftsdaten.AusJson(Datenpfad.OhneAktionspunkte());
+        var faelle = 0;
+        for (var n = 0; n < 12 && faelle < 2; n++)
+        {
+            var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: daten);
+            var w = sim.Wirtschaft!;
+            w.KarteSetzen(Stadtkarte.AusJson(VorDerMauer, Gebaeudekatalog.AusJson(BauenTests.KatalogJson)));
+            var b = w.Bauen;
+            var ew = w.Einwohnerschaft;
+            Konto Haus(string name)
+            {
+                var k = w.KontoEroeffnen(name, startvermoegen: 200_000);
+                k.Stand = 1;
+                w.Wohnen.HauswertAktualisieren(k);
+                return k;
+            }
+            var bau = new WohnhausBauen(0, 0, 0, 0);
+            var a = Haus("Haus Anfang");
+            var orte = b.Frontorte(a, bau).ToList<BauBefehl>();
+            if (n >= orte.Count) break;
+            Pruefe.Wahr(w.Ausfuehren(a, orte[n]).Erfolg, "A gebaut");
+            for (var i = 0; i < Spielzeit.MinutenProTag + 300; i++) sim.Tick();
+            var alt = b.RechteckVon(orte[n]);
+            var fern = b.Frontorte(a, bau).Where(o => SeitlicherAbstand(b.RechteckVon(o), alt) > 20).ToList<BauBefehl>();
+            if (fern.Count == 0) continue;
+            Pruefe.Wahr(w.Ausfuehren(a, fern[^1]).Erfolg, "A zieht um");
+
+            // Alle Plätze bewohnt, dann weicht ein Haushalt und findet nichts
+            foreach (var p in b.Zeilenplaetze.Where(p => p.Zustand != Zeilenzustand.Einwohnerhaus).ToList()) b.EinwohnerhausSetzen(p.Nummer, true);
+            var d = Haus("Haus Verdraenger");
+            var ort = b.Frontorte(d, bau).FirstOrDefault(o => b.Abriss(o).Weichen.Any(p => ew.HausAufPlatz(p.Nummer) is not null));
+            if (ort is null) continue;
+            Pruefe.Wahr(w.Ausfuehren(d, ort).Erfolg, "D gebaut");
+            var suchend = ew.Wohnhaeuser.Count(h => h.SuchtPlatz);
+            if (suchend == 0) continue;
+
+            var abgerissen = false;
+            b.Abgerissen += _ => abgerissen = true;
+            for (var i = 0; i < 2 * Spielzeit.MinutenProTag && !abgerissen; i++) sim.Tick();
+            Pruefe.Wahr(abgerissen, $"Ort {n}: das alte Haus ist abgerissen");
+            var jetzt = ew.Wohnhaeuser.Count(h => h.SuchtPlatz);
+            // Bleibt keine brauchbare Lücke (zu schmal oder wirklich neben einem Neubau), sucht er weiter; sonst wohnt er jetzt dort
+            Pruefe.Wahr(jetzt == 0 || !b.Zeilenplaetze.Any(p => p.FreiBis is not null && p.Breite >= 4 && !b.IstFuellhaus(p) && !NebenNeubau(b, p)),
+                $"Ort {n}: {jetzt} Haushalte suchen neben einer freien Lücke");
+            if (jetzt < suchend) faelle++;
+        }
+        Pruefe.Wahr(faelle > 0, "mindestens ein Haushalt zog beim Abriss in die Lücke");
     }
 
     static bool NebenNeubau(Bauwesen b, Zeilenplatz p) => b.Grundstuecke.Any(g =>
