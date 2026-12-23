@@ -181,7 +181,7 @@ public partial class Stadtansicht
             Mesh = vorlage.GetChildren().OfType<MeshInstance3D>().Single().Mesh, InstanceCount = BauStaub.MaxWolken, VisibleInstanceCount = 0
         };
         vorlage.Free();
-        netz.CustomAabb = new Aabb(new Vector3(-x / 2 - 3, -1, -z / 2 - 3), new Vector3(x + 6, hoehe + 5, z + 6));
+        netz.CustomAabb = new Aabb(new Vector3(-x / 2 - 9, -4, -z / 2 - 9), new Vector3(x + 18, hoehe + 13, z + 18));
         var knoten = new MultiMeshInstance3D
         {
             Name = "Arbeitsstaub", Position = mitte, Multimesh = netz, MaterialOverride = stoff,

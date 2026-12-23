@@ -72,7 +72,7 @@ static class BauStaubTests
                 {
                     BauStaub.Flug? erste = null, vorher = null;
                     double dauer = 0, beginn = BauStaub.Beginn(k, 1, n, 2);
-                    for (double s = beginn - 1; s < beginn + 8; s += 0.02)
+                    for (double s = beginn - 1; s < beginn + 8.5; s += 0.02)
                     {
                         if (BauStaub.Wolke(k, 1, n, s, 2) is not { } f) continue;
                         dauer += 0.02;
@@ -89,12 +89,12 @@ static class BauStaubTests
                     }
                     var (a, e) = (erste!.Value, vorher!.Value);
                     Pruefe.Gleich(true, a.Deckung < 0.02f && e.Deckung < 0.02f && e.Hoch > a.Hoch + 0.3f);
-                    Pruefe.Gleich(true, Math.Abs(a.Laengs) < 0.5f && Math.Abs(a.Hoch) < 0.3f && a.Aussen < 1.2f);
+                    Pruefe.Gleich(true, Math.Abs(a.Laengs) < 1.15f && Math.Abs(a.Hoch) < 0.3f && a.Aussen < 1.45f);
                     dauern.Add(dauer);
                     radien.Add(e.Radius);
                 }
-            Pruefe.Gleich(true, dauern.Min() is > 3.1 and < 3.7 && dauern.Max() is > 6 and < 6.6);
-            Pruefe.Gleich(true, radien.Min() is > 0.9f and < 1.1f && radien.Max() is > 2.2f and < 2.45f);
+            Pruefe.Gleich(true, dauern.Min() is > 3.5 and < 4.1 && dauern.Max() is > 6.5 and < 7.1);
+            Pruefe.Gleich(true, radien.Min() is > 1.85f and < 2.2f && radien.Max() is > 3.9f and < 4.25f);
         });
         yield return ("Baustaub S2-16: gestaubt wird an zwei bis vier offenen Stellen mit Abstand, höchstens an drei Seiten, die zweite gegenüber der ersten", () =>
         {
@@ -118,7 +118,7 @@ static class BauStaubTests
                         if (gesehen.Count < 3) throw new InvalidOperationException($"{b.Datei} bei {anteil}: nur {gesehen.Count} Stellen in 90 s"); // sie wechseln
                     }
         });
-        yield return ("Baustaub S2-16: höchstens ein Viertel der Ansicht liegt im Mittel unter sichtbarem Staub, nie mehr als die Hälfte", () =>
+        yield return ("Baustaub S2-18: höchstens drei Zehntel der Ansicht liegen im Mittel unter sichtbarem Staub, nie mehr als die Hälfte", () =>
         {
             foreach (var (b, stellen) in BauRohbauTests.Stellen.Value)
                 foreach (float anteil in new[] { 0.1f, 0.5f, 0.85f })
@@ -131,11 +131,11 @@ static class BauStaubTests
                                 for (double s = ecke; s < 30; s += 6.1, zahl++)
                                 {
                                     float schnitt = BauHoehe.Schnitt(anteil, b.Hoehe);
-                                    // Schräg von oben auf eine Ecke, Kasten bis zum Schnitt. Sichtbar deckt eine Wolke bis zu drei Vierteln ihres Halbmessers.
+                                    // Schräg von oben auf eine Ecke, Kasten bis zum Schnitt. Sichtbar (ab 8 % Deckung) ist eine Wolke mit dem weichen Rand aus baustaub.gdshader bis zu zwei Dritteln ihres Halbmessers.
                                     var blick = Vector3.Normalize(new Vector3(ecke % 2 == 0 ? 1 : -1, 1.2f, ecke < 2 ? 1 : -1));
                                     Vector3 rechts = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, blick)), oben = Vector3.Cross(blick, rechts);
                                     var scheiben = Leben(b, stellen, k, schnitt, s, stufe).Where(w => w.Flug.Deckung * w.Flug.Spitze > 0.08f)
-                                        .Select(w => (X: Vector3.Dot(w.Ort, rechts), Y: Vector3.Dot(w.Ort, oben), Tief: Vector3.Dot(w.Ort, blick), Radius: w.Flug.Radius * 0.75f)).ToArray();
+                                        .Select(w => (X: Vector3.Dot(w.Ort, rechts), Y: Vector3.Dot(w.Ort, oben), Tief: Vector3.Dot(w.Ort, blick), Radius: w.Flug.Radius * 0.66f)).ToArray();
                                     double staub = 0, ganz = 0;
                                     void Punkt(Vector3 p, float flaeche)
                                     {
@@ -155,7 +155,7 @@ static class BauStaubTests
                                     if (staub > 0.5 * ganz) throw new InvalidOperationException($"{b.Datei} Stufe {stufe} bei {anteil}, {s} s: {staub / ganz:0.00}");
                                     summe += staub / ganz;
                                 }
-                        if (summe / zahl > 0.25) throw new InvalidOperationException($"{b.Datei} Stufe {stufe} bei {anteil}: im Mittel {summe / zahl:0.00}");
+                        if (summe / zahl > 0.30) throw new InvalidOperationException($"{b.Datei} Stufe {stufe} bei {anteil}: im Mittel {summe / zahl:0.00}");
                     }
         });
         yield return ("Baustaub S2-16: gleicher Schlüssel, gleicher Verlauf, auch nach einem Sprung; andere Nummern und Umbauten stauben anders", () =>
@@ -190,7 +190,7 @@ static class BauStaubTests
                 }
             }
             int vorher = wolken.Lebende.Count;
-            for (double s = 40; s < 46.6; s += 0.05)
+            for (double s = 40; s < 47.1; s += 0.05)
             {
                 wolken.Setzen(b.Hoehe, s, 2, false);
                 Pruefe.Gleich(true, wolken.Lebende.Count <= vorher && wolken.Lebende.All(w => orte.ContainsKey(w.Flug.Saat)));

@@ -27,8 +27,9 @@ void vertex() {
 void fragment() {
 	float m = texture(muster, blick * 0.46 + vec2(wolke.z * 7.3, wolke.z * 3.1 - uhr * 0.006)).r;
 	float q = m - 0.5, r = length(blick);
-	// Unregelmäßiger, weich auslaufender Umriss: Das Muster schiebt den Rand hin und her, spätestens bei 0,97 ist Schluss.
-	float rand = 1.0 - smoothstep(0.20 + 0.40 * q, 0.84 + 0.26 * q, r);
+	// Sehr weicher, unregelmäßiger Umriss (S2-18): Schon ab der Mitte wird es dünner, das Muster schiebt den Rand hin und her,
+	// spätestens am Umriss ist Schluss. So fließen benachbarte Wolken ineinander.
+	float rand = 1.0 - smoothstep(0.02 + 0.44 * q, 0.90 + 0.20 * q, r);
 	// Unten dichter als oben, die Mitte etwas lichter.
 	float dichte = (0.80 + 0.20 * m) * (1.0 - 0.32 * smoothstep(-0.45, 0.65, blick.y));
 	float kern = 0.88 + 0.12 * smoothstep(0.0, 0.42, r);

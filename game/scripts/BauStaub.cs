@@ -15,7 +15,7 @@ internal static class BauStaub
     // Plätze gleichzeitig nach Umfang des Gerüsts; ein Umbau hat höchstens zwei, Niedrig einen weniger.
     public static int Plaetze(int stufe, bool neubau, float umfang) =>
         !neubau ? (stufe <= 0 ? 1 : 2) : Math.Max(2, (umfang < 45 ? 3 : 4) - (stufe <= 0 ? 1 : 0));
-    public const int MaxPlaetze = 4, MaxJePlatz = 7, MaxWolken = MaxPlaetze * MaxJePlatz;
+    public const int MaxPlaetze = 4, MaxJePlatz = 8, MaxWolken = MaxPlaetze * MaxJePlatz;
 
     // Kleine Häuser bekommen kleinere Wolken, sonst deckte eine einzige die halbe Front zu.
     public static float Mass(float umfang) => Math.Clamp(MathF.Sqrt(umfang / 55), 0.78f, 1.05f);
@@ -23,13 +23,13 @@ internal static class BauStaub
     // Mittlerer Abstand zweier Wolken eines Platzes in Sekunden und Vergrößerung: unter Hoch weniger, dafür größere Wolken.
     public static (float Takt, float Groesse) Dichte(int stufe) => stufe switch
     {
-        <= 0 => (2.2f, 1.12f),
-        1 => (2.05f, 1.06f),
-        2 => (1.86f, 1),
-        _ => (1.62f, 1)
+        <= 0 => (1.94f, 1.12f),
+        1 => (1.78f, 1.06f),
+        2 => (1.60f, 1),
+        _ => (1.42f, 1)
     };
-    // Halbmesser am Ende (Durchmesser ein Drittel bis ein ganzes Geschoss), Deckkraft der Mitte, Leben in Sekunden.
-    public const float Klein = 0.95f, Gross = 2.4f, Zart = 0.40f, Kraeftig = 0.52f, Kurz = 3.2f, Lang = 6.5f;
+    // Halbmesser am Ende mit breitem, weichem Rand (S2-18), Deckkraft der Mitte, Leben in Sekunden.
+    public const float Klein = 1.9f, Gross = 4.2f, Zart = 0.40f, Kraeftig = 0.52f, Kurz = 3.6f, Lang = 7f;
 
     // Höhen des Modells im Raster von oben gesehen, Ursprung in der Mitte.
     public sealed class Hoehenfeld
@@ -147,12 +147,12 @@ internal static class BauStaub
         float t = (float)((sekunden - Beginn(schluessel, platz, nummer, stufe)) / (Kurz + (Lang - Kurz) * w.Wurf()));
         if (t is < 0 or >= 1) return null;
         float weg = 1 - (1 - t) * (1 - t), seitlich = (w.Wurf() < 0.5f ? -1 : 1) * (0.1f + 0.4f * w.Wurf());
-        float laengs = 0.45f * w.Beidseitig(), aussen = 0.1f + 0.2f * w.Wurf(), hoch = 0.25f * w.Beidseitig(), steigt = 0.35f + 0.95f * w.Wurf(), ab = 0.6f * w.Wurf();
+        float laengs = 1.1f * w.Beidseitig(), aussen = 0.1f + 0.2f * w.Wurf(), hoch = 0.25f * w.Beidseitig(), steigt = 0.35f + 0.95f * w.Wurf(), ab = 0.6f * w.Wurf();
         // Gemischte Größen; die kräftigsten Wolken sind nicht die größten.
         float gross = w.Wurf(), radius = (Klein + (Gross - Klein) * gross) * Dichte(stufe).Groesse * mass;
         float spitze = Zart + (Kraeftig - Zart) * Math.Clamp(w.Wurf() * 1.4f - 0.4f * gross, 0, 1);
         radius *= 0.45f + 0.55f * MathF.Sqrt(t);
-        return new(t, laengs + seitlich * weg, aussen + 0.75f * radius + ab * weg, hoch + steigt * weg, radius,
+        return new(t, laengs + seitlich * weg, aussen + 0.55f * radius + ab * weg, hoch + steigt * weg, radius,
             Weich(0, 0.14f, t) * (1 - Weich(0.45f, 1, t)), spitze, 0.10f * w.Beidseitig(), w.Wurf());
     }
 
