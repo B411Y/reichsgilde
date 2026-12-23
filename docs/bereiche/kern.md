@@ -311,3 +311,12 @@ Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte un
 | Spielstand | Neues Feld `FruehereNamen`, fehlt ohne Umbenennung. Datenversion bleibt 110. Beim Laden wird nichts umbenannt: Ein geladener Stand soll genau der gespeicherte sein, und der Spieler fände seinen Betrieb sonst ohne Meldung unter anderem Namen. Der nächste Ausbau holt den Namen nach; eine Goldschmiede aus einem alten Stand behält ihren. Nutzer: so lassen, nichts beim Laden umbenennen. | 23.12.2026 |
 | Gegenprobe | `AlterSpielstandSollwertTests` rechnet im zweiten und dritten Jahr mit neuen Namen. Setzt man nur die Namen zurück (`Spielstandfelder.MitAltenBetriebsnamen`), gelten alle drei Sollwerte bitgleich weiter: Die Partie rechnet gleich. | 23.12.2026 |
 | Gemerkte Namen in Tafeln | Karrenziel, Schiffsquelle und vorgewählte Karren folgen dem neuen Namen. Gibt es das Ziel nicht mehr, springt auch der gemerkte Wert auf „Markt“: Liste und Auftrag nennen immer dasselbe. | 23.12.2026 |
+
+### Lumpen heißen Stoff (Datenversion 111, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Name | Nutzer: „dass aus Lumpen das umbenannt wird in Stoff“. Die Ware heißt in Daten, Lexikon, Spielbuch, Icon und Innenraum-Modell „Stoff“; Preis, Zeit und Rezepte bleiben (Papier aus 2 Stoff). | 23.12.2026 |
+| Alte Spielstände | `Speichern/Warenumbenennung.cs` bildet „Lumpen“ beim Laden an einer Stelle auf „Stoff“ ab (Schlüssel, Werte, Berufsbeschreibung). Meldungen und Chronik behalten den alten Text. | 23.12.2026 |
+| Bleibt | Der Werkstoff „Lumpen“ in den gebauten Modellen und `materialbibliothek.json` (Tuch an Vorhängen, Kitteln, Betten) ist keine Ware; ein neuer Name hieße alle Modelle neu bauen. Ebenso die Lumpen des Bettlers. | 23.12.2026 |
+| Gegenprobe | Dieselbe Partie mit beiden Namen läuft fünf Jahre bitgleich (`WarenumbenennungTests`). Die Sollwerte gelten nach Rückbenennung unverändert. | 23.12.2026 |

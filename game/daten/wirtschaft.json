@@ -1,5 +1,5 @@
 {
-  "version": 110,
+  "version": 111,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -421,7 +421,7 @@
       "nachfrage": 50,
       "npcAnteil": 0.7
     },
-    "Lumpen": {
+    "Stoff": {
       "typ": "Rohstoff",
       "grundpreis": 8,
       "zeit": 8,
@@ -441,7 +441,7 @@
       "typ": "Zwischenprodukt",
       "grundpreis": 36,
       "zeit": 30,
-      "zutaten": { "Lumpen": 2 },
+      "zutaten": { "Stoff": 2 },
       "nachfrage": 150,
       "npcAnteil": 0.7
     },
@@ -1075,7 +1075,7 @@
     "Steinmetz": { "werkstatt": "Maurerei", "umland": "Steinbruch", "voelker": { "Zwerg": 0.03, "Elb": -0.03 }, "lehrgeld": 500, "beschreibung": "Bruchstein und Granit aus dem Steinbruch, in der Maurerei zu Schleifziegeln, Grabsteinen und Mühlsteinen; als Meister in Steinschneiderei und Steinmetzhütte auch Säulen, Taufbecken, Steinfiguren (mit Werkzeug vom Schmied) und Grabmäler." },
     "Alchimist": { "werkstatt": "Tinkturei", "umland": "Kraeutergarten", "voelker": { "Elb": 0.03 }, "lehrgeld": 500, "beschreibung": "Kräuter und Kröten aus dem Kräutergarten, in der Tinkturei zu Farbe, Kräuterschnaps und Heilsalbe; als Meister in Kräuterladen und Alchimistenstube auch Rosenwasser, Gegengift, Theriak und Zinnober (mit Silber vom Schmied und Schleifziegeln vom Steinmetz). Wer das Handwerk beherrscht, mischt Krötenschleim selbst." },
     "Wirt": { "werkstatt": "Schaenke", "umland": "Bauernhof", "voelker": { "Halbling": 0.03 }, "lehrgeld": 500, "beschreibung": "Gerste und Roggen vom Bauernhof, in der Schänke zu Weingeist, Körnermahlzeit und Dünnbier – ausgeschenkt an Gäste im Haus, der Rest geht zum Markt. Die dunkle Ecke hört Gerüchte, das Wirtshaus hat einen Würfeltisch, das Gasthaus einen Stammtisch der Ratsherren." },
-    "Prediger": { "werkstatt": "Kirche", "umland": "Klosterhof", "voelker": { "Elb": 0.03 }, "lehrgeld": 500, "beschreibung": "Lumpen und Bienenwachs vom Klosterhof, in der Kapelle zu Papier, Kerzen und Lehrschriften. Jeden Tag kommen Gläubige zur Messe und spenden; andere Häuser kaufen Ablass für ihre Taten, und was in der Beichte gesagt wird, weiß der Prediger. Als Meister in Kirche und Stadtkirche auch Hetzschriften, Psalter, Stundenbücher und Reliquiare." },
+    "Prediger": { "werkstatt": "Kirche", "umland": "Klosterhof", "voelker": { "Elb": 0.03 }, "lehrgeld": 500, "beschreibung": "Stoff und Bienenwachs vom Klosterhof, in der Kapelle zu Papier, Kerzen und Lehrschriften. Jeden Tag kommen Gläubige zur Messe und spenden; andere Häuser kaufen Ablass für ihre Taten, und was in der Beichte gesagt wird, weiß der Prediger. Als Meister in Kirche und Stadtkirche auch Hetzschriften, Psalter, Stundenbücher und Reliquiare." },
     "Dieb": { "werkstatt": "Schmugglerloch", "voelker": { "Halbling": 0.02, "Zwerg": -0.02 }, "lehrgeld": 500, "beschreibung": "Kein Handwerk, keine Ware: Die Diebe im Schmugglerloch ziehen tagsüber als Taschendiebe über den Markt – wer erwischt wird, verrät sein Haus. Nachts brechen sie in fremde Lager ein und spähen andere Häuser aus; im Unterschlupf erpressen sie Schutzgeld, in der Diebesgilde entführen sie sogar Angehörige. Ehrbare Bürger meiden ein Haus von Dieben." },
     "Parfumeur": { "werkstatt": "Siederei", "umland": "Duftgarten", "voelker": { "Elb": 0.03, "Zwerg": -0.03 }, "lehrgeld": 500, "beschreibung": "Lavendel und Jasmin aus dem Duftgarten, in der Siederei zu Politur (für Goldketten und Prunktruhen), der Blume der Zwietracht und Giftdolchen (aus Dolchen des Schmieds); als Meister in Duftwerkstatt und Parfumerie auch Moschusduft, Fechterduft, Heiligenduft und Schattendolch (aus Dolch, Eisen, Beschlag und Politur). Moschus macht Bräute und Ratsherren gewogen, die Blume sät Zwietracht im Rat, Heiligenduft hebt das Ansehen – und ein Giftdolch vergiftet das Oberhaupt eines anderen Hauses." },
     "Geldleiher": { "werkstatt": "Wechselstube", "voelker": { "Zwerg": 0.02 }, "lehrgeld": 500, "beschreibung": "Kein Handwerk, keine Ware: Die Schreiber verleihen das Geld in der Kasse an Bürger der Stadt und wechseln die Münzen auswärtiger Kaufleute. Andere Häuser leihen beim Geldleiher – zu seinem Zins; wer nicht zahlt, dem pfändet der Büttel die Ware. Ein Zins über einem Fünftel ist Wucher. Geldleihe und Bankhaus verschaffen mehr Zeit für Persönliches (Aktionspunkte)." },
@@ -1109,7 +1109,7 @@
     "Kirche":           { "name": "Kapelle",          "beruf": "Prediger",  "ort": "Werkstatt", "stufe": 1, "plaetze": 2, "fixkosten": 80,  "kaufpreis": 3500, "produkte": [ "Papier", "Kerze", "Lehrschrift" ], "standardprodukt": "Kerze", "startkarren": "Handkarren", "ausbau": "Dom", "ausbauKosten": 2500 },
     "Dom":              { "name": "Kirche",           "beruf": "Prediger",  "ort": "Werkstatt", "stufe": 2, "plaetze": 3, "fixkosten": 120, "produkte": [ "Papier", "Kerze", "Lehrschrift", "Hetzschrift", "Psalter" ], "standardprodukt": "Psalter", "startkarren": "Handkarren", "ausbau": "Kathedrale", "ausbauKosten": 5000 },
     "Kathedrale":       { "name": "Stadtkirche",      "beruf": "Prediger",  "ort": "Werkstatt", "stufe": 3, "plaetze": 4, "fixkosten": 180, "produkte": [ "Papier", "Kerze", "Lehrschrift", "Hetzschrift", "Psalter", "Stundenbuch", "Reliquiar" ], "standardprodukt": "Stundenbuch", "startkarren": "Handkarren" },
-    "Klosterhof":       { "name": "Klosterhof",       "beruf": "Prediger",  "ort": "Umland",    "plaetze": 3, "fixkosten": 400, "rohstoffe": [ "Lumpen", "Wachs" ], "startkarren": "Pferdekarren" },
+    "Klosterhof":       { "name": "Klosterhof",       "beruf": "Prediger",  "ort": "Umland",    "plaetze": 3, "fixkosten": 400, "rohstoffe": [ "Stoff", "Wachs" ], "startkarren": "Pferdekarren" },
     "Schmugglerloch":   { "name": "Schmugglerloch",   "beruf": "Dieb",      "ort": "Werkstatt", "stufe": 1, "plaetze": 4, "fixkosten": 80,  "kaufpreis": 3000, "startkarren": "Handkarren", "ausbau": "Unterschlupf", "ausbauKosten": 2500, "erfahrungFaktor": 0.5 },
     "Unterschlupf":     { "name": "Unterschlupf",     "beruf": "Dieb",      "ort": "Werkstatt", "stufe": 2, "plaetze": 6, "fixkosten": 120, "startkarren": "Handkarren", "ausbau": "Diebesgilde", "ausbauKosten": 5000, "erfahrungFaktor": 0.5 },
     "Diebesgilde":      { "name": "Diebesgilde",      "beruf": "Dieb",      "ort": "Werkstatt", "stufe": 3, "plaetze": 8, "fixkosten": 180, "startkarren": "Handkarren", "erfahrungFaktor": 0.5 },
@@ -2433,7 +2433,7 @@
       },
       {
         "betrieb": "Klosterhof", "jahreszeit": "Fruehling",
-        "waren": { "Wachs": 1, "Lumpen": 0.5, "Papier": 0.25, "Kerze": 0.25, "Lehrschrift": 0.25 },
+        "waren": { "Wachs": 1, "Stoff": 0.5, "Papier": 0.25, "Kerze": 0.25, "Lehrschrift": 0.25 },
         "gut": { "titel": "Gutes Bienenjahr", "text": "ein gutes Bienenjahr", "vorzeichen": "Die Stöcke sind stark durch den Winter gekommen" },
         "schlecht": { "titel": "Kalter Frühling", "text": "ein kalter Frühling, in dem die Bienen nicht schwärmen", "vorzeichen": "Die Bienen hocken matt in den Körben" },
         "schwer": { "titel": "Bienensterben", "text": "ein Bienensterben", "vorzeichen": "Die Mönche finden tote Völker in den Körben" }

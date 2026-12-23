@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://e2570y727b8a"
-path="res://.godot/imported/lumpenkorb.glb-1317dee511bd7e027b73e23fb3121e80.scn"
+path="res://.godot/imported/stoffkorb.glb-f5fdcf01ff54c147ded84fb79a8643c9.scn"
 
 [deps]
 
-source_file="res://assets/modelle/innen/props/lumpenkorb.glb"
-dest_files=["res://.godot/imported/lumpenkorb.glb-1317dee511bd7e027b73e23fb3121e80.scn"]
+source_file="res://assets/modelle/innen/props/stoffkorb.glb"
+dest_files=["res://.godot/imported/stoffkorb.glb-f5fdcf01ff54c147ded84fb79a8643c9.scn"]
 
 [params]
 

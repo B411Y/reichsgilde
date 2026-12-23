@@ -128,7 +128,7 @@ public partial class MarktAnzeige
                 Dictionary<string, int> Einzeln() => new() { [ware] = Math.Min(_selbstVerkaufMenge, k.Ladung.GetValueOrDefault(ware)) };
                 Dictionary<string, int> Alles() => new() { [ware] = k.Ladung.GetValueOrDefault(ware) };
                 var leer = new Dictionary<string, int>();
-                string? Grund(Dictionary<string, int> verkauf) => verkauf[ware] == 0 ? $"Auf dem Karren liegt keine {ware}."
+                string? Grund(Dictionary<string, int> verkauf) => verkauf[ware] == 0 ? $"{ware}: nichts auf dem Karren."
                     : w.KarrenHandelnVerboten(spieler, gewaehlt.Heimat, gewaehlt.Nr, verkauf, leer);
                 KarrenKnopf(raster, "verkaufen",
                     () => $"Diese Menge zum Marktpreis verkaufen (mit Verhandeln, Steuer und Hafenaufschlag wie beim Verwalter): etwa {Zahlenformat.Ganz(w.Daten.Waren.ContainsKey(ware) ? w.KarrenErloes(k, ware, Einzeln()[ware]) : 0)} {waehrung} vor Steuer.",

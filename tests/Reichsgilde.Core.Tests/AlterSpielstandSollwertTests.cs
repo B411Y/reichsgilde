@@ -88,6 +88,7 @@ static class AlterSpielstandSollwertTests
                 Spielstandfelder.Ohne(n, Spielstandfelder.Kundschaft); // Eröffnungsjahre der Bankbetriebe (Datenversion 101): mit den alten Daten ohne Wirkung
                 Spielstandfelder.Ohne(n, Spielstandfelder.Startkarren); // Merkmal am geschenkten Karren (22.12.2026): nur das Feld
                 Spielstandfelder.MitAltenKarrennamen(n); // Karrenarten ohne Ochsen (Datenversion 99): nur die Namen und das Format
+                n = Spielstandfelder.MitLumpen(n); // „Stoff“ statt „Lumpen“ (Datenversion 111): nur der Name
                 n = Spielstandfelder.MitAltenBetriebsnamen(n); // der Name wächst beim Ausbau mit (23.12.2026): nur die Namen
                 var ist = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(n.ToJsonString()))).ToLowerInvariant();
                 if (Environment.GetEnvironmentVariable("SOLLWERTE_ZEIGEN") is not null) Console.WriteLine($"Jahr {jahr + 1}: {ist}");

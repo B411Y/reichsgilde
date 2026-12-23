@@ -139,6 +139,18 @@ static class Spielstandfelder
         }
         var muster = string.Join("|", erster.Keys.OrderByDescending(n => n.Length).ThenBy(n => n, StringComparer.Ordinal).Select(System.Text.RegularExpressions.Regex.Escape));
         string Alt(string text) => System.Text.RegularExpressions.Regex.Replace(text, muster, m => erster[m.Value]);
+        return Umbenannt(stand, Alt);
+    }
+
+    /// <summary>
+    /// Die Lumpen heißen „Stoff“ (Datenversion 111, 23.12.2026): nur der Name. Für den Vergleich mit Sollwerten eines älteren Kerns überall wieder der alte.
+    /// </summary>
+    public static JsonObject MitLumpen(JsonObject stand) =>
+        Umbenannt(stand, text => System.Text.RegularExpressions.Regex.Replace(text, @"\bStoff\b", "Lumpen"));
+
+    /// <summary>Der Stand mit anderen Namen in Schlüsseln, Werten und Texten; Verzeichnisse, die nach Namen geordnet waren, ordnen sich neu.</summary>
+    static JsonObject Umbenannt(JsonObject stand, Func<string, string> Alt)
+    {
         JsonNode? Kopie(JsonNode? knoten)
         {
             switch (knoten)

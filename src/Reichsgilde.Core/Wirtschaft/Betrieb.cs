@@ -72,7 +72,7 @@ public enum Betriebsart
     /// <summary>Werkstatt des Predigers, Stufe 3.</summary>
     Kathedrale,
 
-    /// <summary>Umlandbetrieb des Predigers (gepachtet). Sammelt Lumpen und Bienenwachs.</summary>
+    /// <summary>Umlandbetrieb des Predigers (gepachtet). Liefert Stoff und Bienenwachs.</summary>
     Klosterhof,
     Schmugglerloch,
     Unterschlupf,

@@ -381,7 +381,7 @@
   "kennung": "prediger",
   "titel": "Prediger",
   "gruppe": "Berufe",
-  "text": "Der Klosterhof liefert Lumpen und Wachs, die Kapelle (→ Kirche → Stadtkirche) macht Papier, Kerzen und Lehrschriften, später Hetzschriften, Psalter, Stundenbücher und Reliquiare. Zur Messe um 10 Uhr kommen die Gläubigen der Stadt und spenden steuerfrei. [[ablass]] und [[beichte]] sind weitere Einnahmequellen, Lehrschrift und Hetzschrift wirken für jedes Haus. Die [[konfession]] beeinflusst die Messe."
+  "text": "Der Klosterhof liefert Stoff und Wachs, die Kapelle (→ Kirche → Stadtkirche) macht Papier, Kerzen und Lehrschriften, später Hetzschriften, Psalter, Stundenbücher und Reliquiare. Zur Messe um 10 Uhr kommen die Gläubigen der Stadt und spenden steuerfrei. [[ablass]] und [[beichte]] sind weitere Einnahmequellen, Lehrschrift und Hetzschrift wirken für jedes Haus. Die [[konfession]] beeinflusst die Messe."
  },
  {
   "kennung": "ablass",
@@ -441,7 +441,7 @@
   "kennung": "rohstoff",
   "titel": "Rohstoff",
   "gruppe": "Waren",
-  "text": "Ein Rohstoff kommt aus einem [[umlandbetrieb]]: Eisen, Silber, Holz, Bruchstein, Granit, Kräuter, Kröten, Gerste, Roggen, Lumpen, Wachs, Lavendel, Jasmin. Nur Gold gibt es allein am Markt. Er wird in Werkstätten zu [[zwischenware|Zwischenwaren]] und [[fertigware|Fertigwaren]] weiterverarbeitet oder unverarbeitet am [[markt]] verkauft."
+  "text": "Ein Rohstoff kommt aus einem [[umlandbetrieb]]: Eisen, Silber, Holz, Bruchstein, Granit, Kräuter, Kröten, Gerste, Roggen, Stoff, Wachs, Lavendel, Jasmin. Nur Gold gibt es allein am Markt. Er wird in Werkstätten zu [[zwischenware|Zwischenwaren]] und [[fertigware|Fertigwaren]] weiterverarbeitet oder unverarbeitet am [[markt]] verkauft."
  },
  {
   "kennung": "zwischenware",
