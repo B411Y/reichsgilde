@@ -416,6 +416,10 @@ public sealed record KassenbuchStand
 {
     public int Jahr { get; init; }
     public Dictionary<Politik.Kassenposten, double> Posten { get; init; } = new();
+
+    /// <summary>Der Steuersatz dieses Jahres, nur wenn er vom geltenden abweicht (fehlt sonst und in alten Spielständen: der geltende).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? SteuersatzProzent { get; init; }
 }
 
 /// <summary>Anträge zu Steuer, Bau und Fest (siehe <see cref="Reichsgilde.Core.Politik.Ratsantraege"/>).</summary>
@@ -723,6 +727,12 @@ public sealed record BankStand
     public long ZufallWuerfe { get; init; }
     public int NaechsterKredit { get; init; }
     public Dictionary<string, double> Kassen { get; init; } = new();
+    /// <summary>
+    /// Höchster Kassenstand des laufenden Jahres je Bankbetrieb (für den Kreditausfall), nur wenn dieses Jahr Geld aus der Kasse ging. Fehlt es
+    /// (auch in Spielständen von vor dem 22.12.2026), gilt der Kassenstand von jetzt.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, double>? KassenHoechststand { get; init; }
     public Dictionary<string, double> Zinssaetze { get; init; } = new();
     public List<KreditStand> Kredite { get; init; } = new();
     public Dictionary<string, Bank.Bankbuch> DiesesJahr { get; init; } = new();
@@ -756,6 +766,10 @@ public sealed record DiebeStand
     public long ZufallWuerfe { get; init; }
     public List<DiebesauftragStand> Auftraege { get; init; } = new();
     public List<DiebesbriefStand> Briefe { get; init; } = new();
+
+    /// <summary>Konto-Nummer → heute Nacht schon erledigte Aufträge (nur zwischen 20 und 23 Uhr; fehlt sonst und in alten Spielständen).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, int>? Erledigt { get; init; }
 
     /// <summary>Konto-Nummer → Beute und Fänge der Taschendiebe.</summary>
     public Dictionary<string, Gauner.Diebesbuch> DiesesJahr { get; init; } = new();
@@ -1274,6 +1288,10 @@ public sealed record KontoStand
     /// <summary>Hauswächter am Wohnhaus (fehlt in alten Spielständen = keiner).</summary>
     public bool Hauswaechter { get; init; }
 
+    /// <summary>Hauswächter in diesem Jahr eingestellt: Spielminute, ab der sein Lohn zählt (fehlt sonst und in Spielständen bis 22.12.2026 = ab Jahresbeginn).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? HauswaechterLohnAb { get; init; }
+
     /// <summary>Gekaufte Einrichtung des Wohnhauses (Kennungen aus „wohnen.einrichtung“, PR #224; null = keine).</summary>
     public List<string>? WohnhausEinrichtung { get; init; }
 
@@ -1357,6 +1375,10 @@ public sealed record BetriebStand
     /// <summary>Waren, die der Karren nicht von selbst verkauft (null: keine; alte Spielstände).</summary>
     public List<string>? Zurueckgehalten { get; init; }
     public bool Waechter { get; init; }
+
+    /// <summary>Wächter in diesem Jahr eingestellt: Spielminute, ab der sein Lohn zählt (fehlt sonst und in Spielständen bis 22.12.2026 = ab Jahresbeginn).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? WaechterLohnAb { get; init; }
     public int SabotageMinuten { get; init; }
     public int UmbauMinuten { get; init; }
 
@@ -1399,6 +1421,10 @@ public sealed record ArbeiterStand
     public double Laune { get; init; } = 50;
     public long? AusfallBis { get; init; }
     public long EingestelltUm { get; init; }
+
+    /// <summary>In diesem Jahr eingestellt: Spielminute, ab der sein Lohn zählt (fehlt sonst und in Spielständen bis 22.12.2026 = ab Jahresbeginn).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? LohnAb { get; init; }
     public long? PraemieBis { get; init; }
     public int UnzufriedenStunden { get; init; }
 
@@ -1518,6 +1544,10 @@ public sealed record KarrenStand
     /// <summary>Dunkle Nacht bei der Abfahrt (true) für den offenen Überfall; fehlt sonst.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public bool? UeberfallNacht { get; init; }
+
+    /// <summary>Karren der Startausstattung (true): bringt beim Verkauf nichts; sonst nicht geschrieben, fehlt in älteren Spielständen (dann wie gekauft).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Startkarren { get; init; }
 }
 
 public sealed record MarktstandStand

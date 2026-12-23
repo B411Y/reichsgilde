@@ -382,6 +382,7 @@ public partial class Stadtansicht
         var schild = Beschriftung("", a.Mitte + k + new Vector3(0, 3.9f, -1.4f), 30, a.Innen);
         Arbeiterfigur? figur = null;
         var figurStand = "";
+        var versehrung = new VersehrungsMerker();
         a.Raumzustaende.Add((zeit, arbeitszeit) =>
         {
             var farbe = haus.Farbe();
@@ -389,7 +390,7 @@ public partial class Stadtansicht
             if (_raum?.Kennung != RaumKontor || haus.Konto() is not { } konto) return; // nur der gezeigte Raum braucht Figuren und Text
             var w = _simulation?.Wirtschaft;
             var oberhaupt = haus.FamilieWohntHier() ? w?.Familien.Von(konto)?.Oberhaupt : null;
-            var stand = oberhaupt is null ? "Schreiber" : $"{oberhaupt.Nummer}:{farbe}";
+            var stand = oberhaupt is null ? "Schreiber" : $"{oberhaupt.Nummer}:{farbe}:{versehrung.Stand(w!.Familien, new[] { oberhaupt }, zeit)}";
             if (stand != figurStand)
             {
                 if (figur is not null) { a.Besucher.Remove(figur); SitzendeEntfernen(figur); }
@@ -397,7 +398,7 @@ public partial class Stadtansicht
                 // Das Oberhaupt ist die echte Person aus dem Familienbuch (Baukasten: dasselbe Rezept wie in Wohnstube und Rat); es schreibt im alten Rig,
                 // mit Passanten-Skelett sitzt es (Schreiben gibt es dort noch nicht).
                 figur = oberhaupt is not null
-                    ? InnenFigurBauen(a, platz, FigurenBaukasten.Von(oberhaupt, _simulation?.Zeit.Jahr ?? 0, true, true, new Farbwert(farbe.R, farbe.G, farbe.B)),
+                    ? InnenFigurBauen(a, platz, MitVersehrung(FigurenBaukasten.Von(oberhaupt, _simulation?.Zeit.Jahr ?? 0, true, true, new Farbwert(farbe.R, farbe.G, farbe.B)), w!.Familien, oberhaupt),
                         "Schreiben", "Sitzen", FigurenBaukasten.Sitzflaeche, vorderkante: 0.30f) // Stuhl 0,6 m tief
                     : PersonBauen(a, a.Innen!, platz, Volk.Mensch, new Color(0.22f, 0.26f, 0.36f), Kopfputz.Barett, 0.3f);
                 if (oberhaupt is not null) BaukastenMelden("Kontor", 1);
@@ -453,6 +454,7 @@ public partial class Stadtansicht
         var figuren = new List<(Arbeiterfigur Figur, bool NurAbends)>();
         var (stuecke, hausfarben) = WohnstubeEinrichtungAnlegen(a, s);
         var familienStand = "";
+        var versehrung = new VersehrungsMerker();
         a.Raumzustaende.Add((zeit, arbeitszeit) =>
         {
             if (_raum?.Kennung != RaumWohnstube) return;
@@ -462,7 +464,7 @@ public partial class Stadtansicht
             foreach (var (kennung, knoten) in stuecke) knoten.Visible = gekauft?.Contains(kennung) == true;
             foreach (var stoff in hausfarben) stoff.AlbedoColor = farbe;
             var familie = haus.Konto() is { } konto ? w?.Familien.Von(konto) : null;
-            var stand = familie is null ? "" : farbe + string.Join(",", familie.Lebende.Select(p => $"{p.Nummer}:{(w!.Familien.IstVolljaehrig(p) ? 1 : 0)}"));
+            var stand = familie is null ? "" : farbe + string.Join(",", familie.Lebende.Select(p => $"{p.Nummer}:{(w!.Familien.IstVolljaehrig(p) ? 1 : 0)}")) + "|" + versehrung.Stand(w!.Familien, familie.Lebende, zeit);
             if (stand != familienStand)
             {
                 foreach (var (f, _) in figuren) { a.Besucher.Remove(f); SitzendeEntfernen(f); }
@@ -531,7 +533,7 @@ public partial class Stadtansicht
         var hausfarbe = new Farbwert(farbe.R, farbe.G, farbe.B);
         Arbeiterfigur Figur(Person p, Arbeitsplatz platz, string bewegung, string probeBewegung)
         {
-            var rezept = FigurenBaukasten.Von(p, jahr, buch.IstVolljaehrig(p), p == familie.Oberhaupt, hausfarbe);
+            var rezept = MitVersehrung(FigurenBaukasten.Von(p, jahr, buch.IstVolljaehrig(p), p == familie.Oberhaupt, hausfarbe), buch, p);
             var figur = InnenFigurBauen(a, platz, rezept, bewegung, probeBewegung, platz.Sitzt ? FigurenBaukasten.Sitzflaeche : null, vorderkante: 0.175f, // Bank 0,35 m tief
                 eltern: eltern, mitte: eigenePlaetze is null ? null : Vector3.Zero);
             a.Besucher.Add(figur);

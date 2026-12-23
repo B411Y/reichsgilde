@@ -29,7 +29,7 @@ public partial class CharakterAnzeige
         {
             var fremd = Hauptmenue.Text(daten, $"Wirkt {name}", 14, stufe > 0 ? StressFarbe(stufe) : Grau);
             fremd.MouseFilter = MouseFilterEnum.Stop;
-            fremd.TooltipText = $"Wie es in {(p.Geschlecht == Geschlecht.Frau ? "ihr" : "ihm")} aussieht, seht Ihr nur von außen: {name}.\nMehr zu [[stress|Stress]].";
+            fremd.TooltipText = $"Wie es in {(p.Geschlecht == Geschlecht.Frau ? "ihr" : "ihm")} aussieht, seht ihr nur von außen: {name}.\nMehr zu [[stress|Stress]].";
             return;
         }
         var wert = buch.Stress(p);

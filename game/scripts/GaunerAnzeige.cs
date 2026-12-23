@@ -184,7 +184,7 @@ public partial class GaunerAnzeige : PanelContainer
         bandSpalte.AddChild(new Control { CustomMinimumSize = new Vector2(0, HinterzimmerStil.Mass("kopf_frei")) });
         var kopf = HinterzimmerStil.Container<VBoxContainer>(HinterzimmerStil.Container<MarginContainer>(bandSpalte, "HzBandkopf"), "HzDicht");
         HinterzimmerStil.Text(kopf, "Hinterzimmer", "HzEinbandTitel",
-            tipp: $"Bei Nacht und Nebel: Bestellt wird jetzt, ausgeführt heute um 20 Uhr, bezahlt im Voraus. Jedes Gaunerstück hinterlässt eine Spur fürs Gericht, " +
+            tipp: $"Bei Nacht und Nebel: Bestellt wird jetzt, ausgeführt heute Nacht ab 20 Uhr, bezahlt im Voraus. Jedes Gaunerstück hinterlässt eine Spur fürs Gericht, " +
                   $"und mit {Prozent(g.ZeugenChance)} Chance (bei einem Wächter {Prozent(g.ZeugenChanceWaechter)}) erkennt euch ein Zeuge. Der Hehler zahlt {Prozent(g.HehlerAnteil)} des Marktwerts.");
         HinterzimmerStil.Text(kopf, $"Aktionspunkte: {_spieler.Aktionspunkte.Vorrat}", "HzEinbandText",
             tipp: $"Viele Taten kosten Aktionspunkte. Zum Jahreswechsel kommen {w.AktionspunkteJeRunde} dazu.");

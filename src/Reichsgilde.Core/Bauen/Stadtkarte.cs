@@ -759,14 +759,15 @@ public sealed class Stadtkarte
 
     /// <summary>
     /// Die Partiekarte: dieselbe Karte mit einer anderen Startbelegung und anderen Betriebsnamen an Werkstattplätzen (Kennung → Name, null:
-    /// keiner). Alles Übrige teilt sie mit dieser Karte (Wege, Gelände, Natur, auch die schon gerechneten Formen – die Geometrie ist dieselbe).
-    /// Diese Karte bleibt unverändert.
+    /// keiner). Alles Übrige teilt sie mit dieser Karte (Wege, Natur, auch die schon gerechneten Formen – die Geometrie ist dieselbe), nur das
+    /// Gelände rechnet sie selbst: Es ebnet die Bauflächen ihrer eigenen Häuser ein. Diese Karte bleibt unverändert.
     /// </summary>
     internal Stadtkarte MitBelegung(Startbelegung start, IReadOnlyDictionary<string, string?> betriebe)
     {
         var k = (Stadtkarte)MemberwiseClone();
         k._start = start;
-        k._gebaeude = Gebaeude.Select(g => betriebe.TryGetValue(g.Kennung, out var name) && name != g.Betrieb ? g.MitBetrieb(name) : g).ToList();
+        (k._gelaendeform, k._wasserplan, k._bauflaechen) = (null, null, null); // die Form fragt sonst weiter die Bauflächen dieser Karte ab
+        k._gebaeude =Gebaeude.Select(g => betriebe.TryGetValue(g.Kennung, out var name) && name != g.Betrieb ? g.MitBetrieb(name) : g).ToList();
         return k;
     }
 

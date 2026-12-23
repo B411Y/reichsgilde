@@ -73,6 +73,9 @@ static class Spielstandfelder
     /// </summary>
     public static readonly string[] Kundschaft = { "KundschaftSeit" };
 
+    /// <summary>Das Merkmal des geschenkten Karrens (22.12.2026): nur das neue Feld; was es bewirkt (kein Erlös beim Verkauf), bleibt im Vergleich sichtbar.</summary>
+    public static readonly string[] Startkarren = { "Startkarren" };
+
     /// <summary>Entfernt diese Felder überall im Spielstand, auch wenn sie etwas tragen (für Felder aus <see cref="NurLaden"/>).</summary>
     public static void Ohne(JsonNode? knoten, IReadOnlyCollection<string> felder)
     {

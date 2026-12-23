@@ -92,6 +92,7 @@ public partial class Stadtansicht
         _grasWurzel = null;
         _grasKacheln.Clear();
         _grasNeu.Clear();
+        _grasLaeufe.Clear(); // angefangene Läufe rechneten noch den alten Boden
         _grasAlles = true;
         _grasBlickFuer = null;
     }
@@ -308,6 +309,7 @@ public partial class Stadtansicht
         var alles = _grasAlles;
         _grasAlles = false;
         _grasNeu.Clear();
+        if (alles) _grasLaeufe.Clear(); // alles wird jetzt neu gerechnet: Ein älterer Lauf schriebe danach seinen alten Stand darüber
         if (liste.Count == 0) return;
         var anfangUsec = Time.GetTicksUsec();
         var haeppchen = _entwurf is not null && !alles;

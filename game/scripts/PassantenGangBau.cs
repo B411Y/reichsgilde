@@ -3,7 +3,7 @@ using Godot;
 namespace Reichsgilde;
 
 /// <summary>Erweitert den Spieler um lokale Schleifen. GLB und geteilte Quellbibliothek bleiben unverändert.</summary>
-internal sealed class PassantenGangBau
+internal sealed partial class PassantenGangBau
 {
     private readonly Dictionary<(int Art, int Gang, bool Arbeit), Animation> _vorrat = new();
 

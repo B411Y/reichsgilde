@@ -298,8 +298,8 @@ public static class Kalkulation
 
     /// <summary>
     /// Gewinn je Stück dieser Ware in diesem Betrieb (Tooltips): Erlös am Markt (mit Verhandlungsgeschick und – verkaufen die Karren am Hafen –
-    /// dem Aufschlag für Ausfuhrware, <see cref="Stadtwirtschaft.HafenFaktor"/>) − Umsatzsteuer des Hauses
-    /// − Zutaten zum Marktpreis − Lohnanteil − Unterhaltsanteil. Lohn (wie ihn die Jahresabrechnung zahlt, <see cref="Betrieb.LohnJeArbeiter"/>)
+    /// dem Aufschlag für Ausfuhrware, <see cref="Stadtwirtschaft.HafenFaktor"/>; × <see cref="Betrieb.PreisFaktor"/>) − Umsatzsteuer des Hauses
+    /// − Zutaten zum Marktpreis (× <see cref="Betrieb.RohstoffFaktor"/>) − Lohnanteil − Unterhaltsanteil. Lohn (wie ihn die Jahresabrechnung zahlt, <see cref="Betrieb.LohnJeArbeiter"/>)
     /// und Unterhalt (mit dem Wächter) werden nach der Herstellzeit verteilt: Jahreskosten ÷ (Leistung × Arbeitsminuten) × Minuten je Stück.
     /// Ohne Personal rechnet sie mit einem Gesellen. Umland: Förderzeit statt Herstellzeit, keine Zutaten.
     /// </summary>
@@ -309,9 +309,11 @@ public static class Kalkulation
         var marktpreis = w.Markt[ware].Preis;
         var verkaufsfaktor = w.Familien.VerkaufsFaktor(b.Konto);
         var hafenfaktor = w.HafenFaktor(b, ware); // Aufschlag am Hafen wie die Abrechnung
-        var preis = marktpreis * verkaufsfaktor * hafenfaktor;
+        var betriebsfaktor = b.PreisFaktor; // Vorarbeiter „Guter Ruf“, Ladentheke – wie die Abrechnung (Betrieb.Verkaufen)
+        var preis = marktpreis * verkaufsfaktor * hafenfaktor * betriebsfaktor;
         var steuer = preis * w.SteuersatzMarkt(b.Konto);
-        var zutaten = daten.Zutaten.Sum(z => w.Markt[z.Key].Preis * z.Value);
+        var rohstofffaktor = b.RohstoffFaktor; // Vorarbeiter „Sparsam“
+        var zutaten = daten.Zutaten.Sum(z => w.Markt[z.Key].Preis * z.Value) * rohstofffaktor;
         var minuten = b.IstWerkstatt ? b.MinutenJeStueck(ware) : daten.Zeit;
         var leistung = Leistung(w, b);
         var lohn = b.Lohnkosten;
@@ -325,7 +327,8 @@ public static class Kalkulation
         var unterhalt = b.Unterhalt + (b.Waechter && w.Daten.Gauner is { } g ? g.WaechterKosten : 0);
         var jeMinute = leistung > 0 ? 1 / (leistung * b.Arbeitsminuten) : 0; // Anteil an den Jahreskosten je Arbeitsminute eines Gesellen
         var stueckeProJahr = minuten > 0 && leistung > 0 ? leistung * b.Arbeitsminuten / minuten : 0; // so viele Stück schafft der Betrieb im Jahr
-        return new Stueckrechnung(preis, steuer, zutaten, lohn * jeMinute * minuten, unterhalt * jeMinute * minuten, minuten, marktpreis, verkaufsfaktor, hafenfaktor, unterhalt, lohn, stueckeProJahr);
+        return new Stueckrechnung(preis, steuer, zutaten, lohn * jeMinute * minuten, unterhalt * jeMinute * minuten, minuten, marktpreis, verkaufsfaktor, hafenfaktor, unterhalt, lohn, stueckeProJahr,
+            betriebsfaktor, rohstofffaktor);
     }
 
     /// <summary>Was eine volle Ladung dieses Karrens ungefähr wert ist (mit den Waren, die der Betrieb verkauft).</summary>
@@ -351,8 +354,11 @@ public static class Kalkulation
 /// <param name="Jahresunterhalt">Unterhalt bzw. Pacht des Betriebs im Jahr (mit Wächter).</param>
 /// <param name="Jahreslohn">Löhne des Betriebs im Jahr (bzw. eines Gesellen, wenn niemand arbeitet).</param>
 /// <param name="StueckeProJahr">So viele Stück dieser Ware schafft der Betrieb im Jahr; Lohn und Unterhalt je Stück sind der Jahresbetrag ÷ diese Zahl.</param>
+/// <param name="Betriebsfaktor">Faktor des Betriebs auf den Erlös (<see cref="Betrieb.PreisFaktor"/>: Vorarbeiter „Guter Ruf“, Ladentheke; 1 = keiner).</param>
+/// <param name="Rohstofffaktor">Faktor des Betriebs auf die Zutaten (<see cref="Betrieb.RohstoffFaktor"/>: Vorarbeiter „Sparsam“; 1 = keiner), in <paramref name="Zutaten"/> schon drin.</param>
 public sealed record Stueckrechnung(double Preis, double Steuer, double Zutaten, double Lohn, double Unterhalt, double Minuten,
-    double Marktpreis = 0, double Verkaufsfaktor = 1, double Hafenfaktor = 1, double Jahresunterhalt = 0, double Jahreslohn = 0, double StueckeProJahr = 0)
+    double Marktpreis = 0, double Verkaufsfaktor = 1, double Hafenfaktor = 1, double Jahresunterhalt = 0, double Jahreslohn = 0, double StueckeProJahr = 0,
+    double Betriebsfaktor = 1, double Rohstofffaktor = 1)
 {
     /// <summary>Was ein Stück nach Steuer, Zutaten, Lohn und Unterhalt bringt.</summary>
     public double Gewinn => Preis - Steuer - Zutaten - Lohn - Unterhalt;
