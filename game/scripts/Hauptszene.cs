@@ -371,6 +371,7 @@ public partial class Hauptszene : Node
             lade.Fortschritt(anteil, bild < 2 ? "Gras wächst …" : "Letzte Handgriffe …");
             if (bild >= 1 && bild - 1 < proben.Length) _stadt.WetterProbe(proben[bild - 1]);
             if (bild == 2) _stadt.VoegelUndTiereVorbauen(); // sonst baut sie das erste Bild nach dem Ladebildschirm (Stadtansicht.Voegel.cs)
+            if (bild == 2 && proben.Length > 0) _stadt.BaustelleVorwaermen(true); // Pipelines des ersten Neubaus (Stadtansicht.Bauauftrag.cs)
             Ladezeit.Teil("Aktualisieren hinter dem Ladebild", () => _stadt.Aktualisieren(GetProcessDeltaTime()));
             await Ladebildschirm.Bild(GetTree());
             if (Verlassen) return;
@@ -381,6 +382,7 @@ public partial class Hauptszene : Node
             if (ruhig >= 3 || jetzt - anfang > 5000) break;
         }
         _stadt.WetterProbe(null);
+        _stadt.BaustelleVorwaermen(false);
     }
 
     /// <summary>Was nach dem Aufbau der Stadt kommt: Spielmenü, Ereignisse der Partie, Tempo und die Startoptionen, die eine fertige Stadt brauchen.</summary>

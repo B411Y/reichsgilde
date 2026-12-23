@@ -502,6 +502,7 @@ public partial class Stadtansicht : Node3D
         _probeArtLauf?.Dispose(); // ein angefangenes Nachbacken gibt sein Modell frei (Stadtansicht.Passantenprobe.cs)
         _probeArtLauf = null;
         Nachbackt = Vorwaermt = false;
+        BauauftraegeAufgeben(); // Baustellen im Aufbau (Stadtansicht.Bauauftrag.cs)
         FuellVorgeladenAbholen(); // angeforderte Baukästen, falls der Aufbau nicht bis dahin kam (Stadtansicht.Restflaechen.cs)
         Fenster.BloomGeaendert -= BloomNachfuehren;
         Fenster.VerdeckungGeaendert -= VerdeckungNachfuehren;
@@ -808,7 +809,7 @@ public partial class Stadtansicht : Node3D
         {
             ModellStufeSetzen(modell, Modellstufe(b.Stufe), b.UmbauMinuten > 0 && !S2Aktiv);
             // Mit S2 steht beim Umbau dasselbe Gerüst mit Staub wie beim Neubau (Stadtansicht.S2.cs); danach kommt die neue Stufe.
-            UmbauSetzen(modell.Wurzel, WerkstattModellDatei(b.Artdaten.Beruf), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff));
+            UmbauSetzen(modell.Wurzel, WerkstattModellDatei(b.Artdaten.Beruf), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff), BauVerteilt);
         }
         if (a.Schild is not null)
             a.Schild.Text = b.Name + (b.UmbauMinuten > 0 ? " (Umbau)" : ""); // die Stufe zeigt das Modell – eine zweite Zeile überdeckte die Nachbarn
