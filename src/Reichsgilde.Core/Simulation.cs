@@ -121,6 +121,10 @@ public sealed class Simulation
             if (Zeit.Jahr != altesJahr)
                 Jahresabrechnung(altesJahr);
 
+            // Die Uhr steht auf der neuen Minute: Marktfaktoren (Jahreszeit, Festmarkt, Einwohner) gleich setzen, wie das Laden es tut –
+            // sonst rechneten Befehle vor dem nächsten Tick noch mit denen der alten Minute.
+            Wirtschaft?.EinwohnerZaehlen();
+
             if (!IstBeendet && Zeit.Tagesphase != altePhase)
                 PhaseBegonnen?.Invoke(Zeit.Tagesphase);
         }
