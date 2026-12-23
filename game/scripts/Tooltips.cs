@@ -38,6 +38,18 @@ public partial class Tooltips : Node
     /// <summary>Sekunden, die ein Tooltip nach dem Weggehen der Maus bleibt – so lange braucht die Maus von der Quelle in den Tooltip.</summary>
     private const double Nachlauf = 0.4;
 
+    private const string MerkTitel = "rg_tipp_titel", MerkFarbe = "rg_tipp_farbe";
+
+    /// <summary>Gibt dem Tooltip eines Steuerelements eine Titelzeile und, für Waren, die Farbe der Wertigkeit für Titel und Rahmen.</summary>
+    public static void Merken(Control wer, string titel, Color? farbe = null)
+    {
+        wer.SetMeta(MerkTitel, titel);
+        if (farbe is { } f) wer.SetMeta(MerkFarbe, f);
+        else if (wer.HasMeta(MerkFarbe)) wer.RemoveMeta(MerkFarbe);
+    }
+
+    private static Color? GemerkteFarbe(Control? wer) => wer is not null && wer.HasMeta(MerkFarbe) ? wer.GetMeta(MerkFarbe).AsColor() : null;
+
     private static Theme Thema => _thema ??= GD.Load<Theme>("res://scenes/tooltip_thema.tres");
     private static Theme? _thema;
     private static Color Gold => Thema.GetColor("gold", "TooltipFarben");
@@ -53,6 +65,8 @@ public partial class Tooltips : Node
         public Control Rechts = null!;
         public VBoxContainer Spalte = null!;
         public Control? Quelle;
+        public Color? Farbe; // Rahmen in der Wertigkeit (nur Waren, sonst grau aus dem Thema)
+        public Label? Kopf;
         public Tipp? Eltern;
         public List<Tipp> Kinder = new();
         public string Roh = "";
@@ -227,6 +241,18 @@ public partial class Tooltips : Node
             if (t.Eltern is null && t.Quelle is { } lebendig && IsInstanceValid(lebendig) && lebendig.IsInsideTree()
                 && lebendig.GetTooltip(lebendig.GetLocalMousePosition()) is { Length: > 0 } frisch && frisch != t.Roh) Auffrischen(t, frisch);
 
+            // Titel und Rahmenfarbe der Quelle nachziehen
+            if (t.Eltern is null && t.Quelle is { } merkt && IsInstanceValid(merkt) && merkt.HasMeta(MerkTitel))
+            {
+                if (t.Kopf is { } kopfzeile) kopfzeile.Text = merkt.GetMeta(MerkTitel).AsString();
+                if (GemerkteFarbe(merkt) != t.Farbe)
+                {
+                    t.Farbe = GemerkteFarbe(merkt);
+                    t.Kopf?.AddThemeColorOverride("font_color", t.Farbe ?? Gold);
+                    t.Tafel.QueueRedraw();
+                }
+            }
+
             if (t.Fest) continue;
 
             var imTipp = t.Tafel.GetGlobalRect().HasPoint(maus);
@@ -363,7 +389,7 @@ public partial class Tooltips : Node
         return Testbegriffe.TryGetValue(kennung, out var test) && OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--tiptest")) ? test : null;
     }
 
-    /// <summary>Die Holztafel des Hinweises: Holz der Lade, dunkler Schleier, schlichte Kante (festgeheftet in Gold) – alles aus dem Thema.</summary>
+    /// <summary>Die Tafel des Hinweises: eckig, dunkler Grund, dünne Kante (grau, bei Waren in der Farbe der Wertigkeit) – alles aus dem Thema.</summary>
     private static void TafelZeichnen(Tipp t)
     {
         var flaeche = new Rect2(Vector2.Zero, t.Tafel.Size);
@@ -372,7 +398,7 @@ public partial class Tooltips : Node
         t.Tafel.DrawRect(flaeche, Thema.GetColor("schleier", "TooltipTafel"));
         var breite = Thema.GetConstant("kante_breite", "TooltipTafel");
         if (breite <= 0) return;
-        Color Kante(string seite) => Thema.GetColor(t.Fest ? "kante_fest" : seite, "TooltipTafel");
+        Color Kante(string seite) => t.Farbe ?? Thema.GetColor(t.Fest ? "kante_fest" : seite, "TooltipTafel");
         LadeZeichner.Kante(t.Tafel, flaeche, breite, Kante("kante_oben"), Kante("kante_rechts"), Kante("kante_unten"), Kante("kante_links"), LadeFlaeche.Seiten.Alle);
     }
 
@@ -380,6 +406,8 @@ public partial class Tooltips : Node
     {
         var t = new Tipp { Eltern = eltern, Kennung = kennung, Quelle = quelle, Anker = maus, Zeiger = Mauszeiger.ZeigerBereich() };
         eltern?.Kinder.Add(t);
+        if (quelle is not null && quelle.HasMeta(MerkTitel)) titel = quelle.GetMeta(MerkTitel).AsString();
+        t.Farbe = GemerkteFarbe(quelle);
 
         t.Tafel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop, Modulate = new Color(1, 1, 1, 0) };
         t.Tafel.AddThemeStyleboxOverride("panel", Thema.GetStylebox("lose", "TooltipTafel"));
@@ -396,8 +424,9 @@ public partial class Tooltips : Node
         {
             var kopf = new Label { Text = titel };
             kopf.AddThemeFontSizeOverride("font_size", Thema.GetConstant("titel", "TooltipMasse")); // ab 20 nimmt Schriften.cs die Überschriftschrift
-            kopf.AddThemeColorOverride("font_color", Gold);
+            kopf.AddThemeColorOverride("font_color", t.Farbe ?? Gold);
             t.Spalte.AddChild(kopf);
+            t.Kopf = kopf;
         }
 
         t.Roh = roh; // der Text, wie ihn die Quelle liefert (zum Vergleichen beim Auffrischen)

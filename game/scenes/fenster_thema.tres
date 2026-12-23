@@ -19,6 +19,35 @@
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/symbole/gefahr.svg" id="s_gefahr"]
 
 ; Alegreya fett (Gewicht 700, Ziffern in Versalhöhe und gleich breit); 2003265652 = „wght“, 1819178349 = „lnum“, 1953396077 = „tnum“
+; Bausteine des Marktfensters („Verkaufstisch“, TischBausteine.cs und Warenbild.cs)
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_ol.webp" id="t_stein_ecke_ol"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_or.webp" id="t_stein_ecke_or"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_ul.webp" id="t_stein_ecke_ul"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_ur.webp" id="t_stein_ecke_ur"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_kante_o.webp" id="t_stein_kante_o"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_kante_u.webp" id="t_stein_kante_u"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_kante_l.webp" id="t_stein_kante_l"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_kante_r.webp" id="t_stein_kante_r"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/eiche.webp" id="t_eiche"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/pergament_neun.webp" id="t_pergament_neun"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/pergament_mitte.webp" id="t_pergament_mitte"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_schlicht.webp" id="t_stahl_schlicht"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_schlicht_klein.webp" id="t_stahl_schlicht_klein"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_gut.webp" id="t_stahl_gut"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_gut_klein.webp" id="t_stahl_gut_klein"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_edel.webp" id="t_stahl_edel"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_edel_klein.webp" id="t_stahl_edel_klein"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_kostbar.webp" id="t_stahl_kostbar"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_kostbar_klein.webp" id="t_stahl_kostbar_klein"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/rahmenschatten.png" id="t_rahmenschatten"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/holzknopf.webp" id="t_holzknopf"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/holzknopf_haupt.webp" id="t_holzknopf_haupt"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/steinknopf.webp" id="t_steinknopf"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/steinplakette.webp" id="t_steinplakette"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/vertiefung.webp" id="t_vertiefung"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/wachssiegel.webp" id="t_wachssiegel"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/muenze.webp" id="t_muenze"]
+
 [sub_resource type="FontVariation" id="Fett"]
 base_font = ExtResource("7_text")
 variation_opentype = {
@@ -493,6 +522,213 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
+
+[sub_resource type="StyleBoxFlat" id="TischFokus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.82, 0.45, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischKnopf_normal"]
+texture = ExtResource("t_holzknopf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxTexture" id="TischKnopf_hover"]
+texture = ExtResource("t_holzknopf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+modulate_color = Color(1.15, 1.15, 1.15, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischKnopf_pressed"]
+texture = ExtResource("t_holzknopf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+modulate_color = Color(0.88, 0.88, 0.88, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischKnopf_hover_pressed"]
+texture = ExtResource("t_holzknopf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+modulate_color = Color(0.95, 0.95, 0.95, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischKnopf_disabled"]
+texture = ExtResource("t_holzknopf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+modulate_color = Color(0.6, 0.6, 0.6, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischKnopfHaupt_normal"]
+texture = ExtResource("t_holzknopf_haupt")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxTexture" id="TischKnopfHaupt_hover"]
+texture = ExtResource("t_holzknopf_haupt")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+modulate_color = Color(1.15, 1.15, 1.15, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischKnopfHaupt_pressed"]
+texture = ExtResource("t_holzknopf_haupt")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+modulate_color = Color(0.88, 0.88, 0.88, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischKnopfHaupt_hover_pressed"]
+texture = ExtResource("t_holzknopf_haupt")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+modulate_color = Color(0.95, 0.95, 0.95, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischKnopfHaupt_disabled"]
+texture = ExtResource("t_holzknopf_haupt")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+modulate_color = Color(0.6, 0.6, 0.6, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischSteinKnopf_normal"]
+texture = ExtResource("t_steinknopf")
+texture_margin_left = 0.0
+texture_margin_top = 0.0
+texture_margin_right = 0.0
+texture_margin_bottom = 0.0
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="TischSteinKnopf_hover"]
+texture = ExtResource("t_steinknopf")
+texture_margin_left = 0.0
+texture_margin_top = 0.0
+texture_margin_right = 0.0
+texture_margin_bottom = 0.0
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+modulate_color = Color(1.15, 1.15, 1.15, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischSteinKnopf_pressed"]
+texture = ExtResource("t_steinknopf")
+texture_margin_left = 0.0
+texture_margin_top = 0.0
+texture_margin_right = 0.0
+texture_margin_bottom = 0.0
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+modulate_color = Color(0.88, 0.88, 0.88, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischSteinKnopf_hover_pressed"]
+texture = ExtResource("t_steinknopf")
+texture_margin_left = 0.0
+texture_margin_top = 0.0
+texture_margin_right = 0.0
+texture_margin_bottom = 0.0
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+modulate_color = Color(0.95, 0.95, 0.95, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischSteinKnopf_disabled"]
+texture = ExtResource("t_steinknopf")
+texture_margin_left = 0.0
+texture_margin_top = 0.0
+texture_margin_right = 0.0
+texture_margin_bottom = 0.0
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+modulate_color = Color(0.6, 0.6, 0.6, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischPlakette"]
+texture = ExtResource("t_steinplakette")
+texture_margin_left = 10.0
+texture_margin_top = 10.0
+texture_margin_right = 10.0
+texture_margin_bottom = 10.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxTexture" id="TischMulde"]
+texture = ExtResource("t_vertiefung")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
 
 [resource]
 
@@ -1108,3 +1344,104 @@ TafelRasterKinder/constants/v_separation = 2
 TafelRasterBrautschau/base_type = &"GridContainer"
 TafelRasterBrautschau/constants/h_separation = 12
 TafelRasterBrautschau/constants/v_separation = 3
+TischRahmen/icons/ecke_ol = ExtResource("t_stein_ecke_ol")
+TischRahmen/icons/ecke_or = ExtResource("t_stein_ecke_or")
+TischRahmen/icons/ecke_ul = ExtResource("t_stein_ecke_ul")
+TischRahmen/icons/ecke_ur = ExtResource("t_stein_ecke_ur")
+TischRahmen/icons/kante_o = ExtResource("t_stein_kante_o")
+TischRahmen/icons/kante_u = ExtResource("t_stein_kante_u")
+TischRahmen/icons/kante_l = ExtResource("t_stein_kante_l")
+TischRahmen/icons/kante_r = ExtResource("t_stein_kante_r")
+TischRahmen/icons/grund = ExtResource("t_eiche")
+TischRahmen/constants/breite = 28
+TischRahmen/constants/abstand = 10
+TischRahmen/constants/grund_mass = 500
+TischBlatt/icons/neun = ExtResource("t_pergament_neun")
+TischBlatt/icons/mitte = ExtResource("t_pergament_mitte")
+TischBlatt/constants/quelle = 104
+TischBlatt/constants/breite = 52
+TischBlatt/constants/einzug = 14
+TischBlatt/constants/kachel = 256
+TischBlatt/constants/abstand = 36
+Warenbild/icons/rahmen_0 = ExtResource("t_stahl_schlicht")
+Warenbild/icons/rahmen_klein_0 = ExtResource("t_stahl_schlicht_klein")
+Warenbild/icons/rahmen_1 = ExtResource("t_stahl_gut")
+Warenbild/icons/rahmen_klein_1 = ExtResource("t_stahl_gut_klein")
+Warenbild/icons/rahmen_2 = ExtResource("t_stahl_edel")
+Warenbild/icons/rahmen_klein_2 = ExtResource("t_stahl_edel_klein")
+Warenbild/icons/rahmen_3 = ExtResource("t_stahl_kostbar")
+Warenbild/icons/rahmen_klein_3 = ExtResource("t_stahl_kostbar_klein")
+Warenbild/icons/schatten = ExtResource("t_rahmenschatten")
+Warenbild/colors/wertigkeit_0 = Color(0.7255, 0.7059, 0.6588, 1)
+Warenbild/colors/wertigkeit_1 = Color(0.4902, 0.7020, 0.3529, 1)
+Warenbild/colors/wertigkeit_2 = Color(0.4196, 0.6235, 0.9020, 1)
+Warenbild/colors/wertigkeit_3 = Color(0.9412, 0.7529, 0.2824, 1)
+Warenbild/colors/punkt_grund = Color(0.09, 0.0627, 0.043, 1)
+Warenbild/constants/gross = 152
+Warenbild/constants/klein = 48
+Warenbild/constants/einzug_gross = 22
+Warenbild/constants/einzug_klein = 28
+Warenbild/constants/schatten = 1333
+Warenbild/constants/punkt = 8
+Warenbild/constants/punkt_abstand = 3
+TischKnopf/base_type = &"Button"
+TischKnopf/styles/normal = SubResource("TischKnopf_normal")
+TischKnopf/styles/hover = SubResource("TischKnopf_hover")
+TischKnopf/styles/pressed = SubResource("TischKnopf_pressed")
+TischKnopf/styles/hover_pressed = SubResource("TischKnopf_hover_pressed")
+TischKnopf/styles/disabled = SubResource("TischKnopf_disabled")
+TischKnopf/styles/focus = SubResource("TischFokus")
+TischKnopf/colors/font_color = Color(1, 0.945, 0.824, 1)
+TischKnopf/colors/font_hover_color = Color(1, 0.945, 0.824, 1)
+TischKnopf/colors/font_pressed_color = Color(1, 0.945, 0.824, 1)
+TischKnopf/colors/font_hover_pressed_color = Color(1, 0.945, 0.824, 1)
+TischKnopf/colors/font_focus_color = Color(1, 0.945, 0.824, 1)
+TischKnopf/colors/font_disabled_color = Color(1, 0.945, 0.824, 0.6)
+TischKnopf/fonts/font = SubResource("Fett")
+TischKnopf/font_sizes/font_size = 18
+TischKnopfHaupt/base_type = &"Button"
+TischKnopfHaupt/styles/normal = SubResource("TischKnopfHaupt_normal")
+TischKnopfHaupt/styles/hover = SubResource("TischKnopfHaupt_hover")
+TischKnopfHaupt/styles/pressed = SubResource("TischKnopfHaupt_pressed")
+TischKnopfHaupt/styles/hover_pressed = SubResource("TischKnopfHaupt_hover_pressed")
+TischKnopfHaupt/styles/disabled = SubResource("TischKnopfHaupt_disabled")
+TischKnopfHaupt/styles/focus = SubResource("TischFokus")
+TischKnopfHaupt/colors/font_color = Color(1, 0.945, 0.824, 1)
+TischKnopfHaupt/colors/font_hover_color = Color(1, 0.945, 0.824, 1)
+TischKnopfHaupt/colors/font_pressed_color = Color(1, 0.945, 0.824, 1)
+TischKnopfHaupt/colors/font_hover_pressed_color = Color(1, 0.945, 0.824, 1)
+TischKnopfHaupt/colors/font_focus_color = Color(1, 0.945, 0.824, 1)
+TischKnopfHaupt/colors/font_disabled_color = Color(1, 0.945, 0.824, 0.6)
+TischKnopfHaupt/fonts/font = SubResource("Fett")
+TischKnopfHaupt/font_sizes/font_size = 18
+TischSteinKnopf/base_type = &"Button"
+TischSteinKnopf/styles/normal = SubResource("TischSteinKnopf_normal")
+TischSteinKnopf/styles/hover = SubResource("TischSteinKnopf_hover")
+TischSteinKnopf/styles/pressed = SubResource("TischSteinKnopf_pressed")
+TischSteinKnopf/styles/hover_pressed = SubResource("TischSteinKnopf_hover_pressed")
+TischSteinKnopf/styles/disabled = SubResource("TischSteinKnopf_disabled")
+TischSteinKnopf/styles/focus = SubResource("TischFokus")
+TischSteinKnopf/colors/font_color = Color(0.114, 0.09, 0.071, 1)
+TischSteinKnopf/colors/font_hover_color = Color(0.114, 0.09, 0.071, 1)
+TischSteinKnopf/colors/font_pressed_color = Color(0.114, 0.09, 0.071, 1)
+TischSteinKnopf/colors/font_hover_pressed_color = Color(0.114, 0.09, 0.071, 1)
+TischSteinKnopf/colors/font_focus_color = Color(0.114, 0.09, 0.071, 1)
+TischSteinKnopf/colors/font_disabled_color = Color(0.114, 0.09, 0.071, 0.6)
+TischSteinKnopf/fonts/font = SubResource("Fett")
+TischSteinKnopf/font_sizes/font_size = 22
+TischSteinKnopf/constants/seite = 38
+TischPlakette/base_type = &"PanelContainer"
+TischPlakette/styles/panel = SubResource("TischPlakette")
+TischPlaketteText/base_type = &"Label"
+TischPlaketteText/colors/font_color = Color(0.114, 0.09, 0.071, 1)
+TischPlaketteText/font_sizes/font_size = 17
+TischPlaketteZahl/base_type = &"Label"
+TischPlaketteZahl/colors/font_color = Color(0.114, 0.09, 0.071, 1)
+TischPlaketteZahl/fonts/font = SubResource("Fett")
+TischPlaketteZahl/font_sizes/font_size = 21
+TischMulde/base_type = &"PanelContainer"
+TischMulde/styles/panel = SubResource("TischMulde")
+TischSiegel/icons/siegel = ExtResource("t_wachssiegel")
+TischSiegel/constants/seite = 34
+TischMuenze/icons/muenze = ExtResource("t_muenze")
+TischMuenze/constants/seite = 22

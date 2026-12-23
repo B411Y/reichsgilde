@@ -279,6 +279,7 @@ public sealed class EinstellungenAnzeige
     private readonly HSlider _tooltipZeit;
     private readonly Label _tooltipZeitWert;
     private readonly CheckButton _tooltipTaste;
+    private readonly CheckButton _punkte;
     // Spiel
     private readonly OptionButton _sitzung;
     private readonly OptionButton _sitzungsTempoWahl;
@@ -776,6 +777,11 @@ public sealed class EinstellungenAnzeige
             Fenster.TooltipFestSetzen(Fenster.TooltipFestZeit, an);
             Auffrischen();
         });
+        _punkte = Schalter(s, "Wertigkeit auch als Punkte", () => "Warenbilder zeigen zur Rahmenfarbe ein bis drei Punkte: gut, edel, kostbar.", an =>
+        {
+            Fenster.WertigkeitPunkteSetzen(an);
+            Auffrischen();
+        });
 
         spalte.AddChild(new HSeparator());
         Hauptmenue.Knopf(spalte, "Zurück", zurueck);
@@ -929,6 +935,7 @@ public sealed class EinstellungenAnzeige
         _tooltipZeit.SetValueNoSignal(Fenster.TooltipFestZeit * 2);
         _tooltipZeitWert.Text = Fenster.TooltipFestZeit.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) + " s";
         _tooltipTaste.SetPressedNoSignal(Fenster.TooltipNurMitTaste);
+        _punkte.SetPressedNoSignal(Fenster.WertigkeitPunkte);
         _siegelBewegung.SetPressedNoSignal(Meldungseinstellungen.Bewegung);
         foreach (var (art, auswahl) in _meldungsWahl)
             auswahl.Select(Math.Min((int)Meldungseinstellungen.Wirksam(art), auswahl.ItemCount - 1));
