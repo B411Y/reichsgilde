@@ -102,10 +102,10 @@ public sealed partial class Stadtwirtschaft
             return $"{name} ist erst ab dem Stand {l.MindestStand} zu haben – {konto.Inhaber} ist {StandVon(konto).Name}.";
         var art = Daten.Art(l.Art);
         if (Daten.Berufe.Count > 0 && konto.Berufe.Count > 0 && !konto.Beherrscht(art.Beruf)) // ohne jedes Handwerk darf man mit jedem anfangen
-            return $"{name} ist ein Betrieb der {art.Beruf}. {konto.Inhaber} beherrscht dieses Handwerk nicht – erst erlernen.";
+            return $"{name} gehört zum Beruf {art.Beruf}. {konto.Inhaber} beherrscht dieses Handwerk nicht – erst erlernen.";
         if (Kirchenwesen.KirchengrenzeVerboten(konto, l.Art) is { } kirchen) return kirchen; // höchstens eine Kirche je Glaube
         if (l.MindestGrad > 1 && konto.Meistergrad(art.Beruf) < l.MindestGrad)
-            return $"{name} ist eine {art.Name} (Stufe {art.Stufe}) – dafür braucht es {art.Beruf} im {l.MindestGrad}. Meistergrad, " +
+            return $"{name} hat schon Stufe {art.Stufe} ({art.Name}) – dafür braucht es {art.Beruf} im {l.MindestGrad}. Meistergrad, " +
                    $"{konto.Inhaber} ist im {konto.Meistergrad(art.Beruf)}.";
         // Kaufpreis plus die Kosten des ersten Jahres müssen gedeckt sein – sonst droht sofort die Schuldenfalle.
         if (konto.Vermoegen < l.Kaufpreis + art.Fixkosten)
@@ -256,15 +256,14 @@ public sealed partial class Stadtwirtschaft
         Markt.Staende.Any(s => s.Ware == ware) ? Markt[ware].Preis : Daten.Waren.GetValueOrDefault(ware)?.Grundpreis ?? 0;
 
     /// <summary>
-    /// Löhne (mit Wächter) und Unterhalt bzw. Pacht, anteilig bis heute. Sonst würden sie erst am Jahresende fällig –
-    /// und wer kurz davor verkauft, hätte das ganze Jahr umsonst arbeiten lassen.
+    /// Löhne (mit Wächter, jeder ab seiner Einstellung) und Unterhalt bzw. Pacht (ab Jahresbeginn) bis heute. Sonst würden sie erst am
+    /// Jahresende fällig – und wer kurz davor verkauft, hätte das ganze Jahr umsonst arbeiten lassen.
     /// </summary>
-    private (double Loehne, double Fixkosten) Abrechnung(Betrieb betrieb)
-    {
-        var anteil = Uhr.TagesFortschritt;
-        var loehne = betrieb.Lohnkosten + (betrieb.Waechter && Daten.Gauner is { } g ? g.WaechterKosten : 0);
-        return (loehne * anteil, betrieb.Unterhalt * anteil);
-    }
+    private (double Loehne, double Fixkosten) Abrechnung(Betrieb betrieb) =>
+        (betrieb.LohnBisHeute(betrieb.Arbeiter) + betrieb.WaechterlohnBisHeute, betrieb.Unterhalt * Uhr.TagesFortschritt);
+
+    /// <summary>„ (Lohn bis heute: 120 Gulden)“ für die Antwort auf das Entlassen – leer, wenn nichts fällig war.</summary>
+    internal string LohnText(double lohn) => lohn > 0 ? $" (Lohn bis heute: {Zahlenformat.Ganz(lohn)} {Daten.Allgemein.Waehrung})" : "";
 
     private Befehlsergebnis VerkaufenAusfuehren(Betrieb betrieb)
     {

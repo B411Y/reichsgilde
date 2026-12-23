@@ -27,6 +27,12 @@ public sealed class Arbeiter
     /// <summary>Seit dieser Spielminute arbeitet er hier (für die Dienstzeit bis zur Beförderung).</summary>
     public long EingestelltUm { get; internal set; }
 
+    /// <summary>
+    /// Ab dieser Spielminute zählt sein Lohn in diesem Jahr (Nutzer 22.12.2026: der Lohn zählt ab der Einstellung); null: seit Jahresbeginn –
+    /// auch in Spielständen von davor, dort steht nur <see cref="EingestelltUm"/>. Zum Jahreswechsel wieder null.
+    /// </summary>
+    public long? LohnAb { get; internal set; }
+
     /// <summary>Bis zu dieser Spielminute wirkt eine Prämie auf seine Laune (null = keine).</summary>
     public long? PraemieBis { get; internal set; }
 
@@ -74,7 +80,7 @@ public sealed class Arbeiter
     internal ArbeiterStand Sichern() => new()
     {
         Nummer = Nummer, Arbeitskraft = Arbeitskraft, Ware = Ware, Laune = Laune, AusfallBis = AusfallBis,
-        EingestelltUm = EingestelltUm, PraemieBis = PraemieBis, UnzufriedenStunden = UnzufriedenStunden,
+        EingestelltUm = EingestelltUm, LohnAb = LohnAb, PraemieBis = PraemieBis, UnzufriedenStunden = UnzufriedenStunden,
         Name = Name, Volk = Volk, Geschlecht = Geschlecht, Gesicht = Aussehen.Gesicht, Haar = Aussehen.Haar, Augen = Aussehen.Augen,
         AlterBeimEinstellen = AlterBeimEinstellen,
         Erfahrung = Erfahrung, Eigenschaft = Eigenschaft, EigenschaftWahl = EigenschaftWahl?.ToList(),
@@ -82,7 +88,7 @@ public sealed class Arbeiter
 
     internal static Arbeiter Laden(ArbeiterStand s) => new(s.Nummer, s.Arbeitskraft, s.EingestelltUm, s.Laune)
     {
-        Ware = s.Ware, AusfallBis = s.AusfallBis, PraemieBis = s.PraemieBis, UnzufriedenStunden = s.UnzufriedenStunden,
+        Ware = s.Ware, AusfallBis = s.AusfallBis, LohnAb = s.LohnAb, PraemieBis = s.PraemieBis, UnzufriedenStunden = s.UnzufriedenStunden,
         Name = s.Name ?? "", Volk = s.Volk ?? Volk.Mensch, Geschlecht = s.Geschlecht ?? Geschlecht.Mann,
         Aussehen = new Aussehen(s.Gesicht ?? 0, s.Haar ?? default, s.Augen ?? default),
         AlterBeimEinstellen = s.AlterBeimEinstellen ?? 0, Erfahrung = s.Erfahrung ?? 0, Eigenschaft = s.Eigenschaft,

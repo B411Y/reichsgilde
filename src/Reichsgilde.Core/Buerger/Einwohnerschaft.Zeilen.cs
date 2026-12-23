@@ -11,7 +11,8 @@ namespace Reichsgilde.Core.Buerger;
 ///     keine Schmalhäuser (ab 6 m); die einfachen Wohnhäuser danach im Mauerring, dann in der Vorstadt, zuletzt im Kern – je nächst zum Markt.
 ///     Jeder belegte Platz wird ein Einwohnerhaus (<see cref="Bauwesen.EinwohnerhausSetzen"/>).
 ///   • Umzug (<see cref="Bauwesen.EinwohnerhausWeicht"/>): Weicht ein Einwohnerhaus einem Neubau, zieht der Haushalt in die nächste Kulisse
-///     ab 4 m, sonst auf die nächste Lücke, sonst auf das nächste Bauland (je ab 4 m, nächst zum alten Haus). Gibt es keinen Platz, wohnt er
+///     ab 4 m, sonst auf die nächste Lücke, sonst auf das nächste Bauland (je ab 4 m, nächst zum alten Haus), vor der Mauer nicht näher als 4 m
+///     an einem Haus eines Spielers oder KI-Hauses (<see cref="Bauwesen.FreiNebenNeubau"/>). Gibt es keinen Platz, wohnt er
 ///     ohne Haus in der Zeile weiter und zieht ein, sobald eine Kulisse oder Lücke frei wird.
 ///
 /// Kein Würfel: Alles folgt fest aus der Karte und der Reihenfolge der Plätze. Ohne Zeilen (Abschnitt „zeilen“ fehlt, keine Fronten) wie bisher.
@@ -107,7 +108,7 @@ public sealed partial class Einwohnerschaft
                     : karte.MarktAbstandQuadrat(p.Flaeche.X, p.Flaeche.Z);
                 static int Rang(Zeilenplatz p) => p.Zustand == Zeilenzustand.Kulisse ? 0 : p.FreiBis is not null ? 1 : 2;
                 var ziel = _w.Bauen.Zeilenplaetze
-                    .Where(p => p.Zustand != Zeilenzustand.Einwohnerhaus && Bewohnbar(p))
+                    .Where(p => p.Zustand != Zeilenzustand.Einwohnerhaus && Bewohnbar(p) && !_w.Bauen.FreiNebenNeubau(p))
                     .OrderBy(Rang).ThenBy(Abstand).ThenBy(p => p.Nummer)
                     .FirstOrDefault();
                 if (ziel is not null && _w.Bauen.EinwohnerhausSetzen(ziel.Nummer, true))

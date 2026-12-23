@@ -38,7 +38,7 @@ static class LandhandelTests
     static Stadtwirtschaft Stadt(string json, string? karte = "greybox")
     {
         var w = new Stadtwirtschaft(Wirtschaftsdaten.AusJson(json), Partieeinstellungen.Standard.StartStatut, 1400);
-        if (karte is not null) w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte(karte)));
+        if (karte is not null) w.KarteSetzen(Testdaten.Partiekarte(karte));
         w.EinwohnerZaehlen();
         return w;
     }
@@ -71,7 +71,7 @@ static class LandhandelTests
             }
             // Wird die Karte erst nach dem ersten Zählen gesetzt, findet die Stadt ihren Hafen trotzdem
             var spaet = Stadt(json, karte: null);
-            spaet.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            spaet.KarteSetzen(Testdaten.Partiekarte("greybox"));
             spaet.EinwohnerZaehlen();
             Pruefe.Wahr(spaet.Schiffahrt.HatHafen && spaet.Markt["Eisen"].LandhandelAngebot == 1.5, "Karte später");
         }),

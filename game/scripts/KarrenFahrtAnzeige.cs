@@ -69,7 +69,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     protected override void Aufbauen(Stadtwirtschaft w, Betrieb b)
     {
         var karren = Karren(w, b);
-        Titel("Karrenfahrt", b, "Karren wählen, Ziel wählen, losschicken. Am Ziel steht der Karren, bis Ihr ihm einen Befehl gebt.");
+        Titel("Karrenfahrt", b, "Karren wählen, Ziel wählen, losschicken. Am Ziel steht der Karren, bis ihr ihm einen Befehl gebt.");
         if (w.HausFaehrtAutomatisch(Spieler!))
         {
             Hauptmenue.Text(Inhalt, "Die Karren dieses Hauses fahren von selbst zum Markt und zurück (Entwicklerhaken „Karren fahren automatisch“).", Masz("schrift"), Leise, umbruchBreite: Masz("breite") - 60);

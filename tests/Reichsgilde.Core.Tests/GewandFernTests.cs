@@ -8,7 +8,9 @@ static class GewandFernTests
         {
             Pruefe.Gleich(new FigurenLod.Gewandsatz(false, 0), FigurenLod.Gewand(0)!);
             Pruefe.Gleich(new FigurenLod.Gewandsatz(true, 5), FigurenLod.Gewand(1)!);
-            foreach (int art in new[] { -1, 2, 4, 8, 1000 })
+            Pruefe.Gleich(new FigurenLod.Gewandsatz(false, 0), FigurenLod.Gewand(6)!);
+            Pruefe.Gleich(new FigurenLod.Gewandsatz(true, 5), FigurenLod.Gewand(9)!);
+            foreach (int art in new[] { -1, 2, 3, 4, 5, 7, 8, 1000 })
                 Pruefe.Wahr(FigurenLod.Gewand(art) is null, $"kein Schnitt für {art}");
         }),
         ("Stadtgewand: Zoomfahrt mit Hysterese in beiden Richtungen", () =>

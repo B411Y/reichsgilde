@@ -142,7 +142,7 @@ public partial class Stadtansicht
         if (tisch == GastTisch.Barde) return FigurenBaukasten.Statist(platz, Volk.Elb, false, "Barde");
         var wahl = Streuung(nummer, 71) % 12;
         var volk = tisch == GastTisch.Stamm ? Volk.Mensch : wahl switch { 6 or 7 => Volk.Zwerg, 8 => Volk.Halbling, 9 => Volk.Elb, 10 => Volk.Ork, _ => Volk.Mensch };
-        var frau = tisch != GastTisch.Stamm && Streuung(nummer, 53) % 4 == 0;
+        var frau = tisch != GastTisch.Stamm && !volk.NurMaenner() && Streuung(nummer, 53) % 4 == 0;
         Kopfbedeckung? kopf = tisch == GastTisch.Stamm || frau ? null // Ratsherr: Barett, Frauen: Haube (Katalog)
             : (Streuung(nummer, 29) % 5) switch { 0 => Kopfbedeckung.Barett, 1 => Kopfbedeckung.Strohhut, 2 => Kopfbedeckung.Kapuze, _ => Kopfbedeckung.Keine };
         return FigurenBaukasten.Statist(platz, volk, frau, tisch == GastTisch.Stamm ? "Ratsherr" : "Gast", kopf);

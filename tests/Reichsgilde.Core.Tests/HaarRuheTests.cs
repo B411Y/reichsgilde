@@ -12,7 +12,7 @@ static class HaarRuheTests
         throw new FileNotFoundException();
     }
 
-    static byte[] Roh(string datei) => HaarAnpassung.Entpacken(File.ReadAllBytes(datei + ".gz"));
+    static byte[] Roh(string datei) => Haardaten.Lesen(datei + ".gz");
 
     static void Abstand(string volk)
     {

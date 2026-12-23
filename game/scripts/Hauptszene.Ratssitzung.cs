@@ -147,7 +147,9 @@ public partial class Hauptszene
             _auswahlKennung = "Rathaus";
         }
         StimmrundePruefen();
-        if (_sitzungZuZeigen is { } gezeigt && !_sitzungsTafel.Laeuft && _spulen == 0)
+        // Läuft gerade eine Schwarzblende (Haus betreten oder verlassen), wartet die Sitzung ihr Ende ab: Sonst betritt die Blende danach
+        // ihr Haus, und die Sitzung liefe ohne den Ratssaal im Bild. Die Zeit steht so lange (Haltegrund „Ratssitzung“).
+        if (_sitzungZuZeigen is { } gezeigt && !_sitzungsTafel.Laeuft && _spulen == 0 && !_stadt.UebergangLaeuft)
         {
             _sitzungZuZeigen = null;
             _pauseVorWiederholung = _simulation.Takt.Spielerpause; // die Zeit hält der Haltegrund „Ratssitzung“ an (seit dem Jahreswechsel)
