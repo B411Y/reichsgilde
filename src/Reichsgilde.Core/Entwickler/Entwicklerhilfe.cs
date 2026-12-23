@@ -253,6 +253,7 @@ public sealed class Entwicklerhilfe
         var (p, _, fehler) = Angehoeriger(nummer, brautschau: true);
         if (fehler is not null) return fehler;
         _w.Familien.AnKrankheitSterben(p!, "plötzlich");
+        _w.ToteBetriebeFreigeben(); // starb das Haus aus: gleich wie am Ende jeder Minute – sonst stünde nach einem Laden in der Pause anderes zum Verkauf
         return Befehlsergebnis.Ok($"{p!.Name} ist gestorben.");
     }
 

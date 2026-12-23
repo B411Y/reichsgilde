@@ -322,7 +322,7 @@ public sealed partial class Stadtwirtschaft
     /// Betriebe bankrotter oder erloschener Häuser stehen zum Verkauf wie verkaufte Werkstätten (Entscheidung vom 17.10.2026) –
     /// ohne Erlös: Die Gläubiger bzw. die Stadt nehmen sie. Personal ist schon fort (<see cref="Stilllegen"/>), Lager und Karren gehen mit.
     /// </summary>
-    private void ToteBetriebeFreigeben()
+    internal void ToteBetriebeFreigeben()
     {
         if (_betriebe.All(b => b.Konto.IstAktiv)) return;
         foreach (var gruppe in _betriebe.Where(b => !b.Konto.IstAktiv).GroupBy(b => b.Konto).ToList())

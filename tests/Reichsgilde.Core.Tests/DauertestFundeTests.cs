@@ -176,6 +176,20 @@ static class DauertestFundeTests
             Pruefe.Wahr(!sim.Wirtschaft.Ausfuehren(spieler, new EntwicklerGulden(double.MaxValue)).Erfolg, "zweimal");
             Pruefe.Wahr(double.IsFinite(spieler.Vermoegen), "endlich");
         }),
+
+        ("Fund Entwicklertod: Stirbt ein Haus per Entwicklerbefehl aus, stehen seine Betriebe sofort zum Verkauf – in der Pause gespeichert und geladen ist es derselbe Zustand", () =>
+        {
+            var (sim, spieler) = Partie("Schmied");
+            var w = sim.Wirtschaft!;
+            sim.EntwicklerErlaubt = true;
+            var haus = w.Rivalen[0].Konto;
+            var betrieb = w.Betriebe.First(b => b.Konto == haus).Name;
+            GleichNachDemLaden(sim, "vorher"); // Gegenprobe
+            Pruefe.Wahr(w.Ausfuehren(spieler, new EntwicklerTod(w.Familien.Von(haus)!.Oberhaupt.Nummer)).Erfolg, "Tod");
+            Pruefe.Wahr(haus.IstErloschen, "ledig und ohne Kinder: erloschen");
+            GleichNachDemLaden(sim, "nach dem Tod");
+            Pruefe.Wahr(w.FreieLiegenschaften.Any(l => l.Name == betrieb), $"{betrieb} steht zum Verkauf");
+        }),
     };
 
     /// <summary>Speichern, laden: derselbe Zustand (Prüfsumme des Kerns).</summary>
