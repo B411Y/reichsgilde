@@ -47,6 +47,32 @@ static class KartenformenTests
         }
     }
 
+    /// <summary>
+    /// Rechnet Netz, Wasserplan und Bett von Köln ins Fach, ändert dann an der Karte und ihrer frisch geladenen Vergleichskarte dasselbe: Die nächste
+    /// Partiekarte darf die alten Formen nicht bekommen (<c>Formenstand</c>).
+    /// </summary>
+    static void NieDieAlten(string was, Action<Stadtkarte> aendern)
+    {
+        var (karte, frisch) = (Laden("koeln"), Laden("koeln"));
+        var erste = Kopie(karte);
+        var netz = erste.KarrennetzGemerkt(true, true);
+        _ = erste.Gelaendeform.Weghoehe(1, 1);
+        _ = erste.Wasserplan;
+        Pruefe.Wahr(ReferenceEquals(netz, Kopie(karte).KarrennetzGemerkt(true, true)), was + ": Gegenprobe, ohne Änderung dasselbe Netz");
+        aendern(karte);
+        aendern(frisch);
+        var zweite = Kopie(karte);
+        Pruefe.Wahr(!ReferenceEquals(netz, zweite.KarrennetzGemerkt(true, true)), was + ": neues Netz");
+        WieFrisch(was, zweite, frisch);
+    }
+
+    static void EinGebaeudeWeg(Stadtkarte k, Func<Kartengebaeude, bool> welches)
+    {
+        var i = k.Gebaeude.FindIndex(g => welches(g));
+        Pruefe.Wahr(i >= 0, "Gegenprobe: Die Karte hat so ein Gebäude");
+        k.Gebaeude.RemoveAt(i);
+    }
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Kartenformen: Partiekarten teilen Netz, Wasserplan und Bett der Wege – Bit für Bit wie eine frisch geladene Karte (alle Karten)", () =>
@@ -150,6 +176,45 @@ static class KartenformenTests
                         k.Hoehen!.WertSetzen(i, j, k.Hoehen.Wert(i, j) + 150);
             WieFrisch("andere Höhen", Kopie(karte), frischHoehe);
         }),
+
+        ("Kartenformen: Urkarte zuerst gezeichnet – jede Partiekarte danach ebnet nur ihre eigenen Neubauten ein", () =>
+        {
+            var karte = Laden("greybox");
+            var orte = Orte(karte);
+            // das Gelände der Urkarte ist schon gelesen, bevor die Partien ihre Kopien bekommen
+            var vorher = orte.Select(o => Bits(karte.Gelaendeform.Hoehe(o.X, o.Z))).ToList();
+            IReadOnlyList<Kartenort> Platz(Kartenort m) => new[] { new Kartenort(m.X - 5, m.Z - 5), new Kartenort(m.X + 5, m.Z - 5), new Kartenort(m.X + 5, m.Z + 5), new Kartenort(m.X - 5, m.Z + 5) };
+            var (plaetzeA, plaetzeB) = (orte.Where((_, i) => i % 120 == 0).Select(Platz).ToList(), orte.Where((_, i) => i % 120 == 60).Select(Platz).ToList());
+            var (a, b) = (Kopie(karte), Kopie(karte));
+            a.BauflaechenSetzen(() => plaetzeA);
+            b.BauflaechenSetzen(() => plaetzeB);
+            foreach (var (name, partie, plaetze) in new[] { ("erste", a, plaetzeA), ("zweite", b, plaetzeB) })
+            {
+                var frisch = Laden("greybox");
+                frisch.BauflaechenSetzen(() => plaetze);
+                var anders = 0;
+                for (var i = 0; i < orte.Count; i++)
+                {
+                    var boden = Bits(partie.Gelaendeform.Hoehe(orte[i].X, orte[i].Z));
+                    Pruefe.Wahr(boden == Bits(frisch.Gelaendeform.Hoehe(orte[i].X, orte[i].Z)), name + " Partie: nur die eigenen Neubauten eingeebnet");
+                    if (boden != vorher[i]) anders++;
+                }
+                Pruefe.Wahr(anders > 5, $"Gegenprobe: Die Bauplätze der {name}n Partie ändern den Boden ({anders})");
+            }
+            for (var i = 0; i < orte.Count; i++) Pruefe.Wahr(vorher[i] == Bits(karte.Gelaendeform.Hoehe(orte[i].X, orte[i].Z)), "Boden der Urkarte");
+        }),
+
+        ("Kartenformen: Fällt ein Gewässer weg, bekommt die nächste Partie nie die alten Formen", () =>
+            NieDieAlten("ohne Gewässer", k => k.Wasser.RemoveAt(0))),
+
+        ("Kartenformen: Fällt ein Übergang weg, bekommt die nächste Partie nie die alten Formen", () =>
+            NieDieAlten("ohne Übergang", k => k.Uebergaenge.RemoveAt(0))),
+
+        ("Kartenformen: Fällt ein Hafen weg, bekommt die nächste Partie nie die alten Formen", () =>
+            NieDieAlten("ohne Hafen", k => EinGebaeudeWeg(k, g => g.Baustein is { AmUfer: true }))),
+
+        ("Kartenformen: Fällt ein Marktplatz weg, bekommt die nächste Partie nie die alten Formen", () =>
+            NieDieAlten("ohne Marktplatz", k => EinGebaeudeWeg(k, g => g.Katalog == Stadtkarte.MarktKatalog))),
 
         ("Kartenformen: Testdaten.Partiekarte gibt jedes Mal eine eigene Karte – Gebäude, Bauflächen und Klappbrücke einer Partie kommen in keiner anderen an", () =>
         {
