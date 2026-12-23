@@ -143,7 +143,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 
 ## Entscheidungen
 
-### Begleitschutz: eine Formel (W-3, PR #…)
+### Begleitschutz: eine Formel (W-3, PR #669)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -176,7 +176,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Betriebsplatz | Bei eingerasteten Werkstätten gilt der Winkel der Front. Bauvorschau, Karren und Darstellung nutzen dieselbe Fläche. Ein schräger Hof kann dadurch eine andere Zufahrt und Fahrzeit haben. Gespeicherte Rechtecke und Datenversion bleiben erhalten. | 15.12.2026 |
 | Flächen | Kern und Darstellung bestimmen das größte passende Giebelmodul mit der Toleranz des Trennachsentests. Das L-Eckhaus muss einschließlich Hof frei sein. Bei schiefem Anschluss darf der betroffene Flügel bis zu 30 cm kürzer werden, solange mindestens 80 % des Nennmaßes bleiben. | 15.12.2026 |
 
-### Überfall draußen an der Überfallstelle (UE-1 = A, Datenversion 110, PR #…)
+### Überfall draußen an der Überfallstelle (UE-1 = A, Datenversion 110, PR #678)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -187,7 +187,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Ausgleich (UE-2) | Nutzer 21.12.2026: draußen ja, aber nicht mehr Überfälle als vorher. Die Chance richtet sich wieder nach der Tageszeit der Abfahrt (`Karren.UeberfallNacht`, gespeichert nur bei offenem Überfall); gewürfelt wird an der Stelle. Messung wie oben, nachher2 8db7cd496: Karrenüberfall 97,9 → 97,2 (vorher 0e77265d1), Angriffe je Fahrt Normal 7,16 → 7,18 %, Stadtwache 6,17 → 6,18 %, Schwer 7,94 → 7,79 %, Keine 7,05 → 6,52 % (nur rund 2.000 Fahrten, Streuung); Abwehrquoten gleich. | 21.12.2026 |
 | Begleiter (UE-3) | Nach einem gelungenen Überfall ist der Karren leer, die Begleiter verschwinden mit der Ladung (Darstellung zeigt Geleit nur am beladenen Karren). | 21.12.2026 |
 
-### Versehrungen sichtbar – Abfragen (VS-1, Weg A, PR #…)
+### Versehrungen sichtbar – Abfragen (VS-1, Weg A, PR #687)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -196,7 +196,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Bruchverband | Solange `Person.Krankheit` der Knochenbruch ist. Beginn = Ende − `dauer` + 1 (nur Jahr; der Tick wird nicht gespeichert). Glied immer das Bein, weil daraus „Lahm“ werden kann. | 22.12.2026 |
 | Medicus-Hinweis | Befund aus dem Konzept bestätigt: `FamilienAnzeige.MedicusVerhindert` zeigte allen die Grundchance 25 %, auch Starken (12,5 %) und schon Lahmen (keine Gefahr). Der Wurf war richtig, nur die Anzeige falsch – kein Balancing. Die Anzeige liest jetzt `AnlassRisiken(p, AnlassBruchVerheilt)` mit einer Nachkommastelle und entfällt bei vorhandenem „Lahm“ (kleine Änderung in `game/scripts/FamilienAnzeige.cs`, Bereich Oberfläche). | 22.12.2026 |
 
-### Verstärkte Eichentür statt Eisentür (PR #…)
+### Verstärkte Eichentür statt Eisentür (PR #693)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -204,7 +204,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Datenversion | Bleibt 110: Kein Wert, kein Feld und keine Regel ändert sich, nichts im Code fragt danach. Ein Spielstand bringt seine Daten mit; alte Partien laden unverändert und zeigen weiter „Eisentür“, neue den neuen Namen. | 22.12.2026 |
 | Merge | Erst zusammen mit dem Türmodell. | 22.12.2026 |
 
-### Befunde der API-Prüfung: Bauen, Gelände, Kartenwerkstatt (PR #…)
+### Befunde der API-Prüfung: Bauen, Gelände, Kartenwerkstatt (PR #696)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -219,7 +219,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Datei ohne `gebaeude` | Neue Gebäude werden geschrieben; ohne Gebäude fehlt der Abschnitt weiter. | 22.12.2026 |
 | Umriss Umlandbetrieb | Beim Setzen verlangt `PruefeStelle` noch keinen Betriebsnamen; beim Ziehen und in der Fehlerliste schon. | 22.12.2026 |
 
-### Befunde der Code-Prüfung (PR #…)
+### Befunde der Code-Prüfung (PR #692)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -240,6 +240,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Messung | Cloud-Rechner mit 4 Kernen, gemessen auf main 6be18fa7 + dieser PR: seriell 5:49 bis 6:45 → 3:54 bis 4:18 Minuten, `--parallel` (2 Fäden) 3:54 → 2:43, `--parallel=4` 2:51 → 2:19 und 2:22. Ausgaben aller Tests bis auf Zeitangaben gleich, `messen 15 6` mit und ohne Greybox zeichengleich. | 23.12.2026 |
 | Datenversion | Bleibt: kein Wert, keine Regel, kein Feld im Spielstand geändert. | 23.12.2026 |
 ### Befunde der Wirtschaftsprüfung (PR #…)
+### Befunde der Wirtschaftsprüfung (PR #696)
 
 Tests: `WirtschaftsBefundeTests`. Keine Werte und keine Datenversion geändert.
 
@@ -257,7 +258,7 @@ Tests: `WirtschaftsBefundeTests`. Keine Werte und keine Datenversion geändert.
 | Barde | Ab 22 Uhr nicht mehr buchbar, außer im Gasthaus: Am Stammtisch wirkt er noch zum Jahreswechsel. | 22.12.2026 |
 | Erfahrung im Umland | Bei zwei Rohstoffen sammelt niemand Erfahrung, wenn jeder Rohstoff, an dem gearbeitet wird, stillsteht. | 22.12.2026 |
 
-### Lohn ab der Einstellung (PR #…)
+### Lohn ab der Einstellung (PR #696)
 
 Tests: `LohnAbEinstellungTests`. Keine Werte und keine Datenversion geändert.
 
@@ -270,7 +271,7 @@ Tests: `LohnAbEinstellungTests`. Keine Werte und keine Datenversion geändert.
 | Rücklage | `OffeneJahreskosten` und `OffeneKosten` rechnen die Löhne ab der Einstellung, für den Verwalter und die Hochrechnung der KI. Lohnkosten im Jahr, Lohn je Arbeiter und Gewinn je Stück bleiben Jahresbeträge. | 22.12.2026 |
 | Sollwerte | `AlterSpielstandSollwertTests` (drei Jahre) und `HafenRuhtTests` (drittes Jahr) sind neu gerechnet, allein wegen des Lohnbeginns: Löscht man ihn im selben Kern nach jeder Minute, gelten überall die alten Werte. Für den Sammelstand siehe „Zusammenführen der API-Prüfung“. `BetriebsrechnungTests` erwartet den Lohn eines um 9 Uhr Eingestellten jetzt ab 9 Uhr statt für das ganze Jahr. | 22.12.2026 |
 
-### Befunde der Code-Prüfung: Familie, Geheimnisse, Rat, Gericht, Unterwelt (PR #…)
+### Befunde der Code-Prüfung: Familie, Geheimnisse, Rat, Gericht, Unterwelt (PR #696)
 
 Jeder Fall ist mit einem Test in `ApiLebenTests` nachgestellt, der ohne die Behebung scheitert. Werte und Datenversion bleiben.
 
@@ -288,7 +289,7 @@ Jeder Fall ist mit einem Test in `ApiLebenTests` nachgestellt, der ohne die Behe
 | Hauschronik | Einträge der Jahresrechnung stehen im alten Jahr, wie Tod und Erbfolge (`Stadtwirtschaft.RechnetAltesJahrAb`); alte Einträge bleiben. Dazu Gründungsalter und „geb.“ berichtigt. Im Entwicklerfenster hat auch ein Kind ohne zweiten Elternteil Talente. | 22.12.2026 |
 | Sollwerte | Der dritte Wert in `AlterSpielstandSollwertTests` ist neu, allein wegen der zweiten Klage (Gerichtstag 1408): Ohne diese eine Änderung galten im selben Kern alle drei alten Werte. `HauschronikUrteilTests` erwartete das neue Jahr und damit den Fehler. | 22.12.2026 |
 
-### Krötenschleim, Geldleiher, zweite Klage, Ämtersperre (PR #…)
+### Krötenschleim, Geldleiher, zweite Klage, Ämtersperre (PR #696)
 
 Tests in `ApiLebenTests`. Werte und Datenversion bleiben.
 
@@ -300,7 +301,7 @@ Tests in `ApiLebenTests`. Werte und Datenversion bleiben.
 | Zweite Klage | Nutzer: Wird sie eingestellt, behält die Stadt die Gerichtsgebühr (unverändert). | 22.12.2026 |
 | Ämtersperre | Verdacht nachgestellt, kein Fehler, nichts geändert: Ein am Ende von Jahr J verurteilter Ratsherr ist in den Sitzungen am Ende von J, J+1 und J+2 gesperrt und in J+1 bis J+3 ohne Amt, also drei volle Jahre, wie Spielbuch und Urteil sagen. Die Sitzung am Ende von J+3 besetzt die Ämter für das vierte Jahr. Der Pranger rechnet genauso. | 23.12.2026 |
 
-### Zusammenführen der API-Prüfung (PR #…)
+### Zusammenführen der API-Prüfung (PR #696)
 
 Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte und Datenversion (110) bleiben.
 

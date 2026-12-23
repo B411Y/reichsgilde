@@ -76,6 +76,8 @@ Die Kartenregeln selbst stehen in `docs/LEVELDESIGN.md`.
 
 ### Klappbrücke Köln (Karte; Branch phase5/klappbruecke-karte)
 
+> Hinweis: Die genannten Hofstellen (R2, S8) gibt es seit dem 16.11.2026 nicht mehr, siehe „Nur noch Bauzonen, Teil 3“ unten.
+
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Umfang | Karte Köln: Rheinbrücke 6,4 m breit statt 5 m (Nutzer: erst 6,4 m prüfen, 7 m ändert R2 und S8): Der Weg `Rheinbrücke` läuft nur noch von x = 56 bis 124 (vorher 37 bis 126), die Brückenstraße reicht bis 56, die Deutzer Freiheit beginnt bei 124; nur diese drei Wege ändern sich (Wegzahl 36 gleich). Hofstelle R2 und Start-Hofstelle S8 bleiben unverändert (Karrenweg S8 21,2 m, R2 99,1 m), Bauzonen und Restflächen gleich | 15.11.2026 |
@@ -159,7 +161,7 @@ Die Kartenregeln selbst stehen in `docs/LEVELDESIGN.md`.
 | F0 Reihenfolge | Nutzer 11.12.2026 („Alle Empfehlung“): Reihenfolge vom 23.11. halten – erst Dome in Karten, dann das Kölner Rathaus. Paket 3 ist damit bestätigt. | 11.12.2026 |
 | Offen | Die Namen der drei verlegten Liegenschaften; ein Test für eine Liegenschaft an der Höchstdauer (spiel-ki). | 12.12.2026 |
 
-### Marktbrunnen und stehende Gewässer (KS-1, PR #…)
+### Marktbrunnen und stehende Gewässer (KS-1, PR #645)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

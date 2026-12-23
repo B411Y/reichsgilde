@@ -76,7 +76,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
-### Karren-Tafeln auch für Umlandbetriebe (PR #…)
+### Karren-Tafeln auch für Umlandbetriebe (PR #675)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -160,7 +160,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Eskorte | Betriebsverwaltung und Transportmenü zeigen je Stufe den Lohn, die Verlustchance je beladener Umlandfahrt und den erwarteten Warenverlust zum aktuellen Marktpreis. Für mehrere Karren werden Lohn und Verlust addiert. Die Prozentzahl gilt für einen Karren. | 20.12.2026 |
 | Hinweise | Die Tafel nennt Tagesphase, Stadtfahrt und fehlende Geleitstube. Der Tooltip nennt nur wirksame Schutzmittel. Die Rechnung nutzt die Gewichte der Banden und alle Faktoren des Zufallsüberfalls. Die Kalkulation der KI bleibt unverändert. | 20.12.2026 |
 
-### Stil der Oberfläche (PR #…)
+### Stil der Oberfläche (PR #695)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -169,7 +169,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Symbole | Gemalt und plastisch, passend zur 3D-Welt, wie die Charakterzug-Medaillons. | 23.12.2026 |
 | Text | So wenig Text wie möglich, ohne Wichtiges zu verlieren. | 23.12.2026 |
 | Porträts | 3D-Köpfe mit Oberkörper (in Planung); gemalt bleiben vorerst Kinder. | 23.12.2026 |
-### Texte an die Regeln angepasst (PR #…)
+### Texte an die Regeln angepasst (PR #696)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

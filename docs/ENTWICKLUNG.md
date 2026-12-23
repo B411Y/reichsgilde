@@ -20,7 +20,7 @@ reichsgilde/
 │   │   ├── shader/                 Shader (Fahnen, Figuren, Oberflächendetails, Wasser, Äcker, Randdunst,
 │   │   │                           Farbfilter, Schärfe)
 │   │   ├── oberflaeche/            Spieloberfläche: icons/ (Waren-Icons aus tools/icons), schriften/, wappen/
-│   │   └── audio/                  musik/, geraeusche/ (noch leer)
+│   │   └── audio/                  musik/, geraeusche/, umgebung/, stimmen/
 │   ├── scenes/                     Szenen (.tscn)
 │   └── scripts/                    C#-Skripte, die an Szenen hängen
 ├── src/Reichsgilde.Core/           Simulationskern – die reine Spiellogik, OHNE Godot
