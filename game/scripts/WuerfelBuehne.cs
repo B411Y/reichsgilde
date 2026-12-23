@@ -22,7 +22,10 @@ public sealed partial class WuerfelBuehne : Node
     /// abgespielt sieht der Wurf genau so aus wie einer mit doppelt so großen Würfeln – die Bahn selbst bleibt unverändert.</summary>
     private const float Abspieltempo = 0.7f;
 
-    private static readonly Vector3 Ruheplatz = new(3.35f, -WuerfelFormen.TischTiefe, 0.9f);
+    private const float Kameraabstand = 5.3f, HalbeBreite = WuerfelModell.BrettBreite / 2, HalbeTiefe = WuerfelModell.BrettTiefe / 2;
+
+    /// <summary>Hier steht der Becher: rechts neben dem Brett auf dem Tisch.</summary>
+    private static readonly Vector3 Ruheplatz = new(HalbeBreite + WuerfelModell.RandBreite + WuerfelModell.BecherAussen + 0.1f, -WuerfelModell.TischTiefe, HalbeTiefe * 0.45f);
 
     private SubViewport? _bild;
     private Camera3D _kamera = null!;
@@ -46,7 +49,7 @@ public sealed partial class WuerfelBuehne : Node
     private readonly (Vector3 Ort, Quaternion Drehung)[] _ab = new (Vector3, Quaternion)[2];
     private (Vector3 Ort, Quaternion Drehung) _becherAb, _becherWurf;
     private Vector3 _wurfAchse;
-    private float _zeit, _wurfZeit, _naehe; // _wurfZeit: seit die Würfel den Becher verlassen haben
+    private float _zeit, _wurfZeit; // _wurfZeit: seit die Würfel den Becher verlassen haben
     private int _naechsterAufschlag;
     private bool _gueltig;
 
@@ -94,7 +97,7 @@ public sealed partial class WuerfelBuehne : Node
             dinge.AddChild(_wuerfel[i] = WuerfelFormen.Wuerfel());
             _imDrehung[i] = new Quaternion(Vector3.Up, i * 0.7f + 0.3f);
         }
-        KameraSetzen(0);
+        KameraSetzen();
         BecherZeigen();
         WuerfelImBecherZeigen();
     }
@@ -121,7 +124,7 @@ public sealed partial class WuerfelBuehne : Node
     }
 
     /// <summary>Wo im Bild (0 bis 1) die Fingerspitze der Hand steht, damit die Faust vorn am Becher liegt (sie hängt unter der Fingerspitze).</summary>
-    public Vector2 Griff => ImBild(_becherOrt + _becherDrehung * new Vector3(0.12f, 0.5f, 0.3f)) - new Vector2(0.005f, 0.15f);
+    public Vector2 Griff => ImBild(_becherOrt + _becherDrehung * new Vector3(0.12f, 0.5f, 0.3f)) - new Vector2(0.01f, 0.2f);
 
     private Vector2 ImBild(Vector3 ort) => _kamera.UnprojectPosition(ort) / _bild!.Size;
 
@@ -129,7 +132,7 @@ public sealed partial class WuerfelBuehne : Node
     {
         if (Lage != Buehnenlage.Ruht) return false;
         Lage = Buehnenlage.InDerHand;
-        _ziel = new Vector3(Mathf.Min(_becherOrt.X, 2.4f), Haltehoehe, 1.9f);
+        _ziel = new Vector3(Mathf.Min(_becherOrt.X, HalbeBreite), Haltehoehe, HalbeTiefe + 0.2f);
         return true;
     }
 
@@ -141,7 +144,7 @@ public sealed partial class WuerfelBuehne : Node
         var (von, richtung) = (_kamera.ProjectRayOrigin(p), _kamera.ProjectRayNormal(p));
         if (richtung.Y > -0.05f) return;
         var o = von + richtung * ((Haltehoehe + 0.45f - von.Y) / richtung.Y);
-        _ziel = new Vector3(Mathf.Clamp(o.X, -2.5f, 3.2f), Haltehoehe + 0.12f * Mathf.Clamp(1.8f - o.Z, -1, 1), Mathf.Clamp(o.Z, 0.7f, 2.4f));
+        _ziel = new Vector3(Mathf.Clamp(o.X, -HalbeBreite, HalbeBreite + 0.7f), Haltehoehe + 0.12f * Mathf.Clamp(HalbeTiefe - o.Z, -1, 1), Mathf.Clamp(o.Z, HalbeTiefe * 0.4f, HalbeTiefe + 0.45f));
     }
 
     /// <summary>Wohin die Hand zeigt, wenn sie ruhig loslässt: vom Becher zur Stelle auf dem Brett unter der Maus, zu nah am Becher zur Brettmitte (rechts X, nach hinten Y).</summary>
@@ -151,7 +154,7 @@ public sealed partial class WuerfelBuehne : Node
         var (von, richtung) = (_kamera.ProjectRayOrigin(p), _kamera.ProjectRayNormal(p));
         var o = von + richtung * (-von.Y / Mathf.Min(richtung.Y, -0.05f));
         var ab = new Vector2(o.X - _becherOrt.X, _becherOrt.Z - o.Z);
-        return ab.Y > 0.8f ? ab : new Vector2(-_becherOrt.X * 0.6f, 2.2f);
+        return ab.Y > 0.6f ? ab : new Vector2(-_becherOrt.X * 0.6f, HalbeTiefe * 1.3f);
     }
 
     /// <summary>Legt den Becher ohne Wurf zurück (Fenster verliert den Fokus).</summary>
@@ -172,7 +175,7 @@ public sealed partial class WuerfelBuehne : Node
     public bool Werfen(Vector2 richtung, float staerke, Augen augen)
     {
         if (_bild is null || Lage != Buehnenlage.InDerHand) return false;
-        var x = Mathf.Clamp(_becherOrt.X, -1.9f, 1.9f);
+        var x = Mathf.Clamp(_becherOrt.X, -HalbeBreite + 0.3f, HalbeBreite - 0.3f);
         var winkel = richtung.LengthSquared() < 1e-4f ? 0 : Mathf.Clamp(Mathf.Atan2(richtung.X, Mathf.Max(richtung.Y, 0.15f)), -0.9f, 0.9f);
         var bahn = _vorrat.Nehmen(new WuerfelModell.Ansatz(x, WuerfelModell.WinkelBegrenzen(x, winkel), Mathf.Clamp(staerke, 0, 1)));
         if (bahn is null) return false;
@@ -236,10 +239,7 @@ public sealed partial class WuerfelBuehne : Node
                 Sammeln();
                 break;
         }
-        // Näher heran, sobald die Würfel ausrollen, damit die Augen gut zu lesen sind
-        var nah = _wurfZeit > 0.5f && (Lage == Buehnenlage.Liegt || (Lage == Buehnenlage.Rollt && _bahn is { } b && _zeit * Abspieltempo > b.Dauer - WuerfelModell.Ruhezeit - 0.12f)); // nicht, solange der Becher noch vor der Kamera schwebt
-        _naehe = Mathf.MoveToward(_naehe, nah ? 1 : 0, dt / 0.55f);
-        KameraSetzen(Mathf.SmoothStep(0, 1, _naehe));
+        KameraSetzen();
         BecherZeigen();
     }
 
@@ -282,10 +282,10 @@ public sealed partial class WuerfelBuehne : Node
                     laut = Mathf.Max(laut, -v / 9f);
                     if (v < -1f) _imDrall[i] = (_imDrall[i] * 0.5f + new Vector3(_zufall.NextSingle() - 0.5f, _zufall.NextSingle() - 0.5f, _zufall.NextSingle() - 0.5f) * -v * 9f).LimitLength(30);
                 }
-                if (ort.Y < WuerfelFormen.BecherBoden + WuerfelModell.Kante / 2) { ort.Y = WuerfelFormen.BecherBoden + WuerfelModell.Kante / 2; Stoss(Vector3.Up); }
+                if (ort.Y < WuerfelModell.BecherBoden + WuerfelModell.Kante / 2) { ort.Y = WuerfelModell.BecherBoden + WuerfelModell.Kante / 2; Stoss(Vector3.Up); }
                 if (ort.Y > WuerfelModell.BecherHoehe - 0.18f) { ort.Y = WuerfelModell.BecherHoehe - 0.18f; Stoss(Vector3.Down); }
                 var flach = new Vector3(ort.X, 0, ort.Z);
-                var platz = Mathf.Lerp(WuerfelFormen.BecherInnenUnten, WuerfelFormen.BecherInnenOben, ort.Y / WuerfelModell.BecherHoehe) - halb;
+                var platz = Mathf.Lerp(WuerfelModell.BecherInnenUnten, WuerfelModell.BecherInnenOben, ort.Y / WuerfelModell.BecherHoehe) - halb;
                 if (flach.Length() > platz)
                 {
                     var n = -flach.Normalized();
@@ -402,20 +402,14 @@ public sealed partial class WuerfelBuehne : Node
     /// <summary>Nur Testszene: Blick frei drehen (Grad seitlich, Grad Neigung) und näher heran oder weiter weg (Faktor).</summary>
     public (float Seite, float Neigung, float Weite) Ansicht { get; set; } = (0, 0, 1);
 
-    private void KameraSetzen(float nah)
+    /// <summary>Fester Blick: Brett und Becher füllen das Bild, die Augen der liegenden Würfel sind ohne Heranfahren zu lesen. In schmalen Fenstern (4:3) etwas weiter weg.</summary>
+    private void KameraSetzen()
     {
-        var blick = new Vector3(0.62f, 0, 0.4f);
-        var (abstand, neigung) = (8.9f, 60f);
-        if (nah > 0)
-        {
-            var mitte = (_wuerfel[0].Position + _wuerfel[1].Position) / 2;
-            var weite = (_wuerfel[0].Position - _wuerfel[1].Position).Length();
-            blick = blick.Lerp(new Vector3(mitte.X, 0, mitte.Z), nah);
-            abstand = Mathf.Lerp(abstand, Mathf.Clamp(2.6f + weite * 1.5f, 3.2f, 8f), nah);
-            neigung = Mathf.Lerp(neigung, 68f, nah);
-        }
+        const float neigung = 62f, rechts = WuerfelModell.BrettBreite / 2 + WuerfelModell.RandBreite;
+        var blick = new Vector3((Ruheplatz.X + WuerfelModell.BecherAussen - rechts) / 2, 0, 0.12f); // Mitte zwischen linkem Rand und Becher
+        var schmal = Mathf.Max(1f, 1.65f * _bild!.Size.Y / _bild.Size.X);
         var w = Mathf.DegToRad(Mathf.Clamp(neigung + Ansicht.Neigung, 5, 89));
         var basis = new Basis(Vector3.Up, Mathf.DegToRad(Ansicht.Seite)) * new Basis(Vector3.Right, -w);
-        _kamera.Transform = new Transform3D(basis, blick + basis.Z * abstand * Ansicht.Weite);
+        _kamera.Transform = new Transform3D(basis, blick + basis.Z * Kameraabstand * schmal * Ansicht.Weite);
     }
 }

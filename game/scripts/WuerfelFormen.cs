@@ -11,12 +11,6 @@ public static class WuerfelFormen
 {
     private const string Ordner = "res://assets/modelle/wuerfel/";
 
-    /// <summary>Oberkante des Tischs unter der Spielfläche (Dicke des Bretts), in Bühneneinheiten.</summary>
-    public const float TischTiefe = 0.22f;
-
-    /// <summary>Bodendicke des Bechers und sein Innenmaß am Boden und an der Öffnung (Halbmesser), für das Klappern.</summary>
-    public const float BecherBoden = 0.05f, BecherInnenUnten = 0.27f, BecherInnenOben = 0.325f;
-
     public static Node3D Brett() => Datei("brett") ?? BrettAusCode();
     public static Node3D Becher() => Datei("becher") ?? BecherAusCode();
     public static Node3D Wuerfel() => Datei("wuerfel") ?? WuerfelAusCode();
@@ -180,9 +174,9 @@ public static class WuerfelFormen
     private static Node3D BrettAusCode()
     {
         var wurzel = new Node3D();
-        var flaeche = Stoff(Eiche(new Color(0.25f, 0.17f, 0.1f), new Color(0.6f, 0.46f, 0.3f), 4, 11), 0.72f);
+        var flaeche = Stoff(Eiche(new Color(0.25f, 0.17f, 0.1f), new Color(0.6f, 0.46f, 0.3f), 3, 11), 0.72f);
         var rahmen = Stoff(Eiche(new Color(0.17f, 0.11f, 0.065f), new Color(0.44f, 0.31f, 0.19f), 1, 23), 0.6f);
-        const float b = WuerfelModell.BrettBreite, t = WuerfelModell.BrettTiefe, r = WuerfelModell.RandHoehe, w = 0.24f, u = TischTiefe;
+        const float b = WuerfelModell.BrettBreite, t = WuerfelModell.BrettTiefe, r = WuerfelModell.RandHoehe, w = WuerfelModell.RandBreite, u = WuerfelModell.TischTiefe;
         // Spielfläche mit eingemaltem Schatten zum Rand hin
         const int nx = 24, nz = 17;
         var st = new SurfaceTool();
@@ -192,7 +186,7 @@ public static class WuerfelFormen
             {
                 var (fx, fz) = ((float)x / nx, (float)z / nz);
                 var kante = Mathf.Min(Mathf.Min(fx, 1 - fx) * b, Mathf.Min(fz, 1 - fz) * t);
-                var hell = Mathf.Lerp(0.55f, 1f, Mathf.SmoothStep(0, 0.42f, kante));
+                var hell = Mathf.Lerp(0.55f, 1f, Mathf.SmoothStep(0, 0.3f, kante));
                 st.SetNormal(Vector3.Up);
                 st.SetColor(Ton(hell));
                 st.SetUV(new Vector2(fx, fz));
@@ -205,8 +199,8 @@ public static class WuerfelFormen
                 foreach (var k in new[] { i, i + 1, i + nx + 1, i + 1, i + nx + 2, i + nx + 1 }) st.AddIndex(k);
             }
         wurzel.AddChild(Teil(st.Commit(), flaeche, Vector3.Zero));
-        var lang = Balken(new Vector3(b + 2 * w, r + u, w), 0.035f, 5f);
-        var kurz = Balken(new Vector3(w, r + u, t + 0.08f), 0.035f, 5f, 0.37f);
+        var lang = Balken(new Vector3(b + 2 * w, r + u, w), 0.035f, 3.6f);
+        var kurz = Balken(new Vector3(w, r + u, t + 0.08f), 0.035f, 3.6f, 0.37f);
         var y = (r - u) / 2;
         wurzel.AddChild(Teil(lang, rahmen, new Vector3(0, y, t / 2 + w / 2)));
         wurzel.AddChild(Teil(lang, rahmen, new Vector3(0, y, -t / 2 - w / 2)));
@@ -225,14 +219,14 @@ public static class WuerfelFormen
     private static Node3D BecherAusCode()
     {
         var wurzel = new Node3D();
-        const float h = WuerfelModell.BecherHoehe, innenOben = BecherInnenOben;
+        const float h = WuerfelModell.BecherHoehe, innenOben = WuerfelModell.BecherInnenOben;
         const int n = 40;
         // Umriss von außen unten über den Wulst nach innen unten: Halbmesser, Höhe, gemalte Helligkeit
         var linie = new (float R, float Y, float Hell)[]
         {
             (0f, 0.0f, 0.4f), (0.3f, 0.0f, 0.45f), (0.335f, 0.02f, 0.6f), (0.345f, 0.06f, 1.1f), (0.335f, 0.1f, 0.6f), (0.325f, 0.13f, 0.85f), (0.33f, 0.3f, 1f),
             (0.345f, 0.5f, 1.05f), (0.362f, 0.7f, 0.95f), (0.368f, 0.74f, 0.55f), (0.392f, 0.765f, 1f), (0.4f, 0.8f, 1.3f), (0.385f, 0.84f, 1.45f), (0.36f, h, 1.35f),
-            (innenOben + 0.01f, 0.835f, 1f), (innenOben, 0.78f, 0.62f), (0.31f, 0.55f, 0.42f), (0.29f, 0.3f, 0.28f), (BecherInnenUnten, BecherBoden + 0.02f, 0.17f), (0.22f, BecherBoden, 0.15f), (0f, BecherBoden, 0.2f),
+            (innenOben + 0.01f, 0.835f, 1f), (innenOben, 0.78f, 0.62f), (0.31f, 0.55f, 0.42f), (0.29f, 0.3f, 0.28f), (WuerfelModell.BecherInnenUnten, WuerfelModell.BecherBoden + 0.02f, 0.17f), (0.22f, WuerfelModell.BecherBoden, 0.15f), (0f, WuerfelModell.BecherBoden, 0.2f),
         };
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
@@ -351,6 +345,6 @@ public static class WuerfelFormen
     {
         var stoff = Stoff(Eiche(new Color(0.095f, 0.065f, 0.045f), new Color(0.27f, 0.19f, 0.125f), 5, 77), 0.8f);
         (stoff.VertexColorUseAsAlbedo, stoff.AlbedoColor, stoff.Uv1Scale) = (false, Colors.White, new Vector3(2, 1.5f, 1));
-        return Teil(new PlaneMesh { Size = new Vector2(28, 14) }, stoff, new Vector3(0, -TischTiefe, 0));
+        return Teil(new PlaneMesh { Size = new Vector2(28, 14) }, stoff, new Vector3(0, -WuerfelModell.TischTiefe, 0));
     }
 }
