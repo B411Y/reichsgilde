@@ -131,7 +131,7 @@ public partial class Tooltips : Node
             case InputEventMouseButton { Pressed: true }:
                 // Ein Klick außerhalb der Tooltips beendet die losen (wie beim eingebauten Tooltip) und bis zum nächsten Steuerelement kommt keiner wieder
                 var maus = GetViewport().GetMousePosition();
-                if (!ZeigerRegel.KlickNimmtTooltip(Mauszeiger.Gesperrt(GetViewport().GuiGetHoveredControl()) ? ZeigerZiel.Gesperrt : ZeigerZiel.Nichts)) break;
+                if (!ZeigerRegel.KlickNimmtTooltip(Mauszeiger.Einordnen(GetViewport().GuiGetHoveredControl()))) break;
                 if (!_tipps.Any(t => t.Tafel.GetGlobalRect().HasPoint(maus)))
                 {
                     foreach (var wurzel in _tipps.Where(t => !t.Fest && t.Eltern is null).ToArray()) Entfernen(wurzel);

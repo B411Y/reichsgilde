@@ -423,10 +423,6 @@ public partial class Baumzeichnung : Control
 
     public override void _GuiInput(InputEvent e)
     {
-        // Karten und Knoten sind anklickbar (Finger), dazwischen verschiebt man die Zeichnung (Windrose von der Fläche darüber)
-        if (e is InputEventMouseMotion bewegt)
-            MouseDefaultCursorShape = KarteBei(bewegt.Position) is not null || _knoepfe.Any(kn => kn.Mitte.DistanceTo(bewegt.Position) <= KnopfRadius + 3)
-                ? CursorShape.PointingHand : CursorShape.Arrow;
         if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } klick) return;
         foreach (var kn in _knoepfe)
             if (kn.Mitte.DistanceTo(klick.Position) <= KnopfRadius + 3) { Umgeschaltet?.Invoke(kn.Nummer); AcceptEvent(); return; }

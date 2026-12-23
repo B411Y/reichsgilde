@@ -1,21 +1,21 @@
 namespace Reichsgilde;
 
-/// <summary>Was ein Klick an der Stelle unter der Maus tut (<see cref="ZeigerRegel"/>).</summary>
+/// <summary>Was an der Stelle unter der Maus zu tun ist (<see cref="ZeigerRegel"/>).</summary>
 public enum ZeigerZiel
 {
     /// <summary>Nichts anzuklicken, nichts nachzulesen.</summary>
     Nichts,
-    /// <summary>Ein Klick tut etwas: Zeigefinger, nie ein Fragezeichen.</summary>
+    /// <summary>Ein Klick tut etwas: Zeigefinger; mit Tooltip dazu das „?“.</summary>
     Klickbar,
-    /// <summary>Anklickbar, aber gerade gesperrt: Ruhe-Hand mit „?“, ein Klick wackelt „Nein“.</summary>
+    /// <summary>Anklickbar, aber gerade gesperrt: mit Tooltip Zeigefinger mit „?“; ein Klick wackelt „Nein“.</summary>
     Gesperrt,
-    /// <summary>Nur zum Nachlesen (Tooltip): Ruhe-Hand mit „?“.</summary>
+    /// <summary>Nur zum Nachlesen (Tooltip): Zeigefinger mit „?“.</summary>
     NurLesen,
 }
 
 /// <summary>
-/// Die eine Stelle, an der die Regel des Mauszeigers steht (ohne Godot, Tests: <c>ZeigerRegelTests.cs</c>): Die Hand sagt, was ein Klick tut;
-/// das Fragezeichen sagt nur „hier gibt es etwas zu lesen, und klicken tut nichts“. Woher die Merkmale kommen, sagt <c>Mauszeiger.Ziel.cs</c>.
+/// Die eine Stelle, an der die Regel des Mauszeigers steht (ohne Godot, Tests: <c>ZeigerRegelTests.cs</c>): Der Zeigefinger ist draußen, wo es etwas
+/// anzuklicken oder nachzulesen gibt; das Fragezeichen hängt allein am Tooltip („hier ist etwas hinterlegt“). Die lose Hand bleibt für den Rest. Woher die Merkmale kommen, sagt <c>Mauszeiger.Ziel.cs</c>.
 /// </summary>
 public static class ZeigerRegel
 {
@@ -25,11 +25,14 @@ public static class ZeigerRegel
     /// <summary>Ein Knopf: <paramref name="nurLesen"/> = abgeschaltet, weil es dort nichts zu tun gibt (gekauftes Talent, Auskunftszeile) – weder bedienbar noch gesperrt.</summary>
     public static (bool Klickbar, bool Gesperrt) Knopf(bool abgeschaltet, bool nurLesen) => nurLesen ? (false, false) : (!abgeschaltet, abgeschaltet);
 
-    /// <summary>Nimmt ein Klick dort den Tooltip weg? Nicht bei Gesperrtem: gerade dann will man den Grund lesen (Tooltip und „?“ bleiben).</summary>
-    public static bool KlickNimmtTooltip(ZeigerZiel ziel) => ziel != ZeigerZiel.Gesperrt;
+    /// <summary>Nimmt ein Klick dort den Tooltip weg? Nicht bei Gesperrtem und nur Nachlesbarem: dort will man gerade lesen (Tooltip und „?“ bleiben).</summary>
+    public static bool KlickNimmtTooltip(ZeigerZiel ziel) => ziel is ZeigerZiel.Klickbar or ZeigerZiel.Nichts;
 
-    /// <summary>Gehört an diese Stelle ein „?“? Nur bei Nachlesbarem und Gesperrtem, und nur, wenn wirklich ein Tooltip kommt.</summary>
-    public static bool Fragezeichen(ZeigerZiel ziel, bool tooltipKommt) => tooltipKommt && ziel is ZeigerZiel.NurLesen or ZeigerZiel.Gesperrt;
+    /// <summary>Ist der Zeigefinger draußen? Auf Anklickbarem immer, sonst, wenn es dort einen Tooltip gibt.</summary>
+    public static bool Finger(ZeigerZiel ziel, bool tooltip) => ziel == ZeigerZiel.Klickbar || tooltip && ziel != ZeigerZiel.Nichts;
+
+    /// <summary>Gehört an diese Stelle ein „?“? Überall, wo wirklich ein Tooltip kommt, ob anklickbar oder nicht.</summary>
+    public static bool Fragezeichen(ZeigerZiel ziel, bool tooltipKommt) => tooltipKommt && ziel != ZeigerZiel.Nichts;
 
     /// <summary>Darf das „?“ gerade erscheinen? Beim Ziehen, Winken, an der Tür (Klinke, Schwarzblende) und im Textfeld nie.</summary>
     public static bool FrageErlaubt(bool ziehen, bool winken, bool tuer, bool textfeld) => !(ziehen || winken || tuer || textfeld);

@@ -176,9 +176,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 |---|---|---|
 | Lage des „?“ (MZ-3) | Bleibt genau wie heute (`MarkeFaktor`/`MarkeVersatz` unverändert); das Zeichen selbst (längerer Haken, glänzendes Gold) macht der PC. | 23.12.2026 |
 | Bauhammer | Bleibt in der Hand, solange das Baumenü offen ist, auch nach dem Schlag; bei ungültigem Platz wackeln Hammer und Hand stark. | 23.12.2026 |
-| Gesperrt und nur lesen | Ein Klick auf Gesperrtes lässt Tooltip und „?“ stehen. Abgeschaltete Knöpfe, die nur informieren (gekauftes Talent, Auskunftszeile), sind nicht gesperrt: Meta `Mauszeiger.NurLesen`. | 23.12.2026 |
-| Finger und „?“ (MZ-1) | Klickbar = Zeigefinger ohne „?“; nur Nachlesbares = Ruhe-Hand mit „?“; beim Ziehen, Winken, an der Tür und im Textfeld nie ein „?“. | 23.12.2026 |
-| Gesperrt (MZ-2, MZ-6) | Ruhe-Hand mit „?“; ein Klick wackelt kurz „Nein“. | 23.12.2026 |
+| Gesperrt und nur lesen | Ein Klick auf Gesperrtes oder nur Nachlesbares lässt Tooltip und „?“ stehen. Abgeschaltete Knöpfe, die nur informieren (gekauftes Talent, Auskunftszeile), sind nicht gesperrt: Meta `Mauszeiger.NurLesen`. | 23.12.2026 |
+| Finger und „?“ (MZ-1, MZ-13) | Tooltip vorhanden = Zeigefinger mit „?“, ob anklickbar oder nicht (z. B. Charakterzug-Symbole, deren Werte im Tooltip stehen). Anklickbar ohne Tooltip = Zeigefinger ohne „?“. Weder noch = lose Ruhe-Hand. Beim Ziehen, Winken, an der Tür, im Textfeld und auf dem Stammbaum nie ein „?“. Knöpfe sollen an sich keine Tooltips haben: selbsterklärende verlieren ihn (eigener Auftrag eines anderen Mitglieds). | 23.12.2026 |
+| Gesperrt (MZ-2, MZ-6) | Mit Tooltip Zeigefinger mit „?“; ein Klick wackelt kurz „Nein“. | 23.12.2026 |
+| Merge (MZ-12) | Noch nicht mergen: erst mit Bauhammer und goldenem Fragezeichen. | 23.12.2026 |
 | Bewegungen (MZ-4, MZ-5) | Faust am Mauspunkt, Tippen kürzer und deutlicher ohne Verzögern des Klicks, kein Winken im Ladebildschirm. | 23.12.2026 |
 
 ### Texte an die Regeln angepasst (PR #…)

@@ -13,8 +13,12 @@ public partial class Mauszeiger
     /// <summary>Meta: abgeschalteter Knopf, der nur zum Lesen da ist (kein „Nein“ beim Klick).</summary>
     public const string NurLesen = "zeiger_nur_lesen";
 
-    /// <summary>Liegt unter der Maus etwas Gesperrtes? (Tooltips: ein Klick dort lässt den Grund stehen.)</summary>
-    public static bool Gesperrt(Control? unter) => Bedienbar(unter).Gesperrt;
+    /// <summary>Was liegt an diesem Steuerelement? (Tooltips: ein Klick auf Gesperrtes oder nur Nachlesbares lässt den Tooltip stehen.)</summary>
+    public static ZeigerZiel Einordnen(Control? unter)
+    {
+        var (klickbar, gesperrt) = Bedienbar(unter);
+        return ZeigerRegel.Ziel(klickbar, gesperrt, Tooltips.QuelleFinden(unter).Text != "");
+    }
 
     /// <summary>Von der Stelle unter der Maus nach oben, solange ein Element die Maus durchreicht; das erste, das etwas tut, entscheidet.</summary>
     private static (bool Klickbar, bool Gesperrt) Bedienbar(Control? unter)

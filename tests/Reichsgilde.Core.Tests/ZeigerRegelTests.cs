@@ -14,9 +14,10 @@ static class ZeigerRegelTests
             Pruefe.Gleich(ZeigerZiel.Nichts, ZeigerRegel.Ziel(false, false, false));
         }),
 
-        ("Zeigerregel: kein Fragezeichen auf Klickbarem; bei Nachlesbarem und Gesperrtem nur, wenn ein Tooltip kommt", () =>
+        ("Zeigerregel: das Fragezeichen hängt allein am Tooltip, ob anklickbar oder nicht", () =>
         {
-            Pruefe.Wahr(!ZeigerRegel.Fragezeichen(ZeigerZiel.Klickbar, true), "Knopf mit Tooltip: kein ?");
+            Pruefe.Wahr(ZeigerRegel.Fragezeichen(ZeigerZiel.Klickbar, true), "Knopf mit Tooltip: ?");
+            Pruefe.Wahr(!ZeigerRegel.Fragezeichen(ZeigerZiel.Klickbar, false), "Knopf ohne Tooltip: kein ?");
             Pruefe.Wahr(ZeigerRegel.Fragezeichen(ZeigerZiel.NurLesen, true), "Anzeige: ?");
             Pruefe.Wahr(ZeigerRegel.Fragezeichen(ZeigerZiel.Gesperrt, true), "gesperrter Knopf: ?");
             Pruefe.Wahr(!ZeigerRegel.Fragezeichen(ZeigerZiel.Gesperrt, false), "ohne Tooltip kein ?");
@@ -31,11 +32,21 @@ static class ZeigerRegelTests
             Pruefe.Gleich(ZeigerZiel.NurLesen, ZeigerRegel.Ziel(klickbar, gesperrt, true));
         }),
 
-        ("Zeigerregel: ein Klick auf Gesperrtes lässt Tooltip und ? stehen, sonst nimmt er sie weg", () =>
+        ("Zeigerregel: ein Klick auf Gesperrtes oder nur Nachlesbares lässt Tooltip und ? stehen, sonst nimmt er sie weg", () =>
         {
             Pruefe.Wahr(!ZeigerRegel.KlickNimmtTooltip(ZeigerZiel.Gesperrt), "gesperrt: Grund bleibt lesbar");
             Pruefe.Wahr(ZeigerRegel.KlickNimmtTooltip(ZeigerZiel.Klickbar), "bedienbar: weg");
-            Pruefe.Wahr(ZeigerRegel.KlickNimmtTooltip(ZeigerZiel.NurLesen), "nur lesen: weg wie bisher");
+            Pruefe.Wahr(!ZeigerRegel.KlickNimmtTooltip(ZeigerZiel.NurLesen), "nur lesen: bleibt");
+            Pruefe.Wahr(ZeigerRegel.KlickNimmtTooltip(ZeigerZiel.Nichts), "ins Leere: weg");
+        }),
+
+        ("Zeigerregel: Zeigefinger auf Klickbarem und auf allem mit Tooltip, lose Hand nur, wo es nichts zu klicken und zu lesen gibt", () =>
+        {
+            Pruefe.Wahr(ZeigerRegel.Finger(ZeigerZiel.Klickbar, false), "Knopf ohne Tooltip");
+            Pruefe.Wahr(ZeigerRegel.Finger(ZeigerZiel.NurLesen, true), "Anzeige wie Gulden");
+            Pruefe.Wahr(ZeigerRegel.Finger(ZeigerZiel.Gesperrt, true), "gesperrter Knopf mit Grund");
+            Pruefe.Wahr(!ZeigerRegel.Finger(ZeigerZiel.Gesperrt, false), "gesperrt ohne Tooltip: nichts zu lesen");
+            Pruefe.Wahr(!ZeigerRegel.Finger(ZeigerZiel.Nichts, false), "leere Fläche");
         }),
 
         ("Zeigerregel: beim Ziehen, Winken, an der Tür und im Textfeld nie ein Fragezeichen", () =>
