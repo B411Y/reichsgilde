@@ -643,9 +643,10 @@ public partial class Stadtansicht
         if (vat && _probeVatNetze is null) vat = false; // Modell fehlt: beim Skelett bleiben
         if (vat == _probeVat) return;
         _probeVat = vat;
+        // Figuren, die es nicht mehr gibt (Diebe, Wachen auf Streife, Verstorbene), blieben sonst bis zum Ende der Partie in der Liste
+        foreach (var weg in _probeTrachten.Keys.Where(f => !IsInstanceValid(f.Modell)).ToList()) _probeTrachten.Remove(weg);
         foreach (var f in _probeTrachten.Keys)
         {
-            if (!IsInstanceValid(f.Modell)) continue;
             f.Modell.Visible = !(vat && ProbeArtGebacken(f.ProbeArt));
             f.Neu = true; // beim Zurück zum Skelett gleich die richtige Pose
             f.NurStufe = true; // derselbe Ort: der Schritttakt misst weiter (Stadtansicht.Figuren.cs)
