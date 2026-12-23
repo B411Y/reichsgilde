@@ -47,6 +47,7 @@ sealed class Befehlswuerfel
     Betrieb? _betrieb;
     Karren? _karren;
     string? _amt;
+    FerneStadt? _stadt;
     double _unfug; // Wahrscheinlichkeit je Feld
     readonly List<string> _unfugFelder = new();
 
@@ -320,7 +321,9 @@ sealed class Befehlswuerfel
             case "Eskorte" or "Geleit": return _namen["Eskorte"];
             case "Hafen": return _w.Schiffahrt.Haefen.Select(h => h.Kennung).Append("").ToList();
             case "Schiff": return _w.Schiffahrt.SchiffeVon(_k).Select(s => s.Name).DefaultIfEmpty("Kein Schiff").ToList();
-            case "Ziel": return _namen["Stadt"];
+            case "Ziel":
+                _stadt = _w.Schiffahrt.Staedte.Count > 0 && Chance(0.9) ? Eins(_w.Schiffahrt.Staedte) : null;
+                return _stadt is null ? _namen["Stadt"] : new[] { _stadt.Name };
             case "Kennung" when _art == typeof(EinrichtungKaufen):
                 return _betrieb is { } e && Chance(0.8) && _namen.TryGetValue("Einrichtung " + e.Artdaten.Beruf, out var stuecke) ? stuecke : _namen["Einrichtung"];
             case "Kennung": return _namen[_art == typeof(BauvorhabenBeantragen) ? "Bauvorhaben" : "Wohneinrichtung"];
@@ -412,6 +415,12 @@ sealed class Befehlswuerfel
         {
             for (var i = _z.Next(4); i > 0; i--) m[Chance(0.5) ? Eins(_namen["Ware"]) : Chance(0.5) ? "" : "Luftschloss"] = Eins(UnfugGanz);
             if (m.Any(x => x.Value != 0)) _unfugFelder.Add(feld); // null Stück von etwas ist kein Auftrag
+            return m;
+        }
+        if (_art == typeof(SchiffsauftragErteilen) && _stadt is { } stadt && Chance(0.85)) // was die ferne Stadt kauft bzw. verkauft
+        {
+            var waren = _namen["Ware"].Where(x => feld == "Hinfracht" ? stadt.Kauft(x) : stadt.Verkauft(x)).ToList();
+            if (waren.Count > 0) m[Eins(waren)] = _z.Next(1, 31);
             return m;
         }
         // Verkauf, Hinfracht, Beladen aus dem Lager, Abladen und Handeln aus der Ladung, Kauf vom Markt
