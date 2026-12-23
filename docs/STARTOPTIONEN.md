@@ -23,6 +23,7 @@ Startoptionen (nach `--`). Jede Option steht einmal in einer Tabelle (Option, We
 | `--marktabstand` | `0` | schaltet nur das Wegschieben der Passanten aus Ständen, Bänken, Brunnen, Trog und Kreuz auf dem Marktpflaster ab (Vorher-Nachher-Messung; `Stadtansicht.Marktabstand.cs`); mit `--kollisionsprobe=1` stehen die Zeilen `[km] …` (exakte Eindringtiefe nach Haltung, Rechenzeit) im Protokoll | Spiel |
 | `--himmel` | `0` | kein Himmel, kein Fernland und voller Dunstring in der Ego-Perspektive und mit der freien Kamera, also der Zustand vor dem 09.11.2026: einfarbiger Hintergrund; Standard `1`; für Vorher-Nachher-Bilder und Messungen; die Spielkamera zeigt den Himmel nie; `game/scripts/Stadtansicht.Himmel.cs` | Spiel |
 | `--tiptest` | `1` | (ein Knopf „Tooltip-Test“ in der Bildmitte mit einem Tooltip voller Verweise und vier Testbegriffen, falls das Lexikon keine liefert); `--verweistest=1` (schreibt Beispielsätze mit automatischen Lexikon-Verweisen ins Log); `--tooltipfest=<Sekunden\|taste>` (Zeit bis zum Festkleben bzw. nur mit Taste, gilt nur für diesen Start) | Spiel |
+| `--bausteine` | `1` | Schauseite nur für Entwickler: alle Bausteine des neuen Marktfensters und alle 63 Waren (✕ beendet das Spiel); Punkte-Knopf schaltet die Wertigkeits-Punkte um | Spiel |
 | `--startstunde` | `<Stunde>` | 4–22; ohne Angabe beginnt die Partie um 4 Uhr zur Zunftglocke | Spiel |
 | `--startrunde` | `<n>` | die Partie beginnt in der n-ten Runde statt der ersten, z. B. `4` = Winter, `1`–`4` = Frühling bis Winter; nur für Bilder, zusammen mit `--startstunde` | Spiel |
 | `--startwert` | `<n>` | Zufallsstartwert der Partie, nur für Bilder; zusammen mit `--startrunde` wählt er die Lagen der Rohstoffquellen: `--startwert=12` gibt den Gruben im Frühling 1404 eine schlechte Lage, Wassereinbruch – Jahr davor 1403 = `--startrunde=4` (nichts zu sehen), Lage im Jahr 1404 = `--startrunde=5` | Spiel |
@@ -233,6 +234,7 @@ Startoptionen (nach `--`). Jede Option steht einmal in einer Tabelle (Option, We
 | `--schaerfe` | `<0–100>` |  | Grafik |
 | `--fahnen` | `<An\|Aus>` |  | Grafik |
 | `--farbabstimmung` | `<0\|1>` | Farbabstimmung der Stadt nach Tages- und Jahreszeit (dezente Farb-LUT, `Stadtansicht.Farbabstimmung.cs`) nur für diesen Start: `0` aus, `1` an (Standard) | Grafik |
+| `--wertigkeitpunkte` | `<0\|1>` | „Wertigkeit auch als Punkte“ an Warenbildern, nur für diesen Start (Standard aus) | Grafik |
 | `--uigroesse` | `<75–200>` | Größe der Oberfläche in Prozent nur für diesen Start; mit `--uiauto=1` (Standard) bezogen auf 1080 Punkte Bildhöhe | Grafik |
 | `--uiauto` | `<0\|1>` | „Größe nach Fensterhöhe“ nur für diesen Start: `1` (Standard) rechnet die Oberfläche auf die Höhe des Fensters um (1280 × 800: 80 %, 4K: 200 %), `0` nimmt `--uigroesse` unverändert | Grafik |
 | `--uirand` | `<0–600>` | „Randabstand rechts“ nur für diesen Start: so viele Einheiten rücken die Tafeln am rechten Rand ins Bild (für 21:9) | Grafik |

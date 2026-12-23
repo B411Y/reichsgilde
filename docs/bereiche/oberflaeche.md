@@ -73,6 +73,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von Kern) Hauschronik, Urteile (14.12.2026, Branch phase5/hauschronik): neue `Chronikart.Urteil` (Schuldspruch des Stadtgerichts gegen das Haus, öffentlich, mit Oberhaupt als Person). `FamilienAnzeige` zeigt ihn heute über den Rückfall als „Ereignis“ in `TafelLeise`; bitte eigene Bezeichnung „Urteil“ und eine Farbe (Vorschlag `TafelWarnung` wie Geheimnis). Die Designfrage „Frühere Ehen … dauerhafte Hauschronik“ unter „Offen (von Oberfläche, Stammbaum)“ ist mit der Hauschronik (Datenversion 83) erledigt und kann gelöscht werden.
 - (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). Die Sätze stehen in Spielständen und Tests. Auch schreiben Charakterfenster und Bautafel teils „Ihr/Euch“ groß, die übrigen Tafeln klein.
 - (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
+- Marktfenster „Verkaufstisch“: Bausteine und Bilder stehen (Schauseite `--bausteine=1`); offen sind Liste, Handel, enge Fassung und das Umschalten (Einbauplan auf dem Branch `oberflaeche/marktfenster-plan-cloud`). Benennt der Kern „Lumpen“ in „Stoff“ um, müssen Bilddatei, Protokoll, `warenbilder.csv` und `WarenwertigkeitTests` mit.
 
 ## Entscheidungen
 
@@ -183,3 +184,14 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Versehrungsebene | `PortraetAnzeige` merkt den letzten Stand und wendet ihn in `_Ready` und nach dem Entstehen des 3D-Kopfs erneut an; die Ebene liegt immer obenauf, auch wenn `Zeigen` vor `AddChild` aufgerufen wird. Gleicher Stand wird nicht neu gesetzt (die Lade fragt jedes Bild); wechselt ein stehendes Porträt Alter oder Stand, hängt es die Tooltip-Zeile wieder an. Gezeigt: Klappe (gemalte Menschenbilder, 3D-Kopf), Wickelzeichen unten für den Beinbruch; Tooltip nennt beides. | 22.12.2026 |
+
+### Marktfenster „Verkaufstisch“, Bausteine (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Stil | Bruchstein mit Moos als Fensterrand, Pergament mit eingerollten Ecken, keine berechneten Schatten (in die Bilder gemalt), keine runden Ecken, wenig Text. | 23.12.2026 |
+| Stahlrahmen | Der dünne Stahlrahmen am Warenbild ist die einzige Ausnahme von „kein Metallrahmen“ (Nutzerwahl, kein Fehler). Ohne Nieten, Kanten leicht ungerade; Grün und Grau in der kleinen Fassung nachgetönt. | 23.12.2026 |
+| Wertigkeit | Kleinste Werkstattstufe, die die Ware herstellt (schlicht ohne, gut 1, edel 2, kostbar 3); Gold ist als einzige Ausnahme kostbar. Abgeleitet, kein Datenfeld. „Wertigkeit auch als Punkte“ unter Barrierefreiheit, Standard aus. | 23.12.2026 |
+| Tooltips | Im ganzen Spiel eckig, rgba 14,11,9 mit 90 %, 1 px grau (#B9B4A8); nur bei Waren in der Farbe der Wertigkeit. | 23.12.2026 |
+| Aktionspunkte | Bleiben als „AP“ geschrieben, kein Symbol. | 23.12.2026 |
+

@@ -95,3 +95,18 @@ Stil (Nutzer, 23.12.2026): „Zunftlade“, siehe `CLAUDE.md` und `docs/bereiche
 - **Alte Tafeln auf dem Thema der Fenster, Gruppe 1 (02.12.2026, Branch phase5/tafeln-thema-1):** `WohnhausAnzeige`, `BerichtAnzeige` und `VerkaufAnzeige` nennen im Code nur Typnamen und Maße. Beschriftungen: `FensterStil.Text(eltern, text, typ, umbruch, zentriert)` mit den Typen `TafelText`, `TafelAkzent`, `TafelLeise`, `TafelWarnung` (15), `TafelTextGross`/`TafelLeiseGross`/`TafelAkzentGross` (16), `TafelName` (19), `TafelSumme…` (18), `TafelTitel`/`TafelTitelGross` und `TafelZahl`/`TafelZahlWarnung` (Germania, 20 bis 24); Knöpfe, Auswahl und Reiter `TafelKnopf`, `TafelAuswahl`, `TafelReiter` (15); Container `TafelRand`, `TafelSpalte`, `TafelSeite`, `TafelListe`, `TafelReihe…`, `TafelKnopfReihe`, `TafelFilterReihe`, `TafelRaster`, Hinweiskasten `TafelHinweis`. Die Größen sind die wirksamen von vorher (siehe `Schriften.MindestGroesse`: Überschreibungen wurden auf mindestens 15 gehoben, Typvariationen nicht). Breiten und Abstände in `FensterMasse`. Wer eine weitere alte Tafel umstellt, nimmt diese Typen und legt nur dort neue an, wo keine passt.
 - **Alte Tafeln auf dem Thema der Fenster, Gruppe 2 (04.12.2026, Branch phase5/tafeln-thema-2):** `MarktAnzeige` (mit `MarktAnzeige.Karren`, Handelsauftrag und Karrenhandel), `HafenAnzeige` und `FamilienAnzeige` nennen im Code nur Typnamen und Maße; die Hilfe `Text` der Familientafel reicht den Typ an `FensterStil.Text` weiter, Farbwechsel (Preis, Meldung, Laderaum, Gewinn) tauschen die Typvariation. Zu den Typen aus Gruppe 1 kamen `TafelGut` (15), `TafelGruppe`/`TafelTextGruppe`/`TafelWarnungGruppe` (17), `TafelWarnungName` (19), `TafelTitelHaupt` (26), `TafelBestand` (Bestandszahl mit dunkler Kante), `TafelChronikAmt`/`TafelChronikEntscheidung`, `TafelKnopfGross`, `TafelHaken` (CheckBox), die Kästen `TafelKachel` und `TafelHandelRahmen`, Ränder und Abstände `TafelRandMittel`, `TafelEinzug`, `TafelSpalteEng`, `TafelReihe(Knapp|Nah|Bild)`, `TafelFlussDicht` und die Raster `TafelRaster(Kacheln|Breit|Paar|Staedte|Kinder|Brautschau)`; Maße als `markt_…`, `hafen_…`, `familie_…` in `FensterMasse`, die Farbe der gewählten Kachel als `kachel_gewaehlt` in `FensterFarben`.
 
+## Bausteine des Marktfensters „Verkaufstisch“
+
+Das neue Marktfenster ist noch nicht eingebaut; `MarktAnzeige` gilt weiter. Vorbereitet sind:
+
+| Datei | Inhalt |
+|---|---|
+| `TischBausteine.cs` | `SteinRahmen` (Ecken fest, Kanten kacheln, jede Größe), `PergamentBlatt`, Fabrik `Tisch` (Knöpfe, Steinknopf, Plakette, Mulde, Siegel, Münze) |
+| `Warenbild.cs` | Bild, Stahlrahmen nach Wertigkeit, gemalter Schatten, auf Wunsch Punkte, Tooltip |
+| `Warenwertigkeit.cs` | Stufe und Dateiname einer Ware, ohne Godot (`WarenwertigkeitTests.cs`) |
+| `BausteinSchauAnzeige.cs` | Schauseite für Entwickler, `--bausteine=1` |
+
+Maße, Farben und Texturen stehen in `scenes/fenster_thema.tres` (Typen `Tisch…` und `Warenbild`), die Bilder unter `assets/oberflaeche/zunftlade/tisch/` und `assets/oberflaeche/waren/` (512 px, mit Mipmaps).
+
+`Tooltips.Merken(steuerelement, titel, farbe)` gibt einem Tooltip eine Titelzeile und bei Waren die Rahmenfarbe; ohne Merker ist der Rahmen grau (`tooltip_thema.tres`).
+
