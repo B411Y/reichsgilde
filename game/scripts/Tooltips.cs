@@ -187,7 +187,7 @@ public partial class Tooltips : Node
     {
         var viewport = GetViewport();
         var maus = viewport.GetMousePosition();
-        QuelleAktualisieren(viewport.GuiGetHoveredControl(), delta);
+        QuelleAktualisieren(ListeUnterMaus(maus) ?? viewport.GuiGetHoveredControl(), delta);
 
         if (_quelle is not null && _quelleSeit >= Verzoegerung && !_unterdrueckt && _quelleText != ""
             && !_tipps.Any(t => !t.Fest && t.Quelle == _quelle))
@@ -213,6 +213,7 @@ public partial class Tooltips : Node
             else if (!t.Fest)
                 t.Tafel.GlobalPosition = t.Eltern is { } vater && IsInstanceValid(vater.Tafel)
                     ? LageNebenEltern(t.Anker, t.Tafel.Size, sichtbar, vater.Tafel.GetGlobalRect(), t.Zeiger)
+                    : _liste is not null && t.Quelle == _liste ? LageNebenListe(t.Anker, t.Tafel.Size, sichtbar, _liste.GetGlobalRect(), t.Zeiger)
                     : NaheQuelle(t) is { } quelle ? LageAmSteuerelement(quelle.GetGlobalRect(), t.Anker, t.Tafel.Size, sichtbar, t.Zeiger)
                     : Lage(t.Anker, t.Tafel.Size, sichtbar, t.Zeiger);
 

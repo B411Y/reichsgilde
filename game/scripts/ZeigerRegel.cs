@@ -34,6 +34,10 @@ public static class ZeigerRegel
     /// <summary>Gehört an diese Stelle ein „?“? Überall, wo wirklich ein Tooltip kommt, ob anklickbar oder nicht.</summary>
     public static bool Fragezeichen(ZeigerZiel ziel, bool tooltipKommt) => tooltipKommt && ziel != ZeigerZiel.Nichts;
 
+    /// <summary>Sagt der Hinweis eines Listeneintrags nur, was auf dem Eintrag steht? Dann entfällt er.</summary>
+    public static bool Wiederholt(string hinweis, string eintrag) =>
+        string.Equals(hinweis.Trim().TrimEnd('.'), eintrag.Trim().TrimEnd('.'), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Darf das „?“ gerade erscheinen? Beim Ziehen, Winken, an der Tür (Klinke, Schwarzblende) und im Textfeld nie.</summary>
     public static bool FrageErlaubt(bool ziehen, bool winken, bool tuer, bool textfeld) => !(ziehen || winken || tuer || textfeld);
 }

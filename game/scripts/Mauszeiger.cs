@@ -120,7 +120,7 @@ public partial class Mauszeiger : Node
             var (quelle, tipp) = Tooltips.QuelleFinden(unter);
             var liste = PopupUnterMaus();
             var popup = liste is not null;
-            if (liste is not null) tipp = EintragTipp(liste); // Einträge offener Auswahllisten sind keine Steuerelemente
+            if (liste is not null) tipp = Tooltips.ListenHinweis(liste, liste.IsEmbedded() ? GetViewport().GetMousePosition() : (Vector2)DisplayServer.MouseGetPosition()); // Einträge offener Auswahllisten sind keine Steuerelemente
             var (_, gesperrt) = popup ? (true, false) : Bedienbar(unter);
             ziel = ZeigerRegel.Ziel(art is Art.Klick or Art.Schloss, gesperrt, tipp != "");
             mitTooltip = tipp != "";
@@ -217,6 +217,9 @@ public partial class Mauszeiger : Node
 
     private static readonly List<PopupMenu> Popups = new();
 
+    /// <summary>Alle Auswahllisten im Baum (auch geschlossene).</summary>
+    internal static IReadOnlyList<PopupMenu> Listen => Popups;
+
     private static void PopupMerken(Node knoten)
     {
         if (knoten is not PopupMenu popup || Popups.Contains(popup)) return;
@@ -225,14 +228,6 @@ public partial class Mauszeiger : Node
     }
 
     /// <summary>Steht die Maus auf einer offenen Auswahlliste (PopupMenu, z. B. der Produktauswahl)? Ihre Einträge sind keine Steuerelemente, die Maus liegt aber auf etwas Anklickbarem.</summary>
-    /// <summary>Der Hinweistext des Eintrags unter der Maus in einer offenen Liste, auch eines gesperrten; leer, wenn keiner.</summary>
-    private string EintragTipp(PopupMenu liste)
-    {
-        if (liste.GuiGetHoveredControl() is not { } eintraege) return "";
-        var maus = liste.IsEmbedded() ? GetViewport().GetMousePosition() : (Vector2)DisplayServer.MouseGetPosition();
-        return eintraege.GetTooltip(maus - liste.Position - eintraege.GetGlobalPosition());
-    }
-
     private PopupMenu? PopupUnterMaus()
     {
         foreach (var popup in Popups)

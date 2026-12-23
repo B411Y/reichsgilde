@@ -495,6 +495,7 @@ public partial class Hauptszene : Node
         {
             _rathausAushang = false;
             if (kennung is not null) _auswahlKennung = kennung;
+            if (kennung is not null && _bau.Aktiv && !_bau.Startwahl) _bau.Schliessen(); // drinnen gibt es kein Baumenü
             Protokollieren(kennung is null ? "Zurück in den Gassen der Stadt."
                 : _stadt.HatBedienung ? $"Ihr betretet {_stadt.InnenName}. Gegenstände anklicken ({_stadt.InnenBedienungen}) · Maus an den Bildrand: Blick wechseln · Rechtsklick: hinaus."
                 : _stadt.RaumKennung is not null ? $"Ihr betretet {(kennung is "Rathaus" ? "das Rathaus" : _stadt.InnenName)}. Räume wechseln: Leiste unten oder Q/E · ein Klick in den Raum öffnet seine Tafel."

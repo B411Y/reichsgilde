@@ -57,6 +57,22 @@ static class ZeigerRegelTests
             Pruefe.Wahr(ZeigerRegel.Finger(waehlbar, false) && !ZeigerRegel.Fragezeichen(waehlbar, false), "nur Finger");
         }),
 
+        ("Listenhinweis: wiederholt er nur den Eintrag, entfällt er", () =>
+        {
+            Pruefe.Wahr(ZeigerRegel.Wiederholt("Stadtwache.", " stadtwache"), "gleich");
+            Pruefe.Wahr(!ZeigerRegel.Wiederholt("Preis des Geleits 40", "Stadtwache"), "sagt mehr");
+        }),
+
+        ("Listenhinweis: steht neben der Liste, hinter der Hand, am Rand links davon", () =>
+        {
+            var liste = new Rechteck(100, 100, 200, 120);
+            var (x, _) = TooltipLage.NebenListe(130, 250, 60, 1600, 900, liste, 340);
+            Pruefe.Wahr(x >= 340, "rechts, hinter der Hand");
+            var rand = new Rechteck(1380, 100, 200, 120);
+            var (lx, _) = TooltipLage.NebenListe(130, 250, 60, 1600, 900, rand, null);
+            Pruefe.Wahr(lx + 250 <= rand.X, "kein Platz rechts: links neben der Liste");
+        }),
+
         ("Zeigerregel: beim Ziehen, Winken, an der Tür und im Textfeld nie ein Fragezeichen", () =>
         {
             Pruefe.Wahr(ZeigerRegel.FrageErlaubt(false, false, false, false), "in Ruhe erlaubt");
