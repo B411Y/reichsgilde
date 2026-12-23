@@ -30,6 +30,28 @@ public static class Eichentuer
         _ => (0.973f, 2.15f),
     };
 
+    /// <summary>Die Datei des beschlagenen Bogentors des Schmieds unter <c>assets/modelle/</c> (gleiche Textur wie <see cref="Datei"/>): Knoten <see cref="TorNah"/> und <see cref="TorFern"/>.</summary>
+    public const string TorDatei = "gebaeude/neubau/bauteile/bogentor";
+
+    /// <summary>Knotennamen des Tors in der Datei (Nahfassung etwa 920 Dreiecke, Fernfassung höchstens 150) und der Name der Knoten, die der Lader im Haus anlegt (<c>Bogentor</c>, <c>Bogentor_Fern</c>).</summary>
+    public const string TorNah = "Tor_Nah", TorFern = "Tor_Fern", TorKnoten = "Bogentor";
+
+    /// <summary>Breite und Höhe des Tors in m (Hülle von <c>Tor_Nah</c>, Ursprung unten in der Mitte; geprüft in EichentuerTests).</summary>
+    public const float TorBreite = 2.22f, TorHoehe = 2.71f;
+
+    /// <summary>Stoff einer Fläche des Haustor-Netzes <c>Haustuer</c> (Schmiede Stufe 1 und 2), die zur Mauer gehört und stehen bleibt (Sandstein, Mörtel); alles andere (Torholz, Eiche, Eisen, Messing) ist das alte Torblatt.</summary>
+    public static bool IstTorRahmen(string material) => material is "Schmied_Sand" or "Moertel";
+
+    /// <summary>
+    /// Streckung des Tors auf die Hülle des alten Torblatts (<paramref name="breite"/> × <paramref name="hoehe"/>); null, wenn sie außerhalb von
+    /// <see cref="MinSkala"/> bis <see cref="MaxSkala"/> läge (dann bleibt das alte Tor stehen, das Tor passt nicht).
+    /// </summary>
+    public static (float Breite, float Hoehe)? TorSkala(float breite, float hoehe)
+    {
+        var (b, h) = (breite / TorBreite, hoehe / TorHoehe);
+        return b < MinSkala || b > MaxSkala || h < MinSkala || h > MaxSkala ? null : (b, h);
+    }
+
     /// <summary>Knotenname der Nahfassung in der Datei (<c>Klein_Nah</c>).</summary>
     public static string Nah(Groesse g) => g + "_Nah";
 

@@ -89,7 +89,7 @@ def uv_setzen(ob):
         elif quer:
             sk = 0.30 if (max(xs) - min(xs)) > 0.3 else 0.5; uo = R.uniform(0.02, 0.5 - 0.04 - 0.1); vo = R.uniform(0.02, max(0.021, 0.95 - sk * (max(xs) - min(xs))))
         elif n == 'e_platte':
-            sk = 0.30; uo = 0.02; vo = 0.0
+            sk = min(0.30, 0.46 / (max(xs) - min(xs))); uo = 0.02; vo = 0.0  # U bleibt unter 0,5: rechts davon liegt das Eisen (breites Bogentor)
         elif n.startswith('e_pl') and n[4:].isdigit():
             i = int(n[4:]); sk = min(0.5, 0.050 / max(0.05, max(xs) - min(xs))); uo = 0.004 + (i % 8) * 0.0605; vo = R.uniform(0.0, 0.04)
         else:

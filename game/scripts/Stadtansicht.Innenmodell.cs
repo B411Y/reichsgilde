@@ -736,7 +736,7 @@ public partial class Stadtansicht
                 summe = summe is { } s ? s.Merge(box) : box;
             }
             foreach (var kind in k.GetChildren().OfType<Node3D>())
-                if (kind is MeshInstance3D || kind.GetChildCount() > 0) Sammeln(kind, lage * kind.Transform);
+                if (!kind.Name.ToString().StartsWith(Eichentuer.TorKnoten) && (kind is MeshInstance3D || kind.GetChildCount() > 0)) Sammeln(kind, lage * kind.Transform); // das Bogentor hängt an der Eisentür, gehört aber nicht in ihre Klickfläche
         }
         Sammeln(knoten, Transform3D.Identity);
         return summe;

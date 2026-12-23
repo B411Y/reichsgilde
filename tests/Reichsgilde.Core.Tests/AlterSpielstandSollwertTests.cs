@@ -20,9 +20,13 @@ static class AlterSpielstandSollwertTests
         // Ohne die Grundstücksverwaltung (OhneGrundstuecksverwaltung, 15.11.2026, „nur noch Bauzonen“): gerechnet auf main f7890512 mit demselben
         // Ablauf – dort mit der Grundstücksverwaltung noch gleich den Sollwerten ohne Erbgut von main 770c374a (12b73856…, b08c5d4a…, 9c9ad7e3…),
         // die mit Erbgut den Sollwerten von main 880e3387 glichen (32479e9e…, 258c8b4f…, b579efb5…).
-        "39cf5c5aa4d11a2c6742582c1e4c8f7029e626ed73a100e4a1c63386df28025b",
-        "63f84daee1b36a73eb7a6126d3b75c4a9aa7a9c5c32bada912355337442f9e49",
-        "bc8300243e1dcbd0806890f67b2cc6b829b503077e4c212161b765cf9bc1e71b",
+        // Neu seit dem 22.12.2026 (feste Reihenfolge im Spielstand): Karrenladung und Gedächtnis der KI stehen jetzt in Textordnung. Mit beiden alten
+        // Reihenfolgen galten im selben Kern noch die Werte davor (39cf5c5a…, 63f84dae…, bc830024…). Sortiert und auf 9 Nachkommastellen gerundet
+        // ist der Spielstand mit alter und neuer Reihenfolge in allen drei Jahren gleich; nur im zweiten Jahr weicht etwas hinter der 9. Stelle ab
+        // (ein Karren verkauft mehrere Waren in anderer Reihenfolge, die Summe rundet anders).
+        "7200fc281650e835e182ecc1074bb3a554a4f64b465e8fd4e27cf041a1620758",
+        "93da2a522a5e60b8aec600acbf6895c84fab418356afb36bf87fa0d79d672a02",
+        "284932464c2fc7076354932a1c8cde8eee2fd4d1159f88b99e78aa17a6f9ec8d",
     };
 
     /// <summary>
@@ -50,7 +54,7 @@ static class AlterSpielstandSollwertTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Alter Spielstand (Greybox, Herbst 1406, Datenversion 55): drei Jahre weiter bitgleich mit dem Kern auf main 880e3387 (SHA-256 ohne Daten, Karte, Meldungen, Erbgut und Grundstücksverwaltung; Sollwerte von main f7890512)", () =>
+        ("Alter Spielstand (Greybox, Herbst 1406, Datenversion 55): drei Jahre weiter bitgleich wie festgehalten (SHA-256 ohne Daten, Karte, Meldungen, Erbgut und Grundstücksverwaltung; bis 22.12.2026 wie der Kern auf main 880e3387)", () =>
         {
             var (sim, _) = Speicherung.Laden(Testdaten.Greybox1406.Value);
             Pruefe.Gleich(55, sim.Wirtschaft!.Daten.Version);
