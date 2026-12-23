@@ -241,7 +241,8 @@
  },
  {
   "kennung": "eskorte",
-  "titel": "Geleit",
+  "titel": "Geleit für Karren",
+  "auch": ["Geleit"],
   "gruppe": "Wirtschaft",
   "text": "Schutz für beladene Karren auf Fahrten: je stärker, desto teurer je Fahrt und desto kleiner die Chance für [[banditen]] und Banden. Leere Karren kosten nichts. Die Wahl hängt vom erwarteten Verlust ab. Das Geleit „Stadtwache“ gibt es nur, solange ein Haus ein Wachhaus führt ([[gardist]])."
  },
@@ -325,7 +326,7 @@
  },
  {
   "kennung": "geleit",
-  "titel": "Geleit",
+  "titel": "Geleit für Schiffe",
   "gruppe": "Hafen und Wege",
   "text": "Der Schiffshandel ruht zurzeit. Sonst gilt: Schutz für ein [[flussschiff]], ähnlich dem [[eskorte|Geleit]] für Karren: je stärker, desto teurer je Fahrt und desto weniger Verlust durch [[piraten]]."
  },

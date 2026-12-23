@@ -833,7 +833,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
             if (b.Ort == Arbeitsort.Umland)
             {
                 var wahl = Zeile(spalte);
-                FensterStil.Text(wahl, "Geleit", "TafelText");
+                FensterStil.Text(wahl, "Geleit:", "TafelText");
                 eskorte = new Geleitwahl(wahl, spalte, w, stufe => Befehlen(new EskorteWaehlen(b.Name, nummer, stufe)));
                 nachts = new CheckBox { Text = "nachts", FocusMode = FocusModeEnum.None };
                 nachts.Toggled += an => Befehlen(new NachtfahrtErlauben(b.Name, nummer, an));

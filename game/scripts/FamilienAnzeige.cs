@@ -149,7 +149,7 @@ public partial class FamilienAnzeige : PanelContainer
         if (buch.Von(Ansicht) is not { } f) { Text(_chronik, "Dieses Haus hat keine Familie.", "TafelLeiseGross"); return; }
         FensterStil.Text(_chronik, $"Chronik des Hauses {f.Nachname}", "TafelTitelGross", zentriert: true);
         var eintraege = buch.Chronik(f, _spieler!);
-        FensterStil.Text(_chronik, $"{eintraege.Count} Einträge", "TafelLeise", zentriert: true, umbruchBreite: Breite - 60);
+        FensterStil.Text(_chronik, UiHilfe.Anzahl(eintraege.Count, "Eintrag", "Einträge"), "TafelLeise", zentriert: true, umbruchBreite: Breite - 60);
         var zeigen = Math.Min(eintraege.Count, _chronikSeite * ChronikProSeite);
         var jahrDavor = int.MinValue;
         for (var i = 0; i < zeigen; i++)

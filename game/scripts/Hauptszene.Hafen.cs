@@ -55,7 +55,7 @@ public partial class Hauptszene
             w.Schiffahrt.ZustandText(s),
         };
         if (s.Geladen > 0) zeilen.Add("Ladung: " + string.Join(", ", s.Ladung.Where(x => x.Value > 0).Select(x => $"{x.Value} {x.Key}")));
-        zeilen.Add($"Geleit: {s.Geleit}");
+        zeilen.Add($"Geleit: {Geleitvorschau.Anzeigename(s.Geleit)}");
         return string.Join("\n", zeilen);
     }
 

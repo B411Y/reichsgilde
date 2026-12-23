@@ -669,8 +669,7 @@ public sealed class EinstellungenAnzeige
         // ── Barrierefreiheit ─────────────────────────────────────────────────
         s = _seiten[4];
         Abschnitt(s, "Darstellung");
-        _groesseAuto = Schalter(s, "Größe nach Fensterhöhe", () => "An: Die Oberfläche wächst und schrumpft mit dem Fenster (1440p: 133 %, 4K: 200 %, Steam Deck: 80 %). Aus: Der Regler darunter gilt unverändert."
-            + "(1440p: 133 %, 4K: 200 %, Steam Deck: 80 %); der Regler darunter verstellt sie von da aus. Aus: Der Regler gilt unverändert, gleich wie groß das Fenster ist.", an =>
+        _groesseAuto = Schalter(s, "Größe nach Fensterhöhe", () => "An: Die Oberfläche wächst und schrumpft mit dem Fenster (1440p: 133 %, 4K: 200 %, Steam Deck: 80 %); der Regler darunter verstellt sie von da aus. Aus: Nur der Regler gilt.", an =>
         {
             Fenster.OberflaecheAutomatischSetzen(an);
             Auffrischen();

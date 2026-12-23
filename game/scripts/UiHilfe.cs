@@ -5,6 +5,9 @@ namespace Reichsgilde;
 /// <summary>Kleine Helfer für die Oberfläche.</summary>
 public static class UiHilfe
 {
+    /// <summary>„1 Eintrag“ bzw. „3 Einträge“: Zahl und Wort in Einzahl oder Mehrzahl.</summary>
+    public static string Anzahl(int n, string einzahl, string mehrzahl) => n == 1 ? $"1 {einzahl}" : $"{Reichsgilde.Core.Zahlenformat.Ganz(n)} {mehrzahl}";
+
     /// <summary>
     /// Regel „Befehle nur über den Boten“: Jede Tafel schickt ihre Befehle so an den Kern – nie mit <c>Stadtwirtschaft.Ausfuehren</c>. Im Einzelspiel
     /// wirkt der Befehl sofort und der Rückruf läuft vor der Rückkehr; im Mehrspieler erst im Ziel-Tick, und die Tafel kann bis dahin geschlossen

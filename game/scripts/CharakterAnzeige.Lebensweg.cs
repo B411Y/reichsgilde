@@ -286,7 +286,7 @@ public partial class CharakterAnzeige
         frei.HorizontalAlignment = HorizontalAlignment.Right;
         frei.MouseFilter = MouseFilterEnum.Ignore;
 
-        karte.TooltipText = $"{z.Name}: {Zahlenformat.Ganz(z.Erfahrung)} Erfahrung gesammelt, {z.Punkte} Punkte, davon {z.Knoten} als Knoten gelernt" +
+        karte.TooltipText = $"{z.Name}: {Zahlenformat.Ganz(z.Erfahrung)} Erfahrung gesammelt, {UiHilfe.Anzahl(z.Punkte, "Punkt", "Punkte")}, davon {z.Knoten} als Knoten gelernt" +
                             (z.Frei > 0 ? $" und {z.Frei} frei" : "") + ".\n" +
                             (z.Aktiv ? "Neue Erfahrung fließt hierhin.\n" : "Ruht: keine neue Erfahrung, Gesammeltes bleibt.\n") +
                             "Ein Klick zeigt den Baum.";

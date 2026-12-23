@@ -482,7 +482,7 @@ public partial class HafenAnzeige : PanelContainer
         var zeile = Zeile(kasten, "Geleit:");
         var wahl = new OptionButton { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true };
         var namen = w.Daten.Logistik.Eskorten.Keys.ToList();
-        foreach (var n in namen) wahl.AddItem(n);
+        foreach (var n in namen) wahl.AddItem(Geleitvorschau.Anzeigename(n));
         wahl.Select(namen.IndexOf(schiff.Geleit));
         wahl.ItemSelected += index => Befehlen(new SchiffGeleitWaehlen(schiff.Name, namen[(int)index]));
         zeile.AddChild(wahl);
@@ -641,13 +641,13 @@ public partial class HafenAnzeige : PanelContainer
                 geleit.SetItemDisabled(i, !frei);
                 if (!frei)
                 {
-                    geleit.SetItemText(i, $"{namen[i]} · nur mit einem Wachhaus in der Stadt");
+                    geleit.SetItemText(i, $"{Geleitvorschau.Anzeigename(namen[i])} · nur mit einem Wachhaus in der Stadt");
                     geleit.SetItemTooltip(i, "Geleit der Stadtwache gibt es nur, solange ein Haus ein Wachhaus mit Leuten führt.");
                     continue;
                 }
                 var preis = w.Schiffahrt.GeleitKosten(namen[i]) * fahrten;
                 var verlust = Kalkulation.SchiffsRisiko(w, _spieler!, namen[i]) * wert;
-                geleit.SetItemText(i, $"{namen[i]} · ≈ {Zahlenformat.Ganz(preis + verlust)} {waehrung}/Fahrt");
+                geleit.SetItemText(i, $"{Geleitvorschau.Anzeigename(namen[i])} · ≈ {Zahlenformat.Ganz(preis + verlust)} {waehrung}/Fahrt");
                 geleit.SetItemTooltip(i, $"≈ {Zahlenformat.Ganz(preis + verlust)} {waehrung} je Fahrt: Geleit {Zahlenformat.Ganz(preis)} plus erwarteter Verlust durch Flusspiraten {Zahlenformat.Ganz(verlust)}. " +
                                          "Die kleinste Zahl ist die günstigste Wahl.");
             }
@@ -684,7 +684,7 @@ public partial class HafenAnzeige : PanelContainer
         var waehrung = w.Daten.Allgemein.Waehrung;
         var zeilen = new List<string> { w.Schiffahrt.ZustandText(s) + (s.IstUnterwegs || s.Zustand == SchiffZustand.Beladen ? $" · zurück {ZurueckText(w, s)}" : "") };
         if (s.Geladen > 0) zeilen.Add("Ladung: " + string.Join(", ", s.Ladung.Where(x => x.Value > 0).Select(x => $"{x.Value} {x.Key}")));
-        zeilen.Add($"Geleit: {s.Geleit} · Fahrten: {s.Fahrten} · Ertrag dieses Jahr {Zahlenformat.MitVorzeichen(s.ErtragLaufend)} {waehrung}" +
+        zeilen.Add($"Geleit: {Geleitvorschau.Anzeigename(s.Geleit)} · Fahrten: {s.Fahrten} · Ertrag dieses Jahr {Zahlenformat.MitVorzeichen(s.ErtragLaufend)} {waehrung}" +
                    (s.ErtragVorjahr is { } v ? $" (Vorjahr {Zahlenformat.MitVorzeichen(v)})" : ""));
         return string.Join("\n", zeilen);
     }

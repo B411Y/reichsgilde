@@ -2103,7 +2103,7 @@ public partial class Hauptszene : Node
         foreach (var k in b.Karren)
         {
             var ladung = string.Join(" + ", k.Ladung.Select(l => $"{l.Value} {l.Key}"));
-            zeilen.Add($"{k.Name} (Geleit {k.Eskorte}): {k.ZustandText(_simulation.Zeit)}{(ladung == "" ? "" : $" · {ladung}")}");
+            zeilen.Add($"{k.Name} (Geleit: {Geleitvorschau.Anzeigename(k.Eskorte)}): {k.ZustandText(_simulation.Zeit)}{(ladung == "" ? "" : $" · {ladung}")}");
         }
         return string.Join("\n", zeilen);
     }

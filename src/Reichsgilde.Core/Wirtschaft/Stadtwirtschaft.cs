@@ -1372,7 +1372,7 @@ public sealed partial class Stadtwirtschaft
             return Befehlsergebnis.Abgelehnt($"{befehl.Eskorte}: nur, solange ein Haus ein Wachhaus mit Leuten führt.");
         var karren = betrieb.Karren[befehl.Karren];
         karren.Eskorte = befehl.Eskorte;
-        return Befehlsergebnis.Ok($"{karren.Name} von {betrieb.Name} fährt nun mit Geleit „{befehl.Eskorte}“.");
+        return Befehlsergebnis.Ok($"{karren.Name} von {betrieb.Name} fährt nun " + (befehl.Eskorte == "Keine" ? "ohne Geleit." : $"mit Geleit „{befehl.Eskorte}“."));
     }
 
     private Befehlsergebnis WaechterAusfuehren(Betrieb betrieb, WaechterSetzen befehl)

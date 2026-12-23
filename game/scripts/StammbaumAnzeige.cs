@@ -433,7 +433,7 @@ public partial class Baumzeichnung : Control
     {
         if (_buch is null) return "";
         if (_knoepfe.FirstOrDefault(kn => kn.Mitte.DistanceTo(atPosition) <= KnopfRadius + 3) is { } kn)
-            return kn.Zu ? $"{kn.Versteckt} Nachkommen eingeklappt" : "Zweig einklappen.";
+            return kn.Zu ? UiHilfe.Anzahl(kn.Versteckt, "Nachkomme", "Nachkommen") + " eingeklappt" : "Zweig einklappen.";
         if (KarteBei(atPosition) is not { } k) return "";
         var p = k.Person;
         var zeilen = new List<string> { p.NameMitHerkunft, $"{p.Volk.Einzahl()}, {(p.Lebt ? $"geboren {p.Geburtsjahr}, {p.Alter(_buch.Jahr)} Jahre" : $"{p.Geburtsjahr} bis {p.Todesjahr}, {p.Alter(_buch.Jahr)} Jahre alt geworden")}" };

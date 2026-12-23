@@ -224,9 +224,9 @@ public partial class BerichtAnzeige : PanelContainer
             var name = UiHilfe.MitWappen(text, k.Wappen, k.Inhaber, k.IstAktiv ? "TafelTextGross" : "TafelNebenGross", 24);
             name.TooltipText = k.Inhaber;
             var zustand = k.IstBankrott ? "bankrott" : k.IstErloschen ? "erloschen"
-                : $"{Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung} · {w.StandVon(k).Name} · {w.Betriebe.Count(b => b.Konto == k)} Betriebe";
+                : $"{Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung} · {w.StandVon(k).Name} · {UiHilfe.Anzahl(w.Betriebe.Count(b => b.Konto == k), "Betrieb", "Betriebe")}";
             FensterStil.Text(text, zustand, k.IstAktiv ? "TafelText" : "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug")).TooltipText =
-                $"{k.Inhaber}: Reinvermögen {Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung}, Stand {w.StandVon(k).Name}, {w.Betriebe.Count(b => b.Konto == k)} Betriebe.";
+                $"{k.Inhaber}: Reinvermögen {Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung}, Stand {w.StandVon(k).Name}, {UiHilfe.Anzahl(w.Betriebe.Count(b => b.Konto == k), "Betrieb", "Betriebe")}.";
             if (w.Rivalen.FirstOrDefault(r => r.Konto == k) is { Entscheidungen.Count: > 0 } ki)
                 FensterStil.Text(text, "Letzter Zug: " + ki.Entscheidungen[0].Replace($"{k.Inhaber}: ", ""), "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug"));
         }

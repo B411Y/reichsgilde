@@ -102,7 +102,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
             else if (k.Zustand == KarrenZustand.AmBetrieb)
                 Knopf(raster, "Beladen …", "", () => Weiter("laden", k.StandortVon(w) ?? e.Heimat, e.Schluessel), grund);
             else raster.AddChild(new Control());
-            ZeileTipp(raster, ab, $"{k.Name}: {k.Typ}, {Zahlenformat.Ganz(k.Daten.Sorten)} Ladeflächen zu je {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück.");
+            ZeileTipp(raster, ab, $"{k.Name}: {k.Typ}, {UiHilfe.Anzahl(k.Daten.Sorten, "Ladefläche", "Ladeflächen")} zu je {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück.");
         }
 
         Inhalt.AddChild(new HSeparator());
@@ -146,7 +146,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     {
         var zeile = new HBoxContainer();
         Inhalt.AddChild(zeile);
-        FensterStil.Text(zeile, "Geleit", "TafelText");
+        FensterStil.Text(zeile, "Geleit:", "TafelText");
         _geleit = (new Geleitwahl(zeile, Inhalt, w, name => _eskorte = name), wahl);
     }
 

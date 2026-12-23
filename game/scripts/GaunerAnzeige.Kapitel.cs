@@ -169,7 +169,7 @@ public partial class GaunerAnzeige
                 var beweise = gericht.Beweise(f.Erpresser, _spieler!).Count();
                 HinterzimmerStil.Text(rechts, $"Erpresserbrief von {f.Erpresser.Inhaber}: {Gulden(f.Betrag)} Schweigegeld, sonst Anklage.", "HzSchlecht", "text_breite",
                     "Jemand droht mit einer Anklage. Zahlen, bestreiten oder dem Gericht stellen sind möglich; Beweise machen die Drohung ernst.");
-                HinterzimmerStil.Text(rechts, $"{beweise} Beweise gegen das Haus · bei Schuldspruch: Buße {Gulden(busse)}, {gericht.Daten.PrangerJahre} Jahre Pranger" +
+                HinterzimmerStil.Text(rechts, $"{UiHilfe.Anzahl(beweise, "Beweis", "Beweise")} gegen das Haus · bei Schuldspruch: Buße {Gulden(busse)}, {gericht.Daten.PrangerJahre} Jahre Pranger" +
                                               $"{(gericht.DrohtKerker(f.Erpresser, _spieler!) ? " und Kerker" : "")}" +
                                               $"{(w.Rat.AmtVon(_spieler!) is { } amt ? $", Amt {amt.Name} weg" : "")}", "HzText", "text_breite",
                                               "Sein Brief liegt als Beweis gegen ihn in eurem Beweisbuch.");
