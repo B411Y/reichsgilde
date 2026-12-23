@@ -749,3 +749,14 @@ public partial class Hauptmenue : Node
     private static SpinBox Zahl(double min, double max, double schritt, double wert, string einheit = "") =>
         new Zahlfeld { MinValue = min, MaxValue = max, Step = schritt, Value = wert, Suffix = einheit.Trim(), Rounded = true };
 }
+
+/// <summary>Tooltip an eine Beschriftung hängen: Labels fangen sonst keine Maus.</summary>
+internal static class TippErweiterung
+{
+    public static Label MitTipp(this Label l, string tipp)
+    {
+        l.TooltipText = tipp;
+        l.MouseFilter = Control.MouseFilterEnum.Pass;
+        return l;
+    }
+}

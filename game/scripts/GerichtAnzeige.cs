@@ -133,10 +133,10 @@ public partial class GerichtAnzeige : PanelContainer
         Hauptmenue.Text(_inhalt, "Stadtgericht", 26, Gold, zentriert: true);
         var richter = w.Rat.AmtNamens("Stadtrichter");
         Hauptmenue.Text(_inhalt, $"Stadtrichter: {richter?.Inhaber ?? "—"} · Gerichtstag am Jahresende, vor der Ratssitzung", 14, Grau, zentriert: true);
-        Text(_inhalt, $"Jeder Beweis wiegt {Zahlenformat.Ganz(d.BeweiskraftJeBeweis)}, ein Richter spricht ab {Zahlenformat.Ganz(d.SchuldSchwelle)} schuldig. " +
-                      $"Seine Meinung über Kläger und Beklagten (Geschenke, Züge, Volk, Glaube …) verschiebt sein Urteil um höchstens ±{Zahlenformat.Ganz(d.GunstHoechstwirkung)}. " +
-                      $"Ab einer Beweiskraft von {Zahlenformat.Ganz(d.SichereBeweiskraft)} hilft dem Beklagten keine Bestechung mehr. " +
-                      "Achtung: Jedes Geschenk an einen Ratsherrn ist Bestechung und hinterlässt eine Spur.", 12, Grau, umbrechen: true);
+        Text(_inhalt, "⚠ Jedes Geschenk an einen Ratsherrn ist Bestechung und hinterlässt eine Spur.", 12, Grau, umbrechen: true)
+            .MitTipp($"Jeder Beweis wiegt {Zahlenformat.Ganz(d.BeweiskraftJeBeweis)}; ein Richter spricht ab {Zahlenformat.Ganz(d.SchuldSchwelle)} schuldig. " +
+                     $"Seine Meinung verschiebt das Urteil um höchstens ±{Zahlenformat.Ganz(d.GunstHoechstwirkung)}. " +
+                     $"Ab Beweiskraft {Zahlenformat.Ganz(d.SichereBeweiskraft)} hilft keine Bestechung mehr.");
 
         // ── Beweisbuch: je anderes Haus ──
         _inhalt.AddChild(new HSeparator());
@@ -156,8 +156,8 @@ public partial class GerichtAnzeige : PanelContainer
                 var name = haus.Inhaber;
                 var grund = w.Wache.RazziaVerboten(_spieler, haus);
                 Knopf(zeile, "Razzia", () => Befehlen(new Razzia(name)), gesperrt: grund is not null,
-                    hinweis: grund ?? $"Eure Wache durchsucht {name}: je Tat {Zahlenformat.Ganz(w.Wache.Razziachance(_spieler) * 100)} % Chance auf einen Beweis, " +
-                                      "Diebesgut wird beschlagnahmt. Gewinnt ihr danach die Anklage, zahlt die Stadt Kopfgeld.",
+                    hinweis: grund ?? $"{Zahlenformat.Ganz(w.Wache.Razziachance(_spieler) * 100)} % je Tat auf einen Beweis; Diebesgut wird beschlagnahmt. " +
+                                      "Gewinnt ihr danach die Anklage, zahlt die Stadt Kopfgeld.",
                     ap: new Razzia(""));
             }
             if (gericht.HatSpitzel(_spieler, haus))
@@ -178,7 +178,7 @@ public partial class GerichtAnzeige : PanelContainer
             {
                 var (vorsitz, neutral) = gericht.PrognoseVorAnklage(_spieler, haus);
                 var text = kraft >= d.SichereBeweiskraft
-                    ? "   Prognose: sicherer Schuldspruch – selbst bestochene Richter kämen nicht dagegen an."
+                    ? "   Prognose: sicherer Schuldspruch"
                     : $"   Prognose: Vorsitz ({vorsitz?.Richter.Name}) {(vorsitz?.Schuldig == true ? "schuldig" : "nicht schuldig")}, " +
                       $"unbeeinflusste Schöffen {(neutral ? "schuldig" : "nicht schuldig")}. " +
                       $"Bestechung durch {haus.Inhaber} könnte das Urteil noch kippen – sicher wird es ab {Zahlenformat.Ganz(Math.Ceiling(d.SichereBeweiskraft / d.BeweiskraftJeBeweis))} Beweisen.";
@@ -200,7 +200,6 @@ public partial class GerichtAnzeige : PanelContainer
             var geschenk = new Zahlfeld { MinValue = 10, MaxValue = 5000, Step = 10, Value = _geschenkBetrag, Suffix = waehrung, CustomMinimumSize = new Vector2(150, 0) };
             geschenk.ValueChanged += wert => _geschenkBetrag = wert;
             geschenkZeile.AddChild(geschenk);
-            Text(geschenkZeile, "   (Geschenke an Richter sind Bestechung – mit neuer Spur)", 12, Grau);
 
             foreach (var v in gericht.Verfahren)
             {
@@ -256,9 +255,9 @@ public partial class GerichtAnzeige : PanelContainer
                         ap: new AblassKaufen(""));
         }
         if (gericht.WurdeBeobachtet(_spieler))
-            Text(_inhalt, "Am letzten Gerichtstag hat ein Spitzel über euch berichtet. Man hat ein Auge auf euch!", 13, Rot, umbrechen: true);
+            Text(_inhalt, "⚠ Ein Spitzel hat über euch berichtet.", 13, Rot, umbrechen: true);
         if (gericht.PrangerBis(_spieler) is int bis)
-            Text(_inhalt, $"Ihr steht bis {bis} am Pranger: {Zahlenformat.Ganz(d.PrangerAnsehen)} Ansehen weniger bei Wahl und Brautschau.", 13, Rot, umbrechen: true);
+            Text(_inhalt, $"⚠ Pranger bis {bis}: Ansehen −{Zahlenformat.Ganz(d.PrangerAnsehen)}", 13, Rot, umbrechen: true).MitTipp("Weniger Ansehen bei Wahl und Brautschau.");
 
         // ── Letzter Gerichtstag ──
         if (gericht.LetzterGerichtstag.Count > 0)

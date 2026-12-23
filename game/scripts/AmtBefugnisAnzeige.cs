@@ -34,26 +34,25 @@ public sealed class AmtBefugnisAnzeige
         var amt = w.Rat.AmtVon(_spieler);
         if (amt is null)
         {
-            Text(seite, "Ihr habt kein Amt.", "Text");
-            Text(seite, "Jedes Amt hat eine Befugnis: Bürgermeister – ein Antrag im Jahr ohne Aktionspunkte, Ausschlag bei Gleichstand · " +
+            Text(seite, "Kein Amt.", "Text").MitTipp("Jedes Amt hat eine Befugnis: Bürgermeister – ein Antrag im Jahr ohne Aktionspunkte, Ausschlag bei Gleichstand · " +
                         "Kämmerer – sieht den Haushalt, Steuersatz ohne Aktionspunkte · Stadtrichter – Buße ±25 % · Stadthauptmann – Streife verlegen · " +
                         "Marktmeister – Preise der nächsten Stunde, halbe Steuer am Markt · Gefängniswärter – Gefangene gegen Kaution freilassen · " +
-                        "Zöllner – zollfrei am eigenen Hafen.", "Hinweis");
+                        "Zöllner – zollfrei am eigenen Hafen.");
             return;
         }
-        Text(seite, $"Euer Amt: {amt.Name} ({Zahlenformat.Ganz(amt.Daten.Einkommen)} {waehrung} im Jahr aus der Stadtkasse)", "Gold");
+        Text(seite, $"{amt.Name} · {Zahlenformat.Ganz(amt.Daten.Einkommen)} {waehrung}/Jahr", "Gold").MitTipp("Das Gehalt zahlt die Stadtkasse.");
         switch (amt.Name)
         {
             case Amtsbefugnisse.Buergermeister:
                 var offen = bf.FreierAntragOffen(_spieler);
                 Text(seite, offen
-                    ? "Euer freier Antrag ist offen: Einen Antrag in diesem Jahr stellt ihr ohne Aktionspunkte (Statut, Glaube, Pflaster, Steuer, Bau oder Fest)."
-                    : "Euren freien Antrag habt ihr in diesem Jahr schon gestellt.", offen ? "Gut" : "Hinweis");
-                Text(seite, "Bei Gleichstand im Rat gibt eure Stimme den Ausschlag.", "Hinweis");
+                    ? "Freier Antrag: offen"
+                    : "Freier Antrag: verbraucht", offen ? "Gut" : "Hinweis");
+                Text(seite, "Gleichstand: eure Stimme entscheidet.", "Hinweis");
                 Knopf(seite, "Zu den Anträgen (R)", () => RatGewuenscht?.Invoke(RatAnzeige.Reiter.Antraege));
                 break;
             case Amtsbefugnisse.Kaemmerer:
-                Text(seite, "Ihr seht den ganzen Haushalt (Ratskammer, Reiter Kasse) und beantragt den Steuersatz ohne Aktionspunkte.", "Text");
+                Text(seite, "Ganzer Haushalt sichtbar · Steuersatz ohne AP", "Text").MitTipp("Den Haushalt zeigt die Ratskammer im Reiter „Kasse“.");
                 Knopf(seite, "Zur Kasse der Ratskammer", () => RatGewuenscht?.Invoke(RatAnzeige.Reiter.Kasse));
                 break;
             case Amtsbefugnisse.Stadtrichter:
@@ -76,7 +75,7 @@ public sealed class AmtBefugnisAnzeige
                 break;
             case Amtsbefugnisse.Zoellner:
                 Text(seite, w.Schiffahrt.IstAktiv
-                    ? "Eure Schiffe zahlen am eigenen Hafen keinen Zoll – die erste Zollstelle jeder Fahrt gehört der Stadt."
+                    ? "Zollfrei am eigenen Hafen"
                     : "Am eigenen Hafen zahlt ihr keinen Zoll – diese Stadt hat aber keinen Schiffshandel.", "Text");
                 break;
             default:
@@ -91,7 +90,7 @@ public sealed class AmtBefugnisAnzeige
     private void StreifeAufbauen(Stadtwirtschaft w, Container seite)
     {
         var bf = w.Befugnisse;
-        Text(seite, "Ihr verlegt die Streife: In einem Viertel schützt die Wache nachts doppelt, in den anderen wie gewohnt.", "Text");
+        Text(seite, "Streife verlegen: ein Viertel doppelt geschützt", "Text").MitTipp("In den anderen Vierteln schützt die Wache nachts wie gewohnt.");
         var eigene = w.Betriebe.Where(b => b.Konto == _spieler && b.InDerStadt).GroupBy(bf.ViertelVon).ToDictionary(g => g.Key, g => g.Count());
         var wahl = new OptionButton { FocusMode = Control.FocusModeEnum.None, ThemeTypeVariation = "RatAuswahl" };
         var ziele = new List<Stadtviertel?> { null };
@@ -111,7 +110,7 @@ public sealed class AmtBefugnisAnzeige
     {
         var bf = w.Befugnisse;
         var waehrung = w.Daten.Allgemein.Waehrung;
-        Text(seite, "Ihr lasst Gefangene gegen eine Kaution vorzeitig frei – der Gefangene zahlt, das Geld bekommt ihr.", "Text");
+        Text(seite, "Gefangene gegen Kaution freilassen", "Text").MitTipp("Der Gefangene zahlt, das Geld bekommt ihr.");
         var gefangene = w.Justiz.IstAktiv ? w.Konten.Where(k => w.Justiz.ImKerker(k)).ToList() : new List<Konto>();
         if (gefangene.Count == 0)
         {
