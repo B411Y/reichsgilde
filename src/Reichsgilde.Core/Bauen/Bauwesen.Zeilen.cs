@@ -701,14 +701,21 @@ public sealed partial class Bauwesen
     }
 
     /// <summary>
+    /// Vor der Mauer: Liegt dieses freie Stück näher als der Abstand der Einzelhäuser an einem Haus eines Spielers oder KI-Hauses? Dort zieht kein
+    /// Haushalt ein (Nutzer 23.12.2026). Häuser, die schon stehen, bleiben.
+    /// </summary>
+    internal bool FreiNebenNeubau(Zeilenplatz p) =>
+        p.Zustand == Zeilenzustand.Frei && IstEinzeln(p.Parzelle.Kennung) && _grundstuecke.Any(g => EinzelnZuNah(p.Rechteck, g));
+
+    /// <summary>
     /// Für die Einwohner (Häuserzeilen PR 3) und Tests: Auf diesem Platz wohnt ein Einwohnerhaushalt (ja) bzw. wieder nicht (Kulisse). Ein
     /// Haushalt darf auch auf einen freien Platz ziehen (Umzug, wenn keine Kulisse frei ist; eine Lücke verliert dann ihre Frist). Nur Plätze ab
-    /// der Mindestbreite eines Einwohnerhauses; gibt zurück, ob es ging.
+    /// der Mindestbreite eines Einwohnerhauses und nicht frei neben einem Neubau (<see cref="FreiNebenNeubau"/>); gibt zurück, ob es ging.
     /// </summary>
     internal bool EinwohnerhausSetzen(int nummer, bool ja)
     {
         if (Zeilenplatz(nummer) is not { } p || (!ja && p.Zustand == Zeilenzustand.Frei)) return false;
-        if (ja && (p.Breite < Zeilendaten!.MindestEinwohnerhaus - 1e-6 || IstFuellhaus(p))) return false;
+        if (ja && (p.Breite < Zeilendaten!.MindestEinwohnerhaus - 1e-6 || IstFuellhaus(p) || FreiNebenNeubau(p))) return false;
         p.FreiBis = null;
         p.Zustand = ja ? Zeilenzustand.Einwohnerhaus : Zeilenzustand.Kulisse;
         _geaendert.Add(p.Parzelle.Kennung);

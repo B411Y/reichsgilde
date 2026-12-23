@@ -28,6 +28,7 @@ static class ApiBefundeBauenTests
         ("API-Befunde Gelände: Ein Mauerring am Hang hat am Anfangspunkt nur eine Höhe", Ringnaht),
         ("API-Befunde Bauen: Zwei Wege mit gleichem Namen haben eigene Parzellen", GleicheWegnamen),
         ("API-Befunde Bauen: Vor der Mauer wächst neben einem Neubau keine Kulisse in die Lücke", LueckeNebenNeubau),
+        ("API-Befunde Bauen: Vor der Mauer zieht kein Haushalt in eine Lücke näher als 4 m an einem Neubau", EinzugNebenNeubau),
     };
 
     static void Strichmitte()
@@ -244,9 +245,70 @@ static class ApiBefundeBauenTests
             Ticken(luecken.Max(p => p.FreiBis!.Value) - sim.Zeit.VergangeneMinuten + 1);
             foreach (var p in b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse))
                 Pruefe.Wahr(SeitlicherAbstand(p.Rechteck, haus) >= 4 - 1e-6, $"Ort {n}: {p.Parzelle.Kennung} steht {SeitlicherAbstand(p.Rechteck, haus)} m neben dem Neubau");
-            // Die Lücke gehört jetzt zum Neubau (es sei denn, ein Haushalt ohne Platz ist vorher dort eingezogen – offener Punkt)
+            // Die Lücke gehört jetzt zum Neubau
             if (b.Grundstuecke.Any(g => g.Besitzer == c && luecken.Any(l => g.Parzellen.Any(s => s.Parzelle == l.Parzelle.Kennung)))) faelle++;
         }
         Pruefe.Wahr(faelle > 0, "mindestens ein Neubau neben einer Lücke");
     }
+
+    /// <summary>
+    /// Ein Haus baut vor der Mauer auf freiem Feld, alle übrigen Häuser sind bewohnt; dann muss ein Haushalt weichen und sucht einen Platz.
+    /// </summary>
+    static void EinzugNebenNeubau()
+    {
+        var daten = Wirtschaftsdaten.AusJson(Datenpfad.OhneAktionspunkte());
+        var (umgezogen, nebenNeubau) = (0, 0);
+        for (var n = 0; n < 12; n++)
+        {
+            var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, wirtschaftsdaten: daten);
+            var w = sim.Wirtschaft!;
+            w.KarteSetzen(Stadtkarte.AusJson(VorDerMauer, Gebaeudekatalog.AusJson(BauenTests.KatalogJson)));
+            var b = w.Bauen;
+            Konto Haus(string name)
+            {
+                var k = w.KontoEroeffnen(name, startvermoegen: 200_000);
+                k.Stand = 1;
+                w.Wohnen.HauswertAktualisieren(k);
+                return k;
+            }
+            var bau = new WohnhausBauen(0, 0, 0, 0);
+            var a = Haus("Haus Anfang");
+            var orte = b.Frontorte(a, bau).ToList<BauBefehl>();
+            if (n >= orte.Count) break;
+            Pruefe.Wahr(w.Ausfuehren(a, orte[n]).Erfolg, "A gebaut");
+            for (var i = 0; i < Spielzeit.MinutenProTag + 300; i++) sim.Tick();
+            var alt = b.RechteckVon(orte[n]);
+            var fern = b.Frontorte(a, bau).Where(o => SeitlicherAbstand(b.RechteckVon(o), alt) > 20).ToList<BauBefehl>();
+            if (fern.Count == 0) continue;
+            Pruefe.Wahr(w.Ausfuehren(a, fern[^1]).Erfolg, "A zieht um");
+            for (var i = 0; i < 2 * Spielzeit.MinutenProTag && b.Zeilenplaetze.All(p => p.FreiBis is null); i++) sim.Tick();
+            foreach (var p in b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse).ToList()) b.EinwohnerhausSetzen(p.Nummer, true);
+
+            // C baut neben die Lücke, danach D auf das Haus eines Haushalts
+            var c = Haus("Haus Daneben");
+            var nah = b.Frontorte(c, bau).FirstOrDefault(o => b.Zeilenplaetze.Any(l =>
+                l.FreiBis is not null && !b.RechteckVon(o).Ueberlappt(l.Rechteck) && SeitlicherAbstand(b.RechteckVon(o), l.Rechteck) < 4 - 1e-6));
+            if (nah is null) continue;
+            var d = Haus("Haus Verdraenger");
+            var ew = w.Einwohnerschaft;
+            var vorher = b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Einwohnerhaus).Select(p => p.Nummer).ToHashSet();
+            Pruefe.Wahr(w.Ausfuehren(c, nah).Erfolg, "C gebaut");
+            var ort = b.Frontorte(d, bau).FirstOrDefault(o => b.Abriss(o).Weichen.Any(p => ew.HausAufPlatz(p.Nummer) is not null));
+            if (ort is not null) Pruefe.Wahr(w.Ausfuehren(d, ort).Erfolg, "D gebaut");
+            if (b.Zeilenplaetze.Any(p => p.Zustand == Zeilenzustand.Frei && p.Breite >= 4 && NebenNeubau(b, p))) nebenNeubau++;
+            foreach (var p in b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Einwohnerhaus && !vorher.Contains(p.Nummer)))
+            {
+                umgezogen++;
+                Pruefe.Wahr(!NebenNeubau(b, p), $"Ort {n}: Haushalt auf {p.Parzelle.Kennung}, näher als 4 m an einem Neubau");
+            }
+            // Jeder Haushalt hat genau ein Haus oder sucht weiter
+            foreach (var h in ew.Wohnhaeuser)
+                Pruefe.Wahr(h.Platz == 0 || b.Zeilenplatz(h.Platz)?.Zustand == Zeilenzustand.Einwohnerhaus, $"Haus {h.Nummer} auf Platz {h.Platz}");
+        }
+        Pruefe.Wahr(nebenNeubau > 0, "mindestens eine freie Stelle neben einem Neubau blieb frei");
+        Pruefe.Wahr(umgezogen > 0, "mindestens ein Haushalt fand anderswo einen Platz");
+    }
+
+    static bool NebenNeubau(Bauwesen b, Zeilenplatz p) => b.Grundstuecke.Any(g =>
+        g.Art != Grundstuecksart.Bauplatz && SeitlicherAbstand(p.Rechteck, Bauwesen.RechteckVon(g)) < 4 - 1e-6);
 }
