@@ -1,5 +1,5 @@
 using System.Numerics;
-using Rechteck = Reichsgilde.Marktflaeche.Rechteck;
+using Huelle = Reichsgilde.Marktflaeche.Rechteck; // „Rechteck“ ist im Spielprojekt schon vergeben (TooltipLage.cs)
 
 namespace Reichsgilde;
 
@@ -88,12 +88,12 @@ internal sealed class Parkmessung
 
 /// <summary>
 /// Raumprüfung für das Parken am Markt, ohne Godot (<c>MarktparkTests</c>): fährt ein Gespann mit derselben Schleppkurve wie im Spiel (<see cref="Gespannlauf"/>)
-/// in Schritten von höchstens 5 cm über eine <see cref="Parkbahn"/> und misst Hüllen, Querdrift und Rückwärtsweg.
+/// in Schritten von höchstens 2 cm über eine <see cref="Parkbahn"/> und misst Hüllen, Querdrift und Rückwärtsweg.
 /// </summary>
 internal static class Marktparkraum
 {
     /// <summary>Länge eines Prüfschritts (Meter Zugweg).</summary>
-    internal const double Schritt = 0.05;
+    internal const double Schritt = 0.02;
 
     /// <summary>
     /// Zwischen zwei Prüfschritten bewegt sich kein Punkt einer Hülle weiter als so viel (Meter; Zugweg mal größte Hebelwirkung am ausschwenkenden Ende). Ist der Abstand an
@@ -102,7 +102,7 @@ internal static class Marktparkraum
     internal const float Zwischenraum = 0.08f;
 
     /// <summary>Die Hüllen eines Gespanns: Kasten samt Ladung (Großer Pferdekarren mit Ladung3 hinten 1,69 m) und Zug.</summary>
-    internal static (Rechteck Kasten, Rechteck Zug) Huellen(Gespannlauf l, string typ)
+    internal static (Huelle Kasten, Huelle Zug) Huellen(Gespannlauf l, string typ)
     {
         var (kasten, zug) = Wegbogen.Umrisse(l, typ);
         if (typ == "Großer Pferdekarren")
@@ -113,15 +113,15 @@ internal static class Marktparkraum
         return (kasten, zug);
     }
 
-    static float Mindestens(in Rechteck a, in Rechteck b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z)) - Umkreis(a) - Umkreis(b);
-    static float Umkreis(in Rechteck a) => MathF.Sqrt(a.HalbU * a.HalbU + a.HalbV * a.HalbV);
+    static float Mindestens(in Huelle a, in Huelle b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z)) - Umkreis(a) - Umkreis(b);
+    static float Umkreis(in Huelle a) => MathF.Sqrt(a.HalbU * a.HalbU + a.HalbV * a.HalbV);
 
     /// <summary>Kleinster Abstand zweier gedrehter Rechtecke im Grundriss; 0, wenn sie sich berühren.</summary>
-    internal static float Abstand(in Rechteck a, in Rechteck b)
+    internal static float Abstand(in Huelle a, in Huelle b)
     {
         if (Wegbogen.Schneidet(a, b)) return 0;
         return Math.Min(EckenAbstand(a, b), EckenAbstand(b, a)); // getrennte konvexe Vielecke: der kleinste Abstand liegt an einer Ecke des einen
-        static float EckenAbstand(in Rechteck a, in Rechteck b)
+        static float EckenAbstand(in Huelle a, in Huelle b)
         {
             var best = float.MaxValue;
             for (var i = 0; i < 4; i++)
@@ -134,7 +134,7 @@ internal static class Marktparkraum
     }
 
     /// <summary>Kleinster Abstand eines Gespanns zu benannten Sperrflächen; weiter als <paramref name="hoechstens"/> wird nicht gesucht.</summary>
-    internal static (float Abstand, string Name) Abstand((Rechteck Kasten, Rechteck Zug) g, IEnumerable<(string Name, Rechteck Flaeche)> sperren, float hoechstens = float.MaxValue)
+    internal static (float Abstand, string Name) Abstand((Huelle Kasten, Huelle Zug) g, IEnumerable<(string Name, Huelle Flaeche)> sperren, float hoechstens = float.MaxValue)
     {
         var (best, wer) = (hoechstens, "");
         foreach (var (name, r) in sperren)
@@ -146,7 +146,7 @@ internal static class Marktparkraum
     }
 
     /// <summary>Kleinster Abstand zweier Gespanne.</summary>
-    internal static float Abstand((Rechteck Kasten, Rechteck Zug) a, (Rechteck Kasten, Rechteck Zug) b) =>
+    internal static float Abstand((Huelle Kasten, Huelle Zug) a, (Huelle Kasten, Huelle Zug) b) =>
         Math.Min(Math.Min(Abstand(a.Kasten, b.Kasten), Abstand(a.Kasten, b.Zug)), Math.Min(Abstand(a.Zug, b.Kasten), Abstand(a.Zug, b.Zug)));
 
     /// <summary>Ein Gespann, das gestreckt in seinem Platz steht: Zugpunkt und Kurs (Grad, wie <see cref="Parkbahn.StartGrad"/>).</summary>
@@ -188,9 +188,9 @@ internal static class Marktparkraum
     static double Grad(double ax, double az, double bx, double bz) => Math.Abs(Math.Atan2(ax * bz - az * bx, ax * bx + az * bz)) * 180 / Math.PI;
 
     /// <summary>
-    /// Fährt <paramref name="l"/> (schon gesetzt) die ganze Bahn in Schritten von 5 cm und misst dabei Hüllen und Achsen. <paramref name="spur"/> bekommt jede Lage der Hüllen.
+    /// Fährt <paramref name="l"/> (schon gesetzt) die ganze Bahn in Schritten von 2 cm und misst dabei Hüllen und Achsen. <paramref name="spur"/> bekommt jede Lage der Hüllen.
     /// </summary>
-    internal static Parkmessung Fahren(Gespannlauf l, string typ, Parkbahn bahn, IReadOnlyList<(string Name, Rechteck Flaeche)> sperren, Action<double, (Rechteck Kasten, Rechteck Zug)>? spur = null)
+    internal static Parkmessung Fahren(Gespannlauf l, string typ, Parkbahn bahn, IReadOnlyList<(string Name, Huelle Flaeche)> sperren, Action<double, (Huelle Kasten, Huelle Zug)>? spur = null)
     {
         var m = new Parkmessung();
         var n = Math.Max(1, (int)Math.Ceiling(bahn.Laenge / Schritt));
@@ -213,6 +213,13 @@ internal static class Marktparkraum
             spur?.Invoke(meter, h);
         }
         return m;
+    }
+
+    /// <summary>Zieht das Gespann von <paramref name="von"/> bis <paramref name="bis"/> über die Bahn, in Schritten von <see cref="Schritt"/>.</summary>
+    internal static void Ziehen(Gespannlauf l, Parkbahn bahn, double von, double bis)
+    {
+        var n = Math.Max(1, (int)Math.Ceiling((bis - von) / Schritt));
+        for (var i = 1; i <= n; i++) Ziehen(l, bahn, von + (bis - von) * i / n);
     }
 
     /// <summary>Zieht das Gespann zur Stelle <paramref name="meter"/> der Bahn (höchstens <see cref="Gespannlauf.Schnapp"/> weiter als zuletzt).</summary>

@@ -477,6 +477,16 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Sonderfahrt | Selbst gefahrene Karren blenden am Start ein und am Ziel aus und stehen am anderen Betrieb verborgen, wie am eigenen Hof. | 22.12.2026 |
 | Verkauf unterwegs | Ein verkaufter Wagen fährt seine sichtbare Fahrt mit laufenden Pferden zu Ende und blendet aus. Läuft er auf einen langsameren Wagen auf oder ist die Klappbrücke offen, blendet er schon dort aus, statt hindurchzufahren (`Karrenblende.Abschied`). Die anderen halten Abstand zu ihm, auch an der Hofausfahrt. | 22.12.2026 |
 
+| Parken am Marktrand, Pilot (KW-18) | Nutzer: „wenn sie am Marktplatz stehen, können die an der Seite fahren und dort parken, damit der Weg frei ist.“ · „Die Karren sollen da nicht verschwinden.“ Pilot: Handkarren am Alten Markt in Köln, Zufahrt aus Norden, vier Plätze hintereinander am Rheinufer (x 56,9). Sie fahren vorwärts hinein, stehen sichtbar und fahren vorwärts heim; geblendet wird dort nicht mehr. Alle anderen Märkte und Karrenarten halten wie bisher. | 23.12.2026 |
+| Platzvergabe (KW-19) | Nur nach der Ankunft im Kern, bei Gleichstand nach dem Namen, für alle Häuser gleich (`Marktvergabe`); Kamera, Bildrate und Tempo ändern nichts. Es rangiert immer nur einer, die anderen warten sichtbar am Abzweig bzw. vor der Ecke. Sieht keiner hin, gilt der Kern. | 23.12.2026 |
+| Halt und Rangieren (KW-20) | Der Halt im Bild dauert mindestens so lange wie im Kern (`logistik.verweilenMinuten`, 20 Spielminuten = 15,8 s bei Tempo 1 und 15-Minuten-Runde). Rangiert wird mit höchstens 2 m/s bei Tempo 1 (Obergrenze des Auftrags 4 m/s). | 23.12.2026 |
+| Raum (KW-21) | Leere Bauplätze gelten als bebaut. Kleinster Abstand auf der ganzen Fahrt 0,17 m, bei besetzten Nachbarn und wartenden Wagen (`MarktparkTests`, 2-cm-Schritte). | 23.12.2026 |
+
+**Offen (Parken am Markt):**
+- Heumarkt, Neumarkt, Greybox und die übrigen Zufahrten des Alten Markts haben noch keine Stellplätze, Pferdekarren auch nicht.
+- Passanten weichen geparkten und rangierenden Karren nicht aus.
+- Ein- und Ausparken dauert länger als der Halt im Kern: Das Bild läuft dem Kern je Fahrt weiter nach; kommen drei Wagen zugleich an, verlässt der letzte den Markt im Bild rund 170 Spielminuten später als im Kern.
+
 **Offen (Karren-Blende):**
 - Höfe wenige Meter vor dem Halt am Markt (unter 12 m Luftlinie, je Karte 1 bis 7) behalten den alten Beginn bzw. das alte Ende der Blende oder zeigen die Fahrt nicht.
 - Im Umland teilen sich beide Richtungen eine Spur: Beim Losfahren und Laden stehen Wagen nicht ineinander, unterwegs fahren zwei Entgegenkommende weiter durcheinander hindurch.

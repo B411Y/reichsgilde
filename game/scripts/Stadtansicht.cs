@@ -862,6 +862,7 @@ public partial class Stadtansicht : Node3D
         if (!_simulation.Takt.IstPausiert) _animationszeit += delta;
 
         if (_karren.Keys.Any(k => !k.Heimat.Karren.Contains(k))) KarrenOhneBetriebEntfernen(verkauft: true); // ein Karren ist verkauft: vor den anderen, damit sie ihn gleich beachten
+        MarktplaetzeVergeben(w, zeit.VergangeneMinuten + bruchteil); // Stellplätze am Marktrand nach der Ankunft im Kern (Stadtansicht.Marktparken.cs)
         List<Betrieb>? modellwechsel = null;
         foreach (var (betrieb, ansicht) in _betriebe)
         {

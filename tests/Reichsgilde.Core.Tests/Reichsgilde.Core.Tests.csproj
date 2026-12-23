@@ -80,6 +80,10 @@
     <Compile Include="..\..\game\scripts\Gespannlauf.cs" Link="Gehtempo\Gespannlauf.cs" />
     <!-- Ausholen an engen Straßenecken – WegbogenTests.cs -->
     <Compile Include="..\..\game\scripts\Wegbogen.cs" Link="Gehtempo\Wegbogen.cs" />
+    <!-- Karren parken am Marktrand: Bahnen, Raumprüfung, Vergabe – MarktparkTests.cs -->
+    <Compile Include="..\..\game\scripts\Marktparkraum.cs" Link="Gehtempo\Marktparkraum.cs" />
+    <Compile Include="..\..\game\scripts\Marktparkplaetze.cs" Link="Gehtempo\Marktparkplaetze.cs" />
+    <Compile Include="..\..\game\scripts\Marktparken.cs" Link="Gehtempo\Marktparken.cs" />
     <!-- Ausweichen der Passanten (Schicht 4) und ihr Einstieg auf das nächste Wegstück – PassantenausweichenTests.cs, PassantenwegeTests.cs -->
     <Compile Include="..\..\game\scripts\Passantenausweichen.cs" Link="Gehtempo\Passantenausweichen.cs" />
     <Compile Include="..\..\game\scripts\Wegeinstieg.cs" Link="Gehtempo\Wegeinstieg.cs" />

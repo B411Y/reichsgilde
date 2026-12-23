@@ -77,6 +77,8 @@ public partial class Stadtansicht
         public Karrenzug Zug { get; } = new();
         /// <summary>Wo der Karren auf dem Weg gezeigt wird (Meter vom Hof), ob er auf dem Weg ist (nicht am Hof), ob er dem Markt zu fährt, auf welchem Weg und sein letztes Tempo (Meter je Sekunde): die Folgeregel (<see cref="KarrenFolgen"/>) liest das von den Karren desselben Betriebs.</summary>
         public Bildfahrt Fahrt { get; set; }
+        /// <summary>Der Wagen parkt am Marktrand (Stadtansicht.Marktparken.cs); null auf der Straße.</summary>
+        public Parkfahrt? Parken { get; set; }
         public float Meter => Fahrt.Meter;
         public bool ZumMarkt => Fahrt.ZumMarkt;
         /// <summary>Die Ladung (Sorten) der letzten Fahrten (<see cref="Karrenladung"/>).</summary>
@@ -475,7 +477,7 @@ public partial class Stadtansicht
         // Selbst gefahren: am anderen Betrieb stehen oder von/zu einem anderen Betrieb fahren (Stadtansicht.Karrenfahrt.cs); sonst die gewohnte Fahrt Heimat <-> Markt.
         // Beide mit derselben Blende; jede Fahrt, die noch im Bild ist, fährt erst zu Ende.
         var wagenImBild = KarrenImBild(knoten.GlobalPosition);
-        if ((gezeigt.Sonder || neu || gezeigt.Deckkraft <= 0f || !wagenImBild) && KarrenSonderBewegen(karren, ansicht, nummer, gezeigt, jetztGenau, delta, neu, wagenImBild)) return;
+        if ((gezeigt.Sonder || neu || gezeigt.Deckkraft <= 0f || !wagenImBild) && KarrenSonderBewegen(karren, ansicht, nummer, gezeigt, jetztGenau, delta, neu, wagenImBild)) { gezeigt.Parken = null; return; }
         var ausSonder = gezeigt.Sonder; // gerade aus der Sonderfahrt zurück auf den gewohnten Weg
         gezeigt.Sonder = false;
 
@@ -563,33 +565,54 @@ public partial class Stadtansicht
         var deichsel = gezeigt.Lauf is { } eigen ? (float)eigen.Deichsel : 0f;
         var spur = gezeigt.Spur = KarrenSpurVon(ansicht);
         var schrittM = sim.Takt.IstPausiert ? 0f : (float)delta * Math.Max(gezeigt.Tempo, 1f);
+        var schrankeM = KlappbrueckeOffenheit > 0f && gezeigt.Deckkraft > 0f ? KlappbrueckeHaltGemerkt(weg, gezeigt.ZumMarkt, karren.Typ) : null;
+        // Am Marktrand gibt es Stellplätze (Stadtansicht.Marktparken.cs): Die Straße endet am Wartepunkt, dort biegt der Wagen in seinen Platz ab
+        var anfahrt = gezeigt.Lauf is null ? null : MarktanfahrtVon(weg, karren.Typ, spur);
+        var zufahrt = anfahrt?.Zufahrt;
+        var warteM = ParkWarteMeter(laenge, deichsel);
+        if (zufahrt is not null && gezeigt.Fahrt.Phase is Karrenphase.Hof or Karrenphase.Hin && ParkGrenze(zufahrt, gezeigt, laenge, deichsel) is var grenzeM && !(schrankeM < grenzeM && gezeigt.Meter <= schrankeM)) schrankeM = grenzeM;
         var fahrbild = new Fahrbild(KarrenWeg2D(weg), laenge, spur, deichsel, KarrenBereich(weg, laenge, karren.Typ, true, haltM, deichsel),
             KarrenBereich(weg, laenge, karren.Typ, false, haltM, deichsel), schrittM, Math.Max(gezeigt.Tempo, 1f), (float)delta, sim.Takt.IstPausiert,
-            KlappbrueckeOffenheit > 0f && gezeigt.Deckkraft > 0f ? KlappbrueckeHaltGemerkt(weg, gezeigt.ZumMarkt, karren.Typ) : null);
+            schrankeM);
         var vorher = gezeigt.Fahrt;
-        // Ein anderer Weg: Der Wagen war am Hof verborgen (oder keiner sah hin), das Gespann wird neu aufgestellt
-        var wegNeu = !ReferenceEquals(gezeigt.WegRef, weg);
-        var schritt = Karrenblende.Fahren(vorher, zug, zugMeter, karren.Typ, nummer, reihe, fahrbild, neu, abgeglichen, imBild,
-            m => KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(m / Math.Max(laenge, 0.01f), 0f, 1f))))));
-        var bereich = schritt.Bereich;
-        gezeigt.Fahrt = schritt.Fahrt;
-        gezeigt.Bereich = bereich;
-        gezeigt.AufWeg = zug.Etappe != Etappe.Hof || gezeigt.Deckkraft > 0f;
-        gezeigt.WegRef = weg;
-        gezeigt.WegZumHafen = zumHafen;
-        KarrenDeckkraftSetzen(gezeigt);
-
-        // Gezeigt wird die Stelle im Bereich zwischen Hof und Halt (am Hof das Heck am Anker, heim der Kopf am Anker); Zugpunkt und Kurs wie in der Fahrprobe (Karrenblende.Zugpunkt)
-        var zeigen = Math.Clamp(gezeigt.Meter, bereich.Von, Math.Max(bereich.Von, bereich.Bis));
-        var gefahren = zeigen - Math.Clamp(vorher.Meter, bereich.Von, Math.Max(bereich.Von, bereich.Bis));
-        gezeigt.Geschwindigkeit = gezeigt.Deckkraft > 0f && schritt.Soll && delta > 0 && !sim.Takt.IstPausiert && !schritt.Anfang && !wegNeu
-            ? Math.Min(Math.Abs(gefahren) / (float)delta, KarrenMaxTempo) : 0f;
-        if (weg.Length > 1)
+        var geparkt = zufahrt is not null && KarrenParken(karren, gezeigt, zug, zufahrt, gezeigt.Lauf!, laenge, haltM, abgeglichen, jetztGenau, delta);
+        if (zufahrt is null) gezeigt.Parken = null;
+        if (geparkt)
         {
-            var (zugpunkt, kurs) = Karrenblende.Zugpunkt(fahrbild.Weg, laenge, zeigen, gezeigt.ZumMarkt, deichsel, spur);
-            var ziel = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
-            KarrenPoseSetzen(gezeigt, ziel, ziel + new Vector3(kurs.X, 0, kurs.Y), schritt.Anfang || wegNeu, imBild, delta);
+            gezeigt.AufWeg = true;
+            gezeigt.WegRef = weg;
+            gezeigt.WegZumHafen = zumHafen;
+            KarrenDeckkraftSetzen(gezeigt);
         }
+        else
+        {
+            // Ein anderer Weg: Der Wagen war am Hof verborgen (oder keiner sah hin), das Gespann wird neu aufgestellt
+            var wegNeu = !ReferenceEquals(gezeigt.WegRef, weg);
+            var schritt = Karrenblende.Fahren(vorher, zug, zugMeter, karren.Typ, nummer, reihe, fahrbild, neu, abgeglichen, imBild,
+                m => KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(m / Math.Max(laenge, 0.01f), 0f, 1f))))));
+            var bereich = schritt.Bereich;
+            gezeigt.Fahrt = schritt.Fahrt;
+            gezeigt.Bereich = bereich;
+            if (zufahrt is not null) KarrenEinparken(karren, gezeigt, zufahrt, warteM, ParkEckeMeter(laenge, deichsel), abgeglichen);
+            gezeigt.AufWeg = zug.Etappe != Etappe.Hof || gezeigt.Deckkraft > 0f;
+            gezeigt.WegRef = weg;
+            gezeigt.WegZumHafen = zumHafen;
+            KarrenDeckkraftSetzen(gezeigt);
+
+            // Gezeigt wird die Stelle im Bereich zwischen Hof und Halt (am Hof das Heck am Anker, heim der Kopf am Anker); Zugpunkt und Kurs wie in der Fahrprobe (Karrenblende.Zugpunkt)
+            var zeigen = Math.Clamp(gezeigt.Meter, bereich.Von, Math.Max(bereich.Von, bereich.Bis));
+            var gefahren = zeigen - Math.Clamp(vorher.Meter, bereich.Von, Math.Max(bereich.Von, bereich.Bis));
+            gezeigt.Geschwindigkeit = gezeigt.Deckkraft > 0f && schritt.Soll && delta > 0 && !sim.Takt.IstPausiert && !schritt.Anfang && !wegNeu
+                ? Math.Min(Math.Abs(gefahren) / (float)delta, KarrenMaxTempo) : 0f;
+            if (weg.Length > 1)
+            {
+                var (zugpunkt, kurs) = anfahrt?.Zugpunkt(zeigen, gezeigt.ZumMarkt, deichsel)
+                    ?? Karrenblende.Zugpunkt(fahrbild.Weg, laenge, zeigen, gezeigt.ZumMarkt, deichsel, spur);
+                var ziel = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
+                KarrenPoseSetzen(gezeigt, ziel, ziel + new Vector3(kurs.X, 0, kurs.Y), schritt.Anfang || wegNeu, imBild, delta);
+            }
+        }
+        if (ParkMessung && zufahrt is not null) KarrenParkMelden(gezeigt, jetztGenau);
         var amHalt = zug.Etappe == Etappe.Hin && gezeigt.Meter >= haltM - 0.01f;
         KarrenMessen(gezeigt, karren, ansicht, zug.Etappe, amHalt, jetztGenau, gezeigt.Meter, knoten.Position, neu);
         // Überfallbild (Raubbild.cs): stadtauswärts geraubte Ladung bleibt bis zur Überfallstelle draußen im Umland zu sehen
@@ -650,7 +673,7 @@ public partial class Stadtansicht
             if (!pause) (k.Tempo, k.TempoTakt) = (Karrenblende.TempoNach(k.Tempo, k.TempoTakt, takt.TicksProSekunde), takt.TicksProSekunde);
             var imBild = KarrenImBild(k.Wurzel.GlobalPosition);
             var soll = false;
-            if ((k.Sonder ? k.SonderWeg : k.WegRef) is { Length: > 1 } weg)
+            if (k.Parken is null && (k.Sonder ? k.SonderWeg : k.WegRef) is { Length: > 1 } weg) // verkauft, während er am Markt parkt: Er blendet dort aus
             {
                 var laenge = WegLaenge(weg);
                 var deichsel = k.Lauf is { } l ? (float)l.Deichsel : 0f;
@@ -826,24 +849,33 @@ public partial class Stadtansicht
                 lauf.Weiter(ziel.X, ziel.Z, kursX, kursZ, sekunden * Math.Max(gezeigt.Tempo, 1f) * 2.5); // Wenden und Aufholen: das Tier trabt
                 KarrenKurveMessen(t0);
             }
-            var dx = (float)lauf.DeichselX; var dz = (float)lauf.DeichselZ;
-            var achse = new Vector3((float)lauf.VorneX - dx * gezeigt.DrehpunktZ, 0, (float)lauf.VorneZ - dz * gezeigt.DrehpunktZ); // Ursprung des Modells (hintere Achse)
-            var gier = Mathf.Atan2(dx, dz);
-            if (gezeigt.Vorderwagen is { } vorder) // Drehschemel: der Kasten steht auf der Hinterachse und folgt der Vorderachse im Radstand, der Vorderwagen dreht mit der Deichsel
-            {
-                achse = new Vector3((float)lauf.HintenX, 0, (float)lauf.HintenZ);
-                var kasten = Mathf.Atan2((float)lauf.WagenX, (float)lauf.WagenZ);
-                vorder.Rotation = new Vector3(0, Mathf.Wrap(gier - kasten, -Mathf.Pi, Mathf.Pi), 0);
-                gier = kasten;
-            }
-            knoten.Position = AufFuss(achse, waten: false);
-            knoten.Rotation = new Vector3(0, gier, 0); // das Nicken kommt gleich
+            KarrenLaufZeigen(gezeigt, lauf);
+            return;
         }
         else
         {
             knoten.Position = AufFuss(ziel, waten: false);
             if (fahrtRichtung.LengthSquared() > 1e-6f) knoten.Rotation = new Vector3(0, Mathf.Atan2(fahrtRichtung.X, fahrtRichtung.Z), 0);
         }
+        KarrenAusbringen(gezeigt);
+    }
+
+    /// <summary>Stellt den Knoten des Wagens dorthin, wo sein Gespannlauf ihn hat (Achse, Drehschemel, Nicken, Tiere und Zieher).</summary>
+    private void KarrenLaufZeigen(KarrenAnsicht gezeigt, Gespannlauf lauf)
+    {
+        var knoten = gezeigt.Wurzel;
+        var dx = (float)lauf.DeichselX; var dz = (float)lauf.DeichselZ;
+        var achse = new Vector3((float)lauf.VorneX - dx * gezeigt.DrehpunktZ, 0, (float)lauf.VorneZ - dz * gezeigt.DrehpunktZ); // Ursprung des Modells (hintere Achse)
+        var gier = Mathf.Atan2(dx, dz);
+        if (gezeigt.Vorderwagen is { } vorder) // Drehschemel: der Kasten steht auf der Hinterachse und folgt der Vorderachse im Radstand, der Vorderwagen dreht mit der Deichsel
+        {
+            achse = new Vector3((float)lauf.HintenX, 0, (float)lauf.HintenZ);
+            var kasten = Mathf.Atan2((float)lauf.WagenX, (float)lauf.WagenZ);
+            vorder.Rotation = new Vector3(0, Mathf.Wrap(gier - kasten, -Mathf.Pi, Mathf.Pi), 0);
+            gier = kasten;
+        }
+        knoten.Position = AufFuss(achse, waten: false);
+        knoten.Rotation = new Vector3(0, gier, 0); // das Nicken kommt gleich
         KarrenAusbringen(gezeigt);
     }
 
