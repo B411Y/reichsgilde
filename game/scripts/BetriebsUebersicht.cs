@@ -6,10 +6,10 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Die Kurzübersicht eines eigenen Betriebs in der Tafel rechts (PR #197): Zustand mit Warnzeichen und „Beheben“, die Ware (draußen noch wechselbar),
-/// Arbeiter, Lager und Karren, der Gewinn dieses Jahres, „Hineingehen“ und „…“. Alle übrigen Einstellungen – Produktion, Personal, Lager, Karren,
+/// Arbeiter, Lager und Karren, der Gewinn dieses Jahres, „Hineingehen“ und „Mehr“. Alle übrigen Einstellungen – Produktion, Personal, Lager, Karren,
 /// Einrichtung – gibt es nur noch in der Innenansicht (<see cref="InnenTafel"/>); „Beheben“ geht hinein und öffnet dort gleich die passende Tafel.
 ///
-/// Hinter „…“ steht das Bedienfeld <see cref="BetriebsVerwaltung"/> in seiner Kurzform: Ausbau, was nur dieser Beruf hat (Gaststube, Kirche, Wache,
+/// Hinter „Mehr“ steht das Bedienfeld <see cref="BetriebsVerwaltung"/> in seiner Kurzform: Ausbau, was nur dieser Beruf hat (Gaststube, Kirche, Wache,
 /// Diebe) und Verkaufen bzw. Pacht kündigen. Ein Betrieb ohne Innenansicht (Umland: Grube, Hof) zeigt dort auch Personal, Förderung und Karren mit
 /// Eskorte und Nachtfahrt – sonst käme man an sie nicht heran.
 /// </summary>
@@ -58,7 +58,7 @@ public partial class BetriebsUebersicht : VBoxContainer
 
     public Betrieb? Betrieb => _betrieb;
 
-    /// <summary>Ist „…“ aufgeklappt?</summary>
+    /// <summary>Ist „Mehr“ aufgeklappt?</summary>
     public bool MehrOffen
     {
         get => _mehrKnopf.ButtonPressed;
@@ -101,8 +101,7 @@ public partial class BetriebsUebersicht : VBoxContainer
         _einrichten = new Button { Text = "Einrichtung", FocusMode = FocusModeEnum.None };
         _einrichten.Pressed += () => { if (_betrieb is not null) EinrichtungGewuenscht?.Invoke(_betrieb); };
         knoepfe.AddChild(_einrichten);
-        _mehrKnopf = new Button { Text = "…", ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(44, 0),
-                                  TooltipText = "Mehr: Auskünfte und weitere Verwaltung des Betriebs" };
+        _mehrKnopf = new Button { Text = "Mehr", ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(44, 0) };
         _mehrKnopf.Toggled += an => _verwaltung.Visible = an && _betrieb is not null;
         knoepfe.AddChild(_mehrKnopf);
 
@@ -112,7 +111,7 @@ public partial class BetriebsUebersicht : VBoxContainer
         _verwaltung.HandelGewuenscht += b => HandelGewuenscht?.Invoke(b);
         _verwaltung.KarrenFahrtGewuenscht += b => KarrenFahrtGewuenscht?.Invoke(b);
         _verwaltung.VerkaufGewuenscht += b => VerkaufGewuenscht?.Invoke(b);
-        // Ausbau und Verkaufen (bzw. Pacht kündigen) als eigene Knöpfe in einer zweiten Reihe unter „Hineingehen“ (die Leiste ist nur 300 px breit); im „…“-Menü stehen sie nicht mehr
+        // Ausbau und Verkaufen (bzw. Pacht kündigen) als eigene Knöpfe in einer zweiten Reihe unter „Hineingehen“ (die Leiste ist nur 300 px breit); im „Mehr“-Menü stehen sie nicht mehr
         var knoepfe2 = new HBoxContainer();
         knoepfe2.AddThemeConstantOverride("separation", 8);
         AddChild(knoepfe2);
@@ -158,7 +157,7 @@ public partial class BetriebsUebersicht : VBoxContainer
     {
         if (_betrieb is null) return;
         if (_hatInnenansicht(_betrieb)) HineinGewuenscht?.Invoke(_betrieb, _behebenTafel);
-        else MehrOffen = true; // Umland: Personal und Karren stehen unter „…“
+        else MehrOffen = true; // Umland: Personal und Karren stehen unter „Mehr“
     }
 
     /// <summary>
@@ -170,7 +169,7 @@ public partial class BetriebsUebersicht : VBoxContainer
         if (b.UmbauMinuten > 0)
             return ("Umbau", b.Stillstand ?? $"Umbau zur Stufe {b.Stufe} – noch {Zahlenformat.Ganz(b.UmbauMinuten / 60.0)} Std.", false, null);
         if (b.Belegt == 0)
-            // Werkstätten haben ein Personalbuch im Innenraum, Umlandbetriebe nicht – dort stellt man unter „…“ in der Betriebsleiste ein.
+            // Werkstätten haben ein Personalbuch im Innenraum, Umlandbetriebe nicht – dort stellt man unter „Mehr“ in der Betriebsleiste ein.
             return ("kein Personal",
                 "Kein Personal.",
                 true, "personal");
@@ -203,7 +202,7 @@ public partial class BetriebsUebersicht : VBoxContainer
         _zustand.AddThemeColorOverride("font_color", warnung ? Rot : Gruen);
         _zustand.MouseFilter = MouseFilterEnum.Pass;
         _zustand.TooltipText = !warnung ? "Der Betrieb läuft."
-            : b.Belegt == 0 && b.UmbauMinuten <= 0 ? (b.IstWerkstatt ? "Drinnen am Personalbuch Arbeiter einstellen." : "Unter „…“ Arbeiter einstellen.")
+            : b.Belegt == 0 && b.UmbauMinuten <= 0 ? (b.IstWerkstatt ? "Drinnen am Personalbuch Arbeiter einstellen." : "Unter „Mehr“ Arbeiter einstellen.")
             : "„Beheben“ öffnet die Tafel, an der sich der Stillstand lösen lässt.";
         _behebenTafel = tafel;
         var beheben = warnung && (innen ? tafel is not null : true);
@@ -245,8 +244,6 @@ public partial class BetriebsUebersicht : VBoxContainer
         _angaben.MouseFilter = MouseFilterEnum.Stop;
 
         if (_hinein.Visible != innen) _hinein.Visible = innen;
-        var mehrTipp = innen ? "Mehr: Auskünfte und weitere Verwaltung des Betriebs" : "Mehr: Personal, Förderung, Karren und weitere Verwaltung des Betriebs";
-        if (_mehrKnopf.TooltipText != mehrTipp) _mehrKnopf.TooltipText = mehrTipp;
         _verwaltung.MitInnenansicht = innen;
         _verwaltung.KnoepfeAktualisieren();
         _verwaltung.Aktualisieren();

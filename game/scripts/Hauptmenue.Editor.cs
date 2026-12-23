@@ -49,7 +49,7 @@ public partial class Hauptmenue
         var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Theme = EditorStil.Thema, ThemeTypeVariation = "EdZeile" };
         spalte.AddChild(knoepfe);
         EditorStil.Knopf(knoepfe, "Zurück", () => Zeigen(_neu));
-        EditorStil.Knopf(knoepfe, "Partie beginnen", NeuePartieBeginnen, tipp: "Die Partie beginnt; zuerst wählt ihr Wohnhaus und Werkstatt in der Stadt.");
+        EditorStil.Knopf(knoepfe, "Partie beginnen", NeuePartieBeginnen);
         EditorStil.Text(spalte, "Tab: Feld · Pfeile: Regler · Esc: zurück", "EdHinweis", "hinweis_breite").HorizontalAlignment = HorizontalAlignment.Center;
         AussehenZeigen();
         Rollbereich.Einhuellen(tafel);

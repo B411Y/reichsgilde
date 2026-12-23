@@ -339,7 +339,7 @@ public sealed partial class BriefAnzeige : PanelContainer
             Hauptmenue.Text(knoepfe, $"Brief {_nr + 1} von {_stapel.Count}", 14, Blass).SizeFlagsVertical = SizeFlags.ShrinkCenter;
             knoepfe.AddChild(weiter);
         }
-        var weg = new Button { Text = _stapel.Count > 1 ? "Alle weglegen" : "Weglegen", FocusMode = FocusModeEnum.None, TooltipText = "Legt den Brief weg. Er steht weiter im Verlauf (Bericht)." };
+        var weg = new Button { Text = _stapel.Count > 1 ? "Alle weglegen" : "Weglegen", FocusMode = FocusModeEnum.None };
         weg.AddThemeFontSizeOverride("font_size", 14);
         weg.Pressed += Weglegen;
         knoepfe.AddChild(weg);

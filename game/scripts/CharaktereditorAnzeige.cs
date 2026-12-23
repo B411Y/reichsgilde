@@ -65,7 +65,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _kopfHinweis.MouseFilter = MouseFilterEnum.Ignore;
         EditorStil.Text(links, "Ziehen dreht den Kopf, das Mausrad zoomt.", "EdHinweis", "vorschau_breite");
         var wuerfel = EditorStil.Container<HBoxContainer>(links, "EdZeile");
-        EditorStil.Knopf(wuerfel, "Zufall", Wuerfeln, tipp: "Würfelt Gesicht und Haut innerhalb der Grenzen des Volkes. Die Kopfform bleibt.");
+        EditorStil.Knopf(wuerfel, "Zufall", Wuerfeln);
         EditorStil.Knopf(wuerfel, "Zurücksetzen", Zuruecksetzen);
 
         _reiter.ThemeTypeVariation = "EdReiter";

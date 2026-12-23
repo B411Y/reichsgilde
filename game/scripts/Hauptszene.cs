@@ -51,7 +51,7 @@ namespace Reichsgilde;
 ///   --wohnhaus-einrichtung=alle  dem Wohnhaus gleich diese Einrichtung kaufen (baut es dafür aus; mit --vermoegen=30000)
 ///   --einstellen=Lehrling,Geselle   der eigenen Werkstatt gleich diese Arbeiter einstellen
 ///   --ausbauen=2       die eigene Werkstatt gleich zweimal ausbauen und den Umbau abwarten (Stufe 3; mit --vermoegen=30000)
-///   --verwalten=1      die Kurzübersicht der eigenen Werkstatt gleich öffnen (=mehr: mit „…“ aufgeklappt)
+///   --verwalten=1      die Kurzübersicht der eigenen Werkstatt gleich öffnen (=mehr: mit „Mehr“ aufgeklappt)
 ///   --wohnhaus=haus    die Tafel des Wohnhauses gleich öffnen (Reiter haus, familie, handwerk, geld, hinterzimmer)
 ///   --hilfe=1          gleich zu Beginn die Hilfe zeigen
 ///   --lexikon=1        das Lexikon öffnen (=<kennung>: gleich bei diesem Begriff, =suche:<text>: mit diesem Suchtext); --lexikon-pruefen=1 prüft die Datei und beendet das Spiel
@@ -963,7 +963,7 @@ public partial class Hauptszene : Node
     /// </summary>
     /// <summary>
     /// Nur für den Klicktest (--umland=1, PR #205): den günstigsten freien Umlandbetrieb erwerben (vorher zum Bürger aufsteigen, wenn nötig), ihm einen Pferdekarren dazukaufen und
-    /// seine Kurzübersicht zeigen – ohne Innenansicht stehen Karren, Eskorte und „Verkaufen“ dort unter „…“.
+    /// seine Kurzübersicht zeigen – ohne Innenansicht stehen Karren, Eskorte und „Verkaufen“ dort unter „Mehr“.
     /// </summary>
     private void UmlandVorbereiten(string karrenTyp = "Pferdekarren")
     {

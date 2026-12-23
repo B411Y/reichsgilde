@@ -63,7 +63,7 @@
   "kennung": "kurzuebersicht",
   "titel": "Kurzübersicht",
   "gruppe": "Spiel",
-  "text": "Die Tafel rechts, wenn ihr einen eigenen Betrieb anklickt: Ware wählen, Zustand, „Beheben“, und „…“ für mehr, darunter das [[betrieb-verkaufen|Verkaufen]]. Personal, Produktion, Lager, Karren und Einrichtung stellt ihr drinnen ein ([[innenansicht]])."
+  "text": "Die Tafel rechts, wenn ihr einen eigenen Betrieb anklickt: Ware wählen, Zustand, „Beheben“, und „Mehr“ für mehr, darunter das [[betrieb-verkaufen|Verkaufen]]. Personal, Produktion, Lager, Karren und Einrichtung stellt ihr drinnen ein ([[innenansicht]])."
  },
  {
   "kennung": "innenansicht",

@@ -31,7 +31,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
     public bool NurBank { get; init; }
 
     /// <summary>
-    /// Kurzform unter „…“ in der Kurzübersicht (<see cref="BetriebsUebersicht"/>, PR #197): ohne Überschrift und ohne Ware (die steht schon darüber).
+    /// Kurzform unter „Mehr“ in der Kurzübersicht (<see cref="BetriebsUebersicht"/>, PR #197): ohne Überschrift und ohne Ware (die steht schon darüber).
     /// </summary>
     public bool Kurzform { get; init; }
 
@@ -120,7 +120,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         verkaufZeile.Visible = false;
     }
 
-    /// <summary>Hält die beiden herausgenommenen Knöpfe auf dem Stand (die übrige Verwaltung aktualisiert sich nur, solange „…“ offen ist).</summary>
+    /// <summary>Hält die beiden herausgenommenen Knöpfe auf dem Stand (die übrige Verwaltung aktualisiert sich nur, solange „Mehr“ offen ist).</summary>
     public void KnoepfeAktualisieren()
     {
         if (_betrieb is not { } b || _simulation?.Wirtschaft is not { } w) return;

@@ -90,7 +90,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
         {
             var k = e.Karren;
             var grund = w.KarrenBefehlVerboten(Spieler!, e.Heimat, e.Nr);
-            var an = new CheckBox { FocusMode = Control.FocusModeEnum.None, ButtonPressed = _gewaehlt.Contains(e.Schluessel), Disabled = grund is not null, TooltipText = grund ?? $"{k.Name} für die nächste Fahrt wählen." };
+            var an = new CheckBox { FocusMode = Control.FocusModeEnum.None, ButtonPressed = _gewaehlt.Contains(e.Schluessel), Disabled = grund is not null, TooltipText = grund ?? "" };
             an.Toggled += gedrueckt => { if (gedrueckt) _gewaehlt.Add(e.Schluessel); else _gewaehlt.Remove(e.Schluessel); };
             raster.AddChild(an);
             var ab = raster.GetChildCount();

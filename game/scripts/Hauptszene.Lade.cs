@@ -71,7 +71,7 @@ public partial class Hauptszene
 
         // ── Links: Fächer – in der Stadt Familie, Betriebe, Bauen; drinnen Personal, Produktion, Lager ──
         var stadtLinks = Faecher(links);
-        _fachFamilie = Fach(stadtLinks, "familie", "Familie", "Eure Familie: Oberhaupt, Ehepartner, Kinder, Stammbaum", () => FachOeffnen("familie", FamilieInhalt));
+        _fachFamilie = Fach(stadtLinks, "familie", "Familie", "", () => FachOeffnen("familie", FamilieInhalt));
         _fachBetriebe = Fach(stadtLinks, "betriebe", "Betriebe", "Eure Betriebe: Zustand, hineingehen, hinfahren", () => FachOeffnen("betriebe", BetriebeInhalt));
         _fachBauen = Fach(stadtLinks, "bauen", "Bauen", "Wohnhaus ausbauen, Wohnhaus oder Werkstatt bauen, Wege ausbauen", () => FachOeffnen("bauen", BauenInhalt));
         var innenLinks = Faecher(links);

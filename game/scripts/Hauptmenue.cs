@@ -291,7 +291,7 @@ public partial class Hauptmenue : Node
         var knopf = new Button
         {
             ToggleMode = true, ButtonGroup = gruppe, FocusMode = Control.FocusModeEnum.None, ButtonPressed = gewaehlt,
-            CustomMinimumSize = new Vector2(34, 34), TooltipText = name,
+            CustomMinimumSize = new Vector2(34, 34),
         };
         var dunkel = new Color(0.05f, 0.04f, 0.04f);
         knopf.AddThemeStyleboxOverride("normal", Kasten(dunkel, 1));
@@ -392,7 +392,7 @@ public partial class Hauptmenue : Node
         zuegeBox.AddThemeConstantOverride("separation", 12);
         zuegeBox.AddChild(_zuegeReihe);
         _zuegeReihe.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _zuegeNeu = new Button { Text = "Neu würfeln", FocusMode = Control.FocusModeEnum.None, TooltipText = "Würfelt drei andere Persönlichkeitszüge. Gewählt werden sie nicht." };
+        _zuegeNeu = new Button { Text = "Neu würfeln", FocusMode = Control.FocusModeEnum.None };
         _zuegeNeu.Pressed += ZuegeWuerfelnKlick;
         zuegeBox.AddChild(_zuegeNeu);
         _zuegeZeile = Zeile(raster, "Persönlichkeit", zuegeBox);
@@ -464,7 +464,7 @@ public partial class Hauptmenue : Node
             var knopf = new Button
             {
                 ToggleMode = true, ButtonGroup = gruppe, FocusMode = Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(46, 50), TooltipText = vorlage.Beschreibung(),
+                CustomMinimumSize = new Vector2(46, 50),
                 ButtonPressed = vorlage == _wappen,
             };
             var bild = WappenBild.Neu(vorlage, 40);

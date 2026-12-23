@@ -140,8 +140,7 @@ public partial class Hauptszene
         _lebenswegFrei = jetzt;
         var summe = jetzt.Values.Sum();
         _lebenswegSumme = summe; // die Zustandszeile des Fachs „Familie“ schreibt FachZustaendeAnzeigen (Hauptszene.Faecher.cs)
-        var tipp = "Eure Familie: Oberhaupt, Ehepartner, Kinder, Stammbaum"
-                   + (summe > 0 ? "\nFreie Punkte der Lebensweise (Charakterfenster, Reiter „Lebensweg“):\n" + string.Join("\n", personen.Where(p => jetzt[p.Nummer] > 0).Select(p => $"{p.Vorname}: {jetzt[p.Nummer]}")) : "");
+        var tipp = (summe > 0 ? "Freie Punkte der Lebensweise (Charakterfenster, Reiter „Lebensweg“):\n" + string.Join("\n", personen.Where(p => jetzt[p.Nummer] > 0).Select(p => $"{p.Vorname}: {jetzt[p.Nummer]}")) : "");
         if (_fachFamilie.Knopf.TooltipText != tipp) _fachFamilie.Knopf.TooltipText = tipp;
     }
 
