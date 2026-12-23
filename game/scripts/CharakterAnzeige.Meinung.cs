@@ -32,7 +32,7 @@ public partial class CharakterAnzeige
         var zeile = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop, TooltipText = MeinungsHilfe.Tipp(w, c, _spieler) };
         zeile.AddThemeConstantOverride("separation", 10);
         daten.AddChild(zeile);
-        Hauptmenue.Text(zeile, "Meinung über Euch:", 14).MouseFilter = MouseFilterEnum.Ignore;
+        Hauptmenue.Text(zeile, "Meinung über euch:", 14).MouseFilter = MouseFilterEnum.Ignore;
         zeile.AddChild(new MeinungsHilfe.Balken(wert, w.Meinungen.Daten?.Hoechstwert ?? 100));
         Hauptmenue.Text(zeile, Zahlenformat.MitVorzeichen(wert), 15, MeinungsHilfe.Farbe(wert)).MouseFilter = MouseFilterEnum.Ignore;
     }
@@ -56,12 +56,11 @@ public partial class CharakterAnzeige
         kopf.AddThemeConstantOverride("separation", 10);
         _inhalt.AddChild(kopf);
         kopf.MouseFilter = MouseFilterEnum.Stop;
-        kopf.TooltipText = MeinungsHilfe.Tipp(w, c, _spieler);
-        Hauptmenue.Text(kopf, "Meinung über Euch:", 14).MouseFilter = MouseFilterEnum.Ignore;
+        kopf.TooltipText = MeinungsHilfe.Tipp(w, c, _spieler) +
+            "\n\nJede Aktivität kostet AP. Geht es gut, steigt die Meinung, sonst sinkt sie. Gefahr und Wirkung hängen von den Charakterzügen der Person ab.";
+        Hauptmenue.Text(kopf, "Meinung über euch:", 14).MouseFilter = MouseFilterEnum.Ignore;
         kopf.AddChild(new MeinungsHilfe.Balken(wert, w.Meinungen.Daten?.Hoechstwert ?? 100));
         Hauptmenue.Text(kopf, Zahlenformat.MitVorzeichen(wert), 15, MeinungsHilfe.Farbe(wert)).MouseFilter = MouseFilterEnum.Ignore;
-        Hauptmenue.Text(_inhalt, "Jede Aktivität kostet Aktionspunkte; geht es gut, steigt die Meinung, geht es schief, sinkt sie. " +
-                                 "Gefahr und Wirkung hängen von den Charakterzügen der Person ab.", 13, Grau, umbruchBreite: Breite - 50);
         if (_meldung != "")
             Hauptmenue.Text(_inhalt, _meldung, 14, _meldungGut ? Gruen : Rot, umbruchBreite: Breite - 50);
         _inhalt.AddChild(new HSeparator());

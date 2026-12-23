@@ -119,7 +119,7 @@ public partial class CharakterAnzeige
             knopf.AddThemeColorOverride("font_hover_pressed_color", Gold);
             if (lebensweg && frei > 0) knopf.AddThemeColorOverride("font_color", Gold);
             if (lebensweg)
-                knopf.TooltipText = "Die Lebensweise: Erfahrung in einem von fünf Pfaden gibt Punkte, mit denen Ihr Knoten wählt. Mehr zur [[lebensweise|Lebensweise]].";
+                knopf.TooltipText = "Die Lebensweise: Erfahrung in einem von fünf Pfaden gibt Punkte, mit denen ihr Knoten wählt. Mehr zur [[lebensweise|Lebensweise]].";
             knopf.Pressed += () => { if (_lebensweg == lebensweg) return; _lebensweg = lebensweg; Aufbauen(); };
             leiste.AddChild(knopf);
         }
@@ -139,7 +139,7 @@ public partial class CharakterAnzeige
         var breite = Breite - 50;
         var ich = p.Geschlecht == Geschlecht.Frau ? "sie" : "er";
 
-        Hauptmenue.Text(_inhalt, $"Erfahrung fließt in den Pfad, dem {p.Vorname} gerade folgt; je 100 Erfahrung gibt einen Punkt für einen Knoten. Den Pfad zu wechseln kostet nichts.",
+        Hauptmenue.Text(_inhalt, "100 Erfahrung = 1 Punkt · Pfadwechsel kostet nichts",
             13, Grau, umbruchBreite: breite);
         RollenHinweise(buch, familie, p, daten, pfade, breite);
         if (_meldung != "") Hauptmenue.Text(_inhalt, _meldung, 14, _meldungGut ? Gruen : Rot, umbruchBreite: breite);
@@ -166,8 +166,8 @@ public partial class CharakterAnzeige
         var taten = string.Join(", ", pd.Taten.Select(t => TatNamen.GetValueOrDefault(t, t)));
         var info = Hauptmenue.Text(_inhalt, nahrung, 13, null, umbruchBreite: breite);
         info.MouseFilter = MouseFilterEnum.Stop;
-        info.TooltipText = $"Was Erfahrung bringt: am Jahresende {Zahlenformat.Ganz(daten.Grund)} und {Zahlenformat.Ganz(daten.JeStern)} je Stern im Talent {ansicht.Name()}; " +
-                           $"dazu sofort {Zahlenformat.Ganz(daten.JeAp)} je Aktionspunkt für eine Tat dieses Pfads (nur beim Oberhaupt): {taten}. Üben des Talents {ansicht.Name()} zählt auch.";
+        info.TooltipText = $"Am Jahresende {Zahlenformat.Ganz(daten.Grund)} Erfahrung und {Zahlenformat.Ganz(daten.JeStern)} je Stern in {ansicht.Name()}. " +
+                           $"Sofort {Zahlenformat.Ganz(daten.JeAp)} je AP für eine Tat dieses Pfads (nur Oberhaupt): {taten}. Üben von {ansicht.Name()} zählt auch.";
 
         if (eigen)
         {
@@ -179,12 +179,12 @@ public partial class CharakterAnzeige
             else
             {
                 var folgen = Hauptmenue.Knopf(knopfZeile, "Diesem Pfad folgen", () => PfadWaehlen(p, ansicht));
-                folgen.TooltipText = $"Ab jetzt fließt neue Erfahrung in den {pd.Name}. Was {p.Vorname} in den anderen Pfaden gesammelt hat und die gelernten Knoten bleiben; " +
-                                     "der Wechsel kostet nichts und keine Aktionspunkte.";
+                folgen.TooltipText = $"Neue Erfahrung fließt ab jetzt in den {pd.Name}. Gesammeltes und gelernte Knoten bleiben; " +
+                                     "der Wechsel kostet nichts.";
                 Hauptmenue.Text(knopfZeile, "Gesammelte Erfahrung und gelernte Knoten bleiben.", 12, Grau);
             }
         }
-        else Hauptmenue.Text(_inhalt, $"{p.Vorname} gehört nicht zu Eurem Haus – Ihr seht nur, was {ich} gelernt hat.", 13, Grau, umbruchBreite: breite);
+        else Hauptmenue.Text(_inhalt, "Fremdes Haus: nur zum Ansehen.", 13, Grau, umbruchBreite: breite);
 
         var baum = buch.Lebensbaum(p, ansicht, _spieler);
         if (baum is null) return;
@@ -195,7 +195,7 @@ public partial class CharakterAnzeige
         _inhalt.AddChild(TalentbaumAnsicht.Bauen(baum, "Punkt", r => ReihenNamen[Math.Clamp(r - 1, 0, ReihenNamen.Length - 1)],
             s => KnotenLernen(p, s), texte));
         if (zeile.Frei > 0 && eigen)
-            Hauptmenue.Text(_inhalt, $"{zeile.Frei} freie{(zeile.Frei == 1 ? "r" : "")} Punkt{(zeile.Frei == 1 ? "" : "e")} – ein Klick auf einen goldenen Knoten lernt ihn, für immer.", 13, Gold, umbruchBreite: breite);
+            Hauptmenue.Text(_inhalt, $"{zeile.Frei} freie{(zeile.Frei == 1 ? "r" : "")} Punkt{(zeile.Frei == 1 ? "" : "e")} – goldenen Knoten anklicken (endgültig)", 13, Gold, umbruchBreite: breite);
     }
 
     /// <summary>Wer sammelt wie viel, Vermächtnis und Wirkung für das Haus – je nach Rolle der Person.</summary>
@@ -207,9 +207,8 @@ public partial class CharakterAnzeige
         if (familie.Oberhaupt != p)
         {
             var rolle = familie.Ehepartner == p ? p.Ehepartnertitel : p.Geschlecht == Geschlecht.Frau ? "Erbin" : "Erbe";
-            Hauptmenue.Text(_inhalt, $"{p.Vorname} ist {rolle} und sammelt {Zahlenformat.Ganz(anteil * 100)} % der Erfahrung des Oberhaupts. " +
-                                     $"Die Knoten wirken für das ganze Haus erst, wenn {ich} das Haus führt.",
-                13, Grau, umbruchBreite: breite);
+            Hauptmenue.Text(_inhalt, $"{rolle}: {Zahlenformat.Ganz(anteil * 100)} % der Erfahrung des Oberhaupts", 13, Grau, umbruchBreite: breite)
+                .MitTipp($"Die Knoten wirken für das ganze Haus erst, wenn {ich} das Haus führt.");
         }
         if (buch.Erbe(familie) == p && familie.Oberhaupt != p && daten.Vermaechtnis > 0)
         {
@@ -217,13 +216,13 @@ public partial class CharakterAnzeige
             var opfad = buch.AktiverPfad(o);
             var wert = o.Lebensweg.Erfahrung(opfad) * daten.Vermaechtnis;
             var hinweis = Hauptmenue.Text(_inhalt,
-                $"Vermächtnis: Wird {p.Vorname} Oberhaupt, bekommt {ich} {Zahlenformat.Ganz(daten.Vermaechtnis * 100)} % der Erfahrung von {o.Vorname} im {daten.Pfade[opfad].Name} dazu " +
-                $"(jetzt etwa {Zahlenformat.Ganz(wert)}). Die Knoten von {o.Vorname} gehen nicht über.", 13, Gold, umbruchBreite: breite);
+                $"Vermächtnis: {Zahlenformat.Ganz(daten.Vermaechtnis * 100)} % der Erfahrung von {o.Vorname} (≈ {Zahlenformat.Ganz(wert)})", 13, Gold, umbruchBreite: breite);
             hinweis.MouseFilter = MouseFilterEnum.Stop;
-            hinweis.TooltipText = "Beim Erbfall behält der Erbe seine eigenen Knoten und erbt einen Teil der Erfahrung des Verstorbenen in dessen Pfad. Mehr zur [[lebensweise|Lebensweise]].";
+            hinweis.TooltipText = "Beim Erbfall behält der Erbe seine eigenen Knoten und erbt einen Teil der Erfahrung des Verstorbenen in dessen Pfad. Die Knoten gehen nicht über. Mehr zur [[lebensweise|Lebensweise]].";
         }
         else if (familie.Oberhaupt == p && daten.Vermaechtnis > 0 && buch.Erbe(familie) is { } erbe)
-            Hauptmenue.Text(_inhalt, $"Stirbt {p.Vorname}, erbt {erbe.Vorname} {Zahlenformat.Ganz(daten.Vermaechtnis * 100)} % der Erfahrung im aktiven Pfad (Vermächtnis); die Knoten gehen nicht über.", 13, Grau, umbruchBreite: breite);
+            Hauptmenue.Text(_inhalt, $"Erbe {erbe.Vorname}: {Zahlenformat.Ganz(daten.Vermaechtnis * 100)} % der Erfahrung", 13, Grau, umbruchBreite: breite)
+                .MitTipp("Die Knoten gehen nicht über.");
     }
 
     /// <summary>Eine Karte je Pfad: Zeichen, Name, Balken bis zum nächsten Punkt, Punkte. Aktiv: goldener Rahmen; angesehen: heller Grund. Ein Klick zeigt den Baum dieses Pfads.</summary>
@@ -290,8 +289,8 @@ public partial class CharakterAnzeige
 
         karte.TooltipText = $"{z.Name}: {Zahlenformat.Ganz(z.Erfahrung)} Erfahrung gesammelt, {z.Punkte} Punkte, davon {z.Knoten} als Knoten gelernt" +
                             (z.Frei > 0 ? $" und {z.Frei} frei" : "") + ".\n" +
-                            (z.Aktiv ? "Hier fließt neue Erfahrung hin.\n" : "Hier fließt gerade keine neue Erfahrung hin; Gesammeltes bleibt.\n") +
-                            "Ein Klick zeigt den Baum dieses Pfads.";
+                            (z.Aktiv ? "Neue Erfahrung fließt hierhin.\n" : "Ruht: keine neue Erfahrung, Gesammeltes bleibt.\n") +
+                            "Ein Klick zeigt den Baum.";
     }
 
     private static Control PfadBildFeld(Talent pfad, int seite)
