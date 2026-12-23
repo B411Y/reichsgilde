@@ -211,7 +211,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Gruppenköpfe | Band in Großbuchstaben über dünner Linie, Grund weiter durchsichtig (Entscheidung oben); zuklappbar. | 23.12.2026 |
 | Hinweise an Knöpfen | Selbsterklärende Knöpfe (alles, ✕, Pfeile, +, −, Kaufen) ohne Tooltip; nur gesperrt steht der Grund da. | 23.12.2026 |
 | Knöpfe | Keine runden Knöpfe: +, −, Nadel, ?, × und die Karrenpfeile sind quadratische Holzknöpfe (gilt für alle neuen Fenster). | 23.12.2026 |
-| Vertiefungen und Holzknöpfe | Durchsichtige Kantenbilder ohne eigenes Holz, die Maserung dahinter läuft durch; Licht überall von oben links. | 23.12.2026 |
+| Vertiefungen und Holzknöpfe | Durchsichtige Kantenbilder ohne eigenes Holz, die Maserung dahinter läuft durch; Licht überall von oben links. Die Eiche im Fenster hat keine Bretterfugen, sonst liefen sie durch Schrift und Knöpfe. | 23.12.2026 |
 | Wahl des Karrens | Gemerkt wird der Karren selbst, nicht seine Nummer. Fährt er weg, sind die Knöpfe gesperrt, bis die neue Wahl steht. | 23.12.2026 |
 
 #### Klicktest am PC

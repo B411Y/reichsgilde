@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bilder des neuen Marktfensters ins Spiel übernehmen (Pillow).
+"""Bilder des neuen Marktfensters ins Spiel übernehmen (Pillow, numpy).
 
 Aufruf: python3 -I tools/oberflaeche/marktfenster_bilder.py <Entwurfsordner> <Ordner der rohen Warenbilder>
 
@@ -12,6 +12,7 @@ import shutil
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
 
 WURZEL = Path(__file__).resolve().parents[2]
@@ -102,12 +103,34 @@ def mulden_und_knoepfe():
         kanten(f"{name}_gedrueckt", 64, (schwarz if name == "knopf" else kupfer, 0.3), (schwarz, 0.7, 7), (licht, 0.45, 5), 0.45)
 
 
+def ohne_fugen(pfad, rand=12, uebergang=56):
+    """
+    Die Eiche ohne Bretterfugen: Die Fugen liefen durch Schrift und Knöpfe. Die Innenflächen der vier Bretter (ohne Fuge und Kantenlicht)
+    werden mit linearen Übergängen übereinandergesetzt, rundum, sodass das Ergebnis auch senkrecht kachelt.
+    """
+    bild = np.asarray(Image.open(pfad).convert("RGB")).astype(np.float32)
+    teile = [bild[oben + rand:unten - rand] for oben, unten in ((6, 194), (206, 402), (414, 610), (621, 815))]  # zwischen den Fugen
+    hoehe = sum(len(t) - uebergang for t in teile)
+    summe, gewicht = np.zeros((hoehe, bild.shape[1], 3), np.float32), np.zeros((hoehe, 1, 1), np.float32)
+    y = 0
+    for teil in teile:
+        g = np.ones(len(teil), np.float32)
+        g[:uebergang] = np.linspace(0, 1, uebergang + 2)[1:-1]
+        g[-uebergang:] = g[:uebergang][::-1]
+        zeilen = np.arange(y, y + len(teil)) % hoehe  # was unten hinausläuft, kommt oben wieder herein
+        summe[zeilen] += teil * g[:, None, None]
+        gewicht[zeilen] += g[:, None, None]
+        y += len(teil) - uebergang
+    Image.fromarray(np.clip(summe / gewicht + 0.5, 0, 255).astype(np.uint8)).save(pfad, "WEBP", quality=90, method=6)
+
+
 def main(entwurf, roh):
     quelle = Path(entwurf) / "runde4/img"
     TISCH.mkdir(parents=True, exist_ok=True)
     WAREN.mkdir(parents=True, exist_ok=True)
     for name in TEXTUREN:
         shutil.copyfile(quelle / name, TISCH / name)
+    ohne_fugen(TISCH / "eiche.webp")
     muenze(quelle / "ware_gulden.webp")
     mulden_und_knoepfe()
     runde5(Path(entwurf) / "runde5/img")
