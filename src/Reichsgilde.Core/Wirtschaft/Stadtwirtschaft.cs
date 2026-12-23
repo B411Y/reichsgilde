@@ -424,7 +424,7 @@ public sealed partial class Stadtwirtschaft
         var ankunft = Uhr.UhrzeitInMinuten + (int)(karren.Ankunft - Uhr.VergangeneMinuten);
         return Befehlsergebnis.Ok($"{karren.Name} fährt mit dem Auftrag zum Markt (an {ankunft / 60:00}:{ankunft % 60:00})." +
                                   (schaetzung > 0 ? $" Einkauf heute etwa {Zahlenformat.Ganz(schaetzung)} {waehrung}." : "") +
-                                  (gehalten.Count > 0 ? $" {string.Join(", ", gehalten)} wird im Lager zurückgehalten." : ""));
+                                  (gehalten.Count > 0 ? $" {string.Join(", ", gehalten)} {(gehalten.Count == 1 ? "wird" : "werden")} im Lager zurückgehalten." : ""));
     }
 
     /// <summary>Arbeitsbeginn in Minuten nach Mitternacht (08:00).</summary>
@@ -580,7 +580,7 @@ public sealed partial class Stadtwirtschaft
     {
         if (Daten.Meistergrade is not { } m) return "In dieser Stadt gibt es keine Meisterprüfungen.";
         if (!Daten.Berufe.ContainsKey(beruf)) return $"Einen Beruf „{beruf}“ gibt es nicht.";
-        if (!konto.Beherrscht(beruf)) return $"{konto.Inhaber} beherrscht das Handwerk der {beruf} nicht.";
+        if (!konto.Beherrscht(beruf)) return $"{konto.Inhaber} beherrscht den Beruf {beruf} nicht.";
         var grad = konto.Meistergrad(beruf);
         if (m.PruefungFuer(grad + 1) is not { } p) return $"{konto.Inhaber} ist bereits {beruf} im höchsten Meistergrad ({grad}).";
         var erfahrung = konto.Erfahrung(beruf);
@@ -843,7 +843,7 @@ public sealed partial class Stadtwirtschaft
             {
                 konto.IstBankrott = true;
                 Stilllegen(konto);
-                Melden(Meldungsart.Schulden, $"{konto.Inhaber} ist bankrott! Die Gläubiger lassen die Betriebe schließen.", haus: konto,
+                Melden(Meldungsart.Schulden, $"{konto.Inhaber} ist bankrott! Die Betriebe stehen nun zum Verkauf.", haus: konto,
                     wichtigkeit: Meldungswichtigkeit.Dringend);
                 Bankrott?.Invoke(konto);
             }
@@ -879,7 +879,7 @@ public sealed partial class Stadtwirtschaft
         Melden($"Der Rat hat ein neues Statut beschlossen: {neu.Kuerzel()} – {neu.Name()}.");
         foreach (var betrieb in _betriebe)
             foreach (var (kraft, anzahl) in betrieb.UnerlaubteEntlassen(neu))
-                Melden($"{betrieb.Name}: {anzahl}× {kraft} musste unter dem neuen Statut entlassen werden.");
+                Melden($"{betrieb.Name}: {anzahl}× {kraft} {(anzahl == 1 ? "musste" : "mussten")} unter dem neuen Statut entlassen werden.");
     }
 
     /// <summary>Hilfsfunktion: Einstellen unter dem aktuell geltenden Statut.</summary>
@@ -1219,14 +1219,14 @@ public sealed partial class Stadtwirtschaft
         if (!Daten.Berufe.TryGetValue(beruf, out var b))
             return Befehlsergebnis.Abgelehnt($"Einen Beruf „{beruf}“ gibt es nicht.");
         if (konto.Beherrscht(beruf))
-            return Befehlsergebnis.Abgelehnt($"{konto.Inhaber} beherrscht das Handwerk der {beruf} schon.");
+            return Befehlsergebnis.Abgelehnt($"{konto.Inhaber} beherrscht den Beruf {beruf} schon.");
         var waehrung = Daten.Allgemein.Waehrung;
         if (konto.Vermoegen < b.Lehrgeld)
             return Befehlsergebnis.Abgelehnt($"Lehrgeld und Werkzeug kosten {Zahlenformat.Ganz(b.Lehrgeld)} {waehrung}.");
         konto.Investition(b.Lehrgeld);
         konto.BerufLernen(beruf);
-        Melden($"{konto.Inhaber} erlernt das Handwerk der {beruf}.");
-        return Befehlsergebnis.Ok($"{konto.Inhaber} beherrscht jetzt das Handwerk der {beruf} ({Zahlenformat.Ganz(b.Lehrgeld)} {waehrung} Lehrgeld). " +
+        Melden($"{konto.Inhaber} erlernt den Beruf {beruf}.");
+        return Befehlsergebnis.Ok($"{konto.Inhaber} beherrscht jetzt den Beruf {beruf} ({Zahlenformat.Ganz(b.Lehrgeld)} {waehrung} Lehrgeld). " +
                                   $"Werkstätten dieses Berufs lassen sich nun erwerben.");
     }
 
@@ -1241,7 +1241,7 @@ public sealed partial class Stadtwirtschaft
         var m = Daten.Meistergrade;
         var freigeschaltet = Daten.Betriebsarten.Values.FirstOrDefault(a => a.Beruf == beruf && m.GradFuerStufe(a.Stufe) == grad && a.Stufe > 1);
         var zusatz = freigeschaltet is not null ? $" Nun dürfen die Werkstätten auf Stufe {freigeschaltet.Stufe} ausgebaut werden ({freigeschaltet.Name})."
-                   : grad == m.ApBonusAbGrad ? $" Höchster Meister: {m.ApBonus} Aktionspunkt mehr je Runde." : "";
+                   : grad == m.ApBonusAbGrad ? $" Höchster Meister: {m.ApBonus} Aktionspunkt mehr im Jahr." : "";
         Melden(Meldungsart.Meisterpruefung, $"{konto.Inhaber} legt die Meisterprüfung ab: {beruf} im {grad}. Grad.", haus: konto);
         return Befehlsergebnis.Ok($"{konto.Inhaber} ist nun {beruf} im {grad}. Meistergrad ({Zahlenformat.Ganz(p.Gebuehr)} {Daten.Allgemein.Waehrung} Gebühr).{zusatz}");
     }

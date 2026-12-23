@@ -353,7 +353,7 @@ public sealed class Unterwelt
         if (ziel == auftraggeber) return Befehlsergebnis.Abgelehnt("Gegen das eigene Haus heuert man keine Bande an.");
         if (!ziel.IstAktiv) return Befehlsergebnis.Abgelehnt($"{ziel.Inhaber} ist nicht mehr im Spiel.");
         if (_auftraege.Any(a => a.Auftraggeber == auftraggeber && a.Ziel == ziel && a.Art == art))
-            return Befehlsergebnis.Abgelehnt($"Für heute Nacht ist gegen {ziel.Inhaber} schon ein {art.Name()} bestellt.");
+            return Befehlsergebnis.Abgelehnt($"Für heute Nacht ist gegen {ziel.Inhaber} schon bestellt: {art.Name()}.");
 
         if (art == Gaunerstueck.Kroetenschleim)
         {
@@ -395,9 +395,9 @@ public sealed class Unterwelt
         return Befehlsergebnis.Ok($"Die Bande nimmt das Geld ({Zahlenformat.Ganz(kosten)} {waehrung}). " +
                                   (art == Gaunerstueck.Ueberfall ? $"Heute Nacht legen sich Wegelagerer gegen {ziel.Inhaber} auf die Lauer."
                                       : art == Gaunerstueck.Kroetenschleim ? $"Heute Nacht gelangt Krötenschleim in die Küche von {ziel.Inhaber}."
-                                      : art == Gaunerstueck.Hauseinbruch ? $"Heute Nacht um 20 Uhr steigt die Bande ins Wohnhaus von {ziel.Inhaber} ein."
-                                      : art == Gaunerstueck.Brandstiftung ? $"Heute Nacht um 20 Uhr brennt es am Wohnhaus von {ziel.Inhaber}."
-                                      : $"{art.Name()} in {betriebName} – heute Nacht um 20 Uhr."));
+                                      : art == Gaunerstueck.Hauseinbruch ? $"Heute Nacht ab 20 Uhr versucht die Bande, ins Wohnhaus von {ziel.Inhaber} einzusteigen."
+                                      : art == Gaunerstueck.Brandstiftung ? $"Heute Nacht ab 20 Uhr versucht die Bande, am Wohnhaus von {ziel.Inhaber} Feuer zu legen."
+                                      : $"{art.Name()} in {betriebName} – heute Nacht ab 20 Uhr."));
     }
 
     internal Befehlsergebnis Erpressen(Konto erpresser, Konto opfer, double betrag)
@@ -423,7 +423,7 @@ public sealed class Unterwelt
             _w.Justiz.BeweisGeben(opfer, spur);
         _w.Melden($"{opfer.Inhaber} erhält einen Erpresserbrief von {erpresser.Inhaber}: " +
                   $"{Zahlenformat.Ganz(betrag)} {_w.Daten.Allgemein.Waehrung} Schweigegeld, sonst kommt es vor Gericht.");
-        return Befehlsergebnis.Ok($"Der Brief ist zugestellt. {opfer.Inhaber} hat bis zum Jahresende Zeit. Aber Vorsicht: Der Brief ist selbst ein Beweis gegen euch.");
+        return Befehlsergebnis.Ok($"Der Brief ist zugestellt. {opfer.Inhaber} hat bis zum Ende des nächsten Jahres Zeit. Aber Vorsicht: Der Brief ist selbst ein Beweis gegen euch.");
     }
 
     /// <summary>
@@ -444,7 +444,7 @@ public sealed class Unterwelt
                   $"{Zahlenformat.Ganz(betrag)} {_w.Daten.Allgemein.Waehrung} Schweigegeld, sonst kommt ein Geheimnis ans Licht.");
         // Nur das Opfer erfährt, worum es geht (mit der Art fürs Siegel); der Satz für alle nennt kein Geheimnis und keine Art.
         _w.Melden(Meldungsart.Sonstiges, $"Der Brief von {erpresser.Inhaber} nennt das Geheimnis: {worum}.", haus: opfer, vertraulich: true, geheimnis: art);
-        return Befehlsergebnis.Ok($"Der Brief ist zugestellt. {opfer.Inhaber} hat bis zum Jahresende Zeit. Aber Vorsicht: Der Brief ist selbst ein Beweis gegen euch.");
+        return Befehlsergebnis.Ok($"Der Brief ist zugestellt. {opfer.Inhaber} hat bis zum Ende des nächsten Jahres Zeit. Aber Vorsicht: Der Brief ist selbst ein Beweis gegen euch.");
     }
 
     /// <summary>Entwicklerfenster: ein Erpresserbrief ohne Beweise, Spur und Würfel (Frist wie gewöhnlich bis Ende des Folgejahres).</summary>
@@ -673,7 +673,7 @@ public sealed class Unterwelt
             && _w.Gesundheit.Erkranken(a.Ziel, o, krankheit, taeter: _w.Familien.Von(a.Auftraggeber)?.Oberhaupt, ganzesJahr: true)) // stirbt er daran: ein Mord (Teil 3c)
         {
             oeffentlich = $"Gift im Haus {f.Nachname}: Jemand hat {o.Vorname} Krötenschleim ins Essen gemischt – {o.Krankheit!.Beschreibung}.";
-            Ereignis(a.Auftraggeber, $"Der Krötenschleim wirkt: {o.Name} liegt mit {krankheit} darnieder.");
+            Ereignis(a.Auftraggeber, $"Der Krötenschleim wirkt: {o.Name} ist krank ({krankheit}).");
         }
         else if (erfolg)
             oeffentlich = $"Krötenschleim im Essen von {o.Name} – doch {o.Vorname} ist ohnehin krank und merkt nichts.";

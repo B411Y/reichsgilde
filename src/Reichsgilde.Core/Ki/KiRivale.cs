@@ -597,7 +597,7 @@ public sealed partial class KiRivale
             return;
         }
         if (wahl.Neu && !Befehlen(new BerufErlernen(wahl.Beruf),
-                $"erlernt das Handwerk der {wahl.Beruf} ({Zahlenformat.Ganz(wahl.Lehrgeld)} {waehrung} Lehrgeld), um {(l.Neubau ? $"eine {l.Name} zu bauen" : $"{l.Name} zu übernehmen")}."))
+                $"erlernt den Beruf {wahl.Beruf} ({Zahlenformat.Ganz(wahl.Lehrgeld)} {waehrung} Lehrgeld), um {(l.Neubau ? $"neu zu bauen ({l.Name})" : $"{l.Name} zu übernehmen")}."))
             return;
         if (l.Neubau)
         {

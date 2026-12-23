@@ -565,7 +565,7 @@ public sealed class Diebeswesen
         if (_auftraege.Any(a => a.Dieb == dieb && a.Art == Diebesstueck.Einbruch && a.Betrieb == betriebName))
             return Befehlsergebnis.Abgelehnt($"In {betriebName} steigt heute Nacht schon jemand von euch ein.");
         _auftraege.Add(new Diebesauftrag(dieb, ziel, Diebesstueck.Einbruch, betriebName, null, 0));
-        return Befehlsergebnis.Ok($"Heute Nacht um 20 Uhr steigen eure Leute in {betriebName} ein (Chance {Prozent(Einbruchchance(b, dieb))}, " +
+        return Befehlsergebnis.Ok($"Heute Nacht ab 20 Uhr steigen eure Leute in {betriebName} ein (Chance {Prozent(Einbruchchance(b, dieb))}, " +
                                   $"bis zu {EinbruchStueck(dieb)} Stück – die Beute kommt in euer Lager).");
     }
 
@@ -768,7 +768,7 @@ public sealed class Diebeswesen
                 var waehrung = _w.Daten.Allgemein.Waehrung;
                 _w.Gauner.Melden(a.Dieb, waren <= 0
                     ? $"Eure Leute holen aus der Kasse von {b.Name} {Zahlenformat.Ganz(kasse)} {waehrung}."
-                    : $"Eure Leute bringen aus {b.Name} Ware für {Zahlenformat.Ganz(waren)} ins {versteck!.Artdaten.Name}" +
+                    : $"Eure Leute bringen aus {b.Name} Ware für {Zahlenformat.Ganz(waren)} in euer Versteck ({versteck!.Artdaten.Name})" +
                       (hehler > 0 ? $" – was nicht ins Lager passt, nimmt der Hehler für {Zahlenformat.Ganz(hehler)}" : "") +
                       (kasse > 0 ? $", dazu {Zahlenformat.Ganz(kasse)} {waehrung} aus der Kasse." : "."));
             }

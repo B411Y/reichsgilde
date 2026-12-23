@@ -812,7 +812,7 @@ public sealed partial class Familienbuch
         if (erbe is null)
         {
             Ereignis(f.Konto, $"{tot.OberhauptTitel} {tot.Name} ist mit {tot.Alter(Jahr)} Jahren{(tot.Todesursache is { } u1 ? " " + u1 : "")} gestorben – ohne Erben. " +
-                              $"Das Haus {f.Nachname} ist erloschen{(waisen > 0 ? $"; {waisen} unmündige Kinder bleiben zurück" : "")}.", Meldungsart.TodOberhaupt, tot);
+                              $"Das Haus {f.Nachname} ist erloschen{(waisen > 0 ? $"; {(waisen == 1 ? "1 unmündiges Kind bleibt" : $"{waisen} unmündige Kinder bleiben")} zurück" : "")}.", Meldungsart.TodOberhaupt, tot);
             f.Konto.IstErloschen = true;
             _w.Stilllegen(f.Konto);
             Erloschen?.Invoke(f.Konto);

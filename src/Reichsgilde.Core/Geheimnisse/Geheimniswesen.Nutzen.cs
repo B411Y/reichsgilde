@@ -156,7 +156,7 @@ public sealed partial class Geheimniswesen
             var richter = new List<Richter> { vorsitz };
             richter.AddRange(SchoeffenGegen(vorsitz, r).Select(x => new Richter("Schöffe", x, null)));
             _verfahren.Add(new RatsherrVerfahren(haus, r, g.Nummer, g.Art, Jahr, richter));
-            _w.Melden(Meldungsart.Anklage, $"{haus.Inhaber} zeigt den Ratsherrn {r.Name} an: {art.Name}. Es richten {string.Join(", ", richter.Select(x => x.Name))}. " +
+            _w.Melden(Meldungsart.Anklage, $"{haus.Inhaber} zeigt {(r.Geschlecht == Geschlecht.Frau ? "die Ratsfrau" : "den Ratsherrn")} {r.Name} an: {art.Name}. Es richten {string.Join(", ", richter.Select(x => x.Name))}. " +
                                             "Gerichtstag ist am Jahresende.", geheimnis: g.Art);
             ergebnis = Befehlsergebnis.Ok($"Anzeige gegen {r.Name} erhoben. Schöffen: {string.Join(" und ", richter.Skip(1).Select(x => x.Name))}.");
         }
@@ -320,12 +320,13 @@ public sealed partial class Geheimniswesen
             var schuldstimmen = v.Richter.Count(r => Ueberzeugung(r, v) >= j.SchuldSchwelle - 1e-9);
             var zaehlung = $"Anzeige: {v.Anklaeger.Inhaber}; {schuldstimmen} von {v.Richter.Count} Richtern: schuldig";
             var name = Daten.Art(v.Art).Name;
+            var titel = v.Beklagter.Geschlecht == Geschlecht.Frau ? "Die Ratsfrau" : "Der Ratsherr";
             if (schuldstimmen * 2 > v.Richter.Count)
             {
                 var amt = _w.Rat.Aemter.FirstOrDefault(a => a.Ratsherr == v.Beklagter);
                 _gesperrt[v.Beklagter.Name] = jahr + Daten.Ratsherren.SperreJahre;
                 if (amt is not null) _w.Rat.RatsherrAbsetzen(v.Beklagter);
-                eintrag($"Gerichtstag {jahr}: Der Ratsherr {v.Beklagter.Name} ist SCHULDIG – {name} ({zaehlung}): " +
+                eintrag($"Gerichtstag {jahr}: {titel} {v.Beklagter.Name} ist SCHULDIG – {name} ({zaehlung}): " +
                         (amt is not null ? $"Verlust des Amtes {amt.Name}, " : "") + $"{Daten.Ratsherren.SperreJahre} Jahre ohne Amt.", null, v.Art);
             }
             else
@@ -335,7 +336,7 @@ public sealed partial class Geheimniswesen
                 _w.Kasse.Buchen(Kassenposten.Strafen, entschaedigung);
                 _w.Meinungen.TatEintragen(v.Beklagter.Kennung, _w.Meinungen.HausKennung(v.Anklaeger), "klage", "Hat ihn verklagt",
                     _w.Meinungen.Daten?.Taten.Klage ?? 0);
-                eintrag($"Gerichtstag {jahr}: Der Ratsherr {v.Beklagter.Name} wird freigesprochen ({zaehlung}). " +
+                eintrag($"Gerichtstag {jahr}: {titel} {v.Beklagter.Name} wird freigesprochen ({zaehlung}). " +
                         $"{v.Anklaeger.Inhaber} zahlt {Zahlenformat.Ganz(entschaedigung)} {waehrung} in die Stadtkasse.", null, v.Art);
             }
         }

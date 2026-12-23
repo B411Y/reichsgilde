@@ -275,7 +275,7 @@ public sealed class Werkstattwesen
     {
         if (!b.IstWerkstatt) return $"{b.Name} stellt nichts her – da gibt es nichts zuzuteilen.";
         if (b.ArbeiterNr(nummer) is null) return $"In {b.Name} gibt es keinen Arbeiter Nr. {nummer}.";
-        if (ware is not null && !b.Artdaten.Produkte.Contains(ware)) return $"{ware} kann eine {b.Artdaten.Name} nicht herstellen.";
+        if (ware is not null && !b.Artdaten.Produkte.Contains(ware)) return $"{ware} lässt sich hier nicht herstellen ({b.Artdaten.Name}).";
         return null;
     }
 
