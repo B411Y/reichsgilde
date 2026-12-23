@@ -57,6 +57,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Raster-Bauzonen) Die Messstadt hat ihre vier Vorstadt-Zonen noch von Hand (Messkarte, bewusst); Kern und Mauerring kommen seit 16.11.2026 aus dem Raster.
 - (Raster-Bauzonen, Designfrage) Restflächen „klein“ unter 24 Feldern, in die ein Gebäude passt (z. B. 20 Felder = 4 × 5 Wohnhaus): Bleiben sie Garten oder wird die Mindestgröße einer Zone 20 bzw. „passt ein Wohnhaus“? Empfehlung: so lassen (24 wie bisher in Köln), erst nach der Darstellung der Gärten entscheiden.
 - (Testzeit) `Pruefe.Wahr`/`Pruefe.Gleich` mit Meldung als Funktion (Überladung in `Program.cs`), damit Meldungen in Schleifen erst im Fehlerfall gebaut werden – `Program.cs` bleibt nach CLAUDE.md unberührt, darum Vorschlag an den Teamleiter.
+- (Testzeit) `BlitzSprungZeitTests` vergleicht die Sprungminute mit derselben Formel (`WurfMinute`), die der Kern benutzt: Ein Fehler darin (Zuschlag je Meter weg, eine Minute später) fällt weder dort noch in `BlitzKoelnTests` und `BlitzschadenTests` auf. Empfehlung: die Minuten im Test mit festen Zahlen nachrechnen (45 + 60·k + 2,5 je Meter).
 - (Lebensweise) Ein Erbe oder Ehepartner, der diese Rolle verliert (neues Testament, Witwer nach dem Erbfall), behält Erfahrung und Knoten, sammelt aber nicht weiter und kann freie Punkte nicht mehr ausgeben, bis er wieder Erbe, Ehepartner oder Oberhaupt ist.
 - (Balancing, Völkerboni ±3 %) Der Tischler fällt mit ±3 % knapp aus dem Band (−15,7 % nach 20 Jahren, vorher −11,4 %; der Mensch verliert als Tischler zwei Punkte Leistung). Empfehlung: so lassen, bis der nächste Balancing-Lauf ohnehin Preise anfasst – der Abstand liegt im Fehler (etwa ±5 Punkte); sonst Holzwaren um etwa 2 % teurer, vorher messen.
 - (Stress) „Preise verfallen“ misst den Preisfaktor der eigenen Werkstattware am Jahresende gegen eine feste Schwelle (1,1 × Grundpreis), weil die Preise in den Partien fast immer über dem Grundpreis stehen (Median 1,18). Ehrlicher wäre der Fall gegen das Vorjahr (z. B. −15 %); dafür bräuchte es den Preis des Vorjahres je Haus im Spielstand. Erst wenn der Spieler die Quelle als willkürlich empfindet.
@@ -227,6 +228,16 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Reihenfolge | Bewerbungen, Karrenladung und Gedächtnis der KI stehen in Textordnung (ordinal) im Spielstand. Die Prüfsumme ändert sich dadurch gegenüber früheren Ständen. Verkauft ein Karren mehrere Waren, kann sich eine Geldsumme in der letzten Stelle ändern (auf 10 Stellen gleich, geprüft an zwei Partien). `Schiff._ladung` bleibt: Ein Schiff wird immer ganz entladen, bevor es neu lädt; eine Probe mit 11 Überfällen fand keine Abweichung. | 22.12.2026 |
 | Sollwerte | Die drei Prüfsummen in `AlterSpielstandSollwertTests` sind neu gerechnet, allein wegen der Reihenfolge: Mit den alten Reihenfolgen von Karrenladung und KI-Gedächtnis galten im selben Kern noch die alten Werte. Sortiert und auf 9 Nachkommastellen gerundet sind alter und neuer Stand in allen drei Jahren gleich. `HafenRuhtTests` hält unverändert. | 22.12.2026 |
 
+### Testlauf schneller: gemeinsame Kartenformen (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | Jede Partie rechnete auf ihrer Partiekarte Bett der Wege, Wasserplan und Karrennetz neu (im Mittel der vier Karten rund 60 ms je Start); die Wappen-, Hausfarben- und Zufallsgegner-Tests starten rund tausend Partien. | 23.12.2026 |
+| Kartenformen | Partiekarten einer Karte teilen diese drei Formen (`Bauen/Kartenformen.cs`, ein Fach an der Karte, kein statischer Speicher, nicht im Spielstand). Es gilt nur für genau dieselbe Geometrie; die Einebnung unter Häusern bleibt je Partie. Auch im Spiel startet eine zweite Partie auf derselben geladenen Karte schneller. | 23.12.2026 |
+| Heiße Schleifen | Karren je Minute einzeln statt mit `AddRange`, Ladeplan nur bei genug Ware, Unfälle ohne Kopie der Belegschaft: Partietests etwa 9 % schneller, gleiche Reihenfolge und gleicher Zufall. | 23.12.2026 |
+| Tests | `Testdaten.Partiekarte` (eigene Partiekarte aus einer Vorlage je Faden, 39 Stellen), `Haardaten.Lesen` (einmal entpackt, je Abruf eine Kopie). Kein Test gekürzt, kein Sollwert geändert; neu `KartenformenTests` (4). | 23.12.2026 |
+| Messung | Cloud-Rechner mit 4 Kernen, gemessen auf main 6be18fa7 + dieser PR: seriell 5:49 bis 6:45 → 3:54 bis 4:18 Minuten, `--parallel` (2 Fäden) 3:54 → 2:43, `--parallel=4` 2:51 → 2:19 und 2:22. Ausgaben aller Tests bis auf Zeitangaben gleich, `messen 15 6` mit und ohne Greybox zeichengleich. | 23.12.2026 |
+| Datenversion | Bleibt: kein Wert, keine Regel, kein Feld im Spielstand geändert. | 23.12.2026 |
 ### Befunde der Wirtschaftsprüfung (PR #…)
 
 Tests: `WirtschaftsBefundeTests`. Keine Werte und keine Datenversion geändert.

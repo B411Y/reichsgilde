@@ -160,11 +160,11 @@ internal static class HaarRuhe
         }
     }
 
-    internal enum Schnitt { Frei, Haube, Gugel }
+    internal enum Schnitt { Frei, Haube, Gugel, Barett }
     internal enum Stufe { Nah, Mittel, Fern }
     internal readonly record struct Karte(int Nummer, bool Deckend, Vector3[] Punkte);
 
-    internal static bool MitAnsatz(Schnitt schnitt) => schnitt == Schnitt.Frei;
+    internal static bool MitAnsatz(Schnitt schnitt) => schnitt is Schnitt.Frei or Schnitt.Barett;
 
     // Die Flechten bestehen aus mehreren Streifen mit gemeinsamen Nahtpunkten.
     // Jeden Querschnitt gemeinsam hinter die waagerechte Rückenkapsel legen,
@@ -200,9 +200,37 @@ internal static class HaarRuhe
     // Unter der Gugel bleibt das Kopfhaar vollständig verdeckt. Bei Leinen und Hüten
     // dürfen zusätzlich Nackenhaar und freie Längen unter dem Saum austreten.
     internal static bool Freigabe(Vector3 p, Schnitt schnitt) =>
-        schnitt == Schnitt.Frei || schnitt == Schnitt.Haube &&
+        schnitt == Schnitt.Frei || schnitt == Schnitt.Barett && p.Y <= Barettrand + .0001f || schnitt == Schnitt.Haube &&
             (p.Y <= -.016f || p.Y <= .048f && p.Z >= .023f && Math.Abs(p.X) >= .033f ||
              p.Y <= .091f && p.Y >= .062f && p.Z >= .067f);
+
+    // Das Barett sitzt mit waagerechtem Rand auf dem Scheitel (Kopfraum der Frisuren, 7 mm unter die Krempe gezogen).
+    internal const float Barettrand = .070f;
+
+    // Teilt eine Karte am Barettrand und behält nur die Abschnitte darunter. Der Schnitt liegt genau auf dem Rand.
+    private static IEnumerable<Vector3[]> UnterBarett(Vector3[] p)
+    {
+        var lauf = new List<Vector3>();
+        for (int j = 0; j < p.Length / 2; j++)
+        {
+            float hoehe = Hoehe(j);
+            if (j > 0 && Hoehe(j - 1) <= Barettrand != hoehe <= Barettrand)
+            {
+                float t = (Barettrand - Hoehe(j - 1)) / (hoehe - Hoehe(j - 1));
+                lauf.Add(Vector3.Lerp(p[2*j-2], p[2*j], t));
+                lauf.Add(Vector3.Lerp(p[2*j-1], p[2*j+1], t));
+                if (hoehe > Barettrand)
+                {
+                    if (lauf.Count >= 4) yield return lauf.ToArray();
+                    lauf.Clear();
+                }
+            }
+            if (hoehe <= Barettrand) { lauf.Add(p[2*j]); lauf.Add(p[2*j+1]); }
+        }
+        if (lauf.Count >= 4) yield return lauf.ToArray();
+
+        float Hoehe(int j) => Math.Max(p[2*j].Y, p[2*j+1].Y);
+    }
 
     internal static IEnumerable<Karte> Karten(byte[] daten, Schnitt schnitt, Stufe stufe)
     {
@@ -241,7 +269,7 @@ internal static class HaarRuhe
             if (stufe == Stufe.Fern && !kern && i < 56) continue;
             if (stufe != Stufe.Nah && !kern && i >= 56 && i % schritt != 0) continue;
             int ab = n;
-            if (schnitt == Schnitt.Frei) ab = 0;
+            if (schnitt is Schnitt.Frei or Schnitt.Barett) ab = 0;
             else while (ab > 0 && p[2*ab-2].Y <= -.016f && p[2*ab-1].Y <= -.016f) ab--;
             if (n - ab < 2) continue;
             var aus = new List<Vector3>();
@@ -250,6 +278,15 @@ internal static class HaarRuhe
                 aus.Add(p[2*j]); aus.Add(p[2*j+1]);
             }
             aus.Add(p[^2]); aus.Add(p[^1]);
+            if (schnitt == Schnitt.Barett)
+            {
+                foreach (var teil in UnterBarett(aus.ToArray()))
+                {
+                    for (int j = 0; j < teil.Length; j++) teil[j].Y = Math.Min(teil[j].Y, Barettrand);
+                    yield return new(i, kern, teil);
+                }
+                continue;
+            }
             yield return new(i, kern, aus.ToArray());
         }
     }

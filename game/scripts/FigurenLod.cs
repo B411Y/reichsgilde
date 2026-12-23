@@ -75,12 +75,23 @@ public static class FigurenLod
     {
         [0] = new(false, 0),
         [1] = new(true, 5),
+        [6] = new(false, 0), // e_m1, nur die Fälle aus FigurenBaukasten.StadtkoerperErlaubt
+        [9] = new(true, 5),  // h_w1, ebenso
     };
 
     public static Gewandsatz? Gewand(int art) => Schnitte.TryGetValue(art, out var satz) ? satz : null;
 
     public static bool Stadtgewand(int art, bool innen, bool ruecklast, string klip) =>
         !innen && FreiePose(klip, ruecklast) && Gewand(art) != null;
+
+    /// <summary>Welche Fassung eine Figur mit Stufe-20-Körper zeigt. Immer genau eine.</summary>
+    public enum Fassung { Arbeitsmodell, Nahkoerper, Fernfassung }
+
+    public static Fassung Stadtfassung(bool freiePose, bool hatKleid, bool fern) =>
+        !freiePose ? Fassung.Arbeitsmodell : hatKleid && fern ? Fassung.Fernfassung : Fassung.Nahkoerper;
+
+    /// <summary>Körper mit Gewand, deren Haarkapseln von den Menschenwerten abweichen (KleiderHaarkapseln).</summary>
+    public static bool EigeneHaarkapseln(int art) => art > 1 && Gewand(art) != null;
 
     // Im Zentrum von Zoom 25 bleibt die Stofffeder aktiv. Weiter außen und
     // ab Zoom 29 übernimmt die VAT. Unterschiedliche Grenzen verhindern Flattern.

@@ -28,8 +28,24 @@ public partial class Stadtansicht
         new("halbling_w1", new(0, 1.399f, .017f), 1.07f, new(-.0024f, .9012f, -.0193f), .899f),
     };
 
+    // Der gemalte Haaransatz auf dem Stadtkopf, genauer eingepasst als die Haarkarten (HaarAnsatzSitz).
+    private static Transform3D[]? _ansatzLagen;
+    private static Transform3D AnsatzLage(int art) => (_ansatzLagen ??= Enumerable.Range(0, HaarSitze.Length).Select(AnsatzRechnen).ToArray())[art];
+
+    private static Transform3D AnsatzRechnen(int art)
+    {
+        if (Koerperarten[art] is not { } k || HaarAnsatzSitz.Fuer(k.Datei) is not { } sitz) return HaarSitze[art].Lage(true);
+        var ort = Bild(0, 0, 0);
+        return new(new Basis(Bild(1, 0, 0) - ort, Bild(0, 1, 0) - ort, Bild(0, 0, 1) - ort), ort);
+        Vector3 Bild(float x, float y, float z)
+        {
+            var p = sitz.Punkt(new(x, y, z));
+            return new(p.X, p.Y, p.Z);
+        }
+    }
+
     private readonly Dictionary<string, ArrayMesh> _haarkarten = new();
-    private readonly Dictionary<(Color, string), ShaderMaterial> _kartenFarben = new();
+    private readonly Dictionary<(Color, string, int), ShaderMaterial> _kartenFarben = new();
     private readonly Dictionary<int, Transform3D[]> _haarPosen = new();
     private readonly Dictionary<ArrayMesh, ArrayMesh> _ohneHaube = new();
 
@@ -62,13 +78,17 @@ public partial class Stadtansicht
         return _ohneHaube[netz] = neu;
     }
 
+    private const string StadtZusatz = "_Stadt";
+
     // Pro Karte zwei Randpunkte je Querschnitt, Int16 in 1/32 mm. Keine TFX-Daten im Außenpfad.
+
     private static string KartenName(string id, HaarRuhe.Schnitt schnitt, HaarRuhe.Stufe stufe) =>
         $"Karten_{id}_{schnitt}_{stufe}";
 
-    private ArrayMesh Karte(string id, HaarRuhe.Schnitt schnitt, HaarRuhe.Stufe stufe)
+    // stadt: Karten zum Stufe-20-Körper mit eigenen Kapseln, ohne den Zopfabstand zum Arbeitsrock (nah und fern gleich).
+    private ArrayMesh Karte(string id, HaarRuhe.Schnitt schnitt, HaarRuhe.Stufe stufe, bool stadt = false)
     {
-        var key = KartenName(id, schnitt, stufe);
+        var key = KartenName(id, schnitt, stufe) + (stadt ? StadtZusatz : "");
         if (_haarkarten.TryGetValue(key, out var fertig)) return fertig;
         var pfad = $"res://assets/modelle/figuren/frisuren/karten/{id}.karte.gz";
         var roh = HaarAnpassung.Entpacken(Godot.FileAccess.GetFileAsBytes(pfad));
@@ -78,7 +98,7 @@ public partial class Stadtansicht
         var uv = new List<Vector2>();
         var index = new List<int>();
         var karten = HaarRuhe.Karten(roh, schnitt, stufe);
-        if (id == "em08" && schnitt == HaarRuhe.Schnitt.Frei && stufe != HaarRuhe.Stufe.Nah)
+        if (!stadt && id == "em08" && schnitt == HaarRuhe.Schnitt.Frei && stufe != HaarRuhe.Stufe.Nah)
         {
             var flechten = karten.ToArray();
             HaarRuhe.Zopfabstand(flechten, KleiderKatalog.Elbenrock);
@@ -160,14 +180,16 @@ public partial class Stadtansicht
         _ => id[0] == 'f' || id[1] == 'w' ? "arbeitskleid" : "wollkittel"
     };
 
-    private ShaderMaterial Kartenfarbe(Color farbe, string kleid = "")
+    // stadtArt: Art eines Stufe-20-Körpers mit eigenen Haarkapseln, sonst -1 (Arbeitsmodell und Menschen).
+    private ShaderMaterial Kartenfarbe(Color farbe, string kleid = "", int stadtArt = -1)
     {
-        var key = (farbe, kleid);
+        var key = (farbe, kleid, stadtArt);
         if (_kartenFarben.TryGetValue(key, out var mat)) return mat;
         mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_karten.gdshader") };
         mat.SetShaderParameter("haarton", farbe);
         mat.SetShaderParameter("muster", _straehnen ??= Kartenmuster());
         var stoff = KleiderKatalog.Kollision(kleid);
+        if (stadtArt >= 0) stoff = StadtKapseln(stoff, kleid, stadtArt);
         var a = new Vector4[3];
         var b = new Vector3[3];
         for (int i = 0; i < stoff.Length; i++)
@@ -180,6 +202,18 @@ public partial class Stadtansicht
         mat.SetShaderParameter("anfang", a);
         mat.SetShaderParameter("ende", b);
         return _kartenFarben[key] = mat;
+    }
+
+    // Kragenkapseln vom Menschen gleichen Schnitts auf den Kragen des Zielkörpers übertragen.
+    // Die Kapsel unter der Leinenhaube hängt am Kopf und gilt im Kopfraum jedes Körpers.
+    private static HaarKapsel[] StadtKapseln(HaarKapsel[] vorbild, string kleid, int art)
+    {
+        if (kleid is not ("wollkittel" or "arbeitskleid")) return vorbild;
+        int mensch = kleid == "arbeitskleid" ? 1 : 0;
+        static KleiderHaarkapseln.Kopfsitz Sitz(int a) =>
+            new(new System.Numerics.Vector3(HaarSitze[a].Nah.X, HaarSitze[a].Nah.Y, HaarSitze[a].Nah.Z), HaarSitze[a].NahMass);
+        return KleiderHaarkapseln.Uebertragen(vorbild, KleidmassFuer(Koerperarten[mensch]!.Datei), Sitz(mensch),
+            KleidmassFuer(Koerperarten[art]!.Datei), Sitz(art));
     }
 
     // Die Arbeitskörper benutzen andere UV als die Porträts. Für den Farbauftrag
@@ -250,11 +284,13 @@ public partial class Stadtansicht
         string kleid = HaarKleid(id, schnitt);
         if (!nah && schnitt == HaarRuhe.Schnitt.Frei)
         {
+            // Beim Menschenmann ragt die Kugel an Schläfe und Nacken unter dem echten Haar der Räume heraus: dort ist sie Kopfhaut. Bei den anderen
+            // verdeckt sie behaarte Kopfhaut und behält die Haarfarbe.
             var grund = new MeshInstance3D
             {
                 Mesh = _schaedel, Name = "Hinterkopf",
                 Transform = lage * Unterhaar(f.ProbeArt),
-                MaterialOverride = new StandardMaterial3D { AlbedoColor = id is "m08" or "m10" ? haut : farbe, Roughness = .9f, MetallicSpecular = .18f },
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = innen && f.ProbeArt == 0 || id is "m08" or "m10" ? haut : farbe, Roughness = .9f, MetallicSpecular = .18f },
             };
             halter.AddChild(grund);
             f.Teile.Add(grund);
@@ -265,21 +301,20 @@ public partial class Stadtansicht
             var (netz, stoff) = Haaransatz(sitz, id, farbe);
             var ansatz = new MeshInstance3D
             {
-                Name = "Haaransatz_" + id, Mesh = netz, MaterialOverride = stoff, Transform = lage,
+                Name = "Haaransatz_" + id, Mesh = netz, MaterialOverride = stoff,
+                Transform = nah ? sk.GetBoneGlobalRest(knochen).AffineInverse() * AnsatzLage(f.ProbeArt) : lage,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             halter.AddChild(ansatz);
             f.Teile.Add(ansatz);
         }
-        if (innen && schnitt == HaarRuhe.Schnitt.Frei)
-        {
-            KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe, kleid);
-            return;
-        }
+        // Gelingt das echte Haar nicht, bleiben die Haarkarten.
+        if (innen && schnitt == HaarRuhe.Schnitt.Frei && KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe, kleid) is not null) return;
+        bool stadt = nah && FigurenLod.EigeneHaarkapseln(f.ProbeArt);
         var haar = new MeshInstance3D
         {
-            Name = "Haarkarten_" + id, Mesh = Karte(id, schnitt, HaarRuhe.Stufe.Nah), Transform = lage,
-            MaterialOverride = Kartenfarbe(farbe, kleid), CastShadow = f.Teile[0].CastShadow,
+            Name = "Haarkarten_" + id, Mesh = Karte(id, schnitt, HaarRuhe.Stufe.Nah, stadt), Transform = lage,
+            MaterialOverride = Kartenfarbe(farbe, kleid, stadt ? f.ProbeArt : -1), CastShadow = f.Teile[0].CastShadow,
             MaterialOverlay = f.Teile[0].MaterialOverlay,
         };
         halter.AddChild(haar);
@@ -303,7 +338,16 @@ public partial class Stadtansicht
             Anlegen("Haaransatz_" + id, netz, stoff);
             foreach (var schnitt in new[] { HaarRuhe.Schnitt.Frei, HaarRuhe.Schnitt.Haube })
             foreach (var stufe in new[] { HaarRuhe.Stufe.Mittel, HaarRuhe.Stufe.Fern })
+            {
                 Anlegen(KartenName(id, schnitt, stufe), Karte(id, schnitt, stufe), Kartenfarbe(Colors.White, HaarKleid(id, schnitt)));
+                if (FigurenLod.EigeneHaarkapseln(art))
+                    Anlegen(KartenName(id, schnitt, stufe) + StadtZusatz, Karte(id, schnitt, stufe, true),
+                        Kartenfarbe(Colors.White, HaarKleid(id, schnitt), art));
+            }
+            if (art != 0 || !FigurenBaukasten.BarettFertig) continue; // das Barett trägt nur der Stadtmann der Menschen
+            foreach (var stufe in new[] { HaarRuhe.Stufe.Mittel, HaarRuhe.Stufe.Fern })
+                Anlegen(KartenName(id, HaarRuhe.Schnitt.Barett, stufe), Karte(id, HaarRuhe.Schnitt.Barett, stufe),
+                    Kartenfarbe(Colors.White, HaarKleid(id, HaarRuhe.Schnitt.Barett)));
         }
 
         void Anlegen(string name, Mesh netz, Material stoff)
@@ -334,16 +378,17 @@ public partial class Stadtansicht
         var farbe = tracht.HaarTon.SrgbToLinear();
         var grund = tracht.Frisur is "m08" or "m10" ? _probePalette[tracht.Haut].SrgbToLinear() : farbe;
         if (tracht.Schnitt == HaarRuhe.Schnitt.Frei) Eintragen("Hinterkopf", lage * pose * Unterhaar(tracht.Art), grund.R, grund.G, grund.B, 1);
-        HaarMitAnsatzEintragen(tracht, lage * pose, farbe);
+        HaarMitAnsatzEintragen(tracht, lage * pose, lage * pose, farbe);
     }
 
     // Arbeitsmodell und Stadtgewand verwenden unterschiedliche Kopfposen.
     // Ansatz und Karten müssen in beiden Fällen dieselbe Pose und Farbe bekommen.
-    private void HaarMitAnsatzEintragen(ProbeTracht tracht, Transform3D kopf, Color farbe)
+    private void HaarMitAnsatzEintragen(ProbeTracht tracht, Transform3D kopf, Transform3D ansatz, Color farbe, bool stadt = false, bool barett = false)
     {
+        var schnitt = barett ? HaarRuhe.Schnitt.Barett : tracht.Schnitt;
         var stufe = _probeFern ? HaarRuhe.Stufe.Fern : HaarRuhe.Stufe.Mittel;
-        if (HaarRuhe.MitAnsatz(tracht.Schnitt))
-            Eintragen("Haaransatz_" + tracht.Frisur, kopf, farbe.R, farbe.G, farbe.B, 1);
-        Eintragen(KartenName(tracht.Frisur, tracht.Schnitt, stufe), kopf, farbe.R, farbe.G, farbe.B, 1);
+        if (HaarRuhe.MitAnsatz(schnitt))
+            Eintragen("Haaransatz_" + tracht.Frisur, ansatz, farbe.R, farbe.G, farbe.B, 1);
+        Eintragen(KartenName(tracht.Frisur, schnitt, stufe) + (stadt ? StadtZusatz : ""), kopf, farbe.R, farbe.G, farbe.B, 1);
     }
 }
