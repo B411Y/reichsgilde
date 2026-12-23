@@ -106,11 +106,12 @@ static class Dauertest
         long t = 0;
         void Melden(string schluessel, string text)
         {
-            if (funde.All(f => f.Schluessel != schluessel)) funde.Add(new Fund(schluessel, text, startzahl, t, schritte.Count));
+            if (!funde!.Any(f => f.Schluessel == schluessel)) funde.Add(new Fund(schluessel, text, startzahl, t, schritte.Count));
             if (schluessel == bis) fertig = true;
         }
 
-        var (sim, spieler, entwickler, aufstellung) = Aufstellen(startzahl, karten);
+        var (partie, spieler, entwickler, aufstellung) = Aufstellen(startzahl, karten);
+        var sim = partie;
         var zufall = new Random(unchecked(startzahl * 7919 + 1)); // Ablauf; die Befehle haben ihren eigenen
         var wuerfel = folge is null ? new Befehlswuerfel(unchecked(startzahl * 104729 + 7), entwickler) : null;
         Simulation? zweite = null;
@@ -132,7 +133,7 @@ static class Dauertest
         void Gleich(string wann, bool ganz = false)
         {
             if (zweite is null) return;
-            var (a, b) = (Dauertestregeln.Bytes(Dauertestregeln.Stand(sim, ganz)), Dauertestregeln.Bytes(Dauertestregeln.Stand(zweite, ganz)));
+            var (a, b) = (Dauertestregeln.Bytes(Dauertestregeln.Stand(sim!, ganz)), Dauertestregeln.Bytes(Dauertestregeln.Stand(zweite, ganz)));
             if (a.AsSpan().SequenceEqual(b)) return;
             var wo = Dauertestregeln.Unterschied(a, b);
             Melden("Laden: " + OhneZahlen(wo.Split(": ")[0]), $"{wann}: {wo} (ungeladen → geladen)");

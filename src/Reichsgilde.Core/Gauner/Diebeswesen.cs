@@ -516,6 +516,7 @@ public sealed class Diebeswesen
 
             var fang = 1 - DetMathe.Pow(1 - Math.Min(1, Fangchance(b)), minuten / 60);
             if (_zufall.NextDouble() >= fang) continue;
+            if (b.Belegt == 0) continue; // die Stunde haben noch Leute gearbeitet, die inzwischen entlassen sind – es ist niemand mehr da, den man fassen kann
 
             // Einer wird erwischt: Er kommt in den Turm – und ein Bürger, der ihn erkannt hat, erzählt einem Haus, wem er dient.
             var kraft = b.Arbeiter.Where(_w.Personal.IstAnfaenger).Select(a => a.Arbeitskraft).FirstOrDefault() // ein Anfänger zuerst

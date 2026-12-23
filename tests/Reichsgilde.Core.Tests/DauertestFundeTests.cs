@@ -40,5 +40,23 @@ static class DauertestFundeTests
             Pruefe.Wahr(getauscht > 0, "Kein Startwert mit einem getauschten Namen – der Test prüft nichts");
             Pruefe.Gleich(string.Join(",", alteNamen), string.Join(",", karte.Gebaeude.Select(g => g.Betrieb).OfType<string>()), "Die Vorlage bleibt unverändert");
         }),
+
+        ("Fund Taschendieb: Wird der letzte Dieb in der Stunde entlassen, in der er noch gestohlen hat, läuft die Partie weiter (vorher Absturz im Tick)", () =>
+        {
+            // Jede Stunde wird einer gefasst (die Chance der Daten ist 3 %), ohne Karte
+            var daten = Testdaten.Mit(("\"fangJeStunde\": 0.03", "\"fangJeStunde\": 1"));
+            foreach (var entlassen in new[] { true, false })
+            {
+                var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard, daten, new NeuePartie(Beruf: "Dieb"));
+                var w = sim.Wirtschaft!;
+                var versteck = w.Betriebe.First(b => b.Konto == spieler);
+                Ticken(sim, 4 * 60 + 50); // 8:50 Uhr, seit 8 Uhr wird gestohlen
+                Pruefe.Gleich(1, versteck.Belegt, "ein Dieb arbeitet");
+                if (entlassen) Pruefe.Wahr(w.Ausfuehren(spieler, new ArbeiterEntlassen(versteck.Name, versteck.Arbeiter[0].Nummer)).Erfolg, "entlassen");
+                Ticken(sim, 20); // über die volle Stunde: Beute und Fang
+                Pruefe.Wahr(w.Diebe.DiesesJahr(spieler).Beute > 0, "die Beute der 50 Minuten zählt");
+                Pruefe.Gleich(entlassen ? 0 : 1, w.Diebe.DiesesJahr(spieler).Faenge, "gefasst"); // Gegenprobe: mit Dieb einer
+            }
+        }),
     };
 }
