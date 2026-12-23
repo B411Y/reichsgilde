@@ -93,6 +93,7 @@ public sealed class Entwicklerhilfe
     private Befehlsergebnis Gulden(Konto k, double betrag)
     {
         if (!double.IsFinite(betrag) || betrag == 0) return Befehlsergebnis.Abgelehnt("Der Betrag muss eine Zahl ungleich 0 sein.");
+        if (!double.IsFinite(k.Vermoegen + betrag)) return Befehlsergebnis.Abgelehnt("So viel Geld gibt es nicht."); // zweimal die größte Zahl ergäbe Unendlich
         k.Entwicklerhilfe(betrag);
         return Befehlsergebnis.Ok($"{k.Inhaber} {(betrag > 0 ? "bekommt" : "verliert")} {Zahlenformat.Ganz(Math.Abs(betrag))} {Waehrung} " +
                                   $"(jetzt {Zahlenformat.Ganz(k.Vermoegen)}).");

@@ -167,6 +167,15 @@ static class DauertestFundeTests
             Pruefe.Gleich(Zustandspruefsumme.Berechnen(sim), Zustandspruefsumme.Berechnen(geladen), "nach dem Brand");
             Pruefe.Wahr(w.Meldungsverlauf.Any(m => m.Text.Contains("brennt nicht mehr – es bleibt Ruß.")), "Meldung ohne Haus");
         }),
+
+        ("Fund Entwicklergulden: Zweimal die größte Zahl ergibt nicht Unendlich", () =>
+        {
+            var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard, Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson), new NeuePartie());
+            sim.EntwicklerErlaubt = true;
+            Pruefe.Wahr(sim.Wirtschaft!.Ausfuehren(spieler, new EntwicklerGulden(double.MaxValue)).Erfolg, "einmal"); // Gegenprobe
+            Pruefe.Wahr(!sim.Wirtschaft.Ausfuehren(spieler, new EntwicklerGulden(double.MaxValue)).Erfolg, "zweimal");
+            Pruefe.Wahr(double.IsFinite(spieler.Vermoegen), "endlich");
+        }),
     };
 
     /// <summary>Speichern, laden: derselbe Zustand (Prüfsumme des Kerns).</summary>
