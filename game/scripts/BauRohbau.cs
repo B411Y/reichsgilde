@@ -34,8 +34,183 @@ internal static class BauRohbau
         return l < 1e-9f ? V.Zero : n / l;
     }
 
+    // Was der offene Rohbau weglässt und erst unter dem fertigen Dach dazukommt: große innere Böden und Decken und alles, was frei hinge.
+    public static bool[] Spaeter(IReadOnlyList<Dreieck> dreiecke, BauStaub.Hoehenfeld feld, IReadOnlyList<Holz> schaechte)
+    {
+        var spaeter = Innenflaechen(dreiecke, feld);
+        var haengt = Haengendes(dreiecke, schaechte);
+        for (int i = 0; i < spaeter.Length; i++) spaeter[i] |= haengt[i];
+        return spaeter;
+    }
+
+    private const float Zelle = 0.1f;      // Raster, in dem sich zwei Teile berühren
+    private const float Klein = 3;         // größere Teile (Mauern, Dächer, Decken) tragen und hängen nie als Ganzes
+    public const float Luft = 0.3f;        // so weit darf ein Teil unter seinem Halt beginnen; mehr sähe man schweben
+
+    // Teile, die im fertigen Haus von oben gehalten werden (Schild, Laterne, Kräuterbündel, Rauchfang): Der Schnitt wächst von unten, sie
+    // schwebten also, bis er ihren Halt erreicht. Teil = über gemeinsame Ecken verbundene Dreiecke. Von allem, was am Boden steht oder groß
+    // ist, geht es über Berührungen weiter; jedes kleine Teil bekommt so die Höhe, ab der es gehalten ist. Liegt sie mehr als 30 cm über
+    // seiner Unterkante, hängt es und trägt auch nichts anderes.
+    public static bool[] Haengendes(IReadOnlyList<Dreieck> dreiecke, IReadOnlyList<Holz> schaechte)
+    {
+        var haengt = new bool[dreiecke.Count];
+        if (dreiecke.Count == 0) return haengt;
+        var (nummer, zahl) = Teile(dreiecke);
+        var min = new V[zahl];
+        var max = new V[zahl];
+        Array.Fill(min, new V(float.PositiveInfinity));
+        Array.Fill(max, new V(float.NegativeInfinity));
+        for (int i = 0; i < dreiecke.Count; i++)
+        {
+            var d = dreiecke[i];
+            int t = nummer[i];
+            min[t] = V.Min(min[t], V.Min(d.A, V.Min(d.B, d.C)));
+            max[t] = V.Max(max[t], V.Max(d.A, V.Max(d.B, d.C)));
+        }
+        var fest = new bool[zahl];
+        for (int t = 0; t < zahl; t++)
+        {
+            var mass = max[t] - min[t];
+            fest[t] = min[t].Y < Luft || Math.Max(mass.X, Math.Max(mass.Y, mass.Z)) > Klein
+                || schaechte.Any(s => s.Mitte.X > min[t].X && s.Mitte.X < max[t].X && s.Mitte.Z > min[t].Z && s.Mitte.Z < max[t].Z
+                    && s.Mitte.Y + s.Mass.Y / 2 > min[t].Y - 0.02f && s.Mitte.Y < max[t].Y); // steht auf dem Schacht
+        }
+        if (fest.All(f => f)) return haengt;
+
+        // Raster der kleinen Teile: je Zelle die Teile, die darin oder gleich daneben liegen (halbe Zelle Abstand).
+        var rahmen = (Min: new V(float.PositiveInfinity), Max: new V(float.NegativeInfinity));
+        for (int t = 0; t < zahl; t++)
+            if (!fest[t]) rahmen = (V.Min(rahmen.Min, min[t]), V.Max(rahmen.Max, max[t]));
+        rahmen = (rahmen.Min - new V(Zelle), rahmen.Max + new V(Zelle));
+        static long Ort(float x, float y, float z) =>
+            ((long)MathF.Floor(x / Zelle) + 4096) << 40 | ((long)MathF.Floor(y / Zelle) + 4096) << 20 | (long)MathF.Floor(z / Zelle) + 4096;
+        var zellen = new Dictionary<long, int>(1 << 14); // erster Eintrag der Kette
+        var kette = new List<(int Teil, float Y, int Weiter)>(1 << 15);
+        var punkte = new List<V>(256);
+        for (int i = 0; i < dreiecke.Count; i++)
+        {
+            int t = nummer[i];
+            if (fest[t]) continue;
+            Punkte(dreiecke[i], punkte);
+            foreach (var p in punkte)
+                for (int k = 0; k < 8; k++)
+                {
+                    long ort = Ort(p.X + ((k & 1) == 0 ? -Zelle / 2 : Zelle / 2), p.Y + ((k & 2) == 0 ? -Zelle / 2 : Zelle / 2), p.Z + ((k & 4) == 0 ? -Zelle / 2 : Zelle / 2));
+                    ref int kopf = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(zellen, ort, out bool da);
+                    if (!da) kopf = -1;
+                    int e = kopf;
+                    while (e >= 0 && kette[e].Teil != t) e = kette[e].Weiter;
+                    if (e >= 0) { if (p.Y < kette[e].Y) kette[e] = kette[e] with { Y = p.Y }; continue; }
+                    kette.Add((t, p.Y, kopf));
+                    kopf = kette.Count - 1;
+                }
+        }
+        // Berührung je Teilepaar: die niedrigste Höhe, in der ein Punkt des einen in einer Zelle des anderen liegt.
+        var nachbarn = new Dictionary<int, Dictionary<int, float>>();
+        void Beruehrt(int t, int u, float h)
+        {
+            if (!nachbarn.TryGetValue(t, out var liste)) nachbarn[t] = liste = new();
+            if (!liste.TryGetValue(u, out float bisher) || h < bisher) liste[u] = h;
+        }
+        for (int i = 0; i < dreiecke.Count; i++)
+        {
+            int u = nummer[i];
+            var d = dreiecke[i];
+            var (lo, hi) = (V.Min(d.A, V.Min(d.B, d.C)), V.Max(d.A, V.Max(d.B, d.C)));
+            if (lo.X > rahmen.Max.X || lo.Y > rahmen.Max.Y || lo.Z > rahmen.Max.Z || hi.X < rahmen.Min.X || hi.Y < rahmen.Min.Y || hi.Z < rahmen.Min.Z) continue;
+            Punkte(d, punkte);
+            long letzte = -1;
+            foreach (var p in punkte)
+            {
+                long ort = Ort(p.X, p.Y, p.Z);
+                if (ort == letzte) continue;
+                letzte = ort;
+                if (!zellen.TryGetValue(ort, out int e)) continue;
+                for (; e >= 0; e = kette[e].Weiter)
+                {
+                    int t = kette[e].Teil;
+                    if (t == u) continue;
+                    float h = Math.Max(p.Y, kette[e].Y);
+                    Beruehrt(t, u, h);
+                    if (!fest[u]) Beruehrt(u, t, h);
+                }
+            }
+        }
+        // Von den festen Teilen aus, niedrigster Halt zuerst.
+        var ab = new float[zahl];
+        Array.Fill(ab, float.PositiveInfinity);
+        var offen = new PriorityQueue<int, (float, int)>();
+        void Halten(int t, float h)
+        {
+            if (fest[t] || h >= ab[t]) return;
+            ab[t] = h;
+            offen.Enqueue(t, (h, t));
+        }
+        foreach (var (t, liste) in nachbarn.OrderBy(n => n.Key))
+            foreach (var (u, h) in liste)
+                if (fest[u]) Halten(t, h);
+        while (offen.TryDequeue(out int t, out var rang))
+        {
+            if (rang.Item1 > ab[t] || ab[t] - min[t].Y > Luft) continue;
+            if (nachbarn.TryGetValue(t, out var liste)) foreach (var (u, h) in liste) Halten(u, Math.Max(ab[t], h));
+        }
+        for (int i = 0; i < haengt.Length; i++) haengt[i] = !fest[nummer[i]] && ab[nummer[i]] - min[nummer[i]].Y > Luft;
+        return haengt;
+    }
+
+    // Punkte auf einem Dreieck, höchstens eine Zelle auseinander: Reihen neben der längsten Seite bis zur Spitze.
+    private static void Punkte(Dreieck d, List<V> ziel)
+    {
+        ziel.Clear();
+        var (a, b, c) = (d.A, d.B, d.C);
+        float ab = (b - a).LengthSquared(), bc = (c - b).LengthSquared(), ca = (a - c).LengthSquared();
+        if (bc >= ab && bc >= ca) (a, b, c) = (b, c, a);
+        else if (ca >= ab) (a, b, c) = (c, a, b);
+        float lang = (b - a).Length();
+        float hoch = lang < 1e-6f ? 0 : V.Cross(b - a, c - a).Length() / lang;
+        int reihen = Math.Max(1, (int)MathF.Ceiling(hoch / Zelle));
+        for (int r = 0; r <= reihen; r++)
+        {
+            float t = (float)r / reihen;
+            var (von, bis) = (V.Lerp(a, c, t), V.Lerp(b, c, t));
+            int n = Math.Max(1, (int)MathF.Ceiling(lang * (1 - t) / Zelle));
+            for (int k = 0; k <= n; k++) ziel.Add(V.Lerp(von, bis, (float)k / n));
+        }
+    }
+
+    // Zusammenhängende Teile (gemeinsame Ecken auf 2 cm): Nummer je Dreieck und Anzahl.
+    private static (int[] Nummer, int Zahl) Teile(IReadOnlyList<Dreieck> dreiecke)
+    {
+        var eltern = Enumerable.Range(0, dreiecke.Count).ToArray();
+        int Wurzel(int i)
+        {
+            while (eltern[i] != i) i = eltern[i] = eltern[eltern[i]];
+            return i;
+        }
+        var ecke = new Dictionary<(int, int, int), int>();
+        for (int i = 0; i < dreiecke.Count; i++)
+        {
+            var d = dreiecke[i];
+            foreach (var p in new[] { d.A, d.B, d.C })
+            {
+                var ort = ((int)MathF.Round(p.X * 50), (int)MathF.Round(p.Y * 50), (int)MathF.Round(p.Z * 50));
+                if (ecke.TryGetValue(ort, out int j)) eltern[Wurzel(i)] = Wurzel(j);
+                else ecke[ort] = i;
+            }
+        }
+        var name = new Dictionary<int, int>();
+        var nummer = new int[dreiecke.Count];
+        for (int i = 0; i < nummer.Length; i++)
+        {
+            int w = Wurzel(i);
+            if (!name.TryGetValue(w, out int k)) name[w] = k = name.Count;
+            nummer[i] = k;
+        }
+        return (nummer, name.Count);
+    }
+
     // Große innere Böden und Decken: zusammenhängende waagrechte Flächen über 1,2 m mit Haus darüber. Simse, Stufen und Vordächer
-    // sind schmal oder liegen frei und gehören nicht dazu. Ebenso die Oberseiten von Ecksteinen, die im fertigen Haus in der Mauer
+    // sind schmal oder liegen frei und gehören nicht dazu. Ebenso (schon ab 60 cm, darunter liegen Stufen) die Oberseiten von Ecksteinen, die im fertigen Haus in der Mauer
     // stecken und im offenen Turm wie schwebende Platten aussähen. Ergebnis je Dreieck in der Reihenfolge der Liste.
     public static bool[] Innenflaechen(IReadOnlyList<Dreieck> dreiecke, BauStaub.Hoehenfeld feld)
     {
@@ -52,7 +227,7 @@ internal static class BauRohbau
         {
             eltern[i] = i;
             var d = dreiecke[i];
-            if (Math.Min(d.A.Y, Math.Min(d.B.Y, d.C.Y)) < 1.2f || MathF.Abs(Normale(d).Y) < 0.95f) continue;
+            if (Math.Min(d.A.Y, Math.Min(d.B.Y, d.C.Y)) < 0.6f || MathF.Abs(Normale(d).Y) < 0.95f) continue;
             flach.Add(i);
             foreach (var p in new[] { d.A, d.B, d.C })
             {
@@ -85,7 +260,7 @@ internal static class BauRohbau
             var mass = max - min;
             if (bedeckt < 0.6f * ganz) continue;
             float kurz = Math.Min(mass.X, mass.Z);
-            if (kurz >= 1.2f ? ganz < 0.4f * mass.X * mass.Z : !Eckstein(dreiecke, min, max)) continue;
+            if (kurz >= 1.2f ? min.Y < 1.2f || ganz < 0.4f * mass.X * mass.Z : !Eckstein(dreiecke, min, max)) continue;
             foreach (int i in gruppe) innen[i] = true;
         }
         return innen;

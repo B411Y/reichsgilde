@@ -17,7 +17,9 @@ static class BauRohbauTests
     internal sealed record Bau(string Datei, List<BauRohbau.Dreieck> Dreiecke, BauStaub.Hoehenfeld Feld, float Breite, float Tiefe, float Hoehe, float[] Lagen);
 
     // Wie im Spiel (Stadtansicht.S2.cs): sichtbare Netze ohne Bäume, Ursprung in der Mitte, Gerüst 45 cm größer als das Maß.
-    static readonly Lazy<Bau[]> Bauten = new(() => Modelle.Select(datei =>
+    internal static readonly Lazy<Bau[]> Bauten = new(() => Modelle.Select(Lesen).ToArray());
+
+    internal static Bau Lesen(string datei)
     {
         var modell = new Hausmodell(datei, mitNetz: true);
         var netz = modell.Netz.Where(n => BauRohbau.StehtIn(datei, n.Key) && !BauRohbau.Gewaechs(n.Key)).SelectMany(n => n.Value).ToList();
@@ -33,7 +35,7 @@ static class BauRohbauTests
         var feld = new BauStaub.Hoehenfeld(x, z);
         foreach (var (a, b, c) in dreiecke) feld.Dreieck((a.X, a.Y, a.Z), (b.X, b.Y, b.Z), (c.X, c.Y, c.Z));
         return new Bau(datei, dreiecke, feld, x, z, max.Y, BauHoehe.Geruestlagen(datei, max.Y));
-    }).ToArray());
+    }
 
     // Arbeitsstellen aller Bauten wie im Spiel, mit den Gerüstfeldern des Modells.
     internal static readonly Lazy<(Bau Bau, Arbeitsstelle[] Stellen)[]> Stellen = new(() => Bauten.Value.Select(b => (b, StellenLesen(b, true))).ToArray());
@@ -135,7 +137,7 @@ static class BauRohbauTests
                     if (innen[i])
                     {
                         if (Flaeche(d) >= 0.35f) weg += Flaeche(d); // ohne die kleinen Oberseiten der Ecksteine
-                        Pruefe.Gleich(true, m.Y > 1.2f && Math.Abs(n.Y) > 0.94f);
+                        Pruefe.Gleich(true, m.Y > (Flaeche(d) >= 0.35f ? 1.2f : 0.6f) && Math.Abs(n.Y) > 0.94f);
                     }
                     // Was über einem Viertel des Grundrisses als Decke übrig bliebe, wäre zu sehen.
                     else if (Math.Abs(n.Y) > 0.95f && m.Y > b.Lagen[0] - 0.6f && Flaeche(d) > 6) Pruefe.Gleich(true, Hoch(b, m.X, m.Z) < m.Y + 0.6f);
@@ -169,7 +171,7 @@ static class BauRohbauTests
                 }
             }
         });
-        yield return ("Rohbau S2-16: im offenen Kirchturm liegen keine Oberseiten der Ecksteine frei", () =>
+        yield return ("Rohbau S2-16: im offenen Kirchturm liegt vom untersten bis zum obersten Eckstein keine Oberseite frei, die Stufen vor der Kirche bleiben", () =>
         {
             var b = Bauten.Value.First(x => x.Datei == "gebaeude/prediger");
             var innen = BauRohbau.Innenflaechen(b.Dreiecke, b.Feld);
@@ -177,11 +179,14 @@ static class BauRohbauTests
             for (int i = 0; i < innen.Length; i++)
             {
                 var d = b.Dreiecke[i];
-                if (d.A.Y != d.B.Y || d.A.Y != d.C.Y || d.A.Y is < 9 or > 11 || Flaeche(d) is < 0.1f or > 0.2f) continue;
-                Pruefe.Gleich(true, innen[i]);
+                if (d.A.Y != d.B.Y || d.A.Y != d.C.Y || d.A.Y > 11 || Flaeche(d) is < 0.1f or > 0.2f) continue;
+                var m = (d.A + d.B + d.C) / 3;
+                if (d.A.Y < 0.6f) Pruefe.Wahr(!innen[i], $"Stufe bei {m} fehlt");
+                if (d.A.Y < 0.9f || m.X is < 3 or > 4 || m.Z is < 2.5f or > 5.5f) continue; // innere Turmecken
+                Pruefe.Wahr(innen[i], $"Eckstein bei {m} liegt frei");
                 weg++;
             }
-            Pruefe.Gleich(12, weg);
+            Pruefe.Gleich(72, weg); // 18 Lagen, zwei Ecken, je zwei Dreiecke
         });
         yield return ("Rohbau S2-16: nur Netze der Stufe 1 stehen, Bäume zählen nicht zum Haus", () =>
         {

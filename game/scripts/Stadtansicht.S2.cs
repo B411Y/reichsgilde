@@ -212,9 +212,10 @@ public partial class Stadtansicht
         return feld;
     }
 
-    // Netze ohne große innere Böden und Decken (S2-16): Der offene Rohbau zeigt sie nie, erst unter dem fertigen Dach steht wieder das ganze Netz.
+    // Netze ohne große innere Böden, Decken und frei Hängendes (S2-16): Der offene Rohbau zeigt sie nie, erst unter dem fertigen Dach steht wieder das ganze Netz.
     // Einmal je Modell und Teil; Zahl und Reihenfolge der Flächen bleiben, damit die Materialien passen.
     private static readonly Dictionary<(string Datei, string Teil), Mesh> _offeneNetze = new();
+    private static readonly Dictionary<string, bool[]> _spaeter = new(); // BauRohbau.Spaeter je Modelldatei
 
     private List<(MeshInstance3D Teil, Mesh Ganz, Mesh Offen)> OffeneNetze(string datei, List<(MeshInstance3D Teil, Transform3D Lage)> koerper, bool[] innen)
     {
@@ -457,7 +458,15 @@ public partial class Stadtansicht
             stoffe.Add(stein);
             Quaderfeld("Schornsteinschacht", schaechte, stein);
         }
-        return new Rohbauteile(wurzel, platte.Knoten, hoelzer.Netz, holz.Select(q => q.Ab).ToArray(), OffeneNetze(datei, koerper, BauRohbau.Innenflaechen(dreiecke, feld)));
+        return new Rohbauteile(wurzel, platte.Knoten, hoelzer.Netz, holz.Select(q => q.Ab).ToArray(), OffeneNetze(datei, koerper, Spaeter()));
+
+        // Einmal je Modell: Die Dreiecke eines Modells sind auf jedem Grundstück dieselben.
+        bool[] Spaeter()
+        {
+            if (!_spaeter.TryGetValue(datei, out var maske) || maske.Length != dreiecke.Count)
+                _spaeter[datei] = maske = BauRohbau.Spaeter(dreiecke, feld, schaechte);
+            return maske;
+        }
     }
 
     // ── Umbau eines stehenden Hauses ───────────────────────────────────────
