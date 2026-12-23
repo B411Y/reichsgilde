@@ -701,8 +701,13 @@ public sealed partial class Stadtwirtschaft
         // Fairness: Wer in derselben Minute am Markt ankommt, ist in zufälliger Reihenfolge dran.
         // Sonst hätte immer der zuerst eröffnete Betrieb den besseren Preis (im Multiplayer: wer zuerst beitritt).
         _alleKarren.Clear();
-        foreach (var betrieb in _betriebe.Where(b => b.Konto.IstAktiv)) // Bankrotte und erloschene Häuser fahren nicht mehr
-            _alleKarren.AddRange(betrieb.Karren);
+        foreach (var betrieb in _betriebe)
+        {
+            if (!betrieb.Konto.IstAktiv) continue; // Bankrotte und erloschene Häuser fahren nicht mehr
+            var karrenDesBetriebs = betrieb.Karren;
+            for (var k = 0; k < karrenDesBetriebs.Count; k++) // einzeln statt AddRange: läuft jede Minute, meist ist es ein Karren
+                _alleKarren.Add(karrenDesBetriebs[k]);
+        }
         for (var i = _alleKarren.Count - 1; i > 0; i--)
         {
             var j = _reihenfolge.Next(i + 1);

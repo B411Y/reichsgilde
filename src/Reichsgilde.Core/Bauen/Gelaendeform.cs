@@ -95,6 +95,18 @@ public sealed class Gelaendeform
     private readonly List<Kartenrechteck> _einebnungGeaendert = new();
 
     private bool _allesNeu = true;
+
+    /// <summary>
+    /// Nur an einer <see cref="Stadtkarte"/> (<see cref="Kartenformen"/>): das Bett der Wege, wie es eine andere Karte mit derselben Geometrie schon
+    /// gerechnet hat (null: noch keins), und wohin das eigene nach dem ersten vollen Durchgang geht. Damit braucht <see cref="Weghoehe"/> das Bett nicht
+    /// für jede Partie auf derselben Karte neu; es hängt nicht an den Bauplätzen und ist Punkt für Punkt dasselbe.
+    /// </summary>
+    internal Func<Hoehenraster?>? WegbettHolen { private get; init; }
+    internal Action<Hoehenraster>? WegbettAblegen { private get; init; }
+    private Hoehenraster? _wegbettVorlage;
+
+    /// <summary>Hat sich an Raster, Linien oder Wasser etwas geändert? Dann zählt nur noch das eigene Bett.</summary>
+    private bool _eigen;
     private readonly List<Kartenrechteck> _veraltet = new();
 
     /// <param name="roh">Das gespeicherte Raster (die Form ändert es nie).</param>
@@ -125,7 +137,7 @@ public sealed class Gelaendeform
     /// <summary>Wege oder Mauern haben sich geändert: das ganze Bett beim nächsten Lesen neu.</summary>
     public void AllesVeraltet()
     {
-        (_allesNeu, _flaechenNeu) = (true, true);
+        (_allesNeu, _flaechenNeu, _eigen) = (true, true, true);
         _durchgang++;
     }
 
@@ -162,6 +174,7 @@ public sealed class Gelaendeform
     public void Veraltet(Kartenrechteck bereich)
     {
         _veraltet.Add(bereich);
+        _eigen = true;
         _flaechenNeu = true; // die Zielhöhe eines Bauplatzes im Rechteck ändert sich mit
         _durchgang++;
         var nass = Wasser.Bereiche.Where(b => b.Ueberdeckt(bereich.Vergroessert(Wasserform.Glaettung))).ToList();
@@ -185,6 +198,7 @@ public sealed class Gelaendeform
     /// </summary>
     public void LinienVeraltet(Kartenrechteck bereich)
     {
+        _eigen = true;
         _veraltet.Add(bereich);
         _durchgang++;
     }
@@ -193,7 +207,7 @@ public sealed class Gelaendeform
     public void WasserVeraltet()
     {
         Wasser.AllesVeraltet();
-        _allesNeu = true;
+        (_allesNeu, _eigen) = (true, true);
         _durchgang++;
     }
 
@@ -263,6 +277,7 @@ public sealed class Gelaendeform
             }
         }
         _geleert.Clear();
+        if (_allesNeu && !_eigen) WegbettAblegen?.Invoke(_wegbett);
         _allesNeu = false;
         _veraltet.Clear();
     }
@@ -662,6 +677,7 @@ public sealed class Gelaendeform
     public double Weghoehe(double x, double z)
     {
         if (IstFlach) return 0;
+        if (_allesNeu && !_eigen && (_wegbettVorlage ??= WegbettHolen?.Invoke()) is { } vorlage) return Roh.Hoehe(x, z) + vorlage.Hoehe(x, z);
         Aktualisieren();
         return Roh.Hoehe(x, z) + _wegbett.Hoehe(x, z);
     }

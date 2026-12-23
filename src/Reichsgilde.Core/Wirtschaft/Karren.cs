@@ -339,12 +339,14 @@ public sealed partial class Karren
         }
         _wareWartetSeit ??= zeit.VergangeneMinuten;
 
-        var ladbar = LadePlan(ware).Values.Sum();
-        var genugFuerFahrt = ladbar >= Math.Ceiling(Daten.Gesamtkapazitaet * l.AbfahrtAbFuellgrad);
+        // Die Frage kommt jede Minute: das Billige zuerst, der Ladeplan nur, wenn überhaupt genug Ware daliegt (er lädt nie mehr als das).
+        var wartetZuLange = zeit.VergangeneMinuten - _wareWartetSeit >= l.MaxWartezeitMinuten;
+        if (wartetZuLange) return true;
         // Am ganzen Lagerplatz gemessen – eine Schänke behält einen Vorrat für ihre Gäste zurück, der zählt mit.
         var lagerFastVoll = ware.Max(x => Heimat.ImLager(x.Ware)) >= Heimat.LagerKapazitaetJeWare * l.AbfahrtAbFuellgrad;
-        var wartetZuLange = zeit.VergangeneMinuten - _wareWartetSeit >= l.MaxWartezeitMinuten;
-        return genugFuerFahrt || lagerFastVoll || wartetZuLange;
+        if (lagerFastVoll) return true;
+        var genugFuerFahrt = Math.Ceiling(Daten.Gesamtkapazitaet * l.AbfahrtAbFuellgrad);
+        return ware.Sum(x => x.Stueck) >= genugFuerFahrt && LadePlan(ware).Values.Sum() >= genugFuerFahrt;
     }
 
     /// <summary>
