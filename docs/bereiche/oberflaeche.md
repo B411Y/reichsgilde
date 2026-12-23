@@ -252,3 +252,11 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 |---|---|
 | Feste Zahlen | Werte aus `wirtschaft.json` als `{wert:…}`; für Spieler unwichtige Zahlen gestrichen |
 | Fehlende Begriffe | Kurze Einträge (höchstens drei Sätze); „Bauplatz“ entfällt, dafür „Bauzone“ |
+
+### Lagerfenster im Stil des Marktfensters (PR #…)
+
+| Frage | Entscheidung des Nutzers (23.12.2026) |
+|---|---|
+| Lager und Produktion | getrennte Fenster (FE-2 nein) |
+| Ein Klick | öffnet gleich das große Fenster (FE-1) |
+| LA-1 bis LA-4 | rechte Seite wie im Entwurf; Regale in der Kopfzeile; „Karren schicken“ bei voller Ware; Stern nur Anzeige |

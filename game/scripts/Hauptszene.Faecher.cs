@@ -36,13 +36,25 @@ public partial class Hauptszene
         _ladeFenster.Zeigen(fach, () => _simulation.Wirtschaft is { } w && _spieler is { } s ? inhalt(w, s) : null);
     }
 
+    /// <summary>Das Fach „Lager“ öffnet ohne Zwischenfenster das Lagerfenster, ein zweiter Klick schließt es.</summary>
+    private void LagerFach()
+    {
+        if (_lager.Visible) _lager.Hide();
+        else InnenTafelOeffnen("lager");
+    }
+
     /// <summary>Startoption <c>--fach=&lt;name&gt;</c>: öffnet das Lade-Fenster eines Fachs (drinnen mit <c>--innen=1</c> die Fächer der Werkstatt).</summary>
     private void FachStartoption(string name)
     {
+        if (name.Equals("lager", StringComparison.OrdinalIgnoreCase)) // das Lager hat kein Lade-Fenster, gleich das große Fenster
+        {
+            LagerFach();
+            return;
+        }
         Func<Stadtwirtschaft, Konto, LadeInhalt?>? inhalt = name.ToLowerInvariant() switch
         {
             "familie" => FamilieInhalt, "betriebe" => BetriebeInhalt, "bauen" => BauenInhalt, "rat" => RatInhalt, "bericht" => BerichtInhalt,
-            "lexikon" => LexikonInhalt, "markt" => MarktInhalt, "personal" => PersonalInhalt, "produktion" => ProduktionInhalt, "lager" => LagerInhalt,
+            "lexikon" => LexikonInhalt, "markt" => MarktInhalt, "personal" => PersonalInhalt, "produktion" => ProduktionInhalt,
             "karren" => KarrenInhalt, "talentbaum" => TalentbaumInhalt, _ => null,
         };
         if (inhalt is null) Protokollieren($"--fach={name}: gemeint ist familie, betriebe, bauen, rat, bericht, lexikon, markt, personal, produktion, lager, karren oder talentbaum.");
@@ -261,18 +273,6 @@ public partial class Hauptszene
         if (b.Stillstand is { } still) zeilen.Add(new LadeZeile("Stillstand", still, true));
         var befehle = new List<LadeBefehl> { new("Auftrag ändern", "", "Hauptware wählen, Arbeiter den Waren zuteilen", null, Weiter(() => InnenTafelOeffnen("produktion"))) };
         return new LadeInhalt("Produktion", b.Name, zeilen, befehle);
-    }
-
-    private LadeInhalt? LagerInhalt(Stadtwirtschaft w, Konto s)
-    {
-        if (EigenerInnenBetrieb(s) is not { } b) return null;
-        var waren = b.Zutaten.Keys.Concat(b.Artdaten.Produkte).Append(b.Produkt).Concat(b.Lager.Keys).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
-        var zeilen = waren.Select(x => new LadeZeile(x, $"{b.ImLager(x)} von {b.LagerKapazitaetJeWare}", b.ImLager(x) >= b.LagerKapazitaetJeWare)).ToList();
-        var befehle = new List<LadeBefehl> { new("Lager öffnen", "", "Bestand je Ware, Ware zurückhalten", null, Weiter(() => InnenTafelOeffnen("lager"))) };
-        if (w.Werkstaetten.Baum(b).Stuecke.FirstOrDefault(e => e.Kennung == "Regale") is { } regale && regale.Zustand != Baumzustand.Gekauft)
-            befehle.Add(new LadeBefehl($"Lager ausbauen: {regale.Name}", Kosten(w.Daten.Allgemein.Waehrung, regale.Preis), regale.Wirkung,
-                regale.Verboten is null ? null : $"Gesperrt: {regale.Verboten}", Befehl(new EinrichtungKaufen(b.Name, regale.Kennung))));
-        return new LadeInhalt("Lager", $"Je Ware passen {b.LagerKapazitaetJeWare} Stück ins Lager", zeilen, befehle);
     }
 
     private LadeInhalt? KarrenInhalt(Stadtwirtschaft w, Konto s)

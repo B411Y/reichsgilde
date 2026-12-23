@@ -5,8 +5,8 @@ using Reichsgilde.Core.Wirtschaft;
 namespace Reichsgilde;
 
 /// <summary>
-/// Das Lagerfenster im Stil des Marktfensters (Entwurf, noch nicht im Spiel verdrahtet): links alle Waren des Betriebs mit Bestand, rechts die
-/// gewählte Ware mit Zutaten und Gewinn. Liest den Kern nur; Regale und Zurückhalten gehen als Befehle hinaus.
+/// Das Lagerfenster im Stil des Marktfensters: links alle Waren des Betriebs mit Bestand, rechts die gewählte Ware mit Zutaten und Gewinn;
+/// bei der Geldleihe der Tresor, bei der Wache die Waffenkammer. Liest den Kern nur; Regale und Zurückhalten gehen als Befehle hinaus.
 /// </summary>
 public partial class LagerTischAnzeige : TischFenster
 {
@@ -17,7 +17,8 @@ public partial class LagerTischAnzeige : TischFenster
     private Simulation? _simulation;
     private Konto? _spieler;
     private Betrieb? _betrieb;
-    private bool _gebaut, _eng;
+    private bool _gebaut, _eng, _sonder;
+    private string _stand = "";
     private float _hoehe;
     private string? _ware;
     private double _seit;
@@ -34,11 +35,19 @@ public partial class LagerTischAnzeige : TischFenster
     private BoxContainer _detailKopf = null!;
 
     public event Action<string>? Gemeldet;
+    public event Action<Betrieb>? KarrenSchickenGewuenscht;
 
     protected override string Schluessel => "Lager";
     protected override bool Gebaut => _gebaut;
 
-    public void Verbinden(Simulation simulation, Konto spieler) => (_simulation, _spieler) = (simulation, spieler);
+    private Control _vollWarnung = null!;
+    private Button _schicken = null!;
+
+    public void Verbinden(Simulation simulation, Konto spieler)
+    {
+        (_simulation, _spieler, _betrieb, _gebaut) = (simulation, spieler, null, false);
+        Hide();
+    }
 
     public void Oeffnen(Betrieb betrieb)
     {
@@ -61,9 +70,16 @@ public partial class LagerTischAnzeige : TischFenster
         _gebaut = true;
         _hoehe = 0;
         var b = _betrieb!;
+        _stand = Stand(w, b);
+        _sonder = w.Bank.IstBankbetrieb(b) || w.Wache.IstWachbetrieb(b) || Waren(b).Count == 0;
         var spalte = new VBoxContainer();
         Rahmen.AddChild(spalte);
         spalte.AddChild(Kopfzeile(w));
+        if (_sonder)
+        {
+            spalte.AddChild(SonderBauen(w, b));
+            return;
+        }
         var leib = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         spalte.AddChild(leib);
         leib.AddChild(ListeBauen(w, b));
@@ -72,10 +88,61 @@ public partial class LagerTischAnzeige : TischFenster
         Waehlen(_ware is not null && _zeilen.ContainsKey(_ware) ? _ware : voll ?? (_zeilen.ContainsKey(b.Produkt) ? b.Produkt : _zeilen.Keys.First()));
     }
 
+    /// <summary>Ändert sich dieser Stand, wird das Fenster neu gebaut (andere Waren; beim Tresor und bei der Waffenkammer jeder angezeigte Wert).</summary>
+    private static string Stand(Stadtwirtschaft w, Betrieb b)
+    {
+        var stand = string.Join(",", Waren(b)) + "|" + b.Produkt + "|" + string.Join(",", b.Zutaten.Keys);
+        if (w.Bank.IstBankbetrieb(b)) stand += $"|{Math.Round(w.Bank.Kasse(b))}|{Math.Round(w.Bank.Rahmen(b))}|{Math.Round(w.Bank.RahmenVoll(b))}";
+        if (w.Bank.IstBankbetrieb(b) || w.Wache.IstWachbetrieb(b))
+            stand += "|" + string.Join(",", w.Werkstaetten.Einrichtungsliste(b).Select(e => $"{e.Kennung}:{e.Gekauft}:{Math.Round(w.Baupreis(b.Konto, e.Preis))}"));
+        return stand;
+    }
+
+    /// <summary>Tresor (Geldleihe), Waffenkammer (Wache) oder ein Betrieb ohne Ware: keine Liste, nur die Vertiefung mit den Angaben.</summary>
+    private Control SonderBauen(Stadtwirtschaft w, Betrieb b)
+    {
+        var mulde = Tisch.Mulde();
+        mulde.ThemeTypeVariation = "TischMuldeHandel";
+        mulde.SizeFlagsVertical = SizeFlags.ExpandFill;
+        var rolle = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        mulde.AddChild(rolle);
+        var spalte = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ThemeTypeVariation = "TischWarenText" };
+        rolle.AddChild(spalte);
+
+        void Zeile(string text, string art = "TischDunkelText") =>
+            spalte.AddChild(new Label { Text = text, ThemeTypeVariation = art, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        var waehrung = w.Daten.Allgemein.Waehrung;
+        void Stueck(string kennung, string ort)
+        {
+            if (w.Werkstaetten.Einrichtungsliste(b).FirstOrDefault(e => e.Kennung == kennung) is not { } s) return;
+            spalte.AddChild(new HSeparator());
+            Zeile(s.Name, "TischDunkelName");
+            if (s.Gekauft) Zeile($"Gekauft: {s.Wirkung}", "TischDunkelLageGut");
+            else Zeile($"{Zahlenformat.Ganz(w.Baupreis(b.Konto, s.Preis))} {waehrung}, {ort} unter „Einrichtung“: {s.Wirkung}");
+        }
+
+        if (w.Bank.IstBankbetrieb(b))
+        {
+            Zeile($"Kasse: {Zahlenformat.Ganz(w.Bank.Kasse(b))} {waehrung}", "TischDunkelName");
+            Zeile($"Die Schreiber betreuen davon {Zahlenformat.Ganz(w.Bank.Rahmen(b))}, voll besetzt {Zahlenformat.Ganz(w.Bank.RahmenVoll(b))}.");
+            Zeile("Einzahlen und Abheben: am Hauptbuchpult in der Wechselstube.", "TischDunkelLeise");
+            foreach (var kennung in new[] { "Pfandkammer", "Kassenschrank", "Eisentuer" }) Stueck(kennung, "am Wandschrank");
+        }
+        else if (w.Wache.IstWachbetrieb(b))
+        {
+            Zeile("Hellebarden, Rüstungen und Schilde stellt die Stadt – hier lagert keine Ware.");
+            Stueck("Regale", "an der Waffenwand");
+        }
+        else Zeile("Das Lager ist leer.");
+        return mulde;
+    }
+
     private Control Kopfzeile(Stadtwirtschaft w)
     {
         var kopf = new HBoxContainer { CustomMinimumSize = new Vector2(0, Mass("kopf")), ThemeTypeVariation = "TischKopfReihe" };
-        kopf.AddChild(new Label { Text = "Lager", ThemeTypeVariation = "TischTitel" });
+        var b = _betrieb!;
+        var titel = w.Bank.IstBankbetrieb(b) ? "Tresor" : w.Wache.IstWachbetrieb(b) ? "Waffenkammer" : "Lager";
+        kopf.AddChild(new Label { Text = titel, ThemeTypeVariation = "TischTitel" });
         kopf.AddChild(Luecke("titel_luecke"));
         _ort = new Label { ThemeTypeVariation = "TischUhr", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         kopf.AddChild(_ort);
@@ -85,9 +152,22 @@ public partial class LagerTischAnzeige : TischFenster
         grenze.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _jeWare = (Label)grenze.GetChild(0).GetChild(1);
         kopf.AddChild(grenze);
+        grenze.Visible = !_sonder;
+
+        // Volle Ware: derselbe Hinweis mit Siegel und Knopf wie am Markt, wenn dort kein Karren steht
+        var warnung = new HBoxContainer { MouseFilter = MouseFilterEnum.Pass, ThemeTypeVariation = "TischWarnReihe", Visible = false,
+                                          TooltipText = "Eine Ware ist voll: An ihr ruht die Arbeit, bis der Karren etwas fortbringt." };
+        _vollWarnung = warnung;
+        kopf.AddChild(warnung);
+        warnung.AddChild(Tisch.Siegel());
+        _schicken = Tisch.NurTastenfokus(Tisch.Knopf("Karren schicken", haupt: true));
+        _schicken.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _schicken.Pressed += () => { if (_betrieb is { Karren.Count: > 0 } mit) KarrenSchickenGewuenscht?.Invoke(mit); };
+        warnung.AddChild(_schicken);
 
         _regale = Tisch.NurTastenfokus(Tisch.Knopf("", haupt: true));
         _regale.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _regale.Visible = false; // Aktualisieren zeigt den Knopf, solange Regale zu kaufen sind
         _regale.CustomMinimumSize = new Vector2(Mass("regale"), Mass("kopf") - 6);
         var inhalt = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
         inhalt.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -103,7 +183,7 @@ public partial class LagerTischAnzeige : TischFenster
         kopf.AddChild(_regale);
 
         Tooltips.Unter(_regale, kopf);
-        KopfKnoepfe(kopf, "Bestand je Ware in diesem Betrieb. Rot und Siegel: voll.", "lager");
+        KopfKnoepfe(kopf, _sonder ? "Was in diesem Haus liegt und was es schützt." : "Bestand je Ware in diesem Betrieb. Rot und Siegel: voll.", "lager");
         return kopf;
     }
 
@@ -264,6 +344,7 @@ public partial class LagerTischAnzeige : TischFenster
         _eng = eng;
         _hoehe = hoehe;
         var zusatz = eng ? "_eng" : "";
+        if (_sonder) return;
         _liste.CustomMinimumSize = new Vector2(Mass("liste" + zusatz), 0);
         _blatt.SeitenAbstand(FensterStil.Mass("abstand_seite" + zusatz, "TischBlatt"));
         foreach (var z in _zeilen.Values)
@@ -293,11 +374,25 @@ public partial class LagerTischAnzeige : TischFenster
     private void Aktualisieren()
     {
         _seit = 0;
-        if (!_gebaut || !Visible || _simulation?.Wirtschaft is not { } w || _betrieb is not { } b || _ware is not { } ware || _spieler is null) return;
+        if (!_gebaut || !Visible || _simulation?.Wirtschaft is not { } w || _betrieb is not { } b || _spieler is null) return;
+        if (b.Konto != _spieler || !w.Betriebe.Contains(b))
+        {
+            Hide(); // verkauft, vererbt oder abgerissen
+            return;
+        }
+        if (Stand(w, b) != _stand)
+        {
+            Bauen(w);
+            Anpassen();
+        }
         NadelNachziehen();
-        var grenze = b.LagerKapazitaetJeWare;
         Setzen(_ort, b.Name);
+        if (_sonder || _ware is not { } ware) return;
+        var grenze = b.LagerKapazitaetJeWare;
         Setzen(_jeWare, Zahlenformat.Ganz(grenze));
+        _vollWarnung.Visible = w.VerwalterhandelVerboten(_spieler) is not null && _zeilen.Keys.Any(x => b.ImLager(x) >= grenze);
+        _schicken.Disabled = b.Karren.Count == 0;
+        _schicken.TooltipText = b.Karren.Count == 0 ? "Dieser Betrieb hat keinen Karren." : "";
         var regale = w.Werkstaetten.Baum(b).Stuecke.FirstOrDefault(e => e.Kennung == "Regale");
         var kaufbar = regale is not null && regale.Zustand != Baumzustand.Gekauft;
         _regale.Visible = kaufbar;

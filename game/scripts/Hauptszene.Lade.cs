@@ -77,7 +77,7 @@ public partial class Hauptszene
         var innenLinks = Faecher(links);
         _fachPersonal = Fach(innenLinks, "personal", "Personal", "Das Personal dieser Werkstatt", () => FachOeffnen("personal", PersonalInhalt));
         _fachProduktion = Fach(innenLinks, "produktion", "Produktion", "Was diese Werkstatt herstellt", () => FachOeffnen("produktion", ProduktionInhalt));
-        _fachLager = Fach(innenLinks, "lager", "Lager", "Das Lager dieser Werkstatt", () => FachOeffnen("lager", LagerInhalt));
+        _fachLager = Fach(innenLinks, "lager", "Lager", "Das Lager dieser Werkstatt", LagerFach);
 
         // ── Rechts: Schiene mit den Aktionspunkten und den kleinen Knöpfen Markt, Hinterzimmer, Menü ──
         var schieneRechts = Schiene(rechts);
@@ -376,7 +376,7 @@ public partial class Hauptszene
                      (_fachLexikon, "lexikon"), (_fachPersonal, "personal"), (_fachProduktion, "produktion"), (_fachLager, "lager"), (_fachKarren, "karren"),
                      (_fachTalentbaum, "talentbaum"), (_fachStadt, "") })
         {
-            var offen = name.Length > 0 && _ladeFenster.Visible && _ladeFenster.Fach == name;
+            var offen = name == "lager" ? _lager.Visible : name.Length > 0 && _ladeFenster.Visible && _ladeFenster.Fach == name;
             if (fach.Knopf.ButtonPressed == offen) continue;
             fach.Knopf.SetPressedNoSignal(offen);
             fach.Knopf.QueueRedraw();

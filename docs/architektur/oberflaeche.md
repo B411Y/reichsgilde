@@ -162,3 +162,12 @@ Maße, Farben und Texturen stehen in `scenes/fenster_thema.tres` (Typen `Tisch�
 Festgeheftete Tooltips schließen von selbst (`TooltipSchliessRegel.cs`, ohne Godot getestet): eigenes Fenster zu oder verdeckt, oder ein Menü (Gruppe `Tooltips.MenueGruppe`) geht auf; durch Verweilen geheftete auch bei jedem neuen Fenster.
 
 `Tooltips.Merken(steuerelement, titel, farbe)` gibt einem Tooltip eine Titelzeile und bei Waren die Rahmenfarbe; ohne Merker ist der Rahmen grau (`tooltip_thema.tres`).
+
+## Lagerfenster
+
+`LagerTischAnzeige` ersetzt die alte Lagertafel und das Lade-Fenster davor: Das Fach „Lager“ (`LagerFach`, `--fach=lager`) und das Regal im Raum (`InnenTafelOeffnen("lager")`) öffnen gleich das große Fenster, ein zweiter Klick auf das Fach schließt es. Rahmen, Kopfknöpfe und Größe kommen aus `TischFenster`, die Liste aus `TischListe` (beide teilt es mit dem Marktfenster).
+
+- Werte werden viermal je Sekunde nachgezogen. Neu gebaut wird nur, wenn sich `Stand` ändert (andere Waren; bei Tresor und Waffenkammer jeder angezeigte Wert).
+- Kopfzeile: „Regale“ mit Preis (weg, sobald gekauft; gesperrt nennt der Tooltip den Grund aus dem Kern) und bei voller Ware „Karren schicken“, wenn die Karren selbst gefahren werden.
+- Geldleihe (Tresor), Wache (Waffenkammer) und ein Betrieb ohne Ware haben keine Liste (`SonderBauen`).
+- Der Stern an der Hauptware ist nur Anzeige.
