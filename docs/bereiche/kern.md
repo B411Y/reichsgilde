@@ -110,6 +110,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten einstellen) und wird in derselben Minute gespeichert und geladen, zählt das Laden die Einwohner sofort neu, das Original erst im nächsten Tick. Ein weiterer Handel in dieser Minute kostet dann verschieden viel (Probe mit 10 Dolchen: Original 1.728, geladen 1.722 Gulden). Möglich: nach jedem Befehl neu zählen oder die Faktoren speichern. Empfehlung: nach dem Befehl zählen, sobald der Mehrspieler mitten in der Partie lädt
 - (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Empfehlung: das ganze Jahr zahlen wie beim Lohn. Entscheidung des Nutzers.
 - (Lohn ab der Einstellung, 22.12.2026, an spiel-ki) Die KI legt beim Einstellen weiter einen vollen Jahreslohn zurück (`KiRivale.PersonalBesetzen`, ebenso bei Wächtern), obwohl sie abends nur noch den Rest des Jahres zahlt. Das ist vorsichtig, nicht falsch. Empfehlung: so lassen, eine Änderung nur mit Messung.
+- (Bauen, 22.12.2026) Vor der Mauer kann ein Haushalt ohne Platz auf ein freies Stück ziehen (`Bauwesen.EinwohnerhausSetzen`, Auswahl in `Einwohnerschaft.Zeilen.cs`), das näher als `einzelAbstand` an einem Haus liegt; dann steht dort ein Einwohnerhaus Wand an Wand (nachgestellt). Ob der Abstand auch für Umzüge gilt, ist nicht festgelegt. Empfehlung: ja, solche Stücke bei der Auswahl übergehen (spiel-ki)
 
 ## Entscheidungen
 
@@ -201,6 +202,20 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Name (ET-2) | Nutzer: Der Einrichtungskauf „Eisentür“ heißt im Spiel „Verstärkte Eichentür“ (alle zehn Berufe, Lexikon, Spielbuch). Kennung `Eisentuer`, Preis 150, Spalte, `abStufe` und Wirkung (`einbruchFaktor` 0,5) bleiben, ebenso Knoten- und Dateinamen (`Einrichtung_Eisentuer`, `einrichtung_eisentuer.png`). | 22.12.2026 |
 | Datenversion | Bleibt 110: Kein Wert, kein Feld und keine Regel ändert sich, nichts im Code fragt danach. Ein Spielstand bringt seine Daten mit; alte Partien laden unverändert und zeigen weiter „Eisentür“, neue den neuen Namen. | 22.12.2026 |
 | Merge | Erst zusammen mit dem Türmodell. | 22.12.2026 |
+### Befunde der API-Prüfung: Bauen, Gelände, Kartenwerkstatt (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Laufender Strich | Rückgängig, Wiederholen und Speichern beenden auch einen Gelände- oder Bodenstrich zuerst als Schritt (`Kartenentwurf.StricheBeenden`), wie bisher den Felsstrich. Die Stadtansicht hört dann auf zu malen (kleine Änderung in `Stadtansicht.Kartenwerkstatt.Gelaende.cs` und `.Boden.cs`, Bereich Darstellung). | 22.12.2026 |
+| Partiekarte | `MitBelegung` gibt Geländeform, Wasserplan und Bauflächen nicht mehr weiter: Eine schon gerechnete Form fragte die Bauflächen der Vorlage ab, Neubauten wurden nicht eingeebnet. | 22.12.2026 |
+| Gleiche Wegnamen | Mehrere Wege mit Front und demselben Namen bekommen eigene Parzellen-Kennungen („Krumme Gasse#1\|L\|0“); der letzte behält den Namen allein, auf ihn zeigten die Kennungen in Spielständen. Greybox und Köln haben keine doppelten. | 22.12.2026 |
+| Lücke neben Neubau | Vor der Mauer geht eine Lücke, neben der inzwischen näher als `einzelAbstand` gebaut wurde, nach ihrer Frist an das Grundstück des Neubaus, wie beim Abriss (`Freigeben`). Nicht gewählt: das Bauen neben einer Lücke ablehnen – dort steht ja kein Haus. | 22.12.2026 |
+| Fluss mit zwei Punkten | `Wasserform` tastet auch ihn alle 1 m ab; `Wegkurve` und damit alle Wege bleiben. | 22.12.2026 |
+| Mauerring | Das Längsprofil einer geschlossenen Mauer mittelt über die Naht. Wege, die im Ring laufen, bleiben (sie tragen kein „geschlossen“, und an ihnen hängen Fahrzeiten). | 22.12.2026 |
+| Nur eigene Tiefe | Die Datei bleibt, wie sie war (`[x, z, breite, tiefe]`). Beim Öffnen gilt eine Breite vor der Tiefe, die gleich der des Flusses ist, nicht mehr als eigene; das heilt auch ältere Dateien. Nicht gewählt: 0 schreiben – das änderte die Probestadt-Karte. | 22.12.2026 |
+| Datei ohne `gebaeude` | Neue Gebäude werden geschrieben; ohne Gebäude fehlt der Abschnitt weiter. | 22.12.2026 |
+| Umriss Umlandbetrieb | Beim Setzen verlangt `PruefeStelle` noch keinen Betriebsnamen; beim Ziehen und in der Fehlerliste schon. | 22.12.2026 |
+
 ### Befunde der Code-Prüfung (PR #…)
 
 | Thema | Entscheidung | Datum |

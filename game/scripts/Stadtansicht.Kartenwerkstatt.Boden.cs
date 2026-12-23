@@ -66,6 +66,11 @@ public partial class Stadtansicht
     private void BodenStrichWeiter(Vector2 maus)
     {
         if (!_wsBodenStrich || BodenpunktBei(maus) is not { } boden) return;
+        if (_entwurf is not { BodenStrichLaeuft: true }) // Strg+Z bei gedrückter Maus hat den Strich beendet
+        {
+            _wsBodenStrich = false;
+            return;
+        }
         BodenStrichPunkt(boden);
     }
 

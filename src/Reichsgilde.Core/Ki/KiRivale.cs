@@ -145,7 +145,12 @@ public sealed partial class KiRivale
     // ═════════════════════════════════════════════════════════════════════════
 
     /// <summary>Stündliche Überlegungen.</summary>
-    internal void Stunde()
+    /// <param name="jahreswechsel">
+    /// Die letzte Stunde des Jahres (22–23 Uhr): Die Uhr steht schon auf dem neuen Jahr, abgerechnet wird erst danach. Ein Verkauf zahlte jetzt
+    /// keine Löhne und keinen Unterhalt (anteilig bis heute = 0), ein Kauf sofort ein ganzes Jahr, das auch noch als ganzes Jahr zählte –
+    /// beides wartet eine Stunde.
+    /// </param>
+    internal void Stunde(bool jahreswechsel = false)
     {
         if (!Konto.IstAktiv) return;
         _stundenImJahr++;
@@ -154,7 +159,7 @@ public sealed partial class KiRivale
         var frei = !(_w.Justiz.IstAktiv && _w.Justiz.ImKerker(Konto));
         if (_stundenImJahr == 1) JahresvorratWuerfeln(); // Vorrat auf Verdacht, einmal zu Jahresbeginn (KiRivale.Vorrat.cs)
         KarrenNotverkauf();  // Betriebssache: in der Not zuerst einen Karren (KiRivale.Karren.cs) …
-        BetriebeVerkaufen(); // … dann einen Betrieb – das tut auch der Verwalter
+        if (!jahreswechsel) BetriebeVerkaufen(); // … dann einen Betrieb – das tut auch der Verwalter
         if (frei)
         {
             StandPruefen();
@@ -162,7 +167,7 @@ public sealed partial class KiRivale
             if (!(Spart && Profil.Gaunerei <= 0) && !InNot)
             {
                 Ausbauen();
-                Expandieren();
+                if (!jahreswechsel) Expandieren();
             }
         }
         if (_stundenImJahr == Politikstunde)
@@ -351,8 +356,10 @@ public sealed partial class KiRivale
 
         // Löhne werden erst am Jahresende fällig – trotzdem keine Einstellung, wenn sie die Reserve auffressen.
         // Das Handgeld ist gleich fällig, der Lohn am Jahresende: Beides zusammen darf die halbe Reserve nicht angreifen.
+        // Die Löhne aller Leute, die schon da sind, stehen ebenfalls noch aus – sonst verplante jeder Betrieb und jede Stunde dasselbe Geld neu.
         var lohn = _w.Daten.Lohn(beste.Kraft, betrieb.Art) + _w.Personal.Handgeld(beste.Kraft); // im Wirtshaus für die längere Schicht
-        var bezahlbar = (int)Math.Floor((Konto.Vermoegen - Profil.Reserve / 2) / lohn);
+        var geschuldet = Betriebe.Sum(b => b.Lohnkosten);
+        var bezahlbar = (int)Math.Floor((Konto.Vermoegen - geschuldet - Profil.Reserve / 2) / lohn);
         var anzahl = Math.Min(frei, bezahlbar);
         if (anzahl <= 0) return;
 
@@ -582,6 +589,13 @@ public sealed partial class KiRivale
 
         var waehrung = daten.Allgemein.Waehrung;
         if (l.Neubau && !IstBaustunde) return; // der Neubau rechnet sich am besten – bis zur Baustunde warten, nichts Schlechteres kaufen
+        // Erst der Bauplatz, dann das Lehrgeld: Ohne bezahlbare Stelle wäre es umsonst ausgegeben (und das zweite Handwerk vergeben).
+        if (l.Neubau && wahl.Neu && !BauplaetzeOhneHandwerk(new WerkstattBauen(l.Art, 0, 0, 0), Bauspielraum(l) - wahl.Lehrgeld).Any())
+        {
+            _bauorteGefragt = true;
+            _keinWerkstattplatzJahr = _w.Uhr.Jahr; // wie in WerkstattBauen: nächstes Jahr wieder
+            return;
+        }
         if (wahl.Neu && !Befehlen(new BerufErlernen(wahl.Beruf),
                 $"erlernt das Handwerk der {wahl.Beruf} ({Zahlenformat.Ganz(wahl.Lehrgeld)} {waehrung} Lehrgeld), um {(l.Neubau ? $"eine {l.Name} zu bauen" : $"{l.Name} zu übernehmen")}."))
             return;
@@ -647,6 +661,14 @@ public sealed partial class KiRivale
     }
 
     /// <summary>
+    /// Häuserzeilen PR 3: So viel Abriss-Geld darf eine neue Werkstatt höchstens kosten – nach Preis, Fixkosten und einem Jahr Löhne bleibt
+    /// die Rücklage (wie in <see cref="Expansionskandidaten"/>).
+    /// </summary>
+    private double Bauspielraum(Angebot angebot) =>
+        Konto.Vermoegen - angebot.Preis - _w.Daten.Fixkosten(angebot.Art)
+        - _w.Daten.Plaetze(angebot.Art) * HoechsterLohn(angebot.Art) - Profil.Reserve;
+
+    /// <summary>
     /// Die neue Werkstatt bauen: die gültigen Stellen nach Luftlinie zum nächsten Marktplatz geordnet (mehrere Märkte je Stadt seit 31.10.2026,
     /// Andockstelle des Kerns: <see cref="Bauen.Stadtkarte.MarktAbstandQuadrat"/>; ein Markt im Ursprung wie bisher), bei Gleichstand in der festen
     /// Reihenfolge von <see cref="Bauwesen.Bauorte"/>. Mit der Fahrzeit nach Weglänge nimmt die KI unter den nächsten (fahren Karren zum Hafen, auch
@@ -657,12 +679,7 @@ public sealed partial class KiRivale
     {
         _bauorteGefragt = true;
         var karte = _w.Karte;
-        // Häuserzeilen PR 3: an der Front; Abriss-Geld nur so viel, dass nach Preis, Fixkosten und einem Jahr Löhne die Rücklage bleibt
-        // (wie in Expansionskandidaten; das Lehrgeld ist schon bezahlt).
-        var daten = _w.Daten;
-        var spielraum = Konto.Vermoegen - angebot.Preis - daten.Fixkosten(angebot.Art)
-                        - daten.Plaetze(angebot.Art) * HoechsterLohn(angebot.Art) - Profil.Reserve;
-        var (ort, wahl) = Bauort(KiBauorte(new WerkstattBauen(angebot.Art, 0, 0, 0), spielraum)
+        var (ort, wahl) = Bauort(KiBauorte(new WerkstattBauen(angebot.Art, 0, 0, 0), Bauspielraum(angebot)) // das Lehrgeld ist schon bezahlt
             .OrderBy(o => karte?.MarktAbstandQuadrat(o.X, o.Z) ?? o.X * o.X + o.Z * o.Z)
             .ToList(), angebot.Art);
         if (ort is null)
@@ -1684,13 +1701,16 @@ public sealed partial class KiRivale
 
     /// <summary>
     /// Hat dieses Haus uns geschadet? Ja, wenn wir Beweise für eine Tat des Hauses haben, die uns betraf
-    /// (einen unserer Betriebe oder unser Haus). Ohne Gericht weiß die KI davon nichts.
+    /// (einen unserer Betriebe oder unser Haus). Ohne Gericht weiß die KI davon nichts. Verglichen werden ganze Namen wie in
+    /// <see cref="Meinungswesen.Ertappt"/>, keine Teilwörter – „Gießerei an der Ostgasse“ steckt auch in „Gießerei an der Ostgasse II“.
+    /// Nur die Intrige nennt Ratsherr und Haus zusammen („… gegen Haus …“).
     /// </summary>
     private bool HatGeschadet(Konto anderes)
     {
         if (!_w.Justiz.IstAktiv || anderes == Konto) return false;
-        var eigenes = Betriebe.Select(b => b.Name).Append(Konto.Inhaber).ToHashSet();
-        return _w.Justiz.Beweise(Konto, anderes).Any(s => eigenes.Any(n => s.Betroffener.Contains(n, StringComparison.Ordinal)));
+        var eigenes = Betriebe.Select(b => b.Name).Append(Unterwelt.WohnhausVon(Konto)).Append(Konto.Inhaber).ToHashSet(StringComparer.Ordinal);
+        return _w.Justiz.Beweise(Konto, anderes).Any(s => eigenes.Contains(s.Betroffener)
+            || s.Art == Vergehen.Intrige && s.Betroffener.EndsWith($" gegen {Konto.Inhaber}", StringComparison.Ordinal));
     }
 
     /// <summary>Wie viel die KI heute höchstens für Geschenke ausgibt.</summary>

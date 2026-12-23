@@ -22,6 +22,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von kern) `KiRivale.Schaenke.cs:37` (`ProduktWert`) und `KiRivale.cs:310-311` (`FoerderungAufteilen`) rufen `GewinnJeArbeitsminute(ware)` ohne Betrieb auf: Die KI wählt die Ware einer Hafen-Werkstatt ohne Aufschlag (4,5–6,4 % je Minute bei Ausfuhrware), bewertet Ausbau bzw. Karren aber mit Aufschlag.
 - (von Kern) KI-Stärke (KI ÷ Bezug) 0,95 → 0,85 durch die Bremse für KI-Diebe und -Geldleiher (Datenversion 101) – ansehen, ob die KI-Geldleiher ihre Kasse jetzt anders füllen sollten (Ausfall 6 % der Kasse im Jahr).
 - Häuserzeilen PR 3: Der Rückfall der KI auf das freie Raster fällt weg, wenn die Karten nur noch Bauzonen mit Fronten haben (nach PR 4). Die Gewinnrechnung (`Expansionskandidaten`) kennt das Abriss-Geld nicht; wie oft die KI überbaut, misst PR 7.
+- Einstellen nach Feierabend (API-Prüfung 22.12.2026, Designfrage an den Nutzer): Die KI besetzt freie Plätze jede volle Stunde (so beschrieben), auch abends und im Umbau. Wer abends kommt, kostet am Jahresende den vollen Jahreslohn ohne eine Arbeitsminute (nachgestellt: Gießerei um 20:30 Uhr eröffnet, zwei Lehrlinge um 21 Uhr, 240 Gulden Lohn, Umsatz 0). Empfehlung: nur einstellen, solange der Betrieb heute nach einem Umbau noch arbeitet, sonst bis zum Morgen warten. Alternative im Kern: Lohn anteilig ab dem Einstellen, für alle Häuser.
 
 ## Entscheidungen
 
@@ -78,6 +79,17 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Andockstellen | `Bauwesen.EinwohnerhausSetzen` (Kern, klein: auch freie Plätze, Frist weg). `Stadthaus` mit `Platz`, `SuchtPlatz` im `EinwohnerschaftStand` (nur geschrieben, wenn gesetzt; kein Feld in `Speicherstand.cs`, keine Datenversion). | 22.11.2026 |
 | Wirtschaft | Mit Zeilen ist die Wirtschaft nicht mehr bitgleich zu ohne Einwohnerhäuser: Ein Einwohnerhaus kostet Abriss 200 statt 100 je 4 m, und die KI baut an der Front. Erwartet; Prüfsummen des Gleichheitstests ändern sich. PR 7 misst. | 22.11.2026 |
 | Tests | Neu `BuergerZeilenTests` (7). `BuergerDichteTests` prüfen die Einwohnerplätze der Karte ohne Abschnitt `zeilen`; `KiStandortTests` „Gießerei am schnellsten Ort“ und `KiHafenStandortTests` ohne `zeilen` (an der Front liegt schon der erste Ort günstig), die beiden anderen mit den Bauorten der KI. | 22.11.2026 |
+
+### Befunde der API-Prüfung (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Lohngrenze | `PersonalBesetzen` zieht die Löhne aller Leute in den eigenen Betrieben ab, bevor es mit der halben Reserve vergleicht. Vorher verplante jeder Betrieb und jede Stunde dasselbe Geld neu. Nur Löhne, nicht Unterhalt, Schiffe oder Familie – davon spricht die Regel nicht. | 22.12.2026 |
+| Lehrgeld | Vor `BerufErlernen` für einen Neubau sucht die KI den Platz (`BauplaetzeOhneHandwerk`, `KiRivale.Zeilen.cs`): dieselben Stellen wie `KiBauorte`, ohne die Frage nach dem Handwerk, Spielraum nach Abzug des Lehrgelds. Ohne Platz kein Lehrgeld, nächste Suche im nächsten Jahr (wie bisher). | 22.12.2026 |
+| Feind | `HatGeschadet` vergleicht ganze Namen (Betrieb, Wohnhaus, Haus) wie `Meinungswesen.Ertappt`; nur die Intrige („Ratsherr gegen Haus“) am Ende des Texts. | 22.12.2026 |
+| Jahreswechsel | In der Stunde 22–23 Uhr kauft, pachtet, baut und verkauft die KI keine Betriebe: Die Uhr steht schon auf dem neuen Jahr, ein Verkauf sparte Löhne und Unterhalt des ganzen Jahres, ein Kauf zahlte sofort ein volles Jahr und zählte als ganzes. Andockstelle: `Stadtwirtschaft.StundeVorbei` ruft `Stunde(jahreswechsel: …)`. | 22.12.2026 |
+| Nicht geändert | Einstellen nach Feierabend: Regelfrage, siehe „Offen“. Kein Feld im Spielstand, keine Datenversion. | 22.12.2026 |
+| Tests | Neu `KiApiBefundeTests` (7). | 22.12.2026 |
 
 ## Messungen
 
@@ -172,3 +184,18 @@ Gemessen auf main `5203581` (Datenversion 101, nach PR #585) + dieser PR, `messe
 - Vorprobe auf main `fa9585e9` (vor PR #585, gleiche Befehle): wagemutig −44…−18 % → −25…0 % (Dieb −1 %, Geldleiher +47 % noch ohne die Bremse des Kerns).
 - Taten (Diagnose auf `fa9585e9`, 300 Partien wagemutig): Banden 1.015 (davon Einbruch ins Wohnhaus 909, Diebstahl 106), Hetzschrift 526, Giftanschlag 35; vorher schon in 60 Partien 516 Banden, 689 Hetzschriften und 40 Anschläge. Schuldsprüche gegen die Wagemutige ≈ 0,7 statt 1,8 je Partie.
 - Übrige Abschnitte unverändert (KI-Stärke, Häuser, Gauner), bis auf Dieb wagemutig mit Wachhaus (Gewinn 2.801 → 2.874) und den Karrenverkauf (542 → 546 Karren ohne Fahrt).
+
+### Befunde der API-Prüfung (PR #…)
+
+Gemessen auf main `231e5fc1a` (vorher) gegen main `231e5fc1a` + dieser PR, `messen 20 20 greybox` (20 Partien, 20 Jahre). Nur mit der Lohngrenze laufen 5 von 20 Partien anders, mit allen vier Änderungen 9 von 20. Mittel vorher → nur Lohngrenze → alle:
+
+| Größe | vorher | nur Lohngrenze | alle |
+|---|---|---|---|
+| Vermögen Eichwald | 72.887 | 72.887 | 72.887 |
+| Vermögen Kieselbach | 48.343 | 47.216 | 49.079 |
+| Vermögen des Spielers (passiv) | 57.309 | 56.791 | 56.838 |
+| Betriebe gekauft oder gepachtet / Werkstätten neu gebaut (Summe) | 134 / 82 | 133 / 82 | 133 / 81 |
+| Stand am Ende: Bürger / Patrizier / Edler | 1 / 26 / 33 | 1 / 25 / 34 | 1 / 25 / 34 |
+| Bankrott | 0 | 0 | 0 |
+
+Kein erkennbarer Trend: Die Unterschiede kommen aus den wenigen Partien, die anders laufen. Den Balancing-Bericht (`messen bericht`) gab es dazu nicht.
