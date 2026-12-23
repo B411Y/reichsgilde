@@ -93,6 +93,9 @@
     <Compile Include="..\..\game\scripts\Marktparkplaetze.cs" Link="Gehtempo\Marktparkplaetze.cs" />
     <Compile Include="..\..\game\scripts\Marktparken.cs" Link="Gehtempo\Marktparken.cs" />
     <Compile Include="..\..\game\scripts\Marktsteuerung.cs" Link="Gehtempo\Marktsteuerung.cs" />
+    <!-- Karren verschiedener Betriebe auf derselben Straße und die Fahrt über den Marktplatz (KarrenkolonneTests.cs) -->
+    <Compile Include="..\..\game\scripts\Karrenkolonne.cs" Link="Gehtempo\Karrenkolonne.cs" />
+    <Compile Include="..\..\game\scripts\Platzspur.cs" Link="Gehtempo\Platzspur.cs" />
     <!-- Ausweichen der Passanten (Schicht 4) und ihr Einstieg auf das nächste Wegstück – PassantenausweichenTests.cs, PassantenwegeTests.cs -->
     <Compile Include="..\..\game\scripts\Passantenausweichen.cs" Link="Gehtempo\Passantenausweichen.cs" />
     <Compile Include="..\..\game\scripts\Wegeinstieg.cs" Link="Gehtempo\Wegeinstieg.cs" />

@@ -85,6 +85,13 @@ public partial class Stadtansicht
         public float SonderGesperrt { get; set; }
         /// <summary>Er wartete vergeblich auf einen Platz und kehrt um: Er blendet in der Schlange aus und auf der Gegenspur wieder ein (Stadtansicht.Marktparken.cs).</summary>
         public bool Kehrt { get; set; }
+        /// <summary>Ein Pferdekarren (ohne Stellplatz): seit welcher Minute er vorn am Abzweig hält, und die Fahrt, bei der er dort für andere Platz gemacht hat (er wartet dann verborgen).</summary>
+        public double? MarktSeit { get; set; }
+        public int Geraeumt { get; set; } = -1;
+        /// <summary>Wo seine Sonderfahrt vom Markt fort beginnt (Meter), wenn er am Markt keinen Stellplatz hat.</summary>
+        public float SonderVon { get; set; }
+        /// <summary>Fester Name für die Reihenfolge bei gleicher Stelle (<see cref="Karrenkolonne"/>).</summary>
+        public string? Rang { get; set; }
         public float Meter => Fahrt.Meter;
         public bool ZumMarkt => Fahrt.ZumMarkt;
         /// <summary>Die Ladung (Sorten) der letzten Fahrten (<see cref="Karrenladung"/>).</summary>
@@ -587,11 +594,27 @@ public partial class Stadtansicht
             && !(schrankeM < grenzeM && gezeigt.Meter <= schrankeM)) schrankeM = grenzeM;
         var bereichHeim = KarrenBereich(weg, laenge, karren.Typ, false, haltM, deichsel);
         if (gezeigt.SonderAb && zufahrt is not null) bereichHeim.Von = Math.Max(bereichHeim.Von, laenge - zufahrt.HeimVor + deichsel - MarktAusrollen);
-        var fahrbild = new Fahrbild(KarrenWeg2D(weg), laenge, spur, deichsel, KarrenBereich(weg, laenge, karren.Typ, true, haltM, deichsel),
+        var bereichHin = KarrenBereich(weg, laenge, karren.Typ, true, haltM, deichsel);
+        // Wagen anderer Betriebe auf derselben Straße und Gegenverkehr auf dem Marktplatz (Stadtansicht.Karrenkolonne.cs)
+        float? kolonne = null;
+        var richtung = abgeglichen ? Karrenblende.PhaseVon(zug.Etappe) : gezeigt.Fahrt.Phase switch
+        {
+            Karrenphase.Hof when zug.Fahrt > gezeigt.Fahrt.Fahrt => Karrenphase.Hin,
+            Karrenphase.Halt when zug.Fahrt > gezeigt.Fahrt.Fahrt || zug.Etappe is Etappe.Zurueck or Etappe.Hof => Karrenphase.Heim,
+            var p => p,
+        };
+        if (gezeigt.Parken is null && richtung is Karrenphase.Hin or Karrenphase.Heim)
+        {
+            var hinwaerts = richtung == Karrenphase.Hin;
+            var wo = gezeigt.Fahrt.Phase == richtung ? gezeigt.Meter : hinwaerts ? 0f : haltM;
+            kolonne = KolonnenGrenze(karren, gezeigt, weg, laenge, spur, hinwaerts, wo, Math.Min(zugMeter, haltM), hinwaerts ? bereichHin : bereichHeim, schrittM,
+                false, abgeglichen, !hinwaerts || zumHafen, sim.Takt.IstPausiert ? 0f : (float)delta);
+        }
+        var fahrbild = new Fahrbild(KarrenWeg2D(weg), laenge, spur, deichsel, bereichHin,
             bereichHeim, schrittM, Math.Max(gezeigt.Tempo, 1f), (float)delta, sim.Takt.IstPausiert,
-            schrankeM);
+            schrankeM, kolonne);
         var vorher = gezeigt.Fahrt;
-        var geparkt = zufahrt is not null && KarrenParken(karren, gezeigt, zug, zufahrt, gezeigt.Lauf!, laenge, haltM, abgeglichen, jetztGenau, delta);
+        var geparkt = zufahrt is not null && Marktparkplaetze.HatPlatz(karren.Typ) && KarrenParken(karren, gezeigt, zug, zufahrt, gezeigt.Lauf!, laenge, haltM, abgeglichen, jetztGenau, delta);
         if (zufahrt is null) gezeigt.Parken = null;
         if (geparkt)
         {
@@ -602,7 +625,7 @@ public partial class Stadtansicht
         {
             // Ein anderer Weg: Der Wagen war am Hof verborgen (oder keiner sah hin), das Gespann wird neu aufgestellt
             var wegNeu = !ReferenceEquals(gezeigt.WegRef, weg);
-            var schritt = KarrenUmkehren(karren, gezeigt, zufahrt, fahrbild, laenge, deichsel, abgeglichen) ?? Karrenblende.Fahren(vorher, zug, zugMeter, karren.Typ, nummer, reihe, fahrbild, neu, abgeglichen, imBild,
+            var schritt = KarrenUmkehren(karren, gezeigt, zug, anfahrt, fahrbild, laenge, deichsel, abgeglichen, jetztGenau) ?? Karrenblende.Fahren(vorher, zug, zugMeter, karren.Typ, nummer, reihe, fahrbild, neu, abgeglichen, imBild,
                 m => KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(m / Math.Max(laenge, 0.01f), 0f, 1f))))));
             var bereich = schritt.Bereich;
             gezeigt.Fahrt = schritt.Fahrt;
@@ -620,10 +643,12 @@ public partial class Stadtansicht
                 ? Math.Min(Math.Abs(gefahren) / (float)delta, KarrenMaxTempo) : 0f;
             if (weg.Length > 1)
             {
-                var (zugpunkt, kurs) = anfahrt?.Zugpunkt(zeigen, gezeigt.ZumMarkt, deichsel)
+                var platz = PlatzspurVon(weg, laenge, karren.Typ, spur);
+                var (zugpunkt, kurs) = platz?.Gilt(zeigen, gezeigt.ZumMarkt, deichsel) == true ? platz.Zugpunkt(zeigen, gezeigt.ZumMarkt, deichsel) : anfahrt?.Zugpunkt(zeigen, gezeigt.ZumMarkt, deichsel)
                     ?? Karrenblende.Zugpunkt(fahrbild.Weg, laenge, zeigen, gezeigt.ZumMarkt, deichsel, spur);
                 var ziel = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
                 KarrenPoseSetzen(gezeigt, ziel, ziel + new Vector3(kurs.X, 0, kurs.Y), schritt.Anfang || wegNeu, imBild, delta);
+                if (gezeigt.ZumMarkt && (schritt.Anfang || wegNeu || !imBild)) KarrenHinstellen(gezeigt, anfahrt, zeigen);
             }
         }
         MarktbildMelden(karren, gezeigt);
@@ -711,7 +736,8 @@ public partial class Stadtansicht
                 soll = weiter && Karrenblende.Soll(meter, bereich);
                 k.Geschwindigkeit = soll && !pause && delta > 0 ? Math.Min(Math.Abs(meter - k.Meter) / (float)delta, KarrenMaxTempo) : 0f;
                 k.Fahrt = k.Fahrt with { Meter = meter };
-                var (zugpunkt, kurs) = an?.Zugpunkt(meter, k.ZumMarkt, deichsel) ?? ab?.Zugpunkt(laenge - meter, false, deichsel)
+                var platz = PlatzspurVon(weg, laenge, karren.Typ, k.Spur);
+                var (zugpunkt, kurs) = platz?.Gilt(meter, k.ZumMarkt, deichsel) == true ? platz.Zugpunkt(meter, k.ZumMarkt, deichsel) : an?.Zugpunkt(meter, k.ZumMarkt, deichsel) ?? ab?.Zugpunkt(laenge - meter, false, deichsel)
                     ?? Karrenblende.Zugpunkt(KarrenWeg2D(weg), laenge, meter, k.ZumMarkt, deichsel, k.Spur);
                 var ort = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
                 KarrenPoseSetzen(k, ort, ort + new Vector3(kurs.X, 0, kurs.Y), false, imBild, delta);

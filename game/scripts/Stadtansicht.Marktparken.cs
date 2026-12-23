@@ -17,7 +17,6 @@ public partial class Stadtansicht
     /// <summary>Die letzten Meter dieses Weges vor den Stellplätzen; null, wenn es an seinem Ende für diese Karrenart keine gibt.</summary>
     private Marktanfahrt? MarktanfahrtVon(Vector3[] weg, string typ, float spur)
     {
-        if (typ != "Handkarren") return null; // Pilot
         if (!_marktanfahrten.TryGetValue(weg, out var m)) _marktanfahrten.Add(weg, m = new(MarktanfahrtBauen(KarrenWeg2D(weg), typ, spur)));
         return m.Anfahrt;
     }
@@ -25,27 +24,27 @@ public partial class Stadtansicht
     /// <summary>Beginnt dieser Weg (eine Sonderfahrt fort vom Markt) an einer Zufahrt mit Stellplätzen, diese Zufahrt; gerechnet mit dem umgedrehten Weg.</summary>
     private Marktanfahrt? MarktabfahrtVon(Vector3[] weg, string typ)
     {
-        if (typ != "Handkarren") return null;
         if (!_marktabfahrten.TryGetValue(weg, out var m)) _marktabfahrten.Add(weg, m = new(MarktanfahrtBauen(KarrenWeg2D(weg).Reverse().ToArray(), typ, KarrenSpur)));
         return m.Anfahrt;
     }
 
     private static Marktanfahrt? MarktanfahrtBauen(System.Numerics.Vector2[] weg, string typ, float spur) =>
-        Marktparkplaetze.Zufahrt(weg, typ) is { } z ? new Marktanfahrt(z, weg, spur) : null;
+        Marktparkplaetze.Strasse(weg) is { } z ? new Marktanfahrt(z, weg, spur, typ) : null;
 
     private Marktsteuerung<Karren> MarktsteuerungVon(Marktzufahrt z) => _marktsteuerung.TryGetValue(z, out var s) ? s : _marktsteuerung[z] = new(z);
 
     /// <summary>Einmal je Bild vor den Karren: meldet der Steuerung, wen der Kern an welcher Zufahrt hat (auch außerhalb des Bildes), vergibt die Plätze und gleicht das Bild ab.</summary>
     private void MarktplaetzeVergeben(Stadtwirtschaft w, double jetzt)
     {
+        _platzvorfahrt.Beginnt();
         if (_begehbar is null) return;
         foreach (var s in _marktsteuerung.Values) s.KernBeginnt();
         foreach (var (betrieb, ansicht) in _betriebe)
             for (var i = 0; i < betrieb.Karren.Count; i++)
             {
                 var k = betrieb.Karren[i];
-                if (k.Typ != "Handkarren" || Marktstand(k, w) is not { } stand || MarktanfahrtVon(KarrenWeg(ansicht), k.Typ, KarrenSpurVon(ansicht))?.Zufahrt is not { } zufahrt) continue;
-                MarktsteuerungVon(zufahrt).KernMelden(k, stand, k.Ankunft, betrieb.Name, k.Name, i, jetzt);
+                if (Marktstand(k, w) is not { } stand || MarktanfahrtVon(KarrenWeg(ansicht), k.Typ, KarrenSpurVon(ansicht))?.Zufahrt is not { } zufahrt) continue;
+                MarktsteuerungVon(zufahrt).KernMelden(k, stand, k.Ankunft, betrieb.Name, k.Name, i, jetzt, Marktparkplaetze.HatPlatz(k.Typ));
             }
         foreach (var s in _marktsteuerung.Values)
         {
@@ -79,10 +78,10 @@ public partial class Stadtansicht
         if (a.Parken is { } p) return (p.Zufahrt, new(p.Phase, p.Platz.Nummer, false, 0f, null));
         if (a.Deckkraft <= 0f || (a.Sonder ? a.SonderWeg : a.WegRef) is not { } weg || a.Fahrt.Phase is not (Karrenphase.Hin or Karrenphase.Heim)) return null;
         var deichsel = (float)(a.Lauf?.Deichsel ?? 0);
-        if (a.Sonder && MarktabfahrtVon(weg, a.Typ) is { } ab) return (ab.Zufahrt, new(null, 0, false, a.Meter + deichsel, null));
+        if (a.Sonder && MarktabfahrtVon(weg, a.Typ) is { } ab) return (ab.Zufahrt, new(null, 0, false, a.Meter + deichsel, null, a.Typ, ab.Ausholen));
         if (MarktanfahrtVon(weg, a.Typ, a.Spur) is not { } an) return null;
         var hin = a.Fahrt.Phase == Karrenphase.Hin;
-        return (an.Zufahrt, new(null, 0, hin, WegLaenge(weg) - (a.Meter + (hin ? deichsel : -deichsel)), KarrenWeg2D(weg)));
+        return (an.Zufahrt, new(null, 0, hin, WegLaenge(weg) - (a.Meter + (hin ? deichsel : -deichsel)), KarrenWeg2D(weg), a.Typ, an.Ausholen));
     }
 
     /// <summary>Liegt ein Stellplatz oder der Wartepunkt vor der Ecke im Bild? Dann gilt für Ankommende das Bild, nicht der Kern: Sonst stünde ein Wagen mit einem Schlag dort.</summary>
@@ -103,7 +102,7 @@ public partial class Stadtansicht
 
     /// <summary>Bis zu dieser Stelle (Meter) darf ein Ankommender jetzt fahren. Wer noch am Hof ist, fragt noch nicht nach dem Vorfeld.</summary>
     private float MarktGrenze(Karren karren, Marktzufahrt z, Vector3[] weg, float meter, bool unterwegs, float laenge, float deichsel) => Math.Max(meter,
-        laenge - deichsel - (unterwegs ? MarktsteuerungVon(z).Grenze(karren, laenge - meter - deichsel, KarrenWeg2D(weg)) : Marktparkplaetze.VorfeldVor));
+        laenge - deichsel - (unterwegs ? MarktsteuerungVon(z).Grenze(karren, laenge - meter - deichsel, KarrenWeg2D(weg), karren.Typ) : Marktparkplaetze.VorfeldVon(karren.Typ)));
 
     /// <summary>
     /// Ein Bild eines Wagens, der am Markt parkt (oder dort hingehört). Wahr: Er ist gesetzt, die Straße ist nicht dran. Falsch: Er fährt (wieder) auf der Straße.
@@ -187,10 +186,11 @@ public partial class Stadtansicht
     private void KarrenEinreihen(Karren karren, KarrenAnsicht k, Karrenzug zug, Marktzufahrt z, Vector3[] weg, float laenge, float deichsel, bool gesetzt)
     {
         var wartet = k.Fahrt.Phase == Karrenphase.Halt && k.Deckkraft <= 0f && zug.Etappe == Etappe.Markt && !MarktFort(karren, _wirtschaft); // im Kern da, aber alle Plätze besetzt
+        if (wartet && !gesetzt && k.Geraeumt == k.Fahrt.Fahrt) return; // er hat vorn schon für andere Platz gemacht
         if (!wartet && !(gesetzt && k.Fahrt.Phase == Karrenphase.Hin && k.Deckkraft > 0f)) return;
         var vorher = wartet ? 0f : laenge - k.Meter - deichsel;
         if (vorher > 100f) return;
-        var vorEnde = MarktsteuerungVon(z).Einreihen(karren, vorher, KarrenWeg2D(weg));
+        var vorEnde = MarktsteuerungVon(z).Einreihen(karren, vorher, KarrenWeg2D(weg), karren.Typ);
         if (vorEnde <= vorher) return;
         k.Fahrt = new(Karrenphase.Hin, k.Fahrt.Fahrt, Math.Max(k.Bereich.Von + 0.02f, laenge - vorEnde - deichsel), gesetzt ? 1f : 0.01f);
     }
@@ -198,17 +198,39 @@ public partial class Stadtansicht
     /// <summary>
     /// Alle Plätze bleiben besetzt, und der Kern hat den Wartenden schon fortgeschickt (<see cref="Marktsteuerung{T}.KehrtUm"/>): Er blendet aus, wo er steht, gibt die Schlange frei und
     /// blendet daneben auf der Gegenspur ein; von dort fährt er heim. Muss er stattdessen auf eine Sonderfahrt, übernimmt die, sobald er verborgen ist. null: nichts zu tun.
+    /// So fährt auch ein Pferdekarren heim, der vorn am Abzweig hielt (er hat keinen Stellplatz, <see cref="Marktsteuerung{T}.MachtFrei"/>). Soll er nach dem Kern noch am Markt bleiben,
+    /// während ein anderer durch will, wartet er bis zur Heimfahrt verborgen.
     /// </summary>
-    private Bildschrittergebnis? KarrenUmkehren(Karren karren, KarrenAnsicht k, Marktzufahrt? z, in Fahrbild bild, float laenge, float deichsel, bool gesetzt)
+    private Bildschrittergebnis? KarrenUmkehren(Karren karren, KarrenAnsicht k, Karrenzug zug, Marktanfahrt? anfahrt, in Fahrbild bild, float laenge, float deichsel, bool gesetzt, double jetzt)
     {
-        if (z is null || gesetzt || k.Fahrt.Phase != Karrenphase.Hin) { k.Kehrt = false; return null; }
+        var ohnePlatz = !Marktparkplaetze.HatPlatz(karren.Typ);
+        if (anfahrt is null || gesetzt || k.Fahrt.Phase != Karrenphase.Hin && !(ohnePlatz && k.Fahrt.Phase == Karrenphase.Halt)) { k.Kehrt = false; k.MarktSeit = null; return null; }
+        var z = anfahrt.Zufahrt;
         var steuerung = MarktsteuerungVon(z);
+        var kernHeim = zug.Fahrt > k.Fahrt.Fahrt || zug.Etappe is Etappe.Zurueck or Etappe.Hof;
+        if (k.Fahrt.Phase == Karrenphase.Halt)
+        {
+            k.MarktSeit = null;
+            if (!kernHeim) return null;
+            var ort = steuerung.HeimPlatz(karren, karren.Typ, anfahrt.Ausholen);
+            return bild.Pause || !steuerung.KehreFrei(karren, ort, karren.Typ) ? new(k.Fahrt, bild.BereichHin, false, true)
+                : new(new(Karrenphase.Heim, k.Fahrt.Fahrt, laenge - ort + deichsel, 0.01f), bild.BereichHeim, true, true);
+        }
         var steht = k.Deckkraft >= 1f && bild.Schranke is { } s && k.Meter >= s - 0.05f && laenge - deichsel - k.Meter < Marktanfahrt.WechselAb;
-        if (!k.Kehrt && !(steht && steuerung.KehrtUm(karren))) return null;
+        k.MarktSeit = ohnePlatz && steht && laenge - deichsel - k.Meter <= Marktparkplaetze.WartenVon(karren.Typ) + 0.1f ? k.MarktSeit ?? jetzt : null;
+        if (!k.Kehrt && !(steht && (steuerung.KehrtUm(karren)
+                || k.MarktSeit is { } seit && steuerung.MachtFrei(karren, karren.Typ, seit, jetzt, _wirtschaft?.Daten.Logistik.VerweilenMinuten ?? 0)))) return null;
         k.Kehrt = true;
         if (k.Deckkraft > 0f) return new(k.Fahrt with { Deckkraft = Karrenblende.Schritt(k.Deckkraft, false, bild.Sekunden, false) }, bild.BereichHin, false, false);
+        if (ohnePlatz && !kernHeim)
+        {
+            k.Kehrt = false;
+            k.Geraeumt = k.Fahrt.Fahrt;
+            return new(new(Karrenphase.Halt, k.Fahrt.Fahrt, Karrenblende.Halt(karren.Typ, laenge), 0f), bild.BereichHin, false, true);
+        }
         var vorEnde = Math.Max(z.HeimVor, laenge - deichsel - k.Meter);
-        if (bild.Pause || !steuerung.KehreFrei(karren, vorEnde)) return new(k.Fahrt, bild.BereichHin, false, true);
+        if (ohnePlatz) vorEnde = steuerung.HeimPlatz(karren, karren.Typ, anfahrt.Ausholen, vorEnde);
+        if (bild.Pause || !steuerung.KehreFrei(karren, vorEnde, karren.Typ)) return new(k.Fahrt, bild.BereichHin, false, true);
         k.Kehrt = false;
         return new(new(Karrenphase.Heim, k.Fahrt.Fahrt, laenge - vorEnde + deichsel, 0.01f), bild.BereichHeim, true, true);
     }
@@ -216,7 +238,7 @@ public partial class Stadtansicht
     /// <summary>Steht der Wagen am Abzweig, hat er einen Platz und rangiert keiner, beginnt die Einfahrt.</summary>
     private bool KarrenEinparken(Karren karren, KarrenAnsicht k, Marktzufahrt z, float laenge, float deichsel, bool nachzuegler)
     {
-        if (k.Parken is not null || k.Fahrt.Phase != Karrenphase.Hin || k.Deckkraft < 1f || laenge - k.Meter - deichsel > Marktparkplaetze.WartenVor + 0.02f) return false;
+        if (!Marktparkplaetze.HatPlatz(karren.Typ) || k.Parken is not null || k.Fahrt.Phase != Karrenphase.Hin || k.Deckkraft < 1f || laenge - k.Meter - deichsel > Marktparkplaetze.WartenVor + 0.02f) return false;
         if (MarktsteuerungVon(z).Einfahren(karren, nachzuegler) is not { } platz) return false;
         k.Parken = Parkfahrt.Einfahren(z, z.Plaetze[platz]);
         return true;
@@ -237,6 +259,22 @@ public partial class Stadtansicht
         k.AufWeg = true;
         k.Spur = KarrenSpurVon(ansicht);
         k.Fahrt = new(Karrenphase.Hin, k.Zug.Fahrt, Karrenblende.Halt(karren.Typ, WegLaenge(weg)), 1f);
+    }
+
+    /// <summary>Ein Pferdekarren, der gerade in der Schlange vor dem Markt aufgestellt wurde (<see cref="Marktanfahrt.Hinstellen"/>).</summary>
+    private void KarrenHinstellen(KarrenAnsicht k, Marktanfahrt? anfahrt, float meter)
+    {
+        if (anfahrt is not null && !Marktparkplaetze.HatPlatz(k.Typ) && k.Lauf is { } lauf && anfahrt.Hinstellen(lauf, meter)) KarrenLaufZeigen(k, lauf);
+    }
+
+    /// <summary>Dasselbe für einen Pferdekarren: Er hat keinen Stellplatz und bleibt am Abzweig stehen, wo er ist.</summary>
+    private void MarktSonderAmAbzweig(Karren karren, BetriebsAnsicht ansicht, KarrenAnsicht k, Vector3[] weg, float vorEnde, float deichsel)
+    {
+        if (Marktparkplaetze.HatPlatz(karren.Typ) || k.Fahrt.Phase != Karrenphase.Hin || k.Deckkraft < 1f || vorEnde > Marktparkplaetze.WartenVon(karren.Typ) + 0.02f) return;
+        var eigener = KarrenWeg(ansicht);
+        if (ReferenceEquals(eigener, weg) || MarktanfahrtVon(eigener, karren.Typ, KarrenSpurVon(ansicht))?.Zufahrt != MarktanfahrtVon(weg, karren.Typ, KarrenSpur)?.Zufahrt) return;
+        MarktSonderAngekommen(karren, ansicht, k);
+        k.Fahrt = k.Fahrt with { Meter = WegLaenge(eigener) - vorEnde - deichsel };
     }
 
     // ── Messung für den Film (--parkmessung=1) ──

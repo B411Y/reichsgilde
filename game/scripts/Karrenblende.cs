@@ -22,9 +22,10 @@ internal readonly record struct Nachbar(string Typ, Karrenphase Phase, float Met
     bool KernHin, bool KernHeim, float KernMeter, bool Da, float Tempo = 1f, bool Fremd = false);
 
 /// <summary>Weg und Bild für <see cref="Karrenblende.Fahren"/>: gezeigte Bereiche hin und heim, Meter je Bild (<paramref name="Schritt"/>), Meter und Dauer je echter Sekunde.
-/// <paramref name="Schranke"/>: Die Klappbrücke ist offen, weiter als bis zu dieser Stelle darf keiner, der noch davor ist.</summary>
+/// <paramref name="Schranke"/>: Die Klappbrücke ist offen, weiter als bis zu dieser Stelle darf keiner, der noch davor ist.
+/// <paramref name="Kolonne"/>: Weiter kommt er in seiner Richtung nicht, weil dort ein Wagen eines anderen Betriebs fährt (<see cref="Karrenkolonne"/>); gilt auch, wenn keiner zusieht.</summary>
 internal readonly record struct Fahrbild(Vector2[] Weg, float Laenge, float Spur, float Deichsel, (float Von, float Bis) BereichHin, (float Von, float Bis) BereichHeim,
-    float Schritt, float Tempo, float Sekunden, bool Pause, float? Schranke = null);
+    float Schritt, float Tempo, float Sekunden, bool Pause, float? Schranke = null, float? Kolonne = null);
 
 /// <summary>Neuer Stand, sein gezeigter Bereich, ob der Wagen zu sehen sein soll und ob das Gespann neu aufzustellen ist (er war verborgen).</summary>
 internal readonly record struct Bildschrittergebnis(Bildfahrt Fahrt, (float Von, float Bis) Bereich, bool Soll, bool Anfang);
@@ -328,6 +329,9 @@ internal static class Karrenblende
         }
         // Die Klappbrücke ist offen: Wer noch vor der Schranke ist, bleibt dort, auch wenn der Kern (dem das Bild nachhängt) längst drüben ist
         if (bild.Schranke is { } schranke && !setzen && (hin ? vorher <= schranke : vorher >= schranke)) stelle = hin ? Math.Min(stelle, schranke) : Math.Max(stelle, schranke);
+        // Ein Wagen eines anderen Betriebs fährt vor ihm: dahinter bleiben, aber nie zurücksetzen
+        if (bild.Kolonne is { } kolonne)
+            stelle = hin ? Math.Min(stelle, setzen ? kolonne : Math.Max(kolonne, vorher)) : Math.Max(stelle, setzen ? kolonne : Math.Min(kolonne, vorher));
         stelle = Math.Clamp(stelle, 0f, hin ? bild.Laenge : halt); // heim warten alle am Halt, nicht dahinter
         if (amStart && wartet) stelle = hin ? Math.Min(stelle, bereich.Von) : halt;
         if (bild.Pause && alt.Deckkraft <= 0f && !setzen) stelle = vorher; // in der Pause fährt keiner los; wer gerade blendet, blendet zu Ende

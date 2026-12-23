@@ -40,7 +40,7 @@ public partial class Stadtansicht
         _betriebe.TryGetValue(betrieb, out var a) && KarrenWeg(a, hafen) is { Length: >= 2 } weg ? weg[^1] : null;
 
     /// <summary>
-    /// Der Weg einer Sonderfahrt von <paramref name="von"/> nach <paramref name="nach"/> (null: der Markt): Betrieb → Markt der Weg des Betriebs bis zum Halt und gerade weiter
+    /// Der Weg einer Sonderfahrt von <paramref name="von"/> nach <paramref name="nach"/> (null: der Markt): Betrieb → Markt der Weg des Betriebs bis zum Halt und weiter auf dem Weg des Kerns, um den Brunnen herum,
     /// zum Halt des Heimatbetriebs (dort steht der Karren dann); Markt → Betrieb vom Halt des Heimatbetriebs den Weg des Betriebs rückwärts; Betrieb → Betrieb die Strecke des Kerns.
     /// Null, wenn ein Betrieb im Bild fehlt.
     /// </summary>
@@ -80,17 +80,31 @@ public partial class Stadtansicht
         else if (von is not null && _betriebe.TryGetValue(von, out var vonAnsicht))
         {
             var liste = KarrenWeg(vonAnsicht, hafen).ToList();
-            if (heimatHalt is { } h && liste[^1].DistanceTo(h) > 0.5f) liste.Add(h);
+            if (heimatHalt is { } h) Weiter(liste, h);
             weg = liste.ToArray();
         }
         else if (nach is not null && _betriebe.TryGetValue(nach, out var nachAnsicht))
         {
-            var liste = KarrenWeg(nachAnsicht, hafen).Reverse().ToList();
-            if (heimatHalt is { } h && liste[0].DistanceTo(h) > 0.5f) liste.Insert(0, h);
-            weg = liste.ToArray();
+            var dort = KarrenWeg(nachAnsicht, hafen);
+            var liste = new List<Vector3>();
+            if (heimatHalt is { } h && h.DistanceTo(dort[^1]) > 0.5f) { liste.Add(h); Weiter(liste, dort[^1]); liste.RemoveAt(liste.Count - 1); }
+            weg = liste.Concat(dort.Reverse()).ToArray();
         }
         if (weg is { Length: < 2 }) weg = null;
         return _karrenSonderwege[schluessel] = weg;
+
+        // Von einem Halt am Platz zu einem anderen: der Weg des Kerns (Marktumfahrt), nicht gerade durch den Brunnen
+        void Weiter(List<Vector3> liste, Vector3 ziel)
+        {
+            if (liste[^1].DistanceTo(ziel) <= 0.5f) return;
+            var a = liste[^1];
+            foreach (var p in w.Karrennetz?.FahrtMitVerlauf(new(a.X, a.Z), new(ziel.X, ziel.Z)).Punkte ?? [])
+            {
+                var punkt = new Vector3((float)p.X, 0, (float)p.Z);
+                if (liste[^1].DistanceTo(punkt) > 0.5f && punkt.DistanceTo(ziel) > 0.5f) liste.Add(punkt);
+            }
+            liste.Add(ziel);
+        }
     }
 
     /// <summary>
@@ -138,6 +152,16 @@ public partial class Stadtansicht
         var ganz = bereich;
         bereich = Marktparkplaetze.Quer(KarrenWeg2D(weg), karren.Typ, laenge, deichsel, bereich); // nicht durch den Raum, in dem am Marktrand geparkt wird
         var tempo = Math.Max(gezeigt.Tempo, 1f);
+        // Er kommt an den Stellplätzen am Marktrand an (Stadtansicht.Marktparken.cs): in die Schlange wie alle, dann auf einen Platz; oder er fährt von dort los
+        var anfahrt = gezeigt.Lauf is null ? null : MarktanfahrtVon(weg, karren.Typ, KarrenSpur);
+        var abfahrt = gezeigt.Lauf is null ? null : MarktabfahrtVon(weg, karren.Typ);
+        var verborgen = gezeigt.Deckkraft <= 0f || gezeigt.Fahrt.Fahrt != gezeigt.SonderNummer;
+        if (abfahrt is not null && !Marktparkplaetze.HatPlatz(karren.Typ))
+        {
+            // Ein Pferdekarren erscheint auf der Gegenspur, das Heck vor dem Abzweig
+            if (verborgen) gezeigt.SonderVon = MarktsteuerungVon(abfahrt.Zufahrt).HeimPlatz(karren, karren.Typ, abfahrt.Ausholen) - deichsel;
+            bereich.Von = Math.Min(Math.Max(bereich.Von, gezeigt.SonderVon), bereich.Bis);
+        }
         // Andere Wagen des Betriebs: am Start keiner im Weg, auf demselben Weg hinter dem Vordermann
         var (startFrei, grenze) = (true, float.MaxValue);
         var vorherMeter = gezeigt.Fahrt.Fahrt == gezeigt.SonderNummer ? gezeigt.Fahrt.Meter : 0f;
@@ -153,13 +177,20 @@ public partial class Stadtansicht
         foreach (var k in ansicht.Betrieb.Karren)
             if (k != karren && _karren.TryGetValue(k, out var a)) Beachten(k.Typ, a);
         foreach (var (verkauft, a) in _karrenAbschied) Beachten(verkauft.Typ, a); // verkaufte, die noch zu Ende fahren
-        // Er kommt an den Stellplätzen am Marktrand an (Stadtansicht.Marktparken.cs): in die Schlange wie alle, dann auf einen Platz; oder er fährt von dort los
-        var anfahrt = gezeigt.Lauf is null ? null : MarktanfahrtVon(weg, karren.Typ, KarrenSpur);
-        var abfahrt = gezeigt.Lauf is null ? null : MarktabfahrtVon(weg, karren.Typ);
+        if (abfahrt is not null && !Marktparkplaetze.HatPlatz(karren.Typ) && verborgen) startFrei &= MarktsteuerungVon(abfahrt.Zufahrt).KehreFrei(karren, bereich.Von + deichsel, karren.Typ);
+        var schrittM = sim.Takt.IstPausiert ? 0f : (float)delta * tempo;
+        // Wagen anderer Betriebe auf derselben Straße (auch gleich nach dem Laden) und Gegenverkehr auf dem Marktplatz. In der Schlange vor den Stellplätzen gilt deren eigene Regel.
+        var setzen = neu || !imBild && !KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Clamp(gezeigt.SonderMeter / Math.Max(laenge, 0.01f), 0f, 1f)))));
+        if (KolonnenGrenze(karren, gezeigt, weg, laenge, KarrenSpur, true, vorherMeter, Math.Min(faehrt ? gezeigt.SonderMeter : halt, halt), bereich, schrittM, true, setzen,
+                anfahrt is null || laenge - Math.Max(vorherMeter, gezeigt.SonderMeter) > 100f, sim.Takt.IstPausiert ? 0f : (float)delta) is { } dahinter)
+        {
+            grenze = Math.Min(grenze, dahinter);
+            startFrei &= dahinter > bereich.Von;
+        }
+        if (bereich.Von >= bereich.Bis) startFrei = true; // ein so kurzer Querweg wird gar nicht gezeigt
         if (anfahrt is not null)
             grenze = Math.Min(grenze, imBild ? MarktGrenze(karren, anfahrt.Zufahrt, weg, vorherMeter, gezeigt.Fahrt.Fahrt == gezeigt.SonderNummer && gezeigt.Deckkraft > 0f, laenge, deichsel)
-                : laenge - deichsel - MarktsteuerungVon(anfahrt.Zufahrt).Einreihen(karren, laenge - deichsel - gezeigt.SonderMeter, KarrenWeg2D(weg)));
-        var schrittM = sim.Takt.IstPausiert ? 0f : (float)delta * tempo;
+                : laenge - deichsel - MarktsteuerungVon(anfahrt.Zufahrt).Einreihen(karren, laenge - deichsel - gezeigt.SonderMeter, KarrenWeg2D(weg), karren.Typ));
         var bild = new Fahrbild(KarrenWeg2D(weg), laenge, KarrenSpur, deichsel, bereich, bereich, schrittM, tempo, (float)delta, sim.Takt.IstPausiert);
         var vorher = beginnt ? new Bildfahrt(Karrenphase.Hof, -1, 0f, 0f) : gezeigt.Fahrt;
         gezeigt.SonderGesperrt = !faehrt && !startFrei && !beginnt && gezeigt.Deckkraft <= 0f ? gezeigt.SonderGesperrt + (sim.Takt.IstPausiert ? 0f : (float)delta) : 0f;
@@ -171,15 +202,18 @@ public partial class Stadtansicht
         var zeigen = Math.Clamp(gezeigt.Meter, bereich.Von, bereich.Bis);
         gezeigt.Geschwindigkeit = gezeigt.Deckkraft > 0f && schritt.Soll && delta > 0 && !sim.Takt.IstPausiert && !schritt.Anfang
             ? Math.Min(Math.Abs(zeigen - Math.Clamp(vorher.Meter, bereich.Von, bereich.Bis)) / (float)delta, KarrenMaxTempo) : 0f;
-        var (zugpunkt, kurs) = anfahrt?.Zugpunkt(zeigen, true, deichsel) ?? abfahrt?.Zugpunkt(laenge - zeigen, false, deichsel) ?? Karrenblende.Zugpunkt(bild.Weg, laenge, zeigen, true, deichsel, KarrenSpur);
+        var platz = PlatzspurVon(weg, laenge, karren.Typ, KarrenSpur);
+        var (zugpunkt, kurs) = platz?.Gilt(zeigen, true, deichsel) == true ? platz.Zugpunkt(zeigen, true, deichsel) : anfahrt?.Zugpunkt(zeigen, true, deichsel) ?? abfahrt?.Zugpunkt(laenge - zeigen, false, deichsel) ?? Karrenblende.Zugpunkt(bild.Weg, laenge, zeigen, true, deichsel, KarrenSpur);
         var ziel = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
         KarrenPoseSetzen(gezeigt, ziel, ziel + new Vector3(kurs.X, 0, kurs.Y), schritt.Anfang, imBild, delta);
+        if (schritt.Anfang || !imBild) KarrenHinstellen(gezeigt, anfahrt, zeigen);
         if (faehrt || gezeigt.Deckkraft <= 0f) KarrenLadungZeigen(karren, gezeigt); // ist der Kern schon da (und lädt um), bleibt die Ladung der Fahrt bis zum Ausblenden
         KarrenAnimieren(karren, gezeigt, gezeigt.Geschwindigkeit, delta);
         if (anfahrt is not null && imBild && !sim.Takt.IstPausiert)
         {
             MarktbildMelden(karren, gezeigt);
             if (KarrenEinparken(karren, gezeigt, anfahrt.Zufahrt, laenge, deichsel, !faehrt && karren.Zustand != KarrenZustand.AmMarkt)) MarktSonderAngekommen(karren, ansicht, gezeigt);
+            else if (!sonder) MarktSonderAmAbzweig(karren, ansicht, gezeigt, weg, laenge - gezeigt.Meter - deichsel, deichsel);
         }
         return true;
     }

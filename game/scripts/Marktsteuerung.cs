@@ -8,8 +8,9 @@ internal enum Marktkern { Kommt, Steht, Heim }
 /// <summary>
 /// Wo ein Wagen im Bild an der Zufahrt ist. <paramref name="Phase"/> und <paramref name="Platz"/>: er parkt (sonst null). Auf der Straße zählt <paramref name="VorEnde"/>: so viele
 /// Meter ist sein Zugpunkt vor dem Ende des Weges, <paramref name="Hin"/> dem Markt zu oder von ihm fort. <paramref name="Weg"/>: der Weg, auf dem er fährt, vom Hof zum Markt.
+/// <paramref name="Typ"/>: die Karrenart, nach deren Maßen Abstand gehalten wird. <paramref name="Ganz"/>: Er braucht vor dem Markt die ganze Straße (<see cref="Marktanfahrt.Ausholen"/>).
 /// </summary>
-internal readonly record struct Marktbild(Parkphase? Phase, int Platz, bool Hin, float VorEnde, Vector2[]? Weg);
+internal readonly record struct Marktbild(Parkphase? Phase, int Platz, bool Hin, float VorEnde, Vector2[]? Weg, string Typ = "Handkarren", bool Ganz = false);
 
 /// <summary>
 /// Die ganze Entscheidung an einer Zufahrt mit Stellplätzen, für alle Häuser gemeinsam und ohne Godot, damit die Tests dieselben Regeln prüfen wie das Spiel
@@ -33,6 +34,16 @@ internal sealed class Marktsteuerung<T> where T : class
     /// <summary>Abstand (Meter) von Zugpunkt zu Zugpunkt in der Schlange, wie ihn die Folgeregel eines Betriebs hält.</summary>
     internal static readonly float Abstand = -Karrenabstand.KarrenFolgen(0f, true, "Handkarren", "Handkarren", 0f);
 
+    /// <summary>Dasselbe für zwei beliebige Karrenarten, nach den Maßen beider Gespanne.</summary>
+    internal static float AbstandVon(string hinten, string vorn) =>
+        hinten == "Handkarren" && vorn == "Handkarren" ? Abstand : Karrenblende.Kopf(hinten, Deichsel(hinten)) + Karrenabstand.KarrenLuft + Heck(vorn);
+
+    static float Deichsel(string typ) => (float)Wegbogen.Gespann(typ).Deichsel;
+    /// <summary>So viele Meter hinter dem Zugpunkt endet das Gespann.</summary>
+    static float Heck(string typ) => Deichsel(typ) + Karrenblende.HofHin(typ);
+    /// <summary>So viel länger als ein Handkarren (Meter), für den die Abstände in dieser Datei gelten.</summary>
+    static float Mehr(string typ) => typ == "Handkarren" ? 0f : Heck(typ) - Heck("Handkarren");
+
     private readonly Marktvergabe<T> _vergabe;
     private readonly Dictionary<T, (Marktkern Stand, long Ankunft)> _kern = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<T, Marktbild> _bild = new(ReferenceEqualityComparer.Instance);
@@ -50,10 +61,11 @@ internal sealed class Marktsteuerung<T> where T : class
     public void KernBeginnt() => _kern.Clear();
 
     /// <summary>Der Kern hat diesen Wagen an dieser Zufahrt. Wer ankommt, bekommt seinen Platz nach <paramref name="ankunft"/>; wer dort steht und keinen hat (Spiel geladen, alle Plätze
-    /// besetzt), wird jedes Bild wieder angemeldet.</summary>
-    public void KernMelden(T wagen, Marktkern stand, long ankunft, string haus, string name, int nummer, double jetzt)
+    /// besetzt), wird jedes Bild wieder angemeldet. <paramref name="platz"/>: Gibt es für ihn Stellplätze? Pferdekarren stehen nur auf der Straße.</summary>
+    public void KernMelden(T wagen, Marktkern stand, long ankunft, string haus, string name, int nummer, double jetzt, bool platz = true)
     {
         _kern[wagen] = (stand, ankunft);
+        if (!platz) return;
         var steht = stand == Marktkern.Steht;
         if (stand != Marktkern.Heim && _vergabe.Fehlt(wagen, ankunft, steht)) _vergabe.Anmelden(wagen, ankunft, $"{haus}|{name}|{nummer:000}", steht);
         _vergabe.Halten(wagen, steht, jetzt);
@@ -95,30 +107,37 @@ internal sealed class Marktsteuerung<T> where T : class
     /// <summary>Wer gerade ein- oder ausparkt (höchstens einer).</summary>
     bool AndererRangiert(T ich) => _bild.Any(b => b.Key != ich && b.Value.Phase is Parkphase.Einfahrt or Parkphase.Ausfahrt);
 
-    bool Heimkehrer(T ich, float naeherAls) => _bild.Any(b => b.Key != ich && b.Value is { Phase: null, Hin: false } n && n.VorEnde < naeherAls);
+    bool Heimkehrer(T ich, float naeherAls) => _bild.Any(b => b.Key != ich && b.Value is { Phase: null, Hin: false } n && n.VorEnde - Mehr(n.Typ) < naeherAls);
 
     /// <summary>
     /// Bis auf wie viele Meter vor dem Ende des Weges darf dieser Ankommende jetzt fahren? Der Erste darf ins Vorfeld bis zum Abzweig, wenn dort kein anderer ist und keiner herausfährt;
     /// das Vorfeld gehört dann ihm, bis er einparkt. Alle anderen stehen hintereinander davor, gleich aus welchem Haus. Wer schon weiter ist, bleibt, wo er ist.
+    /// Pferdekarren (<paramref name="typ"/>) stehen in derselben Schlange, mit ihren eigenen Maßen und ihrem eigenen Wartepunkt.
     /// </summary>
-    public float Grenze(T ich, float vorEnde, Vector2[] weg)
+    public float Grenze(T ich, float vorEnde, Vector2[] weg, string typ = "Handkarren")
     {
-        var grenze = Marktparkplaetze.WartenVor;
+        var (warten, vorfeld) = (Marktparkplaetze.WartenVon(typ), Marktparkplaetze.VorfeldVon(typ));
+        var grenze = warten;
         if (_vorfeld != ich)
         {
-            grenze = Marktparkplaetze.VorfeldVor;
+            grenze = vorfeld;
             var erster = true;
             foreach (var (wer, b) in _bild)
             {
-                if (wer == ich || b.Phase is not null || !b.Hin || !Davor(wer, b.VorEnde, ich, vorEnde) || b.VorEnde > Gemeinsam(weg, b.Weg) + Abstand) continue;
+                // Ein breiter Heimkehrer braucht bis hinter die Häuser die ganze Straße: Wer noch weiter draußen ist, lässt ihn erst heraus
+                if (wer != ich && b is { Phase: null, Hin: false, Ganz: true } && b.VorEnde - Heck(b.Typ) < Marktparkplaetze.VorfeldVon(b.Typ) + Nachlauf)
+                    grenze = Math.Max(grenze, Marktparkplaetze.VorfeldVon(b.Typ) + Nachlauf);
+                if (wer == ich || b.Phase is not null || !b.Hin || !Davor(wer, b.VorEnde, ich, vorEnde)) continue;
+                var abstand = AbstandVon(typ, b.Typ);
+                if (b.VorEnde > Gemeinsam(weg, b.Weg) + abstand) continue;
                 erster = false;
-                grenze = Math.Max(grenze, b.VorEnde + Abstand);
+                grenze = Math.Max(grenze, b.VorEnde + abstand);
             }
-            if (erster && _vorfeld is null && vorEnde <= Marktparkplaetze.VorfeldVor + Fragen && !_bild.Any(b => b.Key != ich && b.Value.Phase == Parkphase.Ausfahrt)
-                && !Heimkehrer(ich, Marktparkplaetze.VorfeldVor + Vorbei))
-                (_vorfeld, grenze) = (ich, Marktparkplaetze.WartenVor);
+            if (erster && _vorfeld is null && vorEnde <= vorfeld + Fragen && !_bild.Any(b => b.Key != ich && b.Value.Phase == Parkphase.Ausfahrt)
+                && !Heimkehrer(ich, vorfeld + Vorbei))
+                (_vorfeld, grenze) = (ich, warten);
         }
-        return Math.Min(grenze, Math.Max(vorEnde, Marktparkplaetze.WartenVor));
+        return Math.Min(grenze, Math.Max(vorEnde, warten));
     }
 
     bool Davor(T wer, float seins, T ich, float meins) =>
@@ -137,16 +156,17 @@ internal sealed class Marktsteuerung<T> where T : class
     }
 
     /// <summary>Stellt einen Ankommenden, dem keiner zusieht (oder der gerade geladen wurde), auf die Straße: nie ins Vorfeld und hinter die, die schon dort stehen.</summary>
-    public float Einreihen(T ich, float vorEnde, Vector2[] weg)
+    public float Einreihen(T ich, float vorEnde, Vector2[] weg, string typ = "Handkarren")
     {
         if (_vorfeld == ich) _vorfeld = null;
-        vorEnde = Math.Max(vorEnde, Marktparkplaetze.VorfeldVor);
+        vorEnde = Math.Max(vorEnde, Marktparkplaetze.VorfeldVon(typ));
         for (var weiter = true; weiter;)
         {
             weiter = false;
             foreach (var (wer, b) in _bild)
-                if (wer != ich && b is { Phase: null, Hin: true } && Math.Abs(b.VorEnde - vorEnde) < Abstand - 0.01f && b.VorEnde < Gemeinsam(weg, b.Weg) + Abstand)
-                    (vorEnde, weiter) = (b.VorEnde + Abstand, true);
+                if (wer != ich && b is { Phase: null, Hin: true } && vorEnde - b.VorEnde < AbstandVon(typ, b.Typ) - 0.01f && b.VorEnde - vorEnde < AbstandVon(b.Typ, typ) - 0.01f
+                    && b.VorEnde < Gemeinsam(weg, b.Weg) + AbstandVon(typ, b.Typ))
+                    (vorEnde, weiter) = (b.VorEnde + AbstandVon(typ, b.Typ), true);
         }
         return vorEnde;
     }
@@ -190,7 +210,31 @@ internal sealed class Marktsteuerung<T> where T : class
     }
 
     /// <summary>Kann ein Umkehrer (er ist in der Schlange ausgeblendet) hier auf der Gegenspur erscheinen? Nicht, solange dort einer fährt oder jemand rangiert.</summary>
-    public bool KehreFrei(T ich, float vorEnde) => !AndererRangiert(ich) && !_bild.Any(b => b.Key != ich && b.Value is { Phase: null, Hin: false } n && Math.Abs(n.VorEnde - vorEnde) < 2 * Abstand);
+    public bool KehreFrei(T ich, float vorEnde, string typ = "Handkarren") => !AndererRangiert(ich) && !_bild.Any(b => b.Key != ich && b.Value is { Phase: null, Hin: false } n
+        && Math.Abs(n.VorEnde - vorEnde) < Abstand + Math.Max(AbstandVon(typ, n.Typ), AbstandVon(n.Typ, typ)));
+
+    /// <summary>
+    /// Ein Wagen ohne Stellplatz (Pferdekarren) hält vorn auf der Straße, sichtbar, seit Minute <paramref name="seit"/>. Macht er sie jetzt frei? Frühestens nach der Dauer des
+    /// Halts im Kern: wenn der Kern ihn heimschickt, oder wenn ein anderer durch will (der Spieler darf ihn dort beliebig lange stehen lassen): einer in der Schlange, oder einer, der
+    /// ausparken will und an ihm nicht vorbeikommt (<see cref="Marktbild.Ganz"/>).
+    /// </summary>
+    public bool MachtFrei(T ich, string typ, double seit, double jetzt, double verweilen) =>
+        _vorfeld == ich && _bild.TryGetValue(ich, out var b) && b.VorEnde <= Marktparkplaetze.WartenVon(typ) + 0.1f && jetzt - seit >= verweilen
+        && (Stand(ich) == Marktkern.Heim || Stand(ich) == Marktkern.Steht
+            && _bild.Any(a => a.Key != ich && (a.Value is { Phase: null, Hin: true } n && n.VorEnde < Marktanfahrt.WechselAb || b.Ganz && a.Value.Phase == Parkphase.Stand && Stand(a.Key) == Marktkern.Heim)));
+
+    /// <summary>
+    /// Wo (Meter Zugpunkt vor dem Ende) ein Wagen ohne Stellplatz auf der Gegenspur erscheint, um heimzufahren. Passt er an der Schlange nicht vorbei (<paramref name="ganz"/>), dann erst
+    /// hinter ihrem letzten Wagen.
+    /// </summary>
+    public float HeimPlatz(T ich, string typ, bool ganz, float mindestens = 0f)
+    {
+        var platz = Math.Max(mindestens, Marktparkplaetze.HeimVon(Zufahrt, typ));
+        if (ganz)
+            foreach (var (wer, b) in _bild)
+                if (wer != ich && b is { Phase: null, Hin: true } && b.VorEnde < Marktanfahrt.WechselAb) platz = Math.Max(platz, b.VorEnde + Heck(b.Typ) + Heck(typ) + 1f);
+        return platz;
+    }
 
     Marktkern Stand(T wagen) => _kern.TryGetValue(wagen, out var k) ? k.Stand : Marktkern.Heim;
 
@@ -209,5 +253,5 @@ internal sealed class Marktsteuerung<T> where T : class
     }
 
     /// <summary>Darf der Parkende losfahren? Nicht, solange ein anderer rangiert oder ein Ankommender durchs Vorfeld rollt; steht der schon am Abzweig, ist neben ihm Platz.</summary>
-    public bool DarfAusfahren(T ich) => !AndererRangiert(ich) && (_vorfeld is null || _bild.TryGetValue(_vorfeld, out var v) && v.VorEnde <= Marktparkplaetze.WartenVor + Rand);
+    public bool DarfAusfahren(T ich) => !AndererRangiert(ich) && (_vorfeld is null || _bild.TryGetValue(_vorfeld, out var v) && !v.Ganz && v.VorEnde <= Marktparkplaetze.WartenVon(v.Typ) + Rand);
 }

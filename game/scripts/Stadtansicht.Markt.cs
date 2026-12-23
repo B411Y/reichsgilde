@@ -57,6 +57,8 @@ public partial class Stadtansicht
         /// <summary>Mitte (x, z) und Halbmesser des Brunnenbeckens (Meter).</summary>
         public Vector3 Brunnen { get; set; }
         public float BrunnenRadius { get; set; } = BrunnenStandradius;
+        /// <summary>Brunnen, Marktkreuz und Bänke als Kreise (für die Fahrt der Karren über den Platz, Stadtansicht.Karrenkolonne.cs).</summary>
+        public List<(System.Numerics.Vector2 Ort, float Radius)> Moebel { get; } = new();
 
         /// <summary>Wegpunkte des Rundgangs und ihr Abstand vom ersten (Meter, entlang des Weges).</summary>
         public Vector3[] Rundgang { get; set; } = Array.Empty<Vector3>();
@@ -373,7 +375,10 @@ public partial class Stadtansicht
         foreach (var (ort, radius) in Marktmoebel.Hindernisse(new(platz.Mitte.X, platz.Mitte.Z), platz.Lage.Basis.X.Length(),
                      p => { var w = platz.Lage * new Vector3(p.X, 0, p.Y); return new(w.X, w.Z); },
                      n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? new System.Numerics.Vector2(a.Origin.X, a.Origin.Z) : null))
+        {
             _marktHindernisse.Add((new Vector3(ort.X, 0, ort.Y), radius));
+            platz.Moebel.Add((ort, radius));
+        }
     }
 
     /// <summary>Liegt der Punkt auf dem Pflaster eines Marktplatzes?</summary>
