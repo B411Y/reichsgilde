@@ -1344,6 +1344,9 @@ public partial class Stadtansicht : Node3D
     /// <summary>Kennung des Gebäudes oder der Figur unter der Maus (null über Tafeln oder freiem Gelände); der Mauszeiger (Mauszeiger.cs) liest sie.</summary>
     public string? KennungUnterDerMaus => _unterDerMaus;
 
+    /// <summary>Einmal angelegt: Aus einem Text entstünde bei jeder Abfrage (je Schild zweimal, jedes Bild) ein neuer StringName mit Finalisierer.</summary>
+    private static readonly StringName MetaKennung = "kennung";
+
     /// <summary>
     /// Namen in der Stadt nur, wo man sie braucht: unter der Maus, beim ausgewählten Gebäude und – solange Alt
     /// gedrückt ist – überall. Im Innenraum keine (dort zeigen Schilder und Infotafel, was los ist).
@@ -1355,8 +1358,8 @@ public partial class Stadtansicht : Node3D
         var alle = Input.IsKeyPressed(Key.Alt);
         foreach (var label in _beschriftungen)
         {
-            if (!label.HasMeta("kennung")) continue;
-            var kennung = label.GetMeta("kennung").AsString();
+            if (!label.HasMeta(MetaKennung)) continue;
+            var kennung = label.GetMeta(MetaKennung).AsString();
             var sichtbar = _innen is null && _wsEbenen[Werkstattebene.Beschriftungen] && (alle || kennung == _unterDerMaus || kennung == Auswahl);
             if (label.Visible != sichtbar) label.Visible = sichtbar;
         }
@@ -1374,9 +1377,9 @@ public partial class Stadtansicht : Node3D
         var von = kamera.ProjectRayOrigin(bildschirm);
         var bis = von + kamera.ProjectRayNormal(bildschirm) * 500;
         var treffer = GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(von, bis));
-        if (treffer.Count == 0 || treffer["collider"].As<Node>() is not { } koerper || !koerper.HasMeta("kennung")) return null;
+        if (treffer.Count == 0 || treffer["collider"].As<Node>() is not { } koerper || !koerper.HasMeta(MetaKennung)) return null;
         var raumklick = imHaus && _innen!.Raumklicks.Any(k => IsInstanceValid(k) && k.GetParent() == koerper);
-        return RathausGegenstaende.KlickZaehlt(imHaus, raumklick) ? koerper.GetMeta("kennung").AsString() : null;
+        return RathausGegenstaende.KlickZaehlt(imHaus, raumklick) ? koerper.GetMeta(MetaKennung).AsString() : null;
     }
 
     private void Auswaehlen(Vector2 mausposition, bool doppelklick)
