@@ -63,6 +63,19 @@ public static class MarktrechnungTests
             Pruefe.Wahr(Math.Abs(vorher - k.Vermoegen - kosten) < 0.001, $"Kauf {vorher - k.Vermoegen} statt {kosten}");
         });
 
+        yield return ("Marktfenster: die Verkaufsmeldung nennt, was nach Steuer in die Kasse kam", () =>
+        {
+            var (_, w, k, _) = Aufbau();
+            var vorher = k.Vermoegen;
+            var e = w.Ausfuehren(k, new KarrenHandeln("Grube", 0, new Dictionary<string, int> { ["Eisen"] = 5 }, Nichts));
+            Ok(e);
+            var bar = k.Vermoegen - vorher;
+            var satz = w.SteuersatzMarkt(k);
+            var erwartet = $"verkauft 5 Eisen, +{Zahlenformat.Kommazahl(bar)} {w.Daten.Allgemein.Waehrung} ({Zahlenformat.Kommazahl(Marktrechnung.Steuer(bar, satz))} Steuer)";
+            Pruefe.Wahr(e.Meldung.Contains(erwartet, StringComparison.Ordinal), $"„{erwartet}“ erwartet: {e.Meldung}");
+            Pruefe.Wahr(e.Meldung.Contains(" verkauft ", StringComparison.Ordinal), "Meldungsart (meldungen.json) erkennt den Verkauf weiter");
+        });
+
         yield return ("Marktfenster: kurze Warnung beim Kauf genau dann leer, wenn der Kern erlaubt", () =>
         {
             foreach (var geld in new[] { 1_000_000d, 1_600d }) // 1.600: nach den drei Karren (1.450) bleibt wenig
