@@ -119,7 +119,18 @@ internal sealed class KleiderTraeger
     internal void Stehen(float dt)
     {
         Armfreiheit();
-        _stand.CopyTo(_ziel, 0);
+        Schwingen(_stand, dt);
+    }
+
+    /// <summary>
+    /// Rock und Feder zu einer fertigen Bewegung. Der Rock folgt den Beinen des Skeletts. Die Arme bleiben, wie der Clip sie setzt, sonst
+    /// verlöre eine Hand an Hüfte oder Kragen ihren Halt.
+    /// </summary>
+    internal void Bewegen(float dt) => Schwingen(KleiderFeder.Form(Sk, Lang, _mass), dt);
+
+    private void Schwingen(Vector3[] lage, float dt)
+    {
+        lage.CopyTo(_ziel, 0);
         Feder.Stellen(_ziel,_modell.GlobalTransform,dt,Lang,_mass.Schwung);
         for (int i=0;i<_ziel.Length;i++) _ziel[i]+=Feder.Versatz[i];
         Binden(_ziel);

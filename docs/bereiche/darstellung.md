@@ -715,5 +715,8 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Reihenfolge (CE-4) | Zuerst Mann und Frau der Menschen, die anderen Völker behalten die Kopfansicht. |
 | Kleidung (CE-2) | Stadtkleidung mit Schalter „Leinenwäsche“. Keine Gugel und keine Haube, damit die Frisur sichtbar bleibt. |
 | Farben (CE-6, Nutzer) | „Die Farben des Wappens. Halt die Hauptfarbe nehmen, die es gibt für die großen Teile, und für Akzente halt die Zweitfarbe.“ Hemd, Leder (auch der Gürtel), Beinkleid und Wäsche bleiben natürlich. |
+| Fenster (CE-7) | Aufbau vorerst so angenommen. |
+| Offenes Haar im Stoff | Offen. Das Haar weicht nur der einen Kapsel am Kragen aus, Brust und Schultern haben keine. Vorschlag: zwei bis drei Kapseln je Körper, an den neuen Körpernetzen gemessen. |
+| Hautton bei dunkler Farbe | Offen. Ein einziger Farbbezug je Körper verschiebt a und b fest und skaliert nur die Helligkeit. Gemalte Unterschiede zwischen Gesicht, Armen und Beinen wirken dadurch bei dunklem Ziel stärker. Vorschlag: die Abweichung von a und b mit der Helligkeit mitskalieren, dazu die Gesichtstönung aus RM-3. |
 | Haltung | Bis die Bewegungen vorliegen, gilt die Standhaltung der Stadt. Rückenrinne und Schultern bearbeitet der PC. |
 

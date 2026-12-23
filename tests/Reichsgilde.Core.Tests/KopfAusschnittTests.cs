@@ -41,6 +41,17 @@ static class KopfAusschnittTests
             Pruefe.Wahr(bild.ZoomCm(1000, zusatz) == (bild.FernCm, -zusatz / 2), "fern auf Kopf und Bart");
             Pruefe.Wahr(bild.ZoomCm(bild.StartCm, 0) == (bild.StartCm, 0f), "Kopf wieder mittig");
         }),
+        ("Kopfvorschau: Eine hohe Frisur oder ein langer Bart zählt noch zur Kopfansicht", () =>
+        {
+            var bild = Vorschau();
+            var figur = (Oben: 14f, Unten: -190f);
+            foreach (var (bart, haar) in new[] { (0f, 5f), (8f, 0f), (8f, 5f) })
+            {
+                var start = bild.StartCm + bart + haar;
+                Pruefe.Wahr(bild.AnteilFigur(start, bart + haar, figur) == 0, $"Knopf „Kopf“ bleibt gedrückt bei {bart} und {haar} cm");
+                Pruefe.Wahr(bild.ZoomCm(start, bart, figur, haar) == bild.ZoomCm(start, bart), $"Bild wie ohne Körper bei {bart} und {haar} cm");
+            }
+        }),
         ("Kopfvorschau: Der Zoom läuft stufenlos vom Gesicht zur ganzen Figur, Scheitel und Sohle bleiben im Bild", () =>
         {
             var bild = Vorschau();

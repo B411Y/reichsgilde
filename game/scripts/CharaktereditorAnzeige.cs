@@ -15,6 +15,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
     private readonly KopfVorschau _vorschau = new() { MitFigur = true };
     private Button _ansichtKopf = null!, _ansichtFigur = null!;
     private CheckBox _leinen = null!;
+    private Label _ladeHinweis = null!;
     private readonly TabContainer _reiter = new();
     private readonly VBoxContainer _gesichtSeite = new();
     private readonly VBoxContainer _hautSeite = new();
@@ -65,6 +66,10 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _kopfHinweis.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         _kopfHinweis.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _kopfHinweis.MouseFilter = MouseFilterEnum.Ignore;
+        _ladeHinweis = EditorStil.Text(rahmen, "Figur wird geladen …", "EdName");
+        _ladeHinweis.HorizontalAlignment = HorizontalAlignment.Center;
+        _ladeHinweis.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        _ladeHinweis.MouseFilter = MouseFilterEnum.Ignore;
         EditorStil.Text(links, "Ziehen dreht, das Mausrad zoomt.", "EdHinweis", "vorschau_breite");
         AnsichtBauen(links);
         var wuerfel = EditorStil.Container<HBoxContainer>(links, "EdZeile");
@@ -107,7 +112,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _vorschau.AnsichtGeaendert += AnsichtZeigen;
         _vorschau.FigurGeladen += () =>
         {
-            KopfZeigen(Kopfkatalog.KoepfeFuer(_volk, _geschlecht).FirstOrDefault(k => k.Kennung == Wahl.Kopf));
+            BartZeigen(); // der Hinweis unter dem Bart steht erst jetzt fest
             _optionAnsicht?.Invoke();
             _optionAnsicht = null;
         };
@@ -117,13 +122,17 @@ public partial class CharaktereditorAnzeige : VBoxContainer
     /// <summary>Die Stadtkleidung trägt die Farben des Wappens aus Schritt 1.</summary>
     public void WappenSetzen(Wappen wappen) => _vorschau.Hauswappen = wappen;
 
+    /// <summary>Der Reiter „Porträt“ ist offen: Er zeigt dasselbe Bild wie die Vorschau, darum immer den Kopf in Stadtkleidung.</summary>
+    public void PortraetZeigen(bool offen) => _vorschau.Portraetmodus = offen;
+
     private void AnsichtZeigen()
     {
-        var anteil = _vorschau.Figuranteil;
-        _ansichtKopf.SetPressedNoSignal(anteil < .02f);
-        _ansichtFigur.SetPressedNoSignal(anteil > .98f);
-        _ansichtFigur.Disabled = _leinen.Disabled = !_vorschau.HatFigur;
-        _ansichtFigur.TooltipText = _leinen.TooltipText = _vorschau.HatFigur ? "" : "Dieses Volk zeigt vorerst nur den Kopf.";
+        _ladeHinweis.Visible = _vorschau.FigurLaedt;
+        _ansichtFigur.SetPressedNoSignal(_vorschau.GanzGewaehlt);
+        _ansichtKopf.SetPressedNoSignal(!_vorschau.GanzGewaehlt && _vorschau.Figuranteil < .02f);
+        var grund = _vorschau.Portraetmodus ? "Der Reiter „Porträt“ zeigt den Kopf in Stadtkleidung." : _vorschau.FigurFehlt;
+        _ansichtFigur.Disabled = _leinen.Disabled = grund.Length > 0;
+        _ansichtFigur.TooltipText = _leinen.TooltipText = grund;
     }
 
     private BoxContainer _reihe = null!;

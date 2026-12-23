@@ -94,7 +94,14 @@ public partial class KopfVorschau : SubViewportContainer
         _haarObenCm = 0;
     }
 
-    public void HaarfarbeSetzen(Color farbe) => _frisur?.Call("farbe_setzen", farbe);
+    private Color _haarton = Colors.White, _bartton = Colors.White;
+    private string _bartKennung = "";
+
+    public void HaarfarbeSetzen(Color farbe)
+    {
+        _haarton = farbe;
+        _frisur?.Call("farbe_setzen", farbe);
+    }
 
     // Der Cache ist je Datenstand und Kopf getrennt, auch wenn vier Köpfe dieselben Quellen verwenden.
     private static bool KopfhaarBereit(string ordner, string skalp, string id, string cache, System.Text.Json.JsonElement eintrag)
@@ -135,7 +142,12 @@ public partial class KopfVorschau : SubViewportContainer
             return true;
         }
         FrisurAbnehmen();
-        if (_angefragt) return true; // mit dem fertigen Körper setzt der Editor Haar und Bart noch einmal
+        _haarton = farbe;
+        if (_verdeckt)
+        {
+            _form = id; // das Bild steht still, FigurAbwarten setzt Haar und Bart am fertigen Kopf
+            return true;
+        }
         BildEinpassen();
         if (id.Length == 0) return true;
         if (_kopf is null || _platzhalter || _kopfhaut is null) return false;
@@ -242,13 +254,13 @@ public partial class KopfVorschau : SubViewportContainer
         FrisurAbnehmen();
         _kopfhaut = null;
         _bart?.Entfernen();
-        if (!_angefragt) BildEinpassen();
+        if (!_verdeckt) BildEinpassen();
         _kopf?.QueueFree();
         _kopf = null;
         _mimik.Clear();
         _kiefer = null;
         _wimpern = null;
-        _hautNetz = null;
+        _hautNetz = _editorhaut = null;
         _haltung.Transform = Transform3D.Identity;
         _pose = default;
         _kopfName = name;
@@ -259,6 +271,7 @@ public partial class KopfVorschau : SubViewportContainer
         {
             _kopf = modell;
             MimikBinden(modell, zeile.Modell);
+            _editorhaut = _hautNetz;
             _hautMaterialien = HautShaderAnwenden(modell, zeile);
             EditorKoepfe.Abgleich(name, Formschluessel(), Editorgene.Where(g => EditorKoepfe.Form(g.Kennung) is null).Select(g => g.Kennung));
         }
@@ -407,7 +420,8 @@ public partial class KopfVorschau : SubViewportContainer
             _bart = new HaarBartKopf { Name = "Bartrahmen", Koerper = _drehpunkt };
             _haltung.AddChild(_bart);
         }
-        if (_kopf is null || _platzhalter || _angefragt || kennung.Length == 0)
+        (_bartKennung, _bartton) = (kennung, farbe);
+        if (_kopf is null || _platzhalter || _verdeckt || kennung.Length == 0)
         {
             _bart.Entfernen();
             BildEinpassen();
@@ -425,7 +439,11 @@ public partial class KopfVorschau : SubViewportContainer
     }
 
     /// <summary>Nur die Haarfarbe des Barts ändern (kein Neubau).</summary>
-    public void BartFarbeSetzen(Color farbe) => _bart?.FarbeSetzen(farbe);
+    public void BartFarbeSetzen(Color farbe)
+    {
+        _bartton = farbe;
+        _bart?.FarbeSetzen(farbe);
+    }
 
     /// <summary>Der Bart-Rahmen für Prüfungen und Messungen.</summary>
     public HaarBartKopf? Bart => _bart;
@@ -604,14 +622,19 @@ public partial class KopfVorschau : SubViewportContainer
 
     private void ZoomSetzen(float hoeheCm)
     {
-        var (hoehe, mitte) = _ausschnitt.ZoomCm(hoeheCm, _ueberstandCm, _figur?.GrenzenCm);
+        if (_portraetmodus) hoeheCm = Math.Min(hoeheCm, KopfhoeheCm);
+        var (hoehe, mitte) = _ausschnitt.ZoomCm(hoeheCm, _ueberstandCm, _figur?.GrenzenCm, _zugabeCm);
         _kamera.Size = hoehe / 100f;
         _kamera.Position = new Vector3(0, mitte / 100f, _kamera.Position.Z);
         Drehen();
         AnsichtGeaendert?.Invoke();
     }
 
-    private void Zoomen(bool naeher) => ZoomSetzen(_kamera.Size * 100f * (naeher ? 0.92f : 1 / 0.92f));
+    private void Zoomen(bool naeher)
+    {
+        if (!_portraetmodus) _wunschCm = null;
+        ZoomSetzen(_kamera.Size * 100f * (naeher ? 0.92f : 1 / 0.92f));
+    }
 
     private void Drehen() => _drehpunkt.Rotation = new Vector3(_neigung * (1 - Figuranteil), _gier, 0);
 

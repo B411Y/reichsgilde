@@ -12,11 +12,9 @@ namespace Reichsgilde;
 /// </summary>
 internal sealed partial class Figurbueste : Node3D
 {
-    internal sealed record Zeile(int Art, string Datei, string Koepfe, float Mass, Vector3 Ort, Vector3 Hautbezug, string Kleid, float Hoehe)
+    internal sealed record Zeile(int Art, string Datei, string Koepfe, string Vorlage, Vector3 Hautbezug, string Kleid, Vector2 Portraet)
     {
         internal string Pfad => $"res://assets/modelle/figuren/koerper/{Datei}.glb";
-        /// <summary>Kopfraum der v6-Köpfe in den Binderaum des Körpers.</summary>
-        internal Transform3D Kopfraum => new(Basis.FromScale(Vector3.One * Mass), Ort);
     }
 
     private static List<Zeile>? _zeilen;
@@ -30,8 +28,8 @@ internal sealed partial class Figurbueste : Node3D
             using var datei = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://daten/editor_koerper.json"));
             static Vector3 Drei(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
             foreach (var z in datei.RootElement.GetProperty("koerper").EnumerateArray())
-                _zeilen.Add(new(z.GetProperty("art").GetInt32(), z.GetProperty("datei").GetString()!, z.GetProperty("koepfe").GetString()!, z.GetProperty("mass").GetSingle(),
-                    Drei(z.GetProperty("ort")), Drei(z.GetProperty("hautbezug")), z.GetProperty("kleid").GetString()!, z.GetProperty("hoehe").GetSingle()));
+                _zeilen.Add(new(z.GetProperty("art").GetInt32(), z.GetProperty("datei").GetString()!, z.GetProperty("koepfe").GetString()!, z.GetProperty("vorlage").GetString()!,
+                    Drei(z.GetProperty("hautbezug")), z.GetProperty("kleid").GetString()!, new(z.GetProperty("portraet")[0].GetSingle(), z.GetProperty("portraet")[1].GetSingle())));
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
         {
@@ -72,6 +70,9 @@ internal sealed partial class Figurbueste : Node3D
         _kopfRuhe = _sk.GetBoneGlobalRest(_kopfKnochen);
         Kopf = KleiderKragen.Kopf(_figur.Rumpf);
         (_oberteil, _oberteilBindung, _kragenkopf, _kopfBindung) = ((ArrayMesh)_figur.Rumpf.Mesh, _figur.Rumpf.Skin, (ArrayMesh)Kopf.Mesh, Kopf.Skin);
+        var kopfpunkte = _figur.Kopfnetz.SurfaceGetArrays(0);
+        _hoehe = kopfpunkte[(int)A.Vertex].AsVector3Array().Max(p => p.Y);
+        _kopfraum = KopfraumMessen(daten, kopfpunkte);
         _halsbild = (_figur.Kopfnetz.SurfaceGetMaterial(0) as BaseMaterial3D)?.AlbedoTexture;
         // Augen, Zähne und Lider bringt der Editor-Kopf mit.
         foreach (var teil in _figur.Koerper.Where(t => t != _figur.Rumpf && t != Kopf)) teil.Visible = false;
@@ -94,6 +95,41 @@ internal sealed partial class Figurbueste : Node3D
     }
 
     internal double Bauzeit { get; private set; }
+
+    // Kopfraum der v6-Köpfe in den Binderaum des Körpers, und die Scheitelhöhe in Metern.
+    private readonly Transform3D _kopfraum;
+    private readonly float _hoehe;
+
+    // Der Körper trägt seinen eigenen Editor-Kopf, nur verkleinert und verschoben. Beides steht in den gemeinsamen UV-Punkten über dem Kiefer.
+    // Gemessen statt gespeichert, damit eine neue Körperdatei gleichen Namens ohne Nacharbeit passt.
+    private static Transform3D KopfraumMessen(Zeile daten, Godot.Collections.Array koerper)
+    {
+        var szene = GD.Load<PackedScene>(EditorKoepfe.Zeile(daten.Vorlage)!.Modell).Instantiate();
+        var netz = szene.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>()
+            .Single(m => m.Name.ToString().EndsWith("_Kopf", StringComparison.Ordinal)).Mesh;
+        var kopf = netz.SurfaceGetArrays(0);
+        szene.Free();
+        static (int, int) Feld(Vector2 p) => (Mathf.RoundToInt(p.X * 5000), Mathf.RoundToInt(p.Y * 5000));
+        static Dictionary<(int, int), Vector3> Punkte(Godot.Collections.Array a) => a[(int)A.Vertex].AsVector3Array().Zip(a[(int)A.TexUV].AsVector2Array())
+            .GroupBy(p => Feld(p.Second)).Where(g => g.Select(p => p.First).Distinct().Count() == 1).ToDictionary(g => g.Key, g => g.First().First);
+        var (hier, dort) = (Punkte(kopf), Punkte(koerper));
+        var paare = hier.Where(p => p.Value.Y > -.4f && dort.ContainsKey(p.Key)).Select(p => (Kopf: p.Value, Koerper: dort[p.Key])).ToList();
+        if (paare.Count < 100) throw new InvalidDataException($"{daten.Datei}: nur {paare.Count} gemeinsame Punkte mit {daten.Vorlage}, der Kopf lässt sich nicht aufsetzen");
+        var raum = Transform3D.Identity;
+        // Zweimal: Einzelne falsch gepaarte Punkte fallen nach der ersten Runde heraus.
+        for (int runde = 0; runde < 2; runde++)
+        {
+            Vector3 Mitte(Func<(Vector3 Kopf, Vector3 Koerper), Vector3> wert) => paare.Aggregate(Vector3.Zero, (m, p) => m + wert(p)) / paare.Count;
+            var (a, b) = (Mitte(p => p.Kopf), Mitte(p => p.Koerper));
+            float mass = paare.Sum(p => (p.Kopf - a).Dot(p.Koerper - b)) / paare.Sum(p => (p.Kopf - a).LengthSquared());
+            raum = new(Basis.FromScale(Vector3.One * mass), b - a * mass);
+            var rest = paare.Select(p => (raum * p.Kopf).DistanceTo(p.Koerper)).ToArray();
+            float grenze = Mathf.Max(.0005f, rest.Order().ElementAt(rest.Length / 2) * 4);
+            if (runde == 0) paare = paare.Where((_, i) => rest[i] <= grenze).ToList();
+            else GD.Print($"[editorfigur] {daten.Datei}: Kopfmaß {mass:F5} aus {paare.Count} Punkten, Rest höchstens {rest.Max() * 1000:F2} mm");
+        }
+        return raum;
+    }
 
     // Flächen des Körpers: Haut, Hautstreifen am Wäscherand, Hose und Brusttuch.
     private static bool IstHaut(BaseMaterial3D? m) => m != null && !m.ResourceName.EndsWith("_Hose", StringComparison.Ordinal) && !m.ResourceName.EndsWith("_Brusttuch", StringComparison.Ordinal);
@@ -127,11 +163,12 @@ internal sealed partial class Figurbueste : Node3D
         var uhr = Stopwatch.StartNew();
         var quelle = (ArrayMesh)editorkopf.Mesh;
         var bindung = (Skin)_kopfBindung.Duplicate();
-        for (int i = 0; i < bindung.GetBindCount(); i++) bindung.SetBindPose(i, bindung.GetBindPose(i) * Daten.Kopfraum);
-        _kopf = kopf;
-        KopfRechnen(kopf, quelle);
+        for (int i = 0; i < bindung.GetBindCount(); i++) bindung.SetBindPose(i, bindung.GetBindPose(i) * _kopfraum);
+        Hals.Rechnen(kopf, quelle);
+        (_kopf, _kopfstand) = (kopf, _toenungsstand);
+        (_kopfKleid, _kopfWaesche) = (Kopfnetz(true), Kopfnetz(false));
         var werte = Enumerable.Range(0, quelle.GetBlendShapeCount()).Select(editorkopf.GetBlendShapeValue).ToArray();
-        Kopf.Mesh = Kopfnetz(_stadt);
+        Kopf.Mesh = _stadt ? _kopfKleid : _kopfWaesche;
         Kopf.Skin = bindung;
         haut.SetShaderParameter("ecken_toenung", Kopftoenung != null);
         haut.SetShaderParameter("hals_an", true);
@@ -148,27 +185,71 @@ internal sealed partial class Figurbueste : Node3D
 
     internal double Kopfzeit { get; private set; }
 
-    // Kleidung und Wäsche binden den Hals verschieden. Jedes Paar aus Kopf und Hals wird nur einmal gerechnet.
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Kopf, string Koerper, bool Kleid), ArrayMesh> Fertig = new();
+    // Kleidung und Wäsche binden den Hals verschieden. Jedes Paar aus Kopf und Hals wird nur einmal gerechnet, je Stand der Tönung.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Kopf, string Koerper, bool Kleid, int Toenung), ArrayMesh> Fertig = new();
+    private static volatile int _toenungsstand;
+    private static Func<string, Vector3, Color>? _kopftoenung;
     private string _kopf = "";
+    private int _kopfstand;
 
-    private ArrayMesh Kopfnetz(bool stadt) => Fertig[(_kopf, Daten.Datei, stadt)];
+    private ArrayMesh Kopfnetz(bool stadt) => Fertig[(_kopf, Daten.Datei, stadt, _kopfstand)];
+    private ArrayMesh? _kopfKleid, _kopfWaesche; // festgehalten, denn eine neue Tönung leert den Vorrat
 
-    internal bool KopfBereit(string kopf) => Fertig.ContainsKey((kopf, Daten.Datei, true)) && Fertig.ContainsKey((kopf, Daten.Datei, false));
+    /// <summary>Beide Netze dieses Kopfs liegen mit der heutigen Tönung bereit.</summary>
+    internal bool KopfBereit(string kopf) => Fertig.ContainsKey((kopf, Daten.Datei, true, _toenungsstand)) && Fertig.ContainsKey((kopf, Daten.Datei, false, _toenungsstand));
 
-    /// <summary>Rechnet die zwei gemeinsamen Netze dieses Kopfs vor. Liest nur Netze und darf im Hintergrund laufen.</summary>
-    internal void KopfRechnen(string kopf, ArrayMesh editorkopf)
+    /// <summary>
+    /// Was ein Kopf vom Körper braucht. Nur Netze, kein Knoten: Der Hintergrundauftrag darf weiterlaufen, wenn die Figur inzwischen weg ist.
+    /// </summary>
+    internal sealed record Halsnetze(Zeile Daten, Transform3D Kopfraum, ArrayMesh Kragen, ArrayMesh Waesche, int Brust, HashSet<int> Schultern)
     {
-        foreach (bool kleid in new[] { true, false })
-            if (!Fertig.ContainsKey((kopf, Daten.Datei, kleid))) Fertig[(kopf, Daten.Datei, kleid)] = Verbinden(editorkopf, kleid ? _kragenkopf : _figur.Kopfnetz, kopf);
+        /// <summary>Rechnet die zwei gemeinsamen Netze dieses Kopfs vor. Darf im Hintergrund laufen.</summary>
+        internal void Rechnen(string kopf, ArrayMesh editorkopf)
+        {
+            if (ProbePause > 0) System.Threading.Thread.Sleep(ProbePause);
+            int stand = _toenungsstand;
+            foreach (bool kleid in new[] { true, false })
+                if (!Fertig.ContainsKey((kopf, Daten.Datei, kleid, stand))) Fertig[(kopf, Daten.Datei, kleid, stand)] = Verbinden(Kopfraum, editorkopf, kleid ? Kragen : Waesche, kopf, kleid ? this : null);
+        }
     }
+
+    /// <summary>Nur für Prüfbilder der Ladeanzeige (<c>--editorprobe=laden</c>): zusätzliche Wartezeit in ms.</summary>
+    internal static volatile int ProbePause;
+
+    internal Halsnetze Hals
+    {
+        get
+        {
+            string Knochen(int i) => _kopfBindung.GetBindBone(i) >= 0 ? _sk.GetBoneName(_kopfBindung.GetBindBone(i)) : _kopfBindung.GetBindName(i);
+            var namen = Enumerable.Range(0, _kopfBindung.GetBindCount()).Select(Knochen).ToList();
+            return new(Daten, _kopfraum, _kragenkopf, _figur.Kopfnetz, namen.IndexOf("spine_03"),
+                Enumerable.Range(0, namen.Count).Where(i => namen[i].StartsWith("clavicle_", StringComparison.Ordinal) || namen[i].StartsWith("upperarm_", StringComparison.Ordinal)).ToHashSet());
+        }
+    }
+
+    /// <summary>Baut eine neue Figur mit diesem Kopf im Hintergrund. Sie hängt noch nicht im Baum und gehört dem Aufrufer.</summary>
+    internal static Task<Figurbueste> Laden(Zeile daten, string kopf, ArrayMesh editorkopf) => Task.Run(() =>
+    {
+        var neu = new Figurbueste(daten);
+        neu.Hals.Rechnen(kopf, editorkopf);
+        return neu;
+    });
 
     /// <summary>
     /// Die eine Stelle für eine Tönung je Kopf: Faktor auf das gemalte Kopfbild an diesem Punkt (Kopfraum), vor dem Umfärben. Die im Editor
     /// gewählte Hautfarbe bleibt damit das Ziel. Vorgabe null heißt keine Tönung. Die Werte kommen später aus einer gemeinsamen Datei für
-    /// Stadt, Räume, Porträt und Editor (RM-3).
+    /// Stadt, Räume, Porträt und Editor (RM-3). Ein neuer Wert gilt auch für schon gezeigte Köpfe. Der Aufruf kommt aus dem Hintergrund.
     /// </summary>
-    internal static Func<string, Vector3, Color>? Kopftoenung { get; set; }
+    internal static Func<string, Vector3, Color>? Kopftoenung
+    {
+        get => _kopftoenung;
+        set
+        {
+            _kopftoenung = value;
+            _toenungsstand++;
+            foreach (var alt in Fertig.Keys.Where(k => k.Toenung != _toenungsstand)) Fertig.TryRemove(alt, out _);
+        }
+    }
 
     /// <summary>Anteil des Körperhalses: oben am Kopf 0, an der Naht zum Rumpf 1. Das vorspringende Kinn gehört ganz zum Kopf (wie kopf_hals.gdshaderinc).</summary>
     private static float Halsanteil(Vector3 p)
@@ -179,7 +260,7 @@ internal sealed partial class Figurbueste : Node3D
 
     // Ecken und Dreiecke der Haut kommen vom Körperkopf, dessen Rand genau auf dem Rumpf liegt. Form und Mimik kommen vom Editor-Kopf,
     // zugeordnet über die gemeinsamen UV. Alles bleibt im Kopfraum, damit Bart und Haaransatz ihre Maße behalten. Den Maßstab trägt die Bindung.
-    private ArrayMesh Verbinden(ArrayMesh editor, ArrayMesh koerper, string kopf)
+    private static ArrayMesh Verbinden(Transform3D kopfraum, ArrayMesh editor, ArrayMesh koerper, string kopf, Halsnetze? kragen)
     {
         var netz = new ArrayMesh { BlendShapeMode = editor.BlendShapeMode };
         for (int k = 0; k < editor.GetBlendShapeCount(); k++) netz.AddBlendShape(editor.GetBlendShapeName(k));
@@ -197,7 +278,7 @@ internal sealed partial class Figurbueste : Node3D
             if (!felder.TryGetValue(Feld(eu[i]), out var liste)) felder[Feld(eu[i])] = liste = [];
             liste.Add(i);
         }
-        var zurueck = Daten.Kopfraum.AffineInverse();
+        var zurueck = kopfraum.AffineInverse();
         var paar = new int[v.Length];
         var hals = new float[v.Length];
         for (int i = 0; i < v.Length; i++)
@@ -222,6 +303,7 @@ internal sealed partial class Figurbueste : Node3D
         using var daten = new Godot.Collections.Array();
         daten.Resize((int)A.Max);
         foreach (var teil in new[] { A.Tangent, A.Color, A.TexUV, A.Bones, A.Weights, A.Index }) daten[(int)teil] = b[(int)teil];
+        if (kragen != null) SchulternLoesen(daten, kopfraum, v, kragen);
         daten[(int)A.Vertex] = v;
         if (Kopftoenung is { } ton) daten[(int)A.Color] = Array.ConvertAll(v, p => ton(kopf, p));
         daten[(int)A.Normal] = n;
@@ -250,6 +332,48 @@ internal sealed partial class Figurbueste : Node3D
         return netz;
     }
 
+    // Der Kragen hängt starr an der oberen Brust, der Hals darüber zum Teil an den Schlüsselbeinen. Sinken die Schultern in der Standhaltung,
+    // zieht das den Hals über dem Kragen nach unten und außen: im Umriss eine Stufe. Über dem Kragen folgt er darum der Brust.
+    // Am Rand zum Rumpf bleibt die Bindung, wie sie ist, sonst risse die Haut im Ausschnitt auf.
+    private static void SchulternLoesen(Godot.Collections.Array daten, Transform3D kopfraum, Vector3[] v, Halsnetze kragen)
+    {
+        const float Ab = .008f, Bis = .025f;
+        var index = daten[(int)A.Index].AsInt32Array();
+        var (knochen, gewichte) = (daten[(int)A.Bones].AsInt32Array(), daten[(int)A.Weights].AsFloat32Array());
+        static (int, int, int) Ort(Vector3 p) => (Mathf.RoundToInt(p.X * 2e3f), Mathf.RoundToInt(p.Y * 2e3f), Mathf.RoundToInt(p.Z * 2e3f));
+        var kanten = new Dictionary<((int, int, int), (int, int, int)), (int Zahl, int Ecke)>();
+        for (int d = 0; d < index.Length; d += 3)
+            for (int j = 0; j < 3; j++)
+            {
+                var (a, b) = (Ort(v[index[d + j]]), Ort(v[index[d + (j + 1) % 3]]));
+                var k = a.CompareTo(b) < 0 ? (a, b) : (b, a);
+                kanten[k] = (kanten.GetValueOrDefault(k).Zahl + 1, index[d + j]);
+            }
+        var rand = kanten.Values.Where(k => k.Zahl == 1).Select(k => v[k.Ecke]).ToArray();
+        int je = knochen.Length / v.Length;
+        for (int i = 0; i < v.Length; i++)
+        {
+            float schulter = 0;
+            for (int k = i * je; k < (i + 1) * je; k++) if (kragen.Schultern.Contains(knochen[k])) schulter += gewichte[k];
+            if (schulter <= 0) continue;
+            float weit = rand.Min(p => p.DistanceTo(v[i])) * kopfraum.Basis.Scale.Y;
+            float loesen = Mathf.SmoothStep(Ab, Bis, weit);
+            if (loesen <= 0) continue;
+            int platz = -1;
+            for (int k = i * je; k < (i + 1) * je; k++)
+            {
+                if (kragen.Schultern.Contains(knochen[k])) gewichte[k] *= 1 - loesen;
+                if (knochen[k] == kragen.Brust || platz < 0 && gewichte[k] < 1e-4f) platz = k;
+            }
+            // Ohne freien Platz trägt der stärkste übrige Knochen den Anteil mit.
+            if (platz < 0) platz = Enumerable.Range(i * je, je).Where(k => !kragen.Schultern.Contains(knochen[k])).DefaultIfEmpty(i * je).MaxBy(k => gewichte[k]);
+            else knochen[platz] = kragen.Brust;
+            gewichte[platz] += schulter * loesen;
+        }
+        daten[(int)A.Bones] = knochen;
+        daten[(int)A.Weights] = gewichte;
+    }
+
     /// <summary>Stadtkleidung oder die Leinenwäsche, die der Körper darunter trägt.</summary>
     internal void KleidungSetzen(bool stadt)
     {
@@ -261,7 +385,7 @@ internal sealed partial class Figurbueste : Node3D
         rumpf.Mesh = stadt ? _oberteil : _figur.Haut;
         var stoffe = stadt ? _hautKleid : _hautWaesche;
         for (int i = 0; i < stoffe.Length; i++) rumpf.SetSurfaceOverrideMaterial(i, stoffe[i]);
-        if (_kopf.Length > 0) Kopf.Mesh = Kopfnetz(stadt);
+        if (_kopfKleid != null) Kopf.Mesh = stadt ? _kopfKleid : _kopfWaesche;
         foreach (var teil in _figur.Kleid.Teile) teil.Visible = stadt;
     }
 
@@ -282,19 +406,22 @@ internal sealed partial class Figurbueste : Node3D
     }
 
     /// <summary>
-    /// Standhaltung der Stadt mit Atem und Kopfdrehung. Gibt die Lage des Kopfes gegenüber der Ruhelage zurück, im Raum des Elternknotens.
+    /// Laufende Bewegung (<see cref="BewegungenSetzen"/>) oder Standhaltung der Stadt, darüber Atem und Kopfdrehung. Gibt die Lage des Kopfes gegenüber der Ruhelage zurück, im Raum des Elternknotens.
     /// </summary>
     /// <param name="kopfGrad">Nicken, Drehen und Neigen aus <see cref="KopfIdle"/> in Grad.</param>
     /// <param name="atem">−1 bis 1.</param>
     internal Transform3D Stellen(Vector3 kopfGrad, float atem, float dt)
     {
-        for (int i = 0; i < _figur.Stand.Length; i++) _sk.SetBonePose(i, _figur.Stand[i]);
+        bool bewegt = ClipStellen(dt);
+        if (!bewegt)
+            for (int i = 0; i < _figur.Stand.Length; i++) _sk.SetBonePose(i, _figur.Stand[i]);
         _sk.SetBonePoseRotation(_brust, _sk.GetBonePoseRotation(_brust) * new Quaternion(Vector3.Right, Mathf.DegToRad(1.25f) * atem));
         var eltern = _sk.GetBoneGlobalPose(_sk.GetBoneParent(_kopfKnochen));
         var lage = _sk.GetBoneGlobalPose(_kopfKnochen);
         lage.Basis = Basis.FromEuler(kopfGrad * (Mathf.Pi / 180)) * lage.Basis;
         _sk.SetBonePoseRotation(_kopfKnochen, (eltern.Basis.Inverse() * lage.Basis).Orthonormalized().GetRotationQuaternion());
-        _figur.Kleid.Stehen(dt);
+        if (bewegt) _figur.Kleid.Bewegen(dt);
+        else _figur.Kleid.Stehen(dt);
         var raum = Transform * _figur.Modell.Transform * Skelettlage();
         return raum * _sk.GetBoneGlobalPose(_kopfKnochen) * _kopfRuhe.AffineInverse() * raum.AffineInverse();
     }
@@ -307,8 +434,8 @@ internal sealed partial class Figurbueste : Node3D
     }
 
     /// <summary>Stellt den Körper so auf, dass sein Kopf dort liegt, wo <paramref name="kopf"/> (Lage des Editor-Kopfs) ist.</summary>
-    internal void Aufstellen(Transform3D kopf) => Transform = kopf * (_figur.Modell.Transform * Skelettlage() * Daten.Kopfraum).AffineInverse();
+    internal void Aufstellen(Transform3D kopf) => Transform = kopf * (_figur.Modell.Transform * Skelettlage() * _kopfraum).AffineInverse();
 
     /// <summary>Scheitel und Sohle in cm im Raum des Elternknotens.</summary>
-    internal (float Oben, float Unten) GrenzenCm => ((Transform * new Vector3(0, Daten.Hoehe, 0)).Y * 100, Transform.Origin.Y * 100);
+    internal (float Oben, float Unten) GrenzenCm => ((Transform * new Vector3(0, _hoehe, 0)).Y * 100, Transform.Origin.Y * 100);
 }

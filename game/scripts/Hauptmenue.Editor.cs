@@ -45,6 +45,7 @@ public partial class Hauptmenue
         portraetScroll.AddChild(PortraetReiter());
         _editor.Reiter.AddChild(portraetScroll); // jede Seite im festen Rahmen der Reiter, notfalls rollt sie (die Tafel springt beim Reiterwechsel nicht)
 
+        _editor.Reiter.TabChanged += _ => _editor.PortraetZeigen(_editor.Reiter.GetCurrentTabControl() == portraetScroll);
         _editor.Reiter.MoveChild(portraetScroll, 2); // Porträt behält seine bisherige Nummer für --editorreiter=2
         _editorFehler = EditorStil.Text(spalte, "", "EdFehler", "hinweis_breite");
         var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Theme = EditorStil.Thema, ThemeTypeVariation = "EdZeile" };
@@ -138,6 +139,7 @@ public partial class Hauptmenue
             WappenZeigen();
         }
         _editor.AnsichtAusOption(EditorOption("editoransicht"), EditorOption("editorkleid"));
+        if (EditorOption("editorprobe") is { } probe) _editor.ProbeStarten(probe);
         SchrittZweiOeffnen();
     }
 }
