@@ -67,9 +67,9 @@ public static class FigurenBaukasten
         _ => null,
     };
 
-    // Eigene Kopfbedeckungen der Stufe 20: Gugel nur Mann, Haube Frau und Halblingin.
+    // Eigene Kopfbedeckungen der Stufe 20: Gugel und Barett nur Mann (N2-11), Haube Frau und Halblingin.
     internal static bool StadtKopfPasst(int art, Kopfbedeckung kopf, string variante) =>
-        kopf != Kopfbedeckung.Barett && KopfFrei(kopf, variante) ||
+        (kopf != Kopfbedeckung.Barett || art == 0) && KopfFrei(kopf, variante) ||
         art == 0 && variante == "gugel" && kopf is Kopfbedeckung.Keine or Kopfbedeckung.Kapuze ||
         art is 1 or 9 && variante == "haube" && kopf == Kopfbedeckung.Haube;
 

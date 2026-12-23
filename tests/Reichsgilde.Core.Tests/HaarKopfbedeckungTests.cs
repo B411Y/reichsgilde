@@ -4,10 +4,10 @@ static class HaarKopfbedeckungTests
 {
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Haaransatz nur bei freiem Kopf", () =>
+        yield return ("Haaransatz bei freiem Kopf und unter dem Barett", () =>
         {
             foreach (var schnitt in Enum.GetValues<HaarRuhe.Schnitt>())
-                Pruefe.Gleich(schnitt == HaarRuhe.Schnitt.Frei, HaarRuhe.MitAnsatz(schnitt));
+                Pruefe.Gleich(schnitt is HaarRuhe.Schnitt.Frei or HaarRuhe.Schnitt.Barett, HaarRuhe.MitAnsatz(schnitt));
         });
 
         yield return ("Elbenflechten bleiben in beiden VAT-Stufen rund und außerhalb des Rocks", () =>

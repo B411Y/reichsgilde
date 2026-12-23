@@ -26,9 +26,17 @@ static class FrisurKleidungTests
                     Pruefe.Gleich(false, FigurenBaukasten.KopfFrei(hut, variante), $"{hut} über {variante}");
                 Pruefe.Gleich(true, FigurenBaukasten.KopfFrei(Kopfbedeckung.Barett, variante), $"Barett über {variante}: volles Haar");
             }
-            // Das Barett öffnet den Körper der Stufe 20 nicht.
-            for (int art = 0; art < 10; art++)
-                Pruefe.Gleich(false, FigurenBaukasten.StadtKopfPasst(art, Kopfbedeckung.Barett, "cotte"), $"Art {art}");
+        }),
+        ("Stadtgewand: Ratsherr, Bürgersohn und Oberhaupt tragen draußen das Barett, nur der Menschenmann (N2-11)", () =>
+        {
+            foreach (var rolle in new[] { "Ratsherr", "Bürgersohn", "Oberhaupt" })
+            {
+                var tracht = FigurenBaukasten.Tracht(rolle, false);
+                Pruefe.Gleich(Kopfbedeckung.Barett, tracht.Kopf, rolle);
+                foreach (var variante in new[] { "cotte", "rock" })
+                    for (int art = 0; art < 10; art++)
+                        Pruefe.Gleich(art == 0, FigurenBaukasten.StadtkoerperErlaubt(art, rolle, tracht.Kopf, variante, "m01", false, tracht.Last), $"{rolle}, Art {art}, {variante}");
+            }
         }),
         ("Stadtgewand: Gugel und Haube nur beim passenden Schnitt, Berufshüte bleiben am Arbeitsmodell", () =>
         {

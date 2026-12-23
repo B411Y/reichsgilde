@@ -422,16 +422,18 @@ public partial class Stadtansicht
         StoffAnlegen(figur, modell, innen); // Rock mit Kettenknochen: Federwahl (Stadtansicht.Stoff.cs)
         if (!innen)
         {
+            // Nur der Stadtkörper trägt das Barett: Dort endet das Haar oben an seinem Rand, das Arbeitsmodell zeigt das volle Haar.
+            bool stadtbarett = art == 0 && aussehen.Kopf == Kopfbedeckung.Barett && daten.Varianten[variante] is not ("gugel" or "kutte");
             if (FigurenBaukasten.StadtkoerperErlaubt(art, rolle, aussehen.Kopf, daten.Varianten[variante], frisur, aussehen.Schuerze, aussehen.Last)
                 && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
-                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, schnitt);
+                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, stadtbarett ? HaarRuhe.Schnitt.Barett : schnitt);
             if (art is 2 or 3 && !figur.ProbeRuecklast)
             {
                 figur.Gehclip = _gangbau.Einrichten(sk, spieler, art, figur.Gang); // dasselbe Skelett wie oben
             }
             _probeTrachten[figur] = new ProbeTracht(art, variante, ProbeFarbe(aussehen.Gewand), ProbeFarbe(aussehen.Beinkleid), ProbeFarbe(aussehen.Haut),
                 ProbeFarbe(aussehen.Haar), ProbeFarbe(aussehen.Kopffarbe), fuss, zubehoer,
-                art == 0 && aussehen.Kopf == Kopfbedeckung.Barett && daten.Varianten[variante] is not ("gugel" or "kutte"),
+                stadtbarett,
                 bart, bart ? ProbeFarbe(bartton) : 0, frisur, aussehen.Haar, schnitt);
             ProbeArtAnfordern(art);
             if (_probeVat && ProbeArtGebacken(art)) modell.Visible = false;
@@ -1381,7 +1383,7 @@ public partial class Stadtansicht
             {
                 var ton = tracht.HaarTon.SrgbToLinear();
                 var lageHaar = fern.GlobalTransform * kopf * HaarSitze[tracht.Art].Lage(true);
-                HaarMitAnsatzEintragen(tracht, lageHaar, ton, FigurenLod.EigeneHaarkapseln(tracht.Art));
+                HaarMitAnsatzEintragen(tracht, lageHaar, ton, FigurenLod.EigeneHaarkapseln(tracht.Art), tracht.Stadtbarett);
             }
             _kleiderImBild.Add(fern);
             _probeGezeichnet++;

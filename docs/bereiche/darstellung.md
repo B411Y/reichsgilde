@@ -608,9 +608,11 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Fix | `Stadtansicht.Raster.cs` merkt sich die Bodenhöhe je Rasterpunkt und „liegt in einer Bauzone“ je Linienstück (geleert bei Änderung von Gelände, Raster oder gezeigten Zonen). Köln, Platzwahl mit wanderndem Umriss: Bilder über 50 ms 863 → 5. Das Bild bleibt gleich (Höhe am Rasterpunkt statt eine halbe Linienbreite daneben). | 21.12.2026 |
 | Messhilfe | `--ladezeit=dauer` protokolliert jedes lange Bild der Partie mit Abschnitten, Pipelines, GC und Knoten gegen Zeichnen; `--bauwandern` bewegt den Umriss ohne Maus. Ohne die Optionen kostet beides nichts. | 21.12.2026 |
 
-### Kahler Hinterkopf unter dem fehlenden Barett (23.12.2026)
+### Barett draußen, volles Haar drinnen (N2-11, 23.12.2026)
 
 | Thema | Entscheidung |
 |---|---|
 | Fehler | Männer mit Barett in der Tracht (Oberhaupt, Ratsherr, Schreiber, Gäste) galten in Räumen und am Arbeitsmodell als bedeckt. Dort gibt es kein Barett, übrig blieben nur Randsträhnen. |
-| Regel | Als bedeckt zählt nur, wer wirklich etwas auf dem Kopf trägt. Mit Barett in der Tracht zeigt das Arbeitsmodell das volle Haar der ererbten Frisur (`FigurenBaukasten.KopfFrei`). Der Stadtkörper der Stufe 20 bleibt unverändert. |
+| Regel | Als bedeckt zählt nur, wer wirklich etwas auf dem Kopf trägt. Mit Barett in der Tracht zeigt das Arbeitsmodell das volle Haar der ererbten Frisur (`FigurenBaukasten.KopfFrei`). |
+| Barett (N2-11, Nutzer) | Ratsherr, Bürgersohn und Oberhaupt (Menschen) tragen draußen am Stadtkörper wieder das abgenommene Barett. Seit dem Abgleich mit den Frisuren (19.12.2026) war es dort nicht mehr zugelassen. Drinnen freier Kopf mit vollem Haar. |
+| Haar unter dem Barett | Eigener Schnitt `HaarRuhe.Schnitt.Barett`: Die Haarkarten enden oben am Rand des Baretts, darunter bleiben Seiten und Hinterkopf voll. Langes Haar hängt heraus. |

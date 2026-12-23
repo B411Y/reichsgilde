@@ -328,6 +328,10 @@ public partial class Stadtansicht
                     Anlegen(KartenName(id, schnitt, stufe) + StadtZusatz, Karte(id, schnitt, stufe, true),
                         Kartenfarbe(Colors.White, HaarKleid(id, schnitt), art));
             }
+            if (art != 0) continue; // das Barett trägt nur der Stadtmann der Menschen
+            foreach (var stufe in new[] { HaarRuhe.Stufe.Mittel, HaarRuhe.Stufe.Fern })
+                Anlegen(KartenName(id, HaarRuhe.Schnitt.Barett, stufe), Karte(id, HaarRuhe.Schnitt.Barett, stufe),
+                    Kartenfarbe(Colors.White, HaarKleid(id, HaarRuhe.Schnitt.Barett)));
         }
 
         void Anlegen(string name, Mesh netz, Material stoff)
@@ -363,11 +367,12 @@ public partial class Stadtansicht
 
     // Arbeitsmodell und Stadtgewand verwenden unterschiedliche Kopfposen.
     // Ansatz und Karten müssen in beiden Fällen dieselbe Pose und Farbe bekommen.
-    private void HaarMitAnsatzEintragen(ProbeTracht tracht, Transform3D kopf, Color farbe, bool stadt = false)
+    private void HaarMitAnsatzEintragen(ProbeTracht tracht, Transform3D kopf, Color farbe, bool stadt = false, bool barett = false)
     {
+        var schnitt = barett ? HaarRuhe.Schnitt.Barett : tracht.Schnitt;
         var stufe = _probeFern ? HaarRuhe.Stufe.Fern : HaarRuhe.Stufe.Mittel;
-        if (HaarRuhe.MitAnsatz(tracht.Schnitt))
+        if (HaarRuhe.MitAnsatz(schnitt))
             Eintragen("Haaransatz_" + tracht.Frisur, kopf, farbe.R, farbe.G, farbe.B, 1);
-        Eintragen(KartenName(tracht.Frisur, tracht.Schnitt, stufe) + (stadt ? StadtZusatz : ""), kopf, farbe.R, farbe.G, farbe.B, 1);
+        Eintragen(KartenName(tracht.Frisur, schnitt, stufe) + (stadt ? StadtZusatz : ""), kopf, farbe.R, farbe.G, farbe.B, 1);
     }
 }
