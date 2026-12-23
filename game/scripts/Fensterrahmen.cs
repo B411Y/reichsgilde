@@ -104,7 +104,10 @@ public partial class Fensterrahmen : Node
     public static Vector2 LageUeberLade(Vector2 groesse, Vector2 sichtbar)
     {
         var unten = Math.Max(Rollbereich.LeistenHoehe, Math.Min(FensterStil.Mass("fenster_unten"), sichtbar.Y - Rollbereich.KopfHoehe - groesse.Y));
-        return new Vector2((sichtbar.X - groesse.X) / 2, sichtbar.Y - unten - groesse.Y);
+        var oben = sichtbar.Y - unten - groesse.Y;
+        // Passt sie nicht über die Lade, aber unter die Zeitleiste, bleibt diese frei und die Tafel reicht tiefer (Markt und Lager bei 150 %)
+        if (oben < Rollbereich.KopfHoehe && groesse.Y <= sichtbar.Y - Rollbereich.KopfHoehe) oben = Rollbereich.KopfHoehe;
+        return new Vector2((sichtbar.X - groesse.X) / 2, oben);
     }
 
     /// <summary>
