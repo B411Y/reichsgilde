@@ -22,4 +22,20 @@ public sealed partial class KiRivale
         if (!_w.Bauen.ZeilenAktiv) return _w.Bauen.Bauorte(Konto, vorlage);
         return _w.Bauen.Frontorte(Konto, vorlage).Where(o => _w.Bauen.Abriss(o).Geld <= spielraum + 1e-9).ToList();
     }
+
+    /// <summary>
+    /// Dieselben Stellen wie <see cref="KiBauorte"/>, aber ohne die Frage, ob das Haus das Gebäude schon bauen darf – für die Suche, bevor die KI
+    /// ein fremdes Handwerk erlernt (<see cref="Bauwesen.Frontorte"/> und <see cref="Bauwesen.Bauorte"/> bleiben ohne das Handwerk leer).
+    /// Einzeln gerechnet: Wer nur wissen will, ob es eine Stelle gibt, hört bei der ersten auf.
+    /// </summary>
+    internal IEnumerable<BauBefehl> BauplaetzeOhneHandwerk(BauBefehl vorlage, double spielraum)
+    {
+        var bauen = _w.Bauen;
+        if (!bauen.ZeilenAktiv) return bauen.FreieOrte(vorlage);
+        if (bauen.ZeilenFronten is not { } fronten || bauen.Mass(vorlage) is not { } mass) return Array.Empty<BauBefehl>();
+        var suche = new Bauwesen.Platzsuche(_w.Karte!);
+        return bauen.Frontstellen(fronten, mass.Breite, vorlage)
+            .Select(s => vorlage with { Front = s.Stelle, X = s.Rechteck.X, Z = s.Rechteck.Z, Drehung = s.Rechteck.Umschliessend().Drehung })
+            .Where(b => bauen.PlatzVerboten(b, suche) is null && bauen.Abriss(b).Geld <= spielraum + 1e-9);
+    }
 }

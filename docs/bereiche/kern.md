@@ -108,6 +108,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Füllhäuser, 05.12.2026) Die Greybox fasst auch mit jedem vierten Füllhaus (36 Hausplätze) nicht jeHaus × Häuser und bleibt bei der alten Regel der Bürgerdichte; zurück käme sie erst ab etwa 40 Hausplätzen (z. B. keine Füllhäuser an Karrenstraßen: 48, dann aber fast keine Füllhäuser mehr). Entscheidung des Nutzers.
 - Kapazitätsprüfung, Startorte an den Fronten (11.12.2026): In Köln sind zwei der vier Häppchen (Fronten, Stellen) gröber als die übrigen der Prüfung (längstes sonst 4 ms): in den ersten vier bis sechs Läufen eines Prozesses je 105–235 ms, danach je 12–25 ms (Probe 12.12.2026, Release, je Lauf ein Gebäude versetzt; die „rund 110 ms“ vom 11.12. waren solche ersten Läufe). Sie laufen nur nach einer Änderung an Gebäuden, Wegen, Bauzonen oder Mauern. Der Test „Kapazität Köln unter 150 ms“ misst sie nicht (sie sind dort gemerkt). Stört es in der Kartenwerkstatt, `Stadtfronten` und `Bauwesen.Startfrontorte` in Schritten rechnen
 - (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten einstellen) und wird in derselben Minute gespeichert und geladen, zählt das Laden die Einwohner sofort neu, das Original erst im nächsten Tick. Ein weiterer Handel in dieser Minute kostet dann verschieden viel (Probe mit 10 Dolchen: Original 1.728, geladen 1.722 Gulden). Möglich: nach jedem Befehl neu zählen oder die Faktoren speichern. Empfehlung: nach dem Befehl zählen, sobald der Mehrspieler mitten in der Partie lädt
+- (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Seit dem Zusammenführen mit den KI-Befunden verkauft und kündigt die KI in dieser Stunde nicht mehr, ein Mensch kann es dort nicht (Befehle laufen nicht mitten in der Abrechnung): Der Fall kommt im Spiel nicht mehr vor. Eine Regel dafür wäre nur noch Absicherung. Entscheidung des Nutzers.
+- (Lohn ab der Einstellung, 22.12.2026, an spiel-ki) Die KI legt beim Einstellen weiter einen vollen Jahreslohn zurück (`KiRivale.PersonalBesetzen`, ebenso bei Wächtern), obwohl sie abends nur noch den Rest des Jahres zahlt. Das ist vorsichtig, nicht falsch. Empfehlung: so lassen, eine Änderung nur mit Messung.
 
 ## Entscheidungen
 
@@ -199,6 +201,22 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Name (ET-2) | Nutzer: Der Einrichtungskauf „Eisentür“ heißt im Spiel „Verstärkte Eichentür“ (alle zehn Berufe, Lexikon, Spielbuch). Kennung `Eisentuer`, Preis 150, Spalte, `abStufe` und Wirkung (`einbruchFaktor` 0,5) bleiben, ebenso Knoten- und Dateinamen (`Einrichtung_Eisentuer`, `einrichtung_eisentuer.png`). | 22.12.2026 |
 | Datenversion | Bleibt 110: Kein Wert, kein Feld und keine Regel ändert sich, nichts im Code fragt danach. Ein Spielstand bringt seine Daten mit; alte Partien laden unverändert und zeigen weiter „Eisentür“, neue den neuen Namen. | 22.12.2026 |
 | Merge | Erst zusammen mit dem Türmodell. | 22.12.2026 |
+
+### Befunde der API-Prüfung: Bauen, Gelände, Kartenwerkstatt (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Laufender Strich | Rückgängig, Wiederholen und Speichern beenden auch einen Gelände- oder Bodenstrich zuerst als Schritt (`Kartenentwurf.StricheBeenden`), wie bisher den Felsstrich. Die Stadtansicht hört dann auf zu malen (kleine Änderung in `Stadtansicht.Kartenwerkstatt.Gelaende.cs` und `.Boden.cs`, Bereich Darstellung). | 22.12.2026 |
+| Partiekarte | `MitBelegung` gibt Geländeform, Wasserplan und Bauflächen nicht mehr weiter: Eine schon gerechnete Form fragte die Bauflächen der Vorlage ab, Neubauten wurden nicht eingeebnet. | 22.12.2026 |
+| Gleiche Wegnamen | Mehrere Wege mit Front und demselben Namen bekommen eigene Parzellen-Kennungen („Krumme Gasse#1\|L\|0“); der letzte behält den Namen allein, auf ihn zeigten die Kennungen in Spielständen. Greybox und Köln haben keine doppelten. | 22.12.2026 |
+| Lücke neben Neubau | Vor der Mauer geht eine Lücke, neben der inzwischen näher als `einzelAbstand` gebaut wurde, nach ihrer Frist an das Grundstück des Neubaus, wie beim Abriss (`Freigeben`). Nicht gewählt: das Bauen neben einer Lücke ablehnen – dort steht ja kein Haus. | 22.12.2026 |
+| Abriss, Einzug | `Entfernen` nimmt das Grundstück zuerst aus der Liste und gibt dann seine Stücke frei. Vorher galt die eigene Lücke beim Umzug als „neben einem Neubau“, ein suchender Haushalt zog erst Jahre später ein. | 23.12.2026 |
+| Fluss mit zwei Punkten | `Wasserform` tastet auch ihn alle 1 m ab; `Wegkurve` und damit alle Wege bleiben. | 22.12.2026 |
+| Mauerring | Das Längsprofil einer geschlossenen Mauer mittelt über die Naht. Wege, die im Ring laufen, bleiben (sie tragen kein „geschlossen“, und an ihnen hängen Fahrzeiten). | 22.12.2026 |
+| Nur eigene Tiefe | Die Datei bleibt, wie sie war (`[x, z, breite, tiefe]`). Beim Öffnen gilt eine Breite vor der Tiefe, die gleich der des Flusses ist, nicht mehr als eigene; das heilt auch ältere Dateien. Nicht gewählt: 0 schreiben – das änderte die Probestadt-Karte. | 22.12.2026 |
+| Datei ohne `gebaeude` | Neue Gebäude werden geschrieben; ohne Gebäude fehlt der Abschnitt weiter. | 22.12.2026 |
+| Umriss Umlandbetrieb | Beim Setzen verlangt `PruefeStelle` noch keinen Betriebsnamen; beim Ziehen und in der Fehlerliste schon. | 22.12.2026 |
+
 ### Befunde der Code-Prüfung (PR #…)
 
 | Thema | Entscheidung | Datum |
@@ -208,3 +226,76 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Riesige Mengen | Ladeflächen, Laderäume und Lagerplatz rechnen in `long`, Arbeitsplätze ohne Summe. Abgelehnt wird vor der Preisrechnung; gültige Mengen ergeben dasselbe. | 22.12.2026 |
 | Reihenfolge | Bewerbungen, Karrenladung und Gedächtnis der KI stehen in Textordnung (ordinal) im Spielstand. Die Prüfsumme ändert sich dadurch gegenüber früheren Ständen. Verkauft ein Karren mehrere Waren, kann sich eine Geldsumme in der letzten Stelle ändern (auf 10 Stellen gleich, geprüft an zwei Partien). `Schiff._ladung` bleibt: Ein Schiff wird immer ganz entladen, bevor es neu lädt; eine Probe mit 11 Überfällen fand keine Abweichung. | 22.12.2026 |
 | Sollwerte | Die drei Prüfsummen in `AlterSpielstandSollwertTests` sind neu gerechnet, allein wegen der Reihenfolge: Mit den alten Reihenfolgen von Karrenladung und KI-Gedächtnis galten im selben Kern noch die alten Werte. Sortiert und auf 9 Nachkommastellen gerundet sind alter und neuer Stand in allen drei Jahren gleich. `HafenRuhtTests` hält unverändert. | 22.12.2026 |
+
+### Befunde der Wirtschaftsprüfung (PR #…)
+
+Tests: `WirtschaftsBefundeTests`. Keine Werte und keine Datenversion geändert.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Startkarren | Der Karren der Startausstattung (`Karren.Startkarren`, im Spielstand nur wenn wahr) bringt beim Verkauf keinen Erlös – sonst brachte Pachten, Verkaufen, Kündigen Geld aus dem Nichts. Abgeben geht weiter. Eine KI in Not gibt ihn nicht her; beim Tausch zählt er mit 0, sie tauscht ihn darum seltener. Ältere Spielstände kennen das Merkmal nicht, ihre Karren gelten als gekauft. Vom Nutzer bestätigt: Karren aus alten Spielständen bringen weiter den halben Preis. | 22.12.2026 |
+| Lohn beim Entlassen | Nutzer: anteilig bis zu dieser Uhrzeit, wie beim Betriebsverkauf, auch Wächter und Hauswächter; sofort als Personalkosten gebucht. Die KI entlässt niemanden, für sie ändert sich dadurch nichts. Seit wann der Lohn zählt: siehe „Lohn ab der Einstellung“. | 22.12.2026 |
+| Lohnstufe | Betriebsverkauf und Entlassen rechnen wie die Jahresabrechnung mit der Lohnstufe im Mittel der Arbeitsminuten (`Betrieb.MittlererLohnFaktor`), nicht mit der des Augenblicks. | 22.12.2026 |
+| Lagen | `Lagenwesen.Ertragsfaktor` ist eine reine Abfrage; den Lagefaktor an den Marktständen setzt nur `MarktSetzen`. | 22.12.2026 |
+| Karren umschalten | Steht ein automatischer Karren beladen daheim, lädt er zuerst ab. Vorher überschrieb das Beladen die Ware. | 22.12.2026 |
+| Gewinn je Stück | Rechnet `PreisFaktor` und `RohstoffFaktor` des Betriebs ein (Vorarbeiter, Ladentheke) wie die Abrechnung; der Hinweis nennt beide Faktoren. | 22.12.2026 |
+| Standesgebühr | Der nächste Stand braucht neben dem Reinvermögen die Gebühr in bar. | 22.12.2026 |
+| Rücklage | `OffeneJahreskosten` rechnet die Vorratskammer ein wie die Zahlung. | 22.12.2026 |
+| Unfall | In der letzten Stunde des Jahres gilt der Ausfall bis zu diesem Jahreswechsel, nicht für das ganze nächste Jahr. | 22.12.2026 |
+| Barde | Ab 22 Uhr nicht mehr buchbar, außer im Gasthaus: Am Stammtisch wirkt er noch zum Jahreswechsel. | 22.12.2026 |
+| Erfahrung im Umland | Bei zwei Rohstoffen sammelt niemand Erfahrung, wenn jeder Rohstoff, an dem gearbeitet wird, stillsteht. | 22.12.2026 |
+
+### Lohn ab der Einstellung (PR #…)
+
+Tests: `LohnAbEinstellungTests`. Keine Werte und keine Datenversion geändert.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Beginn | Nutzer: Der Lohn zählt erst ab der Einstellung, beim Entlassen, beim Betriebsverkauf und am Jahresende, für Arbeiter aller Stufen, Wächter und Hauswächter. Wer länger da ist, bekommt das ganze Jahr. Handgeld und Brief bleiben Einmalkosten, eine Beförderung ändert den Beginn nicht. | 22.12.2026 |
+| Kündigung | Nutzer: Wer selbst kündigt, bekommt den Lohn anteilig wie beim Entlassen, die Meldung nennt den Betrag. Neues Statut, Verhaftung und Bankrott zahlen weiter nichts für das angefangene Jahr. | 22.12.2026 |
+| Spielstand | Neue Felder `LohnAb`, `WaechterLohnAb`, `HauswaechterLohnAb`, nur im Jahr der Einstellung geschrieben. Fehlen sie (alte Spielstände), zählt das Jahr ab seinem Beginn. `EingestelltUm` steht schon in alten Ständen und taugt darum nicht als Lohnbeginn; es bleibt die Dienstzeit. | 22.12.2026 |
+| Jahreswechsel | Die letzte Stunde wird abgerechnet, wenn die Uhr schon auf dem neuen Jahr steht. Bis zur Lohnzahlung zählt das alte Jahr: Wer dann kündigt, bekommt es ganz, wer dann anfängt, kostet erst im neuen Jahr. | 22.12.2026 |
+| Rücklage | `OffeneJahreskosten` und `OffeneKosten` rechnen die Löhne ab der Einstellung, für den Verwalter und die Hochrechnung der KI. Lohnkosten im Jahr, Lohn je Arbeiter und Gewinn je Stück bleiben Jahresbeträge. | 22.12.2026 |
+| Sollwerte | `AlterSpielstandSollwertTests` (drei Jahre) und `HafenRuhtTests` (drittes Jahr) sind neu gerechnet, allein wegen des Lohnbeginns: Löscht man ihn im selben Kern nach jeder Minute, gelten überall die alten Werte. Für den Sammelstand siehe „Zusammenführen der API-Prüfung“. `BetriebsrechnungTests` erwartet den Lohn eines um 9 Uhr Eingestellten jetzt ab 9 Uhr statt für das ganze Jahr. | 22.12.2026 |
+
+### Befunde der Code-Prüfung: Familie, Geheimnisse, Rat, Gericht, Unterwelt (PR #…)
+
+Jeder Fall ist mit einem Test in `ApiLebenTests` nachgestellt, der ohne die Behebung scheitert. Werte und Datenversion bleiben.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Abstürze | Taschendiebe: Sind in der angefangenen Stunde alle entlassen, bleibt die Beute, gefasst wird niemand (der Wurf bleibt, damit die Zufallsfolge gleich ist). Strafmaß: Der kleinste Ganzzahlwert wird abgelehnt. | 22.12.2026 |
+| Kerker | Die Strafe gilt der Person: Mit dem Tod des Oberhaupts endet sie (`GefangenerTot`, ohne Wurf), auch wenn das Haus erlischt. Der Pranger gilt dem Haus und bleibt. Wer am Gerichtstag in den Kerker kommt, steht in der Sitzung danach nicht zur Wahl (Rat und Domprediger). | 22.12.2026 |
+| Zweite Klage | Hat ein früheres Verfahren desselben Gerichtstags Beweise erledigt und reicht der Rest nicht, wird das Verfahren eingestellt: keine Entschädigung, kein Freispruch, die Gebühr bleibt. Fehlten die Beweise schon vorher, bleibt der Freispruch. | 22.12.2026 |
+| Forderungen | Hinfällig werden: Lösegeld mit dem Tod der Geisel, alle Briefe von und an ein Haus, das ausscheidet (seine Geiseln sind frei), ein Erpresserbrief, sobald sein Geheimnis öffentlich ist. Eine Frage gehört zu genau einem Brief (Vergleich über das Jahr). | 22.12.2026 |
+| Nacht der Diebe | Ohne Leute wird kein Auftrag ausgeführt. Um 20 Uhr erledigte Aufträge zählen bis zum letzten Versuch der Nacht mit (`DiebeStand.Erledigt`, nur nachts geschrieben). Eine zweite Sabotage am selben Betrieb lehnt die Bande ab, solange er brennt und in dieser Nacht noch Versuche folgen. | 22.12.2026 |
+| Geheimnisse | Die Schande fällt erst nach der Ratssitzung weg und zählt so in zwei Sitzungen, wie Spielbuch und Meldung sagen. Gerede erreicht auch, wer das Geheimnis nur aus der Beichte kennt. | 22.12.2026 |
+| Krankheit | Die Frist der Frage endet spätestens in der letzten Minute des Jahres, damit der Medicus der Voreinstellung vor der Jahresrechnung kommt. | 22.12.2026 |
+| Haushalt | Das Kassenbuch merkt sich den Steuersatz seines Jahres (`KassenbuchStand.SteuersatzProzent`, nur geschrieben, wenn er vom geltenden abweicht); `HaushaltMit` rechnet von ihm aus. | 22.12.2026 |
+| Zielvermögen | Nur Häuser im Spiel zählen. | 22.12.2026 |
+| Hauschronik | Einträge der Jahresrechnung stehen im alten Jahr, wie Tod und Erbfolge (`Stadtwirtschaft.RechnetAltesJahrAb`); alte Einträge bleiben. Dazu Gründungsalter und „geb.“ berichtigt. Im Entwicklerfenster hat auch ein Kind ohne zweiten Elternteil Talente. | 22.12.2026 |
+| Sollwerte | Der dritte Wert in `AlterSpielstandSollwertTests` ist neu, allein wegen der zweiten Klage (Gerichtstag 1408): Ohne diese eine Änderung galten im selben Kern alle drei alten Werte. `HauschronikUrteilTests` erwartete das neue Jahr und damit den Fehler. | 22.12.2026 |
+
+### Krötenschleim, Geldleiher, zweite Klage, Ämtersperre (PR #…)
+
+Tests in `ApiLebenTests`. Werte und Datenversion bleiben.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Krötenschleim | Nutzer: Die Krankheit dauert mindestens ein ganzes Spieljahr ab der Vergiftung, ohne Messung vorher. Kürzere Krankheiten enden also erst Ende des nächsten Jahres, solche mit `dauer` 2 wie bisher; Medicus und Schnaps heilen wie bisher. Folge: Ruhr und Lungenentzündung würfeln ohne Hilfe zweimal um den Tod (4 → 7,8 %, 8 → 15,4 %; je gelungenem Anschlag im Mittel 2,4 → 4,6 %). | 22.12.2026 |
+| Krötenschleim, Sterberisiko | Nutzer: Das höhere Sterberisiko (im Mittel 4,6 % je gelungenem Anschlag ohne Hilfe) bleibt so. | 23.12.2026 |
+| Geldleiher | Nutzer: Der Kreditausfall rechnet nach dem höchsten Kassenstand des laufenden Jahres (`Bankwesen.KassenHoechststand`, auch nach Abheben oder Diebstahl). Gibt die Kasse den Verlust nicht her, geht der Rest vom Bargeld ab, notfalls ins Minus wie eine fällige Kreditrate. Neues Feld `BankStand.KassenHoechststand`, nur geschrieben, wenn dieses Jahr Geld aus der Kasse ging; alte Stände beginnen mit dem Kassenstand von jetzt. Gilt ebenso für die KI; der erwartete Nutzen der Pfandkammer und der Hinweis in der Betriebsverwaltung rechnen mit demselben Wert. Mit dem Verkauf verfällt er. | 22.12.2026 |
+| Zweite Klage | Nutzer: Wird sie eingestellt, behält die Stadt die Gerichtsgebühr (unverändert). | 22.12.2026 |
+| Ämtersperre | Verdacht nachgestellt, kein Fehler, nichts geändert: Ein am Ende von Jahr J verurteilter Ratsherr ist in den Sitzungen am Ende von J, J+1 und J+2 gesperrt und in J+1 bis J+3 ohne Amt, also drei volle Jahre, wie Spielbuch und Urteil sagen. Die Sitzung am Ende von J+3 besetzt die Ämter für das vierte Jahr. Der Pranger rechnet genauso. | 23.12.2026 |
+
+### Zusammenführen der API-Prüfung (PR #…)
+
+Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte und Datenversion (110) bleiben.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Lohngrenze der KI | Bleibt vorsichtig: Sie zieht volle Jahreslöhne aller Eingestellten ab, obwohl im Jahr der Einstellung nur der Rest fällig wird. Eine genauere Rechnung (`OffeneLohnkosten`) nur mit Messung. | 23.12.2026 |
+| Sollwerte | `AlterSpielstandSollwertTests`: alle drei Jahre neu. Belegt: Lohn ab der Einstellung, Orks und Oger nur Männer, „erlernt den Beruf“ und die eingestellte zweite Klage zusammen zurückgenommen ergeben im selben Kern genau die Werte von main; was jede Änderung allein bewirkt, steht am Test. `HafenRuhtTests`: Der Wert aus „Lohn ab der Einstellung“ gilt unverändert. | 23.12.2026 |
+| Texte | Lexikon, Ladetipps und Spielbuch nennen dazu: Lohn ab der Einstellung und beim Gehen, Karren vom Anfang ohne Erlös, Standesgebühr in bar, Ausfall nach dem höchsten Kassenstand, Barde nur bis 22 Uhr, Lohngrenze der KI. | 23.12.2026 |
+| Freiherr | Nutzer: „Kaiserliche Privilegien beanspruchen“ ist gestrichen, dafür gibt es keine Regel. `privilegien` fehlt beim Freiherrn in `wirtschaft.json`; das Rathaus lässt die Zeile dann weg. Spielstände bringen ihre Daten mit, alte Partien zeigen den Satz weiter. | 23.12.2026 |
+| Leerzeichen im Lexikon | `SpielertexteTests` prüft: nach jedem Satzzeichen ein Leerzeichen. | 23.12.2026 |

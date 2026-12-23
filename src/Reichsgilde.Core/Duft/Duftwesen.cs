@@ -243,7 +243,7 @@ public sealed class Duftwesen
         _w.Rat.GunstAendern(r, ziel, "zwietracht", "Blume der Zwietracht", -Daten.Zwietracht.Gunst);
         _w.Justiz.TatMelden(konto, Vergehen.Intrige, $"{ratsherr} gegen {ziel.Inhaber}", preis > 0 ? preis : _w.Markt[ware].Preis);
         _w.Melden($"{ratsherr} ist neuerdings schlecht auf {ziel.Inhaber} zu sprechen.");
-        return Befehlsergebnis.Ok($"Die {ware} wirkt ({Herkunft(preis)}): {ratsherr} verliert {Zahlenformat.Ganz(Daten.Zwietracht.Gunst)} Gunst für {ziel.Inhaber}. " +
+        return Befehlsergebnis.Ok($"Die {ware} wirkt ({Herkunft(preis)}): {ratsherr} denkt schlechter über {ziel.Inhaber} (Meinung −{Zahlenformat.Ganz(Daten.Zwietracht.Gunst)}). " +
                                   "Eine Intrige – wer sie euch nachweist, kann euch anklagen.");
     }
 

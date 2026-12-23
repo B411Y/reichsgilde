@@ -39,11 +39,15 @@ public sealed partial class Familienbuch
         _ => 0,
     };
 
-    /// <summary>Trägt ein Ereignis in die Chronik des Hauses ein (nichts, wenn das Haus keine Familie hat). Die Minute ist die der Uhr.</summary>
+    /// <summary>
+    /// Trägt ein Ereignis in die Chronik des Hauses ein (nichts, wenn das Haus keine Familie hat). Die Minute ist die der Uhr – in der
+    /// Jahresrechnung (Urteil, Wahl, Erbfall) die letzte des alten Jahres, zu dem das Ereignis gehört.
+    /// </summary>
     internal void ChronikEintragen(Konto konto, Chronikart art, string text, Person? person = null, bool vertraulich = false)
     {
         if (!IstAktiv || Von(konto) is not { } f) return;
-        f.ChronikListe.Add(new Hauschronikeintrag(art, _w.Uhr.VergangeneMinuten, person?.Nummer, Kuerzen(text), vertraulich));
+        var minute = _w.Uhr.VergangeneMinuten - (_w.RechnetAltesJahrAb ? 1 : 0);
+        f.ChronikListe.Add(new Hauschronikeintrag(art, minute, person?.Nummer, Kuerzen(text), vertraulich));
         ChronikBegrenzen(f);
     }
 
@@ -87,13 +91,14 @@ public sealed partial class Familienbuch
         return text.Length <= ChronikTextLaenge ? text : text[..(ChronikTextLaenge - 1)].TrimEnd() + "…";
     }
 
-    /// <summary>Nur der erste Satz einer alten Meldung (beim Ergänzen aus dem Verlauf): bis zum ersten „. “ oder „! “.</summary>
+    /// <summary>Nur der erste Satz einer alten Meldung (beim Ergänzen aus dem Verlauf): bis zum ersten „. “ oder „! “ (nicht nach „geb.“).</summary>
     private static string ErsterSatz(string text)
     {
         var ende = -1;
         foreach (var zeichen in new[] { ". ", "! " })
         {
             var i = text.IndexOf(zeichen, StringComparison.Ordinal);
+            while (i >= 0 && text[..i].EndsWith(" geb", StringComparison.Ordinal)) i = text.IndexOf(zeichen, i + 1, StringComparison.Ordinal);
             if (i >= 0 && (ende < 0 || i < ende)) ende = i;
         }
         return ende < 0 ? text : text[..(ende + 1)];

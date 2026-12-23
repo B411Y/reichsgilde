@@ -20,6 +20,9 @@ public partial class Stadtansicht
     /// <summary>Das Wohnhaus des Spielers als betretbares Gebäude (null, solange es keine Wohnhäuser gibt).</summary>
     private SonderbauAnsicht? _wohnhausAnsicht;
 
+    /// <summary>So viele Einträge in <see cref="InnenAnsicht.Raumzustaende"/> gehören den festen Räumen unter der Stadt; sie stehen vorn in der Liste.</summary>
+    private int _wohnhausFesteZustaende;
+
     /// <summary>
     /// Legt die Räume im Wohnhaus des Spielers an (einmal, beim Verbinden mit der Simulation).
     /// Der Platz kommt vom Kern (<c>w.Bauen.Wohnhaus</c>); zieht der Spieler um, folgt die Kamera (<see cref="GrundstueckeAktualisieren"/>).
@@ -40,6 +43,7 @@ public partial class Stadtansicht
         KontorEinrichten(a, kontor, Putz, haus);
         WohnraeumeAnmelden(a); // Neubau-Probe: Hinterzimmer und Bibliothek im Haus, wenn gebaut (Stadtansicht.Wohnraeume.cs)
         WohnhausSchmuck(a, stube, kontor, konto);
+        _wohnhausFesteZustaende = a.Raumzustaende.Count; // was später dazukommt, gehört zum Innenraum im Haus und geht mit ihm (HausInnenAustragen)
         _sonderbauten[kennung] = a;
         _wohnhausAnsicht = a;
     }
