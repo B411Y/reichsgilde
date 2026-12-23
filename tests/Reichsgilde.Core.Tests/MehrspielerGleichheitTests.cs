@@ -45,5 +45,18 @@ static class MehrspielerGleichheitTests
             Pruefe.Wahr(fehler > 3, $"nur {fehler} Fehler kamen an – sonst prüft der Test nichts");
             Gleich(a, b, "am Ende");
         }),
+
+        ("Mehrspieler: Das Kassenbuch der Stadt hat nach dem Laden bitgenau dieselben Summen, egal in welcher Reihenfolge gebucht wurde", () =>
+        {
+            var z = new Random(3); // nur für die Beträge des Tests
+            for (var fall = 0; fall < 100; fall++)
+            {
+                var buch = new Kassenbuch(1400, 5);
+                foreach (var p in Enum.GetValues<Kassenposten>().OrderBy(_ => z.Next())) buch.Buchen(p, z.NextDouble() * 900);
+                var geladen = Kassenbuch.Laden(buch.Sichern(5), 5);
+                Pruefe.Gleich(buch.Einnahmen, geladen.Einnahmen, $"Einnahmen (Fall {fall})");
+                Pruefe.Gleich(buch.Ausgaben, geladen.Ausgaben, $"Ausgaben (Fall {fall})");
+            }
+        }),
     };
 }
