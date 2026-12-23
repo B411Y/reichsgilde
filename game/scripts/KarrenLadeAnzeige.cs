@@ -62,7 +62,7 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         {
             Hauptmenue.Text(Inhalt, "Kein Karren hier.", Masz("schrift"), Leise)
                 .MitTipp("Karren herschicken: in der Fahrt-Tafel diesen Betrieb als Ziel wählen.");
-            Knopf(Inhalt, "Karrenfahrt …", "Öffnet die Fahrt-Tafel.", () => Weiter("fahrt", b, null));
+            Knopf(Inhalt, "Karrenfahrt …", "", () => Weiter("fahrt", b, null));
             return;
         }
         var e = Gewaehlt(hier)!;
@@ -74,7 +74,7 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         kopf.AddThemeConstantOverride("separation", 10);
         Inhalt.AddChild(kopf);
         Zeile(kopf, "Karren:", Schrift);
-        var liste = new OptionButton { FocusMode = Control.FocusModeEnum.None, TooltipText = "Welcher der hier stehenden Karren geladen wird." };
+        var liste = new OptionButton { FocusMode = Control.FocusModeEnum.None };
         foreach (var x in hier) liste.AddItem(x.Heimat == b ? x.Karren.Name : $"{x.Karren.Name} ({x.Heimat.Name})");
         liste.Select(hier.IndexOf(e));
         liste.ItemSelected += i => _karren = hier[(int)i].Schluessel;
@@ -94,7 +94,7 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         {
             _menge = v;
             Nachziehen();
-        }, "Stück je Klick auf „laden“ oder „abladen“. Höchstens, was da ist.");
+        }, "");
 
         var raster = Raster(6, 12, true);
         void Mengenknopf(string text, string tipp, Action aktion, Func<string?> verboten)
@@ -122,11 +122,11 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
             _nachziehen.Add(() => { lagerZahl.Text = Zahlenformat.Ganz(ImLager()); karrenZahl.Text = Zahlenformat.Ganz(AufKarren()); });
             // Die Menge erst beim Klick nehmen
             Dictionary<string, int> Laden() => new() { [ware] = Math.Min(_menge, b.ImLager(ware)) };
-            Mengenknopf("laden", "Aus dem Lager auf den Karren laden.", () => Befehlen(new KarrenBeladen(e.Heimat.Name, e.Nr, Laden())),
-                () => ImLager() == 0 ? $"Im Lager liegt keine {ware}." : w.KarrenBeladenVerboten(Spieler!, e.Heimat, e.Nr, Laden()));
+            Mengenknopf("laden", "", () => Befehlen(new KarrenBeladen(e.Heimat.Name, e.Nr, Laden())),
+                () => ImLager() == 0 ? $"{ware} fehlt im Lager." : w.KarrenBeladenVerboten(Spieler!, e.Heimat, e.Nr, Laden()));
             Dictionary<string, int> Abladen() => new() { [ware] = Math.Min(_menge, k.Ladung.GetValueOrDefault(ware)) };
-            Mengenknopf("abladen", "Vom Karren ins Lager abladen.", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, Abladen())),
-                () => AufKarren() == 0 ? $"Auf dem Karren liegt keine {ware}." : w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr, Abladen()));
+            Mengenknopf("abladen", "", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, Abladen())),
+                () => AufKarren() == 0 ? $"{ware} ist nicht auf dem Karren." : w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr, Abladen()));
             ZeileTipp(raster, ab, WarenTipp(w, b, ware));
         }
 
@@ -134,8 +134,8 @@ public sealed class KarrenLadeAnzeige : KarrenTafel
         var fuss = new HBoxContainer();
         fuss.AddThemeConstantOverride("separation", 10);
         Inhalt.AddChild(fuss);
-        Knopf(fuss, "Alles abladen", "Die ganze Ladung des Karrens ins Lager legen.", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, null)),
+        Knopf(fuss, "Alles abladen", "", () => Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, null)),
             w.KarrenAbladenVerboten(Spieler!, e.Heimat, e.Nr));
-        Knopf(fuss, "Karrenfahrt …", "Karren losschicken.", () => Weiter("fahrt", b, e.Schluessel));
+        Knopf(fuss, "Karrenfahrt …", "", () => Weiter("fahrt", b, e.Schluessel));
     }
 }

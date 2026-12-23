@@ -280,11 +280,11 @@ public partial class BauAnzeige : PanelContainer
         var zeile = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         zeile.AddThemeConstantOverride("separation", 6);
         _inhalt.AddChild(zeile);
-        foreach (var (name, wege, tipp) in new[] { ("Gebäude", false, "Neue Häuser und Werkstätten bauen."), ("Wege (G)", true, "Wege anklicken und ausbauen: Kies, Pflaster, Antrag im Rat.") })
+        foreach (var (name, wege) in new[] { ("Gebäude", false), ("Wege (G)", true) })
         {
             var knopf = new Button
             {
-                Text = name, ToggleMode = true, ButtonPressed = _wege == wege, FocusMode = FocusModeEnum.None, TooltipText = tipp,
+                Text = name, ToggleMode = true, ButtonPressed = _wege == wege, FocusMode = FocusModeEnum.None,
                 CustomMinimumSize = new Vector2(150, 32), SizeFlagsHorizontal = SizeFlags.ExpandFill,
             };
             var ziel = wege;

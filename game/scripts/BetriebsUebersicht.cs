@@ -95,11 +95,10 @@ public partial class BetriebsUebersicht : VBoxContainer
         var knoepfe = new HBoxContainer();
         knoepfe.AddThemeConstantOverride("separation", 8);
         AddChild(knoepfe);
-        _hinein = new Button { Text = "Hineingehen", FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                               TooltipText = "Hineingehen: Produktion, Personal, Lager, Karren, Einrichtung. Auch per Doppelklick aufs Haus." };
+        _hinein = new Button { Text = "Hineingehen", FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _hinein.Pressed += () => { if (_betrieb is not null) HineinGewuenscht?.Invoke(_betrieb, null); };
         knoepfe.AddChild(_hinein);
-        _einrichten = new Button { Text = "Einrichtung", FocusMode = FocusModeEnum.None, TooltipText = "Der Talentbaum der Einrichtung: Werkzeug, Lager, Schutz und Personal kaufen" };
+        _einrichten = new Button { Text = "Einrichtung", FocusMode = FocusModeEnum.None };
         _einrichten.Pressed += () => { if (_betrieb is not null) EinrichtungGewuenscht?.Invoke(_betrieb); };
         knoepfe.AddChild(_einrichten);
         _mehrKnopf = new Button { Text = "…", ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(44, 0),
@@ -209,7 +208,6 @@ public partial class BetriebsUebersicht : VBoxContainer
         _behebenTafel = tafel;
         var beheben = warnung && (innen ? tafel is not null : true);
         if (_beheben.Visible != beheben) _beheben.Visible = beheben;
-        _beheben.TooltipText = innen && tafel is not null ? $"Hineingehen und die Tafel „{TafelName(tafel)}“ öffnen" : "Personal und Karren unter „…“ zeigen";
 
         // Ware: Auswahl angleichen (Select löst KEIN ItemSelected aus)
         _wareZeile.Visible = b.IstWerkstatt;

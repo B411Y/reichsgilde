@@ -63,12 +63,6 @@ public partial class FamilienAnzeige : PanelContainer
             {
                 ThemeTypeVariation = "TafelKnopfGross", Text = r.ToString(), ToggleMode = true, ButtonGroup = gruppe, FocusMode = FocusModeEnum.None, ButtonPressed = r == _reiter,
                 CustomMinimumSize = new Vector2(FensterStil.Mass("familie_reiter_breite"), FensterStil.Mass("familie_reiter_hoehe")),
-                TooltipText = r switch
-                {
-                    Reiter.Familie => "Euer Haus: Oberhaupt, Ehe, Kinder, Gesundheit und Brautschau.",
-                    Reiter.Stammbaum => "Der Stammbaum eines Hauses – auch der Häuser der anderen.",
-                    _ => "Die Hauschronik: Geburten, Hochzeiten, Todesfälle, Erbfolgen, Ämter.",
-                },
             };
             knopf.Pressed += () => ReiterWaehlen(ziel);
             reiter.AddChild(knopf);
@@ -131,7 +125,7 @@ public partial class FamilienAnzeige : PanelContainer
             var knopf = new Button
             {
                 ToggleMode = true, ButtonPressed = konto == Ansicht, FocusMode = FocusModeEnum.None,
-                TooltipText = $"Haus {familie.Nachname}{(konto.IstErloschen ? " (erloschen)" : "")} ansehen",
+                
             };
             var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReiheNah", MouseFilter = MouseFilterEnum.Ignore };
             var wappen = WappenBild.Neu(konto.Wappen, 20);

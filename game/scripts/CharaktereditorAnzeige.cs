@@ -66,7 +66,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         EditorStil.Text(links, "Ziehen dreht den Kopf, das Mausrad zoomt.", "EdHinweis", "vorschau_breite");
         var wuerfel = EditorStil.Container<HBoxContainer>(links, "EdZeile");
         EditorStil.Knopf(wuerfel, "Zufall", Wuerfeln, tipp: "Würfelt Gesicht und Haut innerhalb der Grenzen des Volkes. Die Kopfform bleibt.");
-        EditorStil.Knopf(wuerfel, "Zurücksetzen", Zuruecksetzen, tipp: "Alles zurück auf den Vorschlag des Volkes.");
+        EditorStil.Knopf(wuerfel, "Zurücksetzen", Zuruecksetzen);
 
         _reiter.ThemeTypeVariation = "EdReiter";
         _reiter.CustomMinimumSize = new Vector2(EditorStil.Mass("spalte_breite"), EditorStil.Mass("blatt_hoehe"));
@@ -207,7 +207,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             foreach (var kopf in koepfe)
             {
                 var form = kopf;
-                var knopf = EditorStil.Knopf(zeile, $"Kopf {kopf.Nummer}", () => KopfWaehlen(form), tipp: form.Name, breite: "");
+                var knopf = EditorStil.Knopf(zeile, $"Kopf {kopf.Nummer}", () => KopfWaehlen(form), breite: "");
                 knopf.ToggleMode = true;
                 knopf.ButtonGroup = gruppe;
                 knopf.ButtonPressed = kopf.Kennung == Wahl.Kopf;
@@ -272,7 +272,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             ThemeTypeVariation = "EdRegler", MinValue = min, MaxValue = max, Step = EditorStil.Mass("regler_schritt"),
             Value = Wahl.Werte[gen.Kennung], FocusMode = FocusModeEnum.All, SizeFlagsVertical = SizeFlags.ShrinkCenter,
             CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0), SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            TooltipText = $"{gen.Name}: {gen.Beschreibung}\nMitte des Volkes: {mitte.Mittel}. Ziehen oder mit den Pfeiltasten verstellen.",
+
         };
         schieber.SetMeta(Tooltips.NichtFesthalten, true);
         schieber.SetMeta(Tooltips.NaheMeta, true); // Tooltip direkt am Regler; Ziehen darf ihn nicht festheften (NichtFesthalten)
@@ -329,7 +329,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             var schieber = new HSlider
             {
                 ThemeTypeVariation = "EdRegler", Step = EditorStil.Mass("regler_schritt"), FocusMode = FocusModeEnum.All, SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0), SizeFlagsHorizontal = SizeFlags.ExpandFill, TooltipText = $"{gen.Name}, im Rahmen des Volkes: {gen.Beschreibung}",
+                CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0), SizeFlagsHorizontal = SizeFlags.ExpandFill
             };
             schieber.SetMeta(Tooltips.NichtFesthalten, true);
             schieber.SetMeta(Tooltips.NaheMeta, true);
@@ -389,7 +389,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         {
             var helligkeit = (int)Math.Round(Mathf.Lerp(hMax, hMin, i / 4f)); // hell bis dunkel (Gen: 255 = hell), der Ton bleibt in der Mitte des Volkes
             var tonWert = ton.Grenzen(_volk).Mittel;
-            var knopf = EditorStil.Knopf(_schnellwahl, "", () => HautWaehlen(helligkeit, tonWert), tipp: "Hautton", breite: "");
+            var knopf = EditorStil.Knopf(_schnellwahl, "", () => HautWaehlen(helligkeit, tonWert), breite: "");
             knopf.CustomMinimumSize = new Vector2(EditorStil.Mass("schnellfeld"), EditorStil.Mass("schnellfeld"));
             var muster = new ColorRect { Color = EditorStil.HautAusGenen(helligkeit, tonWert), MouseFilter = MouseFilterEnum.Ignore };
             knopf.AddChild(muster);

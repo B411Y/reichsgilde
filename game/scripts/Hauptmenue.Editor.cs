@@ -79,7 +79,7 @@ public partial class Hauptmenue
             var knopf = new Button
             {
                 ThemeTypeVariation = "EdKnopf", ToggleMode = true, ButtonGroup = gruppe, FocusMode = Control.FocusModeEnum.All, ButtonPressed = i == _gesicht,
-                CustomMinimumSize = new Vector2(PortraetAnzeige.Klein + 8, PortraetAnzeige.Klein + 8), TooltipText = $"Gesicht {i + 1}",
+                CustomMinimumSize = new Vector2(PortraetAnzeige.Klein + 8, PortraetAnzeige.Klein + 8),
             };
             var bild = PortraetAnzeige.Neu(PortraetAnzeige.Klein, lebendig: false);
             bild.Name = "EditorPortraet";

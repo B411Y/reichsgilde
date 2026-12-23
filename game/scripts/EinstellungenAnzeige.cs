@@ -333,7 +333,7 @@ public sealed class EinstellungenAnzeige
         _automatisch.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         _automatisch.TooltipText = "Misst ein paar Sekunden und wählt die höchste Stufe, die flüssig bleibt (60 Bilder je Sekunde mit Reserve). Beim ersten Start geschieht das von selbst.";
         _automatischErgebnis = Hinweis(s, "");
-        _vollbild = Schalter(s, "Vollbild (F11)", () => "Das Spiel füllt den ganzen Bildschirm. Die Taste F11 wechselt jederzeit zwischen Vollbild und Fenster.",
+        _vollbild = Schalter(s, "Vollbild (F11)", () => "",
                              an => { if (an != Fenster.IstVollbild) Fenster.VollbildSetzen(an); });
 
         Abschnitt(s, "Leistung");
@@ -387,7 +387,6 @@ public sealed class EinstellungenAnzeige
         // ── Grafik: Erweitert ────────────────────────────────────────────────
         _erweitertKnopf = Hauptmenue.Knopf(s, "Erweitert aufklappen", () => ErweitertSetzen(!_erweitertAn, merken: true));
         _erweitertKnopf.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        _erweitertKnopf.TooltipText = "Zeigt alle übrigen Grafikregler. Das Fenster merkt sich, ob sie offen oder zu sind.";
         _erweitert = new VBoxContainer();
         _erweitert.AddThemeConstantOverride("separation", 8);
         s.AddChild(_erweitert);
@@ -557,7 +556,6 @@ public sealed class EinstellungenAnzeige
             Auffrischen();
         });
         zuruecksetzen.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        zuruecksetzen.TooltipText = "Linear, Helligkeit, Kontrast und Sättigung zurück auf 100 %.";
 
         if (Grafikschnittstelle.Sichtbar)
         {
@@ -600,7 +598,7 @@ public sealed class EinstellungenAnzeige
             var bus = i;
             var (_, name, _) = KlangDienst.Regelbusse[i];
             var (regler, wert, reglerZeile) = Regler(s, name, 0, 100, 5, " %", prozent => KlangDienst.ProzentSetzen(bus, prozent), () => TonErklaerungen[bus], breite: 120);
-            var stumm = new CheckButton { Text = "Stumm", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(130, 0), TooltipText = "Schaltet nur diesen Bus stumm: " + TonErklaerungen[bus] };
+            var stumm = new CheckButton { Text = "Stumm", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(130, 0) };
             stumm.AddThemeFontSizeOverride("font_size", 15);
             stumm.Toggled += an => KlangDienst.StummSetzen(bus, an);
             reglerZeile.AddChild(stumm);
@@ -615,8 +613,8 @@ public sealed class EinstellungenAnzeige
             Auffrischen();
         });
         Abschnitt(s, "Ansagen und Hintergrund");
-        _tonAnsagen = Schalter(s, "Ansagen des Haushofmeisters", () => "Bei wichtigen Ereignissen spricht der Haushofmeister einen kurzen Satz; die Meldung steht auch als Text da. Immer nur eine Ansage zur Zeit.", an => KlangDienst.AnsagenSetzen(an));
-        _tonHintergrund = Schalter(s, "Ton im Hintergrund stumm", () => "Verliert das Spiel den Fokus (ein anderes Fenster ist vorn), wird alles stumm; beim Zurückkehren ist der Ton wieder da.",
+        _tonAnsagen = Schalter(s, "Ansagen des Haushofmeisters", () => "", an => KlangDienst.AnsagenSetzen(an));
+        _tonHintergrund = Schalter(s, "Ton im Hintergrund stumm", () => "",
                                    an => KlangDienst.HintergrundStummSetzen(an));
 
         // ── Meldungen ────────────────────────────────────────────────────────
@@ -748,7 +746,7 @@ public sealed class EinstellungenAnzeige
             Fenster.TooltipFestSetzen(halbe / 2, _tooltipTaste!.ButtonPressed);
             Auffrischen();
         };
-        _tooltipTaste = Schalter(s, "Nur mit Taste (T oder mittlere Maustaste)", tooltipText, an =>
+        _tooltipTaste = Schalter(s, "Nur mit Taste (T oder mittlere Maustaste)", () => "", an =>
         {
             Fenster.TooltipFestSetzen(Fenster.TooltipFestZeit, an);
             Auffrischen();

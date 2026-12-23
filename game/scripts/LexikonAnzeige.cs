@@ -44,7 +44,7 @@ public partial class LexikonAnzeige : CenterContainer
         spalte.AddChild(kopf);
         var titel = Hauptmenue.Text(kopf, "Lexikon", 24, Gold);
         titel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _zurueck = new Button { Text = "◀ Zurück", FocusMode = FocusModeEnum.None, TooltipText = "Zum vorigen Eintrag" };
+        _zurueck = new Button { Text = "◀ Zurück", FocusMode = FocusModeEnum.None };
         _zurueck.Pressed += Zurueck;
         kopf.AddChild(_zurueck);
         kopf.AddChild(new Control { CustomMinimumSize = new Vector2(52, 0) }); // Platz für Festhalten und ✕ des Fensterrahmens

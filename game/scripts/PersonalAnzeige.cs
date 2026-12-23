@@ -119,7 +119,6 @@ public sealed class PersonalAnzeige : InnenTafel
             var einstellenKnopf = Knopf(einstellen, $"{anfaenger} einstellen · Lohn {Zahlenformat.Ganz(w.Daten.Lohn(anfaenger, b.Art))}"
                               + (handgeld > 0 ? $" · Handgeld {Zahlenformat.Ganz(handgeld)}" : ""), () => Befehlen(new ArbeiterEinstellen(b.Name, anfaenger)),
                 einstellenVerboten);
-            if (einstellenVerboten is null) einstellenKnopf.TooltipText = "Eingestellt werden nur Anfänger. Alle anderen steigen durch Erfahrung und Beförderung auf.";
         }
 
         Inhalt.AddChild(new HSeparator());

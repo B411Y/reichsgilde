@@ -40,8 +40,7 @@ public partial class CharakterAnzeige
     private void AktivitaetenKnopf(Container knoepfe, Stadtwirtschaft w, ICharakter c)
     {
         if (!w.Meinungen.IstAktiv || !MeinungMoeglich(w, c)) return;
-        Hauptmenue.Knopf(knoepfe, "Aktivitäten", () => { _aktivMit = c; _meldung = ""; Aufbauen(); })
-            .TooltipText = $"Was ihr mit {c.Name} unternehmen könnt: Geschenk, Gastmahl, Zechen, Messe, Brettspiel, Jagd. Mehr zu [[aktivitaeten|Aktivitäten]].";
+        Hauptmenue.Knopf(knoepfe, "Aktivitäten", () => { _aktivMit = c; _meldung = ""; Aufbauen(); });
     }
 
     // ── Liste der Aktivitäten ───────────────────────────────────────────────

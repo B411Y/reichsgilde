@@ -98,7 +98,7 @@ Stil (Nutzer, 23.12.2026): „Zunftlade“, siehe `CLAUDE.md` und `docs/bereiche
 
 ## Spielertexte: kurz, mit Tooltips
 
-Sichtbar bleiben Namen, Kosten, Warnungen (mit ⚠) und die Zahl, nach der man entscheidet. Erklärungen stehen als Tooltip am Wert oder Knopf (höchstens drei Sätze), jede an einer Stelle. In Fenstern und Tooltips ohne Anrede, sonst „ihr“ klein; „Ihr/Euch“ groß nur in Briefen, in denen ein Absender spricht. Tooltips an Beschriftungen: `MitTipp(...)` (`Hauptmenue.cs`).
+Sichtbar bleiben Namen, Kosten, Warnungen (mit ⚠) und die Zahl, nach der man entscheidet. Knöpfe, Reiter, Schalter und Regler haben nur dann einen Tooltip, wenn sie gesperrt sind (Grund), wenn Folge, Kosten oder Gefahr nicht draufstehen oder das Bild bzw. die Leistung betroffen ist (MZ-14). Erklärungen stehen als Tooltip am Wert oder Knopf (höchstens drei Sätze), jede an einer Stelle. In Fenstern und Tooltips ohne Anrede, sonst „ihr“ klein; „Ihr/Euch“ groß nur in Briefen, in denen ein Absender spricht. Tooltips an Beschriftungen: `MitTipp(...)` (`Hauptmenue.cs`).
 
 ### Wörterverzeichnis (gleiche Sache, gleiches Wort)
 

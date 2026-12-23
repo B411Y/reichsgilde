@@ -86,7 +86,7 @@ public partial class BerichtAnzeige : PanelContainer
         for (var i = 0; i < filterNamen.Length; i++)
         {
             var nummer = i;
-            var knopf = new Button { Text = filterNamen[i].Name, ToggleMode = true, ButtonGroup = filterGruppe, FocusMode = FocusModeEnum.None, ButtonPressed = i == 0, TooltipText = filterNamen[i].Tipp };
+            var knopf = new Button { Text = filterNamen[i].Name, ToggleMode = true, ButtonGroup = filterGruppe, FocusMode = FocusModeEnum.None, ButtonPressed = i == 0 };
             knopf.ThemeTypeVariation = "TafelKnopf";
             knopf.Pressed += () => { _verlaufFilter = nummer; _anzahl = Schritt; _stand = ""; };
             filter.AddChild(knopf);
@@ -101,7 +101,7 @@ public partial class BerichtAnzeige : PanelContainer
         foreach (var (id, name) in themen)
         {
             var themaId = id;
-            var knopf = new Button { Text = name, ToggleMode = true, ButtonGroup = artGruppe, FocusMode = FocusModeEnum.None, ButtonPressed = id == "", TooltipText = id == "" ? "Briefe jeder Art." : $"Nur Briefe zum Thema „{name}“." };
+            var knopf = new Button { Text = name, ToggleMode = true, ButtonGroup = artGruppe, FocusMode = FocusModeEnum.None, ButtonPressed = id == "" };
             knopf.ThemeTypeVariation = "TafelKnopf";
             arten.AddChild(knopf);
             knopf.Pressed += () => { _themaFilter = themaId; _anzahl = Schritt; _stand = ""; };
@@ -307,7 +307,7 @@ public partial class BerichtAnzeige : PanelContainer
         }
         if (passend.Count > _anzahl)
         {
-            var mehr = new Button { Text = $"Ältere Briefe ({passend.Count - _anzahl} weitere)", TooltipText = "Die nächsten Briefe der Ablage zeigen.", FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+            var mehr = new Button { Text = $"Ältere Briefe ({passend.Count - _anzahl} weitere)", FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
             mehr.ThemeTypeVariation = "TafelKnopf";
             mehr.Pressed += () => { _anzahl += Schritt; _stand = ""; };
             _verlaufListe.AddChild(mehr);

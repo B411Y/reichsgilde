@@ -202,9 +202,9 @@ public sealed partial class EntscheidungsbriefAnzeige : PanelContainer
         fuss.AddChild(spaeter);
         if (_stapel.Count > 1)
         {
-            var zurueck = new Button { Text = "‹", FocusMode = FocusModeEnum.None, TooltipText = "Voriger Brief", ThemeTypeVariation = "CharakterUeben" };
+            var zurueck = new Button { Text = "‹", FocusMode = FocusModeEnum.None, ThemeTypeVariation = "CharakterUeben" };
             zurueck.Pressed += () => { _nr = (_nr + _stapel.Count - 1) % _stapel.Count; _fehler = ""; Aufbauen(); KlangOberflaeche.Spielen(KlangOberflaeche.Ereignis.MeldungBrief); };
-            var weiter = new Button { Text = "›", FocusMode = FocusModeEnum.None, TooltipText = "Nächster Brief", ThemeTypeVariation = "CharakterUeben" };
+            var weiter = new Button { Text = "›", FocusMode = FocusModeEnum.None, ThemeTypeVariation = "CharakterUeben" };
             weiter.Pressed += () => { _nr = (_nr + 1) % _stapel.Count; _fehler = ""; Aufbauen(); KlangOberflaeche.Spielen(KlangOberflaeche.Ereignis.MeldungBrief); };
             fuss.AddChild(zurueck);
             Schrift(fuss, $"Brief {_nr + 1} von {_stapel.Count}", "CharakterZusatz");

@@ -56,18 +56,18 @@ public partial class StammbaumAnzeige : VBoxContainer
         var leiste = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         leiste.AddThemeConstantOverride("separation", 6);
         AddChild(leiste);
-        Klein(leiste, "Einpassen", "Ganzen Stammbaum ins Bild holen.", () => Neuzeichnen(einpassen: true));
-        Klein(leiste, "Zum Oberhaupt", "Auf das heutige Oberhaupt zentrieren.", ZumOberhaupt);
-        Klein(leiste, "Alles ausklappen", "Alle eingeklappten Zweige wieder zeigen.", () => { _eingeklappt.Clear(); Neuzeichnen(einpassen: false); });
-        Klein(leiste, "−", "Verkleinern (oder Mausrad).", () => ZoomUm(0.8f, null));
-        Klein(leiste, "+", "Vergrößern (oder Mausrad).", () => ZoomUm(1.25f, null));
+        Klein(leiste, "Einpassen", () => Neuzeichnen(einpassen: true));
+        Klein(leiste, "Zum Oberhaupt", ZumOberhaupt);
+        Klein(leiste, "Alles ausklappen", () => { _eingeklappt.Clear(); Neuzeichnen(einpassen: false); });
+        Klein(leiste, "−", () => ZoomUm(0.8f, null));
+        Klein(leiste, "+", () => ZoomUm(1.25f, null));
         Hauptmenue.Text(this, "Ziehen · Mausrad · Klick: Person",
             12, Grau, zentriert: true);
     }
 
-    private static Button Klein(Container eltern, string text, string tipp, Action aktion)
+    private static Button Klein(Container eltern, string text, Action aktion)
     {
-        var k = new Button { Text = text, FocusMode = FocusModeEnum.None, TooltipText = tipp };
+        var k = new Button { Text = text, FocusMode = FocusModeEnum.None };
         k.AddThemeFontSizeOverride("font_size", 13);
         k.Pressed += aktion;
         eltern.AddChild(k);

@@ -237,7 +237,7 @@ public partial class Fensterrahmen : Node
         }
         if (_schliessbar)
         {
-            var zu = Kreuz.Knopf(Kreuz.Art.Kreuz, "Schließen", rund: _kleid is not null);
+            var zu = Kreuz.Knopf(Kreuz.Art.Kreuz, "", rund: _kleid is not null);
             zu.Pressed += () => _schliessen();
             _leiste.AddChild(zu);
         }

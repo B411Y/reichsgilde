@@ -271,7 +271,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         _kaufenKnopf.Pressed += () => Befehlen(new KarrenKaufen(_betrieb!.Name, _karrenTypen[_karrenTyp.Selected]));
         kauf.AddChild(_kaufenKnopf);
         _handelKnopf = new Button { Text = "Handel am Markt …", FocusMode = FocusModeEnum.None,
-                                    TooltipText = "Karren mit Auftrag zum Markt schicken: verkaufen, einkaufen, zurückhalten." };
+                                    };
         _handelKnopf.Pressed += () =>
         {
             if (_betrieb is null) return;
@@ -450,9 +450,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
         // Selbst gefahren: kein Handelsauftrag, sondern das Transportmenü (Handelsauftrag, Vormerkung und „zurückhalten“ gibt es dann nicht)
         _selbstFahren = _spieler is not null && w.VerwalterhandelVerboten(_spieler) is not null;
         _handelKnopf.Text = _selbstFahren ? "Karren fahren …" : "Handel am Markt …";
-        _handelKnopf.TooltipText = _selbstFahren
-            ? "Karren losschicken: zum Markt oder zu einem eigenen Betrieb."
-            : "Karren mit Auftrag zum Markt schicken: verkaufen, einkaufen, zurückhalten.";
     }
 
     /// <summary>Der Knopf „Verkaufen (… Gulden)“ eines Karrens: gesperrt, solange der Kern einen Grund nennt (unterwegs).</summary>

@@ -281,7 +281,7 @@ public sealed partial class BriefAnzeige : PanelContainer
                 Hauptmenue.Text(kopfzeile, zeilenKopf, 12, Blass).SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 if (ziel is not null)
                 {
-                    var hin = new Button { Text = "Hinsehen", FocusMode = FocusModeEnum.None, TooltipText = ziel, Flat = true };
+                    var hin = new Button { Text = "Hinsehen", FocusMode = FocusModeEnum.None, Flat = true };
                     hin.AddThemeFontSizeOverride("font_size", 12);
                     hin.AddThemeColorOverride("font_color", Blass);
                     hin.Pressed += () => { Hinsehen?.Invoke(kern!); Weglegen(); };
@@ -316,7 +316,7 @@ public sealed partial class BriefAnzeige : PanelContainer
         var hinsehen = b.Kern is { } k ? HinsehenZiel(k) : null;
         if (hinsehen is not null)
         {
-            var hin = new Button { Text = "Hinsehen", FocusMode = FocusModeEnum.None, TooltipText = hinsehen };
+            var hin = new Button { Text = "Hinsehen", FocusMode = FocusModeEnum.None };
             hin.AddThemeFontSizeOverride("font_size", 14);
             hin.Pressed += () => { Hinsehen?.Invoke(b.Kern!); Weglegen(); };
             knoepfe.AddChild(hin);
@@ -331,9 +331,9 @@ public sealed partial class BriefAnzeige : PanelContainer
         }
         if (_stapel.Count > 1)
         {
-            var zurueck = new Button { Text = "‹", FocusMode = FocusModeEnum.None, TooltipText = "Voriger Brief" };
+            var zurueck = new Button { Text = "‹", FocusMode = FocusModeEnum.None };
             zurueck.Pressed += () => { _nr = (_nr + _stapel.Count - 1) % _stapel.Count; Aufbauen(); KlangOberflaeche.Spielen(KlangOberflaeche.Ereignis.MeldungBrief); };
-            var weiter = new Button { Text = "›", FocusMode = FocusModeEnum.None, TooltipText = "Nächster Brief" };
+            var weiter = new Button { Text = "›", FocusMode = FocusModeEnum.None };
             weiter.Pressed += () => { _nr = (_nr + 1) % _stapel.Count; Aufbauen(); KlangOberflaeche.Spielen(KlangOberflaeche.Ereignis.MeldungBrief); };
             knoepfe.AddChild(zurueck);
             Hauptmenue.Text(knoepfe, $"Brief {_nr + 1} von {_stapel.Count}", 14, Blass).SizeFlagsVertical = SizeFlags.ShrinkCenter;

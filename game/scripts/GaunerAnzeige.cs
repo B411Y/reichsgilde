@@ -235,7 +235,7 @@ public partial class GaunerAnzeige : PanelContainer
             : wohnen.FreiePlaetze(_spieler!) == 0 ? $"das Wohnhaus ausbauen. {hindernis}" : hindernis;
         var oder = raum.BerufStattRaum is { } beruf ? $"Oder Betrieb als {beruf} führen: von dort geht es auch ohne den Raum." : "";
         HinterzimmerStil.Text(zeile, "Nächster Schritt: " + schritt, "HzText", "schritt_breite", oder).SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        HinterzimmerStil.Knopf(zeile, "Zum Wohnhaus", () => WohnhausGewuenscht?.Invoke(), tipp: "Öffnet die Tafel eures Wohnhauses: Ausbau und Räume.")
+        HinterzimmerStil.Knopf(zeile, "Zum Wohnhaus", () => WohnhausGewuenscht?.Invoke())
             .SizeFlagsVertical = SizeFlags.ShrinkCenter;
     }
 

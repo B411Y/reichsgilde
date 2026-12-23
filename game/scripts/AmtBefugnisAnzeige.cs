@@ -100,7 +100,7 @@ public sealed class AmtBefugnisAnzeige
         wahl.Selected = ziele.IndexOf(bf.Streife);
         var grund = bf.StreifeVerboten(_spieler);
         wahl.Disabled = grund is not null;
-        wahl.TooltipText = grund ?? "Die Viertel teilen sich nach der Himmelsrichtung von der Stadtmitte aus.";
+        wahl.TooltipText = grund ?? "";
         wahl.ItemSelected += i => Befehlen(new StreifeVerlegen(ziele[(int)i]));
         seite.AddChild(wahl);
     }

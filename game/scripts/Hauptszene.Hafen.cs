@@ -91,7 +91,7 @@ public partial class Hauptszene
             var offen = w.Schiffahrt.HafenOffen;
             var zu = offen ? "offen" : w.Jahreszeiten.FlussZugefroren ? "zugefroren" : "Winter: zu";
             if (zustand.Text != zu) zustand.Text = zu;
-            var hinweis = offen ? "Hafen: Waren und Preise wie am Markt" : "Hafen: im Winter geschlossen";
+            var hinweis = offen ? "" : "Hafen: im Winter geschlossen";
             if (knopf.TooltipText != hinweis) knopf.TooltipText = hinweis;
             return;
         }

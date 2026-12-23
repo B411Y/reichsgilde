@@ -462,7 +462,6 @@ public partial class Hauptmenue
         Zeile(raster, "Startvermögen", _startvermoegen);
 
         _aktionspunkte = Zahl(Partieeinstellungen.MinAktionspunkte, Partieeinstellungen.MaxAktionspunkte, 1, Partieeinstellungen.Standard.AktionspunkteProRunde, " AP");
-        _aktionspunkte.TooltipText = "So viele Aktionspunkte bekommt jedes Haus zum Jahreswechsel – für Werben, Rat, Gericht, Hinterzimmer und Üben.";
         Zeile(raster, "Aktionspunkte je Jahr", _aktionspunkte);
 
         var startwertZeile = new HBoxContainer();

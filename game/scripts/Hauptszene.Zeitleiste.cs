@@ -41,7 +41,7 @@ public partial class Hauptszene
         // Darunter links Pause und Tempo, rechts Jahreszeit, Jahr, Uhrzeit, Tagesabschnitt und Wetter
         var reihe = LadeStil.Behaelter<HBoxContainer>(spalte, "LadeZeitReihe");
         var knoepfe = LadeStil.Behaelter<HBoxContainer>(reihe, "LadeTempoReihe");
-        _pauseKnopf = LadeStil.Knopf(knoepfe, "", "Pause (Leertaste)", PauseUmschalten);
+        _pauseKnopf = LadeStil.Knopf(knoepfe, "", "", PauseUmschalten);
         _pauseKnopf.CustomMinimumSize = new Vector2(LadeStil.Mass("pause_breite"), 0);
         _pauseKnopf.SetMeta("klang", "still");
         _tempoleiste = LadeStil.Behaelter<HBoxContainer>(knoepfe, "LadeTempoReihe");
@@ -50,7 +50,7 @@ public partial class Hauptszene
             // TESTTEMPO: Die Teststufen stehen nur mit den Entwickler-Optionen in der Leiste (orange, mit Hinweis); die Zifferntasten wählen sie weiter.
             var test = !Taktgeber.Tempostufen.Contains(tempo);
             var knopf = LadeStil.Knopf(_tempoleiste, $"{tempo}×",
-                test ? "Nur zum Testen – wird vor der Veröffentlichung entfernt" : $"Tempo {tempo}-fach. Zifferntasten wählen die Stufe, die Leertaste pausiert.",
+                test ? "Nur zum Testen – wird vor der Veröffentlichung entfernt" : "",
                 () => TempoSetzen(tempo), test ? "LadeKnopfTest" : "LadeKnopf");
             knopf.ToggleMode = true;
             knopf.CustomMinimumSize = new Vector2(LadeStil.Mass("tempo_breite"), 0);
@@ -91,7 +91,7 @@ public partial class Hauptszene
         var gesperrt = takt.IstAngehalten;
         _pauseKnopf.Disabled = _simulation.IstBeendet || gesperrt;
         var tipp = gesperrt && takt.Haltegruende.All(g => g == HaltegrundPlatzwahl) ? "Pause, bis Wohnhaus und Werkstatt stehen."
-            : gesperrt ? $"Die Zeit ruht, bis {string.Join(" und ", takt.Haltegruende)} {(takt.Haltegruende.Count > 1 ? "geschlossen sind" : "geschlossen ist")}." : "Pause (Leertaste)";
+            : gesperrt ? $"Die Zeit ruht, bis {string.Join(" und ", takt.Haltegruende)} {(takt.Haltegruende.Count > 1 ? "geschlossen sind" : "geschlossen ist")}." : "";
         if (_pauseKnopf.TooltipText != tipp) _pauseKnopf.TooltipText = tipp;
         for (var i = 0; i < _tempoKnoepfe.Count; i++)
         {

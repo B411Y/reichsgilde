@@ -301,7 +301,7 @@ public partial class HafenAnzeige : PanelContainer
             var knopf = new Button
             {
                 ThemeTypeVariation = "TafelKnopf", Text = schiff.Name, ToggleMode = true, ButtonPressed = gewaehlt, FocusMode = FocusModeEnum.None, Alignment = HorizontalAlignment.Left,
-                TooltipText = gewaehlt ? "Zuklappen" : "Aufklappen: Auftrag, Geleit, Verkaufen",
+                
             };
             var name = schiff.Name;
             knopf.Pressed += () =>
@@ -334,7 +334,7 @@ public partial class HafenAnzeige : PanelContainer
         // Ziel: je Stadt mit dem besten Gewinn, den der Vorschlag für sie findet
         var zielZeile = Zeile(kasten, "Ziel:");
         var ziel = new OptionButton { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true,
-                                      TooltipText = "Die ferne Stadt und der Gewinn des Vorschlags zu heutigen Preisen." };
+                                      };
         zielZeile.AddChild(ziel);
         var bedienung = new Bedienung { Schiff = schiff, Ziel = ziel };
         foreach (var s in w.Schiffahrt.Staedte)
@@ -412,7 +412,7 @@ public partial class HafenAnzeige : PanelContainer
                     // Zahlfeld statt SpinBox: sonst kommt eine getippte Zahl ohne Enter beim Klick auf „Auftrag erteilen“ nicht an
                     var menge = new Zahlfeld { Sofort = true, MinValue = 0, MaxValue = hoechstens, Step = 1, CustomArrowStep = schiff.Daten.KapazitaetJeSorte / 3.0,
                                               Value = mengen.GetValueOrDefault(ware), CustomMinimumSize = new Vector2(FensterStil.Mass("hafen_menge"), 0),
-                                              TooltipText = $"Je Laderaum eine Ware, bis {schiff.Daten.KapazitaetJeSorte} Stück." };
+                                              };
                     menge.Geaendert += wert =>
                     {
                         if (wert <= 0) mengen.Remove(ware);

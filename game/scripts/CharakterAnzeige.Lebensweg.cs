@@ -119,7 +119,6 @@ public partial class CharakterAnzeige
             knopf.AddThemeColorOverride("font_hover_pressed_color", Gold);
             if (lebensweg && frei > 0) knopf.AddThemeColorOverride("font_color", Gold);
             if (lebensweg)
-                knopf.TooltipText = "Die Lebensweise: Erfahrung in einem von fünf Pfaden gibt Punkte, mit denen ihr Knoten wählt. Mehr zur [[lebensweise|Lebensweise]].";
             knopf.Pressed += () => { if (_lebensweg == lebensweg) return; _lebensweg = lebensweg; Aufbauen(); };
             leiste.AddChild(knopf);
         }

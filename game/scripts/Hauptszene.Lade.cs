@@ -85,14 +85,14 @@ public partial class Hauptszene
         var luft = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         schieneRechts.AddChild(luft);
         var klein = LadeStil.Behaelter<HBoxContainer>(schieneRechts, "LadeReihe");
-        KleinerKnopf(klein, "markt", "Markt", "Markt (M): Preise eurer Waren, Markt öffnen.", () => FachOeffnen("markt", MarktInhalt));
-        KleinerKnopf(klein, "hinterzimmer", "Hinterzimmer", "Das Hinterzimmer: was das Licht scheut (H)", HinterzimmerOeffnen);
-        KleinerKnopf(klein, "menue", "Menü", "Spielmenü: Speichern, Laden, Einstellungen, Hilfe (Esc)", SpielmenueOeffnen);
+        KleinerKnopf(klein, "markt", "Markt", "", () => FachOeffnen("markt", MarktInhalt));
+        KleinerKnopf(klein, "hinterzimmer", "Hinterzimmer", "", HinterzimmerOeffnen);
+        KleinerKnopf(klein, "menue", "Menü", "", SpielmenueOeffnen);
 
         // ── Rechts: Fächer – in der Stadt Rat, Bericht, Lexikon; drinnen Karren, Talentbaum, Zur Stadt ──
         var stadtRechts = Faecher(rechts);
-        _fachRat = Fach(stadtRechts, "rat", "Rat", "Rat (R): nächste Sitzung, euer Amt, Ämter, Anträge, Kasse.", () => FachOeffnen("rat", RatInhalt));
-        _fachBericht = Fach(stadtRechts, "bericht", "Bericht", "Bericht: das Jahr bisher, Jahresrechnung, Rivalen und alle Meldungen.",
+        _fachRat = Fach(stadtRechts, "rat", "Rat", "", () => FachOeffnen("rat", RatInhalt));
+        _fachBericht = Fach(stadtRechts, "bericht", "Bericht", "",
             () => FachOeffnen("bericht", BerichtInhalt));
         _fachLexikon = Fach(stadtRechts, "lexikon", "Lexikon", "Begriffe und Regeln des Spiels nachschlagen (L)", () => FachOeffnen("lexikon", LexikonInhalt));
         _fachLexikon.Zustand.Text = "Nachschlagen";
@@ -108,7 +108,7 @@ public partial class Hauptszene
         _ladePortraetfach = new Control
         {
             MouseFilter = Control.MouseFilterEnum.Stop, MouseDefaultCursorShape = Control.CursorShape.PointingHand, Visible = false,
-            TooltipText = "Euer Oberhaupt. Ein Klick öffnet die Charakterseite.",
+            
         };
         _ladePortraetfach.GuiInput += eingabe =>
         {

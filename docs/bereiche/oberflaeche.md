@@ -195,3 +195,4 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Hilfe F1 (UI-27) | Nur Tastenliste und Knopf „Lexikon (L)“ |
 | Neue Symbole | Gibt es noch nicht; bis dahin das kurze Wort |
 | Karren | Neue Partien fahren selbst; Lexikon und Tooltips beschreiben das zuerst |
+| Tooltips an Knöpfen (MZ-13, MZ-14) | Nur an gesperrten Knöpfen (mit Grund) und an Knöpfen, deren Folgen, Kosten oder Gefahren nicht draufstehen; Einstellungen mit Wirkung auf Bild oder Leistung zählen dazu; Symbolknöpfe nur, wenn die Bedeutung nicht allgemein bekannt ist. Tooltips an Symbolen, Werten und Anzeigen bleiben (Nutzer 23.12.2026) |

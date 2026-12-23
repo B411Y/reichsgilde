@@ -393,9 +393,9 @@ public sealed class Schiffahrt
         var rueck = a.Rueckfracht.Where(x => x.Value > 0).ToList();
         if (hin.Count == 0 && rueck.Count == 0) return "Der Auftrag ist leer.";
         foreach (var (ware, _) in hin)
-            if (!stadt.Kauft(ware)) return $"{stadt.Name} kauft kein {ware}.";
+            if (!stadt.Kauft(ware)) return $"{stadt.Name} kauft {ware} nicht.";
         foreach (var (ware, _) in rueck)
-            if (!stadt.Verkauft(ware)) return $"In {stadt.Name} gibt es kein {ware} zu kaufen.";
+            if (!stadt.Verkauft(ware)) return $"{ware} gibt es in {stadt.Name} nicht zu kaufen.";
         long Raeume(IEnumerable<KeyValuePair<string, int>> teil) => teil.Sum(x => (x.Value - 1L) / schiff.Daten.KapazitaetJeSorte + 1); // long: kein Überlauf bei riesigen Mengen
         var fasst = $"{schiff.Name} fasst {schiff.Daten.Sorten} × {schiff.Daten.KapazitaetJeSorte} Stück (je Laderaum eine Ware).";
         if (Raeume(hin) > schiff.Daten.Sorten) return "Zu viel Hinfracht: " + fasst;

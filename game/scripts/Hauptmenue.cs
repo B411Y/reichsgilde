@@ -235,9 +235,8 @@ public partial class Hauptmenue : Node
         Knopf(spalte, "Neue Partie", KartenwahlZeigen);
         Knopf(spalte, "Partie laden", () => { _liste.Auffrischen(); _ladeFehler.Text = ""; Zeigen(_laden); });
         Knopf(spalte, "Einstellungen", () => { _einstellungen.Auffrischen(); Zeigen(_einstellungen.Tafel); });
-        Knopf(spalte, "Kartenwerkstatt", WerkstattOeffnen).TooltipText =
-            "Kartenwerkstatt: Karten bauen, prüfen und speichern.";
-        Knopf(spalte, "Danksagung", DanksagungZeigen).TooltipText = "Wer am Spiel mitgewirkt hat und welches fremde Material in ihm steckt, mit Lizenzen";
+        Knopf(spalte, "Kartenwerkstatt", WerkstattOeffnen);
+        Knopf(spalte, "Danksagung", DanksagungZeigen);
         Knopf(spalte, "Beenden", () => GetTree().Quit());
 
         Text(spalte, "Hobby- und Lernprojekt", 11, new Color(0.6f, 0.6f, 0.6f), zentriert: true)
@@ -422,7 +421,6 @@ public partial class Hauptmenue : Node
         KiStaerkeHinweisZeigen();
 
         _erweitertKnopf = Knopf(spalte, "Erweitert anzeigen", ErweitertUmschalten);
-        _erweitertKnopf.TooltipText = "Jede KI einzeln festlegen, KI-Häuser mit Umland, Siegbedingung, Dauer, Startvermögen und mehr";
         _erweitert = ErweitertBauen();
         _erweitert.Visible = false;
         spalte.AddChild(_erweitert);
@@ -433,7 +431,7 @@ public partial class Hauptmenue : Node
         knoepfe.AddThemeConstantOverride("separation", 12);
         spalte.AddChild(knoepfe);
         Knopf(knoepfe, "Zurück", () => Zeigen(_kartenwahl));
-        Knopf(knoepfe, "Weiter: Oberhaupt", SchrittZweiOeffnen).TooltipText = "Schritt 2: Gesicht und Haut eures Oberhaupts. Dort beginnt die Partie.";
+        Knopf(knoepfe, "Weiter: Oberhaupt", SchrittZweiOeffnen);
 
         GlaubeFuellen();
         SiegFelderZeigen();
@@ -488,7 +486,7 @@ public partial class Hauptmenue : Node
         farben.AddChild(new Label { Text = "Figur" });
         _farbe2 = Farbwahl(t => _wappen = _wappen with { Farbe2 = t });
         farben.AddChild(_farbe2);
-        var wuerfeln = new Button { Text = "Würfeln", FocusMode = Control.FocusModeEnum.None, TooltipText = "Ein zufälliges Wappen" };
+        var wuerfeln = new Button { Text = "Würfeln", FocusMode = Control.FocusModeEnum.None };
         wuerfeln.Pressed += () =>
         {
             _wappen = Wappen.Zufall(new Random());

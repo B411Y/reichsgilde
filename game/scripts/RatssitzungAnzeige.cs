@@ -203,7 +203,6 @@ public partial class RatssitzungAnzeige : Control
         _anzahl = _wiederholung.Count;
         _gerade = gerade;
         _ueberspringen.Text = gerade ? "Überspringen" : "Schließen";
-        _ueberspringen.TooltipText = gerade ? "Die übrigen Punkte nicht mehr zeigen – das Ergebnis steht schon fest" : "Die Wiederholung beenden";
         Beginnen();
         PunktBeginnen(_wiederholung[0]);
     }

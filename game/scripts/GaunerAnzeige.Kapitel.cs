@@ -110,7 +110,6 @@ public partial class GaunerAnzeige
             foreach (var p in personen) wahl.AddItem($"{p.Vorname} ({p.Alter(w.Familien.Jahr)})");
             wahl.Select(Math.Max(0, personen.FindIndex(p => p.Nummer == _geisel.GetValueOrDefault(inhaber))));
             wahl.ItemSelected += i => _geisel[inhaber] = personen[(int)i].Nummer;
-            wahl.TooltipText = "Wen eure Leute verschleppen sollen.";
             eingabe.AddChild(wahl);
             eingabe.AddChild(Betragsfeld(_loesegeld, inhaber, loeseVorschlag, 100, 50_000, 100));
         }

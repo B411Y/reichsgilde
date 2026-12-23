@@ -282,7 +282,6 @@ public partial class RatAnzeige : PanelContainer
         foreach (var (text, wert) in new (string, bool?)[] { ("Dafür", true), ("Dagegen", false), ("Enthaltung", null) })
         {
             var knopf = new Button { Text = text, ToggleMode = true, ButtonPressed = aktuell == wert, FocusMode = FocusModeEnum.None };
-            knopf.TooltipText = wert is null ? "Ohne Stimme gilt die Enthaltung – sie ändert die Prognose nicht." : "Gilt bis zur Ratssitzung am Jahresende; bis dahin änderbar.";
             knopf.Pressed += () => setzen(wert);
             zeile.AddChild(knopf);
         }

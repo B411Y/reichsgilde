@@ -98,9 +98,9 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
             Zeile(raster, k.ZustandText(Sim!.Zeit), k.Unterwegs ? Akzent : Schrift, Masz("spalte_zustand")).AutowrapMode = TextServer.AutowrapMode.WordSmart;
             Zeile(raster, LadungText(k), Leise, Masz("spalte_ladung")).AutowrapMode = TextServer.AutowrapMode.WordSmart;
             if (k.Zustand == KarrenZustand.AmMarkt)
-                Knopf(raster, "Handeln …", "Öffnet den Markt: aus der Ladung verkaufen, in die Ladung kaufen.", () => Weiter("handel", b, e.Schluessel), grund);
+                Knopf(raster, "Handeln …", "", () => Weiter("handel", b, e.Schluessel), grund);
             else if (k.Zustand == KarrenZustand.AmBetrieb)
-                Knopf(raster, "Beladen …", "Am Betrieb laden und abladen.", () => Weiter("laden", k.StandortVon(w) ?? e.Heimat, e.Schluessel), grund);
+                Knopf(raster, "Beladen …", "", () => Weiter("laden", k.StandortVon(w) ?? e.Heimat, e.Schluessel), grund);
             else raster.AddChild(new Control());
             ZeileTipp(raster, ab, $"{k.Name}: {k.Typ}, {Zahlenformat.Ganz(k.Daten.Sorten)} Ladeflächen zu je {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück.");
         }
@@ -118,7 +118,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
         zeile.AddThemeConstantOverride("separation", 10);
         Inhalt.AddChild(zeile);
         Zeile(zeile, "Ziel:", Schrift);
-        var liste = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(Masz("auswahl"), 0), TooltipText = "Ziel der gewählten Karren: Markt, Hafen oder ein eigener Betrieb in der Stadt." };
+        var liste = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(Masz("auswahl"), 0) };
         var namen = new List<(string? Betrieb, bool Hafen)> { (null, false) };
         liste.AddItem("Markt");
         if (w.Schiffahrt.KarrenZumHafen)
@@ -140,7 +140,6 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
             _imBild = !_imBild;
             ZielWahlImBild?.Invoke(_imBild);
         });
-        bild.TooltipText = "Im Bild das Gebäude anklicken, zu dem die Karren fahren. Markt und Hafen zählen auch.";
     }
 
     private void EskorteZeile(Stadtwirtschaft w, List<Eintrag> wahl)
@@ -184,13 +183,13 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
 
         var losGrund = Grund(g => w.KarrenLosschickenVerboten(Spieler!, g.Key, g.Select(e => e.Nr).ToList(), _ziel, eskorte, _hafen));
         var ziel = _ziel is null ? (_hafen ? "zum Hafen" : "zum Markt") : $"zu {_ziel}";
-        Knopf(zeile, "Losschicken", $"Schickt die gewählten Karren {ziel}, mit dem gewählten Geleit.", () =>
+        Knopf(zeile, "Losschicken", "", () =>
         {
             foreach (var g in gruppen) Befehlen(new KarrenLosschicken(g.Key.Name, g.Select(e => e.Nr).ToList(), _ziel, eskorte, _hafen));
             _gewaehlt.Clear();
         }, losGrund);
         var zurueckGrund = Grund(g => w.KarrenLosschickenVerboten(Spieler!, g.Key, g.Select(e => e.Nr).ToList(), g.Key.Name, eskorte));
-        Knopf(zeile, "Zurück zum Betrieb", "Die gewählten Karren fahren zu ihrem Betrieb zurück.", () =>
+        Knopf(zeile, "Zurück zum Betrieb", "", () =>
         {
             foreach (var g in gruppen) Befehlen(new KarrenZurueck(g.Key.Name, g.Select(e => e.Nr).ToList(), eskorte));
             _gewaehlt.Clear();

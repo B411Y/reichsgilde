@@ -591,6 +591,7 @@ public partial class Hauptszene
             ("R", "Ratskammer (im Baumodus: Umriss drehen)"),
             ("M", "Marktplatz"),
             ("B", "Bauen"),
+            ("G", "Bauen: Wege ausbauen"),
             ("L", "Lexikon"),
             ("X", "alle Fenster schließen (Esc: das oberste)"),
             ("Titelrand ziehen", "Fenster verschieben; die Lage wird gemerkt"),
