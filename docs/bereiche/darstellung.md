@@ -442,6 +442,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Würfelbühne) Endgültige Modelle vom PC: `brett.glb`, `becher.glb`, `wuerfel.glb` nach `game/assets/modelle/wuerfel/` legen (die Bühne nimmt sie von selbst) und die mitgelieferte Augenliste in die Tabelle `Achsen` in `WuerfelModell.cs` eintragen; Protokollzeilen im selben PR.
 - (Würfelbühne) Klang fehlt: Die Ereignisse `Aufschlag(staerke, rand)` und `Klappern(staerke)` der `WuerfelBuehne` sind da, es hört noch niemand darauf (Sound).
 - (Würfelbühne) Noch nicht im Partiestart: Hauptmenü auf `Wuerfeln: true`, `WuerfelTisch` nach dem Ladebild, Ergebnistafel und Platzwahl macht Oberfläche (Aufrufe im Kopf von `WuerfelTisch.cs`). Dann kommt auch das Kapitel im Spielbuch. Controller nur nach Code geprüft, kein Gerät am Rechner.
+- (von Oberfläche) Würfelbühne: `WuerfelVorrat._ExitTree` gibt die Physikwelt frei und `_Ready` läuft beim Wiedereinhängen nicht noch einmal. Der Fensterrahmen hängt Fenster um, dann blieb der Vorrat leer und der Becher warf nie. Die Oberfläche stößt ihn jetzt selbst wieder an (`WuerfelAnzeige.Aktualisieren`); besser füllt die Bühne beim Wiedereinhängen selbst nach.
 
 ## Entscheidungen
 

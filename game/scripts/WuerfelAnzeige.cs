@@ -57,6 +57,7 @@ public partial class WuerfelAnzeige : PanelContainer
         _liegen = 0;
         _ungueltig = false;
         Hide();
+        TischWegraeumen();
         if (simulation.Wirtschaft?.Startreihenfolge is { Phase: Startphase.Wuerfeln }) TischAnlegen();
     }
 
@@ -74,6 +75,15 @@ public partial class WuerfelAnzeige : PanelContainer
         _inhalt.AddChild(_tisch);
         _inhalt.MoveChild(_tisch, 1);
         _tisch.Visible = false;
+    }
+
+    /// <summary>Nach dem Würfeln geht der Tisch ganz: Er gibt dabei den Handschuh frei, stellt den Physiktakt zurück und rechnet nichts mehr.</summary>
+    private void TischWegraeumen()
+    {
+        if (_tisch is null) return;
+        _tisch.Visible = false;
+        _tisch.QueueFree();
+        _tisch = null;
     }
 
     /// <summary>Hinter dem Ladebild: die ersten Würfe vorrechnen.</summary>
@@ -106,8 +116,12 @@ public partial class WuerfelAnzeige : PanelContainer
         var plan = $"{s.Phase}|{s.Runde}|{s.FertigeRunden}|{s.MussWerfen(_spieler)}";
         if (plan == _plan) return;
         _plan = plan;
-        if (wuerfelt) TischAnlegen();
-        if (_tisch is not null) _tisch.Visible = wuerfelt;
+        if (wuerfelt)
+        {
+            TischAnlegen();
+            _tisch!.Visible = true;
+        }
+        else TischWegraeumen();
         Aufbauen(s);
     }
 
@@ -195,17 +209,16 @@ public partial class WuerfelAnzeige : PanelContainer
         return raster;
     }
 
+    /// <summary>Augen und Name nebeneinander: flache Zeilen, damit die Tafel samt „Weiter“ auch bei 150 % ohne Rollen passt.</summary>
     private static Control Zelle(Augen? augen, string? hinweis)
     {
-        var zelle = new VBoxContainer();
+        var zelle = new HBoxContainer();
         if (augen is not { } a) return zelle;
-        var reihe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        reihe.AddThemeConstantOverride("separation", FensterStil.Mass("wuerfel_abstand", "WuerfelMasse"));
-        reihe.AddChild(new WuerfelAugenBild(a.Hoch));
-        reihe.AddChild(new WuerfelAugenBild(a.Tief));
-        zelle.AddChild(reihe);
-        FensterStil.Text(zelle, Wuerfeltafel.Benennung(a), a.IstMeier || a.IstPasch ? "TafelAkzent" : "TafelText", zentriert: true);
-        if (hinweis is not null) FensterStil.Text(zelle, hinweis, "TafelWarnung", zentriert: true);
+        zelle.AddThemeConstantOverride("separation", FensterStil.Mass("wuerfel_abstand", "WuerfelMasse"));
+        zelle.AddChild(new WuerfelAugenBild(a.Hoch));
+        zelle.AddChild(new WuerfelAugenBild(a.Tief));
+        var name = Wuerfeltafel.Benennung(a) + (hinweis is null ? "" : ", " + hinweis);
+        FensterStil.Text(zelle, name, hinweis is not null ? "TafelWarnung" : a.IstMeier || a.IstPasch ? "TafelAkzent" : "TafelText");
         return zelle;
     }
 }
