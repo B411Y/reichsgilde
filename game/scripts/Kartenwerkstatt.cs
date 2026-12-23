@@ -179,6 +179,7 @@ public partial class Kartenwerkstatt : Node
         else if (datenFehler is not null) Melden(datenFehler, fehler: true);
         StartoptionenAusfuehren(optionen);
         await ErsteBilderAbwarten(lade, 0.777f);
+        if (!IsInstanceValid(this) || !IsInsideTree()) return; // --werkstatt-ausprobieren: Die Probepartie hat die Werkstatt schon ersetzt, sie braucht auch den Ladebildschirm
         _stadt.WerkstattVorwaermenEnde();
         Ruhen(false);
         _stadt.Ruhen(false);
@@ -214,6 +215,7 @@ public partial class Kartenwerkstatt : Node
         {
             lade.Fortschritt(von + (1 - von) * Math.Min(1f, bild / 6f), "Letzte Handgriffe …");
             await Ladebildschirm.Bild(GetTree());
+            if (!IsInstanceValid(this) || !IsInsideTree()) return;
             var jetzt = Time.GetTicksMsec();
             ruhig = bild >= 1 && jetzt - vorher < 50 ? ruhig + 1 : 0;
             vorher = jetzt;
@@ -247,6 +249,7 @@ public partial class Kartenwerkstatt : Node
     public override void _ExitTree()
     {
         GetTree().AutoAcceptQuit = true;
+        if (_entwurf is null) return; // im ersten Bild des Ladens beendet: Es gibt noch nichts abzumelden
         _entwurf.Geaendert -= EntwurfGeaendert;
         _stadt.FelsGizmoGeaendert -= FelsGizmoGeaendert;
         _stadt.WerkstattLoesen();
