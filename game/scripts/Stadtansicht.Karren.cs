@@ -115,6 +115,9 @@ public partial class Stadtansicht
         public float SonderMeter { get; set; }
         /// <summary>Wie schnell der Karren im letzten Bild fuhr (Meter je echter Sekunde): treibt Räder und Schritte.</summary>
         public float Geschwindigkeit { get; set; }
+        /// <summary>Die Bahn seiner Fahrt (Zugpunkt und Kurs je Meter) und wo er darauf zuletzt stand: Die Figuren sehen daran, wohin er fährt (<see cref="Karrenausweichen"/>).</summary>
+        public Func<float, (System.Numerics.Vector2 Zug, System.Numerics.Vector2 Kurs)>? Bahn { get; set; }
+        public float BahnMeter { get; set; }
         /// <summary>Hufklang (Stadtansicht.KarrenKlang.cs): der Untergrund unter dem Karren, wann er zuletzt gelesen wurde (echte Sekunden) und der Betrieb für das Protokoll.</summary>
         public KlangKarren.Untergrund KlangBoden { get; set; } = KlangKarren.Untergrund.Erde;
         public double KlangGelesen { get; set; } = double.NegativeInfinity;
@@ -890,6 +893,7 @@ public partial class Stadtansicht
         var sim = _simulation!;
         var knoten = gezeigt.Wurzel;
         var (zugpunkt, kurs) = bahn(meter);
+        (gezeigt.Bahn, gezeigt.BahnMeter) = (bahn, meter);
         // Auf Gelände fährt der Karren auf dem Boden (Stadtansicht.Gelaende.cs)
         var ziel = AufFuss(new Vector3(zugpunkt.X, 0, zugpunkt.Y), waten: false); // Karren waten nicht (nur Figuren)
         if (setzen) GeleitNeuAufstellen(gezeigt);
