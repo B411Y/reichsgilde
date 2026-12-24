@@ -1,5 +1,5 @@
 {
-  "version": 111,
+  "version": 114,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -2328,6 +2328,8 @@
     "vorrat": { "chance": 0.1, "chanceMitAnzeichen": 0.3, "anteil": 0.25, "streuung": 0.10, "grundnahrung": ["Gerste", "Roggen", "Körnermahlzeit"] }
   },
   "kiStaerke": {
+    "stadtmitteNormal": 1.15,
+    "stadtmitteSchwer": 2,
     "leicht": { "startgeld": 0.75, "reserve": 1.5, "vorsicht": 1.25, "amortisation": 0.75 },
     "schwer": { "startgeld": 1.25, "reserve": 0.75, "vorsicht": 0.8, "amortisation": 1.25 }
   },
