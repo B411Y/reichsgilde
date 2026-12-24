@@ -68,6 +68,7 @@ public partial class Stadtansicht
         if (_oberflaeche is null) return;
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         var (netze, kanten) = (_oberflaeche.KantenNetzeAnzahl, _oberflaeche.KantenAnzahl);
+        _oberflaeche.KantenVorrechnen(neu.Where(IsInstanceValid).OfType<MeshInstance3D>());
         foreach (var knoten in neu)
         {
             if (!IsInstanceValid(knoten)) continue;
