@@ -4,14 +4,16 @@ namespace Reichsgilde;
 
 public partial class Stadtansicht
 {
-    /// <summary>Ein Körper mit der Laufzeitkleidung, ohne Stadt und ohne Arbeitsmodell. Nur für Messung und Bildvergleich (Kleiderprobe.cs).</summary>
+    /// <summary>Ein Körper mit der Laufzeitkleidung, ohne Stadt und ohne Arbeitsmodell. Für Messung und Bildvergleich (Kleiderprobe.cs) und den Charaktereditor (Figurbueste.cs).</summary>
     internal sealed record Kleidprobe(Node3D Modell, Skeleton3D Skelett, MeshInstance3D Rumpf, Mesh Haut, Skin Hautbindung,
         MeshInstance3D[] Koerper, AnimationPlayer Spieler, double Dauer, Achselsteuerung Achseln, KleiderTraeger Kleid, Kleidmass Mass, Transform3D[] Stand, ArrayMesh Kopfnetz);
 
     /// <summary>Baut denselben Träger wie <see cref="KoerperAnlegen"/>, auch für noch nicht freigegebene Körper.</summary>
     /// <param name="koerper">Ordner mit anderen Körperdateien (GLB), leer für die des Spiels.</param>
     /// <param name="masse">Ordner mit anderen Maßsätzen, leer für die des Spiels.</param>
-    internal static Kleidprobe KleidprobeBauen(Node eltern, int art, int gang, string koerper = "", string masse = "")
+    /// <param name="nurNah">Ohne Fernfassung (Editor): <see cref="Kleidprobe.Kleid"/> hat dann kein Vat, nur <see cref="KleiderTraeger.Stehen"/> ist erlaubt.</param>
+    /// <param name="farben">Farbwahl der fünf Kleidungsteile wie <see cref="KleiderKatalog.Wahl"/>.</param>
+    internal static Kleidprobe KleidprobeBauen(Node eltern, int art, int gang, string koerper = "", string masse = "", bool nurNah = false, Vector4 farben = default)
     {
         var daten = Koerperarten[art]!;
         Node3D modell;
@@ -41,7 +43,7 @@ public partial class Stadtansicht
         var dauer = spieler.GetAnimation(name).Length;
         var (haut, bindung, kopfnetz) = (rumpf.Mesh, rumpf.Skin, (ArrayMesh)KleiderKragen.Kopf(rumpf).Mesh);
         var satz = new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0);
-        var kleid = new KleiderTraeger(modell, sk, rumpf, spieler, dauer, stand, satz, null, mass);
+        var kleid = new KleiderTraeger(modell, sk, rumpf, spieler, dauer, stand, satz, null, mass, farben, nurNah: nurNah);
         return new(modell, sk, rumpf, haut, bindung, teile, spieler, dauer, achseln, kleid, mass, stand, kopfnetz);
     }
 }

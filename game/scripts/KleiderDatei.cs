@@ -11,7 +11,7 @@ internal static class KleiderDatei
 {
     internal const string Ordner = "res://assets/modelle/figuren/kleidung";
     private const float Bindelage = .001f;
-    private static readonly HashSet<string> Gemeldet = [];
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Gemeldet = new();
 
     /// <summary>
     /// Oberteil und Kopfnetz in den Nummern der Bindungen im Spiel, noch ohne Stoffe. Die Flächen heißen nach der Hautfläche des Körpers.
@@ -35,7 +35,7 @@ internal static class KleiderDatei
         }
         catch (InvalidDataException fehler)
         {
-            if (Gemeldet.Add(mass.Koerper))
+            if (Gemeldet.TryAdd(mass.Koerper, true))
                 GD.PushWarning($"[Stadtgewand] {pfad} wird nicht benutzt: {fehler.Message}. Die Kleidung entsteht wie ohne Datei.");
             return null;
         }

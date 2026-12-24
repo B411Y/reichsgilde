@@ -41,6 +41,8 @@ internal sealed class KopfIdle
     // In höchstens 8 s passen vier Ziele und die abschließende Rückkehr zur Mitte.
     private readonly (double Zeit, float X, float Y, double Rueckweg)[] _blicke = new (double, float, float, double)[4];
     private int _anzahlBlicke;
+    /// <summary>Atem von −1 bis 1, derselbe wie im Nicken. Hebt an der ganzen Figur die Brust.</summary>
+    internal float Atem => (float)Math.Sin(_atemPhase);
     internal int AktuelleFolge => _zeit < 0 || _probe == 11 ? 0 : _art;
 
     private float _seite, _staerke;

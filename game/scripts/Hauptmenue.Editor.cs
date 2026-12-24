@@ -25,7 +25,8 @@ public partial class Hauptmenue
     {
         var tafel = new PanelContainer { Theme = EditorStil.Thema, ThemeTypeVariation = "EdTafel", CustomMinimumSize = new Vector2(EditorStil.Mass("tafel_breite"), 0) };
         var spalte = EditorStil.Container<VBoxContainer>(tafel, "EdSpalte");
-        EditorStil.Text(spalte, "Neue Partie", "EdTitel").HorizontalAlignment = HorizontalAlignment.Center;
+        var titel = EditorStil.Text(spalte, "Neue Partie", "EdTitel");
+        titel.HorizontalAlignment = HorizontalAlignment.Center;
         EditorStil.Schrittleiste(spalte, 2, () => Zeigen(_neu), () => Zeigen(_oberhaupt));
 
         var oberhaupt = EditorStil.Container<HBoxContainer>(spalte, "EdZeile");
@@ -39,18 +40,24 @@ public partial class Hauptmenue
         oberhaupt.AddChild(_vorname);
 
         _editor = new CharaktereditorAnzeige { ZurueckAktion = () => Zeigen(_neu) };
+        _editor.WappenSetzen(_wappen);
         spalte.AddChild(_editor);
         var portraetScroll = new ScrollContainer { Name = "Porträt", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         portraetScroll.AddChild(PortraetReiter());
         _editor.Reiter.AddChild(portraetScroll); // jede Seite im festen Rahmen der Reiter, notfalls rollt sie (die Tafel springt beim Reiterwechsel nicht)
 
+        _editor.Reiter.TabChanged += _ => _editor.PortraetZeigen(_editor.Reiter.GetCurrentTabControl() == portraetScroll);
         _editor.Reiter.MoveChild(portraetScroll, 2); // Porträt behält seine bisherige Nummer für --editorreiter=2
         _editorFehler = EditorStil.Text(spalte, "", "EdFehler", "hinweis_breite");
         var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Theme = EditorStil.Thema, ThemeTypeVariation = "EdZeile" };
         spalte.AddChild(knoepfe);
         EditorStil.Knopf(knoepfe, "Zurück", () => Zeigen(_neu));
         EditorStil.Knopf(knoepfe, "Partie beginnen", NeuePartieBeginnen);
-        EditorStil.Text(spalte, "Tab: Feld · Pfeile: Regler · Esc: zurück", "EdHinweis", "hinweis_breite").HorizontalAlignment = HorizontalAlignment.Center;
+        var tasten = EditorStil.Text(spalte, "Tab: Feld · Pfeile: Regler · Esc: zurück", "EdHinweis", "hinweis_breite");
+        tasten.HorizontalAlignment = HorizontalAlignment.Center;
+        _editor.Entbehrlich(titel, nurLeer: false);
+        _editor.Entbehrlich(_editorFehler, nurLeer: true);
+        _editor.Entbehrlich(tasten, nurLeer: false);
         AussehenZeigen();
         Rollbereich.Einhuellen(tafel);
         return tafel;
@@ -59,19 +66,11 @@ public partial class Hauptmenue
     /// <summary>Der Reiter „Porträt“: die bisherige Wahl fürs gemalte Porträt – Gesicht (fünf zur Wahl), Haar und Augen – mit großem Bild.</summary>
     private Control PortraetReiter()
     {
-        var reihe = new HBoxContainer { Name = "Porträt", ThemeTypeVariation = "EdZeile" };
-        var links = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
-        _portraet = PortraetAnzeige.Neu(PortraetAnzeige.Gross);
-        _portraet.Name = "EditorPortraet";
-        links.AddChild(_portraet);
-        _aussehenText = EditorStil.Text(links, "", "EdHinweis", tipp: "Die Vorschau zeigt Kopf, Haar und Bart. Die gemalten Bilder bleiben als Rückfall erhalten.");
-        _aussehenText.HorizontalAlignment = HorizontalAlignment.Center;
-
-        var rechts = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
-        rechts.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        EditorStil.Text(rechts, "Gemaltes Ersatzporträt", "EdHinweis", "hinweis_schmal");
-        EditorStil.Text(rechts, "Gesicht", "EdGruppe");
-        var gesichter = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
+        // Die fünf Gesichter stehen über die ganze Breite, darunter Bild und Farben: So bleibt der Reiter so schmal wie die übrigen
+        var seite = new VBoxContainer { Name = "Porträt", ThemeTypeVariation = "EdSpalte", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        EditorStil.Text(seite, "Gemaltes Ersatzporträt", "EdHinweis", "hinweis_schmal");
+        EditorStil.Text(seite, "Gesicht", "EdGruppe");
+        var gesichter = EditorStil.Container<HBoxContainer>(seite, "EdZeile");
         var gruppe = new ButtonGroup();
         for (var i = 0; i < Aussehenspalette.Gesichter; i++)
         {
@@ -91,12 +90,21 @@ public partial class Hauptmenue
             gesichter.AddChild(knopf);
             _gesichter.Add((knopf, bild));
         }
+        var reihe = EditorStil.Container<HBoxContainer>(seite, "EdZeile");
+        var links = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
+        _portraet = PortraetAnzeige.Neu(PortraetAnzeige.Gross);
+        _portraet.Name = "EditorPortraet";
+        links.AddChild(_portraet);
+        _aussehenText = EditorStil.Text(links, "", "EdHinweis", "portraet_breite", "Die Vorschau zeigt Kopf, Haar und Bart. Die gemalten Bilder bleiben als Rückfall erhalten.");
+        _aussehenText.HorizontalAlignment = HorizontalAlignment.Center;
+        var rechts = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
+        rechts.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         EditorStil.Text(rechts, "Haar", "EdGruppe");
-        _haarWahl = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
+        _haarWahl = EditorStil.Container<HFlowContainer>(rechts, "EdZeile");
         EditorStil.Text(rechts, "Augen", "EdGruppe");
-        _augenWahl = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
+        _augenWahl = EditorStil.Container<HFlowContainer>(rechts, "EdZeile");
         PaletteFuellen();
-        return reihe;
+        return seite;
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -131,6 +139,13 @@ public partial class Hauptmenue
             var zoom = teile.Length > 1 && int.TryParse(teile[1], out var cm) ? cm : 0;
             _editor.AnsichtSetzen(grad, zoom);
         }
+        if (EditorOption("editorwappen")?.Split(',') is [var eins, var zwei] && Enum.TryParse<Tinktur>(eins, true, out var farbe1) && Enum.TryParse<Tinktur>(zwei, true, out var farbe2))
+        {
+            _wappen = _wappen with { Farbe1 = farbe1, Farbe2 = farbe2 };
+            WappenZeigen();
+        }
+        _editor.AnsichtAusOption(EditorOption("editoransicht"), EditorOption("editorkleid"));
+        if (EditorOption("editorprobe") is { } probe) _editor.ProbeStarten(probe);
         SchrittZweiOeffnen();
     }
 }
