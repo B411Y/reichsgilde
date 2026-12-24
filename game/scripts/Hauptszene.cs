@@ -138,7 +138,7 @@ public partial class Hauptszene : Node
     private CharakterAnzeige _charakter = null!;
     private GerichtAnzeige _gerichtssaal = null!;
     private GaunerAnzeige _hinterzimmer = null!;
-    private MarktAnzeige _markt = null!;
+    private MarktTischAnzeige _markt = null!;
     private PersonalAnzeige _personalTafel = null!;
     private ProduktionAnzeige _produktionTafel = null!;
     private LagerAnzeige _lagerTafel = null!;
@@ -212,6 +212,7 @@ public partial class Hauptszene : Node
         _auswahlText.GetParent().GetParent().MoveChild(_rathausTafel, _uebersicht.GetIndex() + 1);
         _aktionKnopf = GetNode<Button>("%AktionKnopf");
         _jahresbericht = GetNode<JahresberichtAnzeige>("%Jahresbericht");
+        _jahresbericht.AddToGroup(Tooltips.MenueGruppe);
         _ratKnopf = GetNode<Button>("%RatKnopf");
         _ratskammer = new RatAnzeige();
         var ratMitte = Hauptmenue.Mitte();
@@ -227,7 +228,7 @@ public partial class Hauptszene : Node
         ratMitte.AddChild(_gerichtssaal);
         _hinterzimmer = new GaunerAnzeige();
         ratMitte.AddChild(_hinterzimmer);
-        _markt = new MarktAnzeige();
+        _markt = new MarktTischAnzeige();
         ratMitte.AddChild(_markt);
         _verkauf = new VerkaufAnzeige();
         ratMitte.AddChild(_verkauf);
@@ -271,6 +272,7 @@ public partial class Hauptszene : Node
         RaumleisteBauen();
         HilfeBauen();
         _lexikon = new LexikonAnzeige(); // das Lexikon in der Bildmitte (Taste L, Knopf in der Betriebsleiste)
+        _lexikon.VisibilityChanged += () => { if (_lexikon.Visible) BauWeichen(); };
         GetNode<CanvasLayer>("Oberflaeche").AddChild(_lexikon);
         Tooltips.BegriffSuchen = Lexikon.FindeMitVerweisen; // Verweise in Tooltips zeigen die Begriffe des Lexikons, beliebig tief
         Tooltips.LexikonOeffnen = Lexikon.Oeffnen;
@@ -580,6 +582,7 @@ public partial class Hauptszene : Node
         _wohnhaus.EinrichtungGewuenscht += () => { TafelnSchliessen(); _wohnhausBaum.Oeffnen(); };
         _wohnhausBaum.Gemeldet += Protokollieren;
         _markt.Gemeldet += Protokollieren;
+        _markt.KarrenSchickenGewuenscht += b => { TafelnSchliessen(); _fahrtTafel.ZielVorgeben(null); _fahrtTafel.Oeffnen(b); };
         _uebersicht.VerkaufGewuenscht += b => { TafelnSchliessen(); _verkauf.Oeffnen(b); };
         _verkauf.Gemeldet += Protokollieren;
         _wohnhaus.Gemeldet += Protokollieren;
@@ -667,6 +670,7 @@ public partial class Hauptszene : Node
                     if (!ergebnis.Erfolg) Protokollieren("--vorrat=" + eintrag + ": " + ergebnis.Meldung);
                 });
             }
+        if (optionen.TryGetValue("karrenammarkt", out var beladen)) KarrenAmMarktVorbereiten(beladen);
         if (optionen.GetValueOrDefault("umland") is { } umlandWert && umlandWert != "") UmlandVorbereiten(umlandWert == "1" ? "Pferdekarren" : umlandWert.Replace('_', ' '));
         RatStartoptionen(optionen); // --amt, --kasse, --antrag, --rathaus (Hauptszene.Rat.cs); vor den Tafeln, die ein Amt zeigen
         HafenStartoptionen(optionen); // --schiff, --schiffsauftrag, --hafen (Hauptszene.Hafen.cs)
@@ -815,8 +819,9 @@ public partial class Hauptszene : Node
     }
 
     /// <summary>Es ist immer nur eine Tafel in der Bildmitte offen.</summary>
-    private void TafelnSchliessen(bool auchFeste = false)
+    private void TafelnSchliessen(bool auchFeste = false, bool bauBleibt = false)
     {
+        if (!bauBleibt) BauWeichen(); // vor der Rückfrage „Neubau“ unten: ist sie offen, bleibt das Baumenü
         // Festgehaltene Fenster (Fensterrahmen) bleiben offen – so lassen sich mehrere Tafeln nebeneinander benutzen
         foreach (var tafel in new Control[] { _ratskammer, _familientafel, _charakter, _gerichtssaal, _hinterzimmer, _markt, _verkauf })
             Fensterrahmen.SchliessenFallsLose(tafel, auchFeste);
@@ -825,6 +830,17 @@ public partial class Hauptszene : Node
         foreach (var tafel in _innenTafeln) tafel.Hide();
         _wohnhausBaum.Hide();
         if (_bauFrage.Visible) _bauFrage.Zurueck(); // der Umriss der Platzwahl wird wieder frei
+    }
+
+    /// <summary>
+    /// Ein großes Fenster geht auf: Baumenü (mit Hammer und eingefärbten Bauflächen) und offene Hinweise gehen zu. Nicht bei der Platzwahl am Start
+    /// und nicht, solange die Rückfrage „Neubau“ offen ist – dort bleibt es, wie es war.
+    /// </summary>
+    private void BauWeichen()
+    {
+        if (_bauFrage.Visible) return;
+        if (_bau.Aktiv && !_bau.Startwahl) _bau.Schliessen();
+        Tooltips.AlleSchliessen();
     }
 
     /// <summary>Rechts steht immer nur eine Tafel: Auswahl, Wohnhaus, Bericht, Hafen, Bautafel oder Wegtafel. Schließt alle (der Baumodus endet dabei nicht).</summary>
@@ -1170,6 +1186,7 @@ public partial class Hauptszene : Node
     {
         var (tafel, spalte) = Hauptmenue.Tafel(420);
         _spielmenue = tafel;
+        tafel.AddToGroup(Tooltips.MenueGruppe);
         FensterStil.Bekleiden(tafel);
         var mitte = UeberLade.Neu(); // über der Lade wie die Fenster, nicht mehr in der Bildmitte
         GetNode<CanvasLayer>("Oberflaeche").AddChild(mitte);
@@ -1240,6 +1257,7 @@ public partial class Hauptszene : Node
     private void SpielmenueOeffnen()
     {
         if (_spielmenue.Visible || _einstellungen.Tafel.Visible) return; // schon offen: sonst merkte sich ein zweiter Klick die Pause des Menüs als eigene
+        BauWeichen();
         _warPausiertVorMenue = _simulation.Takt.Spielerpause; // ohne Haltegründe: die gehen von selbst
         _simulation.Takt.IstPausiert = true;
         _menueListe.Visible = false;
@@ -1840,7 +1858,8 @@ public partial class Hauptszene : Node
             Protokollieren("✗ In dieser Stadt wird nicht gebaut (keine Karte geladen).");
             return;
         }
-        TafelnSchliessen();
+        TafelnSchliessen(bauBleibt: true);
+        _lexikon.Schliessen(); // das Lexikon läge sonst über dem Baumenü
         _berichtTafel.Hide(); // rechts steht jetzt die Bautafel; die Auswahl wartet (RechtsFrei)
         _hafenTafel.Hide();
         _bau.Oeffnen();
