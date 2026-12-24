@@ -39,7 +39,7 @@ public partial class Stadtansicht
     /// <summary>Welche Datei den Innenraum eines Werkstils stellt (null: noch der alte Raum aus Grundkörpern). Pro neuem Beruf eine Zeile mehr.</summary>
     private static string? InnenModellDatei(Werkstil stil, int stufe) => stil switch
     {
-        Werkstil.Giesserei => Schmiedmodell.Innen(Modellstufe(stufe), _schmiedAlt), // Stufe 1 und 2: dieselbe Szene wie draußen (Schmiedmodell.cs)
+        Werkstil.Giesserei => Schmiedmodell.Innen(Modellstufe(stufe), _schmiedAlt), // alle drei Stufen: dieselbe Szene wie draußen (Schmiedmodell.cs)
         Werkstil.Tischlerei => "innen/tischler_innen",
         Werkstil.Maurerei => "innen/steinmetz_innen",
         Werkstil.Tinkturei => "innen/alchimist_innen",
