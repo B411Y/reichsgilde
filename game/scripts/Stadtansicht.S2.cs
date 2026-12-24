@@ -535,14 +535,27 @@ public partial class Stadtansicht
         var bekannt = _spaeter.GetValueOrDefault(datei); // einmal je Modell: Die Dreiecke eines Modells sind auf jedem Grundstück dieselben
         var rechnung = Rechnen(verteilt, () =>
         {
-            var boden = neubau ? BauRohbau.Boden(dreiecke, feld, x, z, lagen[0]) : new();
-            float unten = neubau ? BauRohbau.Bodenhoehe(dreiecke, feld, lagen[0]) : 0;
-            var schaechte = neubau ? BauRohbau.Schaechte(dreiecke, feld, unten) : new();
-            var bauholz = neubau ? BauRohbau.Bauholz(dreiecke, boden, nummer, unten, schaechte) : new();
-            var alles = neubau ? bauholz.Concat(BauRohbau.Balken(dreiecke, feld, x, z, h, lagen)).OrderBy(q => q.Ab).ToList() : new();
-            var maske = !neubau ? Array.Empty<bool>() : bekannt is not null && bekannt.Length == dreiecke.Count ? bekannt : BauRohbau.Spaeter(dreiecke, feld, schaechte);
-            var stellen = BauStellen.Lesen(dreiecke, feld, x, z, h, lagen, seiten, bauholz, neubau);
-            return (Boden: boden, Holz: alles, Schaechte: schaechte, Maske: maske, Stellen: stellen);
+            if (!neubau)
+                return (Boden: new(), Holz: new List<BauRohbau.Holz>(), Schaechte: new(), Maske: Array.Empty<bool>(),
+                    Stellen: BauStellen.Lesen(dreiecke, feld, x, z, h, lagen, seiten, new List<BauRohbau.Holz>(), neubau));
+            // Voneinander unabhängige Teile gleichzeitig (alles liest nur die Dreiecke und das Höhenfeld): die Baustelle steht früher da
+            List<(float X, float Z, float Breite, float Tiefe)> boden = new();
+            List<BauRohbau.Holz> schaechte = new(), balken = new(), bauholz = new();
+            var maske = Array.Empty<bool>();
+            float unten = 0;
+            Arbeitsstelle[] stellen = Array.Empty<Arbeitsstelle>();
+            Parallel.Invoke(
+                () => boden = BauRohbau.Boden(dreiecke, feld, x, z, lagen[0]),
+                () => { unten = BauRohbau.Bodenhoehe(dreiecke, feld, lagen[0]); schaechte = BauRohbau.Schaechte(dreiecke, feld, unten); });
+            Parallel.Invoke(
+                () => maske = bekannt is not null && bekannt.Length == dreiecke.Count ? bekannt : BauRohbau.Spaeter(dreiecke, feld, schaechte),
+                () => balken = BauRohbau.Balken(dreiecke, feld, x, z, h, lagen),
+                () =>
+                {
+                    bauholz = BauRohbau.Bauholz(dreiecke, boden, nummer, unten, schaechte);
+                    stellen = BauStellen.Lesen(dreiecke, feld, x, z, h, lagen, seiten, bauholz, neubau);
+                });
+            return (Boden: boden, Holz: bauholz.Concat(balken).OrderBy(q => q.Ab).ToList(), Schaechte: schaechte, Maske: maske, Stellen: stellen);
         });
         warten = Time.GetTicksMsec();
         while (!rechnung.IsCompleted) yield return 1;

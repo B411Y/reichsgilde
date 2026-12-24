@@ -432,6 +432,7 @@ public partial class Hauptszene : Node
         {
             _stadt.BauFest = true; // der Umriss bleibt stehen, bis die Rückfrage beantwortet ist
             _bauFrage.OeffnenNeubau(befehl);
+            _stadt.NeubauVorladen(befehl); // wird beauftragt, steht die Baustelle früher da
         };
         _stadt.BauAbgebrochen += _bau.Zurueck;
         _bauFrage.Gemeldet += Protokollieren;

@@ -34,6 +34,7 @@ public partial class Stadtansicht
     /// <summary>Jedes Bild: Schritte des ältesten Auftrags, bis er wartet oder <see cref="BauBildZeit"/> erreicht ist.</summary>
     private void BauauftraegeWeiter()
     {
+        if (_vorladen.Count > 0) _vorladen.RemoveWhere(ModellImHintergrund); // fertig Geladenes abholen
         _bauauftraege.RemoveAll(a => !IsInstanceValid(a.Ort) || a.Ort.IsQueuedForDeletion());
         if (_bauauftraege.Count == 0) return;
         var auftrag = _bauauftraege[0];
@@ -85,6 +86,7 @@ public partial class Stadtansicht
         var geladen = ModellImHintergrund(aussen) & (innen is null || ModellImHintergrund(innen)); // beide gleich anstoßen
         if (!geladen || Time.GetTicksMsec() - seit < BauWartenMs) return false;
         _modelltausch.Remove(betrieb);
+        GD.Print($"[bau] {aussen}: Tausch nach {Time.GetTicksMsec() - seit} ms");
         return true;
     }
 
@@ -99,6 +101,25 @@ public partial class Stadtansicht
         yield return 1; // nicht im Bild des Tauschs
         InnenSicherstellen(ansicht);
     }
+
+    /// <summary>
+    /// Die Rückfrage „Neubau“ ist offen: das Modell des Vorhabens schon im Hintergrund laden. Es bleibt auch nach „Zurück“ im Modellspeicher
+    /// (wie jedes einmal gebrauchte Modell), ein offener Auftrag wird spätestens beim Verlassen der Szene abgeholt.
+    /// </summary>
+    public void NeubauVorladen(BauBefehl befehl)
+    {
+        if (_simulation?.Wirtschaft is not { } w) return;
+        var datei = befehl switch
+        {
+            WerkstattBauen werkstatt => Schmiedmodell.Aussen(WerkstattModellDatei(w.Daten.Art(werkstatt.Art).Beruf), 1, _schmiedAlt),
+            WohnhausBauen wohnhaus when Katalog?.Wohnhaus(wohnhaus.Stufe)?.Modell is { } haus =>
+                NeubauModell(haus, new Vector3((float)befehl.X, 0, (float)befehl.Z), NeubauVolk(w, _spielerKonto)),
+            _ => null,
+        };
+        if (datei is not null && !ModellImHintergrund(datei)) _vorladen.Add(datei);
+    }
+
+    private readonly HashSet<string> _vorladen = new(); // beim Öffnen einer Rückfrage angefordert, noch nicht abgeholt
 
     private void BauModellAbholen(string datei)
     {
@@ -135,6 +156,7 @@ public partial class Stadtansicht
     private void BauauftraegeAufgeben()
     {
         _bauauftraege.Clear();
+        _vorladen.Clear();
         _modelltausch.Clear();
         foreach (var datei in new List<string>(_bauAngefordert)) BauModellAbholen(datei);
     }
