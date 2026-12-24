@@ -19,7 +19,7 @@ public abstract partial class ProduktionEntwurf : TischFenster
     private bool _gebaut;
     private string _stand = "";
     private double _seit;
-    private VBoxContainer _spalte = null!;
+    protected VBoxContainer Spalte = null!;
 
     protected override string Schluessel => "Produktion";
     protected override bool Gebaut => _gebaut;
@@ -57,12 +57,12 @@ public abstract partial class ProduktionEntwurf : TischFenster
     {
         UiHilfe.KinderEntfernen(Rahmen);
         _stand = Stand();
-        _spalte = new VBoxContainer();
-        Rahmen.AddChild(_spalte);
+        Spalte = new VBoxContainer();
+        Rahmen.AddChild(Spalte);
         Kopfzeile();
         var inhalt = Inhalt();
         inhalt.SizeFlagsVertical = SizeFlags.ExpandFill;
-        _spalte.AddChild(inhalt);
+        Spalte.AddChild(inhalt);
     }
 
     protected abstract Control Inhalt();
@@ -81,8 +81,15 @@ public abstract partial class ProduktionEntwurf : TischFenster
         return null;
     }
 
+    /// <summary>Kopfzeile: Titel und Hilfetext (die Entwürfe D bis H ändern beides).</summary>
+    protected virtual string Titel => "Produktion";
+    protected virtual string Hilfetext => "Arbeiter wählen, dann die Ware anklicken. ★ Hauptware: daran arbeitet, wem nichts zugeteilt ist.";
+
+    /// <summary>Weiteres in der Kopfzeile vor den Fensterknöpfen (Entwürfe E und G: „Karren schicken“).</summary>
+    protected virtual void KopfZusatz(HBoxContainer kopf) { }
+
     /// <summary>Die eine Warnung des Fensters, die wichtigste zuerst, mit dem Knopf, der hilft.</summary>
-    private (string Text, string Knopf)? Warnung()
+    protected virtual (string Text, string Knopf)? Warnung()
     {
         if (Leute.Count == 0) return ("Niemand arbeitet hier", "Personalbuch");
         foreach (var ware in Waren.Where(x => Daran(x) > 0).OrderByDescending(x => x == Haus.Produkt))
@@ -93,8 +100,8 @@ public abstract partial class ProduktionEntwurf : TischFenster
     private void Kopfzeile()
     {
         var kopf = new HBoxContainer { CustomMinimumSize = new Vector2(0, Mass("kopf")), ThemeTypeVariation = "TischKopfReihe" };
-        _spalte.AddChild(kopf);
-        kopf.AddChild(new Label { Text = "Produktion", ThemeTypeVariation = "TischTitel" });
+        Spalte.AddChild(kopf);
+        kopf.AddChild(new Label { Text = Titel, ThemeTypeVariation = "TischTitel" });
         kopf.AddChild(Luecke("titel_luecke"));
         kopf.AddChild(new Label { Text = Haus.Name, ThemeTypeVariation = "TischUhr", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true });
         if (Warnung() is { } w)
@@ -107,7 +114,8 @@ public abstract partial class ProduktionEntwurf : TischFenster
             reihe.AddChild(knopf);
             kopf.AddChild(reihe);
         }
-        KopfKnoepfe(kopf, "Arbeiter wählen, dann die Ware anklicken. ★ Hauptware: daran arbeitet, wem nichts zugeteilt ist.", "produktion");
+        KopfZusatz(kopf);
+        KopfKnoepfe(kopf, Hilfetext, "produktion");
     }
 
     protected Warenbild Bild(string ware, int seite)

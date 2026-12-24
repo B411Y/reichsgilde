@@ -288,3 +288,12 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 | PF-4 | Fach „Produktion“ bei Wache und Geldleihe ausblenden (noch nicht gebaut) |
 
 Entwürfe A (Werkbänke), B (Gesellentafel), C (Fertigungsweg) in `ProduktionEntwuerfe.cs`, nicht verdrahtet; Auswahl offen.
+
+Entwürfe D (Haus im Schnitt), E (Warenbaum), F (Rechentisch), G (Warenschrank), H (Zustandstafel) zeigen Produktion und Lager in einem Fenster
+(Nutzer 24.12.2026), in `ProduktionEntwuerfeLager*.cs`, nicht verdrahtet; Auswahl offen. Vorbilder nur als Mechanik: Gilde 1 (Handbuch S. 31–32:
+Lager links, Waren rechts, Angestellte wählen und Ware anklicken), Gilde 2 (ein Fenster „Produktion und Lager“, Zutaten grün oder rot),
+Patrizier III (Warenbestand mit Verbrauch), Anno 1800 (Ein- und Ausgangslager je Betrieb, nur aus Suchtreffern).
+
+Beim Einbau zu malen (bisher im Code gezeichnet): D Dach mit Ziegeln, Fachwerkwand, Werkbank, Steinnische, Kisten und Säcke als Stapel,
+Hofpflaster; E Seile (Hanf, Gold, Rot) und Holzknoten; F Rechentuch mit Linien, Rechenpfennig (Messing, rot); G Warenschrank mit Fächern,
+Bretterkreuz; H Aushang mit Wimpel, Warenkarte, Vorratsbrett. Farben und Maße wandern dann ins Thema.
