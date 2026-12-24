@@ -27,6 +27,7 @@ public partial class Hauptszene
     /// <summary>Ein Fach wurde geklickt: sein Lade-Fenster öffnen (oder schließen, wenn es schon offen ist). Andere Fenster gehen dabei zu.</summary>
     private void FachOeffnen(string fach, Func<Stadtwirtschaft, Konto, LadeInhalt?> inhalt)
     {
+        if (RueckfrageSperrt) return;
         if (_ladeFenster.Visible && _ladeFenster.Fach == fach)
         {
             _ladeFenster.Schliessen();
@@ -39,6 +40,7 @@ public partial class Hauptszene
     /// <summary>Das Fach „Lager“ öffnet ohne Zwischenfenster das Lagerfenster, ein zweiter Klick schließt es.</summary>
     private void LagerFach()
     {
+        if (RueckfrageSperrt) return;
         if (_lager.Visible) _lager.Hide();
         else InnenTafelOeffnen("lager");
     }

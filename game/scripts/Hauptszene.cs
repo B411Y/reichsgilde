@@ -848,6 +848,12 @@ public partial class Hauptszene : Node
         Tooltips.AlleSchliessen();
     }
 
+    /// <summary>
+    /// Solange die Rückfrage „Neubau“ offen ist, bleibt sie vorn: Tasten und Leiste öffnen kein großes Fenster (Esc und „Zurück“ gehen wie bisher).
+    /// Nicht bei der Platzwahl am Start.
+    /// </summary>
+    private bool RueckfrageSperrt => _bauFrage.NeubauOffen && !_bau.Startwahl;
+
     /// <summary>Rechts steht immer nur eine Tafel: Auswahl, Wohnhaus, Bericht, Hafen, Bautafel oder Wegtafel. Schließt alle (der Baumodus endet dabei nicht).</summary>
     private void RechtsSchliessen(bool auchFeste = false)
     {
@@ -891,7 +897,7 @@ public partial class Hauptszene : Node
     /// <summary>Öffnet die Ratskammer, auf Wunsch gleich auf einem Reiter (Knöpfe der Rathaus-Kurzübersicht).</summary>
     private void RatOeffnen(RatAnzeige.Reiter? reiter)
     {
-        if (_simulation.Wirtschaft?.Rat.IstAktiv != true) return;
+        if (RueckfrageSperrt || _simulation.Wirtschaft?.Rat.IstAktiv != true) return;
         TafelnSchliessen();
         if (reiter == RatAnzeige.Reiter.Aemter && _spieler is not null && _simulation.Wirtschaft?.Rat.AmtVon(_spieler) is { } eigenes)
             _ratskammer.AmtWaehlen(eigenes.Name); // „Euer Amt ansehen“ der Kurzübersicht: der eigene Knoten im Ratsbaum
@@ -900,13 +906,14 @@ public partial class Hauptszene : Node
 
     private void FamilieOeffnen()
     {
+        if (RueckfrageSperrt) return;
         TafelnSchliessen();
         _familientafel.Oeffnen();
     }
 
     private void HinterzimmerOeffnen()
     {
-        if (Stadtansicht.NeubauOhneHinterzimmer(_spieler)) return; // Neubau-Probe: das Haus der Stufe 1 hat kein Hinterzimmer
+        if (RueckfrageSperrt || Stadtansicht.NeubauOhneHinterzimmer(_spieler)) return; // Neubau-Probe: das Haus der Stufe 1 hat kein Hinterzimmer
         TafelnSchliessen();
         _hinterzimmer.Oeffnen();
     }
@@ -1106,6 +1113,7 @@ public partial class Hauptszene : Node
 
     private void MarktOeffnen()
     {
+        if (RueckfrageSperrt) return;
         TafelnSchliessen();
         _markt.Oeffnen();
     }
@@ -1560,7 +1568,7 @@ public partial class Hauptszene : Node
                 break;
             case Key.L when ohneZusatz && imSpiel:
                 if (_lexikon.Offen) _lexikon.Schliessen();
-                else _lexikon.Oeffnen();
+                else if (!RueckfrageSperrt) _lexikon.Oeffnen();
                 break;
             case Key.F12 when imSpiel && _entwickler is not null: // Entwicklerfenster, nur mit dem Haken „Entwickler-Optionen“
                 _entwickler.Umschalten();

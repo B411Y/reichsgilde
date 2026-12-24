@@ -87,7 +87,7 @@ public partial class Hauptszene
         var klein = LadeStil.Behaelter<HBoxContainer>(schieneRechts, "LadeReihe");
         KleinerKnopf(klein, "markt", "Markt", "", () => FachOeffnen("markt", MarktInhalt));
         KleinerKnopf(klein, "hinterzimmer", "Hinterzimmer", "", HinterzimmerOeffnen);
-        KleinerKnopf(klein, "menue", "Menü", "", SpielmenueOeffnen);
+        KleinerKnopf(klein, "menue", "Menü", "", () => { if (!RueckfrageSperrt) SpielmenueOeffnen(); });
 
         // ── Rechts: Fächer – in der Stadt Rat, Bericht, Lexikon; drinnen Karren, Talentbaum, Zur Stadt ──
         var stadtRechts = Faecher(rechts);
@@ -147,7 +147,7 @@ public partial class Hauptszene
     /// <summary>Klick aufs Porträt: die Charakterseite des eigenen Oberhaupts (ein zweiter Klick schließt sie).</summary>
     private void CharakterseiteOeffnen()
     {
-        if (_simulation.Wirtschaft is not { } w || _spieler is null || w.Familien.Von(_spieler)?.Oberhaupt is not { } oberhaupt) return;
+        if (RueckfrageSperrt || _simulation.Wirtschaft is not { } w || _spieler is null || w.Familien.Von(_spieler)?.Oberhaupt is not { } oberhaupt) return;
         var offen = _charakter.Visible;
         TafelnSchliessen();
         if (!offen) _charakter.Oeffnen(oberhaupt);
