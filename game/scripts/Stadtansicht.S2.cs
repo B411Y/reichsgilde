@@ -677,7 +677,7 @@ public partial class Stadtansicht
         foreach (var (ort, drehung, halb) in GrasSperrflaechen(false)) Haus(ort, drehung, halb);
         // Vor einem Haus nebenan kann ebenso ein Gerüst weiter draußen stehen. Sein Platz bleibt links immer frei, auch wenn dort gerade nicht gebaut wird:
         // So hängt zwischen bebauten Grundstücken nichts davon ab, welche von zwei Baustellen zuerst kam (und nach dem Laden zuerst entsteht).
-        // Vorn zählt er nicht: Dort bleibt jedes Gerüst mindestens 1 m im eigenen Grundstück.
+        // Vorn zählt er nicht: Dort bleibt jedes Gerüst mindestens 0,5 m im eigenen Grundstück.
         if (_simulation?.Wirtschaft is { } w && w.Bauen.IstAktiv)
             foreach (var f in w.Bauen.Grundstuecke.Where(g => g.Zustand != Reichsgilde.Core.Bauen.Bauzustand.Bauplatz).Select(w.Bauen.Flaeche))
                 Haus(new((float)f.X, (float)f.Z), DrehungY(f), new Vector2((float)f.Breite, (float)f.Tiefe) / 2 + Vector2.One * BauGeruestPlan.Weiter, "Nachbargerüst");

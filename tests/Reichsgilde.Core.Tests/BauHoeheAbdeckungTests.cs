@@ -18,11 +18,12 @@ static class BauHoeheAbdeckungTests
             int geprueft = 0;
             foreach (var (art, d) in daten.Betriebsarten)
             {
-                // Neu gebaut wird nur Stufe 1 in der Stadt (Bauwesen.BauVerboten); höhere Stufen sind Umbauten desselben Modells.
+                // Neu gebaut wird nur Stufe 1 in der Stadt (Bauwesen.BauVerboten); höhere Stufen sind Umbauten, beim Schmied mit eigenem Modell je Stufe.
                 if (!d.InDerStadt) continue;
                 var modell = katalog.Werkstatt(d.Beruf)?.Modell;
                 Pruefe.Gleich(true, modell != null);
-                Pruefe.Gleich(true, BauHoehe.Bekannt(Schmiedmodell.Aussen(modell!, 1, alt: false))); // das Modell, das auf der Baustelle wächst
+                for (int stufe = 1; stufe <= 3; stufe++) // das Modell, das auf der Baustelle wächst bzw. beim Umbau eingerüstet wird
+                    Pruefe.Gleich(true, BauHoehe.Bekannt(Schmiedmodell.Aussen(modell!, stufe, alt: false)));
                 geprueft++;
             }
             Pruefe.Gleich(true, geprueft >= 30);
