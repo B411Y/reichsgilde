@@ -139,9 +139,9 @@ public partial class Hauptszene : Node
     private GerichtAnzeige _gerichtssaal = null!;
     private GaunerAnzeige _hinterzimmer = null!;
     private MarktTischAnzeige _markt = null!;
-    private LagerTischAnzeige _lager = null!;
+    private LagerTischAnzeige _lager = null!; // Tresor, Waffenkammer, Lager der Diebe
+    private WerkstattTischAnzeige _werkstatt = null!; // Produktion und Lager einer Werkstatt
     private PersonalAnzeige _personalTafel = null!;
-    private ProduktionAnzeige _produktionTafel = null!;
     private KarrenAnzeige _karrenTafel = null!;
     private KarrenFahrtAnzeige _fahrtTafel = null!;
     private KarrenLadeAnzeige _ladeTafel = null!;
@@ -232,6 +232,8 @@ public partial class Hauptszene : Node
         ratMitte.AddChild(_markt);
         _lager = new LagerTischAnzeige();
         ratMitte.AddChild(_lager);
+        _werkstatt = new WerkstattTischAnzeige();
+        ratMitte.AddChild(_werkstatt);
         _verkauf = new VerkaufAnzeige();
         ratMitte.AddChild(_verkauf);
         InnenTafelnBauen();
@@ -554,6 +556,7 @@ public partial class Hauptszene : Node
             RaumleisteAufbauen();
             foreach (var tafel in _innenTafeln) tafel.Hide(); // ein anderer Raum, eine andere Bedienung
             _lager.Hide();
+            _werkstatt.Hide();
         };
         _stadt.InnenRaeumeGeaendert += RaumleisteAufbauen; // z. B. die Sägehalle nach dem Ausbau zum Sägewerk
         _innenKnopf.Pressed += InnenKnopfGedrueckt;
@@ -605,7 +608,9 @@ public partial class Hauptszene : Node
         _wohnhausBaum.Gemeldet += Protokollieren;
         _markt.Gemeldet += Protokollieren;
         _lager.Gemeldet += Protokollieren;
-        _lager.KarrenSchickenGewuenscht += (b, nr, ware, menge) => { TafelnSchliessen(); _fahrtTafel.Vorbereiten(b, nr, ware, menge); _fahrtTafel.Oeffnen(b); };
+        _werkstatt.Gemeldet += Protokollieren;
+        _werkstatt.KarrenSchickenGewuenscht += (b, nr, ware, menge) => { TafelnSchliessen(); _fahrtTafel.Vorbereiten(b, nr, ware, menge); _fahrtTafel.Oeffnen(b); };
+        _werkstatt.PersonalGewuenscht += () => InnenTafelOeffnen("personal");
         _markt.KarrenSchickenGewuenscht += b => { TafelnSchliessen(); _fahrtTafel.ZielVorgeben(null); _fahrtTafel.Oeffnen(b); };
         _uebersicht.VerkaufGewuenscht += b => { TafelnSchliessen(); _verkauf.Oeffnen(b); };
         _verkauf.Gemeldet += Protokollieren;
@@ -847,7 +852,7 @@ public partial class Hauptszene : Node
     {
         if (!bauBleibt) BauWeichen(); // vor der Rückfrage „Neubau“ unten: ist sie offen, bleibt das Baumenü
         // Festgehaltene Fenster (Fensterrahmen) bleiben offen – so lassen sich mehrere Tafeln nebeneinander benutzen
-        foreach (var tafel in new Control[] { _ratskammer, _familientafel, _charakter, _gerichtssaal, _hinterzimmer, _markt, _lager, _verkauf })
+        foreach (var tafel in new Control[] { _ratskammer, _familientafel, _charakter, _gerichtssaal, _hinterzimmer, _markt, _lager, _werkstatt, _verkauf })
             Fensterrahmen.SchliessenFallsLose(tafel, auchFeste);
         if (_ladeFenster.Visible) _ladeFenster.Schliessen();
         _wegTafel.Schliessen();
@@ -943,7 +948,6 @@ public partial class Hauptszene : Node
     private void InnenTafelnBauen()
     {
         _personalTafel = new PersonalAnzeige();
-        _produktionTafel = new ProduktionAnzeige();
         _karrenTafel = new KarrenAnzeige();
         _einrichtenTafel = new EinrichtenAnzeige();
         _wohnhausBaum = new WohnhausBaumAnzeige();
@@ -951,7 +955,7 @@ public partial class Hauptszene : Node
         _bankTafel = new BankAnzeige();
         _fahrtTafel = new KarrenFahrtAnzeige();
         _ladeTafel = new KarrenLadeAnzeige();
-        _innenTafeln = new InnenTafel[] { _personalTafel, _produktionTafel, _karrenTafel, _einrichtenTafel, _wachplanTafel, _bankTafel, _fahrtTafel, _ladeTafel };
+        _innenTafeln = new InnenTafel[] { _personalTafel, _karrenTafel, _einrichtenTafel, _wachplanTafel, _bankTafel, _fahrtTafel, _ladeTafel };
         var rand = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         rand.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         rand.AddThemeConstantOverride("margin_left", 16);
@@ -995,16 +999,22 @@ public partial class Hauptszene : Node
             _markt.Oeffnen(betrieb, null);
             return;
         }
-        if (tafel.Equals("lager", StringComparison.OrdinalIgnoreCase)) // großes Fenster wie der Markt
+        var fach = tafel.ToLowerInvariant();
+        if (fach is "produktion" or "lager" && betrieb.IstWerkstatt) // ein Fenster für beides
+        {
+            TafelnSchliessen();
+            _werkstatt.Oeffnen(betrieb, fach, _stadt.GewaehlteArbeiter);
+            return;
+        }
+        if (fach == "lager") // Tresor, Waffenkammer, Lager der Diebe: großes Fenster wie der Markt
         {
             TafelnSchliessen();
             _lager.Oeffnen(betrieb);
             return;
         }
-        InnenTafel? ziel = tafel.ToLowerInvariant() switch
+        InnenTafel? ziel = fach switch
         {
             "personal" => _personalTafel,
-            "produktion" => _produktionTafel,
             "karren" => _karrenTafel,
             "fahrt" => _fahrtTafel, // Karren selbst fahren: Transportmenü, Ladefenster
             "laden" => _ladeTafel,
@@ -1351,6 +1361,7 @@ public partial class Hauptszene : Node
         _hinterzimmer.Verbinden(simulation, spieler);
         _markt.Verbinden(simulation, spieler);
         _lager.Verbinden(simulation, spieler);
+        _werkstatt.Verbinden(simulation, spieler);
         _verkauf.Verbinden(simulation, spieler);
         foreach (var tafel in _innenTafeln) tafel.Verbinden(simulation, spieler);
         _wohnhausBaum.Verbinden(simulation, spieler);

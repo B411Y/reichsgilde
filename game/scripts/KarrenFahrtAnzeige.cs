@@ -45,16 +45,16 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     public void ImBildAbgebrochen() => _imBild = false;
 
     /// <summary>
-    /// „Karren schicken“ aus dem Lagerfenster: Ziel Markt, dieser Karren angekreuzt, die Ladung vorgeschlagen. Geladen wird erst beim Losschicken,
-    /// Ziel und Ladung bleiben bis dahin änderbar.
+    /// „Karren schicken“ aus dem Werkstattfenster: Ziel Markt, dieser Karren angekreuzt. Bei voller Ware ist die Ladung vorgeschlagen (geladen wird
+    /// erst beim Losschicken); ohne <paramref name="ware"/> fährt er, wie er ist, um Fehlendes einzukaufen. Ziel und Ladung bleiben änderbar.
     /// </summary>
-    public void Vorbereiten(Betrieb b, int nr, string ware, int menge)
+    public void Vorbereiten(Betrieb b, int nr, string? ware = null, int menge = 0)
     {
         var schluessel = $"{b.Name}#{nr}";
         _gewaehlt.Clear();
         _gewaehlt.Add(schluessel);
         (_ziel, _hafen) = (null, false);
-        _fracht = (schluessel, ware, menge);
+        _fracht = ware is null ? null : (schluessel, ware, menge);
     }
 
     public override void Hide()

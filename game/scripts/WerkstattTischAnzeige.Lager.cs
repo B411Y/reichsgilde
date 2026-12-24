@@ -1,0 +1,111 @@
+using Godot;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Wirtschaft;
+
+namespace Reichsgilde;
+
+public partial class WerkstattTischAnzeige
+{
+    /// <summary>Eine Ware im Lager unter den Werkbänken: Zutat oder was sonst da liegt.</summary>
+    private sealed record Kachel(string Ware, Label Bestand, Button? Schloss);
+
+    private readonly List<Kachel> _kacheln = new();
+    private Button _regale = null!;
+    private Label _regalePreis = null!;
+
+    private Control LagerBauen(Stadtwirtschaft w, IReadOnlyList<string> zutaten, IReadOnlyList<string> sonst, int hoehe, bool hoch, bool verwalter, float innen)
+    {
+        _kacheln.Clear();
+        var tafel = new PanelContainer { ThemeTypeVariation = "WerkstattLager", CustomMinimumSize = new Vector2(0, hoehe) };
+        tafel.SetMeta(FensterStil.Stoff, FensterStil.Dunkel);
+        var zeile = new HBoxContainer();
+        zeile.AddThemeConstantOverride("separation", 10);
+        tafel.AddChild(zeile);
+        var wort = new Label { Text = "Lager", ThemeTypeVariation = "TischDunkelLeise", VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Pass };
+        wort.TooltipText = "Im Lager / Platz je Ware";
+        zeile.AddChild(wort);
+        var rolle = new ScrollContainer { VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        zeile.AddChild(rolle);
+        var kacheln = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        kacheln.AddThemeConstantOverride("separation", 8);
+        rolle.AddChild(kacheln);
+
+        _regale = Tisch.NurTastenfokus(Tisch.Knopf(""));
+        _regale.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _regale.Visible = false; // Aktualisieren zeigt den Knopf, solange Regale zu kaufen sind
+        var fassung = hoch ? "" : "_eng";
+        _regale.CustomMinimumSize = new Vector2(WMass("regale_breite" + fassung), WMass("regale_hoehe" + fassung));
+        var inhalt = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
+        inhalt.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        inhalt.AddChild(new Label { Text = "Regale", ThemeTypeVariation = "TischDunkelText", MouseFilter = MouseFilterEnum.Ignore });
+        _regalePreis = new Label { ThemeTypeVariation = "TischBetrag", MouseFilter = MouseFilterEnum.Ignore };
+        inhalt.AddChild(_regalePreis);
+        inhalt.AddChild(Tisch.Muenze());
+        _regale.AddChild(inhalt);
+        _regale.Pressed += () =>
+        {
+            if (_betrieb is { } b) Befehlen(new EinrichtungKaufen(b.Name, "Regale"));
+        };
+        zeile.AddChild(_regale);
+
+        // Reicht die Breite nicht für alle Kacheln, rollt die Reihe; der Rollbalken braucht dann seine Höhe von den Bildern
+        var seite = WMass(hoch ? "leiste_bild" : "leiste_bild_eng");
+        var waren = zutaten.Concat(sonst).ToList();
+        var platz = innen - 24 - wort.GetCombinedMinimumSize().X - _regale.CustomMinimumSize.X - 2 * 10;
+        if (waren.Count * (Math.Max(seite, 46) + 8) > platz) seite -= 10;
+        foreach (var ware in waren) kacheln.AddChild(KachelBauen(w, ware, seite, hoch, verwalter));
+        return tafel;
+    }
+
+    private Control KachelBauen(Stadtwirtschaft w, string ware, int seite, bool hoch, bool verwalter)
+    {
+        var kachel = new VBoxContainer { MouseFilter = MouseFilterEnum.Pass };
+        kachel.AddThemeConstantOverride("separation", 0);
+        var halter = new Control { CustomMinimumSize = new Vector2(seite, seite), SizeFlagsHorizontal = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Pass };
+        kachel.AddChild(halter);
+        var bild = new Warenbild(ware, Warenwertigkeit.Stufe(w.Daten, ware), gross: false) { Tipp = () => Tooltip(ware) };
+        bild.Seite = seite;
+        bild.Size = new Vector2(seite, seite);
+        halter.AddChild(bild);
+        Button? schloss = null;
+        if (verwalter)
+        {
+            var klein = Math.Max(18, seite / 2);
+            schloss = Schloss(ware, klein);
+            schloss.Position = new Vector2(seite - klein * 0.75f, -klein * 0.2f);
+            schloss.Size = new Vector2(klein, klein);
+            halter.AddChild(schloss);
+        }
+        var bestand = new Label
+        {
+            ThemeTypeVariation = hoch ? "WerkbankZahl" : "WerkbankZahlEng", HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Pass,
+        };
+        bestand.TooltipText = "Im Lager / Platz je Ware";
+        kachel.AddChild(bestand);
+        _kacheln.Add(new Kachel(ware, bestand, schloss));
+        return kachel;
+    }
+
+    private void LagerAktualisieren(Stadtwirtschaft w, Betrieb b, IReadOnlyList<Werkstattrechnung.Warenstand> stand)
+    {
+        var grenze = b.LagerKapazitaetJeWare;
+        var eng = _groesse.Y >= WMass("eng_hoehe") ? "" : "Eng";
+        foreach (var kachel in _kacheln)
+        {
+            var menge = b.ImLager(kachel.Ware);
+            Setzen(kachel.Bestand, $"{Zahlenformat.Ganz(menge)}/{Zahlenformat.Ganz(grenze)}");
+            // Rot, wenn eine Ware mit Arbeitern auf diese Zutat wartet – dann steht es auch an ihrer Werkbank
+            var wartet = stand.Any(s => s.Arbeiter > 0 && w.Daten.Waren[s.Ware].Zutaten.TryGetValue(kachel.Ware, out var noetig) && menge < noetig);
+            Art(kachel.Bestand, (wartet ? "WerkbankZahlVoll" : menge == 0 ? "WerkbankZahlLeise" : "WerkbankZahl") + (menge == 0 && !wartet ? "" : eng));
+            if (kachel.Schloss is { } schloss) SchlossZeigen(schloss, kachel.Ware, b.HaeltZurueck(kachel.Ware));
+        }
+        var regale = w.Werkstaetten.Baum(b).Stuecke.FirstOrDefault(e => e.Kennung == "Regale");
+        var kaufbar = regale is not null && regale.Zustand != Baumzustand.Gekauft;
+        _regale.Visible = kaufbar;
+        if (!kaufbar) return;
+        Setzen(_regalePreis, Zahlenformat.Ganz(regale!.Preis));
+        _regale.Disabled = regale.Verboten is not null;
+        var hinweis = regale.Verboten is { } grund ? $"Gesperrt: {grund}" : $"{regale.Name}: {regale.Wirkung}";
+        if (_regale.TooltipText != hinweis) _regale.TooltipText = hinweis;
+    }
+}

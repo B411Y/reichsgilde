@@ -76,8 +76,8 @@ public partial class Hauptszene
         _fachBauen = Fach(stadtLinks, "bauen", "Bauen", "Wohnhaus ausbauen, Wohnhaus oder Werkstatt bauen, Wege ausbauen", () => FachOeffnen("bauen", BauenInhalt));
         var innenLinks = Faecher(links);
         _fachPersonal = Fach(innenLinks, "personal", "Personal", "Das Personal dieser Werkstatt", () => FachOeffnen("personal", PersonalInhalt));
-        _fachProduktion = Fach(innenLinks, "produktion", "Produktion", "Was diese Werkstatt herstellt", () => FachOeffnen("produktion", ProduktionInhalt));
-        _fachLager = Fach(innenLinks, "lager", "Lager", "Das Lager dieser Werkstatt", LagerFach);
+        _fachProduktion = Fach(innenLinks, "produktion", "Produktion", "Was diese Werkstatt herstellt", () => GrossesFach("produktion"));
+        _fachLager = Fach(innenLinks, "lager", "Lager", "Das Lager dieser Werkstatt", () => GrossesFach("lager"));
 
         // ── Rechts: Schiene mit den Aktionspunkten und den kleinen Knöpfen Markt, Hinterzimmer, Menü ──
         var schieneRechts = Schiene(rechts);
@@ -366,6 +366,7 @@ public partial class Hauptszene
         var eigener = _stadt.InnenBetrieb is { } innen && innen.Konto == _spieler ? innen : null;
         foreach (var fach in new[] { _fachPersonal, _fachProduktion, _fachLager, _fachKarren })
             FachFreigeben(fach, eigener is not null);
+        _fachProduktion.Knopf.Visible = eigener is null || eigener.IstWerkstatt; // Wache, Geldleihe und Diebe stellen nichts her
         FachFreigeben(_fachTalentbaum, eigener is not null || ImEigenenWohnhaus);
         Setzen(_fachProduktion.Zustand, eigener is { IstWerkstatt: true } ? eigener.Produkt : "");
 
@@ -376,7 +377,7 @@ public partial class Hauptszene
                      (_fachLexikon, "lexikon"), (_fachPersonal, "personal"), (_fachProduktion, "produktion"), (_fachLager, "lager"), (_fachKarren, "karren"),
                      (_fachTalentbaum, "talentbaum"), (_fachStadt, "") })
         {
-            var offen = name == "lager" ? _lager.Visible : name.Length > 0 && _ladeFenster.Visible && _ladeFenster.Fach == name;
+            var offen = name is "lager" or "produktion" ? GrossesFachOffen(name) : name.Length > 0 && _ladeFenster.Visible && _ladeFenster.Fach == name;
             if (fach.Knopf.ButtonPressed == offen) continue;
             fach.Knopf.SetPressedNoSignal(offen);
             fach.Knopf.QueueRedraw();
