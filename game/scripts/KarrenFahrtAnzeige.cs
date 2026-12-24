@@ -213,6 +213,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
         Zeile(zeile, $"{Zahlenformat.Ganz(menge)} Stück", Schrift);
         var mehr = Hauptmenue.Knopf(zeile, "+", () => _fracht = (schluessel, ware, FrachtMenge(f) + 1));
         mehr.Disabled = menge >= Math.Min(f.Lager.ImLager(ware), Marktrechnung.Platz(f.Karren.Karren, ware));
+        foreach (var knopf in new[] { weniger, mehr }) knopf.CustomMinimumSize = new Vector2(Masz("schritt"), knopf.CustomMinimumSize.Y);
     }
 
     private void EskorteZeile(Stadtwirtschaft w, List<Eintrag> wahl)

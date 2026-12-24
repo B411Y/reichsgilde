@@ -918,6 +918,7 @@ FensterMasse/constants/karren_spalte_ladung = 150
 FensterMasse/constants/karren_spalte_ware = 130
 FensterMasse/constants/karren_spalte_zahl = 80
 FensterMasse/constants/karren_feld = 90
+FensterMasse/constants/karren_schritt = 44
 FensterMasse/constants/karren_auswahl = 280
 FensterMasse/constants/karren_schrift = 14
 FensterMasse/constants/karren_klein = 12
