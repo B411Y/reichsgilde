@@ -581,7 +581,7 @@ public partial class Hauptszene : Node
         _wohnhausBaum.Gemeldet += Protokollieren;
         _markt.Gemeldet += Protokollieren;
         _lager.Gemeldet += Protokollieren;
-        _lager.KarrenSchickenGewuenscht += b => { TafelnSchliessen(); _fahrtTafel.ZielVorgeben(null); _fahrtTafel.Oeffnen(b); };
+        _lager.KarrenSchickenGewuenscht += (b, nr, ware, menge) => { TafelnSchliessen(); _fahrtTafel.Vorbereiten(b, nr, ware, menge); _fahrtTafel.Oeffnen(b); };
         _markt.KarrenSchickenGewuenscht += b => { TafelnSchliessen(); _fahrtTafel.ZielVorgeben(null); _fahrtTafel.Oeffnen(b); };
         _uebersicht.VerkaufGewuenscht += b => { TafelnSchliessen(); _verkauf.Oeffnen(b); };
         _verkauf.Gemeldet += Protokollieren;

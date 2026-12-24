@@ -35,7 +35,7 @@ public partial class LagerTischAnzeige : TischFenster
     private BoxContainer _detailKopf = null!;
 
     public event Action<string>? Gemeldet;
-    public event Action<Betrieb>? KarrenSchickenGewuenscht;
+    public event Action<Betrieb, int, string, int>? KarrenSchickenGewuenscht;
 
     protected override string Schluessel => "Lager";
     protected override bool Gebaut => _gebaut;
@@ -167,7 +167,11 @@ public partial class LagerTischAnzeige : TischFenster
         warnung.AddChild(Tisch.Siegel());
         _schicken = Tisch.NurTastenfokus(Tisch.Knopf("Karren schicken", haupt: true));
         _schicken.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _schicken.Pressed += () => { if (_betrieb is { Karren.Count: > 0 } mit) KarrenSchickenGewuenscht?.Invoke(mit); };
+        _schicken.Pressed += () =>
+        {
+            if (_simulation?.Wirtschaft is { } welt && _spieler is { } s && _betrieb is { } mit && Marktrechnung.Fracht(welt, s, mit, _ware, out _) is { } f)
+                KarrenSchickenGewuenscht?.Invoke(mit, f.Nr, f.Ware, f.Menge);
+        };
         warnung.AddChild(_schicken);
 
         _regale = Tisch.NurTastenfokus(Tisch.Knopf("", haupt: true));
@@ -407,8 +411,9 @@ public partial class LagerTischAnzeige : TischFenster
         var grenze = b.LagerKapazitaetJeWare;
         Setzen(_jeWare, Zahlenformat.Ganz(grenze));
         _vollWarnung.Visible = w.VerwalterhandelVerboten(_spieler) is not null && b.Artdaten.Produkte.Any(x => b.ImLager(x) >= grenze);
-        _schicken.Disabled = b.Karren.Count == 0;
-        _schicken.TooltipText = b.Karren.Count == 0 ? "Dieser Betrieb hat keinen Karren." : "";
+        var fracht = Marktrechnung.Fracht(w, _spieler, b, ware, out var keinKarren);
+        _schicken.Disabled = fracht is null;
+        _schicken.TooltipText = fracht is { } f ? $"Karrenfahrt zum Markt mit {Zahlenformat.Ganz(f.Menge)} × {f.Ware} vorbereiten." : keinKarren;
         var regale = w.Werkstaetten.Baum(b).Stuecke.FirstOrDefault(e => e.Kennung == "Regale");
         var kaufbar = regale is not null && regale.Zustand != Baumzustand.Gekauft;
         _regale.Visible = kaufbar;
