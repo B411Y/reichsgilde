@@ -27,8 +27,33 @@ public sealed class HammerAblauf
 
     public bool Aktiv => Clip is not null;
 
-    /// <summary>Der Bau ist bestätigt (ohne Hammer in der Hand ohne Wirkung).</summary>
-    public void Schlagen() => _schlag = Aktiv;
+    private Action? _ton; // wartet auf den Aufschlag
+
+    /// <summary>
+    /// Der Bau ist bestätigt (ohne Hammer in der Hand ohne Wirkung). <paramref name="ton"/> erklingt beim Aufschlag
+    /// (<see cref="Aufschlag"/>); kommt kein Schlag (leere Hand, Wegstecken, Clip fehlt), sofort.
+    /// </summary>
+    public void Schlagen(Action? ton = null)
+    {
+        _schlag = Aktiv;
+        if (Aktiv && Clip != Wegstecken && _laenge(Schlag) > 0) _ton = ton;
+        else ton?.Invoke();
+    }
+
+    /// <summary>
+    /// Vor jedem <see cref="Schritt"/>: steht der Schlag-Clip bei <paramref name="zeit"/> am Aufschlag (<paramref name="aufschlag"/>, dort beginnt der Staub)?
+    /// Ein neu angeforderter Schlag, dessen Clip noch nicht begonnen hat, wartet.
+    /// </summary>
+    public void Aufschlag(double zeit, double aufschlag)
+    {
+        if (Clip != Schlag || _schlag || zeit < aufschlag) return;
+        var ton = _ton;
+        _ton = null;
+        ton?.Invoke();
+    }
+
+    /// <summary>Der Schlag ist nicht zu sehen (Zeiger weg): kein verspäteter Ton.</summary>
+    public void TonVerwerfen() => _ton = null;
 
     /// <summary>Der Platz passt nicht, oder ein Klick auf Gesperrtes.</summary>
     public void Ablehnen() => _wackeln = Aktiv;
@@ -38,6 +63,7 @@ public sealed class HammerAblauf
     {
         Clip = null;
         _schlag = _wackeln = false;
+        _ton = null;
     }
 
     /// <summary>Ein Bild weiter; liefert den Clip, der jetzt beginnen soll, sonst null. <paramref name="offen"/> = das Baumenü ist offen.</summary>

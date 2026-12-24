@@ -438,9 +438,8 @@ public partial class Hauptszene : Node
         _bauFrage.Abgebrochen += () => _stadt.BauFest = false;
         _bauFrage.Beauftragt += neubau =>
         {
-            Mauszeiger.BauSchlag(); // der Hammer schlägt noch zu Ende, auch wenn das Baumenü damit zugeht
+            Mauszeiger.BauSchlag(); // Schlag samt Bauton; der Hammer schlägt noch zu Ende, auch wenn das Baumenü damit zugeht
             if (neubau) _bau.Schliessen();
-            KlangOberflaeche.Spielen(KlangOberflaeche.Ereignis.Bauen);
             if (_simulation.Wirtschaft is not { } wirtschaft || _spieler is null) return;
             // Die Auswahl zeigt jetzt die Baustelle (Neubau) bzw. die des gekauften Leerstands
             var baustelle = neubau
