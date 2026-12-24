@@ -691,7 +691,9 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Aufbau der Baustelle | Über mehrere Bilder, sichtbar erst vollständig (bis dahin ist die Stelle leer). | 24.12.2026 |
-| Offen | Der Modelltausch beim Ausbau der Gießerei (`BetriebHinzufuegen`) geschieht weiter in einem Bild; am PC messen. | 24.12.2026 |
+| Ausbau der Gießerei | Das alte Gebäude steht, bis die neuen Modelle geladen sind; dann Wechsel in einem Bild. | 24.12.2026 |
+| Kantendaten | Die fernen Gesamtnetze der Füllung bekommen keine (Bildvergleich am PC: kein für Spieler sichtbarer Unterschied). | 24.12.2026 |
+| Offen | Beim Beauftragen werden zwei Häuserzeilen-Abschnitte in einem Bild neu gebaut (NAS rund 180 ms). | 24.12.2026 |
 ### Neue Passanten einkleiden ohne Hänger (23.12.2026)
 
 | Thema | Entscheidung |
