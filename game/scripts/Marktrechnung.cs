@@ -115,7 +115,7 @@ public static class Marktrechnung
         if (marktZu) return $"Markt zu bis {marktVon} Uhr";
         if (!kaufen || menge <= 0) return null;
         // Je Ladefläche eine Ware: ohne Platz für diese Ware kann auf den angebrochenen Flächen der anderen noch Luft sein
-        if (platz == 0) return wirklichVoll ? "Karren voll" : "Kein Platz für andere Ware";
+        if (platz == 0) return wirklichVoll ? "Karren voll" : "Andere Ware geladen";
         if (menge > platz) return $"Nur Platz für {Zahlenformat.Ganz(platz)}";
         return kosten > geld ? $"Es fehlen {Zahlenformat.Ganz(Math.Ceiling(kosten - geld))}" : null;
     }
