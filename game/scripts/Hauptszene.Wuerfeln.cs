@@ -19,7 +19,7 @@ public partial class Hauptszene
     private HausschildAnzeige _hausschilder = null!;
     private Setztakt _setztakt = null!;
 
-    /// <summary>Hat der Spieler die Ergebnistafel mit „Weiter“ gelesen?</summary>
+    /// <summary>Hat der Spieler die Ergebnistafel mit „Weiter“ gelesen (ohne Rivalen: nichts zu lesen)?</summary>
     private bool _wuerfelGesehen;
     /// <summary>So viele Setzungen sind schon angesagt.</summary>
     private int _setzungenGesehen;
@@ -27,11 +27,18 @@ public partial class Hauptszene
     private double _setzNachlauf;
     private string _setzMeldung = "";
     private bool _hilfeNachWuerfeln;
+    /// <summary>Messzeile je Setzung: Rechenzeit des Befehls (−1: der Spieler hat gesetzt), längstes Bild seitdem und bis wann noch gemessen wird.</summary>
+    private (string Was, double Befehl, double Bild, ulong Bis)? _setzMessung;
+    private double _setzDauer, _bildzeit;
+    private ulong _letztesBild;
 
     private Startreihenfolge? Reihenfolge => _simulation.Wirtschaft?.Startreihenfolge;
 
     /// <summary>Läuft das Würfeln oder Setzen (samt Nachlauf nach dem letzten Gebäude)?</summary>
     private bool ReihenfolgeOffen => _simulation.Wirtschaft is { StartreihenfolgeOffen: true } || _setzNachlauf > 0;
+
+    /// <summary>Steht das Würfelfenster oder die Ergebnistafel an?</summary>
+    private bool WuerfeltafelOffen => Reihenfolge is { Phase: not Startphase.Fertig } s && (s.Phase == Startphase.Wuerfeln || !_wuerfelGesehen);
 
     /// <summary>Darf der Spieler gerade setzen (ohne Würfeln: immer, solange seine Wahl offen ist)?</summary>
     private bool SpielerDarfSetzen => Reihenfolge is not { Phase: not Startphase.Fertig } s
@@ -72,7 +79,11 @@ public partial class Hauptszene
         _wuerfeln.Vorbereiten();
         var anfang = Time.GetTicksMsec();
         lade.Fortschritt(0.99f, "Die Würfel werden gerichtet …");
-        while (!_wuerfeln.Bereit && Time.GetTicksMsec() - anfang < 10000) await Ladebildschirm.Bild(GetTree());
+        while (!_wuerfeln.Bereit && Time.GetTicksMsec() - anfang < 10000)
+        {
+            await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
+        }
     }
 
     /// <summary>Beim Verbinden einer Partie (neu oder geladen).</summary>
@@ -82,15 +93,19 @@ public partial class Hauptszene
         _leiste.Zuruecksetzen();
         _hausschilder.Zuruecksetzen();
         _setzungenGesehen = simulation.Wirtschaft?.Startreihenfolge?.Setzungen.Count ?? 0;
-        _wuerfelGesehen = _setzungenGesehen > 0; // mitten im Setzen geladen: nicht noch einmal die Tafel
+        // Mitten im Setzen geladen: nicht noch einmal die Tafel. Ohne Rivalen gibt es keine Reihenfolge zu zeigen
+        _wuerfelGesehen = _setzungenGesehen > 0 || simulation.Wirtschaft?.Startreihenfolge?.Haeuser.Count < 2;
         _setzNachlauf = 0;
         _setzMeldung = "";
+        _setzMessung = null;
     }
 
     /// <summary>Jedes Bild, vor der Platzwahl: Tafel, Leiste, Schilder und das Setzen der Rivalen.</summary>
     private void WuerfelnPflegen(double delta)
     {
+        SetzungMessen();
         if (_setzNachlauf > 0) _setzNachlauf = Math.Max(0, _setzNachlauf - delta);
+        if (Reihenfolge is { } reihe && _spieler is not null) SetzungenAnsagen(reihe); // vor der Prüfung: Auch das letzte Gebäude bleibt kurz zu sehen
         if (Reihenfolge is not { } s || _spieler is null || !ReihenfolgeOffen)
         {
             if (_wuerfeln.Visible) _wuerfeln.Hide();
@@ -100,7 +115,7 @@ public partial class Hauptszene
         }
 
         var verdeckt = _spielmenue.Visible || _einstellungen.Tafel.Visible || _hilfe.Visible || _simulation.IstBeendet;
-        var tafel = s.Phase != Startphase.Fertig && (s.Phase == Startphase.Wuerfeln || !_wuerfelGesehen);
+        var tafel = WuerfeltafelOffen;
         if (tafel)
         {
             _wuerfeln.Selbst = _startOptionen?.GetValueOrDefault("wurfauto") == "1";
@@ -110,7 +125,6 @@ public partial class Hauptszene
         }
         else if (_wuerfeln.Visible) _wuerfeln.Hide();
 
-        SetzungenAnsagen(s);
         _hausschilder.Aktualisieren(s, _stadt.InnenKennung is not null);
 
         var leisteZeigen = !tafel && !verdeckt;
@@ -126,10 +140,32 @@ public partial class Hauptszene
 
         // Rivalen setzen nacheinander mit kurzer Pause, erst nach „Weiter“ und nicht hinter dem Spielmenü
         if (_setztakt.Faellig(delta, !tafel && !verdeckt && s.WirdGesetzt))
+        {
+            var uhr = System.Diagnostics.Stopwatch.StartNew();
             UiHilfe.Befehlen(_simulation, _spieler, new RivalSetzen(), this, e =>
             {
                 if (!e.Erfolg) Protokollieren(UiHilfe.MeldungText(e));
             });
+            _setzDauer = uhr.Elapsed.TotalMilliseconds;
+        }
+    }
+
+    /// <summary>
+    /// Schreibt je Setzung eine Zeile „[platzwahl]“ ins Log: Rechenzeit des Befehls (samt dem Aufbau in der Stadt, den er auslöst) und das längste Bild, bis das nächste
+    /// Haus setzt oder eine Sekunde vorbei ist. Steht am Anfang des Bildes, also vor <see cref="SetzungenAnsagen"/>: Eine neue Setzung wirkte im vorigen Bild.
+    /// </summary>
+    private void SetzungMessen()
+    {
+        var jetzt = Time.GetTicksUsec();
+        _bildzeit = (jetzt - _letztesBild) / 1000.0;
+        _letztesBild = jetzt;
+        if (_setzMessung is not { } m) return;
+        var naechste = Reihenfolge?.Setzungen.Count > _setzungenGesehen;
+        if (!naechste) m.Bild = Math.Max(m.Bild, _bildzeit);
+        _setzMessung = m;
+        if (!naechste && jetzt < m.Bis) return;
+        GD.Print($"[platzwahl] {m.Was}: Befehl {(m.Befehl < 0 ? "–" : $"{m.Befehl:0} ms")}, längstes Bild {m.Bild:0} ms");
+        _setzMessung = null;
     }
 
     /// <summary>Neue Gebäude: kurze Zeile in der Leiste; steht es außerhalb des Bildes, schwenkt die Kamera hin.</summary>
@@ -141,9 +177,10 @@ public partial class Hauptszene
             var wer = setzung.Haus == _spieler ? "Ihr habt" : setzung.Haus.Inhaber + " hat";
             _setzMeldung = $"{wer} {(setzung.IstWerkstatt ? "den Betrieb" : "das Wohnhaus")} gesetzt.";
             _setzNachlauf = FensterStil.Mass("nachlauf_ms", "WuerfelMasse") / 1000.0;
-            if (setzung.Haus != _spieler && !ImBild(HausschildAnzeige.Ort(setzung)))
-                _stadt.Hinfahren(setzung.IstWerkstatt && _simulation.Wirtschaft!.Betriebe.LastOrDefault(b => b.Konto == setzung.Haus && b.InDerStadt) is { } betrieb
-                    ? Stadtansicht.BetriebsKennung(betrieb) : Stadtansicht.WohnhausKennung(setzung.Haus));
+            _setzMessung = ($"{setzung.Haus.Inhaber}, {(setzung.IstWerkstatt ? "Betrieb" : "Wohnhaus")}{(s.Phase == Startphase.Fertig ? " (letztes, die KI beginnt)" : "")}",
+                setzung.Haus == _spieler ? -1 : _setzDauer, _bildzeit, _letztesBild + 1_000_000);
+            // Nach dem Ort und nicht nach der Kennung: Fremde Wohnhäuser kennt Stadtansicht.Hinfahren nicht
+            if (setzung.Haus != _spieler && HausschildAnzeige.Ort(setzung) is var ort && !ImBild(ort)) _stadt.HinfahrenZu(ort.X, ort.Z);
         }
     }
 

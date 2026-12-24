@@ -394,6 +394,7 @@ public partial class Hauptszene : Node
         }
         _stadt.WetterProbe(null);
         _stadt.BaustelleVorwaermen(false);
+        _stadt.StartmodelleAbraeumen();
     }
 
     /// <summary>Was die Oberfläche beim Jahreswechsel tut (mitten im Takt des Kerns, Ereignis <c>JahrBeendet</c>).</summary>
@@ -809,7 +810,7 @@ public partial class Hauptszene : Node
         // Die Hilfe: auf Wunsch (--hilfe=1) und beim allerersten Spiel einmal von selbst – nicht bei Startoptionen (Klicktests sollen gleiche Bilder liefern).
         if (optionen.GetValueOrDefault("hilfe") == "1" || (!Fenster.HilfeGesehen && OS.GetCmdlineUserArgs().Length == 0))
         {
-            if (_simulation.Wirtschaft?.StartreihenfolgeOffen == true) _hilfeNachWuerfeln = true; // nicht über dem Würfeln
+            if (WuerfeltafelOffen) _hilfeNachWuerfeln = true; // nicht über dem Würfeln
             else HilfeOeffnen();
         }
         if (!optionen.ContainsKey("blick")) KameraAufEigenenHof(); // neue Partie: der Blick beginnt über der eigenen Hofstelle
