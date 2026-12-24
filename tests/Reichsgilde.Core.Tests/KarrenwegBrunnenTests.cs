@@ -29,7 +29,7 @@ static class KarrenwegBrunnenTests
     }
 
     /// <summary>Alle Fahrten in Köln: jeder Betrieb (auch jede freie Liegenschaft) zum Markt, zum Hafen, zwischen beiden und zu jedem anderen; dazu jeder Bauort zu jedem Markt.</summary>
-    static List<(string Name, IReadOnlyList<Kartenort> Punkte, IReadOnlyList<Fahrtstueck>? Stuecke)> Fahrten(Stadtkarte karte)
+    internal static List<(string Name, IReadOnlyList<Kartenort> Punkte, IReadOnlyList<Fahrtstueck>? Stuecke)> Fahrten(Stadtkarte karte)
     {
         var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos },
             Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()), new NeuePartie(Rivalen: 3), karte: karte);

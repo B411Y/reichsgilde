@@ -220,7 +220,7 @@ internal static class Wegbogen
                 for (var k = 0; k <= n; k++)
                 {
                     var meter = hin ? Math.Min(hof + k * 0.25f, ende) : Math.Max(ende - k * 0.25f, hof);
-                    var (zug, kurs) = Karrenblende.Zugpunkt(weg, laenge, meter, hin, deichsel, spur);
+                    var (zug, kurs) = Karrenblende.Zugpunkt(weg, laenge, meter, hin, deichsel, spur, ruhig: false);
                     if (k == 0) lauf.Setzen(zug.X, zug.Y, kurs.X, kurs.Y);
                     else
                     {

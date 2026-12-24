@@ -54,6 +54,7 @@ static class LangsameTests
         ("KarrenFahrtTests", "zurück in greybox", 1),                                       // 4,5 s, Fahrprobe der Karren, vier Halte, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenFahrtTests", "zurück in koeln", 1),                                         // 13,9 s, Fahrprobe der Karren, drei Märkte mit 13 Halten, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenFahrtTests", "zurück in messstadt", 1),                                     // 15,7 s, Fahrprobe der Karren, vier Halte mit langen Wegen, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
+        ("KarrenZugpunktTests", "Auf keinem Weg", 1),                                       // 7,5 s, alle Fahrten in Köln über die Marktplätze, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),                           // 5,4 s, Marktbauorte in zwei Kölner Partien belegen
         ("KirchenstartTests", "Kirchenstart: Spieler", 2),                                  // 6,6–7,0 s, je 100 Starts mit und ohne Prediger
         ("KlangUmgebungTests", "Umgebungsklänge: die Selbstprüfung", 2),                    // 13,7–14,7 s, Klang-Selbstprüfung mit und ohne Kurvenfehler

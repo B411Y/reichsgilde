@@ -461,14 +461,17 @@ internal static class Karrenblende
     /// <summary>
     /// Zugpunkt (Tier bzw. Zieher) und Kurs, wenn der vordere Drehpunkt bei <paramref name="meter"/> steht: die Deichsel voraus in Fahrtrichtung, über die Enden
     /// des Weges gerade verlängert; rechts der Wegmitte um <paramref name="spur"/> (Rechtsverkehr), am Hof auf <see cref="Einschwenken"/> Metern eingeschwenkt.
+    /// Ohne <paramref name="ruhig"/> der Kurs ohne <see cref="Wegknicke"/>: So sucht <see cref="Wegbogen"/> den Weg am Hof aus, damit jeder Hof seinen bisherigen Weg behält.
     /// </summary>
-    internal static (Vector2 Zug, Vector2 Kurs) Zugpunkt(Vector2[] weg, float laenge, float meter, bool zumMarkt, float deichsel, float spur)
+    internal static (Vector2 Zug, Vector2 Kurs) Zugpunkt(Vector2[] weg, float laenge, float meter, bool zumMarkt, float deichsel, float spur, bool ruhig = true)
     {
         var vor = zumMarkt ? 1f : -1f;
         var stelle = meter + vor * deichsel;
         var zug = Verlaengert(weg, stelle, laenge);
         // Kurs: die Richtung des Weges an dieser Stelle (nicht weit voraus, sonst schlägt das Tier vor der Ecke ein und die Deichsel zieht die Achse quer)
+        // An scharfen Knicken dreht er auf einem längeren Stück (Wegknicke), sonst liefe der Zugpunkt innen zurück und das Tier spränge bei hohem Tempo herum
         var kurs = Verlaengert(weg, stelle + vor * 0.3f, laenge) - Verlaengert(weg, stelle - vor * 0.3f, laenge);
+        if (ruhig && Wegknicke.Fuer(weg).Kurs(stelle, vor * spur, kurs * vor) is { } gedreht) kurs = gedreht * vor;
         kurs = kurs.LengthSquared() > 1e-8f ? Vector2.Normalize(kurs) : Vector2.Normalize((weg[^1] - weg[0]) * vor + new Vector2(1e-6f, 0));
         // Heim zählt die Stelle des Zugtiers: Am Ziel steht sein Kopf auf dem Anker, nicht daneben (sonst drückte die Rechtsspur ihn an die Hauswand)
         var rechts = new Vector2(-kurs.Y, kurs.X) * spur * Math.Clamp((zumMarkt ? meter : stelle) / Einschwenken, 0f, 1f);
@@ -545,5 +548,177 @@ internal sealed class Karrenladung
         var (hin, heim) = b.Fahrt == bild.Fahrt ? (b.Hin, b.Heim) : (kern, kern);
         var dieselbe = bild.Fahrt == kernFahrt;
         return Karrenblende.Ladung(bild.Phase, dieselbe && kernHin, dieselbe && kernHeim, kern, deckkraftVorher, gezeigt, hin, heim);
+    }
+}
+
+/// <summary>
+/// Die scharfen Knicke eines Weges (Zucken am Brunnen, 24.12.2026): Neben der Wegmitte wandert der seitliche Versatz innen am Knick zurück; dreht sich der Kurs dort schneller, als der Weg
+/// vorankommt, läuft der Zugpunkt rückwärts. Und dreht er sich überhaupt zu schnell, springt das Tier bei Tempo 4 in einem Bild herum. Darum dreht der Kurs an solchen Knicken gleichmäßig
+/// auf einem Stück, das für den Winkel (innen auch für die Spur) lang genug ist. Flache Knicke fährt er wie gewohnt. Einmal je Weg gerechnet.
+/// </summary>
+internal sealed class Wegknicke
+{
+    /// <summary>So weit (Meter) vor und hinter der Stelle wird der Kurs sonst abgelesen.</summary>
+    const float Gewohnt = 0.3f;
+    /// <summary>Weiter (Meter) vor und hinter einem Knick dreht der Kurs nie.</summary>
+    const float Weitestens = 4f;
+    /// <summary>Spur (Meter), für die innen gerechnet wird; schmalere Spuren liegen dazwischen.</summary>
+    const float Spur = 0.9f;
+    /// <summary>Größte Drehung (Bogenmaß je Meter Weg): auf 0,24 m, einem Bild bei Tempo 4, 8,5 Grad.</summary>
+    const float Ruhig = 0.62f;
+    /// <summary>Kleinster Halbmesser (Meter), auf dem der Zugpunkt innen am Knick dreht; enger käme das Tier dem Kurs nicht nach und holte ihn ruckend auf (<see cref="Gespannlauf"/>).</summary>
+    const float Innenbogen = 0.7f;
+    /// <summary>So viele Meter je Meter Weg läuft der Zugpunkt außen am Knick höchstens: bei Tempo 4 in einem Bild nie weiter als <see cref="Gespannlauf.Schnapp"/>, sonst liefe ihm das Tier im Bogen nach.</summary>
+    const float Aussen = 1.25f;
+    /// <summary>Abstand (Meter) der gerechneten Stellen.</summary>
+    const float Raster = 0.05f;
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vector2[], Wegknicke> Bekannt = new();
+    private readonly List<(float Stelle, float Winkel)> _knicke = new();
+    private readonly List<float> _bis = new(); // Richtung (Bogenmaß) hinter jedem Knick
+    private readonly float _anfang; // und am Anfang des Weges
+    // Kurs an den gerechneten Stellen für die Wegmitte und für die Spur links und rechts
+    private readonly Lazy<List<(float Von, float[] Kurs)>> _mitte, _links, _rechts;
+
+    internal static Wegknicke Fuer(Vector2[] weg) => Bekannt.GetValue(weg, w => new Wegknicke(w));
+
+    private Wegknicke(Vector2[] weg)
+    {
+        var (stelle, scharf) = (0f, false);
+        Vector2? vorher = null;
+        for (var i = 1; i < weg.Length; i++)
+        {
+            var d = weg[i] - weg[i - 1];
+            var l = d.Length();
+            if (l < 1e-4f) continue;
+            if (vorher is not { } v) _anfang = MathF.Atan2(d.Y, d.X);
+            else if (MathF.Atan2(v.X * d.Y - v.Y * d.X, Vector2.Dot(v, d)) is var w && Math.Abs(w) > 1e-4f)
+            {
+                _knicke.Add((stelle, w));
+                _bis.Add((_bis.Count > 0 ? _bis[^1] : _anfang) + w);
+                scharf |= Math.Abs(w) > 0.1f;
+            }
+            vorher = d;
+            stelle += l;
+        }
+        // Ecken gleich am Hof, hinter denen die Fahrt im Bild erst beginnt, fährt niemand: Dort steht das Gespann gerade in der Straße
+        var ab = scharf ? ErsteStelle(weg, stelle) : 0f;
+        Lazy<List<(float, float[])>> Seite(int seite) => new(() => scharf ? Rechnen(seite, ab) : new());
+        (_mitte, _links, _rechts) = (Seite(0), Seite(-1), Seite(1));
+    }
+
+    // Die erste Stelle des Weges, an der im Bild je ein Zugtier läuft
+    private static float ErsteStelle(Vector2[] weg, float laenge)
+    {
+        var ab = float.MaxValue;
+        foreach (var typ in Karrenblende.Typen)
+            foreach (var hin in new[] { true, false })
+            {
+                var deichsel = (float)Wegbogen.Gespann(typ).Deichsel;
+                var (von, bis) = Karrenblende.Bereich(weg, laenge, typ, hin, Karrenblende.Halt(typ, laenge), deichsel);
+                if (bis > von) ab = Math.Min(ab, von + (hin ? deichsel : -deichsel));
+            }
+        return ab == float.MaxValue ? 0f : ab;
+    }
+
+    /// <summary>Dreht jeden Knick auf so vielen Metern, dass der Kurs nirgends zu schnell dreht. <paramref name="seite"/>: 0 Wegmitte, 1 Spur rechts, -1 links der Richtung des Weges.</summary>
+    private List<(float Von, float[] Kurs)> Rechnen(int seite, float ab)
+    {
+        var weit = new float[_knicke.Count];
+        Array.Fill(weit, Gewohnt);
+        // Wo auf dem gewohnten Stück zusammen nur wenig gedreht wird, ist nichts zu tun
+        var offen = new Queue<int>(Enumerable.Range(0, weit.Length).Where(k => _knicke[k].Stelle >= ab && Drehung(k) > 2 * Gewohnt * Math.Min(Ruhig, 0.5f / (Spur + Innenbogen))));
+        while (offen.TryDequeue(out var k))
+        {
+            if (weit[k] >= Weitestens || !ZuSchnell(k)) continue;
+            weit[k] = Math.Min(weit[k] * 1.08f, Weitestens);
+            offen.Enqueue(k);
+            // Reicht er nun weiter an die Nachbarn heran, drehen auch sie vielleicht zu schnell
+            for (var n = k - 1; n >= 0 && _knicke[k].Stelle - _knicke[n].Stelle < Weitestens; n--) if (Beruehrt(k, n) && !offen.Contains(n) && _knicke[n].Stelle >= ab) offen.Enqueue(n);
+            for (var n = k + 1; n < weit.Length && _knicke[n].Stelle - _knicke[k].Stelle < Weitestens; n++) if (Beruehrt(k, n) && !offen.Contains(n)) offen.Enqueue(n);
+        }
+        // Zusammenhängende Stücke, auf denen anders gedreht wird als gewohnt
+        var stuecke = new List<(float Von, float Bis)>();
+        for (var k = 0; k < weit.Length; k++)
+        {
+            if (weit[k] <= Gewohnt) continue;
+            var (von, bis) = (_knicke[k].Stelle - weit[k], _knicke[k].Stelle + weit[k]);
+            while (stuecke.Count > 0 && stuecke[^1].Bis >= von - Raster) { (von, bis) = (Math.Min(von, stuecke[^1].Von), Math.Max(bis, stuecke[^1].Bis)); stuecke.RemoveAt(stuecke.Count - 1); }
+            stuecke.Add((von, bis));
+        }
+        return stuecke.Select(s => (s.Von, Enumerable.Range(0, (int)MathF.Ceiling((s.Bis - s.Von) / Raster) + 1).Select(i => Kurs(s.Von + i * Raster)).ToArray())).ToList();
+
+        float Drehung(int k)
+        {
+            var summe = 0f;
+            for (var n = Erster(_knicke[k].Stelle - 2 * Gewohnt); n < weit.Length && _knicke[n].Stelle <= _knicke[k].Stelle + 2 * Gewohnt; n++) summe += Math.Abs(_knicke[n].Winkel);
+            return summe;
+        }
+        bool Beruehrt(int a, int b) => Math.Abs(_knicke[a].Stelle - _knicke[b].Stelle) < weit[a] + weit[b];
+        bool ZuSchnell(int k)
+        {
+            var (mitte, winkel) = _knicke[k];
+            for (var s = mitte - weit[k] + Raster / 2; s < mitte + weit[k]; s += Raster)
+            {
+                var (dreht, neben) = (0f, 0f); // neben: um so viel steht der Kurs neben der Richtung des Weges
+                for (var n = Erster(s - Weitestens); n < weit.Length && _knicke[n].Stelle < s + Weitestens; n++)
+                {
+                    var (dort, w) = _knicke[n];
+                    var teil = Math.Clamp((s - dort + weit[n]) / (2 * weit[n]), 0f, 1f);
+                    neben += w * (teil - (dort < s ? 1f : 0f));
+                    if (teil is > 0 and < 1) dreht += w / (2 * weit[n]);
+                }
+                if (dreht * winkel <= 0) continue;
+                var erlaubt = Ruhig;
+                if (dreht * seite > 0) erlaubt = Math.Min(erlaubt, Math.Max(MathF.Cos(neben), 0.5f) / (Spur + Innenbogen));
+                else if (dreht * seite < 0) erlaubt = Math.Min(erlaubt, (Aussen - MathF.Cos(neben)) / Spur);
+                if (Math.Abs(dreht) > erlaubt) return true;
+            }
+            return false;
+        }
+        float Kurs(float s)
+        {
+            var n = Erster(s - Weitestens);
+            var kurs = n > 0 ? _bis[n - 1] : _anfang;
+            for (; n < weit.Length && _knicke[n].Stelle < s + Weitestens; n++) kurs += _knicke[n].Winkel * Math.Clamp((s - _knicke[n].Stelle + weit[n]) / (2 * weit[n]), 0f, 1f);
+            return kurs;
+        }
+    }
+
+    // Der erste Knick ab dieser Stelle; alle davor sind fertig gedreht
+    private int Erster(float ab)
+    {
+        var (von, bis) = (0, _knicke.Count);
+        while (von < bis)
+        {
+            var mitte = (von + bis) / 2;
+            if (_knicke[mitte].Stelle < ab) von = mitte + 1; else bis = mitte;
+        }
+        return von;
+    }
+
+    /// <summary>
+    /// Der ruhige Kurs an dieser Stelle in Richtung des Weges, oder nichts, wenn dort der gewohnte gilt. <paramref name="seite"/>: Abstand der Spur von der Wegmitte, positiv rechts der
+    /// Richtung, in der der Weg gespeichert ist. <paramref name="gewohnt"/>: die Richtung des Weges an dieser Stelle.
+    /// </summary>
+    internal Vector2? Kurs(float stelle, float seite, Vector2 gewohnt)
+    {
+        var (mitte, spur) = (An(_mitte.Value), An((seite < 0 ? _links : _rechts).Value));
+        if (mitte is null && spur is null) return null;
+        var g = gewohnt.LengthSquared() > 1e-8f ? Vector2.Normalize(gewohnt) : Vector2.Zero;
+        return Vector2.Lerp(mitte ?? g, spur ?? g, Math.Min(Math.Abs(seite) / Spur, 1f));
+
+        Vector2? An(List<(float Von, float[] Kurs)> stuecke)
+        {
+            foreach (var (von, kurs) in stuecke)
+            {
+                var i = (stelle - von) / Raster;
+                if (i < 0 || i > kurs.Length - 1) continue;
+                var k = Math.Min((int)i, kurs.Length - 2);
+                var w = kurs[k] + (kurs[k + 1] - kurs[k]) * (i - k);
+                return new(MathF.Cos(w), MathF.Sin(w));
+            }
+            return null;
+        }
     }
 }
