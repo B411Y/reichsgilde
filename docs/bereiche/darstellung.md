@@ -710,4 +710,5 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Baustelle früher | Unabhängige Teile der Rechnung laufen gleichzeitig; das Modell wird schon bei offener Rückfrage geladen. Die Zeile `[bau]` nennt, worauf gewartet wurde. | 24.12.2026 |
 | Kantendaten | Netze eines Bildes werden auf allen Kernen gerechnet, Ergebnis gleich. | 24.12.2026 |
 | Offen | Reicht die Zeit am PC nicht: Die modelleigenen Teile der Rechnung schon bei offener Rückfrage rechnen. | 24.12.2026 |
-| (Vorschlag) Jahreswechsel | Speichern-Serialisierung hinter dem Ladebild einmal aufwärmen (erstes automatisches Speichern kostet ein Vielfaches); später den Spielstand im Nebenfaden schreiben (braucht eine Kernabfrage). Nicht umgesetzt. | 24.12.2026 |
+| Jahreswechsel | Der Speicherweg wird hinter dem Ladebild einmal vorgewärmt (ohne Spielstand anzulegen); die Zeile `[jahreswechsel]` nennt Kern-Takt und automatisches Speichern getrennt. | 24.12.2026 |
+| (Vorschlag) Jahreswechsel | Den Spielstand im Nebenfaden schreiben (braucht eine Kernabfrage). Nicht umgesetzt. | 24.12.2026 |
