@@ -417,8 +417,10 @@ public partial class Stadtansicht
     /// <summary>Baut den Rohbau in Schritten; <paramref name="fertig"/> bekommt ihn zum Schluss (null: kein Rohbau möglich).</summary>
     private IEnumerable<int> RohbauSchritte(Node3D ort, string datei, Transform3D lage, int nummer, bool verteilt, Action<Rohbau?> fertig)
     {
+        var beginn = Time.GetTicksMsec();
         if (verteilt)
             foreach (var schritt in ModelleLadenSchritte(datei, "requisiten/s2_geruest", "requisiten/s2_staub")) yield return schritt;
+        var geladen = Time.GetTicksMsec();
         var uhr = Ladezeit.Uhr();
         if (Modell(datei) is not { } szene) { fertig(null); yield break; }
         Ladezeit.Dazu("Neubau: 1 Modell laden", uhr);
@@ -497,6 +499,8 @@ public partial class Stadtansicht
         _rohbauFlaechen.Add(bau);
         BueschelBereich(bau.Umfeld);
         Ladezeit.Dazu("Neubau: 8 Kronen und Büschel", uhr);
+        if (verteilt) // zum Nachmessen, warum eine Baustelle erst spät dasteht
+            GD.Print($"[bau] {datei}: sichtbar nach {Time.GetTicksMsec() - beginn} ms, davon Modelle laden {geladen - beginn} ms, Höhenfeld {_bauWarten.Feld} ms, Rechnung {_bauWarten.Rechnung} ms");
     }
 
     // Gerüst und Staub um ein Maß (im Raum von ort): für jeden Bau gleich, ob der Neubau wächst oder ein stehendes Haus umgebaut wird.
@@ -518,7 +522,9 @@ public partial class Stadtansicht
         var dreiecke = DreieckeAus(koerper.Select(k => (k.Teil, new Transform3D(Basis.Identity, -mitte) * k.Lage))).ToList();
         yield return 0;
         var rechnenFeld = Rechnen(verteilt, () => HoehenfeldAus(dreiecke, x, z));
+        var warten = Time.GetTicksMsec();
         while (!rechnenFeld.IsCompleted) yield return 1;
+        _bauWarten.Feld = Time.GetTicksMsec() - warten;
         var feld = rechnenFeld.GetAwaiter().GetResult();
         Ladezeit.Dazu("Neubau: 4 Dreiecke und Höhenfeld", uhr);
         uhr = Ladezeit.Uhr();
@@ -538,7 +544,9 @@ public partial class Stadtansicht
             var stellen = BauStellen.Lesen(dreiecke, feld, x, z, h, lagen, seiten, bauholz, neubau);
             return (Boden: boden, Holz: alles, Schaechte: schaechte, Maske: maske, Stellen: stellen);
         });
+        warten = Time.GetTicksMsec();
         while (!rechnung.IsCompleted) yield return 1;
+        _bauWarten.Rechnung = Time.GetTicksMsec() - warten;
         var r = rechnung.GetAwaiter().GetResult();
         uhr = Ladezeit.Uhr();
         if (neubau) _spaeter[datei] = r.Maske;
@@ -554,6 +562,8 @@ public partial class Stadtansicht
         while (verteilt && Time.GetTicksMsec() - beginn < BauWartenMs) yield return 1; // der Hammerschlag ist noch im Bild
         fertig(new Rohbau(ort, holz, staub, h, lagen, stoffe, wolke, new Vector2(x, z), mitte, teile));
     }
+
+    private (ulong Feld, ulong Rechnung) _bauWarten; // wie lange der letzte Aufbau auf den Nebenfaden gewartet hat
 
     private static Task<T> Rechnen<T>(bool verteilt, Func<T> arbeit) => verteilt ? Task.Run(arbeit) : Task.FromResult(arbeit());
 
