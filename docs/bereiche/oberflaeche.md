@@ -276,3 +276,15 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 | Lager und Produktion | getrennte Fenster (FE-2 nein) |
 | Ein Klick | öffnet gleich das große Fenster (FE-1) |
 | LA-1 bis LA-4 | rechte Seite wie im Entwurf; Regale in der Kopfzeile; „Karren schicken“ bei voller hergestellter Ware; Stern nur Anzeige |
+
+### Fenster „Produktion“, Vorentscheidungen (PR #…)
+
+| Frage | Entscheidung des Nutzers (23./24.12.2026) |
+|---|---|
+| Aussehen | eigenes Fenster, nicht wie Markt und Lager; Pergament, Holz und Steinrand bleiben als Stil |
+| PF-1 | keine Schätzung „Im Jahr“ |
+| PF-2 | Arbeiter wie in „Die Gilde 1“ zuteilen (Handbuch 2002, S. 31: Angestellte wählen, dann das Produkt anklicken) |
+| PF-3 | Knopf neben der Warnung |
+| PF-4 | Fach „Produktion“ bei Wache und Geldleihe ausblenden (noch nicht gebaut) |
+
+Entwürfe A (Werkbänke), B (Gesellentafel), C (Fertigungsweg) in `ProduktionEntwuerfe.cs`, nicht verdrahtet; Auswahl offen.
