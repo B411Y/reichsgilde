@@ -79,7 +79,7 @@ public partial class Stadtansicht
 
     private void RaumOberflaecheAufbauen()
     {
-        _raumUi = new CanvasLayer { Name = "RaumOberflaeche", Visible = false };
+        _raumUi = new CanvasLayer { Name = "RaumOberflaeche", Visible = false, Layer = 0 }; // unter der Oberfläche (Ebene 1): Fenster verdecken die Pfeile
         AddChild(_raumUi);
         // Verlässt die Maus das Fenster, bleibt ihre letzte Stelle am Rand stehen: Dann darf nicht weitergeschwenkt werden.
         GetWindow().MouseExited += () => _mausImFenster = false;

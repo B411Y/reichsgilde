@@ -56,7 +56,7 @@ Seit Datenversion 91 („Härte um 1400“, Nutzer 15.11.2026) ist nicht jede Er
 Die Werte gelten für „Wie überliefert“. Was Spieler und KI-Häuser selbst verkaufen, drückt den Preis wie immer. Die Preisgrenzen des Markts (halber bis doppelter Grundpreis) bleiben.
 
 - **Keine Ansage:** Der Spieler sieht nie in die Zukunft (Nutzer 15.11.2026): Das Spiel meldet die Ernte erst, wenn sie zu gelten beginnt (Herbst), z. B. „Magere Ernte 1406: Bis zur nächsten Ernte sind Gerste, Roggen, … knapp und teurer.“ Die Güte steht intern schon im Sommer davor fest, gezeigt wird sie nicht. Nach einer schlechten Ernte lohnt sich Einlagern erst, wenn man sie kennt.
-- **Wo man es sieht:** Im Marktfenster steht über den Waren die gültige Ernte (Jahr und Güte); der Mauszeiger über einer Getreideware zeigt „Ernte 1402: eine Missernte – Menge ×0,6“. Wie oft und wie stark Missernten kommen, wählt man beim Start unter „Neue Partie“ → „Erweitert“ → „Härte der Zeit“ (Milde Jahre, Wie überliefert, Harte Jahre).
+- **Wo man es sieht:** Im Marktfenster nennt die Ähre in der Kopfzeile die gültige Ernte (Jahr und Güte); der Mauszeiger über einer Getreideware zeigt „Ernte 1402: eine Missernte – Menge ×0,6“. Wie oft und wie stark Missernten kommen, wählt man beim Start unter „Neue Partie“ → „Erweitert“ → „Härte der Zeit“ (Milde Jahre, Wie überliefert, Harte Jahre).
 - **Wer Vorräte hat, gewinnt:** Wer nach einer schlechten Ernte Getreide im Lager hat, verkauft es teurer. Brauer und Wirte zahlen mehr für Gerste, bekommen aber auch mehr für Bier und Mahlzeit.
 - **Keine Abwärtsspirale:** Nach einer Missernte ist die nächste Ernte nie mager und keine Missernte (Schonjahr). Der Faktor jeder Ware bleibt zwischen 0,35 und 1,5.
 - **Dein eigener Bauernhof** liefert in einem schlechten Jahr auch weniger, aber nur halb so stark wie der Markt (Missernte: drei Viertel). Den höheren Preis bekommst du trotzdem – wer selbst erntet, kommt glimpflich davon, wer zukauft, zahlt drauf.
@@ -75,7 +75,7 @@ Seit Datenversion 92 (Nutzer 15.11.2026) gilt dasselbe für **jede Rohstoffquell
 | Klosterhof (Prediger) | Frühling | gutes Bienenjahr | kalter Frühling | Bienensterben |
 | Duftgarten (Parfumeur) | Sommer | üppige Blüte | Spätfrost | Hagelschlag |
 
-**Wo man es sieht:** Der Beginn einer Lage kommt als Meldung (nur gute, schlechte und schwere Lagen). Im Marktfenster stehen unter der Ernte die geltenden Lagen („Grube 1404: Wassereinbruch – Eisen und Silber, bis 1407“); der Mauszeiger über einer betroffenen Ware zeigt „Grube 1404: Wassereinbruch – Eisen ×0,8“. Der Jahresbericht hat einen Abschnitt „Lagen im Jahr“.
+**Wo man es sieht:** Der Beginn einer Lage kommt als Meldung (nur gute, schlechte und schwere Lagen). Im Marktfenster nennt dieselbe Ähre die geltenden Lagen („Grube 1404: Wassereinbruch – Eisen und Silber, bis 1407“); der Mauszeiger über einer betroffenen Ware zeigt „Grube 1404: Wassereinbruch – Eisen ×0,8“. Der Jahresbericht hat einen Abschnitt „Lagen im Jahr“.
 
 Folgewaren (je ein Viertel): Beschlag, Dolch, Silberring · Holzzapfen, Schemel, Truhe · Schleifziegel, Grabstein, Mühlstein · Farbe, Kräuterschnaps, Heilsalbe · Papier, Kerze, Lehrschrift · Politur, Blume der Zwietracht, Giftdolch. Beim Klosterhof trifft es Wachs voll und Stoff halb.
 

@@ -20,7 +20,21 @@ public partial class Fensterrahmen : Node
     private static int _zaehler;
 
     /// <summary>Höhe des Streifens am oberen Rand, an dem man das Fenster zieht: Steinrand und Kopf aus Holz (aus dem Thema der Fenster).</summary>
-    private float Griffhoehe => _kleid?.Griffhoehe ?? FensterStil.Mass("griff_ohne_kopf");
+    private float Griffhoehe => GriffOben ?? _kleid?.Griffhoehe ?? FensterStil.Mass("griff_ohne_kopf");
+
+    /// <summary>Für Fenster mit eigenem Aussehen: wie hoch oben der Streifen ist, an dem man sie zieht.</summary>
+    public float? GriffOben { get; set; }
+
+    /// <summary>Das Fenster zeichnet Rahmen, Nadel und ✕ selbst (<see cref="Anmelden"/> mit <c>eigenesKleid</c>).</summary>
+    private bool _eigenesKleid;
+
+    /// <summary>Festhalten bzw. lösen, für Fenster mit eigener Nadel.</summary>
+    public void Festhalten(bool an)
+    {
+        Festgehalten = an;
+        if (an && !_bewegt) { _bewegt = true; _ziel = _tafel.GlobalPosition; } // bleibt, wo es ist; eine neue Tafel nimmt den Standardplatz
+        FestAktualisieren();
+    }
 
     /// <summary>
     /// Fenster, die ihr Aussehen selbst mitbringen und darum kein <see cref="Fensterkleid"/> bekommen: der 3D-Faltbrief (eigenes Blatt) und das
@@ -90,7 +104,10 @@ public partial class Fensterrahmen : Node
     public static Vector2 LageUeberLade(Vector2 groesse, Vector2 sichtbar)
     {
         var unten = Math.Max(Rollbereich.LeistenHoehe, Math.Min(FensterStil.Mass("fenster_unten"), sichtbar.Y - Rollbereich.KopfHoehe - groesse.Y));
-        return new Vector2((sichtbar.X - groesse.X) / 2, sichtbar.Y - unten - groesse.Y);
+        var oben = sichtbar.Y - unten - groesse.Y;
+        // Passt sie nicht über die Lade, aber unter die Zeitleiste, bleibt diese frei und die Tafel reicht tiefer (Markt und Lager bei 150 %)
+        if (oben < Rollbereich.KopfHoehe && groesse.Y <= sichtbar.Y - Rollbereich.KopfHoehe) oben = Rollbereich.KopfHoehe;
+        return new Vector2((sichtbar.X - groesse.X) / 2, oben);
     }
 
     /// <summary>
@@ -129,10 +146,10 @@ public partial class Fensterrahmen : Node
     /// Überschrift nicht als erstes Label trägt (sonst findet das <see cref="Fensterkleid"/> sie selbst).
     /// </summary>
     public static Fensterrahmen Anmelden(PanelContainer tafel, string schluessel, Action? schliessen = null, bool schliessbar = true, bool festhaltbar = false,
-        string? titel = null)
+        string? titel = null, bool eigenesKleid = false)
     {
-        var rahmen = new Fensterrahmen(tafel, schluessel, schliessen, schliessbar, festhaltbar);
-        if (!OhneKleid.Contains(schluessel)) rahmen._kleid = FensterStil.Bekleiden(tafel, titel);
+        var rahmen = new Fensterrahmen(tafel, schluessel, schliessen, schliessbar, festhaltbar) { _eigenesKleid = eigenesKleid };
+        if (!eigenesKleid && !OhneKleid.Contains(schluessel)) rahmen._kleid = FensterStil.Bekleiden(tafel, titel);
         tafel.AddChild(rahmen);
         return rahmen;
     }
@@ -189,6 +206,17 @@ public partial class Fensterrahmen : Node
     /// <summary>Ist irgendein schließbares Fenster offen?</summary>
     public static bool IrgendeinesOffen => Alle.Any(r => r._schliessbar && r._tafel.IsVisibleInTree());
 
+    /// <summary>Kennungen aller sichtbaren Fenster (für die festgehefteten Tooltips).</summary>
+    public static IEnumerable<ulong> Offene() => Alle.Where(r => r._tafel.IsVisibleInTree()).Select(r => r._tafel.GetInstanceId());
+
+    /// <summary>Kennungen der Fenster, die diese Tafel gerade teilweise verdecken (später geöffnet oder angeklickt).</summary>
+    public static IEnumerable<ulong> Ueber(Control tafel)
+    {
+        if (Von(tafel) is not { } eigen) return Array.Empty<ulong>();
+        return Alle.Where(r => r != eigen && r._zuletzt > eigen._zuletzt && r._tafel.IsVisibleInTree() && r._tafel.GetGlobalRect().Intersects(tafel.GetGlobalRect()))
+            .Select(r => r._tafel.GetInstanceId());
+    }
+
     /// <summary>Ist ein großes Fenster in der Bildmitte offen (<see cref="Mittig"/>: Ratskammer, Familienbuch, Markt …)? Dann ruht die Einblendung neuer Meldungen.</summary>
     public static bool MittigOffen => Alle.Any(r => r.Mittig && r._tafel.IsVisibleInTree());
 
@@ -208,7 +236,7 @@ public partial class Fensterrahmen : Node
             _rolle.ObenFrei = Rollbereich.KopfHoehe - _rolle.Abstand;
             _rolle.UntenFrei = Rollbereich.LeistenHoehe - _rolle.Abstand;
         }
-        if (_schliessbar || _festhaltbar) Callable.From(LeisteBauen).CallDeferred(); // die Tafel ist beim Eintritt noch „beschäftigt“ und nimmt kein Kind an
+        if (!_eigenesKleid && (_schliessbar || _festhaltbar)) Callable.From(LeisteBauen).CallDeferred(); // die Tafel ist beim Eintritt noch „beschäftigt“ und nimmt kein Kind an
         if (_tafel.Visible) BeimZeigen();
     }
 
@@ -227,12 +255,7 @@ public partial class Fensterrahmen : Node
         {
             _fest = Kreuz.Knopf(Kreuz.Art.Nadel, "Festhalten: Die Tafel bleibt offen, wenn eine andere aufgeht.", rund: _kleid is not null);
             _fest.ToggleMode = true;
-            _fest.Toggled += an =>
-            {
-                Festgehalten = an;
-                if (an && !_bewegt) { _bewegt = true; _ziel = _tafel.GlobalPosition; } // bleibt, wo es ist; eine neue Tafel nimmt den Standardplatz
-                FestAktualisieren();
-            };
+            _fest.Toggled += Festhalten;
             _leiste.AddChild(_fest);
         }
         if (_schliessbar)
