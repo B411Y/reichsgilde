@@ -58,8 +58,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (3D-Briefe) Ein Brief, der das Blatt ganz streckt (ab etwa sieben Zeilen-Blöcken), ist bei 1600 × 900 rund 860 Pixel hoch und überdeckt dann den Zeitstrahl oben und die Betriebsleiste unten, bis er weggelegt ist; kurze Briefe (601 Pixel) lassen beide frei. Falls das stört: Tafel schmaler (`brief_gross_breite`) oder die Höhe früher begrenzen und rollen. Das Siegel des großen Briefs bricht sofort (Clip des Modells: Zeichen weg nach 0,07 s), sein Zeichen ist darum kaum zu sehen. Der Film mit `--write-movie` lief auf der vollen NAS nur mit 6 % der Echtzeit (Klicks ließen sich nicht takten); die Filme sind deshalb Bildschirmaufnahmen in Echtzeit.
 - (Hinterzimmer) Schritt 2: Buchmodell auf dem Kartentisch bzw. vorhandene Buchschau (`BuchAblauf`); die Zeichen sind die schlichten Strichzeichen des Entwurfs; gemalte, plastische Zeichen und das Bildnis im Steckbrief brauchen die lokale Bild-KI. Auswahlliste und Zahlfeld auf den Seiten tragen noch den dunklen Standardstil.
 - (Hinterzimmer) Briefe an euch stehen weiter doppelt (Kapitel „Wachen, Briefe“ mit „Zahlen“/„Ablehnen“ und Entscheidungsbrief). Der Entwurf empfiehlt, im Buch nur noch zu verweisen; nicht entschieden, darum blieb die Antwort im Buch erhalten.
-- (Zunftlade, Teil 3) Aus dem Entwurf der Lade-Fenster nicht umgesetzt, weil das Spiel es nicht kennt (nicht erfunden): Markt „Festmarkt bis 16 Uhr“ als Zeile und die Befehle „Verkaufen“/„Einkaufen“ (ein Befehl „Markt öffnen“); Betriebe „Eisen nachkaufen“ (dafür: hineingehen zur passenden Tafel); Bauen „Freie Plätze: 3“ (seit „nur noch Bauzonen“ gibt es keine Plätze, gezeigt wird die Zahl der Bauzonen) und die Befehle „Lager bauen“, „Zweite Werkstatt“ mit Preis (ein Befehl „Gebäude bauen“ öffnet die Bautafel mit Preisen und Sperrgründen); Rat „Antrag stellen · 2 AP“ mit Sperrgrund (der Reiter „Anträge“ nennt ihn); Lexikon „Zuletzt gelesen“ und „Oft gesucht“ (wird nicht gemerkt); Personal „Befördern“ (im Personalbuch); Produktion „noch 2 Std. · Stück 1 von 3“ und „Danach“ (keine Warteschlange); Lager „Platz: 12 von 40“ als Summe (das Lager zählt je Ware); Karren „zurück 11:30“ und „Ochsenkarren kaufen“ (im Karrenhof). Wer davon etwas will: Abfrage bzw. Regel über den Teamleiter an kern.
-- (Zunftlade, Teil 3) Kein Lade-Fenster haben „Hinterzimmer“ (öffnet seine Tafel direkt, Auftrag: getrennt gebaut) und „Menü“ (bleibt das Spielmenü mit Spielständen und Pause, im neuen Stoff; selbst entschieden).
+- (Zunftlade, Teil 3) Aus dem Entwurf der Lade-Fenster nicht umgesetzt, weil das Spiel es nicht kennt (nicht erfunden): Markt „Festmarkt bis 16 Uhr“ als Zeile und die Befehle „Verkaufen“/„Einkaufen“ (ein Befehl „Markt öffnen“); Betriebe „Eisen nachkaufen“ (dafür: hineingehen zur passenden Tafel); Bauen „Freie Plätze: 3“ (seit „nur noch Bauzonen“ gibt es keine Plätze, gezeigt wird die Zahl der Bauzonen) und die Befehle „Lager bauen“, „Zweite Werkstatt“ mit Preis (ein Befehl „Gebäude bauen“ öffnet die Bautafel mit Preisen und Sperrgründen); Rat „Antrag stellen · 2 AP“ mit Sperrgrund (der Reiter „Anträge“ nennt ihn); Lexikon „Zuletzt gelesen“ und „Oft gesucht“ (wird nicht gemerkt); Personal „Befördern“ (im Personalbuch); Karren „zurück 11:30“ und „Ochsenkarren kaufen“ (im Karrenhof). Wer davon etwas will: Abfrage bzw. Regel über den Teamleiter an kern.
+- (Zunftlade, Teil 3) Kein Lade-Fenster haben „Produktion“ und „Lager“ (öffnen gleich das große Fenster), „Hinterzimmer“ (öffnet seine Tafel direkt, Auftrag: getrennt gebaut) und „Menü“ (bleibt das Spielmenü mit Spielständen und Pause, im neuen Stoff; selbst entschieden).
 - (Zunftlade, Teil 1) Nicht aus dem Entwurf umgesetzt, weil es im Spiel fehlt: Tasten-Kürzel an den kleinen Knöpfen, Wetter als ein Wort mit Zeichen (heute Zeichen mit Aussicht), Meldungen als Schriftrollen (bleiben Faltbriefe, Nutzer).
 - (Zunftlade, Teil 4) Aus dem Entwurf der Charakterseite und des Briefs nicht umgesetzt (nicht erfunden): der Balken „Ansehen 34 von 50“ bis zum nächsten Stand (der Stand hängt am Reinvermögen, nicht am Ansehen; der Tooltip nennt den Weg), die AP als einzelne Punkte, „neue AP um 04:00“ (AP kommen zum Jahreswechsel), beim Brief „Meinung −35“ des Absenders, Kosten je Wahl als eigene Angabe und gesperrte Wahlen mit Grund (der Kern nennt je Wahl nur einen Text der Folgen), der Hinweis „die Zeit steht, solange der Brief offen ist“ steht in der Fristzeile. Die Charakterseite gibt es nur für das eigene Oberhaupt; Ehepartner, Erbe und Fremde behalten das Charakterfenster (selbst entschieden: der Entwurf zeigt nur das Oberhaupt).
 - (Zunftlade, Teil 1) Die Lade verdeckt unten 210 Einheiten des Bildes, auch in der Innenansicht (früher 84 bzw. dort keine Leiste). Darstellung prüft, ob Kamera und Raumausschnitt nachrücken sollen (an Darstellung über den Teamleiter).
@@ -277,23 +277,20 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 | Ein Klick | öffnet gleich das große Fenster (FE-1) |
 | LA-1 bis LA-4 | rechte Seite wie im Entwurf; Regale in der Kopfzeile; „Karren schicken“ bei voller hergestellter Ware; Stern nur Anzeige |
 
-### Fenster „Produktion“, Vorentscheidungen (PR #…)
+### Werkstattfenster: Produktion und Lager in einem (PR #…)
 
-| Frage | Entscheidung des Nutzers (23./24.12.2026) |
+| Frage | Entscheidung des Nutzers (23.–25.12.2026) |
 |---|---|
-| Aussehen | eigenes Fenster, nicht wie Markt und Lager; Pergament, Holz und Steinrand bleiben als Stil |
-| PF-1 | keine Schätzung „Im Jahr“ |
-| PF-2 | Arbeiter wie in „Die Gilde 1“ zuteilen (Handbuch 2002, S. 31: Angestellte wählen, dann das Produkt anklicken) |
-| PF-3 | Knopf neben der Warnung |
-| PF-4 | Fach „Produktion“ bei Wache und Geldleihe ausblenden (noch nicht gebaut) |
+| PF-6 | Entwurf A „Werkbänke“: je Ware eine Werkbank mit Bild, Zutaten, Bestand, Gewinn, Stern und Fortschritt, die Arbeiter darunter |
+| PF-8 | Der Knopf „Lager“ öffnet bei Werkstätten dasselbe Fenster (ersetzt FE-2 „getrennte Fenster“) |
+| PF-9 | Zurückhalten als kleines Schloss an der Ware, nur mit Verwalter |
+| PF-10, PF-3 | „Karren schicken“ auch mit leerem Karren, um fehlende Zutaten zu kaufen; der passende Knopf steht neben der Warnung |
+| PF-2 | Arbeiter wie in „Die Gilde 1“ zuteilen: erst den Arbeiter anklicken, dann die Ware |
+| PF-1 | keine Jahresschätzung |
+| PF-4 | Geldleiher und Wache behalten ihr Lagerfenster und bekommen kein Produktionsfenster; „Produktion“ ist dort ausgeblendet |
+| Lager (LA-1 bis LA-4) | Regale im Fenster kaufen (Knopf weg, wenn nichts zu kaufen), „Karren schicken“ bei voller Ware, der Stern zeigt die Hauptware |
+| Farbe | Rot nur für „steht“ oder „fehlt“; eine Zutat, die vielen Waren fehlt, färbt nicht das ganze Fenster |
 
-Entwürfe A (Werkbänke), B (Gesellentafel), C (Fertigungsweg) in `ProduktionEntwuerfe.cs`, nicht verdrahtet; Auswahl offen.
-
-Entwürfe D (Haus im Schnitt), E (Warenbaum), F (Rechentisch), G (Warenschrank), H (Zustandstafel) zeigen Produktion und Lager in einem Fenster
-(Nutzer 24.12.2026), in `ProduktionEntwuerfeLager*.cs`, nicht verdrahtet; Auswahl offen. Vorbilder nur als Mechanik: Gilde 1 (Handbuch S. 31–32:
-Lager links, Waren rechts, Angestellte wählen und Ware anklicken), Gilde 2 (ein Fenster „Produktion und Lager“, Zutaten grün oder rot),
-Patrizier III (Warenbestand mit Verbrauch), Anno 1800 (Ein- und Ausgangslager je Betrieb, nur aus Suchtreffern).
-
-Beim Einbau zu malen (bisher im Code gezeichnet): D Dach mit Ziegeln, Fachwerkwand, Werkbank, Steinnische, Kisten und Säcke als Stapel,
-Hofpflaster; E Seile (Hanf, Gold, Rot) und Holzknoten; F Rechentuch mit Linien, Rechenpfennig (Messing, rot); G Warenschrank mit Fächern,
-Bretterkreuz; H Aushang mit Wimpel, Warenkarte, Vorratsbrett. Farben und Maße wandern dann ins Thema.
+Die Entwürfe B bis H und die alte Produktionstafel sind entfernt. Zu malen wären (bisher im Code gezeichnet, keine neuen Bilder erzeugt):
+Werkbank (Platte mit Beinen statt getönter Eichenfläche), Lagerbrett als Regal, ein gemaltes Schloss (heute das Strichzeichen
+`symbole/schloss.svg`) und ein gemalter Stern (gefüllt und leer).
