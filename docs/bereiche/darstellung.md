@@ -439,6 +439,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Verstärkte Eichentür, Symbol) `einrichtung_eisentuer.png` zeigt noch die alte Eisentür und muss eine verstärkte Eichentür zeigen (Oberfläche, Holzschnitt); die Skizze steht im Austausch unter `n4/tuer_eiche/entwurf_1/bilder_3/symbol2/`.
 - (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`. Offen sind dort noch: Kleidung wird im Spiel gebacken (2), Pausen der Speicherbereinigung (10, Vermutung). Die Behebungen sind im Spielbild ungesehen; die Messliste steht dort.
 - (Hänger, 23.12.2026) Die Behebungen aus `docs/entwuerfe/fehlersuche-anzeige-2312.md` (Vögel, Tiere, Strömungsfeld, Gärten, Traufen, Schattenrisse) sind nur gebaut und getestet, nicht im Spiel gesehen; dort steht die „Messliste der zweiten Runde“. Den vier neuen Skripten und `Suchraster.cs` fehlen die `.uid`-Dateien, Godot legt sie beim ersten Öffnen an.
+- (Zeilenbrand) Auf den dicken Strohdächern der Zeilen fehlt nach dem Brand der Ruß, die Wände darunter sind schwarz: Die Rußhülle (`HuelleNetz` in `Stadtansicht.Brandhuelle.cs`) liegt auf der gerechneten Dachebene, das Stroh steht 0,3 bis 0,9 m darüber und verdeckt sie. Das war schon vorher so. Vorschlag: statt der ebenen Fläche das Strohnetz des Abschnitts über dem Haus ausschneiden und leicht angehoben mit der Rußschicht zeichnen, auch für die Fernfassung.
+- (Zeilenbrand) Weitere Lücken beim Ruß, alle schon vorher so: An der Straßenseite der übrigen Häuser wird nur das Erdgeschoss schwarz. Die Wände der Füllhäuser bleiben sauber, weil ihr Stoff (`Fuellhaus_…`) in `Stadtansicht.Brandschaden.cs` nicht vorgesehen ist. In 8 von 49 Füllhäusern in Köln liegen zwei oder drei Ziele des Kerns: Brennen zwei davon, sind Fenster und Lichter doppelt und der Ruß beginnt wieder bei null. Wird der Abschnitt im Brand neu gebaut, bleibt das Feuer, aber das Füllhaus hat bis zum Jahreswechsel keinen Ruß mehr. Ab etwa Zoom 60 sieht ein abgebranntes Füllhaus wieder sauber aus: Den Ruß bekommt nur das Nahmodell (`Stadtansicht.Brandhuelle.cs`, `BrandschadenSetzen`), die Fernfassungen nicht.
 
 ## Entscheidungen
 
@@ -712,3 +714,11 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Offen | Reicht die Zeit am PC nicht: Die modelleigenen Teile der Rechnung schon bei offener Rückfrage rechnen. | 24.12.2026 |
 | Jahreswechsel | Der Speicherweg wird hinter dem Ladebild einmal vorgewärmt (ohne Spielstand anzulegen); die Zeile `[jahreswechsel]` nennt Kern-Takt und automatisches Speichern getrennt. | 24.12.2026 |
 | (Vorschlag) Jahreswechsel | Den Spielstand im Nebenfaden schreiben (braucht eine Kernabfrage). Nicht umgesetzt. | 24.12.2026 |
+
+### Brand an Häusern der Zeilen (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Füllhäuser | Springt das Feuer auf ein Füllhaus über, kommen die hellen Fenster und die Flammen aus seinem eigenen Modell. Vorher waren sie aus der Höhe im Kern geschätzt und schwebten im Dach oder neben dem Haus. | 24.12.2026 |
+| Übrige Häuser der Zeilen | Auch hier brennen jetzt die echten Fenster, gelesen aus dem gemeinsamen Netz der Zeile. Flammen und Glut auf dem Dach sitzen auf der echten Dachhöhe. | 24.12.2026 |
+| Welches Haus brennt | Ob ein Füllhaus getroffen ist, wird in dessen gedrehtem Raum gemessen. In Stadtrichtung gemessen reichte sein Kasten an schrägen Straßen bis über den Nachbarn, und dessen Ruß kam ans Füllhaus. Am L-förmigen Eckhaus hängt das Feuer nicht mehr am Nahmodell, sonst verschwand es beim Herauszoomen. | 25.12.2026 |
