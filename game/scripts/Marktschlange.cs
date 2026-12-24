@@ -61,13 +61,13 @@ internal static class Marktschlange
     internal static Bildschrittergebnis? Umkehren<T>(Marktsteuerung<T> steuerung, T ich, Schlangenstand w, Bildfahrt fahrt, string typ, Marktanfahrt anfahrt, bool kernHeim, in Fahrbild bild,
         float deichsel, double jetzt, double verweilen) where T : class
     {
-        var (ohnePlatz, laenge) = (!Marktparkplaetze.HatPlatz(typ), bild.Laenge);
+        var (ohnePlatz, laenge, warten) = (!Marktparkplaetze.HatPlatz(typ), bild.Laenge, Marktparkplaetze.WartenVon(typ, anfahrt.Ecke));
         if (fahrt.Phase == Karrenphase.Halt && (ohnePlatz || w.Aus))
         {
             (w.Kehrt, w.Seit) = (false, null);
             if (!kernHeim)
-                return ohnePlatz && w.Geraeumt == fahrt.Fahrt && !bild.Pause && steuerung.Zurueck(ich, new(null, 0, true, Marktparkplaetze.WartenVon(typ), null, typ, anfahrt.Ganz(true, 0), anfahrt.Ecke))
-                    ? new(new(Karrenphase.Hin, fahrt.Fahrt, laenge - Marktparkplaetze.WartenVon(typ) - deichsel, 0.01f), bild.BereichHin, true, true) : null;
+                return ohnePlatz && w.Geraeumt == fahrt.Fahrt && !bild.Pause && steuerung.Zurueck(ich, new(null, 0, true, warten, null, typ, anfahrt.Ganz(true, warten), anfahrt.Ecke))
+                    ? new(new(Karrenphase.Hin, fahrt.Fahrt, laenge - warten - deichsel, 0.01f), bild.BereichHin, true, true) : null;
             var ort = steuerung.HeimPlatz(ich, typ, anfahrt.Ausholen);
             if (bild.Pause || !steuerung.KehreFrei(ich, ort, typ)) return new(fahrt, bild.BereichHin, false, true);
             w.Aus = false;
@@ -77,7 +77,7 @@ internal static class Marktschlange
         if (fahrt.Phase != Karrenphase.Hin) { (w.Kehrt, w.Seit) = (false, null); return null; }
         var vorEnde = laenge - deichsel - fahrt.Meter;
         var steht = fahrt.Deckkraft >= 1f && bild.Schranke is { } s && fahrt.Meter >= s - 0.05f && vorEnde < Marktanfahrt.WechselAb;
-        w.Seit = ohnePlatz && steht && vorEnde <= Marktparkplaetze.WartenVon(typ) + 0.1f ? w.Seit ?? jetzt : null;
+        w.Seit = ohnePlatz && steht && vorEnde <= warten + 0.1f ? w.Seit ?? jetzt : null;
         if (w.Geraeumt == fahrt.Fahrt) verweilen = 0; // er hat seinen Halt schon gezeigt
         if (!w.Kehrt && !(steht && (w.Seit is { } seit ? steuerung.MachtFrei(ich, typ, seit, jetzt, verweilen) : steuerung.KehrtUm(ich)))) return null;
         w.Kehrt = true;
@@ -118,14 +118,15 @@ internal static class Marktschlange
     /// (Pferdekarren nach ihrem Halt vorn; jeder, wenn auf allen Plätzen Dauerparker stehen), blendet er aus und gibt die Straße frei. Sonst hinge er dort für immer.
     /// </summary>
     /// <param name="vorEnde">Meter seines Zugpunkts vor dem Ende, <paramref name="grenze"/>: So weit darf er gerade.</param>
+    /// <param name="ecke">Führt sein Weg kurz vor dem Markt um eine scharfe Ecke (<see cref="Marktanfahrt.Ecke"/>)?</param>
     /// <param name="faehrt">Ist der Kern noch auf dieser Fahrt?</param>
     /// <param name="fort">Hat der Kern ihn von hier schon zu einem anderen Ziel als seinem Betrieb geschickt?</param>
-    internal static Sonderende Sonder<T>(Marktsteuerung<T> steuerung, T ich, Schlangenstand w, Bildfahrt fahrt, string typ, float vorEnde, float grenze, bool faehrt, bool fort, double jetzt,
+    internal static Sonderende Sonder<T>(Marktsteuerung<T> steuerung, T ich, Schlangenstand w, Bildfahrt fahrt, string typ, float vorEnde, float grenze, bool ecke, bool faehrt, bool fort, double jetzt,
         double verweilen) where T : class
     {
         if (w.Kehrt) return Sonderende.Ausblenden;
         var steht = fahrt.Phase == Karrenphase.Hin && fahrt.Deckkraft >= 1f && vorEnde <= grenze + 0.05f && vorEnde < Marktanfahrt.WechselAb;
-        var vorn = steht && !Marktparkplaetze.HatPlatz(typ) && vorEnde <= Marktparkplaetze.WartenVon(typ) + 0.02f;
+        var vorn = steht && !Marktparkplaetze.HatPlatz(typ) && vorEnde <= Marktparkplaetze.WartenVon(typ, ecke) + 0.02f;
         w.Seit = vorn ? w.Seit ?? jetzt : null;
         if (!steht || faehrt) return Sonderende.Weiter;
         if (vorn && !fort) return Sonderende.Uebergeben;

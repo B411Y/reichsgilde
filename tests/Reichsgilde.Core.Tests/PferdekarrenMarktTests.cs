@@ -101,7 +101,7 @@ static class PferdekarrenMarktTests
             var bild = new Fahrbild(w.Weg, w.Lang, 0, deichsel, (0, w.Lang), (0, w.Lang), (float)sekunden, 1, (float)sekunden, false, w.Lang - deichsel - grenze);
             if (w.Fremd)
             {
-                switch (Marktschlange.Sonder(_s, w, w.Stand, fahrt, w.Typ, w.Vor, grenze, Jetzt < w.An, Jetzt >= w.Ab, Jetzt, 20))
+                switch (Marktschlange.Sonder(_s, w, w.Stand, fahrt, w.Typ, w.Vor, grenze, w.Anfahrt.Ecke, Jetzt < w.An, Jetzt >= w.Ab, Jetzt, 20))
                 {
                     case Marktschlange.Sonderende.Uebergeben: w.Fremd = false; break;
                     case Marktschlange.Sonderende.Ausblenden:
@@ -141,7 +141,7 @@ static class PferdekarrenMarktTests
                         Schlange(w, w.Vor, sekunden);
                         break;
                     case Ort.Hin:
-                        var grenze = _s.Grenze(w, w.Vor, w.Weg, Mass(w));
+                        var grenze = _s.Grenze(w, w.Vor, w.Weg, Mass(w), w.Anfahrt.Ecke);
                         for (var rest = (float)sekunden; rest > 0; rest -= 0.05f)
                         {
                             w.Vor = Math.Min(w.Vor, Math.Max(grenze, w.Vor - Math.Min(rest, 0.05f)));
@@ -149,7 +149,7 @@ static class PferdekarrenMarktTests
                         }
                         Melden(w);
                         w.Deck = Math.Min(1, w.Deck + (float)sekunden);
-                        if (w.Deck >= 1 && !Marktparkplaetze.HatPlatz(w.Typ) && w.Vor <= Marktparkplaetze.WartenVon(w.Typ) + 0.1f) w.Halt += sekunden;
+                        if (w.Deck >= 1 && !Marktparkplaetze.HatPlatz(w.Typ) && w.Vor <= Marktparkplaetze.WartenVon(w.Typ, w.Anfahrt.Ecke) + 0.1f) w.Halt += sekunden;
                         Schlange(w, grenze, sekunden);
                         break;
                     case Ort.Parken:
@@ -312,7 +312,7 @@ static class PferdekarrenMarktTests
                     var l = new Lauf(true, pferd, hand, zweiter);
                     l.Bis(1200, 0.1);
                     Pruefe.Wahr(hand.Ort == Ort.Fort && zweiter.Ort == Ort.Fort, $"{hand.Ort} {zweiter.Ort}");
-                    Pruefe.Wahr(pferd.Ort == Ort.Hin && pferd.Deck >= 1 && Math.Abs(pferd.Vor - Marktparkplaetze.WartenVon(typ)) < 0.05f, $"er steht wieder vorn: {pferd.Ort} {pferd.Vor:0.0} {pferd.Deck}");
+                    Pruefe.Wahr(pferd.Ort == Ort.Hin && pferd.Deck >= 1 && Math.Abs(pferd.Vor - Marktparkplaetze.WartenVon(typ, weg == Ecke)) < 0.05f, $"er steht wieder vorn: {pferd.Ort} {pferd.Vor:0.0} {pferd.Deck}");
                     Pruefe.Wahr(pferd.Verschwunden <= 2, $"er blinkt nicht: {pferd.Verschwunden}");
                     pferd.Ab = 1200;
                     l.Bis(1600, 0.1);
@@ -354,7 +354,7 @@ static class PferdekarrenMarktTests
             // Wo immer er erscheint, steht er frei: neben keinem Haus und keinem Wartenden
             foreach (var typ in new[] { Pferd, Gross })
                 foreach (var wartend in new[] { Hand, Pferd, Gross })
-                    foreach (var vor in new[] { Marktparkplaetze.WartenVon(wartend), Marktparkplaetze.VorfeldVon(wartend), 40f, 45f, 50f, 55f })
+                    foreach (var vor in new[] { Marktparkplaetze.WartenVon(wartend, true), Marktparkplaetze.VorfeldVon(wartend), 40f, 45f, 50f, 55f })
                     {
                         var st = new Marktsteuerung<Wagen>(Nord);
                         st.Bild(new("W", wartend, Ecke, 0), new(null, 0, true, vor, Ecke, wartend));
@@ -374,14 +374,11 @@ static class PferdekarrenMarktTests
                 foreach (var schritt in new[] { 0.7f, 1.4f, 3f })
                 {
                     var (a, fein, grob, d) = (new Marktanfahrt(Nord, Ecke, 0, typ), Wegbogen.Gespann(typ), Wegbogen.Gespann(typ), (float)Wegbogen.Gespann(typ).Deichsel);
-                    var (von, bis) = (MarktparkTests.Lang(Ecke) - 40f, MarktparkTests.Lang(Ecke) - Marktparkplaetze.WartenVon(typ) - d);
+                    var (von, bis) = (MarktparkTests.Lang(Ecke) - 40f, MarktparkTests.Lang(Ecke) - Marktparkplaetze.WartenVon(typ, true) - d);
                     foreach (var l in new[] { fein, grob }) a.Hinstellen(l, von);
                     for (var m = von; m < bis; m += 0.05f) Zu(fein, Math.Min(m + 0.05f, bis));
                     for (var m = von; m < bis; m += schritt)
-                    {
-                        Pruefe.Wahr(a.Ziehen(grob, m, Math.Min(m + schritt, bis), true) || bis - m < 0.3f, "in kleinen Schritten");
-                        Zu(grob, Math.Min(m + schritt, bis));
-                    }
+                        Karrenblende.Ziehen(grob, s => a.Zugpunkt(s, true, d), m, Math.Min(m + schritt, bis), Gespannlauf.Schnapp); // wie im Spiel
                     var (x, y) = (Marktparkraum.Von(fein), Marktparkraum.Von(grob));
                     var weg = Math.Max(Math.Abs(x.VorneX - y.VorneX), Math.Abs(x.VorneZ - y.VorneZ));
                     Pruefe.Wahr(weg < 0.05 && Math.Abs(x.DeichselX - y.DeichselX) < 0.02 && Math.Abs(x.WagenX - y.WagenX) < 0.02, $"{typ}, {schritt} m je Bild: {weg:0.00} m daneben, Deichsel {x.DeichselX:0.00} statt {y.DeichselX:0.00}");
@@ -413,9 +410,9 @@ static class PferdekarrenMarktTests
                 Pruefe.Wahr(pferd.Ort == Ort.Hin && pferd.Vor <= 2.6f, $"er steht noch da: {pferd.Ort} {pferd.Vor:0.0}");
                 l.Bis(1000, 0.1);
                 Pruefe.Wahr(hand.Ort == Ort.Fort && zweiter.Halt * MinutenJeSekunde >= 19, $"{pferd.Ort} {hand.Ort} {zweiter.Ort} {zweiter.Vor:0.0}");
-                // Um die Ecke braucht der Große die ganze Straße und macht darum auch dem Ausparkenden Platz, danach kommt der Erste zurück; auf der geraden Straße bleibt der Große stehen.
+                // Der Große steht am Spurrand (um die Ecke schon am Kunibertswall), der Ausparkende kommt an ihm vorbei: Er bleibt stehen.
                 // Vorn ist nur Platz für einen, der andere wartet verborgen
-                Pruefe.Gleich(weg == Ecke ? (Ort.Hin, Ort.Weg) : (Ort.Weg, Ort.Hin), (pferd.Ort, zweiter.Ort));
+                Pruefe.Gleich((Ort.Weg, Ort.Hin), (pferd.Ort, zweiter.Ort));
                 Pruefe.Wahr(pferd.Verschwunden + zweiter.Verschwunden <= 2, "sie wechseln sich nicht dauernd ab");
                 pferd.Ab = zweiter.Ab = 1000;
                 l.Bis(1500, 0.1);

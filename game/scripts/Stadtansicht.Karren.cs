@@ -319,8 +319,9 @@ public partial class Stadtansicht
     /// <summary>
     /// Enge Straßenecken (Zugpunktbogen unter etwa 8 m, <see cref="Wegbogen"/>): Das Pferd holt aus, wenn der Streifen frei ist (Mauern, Tore, Häuser aus
     /// <see cref="Begehbarkeit.Sperrflaechen"/>); sonst bleibt der Weg wie er war. Je Weg einmal gerechnet.
+    /// <paramref name="ankunft"/>: Der Weg wird nur zum Hof hin gefahren (Ankunft bei einem anderen Betrieb). Findet sich kein Bogen am Hof, der in beiden Richtungen frei ist, genügt diese.
     /// </summary>
-    private Vector3[] KarrenWegAusholen(Vector3[] roh, float spur, Betrieb amHof)
+    private Vector3[] KarrenWegAusholen(Vector3[] roh, float spur, Betrieb amHof, bool ankunft = false)
     {
         if (roh.Length < 3 || _begehbar is null) return roh;
         var (kleinX, kleinZ, grossX, grossZ) = (roh.Min(p => p.X) - 12, roh.Min(p => p.Z) - 12, roh.Max(p => p.X) + 12, roh.Max(p => p.Z) + 12);
@@ -339,6 +340,8 @@ public partial class Stadtansicht
         // Enge Gassen: Was der Wagen auf dem bisherigen Weg schon streift (Traufen, Zäune an der Straße), hindert den Bogen nicht; nur Neues zählt
         sperren = Wegbogen.HofSperren(vorHof, spur, sperren);
         neu = Wegbogen.Hofbogen(neu, w => Wegbogen.HofFrei(w, spur, sperren));
+        // Sonst bliebe die scharfe Kehre vor der Werkstatt stehen, und die Pferde drückten den Wagen rückwärts in den Torturm (Neusser Straße, 24.12.2026)
+        if (ankunft && ReferenceEquals(neu, vorHof)) neu = Wegbogen.Hofbogen(neu, w => Wegbogen.AnkunftFrei(w, vorHof, spur, sperren));
         if (KarrenMessung) KarrenHofMelden(amHof.Name, vorHof, neu, spur, sperren);
         if (ReferenceEquals(neu, punkte) || neu.Length == punkte.Length && neu.Zip(punkte).All(t => t.First == t.Second)) return roh;
         return neu.Select(q =>
@@ -588,7 +591,7 @@ public partial class Stadtansicht
         var schrittM = sim.Takt.IstPausiert ? 0f : (float)delta * Math.Max(gezeigt.Tempo, 1f);
         var schrankeM = KlappbrueckeOffenheit > 0f && gezeigt.Deckkraft > 0f ? KlappbrueckeHaltGemerkt(weg, gezeigt.ZumMarkt, karren.Typ) : null;
         if (zufahrt is not null && gezeigt.Parken is null && !abgeglichen && gezeigt.Fahrt.Phase is Karrenphase.Hof or Karrenphase.Hin
-            && MarktGrenze(karren, zufahrt, weg, gezeigt.Meter, gezeigt.Fahrt.Phase == Karrenphase.Hin && gezeigt.Deckkraft > 0f, laenge, deichsel) is var grenzeM
+            && MarktGrenze(karren, anfahrt!, weg, gezeigt.Meter, gezeigt.Fahrt.Phase == Karrenphase.Hin && gezeigt.Deckkraft > 0f, laenge, deichsel) is var grenzeM
             && !(schrankeM < grenzeM && gezeigt.Meter <= schrankeM)) schrankeM = grenzeM;
         var bereichHeim = KarrenBereich(weg, laenge, karren.Typ, false, haltM, deichsel);
         if (gezeigt.SonderAb && zufahrt is not null) bereichHeim.Von = Math.Max(bereichHeim.Von, laenge - zufahrt.HeimVor + deichsel - MarktAusrollen);
@@ -641,12 +644,7 @@ public partial class Stadtansicht
                 ? Math.Min(Math.Abs(gefahren) / (float)delta, KarrenMaxTempo) : 0f;
             if (weg.Length > 1)
             {
-                var platz = PlatzspurVon(weg, laenge, karren.Typ, spur);
-                var (zugpunkt, kurs) = platz?.Gilt(zeigen, gezeigt.ZumMarkt, deichsel) == true ? platz.Zugpunkt(zeigen, gezeigt.ZumMarkt, deichsel) : anfahrt?.Zugpunkt(zeigen, gezeigt.ZumMarkt, deichsel)
-                    ?? Karrenblende.Zugpunkt(fahrbild.Weg, laenge, zeigen, gezeigt.ZumMarkt, deichsel, spur);
-                var ziel = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
-                if (imBild && !schritt.Anfang && !wegNeu && !KarrenStarr && gezeigt.Lauf is { } gespann) anfahrt?.Ziehen(gespann, zeigen - gefahren, zeigen, gezeigt.ZumMarkt);
-                KarrenPoseSetzen(gezeigt, ziel, ziel + new Vector3(kurs.X, 0, kurs.Y), schritt.Anfang || wegNeu, imBild, delta);
+                KarrenPoseSetzen(gezeigt, KarrenBahn(weg, laenge, karren.Typ, gezeigt.ZumMarkt, deichsel, spur, anfahrt, null), zeigen - gefahren, zeigen, schritt.Anfang || wegNeu, imBild, delta);
                 if (gezeigt.ZumMarkt && (schritt.Anfang || wegNeu || !imBild)) KarrenHinstellen(gezeigt, anfahrt, zeigen);
             }
         }
@@ -729,17 +727,13 @@ public partial class Stadtansicht
                 // Vor den Stellplätzen fährt auch er auf der rechten Spur und wartet wie alle; wo er warten müsste, blendet er aus
                 var (an, ab) = (MarktanfahrtVon(weg, karren.Typ, k.Spur), k.Sonder ? MarktabfahrtVon(weg, karren.Typ) : null);
                 var bereich = k.Bereich;
-                if (an is not null && k.ZumMarkt) bereich.Bis = Math.Min(bereich.Bis, MarktGrenze(karren, an.Zufahrt, weg, k.Meter, true, laenge, deichsel));
+                if (an is not null && k.ZumMarkt) bereich.Bis = Math.Min(bereich.Bis, MarktGrenze(karren, an, weg, k.Meter, true, laenge, deichsel));
                 var (meter, weiter) = k.Deckkraft < 1f ? (k.Meter, false) : Karrenblende.Abschied(k.Meter, karren.Typ, k.ZumMarkt, bereich, KarrenWeg2D(weg), laenge, deichsel, k.Spur,
                     pause ? 0f : (float)delta * Math.Max(k.Tempo, 1f), _abschiedReihe, KlappbrueckeOffenheit > 0f ? KlappbrueckeHaltGemerkt(weg, k.ZumMarkt, karren.Typ) : null);
                 soll = weiter && Karrenblende.Soll(meter, bereich);
                 k.Geschwindigkeit = soll && !pause && delta > 0 ? Math.Min(Math.Abs(meter - k.Meter) / (float)delta, KarrenMaxTempo) : 0f;
+                KarrenPoseSetzen(k, KarrenBahn(weg, laenge, karren.Typ, k.ZumMarkt, deichsel, k.Spur, an, ab), k.Meter, meter, false, imBild, delta);
                 k.Fahrt = k.Fahrt with { Meter = meter };
-                var platz = PlatzspurVon(weg, laenge, karren.Typ, k.Spur);
-                var (zugpunkt, kurs) = platz?.Gilt(meter, k.ZumMarkt, deichsel) == true ? platz.Zugpunkt(meter, k.ZumMarkt, deichsel) : an?.Zugpunkt(meter, k.ZumMarkt, deichsel) ?? ab?.Zugpunkt(laenge - meter, false, deichsel)
-                    ?? Karrenblende.Zugpunkt(KarrenWeg2D(weg), laenge, meter, k.ZumMarkt, deichsel, k.Spur);
-                var ort = new Vector3(zugpunkt.X, 0, zugpunkt.Y);
-                KarrenPoseSetzen(k, ort, ort + new Vector3(kurs.X, 0, kurs.Y), false, imBild, delta);
                 KarrenAnimieren(karren, k, k.Geschwindigkeit, delta); // Räder, Pferde, Fuhrmann und Begleiter bewegen sich bis zum Ende mit
             }
             k.Deckkraft = Karrenblende.Schritt(k.Deckkraft, soll, (float)delta, !imBild);
@@ -872,22 +866,34 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Setzt den Karren an den Zugpunkt <paramref name="ziel"/> mit Blick auf <paramref name="blick"/>: Schleppkurve (Gespannlauf.cs: Zugtier am Weg, Wagen hängt nach),
+    /// Zugpunkt und Kurs je Meter dieser Fahrt: auf einem Marktplatz mittig, wo beide Spuren nicht nebeneinander passen (<see cref="Platzspur"/>), vor bzw. nach den Stellplätzen auf deren
+    /// Spur (<paramref name="an"/>, <paramref name="ab"/>), sonst auf der Rechtsspur wie in der Fahrprobe (<see cref="Karrenblende.Zugpunkt"/>).
+    /// </summary>
+    private Func<float, (System.Numerics.Vector2 Zug, System.Numerics.Vector2 Kurs)> KarrenBahn(Vector3[] weg, float laenge, string typ, bool hin, float deichsel, float spur, Marktanfahrt? an, Marktanfahrt? ab)
+    {
+        var platz = PlatzspurVon(weg, laenge, typ, spur);
+        var linie = KarrenWeg2D(weg);
+        return m => platz?.Gilt(m, hin, deichsel) == true ? platz.Zugpunkt(m, hin, deichsel) : an?.Zugpunkt(m, hin, deichsel) ?? ab?.Zugpunkt(laenge - m, false, deichsel)
+            ?? Karrenblende.Zugpunkt(linie, laenge, m, hin, deichsel, spur);
+    }
+
+    /// <summary>
+    /// Fährt den Karren auf seiner <paramref name="bahn"/> von Meter <paramref name="von"/> bis <paramref name="meter"/>: Schleppkurve (Gespannlauf.cs: Zugtier am Weg, Wagen hängt nach),
     /// Boden, Nicken am Hang und das Gespann. <paramref name="setzen"/>: gleich dort (neu, am Hof, unbeobachtet), sonst folgt das Gespann der Kurve.
     /// </summary>
-    private void KarrenPoseSetzen(KarrenAnsicht gezeigt, Vector3 ziel, Vector3 blick, bool setzen, bool imBild, double delta)
+    private void KarrenPoseSetzen(KarrenAnsicht gezeigt, Func<float, (System.Numerics.Vector2 Zug, System.Numerics.Vector2 Kurs)> bahn, float von, float meter, bool setzen, bool imBild, double delta)
     {
         var sim = _simulation!;
         var knoten = gezeigt.Wurzel;
+        var (zugpunkt, kurs) = bahn(meter);
         // Auf Gelände fährt der Karren auf dem Boden (Stadtansicht.Gelaende.cs)
-        ziel = AufFuss(ziel, waten: false); // Karren waten nicht (nur Figuren)
+        var ziel = AufFuss(new Vector3(zugpunkt.X, 0, zugpunkt.Y), waten: false); // Karren waten nicht (nur Figuren)
         if (setzen) GeleitNeuAufstellen(gezeigt);
         // Das Ziel wandert dank des Minuten-Bruchteils schon stetig. Das kurze Hinterhergleiten
         // fängt nur noch echte Sprünge ab (Abfahrt vom Hof, Ankunft, Tempowechsel).
         // Schleppkurve (Gespannlauf.cs): ziel ist jetzt der Zugpunkt. Das Tier läuft den Weg, der Wagen hängt an der Deichsel und folgt nach der Traktrix, ohne
         // Glättung nach Bildzeit: gleiches Bild bei 30 und 144 Bildern. Am Hof, unbeobachtet oder neu steht das Gespann gestreckt hinter dem Zugpunkt.
-        var fahrtRichtung = blick - ziel;
-        fahrtRichtung.Y = 0;
+        var fahrtRichtung = new Vector3(kurs.X, 0, kurs.Y);
         if (gezeigt.Lauf is { } lauf && fahrtRichtung.LengthSquared() > 1e-6f)
         {
             var sekunden = sim.Takt.IstPausiert ? 0.0 : delta;
@@ -895,8 +901,7 @@ public partial class Stadtansicht
             else
             {
                 var t0 = KarrenKurveStart();
-                var (kursX, kursZ) = Karrenblende.KursAnDeichsel(fahrtRichtung.X, fahrtRichtung.Z, lauf); // kein Anschlag am Knick, keine Querdrift
-                lauf.Weiter(ziel.X, ziel.Z, kursX, kursZ, sekunden * Math.Max(gezeigt.Tempo, 1f) * 2.5); // Wenden und Aufholen: das Tier trabt
+                Karrenblende.Ziehen(lauf, bahn, von, meter, sekunden * Math.Max(gezeigt.Tempo, 1f) * 2.5); // Wenden und Aufholen: das Tier trabt
                 KarrenKurveMessen(t0);
             }
             KarrenLaufZeigen(gezeigt, lauf);

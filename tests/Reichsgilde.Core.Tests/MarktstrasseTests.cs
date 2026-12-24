@@ -67,13 +67,13 @@ static class MarktstrasseTests
                         Console.WriteLine($"MARKTSTRASSE {name} {was}: {m.Weg:0.0} m, Abstand {m.Abstand:0.00} m ({m.AbstandWo}), Querdrift {m.QuerdriftMm:0.000} mm, rückwärts {m.RueckwaertsMeter:0.000}");
                         if (m.Abstand < Mindestabstand || m.RueckwaertsMeter > 0.001) schlecht.Add($"{was}: {m.Abstand:0.00} m ({m.AbstandWo}), rückwärts {m.RueckwaertsMeter:0.000}");
                     }
-                    Gut(Strasse(Wegbogen.Gespann(typ), typ, weg, true, 95, Marktparkplaetze.WartenVon(typ), fest), "Anfahrt");
+                    Gut(Strasse(Wegbogen.Gespann(typ), typ, weg, true, 95, Marktparkplaetze.WartenVon(typ, weg != Gerade), fest), "Anfahrt");
                     Gut(Strasse(Wegbogen.Gespann(typ), typ, weg, false, Marktparkplaetze.HeimVon(Nord, typ), 65, fest), "Heimweg");
-                    var vorn = Huellen("am Abzweig", Steht(typ, weg, Marktparkplaetze.WartenVon(typ)), typ);
+                    var vorn = Huellen("am Abzweig", Steht(typ, weg, Marktparkplaetze.WartenVon(typ, weg != Gerade)), typ);
                     var hinten = Huellen("vor der Ecke", Steht(typ, weg, Marktparkplaetze.VorfeldVon(typ)), typ);
-                    // Über die Ecke steht der Große in der Wegmitte: Dort fährt keiner aus (Marktsteuerung). Der Pferdekarren kommt hinter der Ecke an den Spurrand
-                    var ganz = new Marktanfahrt(Nord, weg, 0, typ).Ganz(true, Marktparkplaetze.WartenVon(typ));
-                    Pruefe.Gleich(weg != Gerade && typ == Gross, ganz);
+                    // Jeder steht am Spurrand, der Große über die Ecke schon davor am Kunibertswall: Wer ausfährt, kommt an ihm vorbei
+                    var ganz = new Marktanfahrt(Nord, weg, 0, typ).Ganz(true, Marktparkplaetze.WartenVon(typ, weg != Gerade));
+                    Pruefe.Gleich(false, ganz);
                     foreach (var platz in Nord.Plaetze)
                     {
                         var l = Wegbogen.Gespann(Hand);

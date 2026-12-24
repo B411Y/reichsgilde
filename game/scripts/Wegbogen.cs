@@ -193,6 +193,33 @@ internal static class Wegbogen
     }
 
     /// <summary>
+    /// Wie <see cref="HofFrei"/> für eine Ankunft bei einem anderen Betrieb: Der Weg wird nur zum Hof hin gefahren, und geprüft wird erst, wo er vom bisherigen
+    /// (<paramref name="vorher"/>) abweicht. Davor fährt der Wagen wie bisher; dort zählte sonst ein Haus an der nächsten Straßenecke, das er nur streift, weil die Probefahrt
+    /// gerade gestreckt an der Ecke beginnt.
+    /// </summary>
+    internal static bool AnkunftFrei(Vector2[] weg, Vector2[] vorher, float spur, IReadOnlyList<Marktflaeche.Rechteck> sperren)
+    {
+        var (ab, stelle) = (0f, 0f);
+        for (var i = 0; i < weg.Length && stelle < HofWeit; i++)
+        {
+            if (i > 0) stelle += Vector2.Distance(weg[i - 1], weg[i]);
+            var nah = float.MaxValue;
+            for (var k = 1; k < vorher.Length; k++)
+            {
+                var d = vorher[k] - vorher[k - 1];
+                var t = d.LengthSquared() < 1e-8f ? 0f : Math.Clamp(Vector2.Dot(weg[i] - vorher[k - 1], d) / d.LengthSquared(), 0f, 1f);
+                nah = Math.Min(nah, Vector2.Distance(weg[i], vorher[k - 1] + d * t));
+            }
+            if (nah > 0.02f) ab = stelle;
+        }
+        return Hoffahren(weg, spur, ab + HofPruefung, u =>
+        {
+            foreach (var r in sperren) if (Beruehrt(u, r)) return false;
+            return true;
+        }, ab + 1f);
+    }
+
+    /// <summary>
     /// Kasten und Zug aller Karrenarten auf den ersten Metern des Weges, hin und heim, alle 0,25 m. Einmal gefahren, lassen sich damit beliebig viele
     /// Sperrflächen prüfen (<see cref="Streift"/>): Die Schleppkurve ist der teure Teil, nicht der Vergleich.
     /// </summary>
@@ -204,12 +231,13 @@ internal static class Wegbogen
     }
 
     // Die Probefahrt selbst: gibt jeden Umriss weiter und bricht ab, sobald einer abgelehnt wird (dann falsch)
-    private static bool Hoffahren(Vector2[] weg, float spur, float weit, Func<Marktflaeche.Rechteck, bool> umriss)
+    private static bool Hoffahren(Vector2[] weg, float spur, float weit, Func<Marktflaeche.Rechteck, bool> umriss, float? ankunftAb = null)
     {
         var laenge = Laenge(weg);
         foreach (var typ in Karrenblende.Typen)
             foreach (var hin in new[] { true, false })
             {
+                if (hin && ankunftAb is not null) continue;
                 var lauf = Gespann(typ);
                 var deichsel = (float)lauf.Deichsel;
                 var halt = Karrenblende.Halt(typ, laenge);
@@ -227,6 +255,7 @@ internal static class Wegbogen
                         var (kx, kz) = Karrenblende.KursAnDeichsel(kurs.X, kurs.Y, lauf);
                         lauf.Weiter(zug.X, zug.Y, kx, kz, 1);
                     }
+                    if (meter - deichsel > ankunftAb) continue; // noch auf dem bisherigen Weg
                     var (kasten, tiere) = Umrisse(lauf, typ);
                     if (!umriss(kasten) || !umriss(tiere)) return false;
                 }

@@ -91,8 +91,8 @@ public partial class Stadtansicht
     private const float MarktNah = 45f;
 
     /// <summary>Bis zu dieser Stelle (Meter) darf ein Ankommender jetzt fahren. Wer noch am Hof ist, fragt noch nicht nach dem Vorfeld.</summary>
-    private float MarktGrenze(Karren karren, Marktzufahrt z, Vector3[] weg, float meter, bool unterwegs, float laenge, float deichsel) => Math.Max(meter,
-        laenge - deichsel - (unterwegs ? MarktsteuerungVon(z).Grenze(karren, laenge - meter - deichsel, KarrenWeg2D(weg), karren.Typ) : Marktparkplaetze.VorfeldVon(karren.Typ)));
+    private float MarktGrenze(Karren karren, Marktanfahrt an, Vector3[] weg, float meter, bool unterwegs, float laenge, float deichsel) => Math.Max(meter,
+        laenge - deichsel - (unterwegs ? MarktsteuerungVon(an.Zufahrt).Grenze(karren, laenge - meter - deichsel, KarrenWeg2D(weg), karren.Typ, an.Ecke) : Marktparkplaetze.VorfeldVon(karren.Typ)));
 
     /// <summary>
     /// Ein Bild eines Wagens, der am Markt parkt (oder dort hingehört). Wahr: Er ist gesetzt, die Straße ist nicht dran. Falsch: Er fährt (wieder) auf der Straße.

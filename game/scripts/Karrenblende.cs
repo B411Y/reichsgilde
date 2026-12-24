@@ -494,6 +494,42 @@ internal static class Karrenblende
         return (dx * c - dz * s, dx * s + dz * c);
     }
 
+    /// <summary>Bis zu diesem Weg (Meter) in einem Bild folgt das Gespann in einem Schritt; darüber zieht <see cref="Ziehen"/> es in Teilschritten nach.</summary>
+    const float EinSchritt = 0.24f;
+    /// <summary>So weit (Bogenmaß) dreht sich das Tier in einem Bild höchstens (9,5 Grad), auf sehr weiten Schritten um so viel je Meter; den Rest holt es in den nächsten Bildern nach.</summary>
+    const double DrehungBild = 9.5 * Math.PI / 180, DrehungMeter = 0.18;
+
+    /// <summary>
+    /// Bewegt das Gespann um ein Bild von <paramref name="von"/> nach <paramref name="bis"/> (Meter auf seinem Weg, <paramref name="bahn"/>: Zugpunkt und Kurs dort). Ein weiter Schritt wird in
+    /// kleinen Stücken auf dem Weg gefahren: In einem Stück läge das Ziel weiter weg als <see cref="Gespannlauf.Schnapp"/>, das Tier liefe ihm im eigenen Bogen nach, verfehlte es in der
+    /// Ecke und drehte einen ganzen Kreis (24.12.2026, bei Tempo 4 auf jeder fünften Fahrt). <paramref name="aufholMeter"/> gilt, wenn es den Weg gerade erst aufholt.
+    /// </summary>
+    internal static void Ziehen(Gespannlauf l, Func<float, (Vector2 Zug, Vector2 Kurs)> bahn, float von, float bis, double aufholMeter)
+    {
+        var weit = Math.Abs(bis - von);
+        var (altX, altZ, hoechstens) = (l.KursX, l.KursZ, l.Bereit ? Math.Max(DrehungBild, weit * DrehungMeter) : Math.PI);
+        if (l.Bereit && weit is > EinSchritt and <= 12f && Vector2.Distance(bahn(von).Zug, new((float)l.ZugX, (float)l.ZugZ)) <= Gespannlauf.Schnapp)
+        {
+            var n = (int)MathF.Ceiling(weit / (float)Gespannlauf.Schritt);
+            for (var i = 1; i < n; i++) Hin(von + (bis - von) * i / n, Gespannlauf.Schnapp);
+        }
+        Hin(bis, aufholMeter);
+
+        void Hin(float meter, double aufholen)
+        {
+            var (zug, kurs) = bahn(meter);
+            var w = Math.Atan2(altX * kurs.Y - altZ * kurs.X, altX * kurs.X + altZ * kurs.Y);
+            var (x, z) = ((double)kurs.X, (double)kurs.Y);
+            if (Math.Abs(w) > hoechstens)
+            {
+                var (c, s) = (Math.Cos(hoechstens), Math.Sin(hoechstens) * Math.Sign(w));
+                (x, z) = (altX * c - altZ * s, altX * s + altZ * c);
+            }
+            (x, z) = KursAnDeichsel(x, z, l); // kein Anschlag am Knick, keine Querdrift
+            l.Weiter(zug.X, zug.Y, x, z, aufholen);
+        }
+    }
+
     /// <summary>Punkt <paramref name="meter"/> Meter vom Anfang des Weges, über beide Enden hinaus gerade verlängert.</summary>
     internal static Vector2 Verlaengert(Vector2[] weg, float meter, float laenge)
     {

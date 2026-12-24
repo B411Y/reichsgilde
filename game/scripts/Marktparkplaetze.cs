@@ -60,8 +60,17 @@ internal static class Marktparkplaetze
     /// </summary>
     internal static float VorfeldVon(string typ) => typ switch { "Handkarren" => VorfeldVor, "Großer Pferdekarren" => 38f, _ => 33f };
 
-    /// <summary>Hier hält diese Karrenart vorn (Meter Zugpunkt vor dem Ende): am Abzweig; die beiden Pferde des Großen bleiben etwas weiter zurück, damit Ausfahrende vorbeikommen.</summary>
-    internal static float WartenVon(string typ) => typ == "Großer Pferdekarren" ? 5f : WartenVor;
+    /// <summary>
+    /// Hier hält diese Karrenart vorn (Meter Zugpunkt vor dem Ende): am Abzweig; die beiden Pferde des Großen bleiben etwas weiter zurück, damit Ausfahrende vorbeikommen. Führt sein Weg
+    /// kurz vor dem Markt um eine scharfe Ecke, hält er schon davor am Spurrand (<see cref="GrossVorEcke"/>).
+    /// </summary>
+    internal static float WartenVon(string typ, bool ecke = false) => typ == "Großer Pferdekarren" ? ecke ? GrossVorEcke : 5f : WartenVor;
+
+    /// <summary>
+    /// Halt des Großen am Kunibertswall (Meter Zugpunkt vor dem Ende). Zwischen Ecke und Abzweig kommt sein Gespann nicht mehr an den Rand; näher an der Ecke streift es am Spurrand das
+    /// Haus an ihrer Innenseite (unter 32 m 0,00 bis 0,04 m). Hier bleiben ihm 0,18 m, Handkarren auf der Gegenspur kommen mit 0,16 m vorbei (<c>MarktstrasseTests</c>).
+    /// </summary>
+    const float GrossVorEcke = 32f;
 
     /// <summary>So viele Meter vor dem Ende liegt der Zugpunkt, wenn dieser Wagen auf der Straße heimfährt, ohne geparkt zu haben: Das Heck steht nicht über das Ende hinaus.</summary>
     internal static float HeimVon(Marktzufahrt z, string typ) => Math.Max(z.HeimVor, Karrenblende.HofHeim(typ) + (float)Wegbogen.Gespann(typ).Deichsel);
@@ -170,10 +179,10 @@ internal sealed class Marktanfahrt
     /// Auf einer geraden Straße fahren und halten sie am Spurrand.
     /// </summary>
     public bool Ausholen { get; }
-    /// <summary>Um die Ecke bis an den Spurrand kommt nur der Pferdekarren; das Gespann des Großen ist zu lang und hält dahinter in der Wegmitte.</summary>
+    /// <summary>Um die Ecke bis an den Spurrand kommt nur der Pferdekarren; das Gespann des Großen ist zu lang: Er hält davor (<see cref="Marktparkplaetze.WartenVon"/>), nur heim fährt er herum.</summary>
     private readonly bool _vornGanz;
-    /// <summary>Braucht dieser Wagen die Straße zum Markt für sich, wenn sein Zugpunkt so weit vor dem Ende ist? Heim und auf der Fahrt um die Ecke; vorn am Abzweig nur der Große.</summary>
-    public bool Ganz(bool hin, float vorEnde) => Ausholen && (!hin || _vornGanz || vorEnde > Marktparkplaetze.WartenVor + 0.02f);
+    /// <summary>Braucht dieser Wagen die Straße zum Markt für sich, wenn sein Zugpunkt so weit vor dem Ende ist? Heim und auf der Fahrt um die Ecke; der Große, der schon davor hält, nur heim.</summary>
+    public bool Ganz(bool hin, float vorEnde) => Ausholen && (!hin || !_vornGanz && vorEnde > Marktparkplaetze.WartenVor + 0.02f);
     /// <summary>Führt der Weg kurz vor dem Markt um eine scharfe Ecke?</summary>
     public bool Ecke => _ecke is not null;
     /// <summary>So viele Meter hinter der Ecke wechselt der Pferdekarren an den Spurrand, und auf so vielen.</summary>
@@ -222,7 +231,7 @@ internal sealed class Marktanfahrt
     /// <summary>Abstand der Spur von der Wegmitte an dieser Stelle.</summary>
     float Seite(float stelle, bool hin)
     {
-        if (Ausholen)
+        if (Ausholen && !(hin && _vornGanz))
         {
             var z = Math.Clamp((_laenge - stelle - (_mitteAb + (hin ? 0f : AusholHeim) - AusholWechsel)) / AusholWechsel, 0f, 1f);
             return Rechtsspur(stelle) * z * z * (3 - 2 * z);
@@ -290,10 +299,17 @@ internal sealed class Marktanfahrt
         Vector2 Mitte()
         {
             var richtung = Stelle(stelle + 0.3f) - Stelle(stelle - 0.3f);
-            richtung = Vector2.Normalize(richtung) * vor;
+            richtung = Ruhig(stelle, hin, richtung) ?? Vector2.Normalize(richtung) * vor;
             return Karrenblende.Verlaengert(_weg, stelle, _laenge) + Rechts(richtung) * Seite(stelle, hin);
         }
     }
+
+    /// <summary>
+    /// Der Kurs an einer scharfen Ecke weiter draußen in der Stadt, vor dem geraden Stück zum Markt, wie auf dem übrigen Weg (<see cref="Wegknicke"/>); sonst nichts. Ohne ihn spränge der
+    /// Zugpunkt dort zur Seite, und das Pferd liefe ihm im Kreis hinterher (Gießerei an der Neusser Straße, Ecke am Eigelstein).
+    /// </summary>
+    Vector2? Ruhig(float stelle, bool hin, Vector2 gewohnt) =>
+        stelle < _laenge - WechselBis && Wegknicke.Fuer(_weg).Kurs(stelle, (hin ? 1f : -1f) * Seite(stelle, hin), gewohnt) is { } kurs ? Vector2.Normalize(kurs) * (hin ? 1f : -1f) : null;
 
     /// <summary>
     /// Stellt ein langes Gespann, das hier ohne Anfahrt erscheint (Spiel geladen, Kamera zurück), so auf die Straße zum Markt, als wäre es hergefahren: Gestreckt aufgestellt stünde
@@ -314,34 +330,12 @@ internal sealed class Marktanfahrt
         return true;
     }
 
-    /// <summary>
-    /// Fährt das Gespann in kleinen Schritten von Meter <paramref name="von"/> bis <paramref name="bis"/>. Bei schnellem Vorspulen und wenigen Bildern liegt mehr als
-    /// <see cref="Gespannlauf.Schnapp"/> dazwischen: In einem Stück kürzte das Tier die Ecke ab, drehte eine Runde und stünde danach schräg in der Ausfahrt.
-    /// Falsch: Der Schritt ist klein, oder das Tier holt den Weg gerade erst auf; dann bleibt es bei der gewohnten Bewegung.
-    /// </summary>
-    public bool Ziehen(Gespannlauf l, float von, float bis, bool zumMarkt)
-    {
-        const float schritt = 0.1f;
-        var (deichsel, weit) = ((float)l.Deichsel, Math.Abs(bis - von));
-        if (!l.Bereit || weit <= Gespannlauf.Schnapp * 0.9f || weit > 12f) return false;
-        var start = Zugpunkt(von, zumMarkt, deichsel).Zug;
-        if (Vector2.Distance(start, new((float)l.ZugX, (float)l.ZugZ)) > Gespannlauf.Schnapp) return false;
-        var n = (int)Math.Ceiling(weit / schritt);
-        for (var i = 1; i <= n; i++)
-        {
-            var (zug, kurs) = Zugpunkt(von + (bis - von) * i / n, zumMarkt, deichsel);
-            var (kx, kz) = Karrenblende.KursAnDeichsel(kurs.X, kurs.Y, l);
-            l.Weiter(zug.X, zug.Y, kx, kz, Gespannlauf.Schnapp);
-        }
-        return true;
-    }
-
     /// <summary>Zugpunkt und Kurs wie <see cref="Karrenblende.Zugpunkt"/>, auf den letzten Metern vor dem Markt auf der rechten Spur.</summary>
     public (Vector2 Zug, Vector2 Kurs) Zugpunkt(float meter, bool zumMarkt, float deichsel)
     {
         var vor = zumMarkt ? 1f : -1f;
         var stelle = meter + vor * deichsel;
         if (stelle < _laenge - WechselAb - _frueher) return Karrenblende.Zugpunkt(_weg, _laenge, meter, zumMarkt, deichsel, _spur);
-        return (Ort(stelle, zumMarkt), Vector2.Normalize(Ort(stelle + vor * 0.1f, zumMarkt) - Ort(stelle - vor * 0.1f, zumMarkt)));
+        return (Ort(stelle, zumMarkt), Ruhig(stelle, zumMarkt, Stelle(stelle + 0.3f) - Stelle(stelle - 0.3f)) ?? Vector2.Normalize(Ort(stelle + vor * 0.1f, zumMarkt) - Ort(stelle - vor * 0.1f, zumMarkt)));
     }
 }

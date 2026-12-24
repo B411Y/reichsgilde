@@ -489,7 +489,7 @@ static class MarktsteuerungTests
             Pruefe.Wahr(ruck > 0.85f, $"Gegenprobe: Zwischen Wegmitte und Spur liegen {ruck:0.00} m, so weit rückte er zur Seite");
             var karren = Quelltext("Stadtansicht.Karren.cs");
             var abschied = karren[karren.IndexOf("private void KarrenAbschiedBewegen", StringComparison.Ordinal)..];
-            Pruefe.Wahr(abschied.IndexOf("an?.Zugpunkt(", StringComparison.Ordinal) is > 0 and < 6000, "der Abschied fährt mit derselben Anfahrt");
+            Pruefe.Wahr(abschied.IndexOf("k.Spur, an, ab)", StringComparison.Ordinal) is > 0 and < 6000, "der Abschied fährt mit derselben Anfahrt");
         });
 
         yield return ("Marktsteuerung: Plane und Ladung bleiben bis zur Abfahrt vom Markt – auch in der Minute, in der das Verweilen um ist", LadungBeimVerweilen);

@@ -113,11 +113,11 @@ internal sealed class Marktsteuerung<T> where T : class
     /// <summary>
     /// Bis auf wie viele Meter vor dem Ende des Weges darf dieser Ankommende jetzt fahren? Der Erste darf ins Vorfeld bis zum Abzweig, wenn dort kein anderer ist und keiner herausfährt;
     /// das Vorfeld gehört dann ihm, bis er einparkt. Alle anderen stehen hintereinander davor, gleich aus welchem Haus. Wer schon weiter ist, bleibt, wo er ist.
-    /// Pferdekarren (<paramref name="typ"/>) stehen in derselben Schlange, mit ihren eigenen Maßen und ihrem eigenen Wartepunkt.
+    /// Pferdekarren (<paramref name="typ"/>) stehen in derselben Schlange, mit ihren eigenen Maßen und ihrem eigenen Wartepunkt (<paramref name="ecke"/>: Der Weg führt kurz vor dem Markt um eine scharfe Ecke).
     /// </summary>
-    public float Grenze(T ich, float vorEnde, Vector2[] weg, string typ = "Handkarren")
+    public float Grenze(T ich, float vorEnde, Vector2[] weg, string typ = "Handkarren", bool ecke = false)
     {
-        var (warten, vorfeld) = (Marktparkplaetze.WartenVon(typ), Marktparkplaetze.VorfeldVon(typ));
+        var (warten, vorfeld) = (Marktparkplaetze.WartenVon(typ, ecke), Marktparkplaetze.VorfeldVon(typ));
         var grenze = warten;
         if (_vorfeld != ich)
         {
@@ -142,7 +142,7 @@ internal sealed class Marktsteuerung<T> where T : class
     }
 
     /// <summary>
-    /// Kommt an diesem Wagen, der vorn am Abzweig hält, keiner vorbei, der ausparkt und heimfährt? Der Große hinter der Ecke braucht die ganze Straße; und wer um die Ecke heim muss,
+    /// Kommt an diesem Wagen, der vorn am Abzweig hält, keiner vorbei, der ausparkt und heimfährt? Wer um die Ecke fährt, braucht die ganze Straße; und wer um die Ecke heim muss,
     /// schneidet sie so weit innen, dass ein breites Gespann im Weg ist, das auf einer geraden Straße an ihrem Rand steht.
     /// </summary>
     static bool Sperrt(in Marktbild vorn, in Marktbild parkt) => vorn.Ganz || vorn.Typ != "Handkarren" && !vorn.Ecke && parkt.Ecke;
@@ -220,7 +220,7 @@ internal sealed class Marktsteuerung<T> where T : class
     /// <summary>Kann ein Umkehrer (er ist in der Schlange ausgeblendet) hier auf der Gegenspur erscheinen? Nicht, solange dort einer fährt oder jemand rangiert.</summary>
     /// Und nicht, solange ein breites Gespann durchs Vorfeld zum Abzweig rollt: Es braucht die Straße für sich.
     public bool KehreFrei(T ich, float vorEnde, string typ = "Handkarren") => float.IsFinite(vorEnde) && !AndererRangiert(ich)
-        && !(_vorfeld is not null && _vorfeld != ich && _bild.TryGetValue(_vorfeld, out var v) && v.Ganz && v.VorEnde > Marktparkplaetze.WartenVon(v.Typ) + Rand
+        && !(_vorfeld is not null && _vorfeld != ich && _bild.TryGetValue(_vorfeld, out var v) && v.Ganz && v.VorEnde > Marktparkplaetze.WartenVon(v.Typ, v.Ecke) + Rand
              && vorEnde < Marktparkplaetze.VorfeldVon(v.Typ) + Vorbei)
         && !_bild.Any(b => b.Key != ich && b.Value is { Phase: null, Hin: false } n
         && Math.Abs(n.VorEnde - vorEnde) < Abstand + Math.Max(AbstandVon(typ, n.Typ), AbstandVon(n.Typ, typ)));
@@ -231,7 +231,7 @@ internal sealed class Marktsteuerung<T> where T : class
     /// ausparken will und an ihm nicht vorbeikommt (<see cref="Marktbild.Ganz"/>).
     /// </summary>
     public bool MachtFrei(T ich, string typ, double seit, double jetzt, double verweilen) =>
-        _vorfeld == ich && _bild.TryGetValue(ich, out var b) && b.VorEnde <= Marktparkplaetze.WartenVon(typ) + 0.1f && jetzt - seit >= verweilen
+        _vorfeld == ich && _bild.TryGetValue(ich, out var b) && b.VorEnde <= Marktparkplaetze.WartenVon(typ, b.Ecke) + 0.1f && jetzt - seit >= verweilen
         && (Stand(ich) == Marktkern.Heim || Stand(ich) == Marktkern.Steht
             && _bild.Any(a => a.Key != ich && (a.Value is { Phase: null, Hin: true } n && n.VorEnde < Marktanfahrt.WechselAb || a.Value.Phase == Parkphase.Stand && Stand(a.Key) == Marktkern.Heim && Sperrt(b, a.Value))));
 
@@ -311,5 +311,5 @@ internal sealed class Marktsteuerung<T> where T : class
     }
 
     /// <summary>Darf der Parkende losfahren? Nicht, solange ein anderer rangiert oder ein Ankommender durchs Vorfeld rollt; steht der schon am Abzweig, ist neben ihm Platz.</summary>
-    public bool DarfAusfahren(T ich) => !AndererRangiert(ich) && (_vorfeld is null || _bild.TryGetValue(_vorfeld, out var v) && !(_bild.TryGetValue(ich, out var b) && Sperrt(v, b)) && !v.Ganz && v.VorEnde <= Marktparkplaetze.WartenVon(v.Typ) + Rand);
+    public bool DarfAusfahren(T ich) => !AndererRangiert(ich) && (_vorfeld is null || _bild.TryGetValue(_vorfeld, out var v) && !(_bild.TryGetValue(ich, out var b) && Sperrt(v, b)) && !v.Ganz && v.VorEnde <= Marktparkplaetze.WartenVon(v.Typ, v.Ecke) + Rand);
 }
