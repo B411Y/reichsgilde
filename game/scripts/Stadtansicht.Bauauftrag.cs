@@ -16,6 +16,7 @@ public partial class Stadtansicht
 
     private readonly List<(Node3D Ort, IEnumerator<int> Schritte, ulong Ab)> _bauauftraege = new();
     private readonly HashSet<string> _bauAngefordert = new();
+    private readonly HashSet<string> _bauGescheitert = new(); // nicht wieder anfordern, sonst würde nie fertig geladen
 
     /// <summary>Verteilt wird nur im laufenden Spiel; beim Laden und in der Kartenwerkstatt steht alles sofort.</summary>
     private bool BauVerteilt => _simulation is not null && _entwurf is null && !Hauptszene.AufbauLaeuft && Ladebildschirm.Aktuell is null;
@@ -47,7 +48,7 @@ public partial class Stadtansicht
     private bool ModellImHintergrund(string datei)
     {
         var pfad = $"res://assets/modelle/{datei}.glb";
-        if (_modellSzenen.ContainsKey(datei)) return true;
+        if (_modellSzenen.ContainsKey(datei) || _bauGescheitert.Contains(datei)) return true;
         if (!_bauAngefordert.Contains(datei))
         {
             if (!ResourceLoader.Exists(pfad) || ResourceLoader.LoadThreadedRequest(pfad) != Error.Ok) return true; // dann lädt Modell() wie bisher
@@ -96,6 +97,7 @@ public partial class Stadtansicht
         if (!_bauAngefordert.Remove(datei)) return;
         var szene = ResourceLoader.LoadThreadedGet($"res://assets/modelle/{datei}.glb") as PackedScene;
         if (szene is not null) _modellSzenen[datei] = szene;
+        else _bauGescheitert.Add(datei); // Modell() versucht und meldet es wie bisher
     }
 
     private (Node3D Ort, Rohbau? Bau)? _bauProbe;
