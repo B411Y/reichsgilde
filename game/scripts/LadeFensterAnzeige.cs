@@ -190,6 +190,7 @@ public partial class LadeBefehlKnopf : Button
         FocusMode = FocusModeEnum.None;
         Disabled = gesperrt || b.Aktion is null; // ohne Aktion: Auskunft – bleibt Holz (das Thema setzt „disabled“ wie „normal“)
         _aktion = b.Aktion;
+        if (b.Aktion is null && !gesperrt) SetMeta(Mauszeiger.NurLesen, true); // Auskunft: der Zeiger wackelt dort nicht „Nein“
         if (b.Aktion is not null && !gesperrt)
         {
             Pressed += () => _aktion?.Invoke();
