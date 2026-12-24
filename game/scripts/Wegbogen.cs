@@ -132,6 +132,92 @@ internal static class Wegbogen
         return weg;
     }
 
+    /// <summary>
+    /// Ein Hof dicht hinter einem Stadttor (Neusser Straße, 24.12.2026): Am Anker stünde das halbe Gespann noch in der Durchfahrt, während es verschwindet oder erscheint.
+    /// Dort endet und beginnt der Weg stattdessen auf der Straße am Haus entlang, so weit hinter dem Tor, dass die ganze Länge des größten Wagens davor steht
+    /// (dazu <see cref="TorLuft"/> Meter: Beim Einblenden rollt er schon). Streift er auf der Rechtsspur eine Torseite oder das Haus, rückt der Weg
+    /// ab der Stadtseite des Tors quer. Steht kein Wagen im Tor oder findet sich kein Platz, bleibt der Weg, wie er ist.
+    /// Am Eigelsteintor ist für beide Richtungen zusammen kein ganz freier Weg (Tor 5 m breit, die Hausecke ragt davor): Dann gilt der, der am wenigsten
+    /// streift (höchstens <see cref="Torstreifen"/> Meter).
+    /// </summary>
+    /// <param name="weg">Der Weg mit Bögen, ab dem Hof.</param>
+    /// <param name="vorher">Der Weg ohne Hofbogen; er führt am Haus vorbei auf der Straße und zuletzt im Haken zum Anker.</param>
+    /// <param name="tore">Durchfahrten der Stadttore (<see cref="Durchfahrten"/>).</param>
+    /// <param name="tiefe">Wie tief (Meter) ein Wagen auf so vielen Metern des Weges ab dem Hof in ein Hindernis ragt (<see cref="Hoftiefe"/>).</param>
+    internal static Vector2[] VorDemTor(Vector2[] weg, Vector2[] vorher, float spur, IReadOnlyList<Marktflaeche.Rechteck> tore, Func<Vector2[], float, float> tiefe)
+    {
+        if (weg.Length < 3 || vorher.Length < 4 || HofFrei(weg, spur, tore, 0f)) return weg;
+        const float Schritt = 0.5f;
+        // Wo der Haken zum Anker in die Straße mündet: ab hier 5 m weit geradeaus
+        var p = Gleichmaessig(vorher, Schritt);
+        var ab = 0;
+        while (ab + 10 < p.Count && ab * Schritt < HofWeit && !Gerade(p, ab, 10)) ab++;
+        if (ab == 0 || ab + 10 >= p.Count || ab * Schritt >= HofWeit) return weg;
+        var hinaus = Vector2.Normalize(p[ab] - p[ab + 4]);
+        var rechts = new Vector2(-hinaus.Y, hinaus.X);
+        bool ImTor(Vector2 q) => tore.Any(t => t.Abstand(q.X, q.Y) <= 0f);
+        // Quer: am Ausgang des Tors (die Straße knickt dort, das Tor steht schräg zu ihr) und vor dem Haus; das kleinste Rücken zuerst
+        var stufen = new List<(int Tor, int Haus)>();
+        for (var a = -Querstufen; a <= Querstufen; a++) for (var b = -Querstufen; b <= Querstufen; b++) stufen.Add((a, b));
+        var (bester, wenig) = (weg, Torstreifen);
+        foreach (var (amTor, amHaus) in stufen.OrderBy(q => Math.Abs(q.Tor) + Math.Abs(q.Haus) + Math.Abs(q.Tor - q.Haus)))
+            for (var weiter = 0f; weiter <= HofWeit / 2; weiter += Schritt)
+            {
+                var strasse = new List<Vector2>();
+                for (var m = weiter; m > 0; m -= Schritt) strasse.Add(p[ab] + hinaus * m);
+                strasse.AddRange(p.Skip(ab));
+                var tor = strasse.FindIndex(ImTor);
+                if (tor < 0) return weg;
+                var drin = strasse.FindIndex(tor, q => !ImTor(q)); // die Stadtseite des Tors
+                if (drin < 0) return weg;
+                for (var i = 0; i < drin; i++)
+                {
+                    static float Weich(float t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+                    var quer = amTor * Querschritt * Weich((float)(drin - i) / (drin - tor)) + (amHaus - amTor) * Querschritt * Weich((tor - i) * Schritt / Abruecken);
+                    strasse[i] += rechts * quer;
+                }
+                var neu = strasse.ToArray();
+                if (tor * Schritt < TorLuft || !HofFrei(neu[(int)(TorLuft / Schritt)..], spur, tore, 0f)) continue; // steht mit Luft vor dem Tor
+                var streift = tiefe(neu, drin * Schritt + Abruecken);
+                if (streift <= 0f) return neu;
+                if (streift < wenig) (bester, wenig) = (neu, streift);
+                break; // noch weiter hinaus wird es am Tor nicht freier
+            }
+        return bester;
+    }
+
+    /// <summary>So viele Meter steht der Wagen vor einem Tor, ehe er ein- oder nachdem er ausblendet.</summary>
+    internal const float TorLuft = 2f;
+
+    /// <summary>In welchen Schritten (Meter) der Weg am Tor und am Haus quer rückt, wie viele es je Seite höchstens sind, und auf so vielen Metern gleitet er vom Tor vor das Haus.</summary>
+    const float Querschritt = 0.2f, Abruecken = 4f;
+    const int Querstufen = 6;
+
+    /// <summary>Mehr als so tief (Meter) darf der neue Weg am Tor nichts streifen; bisher waren es dort bis 0,54 m.</summary>
+    const float Torstreifen = 0.5f;
+
+    static bool Gerade(List<Vector2> p, int ab, int lang)
+    {
+        var r = p[ab + 1] - p[ab];
+        for (var i = ab + 1; i < ab + lang; i++) if (MathF.Abs(Winkel(r, p[i + 1] - p[i])) > 0.17f) return false;
+        return true;
+    }
+
+    /// <summary>Die Durchfahrten der Stadttore: die Fläche zwischen den beiden Torseiten gleichen Namens (<c>Begehbarkeit</c>).</summary>
+    internal static List<Marktflaeche.Rechteck> Durchfahrten(IEnumerable<(string Name, Marktflaeche.Rechteck Flaeche)> umrisse)
+    {
+        var tore = new List<Marktflaeche.Rechteck>();
+        foreach (var paar in umrisse.Where(k => k.Name.StartsWith("Torseite ", StringComparison.Ordinal)).GroupBy(k => k.Name))
+        {
+            var seiten = paar.Select(k => k.Flaeche).ToList();
+            if (seiten.Count != 2) continue;
+            var (a, b) = (seiten[0], seiten[1]);
+            var halb = MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z)) / 2;
+            if (halb > a.HalbU) tore.Add(a with { X = (a.X + b.X) / 2, Z = (a.Z + b.Z) / 2, HalbU = halb }); // mit den Türmen, bis zu ihrer Mitte
+        }
+        return tore;
+    }
+
     static float Laenge(Vector2[] weg)
     {
         var laenge = 0f;
@@ -217,6 +303,29 @@ internal static class Wegbogen
             foreach (var r in sperren) if (Beruehrt(u, r)) return false;
             return true;
         }, ab + 1f);
+    }
+
+    /// <summary>Wie tief (Meter) Kasten oder Zug irgendeiner Karrenart auf den ersten Metern des Weges in eine Sperrfläche ragen; mit <paramref name="ankunft"/> nur zum Hof hin gefahren.</summary>
+    internal static float Hoftiefe(Vector2[] weg, float spur, IReadOnlyList<Marktflaeche.Rechteck> sperren, float weit, bool ankunft)
+    {
+        var tief = 0f;
+        Hoffahren(weg, spur, weit, u =>
+        {
+            foreach (var r in sperren) if (Beruehrt(u, r)) tief = Math.Max(tief, Tiefe(u, r));
+            return true;
+        }, ankunft ? float.MaxValue : null);
+        return tief;
+    }
+
+    // Um so viel müsste eines der beiden Rechtecke rücken, damit sie sich nicht mehr überdecken
+    static float Tiefe(Marktflaeche.Rechteck a, Marktflaeche.Rechteck b)
+    {
+        var c = Math.Abs(a.Ux * b.Ux + a.Uz * b.Uz);
+        var s = Math.Abs(a.Ux * b.Uz - a.Uz * b.Ux);
+        float Entlang(Marktflaeche.Rechteck p, Marktflaeche.Rechteck q) => Math.Min(
+            p.HalbU + c * q.HalbU + s * q.HalbV - Math.Abs((q.X - p.X) * p.Ux + (q.Z - p.Z) * p.Uz),
+            p.HalbV + s * q.HalbU + c * q.HalbV - Math.Abs((q.Z - p.Z) * p.Ux - (q.X - p.X) * p.Uz));
+        return Math.Max(0f, Math.Min(Entlang(a, b), Entlang(b, a)));
     }
 
     /// <summary>

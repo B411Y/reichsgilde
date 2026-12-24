@@ -151,6 +151,7 @@ public partial class Stadtansicht
         var halt = Karrenblende.Halt(karren.Typ, laenge);
         var bereich = KarrenBereich(weg, laenge, karren.Typ, true, halt, deichsel);
         if (bereich.Bis <= bereich.Von + 0.01f) bereich = (Math.Min(Karrenblende.HofHin(karren.Typ), halt), halt); // eine lange Fahrt nie wegen einer Ecke ganz verbergen
+        if (von is null && nach is null) bereich = Karrenblende.Gestreckt(KarrenWeg2D(weg), laenge, karren.Typ, bereich, deichsel);
         var ganz = bereich;
         bereich = Marktparkplaetze.Quer(KarrenWeg2D(weg), karren.Typ, laenge, deichsel, bereich); // nicht durch den Raum, in dem am Marktrand geparkt wird
         var tempo = Math.Max(gezeigt.Tempo, 1f);

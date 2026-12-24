@@ -342,6 +342,10 @@ public partial class Stadtansicht
         neu = Wegbogen.Hofbogen(neu, w => Wegbogen.HofFrei(w, spur, sperren));
         // Sonst bliebe die scharfe Kehre vor der Werkstatt stehen, und die Pferde drückten den Wagen rückwärts in den Torturm (Neusser Straße, 24.12.2026)
         if (ankunft && ReferenceEquals(neu, vorHof)) neu = Wegbogen.Hofbogen(neu, w => Wegbogen.AnkunftFrei(w, vorHof, spur, sperren));
+        // Ein Hof gleich hinter dem Stadttor: Der Wagen steht mit ganzer Länge vor dem Tor, wenn er am Haus verschwindet oder erscheint
+        var amTor = sperren.Concat(umrisse.Where(k => k.Name.StartsWith("Torseite ", StringComparison.Ordinal)).Select(k => k.Flaeche))
+            .Concat(umrisse.Where(k => k.Name.StartsWith("betrieb:", StringComparison.Ordinal)).Select(k => k.Flaeche with { HalbU = k.Flaeche.HalbU - WerkstattRand, HalbV = k.Flaeche.HalbV - WerkstattRand })).ToList();
+        neu = Wegbogen.VorDemTor(neu, vorHof, spur, Wegbogen.Durchfahrten(umrisse), (w, weit) => Wegbogen.Hoftiefe(w, spur, amTor, weit, ankunft));
         if (KarrenMessung) KarrenHofMelden(amHof.Name, vorHof, neu, spur, sperren);
         if (ReferenceEquals(neu, punkte) || neu.Length == punkte.Length && neu.Zip(punkte).All(t => t.First == t.Second)) return roh;
         return neu.Select(q =>

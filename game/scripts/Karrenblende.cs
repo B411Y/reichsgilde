@@ -157,6 +157,17 @@ internal static class Karrenblende
         return (anfang, halt);
     }
 
+    /// <summary>
+    /// Beginn einer Fahrt von einem Handelsort zum anderen (Markt und Hafen): Der Wagen erscheint gerade gestreckt. Liegt hinter ihm eine scharfe Ecke, stünde das Heck
+    /// daneben, in Deutz im Nachbarhaus (24.12.2026); dann beginnt er erst, wo er ganz auf dem geraden Stück steht. Findet sich keins, bleibt der Beginn.
+    /// </summary>
+    internal static (float Von, float Bis) Gestreckt(Vector2[] weg, float laenge, string typ, (float Von, float Bis) bereich, float deichsel)
+    {
+        for (var von = bereich.Von; von < bereich.Bis - 2f; von += 0.5f)
+            if (Knick(weg, laenge, von - HofHin(typ), HofHin(typ) + deichsel) <= 25f) return (von, bereich.Bis);
+        return bereich;
+    }
+
     // Schärfste Stelle des Weges zwischen meter und meter + fenster: größte Richtungsänderung (Grad) auf 2 m Weg. Ausgeholte Bögen (9 m, rund 13 Grad) zählen nicht,
     // scharfe Ecken und Versätze schon (über 25 Grad, Halbmesser unter etwa 4,6 m)
     static float Knick(Vector2[] weg, float laenge, float meter, float fenster)
