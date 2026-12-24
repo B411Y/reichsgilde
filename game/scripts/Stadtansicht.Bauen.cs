@@ -333,7 +333,7 @@ public partial class Stadtansicht
             BauArbeit(wurzel, RohbauSchritte(wurzel, datei, ModellImPlatz(lage), nummer, verteilt, bau =>
             {
                 if (bau is null) AlterRohbau(wurzel, breite, tiefe, hb, ht, hh, wand, mitteZ, front, abriss, stufe); // Modell fehlt: die vier alten Baustufen
-                else bau.Setzen(anteil, StaubDaemmerung, schicht.Arbeit, schicht.Stauben, _staubZeit, StaubWind);
+                else bau.Setzen(anteil, StaubDaemmerung, schicht.Arbeit, schicht.Stauben, _staubZeit, StaubWind, _kamera.Size);
                 Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
                 Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
                 fertig(wurzel, bau, bau is null);
