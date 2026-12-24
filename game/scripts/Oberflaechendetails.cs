@@ -487,9 +487,12 @@ internal sealed class Oberflaechendetails
     /// Tauscht das Netz eines unbewegten Knotens gegen eine Kopie mit Kantendaten (<see cref="OberflaechenKanten"/>), wenn ein Material der Bibliothek darauf liegt. Einmal je Netz
     /// berechnet; Knoten mit Haut oder Formen und alles ohne Bibliotheksstoff bleiben, wie sie sind (der Shader sieht dann Nullen und ändert nichts).
     /// </summary>
+    /// <summary>Metaangabe eines Knotens, dessen Netz keine Kantendaten bekommt (große Netze, die nur fern zu sehen sind).</summary>
+    public const string OhneKanten = "ohne_kanten";
+
     private void KantenEinbauen(MeshInstance3D knoten)
     {
-        if (knoten.Mesh is not { } netz || knoten.Skin is not null) return;
+        if (knoten.Mesh is not { } netz || knoten.Skin is not null || knoten.HasMeta(OhneKanten)) return;
         var mit = MitKanten(netz);
         if (mit != netz) knoten.Mesh = mit;
     }
