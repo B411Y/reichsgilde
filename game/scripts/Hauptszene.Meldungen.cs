@@ -577,6 +577,7 @@ public partial class Hauptszene
     {
         var (tafel, spalte) = Hauptmenue.Tafel(620);
         _hilfe = tafel;
+        tafel.AddToGroup(Tooltips.MenueGruppe);
         FensterStil.Bekleiden(tafel);
         var mitte = UeberLade.Neu(); // über der Lade wie die Fenster, nicht mehr in der Bildmitte
         GetNode<CanvasLayer>("Oberflaeche").AddChild(mitte);

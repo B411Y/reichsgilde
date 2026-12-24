@@ -90,7 +90,9 @@ public partial class Hauptmenue : Node
             // Die Greybox hinter dem Menü sähe niemand (spart rund 2,5 s). --menuhintergrund=1 baut sie trotzdem: wie der Weg über das Menü,
             // das dabei Modelle und Shader schon lädt – für Vergleiche der Ladezeit (docs/STARTOPTIONEN.md).
             GetNode<Stadtansicht>("%Stadt").OhneHintergrund = !OS.GetCmdlineUserArgs().Contains("--menuhintergrund=1");
-            if (feuertest)
+            if (BausteinSchauAnzeige.Angefordert)
+                Callable.From(() => AddChild(new BausteinSchauAnzeige())).CallDeferred();
+            else if (feuertest)
                 Callable.From(FeuertestOeffnen).CallDeferred();
             else if (OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--kartenwerkstatt")))
                 CallDeferred(MethodName.WerkstattOeffnen);

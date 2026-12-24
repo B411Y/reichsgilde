@@ -6,7 +6,7 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Gemeinsame Grundlage der zwei Tafeln zum Selbstfahren der Karren (Transportmenü <see cref="KarrenFahrtAnzeige"/>, Ladefenster
-/// <see cref="KarrenLadeAnzeige"/>; gehandelt wird im Marktmenü, <see cref="MarktAnzeige"/>). Wie jede <see cref="InnenTafel"/> ändern sie nichts
+/// <see cref="KarrenLadeAnzeige"/>; gehandelt wird im Marktmenü, <see cref="MarktTischAnzeige"/>). Wie jede <see cref="InnenTafel"/> ändern sie nichts
 /// selbst: jeder Knopf schickt einen Befehl (<see cref="KarrenLosschicken"/>, <see cref="KarrenBeladen"/> …); gesperrte Knöpfe nennen den Grund
 /// aus den Verbots-Abfragen des Kerns. Farben, Breiten und Schriftgrößen kommen aus dem Thema der Fenster (<see cref="FensterStil"/>,
 /// <c>fenster_thema.tres</c>, Maße „karren_…“).
