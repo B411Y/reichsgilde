@@ -61,23 +61,15 @@ public sealed class EinstellungenAnzeige
 
     /// <summary>Vorwort des Tooltips der globalen Beleuchtung (dazu, wenn es fehlt, der Grund).</summary>
     private const string GiVorwort =
-        "Zum Ausprobieren: Licht strahlt von Wänden, Boden und Gegenständen zurück, auch von Dingen außerhalb des Bildes. Das Licht von Fenstern, Glut und Lampen " +
-        "fällt weich auf Wände und Boden, Ecken und Winkel werden dunkler. Kostet viel Grafikleistung. Wo es gilt, stellen die zwei Schalter darunter ein: " +
-        "in den Räumen (Standard) und, experimentell, in der Stadt. Nach dem Umschalten und beim Wechsel zwischen Stadt und Raum flackert das Licht kurz, bis es sich gesetzt hat.";
+        "Licht strahlt von Wänden, Boden und Gegenständen zurück; Ecken werden dunkler. Kostet viel Grafikleistung. Beim Umschalten und beim Wechsel zwischen Stadt und Raum flackert das Licht kurz.";
 
     /// <summary>Tooltip des Unterschalters „Innenräume“ der globalen Beleuchtung.</summary>
     private const string GiInnenTipp =
-        "Globale Beleuchtung in den Räumen (Werkstätten, Wohnhaus, Rathaus): Das Licht von Fenstern, Glut und Lampen fällt auf Wände und Boden zurück, " +
-        "Ecken und Nischen werden weicher und dunkler, die Glut färbt den Raum warm. Die Räume bleiben in jeder Stufe etwa so hell wie ohne. " +
-        "Kostet in den Räumen viel Grafikleistung: auf einer schwachen Karte bei Niedrig rund 30 %, bei Mittel rund 40 % (in den schlichten Räumen von Wohnhaus und Rathaus bis 75 %), " +
-        "bei Hoch mehr als doppelt so viel Zeit je Bild. Standard: an.";
+        "In den Räumen fällt das Licht von Fenstern, Glut und Lampen auf Wände und Boden zurück. Kostet dort viel: bei Niedrig rund 30 %, bei Mittel rund 40 % (Wohnhaus und Rathaus bis 75 %), bei Hoch mehr als doppelt so viel Zeit je Bild. Vorgabe: an.";
 
     /// <summary>Tooltip des Unterschalters „Außenansicht“ (mit dem Hinweis „experimentell“) der globalen Beleuchtung.</summary>
     private const string GiAussenTipp =
-        "Experimentell: globale Beleuchtung auch in der Stadt. Weil die Kamera weit über der Stadt steht, rechnet SDFGI dort nur in groben Feldern von 5 m: " +
-        "Man sieht kaum einen Unterschied, die Schatten werden etwas kühler, auf großen Erdflächen erscheinen weiche Flecken. Kostet trotzdem Grafikleistung " +
-        "(auf einer schwachen Karte bei Niedrig rund 7 %, bei Mittel und Hoch rund 15 % mehr Zeit je Bild). Neue Häuser, Baustellen und das Fensterlicht am Abend kommen erst nach, " +
-        "wenn man die Kamera ein Stück verschiebt. Standard: aus.";
+        "Experimentell: In der Stadt sieht man kaum einen Unterschied. Kostet trotzdem rund 7 % (Niedrig) bis 15 % (Mittel, Hoch) mehr Zeit je Bild. Neues kommt erst nach, wenn die Kamera sich bewegt. Vorgabe: aus.";
 
     /// <summary>Die Voreinstellungen mit Erklärung (Werte: <see cref="Fenster.StufeVon"/>).</summary>
     private static readonly (Voreinstellung Stufe, string Erklaerung)[] Voreinstellungen =
@@ -86,7 +78,7 @@ public sealed class EinstellungenAnzeige
         (Voreinstellung.Mittel, "SMAA, mittlere Schatten, wenig Umgebungsverdeckung, Bloom, Boden ohne Unebenheit im Licht, Wolkenschatten; drei Viertel der Streu und Passanten."),
         (Voreinstellung.Hoch, "Das empfohlene Bild: SMAA, große Schatten, Umgebungsverdeckung, Bloom, leichte Miniatur-Unschärfe, Wolkenschatten und einfacher Morgendunst."),
         (Voreinstellung.Ultra, "Für starke Grafikkarten: wie Hoch, dazu MSAA 4×, feinste Umgebungsverdeckung, indirektes Licht und Morgendunst mit Lichtstrahlen."),
-        (Voreinstellung.Eigene, "Eigene Wahl: Mindestens ein Regler weicht von den Stufen ab. Eine Stufe wählen stellt alle Regler wieder ein."),
+        (Voreinstellung.Eigene, "Eigene Wahl: Mindestens ein Regler weicht von den Stufen ab."),
     };
 
     private static readonly (VSync Art, string Name, string Erklaerung)[] VsyncArten =
@@ -101,7 +93,7 @@ public sealed class EinstellungenAnzeige
     {
         (RatssitzungZeigen.Immer, "Immer", "Jede Ratssitzung mit Anträgen oder Wahlen wird im Ratssaal gezeigt."),
         (RatssitzungZeigen.Betroffen, "Wenn betroffen (empfohlen)",
-            "Nur, wenn ihr im Rat sitzt und mitstimmt, selbst etwas beantragt habt oder euch um ein Amt bewerbt. Sonst steht das Ergebnis im Protokoll."),
+            "Nur wenn ihr mitstimmt, etwas beantragt habt oder euch bewerbt. Sonst steht das Ergebnis im Protokoll."),
         (RatssitzungZeigen.Nie, "Nie", "Die Sitzung läuft ohne Halt im Hintergrund; das Ergebnis steht im Protokoll und in den Meldungen."),
     };
 
@@ -323,10 +315,9 @@ public sealed class EinstellungenAnzeige
 
         // ── Grafik ───────────────────────────────────────────────────────────
         var s = _seiten[0];
-        Abschnitt(s, "Voreinstellung");
-        var zeile = Zeile(s, "Voreinstellung", () =>
-            Liste("Eine Stufe stellt alle Regler für Leistung, Bild und die teuren Stimmungen (Unschärfe, Wolken, Dunst) ein. " +
-                  "Farbstimmung, Bildrate, VSync, Fahnen und Barrierefreiheit bleiben, wie sie sind.",
+        Abschnitt(s, "Grafikstufe");
+        var zeile = Zeile(s, "Grafikstufe", () =>
+            Liste("Stellt alle Regler für Leistung, Bild und die teuren Stimmungen ein. Farbstimmung, Bildrate, VSync, Fahnen und Barrierefreiheit bleiben.",
                   Voreinstellungen.Select(v => (Fenster.Name(v.Stufe), v.Erklaerung)), IndexVon(Voreinstellungen, v => v.Stufe == Fenster.AktuelleVoreinstellung)));
         _voreinstellung = Auswahl(zeile, Voreinstellungen.Select(v => Fenster.Name(v.Stufe)), nummer =>
         {
@@ -340,10 +331,9 @@ public sealed class EinstellungenAnzeige
             Auffrischen();
         });
         _automatisch.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        _automatisch.TooltipText = "Misst ein paar Sekunden lang, wie schnell dieser Rechner die Stadt zeichnet, und wählt die höchste Stufe, die " +
-                                   "flüssig bleibt (60 Bilder je Sekunde mit Reserve). Beim ersten Start geschieht das von selbst.";
+        _automatisch.TooltipText = "Misst ein paar Sekunden und wählt die höchste Stufe, die flüssig bleibt (60 Bilder je Sekunde mit Reserve). Beim ersten Start geschieht das von selbst.";
         _automatischErgebnis = Hinweis(s, "");
-        _vollbild = Schalter(s, "Vollbild (F11)", () => "Das Spiel füllt den ganzen Bildschirm. Die Taste F11 wechselt jederzeit zwischen Vollbild und Fenster.",
+        _vollbild = Schalter(s, "Vollbild (F11)", () => "",
                              an => { if (an != Fenster.IstVollbild) Fenster.VollbildSetzen(an); });
 
         Abschnitt(s, "Leistung");
@@ -360,8 +350,7 @@ public sealed class EinstellungenAnzeige
             Fenster.VsyncSetzen(VsyncArten[nummer].Art);
             Auffrischen();
         });
-        _fsr = Schalter(s, "FSR 2.2 (Hochskalierung)", () => "Rechnet das Bild kleiner und holt es aus den letzten Bildern auf volle Größe: spart Grafikleistung, glättet selbst. " +
-                                                              "67 % Renderauflösung = AMD-Stufe „Qualität“. Bewegtes kann leicht schlieren. Die Renderauflösung stellt ihr unter Erweitert ein.",
+        _fsr = Schalter(s, "FSR 2.2 (Hochskalierung)", () => "Rechnet das Bild kleiner und holt es auf volle Größe: spart Grafikleistung, glättet selbst. Bewegtes kann leicht schlieren. Die Renderauflösung steht unter „Erweitert“.",
                         an =>
                         {
                             Fenster.FsrSetzen(an, Fenster.Renderaufloesung);
@@ -398,15 +387,13 @@ public sealed class EinstellungenAnzeige
         // ── Grafik: Erweitert ────────────────────────────────────────────────
         _erweitertKnopf = Hauptmenue.Knopf(s, "Erweitert aufklappen", () => ErweitertSetzen(!_erweitertAn, merken: true));
         _erweitertKnopf.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        _erweitertKnopf.TooltipText = "Zeigt alle übrigen Grafikregler. Das Fenster merkt sich, ob sie offen oder zu sind.";
         _erweitert = new VBoxContainer();
         _erweitert.AddThemeConstantOverride("separation", 8);
         s.AddChild(_erweitert);
         var e = _erweitert;
 
         Abschnitt(e, "Leistung (erweitert)");
-        zeile = Zeile(e, "Dynamische Auflösung", () => "Wird es eng, rechnet das Spiel das 3D-Bild kleiner (bis 50 %) und holt es auf volle Größe – mit FSR 2.2, wenn es an ist, " +
-                                                      "sonst einfach vergrößert (weicher). Geregelt wird ruhig, in kleinen Schritten alle paar Sekunden. Tafeln und Schrift bleiben scharf.");
+        zeile = Zeile(e, "Dynamische Auflösung", () => "Wird es eng, rechnet das Spiel das 3D-Bild kleiner (bis 50 %) und holt es auf volle Größe. Geregelt wird in kleinen Schritten. Tafeln und Schrift bleiben scharf.");
         _dynamisch = Auswahl(zeile, Zielraten.Select(z => z == 0 ? "Aus" : $"Ziel {z} Bilder je Sekunde"), nummer =>
         {
             Fenster.DynamischeAufloesungSetzen(Zielraten[nummer]);
@@ -436,9 +423,8 @@ public sealed class EinstellungenAnzeige
         {
             Fenster.PassantenMengeSetzen(wert);
             Auffrischen();
-        }, () => "Wie viele Einwohner als Figur auf Gassen und Markt zu sehen sind. Die Stadt rechnet weiter mit allen – nur weniger Figuren werden gezeichnet.");
-        zeile = Zeile(e, "Sichtweite der Feinheiten", () => "Bis zu welchem Zoom Bodenpflanzen, Kiesel und Holz gezeichnet werden. Nah: nur von nahem, und weit Entferntes wird vereinfacht " +
-                                                           "(dann werfen Spitzdächer und Zinnen keine feinen Schatten mehr).");
+        }, () => "Wie viele Einwohner als Figur zu sehen sind; gerechnet wird mit allen.");
+        zeile = Zeile(e, "Sichtweite der Feinheiten", () => "Bis zu welchem Zoom Bodenpflanzen, Kiesel und Holz gezeichnet werden.");
         _feinheiten = Auswahl(zeile, Sichtweiten.Select(f => f.Name), nummer =>
         {
             Fenster.FeinheitenSetzen(Sichtweiten[nummer].Stufe);
@@ -505,15 +491,13 @@ public sealed class EinstellungenAnzeige
         Abschnitt(e, "Stimmung (erweitert)");
         (_bloomRegler, _bloomWert, _) = Regler(e, "Bloom: Stärke", 0, 100, 5, " %", wert => Fenster.BloomSetzen(Fenster.BloomAn, wert),
                                                () => "Wie stark der Lichtschein ist. 50 % ist das empfohlene Bild; kostet etwas Grafikleistung.");
-        zeile = Zeile(e, "Miniatur-Unschärfe", () => "Oben und unten im Bild wird die Stadt weich, die Mitte bleibt scharf – wie ein Foto eines Modells (Tilt-Shift). Nah stärker als weit. " +
-                                                     "Tafeln und Räume bleiben scharf. Kostet etwas Grafikleistung.");
+        zeile = Zeile(e, "Miniatur-Unschärfe", () => "Oben und unten wird die Stadt weich, die Mitte bleibt scharf, wie das Foto eines Modells. Tafeln und Räume bleiben scharf. Kostet etwas Grafikleistung.");
         _unschaerfe = Auswahl(zeile, Unschaerfen.Select(u => u.Name), nummer =>
         {
             Fenster.UnschaerfeSetzen(Unschaerfen[nummer].Stufe);
             Auffrischen();
         });
-        _pixelLook = Schalter(e, "Pixel-Look", () => "Die Stadt im Pixel-Stil, wie ein Spiel der 1990er: harte Pixel, Licht in Stufen, dunkle Umrisse, Dunst in der Ferne. Das Mausrad zoomt in drei Stufen (weit und mittel mit feinen, nah mit gröberen Pixeln), das Gras steht ruhiger, Räume haben grobe Pixel. " +
-                                         "Der Bloom wird durch das Glühen ersetzt. Tafeln und Schrift bleiben scharf, der Pixel-Look spart Grafikleistung. Aus: der gemalte Look mit stufenlosem Zoom.",
+        _pixelLook = Schalter(e, "Pixel-Look", () => "Die Stadt im Pixel-Stil: harte Pixel, Licht in Stufen, dunkle Umrisse, Dunst in der Ferne. Das Mausrad zoomt in drei Stufen. Tafeln und Schrift bleiben scharf; spart Grafikleistung.",
                               an =>
                               {
                                   Fenster.PixelLookSetzen(an);
@@ -525,7 +509,7 @@ public sealed class EinstellungenAnzeige
                                      Fenster.PixelGluehenSetzen(an);
                                      Auffrischen();
                                  }, einzug: Einzug);
-        _wolken = Schalter(e, "Wolkenschatten (Sonne)", () => "Dunkle Flecken, die der Wind über Felder, Gassen und Dächer treibt: die Schatten einzelner Wolken, kein Nebel. Man sieht sie nur bei Sonne – klar wenige, bei wechselnder Bewölkung viele, bei dichter Bewölkung, im Nebel, nachts und bei tiefer Sonne keine.",
+        _wolken = Schalter(e, "Wolkenschatten (Sonne)", () => "Schatten einzelner Wolken, die der Wind über Felder und Dächer treibt. Zu sehen nur bei Sonne.",
                            an =>
                            {
                                Fenster.WolkenschattenSetzen(an);
@@ -554,15 +538,14 @@ public sealed class EinstellungenAnzeige
         });
         (_helligkeit, _helligkeitWert, _) = Regler(e, "Helligkeit", 50, 150, 5, " %", wert =>
             Fenster.FarbstimmungSetzen(Fenster.AktuellesTonemapping, wert, Fenster.Kontrast, Fenster.Saettigung),
-            () => "Wirkt auf Stadt und Räume, nicht auf die Tafeln. 100 % lässt das Bild, wie es ist.");
+            () => "100 % lässt das Bild, wie es ist. Wirkt auf Stadt und Räume, nicht auf die Tafeln.");
         (_kontrast, _kontrastWert, _) = Regler(e, "Kontrast", 50, 150, 5, " %", wert =>
             Fenster.FarbstimmungSetzen(Fenster.AktuellesTonemapping, Fenster.Helligkeit, wert, Fenster.Saettigung),
-            () => "Wirkt auf Stadt und Räume, nicht auf die Tafeln. 100 % lässt das Bild, wie es ist.");
+            () => "100 % lässt das Bild, wie es ist. Wirkt auf Stadt und Räume, nicht auf die Tafeln.");
         (_saettigung, _saettigungWert, _) = Regler(e, "Sättigung", 0, 150, 5, " %", wert =>
             Fenster.FarbstimmungSetzen(Fenster.AktuellesTonemapping, Fenster.Helligkeit, Fenster.Kontrast, wert),
             () => "Wirkt auf Stadt und Räume, nicht auf die Tafeln. 100 % lässt das Bild, wie es ist; 0 % macht es schwarzweiß.");
-        _farbabstimmung = Schalter(e, "Farbabstimmung nach Tageszeit", () => "Ein ganz leichter Farbton über der Stadt: morgens und abends warm, nachts kühl, im Winter etwas kälter, im Sommer wärmer. " +
-                                                                              "Mittags im Frühling bleibt das Bild, wie es ist. Wirkt nur auf die Stadt, nicht auf Räume und Tafeln; kostet praktisch nichts.", an =>
+        _farbabstimmung = Schalter(e, "Farbabstimmung nach Tageszeit", () => "Ein leichter Farbton über der Stadt: morgens und abends warm, nachts kühl, im Winter kälter. Wirkt nur auf die Stadt; kostet praktisch nichts.", an =>
         {
             Fenster.FarbabstimmungSetzen(an);
             Auffrischen();
@@ -573,15 +556,12 @@ public sealed class EinstellungenAnzeige
             Auffrischen();
         });
         zuruecksetzen.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        zuruecksetzen.TooltipText = "Linear, Helligkeit, Kontrast und Sättigung zurück auf 100 %.";
 
         if (Grafikschnittstelle.Sichtbar)
         {
             Abschnitt(e, "Grafikschnittstelle");
             zeile = Zeile(e, "Grafikschnittstelle", () =>
-                "Über welche Schnittstelle das Spiel die Grafikkarte anspricht. Vulkan ist der Standard und am besten getestet. DirectX 12 ist neu und kann auf einem " +
-                "Windows-Rechner anders laufen (besser oder schlechter). Die Wahl gilt erst nach einem Neustart des Spiels. Startet DirectX 12 nicht oder stürzt das Spiel damit ab, " +
-                "nimmt es beim nächsten Start selbst wieder Vulkan.");
+                "Vulkan ist die Vorgabe und am besten getestet. DirectX 12 ist neu und kann unter Windows anders laufen. Gilt nach einem Neustart; startet DirectX 12 nicht, nimmt das Spiel wieder Vulkan.");
             _schnittstelle = Auswahl(zeile, Grafikschnittstelle.Arten.Select(a => a.Name), nummer =>
             {
                 Grafikschnittstelle.Setzen(Grafikschnittstelle.Arten[nummer].Kennung);
@@ -593,8 +573,7 @@ public sealed class EinstellungenAnzeige
         // ── Spiel ────────────────────────────────────────────────────────────
         s = _seiten[2];
         Abschnitt(s, "Ratssitzung");
-        zeile = Zeile(s, "Ratssitzung zeigen", () => Liste("Am Jahresende hält die Partie an, und ihr seht die Sitzung im Ratssaal: Antrag, Begründung, die Stimmen der Ratsherren und das Ergebnis. " +
-                                                           "Sitzt ihr im Rat, stimmt ihr an eurer Stelle selbst ab.", Sitzungswahl.Select(w => (w.Name, w.Erklaerung)),
+        zeile = Zeile(s, "Ratssitzung zeigen", () => Liste("Am Jahresende hält die Partie an und zeigt die Sitzung im Ratssaal. Sitzt ihr im Rat, stimmt ihr selbst ab.", Sitzungswahl.Select(w => (w.Name, w.Erklaerung)),
                                                            IndexVon(Sitzungswahl, w => w.Wert == Fenster.Ratssitzung)));
         _sitzung = Auswahl(zeile, Sitzungswahl.Select(w => w.Name), nummer =>
         {
@@ -619,14 +598,14 @@ public sealed class EinstellungenAnzeige
             var bus = i;
             var (_, name, _) = KlangDienst.Regelbusse[i];
             var (regler, wert, reglerZeile) = Regler(s, name, 0, 100, 5, " %", prozent => KlangDienst.ProzentSetzen(bus, prozent), () => TonErklaerungen[bus], breite: 120);
-            var stumm = new CheckButton { Text = "Stumm", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(130, 0), TooltipText = "Schaltet nur diesen Bus stumm: " + TonErklaerungen[bus] };
+            var stumm = new CheckButton { Text = "Stumm", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(130, 0) };
             stumm.AddThemeFontSizeOverride("font_size", 15);
             stumm.Toggled += an => KlangDienst.StummSetzen(bus, an);
             reglerZeile.AddChild(stumm);
             _tonRegler.Add((regler, wert, stumm));
         }
         Abschnitt(s, "Musik");
-        zeile = Zeile(s, "Wie oft Musik spielt", () => Liste("Die Musik wechselt mit Tag und Nacht und weicht Ereignissen (Tod, Hochzeit, Kampf, Unfreie bei der Arbeit, Not in der Stadt). Lautstärke: Regler „Musik“ oben.",
+        zeile = Zeile(s, "Wie oft Musik spielt", () => Liste("Die Musik wechselt mit Tag und Nacht und weicht Ereignissen. Lautstärke: Regler „Musik“ oben.",
                                                              MusikHaeufigkeiten.Select(h => (MusikModell.Name(h), MusikErklaerung(h))), Array.IndexOf(MusikHaeufigkeiten, KlangDienst.MusikHaeufigkeit)));
         _musikHaeufigkeit = Auswahl(zeile, MusikHaeufigkeiten.Select(MusikModell.Name), nummer =>
         {
@@ -634,15 +613,14 @@ public sealed class EinstellungenAnzeige
             Auffrischen();
         });
         Abschnitt(s, "Ansagen und Hintergrund");
-        _tonAnsagen = Schalter(s, "Ansagen des Haushofmeisters", () => "Bei wichtigen Ereignissen (Tod, Krankheit, Geburt, leeres Lager …) spricht der Haushofmeister einen kurzen Satz; die Meldung steht auch als Text da. " +
-                                                                       "Immer nur eine Ansage zur Zeit, bei dichter Folge entfallen manche.", an => KlangDienst.AnsagenSetzen(an));
-        _tonHintergrund = Schalter(s, "Ton im Hintergrund stumm", () => "Verliert das Spiel den Fokus (ein anderes Fenster ist vorn), wird alles stumm; beim Zurückkehren ist der Ton wieder da.",
+        _tonAnsagen = Schalter(s, "Ansagen des Haushofmeisters", () => "", an => KlangDienst.AnsagenSetzen(an));
+        _tonHintergrund = Schalter(s, "Ton im Hintergrund stumm", () => "",
                                    an => KlangDienst.HintergrundStummSetzen(an));
 
         // ── Meldungen ────────────────────────────────────────────────────────
         s = _seiten[3];
-        Hinweis(s, "Was euch wie gemeldet wird: gar nicht, nur im Verlauf (Bericht), als Faltbrief rechts über der Lade oder als großer Brief. Das gilt für euer Haus und die Stadt; was andere Häuser tun, steht immer nur im Verlauf.");
-        _siegelBewegung = Schalter(s, "Siegel und Briefe bewegen", () => "Aus: Neue Briefe und Schriftrollen in der Leiste stehen sofort da (kein Sprung, kein Aufrollen), drehen sich nicht und verschwinden ohne Ausblenden; der große Brief liegt sofort offen da (kein Siegelbruch, kein Auf- und Zufalten); Bücher im Raum stehen sofort offen (kein Kamera-Schwenk, kein Aufklappen, kein Umblättern) – für alle, denen die Bewegung im Bild unangenehm ist.",
+        Hinweis(s, "Je Art wählen, wie gemeldet wird.").MitTipp("Jede Meldung kommt gar nicht, nur im Verlauf (Bericht), als Siegel rechts über der Lade oder als großer Brief. Die Wahl gilt für euer Haus und die Stadt; was andere Häuser tun, steht immer nur im Verlauf.");
+        _siegelBewegung = Schalter(s, "Siegel und Briefe bewegen", () => "Aus: Briefe, Siegel und Bücher erscheinen sofort, ohne Sprung, Drehen, Aufrollen oder Kameraschwenk. Für alle, denen Bewegung im Bild unangenehm ist.",
                                    an => Meldungseinstellungen.Bewegung = an);
         foreach (var thema in Meldungseinstellungen.Ordnung.Themen)
         {
@@ -654,7 +632,7 @@ public sealed class EinstellungenAnzeige
                 var a = art;
                 var namen = a.NurVerlauf ? StufenNamen.Take(2) : StufenNamen;
                 var tippZeile = Zeile(s, a.Name, () => (a.Erklaerung != "" ? a.Erklaerung + "\n\n" : "") + $"Vorgabe: {StufenNamen[(int)a.Eigen]}. " +
-                                   (a.Sammeln == "jahresbericht" ? "Zum Jahreswechsel zusammengefasst zu einem Brief „Jahresbericht“. " : a.Sammeln == "nacht" ? "Nachts: am Morgen ein Brief „Die Nacht“. " : ""), 260);
+                                   (a.Sammeln == "jahresbericht" ? "Am Jahresende mit anderen in einem Brief „Jahresbericht“." : a.Sammeln == "nacht" ? "Nachts: am Morgen ein Brief „Die Nacht“. " : ""), 260);
                 var auswahl = Auswahl(tippZeile, namen, nummer =>
                 {
                     Meldungseinstellungen.Setzen(a.Id, (Meldestufe)nummer == a.Eigen ? null : (Meldestufe)nummer);
@@ -665,8 +643,9 @@ public sealed class EinstellungenAnzeige
         }
         // Entscheidungen (Stufe 3): je Art Brief mit Wahl oder Voreinstellung automatisch
         Abschnitt(s, "Entscheidungen");
-        Hinweis(s, "Manche Fragen verlangen eine Antwort in Spielzeit. „Entscheidung“: ein Brief mit Knöpfen und Frist. „Automatisch“: es gilt gleich die Voreinstellung, ihr bekommt nur einen Brief mit dem Ergebnis.");
-        _entscheidungAnhalten = Schalter(s, "Bei Entscheidungen anhalten", () => "Solange ein Entscheidungsbrief offen ist, steht die Zeit. Nur im Einzelspiel; im Mehrspieler läuft die Frist weiter. „Später“ im Brief lässt die Zeit weiterlaufen.",
+        Hinweis(s, "Entscheidung: Brief mit Frist · Automatisch: Vorgabe gilt sofort")
+            .MitTipp("Manche Fragen verlangen eine Antwort in Spielzeit. „Entscheidung“: ein Brief mit Knöpfen und Frist. „Automatisch“: Es gilt gleich die Vorgabe; ihr bekommt nur einen Brief mit dem Ergebnis.");
+        _entscheidungAnhalten = Schalter(s, "Bei Entscheidungen anhalten", () => "Solange ein Entscheidungsbrief offen ist, steht die Zeit. „Später“ im Brief lässt sie weiterlaufen. Nur im Einzelspiel; im Mehrspieler läuft die Frist weiter.",
                                          an => Entscheidungseinstellungen.Anhalten = an);
         foreach (var (schluessel, name, erklaerung, standard) in Entscheidungseinstellungen.Arten)
         {
@@ -690,8 +669,7 @@ public sealed class EinstellungenAnzeige
         // ── Barrierefreiheit ─────────────────────────────────────────────────
         s = _seiten[4];
         Abschnitt(s, "Darstellung");
-        _groesseAuto = Schalter(s, "Größe nach Fensterhöhe", () => "An: Die Oberfläche ist für ein Bild von 1080 Punkten Höhe gezeichnet und wächst oder schrumpft mit dem Fenster "
-            + "(1440p: 133 %, 4K: 200 %, Steam Deck: 80 %); der Regler darunter verstellt sie von da aus. Aus: Der Regler gilt unverändert, gleich wie groß das Fenster ist.", an =>
+        _groesseAuto = Schalter(s, "Größe nach Fensterhöhe", () => "An: Die Oberfläche wächst und schrumpft mit dem Fenster (1440p: 133 %, 4K: 200 %, Steam Deck: 80 %); der Regler darunter verstellt sie von da aus. Aus: Nur der Regler gilt.", an =>
         {
             Fenster.OberflaecheAutomatischSetzen(an);
             Auffrischen();
@@ -708,7 +686,7 @@ public sealed class EinstellungenAnzeige
             OberflaecheAnwenden((int)_groesse.Value);
         };
         (_randabstand, _randabstandWert, _) = Regler(s, "Randabstand rechts", 0, 600, 20, "", wert => Fenster.RandabstandSetzen(wert),
-            () => "Für sehr breite Bilder (21:9): So weit rücken die Tafeln am rechten Rand (Auswahl, Wohnhaus, Bericht, Bauen) von der Kante ins Bild. Lade, Zeitleiste und die Fenster in der Mitte bleiben in der Mitte.");
+            () => "Für sehr breite Bilder (21:9): So weit rücken die Tafeln am rechten Rand ins Bild. Lade, Zeitleiste und die Tafeln in der Mitte bleiben.");
         zeile = Zeile(s, "Farbfilter", () => Liste("Gilt für das ganze Bild mit Tafeln, Wappen und Warenzeichen: Farben, die sich für das Auge kaum unterscheiden, werden in Helligkeit und andere Farbtöne verschoben.",
                                                    Farbfilterarten.Select(f => (f.Name, f.Erklaerung)), IndexVon(Farbfilterarten, f => f.Art == Fenster.AktuellerFarbfilter)));
         _farbfilter = Auswahl(zeile, Farbfilterarten.Select(f => f.Name), nummer =>
@@ -721,20 +699,17 @@ public sealed class EinstellungenAnzeige
             Fenster.FahnenSetzen(an);
             Auffrischen();
         });
-        _zeiger = Schalter(s, "Eigener Mauszeiger", () => "Ein Lederhandschuh statt des Zeigers des Betriebssystems. Die Handschuhe werden mit dem Stand des Hauses edler (Gemeiner bis Reichsgraf); " +
-                                                          "über Anklickbarem wird er wärmer, über einem Haus, das ihr betreten könnt, wird er zum Türschloss. Aus: der Zeiger eures Systems.", an =>
+        _zeiger = Schalter(s, "Eigener Mauszeiger", () => "Ein Lederhandschuh statt des Systemzeigers. Er wird mit dem Stand des Hauses edler und über Anklickbarem wärmer. Aus: der Zeiger eures Systems.", an =>
         {
             Fenster.EigenerZeigerSetzen(an);
             Auffrischen();
         });
-        _handschuh3d = Schalter(s, "3D-Handschuh", () => "Der Handschuh ist ein bewegtes 3D-Modell: er atmet, zeigt über Anklickbarem, tippt beim Klick und greift beim Ziehen; die Fingerspitze liegt genau auf dem Klickpunkt. " +
-                                                       "Aus: die gemalten Zeigerbilder. Gilt ab 48 Pixel Zeigergröße und nur beim eigenen Mauszeiger; die Wahl des Handschuhs unten betrifft nur die gemalten Bilder (der 3D-Handschuh hat vorerst eine Lederfarbe).", an =>
+        _handschuh3d = Schalter(s, "3D-Handschuh", () => "Der Handschuh ist ein bewegtes 3D-Modell: Er zeigt, tippt und greift. Gilt ab 48 Pixel Zeigergröße. Aus: die gemalten Zeigerbilder.", an =>
         {
             Fenster.Handschuh3dSetzen(an);
             Auffrischen();
         });
-        var zeigerZeile = Zeile(s, "Handschuh", () => "Welcher Handschuh euer Zeiger ist. „Auto“ folgt dem Stand des Hauses (Gemeiner bis Reichsgraf); jeder der sechs lässt sich auch fest wählen, dazu die Wache (Plattenhandschuh) und der Dieb (schwarzes Leder), " +
-                                                      "unabhängig vom eigenen Stand – das ist reine Zierde. Gilt nur beim eigenen Mauszeiger, auch im Hauptmenü und in der Kartenwerkstatt.\n\n" +
+        var zeigerZeile = Zeile(s, "Handschuh", () => "„Auto“ folgt dem Stand des Hauses. Jeder der sechs lässt sich fest wählen, dazu Wache und Dieb; das ist reine Zierde." +
                                                       string.Join("\n", ZeigerWahlNamen().Select((n, i) => i == Fenster.ZeigerStufe ? $"» {n} (gewählt)" : n)), einzug: Einzug);
         for (var nummer = 0; nummer <= Mauszeiger.Haende; nummer++)
         {
@@ -755,8 +730,7 @@ public sealed class EinstellungenAnzeige
         }
         _zeigerName = Hinweis(s, "");
         Abschnitt(s, "Tooltips festheften");
-        var tooltipText = () => "Ein Tooltip zeigt oben rechts einen Kreis, der sich füllt, solange die Maus auf ihm oder seiner Stelle ruht. Ist er voll, bleibt der Tooltip als kleines Fenster stehen " +
-                                "(das Kreuz oben rechts schließt es, Esc das oberste). T oder die mittlere Maustaste heftet sofort fest. Verweise im Text (unterstrichen) öffnen weitere Tooltips.";
+        var tooltipText = () => "Ruht die Maus auf einem Tooltip, füllt sich oben rechts ein Kreis; ist er voll, bleibt der Tooltip stehen. T oder die mittlere Maustaste heftet sofort fest. Unterstrichene Wörter öffnen weitere Tooltips.";
         var tooltipZeile = Zeile(s, "Verweilen", tooltipText);
         _tooltipZeit = new HSlider
         {
@@ -771,7 +745,7 @@ public sealed class EinstellungenAnzeige
             Fenster.TooltipFestSetzen(halbe / 2, _tooltipTaste!.ButtonPressed);
             Auffrischen();
         };
-        _tooltipTaste = Schalter(s, "Nur mit Taste (T oder mittlere Maustaste)", tooltipText, an =>
+        _tooltipTaste = Schalter(s, "Nur mit Taste (T oder mittlere Maustaste)", () => "", an =>
         {
             Fenster.TooltipFestSetzen(Fenster.TooltipFestZeit, an);
             Auffrischen();
@@ -1000,10 +974,13 @@ public sealed class EinstellungenAnzeige
         schalter.Toggled += an => geaendert(an);
         zeile.AddChild(schalter);
         if (zeile.GetChildren().OfType<Label>().FirstOrDefault() is { } name)
+        {
+            name.SetMeta(Mauszeiger.Wie, schalter); // der Zeiger zeigt auf der Beschriftung dasselbe wie auf dem Schalter
             name.GuiInput += ereignis =>
             {
                 if (!schalter.Disabled && ereignis is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) schalter.ButtonPressed = !schalter.ButtonPressed;
             };
+        }
         if (teuer) zeile.AddChild(Symbol());
         return schalter;
     }

@@ -41,7 +41,7 @@ public partial class Hauptszene
         // Darunter links Pause und Tempo, rechts Jahreszeit, Jahr, Uhrzeit, Tagesabschnitt und Wetter
         var reihe = LadeStil.Behaelter<HBoxContainer>(spalte, "LadeZeitReihe");
         var knoepfe = LadeStil.Behaelter<HBoxContainer>(reihe, "LadeTempoReihe");
-        _pauseKnopf = LadeStil.Knopf(knoepfe, "", "Pause (Leertaste)", PauseUmschalten);
+        _pauseKnopf = LadeStil.Knopf(knoepfe, "", "", PauseUmschalten);
         _pauseKnopf.CustomMinimumSize = new Vector2(LadeStil.Mass("pause_breite"), 0);
         _pauseKnopf.SetMeta("klang", "still");
         _tempoleiste = LadeStil.Behaelter<HBoxContainer>(knoepfe, "LadeTempoReihe");
@@ -50,19 +50,20 @@ public partial class Hauptszene
             // TESTTEMPO: Die Teststufen stehen nur mit den Entwickler-Optionen in der Leiste (orange, mit Hinweis); die Zifferntasten wählen sie weiter.
             var test = !Taktgeber.Tempostufen.Contains(tempo);
             var knopf = LadeStil.Knopf(_tempoleiste, $"{tempo}×",
-                test ? "Nur zum Testen – wird vor der Veröffentlichung entfernt" : $"Spielgeschwindigkeit {tempo}-fach (Zifferntasten wählen die Stufen, Leertaste pausiert)",
+                test ? "Nur zum Testen – wird vor der Veröffentlichung entfernt" : "",
                 () => TempoSetzen(tempo), test ? "LadeKnopfTest" : "LadeKnopf");
             knopf.ToggleMode = true;
             knopf.CustomMinimumSize = new Vector2(LadeStil.Mass("tempo_breite"), 0);
             knopf.Visible = !test || Entwickler.Aktiv;
             knopf.SetMeta("klang", "still");
+            knopf.SetMeta("tipp", knopf.TooltipText); // gilt wieder, sobald der Knopf nicht mehr gesperrt ist
             _tempoKnoepfe.Add(knopf);
         }
         var luft = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         reihe.AddChild(luft);
         var text = LadeStil.Behaelter<HBoxContainer>(reihe, "LadeZeitTextReihe");
         text.MouseFilter = Control.MouseFilterEnum.Stop; // für den Hinweis
-        text.TooltipText = "Jahreszeit, Jahr, Uhrzeit und Tagesabschnitt. Ein Spieltag dauert von 4 bis 23 Uhr, gearbeitet wird von 8 bis 20 Uhr; 1140 Ticks sind ein Jahr.";
+        text.TooltipText = "Jahreszeit, Jahr, Uhrzeit. Der Spieltag dauert von 4 bis 23 Uhr; gearbeitet wird von 8 bis 20 Uhr.";
         _zeitDatum = LadeStil.Text(text, "", "LadeZeitText");
         _zeitUhr = LadeStil.Text(text, "", "LadeZeitUhr");
         _zeitPhase = LadeStil.Text(text, "", "LadeZeitText");
@@ -90,13 +91,16 @@ public partial class Hauptszene
         // Ein Haltegrund (Ratssitzung, Jahresbericht im Einzelspiel) sperrt Pause und Tempo, bis das Fenster zu ist
         var gesperrt = takt.IstAngehalten;
         _pauseKnopf.Disabled = _simulation.IstBeendet || gesperrt;
-        var tipp = gesperrt && takt.Haltegruende.All(g => g == HaltegrundPlatzwahl) ? "Die Zeit ruht, bis Wohnhaus und Werkstatt ihren Platz haben."
-            : gesperrt ? $"Die Zeit ruht, bis {string.Join(" und ", takt.Haltegruende)} {(takt.Haltegruende.Count > 1 ? "geschlossen sind" : "geschlossen ist")}." : "Pause (Leertaste)";
+        var tipp = _simulation.IstBeendet ? "Die Partie ist beendet."
+            : gesperrt && takt.Haltegruende.All(g => g == HaltegrundPlatzwahl) ? "Pause, bis Wohnhaus und Werkstatt stehen."
+            : gesperrt ? $"Die Zeit ruht, bis {string.Join(" und ", takt.Haltegruende)} {(takt.Haltegruende.Count > 1 ? "geschlossen sind" : "geschlossen ist")}." : "";
         if (_pauseKnopf.TooltipText != tipp) _pauseKnopf.TooltipText = tipp;
         for (var i = 0; i < _tempoKnoepfe.Count; i++)
         {
             _tempoKnoepfe[i].SetPressedNoSignal(!takt.IstPausiert && Taktgeber.AlleTempostufen /* TESTTEMPO */[i] == takt.Tempo);
             _tempoKnoepfe[i].Disabled = gesperrt;
+            var grund = gesperrt ? tipp : _tempoKnoepfe[i].GetMeta("tipp").AsString();
+            if (_tempoKnoepfe[i].TooltipText != grund) _tempoKnoepfe[i].TooltipText = grund;
         }
     }
 
@@ -134,14 +138,13 @@ public partial class Hauptszene
                     var pfad = Reichsgilde.Core.Dynastie.TalentTexte.Alle.First(t => buch.FreiePunkte(p, t) > 0);
                     var name = buch.LebensweiseDaten?.Pfade.GetValueOrDefault(pfad)?.Name ?? "der Lebensweise";
                     Protokollieren(new Reichsgilde.Core.Wirtschaft.Meldung(Reichsgilde.Core.Wirtschaft.Meldungsart.Sonstiges,
-                        $"Neuer Punkt der Lebensweise: {p.Vorname} kann einen Knoten im {name} lernen.")
+                        $"Neuer Punkt: {p.Vorname} kann einen Knoten im {name} lernen.")
                         { Haus = w.Konten.ToList().IndexOf(_spieler), Person = p.Nummer, Wichtigkeit = Reichsgilde.Core.Wirtschaft.Meldungswichtigkeit.Normal, Minute = _simulation.Zeit.VergangeneMinuten });
                 }
         _lebenswegFrei = jetzt;
         var summe = jetzt.Values.Sum();
         _lebenswegSumme = summe; // die Zustandszeile des Fachs „Familie“ schreibt FachZustaendeAnzeigen (Hauptszene.Faecher.cs)
-        var tipp = "Eure Familie: Oberhaupt, Ehepartner, Kinder, Stammbaum"
-                   + (summe > 0 ? "\nFreie Punkte der Lebensweise (Charakterfenster, Reiter „Lebensweg“):\n" + string.Join("\n", personen.Where(p => jetzt[p.Nummer] > 0).Select(p => $"{p.Vorname}: {jetzt[p.Nummer]}")) : "");
+        var tipp = (summe > 0 ? "Freie Punkte der Lebensweise (Charakterfenster, Reiter „Lebensweg“):\n" + string.Join("\n", personen.Where(p => jetzt[p.Nummer] > 0).Select(p => $"{p.Vorname}: {jetzt[p.Nummer]}")) : "");
         if (_fachFamilie.Knopf.TooltipText != tipp) _fachFamilie.Knopf.TooltipText = tipp;
     }
 

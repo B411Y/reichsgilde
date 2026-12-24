@@ -33,7 +33,7 @@ public partial class Hauptszene
         if (_stadt.GegenstandKonto(art) is not { } konto) return;
         if (konto != _spieler)
         {
-            Protokollieren($"Dieses Kontor gehört {konto.Inhaber}. Karte und Truhe dort sind nicht für Euch.");
+            Protokollieren($"Dieses Kontor gehört {konto.Inhaber}. Karte und Truhe dort sind nicht für euch.");
             return;
         }
         TafelnSchliessen();

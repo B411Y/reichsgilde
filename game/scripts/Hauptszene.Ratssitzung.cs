@@ -127,6 +127,7 @@ public partial class Hauptszene
             berichtOffen: _jahresbericht.Visible, berichtWartet: _jahresberichtWartet);
         if (StartwahlHaelt) gruende = gruende.Append(HaltegrundPlatzwahl).ToList(); // Platzwahl am Start (Hauptszene.Startwahl.cs)
         if (EinzugHaelt) gruende = gruende.Append(HaltegrundEinzug).ToList(); // Einwohnerhäuser werden gebaut (Hauptszene.Einzug.cs)
+        if (_simulationGestoert) gruende = gruende.Append(HaltegrundStoerung).ToList(); // bleibt bis zum Verlassen (Hauptszene.Stoerung.cs)
         var takt = _simulation.Takt;
         foreach (var wechsel in Zeithalt.Abgleichen(takt, gruende)) // Log für den Klicktest: Reihenfolge der Pausengründe
             GD.Print($"Zeit: {wechsel} · {_simulation.Zeit.DatumText} {_simulation.Zeit.UhrzeitText}, Tempo {takt.Tempo}×{(takt.Spielerpause ? ", eigene Pause" : "")}");
@@ -157,7 +158,7 @@ public partial class Hauptszene
             SaalVorbereiten();
             _sitzungsTafel.WiederholungZeigen(gezeigt, gerade: true);
             RaumleisteAufbauen();
-            Protokollieren("Die Ratssitzung beginnt – der Rat hat schon abgestimmt, die Szene zeigt das Ergebnis.");
+            Protokollieren("Ratssitzung: Der Rat hat abgestimmt.");
             SitzungAnsagen(gezeigt); // Haushofmeister
         }
     }
@@ -170,7 +171,7 @@ public partial class Hauptszene
         _stimmrundeJahr = w.Jahr;
         _stimmrunde.Zeigen();
         Protokollieren(DarfAnhalten
-            ? "Die Stimmrunde vor der Ratssitzung beginnt – die Zeit steht, bis ihr „Fertig“ drückt."
+            ? "Stimmrunde: Die Zeit steht bis „Fertig“."
             : "Die Stimmrunde vor der Ratssitzung beginnt – bis 23 Uhr könnt ihr eure Stimmen abgeben.");
         ZeitHalteAbgleichen(); // Einzelspiel: Haltegrund „Stimmrunde“ bis „Fertig“; Mehrspieler: die Zeit läuft weiter
         if (_stimmrundeFertigNach is { } sekunden) // Startoption --stimmrundefertig (Klicktest ohne Maus)
@@ -187,7 +188,7 @@ public partial class Hauptszene
         if (_sitzungsTafel.Laeuft || _simulation.Ratssitzung is not null) return;
         if (_simulation.Wirtschaft?.Rat.LetzteRatssitzung is not { Abgehalten.Count: > 0 } letzte)
         {
-            Protokollieren("Seit Spielbeginn (oder dem Laden) gab es keine Ratssitzung, die sich zeigen ließe – das Protokoll steht im Bericht.");
+            Protokollieren("Noch keine Ratssitzung zum Zeigen. Das Protokoll steht im Bericht.");
             return;
         }
         _pauseVorWiederholung = _simulation.Takt.Spielerpause;

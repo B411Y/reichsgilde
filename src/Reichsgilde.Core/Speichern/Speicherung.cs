@@ -57,13 +57,13 @@ public static class Speicherung
             Einstellungen = simulation.Einstellungen,
             VergangeneMinuten = simulation.Zeit.VergangeneMinuten,
             Tempo = simulation.Takt.Tempo,
-            IstBeendet = simulation.IstBeendet,
-            Endgrund = simulation.Endgrund,
+            IstBeendet = simulation.IstBeendet || simulation.EndeSteht is not null,
+            Endgrund = simulation.Endgrund ?? simulation.EndeSteht,
             Spielerkonto = spieler is null || w is null ? null : IndexOder(w.Konten, spieler),
             Daten = w?.Daten,
             Karte = w?.Karte,
             Wirtschaft = w?.Sichern(),
-            Warteschlange = simulation.Bote.Warteschlange.Count > 0 ? simulation.Bote.Warteschlange.ToList() : null,
+            Warteschlange = simulation.Bote.Warteschlange.Count > 0 && simulation.EndeSteht is null ? simulation.Bote.Warteschlange.ToList() : null,
             MitEntwicklerhilfe = w?.Entwicklerhilfe.Benutzt ?? false,
             EntwicklerErlaubt = w?.Entwicklerhilfe.Erlaubt ?? false,
             Meldungen = w?.MeldungenSichern(),
@@ -141,8 +141,8 @@ public static class Speicherung
             if (knoten is System.Text.Json.Nodes.JsonObject o) Uhrumstellung.Umrechnen(o);
             // Umbenannte Karren (Format bis 3, Datenversion 99): Ochsenkarren → Pferdekarren, Pferdekarren/Kriegskarren → Großer Pferdekarren
             if (knoten is System.Text.Json.Nodes.JsonObject k) Karrenumbenennung.Umrechnen(k);
-            // Umbenannte Waren (Rapier → Dolch, PR #232): überall im Spielstand, auch in den mitgespeicherten Daten
-            if (json.Contains("Rapier", StringComparison.Ordinal)) Warenumbenennung.Umbenennen(knoten);
+            // Umbenannte Waren (Rapier → Dolch, PR #232; Lumpen → Stoff, 23.12.2026): überall im Spielstand, auch in den mitgespeicherten Daten
+            if (Warenumbenennung.Namen.Keys.Any(alt => json.Contains(alt, StringComparison.Ordinal))) Warenumbenennung.Umbenennen(knoten);
             stand = knoten.Deserialize<Speicherstand>(Optionen);
         }
         catch (JsonException ex)

@@ -70,6 +70,13 @@ public static class Schmiedmodell
     }
 
     /// <summary>
+    /// Welche Netze auf der Baustelle mitwachsen: das ganze Haus der Nahstufe, ohne Ferndach, Bedienziele und Einrichtung und ohne alles, was erst
+    /// zum fertigen Betrieb gehört (Schild, Fahne, Gerüst des Umbaus, Bretter des Leerstands).
+    /// </summary>
+    public static bool ImRohbau(string name) =>
+        Sicht(name) is Stadtsicht.NachZustand or Stadtsicht.NurNah && name is not ("Geruest" or "Leerstand" or "Wappen" or "Fahne");
+
+    /// <summary>
     /// Welche gekaufte Einrichtung einen festen Knoten ersetzt (Kennung der Einrichtung), sonst null: die Eisentür die Holztür, der Große Blasebalg den kleinen
     /// Handblasebalg der Grundausstattung. Mit dem Kauf ist genau eine Fassung zu sehen (Raum: <c>md.Ersetzt</c>, Stadt: <c>SchmiedTuerSetzen</c>).
     /// </summary>

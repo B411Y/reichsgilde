@@ -130,7 +130,7 @@ public partial class CharakterAnzeige
             zeile.AddChild(new StressBalken(buch.Stress(p), stress.Hoechstwert, stress.Stufen.Select(s => s.Ab).ToArray(), StressFarbe(stufe)) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
         }
         if (w.Rat.IstAktiv)
-            Wertzeile(werte, "Amt", w.Rat.AmtVon(konto)?.Name ?? "keines", "Wahl am Jahresende", "Ämter, Bewerbung und Wahl stehen in der Ratskammer (Fach „Rat“).");
+            Wertzeile(werte, "Amt", w.Rat.AmtVon(konto)?.Name ?? "keines", "Wahl am Jahresende", "Ämter und Wahl: Fach „Rat“");
 
         Schrift(mitte, "Charakterzüge", "CharakterAbschnitt");
         if (!buch.HatZuege) Schrift(mitte, "In diesem Spielstand gibt es keine Charakterzüge.", "FensterVor");
@@ -212,7 +212,7 @@ public partial class CharakterAnzeige
             ueben.Disabled = true;
             ueben.TooltipText = grund;
         }
-        else ueben.TooltipText = $"{t.Name()} üben: +{schritt} Stern (einmal im Jahr je Talent). Je höher das Talent, desto mehr Aktionspunkte kostet es.";
+        else ueben.TooltipText = $"+{schritt} Stern in {t.Name()}, einmal im Jahr je Talent. Je höher das Talent, desto mehr AP kostet es.";
         ueben.Pressed += () => UiHilfe.Befehlen(_simulation, _spieler, new TalentTrainieren(talent), this, Ergebnis);
         UiHilfe.ApKosten(ueben, w, _spieler!, new TalentTrainieren(t));
         reihe.AddChild(ueben);

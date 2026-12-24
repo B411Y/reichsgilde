@@ -131,6 +131,7 @@ public partial class Tooltips : Node
             case InputEventMouseButton { Pressed: true }:
                 // Ein Klick außerhalb der Tooltips beendet die losen (wie beim eingebauten Tooltip) und bis zum nächsten Steuerelement kommt keiner wieder
                 var maus = GetViewport().GetMousePosition();
+                if (!ZeigerRegel.KlickNimmtTooltip(Mauszeiger.Einordnen(GetViewport().GuiGetHoveredControl()))) break;
                 if (!_tipps.Any(t => t.Tafel.GetGlobalRect().HasPoint(maus)))
                 {
                     foreach (var wurzel in _tipps.Where(t => !t.Fest && t.Eltern is null).ToArray()) Entfernen(wurzel);
@@ -186,7 +187,7 @@ public partial class Tooltips : Node
     {
         var viewport = GetViewport();
         var maus = viewport.GetMousePosition();
-        QuelleAktualisieren(viewport.GuiGetHoveredControl(), delta);
+        QuelleAktualisieren(ListeUnterMaus(maus) ?? viewport.GuiGetHoveredControl(), delta);
 
         if (_quelle is not null && _quelleSeit >= Verzoegerung && !_unterdrueckt && _quelleText != ""
             && !_tipps.Any(t => !t.Fest && t.Quelle == _quelle))
@@ -212,6 +213,7 @@ public partial class Tooltips : Node
             else if (!t.Fest)
                 t.Tafel.GlobalPosition = t.Eltern is { } vater && IsInstanceValid(vater.Tafel)
                     ? LageNebenEltern(t.Anker, t.Tafel.Size, sichtbar, vater.Tafel.GetGlobalRect(), t.Zeiger)
+                    : _liste is not null && t.Quelle == _liste ? LageNebenListe(t.Anker, t.Tafel.Size, sichtbar, _liste.GetGlobalRect(), t.Zeiger)
                     : NaheQuelle(t) is { } quelle ? LageAmSteuerelement(quelle.GetGlobalRect(), t.Anker, t.Tafel.Size, sichtbar, t.Zeiger)
                     : Lage(t.Anker, t.Tafel.Size, sichtbar, t.Zeiger);
 
@@ -276,6 +278,13 @@ public partial class Tooltips : Node
         t.Eltern is null
             ? t.Quelle is not null && t.Quelle == _quelle
             : t.Kennung is not null && t.Eltern.VerweisUnterMaus == t.Kennung;
+
+    /// <summary>Kommt für diese Quelle gerade kein Tooltip, weil ein Klick ihn weggenommen hat? Ein offener, auch festgehefteter, zählt. (Fragezeichen am Mauszeiger.)</summary>
+    public static bool Unterdrueckt(Control? quelle) => _instanz is { } t && t._quelle == quelle
+        && !ZeigerRegel.HinweisDa(t._unterdrueckt, t._tipps.Any(x => x.Quelle == quelle && x.Eltern is null));
+
+    /// <summary>Hat der letzte Klick die Tooltips weggenommen? Dann wird kein Fragezeichen nachgehalten.</summary>
+    public static bool Gedrueckt => _instanz?._unterdrueckt == true;
 
     /// <summary>Findet das Steuerelement unter der Maus, das einen Tooltip hat (wie der eingebaute: nach oben, bis eins die Maus beansprucht); Text leer, wenn keins.</summary>
     public static (Control? Quelle, string Text) QuelleFinden(Control? unter)

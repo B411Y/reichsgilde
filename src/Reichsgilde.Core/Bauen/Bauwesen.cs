@@ -295,7 +295,7 @@ public sealed partial class Bauwesen
     /// </summary>
     public Betriebsplatz? PlatzVon(string betrieb) =>
         Werkstatt(betrieb) is { } g ? WerkstattplatzVon(g) is { } platz ? new Betriebsplatz(betrieb, platz, null) : new Betriebsplatz(betrieb, null, g)
-        : Karte?.PlatzVon(betrieb) is { } fest ? new Betriebsplatz(betrieb, fest, null)
+        : (Karte?.PlatzVon(betrieb) ?? Karte?.PlatzVon(_w.UrsprungsName(betrieb))) is { } fest ? new Betriebsplatz(betrieb, fest, null) // die Karte kennt den ersten Namen
         : null;
 
     /// <summary>Der Werkstattplatz der Karte, auf dem dieses Grundstück liegt (alter Spielstand) – oder null.</summary>
@@ -941,20 +941,43 @@ public sealed partial class Bauwesen
             .OrderBy(w => w.Abstand(ex, ez)).ThenBy(w => w.Name, StringComparer.Ordinal).FirstOrDefault();
         var artName = _w.Daten.Art(art).Name;
         var basis = weg is null ? artName : $"{artName} {Lagebezeichnung(weg.Name)}";
-        var name = basis;
-        for (var n = 2; Vergeben(name); n++)
-            name = $"{basis} {Roemisch(n)}";
-        return name;
+        return NameVergeben(basis) ? MitZusatz(basis) : basis;
+    }
+
+    /// <summary>Der erste freie Name aus <paramref name="basis"/> und römischer Zahl, ab „… II“.</summary>
+    internal string MitZusatz(string basis, string? fuer = null)
+    {
+        var n = 2;
+        while (NameVergeben($"{basis} {Roemisch(n)}", fuer)) n++;
+        return $"{basis} {Roemisch(n)}";
+    }
+
+    /// <summary>Ein Name ohne den Zusatz aus <see cref="Roemisch"/>: „Schmiede an der Ostgasse III“ → „Schmiede an der Ostgasse“.</summary>
+    internal static string OhneZusatz(string name)
+    {
+        var i = name.LastIndexOf(' ');
+        if (i <= 0) return name;
+        var ende = name[(i + 1)..];
+        var zahl = Enumerable.Range(2, 9).Any(n => Roemisch(n) == ende)
+                   || ende.All(char.IsAsciiDigit) && int.TryParse(ende, out var z) && z > 10;
+        return zahl ? name[..i] : name;
+    }
+
+    /// <summary>Die Werkstatt heißt seit dem Ausbau anders: Ihr Grundstück zieht mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        foreach (var g in _grundstuecke.Where(g => g.Betrieb == alt)) g.Betrieb = neu;
     }
 
     /// <summary>
     /// Ist der Name schon vergeben – auch an einen festen Platz der Karte (in alten Spielständen auch über das Muster der Spielerwerkstatt,
-    /// „{art} an der Ostgasse“)?
+    /// „{art} an der Ostgasse“) oder als früherer Name eines ausgebauten Betriebs?
     /// </summary>
-    private bool Vergeben(string name) =>
-        _w.Betriebe.Any(b => b.Name == name) || _w.Daten.Liegenschaften.Any(l => l.Name == name) || _w.FreieLiegenschaften.Any(l => l.Name == name)
+    /// <param name="fuer">Für den Betrieb dieses Namens, der umbenannt wird: Sein eigener Platz auf der Karte zählt nicht.</param>
+    internal bool NameVergeben(string name, string? fuer = null) =>
+        _w.IstFruehererName(name) || _w.Betriebe.Any(b => b.Name == name) || _w.Daten.Liegenschaften.Any(l => l.Name == name) || _w.FreieLiegenschaften.Any(l => l.Name == name)
         || _grundstuecke.Any(g => g.Betrieb == name) || Karte?.Gebaeude.Any(f => f.Name == name || f.Betrieb == name) == true
-        || Karte?.PlatzVon(name) is not null;
+        || Karte?.PlatzVon(name) is { } platz && (fuer is null || platz != Karte.PlatzVon(_w.UrsprungsName(fuer)));
 
     /// <summary>
     /// Wo eine neue Werkstatt liegt, kurz und mit passender Präposition – nach dem Namen der nächsten Karrenstraße:
@@ -979,8 +1002,8 @@ public sealed partial class Bauwesen
     private static string Praeposition(string strasse)
     {
         var klein = strasse.ToLowerInvariant();
-        return klein.StartsWith("weg ")
-               || new[] { "markt", "platz", "weg", "pfad", "steig", "wall", "graben", "ring", "damm", "hof", "steg", "berg", "kai", "tor", "ufer", "feld", "bach", "hang", "wald", "forst" }.Any(klein.EndsWith)
+        return klein.StartsWith("weg ", StringComparison.Ordinal)
+               || new[] { "markt", "platz", "weg", "pfad", "steig", "wall", "graben", "ring", "damm", "hof", "steg", "berg", "kai", "tor", "ufer", "feld", "bach", "hang", "wald", "forst" }.Any(e => klein.EndsWith(e, StringComparison.Ordinal))
             ? "am" : "an der";
     }
 
@@ -1004,7 +1027,7 @@ public sealed partial class Bauwesen
         HauswerteAktualisieren(konto, leer);
         var waehrung = _w.Daten.Allgemein.Waehrung;
         _w.Melden($"{konto.Inhaber} kauft das leerstehende {v.Gebaeude} von {leer.Inhaber} und lässt es sanieren.");
-        BauBegonnen?.Invoke(g);
+        _w.Zuhoerer.Rufen(BauBegonnen, g);
         if (v.SanierungMinuten == 0) Minute(zeit);
         return Befehlsergebnis.Ok($"{konto.Inhaber} kauft das {v.Gebaeude} von {leer.Inhaber} ({Zahlenformat.Ganz(v.KaufSumme)} {waehrung} " +
                                   $"nach Anrechnung des alten Hauses). Nach der Sanierung ({Dauer(v.SanierungMinuten)}) zieht das Haus um; das alte wird abgerissen.");
@@ -1024,7 +1047,7 @@ public sealed partial class Bauwesen
         g.FertigAb = zeit.VergangeneMinuten + v.AbrissMinuten;
         HauswerteAktualisieren(leer);
         _w.Melden($"{konto.Inhaber} kauft das leerstehende {v.Gebaeude} von {leer.Inhaber} und lässt es abreißen.");
-        BauBegonnen?.Invoke(g);
+        _w.Zuhoerer.Rufen(BauBegonnen, g);
         if (v.AbrissMinuten == 0) Minute(zeit);
         return Befehlsergebnis.Ok($"Das {v.Gebaeude} von {leer.Inhaber} wird abgerissen ({Zahlenformat.Ganz(v.AbrissSumme)} {_w.Daten.Allgemein.Waehrung}, " +
                                   $"{Dauer(v.AbrissMinuten)}). Danach ist die Stelle wieder frei.");
@@ -1054,7 +1077,7 @@ public sealed partial class Bauwesen
         var waehrung = _w.Daten.Allgemein.Waehrung;
         var was = v.Betrieb ?? $"ein {v.Gebaeude}";
         _w.Melden($"{konto.Inhaber} baut {was}." + (v.Weichen.Count > 0 ? $" Dafür weichen {Weichende(v.Weichen)}." : ""));
-        BauBegonnen?.Invoke(g);
+        _w.Zuhoerer.Rufen(BauBegonnen, g);
         if (v.BauzeitMinuten == 0) Minute(zeit);
         return Befehlsergebnis.Ok($"{konto.Inhaber} baut {was} ({Zahlenformat.Ganz(v.Kosten)} {waehrung}, fertig in {Dauer(v.BauzeitMinuten)})." +
                                   (befehl is WohnhausBauen ? " Bis dahin wohnt das Haus im alten, danach wird es abgerissen." : ""));
@@ -1142,7 +1165,7 @@ public sealed partial class Bauwesen
         k.WohnhausInstandBis = null; // ein abgebranntes altes Haus ist ab jetzt egal
         _w.Wohnen.HauswertAktualisieren(k);
         _w.Melden($"{k.Inhaber} bezieht das neue {_w.Wohnen.Stufe(k)!.Name}" + (alt is not null ? "; das alte Haus wird abgerissen." : "."));
-        BauFertig?.Invoke(g);
+        _w.Zuhoerer.Rufen(BauFertig, g);
         if (alt is not null) Entfernen(alt);
     }
 
@@ -1157,14 +1180,14 @@ public sealed partial class Bauwesen
         {
             var betrieb = _w.BetriebEroeffnen(g.Betrieb!, g.Betriebsart!.Value, k);
             _w.Melden($"{g.Betrieb} von {k.Inhaber} ist fertig gebaut. Jetzt Personal einstellen!");
-            BauFertig?.Invoke(g);
+            _w.Zuhoerer.Rufen(BauFertig, g);
             _w.ErworbenMelden(betrieb);
         }
         else
         {
             _w.NeubauFreigeben(g.Betrieb!, g.Betriebsart!.Value, MindestStand(g.Betriebsart!.Value));
             _w.Melden($"{g.Betrieb} ist fertig gebaut – {k.Inhaber} ist nicht mehr im Spiel, die Werkstatt steht zum Verkauf.");
-            BauFertig?.Invoke(g);
+            _w.Zuhoerer.Rufen(BauFertig, g);
         }
     }
 
@@ -1179,7 +1202,7 @@ public sealed partial class Bauwesen
         g.Arbeit = null;
         g.FertigAb = null;
         g.LeerSeit = null;
-        Abgerissen?.Invoke(g);
+        _w.Zuhoerer.Rufen(Abgerissen, g);
     }
 
     // ── Speichern, Laden ─────────────────────────────────────────────────────

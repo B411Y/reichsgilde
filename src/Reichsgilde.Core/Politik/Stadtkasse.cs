@@ -45,7 +45,7 @@ public static class KassenpostenTexte
 /// <summary>Das Kassenbuch eines Jahres: Beträge je Posten (Einnahmen und Ausgaben positiv).</summary>
 public sealed class Kassenbuch
 {
-    private readonly Dictionary<Kassenposten, double> _posten = new();
+    private readonly SortedDictionary<Kassenposten, double> _posten = new(); // sortiert wie im Spielstand: Summen von Kommazahlen hängen in der letzten Stelle an der Reihenfolge
 
     public int Jahr { get; }
 

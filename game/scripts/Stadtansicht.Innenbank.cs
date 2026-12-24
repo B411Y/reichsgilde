@@ -415,7 +415,7 @@ public partial class Stadtansicht
                 if (kunde.Anliegen == Kundenanliegen.Kredit)
                 {
                     var kredit = w?.Bank.KrediteVon(a.Betrieb.Konto).FirstOrDefault(k => k.Nehmer == kunde.Haus);
-                    return ($"{haus} – verhandelt einen Kredit", kredit is null ? "" : $"schuldet Euch noch {Zahlenformat.Ganz(kredit.Rest)} {waehrung} zu {Zahlenformat.Ganz(kredit.Satz * 100)} %");
+                    return ($"{haus} – verhandelt einen Kredit", kredit is null ? "" : $"schuldet euch noch {Zahlenformat.Ganz(kredit.Rest)} {waehrung} zu {Zahlenformat.Ganz(kredit.Satz * 100)} %");
                 }
                 return ($"{haus} – lässt sich beraten", "ein Patrizier der Stadt");
         }

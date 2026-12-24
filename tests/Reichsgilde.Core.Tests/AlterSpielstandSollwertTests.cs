@@ -34,9 +34,13 @@ static class AlterSpielstandSollwertTests
         // Noch einmal neu am 23.12.2026, allein weil die KI nach Feierabend und im Umbau niemanden mehr einstellt (Nutzer): Ohne diese Regel gelten im
         // selben Kern in allen drei Jahren die Werte davor (828c7f80…, a2cafa37…, b951276e…). Es sind fünf Einstellungen: 1406 zwei Steinbrüche um
         // 20 und 21 Uhr, 1407 und 1408 je der dritte Platz einer Werkstatt in der Stunde ihres Ausbaus.
-        "63ae6db526caba73288abbd54e4dfefe40f068b6c01835daca3d1d909467a4da",
-        "cd3cc613226d100350cf8a9fcf51ee765506b761a7e2ad83851bf72172c085c8",
-        "434a7cd55b6950acdd253e4ac16f64834f172d4239c8ee149a6398e5075a7187",
+        // Noch einmal neu am 23.12.2026, allein wegen „Geleit“ statt „Eskorte“ (UI-25): Der Satz der KI beim Wechsel der Stufe steht im Spielstand.
+        // Gegenprobe: nur Ki/KiRivale.cs zurückgestellt, gelten die Werte davor (63ae6db5…, cd3cc613…, 434a7cd5…).
+        // Noch einmal neu am 23.12.2026, allein wegen „ohne Geleit“ statt „Geleit „Keine““ im selben Satz der KI (Schlussprüfung, Punkt 4).
+        // Gegenprobe: nur Ki/KiRivale.cs und Ki/KiRivale.Schiffe.cs zurückgestellt, gelten die Werte davor (12d9ddda…, 3d59e92d…, 2ed1760a…).
+        "94d028a543d0742ef946e35df9e767547da1fd912de60d8edccfd5fbf81a0763",
+        "c2fece8c7203aece19f88c5d12b6cad2d266f0a07cf82f6a3004f1d3ffbef261",
+        "ad057e48c2436143ad1cac9c5500f64372c6c03b1e7638d6b8777875b3bca33a",
     };
 
     /// <summary>
@@ -88,6 +92,8 @@ static class AlterSpielstandSollwertTests
                 Spielstandfelder.Ohne(n, Spielstandfelder.Kundschaft); // Eröffnungsjahre der Bankbetriebe (Datenversion 101): mit den alten Daten ohne Wirkung
                 Spielstandfelder.Ohne(n, Spielstandfelder.Startkarren); // Merkmal am geschenkten Karren (22.12.2026): nur das Feld
                 Spielstandfelder.MitAltenKarrennamen(n); // Karrenarten ohne Ochsen (Datenversion 99): nur die Namen und das Format
+                n = Spielstandfelder.MitLumpen(n); // „Stoff“ statt „Lumpen“ (Datenversion 111): nur der Name
+                n = Spielstandfelder.MitAltenBetriebsnamen(n); // der Name wächst beim Ausbau mit (23.12.2026): nur die Namen
                 var ist = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(n.ToJsonString()))).ToLowerInvariant();
                 if (Environment.GetEnvironmentVariable("SOLLWERTE_ZEIGEN") is not null) Console.WriteLine($"Jahr {jahr + 1}: {ist}");
                 else Pruefe.Gleich(Sollwerte[jahr], ist, $"Jahr {jahr + 1} nach dem Laden");

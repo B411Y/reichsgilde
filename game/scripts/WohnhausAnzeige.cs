@@ -211,9 +211,9 @@ public partial class WohnhausAnzeige : PanelContainer
 
     /// <summary>Woraus sich das Reinvermögen zusammensetzt (Tooltip des Geldes in der Kopfzeile und Text im Reiter Geld).</summary>
     public static string VermoegenTeile(Konto k, string waehrung) => MitReinvermoegen(k)
-        ? $"Bargeld {Zahlenformat.Ganz(k.Vermoegen)} + verliehen {Zahlenformat.Ganz(k.Forderungen)} − Schulden {Zahlenformat.Ganz(k.Schulden)}" +
-          $" + Wohnhaus {Zahlenformat.Ganz(k.Hauswert)} = Reinvermögen {Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung}.\n" +
-          "Stand, Rangliste und Ansehen richten sich nach dem Reinvermögen; bezahlt wird mit Bargeld."
+        ? $"Reinvermögen {Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung} = Bargeld {Zahlenformat.Ganz(k.Vermoegen)} + verliehen {Zahlenformat.Ganz(k.Forderungen)} − Schulden {Zahlenformat.Ganz(k.Schulden)}" +
+          $" + Wohnhaus {Zahlenformat.Ganz(k.Hauswert)}.\n" +
+          "Stand, Rangliste und Ansehen richten sich danach; bezahlt wird mit Bargeld."
         : $"Bargeld {Zahlenformat.Ganz(k.Vermoegen)} {waehrung} – damit wird bezahlt. Stand, Rangliste und Ansehen richten sich nach dem Reinvermögen " +
           "(Bargeld, Verliehenes und Wohnhaus, weniger Schulden).";
 
@@ -231,9 +231,8 @@ public partial class WohnhausAnzeige : PanelContainer
 
     /// <summary>Was Aktionspunkte kosten – Tooltip der AP in Kopfzeile und Reiter Haus.</summary>
     public const string ApTipp =
-        "Persönliche Handlungen kosten Aktionspunkte: Werben und Heiraten, Ratsherren beschenken, sich bewerben (je 1), " +
-        "Statut-Antrag (2), Spitzel (1), Anklage (2), Bande anheuern (1), Erpresserbrief (2), Talent üben (2–6), Beruf erlernen (4), Meisterprüfung (2–4), Befördern (1), Kredit (1).\n" +
-        "Betriebe, Einstellen, Karren, Wächter, Stand und Liegenschaften sind frei. Nicht verbrauchte AP bleiben – bis zur Obergrenze.";
+        "Aktionspunkte (AP) bezahlen persönliche Handlungen wie Werben, Rat, Gericht, Hinterzimmer, Üben und Prüfungen, auch Befördern und Kredit. " +
+        "Betriebe, Einstellen, Karren, Wächter, Stand und Liegenschaften kosten keine. Was übrig bleibt, wird bis zur Obergrenze angespart.";
 
     /// <summary>„Jakob (31, rüstig) · verheiratet mit Agnes · 2 Kinder · Erbe: Konrad“.</summary>
     public static string FamilienText(Stadtwirtschaft w, Konto k)
@@ -266,15 +265,14 @@ public partial class WohnhausAnzeige : PanelContainer
 
         // Haus
         Setzen(_standZeile, StandText(w, _spieler));
-        _standZeile.TooltipText = "Euer Stand in der Stadt. Er hängt von Vermögen, Wohnhaus und Meistergraden ab und bestimmt Ämter und Steuern; der Aufstieg geschieht im Rathaus.";
+        _standZeile.TooltipText = "Euer Stand. Er hängt von Reinvermögen, Wohnhaus und Meistergraden ab und bestimmt Ämter und Steuern. Aufsteigen: im Rathaus.";
         WohnhausAktualisieren(w, waehrung);
         _apZeile.Visible = w.HatAktionspunkte;
         if (w.Daten.Aktionspunkte is { } ap)
         {
             var bonus = w.ApBonus(_spieler);
-            Setzen(_apZeile, $"Aktionspunkte: {_spieler.Aktionspunkte.Vorrat} von höchstens {ap.Hoechstens} · +{w.AktionspunkteJeRunde + bonus} zum Jahreswechsel"
-                             + (bonus > 0 ? $" (davon {bonus} als Meister oder Geldleiher)" : ""));
-            _apZeile.TooltipText = ApTipp;
+            Setzen(_apZeile, $"AP {_spieler.Aktionspunkte.Vorrat}/{ap.Hoechstens} · +{w.AktionspunkteJeRunde + bonus} am Jahresende");
+            _apZeile.TooltipText = (bonus > 0 ? $"Davon {bonus} je Jahr als Meister oder Geldleiher.\n" : "") + ApTipp;
         }
         Setzen(_statutZeile, $"Statut {w.Statut.Kuerzel()} – {w.Statut.Name()}"
                              + (w.IstArbeitszeit(_simulation.Zeit) ? " · es wird gearbeitet" : " · Feierabend")
@@ -292,9 +290,13 @@ public partial class WohnhausAnzeige : PanelContainer
         var ohneHinterzimmer = Stadtansicht.NeubauOhneHinterzimmer(_spieler); // Neubau-Probe: Stufe 1 ist ein einziger Raum
         if (_hinterKnopf is not null) _hinterKnopf.Disabled = ohneHinterzimmer;
         Setzen(_hinterzimmerText, ohneHinterzimmer
-            ? "Euer Haus hat kein Hinterzimmer. Das gibt es erst ab dem Bürgerhaus (Reiter „Haus“: Ausbauen)."
-            : "Im Hinterzimmer heuert ihr Banden an, schreibt Erpresserbriefe und stellt Wächter vor eure Häuser. "
-              + "Die Banden ziehen ab 20 Uhr los.");
+            ? "Kein Hinterzimmer – erst ab dem Bürgerhaus."
+            : "");
+        _hinterzimmerText.Visible = ohneHinterzimmer;
+        _hinterzimmerText.TooltipText = "Ausbauen: Reiter „Haus“.";
+        _hinterzimmerText.MouseFilter = Control.MouseFilterEnum.Pass;
+        if (_hinterKnopf is not null)
+            _hinterKnopf.TooltipText = ohneHinterzimmer ? "Kein Hinterzimmer – erst ab dem Bürgerhaus (Reiter „Haus“: Ausbauen)." : "";
     }
 
     /// <summary>Setzt einen Text nur, wenn er sich ändert (spart das Neuvermessen der Tafel).</summary>
@@ -326,7 +328,7 @@ public partial class WohnhausAnzeige : PanelContainer
         var text = $"erlernen ({Zahlenformat.Ganz(daten.Lehrgeld)} {w.Daten.Allgemein.Waehrung}{(ap > 0 ? $" · {ap} AP" : "")})";
         if (_lernenKnopf.Text != text) _lernenKnopf.Text = text;
         var fehlt = _spieler.Vermoegen < daten.Lehrgeld ? "Für das Lehrgeld fehlt Geld."
-            : !w.ApReichen(_spieler, befehl) ? $"Nicht genug Aktionspunkte ({_spieler.Aktionspunkte.Vorrat} von {ap})." : null;
+            : !w.ApReichen(_spieler, befehl) ? $"{ap} AP nötig, {_spieler.Aktionspunkte.Vorrat} übrig" : null;
         _lernenKnopf.Disabled = fehlt is not null;
         var volk = UiHilfe.VolksZusatz(w, _spieler, beruf);
         var tipp = fehlt ?? $"{daten.Beschreibung}\nDanach dürft ihr Werkstätten und Umlandbetriebe dieses Handwerks erwerben." +
@@ -366,7 +368,7 @@ public partial class WohnhausAnzeige : PanelContainer
             var beschriftung = $"Prüfung zum {grad + 1}. Grad ({Zahlenformat.Ganz(p.Gebuehr)} {waehrung}{(p.Ap > 0 && w.HatAktionspunkte ? $" · {p.Ap} AP" : "")})";
             if (knopf.Text != beschriftung) knopf.Text = beschriftung;
             var grund = w.MeisterpruefungVerboten(_spieler, beruf)
-                        ?? (!w.ApReichen(_spieler, befehl) ? $"Nicht genug Aktionspunkte ({_spieler.Aktionspunkte.Vorrat} von {ap})." : null);
+                        ?? (!w.ApReichen(_spieler, befehl) ? $"{ap} AP nötig, {_spieler.Aktionspunkte.Vorrat} übrig" : null);
             knopf.Disabled = grund is not null;
             var m = w.Daten.Meistergrade!;
             var nutzen = Enumerable.Range(1, 3).FirstOrDefault(st => m.GradFuerStufe(st) == grad + 1) is var stufe and > 1
@@ -395,18 +397,16 @@ public partial class WohnhausAnzeige : PanelContainer
             ? Math.Max(0, bis - s.Zeit.VergangeneMinuten) : (long?)null;
         Setzen(_wohnhausText, $"Wohnhaus: {stufe.Name}"
                    + (instand is { } rest0 ? $" – nach dem Brand in Instandsetzung (noch {rest0 / 60}:{rest0 % 60:00} h, so lange fehlt das Ansehen)"
-                      : stufe.Ansehen > 0 ? $" (+{Zahlenformat.Ganz(stufe.Ansehen)} Ansehen, Unterhalt {Zahlenformat.Ganz(stufe.Unterhalt)} {waehrung} im Jahr)" : ""));
-        _wohnhausText.TooltipText = "Das Wohnhaus gehört dem Haus, nicht einem Betrieb. Es bringt Ansehen und ist Pflicht für den Stand: " +
-                                    "Wer aufsteigen will, braucht vorher das passende Haus. Ausbauen darf man höchstens eine Stufe über dem eigenen Stand.\n" +
-                                    $"Was in den Ausbau geflossen ist, zählt als Hauswert zum Reinvermögen (jetzt {Zahlenformat.Ganz(_spieler.Hauswert)} {waehrung}) – " +
-                                    "wer baut, fällt also nicht unter die Schwelle seines Standes.";
+                      : stufe.Ansehen > 0 ? $" · Ansehen +{Zahlenformat.Ganz(stufe.Ansehen)} · Unterhalt {Zahlenformat.Ganz(stufe.Unterhalt)} {waehrung}/Jahr" : ""));
+        _wohnhausText.TooltipText = "Das Wohnhaus bringt Ansehen und ist Pflicht für den Stand. Ausbauen geht höchstens eine Stufe über dem eigenen Stand. " +
+                                    $"Der Ausbau zählt als Hauswert zum Reinvermögen (jetzt {Zahlenformat.Ganz(_spieler.Hauswert)} {waehrung}).";
 
         _hauswaechterKnopf.Visible = w.Gauner.GegenWohnhaus && _spieler.IstAktiv;
         if (_hauswaechterKnopf.Visible)
         {
             var wtext = _spieler.Hauswaechter ? "Hauswächter entlassen" : $"Hauswächter ({Zahlenformat.Ganz(w.Gauner.Daten.WaechterKosten)} {waehrung}/Jahr)";
             if (_hauswaechterKnopf.Text != wtext) _hauswaechterKnopf.Text = wtext;
-            _hauswaechterKnopf.TooltipText = "Ein Hauswächter halbiert die Chance auf Einbruch und Brand am Wohnhaus und sieht öfter, wer es war.";
+            _hauswaechterKnopf.TooltipText = "Halbiert die Chance auf Einbruch und Brand am Wohnhaus. Der Wächter sieht öfter, wer es war.";
         }
 
         var naechste = w.Wohnen.NaechsteStufe(_spieler);
@@ -522,6 +522,7 @@ public partial class WohnhausAnzeige : PanelContainer
             var knopf = $"ablösen ({Zahlenformat.Ganz(abloesung)})";
             if (_abloesenKnopf.Text != knopf) _abloesenKnopf.Text = knopf;
             _abloesenKnopf.Disabled = _spieler!.Vermoegen < abloesung;
+            _abloesenKnopf.TooltipText = _abloesenKnopf.Disabled ? $"Dafür fehlen {Zahlenformat.Ganz(Math.Ceiling(abloesung - _spieler.Vermoegen))} {waehrung}." : "";
             _kreditText.TooltipText = "Fehlt am Jahresende das Bargeld, pfändet der Büttel Lagerware zu " +
                                       $"{Zahlenformat.Ganz(bank.Daten.Kredit.PfandAnteil * 100)} % des Marktpreises.";
             return;
@@ -546,7 +547,7 @@ public partial class WohnhausAnzeige : PanelContainer
         _geberWahl.Visible = _kreditEingabe.Visible = geber.Count > 0;
         if (geber.Count == 0)
         {
-            Setzen(_kreditText, "Kredit: In der Stadt verleiht noch niemand Geld.");
+            Setzen(_kreditText, "Niemand in der Stadt verleiht Geld.");
             return;
         }
         for (var i = 0; i < geber.Count; i++)
@@ -558,12 +559,12 @@ public partial class WohnhausAnzeige : PanelContainer
         if (_leihenKnopf.Text != beschriftung) _leihenKnopf.Text = beschriftung;
         var g0 = _geber[Math.Clamp(_geberWahl.Selected, 0, _geber.Count - 1)];
         var grund = bank.KreditVerboten(g0, _spieler!, _kreditBetrag.Value, _kreditJahre.Selected + 1)
-                    ?? (!w.ApReichen(_spieler!, befehl) ? $"Nicht genug Aktionspunkte ({_spieler!.Aktionspunkte.Vorrat} von {ap})." : null);
+                    ?? (!w.ApReichen(_spieler!, befehl) ? $"{ap} AP nötig, {_spieler!.Aktionspunkte.Vorrat} übrig" : null);
         _leihenKnopf.Disabled = grund is not null;
         var satz = bank.Zinssatz(g0);
         var tipp = (grund is not null ? grund + "\n\n" : "") +
-                   $"Zinsen laufen stündlich auf ({Zahlenformat.Ganz(satz * 100)} % im Jahr); am Jahresende sind Zinsen und eine gleiche Rate fällig. " +
-                   $"Höchstens {Zahlenformat.Ganz(bank.Daten.Kredit.KreditwuerdigAnteil * 100)} % eures Reinvermögens. Geliehenes Geld zählt nicht zum Vermögen." +
+                   $"{Zahlenformat.Ganz(satz * 100)} % Zinsen im Jahr. Am Jahresende sind Zinsen und eine gleiche Rate fällig. " +
+                   $"Höchstens {Zahlenformat.Ganz(bank.Daten.Kredit.KreditwuerdigAnteil * 100)} % eures Reinvermögens; Geliehenes zählt nicht zum Vermögen." +
                    (bank.IstWucher(satz) ? "\nDieser Zins ist Wucher – euer Schuldschein wäre ein Beweis gegen den Geldleiher." : "");
         if (_leihenKnopf.TooltipText != tipp) _leihenKnopf.TooltipText = tipp;
     }

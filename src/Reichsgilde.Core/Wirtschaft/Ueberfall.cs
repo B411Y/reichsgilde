@@ -50,7 +50,7 @@ internal static class Ueberfall
         }
         else
         {
-            w.Melden(Meldungsart.Ueberfall, $"Überfall {wo}: Die Eskorte schlägt {wer.Replace("Eine ", "eine ")} in die Flucht.", betrieb: karren.Heimat,
+            w.Melden(Meldungsart.Ueberfall, $"Überfall {wo}: Das Geleit schlägt {wer.Replace("Eine ", "eine ")} in die Flucht.", betrieb: karren.Heimat,
                 wichtigkeit: Meldungswichtigkeit.Normal);
         }
         // Für die Darstellung (liest nur): eine Bande der Landstraße, kein Haus dahinter.

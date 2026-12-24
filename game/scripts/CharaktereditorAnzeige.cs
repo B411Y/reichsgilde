@@ -65,8 +65,8 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _kopfHinweis.MouseFilter = MouseFilterEnum.Ignore;
         EditorStil.Text(links, "Ziehen dreht den Kopf, das Mausrad zoomt.", "EdHinweis", "vorschau_breite");
         var wuerfel = EditorStil.Container<HBoxContainer>(links, "EdZeile");
-        EditorStil.Knopf(wuerfel, "Zufall", Wuerfeln, tipp: "Würfelt Gesicht und Haut innerhalb der Grenzen des Volkes. Die Kopfform bleibt.");
-        EditorStil.Knopf(wuerfel, "Zurücksetzen", Zuruecksetzen, tipp: "Alles zurück auf den Vorschlag des Volkes.");
+        EditorStil.Knopf(wuerfel, "Zufall", Wuerfeln);
+        EditorStil.Knopf(wuerfel, "Zurücksetzen", Zuruecksetzen);
 
         _reiter.ThemeTypeVariation = "EdReiter";
         _reiter.CustomMinimumSize = new Vector2(EditorStil.Mass("spalte_breite"), EditorStil.Mass("blatt_hoehe"));
@@ -88,7 +88,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         Aufbauen();
         // Passt Vorschau und Reiter nicht nebeneinander ins Bild (Hochformat, kleines Fenster), stehen sie untereinander statt waagrecht zu rollen
         TreeEntered += () => { GetViewport().SizeChanged += Anpassen; Callable.From(Anpassen).CallDeferred(); };
-        TreeExited += () => { if (GetViewport() is { } v) v.SizeChanged -= Anpassen; };
+        TreeExiting += () => { if (GetViewport() is { } v) v.SizeChanged -= Anpassen; }; // nicht TreeExited: Dann gibt es kein Fenster mehr, und beim Umhängen hinge Anpassen doppelt daran
     }
 
     private BoxContainer _reihe = null!;
@@ -127,7 +127,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _frisur = "";
         Wahl = new EditorWahl(volk, geschlecht);
         Aufbauen();
-        _hinweis.Text = hinweis ? "Volk oder Geschlecht haben sich geändert: Kopf, Haut, Haar und Bart stehen wieder auf dem Vorschlag des Volkes." : "";
+        _hinweis.Text = hinweis ? "Volk oder Geschlecht geändert: alles auf dem Vorschlag des Volkes." : "";
         return true;
     }
 
@@ -207,7 +207,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             foreach (var kopf in koepfe)
             {
                 var form = kopf;
-                var knopf = EditorStil.Knopf(zeile, $"Kopf {kopf.Nummer}", () => KopfWaehlen(form), tipp: form.Name, breite: "");
+                var knopf = EditorStil.Knopf(zeile, $"Kopf {kopf.Nummer}", () => KopfWaehlen(form), breite: "");
                 knopf.ToggleMode = true;
                 knopf.ButtonGroup = gruppe;
                 knopf.ButtonPressed = kopf.Kennung == Wahl.Kopf;
@@ -248,7 +248,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         {
             EditorStil.Text(_reglerListe, _kopfHinweis.Text != ""
                 ? "Ohne Kopf gibt es keine Gesichtsregler."
-                : "Dieser Kopf hat noch keine Formschlüssel für die Gesichtsregler; sie erscheinen, sobald das Kopfpaket sie liefert.", "EdHinweis", "hinweis_breite");
+                : "Für diesen Kopf gibt es noch keine Gesichtsregler.", "EdHinweis", "hinweis_breite");
             return;
         }
         foreach (var (name, gene) in EditorGruppen.Ordnen(sichtbar))
@@ -272,7 +272,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             ThemeTypeVariation = "EdRegler", MinValue = min, MaxValue = max, Step = EditorStil.Mass("regler_schritt"),
             Value = Wahl.Werte[gen.Kennung], FocusMode = FocusModeEnum.All, SizeFlagsVertical = SizeFlags.ShrinkCenter,
             CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0), SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            TooltipText = $"{gen.Name}: {gen.Beschreibung}\nMitte des Volkes: {mitte.Mittel}. Ziehen oder mit den Pfeiltasten verstellen.",
+
         };
         schieber.SetMeta(Tooltips.NichtFesthalten, true);
         schieber.SetMeta(Tooltips.NaheMeta, true); // Tooltip direkt am Regler; Ziehen darf ihn nicht festheften (NichtFesthalten)
@@ -303,7 +303,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _alleFarben = new CheckBox
         {
             Text = "Alle Farben erlauben", ThemeTypeVariation = "EdHaken", FocusMode = FocusModeEnum.All,
-            TooltipText = "Hebt die Grenzen des Volkes auf: ein freier Farbwähler mit dem ganzen Farbraum. Kinder erben ihre Haut weiter im Rahmen ihres Volkes.",
+            TooltipText = "Hebt die Grenzen des Volkes auf: freie Farbwahl. Kinder erben ihre Haut weiter im Rahmen ihres Volkes.",
         };
         _alleFarben.Toggled += an =>
         {
@@ -329,7 +329,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             var schieber = new HSlider
             {
                 ThemeTypeVariation = "EdRegler", Step = EditorStil.Mass("regler_schritt"), FocusMode = FocusModeEnum.All, SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0), SizeFlagsHorizontal = SizeFlags.ExpandFill, TooltipText = $"{gen.Name}, im Rahmen des Volkes: {gen.Beschreibung}",
+                CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0), SizeFlagsHorizontal = SizeFlags.ExpandFill
             };
             schieber.SetMeta(Tooltips.NichtFesthalten, true);
             schieber.SetMeta(Tooltips.NaheMeta, true);
@@ -389,7 +389,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         {
             var helligkeit = (int)Math.Round(Mathf.Lerp(hMax, hMin, i / 4f)); // hell bis dunkel (Gen: 255 = hell), der Ton bleibt in der Mitte des Volkes
             var tonWert = ton.Grenzen(_volk).Mittel;
-            var knopf = EditorStil.Knopf(_schnellwahl, "", () => HautWaehlen(helligkeit, tonWert), tipp: "Hautton", breite: "");
+            var knopf = EditorStil.Knopf(_schnellwahl, "", () => HautWaehlen(helligkeit, tonWert), breite: "");
             knopf.CustomMinimumSize = new Vector2(EditorStil.Mass("schnellfeld"), EditorStil.Mass("schnellfeld"));
             var muster = new ColorRect { Color = EditorStil.HautAusGenen(helligkeit, tonWert), MouseFilter = MouseFilterEnum.Ignore };
             knopf.AddChild(muster);

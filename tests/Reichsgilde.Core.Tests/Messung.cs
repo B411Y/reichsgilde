@@ -86,6 +86,9 @@ static class Messung
         // Rechenzeit einer Partie (14.11.2026): … -- messen tempo [Jahre] [Startwerte] [--karte=koeln] – siehe Tempomessung.cs
         if (args.Length > 0 && args[0] == "tempo")
             return Tempomessung.Erstellen(args[1..]);
+        // Dauertest mit Zufall (Fuzzing, 23.12.2026): … -- messen dauertest [Startzahlen] [Jahre] [--minuten=…] [--ab=…] – siehe Dauertest.cs
+        if (args.Length > 0 && args[0] == "dauertest")
+            return Dauertest.Erstellen(args[1..]);
         var daten = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
         var mitKarte = args.Contains("greybox");
         args = args.Where(a => a != "greybox").ToArray();

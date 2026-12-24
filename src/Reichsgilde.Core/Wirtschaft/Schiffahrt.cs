@@ -393,9 +393,9 @@ public sealed class Schiffahrt
         var rueck = a.Rueckfracht.Where(x => x.Value > 0).ToList();
         if (hin.Count == 0 && rueck.Count == 0) return "Der Auftrag ist leer.";
         foreach (var (ware, _) in hin)
-            if (!stadt.Kauft(ware)) return $"{stadt.Name} kauft kein {ware}.";
+            if (!stadt.Kauft(ware)) return $"{stadt.Name} kauft {ware} nicht.";
         foreach (var (ware, _) in rueck)
-            if (!stadt.Verkauft(ware)) return $"In {stadt.Name} gibt es kein {ware} zu kaufen.";
+            if (!stadt.Verkauft(ware)) return $"{ware} gibt es in {stadt.Name} nicht zu kaufen.";
         long Raeume(IEnumerable<KeyValuePair<string, int>> teil) => teil.Sum(x => (x.Value - 1L) / schiff.Daten.KapazitaetJeSorte + 1); // long: kein Überlauf bei riesigen Mengen
         var fasst = $"{schiff.Name} fasst {schiff.Daten.Sorten} × {schiff.Daten.KapazitaetJeSorte} Stück (je Laderaum eine Ware).";
         if (Raeume(hin) > schiff.Daten.Sorten) return "Zu viel Hinfracht: " + fasst;
@@ -418,6 +418,13 @@ public sealed class Schiffahrt
         if (rueckkosten > konto.Vermoegen - einkauf + erloes)
             return $"Die Rückfracht kostet in {stadt.Name} etwa {Zahlenformat.Ganz(rueckkosten)} {waehrung} – so viel habt ihr nicht.";
         return null;
+    }
+
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        foreach (var schiff in _schiffe)
+            if (schiff.Auftrag is { } a && a.Betrieb == alt) schiff.Auftrag = a with { Betrieb = neu };
     }
 
     /// <summary>Führt einen Befehl des Schiffshandels aus (aufgerufen von <see cref="Stadtwirtschaft.Ausfuehren"/>).</summary>

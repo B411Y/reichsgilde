@@ -1342,7 +1342,7 @@ public partial class Stadtansicht
         "Kröte" => new Color(0.42f, 0.48f, 0.22f),
         "Gerste" => new Color(0.80f, 0.68f, 0.30f),
         "Roggen" => new Color(0.66f, 0.55f, 0.28f),
-        "Lumpen" => new Color(0.70f, 0.68f, 0.62f),
+        "Stoff" => new Color(0.70f, 0.68f, 0.62f),
         "Wachs" => new Color(0.90f, 0.80f, 0.45f),
         "Lavendel" => new Color(0.55f, 0.43f, 0.78f),
         "Jasmin" => new Color(0.96f, 0.95f, 0.88f),

@@ -238,11 +238,11 @@ public partial class BauAnzeige : PanelContainer
         var waehrung = w.Daten.Allgemein.Waehrung;
         Hauptmenue.Text(_inhalt, "Bauen", 22, Gold, zentriert: true);
         Umschalter();
-        Hauptmenue.Text(_inhalt, $"Vermögen: {Zahlenformat.Ganz(_spieler!.Vermoegen)} {waehrung}", 15, Hell).TooltipText = "Euer Bargeld: Bauen kostet sofort, die Baustelle braucht dann Zeit.";
-        Hauptmenue.Text(_inhalt, "Wählt ein Gebäude, dann zeigt ein Umriss an der Maus, wo es steht. " + (w.Bauen.ZeilenAktiv
-                ? "Gebaut wird nur in den farbigen Bauzonen, in einer Häuserzeile an der Front einer Straße; fern einer Front ist kein Bau möglich."
-                : "Gebaut wird nur in den farbigen Bauzonen und auf Bauplätzen – am Raster von 2 m (V blendet die Rasterlinien ein und aus), mit der Vorderseite an einer Straße."),
-            13, Grau, umbruchBreite: Breite);
+        Hauptmenue.Text(_inhalt, $"Bargeld: {Zahlenformat.Ganz(_spieler!.Vermoegen)} {waehrung}", 15, Hell).TooltipText = "Euer Bargeld: Bauen kostet sofort, die Baustelle braucht dann Zeit.";
+        Hauptmenue.Text(_inhalt, "Gebäude wählen, dann den Platz.", 13, Grau, umbruchBreite: Breite)
+            .MitTipp(w.Bauen.ZeilenAktiv
+                ? "Gebaut wird nur in den farbigen Bauzonen, in einer Häuserzeile an der Front einer Straße."
+                : "Gebaut wird in den farbigen Bauzonen und auf Bauplätzen, am Raster von 2 m, Vorderseite an einer Straße. V blendet das Raster ein.");
 
         LagenLegende(w);
 
@@ -280,11 +280,11 @@ public partial class BauAnzeige : PanelContainer
         var zeile = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         zeile.AddThemeConstantOverride("separation", 6);
         _inhalt.AddChild(zeile);
-        foreach (var (name, wege, tipp) in new[] { ("Gebäude", false, "Neue Häuser und Werkstätten bauen."), ("Wege (G)", true, "Wege anklicken und ausbauen: Kies, Pflaster, Antrag im Rat.") })
+        foreach (var (name, wege) in new[] { ("Gebäude", false), ("Wege (G)", true) })
         {
             var knopf = new Button
             {
-                Text = name, ToggleMode = true, ButtonPressed = _wege == wege, FocusMode = FocusModeEnum.None, TooltipText = tipp,
+                Text = name, ToggleMode = true, ButtonPressed = _wege == wege, FocusMode = FocusModeEnum.None,
                 CustomMinimumSize = new Vector2(150, 32), SizeFlagsHorizontal = SizeFlags.ExpandFill,
             };
             var ziel = wege;
@@ -298,7 +298,7 @@ public partial class BauAnzeige : PanelContainer
     {
         Hauptmenue.Text(_inhalt, "Wege", 22, Gold, zentriert: true);
         Umschalter();
-        Hauptmenue.Text(_inhalt, "Alle Wege der Stadt leuchten in der Farbe ihres Belags. Fahrt mit der Maus über einen Weg, um Belag, nächste Stufe, Kosten und Bauzeit zu sehen; ein Klick öffnet die Wegtafel zum Ausbauen.",
+        Hauptmenue.Text(_inhalt, "Weg anklicken: Ausbau",
             13, Grau, umbruchBreite: Breite);
         foreach (var (name, stufe, baustelle, tipp) in new[]
         {
@@ -348,25 +348,27 @@ public partial class BauAnzeige : PanelContainer
         Hauptmenue.Text(_inhalt, "Platz wählen", 22, Gold, zentriert: true);
         Hauptmenue.Text(_inhalt, g.Name, 17, Hell, zentriert: true);
         Hauptmenue.Text(_inhalt,
-            $"Fläche {Zahlenformat.Ganz(vorschau.Grundriss.Breite)} × {Zahlenformat.Ganz(vorschau.Grundriss.Tiefe)} m (mit 2 m Vorplatz; auf einem Wohnhausplatz passt sich ein Wohnhaus ein) · Bauzeit {BauzeitText(vorschau.BauzeitMinuten)} · " +
-            $"Kosten {Zahlenformat.Ganz(vorschau.Kosten)} {waehrung}", 14, Grau, umbruchBreite: Breite);
+            $"{Zahlenformat.Ganz(vorschau.Grundriss.Breite)} × {Zahlenformat.Ganz(vorschau.Grundriss.Tiefe)} m · Bauzeit {BauzeitText(vorschau.BauzeitMinuten)} · " +
+            $"Kosten {Zahlenformat.Ganz(vorschau.Kosten)} {waehrung}", 14, Grau, umbruchBreite: Breite)
+            .MitTipp("Fläche mit 2 m Vorplatz. Auf einem Wohnhausplatz passt sich ein Wohnhaus ein.");
 
         // Zustand des Umrisses: grün oder rot mit Grund
         if (_stadt!.BauAuftrag is null)
-            Hauptmenue.Text(_inhalt, "Bewegt die Maus über die Stadt.", 15, Grau, umbruchBreite: Breite);
+            Hauptmenue.Text(_inhalt, "Maus über die Stadt bewegen.", 15, Grau, umbruchBreite: Breite);
         else if (_stadt.BauGrund is { } grund)
             Hauptmenue.Text(_inhalt, "✗ " + grund, 15, Rot, umbruchBreite: Breite);
         else
-            Hauptmenue.Text(_inhalt, "✔ Hier kann gebaut werden – Klick setzt das Gebäude.", 15, Gruen, umbruchBreite: Breite);
+            Hauptmenue.Text(_inhalt, "✔ Klick baut hier.", 15, Gruen, umbruchBreite: Breite);
         if (_stadt.BauAuftrag?.Front is not null)
-            Hauptmenue.Text(_inhalt, "An der Front der Zeile: Das Gebäude rastet bündig ein, die Straße bestimmt seine Drehung.", 13, Grau, umbruchBreite: Breite);
+            Hauptmenue.Text(_inhalt, "✔ An der Front", 13, Grau, umbruchBreite: Breite)
+                .MitTipp("An der Front der Zeile rastet das Gebäude ein; die Straße bestimmt die Drehung.");
         if (_stadt.BauAuftrag is { } auftrag && w.Bauen.Vorschau(_spieler!, auftrag) is { Weichen.Count: > 0 } hier)
             AbrissZeigen(w, hier);
         if (_stadt.BauGrund is null && _stadt.BauzoneUnterMaus is { NurWerkstaetten: true }) // rot nennt der Grund es schon
-            Hauptmenue.Text(_inhalt, "Werkstatt-Bauplatz: Hier dürfen nur Werkstätten stehen.", 13, Grau, umbruchBreite: Breite).TooltipText = WerkstattTippText;
+            Hauptmenue.Text(_inhalt, "Nur Werkstätten.", 13, Grau, umbruchBreite: Breite).MitTipp(WerkstattTippText);
         FahrwegZeigen(g.Beispiel);
-        Hauptmenue.Text(_inhalt, "R dreht das Gebäude (nur ohne Zeile – an der Front stellt die Straße es) · Q/E drehen die Kamera · Rechtsklick oder Esc: zurück zur Auswahl",
-            13, Grau, umbruchBreite: Breite);
+        Hauptmenue.Text(_inhalt, "R drehen · Q/E Kamera · Esc zurück",
+            13, Grau, umbruchBreite: Breite).MitTipp("R dreht nur ohne Häuserzeile; an der Front stellt die Straße das Gebäude.");
 
         var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         knoepfe.AddThemeConstantOverride("separation", 10);
@@ -388,8 +390,8 @@ public partial class BauAnzeige : PanelContainer
         var reicht = _spieler!.Vermoegen + 0.5 >= gesamt;
         Hauptmenue.Text(_inhalt, $"Hier weichen: {Stadtansicht.AbrissText(hier.Weichen)}", 14, Gold, umbruchBreite: Breite);
         Hauptmenue.Text(_inhalt,
-            $"Abriss-Geld {Zahlenformat.Ganz(hier.Abriss)} {waehrung}, mit dem Bau {Zahlenformat.Ganz(gesamt)} {waehrung} – " +
-            (reicht ? "euer Geld reicht." : $"euer Geld reicht nicht, es fehlen {Zahlenformat.Ganz(gesamt - _spieler.Vermoegen)} {waehrung}."),
+            $"Abriss {Zahlenformat.Ganz(hier.Abriss)} + Bau = {Zahlenformat.Ganz(gesamt)} {waehrung}. " +
+            (reicht ? "Euer Geld reicht." : $"⚠ Es fehlen {Zahlenformat.Ganz(gesamt - _spieler.Vermoegen)} {waehrung}."),
             14, reicht ? Gruen : Rot, umbruchBreite: Breite);
     }
 
@@ -402,27 +404,25 @@ public partial class BauAnzeige : PanelContainer
         var vorschau = w.Bauen.Vorschau(_spieler!, g.Beispiel);
         Hauptmenue.Text(_inhalt, "Euer Platz in der Stadt", 22, Gold, zentriert: true);
         Hauptmenue.Text(_inhalt, wahl.WohnhausOffen ? $"Schritt 1 von 2: Wohnhaus ({g.Name})" : $"Schritt 2 von 2: Werkstatt ({g.Name})", 17, Hell, zentriert: true);
-        Hauptmenue.Text(_inhalt,
-            "Ihr wählt selbst, wo Euer Haus beginnt: erst den Platz des Wohnhauses, dann den der Werkstatt. " +
-            (w.Bauen.ZeilenAktiv
-                ? "Das Haus kommt in eine Häuserzeile an der Front einer Straße in den farbigen Bauzonen; fern einer Front ist kein Bau möglich. "
-                : "Erlaubt ist jede freie Stelle in den farbigen Bauzonen – am Raster von 2 m (V blendet die Rasterlinien ein und aus), mit der Vorderseite an einer Straße. ") +
-            "Beides kostet nichts und steht sofort.",
-            13, Grau, umbruchBreite: Breite);
-        Hauptmenue.Text(_inhalt, $"Fläche {Zahlenformat.Ganz(vorschau.Grundriss.Breite)} × {Zahlenformat.Ganz(vorschau.Grundriss.Tiefe)} m (mit 2 m Vorplatz)", 14, Grau, umbruchBreite: Breite);
+        Hauptmenue.Text(_inhalt, "Erst den Platz des Wohnhauses wählen, dann den der Werkstatt. Kostet nichts.", 13, Grau, umbruchBreite: Breite)
+            .MitTipp(w.Bauen.ZeilenAktiv
+                ? "Gebaut wird nur in den farbigen Bauzonen, in einer Häuserzeile an der Front einer Straße."
+                : "Gebaut wird in den farbigen Bauzonen, am Raster von 2 m, Vorderseite an einer Straße. V blendet das Raster ein.");
+        Hauptmenue.Text(_inhalt, $"{Zahlenformat.Ganz(vorschau.Grundriss.Breite)} × {Zahlenformat.Ganz(vorschau.Grundriss.Tiefe)} m", 14, Grau, umbruchBreite: Breite)
+            .MitTipp("Fläche mit 2 m Vorplatz.");
         LagenLegende(w);
 
         // Zustand des Umrisses: grün oder rot mit Grund
         if (_stadt!.BauAuftrag is null)
-            Hauptmenue.Text(_inhalt, "Bewegt die Maus über die Stadt.", 15, Grau, umbruchBreite: Breite);
+            Hauptmenue.Text(_inhalt, "Maus über die Stadt bewegen.", 15, Grau, umbruchBreite: Breite);
         else if (_stadt.BauGrund is { } grund)
             Hauptmenue.Text(_inhalt, "✗ " + grund, 15, Rot, umbruchBreite: Breite);
         else
-            Hauptmenue.Text(_inhalt, wahl.WohnhausOffen ? "✔ Hier kann das Wohnhaus stehen – Klick wählt den Platz." : "✔ Hier kann die Werkstatt stehen – Klick wählt den Platz.", 15, Gruen, umbruchBreite: Breite);
+            Hauptmenue.Text(_inhalt, "✔ Klick wählt den Platz.", 15, Gruen, umbruchBreite: Breite);
         if (_stadt.BauGrund is null && _stadt.BauzoneUnterMaus is { NurWerkstaetten: true }) // rot nennt der Grund es schon
-            Hauptmenue.Text(_inhalt, "Werkstatt-Bauplatz: Hier dürfen nur Werkstätten stehen.", 13, Grau, umbruchBreite: Breite).TooltipText = WerkstattTippText;
+            Hauptmenue.Text(_inhalt, "Nur Werkstätten.", 13, Grau, umbruchBreite: Breite).MitTipp(WerkstattTippText);
         FahrwegZeigen(g.Beispiel);
-        Hauptmenue.Text(_inhalt, "R dreht das Gebäude (nur ohne Zeile – an der Front stellt die Straße es) · Q/E drehen die Kamera", 13, Grau, umbruchBreite: Breite);
+        Hauptmenue.Text(_inhalt, "R drehen · Q/E Kamera", 13, Grau, umbruchBreite: Breite).MitTipp("R dreht nur ohne Häuserzeile; an der Front stellt die Straße das Gebäude.");
 
         var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         _inhalt.AddChild(knoepfe);
@@ -446,7 +446,7 @@ public partial class BauAnzeige : PanelContainer
             Hauptmenue.Text(zeile, FahrwegAnzeige.Kurz(f), 15, Schriften.LesbareFarbe(Fahrzeitstufen.Stufe(f.Hin))).MouseFilter = MouseFilterEnum.Pass;
         }
         if (_stadt.FahrwegAmpeln.Count == 0) return;
-        var legende = new HBoxContainer { TooltipText = "Die Marken auf den freien Bauorten zeigen, wie lange der Startkarren von dort zum nächsten Marktplatz fährt (hin).", MouseFilter = MouseFilterEnum.Stop };
+        var legende = new HBoxContainer { TooltipText = "Die Marken zeigen die Fahrzeit des Startkarrens zum nächsten Marktplatz (hin).", MouseFilter = MouseFilterEnum.Stop };
         legende.AddThemeConstantOverride("separation", 6);
         _inhalt.AddChild(legende);
         foreach (var (farbe, text) in new[] { (Fahrzeitstufen.Gruen, $"bis {Fahrzeitstufen.GruenBis} min"), (Fahrzeitstufen.Gelb, $"bis {Fahrzeitstufen.GelbBis} min"), (Fahrzeitstufen.Rot, "weiter") })
@@ -493,7 +493,7 @@ public partial class BauAnzeige : PanelContainer
                 BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
                 ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 6, ContentMarginBottom = 6,
             });
-            var text = new Label { Text = "Nur Werkstätten\nDieser Bauplatz ist für Werkstätten freigehalten –\nein Wohnhaus darf hier nicht stehen.", MouseFilter = MouseFilterEnum.Ignore };
+            var text = new Label { Text = "Nur Werkstätten\nDieser Bauplatz ist für Werkstätten freigehalten.", MouseFilter = MouseFilterEnum.Ignore };
             text.AddThemeFontSizeOverride("font_size", 14);
             _werkstattTipp.AddChild(text);
             AddChild(_werkstattTipp);
