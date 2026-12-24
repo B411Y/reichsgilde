@@ -6,29 +6,29 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Die Leiste oben während des Setzens reihum: wer dran ist, wer schon steht und wer noch kommt, darunter eine kurze Zeile zum Geschehen.
-/// Aussehen: ein Holzschild der Zunftlade (<c>zunftlade_thema.tres</c>). Sie fängt keine Klicks ab.
+/// Aussehen: schmaler Steinrahmen um dunkles Holz wie das Marktfenster (<c>TischRahmenSchmal</c>). Sie fängt keine Klicks ab.
 /// </summary>
 public partial class PlatzwahlLeisteAnzeige : Control
 {
-    private LadeFlaeche _schild = null!;
+    private SteinRahmen _schild = null!;
     private HFlowContainer _reihe = null!;
     private Label _zeile = null!;
     private string _plan = "";
 
     public override void _Ready()
     {
-        LadeStil.Anwenden(this);
+        Theme = FensterStil.Thema;
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _schild = LadeStil.Flaeche(this, "LadeSchild");
-        _schild.MouseFilter = MouseFilterEnum.Ignore;
+        _schild = new SteinRahmen("TischRahmenSchmal") { MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_schild);
         var spalte = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         _schild.AddChild(spalte);
         _reihe = new HFlowContainer { Alignment = FlowContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore };
         _reihe.AddThemeConstantOverride("h_separation", FensterStil.Mass("spalten_abstand", "WuerfelMasse"));
         spalte.AddChild(_reihe);
-        _zeile = LadeStil.Text(spalte, "");
-        _zeile.HorizontalAlignment = HorizontalAlignment.Center;
+        _zeile = new Label { ThemeTypeVariation = "TischDunkelWort", HorizontalAlignment = HorizontalAlignment.Center };
+        spalte.AddChild(_zeile);
         _zeile.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Hide();
     }
@@ -45,10 +45,11 @@ public partial class PlatzwahlLeisteAnzeige : Control
         // Mittig; steht rechts die Bautafel (ab <rechtsFrei>), rückt die Leiste nach links und bricht um
         var rand = FensterStil.Mass("leiste_rand", "WuerfelMasse");
         var grenze = Math.Min(Size.X, rechtsFrei);
-        var breite = Math.Min(FensterStil.Mass("leiste_breite", "WuerfelMasse"), grenze - 2 * rand);
+        var breite = Math.Max(Math.Min(FensterStil.Mass("leiste_breite", "WuerfelMasse"), grenze - 2 * rand),
+            Math.Min(FensterStil.Mass("leiste_min", "WuerfelMasse"), Size.X - 2 * rand));
         _schild.CustomMinimumSize = new Vector2(breite, 0);
         _schild.Size = new Vector2(breite, _schild.GetCombinedMinimumSize().Y);
-        _schild.Position = new Vector2(Math.Min((Size.X - breite) / 2, grenze - rand - breite), FensterStil.Mass("leiste_oben", "WuerfelMasse"));
+        _schild.Position = new Vector2(Math.Max(rand, Math.Min((Size.X - breite) / 2, grenze - rand - breite)), FensterStil.Mass("leiste_oben", "WuerfelMasse"));
 
         var eintraege = Wuerfeltafel.Leiste(s);
         var plan = meldung + "|" + string.Join(";", eintraege.Select(e => $"{e.Haus.Inhaber}{e.Steht}{e.Dran}"));
@@ -63,8 +64,11 @@ public partial class PlatzwahlLeisteAnzeige : Control
             wappen.MouseFilter = MouseFilterEnum.Ignore;
             paar.AddChild(wappen);
             var name = e.Haus == spieler ? "Ihr" : e.Haus.Inhaber;
-            LadeStil.Text(paar, $"{i + 1}. {name}{(e.Dran ? " – jetzt" : e.Steht ? " – steht" : "")}",
-                e.Dran ? "LadeTextGut" : e.Steht ? "LadeTextLeise" : "LadeText");
+            paar.AddChild(new Label // wer dran ist, leuchtet; wer steht, tritt zurück
+            {
+                Text = $"{i + 1}. {name}", ThemeTypeVariation = e.Dran ? "TischDunkelLageGut" : e.Steht ? "TischDunkelLeise" : "TischDunkelWort",
+                MouseFilter = MouseFilterEnum.Ignore,
+            });
             _reihe.AddChild(paar);
         }
         _zeile.Text = meldung;

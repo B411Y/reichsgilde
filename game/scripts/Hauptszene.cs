@@ -65,6 +65,8 @@ namespace Reichsgilde;
 ///   --beruf=Steinmetz  Startberuf der Testpartie (Schmied, Tischler, Steinmetz, Alchimist, Wirt, Prediger, Dieb, Gardist, Geldleiher)
 ///   --wuerfeln=1       die Partie beginnt wie aus dem Menü mit dem Würfeln um die Reihenfolge (--wuerfeln=0 mit --neuepartie=1: Menü ohne Würfeln)
 ///   --wurfauto=1       Klicktest: der Spieler würfelt und drückt „Weiter“ von selbst
+///   --wurfbahn=schraeg Klicktest: nur schräge (bzw. stapel, gueltig) Würfelbahnen, für den Hinweis beim ungültigen Wurf
+///   --rivalen=7        ohne Menü: so viele Rivalen statt drei, höchstens so viele, wie die Karte fasst
 ///   --startwahl=1      die Partie beginnt mit der Platzwahl wie aus dem Menü: erst das Wohnhaus, dann die Werkstatt in eine Bauzone setzen
 ///                      (ohne Angabe: gelost wie die KI-Häuser; mit --bauen=1 --bauort=x,z,drehung --bauklick=1|2 sitzt der Umriss gleich dort)
 ///                      --bauort2=x,z,drehung setzt den Umriss des zweiten Schritts (Werkstatt), bis die Maus bewegt wird
@@ -1172,7 +1174,7 @@ public partial class Hauptszene : Node
         var haeuser = Partiebesetzung.HoechstensKi(karte, neu?.Aufstellung ?? Aufstellungsart.Gelost, daten);
         neu ??= new NeuePartie(Startvermoegen: startvermoegen, Beruf: optionen.GetValueOrDefault("beruf", "Schmied"),
             Glaube: optionen.TryGetValue("glaube", out var g) && Enum.TryParse<Reichsgilde.Core.Glaube.Konfession>(g, true, out var konfession) ? konfession : null,
-            Rivalen: Math.Min(3, haeuser),
+            Rivalen: Math.Min(optionen.TryGetValue("rivalen", out var rivalenText) && int.TryParse(rivalenText, out var rivalen) ? Math.Max(0, rivalen) : 3, haeuser), // --rivalen=7: nur ohne Menü
             Startwahl: optionen.GetValueOrDefault("startwahl") == "1", // --startwahl=1: der Spieler setzt Wohnhaus und Werkstatt selbst (Hauptszene.Startwahl.cs)
             Wuerfeln: optionen.GetValueOrDefault("wuerfeln") == "1"); // --wuerfeln=1: wie aus dem Menü um die Reihenfolge würfeln (Hauptszene.Wuerfeln.cs)
         if (neu.Rivalen > haeuser) neu = neu with { Rivalen = haeuser };

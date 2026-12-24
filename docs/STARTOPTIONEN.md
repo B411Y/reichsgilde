@@ -425,6 +425,8 @@ Zum Bauen und Leerstand:
 | `--bauwandern` | `<Sekunden je Runde>` | nur für Messungen: Im Baumodus bzw. bei der Platzwahl wandert der Umriss wie eine bewegte Maus im Kreis über den Bildausschnitt, auch auf einem unsichtbaren Desktop; z. B. `--startwahl=1 --ladezeit=dauer --bauwandern=8`; `Stadtansicht.Bauen.cs` | Bauen |
 | `--wuerfeln=1` | Die Partie beginnt wie aus dem Menü mit dem Würfeln um die Reihenfolge, danach setzt reihum jedes Haus (geht vor `--startwahl`; mit `--startwert=`, `--karte=`). Ohne Menü ist es sonst aus. `--wuerfeln=0` nur für den Klicktest über das Menü (`--neuepartie=1`): neue Partie ohne Würfeln. Mit `--bauort`, `--bauklick=2`, `--bauort2` setzt der Spieler, sobald er dran ist. |
 | `--wurfauto=1` | Klicktest: Der Spieler würfelt und drückt auf der Ergebnistafel „Weiter“ von selbst. |
+| `--wurfbahn=schraeg` | Klicktest: Die Würfelbühne im Spiel nimmt nur schräge (bzw. `stapel`, `gueltig`) Bahnen, für den Hinweis beim ungültigen Wurf. |
+| `--rivalen=<n>` | Start ohne Menü: so viele Rivalen statt drei, höchstens so viele, wie die Karte fasst (`--karte=probestadt --rivalen=7`: acht Häuser). |
 | `--bauklick` | `1` | dort die Rückfrage öffnen; `=2` gleich bauen (bei der Platzwahl auch den zweiten Schritt) | Bauen |
 | `--fahrwegzeit` | `1` | Kosten des Fahrwegs im Baumodus ins Protokoll: `[fahrweg] … Wege bei x \| z: Kern … ms, Bild … ms` bei jeder neuen Stelle des Umrisses, `[fahrweg] Ampeln: …` am Ende der Suche; mit `--bauen=werkstatt:<Art> --bauort=…` | Bauen |
 | `--aufsteigen` | `1` | Wohnhaus zum Bürgerhaus ausbauen und zum Bürger aufsteigen, damit Werkstätten erlaubt sind; mit `--vermoegen=30000` | Bauen |

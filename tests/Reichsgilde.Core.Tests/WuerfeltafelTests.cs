@@ -76,8 +76,36 @@ static class WuerfeltafelTests
         Pruefe.Wahr(!takt.Faellig(0.6, true), "nach der Sperre zählt die Pause neu");
     }
 
+    // Die Maße wie im Fenster-Thema (WuerfelMasse)
+    static readonly WuerfelMasse Masse = new(720, 420, 176, 116, 76, 32, 8, 640, 1100);
+    const float Leisten = 310;
+
+    static void FassungPasstImmerInsBild()
+    {
+        foreach (var (b, h) in new[] { (1600f, 900f), (1600f, 1000f), (1920f, 1080f), (1280f, 720f), (1066f, 600f), (960f, 540f), (800f, 450f), (640f, 400f) })
+            foreach (var liste in new[] { 0f, 480, 580 })
+            {
+                var f = Wuerfeltafel.Fassung(b, h, Leisten, liste, Masse);
+                var drum = f.Eng ? Masse.DrumherumEng : Masse.Drumherum;
+                Pruefe.Wahr(f.TischHoehe + drum <= h, $"{b}×{h}: Brett samt Rahmen zu hoch");
+                Pruefe.Wahr(f.TischBreite + Masse.Seitlich + (f.ListeDaneben ? liste : 0) <= b, $"{b}×{h}, Liste {liste}: zu breit");
+                Pruefe.Wahr(f.TischHoehe >= 200, $"{b}×{h}: Brett zu klein ({f.TischHoehe})");
+            }
+    }
+
+    static void FassungGrossUndKnapp()
+    {
+        var gross = Wuerfeltafel.Fassung(1920, 1080, Leisten, 580, Masse);
+        Pruefe.Wahr(!gross.Eng && gross.ListeDaneben, "groß: volle Fassung, Liste daneben");
+        Pruefe.Gleich(720, gross.TischBreite);
+        var knapp = Wuerfeltafel.Fassung(640, 400, Leisten, 580, Masse);
+        Pruefe.Wahr(knapp.Eng && !knapp.ListeDaneben, "640×400: knapp, beim Werfen ohne Liste");
+    }
+
     public static IEnumerable<(string, Action)> Alle()
     {
+        yield return ("Würfeltafel: Fassung passt bei jeder Bildgröße", FassungPasstImmerInsBild);
+        yield return ("Würfeltafel: groß mit Liste daneben, knapp ohne", FassungGrossUndKnapp);
         yield return ("Würfeltafel: Meier, Pasch, Augen", Benennung);
         yield return ("Würfeltafel: Augen erst nach der Runde, Plätze wie der Kern", ZeilenZeigenErstNachDerRundeDieAugen);
         yield return ("Würfeltafel: Leiste folgt dem Setzen", LeisteFolgtDemSetzen);

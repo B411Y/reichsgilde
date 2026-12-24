@@ -48,7 +48,7 @@ public partial class Hauptszene
         _wuerfeln = new WuerfelAnzeige();
         var mitte = UeberLade.Neu();
         ebene.AddChild(mitte);
-        mitte.AddChild(_wuerfeln);
+        mitte.AddChild(_wuerfeln); // Platz und Größe bestimmt das Fenster selbst (WuerfelAnzeige.Anpassen)
         _wuerfeln.Gemeldet += Protokollieren;
         _wuerfeln.Weiter += () =>
         {
@@ -67,6 +67,8 @@ public partial class Hauptszene
     private async Task WuerfeVorbereiten(Ladebildschirm lade)
     {
         if (Reihenfolge is not { Phase: Startphase.Wuerfeln }) return;
+        // Nur für den Klicktest: --wurfbahn=schraeg|stapel zeigt den ungültigen Wurf
+        _wuerfeln.NurLage = _startOptionen?.GetValueOrDefault("wurfbahn") switch { "gueltig" => Wurflage.Gueltig, "schraeg" => Wurflage.Schraeg, "stapel" => Wurflage.Gestapelt, _ => null };
         _wuerfeln.Vorbereiten();
         var anfang = Time.GetTicksMsec();
         lade.Fortschritt(0.99f, "Die Würfel werden gerichtet …");
@@ -117,7 +119,7 @@ public partial class Hauptszene
         {
             var dran = s.AmZug;
             var meldung = dran == _spieler && !s.WirdGesetzt
-                ? _simulation.Wirtschaft!.Bauen.StartwahlVon(_spieler) is { WohnhausOffen: true } ? "Ihr seid dran: Setzt euer Wohnhaus." : "Ihr seid dran: Setzt euren Betrieb."
+                ? _simulation.Wirtschaft!.Bauen.StartwahlVon(_spieler) is { WohnhausOffen: true } ? "Setzt euer Wohnhaus." : "Setzt euren Betrieb."
                 : _setzMeldung;
             _leiste.Aktualisieren(s, _spieler, meldung, _bau.Visible ? _bau.GetGlobalRect().Position.X : float.MaxValue);
         }
