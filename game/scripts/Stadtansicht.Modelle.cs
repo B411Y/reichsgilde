@@ -146,7 +146,7 @@ public partial class Stadtansicht
     /// </summary>
     private ModellInstanz? ModellEinsetzen(string datei, Node3D eltern, Vector3 lage, ModellZustand zustand, string? ankerKennung = null)
     {
-        datei = Schmiedmodell.Aussen(datei, zustand.Stufe, _schmiedAlt); // Gießerei und Schmiede: Neubau je Stufe (Schmiedmodell.cs)
+        datei = Schmiedmodell.Aussen(datei, zustand.Stufe, _schmiedAlt); // Gießerei, Schmiede und Goldschmiede: Neubau je Stufe (Schmiedmodell.cs)
         var schmiedNeu = Schmiedmodell.IstNeubau(datei);
         if (Modell(datei) is not { } szene) return null;
         var modell = szene.Instantiate<Node3D>();

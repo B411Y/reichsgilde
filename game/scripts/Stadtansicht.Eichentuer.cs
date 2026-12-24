@@ -142,7 +142,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Das große Bogentor des Schmieds (Knoten <c>Haustuer</c> in der Straßenwand, Stufe 1 und 2) bekommt mit der Eichentür ebenfalls die beschlagene Fassung:
+    /// Das große Bogentor des Schmieds (Knoten <c>Haustuer</c> in der Straßenwand, alle drei Stufen) bekommt mit der Eichentür ebenfalls die beschlagene Fassung:
     /// Mauer und Bogen (Sandstein, Mörtel) bleiben stehen, das alte Torblatt (Torholz, Eiche, Eisen, Messing) samt seinen Nägeln aus dem Sammelteil hängt als
     /// Kind an die Holztür und geht mit ihr, das neue Tor (<see cref="Eichentuer.TorKnoten"/>, außen mit <c>_Fern</c>) hängt an die Eisentür und kommt mit ihr.
     /// Die Schauseite mit den Bändern zeigt nach +Z, zur Straße. Passt das Tor nicht (Streckung über den Grenzen) oder fehlt die Datei, bleibt alles wie es ist.

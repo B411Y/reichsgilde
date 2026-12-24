@@ -27,9 +27,41 @@ internal static class OberflaechenKanten
     public static ArrayMesh? Berechnen(Mesh original, out int kanten)
     {
         kanten = 0;
+        if (Lesen(original) is not { } auftrag) return null;
+        Rechnen(auftrag);
+        return Bauen(auftrag, out kanten);
+    }
+
+    /// <summary>Die Eckendaten einer Fläche als reine Felder: Sie lassen sich in einem Nebenfaden rechnen.</summary>
+    private sealed class Flaechendaten
+    {
+        public required Vector3[] Pos;
+        public Vector3[]? Nor;
+        public Color[]? Farbe;
+        public Vector2[]? Uv, Uv2;
+        public float[]? Tang;
+        public int[]? Index;
+        public Vector3[] Vertex = null!;
+        public Vector3[]? Normal;
+        public Color[]? FarbeNeu;
+        public Vector2[]? UvNeu, Uv2Neu;
+        public float[]? TangNeu;
+        public float[] C0 = null!, C1 = null!, C2 = null!;
+        public int Echte;
+    }
+
+    /// <summary>Ein Netz auf dem Weg zu seiner Kopie mit Kantendaten: <see cref="Lesen"/> (Hauptfaden), <see cref="Rechnen"/> (beliebig), <see cref="Bauen"/> (Hauptfaden).</summary>
+    public sealed class Auftrag
+    {
+        internal Auftrag(Mesh original) => Original = original;
+        public Mesh Original { get; }
+        internal List<object> Flaechen { get; } = new();
+    }
+
+    public static Auftrag? Lesen(Mesh original)
+    {
         if (original is not ArrayMesh am || am.GetBlendShapeCount() > 0) return null;
-        var neu = new ArrayMesh();
-        var irgendeine = false;
+        var auftrag = new Auftrag(original);
         for (var f = 0; f < original.GetSurfaceCount(); f++)
         {
             var arrays = original.SurfaceGetArrays(f);
@@ -39,10 +71,54 @@ internal static class OberflaechenKanten
                 || arrays[(int)Mesh.ArrayType.Custom1].VariantType != Variant.Type.Nil
                 || arrays[(int)Mesh.ArrayType.Custom2].VariantType != Variant.Type.Nil)
                 return null;
-            var flaeche = Flaeche(arrays, out var anzahl);
-            if (flaeche is null) return null;
-            kanten += anzahl;
-            irgendeine |= anzahl > 0;
+            var pos = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            if (pos.Length < 3) return null;
+            Variant Feld(Mesh.ArrayType art) => arrays[(int)art];
+            bool Da(Mesh.ArrayType art) => arrays[(int)art].VariantType != Variant.Type.Nil;
+            var d = new Flaechendaten
+            {
+                Pos = pos,
+                Nor = Da(Mesh.ArrayType.Normal) ? Feld(Mesh.ArrayType.Normal).AsVector3Array() : null,
+                Farbe = Da(Mesh.ArrayType.Color) ? Feld(Mesh.ArrayType.Color).AsColorArray() : null,
+                Uv = Da(Mesh.ArrayType.TexUV) ? Feld(Mesh.ArrayType.TexUV).AsVector2Array() : null,
+                Uv2 = Da(Mesh.ArrayType.TexUV2) ? Feld(Mesh.ArrayType.TexUV2).AsVector2Array() : null,
+                Tang = Da(Mesh.ArrayType.Tangent) ? Feld(Mesh.ArrayType.Tangent).AsFloat32Array() : null,
+                Index = Da(Mesh.ArrayType.Index) ? Feld(Mesh.ArrayType.Index).AsInt32Array() : null,
+            };
+            if ((d.Index?.Length ?? pos.Length) / 3 == 0) return null;
+            auftrag.Flaechen.Add(d);
+        }
+        return auftrag;
+    }
+
+    /// <summary>Die reine Rechnung; fasst nichts von der Engine an.</summary>
+    public static void Rechnen(Auftrag auftrag)
+    {
+        foreach (var flaeche in auftrag.Flaechen) Flaeche((Flaechendaten)flaeche);
+    }
+
+    public static ArrayMesh? Bauen(Auftrag auftrag, out int kanten)
+    {
+        kanten = 0;
+        var original = auftrag.Original;
+        var neu = new ArrayMesh();
+        var irgendeine = false;
+        for (var f = 0; f < auftrag.Flaechen.Count; f++)
+        {
+            var d = (Flaechendaten)auftrag.Flaechen[f];
+            var flaeche = new Godot.Collections.Array();
+            flaeche.Resize((int)Mesh.ArrayType.Max);
+            flaeche[(int)Mesh.ArrayType.Vertex] = d.Vertex;
+            if (d.Normal is not null) flaeche[(int)Mesh.ArrayType.Normal] = d.Normal;
+            if (d.TangNeu is not null) flaeche[(int)Mesh.ArrayType.Tangent] = d.TangNeu;
+            if (d.FarbeNeu is not null) flaeche[(int)Mesh.ArrayType.Color] = d.FarbeNeu;
+            if (d.UvNeu is not null) flaeche[(int)Mesh.ArrayType.TexUV] = d.UvNeu;
+            if (d.Uv2Neu is not null) flaeche[(int)Mesh.ArrayType.TexUV2] = d.Uv2Neu;
+            flaeche[(int)Mesh.ArrayType.Custom0] = d.C0;
+            flaeche[(int)Mesh.ArrayType.Custom1] = d.C1;
+            flaeche[(int)Mesh.ArrayType.Custom2] = d.C2;
+            kanten += d.Echte;
+            irgendeine |= d.Echte > 0;
             var format = (Mesh.ArrayFormat)(((ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)
                 | ((ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift)
                 | ((ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom2Shift));
@@ -52,19 +128,11 @@ internal static class OberflaechenKanten
         return irgendeine ? neu : null;
     }
 
-    private static Godot.Collections.Array? Flaeche(Godot.Collections.Array arrays, out int echteKanten)
+    private static void Flaeche(Flaechendaten daten)
     {
-        echteKanten = 0;
-        var pos = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-        if (pos.Length < 3) return null;
-        var nor = arrays[(int)Mesh.ArrayType.Normal].VariantType == Variant.Type.Nil ? null : arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
-        var farbe = arrays[(int)Mesh.ArrayType.Color].VariantType == Variant.Type.Nil ? null : arrays[(int)Mesh.ArrayType.Color].AsColorArray();
-        var uv = arrays[(int)Mesh.ArrayType.TexUV].VariantType == Variant.Type.Nil ? null : arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
-        var uv2 = arrays[(int)Mesh.ArrayType.TexUV2].VariantType == Variant.Type.Nil ? null : arrays[(int)Mesh.ArrayType.TexUV2].AsVector2Array();
-        var tang = arrays[(int)Mesh.ArrayType.Tangent].VariantType == Variant.Type.Nil ? null : arrays[(int)Mesh.ArrayType.Tangent].AsFloat32Array();
-        var index = arrays[(int)Mesh.ArrayType.Index].VariantType == Variant.Type.Nil ? null : arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+        var (pos, nor, farbe, uv, uv2, tang, index) = (daten.Pos, daten.Nor, daten.Farbe, daten.Uv, daten.Uv2, daten.Tang, daten.Index);
+        var echteKanten = 0;
         var dreiecke = (index?.Length ?? pos.Length) / 3;
-        if (dreiecke == 0) return null;
         int Ecke(int d, int k) => index is null ? d * 3 + k : index[d * 3 + k];
 
         // Flächennormale je Dreieck (zur Vertex-Normale hin ausgerichtet) und Schlüssel der Eckpunkte
@@ -157,17 +225,7 @@ internal static class OberflaechenKanten
                 c2[i * 4] = nb[1].Y; c2[i * 4 + 1] = nb[1].Z; c2[i * 4 + 2] = nb[2].X; c2[i * 4 + 3] = nb[2].Y;
             }
         }
-        var neu = new Godot.Collections.Array();
-        neu.Resize((int)Mesh.ArrayType.Max);
-        neu[(int)Mesh.ArrayType.Vertex] = vertex;
-        if (normal is not null) neu[(int)Mesh.ArrayType.Normal] = normal;
-        if (tangNeu is not null) neu[(int)Mesh.ArrayType.Tangent] = tangNeu;
-        if (farbeNeu is not null) neu[(int)Mesh.ArrayType.Color] = farbeNeu;
-        if (uvNeu is not null) neu[(int)Mesh.ArrayType.TexUV] = uvNeu;
-        if (uv2Neu is not null) neu[(int)Mesh.ArrayType.TexUV2] = uv2Neu;
-        neu[(int)Mesh.ArrayType.Custom0] = c0;
-        neu[(int)Mesh.ArrayType.Custom1] = c1;
-        neu[(int)Mesh.ArrayType.Custom2] = c2;
-        return neu;
+        (daten.Vertex, daten.Normal, daten.FarbeNeu, daten.UvNeu, daten.Uv2Neu, daten.TangNeu) = (vertex, normal, farbeNeu, uvNeu, uv2Neu, tangNeu);
+        (daten.C0, daten.C1, daten.C2, daten.Echte) = (c0, c1, c2, echteKanten);
     }
 }
