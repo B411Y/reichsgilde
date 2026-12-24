@@ -327,7 +327,7 @@ public sealed class Werkstattwesen
         if (e.Voraussetzung is { } v && !b.HatEinrichtung(v))
             return $"Erst braucht es: {d.Stueck(b.Artdaten.Beruf, v)?.Name ?? v}.";
         if (b.UmbauMinuten > 0) return $"{b.Name} wird gerade umgebaut.";
-        if (b.Konto.Vermoegen < _w.Baupreis(b.Konto, e.Preis)) return $"{e.Name} kostet {Zahlenformat.Ganz(_w.Baupreis(b.Konto, e.Preis))} {Waehrung}.";
+        if (b.Konto.Vermoegen < _w.Baupreis(b.Konto, e.Preis)) return $"{Wortform.Kostet(e.Name)} {Zahlenformat.Ganz(_w.Baupreis(b.Konto, e.Preis))} {Waehrung}.";
         return null;
     }
 
