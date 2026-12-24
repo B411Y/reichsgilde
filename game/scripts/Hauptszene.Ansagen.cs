@@ -35,10 +35,13 @@ public partial class Hauptszene
             KlangAnsagen.Ereignis(KlangAnsagenErkennung.Id.Ratssitzung, w, _spieler);
     }
 
-    /// <summary>Ein Punkt der Sitzung ist abgehalten: bei einer Wahl mit dem eigenen Haus Ansage von Sieg oder Niederlage (nicht in der Wiederholung).</summary>
+    /// <summary>
+    /// Das Ergebnis eines Punkts ist zu sehen: bei einer Wahl mit dem eigenen Haus Ansage von Sieg oder Niederlage. Nur in der Wiedergabe am Jahresende
+    /// (der Kern hat die Sitzung da schon in einem Zug abgehalten), nicht bei „Letzte Ratssitzung ansehen“.
+    /// </summary>
     private void SitzungErgebnisAnsagen(Sitzungspunkt punkt)
     {
-        if (_spieler is not null && _simulation.Ratssitzung is not null && _simulation.Wirtschaft is { } w)
+        if (_spieler is not null && _wiedergabeJahresende && _simulation.Wirtschaft is { } w)
             KlangAnsagen.Wahlergebnis(punkt, w, _spieler);
         if (_spieler is not null) MusikWahlErgebnis(punkt, _spieler);
     }
