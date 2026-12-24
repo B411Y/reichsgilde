@@ -27,7 +27,7 @@ public partial class Hauptszene
         {
             Schluessel = "starthinweis", Titel = "Ein Lehrling genügt nicht", Absender = "Euer Haushofmeister", Farbe = Color.FromHtml(thema.Farbe), Thema = thema.Id,
             Ziel = "personal", Betrieb = betrieb.Name,
-            Zeilen = { ("", $"{haus} hat einen Lehrling – im Personalbuch stellt ihr weitere ein.", false) },
+            Zeilen = { ("", $"{haus} hat einen Lehrling. Mehr im Personalbuch.", false) },
         }, "Personal");
     }
 

@@ -25,10 +25,10 @@ internal static partial class MeinungsHilfe
     public static string Tipp(Stadtwirtschaft w, ICharakter von, Konto spieler)
     {
         var summe = w.Meinungen.Meinung(von, spieler);
-        var kopf = $"{von.Name} über Euch: {Zahlenformat.MitVorzeichen(summe)}";
+        var kopf = $"{von.Name} über euch: {Zahlenformat.MitVorzeichen(summe)}";
         if (w.Meinungen.Oberhaupt(spieler) is not { } ich) return kopf + "\nMehr zu [[meinung|Meinungen]].";
         var gruende = w.Meinungen.Gruende(von, ich);
-        if (gruende.Count == 0) return kopf + "\nKeine Gründe – er kennt Euch kaum.\nMehr zu [[meinung|Meinungen]].";
+        if (gruende.Count == 0) return kopf + "\nKeine Gründe – er kennt euch kaum.\nMehr zu [[meinung|Meinungen]].";
         var text = kopf;
         foreach (var g in gruende.Where(g => !g.Verblasst)) text += $"\n{Zahlenformat.MitVorzeichen(g.Wert)}  {g.Text}";
         var verblassend = gruende.Where(g => g.Verblasst).ToList();

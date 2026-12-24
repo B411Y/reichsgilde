@@ -42,7 +42,7 @@ public partial class GaunerAnzeige
             : $"{fremd.Oberhaupt.OberhauptTitel} {fremd.Oberhaupt.Vorname}{(fremd.Oberhaupt.Krankheit is { } leiden ? $" (krank: {leiden.Name})" : "")} · {stand}", "HzText", "steckbrief_breite",
             "Oberhaupt, Stand und Ansehen des Hauses.");
         HinterzimmerStil.Text(daten, $"Vermögen {Gulden(haus.Reinvermoegen)}" + (gericht.IstAktiv ? $" · Beweise {beweise} von {g.ErpressungMindestBeweise}" : ""), "HzKlein", "steckbrief_breite",
-            "Reinvermögen des Hauses und eure Beweise gegen es – Grundlage für Erpressung und Anklage.");
+            "Reinvermögen des Hauses und eure Beweise gegen es: die Grundlage für Erpressung und Anklage.");
 
         // ── Links: Betriebe ──
         foreach (var b in w.Betriebe.Where(b => b.Konto == haus))
@@ -77,7 +77,7 @@ public partial class GaunerAnzeige
         {
             var beschaedigt = w.Wohnen.IstBeschaedigt(haus);
             var raster = umland = Gruppe(links, $"Wohnhaus und Umland · {hausStufe.Name}{(haus.Hauswaechter ? " (Hauswächter)" : "")}{(beschaedigt ? " – abgebrannt" : "")}",
-                "Das Wohnhaus als Ziel: Einbruch und Brandstiftung sind möglich, ein Hauswächter senkt die Chance. Karren im Umland können Wegelagerer überfallen.");
+                "Am Wohnhaus sind Einbruch und Brandstiftung möglich; ein Hauswächter senkt die Chance. Karren im Umland können Wegelagerer überfallen.");
             var wh = g.Wohnhaus!;
             Tat(raster, "schluessel", "Einbruch", $"Bargeld aus der Truhe, Beute ≈ {Zahlenformat.Ganz(unterwelt.Hausbeute(haus))}",
                 new Beauftragen("", Gaunerstueck.Hauseinbruch), () => Befehlen(new Beauftragen(inhaber, Gaunerstueck.Hauseinbruch)),
@@ -101,7 +101,7 @@ public partial class GaunerAnzeige
                 bestellt: lauert ? "Eure Wegelagerer liegen auf der Lauer." : bestellt.Any(a => a.Art == Gaunerstueck.Ueberfall) ? "Für heute Nacht bestellt." : null,
                 bestelltKurz: lauert ? "lauern" : "bestellt",
                 grund: unterwelt.HatUmlandfahrten(haus) ? null : "Das Haus hat keine Karren im Umland.",
-                tipp: "Die Wegelagerer lauern bis zur nächsten Nacht der nächsten beladenen Fahrt auf. Erfolg = Stärke × (1 − Schutz der Eskorte). Ein Überfall ist ein schweres Vergehen.");
+                tipp: "Die Wegelagerer lauern bis zur nächsten Nacht der nächsten beladenen Fahrt auf. Erfolg = Stärke × (1 − Schutz des Geleits). ⚠ Schweres Vergehen.");
         }
         Blaetterknopf(links, haeuser, haus, -1);
 
@@ -114,7 +114,7 @@ public partial class GaunerAnzeige
                 new Beauftragen("", Gaunerstueck.Kroetenschleim), () => Befehlen(new Beauftragen(inhaber, Gaunerstueck.Kroetenschleim)),
                 chance: unterwelt.Erfolgschance(Gaunerstueck.Kroetenschleim, null, _spieler), preis: Zahlenformat.Ganz(unterwelt.Kosten(Gaunerstueck.Kroetenschleim, _spieler)),
                 bestellt: bestellt.Any(a => a.Art == Gaunerstueck.Kroetenschleim) ? "Für heute Nacht bestellt." : null,
-                tipp: "Das Oberhaupt erkrankt (Ruhr, Lungenentzündung, Haarausfall …). Wächter helfen nicht; wer schon krank ist, merkt nichts. Vergehen: Giftmischerei." +
+                tipp: "Das Oberhaupt erkrankt. Wächter helfen nicht; wer schon krank ist, merkt nichts. Vergehen: Giftmischerei." +
                       (unterwelt.MischtSelbst(_spieler) ? " Ihr mischt selbst – darum der günstigere Preis." : ""));
 
             // Giftdolche des Parfumeurs – nur Gegengift heilt
@@ -131,7 +131,7 @@ public partial class GaunerAnzeige
                         chance: duft.Giftchance(_spieler!, dolch), preis: Preis(duft.Preis(_spieler!, dolch)), schwer: true,
                         bestellt: geplant is not null ? "Giftanschlag für heute Nacht geplant." : null, bestelltKurz: "geplant",
                         grund: geplant is null ? duft.GiftVerboten(_spieler!, haus, dolch) : null,
-                        tipp: "Ein Giftdolch gegen das Oberhaupt: Die Krankheit kann am Jahresende töten, nur Gegengift heilt. Schwerste Tat. Vergehen: Giftanschlag – vor Gericht droht Kerker.");
+                        tipp: "Giftdolch gegen das Oberhaupt: Die Krankheit kann am Jahresende töten, nur Gegengift heilt. ⚠ Schwerste Tat (Giftanschlag): vor Gericht droht Kerker.");
                 }
             }
         }
@@ -168,7 +168,7 @@ public partial class GaunerAnzeige
                     new ZwietrachtSaeen("", ""), () => Befehlen(new ZwietrachtSaeen(ratsherren[Math.Max(0, wahl.Selected)].Name, inhaber)),
                     preis: Preis(duft.Preis(_spieler!, duft.Daten.Zwietracht.Ware)), feld: wahl, knopf: "Säen",
                     grund: duft.ZwietrachtVerboten(_spieler!, ratsherren[gewaehlt].Name, haus),
-                    tipp: "Der gewählte Ratsherr denkt schlechter über dieses Haus. Die Meinung zählt bei Wahl, Anträgen und Gericht; sie verblasst wie alle Taten. Vergehen: Intrige.");
+                    tipp: "Der gewählte Ratsherr denkt schlechter über dieses Haus. Die Meinung zählt bei Wahl, Anträgen und Gericht. Vergehen: Intrige.");
             }
         }
 
@@ -176,7 +176,7 @@ public partial class GaunerAnzeige
         if (gericht.IstAktiv)
         {
             var raster = Gruppe(rechts, $"Erpressung · {beweise} von {g.ErpressungMindestBeweise} Beweisen",
-                "Mit genug Beweisen könnt ihr Schweigegeld verlangen. Beweise sammeln eure Zeugen, eure Diebe und die Briefe der anderen.");
+                $"Ab {g.ErpressungMindestBeweise} Beweisen lässt sich Schweigegeld verlangen. Beweise sammeln eure Zeugen, eure Diebe und die Briefe der anderen.");
             var busse = gericht.DrohendeBusse(_spieler!, haus);
             var vorschlag = Math.Round(busse * 0.6 / 50) * 50;
             var offen = unterwelt.ForderungAn(haus, _spieler!);
@@ -185,7 +185,7 @@ public partial class GaunerAnzeige
                 feld: Betragsfeld(_schweigegeld, inhaber, vorschlag, 50, 50_000, 50), knopf: "Schicken",
                 bestellt: offen is not null ? $"Brief über {Gulden(offen.Betrag)} zugestellt – wartet auf Antwort." : null, bestelltKurz: "zugestellt",
                 grund: beweise < g.ErpressungMindestBeweise ? $"Erst ab {g.ErpressungMindestBeweise} Beweisen – ihr habt {beweise}." : null,
-                tipp: "So viel Buße kostete das Haus heute ein Schuldspruch – wer weniger verlangt, wird eher bezahlt. Der Brief selbst ist ein Beweis gegen euch. Zahlt das Haus, verbrennen eure Beweise; zahlt es nicht, könnt ihr klagen.");
+                tipp: "So viel Buße kostete das Haus heute ein Schuldspruch; wer weniger verlangt, wird eher bezahlt. Zahlt das Haus, verbrennen eure Beweise; sonst könnt ihr klagen. ⚠ Der Brief ist ein Beweis gegen euch.");
         }
         Blaetterknopf(rechts, haeuser, haus, +1);
     }

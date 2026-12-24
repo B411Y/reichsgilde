@@ -51,8 +51,8 @@ public partial class Hauptmenue
         var knoepfe = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Theme = EditorStil.Thema, ThemeTypeVariation = "EdZeile" };
         spalte.AddChild(knoepfe);
         EditorStil.Knopf(knoepfe, "Zurück", () => Zeigen(_neu));
-        EditorStil.Knopf(knoepfe, "Partie beginnen", NeuePartieBeginnen, tipp: "Die Partie beginnt; zuerst wählt ihr Wohnhaus und Werkstatt in der Stadt.");
-        EditorStil.Text(spalte, "Tab wechselt das Feld, Pfeiltasten verstellen Regler, Esc geht zu Schritt 1 zurück.", "EdHinweis", "hinweis_breite").HorizontalAlignment = HorizontalAlignment.Center;
+        EditorStil.Knopf(knoepfe, "Partie beginnen", NeuePartieBeginnen);
+        EditorStil.Text(spalte, "Tab: Feld · Pfeile: Regler · Esc: zurück", "EdHinweis", "hinweis_breite").HorizontalAlignment = HorizontalAlignment.Center;
         AussehenZeigen();
         Rollbereich.Einhuellen(tafel);
         return tafel;
@@ -81,7 +81,7 @@ public partial class Hauptmenue
             var knopf = new Button
             {
                 ThemeTypeVariation = "EdKnopf", ToggleMode = true, ButtonGroup = gruppe, FocusMode = Control.FocusModeEnum.All, ButtonPressed = i == _gesicht,
-                CustomMinimumSize = new Vector2(PortraetAnzeige.Klein + 8, PortraetAnzeige.Klein + 8), TooltipText = $"Gesicht {i + 1}",
+                CustomMinimumSize = new Vector2(PortraetAnzeige.Klein + 8, PortraetAnzeige.Klein + 8),
             };
             var bild = PortraetAnzeige.Neu(PortraetAnzeige.Klein, lebendig: false);
             bild.Name = "EditorPortraet";

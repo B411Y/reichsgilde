@@ -105,13 +105,21 @@ public partial class Hauptszene
         if (stufe >= Meldestufe.Siegel) Verteilen(posten, stufe);
     }
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Sein offener Stillstand und dessen Siegel ziehen mit (sonst stünde er bald doppelt da).</summary>
+    private void StillstandUmbenennen(string alt, string neu)
+    {
+        if (_stillstaende.Remove(alt, out var stand)) _stillstaende[neu] = stand;
+        if (_ecke.Finden("still:" + alt) is { } siegel) siegel.Schluessel = "still:" + neu;
+    }
+
     /// <summary>Der eigene Betrieb einer Meldung: der Ort des Kerns, sonst der längste eigene Betriebsname im Text.</summary>
     private string? EigenerBetrieb(Stadtwirtschaft? w, Meldung? kern, string text)
     {
         if (w is null || _spieler is null) return null;
-        if (kern is { Ort: Meldungsort.Betrieb, Ortsname: { } name } && w.Betriebe.Any(b => b.Konto == _spieler && b.Name == name)) return name;
-        return w.Betriebe.Where(b => b.Konto == _spieler && text.Contains(b.Name, StringComparison.Ordinal))
-            .OrderByDescending(b => b.Name.Length).Select(b => b.Name).FirstOrDefault();
+        if (kern is { Ort: Meldungsort.Betrieb, Ortsname: { } name } && w.BetriebMitName(name) is { } ort && ort.Konto == _spieler) return ort.Name;
+        // Alte Meldungen nennen den Betrieb beim Namen vor dem Ausbau
+        return w.Betriebe.Where(b => b.Konto == _spieler).SelectMany(b => w.NamenVon(b).Select(n => (Text: n, b.Name)))
+            .Where(x => text.Contains(x.Text, StringComparison.Ordinal)).OrderByDescending(x => x.Text.Length).Select(x => x.Name).FirstOrDefault();
     }
 
     /// <summary>
@@ -200,7 +208,7 @@ public partial class Hauptszene
         if (s.Schluessel.StartsWith("still:", StringComparison.Ordinal))
         {
             var name = s.Schluessel[6..];
-            var b = _simulation.Wirtschaft?.Betriebe.FirstOrDefault(x => x.Name == name);
+            var b = _simulation.Wirtschaft?.BetriebMitName(name);
             var grund = b?.Stillstand ?? (_stillstaende.TryGetValue(name, out var st) ? st.Grund : "");
             var seit = _stillstaende.TryGetValue(name, out var m) ? (int)((_simulation.Zeit.VergangeneMinuten - m.Seit) / 60) : 0;
             return new Brief
@@ -306,7 +314,7 @@ public partial class Hauptszene
         var haus = w.HausVon(m);
         return m.Ort switch
         {
-            Meldungsort.Betrieb when w.Betriebe.Any(b => b.Name == m.Ortsname) => $"Zu {m.Ortsname} fahren",
+            Meldungsort.Betrieb when w.BetriebMitName(m.Ortsname) is { } b => $"Zu {b.Name} fahren",
             Meldungsort.Gebaeude when m.X is not null || m.Ortsname is not null => "Zum Ort fahren",
             Meldungsort.Wohnhaus when haus is not null => haus == _spieler ? "Zum eigenen Wohnhaus" : $"Zum Wohnhaus von {haus.Inhaber}",
             _ => w.PersonVon(m) is { } p ? $"{p.Name}: Charakterfenster"
@@ -330,7 +338,7 @@ public partial class Hauptszene
         if (_stadt.InnenKennung is not null) _stadt.InnenansichtVerlassen();
         switch (m.Ort)
         {
-            case Meldungsort.Betrieb when w.Betriebe.FirstOrDefault(b => b.Name == m.Ortsname) is { } betrieb:
+            case Meldungsort.Betrieb when w.BetriebMitName(m.Ortsname) is { } betrieb:
                 if (betrieb.Konto == _spieler) BetriebAuswaehlen(betrieb, hinfahren: true);
                 else GebaeudeZeigen(Stadtansicht.BetriebsKennung(betrieb));
                 return;
@@ -433,7 +441,7 @@ public partial class Hauptszene
         switch (b.Ziel)
         {
             case "betrieb":
-                if (_simulation.Wirtschaft?.Betriebe.FirstOrDefault(x => x.Name == b.Betrieb && x.Konto == _spieler) is { } betrieb)
+                if (_simulation.Wirtschaft?.BetriebMitName(b.Betrieb) is { } betrieb && betrieb.Konto == _spieler)
                 {
                     if (_stadt.InnenKennung is not null) _stadt.InnenansichtVerlassen(); // wie bei MeldungAnsteuern
                     BetriebAuswaehlen(betrieb, hinfahren: true);
@@ -442,7 +450,7 @@ public partial class Hauptszene
             case "familie": FamilieOeffnen(); break;
             case "rat": RatOeffnen(); break;
             case "personal":
-                if (_simulation.Wirtschaft?.Betriebe.FirstOrDefault(x => x.Name == b.Betrieb && x.Konto == _spieler) is { } werkstatt && _stadt.InnenansichtBetreten(werkstatt))
+                if (_simulation.Wirtschaft?.BetriebMitName(b.Betrieb) is { } werkstatt && werkstatt.Konto == _spieler && _stadt.InnenansichtBetreten(werkstatt))
                     InnenTafelOeffnen("personal");
                 break;
             case "bericht": BerichtOeffnen(BerichtAnzeige.Reiter.Jahresrechnung); break;
@@ -461,7 +469,7 @@ public partial class Hauptszene
         var jetzt = _simulation.Zeit.VergangeneMinuten;
         foreach (var (name, (seit, grund, zahl, probe)) in _stillstaende.ToList())
         {
-            var betrieb = w.Betriebe.FirstOrDefault(b => b.Name == name && b.Konto == _spieler);
+            var betrieb = w.BetriebMitName(name) is { } bn && bn.Konto == _spieler ? bn : null;
             var mangel = probe || Meldungsordnung.IstMangel(betrieb?.Stillstand);
             var schluessel = "still:" + name;
             var siegel = _ecke.Finden(schluessel);
@@ -595,22 +603,21 @@ public partial class Hauptszene
             ("R", "Ratskammer (im Baumodus: Umriss drehen)"),
             ("M", "Marktplatz"),
             ("B", "Bauen"),
+            ("G", "Bauen: Wege ausbauen"),
             ("L", "Lexikon"),
             ("X", "alle Fenster schließen (Esc: das oberste)"),
             ("Titelrand ziehen", "Fenster verschieben; die Lage wird gemerkt"),
-            ("Verweilen, T oder mittlere Maustaste", "Tooltip festheften; Verweise im Text öffnen weitere"),
+            ("Verweilen, T oder mittlere Maustaste", "Tooltip festheften"),
             ("F1", "diese Hilfe"),
             ("F11", "Vollbild"),
         })
         {
             Hauptmenue.Text(raster, taste, 14, new Color(0.95f, 0.82f, 0.45f));
-            Hauptmenue.Text(raster, was, 14);
+            var zeile = Hauptmenue.Text(raster, was, 14);
+            if (was == "Tooltip festheften") zeile.MitTipp("Verweise im Text öffnen weitere Tooltips.");
         }
-        Hauptmenue.Text(spalte,
-            "Oben in der Mitte steht die Zeit, unten die Lade: oben die Werte eures Hauses, in der Mitte euer Porträt (ein Klick öffnet die Familie), links und rechts die Fächer. Das Fach „Betriebe“ zeigt eure Betriebe: ein Klick fährt hin und " +
-            "zeigt seine Kurzübersicht, ein Doppelklick geht hinein – drinnen stellt ihr Produktion, Personal, Lager, Karren und Einrichtung ein. " +
-            "Ein Klick auf das Rathaus zeigt Rat, Ämter, Statut und Gericht, ein Klick auf den Markt die Preise. Meldungen kommen als Faltbrief rechts über der Lade (ein Klick liest den Brief) " +
-            "oder als Brief; alles steht in der Briefablage im Kontorbuch (Bericht). Was gemeldet wird, stellt ihr in den Einstellungen unter „Meldungen“ ein.", 13, new Color(0.85f, 0.85f, 0.85f), umbruchBreite: 560);
+        var lexikon = Hauptmenue.Knopf(spalte, "Lexikon (L)", () => { HilfeSchliessen(); _lexikon.Oeffnen(); });
+        lexikon.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         var zu = Hauptmenue.Knopf(spalte, "Schließen", HilfeSchliessen);
         zu.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         tafel.Hide();

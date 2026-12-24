@@ -83,7 +83,7 @@ public sealed class Entwicklerhilfe
         : Befehlsergebnis.Abgelehnt($"Ein Haus „{haus}“ gibt es nicht.");
 
     private Befehlsergebnis MitBetrieb(string name, Func<Betrieb, Befehlsergebnis> aktion) =>
-        _w.Betriebe.FirstOrDefault(b => b.Name == name) is { } betrieb ? aktion(betrieb)
+        _w.BetriebMitName(name) is { } betrieb ? aktion(betrieb)
         : Befehlsergebnis.Abgelehnt($"Einen Betrieb „{name}“ gibt es nicht.");
 
     private string Waehrung => _w.Daten.Allgemein.Waehrung;
@@ -93,6 +93,7 @@ public sealed class Entwicklerhilfe
     private Befehlsergebnis Gulden(Konto k, double betrag)
     {
         if (!double.IsFinite(betrag) || betrag == 0) return Befehlsergebnis.Abgelehnt("Der Betrag muss eine Zahl ungleich 0 sein.");
+        if (!double.IsFinite(k.Vermoegen + betrag)) return Befehlsergebnis.Abgelehnt("So viel Geld gibt es nicht."); // zweimal die größte Zahl ergäbe Unendlich
         k.Entwicklerhilfe(betrag);
         return Befehlsergebnis.Ok($"{k.Inhaber} {(betrag > 0 ? "bekommt" : "verliert")} {Zahlenformat.Ganz(Math.Abs(betrag))} {Waehrung} " +
                                   $"(jetzt {Zahlenformat.Ganz(k.Vermoegen)}).");
@@ -141,7 +142,7 @@ public sealed class Entwicklerhilfe
         if (versteck is null)
         {
             var name = $"Unterschlupf {k.Inhaber}";
-            if (_w.Betriebe.Any(b => b.Name == name)) return Befehlsergebnis.Abgelehnt($"Einen Betrieb „{name}“ gibt es schon.");
+            if (_w.Betriebe.Any(b => b.Name == name) || _w.IstFruehererName(name)) return Befehlsergebnis.Abgelehnt($"Einen Betrieb „{name}“ gibt es schon.");
             versteck = _w.BetriebEroeffnen(name, Betriebsart.Unterschlupf, k, startkarren: "");
         }
         var frei = versteck.Plaetze - versteck.Belegt;
@@ -252,6 +253,7 @@ public sealed class Entwicklerhilfe
         var (p, _, fehler) = Angehoeriger(nummer, brautschau: true);
         if (fehler is not null) return fehler;
         _w.Familien.AnKrankheitSterben(p!, "plötzlich");
+        _w.ToteBetriebeFreigeben(); // starb das Haus aus: gleich wie am Ende jeder Minute – sonst stünde nach einem Laden in der Pause anderes zum Verkauf
         return Befehlsergebnis.Ok($"{p!.Name} ist gestorben.");
     }
 

@@ -225,7 +225,7 @@ public partial class Fensterrahmen : Node
         _tafel.AddChild(_leiste);
         if (_festhaltbar)
         {
-            _fest = Kreuz.Knopf(Kreuz.Art.Nadel, "Festhalten: Das Fenster bleibt offen, wenn eine andere Tafel geöffnet wird.", rund: _kleid is not null);
+            _fest = Kreuz.Knopf(Kreuz.Art.Nadel, "Festhalten: Die Tafel bleibt offen, wenn eine andere aufgeht.", rund: _kleid is not null);
             _fest.ToggleMode = true;
             _fest.Toggled += an =>
             {
@@ -237,7 +237,7 @@ public partial class Fensterrahmen : Node
         }
         if (_schliessbar)
         {
-            var zu = Kreuz.Knopf(Kreuz.Art.Kreuz, "Schließen", rund: _kleid is not null);
+            var zu = Kreuz.Knopf(Kreuz.Art.Kreuz, "", rund: _kleid is not null);
             zu.Pressed += () => _schliessen();
             _leiste.AddChild(zu);
         }

@@ -614,7 +614,7 @@ public partial class Fenster
             GD.Print("Automatische Wahl der Grafik: " + AutomatischErgebnis);
             _auto = null;
             Messen(DynamischeAufloesung > 0 || _messungLaeuft);
-            HinweisZeigen($"Grafik: Voreinstellung „{Name(stufe)}“ gewählt. Ändern unter Einstellungen.", 8);
+            HinweisZeigen($"Grafikstufe „{Name(stufe)}“ gewählt. Ändern unter Einstellungen.", 8);
             return;
         }
         a.Stufe--;
@@ -722,7 +722,7 @@ public partial class Fenster
         int Sichtbare<T>() where T : Node3D => GetTree().Root.FindChildren("*", typeof(T).Name, true, false).Count(k => ((Node3D)k).IsVisibleInTree());
         GD.Print($"Messung Cluster-Elemente (sichtbar): Punktlichter {Sichtbare<OmniLight3D>()}, Spotlichter {Sichtbare<SpotLight3D>()}, Decals {Sichtbare<Decal>()}");
         _messungLaeuft = false;
-        GetTree().Quit();
+        Beenden();
     }
 
     public override void _Process(double delta)

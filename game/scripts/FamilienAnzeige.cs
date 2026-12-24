@@ -63,12 +63,6 @@ public partial class FamilienAnzeige : PanelContainer
             {
                 ThemeTypeVariation = "TafelKnopfGross", Text = r.ToString(), ToggleMode = true, ButtonGroup = gruppe, FocusMode = FocusModeEnum.None, ButtonPressed = r == _reiter,
                 CustomMinimumSize = new Vector2(FensterStil.Mass("familie_reiter_breite"), FensterStil.Mass("familie_reiter_hoehe")),
-                TooltipText = r switch
-                {
-                    Reiter.Familie => "Euer Haus: Oberhaupt, Ehe, Kinder, Gesundheit und Brautschau.",
-                    Reiter.Stammbaum => "Der Stammbaum eines Hauses – auch der Häuser der anderen.",
-                    _ => "Die Hauschronik: Geburten, Hochzeiten, Todesfälle, Erbfolgen, Ämter.",
-                },
             };
             knopf.Pressed += () => ReiterWaehlen(ziel);
             reiter.AddChild(knopf);
@@ -131,7 +125,7 @@ public partial class FamilienAnzeige : PanelContainer
             var knopf = new Button
             {
                 ToggleMode = true, ButtonPressed = konto == Ansicht, FocusMode = FocusModeEnum.None,
-                TooltipText = $"Haus {familie.Nachname}{(konto.IstErloschen ? " (erloschen)" : "")} ansehen",
+                
             };
             var zeile = new HBoxContainer { ThemeTypeVariation = "TafelReiheNah", MouseFilter = MouseFilterEnum.Ignore };
             var wappen = WappenBild.Neu(konto.Wappen, 20);
@@ -155,7 +149,7 @@ public partial class FamilienAnzeige : PanelContainer
         if (buch.Von(Ansicht) is not { } f) { Text(_chronik, "Dieses Haus hat keine Familie.", "TafelLeiseGross"); return; }
         FensterStil.Text(_chronik, $"Chronik des Hauses {f.Nachname}", "TafelTitelGross", zentriert: true);
         var eintraege = buch.Chronik(f, _spieler!);
-        FensterStil.Text(_chronik, $"{eintraege.Count} Einträge – nur das Wichtigste, für immer: Geburten, Todesfälle, Erbfolgen, Hochzeiten, Ämter und Stand, Geheimnisse, Brände und Entscheidungen mit Folgen.", "TafelLeise", zentriert: true, umbruchBreite: Breite - 60);
+        FensterStil.Text(_chronik, UiHilfe.Anzahl(eintraege.Count, "Eintrag", "Einträge"), "TafelLeise", zentriert: true, umbruchBreite: Breite - 60);
         var zeigen = Math.Min(eintraege.Count, _chronikSeite * ChronikProSeite);
         var jahrDavor = int.MinValue;
         for (var i = 0; i < zeigen; i++)
@@ -233,8 +227,8 @@ public partial class FamilienAnzeige : PanelContainer
 
     /// <summary>Kurze Erklärung zu einer Zeile der Familientafel, nach ihrem Anfang gewählt (Tooltip).</summary>
     private static string Erklaerung(string t) =>
-        t.StartsWith("Chance auf ein Kind") ? "Die Chance hängt von Alter und Gesundheit der Eltern ab; am Jahresende wird gewürfelt."
-        : t.StartsWith("Haushalt und Unterhalt") ? "Kosten für Familie, Gesinde und Haushalt; sie werden am Jahresende abgerechnet."
+        t.StartsWith("Kind dieses Jahr") ? "Die Chance hängt von Alter und Gesundheit der Eltern ab; am Jahresende wird gewürfelt."
+        : t.StartsWith("Haushalt") ? "Kosten für Familie, Gesinde und Haushalt; sie werden am Jahresende abgerechnet."
         : t.StartsWith("Kinder") ? "Die Kinder des Hauses: Alter, Ausbildung und Stärken; eines wird Erbe."
         : t.StartsWith("Ahnen") ? "Frühere Oberhäupter des Hauses."
         : t.StartsWith("Familienchronik") || t.StartsWith("• ") ? "Was in der Familie geschah, nach Jahren geordnet."
@@ -319,17 +313,18 @@ public partial class FamilienAnzeige : PanelContainer
             Text(_inhalt, $"{e.Ehepartnertitel}: {e.NameMitHerkunft}, {e.Volk.Einzahl()}, {e.Alter(jahr)} Jahre – {buch.Verfassung(e)}" +
                           (w.Glaube.IstAktiv && e.Herkunftsglaube != e.Glaube ? $" · übergetreten (früher {e.Herkunftsglaube.Name()})" : ""), "TafelTextGross");
             if (w.Diebe.IstGeisel(e))
-                Text(_inhalt, $"{e.Vorname} ist als Geisel verschleppt – Lösegeld im Hinterzimmer.", "TafelWarnung");
+                Text(_inhalt, $"⚠ {e.Vorname} ist Geisel. Lösegeld im Hinterzimmer.", "TafelWarnung");
             if (buch.HatTalente)
-                Text(_inhalt, $"Talente: {TalentText(e)} – zählen erst, wenn {(e.Geschlecht == Geschlecht.Frau ? "sie" : "er")} das Haus führt; die Kinder erben davon.", "TafelLeise", umbrechen: true);
+                Text(_inhalt, $"Talente: {TalentText(e)}", "TafelLeise", umbrechen: true)
+                .MitTipp($"Zählen erst, wenn {(e.Geschlecht == Geschlecht.Frau ? "sie" : "er")} das Haus führt. Die Kinder erben davon.");
             var chance = buch.Geburtschance(f);
-            Text(_inhalt, chance > 0 ? $"Chance auf ein Kind in diesem Jahr: {Zahlenformat.Ganz(chance * 100)} %"
-                : "In diesem Alter sind keine Kinder mehr zu erwarten.", "TafelLeise");
+            Text(_inhalt, chance > 0 ? $"Kind dieses Jahr: {Zahlenformat.Ganz(chance * 100)} %"
+                : "Keine Kinder mehr zu erwarten.", "TafelLeise");
         }
         else
-            Text(_inhalt, f.Ahnen.Count > 0 || f.Mitglieder.Any(p => !p.Lebt && p != o) ? "Ledig oder verwitwet – unten in der Brautschau findet sich eine Partie." : "Noch ledig – unten in der Brautschau findet sich eine Partie.", "TafelLeise");
+            Text(_inhalt, "Ledig. Brautschau unten.", "TafelLeise");
         var ausbildung = buch.Ausbildungskosten(f);
-        Text(_inhalt, $"Haushalt und Unterhalt: {Zahlenformat.Ganz(buch.Haushaltskosten(f))} {waehrung} im Jahr" +
+        Text(_inhalt, $"Haushalt: {Zahlenformat.Ganz(buch.Haushaltskosten(f))} {waehrung}/Jahr" +
                       (ausbildung > 0 ? $" · Ausbildung: {Zahlenformat.Ganz(ausbildung)} {waehrung}" : ""), "TafelLeise");
         GesundheitAbschnitt(w, f, waehrung);
 
@@ -373,9 +368,9 @@ public partial class FamilienAnzeige : PanelContainer
         {
             var erbe = buch.Erbe(f);
             Text(_inhalt, erbe is null
-                    ? $"Stürbe {o.Vorname} heute, erlösche das Haus – es gibt keinen volljährigen Erben{(buch.Daten.Witwenrecht ? " und keinen Ehepartner" : "")}!"
-                    : erbe == f.Ehepartner ? $"Stürbe {o.Vorname} heute, führte {erbe.Vorname} das Haus nach dem Witwenrecht weiter."
-                    : $"Stürbe {o.Vorname} heute, erbte {erbe.Vorname}.", erbe is null ? "TafelWarnung" : "TafelLeise", umbrechen: true);
+                    ? $"⚠ Kein Erbe: Stirbt {o.Vorname}, erlischt das Haus."
+                    : erbe == f.Ehepartner ? $"Erbe: {erbe.Vorname} (Witwenrecht)"
+                    : $"Erbe: {erbe.Vorname}", erbe is null ? "TafelWarnung" : "TafelLeise", umbrechen: true);
         }
         if (f.Ahnen.Count > 0)
             Text(_inhalt, "Ahnen: " + string.Join(" → ", f.Ahnen.Select(a => $"{a.Vorname} († {a.Todesjahr}, {a.Alter(jahr)} J.)")), "TafelLeise", umbrechen: true);
@@ -437,7 +432,7 @@ public partial class FamilienAnzeige : PanelContainer
         {
             var anzahl = stueck;
             var kaufen = new Button { Text = $"{anzahl} kaufen ({Zahlenformat.Ganz(g.SchnapsPreis * anzahl)} {waehrung})", FocusMode = FocusModeEnum.None };
-            kaufen.TooltipText = $"{schnaps} vom Markt: heilt leichte Krankheiten (Husten, Angst im Dunkeln, Lachanfälle) und senkt bei der Pest das Sterberisiko.";
+            kaufen.TooltipText = $"{schnaps} vom Markt heilt leichte Krankheiten und senkt bei der Pest das Sterberisiko.";
             kaufen.Pressed += () => Befehlen(new SchnapsKaufen(anzahl));
             apotheke.AddChild(kaufen);
         }
@@ -519,7 +514,7 @@ public partial class FamilienAnzeige : PanelContainer
                 knopf.TooltipText = grund;
             }
             else
-                knopf.TooltipText = $"{t.Name()} üben: +{schritt} Stern (einmal im Jahr je Talent). Je höher das Talent, desto mehr Aktionspunkte kostet es.";
+                knopf.TooltipText = $"+{schritt} Stern in {t.Name()}, einmal im Jahr je Talent. Je höher das Talent, desto mehr AP kostet es.";
             knopf.Pressed += () => Befehlen(new TalentTrainieren(talent));
             UiHilfe.ApKosten(knopf, w, _spieler!, new TalentTrainieren(t));
             zeile.AddChild(knopf);
@@ -583,7 +578,7 @@ public partial class FamilienAnzeige : PanelContainer
         _inhalt.AddChild(zeile);
         var info = Text(zeile, $"Glaube: {o.Glaube.Name()}   ⓘ", "TafelAkzent");
         info.MouseFilter = MouseFilterEnum.Stop;
-        info.TooltipText = $"Im Rat: Ratsherren gleichen Glaubens +{Zahlenformat.Ganz(d.Gunst.Gleich)} Punkte, andere Konfession {Zahlenformat.Ganz(d.Gunst.Anders)}, " +
+        info.TooltipText = $"Im Rat: gleicher Glaube +{Zahlenformat.Ganz(d.Gunst.Gleich)} Meinung, andere Konfession {Zahlenformat.Ganz(d.Gunst.Anders)}, " +
                            $"Heiden {Zahlenformat.Ganz(d.Gunst.Heide)}. Ein übergetretener Ehepartner: {Zahlenformat.Ganz(d.Gunst.Mischehe)} bei den Ratsherren seines alten Glaubens.\n" +
                            $"Stadtglaube: {KonfessionTexte.StadtglaubeText(gw.Stadtglaube)}" +
                            (gw.Stadtglaube is null ? "." : $" – Andersgläubige zahlen {Zahlenformat.Ganz(d.Stadtglaube.Abgabe)} {w.Daten.Allgemein.Waehrung} Glaubenszins im Jahr.");
@@ -623,7 +618,7 @@ public partial class FamilienAnzeige : PanelContainer
                $"• Bei Nacht und Nebel: +{P(m.NachtErfolg)} Prozentpunkte Erfolg im Hinterzimmer, −{P(m.NachtZeugen)} % Zeugen\n" +
                $"• Kampf: +{P(m.KampfUeberfall)} Prozentpunkte Stärke angeheuerter Wegelagerer, +{P(m.KampfSchutz)} Prozentpunkte Schutz der eigenen Karren\n" +
                $"• Rhetorik: +{Zahlenformat.Kommazahl(m.RhetorikRat)} Punkte bei Ratswahlen, {Zahlenformat.Kommazahl(m.RhetorikGericht)} Punkt Plädoyer vor Gericht, +{P(m.RhetorikWerben)} % Wirkung der Brautgeschenke\n" +
-               $"Höchstens {Zahlenformat.Kommazahl(buch.TalentDaten.Hoechstwert)} Sterne. Kinder erben die Hälfte vom Mittel der Eltern, den Rest vom Volk – und lernen in der Ausbildung dazu.";
+               $"Höchstens {Zahlenformat.Kommazahl(buch.TalentDaten.Hoechstwert)} Sterne. Kinder erben die Hälfte vom Mittel der Eltern, den Rest vom Volk.";
     }
 
     /// <summary>
@@ -692,12 +687,14 @@ public partial class FamilienAnzeige : PanelContainer
             Text(raster, kopf, "TafelLeise").TooltipText = kopf switch
             {
                 "Name" => "Heiratskandidat oder -kandidatin der Stadt.",
-                "Volk, Alter" => "Volk und Alter; nicht jede Verbindung ist erlaubt oder erwünscht.",
+                "Volk, Alter" => "Ehen zwischen Völkern bringen weniger Kinder; die Kinder gehören dem Volk eures Hauses an.",
                 "Stand" => "Stand der Familie des Kandidaten; je höher, desto mehr Mitgift und Ansehen.",
                 "Stärken" => "Talente, die ein Ehepartner in das Haus einbringt.",
                 "Kinder ≈" => "Erwartete Zahl der Kinder aus dieser Verbindung.",
-                "Hochzeit" => "Kosten von Brautwerbung und Hochzeit.",
-                "Bereit" => "Ob die Person nach eurer Werbung zur Heirat bereit ist.",
+                "Hochzeit" => "Kosten von Brautwerbung und Hochzeit." + (w.Glaube.IstAktiv
+                    ? " Wer anderen Glaubens ist, tritt bei der Hochzeit über; die Ratsherren seines alten Glaubens sehen das ungern." : ""),
+                "Bereit" => $"„Bereit“ = Zuneigung + Ansehen eures Hauses ({Zahlenformat.Kommazahl(w.Rat.Ansehen(_spieler!))}). Ab der Schwelle willigt die Person ein; " +
+                            $"die Zuneigung verblasst um {Zahlenformat.Ganz(d.ZuneigungVerfall * 100)} % im Jahr, und jedes Jahr heiraten manche anderweitig.",
                 _ => "",
             };
 
@@ -715,7 +712,7 @@ public partial class FamilienAnzeige : PanelContainer
             var name = Text(raster, p.Name + (rivalen.Count > 0 ? " ⚔" : ""), farbe ?? "TafelText");
             if (rivalen.Count > 0) { name.TooltipText = $"Auch {string.Join(", ", rivalen)} wirbt um {p.Vorname}."; name.MouseFilter = MouseFilterEnum.Stop; }
             var neuahtnisch = buch.HeiratMachtNeuahtnisch(f, p);
-            var folge = neuahtnisch ? $"Folge der Hochzeit: Die Altahtnen nehmen keine Menschen auf – Paar und Kinder werden neuahtnisch." : "";
+            var folge = neuahtnisch ? $"⚠ Folge: Paar und Kinder werden neuahtnisch." : "";
             var volkszeile = Text(raster, $"{p.Volk.Einzahl()}, {p.Alter(buch.Jahr)}" + (w.Glaube.IstAktiv ? $", {p.Glaube.Kurzname()}" : ""), farbe ?? "TafelText");
             if (neuahtnisch) { volkszeile.TooltipText = folge; volkszeile.MouseFilter = MouseFilterEnum.Stop; }
             Text(raster, w.Daten.Staende[k.Stand].Name, farbe ?? "TafelText");
@@ -768,11 +765,6 @@ public partial class FamilienAnzeige : PanelContainer
                 }
             }
         }
-        Text(_inhalt, $"„Bereit“ = Zuneigung + Ansehen eures Hauses ({Zahlenformat.Kommazahl(w.Rat.Ansehen(_spieler!))}, aus Stand und Vermögen). " +
-                      $"Ab der Schwelle willigt die Person ein. Die Zuneigung verblasst um {Zahlenformat.Ganz(d.ZuneigungVerfall * 100)} % im Jahr, " +
-                      $"und jedes Jahr heiraten manche anderweitig. Ehen zwischen Völkern sind erlaubt, bringen aber weniger Kinder; " +
-                      "die Kinder gehören immer dem Volk eures Hauses an. ⚔ = ein anderes Haus wirbt mit." +
-                      (w.Glaube.IstAktiv ? " Wer anderen Glaubens ist, tritt bei der Hochzeit zu eurem über – die Ratsherren seines alten Glaubens sehen das ungern. " +
-                                          "Heiratet ein Mensch in ein altahtnisches Haus, werden Haus, Ehepartner und Kinder neuahtnisch." : ""), "TafelLeise", umbrechen: true);
+        Text(_inhalt, "⚔ = ein anderes Haus wirbt mit", "TafelLeise");
     }
 }

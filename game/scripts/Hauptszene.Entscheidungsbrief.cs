@@ -54,8 +54,8 @@ public partial class Hauptszene
             {
                 Titel = "Frist verstrichen", Absender = "Euer Schreiber", Farbe = Color.FromHtml(thema.Farbe), Thema = thema.Id, Ziel = "bericht",
                 Zeilen = { new Briefzeile(w.Entscheidungen.Titel(e), abschluss == Entscheidungsabschluss.Frist
-                    ? $"Ihr habt nicht entschieden. Es galt die Voreinstellung: {vorgabe}."
-                    : $"Zu viele Fragen waren offen; die älteste lief aus. Es galt die Voreinstellung: {vorgabe}.", false) },
+                    ? $"Nicht entschieden. Es galt die Vorgabe: {vorgabe}."
+                    : $"Zu viele offene Fragen; die älteste lief aus. Vorgabe: {vorgabe}.", false) },
             };
             BriefEinreihen(brief);
         };
@@ -148,7 +148,7 @@ public partial class Hauptszene
             : $"{offen.Count} offene Entscheidungen, die dringendste: " + wesen.Titel(dringend);
         var posten = new Meldungsposten
         {
-            Zeit = _simulation.Zeit.UhrzeitText, Jahr = _simulation.Zeit.Jahr, Text = $"{text}. Noch {EntscheidungsbriefAnzeige.Dauer(wesen.RestMinuten(dringend))} Std. bis zur Voreinstellung.",
+            Zeit = _simulation.Zeit.UhrzeitText, Jahr = _simulation.Zeit.Jahr, Text = $"{text}. Noch {EntscheidungsbriefAnzeige.Dauer(wesen.RestMinuten(dringend))} Std. bis zur Vorgabe.",
             Original = "", Art = Ordnung.Art("Entscheidung"), Bezug = Betroffenheit.Eigen, Stufe = Meldestufe.Siegel,
         };
         if (_entscheidungSiegel is null || !IsInstanceValid(_entscheidungSiegel) || _ecke.Finden("entscheidung") is null)

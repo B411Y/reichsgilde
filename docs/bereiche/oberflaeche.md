@@ -25,7 +25,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Lexikon (PR #214): Die Texte sind eine Erstfüllung aus dem Spielbuch und gehören einmal vom Nutzer gelesen; Zahlen, die nicht in `wirtschaft.json` stehen (Arbeitszeit 8–20 Uhr, Messe um 10 Uhr, Strafmaße der Kirche und des Gerichts), stehen noch fest im Text. Weitere Platzhalter brauchen öffentliche Abfragen des Kerns (Arbeitszeit, Messezeit, Ablass, Wucherschwelle, Pfändung).
 - (von kern) Erbgut (Charakter-Editor, Phase 1): Knopf „Erbgut neu würfeln“ im Entwicklerfenster bei der Person (wie „Geben“/„Entfernen“ beim Zug) – der Befehl `EntwicklerErbgut(Person)` steht im Kern bereit.
 - DirectX 12 im Export: Godot legt `D3D12Core.dll` und `d3d12SDKLayers.dll` nur bei, wenn `application/export_d3d12` der Windows-Vorgabe auf „Yes“ steht oder `project.godot` selbst DirectX 12 nennt (Quelltext 4.5; für 4.7.2 nicht einzeln geprüft). Empfehlung: `application/export_d3d12=1` in `game/export_presets.cfg` (geschützte Datei, der Nutzer entscheidet).
-- Kartenwerkstatt mit `--werkstatt-ausprobieren=<Beruf>`: Die Probepartie startet, während `Kartenwerkstatt._Ready` noch in `ErsteBilderAbwarten` wartet; danach greift es auf die schon freigegebene Werkstatt zu (`ObjectDisposedException` bei `GetTree()`, Kartenwerkstatt.cs:192, einmal im Log). Nur über die Startoption, die Probepartie läuft trotzdem. Vorschlag: nach `StartoptionenAusfuehren` abbrechen, wenn die Werkstatt nicht mehr im Baum ist.
 - (von Kern) Mehrere Marktplätze je Stadt (Köln: Heumarkt, Alter Markt, Neumarkt; Branch phase5/gehtempo): Ein Stadtmarkt mit gemeinsamen Preisen – das Marktfenster gilt für alle Plätze. Karrentafel und Handel von Hand könnten nennen, zu welchem Platz ein Karren fährt (`Stadtwirtschaft.MarktplatzVon(betrieb)?.Name`); die Ankunft (`AnkunftAmMarkt(karren)`) rechnet schon mit dem Weg dorthin.
 - (von Kern) Jahreszeiten mit Folgen (Datenversion 69, `Stadtwirtschaft.Jahreszeiten`): Die Meldungen kommen schon (Jahresbeginn, Festmarkt, „Der Rhein ist zugefroren!“, Eisgang), die Hafentafel zeigt den Grund aus `AuftragVerboten`. Möglich: im Zeitstrahl ein Zeichen für Eis (`FlussZugefroren`, `EisDroht`) und Festmarkt (`FestmarktJetzt`); in der Markttafel bei der Nachfrage den Faktor der Jahreszeit (`Marktstand.Jahreszeitfaktor`, `Angebotsfaktor`); im Tooltip eines Betriebs im Umland die Leistung der Jahreszeit (`Arbeitsfaktor`); in der Wegtafel das Tempo mit Schlamm (`Schlamm(Belagstufe)`).
 - (von Kern) Hafentafel und Schiffsverkehr (`schiffshandel.verkehrBeachten`, Datenversion 69): Der erwartete Gewinn aus `Kalkulation.Schiffsfahrt`/`BesteSchiffsfahrt` rechnet jetzt mit den Schiffen, die schon zur selben Stadt bzw. heim unterwegs sind; Tooltip („zu heutigen Preisen“) und die Preiszeilen „dort/hier“ zeigen den Preis ohne sie. Vorschlag: eine Zeile im Tooltip, z. B. „mit den Schiffen, die schon nach Weidenmünd unterwegs sind bzw. heimkommen“ (eine öffentliche Abfrage der Stückzahlen baut der Kern auf Wunsch).
@@ -76,7 +75,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
-### Karren-Tafeln auch für Umlandbetriebe (PR #…)
+### Karren-Tafeln auch für Umlandbetriebe (PR #675)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -160,7 +159,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Eskorte | Betriebsverwaltung und Transportmenü zeigen je Stufe den Lohn, die Verlustchance je beladener Umlandfahrt und den erwarteten Warenverlust zum aktuellen Marktpreis. Für mehrere Karren werden Lohn und Verlust addiert. Die Prozentzahl gilt für einen Karren. | 20.12.2026 |
 | Hinweise | Die Tafel nennt Tagesphase, Stadtfahrt und fehlende Geleitstube. Der Tooltip nennt nur wirksame Schutzmittel. Die Rechnung nutzt die Gewichte der Banden und alle Faktoren des Zufallsüberfalls. Die Kalkulation der KI bleibt unverändert. | 20.12.2026 |
 
-### Stil der Oberfläche (PR #…)
+### Stil der Oberfläche (PR #695)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -169,7 +168,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Symbole | Gemalt und plastisch, passend zur 3D-Welt, wie die Charakterzug-Medaillons. | 23.12.2026 |
 | Text | So wenig Text wie möglich, ohne Wichtiges zu verlieren. | 23.12.2026 |
 | Porträts | 3D-Köpfe mit Oberkörper (in Planung); gemalt bleiben vorerst Kinder. | 23.12.2026 |
-### Texte an die Regeln angepasst (PR #…)
+### Texte an die Regeln angepasst (PR #696)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -183,3 +182,23 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Versehrungsebene | `PortraetAnzeige` merkt den letzten Stand und wendet ihn in `_Ready` und nach dem Entstehen des 3D-Kopfs erneut an; die Ebene liegt immer obenauf, auch wenn `Zeigen` vor `AddChild` aufgerufen wird. Gleicher Stand wird nicht neu gesetzt (die Lade fragt jedes Bild); wechselt ein stehendes Porträt Alter oder Stand, hängt es die Tooltip-Zeile wieder an. Gezeigt: Klappe (gemalte Menschenbilder, 3D-Kopf), Wickelzeichen unten für den Beinbruch; Tooltip nennt beides. | 22.12.2026 |
+
+### Kurze Interface-Texte (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Wie viel Text? | So wenig wie möglich; Erklärungen als Tooltip, Namen, Kosten, Warnungen und wichtige Zahlen bleiben sichtbar (Nutzer 23.12.2026) |
+| Anrede (UI-24) | In Fenstern und Tooltips ohne Anrede, sonst „ihr“ klein; „Ihr/Euch“ nur in Briefen mit Absender; nie „du“ |
+| Geleit (UI-25) | Überall „Geleit“ in Spielertexten; Namen in Daten, Befehlen und Spielstand bleiben |
+| Aktionspunkte (UI-26) | „AP“, kein Symbol |
+| Hilfe F1 (UI-27) | Nur Tastenliste und Knopf „Lexikon (L)“ |
+| Neue Symbole | Gibt es noch nicht; bis dahin das kurze Wort |
+| Karren | Neue Partien fahren selbst; Lexikon und Tooltips beschreiben das zuerst |
+| Tooltips an Knöpfen (MZ-13, MZ-14) | Nur an gesperrten Knöpfen (mit Grund) und an Knöpfen, deren Folgen, Kosten oder Gefahren nicht draufstehen; Einstellungen mit Wirkung auf Bild oder Leistung zählen dazu; Symbolknöpfe nur, wenn die Bedeutung nicht allgemein bekannt ist. Tooltips an Symbolen, Werten und Anzeigen bleiben (Nutzer 23.12.2026) |
+
+### Lexikon berichtigt (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Feste Zahlen | Werte aus `wirtschaft.json` als `{wert:…}`; für Spieler unwichtige Zahlen gestrichen |
+| Fehlende Begriffe | Kurze Einträge (höchstens drei Sätze); „Bauplatz“ entfällt, dafür „Bauzone“ |

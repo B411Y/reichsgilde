@@ -91,6 +91,16 @@
     <Compile Include="..\..\game\scripts\Wegeinstieg.cs" Link="Gehtempo\Wegeinstieg.cs" />
     <!-- Sperrflächen der Passanten (Wandabstand, Zusammenrücken) – BegehbarkeitTests.cs -->
     <Compile Include="..\..\game\scripts\Begehbarkeit.cs" Link="Gehtempo\Begehbarkeit.cs" />
+    <!-- Speichern ohne Verlust und „je Gruppe nur einmal melden“ – AnzeigestoerungTests.cs -->
+    <Compile Include="..\..\game\scripts\Dateiersetzen.cs" Link="Darstellung\Dateiersetzen.cs" />
+    <Compile Include="..\..\game\scripts\Fehlergruppen.cs" Link="Darstellung\Fehlergruppen.cs" />
+    <Compile Include="..\..\game\scripts\Beendenregel.cs" Link="Darstellung\Beendenregel.cs" />
+    <!-- Raster der Dachsuche der Vögel – SuchrasterTests.cs -->
+    <Compile Include="..\..\game\scripts\Suchraster.cs" Link="Gehtempo\Suchraster.cs" />
+    <Compile Include="..\..\game\scripts\Baumgang.cs" Link="Gehtempo\Baumgang.cs" />
+    <Compile Include="..\..\game\scripts\Hausbelegung.cs" Link="Gehtempo\Hausbelegung.cs" />
+    <Compile Include="..\..\game\scripts\Baulandbelegung.cs" Link="Gehtempo\Baulandbelegung.cs" />
+    <Compile Include="..\..\game\scripts\Stroemungsfeld.cs" Link="Gehtempo\Stroemungsfeld.cs" />
     <!-- Markt v3 der Passanten: freie Fläche des Platzes und Bummeln von Ziel zu Ziel – MarktflaecheTests.cs, MarktbummelTests.cs -->
     <Compile Include="..\..\game\scripts\Marktflaeche.cs" Link="Gehtempo\Marktflaeche.cs" />
     <Compile Include="..\..\game\scripts\Marktbummel.cs" Link="Gehtempo\Marktbummel.cs" />
@@ -148,6 +158,12 @@
     <Compile Include="..\..\game\scripts\Brandfolge.cs" Link="Feuer\Brandfolge.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\game\scripts\BauGeruest.cs" Link="Darstellung\BauGeruest.cs" />
+    <Compile Include="..\..\game\scripts\BauHoehe.cs" Link="Darstellung\BauHoehe.cs" />
+    <Compile Include="..\..\game\scripts\BauRohbau.cs" Link="Darstellung\BauRohbau.cs" />
+    <Compile Include="..\..\game\scripts\BauStellen.cs" Link="Darstellung\BauStellen.cs" />
+    <Compile Include="..\..\game\scripts\BauStaub.cs" Link="Darstellung\BauStaub.cs" />
+    <Compile Include="..\..\game\scripts\BauHuelle.cs" Link="Darstellung\BauHuelle.cs" />
     <Compile Include="..\..\game\scripts\Dunstzeit.cs" Link="Darstellung\Dunstzeit.cs" />
     <Compile Include="..\..\game\scripts\Schwarmzeit.cs" Link="Darstellung\Schwarmzeit.cs" />
     <Compile Include="..\..\game\scripts\Stubenwahl.cs" Link="Darstellung\Stubenwahl.cs" />

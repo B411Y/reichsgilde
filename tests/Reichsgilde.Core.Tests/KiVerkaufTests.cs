@@ -212,7 +212,9 @@ static class KiVerkaufTests
                 if (jetzt < anzahl) sperreBis = sim.Zeit.Jahr + KiRivale.SperreNachVerkauf;
                 anzahl = jetzt;
             }
-            Pruefe.Wahr(Besitzt(w, k, "Gießerei Süd"), "Süd ist geblieben");
+            // derselbe Betrieb – die KI hat ihn inzwischen ausgebaut, er heißt seit 23.12.2026 danach „Schmiede Süd“
+            Pruefe.Wahr(w.Betriebe.Contains(sued) && sued.Konto == k, "Süd ist geblieben");
+            Pruefe.Gleich("Schmiede Süd", sued.Name);
             Pruefe.Wahr(!ki.Gesperrt(Betriebsart.Giesserei), "Nach der Sperre darf die KI wieder eine Gießerei kaufen");
         }),
 
