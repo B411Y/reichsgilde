@@ -557,7 +557,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Umfang | Erste Fassung nur Oberteil samt Kragen und Halsbindung. Rock, Beine, Schuhe und Kopfteil bleiben gerechnet. |
 | Rückfall | Passt eine Datei nicht, gilt für diesen Körper ganz der alte Weg mit einer Warnung. Teile werden nie gemischt. |
 | Halsbindung | Aus dem Knoten `Hals` kommen nur die Gewichte, zugeordnet über die Lage der Punkte. Mimik, Bild und Augen bleiben die des Körpers. |
-| Neue Datei einbauen | Mit `.import` (Importskript, benannte Bindungen, keine Komprimierung, keine LOD) und Protokollzeile ablegen. `KleiderausweisTests` vergleicht Prüfsumme, Knoten und Importeinstellungen. |
+| Neue Datei einbauen | Mit `.import` (benannte Bindungen, keine Komprimierung, keine LOD) und Protokollzeile ablegen. `KleiderausweisTests` vergleicht Prüfsumme, Knoten und Importeinstellungen. |
 | Vorrat | Fassung 3g-4 mit vier Zahlen in `CUSTOM0`, alle acht Körper neu geschrieben, übrige Daten bytegleich. |
 
 ### Stadttracht, Achsel der Menschen (G-1, Schritt 3h, 22.12.2026)

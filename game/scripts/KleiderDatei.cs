@@ -26,7 +26,8 @@ internal static class KleiderDatei
         {
             wurzel = ResourceLoader.Load<PackedScene>(pfad)?.Instantiate() ?? throw new InvalidDataException("lässt sich nicht laden");
             var teile = wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToDictionary(t => t.Name.ToString());
-            var ausweis = wurzel.HasMeta("kleiderdatei") ? Kleiderausweis.Lesen(wurzel.GetMeta("kleiderdatei").AsString()) : null;
+            var ausweis = teile.TryGetValue(Kleiderausweis.Oberteil, out var stoff) && stoff.HasMeta("extras")
+                ? Kleiderausweis.Lesen(Json.Stringify(stoff.GetMeta("extras"))) : null;
             var kopfnetz = (ArrayMesh)kopf.Mesh;
             var (summe, punkte) = KleiderKragen.Netzsumme(rumpf, kopfnetz, mass);
             if (Kleiderausweis.Grund(ausweis, teile.Keys, mass.Koerper, summe, punkte) is { } grund) throw new InvalidDataException(grund);
@@ -76,12 +77,11 @@ internal static class KleiderDatei
         var netz = (ArrayMesh)teil.Mesh;
         if (netz.BlendShapeMode != rumpf.BlendShapeMode) throw new InvalidDataException("Formschlüssel sind anders gespeichert als am Körper");
         string[] Formen(ArrayMesh m) => Enumerable.Range(0, m.GetBlendShapeCount()).Select(j => m.GetBlendShapeName(j).ToString()).ToArray();
-        // Achselsteuerung und Fernfassung zählen die Formen des Körpers ab
         var namen = Formen(rumpf);
-        var platz = Kleiderausweis.Plaetze(namen, Formen(netz), out var fehlt);
+        var platz = Kleiderausweis.Formen(namen, Formen(netz), out var fehlt);
         if (fehlt != null) throw new InvalidDataException($"Formschlüssel {fehlt} fehlt");
         var neu = new ArrayMesh { BlendShapeMode = rumpf.BlendShapeMode };
-        foreach (string name in namen) neu.AddBlendShape(name);
+        foreach (string name in namen[..platz.Length]) neu.AddBlendShape(name);
         for (int i = 0; i < netz.GetSurfaceCount(); i++)
         {
             string material = netz.SurfaceGetMaterial(i)?.ResourceName ?? "";

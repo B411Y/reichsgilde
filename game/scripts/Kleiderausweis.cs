@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Reichsgilde;
 
 /// <summary>
-/// Angaben einer Kleiderdatei (<c>scenes[0].extras</c>, Schnittstelle „kd-1“) und die Regeln, nach denen sie zum Körper passt. Ohne Godot,
+/// Angaben einer Kleiderdatei (Extras des Knotens <c>Oberteil</c>, Schnittstelle „kd-1“) und die Regeln, nach denen sie zum Körper passt. Ohne Godot,
 /// damit die Tests dieselben Regeln prüfen, nach denen <see cref="KleiderDatei"/> im Spiel lädt.
 /// </summary>
 internal sealed record Kleiderausweis(
@@ -27,7 +27,7 @@ internal sealed record Kleiderausweis(
     /// <summary>Warum die Datei nicht zu diesem Körper gehört, null wenn sie passt.</summary>
     internal static string? Grund(Kleiderausweis? ausweis, IReadOnlyCollection<string> knoten, string koerper, string pruefsumme, int punkte)
     {
-        if (ausweis == null) return "Angaben der Szene fehlen (Importskript kleiderdatei_import.gd eingetragen?)";
+        if (ausweis == null) return "Angaben am Knoten Oberteil fehlen";
         if (ausweis.Fassung != Bauart) return $"Fassung {ausweis.Fassung} statt {Bauart}";
         if (ausweis.Koerper != koerper) return $"gehört zu {ausweis.Koerper}";
         if (ausweis.Pruefsumme != pruefsumme || ausweis.Punkte != punkte)
@@ -49,6 +49,19 @@ internal sealed record Kleiderausweis(
             if (platz[i] < 0) fehlt ??= ziel[i];
         }
         return platz;
+    }
+
+    /// <summary>
+    /// Plätze der Achselformen in der Datei, in der Folge des Körpers. <see cref="Achselsteuerung"/> merkt sich die Nummern am Körpernetz, darum darf
+    /// die Datei nur Formen am Ende weglassen, und die beiden Achselformen nie.
+    /// </summary>
+    internal static int[] Formen(IReadOnlyList<string> koerper, IReadOnlyList<string> datei, out string? fehlt)
+    {
+        var platz = Plaetze(koerper, datei, out _);
+        int zahl = Array.FindLastIndex(platz, p => p >= 0) + 1, luecke = Array.IndexOf(platz, -1, 0, zahl);
+        fehlt = luecke >= 0 ? koerper[luecke] : null;
+        foreach (string achsel in new[] { "Achsel_l", "Achsel_r" }) if (!datei.Contains(achsel)) fehlt = achsel;
+        return platz[..zahl];
     }
 
     /// <summary>Nummer der Hautfläche aus dem Materialnamen <c>Koerperflaeche_&lt;n&gt;</c>, sonst −1.</summary>

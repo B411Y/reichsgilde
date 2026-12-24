@@ -46,6 +46,11 @@ static class KleiderausweisTests
         {
             Pruefe.Wahr(Kleiderausweis.Plaetze(["l", "r"], ["r", "x", "l"], out var fehlt).SequenceEqual([2, 0]) && fehlt == null, "umsortiert");
             Pruefe.Wahr(Kleiderausweis.Plaetze(["l", "m", "r"], ["r", "l"], out fehlt).SequenceEqual([1, -1, 0]) && fehlt == "m", "fehlender Name");
+            Pruefe.Wahr(Kleiderausweis.Formen(["Achsel_l", "Achsel_r", "Vorgriff_l"], ["Achsel_r", "Achsel_l"], out fehlt).SequenceEqual([1, 0]) && fehlt == null, "Zusatzformen dürfen am Ende fehlen");
+            Kleiderausweis.Formen(["Achsel_l", "Achsel_r", "Vorgriff_l", "Vorgriff_r"], ["Achsel_l", "Achsel_r", "Vorgriff_r"], out fehlt);
+            Pruefe.Wahr(fehlt == "Vorgriff_l", "eine Lücke würde die Nummern verschieben");
+            Kleiderausweis.Formen(["Achsel_l", "Achsel_r"], ["Achsel_l"], out fehlt);
+            Pruefe.Wahr(fehlt == "Achsel_r", "beide Achselformen sind Pflicht");
             Pruefe.Gleich(12, Kleiderausweis.Hautflaeche("Koerperflaeche_12"));
             foreach (string name in new[] { "", "Koerperflaeche_", "Koerperflaeche_-1", "Koerperflaeche_1a", "Haut_1" })
                 Pruefe.Gleich(-1, Kleiderausweis.Hautflaeche(name));
@@ -59,7 +64,7 @@ static class KleiderausweisTests
             for (int i = 0; i < weg.Length; i++)
                 Pruefe.Wahr(kanal[4 * i] == weg[i] && kanal[4 * i + 1] == 1 && kanal[4 * i + 2] == schnitt[i].X && kanal[4 * i + 3] == schnitt[i].Y, $"Ecke {i}");
         }),
-        ("Kleiderdateien im Projekt gehören zu Körper und Maßen und haben das Importskript", () =>
+        ("Kleiderdateien im Projekt gehören zu Körper und Maßen und werden richtig importiert", () =>
         {
             string ordner = Path.Combine(Spiel, "assets", "modelle", "figuren", "kleidung");
             if (!Directory.Exists(ordner)) return; // noch keine freigegeben
@@ -70,12 +75,12 @@ static class KleiderausweisTests
                 var mass = Kleidmass.Lesen(File.ReadAllText(Path.Combine(Spiel, "daten", $"kleidmass_{id}.json")));
                 var (lagen, index, _) = KleiderKragenplanTests.Lesen(id);
                 var (punkt, schluessel) = KleiderKragenplan.Nummerieren(lagen);
-                var ausweis = Kleiderausweis.Lesen(kopf.GetProperty("scenes")[0].GetProperty("extras").GetRawText());
+                var ausweis = Kleiderausweis.Lesen(kopf.GetProperty("nodes").EnumerateArray().Single(k => k.GetProperty("name").GetString() == Kleiderausweis.Oberteil).GetProperty("extras").GetRawText());
                 var knoten = kopf.GetProperty("nodes").EnumerateArray().Where(k => k.TryGetProperty("mesh", out _)).Select(k => k.GetProperty("name").GetString()!).ToArray();
                 string? grund = Kleiderausweis.Grund(ausweis, knoten, id, KleiderKragenplan.Summe(schluessel, punkt, index, mass), schluessel.Length);
                 Pruefe.Wahr(grund == null, $"{id}: {grund}");
                 string import = File.ReadAllText(datei + ".import");
-                foreach (string zeile in new[] { "import_script/path=\"res://scripts/kleiderdatei_import.gd\"", "meshes/generate_lods=false", "meshes/force_disable_compression=true", "skins/use_named_skins=true" })
+                foreach (string zeile in new[] { "meshes/generate_lods=false", "meshes/force_disable_compression=true", "skins/use_named_skins=true" })
                     Pruefe.Wahr(import.Contains(zeile), $"{id}: {zeile} fehlt in der .import-Datei");
             }
         }),

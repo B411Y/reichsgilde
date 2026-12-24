@@ -86,7 +86,7 @@ internal static class KleiderNetz
                 // Eine gemeinsame VAT für beide Varianten (Frisuren FR-5): bei freiem Kopf die Dreiecke von Gugel oder Leinenhaube auf einen Punkt legen.
                 if (zone==4 && kopf_frei) VERTEX = vec3(0.);
                 // Nur das Oberteil hat ein eigenes Stoffmuster, alle übrigen Teile weben über ihr Schnittmaß.
-                if (zone!=1 && zone!=6) webe = schnitt;
+                if (zone!=1) webe = schnitt;
             }
             float streifen(float x, float mitte, float breite) {
                 return 1.-smoothstep(breite,breite+max(.001,fwidth(x)),abs(x-mitte));
