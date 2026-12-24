@@ -96,6 +96,22 @@ public static class MarktrechnungTests
             }
         });
 
+        yield return ("Marktfenster: „Karren voll“ nur bei vollen Ladeflächen, sonst „Kein Platz für andere Ware“", () =>
+        {
+            var (_, w, k, grube) = Aufbau();
+            var karren = grube.Karren[0];
+            var frei = Marktrechnung.Platz(karren, "Silber");
+            Pruefe.Wahr(frei == 0 || karren.Daten.Sorten > 1, "Aufbau: erste Karrenart");
+            // alle freien Flächen mit Silber füllen, die angebrochene Eisen-Fläche behält Luft
+            if (frei > 0) Ok(w.Ausfuehren(k, new KarrenHandeln("Grube", 0, Nichts, new Dictionary<string, int> { ["Silber"] = frei })));
+            var platz = Marktrechnung.Platz(karren, "Holz");
+            Pruefe.Wahr(platz == 0 && !Marktrechnung.Voll(karren), "keine Fläche für eine neue Ware, aber nicht voll");
+            Pruefe.Gleich("Kein Platz für andere Ware", Marktrechnung.Warnung(false, 8, true, 1, platz, 10, 1000, Marktrechnung.Voll(karren)), "angebrochene Fläche");
+            var rest = Marktrechnung.Platz(karren, "Eisen");
+            Ok(w.Ausfuehren(k, new KarrenHandeln("Grube", 0, Nichts, new Dictionary<string, int> { ["Eisen"] = rest })));
+            Pruefe.Gleich("Karren voll", Marktrechnung.Warnung(false, 8, true, 1, Marktrechnung.Platz(karren, "Holz"), 10, 1000, Marktrechnung.Voll(karren)), "wirklich voll");
+        });
+
         yield return ("Marktfenster: Größe – zwischen den Leisten, sonst mit Mindesthöhe darüber", () =>
         {
             static Marktrechnung.Fassung G(float b, float h) => Marktrechnung.Groesse(b, h, 358, 140, 1240, 640, 520, 32, 8, 620, 1100);

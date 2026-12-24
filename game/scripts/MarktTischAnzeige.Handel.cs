@@ -220,7 +220,7 @@ public partial class MarktTischAnzeige
         var kaufVerboten = _menge == 0 ? "Erst eine Menge eingeben."
             : w.KarrenHandelnVerboten(_spieler, gewaehlt.Heimat, gewaehlt.Nr, Leer, Menge(ware, _menge));
         var warnung = kaufVerboten is null ? null
-            : Marktrechnung.Warnung(zu, von, true, _menge, Marktrechnung.Platz(k, ware), kosten, _spieler.Vermoegen);
+            : Marktrechnung.Warnung(zu, von, true, _menge, Marktrechnung.Platz(k, ware), kosten, _spieler.Vermoegen, Marktrechnung.Voll(k));
         if (_fort is not null) (kaufVerboten, warnung) = (Abgefahren, KarrenWaehlen);
         KnopfSetzen(_kaufen, kaufVerboten, warnung, _menge > 0 ? $"− {Zahlenformat.Kommazahl(kosten)}" : "", "");
     }
