@@ -107,6 +107,7 @@ public partial class MarktTischAnzeige
     {
         if (!_zeilen.TryGetValue(ware, out var neu)) return;
         if (_ware is not null && _zeilen.TryGetValue(_ware, out var alt)) alt.Knopf.ThemeTypeVariation = "TischZeile";
+        if (_ware != ware && _mulde is not null) Tooltips.SchliessenAus(_mulde); // Hinweise der alten Ware
         _ware = ware;
         neu.Knopf.ThemeTypeVariation = "TischZeileWahl";
         Aktualisieren();

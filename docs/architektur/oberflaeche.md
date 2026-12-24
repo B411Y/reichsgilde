@@ -165,7 +165,7 @@ Festgeheftete Tooltips schließen von selbst (`TooltipSchliessRegel.cs`, ohne Go
 
 `Tooltips.Merken(steuerelement, titel, farbe)` gibt einem Tooltip eine Titelzeile und bei Waren die Rahmenfarbe; ohne Merker ist der Rahmen grau (`tooltip_thema.tres`).
 
-**Große Fenster und Baumenü:** `Hauptszene.BauWeichen` (aus `TafelnSchliessen`, beim Spielmenü und Lexikon) schließt Baumenü und offene Hinweise, außer bei der Platzwahl am Start und solange die Rückfrage „Neubau“ offen ist.
+**Große Fenster und Baumenü:** `Hauptszene.BauWeichen` (aus `TafelnSchliessen`, beim Spielmenü und Lexikon) schließt Baumenü und offene Hinweise, außer bei der Platzwahl am Start und solange die Rückfrage „Neubau“ offen ist. Solange sie offen ist, öffnen Tasten und Leiste auch kein großes Fenster (`RueckfrageSperrt`). Beim Wechsel der Ware schließt `Tooltips.SchliessenAus` die Hinweise der rechten Seite; je Quelle gibt es nie zwei Hinweise.
 
 ## Lagerfenster
 

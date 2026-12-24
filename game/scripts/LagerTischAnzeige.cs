@@ -32,6 +32,7 @@ public partial class LagerTischAnzeige : TischFenster
     private HBoxContainer _zutaten = null!;
     private Control _liste = null!;
     private PergamentBlatt _blatt = null!;
+    private Control? _mulde; // rechte Seite; ihre Hinweise gehören zur gewählten Ware
     private BoxContainer _detailKopf = null!;
 
     public event Action<string>? Gemeldet;
@@ -266,7 +267,7 @@ public partial class LagerTischAnzeige : TischFenster
 
     private Control DetailBauen(Stadtwirtschaft w)
     {
-        var mulde = Tisch.Mulde();
+        var mulde = _mulde = Tisch.Mulde();
         mulde.ThemeTypeVariation = "TischMuldeHandel";
         mulde.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         mulde.SizeFlagsVertical = SizeFlags.ExpandFill;
@@ -342,6 +343,7 @@ public partial class LagerTischAnzeige : TischFenster
     {
         if (!_zeilen.TryGetValue(ware, out var neu)) return;
         if (_ware is not null && _zeilen.TryGetValue(_ware, out var alt)) alt.Knopf.ThemeTypeVariation = "TischZeile";
+        if (_ware != ware && _mulde is not null) Tooltips.SchliessenAus(_mulde); // Hinweise der alten Ware
         _ware = ware;
         neu.Knopf.ThemeTypeVariation = "TischZeileWahl";
         Aktualisieren();

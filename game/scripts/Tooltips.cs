@@ -192,6 +192,17 @@ public partial class Tooltips : Node
     public static bool ObersteFesteSchliessen() => _instanz?.ObersteFeste() ?? false;
 
     /// <summary>Schließt alle Tooltips, auch die festen (Taste X).</summary>
+    /// <summary>
+    /// Alle Hinweise schließen, auch festgeheftete, deren Quelle unter <paramref name="wurzel"/> liegt: Zeigt der Bereich etwas anderes (andere
+    /// Ware), gelten sie nicht mehr.
+    /// </summary>
+    public static void SchliessenAus(Node wurzel)
+    {
+        if (_instanz is null) return;
+        foreach (var t in _instanz._tipps.Where(x => x.Quelle is { } q && IsInstanceValid(q) && (q == wurzel || wurzel.IsAncestorOf(q))).ToArray())
+            _instanz.Entfernen(t, auchFeste: true);
+    }
+
     public static void AlleSchliessen()
     {
         if (_instanz is null) return;
@@ -230,7 +241,7 @@ public partial class Tooltips : Node
         QuelleAktualisieren(ListeUnterMaus(maus) ?? viewport.GuiGetHoveredControl(), delta);
 
         if (_quelle is not null && _quelleSeit >= Verzoegerung && !_unterdrueckt && _quelleText != ""
-            && !_tipps.Any(t => !t.Fest && t.Quelle == _quelle))
+            && !_tipps.Any(t => t.Eltern is null && t.Quelle == _quelle)) // auch nicht neben einem festgehefteten: nie zwei gleiche
         {
             foreach (var alt in _tipps.Where(t => !t.Fest && t.Eltern is null).ToArray()) Entfernen(alt);
             Neu(null, _quelleText, null, null, _quelle, maus);
