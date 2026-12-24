@@ -309,9 +309,9 @@ public sealed class Startreihenfolge
     private int? MinutenZurStadtmitte(BauBefehl ort, Betriebsart werkstatt) => _w.MinutenZurStadtmitte(_w.Bauen.Flaeche(ort), _w.Daten.Art(werkstatt).Startkarren);
 
     /// <summary>
-    /// Was die Stellen im Los wiegen: halb so langer Weg = <paramref name="zug"/>-mal so viel. Nach dem Verhältnis der Wege, weil ein halb so langer Weg
-    /// überall etwa gleich viel mehr Vermögen bringt (docs/WIRTSCHAFTSMODELL.md). Die nächste wiegt 10.000, jede mindestens 1 und behält so eine Chance.
-    /// Ganze Zahlen, damit das Los auf jedem Rechner gleich fällt.
+    /// Was die Stellen im Los wiegen: halb so langer Weg = <paramref name="zug"/>-mal so viel. Es zählt das Verhältnis der Wege, denn von 300 auf 150
+    /// Minuten bringt etwa so viel Vermögen wie von 150 auf 75 (docs/WIRTSCHAFTSMODELL.md, „Startplatz je nach Stärke“). Die nächste Stelle wiegt 10.000,
+    /// jede mindestens 1 und behält so eine Chance. Ganze Zahlen, damit das Los auf jedem Rechner gleich fällt.
     /// </summary>
     internal static List<int> Gewichte(IReadOnlyList<int> minuten, double zug)
     {

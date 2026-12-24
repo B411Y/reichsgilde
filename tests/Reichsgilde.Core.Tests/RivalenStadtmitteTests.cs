@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
@@ -72,6 +73,23 @@ static class RivalenStadtmitteTests
                 }
                 Pruefe.Wahr(stellen.Count >= 25 && stellen.Select(f => Minuten(w, f)).Distinct().Count() > 10, $"{karte}: zu wenig geprüft ({stellen.Count})");
             }
+        }),
+
+        ("Rivalen zur Stadtmitte: Steht der Marktplatz woanders, liegt auch die Stadtmitte dort", () =>
+        {
+            Kartenort Naechste(double x, double z)
+            {
+                var karte = JsonNode.Parse(File.ReadAllText(Datenpfad.Karte("greybox")))!;
+                karte["gebaeude"]!.AsArray().Single(g => (string?)g!["katalog"] == Stadtkarte.MarktKatalog)!["punkt"] = new JsonArray(x, z);
+                var katalog = Gebaeudekatalog.AusJson(File.ReadAllText(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "katalog.json")));
+                var w = Partieaufbau.Erstellen(Partieeinstellungen.Standard, Daten.Value, new NeuePartie(Rivalen: 0, Wuerfeln: true),
+                    karte: Stadtkarte.AusJson(karte.ToJsonString(), katalog)).Simulation.Wirtschaft!;
+                return w.Bauen.Startvorrat(new WohnhausBauen(0, 0, 0, 0), nurInnen: true).Select(w.Bauen.Flaeche).OrderBy(f => Minuten(w, f))
+                    .Select(f => new Kartenort(f.X, f.Z)).First();
+            }
+            var (mitte, ecke) = (new Kartenort(0, 0), new Kartenort(38, 38)); // wo er steht, und die Südostecke der Ringgasse
+            var (vorher, nachher) = (Naechste(mitte.X, mitte.Z), Naechste(ecke.X, ecke.Z));
+            Pruefe.Wahr(vorher.Abstand(mitte) < 30 && nachher.Abstand(ecke) < 30 && nachher.Abstand(mitte) > 30, $"nächste Stelle vorher {vorher}, nachher {nachher}");
         }),
 
         ("Rivalen zur Stadtmitte: Jedes Haus lost nach seiner eigenen Stärke – Leicht und ein verfallener Mensch wie bisher jede Stelle gleich, Normal und Schwer nach dem Weg", () =>
