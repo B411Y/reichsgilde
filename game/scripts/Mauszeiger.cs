@@ -92,8 +92,13 @@ public partial class Mauszeiger : Node
         _dt = 0;
     }
 
-    /// <summary>Der Bau ist bestätigt: der Bauhammer schlägt (ohne Hammer in der Hand ohne Wirkung).</summary>
-    public static void BauSchlag() => _aktiv?._handschuh?.HammerSchlag();
+    /// <summary>Der Bau ist bestätigt: der Bauhammer schlägt und der Bauton erklingt beim Aufschlag (ohne Hammer sofort).</summary>
+    public static void BauSchlag()
+    {
+        static void Ton() => KlangOberflaeche.Spielen(KlangOberflaeche.Ereignis.Bauen);
+        if (_aktiv?._handschuh is { } handschuh) handschuh.HammerSchlag(Ton);
+        else Ton();
+    }
 
     /// <summary>Der gewählte Bauplatz passt nicht: Hammer und Hand wackeln.</summary>
     public static void BauPasstNicht() => _aktiv?._handschuh?.HammerAblehnen();
