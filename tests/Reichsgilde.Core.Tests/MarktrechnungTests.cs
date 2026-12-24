@@ -106,7 +106,10 @@ public static class MarktrechnungTests
             if (frei > 0) Ok(w.Ausfuehren(k, new KarrenHandeln("Grube", 0, Nichts, new Dictionary<string, int> { ["Silber"] = frei })));
             var platz = Marktrechnung.Platz(karren, "Holz");
             Pruefe.Wahr(platz == 0 && !Marktrechnung.Voll(karren), "keine Fläche für eine neue Ware, aber nicht voll");
-            Pruefe.Gleich("Andere Ware geladen", Marktrechnung.Warnung(false, 8, true, 1, platz, 10, 1000, Marktrechnung.Voll(karren)), "angebrochene Fläche");
+            var knopf = Marktrechnung.Warnung(false, 8, true, 1, platz, 10, 1000, Marktrechnung.Voll(karren));
+            Pruefe.Gleich("Andere Ware geladen", knopf, "angebrochene Fläche");
+            Pruefe.Wahr(Marktrechnung.Platzgrund(knopf, karren, "Holz")!.StartsWith(knopf!, StringComparison.Ordinal), "Hinweis beginnt mit den Worten des Knopfs");
+            Pruefe.Wahr(Marktrechnung.Platzgrund("Es fehlen 3", karren, "Holz") is null, "Geldmangel: Grund des Kerns");
             var rest = Marktrechnung.Platz(karren, "Eisen");
             Ok(w.Ausfuehren(k, new KarrenHandeln("Grube", 0, Nichts, new Dictionary<string, int> { ["Eisen"] = rest })));
             Pruefe.Gleich("Karren voll", Marktrechnung.Warnung(false, 8, true, 1, Marktrechnung.Platz(karren, "Holz"), 10, 1000, Marktrechnung.Voll(karren)), "wirklich voll");

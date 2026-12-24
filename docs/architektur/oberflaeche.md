@@ -164,3 +164,5 @@ Maße, Farben und Texturen stehen in `scenes/fenster_thema.tres` (Typen `Tisch�
 Festgeheftete Tooltips schließen von selbst (`TooltipSchliessRegel.cs`, ohne Godot getestet): eigenes Fenster zu oder verdeckt, oder ein Menü (Gruppe `Tooltips.MenueGruppe`) geht auf; durch Verweilen geheftete auch bei jedem neuen Fenster.
 
 `Tooltips.Merken(steuerelement, titel, farbe)` gibt einem Tooltip eine Titelzeile und bei Waren die Rahmenfarbe; ohne Merker ist der Rahmen grau (`tooltip_thema.tres`).
+
+**Große Fenster und Baumenü:** `Hauptszene.BauWeichen` (aus `TafelnSchliessen`, beim Spielmenü und Lexikon) schließt Baumenü und offene Hinweise, außer bei der Platzwahl am Start und solange die Rückfrage „Neubau“ offen ist.

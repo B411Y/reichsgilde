@@ -93,6 +93,22 @@ public static class Marktrechnung
     /// <summary>Sind alle Ladeflächen bis oben beladen? Nur dann heißt es „Karren voll“.</summary>
     public static bool Voll(Karren karren) => karren.Ladung.Values.Sum() >= (long)karren.Daten.Sorten * karren.Daten.KapazitaetJeSorte;
 
+    /// <summary>
+    /// Der Hinweis zum gesperrten „Kaufen“, wenn der Knopf einen Platzgrund nennt: dieselben Worte, ausführlich. Null: der Grund des Kerns gilt
+    /// (Markt zu, Geld).
+    /// </summary>
+    public static string? Platzgrund(string? warnung, Karren karren, string ware)
+    {
+        var flaechen = $"je Ladefläche eine Ware, {Zahlenformat.Ganz(karren.Daten.Sorten)} × {Zahlenformat.Ganz(karren.Daten.KapazitaetJeSorte)} Stück";
+        return warnung switch
+        {
+            "Karren voll" => $"Karren voll: {karren.Name} ist bis oben beladen ({flaechen}).",
+            "Andere Ware geladen" => $"Andere Ware geladen: Für „{ware}“ ist keine Ladefläche frei ({flaechen}).",
+            _ when warnung?.StartsWith("Nur Platz für", StringComparison.Ordinal) == true => $"{warnung}: Mehr „{ware}“ fasst {karren.Name} nicht ({flaechen}).",
+            _ => null,
+        };
+    }
+
     /// <summary>Die Ladeflächen des Karrens nacheinander (Ware null: frei).</summary>
     public static List<(string? Ware, int Stueck)> Ladeflaechen(Karren karren)
     {
