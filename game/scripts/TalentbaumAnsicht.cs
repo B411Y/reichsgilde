@@ -110,6 +110,7 @@ public static partial class TalentbaumAnsicht
             MouseDefaultCursorShape = kaufbar ? Control.CursorShape.PointingHand : Control.CursorShape.Arrow,
             TooltipText = texte is not null ? texte.Tipp(s) : Tipp(baum, s, waehrung),
         };
+        if (s.Zustand == Baumzustand.Gekauft) knopf.SetMeta(Mauszeiger.NurLesen, true); // abgeschaltet, aber nicht gesperrt: nur zum Lesen
         if (kaufbar) knopf.Pressed += () => klick(s);
         platz.AddChild(knopf);
         var rand = new MarginContainer { ThemeTypeVariation = "BaumPolster", MouseFilter = Control.MouseFilterEnum.Ignore };
