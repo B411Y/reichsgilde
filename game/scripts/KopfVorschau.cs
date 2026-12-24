@@ -632,7 +632,7 @@ public partial class KopfVorschau : SubViewportContainer
 
     private void Zoomen(bool naeher)
     {
-        if (!_portraetmodus) _wunschCm = null;
+        if (!_portraetmodus && FigurFehlt.Length == 0) _wunschCm = null; // wo es nur den Kopf gibt, bleibt die Wahl „Ganze Figur“ gemerkt
         ZoomSetzen(_kamera.Size * 100f * (naeher ? 0.92f : 1 / 0.92f));
     }
 

@@ -25,7 +25,8 @@ public partial class Hauptmenue
     {
         var tafel = new PanelContainer { Theme = EditorStil.Thema, ThemeTypeVariation = "EdTafel", CustomMinimumSize = new Vector2(EditorStil.Mass("tafel_breite"), 0) };
         var spalte = EditorStil.Container<VBoxContainer>(tafel, "EdSpalte");
-        EditorStil.Text(spalte, "Neue Partie", "EdTitel").HorizontalAlignment = HorizontalAlignment.Center;
+        var titel = EditorStil.Text(spalte, "Neue Partie", "EdTitel");
+        titel.HorizontalAlignment = HorizontalAlignment.Center;
         EditorStil.Schrittleiste(spalte, 2, () => Zeigen(_neu), () => Zeigen(_oberhaupt));
 
         var oberhaupt = EditorStil.Container<HBoxContainer>(spalte, "EdZeile");
@@ -52,7 +53,11 @@ public partial class Hauptmenue
         spalte.AddChild(knoepfe);
         EditorStil.Knopf(knoepfe, "Zurück", () => Zeigen(_neu));
         EditorStil.Knopf(knoepfe, "Partie beginnen", NeuePartieBeginnen);
-        EditorStil.Text(spalte, "Tab: Feld · Pfeile: Regler · Esc: zurück", "EdHinweis", "hinweis_breite").HorizontalAlignment = HorizontalAlignment.Center;
+        var tasten = EditorStil.Text(spalte, "Tab: Feld · Pfeile: Regler · Esc: zurück", "EdHinweis", "hinweis_breite");
+        tasten.HorizontalAlignment = HorizontalAlignment.Center;
+        _editor.Entbehrlich(titel, nurLeer: false);
+        _editor.Entbehrlich(_editorFehler, nurLeer: true);
+        _editor.Entbehrlich(tasten, nurLeer: false);
         AussehenZeigen();
         Rollbereich.Einhuellen(tafel);
         return tafel;
@@ -61,19 +66,11 @@ public partial class Hauptmenue
     /// <summary>Der Reiter „Porträt“: die bisherige Wahl fürs gemalte Porträt – Gesicht (fünf zur Wahl), Haar und Augen – mit großem Bild.</summary>
     private Control PortraetReiter()
     {
-        var reihe = new HBoxContainer { Name = "Porträt", ThemeTypeVariation = "EdZeile" };
-        var links = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
-        _portraet = PortraetAnzeige.Neu(PortraetAnzeige.Gross);
-        _portraet.Name = "EditorPortraet";
-        links.AddChild(_portraet);
-        _aussehenText = EditorStil.Text(links, "", "EdHinweis", tipp: "Die Vorschau zeigt Kopf, Haar und Bart. Die gemalten Bilder bleiben als Rückfall erhalten.");
-        _aussehenText.HorizontalAlignment = HorizontalAlignment.Center;
-
-        var rechts = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
-        rechts.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        EditorStil.Text(rechts, "Gemaltes Ersatzporträt", "EdHinweis", "hinweis_schmal");
-        EditorStil.Text(rechts, "Gesicht", "EdGruppe");
-        var gesichter = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
+        // Die fünf Gesichter stehen über die ganze Breite, darunter Bild und Farben: So bleibt der Reiter so schmal wie die übrigen
+        var seite = new VBoxContainer { Name = "Porträt", ThemeTypeVariation = "EdSpalte", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        EditorStil.Text(seite, "Gemaltes Ersatzporträt", "EdHinweis", "hinweis_schmal");
+        EditorStil.Text(seite, "Gesicht", "EdGruppe");
+        var gesichter = EditorStil.Container<HBoxContainer>(seite, "EdZeile");
         var gruppe = new ButtonGroup();
         for (var i = 0; i < Aussehenspalette.Gesichter; i++)
         {
@@ -93,12 +90,21 @@ public partial class Hauptmenue
             gesichter.AddChild(knopf);
             _gesichter.Add((knopf, bild));
         }
+        var reihe = EditorStil.Container<HBoxContainer>(seite, "EdZeile");
+        var links = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
+        _portraet = PortraetAnzeige.Neu(PortraetAnzeige.Gross);
+        _portraet.Name = "EditorPortraet";
+        links.AddChild(_portraet);
+        _aussehenText = EditorStil.Text(links, "", "EdHinweis", "portraet_breite", "Die Vorschau zeigt Kopf, Haar und Bart. Die gemalten Bilder bleiben als Rückfall erhalten.");
+        _aussehenText.HorizontalAlignment = HorizontalAlignment.Center;
+        var rechts = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
+        rechts.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         EditorStil.Text(rechts, "Haar", "EdGruppe");
-        _haarWahl = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
+        _haarWahl = EditorStil.Container<HFlowContainer>(rechts, "EdZeile");
         EditorStil.Text(rechts, "Augen", "EdGruppe");
-        _augenWahl = EditorStil.Container<HBoxContainer>(rechts, "EdZeile");
+        _augenWahl = EditorStil.Container<HFlowContainer>(rechts, "EdZeile");
         PaletteFuellen();
-        return reihe;
+        return seite;
     }
 
     // ═════════════════════════════════════════════════════════════════════════

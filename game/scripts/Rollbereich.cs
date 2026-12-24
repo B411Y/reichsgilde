@@ -20,7 +20,8 @@ public partial class Rollbereich : ScrollContainer
     private Vector2 _gemessen; // die Größe, die das vorige Bild gemessen hat
 
     /// <summary>Luft zwischen Tafel und Fensterrand (je Seite) – wie der Abstand der Ecktafeln.</summary>
-    public float Abstand { get; set; } = 16;
+    public float Abstand { get; set; } = StandardAbstand;
+    internal const float StandardAbstand = 16;
 
     /// <summary>Zusätzlich frei zu haltender Platz oben und unten (Kopfzeile mit Zeitstrahl, Betriebsleiste) – für die Tafeln rechts.</summary>
     public float ObenFrei { get; set; }
@@ -59,7 +60,7 @@ public partial class Rollbereich : ScrollContainer
     /// Legt einen Rollbereich zwischen die Tafel und ihren Inhalt (das einzige Kind, meist ein MarginContainer).
     /// Eine feste Breite der Tafel wandert auf den Inhalt – sonst könnte die Tafel nie schmaler als das Fenster werden.
     /// </summary>
-    public static Rollbereich Einhuellen(PanelContainer tafel, float abstand = 16)
+    public static Rollbereich Einhuellen(PanelContainer tafel, float abstand = StandardAbstand)
     {
         var inhalt = tafel.GetChild<Control>(0);
         var rolle = new Rollbereich { _tafel = tafel, _inhalt = inhalt, Abstand = abstand, Name = "Rollbereich" };

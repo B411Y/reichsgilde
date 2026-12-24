@@ -29,8 +29,8 @@ public partial class KopfVorschau
     /// <summary>0 = Kopf, 1 = ganze Figur.</summary>
     internal float Figuranteil => _figur is { } f ? _ausschnitt.AnteilFigur(_kamera.Size * 100f, _ueberstandCm + _zugabeCm, f.GrenzenCm) : 0;
 
-    /// <summary>Die ganze Figur ist gewählt, auch wenn sie noch nicht zu sehen ist.</summary>
-    internal bool GanzGewaehlt => _wunschCm != null || Figuranteil > .98f;
+    /// <summary>Die ganze Figur ist gewählt, auch wenn sie noch nicht zu sehen ist. Der Reiter „Porträt“ und ein Volk ohne Körper zeigen den Kopf, gemerkt bleibt die Wahl trotzdem.</summary>
+    internal bool GanzGewaehlt => !_portraetmodus && FigurFehlt.Length == 0 && (_wunschCm != null || Figuranteil > .98f);
 
     private float KopfhoeheCm => _ausschnitt.StartCm + _ueberstandCm + _zugabeCm;
 
@@ -114,7 +114,6 @@ public partial class KopfVorschau
             _figur.QueueFree();
             _figur = null;
         }
-        if (zeile == null) _wunschCm = null;
         if (zeile != null && _figur == null && _figurNeu?.Daten == zeile)
         {
             (_figur, _figurNeu) = (_figurNeu, null);

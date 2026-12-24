@@ -65,7 +65,8 @@ Unter dem Kopf steht euer Oberhaupt in voller Größe. Der Knopf **Ganze Figur**
 - **Leinenwäsche:** Der Schalter zeigt den Körper in Leinenunterwäsche.
 - **Haut:** Hals, Hände und Körper folgen der gewählten Hautfarbe, auch einer freien.
 - Die Körper sind die Standardkörper der Stadt, einer je Volk und Geschlecht. Regler für Statur und Größe gibt es nicht.
-- Die ganze Figur gibt es vorerst für Mann und Frau der **Menschen**. Zwerge, Elben und Halblinge zeigen noch nur den Kopf.
+- Die ganze Figur gibt es vorerst für Mann und Frau der **Menschen**. Zwerge, Elben und Halblinge zeigen noch nur den Kopf. Wechselt ihr danach zurück zu den Menschen, steht die ganze Figur wieder da.
+- Bei großer Oberfläche oder niedrigem Fenster wird das Bild kleiner und Überschrift und Hinweiszeilen fallen weg, damit Figur und Knöpfe zusammen zu sehen sind.
 
 ## Bedienung beim Partiestart
 

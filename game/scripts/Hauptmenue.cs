@@ -43,8 +43,8 @@ public partial class Hauptmenue : Node
     // Seite „Euer Oberhaupt" (PR #211): Volk, Geschlecht, Gesicht, Haar und Augen mit großem Porträt
     private PortraetAnzeige _portraet = null!;
     private readonly List<(Button Knopf, PortraetAnzeige Bild)> _gesichter = new();
-    private HBoxContainer _haarWahl = null!;
-    private HBoxContainer _augenWahl = null!;
+    private Container _haarWahl = null!;
+    private Container _augenWahl = null!;
     private Label _aussehenText = null!;
     private int _gesicht;
     private Haarfarbe _haar = Aussehenspalette.Haarfarben(Volk.Mensch)[0];
@@ -634,6 +634,7 @@ public partial class Hauptmenue : Node
         if (fehler.Count > 0)
         {
             _fehler.Text = _editorFehler.Text = string.Join("\n", fehler); // Schritt 1 und 2 zeigen dieselben Fehler
+            _editor.Anpassen(); // die Fehlerzeile braucht Platz
             return;
         }
 

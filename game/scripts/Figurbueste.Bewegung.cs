@@ -43,8 +43,12 @@ internal sealed partial class Figurbueste
     internal void BewegungenSetzen(AnimationLibrary? clips, params string[] namen)
     {
         var spieler = _figur.Spieler;
-        spieler.Stop();
-        if (spieler.HasAnimationLibrary(Bibliothek)) spieler.RemoveAnimationLibrary(Bibliothek);
+        // Nur mit Bibliothek anhalten: Der Spieler merkt sich seinen letzten Clip, und Stop() sucht ihn auch dann noch, wenn er schon entfernt ist
+        if (spieler.HasAnimationLibrary(Bibliothek))
+        {
+            spieler.Stop();
+            spieler.RemoveAnimationLibrary(Bibliothek);
+        }
         _clips.Clear();
         (_clip, _letzter, _clipzeit) = (-1, 0, 0);
         _figur.Kleid.Feder.Reset();

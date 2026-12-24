@@ -672,6 +672,8 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Offenes Haar im Stoff | Offen. Das Haar weicht nur der einen Kapsel am Kragen aus, Brust und Schultern haben keine. Vorschlag: zwei bis drei Kapseln je Körper, an den neuen Körpernetzen gemessen. |
 | Hautton bei dunkler Farbe | Offen. Ein einziger Farbbezug je Körper verschiebt a und b fest und skaliert nur die Helligkeit. Gemalte Unterschiede zwischen Gesicht, Armen und Beinen wirken dadurch bei dunklem Ziel stärker. Vorschlag: die Abweichung von a und b mit der Helligkeit mitskalieren, dazu die Gesichtstönung aus RM-3. |
 | Haltung | Bis die Bewegungen vorliegen, gilt die Standhaltung der Stadt. Rückenrinne und Schultern bearbeitet der PC. |
+| Gemerkte Ansicht | „Ganze Figur“ bleibt über ein Volk ohne Körper und den Reiter „Porträt“ hinweg gemerkt; markiert ist immer der Knopf, der zum Bild passt. |
+| Niedriges Fenster, große Oberfläche | Die Vorschau wird kleiner, Überschrift und Hinweiszeilen fallen weg. Figur und Knöpfe stehen bei 150 % in 1920×1080 und 1280×800 ohne Rollen im Bild. Im Reiter „Porträt“ stehen die fünf Gesichter über die ganze Breite, damit alle Reiter gleich breit sind. |
 
 ### Unbenutzte Reste gelöscht, Bauvorlagen nicht mehr exportiert (PR #…)
 

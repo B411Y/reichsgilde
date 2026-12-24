@@ -63,6 +63,25 @@ public partial class CharaktereditorAnzeige
         Ablauf("Mann, Kopf 3, sofort Zwerg", await fertig());
         Setzen(Volk.Mensch, Geschlecht.Mann);
         Ablauf("zurück zum Mann", await fertig());
+        // „Ganze Figur“ überlebt ein Volk, das nur den Kopf zeigt, und den Reiter „Porträt“
+        _vorschau.FigurAnsicht();
+        Setzen(Volk.Zwerg, Geschlecht.Mann);
+        await fertig();
+        GD.Print($"[editorprobe] Ganze Figur, dann Zwerg: Knopf Kopf markiert {(_ansichtKopf.ButtonPressed && !_ansichtFigur.ButtonPressed ? "OK" : "FEHLER")}");
+        Setzen(Volk.Mensch, Geschlecht.Mann);
+        await fertig();
+        GD.Print($"[editorprobe] Zwerg, dann Mensch: {(_vorschau.Figuranteil > .98f && _ansichtFigur.ButtonPressed && !_ansichtKopf.ButtonPressed ? "OK, wieder ganze Figur" : "FEHLER")}");
+        var breite = Size.X;
+        PortraetZeigen(true);
+        GD.Print($"[editorprobe] Reiter Porträt: Knopf Kopf markiert {(_ansichtKopf.ButtonPressed && !_ansichtFigur.ButtonPressed ? "OK" : "FEHLER")}");
+        PortraetZeigen(false);
+        GD.Print($"[editorprobe] nach dem Porträt: {(_vorschau.Figuranteil > .98f && _ansichtFigur.ButtonPressed ? "OK" : "FEHLER")}");
+        foreach (var i in Enumerable.Range(0, _reiter.GetTabCount()).Append(0))
+        {
+            _reiter.CurrentTab = i;
+            await warten(.2);
+            GD.Print($"[editorprobe] Reiter {_reiter.GetTabTitle(i)}: Breite {(Mathf.IsEqualApprox(Size.X, breite) ? "OK" : $"FEHLER {breite:F0} -> {Size.X:F0}")}");
+        }
         // B6: „Ganze Figur“ und dann „Kopf“ während des Ladens
         Figurbueste.Kopftoenung = (_, _) => Colors.White; // leert den Vorrat, damit wieder geladen wird
         Setzen(Volk.Mensch, Geschlecht.Frau);
