@@ -26,6 +26,8 @@ static class LangsameTests
         ("AussehenTests", "Kinder im Spiel tragen ein Gesicht ihrer Eltern", 1),            // 8,4 s, Aussehen der Kinder über 20 und zweimal 15 Jahre
         ("Balancing2Tests", "Gelingt in der ganzen Nacht nichts, bleibt eine Spur", 1),     // 5,8 s, Spuren in 200 Gaunernächten
         ("BalancingberichtNeuTests", "Spitzel je Haus und Jahr", 1),                        // 5,1 s, Spitzelkosten im Jahresbericht mit KI-Schiffen
+        ("BauGeruestPlanTests", "jedes Holz liegt an", 1),                                  // 4,1 s (24.12.2026), Holz für Holz an 57 Häusern und den Ausbaustufen
+        ("BauGeruestPlanTests", "in keiner der 1140 Spielminuten", 1),                      // 7,5 s (24.12.2026), dieselben Gerüste durch jede Spielminute
         ("BauortsucheTests", "Rechtecke um Bauzonen und Wege", 1),                          // 4,2 s, Bauzonen und Wege mit und ohne Vorauswahl
         ("BetriebsnamenTests", "In einer gespielten Partie", 1),                            // 16 s (23.12.2026), fünf Partien Greybox, Spielstand nach jedem Ausbau durchsucht
         ("BlitzschadenTests", "Sprung ist deterministisch", 1),                             // 2,9 s, zweimal acht Jahre Köln mit Brandsprüngen

@@ -813,7 +813,7 @@ public partial class Stadtansicht : Node3D
         {
             ModellStufeSetzen(modell, Modellstufe(b.Stufe), b.UmbauMinuten > 0 && !S2Aktiv);
             // Mit S2 steht beim Umbau dasselbe Gerüst mit Staub wie beim Neubau (Stadtansicht.S2.cs); danach kommt die neue Stufe.
-            UmbauSetzen(modell.Wurzel, WerkstattModellDatei(b.Artdaten.Beruf), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff), BauVerteilt);
+            UmbauSetzen(modell.Wurzel, Schmiedmodell.Aussen(WerkstattModellDatei(b.Artdaten.Beruf), Modellstufe(b.Stufe), _schmiedAlt), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff), BauVerteilt);
         }
         if (a.Schild is not null)
             a.Schild.Text = b.Name + (b.UmbauMinuten > 0 ? " (Umbau)" : ""); // die Stufe zeigt das Modell – eine zweite Zeile überdeckte die Nachbarn

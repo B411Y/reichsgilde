@@ -17,7 +17,7 @@ internal readonly record struct Arbeitsstelle(Stellenart Art, int Seite, V Ort, 
 internal static class BauStellen
 {
     public static readonly V[] Nach = { new(0, 0, 1), new(1, 0, 0), new(0, 0, -1), new(-1, 0, 0) };
-    // Oberkante der Bohlen als Anteil einer Gerüstlage (s2_geruest.glb: 1,8135 von 2,329 m) und ihre Mitte vor der Gerüstlinie nach innen.
+    // Oberkante der Bohlen als Anteil einer Gerüstlage und ihre Mitte vor der Gerüstlinie nach innen; nur noch für die Stellen am Neubau. Die Beläge beim Umbau kommen aus dem BauGeruestPlan.
     public const float Bohlenhoehe = 1.8135f / 2.329f, Bohlenmitte = 0.26f;
     private const float Reichweite = 2.2f; // so weit reicht ein Maurer von der Bohle nach oben und zur Wand
 
