@@ -25,10 +25,18 @@ static class BauGeruestPlanTests
         .OrderBy(n => n, StringComparer.Ordinal).Select(n => ordner + "/" + n)).ToArray();
 
     // Umbau: 0 beim Neubau, sonst die Ausbaustufe, die während des Umbaus zu sehen ist.
-    internal sealed record Bau(string Datei, int Umbau, BauGeruestPlan Plan, List<BauRohbau.Dreieck> Wand, List<Hausoeffnung> Oeffnungen, float Breite, float Tiefe, float Hoehe);
+    internal sealed record Bau(string Datei, int Umbau, BauGeruestPlan Plan, List<BauRohbau.Dreieck> Wand, List<Hausoeffnung> Oeffnungen, float Breite, float Tiefe, float Hoehe,
+        Func<bool, bool, BauGeruestPlan> Planen, bool Vorn = false, bool Links = false)
+    {
+        // Dasselbe Haus, vorn oder links mit der hinausgerückten Linie (S2-24).
+        public Bau Weiter(bool vorn, bool links) => this with { Plan = Planen(vorn, links), Vorn = vorn, Links = links };
+    }
 
-    static readonly Lazy<Bau[]> Alles = new(() => Modelle.Select(m => Lesen(m))
+    static readonly Lazy<Bau[]> Eng = new(() => Modelle.Select(m => Lesen(m))
         .Concat(Modelle.Where(m => !m.Contains("wohnhaus_")).SelectMany(m => Stufen(m).Select(stufe => Lesen(m, stufe)))).ToArray());
+    // Nur eine der beiden Seiten hinausgerückt.
+    static readonly Lazy<Bau[]> Gemischt = new(() => Eng.Value.SelectMany(b => new[] { b.Weiter(true, false), b.Weiter(false, true) }).Where(b => b.Plan.Felder.Count > 0).ToArray());
+    static readonly Lazy<Bau[]> Weit = new(() => Eng.Value.Select(b => b.Weiter(true, true)).ToArray());
 
     // Welche Ausbaustufen ein Modell zeigt: Gießerei und Schmiede je eine, die alten Wohnhäuser haben keine.
     static int[] Stufen(string datei) => datei switch
@@ -37,29 +45,33 @@ static class BauGeruestPlanTests
         Schmiedmodell.Eins or "gebaeude/fachwerkhaus" or "gebaeude/buergerhaus" or "gebaeude/steinhaus" => new[] { 1 },
         _ => new[] { 1, 2, 3 }
     };
-    // Vor diesen Häusern ist innerhalb des Umrisses kein Platz für ein Gerüst (docs/bereiche/darstellung.md). Kommt eines dazu oder fällt eines weg, soll es auffallen.
-    static readonly string[] OhneGeruest =
+    // Vor diesen Häusern steht kein Gerüst (docs/bereiche/darstellung.md): an der heutigen Linie, wenn am Platz etwas im Weg ist, und an der hinausgerückten.
+    // Kommt eines dazu oder fällt eines weg, soll es auffallen.
+    static readonly string[] OhneGeruestEng =
     {
-        "gebaeude/buergerhaus",
+        "gebaeude/buergerhaus", "gebaeude/wirt",
         "gebaeude/neubau/wohnhaus_elb_s1_g1", "gebaeude/neubau/wohnhaus_elb_s1_g2", "gebaeude/neubau/wohnhaus_elb_s1_g3", "gebaeude/neubau/wohnhaus_elb_s1_g4",
         "gebaeude/neubau/wohnhaus_elb_s5_g1",
         "gebaeude/neubau/wohnhaus_halbling_s1_g1", "gebaeude/neubau/wohnhaus_halbling_s1_g2", "gebaeude/neubau/wohnhaus_halbling_s1_g3", "gebaeude/neubau/wohnhaus_halbling_s1_g4",
         "gebaeude/neubau/wohnhaus_mensch_s1_g2", "gebaeude/neubau/wohnhaus_mensch_s1_g4",
-        "gebaeude/neubau/wohnhaus_zwerg_s1_g4", "gebaeude/neubau/wohnhaus_zwerg_s4_g1", "gebaeude/buergerhaus im Umbau auf Stufe 1"
+        "gebaeude/neubau/wohnhaus_zwerg_s1_g4", "gebaeude/neubau/wohnhaus_zwerg_s4_g1",
+        "gebaeude/buergerhaus im Umbau auf Stufe 1",
+        "gebaeude/wirt im Umbau auf Stufe 1", "gebaeude/wirt im Umbau auf Stufe 2", "gebaeude/wirt im Umbau auf Stufe 3"
     };
-    static IEnumerable<Bau> Bauten => Alles.Value.Where(b => b.Plan.Felder.Count > 0);
+    static readonly string[] OhneGeruestWeit = { "gebaeude/neubau/wohnhaus_elb_s5_g1" };
+    static IEnumerable<Bau> Bauten => Eng.Value.Concat(Weit.Value).Where(b => b.Plan.Felder.Count > 0);
 
     // Prüft jedes Haus mit Gerüst und nennt am Ende alle, die durchfallen, nicht nur das erste.
-    static void Je(Action<Bau> pruefung)
+    static void Je(Action<Bau> pruefung, IEnumerable<Bau>? bauten = null)
     {
         var fehler = new List<string>();
-        foreach (var b in Bauten)
+        foreach (var b in bauten ?? Bauten)
             try { pruefung(b); }
             catch (Exception e) { fehler.Add(e.Message); }
         Pruefe.Wahr(fehler.Count == 0, $"{fehler.Count} Häuser: " + string.Join(" | ", fehler));
     }
 
-    // Was beim Umbau zählt: alles Sichtbare der gezeigten Stufe, im Sommer (Stadtansicht.S2.cs, UmbauSetzen). Wohnhäuser zeigen dabei dieselben Netze wie im Rohbau.
+    // Was beim Umbau zählt: alles Sichtbare der gezeigten Stufe, im Sommer (Stadtansicht.S2.cs, UmbauSetzen). Wohnhäuser zeigen dabei dieselben Netze wie im Rohbau; nur ein Reetdach legt erst das Spiel auf.
     static bool ImUmbau(string datei, string name, int stufe) =>
         name is not ("Geruest" or "Leerstand" or "Fahne" or "Wappen" or "Arbeit") && !name.StartsWith("Winteraeste") && !name.StartsWith("Verdraenger")
         && !new[] { 1, 2, 3 }.Any(s => s != stufe && name.EndsWith("Stufe" + s))
@@ -97,8 +109,9 @@ static class BauGeruestPlanTests
         }
         foreach (var k in new[] { "Anker_Tuer", "Tuer_" + datei.Split('/')[^1] })
             if (modell.HatAnker(k)) oeffnungen.Add(new(modell.Anker(k) - mitte, modell.Anker(k) - mitte + Vector3.UnitY * 2, true));
-        var plan = BauGeruestPlan.Planen(wand, Dreiecke(modell.Netz.Keys.Where(BauGeruestPlan.IstSchild)), oeffnungen, x, z, BauHoehe.Geruestlagen(datei, max.Y));
-        return new(datei, umbau, plan, wand, oeffnungen, x, z, max.Y);
+        var schilder = Dreiecke(modell.Netz.Keys.Where(BauGeruestPlan.IstSchild));
+        BauGeruestPlan Planen(bool vorn, bool links) => BauGeruestPlan.Planen(wand, schilder, oeffnungen, x, z, BauHoehe.Geruestlagen(datei, max.Y), vorn, links);
+        return new(datei, umbau, Planen(false, false), wand, oeffnungen, x, z, max.Y, Planen);
     }
 
     static float[] Bild(Bau b, float anteil)
@@ -108,7 +121,8 @@ static class BauGeruestPlanTests
     }
 
     static Vector3 Ende(in Geruestteil t) => t.Art == Geruestart.Pfosten ? t.Ort with { Y = Math.Max(t.Oben, t.Oben2) } : t.Ort + t.X;
-    static string Name(Bau b) => b.Datei + (b.Umbau > 0 ? $" im Umbau auf Stufe {b.Umbau}" : "");
+    static string Haus(Bau b) => b.Datei + (b.Umbau > 0 ? $" im Umbau auf Stufe {b.Umbau}" : "");
+    static string Name(Bau b) => Haus(b) + (b.Vorn ? ", vorn weiter" : "") + (b.Links ? ", links weiter" : "");
     static string Wer(Bau b, int i) => $"{Name(b)}: {b.Plan.Teile[i].Art} {i}, Feld {b.Plan.Teile[i].Feld}, Lage {b.Plan.Teile[i].Stock}";
 
     // Abstand zweier Achsen (Strecken) in der Mitte ihrer größten Nähe.
@@ -220,11 +234,12 @@ static class BauGeruestPlanTests
                 Pruefe.Gleich(true, fertig.SequenceEqual(Bild(b, 0.90f)));
             });
         });
-        yield return ("Baugerüst aus Hausmaßen: nur vorn und links, innerhalb des Umrisses, kein Holz im Haus und keines vor einer Tür", () =>
+        yield return ("Baugerüst aus Hausmaßen: nur vorn und links, innerhalb des Umrisses bzw. höchstens 20 cm davor, kein Holz im Haus und keines vor einer Tür", () =>
         {
             Je(b =>
             {
                 var plan = b.Plan;
+                float vorn = b.Tiefe / 2 + (b.Vorn ? BauGeruestPlan.Weiter : 0), links = b.Breite / 2 + (b.Links ? BauGeruestPlan.Weiter : 0);
                 Pruefe.Wahr(plan.Felder.Count > 0 && plan.Felder.All(f => f.Seite is 0 or 3), Name(b));
                 // Die Schwellen der beiden Seiten kommen sich an der Ecke nicht ins Gehege (Bretter von 18 cm Breite).
                 var bretter = plan.Teile.Where(t => t.Art == Geruestart.Schwelle).Select(t =>
@@ -243,14 +258,50 @@ static class BauGeruestPlanTests
                     if (t.Form >= Geruestform.BundKreuz) continue;
                     Vector3 von = t.Ort, bis = Ende(t);
                     foreach (var p in new[] { von, bis })
-                        Pruefe.Wahr(MathF.Abs(p.X) < b.Breite / 2 && MathF.Abs(p.Z) < b.Tiefe / 2, $"{Wer(b, i)} steht über den Umriss");
+                        Pruefe.Wahr(p.X > -links && p.X < b.Breite / 2 && p.Z < vorn && p.Z > -b.Tiefe / 2, $"{Wer(b, i)} steht über den Umriss");
                     var tuer = b.Oeffnungen.FirstOrDefault(o => o.Tuer && t.Art != Geruestart.Schwelle && ImTuerweg(b, o, von, bis));
                     Pruefe.Wahr(tuer == default, $"{Wer(b, i)} vor einer Tür");
                     if (t.Art is Geruestart.Rueckbindung or Geruestart.Schwelle) continue;
                     // Achse des Holzes durch keine Fläche des Hauses.
                     Pruefe.Wahr(!nah.Any(d => Schneidet(von, bis, d)), $"{Wer(b, i)} steckt im Haus");
                 }
+            }, Bauten.Concat(Gemischt.Value));
+        });
+        yield return ("Baugerüst aus Hausmaßen: kein einzelnes Feld mit weniger als 1 m Belag; Beläge von 41 cm nur an der hinausgerückten Linie", () =>
+        {
+            Je(b =>
+            {
+                var felder = b.Plan.Felder;
+                for (int i = 0; i < felder.Count; i++)
+                {
+                    bool Nachbar(int k) => k >= 0 && k < felder.Count && felder[k].Seite == felder[i].Seite
+                        && (MathF.Abs(felder[k].S1 - felder[i].S0) < 0.01f || MathF.Abs(felder[k].S0 - felder[i].S1) < 0.01f);
+                    if (!Nachbar(i - 1) && !Nachbar(i + 1))
+                        Pruefe.Wahr(b.Plan.Belaege.Any(q => q.Feld == i && q.S1 - q.S0 >= 1), $"{Name(b)}: Feld {i} steht verloren");
+                }
+                foreach (var q in b.Plan.Belaege)
+                    Pruefe.Wahr(q.Aussen - q.Innen >= ((q.Seite == 0 ? b.Vorn : b.Links) ? 0.39f : 0.5f), $"{Name(b)}: Belag {q.Aussen - q.Innen:0.00} m");
             });
+            Pruefe.Wahr(Weit.Value.Any(b => b.Plan.Belaege.Any(q => q.Aussen - q.Innen < 0.45f)), "41 cm");
+        });
+        yield return ("Baugerüst aus Hausmaßen: auf jeden Belag kommt man, über eine Leiter oder ohne Lücke von nebenan", () =>
+        {
+            Je(b =>
+            {
+                var belaege = b.Plan.Belaege;
+                var holme = b.Plan.Teile.Where(t => t.Art == Geruestart.Leiter && t.Form == Geruestform.Stab && t.X.Y > 1).ToArray();
+                // Längs der Seite: Wo ist die Leiter auf der Höhe y, und liegt dort der Belag?
+                static float Ort(Belag q, Geruestteil holm, float y) =>
+                    Vector3.Dot(holm.Ort + holm.X * ((y - holm.Ort.Y) / holm.X.Y), Vector3.Cross(Vector3.UnitY, BauStellen.Nach[q.Seite]));
+                static bool Auf(Belag q, float s, float rand) => s > q.S0 - rand && s < q.S1 + rand;
+                var erreicht = new HashSet<Belag>();
+                // Oben steigt man über das letzte Querholz, höchstens 15 cm neben dem Belag. Unten steht die Leiter am Boden oder ganz auf einem Belag, auf den man kommt.
+                bool Hinauf(Belag q) => holme.Any(h => h.Feld == q.Feld && h.Stock == q.Stock && h.Ort.Y + h.X.Y > q.Oben + 0.03f && Auf(q, Ort(q, h, q.Oben), 0.15f)
+                    && (h.Ort.Y < 0.01f || erreicht.Any(u => u.Feld == q.Feld && MathF.Abs(u.Oben - h.Ort.Y) < 0.02f && Auf(u, Ort(u, h, u.Oben), 0))));
+                bool Hinueber(Belag q) => erreicht.Any(u => u.Seite == q.Seite && u.Stock == q.Stock && (MathF.Abs(u.S1 - q.S0) < 0.03f || MathF.Abs(u.S0 - q.S1) < 0.03f));
+                while (belaege.FirstOrDefault(q => !erreicht.Contains(q) && (Hinauf(q) || Hinueber(q))) is { Oben: > 0 } neu) erreicht.Add(neu);
+                Pruefe.Wahr(erreicht.Count == belaege.Count, $"{Name(b)}: kein Weg auf " + string.Join(", ", belaege.Where(q => !erreicht.Contains(q)).Select(q => $"Seite {q.Seite} Feld {q.Feld} Lage {q.Stock}")));
+            }, Bauten.Concat(Gemischt.Value));
         });
         yield return ("Baugerüst aus Hausmaßen: höchstens 32.000 Dreiecke nah und 10.000 fern, zehn und zwei Netzgruppen; Lagen 2,3 bis 3,6 m, zur Kirche der Turm", () =>
         {
@@ -260,18 +311,19 @@ static class BauGeruestPlanTests
                 Pruefe.Wahr(b.Plan.Teile.Count(t => t.Form < Geruestform.BundKreuz) * 12 <= 10000, Name(b));
                 Pruefe.Wahr(b.Plan.Teile.Select(t => t.Form).Distinct().Count() <= 10, Name(b));
                 for (int i = 1; i < b.Plan.Lagen.Length; i++) Pruefe.Wahr(b.Plan.Lagen[i] - b.Plan.Lagen[i - 1] is >= 2.3f and <= 3.6f, Name(b));
-                Pruefe.Wahr(b.Plan.Belaege.Any(q => q.Stock == 0 && q.Erreichbar), Name(b));
+                Pruefe.Wahr(b.Plan.Belaege.Any(q => q.Stock == 0), Name(b));
             });
-            Pruefe.Wahr(Alles.Value.Single(b => b.Datei == "gebaeude/prediger" && b.Umbau == 0).Plan.Belaege.Max(q => q.Oben) > 10, "Kirchturm");
+            Pruefe.Wahr(Eng.Value.Single(b => b.Datei == "gebaeude/prediger" && b.Umbau == 0).Plan.Belaege.Max(q => q.Oben) > 10, "Kirchturm");
         });
-        yield return ("Baugerüst aus Hausmaßen: gleiche Maße, gleicher Plan; vor 14 Häusern ist kein Platz, dort steht keines", () =>
+        yield return ("Baugerüst aus Hausmaßen: gleiche Maße, gleicher Plan; wo kein Platz ist, steht keines", () =>
         {
             var b = Lesen("gebaeude/schmied");
-            Pruefe.Gleich(true, b.Plan.Teile.SequenceEqual(Alles.Value.Single(q => q.Datei == b.Datei && q.Umbau == 0).Plan.Teile));
-            var klein = Alles.Value.Single(q => q.Datei == Kleinstes);
+            Pruefe.Gleich(true, b.Plan.Teile.SequenceEqual(Eng.Value.Single(q => q.Datei == b.Datei && q.Umbau == 0).Plan.Teile));
+            var klein = Eng.Value.Single(q => q.Datei == Kleinstes);
             Pruefe.Gleich(0, klein.Plan.Teile.Count);
             for (float a = 0; a <= 1; a += 0.1f) Pruefe.Gleich(0, Bild(klein, a).Length);
-            Pruefe.Gleich(string.Join(", ", OhneGeruest), string.Join(", ", Alles.Value.Where(q => q.Plan.Felder.Count == 0).Select(Name)));
+            Pruefe.Gleich(string.Join(", ", OhneGeruestEng), string.Join(", ", Eng.Value.Where(q => q.Plan.Felder.Count == 0).Select(Haus)));
+            Pruefe.Gleich(string.Join(", ", OhneGeruestWeit), string.Join(", ", Weit.Value.Where(q => q.Plan.Felder.Count == 0).Select(Haus)));
         });
         yield return ("Baugerüst: Arbeitslagen lassen zu enge Lagen aus, teilen sehr hohe gleichmäßig und bleiben unter 3,6 m", () =>
         {
@@ -304,11 +356,16 @@ static class BauGeruestPlanTests
 
     static bool Schneidet(Vector3 von, Vector3 bis, BauRohbau.Dreieck d)
     {
-        Vector3 r = bis - von, ab = d.B - d.A, ac = d.C - d.A, h = Vector3.Cross(r, ac);
-        float a = Vector3.Dot(ab, h);
-        if (MathF.Abs(a) < 1e-8f) return false;
-        Vector3 s = von - d.A, q = Vector3.Cross(s, ab);
-        float u = Vector3.Dot(s, h) / a, v = Vector3.Dot(r, q) / a, t = Vector3.Dot(ac, q) / a;
+        // Mit doppelter Genauigkeit: Bei fast gleichlaufenden Flächen meldet float Treffer, wo weit und breit keine Wand ist.
+        static (double X, double Y, double Z) Weg(Vector3 p, Vector3 q) => ((double)q.X - p.X, (double)q.Y - p.Y, (double)q.Z - p.Z);
+        static (double X, double Y, double Z) Kreuz((double X, double Y, double Z) p, (double X, double Y, double Z) q) => (p.Y * q.Z - p.Z * q.Y, p.Z * q.X - p.X * q.Z, p.X * q.Y - p.Y * q.X);
+        static double Mal((double X, double Y, double Z) p, (double X, double Y, double Z) q) => p.X * q.X + p.Y * q.Y + p.Z * q.Z;
+        var (r, ab, ac, s) = (Weg(von, bis), Weg(d.A, d.B), Weg(d.A, d.C), Weg(d.A, von));
+        var h = Kreuz(r, ac);
+        double a = Mal(ab, h);
+        if (Math.Abs(a) < 1e-9) return false;
+        var q = Kreuz(s, ab);
+        double u = Mal(s, h) / a, v = Mal(r, q) / a, t = Mal(ac, q) / a;
         return u >= 0 && v >= 0 && u + v <= 1 && t is >= 0 and <= 1;
     }
 }

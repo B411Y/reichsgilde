@@ -1,4 +1,6 @@
 ﻿using Godot;
+using Reichsgilde.Core.Bauen;
+using KernRechteck = Reichsgilde.Core.Bauen.Rechteck;
 
 namespace Reichsgilde;
 
@@ -152,7 +154,7 @@ public partial class Stadtansicht
     }
 
     // Pläne je Modell: Das nächste Haus derselben Art rechnet nicht noch einmal. Zahl: Dreiecke, denn eine andere Ausbaustufe zeigt andere Teile.
-    private static readonly Dictionary<(string Datei, int Zahl, int Breite, int Tiefe), BauGeruestPlan> _geruestplaene = new();
+    private static readonly Dictionary<(string Datei, int Zahl, int Breite, int Tiefe, bool Vorn, bool Links), BauGeruestPlan> _geruestplaene = new();
 
     // Schon vor dem ersten Fensterlicht wird das unbeleuchtete Material bei tiefem Sonnenstand dunkler.
     private float StaubDaemmerung => Mathf.Max(_daemmerung,
@@ -576,7 +578,12 @@ public partial class Stadtansicht
         yield return 0;
         if (!IsInstanceValid(modell)) yield break;
         uhr = Ladezeit.Uhr();
-        var schluessel = (datei, dreiecke.Count, (int)MathF.Round(x * 100), (int)MathF.Round(z * 100));
+        var (vornWeiter, linksWeiter) = GeruestWeiter(datei, geruest.GlobalTransform, x, z);
+        Ladezeit.Dazu("Neubau: 4 Platz fürs Gerüst", uhr);
+        yield return 0;
+        if (!IsInstanceValid(modell)) yield break;
+        uhr = Ladezeit.Uhr();
+        var schluessel = (datei, dreiecke.Count, (int)MathF.Round(x * 100), (int)MathF.Round(z * 100), vornWeiter, linksWeiter);
         var geruestplan = _geruestplaene.GetValueOrDefault(schluessel);
         var umfeld = geruestplan is null ? Geruestumfeld(modell, new Transform3D(Basis.Identity, -mitte) * ort.GlobalTransform.AffineInverse()) : default;
         // Schilder, Ausleger und Aufzug zählen nicht als Wand, auch wenn sie zum Rohbau gehören.
@@ -591,7 +598,7 @@ public partial class Stadtansicht
             var wand = new List<BauRohbau.Dreieck>(dreiecke.Count);
             int von = 0;
             foreach (var (zahl, weg) in schild) { if (!weg) wand.AddRange(dreiecke.GetRange(von, zahl)); von += zahl; }
-            return BauGeruestPlan.Planen(wand, umfeld.Schilder, umfeld.Oeffnungen, x, z, lagen);
+            return BauGeruestPlan.Planen(wand, umfeld.Schilder, umfeld.Oeffnungen, x, z, lagen, vornWeiter, linksWeiter);
         });
         var rechnenFeld = Rechnen(verteilt, () => HoehenfeldAus(dreiecke, x, z));
         var warten = Time.GetTicksMsec();
@@ -653,6 +660,71 @@ public partial class Stadtansicht
         Ladezeit.Dazu("Neubau: 7 Baustellen und Staub", uhr);
         while (verteilt && Time.GetTicksMsec() - beginn < BauWartenMs) yield return 1; // der Hammerschlag ist noch im Bild
         fertig(new Rohbau(ort, holz, staub, h, stoffe, wolke, new Vector2(x, z), mitte, teile));
+    }
+
+    // S2-24: Wo rückt die Gerüstlinie hinaus? Vorn und links für sich, nur wenn der ganze Streifen davor am Platz frei ist (BauFreiraum.cs).
+    private (bool Vorn, bool Links) GeruestWeiter(string datei, Transform3D lage, float x, float z)
+    {
+        const float nah = 40;
+        var mitte = new Vector2(lage.Origin.X, lage.Origin.Z);
+        var hindernisse = new List<(string Art, KernRechteck Flaeche)>();
+        void Haus(Vector2 ort, float drehung, Vector2 halb, string art = "Nachbar")
+        {
+            if (ort.DistanceTo(mitte) > nah + halb.Length()) return;
+            var (c, s) = (Mathf.Cos(drehung), Mathf.Sin(drehung));
+            hindernisse.Add((art, BauFreiraum.Um(ort.X, ort.Y, c, -s, s, c, halb.X, halb.Y)));
+        }
+        foreach (var (ort, drehung, halb) in GrasSperrflaechen(false)) Haus(ort, drehung, halb);
+        // Vor einem Haus nebenan kann ebenso ein Gerüst weiter draußen stehen. Sein Platz bleibt links immer frei, auch wenn dort gerade nicht gebaut wird:
+        // So hängt zwischen bebauten Grundstücken nichts davon ab, welche von zwei Baustellen zuerst kam (und nach dem Laden zuerst entsteht).
+        // Vorn zählt er nicht: Dort bleibt jedes Gerüst mindestens 1 m im eigenen Grundstück.
+        if (_simulation?.Wirtschaft is { } w && w.Bauen.IstAktiv)
+            foreach (var f in w.Bauen.Grundstuecke.Where(g => g.Zustand != Reichsgilde.Core.Bauen.Bauzustand.Bauplatz).Select(w.Bauen.Flaeche))
+                Haus(new((float)f.X, (float)f.Z), DrehungY(f), new Vector2((float)f.Breite, (float)f.Tiefe) / 2 + Vector2.One * BauGeruestPlan.Weiter, "Nachbargerüst");
+        if (_karte is { } karte)
+        {
+            foreach (var g in GrasHindernisse(karte.Gebaeude.Where(g => g.Art is not (Bausteinart.Werkstattplatz or Bausteinart.Wohnhausplatz or Bausteinart.Einwohnerplatz))))
+                Haus(new((float)g.X, (float)g.Z), Mathf.DegToRad((float)g.Drehung), new((float)g.HalbX, (float)g.HalbZ));
+            foreach (var (linie, breite) in karte.Wege.Where(w => w.Linie.Count >= 2).Select(w => (w.Verlauf, w.BreiteWirksam)).Concat(Naturfreiraum.Flussstuecke(karte.Gelaendeform.Wasser)))
+                for (var i = 0; i + 1 < linie.Count; i++)
+                {
+                    var (a, b) = (new Vector2((float)linie[i][0], (float)linie[i][1]), new Vector2((float)linie[i + 1][0], (float)linie[i + 1][1]));
+                    if (Geometry2D.GetClosestPointToSegment(mitte, a, b).DistanceTo(mitte) < nah) hindernisse.Add(("Weg", BauFreiraum.Strecke(a.X, a.Y, b.X, b.Y, breite / 2)));
+                }
+        }
+        foreach (var m in _egoMauern) Kiste("Mauer", m);
+        // Gärten und Höfe der Restflächen. Auf Bauland weichen sie dem Haus (Stadtansicht.Bauland.cs), auch wenn das gleich erst geschieht.
+        // Weicht einer nur, solange nebenan gebaut wird, zählt er mit: Danach kommt er wieder, und nach dem Laden steht er noch da.
+        var belegt = BaulandSperren(false);
+        belegt.Add(new(mitte.X, mitte.Y, lage.Basis.GetEuler().Y, x / 2, z / 2));
+        var geraeumt = new List<Rect2>();
+        foreach (var (kennung, kaesten) in _fuellFlaechen)
+            foreach (var (kasten, teile) in kaesten)
+            {
+                var (kx, kz) = ((float)kasten.Mitte.X, (float)kasten.Mitte.Z);
+                if (teile.Count == 0 || new Vector2(kx, kz).DistanceTo(mitte) > nah) continue;
+                var halb = new Vector2(kasten.Breite, kasten.Tiefe) * (float)Restflaechenfuellung.Raster / 2;
+                if (kennung.StartsWith("BL_", StringComparison.Ordinal) && Baulandbelegung.Belegt(kasten, belegt)) geraeumt.Add(new Rect2(new Vector2(kx, kz) - halb, halb * 2));
+                else if (_fuellFrei is not { } frei || !Restflaechenfuellung.Bebaut(kasten, frei)) hindernisse.Add(("Garten", BauFreiraum.Um(kx, kz, 1, 0, 0, 1, halb.X, halb.Y)));
+            }
+        // Bäume, Zäune, Stände: dieselben kleinen Hindernisse wie für die Passanten
+        if (_egoKleineZahl == 0) EgoKleineLesen();
+        foreach (var h in _egoGitter.Values.SelectMany(l => l).Concat(_egoGross))
+            if (!geraeumt.Any(g => g.HasPoint(h.Mitte))) Kiste("Hindernis", h);
+        void Kiste(string art, EgoHindernis h)
+        {
+            if (h.Mitte.DistanceTo(mitte) < nah + Mathf.Max(h.Hx, h.Hz)) hindernisse.Add((art, BauFreiraum.Um(h.Mitte.X, h.Mitte.Y, h.AchseX.X, h.AchseX.Y, h.AchseZ.X, h.AchseZ.Y, h.Hx, h.Hz)));
+        }
+
+        string? ImWeg(int seite)
+        {
+            var streifen = BauFreiraum.Streifen(seite, (mitte.X, mitte.Y), (lage.Basis.X.X, lage.Basis.X.Z), (lage.Basis.Z.X, lage.Basis.Z.Z), x, z, BauGeruestPlan.Weiter);
+            return BauFreiraum.ImWeg(streifen, (mitte.X, mitte.Y), hindernisse.Where(h => seite == 3 || h.Art != "Nachbargerüst"))
+                ?? (BauFreiraum.AmHang(streifen, lage.Origin.Y, (px, pz) => FussHoehe((float)px, (float)pz, false)) ? "Hang" : null);
+        }
+        var (vorn, links) = (ImWeg(0), ImWeg(3));
+        GD.Print($"[bau] {datei}: Gerüst vorn {vorn ?? "weiter"}, links {links ?? "weiter"}");
+        return (vorn is null, links is null);
     }
 
     private (ulong Feld, ulong Rechnung) _bauWarten; // wie lange der letzte Aufbau auf den Nebenfaden gewartet hat
@@ -773,14 +845,18 @@ public partial class Stadtansicht
     // Prüfhilfe für Klicktests, nur aus einem Aufnahmeskript aufzurufen (docs/STARTOPTIONEN.md, bei --s2): ein Gebäude am Blickpunkt in einem
     // festen Bauzustand, ohne Eingriff in die Simulation. umbau: das Haus steht ganz und wird umgebaut. nummer: Baustellennummer (Saat des Staubs).
     // stunde: Tageszeit des Lichts; gearbeitet wird von 8 bis 20 Uhr.
-    private (string Datei, bool Umbau, int Nummer, Node3D Ort, Rohbau? Bau)? _s2Probe;
+    // S2ProbeStufe: Ausbaustufe einer Werkstatt beim Umbau.
+    public int S2ProbeStufe { get; set; } = 1;
+    private (string Datei, bool Umbau, int Nummer, int Stufe, Node3D Ort, Rohbau? Bau)? _s2Probe;
     private float _s2Anteil;
     public void S2Probe(string datei, float anteil, bool umbau, int nummer, float stunde)
     {
         if (LichtUhrErzwungen != stunde) LichtUhrVorgeben(stunde);
         if (datei == "") datei = NeubauWohnhausForm(1, 2);
+        int stufe = umbau ? S2ProbeStufe : 1;
+        datei = Schmiedmodell.Aussen(datei, stufe, _schmiedAlt); // wie im Spiel: die Gießerei bzw. Schmiede mit ihren eigenen Regeln
         _s2Anteil = umbau ? BauHoehe.DachFertig : anteil;
-        if (_s2Probe is not { } alt || alt.Datei != datei || alt.Umbau != umbau || alt.Nummer != nummer)
+        if (_s2Probe is not { } alt || alt.Datei != datei || alt.Umbau != umbau || alt.Nummer != nummer || alt.Stufe != stufe)
         {
             var stelle = _s2Probe?.Ort.Position ?? AufFundament(_kameraDrehung.Position with { Y = 0 }, 0, new Vector2(8, 10));
             if (_s2Probe is { } weg)
@@ -792,12 +868,12 @@ public partial class Stadtansicht
             AddChild(ort);
             Rohbau? bau = null;
             if (!umbau) bau = RohbauErstellen(ort, datei, Transform3D.Identity, nummer);
-            else if (ModellEinsetzen(datei, ort, Vector3.Zero, new ModellZustand(Stufe: 1, Besitzer: new Color(0.2f, 0.35f, 0.6f))) is { } instanz)
+            else if (ModellEinsetzen(datei, ort, Vector3.Zero, new ModellZustand(Stufe: stufe, Besitzer: new Color(0.2f, 0.35f, 0.6f))) is { } instanz)
             {
                 UmbauSetzen(instanz.Wurzel, datei, true, nummer);
                 if (_umbauten.Remove(instanz.Wurzel, out var neu)) bau = neu.Bau; // die Probe setzt ihn selbst
             }
-            _s2Probe = (datei, umbau, nummer, ort, bau);
+            _s2Probe = (datei, umbau, nummer, stufe, ort, bau);
         }
         S2ProbeSetzen();
     }

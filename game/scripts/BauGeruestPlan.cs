@@ -20,13 +20,14 @@ internal readonly record struct Geruestteil(Geruestform Form, Geruestart Art, in
 // Hoch: oberste Lage (0 = unterste). Versatz: wann es an der Reihe ist (BauGeruest.FeldHoehe).
 internal readonly record struct Planfeld(int Seite, float S0, float S1, float Innen, float Aussen, int Hoch, float Versatz);
 
-// Eine begehbare Bohlenfläche; Erreichbar: Eine Leiter führt hinauf.
-internal readonly record struct Belag(int Feld, int Seite, int Stock, float S0, float S1, float Innen, float Aussen, float Oben, bool Erreichbar);
+// Eine begehbare Bohlenfläche; auf jede führt eine Leiter, im selben Feld oder von nebenan.
+internal readonly record struct Belag(int Feld, int Seite, int Stock, float S0, float S1, float Innen, float Aussen, float Oben);
 
 /// <summary>
 /// Bauplan eines Holzgerüsts mit zwei Pfostenreihen aus den Maßen des Hauses (S2-22: nur vorn und links). Reine Rechnung ohne Szene.
 /// Von der Seite gesehen wird das fertige Haus in ein Tiefenbild gezeichnet; kein Holz kommt weiter nach innen, als dort etwas steht.
-/// Wo kein Platz ist, fehlt das Feld. Der Umriss (Modellmaß + 0,45 m) ist die Grenze nach außen, er wird nie verschoben.
+/// Wo kein Platz ist, fehlt das Feld. Der Umriss (Modellmaß + 0,45 m) ist die Grenze nach außen; wo am Platz nichts im Weg ist (BauFreiraum),
+/// liegt sie vorn oder links 20 cm weiter draußen (S2-24).
 /// </summary>
 internal sealed class BauGeruestPlan
 {
@@ -36,7 +37,10 @@ internal sealed class BauGeruestPlan
     private const float Raster = 0.05f, Anschluss = Pfosten + Stange, Querhoehe = 0.09f, Bohle = 0.05f, Rand = 0.0675f;
     private const float Schwelle = 0.07f, Neigung = 0.268f; // Leiter: rund 75 Grad
     // Belagbreiten, Zahl der Bohlen und Gewicht bei der Auswahl: die breiteste, die passt.
-    private static readonly (float Breite, int Bahnen, float Wert)[] Breiten = { (1.20f, 5, 1.10f), (0.90f, 4, 1f), (0.72f, 3, 0.88f), (0.515f, 2, 0.70f) };
+    private static readonly (float Breite, int Bahnen, float Wert)[] Breiten = { (1.20f, 5, 1.10f), (0.90f, 4, 1f), (0.72f, 3, 0.88f), (0.515f, 2, 0.70f), (0.41f, 2, 0.60f) };
+    private const int NurWeit = 1; // so viele Breiten am Ende der Liste gibt es nur an der hinausgerückten Linie
+    public const float Weiter = 0.20f; // so viel rückt die Linie hinaus, wo Platz ist
+    private const float Einzelbelag = 1f; // ein einzelnes Feld mit kürzerem Belag wirkt verloren und wird nicht gebaut
 
     // Welche Netze und Marker des Modells für den Plan zählen. Wappen und Ausleger hängen vor der Wand, stehen aber nicht im Rohbau.
     public static bool IstSchild(string knoten) => knoten is "Wappen" or "Ausleger" or "Aufzug";
@@ -89,11 +93,11 @@ internal sealed class BauGeruestPlan
         public readonly int Ns, Ny;
         private readonly IReadOnlyList<BauRohbau.Dreieck> _haus;
 
-        public Ansicht(int seite, float breite, float tiefe, float oben, IReadOnlyList<BauRohbau.Dreieck> haus, IReadOnlyList<BauRohbau.Dreieck> schilder)
+        public Ansicht(int seite, float breite, float tiefe, float weiter, float oben, IReadOnlyList<BauRohbau.Dreieck> haus, IReadOnlyList<BauRohbau.Dreieck> schilder)
         {
             Aussen = BauStellen.Nach[seite];
             Laengs = V.Cross(V.UnitY, Aussen);
-            (Lang, Linie, Oben, _haus) = (seite % 2 == 0 ? breite : tiefe, (seite % 2 == 0 ? tiefe : breite) / 2, oben, haus);
+            (Lang, Linie, Oben, _haus) = (seite % 2 == 0 ? breite : tiefe, (seite % 2 == 0 ? tiefe : breite) / 2 + weiter, oben, haus);
             (Ns, Ny) = ((int)MathF.Ceiling(Lang / Raster), (int)MathF.Ceiling(oben / Raster));
             Haus = new float[Ns, Ny];
             for (int i = 0; i < Ns; i++) for (int k = 0; k < Ny; k++) Haus[i, k] = float.NegativeInfinity;
@@ -187,18 +191,19 @@ internal sealed class BauGeruestPlan
     }
 
     // dreiecke: das fertige Haus; schilder: Wappen, Ausleger und Ähnliches, das vor der Wand hängt. breite, tiefe: Umriss des Gerüsts.
+    // vornWeiter, linksWeiter: Dort ist am Platz frei, die Linie liegt um Weiter draußen.
     public static BauGeruestPlan Planen(IReadOnlyList<BauRohbau.Dreieck> dreiecke, IReadOnlyList<BauRohbau.Dreieck> schilder, IReadOnlyList<Hausoeffnung> oeffnungen,
-        float breite, float tiefe, float[] lagen)
+        float breite, float tiefe, float[] lagen, bool vornWeiter = false, bool linksWeiter = false)
     {
         var plan = new BauGeruestPlan { Lagen = Arbeitslagen(lagen) };
         float oben = plan.Lagen[^1] + 1.5f, vorn = float.PositiveInfinity;
         var ansichten = new Ansicht[2];
-        Parallel.For(0, 2, i => ansichten[i] = new Ansicht(i * 3, breite, tiefe, oben, dreiecke, schilder)); // vorn und links
+        Parallel.For(0, 2, i => ansichten[i] = new Ansicht(i * 3, breite, tiefe, (i == 0 ? vornWeiter : linksWeiter) ? Weiter : 0, oben, dreiecke, schilder)); // vorn und links
         foreach (int seite in new[] { 0, 3 })
         {
             var ansicht = ansichten[seite / 3];
             int zuvor = plan.Felder.Count;
-            plan.SeitePlanen(ansicht, seite, oeffnungen, o => TuerSeite(o, breite, tiefe) == seite, vorn);
+            plan.SeitePlanen(ansicht, seite, oeffnungen, o => TuerSeite(o, breite, tiefe) == seite, vorn, seite == 0 ? vornWeiter : linksWeiter);
             // Die Ecke gehört der Vorderseite, wenn ihr Gerüst bis dorthin reicht; die linke endet stumpf davor.
             if (seite == 0 && plan.Felder.Count > zuvor && plan.Felder.Min(f => f.S0) < -breite / 2 + 1.6f) vorn = plan.Felder[zuvor].Innen - 0.22f;
         }
@@ -218,7 +223,7 @@ internal sealed class BauGeruestPlan
         return Enumerable.Range(0, 4).MinBy(i => (i % 2 == 0 ? tiefe : breite) / 2 - V.Dot(mitte, BauStellen.Nach[i]));
     }
 
-    private void SeitePlanen(Ansicht a, int seite, IReadOnlyList<Hausoeffnung> oeffnungen, Func<Hausoeffnung, bool> eigen, float ende)
+    private void SeitePlanen(Ansicht a, int seite, IReadOnlyList<Hausoeffnung> oeffnungen, Func<Hausoeffnung, bool> eigen, float ende, bool weiter)
     {
         int n = a.Ns, k = Lagen.Length;
         _ende = ende;
@@ -259,8 +264,8 @@ internal sealed class BauGeruestPlan
                     dahinter[lage, i] = Ansicht.Groesste(a.Haus, i, i, a.Iy(z + 0.5f), a.Iy(z + 1.3f));
                 }
             }
-            for (int b = 0; b < Breiten.Length; b++)
-                for (float abstand = b == Breiten.Length - 1 ? 0.10f : 0.155f; abstand < 1.7f; abstand += 0.05f)
+            for (int b = 0; b < Breiten.Length - (weiter ? 0 : NurWeit); b++)
+                for (float abstand = Breiten[b].Bahnen == 2 ? 0.10f : 0.155f; abstand < 1.7f; abstand += 0.05f)
                 {
                     float achse = a.Linie - abstand;
                     var (wert, felder) = Verteilen(a, achse - Breiten[b].Breite - 2 * Rand, achse, Breiten[b].Wert, tuer, fenster, neben, weg, dahinter, ende);
@@ -306,10 +311,13 @@ internal sealed class BauGeruestPlan
         int kurz = (int)MathF.Round(1.40f / Raster), lang = (int)MathF.Round(2.2f / Raster), rand = 4; // Platz für überstehende Enden bis zum Umriss
         int letzte = Math.Min(n - 1 - rand, float.IsPositiveInfinity(ende) ? n : a.Is(ende));
         var wert = new float[n];       // bestes Ergebnis bis zur Spalte i, ohne offenes Feld
-        var pfosten = new float[n];    // dasselbe, mit einem Pfostenpaar genau bei i als Ende eines Feldes
+        // Dasselbe, mit einem Pfostenpaar genau bei i als Ende eines Feldes. Art 1: Das Feld steht noch allein und ist zu kurz dafür, es braucht rechts einen Nachbarn.
+        var pfosten = new float[2, n];
         var ausWert = new int[n];      // −1: nichts bei i, sonst Pfosten dort
-        var aus = new (int Von, int Hoch, bool Kette)[n];
-        Array.Fill(pfosten, float.NegativeInfinity);
+        var aus = new (int Von, int Hoch, bool Kette, int Art)[2, n];
+        for (int i = 0; i < n; i++) pfosten[0, i] = pfosten[1, i] = float.NegativeInfinity;
+        // So lang muss ein einzelnes Feld sein, damit neben dem Loch der Leiter Einzelbelag bleibt.
+        float allein = Einzelbelag + 0.2365f + (Belaghoehe(0) - 0.09f) * Neigung;
         for (int i = 0; i < n; i++)
         {
             wert[i] = i == 0 ? 0 : wert[i - 1];
@@ -331,22 +339,23 @@ internal sealed class BauGeruestPlan
                 }
                 if (hoch < 0) continue;
                 float guete = summe * breitenwert - 0.12f - 0.35f * MathF.Abs(meter - 1.9f) - (meter < 1.59f ? 0.15f : 0);
-                bool kette = pfosten[j] > (j > 0 ? wert[j - 1] : 0) - 0.4f;
-                float gesamt = guete + (kette ? pfosten[j] : (j > 0 ? wert[j - 1] : 0) - 0.4f);
-                if (gesamt > pfosten[i]) (pfosten[i], aus[i]) = (gesamt, (j, hoch, kette));
+                int vor = pfosten[1, j] > pfosten[0, j] ? 1 : 0, neu = meter < allein ? 1 : 0;
+                if (guete + pfosten[vor, j] > pfosten[0, i]) (pfosten[0, i], aus[0, i]) = (guete + pfosten[vor, j], (j, hoch, true, vor));
+                float einzeln = guete + (j > 0 ? wert[j - 1] : 0) - 0.4f;
+                if (einzeln > pfosten[neu, i]) (pfosten[neu, i], aus[neu, i]) = (einzeln, (j, hoch, false, 0));
             }
-            if (pfosten[i] > wert[i]) (wert[i], ausWert[i]) = (pfosten[i], i);
+            if (pfosten[0, i] > wert[i]) (wert[i], ausWert[i]) = (pfosten[0, i], i);
         }
         var felder = new List<(int, int, int)>();
         for (int i = n - 1; i > 0;)
         {
             if (ausWert[i] < 0) { i--; continue; }
-            int p = i;
+            int p = i, art = 0;
             while (true)
             {
-                var (von, hoch, kette) = aus[p];
+                var (von, hoch, kette, zuvor) = aus[art, p];
                 felder.Add((von, p, hoch));
-                p = von;
+                (p, art) = (von, zuvor);
                 if (!kette) break;
             }
             i = p - 1;
@@ -392,6 +401,24 @@ internal sealed class BauGeruestPlan
     {
         var hoch = roh.Select(f => f.Hoch).ToArray();
         int erstes = Felder.Count, teile = Teile.Count, belaege = Belaege.Count;
+        void Zurueck()
+        {
+            Felder.RemoveRange(erstes, Felder.Count - erstes);
+            Teile.RemoveRange(teile, Teile.Count - teile);
+            Belaege.RemoveRange(belaege, Belaege.Count - belaege);
+        }
+        // Noch einmal, einige Felder nur bis zur Lage darunter. Wo damit nichts bleibt, fehlt das Feld, und die Reihe zerfällt.
+        void Kuerzen(Func<int, bool> welche, int lage)
+        {
+            Zurueck();
+            var rest = roh.Select((q, g) => welche(g) ? (q.S0, q.S1, Hoch: lage - 1) : q).ToList();
+            for (int von = 0, g = 0; g <= rest.Count; g++)
+                if (g == rest.Count || rest[g].Hoch < 0)
+                {
+                    if (g > von) Abschnitt(a, seite, innen, aussen, mass, rest.GetRange(von, g - von));
+                    von = g + 1;
+                }
+        }
         for (int f = 0; f < roh.Count; f++)
         {
             float mitte = (roh[f].S0 + roh[f].S1) / 2;
@@ -409,26 +436,40 @@ internal sealed class BauGeruestPlan
                 if (hoch[f] < lage) { f++; continue; }
                 int bis = f;
                 while (bis + 1 < roh.Count && hoch[bis + 1] >= lage) bis++;
-                // Leitern abwechselnd am linken und rechten Ende, damit die nächste auf vollen Bohlen steht.
-                int leiter = f;
                 float mauer = lage == 0 ? 0 : Belaghoehe(lage) + 0.1f; // obere Lage erst belegen, wenn die Mauer ihren Halt trägt
-                Aufstieg? steigt = null;
-                foreach (float ueber in new[] { 0.30f, 0.10f }) // die zweite Runde nur, wo sonst keine Leiter passt: Sie endet knapp unter der Dachkante
-                    foreach (int r in lage % 2 == 0 ? new[] { -1, 1 } : new[] { 1, -1 })
-                    {
-                        int g = r < 0 ? f : bis;
-                        // Der Fuß braucht volle Bohlen: nicht dort, wo darunter das Loch der vorigen Leiter ist.
-                        if (steigt is not null || lage > 0 && loecher.Contains((g, lage - 1, r))) continue;
-                        if (Leiter(a, erstes + g, lage, r, mass.Breite, mauer, ueber) is { } neu) { (steigt, leiter) = (neu, g); loecher.Add((g, lage, r)); }
-                    }
-                bool erreichbar = steigt is not null && (lage == 0 || Belaege.Any(q => q.Feld == erstes + leiter && q.Stock == lage - 1 && q.Erreichbar));
+                // Das Loch einer Leiter ist so breit wie der Belag, darum steht sie am Ende der Reihe: abwechselnd links und rechts, damit die nächste auf vollen Bohlen steht.
+                // Ist an beiden Enden etwas im Weg, rückt sie nach innen, und was hinter dem Loch liegt, bekommt eine eigene. Wohin keine führt, da fällt der Belag weg.
+                var (leitern, versorgt) = (new Aufstieg?[roh.Count], new bool[roh.Count]);
+                void Aufgaenge(int links, int rechts)
+                {
+                    for (int weiter = 0; weiter <= rechts - links; weiter++)
+                        foreach (float ueber in new[] { 0.30f, 0.10f, 0.04f }) // die späteren Runden nur, wo sonst keine Leiter passt: Sie endet knapp unter der Dachkante
+                            foreach (int r in lage % 2 == 0 ? new[] { -1, 1 } : new[] { 1, -1 })
+                            {
+                                int g = r < 0 ? links + weiter : rechts - weiter, von = r < 0 ? g : links, ende = r < 0 ? rechts : g;
+                                // Der Fuß braucht volle Bohlen: nicht dort, wo darunter das Loch einer Leiter ist.
+                                if (lage > 0 && loecher.Contains((g, lage - 1, r)) || Leiter(a, erstes + g, lage, r, mass.Breite, mauer, ueber) is not { } neu) continue;
+                                leitern[g] = neu;
+                                loecher.Add((g, lage, r));
+                                Array.Fill(versorgt, true, von, ende - von + 1);
+                                if (von > links) Aufgaenge(links, von - 1);
+                                if (ende < rechts) Aufgaenge(ende + 1, rechts);
+                                return;
+                            }
+                }
+                Aufgaenge(f, bis);
+                if (Array.IndexOf(versorgt, false, f, bis - f + 1) >= 0)
+                {
+                    Kuerzen(g => g >= f && g <= bis && !versorgt[g], lage);
+                    return;
+                }
                 int gebunden = 0;
                 for (int g = f; g <= bis; g++)
                 {
                     bool strebe = (g - f + lage) % 2 == 0 || f == bis;
-                    Lage(a, erstes + g, lage, mass, g == f, g == bis, strebe, g == leiter ? steigt : null, mauer, erreichbar);
+                    Lage(a, erstes + g, lage, mass, g == f, g == bis, strebe, leitern[g], mauer);
                     // Rückbindung in jedem zweiten Feld, wenigstens in einem.
-                    if (((g - f) % 2 == 0 || gebunden == 0) && Halt(a, innen, roh[g].S0, roh[g].S1, lage, g == leiter ? steigt : null) is { } halt)
+                    if (((g - f) % 2 == 0 || gebunden == 0) && Halt(a, innen, roh[g].S0, roh[g].S1, lage, leitern[g]) is { } halt)
                     {
                         Rueckbinden(a, erstes + g, lage, halt.S, halt.Wand);
                         gebunden++;
@@ -436,15 +477,13 @@ internal sealed class BauGeruestPlan
                 }
                 if (gebunden == 0 && lage > 0)
                 {
-                    // Eine obere Lage ohne Halt am Haus wird nicht gebaut: noch einmal, eine Lage niedriger.
-                    Felder.RemoveRange(erstes, Felder.Count - erstes);
-                    Teile.RemoveRange(teile, Teile.Count - teile);
-                    Belaege.RemoveRange(belaege, Belaege.Count - belaege);
-                    Abschnitt(a, seite, innen, aussen, mass, roh.Select((q, g) => g >= f && g <= bis ? (q.S0, q.S1, lage - 1) : q).ToList());
+                    // Eine obere Lage ohne Halt am Haus wird nicht gebaut.
+                    Kuerzen(g => g >= f && g <= bis, lage);
                     return;
                 }
                 f = bis + 1;
             }
+        if (roh.Count == 1 && Belaege.Skip(belaege).All(b => b.S1 - b.S0 < Einzelbelag)) Zurueck();
     }
 
     // Wo die Rückbindung am Haus sitzt: ein ebenes, festes Stück Wand hinter dem Feld, möglichst nahe der Mitte.
@@ -519,10 +558,17 @@ internal sealed class BauGeruestPlan
         float Ort(float y) => q + richtung * (anlage + (quer - y) * Neigung);
         // Im kurzen Feld bleiben die Holme niedrig: Gleich daneben beginnt die nächste Leiter. Unter einem Dachüberstand enden die Holme früher; reicht das nicht, wird die Leiter schmaler.
         float breite = 0, mitte = 0, spitze = 0;
-        foreach (float b in belag < 0.6f ? new[] { 0.27f } : belag < 0.8f ? new[] { 0.36f, 0.30f } : new[] { 0.42f, 0.36f, 0.30f })
+        // Unter dem Belag kann etwas vorstehen, das die Pfosten umgehen, zum Beispiel eine Strebe oder ein Beet.
+        bool Verbaut(float o)
         {
-            (breite, mitte, spitze) = (b, f.Aussen - Anschluss - Stange - 0.035f - b / 2, z + (MathF.Abs(q - (richtung > 0 ? f.S0 : f.S1)) < 0.75f ? 0.42f : 0.70f));
+            for (float y = unten + 0.05f; y < z; y += Raster) if (a.Groesste(Ort(y) - 0.05f, Ort(y) + 0.05f, y, y) > o) return true;
+            return false;
+        }
+        foreach (float b in belag < 0.5f ? new[] { 0.185f } : belag < 0.6f ? new[] { 0.27f } : belag < 0.8f ? new[] { 0.36f, 0.30f } : new[] { 0.42f, 0.36f, 0.30f })
+        {
+            (breite, mitte, spitze) = (b, f.Aussen - Anschluss - Stange - (belag < 0.5f ? 0.026f : 0.035f) - b / 2, z + (MathF.Abs(q - (richtung > 0 ? f.S0 : f.S1)) < 0.75f ? 0.42f : 0.70f));
             while (spitze > z + ueber && a.Groesste(Math.Min(q, Ort(spitze)) - 0.05f, Math.Max(q, Ort(spitze)) + 0.05f, z, spitze) > mitte - b / 2 - 0.02f) spitze -= Raster;
+            if (spitze > z + ueber && Verbaut(mitte - b / 2 - 0.02f)) spitze = z;
             if (spitze > z + ueber) break;
         }
         if (spitze <= z + ueber) return null;
@@ -543,7 +589,7 @@ internal sealed class BauGeruestPlan
     }
 
     // Eine Lage eines Feldes: Längsstangen, Querhölzer, Bohlen, Strebe, alle mit ihren Bünden.
-    private void Lage(Ansicht a, int feld, int lage, (float Breite, int Bahnen, float Wert) mass, bool erstes, bool letztes, bool strebe, Aufstieg? leiter, float wand, bool erreichbar)
+    private void Lage(Ansicht a, int feld, int lage, (float Breite, int Bahnen, float Wert) mass, bool erstes, bool letztes, bool strebe, Aufstieg? leiter, float wand)
     {
         var f = Felder[feld];
         float z = Belaghoehe(lage), stange = z - Bohle - Querhoehe - Stange, laenge = f.S1 - f.S0;
@@ -587,7 +633,7 @@ internal sealed class BauGeruestPlan
             float kurz = 0.007f * ((i * 3 + feld + lage) % 4), e0 = b0 + (erstes ? kurz : 0), e1 = b1 - (letztes ? kurz : 0);
             Teile.Add(Teil(Geruestform.Bohle, Geruestart.Bohle, feld, lage, vor ? a.Laengs : -a.Laengs, V.Cross(V.UnitY, vor ? a.Laengs : -a.Laengs), V.UnitY, a.Punkt(vor ? e0 : e1, o, z - Bohle), z + 0.05f + 0.05f * i, wand, e1 - e0, (bahn - 0.01f) / 0.205f));
         }
-        Belaege.Add(new(feld, f.Seite, lage, b0, b1, f.Innen + Rand, f.Aussen - Rand, z, erreichbar));
+        Belaege.Add(new(feld, f.Seite, lage, b0, b1, f.Innen + Rand, f.Aussen - Rand, z));
 
         float fuss = lage == 0 ? 0.35f : Belaghoehe(lage - 1) + 0.25f, kopf = Math.Min(stange - 0.16f, fuss + laenge * 1.05f);
         if (strebe) Streben(a, feld, lage, f, fuss, kopf, (feld + lage) % 2 == 0);
