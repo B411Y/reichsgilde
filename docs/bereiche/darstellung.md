@@ -702,3 +702,12 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Fern | Ferne Figuren sind eine Instanz der gebackenen Fassung mit eigener Uhr (`Fernkoerper`). Skelett und Kleider entstehen erst für die nahe Ansicht. |
 | Schlange | Höchstens ein Nahkörper je Bild, der nächste zur Blickachse zuerst. Bis dahin steht die gebackene Fassung an derselben Stelle. Ist sie nicht möglich, zeigt sich kurz das Arbeitsmodell. Drei Meter vor der Grenze entsteht der Nahkörper schon auf Vorrat. |
 | Offen | Kleiderteile je Körper teilen und Hinkende in Scheiben backen, wenn die fertigen Kleiderdateien vom PC da sind. |
+
+### Ruckler 3 (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Baustelle früher | Unabhängige Teile der Rechnung laufen gleichzeitig; das Modell wird schon bei offener Rückfrage geladen. Die Zeile `[bau]` nennt, worauf gewartet wurde. | 24.12.2026 |
+| Kantendaten | Netze eines Bildes werden auf allen Kernen gerechnet, Ergebnis gleich. | 24.12.2026 |
+| Offen | Reicht die Zeit am PC nicht: Die modelleigenen Teile der Rechnung schon bei offener Rückfrage rechnen. | 24.12.2026 |
+| (Vorschlag) Jahreswechsel | Speichern-Serialisierung hinter dem Ladebild einmal aufwärmen (erstes automatisches Speichern kostet ein Vielfaches); später den Spielstand im Nebenfaden schreiben (braucht eine Kernabfrage). Nicht umgesetzt. | 24.12.2026 |
