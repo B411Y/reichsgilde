@@ -48,6 +48,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - **Ratskammer ins Thema umstellen:** Der Reiter „Ämter“ (Ratsbaum) und die Kurzübersicht sind im Thema `rat_thema.tres`. Die Abschnitte der Reiter „Anträge“, „Stadtglaube“ und „Kasse“ und der Domprediger (`RatAnzeige.Antraege.cs`, `.Kasse.cs`, `.Dom.cs`, Statutantrag und Stadtglaube in `RatAnzeige.cs`) rufen noch `Hauptmenue.Text(…, Größe, Farbe)` auf; sie wandern im Fable-Neudesign in Varianten.
 - Ratsbaum: Ein **freies Amt** (Schatten mit „?“) ließ sich im Klicktest nicht zeigen: Alle Sitze sind zu Beginn besetzt (Nachrücker). Der Schatten ist gebaut, aber nur im Spiel nach einem Rücktritt oder Tod zu sehen.
 - (Zeiger-Symbole, Branch phase5/zeiger-symbole) Klicktest mit Grafik steht aus, belegt ist nur die Blender-Rechenvorschau (kein Spielbild): Stammbaum (Zeigehand mit Windrose, beim Ziehen bleibt die Hand zeigend), Textfeld im Hauptfenster und in einem Dialog/Popup (Hand schrumpft, Messing-I wächst, Einfügemarke zwischen den Buchstaben unter der Mitte des I, Rückweg beim Verlassen), 48/64/80 px, helle und dunkle Tafeln. Kollision mit `fix/testbefunde-1`: dort zeigt die Stammbaum-Fläche `CursorShape.Move` und der 3D-Handschuh die Faust; hier zeigt die Hand (Nutzerwunsch 14.11.), beide setzen Move/Drag in `Mauszeiger` (gleiche Zeilen).
+- (Mauszeiger, Bauhammer) Im Spiel noch nicht gesehen (Prüfliste beim Lieferpaket): Erscheinen aus der Faust, Schlag auf dem Mauspunkt, Ziehen und Klinke. Runde 4 des PCs ist eingebaut (Wiegen seitlich, Nachfassen statt Drehen, mahnendes Schwenken beim unpassenden Platz); der Nutzer hat die neuen Bewegungen im Film freigegeben (MZ-16, 23.12.2026). Das Baumenü schließt nach einem Bauauftrag weiter von selbst (MZ-17, 23.12.2026): der Hammer schlägt und wird weggesteckt. Kein eigener Ton beim Schlag (0,100 s) vorhanden.
 - (Nur noch Bauzonen, Platzwahl) Mehrspieler: Die Platzwahl läuft dort bei laufender Zeit (kein Haltegrund); die Regel „alle wählen, dann beginnt die Zeit“ fehlt im Kern (siehe kern.md).
 - (Nur noch Bauzonen, Platzwahl) Die Probepartie der Kartenwerkstatt („Karte ausprobieren“) und Starts mit Startoptionen losen das Haus des Spielers weiter; Tafel „Start“ und Hofstellen-Werkzeug der Kartenwerkstatt stehen noch (PR 3 Karten).
 - (Nur noch Bauzonen, Platzwahl) Während der Wahl wirken die Knöpfe für Wohnhaus, Bericht und Hafen nicht (die Bautafel kommt sofort wieder), ohne Hinweis; die Betriebsleiste ist bis zur Werkstatt leer.
@@ -73,6 +74,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). Die Sätze stehen in Spielständen und Tests. Auch schreiben Charakterfenster und Bautafel teils „Ihr/Euch“ groß, die übrigen Tafeln klein.
 - (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
 - Marktfenster „Verkaufstisch“: eingebaut, das alte Fenster ist entfernt, der Klicktest am PC ist bestanden.
+- (Lagerfenster, LA-5, vom Nutzer mit ja entschieden) Tresor und Waffenkammer mit Bildern zeigen und die Einrichtung dort kaufen; eigener Schritt, noch nicht gebaut.
 
 ## Entscheidungen
 
@@ -169,6 +171,21 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Symbole | Gemalt und plastisch, passend zur 3D-Welt, wie die Charakterzug-Medaillons. | 23.12.2026 |
 | Text | So wenig Text wie möglich, ohne Wichtiges zu verlieren. | 23.12.2026 |
 | Porträts | 3D-Köpfe mit Oberkörper (in Planung); gemalt bleiben vorerst Kinder. | 23.12.2026 |
+### Mauszeiger: die Hand zeigt, was ein Klick tut (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Lage des „?“ (MZ-3) | Bleibt genau wie heute (`MarkeFaktor`/`MarkeVersatz` unverändert); das Zeichen selbst (längerer Haken, glänzendes Gold) macht der PC. | 23.12.2026 |
+| Bauhammer | Bleibt in der Hand, solange das Baumenü offen ist, auch nach dem Schlag; bei ungültigem Platz wackeln Hammer und Hand stark. | 23.12.2026 |
+| Gesperrt und nur lesen | Ein Klick auf Gesperrtes oder nur Nachlesbares lässt Tooltip und „?“ stehen. Abgeschaltete Knöpfe, die nur informieren (gekauftes Talent, Auskunftszeile), sind nicht gesperrt: Meta `Mauszeiger.NurLesen`. | 23.12.2026 |
+| Finger und „?“ (MZ-1, MZ-13) | Tooltip vorhanden = Zeigefinger mit „?“, ob anklickbar oder nicht (z. B. Charakterzug-Symbole, deren Werte im Tooltip stehen). Anklickbar ohne Tooltip = Zeigefinger ohne „?“. Weder noch = lose Ruhe-Hand. Beim Ziehen, Winken, an der Tür, im Textfeld und auf dem Stammbaum nie ein „?“. Knöpfe sollen an sich keine Tooltips haben: selbsterklärende verlieren ihn (eigener Auftrag eines anderen Mitglieds). | 23.12.2026 |
+| Gesperrt (MZ-2, MZ-6) | Mit Tooltip Zeigefinger mit „?“; ein Klick wackelt kurz „Nein“. | 23.12.2026 |
+| Bauhammer im Einbau (MZ-7 bis MZ-11) | Wechsel zum Hammer beim Öffnen, ein bis drei ruhige Zwischenbewegungen, Schlag beim Bestätigen, Wackeln beim unpassenden Platz. Über Tooltips steht das goldene „?“ aufrecht an seiner gewohnten Stelle vor der Faust. | 23.12.2026 |
+| „?“ bei festgeheftetem Hinweis | Solange die Maus auf der Quelle steht und ihr Hinweis offen ist, auch festgeheftet, bleibt das „?“ (Fehler aus dem PC-Test, Regel MZ-13). | 23.12.2026 |
+| Merge (MZ-12) | Noch nicht mergen: erst mit Bauhammer und goldenem Fragezeichen. | 23.12.2026 |
+| Bewegungen (MZ-4, MZ-5) | Faust am Mauspunkt, Tippen kürzer und deutlicher ohne Verzögern des Klicks, kein Winken im Ladebildschirm. | 23.12.2026 |
+
+### Texte an die Regeln angepasst (PR #…)
 ### Texte an die Regeln angepasst (PR #696)
 
 | Thema | Entscheidung | Datum |

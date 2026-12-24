@@ -982,10 +982,13 @@ public sealed class EinstellungenAnzeige
         schalter.Toggled += an => geaendert(an);
         zeile.AddChild(schalter);
         if (zeile.GetChildren().OfType<Label>().FirstOrDefault() is { } name)
+        {
+            name.SetMeta(Mauszeiger.Wie, schalter); // der Zeiger zeigt auf der Beschriftung dasselbe wie auf dem Schalter
             name.GuiInput += ereignis =>
             {
                 if (!schalter.Disabled && ereignis is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) schalter.ButtonPressed = !schalter.ButtonPressed;
             };
+        }
         if (teuer) zeile.AddChild(Symbol());
         return schalter;
     }
