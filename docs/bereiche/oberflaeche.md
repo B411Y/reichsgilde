@@ -75,8 +75,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
 - Marktfenster „Verkaufstisch“: eingebaut, das alte Fenster ist entfernt, der Klicktest am PC ist bestanden.
 
-- (Würfeln um die Startplätze) Bei 200 % ohne automatische Größe auf 1280 × 800 bleibt jedem Fenster nur ein Streifen über der Lade; die Würfeltafel ist dort nur durch Rollen bedienbar.
-- (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Tisch: Größe und Liegezeit in `fenster_thema.tres` (`WuerfelMasse`), Maße und Tempo der Würfel nach dem Urteil des Nutzers bei Darstellung.
+- (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
+- (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelfensters).
 
 ## Entscheidungen
 
@@ -278,4 +278,6 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 |---|---|
 | Feste Zahlen | Werte aus `wirtschaft.json` als `{wert:…}`; für Spieler unwichtige Zahlen gestrichen |
 | Fehlende Begriffe | Kurze Einträge (höchstens drei Sätze); „Bauplatz“ entfällt, dafür „Bauzone“ |
-| Würfeltisch | Die 3D-Bühne steht im Fenster; nach dem eigenen Wurf bleiben die Würfel 2 s liegen, dann ersetzt die Ergebnistafel das Brett (sie verdeckt es nie). Beim Stechen steht die Tafel der Vorrunden unter dem Brett | 23.12.2026 |
+| Würfeltisch | Die 3D-Bühne steht im Fenster; nach dem eigenen Wurf bleiben die Würfel liegen, bis die Kamera zurück ist, dann ersetzt die Ergebnistafel das Brett (sie verdeckt es nie). Beim Stechen steht die Liste der Vorrunden rechts neben dem Brett; ist das Bild dafür zu schmal, nennt nur die Zeile darunter die Gleichen | 24.12.2026 |
+| Stil | Würfelfenster, Ergebnistafel und Leiste aus den Bausteinen des Marktfensters: Steinrand, dunkles Holz, Pergament nur für die Liste, Knopf aus blauem Stahl; Erklärung nur am „?“ | 24.12.2026 |
+| Kleine Bilder | Das Fenster legt sich über Zeitleiste und Lade, statt zu rollen; die Leiste nennt dann nur das Haus am Zug beim Namen und liegt auf der Zeitleiste | 24.12.2026 |

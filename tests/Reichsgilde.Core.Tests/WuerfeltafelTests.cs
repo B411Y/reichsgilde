@@ -77,7 +77,7 @@ static class WuerfeltafelTests
     }
 
     // Die Maße wie im Fenster-Thema (WuerfelMasse)
-    static readonly WuerfelMasse Masse = new(720, 420, 176, 116, 76, 32, 8, 640, 1100);
+    static readonly WuerfelMasse Masse = new(720, 420, 176, 146, 76, 32, 8, 640, 1100);
     const float Leisten = 310;
 
     static void FassungPasstImmerInsBild()
