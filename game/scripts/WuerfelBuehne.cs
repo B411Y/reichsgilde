@@ -258,6 +258,9 @@ public sealed partial class WuerfelBuehne : Node
     private bool FaehrtHeran => Heranfahren && _gueltig && !Abgekuerzt && Lage is (Buehnenlage.Rollt or Buehnenlage.Liegt)
         && _wurfZeit > Fahrtbeginn && _wurfZeit < Fahrtbeginn + Fahrzeit + Nahzeit;
 
+    /// <summary>Kommt die Kamerafahrt dieses Wurfs noch oder läuft sie? So lange soll der Tisch stehen bleiben, auch auf einem langsamen Rechner.</summary>
+    public bool FahrtLaeuft => _naehe > 0 || (Heranfahren && _gueltig && !Abgekuerzt && Lage is (Buehnenlage.Rollt or Buehnenlage.Liegt) && _wurfZeit < Fahrtbeginn + Fahrzeit + Nahzeit);
+
     /// <summary>Hat der Spieler die Kamerafahrt dieses Wurfs abgekürzt?</summary>
     public bool Abgekuerzt { get; private set; }
 

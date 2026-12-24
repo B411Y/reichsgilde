@@ -111,6 +111,7 @@ public partial class WuerfelAnzeige : PanelContainer
         {
             if (_tisch?.Buehne.Abgekuerzt == true) _liegen = Math.Min(_liegen, FensterStil.Mass("liegen_kurz_ms", "WuerfelMasse") / 1000.0); // Kamerafahrt abgekürzt: noch kurz ansehen
             _liegen -= delta;
+            if (_tisch?.Buehne.FahrtLaeuft == true) _liegen = Math.Max(_liegen, 0.001); // erst wenn die Kamera zurück ist
             if (_liegen > 0) return;
             if (s.MussWerfen(_spieler)) _tisch?.NaechsterWurf(); // Stechen: dieselbe Bühne
         }
