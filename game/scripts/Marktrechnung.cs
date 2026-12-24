@@ -90,6 +90,9 @@ public static class Marktrechnung
         return new Fassung(Math.Min(maxBreite, bildBreite - (bildBreite < engUnterBreite ? randEng : rand)), hoehe, ueber, eng, ueberKopf);
     }
 
+    /// <summary>Sind alle Ladeflächen bis oben beladen? Nur dann heißt es „Karren voll“.</summary>
+    public static bool Voll(Karren karren) => karren.Ladung.Values.Sum() >= (long)karren.Daten.Sorten * karren.Daten.KapazitaetJeSorte;
+
     /// <summary>Die Ladeflächen des Karrens nacheinander (Ware null: frei).</summary>
     public static List<(string? Ware, int Stueck)> Ladeflaechen(Karren karren)
     {
@@ -107,11 +110,12 @@ public static class Marktrechnung
     /// <summary>
     /// Kurze Warnung am Knopf, null wenn keine passt. „Es fehlen …“ rechnet wie der Kern mit dem Geld in der Kasse.
     /// </summary>
-    public static string? Warnung(bool marktZu, int marktVon, bool kaufen, int menge, int platz, double kosten, double geld)
+    public static string? Warnung(bool marktZu, int marktVon, bool kaufen, int menge, int platz, double kosten, double geld, bool wirklichVoll = true)
     {
         if (marktZu) return $"Markt zu bis {marktVon} Uhr";
         if (!kaufen || menge <= 0) return null;
-        if (platz == 0) return "Karren voll";
+        // Je Ladefläche eine Ware: ohne Platz für diese Ware kann auf den angebrochenen Flächen der anderen noch Luft sein
+        if (platz == 0) return wirklichVoll ? "Karren voll" : "Kein Platz für andere Ware";
         if (menge > platz) return $"Nur Platz für {Zahlenformat.Ganz(platz)}";
         return kosten > geld ? $"Es fehlen {Zahlenformat.Ganz(Math.Ceiling(kosten - geld))}" : null;
     }
