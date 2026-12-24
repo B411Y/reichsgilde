@@ -285,7 +285,7 @@ public sealed class Startreihenfolge
             BauBefehl? Waehlen(IReadOnlyList<BauBefehl> orte)
             {
                 var rest = orte.ToList();
-                var gewichte = zug > 1 && rest.Select(o => MinutenZurStadtmitte(o, wahl.Werkstatt)).ToList() is var minuten && !minuten.Contains(null)
+                var gewichte = zug > 1 && rest.Select(MinutenZurStadtmitte).ToList() is var minuten && !minuten.Contains(null)
                     ? Gewichte(minuten.ConvertAll(m => m!.Value), zug) : null; // null: jede gleich wahrscheinlich, wie beim Startortlos
                 while (rest.Count > 0)
                 {
@@ -305,8 +305,7 @@ public sealed class Startreihenfolge
     /// <summary>Wie stark es dieses Haus zur Stadtmitte zieht (<see cref="KiStaerkeDaten.StadtmitteNormal"/>; 1: gar nicht, so auch jeder Mensch).</summary>
     private double Stadtmitte(Startteilnehmer t) => _w.Daten.KiStaerke?.Stadtmitte(t.Staerke) ?? 1;
 
-    /// <summary>Der Weg von dieser Stelle zum nächsten Marktplatz, so lange wie der Startkarren der Werkstatt dafür braucht.</summary>
-    private int? MinutenZurStadtmitte(BauBefehl ort, Betriebsart werkstatt) => _w.MinutenZurStadtmitte(_w.Bauen.Flaeche(ort), _w.Daten.Art(werkstatt).Startkarren);
+    private int? MinutenZurStadtmitte(BauBefehl ort) => _w.MinutenZurStadtmitte(_w.Bauen.Flaeche(ort));
 
     /// <summary>
     /// Was die Stellen im Los wiegen: halb so langer Weg = <paramref name="zug"/>-mal so viel. Es zählt das Verhältnis der Wege, denn von 300 auf 150
@@ -339,7 +338,7 @@ public sealed class Startreihenfolge
         foreach (var b in _w.Betriebe) KarrenwegeVorrechnen(b);
         if (_teilnehmer.FirstOrDefault(t => Stadtmitte(t) > 1) is not { } rivale) return;
         foreach (var vorlage in new BauBefehl[] { new WohnhausBauen(rivale.Konto.WohnhausStufe, 0, 0, 0), new WerkstattBauen(rivale.Werkstatt, 0, 0, 0) })
-            foreach (var ort in _w.Bauen.Startvorrat(vorlage, nurInnen: true)) MinutenZurStadtmitte(ort, rivale.Werkstatt);
+            foreach (var ort in _w.Bauen.Startvorrat(vorlage, nurInnen: true)) MinutenZurStadtmitte(ort);
     }
 
     /// <summary>Die Wege der Karren zu Markt und Hafen, gleich beim Setzen gesucht – sonst suchte sie die KI nach dem letzten Zug für alle Häuser auf einmal.</summary>

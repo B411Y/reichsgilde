@@ -222,17 +222,17 @@ public sealed partial class Stadtwirtschaft
     }
 
     /// <summary>
-    /// Wie weit es von einem Gebäude auf dieser Fläche zur Stadtmitte ist: So viele Spielminuten fährt ein Karren der Art <paramref name="karrenTyp"/> zum
-    /// nächsten Marktplatz – Strecke und Rechnung wie in <see cref="FahrzeitAmBauort"/>, nur für Wohnhaus und Werkstatt gleich von der Vorderkante
-    /// (statt vom Halteplatz des Berufs). Ohne Weg zum Markt die Höchstdauer. Null ohne Karte oder ohne Fahrzeit nach Weglänge (alte Daten): Dann ist
-    /// keine Stelle näher als eine andere. Schnell genug für alle Startstellen auf einmal (<see cref="Partie.Startreihenfolge"/>). Ändert nichts.
+    /// Wie weit es von einem Gebäude auf dieser Fläche zur Stadtmitte ist: So viele Spielminuten fährt ein Handkarren zum nächsten Marktplatz – Strecke und
+    /// Rechnung wie in <see cref="FahrzeitAmBauort"/>, nur für jedes Gebäude und jeden Beruf gleich (auch für Gardist und Geldleiher, die keinen Karren
+    /// haben) und von der Vorderkante statt vom Halteplatz. Ohne Weg zum Markt die Höchstdauer. Null ohne Karte oder ohne Fahrzeit nach Weglänge
+    /// (alte Daten): Dann ist keine Stelle näher als eine andere. Schnell genug für alle Startstellen auf einmal (<see cref="Partie.Startreihenfolge"/>).
     /// </summary>
-    internal int? MinutenZurStadtmitte(Hausflaeche gebaeude, string karrenTyp)
+    internal int? MinutenZurStadtmitte(Hausflaeche gebaeude)
     {
-        if (Karte is not { } karte || Karrennetz is not { } netz || NachWeglaenge(karrenTyp) is not { } art) return null;
+        if (Karte is not { } karte || Karrennetz is not { } netz || NachWeglaenge("Handkarren") is not { } handkarren) return null;
         var (x, z) = gebaeude.Eingang;
         var tuer = new Kartenort(x, z);
-        return NachLaenge(netz.Marktweg(tuer, () => StreckeWieImBild((tuer, tuer), karte, netz, vomZielGesucht: true).Hin), art, Daten.Logistik.Weglaenge!.HoechstMinuten);
+        return NachLaenge(netz.Marktweg(tuer, () => StreckeWieImBild((tuer, tuer), karte, netz, vomZielGesucht: true).Hin), handkarren, Daten.Logistik.Weglaenge!.HoechstMinuten);
     }
 
     /// <summary>Die Strecke (hin, zurück), die eine Werkstatt an diesem Bauort hätte – wie <see cref="Fahrten"/> nach dem Bau (für Tests auch mit alten Daten).</summary>

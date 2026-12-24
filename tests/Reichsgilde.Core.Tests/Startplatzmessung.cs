@@ -55,7 +55,7 @@ static class Startplatzmessung
         var s = w.Startreihenfolge!;
         void Ausfuehren(Befehl b) { if (w.Ausfuehren(spieler, b) is { Erfolg: false } e) throw new InvalidOperationException($"{a}: {e.Meldung}"); }
         while (s.Phase == Startphase.Wuerfeln) Ausfuehren(new StartWerfen());
-        int Minuten(Hausflaeche f) => w.MinutenZurStadtmitte(f, "Handkarren") ?? 0;
+        int Minuten(Hausflaeche f) => w.MinutenZurStadtmitte(f) ?? 0;
         int Bis(BauBefehl o) => Minuten(w.Bauen.Flaeche(o));
         var (frei, beste, innen) = (0, 0, 0);
         while (s.AmZug is { } dran)

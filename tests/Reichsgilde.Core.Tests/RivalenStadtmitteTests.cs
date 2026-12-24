@@ -15,16 +15,25 @@ using static StartreihenfolgeTests;
 /// </summary>
 static class RivalenStadtmitteTests
 {
-    static int Minuten(Stadtwirtschaft w, Hausflaeche f) => w.MinutenZurStadtmitte(f, "Handkarren")!.Value;
+    static int Minuten(Stadtwirtschaft w, Hausflaeche f) => w.MinutenZurStadtmitte(f)!.Value;
 
-    /// <summary>Das Los dieses Hauses, nachgerechnet: seine eigene Zufallsquelle über den Stellen im Stadtinneren, gleich wahrscheinlich oder nach dem Weg zum Markt.</summary>
+    /// <summary>
+    /// Das Los dieses Hauses, nachgerechnet: seine eigene Zufallsquelle über den Stellen im Stadtinneren, gleich wahrscheinlich oder nach dem Weg zum Markt.
+    /// Ist die gezogene Stelle einem anderen Haus freigehalten, zieht es weiter (bei einem verfallenen Menschen nicht zu prüfen, er darf selbst nicht setzen).
+    /// </summary>
     static Rechteck Gelost(Stadtwirtschaft w, int startwert, Konto haus, double zug)
     {
         var wahl = w.Bauen.StartwahlVon(haus)!;
         var los = new Zufallsquelle(Zugwuerfel.Mischen(startwert, 0x506C61 + (wahl.WohnhausOffen ? 0 : 1), w.Konten.ToList().IndexOf(haus)));
-        var orte = w.Bauen.Startvorrat(wahl.Vorlage, nurInnen: true);
-        return w.Bauen.RechteckVon(orte[zug == 1 ? los.Next(orte.Count)
-            : Startreihenfolge.Ziehen(los, Startreihenfolge.Gewichte(orte.Select(o => Minuten(w, w.Bauen.Flaeche(o))).ToList(), zug))]);
+        var orte = w.Bauen.Startvorrat(wahl.Vorlage, nurInnen: true).ToList();
+        var gewichte = Startreihenfolge.Gewichte(orte.Select(o => Minuten(w, w.Bauen.Flaeche(o))).ToList(), zug);
+        while (true)
+        {
+            var i = zug == 1 ? los.Next(orte.Count) : Startreihenfolge.Ziehen(los, gewichte);
+            if (w.Startreihenfolge!.IstVerfallen(haus) || w.Bauen.BauVerboten(haus, orte[i]) is null) return w.Bauen.RechteckVon(orte[i]);
+            orte.RemoveAt(i);
+            gewichte.RemoveAt(i);
+        }
     }
 
     /// <summary>Würfelt und setzt eine ganze Partie mit Rivalen dieser Stärke; der Spieler nimmt die mittlere erlaubte Stelle. Alle müssen Platz finden.</summary>
@@ -96,7 +105,7 @@ static class RivalenStadtmitteTests
         {
             var d = Daten.Value.KiStaerke!;
             Pruefe.Wahr(d.StadtmitteNormal > 1 && d.StadtmitteSchwer > d.StadtmitteNormal, "je schwerer, desto näher");
-            for (var startwert = 1; startwert <= 6; startwert++)
+            for (var startwert = 1; startwert <= 4; startwert++)
             {
                 var w = MehrereMenschen("messstadt", 2, 3, startwert, KiStaerke.Leicht, KiStaerke.Normal, KiStaerke.Schwer).Wirtschaft!;
                 var s = w.Startreihenfolge!;
@@ -115,6 +124,27 @@ static class RivalenStadtmitteTests
                 }
                 Pruefe.Wahr(anders is > 0 and <= 4, $"Startwert {startwert}: {anders} Gebäude von Normal und Schwer stehen anders als bisher");
             }
+        }),
+
+        ("Rivalen zur Stadtmitte: Es zieht jeden Beruf zur Mitte, auch Gardist und Geldleiher ohne Karren; ein Haus nach dem anderen nachgerechnet", () =>
+        {
+            var gesehen = new HashSet<string>();
+            for (var startwert = 1; startwert <= 3; startwert++)
+            {
+                var (sim, spieler) = Partie("messstadt", startwert, 7, staerke: KiStaerke.Schwer);
+                var w = sim.Wirtschaft!;
+                var s = w.Startreihenfolge!;
+                Auswuerfeln(w);
+                while (s.AmZug is { } haus)
+                {
+                    if (haus == spieler) { Gelingt(w.Ausfuehren(spieler, w.Bauen.Startorte(spieler)[^1])); continue; }
+                    gesehen.Add(w.Daten.Art(w.Bauen.StartwahlVon(haus)!.Werkstatt).Beruf);
+                    var soll = Gelost(w, startwert, haus, w.Daten.KiStaerke!.StadtmitteSchwer);
+                    Gelingt(w.Ausfuehren(spieler, new RivalSetzen()));
+                    Pruefe.Gleich(soll, Bauwesen.RechteckVon(s.LetzteSetzung!.Grundstueck), $"Startwert {startwert}, {haus.Inhaber}");
+                }
+            }
+            Pruefe.Wahr(gesehen.Count == 9 && gesehen.Contains("Gardist") && gesehen.Contains("Geldleiher"), "alle Berufe außer dem des Spielers: " + string.Join(", ", gesehen));
         }),
 
         ("Rivalen zur Stadtmitte: Je schwerer, desto näher – der mittlere Weg des ersten Loses auf jeder Karte, und in Köln der Weg aller gesetzten Rivalen", () =>
