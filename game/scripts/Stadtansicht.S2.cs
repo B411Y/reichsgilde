@@ -235,17 +235,18 @@ public partial class Stadtansicht
     private static readonly Dictionary<(string Datei, string Teil), (Mesh Ganz, Mesh Offen, Mesh? Krone, float KroneUnten, Mesh? Efeu)> _offeneNetze = new();
     private static readonly Dictionary<string, bool[]> _spaeter = new(); // BauRohbau.Spaeter je Modelldatei
 
-    private List<(MeshInstance3D Teil, Mesh Ganz, Mesh Offen)> OffeneNetze(string datei, List<(MeshInstance3D Teil, Transform3D Lage)> koerper, bool[] innen,
+    private List<(MeshInstance3D Teil, Mesh Ganz, Mesh Offen)> OffeneNetze(string datei, List<(MeshInstance3D Teil, Transform3D Lage)> koerper, Dictionary<MeshInstance3D, Mesh> vorlagen, bool[] innen,
         List<(MeshInstance3D Teil, float Ab)> blattwerk, Vector3 platz)
     {
         var liste = new List<(MeshInstance3D, Mesh, Mesh)>();
         int start = 0;
         foreach (var (teil, lage) in koerper)
         {
-            int zahl = teil.Mesh.GetFaces().Length / 3, von = start;
+            var vorlage = vorlagen[teil]; // das Netz des Modells ohne Kantendaten: beim verteilten Aufbau trägt der Knoten inzwischen die Kopie mit ihnen
+            int zahl = vorlage.GetFaces().Length / 3, von = start;
             start += zahl;
-            bool Blatt(int f) => BauRohbau.IstBlatt(teil.Mesh.SurfaceGetMaterial(f)?.ResourceName);
-            bool blaetter = Enumerable.Range(0, teil.Mesh.GetSurfaceCount()).Any(Blatt);
+            bool Blatt(int f) => BauRohbau.IstBlatt(vorlage.SurfaceGetMaterial(f)?.ResourceName);
+            bool blaetter = Enumerable.Range(0, vorlage.GetSurfaceCount()).Any(Blatt);
             if (!blaetter && Array.IndexOf(innen, true, von, zahl) < 0) continue;
             var schluessel = (datei, teil.Name.ToString());
             if (!_offeneNetze.TryGetValue(schluessel, out var offen))
@@ -254,9 +255,11 @@ public partial class Stadtansicht
                 Mesh? krone = null, efeu = null;
                 float kroneUnten = 0;
                 int d = von;
-                for (int f = 0; f < teil.Mesh.GetSurfaceCount(); f++)
+                for (int f = 0; f < vorlage.GetSurfaceCount(); f++)
                 {
-                    var felder = teil.Mesh.SurfaceGetArrays(f);
+                    var felder = vorlage.SurfaceGetArrays(f);
+                    // Zusatzdaten je Ecke (Custom0 bis 3) behalten ihr Format, sonst weist die Engine die Fläche ab
+                    var format = vorlage is ArrayMesh quelle ? quelle.SurfaceGetFormat(f) & EigeneFormate : 0;
                     var punkte = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                     var folge = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
                     if (folge.Length == 0) folge = Enumerable.Range(0, punkte.Length).ToArray();
@@ -266,8 +269,8 @@ public partial class Stadtansicht
                     void Flaeche(ArrayMesh ziel, int[] ecken)
                     {
                         felder[(int)Mesh.ArrayType.Index] = ecken.Length > 0 ? ecken : new[] { 0, 0, 0 }; // leere Fläche behält ihren Platz
-                        ziel.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder);
-                        ziel.SurfaceSetMaterial(ziel.GetSurfaceCount() - 1, teil.Mesh.SurfaceGetMaterial(f));
+                        ziel.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder, null, null, format);
+                        ziel.SurfaceSetMaterial(ziel.GetSurfaceCount() - 1, vorlage.SurfaceGetMaterial(f));
                     }
                     if (Blatt(f))
                     {
@@ -283,7 +286,14 @@ public partial class Stadtansicht
                     if (blaetter) Flaeche(ganz, folge);
                 }
                 if (d != von + zahl) GD.PushWarning($"S2: {datei} {teil.Name}: {d - von} statt {zahl} Dreiecke");
-                _offeneNetze[schluessel] = offen = (blaetter ? ganz : teil.Mesh, netz, krone, kroneUnten, efeu);
+                // Fehlt eine Fläche, bleibt das Teil ganz und kommt nicht in den Zwischenspeicher (sonst fehlte sie auch beim nächsten Haus)
+                var flaechen = vorlage.GetSurfaceCount();
+                if (netz.GetSurfaceCount() != flaechen || blaetter && ganz.GetSurfaceCount() != flaechen)
+                {
+                    GD.PushError($"S2: {datei} {teil.Name}: offenes Netz unvollständig ({netz.GetSurfaceCount()} von {flaechen} Flächen)");
+                    continue;
+                }
+                _offeneNetze[schluessel] = offen = (blaetter ? ganz : vorlage, netz, krone, kroneUnten, efeu);
             }
             // Beide Netze gleich mit Kantendaten (Oberflaechendetails), sonst wechselte die Zeichnung der Kanten beim Tausch.
             liste.Add((teil, _oberflaeche?.MitKanten(offen.Ganz) ?? offen.Ganz, _oberflaeche?.MitKanten(offen.Offen) ?? offen.Offen));
@@ -292,6 +302,9 @@ public partial class Stadtansicht
         }
         return liste;
     }
+
+    private const Mesh.ArrayFormat EigeneFormate = (Mesh.ArrayFormat)((7UL << (int)Mesh.ArrayFormat.FormatCustom0Shift) | (7UL << (int)Mesh.ArrayFormat.FormatCustom1Shift)
+        | (7UL << (int)Mesh.ArrayFormat.FormatCustom2Shift) | (7UL << (int)Mesh.ArrayFormat.FormatCustom3Shift));
 
     private const float KroneAb = 0.5f; // so weit muss der Stamm in die Krone reichen, bevor sie erscheint
 
@@ -473,9 +486,10 @@ public partial class Stadtansicht
         }
         Ladezeit.Dazu("Neubau: 3 Stoffe", uhr);
         if (rahmen is not { } box) { KnotenEntfernen(haus); fertig(null); yield break; }
+        var vorlagen = koerper.ToDictionary(k => k.Item1, k => k.Item1.Mesh); // vor dem ersten Bild: noch ohne Kantendaten
         yield return 0;
         Rohbau? bau = null;
-        foreach (var schritt in AufstellenSchritte(ort, datei, box, nummer, stoffe, koerper, true, verteilt, b => bau = b)) yield return schritt;
+        foreach (var schritt in AufstellenSchritte(ort, datei, box, nummer, stoffe, koerper, vorlagen, true, verteilt, b => bau = b)) yield return schritt;
         bau!.Kronen.AddRange(kronen);
         uhr = Ladezeit.Uhr();
         fertig(bau); // erst hier wird er sichtbar und gemeldet: nie ein halbes Haus
@@ -489,7 +503,7 @@ public partial class Stadtansicht
     // Der Neubau bekommt dazu Boden, Balken und Bauholz.
     // Godot-Objekte fasst nur der Hauptfaden an; die reine Rechnung (BauRohbau, BauStellen, BauStaub) läuft verteilt im Nebenfaden.
     private IEnumerable<int> AufstellenSchritte(Node3D ort, string datei, Aabb box, int nummer, List<ShaderMaterial> stoffe,
-        List<(MeshInstance3D Teil, Transform3D Lage)> koerper, bool neubau, bool verteilt, Action<Rohbau> fertig)
+        List<(MeshInstance3D Teil, Transform3D Lage)> koerper, Dictionary<MeshInstance3D, Mesh>? vorlagen, bool neubau, bool verteilt, Action<Rohbau> fertig)
     {
         var mitte = box.GetCenter() with { Y = 0 };
         var h = box.End.Y;
@@ -527,7 +541,7 @@ public partial class Stadtansicht
         var r = rechnung.GetAwaiter().GetResult();
         uhr = Ladezeit.Uhr();
         if (neubau) _spaeter[datei] = r.Maske;
-        var teile = neubau ? RohbauteileBauen(ort, datei, mitte, r.Boden, r.Holz, r.Schaechte, r.Maske, stoffe, koerper) : null;
+        var teile = neubau ? RohbauteileBauen(ort, datei, mitte, r.Boden, r.Holz, r.Schaechte, r.Maske, stoffe, koerper, vorlagen!) : null;
         Ladezeit.Dazu("Neubau: 6 Boden, Holz, Rohbauteile", uhr);
         yield return 0;
         uhr = Ladezeit.Uhr();
@@ -544,7 +558,8 @@ public partial class Stadtansicht
     // Bodenfester dunkler Boden unter dem Haus (nicht unter dem Hof), Bauholz darauf und einzelne Balken, die auf den Wänden liegen.
     // So ist der offene Rohbau kein leerer Kasten und zeigt keine Platte. Zwei MultiMeshes mit demselben Quader.
     private Rohbauteile RohbauteileBauen(Node3D ort, string datei, Vector3 mitte, List<(float X, float Z, float Breite, float Tiefe)> boden, List<BauRohbau.Holz> holz,
-        List<BauRohbau.Holz> schaechte, bool[] maske, List<ShaderMaterial> stoffe, List<(MeshInstance3D Teil, Transform3D Lage)> koerper)
+        List<BauRohbau.Holz> schaechte, bool[] maske, List<ShaderMaterial> stoffe, List<(MeshInstance3D Teil, Transform3D Lage)> koerper,
+        Dictionary<MeshInstance3D, Mesh> vorlagen)
     {
         var wurzel = new Node3D { Name = "Rohbauteile", Position = mitte };
         ort.AddChild(wurzel);
@@ -572,7 +587,7 @@ public partial class Stadtansicht
             Quaderfeld("Schornsteinschacht", schaechte, stein);
         }
         var blattwerk = new List<(MeshInstance3D Teil, float Ab)>();
-        var netze = OffeneNetze(datei, koerper, maske, blattwerk, ort.GlobalPosition);
+        var netze = OffeneNetze(datei, koerper, vorlagen, maske, blattwerk, ort.GlobalPosition);
         return new Rohbauteile(wurzel, platte.Knoten, hoelzer.Netz, holz.Select(q => q.Ab).ToArray(), netze, blattwerk);
     }
 
@@ -607,7 +622,7 @@ public partial class Stadtansicht
         if (rahmen is not { } box) { ort.QueueFree(); return; }
         _umbauten[modell] = (ort, null);
         if (verteilt) ort.Visible = false;
-        var schritte = AufstellenSchritte(ort, datei, box, nummer, new List<ShaderMaterial>(), koerper, false, verteilt, bau =>
+        var schritte = AufstellenSchritte(ort, datei, box, nummer, new List<ShaderMaterial>(), koerper, null, false, verteilt, bau =>
         {
             _umbauten[modell] = (ort, bau);
             ort.Visible = true;
