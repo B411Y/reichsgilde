@@ -468,7 +468,7 @@ public sealed class Karrennetz
             BitConverter.DoubleToInt64Bits(nach.X), BitConverter.DoubleToInt64Bits(nach.Z), vonNurAnschluss);
         lock (_fahrten)
             if (_fahrten.TryGetValue(schluessel, out var bekannt)) return bekannt;
-        var fahrt = SuchenOhneSpeicher(von, nach, vonNurAnschluss);
+        var fahrt = Suche(von, nach, vonNurAnschluss, gemerkt: true);
         lock (_fahrten)
         {
             if (_fahrten.Count >= HoechstGemerkt) _fahrten.Clear();
@@ -478,22 +478,34 @@ public sealed class Karrennetz
     }
 
     /// <summary>Die Suche von <see cref="Suchen"/> ohne Speicher (für den Vergleich im Test auch direkt).</summary>
-    internal Netzfahrt SuchenOhneSpeicher(Kartenort von, Kartenort nach, bool vonNurAnschluss)
+    internal Netzfahrt SuchenOhneSpeicher(Kartenort von, Kartenort nach, bool vonNurAnschluss) => Suche(von, nach, vonNurAnschluss, gemerkt: false);
+
+    private Netzfahrt Suche(Kartenort von, Kartenort nach, bool vonNurAnschluss, bool gemerkt)
     {
         if (Anhaengen(von, vonNurAnschluss) is not { } start || Anhaengen(nach) is not { } ziel) return Netzfahrt.Leer;
         if (start.Kante == ziel.Kante) return AufEinerKante(start, ziel);
-        var (abstand, vor) = Ausbreiten(start);
-        if (NaeheresEnde(ziel, abstand) is not { } letzter) return Netzfahrt.Leer; // ins Ziel über das nähere Ende der Zielkante
-        var knoten = Kette(vor, letzter);
+        var baum = gemerkt && _letzteSuche is { } l && l.Wurzel == start ? l : Ausbreiten(start);
+        if (gemerkt) _letzteSuche = baum;
+        if (NaeheresEnde(ziel, baum.Abstand) is not { } letzter) return Netzfahrt.Leer; // ins Ziel über das nähere Ende der Zielkante
+        var knoten = Kette(baum.Vor, letzter);
         knoten.Reverse();
         return Verlauf(start, knoten, ziel);
     }
 
-    /// <summary>Die Wege zu einem Ziel, einmal vom Ziel aus gesucht: wo es am Netz hängt, je Knoten die Kosten und der nächste Knoten auf dem Weg dorthin.</summary>
-    private sealed record Zielbaum((int Kante, double T) Ziel, double[] Abstand, int[] Naechster);
+    /// <summary>
+    /// Alle kürzesten Wege von einer Stelle aus (<paramref name="Wurzel"/>: Kante und Stelle darauf): je Knoten die Kosten und der vorige Knoten (−1: ein
+    /// Ende dieser Kante). Nach dem Anlegen ändert ihn niemand.
+    /// </summary>
+    private sealed record Suchbaum((int Kante, double T) Wurzel, double[] Abstand, int[] Vor);
 
-    /// <summary>Gemerkte Bäume je Ziel (die wenigen Marktplätze); nur nachgeschlagen, nicht im Spielstand.</summary>
-    private readonly Dictionary<Kartenort, Zielbaum?> _zielbaeume = new();
+    /// <summary>
+    /// Die letzte Suche: Ein Hof fragt nacheinander den Weg zu jedem Marktplatz und Hafen, und die Suche hängt nur am Start. Zwei Fäden zugleich rechnen
+    /// höchstens doppelt, das Ergebnis bleibt dasselbe.
+    /// </summary>
+    private Suchbaum? _letzteSuche;
+
+    /// <summary>Gemerkte Suchen, die an einem Ziel beginnen (den wenigen Marktplätzen); nur nachgeschlagen, nicht im Spielstand.</summary>
+    private readonly Dictionary<Kartenort, Suchbaum?> _zielbaeume = new();
 
     /// <summary>
     /// Wie <see cref="FahrtMitVerlauf"/>, für viele Starts zum selben Ziel: Gesucht wird nur einmal, vom Ziel aus. Bei zwei gleich kurzen Wegen kann hier
@@ -501,16 +513,13 @@ public sealed class Karrennetz
     /// </summary>
     internal Netzfahrt FahrtVomZielGesucht(Kartenort von, Kartenort nach)
     {
-        Zielbaum? baum;
+        Suchbaum? baum; // vom Ziel aus: der vorige Knoten ist der nächste auf dem Weg dorthin
         lock (_zielbaeume)
             if (!_zielbaeume.TryGetValue(nach, out baum))
-            {
-                baum = Anhaengen(nach) is { } z && Ausbreiten(z) is var (abstand, vor) ? new Zielbaum(z, abstand, vor) : null;
-                _zielbaeume[nach] = baum;
-            }
+                _zielbaeume[nach] = baum = Anhaengen(nach) is { } z ? Ausbreiten(z) : null;
         if (baum is null || Anhaengen(von, nurAnschluss: true) is not { } start) return Netzfahrt.Leer;
-        if (start.Kante == baum.Ziel.Kante) return AufEinerKante(start, baum.Ziel);
-        return NaeheresEnde(start, baum.Abstand) is { } erster ? Verlauf(start, Kette(baum.Naechster, erster), baum.Ziel) : Netzfahrt.Leer;
+        if (start.Kante == baum.Wurzel.Kante) return AufEinerKante(start, baum.Wurzel);
+        return NaeheresEnde(start, baum.Abstand) is { } erster ? Verlauf(start, Kette(baum.Vor, erster), baum.Wurzel) : Netzfahrt.Leer;
     }
 
     /// <summary>Gemerkte Wege von einer Tür zum nächsten Marktplatz, bis zum Halt (dieselben Regeln wie <see cref="_fahrten"/>).</summary>
@@ -528,9 +537,9 @@ public sealed class Karrennetz
 
     /// <summary>
     /// Dijkstra nach den Kosten (Straße und Brücke: die Länge; Furt und Fähre teurer, Gassen und Fußwege nach ihrem Faktor), begonnen an beiden Enden der
-    /// Kante, an der <paramref name="von"/> hängt: je Knoten die Kosten und der vorige Knoten (−1: ein Ende dieser Kante).
+    /// Kante, an der <paramref name="von"/> hängt.
     /// </summary>
-    private (double[] Abstand, int[] Vor) Ausbreiten((int Kante, double T) von)
+    private Suchbaum Ausbreiten((int Kante, double T) von)
     {
         var s = _kanten[von.Kante];
         var abstand = new double[_knoten.Count];
@@ -551,7 +560,7 @@ public sealed class Karrennetz
                     offen.Enqueue(n, abstand[n]);
                 }
         }
-        return (abstand, vor);
+        return new Suchbaum(von, abstand, vor);
     }
 
     /// <summary>Über welches Ende seiner Kante ein Ort besser erreicht wird (gleich: das erste) – null: über keines.</summary>
