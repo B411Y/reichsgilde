@@ -74,6 +74,19 @@ static class WuerfelModellTests
             Pruefe.Gleich(-1, WuerfelModell.Waehlen(Array.Empty<WuerfelModell.Ansatz>(), new(0, 0, 0)));
         }),
 
+        ("Würfel: Der Kameraabstand hält alle Punkte im Bild", () =>
+        {
+            const float breit = 0.5f, hoch = 0.3f, anteil = 0.7f;
+            var punkte = new Vector3[] { new(-1.4f, 0.2f, 0.1f), new(1.4f, -0.2f, -0.1f), new(0, 0.6f, 0.3f) };
+            var d = WuerfelModell.AbstandFuer(punkte, breit, hoch, anteil);
+            foreach (var p in punkte)
+            {
+                Pruefe.Wahr(MathF.Abs(p.X) / (d - p.Z) <= breit * anteil + 1e-4f, "seitlich im Bild");
+                Pruefe.Wahr(MathF.Abs(p.Y) / (d - p.Z) <= hoch * anteil + 1e-4f, "in der Höhe im Bild");
+            }
+            Pruefe.Wahr(punkte.Any(p => MathF.Abs(p.X) / (d - 0.05f - p.Z) > breit * anteil || MathF.Abs(p.Y) / (d - 0.05f - p.Z) > hoch * anteil), "nicht weiter weg als nötig");
+        }),
+
         ("Würfel: Vom Rand aus wird der Winkel zum Brett hin begrenzt", () =>
         {
             Pruefe.Gleich(0.2f, WuerfelModell.WinkelBegrenzen(0, 0.2f));

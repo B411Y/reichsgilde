@@ -105,4 +105,11 @@ public static class WuerfelModell
         const float tiefe = BrettTiefe * 0.76f, breite = BrettBreite / 2 - 0.3f;
         return Math.Clamp(winkel, MathF.Atan((-breite - x) / tiefe), MathF.Atan((breite - x) / tiefe));
     }
+
+    /// <summary>
+    /// Wie weit die Kamera mindestens vom Blickpunkt weg sein muss, damit alle Punkte im Bild liegen. Punkte in Achsen der Kamera, vom Blickpunkt aus (Z zur Kamera hin);
+    /// <paramref name="halbBreit"/> und <paramref name="halbHoch"/>: Tangens des halben Bildwinkels; <paramref name="anteil"/>: bis zu welchem Teil des halben Bildes (1 = Bildrand).
+    /// </summary>
+    public static float AbstandFuer(IEnumerable<Vector3> punkte, float halbBreit, float halbHoch, float anteil) =>
+        punkte.Max(p => p.Z + MathF.Max(MathF.Abs(p.X) / (halbBreit * anteil), MathF.Abs(p.Y) / (halbHoch * anteil)));
 }

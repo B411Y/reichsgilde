@@ -22,6 +22,16 @@ public sealed partial class WuerfelBuehne : Node
     /// abgespielt sieht der Wurf genau so aus wie einer mit doppelt so großen Würfeln – die Bahn selbst bleibt unverändert.</summary>
     private const float Abspieltempo = 0.7f;
 
+    private static string? Option(string name) => OS.GetCmdlineUserArgs().LastOrDefault(a => a.StartsWith($"--{name}="))?.Split('=', 2)[1];
+
+    /// <summary><c>--wurfkamera=heran</c> (Vergleich für WU-14, Standard ruhig): Nach dem Ausrollen fährt die Kamera an beide Würfel heran, bleibt kurz und fährt zurück.</summary>
+    private static readonly bool Heranfahren = Option("wurfkamera") == "heran";
+
+    /// <summary><c>--wurfsaat=n</c>: immer dieselben Bahnen, für Vergleichsfilme (mit festem Bildtakt).</summary>
+    private static readonly int? Startwert = int.TryParse(Option("wurfsaat"), out var n) ? n : null;
+
+    private const float Fahrzeit = 0.6f, Nahzeit = 1f;
+
     private const float Kameraabstand = 5.3f, HalbeBreite = WuerfelModell.BrettBreite / 2, HalbeTiefe = WuerfelModell.BrettTiefe / 2;
 
     /// <summary>Hier steht der Becher: rechts neben dem Brett auf dem Tisch.</summary>
@@ -31,8 +41,8 @@ public sealed partial class WuerfelBuehne : Node
     private Camera3D _kamera = null!;
     private Node3D _becher = null!;
     private readonly Node3D[] _wuerfel = new Node3D[2];
-    private readonly WuerfelVorrat _vorrat = new() { Name = "Vorrat" };
-    private readonly Random _zufall = new(); // nur Darstellung
+    private readonly WuerfelVorrat _vorrat = new(Startwert ?? System.Environment.TickCount) { Name = "Vorrat" };
+    private readonly Random _zufall = Startwert is { } saat ? new Random(saat) : new Random(); // nur Darstellung
 
     // Becher
     private Vector3 _ziel = Ruheplatz, _becherOrt = Ruheplatz, _becherTempo;
@@ -49,7 +59,7 @@ public sealed partial class WuerfelBuehne : Node
     private readonly (Vector3 Ort, Quaternion Drehung)[] _ab = new (Vector3, Quaternion)[2];
     private (Vector3 Ort, Quaternion Drehung) _becherAb, _becherWurf;
     private Vector3 _wurfAchse;
-    private float _zeit, _wurfZeit; // _wurfZeit: seit die Würfel den Becher verlassen haben
+    private float _zeit, _wurfZeit, _naehe; // _wurfZeit: seit die Würfel den Becher verlassen haben
     private int _naechsterAufschlag;
     private bool _gueltig;
 
@@ -233,15 +243,20 @@ public sealed partial class WuerfelBuehne : Node
                 break;
             case Buehnenlage.Liegt:
                 BecherZurueck();
-                if (!_gueltig && _zeit > UngueltigStehen) Einsammeln();
+                if (!_gueltig && _zeit > UngueltigStehen && (!Heranfahren || (_wurfZeit > Fahrtbeginn + Fahrzeit + Nahzeit && _naehe <= 0))) Einsammeln();
                 break;
             case Buehnenlage.Einsammeln:
                 Sammeln();
                 break;
         }
+        var nah = Heranfahren && Lage is (Buehnenlage.Rollt or Buehnenlage.Liegt) && _wurfZeit > Fahrtbeginn && _wurfZeit < Fahrtbeginn + Fahrzeit + Nahzeit;
+        _naehe = Mathf.MoveToward(_naehe, nah ? 1 : 0, dt / Fahrzeit);
         KameraSetzen();
         BecherZeigen();
     }
+
+    /// <summary>Wann das Heranfahren beginnt (Sekunden seit dem Wurf): kurz nachdem beide Würfel still liegen und der Becher aus dem Blick ist.</summary>
+    private float Fahrtbeginn => _bahn is { } b ? Mathf.Max((b.Dauer - WuerfelModell.Ruhezeit) / Abspieltempo + 0.15f, 0.6f) : float.MaxValue;
 
     private void BecherFolgen(Vector3 ziel, float dt)
     {
@@ -410,6 +425,19 @@ public sealed partial class WuerfelBuehne : Node
         var schmal = Mathf.Max(1f, 1.65f * _bild!.Size.Y / _bild.Size.X);
         var w = Mathf.DegToRad(Mathf.Clamp(neigung + Ansicht.Neigung, 5, 89));
         var basis = new Basis(Vector3.Up, Mathf.DegToRad(Ansicht.Seite)) * new Basis(Vector3.Right, -w);
-        _kamera.Transform = new Transform3D(basis, blick + basis.Z * Kameraabstand * schmal * Ansicht.Weite);
+        var abstand = Kameraabstand * schmal;
+        if (_naehe > 0)
+        {
+            // Beide Würfel ganz im Bild: der Abstand richtet sich nach ihren Ecken, auch wenn sie weit auseinander liegen (nie weiter weg als der ruhige Blick)
+            var mitte = (_wuerfel[0].Position + _wuerfel[1].Position) / 2;
+            var ecken = _wuerfel.SelectMany(x => Enumerable.Range(0, 8).Select(k =>
+                basis.Inverse() * (x.Transform * (new Vector3(k & 1, (k >> 1) & 1, k >> 2) * WuerfelModell.Kante - Vector3.One * (WuerfelModell.Kante / 2)) - mitte)));
+            var hoch = Mathf.Tan(Mathf.DegToRad(_kamera.Fov / 2));
+            var noetig = WuerfelModell.AbstandFuer(ecken.Select(WuerfelVorrat.Num), hoch * _bild.Size.X / _bild.Size.Y, hoch, 0.7f);
+            var weg = Mathf.SmoothStep(0, 1, _naehe);
+            blick = blick.Lerp(mitte, weg);
+            abstand = Mathf.Lerp(abstand, Mathf.Clamp(noetig, 1.9f, abstand), weg);
+        }
+        _kamera.Transform = new Transform3D(basis, blick + basis.Z * abstand * Ansicht.Weite);
     }
 }
