@@ -369,7 +369,7 @@ Bericht: [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-23
 | Straßennamen | Neue Werkstätten heißen „an der Hohen Straße“ statt „an der Hohe Straße“. „am“ oder „an der“ richtet sich nach dem Hauptwort: „am Feldweg Ost-Nord“, „am Eigelstein“. Beginnt ein Name mit einem Verhältniswort, bleibt er („Unter Fettenhennen“). Schon gespeicherte Namen bleiben alt. | 24.12.2026 |
 | Einrichtung | Stücke in der Mehrzahl „kosten“, auch „Eiserne Riegel“ im Wohnhaus. | 24.12.2026 |
 
-### Balancing 4: Holzwaren, Ablass, Amtsgehälter (Datenversion 112, PR #…)
+### Balancing 4: Holzwaren, Ablass, Amtsgehälter (Datenversion 112, PR „Balancing 5“)
 
 Messung: WIRTSCHAFTSMODELL „Balancing 4“, Kurzfassung für den Nutzer [balancing-2312.md](../entwuerfe/balancing-2312.md). Alte Spielstände bringen ihre Werte mit und rechnen weiter wie bisher.
 
@@ -382,7 +382,7 @@ Messung: WIRTSCHAFTSMODELL „Balancing 4“, Kurzfassung für den Nutzer [balan
 | Messcode | `messen bericht … --partien=datei.jsonl` schreibt jede Partie als Zeile (Einzelwerte zum Nachrechnen, nicht einchecken); `--berufe=` und `--stile=ausgewogen` für kleine Proben. | 23.12.2026 |
 | Sollwerte in Tests | Datenversion, Ablass und Gehälter nachgezogen; `Datenpfad.WieVorBalancing4` gibt die alten Werte für den Vergleich mit älteren Kernen. Die leere Stadtkasse braucht im Test drei statt zwei Jahre ins Minus. Der Test „KI wagemutig heuert Banden an“ nutzt Startwert 13 statt 7 (bei 7 erst im 7. Jahr; über 24 Startwerte in sechs Jahren 14 statt 13, also gleich). | 23.12.2026 |
 
-### Balancing 5: Ablass, Waren des Predigers, Taschendiebe (Datenversion 113, PR #…)
+### Balancing 5: Ablass, Waren des Predigers, Taschendiebe (Datenversion 113, PR „Balancing 5“)
 
 Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balancing-2312.md](../entwuerfe/balancing-2312.md).
 
