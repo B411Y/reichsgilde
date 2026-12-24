@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Reichsgilde;
 
@@ -11,6 +12,36 @@ static class KleiderausweisTests
 
     private static string? Grund(string text, string[] knoten, string koerper = "m_m1", string summe = "abc", int punkte = 6365) =>
         Kleiderausweis.Grund(Kleiderausweis.Lesen(text), knoten, koerper, summe, punkte);
+
+    /// <summary>Bundweite des Hemds in der Datei gegen Rock und Gürtel, wie <see cref="Kleiderausweis.Bundweite"/> sie im Spiel misst.</summary>
+    private static float Bund(string datei, JsonElement kopf, Kleidmass mass)
+    {
+        var roh = File.ReadAllBytes(datei);
+        int bin = 28 + BitConverter.ToInt32(roh, 12);
+        T[] Feld<T>(JsonElement nummer, int breite) where T : struct
+        {
+            var a = kopf.GetProperty("accessors")[nummer.GetInt32()];
+            var v = kopf.GetProperty("bufferViews")[a.GetProperty("bufferView").GetInt32()];
+            Pruefe.Wahr(!v.TryGetProperty("byteStride", out var s) || s.GetInt32() == breite, "Daten liegen dicht");
+            int ab = bin + (v.TryGetProperty("byteOffset", out var o) ? o.GetInt32() : 0) + (a.TryGetProperty("byteOffset", out o) ? o.GetInt32() : 0);
+            return MemoryMarshal.Cast<byte, T>(roh.AsSpan(ab, a.GetProperty("count").GetInt32() * breite)).ToArray();
+        }
+        var knoten = kopf.GetProperty("nodes").EnumerateArray().ToArray();
+        var teil = knoten.Single(k => k.GetProperty("name").GetString() == Kleiderausweis.Oberteil);
+        var haut = kopf.GetProperty("skins")[teil.GetProperty("skin").GetInt32()];
+        var gelenke = haut.GetProperty("joints").EnumerateArray().Select(j => knoten[j.GetInt32()].GetProperty("name").GetString()).ToArray();
+        var umkehr = Feld<Matrix4x4>(haut.GetProperty("inverseBindMatrices"), 64);
+        Pruefe.Wahr(Matrix4x4.Invert(umkehr[Array.IndexOf(gelenke, "pelvis")], out var becken), "Becken");
+        // Mitte des obersten Rockrings wie in KleiderFeder.Form
+        var mitte = becken.Translation + new Vector3(mass.RockQuer[0], mass.BundUeber, mass.BundVor);
+        int stoff = Array.IndexOf(gelenke, "Stoff_0_0");
+        return kopf.GetProperty("meshes")[teil.GetProperty("mesh").GetInt32()].GetProperty("primitives").EnumerateArray().Max(f =>
+        {
+            var a = f.GetProperty("attributes");
+            var (orte, knochen, gewichte) = (Feld<Vector3>(a.GetProperty("POSITION"), 12), Feld<int>(a.GetProperty("JOINTS_0"), 4), Feld<Vector4>(a.GetProperty("WEIGHTS_0"), 16));
+            return Kleiderausweis.Bundweite(orte, i => Enumerable.Range(0, 4).Sum(k => (knochen[i] >> 8 * k & 255) == stoff ? gewichte[i][k] : 0), mitte, mass.RockBreite[0], mass.RockTiefe[0]);
+        });
+    }
 
     private static JsonElement Kopf(string datei)
     {
@@ -64,6 +95,15 @@ static class KleiderausweisTests
             for (int i = 0; i < weg.Length; i++)
                 Pruefe.Wahr(kanal[4 * i] == weg[i] && kanal[4 * i + 1] == 1 && kanal[4 * i + 2] == schnitt[i].X && kanal[4 * i + 3] == schnitt[i].Y, $"Ecke {i}");
         }),
+        ("Kleiderdatei: ein Hemd, das am Bund weiter ist als der Rock, fällt auf", () =>
+        {
+            Vector3 mitte = new(.01f, 1.1f, .03f);
+            Vector3[] Ring(float weite) => [.. Enumerable.Range(0, 48).Select(i => mitte + new Vector3(.15f * weite * MathF.Cos(i * .1309f), -.01f, .12f * weite * MathF.Sin(i * .1309f)))];
+            float Weite(float weite, float gewicht) => Kleiderausweis.Bundweite(Ring(weite), _ => gewicht, mitte, .15f, .12f);
+            Pruefe.Wahr(MathF.Abs(Weite(.974f, 1) - .974f) < .001f, "wie heute gebaut");
+            Pruefe.Wahr(Weite(1.05f, 1) > 1.04f, "zu weit");
+            Pruefe.Wahr(Weite(1.05f, .2f) == 0, "Ecken an Arm oder Rumpf zählen nicht");
+        }),
         ("Kleiderdateien im Projekt gehören zu Körper und Maßen und werden richtig importiert", () =>
         {
             string ordner = Path.Combine(Spiel, "assets", "modelle", "figuren", "kleidung");
@@ -79,6 +119,8 @@ static class KleiderausweisTests
                 var knoten = kopf.GetProperty("nodes").EnumerateArray().Where(k => k.TryGetProperty("mesh", out _)).Select(k => k.GetProperty("name").GetString()!).ToArray();
                 string? grund = Kleiderausweis.Grund(ausweis, knoten, id, KleiderKragenplan.Summe(schluessel, punkt, index, mass), schluessel.Length);
                 Pruefe.Wahr(grund == null, $"{id}: {grund}");
+                float bund = Bund(datei, kopf, mass);
+                Pruefe.Wahr(bund is > .5f and <= 1, $"{id}: Hemd am Bund {bund * 100:F1} % der Weite von Rock und Gürtel, es darf höchstens 100 % haben");
                 string import = File.ReadAllText(datei + ".import");
                 foreach (string zeile in new[] { "meshes/generate_lods=false", "meshes/force_disable_compression=true", "skins/use_named_skins=true" })
                     Pruefe.Wahr(import.Contains(zeile), $"{id}: {zeile} fehlt in der .import-Datei");

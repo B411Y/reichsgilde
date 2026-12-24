@@ -18,6 +18,8 @@ internal sealed record Kleiderausweis(
     /// <summary>Zahlen je Ecke in CUSTOM0: Weg am Kragen, Zone und zwei für das Stoffmuster.</summary>
     internal const int Kanalbreite = 4;
 
+    private const float Riemenhoehe = .029f;
+
     internal static Kleiderausweis? Lesen(string json)
     {
         try { return JsonSerializer.Deserialize<Kleiderausweis>(json); }
@@ -62,6 +64,23 @@ internal sealed record Kleiderausweis(
         fehlt = luecke >= 0 ? koerper[luecke] : null;
         foreach (string achsel in new[] { "Achsel_l", "Achsel_r" }) if (!datei.Contains(achsel)) fehlt = achsel;
         return platz[..zahl];
+    }
+
+    /// <summary>
+    /// Wie weit das Hemd am Bund reicht, als Anteil der Ellipse von Rock und Gürtel (heutiger Bau: 0,974). Über 1 sticht es durch den Gürtel.
+    /// Es zählen Ecken, die mindestens zur Hälfte an <c>Stoff_0_0</c> hängen, vom Oberrand des Rocks bis zum unteren Rand des Riemens. Null ohne solche Ecken.
+    /// </summary>
+    /// <param name="mitte">Mitte der Ellipse am Oberrand des Rocks.</param>
+    internal static float Bundweite(IReadOnlyList<System.Numerics.Vector3> orte, Func<int, float> bundgewicht, System.Numerics.Vector3 mitte, float breite, float tiefe)
+    {
+        float weit = 0;
+        for (int i = 0; i < orte.Count; i++)
+        {
+            var p = orte[i] - mitte;
+            if (p.Y > 0 || p.Y < -Riemenhoehe || bundgewicht(i) < .5f) continue;
+            weit = Math.Max(weit, new System.Numerics.Vector2(p.X / breite, p.Z / tiefe).Length());
+        }
+        return weit;
     }
 
     /// <summary>Nummer der Hautfläche aus dem Materialnamen <c>Koerperflaeche_&lt;n&gt;</c>, sonst −1.</summary>

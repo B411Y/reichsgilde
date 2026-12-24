@@ -21,7 +21,7 @@ internal sealed class KleiderKragenplan
     internal const string Fassung = "3g-4";
 
     public required string Koerper { get; init; }
-    /// <summary>Fassung beim Schreiben und SHA-256 der beiden fertigen Netze und der Maßdatei, damit ein Test veraltete oder fremde Dateien findet.</summary>
+    /// <summary>Fassung beim Schreiben und SHA-256 der beiden fertigen Netze, der Maßdatei und der Gugelbindung, damit ein Test veraltete oder fremde Dateien findet.</summary>
     public string Bauart { get; set; } = "";
     public Dictionary<string, string> Netze { get; init; } = [];
     public required string Pruefsumme { get; init; }

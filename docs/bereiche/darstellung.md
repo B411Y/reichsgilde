@@ -557,6 +557,8 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Umfang | Erste Fassung nur Oberteil samt Kragen und Halsbindung. Rock, Beine, Schuhe und Kopfteil bleiben gerechnet. |
 | Rückfall | Passt eine Datei nicht, gilt für diesen Körper ganz der alte Weg mit einer Warnung. Teile werden nie gemischt. |
 | Halsbindung | Aus dem Knoten `Hals` kommen nur die Gewichte, zugeordnet über die Lage der Punkte. Mimik, Bild und Augen bleiben die des Körpers. |
+| Körper der Menschen | `m_m1` und `m_w1` in der abgenommenen Fassung (KO-6, KO-7) mit Kleiderdatei. Körper, Kleiderdatei und Vorrat gehören zusammen, beim Mann auch `kopfbindung_m_m1.json`; ihr SHA-256 steht jetzt in `kragen_m_m1.json`. |
+| Weite am Bund | Das Hemd darf am Gürtel nicht weiter sein als der Rock (`RockBreite`, `RockTiefe`). Das Spiel warnt, `KleiderausweisTests` lehnt die Datei ab. |
 | Neue Datei einbauen | Mit `.import` (benannte Bindungen, keine Komprimierung, keine LOD) und Protokollzeile ablegen. `KleiderausweisTests` vergleicht Prüfsumme, Knoten und Importeinstellungen. |
 | Vorrat | Fassung 3g-4 mit vier Zahlen in `CUSTOM0`, alle acht Körper neu geschrieben, übrige Daten bytegleich. |
 

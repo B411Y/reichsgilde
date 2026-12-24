@@ -17,7 +17,7 @@ internal static class KleiderDatei
     /// Oberteil und Kopfnetz in den Nummern der Bindungen im Spiel, noch ohne Stoffe. Die Flächen heißen nach der Hautfläche des Körpers.
     /// </summary>
     /// <param name="bindung">Bindung des Rumpfs mit <c>Stoff_0_0</c> als letztem Eintrag.</param>
-    internal static (ArrayMesh Oberteil, ArrayMesh Kopf)? Laden(ArrayMesh rumpf, MeshInstance3D kopf, Skin bindung, Skeleton3D sk, Kleidmass mass)
+    internal static (ArrayMesh Oberteil, ArrayMesh Kopf)? Laden(ArrayMesh rumpf, MeshInstance3D kopf, Skin bindung, Skeleton3D sk, Kleidmass mass, Vector3[] ruhe)
     {
         string pfad = $"{Ordner}/kleid_{mass.Koerper}.glb";
         if (!ResourceLoader.Exists(pfad)) return null;
@@ -31,7 +31,9 @@ internal static class KleiderDatei
             var kopfnetz = (ArrayMesh)kopf.Mesh;
             var (summe, punkte) = KleiderKragen.Netzsumme(rumpf, kopfnetz, mass);
             if (Kleiderausweis.Grund(ausweis, teile.Keys, mass.Koerper, summe, punkte) is { } grund) throw new InvalidDataException(grund);
-            return (Oberteil(teile[Kleiderausweis.Oberteil], rumpf, bindung, sk), Hals(teile[Kleiderausweis.Hals], kopf, sk));
+            var oberteil = Oberteil(teile[Kleiderausweis.Oberteil], rumpf, bindung, sk);
+            Bundpruefen(oberteil, bindung.GetBindCount() - 1, ruhe, mass);
+            return (oberteil, Hals(teile[Kleiderausweis.Hals], kopf, sk));
         }
         catch (InvalidDataException fehler)
         {
@@ -41,6 +43,25 @@ internal static class KleiderDatei
         }
         finally { wurzel?.Free(); }
     }
+
+    // Ein zu weites Hemd ist kein Grund für den alten Weg, aber es verdeckt den Gürtel. KleiderausweisTests lehnt solche Dateien ab.
+    private static void Bundpruefen(ArrayMesh netz, int bund, Vector3[] ruhe, Kleidmass mass)
+    {
+        var mitte = (ruhe[0] + ruhe[16]) * .5f;
+        for (int i = 0; i < netz.GetSurfaceCount(); i++)
+        {
+            var a = netz.SurfaceGetArrays(i);
+            var (knochen, gewichte) = (a[(int)A.Bones].AsInt32Array(), a[(int)A.Weights].AsFloat32Array());
+            var orte = Zahlen(a[(int)A.Vertex].AsVector3Array());
+            int je = gewichte.Length / orte.Length;
+            float weit = Kleiderausweis.Bundweite(orte, e => Enumerable.Range(e * je, je).Sum(k => knochen[k] == bund ? gewichte[k] : 0),
+                new(mitte.X, mitte.Y, mitte.Z), ruhe[8].X - mitte.X, ruhe[0].Z - mitte.Z);
+            if (weit > 1 && Gemeldet.TryAdd(mass.Koerper, true))
+                GD.PushWarning($"[Stadtgewand] kleid_{mass.Koerper}.glb: Das Hemd ist am Bund {weit * 100 - 100:F1} % weiter als der Rock und sticht durch den Gürtel.");
+        }
+    }
+
+    private static System.Numerics.Vector3[] Zahlen(Vector3[] v) => Array.ConvertAll(v, p => new System.Numerics.Vector3(p.X, p.Y, p.Z));
 
     // Bindung eines Teils am Körper, mit Knochennummern oder Namen
     private static string[] Knochen(Skin skin, Skeleton3D sk) => Enumerable.Range(0, skin.GetBindCount())
@@ -121,7 +142,6 @@ internal static class KleiderDatei
         var knochen = Umnummern(quelle[(int)A.Bones].AsInt32Array(), gewichte, teil, kopf.Skin, sk);
         var (lage, punkte) = (quelle[(int)A.Vertex].AsVector3Array(), ziel[(int)A.Vertex].AsVector3Array());
         int je = gewichte.Length / lage.Length;
-        static System.Numerics.Vector3[] Zahlen(Vector3[] v) => Array.ConvertAll(v, p => new System.Numerics.Vector3(p.X, p.Y, p.Z));
         var (punkt, schluessel) = KleiderKragenplan.Nummerieren([Zahlen(lage), Zahlen(punkte)]);
         var ecke = new int[schluessel.Length];
         Array.Fill(ecke, -1);

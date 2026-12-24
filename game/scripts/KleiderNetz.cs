@@ -335,7 +335,7 @@ internal static class KleiderNetz
         var skelett = rumpf.GetNode<Skeleton3D>(rumpf.Skeleton);
         var kopf = KleiderKragen.Kopf(rumpf);
         var kopfAlt = (ArrayMesh)kopf.Mesh;
-        if (!rechnen && (KleiderDatei.Laden(alt, kopf, skin, skelett, mass) ?? KleiderVorrat.Laden(alt, kopfAlt, mass, ruhe)) is var (oberteil, kopfFertig))
+        if (!rechnen && (KleiderDatei.Laden(alt, kopf, skin, skelett, mass, ruhe) ?? KleiderVorrat.Laden(alt, kopfAlt, mass, ruhe)) is var (oberteil, kopfFertig))
         {
             for (int i = 0; i < oberteil.GetSurfaceCount(); i++)
                 oberteil.SurfaceSetMaterial(i, Stoff(satz, mass, 1, alt.SurfaceGetMaterial(int.Parse(oberteil.SurfaceGetName(i))) as BaseMaterial3D));
