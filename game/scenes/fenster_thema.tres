@@ -1762,6 +1762,7 @@ WuerfelMasse/constants/kopf = 48
 WuerfelMasse/constants/kopf_eng = 32
 WuerfelMasse/constants/blatt = 26
 WuerfelMasse/constants/blatt_eng = 10
+WuerfelMasse/constants/blatt_seite_eng = 22
 WuerfelMasse/constants/abstand = 10
 WuerfelMasse/constants/abstand_eng = 4
 WuerfelMasse/constants/wappen = 24

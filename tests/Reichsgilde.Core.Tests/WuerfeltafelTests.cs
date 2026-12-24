@@ -92,7 +92,7 @@ static class WuerfeltafelTests
     /// Am gebauten Fenster gemessen (Godot, 24.12.2026, vier und acht Häuser, „Haus Hammerschmid (ihr)“, Pasch in jeder Spalte): der Rahmen links und rechts, was
     /// über und unter dem Brett steht, und die Breite der Liste samt Abstand – ohne Liste, im ersten und im zweiten Stechen.
     /// </summary>
-    static (float Seitlich, float Drumherum, float[] Listen) Gemessen(bool eng) => eng ? (60, 130, new[] { 0f, 405, 478 }) : (76, 162, new[] { 0f, 544, 627 });
+    static (float Seitlich, float Drumherum, float[] Listen) Gemessen(bool eng) => eng ? (60, 130, new[] { 0f, 429, 502 }) : (76, 162, new[] { 0f, 544, 627 });
 
     static readonly (float B, float H)[] Bilder =
     {

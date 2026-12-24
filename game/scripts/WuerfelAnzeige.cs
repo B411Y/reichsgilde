@@ -238,7 +238,7 @@ public partial class WuerfelAnzeige : PanelContainer
         if (!_mitListe) return;
         var innen = Mass(eng ? "blatt_eng" : "blatt");
         foreach (var seite in new[] { "margin_top", "margin_bottom" }) _blatt.AddThemeConstantOverride(seite, innen);
-        _blatt.SeitenAbstand(innen);
+        _blatt.SeitenAbstand(Mass(eng ? "blatt_seite_eng" : "blatt")); // knapp ist nur die Höhe; seitlich bleibt der Text neben den eingerollten Ecken
         ListeFuellen(s, eng);
     }
 
