@@ -271,6 +271,7 @@ public partial class Stadtansicht
         satz.Ecken = sammler.Ecken;
         satz.Flaechen = gebacken.GetSurfaceCount();
         satz.Knoten = new MeshInstance3D { Name = $"bild_{(winter ? "winter" : "sommer")}_{(stufe == 1 ? "fern" : "alle")}", Mesh = gebacken, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
+        satz.Knoten.SetMeta(Oberflaechendetails.OhneKanten, true); // nur fern zu sehen; ihre Kantendaten standen beim ersten Heranzoomen Sekunden lang an
         wurzel.AddChild(satz.Knoten);
         _fuellGebacken++;
     }

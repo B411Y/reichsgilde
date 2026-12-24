@@ -337,7 +337,7 @@ public partial class Stadtansicht
             var lage = _stadtLage * m.Knoten.Position;
             var alt = Bildsicht.Innen(_bildEbenen, lage.X, lage.Y, lage.Z, 2f);
             var neu = ImBild(m.Knoten.Position, 2f);
-            var fern = f.Koerper?.Fern;
+            var fern = f.Fernleib?.Fern;
             var skelett = f.Koerper?.Modell is { } km && IsInstanceValid(km) ? km.IsVisibleInTree() : IsInstanceValid(f.Modell) && f.Modell.IsVisibleInTree();
             var gezeichnet = fern is not null && _kleiderImBild.Contains(fern);
             var sichtbar = stufe == "VAT" ? gezeichnet : skelett;

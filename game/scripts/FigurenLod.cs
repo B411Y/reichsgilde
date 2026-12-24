@@ -98,6 +98,9 @@ public static class FigurenLod
     public static bool GewandFern(bool bisher, float zoom, float achsabstand) =>
         zoom + .5f * achsabstand >= (bisher ? 27f : 29f);
 
+    /// <summary>Ferne Figur kurz vor der Grenze (3 m): Ihr Nahkörper entsteht schon, wenn niemand ihn dringender braucht.</summary>
+    public static bool NahBald(float zoom, float achsabstand) => zoom + .5f * achsabstand < 28.5f;
+
     /// <summary>Bahnen je Rock und Glieder je Bahn; die Knochen heißen <c>Stoff_&lt;Bahn&gt;_&lt;Glied&gt;</c>, Glied 3 ist der Endknochen am Saum.</summary>
     public const int StoffBahnen = 8, StoffGlieder = 3;
 

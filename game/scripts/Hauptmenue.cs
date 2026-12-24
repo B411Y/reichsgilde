@@ -670,9 +670,9 @@ public partial class Hauptmenue : Node
                 Partiewahl.LadenWaehlen(pfad);
                 SpielStarten();
             }
-            catch (SpielstandFehler fehler)
+            catch (Exception fehler)
             {
-                _ladeFehler.Text = fehler.Message;
+                _ladeFehler.Text = Spielstaende.Ladefehler(fehler);
             }
         };
         _ladeFehler = Text(spalte, "", 14, Rot, umbruchBreite: 460);
