@@ -68,6 +68,7 @@ static class LangsameTests
         ("PruefungInkrementellTests", "ein halbes Netz der Startwege", 1),                  // 2,9 s, Teilnetz nach Boden- und Wegänderungen
         ("PruefungInkrementellTests", "Startwege in Häppchen Zahl für Zahl", 1),            // 5,6 s, Kölner Startwege je Runde zweimal rechnen
         ("PruefungInkrementellTests", "zufälligen Änderungen (auch mitten im Lauf)", 1),    // 28,0 s, volle Prüfung nach jeder zufälligen Änderung
+        ("RivalenStadtmitteTests", "Je schwerer, desto näher", 1),                          // 4 s, sechs Kölner Partien gesetzt
         ("StartreihenfolgeTests", "Speichern und Laden nach jedem Schritt", 1),              // 18 s, zwei Partien mit Laden nach jedem Zug
         ("StartreihenfolgeTests", "Die Partie beginnt ohne Häuser", 1),                      // 12 s, zwölf Kölner Partien
         ("StartreihenfolgeTests", "Gleichstand – nur die Gleichen", 1),                      // 10 s, 80 Aufstellungen

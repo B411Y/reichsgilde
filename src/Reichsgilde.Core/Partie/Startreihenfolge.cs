@@ -75,7 +75,7 @@ public sealed record Startzugabe(string Name, Betriebsart Art, string? Produkt, 
 /// <param name="Profil">Die KI des Rivalen; null: ein Mensch.</param>
 /// <param name="Werkstattname">Fester Name der Werkstatt (Rivalen); null: nach der Straße, an der sie steht.</param>
 /// <param name="Produkt">Was die Werkstatt zuerst herstellt; null: die Voreinstellung.</param>
-/// <param name="Staerke">Die Stärke des Rivalen: wie nah er zur Stadtmitte setzt; null: jede Stelle gleich wahrscheinlich.</param>
+/// <param name="Staerke">Die Stärke des Rivalen: wie nah er zur Stadtmitte setzt; null (ein Mensch): jede Stelle gleich wahrscheinlich.</param>
 internal sealed record Startteilnehmer(Konto Konto, Betriebsart Werkstatt, KiProfil? Profil = null, string? Werkstattname = null, string? Produkt = null,
     IReadOnlyList<Startzugabe>? Zugaben = null, KiStaerke? Staerke = null)
 {
@@ -223,7 +223,7 @@ public sealed class Startreihenfolge
     internal void ZuMenschen(int anzahl)
     {
         for (var i = 0; i < _teilnehmer.Count && anzahl > 0; i++)
-            if (!_teilnehmer[i].IstMensch) (_teilnehmer[i], anzahl) = (_teilnehmer[i] with { Profil = null }, anzahl - 1);
+            if (!_teilnehmer[i].IstMensch) (_teilnehmer[i], anzahl) = (_teilnehmer[i] with { Profil = null, Staerke = null }, anzahl - 1);
     }
 
     // ── Setzen ───────────────────────────────────────────────────────────────
@@ -302,8 +302,8 @@ public sealed class Startreihenfolge
 
     // ── Näher zur Stadtmitte ─────────────────────────────────────────────────
 
-    /// <summary>Wie stark es dieses Haus zur Stadtmitte zieht (<see cref="KiStaerkeDaten.StadtmitteNormal"/>; 1: gar nicht).</summary>
-    private double Stadtmitte(Startteilnehmer t) => t.IstMensch ? 1 : _w.Daten.KiStaerke?.Stadtmitte(t.Staerke) ?? 1;
+    /// <summary>Wie stark es dieses Haus zur Stadtmitte zieht (<see cref="KiStaerkeDaten.StadtmitteNormal"/>; 1: gar nicht, so auch jeder Mensch).</summary>
+    private double Stadtmitte(Startteilnehmer t) => _w.Daten.KiStaerke?.Stadtmitte(t.Staerke) ?? 1;
 
     /// <summary>Der Weg von dieser Stelle zum nächsten Marktplatz, so lange wie der Startkarren der Werkstatt dafür braucht.</summary>
     private int? MinutenZurStadtmitte(BauBefehl ort, Betriebsart werkstatt) => _w.MinutenZurStadtmitte(_w.Bauen.Flaeche(ort), _w.Daten.Art(werkstatt).Startkarren);
