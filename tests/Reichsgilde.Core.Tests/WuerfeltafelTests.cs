@@ -76,30 +76,53 @@ static class WuerfeltafelTests
         Pruefe.Wahr(!takt.Faellig(0.6, true), "nach der Sperre zählt die Pause neu");
     }
 
-    // Die Maße wie im Fenster-Thema (WuerfelMasse)
-    static readonly WuerfelMasse Masse = new(720, 420, 176, 146, 76, 32, 8, 640, 1100);
-    const float Leisten = 310;
+    static readonly Lazy<string[]> Thema = new(() => File.ReadAllLines(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "..", "scenes", "fenster_thema.tres")));
+
+    /// <summary>Ein Maß des Würfelfensters aus dem Fenster-Thema: dieselbe Zahl, die das Spiel nimmt.</summary>
+    static int Mass(string name)
+    {
+        var anfang = $"WuerfelMasse/constants/{name} = ";
+        return int.Parse(Thema.Value.Single(z => z.StartsWith(anfang, StringComparison.Ordinal))[anfang.Length..]);
+    }
+
+    static readonly Lazy<WuerfelMasse> Masse = new(() => new(Mass("tisch_breite"), Mass("tisch_hoehe"), Mass("rand"), Mass("rand_eng"), Mass("eng_hoehe"), Mass("eng_breite")));
+    const float Leisten = 310; // Zeitleiste und Lade
+
+    /// <summary>
+    /// Am gebauten Fenster gemessen (Godot, 24.12.2026, vier und acht Häuser, „Haus Hammerschmid (ihr)“, Pasch in jeder Spalte): der Rahmen links und rechts, was
+    /// über und unter dem Brett steht, und die Breite der Liste samt Abstand – ohne Liste, im ersten und im zweiten Stechen.
+    /// </summary>
+    static (float Seitlich, float Drumherum, float[] Listen) Gemessen(bool eng) => eng ? (60, 130, new[] { 0f, 405, 478 }) : (76, 162, new[] { 0f, 544, 627 });
+
+    static readonly (float B, float H)[] Bilder =
+    {
+        (1920, 1080), (1600, 1000), (1600, 900), (1536, 864), (1280, 720), (1067, 667), (1067, 600), (960, 540), (853, 533), (800, 500), (800, 450), (683, 384), (640, 400), (640, 360),
+    };
 
     static void FassungPasstImmerInsBild()
     {
-        foreach (var (b, h) in new[] { (1600f, 900f), (1600f, 1000f), (1920f, 1080f), (1280f, 720f), (1066f, 600f), (960f, 540f), (800f, 450f), (640f, 400f) })
-            foreach (var liste in new[] { 0f, 480, 580 })
+        foreach (var (b, h) in Bilder)
+        {
+            var (seitlich, drumherum, listen) = Gemessen(Wuerfeltafel.Eng(b, h, Masse.Value));
+            foreach (var liste in listen)
             {
-                var f = Wuerfeltafel.Fassung(b, h, Leisten, liste, Masse);
-                var drum = f.Eng ? Masse.DrumherumEng : Masse.Drumherum;
-                Pruefe.Wahr(f.TischHoehe + drum <= h, $"{b}×{h}: Brett samt Rahmen zu hoch");
-                Pruefe.Wahr(f.TischBreite + Masse.Seitlich + (f.ListeDaneben ? liste : 0) <= b, $"{b}×{h}, Liste {liste}: zu breit");
+                var f = Wuerfeltafel.Fassung(b, h, Leisten, seitlich, drumherum, liste, Masse.Value);
+                // Der Rollbereich lässt am Bildrand zusammen „rand_eng“ frei; was breiter oder höher ist, bekommt einen Rollbalken
+                var (breit, hoch) = (f.TischBreite + seitlich + (f.ListeDaneben ? liste : 0), f.TischHoehe + drumherum);
+                Pruefe.Wahr(breit <= b - Masse.Value.RandEng, $"{b}×{h}, Liste {liste}: {breit} breit, das Fenster rollt waagrecht");
+                Pruefe.Wahr(hoch <= h - Masse.Value.RandEng, $"{b}×{h}, Liste {liste}: {hoch} hoch, das Fenster rollt senkrecht");
                 Pruefe.Wahr(f.TischHoehe >= 200, $"{b}×{h}: Brett zu klein ({f.TischHoehe})");
             }
+        }
     }
 
     static void FassungGrossUndKnapp()
     {
-        var gross = Wuerfeltafel.Fassung(1920, 1080, Leisten, 580, Masse);
-        Pruefe.Wahr(!gross.Eng && gross.ListeDaneben, "groß: volle Fassung, Liste daneben");
-        Pruefe.Gleich(720, gross.TischBreite);
-        var knapp = Wuerfeltafel.Fassung(640, 400, Leisten, 580, Masse);
-        Pruefe.Wahr(knapp.Eng && !knapp.ListeDaneben, "640×400: knapp, beim Werfen ohne Liste");
+        WuerfelFassung Stechen(float b, float h) => Gemessen(Wuerfeltafel.Eng(b, h, Masse.Value)) is var (seitlich, drumherum, listen)
+            ? Wuerfeltafel.Fassung(b, h, Leisten, seitlich, drumherum, listen[1], Masse.Value) : null!;
+        Pruefe.Wahr(Stechen(1920, 1080) is { ListeDaneben: true, TischBreite: 720 }, "groß: Liste neben dem vollen Brett");
+        Pruefe.Wahr(!Wuerfeltafel.Eng(1280, 720, Masse.Value) && Stechen(1280, 720) is { ListeDaneben: true, TischBreite: < 720 }, "150 %: Liste neben einem kleineren Brett");
+        Pruefe.Wahr(Wuerfeltafel.Eng(640, 400, Masse.Value) && !Stechen(640, 400).ListeDaneben, "200 % auf 1280×800: knapp, beim Werfen ohne Liste");
     }
 
     public static IEnumerable<(string, Action)> Alle()

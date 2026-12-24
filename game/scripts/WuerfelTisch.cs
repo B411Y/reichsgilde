@@ -36,6 +36,9 @@ public sealed partial class WuerfelTisch : Control
     /// <summary>Der Wurf gilt nicht (schräg oder gestapelt); die Würfel wandern von selbst zurück in den Becher.</summary>
     public event Action? Ungueltig;
 
+    /// <summary>Die Hand hat den Becher genommen: Ein Hinweis zum vorigen Wurf ist jetzt überholt.</summary>
+    public event Action? Genommen;
+
     /// <summary>Der Becher wirft von selbst, sobald er darf (Klicktest <c>--wurfauto=1</c>).</summary>
     public bool Selbst { get; set; }
 
@@ -84,6 +87,7 @@ public sealed partial class WuerfelTisch : Control
             _ => (Halter.Niemand, false),
         };
         if (halter == Halter.Niemand) return;
+        if (unten && halter == Halter.Tastatur && GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit) return; // das Leerzeichen gehört ins Textfeld (Lexikon)
         if (unten && Buehne.FahrtAbkuerzen()) { }
         else if (unten && Darf)
         {
@@ -110,6 +114,7 @@ public sealed partial class WuerfelTisch : Control
         (_halter, _losgelassen, _handFrei, _seit) = (halter, false, false, _uhr);
         _stelle = halter == Halter.Maus ? MausStelle : new Vector2(0.5f, 0.72f);
         _spur.Clear();
+        Genommen?.Invoke();
     }
 
     public override void _Process(double delta)

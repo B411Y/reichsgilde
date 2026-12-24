@@ -12,12 +12,11 @@ public sealed record WuerfelZeile(Konto Haus, int Platz, IReadOnlyList<Augen?> W
 /// <summary>Ein Eintrag der Leiste „wer ist dran“.</summary>
 public sealed record LeistenEintrag(Konto Haus, bool Steht, bool Dran);
 
-/// <summary>Wie das Würfelfenster in ein Bild passt: Größe des Bretts, Liste daneben oder nicht, knappe Fassung.</summary>
-public sealed record WuerfelFassung(bool Eng, int TischBreite, int TischHoehe, bool ListeDaneben);
+/// <summary>Wie das Würfelfenster in ein Bild passt: Größe des Bretts, Liste daneben oder nicht.</summary>
+public sealed record WuerfelFassung(int TischBreite, int TischHoehe, bool ListeDaneben);
 
 /// <summary>Die Maße für <see cref="Wuerfeltafel.Fassung"/> (aus dem Thema, <c>WuerfelMasse</c>).</summary>
-public sealed record WuerfelMasse(float TischBreite, float TischHoehe, float Drumherum, float DrumherumEng, float Seitlich, float Rand, float RandEng,
-    float EngUnterHoehe, float EngUnterBreite);
+public sealed record WuerfelMasse(float TischBreite, float TischHoehe, float Rand, float RandEng, float EngUnterHoehe, float EngUnterBreite);
 
 /// <summary>
 /// Die Logik hinter der Anzeige des Würfelns um die Startplätze (<see cref="WuerfelAnzeige"/>) ohne Godot, damit sie getestet werden kann.
@@ -28,24 +27,26 @@ public static class Wuerfeltafel
     /// <summary>„Meier“, „Pasch“ oder die beiden Augen.</summary>
     public static string Benennung(Augen a) => a.IstMeier ? "Meier" : a.IstPasch ? "Pasch" : $"{a.Hoch} und {a.Tief}";
 
+    /// <summary>Knappe Fassung (kleine Schrift, schmale Ränder) für ein kleines Bild?</summary>
+    public static bool Eng(float bildBreite, float bildHoehe, WuerfelMasse m) => bildHoehe < m.EngUnterHoehe || bildBreite < m.EngUnterBreite;
+
     /// <summary>
     /// Die Fassung des Fensters für ein Bild in Einheiten der Oberfläche. Das Brett steht im Mittelpunkt: so groß wie möglich, im Seitenverhältnis des
     /// Themas. Reicht der Platz zwischen Zeitleiste und Lade (<paramref name="leisten"/>) nur für ein kleines Brett (unter drei Vierteln), legt sich
-    /// das Fenster über beide. Die Liste steht rechts daneben, wenn das Brett dabei mindestens sieben Zehntel behält; sonst entfällt sie beim Werfen
-    /// (<paramref name="listeBreite"/> 0: keine Liste gefragt).
+    /// das Fenster über beide. Die Liste steht rechts daneben, wenn das Brett dabei mindestens sieben Zehntel behält; sonst entfällt sie beim Werfen.
     /// </summary>
-    public static WuerfelFassung Fassung(float bildBreite, float bildHoehe, float leisten, float listeBreite, WuerfelMasse m)
+    /// <param name="seitlich">Was links und rechts vom Brett steht (Rahmen), am gebauten Fenster gemessen.</param>
+    /// <param name="drumherum">Was über und unter dem Brett steht (Rahmen, Kopf, Zeile), am gebauten Fenster gemessen.</param>
+    /// <param name="liste">Breite der gebauten Liste samt Abstand zum Brett; 0: keine Liste gefragt.</param>
+    public static WuerfelFassung Fassung(float bildBreite, float bildHoehe, float leisten, float seitlich, float drumherum, float liste, WuerfelMasse m)
     {
-        var eng = bildHoehe < m.EngUnterHoehe || bildBreite < m.EngUnterBreite;
-        var drum = eng ? m.DrumherumEng : m.Drumherum;
-        var rand = eng ? m.RandEng : m.Rand;
-        var hoehe = bildHoehe - leisten - drum;
-        if (hoehe < 0.75f * m.TischHoehe) hoehe = bildHoehe - 2 * m.RandEng - drum; // über Zeitleiste und Lade
-        var breite = bildBreite - 2 * rand - m.Seitlich;
-        var daneben = listeBreite > 0 && breite - listeBreite >= 0.7f * m.TischBreite;
-        if (daneben) breite -= listeBreite;
+        var hoehe = bildHoehe - leisten - drumherum;
+        if (hoehe < 0.75f * m.TischHoehe) hoehe = bildHoehe - 2 * m.RandEng - drumherum; // über Zeitleiste und Lade
+        var breite = bildBreite - 2 * (Eng(bildBreite, bildHoehe, m) ? m.RandEng : m.Rand) - seitlich;
+        var daneben = liste > 0 && breite - liste >= 0.7f * m.TischBreite;
+        if (daneben) breite -= liste;
         var k = Math.Max(0.1f, Math.Min(1f, Math.Min(hoehe / m.TischHoehe, breite / m.TischBreite)));
-        return new WuerfelFassung(eng, (int)Math.Floor(m.TischBreite * k), (int)Math.Floor(m.TischHoehe * k), daneben);
+        return new WuerfelFassung((int)Math.Floor(m.TischBreite * k), (int)Math.Floor(m.TischHoehe * k), daneben);
     }
 
     /// <summary>Alle Häuser, das vorderste zuerst (während des Würfelns nach dem Stand der abgeschlossenen Runden).</summary>
