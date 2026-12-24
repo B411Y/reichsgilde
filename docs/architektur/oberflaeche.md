@@ -165,6 +165,8 @@ Festgeheftete Tooltips schließen von selbst (`TooltipSchliessRegel.cs`, ohne Go
 
 `Tooltips.Merken(steuerelement, titel, farbe)` gibt einem Tooltip eine Titelzeile und bei Waren die Rahmenfarbe; ohne Merker ist der Rahmen grau (`tooltip_thema.tres`).
 
+**Große Fenster und Baumenü:** `Hauptszene.BauWeichen` (aus `TafelnSchliessen`, beim Spielmenü und Lexikon) schließt Baumenü und offene Hinweise, außer bei der Platzwahl am Start und solange die Rückfrage „Neubau“ offen ist.
+
 ## Lagerfenster
 
 `LagerTischAnzeige` ersetzt die alte Lagertafel und das Lade-Fenster davor: Das Fach „Lager“ (`LagerFach`, `--fach=lager`) und das Regal im Raum (`InnenTafelOeffnen("lager")`) öffnen gleich das große Fenster, ein zweiter Klick auf das Fach schließt es. Rahmen, Kopfknöpfe und Größe kommen aus `TischFenster`, die Liste aus `TischListe` (beide teilt es mit dem Marktfenster).

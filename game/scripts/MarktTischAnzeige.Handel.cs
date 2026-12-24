@@ -221,6 +221,7 @@ public partial class MarktTischAnzeige
             : w.KarrenHandelnVerboten(_spieler, gewaehlt.Heimat, gewaehlt.Nr, Leer, Menge(ware, _menge));
         var warnung = kaufVerboten is null ? null
             : Marktrechnung.Warnung(zu, von, true, _menge, Marktrechnung.Platz(k, ware), kosten, _spieler.Vermoegen, Marktrechnung.Voll(k));
+        if (kaufVerboten is not null) kaufVerboten = Marktrechnung.Platzgrund(warnung, k, ware) ?? kaufVerboten;
         if (_fort is not null) (kaufVerboten, warnung) = (Abgefahren, KarrenWaehlen);
         KnopfSetzen(_kaufen, kaufVerboten, warnung, _menge > 0 ? $"− {Zahlenformat.Kommazahl(kosten)}" : "", "");
     }
