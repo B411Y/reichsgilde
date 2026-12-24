@@ -610,7 +610,7 @@ Von der KI erlernte Berufe (in 20 Partien): Eisenbart → Alchimist 10×, → St
 
 \* am Markt, zu Grundpreisen nach Steuer – im Band der anderen Berufe (Stufe 3: 1,54–1,83).
 
-**Kirche:** Stufe 1–3 (2/3/4 Plätze, Fixkosten 80/120/180, Ausbau 2.500/5.000). Messe um 10 Uhr: 200 Gläubige × 2,5 Gulden = 500 Gulden Kollekte im Jahr (seit PR #177: × 2,2 = 440) für die ganze Stadt, verteilt nach Anziehung = Stufe (1/1,5/2) × (1 + Ansehen × 0,0125) × (1 + Rhetorik × 0,1). Ablass: 250 + 0,5 × Tatwert (seit Datenversion 112: 120 + 0,25 ×). Beichte 25 % je fremde Tat, Beichtbruch als Spur über 200 Gulden. Hetzschrift −5 Ansehen.
+**Kirche:** Stufe 1–3 (2/3/4 Plätze, Fixkosten 80/120/180, Ausbau 2.500/5.000). Messe um 10 Uhr: 200 Gläubige × 2,5 Gulden = 500 Gulden Kollekte im Jahr (seit PR #177: × 2,2 = 440) für die ganze Stadt, verteilt nach Anziehung = Stufe (1/1,5/2) × (1 + Ansehen × 0,0125) × (1 + Rhetorik × 0,1). Ablass: 250 + 0,5 × Tatwert (Datenversion 112: 120 + 0,25 ×; seit 113: 80 + 0,15 ×). Beichte 25 % je fremde Tat, Beichtbruch als Spur über 200 Gulden. Hetzschrift −5 Ansehen.
 
 **Balance-Lehre:** Eine Lehrschrift ohne AP und ohne Obergrenze hob die Talente der KI nach 30 Jahren von 12,1 auf 20,3 Sterne und das Vermögen um ein Drittel. Darum: 1 AP, höchstens 3 Sterne, und die KI liest nur mit AP, die sonst verfielen.
 
@@ -3197,7 +3197,7 @@ Reinvermögen der KI-Häuser nach Startberuf gegen das Mittel ihrer Karte (norma
 
 Der Abstand zwischen den KI-Berufen ist kleiner geworden beim Tischler und in Köln beim Prediger; Geldleiher (−32 bis −59 %) bleibt das schwächste, Steinmetz und Dieb bleiben starke KI-Häuser.
 
-### Vorschlag mit Probe (nicht eingebaut)
+### Vorschlag mit Probe (Ablass, Predigerwaren und Beute eingebaut mit Datenversion 113, Abschnitt „Balancing 5“; Wechselgebühr nicht)
 
 Drei weitere Werte zusammen, gemessen mit Prediger, Dieb und Geldleiher (normal, 60 Startwerte, 540 Partien); die übrigen sieben Berufe stehen aus der Endmessung daneben, sie sind mit dem Vorschlag **nicht** gemessen: Ablass 80 + 0,15 und Waren des Predigers +5 % gegen früher; `taschendiebstahl.beuteJeMinute` 1,16 → 1,12; `wechsel.gebuehr` 0,0082 → 0,0077.
 
@@ -3210,3 +3210,70 @@ Drei weitere Werte zusammen, gemessen mit Prediger, Dieb und Geldleiher (normal,
 Die übrigen Berufe lägen zwischen −7 % (Schmied) und +8 % (Wirt), normal geführt also alle zehn in ±10 %.
 
 **Nicht gemessen:** Völker, Startplätze (hängen am Karrentempo, BA-3 offen) und ein wirklich nachlässiger Spieler. Es spielt eine KI, kein Mensch.
+
+## Balancing 5: Ablass, Waren des Predigers, Taschendiebe (Datenversion 113, 24.12.2026)
+
+Gemessen auf main **`946cc204`** (PR #701) + diesem PR. „Vorher“ ist die Endmessung von „Balancing 4“ (Datenversion 112, dieselben Startwerte; seither änderte sich am Kern nichts). `messen bericht 20 60 --teile=1 --karte=<karte> --stile=ausgewogen --partien=<datei>` auf Greybox, Köln und Probestadt, 60 Startwerte (101 … 6060), 1.800 Partien zu 20 Jahren; die Stile wagemutig und vorsichtig mit 15 Startwerten, 900 Partien. Keine Partie mit Fehler. Rechenregeln, Klammern und Urteile wie im Abschnitt „Balancing nach PR #696“. Zusammenfassung zum Nachrechnen: `docs/messungen/balancing-2026-12-24-balancing5.json`. Kurzfassung für den Nutzer: `docs/entwuerfe/balancing-2312.md`.
+
+**Geänderte Werte** (Freigabe des Nutzers, 24.12.2026: BA-6, BA-7):
+
+| Wert | Datenversion 112 | jetzt |
+|---|---|---|
+| Ablass (`kirche.ablass`) | 120 Gulden + 0,25 × Wert der Tat | **80 + 0,15 × Wert** |
+| Waren des Predigers (Papier, Kerze, Lehrschrift, Hetzschrift, Psalter, Stundenbuch, Reliquiar) | 36, 79, 171, 188, 304, 503, 294 | 38, 82, 176, 194, 314, 519, 303 (+5 % gegen Datenversion 111, auf ganze Gulden gerundet) |
+| Beute der Taschendiebe (`taschendiebstahl.beuteJeMinute`) | 1,16 | **1,12** (−3,4 %) |
+
+Nicht freigegeben und nicht geändert: Wechselgebühr des Geldleihers und Karrentempo (BA-8, später zusammen).
+
+### Ergebnis je Beruf (normal geführt, 180 Partien je Beruf, vorher → nachher)
+
+| Beruf | Jahre bis Bürger | vor 8 / 8–12 / nach 12 / nie (nachher) | Zuwachs J20 | Abstand gesamt | Greybox / Köln / Probestadt | Vermögen nachher |
+|---|---|---|---|---|---|---|
+| Schmied | 9,6 → 9,7 ± 0,2 | 36/119/24/1 | 23.692 → 23.743 | −8,1 → **−8,3 %** [−12 … −5] | −10 / −10 / −4 → −9 / −10 / −5 | knapp |
+| Tischler | 10,5 → 10,5 ± 0,2 | 24/115/40/1 | 23.849 → 23.854 | −7,5 → **−8,0 %** [−11 … −5] | −4 / −11 / −8 → −3 / −12 / −9 | knapp |
+| Steinmetz | 9,2 → 9,2 ± 0,2 | 39/126/14/1 | 27.091 → 28.290 | +5,2 → **+9,3 %** [+6 … +12] | +6 / −3 / +12 → +10 / +4 / +14 | knapp |
+| Alchimist | 10,3 → 10,2 ± 0,2 | 26/122/29/3 | 24.417 → 25.179 | −5,4 → **−2,9 %** [−6 … +1] | −5 / −4 / −7 → −4 / 0 / −4 | erreicht |
+| Wirt | 10,4 → 10,3 ± 0,2 | 40/102/34/4 | 27.563 → 27.444 | +7,0 → **+6,1 %** [+2 … +10] | +21 / −12 / +12 → +19 / −11 / +10 | erreicht |
+| Prediger | 10,0 → 9,2 ± 0,2 | 42/120/15/3 | 24.004 → 24.745 | −7,2 → **−4,7 %** [−9 … −1] | 0 / 0 / −21 → 0 / −2 / −12 | erreicht |
+| Dieb | 8,2 → 8,9 ± 0,2 | 70/89/20/1 | 28.119 → 25.986 | +9,1 → **+0,4 %** [−6 … +7] | 0 / +12 / +16 → −7 / +3 / +5 | erreicht |
+| Parfumeur | 9,3 → 9,3 ± 0,2 | 48/112/19/1 | 24.288 → 24.582 | −5,9 → **−5,2 %** [−10 … −1] | −2 / −9 / −7 → 0 / −8 / −8 | erreicht |
+| Geldleiher | 9,3 → 9,2 ± 0,1 | 0/179/0/1 | 29.103 → 29.735 | +12,7 → **+14,6 %** [+10 … +19] | +5 / +24 / +8 → +8 / +26 / +10 | verfehlt |
+| Gardist | 8,4 → 8,4 ± 0,1 | 16/164/0/0 | 25.839 → 25.555 | +0,1 → **−1,4 %** [−6 … +3] | −12 / +14 / −2 → −13 / +10 / −1 | erreicht |
+
+Mittel aller Berufe 25.796 → 25.911 Gulden. In ±10 % liegen 9 Berufe, **sicher** (ganzer Fehlerbereich im Band) 6 statt drei: Alchimist, Wirt, Prediger, Dieb, Parfumeur, Gardist. Von allen 1.800 Partien werden 1.248 nach 8 bis 12 Jahren Bürger (vorher 1.259), 341 früher (349), 195 später (178), 16 nie (14).
+
+- **Prediger:** Das Ablassgeld liegt bei 115 / 318 / 63 Gulden im Jahr (vorher 182 / 474 / 93; Probe 117 / 312 / 63), die teureren Waren gleichen es aus. Greybox und Köln bleiben im Mittel, die Probestadt steigt von −21 auf −12 %. In der Probe lag er bei −1 %; dort war auch der Geldleiher gesenkt, das Mittel aller Berufe also niedriger.
+- **Dieb:** +9 → +0,4 %. Vor dem 8. Jahr werden 70 von 180 Bürger (vorher 94).
+- **Geldleiher:** kein Wert geändert, +14,6 % und jetzt klar über dem Band. Er wartet auf BA-8.
+- **Steinmetz:** kein Wert geändert, trotzdem +1.199 ± 356 Gulden gegen dieselben Startwerte mit den alten Werten (Steinmetz und Dieb dafür mit Datenversion 112 noch einmal gerechnet, die alten Zahlen kamen genau wieder heraus). Er zahlt 26 Gulden im Jahr weniger für Gericht und Ablass, in 20 Jahren rund 500; für den Rest ist keine Ursache gefunden, er kann Zufall sein. Er liegt damit am oberen Rand des Bands.
+- **Die übrigen Berufe** verschieben sich um höchstens 2,5 Punkte, das ist Zufall: Die Partien laufen nach der ersten anderen Entscheidung eines Rivalen auseinander.
+
+### Stadtkasse und KI-Häuser (normal geführt, vorher → nachher)
+
+| | Greybox | Köln | Probestadt |
+|---|---|---|---|
+| Stadtkasse, Mittel aller Jahre | −378 → −368 ± 88 | +4.662 → +4.650 ± 105 | −1.293 → −1.271 ± 81 |
+| Reinvermögen je KI-Haus nach 20 Jahren | 60.134 → 60.091 | 58.026 → 57.746 | 58.846 → 58.234 |
+| KI-Haus Prediger gegen das Mittel | −24 → −17 % | −2 → −4 % | −39 → −33 % |
+| KI-Haus Dieb gegen das Mittel | +47 → +32 % | +25 → +17 % | +56 → +39 % |
+
+Die Stadtkasse bleibt, wie sie war. Bei den KI-Häusern rückt der Dieb auf allen Karten näher an das Mittel. Kein Haus ging bankrott.
+
+### Führungsstile (15 Startwerte, 3 × 15 Partien je Beruf)
+
+| Beruf | wagemutig: Jahre | wagemutig: Abstand | vorsichtig: Jahre | vorsichtig: Abstand |
+|---|---|---|---|---|
+| Schmied | 10,3 → 10,0 | −13,8 → −7,7 % [−17 … 0] knapp | 10,0 → 9,6 | −8,5 → −3,8 % [−11 … +2] knapp |
+| Tischler | 11,1 → 10,5 | −10,5 → −9,7 % [−18 … −2] knapp | 11,3 → 10,8 | −10,8 → −8,5 % [−16 … −1] knapp |
+| Steinmetz | 9,9 → 10,0 | +1,1 → +0,7 % [−5 … +4] erreicht | 9,4 → 9,6 | +5,0 → +9,5 % [+6 … +12] knapp |
+| Alchimist | 10,7 → 10,8 | −6,7 → −5,0 % [−11 … +1] knapp | 10,3 → 10,4 | −1,8 → −4,6 % [−11 … +2] knapp |
+| Wirt | 10,8 → 10,9 | +11,3 → +8,9 % [−1 … +18] knapp | 10,7 → 10,4 | +5,9 → +4,8 % [−4 … +13] knapp |
+| Prediger | 10,5 → 9,7 | −9,8 → −9,1 % [−20 … 0] knapp | 10,0 → 9,2 | −4,2 → −4,2 % [−12 … +3] knapp |
+| Dieb | 8,3 → 8,7 | +8,6 → −1,0 % [−16 … +19] knapp | 8,1 → 8,1 | +7,0 → +2,1 % [−11 … +18] knapp |
+| Parfumeur | 9,6 → 9,6 | −7,6 → −4,9 % [−15 … +3] knapp | 9,6 → 9,3 | −3,1 → −2,8 % [−11 … +4] knapp |
+| Geldleiher | 8,9 → 8,7 | +22,8 → +24,2 % [+16 … +35] verfehlt | 10,0 → 9,9 | +11,3 → +9,6 % [+3 … +18] knapp |
+| Gardist | 8,6 → 8,6 | +4,6 → +3,7 % [−5 … +17] knapp | 8,4 → 8,6 | −1,0 → −2,2 % [−10 … +8] erreicht |
+
+Mit 15 Startwerten sind diese Zahlen grob (Fehlerbereich oft ±10 Punkte), sie zeigen nur Ausreißer. Wagemutig liegt allein der Geldleiher außerhalb (+24 %), vorsichtig keiner. Jeder Beruf wird in jedem Stil im Mittel nach 8 bis 12 Jahren Bürger.
+
+**Nicht gemessen:** Völker, Startplätze (hängen am Karrentempo, BA-8) und ein wirklich nachlässiger Spieler. Es spielt eine KI, kein Mensch.
