@@ -8,7 +8,7 @@ namespace Reichsgilde;
 /// Das Transportmenü („Karren selbst fahren“, Nutzer 23.11.2026): einen oder mehrere Karren des Hauses wählen, das Ziel aus der Liste wählen
 /// (Markt oder eigener Betrieb in der Stadt) oder – später, Paket K3 – im Bild auf das Gebäude klicken, die Eskorte dieser Fahrt wählen und
 /// losschicken oder heimschicken. Am Ziel steht der Karren, bis ihm ein Befehl gegeben wird; von hier führen Knöpfe zum Ladefenster
-/// (<see cref="KarrenLadeAnzeige"/>) und zum Marktmenü (<see cref="MarktAnzeige"/>, Karren-Handel).
+/// (<see cref="KarrenLadeAnzeige"/>) und zum Marktmenü (<see cref="MarktTischAnzeige"/>, Karren-Handel).
 ///
 /// <b>Schnittstelle zur Stadtansicht (K3):</b> Drückt der Spieler „Ziel im Bild wählen“, meldet <see cref="ZielWahlImBild"/>(true); die Stadtansicht
 /// nimmt dann den Klick auf ein Gebäude an und ruft <see cref="ZielSetzen"/> mit dem Betriebsnamen (null: Markt, oder mit hafen: der Hafen, K4). <see cref="ZielWahlImBild"/>(false)

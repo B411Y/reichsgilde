@@ -1286,7 +1286,8 @@ public partial class Stadtansicht : Node3D
         if (frei || GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit || Input.IsKeyPressed(Key.Ctrl)) return;
         var richtung = Vector2.Zero;
         // WASD schiebt immer; die Pfeiltasten schieben die gewählten Felsen, solange der Gizmo steht (Fels P2, Stadtansicht.Felsauswahl.cs)
-        var pfeile = !PfeileFuerGizmo;
+        // … und in einer Liste eines Fensters wählen sie die Zeile (Marktfenster)
+        var pfeile = !PfeileFuerGizmo && GetViewport().GuiGetFocusOwner()?.IsInGroup("rg_pfeiltasten") != true;
         if (Input.IsKeyPressed(Key.W) || (pfeile && Input.IsKeyPressed(Key.Up))) richtung.Y -= 1;
         if (Input.IsKeyPressed(Key.S) || (pfeile && Input.IsKeyPressed(Key.Down))) richtung.Y += 1;
         if (Input.IsKeyPressed(Key.A) || (pfeile && Input.IsKeyPressed(Key.Left))) richtung.X -= 1;

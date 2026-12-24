@@ -273,6 +273,7 @@ public partial class HandschuhZeiger : CanvasLayer
         }
         if (!sichtbar)
         {
+            _hammerAblauf?.TonVerwerfen();
             _flaeche.Visible = false;
             BildRelativ = null;
             _bild.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
