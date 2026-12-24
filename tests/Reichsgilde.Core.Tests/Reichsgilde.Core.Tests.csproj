@@ -144,6 +144,10 @@
     <Compile Include="..\..\game\scripts\BriefAblauf.cs" Link="Handschuh\BriefAblauf.cs" />
     <!-- Wechsel Hand/Messing-I und Windrose des 3D-Zeigers – ZeigerSymboleTests.cs -->
     <Compile Include="..\..\game\scripts\ZeigerSymbole.cs" Link="Handschuh\ZeigerSymbole.cs" />
+    <!-- Die Regel des Mauszeigers (klickbar, gesperrt, nur lesen) – ZeigerRegelTests.cs -->
+    <Compile Include="..\..\game\scripts\ZeigerRegel.cs" Link="Handschuh\ZeigerRegel.cs" />
+    <!-- Zustandsfolge des Bauhammers – HammerAblaufTests.cs -->
+    <Compile Include="..\..\game\scripts\HammerAblauf.cs" Link="Handschuh\HammerAblauf.cs" />
     <!-- Steinebenen je Volk: Zuordnung Volk/Stufe → Ebene des Häuser-Arrays – SteinebenenTests.cs -->
     <Compile Include="..\..\game\scripts\Steinebenen.cs" Link="Neubau\Steinebenen.cs" />
     <Compile Include="..\..\game\scripts\EfeuZufall.cs" Link="Neubau\EfeuZufall.cs" />
