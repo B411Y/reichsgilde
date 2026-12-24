@@ -68,6 +68,9 @@ public sealed partial class WuerfelVorrat : Node
     /// <summary>Klicktest <c>--wurfbahn=</c>: Nur Bahnen dieser Lage kommen in den Vorrat; für schräg und gestapelt fallen die Würfel dann dicht übereinander oder am Rand.</summary>
     public Wurflage? NurLage { get; set; }
 
+    /// <summary>Klicktest <c>--wurfbahn=weit</c>: Die Würfel fallen in gegenüberliegende Ecken (Prüfung der Kamerafahrt).</summary>
+    public bool Weit { get; set; }
+
     /// <summary>Füllt den Vorrat auf, wenn er nicht voll ist.</summary>
     public void Auffuellen()
     {
@@ -188,6 +191,8 @@ public sealed partial class WuerfelVorrat : Node
             (orte, v) = (new[] { new Vector3(x * 0.6f, 0.085f, 0.2f), new Vector3(x * 0.6f + Zwischen(-0.05f, 0.05f), 0.27f, 0.2f) }, Vector3.Zero);
         else if (NurLage == Wurflage.Schraeg) // ein Würfel liegt nah am Rand, der andere fällt in die Lücke und lehnt sich an
             (orte, v) = (new[] { new Vector3(x * 0.6f, 0.085f, -halbeTiefe + 0.08f + Zwischen(0.13f, 0.2f)), new Vector3(x * 0.6f, Zwischen(0.2f, 0.28f), -halbeTiefe + 0.1f) }, Vector3.Zero);
+        else if (Weit)
+            (orte, v) = (new[] { new Vector3(-WuerfelModell.BrettBreite / 2 + 0.12f, 0.3f, -halbeTiefe + 0.12f), new Vector3(WuerfelModell.BrettBreite / 2 - 0.12f, 0.3f, halbeTiefe - 0.12f) }, Vector3.Zero);
         p.Bahn = new Wurfbahn { Ansatz = new WuerfelModell.Ansatz(x, winkel, staerke), Starttempo = v };
         p.Ruhig = 0;
         for (var w = 0; w < 2; w++)

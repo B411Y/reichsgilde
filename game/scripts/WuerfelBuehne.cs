@@ -16,7 +16,7 @@ public enum Buehnenlage { Ruht, InDerHand, Kippt, Rollt, Liegt, Einsammeln }
 public sealed partial class WuerfelBuehne : Node
 {
     private const string SzenePfad = "res://scenes/wuerfel_buehne.tscn";
-    private const float Kippzeit = 0.2f, Rueckzugzeit = 0.7f, Sammelzeit = 0.55f, UngueltigStehen = 1.3f, Haltehoehe = 0.55f;
+    private const float Kippzeit = 0.2f, Rueckzugzeit = 0.7f, Sammelzeit = 0.55f, UngueltigStehen = 0.7f, Haltehoehe = 0.55f;
 
     /// <summary>So schnell läuft die echte Bahn ab. Kleine Würfel fallen in echt sehr rasch (nach einer halben Sekunde liegen sie); groß im Bild wirkt das gehetzt. Langsamer
     /// abgespielt sieht der Wurf genau so aus wie einer mit doppelt so großen Würfeln – die Bahn selbst bleibt unverändert.</summary>
@@ -24,13 +24,13 @@ public sealed partial class WuerfelBuehne : Node
 
     private static string? Option(string name) => OS.GetCmdlineUserArgs().LastOrDefault(a => a.StartsWith($"--{name}="))?.Split('=', 2)[1];
 
-    /// <summary><c>--wurfkamera=heran</c> (Vergleich für WU-14, Standard ruhig): Nach dem Ausrollen fährt die Kamera an beide Würfel heran, bleibt kurz und fährt zurück.</summary>
-    private static readonly bool Heranfahren = Option("wurfkamera") == "heran";
+    /// <summary>Nach dem Ausrollen fährt die Kamera an beide Würfel heran, bleibt kurz und fährt zurück (Nutzer, WU-14). Prüfoption <c>--wurfkamera=ruhig</c>: Sie bleibt stehen.</summary>
+    private static readonly bool Heranfahren = Option("wurfkamera") != "ruhig";
 
     /// <summary><c>--wurfsaat=n</c>: immer dieselben Bahnen, für Vergleichsfilme (mit festem Bildtakt).</summary>
     private static readonly int? Startwert = int.TryParse(Option("wurfsaat"), out var n) ? n : null;
 
-    private const float Fahrzeit = 0.6f, Nahzeit = 1f;
+    private const float Fahrzeit = 0.6f, Nahzeit = 1f, KurzeRueckfahrt = 0.2f;
 
     private const float Kameraabstand = 5.3f, HalbeBreite = WuerfelModell.BrettBreite / 2, HalbeTiefe = WuerfelModell.BrettTiefe / 2;
 
@@ -206,7 +206,7 @@ public sealed partial class WuerfelBuehne : Node
         var muendung = (bahn.Ort[0][0] + bahn.Ort[1][0]) / 2;
         if (bahn.Starttempo.LengthSquared() < 1) muendung = new Vector3(muendung.X, 0.8f, 0.9f);
         _becherWurf = (muendung - _wurfAchse * (WuerfelModell.BecherHoehe - 0.1f), drehung);
-        (_zeit, _naechsterAufschlag) = (0, 0);
+        (_zeit, _naechsterAufschlag, Abgekuerzt) = (0, 0, false);
         Lage = Buehnenlage.Kippt;
         return true;
     }
@@ -243,16 +243,29 @@ public sealed partial class WuerfelBuehne : Node
                 break;
             case Buehnenlage.Liegt:
                 BecherZurueck();
-                if (!_gueltig && _zeit > UngueltigStehen && (!Heranfahren || (_wurfZeit > Fahrtbeginn + Fahrzeit + Nahzeit && _naehe <= 0))) Einsammeln();
+                if (!_gueltig && _zeit > UngueltigStehen) Einsammeln();
                 break;
             case Buehnenlage.Einsammeln:
                 Sammeln();
                 break;
         }
-        var nah = Heranfahren && Lage is (Buehnenlage.Rollt or Buehnenlage.Liegt) && _wurfZeit > Fahrtbeginn && _wurfZeit < Fahrtbeginn + Fahrzeit + Nahzeit;
-        _naehe = Mathf.MoveToward(_naehe, nah ? 1 : 0, dt / Fahrzeit);
+        _naehe = Mathf.MoveToward(_naehe, FaehrtHeran ? 1 : 0, dt / (Abgekuerzt ? KurzeRueckfahrt : Fahrzeit));
         KameraSetzen();
         BecherZeigen();
+    }
+
+    /// <summary>Gehört die Kamera gerade an die Würfel? Nur nach einem gültigen Wurf, bei jedem Stechen wieder.</summary>
+    private bool FaehrtHeran => Heranfahren && _gueltig && !Abgekuerzt && Lage is (Buehnenlage.Rollt or Buehnenlage.Liegt)
+        && _wurfZeit > Fahrtbeginn && _wurfZeit < Fahrtbeginn + Fahrzeit + Nahzeit;
+
+    /// <summary>Hat der Spieler die Kamerafahrt dieses Wurfs abgekürzt?</summary>
+    public bool Abgekuerzt { get; private set; }
+
+    /// <summary>Kürzt die Kamerafahrt ab: Die Kamera geht rasch in den ruhigen Blick zurück, die Würfel bleiben liegen. Falsch, wenn gerade keine läuft.</summary>
+    public bool FahrtAbkuerzen()
+    {
+        if (!FaehrtHeran && (_naehe <= 0 || Abgekuerzt)) return false;
+        return Abgekuerzt = true;
     }
 
     /// <summary>Wann das Heranfahren beginnt (Sekunden seit dem Wurf): kurz nachdem beide Würfel still liegen und der Becher aus dem Blick ist.</summary>
@@ -420,10 +433,12 @@ public sealed partial class WuerfelBuehne : Node
     /// <summary>Fester Blick: Brett und Becher füllen das Bild, die Augen der liegenden Würfel sind ohne Heranfahren zu lesen. In schmalen Fenstern (4:3) etwas weiter weg.</summary>
     private void KameraSetzen()
     {
-        const float neigung = 62f, rechts = WuerfelModell.BrettBreite / 2 + WuerfelModell.RandBreite;
+        const float neigung = 62f, neigungNah = 80f, rechts = WuerfelModell.BrettBreite / 2 + WuerfelModell.RandBreite;
         var blick = new Vector3((Ruheplatz.X + WuerfelModell.BecherAussen - rechts) / 2, 0, 0.12f); // Mitte zwischen linkem Rand und Becher
         var schmal = Mathf.Max(1f, 1.65f * _bild!.Size.Y / _bild.Size.X);
-        var w = Mathf.DegToRad(Mathf.Clamp(neigung + Ansicht.Neigung, 5, 89));
+        var weg = Mathf.SmoothStep(0, 1, _naehe);
+        // Von nahem steiler: Sonst verdeckt der vordere Rand einen Würfel, der an ihm liegt
+        var w = Mathf.DegToRad(Mathf.Clamp(Mathf.Lerp(neigung, neigungNah, weg) + Ansicht.Neigung, 5, 89));
         var basis = new Basis(Vector3.Up, Mathf.DegToRad(Ansicht.Seite)) * new Basis(Vector3.Right, -w);
         var abstand = Kameraabstand * schmal;
         if (_naehe > 0)
@@ -434,7 +449,6 @@ public sealed partial class WuerfelBuehne : Node
                 basis.Inverse() * (x.Transform * (new Vector3(k & 1, (k >> 1) & 1, k >> 2) * WuerfelModell.Kante - Vector3.One * (WuerfelModell.Kante / 2)) - mitte)));
             var hoch = Mathf.Tan(Mathf.DegToRad(_kamera.Fov / 2));
             var noetig = WuerfelModell.AbstandFuer(ecken.Select(WuerfelVorrat.Num), hoch * _bild.Size.X / _bild.Size.Y, hoch, 0.7f);
-            var weg = Mathf.SmoothStep(0, 1, _naehe);
             blick = blick.Lerp(mitte, weg);
             abstand = Mathf.Lerp(abstand, Mathf.Clamp(noetig, 1.9f, abstand), weg);
         }

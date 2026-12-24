@@ -1117,6 +1117,7 @@ WuerfelMasse/constants/textbreite = 460
 WuerfelMasse/constants/knopf_breite = 220
 WuerfelMasse/constants/tisch_breite = 720
 WuerfelMasse/constants/tisch_hoehe = 420
+WuerfelMasse/constants/liegen_kurz_ms = 1000
 WuerfelMasse/constants/liegen_ms = 2000
 WuerfelMasse/constants/tisch_luft = 500
 WuerfelMasse/constants/leiste_oben = 104

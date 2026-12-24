@@ -9,7 +9,7 @@ namespace Reichsgilde;
 /// Linke Maustaste auf dem Becher halten, schütteln, loslassen; Leertaste bzw. A am Controller geht ebenso. Rechte Maustaste halten dreht den Blick,
 /// das Mausrad geht näher heran. Die Augen lost die Testszene aus wie sonst der Kern.
 /// Startoptionen: <c>--wurfaugen=64</c> feste Augen, <c>--wurfauto=1</c> wirft selbst (<c>--wurfzahl=n</c>: danach beenden),
-/// <c>--wurfbahn=gueltig|schraeg|stapel</c> erzwingt eine Bahn, <c>--wurfmessung=1000</c> prüft so viele Bahnen ohne Bild und beendet sich.
+/// <c>--wurfbahn=gueltig|schraeg|stapel|weit</c> erzwingt eine Bahn, <c>--wurfmessung=1000</c> prüft so viele Bahnen ohne Bild und beendet sich.
 /// </summary>
 public partial class Wuerfeltest : Node
 {
@@ -34,6 +34,7 @@ public partial class Wuerfeltest : Node
         AddChild(ebene);
         _tisch = new WuerfelTisch { Selbst = Option("wurfauto") == "1" };
         _tisch.Buehne.Vorrat.NurLage = Option("wurfbahn") switch { "gueltig" => Wurflage.Gueltig, "schraeg" => Wurflage.Schraeg, "stapel" => Wurflage.Gestapelt, _ => null };
+        _tisch.Buehne.Vorrat.Weit = Option("wurfbahn") == "weit";
         ebene.AddChild(_tisch);
         _tisch.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _text = new Label { MouseFilter = Control.MouseFilterEnum.Ignore, Position = new Vector2(24, 18) };

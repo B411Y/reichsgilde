@@ -6,7 +6,7 @@ namespace Reichsgilde;
 /// <summary>
 /// Der Würfeltisch auf dem Bildschirm: zeigt die <see cref="WuerfelBuehne"/> und führt den Becher.
 /// Maus: linke Taste auf dem Becher halten, schütteln, loslassen. Tastatur: Leertaste halten, Pfeile links/rechts (oder A/D) schütteln, loslassen.
-/// Controller: A halten, linker Stick, loslassen. Auch ein kurzes Tippen gibt einen ganzen Wurf. Der 3D-Handschuh hält den Becher als Faust.
+/// Controller: A halten, linker Stick, loslassen. Auch ein kurzes Tippen gibt einen ganzen Wurf. Dieselben Tasten kürzen danach die Kamerafahrt an die Würfel ab. Der 3D-Handschuh hält den Becher als Faust.
 ///
 /// So benutzt ihn die Oberfläche: <see cref="Buehne"/>.Vorbereiten() hinter dem Ladebild; <see cref="Augen"/> auf
 /// <c>() =&gt; w.Startreihenfolge?.VorgemerkteAugen(konto)</c> setzen (null: gerade kein Wurf nötig, der Becher bleibt stehen); bei
@@ -66,7 +66,8 @@ public sealed partial class WuerfelTisch : Control
     public override void _GuiInput(InputEvent eingabe)
     {
         if (eingabe is not InputEventMouseButton { ButtonIndex: MouseButton.Left } taste) return;
-        if (taste.Pressed && Darf && Buehne.UeberBecher(taste.Position / Size)) Nehmen(Halter.Maus);
+        if (taste.Pressed && Buehne.FahrtAbkuerzen()) { }
+        else if (taste.Pressed && Darf && Buehne.UeberBecher(taste.Position / Size)) Nehmen(Halter.Maus);
         AcceptEvent();
     }
 
@@ -83,7 +84,8 @@ public sealed partial class WuerfelTisch : Control
             _ => (Halter.Niemand, false),
         };
         if (halter == Halter.Niemand) return;
-        if (unten && Darf)
+        if (unten && Buehne.FahrtAbkuerzen()) { }
+        else if (unten && Darf)
         {
             _geraet = eingabe.Device;
             Nehmen(halter);
