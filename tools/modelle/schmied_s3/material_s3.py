@@ -7,9 +7,14 @@ hier=Path(__file__).resolve().parent
 s2=hier.parent/'schmied_s2'/'material_s2.py'
 sys.path[:0]=[str(hier),str(s2.parent)]
 import masse_s3 as S
+import moselschiefer
 X,Y,Z=S.ANKER_SCHORNSTEIN2
 text=s2.read_text(encoding='utf8')
 for alt,neu,n in [
+ # Moselschiefer (Nutzer SM-1): eigener Stoff „Schiefer“ und eigene UV je Dachreihe.
+ ("netz.mat={m:material(m,*a) for m,a in farben.items()}\n","netz.mat={m:material(m,*a) for m,a in farben.items()}\nfarben['Schiefer']=(-1,(.05,.10,.20));netz.mat['Schiefer']=moselschiefer.material(bpy,bild)\n",1),
+ ("  # Das Spiel sucht flache","  if m=='Schiefer':F=moselschiefer.sichtbar(P,F,g,M)\n  # Das Spiel sucht flache",1),
+ ("netz.uv=uv\n","netz.uv=moselschiefer.huelle(uv,M)\n",1),
  ("a=='Stufe2'","a=='Stufe3'",1),("else 'Stufe2'","else 'Stufe3'",1),("obs['Stufe2']","obs['Stufe3']",1),
  ("speichern('schmied_s2'","speichern('schmied_s3'",1),
  ("'Schlot','Haustuer'","'Schlot','Schlot2','Haustuer'",1),
@@ -26,4 +31,4 @@ for alt,neu,n in [
  assert text.count(alt)==n,(alt,text.count(alt))
  text=text.replace(alt,neu)
 assert S.GAUBE2_X==-S.M.GAUBE[0]
-exec(compile(text,str(s2),'exec'),{'__name__':'material_s3','__file__':str(s2),'S':S})
+exec(compile(text,str(s2),'exec'),{'__name__':'material_s3','__file__':str(s2),'S':S,'moselschiefer':moselschiefer})

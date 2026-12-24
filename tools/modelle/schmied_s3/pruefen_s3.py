@@ -131,6 +131,27 @@ for n,gr in (('neu_esse2',('Esse','Glutbett','Rauchfang')),('neu_feinbank',('Fei
 erg['scheiben']=sum(v[2]=='Fenster' for v in teile.values())
 erg['neu_schlot2']=paare({k for k in neu if teile[k][1] in ('Schlot2','FSparren')})
 erg['gauben_und_wechsel']=paare({k for k in echt if teile[k][1]=='Gaube'}|{k for k in neu if teile[k][1]=='Sparren'})
+# ── Schieferdeckung, First und Traufe gegen Holz ───────────────────────────
+dach=[k for k in echt if teile[k][2]=='Schiefer' and teile[k][1] in ('Pfannen','Biber','First','FPfannen','FFirst','Gaube')]
+holz=[k for k in echt if teile[k][2] in ('Eiche','Honig','Dielen') and not teile[k][1].endswith('Schalung')]
+# Gewollt sind genau vier Treffer: Der hochgezogene Schieferanschluss an der Hallenwand (2,4 cm dick, neu mit dem
+# Schieferdach) steckt in den vier Streben (Konsolen/Honig) bei diesen Wandstellen (y), hoechstens 2,5 x 13 x 7,5 cm.
+STREBEN=[-2.085,-.875,.875,2.085];erlaubt=[]
+def anschluss_strebe(a,c):
+ u=np.minimum(hi[a],hi[c])-np.maximum(lo[a],lo[c]);y=(lo[c][1]+hi[c][1])/2
+ frei=[s for s in STREBEN if abs(y-s)<.01 and s not in erlaubt]
+ if not (frei and teile[a][1]=='FPfannen' and hi[a][0]-lo[a][0]<.03 and teile[c][1:3]==['Konsolen','Honig'] and (u<=(.025,.13,.075)).all()):return False
+ erlaubt.append(frei[0]);return True
+dop=defaultdict(float);durch=defaultdict(lambda:[0,0.])
+for a in dach:
+ for c in holz:
+  if (lo[c]>hi[a]).any() or (hi[c]<lo[a]).any():continue
+  n=' x '.join(['/'.join(teile[a][1:3]),'/'.join(teile[c][1:3])])
+  f=doppelt(a,c)
+  if f>1e-4:dop[n]+=f
+  t=max(tiefe_schnitt(K[a],K[c]),tiefe_schnitt(K[c],K[a]))
+  if t>.002 and not anschluss_strebe(a,c):durch[n][0]+=1;durch[n][1]=max(durch[n][1],t)
+erg['dach_gegen_holz']={'geprueft':[len(dach),len(holz)],'erlaubt_anschluss_an_streben':len(erlaubt),'doppelflaechen_m2':{k:round(v,4) for k,v in sorted(dop.items())},'durchdringungen_anzahl_tiefe_m':{k:[v[0],round(v[1],3)] for k,v in sorted(durch.items())}}
 # ── Dreiecke ───────────────────────────────────────────────────────────────
 soll={'nah_25':(30000,20,90),'fern_50':(15000,16,58),'innen_alles_gekauft':(33000,19,125)}
 w3,w2=Q.auswerten(glb3),Q.auswerten(glb2);erg['modell']={}

@@ -27,3 +27,7 @@ Idle, ohne Fenster, je Lauf neue Zielordner auf D:
 ## Großes Tor
 
 `Haustuer` ist unverändert aus Stufe 1 und 2: Blatt aus `Schmied_Torholz` 2,22 × 2,725 m, Mauer aus `Schmied_Sand` und `Moertel`, 1.120 Nageldreiecke im Sammelteil `Nahdetails`. Damit passt das beschlagene Bogentor mit Streckung 1,000 × 1,006 (`Eichentuer.TorSkala`, erlaubt 0,94 bis 1,08).
+
+## Schieferdach
+
+`moselschiefer.py` liefert Kachel, Stoff `Schiefer`, UV je Dachreihe und das Weglassen verdeckter Flächen; `dach_s3.py` ersetzt die Tonteile der Stufe 2 (Teilenummern bleiben, Gruppe `_weg` wird am Ende gestrichen). Grundton der Platten #4B5E76, ein mattes Blau (Nutzer SM-4).

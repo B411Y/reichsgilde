@@ -10,6 +10,11 @@ neu=[]
 B.dach=dach_s3.dach
 B.fluegeldach=dach_s3.fluegeldach
 B.gaube_pfannen=lambda:neu.append(dach_s3.zuletzt())
+q0=B.q
+def q(g,*a,**k):
+ q0(g,*a,**k)
+ if g=='Gasse':dach_s3.streichen()   # erst nach der letzten Teilenummer, sonst würden Nummern doppelt vergeben
+B.q=q
 if __name__=='__main__':
  B.bauen(sys.argv[1])
  (Path(sys.argv[1])/'neu_ab.json').write_text(json.dumps(neu[0]))
