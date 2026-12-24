@@ -9,9 +9,10 @@ namespace Reichsgilde;
 /// vor den Wagen. Und seitlich schafft eine Figur ohne Rutschen nur etwa 0,27 m je Meter Weg, sie muss also früh anfangen.
 ///
 /// So geht es:
-///   • Jeder Wagen belegt einen Streifen: seine beiden Umrisse und die Bahn voraus, umso länger, je schneller er im Vergleich zur Figur ist (<see cref="Voraus"/>).
+///   • Jeder Wagen belegt einen Streifen: seine beiden Umrisse und die Bahn voraus, 14 m weit (<see cref="Voraus"/>).
 ///   • Die Figur schaut <see cref="Sicht"/> Meter ihres eigenen Weges voraus und sammelt, welche seitlichen Lagen dort ein Streifen sperrt.
 ///   • Ist ihre Lage gesperrt, geht sie auf dem kürzesten Weg zur nächsten freien Lage innerhalb der Wegbreite und bleibt bei der gewählten Seite.
+///   • Quer durch die Bahn eines fahrenden Wagens geht sie nur, wenn sie drüben ist, ehe er kommt; sonst zur anderen Seite, oder sie bleibt stehen.
 ///   • Frei, aber die eigene Spur liegt jenseits des Wagens: Sie bleibt auf ihrer Seite, bis er 1 m vorbei ist, statt vor ihm zurückzugehen.
 ///   • Passt keine Seite, weil es voraus zu eng wird, wartet sie davor an der letzten breiten Stelle; ist es schon hier zu eng, hält sie <see cref="Davor"/> Meter vor dem Streifen.
 ///   • Quert ihr Weg den eines fahrenden Wagens, hat er Vortritt: Hinüber geht sie nur, wenn sie 1 m weiter ist, ehe er kommt. Um einen stehenden geht sie herum.
@@ -33,6 +34,9 @@ internal static class Karrenausweichen
 
     /// <summary>Kosinus von 50 Grad: Steht der Wagen schräger zum Weg der Figur, ist es Queren, nicht Ausweichen.</summary>
     const float Laengs = 0.643f;
+
+    /// <summary>Zur Seite tritt sie auch gebremst mindestens mit diesem Anteil ihres Gehtempos.</summary>
+    const float StehtAnteil = 0.4f;
 
     /// <summary>Im Notschritt (der Wagen ist früher da, als sie frei wird) höchstens dieser Anteil des Gehtempos zur Seite.</summary>
     internal const float NotAnteil = 0.7f;
@@ -64,8 +68,11 @@ internal static class Karrenausweichen
         }
     }
 
-    /// <summary>Wie weit (Meter) die Bahn eines Wagens voraus zählt: so weit, wie er kommt, während die Figur ihre <see cref="Sicht"/> geht; ein stehender 1 m.</summary>
-    internal static float Voraus(float wagentempo, float gehtempo) => wagentempo < 0.05f ? 1f : Math.Clamp(Sicht * wagentempo / Math.Max(gehtempo, 0.1f), 1f, 14f);
+    /// <summary>
+    /// Wie weit (Meter) die Bahn eines Wagens voraus zählt: fahrend die ganze gerechnete, ein stehender 1 m. Bis 24.12.2026 nur so weit, wie er kam, während die Figur ihre
+    /// <see cref="Sicht"/> ging; bei Tempo 4 waren das 4 bis 8 m, und sie sah zu spät, dass er um die Ecke auf ihre Seite kommt.
+    /// </summary>
+    internal static float Voraus(float wagentempo) => wagentempo < Steht ? 1f : 14f;
 
     /// <param name="Ziel">Seitliche Lage (Meter, rechts der Wegmitte), zu der sie geht.</param>
     /// <param name="Seite">Gewählte Seite (−1 links, 1 rechts, 0 keine).</param>
@@ -80,7 +87,11 @@ internal static class Karrenausweichen
         internal float Bremse(float gehtempo) => Halt < 0.04f ? 0f : Math.Min(1f, Halt / (Bremszeit * Math.Max(gehtempo, 0.5f)));
     }
 
-    [ThreadStatic] static List<(float Von, float Bis, int Meter, bool Wagen)>? _sperren;
+    // Kommt: in so vielen Sekunden ist der Wagen dort
+    [ThreadStatic] static List<(float Von, float Bis, int Meter, bool Wagen, float Kommt)>? _sperren;
+    // Dasselbe nur an ihrer Stelle für Stücke quer zu ihrem Weg (der Wagen in der Kurve): Sie sperren keine Lage, aber der Schritt zur Seite führte in sie hinein
+    [ThreadStatic] static List<(float Von, float Bis, float Kommt)>? _quer;
+    [ThreadStatic] static (ulong Quert, bool Faehrt) _gesammelt; // Quert: je Wagen ein Bit, ein Stück von ihm liegt quer zu ihrem Weg
 
     /// <param name="weg">Orte auf dem Weg der Figur: 1 m zurück, hier, dann jeden Meter voraus.</param>
     /// <param name="wagen">Die Streifen der Wagen in der Nähe.</param>
@@ -89,26 +100,43 @@ internal static class Karrenausweichen
     /// <param name="links">Linker Rand, den ihre Mitte erreichen darf (rechts der Wegmitte positiv).</param>
     /// <param name="seite">Die bisher gewählte Seite.</param>
     /// <param name="raum">Die beiden Ränder bis zu jedem Ort (der engste bis dorthin); leer: überall wie <paramref name="links"/> und <paramref name="rechts"/>.</param>
+    /// <param name="nochmal">Derselbe Aufruf wie eben, nur mit anderen Rändern und Räumen: Was die Wagen sperren, bleibt und wird nicht neu gesammelt.</param>
+    /// <param name="bremse">Anteil ihres Gehtempos, mit dem sie gerade geht (0 = steht): so schnell kommt sie auch zur Seite, mindestens mit <see cref="StehtAnteil"/>.</param>
     internal static Ergebnis Rechnen(ReadOnlySpan<Probe> weg, IReadOnlyList<Streifen> wagen, float radius, float spur, float jetzt, float links, float rechts, int seite, float gehtempo,
-        ReadOnlySpan<(float Links, float Rechts)> raum = default)
+        ReadOnlySpan<(float Links, float Rechts)> raum = default, bool nochmal = false, float bremse = 1f)
     {
-        var quert = 0UL; // je Wagen ein Bit: Ein Stück von ihm liegt quer zu ihrem Weg
-        var e = Laengsfahrt(weg, wagen, radius, spur, jetzt, links, rechts, seite, gehtempo, raum, ref quert);
+        if (!nochmal) Sammeln(weg, wagen, radius);
+        var quert = _gesammelt.Quert;
+        var e = Laengsfahrt(weg, wagen, radius, spur, jetzt, links, rechts, seite, gehtempo, bremse, raum);
+        // Der Schritt zur Seite führte in einen Wagen, der gerade um die Ecke kommt: bleiben, bis er vorbei ist
+        if (_quer!.Count > 0 && Math.Abs(e.Ziel - jetzt) > 0.01f && Math.Abs(e.Ziel - jetzt) / Seitwaerts(gehtempo, bremse) >= QuerKommt(jetzt, e.Ziel)) e = e with { Ziel = jetzt, Aktiv = true, Not = false, Links = jetzt, Rechts = jetzt };
         if (quert != 0 && Vortritt(weg, wagen, radius, jetzt, e.Ziel, gehtempo, quert) is var vor && vor < e.Halt) e = e with { Halt = vor, Steht = false };
         // Träfe ein Wagen sie hier, geht sie weiter; nur in einen, der dicht vor ihr ist, läuft sie nicht hinein
-        if (!float.IsInfinity(e.Halt) && Trifft(weg[1], wagen, radius, jetzt, gehtempo, 0f)) e = e with { Halt = Koerper(weg, wagen, radius, jetzt, gehtempo) };
+        if (!float.IsInfinity(e.Halt) && Trifft(weg[1], wagen, radius, jetzt, 0f)) e = e with { Halt = Koerper(weg, wagen, radius, jetzt) };
         return e;
     }
 
-    static Ergebnis Laengsfahrt(ReadOnlySpan<Probe> weg, IReadOnlyList<Streifen> wagen, float radius, float spur, float jetzt, float links, float rechts, int seite, float gehtempo,
-        ReadOnlySpan<(float Links, float Rechts)> raum, ref ulong quert)
+    // So schnell (Meter je Sekunde) kommt sie höchstens zur Seite
+    static float Seitwaerts(float gehtempo, float bremse) => NotAnteil * Math.Max(bremse, StehtAnteil) * Math.Max(gehtempo, 0.1f);
+
+    // In so vielen Sekunden ist auf dem Querweg zwischen a und b ein Wagen, der quer zu ihr fährt
+    static float QuerKommt(float a, float b)
     {
-        var sperren = _sperren ??= new();
-        var faehrt = false;
+        var kommt = float.PositiveInfinity;
+        foreach (var t in _quer!) if (t.Von < Math.Max(a, b) && t.Bis > Math.Min(a, b)) kommt = Math.Min(kommt, t.Kommt);
+        return kommt;
+    }
+
+    // Welche seitlichen Lagen auf ihrem Weg die Wagen sperren (nach _sperren) und welche ihn queren
+    static void Sammeln(ReadOnlySpan<Probe> weg, IReadOnlyList<Streifen> wagen, float radius)
+    {
+        var (sperren, quer) = (_sperren ??= new(), _quer ??= new());
+        quer.Clear();
+        var (quert, faehrt) = (0UL, false);
         sperren.Clear();
         for (var w = 0; w < wagen.Count; w++)
         {
-            var voraus = Voraus(wagen[w].Tempo, gehtempo);
+            var voraus = Voraus(wagen[w].Tempo);
             var teile = wagen[w].Teile;
             for (var t = 0; t < teile.Count; t++)
             {
@@ -122,17 +150,31 @@ internal static class Karrenausweichen
                     var (dx, dz) = (p.X - r.X, p.Z - r.Z);
                     if (Math.Abs(dx * r.Ux + dz * r.Uz) > r.HalbU + radius + Seitlich * Math.Abs(p.Rx * r.Ux + p.Rz * r.Uz)) continue; // liegt davor oder dahinter
                     if (dx * dx + dz * dz > weit * weit) continue; // zu weit weg, um eine Lage auf dem Weg zu sperren
-                    if (wagen[w].Tempo >= Steht && Math.Abs(p.Rx * r.Uz - p.Rz * r.Ux) < Laengs) { quert |= 1UL << (w & 63); continue; } // Vortritt; um einen stehenden geht sie herum
+                    var kommt = t < 2 ? 0f : (t - 2) * Stueck / Math.Max(wagen[w].Tempo, 0.1f);
+                    if (wagen[w].Tempo >= Steht && Math.Abs(p.Rx * r.Uz - p.Rz * r.Ux) < Laengs) // Vortritt; um einen stehenden geht sie herum
+                    {
+                        quert |= 1UL << (w & 63);
+                        if (k == 1 && Quer(p, r, radius, 0f) is { } hier) quer.Add((hier.Von, hier.Bis, kommt));
+                        continue;
+                    }
                     if (Quer(p, r, radius) is not { } s) continue;
-                    sperren.Add((s.Von, s.Bis, k - 1, t < 2));
+                    sperren.Add((s.Von, s.Bis, k - 1, t < 2, kommt));
                     faehrt |= wagen[w].Tempo >= Steht;
                 }
             }
         }
+        _gesammelt = (quert, faehrt);
+    }
+
+    static Ergebnis Laengsfahrt(ReadOnlySpan<Probe> weg, IReadOnlyList<Streifen> wagen, float radius, float spur, float jetzt, float links, float rechts, int seite, float gehtempo,
+        float bremse, ReadOnlySpan<(float Links, float Rechts)> raum)
+    {
+        var (sperren, faehrt) = (_sperren!, _gesammelt.Faehrt);
         if (sperren.Count == 0) return new(spur, 0, false, false, float.MinValue, float.MaxValue);
         var steht = !faehrt;
         (links, rechts) = (Math.Min(Math.Min(links, 0f), jetzt), Math.Max(Math.Max(rechts, 0f), jetzt)); // steht sie schon weiter draußen, darf sie dort bleiben
 
+        var bisher = seite;
         // Die Lücke, in der sie steht; ist ihre Lage gesperrt, die nächste links und rechts davon
         var (frei, von, bis) = Luecke(sperren, jetzt, links, rechts);
         if (frei)
@@ -155,6 +197,21 @@ internal static class Karrenausweichen
         var meter = int.MaxValue;
         foreach (var s in sperren) if (s.Von < jetzt && s.Bis > jetzt) meter = Math.Min(meter, s.Meter);
         var halt = float.PositiveInfinity;
+        if (faehrt && meter <= 0 && (gehtLinks || gehtRechts))
+        {
+            // Quer hinüber nur, wenn sie drüben ist, ehe er auf dem Stück ankommt; sonst zur anderen Seite, und reicht auch das nicht, bleibt sie, wo sie ist
+            bool Reicht(int s)
+            {
+                var rand = s < 0 ? von : bis;
+                if (Math.Abs(rand - jetzt) <= Luft) return true; // sie steht schon neben ihm und rückt nur nach
+                var kommt = QuerKommt(jetzt, rand);
+                foreach (var t in sperren) if (t.Meter <= 0 && t.Von < Math.Max(jetzt, rand) && t.Bis > Math.Min(jetzt, rand)) kommt = Math.Min(kommt, t.Kommt);
+                return Math.Abs(rand - jetzt) / Seitwaerts(gehtempo, bremse) < kommt;
+            }
+            if ((seite < 0 ? gehtLinks : gehtRechts) && Reicht(seite)) { }
+            else if ((seite < 0 ? gehtRechts : gehtLinks) && Reicht(-seite)) (seite, ziel) = (-seite, seite < 0 ? bis : von);
+            else return new(jetzt, bisher, true, false, jetzt, jetzt, 0f, steht);
+        }
         if (!gehtLinks && !gehtRechts)
         {
             // Bis wohin ist neben ihm noch Platz? Dort lässt sie ihn vorbei
@@ -166,7 +223,7 @@ internal static class Karrenausweichen
                 (ziel, halt) = (seite < 0 ? von : bis, k - 1);
             }
             // Nirgends: vor dem Streifen, oder gleich hier, wenn sie nur im Abstand daneben steht
-            if (float.IsInfinity(halt)) halt = meter > 0 ? Math.Max(0f, Rand(weg, wagen, radius, jetzt, meter, gehtempo) - Davor) : 0f;
+            if (float.IsInfinity(halt)) halt = meter > 0 ? Math.Max(0f, Rand(weg, wagen, radius, jetzt, meter) - Davor) : 0f;
         }
         var not = Math.Abs(ziel - jetzt) > Math.Max(meter, 0) * MathF.Tan(Passantenspur.AusweichwinkelMax);
         return new(ziel, seite, true, not, ziel, ziel, halt, steht);
@@ -190,7 +247,7 @@ internal static class Karrenausweichen
         for (var w = 0; w < wagen.Count; w++)
         {
             if (wagen[w].Tempo < Steht || (quert >> (w & 63) & 1) == 0) continue;
-            var (voraus, teile) = (Voraus(wagen[w].Tempo, gehtempo), wagen[w].Teile);
+            var (voraus, teile) = (Voraus(wagen[w].Tempo), wagen[w].Teile);
             var (hinein, hinaus, kommt) = (int.MaxValue, int.MinValue, float.PositiveInfinity);
             for (var t = 0; t < teile.Count; t++)
             {
@@ -210,15 +267,15 @@ internal static class Karrenausweichen
                 }
             }
             if (hinein == int.MaxValue) continue;
-            if (hinein <= 0 && (hinein < 0 || Trifft(weg[1], wagen, radius, jetzt, gehtempo, 0f, w))) continue; // schon auf seinem Weg: weitergehen
+            if (hinein <= 0 && (hinein < 0 || Trifft(weg[1], wagen, radius, jetzt, 0f, w))) continue; // schon auf seinem Weg: weitergehen
             if ((hinaus + 2) / Math.Max(gehtempo, 0.1f) < kommt / wagen[w].Tempo) continue; // sie ist drüben und 1 m weiter, ehe er kommt
-            halt = Math.Min(halt, hinein == 0 ? 0f : Math.Max(0f, Rand(weg, wagen, radius, jetzt, hinein, gehtempo) - Davor));
+            halt = Math.Min(halt, hinein == 0 ? 0f : Math.Max(0f, Rand(weg, wagen, radius, jetzt, hinein) - Davor));
         }
         return halt;
     }
 
     // Wo zwischen den Orten meter − 1 (frei) und meter (gesperrt) ein Streifen beginnt
-    static float Rand(ReadOnlySpan<Probe> weg, IReadOnlyList<Streifen> wagen, float radius, float quer, int meter, float gehtempo)
+    static float Rand(ReadOnlySpan<Probe> weg, IReadOnlyList<Streifen> wagen, float radius, float quer, int meter)
     {
         var (a, b) = (weg[meter], weg[meter + 1]);
         var (von, bis) = (0f, 1f);
@@ -226,18 +283,18 @@ internal static class Karrenausweichen
         {
             var f = (von + bis) / 2;
             var p = new Probe(a.X + (b.X - a.X) * f, a.Z + (b.Z - a.Z) * f, a.Rx + (b.Rx - a.Rx) * f, a.Rz + (b.Rz - a.Rz) * f);
-            if (Trifft(p, wagen, radius, quer, gehtempo, Luft)) bis = f; else von = f;
+            if (Trifft(p, wagen, radius, quer, Luft)) bis = f; else von = f;
         }
         return meter - 1 + von;
     }
 
     // Wie weit sie gehen kann, ehe sie an einen anderen Wagen selbst (nicht seine Bahn) stößt als den, der sie hier träfe
-    static float Koerper(ReadOnlySpan<Probe> weg, IReadOnlyList<Streifen> wagen, float radius, float quer, float gehtempo)
+    static float Koerper(ReadOnlySpan<Probe> weg, IReadOnlyList<Streifen> wagen, float radius, float quer)
     {
         var halt = float.PositiveInfinity;
         for (var w = 0; w < wagen.Count; w++)
         {
-            if (Trifft(weg[1], wagen, radius, quer, gehtempo, 0f, w)) continue;
+            if (Trifft(weg[1], wagen, radius, quer, 0f, w)) continue;
             for (var k = 1; k < Math.Min(weg.Length, 5) && k - 2 < halt; k++)
                 for (var t = 0; t < Math.Min(2, wagen[w].Teile.Count); t++)
                     if (Quer(weg[k], wagen[w].Teile[t], radius) is { } s && s.Von < quer && s.Bis > quer) halt = Math.Min(halt, Math.Max(0f, k - 2));
@@ -246,11 +303,11 @@ internal static class Karrenausweichen
     }
 
     // Liegt die seitliche Lage an diesem Ort in einem Streifen (oder in dem des Wagens nur), mit so viel Luft?
-    static bool Trifft(in Probe p, IReadOnlyList<Streifen> wagen, float radius, float quer, float gehtempo, float luft, int nur = -1)
+    static bool Trifft(in Probe p, IReadOnlyList<Streifen> wagen, float radius, float quer, float luft, int nur = -1)
     {
         for (var w = Math.Max(nur, 0); w < (nur < 0 ? wagen.Count : nur + 1); w++)
         {
-            var voraus = Voraus(wagen[w].Tempo, gehtempo);
+            var voraus = Voraus(wagen[w].Tempo);
             for (var t = 0; t < wagen[w].Teile.Count && (t < 2 || (t - 2) * Stueck < voraus); t++)
                 if (Quer(p, wagen[w].Teile[t], radius, luft) is { } s && s.Von < quer && s.Bis > quer) return true;
         }
@@ -270,7 +327,7 @@ internal static class Karrenausweichen
     internal const float Stueck = 1f;
 
     // Frei: die Lücke um q. Gesperrt: die Ränder der zusammenhängenden Sperre um q (Lücken unter 0,3 m zählen als zu)
-    static (bool Frei, float Von, float Bis) Luecke(List<(float Von, float Bis, int Meter, bool Wagen)> sperren, float q, float links, float rechts)
+    static (bool Frei, float Von, float Bis) Luecke(List<(float Von, float Bis, int Meter, bool Wagen, float Kommt)> sperren, float q, float links, float rechts)
     {
         var (von, bis) = (q, q);
         for (var geaendert = true; geaendert;)
@@ -311,7 +368,7 @@ internal static class Karrenausweichen
     /// Mit welchem Tempo sie vor einem Wagen zur Seite tritt. Auch wer steht, weil er wartet oder eine andere Figur im Weg ist, macht ihm noch Platz, sonst bliebe er in
     /// der Bahn stehen.
     /// </summary>
-    internal static float Seittempo(in Ergebnis e, float wirklich, float gehtempo) => e.Aktiv || !float.IsInfinity(e.Halt) ? Math.Max(wirklich, 0.4f * gehtempo) : wirklich;
+    internal static float Seittempo(in Ergebnis e, float wirklich, float gehtempo) => e.Aktiv || !float.IsInfinity(e.Halt) ? Math.Max(wirklich, StehtAnteil * gehtempo) : wirklich;
 
     /// <summary>
     /// Der seitliche Schritt eines Bildes: zum Ausweichen so schnell, wie sie schräg gehen kann (<see cref="Passantenspur.SeitSchritt"/>), im Notschritt bis <see cref="NotAnteil"/>

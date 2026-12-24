@@ -135,7 +135,7 @@ public partial class Stadtansicht
             _wegproben[anzahl++] = new(x, z, rx, rz);
         }
         var jetzt = spur + p.Ausweichen + p.Seitlich;
-        var e = Karrenausweichen.Rechnen(_wegproben.AsSpan(0, anzahl), _wagenNah, p.Radius, spur, jetzt, links, rechts, p.KarrenSeite, tempo, _wegraum.AsSpan(0, anzahl));
+        var e = Karrenausweichen.Rechnen(_wegproben.AsSpan(0, anzahl), _wagenNah, p.Radius, spur, jetzt, links, rechts, p.KarrenSeite, tempo, _wegraum.AsSpan(0, anzahl), bremse: p.Bremse);
         // Eine Wand auf der gewählten Seite: Dorthin schöbe der Wandabstand sie zurück in den Wagen, also gilt der Rand vor der Wand
         if (e.Aktiv && KollisionsFix && _begehbar is { } begehbar && Mathf.Abs(e.Ziel) > 0.01f)
         {
@@ -145,7 +145,7 @@ public partial class Stadtansicht
                 var rand = e.Ziel * anteil;
                 if (rand < 0) links = Math.Max(links, rand); else rechts = Math.Min(rechts, rand);
                 for (var k = 0; k < anzahl; k++) _wegraum[k] = rand < 0 ? (Math.Max(_wegraum[k].Links, rand), _wegraum[k].Rechts) : (_wegraum[k].Links, Math.Min(_wegraum[k].Rechts, rand));
-                e = Karrenausweichen.Rechnen(_wegproben.AsSpan(0, anzahl), _wagenNah, p.Radius, spur, jetzt, links, rechts, p.KarrenSeite, tempo, _wegraum.AsSpan(0, anzahl));
+                e = Karrenausweichen.Rechnen(_wegproben.AsSpan(0, anzahl), _wagenNah, p.Radius, spur, jetzt, links, rechts, p.KarrenSeite, tempo, _wegraum.AsSpan(0, anzahl), nochmal: true, bremse: p.Bremse);
             }
         }
         return e;

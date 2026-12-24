@@ -151,6 +151,11 @@ static class KarrenausweichenTests
             var neben = Wagen(new Huelle(0, 1, 1, 0, 2, 1));
             Pruefe.Ungefaehr(2.66f, Karrenausweichen.Rechnen(proben, new[] { neben }, Radius, 0.5f, 2.5f, -3f, 3f, 0, 1.3f).Ziel, 0.01);
             Pruefe.Ungefaehr(-0.66f, Karrenausweichen.Rechnen(proben, new[] { neben }, Radius, 0.5f, 2.5f, -3f, 3f, -1, 1.3f).Ziel, 0.01);
+            // Er steht in der Kurve quer auf ihrer Spur, sie daneben: Sie bleibt, bis er weg ist, statt in ihn zurückzutreten
+            var kurve = Wagen(new Huelle(0, 1, 0, 1, 1.5f, 1.1f));
+            kurve.Tempo = 2f;
+            Pruefe.Ungefaehr(-1.5f, Karrenausweichen.Rechnen(proben, new[] { kurve }, Radius, 0.5f, -1.5f, -3f, 3f, -1, 1.3f).Ziel, 0.01);
+            Pruefe.Ungefaehr(0.5f, Karrenausweichen.Rechnen(proben, new[] { Wagen(new Huelle(25, 1, 0, 1, 1.5f, 1.1f)) }, Radius, 0.5f, -1.5f, -3f, 3f, -1, 1.3f).Ziel, 0.01);
             // Ein zweiter Wagen links: Die Lücke dazwischen ist enger als 0,3 m, also rechts vorbei
             var zwei = Rechne(0.5f, Wagen(new Huelle(5, 1, 1, 0, 2, 1)), Wagen(new Huelle(6, -2.4f, 1, 0, 2, 1)));
             Pruefe.Ungefaehr(2.66f, zwei.Ziel, 0.01);
@@ -213,7 +218,7 @@ static class KarrenausweichenTests
                     streifen.Teile.AddRange([new Huelle(wagen + 1, -0.6f, -1, 0, 2, 1.1f), new Huelle(wagen - 2, -0.6f, -1, 0, 1.5f, 0.6f)]);
                     for (var m = 0; m < 14; m++) streifen.Teile.Add(new Huelle(wagen - 4 - m, -0.6f, -1, 0, 0.6f, 1.1f));
                     var proben = Enumerable.Range(-1, Karrenausweichen.Sicht + 2).Select(k => new Karrenausweichen.Probe(k, 0, 0, 1)).ToArray();
-                    var e = Karrenausweichen.Rechnen(proben, [streifen], Radius, 0f, q, -Wand, Wand, seite, Geht);
+                    var e = Karrenausweichen.Rechnen(proben, [streifen], Radius, 0f, q, -Wand, Wand, seite, Geht, bremse: 0f);
                     seite = e.Seite;
                     var tempo = wieBisher ? float.IsInfinity(e.Halt) ? 0f : 0.4f * Geht : Karrenausweichen.Seittempo(e, 0f, Geht);
                     q = Math.Clamp(Karrenausweichen.Schritt(q, e.Ziel, e, tempo, winkel, Dt), -Wand, Wand);
@@ -225,6 +230,97 @@ static class KarrenausweichenTests
             Pruefe.Wahr(Steht(true).Beruehrt > 10, $"Gegenprobe: bisher {Steht(true).Beruehrt} Bilder im Wagen");
             Pruefe.Gleich(1.3f, Karrenausweichen.Seittempo(new(0, 0, false, false, 0, 0), 1.3f, 1.3f), "ohne Wagen ihr eigenes Tempo");
         });
+
+        yield return ("Karrenausweichen: An der Ecke am Kunibertswall tritt niemand vor den Pferdekarren, der auf ihre Seite einbiegt", () =>
+        {
+            // Zwei gemessene Figuren (Tempo 4: 2,85 und 5,7 m/s), je fünf Startstellen
+            var (faelle, gegenprobe, wartet) = (0, 0, 0f);
+            foreach (var (start, wagen, geht, spur) in new[] { (-130.2f, 0f, 0.7125f, 0.5f), (-127.3f, 7.11f, 1.425f, 0.84f) })
+                foreach (var tempo in new[] { 1f, 4f, 16f })
+                    foreach (var bilder in new[] { 15, 30, 60 })
+                        for (var versetzt = -1f; versetzt <= 1f; versetzt += 0.5f)
+                        {
+                            var v = Ecke(start + versetzt, wagen, geht * tempo, spur, Math.Max(1f, 0.667f * tempo), bilder, 14);
+                            faelle++;
+                            wartet = Math.Max(wartet, v.Steht * tempo);
+                            var fall = $"Figur {geht} ab {start + versetzt:0.0}, Tempo {tempo}, {bilder} Bilder";
+                            Pruefe.Wahr(v.Mitte == 0, $"{fall}: {v.Mitte} Bilder Mitte im Wagen");
+                            if (tempo < 16f || bilder > 15) Pruefe.Wahr(v.Beruehrt == 0, $"{fall}: {v.Beruehrt} Bilder Berührung");
+                            // Gegenprobe: Sie sieht seine Bahn nur so weit, wie er kommt, während sie 9 m geht (bis 24.12.2026)
+                            if (tempo == 4f && Ecke(start + versetzt, wagen, geht * tempo, spur, 0.667f * tempo, bilder, (int)MathF.Ceiling(9f * 0.667f / geht)).Beruehrt > 0) gegenprobe++;
+                        }
+            Console.WriteLine($"KARRENAUSWEICHEN Ecke: {faelle} Fälle, längstes Warten {wartet:0.0} s bei Tempo 1, kurze Sicht berührt in {gegenprobe} von 30");
+            Pruefe.Wahr(gegenprobe > 10, $"Gegenprobe: kurze Sicht berührt in {gegenprobe} Fällen");
+        });
+    }
+
+    // Gemessene Fahrt des Pferdekarrens um die Ecke (Lauf vom 24.12.2026), alle 0.738 m: Zugpunkt x/z, Deichsel und Kurs in Grad
+    const float EckeSchritt = 0.7382f;
+    static readonly (float X, float Z, float Deichsel, float Kurs)[] EckeFahrt =
+    [
+        (27.42f, -137.97f, -7.2f, -2.8f), (28.15f, -138.00f, -6.3f, -1.0f), (28.89f, -138.00f, -5.2f, 0.0f), (29.63f, -138.00f, -4.4f, 0.0f),
+        (30.37f, -138.00f, -3.6f, 0.0f), (31.11f, -138.00f, -3.0f, 0.0f), (31.85f, -138.00f, -2.5f, 0.0f), (32.58f, -138.00f, -2.1f, 0.0f),
+        (33.32f, -138.00f, -1.7f, 0.0f), (34.06f, -138.00f, -1.4f, 0.0f), (34.80f, -138.00f, -1.2f, 0.0f), (35.54f, -138.00f, -1.0f, 0.0f),
+        (36.27f, -138.00f, -0.8f, 0.0f), (36.99f, -137.87f, 1.1f, 21.3f), (37.45f, -137.31f, 8.7f, 35.9f), (37.50f, -136.58f, 18.8f, 45.9f),
+        (37.50f, -135.84f, 28.6f, 55.8f), (37.40f, -135.11f, 38.2f, 65.4f), (37.20f, -134.40f, 47.7f, 74.8f), (36.94f, -133.71f, 56.8f, 84.0f),
+        (36.66f, -133.03f, 65.1f, 92.5f), (36.38f, -132.34f, 72.5f, 100.9f), (36.12f, -131.65f, 78.7f, 106.8f), (35.91f, -130.94f, 83.2f, 102.7f),
+        (35.81f, -130.21f, 85.7f, 93.3f), (35.80f, -129.48f, 86.5f, 90.0f), (35.80f, -128.74f, 87.1f, 90.0f), (35.80f, -128.00f, 87.6f, 90.0f),
+    ];
+
+    static (int Beruehrt, int Mitte, float Steht) Ecke(float start, float wagen, float geht, float spur, float faehrt, int bilder, int bahn)
+    {
+        const float Deichsel = 3.94f, Kopf = 0.81f, Halb = 2.5f, Koerper = 0.22f;
+        (Vector2 Zug, Vector2 Deichsel, Vector2 Kurs) Bei(float m)
+        {
+            var s = Math.Clamp(m / EckeSchritt, 0f, EckeFahrt.Length - 1.001f);
+            var (a, b, f) = (EckeFahrt[(int)s], EckeFahrt[(int)s + 1], s - (int)s);
+            Vector2 Richtung(float grad) => new(MathF.Cos(grad * MathF.PI / 180f), MathF.Sin(grad * MathF.PI / 180f));
+            return (Vector2.Lerp(new(a.X, a.Z), new(b.X, b.Z), f), Vector2.Normalize(Vector2.Lerp(Richtung(a.Deichsel), Richtung(b.Deichsel), f)), Vector2.Normalize(Vector2.Lerp(Richtung(a.Kurs), Richtung(b.Kurs), f)));
+        }
+        // Ihr Weg: die Straße (x = 37) nach −z, an der Ecke bei z = −138 nach rechts
+        Vector2 Ort(float m)
+        {
+            var z = start - m;
+            return z >= -138f ? new(37f, z) : new Vector2(37f, -138f) + Vector2.Normalize(new(4f, -1f)) * (-138f - z);
+        }
+        var (dt, rand) = (1f / bilder, Halb - Passantenspur.Wandabstand);
+        var (weg, q, winkel, seite, bremse, beruehrt, mitte, steht) = (0f, spur, 0f, 0, 1f, 0, 0, 0f);
+        var streifen = new Karrenausweichen.Streifen { Tempo = faehrt };
+        var proben = new Karrenausweichen.Probe[Karrenausweichen.Sicht + 2];
+        var raum = proben.Select(_ => (-rand, rand)).ToArray();
+        for (var m = wagen; m < EckeSchritt * (EckeFahrt.Length - 1); m += faehrt * dt)
+        {
+            streifen.Leeren();
+            var (zug, d, _) = Bei(m);
+            var vorne = zug - d * Deichsel;
+            var halb = (Deichsel + Kopf) / 2;
+            streifen.Teile.Add(new(vorne.X, vorne.Y, d.X, d.Y, 1.75f, 1.1f));
+            streifen.Teile.Add(new(vorne.X + d.X * halb, vorne.Y + d.Y * halb, d.X, d.Y, halb, 0.6f));
+            for (var i = 0; i < bahn; i++)
+            {
+                var (o, _, k) = Bei(m + Kopf + faehrt * dt + i + 0.5f);
+                streifen.Teile.Add(new(o.X, o.Y, k.X, k.Y, 0.6f, 1.1f));
+            }
+            for (var k = -1; k <= Karrenausweichen.Sicht; k++)
+            {
+                var (o, f) = (Ort(weg + k), Vector2.Normalize(Ort(weg + k + 0.5f) - Ort(weg + k - 0.5f)));
+                proben[k + 1] = new(o.X, o.Y, -f.Y, f.X);
+            }
+            var e = Karrenausweichen.Rechnen(proben, [streifen], Koerper, spur, q, -rand, rand, seite, geht, raum, bremse: bremse);
+            seite = e.Seite;
+            var wirklich = bremse * geht;
+            var neu = Math.Clamp(spur + Karrenausweichen.Schritt(q - spur, e.Ziel - spur, e, Karrenausweichen.Seittempo(e, wirklich, geht), winkel, dt), -rand, rand);
+            winkel = Passantenspur.Drehen(winkel, wirklich > 0.05f ? Passantenspur.Ausweichwinkel(wirklich, (neu - q) / dt) : 0f, dt * Math.Max(1f, wirklich / 1.3f));
+            q = neu;
+            var hier = new Vector2(proben[1].X + proben[1].Rx * q, proben[1].Z + proben[1].Rz * q);
+            var abstand = streifen.Teile.Take(2).Min(t => t.Abstand(hier.X, hier.Y));
+            if (abstand <= Koerper) beruehrt++;
+            if (abstand <= 0) mitte++;
+            bremse = e.Bremse(geht) is var b && b <= bremse ? b : Math.Min(b, bremse + Passantenausweichen.Anfahren * dt);
+            if (bremse < 0.05f) steht += dt;
+            weg += bremse * geht * dt;
+        }
+        return (beruehrt, mitte, steht);
     }
 
     // Eine Figur geht 60 m entlang +x; ein Wagen kommt ihr entgegen oder quert ihren Weg bei 25 m (von „wagen“ Metern her). Mit Bremse und Anfahren wie im Spiel
@@ -253,7 +349,7 @@ static class KarrenausweichenTests
                 if (k > 0) rand = Math.Min(rand, halb(weg + k) - Passantenspur.Wandabstand);
                 (proben[k + 1], raum[k + 1]) = (new(weg + k, 0, 0, 1), (-rand, rand));
             }
-            var e = Karrenausweichen.Rechnen(proben, [streifen], Radius, 0.5f, q, -rand, rand, seite, geht, raum);
+            var e = Karrenausweichen.Rechnen(proben, [streifen], Radius, 0.5f, q, -rand, rand, seite, geht, raum, bremse: bremse);
             seite = e.Seite;
             var hier = halb(weg) - Passantenspur.Wandabstand;
             var schritt = float.IsInfinity(e.Halt) ? bremse * geht : Math.Max(bremse * geht, 0.4f * geht);

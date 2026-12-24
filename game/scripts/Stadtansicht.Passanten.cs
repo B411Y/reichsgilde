@@ -82,6 +82,12 @@ public partial class Stadtansicht
         public Vector3 StandRechts { get; set; }
         public float StandQuer { get; set; }
         public bool StandTritt { get; set; }
+        /// <summary>Unterwegs angehalten: wie schnell sie gerade zur Seite tritt (Meter je Sekunde, rechts positiv), ihre seitliche Lage im vorigen Bild, wie weit sie sich dafür gedreht hat und ob sie Schritte macht.</summary>
+        public float TrittRate { get; set; }
+        public float QuerZuletzt { get; set; }
+        public float TrittWinkel { get; set; }
+        public bool Tritt { get; set; }
+        public bool TrittNoch { get; set; }
         /// <summary>Die gezeigte Ausweichdrehung (Bogenmaß), geglättet mit <see cref="Passantenspur.DrehRate"/>.</summary>
         public float Ausweichwinkel { get; set; }
         /// <summary>Für das Ausweichen, gesetzt in <see cref="Laufen"/>: Rechtsrichtung, Geschwindigkeit (Meter je echter Sekunde) und wie weit der Versatz
@@ -750,7 +756,10 @@ public partial class Stadtansicht
                 // Vor anderen Figuren weicht sie nur in der Lücke aus, die der Wagen lässt (Schicht 4)
                 (p.RaumLinks, p.RaumRechts) = (links - karren, rechtsRaum - karren);
                 if (wagen.Aktiv) (p.RaumLinks, p.RaumRechts) = (Mathf.Max(p.RaumLinks, wagen.Links - spurQuer - karren), Mathf.Min(p.RaumRechts, wagen.Rechts - spurQuer - karren));
-                versatz += rechts * Mathf.Clamp(karren + p.Seitlich, links, rechtsRaum);
+                var querJetzt = Mathf.Clamp(karren + p.Seitlich, links, rechtsRaum);
+                p.TrittRate = _bildSekunden > 0 && p.Knoten.Visible ? (querJetzt - p.QuerZuletzt) / (float)_bildSekunden : 0f;
+                p.QuerZuletzt = querJetzt;
+                versatz += rechts * querJetzt;
                 // beim Ausweichen dreht sie sich ein wenig zur Seite, wohin sie tritt; der Weg am Boden zählt ganz (Takt der Schritte),
                 // die Drehung aber nur bis Passantenspur.AusweichwinkelMax – sonst gleitet der Standfuß beim Drehen (G-4, 20.12.2026)
                 var ausweichwinkel = 0f;
@@ -765,7 +774,11 @@ public partial class Stadtansicht
                 p.Ausweichwinkel = p.Knoten.Visible && p.Figur is { } fg && (!fg.Neu || fg.NurStufe) ? // nur Stufenwechsel: weiter geglättet (sonst Drehsprung, Prüfung 21.12.2026)
                     Passantenspur.Drehen(p.Ausweichwinkel, ausweichwinkel, (float)_bildSekunden * (p.KarrenAktiv ? Mathf.Max(1f, wirklich / 1.3f) : 1f)) : // vor einem Wagen dreht sie mit dem Spieltempo schneller
                     ausweichwinkel;
-                if (vorwaerts.LengthSquared() > 1e-6f) drehung = Mathf.Atan2(vorwaerts.X, vorwaerts.Z) - p.Ausweichwinkel;
+                // Wer steht und zur Seite tritt, dreht sich dorthin und geht (unten), statt zu gleiten; danach dreht sie sich zurück
+                var tritt = p.Bremse < 0.2f && Mathf.Abs(p.TrittRate) > 0.2f * Karrenausweichen.Seittempo(wagen, wirklich, tempo) && wagen.Aktiv;
+                p.TrittWinkel = Mathf.Lerp(p.TrittWinkel, tritt ? Mathf.Sign(p.TrittRate) * Mathf.Pi / 2 : 0f, Mathf.Min(1f, 8f * (float)_bildSekunden));
+                (p.Tritt, p.TrittNoch) = (tritt || p.TrittNoch, tritt); // ein Bild Nachlauf, damit sie nicht zwischen Stehen und Gehen flackert
+                if (vorwaerts.LengthSquared() > 1e-6f) drehung = Mathf.Atan2(vorwaerts.X, vorwaerts.Z) - p.Ausweichwinkel - p.TrittWinkel;
             }
             // v3: beim Losgehen von einer Stelle auf dem Markt dreht sie sich in die Gehrichtung, statt herumzuspringen
             if (p.ImBummel && strecke < 1.2f && p.Knoten.Visible) drehung = Mathf.LerpAngle(p.Knoten.Rotation.Y, drehung, (float)Math.Min(1, _bildSekunden * 6));
@@ -806,7 +819,16 @@ public partial class Stadtansicht
                               : p.Traegt ? ("Tragen", TragenTempo)
                               : ("Gehen", GehenTempo);
         // Fast angehalten (hinter jemandem, der nicht Platz macht): stehen statt auf der Stelle zu treten
-        if ((p.Bremse < 0.2f && !SpurV1) || p.KlappbrueckeHalt) BewegungSetzen(figur, "Stehen");
+        if ((p.Bremse < 0.2f && !SpurV1) || p.KlappbrueckeHalt)
+        {
+            // vor einem Wagen zur Seite: mit Schritten
+            if (p.Tritt && !p.KlappbrueckeHalt)
+            {
+                var (gang, takt) = p.Gebeugt ? ("Gebeugt", GebeugtTempo) : p.Traegt ? ("Tragen", TragenTempo) : ("Gehen", GehenTempo);
+                BewegungSetzen(figur, gang, Mathf.Max(Mathf.Abs(p.TrittRate), 0.3f) / (takt * bein));
+            }
+            else BewegungSetzen(figur, "Stehen");
+        }
         else BewegungSetzen(figur, bewegung, wirklich * bodenfaktor / (grund * bein));
     }
 

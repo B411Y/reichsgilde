@@ -442,7 +442,7 @@ public partial class Stadtansicht
             _wegOffen.InsertRange(0, neue);
         }
         if (_wegArbeit is null && _wegOffen.Count == 0) return;
-        var laden = Hauptszene.AufbauLaeuft || Ladebildschirm.Aktuell is not null;
+        var laden = WegeLaden;
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         while ((laden || uhr.Elapsed.TotalMilliseconds < WegMsJeBild) && WegSchritt()) { }
         if (KarrenMessung) GD.Print($"[karren] Wege vorrechnen{(laden ? " (beim Laden)" : "")}: {uhr.Elapsed.TotalMilliseconds:0.0} ms in diesem Bild, noch {_wegOffen.Count} offen, {_torMerker.Suchen} Suchen am Tor, {_wegFehlt} fehlten");
@@ -479,6 +479,8 @@ public partial class Stadtansicht
         _karrenSonderwege.Clear(); // was darauf aufbaut, wird neu zusammengesetzt (Fahrten im Bild behalten ihren Weg bis zum Ende)
         return true;
     }
+
+    private static bool WegeLaden => Hauptszene.AufbauLaeuft || Ladebildschirm.Aktuell is not null;
 
     /// <summary>So viel Rechenzeit (Millisekunden) je Bild bekommen die Wege im laufenden Spiel.</summary>
     private const double WegMsJeBild = 1;
@@ -636,7 +638,8 @@ public partial class Stadtansicht
         var wegKern = KarrenWeg(ansicht, zumHafenKern);
         var (zumHafen, weg) = (zumHafenKern, wegKern);
         if (!neu && !ausSonder && gezeigt.WegRef is { } alterWeg && !ReferenceEquals(alterWeg, wegKern)
-            && !(_karrenAusgeholt.TryGetValue(alterWeg, out var gerundet) && ReferenceEquals(gerundet, wegKern)) // nur noch nicht ausgerundet (Spielstart)
+            // nur noch nicht ausgerundet: beim Laden oder verborgen wechselt er gleich, unterwegs spränge er
+            && !((WegeLaden || gezeigt.Deckkraft <= 0f) && _karrenAusgeholt.TryGetValue(alterWeg, out var gerundet) && ReferenceEquals(gerundet, wegKern))
             && Karrenblende.AlterWegBleibt(gezeigt.Fahrt.Phase, wagenImBild, !wagenImBild && KarrenKernortImBild(karren, ansicht, wegKern, zumHafenKern, fahrzeit, jetztGenau)))
             (zumHafen, weg) = (gezeigt.WegZumHafen, alterWeg);
         var alteFahrt = !ReferenceEquals(weg, wegKern);

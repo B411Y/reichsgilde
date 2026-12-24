@@ -84,8 +84,10 @@ public partial class Stadtansicht
             else if (p.Bremse < 0.999f) p.Rueckstand += (1 - p.Bremse) * tempo * sekunden;
             else if (p.Rueckstand > 0) p.Rueckstand = Mathf.Max(0, p.Rueckstand - Aufholen * tempo * sekunden);
             // vor einem Wagen darf er größer werden; danach holt sie ihn auf, statt vorzuspringen
+            // (auch beim Anfahren danach, solange der Rückstand vom Wagen reicht: sonst spränge sie von null auf volles Tempo)
+            var vomWagen = p.KarrenBremse < 1f || rueckstand > RueckstandHoechstens;
             var grenze = p.KarrenBremse < 1f ? RueckstandVorWagen : Mathf.Max(RueckstandHoechstens, rueckstand);
-            if (p.KarrenBremse < 1f && p.Rueckstand > grenze && minuteGenau < p.LaufEnde && tempo > 0f)
+            if (vomWagen && p.Rueckstand > grenze && minuteGenau < p.LaufEnde && tempo > 0f)
             {
                 var spaeter = (p.Rueckstand - grenze) / tempo * ticksJeSekunde; // sie wartet weiter: Losgehen und Ankunft rücken nach hinten
                 (p.LaufStart, p.LaufEnde, p.Rueckstand) = (p.LaufStart + spaeter, p.LaufEnde + spaeter, grenze);
