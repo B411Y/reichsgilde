@@ -437,7 +437,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Verstärkte Eichentür) Noch ohne Bild: Dieb und Wirt (1,054 in der Breite gestreckt), Schmied Stufe 2. Symbol der Einrichtungskarte zeigt noch die Eisentür.
 - (Bogentor, ET-5) Schmied Stufe 3 (altes Außenmodell `gebaeude/schmied.glb`): Das große Tor steckt im Netz `Haus` (Stoffe Hausfarbe, Sandstein), es gibt keinen Knoten `Haustuer`; die Stufe-3-Schmiede behält ihr altes Tor und braucht ein neues Außenmodell, bevor es wechseln kann. Dasselbe gilt für das Nebentor (`Bedienung_Karren_Hoftor`) aller drei Stufen: Es bleibt das alte Holztor mit Bändern, bis der Nutzer es auch will. Innen hat kein Blickpunkt des Schmieds Stufe 2 das Bogentor im Bild (nur `L2` der Stufe 1 streift es, Rechnung im Bericht); wer es innen zeigen will, braucht einen Blickpunkt `Blick_Werk_*` mit Blick zur Straßenwand (Modellarbeit).
 - (Verstärkte Eichentür, Symbol) `einrichtung_eisentuer.png` zeigt noch die alte Eisentür und muss eine verstärkte Eichentür zeigen (Oberfläche, Holzschnitt); die Skizze steht im Austausch unter `n4/tuer_eiche/entwurf_1/bilder_3/symbol2/`.
-- (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`. Offen sind dort noch: Kleidung wird im Spiel gebacken (2), Pausen der Speicherbereinigung (10, Vermutung), Spielstand ohne Spieler (19). Die Behebungen sind im Spielbild ungesehen; die Messliste steht dort.
+- (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`. Offen sind dort noch: Kleidung wird im Spiel gebacken (2), Pausen der Speicherbereinigung (10, Vermutung). Die Behebungen sind im Spielbild ungesehen; die Messliste steht dort.
 - (Hänger, 23.12.2026) Die Behebungen aus `docs/entwuerfe/fehlersuche-anzeige-2312.md` (Vögel, Tiere, Strömungsfeld, Gärten, Traufen, Schattenrisse) sind nur gebaut und getestet, nicht im Spiel gesehen; dort steht die „Messliste der zweiten Runde“. Den vier neuen Skripten und `Suchraster.cs` fehlen die `.uid`-Dateien, Godot legt sie beim ersten Öffnen an.
 - (Würfelbühne) Klang fehlt: Die Ereignisse `Aufschlag(staerke, rand)` und `Klappern(staerke)` der `WuerfelBuehne` sind da, es hört noch niemand darauf (Sound).
 - (Würfelbühne) Noch nicht im Partiestart: Hauptmenü auf `Wuerfeln: true`, `WuerfelTisch` nach dem Ladebild, Ergebnistafel und Platzwahl macht Oberfläche (Aufrufe im Kopf von `WuerfelTisch.cs`). Dann kommt auch das Kapitel im Spielbuch. Controller nur nach Code geprüft, kein Gerät am Rechner.
@@ -710,3 +710,36 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Tempo | Die Bahn läuft mit 0,7-fachem Tempo ab: 16-mm-Würfel liegen in echt nach einer halben Sekunde, groß im Bild wirkt das gehetzt. Eine Zahl (`Abspieltempo`). | 23.12.2026 |
 | Messung | `--wurfmessung=1000`: kein Würfel verließ das Brett, längster Wurf 1,1 s bis zur Ruhe (samt 0,35 s Ruhezeit), 47.616 gezeigte Augen geprüft, 0 falsch, ungültig 0,2 % (gestapelt; in anderen Läufen auch schräg), 0,6 % Bahnen verworfen, weil ein Würfel beim Aufprall kurz zu tief in die Wand kam. | 23.12.2026 |
 | Jolt gegen alte Physik | Gleiche Klickstrahlen in beiden Läufen verglichen (Testkarte, Köln, Werkstatt innen, Rathaus innen). Von rund 48.000 Treffern weichen 20 ab, alle genau auf Kanten der Klickflächen; Rathaus (119 Körper, 93 Ziele, auch abgeschaltete) ganz gleich. | 23.12.2026 |
+### Nachlese Speichern, Laden, Beenden (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Beschädigter Spielstand | Fehlt etwas (Wirtschaft, Spieler, Kopf), steht er als „Beschädigt“ in der Liste: nicht ladbar, mit zweitem Klick löschbar. Scheitert das Laden, geht es ins Hauptmenü, nie still in eine neue Partie. | 23.12.2026 |
+| Grenze beim Beenden | Die 15 s bleiben ungefähr: Ein laufender Ladeschritt lässt sich nicht unterbrechen, geprüft wird einmal je Bild, danach folgen zwei Bilder. | 23.12.2026 |
+
+### Neubau ohne Standbild (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aufbau der Baustelle | Über mehrere Bilder, sichtbar erst vollständig (bis dahin ist die Stelle leer). | 24.12.2026 |
+| Ausbau der Gießerei | Das alte Gebäude steht, bis die neuen Modelle geladen sind; dann Wechsel in einem Bild. | 24.12.2026 |
+| Kantendaten | Die fernen Gesamtnetze der Füllung bekommen keine (Bildvergleich am PC: kein für Spieler sichtbarer Unterschied). | 24.12.2026 |
+| Offen | Beim Beauftragen werden zwei Häuserzeilen-Abschnitte in einem Bild neu gebaut (NAS rund 180 ms). | 24.12.2026 |
+### Neue Passanten einkleiden ohne Hänger (23.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Laden | Die gesunden Gänge der Menschen backen hinter dem Ladebild, ein Kleidersatz je Schritt. Mit Barett nur, wenn die Stadt eines trägt. Hinkende, Elben und Halblinginnen backen weiter bei der ersten Figur, höchstens ein Satz je Bild. |
+| Fern | Ferne Figuren sind eine Instanz der gebackenen Fassung mit eigener Uhr (`Fernkoerper`). Skelett und Kleider entstehen erst für die nahe Ansicht. |
+| Schlange | Höchstens ein Nahkörper je Bild, der nächste zur Blickachse zuerst. Bis dahin steht die gebackene Fassung an derselben Stelle. Ist sie nicht möglich, zeigt sich kurz das Arbeitsmodell. Drei Meter vor der Grenze entsteht der Nahkörper schon auf Vorrat. |
+| Offen | Kleiderteile je Körper teilen und Hinkende in Scheiben backen, wenn die fertigen Kleiderdateien vom PC da sind. |
+
+### Ruckler 3 (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Baustelle früher | Unabhängige Teile der Rechnung laufen gleichzeitig; das Modell wird schon bei offener Rückfrage geladen. Die Zeile `[bau]` nennt, worauf gewartet wurde. | 24.12.2026 |
+| Kantendaten | Netze eines Bildes werden auf allen Kernen gerechnet, Ergebnis gleich. | 24.12.2026 |
+| Offen | Reicht die Zeit am PC nicht: Die modelleigenen Teile der Rechnung schon bei offener Rückfrage rechnen. | 24.12.2026 |
+| Jahreswechsel | Der Speicherweg wird hinter dem Ladebild einmal vorgewärmt (ohne Spielstand anzulegen); die Zeile `[jahreswechsel]` nennt Kern-Takt und automatisches Speichern getrennt. | 24.12.2026 |
+| (Vorschlag) Jahreswechsel | Den Spielstand im Nebenfaden schreiben (braucht eine Kernabfrage). Nicht umgesetzt. | 24.12.2026 |

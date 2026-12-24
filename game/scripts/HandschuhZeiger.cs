@@ -169,6 +169,7 @@ public partial class HandschuhZeiger : CanvasLayer
     private bool ModellLaden()
     {
         if (_geladen) return _modell is not null;
+        if (Fenster.WirdBeendet) return false; // beim Schließen nichts mehr laden (sonst Fehlerzeilen)
         _geladen = true;
         var szene = ResourceLoader.Exists(ModellPfad) ? GD.Load<PackedScene>(ModellPfad) : null;
         if (szene is null || szene.Instantiate() is not Node3D wurzel)
@@ -272,6 +273,7 @@ public partial class HandschuhZeiger : CanvasLayer
         }
         if (!sichtbar)
         {
+            _hammerAblauf?.TonVerwerfen();
             _flaeche.Visible = false;
             BildRelativ = null;
             _bild.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;

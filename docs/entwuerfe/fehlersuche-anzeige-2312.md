@@ -30,7 +30,7 @@ Prüfung am Code von `game/scripts` auf dem Stand von PR #696 (`6552fa3b`), Bran
 | 16 | niedrig | `CharaktereditorAnzeige.cs:91` | Abmeldung vom Fenster geschah nie | behoben |
 | 17 | niedrig | `BetriebsUebersicht.cs:207` | Farbvorgabe jedes Bild, Tafel misst sich neu | behoben |
 | 18 | niedrig | `BetriebsVerwaltung.cs:376`, `:419` | Zeile wird jedes Bild ein- und ausgeblendet | behoben (zweite Runde) |
-| 19 | niedrig | `Hauptszene.cs:1096` | Spielstand ohne Spieler startet still eine neue Partie | offen |
+| 19 | niedrig | `Hauptszene.cs:1096` | Spielstand ohne Spieler startet still eine neue Partie | behoben |
 | 20 | niedrig | `Stadtansicht.Fenstersilhouetten.cs:91` | Nachts alle 0,4 s je Haus alle Einwohner | behoben (zweite Runde) |
 | 21 | niedrig | `Lexikon.cs:37`, `PortraetAnzeige.cs:133` | Statische Verweise halten die alte Partie im Speicher | behoben (zweite Runde) |
 | 22 | niedrig | `Stadtansicht.Schiffe.cs:225` | `Clamp(1, 0)` bei einem Schiffsmodell ohne Ladung | behoben (zweite Runde) |

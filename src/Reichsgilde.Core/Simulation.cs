@@ -91,8 +91,12 @@ public sealed class Simulation
     /// <returns>Anzahl der ausgeführten Ticks.</returns>
     public int Aktualisieren(double echtzeitSekunden)
     {
-        if (IstBeendet || Ratssitzung is not null || Wirtschaft is { StartreihenfolgeOffen: true })
+        if (IstBeendet || Ratssitzung is not null) return 0;
+        if (Wirtschaft is { StartreihenfolgeOffen: true })
+        {
+            Tick(); // keine Zeit, nur wartende Befehle
             return 0;
+        }
 
         var ticks = Takt.Voranschreiten(echtzeitSekunden);
         // Hält ein Ereignis dieses Bildes die Zeit an (Pause, Haltegrund am Jahresende), rechnet es keinen weiteren Tick mehr.
@@ -109,15 +113,20 @@ public sealed class Simulation
     internal Mehrspieler.Zuhoererfehler Zuhoerer { get; }
 
     /// <summary>
-    /// Genau eine Spielminute simulieren. Solange die Häuser um ihre Startplätze würfeln oder setzen, geschieht nichts. Wirft ein Zuhörer (eine Meldung, <see cref="JahrBeendet"/>, ein Rückruf des Boten …), rechnet die Minute
+    /// Genau eine Spielminute simulieren. Solange die Häuser um ihre Startplätze würfeln oder setzen, vergeht keine Zeit, es wirken nur wartende Befehle
+    /// (<see cref="Mehrspieler.Befehlsbote.TickOhneZeit"/>). Wirft ein Zuhörer (eine Meldung, <see cref="JahrBeendet"/>, ein Rückruf des Boten …), rechnet die Minute
     /// trotzdem zu Ende – sonst liefe dieser Rechner im Mehrspieler auseinander –, und die Fehler kommen danach als
     /// <see cref="Mehrspieler.ZuhoererAusnahme"/> an den Aufrufer. Ausnahme: Wirft der Rückruf eines Befehls am Anfang des Ticks, kommt der Fehler, bevor
     /// die Minute beginnt; der nächste Aufruf rechnet sie. Jede andere Ausnahme ist ein Fehler im Kern: Die Minute ist dann nur halb gerechnet.
     /// </summary>
     public void Tick()
     {
-        if (IstBeendet || Ratssitzung is not null || Wirtschaft is { StartreihenfolgeOffen: true })
+        if (IstBeendet || Ratssitzung is not null) return;
+        if (Wirtschaft is { StartreihenfolgeOffen: true })
+        {
+            Bote.TickOhneZeit();
             return;
+        }
 
         var altesJahr = Zeit.Jahr;
         var altePhase = Zeit.Tagesphase;
@@ -220,6 +229,7 @@ public sealed class Simulation
         if (minuten < 1 || minuten > VorspulenHoechstens)
             return Befehlsergebnis.Abgelehnt($"Vorspulen geht um 1 bis {VorspulenHoechstens} Spielminuten.");
         if (IstBeendet) return Befehlsergebnis.Abgelehnt("Die Partie ist vorbei.");
+        if (Wirtschaft is { StartreihenfolgeOffen: true }) return Befehlsergebnis.Abgelehnt("Vorspulen geht erst, wenn alle Häuser stehen.");
         var gerechnet = 0L;
         while (gerechnet < minuten && !IstBeendet && Ratssitzung is null)
         {

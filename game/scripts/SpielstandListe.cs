@@ -52,6 +52,11 @@ public partial class SpielstandListe : VBoxContainer
         }
         foreach (var (pfad, kopf) in liste)
         {
+            if (kopf is null)
+            {
+                _eintraege.AddChild(BeschaedigtZeile(pfad));
+                continue;
+            }
             var auto = pfad.EndsWith(Spielstaende.AutoDatei) ? "  (automatisch)" : "";
             // Kennzeichen: In dieser Partie hat der Spieler die Entwicklerhilfe benutzt (Kern: Speicherstand.MitEntwicklerhilfe, bleibt für immer)
             var hilfe = kopf.MitEntwicklerhilfe ? "  [Entwicklerhilfe]" : "";
@@ -66,5 +71,26 @@ public partial class SpielstandListe : VBoxContainer
             knopf.Pressed += () => Gewaehlt?.Invoke(pfad);
             _eintraege.AddChild(knopf);
         }
+    }
+
+    /// <summary>Eine beschädigte Datei: nicht ladbar, nur löschbar (erst beim zweiten Klick).</summary>
+    private HBoxContainer BeschaedigtZeile(string pfad)
+    {
+        var zeile = new HBoxContainer();
+        zeile.AddChild(new Button
+        {
+            Text = $"Beschädigt: {pfad.GetFile()}", Disabled = true, Alignment = HorizontalAlignment.Left,
+            FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true,
+        });
+        var loeschen = new Button { Text = "Löschen", FocusMode = FocusModeEnum.None };
+        loeschen.Pressed += () =>
+        {
+            if (loeschen.Text == "Löschen") { loeschen.Text = "Wirklich löschen?"; return; }
+            var fehler = DirAccess.RemoveAbsolute(pfad);
+            if (fehler != Error.Ok) GD.PushError($"Löschen von {pfad}: {fehler}");
+            Auffrischen();
+        };
+        zeile.AddChild(loeschen);
+        return zeile;
     }
 }

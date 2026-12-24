@@ -12,8 +12,35 @@ public partial class HandschuhZeiger
 
     private readonly List<(Node3D Knoten, Transform3D Grund, Transform3D Fest)> _markeFest = new();
 
-    /// <summary>Der Bau ist bestätigt.</summary>
-    public void HammerSchlag() => _hammerAblauf?.Schlagen();
+    private double _aufschlag; // Sekunden in Hammer_schlag, ab denen der Staub fliegt
+
+    /// <summary>Der Bau ist bestätigt; <paramref name="ton"/> erklingt beim sichtbaren Aufschlag, ohne sichtbaren Hammer sofort.</summary>
+    public void HammerSchlag(Action ton)
+    {
+        if (_hammerAblauf is { } hammer && _flaeche.Visible) hammer.Schlagen(ton);
+        else
+        {
+            _hammerAblauf?.Schlagen();
+            ton();
+        }
+    }
+
+    /// <summary>Wann im Clip der Staub beginnt: die erste Stütze, an der ein Staubkorn zu sehen ist (keine zweite feste Zahl).</summary>
+    private double StaubBeginn()
+    {
+        var beginn = double.MaxValue;
+        if (_spieler?.HasAnimation(HammerAblauf.Schlag) == true)
+        {
+            var clip = _spieler.GetAnimation(HammerAblauf.Schlag);
+            for (var spur = 0; spur < clip.GetTrackCount(); spur++)
+            {
+                if (clip.TrackGetType(spur) != Animation.TrackType.Scale3D || !clip.TrackGetPath(spur).ToString().Contains("Staub")) continue;
+                for (var i = 0; i < clip.TrackGetKeyCount(spur); i++)
+                    if (clip.TrackGetKeyValue(spur, i).AsVector3().X > 0.001f) { beginn = Math.Min(beginn, clip.TrackGetKeyTime(spur, i)); break; }
+            }
+        }
+        return beginn < double.MaxValue ? beginn : 0; // ohne Staub klingt es mit dem Beginn des Schlags
+    }
 
     /// <summary>Der gewählte Platz passt nicht.</summary>
     public void HammerAblehnen() => _hammerAblauf?.Ablehnen();
@@ -28,6 +55,7 @@ public partial class HandschuhZeiger
             return;
         }
         _hammerAblauf = new HammerAblauf(Laenge, () => GD.Randf());
+        _aufschlag = StaubBeginn();
     }
 
     /// <summary>
@@ -69,6 +97,8 @@ public partial class HandschuhZeiger
             return false;
         }
         var vorher = hammer.Aktiv;
+        if (hammer.Clip == HammerAblauf.Schlag && _spieler!.AssignedAnimation == HammerAblauf.Schlag) // der Abspieler ist schon weitergerückt, der Staub also zu sehen
+            hammer.Aufschlag(_spieler.IsPlaying() ? _spieler.CurrentAnimationPosition : Laenge(HammerAblauf.Schlag), _aufschlag);
         var start = hammer.Schritt(_letztesDt, _baumenue, _eingabeBild);
         if (!hammer.Aktiv)
         {

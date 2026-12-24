@@ -235,17 +235,18 @@ public partial class Stadtansicht
     private static readonly Dictionary<(string Datei, string Teil), (Mesh Ganz, Mesh Offen, Mesh? Krone, float KroneUnten, Mesh? Efeu)> _offeneNetze = new();
     private static readonly Dictionary<string, bool[]> _spaeter = new(); // BauRohbau.Spaeter je Modelldatei
 
-    private List<(MeshInstance3D Teil, Mesh Ganz, Mesh Offen)> OffeneNetze(string datei, List<(MeshInstance3D Teil, Transform3D Lage)> koerper, bool[] innen,
+    private List<(MeshInstance3D Teil, Mesh Ganz, Mesh Offen)> OffeneNetze(string datei, List<(MeshInstance3D Teil, Transform3D Lage)> koerper, Dictionary<MeshInstance3D, Mesh> vorlagen, bool[] innen,
         List<(MeshInstance3D Teil, float Ab)> blattwerk, Vector3 platz)
     {
         var liste = new List<(MeshInstance3D, Mesh, Mesh)>();
         int start = 0;
         foreach (var (teil, lage) in koerper)
         {
-            int zahl = teil.Mesh.GetFaces().Length / 3, von = start;
+            var vorlage = vorlagen[teil]; // das Netz des Modells ohne Kantendaten: beim verteilten Aufbau trägt der Knoten inzwischen die Kopie mit ihnen
+            int zahl = vorlage.GetFaces().Length / 3, von = start;
             start += zahl;
-            bool Blatt(int f) => BauRohbau.IstBlatt(teil.Mesh.SurfaceGetMaterial(f)?.ResourceName);
-            bool blaetter = Enumerable.Range(0, teil.Mesh.GetSurfaceCount()).Any(Blatt);
+            bool Blatt(int f) => BauRohbau.IstBlatt(vorlage.SurfaceGetMaterial(f)?.ResourceName);
+            bool blaetter = Enumerable.Range(0, vorlage.GetSurfaceCount()).Any(Blatt);
             if (!blaetter && Array.IndexOf(innen, true, von, zahl) < 0) continue;
             var schluessel = (datei, teil.Name.ToString());
             if (!_offeneNetze.TryGetValue(schluessel, out var offen))
@@ -254,9 +255,11 @@ public partial class Stadtansicht
                 Mesh? krone = null, efeu = null;
                 float kroneUnten = 0;
                 int d = von;
-                for (int f = 0; f < teil.Mesh.GetSurfaceCount(); f++)
+                for (int f = 0; f < vorlage.GetSurfaceCount(); f++)
                 {
-                    var felder = teil.Mesh.SurfaceGetArrays(f);
+                    var felder = vorlage.SurfaceGetArrays(f);
+                    // Zusatzdaten je Ecke (Custom0 bis 3) behalten ihr Format, sonst weist die Engine die Fläche ab
+                    var format = vorlage is ArrayMesh quelle ? quelle.SurfaceGetFormat(f) & EigeneFormate : 0;
                     var punkte = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                     var folge = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
                     if (folge.Length == 0) folge = Enumerable.Range(0, punkte.Length).ToArray();
@@ -266,8 +269,8 @@ public partial class Stadtansicht
                     void Flaeche(ArrayMesh ziel, int[] ecken)
                     {
                         felder[(int)Mesh.ArrayType.Index] = ecken.Length > 0 ? ecken : new[] { 0, 0, 0 }; // leere Fläche behält ihren Platz
-                        ziel.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder);
-                        ziel.SurfaceSetMaterial(ziel.GetSurfaceCount() - 1, teil.Mesh.SurfaceGetMaterial(f));
+                        ziel.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder, null, null, format);
+                        ziel.SurfaceSetMaterial(ziel.GetSurfaceCount() - 1, vorlage.SurfaceGetMaterial(f));
                     }
                     if (Blatt(f))
                     {
@@ -283,7 +286,14 @@ public partial class Stadtansicht
                     if (blaetter) Flaeche(ganz, folge);
                 }
                 if (d != von + zahl) GD.PushWarning($"S2: {datei} {teil.Name}: {d - von} statt {zahl} Dreiecke");
-                _offeneNetze[schluessel] = offen = (blaetter ? ganz : teil.Mesh, netz, krone, kroneUnten, efeu);
+                // Fehlt eine Fläche, bleibt das Teil ganz und kommt nicht in den Zwischenspeicher (sonst fehlte sie auch beim nächsten Haus)
+                var flaechen = vorlage.GetSurfaceCount();
+                if (netz.GetSurfaceCount() != flaechen || blaetter && ganz.GetSurfaceCount() != flaechen)
+                {
+                    GD.PushError($"S2: {datei} {teil.Name}: offenes Netz unvollständig ({netz.GetSurfaceCount()} von {flaechen} Flächen)");
+                    continue;
+                }
+                _offeneNetze[schluessel] = offen = (blaetter ? ganz : vorlage, netz, krone, kroneUnten, efeu);
             }
             // Beide Netze gleich mit Kantendaten (Oberflaechendetails), sonst wechselte die Zeichnung der Kanten beim Tausch.
             liste.Add((teil, _oberflaeche?.MitKanten(offen.Ganz) ?? offen.Ganz, _oberflaeche?.MitKanten(offen.Offen) ?? offen.Offen));
@@ -292,6 +302,9 @@ public partial class Stadtansicht
         }
         return liste;
     }
+
+    private const Mesh.ArrayFormat EigeneFormate = (Mesh.ArrayFormat)((7UL << (int)Mesh.ArrayFormat.FormatCustom0Shift) | (7UL << (int)Mesh.ArrayFormat.FormatCustom1Shift)
+        | (7UL << (int)Mesh.ArrayFormat.FormatCustom2Shift) | (7UL << (int)Mesh.ArrayFormat.FormatCustom3Shift));
 
     private const float KroneAb = 0.5f; // so weit muss der Stamm in die Krone reichen, bevor sie erscheint
 
@@ -393,12 +406,31 @@ public partial class Stadtansicht
         }
     }
 
+    /// <summary>Der ganze Rohbau in einem Zug (Laden, Prüfhilfe, Vorwärmen); im laufenden Spiel verteilt über <see cref="RohbauSchritte"/>.</summary>
     private Rohbau? RohbauErstellen(Node3D ort, string datei, Transform3D lage, int nummer)
     {
-        if (Modell(datei) is not { } szene) return null;
+        Rohbau? bau = null;
+        foreach (var _ in RohbauSchritte(ort, datei, lage, nummer, false, b => bau = b)) { }
+        return bau;
+    }
+
+    /// <summary>Baut den Rohbau in Schritten; <paramref name="fertig"/> bekommt ihn zum Schluss (null: kein Rohbau möglich).</summary>
+    private IEnumerable<int> RohbauSchritte(Node3D ort, string datei, Transform3D lage, int nummer, bool verteilt, Action<Rohbau?> fertig)
+    {
+        var beginn = Time.GetTicksMsec();
+        if (verteilt)
+            foreach (var schritt in ModelleLadenSchritte(datei, "requisiten/s2_geruest", "requisiten/s2_staub")) yield return schritt;
+        var geladen = Time.GetTicksMsec();
+        var uhr = Ladezeit.Uhr();
+        if (Modell(datei) is not { } szene) { fertig(null); yield break; }
+        Ladezeit.Dazu("Neubau: 1 Modell laden", uhr);
+        uhr = Ladezeit.Uhr();
         var haus = szene.Instantiate<Node3D>();
         ort.AddChild(haus);
         haus.Transform = lage;
+        Ladezeit.Dazu("Neubau: 2 Modell einsetzen", uhr);
+        yield return 0;
+        uhr = Ladezeit.Uhr();
         var shader = GD.Load<Shader>("res://assets/shader/fremd/bau.gdshader");
         var ebenen = Steinebenen.AusDatei(datei);
         var stoffe = new List<ShaderMaterial>();
@@ -454,20 +486,30 @@ public partial class Stadtansicht
                     stoffe.Add(m);
                 }
         }
-        if (rahmen is not { } box) { KnotenEntfernen(haus); return null; }
-        var bau = RohbauAufstellen(ort, datei, box, nummer, stoffe, koerper, neubau: true);
-        bau.Kronen.AddRange(kronen);
+        Ladezeit.Dazu("Neubau: 3 Stoffe", uhr);
+        if (rahmen is not { } box) { KnotenEntfernen(haus); fertig(null); yield break; }
+        var vorlagen = koerper.ToDictionary(k => k.Item1, k => k.Item1.Mesh); // vor dem ersten Bild: noch ohne Kantendaten
+        yield return 0;
+        Rohbau? bau = null;
+        foreach (var schritt in AufstellenSchritte(ort, datei, box, nummer, stoffe, koerper, vorlagen, true, verteilt, b => bau = b)) yield return schritt;
+        bau!.Kronen.AddRange(kronen);
+        uhr = Ladezeit.Uhr();
+        fertig(bau); // erst hier wird er sichtbar und gemeldet: nie ein halbes Haus
         KronenMelden(haus); // Laub oder kahle Äste wie am fertigen Haus (Stadtansicht.Natur.cs)
         _rohbauFlaechen.Add(bau);
         BueschelBereich(bau.Umfeld);
-        return bau;
+        Ladezeit.Dazu("Neubau: 8 Kronen und Büschel", uhr);
+        if (verteilt) // zum Nachmessen, warum eine Baustelle erst spät dasteht
+            GD.Print($"[bau] {datei}: sichtbar nach {Time.GetTicksMsec() - beginn} ms, davon Modelle laden {geladen - beginn} ms, Höhenfeld {_bauWarten.Feld} ms, Rechnung {_bauWarten.Rechnung} ms");
     }
 
     // Gerüst und Staub um ein Maß (im Raum von ort): für jeden Bau gleich, ob der Neubau wächst oder ein stehendes Haus umgebaut wird.
     // Der Neubau bekommt dazu Boden, Balken und Bauholz.
-    private Rohbau RohbauAufstellen(Node3D ort, string datei, Aabb box, int nummer, List<ShaderMaterial> stoffe,
-        List<(MeshInstance3D Teil, Transform3D Lage)> koerper, bool neubau)
+    // Godot-Objekte fasst nur der Hauptfaden an; die reine Rechnung (BauRohbau, BauStellen, BauStaub) läuft verteilt im Nebenfaden.
+    private IEnumerable<int> AufstellenSchritte(Node3D ort, string datei, Aabb box, int nummer, List<ShaderMaterial> stoffe,
+        List<(MeshInstance3D Teil, Transform3D Lage)> koerper, Dictionary<MeshInstance3D, Mesh>? vorlagen, bool neubau, bool verteilt, Action<Rohbau> fertig)
     {
+        var beginn = Time.GetTicksMsec();
         var mitte = box.GetCenter() with { Y = 0 };
         var h = box.End.Y;
         var x = box.Size.X + 0.45f;
@@ -475,26 +517,74 @@ public partial class Stadtansicht
         var geruest = new Node3D { Position = mitte };
         ort.AddChild(geruest);
         var lagen = BauHoehe.Geruestlagen(datei, h);
-        var dreiecke = DreieckeAus(koerper.Select(k => (k.Teil, new Transform3D(Basis.Identity, -mitte) * k.Lage)));
-        var feld = HoehenfeldAus(dreiecke, x, z);
+        var uhr = Ladezeit.Uhr();
+        if (koerper.Any(k => !IsInstanceValid(k.Teil))) yield break; // das Haus wurde inzwischen getauscht (verteilter Aufbau)
+        var dreiecke = DreieckeAus(koerper.Select(k => (k.Teil, new Transform3D(Basis.Identity, -mitte) * k.Lage))).ToList();
+        yield return 0;
+        var rechnenFeld = Rechnen(verteilt, () => HoehenfeldAus(dreiecke, x, z));
+        var warten = Time.GetTicksMsec();
+        while (!rechnenFeld.IsCompleted) yield return 1;
+        _bauWarten.Feld = Time.GetTicksMsec() - warten;
+        var feld = rechnenFeld.GetAwaiter().GetResult();
+        Ladezeit.Dazu("Neubau: 4 Dreiecke und Höhenfeld", uhr);
+        uhr = Ladezeit.Uhr();
         var holz = GeruestBauen(geruest, x, z, lagen, (px, pz) => BauStaub.RandHoehe(feld, px, pz));
-        var boden = neubau ? BauRohbau.Boden(dreiecke, feld, x, z, lagen[0]) : new();
-        float unten = neubau ? BauRohbau.Bodenhoehe(dreiecke, feld, lagen[0]) : 0;
-        var schaechte = neubau ? BauRohbau.Schaechte(dreiecke, feld, unten) : new();
-        var bauholz = neubau ? BauRohbau.Bauholz(dreiecke, boden, nummer, unten, schaechte) : new();
-        var teile = neubau ? RohbauteileBauen(ort, datei, mitte, x, z, h, lagen, boden, bauholz, schaechte, stoffe, dreiecke, feld, koerper) : null;
-        var stellen = BauStellen.Lesen(dreiecke, feld, x, z, h, lagen, holz.Seiten, bauholz, neubau);
+        Ladezeit.Dazu("Neubau: 5 Gerüst", uhr);
+        yield return 0;
+        var seiten = holz.Seiten;
+        var bekannt = _spaeter.GetValueOrDefault(datei); // einmal je Modell: Die Dreiecke eines Modells sind auf jedem Grundstück dieselben
+        var rechnung = Rechnen(verteilt, () =>
+        {
+            if (!neubau)
+                return (Boden: new(), Holz: new List<BauRohbau.Holz>(), Schaechte: new(), Maske: Array.Empty<bool>(),
+                    Stellen: BauStellen.Lesen(dreiecke, feld, x, z, h, lagen, seiten, new List<BauRohbau.Holz>(), neubau));
+            // Voneinander unabhängige Teile gleichzeitig (alles liest nur die Dreiecke und das Höhenfeld): die Baustelle steht früher da
+            List<(float X, float Z, float Breite, float Tiefe)> boden = new();
+            List<BauRohbau.Holz> schaechte = new(), balken = new(), bauholz = new();
+            var maske = Array.Empty<bool>();
+            float unten = 0;
+            Arbeitsstelle[] stellen = Array.Empty<Arbeitsstelle>();
+            Parallel.Invoke(
+                () => boden = BauRohbau.Boden(dreiecke, feld, x, z, lagen[0]),
+                () => { unten = BauRohbau.Bodenhoehe(dreiecke, feld, lagen[0]); schaechte = BauRohbau.Schaechte(dreiecke, feld, unten); });
+            Parallel.Invoke(
+                () => maske = bekannt is not null && bekannt.Length == dreiecke.Count ? bekannt : BauRohbau.Spaeter(dreiecke, feld, schaechte),
+                () => balken = BauRohbau.Balken(dreiecke, feld, x, z, h, lagen),
+                () =>
+                {
+                    bauholz = BauRohbau.Bauholz(dreiecke, boden, nummer, unten, schaechte);
+                    stellen = BauStellen.Lesen(dreiecke, feld, x, z, h, lagen, seiten, bauholz, neubau);
+                });
+            return (Boden: boden, Holz: bauholz.Concat(balken).OrderBy(q => q.Ab).ToList(), Schaechte: schaechte, Maske: maske, Stellen: stellen);
+        });
+        warten = Time.GetTicksMsec();
+        while (!rechnung.IsCompleted) yield return 1;
+        _bauWarten.Rechnung = Time.GetTicksMsec() - warten;
+        var r = rechnung.GetAwaiter().GetResult();
+        uhr = Ladezeit.Uhr();
+        if (neubau) _spaeter[datei] = r.Maske;
+        var teile = neubau ? RohbauteileBauen(ort, datei, mitte, r.Boden, r.Holz, r.Schaechte, r.Maske, stoffe, koerper, vorlagen!) : null;
+        Ladezeit.Dazu("Neubau: 6 Boden, Holz, Rohbauteile", uhr);
+        yield return 0;
+        uhr = Ladezeit.Uhr();
         // Nach Gras und anderem Durchsichtigen zeichnen: Sonst malt das Gras seine Halme über den Staub (Runde 10).
         var wolke = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/baustaub.gdshader"), RenderPriority = 20 };
         wolke.SetShaderParameter("muster", StaubMuster);
-        return new Rohbau(ort, holz, ArbeitsstaubBauen(Modell("requisiten/s2_staub")!, ort, mitte, wolke, x, z, h, stellen, nummer, neubau, feld, holz.Seiten), h, lagen, stoffe, wolke, new Vector2(x, z), mitte, teile);
+        var staub = ArbeitsstaubBauen(Modell("requisiten/s2_staub")!, ort, mitte, wolke, x, z, h, r.Stellen, nummer, neubau, feld, holz.Seiten);
+        Ladezeit.Dazu("Neubau: 7 Baustellen und Staub", uhr);
+        while (verteilt && Time.GetTicksMsec() - beginn < BauWartenMs) yield return 1; // der Hammerschlag ist noch im Bild
+        fertig(new Rohbau(ort, holz, staub, h, lagen, stoffe, wolke, new Vector2(x, z), mitte, teile));
     }
+
+    private (ulong Feld, ulong Rechnung) _bauWarten; // wie lange der letzte Aufbau auf den Nebenfaden gewartet hat
+
+    private static Task<T> Rechnen<T>(bool verteilt, Func<T> arbeit) => verteilt ? Task.Run(arbeit) : Task.FromResult(arbeit());
 
     // Bodenfester dunkler Boden unter dem Haus (nicht unter dem Hof), Bauholz darauf und einzelne Balken, die auf den Wänden liegen.
     // So ist der offene Rohbau kein leerer Kasten und zeigt keine Platte. Zwei MultiMeshes mit demselben Quader.
-    private Rohbauteile RohbauteileBauen(Node3D ort, string datei, Vector3 mitte, float x, float z, float hoehe, float[] lagen,
-        List<(float X, float Z, float Breite, float Tiefe)> boden, List<BauRohbau.Holz> bauholz, List<BauRohbau.Holz> schaechte, List<ShaderMaterial> stoffe,
-        List<BauRohbau.Dreieck> dreiecke, BauStaub.Hoehenfeld feld, List<(MeshInstance3D Teil, Transform3D Lage)> koerper)
+    private Rohbauteile RohbauteileBauen(Node3D ort, string datei, Vector3 mitte, List<(float X, float Z, float Breite, float Tiefe)> boden, List<BauRohbau.Holz> holz,
+        List<BauRohbau.Holz> schaechte, bool[] maske, List<ShaderMaterial> stoffe, List<(MeshInstance3D Teil, Transform3D Lage)> koerper,
+        Dictionary<MeshInstance3D, Mesh> vorlagen)
     {
         var wurzel = new Node3D { Name = "Rohbauteile", Position = mitte };
         ort.AddChild(wurzel);
@@ -511,7 +601,6 @@ public partial class Stadtansicht
             return (knoten, netz);
         }
         var platte = Quaderfeld("Boden", boden.Select(s => new BauRohbau.Holz(new(s.X, 0.07f, s.Z), new(s.Breite, 0.14f, s.Tiefe), 0)).ToList(), Stoff(new Color(0.19f, 0.16f, 0.13f)));
-        var holz = bauholz.Concat(BauRohbau.Balken(dreiecke, feld, x, z, hoehe, lagen)).OrderBy(q => q.Ab).ToList();
         var hoelzer = Quaderfeld("Bauholz", holz, Stoff(new Color(0.40f, 0.27f, 0.15f)));
         if (schaechte.Count > 0)
         {
@@ -523,25 +612,17 @@ public partial class Stadtansicht
             Quaderfeld("Schornsteinschacht", schaechte, stein);
         }
         var blattwerk = new List<(MeshInstance3D Teil, float Ab)>();
-        var netze = OffeneNetze(datei, koerper, Spaeter(), blattwerk, ort.GlobalPosition);
+        var netze = OffeneNetze(datei, koerper, vorlagen, maske, blattwerk, ort.GlobalPosition);
         return new Rohbauteile(wurzel, platte.Knoten, hoelzer.Netz, holz.Select(q => q.Ab).ToArray(), netze, blattwerk);
-
-        // Einmal je Modell: Die Dreiecke eines Modells sind auf jedem Grundstück dieselben.
-        bool[] Spaeter()
-        {
-            if (!_spaeter.TryGetValue(datei, out var maske) || maske.Length != dreiecke.Count)
-                _spaeter[datei] = maske = BauRohbau.Spaeter(dreiecke, feld, schaechte);
-            return maske;
-        }
     }
 
     // ── Umbau eines stehenden Hauses ───────────────────────────────────────
     // Ausbau zur nächsten Stufe, Sanierung, Instandsetzung nach einem Brand und der Umbau einer Werkstatt: Das Haus bleibt ganz,
     // darum steht dasselbe Gerüst bis zum Dach und derselbe Staub oben an der Dachkante (Rohbau bei Anteil DachFertig).
-    private readonly Dictionary<Node3D, (Node3D Ort, Rohbau Bau)> _umbauten = new();
+    private readonly Dictionary<Node3D, (Node3D Ort, Rohbau? Bau)> _umbauten = new(); // Bau null: das Gerüst entsteht noch
     private static readonly string[] KeinUmbauMass = { "Geruest", "Leerstand", "Fahne", "Wappen", "Arbeit" };
 
-    private void UmbauSetzen(Node3D modell, string datei, bool an, int nummer)
+    private void UmbauSetzen(Node3D modell, string datei, bool an, int nummer, bool verteilt = false)
     {
         if (!S2Aktiv) return;
         if (_umbauten.TryGetValue(modell, out var vorhanden))
@@ -564,7 +645,14 @@ public partial class Stadtansicht
             rahmen = rahmen?.Merge(mass) ?? mass;
         }
         if (rahmen is not { } box) { ort.QueueFree(); return; }
-        _umbauten[modell] = (ort, RohbauAufstellen(ort, datei, box, nummer, new List<ShaderMaterial>(), koerper, neubau: false));
+        _umbauten[modell] = (ort, null);
+        if (verteilt) ort.Visible = false;
+        var schritte = AufstellenSchritte(ort, datei, box, nummer, new List<ShaderMaterial>(), koerper, null, false, verteilt, bau =>
+        {
+            _umbauten[modell] = (ort, bau);
+            ort.Visible = true;
+        });
+        BauArbeit(ort, schritte, verteilt);
     }
 
     // Jedes Bild: Staub und Arbeitszeit der Umbauten (die Gerüste selbst stehen fest).
@@ -575,8 +663,13 @@ public partial class Stadtansicht
         foreach (var modell in _umbauten.Keys.ToList())
         {
             var (ort, bau) = _umbauten[modell];
-            if (!IsInstanceValid(modell) || !IsInstanceValid(ort)) { _umbauten.Remove(modell); continue; }
-            if (ort.IsVisibleInTree()) BaustelleSetzen(bau, BauHoehe.DachFertig, schicht);
+            if (!IsInstanceValid(modell) || !IsInstanceValid(ort))
+            {
+                if (bau is null && IsInstanceValid(ort)) ort.QueueFree(); // das Gerüst war noch im Aufbau
+                _umbauten.Remove(modell);
+                continue;
+            }
+            if (bau is not null && ort.IsVisibleInTree()) BaustelleSetzen(bau, BauHoehe.DachFertig, schicht);
         }
     }
 
