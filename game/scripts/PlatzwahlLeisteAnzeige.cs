@@ -6,7 +6,9 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Die Leiste oben während des Setzens reihum: wer dran ist, wer schon steht und wer noch kommt, darunter eine kurze Zeile zum Geschehen.
-/// Aussehen: schmaler Steinrahmen um dunkles Holz wie das Marktfenster (<c>TischRahmenSchmal</c>). Sie fängt keine Klicks ab.
+/// Aussehen: schmaler Steinrahmen um dunkles Holz wie das Marktfenster (<c>TischRahmenSchmal</c>). Sie fängt keine Klicks ab. Bei knappem Bild (große Oberfläche) nennt sie
+/// nur das Haus am Zug beim Namen, die anderen mit Wappen und Nummer, und liegt oben auf der Zeitleiste (die Zeit steht ohnehin) – sonst verdeckte sie
+/// die Bautafel.
 /// </summary>
 public partial class PlatzwahlLeisteAnzeige : Control
 {
@@ -41,18 +43,18 @@ public partial class PlatzwahlLeisteAnzeige : Control
 
     public void Aktualisieren(Startreihenfolge s, Konto spieler, string meldung, float rechtsFrei)
     {
-        // Breite und Lage folgen dem Fenster (schmale Fenster, Oberfläche 150 und 200 %)
-        // Mittig; steht rechts die Bautafel (ab <rechtsFrei>), rückt die Leiste nach links und bricht um
-        var rand = FensterStil.Mass("leiste_rand", "WuerfelMasse");
-        var grenze = Math.Min(Size.X, rechtsFrei);
+        var eng = Size.Y < FensterStil.Mass("eng_hoehe", "WuerfelMasse");
+        // Mittig; steht rechts die Bautafel (ab <rechtsFrei>), rückt die Leiste nach links und bricht um. Knapp: oben über die ganze Breite
+        var rand = FensterStil.Mass(eng ? "rand_eng" : "leiste_rand", "WuerfelMasse");
+        var grenze = eng ? Size.X : Math.Min(Size.X, rechtsFrei);
         var breite = Math.Max(Math.Min(FensterStil.Mass("leiste_breite", "WuerfelMasse"), grenze - 2 * rand),
             Math.Min(FensterStil.Mass("leiste_min", "WuerfelMasse"), Size.X - 2 * rand));
         _schild.CustomMinimumSize = new Vector2(breite, 0);
         _schild.Size = new Vector2(breite, _schild.GetCombinedMinimumSize().Y);
-        _schild.Position = new Vector2(Math.Max(rand, Math.Min((Size.X - breite) / 2, grenze - rand - breite)), FensterStil.Mass("leiste_oben", "WuerfelMasse"));
+        _schild.Position = new Vector2(Math.Max(rand, Math.Min((Size.X - breite) / 2, grenze - rand - breite)), eng ? 0 : FensterStil.Mass("leiste_oben", "WuerfelMasse"));
 
         var eintraege = Wuerfeltafel.Leiste(s);
-        var plan = meldung + "|" + string.Join(";", eintraege.Select(e => $"{e.Haus.Inhaber}{e.Steht}{e.Dran}"));
+        var plan = $"{eng}|{meldung}|" + string.Join(";", eintraege.Select(e => $"{e.Haus.Inhaber}{e.Steht}{e.Dran}"));
         if (plan == _plan) return;
         _plan = plan;
         UiHilfe.KinderEntfernen(_reihe);
@@ -63,10 +65,10 @@ public partial class PlatzwahlLeisteAnzeige : Control
             var wappen = WappenBild.Neu(e.Haus.Wappen, FensterStil.Mass("wappen", "WuerfelMasse"));
             wappen.MouseFilter = MouseFilterEnum.Ignore;
             paar.AddChild(wappen);
-            var name = e.Haus == spieler ? "Ihr" : e.Haus.Inhaber;
+            var name = eng && !e.Dran ? "" : e.Haus == spieler ? "Ihr" : e.Haus.Inhaber;
             paar.AddChild(new Label // wer dran ist, leuchtet; wer steht, tritt zurück
             {
-                Text = $"{i + 1}. {name}", ThemeTypeVariation = e.Dran ? "TischDunkelLageGut" : e.Steht ? "TischDunkelLeise" : "TischDunkelWort",
+                Text = name.Length == 0 ? $"{i + 1}." : $"{i + 1}. {name}", ThemeTypeVariation = e.Dran ? "TischDunkelLageGut" : e.Steht ? "TischDunkelLeise" : "TischDunkelWort",
                 MouseFilter = MouseFilterEnum.Ignore,
             });
             _reihe.AddChild(paar);
