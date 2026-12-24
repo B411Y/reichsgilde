@@ -110,7 +110,7 @@ public static class Marktrechnung
     }
 
     /// <summary>
-    /// Was „Karren schicken“ im Lagerfenster vorschlägt: eine volle hergestellte Ware (die gewählte, sonst die vollste) und ein Karren dieses Betriebs,
+    /// Was „Karren schicken“ bei voller Ware vorschlägt: eine volle hergestellte Ware (die gewählte, sonst die vollste) und ein Karren dieses Betriebs,
     /// der dort steht und noch Platz hat (ein leerer zuerst). Null mit <paramref name="grund"/>, wenn es nichts vorzuschlagen gibt.
     /// </summary>
     public static (int Nr, string Ware, int Menge)? Fracht(Stadtwirtschaft w, Konto konto, Betrieb b, string? gewaehlt, out string grund)
@@ -119,15 +119,38 @@ public static class Marktrechnung
         var volle = b.Artdaten.Produkte.Where(x => b.ImLager(x) >= b.LagerKapazitaetJeWare).ToList();
         if (volle.Count == 0) { grund = "Keine hergestellte Ware ist voll."; return null; }
         var ware = gewaehlt is not null && volle.Contains(gewaehlt) ? gewaehlt : volle.OrderByDescending(b.ImLager).First();
-        if (b.Karren.Count == 0) { grund = "Dieser Betrieb hat keinen Karren."; return null; }
-        var hier = Enumerable.Range(0, b.Karren.Count)
-            .Where(i => b.Karren[i].Zustand == KarrenZustand.AmBetrieb && b.Karren[i].StandortVon(w) == b && w.KarrenBefehlVerboten(konto, b, i) is null)
-            .ToList();
-        if (hier.Count == 0) { grund = "Kein freier Karren: Keiner dieses Betriebs steht hier bereit."; return null; }
+        if (b.Karren.Count == 0) { grund = KeinKarren; return null; }
+        var hier = KarrenHier(w, konto, b);
+        if (hier.Count == 0) { grund = KeinFreierKarren; return null; }
         var passend = hier.Where(i => Platz(b.Karren[i], ware) > 0).OrderBy(i => b.Karren[i].Ladung.Count).ThenByDescending(i => Platz(b.Karren[i], ware)).ToList();
         if (passend.Count == 0) { grund = $"Auf die Karren hier passt keine Ware „{ware}“ mehr."; return null; }
         return (passend[0], ware, Math.Min(b.ImLager(ware), Platz(b.Karren[passend[0]], ware)));
     }
+
+    /// <summary>
+    /// „Karren schicken“ bei fehlender Zutat: ein Karren dieses Betriebs, der hier steht, möglichst leer und sonst mit den wenigsten beladenen
+    /// Flächen (er fährt auch leer zum Markt und kauft dort ein). Null mit <paramref name="grund"/>, wenn keiner bereitsteht.
+    /// </summary>
+    public static int? FreierKarren(Stadtwirtschaft w, Konto konto, Betrieb b, out string grund)
+    {
+        grund = "";
+        if (b.Karren.Count == 0) { grund = KeinKarren; return null; }
+        var hier = KarrenHier(w, konto, b);
+        if (hier.Count == 0)
+        {
+            grund = b.Karren.Any(k => k.Zustand == KarrenZustand.AmMarkt) ? "Ein Karren steht schon am Markt." : KeinFreierKarren;
+            return null;
+        }
+        return hier.OrderBy(i => b.Karren[i].Ladung.Count).ThenByDescending(i => (long)b.Karren[i].Daten.Sorten * b.Karren[i].Daten.KapazitaetJeSorte).First();
+    }
+
+    private const string KeinKarren = "Dieser Betrieb hat keinen Karren.";
+    private const string KeinFreierKarren = "Kein freier Karren: Keiner dieses Betriebs steht hier bereit.";
+
+    private static List<int> KarrenHier(Stadtwirtschaft w, Konto konto, Betrieb b) =>
+        Enumerable.Range(0, b.Karren.Count)
+            .Where(i => b.Karren[i].Zustand == KarrenZustand.AmBetrieb && b.Karren[i].StandortVon(w) == b && w.KarrenBefehlVerboten(konto, b, i) is null)
+            .ToList();
 
     /// <summary>Die Ladeflächen des Karrens nacheinander (Ware null: frei).</summary>
     public static List<(string? Ware, int Stueck)> Ladeflaechen(Karren karren)

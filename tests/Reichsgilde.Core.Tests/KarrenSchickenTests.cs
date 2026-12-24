@@ -4,7 +4,7 @@ using Reichsgilde.Core.Zeit;
 
 namespace Reichsgilde.Core.Tests;
 
-/// <summary>„Karren schicken“ im Lagerfenster: der Vorschlag (<see cref="Marktrechnung.Fracht"/>) und die Fahrt mit den gewöhnlichen Befehlen.</summary>
+/// <summary>„Karren schicken“ im Werkstattfenster: der Vorschlag (<see cref="Marktrechnung.Fracht"/>) und die Fahrt mit den gewöhnlichen Befehlen.</summary>
 public static class KarrenSchickenTests
 {
     static readonly string Json = Datenpfad.OhneJahreszeiten();
