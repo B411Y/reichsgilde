@@ -127,6 +127,8 @@ internal sealed class Parkfahrt
     public double Tempo { get; private set; }
     public bool Rangiert => Phase != Parkphase.Stand;
     private Parkbahn _bahn;
+    /// <summary>Wo der Zugpunkt in <paramref name="weiter"/> Metern ist, höchstens am Ende der Bahn.</summary>
+    internal (double X, double Z, double KursX, double KursZ) Voraus(double weiter) => _bahn.Bei(Math.Min(Meter + weiter, _bahn.Laenge));
 
     private Parkfahrt(Marktzufahrt z, Marktparkplatz p, Parkphase phase, double seit) =>
         (Zufahrt, Platz, Phase, StehtSeit, _bahn) = (z, p, phase, seit, Marktparkplaetze.Einfahrt(z, p));

@@ -73,6 +73,15 @@ public partial class Stadtansicht
         /// <summary>Seite, auf der sie einem Wagen ausweicht (−1 links, 1 rechts, 0 keine), und ob gerade einer etwas auf ihrem Weg sperrt (<see cref="Karrenausweichen"/>).</summary>
         public int KarrenSeite { get; set; }
         public bool KarrenAktiv { get; set; }
+        /// <summary>Vor einem Wagen: Anteil ihres Tempos (1 = frei), wie lange sie schon wartet, und ob sie danach durchgeht.</summary>
+        public float KarrenBremse { get; set; } = 1f;
+        public float KarrenWarten { get; set; }
+        public bool KarrenDurch { get; set; }
+        /// <summary>Stehend in der Gasse: ihr Platz, wie weit sie vor einem Wagen quer davon steht (Meter, in Richtung <see cref="StandRechts"/>) und ob sie gerade dorthin tritt.</summary>
+        public Vector3 StandOrt { get; set; }
+        public Vector3 StandRechts { get; set; }
+        public float StandQuer { get; set; }
+        public bool StandTritt { get; set; }
         /// <summary>Die gezeigte Ausweichdrehung (Bogenmaß), geglättet mit <see cref="Passantenspur.DrehRate"/>.</summary>
         public float Ausweichwinkel { get; set; }
         /// <summary>Für das Ausweichen, gesetzt in <see cref="Laufen"/>: Rechtsrichtung, Geschwindigkeit (Meter je echter Sekunde) und wie weit der Versatz
@@ -275,9 +284,9 @@ public partial class Stadtansicht
                 // sie nicht ab: Sie geht von der Stelle, an der sie ist, über die Gassen zum Anfang des neuen Weges (siehe Weitergehen).
                 var weiter = MitteDesWegesWennImBild(p, minuteGenau);
                 var figurImBild = weiter is not null && ImBild(p.Knoten.Position);
-                p.VersatzStart = weiter is null ? Vector3.Zero : p.VersatzJetzt; // Anschluss an den laufenden Weg: der Versatz (samt Ausweichen und Richtung) geht weich in den neuen über
+                p.VersatzStart = weiter is not null ? p.VersatzJetzt : p.Stand is { Item1.Ort: Stadtort.Gasse } ? p.StandRechts * p.StandQuer : Vector3.Zero; // Anschluss an den laufenden Weg: der Versatz (samt Ausweichen und Richtung) geht weich in den neuen über
                 (p.Ausweichen, p.Seitlich, p.Seite, p.Rueckstand, p.SeitRate, p.Haltezeit, p.Bremse) = (0, 0, 0, 0, 0, 0, 1);
-                p.KarrenSeite = 0; // kehrt sie neben einem Wagen um, liegt ihre freie Seite auf der anderen Hand: nach ihrer Lage neu wählen
+                (p.KarrenSeite, p.KarrenBremse, p.KarrenWarten, p.KarrenDurch) = (0, 1f, 0f, false); // kehrt sie neben einem Wagen um, liegt ihre freie Seite auf der anderen Hand: nach ihrer Lage neu wählen
                 (p.ImBummel, p.BummelAnkunft, p.KreistAuf) = (false, -1, -1);
                 if (weiter is null) (p.GrenzeLinks, p.GrenzeRechts) = (-3f, 3f); // neu von einem Ort aus: keine alte Grenze // ein Weg des Kerns beendet das Bummeln (ein Gang über den Platz geht weiter, siehe Weitergehen)
                 // Wo sie steht, wenn der Weg dort beginnt, wo der alte endete: der Platz ihrer Ankunft (nicht ein neuer aus der Abmarschzeit)
@@ -360,6 +369,7 @@ public partial class Stadtansicht
                 // Am Hafen übernimmt die Hafenarbeit: tragen, warten, beaufsichtigen (Stadtansicht.Hafenarbeit.cs)
                 if (ort.Ort != Stadtort.Hafen || !HafenarbeitStellen(p, e, ort, minuteGenau, sekunden, ticksJeSekunde))
                     AmOrtStellen(p, e, ort, weg, minuteGenau, losgegangen);
+                if (ort.Ort == Stadtort.Gasse && !SpurAlt && p.Figur is not null) GasseStehen(p, (float)sekunden); // vor Wagen zur Seite treten (Stadtansicht.Karrenausweichen.cs)
                 Profil(2); // am Ort stellen (auch Bummeln)
             }
             else if (p.Stand is null && p.Knoten.Visible && !p.WartetDrinnen && (p.Nummer + _figurenBild) % ausserhalbJedes != 0 && !ImBild(p.Knoten.Position))
@@ -583,6 +593,7 @@ public partial class Stadtansicht
         p.Knoten.Visible = punkt is not null;
         if (punkt is not { } q || p.Figur is not { } figur) return;
         p.Knoten.Position = q;
+        (p.StandOrt, p.StandQuer, p.StandTritt) = (q, 0f, false);
         // Im Umland bei der Arbeit: auf dem Feld hacken, im Wald Holz aufheben, auf der Weide hüten – in irgendeine Richtung (nur an einer Stelle,
         // die die Karte hat: Eine Karte ohne Weide oder Feld, etwa eine neue aus der Kartenwerkstatt, schickt die Leute trotzdem dorthin)
         var arbeit = ort.Ort == Stadtort.Umland && ort.Stelle is { } s && _umlandstellen.ContainsKey(s)
@@ -729,9 +740,12 @@ public partial class Stadtansicht
                     }
                 }
                 // Wagen: früh zur freien Seite, dort bleiben, bis er vorbei ist (Karrenausweichen.cs)
-                var wagen = WagenAusweichen(p, mitte!, strecke, laenge, hier, rechts, spurQuer, spurQuer + links, spurQuer + rechtsRaum, wirklich);
-                p.Ausweichen = Karrenausweichen.Schritt(p.Ausweichen, wagen.Ziel - spurQuer, wagen, wirklich, p.Ausweichwinkel, (float)_bildSekunden);
-                (p.KarrenSeite, p.KarrenAktiv) = (wagen.Seite, wagen.Aktiv);
+                var wagen = WagenAusweichen(p, mitte!, strecke, laenge, hier, rechts, spurQuer, spurQuer + links, spurQuer + rechtsRaum, tempo); // ihr geplantes Tempo: Wer wartet, sähe sonst weiter voraus als beim Anfahren und ruckte
+                // Wer eben erst erscheint (Weg fertig gesucht, Kamerasprung, Rand des Bildes), steht gleich auf der freien Seite. Wer wartet, tritt noch zur Seite
+                p.Ausweichen = wagen.Aktiv && !p.ImBildMerk ? wagen.Ziel - spurQuer - p.Seitlich
+                    : Karrenausweichen.Schritt(p.Ausweichen, wagen.Ziel - spurQuer, wagen, Mathf.Max(wirklich, float.IsInfinity(wagen.Halt) ? 0f : 0.4f * tempo), p.Ausweichwinkel, (float)_bildSekunden);
+                (p.KarrenSeite, p.KarrenAktiv) = (wagen.Seite, wagen.Aktiv || !float.IsInfinity(wagen.Halt));
+                p.KarrenBremse = KarrenBremsen(p, wagen, tempo, hier);
                 var karren = Mathf.Clamp(p.Ausweichen, links, rechtsRaum);
                 // Vor anderen Figuren weicht sie nur in der Lücke aus, die der Wagen lässt (Schicht 4)
                 (p.RaumLinks, p.RaumRechts) = (links - karren, rechtsRaum - karren);
@@ -773,6 +787,7 @@ public partial class Stadtansicht
         hier = MarktAbstandHalten(p, hier); // nie in Stände, Bänke, Brunnen (Stadtansicht.Marktabstand.cs)
         p.KlappbrueckeHalt = KlappbrueckePassantHalt(p, ref hier);   // Schranke zu: Figur wartet nur zum Anschauen (Stadtansicht.Klappbruecke.cs)
         p.Knoten.Position = AufFuss(hier); // auf Gelände auf dem Boden (Stadtansicht.Gelaende.cs)
+        var war = p.Knoten.Visible;
         p.Knoten.Visible = true;
         // An der Tür (Schicht 4): Wer drinnen losgeht und dort warten muss, weil gerade jemand aus derselben Tür tritt, bleibt so lange drinnen; wer an
         // der eigenen Tür ankommt und dort aufgehalten wird, ist schon drin – so drängt sich niemand im Türrahmen
@@ -782,6 +797,8 @@ public partial class Stadtansicht
             if (strecke < 0.3f && p.VersatzStart == Vector3.Zero && !Draussen(weg.Von)) (p.Knoten.Visible, p.WartetDrinnen) = (false, true);
             else if (strecke > laenge - 0.5f && !Draussen(weg.Nach)) (p.Rueckstand, p.LaufEnde) = (0, Math.Min(p.LaufEnde, minuteGenau));
         }
+        // Passt auch dort keine freie Seite, erscheint sie erst, wenn der Wagen vorbei ist; auch nicht dicht vor ihm
+        if (!p.ImBildMerk && p.Knoten.Visible && Karrenausweichen.ImWagen(_wagenNah, hier.X, hier.Z, p.Radius, war ? 0 : 5)) p.Knoten.Visible = false;
         if (p.Figur is not { } figur) return;
         var bein = figur.Beinfaktor;
         var (bewegung, grund) = p.Gebeugt ? ("Gebeugt", GebeugtTempo)

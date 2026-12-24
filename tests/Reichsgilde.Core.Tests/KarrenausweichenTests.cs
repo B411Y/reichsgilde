@@ -141,7 +141,9 @@ static class KarrenausweichenTests
             var proben = Enumerable.Range(-1, Karrenausweichen.Sicht + 2).Select(k => new Karrenausweichen.Probe(k, 0, 0, 1)).ToArray();
             Karrenausweichen.Streifen Wagen(params Huelle[] teile) { var s = new Karrenausweichen.Streifen(); s.Teile.AddRange(teile); return s; }
             Karrenausweichen.Ergebnis Rechne(float spur, params Karrenausweichen.Streifen[] w) => Karrenausweichen.Rechnen(proben, w, Radius, spur, spur, -3f, 3f, 0, 1.3f);
-            Pruefe.Wahr(!Rechne(0.5f, Wagen(new Huelle(5, 0, 0, 1, 2, 1))).Aktiv, "quer");
+            var quer = Wagen(new Huelle(5, 0, 0, 1, 2, 1));
+            quer.Tempo = 1f;
+            Pruefe.Wahr(!Rechne(0.5f, quer).Aktiv, "quer");
             Pruefe.Wahr(!Rechne(0.5f, Wagen(new Huelle(25, 0, 1, 0, 2, 1))).Aktiv, "weit weg");
             var allein = Rechne(0.5f, Wagen(new Huelle(5, 1, 1, 0, 2, 1)));
             Pruefe.Ungefaehr(-0.66f, allein.Ziel, 0.01);
@@ -153,5 +155,92 @@ static class KarrenausweichenTests
             var zwei = Rechne(0.5f, Wagen(new Huelle(5, 1, 1, 0, 2, 1)), Wagen(new Huelle(6, -2.4f, 1, 0, 2, 1)));
             Pruefe.Ungefaehr(2.66f, zwei.Ziel, 0.01);
         });
+
+        yield return ("Karrenausweichen: Vor einer Engstelle wartet sie, bis der Wagen vorbei ist, und geht dann weiter", () =>
+        {
+            // Die Straße ist 2,5 m halb breit, zwischen 20 und 26 m nur 1,3 m: Dort passt niemand neben den Wagen
+            foreach (var typ in Karrenblende.Typen)
+                foreach (var tempo in new[] { 1f, 4f })
+                    foreach (var bilder in new[] { 15, 30, 60 })
+                    {
+                        var v = Gang(typ, tempo, bilder, m => m is > 20f and < 26f ? 1.3f : 2.5f, wagen: 47f, quert: false);
+                        Pruefe.Wahr(v.Beruehrt == 0, $"{typ}, Tempo {tempo}, {bilder} Bilder: {v.Beruehrt} Bilder Berührung");
+                        Pruefe.Wahr(v.Stand > 0.5f && v.StandBei < 20f, $"{typ}, Tempo {tempo}: steht {v.Stand:0.0} s bei {v.StandBei:0.0} m");
+                        Pruefe.Wahr(v.Ende > 40f && v.StandDanach < 0.5f, $"{typ}, Tempo {tempo}: kommt bis {v.Ende:0.0} m, steht danach noch {v.StandDanach:0.0} s");
+                    }
+        });
+
+        yield return ("Karrenausweichen: Beim Queren hat der Wagen Vortritt; sie hält nie auf seinem Weg an", () =>
+        {
+            var gewartet = 0;
+            foreach (var typ in Karrenblende.Typen)
+                foreach (var tempo in new[] { 1f, 4f })
+                    foreach (var bilder in new[] { 15, 30, 60 })
+                        for (var wagen = 10f; wagen < 60f; wagen += 2.5f)
+                        {
+                            var v = Gang(typ, tempo, bilder, _ => 2.5f, wagen, quert: true);
+                            if (v.Stand > 0.3f) gewartet++;
+                            Pruefe.Wahr(v.Beruehrt == 0, $"{typ}, Tempo {tempo}, {bilder} Bilder, Wagen {wagen}: {v.Beruehrt} Bilder Berührung");
+                            Pruefe.Wahr(v.Stand < 0.05f || v.StandBei < 25f - 1.4f, $"{typ}, Tempo {tempo}, Wagen {wagen}: steht bei {v.StandBei:0.0} m");
+                            Pruefe.Wahr(v.Ende > 40f && v.StandDanach < 0.5f, $"{typ}, Tempo {tempo}, Wagen {wagen}: bis {v.Ende:0.0} m, danach {v.StandDanach:0.0} s");
+                        }
+            Pruefe.Wahr(gewartet > 20, $"nur {gewartet} mal gewartet");
+        });
+
+        yield return ("Karrenausweichen: Eine Parkbahn endet am Platz, und wer in einem Wagen erscheint, wird erkannt", () =>
+        {
+            var wagen = new Karrenausweichen.Streifen();
+            wagen.Teile.AddRange([new Huelle(0, 0, 1, 0, 2, 1), new Huelle(3, 0, 1, 0, 1, 0.5f), new Huelle(6, 0, 1, 0, 0.6f, 1)]);
+            Pruefe.Wahr(Karrenausweichen.ImWagen([wagen], 0, 1.2f, Radius) && !Karrenausweichen.ImWagen([wagen], 0, 1.3f, Radius), "neben dem Kasten");
+            Pruefe.Wahr(!Karrenausweichen.ImWagen([wagen], 6, 0, Radius), "die Bahn voraus ist noch kein Wagen");
+        });
+    }
+
+    // Eine Figur geht 60 m entlang +x; ein Wagen kommt ihr entgegen oder quert ihren Weg bei 25 m (von „wagen“ Metern her). Mit Bremse und Anfahren wie im Spiel
+    static (int Beruehrt, float Stand, float StandBei, float StandDanach, float Ende) Gang(string typ, float tempo, int bilder, Func<float, float> halb, float wagen, bool quert)
+    {
+        var (dt, geht, faehrt) = (1f / bilder, 1.3f * tempo, 1.5f * tempo);
+        var (hinten, vorn, breit) = typ switch { "Handkarren" => (-0.88f, 2.94f, 0.8f), "Großer Pferdekarren" => (-1.69f, 7.27f, 1.2f), _ => (-1.75f, 4.75f, 1.1f) };
+        Huelle Teil(float wo, float a, float b, float rand)
+        {
+            var m = (a + b) / 2;
+            return quert ? new(25f, wo - m, 0, -1, (b - a) / 2, rand) : new(wo - m, 0, -1, 0, (b - a) / 2, rand); // fährt nach −z bzw. −x
+        }
+        var (weg, q, winkel, seite, bremse, beruehrt, stand, standBei, danach) = (5f, 0.5f, 0f, 0, 1f, 0, 0f, 0f, 0f);
+        var streifen = new Karrenausweichen.Streifen { Tempo = faehrt };
+        var proben = new Karrenausweichen.Probe[Karrenausweichen.Sicht + 2];
+        var raum = new (float Links, float Rechts)[proben.Length];
+        for (var i = 0; i * dt * tempo < 70f; i++)
+        {
+            streifen.Leeren();
+            streifen.Teile.Add(Teil(wagen, hinten, 1f, breit));
+            streifen.Teile.Add(Teil(wagen, 1f, vorn, breit));
+            for (var m = 0; m < 14; m++) streifen.Teile.Add(Teil(wagen, vorn + faehrt * dt + m - 0.1f, vorn + faehrt * dt + m + 1.1f, breit));
+            var rand = halb(weg) - Passantenspur.Wandabstand;
+            for (var k = -1; k <= Karrenausweichen.Sicht; k++)
+            {
+                if (k > 0) rand = Math.Min(rand, halb(weg + k) - Passantenspur.Wandabstand);
+                (proben[k + 1], raum[k + 1]) = (new(weg + k, 0, 0, 1), (-rand, rand));
+            }
+            var e = Karrenausweichen.Rechnen(proben, [streifen], Radius, 0.5f, q, -rand, rand, seite, geht, raum);
+            seite = e.Seite;
+            var hier = halb(weg) - Passantenspur.Wandabstand;
+            var schritt = float.IsInfinity(e.Halt) ? bremse * geht : Math.Max(bremse * geht, 0.4f * geht);
+            var neu = Math.Clamp(0.5f + Karrenausweichen.Schritt(q - 0.5f, e.Ziel - 0.5f, e, schritt, winkel, dt), -hier, hier);
+            winkel = Passantenspur.Drehen(winkel, Passantenspur.Ausweichwinkel(schritt, (neu - q) / dt), dt * Math.Max(1f, geht / 1.3f));
+            q = neu;
+            bremse = e.Bremse(geht) is var b && b <= bremse ? b : Math.Min(b, bremse + 3f * dt);
+            if (streifen.Teile.Take(2).Min(t => t.Abstand(weg, q)) <= Radius) beruehrt++;
+            var vorbei = quert ? wagen - hinten < -4f : wagen - hinten < weg - 2f;
+            if (bremse < 0.05f)
+            {
+                stand += dt * tempo;
+                standBei = Math.Max(standBei, weg);
+                if (vorbei) danach += dt * tempo;
+            }
+            weg += bremse * geht * dt;
+            wagen -= faehrt * dt;
+        }
+        return (beruehrt, stand, standBei, danach, weg);
     }
 }

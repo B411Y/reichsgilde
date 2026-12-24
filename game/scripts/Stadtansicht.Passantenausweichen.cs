@@ -75,14 +75,22 @@ public partial class Stadtansicht
             // seitlich nur so schnell, wie sie schräg gehen kann (erst drehen, dann zur Seite; Passantenspur.SeitSchritt, FF-1)
             var seitNeu = Passantenspur.SeitSchritt(p.Seitlich, f.Seitlich, p.Geschwindigkeit.Length(), p.Ausweichwinkel, sekunden);
             p.SeitRate = (seitNeu - p.Seitlich) / sekunden;
-            (p.Seitlich, p.Seite, p.Bremse, p.Haltezeit) = (seitNeu, f.Seite, f.Bremse, f.Haltezeit);
+            (p.Seitlich, p.Seite, p.Bremse, p.Haltezeit) = (seitNeu, f.Seite, Mathf.Min(f.Bremse, p.KarrenBremse), f.Haltezeit); // es gilt die stärkere Bremse: andere Figur oder Wagen
+            var rueckstand = p.Rueckstand;
             // gebremst bleibt sie hinter ihrem Plan zurück, frei holt sie auf (Meter auf dem Boden)
             var tempo = (float)((p.Mitte?.Bodenlaenge ?? p.Laenge) * p.Hangtempo * ticksJeSekunde / Math.Max(p.LaufEnde - p.LaufStart, 1e-6));
             // (nach dem Planende wächst er nicht mehr – sonst ginge sie rückwärts –, und sie holt ihn in ihrem eigenen, gebremsten Tempo auf)
             if (minuteGenau >= p.LaufEnde) p.Rueckstand = Mathf.Max(0, p.Rueckstand - p.Bremse * tempo * sekunden);
             else if (p.Bremse < 0.999f) p.Rueckstand += (1 - p.Bremse) * tempo * sekunden;
             else if (p.Rueckstand > 0) p.Rueckstand = Mathf.Max(0, p.Rueckstand - Aufholen * tempo * sekunden);
-            if (p.Rueckstand > RueckstandHoechstens) (p.Rueckstand, p.Bremse) = (RueckstandHoechstens, 1);
+            // vor einem Wagen darf er größer werden; danach holt sie ihn auf, statt vorzuspringen
+            var grenze = p.KarrenBremse < 1f ? RueckstandVorWagen : Mathf.Max(RueckstandHoechstens, rueckstand);
+            if (p.KarrenBremse < 1f && p.Rueckstand > grenze && minuteGenau < p.LaufEnde && tempo > 0f)
+            {
+                var spaeter = (p.Rueckstand - grenze) / tempo * ticksJeSekunde; // sie wartet weiter: Losgehen und Ankunft rücken nach hinten
+                (p.LaufStart, p.LaufEnde, p.Rueckstand) = (p.LaufStart + spaeter, p.LaufEnde + spaeter, grenze);
+            }
+            if (p.Rueckstand > grenze) (p.Rueckstand, p.Bremse) = (grenze, 1);
         }
     }
 

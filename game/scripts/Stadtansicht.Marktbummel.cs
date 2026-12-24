@@ -482,6 +482,7 @@ public partial class Stadtansicht
         p.Mitte = null;
         p.VersatzStart = Vector3.Zero;
         (p.Ausweichen, p.Seitlich, p.Seite, p.Rueckstand, p.SeitRate, p.Haltezeit, p.Bremse) = (0, 0, 0, 0, 0, 0, 1);
+        (p.KarrenSeite, p.KarrenBremse, p.KarrenWarten, p.KarrenDurch) = (0, 1f, 0f, false);
         var sekundenJeMinute = _simulation!.Takt.RundenDauerSekunden / Reichsgilde.Core.Zeit.Spielzeit.MinutenProTag;
         var tempo = p.Gehtempo * Marktbummel.Tempoanteil(p.Nummer, zaehler, p.BummelAnkunft);
         (p.LaufStart, p.LaufEnde) = (minuteGenau, minuteGenau + p.Gehstrecke / Math.Max(tempo * sekundenJeMinute, 1e-3));
