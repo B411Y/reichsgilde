@@ -312,144 +312,176 @@ public partial class Stadtansicht
     private Vector3[] KarrenWeg(BetriebsAnsicht ansicht, bool zumHafen = false)
     {
         var roh = KarrenWegRoh(ansicht, zumHafen);
-        if (_begehbar is null) return roh; // die Häuser stehen noch nicht: noch nicht merken
-        if (!_karrenAusgeholt.TryGetValue(roh, out var geholt))
-        {
-            _karrenAusgeholt.Add(roh, geholt = KarrenWegAusholen(roh, KarrenSpurVon(ansicht), ansicht.Betrieb));
-            if (_torMerker.Offen.Count > 0) _torVorlaeufig.Add(roh);
-        }
-        return geholt;
+        if (_karrenAusgeholt.TryGetValue(roh, out var geholt)) return geholt;
+        WegFehlt(new(ansicht.Betrieb, null, zumHafen && HafenWeg(ansicht) is not null));
+        return roh;
     }
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vector3[], Vector3[]> _karrenAusgeholt = new();
 
+    private readonly List<(string Name, Marktflaeche.Rechteck Flaeche)> _wegUmrisse = new();
+    private readonly List<Marktflaeche.Rechteck> _wegSperren = new();
+
     /// <summary>
     /// Enge Straßenecken (Zugpunktbogen unter etwa 8 m, <see cref="Wegbogen"/>): Das Pferd holt aus, wenn der Streifen frei ist (Mauern, Tore, Häuser aus
-    /// <see cref="Begehbarkeit.Sperrflaechen"/>); sonst bleibt der Weg wie er war. Je Weg einmal gerechnet.
+    /// <see cref="Begehbarkeit.Sperrflaechen"/>); sonst bleibt der Weg wie er war. Zusammen bis zu 0,5 s Rechnung, darum in kurzen Schritten (null), zuletzt der Weg.
     /// <paramref name="ankunft"/>: Der Weg wird nur zum Hof hin gefahren (Ankunft bei einem anderen Betrieb). Findet sich kein Bogen am Hof, der in beiden Richtungen frei ist, genügt diese.
     /// </summary>
-    private Vector3[] KarrenWegAusholen(Vector3[] roh, float spur, Betrieb amHof, bool ankunft = false)
+    private IEnumerable<Vector3[]?> KarrenWegAusholen(Vector3[] roh, float spur, Betrieb amHof, bool ankunft = false)
     {
-        if (roh.Length < 3 || _begehbar is null) return roh;
+        if (roh.Length < 3 || _begehbar is null) { yield return roh; yield break; }
         var (kleinX, kleinZ, grossX, grossZ) = (roh.Min(p => p.X) - 12, roh.Min(p => p.Z) - 12, roh.Max(p => p.X) + 12, roh.Max(p => p.Z) + 12);
-        var umrisse = _begehbar.SperrflaechenMitNamen().Where(k => k.Flaeche is var r && r.X > kleinX && r.X < grossX && r.Z > kleinZ && r.Z < grossZ).ToList();
-        var sperren = umrisse.ConvertAll(k => k.Flaeche);
+        // Dieselben zwei Listen für jeden Weg (es läuft immer nur eine Rechnung): Tausende Einträge je Weg neu angelegt hielten das Bild für die Speicherbereinigung an
+        var (umrisse, sperren) = (_wegUmrisse, _wegSperren);
+        umrisse.Clear();
+        sperren.Clear();
+        foreach (var k in _begehbar.SperrflaechenMitNamen())
+            if (k.Flaeche is var r && r.X > kleinX && r.X < grossX && r.Z > kleinZ && r.Z < grossZ) { umrisse.Add(k); sperren.Add(r); }
         var punkte = Array.ConvertAll(roh, p => new System.Numerics.Vector2(p.X, p.Z));
-        var neu = Wegbogen.Ausholen(punkte, KarrenAusholRadius, (q, rad) =>
+        yield return null;
+        System.Numerics.Vector2[]? neu = null;
+        var nah = new Wegbogen.Umgebung(sperren);
+        foreach (var s in Wegbogen.AusholenSchritte(punkte, KarrenAusholRadius, (q, rad) =>
         {
-            foreach (var r in sperren) if (r.Abstand(q.X, q.Y) < rad) return false;
+            foreach (var r in nah.Um(q.X, q.Y, rad)) if (r.Abstand(q.X, q.Y) < rad) return false;
             return true;
-        });
+        }))
+            if ((neu = s) is null) yield return null;
         // Die Ecken gleich am Hof (Anker, Vorplatz, Straße): ein Bogen bis an den Anker, wenn alle Karrenarten ihn frei fahren (KW-16c)
         // Die Klickfläche einer Werkstatt steht bis zu 1 m vor ihrer Wand (der Anker 0,2 bis 1,7 m): um 1 m verkleinert
-        sperren = umrisse.ConvertAll(k => k.Name.StartsWith("betrieb:", StringComparison.Ordinal) ? k.Flaeche with { HalbU = k.Flaeche.HalbU - WerkstattRand, HalbV = k.Flaeche.HalbV - WerkstattRand } : k.Flaeche);
-        var vorHof = neu;
+        static Marktflaeche.Rechteck Innen((string Name, Marktflaeche.Rechteck Flaeche) k) =>
+            k.Name.StartsWith("betrieb:", StringComparison.Ordinal) ? k.Flaeche with { HalbU = k.Flaeche.HalbU - WerkstattRand, HalbV = k.Flaeche.HalbV - WerkstattRand } : k.Flaeche;
+        var vorHof = neu!;
+        yield return null;
         // Enge Gassen: Was der Wagen auf dem bisherigen Weg schon streift (Traufen, Zäune an der Straße), hindert den Bogen nicht; nur Neues zählt
-        sperren = Wegbogen.HofSperren(vorHof, spur, sperren);
-        var uhr = KarrenMessung ? System.Diagnostics.Stopwatch.StartNew() : null;
+        var fahrt = Wegbogen.HofSperrenFahrt(vorHof, spur);
+        yield return null;
+        var amHaus = new List<Marktflaeche.Rechteck>();
+        for (var i = 0; i < umrisse.Count; i += 600) // in Paketen, sonst dauert dieser Schritt bis 4,5 ms
+        {
+            amHaus.AddRange(Wegbogen.HofSperren(vorHof, fahrt, umrisse.Skip(i).Take(600).Select(Innen)));
+            yield return null;
+        }
         // Ein Hof gleich hinter dem Stadttor: Der Wagen steht mit ganzer Länge vor dem Tor, wenn er am Haus verschwindet oder erscheint
-        var amTor = sperren.Concat(umrisse.Where(k => k.Name.StartsWith("Torseite ", StringComparison.Ordinal)).Select(k => k.Flaeche))
+        var amTor = amHaus.Concat(umrisse.Where(k => k.Name.StartsWith("Torseite ", StringComparison.Ordinal)).Select(k => k.Flaeche))
             .Concat(umrisse.Where(k => k.Name.StartsWith("betrieb:", StringComparison.Ordinal)).Select(k => k.Flaeche with { HalbU = k.Flaeche.HalbU - WerkstattRand, HalbV = k.Flaeche.HalbV - WerkstattRand })).ToList();
         var tore = Wegbogen.Durchfahrten(umrisse);
-        System.Numerics.Vector2[] VorDemTor(System.Numerics.Vector2[] weg) =>
-            Wegbogen.VorDemTor(weg, vorHof, spur, tore, (w, weit, grenze) => Wegbogen.Hoftiefe(w, spur, amTor, weit, ankunft, grenze), _torMerker, ankunft);
-        var offen = _torMerker.Offen.Count;
-        neu = VorDemTor(vorHof);
+        IEnumerable<System.Numerics.Vector2[]?> VorDemTor(System.Numerics.Vector2[] weg) =>
+            Wegbogen.VorDemTorSchritte(weg, vorHof, spur, tore, (w, weit, grenze) => Wegbogen.Hoftiefe(w, spur, amTor, weit, ankunft, grenze), _torMerker, ankunft);
+        foreach (var s in VorDemTor(vorHof)) if ((neu = s) is null) yield return null;
         // Ohne Tor (oder ohne Platz davor): der Bogen bis an den Anker. Am Tor entfällt er, seine Proben kosten so viel wie die ganze Suche
-        if (ReferenceEquals(neu, vorHof) && _torMerker.Offen.Count == offen)
+        if (ReferenceEquals(neu, vorHof))
         {
-            neu = Wegbogen.Hofbogen(neu, w => Wegbogen.HofFrei(w, spur, sperren));
+            yield return null;
+            foreach (var s in Wegbogen.HofbogenSchritte(vorHof, w => Wegbogen.HofFrei(w, spur, amHaus))) if ((neu = s) is null) yield return null;
             // Sonst bliebe die scharfe Kehre vor der Werkstatt stehen, und die Pferde drückten den Wagen rückwärts in den Torturm (Neusser Straße, 24.12.2026)
-            if (ankunft && ReferenceEquals(neu, vorHof)) neu = Wegbogen.Hofbogen(neu, w => Wegbogen.AnkunftFrei(w, vorHof, spur, sperren));
-            if (!ReferenceEquals(neu, vorHof)) neu = VorDemTor(neu);
+            if (ankunft && ReferenceEquals(neu, vorHof))
+                foreach (var s in Wegbogen.HofbogenSchritte(vorHof, w => Wegbogen.AnkunftFrei(w, vorHof, spur, amHaus))) if ((neu = s) is null) yield return null;
+            if (!ReferenceEquals(neu, vorHof))
+            {
+                yield return null;
+                foreach (var s in VorDemTor(neu!)) if ((neu = s) is null) yield return null;
+            }
         }
-        if (uhr is not null && uhr.Elapsed.TotalMilliseconds is var ms and > 0.5) GD.Print($"[karren] Weg vor dem Tor: {amHof.Name}{(ankunft ? ", Ankunft" : "")}: {ms:0.0} ms, volle Suchen bisher {_torMerker.Suchen}");
-        if (KarrenMessung) KarrenHofMelden(amHof.Name, vorHof, neu, spur, sperren);
-        if (ReferenceEquals(neu, punkte) || neu.Length == punkte.Length && neu.Zip(punkte).All(t => t.First == t.Second)) return roh;
-        return neu.Select(q =>
-        {
-            var y = roh.OrderBy(o => (o.X - q.X) * (o.X - q.X) + (o.Z - q.Y) * (o.Z - q.Y)).First().Y;
-            return new Vector3(q.X, y, q.Y);
-        }).ToArray();
+        yield return null;
+        if (KarrenMessung) KarrenHofMelden(amHof.Name, vorHof, neu!, spur, amHaus);
+        if (neu!.Length == punkte.Length && neu.Zip(punkte).All(t => t.First == t.Second)) { yield return roh; yield break; }
+        if (roh.All(p => p.Y == roh[0].Y)) { yield return Array.ConvertAll(neu, q => new Vector3(q.X, roh[0].Y, q.Y)); yield break; }
+        yield return Array.ConvertAll(neu, q => new Vector3(q.X, roh.MinBy(o => (o.X - q.X) * (o.X - q.X) + (o.Z - q.Y) * (o.Z - q.Y)).Y, q.Y));
     }
 
     private const float WerkstattRand = 1f;
 
-    private readonly Wegbogen.Tormerker _torMerker = new() { Aufschieben = true };
-    private (int Betriebe, int Stand) _torBetriebe = (-1, -1);
-    private IEnumerator<int>? _torArbeit;
-    private readonly List<Vector3[]> _torVorlaeufig = new();
+    private readonly Wegbogen.Tormerker _torMerker = new();
+
+    /// <summary>Ein Weg, der ausgeholt werden soll: der eines Betriebs zum Markt oder Hafen, mit <paramref name="Nach"/> der von einem Betrieb zum anderen.</summary>
+    private readonly record struct Wegauftrag(Betrieb Von, Betrieb? Nach, bool Hafen);
+
+    private readonly List<Wegauftrag> _wegOffen = new();
+    private Wegauftrag _wegAuftrag;
+    private IEnumerator<Vector3[]?>? _wegArbeit;
+    private int _wegStand, _wegFehlt;
+    private readonly Dictionary<Wegauftrag, Vector3[]> _karrenPaarwege = new();
+
+    // Der Weg wird gebraucht, ehe er ausgeholt ist (ein eben eröffneter Betrieb): Er kommt als nächster dran
+    private void WegFehlt(Wegauftrag auftrag)
+    {
+        _wegFehlt++;
+        if (_begehbar is null || _wegArbeit is not null && _wegAuftrag == auftrag || _wegOffen.Count > 0 && _wegOffen[0] == auftrag) return;
+        _wegOffen.Remove(auftrag);
+        _wegOffen.Insert(0, auftrag);
+    }
 
     /// <summary>
-    /// Die Wege vor den Stadttoren suchen, bevor der erste Wagen sie braucht: Eine Suche dauert rund 0,1 s, das wäre mitten im Spiel ein Ruck (24.12.2026). Beim Laden, sobald
-    /// die Häuser stehen, in einem Zug; ändert sich später die Stadt, wenige Millisekunden je Bild. Bis eine Lage gefunden ist, gilt der Weg bis an den Anker.
+    /// Holt die Wege aller Betriebe und zwischen den Betrieben eines Hauses aus, ehe ein Wagen sie braucht (24.12.2026): Ein Hof, an dem kein Bogen passt, kostet rund 0,1 s, einer
+    /// hinter dem Stadttor 0,5 s; mitten im Spiel wäre das ein Ruck. Beim Laden, sobald die Häuser stehen, in einem Zug; ändert sich später die Stadt, wenige
+    /// Millisekunden je Bild. So lange gilt der bisherige Weg, bei einem neuen Betrieb der des Kerns.
     /// </summary>
-    private void TorwegeVorrechnen()
+    private void KarrenwegeVorrechnen()
     {
         if (_begehbar is null || _wirtschaft is null) return;
-        if (_torBetriebe != (_betriebe.Count, _begehbarStand)) (_torBetriebe, _torArbeit) = ((_betriebe.Count, _begehbarStand), TorwegeAbfragen().GetEnumerator());
-        if (_torArbeit is null && _torMerker.Offen.Count == 0) return;
+        var stand = _begehbarStand;
+        foreach (var b in _betriebe.Keys) stand = HashCode.Combine(stand, b, b.Konto); // auch ein neuer Besitzer: andere Fahrten zwischen Betrieben
+        if (stand != _wegStand)
+        {
+            _wegStand = stand;
+            _wegArbeit = null;
+            _torMerker.LeereVergessen();
+            _wegOffen.Clear();
+            foreach (var b in _betriebe.Keys)
+            {
+                _wegOffen.Add(new(b, null, false));
+                _wegOffen.Add(new(b, null, true));
+                foreach (var n in _betriebe.Keys) if (n != b && n.Konto == b.Konto) _wegOffen.Add(new(b, n, false));
+            }
+            // Zuerst, wofür es noch gar keinen gibt
+            bool Bekannt(Wegauftrag o) => o.Nach is not null ? _karrenPaarwege.ContainsKey(o)
+                : o.Hafen ? _betriebe[o.Von].WegZumHafen is { } h && _karrenAusgeholt.TryGetValue(h, out _) : _karrenAusgeholt.TryGetValue(KarrenWegRoh(_betriebe[o.Von], false), out _);
+            var neue = _wegOffen.Where(o => !Bekannt(o)).ToList();
+            _wegOffen.RemoveAll(o => !Bekannt(o));
+            _wegOffen.InsertRange(0, neue);
+        }
+        if (_wegArbeit is null && _wegOffen.Count == 0) return;
         var laden = Hauptszene.AufbauLaeuft || Ladebildschirm.Aktuell is not null;
-        var (uhr, vorher) = (System.Diagnostics.Stopwatch.StartNew(), _torMerker.Suchen);
-        while (laden || uhr.Elapsed.TotalMilliseconds < TorMsJeBild)
-        {
-            if (_torMerker.Weiter()) continue;
-            if (_torArbeit?.MoveNext() == true) continue;
-            _torArbeit = null;
-            break;
-        }
-        if (KarrenMessung || _torMerker.Suchen > vorher) GD.Print($"[karren] Wege vor den Stadttoren{(laden ? " (beim Laden)" : "")}: {uhr.Elapsed.TotalMilliseconds:0.0} ms in diesem Bild, volle Suchen bisher {_torMerker.Suchen}");
-        if (_torMerker.Offen.Count > 0 || _torVorlaeufig.Count == 0) return;
-        // Was in der Zwischenzeit gebraucht wurde, wird neu geholt (Fahrten im Bild behalten ihren Weg bis zum Ende)
-        foreach (var roh in _torVorlaeufig) _karrenAusgeholt.Remove(roh);
-        _torVorlaeufig.Clear();
-        _karrenSonderwege.Clear();
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        while ((laden || uhr.Elapsed.TotalMilliseconds < WegMsJeBild) && WegSchritt()) { }
+        if (KarrenMessung) GD.Print($"[karren] Wege vorrechnen{(laden ? " (beim Laden)" : "")}: {uhr.Elapsed.TotalMilliseconds:0.0} ms in diesem Bild, noch {_wegOffen.Count} offen, {_torMerker.Suchen} Suchen am Tor, {_wegFehlt} fehlten");
     }
 
-    // Je Hof dicht an einem Tor und je Straße dorthin genügt eine Fahrt; die übrigen finden die Lage im Merker. Jeder Schritt ist kurz, darum nur das Stück am Hof
-    private IEnumerable<int> TorwegeAbfragen()
+    // Ein kurzer Schritt; falsch, wenn nichts mehr offen ist
+    private bool WegSchritt()
     {
-        var tore = Wegbogen.Durchfahrten(_begehbar!.SperrflaechenMitNamen().ToList());
-        foreach (var (hof, ansicht) in _betriebe.ToList())
+        if (_wegArbeit is null)
         {
-            if (KarrenWegRoh(ansicht, false) is not { Length: >= 2 } roh || !tore.Any(t => t.Abstand(roh[0].X, roh[0].Z) < TorNah)) continue;
-            foreach (var hafen in new[] { false, true })
-            {
-                KarrenWegAusholen(AmHof(KarrenWegRoh(ansicht, hafen)), KarrenSpurVon(ansicht), hof);
-                yield return 0;
-            }
-            var strassen = new List<Vector3>();
-            foreach (var anderer in _betriebe.Keys.ToList())
-            {
-                if (anderer == hof || _wirtschaft!.KarrenverlaufZwischen(anderer, hof) is not { Count: >= 2 } punkte) continue;
-                var weg = punkte.Select(p => new Vector3((float)p.X, 0, (float)p.Z)).ToArray();
-                var hier = PunktAufWeg(weg, 1f - Math.Min(1f, 2 * TorNah / Math.Max(WegLaenge(weg), 1f)));
-                if (strassen.Any(s => s.DistanceTo(hier) < 5f)) continue; // auf dieser Straße kam schon einer
-                strassen.Add(hier);
-                yield return 0;
-                KarrenWegAusholen(AmHof(weg.Reverse()), KarrenSpur, hof, ankunft: true);
-                yield return 0;
-            }
+            if (_wegOffen.Count == 0) return false;
+            _wegAuftrag = _wegOffen[0];
+            _wegOffen.RemoveAt(0);
+            if (!_betriebe.TryGetValue(_wegAuftrag.Von, out var a)) return true; // inzwischen verkauft
+            if (_wegAuftrag.Hafen && HafenWeg(a) is null) return true;
+            _wegArbeit = (_wegAuftrag.Nach is { } n ? KarrenWegZwischen(_wegAuftrag.Von, n) : KarrenWegAusholen(KarrenWegRoh(a, _wegAuftrag.Hafen), KarrenSpurVon(a), _wegAuftrag.Von)).GetEnumerator();
+            return true;
         }
-
-        static Vector3[] AmHof(IEnumerable<Vector3> weg)
+        if (!_wegArbeit.MoveNext()) { _wegArbeit = null; return true; }
+        if (_wegArbeit.Current is not { } fertig) return true;
+        _wegArbeit = null;
+        // Derselbe Weg bleibt dasselbe Feld: Fahrten und Zufahrten hängen daran
+        if (_wegAuftrag.Nach is not null)
         {
-            var (stueck, meter) = (new List<Vector3>(), 0f);
-            foreach (var p in weg)
-            {
-                if (stueck.Count > 0) meter += stueck[^1].DistanceTo(p);
-                stueck.Add(p);
-                if (meter > 4 * TorNah) break;
-            }
-            return stueck.ToArray();
+            if (_karrenPaarwege.TryGetValue(_wegAuftrag, out var alt) && alt.AsSpan().SequenceEqual(fertig)) return true;
+            _karrenPaarwege[_wegAuftrag] = fertig;
         }
+        else if (_betriebe.TryGetValue(_wegAuftrag.Von, out var a))
+        {
+            var roh = KarrenWegRoh(a, _wegAuftrag.Hafen);
+            if (_karrenAusgeholt.TryGetValue(roh, out var alt) && alt.AsSpan().SequenceEqual(fertig)) return true;
+            _karrenAusgeholt.AddOrUpdate(roh, fertig);
+        }
+        _karrenSonderwege.Clear(); // was darauf aufbaut, wird neu zusammengesetzt (Fahrten im Bild behalten ihren Weg bis zum Ende)
+        return true;
     }
 
-    /// <summary>So viel Rechenzeit (Millisekunden) je Bild bekommt die Suche im laufenden Spiel.</summary>
-    private const double TorMsJeBild = 2;
-
-    /// <summary>So nah (Meter) am Tor liegt ein Hof, dessen Wagen darin stehen könnten.</summary>
-    private const float TorNah = 30f;
+    /// <summary>So viel Rechenzeit (Millisekunden) je Bild bekommen die Wege im laufenden Spiel.</summary>
+    private const double WegMsJeBild = 1;
 
     /// <summary>Die Rechtsspur eines Betriebs: 0,9 m in der Stadt, im Umland keine (dort eine Spur für beide Richtungen).</summary>
     private static float KarrenSpurVon(BetriebsAnsicht ansicht) => ansicht.KarrenReihe is null ? KarrenSpur : 0f;

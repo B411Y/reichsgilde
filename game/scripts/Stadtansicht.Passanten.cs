@@ -434,7 +434,7 @@ public partial class Stadtansicht
         _passantenZeit += _passantenUhr.Elapsed.TotalMilliseconds;
         _passantenSchlimmstes = Math.Max(_passantenSchlimmstes, _passantenUhr.Elapsed.TotalMilliseconds);
         BegehbarkeitPflegen(delta);
-        TorwegeVorrechnen(); // Stadtansicht.Karren.cs
+        KarrenwegeVorrechnen(); // Stadtansicht.Karren.cs
         ParkSperrenSchreiben(); // nur mit --parksperren (Stadtansicht.Parkprobe.cs)
         KollisionsprobeTakt(delta);
         _passantenBilder++;
@@ -743,7 +743,7 @@ public partial class Stadtansicht
                 var wagen = WagenAusweichen(p, mitte!, strecke, laenge, hier, rechts, spurQuer, spurQuer + links, spurQuer + rechtsRaum, tempo); // ihr geplantes Tempo: Wer wartet, sähe sonst weiter voraus als beim Anfahren und ruckte
                 // Wer eben erst erscheint (Weg fertig gesucht, Kamerasprung, Rand des Bildes), steht gleich auf der freien Seite. Wer wartet, tritt noch zur Seite
                 p.Ausweichen = wagen.Aktiv && !p.ImBildMerk ? wagen.Ziel - spurQuer - p.Seitlich
-                    : Karrenausweichen.Schritt(p.Ausweichen, wagen.Ziel - spurQuer, wagen, Mathf.Max(wirklich, float.IsInfinity(wagen.Halt) ? 0f : 0.4f * tempo), p.Ausweichwinkel, (float)_bildSekunden);
+                    : Karrenausweichen.Schritt(p.Ausweichen, wagen.Ziel - spurQuer, wagen, Karrenausweichen.Seittempo(wagen, wirklich, tempo), p.Ausweichwinkel, (float)_bildSekunden);
                 (p.KarrenSeite, p.KarrenAktiv) = (wagen.Seite, wagen.Aktiv || !float.IsInfinity(wagen.Halt));
                 p.KarrenBremse = KarrenBremsen(p, wagen, tempo, hier);
                 var karren = Mathf.Clamp(p.Ausweichen, links, rechtsRaum);

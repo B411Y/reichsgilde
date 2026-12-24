@@ -193,6 +193,37 @@ static class KarrenausweichenTests
             wagen.Teile.AddRange([new Huelle(0, 0, 1, 0, 2, 1), new Huelle(3, 0, 1, 0, 1, 0.5f), new Huelle(6, 0, 1, 0, 0.6f, 1)]);
             Pruefe.Wahr(Karrenausweichen.ImWagen([wagen], 0, 1.2f, Radius) && !Karrenausweichen.ImWagen([wagen], 0, 1.3f, Radius), "neben dem Kasten");
             Pruefe.Wahr(!Karrenausweichen.ImWagen([wagen], 6, 0, Radius), "die Bahn voraus ist noch kein Wagen");
+            var zufahrt = Marktparkplaetze.AlterMarktNord;
+            var fahrt = Parkfahrt.Einfahren(zufahrt, zufahrt.Plaetze[0]);
+            var ende = fahrt.Voraus(1000);
+            var bahn = Marktparkplaetze.Einfahrt(zufahrt, zufahrt.Plaetze[0]);
+            Pruefe.Wahr(ende == bahn.Bei(bahn.Laenge) && fahrt.Voraus(bahn.Laenge + 1) == ende && fahrt.Voraus(bahn.Laenge - 1) != ende, "die Bahn endet am Platz");
+        });
+
+        yield return ("Karrenausweichen: Hält eine andere Figur sie an, tritt sie trotzdem aus der Bahn des Wagens", () =>
+        {
+            // Sie steht (Bremse 0) in der Bahn eines Wagens, der auf sie zukommt; rechts ist frei
+            (int Beruehrt, float Quer) Steht(bool wieBisher)
+            {
+                const float Dt = 1f / 15, Geht = 1.3f, Wand = 1.8f;
+                var (q, winkel, seite, beruehrt) = (0f, 0f, 0, 0);
+                for (var wagen = 14f; wagen > -4f; wagen -= 1.5f * Dt)
+                {
+                    var streifen = new Karrenausweichen.Streifen { Tempo = 1.5f };
+                    streifen.Teile.AddRange([new Huelle(wagen + 1, -0.6f, -1, 0, 2, 1.1f), new Huelle(wagen - 2, -0.6f, -1, 0, 1.5f, 0.6f)]);
+                    for (var m = 0; m < 14; m++) streifen.Teile.Add(new Huelle(wagen - 4 - m, -0.6f, -1, 0, 0.6f, 1.1f));
+                    var proben = Enumerable.Range(-1, Karrenausweichen.Sicht + 2).Select(k => new Karrenausweichen.Probe(k, 0, 0, 1)).ToArray();
+                    var e = Karrenausweichen.Rechnen(proben, [streifen], Radius, 0f, q, -Wand, Wand, seite, Geht);
+                    seite = e.Seite;
+                    var tempo = wieBisher ? float.IsInfinity(e.Halt) ? 0f : 0.4f * Geht : Karrenausweichen.Seittempo(e, 0f, Geht);
+                    q = Math.Clamp(Karrenausweichen.Schritt(q, e.Ziel, e, tempo, winkel, Dt), -Wand, Wand);
+                    if (streifen.Teile.Take(2).Min(t => t.Abstand(0, q)) <= Radius) beruehrt++;
+                }
+                return (beruehrt, q);
+            }
+            Pruefe.Gleich(0, Steht(false).Beruehrt, "Berührungen");
+            Pruefe.Wahr(Steht(true).Beruehrt > 10, $"Gegenprobe: bisher {Steht(true).Beruehrt} Bilder im Wagen");
+            Pruefe.Gleich(1.3f, Karrenausweichen.Seittempo(new(0, 0, false, false, 0, 0), 1.3f, 1.3f), "ohne Wagen ihr eigenes Tempo");
         });
     }
 

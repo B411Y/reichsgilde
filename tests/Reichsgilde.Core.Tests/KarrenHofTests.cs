@@ -49,6 +49,13 @@ static class KarrenHofTests
             Vector2[] weg = [new(0, 0), new(0, 4), new(3, 4), new(3, 9), new(60, 9)];
             var versuche = 0;
             var gewaehlt = Wegbogen.Hofbogen(weg, _ => { versuche++; return false; });
+            var (alle, imSchritt) = (versuche, 0);
+            foreach (var s in Wegbogen.HofbogenSchritte(weg, _ => { imSchritt++; return false; }))
+            {
+                Pruefe.Wahr(imSchritt <= 1, "höchstens eine Probefahrt je Schritt");
+                (alle, imSchritt) = (alle - imSchritt, 0);
+                if (s is not null) Pruefe.Wahr(alle == 0 && ReferenceEquals(s, weg), "alle Proben, derselbe Weg");
+            }
             Pruefe.Wahr(versuche > 0, "Bögen wurden geprüft");
             Pruefe.Wahr(ReferenceEquals(gewaehlt, weg), "der alte Weg");
         });

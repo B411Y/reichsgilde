@@ -19,13 +19,19 @@ internal static class Wegbogen
     /// Ersetzt enge Ecken (örtlicher Halbmesser unter <paramref name="rmin"/>, Drehung mindestens 12 Grad, höchstens 150 Grad) durch Bögen mit <paramref name="rmin"/>.
     /// <paramref name="frei"/> fragt, ob der Streifen um einen Punkt (Zugpunkt des Wegs, Meter Halbbreite) frei ist; die Ecke bleibt, wenn der neue Bogen nirgends frei ist.
     /// </summary>
-    internal static Vector2[] Ausholen(IReadOnlyList<Vector2> weg, float rmin, Func<Vector2, float, bool> frei)
+    internal static Vector2[] Ausholen(IReadOnlyList<Vector2> weg, float rmin, Func<Vector2, float, bool> frei) => Zuletzt(AusholenSchritte(weg, rmin, frei));
+
+    /// <summary>Führt eine der Rechnungen in Schritten zu Ende: Sie gibt nach jedem kurzen Schritt null und zuletzt den Weg.</summary>
+    internal static T Zuletzt<T>(IEnumerable<T?> schritte) where T : class => schritte.Last()!;
+
+    /// <summary>Wie <see cref="Ausholen"/>, Ecke für Ecke.</summary>
+    internal static IEnumerable<Vector2[]?> AusholenSchritte(IReadOnlyList<Vector2> weg, float rmin, Func<Vector2, float, bool> frei)
     {
-        if (weg.Count < 3) return weg.ToArray();
+        if (weg.Count < 3) { yield return weg.ToArray(); yield break; }
         const float Schritt = 0.5f;
         var p = Gleichmaessig(weg, Schritt);
         int n = p.Count;
-        if (n < 12) return weg.ToArray();
+        if (n < 12) { yield return weg.ToArray(); yield break; }
         // Kurs und Halbmesser je Probe (Fenster 2 m vor und zurück)
         var halb = (int)MathF.Round(2f / Schritt);
         var kruemm = new float[n];
@@ -42,6 +48,7 @@ internal static class Wegbogen
         for (int i = halb; i < n - halb;)
         {
             if (kruemm[i] * rmin <= 1) { i++; continue; }
+            yield return null;
             // Lauf enger Probestellen (kleine Lücken zusammenfassen)
             int a0 = i, b0 = i;
             for (int j = i; j < n - halb && j <= b0 + 4; j++)
@@ -72,9 +79,9 @@ internal static class Wegbogen
             ergebnis.AddRange(bogen);
             naechster = bis;
         }
-        if (naechster == 0) return weg.ToArray();
+        if (naechster == 0) { yield return weg.ToArray(); yield break; }
         for (int k = naechster; k < n; k++) ergebnis.Add(p[k]);
-        return ergebnis.ToArray();
+        yield return ergebnis.ToArray();
     }
 
     /// <summary>Halbmesser (Meter), mit denen <see cref="Hofbogen"/> es der Reihe nach versucht: 9 m rollt jedes Gespann ohne Querdrift, enger nur, wenn sonst kein Platz ist.</summary>
@@ -90,9 +97,12 @@ internal static class Wegbogen
     /// Stück bis genau auf den Anker (heim gelesen: er biegt schräg von der Straße vor das Haus). Gewählt wird der größte Halbmesser und darin der kürzeste Bogen, für den
     /// <paramref name="frei"/> den neuen Weg bejaht. Ohne scharfe Ecke am Hof oder ohne freien Bogen bleibt der Weg, wie er ist.
     /// </summary>
-    internal static Vector2[] Hofbogen(Vector2[] weg, Func<Vector2[], bool> frei)
+    internal static Vector2[] Hofbogen(Vector2[] weg, Func<Vector2[], bool> frei) => Zuletzt(HofbogenSchritte(weg, frei));
+
+    /// <summary>Wie <see cref="Hofbogen"/>, eine Probe je Schritt: Wo kein Bogen passt, laufen alle durch (rund 170).</summary>
+    internal static IEnumerable<Vector2[]?> HofbogenSchritte(Vector2[] weg, Func<Vector2[], bool> frei)
     {
-        if (weg.Length < 3 || !ScharfAmHof(weg)) return weg;
+        if (weg.Length < 3 || !ScharfAmHof(weg)) { yield return weg; yield break; }
         const float Schritt = 0.5f;
         var p = Gleichmaessig(weg, Schritt);
         var anker = p[0];
@@ -127,9 +137,10 @@ internal static class Wegbogen
                 bogen.Reverse();
                 bogen.AddRange(p.Skip(i));
                 var neu = bogen.ToArray();
-                if (!ScharfAmHof(neu) && !Verdeckt(weg, neu) && frei(neu)) return neu;
+                if (!ScharfAmHof(neu) && !Verdeckt(weg, neu) && frei(neu)) { yield return neu; yield break; }
+                yield return null;
             }
-        return weg;
+        yield return weg;
     }
 
     /// <summary>
@@ -145,14 +156,18 @@ internal static class Wegbogen
     /// <param name="vorher">Der Weg ohne Hofbogen; er führt am Haus vorbei auf der Straße und zuletzt im Haken zum Anker.</param>
     /// <param name="tore">Durchfahrten der Stadttore (<see cref="Durchfahrten"/>).</param>
     /// <param name="tiefe">Wie tief (Meter) ein Wagen auf so vielen Metern des Weges ab dem Hof in ein Hindernis ragt (<see cref="Hoftiefe"/>); ab der Grenze (dritter Wert) darf sie abbrechen.</param>
-    internal static Vector2[] VorDemTor(Vector2[] weg, Vector2[] vorher, float spur, IReadOnlyList<Marktflaeche.Rechteck> tore, Func<Vector2[], float, float, float> tiefe, Tormerker? merker = null, bool ankunft = false)
+    internal static Vector2[] VorDemTor(Vector2[] weg, Vector2[] vorher, float spur, IReadOnlyList<Marktflaeche.Rechteck> tore, Func<Vector2[], float, float, float> tiefe, Tormerker? merker = null, bool ankunft = false) =>
+        Zuletzt(VorDemTorSchritte(weg, vorher, spur, tore, tiefe, merker, ankunft));
+
+    /// <summary>Wie <see cref="VorDemTor"/>, eine Lage je Schritt.</summary>
+    internal static IEnumerable<Vector2[]?> VorDemTorSchritte(Vector2[] weg, Vector2[] vorher, float spur, IReadOnlyList<Marktflaeche.Rechteck> tore, Func<Vector2[], float, float, float> tiefe, Tormerker? merker = null, bool ankunft = false)
     {
-        if (Torsuche.Fuer(weg, vorher, spur, tore, tiefe) is not { } suche) return weg;
-        if (merker?.Gemerkt(suche, ankunft) is { } bekannt) return bekannt;
-        if (merker is { Aufschieben: true }) { merker.Offen.Enqueue((suche, ankunft)); return weg; }
-        while (!suche.Weiter()) { }
+        if (Torsuche.Fuer(weg, vorher, spur, tore, tiefe) is not { } suche) { yield return weg; yield break; }
+        yield return null;
+        if (merker?.Gemerkt(suche, ankunft) is { } bekannt) { yield return bekannt; yield break; }
+        while (!suche.Weiter()) yield return null;
         merker?.Merken(suche, ankunft);
-        return suche.Ergebnis;
+        yield return suche.Ergebnis;
     }
 
     /// <summary>
@@ -203,8 +218,6 @@ internal static class Wegbogen
             while (ab + 10 < p.Count && ab * Schritt < HofWeit && !Gerade(p, ab, 10)) ab++;
             return ab == 0 || ab + 10 >= p.Count || ab * Schritt >= HofWeit ? null : new(weg, p, ab, spur, tore, tiefe);
         }
-
-        internal bool Unberuehrt => _stufe == 0 && _weiter == 0;
 
         /// <summary>Prüft die nächste Lage; wahr, wenn die Suche fertig ist.</summary>
         internal bool Weiter()
@@ -265,18 +278,8 @@ internal static class Wegbogen
         /// <summary>So viele volle Suchen gab es (für die Messung).</summary>
         internal int Suchen { get; private set; }
 
-        /// <summary>Eine nötige Suche nur hinterlegen (<see cref="Offen"/>), statt sie sofort zu Ende zu führen; bis dahin bleibt der Weg, wie er ist.</summary>
-        internal bool Aufschieben { get; init; }
-        internal Queue<(Torsuche Suche, bool Ankunft)> Offen { get; } = new();
-
-        /// <summary>Führt die hinterlegten Suchen einen kurzen Schritt weiter; falsch, wenn keine offen ist.</summary>
-        internal bool Weiter()
-        {
-            if (!Offen.TryPeek(out var o)) return false;
-            if (o.Suche.Unberuehrt && Gemerkt(o.Suche, o.Ankunft) is not null) Offen.Dequeue(); // eine andere Fahrt fand sie schon
-            else if (o.Suche.Weiter()) { Offen.Dequeue(); Merken(o.Suche, o.Ankunft); }
-            return true;
-        }
+        /// <summary>Wo sich nichts fand, darf wieder gesucht werden: Die Stadt hat sich geändert, vielleicht steht dort jetzt nichts mehr im Weg.</summary>
+        internal void LeereVergessen() => _bekannt.RemoveAll(b => b.Lage is null);
 
         /// <summary>Der Weg mit einer gemerkten Lage, wenn sie auch hier frei genug ist.</summary>
         internal Vector2[]? Gemerkt(Torsuche suche, bool ankunft)
@@ -397,9 +400,10 @@ internal static class Wegbogen
     internal static bool HofFrei(Vector2[] weg, float spur, IReadOnlyList<Marktflaeche.Rechteck> sperren, float weit = HofPruefung)
     {
         if (sperren.Count == 0) return true;
+        var nah = new Umgebung(sperren);
         return Hoffahren(weg, spur, weit, u =>
         {
-            foreach (var r in sperren) if (Beruehrt(u, r)) return false;
+            foreach (var r in nah.Um(u)) if (Beruehrt(u, r)) return false;
             return true;
         });
     }
@@ -424,9 +428,10 @@ internal static class Wegbogen
             }
             if (nah > 0.02f) ab = stelle;
         }
+        var hier = new Umgebung(sperren);
         return Hoffahren(weg, spur, ab + HofPruefung, u =>
         {
-            foreach (var r in sperren) if (Beruehrt(u, r)) return false;
+            foreach (var r in hier.Um(u)) if (Beruehrt(u, r)) return false;
             return true;
         }, ab + 1f);
     }
@@ -435,12 +440,41 @@ internal static class Wegbogen
     internal static float Hoftiefe(Vector2[] weg, float spur, IReadOnlyList<Marktflaeche.Rechteck> sperren, float weit, bool ankunft, float grenze = float.MaxValue)
     {
         var tief = 0f;
+        var nah = new Umgebung(sperren);
         Hoffahren(weg, spur, weit, u =>
         {
-            foreach (var r in sperren) if (Beruehrt(u, r)) tief = Math.Max(tief, Tiefe(u, r));
+            foreach (var r in nah.Um(u)) if (Beruehrt(u, r)) tief = Math.Max(tief, Tiefe(u, r));
             return tief < grenze; // schlechter als der beste bisher: Den Rest der Fahrt braucht niemand
         }, ankunft ? float.MaxValue : null);
         return tief;
+    }
+
+    /// <summary>
+    /// Die Sperrflächen in der Nähe des Ortes, der gerade geprüft wird. In der Stadt sind es im Ganzen Tausende, und eine Probefahrt fragt alle 0,25 m: Neu gesucht wird erst,
+    /// wenn sie <see cref="Weit"/> Meter weiter ist.
+    /// </summary>
+    internal sealed class Umgebung(IReadOnlyList<Marktflaeche.Rechteck> alle)
+    {
+        const float Weit = 8f;
+        readonly List<Marktflaeche.Rechteck> _nah = new();
+        float _x = float.NaN, _z, _halb;
+
+        /// <summary>Alle, die so weit (Meter in x oder z) um den Ort reichen, und einige mehr.</summary>
+        internal List<Marktflaeche.Rechteck> Um(float x, float z, float halb)
+        {
+            if (Math.Abs(x - _x) <= Weit && Math.Abs(z - _z) <= Weit && halb <= _halb) return _nah;
+            (_x, _z, _halb) = (x, z, halb);
+            _nah.Clear();
+            for (var i = 0; i < alle.Count; i++)
+            {
+                var r = alle[i];
+                var weit = r.HalbU + r.HalbV + halb + Weit + 0.01f;
+                if (Math.Abs(r.X - x) <= weit && Math.Abs(r.Z - z) <= weit) _nah.Add(r);
+            }
+            return _nah;
+        }
+
+        internal List<Marktflaeche.Rechteck> Um(in Marktflaeche.Rechteck u) => Um(u.X, u.Z, Math.Max(5f, u.HalbU + u.HalbV));
     }
 
     // Um so viel müsste eines der beiden Rechtecke rücken, damit sie sich nicht mehr überdecken
@@ -460,7 +494,7 @@ internal static class Wegbogen
     /// </summary>
     internal static List<Marktflaeche.Rechteck> Hoffahrt(Vector2[] weg, float spur, float weit = HofPruefung)
     {
-        var fahrt = new List<Marktflaeche.Rechteck>(2048);
+        var fahrt = new List<Marktflaeche.Rechteck>(2600);
         Hoffahren(weg, spur, weit, u => { fahrt.Add(u); return true; });
         return fahrt;
     }
@@ -516,9 +550,14 @@ internal static class Wegbogen
     /// Die Sperrflächen, die für den <see cref="Hofbogen"/> zählen: ohne die, die der Wagen auf dem bisherigen Weg schon streift (Traufen und Zäune enger Gassen),
     /// und ohne die, die weiter vom Hof liegen, als dort je gefahren wird.
     /// </summary>
-    internal static List<Marktflaeche.Rechteck> HofSperren(Vector2[] vorher, float spur, IEnumerable<Marktflaeche.Rechteck> umrisse)
+    internal static List<Marktflaeche.Rechteck> HofSperren(Vector2[] vorher, float spur, IEnumerable<Marktflaeche.Rechteck> umrisse) => HofSperren(vorher, HofSperrenFahrt(vorher, spur), umrisse);
+
+    /// <summary>Die Fahrt auf dem bisherigen Weg für <see cref="HofSperren(Vector2[], List{Marktflaeche.Rechteck}, IEnumerable{Marktflaeche.Rechteck})"/>; der neue Weg ist einige Meter kürzer.</summary>
+    internal static List<Marktflaeche.Rechteck> HofSperrenFahrt(Vector2[] vorher, float spur) => Hoffahrt(vorher, spur, 2 * HofPruefung);
+
+    /// <summary>Dasselbe mit der schon gefahrenen Fahrt.</summary>
+    internal static List<Marktflaeche.Rechteck> HofSperren(Vector2[] vorher, List<Marktflaeche.Rechteck> fahrt, IEnumerable<Marktflaeche.Rechteck> umrisse)
     {
-        var fahrt = Hoffahrt(vorher, spur, 2 * HofPruefung); // der neue Weg ist einige Meter kürzer
         const float Umkreis = HofPruefung + 12f; // Prüfstrecke, dazu Gespannlänge und Spur
         var hof = vorher[0];
         // Aufeinanderfolgende Umrisse liegen dicht beieinander: Erst der Rahmen um je 32, sonst fragte jede Sperrfläche alle zweitausend ab

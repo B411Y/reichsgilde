@@ -51,6 +51,7 @@ public partial class Stadtansicht
         var schluessel = (von?.Name ?? "", nach?.Name ?? "", karren.Heimat.Name, hafen);
         if (_karrenSonderwege.TryGetValue(schluessel, out var bekannt)) return bekannt;
         Vector3[]? weg = null;
+        var fehlte = _wegFehlt;
         var heimatHalt = KarrenHandelsortHalt(karren.Heimat, hafen);
         if (von is null && nach is null)
         {
@@ -68,8 +69,9 @@ public partial class Stadtansicht
         }
         else if (von is not null && nach is not null)
         {
-            if (w.KarrenverlaufZwischen(von, nach) is { Count: >= 2 } punkte)
-                weg = KarrenWegZwischen(punkte.Select(p => new Vector3((float)p.X, 0, (float)p.Z)).ToArray(), von, nach);
+            var auftrag = new Wegauftrag(von, nach, false);
+            if (_karrenPaarwege.TryGetValue(auftrag, out var fertig)) weg = fertig;
+            else if (KarrenWegZwischenRoh(von, nach) is { } roh) { weg = roh; WegFehlt(auftrag); }
             else if (_betriebe.TryGetValue(von, out var a) && _betriebe.TryGetValue(nach, out var b))
                 weg = KarrenWeg(a).Concat(KarrenWeg(b).Reverse()).ToArray();
         }
@@ -87,7 +89,7 @@ public partial class Stadtansicht
             weg = liste.Concat(dort.Reverse()).ToArray();
         }
         if (weg is { Length: < 2 }) weg = null;
-        if (_torMerker.Offen.Count > 0 && weg is not null) _torVorlaeufig.Add(weg); // noch ohne die Lage vor dem Stadttor: danach neu holen
+        if (_wegFehlt != fehlte) return weg; // noch nicht ausgeholt: nicht merken
         return _karrenSonderwege[schluessel] = weg;
 
         // Von einem Halt am Platz zu einem anderen: der Weg des Kerns (Marktumfahrt), nicht gerade durch den Brunnen
@@ -104,9 +106,21 @@ public partial class Stadtansicht
         }
     }
 
-    // Von Betrieb zu Betrieb: enge Ecken ausholen und die Ecken an beiden Höfen ausrunden, wie auf dem gewohnten Weg
-    private Vector3[] KarrenWegZwischen(Vector3[] weg, Betrieb von, Betrieb nach) =>
-        KarrenWegAusholen(KarrenWegAusholen(weg, KarrenSpur, von).Reverse().ToArray(), KarrenSpur, nach, ankunft: true).Reverse().ToArray();
+    // Von Betrieb zu Betrieb die Strecke des Kerns; null ohne Strecke
+    private Vector3[]? KarrenWegZwischenRoh(Betrieb von, Betrieb nach) =>
+        _wirtschaft?.KarrenverlaufZwischen(von, nach) is { Count: >= 2 } punkte ? punkte.Select(p => new Vector3((float)p.X, 0, (float)p.Z)).ToArray() : null;
+
+    // Dieselbe Strecke, enge Ecken ausgeholt und die Ecken an beiden Höfen ausgerundet wie auf dem gewohnten Weg (in Schritten, KarrenWegAusholen)
+    private IEnumerable<Vector3[]?> KarrenWegZwischen(Betrieb von, Betrieb nach)
+    {
+        if (KarrenWegZwischenRoh(von, nach) is not { } weg) yield break;
+        yield return null;
+        Vector3[]? neu = null;
+        foreach (var s in KarrenWegAusholen(weg, KarrenSpur, von)) if ((neu = s) is null) yield return null;
+        weg = neu!.Reverse().ToArray();
+        foreach (var s in KarrenWegAusholen(weg, KarrenSpur, nach, ankunft: true)) if ((neu = s) is null) yield return null;
+        yield return neu!.Reverse().ToArray();
+    }
 
     /// <summary>
     /// Zeigt den Karren, wenn er auf einer Sonderfahrt ist oder an einem anderen Betrieb steht (siehe oben): true, dann ist er gesetzt und der Aufrufer ist fertig; false:

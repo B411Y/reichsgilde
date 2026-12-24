@@ -308,6 +308,12 @@ internal static class Karrenausweichen
     }
 
     /// <summary>
+    /// Mit welchem Tempo sie vor einem Wagen zur Seite tritt. Auch wer steht, weil er wartet oder eine andere Figur im Weg ist, macht ihm noch Platz, sonst bliebe er in
+    /// der Bahn stehen.
+    /// </summary>
+    internal static float Seittempo(in Ergebnis e, float wirklich, float gehtempo) => e.Aktiv || !float.IsInfinity(e.Halt) ? Math.Max(wirklich, 0.4f * gehtempo) : wirklich;
+
+    /// <summary>
     /// Der seitliche Schritt eines Bildes: zum Ausweichen so schnell, wie sie schräg gehen kann (<see cref="Passantenspur.SeitSchritt"/>), im Notschritt bis <see cref="NotAnteil"/>
     /// ihres Gehtempos, zurück zur Spur langsam.
     /// </summary>

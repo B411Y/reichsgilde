@@ -77,7 +77,7 @@ static class KarrenTorTests
             Pruefe.Wahr(ReferenceEquals(alt, Wegbogen.VorDemTor(alt, vorher, 0.9f, Wegbogen.Durchfahrten(Torseiten), (_, _, _) => 2f)), "kein Platz");
         });
 
-        yield return ("Karren am Tor: Die gefundene Lage wird gemerkt; die nächste Fahrt fährt ein paar Proben statt einer ganzen Suche und bekommt denselben Weg", () =>
+        yield return ("Karren am Tor: Die gefundene Lage wird gemerkt, die nächste Fahrt fährt ein paar Proben statt einer ganzen Suche; nach einem Abriss wird neu gesucht", () =>
         {
             var (proben, sperren) = (0, new List<Rechteck> { Werkstatt });
             sperren.AddRange(Torseiten.Select(t => t.Item2));
@@ -94,15 +94,27 @@ static class KarrenTorTests
             Pruefe.Wahr(proben == 1 && merker.Suchen == 1, $"{proben} Proben statt {suche}, {merker.Suchen} Suchen");
             Rechne(merker, ankunft: true);
             Pruefe.Gleich(2, merker.Suchen, "die andere Richtung sucht selbst");
-            // Verteilt auf mehrere Bilder: erst hinterlegt, dann Schritt für Schritt, zuletzt derselbe Weg
-            var verteilt = new Wegbogen.Tormerker { Aufschieben = true };
-            Pruefe.Wahr(ReferenceEquals(alt, Rechne(verteilt)) && ReferenceEquals(alt, Rechne(verteilt)) && verteilt.Offen.Count == 2, "aufgeschoben");
-            while (verteilt.Weiter()) { }
-            Pruefe.Wahr(Rechne(verteilt).SequenceEqual(ohne) && verteilt.Suchen == 1, $"verteilt gesucht, {verteilt.Suchen} Suchen für zwei Fahrten");
+            // In Schritten: höchstens eine Probefahrt je Schritt, zuletzt derselbe Weg
+            var (verteilt, schritte) = (new Wegbogen.Tormerker(), 0);
+            proben = 0;
+            foreach (var s in Wegbogen.VorDemTorSchritte(alt, vorher, 0.9f, tor, Tiefe, verteilt))
+            {
+                Pruefe.Wahr(proben <= 1, $"{proben} Probefahrten in einem Schritt");
+                (proben, schritte) = (0, schritte + 1);
+                if (s is not null) Pruefe.Wahr(s.SequenceEqual(ohne) && schritte > suche, $"derselbe Weg nach {schritte} Schritten");
+            }
             // Steht inzwischen etwas in der Lage, wird neu gesucht
             sperren.Add(new(ohne[4].X, ohne[4].Y, 1, 0, 1, 1));
             Rechne(merker);
             Pruefe.Gleich(3, merker.Suchen, "die Lage ist verbaut");
+            // „Nichts gefunden“ gilt, bis sich die Stadt ändert: Ist das Hindernis abgerissen, findet die Suche den Weg
+            var nichts = new Wegbogen.Tormerker();
+            sperren.Add(new(ohne[4].X, ohne[4].Y, 1, 0, 15, 15));
+            Pruefe.Wahr(ReferenceEquals(alt, Rechne(nichts)), "alles verbaut");
+            sperren.RemoveRange(sperren.Count - 2, 2);
+            Pruefe.Wahr(ReferenceEquals(alt, Rechne(nichts)) && nichts.Suchen == 1, "gemerkt");
+            nichts.LeereVergessen();
+            Pruefe.Wahr(Rechne(nichts).SequenceEqual(ohne) && nichts.Suchen == 2, "nach dem Abriss neu gesucht");
         });
 
         yield return ("Karren am Tor: Wer vom Deutzer Markt zum Hafen fährt, erscheint ganz auf der Straße und nicht mit dem Heck im Nachbarhaus", () =>
