@@ -23,8 +23,8 @@ public static class HandschuhModell
     /// <summary>Wunschdauer (Sekunden) der Übergänge in die Ziehen-Faust und zurück (Greifen; vorher bei Tempo 1,8 etwa 0,69 s Ruhe→Greifen, 0,56 s Greifen→Ruhe, 0,28 s Zeigen↔Greifen); das Tempo wird aus der Cliplänge der Datei berechnet.</summary>
     public const double FaustUebergangSekunden = 0.12;
 
-    /// <summary>Abspieltempo des Klick-Tippens, etwa 45 % kürzer (vorher 1,5).</summary>
-    public const double TippenTempo = 2.7;
+    /// <summary>Abspieltempo des Klick-Tippens: der 1 s lange Clip in 0,2 s (Nutzer, 23.12.2026; vorher 2,7).</summary>
+    public const double TippenTempo = 5.0;
 
     /// <summary>Überblendzeit (Sekunden) in einen Einmalclip (vorher 0,06) und zurück in die Schleife (vorher 0,10).</summary>
     public const double BlendEinmal = 0.03, BlendSchleife = 0.05;
@@ -75,7 +75,7 @@ public static class HandschuhModell
 
 /// <summary>
 /// Reihenfolge der Clips. Die Hand ist immer in einer Haltung (<see cref="Pose"/>); wechselt der Wunsch, läuft der Übergangsclip, danach die Schleife der neuen Haltung.
-/// Ein Klick (Tippen) geht nur aus der Haltung Zeigen: ist die Hand anders, läuft erst der Übergang dorthin. Wird während des Wartens gezogen (Greifen), entfällt das Tippen.
+/// Ein Klick tippt sofort aus jeder Haltung, auch mitten in einem Übergang; nur von der Tür weg (Bereit) läuft erst der Übergang, damit das Schloss mitgeht. Wird gezogen (Greifen), entfällt das Tippen.
 /// </summary>
 public sealed class HandschuhAblauf
 {
@@ -104,15 +104,15 @@ public sealed class HandschuhAblauf
     /// <summary>Welcher Clip jetzt starten soll (Einmalclip), oder null, wenn nichts zu tun ist (die Schleife der Haltung läuft weiter).</summary>
     public string? Entscheiden(HandPose wunsch)
     {
-        if (EinmalLaeuft) return null;
         if (wunsch == HandPose.Greifen) _tippen = false;
         if (wunsch == HandPose.Bereit && Pose == HandPose.Bereit) _tippen = false; // ein Klick auf die Tür tippt nicht: die Klinke-Folge folgt (KlinkeFolge)
-        if (_tippen)
+        if (_tippen && Pose != HandPose.Bereit && !(EinmalLaeuft && _ende == HandPose.Bereit))
         {
-            if (Pose != HandPose.Zeigen) return Starten(HandschuhModell.Uebergang(Pose, HandPose.Zeigen), HandPose.Zeigen);
             _tippen = false;
             return Starten("Tippen", HandPose.Zeigen);
         }
+        if (EinmalLaeuft) return null;
+        if (_tippen) return Starten(HandschuhModell.Uebergang(Pose, HandPose.Zeigen), HandPose.Zeigen);
         if (Pose == wunsch) return null;
         // Greifen und Bereit haben keinen gemeinsamen Clip: erst zurück in Ruhe, dann weiter
         var ziel = HandschuhModell.HatUebergang(Pose, wunsch) ? wunsch : HandPose.Ruhe;

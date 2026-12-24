@@ -276,6 +276,27 @@ internal sealed class Oberflaechendetails
         return _abgeleitet[quelle] = Erzeugen(quelle);
     }
 
+    // Baustelle (S2-16): dieselbe Oberfläche mit dem Schnitt des Rohbaus. Eine Fassung des Shaders für alle, je Baustelle eine Kopie
+    // des Materials, weil jede ihre eigene Bauhöhe hat.
+    private Shader? _rohbauShader;
+    private readonly Dictionary<Material, ShaderMaterial?> _rohbau = new();
+
+    public ShaderMaterial? RohbauStoff(Material? quelle)
+    {
+        if (quelle is null) return null;
+        _rohbauShader ??= new Shader { Code = "#define ROHBAU\n" + _shader.Code };
+        if (!_rohbau.TryGetValue(quelle, out var vorlage)) _rohbau[quelle] = vorlage = Erzeugen(quelle, variante: _rohbauShader);
+        return (ShaderMaterial?)vorlage?.Duplicate();
+    }
+
+    /// <summary>Kopien aus <see cref="RohbauStoff"/> nach einem Wechsel der Einstellungen nachziehen.</summary>
+    public void Nachfuehren(ShaderMaterial kopie)
+    {
+        kopie.SetShaderParameter("bib_stufe", _stufe);
+        kopie.SetShaderParameter("bib_pom", _parallax);
+        kopie.SetShaderParameter("bib_pixel", _pixel);
+    }
+
     // Nur die abgetrennten Steinflächen bekommen die Variante mit Höhenabfrage im Vertex-Shader.
     private ShaderMaterial? _innenstein;
     private byte[]? _plattenhoehen;
@@ -480,7 +501,15 @@ internal sealed class Oberflaechendetails
     /// </summary>
     private void KantenEinbauen(MeshInstance3D knoten)
     {
-        if (knoten.Mesh is not { } netz || knoten.Skin is not null || _kantenKopien.Contains(netz)) return;
+        if (knoten.Mesh is not { } netz || knoten.Skin is not null) return;
+        var mit = MitKanten(netz);
+        if (mit != netz) knoten.Mesh = mit;
+    }
+
+    /// <summary>Das Netz mit Kantendaten, wenn ein Stoff der Bibliothek darauf liegt, sonst das Netz selbst.</summary>
+    public Mesh MitKanten(Mesh netz)
+    {
+        if (_kantenKopien.Contains(netz)) return netz;
         if (!_kantenNetze.TryGetValue(netz, out var kopie))
         {
             kopie = null;
@@ -491,7 +520,7 @@ internal sealed class Oberflaechendetails
             }
             _kantenNetze[netz] = kopie;
         }
-        if (kopie is not null) knoten.Mesh = kopie;
+        return kopie ?? netz;
     }
 
     /// <summary>Liegt auf mindestens einer Fläche ein Stoff der Bibliothek (mit Schicht je Fläche oder nach Namen), aber keine Figur?</summary>

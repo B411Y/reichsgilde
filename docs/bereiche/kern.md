@@ -109,9 +109,16 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Füllhäuser, 05.12.2026) Die Greybox fasst auch mit jedem vierten Füllhaus (36 Hausplätze) nicht jeHaus × Häuser und bleibt bei der alten Regel der Bürgerdichte; zurück käme sie erst ab etwa 40 Hausplätzen (z. B. keine Füllhäuser an Karrenstraßen: 48, dann aber fast keine Füllhäuser mehr). Entscheidung des Nutzers.
 - Kapazitätsprüfung, Startorte an den Fronten (11.12.2026): In Köln sind zwei der vier Häppchen (Fronten, Stellen) gröber als die übrigen der Prüfung (längstes sonst 4 ms): in den ersten vier bis sechs Läufen eines Prozesses je 105–235 ms, danach je 12–25 ms (Probe 12.12.2026, Release, je Lauf ein Gebäude versetzt; die „rund 110 ms“ vom 11.12. waren solche ersten Läufe). Sie laufen nur nach einer Änderung an Gebäuden, Wegen, Bauzonen oder Mauern. Der Test „Kapazität Köln unter 150 ms“ misst sie nicht (sie sind dort gemerkt). Stört es in der Kartenwerkstatt, `Stadtfronten` und `Bauwesen.Startfrontorte` in Schritten rechnen
 - (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten einstellen) und wird in derselben Minute gespeichert und geladen, zählt das Laden die Einwohner sofort neu, das Original erst im nächsten Tick. Ein weiterer Handel in dieser Minute kostet dann verschieden viel (Probe mit 10 Dolchen: Original 1.728, geladen 1.722 Gulden). Möglich: nach jedem Befehl neu zählen oder die Faktoren speichern. Empfehlung: nach dem Befehl zählen, sobald der Mehrspieler mitten in der Partie lädt
+- (Dauertest) Wer die letzte Kraft eines Hauses entlässt (oder die erste einstellt), ändert die Zahl der wirtschaftenden Häuser; der Markt rechnet erst ab dem nächsten Tick damit (`Stadtwirtschaft.EinwohnerZaehlen`), das Laden sofort. In derselben Minute (Pause) gespeichert und geladen gelten darum andere Preise als ungeladen. Empfehlung: `EinwohnerZaehlen` nach jedem Befehl des Boten außerhalb eines Ticks – ändert die Marktfaktoren innerhalb der Minute, darum nicht nebenbei gemacht.
+- (Dauertest) Spielstände aus Köln, die schon mit zwei gleichnamigen Gruben begonnen haben, lädt der Kern weiter nicht („steht an mehreren Plätzen“). Empfehlung: beim Laden den zweiten, unbesetzten Platz umbenennen, falls jemand so einen Stand hat.
+- (Dauertest) `EntwicklerDiebeshaus` öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für Entwickler, der Dauertest würfelt den Befehl darum nicht.
+- (Mehrspieler, Prüfung 23.12.2026) Offene Befunde mit Vorschlag in [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-2312.md): `Beenden` beim Bankrott eines Menschen, Sofort-Befehle in der eigenen Pause, Spielerplätze (wer darf für welches Haus befehlen), Entwicklerschalter, doppelte Hausnamen, Karrenbefehle nach Listenstelle, Vorrang der kleineren Hausnummer im selben Tick.
 - (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Seit dem Zusammenführen mit den KI-Befunden verkauft und kündigt die KI in dieser Stunde nicht mehr, ein Mensch kann es dort nicht (Befehle laufen nicht mitten in der Abrechnung): Der Fall kommt im Spiel nicht mehr vor. Eine Regel dafür wäre nur noch Absicherung. Entscheidung des Nutzers.
 - (Lohn ab der Einstellung, 22.12.2026, an spiel-ki) Die KI legt beim Einstellen weiter einen vollen Jahreslohn zurück (`KiRivale.PersonalBesetzen`, ebenso bei Wächtern), obwohl sie abends nur noch den Rest des Jahres zahlt. Das ist vorsichtig, nicht falsch. Empfehlung: so lassen, eine Änderung nur mit Messung.
 - (Karrenweg am Brunnen, 23.12.2026) Beginnt oder endet eine Fahrt zwischen zwei Betrieben oder zum Hafen weniger als 4,5 m neben der Platzmitte, lässt `Marktumfahrt` den Weg unverändert, und er geht durch den Brunnen. Das kann nur ein Hof vor einer Platzseite ohne Straße auslösen; in Köln und auf der Probestadt gibt es keinen, auf Karten aus der Kartenwerkstatt ist es möglich.
+- (Dauertest) `EntwicklerDiebeshaus` öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für Entwickler, der Dauertest würfelt den Befehl darum nicht.
+- (Balancing, 23.12.2026) Messung nach PR #696 (main 08bea727, WIRTSCHAFTSMODELL „Balancing nach PR #696“, Seite für den Nutzer `docs/entwuerfe/balancing-2312.md`): verfehlt sind Tischler (−17 %), Startplätze der Warenberufe (nah +32 bis +47 %, weit −25 bis −37 %) und wagemutig geführt Geldleiher, Tischler, Schmied (+25 / −21 / −14 %). Fünf Vorschläge mit Probe, Entscheidung des Nutzers: Holzwaren +3 %, Ablass billiger, Karrentempo × 1,5, Wechselgebühr 0,0079, Amtsgehälter × 0,75. Danach Wirt, Ablass und Dieb nachstellen und neu messen.
+- (Balancing, 23.12.2026) Die Messung kennt keinen nachlässigen Spieler, nur drei KI-Charaktere. Empfehlung: eigener Messspieler (kauft spät nach, lässt Plätze leer). Entscheidung des Nutzers.
 
 ## Entscheidungen
 
@@ -143,7 +150,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 
 ## Entscheidungen
 
-### Begleitschutz: eine Formel (W-3, PR #…)
+### Begleitschutz: eine Formel (W-3, PR #669)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -176,7 +183,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Betriebsplatz | Bei eingerasteten Werkstätten gilt der Winkel der Front. Bauvorschau, Karren und Darstellung nutzen dieselbe Fläche. Ein schräger Hof kann dadurch eine andere Zufahrt und Fahrzeit haben. Gespeicherte Rechtecke und Datenversion bleiben erhalten. | 15.12.2026 |
 | Flächen | Kern und Darstellung bestimmen das größte passende Giebelmodul mit der Toleranz des Trennachsentests. Das L-Eckhaus muss einschließlich Hof frei sein. Bei schiefem Anschluss darf der betroffene Flügel bis zu 30 cm kürzer werden, solange mindestens 80 % des Nennmaßes bleiben. | 15.12.2026 |
 
-### Überfall draußen an der Überfallstelle (UE-1 = A, Datenversion 110, PR #…)
+### Überfall draußen an der Überfallstelle (UE-1 = A, Datenversion 110, PR #678)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -187,7 +194,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Ausgleich (UE-2) | Nutzer 21.12.2026: draußen ja, aber nicht mehr Überfälle als vorher. Die Chance richtet sich wieder nach der Tageszeit der Abfahrt (`Karren.UeberfallNacht`, gespeichert nur bei offenem Überfall); gewürfelt wird an der Stelle. Messung wie oben, nachher2 8db7cd496: Karrenüberfall 97,9 → 97,2 (vorher 0e77265d1), Angriffe je Fahrt Normal 7,16 → 7,18 %, Stadtwache 6,17 → 6,18 %, Schwer 7,94 → 7,79 %, Keine 7,05 → 6,52 % (nur rund 2.000 Fahrten, Streuung); Abwehrquoten gleich. | 21.12.2026 |
 | Begleiter (UE-3) | Nach einem gelungenen Überfall ist der Karren leer, die Begleiter verschwinden mit der Ladung (Darstellung zeigt Geleit nur am beladenen Karren). | 21.12.2026 |
 
-### Versehrungen sichtbar – Abfragen (VS-1, Weg A, PR #…)
+### Versehrungen sichtbar – Abfragen (VS-1, Weg A, PR #687)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -196,7 +203,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Bruchverband | Solange `Person.Krankheit` der Knochenbruch ist. Beginn = Ende − `dauer` + 1 (nur Jahr; der Tick wird nicht gespeichert). Glied immer das Bein, weil daraus „Lahm“ werden kann. | 22.12.2026 |
 | Medicus-Hinweis | Befund aus dem Konzept bestätigt: `FamilienAnzeige.MedicusVerhindert` zeigte allen die Grundchance 25 %, auch Starken (12,5 %) und schon Lahmen (keine Gefahr). Der Wurf war richtig, nur die Anzeige falsch – kein Balancing. Die Anzeige liest jetzt `AnlassRisiken(p, AnlassBruchVerheilt)` mit einer Nachkommastelle und entfällt bei vorhandenem „Lahm“ (kleine Änderung in `game/scripts/FamilienAnzeige.cs`, Bereich Oberfläche). | 22.12.2026 |
 
-### Verstärkte Eichentür statt Eisentür (PR #…)
+### Verstärkte Eichentür statt Eisentür (PR #693)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -204,7 +211,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Datenversion | Bleibt 110: Kein Wert, kein Feld und keine Regel ändert sich, nichts im Code fragt danach. Ein Spielstand bringt seine Daten mit; alte Partien laden unverändert und zeigen weiter „Eisentür“, neue den neuen Namen. | 22.12.2026 |
 | Merge | Erst zusammen mit dem Türmodell. | 22.12.2026 |
 
-### Befunde der API-Prüfung: Bauen, Gelände, Kartenwerkstatt (PR #…)
+### Befunde der API-Prüfung: Bauen, Gelände, Kartenwerkstatt (PR #696)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -219,7 +226,7 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Datei ohne `gebaeude` | Neue Gebäude werden geschrieben; ohne Gebäude fehlt der Abschnitt weiter. | 22.12.2026 |
 | Umriss Umlandbetrieb | Beim Setzen verlangt `PruefeStelle` noch keinen Betriebsnamen; beim Ziehen und in der Fehlerliste schon. | 22.12.2026 |
 
-### Befunde der Code-Prüfung (PR #…)
+### Befunde der Code-Prüfung (PR #692)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -265,6 +272,7 @@ Fahrzeiten in Köln, Spielminuten vorher → nachher (360 ist die Höchstdauer):
 | Messung | Cloud-Rechner mit 4 Kernen, gemessen auf main 6be18fa7 + dieser PR: seriell 5:49 bis 6:45 → 3:54 bis 4:18 Minuten, `--parallel` (2 Fäden) 3:54 → 2:43, `--parallel=4` 2:51 → 2:19 und 2:22. Ausgaben aller Tests bis auf Zeitangaben gleich, `messen 15 6` mit und ohne Greybox zeichengleich. | 23.12.2026 |
 | Datenversion | Bleibt: kein Wert, keine Regel, kein Feld im Spielstand geändert. | 23.12.2026 |
 ### Befunde der Wirtschaftsprüfung (PR #…)
+### Befunde der Wirtschaftsprüfung (PR #696)
 
 Tests: `WirtschaftsBefundeTests`. Keine Werte und keine Datenversion geändert.
 
@@ -282,7 +290,7 @@ Tests: `WirtschaftsBefundeTests`. Keine Werte und keine Datenversion geändert.
 | Barde | Ab 22 Uhr nicht mehr buchbar, außer im Gasthaus: Am Stammtisch wirkt er noch zum Jahreswechsel. | 22.12.2026 |
 | Erfahrung im Umland | Bei zwei Rohstoffen sammelt niemand Erfahrung, wenn jeder Rohstoff, an dem gearbeitet wird, stillsteht. | 22.12.2026 |
 
-### Lohn ab der Einstellung (PR #…)
+### Lohn ab der Einstellung (PR #696)
 
 Tests: `LohnAbEinstellungTests`. Keine Werte und keine Datenversion geändert.
 
@@ -295,7 +303,7 @@ Tests: `LohnAbEinstellungTests`. Keine Werte und keine Datenversion geändert.
 | Rücklage | `OffeneJahreskosten` und `OffeneKosten` rechnen die Löhne ab der Einstellung, für den Verwalter und die Hochrechnung der KI. Lohnkosten im Jahr, Lohn je Arbeiter und Gewinn je Stück bleiben Jahresbeträge. | 22.12.2026 |
 | Sollwerte | `AlterSpielstandSollwertTests` (drei Jahre) und `HafenRuhtTests` (drittes Jahr) sind neu gerechnet, allein wegen des Lohnbeginns: Löscht man ihn im selben Kern nach jeder Minute, gelten überall die alten Werte. Für den Sammelstand siehe „Zusammenführen der API-Prüfung“. `BetriebsrechnungTests` erwartet den Lohn eines um 9 Uhr Eingestellten jetzt ab 9 Uhr statt für das ganze Jahr. | 22.12.2026 |
 
-### Befunde der Code-Prüfung: Familie, Geheimnisse, Rat, Gericht, Unterwelt (PR #…)
+### Befunde der Code-Prüfung: Familie, Geheimnisse, Rat, Gericht, Unterwelt (PR #696)
 
 Jeder Fall ist mit einem Test in `ApiLebenTests` nachgestellt, der ohne die Behebung scheitert. Werte und Datenversion bleiben.
 
@@ -313,7 +321,7 @@ Jeder Fall ist mit einem Test in `ApiLebenTests` nachgestellt, der ohne die Behe
 | Hauschronik | Einträge der Jahresrechnung stehen im alten Jahr, wie Tod und Erbfolge (`Stadtwirtschaft.RechnetAltesJahrAb`); alte Einträge bleiben. Dazu Gründungsalter und „geb.“ berichtigt. Im Entwicklerfenster hat auch ein Kind ohne zweiten Elternteil Talente. | 22.12.2026 |
 | Sollwerte | Der dritte Wert in `AlterSpielstandSollwertTests` ist neu, allein wegen der zweiten Klage (Gerichtstag 1408): Ohne diese eine Änderung galten im selben Kern alle drei alten Werte. `HauschronikUrteilTests` erwartete das neue Jahr und damit den Fehler. | 22.12.2026 |
 
-### Krötenschleim, Geldleiher, zweite Klage, Ämtersperre (PR #…)
+### Krötenschleim, Geldleiher, zweite Klage, Ämtersperre (PR #696)
 
 Tests in `ApiLebenTests`. Werte und Datenversion bleiben.
 
@@ -325,7 +333,7 @@ Tests in `ApiLebenTests`. Werte und Datenversion bleiben.
 | Zweite Klage | Nutzer: Wird sie eingestellt, behält die Stadt die Gerichtsgebühr (unverändert). | 22.12.2026 |
 | Ämtersperre | Verdacht nachgestellt, kein Fehler, nichts geändert: Ein am Ende von Jahr J verurteilter Ratsherr ist in den Sitzungen am Ende von J, J+1 und J+2 gesperrt und in J+1 bis J+3 ohne Amt, also drei volle Jahre, wie Spielbuch und Urteil sagen. Die Sitzung am Ende von J+3 besetzt die Ämter für das vierte Jahr. Der Pranger rechnet genauso. | 23.12.2026 |
 
-### Zusammenführen der API-Prüfung (PR #…)
+### Zusammenführen der API-Prüfung (PR #696)
 
 Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte und Datenversion (110) bleiben.
 
@@ -336,3 +344,46 @@ Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte un
 | Texte | Lexikon, Ladetipps und Spielbuch nennen dazu: Lohn ab der Einstellung und beim Gehen, Karren vom Anfang ohne Erlös, Standesgebühr in bar, Ausfall nach dem höchsten Kassenstand, Barde nur bis 22 Uhr, Lohngrenze der KI. | 23.12.2026 |
 | Freiherr | Nutzer: „Kaiserliche Privilegien beanspruchen“ ist gestrichen, dafür gibt es keine Regel. `privilegien` fehlt beim Freiherrn in `wirtschaft.json`; das Rathaus lässt die Zeile dann weg. Spielstände bringen ihre Daten mit, alte Partien zeigen den Satz weiter. | 23.12.2026 |
 | Leerzeichen im Lexikon | `SpielertexteTests` prüft: nach jedem Satzzeichen ein Leerzeichen. | 23.12.2026 |
+
+### Betriebsname wächst beim Ausbau mit (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Regel | Nutzer (ET-8 „ja“): Der Name wächst beim Ausbau mit, bei allen Berufen gleich, für Spieler und KI: „Gießerei an der Ostgasse“ → „Schmiede an der Ostgasse“ → „Goldschmiede an der Ostgasse“. Nur die Betriebsart am Anfang wechselt, sofort beim Befehl (wie die Stufe); Lage, Hausname und Zusatz „II“ bleiben. „am“ und „an der“ hängen an der Straße, nicht an der Art. | 23.12.2026 |
+| Eigener Name | Das Spiel hat keinen Befehl zum Benennen. Ein Name, der nicht mit einer Betriebsart des Berufs beginnt, bleibt trotzdem unverändert. | 23.12.2026 |
+| Doppelte Namen | Regel des Neubaus: Ist der neue Name vergeben, bekommt er die nächste freie römische Zahl (nie zwei Zusätze). Ein früherer Name bleibt vergeben: Eine neue Gießerei an der Ostgasse heißt dann „… II“. Sonst zeigten alte Meldungen und Beweise auf das falsche Haus. | 23.12.2026 |
+| Verweise | Alle Verzeichnisse nach Namen ziehen mit. Meldungen, Vorfälle und Spuren vor Gericht behalten den damaligen Namen und finden den Betrieb über die Liste der früheren Namen, ebenso Befehle von vor dem Ausbau. Fuhrleute und Arbeiter behalten ihr Aussehen (`UrsprungsName`). | 23.12.2026 |
+| Spielstand | Neues Feld `FruehereNamen`, fehlt ohne Umbenennung. Datenversion bleibt 110. Beim Laden wird nichts umbenannt: Ein geladener Stand soll genau der gespeicherte sein, und der Spieler fände seinen Betrieb sonst ohne Meldung unter anderem Namen. Der nächste Ausbau holt den Namen nach; eine Goldschmiede aus einem alten Stand behält ihren. Nutzer: so lassen, nichts beim Laden umbenennen. | 23.12.2026 |
+| Gegenprobe | `AlterSpielstandSollwertTests` rechnet im zweiten und dritten Jahr mit neuen Namen. Setzt man nur die Namen zurück (`Spielstandfelder.MitAltenBetriebsnamen`), gelten alle drei Sollwerte bitgleich weiter: Die Partie rechnet gleich. | 23.12.2026 |
+| Gemerkte Namen in Tafeln | Karrenziel, Schiffsquelle und vorgewählte Karren folgen dem neuen Namen. Gibt es das Ziel nicht mehr, springt auch der gemerkte Wert auf „Markt“: Liste und Auftrag nennen immer dasselbe. | 23.12.2026 |
+
+### Lumpen heißen Stoff (Datenversion 111, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Name | Nutzer: „dass aus Lumpen das umbenannt wird in Stoff“. Die Ware heißt in Daten, Lexikon, Spielbuch, Icon und Innenraum-Modell „Stoff“; Preis, Zeit und Rezepte bleiben (Papier aus 2 Stoff). | 23.12.2026 |
+| Alte Spielstände | `Speichern/Warenumbenennung.cs` bildet „Lumpen“ beim Laden an einer Stelle auf „Stoff“ ab (Schlüssel, Werte, Berufsbeschreibung). Meldungen und Chronik behalten den alten Text. | 23.12.2026 |
+| Bleibt | Der Werkstoff „Lumpen“ in den gebauten Modellen und `materialbibliothek.json` (Tuch an Vorhängen, Kitteln, Betten) ist keine Ware; ein neuer Name hieße alle Modelle neu bauen. Ebenso die Lumpen des Bettlers. | 23.12.2026 |
+| Gegenprobe | Dieselbe Partie mit beiden Namen läuft fünf Jahre bitgleich (`WarenumbenennungTests`). Die Sollwerte gelten nach Rückbenennung unverändert. | 23.12.2026 |
+### Dauertest mit Zufall (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aufbau | `Dauertest*.cs`: Aus einer Startzahl entstehen Startoptionen und zufällige Befehle aller Arten (per Reflexion, neue Befehle sind von selbst dabei), gültige und Unfug. Nach jedem Befehl: kein Absturz, Ablehnung mit Grund und ohne Änderung, Regeln am Spielstand (`Dauertestregeln`, je mit Fundstelle im Kern). Eine zweite Partie läuft über den Befehlsboten, wird zufällig gespeichert und geladen und muss bitgleich bleiben. Funde werden automatisch gekürzt. Der Zufall des Testers (`System.Random`) berührt den des Kerns nicht. | 23.12.2026 |
+| Aufruf | `messen dauertest [Startzahlen] [Jahre]` – ein Zweig in `Messung.cs` wie die anderen langen Läufe, kein neuer Testschalter, `Program.cs` unberührt. Im Testlauf nur drei feste Startzahlen (`DauertestTests`, zusammen unter 20 s, in `LangsameTests`). `StressTests` prüft den Stress der Personen und ist kein Belastungstest – darum neue Dateien. | 23.12.2026 |
+| Behoben | Je ein Commit mit Test in `DauertestFundeTests`: doppelte Betriebsnamen am Start (Köln, Messstadt: Spielstand nie ladbar), Absturz beim Fang eines schon entlassenen Taschendiebs, Aufzählungswerte, die es nicht gibt, Speichern nach Verkauf und Rückkauf durch ein KI-Haus, unbekannte Ware zurückhalten, beladener Karren beim Umschalten auf automatisch, verkaufte Betriebe als Brandziel, zwei Entwicklerbefehle. Keine Werte, keine Datenversion. | 23.12.2026 |
+| Alte Kölner Stände | Nutzer: „Du musst alte Spielstände nicht reparieren.“ Stände, die vor der Behebung mit zwei gleichnamigen Plätzen begannen, laden weiter nicht; neue Partien bekommen keine doppelten Namen. | 23.12.2026 |
+| Läufe | Zuletzt ohne Fund: 569 Startzahlen, 2.584 Spieljahre, 807.507 Befehle, 8.265 × gespeichert und geladen, auf main 6ca91587 + diesem Zweig. Vor den Behebungen fand jeder Lauf über 60 Startzahlen mehrere. | 23.12.2026 |
+| Seltene Lagen | Befehle, die nur in einer seltenen Lage gehen (Ausbau, Entführung, Erpressung, Leerstand, Buße, Freilassen, Beichtgeheimnis, Knoten …), würfelt der Tester bevorzugt, sobald eine Abfrage des Kerns sie erlaubt; in der schnellen Welt sind Meistergrade, Lebensweise und Stadtrichter früh zu haben. `messen dauertest 60 4 --minuten=15` auf main 08bea7274 + diesem PR: 60 Startzahlen, 221 Spieljahre, 72.551 Befehle, 756 × geladen, kein Fund (Ausbau 32 ×, Buße 58 ×, Leerstand kaufen nur in zwei von vier Läufen je einmal). `Kuerzen` endet nach einer Zahl von Versuchen, nicht nach der Uhr. | 23.12.2026 |
+### Mehrspieler: Prüfung auf Gleichheit (PR #700)
+
+Bericht: [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-2312.md). Tests in `MehrspielerGleichheitTests`. Keine Werte, keine Datenversion, kein neues Format.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Fehler der Oberfläche | Wirft ein Zuhörer eines Kern-Ereignisses, rechnet der Kern zu Ende und gibt alle Fehler danach als `ZuhoererAusnahme` weiter; das Spiel läuft weiter und speichert. Nur andere Ausnahmen (Kernfehler) halten es an. Fehler am Anfang des Ticks (Rückruf eines Befehls) kommen wie bisher sofort: Von der Minute ist noch nichts gerechnet, der nächste Aufruf holt sie nach. | 23.12.2026 |
+| Ende am Jahreswechsel | Die Siegbedingung wird vor `JahrBeendet` geprüft; wer in dem Ereignis speichert, bekommt das Ende in den Spielstand. Die Reihenfolge der Ereignisse bleibt. | 23.12.2026 |
+| Kassenbuch | Posten in fester Reihenfolge, damit die Summen nach dem Laden bitgleich sind. | 23.12.2026 |
+| Textvergleich | Nur nach Zeichenwerten, ein Test durchsucht den Kern. | 23.12.2026 |
+| Befehlsbote | Wartende und aufgezeichnete Befehle sind eigene Kopien. | 23.12.2026 |
+| Dauertest | `--menschen=n` macht KI-Häuser zu Häusern von Menschen, bis der Partieaufbau mehrere kennt. | 23.12.2026 |

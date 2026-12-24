@@ -423,7 +423,7 @@ public sealed class Unterwelt
             _w.Justiz.BeweisGeben(opfer, spur);
         _w.Melden($"{opfer.Inhaber} erhält einen Erpresserbrief von {erpresser.Inhaber}: " +
                   $"{Zahlenformat.Ganz(betrag)} {_w.Daten.Allgemein.Waehrung} Schweigegeld, sonst kommt es vor Gericht.");
-        return Befehlsergebnis.Ok($"Der Brief ist zugestellt. {opfer.Inhaber} hat bis zum Ende des nächsten Jahres Zeit. Aber Vorsicht: Der Brief ist selbst ein Beweis gegen euch.");
+        return Befehlsergebnis.Ok($"Brief zugestellt. {opfer.Inhaber} hat Zeit bis zum Ende des nächsten Jahres. ⚠ Der Brief ist ein Beweis gegen euch.");
     }
 
     /// <summary>
@@ -444,7 +444,7 @@ public sealed class Unterwelt
                   $"{Zahlenformat.Ganz(betrag)} {_w.Daten.Allgemein.Waehrung} Schweigegeld, sonst kommt ein Geheimnis ans Licht.");
         // Nur das Opfer erfährt, worum es geht (mit der Art fürs Siegel); der Satz für alle nennt kein Geheimnis und keine Art.
         _w.Melden(Meldungsart.Sonstiges, $"Der Brief von {erpresser.Inhaber} nennt das Geheimnis: {worum}.", haus: opfer, vertraulich: true, geheimnis: art);
-        return Befehlsergebnis.Ok($"Der Brief ist zugestellt. {opfer.Inhaber} hat bis zum Ende des nächsten Jahres Zeit. Aber Vorsicht: Der Brief ist selbst ein Beweis gegen euch.");
+        return Befehlsergebnis.Ok($"Brief zugestellt. {opfer.Inhaber} hat Zeit bis zum Ende des nächsten Jahres. ⚠ Der Brief ist ein Beweis gegen euch.");
     }
 
     /// <summary>Entwicklerfenster: ein Erpresserbrief ohne Beweise, Spur und Würfel (Frist wie gewöhnlich bis Ende des Folgejahres).</summary>
@@ -558,7 +558,7 @@ public sealed class Unterwelt
             _hinterhalte.Remove(h);
             Ereignis(h.Auftraggeber, $"Eure Wegelagerer haben vergeblich auf einen Karren von {h.Ziel.Inhaber} gewartet und ziehen ab.");
         }
-        NachtVorbei?.Invoke();
+        _w.Zuhoerer.Rufen(NachtVorbei);
     }
 
     private void Stehlen(Gaunerauftrag a)
@@ -713,7 +713,7 @@ public sealed class Unterwelt
             Ereignis(h.Auftraggeber, $"Eure Wegelagerer haben {karren.Heimat.Name} um Ware für {Zahlenformat.Ganz(wert)} erleichtert – der Hehler zahlt {Zahlenformat.Ganz(hehlerlohn)}.");
         }
         else
-            oeffentlich = $"Hinterhalt auf {karren.Name} von {karren.Heimat.Name} – die Eskorte schlägt die Wegelagerer in die Flucht.";
+            oeffentlich = $"Hinterhalt auf {karren.Name} von {karren.Heimat.Name} – das Geleit schlägt die Wegelagerer in die Flucht.";
         Spur(new Gaunerauftrag(h.Auftraggeber, h.Ziel, Gaunerstueck.Ueberfall, karren.Heimat.Name), Vergehen.Raub, karren.Heimat.Name, wert, null, erfolg, oeffentlich,
             karren: karren, geleit: eskorte.Wache ? _w.Wache.Geleitgeber : null);
         return true;
@@ -768,6 +768,14 @@ public sealed class Unterwelt
 
     /// <summary>Ein Betrieb wurde angegriffen (auch von Dieben) – die Stadt redet davon, die KI stellt Wächter ein.</summary>
     internal void AngriffMerken(string betrieb) => _letzterAngriff[betrieb] = _w.Jahr;
+
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_letzterAngriff, alt, neu);
+        for (var i = 0; i < _auftraege.Count; i++)
+            if (_auftraege[i].Betrieb == alt) _auftraege[i] = _auftraege[i] with { Betrieb = neu };
+    }
 
     /// <summary>Der Betrieb wurde verkauft: Der nächste Besitzer erbt keine alten Anschläge.</summary>
     internal void BetriebAufgegeben(Betrieb b) => _letzterAngriff.Remove(b.Name);

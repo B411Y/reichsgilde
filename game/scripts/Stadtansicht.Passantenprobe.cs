@@ -644,9 +644,10 @@ public partial class Stadtansicht
         if (vat && _probeVatNetze is null) vat = false; // Modell fehlt: beim Skelett bleiben
         if (vat == _probeVat) return;
         _probeVat = vat;
+        // Figuren, die es nicht mehr gibt (Diebe, Wachen auf Streife, Verstorbene), blieben sonst bis zum Ende der Partie in der Liste
+        foreach (var weg in _probeTrachten.Keys.Where(f => !IsInstanceValid(f.Modell)).ToList()) _probeTrachten.Remove(weg);
         foreach (var f in _probeTrachten.Keys)
         {
-            if (!IsInstanceValid(f.Modell)) continue;
             f.Modell.Visible = !(vat && ProbeArtGebacken(f.ProbeArt));
             f.Neu = true; // beim Zurück zum Skelett gleich die richtige Pose
             f.NurStufe = true; // derselbe Ort: der Schritttakt misst weiter (Stadtansicht.Figuren.cs)
@@ -807,6 +808,8 @@ public partial class Stadtansicht
     private bool[] _probeArtFertig => _probeArtFertigStatisch;
     private readonly Queue<int> _probeArtWarteschlange = new();
     private IEnumerator<float>? _probeArtLauf;
+    /// <summary>Läuft gerade ein Nachbacken? (Fenster.Beenden wartet kurz darauf.)</summary>
+    internal static bool Nachbackt { get; private set; }
     private int _probeArtLaeuft = -1;
     private Stopwatch? _probeArtUhr;
     /// <summary>Wie viele Millisekunden je Bild höchstens ins Nachbacken einer Art gehen (ein Netz je Schritt, beim Zwischenspeicher fast nichts).</summary>
@@ -831,7 +834,8 @@ public partial class Stadtansicht
         {
             if (_probeArtLauf is null)
             {
-                if (!_probeArtWarteschlange.TryDequeue(out var art)) return;
+                if (Fenster.WirdBeendet || !_probeArtWarteschlange.TryDequeue(out var art)) return;
+                Nachbackt = true;
                 _probeArtLaeuft = art;
                 _probeArtLauf = ProbeVatBackenArt(art).GetEnumerator();
                 _probeArtUhr = Stopwatch.StartNew();
@@ -841,6 +845,7 @@ public partial class Stadtansicht
             var fertig = _probeArtLaeuft;
             _probeArtLauf.Dispose();
             _probeArtLauf = null;
+            Nachbackt = false;
             _probeArtLaeuft = -1;
             _probeArtFertig[fertig] = true;
             _probePaletteNeu = true;

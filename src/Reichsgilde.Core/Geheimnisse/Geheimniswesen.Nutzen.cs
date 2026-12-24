@@ -233,7 +233,7 @@ public sealed partial class Geheimniswesen
         var kosten = _w.Justiz.Daten.SpitzelKosten;
         haus.Gerichtskosten(kosten);
         _ratsspitzel.Add((haus, r));
-        return Befehlsergebnis.Ok($"Ein Spitzel heftet sich an die Fersen von {r.Name}. Bericht am Jahresende – über Geheimnisse, nicht über Taten.");
+        return Befehlsergebnis.Ok($"Spitzel folgt {r.Name}. Bericht am Jahresende, nur Geheimnisse.");
     }
 
     /// <summary>Geheimnisse dieses Hauses (aller seiner Personen), die der Prediger nur aus der Beichte kennt.</summary>

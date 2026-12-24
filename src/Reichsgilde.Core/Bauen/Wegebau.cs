@@ -360,7 +360,7 @@ public sealed class Wegebau
     private void Geaendert()
     {
         _w.FahrzeitenVeraltet();
-        BelagGeaendert?.Invoke();
+        _w.Zuhoerer.Rufen(BelagGeaendert);
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -378,7 +378,7 @@ public sealed class Wegebau
         if (!IstAktiv) return Nein("In dieser Stadt werden keine Wege gebaut.");
         if (weg < 0 || weg >= Wege.Length) return Nein("Diesen Weg gibt es nicht.");
         if (!Wegbelag.IstBefestigt(stufe))
-            return Nein("Ausbauen lässt sich ein Weg nur mit Kies oder Pflaster – Trampelpfad und Fahrweg tritt der Verkehr aus.");
+            return Nein("Ausbauen geht nur mit Kies oder Pflaster.");
         if (double.IsNaN(von) || double.IsNaN(bis)) return Nein("Der Abschnitt ist leer.");
         if (von > bis) (von, bis) = (bis, von);
         var z = Wege[weg];
@@ -413,6 +413,15 @@ public sealed class Wegebau
         return new Wegebauvorschau(anfang, ende, meter, kosten, minuten, grund);
     }
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_fahrten, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenVorjahr, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenHafen, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenHafenVorjahr, alt, neu);
+    }
+
     /// <summary>Befehl „Weg ausbauen“ (Spieler, KI) bzw. ein Bau der Stadt (<paramref name="bauherr"/> null): bezahlen, die Baustelle beginnt.</summary>
     internal Befehlsergebnis Ausbauen(Konto? bauherr, int weg, double von, double bis, Belagstufe stufe, Spielzeit zeit)
     {
@@ -430,7 +439,7 @@ public sealed class Wegebau
         var text = $"{b.BauherrName} lässt {name} auf {Zahlenformat.Ganz(v.Meter)} m mit {Wegbelag.Anzeigename(stufe)} ausbauen " +
                    $"({Zahlenformat.Ganz(v.Kosten)} {waehrung}, fertig in {Dauer(v.BauzeitMinuten)}).";
         _w.Melden(text);
-        BelagGeaendert?.Invoke();
+        _w.Zuhoerer.Rufen(BelagGeaendert);
         return Befehlsergebnis.Ok(text);
     }
 

@@ -72,7 +72,7 @@ public readonly record struct Geleitvorschau(Geleitladung Ladung, bool Nacht, do
     {
         if (Ladung.ImUmland == 0) return "";
         var teile = new List<string>();
-        if (eskorte.Schutz > 0) teile.Add("Eskorte");
+        if (eskorte.Schutz > 0) teile.Add("Geleit");
         if (Landstrasse < 1) teile.Add("Wachturm");
         if (eskorte.Wache && Wachfaktor < 1)
         {
@@ -85,17 +85,20 @@ public readonly record struct Geleitvorschau(Geleitladung Ladung, bool Nacht, do
         return string.Join(", ", teile);
     }
 
+    /// <summary>Der Name in Auswahl und Zeilen hinter „Geleit:“; die Stufe „Keine“ der Daten heißt dort „keins“.</summary>
+    public static string Anzeigename(string name) => name == "Keine" ? "keins" : name;
+
     public (string Text, string Tipp) Zeile(LogistikDaten daten, string name, string geld)
     {
         var eskorte = daten.Eskorten[name];
-        if (eskorte.Wache && !Stadtwache) return (name + " · nicht verfügbar", OhneWache);
+        if (eskorte.Wache && !Stadtwache) return (Anzeigename(name) + " · nicht verfügbar", OhneWache);
         var (kosten, risiko, verlust) = Rechnen(daten, eskorte);
         var bezug = Ladung.Beladen > 1 ? "gesamt" : "je Fahrt";
-        var text = $"{name} · {Zahlenformat.Ganz(kosten)} {geld} {bezug} · {Zahlenformat.Knapp(risiko * 100)} % · Verlust ≈ {Zahlenformat.Knapp(verlust)} {geld}";
+        var text = $"{Anzeigename(name)} · {Zahlenformat.Ganz(kosten)} {geld} {bezug} · {Zahlenformat.Knapp(risiko * 100)} % · Verlust ≈ {Zahlenformat.Knapp(verlust)} {geld}";
         var lohn = Zahlenformat.Ganz(eskorte.KostenJeFahrt);
-        var tipp = $"Die Eskorte kostet je beladenem Karren {lohn} {geld}.";
+        var tipp = $"Das Geleit kostet je beladenem Karren {lohn} {geld}.";
         if (Ladung.Beladen == 0)
-            return ($"{name} · {lohn} {geld} beladen · leer 0 {geld} · 0 % · Verlust 0 {geld}", tipp + " Leer entfällt der Lohn.");
+            return ($"{Anzeigename(name)} · {lohn} {geld} beladen · leer 0 {geld} · 0 % · Verlust 0 {geld}", tipp + " Leer entfällt der Lohn.");
         if (!Ladung.Umland) return (text, tipp + " " + Stadt);
         tipp += $"\nRisiko durch Wegelagerer je beladener Umlandfahrt. Erwarteter Verlust bei der jetzigen Ladung und Lohn zusammen ≈ {Zahlenformat.Knapp(kosten + verlust)} {geld}.";
         var mittel = Gegenmittel(eskorte);

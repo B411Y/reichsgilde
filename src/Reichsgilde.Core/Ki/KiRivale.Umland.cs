@@ -35,7 +35,7 @@ public sealed partial class KiRivale
     /// Wie lange ein Karren der Art <paramref name="karrenTyp"/> von der freien Liegenschaft <paramref name="name"/> zum Markt und zurück führe
     /// (Spielminuten): die Strecke, die der Kern nach der Pacht rechnet (<see cref="Stadtwirtschaft.StreckeWieImBild"/> ab dem Platz der Karte,
     /// <see cref="Stadtwirtschaft.FahrzeitenAuf"/> mit Tempo, Steigung, Belag, Furten, Mindest- und Höchstdauer). Null ohne Fahrzeit nach Weglänge,
-    /// ohne Karte, ohne Platz der Liegenschaft oder ohne Weg zu einem Markt.
+    /// ohne Karte, ohne Platz der Liegenschaft oder ohne Weg zu einem Markt. Den Weg zum Hafen rechnet <see cref="FahrzeitZumHafenDerLiegenschaft"/>.
     /// </summary>
     internal (int Hin, int Zurueck)? FahrzeitDerLiegenschaft(string name, Betriebsart art, string karrenTyp)
     {
@@ -54,6 +54,31 @@ public sealed partial class KiRivale
         return weg is null ? null : _w.FahrzeitenAuf(weg, art, karrenTyp);
     }
 
+    /// <summary>Wie <see cref="_liegenschaftsWege"/>, zum nächsten Hafen (null: kein Weg dorthin).</summary>
+    private readonly Dictionary<string, Fahrweg?> _liegenschaftsWegeHafen = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Wie <see cref="FahrzeitDerLiegenschaft"/>, aber zum nächsten Hafen (dieselbe Rechnung wie <see cref="Stadtwirtschaft.FahrzeitZumHafen"/> nach
+    /// der Pacht). Null, wenn die Karren nicht zum Hafen fahren oder kein Weg dorthin führt. Ob er gerade offen ist, zählt hier nicht.
+    /// </summary>
+    internal (int Hin, int Zurueck)? FahrzeitZumHafenDerLiegenschaft(string name, Betriebsart art, string karrenTyp)
+    {
+        if (_w.Daten.Logistik.Weglaenge is null || !_w.Schiffahrt.KarrenZumHafen || _w.Karte is not { } karte || _w.Karrennetz is not { } netz) return null;
+        if (!_liegenschaftsWegeHafen.TryGetValue(name, out var weg))
+        {
+            weg = null;
+            if (_w.Bauen.PlatzVon(name) is { } platz)
+            {
+                var (hin, zurueck, hafen, punkte) = Stadtwirtschaft.StreckeWieImBild(Karrenweg.Start(platz, art, _w.Daten.Art(art), karte.Katalog), karte, netz,
+                    _w.Schiffahrt.Hafengebaeude);
+                if (hafen is not null && hin.Count > 0 && zurueck.Count > 0)
+                    weg = new Fahrweg(hafen, hin, zurueck, punkte ?? Array.Empty<Kartenwerkstatt.Kartenort>(), true);
+            }
+            _liegenschaftsWegeHafen[name] = weg;
+        }
+        return weg is null ? null : _w.FahrzeitenAuf(weg, art, karrenTyp);
+    }
+
     // Die Schätzung beim Pachten rechnet mit höchstens KiProfil.MaxKarrenJeBetrieb (3) Karren, auch wenn der Kern im Umland 5 erlaubt
     // (Datenversion 66): FahrminutenJeKarrenUndJahr ist an ein bis drei Karren geeicht, und mit 5 galten die weiten Liegenschaften als voll
     // weggebracht – in der Messung pachtete die KI den Holzschlag im Eichenforst wieder (204 statt 12 Betriebsjahre, 43 % Stillstand;
@@ -66,39 +91,47 @@ public sealed partial class KiRivale
     ///     meisten Gewinn je Minute (wie <see cref="Kalkulation.ErwarteterJahresgewinn"/>);
     ///   • <paramref name="Wert"/>: Wert der vollen Förderung im Jahr (Gewinn je Arbeitsminute × Arbeitsminuten aller Plätze);
     ///   • <paramref name="Karren"/> und <paramref name="Typ"/>: so viele Karren dieser Art braucht es dafür (mindestens einer, höchstens die Grenze).
+    ///   • <paramref name="Aufschlag"/>: was der Aufschlag am Hafen im Jahr dazu bringt (steckt schon in <paramref name="Wert"/>; 0, wenn die Karren
+    ///     zum Marktplatz fahren oder die Rohstoffe keine Ausfuhrware sind).
     /// </summary>
-    internal readonly record struct Umlandschaetzung(double Anteil, double Wert, int Karren, string Typ);
+    internal readonly record struct Umlandschaetzung(double Anteil, double Wert, int Karren, string Typ, double Aufschlag);
 
     /// <summary>Die <see cref="Umlandschaetzung"/> einer freien Liegenschaft – null für Werkstätten, Betriebe ohne Förderung oder ohne Fahrzeit nach Weglänge.</summary>
     internal Umlandschaetzung? UmlandSchaetzen(string name, Betriebsart art, double leistung = 1)
     {
         var d = _w.Daten.Art(art);
         if (d.Ort != Arbeitsort.Umland || d.OhneProduktion || d.Rohstoffe.Count == 0) return null;
-        var (fluss, typ) = (0.0, "");
+        var (fluss, typ, amHafen) = (0.0, "", false);
         foreach (var (t, k) in _w.Daten.Logistik.Karren.OrderBy(x => x.Key, StringComparer.Ordinal))
         {
             if (FahrzeitDerLiegenschaft(name, art, t) is not var (hin, zurueck)) return null;
-            // Rundfahrt samt Verweilen am Markt (Datenversion 98) – wie der Durchfluss beim Karrenkauf (Werkstattwesen.Durchfluss)
-            var f = Math.Min(k.Gesamtkapazitaet, _w.Daten.Logistik.LagerJeWare * d.Rohstoffe.Count) / (double)Math.Max(1, hin + zurueck + _w.Daten.Logistik.VerweilenMinuten);
+            // Rundfahrt samt Verweilen am Markt (Datenversion 98) – wie der Durchfluss beim Karrenkauf (KiRivale.Karren.cs), auch zum näheren Hafen
+            int? hafen = FahrzeitZumHafenDerLiegenschaft(name, art, t) is var (hafenHin, hafenZurueck) ? hafenHin + hafenZurueck : null;
+            var rundfahrt = ErwarteteRundfahrt(hin + zurueck, hafen);
+            var f = Math.Min(k.Gesamtkapazitaet, _w.Daten.Logistik.LagerJeWare * d.Rohstoffe.Count) / Math.Max(1.0, rundfahrt + _w.Daten.Logistik.VerweilenMinuten);
             // bei gleichem Durchfluss (etwa an der Höchstdauer) die billigere Art – wie der Karrenkauf (BesterKarrenplan)
-            if (f > fluss + 1e-12 || (Math.Abs(f - fluss) <= 1e-12 && typ != "" && k.Preis < _w.Daten.Logistik.Karren[typ].Preis)) (fluss, typ) = (f, t);
+            if (f > fluss + 1e-12 || (Math.Abs(f - fluss) <= 1e-12 && typ != "" && k.Preis < _w.Daten.Logistik.Karren[typ].Preis)) (fluss, typ, amHafen) = (f, t, hafen < hin + zurueck);
         }
-        if (FoerderungUndWert(art, leistung) is not var (stueck, wert) || stueck <= 0 || fluss <= 0) return null;
+        if (FoerderungUndWert(art, leistung, amHafen) is not var (stueck, wert, aufschlag) || stueck <= 0 || fluss <= 0) return null;
         var jeKarren = fluss * FahrminutenJeKarrenUndJahr;
         var karren = Math.Clamp((int)Math.Ceiling(stueck / jeKarren - 1e-9), 1, Math.Max(1, Math.Min(MaxKarren(Arbeitsort.Umland), Profil.MaxKarrenJeBetrieb)));
-        return new Umlandschaetzung(Math.Min(1, karren * jeKarren / stueck), wert, karren, typ);
+        return new Umlandschaetzung(Math.Min(1, karren * jeKarren / stueck), wert, karren, typ, aufschlag);
     }
 
     /// <summary>
     /// Stück im Jahr, die ein voll belegter Umlandbetrieb dieser Art fördert, und ihr Wert (Gewinn je Arbeitsminute × Arbeitsminuten): mit der
     /// besten erlaubten Arbeitskraft und der einträglichsten Ware, wie in <see cref="Kalkulation.ErwarteterJahresgewinn"/>. Null ohne Arbeitskraft.
+    /// Fahren die Karren zum Hafen (<paramref name="amHafen"/>), bringt Ausfuhrware dort den Aufschlag, solange der Hafen offen ist
+    /// (<see cref="HafenOffenAnteil"/>); der Teil davon am Wert steht zusätzlich einzeln (Rohstoffe haben keine Zutaten, also wächst der Gewinn wie der Erlös).
     /// </summary>
-    private (double Stueck, double Wert)? FoerderungUndWert(Betriebsart art, double leistung)
+    private (double Stueck, double Wert, double Aufschlag)? FoerderungUndWert(Betriebsart art, double leistung, bool amHafen)
     {
         var daten = _w.Daten;
         var d = daten.Art(art);
-        var ware = d.Rohstoffe.OrderByDescending(r => Kalkulation.GewinnJeArbeitsminute(_w, r)).ThenBy(r => r, StringComparer.Ordinal).First();
-        var wertJeMinute = Kalkulation.GewinnJeArbeitsminute(_w, ware);
+        double Wert(string r) => Kalkulation.GewinnJeArbeitsminute(_w, r)
+            * (amHafen && _w.Schiffahrt.Daten is { } s && s.IstAusfuhrware(r) ? 1 + HafenOffenAnteil * s.HafenAufschlag : 1);
+        var ware = d.Rohstoffe.OrderByDescending(Wert).ThenBy(r => r, StringComparer.Ordinal).First();
+        var wertJeMinute = Wert(ware);
         var minuten = daten.Arbeitsminuten(art);
         var schicht = daten.Schichtfaktor(art);
         var beste = daten.Arbeitskraefte.Where(x => x.Value.IstErlaubt(_w.Statut, d.Ort) && daten.KraftPasst(art, x.Key))
@@ -108,19 +141,19 @@ public sealed partial class KiRivale
             .FirstOrDefault();
         if (beste is null) return null;
         var arbeit = daten.Plaetze(art) * beste.TempoAm(d.Ort) * leistung * minuten;
-        return (arbeit / daten.Waren[ware].Zeit, arbeit * wertJeMinute);
+        return (arbeit / daten.Waren[ware].Zeit, arbeit * wertJeMinute, arbeit * (wertJeMinute - d.Rohstoffe.Max(r => Kalkulation.GewinnJeArbeitsminute(_w, r))));
     }
 
     /// <summary>
     /// Gewinn und Kosten einer freien Liegenschaft nach dem Weg (<see cref="Expandieren"/>): Für einen Umlandbetrieb zieht die KI vom erwarteten
     /// Jahresgewinn (<paramref name="gewinn"/>, <see cref="Kalkulation.ErwarteterJahresgewinn"/>) ab, was die Karren nicht wegbringen
-    /// (<c>(1 − Anteil) × Wert der Förderung</c>), und rechnet die Karren, die sie über den Startkarren hinaus kaufen wird, zu den Kosten
+    /// (<c>(1 − Anteil) × Wert der Förderung</c>), zählt den Aufschlag am Hafen dazu, wenn die Karren dorthin fahren, und rechnet die Karren, die sie über den Startkarren hinaus kaufen wird, zu den Kosten
     /// (Preis der Art mit dem meisten Durchfluss). Ohne Schätzung (Werkstatt, alte Daten, kein Weg) unverändert und ohne Karren.
     /// </summary>
     internal (double Gewinn, double Karrenkosten) NachDemWeg(string name, Betriebsart art, double gewinn, double leistung = 1)
     {
         if (UmlandSchaetzen(name, art, leistung) is not { } s) return (gewinn, 0);
-        return (gewinn - (1 - s.Anteil) * s.Wert, (s.Karren - 1) * _w.Daten.Logistik.Karren[s.Typ].Preis);
+        return (gewinn + s.Aufschlag - (1 - s.Anteil) * s.Wert, (s.Karren - 1) * _w.Daten.Logistik.Karren[s.Typ].Preis);
     }
 
     /// <summary>

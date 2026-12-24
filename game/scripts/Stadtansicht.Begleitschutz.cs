@@ -57,7 +57,7 @@ public partial class Stadtansicht
 
     private Begleiter? BegleiterBauen(Stadtwirtschaft w, Karren karren, KarrenAnsicht bild, Dienst dienst, int platz, Volk volk)
     {
-        var rezept = Begleitschutzbild.Rezept(karren.Heimat.Name, karren.Name, platz, volk, dienst);
+        var rezept = Begleitschutzbild.Rezept(w.UrsprungsName(karren.Heimat.Name), karren.Name, platz, volk, dienst);
         var halter = new Node3D { Name = $"Geleit_{platz}" };
         bild.Wurzel.AddChild(halter);
         // Wie die Torwache immer am Skelett (die VAT hat keine Waffen). Nur das Haar des Passantenmodells.
@@ -121,7 +121,7 @@ public partial class Stadtansicht
         }
 
         var volk = Begleitschutzbild.Herkunft(w.Familien.Von(karren.Heimat.Konto)?.Oberhaupt.Volk);
-        var schluessel = (dienst, volk, karren.Heimat.Name, karren.Name);
+        var schluessel = (dienst, volk, w.UrsprungsName(karren.Heimat.Name), karren.Name); // dieselben Leute, auch wenn der Betrieb nach dem Ausbau anders heißt
         if (bild.GeleitSchluessel != schluessel)
         {
             foreach (var b in bild.Geleit) { b.Halter.Visible = false; b.Halter.QueueFree(); }

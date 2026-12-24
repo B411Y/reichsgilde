@@ -38,6 +38,11 @@ public sealed class Stroemungsfeld
         public IReadOnlyList<Hindernis> Hindernisse = Array.Empty<Hindernis>();
         /// <summary>Höhe des Bodens an (x, z); liegt er über dem Spiegel, steht dort Land im Band. Null = nicht prüfen.</summary>
         public Func<float, float, float>? Boden;
+        /// <summary>
+        /// Das Land im Band aus einer früheren Rechnung desselben Laufs (<see cref="Stroemungsfeld.Land"/>), statt <see cref="Boden"/> noch einmal zu fragen. Damit braucht die
+        /// Rechnung keine Bodenhöhen mehr und darf in einem Nebenfaden laufen. Passt die Größe nicht zum Raster, gilt <see cref="Boden"/>.
+        /// </summary>
+        public bool[]? Land;
         /// <summary>Nähe einer Kaimauer an (x, z), 0 bis 1. Null = keine.</summary>
         public Func<float, float, float>? Kai;
         /// <summary>Kantenlänge einer Zelle in Metern (Untergrenze; bei sehr langen Läufen größer, damit die Karte höchstens <see cref="HoechstSeite"/> Zellen breit bleibt).</summary>
@@ -70,6 +75,9 @@ public sealed class Stroemungsfeld
     public bool IstWasser(int i, int j) => _wasser[j * Breite + i];
     private bool[] _wasser = Array.Empty<bool>();
 
+    /// <summary>Je Zelle: Boden über dem Spiegel mitten im Band (Insel, Ufervorsprung), noch ohne die Hindernisse.</summary>
+    public bool[] Land { get; private set; } = Array.Empty<bool>();
+
     public static Stroemungsfeld? Rechnen(Eingabe e)
     {
         var m = e.Mittellinie;
@@ -79,21 +87,55 @@ public sealed class Stroemungsfeld
         return f;
     }
 
+    /// <summary>Das Rechteck des Rasters um die Mittellinie (mit Rand) und die Kantenlänge einer Zelle.</summary>
+    private static (float X0, float Z0, float X1, float Z1, float Zelle) Rahmen(IReadOnlyList<Punkt> m, float randFaktor, float zelle)
+    {
+        float x0 = float.MaxValue, z0 = float.MaxValue, x1 = float.MinValue, z1 = float.MinValue;
+        foreach (var p in m)
+        {
+            var r = p.Breite / 2 * randFaktor + 1f;
+            x0 = Math.Min(x0, p.X - r); x1 = Math.Max(x1, p.X + r);
+            z0 = Math.Min(z0, p.Z - r); z1 = Math.Max(z1, p.Z + r);
+        }
+        const float rand = 3f;
+        x0 -= rand; z0 -= rand; x1 += rand; z1 += rand;
+        return (x0, z0, x1, z1, Math.Max(zelle, Math.Max(x1 - x0, z1 - z0) / HoechstSeite));
+    }
+
+    /// <summary>
+    /// Die Hindernisse, die überhaupt im Band dieses Laufs liegen können (nie zu wenige: Umkreis des Hindernisses, halbe Breite des Stücks und zwei Zellen Zugabe).
+    /// Alle anderen ändern das Feld nicht – legt an einem Hafen ein Schiff an, bleiben die übrigen Flüsse und Bäche, wie sie sind.
+    /// </summary>
+    public static List<Hindernis> ImBand(IReadOnlyList<Punkt> mittellinie, float randFaktor, float zelle, IEnumerable<Hindernis> hindernisse)
+    {
+        var zugabe = 2 * Rahmen(mittellinie, randFaktor, zelle).Zelle;
+        var liste = new List<Hindernis>();
+        foreach (var o in hindernisse)
+        {
+            var umkreis = MathF.Sqrt(o.HalbQuer * o.HalbQuer + o.HalbLaengs * o.HalbLaengs) + zugabe;
+            for (var i = 0; i + 1 < mittellinie.Count; i++)
+            {
+                var (p, q) = (mittellinie[i], mittellinie[i + 1]);
+                var (sx, sz) = (q.X - p.X, q.Z - p.Z);
+                var l2 = sx * sx + sz * sz;
+                var t = l2 > 1e-9f ? Math.Clamp(((o.X - p.X) * sx + (o.Z - p.Z) * sz) / l2, 0f, 1f) : 0f;
+                var (ax, az) = (o.X - p.X - t * sx, o.Z - p.Z - t * sz);
+                var weit = umkreis + Math.Max(p.Breite, q.Breite) / 2;
+                if (ax * ax + az * az > weit * weit) continue;
+                liste.Add(o);
+                break;
+            }
+        }
+        return liste;
+    }
+
     private void Berechnen(Eingabe e)
     {
         var m = e.Mittellinie;
         // ── Rahmen: Mittellinie samt halber Breite, dazu ein Rand ──
-        float x0 = float.MaxValue, z0 = float.MaxValue, x1 = float.MinValue, z1 = float.MinValue, groessteBreite = 0;
-        foreach (var p in m)
-        {
-            var r = p.Breite / 2 * e.RandFaktor + 1f;
-            x0 = Math.Min(x0, p.X - r); x1 = Math.Max(x1, p.X + r);
-            z0 = Math.Min(z0, p.Z - r); z1 = Math.Max(z1, p.Z + r);
-            groessteBreite = Math.Max(groessteBreite, p.Breite);
-        }
-        const float rand = 3f;
-        x0 -= rand; z0 -= rand; x1 += rand; z1 += rand;
-        var zelle = Math.Max(e.Zelle, Math.Max(x1 - x0, z1 - z0) / HoechstSeite);
+        var (x0, z0, x1, z1, zelle) = Rahmen(m, e.RandFaktor, e.Zelle);
+        float groessteBreite = 0;
+        foreach (var p in m) groessteBreite = Math.Max(groessteBreite, p.Breite);
         var b = Math.Max(4, (int)Math.Ceiling((x1 - x0) / zelle));
         var h = Math.Max(4, (int)Math.Ceiling((z1 - z0) / zelle));
         (Breite, Hoehe, X0, Z0, Zelle) = (b, h, x0, z0, zelle);
@@ -146,7 +188,8 @@ public sealed class Stroemungsfeld
 
         // ── Boden über dem Spiegel mitten im Band: Insel oder Ufervorsprung; Pfeiler, Joche, Kähne ──
         var hind = new bool[n];
-        if (e.Boden is not null)
+        if (e.Land is { } land && land.Length == n) land.CopyTo(hind, 0);
+        else if (e.Boden is not null)
         {
             for (var j = 0; j < h; j++)
                 for (var i = 0; i < b; i++)
@@ -157,6 +200,7 @@ public sealed class Stroemungsfeld
                     if (e.Boden(wx, wz) > spiegel[idx] + 0.08f) hind[idx] = true;
                 }
         }
+        Land = (bool[])hind.Clone();
         foreach (var o in e.Hindernisse)
         {
             var r = MathF.Sqrt(o.HalbQuer * o.HalbQuer + o.HalbLaengs * o.HalbLaengs) + zelle;

@@ -24,6 +24,9 @@ internal sealed class Brandvolumen
     private static string Cache => ProjectSettings.GlobalizePath($"user://feuer_cache/{Brandfolge.Pruefsumme}.f3d");
     private static Task<WeakReference<byte[]>>? _vorlauf;
 
+    /// <summary>Entpackt der Vorlauf noch? (Fenster.Beenden wartet darauf.)</summary>
+    internal static bool Laeuft => _vorlauf is { IsCompleted: false };
+
     private static byte[] Paket()
     {
         using var datei = Datei.Open(Pfad, Datei.ModeFlags.Read);

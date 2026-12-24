@@ -473,6 +473,13 @@ public sealed class Kirchenwesen
                                   $"bis Ende {Jahr + 1}. Eine Verleumdung – wer sie euch nachweist, kann euch anklagen.");
     }
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_diesesJahr, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_vorjahr, alt, neu);
+    }
+
     /// <summary>Die Kirche wurde verkauft: Ihr Kirchenbuch geht nicht auf den nächsten Besitzer über.</summary>
     internal void BetriebAufgegeben(Betrieb b)
     {

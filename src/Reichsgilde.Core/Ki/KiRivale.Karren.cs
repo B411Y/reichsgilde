@@ -91,11 +91,22 @@ public sealed partial class KiRivale
     /// Höchstdauer). Ladung: was der Karren fasst, aber höchstens, was das Lager hergibt – Lager je Ware × Zahl der Waren (Umland: seine
     /// Rohstoffe; Werkstatt: Waren in Arbeit oder Zutaten-Sorten, was mehr ist). Ein Holzschlag (nur Holz, Lager 40) füllt den Großen Pferdekarren
     /// (75) also nie; ein Bauernhof mit Gerste und Roggen schon.
+    /// Liegt der Hafen näher als der Marktplatz, fährt der Karren dorthin, solange er offen ist: Dann zählt die Fahrt im Mittel der Jahre wie bei
+    /// der Wahl des Bauorts (<see cref="ErwarteteRundfahrt"/>, ohne Aufschlag – der steckt schon im <see cref="WertJeArbeitsminute"/>).
     /// </summary>
     internal double Durchfluss(Betrieb b, string typ) => Durchfluss(b, typ, b.LagerKapazitaetJeWare);
 
     /// <summary>Wie <see cref="Durchfluss(Betrieb, string)"/>, mit einem anderen Lager je Ware (etwa nach einer Eigenschaft des Vorarbeiters, KiRivale.Umland.cs).</summary>
-    internal double Durchfluss(Betrieb b, string typ, int lagerJeWare) => _w.Werkstaetten.Durchfluss(b, typ, lagerJeWare); // seit Datenversion 79 im Kern
+    internal double Durchfluss(Betrieb b, string typ, int lagerJeWare)
+    {
+        var kern = _w.Werkstaetten.Durchfluss(b, typ, lagerJeWare); // seit Datenversion 79 im Kern, mit der Fahrt zum Marktplatz
+        if (!_w.HausFaehrtAutomatisch(b.Konto)) return kern; // nur automatisch fahrende Karren wählen den näheren Handelsort selbst
+        if (_w.FahrzeitZumHafen(b, typ, hin: true) is not { } hin || _w.FahrzeitZumHafen(b, typ, hin: false) is not { } zurueck) return kern;
+        var markt = _w.Fahrzeit(b, typ, zumMarkt: true) + _w.Fahrzeit(b, typ, zumMarkt: false);
+        if (hin + zurueck >= markt) return kern; // Gleichstand: zum Marktplatz (wie Stadtwirtschaft.FaehrtZumHafen)
+        var verweilen = _w.Daten.Logistik.VerweilenMinuten;
+        return kern * Math.Max(1, markt + verweilen) / Math.Max(1, ErwarteteRundfahrt(markt, hin + zurueck) + verweilen);
+    }
 
     /// <summary>
     /// Was die KI für einen Betrieb erwägt, der im Vorjahr den Anteil <paramref name="stillstand"/> der Arbeitszeit stillstand:

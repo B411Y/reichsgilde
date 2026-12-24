@@ -63,8 +63,8 @@ public partial class Stadtansicht
         if (plan.Hilfe?.Helfer[i] is not { } h || _simulation?.Wirtschaft is not { } w) return null;
         if (h.Art == Helferart.Nachbar && w.Einwohnerschaft.Nummer(h.Nummer) is { } e)
             return FigurenBaukasten.Von(e, _simulation.Zeit.Jahr);
-        if (h.Art == Helferart.Arbeiter && w.Betriebe.FirstOrDefault(b => b.Name == h.Herkunft)?.ArbeiterNr(h.Nummer) is { } a)
-            return FigurenBaukasten.Von(a, h.Herkunft, w.Personal, plan.Start);
+        if (h.Art == Helferart.Arbeiter && w.BetriebMitName(h.Herkunft)?.ArbeiterNr(h.Nummer) is { } a)
+            return FigurenBaukasten.Von(a, w.UrsprungsName(h.Herkunft), w.Personal, plan.Start);
         return null;
     }
 

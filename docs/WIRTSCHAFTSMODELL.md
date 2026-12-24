@@ -596,9 +596,9 @@ Von der KI erlernte Berufe (in 20 Partien): Eisenbart → Alchimist 10×, → St
 
 | Ware (Stufe) | Zutaten | Zeit | Grundpreis | Gewinn/Min.* |
 |---|---|---|---|---|
-| Lumpen (Klosterhof) | – | 10 | 8 | 1,00 |
+| Stoff (Klosterhof) | – | 10 | 8 | 1,00 |
 | Wachs (Klosterhof) | – | 20 | 20 | 1,00 |
-| Papier (1) | 2 Lumpen | 30 | 36 | 0,80 |
+| Papier (1) | 2 Stoff | 30 | 36 | 0,80 |
 | Kerze (1) | 2 Wachs | 40 | 78 | 1,16 |
 | Lehrschrift (1) | 3 Papier | 60 | 168 | 1,03 |
 | Hetzschrift (2) | 2 Papier + 1 Farbe | 50 | 176 | 1,32 |
@@ -2966,3 +2966,131 @@ Gemessen auf main ed9b67098 + Zweig phase5/ueberfallbild: `messen bericht 20 30 
 Etwa 3 % mehr Angriffe: Der Wurf fällt später auf der Fahrt und damit öfter in die Dunkle Nacht (Faktor 2 ab 20 Uhr). Die Werte bleiben unverändert; die Abweichung ist gewollt (Nutzer UE-1 = A).
 
 **Ausgleich (UE-2, 8db7cd496):** Nutzer: ohne die +2,5 %. Die Chance gilt wieder nach der Tageszeit der Abfahrt, gewürfelt wird an der Überfallstelle. Gleiche Messung: Karrenüberfall je Partie und Jahr 97,2 (vorher 97,9); Angriffe je Umlandfahrt Normal 7,18 %, Stadtwache 6,18 %, Schwer 7,79 %; Abwehrquoten 67 / 85 / 90 %. JSON `bericht_nachher2.json`.
+
+## Balancing nach PR #696: Berufe, Stile, Völker, Startplätze (23.12.2026, Datenversion bleibt 110, kein Wert geändert)
+
+Gemessen auf **main `08bea727`** (Merge von PR #696) gegen den Stand davor **`6ca915874`**, jeweils mit denselben Startwerten. Nur gemessen; die Proben am Ende liefen mit örtlich geänderten Werten, die nicht eingecheckt sind. Zusammen rund 23.400 Partien zu 20 Jahren, etwa 4 Stunden auf vier Kernen. Kurzfassung für den Nutzer: `docs/entwuerfe/balancing-2312.md`.
+
+| Lauf | Karte | Startwerte | Stand | Datei in `docs/messungen/balancing-2026-12-23-…` |
+|---|---|---|---|---|
+| `messen bericht 20 60 --teile=1` | Greybox, Köln, Probestadt | 60 (101 … 6060) | beide | `berufe-<karte>.json`, `berufe-<karte>-vorher.json` |
+| `… 20 30 --teile=2 --voelkerberufe=alle` | Greybox, Köln | 30 (101 … 3030) | main | `voelker-<karte>.json` |
+| `… 20 30 --teile=3,5 --karte=koeln --fairness=koeln,greybox,probestadt` | alle drei | 30 | beide | `start-ki.json`, `start-ki-vorher.json` |
+| `… 20 30 --teile=4,5,6,7,8,9` | Greybox (dazu Messstadt, Probestadt) | 30 | main | `uebrige-teile.json` |
+| Teil 1 mit Marktmessung | alle drei | 30 | main | nur im Text |
+| Proben | alle drei | 30 bzw. 60 | main + Probewerte | `partien.json` |
+
+**So ist gerechnet:** Der Spieler (Mensch) führt genau einen Betrieb, die KI entscheidet für ihn. Zuwachs = Reinvermögen nach 20 Jahren − 4.000. Abstand = Mittel des Berufs ÷ Mittel aller zehn Berufe derselben Karte und desselben Stils − 1; „gesamt“ ist das einfache Mittel der drei Karten. Eckige Klammern: 95-%-Bereich (Bootstrap über die Startwerte, denn alle Berufe eines Startwerts teilen Karte, Gegner und Startplatz). ± ist der Standardfehler. Jahre bis Bürger: erstes Jahresende mit Reinvermögen ab 10.000, Mittel über die Partien, die es erreichen. Alle Einzelwerte stehen zum Nachrechnen in `balancing-2026-12-23-partien.json`. Für die Einzelwerte lief der Messcode mit einer örtlichen Ausgabe-Ergänzung; ein Lauf mit unveränderten Werten über den Probeweg war Byte für Byte gleich.
+
+**Urteil zum Vermögen:** *erreicht*, wenn der ganze 95-%-Bereich in ±10 % liegt; *verfehlt*, wenn er ganz außerhalb liegt; sonst *knapp*.
+
+### Ergebnis je Beruf (normal = „ausgewogen“ geführt, 180 Partien je Beruf)
+
+| Beruf | Jahre bis Bürger | Partien vor 8 / 8–12 / nach 12 / nie | Zuwachs J20 | Abstand gesamt | Greybox / Köln / Probestadt | Vermögen |
+|---|---|---|---|---|---|---|
+| Schmied | 9,7 ± 0,2 | 36/120/22/2 | 22.876 | −8,6 % [−12 … −5] | −8 / −12 / −6 | knapp |
+| Tischler | 11,1 ± 0,2 | 17/110/50/3 | 20.788 | **−16,9 %** [−20 … −14] | −11 / −26 / −14 | **verfehlt** |
+| Steinmetz | 9,3 ± 0,2 | 41/121/17/1 | 26.866 | +7,4 % [+4 … +11] | +9 / −2 / +15 | knapp |
+| Alchimist | 10,2 ± 0,2 | 28/121/28/3 | 24.301 | −3,0 % [−6 … 0] | −2 / −4 / −3 | erreicht |
+| Wirt | 10,3 ± 0,2 | 42/107/29/2 | 26.582 | +6,2 % [+2 … +10] | +18 / −10 / +11 | knapp |
+| Prediger | 9,6 ± 0,2 | 22/139/15/4 | 27.398 | +9,0 % [+5 … +13] | +3 / **+40** / −16 | knapp |
+| Dieb | 8,6 ± 0,2 | 71/99/9/1 | 25.207 | +0,8 % [−5 … +7] | −4 / −5 / +12 | erreicht |
+| Parfumeur | 9,2 ± 0,2 | 48/118/13/1 | 23.240 | −7,2 % [−12 … −3] | −1 / −11 / −9 | knapp |
+| Geldleiher | 9,3 ± 0,1 | 0/179/0/1 | 27.852 | +11,2 % [+8 … +15] | +6 / +18 / +10 | knapp |
+| Gardist | 8,4 ± 0,1 | 19/161/0/0 | 25.318 | +1,1 % [−3 … +5] | −10 / +13 / 0 | erreicht |
+
+Mittel aller Berufe 25.043 Gulden (Greybox 25.355, Köln 25.476, Probestadt 24.298).
+
+### Vorher gegen nachher (normal geführt, gepaart je Startwert, 180 Paare je Beruf)
+
+| Beruf | Zuwachs J20 | Jahre bis Bürger | Deutung |
+|---|---|---|---|
+| Schmied | −172 ± 366 | −0,02 ± 0,05 | Rauschen |
+| Tischler | −104 ± 352 | −0,04 ± 0,11 | Rauschen |
+| Steinmetz | +831 ± 422 | −0,07 ± 0,05 | Rauschen (wagemutig +236, vorsichtig +33) |
+| Alchimist | +287 ± 322 | −0,07 ± 0,10 | Rauschen |
+| Wirt | −245 ± 339 | −0,29 ± 0,10 | unklar: wagemutig −0,09 ± 0,11, vorsichtig +0,04 ± 0,11 |
+| Prediger | +643 ± 507 | −0,08 ± 0,05 | Rauschen |
+| **Dieb** | +713 ± 373 | **−0,52 ± 0,10** | **gesichert**, in allen drei Stilen (−0,55 ± 0,13; −0,49 ± 0,10) |
+| Parfumeur | −187 ± 428 | +0,02 ± 0,06 | Rauschen |
+| Geldleiher | +489 ± 286 | +0,02 ± 0,03 | Rauschen |
+| Gardist | +290 ± 235 | −0,06 ± 0,03 | Rauschen |
+
+Bei zehn Vergleichen zählt ein Unterschied erst ab etwa dem 2,8-fachen Standardfehler. Alle Berufe zusammen: +255 ± 125 Gulden (+1 %), höchstens ein Hauch. **Ursache beim Dieb:** Bei gleicher Beute (Greybox 2.776 → 2.775 im Jahr) ist sein Gewinn in den Jahren 1–8 um 48 ± 3 (Greybox), 58 ± 7 (Köln) und 60 ± 21 Gulden (Probestadt) im Jahr höher. Er verliert etwa einen Taschendieb im Jahr an die Wache; für den Ersatz zahlt er seit PR #696 nur noch den Rest des Jahres statt den vollen Lohn. Schmied, Tischler und Wirt gewinnen in denselben Jahren nur 6–9 Gulden.
+
+### Führungsstile (Abstand zum Mittel desselben Stils, drei Karten)
+
+Die Messung kennt drei **Charaktere** der KI, nicht drei Güten: „wagemutig“ (kleine Rücklage, oft Gaunerei), „ausgewogen“, „vorsichtig“ (große Rücklage, keine Gaunerei). Sie stehen hier ersatzweise für nachlässig, normal und gut; ein wirklich nachlässiger Spieler ist nicht gemessen.
+
+| Beruf | wagemutig: Jahre / Abstand | vorsichtig: Jahre / Abstand |
+|---|---|---|
+| Schmied | 10,3 / **−14,0 %** verfehlt | 9,9 / −9,8 % knapp |
+| Tischler | 11,5 / **−20,8 %** verfehlt | 11,8 / **−18,2 %** verfehlt |
+| Steinmetz | 9,9 / −0,1 % erreicht | 9,4 / +6,8 % knapp |
+| Alchimist | 10,7 / −7,5 % knapp | 10,4 / −3,9 % erreicht |
+| Wirt | 10,8 / +12,8 % knapp | 10,6 / +7,2 % knapp |
+| Prediger | 9,9 / +5,0 % erreicht | 9,8 / +10,6 % knapp |
+| Dieb | 9,0 / +0,8 % erreicht | 8,5 / +1,1 % erreicht |
+| Parfumeur | 9,7 / −7,9 % knapp | 9,6 / −4,7 % erreicht |
+| Geldleiher | 9,0 / **+25,1 %** verfehlt | 10,1 / +11,2 % knapp |
+| Gardist | 8,7 / +6,6 % knapp | 8,4 / −0,4 % erreicht |
+
+Mittel: wagemutig 23.144, normal 25.043, vorsichtig 25.882 Gulden. Im Mittel der drei Karten liegt jeder Beruf in jedem Stil zwischen 8 und 12 Jahren.
+
+### Völker (Greybox und Köln, je 30 Startwerte, normal geführt, gegen Menschen)
+
+Über alle Berufe: Zwerg +4,4 ± 2,5 %, Elb +2,0 ± 2,3 %, Halbling −0,5 ± 1,7 %, also kein gesicherter Unterschied; Jahre bis Bürger Mensch 9,5, Zwerg 9,8, Elb 10,2, Halbling 9,4. Einzelne Paare weichen deutlich ab: Elb als Parfumeur +20 ± 5 %, Zwerg als Geldleiher +18 ± 3 % und als Steinmetz +15 ± 4 %, Halbling als Wirt +10 ± 3 %; dagegen Zwerg als Prediger −14 ± 4 %, Halbling als Alchimist −13 ± 3 % und als Prediger −12 ± 4 %, Elb als Gardist −10 ± 3 %. Beim Zwerg als Geldleiher bringt der Wechsel 294 ± 49 Gulden im Jahr mehr und die Familie kostet 47 ± 13 weniger. Zwerg und Halbling verlieren als Prediger nicht im Betrieb (Gewinn +17 ± 62 bzw. +19 ± 57), sondern bei Amt (−90 bzw. −84) und Gericht (−124 bzw. −78 im Jahr).
+
+### Startplätze (Drittel nach dem Karrenweg der Startwerkstatt, normal geführt)
+
+| Karte | Drittel (Weg im Mittel) | sieben Warenberufe | Jahre | nach 12 Jahren oder nie | Dieb, Geldleiher, Gardist |
+|---|---|---|---|---|---|
+| Greybox | 16 / 73 / 94 m | +32 ± 6 / −11 ± 5 / −25 ± 4 % | 7,5 / 10,1 / 11,3 | 0 / 8 / 16 % | +1 / −2 / +2 % |
+| Köln | 46 / 115 / 161 m | +42 ± 8 / −11 ± 6 / −30 ± 4 % | 8,1 / 10,4 / 12,0 | 1 / 17 / 36 % | +5 / −2 / −4 % |
+| Probestadt | 21 / 65 / 122 m | +47 ± 5 / −11 ± 6 / −37 ± 3 % | 7,7 / 10,5 / 12,0 | 0 / 21 / 40 % | +7 / −9 / +2 % |
+
+**Der Startplatz wirkt stärker als der Beruf** (Zusammenhang von Weg und Zuwachs r = −0,78 bis −0,84), und er war vor PR #696 genauso stark. Ursache: Ein langer Weg heißt weniger Fahrten und mehr Stillstand. Köln, kurzes gegen langes Drittel: Hinfahrt 52 gegen 170 Minuten, 8,2 gegen 5,2 Fahrten im Jahr, Stillstand 10 gegen 26 %, Umsatz 7.558 gegen 5.687, Betriebsgewinn 2.820 gegen 1.883 Gulden im Jahr. Berufe ohne Ware merken davon fast nichts. Das Maß „Drittel gegen dasselbe Haus“ im Bericht (Teil 3) zeigt nur −24 … +26 %, weil es KI-Häuser über ihren Namen vergleicht (offener Punkt in `bereiche/kern.md`).
+
+### Ursachen der Abweichungen
+
+| Abweichung | Beleg |
+|---|---|
+| Tischler −17 % | Seine Drechslerei bringt 1,751 Gulden je Arbeitsminute, Schmiede 1,966, Kräuterladen 1,947, Steinschneiderei 2,042; erwarteter Jahresgewinn auf Stufe 2 −13 % gegen das Mittel, Stufe 1 −4 % (Startpreise). Der Mensch hat als Tischler schon +3 % Leistung. In Köln kommt der weite Weg dazu. |
+| Prediger +40 % in Köln, −16 % in der Probestadt | **Ablass:** 1.030 Gulden im Jahr in Köln (7 Gegner), 352 in der Greybox (3), 184 in der Probestadt (2). Kollekte (148–157) und Umsatz sind auf allen Karten fast gleich. Der Ablass wächst mit der Zahl der anderen Häuser, die Probe unten bestätigt es. |
+| Geldleiher +11 % | Kein Karrenweg, 0 % Stillstand, während die Warenberufe 11–24 % der Arbeitszeit stillstehen. Zu Startpreisen läge er mit −13 / −7 % (Stufe 1 / 2) unter dem Mittel. Mit schnelleren Karren (Probe) schrumpft sein Vorsprung auf +2 %, ohne dass sich seine Werte ändern. |
+| Wirt +18 % Greybox, −10 % Köln | Ausschank 6.036 gegen 5.111 Gulden im Jahr, 55 gegen 47 Gäste, Stillstand 16,5 gegen 23,6 %; er hängt in Köln am stärksten am Weg (−80 % des Mittels je 100 m). |
+| Gardist −10 % Greybox, +13 % Köln | Geleitgeld 156 gegen 358 Gulden im Jahr (Probestadt 66): mehr Häuser, mehr bezahlte Geleite. Der Sold ist gleich (3.015 gegen 3.078). |
+
+### Proben (nicht eingecheckt, normal geführt, gepaart gegen dieselben Startwerte)
+
+| Probe | geänderte Werte | Wirkung |
+|---|---|---|
+| 1 Holzwaren | Grundpreis aller sieben Tischlerwaren +3 % (60 Startwerte) | Tischler −16,9 → **−7,3 %**, je Karte +2.133 bis +3.065 (Fehler 606–830); Jahre −0,4 bis −1,1 |
+| 2 Ablass | `ablass.grundpreis` 250 → 80, `anteilTat` 0,5 → 0,15; Waren des Predigers +2 % (60) | Köln +39,7 → **+3,7 %** (−10.218 ± 992), Greybox +3,3 → +0,7 %, Probestadt −16,0 → −19,1 %; gesamt +9,0 → −4,9 % |
+| 3 Karrentempo | `logistik.karren.*.tempo` × 1,5 (30) | Startplatz kurz/lang: Greybox +42/−27 → +27/−22, Köln +49/−32 → +40/−25, Probestadt +39/−36 → +26/−19 %. Warenberufe +6 bis +33 % Zuwachs, Geldleiher +13,9 → +2,3 %, Gardist +2,4 → −8,4 %. Mittel aller Berufe +10 % |
+| 4 Wechselgebühr | `geldleiher.wechsel.gebuehr` 0,0082 → 0,0079 (60) | Geldleiher +11,2 → **+5,9 %**, Jahre +0,3 bis +0,5 |
+| 5 Amtsgehälter | `politik.aemter[].einkommen` × 0,75 (30; Schmied, Wirt, Dieb) | Stadtkasse im Mittel aller Jahre: Greybox −4.479 → **−42**, Probestadt −5.268 → −967, Köln +300 → +4.717; Vermögen des Spielers unverändert (+31 ± 321, +401 ± 277, +246 ± 320) |
+| verworfen: Fahrzeitgrenzen | `weglaenge` 10–360 → 30–120 Minuten (30) | Startplatz ähnlich flacher (Köln +38/−18), aber kein Vorteil beim Beruf |
+| **Paket 1 + 2 + 3** | zusammen, drei Stile (60) | siehe nächste Tabelle |
+
+| Paket 1 + 2 + 3 | Schmied | Tischler | Steinmetz | Alchimist | Wirt | Prediger | Dieb | Parfumeur | Geldleiher | Gardist |
+|---|---|---|---|---|---|---|---|---|---|---|
+| normal, Abstand % | −2,3 | −1,9 | +9,2 | −3,7 | **+13,1** | −8,0 | +1,9 | 0,0 | +1,2 | −9,4 |
+| normal, Jahre | 8,9 | 9,5 | 8,5 | 9,3 | 9,1 | 9,1 | 8,1 | 8,4 | 9,3 | 8,4 |
+| wagemutig, Abstand % | −7,9 | −8,4 | +4,5 | −4,3 | +20,4 | −15,8 | +3,2 | −3,5 | +13,7 | −1,9 |
+| vorsichtig, Abstand % | −0,9 | −3,1 | +8,0 | −2,0 | +12,1 | −5,5 | 0,0 | +1,8 | +0,5 | −10,8 |
+
+Normal geführt liegen damit neun statt acht Punktwerte in ±10 %, sechs statt drei Berufe sicher; der Startplatz streut weniger (Köln +42/−30 → +28/−23, Greybox +32/−25 → +19/−17, Probestadt +47/−37 → +31/−20 %). **Nebenwirkungen:** Das Spiel wird leichter (Mittel 25.043 → 28.864, +15 %), 97 statt 71 von 180 Dieben werden vor dem 8. Jahr Bürger, und der Wirt liegt neu sicher über dem Band. Das Paket ist also noch nicht fertig: Aufschlag des Wirts und Höhe des Ablasses müssten nachgestellt und neu gemessen werden.
+
+### Auffälligkeiten
+
+- **Bankrotte:** 5 in 8.910 Partien auf main. Drei treffen den Spieler ohne Führung in der Messstadt (gewollt, er tut nichts), zwei je ein KI-Haus (Greybox 4141, Jahr 4, Parfumeur; Köln 1515, Jahr 18, Wirt).
+- **KI-Häuser ohne Betrieb:** kein lebendes. Ohne Betrieb am Ende stehen nur erloschene Häuser (Teil 1, normal: Greybox 16 von 1.800, Köln 76 von 4.200, Probestadt 13 von 1.200). Im Schnitt hat ein KI-Haus 4,4 bis 4,6 Betriebe.
+- **Startberuf der KI-Häuser:** Wer als Geldleiher beginnt, hat nach 20 Jahren 37 bis 55 % weniger als das Mittel der KI-Häuser, als Tischler 24 bis 40 % weniger, als Steinmetz 17 bis 47 % mehr (Partien mit Schmied als Spieler, 10 bis 48 Häuser je Beruf und Karte). In Greybox und Probestadt baut der Geldleiher weniger aus (3,5–3,8 Betriebe), in Köln nicht; die Ursache dort ist offen.
+- **Bauplätze:** Jeder der zehn Berufe findet am Start in jeder Karte Stellen für eine zweite Werkstatt (Greybox 8, Köln 64, Probestadt 55). In der Greybox passen davon nur zwei nebeneinander, beide mit über zwei Stunden Fahrt (126 und 185 bis 203 Minuten); in Köln und der Probestadt liegen die besten bei 15 bis 21 Minuten. Jeder Spieler hatte am Start einen Betrieb mit Weg zum Markt.
+- **Stadtkasse** (Mittel aller Jahre, Teil 1 normal): Greybox −5.051 ± 118, Probestadt −5.822 ± 102, Köln +278 ± 110; vorher −5.230, −5.905, +159. Ziel „0 bis leicht im Plus“ also nur in Köln. Ursache: Die Gehälter sind in jeder Stadt gleich hoch angesetzt (1.887 bis 2.700 im Jahr), die Umsatzsteuer hängt an den Häusern (Probestadt 1.293, Greybox 1.637, Köln 2.840). Folgen hat ein Minus nur für Bau und Fest.
+- **KI-Stärke in Köln** (30 Startwerte): KI ÷ Bezugsspieler im Median 0,95 → 1,12, auf „Schwer“ 1,38 → 1,49; die KI-Häuser im Mittel +3 % (53.268 → 55.011).
+
+### Unsicherheiten
+
+Gemessen ist eine KI, die einen Betrieb führt, kein Mensch. Völker nur auf zwei Karten; Proben 3 und 5 nur mit 30 Startwerten. Die Führungsstile sind Ersatz für nachlässig, normal und gut. Härte „überliefert“, alle Lagen, normale Schwierigkeit. Bei 5 % Irrtum je Vergleich ist unter den 30 Völkerpaaren mit ein bis zwei zufälligen Ausschlägen zu rechnen.

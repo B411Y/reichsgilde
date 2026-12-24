@@ -180,6 +180,10 @@ public sealed record WirtschaftStand
     /// <summary>Verkaufte Betriebe, die wieder zu haben sind – mit Stufe und Kaufpreis (null: keine; alte Spielstände).</summary>
     public List<FreieLiegenschaftStand>? Abgegeben { get; init; }
 
+    /// <summary>Frühere Namen ausgebauter Betriebe, die ältesten zuerst (23.12.2026; fehlt, solange keiner umbenannt ist, und in alten Spielständen).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<Wirtschaft.FruehererName>? FruehereNamen { get; init; }
+
     /// <summary>Grundstücke: Wohnhäuser, Neubauten, Bauplätze (null: ohne Bauwesen oder alter Spielstand – dann die Startplätze der Karte).</summary>
     public BauenStand? Bauen { get; init; }
 

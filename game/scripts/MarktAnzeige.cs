@@ -172,6 +172,12 @@ public partial class MarktAnzeige : PanelContainer
         return kachel;
     }
 
+    /// <summary>Eine Kachel wählt die Ware nur, wenn es einen Handelsauftrag gibt: nur dann zeigt der Mauszeiger dort den Finger.</summary>
+    private void KachelZeiger()
+    {
+        foreach (var (_, _, _, kachel) in _kacheln) kachel.MouseDefaultCursorShape = _betriebWahl is null ? CursorShape.Arrow : CursorShape.PointingHand;
+    }
+
     private static Label Zeile(Container eltern, string text)
     {
         var label = new Label { Text = text, ThemeTypeVariation = "TafelText", HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
@@ -332,6 +338,7 @@ public partial class MarktAnzeige : PanelContainer
         {
             FensterStil.Text(box, "Ihr habt keinen Betrieb mit Karren.", "TafelLeise");
             _betriebWahl = null;
+            KachelZeiger();
             return;
         }
 
@@ -343,6 +350,7 @@ public partial class MarktAnzeige : PanelContainer
         _betriebWahl.Select(_vorwahl is not null && _handelsbetriebe.Contains(_vorwahl) ? _handelsbetriebe.IndexOf(_vorwahl) : 0);
         _betriebWahl.ItemSelected += _ => { KarrenListeFuellen(); AuftragLeeren(); };
         zeile1.AddChild(_betriebWahl);
+        KachelZeiger();
         FensterStil.Text(zeile1, "Karren:", "TafelText");
         _karrenWahl = new OptionButton { FocusMode = FocusModeEnum.None };
         zeile1.AddChild(_karrenWahl);

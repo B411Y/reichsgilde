@@ -44,7 +44,7 @@ public partial class LexikonAnzeige : CenterContainer
         spalte.AddChild(kopf);
         var titel = Hauptmenue.Text(kopf, "Lexikon", 24, Gold);
         titel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _zurueck = new Button { Text = "◀ Zurück", FocusMode = FocusModeEnum.None, TooltipText = "Zum vorigen Eintrag" };
+        _zurueck = new Button { Text = "◀ Zurück", FocusMode = FocusModeEnum.None };
         _zurueck.Pressed += Zurueck;
         kopf.AddChild(_zurueck);
         kopf.AddChild(new Control { CustomMinimumSize = new Vector2(52, 0) }); // Platz für Festhalten und ✕ des Fensterrahmens
@@ -102,7 +102,9 @@ public partial class LexikonAnzeige : CenterContainer
 
     public override void _ExitTree()
     {
-        if (Lexikon.AnzeigeOeffnen == Oeffnen) Lexikon.AnzeigeOeffnen = null;
+        if (Lexikon.AnzeigeOeffnen != Oeffnen) return; // eine neue Partie hat schon übernommen
+        Lexikon.AnzeigeOeffnen = null;
+        Lexikon.Verbinden(null); // sonst bliebe die verlassene Partie im Hauptmenü im Speicher
     }
 
     /// <summary>Öffnet das Lexikon (beim Begriff dieser Kennung; leer oder unbekannt: bei der Startseite bzw. dem zuletzt gezeigten Begriff).</summary>
@@ -141,8 +143,7 @@ public partial class LexikonAnzeige : CenterContainer
         _gruppe.Text = Lexikon.Fehler ?? $"{Lexikon.Alle.Count} Begriffe";
         _gezeigt = "";
         BilderZeigen(null);
-        _text.Text = "Hier steht, wie das Spiel funktioniert. Links nach Gruppen stöbern oder oben suchen; goldene Wörter im Text führen zu weiteren Einträgen, " +
-                     "und die Zahlen darin sind die, die gerade im Spiel gelten.\n\nTipp: [b]L[/b] öffnet und schließt das Lexikon, [b]Esc[/b] schließt es.";
+        _text.Text = "Links stöbern, oben suchen. Goldene Wörter führen weiter; die Zahlen gelten jetzt.";
         _zurueck.Disabled = _verlauf.Count == 0;
     }
 

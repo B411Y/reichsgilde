@@ -99,7 +99,7 @@ public abstract class InnenTafel
         }
         if (AufbauHaelt()) return;
         _seitAufbau += delta;
-        var stand = Stand(w, b) + "|" + PreiseStand(w, b); // Marktpreise gehören dazu: die Waren-Tooltips zeigen sie
+        var stand = b.Name + "|" + Stand(w, b) + "|" + PreiseStand(w, b); // Name (Ausbau) und Marktpreise gehören dazu: Titel und Waren-Tooltips zeigen sie
         if (stand == _stand || _seitAufbau < 0.2) return;
         if (Input.IsMouseButtonPressed(MouseButton.Left)) return; // ein Klick läuft: Knopf und Auswahlliste dürfen nicht unter der Maus ersetzt werden (Drücken und Loslassen gehören zum selben Knopf)
         if (PopupOffen(Inhalt)) return; // eine offene Auswahlliste (z. B. die Produktauswahl) bleibt stehen; der Neuaufbau folgt, sobald sie zu ist
@@ -157,11 +157,15 @@ public abstract class InnenTafel
         Hauptmenue.Text(eltern, text, groesse, farbe, umbruchBreite: umbruch);
 
     /// <summary>Eine Überschrift mit goldener Schrift und, rechts, dem Namen des Betriebs.</summary>
-    protected void Kopf(string titel, Betrieb b, string unter)
+    protected void Kopf(string titel, Betrieb b, string unter, string tipp = "")
     {
         Hauptmenue.Text(Inhalt, titel, 24, Gold, zentriert: true);
         Hauptmenue.Text(Inhalt, $"{b.Name} · {b.Artdaten.Name}", 14, Hell, zentriert: true);
-        if (unter != "") Hauptmenue.Text(Inhalt, unter, 12, Grau, zentriert: true);
+        if (unter != "")
+        {
+            var zeile = Hauptmenue.Text(Inhalt, unter, 12, Grau, zentriert: true);
+            if (tipp != "") Tipp(zeile, tipp);
+        }
         Inhalt.AddChild(new HSeparator());
     }
 

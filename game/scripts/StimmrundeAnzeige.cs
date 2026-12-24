@@ -92,8 +92,9 @@ public partial class StimmrundeAnzeige : Control
     {
         foreach (var kind in _liste.GetChildren()) kind.QueueFree();
         var rest = w.Rat.StimmrundeFrist - w.Uhr.VergangeneMinuten;
-        _frist.Text = $"Bis 23 Uhr (noch {rest / 60}:{rest % 60:00} Stunden) könnt ihr eure Stimmen abgeben. Am Jahresende stimmt der Rat ab; " +
-                      "wer nicht abstimmt, behält die Stimme, die hier steht.";
+        _frist.Text = $"Stimmen abgeben bis 23 Uhr (noch {rest / 60}:{rest % 60:00} Std.)";
+        _frist.TooltipText = "Am Jahresende stimmt der Rat ab. Wer nicht abstimmt, behält die Stimme, die hier steht.";
+        _frist.MouseFilter = Control.MouseFilterEnum.Pass;
         foreach (var p in punkte)
         {
             var block = RatStil.Container<VBoxContainer>(_liste, "RatSpalte");

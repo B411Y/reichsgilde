@@ -1031,7 +1031,7 @@ public partial class Stadtansicht
             // Aussehen aus dem Baukasten (Rezept des echten Arbeiters). Schmiede (Gießerei), Menschen: die Passanten-Figur mit Skelett und der
             // Arbeitsbewegung samt Werkzeug (tools/modelle/passanten_arbeit.py; ersetzt seit 14.11.2026 den KI-Schmied); alle übrigen Arbeiter
             // vorerst im alten Rig
-            var rezept = FigurProbeRezept(FigurenBaukasten.Von(zeile, a.Betrieb.Name), zeile.Nummer); // Prüfhilfe --figurprobe: Volk und Geschlecht der Option
+            var rezept = FigurProbeRezept(FigurenBaukasten.Von(zeile, _wirtschaft?.UrsprungsName(a.Betrieb.Name) ?? a.Betrieb.Name), zeile.Nummer); // Prüfhilfe --figurprobe: Volk und Geschlecht der Option
             var aussehen = AussehenAusRezept(rezept);
             var passant = a.Stil == Werkstil.Giesserei && aussehen.Volk == Volk.Mensch || FigurProbeOption is not null;
             if ((passant ? BaukastenFigurEinsetzen(halter, rezept, platz.Bewegung, platz.Bewegung) : FigurEinsetzen(halter, aussehen, rezept.Nummer)) is not { } figur)

@@ -392,8 +392,11 @@ public partial class Stadtansicht
             Profil(5); // Figur bewegen (Pose)
         }
 
-        // Verstorbene und Weggezogene verschwinden (nur prüfen, wenn die Zahl nicht stimmt)
-        if (einwohner.Count != _passanten.Count)
+        // Verstorbene und Weggezogene verschwinden. Die Zahl weicht fast immer ab, seit nur sichtbare Figuren gebaut werden (Passantendeckel); die
+        // Einwohner ändern sich aber nur mit einem Takt des Kerns: einmal je Spielminute reicht
+        if ((long)minuteGenau != _verstorbeneGeprueft && einwohner.Count != _passanten.Count)
+        {
+            _verstorbeneGeprueft = (long)minuteGenau;
             foreach (var nummer in _passanten.Keys.Except(einwohner.Select(e => e.Nummer)).ToList())
             {
                 MarktstelleRaeumen(_passanten[nummer].Marktstelle, nummer);
@@ -402,6 +405,7 @@ public partial class Stadtansicht
                 _passanten.Remove(nummer);
                 _imDom.Remove(nummer);
             }
+        }
 
         Profil(0);
         AusweichenRechnen((float)sekunden, minuteGenau); // Schicht 4 für das nächste Bild (Stadtansicht.Passantenausweichen.cs)
@@ -454,6 +458,7 @@ public partial class Stadtansicht
         }
     }
 
+    private long _verstorbeneGeprueft = -1;
     private long _passantenBewegtSumme;
     private double _passantenSchlimmstes;
 

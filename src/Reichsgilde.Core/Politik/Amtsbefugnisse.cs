@@ -154,7 +154,7 @@ public sealed class Amtsbefugnisse
     {
         if (_w.Bauen.PlatzVon(b.Name) is { } platz && ViertelBei(platz.Punkt.X, platz.Punkt.Z) is { } viertel) return viertel;
         var summe = 0;
-        foreach (var c in b.Name) summe += c;
+        foreach (var c in _w.UrsprungsName(b.Name)) summe += c;
         return (Stadtviertel)(summe % 4);
     }
 

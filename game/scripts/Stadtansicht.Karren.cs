@@ -990,7 +990,7 @@ public partial class Stadtansicht
         if (_wirtschaft is not { } w) return false;
         var jetzt = w.Uhr.VergangeneMinuten;
         return w.Gauner.Vorfaelle.Zwischen(jetzt - 2, jetzt + 1)
-            .Any(v => v.Art == Vorfallart.Ueberfall && v.Erfolg && v.Karren == karren.Name && v.Betrieb == karren.Heimat.Name);
+            .Any(v => v.Art == Vorfallart.Ueberfall && v.Erfolg && v.Karren == karren.Name && v.Betrieb is { } bn && w.BetriebMitName(bn) == karren.Heimat);
     }
 
     /// <summary>So viele Ladungsknoten zeigen, Plane darüber (nur beim Wechsel schalten).</summary>

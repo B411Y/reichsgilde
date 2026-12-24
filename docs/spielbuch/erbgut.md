@@ -2,7 +2,7 @@
 
 *Gene, Vererbung und Völker – die Grundlage der 3D-Köpfe*
 
-**Wozu.** Jede Person der Dynastien trägt ein **Erbgut**. Daraus baut der kommende Charakter-Editor ihren 3D-Kopf: Nase, Kinn, Augen, Ohren, Haar- und Hautfarbe, Statur. Bisher gibt es nur die Rechnung dahinter (Phase 1); zu sehen ist das Erbgut noch nirgends. Das gemalte Porträt (Gesicht, Haar- und Augenfarbe, siehe [Haus und Dynastie](haus-und-dynastie.md)) bleibt bis dahin, wie es ist. Auf Wirtschaft, Rat oder Talente wirkt das Erbgut nicht.
+**Wozu.** Jede Person der Dynastien trägt ein **Erbgut**. Daraus entsteht ihr 3D-Kopf (Porträt und [Charaktereditor](charaktereditor.md)): Nase, Kinn, Augen, Ohren, Haar- und Hautfarbe; auch die Figuren in der Stadt lesen das Erbgut. Kinder behalten das gemalte Porträt (siehe [Haus und Dynastie](haus-und-dynastie.md)). Auf Wirtschaft, Rat oder Talente wirkt das Erbgut nicht.
 
 **Gene.** Ein Gen ist eine Eigenschaft mit einem Wert von 0 bis 255 – zum Beispiel „Nasenlänge“: 0 ist eine Stupsnase, 255 ein Zinken. Alle Völker teilen dieselbe Skala, deshalb ist ein Zwerg bei „Körpergröße“ um 45, ein Mensch um 120 und ein Oger um 225. Es gibt 46 Gene in vier Gruppen:
 

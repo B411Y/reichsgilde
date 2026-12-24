@@ -14,13 +14,13 @@
 
 ![Köln am Rhein: Dom, Rathaus, Marktplatz und Fachwerkhäuser an einem sonnigen Vormittag](docs/bilder/koeln-dom-markt.webp)
 
-*Arbeitstitel · Hobby- und Lernprojekt · Grafikstil: Oberfläche als kolorierter Holzschnitt des Spätmittelalters, die 3D-Welt in malerischem Realismus (handgemalte Texturen; Pixel-Look als Option; im Aufbau, vieles noch aus einfachen Grundformen)*
+*Arbeitstitel · Hobby- und Lernprojekt · Grafikstil: Oberfläche als „Zunftlade“ aus abgenutztem Holz, Stein und Pergament, die 3D-Welt in malerischem Realismus (handgemalte Texturen; Pixel-Look als Option; im Aufbau, vieles noch aus einfachen Grundformen)*
 
 </div>
 
 ## Worum es geht
 
-Du führst ein Handwerkerhaus durch Generationen: Du gründest eine Werkstatt, handelst auf dem Markt, heiratest, ziehst Erben heran, steigst vom Gemeinen bis zum Reichsgrafen auf und sitzt im Stadtrat. Gegen dich spielen KI-Häuser nach denselben Regeln, und in den Gassen lauern Banden, Brand und Pest. **Köln am Rhein** mit seinem im Bau befindlichen Dom ist die Stadt, die als Erste für Spieler vorgesehen ist (heute angeboten wird in der Stadtwahl die Probestadt, Köln und die Greybox gibt es als Testkarten mit den Entwickler-Optionen). Die Welt ist ein düster-bodenständiges Heiliges Römisches Reich: Menschen, Zwerge, Elben und Halblinge leben als Bürger in der Stadt, Orks und Oger lauern als Bestien vor den Toren.
+Du führst ein Handwerkerhaus durch Generationen: Du gründest eine Werkstatt, handelst auf dem Markt, heiratest, ziehst Erben heran, steigst vom Gemeinen bis zum Reichsgrafen auf und sitzt im Stadtrat. Gegen dich spielen Rivalen nach denselben Regeln, und in den Gassen lauern Banden, Brand und Pest. **Köln am Rhein** mit seinem im Bau befindlichen Dom ist die Stadt, die als Erste für Spieler vorgesehen ist (heute angeboten werden in der Stadtwahl die Probestadt und Köln, Greybox und Messstadt gibt es als Testkarten mit den Entwickler-Optionen). Die Welt ist ein düster-bodenständiges Heiliges Römisches Reich: Menschen, Zwerge, Elben und Halblinge leben als Bürger in der Stadt, Orks und Oger lauern als Bestien vor den Toren.
 
 ![Das Charakterfenster eines Hausoberhaupts mit Talenten und Zug-Medaillons](docs/bilder/charakterfenster.webp)
 
@@ -37,14 +37,14 @@ Jede Zeile führt in das passende Kapitel des [Spielbuchs](docs/spielbuch/README
 | 🏗️ | [Bauen und Leerstand](docs/spielbuch/bauen-und-leerstand.md) | Bauzonen, Wohnhaus und Werkstatt frei bauen, leere Häuser kaufen, sanieren oder abreißen. |
 | ⏳ | [Partie und Spieltag](docs/spielbuch/partie-und-spieltag.md) | Ein Spieltag von 4 bis 23 Uhr ist ein Spieljahr; Hauptmenü mit Stadtwahl, Platzwahl in den Bauzonen und Schwierigkeit, Speichern, Aktionspunkte, Zeitleiste, Lade und Meldungen. |
 | ⚙️ | [Einstellungen](docs/spielbuch/einstellungen.md) | Grafik-Voreinstellungen von Niedrig bis Ultra, Bildrate, Wettereffekte, Größe der Oberfläche, Farbfilter für Farbsehschwäche. |
-| ⚖️ | [Wirtschaft und Handel](docs/spielbuch/wirtschaft-und-handel.md) | Marktpreise nach Angebot und Nachfrage, Betriebe, Karren und Wegbelag, Handel von Hand, Hafen mit fernen Städten und Schiffen, Expansion, Meistergrade, Personalbuch mit Beförderung zum Vorarbeiter, Einrichtung als Talentbaum. |
+| ⚖️ | [Wirtschaft und Handel](docs/spielbuch/wirtschaft-und-handel.md) | Marktpreise nach Angebot und Nachfrage, Betriebe, Karren zum Selbstfahren und Wegbelag, Hafen mit fernen Städten und Schiffen, Expansion, Meistergrade, Personalbuch mit Beförderung zum Vorarbeiter, Einrichtung als Talentbaum. |
 | ❄️ | [Jahreszeiten](docs/spielbuch/jahreszeiten.md) | Jede Jahreszeit wirkt auf die Wirtschaft: Brennholz und Eis auf dem Rhein im Winter (Hafen zu), Ernte im Herbst, Schlamm auf den Erdwegen im Frühling, Frühjahrs- und Herbstmarkt. |
 | ⚒️ | [Berufe](docs/spielbuch/berufe.md) | Zehn Berufe – Schmied, Tischler, Steinmetz, Alchimist, Wirt, Prediger, Dieb, Gardist, Geldleiher, Parfumeur – mit eigenen Waren und Kniffen. |
 | 🛡️ | [Haus und Dynastie](docs/spielbuch/haus-und-dynastie.md) | Wappen, Heirat, Kinder, Erbfolge, Talente, gemalte Charakterzüge mit Wirkung in der Wirtschaft, Krankheiten und Pest, Wohnhaus vom Fachwerkhaus bis zum Stadthof. |
-| 👑 | [Stand, Rat und Glaube](docs/spielbuch/stand-rat-und-glaube.md) | Vom Gemeinen zum Reichsgrafen, Ämter im Stadtrat, Wahlen, Stadtkasse und Bauvorhaben, katholisch, evangelisch oder Naturglaube. |
+| 👑 | [Stand, Rat und Glaube](docs/spielbuch/stand-rat-und-glaube.md) | Vom Gemeinen zum Reichsgrafen, Ämter im Stadtrat, Wahlen, Stadtkasse und Bauvorhaben, katholisch, evangelisch, alt- und neuahtnisch. |
 | 🗝️ | [Unterwelt und Gericht](docs/spielbuch/unterwelt-und-gericht.md) | Banden, Einbruch, Brand, Erpressung, Geheimnisse (Ehebruch, Ketzerei, Schulden, Mord) zum Erpressen, Anzeigen und Bloßstellen – und dagegen Wächter, Spitzel, Beweise, Anklage und Kerker. |
-| 👥 | [Einwohner](docs/spielbuch/einwohner.md) | 25 Einwohner je Haus mit Rolle und Tagesablauf; sie füllen Schänken und Kirchen und kaufen am Markt. |
-| 🤖 | [KI-Häuser](docs/spielbuch/ki-haeuser.md) | Rivalen mit Charakter, bis zu acht je Karte, die nach denselben Regeln spielen wie du, ohne Schummelei. |
+| 👥 | [Einwohner](docs/spielbuch/einwohner.md) | Einwohner in den Häusern der Stadt mit Rolle und Tagesablauf; sie füllen Schänken und Kirchen und kaufen am Markt. |
+| 🤖 | [Rivalen](docs/spielbuch/ki-haeuser.md) | Häuser mit Charakter, bis zu acht je Karte, die nach denselben Regeln spielen wie du, ohne Schummelei. |
 | 🗺️ | [Kartenwerkstatt](docs/spielbuch/kartenwerkstatt.md) | Level-Editor im Spiel: Gebäude, Wege, Mauern, Gelände, Boden, Wasser und Häfen, Startbelegung, Prüfung nach den Kartenregeln; dazu das Kartenskript `tools/Kartenbau`. |
 
 ## Loslegen
