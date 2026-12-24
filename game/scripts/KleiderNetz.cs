@@ -57,9 +57,11 @@ internal static class KleiderNetz
             instance uniform bool kopf_frei;
             varying vec2 schnitt;
             varying float kragen;
+            varying vec2 webe;
             void vertex() {
                 schnitt = UV2;
                 kragen = CUSTOM0.x;
+                webe = CUSTOM0.zw;
                 zone = nahzone;
                 schicht = 0;
                 maske = 0.;
@@ -83,6 +85,8 @@ internal static class KleiderNetz
                 }
                 // Eine gemeinsame VAT für beide Varianten (Frisuren FR-5): bei freiem Kopf die Dreiecke von Gugel oder Leinenhaube auf einen Punkt legen.
                 if (zone==4 && kopf_frei) VERTEX = vec3(0.);
+                // Nur das Oberteil hat ein eigenes Stoffmuster, alle übrigen Teile weben über ihr Schnittmaß.
+                if (zone!=1 && zone!=6) webe = schnitt;
             }
             float streifen(float x, float mitte, float breite) {
                 return 1.-smoothstep(breite,breite+max(.001,fwidth(x)),abs(x-mitte));
@@ -98,8 +102,8 @@ internal static class KleiderNetz
                 // Fünf voneinander unabhängige Farben, dieselbe Auswahl in der VAT.
                 int code = int(round(wahl.w));
                 vec3 wolle = palette3[code%5].rgb;
-                vec3 tuch = wolle*texture(muster3,p*3.).r/.753;
-                vec3 leinen = palette2[int(round(wahl.z))].rgb*texture(muster2,p*4.).r/.753;
+                vec3 tuch = wolle*texture(muster3,webe*3.).r/.753;
+                vec3 leinen = palette2[int(round(wahl.z))].rgb*texture(muster2,webe*4.).r/.753;
                 if (zone==1 || zone==6) {
                     float y = p.y;
                     float x = abs(p.x);
@@ -242,8 +246,8 @@ internal static class KleiderNetz
         return teil;
     }
 
-    /// <summary>CUSTOM0.x als eine Kommazahl: Weg zur Innenlinie des Kragens.</summary>
-    internal const Mesh.ArrayFormat WegFormat = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
+    /// <summary>CUSTOM0 als vier Kommazahlen: Weg zur Innenlinie des Kragens, Zone und zwei für das Stoffmuster in Metern.</summary>
+    internal const Mesh.ArrayFormat WegFormat = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
 
     // Glättung und Kragen rechnen je Körper dasselbe Ergebnis. Netz und Bindung gehören danach allen Figuren dieses Körpers.
     private static readonly Dictionary<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung, ArrayMesh Kopf)> Oberteile = new();
@@ -263,7 +267,7 @@ internal static class KleiderNetz
     }
 
     /// <summary>
-    /// Baut immer neu, wenn möglich aus den fertigen Netzen in game/daten. Tauscht am Rumpf die Bindung und am Kopf das Netz.
+    /// Baut immer neu, wenn möglich aus der Kleiderdatei, sonst aus den fertigen Netzen in game/daten. Tauscht am Rumpf die Bindung und am Kopf das Netz.
     /// Außer <see cref="Oberteil"/> ruft das nur die Kleiderprobe auf.
     /// </summary>
     /// <param name="rechnen">Fertige Netze nicht verwenden.</param>
@@ -283,7 +287,7 @@ internal static class KleiderNetz
         var skelett = rumpf.GetNode<Skeleton3D>(rumpf.Skeleton);
         var kopf = KleiderKragen.Kopf(rumpf);
         var kopfAlt = (ArrayMesh)kopf.Mesh;
-        if (!rechnen && KleiderVorrat.Laden(alt, kopfAlt, mass, ruhe) is var (oberteil, kopfFertig))
+        if (!rechnen && (KleiderDatei.Laden(alt, kopf, skin, skelett, mass) ?? KleiderVorrat.Laden(alt, kopfAlt, mass, ruhe)) is var (oberteil, kopfFertig))
         {
             for (int i = 0; i < oberteil.GetSurfaceCount(); i++)
                 oberteil.SurfaceSetMaterial(i, Stoff(satz, mass, 1, alt.SurfaceGetMaterial(int.Parse(oberteil.SurfaceGetName(i))) as BaseMaterial3D));
@@ -346,7 +350,7 @@ internal static class KleiderNetz
             if (f.Farben != null) a[(int)A.Color]=f.Farben.ToArray();
             if (f.Uv != null) a[(int)A.TexUV]=f.Uv.ToArray();
             a[(int)A.TexUV2]=System.Array.ConvertAll(ursprung,p => new Vector2(p.X,p.Y));
-            a[(int)A.Custom0]=weg;
+            a[(int)A.Custom0]=Kleiderausweis.Kanal<Vector2>(weg,a[(int)A.TexUV2].AsVector2Array(),1);
             a[(int)A.Bones]=knochen;
             a[(int)A.Weights]=gewichte;
             a[(int)A.Index]=rest.ToArray();

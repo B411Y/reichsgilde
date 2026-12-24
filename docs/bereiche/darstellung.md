@@ -550,6 +550,16 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Pflicht nach Änderungen | Wer Körper, Maßdatei oder den Bau des Oberteils ändert, schreibt alle Dateien mit `tools/modelle/g1_kragendatei.py` neu. Beim Bau zusätzlich `KleiderKragenplan.Fassung` erhöhen. |
 | Gugel der Menschen | Schnitt unverändert, sie folgt an der Schulter dem starren Kragen über `kopfbindung_m_m1.json`. |
 
+### Kleiderdatei je Körper („kd-1“, 24.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Umfang | Erste Fassung nur Oberteil samt Kragen und Halsbindung. Rock, Beine, Schuhe und Kopfteil bleiben gerechnet. |
+| Rückfall | Passt eine Datei nicht, gilt für diesen Körper ganz der alte Weg mit einer Warnung. Teile werden nie gemischt. |
+| Halsbindung | Aus dem Knoten `Hals` kommen nur die Gewichte, zugeordnet über die Lage der Punkte. Mimik, Bild und Augen bleiben die des Körpers. |
+| Neue Datei einbauen | Mit `.import` (Importskript, benannte Bindungen, keine Komprimierung, keine LOD) und Protokollzeile ablegen. `KleiderausweisTests` vergleicht Prüfsumme, Knoten und Importeinstellungen. |
+| Vorrat | Fassung 3g-4 mit vier Zahlen in `CUSTOM0`, alle acht Körper neu geschrieben, übrige Daten bytegleich. |
+
 ### Stadttracht, Achsel der Menschen (G-1, Schritt 3h, 22.12.2026)
 
 | Thema | Entscheidung |

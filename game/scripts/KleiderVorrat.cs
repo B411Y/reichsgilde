@@ -20,7 +20,7 @@ internal static class KleiderVorrat
     {
         // Die Bundellipse hängt am Skelett, auf 1/100 mm gerundet
         var bund = string.Join(' ', new[] { ruhe[0], ruhe[8], ruhe[16] }.SelectMany(p => new[] { p.X, p.Y, p.Z }).Select(x => Mathf.RoundToInt(x * 1e5f)));
-        string text = KleiderKragenplan.Fassung + bund + KleiderKragen.Netzsumme(rumpf, kopf, mass) + System.Text.Json.JsonSerializer.Serialize(mass);
+        string text = KleiderKragenplan.Fassung + bund + KleiderKragen.Netzsumme(rumpf, kopf, mass).Summe + System.Text.Json.JsonSerializer.Serialize(mass);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     }
 

@@ -1,0 +1,148 @@
+using Godot;
+using A = Godot.Mesh.ArrayType;
+
+namespace Reichsgilde;
+
+/// <summary>
+/// Fertige Kleidung aus <c>game/assets/modelle/figuren/kleidung/kleid_&lt;Körper&gt;.glb</c> (Schnittstelle „kd-1“): das ganze Oberteil und die
+/// Halsbindung des Kopfs. Passt etwas nicht, gibt es eine Warnung je Körper und <see cref="KleiderNetz.OberteilBauen"/> geht ganz den alten Weg.
+/// </summary>
+internal static class KleiderDatei
+{
+    internal const string Ordner = "res://assets/modelle/figuren/kleidung";
+    private const float Bindelage = .001f;
+    private static readonly HashSet<string> Gemeldet = [];
+
+    /// <summary>
+    /// Oberteil und Kopfnetz in den Nummern der Bindungen im Spiel, noch ohne Stoffe. Die Flächen heißen nach der Hautfläche des Körpers.
+    /// </summary>
+    /// <param name="bindung">Bindung des Rumpfs mit <c>Stoff_0_0</c> als letztem Eintrag.</param>
+    internal static (ArrayMesh Oberteil, ArrayMesh Kopf)? Laden(ArrayMesh rumpf, MeshInstance3D kopf, Skin bindung, Skeleton3D sk, Kleidmass mass)
+    {
+        string pfad = $"{Ordner}/kleid_{mass.Koerper}.glb";
+        if (!ResourceLoader.Exists(pfad)) return null;
+        Node? wurzel = null;
+        try
+        {
+            wurzel = ResourceLoader.Load<PackedScene>(pfad)?.Instantiate() ?? throw new InvalidDataException("lässt sich nicht laden");
+            var teile = wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToDictionary(t => t.Name.ToString());
+            var ausweis = wurzel.HasMeta("kleiderdatei") ? Kleiderausweis.Lesen(wurzel.GetMeta("kleiderdatei").AsString()) : null;
+            var kopfnetz = (ArrayMesh)kopf.Mesh;
+            var (summe, punkte) = KleiderKragen.Netzsumme(rumpf, kopfnetz, mass);
+            if (Kleiderausweis.Grund(ausweis, teile.Keys, mass.Koerper, summe, punkte) is { } grund) throw new InvalidDataException(grund);
+            return (Oberteil(teile[Kleiderausweis.Oberteil], rumpf, bindung, sk), Hals(teile[Kleiderausweis.Hals], kopf, sk));
+        }
+        catch (InvalidDataException fehler)
+        {
+            if (Gemeldet.Add(mass.Koerper))
+                GD.PushWarning($"[Stadtgewand] {pfad} wird nicht benutzt: {fehler.Message}. Die Kleidung entsteht wie ohne Datei.");
+            return null;
+        }
+        finally { wurzel?.Free(); }
+    }
+
+    // Bindung eines Teils am Körper, mit Knochennummern oder Namen
+    private static string[] Knochen(Skin skin, Skeleton3D sk) => Enumerable.Range(0, skin.GetBindCount())
+        .Select(b => skin.GetBindBone(b) >= 0 ? sk.GetBoneName(skin.GetBindBone(b)) : skin.GetBindName(b).ToString()).ToArray();
+
+    // Nummern der Datei → Nummern der Bindung im Spiel, über die Knochennamen. Nur benutzte Knochen müssen vorkommen und gleich liegen.
+    private static int[] Umnummern(int[] knochen, float[] gewichte, MeshInstance3D teil, Skin ziel, Skeleton3D sk)
+    {
+        var quelle = teil.Skin ?? throw new InvalidDataException($"{teil.Name} hat keine Bindung");
+        // Die Datei hat ihr eigenes Skelett, darum zählen nur Namen (skins/use_named_skins)
+        var namen = Enumerable.Range(0, quelle.GetBindCount()).Select(b => quelle.GetBindName(b).ToString()).ToArray();
+        var platz = Kleiderausweis.Plaetze(namen, Knochen(ziel, sk), out _);
+        var geprueft = new bool[namen.Length];
+        var neu = new int[knochen.Length];
+        for (int i = 0; i < neu.Length; i++)
+        {
+            if (gewichte[i] == 0) continue;
+            int alt = knochen[i], p = platz[alt];
+            if (!geprueft[alt])
+            {
+                if (p < 0) throw new InvalidDataException($"{teil.Name}: Knochen „{namen[alt]}“ fehlt am Körper");
+                var (a, b) = (quelle.GetBindPose(alt), ziel.GetBindPose(p));
+                if (a.Origin.DistanceTo(b.Origin) > Bindelage || a.Basis.X.DistanceTo(b.Basis.X) > Bindelage || a.Basis.Y.DistanceTo(b.Basis.Y) > Bindelage)
+                    throw new InvalidDataException($"{teil.Name}: Bindelage von {namen[alt]} weicht ab ({a.Origin} statt {b.Origin})");
+                geprueft[alt] = true;
+            }
+            neu[i] = p;
+        }
+        return neu;
+    }
+
+    private static ArrayMesh Oberteil(MeshInstance3D teil, ArrayMesh rumpf, Skin bindung, Skeleton3D sk)
+    {
+        var netz = (ArrayMesh)teil.Mesh;
+        if (netz.BlendShapeMode != rumpf.BlendShapeMode) throw new InvalidDataException("Formschlüssel sind anders gespeichert als am Körper");
+        string[] Formen(ArrayMesh m) => Enumerable.Range(0, m.GetBlendShapeCount()).Select(j => m.GetBlendShapeName(j).ToString()).ToArray();
+        // Achselsteuerung und Fernfassung zählen die Formen des Körpers ab
+        var namen = Formen(rumpf);
+        var platz = Kleiderausweis.Plaetze(namen, Formen(netz), out var fehlt);
+        if (fehlt != null) throw new InvalidDataException($"Formschlüssel {fehlt} fehlt");
+        var neu = new ArrayMesh { BlendShapeMode = rumpf.BlendShapeMode };
+        foreach (string name in namen) neu.AddBlendShape(name);
+        for (int i = 0; i < netz.GetSurfaceCount(); i++)
+        {
+            string material = netz.SurfaceGetMaterial(i)?.ResourceName ?? "";
+            int haut = Kleiderausweis.Hautflaeche(material);
+            if (haut < 0 || haut >= rumpf.GetSurfaceCount()) throw new InvalidDataException($"Material „{material}“ nennt keine Hautfläche des Körpers");
+            var alt = netz.SurfaceGetArrays(i);
+            int ecken = alt[(int)A.Vertex].AsVector3Array().Length;
+            if (alt[(int)A.Custom0].VariantType != Variant.Type.PackedFloat32Array || alt[(int)A.Custom0].AsFloat32Array().Length != ecken * Kleiderausweis.Kanalbreite)
+                throw new InvalidDataException("Kragenweg, Zone oder Stoffmuster fehlt (TEXCOORD_2, TEXCOORD_3)");
+            var gewichte = alt[(int)A.Weights].AsFloat32Array();
+            var a = new Godot.Collections.Array();
+            a.Resize((int)A.Max);
+            foreach (var kanal in new[] { A.Vertex, A.Normal, A.TexUV, A.TexUV2, A.Custom0, A.Weights, A.Index }) a[(int)kanal] = alt[(int)kanal];
+            a[(int)A.Bones] = Umnummern(alt[(int)A.Bones].AsInt32Array(), gewichte, teil, bindung, sk);
+            var formen = netz.SurfaceGetBlendShapeArrays(i);
+            var sortiert = new Godot.Collections.Array<Godot.Collections.Array>();
+            foreach (int p in platz)
+            {
+                var form = new Godot.Collections.Array();
+                form.Resize((int)A.Max);
+                (form[(int)A.Vertex], form[(int)A.Normal]) = (formen[p][(int)A.Vertex], formen[p][(int)A.Normal]);
+                sortiert.Add(form);
+            }
+            neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, sortiert, flags: KleiderNetz.WegFormat |
+                (gewichte.Length == ecken * 8 ? Mesh.ArrayFormat.FlagUse8BoneWeights : 0));
+            neu.SurfaceSetName(neu.GetSurfaceCount() - 1, haut.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        return neu;
+    }
+
+    // Die Kopfform ist dieselbe wie am Körper. Aus der Datei kommen nur die Gewichte, zugeordnet über die Lage. Mimik, Bild und Augen bleiben so ganz die des Körpers.
+    private static ArrayMesh Hals(MeshInstance3D teil, MeshInstance3D kopf, Skeleton3D sk)
+    {
+        var alt = (ArrayMesh)kopf.Mesh;
+        var (quelle, ziel) = (teil.Mesh.SurfaceGetArrays(0), alt.SurfaceGetArrays(0));
+        var gewichte = quelle[(int)A.Weights].AsFloat32Array();
+        var knochen = Umnummern(quelle[(int)A.Bones].AsInt32Array(), gewichte, teil, kopf.Skin, sk);
+        var (lage, punkte) = (quelle[(int)A.Vertex].AsVector3Array(), ziel[(int)A.Vertex].AsVector3Array());
+        int je = gewichte.Length / lage.Length;
+        static System.Numerics.Vector3[] Zahlen(Vector3[] v) => Array.ConvertAll(v, p => new System.Numerics.Vector3(p.X, p.Y, p.Z));
+        var (punkt, schluessel) = KleiderKragenplan.Nummerieren([Zahlen(lage), Zahlen(punkte)]);
+        var ecke = new int[schluessel.Length];
+        Array.Fill(ecke, -1);
+        for (int i = 0; i < lage.Length; i++) ecke[punkt[0][i]] = i;
+        var (b, w) = (new int[punkte.Length * je], new float[punkte.Length * je]);
+        for (int i = 0; i < punkte.Length; i++)
+        {
+            int e = ecke[punkt[1][i]];
+            if (e < 0) throw new InvalidDataException($"Hals: am Punkt {punkte[i]} des Kopfs fehlt die Bindung");
+            Array.Copy(knochen, e * je, b, i * je, je);
+            Array.Copy(gewichte, e * je, w, i * je, je);
+        }
+        (ziel[(int)A.Bones], ziel[(int)A.Weights]) = (b, w);
+        var neu = new ArrayMesh { BlendShapeMode = alt.BlendShapeMode };
+        for (int j = 0; j < alt.GetBlendShapeCount(); j++) neu.AddBlendShape(alt.GetBlendShapeName(j));
+        for (int i = 0; i < alt.GetSurfaceCount(); i++)
+        {
+            neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, i == 0 ? ziel : alt.SurfaceGetArrays(i), alt.SurfaceGetBlendShapeArrays(i),
+                flags: i == 0 ? (je == 8 ? Mesh.ArrayFormat.FlagUse8BoneWeights : 0) : alt.SurfaceGetFormat(i) & Mesh.ArrayFormat.FlagUse8BoneWeights);
+            neu.SurfaceSetName(i, alt.SurfaceGetName(i));
+        }
+        return neu;
+    }
+}

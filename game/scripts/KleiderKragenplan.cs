@@ -18,7 +18,7 @@ internal sealed class KleiderKragenplan
     internal const int Grenze = 20;
 
     /// <summary>Erhöhen, wenn sich am Bau des Oberteils etwas ändert (KleiderNetz, KleiderKragen, KleiderKragenbindung, KleiderAchsel). Danach alles neu schreiben.</summary>
-    internal const string Fassung = "3g-3";
+    internal const string Fassung = "3g-4";
 
     public required string Koerper { get; init; }
     /// <summary>Fassung beim Schreiben und SHA-256 der beiden fertigen Netze und der Maßdatei, damit ein Test veraltete oder fremde Dateien findet.</summary>

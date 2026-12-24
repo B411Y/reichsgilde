@@ -57,6 +57,7 @@
     <Compile Include="..\..\game\scripts\KleiderHaarkapseln.cs" Link="Arbeitertracht\KleiderHaarkapseln.cs" />
     <Compile Include="..\..\game\scripts\KleiderGlaettung.cs" Link="Arbeitertracht\KleiderGlaettung.cs" />
     <Compile Include="..\..\game\scripts\KleiderKragenplan.cs" Link="Arbeitertracht\KleiderKragenplan.cs" />
+    <Compile Include="..\..\game\scripts\Kleiderausweis.cs" Link="Arbeitertracht\Kleiderausweis.cs" />
     <!-- Tritt und Standort der kleinen Völker am Arbeitsplatz (Tabelle game/daten/arbeitstritt.json, ohne Godot) – ArbeitsTrittTests.cs -->
     <Compile Include="..\..\game\scripts\ArbeitsTritt.cs" Link="Arbeitertracht\ArbeitsTritt.cs" />
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->

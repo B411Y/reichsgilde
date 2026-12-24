@@ -209,11 +209,11 @@ internal static class KleiderKragen
     }
 
     /// <summary>Prüfsumme über Rumpf, Kopf und Kragenmaße wie im Plan.</summary>
-    internal static string Netzsumme(ArrayMesh rumpf, Mesh kopf, Kleidmass mass)
+    internal static (string Summe, int Punkte) Netzsumme(ArrayMesh rumpf, Mesh kopf, Kleidmass mass)
     {
         var (lagen, index, _) = Netze(rumpf, kopf);
         var (punkt, schluessel) = KleiderKragenplan.Nummerieren(lagen);
-        return KleiderKragenplan.Summe(schluessel, punkt, index, mass);
+        return (KleiderKragenplan.Summe(schluessel, punkt, index, mass), schluessel.Length);
     }
 
     private static System.Numerics.Vector3[] Schultern(Skin skin, Skeleton3D sk)
