@@ -505,6 +505,7 @@ public partial class Stadtansicht
     private IEnumerable<int> AufstellenSchritte(Node3D ort, string datei, Aabb box, int nummer, List<ShaderMaterial> stoffe,
         List<(MeshInstance3D Teil, Transform3D Lage)> koerper, Dictionary<MeshInstance3D, Mesh>? vorlagen, bool neubau, bool verteilt, Action<Rohbau> fertig)
     {
+        var beginn = Time.GetTicksMsec();
         var mitte = box.GetCenter() with { Y = 0 };
         var h = box.End.Y;
         var x = box.Size.X + 0.45f;
@@ -517,7 +518,7 @@ public partial class Stadtansicht
         var dreiecke = DreieckeAus(koerper.Select(k => (k.Teil, new Transform3D(Basis.Identity, -mitte) * k.Lage))).ToList();
         yield return 0;
         var rechnenFeld = Rechnen(verteilt, () => HoehenfeldAus(dreiecke, x, z));
-        while (!rechnenFeld.IsCompleted) yield return 0;
+        while (!rechnenFeld.IsCompleted) yield return 1;
         var feld = rechnenFeld.GetAwaiter().GetResult();
         Ladezeit.Dazu("Neubau: 4 Dreiecke und Höhenfeld", uhr);
         uhr = Ladezeit.Uhr();
@@ -537,7 +538,7 @@ public partial class Stadtansicht
             var stellen = BauStellen.Lesen(dreiecke, feld, x, z, h, lagen, seiten, bauholz, neubau);
             return (Boden: boden, Holz: alles, Schaechte: schaechte, Maske: maske, Stellen: stellen);
         });
-        while (!rechnung.IsCompleted) yield return 0;
+        while (!rechnung.IsCompleted) yield return 1;
         var r = rechnung.GetAwaiter().GetResult();
         uhr = Ladezeit.Uhr();
         if (neubau) _spaeter[datei] = r.Maske;
@@ -550,6 +551,7 @@ public partial class Stadtansicht
         wolke.SetShaderParameter("muster", StaubMuster);
         var staub = ArbeitsstaubBauen(Modell("requisiten/s2_staub")!, ort, mitte, wolke, x, z, h, r.Stellen, nummer, neubau, feld, holz.Seiten);
         Ladezeit.Dazu("Neubau: 7 Baustellen und Staub", uhr);
+        while (verteilt && Time.GetTicksMsec() - beginn < BauWartenMs) yield return 1; // der Hammerschlag ist noch im Bild
         fertig(new Rohbau(ort, holz, staub, h, lagen, stoffe, wolke, new Vector2(x, z), mitte, teile));
     }
 

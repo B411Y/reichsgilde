@@ -11,37 +11,45 @@ namespace Reichsgilde;
 /// </summary>
 public partial class Stadtansicht
 {
-    /// <summary>So lange nach dem Auftrag kommt noch kein Schritt: Der Hammerschlag am Zeiger (etwa 0,35 s) läuft ohne Stocken.</summary>
+    /// <summary>Frühestens so lange nach dem Auftrag wird die Baustelle sichtbar (bzw. getauscht): der Hammerschlag am Zeiger (etwa 0,35 s) ist dann vorbei.</summary>
     private const ulong BauWartenMs = 400;
 
-    private readonly List<(Node3D Ort, IEnumerator<int> Schritte, ulong Ab)> _bauauftraege = new();
+    /// <summary>Nach so vielen Millisekunden in einem Bild beginnt kein weiterer Schritt (ein Schritt kostet bis rund 16 ms).</summary>
+    private const double BauBildZeit = 8;
+
+    private readonly List<(Node3D Ort, IEnumerator<int> Schritte)> _bauauftraege = new();
     private readonly HashSet<string> _bauAngefordert = new();
     private readonly HashSet<string> _bauGescheitert = new(); // nicht wieder anfordern, sonst würde nie fertig geladen
 
     /// <summary>Verteilt wird nur im laufenden Spiel; beim Laden und in der Kartenwerkstatt steht alles sofort.</summary>
     private bool BauVerteilt => _simulation is not null && _entwurf is null && !Hauptszene.AufbauLaeuft && Ladebildschirm.Aktuell is null;
 
+    /// <summary>Die Schritte melden 0 (getan, der nächste darf folgen) oder 1 (wartet: in diesem Bild nicht weiter).</summary>
     private void BauArbeit(Node3D ort, IEnumerable<int> schritte, bool verteilt)
     {
         if (!verteilt) { foreach (var _ in schritte) { } return; }
-        _bauauftraege.Add((ort, schritte.GetEnumerator(), Time.GetTicksMsec() + BauWartenMs));
+        _bauauftraege.Add((ort, schritte.GetEnumerator()));
     }
 
-    /// <summary>Jedes Bild: ein Schritt des ältesten Auftrags.</summary>
+    /// <summary>Jedes Bild: Schritte des ältesten Auftrags, bis er wartet oder <see cref="BauBildZeit"/> erreicht ist.</summary>
     private void BauauftraegeWeiter()
     {
         _bauauftraege.RemoveAll(a => !IsInstanceValid(a.Ort) || a.Ort.IsQueuedForDeletion());
-        if (_bauauftraege.Count == 0 || Time.GetTicksMsec() < _bauauftraege[0].Ab) return;
+        if (_bauauftraege.Count == 0) return;
         var auftrag = _bauauftraege[0];
         _bauauftraege.RemoveAt(0); // wirft ein Schritt, ist der Auftrag weg statt in jedem Bild wieder zu werfen
-        if (auftrag.Schritte.MoveNext()) _bauauftraege.Insert(0, auftrag);
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        do
+            if (!auftrag.Schritte.MoveNext()) return;
+        while (auftrag.Schritte.Current == 0 && uhr.Elapsed.TotalMilliseconds < BauBildZeit);
+        _bauauftraege.Insert(0, auftrag);
     }
 
     /// <summary>Modelle im Hintergrund laden, damit der erste Zugriff nicht ein Bild lang dauert.</summary>
     private IEnumerable<int> ModelleLadenSchritte(params string[] dateien)
     {
         foreach (var datei in dateien)
-            while (!ModellImHintergrund(datei)) yield return 0;
+            while (!ModellImHintergrund(datei)) yield return 1;
     }
 
     /// <summary>Stößt das Laden im Hintergrund an; <c>true</c>, sobald <see cref="Modell"/> nicht mehr warten muss.</summary>
@@ -88,7 +96,7 @@ public partial class Stadtansicht
 
     private IEnumerable<int> InnenSchritte(BetriebsAnsicht ansicht)
     {
-        yield return 0;
+        yield return 1; // nicht im Bild des Tauschs
         InnenSicherstellen(ansicht);
     }
 
