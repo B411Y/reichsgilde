@@ -340,6 +340,7 @@ public partial class Hauptszene : Node
             Ladezeit.Marke("Einzug der Bürger (Häuser vergeben und gebaut)");
             _einzugHaelt = false;
         }
+        Spielstaende.Aufwaermen(_simulation, _spieler); // sonst kostet das erste automatische Speichern beim Jahreswechsel ein Vielfaches
         SetProcessUnhandledInput(true);
         _stadt.Ruhen(false);
         Ladezeit.Marke("Ladebild weg");
@@ -384,6 +385,37 @@ public partial class Hauptszene : Node
         _stadt.WetterProbe(null);
         _stadt.BaustelleVorwaermen(false);
     }
+
+    /// <summary>Was die Oberfläche beim Jahreswechsel tut (mitten im Takt des Kerns, Ereignis <c>JahrBeendet</c>).</summary>
+    private void JahrAbgeschlossen(int jahr)
+    {
+        Protokollieren($"Jahr {jahr} abgerechnet. {_simulation.Zeit.DatumText}.");
+        JahresberichtAusgeben(jahr); // Gericht, Rat, Steuer … des Jahreswechsels als ein Brief (Hauptszene.Meldungen.cs)
+        if (_ratskammer.Visible) _ratskammer.Aufbauen(); // neue Ämter, verblasste Gunst
+        if (_familientafel.Visible) _familientafel.Aufbauen(); // ein Jahr älter, Geburten, Todesfälle
+        if (_charakter.Visible) _charakter.Aufbauen();
+        if (_gerichtssaal.Visible) _gerichtssaal.Aufbauen(); // Urteile und Spitzelberichte
+        if (_hinterzimmer.Visible) _hinterzimmer.Aufbauen();
+        if (_spieler is null || _simulation.IstBeendet) return;
+        // Automatisch speichern – überschreibt jedes Jahr denselben Spielstand (nicht in einer Probepartie der Kartenwerkstatt).
+        if (!_probepartie && !_simulationGestoert)
+        {
+            var speichern = System.Diagnostics.Stopwatch.StartNew();
+            if (Spielstaende.Speichern(_simulation, _spieler, Spielstaende.AutoDatei) is (null, var meldung)) Protokollieren(meldung);
+            _autoSpeichernMs = speichern.Elapsed.TotalMilliseconds;
+        }
+        if (_sitzungsTafel.Laeuft || SitzungVormerken(jahr))
+        {
+            _jahresberichtWartet = true; // erst nach der Szene der Ratssitzung (Hauptszene.Ratssitzung.cs)
+            ZeitHalteAbgleichen(); // Einzelspiel: hält noch in diesem Bild an, kein Tick des neuen Jahres vor der Szene
+            return;
+        }
+        _jahresbericht.Zeigen(_simulation, _spieler);
+        if (BeiJahresberichtPausieren && !DarfAnhalten) _simulation.Takt.IstPausiert = true;
+        ZeitHalteAbgleichen(); // Einzelspiel: Haltegrund „Jahresbericht“
+    }
+
+    private double _autoSpeichernMs, _jahrAnzeigeMs = -1;
 
     /// <summary>Was nach dem Aufbau der Stadt kommt: Spielmenü, Ereignisse der Partie, Tempo und die Startoptionen, die eine fertige Stadt brauchen.</summary>
     private void PartieStarten(Dictionary<string, string> optionen)
@@ -456,25 +488,10 @@ public partial class Hauptszene : Node
             Protokollieren($"{KalenderTexte.Name(phase)} beginnt."); // die Uhrzeit steht schon vor jeder Meldung
         _simulation.JahrBeendet += jahr =>
         {
-            Protokollieren($"Jahr {jahr} abgerechnet. {_simulation.Zeit.DatumText}.");
-            JahresberichtAusgeben(jahr); // Gericht, Rat, Steuer … des Jahreswechsels als ein Brief (Hauptszene.Meldungen.cs)
-            if (_ratskammer.Visible) _ratskammer.Aufbauen(); // neue Ämter, verblasste Gunst
-            if (_familientafel.Visible) _familientafel.Aufbauen(); // ein Jahr älter, Geburten, Todesfälle
-            if (_charakter.Visible) _charakter.Aufbauen();
-            if (_gerichtssaal.Visible) _gerichtssaal.Aufbauen(); // Urteile und Spitzelberichte
-            if (_hinterzimmer.Visible) _hinterzimmer.Aufbauen();
-            if (_spieler is null || _simulation.IstBeendet) return;
-            // Automatisch speichern – überschreibt jedes Jahr denselben Spielstand (nicht in einer Probepartie der Kartenwerkstatt).
-            if (!_probepartie && !_simulationGestoert && Spielstaende.Speichern(_simulation, _spieler, Spielstaende.AutoDatei) is (null, var meldung)) Protokollieren(meldung);
-            if (_sitzungsTafel.Laeuft || SitzungVormerken(jahr))
-            {
-                _jahresberichtWartet = true; // erst nach der Szene der Ratssitzung (Hauptszene.Ratssitzung.cs)
-                ZeitHalteAbgleichen(); // Einzelspiel: hält noch in diesem Bild an, kein Tick des neuen Jahres vor der Szene
-                return;
-            }
-            _jahresbericht.Zeigen(_simulation, _spieler);
-            if (BeiJahresberichtPausieren && !DarfAnhalten) _simulation.Takt.IstPausiert = true;
-            ZeitHalteAbgleichen(); // Einzelspiel: Haltegrund „Jahresbericht“
+            var uhr = System.Diagnostics.Stopwatch.StartNew();
+            (_autoSpeichernMs, _jahrAnzeigeMs) = (0, 0);
+            try { JahrAbgeschlossen(jahr); }
+            finally { _jahrAnzeigeMs = uhr.Elapsed.TotalMilliseconds; }
         };
         _simulation.PartieBeendet += () =>
         {
@@ -1350,7 +1367,11 @@ public partial class Hauptszene : Node
         Ladezeit.PhaseStart(); // --ladezeit=1|dauer: Abschnitte des Bildes (Ladezeit.cs)
         StartwahlPflegen(); // Platzwahl am Start: vor dem ersten Tick anhalten, Tafel offen halten (Hauptszene.Startwahl.cs)
         Ladezeit.Phase("Hauptszene: Platzwahl");
+        _jahrAnzeigeMs = -1;
+        var kernUhr = System.Diagnostics.Stopwatch.StartNew();
         KernRechnen(() => _simulation.Aktualisieren(delta)); // Hauptszene.Stoerung.cs
+        if (_jahrAnzeigeMs >= 0) // Jahreswechsel in diesem Bild: Kern und automatisches Speichern getrennt ausweisen
+            GD.Print($"[jahreswechsel] Kern-Takt {kernUhr.Elapsed.TotalMilliseconds - _jahrAnzeigeMs:0} ms, automatisches Speichern {_autoSpeichernMs:0} ms, übrige Anzeige {_jahrAnzeigeMs - _autoSpeichernMs:0} ms");
         Ladezeit.Phase("Hauptszene: Simulation (Kern-Ticks)");
         EgoPruefen();
         WegTippNachfuehren();

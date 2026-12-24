@@ -75,6 +75,26 @@ public static class Spielstaende
         return (pfad, $"Gespeichert: {dateiname}");
     }
 
+    /// <summary>
+    /// Hinter dem Ladebild einmal den ganzen Speicherweg gehen (Kern-Abbild, Serialisierer, Datei schreiben und ersetzen): Beim ersten Mal übersetzt
+    /// .NET ihn erst, das kostete beim ersten Jahreswechsel über eine Sekunde. Es entsteht kein Spielstand (eigene Datei außerhalb des Ordners,
+    /// gleich wieder gelöscht), der Kern wird nur gelesen, ein Fehler stört das Laden nicht.
+    /// </summary>
+    public static void Aufwaermen(Simulation simulation, Konto? spieler)
+    {
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            if (Speicherung.SpeichernVerboten(simulation) is not null) return;
+            var pfad = ProjectSettings.GlobalizePath("user://aufwaermen.tmp");
+            if (Dateiersetzen.Schreiben(pfad, () => Speicherung.Speichern(simulation, spieler)) is { } fehler)
+                GD.PushWarning($"Speichern vorwärmen: {fehler.Message}");
+            System.IO.File.Delete(pfad);
+            GD.Print($"[speichern] vorgewärmt in {uhr.ElapsedMilliseconds} ms");
+        }
+        catch (Exception fehler) { GD.PushWarning($"Speichern vorwärmen: {fehler.Message}"); }
+    }
+
     /// <summary>Alle Spielstände, neueste zuerst – mit Titel und Zeitpunkt aus dem Dateikopf.</summary>
     /// <summary>Wie viele Spielstände die letzte <see cref="Liste"/> übersprungen hat, weil sie aus einer älteren Version stammen.</summary>
     public static int Veraltete { get; private set; }
