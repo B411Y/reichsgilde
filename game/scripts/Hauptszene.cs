@@ -193,7 +193,8 @@ public partial class Hauptszene : Node
     public override void _Ready()
     {
         _stadt = GetNode<Stadtansicht>("%Stadt");
-        AddChild(new Mauszeiger { Stadt = _stadt, StandAbfrage = () => _spieler?.Stand }); // Lederhandschuh nach Stand (Mauszeiger.cs)
+        AddChild(new Mauszeiger { Stadt = _stadt, StandAbfrage = () => _spieler?.Stand, // Lederhandschuh nach Stand (Mauszeiger.cs)
+            Baumenue = () => HammerAblauf.InDerHand(_bau is { Aktiv: true }, _stadt.InnenKennung is not null) });
         // Oben, unten links und die Leiste zuerst: Schon beim Aufbau der Partie kommen Meldungen.
         ZeitleisteBauen();
         MeldungenBauen();
@@ -467,10 +468,12 @@ public partial class Hauptszene : Node
             _stadt.NeubauVorladen(befehl); // wird beauftragt, steht die Baustelle früher da
         };
         _stadt.BauAbgebrochen += _bau.Zurueck;
+        _stadt.BauPasstNicht += Mauszeiger.BauPasstNicht;
         _bauFrage.Gemeldet += Protokollieren;
         _bauFrage.Abgebrochen += () => _stadt.BauFest = false;
         _bauFrage.Beauftragt += neubau =>
         {
+            Mauszeiger.BauSchlag(); // der Hammer schlägt noch zu Ende, auch wenn das Baumenü damit zugeht
             if (neubau) _bau.Schliessen();
             KlangOberflaeche.Spielen(KlangOberflaeche.Ereignis.Bauen);
             if (_simulation.Wirtschaft is not { } wirtschaft || _spieler is null) return;
@@ -535,6 +538,7 @@ public partial class Hauptszene : Node
         {
             _rathausAushang = false;
             if (kennung is not null) _auswahlKennung = kennung;
+            if (kennung is not null && _bau.Aktiv && !_bau.Startwahl) _bau.Schliessen(); // drinnen gibt es kein Baumenü
             Protokollieren(kennung is null ? "Zurück in den Gassen der Stadt."
                 : _stadt.HatBedienung ? $"{_stadt.InnenName}. Rechtsklick: hinaus."
                 : _stadt.RaumKennung is not null ? $"Ihr betretet {(kennung is "Rathaus" ? "das Rathaus" : _stadt.InnenName)}. Räume wechseln: Leiste unten oder Q/E · ein Klick in den Raum öffnet seine Tafel."

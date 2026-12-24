@@ -43,17 +43,24 @@ static class HandschuhModellTests
             Pruefe.Gleich("Uebergang_Zeigen_Ruhe", string.Join(",", Ablaufen(a, HandPose.Ruhe)));
         }),
 
-        ("Handschuh: Tippen geht nur aus Zeigen – aus Ruhe erst der Übergang, dann Tippen, dann zurück nach Wunsch", () =>
+        ("Handschuh: Ein Klick tippt sofort aus jeder Haltung, auch mitten im Übergang, dauert 0,2 s", () =>
         {
             var a = new HandschuhAblauf();
             a.TippenMerken();
-            Pruefe.Gleich("Uebergang_Ruhe_Zeigen,Tippen,Uebergang_Zeigen_Ruhe", string.Join(",", Ablaufen(a, HandPose.Ruhe)));
-            // schon in Zeigen: Tippen sofort, bleibt danach in Zeigen
+            Pruefe.Gleich("Tippen,Uebergang_Zeigen_Ruhe", string.Join(",", Ablaufen(a, HandPose.Ruhe)));
             var b = new HandschuhAblauf();
-            Ablaufen(b, HandPose.Zeigen);
+            b.Entscheiden(HandPose.Zeigen); // der Übergang läuft noch
             b.TippenMerken();
-            Pruefe.Gleich("Tippen", string.Join(",", Ablaufen(b, HandPose.Zeigen)));
-            Pruefe.Gleich(HandPose.Zeigen, b.Pose);
+            Pruefe.Gleich("Tippen", b.Entscheiden(HandPose.Zeigen));
+            Pruefe.Wahr(1.0 / HandschuhModell.TippenTempo <= 0.2 + 1e-9, "der 1 s lange Clip läuft in höchstens 0,2 s");
+        }),
+
+        ("Handschuh: Von der Tür weg läuft vor dem Tippen der Übergang (das Schloss geht mit)", () =>
+        {
+            var a = new HandschuhAblauf();
+            a.PoseSetzen(HandPose.Bereit);
+            a.TippenMerken();
+            Pruefe.Gleich("Uebergang_Bereit_Zeigen,Tippen", string.Join(",", Ablaufen(a, HandPose.Zeigen)));
         }),
 
         ("Handschuh: Während ein Einmalclip läuft, wechselt nichts; wer zieht, tippt nicht", () =>
