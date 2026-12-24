@@ -213,7 +213,7 @@ public partial class MarktTischAnzeige
         var hinweis = $"{Zahlenformat.Ganz(stueck)} Stück nach Steuer. Steuer {Zahlenformat.Knapp(satz * 100)} %: {Zahlenformat.Kommazahl(Marktrechnung.Steuer(erloes, satz))} {geld}." +
                       (k.ZielHafen && w.HandelsortFaktor(ware, true) > 1 ? $"\nAm Hafen: Ausfuhrware +{Zahlenformat.Ganz((w.HandelsortFaktor(ware, true) - 1) * 100)} %" : "");
         if (_fort is not null) verboten = Abgefahren;
-        KnopfSetzen(_verkaufen, verboten, zu ? Marktrechnung.Warnung(true, von, false, stueck, 0, 0, 0) : null,
+        KnopfSetzen(_verkaufen, verboten, _fort is not null ? KarrenWaehlen : zu ? Marktrechnung.Warnung(true, von, false, stueck, 0, 0, 0) : null,
             stueck > 0 ? $"+ {Zahlenformat.Kommazahl(erloes)}" : "", hinweis);
 
         var kosten = w.KarrenKaufpreis(ware, _menge);
@@ -221,10 +221,11 @@ public partial class MarktTischAnzeige
             : w.KarrenHandelnVerboten(_spieler, gewaehlt.Heimat, gewaehlt.Nr, Leer, Menge(ware, _menge));
         var warnung = kaufVerboten is null ? null
             : Marktrechnung.Warnung(zu, von, true, _menge, Marktrechnung.Platz(k, ware), kosten, _spieler.Vermoegen);
-        if (_fort is not null) (kaufVerboten, warnung) = (Abgefahren, null);
+        if (_fort is not null) (kaufVerboten, warnung) = (Abgefahren, KarrenWaehlen);
         KnopfSetzen(_kaufen, kaufVerboten, warnung, _menge > 0 ? $"− {Zahlenformat.Kommazahl(kosten)}" : "", "");
     }
 
+    private const string KarrenWaehlen = "Karren wählen"; // kurz auf dem gesperrten Knopf
     private const string Abgefahren = "Der gewählte Karren ist fort – erst einen Karren wählen.";
 
     private static void KnopfSetzen(HandelsKnopf k, string? verboten, string? warnung, string betrag, string hinweis)
