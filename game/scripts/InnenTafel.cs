@@ -5,9 +5,9 @@ using Reichsgilde.Core.Wirtschaft;
 namespace Reichsgilde;
 
 /// <summary>
-/// Gemeinsame Grundlage der Tafeln, die der Spieler im Innenraum seiner Werkstatt öffnet (PR #152): Personal, Produktion, Lager,
-/// Karren und Einrichten. Jede Tafel gehört zu einem Gegenstand im Raum (Personalbuch, Amboss, Regal, Hoftor, Werkzeugwand) und bedient
-/// den Betrieb, in dem man steht.
+/// Gemeinsame Grundlage der Tafeln, die der Spieler im Innenraum seiner Werkstatt öffnet (PR #152): Personal, Karren, Einrichten,
+/// Wachplan und Bankgeschäft. Jede Tafel gehört zu einem Gegenstand im Raum (Personalbuch, Hoftor, Werkzeugwand …) und bedient den
+/// Betrieb, in dem man steht. Produktion und Lager haben ein eigenes großes Fenster (<see cref="WerkstattTischAnzeige"/>).
 ///
 /// Wichtig wie bei <see cref="BetriebsVerwaltung"/>: Die Tafel ändert NICHTS direkt. Jeder Knopf erzeugt einen Befehl und schickt ihn an
 /// <see cref="Stadtwirtschaft.Ausfuehren"/>; die Antwort geht über <see cref="Gemeldet"/> ins Protokoll. Gesperrte Knöpfe nennen den Grund
