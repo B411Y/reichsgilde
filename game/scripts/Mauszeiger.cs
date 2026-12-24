@@ -51,7 +51,7 @@ public partial class Mauszeiger : Node
         Bild(stufe, Art.Normal, 48) is { } bild ? new AtlasTexture { Atlas = bild, Region = new Rect2(Scheinrand[0], Scheinrand[0], 48, 48) } : null;
 
     private static Mauszeiger? _aktiv;
-    private static (int Stufe, Art Art, int Groesse, bool An, bool Hilfe, bool Drei)? _gesetzt;
+    private static (int Stufe, Art Art, int Groesse, bool An, bool Hilfe, bool Drei, bool Gesperrt)? _gesetzt;
     private HandschuhZeiger? _handschuh;
 
     /// <summary>Stand des Hauses (0 = Gemeiner) oder null (kein Spiel, zum Beispiel im Hauptmenü).</summary>
@@ -79,7 +79,24 @@ public partial class Mauszeiger : Node
         if (_aktiv == this) _aktiv = null;
     }
 
-    public override void _Process(double delta) => Anwenden();
+    /// <summary>Ist das Baumenü offen (samt Reiter „Wege“, nicht drinnen)? Dann hält die Hand den Bauhammer.</summary>
+    public Func<bool>? Baumenue { get; set; }
+
+    private readonly FragezeichenNachlauf _nachlauf = new();
+    private double _dt;
+
+    public override void _Process(double delta)
+    {
+        _dt = delta;
+        Anwenden();
+        _dt = 0;
+    }
+
+    /// <summary>Der Bau ist bestätigt: der Bauhammer schlägt (ohne Hammer in der Hand ohne Wirkung).</summary>
+    public static void BauSchlag() => _aktiv?._handschuh?.HammerSchlag();
+
+    /// <summary>Der gewählte Bauplatz passt nicht: Hammer und Hand wackeln.</summary>
+    public static void BauPasstNicht() => _aktiv?._handschuh?.HammerAblehnen();
 
     /// <summary>Beim Ein- und Ausschalten sofort neu setzen (Einstellungen).</summary>
     public static void Auffrischen()
@@ -94,15 +111,33 @@ public partial class Mauszeiger : Node
         var an = Fenster.EigenerZeigerAn;
         var stufe = StufeFest > 0 ? Math.Clamp(StufeFest, 1, Haende) : Fenster.ZeigerStufe > 0 ? Math.Clamp(Fenster.ZeigerStufe, 1, Haende) : Math.Clamp((StandAbfrage?.Invoke() ?? 0) + 1, 1, Stufen);
         var art = an ? ArtErmitteln() : Art.Normal;
+        var ziel = ZeigerZiel.Nichts;
+        var frage = false;
+        var mitTooltip = false;
+        if (an)
+        {
+            var unter = GetViewport().GuiGetHoveredControl();
+            var (quelle, tipp) = Tooltips.QuelleFinden(unter);
+            var liste = PopupUnterMaus();
+            var popup = liste is not null;
+            if (liste is not null) tipp = Tooltips.ListenHinweis(liste, liste.IsEmbedded() ? GetViewport().GetMousePosition() : (Vector2)DisplayServer.MouseGetPosition()); // Einträge offener Auswahllisten sind keine Steuerelemente
+            var (_, gesperrt) = popup ? (true, false) : Bedienbar(unter);
+            ziel = ZeigerRegel.Ziel(art is Art.Klick or Art.Schloss, gesperrt, tipp != "");
+            mitTooltip = tipp != "";
+            // in der Liste zählt der Klick nicht, der sie geöffnet hat
+            frage = ZeigerRegel.Fragezeichen(ziel, tipp != "" && (popup || !Tooltips.Unterdrueckt(quelle)));
+            // Zeigefinger auch dort, wo es nur etwas zu lesen gibt: Art Klick (3D: Haltung Zeigen, 2D: das Zeigefinger-Bild)
+            if (art == Art.Normal && ZeigerRegel.Finger(ziel, tipp != "")) art = Art.Klick;
+        }
         var groesse = an ? GroesseWaehlen() : 0;
-        // Fragezeichen nur genau dort, wo das Steuerelement unter der Maus wirklich einen Tooltip hat; sonst trägt der Hilfe-Platz das Bild des Pfeils.
-        var hilfeAn = an && !string.IsNullOrEmpty(Tooltips.QuelleFinden(GetViewport().GuiGetHoveredControl()).Text);
+        // Die Regel fürs Fragezeichen steht in ZeigerRegel; ohne „?“ trägt der Hilfe-Platz das Bild des Pfeils.
+        var hilfeAn = _nachlauf.Schritt(_dt, frage, ZeigerRegel.FrageSofortAus(ziel, mitTooltip) || Tooltips.Gedrueckt);
         // 3D-Handschuh (ab 48 Pixel, Einstellung, Datei da): die Bühne zeichnet ihn, der System-Zeiger wird unsichtbar; sonst wie bisher der 2D-Zeiger.
         var drei = an && HandschuhZeiger.Wirksam(groesse);
         Stadt?.InnenSchweben(an && art == Art.Schloss ? Stadt.KennungUnterDerMaus : null); // Vorladen des Raums unter der Maus (Stadtansicht.Uebergang.cs)
-        _handschuh?.Setze(drei, groesse, art != Art.Normal, hilfeAn, an && TextUnterMaus(), art == Art.Schloss, Stadt?.RahmenZieht ?? false, GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit, art == Art.Verschieben);
-        if (_gesetzt == (stufe, art, groesse, an, hilfeAn, drei)) return;
-        _gesetzt = (stufe, art, groesse, an, hilfeAn, drei);
+        _handschuh?.Setze(drei, groesse, art != Art.Normal, hilfeAn, an && TextUnterMaus(), art == Art.Schloss, Stadt?.RahmenZieht ?? false, GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit, art == Art.Verschieben, ziel == ZeigerZiel.Gesperrt, Baumenue?.Invoke() ?? false);
+        if (_gesetzt == (stufe, art, groesse, an, hilfeAn, drei, ziel == ZeigerZiel.Gesperrt)) return;
+        _gesetzt = (stufe, art, groesse, an, hilfeAn, drei, ziel == ZeigerZiel.Gesperrt);
         if (!an)
         {
             ZeigerEntfernen();
@@ -111,7 +146,7 @@ public partial class Mauszeiger : Node
         if (drei)
         {
             UnsichtbarSetzen();
-            GD.Print($"[zeiger] 3D-Handschuh {groesse}px über {Beschreibung()}");
+            GD.Print($"[zeiger] 3D-Handschuh {groesse}px über {Beschreibung()}, {ziel}{(hilfeAn ? " ?" : "")}");
             return;
         }
         var bild = Bild(stufe, art, groesse);
@@ -125,7 +160,7 @@ public partial class Mauszeiger : Node
         if (hilfe is not null) Input.SetCustomMouseCursor(hilfe, Input.CursorShape.Help, HilfePunkte[nr]);
         else Input.SetCustomMouseCursor(bild, Input.CursorShape.Help, hotspot);
         // „Zeigefinger“ (Knöpfe mit Handform) immer klick.
-        var klick = art is Art.Normal or Art.Verschieben ? Bild(stufe, Art.Klick, groesse) : bild;
+        var klick = art is Art.Normal or Art.Verschieben && ziel != ZeigerZiel.Gesperrt ? Bild(stufe, Art.Klick, groesse) : bild;
         if (klick is not null) Input.SetCustomMouseCursor(klick, Input.CursorShape.PointingHand, hotspot);
         // Pfeil = der gewählte Zustand.
         Input.SetCustomMouseCursor(bild, Input.CursorShape.Arrow, hotspot);
@@ -182,6 +217,9 @@ public partial class Mauszeiger : Node
 
     private static readonly List<PopupMenu> Popups = new();
 
+    /// <summary>Alle Auswahllisten im Baum (auch geschlossene).</summary>
+    internal static IReadOnlyList<PopupMenu> Listen => Popups;
+
     private static void PopupMerken(Node knoten)
     {
         if (knoten is not PopupMenu popup || Popups.Contains(popup)) return;
@@ -190,26 +228,26 @@ public partial class Mauszeiger : Node
     }
 
     /// <summary>Steht die Maus auf einer offenen Auswahlliste (PopupMenu, z. B. der Produktauswahl)? Ihre Einträge sind keine Steuerelemente, die Maus liegt aber auf etwas Anklickbarem.</summary>
-    private bool PopupUnterMaus()
+    private PopupMenu? PopupUnterMaus()
     {
         foreach (var popup in Popups)
         {
             if (!IsInstanceValid(popup) || !popup.Visible) continue;
             var maus = popup.IsEmbedded() ? GetViewport().GetMousePosition() : (Vector2)DisplayServer.MouseGetPosition();
-            if (new Rect2(popup.Position, popup.Size).HasPoint(maus)) return true;
+            if (new Rect2(popup.Position, popup.Size).HasPoint(maus)) return popup;
         }
-        return false;
+        return null;
     }
 
     /// <summary>Was liegt unter der Maus? Tafeln und Knöpfe zuerst, dann die Stadt.</summary>
     private Art ArtErmitteln()
     {
-        if (PopupUnterMaus()) return Art.Klick;
+        // gesperrte Einträge und Trennzeilen hebt die Liste nicht hervor: dort kein Finger
+        if (PopupUnterMaus() is { } liste) return liste.GetFocusedItem() >= 0 ? Art.Klick : Art.Normal;
         var steuerung = GetViewport().GuiGetHoveredControl();
         if (steuerung is not null)
         {
-            var anklickbar = steuerung is BaseButton { Disabled: false } || steuerung.MouseDefaultCursorShape == Control.CursorShape.PointingHand;
-            return anklickbar ? Art.Klick : FormUnterMaus(steuerung) is Control.CursorShape.Move or Control.CursorShape.Drag ? Art.Verschieben : Art.Normal;
+            return Bedienbar(steuerung).Klickbar ? Art.Klick : FormUnterMaus(steuerung) is Control.CursorShape.Move or Control.CursorShape.Drag ? Art.Verschieben : Art.Normal;
         }
         if (Stadt is null) return Art.Normal;
         if (Stadt.KennungUnterDerMaus is { } kennung)

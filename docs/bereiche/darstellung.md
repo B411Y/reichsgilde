@@ -685,6 +685,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Messung | `--wurfmessung=1000` auf dem kleinen Brett: kein Würfel verließ das Brett, im Mittel 0,8 s, längstens 1,2 s bis zur Ruhe (samt 0,35 s Ruhezeit), 47.472 gezeigte Augen geprüft, 0 falsch, ungültig 0,4 % (2 schräg, 2 gestapelt), 0,7 % Bahnen verworfen, weil ein Würfel beim Aufprall kurz zu tief in die Wand kam. | 23.12.2026 |
 | Jolt gegen alte Physik | Gleiche Klickstrahlen in beiden Läufen verglichen (Testkarte, Köln, Werkstatt innen, Rathaus innen). Von rund 48.000 Treffern weichen 20 ab, alle genau auf Kanten der Klickflächen; Rathaus (119 Körper, 93 Ziele, auch abgeschaltete) ganz gleich. | 23.12.2026 |
 ### Fehler beim Speichern, Laden und je Bild (PR #…)
+### Fehler beim Speichern, Laden und je Bild (PR #700)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -692,7 +693,7 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Laden | Scheitert der Aufbau, geht es mit einer Meldung zurück ins Hauptmenü. | 23.12.2026 |
 | Fehler je Bild | Die Stadtansicht fängt ihre Gruppen einzeln. Ein Fehler in der Simulation hält die Zeit an und stoppt das automatische Speichern. | 23.12.2026 |
 
-### Sauberes Beenden während des Ladens (PR #…)
+### Sauberes Beenden während des Ladens (PR #700)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

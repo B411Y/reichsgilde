@@ -364,6 +364,7 @@ Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte un
 | Dauertest | Startzahlen, die durch 5 teilbar sind, beginnen mit Würfeln, auch mit mehreren Menschen (`--menschen=`). Erster Fund, behoben: Nach dem Setzen lehnte der Kern die drei Befehle anders ab als nach dem Laden. | 23.12.2026 |
 | Unverändert | Gelost beginnen weiter Tests und Messungen, mit der alten Platzwahl die Probepartie und `--startwahl=1`. | 23.12.2026 |
 ### Mehrspieler: Prüfung auf Gleichheit (PR #…)
+### Mehrspieler: Prüfung auf Gleichheit (PR #700)
 
 Bericht: [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-2312.md). Tests in `MehrspielerGleichheitTests`. Keine Werte, keine Datenversion, kein neues Format.
 

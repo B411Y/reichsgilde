@@ -7,7 +7,7 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Die Texte zu den Lagen aller Rohstoffquellen (Kern: <see cref="Lagenwesen"/>, Datenversion 92) für Markt, Tooltip und Jahresbericht – ohne Godot, damit der
-/// Test sie mitübersetzen kann. Die Ernte hat ihre eigenen Zeilen (<c>MarktAnzeige</c>) und kommt hier nicht vor; gewöhnliche Lagen auch nicht (nur gute,
+/// Test sie mitübersetzen kann. Die Ernte hat ihre eigenen Zeilen (<c>MarktTischAnzeige</c>) und kommt hier nicht vor; gewöhnliche Lagen auch nicht (nur gute,
 /// schlechte und schwere haben ein Ereignis). Gemeldet wird im Kern (<c>Lagenwesen.Minute</c>) erst zum Beginn, über den vorhandenen Meldungsweg.
 /// </summary>
 public static class LagenTexte

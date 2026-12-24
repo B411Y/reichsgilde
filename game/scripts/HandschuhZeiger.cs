@@ -95,7 +95,7 @@ public partial class HandschuhZeiger : CanvasLayer
 
     /// <summary>Von <see cref="Mauszeiger"/> jedes Bild: ob der 3D-Handschuh gilt, Zeigergröße, ob über Anklickbarem, ob ein Tooltip da ist (Fragezeichen), ob ein Textfeld
     /// unter der Maus ist (Messing-I) und ob die Fläche verschiebbar ist (Windrose).</summary>
-    public void Setze(bool an, int groesse, bool anklickbar, bool hilfe, bool text = false, bool tuer = false, bool rahmen = false, bool textEingabe = false, bool verschieben = false)
+    public void Setze(bool an, int groesse, bool anklickbar, bool hilfe, bool text = false, bool tuer = false, bool rahmen = false, bool textEingabe = false, bool verschieben = false, bool gesperrt = false, bool baumenue = false)
     {
         _an = an;
         _groesse = groesse;
@@ -105,7 +105,9 @@ public partial class HandschuhZeiger : CanvasLayer
         _rahmen = rahmen; // Auswahlrechteck in der Welt: Zeigen statt Ziehen-Faust
         _textEingabe = textEingabe; // ein Textfeld hat den Fokus: kein Winken
         _verschieben = verschieben; // verschiebbare Fläche (Stammbaum): Windrose, die Hand zeigt auch beim Ziehen
-        _tuer = tuer || TestTuer; // Tür: betretbares Gebäude unter der Maus (Haltung Bereit, Schloss darunter; HandschuhZeiger.Klinke.cs)
+        _gesperrt = gesperrt; // Klick darauf wackelt „Nein“ statt zu tippen (HandschuhZeiger.Nein.cs)
+        _baumenue = baumenue; // der Bauhammer (HandschuhZeiger.Hammer.cs)
+        _tuer = (tuer || TestTuer) && !baumenue; // Tür: betretbares Gebäude unter der Maus (Haltung Bereit, Schloss darunter; HandschuhZeiger.Klinke.cs)
     }
 
     /// <summary>Jede Eingabe (Maus, Taste, Rad, Berührung) setzt die Ruhezeit für das Winken zurück; nichts wird verbraucht.</summary>
@@ -204,13 +206,20 @@ public partial class HandschuhZeiger : CanvasLayer
         // ruhig unter der Maus, statt zu springen; in Ruhe und beim Tippen weicht die echte Spitze um wenige Pixel ab.
         if (_spieler.HasAnimation("Zeigen")) { _spieler.Play("Zeigen"); _spieler.Seek(0, true); _spieler.Advance(0); }
         _spitzeLokal = _skelett.GetBoneGlobalPose(_knochen) * _anker.Transform;
+        HammerMarkeMerken();
         _spieler.Stop();
+        // Zeigerpunkt der Faust: die eingerollte Spitze liegt mitten in der Faust – was man zieht, hängt dort (HandschuhZeiger.Platzieren)
+        if (_spieler.HasAnimation("Greifen")) { _spieler.Play("Greifen"); _spieler.Seek(0, true); _spieler.Advance(0); }
+        _faustLokal = _skelett.GetBoneGlobalPose(_knochen) * _anker.Transform;
+        _spieler.Stop();
+        NeinLaden();
+        HammerLaden(wurzel);
         SymboleLaden(); // Windrose und Messing-I (HandschuhZeiger.Symbole.cs); die Clips der früheren Haltung Text bleiben in der Datei, werden aber nicht mehr gespielt
         // Schleifen: Linear; Längen und Namen stehen in der Datei (HandschuhModell.Schleife / Uebergang), hier nichts Festes.
         foreach (var name in _spieler.GetAnimationList())
         {
             var clip = _spieler.GetAnimation(name);
-            clip.LoopMode = name is "Ruhe" or "Zeigen" or "Greifen" or "Klinke_bereit" or "Bereit_atmen" ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None;
+            clip.LoopMode = name is "Ruhe" or "Zeigen" or "Greifen" or "Klinke_bereit" or "Bereit_atmen" or HammerAblauf.Ruhe ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None;
         }
         _spieler.AnimationFinished += _ => _ablauf.EinmalFertig();
         GD.Print($"[handschuh] Modell geladen: {_spieler.GetAnimationList().Length} Clips, {_skelett.GetBoneCount()} Knochen, Ruhe {Laenge("Ruhe"):0.00} s, Ruhe->Greifen {Laenge("Uebergang_Ruhe_Greifen"):0.00} s");
@@ -253,6 +262,7 @@ public partial class HandschuhZeiger : CanvasLayer
         var sichtbar = _an && Input.MouseMode == Input.MouseModeEnum.Visible && GetViewport().GetVisibleRect().HasPoint(maus);
         if (!_an || !ModellLaden())
         {
+            if (_hammerAblauf is { Aktiv: true }) HandLeeren();
             _flaeche.Visible = false;
             BildRelativ = null;
             _bild.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
@@ -273,7 +283,9 @@ public partial class HandschuhZeiger : CanvasLayer
         Eingabe(maus);
         Geschwindigkeit(maus, dt);
         SchlossAktualisieren(dt);
-        Haltung();
+        if (!HammerHaltung()) Haltung();
+        HammerSicht();
+        NeinAktualisieren(dt); // nach dem Abspieler: der Zeigefinger wackelt obendrauf
         Neigung(dt);
         SymboleAktualisieren(dt); // Wechsel Hand/I, Windrose oder Fragezeichen (HandschuhZeiger.Symbole.cs)
         _bild.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
@@ -301,7 +313,8 @@ public partial class HandschuhZeiger : CanvasLayer
             _druckStart = maus;
             _ziehen = false;
             _verschiebenFest = _verschieben; // Ziehen auf der Stammbaum-Fläche: Windrose und Zeigehand bleiben bis zum Loslassen, auch wenn die Maus die Fläche verlässt
-            if (links) _ablauf.TippenMerken();
+            if (links && _gesperrt) Nein();
+            else if (links) _ablauf.TippenMerken();
         }
         if (gedrueckt && !_ziehen && maus.DistanceTo(_druckStart) > HandschuhModell.ZiehSchwelle) _ziehen = true;
         if (!gedrueckt) _ziehen = _verschiebenFest = false;
@@ -339,10 +352,11 @@ public partial class HandschuhZeiger : CanvasLayer
     {
         var spieler = _spieler!;
         if (_ziehen) _ablauf.TippenVerwerfen(); // aus dem Klick wurde ein Ziehen (Auswahlrechteck, Greifen): kein Tippen mehr
-        if (_klinke.Laeuft) { _zucken.Schritt(_letztesDt, false, true); KlinkeHaltung(); return; } // die Klinke-Folge führt die Hand (HandschuhZeiger.Klinke.cs)
+        if (_klinke.Laeuft) { _faustZiel = false; _zucken.Schritt(_letztesDt, false, true); KlinkeHaltung(); return; } // die Klinke-Folge führt die Hand (HandschuhZeiger.Klinke.cs)
         // Ziehen auf einer verschiebbaren Fläche (Stammbaum) wie beim Auswahlrechteck: die Hand zeigt weiter, keine Faust
         var wunsch = HandschuhModell.Wunsch(_ziehen, _anklickbar, _tuer && _schlossBereit, _rahmen || _verschiebenFest, _winkenAktiv && _winkenClip && !_ziehen);
-        if (!_ablauf.EinmalLaeuft)
+        if (_nein.Laeuft && !_ziehen) wunsch = HandPose.Zeigen;
+        _faustZiel = wunsch == HandPose.Greifen;
         {
             var clip = _ablauf.Entscheiden(wunsch);
             if (clip is not null && !spieler.HasAnimation(clip) && clip.StartsWith("Uebergang_") && spieler.HasAnimation(clip["Uebergang_".Length..])) clip = clip["Uebergang_".Length..]; // kürzere Namen (Ruhe_Zeigen)
@@ -351,7 +365,9 @@ public partial class HandschuhZeiger : CanvasLayer
             {
                 if (spieler.HasAnimation(clip))
                 {
+                    var nochmal = clip == "Tippen" && spieler.CurrentAnimation == clip;
                     spieler.Play(clip, HandschuhModell.BlendEinmal, UebergangsTempo(clip));
+                    if (nochmal) spieler.Seek(0, true); // schnelles Klicken: jeder Klick stößt neu
                     _spielt = clip;
                 }
                 else _ablauf.EinmalFertig(); // Clip fehlt in der Datei: Haltung trotzdem wechseln, statt zu hängen
@@ -388,7 +404,7 @@ public partial class HandschuhZeiger : CanvasLayer
         }
         else if (!_zucken.Zuckt && _spielt == "Bereit_zucken") _spielt = ""; // unterbrochen: die Schleife beginnt weich im nächsten Bild
         // Winken: Eingaben dieses Bildes (Maus, Taste, Rad) setzen zurück
-        var sperre = _text || _textEingabe || _klinke.Laeuft || Uebergangsblende.Laeuft;
+        var sperre = _text || _textEingabe || _klinke.Laeuft || Uebergangsblende.Laeuft || Ladebildschirm.Aktuell is not null; // beim Laden winkt niemand
         var ereignis = _winken.Schritt(dt, _eingabeBild, sperre);
         _eingabeBild = false;
         if (ereignis == WinkenEreignis.Start) { _winkenAktiv = true; _winkZeit = 0; _winkNominal = 0; if (LebenLog) GD.Print($"[winken] Start nach Leerlauf (Clip {(_winkenClip ? "da" : "fehlt")})"); }
@@ -411,8 +427,9 @@ public partial class HandschuhZeiger : CanvasLayer
     /// <summary>Neigung aus der Mausgeschwindigkeit: die Hand hinkt nach (Rolle um die Blickachse, Nicken um die Bildquerachse), gleitet weich zurück.</summary>
     private void Neigung(double dt)
     {
-        var rolle = -HandschuhModell.NeigungsStaerke(_vx) * MaxNeigungGrad;
-        var nick = HandschuhModell.NeigungsStaerke(_vy) * MaxNeigungGrad;
+        var still = _hammerAblauf is { Aktiv: true }; // der Schlag muss den Mauspunkt treffen
+        var rolle = still ? 0 : -HandschuhModell.NeigungsStaerke(_vx) * MaxNeigungGrad;
+        var nick = still ? 0 : HandschuhModell.NeigungsStaerke(_vy) * MaxNeigungGrad;
         _rollWinkel = HandschuhModell.Gleiten(_rollWinkel, rolle, dt, 0.09);
         _nickWinkel = HandschuhModell.Gleiten(_nickWinkel, nick, dt, 0.09);
         var achsen = _kamera.GlobalTransform.Basis;
@@ -426,6 +443,9 @@ public partial class HandschuhZeiger : CanvasLayer
         var spitze = _skelett!.GlobalTransform * _spitzeLokal;
         // Fingerspitze; sobald die Hand ganz weg ist, die Mitte des I-Balkens (gewechselt wird in dem Augenblick, in dem nichts zu sehen ist)
         var imBild = SymbolZeigerpunkt(skala) ?? _kamera.UnprojectPosition(spitze.Origin) * skala;
+        _faustGewicht = ZeigerBewegung.Gewicht(_faustGewicht, _faustZiel, _letztesDt, HandschuhModell.FaustUebergangSekunden);
+        if (_faustGewicht > 0 && !_symbol.ZeigerpunktIstI) // beim Ziehen gleitet die Faust auf den Mauspunkt
+            imBild = imBild.Lerp(_kamera.UnprojectPosition((_skelett.GlobalTransform * _faustLokal).Origin) * skala, (float)SchlossEinwuchs.Sanft(_faustGewicht));
         if (_schlossAnker is not null && _schlossGewicht > 0.001) // über der Tür und in der Klinke-Folge: Zeigerpunkt ist die Mitte des Schlosses, weich überblendet
             imBild = imBild.Lerp(_kamera.UnprojectPosition(_schlossAnker.GlobalPosition) * skala, (float)_schlossGewicht);
         var (x, y) = HandschuhModell.BildEcke(maus.X, maus.Y, imBild.X, imBild.Y);

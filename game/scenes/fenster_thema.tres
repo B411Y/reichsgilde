@@ -8,6 +8,7 @@
 ; Pseudo-Typen: FensterTafel / FensterTafelKopf (Innenabstand ohne bzw. mit Kopf), FensterStoff (was Fensterkleid zeichnet), FensterKopf (Titel),
 ; FensterKreuz (runder Schließknopf), FensterMasse, FensterFarben (auch für die Umrechnung heller Farben in Tinte, FensterStil.Tinte).
 
+[ext_resource type="Script" path="res://scripts/SchmiedeKasten.cs" id="s_schmiede"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/holz.webp" id="1_holz"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/rahmen.webp" id="3_rahmen"]
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/pergament.webp" id="5_pergament"]
@@ -19,6 +20,36 @@
 [ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/symbole/gefahr.svg" id="s_gefahr"]
 
 ; Alegreya fett (Gewicht 700, Ziffern in Versalhöhe und gleich breit); 2003265652 = „wght“, 1819178349 = „lnum“, 1953396077 = „tnum“
+; Bausteine des Marktfensters („Verkaufstisch“, TischBausteine.cs und Warenbild.cs)
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_ol.webp" id="t_stein_ecke_ol"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_or.webp" id="t_stein_ecke_or"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_ul.webp" id="t_stein_ecke_ul"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_ecke_ur.webp" id="t_stein_ecke_ur"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_kante_o.webp" id="t_stein_kante_o"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_kante_u.webp" id="t_stein_kante_u"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_kante_l.webp" id="t_stein_kante_l"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stein_kante_r.webp" id="t_stein_kante_r"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/eiche.webp" id="t_eiche"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/pergament_neun.webp" id="t_pergament_neun"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/pergament_mitte.webp" id="t_pergament_mitte"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_schlicht.webp" id="t_stahl_schlicht"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_schlicht_klein.webp" id="t_stahl_schlicht_klein"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_gut.webp" id="t_stahl_gut"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_gut_klein.webp" id="t_stahl_gut_klein"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_edel.webp" id="t_stahl_edel"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_edel_klein.webp" id="t_stahl_edel_klein"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_kostbar.webp" id="t_stahl_kostbar"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/stahl_kostbar_klein.webp" id="t_stahl_kostbar_klein"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/rahmenschatten.png" id="t_rahmenschatten"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/steinplakette.webp" id="t_steinplakette"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/mulde.png" id="t_vertiefung"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/wachssiegel.webp" id="t_wachssiegel"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/muenze.webp" id="t_muenze"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/zeichen_aehre.webp" id="t_zeichen_aehre"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/zeichen_waage.webp" id="t_zeichen_waage"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/karren_handkarren.webp" id="t_karren_handkarren"]
+[ext_resource type="Texture2D" path="res://assets/oberflaeche/zunftlade/tisch/karren_pferdekarren.webp" id="t_karren_pferdekarren"]
+
 [sub_resource type="FontVariation" id="Fett"]
 base_font = ExtResource("7_text")
 variation_opentype = {
@@ -407,34 +438,6 @@ content_margin_right = 10.0
 content_margin_bottom = 8.0
 
 ; Kacheln des Marktes und Rahmen des Handelsauftrags auf dem Pergament: so, wie FensterStil.Flaeche und .Rand die dunklen Kästen von vorher umrechneten (Grund „flaeche“, Rand „flaeche_rand“, ohne Schatten)
-[sub_resource type="StyleBoxFlat" id="TafelKachel"]
-bg_color = Color(0.275, 0.176, 0.059, 0.14)
-border_color = Color(0.235, 0.157, 0.04, 0.5)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 3.0
-content_margin_top = 4.0
-content_margin_right = 3.0
-content_margin_bottom = 3.0
-
-[sub_resource type="StyleBoxFlat" id="TafelHandelRahmen"]
-bg_color = Color(0.275, 0.176, 0.059, 0.14)
-border_color = Color(0.235, 0.157, 0.04, 0.5)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
-
 
 ; Talentbaum auf Pergament. Die äußere Linie zeigt den Zustand, der Holzschnitt im Inneren behält seinen Stufenrahmen.
 
@@ -493,6 +496,344 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
+
+[sub_resource type="StyleBoxFlat" id="TischFokus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.82, 0.45, 1)
+
+[sub_resource type="StyleBoxTexture" id="TischPlakette"]
+texture = ExtResource("t_steinplakette")
+texture_margin_left = 10.0
+texture_margin_top = 10.0
+texture_margin_right = 10.0
+texture_margin_bottom = 10.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxTexture" id="TischMulde"]
+texture = ExtResource("t_vertiefung")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxTexture" id="TischMuldeHandel"]
+texture = ExtResource("t_vertiefung")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+content_margin_left = 32.0
+content_margin_top = 32.0
+content_margin_right = 32.0
+content_margin_bottom = 32.0
+
+[sub_resource type="StyleBoxTexture" id="TischMuldeHandelEng"]
+texture = ExtResource("t_vertiefung")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxEmpty" id="TischLeer"]
+
+[sub_resource type="StyleBoxFlat" id="TischZeile_normal"]
+draw_center = false
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1569, 0.35)
+
+[sub_resource type="StyleBoxFlat" id="TischZeile_pressed"]
+draw_center = false
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1569, 0.35)
+
+[sub_resource type="StyleBoxFlat" id="TischZeile_disabled"]
+draw_center = false
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1569, 0.35)
+
+[sub_resource type="StyleBoxFlat" id="TischZeile_hover"]
+bg_color = Color(0.7255, 0.4549, 0.2275, 0.14)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1569, 0.35)
+
+[sub_resource type="StyleBoxFlat" id="TischZeile_hover_pressed"]
+bg_color = Color(0.7255, 0.4549, 0.2275, 0.14)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1569, 0.35)
+
+[sub_resource type="StyleBoxFlat" id="TischZeileWahl_normal"]
+bg_color = Color(0.7059, 0.3294, 0.1725, 0.24)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 4
+border_color = Color(0.4784, 0.1176, 0.0706, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischZeileWahl_pressed"]
+bg_color = Color(0.7059, 0.3294, 0.1725, 0.24)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 4
+border_color = Color(0.4784, 0.1176, 0.0706, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischZeileWahl_disabled"]
+bg_color = Color(0.7059, 0.3294, 0.1725, 0.24)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 4
+border_color = Color(0.4784, 0.1176, 0.0706, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischZeileWahl_hover"]
+bg_color = Color(0.7059, 0.3294, 0.1725, 0.24)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 4
+border_color = Color(0.4784, 0.1176, 0.0706, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischZeileWahl_hover_pressed"]
+bg_color = Color(0.7059, 0.3294, 0.1725, 0.24)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 4
+border_color = Color(0.4784, 0.1176, 0.0706, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischAufklappKasten"]
+bg_color = Color(0.9216, 0.8275, 0.6275, 1)
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.1647, 0.1020, 0.0627, 1)
+
+[sub_resource type="StyleBoxFlat" id="TischBalkenGrund"]
+bg_color = Color(0.0784, 0.0471, 0.0275, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="TischBalkenFuellung"]
+bg_color = Color(0.8510, 0.6353, 0.2353, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="TischFeld"]
+bg_color = Color(0.9176, 0.8275, 0.6275, 1)
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.1647, 0.1020, 0.0627, 1)
+
+[sub_resource type="ImageTexture" id="TischNichts"]
+
+[sub_resource type="StyleBoxFlat" id="TischBandLinie"]
+draw_center = false
+border_width_bottom = 1
+border_color = Color(0.2902, 0.1961, 0.098, 0.5)
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+[sub_resource type="FontVariation" id="TischKursiv"]
+base_font = ExtResource("7_text")
+variation_transform = Transform2D(1, 0.18, 0, 1, 0, 0)
+
+[sub_resource type="FontVariation" id="TischGesperrt"]
+base_font = ExtResource("7_text")
+variation_opentype = {
+2003265652: 700
+}
+spacing_glyph = 2
+
+[sub_resource type="StyleBox" id="TischKnopf_normal"]
+script = ExtResource("s_schmiede")
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+Zustand = 0
+Haupt = false
+
+[sub_resource type="StyleBox" id="TischKnopf_hover"]
+script = ExtResource("s_schmiede")
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+Zustand = 1
+Haupt = false
+
+[sub_resource type="StyleBox" id="TischKnopf_pressed"]
+script = ExtResource("s_schmiede")
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+Zustand = 2
+Haupt = false
+
+[sub_resource type="StyleBox" id="TischKnopf_hover_pressed"]
+script = ExtResource("s_schmiede")
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+Zustand = 2
+Haupt = false
+
+[sub_resource type="StyleBox" id="TischKnopf_disabled"]
+script = ExtResource("s_schmiede")
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+Zustand = 3
+Haupt = false
+
+[sub_resource type="StyleBox" id="TischKnopfHaupt_normal"]
+script = ExtResource("s_schmiede")
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+Zustand = 0
+Haupt = true
+
+[sub_resource type="StyleBox" id="TischKnopfHaupt_hover"]
+script = ExtResource("s_schmiede")
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+Zustand = 1
+Haupt = true
+
+[sub_resource type="StyleBox" id="TischKnopfHaupt_pressed"]
+script = ExtResource("s_schmiede")
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+Zustand = 2
+Haupt = true
+
+[sub_resource type="StyleBox" id="TischKnopfHaupt_hover_pressed"]
+script = ExtResource("s_schmiede")
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+Zustand = 2
+Haupt = true
+
+[sub_resource type="StyleBox" id="TischKnopfHaupt_disabled"]
+script = ExtResource("s_schmiede")
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+Zustand = 3
+Haupt = true
+
+[sub_resource type="StyleBox" id="TischKnopfQuadrat_normal"]
+script = ExtResource("s_schmiede")
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+Zustand = 0
+Haupt = false
+
+[sub_resource type="StyleBox" id="TischKnopfQuadrat_hover"]
+script = ExtResource("s_schmiede")
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+Zustand = 1
+Haupt = false
+
+[sub_resource type="StyleBox" id="TischKnopfQuadrat_pressed"]
+script = ExtResource("s_schmiede")
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+Zustand = 2
+Haupt = false
+
+[sub_resource type="StyleBox" id="TischKnopfQuadrat_hover_pressed"]
+script = ExtResource("s_schmiede")
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+Zustand = 2
+Haupt = false
+
+[sub_resource type="StyleBox" id="TischKnopfQuadrat_disabled"]
+script = ExtResource("s_schmiede")
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+Zustand = 3
+Haupt = false
 
 [resource]
 
@@ -589,14 +930,6 @@ FensterMasse/constants/wohnhaus_kreditfeld = 120
 FensterMasse/constants/wohnraum_text_breite = 190
 FensterMasse/constants/wohnraum_frage_breite = 130
 ; ── Alte Tafeln, Gruppe 2 (Markt mit Karren, Hafen, Familie): Maße, die im Code standen ──
-FensterMasse/constants/markt_spalten = 12
-FensterMasse/constants/markt_icon = 64
-FensterMasse/constants/markt_kachel = 86
-FensterMasse/constants/markt_abstand = 6
-FensterMasse/constants/markt_meldung_abzug = 40
-FensterMasse/constants/markt_info_breite = 420
-FensterMasse/constants/markt_auftrag_breite = 620
-FensterMasse/constants/markt_zahlfeld = 90
 FensterMasse/constants/hafen_breite = 420
 FensterMasse/constants/hafen_kasten_abzug = 20
 FensterMasse/constants/hafen_ware_breite = 270
@@ -625,7 +958,6 @@ FensterFarben/colors/flaeche_rand = Color(0.235, 0.157, 0.04, 0.5)
 FensterFarben/colors/linie = Color(0.235, 0.157, 0.04, 0.28)
 FensterFarben/colors/streifen = Color(0.275, 0.176, 0.059, 0.09)
 FensterFarben/colors/hell = Color(0.953, 0.902, 0.769, 1)
-FensterFarben/colors/kachel_gewaehlt = Color(1.15, 1.1, 0.9, 1)
 ; ── Grundtypen auf dem Pergament ──
 Label/colors/font_color = Color(0.141, 0.094, 0.051, 1)
 RichTextLabel/colors/default_color = Color(0.141, 0.094, 0.051, 1)
@@ -1055,11 +1387,6 @@ TafelTitelHaupt/fonts/font = SubResource("TitelErsatz")
 TafelTitelHaupt/colors/font_color = Color(0.353, 0.114, 0.078, 1)
 TafelTitelHaupt/font_sizes/font_size = 26
 ; Bestandszahl in der Ecke eines Warenbildes: dunkle Kante, damit sie auf jedem Bild lesbar bleibt
-TafelBestand/base_type = &"Label"
-TafelBestand/colors/font_color = Color(0.353, 0.114, 0.078, 1)
-TafelBestand/colors/font_outline_color = Color(0.08, 0.06, 0.05, 1)
-TafelBestand/constants/outline_size = 4
-TafelBestand/font_sizes/font_size = 15
 ; Art eines Chronikeintrags, deren Farbton aus keiner Tintenfarbe folgt (Blau und Violett, dunkler gerechnet wie auf Pergament)
 TafelChronikAmt/base_type = &"Label"
 TafelChronikAmt/colors/font_color = Color(0.2, 0.329, 0.5, 1)
@@ -1071,10 +1398,6 @@ TafelKnopfGross/base_type = &"Button"
 TafelKnopfGross/font_sizes/font_size = 16
 TafelHaken/base_type = &"CheckBox"
 TafelHaken/font_sizes/font_size = 15
-TafelKachel/base_type = &"PanelContainer"
-TafelKachel/styles/panel = SubResource("TafelKachel")
-TafelHandelRahmen/base_type = &"PanelContainer"
-TafelHandelRahmen/styles/panel = SubResource("TafelHandelRahmen")
 TafelRandMittel/base_type = &"MarginContainer"
 TafelRandMittel/constants/margin_left = 20
 TafelRandMittel/constants/margin_right = 20
@@ -1093,9 +1416,6 @@ TafelReiheBild/constants/separation = 28
 TafelFlussDicht/base_type = &"HFlowContainer"
 TafelFlussDicht/constants/h_separation = 4
 TafelFlussDicht/constants/v_separation = 4
-TafelRasterKacheln/base_type = &"GridContainer"
-TafelRasterKacheln/constants/h_separation = 6
-TafelRasterKacheln/constants/v_separation = 6
 TafelRasterBreit/base_type = &"GridContainer"
 TafelRasterBreit/constants/h_separation = 12
 TafelRasterPaar/base_type = &"GridContainer"
@@ -1108,6 +1428,314 @@ TafelRasterKinder/constants/v_separation = 2
 TafelRasterBrautschau/base_type = &"GridContainer"
 TafelRasterBrautschau/constants/h_separation = 12
 TafelRasterBrautschau/constants/v_separation = 3
+TischRahmen/icons/ecke_ol = ExtResource("t_stein_ecke_ol")
+TischRahmen/icons/ecke_or = ExtResource("t_stein_ecke_or")
+TischRahmen/icons/ecke_ul = ExtResource("t_stein_ecke_ul")
+TischRahmen/icons/ecke_ur = ExtResource("t_stein_ecke_ur")
+TischRahmen/icons/kante_o = ExtResource("t_stein_kante_o")
+TischRahmen/icons/kante_u = ExtResource("t_stein_kante_u")
+TischRahmen/icons/kante_l = ExtResource("t_stein_kante_l")
+TischRahmen/icons/kante_r = ExtResource("t_stein_kante_r")
+TischRahmen/icons/grund = ExtResource("t_eiche")
+TischRahmen/constants/breite = 28
+TischRahmen/constants/abstand = 10
+TischRahmen/constants/grund_mass = 500
+TischBlatt/icons/neun = ExtResource("t_pergament_neun")
+TischBlatt/icons/mitte = ExtResource("t_pergament_mitte")
+TischBlatt/constants/quelle = 104
+TischBlatt/constants/breite = 52
+TischBlatt/constants/kachel = 256
+TischBlatt/constants/abstand = 30
+Warenbild/icons/rahmen_0 = ExtResource("t_stahl_schlicht")
+Warenbild/icons/rahmen_klein_0 = ExtResource("t_stahl_schlicht_klein")
+Warenbild/icons/rahmen_1 = ExtResource("t_stahl_gut")
+Warenbild/icons/rahmen_klein_1 = ExtResource("t_stahl_gut_klein")
+Warenbild/icons/rahmen_2 = ExtResource("t_stahl_edel")
+Warenbild/icons/rahmen_klein_2 = ExtResource("t_stahl_edel_klein")
+Warenbild/icons/rahmen_3 = ExtResource("t_stahl_kostbar")
+Warenbild/icons/rahmen_klein_3 = ExtResource("t_stahl_kostbar_klein")
+Warenbild/icons/schatten = ExtResource("t_rahmenschatten")
+Warenbild/colors/wertigkeit_0 = Color(0.7255, 0.7059, 0.6588, 1)
+Warenbild/colors/wertigkeit_1 = Color(0.4902, 0.7020, 0.3529, 1)
+Warenbild/colors/wertigkeit_2 = Color(0.4196, 0.6235, 0.9020, 1)
+Warenbild/colors/wertigkeit_3 = Color(0.9412, 0.7529, 0.2824, 1)
+Warenbild/colors/punkt_grund = Color(0.09, 0.0627, 0.043, 1)
+Warenbild/constants/gross = 152
+Warenbild/constants/klein = 48
+Warenbild/constants/einzug_gross = 22
+Warenbild/constants/einzug_klein = 28
+Warenbild/constants/schatten = 1333
+Warenbild/constants/punkt = 8
+Warenbild/constants/punkt_abstand = 3
+TischKnopf/base_type = &"Button"
+TischKnopf/styles/focus = SubResource("TischFokus")
+TischKnopf/colors/font_color = Color(1, 0.945, 0.824, 1)
+TischKnopf/colors/font_hover_color = Color(1, 0.945, 0.824, 1)
+TischKnopf/colors/font_pressed_color = Color(1, 0.945, 0.824, 1)
+TischKnopf/colors/font_hover_pressed_color = Color(1, 0.945, 0.824, 1)
+TischKnopf/colors/font_focus_color = Color(1, 0.945, 0.824, 1)
+TischKnopf/colors/font_disabled_color = Color(1, 0.945, 0.824, 0.6)
+TischKnopf/fonts/font = SubResource("Fett")
+TischKnopf/font_sizes/font_size = 18
+TischKnopfHaupt/base_type = &"Button"
+TischKnopfHaupt/styles/focus = SubResource("TischFokus")
+TischKnopfHaupt/colors/font_color = Color(1, 0.945, 0.824, 1)
+TischKnopfHaupt/colors/font_hover_color = Color(1, 0.945, 0.824, 1)
+TischKnopfHaupt/colors/font_pressed_color = Color(1, 0.945, 0.824, 1)
+TischKnopfHaupt/colors/font_hover_pressed_color = Color(1, 0.945, 0.824, 1)
+TischKnopfHaupt/colors/font_focus_color = Color(1, 0.945, 0.824, 1)
+TischKnopfHaupt/colors/font_disabled_color = Color(1, 0.945, 0.824, 0.6)
+TischKnopfHaupt/fonts/font = SubResource("Fett")
+TischKnopfHaupt/font_sizes/font_size = 18
+TischPlakette/base_type = &"PanelContainer"
+TischPlakette/styles/panel = SubResource("TischPlakette")
+TischPlaketteText/base_type = &"Label"
+TischPlaketteText/colors/font_color = Color(0.114, 0.09, 0.071, 1)
+TischPlaketteText/font_sizes/font_size = 17
+TischPlaketteZahl/base_type = &"Label"
+TischPlaketteZahl/colors/font_color = Color(0.114, 0.09, 0.071, 1)
+TischPlaketteZahl/fonts/font = SubResource("Fett")
+TischPlaketteZahl/font_sizes/font_size = 21
+TischMulde/base_type = &"PanelContainer"
+TischMulde/styles/panel = SubResource("TischMulde")
+TischSiegel/icons/siegel = ExtResource("t_wachssiegel")
+TischSiegel/constants/seite = 34
+TischMuenze/icons/muenze = ExtResource("t_muenze")
+TischMuenze/constants/seite = 22
+TischTitel/base_type = &"Label"
+TischTitel/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischTitel/font_sizes/font_size = 34
+TischTitel/fonts/font = SubResource("Fett")
+TischWarnung/base_type = &"Label"
+TischWarnung/colors/font_color = Color(1.0000, 0.8431, 0.7608, 1)
+TischWarnung/font_sizes/font_size = 22
+TischWarnung/fonts/font = SubResource("Fett")
+TischUhr/base_type = &"Label"
+TischUhr/colors/font_color = Color(0.9451, 0.8941, 0.7647, 1)
+TischUhr/font_sizes/font_size = 18
+TischUhrZu/base_type = &"Label"
+TischUhrZu/colors/font_color = Color(1.0000, 0.5412, 0.4392, 1)
+TischUhrZu/font_sizes/font_size = 18
+TischUhrZu/fonts/font = SubResource("Fett")
+TischGeld/base_type = &"Label"
+TischGeld/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischGeld/font_sizes/font_size = 22
+TischGeld/fonts/font = SubResource("Fett")
+TischSpalte/base_type = &"Label"
+TischSpalte/colors/font_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischSpalte/font_sizes/font_size = 17
+TischName/base_type = &"Label"
+TischName/colors/font_color = Color(0.1647, 0.1020, 0.0627, 1)
+TischName/font_sizes/font_size = 21
+TischName/fonts/font = SubResource("Fett")
+TischZahl/base_type = &"Label"
+TischZahl/colors/font_color = Color(0.1647, 0.1020, 0.0627, 1)
+TischZahl/font_sizes/font_size = 18
+TischZahl/fonts/font = SubResource("Fett")
+TischZahlLeise/base_type = &"Label"
+TischZahlLeise/colors/font_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischZahlLeise/font_sizes/font_size = 17
+TischLageGut/base_type = &"Label"
+TischLageGut/colors/font_color = Color(0.1216, 0.3529, 0.1647, 1)
+TischLageGut/font_sizes/font_size = 16
+TischLageGut/fonts/font = SubResource("Fett")
+TischLageSchlecht/base_type = &"Label"
+TischLageSchlecht/colors/font_color = Color(0.4784, 0.1176, 0.0706, 1)
+TischLageSchlecht/font_sizes/font_size = 16
+TischLageSchlecht/fonts/font = SubResource("Fett")
+TischLageGleich/base_type = &"Label"
+TischLageGleich/colors/font_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischLageGleich/font_sizes/font_size = 16
+TischDunkelName/base_type = &"Label"
+TischDunkelName/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischDunkelName/font_sizes/font_size = 34
+TischDunkelName/fonts/font = SubResource("Fett")
+TischDunkelWort/base_type = &"Label"
+TischDunkelWort/colors/font_color = Color(0.9451, 0.8941, 0.7647, 1)
+TischDunkelWort/font_sizes/font_size = 17
+TischDunkelPreis/base_type = &"Label"
+TischDunkelPreis/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischDunkelPreis/font_sizes/font_size = 32
+TischDunkelPreis/fonts/font = SubResource("Fett")
+TischDunkelLageGut/base_type = &"Label"
+TischDunkelLageGut/colors/font_color = Color(0.5608, 0.8157, 0.4353, 1)
+TischDunkelLageGut/font_sizes/font_size = 19
+TischDunkelLageGut/fonts/font = SubResource("Fett")
+TischDunkelLageSchlecht/base_type = &"Label"
+TischDunkelLageSchlecht/colors/font_color = Color(1.0000, 0.6039, 0.5020, 1)
+TischDunkelLageSchlecht/font_sizes/font_size = 19
+TischDunkelLageSchlecht/fonts/font = SubResource("Fett")
+TischDunkelLageGleich/base_type = &"Label"
+TischDunkelLageGleich/colors/font_color = Color(0.7882, 0.7490, 0.6510, 1)
+TischDunkelLageGleich/font_sizes/font_size = 19
+TischDunkelText/base_type = &"Label"
+TischDunkelText/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischDunkelText/font_sizes/font_size = 20
+TischDunkelText/fonts/font = SubResource("Fett")
+TischDunkelLeise/base_type = &"Label"
+TischDunkelLeise/colors/font_color = Color(0.7882, 0.7490, 0.6510, 1)
+TischDunkelLeise/font_sizes/font_size = 16
+TischBetrag/base_type = &"Label"
+TischBetrag/colors/font_color = Color(0.9451, 0.8941, 0.7647, 1)
+TischBetrag/font_sizes/font_size = 17
+TischBetrag/fonts/font = SubResource("Fett")
+TischBetragWarnung/base_type = &"Label"
+TischBetragWarnung/colors/font_color = Color(1.0000, 0.8431, 0.7608, 1)
+TischBetragWarnung/font_sizes/font_size = 17
+TischBetragWarnung/fonts/font = SubResource("Fett")
+TischKnopfText/base_type = &"Label"
+TischKnopfText/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischKnopfText/font_sizes/font_size = 22
+TischKnopfText/fonts/font = SubResource("Fett")
+TischZeile/base_type = &"Button"
+TischZeile/styles/normal = SubResource("TischZeile_normal")
+TischZeile/styles/pressed = SubResource("TischZeile_pressed")
+TischZeile/styles/disabled = SubResource("TischZeile_disabled")
+TischZeile/styles/hover = SubResource("TischZeile_hover")
+TischZeile/styles/hover_pressed = SubResource("TischZeile_hover_pressed")
+TischZeile/styles/focus = SubResource("TischFokus")
+TischZeileWahl/base_type = &"Button"
+TischZeileWahl/styles/normal = SubResource("TischZeileWahl_normal")
+TischZeileWahl/styles/pressed = SubResource("TischZeileWahl_pressed")
+TischZeileWahl/styles/disabled = SubResource("TischZeileWahl_disabled")
+TischZeileWahl/styles/hover = SubResource("TischZeileWahl_hover")
+TischZeileWahl/styles/hover_pressed = SubResource("TischZeileWahl_hover_pressed")
+TischZeileWahl/styles/focus = SubResource("TischFokus")
+TischTafel/base_type = &"PanelContainer"
+TischTafel/styles/panel = SubResource("TischLeer")
+TischAufklapp/base_type = &"PanelContainer"
+TischAufklapp/styles/panel = SubResource("TischAufklappKasten")
+TischBalken/base_type = &"ProgressBar"
+TischBalken/styles/background = SubResource("TischBalkenGrund")
+TischBalken/styles/fill = SubResource("TischBalkenFuellung")
+TischMengeFeld/base_type = &"LineEdit"
+TischMengeFeld/styles/normal = SubResource("TischFeld")
+TischMengeFeld/styles/focus = SubResource("TischFokus")
+TischMengeFeld/colors/font_color = Color(0.1647, 0.1020, 0.0627, 1)
+TischMengeFeld/colors/caret_color = Color(0.1647, 0.1020, 0.0627, 1)
+TischMengeFeld/fonts/font = SubResource("Fett")
+TischMengeFeld/font_sizes/font_size = 22
+TischMenge/base_type = &"SpinBox"
+TischMenge/icons/updown = SubResource("TischNichts")
+TischMenge/icons/up = SubResource("TischNichts")
+TischMenge/icons/down = SubResource("TischNichts")
+TischMenge/icons/up_hover = SubResource("TischNichts")
+TischMenge/icons/down_hover = SubResource("TischNichts")
+TischMenge/icons/up_pressed = SubResource("TischNichts")
+TischMenge/icons/down_pressed = SubResource("TischNichts")
+TischMenge/icons/up_disabled = SubResource("TischNichts")
+TischMenge/icons/down_disabled = SubResource("TischNichts")
+TischMenge/constants/buttons_width = 0
+TischMenge/constants/field_and_buttons_separation = 0
+TischMenge/constants/buttons_vertical_separation = 0
+TischBild/icons/aehre = ExtResource("t_zeichen_aehre")
+TischBild/icons/waage = ExtResource("t_zeichen_waage")
+TischBild/icons/handkarren = ExtResource("t_karren_handkarren")
+TischBild/icons/pferdekarren = ExtResource("t_karren_pferdekarren")
+TischFenster/constants/breite = 1240
+TischFenster/constants/hoehe = 640
+TischFenster/constants/hoehe_min = 520
+TischFenster/constants/rand = 32
+TischFenster/constants/eng_hoehe_unter = 620
+TischFenster/constants/zusatz_ab = 560
+TischFenster/constants/eng_breite_unter = 1100
+TischFenster/constants/liste = 610
+TischFenster/constants/liste_eng = 480
+TischFenster/constants/spalte_lage = 96
+TischFenster/constants/spalte_preis = 100
+TischFenster/constants/spalte_lager = 52
+TischFenster/constants/zeile = 60
+TischFenster/constants/kopf = 48
+TischFenster/constants/zeichen = 42
+TischFenster/constants/bild_ohne_karren = 300
+TischFenster/constants/bild_mit_karren = 152
+TischFenster/constants/bild_menue = 40
+TischFenster/constants/balken = 14
+TischFenster/constants/menge = 84
+TischFenster/constants/knopf = 76
+TischFenster/constants/menue = 470
+TischGruppenZeile/base_type = &"Button"
+TischGruppenZeile/styles/normal = SubResource("TischBandLinie")
+TischGruppenZeile/styles/hover = SubResource("TischBandLinie")
+TischGruppenZeile/styles/pressed = SubResource("TischBandLinie")
+TischGruppenZeile/styles/hover_pressed = SubResource("TischBandLinie")
+TischGruppenZeile/styles/disabled = SubResource("TischBandLinie")
+TischGruppenZeile/styles/focus = SubResource("TischFokus")
+TischGruppenZeile/colors/font_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischGruppenZeile/colors/font_pressed_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischGruppenZeile/colors/font_focus_color = Color(0.2902, 0.2275, 0.1569, 1)
+TischGruppenZeile/colors/font_hover_color = Color(0.4784, 0.1176, 0.0706, 1)
+TischGruppenZeile/colors/font_hover_pressed_color = Color(0.4784, 0.1176, 0.0706, 1)
+TischGruppenZeile/fonts/font = SubResource("TischGesperrt")
+TischGruppenZeile/font_sizes/font_size = 16
+TischFenster/constants/zeile_rand = 12
+TischFenster/constants/rollbalken = 16
+Warenbild/constants/ersatz_rand = 70
+TischFenster/constants/rand_eng = 8
+TischFenster/constants/zeile_eng = 48
+TischFenster/constants/bild_eng = 88
+TischFenster/constants/spalte_lage_eng = 80
+TischFenster/constants/spalte_preis_eng = 92
+TischFenster/constants/spalte_lager_eng = 44
+TischFenster/constants/titel_luecke = 6
+TischFenster/constants/knopf_luecke = 8
+TischFenster/constants/pfeil_breite = 14
+TischFenster/constants/pfeil_hoehe = 12
+TischBlatt/constants/abstand_seite = 44
+TischBlatt/constants/abstand_seite_eng = 30
+Warenbild/constants/klein_eng = 40
+TischKopfReihe/base_type = &"HBoxContainer"
+TischKopfReihe/constants/separation = 10
+TischWarnReihe/base_type = &"HBoxContainer"
+TischWarnReihe/constants/separation = 10
+TischSiegelText/base_type = &"Label"
+TischSiegelText/colors/font_color = Color(1, 0.9137, 0.8392, 1)
+TischSiegelText/fonts/font = SubResource("Fett")
+TischSiegelText/font_sizes/font_size = 22
+TischSpalte/fonts/font = SubResource("TischKursiv")
+TischDunkelNameKlein/base_type = &"Label"
+TischDunkelNameKlein/colors/font_color = Color(1.0000, 0.9451, 0.8235, 1)
+TischDunkelNameKlein/font_sizes/font_size = 26
+TischDunkelNameKlein/fonts/font = SubResource("Fett")
+TischMuldeHandel/base_type = &"PanelContainer"
+TischMuldeHandel/styles/panel = SubResource("TischMuldeHandel")
+TischMuldeHandelEng/base_type = &"PanelContainer"
+TischMuldeHandelEng/styles/panel = SubResource("TischMuldeHandelEng")
+TischWarenText/base_type = &"VBoxContainer"
+TischWarenText/constants/separation = 8
+TischWarenTextEng/base_type = &"VBoxContainer"
+TischWarenTextEng/constants/separation = 2
+TischPreisReihe/base_type = &"HBoxContainer"
+TischPreisReihe/constants/separation = 10
+TischPlakette/constants/grundlinie = 2
+TischBlatt/constants/auslauf = 36
+TischFenster/constants/knopf_eng = 68
+TischKnopf/styles/normal = SubResource("TischKnopf_normal")
+TischKnopf/styles/hover = SubResource("TischKnopf_hover")
+TischKnopf/styles/pressed = SubResource("TischKnopf_pressed")
+TischKnopf/styles/hover_pressed = SubResource("TischKnopf_hover_pressed")
+TischKnopf/styles/disabled = SubResource("TischKnopf_disabled")
+TischKnopfHaupt/styles/normal = SubResource("TischKnopfHaupt_normal")
+TischKnopfHaupt/styles/hover = SubResource("TischKnopfHaupt_hover")
+TischKnopfHaupt/styles/pressed = SubResource("TischKnopfHaupt_pressed")
+TischKnopfHaupt/styles/hover_pressed = SubResource("TischKnopfHaupt_hover_pressed")
+TischKnopfHaupt/styles/disabled = SubResource("TischKnopfHaupt_disabled")
+TischKnopfQuadrat/base_type = &"Button"
+TischKnopfQuadrat/styles/focus = SubResource("TischFokus")
+TischKnopfQuadrat/colors/font_color = Color(1, 0.945, 0.824, 1)
+TischKnopfQuadrat/colors/font_hover_color = Color(1, 0.945, 0.824, 1)
+TischKnopfQuadrat/colors/font_pressed_color = Color(1, 0.945, 0.824, 1)
+TischKnopfQuadrat/colors/font_hover_pressed_color = Color(1, 0.945, 0.824, 1)
+TischKnopfQuadrat/colors/font_focus_color = Color(1, 0.945, 0.824, 1)
+TischKnopfQuadrat/colors/font_disabled_color = Color(1, 0.945, 0.824, 0.45)
+TischKnopfQuadrat/fonts/font = SubResource("Fett")
+TischKnopfQuadrat/font_sizes/font_size = 22
+TischKnopfQuadrat/constants/seite = 38
+TischKnopfQuadrat/styles/normal = SubResource("TischKnopfQuadrat_normal")
+TischKnopfQuadrat/styles/hover = SubResource("TischKnopfQuadrat_hover")
+TischKnopfQuadrat/styles/pressed = SubResource("TischKnopfQuadrat_pressed")
+TischKnopfQuadrat/styles/hover_pressed = SubResource("TischKnopfQuadrat_hover_pressed")
+TischKnopfQuadrat/styles/disabled = SubResource("TischKnopfQuadrat_disabled")
 WuerfelMasse/constants/wappen = 24
 WuerfelMasse/constants/wuerfel = 24
 WuerfelMasse/constants/wuerfel_abstand = 4
