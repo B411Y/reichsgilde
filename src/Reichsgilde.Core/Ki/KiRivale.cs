@@ -263,13 +263,13 @@ public sealed partial class KiRivale
 
     private static string Prozent(double anteil) => $"{Zahlenformat.Ganz(anteil * 100)} %";
 
-    private void Entscheiden(string text)
+    private void Entscheiden(string text, bool melden = true)
     {
         var meldung = $"{Konto.Inhaber}: {text}";
         _entscheidungen.Insert(0, meldung);
         if (_entscheidungen.Count > MaxGemerkteEntscheidungen)
             _entscheidungen.RemoveAt(_entscheidungen.Count - 1);
-        _w.Melden(meldung);
+        if (melden) _w.Melden(meldung);
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -295,7 +295,8 @@ public sealed partial class KiRivale
         if (_w.Wohnen.BefehlOhneRaum(Konto, befehl) is not null) return false; // Räume je Stufe: ohne Hinterzimmer keine Banden – still verzichten
         if (StressMeiden(befehl)) return false; // angespannt: nichts, was dem Oberhaupt Stress bringt (KiRivale.Stress.cs) – still, ohne Meldung
         var ergebnis = _w.Ausfuehren(Konto, befehl);
-        Entscheiden(ergebnis.Erfolg ? begruendung : $"wollte, durfte aber nicht: {ergebnis.Meldung}");
+        // Den Ausbau meldet schon der Befehl (wie beim eigenen Haus): hier nur merken, sonst stünde er zweimal im Verlauf
+        Entscheiden(ergebnis.Erfolg ? begruendung : $"wollte, durfte aber nicht: {ergebnis.Meldung}", melden: !(ergebnis.Erfolg && befehl is BetriebAusbauen));
         return ergebnis.Erfolg;
     }
 

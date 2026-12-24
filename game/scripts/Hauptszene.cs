@@ -138,7 +138,7 @@ public partial class Hauptszene : Node
     private CharakterAnzeige _charakter = null!;
     private GerichtAnzeige _gerichtssaal = null!;
     private GaunerAnzeige _hinterzimmer = null!;
-    private MarktAnzeige _markt = null!;
+    private MarktTischAnzeige _markt = null!;
     private PersonalAnzeige _personalTafel = null!;
     private ProduktionAnzeige _produktionTafel = null!;
     private LagerAnzeige _lagerTafel = null!;
@@ -212,6 +212,7 @@ public partial class Hauptszene : Node
         _auswahlText.GetParent().GetParent().MoveChild(_rathausTafel, _uebersicht.GetIndex() + 1);
         _aktionKnopf = GetNode<Button>("%AktionKnopf");
         _jahresbericht = GetNode<JahresberichtAnzeige>("%Jahresbericht");
+        _jahresbericht.AddToGroup(Tooltips.MenueGruppe);
         _ratKnopf = GetNode<Button>("%RatKnopf");
         _ratskammer = new RatAnzeige();
         var ratMitte = Hauptmenue.Mitte();
@@ -227,7 +228,7 @@ public partial class Hauptszene : Node
         ratMitte.AddChild(_gerichtssaal);
         _hinterzimmer = new GaunerAnzeige();
         ratMitte.AddChild(_hinterzimmer);
-        _markt = new MarktAnzeige();
+        _markt = new MarktTischAnzeige();
         ratMitte.AddChild(_markt);
         _verkauf = new VerkaufAnzeige();
         ratMitte.AddChild(_verkauf);
@@ -271,6 +272,7 @@ public partial class Hauptszene : Node
         RaumleisteBauen();
         HilfeBauen();
         _lexikon = new LexikonAnzeige(); // das Lexikon in der Bildmitte (Taste L, Knopf in der Betriebsleiste)
+        _lexikon.VisibilityChanged += () => { if (_lexikon.Visible) BauWeichen(); };
         GetNode<CanvasLayer>("Oberflaeche").AddChild(_lexikon);
         Tooltips.BegriffSuchen = Lexikon.FindeMitVerweisen; // Verweise in Tooltips zeigen die Begriffe des Lexikons, beliebig tief
         Tooltips.LexikonOeffnen = Lexikon.Oeffnen;
@@ -341,6 +343,7 @@ public partial class Hauptszene : Node
             Ladezeit.Marke("Einzug der Bürger (Häuser vergeben und gebaut)");
             _einzugHaelt = false;
         }
+        Spielstaende.Aufwaermen(_simulation, _spieler); // sonst kostet das erste automatische Speichern beim Jahreswechsel ein Vielfaches
         SetProcessUnhandledInput(true);
         _stadt.Ruhen(false);
         Ladezeit.Marke("Ladebild weg");
@@ -372,6 +375,7 @@ public partial class Hauptszene : Node
             lade.Fortschritt(anteil, bild < 2 ? "Gras wächst …" : "Letzte Handgriffe …");
             if (bild >= 1 && bild - 1 < proben.Length) _stadt.WetterProbe(proben[bild - 1]);
             if (bild == 2) _stadt.VoegelUndTiereVorbauen(); // sonst baut sie das erste Bild nach dem Ladebildschirm (Stadtansicht.Voegel.cs)
+            if (bild == 2 && proben.Length > 0) _stadt.BaustelleVorwaermen(true); // Pipelines des ersten Neubaus (Stadtansicht.Bauauftrag.cs)
             Ladezeit.Teil("Aktualisieren hinter dem Ladebild", () => _stadt.Aktualisieren(GetProcessDeltaTime()));
             await Ladebildschirm.Bild(GetTree());
             if (Verlassen) return;
@@ -382,7 +386,39 @@ public partial class Hauptszene : Node
             if (ruhig >= 3 || jetzt - anfang > 5000) break;
         }
         _stadt.WetterProbe(null);
+        _stadt.BaustelleVorwaermen(false);
     }
+
+    /// <summary>Was die Oberfläche beim Jahreswechsel tut (mitten im Takt des Kerns, Ereignis <c>JahrBeendet</c>).</summary>
+    private void JahrAbgeschlossen(int jahr)
+    {
+        Protokollieren($"Jahr {jahr} abgerechnet. {_simulation.Zeit.DatumText}.");
+        JahresberichtAusgeben(jahr); // Gericht, Rat, Steuer … des Jahreswechsels als ein Brief (Hauptszene.Meldungen.cs)
+        if (_ratskammer.Visible) _ratskammer.Aufbauen(); // neue Ämter, verblasste Gunst
+        if (_familientafel.Visible) _familientafel.Aufbauen(); // ein Jahr älter, Geburten, Todesfälle
+        if (_charakter.Visible) _charakter.Aufbauen();
+        if (_gerichtssaal.Visible) _gerichtssaal.Aufbauen(); // Urteile und Spitzelberichte
+        if (_hinterzimmer.Visible) _hinterzimmer.Aufbauen();
+        if (_spieler is null || _simulation.IstBeendet) return;
+        // Automatisch speichern – überschreibt jedes Jahr denselben Spielstand (nicht in einer Probepartie der Kartenwerkstatt).
+        if (!_probepartie && !_simulationGestoert)
+        {
+            var speichern = System.Diagnostics.Stopwatch.StartNew();
+            if (Spielstaende.Speichern(_simulation, _spieler, Spielstaende.AutoDatei) is (null, var meldung)) Protokollieren(meldung);
+            _autoSpeichernMs = speichern.Elapsed.TotalMilliseconds;
+        }
+        if (_sitzungsTafel.Laeuft || SitzungVormerken(jahr))
+        {
+            _jahresberichtWartet = true; // erst nach der Szene der Ratssitzung (Hauptszene.Ratssitzung.cs)
+            ZeitHalteAbgleichen(); // Einzelspiel: hält noch in diesem Bild an, kein Tick des neuen Jahres vor der Szene
+            return;
+        }
+        _jahresbericht.Zeigen(_simulation, _spieler);
+        if (BeiJahresberichtPausieren && !DarfAnhalten) _simulation.Takt.IstPausiert = true;
+        ZeitHalteAbgleichen(); // Einzelspiel: Haltegrund „Jahresbericht“
+    }
+
+    private double _autoSpeichernMs, _jahrAnzeigeMs = -1;
 
     /// <summary>Was nach dem Aufbau der Stadt kommt: Spielmenü, Ereignisse der Partie, Tempo und die Startoptionen, die eine fertige Stadt brauchen.</summary>
     private void PartieStarten(Dictionary<string, string> optionen)
@@ -431,6 +467,7 @@ public partial class Hauptszene : Node
         {
             _stadt.BauFest = true; // der Umriss bleibt stehen, bis die Rückfrage beantwortet ist
             _bauFrage.OeffnenNeubau(befehl);
+            _stadt.NeubauVorladen(befehl); // wird beauftragt, steht die Baustelle früher da
         };
         _stadt.BauAbgebrochen += _bau.Zurueck;
         _stadt.BauPasstNicht += Mauszeiger.BauPasstNicht;
@@ -438,9 +475,8 @@ public partial class Hauptszene : Node
         _bauFrage.Abgebrochen += () => _stadt.BauFest = false;
         _bauFrage.Beauftragt += neubau =>
         {
-            Mauszeiger.BauSchlag(); // der Hammer schlägt noch zu Ende, auch wenn das Baumenü damit zugeht
+            Mauszeiger.BauSchlag(); // Schlag samt Bauton; der Hammer schlägt noch zu Ende, auch wenn das Baumenü damit zugeht
             if (neubau) _bau.Schliessen();
-            KlangOberflaeche.Spielen(KlangOberflaeche.Ereignis.Bauen);
             if (_simulation.Wirtschaft is not { } wirtschaft || _spieler is null) return;
             // Die Auswahl zeigt jetzt die Baustelle (Neubau) bzw. die des gekauften Leerstands
             var baustelle = neubau
@@ -456,25 +492,10 @@ public partial class Hauptszene : Node
             Protokollieren($"{KalenderTexte.Name(phase)} beginnt."); // die Uhrzeit steht schon vor jeder Meldung
         _simulation.JahrBeendet += jahr =>
         {
-            Protokollieren($"Jahr {jahr} abgerechnet. {_simulation.Zeit.DatumText}.");
-            JahresberichtAusgeben(jahr); // Gericht, Rat, Steuer … des Jahreswechsels als ein Brief (Hauptszene.Meldungen.cs)
-            if (_ratskammer.Visible) _ratskammer.Aufbauen(); // neue Ämter, verblasste Gunst
-            if (_familientafel.Visible) _familientafel.Aufbauen(); // ein Jahr älter, Geburten, Todesfälle
-            if (_charakter.Visible) _charakter.Aufbauen();
-            if (_gerichtssaal.Visible) _gerichtssaal.Aufbauen(); // Urteile und Spitzelberichte
-            if (_hinterzimmer.Visible) _hinterzimmer.Aufbauen();
-            if (_spieler is null || _simulation.IstBeendet) return;
-            // Automatisch speichern – überschreibt jedes Jahr denselben Spielstand (nicht in einer Probepartie der Kartenwerkstatt).
-            if (!_probepartie && !_simulationGestoert && Spielstaende.Speichern(_simulation, _spieler, Spielstaende.AutoDatei) is (null, var meldung)) Protokollieren(meldung);
-            if (_sitzungsTafel.Laeuft || SitzungVormerken(jahr))
-            {
-                _jahresberichtWartet = true; // erst nach der Szene der Ratssitzung (Hauptszene.Ratssitzung.cs)
-                ZeitHalteAbgleichen(); // Einzelspiel: hält noch in diesem Bild an, kein Tick des neuen Jahres vor der Szene
-                return;
-            }
-            _jahresbericht.Zeigen(_simulation, _spieler);
-            if (BeiJahresberichtPausieren && !DarfAnhalten) _simulation.Takt.IstPausiert = true;
-            ZeitHalteAbgleichen(); // Einzelspiel: Haltegrund „Jahresbericht“
+            var uhr = System.Diagnostics.Stopwatch.StartNew();
+            (_autoSpeichernMs, _jahrAnzeigeMs) = (0, 0);
+            try { JahrAbgeschlossen(jahr); }
+            finally { _jahrAnzeigeMs = uhr.Elapsed.TotalMilliseconds; }
         };
         _simulation.PartieBeendet += () =>
         {
@@ -580,6 +601,7 @@ public partial class Hauptszene : Node
         _wohnhaus.EinrichtungGewuenscht += () => { TafelnSchliessen(); _wohnhausBaum.Oeffnen(); };
         _wohnhausBaum.Gemeldet += Protokollieren;
         _markt.Gemeldet += Protokollieren;
+        _markt.KarrenSchickenGewuenscht += b => { TafelnSchliessen(); _fahrtTafel.ZielVorgeben(null); _fahrtTafel.Oeffnen(b); };
         _uebersicht.VerkaufGewuenscht += b => { TafelnSchliessen(); _verkauf.Oeffnen(b); };
         _verkauf.Gemeldet += Protokollieren;
         _wohnhaus.Gemeldet += Protokollieren;
@@ -667,6 +689,7 @@ public partial class Hauptszene : Node
                     if (!ergebnis.Erfolg) Protokollieren("--vorrat=" + eintrag + ": " + ergebnis.Meldung);
                 });
             }
+        if (optionen.TryGetValue("karrenammarkt", out var beladen)) KarrenAmMarktVorbereiten(beladen);
         if (optionen.GetValueOrDefault("umland") is { } umlandWert && umlandWert != "") UmlandVorbereiten(umlandWert == "1" ? "Pferdekarren" : umlandWert.Replace('_', ' '));
         RatStartoptionen(optionen); // --amt, --kasse, --antrag, --rathaus (Hauptszene.Rat.cs); vor den Tafeln, die ein Amt zeigen
         HafenStartoptionen(optionen); // --schiff, --schiffsauftrag, --hafen (Hauptszene.Hafen.cs)
@@ -815,8 +838,9 @@ public partial class Hauptszene : Node
     }
 
     /// <summary>Es ist immer nur eine Tafel in der Bildmitte offen.</summary>
-    private void TafelnSchliessen(bool auchFeste = false)
+    private void TafelnSchliessen(bool auchFeste = false, bool bauBleibt = false)
     {
+        if (!bauBleibt) BauWeichen(); // vor der Rückfrage „Neubau“ unten: ist sie offen, bleibt das Baumenü
         // Festgehaltene Fenster (Fensterrahmen) bleiben offen – so lassen sich mehrere Tafeln nebeneinander benutzen
         foreach (var tafel in new Control[] { _ratskammer, _familientafel, _charakter, _gerichtssaal, _hinterzimmer, _markt, _verkauf })
             Fensterrahmen.SchliessenFallsLose(tafel, auchFeste);
@@ -825,6 +849,17 @@ public partial class Hauptszene : Node
         foreach (var tafel in _innenTafeln) tafel.Hide();
         _wohnhausBaum.Hide();
         if (_bauFrage.Visible) _bauFrage.Zurueck(); // der Umriss der Platzwahl wird wieder frei
+    }
+
+    /// <summary>
+    /// Ein großes Fenster geht auf: Baumenü (mit Hammer und eingefärbten Bauflächen) und offene Hinweise gehen zu. Nicht bei der Platzwahl am Start
+    /// und nicht, solange die Rückfrage „Neubau“ offen ist – dort bleibt es, wie es war.
+    /// </summary>
+    private void BauWeichen()
+    {
+        if (_bauFrage.Visible) return;
+        if (_bau.Aktiv && !_bau.Startwahl) _bau.Schliessen();
+        Tooltips.AlleSchliessen();
     }
 
     /// <summary>Rechts steht immer nur eine Tafel: Auswahl, Wohnhaus, Bericht, Hafen, Bautafel oder Wegtafel. Schließt alle (der Baumodus endet dabei nicht).</summary>
@@ -1108,25 +1143,13 @@ public partial class Hauptszene : Node
         if (ProbepartieAbholen() is { } probe) return probe; // „Karte ausprobieren“ aus der Kartenwerkstatt (Hauptszene.Probepartie.cs)
         if (optionen.TryGetValue("laden", out var datei)) // Startoption für Tests: Spielstand direkt laden
             ladePfad = $"{Spielstaende.Ordner}/{datei}";
-        if (ladePfad is not null)
+        if (ladePfad is not null) // scheitert das Laden, geht es mit Meldung ins Hauptmenü (LadenGescheitert), nie still in eine neue Partie
         {
-            try
-            {
-                var (geladen, spielerKonto) = Spielstaende.Laden(ladePfad);
-                Ladezeit.Marke("Kern: Spielstand lesen");
-                if (spielerKonto is not null && geladen.Wirtschaft is not null)
-                {
-                    SimulationVerbinden(geladen, spielerKonto);
-                    Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}. Pause – Leertaste.");
-                    return geladen;
-                }
-                Protokollieren("Der Spielstand enthält keinen Spieler.");
-            }
-            catch (SpielstandFehler fehler)
-            {
-                Protokollieren(fehler.Message);
-                GD.PushError(fehler.Message);
-            }
+            var (geladen, spielerKonto) = Spielstaende.Laden(ladePfad);
+            Ladezeit.Marke("Kern: Spielstand lesen");
+            SimulationVerbinden(geladen, spielerKonto);
+            Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}. Pause – Leertaste.");
+            return geladen;
         }
 
         // 2. Neue Partie – mit den Einstellungen aus dem Menü oder (Startoptionen/Test) den Standardwerten.
@@ -1170,6 +1193,7 @@ public partial class Hauptszene : Node
     {
         var (tafel, spalte) = Hauptmenue.Tafel(420);
         _spielmenue = tafel;
+        tafel.AddToGroup(Tooltips.MenueGruppe);
         FensterStil.Bekleiden(tafel);
         var mitte = UeberLade.Neu(); // über der Lade wie die Fenster, nicht mehr in der Bildmitte
         GetNode<CanvasLayer>("Oberflaeche").AddChild(mitte);
@@ -1209,9 +1233,9 @@ public partial class Hauptszene : Node
                 UmgebungAusblenden();
                 GetTree().ChangeSceneToFile("res://scenes/Hauptszene.tscn"); // Szene neu aufbauen
             }
-            catch (SpielstandFehler fehler)
+            catch (Exception fehler)
             {
-                _menueMeldung.Text = fehler.Message;
+                _menueMeldung.Text = Spielstaende.Ladefehler(fehler);
             }
         };
         _einstellungen = new EinstellungenAnzeige(EinstellungenSchliessen);
@@ -1240,6 +1264,7 @@ public partial class Hauptszene : Node
     private void SpielmenueOeffnen()
     {
         if (_spielmenue.Visible || _einstellungen.Tafel.Visible) return; // schon offen: sonst merkte sich ein zweiter Klick die Pause des Menüs als eigene
+        BauWeichen();
         _warPausiertVorMenue = _simulation.Takt.Spielerpause; // ohne Haltegründe: die gehen von selbst
         _simulation.Takt.IstPausiert = true;
         _menueListe.Visible = false;
@@ -1363,7 +1388,11 @@ public partial class Hauptszene : Node
         Ladezeit.PhaseStart(); // --ladezeit=1|dauer: Abschnitte des Bildes (Ladezeit.cs)
         StartwahlPflegen(); // Platzwahl am Start: vor dem ersten Tick anhalten, Tafel offen halten (Hauptszene.Startwahl.cs)
         Ladezeit.Phase("Hauptszene: Platzwahl");
+        _jahrAnzeigeMs = -1;
+        var kernUhr = System.Diagnostics.Stopwatch.StartNew();
         KernRechnen(() => _simulation.Aktualisieren(delta)); // Hauptszene.Stoerung.cs
+        if (_jahrAnzeigeMs >= 0) // Jahreswechsel in diesem Bild: Kern und automatisches Speichern getrennt ausweisen
+            GD.Print($"[jahreswechsel] Kern-Takt {kernUhr.Elapsed.TotalMilliseconds - _jahrAnzeigeMs:0} ms, automatisches Speichern {_autoSpeichernMs:0} ms, übrige Anzeige {_jahrAnzeigeMs - _autoSpeichernMs:0} ms");
         Ladezeit.Phase("Hauptszene: Simulation (Kern-Ticks)");
         EgoPruefen();
         WegTippNachfuehren();
@@ -1840,7 +1869,8 @@ public partial class Hauptszene : Node
             Protokollieren("✗ In dieser Stadt wird nicht gebaut (keine Karte geladen).");
             return;
         }
-        TafelnSchliessen();
+        TafelnSchliessen(bauBleibt: true);
+        _lexikon.Schliessen(); // das Lexikon läge sonst über dem Baumenü
         _berichtTafel.Hide(); // rechts steht jetzt die Bautafel; die Auswahl wartet (RechtsFrei)
         _hafenTafel.Hide();
         _bau.Oeffnen();

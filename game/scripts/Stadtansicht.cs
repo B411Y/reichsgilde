@@ -465,7 +465,11 @@ public partial class Stadtansicht : Node3D
             yield return schritt with { Anteil = schritt.Anteil * 0.80f };
         // Passanten backen (Vertex-Animation, ein Netz je Schritt; beim zweiten Start aus dem Zwischenspeicher, Stadtansicht.Passantencache.cs)
         foreach (var anteil in ProbeVatBackenSchritte())
-            yield return new Ladeschritt(0.80f + 0.09f * anteil, "Die Leute lernen gehen …");
+            yield return new Ladeschritt(0.80f + 0.07f * anteil, "Die Leute lernen gehen …");
+        // Kleidung der gesunden Menschen backen, ein Satz je Schritt, sonst stockte das Spiel bei der ersten Figur (Stadtansicht.Einkleiden.cs)
+        foreach (var anteil in KleidungVorbacken())
+            yield return new Ladeschritt(0.87f + 0.02f * anteil, "Die Leute ziehen sich an …");
+        Ladezeit.Marke("Szene: Kleidung der Passanten gebacken");
         if (_wirtschaft is not { } w) yield break;
         yield return new Ladeschritt(0.89f, "Werkstätten öffnen ihre Läden …");
         foreach (var betrieb in w.Betriebe)
@@ -502,6 +506,7 @@ public partial class Stadtansicht : Node3D
         _probeArtLauf?.Dispose(); // ein angefangenes Nachbacken gibt sein Modell frei (Stadtansicht.Passantenprobe.cs)
         _probeArtLauf = null;
         Nachbackt = Vorwaermt = false;
+        BauauftraegeAufgeben(); // Baustellen im Aufbau (Stadtansicht.Bauauftrag.cs)
         FuellVorgeladenAbholen(); // angeforderte Baukästen, falls der Aufbau nicht bis dahin kam (Stadtansicht.Restflaechen.cs)
         Fenster.BloomGeaendert -= BloomNachfuehren;
         Fenster.VerdeckungGeaendert -= VerdeckungNachfuehren;
@@ -789,7 +794,7 @@ public partial class Stadtansicht : Node3D
             GezeigterUmbau = betrieb.UmbauMinuten > 0,
         };
         // Der eigene Betrieb baut seinen Raum gleich (Kurzbefehle der Oberfläche gehen ohne Blende hinein, z. B. „Personal“ und „Bank“); die anderen erst beim Betreten
-        if (InnenVorab || betrieb.Konto == _spielerKonto) Innenraum(ansicht, stil, breite, tiefe, dicke);
+        if (InnenVorab || betrieb.Konto == _spielerKonto && !_innenSpaeter) Innenraum(ansicht, stil, breite, tiefe, dicke);
         else ansicht.InnenBauer = () => InnenraumSpaeter(ansicht, stil, breite, tiefe, dicke); // erst beim Betreten, im Schwarzen (Stadtansicht.Uebergang.cs)
         if (betrieb.UmbauMinuten > 0) StufeZeigen(ansicht); // die Beschriftung „(Umbau)“
         return ansicht;
@@ -808,7 +813,7 @@ public partial class Stadtansicht : Node3D
         {
             ModellStufeSetzen(modell, Modellstufe(b.Stufe), b.UmbauMinuten > 0 && !S2Aktiv);
             // Mit S2 steht beim Umbau dasselbe Gerüst mit Staub wie beim Neubau (Stadtansicht.S2.cs); danach kommt die neue Stufe.
-            UmbauSetzen(modell.Wurzel, WerkstattModellDatei(b.Artdaten.Beruf), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff));
+            UmbauSetzen(modell.Wurzel, WerkstattModellDatei(b.Artdaten.Beruf), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff), BauVerteilt);
         }
         if (a.Schild is not null)
             a.Schild.Text = b.Name + (b.UmbauMinuten > 0 ? " (Umbau)" : ""); // die Stufe zeigt das Modell – eine zweite Zeile überdeckte die Nachbarn
@@ -899,14 +904,19 @@ public partial class Stadtansicht : Node3D
         foreach (var (betrieb, ansicht) in _betriebe)
         {
             // Der Stufenwechsel kann auch den Modellpfad und den Raumplan wechseln (1 → 2 → 3: drei Dateien, Vergleich der aufgelösten Pfade).
+            var tauschWartet = false;
             if (betrieb.Stufe != ansicht.GezeigteStufe && betrieb.Artdaten.Beruf == "Schmied"
                 && Schmiedmodell.Wechselt(Modellstufe(ansicht.GezeigteStufe), Modellstufe(betrieb.Stufe), _schmiedAlt))
             {
-                (modellwechsel ??= new()).Add(betrieb);
-                continue;
+                if (ModelltauschBereit(betrieb))
+                {
+                    (modellwechsel ??= new()).Add(betrieb);
+                    continue;
+                }
+                tauschWartet = true; // bis dahin steht und arbeitet das alte Gebäude (Stadtansicht.Bauauftrag.cs)
             }
             var tb = Ladezeit.Uhr();
-            if (betrieb.InDerStadt && (betrieb.Stufe != ansicht.GezeigteStufe || (betrieb.UmbauMinuten > 0) != ansicht.GezeigterUmbau))
+            if (!tauschWartet && betrieb.InDerStadt && (betrieb.Stufe != ansicht.GezeigteStufe || (betrieb.UmbauMinuten > 0) != ansicht.GezeigterUmbau))
                 StufeZeigen(ansicht);
             var hierArbeitszeit = w.IstArbeitszeit(betrieb, zeit); // im Wirtshaus bis 22 Uhr
             var arbeitet = hierArbeitszeit && betrieb.Belegt > 0 && betrieb.Stillstand is null;
@@ -943,8 +953,11 @@ public partial class Stadtansicht : Node3D
                 if (innen) InnenansichtVerlassen();
                 _betriebe.Remove(betrieb);
                 if (alt.Gruppe is { } gruppe) KnotenEntfernen(gruppe);
+                _innenSpaeter = BauVerteilt && !innen; // der Raum folgt ein paar Bilder nach dem Gebäude
                 BetriebHinzufuegen(betrieb);
+                _innenSpaeter = false;
                 if (innen) InnenansichtBetreten(betrieb);
+                else if (betrieb.Konto == _spielerKonto && _betriebe.TryGetValue(betrieb, out var neu)) InnenNachholen(neu);
             }
         Ladezeit.Phase("im Bild: Betriebe und Karren");
         if (_karren.Keys.Any(k => !k.Heimat.Karren.Contains(k))) KarrenOhneBetriebEntfernen(); // ein Karren ist verkauft
@@ -1271,7 +1284,8 @@ public partial class Stadtansicht : Node3D
         if (frei || GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit || Input.IsKeyPressed(Key.Ctrl)) return;
         var richtung = Vector2.Zero;
         // WASD schiebt immer; die Pfeiltasten schieben die gewählten Felsen, solange der Gizmo steht (Fels P2, Stadtansicht.Felsauswahl.cs)
-        var pfeile = !PfeileFuerGizmo;
+        // … und in einer Liste eines Fensters wählen sie die Zeile (Marktfenster)
+        var pfeile = !PfeileFuerGizmo && GetViewport().GuiGetFocusOwner()?.IsInGroup("rg_pfeiltasten") != true;
         if (Input.IsKeyPressed(Key.W) || (pfeile && Input.IsKeyPressed(Key.Up))) richtung.Y -= 1;
         if (Input.IsKeyPressed(Key.S) || (pfeile && Input.IsKeyPressed(Key.Down))) richtung.Y += 1;
         if (Input.IsKeyPressed(Key.A) || (pfeile && Input.IsKeyPressed(Key.Left))) richtung.X -= 1;
