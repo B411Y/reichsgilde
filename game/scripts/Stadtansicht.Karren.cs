@@ -313,7 +313,11 @@ public partial class Stadtansicht
     {
         var roh = KarrenWegRoh(ansicht, zumHafen);
         if (_begehbar is null) return roh; // die Häuser stehen noch nicht: noch nicht merken
-        if (!_karrenAusgeholt.TryGetValue(roh, out var geholt)) _karrenAusgeholt.Add(roh, geholt = KarrenWegAusholen(roh, KarrenSpurVon(ansicht), ansicht.Betrieb));
+        if (!_karrenAusgeholt.TryGetValue(roh, out var geholt))
+        {
+            _karrenAusgeholt.Add(roh, geholt = KarrenWegAusholen(roh, KarrenSpurVon(ansicht), ansicht.Betrieb));
+            if (_torMerker.Offen.Count > 0) _torVorlaeufig.Add(roh);
+        }
         return geholt;
     }
 
@@ -342,13 +346,24 @@ public partial class Stadtansicht
         var vorHof = neu;
         // Enge Gassen: Was der Wagen auf dem bisherigen Weg schon streift (Traufen, Zäune an der Straße), hindert den Bogen nicht; nur Neues zählt
         sperren = Wegbogen.HofSperren(vorHof, spur, sperren);
-        neu = Wegbogen.Hofbogen(neu, w => Wegbogen.HofFrei(w, spur, sperren));
-        // Sonst bliebe die scharfe Kehre vor der Werkstatt stehen, und die Pferde drückten den Wagen rückwärts in den Torturm (Neusser Straße, 24.12.2026)
-        if (ankunft && ReferenceEquals(neu, vorHof)) neu = Wegbogen.Hofbogen(neu, w => Wegbogen.AnkunftFrei(w, vorHof, spur, sperren));
+        var uhr = KarrenMessung ? System.Diagnostics.Stopwatch.StartNew() : null;
         // Ein Hof gleich hinter dem Stadttor: Der Wagen steht mit ganzer Länge vor dem Tor, wenn er am Haus verschwindet oder erscheint
         var amTor = sperren.Concat(umrisse.Where(k => k.Name.StartsWith("Torseite ", StringComparison.Ordinal)).Select(k => k.Flaeche))
             .Concat(umrisse.Where(k => k.Name.StartsWith("betrieb:", StringComparison.Ordinal)).Select(k => k.Flaeche with { HalbU = k.Flaeche.HalbU - WerkstattRand, HalbV = k.Flaeche.HalbV - WerkstattRand })).ToList();
-        neu = Wegbogen.VorDemTor(neu, vorHof, spur, Wegbogen.Durchfahrten(umrisse), (w, weit) => Wegbogen.Hoftiefe(w, spur, amTor, weit, ankunft));
+        var tore = Wegbogen.Durchfahrten(umrisse);
+        System.Numerics.Vector2[] VorDemTor(System.Numerics.Vector2[] weg) =>
+            Wegbogen.VorDemTor(weg, vorHof, spur, tore, (w, weit, grenze) => Wegbogen.Hoftiefe(w, spur, amTor, weit, ankunft, grenze), _torMerker, ankunft);
+        var offen = _torMerker.Offen.Count;
+        neu = VorDemTor(vorHof);
+        // Ohne Tor (oder ohne Platz davor): der Bogen bis an den Anker. Am Tor entfällt er, seine Proben kosten so viel wie die ganze Suche
+        if (ReferenceEquals(neu, vorHof) && _torMerker.Offen.Count == offen)
+        {
+            neu = Wegbogen.Hofbogen(neu, w => Wegbogen.HofFrei(w, spur, sperren));
+            // Sonst bliebe die scharfe Kehre vor der Werkstatt stehen, und die Pferde drückten den Wagen rückwärts in den Torturm (Neusser Straße, 24.12.2026)
+            if (ankunft && ReferenceEquals(neu, vorHof)) neu = Wegbogen.Hofbogen(neu, w => Wegbogen.AnkunftFrei(w, vorHof, spur, sperren));
+            if (!ReferenceEquals(neu, vorHof)) neu = VorDemTor(neu);
+        }
+        if (uhr is not null && uhr.Elapsed.TotalMilliseconds is var ms and > 0.5) GD.Print($"[karren] Weg vor dem Tor: {amHof.Name}{(ankunft ? ", Ankunft" : "")}: {ms:0.0} ms, volle Suchen bisher {_torMerker.Suchen}");
         if (KarrenMessung) KarrenHofMelden(amHof.Name, vorHof, neu, spur, sperren);
         if (ReferenceEquals(neu, punkte) || neu.Length == punkte.Length && neu.Zip(punkte).All(t => t.First == t.Second)) return roh;
         return neu.Select(q =>
@@ -359,6 +374,82 @@ public partial class Stadtansicht
     }
 
     private const float WerkstattRand = 1f;
+
+    private readonly Wegbogen.Tormerker _torMerker = new() { Aufschieben = true };
+    private (int Betriebe, int Stand) _torBetriebe = (-1, -1);
+    private IEnumerator<int>? _torArbeit;
+    private readonly List<Vector3[]> _torVorlaeufig = new();
+
+    /// <summary>
+    /// Die Wege vor den Stadttoren suchen, bevor der erste Wagen sie braucht: Eine Suche dauert rund 0,1 s, das wäre mitten im Spiel ein Ruck (24.12.2026). Beim Laden, sobald
+    /// die Häuser stehen, in einem Zug; ändert sich später die Stadt, wenige Millisekunden je Bild. Bis eine Lage gefunden ist, gilt der Weg bis an den Anker.
+    /// </summary>
+    private void TorwegeVorrechnen()
+    {
+        if (_begehbar is null || _wirtschaft is null) return;
+        if (_torBetriebe != (_betriebe.Count, _begehbarStand)) (_torBetriebe, _torArbeit) = ((_betriebe.Count, _begehbarStand), TorwegeAbfragen().GetEnumerator());
+        if (_torArbeit is null && _torMerker.Offen.Count == 0) return;
+        var laden = Hauptszene.AufbauLaeuft || Ladebildschirm.Aktuell is not null;
+        var (uhr, vorher) = (System.Diagnostics.Stopwatch.StartNew(), _torMerker.Suchen);
+        while (laden || uhr.Elapsed.TotalMilliseconds < TorMsJeBild)
+        {
+            if (_torMerker.Weiter()) continue;
+            if (_torArbeit?.MoveNext() == true) continue;
+            _torArbeit = null;
+            break;
+        }
+        if (KarrenMessung || _torMerker.Suchen > vorher) GD.Print($"[karren] Wege vor den Stadttoren{(laden ? " (beim Laden)" : "")}: {uhr.Elapsed.TotalMilliseconds:0.0} ms in diesem Bild, volle Suchen bisher {_torMerker.Suchen}");
+        if (_torMerker.Offen.Count > 0 || _torVorlaeufig.Count == 0) return;
+        // Was in der Zwischenzeit gebraucht wurde, wird neu geholt (Fahrten im Bild behalten ihren Weg bis zum Ende)
+        foreach (var roh in _torVorlaeufig) _karrenAusgeholt.Remove(roh);
+        _torVorlaeufig.Clear();
+        _karrenSonderwege.Clear();
+    }
+
+    // Je Hof dicht an einem Tor und je Straße dorthin genügt eine Fahrt; die übrigen finden die Lage im Merker. Jeder Schritt ist kurz, darum nur das Stück am Hof
+    private IEnumerable<int> TorwegeAbfragen()
+    {
+        var tore = Wegbogen.Durchfahrten(_begehbar!.SperrflaechenMitNamen().ToList());
+        foreach (var (hof, ansicht) in _betriebe.ToList())
+        {
+            if (KarrenWegRoh(ansicht, false) is not { Length: >= 2 } roh || !tore.Any(t => t.Abstand(roh[0].X, roh[0].Z) < TorNah)) continue;
+            foreach (var hafen in new[] { false, true })
+            {
+                KarrenWegAusholen(AmHof(KarrenWegRoh(ansicht, hafen)), KarrenSpurVon(ansicht), hof);
+                yield return 0;
+            }
+            var strassen = new List<Vector3>();
+            foreach (var anderer in _betriebe.Keys.ToList())
+            {
+                if (anderer == hof || _wirtschaft!.KarrenverlaufZwischen(anderer, hof) is not { Count: >= 2 } punkte) continue;
+                var weg = punkte.Select(p => new Vector3((float)p.X, 0, (float)p.Z)).ToArray();
+                var hier = PunktAufWeg(weg, 1f - Math.Min(1f, 2 * TorNah / Math.Max(WegLaenge(weg), 1f)));
+                if (strassen.Any(s => s.DistanceTo(hier) < 5f)) continue; // auf dieser Straße kam schon einer
+                strassen.Add(hier);
+                yield return 0;
+                KarrenWegAusholen(AmHof(weg.Reverse()), KarrenSpur, hof, ankunft: true);
+                yield return 0;
+            }
+        }
+
+        static Vector3[] AmHof(IEnumerable<Vector3> weg)
+        {
+            var (stueck, meter) = (new List<Vector3>(), 0f);
+            foreach (var p in weg)
+            {
+                if (stueck.Count > 0) meter += stueck[^1].DistanceTo(p);
+                stueck.Add(p);
+                if (meter > 4 * TorNah) break;
+            }
+            return stueck.ToArray();
+        }
+    }
+
+    /// <summary>So viel Rechenzeit (Millisekunden) je Bild bekommt die Suche im laufenden Spiel.</summary>
+    private const double TorMsJeBild = 2;
+
+    /// <summary>So nah (Meter) am Tor liegt ein Hof, dessen Wagen darin stehen könnten.</summary>
+    private const float TorNah = 30f;
 
     /// <summary>Die Rechtsspur eines Betriebs: 0,9 m in der Stadt, im Umland keine (dort eine Spur für beide Richtungen).</summary>
     private static float KarrenSpurVon(BetriebsAnsicht ansicht) => ansicht.KarrenReihe is null ? KarrenSpur : 0f;

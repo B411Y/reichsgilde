@@ -54,7 +54,7 @@ static class KarrenTorTests
             {
                 var alt = Wegbogen.Hofbogen(vorher, _ => true);
                 Pruefe.Wahr(!ReferenceEquals(alt, vorher), "der bisherige Bogen zum Anker");
-                var neu = Wegbogen.VorDemTor(alt, vorher, 0.9f, tor, (w, weit) => Wegbogen.Hoftiefe(w, 0.9f, sperren, weit, ankunft));
+                var neu = Wegbogen.VorDemTor(alt, vorher, 0.9f, tor, (w, weit, grenze) => Wegbogen.Hoftiefe(w, 0.9f, sperren, weit, ankunft, grenze));
                 Pruefe.Wahr(!ReferenceEquals(neu, alt), "ein Platz vor dem Tor");
                 Pruefe.Wahr(Vector2.Distance(neu[0], new(Werkstatt.X, Werkstatt.Z)) < 10f, $"am Haus: {neu[0]}");
                 foreach (var typ in Karrenblende.Typen)
@@ -73,8 +73,36 @@ static class KarrenTorTests
         {
             var vorher = Weg();
             var alt = Wegbogen.Hofbogen(vorher, _ => true);
-            Pruefe.Wahr(ReferenceEquals(alt, Wegbogen.VorDemTor(alt, vorher, 0.9f, [new(200, 200, 1, 0, 5, 5)], (_, _) => 0f)), "Tor weit weg");
-            Pruefe.Wahr(ReferenceEquals(alt, Wegbogen.VorDemTor(alt, vorher, 0.9f, Wegbogen.Durchfahrten(Torseiten), (_, _) => 2f)), "kein Platz");
+            Pruefe.Wahr(ReferenceEquals(alt, Wegbogen.VorDemTor(alt, vorher, 0.9f, [new(200, 200, 1, 0, 5, 5)], (_, _, _) => 0f)), "Tor weit weg");
+            Pruefe.Wahr(ReferenceEquals(alt, Wegbogen.VorDemTor(alt, vorher, 0.9f, Wegbogen.Durchfahrten(Torseiten), (_, _, _) => 2f)), "kein Platz");
+        });
+
+        yield return ("Karren am Tor: Die gefundene Lage wird gemerkt; die nächste Fahrt fährt ein paar Proben statt einer ganzen Suche und bekommt denselben Weg", () =>
+        {
+            var (proben, sperren) = (0, new List<Rechteck> { Werkstatt });
+            sperren.AddRange(Torseiten.Select(t => t.Item2));
+            var (vorher, tor) = (Weg(), Wegbogen.Durchfahrten(Torseiten));
+            var alt = Wegbogen.Hofbogen(vorher, _ => true);
+            var merker = new Wegbogen.Tormerker();
+            float Tiefe(Vector2[] w, float weit, float grenze) { proben++; return Wegbogen.Hoftiefe(w, 0.9f, sperren, weit, false, grenze); }
+            Vector2[] Rechne(Wegbogen.Tormerker? m, bool ankunft = false) => Wegbogen.VorDemTor(alt, vorher, 0.9f, tor, Tiefe, m, ankunft);
+            var ohne = Rechne(null);
+            var suche = proben;
+            Pruefe.Wahr(Rechne(merker).SequenceEqual(ohne) && merker.Suchen == 1, "erste Fahrt sucht");
+            proben = 0;
+            Pruefe.Wahr(Rechne(merker).SequenceEqual(ohne), "gleicher Weg");
+            Pruefe.Wahr(proben == 1 && merker.Suchen == 1, $"{proben} Proben statt {suche}, {merker.Suchen} Suchen");
+            Rechne(merker, ankunft: true);
+            Pruefe.Gleich(2, merker.Suchen, "die andere Richtung sucht selbst");
+            // Verteilt auf mehrere Bilder: erst hinterlegt, dann Schritt für Schritt, zuletzt derselbe Weg
+            var verteilt = new Wegbogen.Tormerker { Aufschieben = true };
+            Pruefe.Wahr(ReferenceEquals(alt, Rechne(verteilt)) && ReferenceEquals(alt, Rechne(verteilt)) && verteilt.Offen.Count == 2, "aufgeschoben");
+            while (verteilt.Weiter()) { }
+            Pruefe.Wahr(Rechne(verteilt).SequenceEqual(ohne) && verteilt.Suchen == 1, $"verteilt gesucht, {verteilt.Suchen} Suchen für zwei Fahrten");
+            // Steht inzwischen etwas in der Lage, wird neu gesucht
+            sperren.Add(new(ohne[4].X, ohne[4].Y, 1, 0, 1, 1));
+            Rechne(merker);
+            Pruefe.Gleich(3, merker.Suchen, "die Lage ist verbaut");
         });
 
         yield return ("Karren am Tor: Wer vom Deutzer Markt zum Hafen fährt, erscheint ganz auf der Straße und nicht mit dem Heck im Nachbarhaus", () =>

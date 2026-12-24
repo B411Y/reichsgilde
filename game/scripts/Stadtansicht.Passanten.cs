@@ -424,6 +424,7 @@ public partial class Stadtansicht
         _passantenZeit += _passantenUhr.Elapsed.TotalMilliseconds;
         _passantenSchlimmstes = Math.Max(_passantenSchlimmstes, _passantenUhr.Elapsed.TotalMilliseconds);
         BegehbarkeitPflegen(delta);
+        TorwegeVorrechnen(); // Stadtansicht.Karren.cs
         ParkSperrenSchreiben(); // nur mit --parksperren (Stadtansicht.Parkprobe.cs)
         KollisionsprobeTakt(delta);
         _passantenBilder++;
