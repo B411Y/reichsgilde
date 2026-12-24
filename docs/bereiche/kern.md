@@ -387,3 +387,10 @@ Bericht: [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-23
 | Textvergleich | Nur nach Zeichenwerten, ein Test durchsucht den Kern. | 23.12.2026 |
 | Befehlsbote | Wartende und aufgezeichnete Befehle sind eigene Kopien. | 23.12.2026 |
 | Dauertest | `--menschen=n` macht KI-Häuser zu Häusern von Menschen, bis der Partieaufbau mehrere kennt. | 23.12.2026 |
+
+### Gebeugte Straßennamen und „Regale kosten“ (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Straßennamen | Neue Werkstätten heißen „an der Hohen Straße“ statt „an der Hohe Straße“. „am“ oder „an der“ richtet sich nach dem Hauptwort: „am Feldweg Ost-Nord“, „am Eigelstein“. Beginnt ein Name mit einem Verhältniswort, bleibt er („Unter Fettenhennen“). Schon gespeicherte Namen bleiben alt. | 24.12.2026 |
+| Einrichtung | Stücke in der Mehrzahl „kosten“, auch „Eiserne Riegel“ im Wohnhaus. | 24.12.2026 |

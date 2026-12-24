@@ -48,7 +48,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - **Ratskammer ins Thema umstellen:** Der Reiter „Ämter“ (Ratsbaum) und die Kurzübersicht sind im Thema `rat_thema.tres`. Die Abschnitte der Reiter „Anträge“, „Stadtglaube“ und „Kasse“ und der Domprediger (`RatAnzeige.Antraege.cs`, `.Kasse.cs`, `.Dom.cs`, Statutantrag und Stadtglaube in `RatAnzeige.cs`) rufen noch `Hauptmenue.Text(…, Größe, Farbe)` auf; sie wandern im Fable-Neudesign in Varianten.
 - Ratsbaum: Ein **freies Amt** (Schatten mit „?“) ließ sich im Klicktest nicht zeigen: Alle Sitze sind zu Beginn besetzt (Nachrücker). Der Schatten ist gebaut, aber nur im Spiel nach einem Rücktritt oder Tod zu sehen.
 - (Zeiger-Symbole, Branch phase5/zeiger-symbole) Klicktest mit Grafik steht aus, belegt ist nur die Blender-Rechenvorschau (kein Spielbild): Stammbaum (Zeigehand mit Windrose, beim Ziehen bleibt die Hand zeigend), Textfeld im Hauptfenster und in einem Dialog/Popup (Hand schrumpft, Messing-I wächst, Einfügemarke zwischen den Buchstaben unter der Mitte des I, Rückweg beim Verlassen), 48/64/80 px, helle und dunkle Tafeln. Kollision mit `fix/testbefunde-1`: dort zeigt die Stammbaum-Fläche `CursorShape.Move` und der 3D-Handschuh die Faust; hier zeigt die Hand (Nutzerwunsch 14.11.), beide setzen Move/Drag in `Mauszeiger` (gleiche Zeilen).
-- (Mauszeiger, Bauhammer) Im Spiel noch nicht gesehen (Prüfliste beim Lieferpaket): Erscheinen aus der Faust, Schlag auf dem Mauspunkt, Ziehen und Klinke. Runde 4 des PCs ist eingebaut (Wiegen seitlich, Nachfassen statt Drehen, mahnendes Schwenken beim unpassenden Platz); der Nutzer hat die neuen Bewegungen im Film freigegeben (MZ-16, 23.12.2026). Das Baumenü schließt nach einem Bauauftrag weiter von selbst (MZ-17, 23.12.2026): der Hammer schlägt und wird weggesteckt. Kein eigener Ton beim Schlag (0,100 s) vorhanden.
+- (Mauszeiger, Bauhammer) Im Spiel noch nicht gesehen (Prüfliste beim Lieferpaket): Erscheinen aus der Faust, Schlag auf dem Mauspunkt, Ziehen und Klinke. Runde 4 des PCs ist eingebaut (Wiegen seitlich, Nachfassen statt Drehen, mahnendes Schwenken beim unpassenden Platz); der Nutzer hat die neuen Bewegungen im Film freigegeben (MZ-16, 23.12.2026). Das Baumenü schließt nach einem Bauauftrag weiter von selbst (MZ-17, 23.12.2026): der Hammer schlägt und wird weggesteckt. Der Bauton erklingt beim Aufschlag (Befund des PCs, 24.12.2026: vorher etwa 0,3 s zu früh), auch beim Wegebau, der bisher keinen Bauton hatte.
 - (Nur noch Bauzonen, Platzwahl) Mehrspieler: Die Platzwahl läuft dort bei laufender Zeit (kein Haltegrund); die Regel „alle wählen, dann beginnt die Zeit“ fehlt im Kern (siehe kern.md).
 - (Nur noch Bauzonen, Platzwahl) Die Probepartie der Kartenwerkstatt („Karte ausprobieren“) und Starts mit Startoptionen losen das Haus des Spielers weiter; Tafel „Start“ und Hofstellen-Werkzeug der Kartenwerkstatt stehen noch (PR 3 Karten).
 - (Nur noch Bauzonen, Platzwahl) Während der Wahl wirken die Knöpfe für Wohnhaus, Bericht und Hafen nicht (die Bautafel kommt sofort wieder), ohne Hinweis; die Betriebsleiste ist bis zur Werkstatt leer.
@@ -73,6 +73,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von Kern) Hauschronik, Urteile (14.12.2026, Branch phase5/hauschronik): neue `Chronikart.Urteil` (Schuldspruch des Stadtgerichts gegen das Haus, öffentlich, mit Oberhaupt als Person). `FamilienAnzeige` zeigt ihn heute über den Rückfall als „Ereignis“ in `TafelLeise`; bitte eigene Bezeichnung „Urteil“ und eine Farbe (Vorschlag `TafelWarnung` wie Geheimnis). Die Designfrage „Frühere Ehen … dauerhafte Hauschronik“ unter „Offen (von Oberfläche, Stammbaum)“ ist mit der Hauschronik (Datenversion 83) erledigt und kann gelöscht werden.
 - (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). Die Sätze stehen in Spielständen und Tests. Auch schreiben Charakterfenster und Bautafel teils „Ihr/Euch“ groß, die übrigen Tafeln klein.
 - (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
+- Marktfenster „Verkaufstisch“: eingebaut, das alte Fenster ist entfernt, der Klicktest am PC ist bestanden.
 
 ## Entscheidungen
 
@@ -198,6 +199,54 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Versehrungsebene | `PortraetAnzeige` merkt den letzten Stand und wendet ihn in `_Ready` und nach dem Entstehen des 3D-Kopfs erneut an; die Ebene liegt immer obenauf, auch wenn `Zeigen` vor `AddChild` aufgerufen wird. Gleicher Stand wird nicht neu gesetzt (die Lade fragt jedes Bild); wechselt ein stehendes Porträt Alter oder Stand, hängt es die Tooltip-Zeile wieder an. Gezeigt: Klappe (gemalte Menschenbilder, 3D-Kopf), Wickelzeichen unten für den Beinbruch; Tooltip nennt beides. | 22.12.2026 |
+
+### Marktfenster „Verkaufstisch“, Bausteine (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Stil | Bruchstein mit Moos als Fensterrand, Pergament mit eingerollten Ecken, keine berechneten Schatten (in die Bilder gemalt), keine runden Ecken, wenig Text. | 23.12.2026 |
+| Stahlrahmen | Der dünne Stahlrahmen am Warenbild ist die einzige Ausnahme von „kein Metallrahmen“ (Nutzerwahl, kein Fehler). Ohne Nieten, Kanten leicht ungerade; Grün und Grau in der kleinen Fassung nachgetönt. | 23.12.2026 |
+| Wertigkeit | Kleinste Werkstattstufe, die die Ware herstellt (schlicht ohne, gut 1, edel 2, kostbar 3); Gold ist als einzige Ausnahme kostbar. Abgeleitet, kein Datenfeld. „Wertigkeit auch als Punkte“ unter Barrierefreiheit, Standard aus. | 23.12.2026 |
+| Tooltips | Im ganzen Spiel eckig, rgba 14,11,9 mit 90 %, 1 px grau (#B9B4A8); nur bei Waren in der Farbe der Wertigkeit. | 23.12.2026 |
+| Aktionspunkte | Bleiben als „AP“ geschrieben, kein Symbol. | 23.12.2026 |
+
+### Marktfenster „Verkaufstisch“, das Fenster (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Altes Fenster | Entfällt ganz, auch für alte Partien mit selbst fahrenden Karren; deren Handelsauftrag ist im Marktfenster nicht mehr zu sehen. Laden bleibt möglich, Kernregeln unverändert. | 23.12.2026 |
+| Kopfzeile | Titel, „Kein Karren am Markt“ mit „Karren schicken“, Ähre und Waage (nur wenn es etwas zu sagen gibt, Text im Tooltip), Uhr, Kasse, Nadel, „?“, „✕“. Beim Wechsel mit/ohne Karren springt nichts. | 23.12.2026 |
+| Zwischenzeilen | Rohstoffe, Zwischenwaren, Fertigwaren klappen per Klick oder Enter zu und auf; gemerkt, solange die Partie läuft, nicht im Spielstand. Grund ganz durchsichtig, darum rollen sie mit, statt oben stehen zu bleiben. | 23.12.2026 |
+| Menge | Ein Feld für Kauf und Verkauf; „alles“ setzt die Menge auf das Geladene. Unter „Verkaufen“ steht der Erlös nach dem eigenen Steuersatz. | 23.12.2026 |
+| Kaufpreis | Wie im Kern: reiner Marktpreis ohne Händlerspanne (der Entwurf rechnete mit Aufschlag). | 23.12.2026 |
+| Karren | Pfeile und Aufklappmenü (Bild, Name, Betrieb, Ladung) erst ab zwei Karren am Markt oder Hafen. | 23.12.2026 |
+| Meldung | Die Verkaufsmeldung des Karrens nennt, was nach Steuer in die Kasse kam, und die Steuer (kleine Textänderung im Kern, Buchung unverändert). | 23.12.2026 |
+| Festgeheftete Tooltips | Schließen, wenn ihr Fenster zugeht oder verdeckt wird oder ein Menü aufgeht; durch Verweilen geheftete auch bei jedem anderen neuen Fenster. | 23.12.2026 |
+| Wenig Platz | Passt das Fenster nicht zwischen Zeitleiste und untere Leiste, bekommt es eine Mindesthöhe und liegt darüber; kleine Bilder, schmale Spalten, zuletzt rollt rechts oben. Menge, Kaufen und Verkaufen bleiben stehen. | 23.12.2026 |
+| Gruppenköpfe | Band in Großbuchstaben über dünner Linie, Grund weiter durchsichtig (Entscheidung oben); zuklappbar. | 23.12.2026 |
+| Hinweise an Knöpfen | Selbsterklärende Knöpfe (alles, ✕, Pfeile, +, −, Kaufen) ohne Tooltip; nur gesperrt steht der Grund da. | 23.12.2026 |
+| Knöpfe | UI-44/45: gebläutes Eisen, außen schnurgerade und eckig; von Hand gehämmert nur die Fase des blauen Eisens (Hauptknopf mit glattem Messingrand), keine Nieten; +, −, Nadel, ?, × und Pfeile quadratisch. Gemalt im Spiel in der gebrauchten Größe (`SchmiedeKasten`, `Schmiedekante`), gilt für alle neuen Fenster. | 23.12.2026 |
+| Vertiefungen | Durchsichtige Kantenbilder ohne eigenes Holz (nur Gulden und das Feld rechts), die Maserung dahinter läuft durch; Licht überall von oben links. Die Eiche im Fenster hat keine Bretterfugen, sonst liefen sie durch Schrift und Knöpfe. | 23.12.2026 |
+| Wahl des Karrens | Gemerkt wird der Karren selbst, nicht seine Nummer. Fährt er weg, sind die Knöpfe gesperrt, bis die neue Wahl steht. | 23.12.2026 |
+
+#### Klicktest am PC
+
+Grundaufruf: `<Godot 4.7.2 mono> --path game -- <Optionen>` (nach `dotnet build game`).
+
+| Zustand | Optionen | Prüfen |
+|---|---|---|
+| Kein Karren | `--markt=1` | Warnung in der Kopfzeile, großes Warenbild; „Karren schicken“ öffnet das Transportmenü |
+| Karren da | `--entwickler=1 --karrenammarkt=Eisen:10 --spulen=300 --markt=1` | Beträge, Ladebalken; kaufen, verkaufen, „alles“; „12“ tippen und gleich klicken; bei Tempo 4 tippen |
+| Nicht bezahlbar | `--vermoegen=20 --entwickler=1 --karrenammarkt=Eisen:5 --spulen=300 --markt=1` | „Es fehlen …“ am Knopf Kaufen |
+| Karren voll | `--entwickler=1 --karrenammarkt=Eisen:15 --spulen=300 --markt=1` | „Karren voll“ |
+| Markt zu | `--entwickler=1 --karrenammarkt=Eisen:5 --spulen=1020 --markt=1` | Uhr in Warnfarbe, „Markt zu bis 8 Uhr“ |
+| Mehrere Karren | `--vermoegen=5000 --karren=Pferdekarren,Großer_Pferdekarren --entwickler=1 --karrenammarkt=Eisen:10 --spulen=400 --markt=1` | Pfeile, Aufklappmenü, Esc schließt nur das Menü |
+| Marktmeister | `--amt=Marktmeister --entwickler=1 --karrenammarkt=Eisen:10 --spulen=300 --markt=1` | Waage mit Tooltip, Steuer im Tooltip von „Verkaufen“ |
+| Ernte und Lagen | `--spulen=1500 --markt=1` | Ähre mit Tooltip (falls Ernte oder Lage vorliegt) |
+| Punkte | zusätzlich `--wertigkeitpunkte=1` | Punkte an den Warenbildern |
+| Größen | Fenster 1280×800 bis 2560×1440; `--uigroesse=150` und `200` | Knöpfe erreichbar, nichts abgeschnitten („Blume der Zwietracht“) |
+
+Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt nicht), Zwischenzeile zuklappen (gewählte Ware bleibt), M, Tab, Pfeile (Kamera steht), Enter, Esc, Leertaste nach einem Klick (Pause, kein zweiter Handel), Nadel und dann eine andere Tafel, Tooltip mit T festheften, alten Spielstand mit `--laden=…` öffnen.
 
 ### Kurze Interface-Texte (PR #…)
 

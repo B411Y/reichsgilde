@@ -16,6 +16,9 @@ internal readonly record struct PassantenGang(float Schritt, float Dauer, float 
 
     // Art wie ProbeArten. Stufe 20 in Modellmetern, Ork und Oger im Arbeitsrig.
     // 0 = Bestand, 1 = gemächlich, 2 = zügig. Neigung und Kippen in Grad.
+    /// <summary>So viele gesunde Gangarten gibt es je Körper.</summary>
+    internal const int Zahl = 3;
+
     internal static PassantenGang Profil(int art, int gang)
     {
         (float tempo, float dauer, float kurz, float weit, float last, float takt) = art switch

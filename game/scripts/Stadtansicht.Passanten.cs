@@ -1435,6 +1435,7 @@ public partial class Stadtansicht
         // Figur mit Skelett, Weg A (Stadtansicht.Baukasten.cs); der KI-Schmied unter den Passanten ist seit 14.11.2026 entfernt (Nutzer)
         var figur = ProbeAktiv ? BaukastenProbeEinsetzen(knoten, rezept, innen: false) : FigurEinsetzen(knoten, AussehenAusRezept(rezept), rezept.Nummer);
         if (figur is not null && !_passantenSchatten) FigurSchatten(figur, false);
+        if (figur is not null) figur.InVatListe = true;
         return new Passant
         {
             Knoten = knoten, Figur = figur,

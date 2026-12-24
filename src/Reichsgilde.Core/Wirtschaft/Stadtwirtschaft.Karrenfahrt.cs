@@ -347,13 +347,15 @@ public sealed partial class Stadtwirtschaft
     {
         if (KarrenHandelnVerboten(betrieb.Konto, betrieb, befehl.Karren, befehl.Verkauf, befehl.Kauf) is { } grund) return Befehlsergebnis.Abgelehnt(grund);
         var karren = betrieb.Karren[befehl.Karren];
-        var erloes = karren.Verkaufen(befehl.Verkauf, this);
+        var kasse = betrieb.Konto.Vermoegen;
+        var umsatz = karren.Verkaufen(befehl.Verkauf, this);
+        var bar = betrieb.Konto.Vermoegen - kasse; // was nach Steuer in die Kasse kam (die Meldung nennt das, wie der Knopf)
         // Gekauft wird erst nach dem gebuchten Verkauf und nur, was dann bezahlbar ist (gekürzt wie beim Einkaufszettel des Handelsauftrags).
         var (kosten, gekauft) = karren.Kaufen(befehl.Kauf, this);
         var waehrung = Daten.Allgemein.Waehrung;
         var teile = new List<string>();
-        if (befehl.Verkauf.Any(x => x.Value > 0)) teile.Add($"verkauft {WarenText(befehl.Verkauf)} für {Zahlenformat.Ganz(erloes)} {waehrung}");
-        if (gekauft.Count > 0) teile.Add($"gekauft {WarenText(gekauft)} für {Zahlenformat.Ganz(kosten)} {waehrung}");
+        if (befehl.Verkauf.Any(x => x.Value > 0)) teile.Add($"verkauft {WarenText(befehl.Verkauf)}, +{Zahlenformat.Kommazahl(bar)} {waehrung} ({Zahlenformat.Kommazahl(umsatz - bar)} Steuer)");
+        if (gekauft.Count > 0) teile.Add($"gekauft {WarenText(gekauft)} für {Zahlenformat.Kommazahl(kosten)} {waehrung}");
         var fehlt = befehl.Kauf.Where(x => x.Value > gekauft.GetValueOrDefault(x.Key)).ToDictionary(x => x.Key, x => x.Value - gekauft.GetValueOrDefault(x.Key));
         if (fehlt.Count > 0) teile.Add($"für {WarenText(fehlt)} reichte das Geld nicht");
         return Befehlsergebnis.Ok($"{karren.Name} am {karren.Handelsort}: {string.Join("; ", teile)}.");

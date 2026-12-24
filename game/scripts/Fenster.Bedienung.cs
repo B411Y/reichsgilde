@@ -44,6 +44,35 @@ public partial class Fenster
         _tooltipNurTaste = geladen && einstellungen.GetValue("bedienung", "tooltip_nur_taste", false).AsBool();
     }
 
+    private static bool? _wertigkeitPunkte;
+
+    /// <summary>Gemeldet, wenn die Punkte an- oder abgeschaltet werden (Warenbilder zeichnen neu).</summary>
+    public static event Action? WertigkeitPunkteGeaendert;
+
+    /// <summary>Zeigen Warenbilder die Wertigkeit zusätzlich als Punkte? Standard aus.</summary>
+    public static bool WertigkeitPunkte
+    {
+        get
+        {
+            if (_wertigkeitPunkte is { } an) return an;
+            var einstellungen = new ConfigFile();
+            _wertigkeitPunkte = einstellungen.Load(Datei) == Error.Ok && einstellungen.GetValue("bedienung", "wertigkeit_punkte", false).AsBool();
+            return _wertigkeitPunkte.Value;
+        }
+    }
+
+    /// <summary><paramref name="speichern"/> = false gilt nur für diesen Start (Startoption <c>--wertigkeitpunkte</c>).</summary>
+    public static void WertigkeitPunkteSetzen(bool an, bool speichern = true)
+    {
+        _wertigkeitPunkte = an;
+        WertigkeitPunkteGeaendert?.Invoke();
+        if (!speichern) return;
+        var einstellungen = new ConfigFile();
+        einstellungen.Load(Datei);
+        einstellungen.SetValue("bedienung", "wertigkeit_punkte", an);
+        einstellungen.Save(Datei);
+    }
+
     /// <summary>Setzt die Zeit bis zum Festkleben und ob nur eine Taste festklebt; <paramref name="speichern"/> = false gilt nur für diesen Start (Startoption <c>--tooltipfest</c>).</summary>
     public static void TooltipFestSetzen(double sekunden, bool nurTaste, bool speichern = true)
     {

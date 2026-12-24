@@ -74,6 +74,18 @@ public partial class Stadtansicht
         /// für ihre Art läuft (sonst stand sie in der Ruhelage der Datei mit 42° abgespreizten Armen, NAS-Klicktest 2).</summary>
         public bool ProbeInnen { get; init; }
         public Func<Nahkoerper>? KoerperBauen { get; set; }
+        /// <summary>Legt den Fernkörper an. Der Wert sagt, ob höchstens ein Kleidersatz je Bild backen darf (dann kann null herauskommen).</summary>
+        public Func<bool, Fernkoerper?>? FernBauen { get; set; }
+        public Fernkoerper? Fernleib { get; set; }
+        /// <summary>Der Nahkörper steht noch in der Schlange, bis dahin ist die gebackene Fassung zu sehen (Stadtansicht.Einkleiden.cs).</summary>
+        public bool NahWartet { get; set; }
+        /// <summary>Die gebackene Fassung darf auch nah einspringen: nur Figuren, die <see cref="ProbeVatZeichnen"/> kennt.</summary>
+        public bool FernErlaubt { get; set; }
+        public bool InVatListe { get; set; }
+        /// <summary>Nähert sich der Grenze, ab der sie einen Nahkörper braucht.</summary>
+        public bool NahBald { get; set; }
+        /// <summary>Abstand zur Blickachse in Metern, für die Reihenfolge der Schlange.</summary>
+        public float Achsabstand { get; set; }
         public Nahkoerper? Koerper { get; set; }
         /// <summary>Fingerknochen und ihre Stufe (Stadtansicht.FigurenLod.cs); null bei Figuren ohne Finger.</summary>
         public FingerStufe? Finger { get; set; }
@@ -323,6 +335,7 @@ public partial class Stadtansicht
         _stadtLage = GlobalTransform;
         _stadtVerdeckt = _raum is not null && !NeubauInnenAktiv; // in der Raumansicht sieht man die Stadt nicht
         _figurenBild++;
+        NahkoerperZuteilen(); // höchstens ein neuer Nahkörper je Bild (Stadtansicht.Einkleiden.cs)
     }
 
     /// <summary>Schaltet den Schattenwurf aller Teile einer Figur (nur Passanten, je nach Zoomstufe, <see cref="PassantenSchattenBisZoom"/>).</summary>
@@ -359,9 +372,12 @@ public partial class Stadtansicht
             // Orthogonale Kamera: Abstand zur Blickachse wie bei der Stofffeder.
             var v = f.Modell.GlobalPosition - _kamera.GlobalPosition;
             var achse = _kamera.GlobalBasis.Z;
-            f.GewandFern = FigurenLod.GewandFern(f.GewandFern, _kamera.Size, (v - achse * v.Dot(achse)).Length());
+            f.Achsabstand = (v - achse * v.Dot(achse)).Length();
+            f.GewandFern = FigurenLod.GewandFern(f.GewandFern, _kamera.Size, f.Achsabstand);
+            f.NahBald = f.GewandFern && FigurenLod.NahBald(_kamera.Size, f.Achsabstand);
+            f.FernErlaubt = f.InVatListe;
         }
-        else f.GewandFern = false;
+        else f.GewandFern = f.NahBald = f.FernErlaubt = false;
         float? weg = null;
         if (f.GehtFrei && lage is { } ort)
         {

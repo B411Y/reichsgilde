@@ -286,7 +286,7 @@ public partial class Hauptszene
         if (w.VerwalterhandelVerboten(s) is not null) // selbst gefahren: kein Handelsauftrag, sondern Transportmenü, Laden und Handeln
             befehle.Add(new("Karren fahren", "", "Karren losschicken: zum Markt oder zu einem eigenen Betrieb.", null, Weiter(() => { TafelnSchliessen(); _fahrtTafel.Oeffnen(b); })));
         else
-            befehle.Add(new("Handel am Markt", "", "Handelsauftrag für einen Karren dieses Betriebs", null, Weiter(() => { TafelnSchliessen(); _markt.Oeffnen(b); })));
+            befehle.Add(new("Handel am Markt", "", "Preise ansehen; die Karren dieses Betriebs verkaufen von selbst", null, Weiter(() => { TafelnSchliessen(); _markt.Oeffnen(b); })));
         return new LadeInhalt("Karren", b.Karren.Count == 1 ? "1 Karren" : $"{b.Karren.Count} Karren", zeilen, befehle);
     }
 
