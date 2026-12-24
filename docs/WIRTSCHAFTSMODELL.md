@@ -2420,7 +2420,61 @@ Neue Gruppe `kiStaerke` (Nutzerentscheidung „Neue Partie und Höfe“): je Stu
 | normal | – | – | – | – | wie bisher |
 | schwer | × 1,25 | × 0,75 | × 0,8 | × 1,25 | mehr Geld, greift Chancen schneller auf |
 
-Maßvoll gewählt, noch nicht gemessen (Messung mit `messen bericht` steht aus, siehe `docs/bereiche/kern.md`). Die Prüfung der Daten verlangt, dass „leicht“ nicht mehr Geld hat und nicht wagemutiger ist als Normal, „schwer“ umgekehrt.
+Maßvoll gewählt, mit `messen bericht` noch nicht gemessen (siehe `docs/bereiche/kern.md`; Schwer gegen Normal nebenbei im nächsten Abschnitt). Die Prüfung der Daten verlangt, dass „leicht“ nicht mehr Geld hat und nicht wagemutiger ist als Normal, „schwer“ umgekehrt.
+
+### Startplatz je nach Stärke (Datenversion 114, 24.12.2026)
+
+Beim Würfeln um die Startplätze zieht es die Rivalen je nach Stärke zur Stadtmitte (Nutzer, 23.12.2026: „je schwerer, desto näher“), mit Wohnhaus und Werkstatt. Es bleibt ein Los: Eine Stelle mit **halb so langem Weg zum Markt** ist so viel mal wahrscheinlicher.
+
+| Stärke | Wert | in `kiStaerke` |
+|---|---|---|
+| Leicht | 1 (jede Stelle gleich, wie vorher) | – |
+| Normal | 1,15 | `stadtmitteNormal` |
+| Schwer | 2 | `stadtmitteSchwer` |
+
+**Maß:** die Fahrzeit eines Handkarrens von der Haustür zum nächsten Marktplatz, nicht die Luftlinie. Die Luftlinie ordnet die Stellen nur in Köln fast genauso (Rangkorrelation 0,92 bis 0,96); in Probestadt, Messstadt und Greybox sagt sie wenig (0,03 bis 0,55). Beispiel Probestadt: 37 m Luftlinie zur Mitte des Marktplatzes, aber 212 Minuten Fahrt.
+
+**Warum nach dem Verhältnis der Wege:** Doppelt so lange Fahrt kostet einen Warenberuf 28 ± 1 % seines Vermögens nach 20 Jahren, im Mittel aller Berufe 20 ± 1 % (920 Rivalen der Stärke Normal). Dieb, Gardist und Geldleiher merken nichts. Unter 40 Minuten bringt noch mehr Nähe nichts: bis 19 Minuten +38 ± 4 %, 20 bis 39 +41 ± 2 %, 40 bis 79 +22 ± 3 %, 80 bis 159 −10 ± 2 %, ab 160 −37 ± 2 % gegen das Mittel des Berufs.
+
+Gemessen auf main **`72ba595f`** + diesem PR (`0141a31f`) mit `messen startplatz 20 20 --stufen=Normal:1,Schwer:1,Normal:1.15,Schwer:2`: 400 Partien zu 20 Jahren, Startwerte 1 bis 20, in „heute“ und „neu“ dieselben Häuser, Berufe und Würfe. „Heute“ heißt: jede Stelle gleich wahrscheinlich. Der Spieler nimmt immer die beste freie Werkstattstelle, danach führt ihn die KI.
+
+| Stärke | Karte, Rivalen | Fahrt der Werkstatt, Minuten (± Streuung) | Wohnhaus, Minuten | Werkstätten bis 60 Minuten | Vermögen der Rivalen nach 5 / 10 / 20 Jahren | Vermögen des Spielers nach 20 Jahren |
+|---|---|---|---|---|---|---|
+| Normal | Köln, 7 | 153 ± 94 → 149 ± 97 | 143 → 130 | 24 → 27 % | +3 / +5 / −2 ± 3 % | −2 ± 3 % |
+| Normal | Köln, 3 | 149 ± 81 → 137 ± 85 | 149 → 133 | 18 → 27 % | +4 / +7 / +4 ± 4 % | −2 ± 2 % |
+| Normal | Probestadt, 7 | 113 ± 62 → 111 ± 60 | 121 → 116 | 34 → 33 % | 0 / +7 / −1 ± 2 % | −2 ± 3 % |
+| Normal | Probestadt, 3 | 99 ± 63 → 96 ± 63 | 122 → 118 | 43 → 47 % | 0 / −1 / +1 ± 2 % | +1 ± 3 % |
+| Normal | Greybox, 3 | 101 ± 52 → 98 ± 52 | 101 → 96 | 28 → 28 % | +1 / 0 / −1 ± 2 % | +2 ± 7 % |
+| **Normal** | **Mittel** | | | | **0 ± 1 %** (20 Jahre) | **−1 %** |
+| Schwer | Köln, 7 | 153 ± 94 → 116 ± 88 | 143 → 77 | 24 → 41 % | +15 / +15 / +16 ± 5 % | 0 ± 2 % |
+| Schwer | Köln, 3 | 149 ± 81 → 99 ± 73 | 149 → 65 | 18 → 48 % | +21 / +18 / +22 ± 6 % | −6 ± 3 % |
+| Schwer | Probestadt, 7 | 113 ± 62 → 95 ± 62 | 121 → 91 | 34 → 46 % | +5 / 0 / +8 ± 3 % | −5 ± 3 % |
+| Schwer | Probestadt, 3 | 99 ± 63 → 79 ± 59 | 122 → 80 | 43 → 58 % | +10 / 0 / +8 ± 4 % | −2 ± 3 % |
+| Schwer | Greybox, 3 | 101 ± 52 → 94 ± 56 | 101 → 86 | 28 → 35 % | +4 / +4 / −1 ± 2 % | −13 ± 7 % |
+| **Schwer** | **Mittel** | | | | **+10,5 ± 2 %** (20 Jahre) | **−5 %** |
+
+- **Bankrotte:** keiner in 400 Partien. **Leicht** ist Bit für Bit die Platzwahl von vorher und nicht eigens über 20 Jahre gespielt.
+- **Zonen** (Kern / Mauerring / Vorstadt): Köln mit sieben 37/63/0 → Normal 37/63/0, Schwer 30/70/0; mit drei 40/60/0 → 42/58/0 und 28/72/0. Heumarkt und Alter Markt liegen am Rand der Altstadt, darum ist „Kern“ dort nicht näher. Probestadt immer 100/0/0, Greybox 98/0/2 → 100/0/0 und 98/0/2.
+- **Schwer gegen Normal**, Vermögen der Rivalen nach 20 Jahren: vorher +5 bis +12 %, jetzt in Köln +23 und +32 %, in der Probestadt +16 und +17 %, auf der Greybox unverändert +8 %.
+- **Greybox:** Es gibt nur elf Werkstattstellen, und die Wohnhäuser der Rivalen verbauen die nahen. Darum gewinnen sie dort nichts.
+
+**Was dem Spieler als Letztem bleibt** (`messen startplatz 0 60 --letzter --stufen=Leicht:1,Normal:1.15,Schwer:2`, je 60 Startwerte, bei denen er am schlechtesten würfelt; beste freie Werkstattstelle in Minuten):
+
+| Karte, Rivalen | freie Stellen | heute und Leicht | Normal | Schwer | Schwer: schlechtester Fall |
+|---|---|---|---|---|---|
+| Köln, 7 | 124 bis 131 | 10 (in der Altstadt 14) | 10 (14) | 10 (17) | 10 (52) |
+| Köln, 3 | 151 bis 154 | 10 (14) | 10 (14) | 10 (14) | 10 (19) |
+| Probestadt, 7 | 61 | 20 | 23 | 51 | 99 |
+| Probestadt, 3 | 82 bis 84 | 12 | 13 | 18 | 42 |
+| Greybox, 3 | 12 bis 13 | 65 | 78 | 104 | 111 |
+
+In Köln setzen die Rivalen nur in der Altstadt, Deutz mit dem Neumarkt bleibt frei. In der kleinen Probestadt wird es auf Schwer eng: In 43 % der Partien bleibt dem Letzten eine Stelle bis 40 Minuten (heute 90 %), in 73 % eine bis 80 (heute 98 %). Auch der schlechteste Fall ist noch besser als die durchschnittliche Stelle dort (105 Minuten).
+
+**Warum nicht stärker:** Im Trockenlauf (6.000 Lose je Wert) verkürzt der Wert 3 statt 2 die Werkstattwege in Köln noch von 104 auf 78 Minuten, nimmt dem Letzten in der Probestadt aber weitere 14 Minuten. Mit 1,25 statt 1,15 für Normal wüchse das Vermögen der Rivalen in Köln rechnerisch um mehr als 5 %.
+
+**Zeit je Setzschritt** in Köln mit sieben Rivalen (Prozessorzeit, NAS mit 2,2 GHz unter Last): Wohnhaus 31 ms, Werkstatt 29 ms, 90 % unter 34 ms (vorher 21 und 26 ms). Der letzte Schritt, nach dem die KI beginnt, dauert 28 statt 150 bis 180 ms, in der ersten Partie nach dem Programmstart 0,2 statt 1,7 s: Wegenetz und Wege rechnet jetzt der Partieaufbau hinter dem Ladebildschirm. Das kostet dort beim ersten Mal je Stadt 3 s (gut die Hälfte ist nur vorgezogen), danach 0,1 s je Partie.
+
+**Unsicher:** 20 Startwerte je Fall; die Werte ± sind Standardfehler. Gemessen ohne Balancing 5 (Datenversion 113, noch nicht gemergt). Der Spieler ist eine KI, die ihren Platz sehr gut wählt.
 
 ## Versehrungen (Datenversion 89, 14.11.2026)
 

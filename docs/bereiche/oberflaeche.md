@@ -77,6 +77,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
 - (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelfensters).
+- (von Kern, 24.12.2026) Der Hinweis unter „Stärke der Rivalen“ (`KiStaerkeHinweisZeigen`) kennt die Startplätze noch nicht. Vorschlag für „Schwer“: „… und setzen beim Start näher an den Marktplatz.“
 
 ## Entscheidungen
 
