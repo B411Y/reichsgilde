@@ -52,7 +52,7 @@ static class HafenRuhtTests
     {
         // Karren zum Hafen und Handgeld (Datenversion 73) wie vor dem Schalter abschalten
         json = Datenpfad.WieVorHafenziel(json);
-        json = Datenpfad.WieVorBalancing4(json); // Holzwaren, Waren des Predigers, Ablass und Amtsgehälter (Datenversion 112) wie vor dem Schalter
+        json = Datenpfad.WieVorBalancing4(json); // Holzwaren, Waren des Predigers, Ablass, Amtsgehälter und Beute der Taschendiebe (Datenversionen 112 und 113) wie vor dem Schalter
         json = Datenpfad.WieVorBalancingHandgeld(json); // Fang der Taschendiebe, Moschus- und Fechterduft (Datenversion 75) wie vor dem Schalter
         json = json.Replace("Verstärkte Eichentür", "Eisentür"); // nur der Anzeigename (22.12.2026), er steht in Texten des Spielstands
         // Blitzschaden (Datenversion 71) wie vor dem Schalter abschalten: alte Blitzwerte (Reparatur 0, keine Anteile, kein Sprung)
@@ -141,7 +141,7 @@ static class HafenRuhtTests
         ("Hafen ruht: Datenversion 70, der Schalter schiffshandel.aktiv steht in wirtschaft.json auf false; ohne Angabe läuft der Schiffshandel (alte Daten)", () =>
         {
             var d = Wirtschaftsdaten.AusJson(Json.Value);
-            Pruefe.Gleich(112, d.Version);
+            Pruefe.Gleich(113, d.Version);
             Pruefe.Wahr(d.Schiffshandel is { Aktiv: false }, "schiffshandel.aktiv: false");
             Pruefe.Wahr(Wirtschaftsdaten.AusJson(Datenpfad.MitSchiffshandel(Json.Value)).Schiffshandel is { Aktiv: true }, "MitSchiffshandel: an");
             var ohne = Json.Value.Replace("\"schiffshandel\": {\n    \"aktiv\": false,", "\"schiffshandel\": {");

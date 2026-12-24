@@ -247,12 +247,31 @@ static class Datenpfad
     };
 
     /// <summary>
+    /// Die Werte wie in Datenversion 112, vor dem Balancing 5 (Datenversion 113): Waren des Predigers 2 statt 5 % teurer als bis 111, Ablass 120 Gulden +
+    /// ein Viertel vom Wert der Tat, Taschendiebe 1,16 Gulden je Minute.
+    /// </summary>
+    public static string WieVorBalancing5(string? json = null)
+    {
+        json = Ausgangstext(json);
+        string Ersetzen(string alt, string neu) => json!.Split(alt).Length == 2 ? json.Replace(alt, neu)
+            : throw new InvalidDataException($"„{alt}“ steht nicht genau einmal in den Daten – Datenpfad.WieVorBalancing5 anpassen.");
+        foreach (var (ware, neu, alt) in new[]
+                 { ("Papier", 38, 36), ("Kerze", 82, 79), ("Lehrschrift", 176, 171), ("Hetzschrift", 194, 188), ("Psalter", 314, 304), ("Stundenbuch", 519, 503), ("Reliquiar", 303, 294) })
+        {
+            var r = new System.Text.RegularExpressions.Regex($"(\"{ware}\": \\{{\\s*\"typ\": \"[^\"]*\",\\s*\"grundpreis\": ){neu},");
+            json = r.Count(json) == 1 ? r.Replace(json, "${1}" + alt + ",") : throw new InvalidDataException($"Der Preis von {ware} steht nicht wie erwartet in den Daten – Datenpfad.WieVorBalancing5 anpassen.");
+        }
+        json = Ersetzen("\"ablass\": { \"grundpreis\": 80, \"anteilTat\": 0.15 }", "\"ablass\": { \"grundpreis\": 120, \"anteilTat\": 0.25 }");
+        return Ersetzen("\"beuteJeMinute\": 1.12,", "\"beuteJeMinute\": 1.16,");
+    }
+
+    /// <summary>
     /// Die Werte wie bis Datenversion 111, vor dem Balancing 4 (Datenversion 112): Waren des Tischlers 3 % und des Predigers 2 % billiger, Ablass 250
-    /// Gulden + halber Wert der Tat, volle Amtsgehälter – für die Vergleiche mit Sollwerten älterer Kerne.
+    /// Gulden + halber Wert der Tat, volle Amtsgehälter – für die Vergleiche mit Sollwerten älterer Kerne. Nimmt Balancing 5 zuerst zurück.
     /// </summary>
     public static string WieVorBalancing4(string? json = null)
     {
-        json = Ausgangstext(json); // Text statt JSON-Baum: Die Vergleiche ersetzen danach weitere Zeilen und brauchen die Formatierung
+        json = WieVorBalancing5(json); // Text statt JSON-Baum: Die Vergleiche ersetzen danach weitere Zeilen und brauchen die Formatierung
         string Ersetzen(string muster, string neu, int anzahl = 1)
         {
             var r = new System.Text.RegularExpressions.Regex(muster);

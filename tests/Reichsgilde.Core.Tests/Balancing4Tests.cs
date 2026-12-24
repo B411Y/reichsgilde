@@ -16,9 +16,8 @@ static class Balancing4Tests
         ("Balancing 4: Holzwaren 3 % teurer (auf ganze Gulden), Waren des Predigers höchstens 2 %, Ablass 120 Gulden + ein Viertel vom Wert der Tat (vorher 250 + halber Wert), Amtsgehälter drei Viertel; sonst kein Preis geändert; " +
          "Datenpfad.WieVorBalancing4 gibt die alten Werte", () =>
         {
-            var neu = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
+            var neu = Wirtschaftsdaten.AusJson(Datenpfad.WieVorBalancing5()); // die Werte von Datenversion 112; was seither anders ist, prüft Balancing5Tests
             var alt = Wirtschaftsdaten.AusJson(Datenpfad.WieVorBalancing4());
-            Pruefe.Gleich(112, neu.Version);
             Pruefe.Gleich(string.Join("|", Holzwaren), string.Join("|", neu.Art(Betriebsart.Saegewerk).Produkte)); // alle Waren des Tischlers
             Pruefe.Gleich(string.Join("|", Predigerwaren), string.Join("|", neu.Art(Betriebsart.Kathedrale).Produkte));
             foreach (var ware in Holzwaren)

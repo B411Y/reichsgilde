@@ -1,5 +1,5 @@
 {
-  "version": 112,
+  "version": 113,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -439,7 +439,7 @@
     },
     "Papier": {
       "typ": "Zwischenprodukt",
-      "grundpreis": 36,
+      "grundpreis": 38,
       "zeit": 30,
       "zutaten": { "Stoff": 2 },
       "nachfrage": 150,
@@ -447,7 +447,7 @@
     },
     "Kerze": {
       "typ": "Fertigprodukt",
-      "grundpreis": 79,
+      "grundpreis": 82,
       "zeit": 40,
       "zutaten": { "Wachs": 2 },
       "nachfrage": 150,
@@ -455,7 +455,7 @@
     },
     "Lehrschrift": {
       "typ": "Fertigprodukt",
-      "grundpreis": 171,
+      "grundpreis": 176,
       "zeit": 60,
       "zutaten": { "Papier": 3 },
       "nachfrage": 80,
@@ -463,7 +463,7 @@
     },
     "Hetzschrift": {
       "typ": "Fertigprodukt",
-      "grundpreis": 188,
+      "grundpreis": 194,
       "zeit": 50,
       "zutaten": { "Papier": 2, "Farbe": 1 },
       "nachfrage": 60,
@@ -471,7 +471,7 @@
     },
     "Psalter": {
       "typ": "Fertigprodukt",
-      "grundpreis": 304,
+      "grundpreis": 314,
       "zeit": 70,
       "zutaten": { "Papier": 4, "Beschlag": 1 },
       "nachfrage": 80,
@@ -479,7 +479,7 @@
     },
     "Stundenbuch": {
       "typ": "Fertigprodukt",
-      "grundpreis": 503,
+      "grundpreis": 519,
       "zeit": 100,
       "zutaten": { "Papier": 5, "Gold": 1, "Farbe": 2 },
       "nachfrage": 40,
@@ -487,7 +487,7 @@
     },
     "Reliquiar": {
       "typ": "Fertigprodukt",
-      "grundpreis": 294,
+      "grundpreis": 303,
       "zeit": 80,
       "zutaten": { "Silber": 2, "Gold": 1, "Holzzapfen": 1 },
       "nachfrage": 50,
@@ -1148,7 +1148,7 @@
     "anziehungJeStufe": [ 1, 1.5, 2 ],
     "anziehungJeAnsehen": 0.0125,
     "anziehungJeRhetorik": 0.1,
-    "ablass": { "grundpreis": 120, "anteilTat": 0.25 },
+    "ablass": { "grundpreis": 80, "anteilTat": 0.15 },
     "beichte": { "chance": 0.25, "betrag": 200 },
     "lehrschrift": "Lehrschrift",
     "lehrschriftBis": 3,
@@ -1194,7 +1194,7 @@
     "beruf": "Dieb",
     "ansehen": 3,
     "auftraegeJeStufe": [ 1, 2, 3 ],
-    "taschendiebstahl": { "beuteJeMinute": 1.16, "beuteJeStufe": [ 1, 1.2, 1.4 ], "fangJeStunde": 0.03, "fangJeStufe": [ 1, 0.33, 0.2 ] },
+    "taschendiebstahl": { "beuteJeMinute": 1.12, "beuteJeStufe": [ 1, 1.2, 1.4 ], "fangJeStunde": 0.03, "fangJeStufe": [ 1, 0.33, 0.2 ] },
     "einbruch": { "abStufe": 1, "chanceBonus": 0.1, "stueckJeStufe": 6, "zeugenFaktor": 0.75 },
     "auskundschaften": { "abStufe": 1, "chance": 0.4 },
     "schutzgeld": { "abStufe": 2, "sabotageBonus": 0.1 },
