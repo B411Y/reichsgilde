@@ -794,7 +794,7 @@ public partial class Stadtansicht : Node3D
             GezeigterUmbau = betrieb.UmbauMinuten > 0,
         };
         // Der eigene Betrieb baut seinen Raum gleich (Kurzbefehle der Oberfläche gehen ohne Blende hinein, z. B. „Personal“ und „Bank“); die anderen erst beim Betreten
-        if (InnenVorab || betrieb.Konto == _spielerKonto) Innenraum(ansicht, stil, breite, tiefe, dicke);
+        if (InnenVorab || betrieb.Konto == _spielerKonto && !_innenSpaeter) Innenraum(ansicht, stil, breite, tiefe, dicke);
         else ansicht.InnenBauer = () => InnenraumSpaeter(ansicht, stil, breite, tiefe, dicke); // erst beim Betreten, im Schwarzen (Stadtansicht.Uebergang.cs)
         if (betrieb.UmbauMinuten > 0) StufeZeigen(ansicht); // die Beschriftung „(Umbau)“
         return ansicht;
@@ -904,14 +904,19 @@ public partial class Stadtansicht : Node3D
         foreach (var (betrieb, ansicht) in _betriebe)
         {
             // Der Stufenwechsel kann auch den Modellpfad und den Raumplan wechseln (1 → 2 → 3: drei Dateien, Vergleich der aufgelösten Pfade).
+            var tauschWartet = false;
             if (betrieb.Stufe != ansicht.GezeigteStufe && betrieb.Artdaten.Beruf == "Schmied"
                 && Schmiedmodell.Wechselt(Modellstufe(ansicht.GezeigteStufe), Modellstufe(betrieb.Stufe), _schmiedAlt))
             {
-                (modellwechsel ??= new()).Add(betrieb);
-                continue;
+                if (ModelltauschBereit(betrieb))
+                {
+                    (modellwechsel ??= new()).Add(betrieb);
+                    continue;
+                }
+                tauschWartet = true; // bis dahin steht und arbeitet das alte Gebäude (Stadtansicht.Bauauftrag.cs)
             }
             var tb = Ladezeit.Uhr();
-            if (betrieb.InDerStadt && (betrieb.Stufe != ansicht.GezeigteStufe || (betrieb.UmbauMinuten > 0) != ansicht.GezeigterUmbau))
+            if (!tauschWartet && betrieb.InDerStadt && (betrieb.Stufe != ansicht.GezeigteStufe || (betrieb.UmbauMinuten > 0) != ansicht.GezeigterUmbau))
                 StufeZeigen(ansicht);
             var hierArbeitszeit = w.IstArbeitszeit(betrieb, zeit); // im Wirtshaus bis 22 Uhr
             var arbeitet = hierArbeitszeit && betrieb.Belegt > 0 && betrieb.Stillstand is null;
@@ -948,8 +953,11 @@ public partial class Stadtansicht : Node3D
                 if (innen) InnenansichtVerlassen();
                 _betriebe.Remove(betrieb);
                 if (alt.Gruppe is { } gruppe) KnotenEntfernen(gruppe);
+                _innenSpaeter = BauVerteilt && !innen; // der Raum folgt ein paar Bilder nach dem Gebäude
                 BetriebHinzufuegen(betrieb);
+                _innenSpaeter = false;
                 if (innen) InnenansichtBetreten(betrieb);
+                else if (betrieb.Konto == _spielerKonto && _betriebe.TryGetValue(betrieb, out var neu)) InnenNachholen(neu);
             }
         Ladezeit.Phase("im Bild: Betriebe und Karren");
         if (_karren.Keys.Any(k => !k.Heimat.Karren.Contains(k))) KarrenOhneBetriebEntfernen(); // ein Karren ist verkauft

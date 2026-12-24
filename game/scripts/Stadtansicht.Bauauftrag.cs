@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
 
@@ -39,14 +40,55 @@ public partial class Stadtansicht
     private IEnumerable<int> ModelleLadenSchritte(params string[] dateien)
     {
         foreach (var datei in dateien)
+            while (!ModellImHintergrund(datei)) yield return 0;
+    }
+
+    /// <summary>Stößt das Laden im Hintergrund an; <c>true</c>, sobald <see cref="Modell"/> nicht mehr warten muss.</summary>
+    private bool ModellImHintergrund(string datei)
+    {
+        var pfad = $"res://assets/modelle/{datei}.glb";
+        if (_modellSzenen.ContainsKey(datei)) return true;
+        if (!_bauAngefordert.Contains(datei))
         {
-            var pfad = $"res://assets/modelle/{datei}.glb";
-            if (_modellSzenen.ContainsKey(datei) || !ResourceLoader.Exists(pfad)) continue;
-            if (ResourceLoader.LoadThreadedRequest(pfad) != Error.Ok) continue; // dann lädt Modell() wie bisher
+            if (!ResourceLoader.Exists(pfad) || ResourceLoader.LoadThreadedRequest(pfad) != Error.Ok) return true; // dann lädt Modell() wie bisher
             _bauAngefordert.Add(datei);
-            while (ResourceLoader.LoadThreadedGetStatus(pfad) == ResourceLoader.ThreadLoadStatus.InProgress) yield return 0;
-            BauModellAbholen(datei);
         }
+        if (ResourceLoader.LoadThreadedGetStatus(pfad) == ResourceLoader.ThreadLoadStatus.InProgress) return false;
+        BauModellAbholen(datei);
+        return true;
+    }
+
+    // ── Modelltausch beim Ausbau (Gießerei) ───────────────────────────────
+
+    private readonly Dictionary<Betrieb, ulong> _modelltausch = new(); // seit wann der Tausch ansteht
+    private bool _innenSpaeter;
+
+    /// <summary>
+    /// Darf das Gebäude jetzt getauscht werden? Im laufenden Spiel erst nach dem Hammerschlag und wenn die Modelle für außen und innen im Hintergrund
+    /// geladen sind; der Tausch selbst geschieht dann in einem Bild.
+    /// </summary>
+    private bool ModelltauschBereit(Betrieb betrieb)
+    {
+        if (!BauVerteilt) return true;
+        if (!_modelltausch.TryGetValue(betrieb, out var seit)) _modelltausch[betrieb] = seit = Time.GetTicksMsec();
+        var aussen = Schmiedmodell.Aussen(WerkstattModellDatei(betrieb.Artdaten.Beruf), Modellstufe(betrieb.Stufe), _schmiedAlt);
+        var innen = InnenModellDatei(StilVon(betrieb.Artdaten.Beruf), betrieb.Stufe);
+        var geladen = ModellImHintergrund(aussen) & (innen is null || ModellImHintergrund(innen)); // beide gleich anstoßen
+        if (!geladen || Time.GetTicksMsec() - seit < BauWartenMs) return false;
+        _modelltausch.Remove(betrieb);
+        return true;
+    }
+
+    /// <summary>Der Raum des eigenen Betriebs entsteht nach dem Tausch in einem eigenen Bild; wer vorher hineingeht, baut ihn beim Betreten.</summary>
+    private void InnenNachholen(BetriebsAnsicht ansicht)
+    {
+        if (ansicht.Gruppe is { } gruppe) BauArbeit(gruppe, InnenSchritte(ansicht), true);
+    }
+
+    private IEnumerable<int> InnenSchritte(BetriebsAnsicht ansicht)
+    {
+        yield return 0;
+        InnenSicherstellen(ansicht);
     }
 
     private void BauModellAbholen(string datei)
@@ -83,6 +125,7 @@ public partial class Stadtansicht
     private void BauauftraegeAufgeben()
     {
         _bauauftraege.Clear();
+        _modelltausch.Clear();
         foreach (var datei in new List<string>(_bauAngefordert)) BauModellAbholen(datei);
     }
 }
