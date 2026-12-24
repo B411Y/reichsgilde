@@ -64,6 +64,12 @@ public partial class Stadtansicht
     private static float Koerperfaktor(int art) =>
         Koerperarten[art] is { } k && ProbeArten[art].Hoehe > 0 ? ProbeArten[art].Hoehe / k.Hoehe : 1f;
 
+    /// <summary>
+    /// Ist das Modell des Stadtkörpers da? Sonst bleibt die Figur auf dem alten Weg (kein Stadtkörper, kein gebackener Fernkörper), statt das Laden
+    /// abzubrechen. <see cref="Modell"/> nennt die fehlende Datei einmal im Protokoll.
+    /// </summary>
+    private bool KoerperDa(Koerperdaten art) => Modell($"figuren/koerper/{art.Datei}") is not null;
+
     private static float GangMass(Figur f) => f.Modell.Scale.Y * Koerperfaktor(f.ProbeArt);
 
     private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar, string? bartnetz, Color bartton, HaarRuhe.Schnitt schnitt)

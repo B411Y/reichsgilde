@@ -168,7 +168,7 @@ public partial class Stadtansicht
     {
         if (!EinkleidenLaden || !ProbeAktiv) yield break;
         var saetze = (from art in new[] { 0, 1 }
-                      where FigurenLod.Gewand(art) != null && Koerperarten[art] != null
+                      where FigurenLod.Gewand(art) != null && Koerperarten[art] is { } koerper && KoerperDa(koerper)
                       from barett in art == 0 && FigurenBaukasten.BarettFertig ? new[] { false, true } : new[] { false }
                       from gang in Enumerable.Range(0, PassantenGang.Zahl)
                       select (art, gang, barett)).ToList();

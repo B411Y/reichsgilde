@@ -424,7 +424,7 @@ public partial class Stadtansicht
         {
             bool stadtbarett = FigurenBaukasten.TraegtBarett(art, aussehen.Kopf, daten.Varianten[variante]);
             if (FigurenBaukasten.StadtkoerperErlaubt(art, rolle, aussehen.Kopf, daten.Varianten[variante], frisur, aussehen.Schuerze, aussehen.Last)
-                && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
+                && art < Koerperarten.Length && Koerperarten[art] is { } koerper && KoerperDa(koerper))
             {
                 var kopfschnitt = stadtbarett ? HaarRuhe.Schnitt.Barett : schnitt;
                 figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, kopfschnitt);
