@@ -101,6 +101,7 @@
     <Compile Include="..\..\game\scripts\Dateiersetzen.cs" Link="Darstellung\Dateiersetzen.cs" />
     <Compile Include="..\..\game\scripts\Fehlergruppen.cs" Link="Darstellung\Fehlergruppen.cs" />
     <Compile Include="..\..\game\scripts\Beendenregel.cs" Link="Darstellung\Beendenregel.cs" />
+    <Compile Include="..\..\game\scripts\Spielstandpruefung.cs" Link="Darstellung\Spielstandpruefung.cs" />
     <!-- Raster der Dachsuche der Vögel – SuchrasterTests.cs -->
     <Compile Include="..\..\game\scripts\Suchraster.cs" Link="Gehtempo\Suchraster.cs" />
     <Compile Include="..\..\game\scripts\Baumgang.cs" Link="Gehtempo\Baumgang.cs" />

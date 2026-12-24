@@ -23,7 +23,7 @@ public static class Dateiersetzen
             if (schreiben is null) File.WriteAllText(neu, text); // UTF-8 ohne Vorspann
             else schreiben(neu, text);
             var (ist, soll) = (new FileInfo(neu).Length, Encoding.UTF8.GetByteCount(text));
-            if (ist != soll) throw new IOException($"Datei unvollständig: {ist} von {soll} Bytes");
+            if (ist != soll) throw new IOException($"Datei unvollständig: {ist} von {soll} Bytes", PlatteVoll);
             File.Move(neu, pfad, overwrite: true); // auch unter Windows ohne vorheriges Löschen des Ziels
             return null;
         }
@@ -34,4 +34,14 @@ public static class Dateiersetzen
             return fehler;
         }
     }
+
+    private const int PlatteVoll = unchecked((int)0x80070070);
+
+    /// <summary>Der Satz zur Ursache für die Meldung an den Spieler; leer, wenn sie nicht sicher feststeht.</summary>
+    public static string Grund(Exception fehler) => fehler switch
+    {
+        UnauthorizedAccessException => " Die Datei oder der Ordner ist schreibgeschützt.",
+        IOException io when io.HResult == PlatteVoll || (OperatingSystem.IsWindows() ? (io.HResult & 0xFFFF) == 39 : io.HResult == 28) => " Die Festplatte ist voll.",
+        _ => "",
+    };
 }

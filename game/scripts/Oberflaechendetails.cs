@@ -487,11 +487,41 @@ internal sealed class Oberflaechendetails
     /// Tauscht das Netz eines unbewegten Knotens gegen eine Kopie mit Kantendaten (<see cref="OberflaechenKanten"/>), wenn ein Material der Bibliothek darauf liegt. Einmal je Netz
     /// berechnet; Knoten mit Haut oder Formen und alles ohne Bibliotheksstoff bleiben, wie sie sind (der Shader sieht dann Nullen und ändert nichts).
     /// </summary>
+    /// <summary>Metaangabe eines Knotens, dessen Netz keine Kantendaten bekommt (große Netze, die nur fern zu sehen sind).</summary>
+    public const string OhneKanten = "ohne_kanten";
+
     private void KantenEinbauen(MeshInstance3D knoten)
     {
-        if (knoten.Mesh is not { } netz || knoten.Skin is not null) return;
+        if (knoten.Mesh is not { } netz || knoten.Skin is not null || knoten.HasMeta(OhneKanten)) return;
         var mit = MitKanten(netz);
         if (mit != netz) knoten.Mesh = mit;
+    }
+
+    /// <summary>
+    /// Rechnet die Kantendaten vieler Netze auf allen Kernen vor (hinter dem Ladebild kommen Dutzende in einem Bild). Gelesen und gebaut wird im
+    /// Hauptfaden in der Reihenfolge der Knoten, gerechnet dieselbe Rechnung wie einzeln – das Ergebnis ist bitgleich.
+    /// </summary>
+    public void KantenVorrechnen(IEnumerable<MeshInstance3D> knoten)
+    {
+        if (_bibFarbe is null) return;
+        var auftraege = new List<OberflaechenKanten.Auftrag>();
+        var gesehen = new HashSet<Mesh>();
+        foreach (var teil in knoten)
+        {
+            if (_innenstein != null && teil.MaterialOverride == _innenstein) continue;
+            if (teil.Mesh is not { } netz || teil.Skin is not null || teil.HasMeta(OhneKanten)) continue;
+            if (_kantenKopien.Contains(netz) || _kantenNetze.ContainsKey(netz) || !gesehen.Add(netz) || !HatBibliotheksstoff(netz)) continue;
+            if (OberflaechenKanten.Lesen(netz) is { } auftrag) auftraege.Add(auftrag);
+            else _kantenNetze[netz] = null;
+        }
+        if (auftraege.Count < 2) return; // eins allein rechnet MitKanten selbst
+        System.Threading.Tasks.Parallel.ForEach(auftraege, OberflaechenKanten.Rechnen);
+        foreach (var auftrag in auftraege)
+        {
+            var kopie = OberflaechenKanten.Bauen(auftrag, out var anzahl);
+            if (kopie is not null) { _kantenKopien.Add(kopie); KantenNetzeAnzahl++; KantenAnzahl += anzahl; }
+            _kantenNetze[auftrag.Original] = kopie;
+        }
     }
 
     /// <summary>Das Netz mit Kantendaten, wenn ein Stoff der Bibliothek darauf liegt, sonst das Netz selbst.</summary>

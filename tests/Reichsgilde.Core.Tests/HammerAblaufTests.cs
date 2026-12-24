@@ -120,6 +120,60 @@ static class HammerAblaufTests
             Pruefe.Gleich("wegstecken", Lauf(h, 1, HammerAblauf.InDerHand(true, true)));
         }),
 
+        ("Bauhammer: der Bauton wartet auf den Aufschlag, auch wenn das Menü zugeht oder die Hand noch nimmt", () =>
+        {
+            const double aufschlag = 0.1;
+            var mal = 0;
+            var h = Neu();
+            Lauf(h, 1, true);
+            h.Schlagen(() => mal++);
+            h.Aufschlag(0.2, aufschlag);
+            Pruefe.Gleich(0, mal); // der Schlag-Clip hat noch nicht begonnen
+            Pruefe.Gleich("Hammer_schlag", h.Schritt(0.016, false, true)!.Value.Clip);
+            h.Aufschlag(0.05, aufschlag);
+            Pruefe.Gleich(0, mal); // er holt noch aus
+            h.Aufschlag(aufschlag, aufschlag);
+            h.Aufschlag(0.3, aufschlag);
+            Pruefe.Gleich(1, mal);
+            // gleich nach dem Öffnen beauftragt: erst zu Ende nehmen, dann schlagen und klingen
+            var k = Neu();
+            k.Schritt(0, true, true);
+            k.Schlagen(() => mal++);
+            k.Aufschlag(0.3, aufschlag);
+            Pruefe.Gleich(1, mal);
+            Lauf(k, 0.6, true);
+            k.Aufschlag(aufschlag, aufschlag);
+            Pruefe.Gleich(2, mal);
+        }),
+
+        ("Bauhammer: ohne Schlag klingt es sofort; ein abgebrochener Schlag klingt nicht nach", () =>
+        {
+            var mal = 0;
+            Neu().Schlagen(() => mal++); // leere Hand
+            Pruefe.Gleich(1, mal);
+            var weg = Neu();
+            Lauf(weg, 1, true);
+            weg.Schritt(0.016, false, true); // wird weggesteckt
+            weg.Schlagen(() => mal++);
+            Pruefe.Gleich(2, mal);
+            var ohne = Neu("Hammer_schlag");
+            Lauf(ohne, 1, true);
+            ohne.Schlagen(() => mal++);
+            Pruefe.Gleich(3, mal);
+            foreach (var abbruch in new Action<HammerAblauf>[] { x => x.Abbrechen(), x => x.TonVerwerfen() })
+            {
+                var h = Neu();
+                Lauf(h, 1, true);
+                h.Schlagen(() => mal++);
+                abbruch(h);
+                Lauf(h, 1, true);
+                h.Schlagen();
+                Lauf(h, 0.05, true);
+                h.Aufschlag(0.3, 0.1);
+                Pruefe.Gleich(3, mal);
+            }
+        }),
+
         ("Bauhammer: nur Hammer-Clips zeigen ihn – nach jedem Abbruch in eine alte Haltung bleibt nichts stehen", () =>
         {
             foreach (var clip in Datei.Keys) Pruefe.Wahr(HammerAblauf.ZeigtHammer(clip), clip);
