@@ -187,7 +187,7 @@ public static class WuerfelModell
         var zug = seit <= 0 ? 0 : seit / 0.8f * MathF.Exp(1 - seit / 0.8f); // steigt in 0,8 s an, klingt in gut zwei Sekunden ab
         zug *= zug * (0.5f + 0.5f * Streu(1.7));
         var (seite, tiefe) = MathF.SinCos(Streu(2.9) * 2 * MathF.PI);
-        return new(1 + 0.05f * Welle(1.15, 2.6) - 0.08f * zug, 1 + 0.06f * Welle(0.8, 5.2) - 0.12f * zug, 0.035f * Welle(1, 0) + 0.17f * seite * zug, 0.03f * Welle(0.93, 4) + 0.17f * tiefe * zug);
+        return new(1 + 0.05f * Welle(1.15, 2.6) - 0.08f * zug, 1 + 0.06f * Welle(0.8, 5.2) - 0.12f * zug, 0.035f * Welle(1, 0) + 0.11f * seite * zug, 0.03f * Welle(0.93, 4) + 0.11f * tiefe * zug);
     }
 
     private const float Luftzugabstand = 7f;

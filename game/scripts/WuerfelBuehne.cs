@@ -145,8 +145,8 @@ public sealed partial class WuerfelBuehne : Node
     private void KerzeBrennen(double delta)
     {
         var f = WuerfelModell.Flamme(_brennt += delta);
-        // Ihre Mitte leuchtet am hellsten und neigt sich gut halb so weit wie die Spitze
-        var mitte = _docht + new Vector3(f.X * 0.6f, WuerfelModell.FlammeHoehe * 0.57f * f.Hoehe, f.Z * 0.6f);
+        // Das Licht sitzt in ihrer Mitte und wandert fast so weit wie die Spitze, damit man den Schatten die Bewegung ansieht
+        var mitte = _docht + new Vector3(f.X * 0.9f, WuerfelModell.FlammeHoehe * 0.57f * f.Hoehe, f.Z * 0.9f);
         (_kerzenlicht.Position, _kerzenlicht.LightEnergy) = (mitte, _kerzenkraft * f.Helle);
         _flamme.SetShaderParameter("neigung", new Vector2(f.X, f.Z));
         _flamme.SetShaderParameter("hoehe", WuerfelModell.FlammeHoehe * f.Hoehe);

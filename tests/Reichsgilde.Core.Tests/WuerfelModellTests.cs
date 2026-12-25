@@ -155,13 +155,13 @@ static class WuerfelModellTests
             {
                 var f = WuerfelModell.Flamme(i * schritt);
                 Pruefe.Wahr(MathF.Abs(f.Helle - vorher.Helle) < 0.0065f, $"Sekunde {i * schritt:0.0}: Helligkeit springt um {f.Helle - vorher.Helle:P1}");
-                Pruefe.Wahr(new Vector2(f.X - vorher.X, f.Z - vorher.Z).Length() < 0.45f * schritt, $"Sekunde {i * schritt:0.0}: die Flamme zuckt");
+                Pruefe.Wahr(new Vector2(f.X - vorher.X, f.Z - vorher.Z).Length() < 0.35f * schritt, $"Sekunde {i * schritt:0.0}: die Flamme zuckt");
                 Pruefe.Wahr(f.Hoehe is > 0.75f and < 1.1f, $"Sekunde {i * schritt:0.0}: Höhe {f.Hoehe}");
                 (dunkel, hell, weit) = (MathF.Min(dunkel, f.Helle), MathF.Max(hell, f.Helle), MathF.Max(weit, new Vector2(f.X, f.Z).Length()));
                 vorher = f;
             }
             Pruefe.Wahr(dunkel is > 0.85f and < 0.93f && hell is > 1.03f and < 1.06f, $"Helligkeit zwischen {dunkel} und {hell}");
-            Pruefe.Wahr(weit is > 0.12f and < 0.2f, $"die Spitze neigt sich bis {weit}, sichtbar und in ihrem Kasten (WuerfelFormen.Flamme)");
+            Pruefe.Wahr(weit is > 0.08f and < 0.14f, $"die Spitze neigt sich bis {weit}, sichtbar und in ihrem Kasten (WuerfelFormen.Flamme)");
         }),
 
         ("Würfel: Vom Rand aus wird der Winkel zum Brett hin begrenzt", () =>
