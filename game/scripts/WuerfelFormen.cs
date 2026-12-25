@@ -40,52 +40,30 @@ public static class WuerfelFormen
     }
 
     /// <summary>
-    /// Erstarrte Tropfen vom Talg (Nutzer, WU-27): einige auf dem Teller, einer läuft über seinen Rand, ein paar daneben auf Plan und Tisch. Flache helle Kuppen, jede anders;
-    /// ihr Licht rechnen sie wie der Leuchter selbst (<paramref name="stoff"/> nimmt Ort und Helligkeit der Flamme an). Ursprung ist der Fuß des Leuchters.
+    /// Erstarrter Talg neben der Kerze (Nutzer, WU-27): zwei flache Tropfen auf dem Teller, zwei dicht daneben auf dem Plan (<c>wachstropfen.gdshader</c>; <paramref name="stoff"/>
+    /// nimmt Ort und Helligkeit der Flamme an). Ursprung ist der Fuß des Leuchters.
     /// </summary>
     public static MeshInstance3D Wachstropfen(out ShaderMaterial stoff)
     {
-        const float teller = 0.064f; // so hoch liegt der Boden des Tellers
-        var tropfen = new (float X, float Y, float Z, float Radius, float Hoch, float Lang, float Winkel)[]
+        var tropfen = new (float X, float Z, float Radius, float Lang, float Winkel, bool AufDemPlan)[]
         {
-            (-0.176f, teller, 0.075f, 0.027f, 0.009f, 1.2f, 0.4f), (0.128f, teller, 0.143f, 0.033f, 0.011f, 1.3f, 2.3f), (0.166f, teller, 0.182f, 0.015f, 0.006f, 1.1f, 0),
-            (0.30f, 0.112f, 0.118f, 0.02f, 0.012f, 1.9f, 0.35f), // auf dem Rand
-            (0.405f, 0.006f, 0.182f, 0.036f, 0.010f, 1.25f, 0.5f), (0.47f, 0.006f, 0.09f, 0.017f, 0.006f, 1.05f, 1.2f), (0.216f, 0.006f, 0.45f, 0.026f, 0.008f, 1.35f, 1.9f),
+            (0.125f, 0.145f, 0.05f, 1.25f, 2.3f, false), (-0.172f, 0.082f, 0.036f, 1.1f, 0.4f, false), (0.372f, 0.142f, 0.05f, 1.2f, 0.5f, true), (0.2f, 0.352f, 0.031f, 1.15f, 1.9f, true),
         };
-        const int ecken = 26;
-        var profil = new (float R, float H, float Hell)[] { (1, 0, 0.5f), (0.985f, 0.4f, 0.85f), (0.86f, 0.76f, 1), (0.58f, 0.95f, 1), (0.26f, 1, 1) }; // unten dunkler, dort liegt er auf
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
-        var basis = 0;
-        foreach (var t in tropfen)
+        foreach (var (nummer, t) in tropfen.Select((t, i) => (i, t)))
         {
-            foreach (var (r, h, hell) in profil)
-                for (var k = 0; k < ecken; k++)
-                {
-                    var a = Mathf.Tau * k / ecken;
-                    var rund = t.Radius * r * (1 + r * (0.10f * Mathf.Sin(2 * a + t.X * 40) + 0.07f * Mathf.Sin(3 * a + t.Z * 50)));
-                    Punkt(new Vector3(t.X, t.Y + t.Hoch * h, t.Z) + new Vector3(Mathf.Cos(a) * rund * t.Lang, 0, Mathf.Sin(a) * rund).Rotated(Vector3.Up, t.Winkel), hell);
-                }
-            Punkt(new Vector3(t.X, t.Y + t.Hoch, t.Z), 1);
-            for (var ring = 0; ring + 1 < profil.Length; ring++)
-                for (var k = 0; k < ecken; k++)
-                {
-                    var (p, q) = (basis + ring * ecken + k, basis + ring * ecken + (k + 1) % ecken);
-                    foreach (var i in new[] { p, q, p + ecken, q, q + ecken, p + ecken }) st.AddIndex(i);
-                }
-            var oben = basis + (profil.Length - 1) * ecken;
-            for (var k = 0; k < ecken; k++) foreach (var i in new[] { oben + k, oben + (k + 1) % ecken, oben + ecken }) st.AddIndex(i);
-            basis += profil.Length * ecken + 1;
+            var dreh = new Basis(Vector3.Up, t.Winkel);
+            var mitte = new Vector3(t.X, t.AufDemPlan ? 0.0075f : 0.0675f, t.Z); // knapp über dem Blatt, auf dem Boden des Tellers
+            foreach (var (u, v) in new[] { (0, 0), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1) })
+            {
+                st.SetNormal(Vector3.Up);
+                st.SetUV(new Vector2(u, v));
+                st.SetColor(new Color((nummer * 0.23f + 0.11f) % 1, t.AufDemPlan ? 1 : 0, 0));
+                st.AddVertex(mitte + dreh * new Vector3((u * 2 - 1) * t.Lang, 0, v * 2 - 1) * (t.Radius / 0.62f)); // 0,62: So weit reicht der Tropfen in seinem Viereck, der Rest ist sein Hof
+            }
         }
-        st.GenerateNormals();
-        st.GenerateTangents(); // der Shader des Leuchters liest ein Normalenbild
-        void Punkt(Vector3 p, float hell) { st.SetColor(new Color(hell, hell, hell)); st.SetUV(new Vector2(p.X, p.Z)); st.AddVertex(p); }
-        stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/kerzenleuchter.gdshader") };
-        var talg = Image.CreateEmpty(1, 1, false, Image.Format.Rgb8);
-        talg.Fill(new Color(0.88f, 0.8f, 0.6f));
-        stoff.SetShaderParameter("farbe", ImageTexture.CreateFromImage(talg));
-        stoff.SetShaderParameter("leuchter_licht", 2.7f); // heller als das Pergament daneben: Talg lässt das Licht herein
-        stoff.SetShaderParameter("blank", 0.55f);
+        stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/wachstropfen.gdshader") };
         return new MeshInstance3D { Name = "Wachstropfen", Mesh = st.Commit(), MaterialOverride = stoff, Layers = LeuchterEbene, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     }
 

@@ -126,13 +126,19 @@ public partial class WuerfelAnzeige : Control
     /// </summary>
     public void ZumPlan(double x, double z) => _tisch?.Buehne.ZumPlan(_stadtplan?.Stelle(x, z) ?? new Vector2(0.5f, 0.5f));
 
-    /// <summary>Wie schwarz es über dem Tisch ist, 0 bis 1 (<see cref="Stadtblende"/>). Sobald es wieder heller wird, liegt darunter die Stadt: Sie bekommt dann auch die Maus.</summary>
-    public void Schwaerzen(float wie, bool stadt)
+    /// <summary>
+    /// Wie schwarz es über dem Tisch ist, 0 bis 1 (<see cref="Stadtblende"/>). Sobald es wieder heller wird, liegt darunter die Stadt (<paramref name="stadt"/>): Sie bekommt dann
+    /// auch die Maus. Der Zeiger geht mit im Schwarz unter, außer es ist ein Menü oder Fenster offen (<paramref name="zeiger"/>): Dann ist er sofort ganz da.
+    /// </summary>
+    public void Schwaerzen(float wie, bool stadt = false, bool zeiger = false)
     {
         _schwarz.Visible = wie > 0;
         _schwarz.Color = new Color(0, 0, 0, wie);
         MouseFilter = stadt ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
+        Mauszeiger.Deckkraft(zeiger ? 1 : 1 - wie);
     }
+
+    public override void _ExitTree() => Mauszeiger.Deckkraft(1); // die Partie endet im Schwarzen
 
     /// <summary>Der Tisch wird nicht mehr gebraucht (es ist schwarz): Er gibt den Handschuh frei, stellt den Physiktakt zurück und rechnet nichts mehr.</summary>
     public void TischAbbauen()
@@ -146,7 +152,7 @@ public partial class WuerfelAnzeige : Control
     public void Schliessen()
     {
         Hide();
-        Schwaerzen(0, false);
+        Schwaerzen(0);
         TischAbbauen();
         _hilfe.Show();
     }

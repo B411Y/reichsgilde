@@ -292,6 +292,7 @@ public partial class HandschuhZeiger : CanvasLayer
         SymboleAktualisieren(dt); // Wechsel Hand/I, Windrose oder Fragezeichen (HandschuhZeiger.Symbole.cs)
         _bild.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
         Platzieren(maus);
+        _flaeche.Modulate = new Color(1, 1, 1, Deckkraft);
         _flaeche.Visible = true;
     }
 

@@ -143,14 +143,15 @@ public partial class Hauptszene
 
     /// <summary>
     /// Nach „Weiter“, jedes Bild: Fahrt auf den Stadtplan, Schwarz, dann die Stadt. Der Tisch wird im Schwarzen abgebaut, die Stadt beginnt im Schwarzen zu zeichnen. Was ihre
-    /// ersten Bilder kosten und wie lange es schwarz war, steht im Log („[platzwahl] Stadt nach dem Tisch“).
+    /// ersten Bilder kosten und wie lange es schwarz war, steht im Log („[platzwahl] Stadt nach dem Tisch“). Sie läuft auch hinter dem Spielmenü zu Ende, ob das Spiel dabei
+    /// pausiert oder gespeichert wird (<paramref name="verdeckt"/>: ein Menü ist offen).
     /// </summary>
-    private void TischVerlassen(double delta)
+    private void TischVerlassen(double delta, bool verdeckt)
     {
         var b = _blende!;
         var vorher = b.Lage;
         b.Schritt(delta, _bildzeit);
-        _wuerfeln.Schwaerzen(b.Schwaerze, b.Lage is Stadtblende.Stufe.Hell or Stadtblende.Stufe.Fertig);
+        _wuerfeln.Schwaerzen(b.Schwaerze, stadt: b.Lage is Stadtblende.Stufe.Hell or Stadtblende.Stufe.Fertig, zeiger: verdeckt || Fensterrahmen.IrgendeinesOffen);
         if (b.Lage == Stadtblende.Stufe.Schwarz && b.StadtZeichnet && _stadtSteht)
         {
             _wuerfeln.TischAbbauen();
@@ -193,7 +194,7 @@ public partial class Hauptszene
             _wuerfeln.Selbst = _startOptionen?.GetValueOrDefault("wurfauto") == "1";
             _wuerfeln.Gesperrt = verdeckt; // der Tisch bleibt hinter dem Menü stehen, der Becher ruht
             if (!_wuerfeln.Visible) _wuerfeln.Show();
-            if (_blende is not null) TischVerlassen(delta);
+            if (_blende is not null) TischVerlassen(delta, verdeckt);
             else
             {
                 _wuerfeln.Aktualisieren(delta);
