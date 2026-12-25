@@ -261,7 +261,7 @@ public partial class WerkstattTischAnzeige : TischFenster
 
     private void Befehlen(Befehl befehl) => UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
     {
-        _meldung = e.Erfolg ? "" : UiHilfe.MeldungText(e); // Erfolge sieht man am Fenster selbst
+        _meldung = e.Erfolg ? "" : e.Meldung; // Erfolge sieht man am Fenster selbst; ohne „✗“, das kennt die Schrift nicht
         MeldungSetzen(_meldungsFeld, _meldung);
         Gemeldet?.Invoke(UiHilfe.MeldungText(e));
         _sofort = true;

@@ -63,7 +63,9 @@ public abstract partial class TischFenster : PanelContainer
     protected static Label Meldungsfeld() => new()
     {
         ThemeTypeVariation = "TischBetrag", AutowrapMode = TextServer.AutowrapMode.WordSmart, ClipText = true, MaxLinesVisible = 2,
-        CustomMinimumSize = new Vector2(160, 0), VerticalAlignment = VerticalAlignment.Center, Visible = false, MouseFilter = MouseFilterEnum.Pass,
+        TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, VerticalAlignment = VerticalAlignment.Center,
+        // Ein Label ist sonst nur so hoch wie sein Mindestmaß – mit ClipText wäre das 1: Eine Zeile mindestens, sonst die Höhe der Leiste
+        CustomMinimumSize = new Vector2(180, 24), SizeFlagsVertical = SizeFlags.Fill, Visible = false, MouseFilter = MouseFilterEnum.Pass,
     };
 
     protected static void MeldungSetzen(Label? feld, string text)
