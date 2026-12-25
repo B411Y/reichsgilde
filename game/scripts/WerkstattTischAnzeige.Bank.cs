@@ -8,7 +8,7 @@ namespace Reichsgilde;
 
 public partial class WerkstattTischAnzeige
 {
-    /// <summary>Die Teile einer Werkbank, die nachgezogen werden.</summary>
+    /// <summary>Die Teile eines Kastens samt Arbeitern, die nachgezogen werden.</summary>
     private sealed class Werkbank
     {
         public required string Ware { get; init; }
@@ -25,7 +25,7 @@ public partial class WerkstattTischAnzeige
     }
 
     private readonly List<Werkbank> _baenke = new();
-    private Werkbank? _ziel; // Werkbank unter der Maus, während Arbeiter gewählt sind
+    private Werkbank? _ziel; // Kasten unter der Maus, während Arbeiter gewählt sind
 
     private static Texture2D Eiche => GD.Load<Texture2D>("res://assets/oberflaeche/zunftlade/tisch/eiche.webp");
     private static Texture2D Schlossbild => GD.Load<Texture2D>("res://assets/oberflaeche/zunftlade/symbole/schloss.svg");
@@ -36,7 +36,7 @@ public partial class WerkstattTischAnzeige
     {
         if (_leib is not null)
         {
-            Tooltips.SchliessenAus(_leib); // Hinweise der alten Werkbänke
+            Tooltips.SchliessenAus(_leib); // Hinweise der alten Kästen
             _spalte.RemoveChild(_leib);
             _leib.QueueFree();
         }
@@ -52,7 +52,7 @@ public partial class WerkstattTischAnzeige
         leib.AddThemeConstantOverride("separation", luecke);
         _spalte.AddChild(leib);
         _leib = leib;
-        // Erst die Lagerleiste: Die Werkbänke bekommen, was Kopfzeile und Leiste wirklich übrig lassen (sonst rollt das Fenster)
+        // Erst die Lagerleiste: Die Kästen bekommen, was Kopfzeile und Leiste wirklich übrig lassen (sonst rollt das Fenster)
         var bereichBreite = _groesse.X - 2 * rand;
         var lager = LagerBauen(w, zutaten, sonst, WMass(hoch ? "leiste" : "leiste_eng"), hoch, verwalter, bereichBreite);
         leib.AddChild(lager);
@@ -349,7 +349,7 @@ public partial class WerkstattTischAnzeige
         _sofort = true;
     }
 
-    /// <summary>Die Werkbank unter der Maus hervorheben, solange Arbeiter gewählt sind.</summary>
+    /// <summary>Den Kasten unter der Maus hervorheben, solange Arbeiter gewählt sind.</summary>
     private void ZielNachziehen()
     {
         var neu = _gewaehlt.Count > 0 ? _baenke.FirstOrDefault(x => x.Knopf.GetGlobalRect().HasPoint(GetGlobalMousePosition())) : null;
