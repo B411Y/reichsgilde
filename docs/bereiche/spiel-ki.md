@@ -191,7 +191,7 @@ Vorschlag: 0,6 nur für Werkstätten, das Umland wie heute. Die Gegenprobe rechn
 
 Gemessen auf main `9d663b444` + diesem Branch, 1.224 Partien je Stand aus 32 Startwerten in Köln und 42 in der Greybox (n × 101), je 20 Jahre: 876 mit einem Spieler, der nie selbst einbricht (höchstens eine angeheuerte Bande im Jahr, wie jeder Rivale), und 348 mit einem, der es als Dieb tut. `messen tuer`; Tabellen und Rechenweg stehen auf Auftrag in `docs/WIRTSCHAFTSMODELL.md`, „Rivalen sorgen gegen Diebe vor“, weil neue Werte dazugehören. Kurz, vorher → nachher mit 95-%-Bereich:
 
-| Stärke | Raub je Rivale und Jahr, Spieler bricht nie ein | Raub, Spieler bricht selbst ein | Rivalen mit Tür auf Vorrat in 20 Jahren (nie / selbst) | Reinvermögen je Rivale (nie) | Einkommen des fleißigen Diebs (jede Nacht ein Einbruch) |
+| Stärke | Raub je Rivale und Jahr, Spieler bricht nie ein | Raub, Spieler bricht selbst ein | Rivalen mit Tür auf Vorrat in 20 Jahren (nie / selbst) | Reinvermögen je Rivale (nie) | Einkommen des fleißigen Diebs (bricht jede Nacht ein) |
 |---|---|---|---|---|---|
 | Leicht | 42 → 40, −6 % [−9 … −2] | 148 → 146, −1 % [−3 … 0] | 17 / 9 % | 0 % [0 … 0] | 0 % [0 … 0] |
 | Normal | 43 → 39, −10 % [−17 … −2] | 146 → 145, 0 % [−4 … +4] | 42 / 18 % | 0 % [−1 … 0] | 0 % [−1 … +1] |
