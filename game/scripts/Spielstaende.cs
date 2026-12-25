@@ -80,19 +80,22 @@ public static class Spielstaende
     /// .NET ihn erst, das kostete beim ersten Jahreswechsel über eine Sekunde. Es entsteht kein Spielstand (eigene Datei außerhalb des Ordners,
     /// gleich wieder gelöscht), der Kern wird nur gelesen, ein Fehler stört das Laden nicht.
     /// </summary>
-    public static void Aufwaermen(Simulation simulation, Konto? spieler)
+    /// <returns>Das geschriebene Abbild (null: Speichern ist gerade verboten oder ging nicht).</returns>
+    public static string? Aufwaermen(Simulation simulation, Konto? spieler)
     {
+        string? stand = null;
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            if (Speicherung.SpeichernVerboten(simulation) is not null) return;
+            if (Speicherung.SpeichernVerboten(simulation) is not null) return null;
             var pfad = ProjectSettings.GlobalizePath("user://aufwaermen.tmp");
-            if (Dateiersetzen.Schreiben(pfad, () => Speicherung.Speichern(simulation, spieler)) is { } fehler)
+            if (Dateiersetzen.Schreiben(pfad, () => stand = Speicherung.Speichern(simulation, spieler)) is { } fehler)
                 GD.PushWarning($"Speichern vorwärmen: {fehler.Message}");
             System.IO.File.Delete(pfad);
             GD.Print($"[speichern] vorgewärmt in {uhr.ElapsedMilliseconds} ms");
         }
         catch (Exception fehler) { GD.PushWarning($"Speichern vorwärmen: {fehler.Message}"); }
+        return stand;
     }
 
     /// <summary>Alle Spielstände, neueste zuerst – mit Titel und Zeitpunkt aus dem Dateikopf.</summary>

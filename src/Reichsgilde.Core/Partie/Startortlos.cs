@@ -163,6 +163,11 @@ public static class Startortlos
     public static IReadOnlyList<Startflaechen> DichteFlaechen(Stadtkarte? karte, Wirtschaftsdaten daten) =>
         karte is not null && VorratFuer(karte, daten) is { } v ? v.DichtFlaechen : Array.Empty<Startflaechen>();
 
+    /// <summary>Die Orte der dichten Aufstellung für diese Zahl von Häusern – die erste Reserve beim Setzen reihum (<see cref="Startreihenfolge"/>).</summary>
+    internal static IReadOnlyList<Startort> DichteOrte(Stadtkarte karte, Wirtschaftsdaten daten, int anzahl) =>
+        VorratFuer(karte, daten) is { } v && v.Dicht.Count >= anzahl ? v.Dicht.Take(anzahl).ToList()
+            : throw new ArgumentException($"In den Bauzonen der Stadt ist zu wenig Platz für {anzahl} Häuser.");
+
     /// <summary>
     /// Die geeigneten Startorte des Loses: alle Stellen im Stadtinneren, an denen ein Wohnhaus (Stufe 0) bzw. eine Werkstatt stehen kann, in der
     /// festen Reihenfolge des Bauwesens (mit Häuserzeilen die umschließenden Rechtecke der Frontstellen). Leer ohne Bauwesen.

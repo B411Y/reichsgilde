@@ -30,7 +30,8 @@ using Reichsgilde.Core.Zeit;
 /// der Felsboden (F6): Stücke und Boden um den Fels als ein Befehl, die Felslage (R2): Zufallsbereiche, Transformieren, Einrasten, Neu würfeln,
 /// das Kopieren von Felsstücken (P2), die Pinselwerte, Ausdünnen und Neu verteilen (P3) und die eigenen Felsgruppen (P5).
 /// Dazu die Straßenfronten von Köln (Häuserzeilen auf den Bauzonen, Zeile „fronten“): Parzellen, Eckhäuser und Lücken bitgleich; und die Belegung
-/// der Zeilen in einer Partie (Zeile „zeilen“): Bauen an der Front, Umzug, Lücken mit Frist.
+/// der Zeilen in einer Partie (Zeile „zeilen“): Bauen an der Front, Umzug, Lücken mit Frist. Dazu das Würfeln um die Startplätze (Zeile
+/// „startwuerfeln“), auch mit mehreren Menschen.
 /// Die Prüfsummen stehen zusätzlich in einer Datei: Die CI vergleicht sie zwischen Linux und Windows (Job „Gleichheit Linux/Windows“).
 /// </summary>
 static class GleichheitTests
@@ -117,7 +118,19 @@ static class GleichheitTests
         "Gleichheit: Straßenfronten (Häuserzeilen auf den Bauzonen von Köln: Parzellen, Eckhäuser, Lücken) ergeben zweimal und mit deutscher Ländereinstellung dieselben Bits",
         FrontenPruefen)).Append((
         "Gleichheit: Häuserzeilen in der Partie (Bauen an der Front über Kulissen, Umzug, Lücken mit Frist aus der Zufallsquelle, wieder Kulisse) ergeben zweimal und mit deutscher Ländereinstellung dieselben Bits",
-        ZeilenPruefen));
+        ZeilenPruefen)).Append((
+        "Gleichheit: Würfeln um die Startplätze (drei Menschen, einer verfällt, und Rivalen in Köln; ein Mensch auf der Greybox) ergibt zweimal, mit deutscher Ländereinstellung und mit Laden nach jedem Schritt dasselbe",
+        StartwuerfelnPruefen));
+
+    /// <summary>Würfeln um die Startplätze (23.12.2026): Würfe, Reihenfolge, Plätze und die ersten 300 Minuten (Zeile „startwuerfeln …“ in der Datei der CI).</summary>
+    static void StartwuerfelnPruefen()
+    {
+        var a = Sha256(StartreihenfolgeTests.Ablauf(laden: false));
+        Pruefe.Gleich(a, Sha256(StartreihenfolgeTests.Ablauf(laden: false)), "Startwürfeln: zweiter Lauf");
+        Pruefe.Gleich(a, MitKultur("de-DE", () => Sha256(StartreihenfolgeTests.Ablauf(laden: true))), "Startwürfeln: de-DE, mit Laden nach jedem Schritt");
+        Zeilen[-15] = new[] { $"startwuerfeln {a}" };
+        DateiSchreiben();
+    }
 
     /// <summary>Häuserzeilen PR 2: Belegung der Zeilen nach Bauen, Umzug und Lücken (Zeile „zeilen …“ in der Datei der CI).</summary>
     static void ZeilenPruefen()
