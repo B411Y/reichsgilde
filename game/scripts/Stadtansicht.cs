@@ -160,7 +160,7 @@ public partial class Stadtansicht : Node3D
     {
         /// <summary>
         /// Mitte des Gebäudes (Ziel der Kamera beim Betreten); um sie sind auch die Räume unter der Stadt gebaut, darum steht sie fest. Zieht der Spieler
-        /// um, bleiben Kontor und Wohnstube des Wohnhauses, wo sie sind (das Haus in der Stadt findet <c>_neubauHaeuser</c>).
+        /// um, bleiben Kontor und Wohnstube des Wohnhauses hier. Wo sein Haus jetzt in der Stadt steht, sagt <see cref="StadtortVon"/>.
         /// </summary>
         public required Vector3 Mitte { get; init; }
         /// <summary>Kennung wie beim Anklicken („betrieb:…", „Rathaus", „Dom").</summary>
@@ -1179,7 +1179,7 @@ public partial class Stadtansicht : Node3D
     /// </summary>
     public bool KameraAufHofstelle(string werkstattKennung, string wohnhausKennung)
     {
-        var mitten = new[] { werkstattKennung, wohnhausKennung }.Select(k => AnsichtZu(k)?.Mitte).OfType<Vector3>().ToList();
+        var mitten = new[] { werkstattKennung, wohnhausKennung }.Select(AnsichtZu).OfType<InnenAnsicht>().Select(StadtortVon).ToList();
         if (mitten.Count == 0) return false;
         var summe = mitten.Aggregate(Vector3.Zero, (a, m) => a + m);
         KameraSetzen(summe.X / mitten.Count, summe.Z / mitten.Count);
@@ -1189,10 +1189,17 @@ public partial class Stadtansicht : Node3D
     /// <summary>Fährt die Kamera sanft zu einem Gebäude (Betriebsleiste der Oberfläche, PR #197), einem Hafen oder Schiff (PR #199), der Zoom bleibt. False, wenn es die Kennung nicht gibt oder man drinnen ist.</summary>
     public bool Hinfahren(string kennung)
     {
-        if (_innen is not null || (AnsichtZu(kennung)?.Mitte ?? HafenOderSchiffMitte(kennung)) is not { } mitte) return false;
+        if (_innen is not null || (AnsichtZu(kennung) is { } a ? StadtortVon(a) : HafenOderSchiffMitte(kennung)) is not { } mitte) return false;
         Kamerafahrt(mitte, _kamera.Size);
         return true;
     }
+
+    /// <summary>
+    /// Wo dieses Gebäude jetzt in der Stadt steht – das Ziel jeder Fahrt der Stadtkamera. Umziehen kann nur das Wohnhaus des Spielers: Seinen Platz sagt
+    /// der Kern, denn die Ansicht behält die Mitte, um die ihre Räume zuerst gebaut wurden (<see cref="InnenAnsicht.Mitte"/>).
+    /// </summary>
+    private Vector3 StadtortVon(InnenAnsicht a) =>
+        a == _wohnhausAnsicht && _spielerKonto is { } k && _simulation?.Wirtschaft?.Bauen.Wohnhaus(k) is { } haus ? Mitte3(haus.Grundriss) : a.Mitte;
 
     /// <summary>Fährt die Kamera zu einem Punkt der Karte (Meter), etwa zum Ort einer Meldung (Blitzschlag). Drinnen nicht.</summary>
     public bool HinfahrenZu(double x, double z)
