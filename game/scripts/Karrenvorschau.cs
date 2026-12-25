@@ -196,8 +196,9 @@ internal static class Karrenvorschau
             if (luft > Los) return (Weiter(merk, g, wagen, weg, e, stehHalt), 0f);
             if (Folgetempo(merk, g, wagen, weg, e, Los) is > 0f and var v) return (e with { Halt = Karrenausweichen.Bremszeit * v, Steht = false }, v);
         }
-        // Stehen bleiben: ohne gesperrte Lage dort, wo sie ist, statt zurück in ihre Spur zu wandern
-        return (e with { Halt = 0f, Ziel = e.Aktiv ? e.Ziel : g.Quer, Aktiv = true, Steht = false }, 0f);
+        // Stehen bleiben: dort, wo sie ist, wenn der Wagen mit genug Luft vorbeifährt (der Rand der Sperre wandert mit ihm, ihm träte sie in kleinen Schritten nach), sonst am Rand
+        var hier = e with { Halt = 0f, Ziel = g.Quer, Aktiv = true, Steht = false };
+        return (!e.Aktiv || Luft(merk, g, wagen, hier, false, 0f) >= LuftGut ? hier : hier with { Ziel = e.Ziel }, 0f);
     }
 
     /// <summary>

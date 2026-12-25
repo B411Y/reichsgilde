@@ -102,5 +102,30 @@ static class KarrenbegegnungTests
                                 }
             Pruefe.Wahr(beruehrt == 0, $"{beruehrt} von {faelle} berühren den Wagen; {wo}");
         });
+
+        yield return ("Karrenbegegnung: Wer vor dem Wagen wartet und frei steht, tritt nicht hin und her", () =>
+        {
+            // Der Wagen biegt vor ihr ab, der Rand seiner Sperre wandert. Ohne die Regel tritt sie ihm nach, zusammen 11 und 20 m
+            foreach (var typ in new[] { "Handkarren", "Pferdekarren" })
+            {
+                var (schritte, steht, tief) = (0f, 0f, -9f);
+                foreach (var grad in new[] { 30f, 50f, 70f, 90f, 110f, 130f, 150f })
+                    foreach (var vor in new[] { 6f, 8f, 10f, 12f })
+                        foreach (var nummer in new[] { 3, 7 })
+                        {
+                            var (dx, dz) = (MathF.Sin(grad * MathF.PI / 180), MathF.Cos(grad * MathF.PI / 180));
+                            var g = new Strassengaenger(new([(-20f * dx, -20f * dz), (30f * dx, 30f * dz)], [2f]), new Begehbarkeit(), nummer, 14f, 1.15f, 1f, true);
+                            var f = new Vorlauffahrt(typ, [new(0f, -40f), new(0f, -4f), new(1f, 0f), new(4f, 3f), new(30f, 6f)], 40f - vor, 0.9f, 1f);
+                            tief = Math.Max(tief, Gehen(g, f, 1f, 24f, vorher =>
+                            {
+                                if (!g.Steht) return;
+                                steht += Bild;
+                                schritte += Vector2.Distance(new(vorher.X, vorher.Z), new(g.Ort.X, g.Ort.Z));
+                            }));
+                        }
+                Console.WriteLine($"KARRENBEGEGNUNG {typ}: in {steht:0} s Warten {schritte:0.0} m zur Seite getreten");
+                Pruefe.Wahr(steht > 60f && schritte < 5f && tief <= 0.1f, $"{typ}: {steht:0} s gewartet, dabei {schritte:0.0} m zur Seite, {tief * 100:0} cm im Wagen");
+            }
+        });
     }
 }
