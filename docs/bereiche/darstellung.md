@@ -556,5 +556,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Betroffen waren | die Modelle beim Programmstart (`Vorladen.cs`), die Baukästen der Restflächen beim Kartenaufbau und die Modelle beim Bauen und Ausbauen. Die Umgebungsklänge und Warenbilder waren es nicht, sie laufen nur mit über die gemeinsame Stelle. | 25.12.2026 |
 | Bauen und Ausbauen | Die Modelle laden auf dem Hauptfaden, höchstens eines je Bild, weiterhin schon bei offener Rückfrage. | 25.12.2026 |
 | Körper | Die Körper aller Völker laden hinter dem Ladebildschirm, sonst stockte das Spiel bei der ersten Figur eines Volks. | 25.12.2026 |
+| Ladezeit | Bis zum Menü dauert es nicht länger. Das Ladebild steht länger, weil Körper und Baukästen jetzt auf dem Hauptfaden laden: auf der NAS rund 4 s mehr Rechenzeit (Köln 53 statt 49 s). Der Nutzer hat einem bis zu zwei Sekunden längeren Ladebild zugestimmt (TP-1). | 25.12.2026 |
 | Verworfen | Modelle nacheinander oder auf einem eigenen Faden (lädt weiter neben dem Zeichnen her), höchstens Fäden minus zwei zugleich (bei 2 Fäden bleibt nichts übrig), je Shader erst ein Modell allein (die Liste müsste jedes neue Modell mitpflegen). | 25.12.2026 |
 | Ladewache | Kommt 60 s kein neues Bild, steht eine Zeile `[ladewache]` im Protokoll. Keine Anzeige. | 25.12.2026 |
