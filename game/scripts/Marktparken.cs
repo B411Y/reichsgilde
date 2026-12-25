@@ -159,7 +159,7 @@ internal sealed class Parkfahrt
         while (rest > 1e-9 && Meter < _bahn.Laenge - 1e-9)
         {
             var bis = Math.Min(_bahn.Laenge, (Math.Floor(Meter / Marktparkraum.Schritt + 1e-6) + 1) * Marktparkraum.Schritt);
-            var v = TempoBei(Meter);
+            var v = TempoBei(Phase, Meter, _bahn.Laenge);
             if ((bis - Meter) / v > rest) bis = Meter + v * rest;
             rest -= (bis - Meter) / v;
             Meter = bis;
@@ -172,9 +172,10 @@ internal sealed class Parkfahrt
         return false;
     }
 
-    double TempoBei(double meter)
+    /// <summary>Wie schnell (Meter je Sekunde bei Spieltempo 1) er auf einer <paramref name="laenge"/> Meter langen Ein- oder Ausfahrt bei <paramref name="meter"/> rollt.</summary>
+    internal static double TempoBei(Parkphase phase, double meter, double laenge)
     {
-        var (an, aus) = Phase == Parkphase.Einfahrt ? (Spurtempo, Anrollen) : (Anrollen, Spurtempo);
-        return Math.Min(Rangiertempo, Math.Min(Math.Sqrt(an * an + 2 * Beschleunigung * meter), Math.Sqrt(aus * aus + 2 * Beschleunigung * Math.Max(0, _bahn.Laenge - meter))));
+        var (an, aus) = phase == Parkphase.Einfahrt ? (Spurtempo, Anrollen) : (Anrollen, Spurtempo);
+        return Math.Min(Rangiertempo, Math.Min(Math.Sqrt(an * an + 2 * Beschleunigung * meter), Math.Sqrt(aus * aus + 2 * Beschleunigung * Math.Max(0, laenge - meter))));
     }
 }

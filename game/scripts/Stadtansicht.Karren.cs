@@ -118,6 +118,8 @@ public partial class Stadtansicht
         /// <summary>Die Bahn seiner Fahrt (Zugpunkt und Kurs je Meter) und wo er darauf zuletzt stand: Die Figuren sehen daran, wohin er fährt (<see cref="Karrenausweichen"/>).</summary>
         public Func<float, (System.Numerics.Vector2 Zug, System.Numerics.Vector2 Kurs)>? Bahn { get; set; }
         public float BahnMeter { get; set; }
+        /// <summary>Seine Fahrt vorausgerechnet (Stadtansicht.Karrenausweichen.cs), solange er im Bild oder nah daran ist.</summary>
+        public Karrenvorlauf? Vorlauf { get; set; }
         /// <summary>Hufklang (Stadtansicht.KarrenKlang.cs): der Untergrund unter dem Karren, wann er zuletzt gelesen wurde (echte Sekunden) und der Betrieb für das Protokoll.</summary>
         public KlangKarren.Untergrund KlangBoden { get; set; } = KlangKarren.Untergrund.Erde;
         public double KlangGelesen { get; set; } = double.NegativeInfinity;

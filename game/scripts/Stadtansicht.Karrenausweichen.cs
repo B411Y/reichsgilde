@@ -1,15 +1,18 @@
+using System.Diagnostics;
 using Godot;
+using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
 
 /// <summary>
-/// Figuren weichen Wagen aus (Teil der <c>partial class Stadtansicht</c>, Rechnung in Karrenausweichen.cs): einmal je Bild die Streifen aller sichtbaren Wagen, je laufender Figur die
-/// Wagen in der Nähe und ihr Weg voraus. Liest nur; geändert wird allein der seitliche Versatz im Bild.
+/// Figuren weichen Wagen aus (Teil der <c>partial class Stadtansicht</c>, Rechnung in Karrenausweichen.cs, Karrenvorlauf.cs und Karrenvorschau.cs): einmal je Bild die Streifen und die
+/// vorausgerechnete Fahrt aller sichtbaren Wagen, je laufender Figur die Wagen in der Nähe und ihr Weg voraus. Liest nur; geändert wird allein der seitliche Versatz im Bild.
 /// </summary>
 public partial class Stadtansicht
 {
     private readonly List<Karrenausweichen.Streifen> _wagenstreifen = new(), _wagenNah = new();
     private int _wagenstreifenAnzahl;
+    private long _streifenTicks, _ausweichTicks; // Stoppuhr, nur mit --passantenprofil=1: die Streifen aller Wagen und das Ausweichen aller Figuren
 
     /// <summary>So weit (Meter) neben dem Bild weichen Figuren schon aus; weiter draußen sieht es niemand.</summary>
     private const float WagenRand = 40f;
@@ -17,13 +20,16 @@ public partial class Stadtansicht
     /// <summary>Was jeder sichtbare Wagen belegt: Umrisse und Bahn voraus. Die Figuren laufen vor den Wagen, darum gilt die Lage des vorigen Bildes und die Bahn einen Bildschritt weiter.</summary>
     private void WagenstreifenRechnen(float sekunden)
     {
+        var uhr = ProfilMessen ? Stopwatch.GetTimestamp() : 0;
         _wagenstreifenAnzahl = 0;
-        foreach (var (karren, a) in _karren) WagenstreifenDazu(karren.Typ, a, sekunden);
-        foreach (var (verkauft, a) in _karrenAbschied) WagenstreifenDazu(verkauft.Typ, a, sekunden);
+        foreach (var (karren, a) in _karren) WagenstreifenDazu(karren, a, sekunden);
+        foreach (var (verkauft, a) in _karrenAbschied) WagenstreifenDazu(verkauft, a, sekunden);
+        if (ProfilMessen) _streifenTicks += Stopwatch.GetTimestamp() - uhr;
     }
 
-    private void WagenstreifenDazu(string typ, KarrenAnsicht a, float sekunden)
+    private void WagenstreifenDazu(Karren karren, KarrenAnsicht a, float sekunden)
     {
+        var typ = karren.Typ;
         if (a.Deckkraft <= 0f || a.Lauf is not { Bereit: true } lauf || !a.Wurzel.Visible) return;
         if (_wagenstreifenAnzahl == _wagenstreifen.Count) _wagenstreifen.Add(new());
         var s = _wagenstreifen[_wagenstreifenAnzahl++];
@@ -73,6 +79,40 @@ public partial class Stadtansicht
             }
         }
         s.Umfassen((float)lauf.VorneX, (float)lauf.VorneZ);
+        s.Vorlauf = WagenVorausrechnen(karren, a, lauf, sekunden);
+    }
+
+    /// <summary>
+    /// Führt die Vorausrechnung eines Wagens nach (<see cref="Karrenvorlauf"/>): seine Straße und am Markt die Einfahrt auf seinen Platz (ist keiner zugeteilt, zählt der hinterste), beim
+    /// Ausparken die Straße heim. Null: Er steht auf seinem Platz.
+    /// </summary>
+    private Karrenvorlauf? WagenVorausrechnen(Karren karren, KarrenAnsicht a, Gespannlauf lauf, float sekunden)
+    {
+        var (typ, parken) = (karren.Typ, a.Parken);
+        if (parken is { Rangiert: false } || (a.Sonder ? a.SonderWeg : a.WegRef) is not { Length: > 1 } weg) return null;
+        var hin = parken is null && a.ZumMarkt;
+        var strasse = new Fahrkennung(weg, hin, a.Spur);
+        var (jetzt, danach) = (strasse, (Fahrkennung?)null);
+        if (parken is not null) (jetzt, danach) = (Fahrstueck.Parken(parken.Phase, parken.Platz), parken.Phase == Parkphase.Ausfahrt ? strasse : null);
+        else if (hin && Marktparkplaetze.HatPlatz(typ) && MarktanfahrtVon(weg, typ, a.Spur) is { Zufahrt: var z }) danach = Fahrstueck.Parken(Parkphase.Einfahrt, z.Plaetze[MarktsteuerungVon(z).Zugeteilt(karren) ?? z.Plaetze.Length - 1]);
+        var vorlauf = a.Vorlauf ??= new(typ);
+        if (!vorlauf.Gilt(jetzt, danach)) vorlauf.Beginnen(Stueck(jetzt), danach is { } d ? Stueck(d) : null);
+        else if (a.Geschwindigkeit < Karrenausweichen.Steht && vorlauf.Zahl == Karrenvorlauf.Lagen) return vorlauf; // er steht, da ändert sich nichts
+        vorlauf.Nachfuehren(lauf, parken is null ? a.Meter : (float)parken.Meter, a.Geschwindigkeit, Math.Max(a.Tempo, 1f), (float)_simulation!.Takt.Tempo, sekunden,
+            ImBild(new Vector3((float)lauf.HintenX, 0, (float)lauf.HintenZ), 3f)); // so nah am Bild fährt er schon auf seiner Schleppkurve (KarrenRandMeter)
+        return vorlauf;
+
+        Fahrstueck Stueck(in Fahrkennung k)
+        {
+            var anfahrt = MarktanfahrtVon(weg, typ, a.Spur);
+            if (k.Phase is { } phase) return Fahrstueck.Parken(parken?.Zufahrt ?? anfahrt!.Zufahrt, phase, k.Platz!);
+            var (laenge, deichsel) = (WegLaenge(weg), (float)lauf.Deichsel);
+            var halt = Karrenblende.Halt(typ, laenge);
+            // Hin bis zum Halt oder zum Wartepunkt am Markt; heim zählen die Meter abwärts, nach dem Ausparken ab der Stelle, an der er auf die Straße kommt
+            var (von, bis) = hin ? (0f, anfahrt is null ? halt : laenge - deichsel - Marktparkplaetze.WartenVon(typ, anfahrt.Ecke))
+                : (parken is null ? laenge : Math.Min(halt, laenge - parken.Zufahrt.HeimVor + deichsel), KarrenBereich(weg, laenge, typ, false, halt, deichsel).Von);
+            return new(k, von, bis, KarrenBahn(weg, laenge, typ, hin, deichsel, a.Spur, anfahrt, a.Sonder ? MarktabfahrtVon(weg, typ) : null));
+        }
     }
 
     private readonly (float X, float Z)[] _wegorte = new (float, float)[Karrenausweichen.Sicht + 3];
@@ -91,6 +131,7 @@ public partial class Stadtansicht
 
     private readonly Karrenausweichen.Probe[] _wegproben = new Karrenausweichen.Probe[Karrenausweichen.Sicht + 2];
     private readonly (float Links, float Rechts)[] _wegraum = new (float, float)[Karrenausweichen.Sicht + 2];
+    private Karrenvorschau.Marktraum? _marktraum;
 
     // Die Wagen, deren Streifen in Reichweite ist, nach _wagenNah
     private bool WagenSammeln(Vector3 hier)
@@ -109,7 +150,7 @@ public partial class Stadtansicht
     /// <summary>Wohin die Figur vor den Wagen in der Nähe geht (seitliche Lage rechts der Wegmitte). <paramref name="links"/> und <paramref name="rechts"/>: Grenzen der seitlichen Lage hier.</summary>
     private Karrenausweichen.Ergebnis WagenAusweichen(Passant p, Passantenspur.IMittellinie mitte, float strecke, float laenge, Vector3 hier, Vector3 quer, float spur, float links, float rechts, float tempo)
     {
-        if (!WagenSammeln(hier)) return new(spur, 0, false, false, float.MinValue, float.MaxValue);
+        if (!WagenSammeln(hier)) { p.KarrenPlan?.Vergessen(); return new(spur, 0, false, false, float.MinValue, float.MaxValue); }
         // Die Orte einmal holen, die Richtung nach rechts aus den Nachbarn
         var orte = _wegorte;
         var bis = 0;
@@ -135,7 +176,7 @@ public partial class Stadtansicht
             _wegproben[anzahl++] = new(x, z, rx, rz);
         }
         var jetzt = spur + p.Ausweichen + p.Seitlich;
-        var e = Karrenausweichen.Rechnen(_wegproben.AsSpan(0, anzahl), _wagenNah, p.Radius, spur, jetzt, links, rechts, p.KarrenSeite, tempo, _wegraum.AsSpan(0, anzahl), bremse: p.Bremse);
+        var e = Karrenausweichen.Rechnen(_wegproben.AsSpan(0, anzahl), _wagenNah, p.Radius, spur, jetzt, links, rechts, p.KarrenSeite, _wegraum.AsSpan(0, anzahl));
         // Eine Wand auf der gewählten Seite: Dorthin schöbe der Wandabstand sie zurück in den Wagen, also gilt der Rand vor der Wand
         if (e.Aktiv && KollisionsFix && _begehbar is { } begehbar && Mathf.Abs(e.Ziel) > 0.01f)
         {
@@ -145,10 +186,14 @@ public partial class Stadtansicht
                 var rand = e.Ziel * anteil;
                 if (rand < 0) links = Math.Max(links, rand); else rechts = Math.Min(rechts, rand);
                 for (var k = 0; k < anzahl; k++) _wegraum[k] = rand < 0 ? (Math.Max(_wegraum[k].Links, rand), _wegraum[k].Rechts) : (_wegraum[k].Links, Math.Min(_wegraum[k].Rechts, rand));
-                e = Karrenausweichen.Rechnen(_wegproben.AsSpan(0, anzahl), _wagenNah, p.Radius, spur, jetzt, links, rechts, p.KarrenSeite, tempo, _wegraum.AsSpan(0, anzahl), nochmal: true, bremse: p.Bremse);
+                e = Karrenausweichen.Rechnen(_wegproben.AsSpan(0, anzahl), _wagenNah, p.Radius, spur, jetzt, links, rechts, p.KarrenSeite, _wegraum.AsSpan(0, anzahl), nochmal: true);
             }
         }
-        return e;
+        if (!ImBild(hier, KarrenWartenRand)) { p.KarrenPlan?.Vergessen(); return e; }
+        // Führt die Entscheidung auch an den Wagen vorbei, so wie sie wirklich fahren? Sonst ein besserer Plan
+        return Karrenvorschau.Pruefen(p.KarrenPlan ??= new(), new(mitte, laenge, strecke, p.Nummer, (p.VersatzStart.X, p.VersatzStart.Z), p.Radius, jetzt, tempo, p.Bremse, p.Ausweichwinkel, !p.ImBildMerk),
+            e, _wagenNah, _wegproben.AsSpan(0, anzahl), KollisionsFix ? _begehbar : null,
+            _marktraum ??= (x, z, rx, rz, radius) => FlaechenRaum(radius, new(x, 0, z), new(rx, 0, rz)));
     }
 
     /// <summary>
@@ -172,7 +217,7 @@ public partial class Stadtansicht
         for (var k = 0; k < 3; k++) _wegproben[k] = new(ort.X + rechts.Z * (k - 1), ort.Z - rechts.X * (k - 1), rechts.X, rechts.Z);
         float Rand(float seite) => _begehbar?.Anteil(ort.X, ort.Z, ort.X + rechts.X * seite, ort.Z + rechts.Z * seite) * seite ?? seite;
         var geht = 1.3f * (float)_simulation!.Takt.Tempo;
-        var e = nah ? Karrenausweichen.Rechnen(_wegproben.AsSpan(0, 3), _wagenNah, p.Radius, 0f, p.StandQuer, Rand(-3f), Rand(3f), p.KarrenSeite, geht)
+        var e = nah ? Karrenausweichen.Rechnen(_wegproben.AsSpan(0, 3), _wagenNah, p.Radius, 0f, p.StandQuer, Rand(-3f), Rand(3f), p.KarrenSeite)
             : new(0f, 0, false, false, 0f, 0f);
         p.KarrenSeite = e.Seite;
         var schritt = Karrenausweichen.NotAnteil * geht * sekunden;
@@ -190,6 +235,9 @@ public partial class Stadtansicht
         p.Knoten.Visible = p.ImBildMerk || !Karrenausweichen.ImWagen(_wagenNah, hier.X, hier.Z, p.Radius, 5);
     }
 
+    /// <summary>So weit (Meter) neben dem Bild warten Figuren noch vor Wagen und prüfen ihre Entscheidung an deren Fahrt; weiter draußen gehen sie durch.</summary>
+    private const float KarrenWartenRand = 10f;
+
     /// <summary>Mehr Rückstand (Meter) sammelt niemand vor einem Wagen: Wartet sie länger, kommt sie später an.</summary>
     private const float RueckstandVorWagen = 15f;
 
@@ -197,7 +245,7 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Wie schnell sie vor den Wagen weitergeht (Anteil ihres Tempos). Stehen sie länger als <see cref="Karrenausweichen.Geduld"/>, geht sie durch; der Fall wird gezählt.
-    /// Außerhalb des Bildes wartet niemand.
+    /// Wer noch unsichtbar im Haus wartet, bleibt drin, bis der Wagen vor der Tür weg ist. Außerhalb des Bildes wartet niemand.
     /// </summary>
     private float KarrenBremsen(Passant p, in Karrenausweichen.Ergebnis e, float tempo, Vector3 hier)
     {
@@ -206,10 +254,10 @@ public partial class Stadtansicht
             if (p.Bremse > 0.8f) (p.KarrenWarten, p.KarrenDurch) = (0f, false); // erst wenn sie wieder geht
             return 1f;
         }
-        if (p.KarrenDurch || !ImBild(hier, 10f)) return 1f;
+        if (p.KarrenDurch || !ImBild(hier, KarrenWartenRand)) return 1f;
         var bremse = e.Bremse(tempo);
         if (!e.Steht) p.KarrenWarten = 0f;
-        else if (bremse < 0.3f) p.KarrenWarten += (float)(_bildSekunden * _simulation!.Takt.Tempo);
+        else if (bremse < 0.3f && !p.WartetDrinnen) p.KarrenWarten += (float)(_bildSekunden * _simulation!.Takt.Tempo);
         if (p.KarrenWarten < Karrenausweichen.Geduld) return bremse;
         p.KarrenDurch = true;
         _karrenDurchgegangen++;
