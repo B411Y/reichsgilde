@@ -269,7 +269,7 @@ public partial class BauAnzeige : PanelContainer
             knopf.Pressed += () => Waehlen($"{name}{(beruf != "" ? $" ({beruf})" : "")}", erzeuger);
             _inhalt.AddChild(knopf);
             if (verboten is not null)
-                Hauptmenue.Text(_inhalt, "✗ " + verboten, 12, Rot, umbruchBreite: Breite);
+                Kreuz.Zeile(_inhalt, false, verboten, 12, Rot, Breite);
         }
         Hauptmenue.Knopf(_inhalt, "Schließen (Esc)", Schliessen).SizeFlagsHorizontal = SizeFlags.ExpandFill;
     }
@@ -354,7 +354,7 @@ public partial class BauAnzeige : PanelContainer
 
         ZustandZeigen("Klick baut hier.");
         if (_stadt!.BauAuftrag?.Front is not null)
-            Hauptmenue.Text(_inhalt, "✔ An der Front", 13, Grau, umbruchBreite: Breite)
+            Kreuz.Zeile(_inhalt, true, "An der Front", 13, Grau, Breite)
                 .MitTipp("An der Front der Zeile rastet das Gebäude ein; die Straße bestimmt die Drehung.");
         if (_stadt.BauAuftrag is { } auftrag && w.Bauen.Vorschau(_spieler!, auftrag) is { Weichen.Count: > 0 } hier)
             AbrissZeigen(w, hier);
@@ -385,25 +385,19 @@ public partial class BauAnzeige : PanelContainer
         Hauptmenue.Text(_inhalt, $"Hier weichen: {Stadtansicht.AbrissText(hier.Weichen)}", 14, Gold, umbruchBreite: Breite);
         Hauptmenue.Text(_inhalt,
             $"Abriss {Zahlenformat.Ganz(hier.Abriss)} + Bau = {Zahlenformat.Ganz(gesamt)} {waehrung}. " +
-            (reicht ? "Euer Geld reicht." : $"⚠ Es fehlen {Zahlenformat.Ganz(gesamt - _spieler.Vermoegen)} {waehrung}."),
+            (reicht ? "Euer Geld reicht." : $"Es fehlen {Zahlenformat.Ganz(gesamt - _spieler.Vermoegen)} {waehrung}."),
             14, reicht ? Gruen : Rot, umbruchBreite: Breite);
     }
 
-    /// <summary>Zustand des Umrisses: grün oder rot mit Grund, davor das Gefahrzeichen der Fenster (die Schrift hat kein „✗“, da stand ein Kästchen).</summary>
+    /// <summary>Zustand des Umrisses: grün oder rot mit Grund.</summary>
     private void ZustandZeigen(string erlaubt)
     {
         if (_stadt!.BauAuftrag is null)
             Hauptmenue.Text(_inhalt, "Maus über die Stadt bewegen.", 15, Grau, umbruchBreite: Breite);
         else if (_stadt.BauGrund is { } grund)
-        {
-            var reihe = new HBoxContainer();
-            _inhalt.AddChild(reihe);
-            var zeichen = LadeBefehlKnopf.Zeichen("gefahr", "FensterZeichenWarnung");
-            reihe.AddChild(zeichen);
-            Hauptmenue.Text(reihe, grund, 15, Rot, umbruchBreite: Breite - (int)zeichen.CustomMinimumSize.X - reihe.GetThemeConstant("separation"));
-        }
+            Kreuz.Zeile(_inhalt, false, grund, 15, Rot, Breite);
         else
-            Hauptmenue.Text(_inhalt, erlaubt, 15, Gruen, umbruchBreite: Breite);
+            Kreuz.Zeile(_inhalt, true, erlaubt, 15, Gruen, Breite);
     }
 
     /// <summary>

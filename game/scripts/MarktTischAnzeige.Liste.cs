@@ -163,7 +163,8 @@ public partial class MarktTischAnzeige
         zeilen.Add($"Grundpreis {Zahlenformat.Ganz(stand.Grundpreis)} · Händler decken {Zahlenformat.Ganz(daten.NpcAnteil * 100)} %");
         if (Warenkorb(w, ware) is { } korb) zeilen.Add(korb);
         zeilen.Add($"Von den Häusern verkauft im letzten Jahr: {Zahlenformat.Ganz(stand.SpielerAngebotImJahr)}");
-        if (daten.Zutaten.Count > 0) zeilen.Add($"Gewinn je Arbeitsminute {Zahlenformat.Kommazahl(Kalkulation.GewinnJeArbeitsminute(w, ware))} {geld}");
+        // mit dem Betrieb des gewählten Karrens: Sein Aufschlag am Hafen gilt auch in der Warenliste der Werkstatt (BetriebsKnoepfe.WarenText)
+        if (daten.Zutaten.Count > 0) zeilen.Add($"Gewinn je Arbeitsminute {Zahlenformat.Kommazahl(Kalkulation.GewinnJeArbeitsminute(w, ware, Gewaehlt(w)?.Heimat))} {geld}");
         if (w.Gastwirtschaft.IstAktiv && w.Gastwirtschaft.Daten.Ausschank.Contains(ware))
             zeilen.Add($"Ausschank: {Zahlenformat.Kommazahl(w.Gastwirtschaft.Ausschankpreis(ware))} {geld} je Gast");
         if (w.Ernte.Waren.Contains(ware) && w.Ernte.Jetzt is { } j)
