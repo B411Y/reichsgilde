@@ -1,0 +1,3 @@
+p000 = box(0.138,0.138,1.28) | move(-0.66,0.0,0.62) | flat() | mat("zaun_pfosten")
+p001 = box(0.138,0.138,1.28) | move(0.66,0.0,0.62) | flat() | mat("zaun_pfosten")
+p002 = box(1.32,0.101,0.935) | move(0.0,0.0005,0.7075) | flat() | mat("zaun_riegel")

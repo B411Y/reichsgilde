@@ -1,0 +1,2 @@
+p000 = box(1.22,0.64,0.55) | move(0.0,0.0,0.275) | flat() | mat("schnittholz")
+p001 = box(1.0,0.5,0.24) | move(0.0,0.0,0.67) | flat() | mat("eisen")
