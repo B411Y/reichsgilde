@@ -97,6 +97,11 @@ static class KartenformatTests
             fehlen.RemoveAll(d => d == "natur/natur_felswand_alt38");
             // Ohne Katalog: die Fernstufe des Ziehbrunnens (gebaeude/ziehbrunnen_fern, 900 Dreiecke); der Katalog nennt die Nahstufe; auf die Fernstufe schaltet Stadtansicht.Brunnen.cs ab Zoom 50 selbst um (Darstellung, 14.12.2026).
             fehlen.RemoveAll(d => d == "gebaeude/ziehbrunnen_fern");
+            // Ohne Katalog: die Höfe hinter den Werkstätten (Schritt 1 und 2, Hof der Schmiede); die Stadtansicht stellt sie nach hoefe.json auf
+            // (Stadtansicht.Hoefe.cs), nicht die Karte. Ausgenommen sind nur die Dateien, die dort genannt sind.
+            var hofdateien = Reichsgilde.Hofplan.Lesen(File.ReadAllText(Path.Combine(Datenordner, "hoefe.json"))).Hoefe
+                .SelectMany(h => h.Teile.Select(h.DateiVon)).OfType<string>().ToHashSet();
+            fehlen.RemoveAll(hofdateien.Contains);
             Pruefe.Wahr(fehlen.Count == 0, "Modelle ohne Baustein im Katalog: " + string.Join(", ", fehlen));
         }),
 

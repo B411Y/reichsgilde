@@ -146,7 +146,7 @@ def stoff_der_flaeche(regel, punkte, f, n):
         s = regel["spalt"]
         achse = Vector(s["achse"]).normalized()
         a, b = (Vector(q) for q in s["linie"])
-        if abs(n.dot(achse)) < 0.9 and not any(abstand_linie(punkte[i], a, b) < 0.003 for i in f):
+        if abs(n.dot(achse)) < 0.9 and n.z < s.get("rinde_bis_nz", 1.01) and not any(abstand_linie(punkte[i], a, b) < 0.003 for i in f):
             stoff = s["rinde"]
     if "oben" in regel and n.z > 0.9:
         stoff = regel["oben"]
@@ -174,9 +174,10 @@ def aus_rohteil(name, pfad, fern):
         versatz = len(punkte_aller)
         punkte_aller += punkte
         streu = zufall(name, pid)
-        faktor = 1.0 if fern else 1.0 + streu.uniform(-0.12, 0.12)
+        weite = regel.get("streu", 0.12)              # Helligkeit je Körper; „faktor“ dazu gilt auch fern
+        faktor = 1.0 if fern else 1.0 + streu.uniform(-weite, weite)
         fugen = regel.get("bretter", {}).get("fugen")
-        je_brett = [1.0 + streu.uniform(-0.12, 0.12) for _ in range(len(fugen) + 1)] if fugen else None
+        je_brett = [1.0 + streu.uniform(-weite, weite) for _ in range(len(fugen) + 1)] if fugen else None
         for f in seiten:
             n = normale(punkte, f)
             stoff = stoff_der_flaeche(regel, punkte, f, n)
@@ -191,11 +192,13 @@ def aus_rohteil(name, pfad, fern):
             if je_brett:
                 x = mitte(punkte, f).x
                 fk = je_brett[sum(1 for q in sorted(fugen) if x > q)]
+            fk *= regel.get("faktor", 1.0)
             farben = []
             metall = schicht_name == "eisen"
+            schicht_name = regel.get("schicht", schicht_name)
             for i in f:
                 p = punkte[i]
-                d = 1.0 if fern else dunkelung(p.z, 0.08 if metall else 0.16)
+                d = 1.0 if fern else dunkelung(p.z, regel.get("dunkel", 0.08 if metall else 0.16))
                 c = [min(1.0, g / 255.0 * fk * d) for g in grund]
                 if "russ" in regel and not fern:
                     w = russ_gewicht(p, regel["russ"])
@@ -215,8 +218,9 @@ def aus_vorlage(name):
     for f, (stoffname, faktor) in zip(seiten, stoffe):
         if stoffname in ohne:
             continue
-        if stoffname == "Pfuetze":
-            flaechen.append(Flaeche(f, "Pfuetze", [(1.0, 1.0, 1.0)] * len(f), (0.0, 1.0 - bs.materialart("Pfuetze"))))
+        if stoffname == "Pfuetze":                    # als Farbe: der Pfützenstoff ist im Spiel fast schwarz
+            wasser = tuple(c / 255.0 for c in M.STOFFE["wasser"][0])
+            flaechen.append(Flaeche(f, "Farben", [wasser] * len(f), (0.0, 1.0)))
             continue
         farbe = tuple(srgb(faktor[k]) for k in range(3))
         heben = 0.008 if stoffname == "Spaene" else 0.0        # flache Späne: nicht in einer Ebene mit dem Boden

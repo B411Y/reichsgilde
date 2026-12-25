@@ -1,0 +1,47 @@
+{
+  "_hinweis": "Höfe hinter den Werkstätten, je Beruf und Gebäudestufe (Stadtansicht.Hoefe.cs, Hofplan.cs; Bauplan 25.12.2026). Lagen in Metern des Hausmodells: x quer, z zur Straße, dreh in Grad. Passt „haus“ nicht zum gezeigten Modell, steht kein Hof. „tor“ liest erst Schritt 3.",
+  "hoefe": {
+    "Schmied": {
+      "1": {
+        "haus": "gebaeude/neubau/schmied_s1_flach",
+        "datei": "props/hof_schmied",
+        "boden": { "bild": "hof_schmied_1", "x": 0, "z": 0, "breite": 19.2, "tiefe": 17 },
+        "teile": [
+          { "k": "Scheitwand", "x": -7.1, "z": -4.6, "dreh": 90 },
+          { "k": "Hackklotz", "x": -5.45, "z": -5.25, "dreh": 20 },
+          { "k": "Regentonne", "x": -3.45, "z": -2.64 },
+          { "k": "Scheite", "x": -3.95, "z": -5.55 },
+          { "k": "Alteisen", "x": 0.95, "z": -2.68 },
+          { "k": "Kohlehaufen", "x": 5.35, "z": -5.0 }
+        ]
+      },
+      "2": {
+        "haus": "gebaeude/neubau/schmied_s2",
+        "datei": "props/hof_schmied",
+        "boden": { "bild": "hof_schmied_2", "x": 0, "z": 0, "breite": 19.2, "tiefe": 17 },
+        "tor": { "k": "Zauntor", "stufe": "Torstufe", "x": -5.095, "z": -6.72, "kante": -6.92 },
+        "teile": [
+          { "k": "Plattenweg", "x": 0, "z": 0 },
+          { "k": "Kohleschuppen", "x": 4.85, "z": -2.97 },
+          { "k": "Schleifstein", "x": 0.95, "z": -5.25, "dreh": -12 },
+          { "k": "Stangengestell", "x": -2.35, "z": -2.56 },
+          { "k": "Loeschtrog", "x": -6.72, "z": -4.75, "dreh": -90 }
+        ]
+      },
+      "3": {
+        "haus": "gebaeude/neubau/schmied_s3",
+        "datei": "props/hof_schmied",
+        "rauch": [4.9, 3.95, -3.54],
+        "boden": { "bild": "hof_schmied_3", "x": 0, "z": 0, "breite": 19.2, "tiefe": 17 },
+        "tor": { "k": "Zauntor", "stufe": "Torstufe", "x": -5.095, "z": -6.72, "kante": -6.92 },
+        "teile": [
+          { "k": "Pflasterhof", "x": 0, "z": 0 },
+          { "k": "Schmelzofen", "x": 4.9, "z": -3.18 },
+          { "k": "Bank", "x": -0.05, "z": -2.46 },
+          { "k": "Truhe", "x": -2.65, "z": -2.52 },
+          { "k": "Kraeuterbeet", "x": -6.82, "z": -4.72, "dreh": 90 }
+        ]
+      }
+    }
+  }
+}

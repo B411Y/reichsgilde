@@ -255,6 +255,8 @@ public partial class Stadtansicht : Node3D
         public ModellInstanz? Modell { get; init; }
         /// <summary>Glühen die Essen und Öfen des Modells (Material „Glut“) gerade? Geschaltet wird nur beim Wechsel.</summary>
         public bool Glueht { get; set; }
+        /// <summary>Der Hof hinter dem Haus (Stadtansicht.Hoefe.cs); null, wenn hoefe.json für Beruf und Stufe keinen nennt.</summary>
+        public BetriebsHof? HofBau { get; set; }
         /// <summary>Abstand zweier Karren nebeneinander am Halteplatz (die Karren stehen mittig um den Anker verteilt, je eine Reihe weit auseinander), im Umland entlang der Vorderkante des gedrehten Modells; null bei Werkstätten (dort warten die Karren hintereinander auf dem Weg, siehe <c>KarrenBewegen</c>).</summary>
         public Vector3? KarrenReihe { get; init; }
 
@@ -470,6 +472,7 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Marke("Szene: Kleidung der Passanten gebacken");
         if (_wirtschaft is not { } w) yield break;
         yield return new Ladeschritt(0.89f, "Werkstätten öffnen ihre Läden …");
+        Ladezeit.Teil("Höfe backen", HoefeLaden); // die Netze der Höfe hinter den Werkstätten, einmal je Beruf (Stadtansicht.Hoefe.cs)
         foreach (var betrieb in w.Betriebe)
             Ladezeit.Teil("Betrieb hinzufügen", () => BetriebHinzufuegen(betrieb));
         Ladezeit.Marke("Szene: Betriebe (Werkstätten, Umland)");
@@ -567,6 +570,7 @@ public partial class Stadtansicht : Node3D
             ansicht.Hof = halt;
             if (!ansicht.WegVomKern && ansicht.WegZumMarkt[0].DistanceTo(halt) > 0.1f) ansicht.WegZumMarkt = ansicht.WegZumMarkt.Prepend(halt).ToArray(); // der Weg des Kerns beginnt schon dort
         }
+        if (betrieb.InDerStadt) HofSetzen(ansicht); // erst jetzt, das Haus ist gedreht (Stadtansicht.Hoefe.cs)
         _betriebe[betrieb] = ansicht;
         GlobaleBeleuchtungNeuAnlegen(); // SDFGI sieht das neue Gebäude sonst erst, wenn die Kamera weiterwandert
     }
@@ -809,6 +813,7 @@ public partial class Stadtansicht : Node3D
     private void StufeZeigen(BetriebsAnsicht a)
     {
         var b = a.Betrieb;
+        var neueStufe = a.GezeigteStufe != b.Stufe;
         a.GezeigteStufe = b.Stufe;
         a.GezeigterUmbau = b.UmbauMinuten > 0;
         if (a.Modell is { } modell)
@@ -817,6 +822,7 @@ public partial class Stadtansicht : Node3D
             // Mit S2 steht beim Umbau dasselbe Gerüst mit Staub wie beim Neubau (Stadtansicht.S2.cs); danach kommt die neue Stufe.
             UmbauSetzen(modell.Wurzel, Schmiedmodell.Aussen(WerkstattModellDatei(b.Artdaten.Beruf), Modellstufe(b.Stufe), _schmiedAlt), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff), BauVerteilt);
         }
+        if (neueStufe && b.InDerStadt) HofSetzen(a); // die Schmiede wird bei neuer Stufe neu gebaut, andere Häuser nicht (Stadtansicht.Hoefe.cs)
         if (a.Schild is not null)
             a.Schild.Text = b.Name + (b.UmbauMinuten > 0 ? " (Umbau)" : ""); // die Stufe zeigt das Modell – eine zweite Zeile überdeckte die Nachbarn
     }
@@ -926,10 +932,11 @@ public partial class Stadtansicht : Node3D
             var arbeitet = hierArbeitszeit && betrieb.Belegt > 0 && betrieb.Stillstand is null;
             // Der Feuerkorb des Wachturms brennt auch nachts, solange ein Gardist Wache hält
             var glueht = arbeitet || (betrieb.Art == Betriebsart.Wachturm && betrieb.Belegt > 0 && betrieb.Stillstand is null && _fensterLicht > 0);
-            if (ansicht.Modell is { Glut.Length: > 0 } modell && ansicht.Glueht != glueht)
+            if (ansicht.Glueht != glueht && (ansicht.Modell is { Glut.Length: > 0 } || ansicht.HofBau?.Glut is not null))
             {
-                ansicht.Glueht = glueht; // das Material „Glut“ (Esse, Ofen, Athanor, Feuerkorb) nur beim Wechsel schalten
-                GlutSetzen(modell, glueht);
+                ansicht.Glueht = glueht; // das Material „Glut“ (Esse, Ofen, Athanor, Feuerkorb, Ofen im Hof) nur beim Wechsel schalten
+                if (ansicht.Modell is { } modell) GlutSetzen(modell, glueht);
+                if (ansicht.HofBau is { Glut: { } hofGlut } hofBau) hofGlut.EmissionEnergyMultiplier = glueht ? hofBau.GlutAn : 0f;
             }
             if (ansicht.Modell is { } haus) FenstergruppeSetzen(haus, FenstergruppeVon(betrieb, w)); // Stadtansicht.Modelle.cs, nur beim Wechsel
             if (ansicht.Modell is { } tuerHaus) SchmiedTuerSetzen(tuerHaus, betrieb); // Eisentür statt Holztür von außen (Stadtansicht.Modelle.cs)
@@ -1123,7 +1130,8 @@ public partial class Stadtansicht : Node3D
         }
         // Dächer anderer Werkstätten, des Rathauses und des Doms sind eigene Gruppen – die gleichen Regeln gelten.
         var daecher = _betriebe.Values.Cast<InnenAnsicht>().Concat(_sonderbauten.Values).Where(x => x != ansicht && (x.Huelle ?? x.Dach) is not null)
-            .Select(x => (x.Mitte, Dach: (x.Huelle ?? x.Dach)!)).Concat(_leereHaeuser.Values.Select(l => (l.Mitte, l.Dach)));
+            .Select(x => (x.Mitte, Dach: (x.Huelle ?? x.Dach)!)).Concat(_leereHaeuser.Values.Select(l => (l.Mitte, l.Dach)))
+            .Concat(_betriebe.Values.Where(x => x != ansicht && x.HofBau is not null).Select(x => (x.Mitte, Dach: x.HofBau!.Knoten))); // mit dem Haus sein Hof
         foreach (var (mitte, dach) in daecher)
         {
             var abstand = mitte - ansicht.Mitte;

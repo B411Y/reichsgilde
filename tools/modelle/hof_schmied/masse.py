@@ -31,25 +31,25 @@ STOFFE = {
     "russ": ((29, 25, 24), "kalkputz", "keine"),
     "schiefer": ((74, 92, 116), "schiefer", "schiefer"),      # wie das Schieferdach der Stufe 3
     "eisen": ((52, 52, 55), "eisen", "keine"),                # Beschläge
-    "alteisen": ((125, 127, 133), "eisen", "keine"),
-    "stange": ((145, 149, 157), "eisen", "keine"),
-    "rost": ((110, 62, 36), "eisen", "keine"),
+    "alteisen": ((112, 108, 108), "eisen", "keine"),
+    "stange": ((118, 115, 116), "eisen", "keine"),
+    "rost": ((80, 52, 36), "eisen", "keine"),
     "messing": ((203, 162, 89), "eisen", "keine"),
     "kohle_staub": ((27, 25, 25), "fels", "fels"),
     "kohle": ((40, 40, 43), "fels", "fels"),
-    "kohle_glanz": ((68, 69, 73), "fels", "fels"),
+    "kohle_glanz": ((54, 55, 59), "fels", "fels"),
     "erde": ((69, 51, 34), None, "boden"),
     "salbei": ((108, 119, 101), "laub", "laub"),
     "laub": ((60, 82, 43), "laub", "laub"),
     "kraut": ((87, 112, 51), "laub", "laub"),
     "bluete_fern": ((82, 73, 121), "laub", "laub"),
+    "wasser": ((60, 82, 91), None, "keine"),           # wie auf der Tafel; der Pfützenstoff wurde im Spiel fast schwarz
     "wasser_fern": ((60, 82, 91), None, "keine"),
 }
 
 # Eigene Stoffe (nicht in „Farben“): Name im Modell, sRGB-Farbe, Rauheit. Glut wie im Haus (eigene Werte in bau.py).
 EIGENE = {
     "pflaster": ("Pflaster", (98, 84, 68), 0.95),          # Farbe am Haus gemessen (123/105/85) × 0,8
-    "wasser": ("Pfuetze", (35, 51, 56), 0.03),             # wie die Pfützen der Füllstücke
     "bluete": ("Laub hell", (82, 73, 121), 0.9),           # Ysopblüten; verdorren im Winter von selbst
     "glut": ("Glut", (206, 86, 22), 0.35),
 }

@@ -156,7 +156,7 @@ def stein(cx, cy, z0, z1, b, t, R, fase=0.0, wackel=0.015):
     return schichten([(z0, unten), (z1 - fase, mitte), (z1, oben)])
 
 
-def brocken(r, R):
+def brocken(r, R, kipp=55):
     """Kantiger Kohlebrocken: sechs schiefe Flächen aus zwei verschieden großen Vierecken (12 Dreiecke), um den Ursprung.
     Das obere Viereck ist kleiner, damit die Brocken wie Bruch aussehen und nicht wie Würfel."""
     def ring(k):
@@ -164,7 +164,7 @@ def brocken(r, R):
         return [(1.2 * k * r * R.uniform(0.62, 1.2) * cos(radians(dreh + i * 90 + R.uniform(-28, 28))),
                  k * r * R.uniform(0.62, 1.2) * sin(radians(dreh + i * 90 + R.uniform(-28, 28)))) for i in range(4)]
     return schichten([(-r * R.uniform(0.4, 0.65), ring(1.0)), (r * R.uniform(0.45, 0.75), ring(R.uniform(0.4, 0.85)))]).rot(
-        R.uniform(-55, 55), R.uniform(-55, 55), R.uniform(0, 360))
+        R.uniform(-kipp, kipp), R.uniform(-kipp, kipp), R.uniform(0, 360))
 
 
 class Stueck:
@@ -214,14 +214,14 @@ def kohlehaufen():
         k = sqrt((i + 0.5) / zahl) * 1.04
         w = i * 2.399963 + R.uniform(-0.25, 0.25)
         r = R.uniform(0.11, 0.17) * (1.0 if k < 0.96 else 0.75)
-        form = brocken(r, R).move(*auf_kegel(k, w, r, 0.22 if k < 1 else 0.45))
-        s.teil("kohle_glanz" if R.random() < 0.40 else "kohle", aufsetzen(form, -0.04) if form.min(2) < -0.04 else form)
+        form = brocken(r, R, 30).move(*auf_kegel(k, w, r, 0.08 if k < 1 else 0.35))
+        s.teil("kohle_glanz" if R.random() < 0.12 else "kohle", aufsetzen(form, -0.04) if form.min(2) < -0.04 else form)
     for i in range(22):                             # Grus am Rand
         w = i * 2 * pi / 22 + R.uniform(-0.12, 0.12)
         k = R.uniform(0.96, 1.06)
         r = R.uniform(0.045, 0.075)
-        form = brocken(r, R).move(halb[0] * k * cos(w), halb[1] * k * sin(w), r * 0.35)
-        s.teil("kohle" if R.random() < 0.7 else "kohle_glanz", form)
+        form = brocken(r, R, 30).move(halb[0] * k * cos(w), halb[1] * k * sin(w), r * 0.35)
+        s.teil("kohle" if R.random() < 0.9 else "kohle_glanz", form)
     fern = Stueck("Kohlehaufen_Fern", 1)
     fern.teil("kohle", schichten([(-0.03, [(1.42 * cos(2 * pi * i / 8), 1.0 * sin(2 * pi * i / 8)) for i in range(8)]),
                                   (0.62, [(0.86 * cos(2 * pi * i / 8 + 0.2), 0.6 * sin(2 * pi * i / 8 + 0.2)) for i in range(8)]),
@@ -257,7 +257,7 @@ def scheite():
             spitze = legen([(-r * 0.8, -0.01, -laenge / 2), (-r * 0.8, -0.01, laenge / 2)])
             achse = legen([(0, 0, 0), (0, 0, 1)])
             richtung = [b - a for a, b in zip(*achse)]
-            s.teil("scheitholz", form, spalt={"linie": spitze, "achse": richtung, "rinde": "rinde"})
+            s.teil("scheitholz", form, spalt={"linie": spitze, "achse": richtung, "rinde": "rinde", "rinde_bis_nz": 0.2}, dunkel=0.0)
     return s, None
 
 
@@ -308,8 +308,8 @@ def alteisen():
     gitter = [t.rot(neig, roll, 0).move(0.62, -0.25, 0.0) for t in gitter]
     boden = min(t.min(2) for t in gitter)
     gitter = [t.move(0, 0, -boden - 0.005) for t in gitter]
-    for t, stoff in zip(an_die_wand(gitter, wand), ["alteisen", "rost", "alteisen", "alteisen", "rost", "rost", "alteisen"]):
-        s.teil(stoff, t)
+    for t, stoff in zip(an_die_wand(gitter, wand), ["alteisen", "alteisen", "alteisen", "alteisen", "rost", "alteisen", "alteisen"]):
+        s.teil(stoff, t, streu=0.2)
     # zwei Radreifen: einer lehnt schräg am Gitter, einer liegt angelehnt auf Stabresten
     def reif(r, breite, dick, segs):
         return rohr(r, r - dick, breite, segs)
@@ -319,30 +319,30 @@ def alteisen():
     if ring.min(1) < wand:
         ring = ring.move(0, wand - ring.min(1), 0)
     s.teil("rost", ring)
-    s.teil("alteisen", aufsetzen(reif(0.40, 0.085, 0.034, 14).rot(17, -8, -20).move(-0.60, 0.22, 0.12), 0.0))
+    s.teil("alteisen", aufsetzen(reif(0.40, 0.085, 0.034, 14).rot(17, -8, -20).move(-0.60, 0.22, 0.12), 0.0), streu=0.2)
     # zwei lange Stangen vom Boden an die Wand (Plan: vorher fehlten 19 cm)
-    for p, q, b, h, stoff in (((-1.02, 0.22, 0.02), (-1.12, -0.52, 1.38), 0.075, 0.035, "rost"),
+    for p, q, b, h, stoff in (((-1.02, 0.22, 0.02), (-1.12, -0.52, 1.38), 0.075, 0.035, "alteisen"),
                               ((-1.22, 0.26, 0.02), (-0.94, -0.52, 1.52), 0.05, 0.05, "alteisen")):
         for _ in range(3):                          # oberes Ende nachführen, bis die Stange die Wand berührt
             t = stab(p, q, b, h)
             q = (q[0], q[1] + (wand - t.min(1)), q[2])
-        s.teil(stoff, aufsetzen(stab(p, q, b, h), -0.008))
+        s.teil(stoff, aufsetzen(stab(p, q, b, h), -0.008), streu=0.2)
     # Kessel mit Loch, gekippt
     profil = [(0.0, 0.0), (0.19, 0.03), (0.32, 0.16), (0.37, 0.34), (0.40, 0.35), (0.40, 0.39), (0.34, 0.39), (0.30, 0.19), (0.18, 0.07), (0, 0.045)]
     loch = "sphere(0.13,segs=8) | move(0.12,0.28,0.2)"
     kessel = drehkoerper(profil, 14)
     kessel = Form(kessel.a + " | cut(" + loch + ")", kessel.p)
-    s.teil("alteisen", aufsetzen(kessel.rot(-50, 0, -28).move(0.48, 0.34, 0.26), -0.01))     # Öffnung zum Betrachter
+    s.teil("alteisen", aufsetzen(kessel.rot(-50, 0, -28).move(0.48, 0.34, 0.26), -0.01), streu=0.2)     # Öffnung zum Betrachter
     # Pflugschar: Schar und Griessäule
     schar = prisma([(0, 0), (0.70, 0.04), (0.80, 0.15), (0.34, 0.30), (0.10, 0.44)], 0, 0.045)
     s.teil("rost", aufsetzen(schar.rot(10, -6, 30).move(-0.62, 0.40, 0.05), -0.01))
-    s.teil("rost", aufsetzen(stab((-0.40, 0.55, 0.02), (-0.16, 0.66, 0.26), 0.09, 0.03), -0.005))
+    s.teil("alteisen", aufsetzen(stab((-0.40, 0.55, 0.02), (-0.16, 0.66, 0.26), 0.09, 0.03), -0.005), streu=0.2)
     # Stabreste am Boden
-    for (p, q, b, h, stoff) in (((-0.35, 0.70, 0.04), (0.72, 0.78, 0.04), 0.085, 0.04, "rost"),
+    for (p, q, b, h, stoff) in (((-0.35, 0.70, 0.04), (0.72, 0.78, 0.04), 0.085, 0.04, "alteisen"),
                                 ((-0.10, 0.46, 0.04), (0.10, 1.00, 0.04), 0.075, 0.04, "alteisen"),
                                 ((0.10, 0.92, 0.04), (0.86, 0.56, 0.06), 0.07, 0.05, "alteisen"),
-                                ((-1.10, 0.50, 0.04), (-0.55, 0.92, 0.04), 0.095, 0.04, "rost")):
-        s.teil(stoff, aufsetzen(stab(p, q, b, h), -0.008))
+                                ((-1.10, 0.50, 0.04), (-0.55, 0.92, 0.04), 0.095, 0.04, "alteisen")):
+        s.teil(stoff, aufsetzen(stab(p, q, b, h), -0.008), streu=0.2)
     fern = Stueck("Alteisen_Fern", 1)
     fern.teil("alteisen", aufsetzen(an_die_wand([quader(1.0, 0.05, 1.08).rot(neig, roll, 0).move(0.62, -0.25, 0.55)], wand)[0], 0.0))
     fern.teil("rost", aufsetzen(walze(0.36, 0.36, 6).move(0.48, 0.34, 0.18), 0.0))
@@ -394,7 +394,8 @@ def kohleschuppen():
         e = 1.73 + R.uniform(-0.02, 0.02)
         schnitte = sorted((a + (e - a) * (j + 1) / 3 + R.uniform(-0.3, 0.3) for j in range(2)))
         for u, v in zip([a] + schnitte, schnitte + [e]):
-            s.teil("totholz", quader(v - u - 0.012, t * 1.32, 0.035).rot(w - 3.2, 0, 0).move((u + v) / 2, y - 0.02, zd(y) + 0.135 + R.uniform(-0.004, 0.004)))
+            s.teil("totholz", quader(v - u - 0.012, t * 1.32, 0.035).rot(w - 3.2, 0, 0).move((u + v) / 2, y - 0.02, zd(y) + 0.135 + R.uniform(-0.004, 0.004)),
+                   streu=0.02, faktor=1.09 if i % 2 == 0 else 0.93, schicht="fachwerkholz")
     s.teil("holz_alt", quader(3.5, 0.13, 0.05).rot(w, 0, 0).move(0, ya + 0.04, zd(ya) + 0.19))
     # Seiten: stehende Bretter mit gebrochenen Außenkanten, links bis ans Dach, rechts halbhoch
     def brett_seite(x, y, z0, z1, breite, dick, aussen):
@@ -409,12 +410,12 @@ def kohleschuppen():
         for i in range(7):
             y = -0.78 + i * 0.255
             h = (zd(y) - 0.06) * (1 if x < 0 else 0.62) + R.uniform(-0.05, 0.02)
-            s.teil("bretter", brett_seite(x, y, 0.05 + R.uniform(-0.02, 0.01), h, 0.238, 0.035, -1 if x < 0 else 1))
+            s.teil("bretter", brett_seite(x, y, 0.05 + R.uniform(-0.02, 0.01), h, 0.238, 0.035, -1 if x < 0 else 1), streu=0.05)
         s.teil("holz_alt", quader(0.05, 1.75, 0.10).move(x * 1.022, 0, 0.55))
     for i in range(6):                              # Rückwand (zum Haus)
-        s.teil("bretter", quader(3.0, 0.035, 0.232).move(0, -0.945, 0.14 + i * 0.255 + R.uniform(-0.006, 0.006)))
+        s.teil("bretter", quader(3.0, 0.035, 0.232).move(0, -0.945, 0.14 + i * 0.255 + R.uniform(-0.006, 0.006)), streu=0.05)
     for i in range(3):                              # halbe Vorderwand links
-        s.teil("bretter", quader(1.84, 0.04, 0.222).move(-0.535, 0.945, 0.15 + i * 0.245 + R.uniform(-0.006, 0.006)))
+        s.teil("bretter", quader(1.84, 0.04, 0.222).move(-0.535, 0.945, 0.15 + i * 0.245 + R.uniform(-0.006, 0.006)), streu=0.05)
     # Kohle: links hinter den Brettern, rechts läuft sie heraus
     k1 = [(-0.88, 0), (-0.88, 1.34), (-0.35, 1.26), (0.35, 0.92), (0.90, 0.66), (0.90, 0)]
     k2 = [(-0.88, 0), (-0.88, 1.26), (-0.30, 1.12), (0.35, 0.70), (0.95, 0.32), (1.42, 0.05), (1.42, 0)]
@@ -518,11 +519,11 @@ def stangengestell():
             z = z0 + 0.02 * (y + 0.2) / 0.62 + h / 2 + 0.01
             p, q = (v - lang / 2, y, z), (v + lang / 2, y + R.uniform(-0.02, 0.02), z)
             if art == "rund":
-                s.teil(stoff, rundstab(p, q, h, 6))
+                s.teil(stoff, rundstab(p, q, h, 6), streu=0.18)
             else:
-                s.teil(stoff, stab(p, q, b, h))
+                s.teil(stoff, stab(p, q, b, h), streu=0.18)
     for i in range(3):                              # eine zweite Lage unten
-        s.teil("stange" if i != 1 else "rost", stab((-1.36 + i * 0.12, -0.04 + i * 0.13, 0.215), (1.10 + i * 0.13, -0.02 + i * 0.13, 0.215), 0.07, 0.045))
+        s.teil("stange" if i != 1 else "rost", stab((-1.36 + i * 0.12, -0.04 + i * 0.13, 0.215), (1.10 + i * 0.13, -0.02 + i * 0.13, 0.215), 0.07, 0.045), streu=0.18)
     fern = Stueck("Stangengestell_Fern", 1)
     for x in (-0.95, 0.95):
         fern.teil("fachwerk", quader(0.12, 0.62, 1.62).move(x, 0.06, 0.79))
@@ -624,7 +625,7 @@ def plattenweg():
         for x, y in p:                              # gebrochene Kante: oben 2 cm zur Mitte
             d = hypot(cx - x, cy - y)
             oben.append((x + (cx - x) / d * 0.02, y + (cy - y) / d * 0.02))
-        s.teil(stoff, schichten([(-0.02, p), (h, oben)]))
+        s.teil(stoff, schichten([(-0.02, p), (h, oben)]), dunkel=0.0)
     fern = Stueck("Plattenweg_Fern", 1)
     links, rechts = [], []
     for i, (x, y) in enumerate(M.WEG_LINIE):
@@ -708,7 +709,7 @@ def ofen():
     s.teil("lehm", kuppel, russ={"p": (0.0, oy + 0.47, 1.0), "breit": 0.28, "hoch": 0.75, "staerke": 0.93})
     for z0, z1, br in ((1.68, 3.36, 0.35), (3.36, 3.84, 0.36)):
         s.teil("ziegel", stein(0.0, oy, z0, z1, br, br, R, wackel=0.006), oben="russ",
-               russ={"p": (0.0, oy, 3.9), "breit": 0.5, "hoch": 0.55, "staerke": 0.6, "unten": True})
+               russ={"p": (0.0, oy, 3.9), "breit": 0.55, "hoch": 0.8, "staerke": 0.85, "unten": True})
     s.teil("haustein", rohr(0.339, 0.156, 0.10, 4).rot(0, 0, 45).move(0, oy, 3.89),
            russ={"p": (0.0, oy, 3.94), "breit": 0.22, "hoch": 0.12, "staerke": 0.8})
 
