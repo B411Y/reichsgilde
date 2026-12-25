@@ -13,6 +13,7 @@ public partial class WerkstattTischAnzeige
     private Button _regale = null!;
     private Label _regalePreis = null!;
     private Label? _meldungsFeld;
+    private ScrollContainer _kachelRolle = null!;
 
     /// <summary>Die Lagerleiste; <paramref name="flach"/>: Bild neben der Zahl, für sehr niedrige Fenster (sonst reicht den Kästen die Höhe nicht).</summary>
     private Control LagerBauen(Stadtwirtschaft w, IReadOnlyList<string> zutaten, IReadOnlyList<string> sonst, bool hoch, bool verwalter, float innen, bool flach)
@@ -36,9 +37,10 @@ public partial class WerkstattTischAnzeige
         kacheln.AddThemeConstantOverride("separation", 8);
         rolle.AddChild(kacheln);
 
-        _meldungsFeld = Meldungsfeld();
-        MeldungSetzen(_meldungsFeld, _meldung); // ein Neuaufbau behält die letzte Ablehnung
+        (_kachelRolle, _meldungsFeld) = (rolle, Meldungsfeld());
+        _meldungsFeld.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         zeile.AddChild(_meldungsFeld);
+        LagerMeldung(); // ein Neuaufbau behält die letzte Ablehnung
 
         _regale = Tisch.NurTastenfokus(Tisch.Knopf(""));
         _regale.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -64,6 +66,13 @@ public partial class WerkstattTischAnzeige
         if (!flach && waren.Count * (Math.Max(seite, 46) + 8) > platz) seite -= 10;
         foreach (var ware in waren) kacheln.AddChild(KachelBauen(w, ware, seite, hoch && !flach, verwalter, flach));
         return tafel;
+    }
+
+    /// <summary>Die letzte Ablehnung steht anstelle der Kacheln (bis zum nächsten gelungenen Befehl): So ist sie auf jedem Bild ganz lesbar.</summary>
+    private void LagerMeldung()
+    {
+        MeldungSetzen(_meldungsFeld, _meldung);
+        if (IsInstanceValid(_kachelRolle)) _kachelRolle.Visible = _meldung.Length == 0;
     }
 
     private Control KachelBauen(Stadtwirtschaft w, string ware, int seite, bool hoch, bool verwalter, bool flach)

@@ -192,7 +192,7 @@ public static class Werkstattrechnung
     /// <summary>
     /// Die eine Warnung der Kopfzeile, die wichtigste zuerst: niemand da; Umbau oder Reparatur (<paramref name="ruht"/>); dann Waren mit Arbeitern
     /// (Hauptware zuerst), erst volles Lager, dann fehlende Zutat (liegt sie auf einem Karren hier, sagt die Warnung das); zuletzt eine volle Ware
-    /// ohne Arbeiter. Fährt ein Verwalter die Karren, holt er volle Ware selbst – außer sie ist zurückgehalten; nur dann meldet er „Lager voll“.
+    /// ohne Arbeiter. Fährt ein Verwalter die Karren, holt er volle Ware selbst – außer sie ist zurückgehalten; nur die meldet er als „Lager voll“.
     /// </summary>
     public static Warnung? Wichtigste(IReadOnlyList<Warenstand> waren, int arbeiter, string hauptware, bool faehrtSelbst, Warnart? ruht = null)
     {
@@ -204,7 +204,7 @@ public static class Werkstattrechnung
             if (w.Fehlt is { } zutat && !w.Voll)
                 return w.Karren is { } karren ? new Warnung(Warnart.AufKarren, w.Ware, zutat, karren) : new Warnung(Warnart.Fehlt, w.Ware, zutat);
         }
-        return faehrtSelbst && waren.FirstOrDefault(x => x.Voll) is { } volle ? new Warnung(Warnart.Voll, volle.Ware) : null;
+        return waren.FirstOrDefault(x => x.Voll && (faehrtSelbst || x.Zurueckgehalten)) is { } volle ? new Warnung(Warnart.Voll, volle.Ware) : null;
     }
 
     /// <summary>Stand des Fortschrittsbalkens: das angefangene Stück (der Kern behält es, auch wenn gerade niemand daran arbeitet), 0 bis 1.</summary>

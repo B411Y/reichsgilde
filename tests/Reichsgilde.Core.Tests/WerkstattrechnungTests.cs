@@ -261,6 +261,8 @@ public static class WerkstattrechnungTests
             Pruefe.Wahr(Werkstattrechnung.Wichtigste(voll, 1, "Beschlag", faehrtSelbst: false) is null, "Verwalter holt sie");
             var gehalten = new[] { new Werkstattrechnung.Warenstand("Beschlag", 1, null, true, Zurueckgehalten: true) };
             Pruefe.Gleich(new Werkstattrechnung.Warnung(Werkstattrechnung.Warnart.Voll, "Beschlag"), Werkstattrechnung.Wichtigste(gehalten, 1, "Beschlag", false)!);
+            var liegt = new[] { Stand("Dolch", 1), new Werkstattrechnung.Warenstand("Beschlag", 0, null, true, Zurueckgehalten: true) };
+            Pruefe.Gleich(new Werkstattrechnung.Warnung(Werkstattrechnung.Warnart.Voll, "Beschlag"), Werkstattrechnung.Wichtigste(liegt, 1, "Dolch", false)!);
         });
 
         yield return ("Werkstattfenster: Der Balken zeigt das angefangene Stück auch ohne Arbeiter", () =>

@@ -214,7 +214,7 @@ public partial class WerkstattTischAnzeige : TischFenster
                 (knopf, grund, hinweis) = ("Personalbuch", "", ""); // sagt selbst, was er tut
                 break;
             case Zuordnung.Warnart.AufKarren:
-                (knopf, grund, hinweis) = ("Abladen", "", $"Lädt {warnung.Zutat} vom {warnung.Karren} ins Lager.");
+                (knopf, grund, hinweis) = ("Abladen", "", $"Lädt die fehlenden Zutaten vom {warnung.Karren} ins Lager.");
                 break;
             case Zuordnung.Warnart.Fehlt:
                 Marktrechnung.FreierKarren(w, _spieler!, b, out grund);
@@ -262,7 +262,7 @@ public partial class WerkstattTischAnzeige : TischFenster
     private void Befehlen(Befehl befehl) => UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
     {
         _meldung = e.Erfolg ? "" : e.Meldung; // Erfolge sieht man am Fenster selbst; ohne „✗“, das kennt die Schrift nicht
-        MeldungSetzen(_meldungsFeld, _meldung);
+        LagerMeldung();
         Gemeldet?.Invoke(UiHilfe.MeldungText(e));
         _sofort = true;
     });

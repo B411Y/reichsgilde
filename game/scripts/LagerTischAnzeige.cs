@@ -357,7 +357,7 @@ public partial class LagerTischAnzeige : TischFenster
             Hide(); // verkauft, vererbt oder abgerissen
             return;
         }
-        if (Stand(w, b) != _stand)
+        if (Stand(w, b) != _stand && !Input.IsMouseButtonPressed(MouseButton.Left)) // ein Klick läuft: Knöpfe nicht unter der Maus ersetzen
         {
             Bauen(w);
             Anpassen();
