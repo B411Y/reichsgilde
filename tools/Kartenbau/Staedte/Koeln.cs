@@ -236,15 +236,26 @@ public sealed partial class Koeln : Stadtskript
     /// Gerade Mauer an den Toren des Halbkreises (25.12.2026): Eigelstein-, Ehren-, Hahnen-, Weyer- und Severinstor stehen auf einer Ecke der Linie.
     /// Dort kürzt der <see cref="Mauerplan"/> nur eine der beiden Strecken, das erste Mauerstück der anderen stand in der Durchfahrt. Darum kommen
     /// statt dieser Ecke zwei, links und rechts vom Tor (<see cref="EckeNeben"/>). Tore und Wege bleiben genau an ihrem Ort. Erst nach den Bauzonen:
-    /// Neben den Toren rückt die Mauer bis 0,4 m nach außen, und der Raster nähme sonst einzelne Felder dazu.
+    /// Neben den Toren rückt die Mauer bis 0,4 m nach außen (am Eigelsteintor 0,8 m), und der Raster nähme sonst einzelne Felder dazu.
     /// </summary>
+    /// <remarks>
+    /// Die Mauer im Tor steht quer zum Halbmesser. Nur das Eigelsteintor behält seine Richtung, die Flucht der Mauer zum Rhein hin: 3 Grad weiter
+    /// gedreht, fährt der Große Pferdekarren vom Hof der Gießerei an der Neusser Straße 0,3 statt 0,1 m in die Ecke der Werkstatt (KarrenTorTests).
+    /// </remarks>
     private void TorstreckenAnlegen()
     {
-        foreach (var tor in _stadtmauer.Tore.Select(t => t.Punkt).ToList())
+        foreach (var (name, tor) in _stadtmauer.Tore.Select(t => (t.Name, t.Punkt)).ToList())
         {
-            var ecke = _stadtmauer.Ecken.ToList().FindIndex(p => p.Abstand(tor) < 0.1);
+            var ecken = _stadtmauer.Ecken.ToList();
+            var ecke = ecken.FindIndex(p => p.Abstand(tor) < 0.1);
             if (ecke < 0) continue;   // Kunibertstor und Bayentor stehen schon auf einer geraden Strecke
-            var (davor, danach) = (EckeNeben(tor, 1), EckeNeben(tor, -1));
+            var (x, z) = (-tor.Z / R, (tor.X - Cx) / R);   // Richtung der Mauer im Tor, zur vorigen Ecke hin
+            if (name == "Eigelsteintor")
+            {
+                var (rhein, weit) = (ecken[ecke - 1], ecken[ecke - 1].Abstand(tor));
+                (x, z) = ((rhein.X - tor.X) / weit, (rhein.Z - tor.Z) / weit);
+            }
+            var (davor, danach) = (EckeNeben(tor, x, z), EckeNeben(tor, -x, -z));
             E.MauerEckeEinfuegen(_stadtmauer, ecke + 1, danach.X, danach.Z);
             E.MauerEckeEinfuegen(_stadtmauer, ecke, davor.X, davor.Z);
             E.MauerEckeLoeschen(_stadtmauer, ecke + 1);   // die alte Ecke im Tor
@@ -252,13 +263,13 @@ public sealed partial class Koeln : Stadtskript
     }
 
     /// <summary>
-    /// Die Mauerecke neben einem Tor, quer zum Halbmesser (seite 1: zur vorigen Ecke hin, −1: zur nächsten): so weit weg, wie die Mauerstücke vor
+    /// Die Mauerecke neben einem Tor in einer Richtung (Einheitsvektor): so weit weg, wie die Mauerstücke vor
     /// einem Tor enden (<see cref="Mauerplan.TorAbstand"/>). Am Hang steht die Torburg waagrecht, ihr Mauerstumpf hinge auf der Talseite über dem Boden
     /// (Eigelstein- und Severinstor 0,3 m). Dort läuft die Mauer weiter bis in den Torbau und schließt den Spalt.
     /// </summary>
-    private Kartenort EckeNeben(Kartenort tor, int seite)
+    private Kartenort EckeNeben(Kartenort tor, double x, double z)
     {
-        Kartenort Bei(double meter) => P(tor.X - seite * tor.Z / R * meter, tor.Z + seite * (tor.X - Cx) / R * meter);
+        Kartenort Bei(double meter) => P(tor.X + x * meter, tor.Z + z * meter);
         double Boden(Kartenort p) => E.Gelaendeform.Hoehe(p.X, p.Z);
         var aussen = Bei(Mauerplan.TorAbstand);
         return Boden(tor) - Boden(aussen) > 0.1 ? Bei(ImTorbau) : aussen;
