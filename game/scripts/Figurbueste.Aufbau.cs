@@ -14,7 +14,7 @@ internal sealed partial class Figurbueste
         private readonly IEnumerator<int> _schritte;
         private readonly List<Resource> _dateien = []; // festgehalten, bis die Figur steht: So liest der Bau sie kein zweites Mal
         private readonly List<double> _zeiten = [];
-        private readonly Stopwatch _uhr = Stopwatch.StartNew();
+        private Stopwatch? _uhr; // läuft ab dem ersten Schritt, vorher wartet der Aufbau vielleicht minutenlang hinter einer anderen Seite
         private Figurbueste? _figur;
 
         /// <param name="stehend">Hals der stehenden Figur, wenn nur der Kopf wechselt. Null baut eine neue Figur.</param>
@@ -30,6 +30,7 @@ internal sealed partial class Figurbueste
         /// <summary>Macht den nächsten Schritt, gedacht für einen je Bild. Wahr, sobald alles fertig ist. Fehler gehen an den Aufrufer.</summary>
         internal bool Schritt()
         {
+            _uhr ??= Stopwatch.StartNew();
             if (_uhr.ElapsedMilliseconds < ProbePause) return false;
             var uhr = Stopwatch.StartNew();
             bool weiter = _schritte.MoveNext();
