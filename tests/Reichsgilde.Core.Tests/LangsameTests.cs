@@ -72,6 +72,9 @@ static class LangsameTests
         ("StartreihenfolgeTests", "Die Partie beginnt ohne Häuser", 1),                      // 12 s, zwölf Kölner Partien
         ("StartreihenfolgeTests", "Gleichstand – nur die Gleichen", 1),                      // 10 s, 80 Aufstellungen
         ("StartreihenfolgeTests", "Platz für alle", 1),                                      // 5 s, volle Häuserzahl auf vier Karten
+        ("StartreihenfolgeBoteTests", "Aufgezeichnet vor dem ersten Wurf", 1),               // 6 s (unter Last bis 17 s), Aufzeichnen und Abspielen ab zwei Stellen
+        ("StartreihenfolgeBoteTests", "Mit Verzögerung wirkt ein Befehl", 1),                // 3 s (unter Last bis 8 s), zwei Rechner im Gleichschritt
+        ("StartprobeTests", "Eine Kopie spielt", 1),                                         // 12 s (unter Last bis 60 s), die Partie je Schritt speichern, laden und durchspielen
         ("StartwegpruefungTests", "ein Gebäude ohne Startplatz", 1),                        // 7,8 s einzeln, mehrfache Netzberechnung bei Ladefehlern
         ("WappenEindeutigTests", "gewürfelte Häuser tragen nie dasselbe Wappen", 1),        // 117,8 s, vier Karten mit je 200 Starts
         ("WappenKiZufallTests", "Greybox und Köln, 1 bis höchste KI-Zahl", 1),              // 66,2 s, jedes Spielerwappen bei jeder KI-Zahl auf zwei Karten

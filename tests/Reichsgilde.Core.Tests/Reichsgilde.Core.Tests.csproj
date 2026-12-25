@@ -62,6 +62,7 @@
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->
     <Compile Include="..\..\game\scripts\Gehtempo.cs" Link="Gehtempo\Gehtempo.cs" />
     <Compile Include="..\..\game\scripts\Wuerfeltafel.cs" Link="Oberflaeche\Wuerfeltafel.cs" />
+    <Compile Include="..\..\game\scripts\Startprobe.cs" Link="Oberflaeche\Startprobe.cs" />
     <Compile Include="..\..\game\scripts\TafelRegel.cs" Link="Oberflaeche\TafelRegel.cs" />
     <Compile Include="..\..\game\scripts\Gelaendebild.cs" Link="Gehtempo\Gelaendebild.cs" />
     <Compile Include="..\..\game\scripts\Hauslage.cs" Link="Neubau\Hauslage.cs" />

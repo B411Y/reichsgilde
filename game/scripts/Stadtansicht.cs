@@ -474,10 +474,15 @@ public partial class Stadtansicht : Node3D
         yield return new Ladeschritt(0.89f, "Werkstätten öffnen ihre Läden …");
         foreach (var betrieb in w.Betriebe)
             Ladezeit.Teil("Betrieb hinzufügen", () => BetriebHinzufuegen(betrieb));
-        foreach (var art in Startwerkstaetten(w)) // beim Würfeln um die Startplätze: die Werkstätten, die noch kommen (Stadtansicht.Startwerkstaetten.cs)
+        foreach (var art in Startwerkstaetten(w)) // beim Würfeln um die Startplätze: die Gebäude, die noch kommen (Stadtansicht.Startwerkstaetten.cs)
         {
             Ladezeit.Teil("Werkstatt vorwärmen", () => StartmodellAufstellen(art));
             yield return new Ladeschritt(0.94f, "Werkstätten öffnen ihre Läden …");
+        }
+        foreach (var volk in Startwohnhaeuser(w))
+        {
+            Ladezeit.Teil("Wohnhaus vorwärmen", () => StartwohnhausAufstellen(volk));
+            yield return new Ladeschritt(0.95f, "Werkstätten öffnen ihre Läden …");
         }
         Ladezeit.Marke("Szene: Betriebe (Werkstätten, Umland)");
         yield return new Ladeschritt(0.99f, "Die Bürger ziehen ein …");
