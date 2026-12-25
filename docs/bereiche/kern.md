@@ -115,6 +115,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Mehrspieler, Prüfung 23.12.2026) Offene Befunde mit Vorschlag in [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-2312.md): `Beenden` beim Bankrott eines Menschen, Sofort-Befehle in der eigenen Pause, Spielerplätze (wer darf für welches Haus befehlen), Entwicklerschalter, doppelte Hausnamen, Karrenbefehle nach Listenstelle, Vorrang der kleineren Hausnummer im selben Tick.
 - (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Seit dem Zusammenführen mit den KI-Befunden verkauft und kündigt die KI in dieser Stunde nicht mehr, ein Mensch kann es dort nicht (Befehle laufen nicht mitten in der Abrechnung): Der Fall kommt im Spiel nicht mehr vor. Eine Regel dafür wäre nur noch Absicherung. Entscheidung des Nutzers.
 - (Lohn ab der Einstellung, 22.12.2026, an spiel-ki) Die KI legt beim Einstellen weiter einen vollen Jahreslohn zurück (`KiRivale.PersonalBesetzen`, ebenso bei Wächtern), obwohl sie abends nur noch den Rest des Jahres zahlt. Das ist vorsichtig, nicht falsch. Empfehlung: so lassen, eine Änderung nur mit Messung.
+- (Karrenweg am Brunnen, 23.12.2026) Beginnt oder endet eine Fahrt zwischen zwei Betrieben oder zum Hafen weniger als 4,5 m neben der Platzmitte, lässt `Marktumfahrt` den Weg unverändert, und er geht durch den Brunnen. Das kann nur ein Hof vor einer Platzseite ohne Straße auslösen; in Köln und auf der Probestadt gibt es keinen, auf Karten aus der Kartenwerkstatt ist es möglich.
 - (Dauertest) `EntwicklerDiebeshaus` öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für Entwickler, der Dauertest würfelt den Befehl darum nicht.
 - (Balancing, 24.12.2026) Nach „Balancing 5“ (Datenversion 113, unten) noch außerhalb der Ziele: Geldleiher +15 % (wagemutig +24 %); am Rand der Steinmetz (+9 %); auf einzelnen Karten Wirt (Greybox +19 %), Geldleiher (Köln +26 %), Prediger und Tischler (Probestadt bzw. Köln −12 %); Startplätze der Warenberufe (vor Balancing 4 nah +32 bis +47 %, weit −25 bis −37 %, seitdem nicht gemessen). Als Nächstes BA-8: Wechselgebühr und Karrentempo zusammen entscheiden und messen.
 - (Balancing, 23.12.2026) Die Messung kennt keinen nachlässigen Spieler, nur drei KI-Charaktere. Empfehlung: eigener Messspieler (kauft spät nach, lässt Plätze leer). Entscheidung des Nutzers.
@@ -234,6 +235,31 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Riesige Mengen | Ladeflächen, Laderäume und Lagerplatz rechnen in `long`, Arbeitsplätze ohne Summe. Abgelehnt wird vor der Preisrechnung; gültige Mengen ergeben dasselbe. | 22.12.2026 |
 | Reihenfolge | Bewerbungen, Karrenladung und Gedächtnis der KI stehen in Textordnung (ordinal) im Spielstand. Die Prüfsumme ändert sich dadurch gegenüber früheren Ständen. Verkauft ein Karren mehrere Waren, kann sich eine Geldsumme in der letzten Stelle ändern (auf 10 Stellen gleich, geprüft an zwei Partien). `Schiff._ladung` bleibt: Ein Schiff wird immer ganz entladen, bevor es neu lädt; eine Probe mit 11 Überfällen fand keine Abweichung. | 22.12.2026 |
 | Sollwerte | Die drei Prüfsummen in `AlterSpielstandSollwertTests` sind neu gerechnet, allein wegen der Reihenfolge: Mit den alten Reihenfolgen von Karrenladung und KI-Gedächtnis galten im selben Kern noch die alten Werte. Sortiert und auf 9 Nachkommastellen gerundet sind alter und neuer Stand in allen drei Jahren gleich. `HafenRuhtTests` hält unverändert. | 22.12.2026 |
+
+### Karrenweg am Brunnen vorbei (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Weg | Fahrten über einen Marktplatz führten durch seine Mitte, also durch den Brunnen. `Marktumfahrt` ersetzt das Stück auf dem Platz durch feste Stützpunkte im Platzmodell: Nord–Süd westlich zwischen Brunnen und Ständen, alle anderen außen um Stände und Bänke. Keine neue Wegsuche, Wahl des Weges und Karten unverändert. Gilt im Netz aller Wege (ab Datenversion 65) für Spieler und KI auf jeder Karte, sofern die Fahrt nicht weniger als 4,5 m neben der Platzmitte beginnt oder endet (siehe Offen; in Köln kommt das nicht vor). Fahrten, die am Platz enden, bleiben gleich. | 23.12.2026 |
+| Markt ↔ Hafen | Beginnt bzw. endet am Halt der Karren des Betriebs statt in der Platzmitte. So rechnet der Kern die Strecke, die das Bild schon vorher vom Halt aus fuhr. | 23.12.2026 |
+| Belag | Die Stücke auf dem Platz gehören zu keinem Weg der Karte und zählen wie die Marktlinien als Bezugsbelag. Darum kann eine Fahrt etwas länger und trotzdem 3 Minuten kürzer sein. Führt eine Straße der Karte durch den Platz, zählt auf diesem Stück (31 m) kein Karrenverkehr, und Ausbau oder Schlamm wirken dort nicht. | 23.12.2026 |
+| Gegenprobe | Köln, vier KI-Häuser, main 6ca915874 + Zweig a6263a2ca gegen diese Änderung, Handkarren in Spielminuten: Alter Markt–Hafen 85 → 106 (Nordstraße) bzw. 92 (Weststraße), Heumarkt–Hafen 249 → 226 (Nordstraße) bzw. 256 (Weststraße), Neumarkt–Hafen 279 → 284 bis 311; Betrieb–Hafen höchstens 16 weniger; Betrieb–Betrieb: Handkarren auf 14 Strecken 8 bis 21 weniger (Grube am Silberberg–Holzschlag im Eichenforst 325 → 304), Großer Pferdekarren auf 34 Strecken 2 bis 16 weniger; Betrieb–Markt unverändert. Alle Karrenarten: Tabelle unten. Greybox und Probestadt sind nicht verglichen. Keine Balancing-Messung. | 23.12.2026 |
+| Spielstand | Datenversion bleibt. Eine laufende Fahrt behält ihre gespeicherte Ankunft, erst die nächste rechnet neu. Eine beim Laden laufende Fahrt Markt–Hafen steht im Bild darum einmalig etwas versetzt. | 23.12.2026 |
+| Tests | `KarrenwegBrunnenTests`: alle Fahrten in Köln mindestens 2,4 m (breitester Karren) neben Brunnen und Stellplätzen, Gespanne gegen Brunnen und Stände, Laden. Die Rundentests der Streife nehmen den Weg ohne Umfahrt: Fußgänger fahren nicht um den Brunnen herum. | 23.12.2026 |
+
+Fahrzeiten in Köln, Spielminuten vorher → nachher (360 ist die Höchstdauer):
+
+| Strecke | Handkarren | Pferdekarren | Großer Pferdekarren |
+|---|---|---|---|
+| Alter Markt–Hafen, Halt Nordstraße | 85 → 106 | 106 → 132 | 65 → 81 |
+| Alter Markt–Hafen, Halt Weststraße | 85 → 92 | 106 → 115 | 65 → 71 |
+| Heumarkt–Hafen, Halt Nordstraße | 249 → 226 | 312 → 282 | 192 → 174 |
+| Heumarkt–Hafen, Halt Weststraße | 249 → 256 | 312 → 320 | 192 → 197 |
+| Neumarkt–Hafen, je nach Halt | 279 → 284, 288, 311 | 349 → 355, 359, 360 | 215 → 219, 221, 240 |
+| Bauernhof an der Mühle–Hafen (über den Alten Markt) | 309 → 306 | 360 → 360 | 238 → 235 |
+| Betrieb–Hafen über den Heumarkt (1 Betrieb) | 297 → 281 | 360 → 351 | 229 → 216 |
+| Betriebe–Hafen über den Neumarkt (9) | 360 → 360 | 360 → 360 | −14 bis +6 |
+| Betrieb–Markt | gleich | gleich | gleich |
 
 ### Testlauf schneller: gemeinsame Kartenformen (PR #…)
 
