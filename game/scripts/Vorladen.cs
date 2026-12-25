@@ -8,7 +8,8 @@ namespace Reichsgilde;
 /// Sekunden zum Entpacken. Jetzt entpacken sie sich in vier Fäden neben dem Start der Szene, der Aufrufer holt sie mit <see cref="Laden{T}"/> ab
 /// (wartet nur, falls sie noch nicht fertig sind). Wer sie nie braucht (Test ohne Bild), schließt beim Beenden ab (<see cref="AllesAbholen"/>), damit
 /// keine Anforderung als Leck stehen bleibt. Ohne Fenster (headless, CI) und mit <c>--vorladen=0</c> tut die Klasse nichts.
-/// <b>Modelle gehören nicht hierher</b>, sie laden auf dem Hauptfaden: sonst kann das Spiel beim ersten Start für immer stehen (<see cref="Vorladeregel"/>).
+/// <b>Die einzige Stelle, an der etwas im Hintergrund lädt.</b> Sie nimmt nur Bilder und Klänge an. Modelle laden auf dem Hauptfaden, sonst kann das Spiel beim
+/// ersten Start für immer stehen (<see cref="Vorladeregel"/>).
 /// </summary>
 public static class Vorladen
 {
@@ -60,7 +61,7 @@ public static class Vorladen
         if (_offen.Count == 0) Anfordern(Dateien());
     }
 
-    /// <summary>Weitere Bilder im Hintergrund anfordern, z. B. beim Partiestart. Anderes als Bilder und Klänge lehnt die <see cref="Vorladeregel"/> ab, es lädt dann erst bei Gebrauch.</summary>
+    /// <summary>Weitere Bilder oder Klänge im Hintergrund anfordern, z. B. beim Partiestart. Anderes lehnt die <see cref="Vorladeregel"/> ab, es lädt dann erst bei Gebrauch.</summary>
     public static void Anfordern(IEnumerable<string> pfade)
     {
         if (DisplayServer.GetName() == "headless" || OS.GetCmdlineUserArgs().Contains("--vorladen=0")) return;
@@ -79,11 +80,15 @@ public static class Vorladen
         return GD.Load<T>(pfad);
     }
 
-    /// <summary>So viele Bilder sind angefordert und noch nicht abgeholt.</summary>
+    /// <summary>Muss <see cref="Laden{T}"/> nicht mehr auf den Hintergrund warten (fertig, gescheitert oder nie angefordert)?</summary>
+    public static bool Fertig(string pfad) =>
+        !_offen.Contains(pfad) || ResourceLoader.LoadThreadedGetStatus(pfad) != ResourceLoader.ThreadLoadStatus.InProgress;
+
+    /// <summary>So viele Dateien sind angefordert und noch nicht abgeholt.</summary>
     public static int Offen => _offen.Count;
 
     /// <summary>Lädt noch einer der Vorgänge?</summary>
-    public static bool Laeuft => _offen.Any(p => ResourceLoader.LoadThreadedGetStatus(p) == ResourceLoader.ThreadLoadStatus.InProgress);
+    public static bool Laeuft => _offen.Any(p => !Fertig(p));
 
     /// <summary>Holt alles Angeforderte ab und gibt es frei (beim Beenden des Programms, aus <c>Fenster._ExitTree</c>).</summary>
     public static void AllesAbholen()

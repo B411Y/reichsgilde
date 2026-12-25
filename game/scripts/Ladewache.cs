@@ -33,6 +33,6 @@ public static class Ladewache
         _still = _bilder == _gesehen ? _still + Takt : 0;
         _gesehen = _bilder;
         if (_still != Geduld) return;
-        GD.PushWarning($"[ladewache] Seit {Geduld} s kein neues Bild. Ladeschritt: {Ladebildschirm.Aktuell?.Abschnitt ?? "keiner"}. Bilder, die noch im Hintergrund laden: {Vorladen.Offen}.");
+        GD.PushWarning($"[ladewache] Seit {Geduld} s kein neues Bild. Ladeschritt: {Ladebildschirm.Aktuell?.Abschnitt ?? "keiner"}. Offene Ladeaufträge im Hintergrund: {Vorladen.Offen}.");
     }
 }
