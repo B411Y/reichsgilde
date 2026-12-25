@@ -169,7 +169,9 @@
     <Compile Include="..\..\game\scripts\Brandfolge.cs" Link="Feuer\Brandfolge.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\game\scripts\BauFreiraum.cs" Link="Darstellung\BauFreiraum.cs" />
     <Compile Include="..\..\game\scripts\BauGeruest.cs" Link="Darstellung\BauGeruest.cs" />
+    <Compile Include="..\..\game\scripts\BauGeruestPlan.cs" Link="Darstellung\BauGeruestPlan.cs" />
     <Compile Include="..\..\game\scripts\BauHoehe.cs" Link="Darstellung\BauHoehe.cs" />
     <Compile Include="..\..\game\scripts\BauRohbau.cs" Link="Darstellung\BauRohbau.cs" />
     <Compile Include="..\..\game\scripts\BauStellen.cs" Link="Darstellung\BauStellen.cs" />

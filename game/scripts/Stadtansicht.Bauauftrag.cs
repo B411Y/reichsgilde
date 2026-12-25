@@ -138,7 +138,7 @@ public partial class Stadtansicht
         var ort = new Node3D { Name = "BaustelleVorwaermen", Position = stelle };
         AddChild(ort);
         var bau = RohbauErstellen(ort, NeubauModell(haus, stelle), Transform3D.Identity, 0);
-        bau?.Setzen(0.5f, StaubDaemmerung, true, true, _staubZeit, StaubWind);
+        bau?.Setzen(0.5f, StaubDaemmerung, true, true, _staubZeit, StaubWind, _kamera.Size);
         _bauProbe = (ort, bau);
     }
 

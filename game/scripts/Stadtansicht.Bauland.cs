@@ -33,9 +33,9 @@ public partial class Stadtansicht
     private readonly ulong _baulandStart = Time.GetTicksMsec();
 
     /// <summary>Die belegten Flächen für die Gärten: <see cref="GrasSperrflaechen"/> und, nur mit der Prüfhilfe und in ihrem Zeitfenster, das Probehaus.</summary>
-    private List<Baulandbelegung.Flaeche> BaulandSperren()
+    private List<Baulandbelegung.Flaeche> BaulandSperren(bool rohbauten = true)
     {
-        var liste = GrasSperrflaechen();
+        var liste = GrasSperrflaechen(rohbauten);
         foreach (var p in _proben)
             liste.Add((new Vector2((float)p.Mitte.X, (float)p.Mitte.Z), 0f, new Vector2((float)p.Breite / 2, (float)p.Tiefe / 2)));
         if (BaulandProbeOption?.Split(',') is { Length: 4 } t
